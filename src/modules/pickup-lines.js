@@ -106,6 +106,8 @@ export const PICKUP_LINES = Object.freeze(
     pkLine("lockup-cause", "card", "A robot saw Squatch in the delivery room. Security caught him.", "in-game", "src/game/25-capture.js CAPTURES.delivery (the LOCKUP card in the loading bay)"),
     // (the robot reads the crate as it is written: the stamp's first letter is scraped off. Topic D)
     pkR7("bot-ars-loading", "robot", `${FAMILY.FADED}. LOADING.`, "D", 133, "replaces the reading with its first letter put back"),
+    // (round 9, fix 72: another robot answers the stamp; Brian 2026-11-28: "one of the other robot janitors should say, ours cakes sounds gross.")
+    pkLine("robot-ars-gross", "robot", `${FAMILY.FADED} SOUNDS GROSS.`, "approved", "Brian 2026-11-28, round 9 fix 72, his words: \"when they say ours cakes loading, one of the other robot janitors should say, ours cakes sounds gross.\""),
     pkPend("bot-one-box", "robot", "ONE BOX. ONE BUCKET.", 55, "NEW", 8),
     pkR7("scan-hair-ok", "scanner", "HAIR. PROCEED.", "A", 116, "ear icon; was \"GOAT HAIR. PROCEED.\""),
     pkPend("sq-on-ship", "sq", "It's on the ship. I'm not.", 55, "NEW, a thought"),

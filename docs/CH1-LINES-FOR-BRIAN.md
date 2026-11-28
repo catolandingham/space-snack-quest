@@ -650,3 +650,11 @@ Beat 40, in `src/modules/evening-lines.js`. Source for the first two: "I like op
 | He turns away, grabs his beard (his mop) and mutters | Mops | These floors won't mop themselves. | Approved |
 | (was: the end of the fight) | Mops | Bed. The floors don't mop themselves. | Removed |
 | The put-back ending (was: three narration cards, picture, THE END?) | card | Squatch put it back. / Mops kept mopping. Squatch kept hiding. / They lived happily-ish ever after. | Removed (Brian 2026-11-28); the picture and "THE END?" stay |
+
+## Round 9, Group B: pickup day and the vent room (Brian 2026-11-28, Snack Quest Chat)
+
+Beats 53 to 61, in `src/modules/pickup-lines.js`. Every new line here is his own words or one he picked.
+
+| Fix | Where | Who | Words | Status |
+| --- | --- | --- | --- | --- |
+| 72 | The mail room, right after the stamp's "ARS CAKES. LOADING." | Another robot | ARS CAKES SOUNDS GROSS. | Approved ("one of the other robot janitors should say, ours cakes sounds gross.") |

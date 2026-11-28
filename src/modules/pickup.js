@@ -777,6 +777,10 @@ export function createPickup(bridge) {
       rollAll(["new0"]),
       e.run(() => ((bots("new0")[0].a = Math.PI / 3), (L().talker = newIx()))),
       ...sayP("robot", "bot-ars-loading", "say", true),
+      // (fix 72: another robot, its bubble over it)
+      e.run(() => (L().talker = L().bots.findIndex((b) => b.id === "old0"))),
+      ...sayP("robot", "robot-ars-gross", "say", true),
+      e.run(() => (L().talker = newIx())),
       ...carrySteps("his"),
       e.run(() => ((L().things.his.open = 1), sfx("open"))),
       ...sayP("robot", "bot-one-box", "say", true),

@@ -64,6 +64,7 @@ const run = await page.evaluate(
           n.cur.k === "panel" && n.cur.id === "tally" && (out.tally = true);
           const s = say();
           !out.tally && s && out.said[out.said.length - 1] !== s && out.said.push(s);
+          s === W["robot-ars-gross"] && S() && (out.grossBy = (S().bots[S().talker] || {}).id);
           ss.drawFrame();
           (n.bt = 1), ss.opTap();
           tick(0.1);
@@ -243,6 +244,7 @@ g.check("55: the player is Mops at his crate: KNOCK · crate, then he has the bu
 g.check("55 (#118): SPILL · bucket by the floor vent: \"SPILL. CLEANING EVERY CORNER.\"; the robot cleans round the puddle, out of the mail room", run.acts.includes("SPILL · bucket") && run.said.includes(W["bot-spill"]) && run.cleaning.phase === "clean" && run.cleaning.x < 400 && run.cleaning.spill, run.cleaning);
 g.check("55: CLIMB OUT · crate; ROLL · ball offered where he stands; HIDE · mailbox, his eyes in its slot (he stays in the mail room)", run.acts.includes("CLIMB OUT · crate") && run.ballOffered && run.acts.includes("HIDE · mailbox") && run.hidAt.x > 700, run.hidAt);
 g.check("55 (D, #116): the held moment: the stamp read as written, \"ONE BOX. ONE BUCKET.\", \"HAIR. PROCEED.\", up the ramp", [W["bot-ars-loading"], W["bot-one-box"], W["scan-hair-ok"]].every((w) => run.said.includes(w)) && W["bot-ars-loading"] === FAMILY.FADED + ". LOADING." && run.his === "ship", { his: run.his });
+g.check("55 (fix 72): after the stamp's \"LOADING.\", another robot: \"ARS CAKES SOUNDS GROSS.\", its bubble over that robot", run.said.indexOf(W["robot-ars-gross"]) === run.said.indexOf(W["bot-ars-loading"]) + 1 && W["robot-ars-gross"] === FAMILY.FADED + " SOUNDS GROSS." && run.grossBy && run.grossBy !== "new0", { by: run.grossBy });
 g.check("55 (r6 5:33): the idea said at home, no thought pictures", [W["sq-hair-through"], W["sq-they-looked"], W["mops-need-goat"], W["sq-make-goat"]].every((w) => run.said.includes(w)), run.end);
 g.check("56: SNIP · beard as Mops; the dress-up's big button puts on the beard, the horns, the jacket; BLEAT · Mops three times", ["SNIP · beard", "PUT ON · beard", "PUT ON · horns", "PUT ON · jacket", "BLEAT · Mops"].every((a) => run.acts.includes(a)) && run.acts.filter((a) => a === "BLEAT · Mops").length === 3, run.acts);
 g.check("56: \"More bleat. Less roar.\" answers his roar; the mirror: \"Two goats.\"", [W["sq-bleat-1"], W["mops-less-roar"], W["sq-cant-bleat"], W["mops-goat-today"], W["mops-close-enough"], W["mops-two-goats"], W["mops-not-one"]].every((w) => run.said.includes(w)));
