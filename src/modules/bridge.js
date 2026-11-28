@@ -28,6 +28,7 @@ import { drawHomeMopBucket, lastHomeMopBucket } from "./mop-bucket.js"; // (bedt
 import { adultPxFor, doorAdultPx } from "./room-sizes.js";
 import { showRoomScaleTable } from "./room-scale.js";
 import { mopsBeardLook } from "./mops-beard.js";
+import { drawMopsArt } from "./mops-art.js";
 import { mopsBeardOver, syncMopsFace, mopsFaceSnipped } from "./mops-face.js";
 import { drawGanitorTag, drawHallwayCrayon, ganitorTagsDrawn, hallwayCrayonDrawn, GANITOR_TAG, CRAYON_ON_WALL } from "./ganitor.js";
 import { singingNow } from "./music-rules.js";
@@ -167,6 +168,8 @@ export function createBridge() {
     mopsBeardOver,
     /** Tests: whether the HUD's Mops face shows the snipped beard. */
     mopsFaceSnipped,
+    /** Mops's drawing (mops-art.js): Fe in 60-frame-draw.js hands every pose here. */
+    drawMopsArt,
     drawGanitorTag(ctx, scale) {
       const drew = drawGanitorTag(ctx, scale);
       // the gold star he won in the Mop-Off stays on his tag for the rest of the chapter (escape-mopoff.js)
