@@ -49,6 +49,32 @@ g.check("after the LOCKUP card no Mops joke (no fuzzy mop, rug, dust bunny or wi
 const ball = await run("ball");
 g.check("rolled up in time: BEEP BEEP, then Mops's dust-bunny line, and the hallway is his again", ball.said.join("|") === "BEEP BEEP|Whoa! Biggest dust bunny EVER." && ball.step === "past", ball.said);
 g.check("it keeps rolling while it beeps (no freeze mid-floor)", ball.beepMoves, ball.xs.slice(-40));
+// (round 9, fix 34) caught by the hall's doorway: the guard steps up on the floor's side, not squeezed against the
+// picture's left edge on top of him and Mops; and the chip is never "Squatch: hide" in the hallway (nowhere to hide)
+const edge = await page.evaluate(() => {
+  const ss = window.__ss, n = ss.op, b = window.SSQ.beat("ch1-evening");
+  const spot = (label) => ss.spotsNow().find((q) => q && q.verb + " · " + q.cap === label) || null;
+  n.q = []; n.cur = null; ss.ch1JumpBeat(37); ss.tick(0.05);
+  const look = spot("LOOK · photos");
+  look && ((n.sq.x = look.x), (n.sq.y = look.y), ss.tick(0.05), ss.offerNow().f());
+  for (let i = 0; i < 6; i++) b.viewAct();
+  ss.tick(0.05); ss.tick(0.05);
+  n.sq.x = 110; n.sq.y = 330; ss.tick(0.05);
+  const out = { chips: new Set(), m: null };
+  for (let i = 0; i < 200 && !(n.cur && n.cur.k === "card"); i++) {
+    out.chips.add(n.ch1Chip);
+    const m = window.SSQ.catchMomentNow && window.SSQ.catchMomentNow();
+    m && (out.m = m);
+    ss.tick(0.05);
+  }
+  out.chips = [...out.chips];
+  out.mops = { x: n.mo.x, y: n.mo.y };
+  return out;
+});
+g.check("caught by the hall's doorway: the guard steps up beside him on the room's side (not against the picture's left edge) and not onto Mops", edge.m && edge.m.toX > edge.m.tall * 0.75 && Math.abs(edge.m.toX - edge.mops.x) >= edge.m.tall * 0.4, edge);
+g.check("in the hallway the chip never says \"Squatch: hide\" (nowhere to hide): the ball step's words stay", edge.chips.length && !edge.chips.includes("Squatch: hide") && edge.chips.includes("Squatch: roll up!"), edge.chips);
+const { EVENING_LINES } = await import(new URL("../src/modules/evening-lines.js", import.meta.url));
+g.check("Mops's dust-bunny line is approved (Brian 2026-11-28: \"Okay with one\")", EVENING_LINES.find((l) => l.id === "mops-dust-bunny").status === "approved");
 const core = readFileSync(new URL("../src/game/15-ch1-scene1.js", import.meta.url), "utf8");
 g.check("the modules' one capture plays no joke after the card", /catchSquatch: \(cause\) => \(\(CAPTURES\.party = \{ cause, joke: \(\) => \[\] \}\)/.test(core));
 await g.finish("hallway-robot");

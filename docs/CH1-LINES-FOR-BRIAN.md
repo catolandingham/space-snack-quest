@@ -678,7 +678,7 @@ Fix 51 (the Mop-Off cutaway, `src/modules/escape-lines.js`), fixes 57 and 60 (th
 | Then | Isfred | That's the difference of someone who cares. | Approved |
 | The party, P5: while the closet glows (goal chip) | chip | Squatch: get dressed for the party | Approved ("1 and 2, what you recommend") |
 | Night two, the vent: after the bite | Mops | ~~And the code. In pen.~~ | Removed (it implied he read the slip; "1 and 2, what you recommend") |
-| The hallway robot passes him balled up in time, after BEEP BEEP | Mops | Whoa! Biggest dust bunny EVER. | Pending (the older program's after-catch joke, moved to the got-away branch, fix 34) |
+| The hallway robot passes him balled up in time, after BEEP BEEP | Mops | Whoa! Biggest dust bunny EVER. | Approved (Brian 2026-11-28, Snack Quest Chat: "Okay with one"; the older program's after-catch joke, moved to the got-away branch, fix 34) |
 | After any catch (modules) | Mops | the explain-away jokes ("Just a fuzzy mop! Very fuzzy." and the rest) | Removed after a catch (fix 34 and 36) |
 | LOCKUP card, 1st, 4th... catch (holding pen) | card | Nice try, fuzzy. | Approved (coordinator, Brian's delegation) |
 | LOCKUP card, 2nd, 5th... (mugshot) | card | Smile for the camera! | Approved (coordinator, Brian's delegation) |

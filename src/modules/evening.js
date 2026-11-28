@@ -1379,7 +1379,8 @@ export function createEvening(bridge) {
           d = Math.hypot(dx, dy) || 1;
         s.people[f.id] = { x: f.x, y: f.y, hx: f.x, hy: f.y, ax: (dx / d) * ALARM.backAway, ay: (dy / d) * ALARM.backAway * 0.6 };
       }
-    chip("chip-hide-alarm");
+    // (round 9, fix 34: the hallway has nowhere to hide, so not "Squatch: hide": the ball step's words stay)
+    chip(hallway ? "chip-roll" : "chip-hide-alarm");
   }
   function alarmApi() {
     const e = E();
