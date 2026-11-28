@@ -37,6 +37,7 @@
  * built in party-view.js); the capture rule's hooks are in party-capture.js.
  */
 import { hallTugDrawn, hallStareTuft, hallDepthNow } from "./party-draw.js";
+import { keepApart } from "./room-model.js";
 import { partyLine } from "./party-lines.js";
 import { HALL, SPOTS, CAST, GLANCE, GLANCE_TIMES, HALL_PICTURE, HALL_SOLIDS, HALLWAY_LANE, DANCE_SPOT, HALL_SPEAKER, BANNER, HOME_ROOM, HALL_DOOR, HALL_DOOR_OPENING, inHallDoorway, SNACK_SPOT, FLYER, PYRAMID, BAND_AIM, P4_SWEEP, sweepAngle } from "./party-hall.js";
 export { HOME_ROOM };
@@ -754,6 +755,8 @@ export function createParty(bridge) {
       const cur = e.current(),
         paused = !!cur && ["bub", "card", "panel", "wait"].includes(cur.k);
       inHallNow && (p.scene === "P6" || p.scene === "P7") && freePlay.tick(p, dt, s, free, paused);
+      // nobody stands inside anybody (round 9, the play check of 2026-11-28: Squatch in a guest's feet twice in day 1)
+      inHallNow && free && p.pose === "stand" && !p.dance && standClear();
       // his own door takes him home early (party-home-early.js)
       if (inHallNow && p.scene === "P6" && !p.alarm && !paused && homeEarly.hallTick(p, s, free)) return;
       paused || endings.tick(p, dt, s, free);
@@ -880,6 +883,21 @@ export function createParty(bridge) {
     return "";
   }
 
+  /**
+   * Squatch's feet inside someone's (a guest walked into him, or the conga towed him through one): out beside that
+   * person, straight away from his feet (room-model.js keepApart), unless that is inside a thing; then he stays.
+   */
+  function standClear() {
+    const e = E(),
+      at = e.pos("sq"),
+      all = solids(),
+      inside = (b, q) => q.x > b.x0 && q.x < b.x1 && q.y > b.y0 && q.y < b.y1,
+      b = all.find((q) => q.person && inside(q, at));
+    if (!b) return;
+    const to = { x: at.x, y: at.y };
+    keepApart(to, { x: (b.x0 + b.x1) / 2, y: b.y0 + 14 });
+    all.some((q) => inside(q, to)) || e.place("sq", to.x, to.y);
+  }
   /** The people and things feet cannot walk through in the hall. */
   function solids() {
     const p = live();

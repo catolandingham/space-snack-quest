@@ -181,7 +181,7 @@ const waitFor = async (r, ok, ms = 8000) => {
   }, MOPS_SONG);
   g.check("the song has been playing for over a second before Mops's \"Floating in space!\" line",atLine.playing && atLine.playedFor >= 1.2, atLine);
   s = await waitFor(r, (s) => s.m.playing);
-  g.check("the tap after the Dog Zylan line starts the morning's music (Floating in Space, 1:44, the whole file loaded), from its start, once (no loop)", s.m.playing && s.mm.starts.length === 1 && Math.abs(s.mm.starts[0].dur - 103.96) < 1 && Math.abs(s.mm.starts[0].offset - SKIP) < 0.01 && s.mm.starts[0].loop === false && s.m.once, s.mm.starts);
+  g.check("the tap after the Dog Zylan line starts the morning's music (Floating in Space, Brian's final recording of 2026-11-28, 1:52, the whole file loaded), from its start, once (no loop)", s.m.playing && s.mm.starts.length === 1 && Math.abs(s.mm.starts[0].dur - 112.01) < 1 && Math.abs(s.mm.starts[0].offset - SKIP) < 0.01 && s.mm.starts[0].loop === false && s.m.once, s.mm.starts);
   g.check("it plays through the music level under the game's master volume, not a new <audio> element", s.m.via === "music" && !s.mm.audios.some((a) => /goating/.test(a)), { via: s.m.via, audios: s.mm.audios });
   g.check("first play at full level", Math.abs(s.m.target - 1) < 0.01, s.m);
   // Sound plan section 8: each file is turned up to sit level with Joe's theme (Floating in Space by 10 dB; ffmpeg:

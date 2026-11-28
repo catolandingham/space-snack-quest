@@ -41,6 +41,7 @@
  */
 import { HELD, personBox, robotStep, addRobots, thingsInFrontOf, VENT_BASELINES, OFFICE_BASELINES, depthItems, followGap, followSpot, freeFollow } from "./room-model.js";
 import { cutoutDepthItems } from "./picture-cutout.js";
+import { findPath } from "./tap-path.js";
 // the night robot's straight roll toward (x, y): true there (escape.js roll and its patrol go round things with it)
 function esRollStraight(r, x, y, speed, dt) {
   const d = Math.hypot(x - r.x, y - r.y);
@@ -1783,6 +1784,22 @@ export function createEscape(bridge) {
   /** A tap on the picture (game positions; 14-ch1-day2.js ch1WorldTap). True when the escape used it. */
   function tap(x, y) {
     const l = live();
+    // The computer (56, with 33's rule here; play check 2026-11-28): a tap on the monitor in reach acts; out of reach
+    // it walks him to his place in front of the desk (round the desk), and the next tap acts.
+    if (l && !l.cu && l.step === "computer" && E().room() === "office" && E().get("ctrl") && !E().current()) {
+      const e = E(),
+        m = OFFICE.monitor,
+        sp = spots().find((q) => q.id === "es-computer"),
+        s = e.pos("sq");
+      if (sp && x > m.x0 - 16 && x < m.x1 + 16 && y > m.y0 - 16 && y < m.y1 + 16) {
+        if (Math.hypot(s.x - sp.x, s.y - sp.y) < sp.r) return (sp.f(), true);
+        const walk = { x: sp.x, y: sp.y, room: "office", lx: s.x, ly: s.y, lt: e.time(), at: e.time() },
+          path = findPath(s, walk, e.roomBounds(), e.roomSolids());
+        path && path.length && ((walk.path = path), (walk.x = path[path.length - 1].x), (walk.y = path[path.length - 1].y));
+        e.set("walkTo", walk);
+        return true;
+      }
+    }
     if (!l || !l.cu) return false;
     // the Guardian note: a tap anywhere on it writes the next line (48)
     if (l.cu === "note") return (l.step === "note" && writeLine(), true);

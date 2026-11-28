@@ -7,6 +7,8 @@
  *   2. In front of the desk (his place for the computer), he is drawn over the desk.
  *   3. Behind the desk, his head above the monitor still shows (only the desk's own pixels are painted over him).
  *   4. Mops in front of Squatch is drawn over him; behind him, Squatch is drawn over Mops.
+ *   5. A tap on the desk stops him in front of it (tap-path.js), not behind it.
+ *   6. A tap on the monitor from across the room walks him to his place in front of the desk; the next tap acts.
  *   SSQ_PORT_OFFSET=1700 node tests/office-depth.mjs
  */
 import { startGame, root } from "./game-page.mjs";
@@ -87,5 +89,36 @@ g.check("3. his head above the monitor still shows (only the desk's own pixels c
 g.check("2. in front of the desk he is drawn over it, and the desk is not painted over anyone", r.frontDiff > 100 && r.frontOver === 0, r);
 g.check("4. Squatch in front of Mops is drawn over him", r.sqInFront < 20, r.sqInFront);
 g.check("4. Squatch behind Mops is under him", r.sqBehind > 50, r.sqBehind);
+// 5 and 6 (play check 2026-11-28): a tap on the desk stops him in front of it; a tap on the monitor from across the room
+// walks him to his place in front of the desk without acting, and the next tap acts.
+const r5 = await page.evaluate((O) => {
+  const ss = window.__ss,
+    n = ss.op,
+    B = window.SSQ.beat("ch1-escape"),
+    out = {};
+  n.ctrl = true;
+  n.q = [];
+  n.cur = null;
+  n.moPose = "hidden";
+  const walk = (x, y) => {
+    Object.assign(n.sq, { x: 300, y: 560, moving: false });
+    ss.tapAt(x, y);
+    for (let i = 0; i < 120; i++) ss.tick(0.05);
+    return { x: Math.round(n.sq.x), y: Math.round(n.sq.y) };
+  };
+  out.desk = walk(735, 500);
+  out.monitor = walk((O.monitor.x0 + O.monitor.x1) / 2, (O.monitor.y0 + O.monitor.y1) / 2);
+  out.stepAfterWalk = B.debug().state.step;
+  out.cuAfterWalk = B.debug().state.cu || "";
+  ss.tapAt((O.monitor.x0 + O.monitor.x1) / 2, (O.monitor.y0 + O.monitor.y1) / 2);
+  for (let i = 0; i < 10; i++) ss.tick(0.05);
+  out.cuAfterTap = B.debug().state.cu || "";
+  out.stepAfterTap = B.debug().state.step;
+  return out;
+}, OFFICE);
+const deskFrontY = OFFICE.solids.find((b) => b.id === "desk").y1;
+g.check("5. a tap on the desk stops him in front of it, not behind", r5.desk.y >= deskFrontY, { at: r5.desk, deskFrontY });
+g.check("6. a tap on the monitor from across the room walks him to his place in front of the desk, and does not act yet", Math.hypot(r5.monitor.x - OFFICE.sq.x, r5.monitor.y - OFFICE.sq.y) < 45 && r5.stepAfterWalk === "computer" && !r5.cuAfterWalk, r5);
+g.check("6. the next tap on the monitor acts (the pickup page opens)", r5.cuAfterTap !== "" || r5.stepAfterTap !== "computer", r5);
 g.check("no page errors", errors.length === 0, errors);
 await g.finish("office-depth");

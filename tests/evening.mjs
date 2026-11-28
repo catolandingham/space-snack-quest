@@ -418,7 +418,7 @@ r = await ev(async () => {
   const stamp = window.SSQ.crateStampDrawn ? window.SSQ.crateStampDrawn() : null;
   return { pressed, kind: t && t.kind, drew, waited, said, step: window.__st(), crayonNow: stamp && stamp.crayonNow };
 });
-// (round 9 fix 40c, Brian 2026-11-28: two MARS CAKES signs showed at once; the white label under the stamp is gone, one sign)
+// (round 9 fix 40c, Brian 2026-11-28: two signs with the family's name showed at once; the white label under the stamp is gone, one sign)
 g.check("HOLD UP · brochure (question 121, round 9 40c): one close-up, the brochure beside the faded stamp on the wood, one sign (no second label); no slide, no crayon; it waits for a tap", r.pressed && r.kind === "crate" && r.drew && r.drew.paper === "" && r.drew.signs === 1 && r.drew.letters === FAMILY.NAME.slice(1).replace(/ /g, "") && r.drew.crayon === false && r.waited, r);
 g.check("\"We always thought it said STARS.\" / \"Maybe it's MARS!\"", r.said.join("|") === "We always thought it said STARS.|Maybe it's MARS!", r);
 g.check("no crayon ST layer on his crate bed (crate-stamp.js STAMP_CRAYON)", r.crayonNow === false, r.crayonNow);

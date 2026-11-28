@@ -428,7 +428,7 @@ for (const [beat, times, what] of [
   await page.close();
 }
 {
-  // Mops's goat bleat: on his bleat line only, and in Floating in Space's three gaps
+  // Mops's goat bleat: on his bleat line only, and in Floating in Space's breaths
   const { page, errors } = await g.open("?ch=1", PHONE);
   await sleep(1200);
   await page.click("#ss-sound");
@@ -442,7 +442,8 @@ for (const [beat, times, what] of [
   });
   g.check("the bleat clip is in the game (sounds/goat-bleat.mp3) and the hook names it", picks.SOUND_PICKS["mops-bleat"].url === "sounds/goat-bleat.mp3" && existsSync(join(root, "sounds", "goat-bleat.mp3")));
   g.check("Mops's bleat line asks for the bleat, his other lines do not", !!r.asked && JSON.stringify(r.asked).split("mops-bleat").length === 2, r);
-  g.check("Floating in Space has the bleat in its three gaps (0:36.6, 1:04.1, 1:35.8)", JSON.stringify(picks.SPANS.floatingOnce.bleats) === JSON.stringify([36.6, 64.1, 95.8]));
+  // (Brian's final recording of 2026-11-28 has two breaths between sung lines: tests/floating-song.mjs)
+  g.check("Floating in Space has the bleat in its two breaths (0:39.2, 1:45.5)", JSON.stringify(picks.SPANS.floatingOnce.bleats) === JSON.stringify([39.2, 105.5]));
   g.check("no page errors (the bleat)", errors.length === 0, errors);
   await page.close();
 }
