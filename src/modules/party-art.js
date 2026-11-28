@@ -376,26 +376,7 @@ export function drawFlyer(ctx, x, y, s, rot) {
   ctx.restore();
 }
 
-// ---------- the vent (V9) ----------
-/** Soft swirls always turning slowly inward over the locked picture's own swirls. */
-export function drawVentSwirl(ctx, vent, t) {
-  ctx.save();
-  ctx.lineCap = "round";
-  for (let arm = 0; arm < 4; arm++) {
-    for (let i = 0; i < 6; i++) {
-      // Each dash moves from the outside toward the grille, then starts again.
-      const k = 1 - ((t * 0.35 + i / 6) % 1),
-        a0 = arm * (TAU / 4) + k * 2.2 + t * 0.2,
-        r = 18 + k * 80;
-      ctx.beginPath();
-      ctx.ellipse(vent.x, vent.y, r, r * 0.55, 0, a0, a0 + 0.35);
-      ctx.lineWidth = 2.5;
-      ctx.strokeStyle = `rgba(90,160,230,${0.15 + 0.5 * (1 - k)})`;
-      ctx.stroke();
-    }
-  }
-  ctx.restore();
-}
+// ---------- the vent (V9): its pull is drawn by vent-pull.js ----------
 /** A tuft of brown fur (Squatch's), `s` across. */
 export function drawTuft(ctx, x, y, s, rot) {
   ctx.save();
@@ -740,7 +721,17 @@ export function drawOutfit(ctx, x, y, scale, outfit, f = 1, opts = {}) {
       p = PIECES.find((q) => q.id === id),
       h = s.w * (p ? p.h : 0.5);
     // (`hatTip`: the piece on his head tipped over, radians; the octopus's first hug knocks it askew)
-    drawPiece(ctx, id, s.x, s.sit ? s.y - h / 2 + 3 : s.y, s.w, spot === "head" ? (opts && opts.hatTip) || 0 : 0, spot === "body");
+    const tip = spot === "head" ? (opts && opts.hatTip) || 0 : 0,
+      tg = opts && opts.tug && opts.tug.spot === spot ? opts.tug : null;
+    if (tg) {
+      // the vent tugs this piece: it lifts off him, leans toward the grille's side and flutters (party-vent.js ventTug)
+      const fl = Math.sin(tg.t * 34) * tg.k,
+        hx = tg.ux * (f < 0 ? -1 : 1) < 0 ? -1 : 1;
+      ctx.save();
+      ctx.translate(hx * 8 * tg.k + fl * 1.5, -2 * tg.k - Math.abs(fl) * 1.5);
+      drawPiece(ctx, id, s.x, s.sit ? s.y - h / 2 + 3 : s.y, s.w, tip + hx * 0.45 * tg.k + fl * 0.22, spot === "body");
+      ctx.restore();
+    } else drawPiece(ctx, id, s.x, s.sit ? s.y - h / 2 + 3 : s.y, s.w, tip, spot === "body");
   }
   const o = opts || {};
   outfit && outfit.body === "shirt" && drawShirtSleeves(ctx, o.arms || null, Math.max(1, BODY_SPOTS.body.w * 0.045), o);

@@ -40,6 +40,7 @@ import { snackWord } from "./snack-name.js";
 import { drawStationStamp, crateStampDrawn, setCrayonSource } from "./crate-stamp.js";
 import { setCameraSource, cameraUpFrom, cameraLayerDrawn } from "./bay-camera.js";
 import { cakeChartDrawn } from "./cake-chart.js";
+import { ventPullForPicture, ventPullDrawn } from "./vent-pull.js";
 import { setRoomEngine, roomWaypoint, walkerSolids, freeSpot, homeDepthItems, homeDepthDrawn, physicsNow, physicsLog, clearPhysicsLog, HOME_BASELINES, afterMove } from "./room-model.js";
 
 /**
@@ -289,6 +290,10 @@ export function createBridge() {
       return !!engine && isNightNow(engine.get);
     },
     nightDrawn,
+    /** After the older program draws a locked picture: the pull of the vents in it (vent-pull.js; Brian 2026-11-28). */
+    ventPull: ventPullForPicture,
+    /** Tests: which vents' pull was drawn (vent-pull.js). */
+    ventPullDrawn,
     /**
      * The station's snack, named in one place (snack-name.js; Brian 2026-11-26, question 86): snack("name") for
      * sentence text, "one" for one of them, "NAME" and "ONE" in capitals. The older program guards each use and shows

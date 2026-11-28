@@ -12,11 +12,12 @@
  * Returns the cones as drawn (party-watch.js drawCones).
  */
 import { HALL, BANNER, CAST, DANCE_SPOT } from "./party-hall.js";
+import { drawVentPull, VENTS } from "./vent-pull.js";
 import { OUTLINE, highlightLine } from "./outline.js";
 import { drawCones } from "./party-watch.js";
 import { drawOctopusArmsOut, drawHug } from "./party-octopus-art.js";
 import { walkArms } from "./party-shirt-art.js";
-import { drawBanner, drawBand, drawPerson, LOOKS, drawTripod, drawVentSwirl, drawAlarmFlash, drawPartyLights, drawOutfit, drawFlyer, drawTuft, drawMark, drawShout, drawWarning, drawMicStand } from "./party-art.js";
+import { drawBanner, drawBand, drawPerson, LOOKS, drawTripod, drawAlarmFlash, drawPartyLights, drawOutfit, drawFlyer, drawTuft, drawMark, drawShout, drawWarning, drawMicStand } from "./party-art.js";
 
 // Peeking, the top of his head shows this far above the doorway gap's top edge.
 const PEEK_OVER_DOOR = 13;
@@ -49,12 +50,16 @@ function drawPeek(ctx, E, sq, scale) {
 
 /** Where the flyer is in his paw (held out in front of him, where it can be seen), for his feet, facing and size. */
 export const flyerInPaw = (x, y, f, scale) => ({ x: x + f * 13 * scale, y: y - 17 * scale, size: 13 * scale, rot: f * 0.15 });
+// Tests: the costume piece the vent tugged in the last frame drawn ({ spot, k } or null; party-vent.js ventTug).
+let tugDrawn = null;
+export const hallTugDrawn = () => tugDrawn;
 /** Squatch standing in the hall, with what he wears, the flyer in his paw and a warning shake. */
 export function drawSquatchInHall(ctx, E, sq, scale, t) {
+  tugDrawn = sq.outfit && sq.tug ? { spot: sq.tug.spot, k: Math.round(sq.tug.k * 100) / 100 } : null;
   const shake = sq.shake > 0 ? Math.sin(t * 60) * 2.5 : 0,
     y = sq.y - (sq.hop || 0); // a bump lifts him off the floor for a moment (the hallway doorway's push back)
   E.drawSquatch(ctx, sq.x + shake, y, scale, { f: sq.f || 1, walk: sq.walk || 0 });
-  sq.outfit && drawOutfit(ctx, sq.x + shake, y, scale, sq.outfit, sq.f || 1, { arms: walkArms(sq.walk || 0), hatTip: sq.hatTip || 0 });
+  sq.outfit && drawOutfit(ctx, sq.x + shake, y, scale, sq.outfit, sq.f || 1, { arms: walkArms(sq.walk || 0), hatTip: sq.hatTip || 0, tug: sq.tug || null });
   // the flyer he carries: in his paw, in front of him
   if (sq.flyer) {
     const at = flyerInPaw(sq.x + shake, y, sq.f || 1, scale);
@@ -70,7 +75,8 @@ export function drawHall(ctx, E, guestArt, view) {
   const pic = view.picture;
   if (pic && pic.complete && pic.naturalWidth) ctx.drawImage(pic, 0, 0, 960, 640);
   else ((ctx.fillStyle = "#e2e5ed"), ctx.fillRect(0, 0, 960, 640));
-  view.vent !== false && drawVentSwirl(ctx, HALL.vent, t);
+  // the floor vent is on: its pull is drawn (Brian 2026-11-28: "the vents were never turned on to suck in air")
+  view.vent !== false && drawVentPull(ctx, VENTS.hall, t, "hall");
   // (banner: false, the day after the party: the lunch sneak's hall has no party banner)
   view.banner !== false && drawBanner(ctx, BANNER, view.banner ? view.banner.glow || 0 : 0, t);
   view.alarm && drawAlarmFlash(ctx, HALL.alarm, t);

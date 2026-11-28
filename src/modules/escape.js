@@ -50,6 +50,7 @@ function esRollStraight(r, x, y, speed, dt) {
   return false;
 }
 import { withCameraLayer } from "./bay-camera.js";
+import { drawBayVentPull } from "./vent-pull.js";
 import { storyHeart } from "./mops-hearts.js";
 import { escapeWords } from "./escape-lines.js";
 import { OFFICE_CODE, BAY_DAY, BAY_NIGHT, ES_HOME, ES_BAY, ROBOT_SIGHT, VENT_ROOM, VENT_TUNNEL, ES_HALLWAY, KEYPAD, keyAt, OFFICE, SITE, ES_BAR, SNACKS, ES_PACE, WEEK, MOP_CALM, MOPOFF, NEWS, ROUTE_HOME, ROUTE_VENT, ROUTE_OFFICE, ROUTE_BAR, ROUTE_HOME_NIGHT, HALL_GUEST, PLAQUE, FOLLOW, ES_DOORS } from "./escape-place.js";
@@ -1464,6 +1465,7 @@ export function createEscape(bridge) {
     // (with the security camera Isfred had put up on Day 2: round 7, q: 123, bay-camera.js)
     p && p.complete && p.naturalWidth ? ctx.drawImage(withCameraLayer(night ? "delivery-night" : "delivery-noship", p), 0, 0, 960, 640) : ((ctx.fillStyle = "#8a8fa0"), ctx.fillRect(0, 0, 960, 640));
     night && noteNightPicture("hangar"); // (the bay's night look is its locked night picture)
+    drawBayVentPull(ctx, t); // both bay vents are on and pull air in (Brian 2026-11-28: "the vents were never turned on to suck in air"; vent-pull.js)
     const out = { room: "hangar", night };
     // the grille swung open while Mops goes in or comes out; him, half in the dark hole
     if (l.crawl) {

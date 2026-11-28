@@ -15,8 +15,8 @@ import { drawHall, flyerInPaw } from "./party-draw.js";
 import { drawDoorNotes, drawFlyer, drawOutfit, drawPerson, drawMark, cameraLens, BODY_SPOTS, drawGapGlow } from "./party-art.js";
 import { homeGuardCone } from "./party-alarm.js";
 import { questions } from "./party-question.js";
-import { ventTufts } from "./party-vent.js";
-import { wornNow, flyingNow, furShows, anyWorn } from "./party-outfit.js";
+import { ventTufts, ventTug } from "./party-vent.js";
+import { wornNow, flyingNow, furShows, anyWorn, nextSpot } from "./party-outfit.js";
 import { drawPyramid, drawSnackCloseUp } from "./party-snacks-art.js";
 import { drawSnackPaw } from "./party-snacks-paw.js";
 import { walkArms } from "./party-shirt-art.js";
@@ -165,7 +165,7 @@ export function createView(h) {
       unseen: !(e.get("ctrl") && !e.current()) || p.scene === "P8b",
       // In a whole disguise nobody knows him: a cone that holds him stays dashed (only the "?" shows).
       fooled: late && !furShows(p),
-      squatch: outlineHidden ? { x: s.x, y: s.y, pose: "hidden" } : { x: s.x, y: s.y, f: s.f || 1, walk: e.walkPhase(), pose: p.pose === "peek" ? "peek" : "stand", flyer: p.flyer === "paw", shake, outfit, hop: bounceHop(p), hatTip: hatTip(p) },
+      squatch: outlineHidden ? { x: s.x, y: s.y, pose: "hidden" } : { x: s.x, y: s.y, f: s.f || 1, walk: e.walkPhase(), pose: p.pose === "peek" ? "peek" : "stand", flyer: p.flyer === "paw", shake, outfit, hop: bounceHop(p), hatTip: hatTip(p), tug: anyWorn(p) ? ventTug(p, s, nextSpot(p), e.time()) : null },
       eyes,
       marks,
       shout,

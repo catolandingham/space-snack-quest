@@ -6,8 +6,8 @@
  *   2  home with the flyer: "Phew, made it!", the bed glows (it is the goal), the chip, SAVE · flyer lays it on top of
  *      the bed (since 2026-11-26, #42), then his two new thoughts (the two dropped ones are not said); the party's
  *      music keeps coming through his door the whole time; in the talk he takes it from his bed
- *   3  the crowd's murmur is off while the band plays; the vent sucks a piece of his costume in (after his first
- *      minute), and still takes fur with nothing on
+ *   3  the crowd's murmur is off while the band plays; the vent sucks a piece of his costume in (from his first
+ *      minute, Brian 2026-11-28), and still takes fur with nothing on
  *   4  the dance spot's outline shows whenever he can dance, and not while he dances
  *   5  the group photo one thing at a time: settle, pose (the crowd claps), the call (nothing else moving), the
  *      camera carried over, the rows, then the glowing gap, the chip and JOIN · photo, and not before
@@ -275,7 +275,8 @@ const cones = (page) => page.evaluate(() => window.SSQ.beat("ch1-party").cones()
   }, hall.HALL.vent);
   await run(page, "() => false", 3, `(n) => ((n.sq.x = ${hall.HALL.vent.x + 30}), (n.sq.y = ${hall.HALL.vent.y - 10}))`);
   const s = await st(page);
-  g.check("3: in his first minute the vent takes nothing", s.now.gone.length === 0, s.now.gone);
+  // (Brian 2026-11-28, "the vent doesn't suck at the clothes either": the first-minute grace no longer covers the vent)
+  g.check("3: in his first minute too, staying by the vent it sucks his hat in", s.now.gone[0] === "head" && !s.now.alarm, s.now.gone);
   await page.close();
 }
 

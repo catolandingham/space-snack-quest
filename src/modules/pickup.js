@@ -64,6 +64,7 @@ const PK_ON_RAMP = Object.freeze(["goship", "claw", "board", "scanning", "peel",
 import { pickupWords } from "./pickup-lines.js";
 import { PK_HOME, PK_HALL, PK_HALLWAY, PK_BAY, PK_BAY_PICKUP, PK_BAY_GONE, PK_SIGHT, PK_PACE, PK_CRATE, ROUTE_PUSH, ROUTE_SNEAK, ROUTE_LAST, COSTUME, PK_OFFICE, PK_HOLD } from "./pickup-place.js";
 import { withCameraLayer, BAY_CAMERA } from "./bay-camera.js";
+import { drawBayVentPull } from "./vent-pull.js";
 import { storyHeart } from "./mops-hearts.js";
 import { drawPkTuft, drawFloorPatch, drawPkCrate, drawBucket, drawPuddle, drawSnackBag, drawNewRobotBits, drawScanLine, drawArchLight, drawKidDrawing, drawPaleSquare, drawWallPatch, drawFoldedNote, drawBoxCloseup, drawSnipCloseup, drawDressCloseup, drawMirror, drawCostumePiece, drawBrochureCorner, COSTUME_PIECES, DRESS, costumeSpotAt, drawPkPlate, drawPlateCloseup, drawPhotoSign, drawCrayonCloseup, drawTagBox, drawPeelCloseup, drawShipAway, drawPhotoCorner, drawTapeScreen, drawHold, drawBiteCloseup, drawLidView } from "./pickup-art.js";
 import { OFFICE_PANELS } from "./escape-office-art.js";
@@ -1574,6 +1575,7 @@ export function createPickup(bridge) {
       p = l.place === "gone" ? pics.gone : pics.pickup;
     // (the bay's one security camera, upper right by the speaker box: bay-camera.js, the same layer as Day 2 and the escape)
     p && p.complete && p.naturalWidth ? ctx.drawImage(withCameraLayer(l.place === "gone" ? "delivery-noship" : "delivery-pickup", p), 0, 0, 960, 640) : ((ctx.fillStyle = "#8a8fa0"), ctx.fillRect(0, 0, 960, 640));
+    drawBayVentPull(ctx, t); // both bay vents are on and pull air in (Brian 2026-11-28: "the vents were never turned on to suck in air"; vent-pull.js)
     const out = { room: "hangar", camera: BAY_CAMERA.game };
     drawArchLight(ctx, PK_BAY.arch, l.light, t);
     out.light = l.light;

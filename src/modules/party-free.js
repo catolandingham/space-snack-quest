@@ -442,8 +442,9 @@ export function createFreePlay(h) {
     // The vent (party-vent.js): in costume, staying too close it sucks his next piece in (Brian 2026-11-25, R108);
     // with nothing left on at all, the no-disguise fur rule, as in P2. The plants do nothing to a disguise.
     {
-      // (nothing knocks a piece off in his first minute, the vent included)
-      const v = tickVent(p, dt, s, stand && !(first && anyWorn(p)), anyWorn(p));
+      // (the vent works from his first minute too: standing at it is his own choice; Brian 2026-11-28, "the vent
+      // doesn't suck at the clothes either". The first-minute grace was a review's, not his, and stays for the rest)
+      const v = tickVent(p, dt, s, stand, anyWorn(p));
       v === "warn" && (h.sound.one("suction"), h.sound.one("fwip"));
       if (v === "piece") {
         const spot = nextSpot(p);

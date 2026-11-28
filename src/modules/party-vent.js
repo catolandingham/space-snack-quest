@@ -57,6 +57,20 @@ export function tickVent(P, dt, sq, active, costume = false) {
   return "";
 }
 
+/**
+ * In costume, standing too close: the piece the vent will take next tugs and flutters toward the grille, harder the
+ * longer he stays (the warning; Brian 2026-11-28: "the vent doesn't suck at the clothes either"). For drawing:
+ * { spot, k (0 to 1, how near it is to flying), ux, uy (the way to the grille), t }, or null.
+ */
+export function ventTug(P, sq, spot, t) {
+  const v = P.vent;
+  if (!spot || !v || !(v.t > 0)) return null;
+  const dx = HALL.vent.x - sq.x,
+    dy = HALL.vent.y - (sq.y - 40),
+    d = Math.hypot(dx, dy) || 1;
+  return { spot, k: Math.min(1, 0.35 + (0.65 * v.t) / VENT.stay), ux: dx / d, uy: dy / d, t };
+}
+
 /** Where the drifting tufts are now (for drawing): each slides and spins into the grille. */
 export function ventTufts(P) {
   const v = P.vent;

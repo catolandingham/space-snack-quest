@@ -57,6 +57,7 @@ import { FAMILY } from "./snack-name.js";
 import { HALLWAY_CRAYON, CRAYON_ON_WALL } from "./ganitor.js";
 import { drawNightTint, noteNightPicture, nightDrawn, nightPictureFor } from "./night-look.js";
 import { withCameraLayer } from "./bay-camera.js";
+import { drawBayVentPull } from "./vent-pull.js";
 import { VENT } from "./party-vent.js";
 import { eveningWords } from "./evening-lines.js";
 import { bayWords } from "./loading-bay-lines.js";
@@ -73,7 +74,7 @@ import { OUTLINE } from "./outline.js";
 import { coneFrom, coneSees, coneSeesPoint, drawCones, lookAt, SEEN_TOO_LONG_SECONDS } from "./party-watch.js";
 import { startAlarm, tickAlarm, guardCones, addAlarmPlace, ALARM, GUARD_FEET, HALL_FROM_LUNCH } from "./party-alarm.js";
 import { drawHall, drawOrder } from "./party-draw.js";
-import { drawPerson, LOOKS, drawMark, drawAlarmFlash, drawVentSwirl, drawTuft } from "./party-art.js";
+import { drawPerson, LOOKS, drawMark, drawAlarmFlash, drawTuft } from "./party-art.js";
 import { partyLine } from "./party-lines.js";
 import { tickQuestions, questions } from "./party-question.js";
 import { openFullScreen, closeFullScreen } from "./fullscreen.js";
@@ -2174,8 +2175,10 @@ export function createEvening(bridge) {
     if (bayPic && bayPic.complete && bayPic.naturalWidth) ctx.drawImage(withCameraLayer("delivery-night", bayPic), 0, 0, 960, 640); // (with the security camera, round 7, q: 123)
     else ((ctx.fillStyle = "#7f8597"), ctx.fillRect(0, 0, 960, 640));
     noteNightPicture("hangar");
-    // (round 7, r5 13:18, q: 125: no swirl on the big wall vent; the floor vent's swirl is in the locked picture)
-    bayDrew = { swirl: false, awake: !!s.awake };
+    // both vents pull, the big wall vent too (Brian 2026-11-28: "the vents were never turned on to suck in air"; the
+    // round 7 "no swirl on the big wall vent" was not his answer to q 125, which is about fur and paper)
+    drawBayVentPull(ctx, t);
+    bayDrew = { swirl: true, awake: !!s.awake };
     const a = s.alarm;
     a && a.phase !== "shout" && a.phase !== "run" && a.phase !== "calm" && drawAlarmFlash(ctx, EV_BAY.alarm, t);
     const cones = drawCones(ctx, coneList(s).map((c) => (c.catch === false ? { ...c, bold: false, always: true } : c)), sq, hidden || !free(), true, (c) => e.noteCone(c));
