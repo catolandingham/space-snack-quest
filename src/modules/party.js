@@ -1033,6 +1033,10 @@ export function createParty(bridge) {
     roomPicture() {
       return live() && E().room() === "hall" ? picture : null;
     },
+    /** Tests (bed-out.mjs): the come-out from under the bed after the hall has calmed (party-capture.js). */
+    comeOutFromBed() {
+      return !!live() && (capture.calmFromHome(), true);
+    },
     /** True while this beat draws the room on screen (the hall). */
     ownsRoom() {
       return !!live() && E().room() === "hall";

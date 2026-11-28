@@ -65,6 +65,23 @@ export function setRoomEngine(e) {
   engine = e;
   paths.clear();
 }
+/**
+ * Out of the bed at home (round 9 fix 40b, Brian 2026-11-28: "even sometimes when he's getting out of the bed, there's
+ * some glitchiness"): the bed poses (under it, asleep, sitting, lying on it) keep his feet wherever the beat put them,
+ * often the bed's own middle (party-hall.js HOME_ROOM.bed). Standing up there drew him standing inside the bed, behind
+ * its front, then popping in front as he walked off. Whenever he stands up from a bed pose with his feet inside the
+ * bed (`box`, home-alone.js HOME_THINGS.bed), they go to the floor just in front of it (`front`), under where he was.
+ * The bridge calls this after every change of his pose (bridge.js engine.set).
+ */
+export const BED_OUT = Object.freeze({ room: "closet", box: Object.freeze({ x0: 84, x1: 286, y0: 395, y1: 545 }), front: 556, poses: Object.freeze(["under", "sleep", "sit", "lie"]) });
+export function outOfBed(e, was) {
+  if (!e || !BED_OUT.poses.includes(was) || e.get("sqPose") !== "stand" || (e.room && e.room() !== BED_OUT.room)) return false;
+  const s = e.pos("sq"),
+    b = BED_OUT.box;
+  if (!(s.x > b.x0 && s.x < b.x1 && s.y > b.y0 && s.y < b.y1)) return false;
+  e.place("sq", Math.max(b.x0 + 24, Math.min(b.x1 - 24, s.x)), BED_OUT.front);
+  return true;
+}
 const inBox = (b, x, y) => x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1;
 // A person's feet box built round the walker himself (a beat lists everyone standing in the room, him too): centred
 // on his feet. Somebody else's box with his feet pressed into it is not his.
