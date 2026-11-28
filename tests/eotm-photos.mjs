@@ -22,7 +22,7 @@ const pngSize = (f) => {
   return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
 };
 
-g.check("17 photos: Brian's eighteen without photo 13 (\"the only one I don't like\")", EOTM_PHOTOS.length === 17 && !EOTM_PHOTOS.includes("13") && new Set(EOTM_PHOTOS).size === 17, EOTM_PHOTOS);
+g.check("the five photos redrawn with the game's Mops (01, 02, 03, 05, 07); never photo 13", EOTM_PHOTOS.join() === "01,02,03,05,07" && !EOTM_PHOTOS.includes("13"), EOTM_PHOTOS);
 const missing = EOTM_PHOTOS.filter((n) => !existsSync(join(ORIG, `photo-${n}.png`)) || !existsSync(join(root, EOTM_DIR, `photo-${n}.png`)));
 g.check("each photo has its original screenshot and its cropped picture for the game", missing.length === 0, missing);
 // A photo cropped from a gallery screenshot is 520 x 440; a redrawn one dropped in as the picture alone (as photo 10's
