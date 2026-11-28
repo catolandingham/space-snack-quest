@@ -26,7 +26,7 @@ from PIL import Image, ImageDraw
 from hallway_room import (
     W, H, OUT, WALL, FLOOR, LINE, DARK, L, T, R, B, BW, NB, GOLD,
 )
-from home_room import WOOD, WOODD, YEL
+from home_room import WOOD, WOODD
 
 NAVY = (43, 58, 103)
 RED = (229, 83, 61)
@@ -140,12 +140,14 @@ def _tv(d):
 
 
 def _frame_picture(d):
-    """Wall picture Mops can flip. No words and no mop (C2)."""
+    """Wall picture: an orange sunset. No words and no mop (C2)."""
     x0, y0, x1, y1 = 150, 124, 250, 250
     d.rounded_rectangle([x0, y0, x1, y1], radius=4, fill=WOOD, outline=DARK, width=4)
     d.rounded_rectangle([x0 + 8, y0 + 8, x1 - 8, y1 - 8], radius=2, fill=CREAM, outline=DARK, width=2)
-    cx, cy = (x0 + x1) // 2, (y0 + y1) // 2 + 4
-    d.ellipse([cx - 16, cy - 16, cx + 16, cy + 16], fill=YEL, outline=DARK, width=2)
+    horizon = y1 - 46
+    d.rectangle([x0 + 12, horizon, x1 - 12, y1 - 12], fill=(201, 138, 58))
+    cx = (x0 + x1) // 2
+    d.ellipse([cx - 18, horizon - 30, cx + 18, horizon + 6], fill=(232, 150, 74), outline=DARK, width=2)
 
 
 def draw_diner(im=None):

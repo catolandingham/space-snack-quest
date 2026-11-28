@@ -23,7 +23,7 @@ import os
 from PIL import Image, ImageDraw
 
 from hallway_room import W, H, OUT, WALL, FLOOR, LINE, DARK, L, T, R, B, BW, KEYPAD_DOT
-from home_room import WOOD, GRAY, YEL
+from home_room import WOOD, GRAY
 
 CREAM = (255, 250, 240)
 SHELF = (205, 187, 152)
@@ -81,7 +81,9 @@ def _back_door(d):
     y0 = y1 - 172
     d.rounded_rectangle([x0, y0, x1, y1], radius=6, fill=WOOD, outline=DARK, width=4)
     d.rounded_rectangle([x0 + 30, y0 + 16, x1 - 30, y0 + 78], radius=4, fill=NAVY, outline=DARK, width=3)
-    d.ellipse([x1 - 24, (y0 + y1) // 2 - 6, x1 - 12, (y0 + y1) // 2 + 6], fill=YEL, outline=DARK, width=2)
+    # Brass-brown, the same brown as the home crate legs. Not the yellow lamp colour.
+    d.ellipse([x1 - 24, (y0 + y1) // 2 - 6, x1 - 12, (y0 + y1) // 2 + 6],
+              fill=(201, 138, 58), outline=DARK, width=2)
 
 
 def _wash_counter(d):

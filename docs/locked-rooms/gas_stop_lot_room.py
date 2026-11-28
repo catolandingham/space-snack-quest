@@ -24,7 +24,7 @@ from PIL import Image, ImageDraw
 from hallway_room import (
     W, H, OUT, FLOOR, LINE, DARK, L, T, R, B, BW, NB, GOLD, KEYPAD_DOT,
 )
-from home_room import WOOD, WOODD, YEL, CRATE, CRATED
+from home_room import WOOD, WOODD, YEL, CRATE, CRATED, GRAY
 
 # Numbers already used in home_room.py / hallway_room.py (not a new palette).
 NAVY = (43, 58, 103)       # Moon Pie badge
@@ -122,8 +122,8 @@ def _pad(d):
     d.line([(cx - 72, cy), (cx - 20, cy)], fill=DARK, width=3)
     d.line([(cx + 20, cy), (cx + 72, cy)], fill=DARK, width=3)
     for x in (x0 + 32, x1 - 32):
-        d.rounded_rectangle([x - 5, y0 + 22, x + 5, y0 + 52], radius=2, fill=SCREEN, outline=DARK, width=2)
-        d.ellipse([x - 11, y0 + 8, x + 11, y0 + 30], fill=YEL, outline=DARK, width=3)
+        d.rounded_rectangle([x - 5, y0 + 22, x + 5, y0 + 52], radius=2, fill=GRAY, outline=DARK, width=2)
+        d.ellipse([x - 11, y0 + 8, x + 11, y0 + 30], fill=WHITE, outline=DARK, width=3)
 
 
 def _frame(d):
