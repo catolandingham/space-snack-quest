@@ -28,6 +28,7 @@ export const EVENING_LINES = Object.freeze(
     { id: "button-photos", who: "button", text: "LOOK · photos", status: "in-game", source: "src/game/14-ch1-day2.js (beat 37)" },
     { id: "sign-month", who: "sign", text: "EMPLOYEE OF THE MONTH", status: "pending", source: "story pass 2026-11-26 beat 37 (KEEP, pending)" },
     { id: "button-lift", who: "button", text: "LIFT · photo", status: "pending", source: "story pass 2026-11-26 beat 37 (the button reads LIFT · photo)" },
+    { id: "button-next", who: "button", text: "NEXT", status: "pending", source: "group D 2026-11-28, an outside play review: the gallery's big button reads the game's own NEXT on every photo but the crooked one" },
     { id: "sq-hid-it", who: "sq", text: "I hid that there when I was five.", status: "pending", source: "story pass 2026-11-26 beat 37 (NEW, a thought)" },
     { id: "sign-tied", who: "sign", text: "TIED TOGETHER FOREVER", status: "approved", source: "Brian 2026-11-13 (DECISIONS R62)" },
     { id: "sign-me", who: "sign", text: "ME", status: "approved", source: "story pass 2026-11-26 decided 2026-11-26 (question 2: A, two tags with arrows)" },

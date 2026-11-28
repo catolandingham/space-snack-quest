@@ -4,6 +4,9 @@
  *   - every photo the game uses has its cropped picture (tools/eotm-crop.mjs) beside the original screenshot,
  *     and none is photo 13
  *   - the crop is just the picture: no black frame, cream mat, gold bar or grey screen round its edges
+ *   (needs ffmpeg on the PATH, as tools/eotm-crop.mjs does)
+ *   - the gallery's keys (Space, Enter and the right arrow go on, the left arrow back, Escape closes), its big button
+ *     (NEXT, or LIFT · photo on the crooked one), and ▶ and ✕ clear under the card (an outside play review, 2026-11-28)
  *   - in the game, LOOK · photos shows Brian's picture (not a drawing) in the frame, scaled to fit with its shape kept
  */
 import { existsSync, readFileSync } from "node:fs";
@@ -33,7 +36,7 @@ g.check("the photos cut from the old gallery screen are 520 x 440 (all but a red
 // the crop is exactly the picture inside the old frame's 16 px cream mat: in each original screenshot the ring just
 // outside the crop box is all mat (so nothing of the picture is cut off and no mat is kept), and the crop's pixels are
 // the original's from that box
-const raw = (f, w) => execFileSync("ffmpeg", ["-loglevel", "error", "-i", f, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], { maxBuffer: 1 << 26 });
+const raw = (f) => execFileSync("ffmpeg", ["-loglevel", "error", "-i", f, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], { maxBuffer: 1 << 26 });
 const BOX = { x: 380, y: 122 }; // (tools/eotm-crop.mjs CROP)
 const cropBad = [];
 for (const n of cropped) {
@@ -81,5 +84,55 @@ const r = await page.evaluate(async () => {
 });
 g.check("LOOK · photos shows one of Brian's photos in the frame (the picture loaded and drawn, not a stand-in)", r.drew && r.drew.shown === true && EOTM_PHOTOS.includes(r.drew.id) && r.drew.photo === 1, r);
 g.check("the visit's five photos are fetched when the gallery opens", r.loaded && new Set(r.loaded).size >= 5 && !r.loaded.includes("photo-13.png"), r.loaded);
+
+// ---------- the gallery's keys, its big button, and where ▶ and ✕ sit (an outside play review, 2026-11-28) ----------
+const keys = await page.evaluate(async () => {
+  const b = window.SSQ.beat("ch1-evening"),
+    n = window.__ss.op,
+    nap = (ms) => new Promise((q) => setTimeout(q, ms)),
+    press = async (code) => (document.body.dispatchEvent(new KeyboardEvent("keydown", { code, key: code === "Space" ? " " : code, bubbles: true, cancelable: true })), document.body.dispatchEvent(new KeyboardEvent("keyup", { code, bubbles: true })), await nap(120)); // (from the page, as a real key press is)
+  // the words the gallery's own canvas draws now
+  const words = async () => {
+    const out = [],
+      CP = CanvasRenderingContext2D.prototype,
+      keep = CP.fillText;
+    CP.fillText = function (t) {
+      this.canvas.getAttribute("aria-label") === "photo wall" && out.push(String(t));
+      return keep.apply(this, arguments);
+    };
+    await nap(150);
+    CP.fillText = keep;
+    return [...new Set(out)];
+  };
+  const i = () => b.viewTargets().i,
+    out = { layout: b.viewTargets(), first: await words() };
+  await press("ArrowRight");
+  out.right = i();
+  await press("Space");
+  out.space = i();
+  await press("Enter");
+  out.enter = i();
+  out.fourth = await words();
+  await press("Space");
+  for (let k = 0; k < 40 && !b.viewTargets().lifted; k++) (window.__ss.tick(0.05), await nap(20));
+  out.liftedByKey = b.viewTargets().lifted && i() === 3;
+  out.fourthUp = await words();
+  await press("Enter");
+  out.afterLift = i();
+  await press("ArrowLeft");
+  out.left = i();
+  out.stepOpen = n.ch1Evening.step;
+  await press("Escape");
+  out.closed = { step: n.ch1Evening.step, open: !!document.querySelector('canvas[aria-label="photo wall"]'), robot: !!n.ch1Evening.robot };
+  return out;
+});
+g.check("the gallery's keys: the right arrow, Space and Enter each go to the next photo (one press, one photo)", keys.right === 1 && keys.space === 2 && keys.enter === 3, keys);
+g.check("on the crooked photo #4, Space lifts it (one press, as one tap does), and then Enter goes on", keys.liftedByKey && keys.afterLift === 4, keys);
+g.check("the left arrow goes back, and the game under the gallery does not act on the keys (it stays open)", keys.left === 3 && keys.stepOpen === "gallery", keys);
+g.check("Escape closes the gallery, as the X does (no robot)", keys.closed.step === "wall" && !keys.closed.open && !keys.closed.robot, keys.closed);
+g.check("the big button under the photo shows the next step: NEXT on a photo, LIFT · photo on the crooked one, NEXT once it is up", keys.first.includes("NEXT") && keys.fourth.includes("LIFT · photo") && !keys.fourth.includes("NEXT") && keys.fourthUp.includes("NEXT"), keys);
+const Lt = keys.layout,
+  [bl, br, bx] = Lt.buttons;
+g.check("◀ and ▶ sit clear under the card (not over its corner), ✕ clear under ▶, none over the big button", bl.top > Lt.cardBottom + 4 && br.top > Lt.cardBottom + 4 && bx.top > br.bottom + 4 && bl.right < Lt.bigButton.left && br.left > Lt.bigButton.right, Lt);
 g.check("no page errors", errors.length === 0, errors);
 await g.finish("eotm-photos");
