@@ -56,7 +56,8 @@ import { bayWords, bayLine, BAY_SPEAKER_NAMES } from "./loading-bay-lines.js";
 import { OFFICE_CODE } from "./office-code.js";
 import { CAMERA_INSTALL_SCENE, BAY_CAMERA, drawCameraInstall } from "./bay-camera.js";
 import { findPath } from "./tap-path.js";
-import { drawRobot, robotHand, drawFormSet, drawStuck, drawBiteCrumbs, drawFormCloseUp, closeUpBox, drawCloseUpBack, drawCloseUpFront, drawWave, drawDashedOutline, drawBayCrate, drawCargo, drawTag, drawTaggedBox, drawTagCloseUp, drawDoorShadow, drawTool, drawFuzzyHat, drawScannerStop, drawScannerPass, drawMailBeside, drawLetter, drawSlotLight, drawSweat, drawOfficeOpen, drawStreak } from "./loading-bay-art.js";
+import { drawRobot, robotHand, drawFormSet, drawStuck, drawBiteCrumbs, drawFormCloseUp, closeUpBox, drawCloseUpBack, drawCloseUpFront, drawWave, drawDashedOutline, drawBayCrate, drawCargo, drawTag, drawTaggedBox, drawTagCloseUp, drawDoorShadow, drawTool, drawFuzzyHat, drawScannerStop, drawScannerPass, drawMailBeside, drawLetter, drawSlotLight, drawSweat, drawStreak } from "./loading-bay-art.js";
+import { drawOpeningSlide } from "./office-opening.js";
 import { drawSpeakerRing, drawHeartCone } from "./party-free-art.js";
 import { firstSightHeartsUp } from "./mops-hearts.js";
 import { HALL, HALL_PICTURE, HALL_SPEAKER } from "./party-hall.js";
@@ -1654,7 +1655,7 @@ export function createLoadingBay(bridge) {
     if (room() === "passage") {
       const hl = highlightNow(b);
       hl && drawDashedOutline(ctx, hl, t);
-      b.office > 0 && b.officeShut < 1 && drawOfficeOpen(ctx, HALLWAY.officeDoor, b.office * (1 - b.officeShut));
+      b.office > 0 && b.officeShut < 1 && drawOpeningSlide(ctx, b.office * (1 - b.officeShut), true); // (hallway v7: the line slides aside)
       const k = ROBOT_K("passage"),
         robots = b.robots.filter((r) => r.show && r.room === "passage");
       const cones = drawAllCones(ctx, b, t);

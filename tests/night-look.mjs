@@ -134,10 +134,11 @@ const results = {};
   results.passageDay = await frame(page, PASSAGE_PTS);
   g.check("Day 2 in the hallway (beat 37): day", results.passageDay.room === "passage" && !results.passageDay.night && !results.passageDay.drew.passage, results.passageDay);
   await still(page, "hallway-day2");
-  // the same hallway in a night scene of the older program (ch1Night): tinted, the keypad kept lit
+  // the same hallway in a night scene of the older program (ch1Night): tinted
   await page.evaluate(() => (window.__ss.op.ch1Night = true));
   results.passageNight = await frame(page, PASSAGE_PTS);
-  g.check("the hallway in a night scene (ch1Night): its night look", results.passageNight.night && results.passageNight.drew.passage && results.passageNight.drew.passage.lit === 1, results.passageNight);
+  // (hallway v7, round 9 fix 59: the picture has no keypad to keep lit; the game draws it beside the opening)
+  g.check("the hallway in a night scene (ch1Night): its night look", results.passageNight.night && results.passageNight.drew.passage && results.passageNight.drew.passage.lit === 0, results.passageNight);
   await still(page, "hallway-night");
   await page.evaluate(() => (window.__ss.op.ch1Night = false));
   // the loading bay at night (night one, beat 42b: the evening's bin, debug beat 142): its own locked night picture

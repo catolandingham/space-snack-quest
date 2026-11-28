@@ -83,9 +83,10 @@ export const VENT_ROOM = Object.freeze({
   scale: 4.2, // Mops drawn big in the cramped vent (his units to game pixels)
 });
 
-// The hallway at night (hallway-room-empty-v6): the office door on the front wall and its keypad, right of it.
+// The hallway at night (hallway-room-empty-v7, round 9 fix 59): the office's opening in the front wall (its closing line
+// at y 584, office-opening.js) and the keypad right of it, drawn only when he is near.
 export const ES_HALLWAY = Object.freeze({
-  door: Object.freeze({ x0: 433, y0: 487, x1: 529, y1: 609 }),
+  door: Object.freeze({ x0: 431, y0: 552, x1: 529, y1: 600 }),
   keypad: Object.freeze({ x0: 543, y0: 567, x1: 569, y1: 601 }),
   sq: Object.freeze({ x: 630, y: 548 }),
   mops: Object.freeze({ x: 330, y: 470 }), // off to the left, facing the photo wall (he never sees the slip's front)

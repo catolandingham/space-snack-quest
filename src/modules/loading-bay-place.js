@@ -102,7 +102,7 @@ export const HALLWAY = Object.freeze({
   // cut "Later. The ship!", r5 0:27, q: 133)
   photoWall: Object.freeze({ x0: 270, x1: 720, y0: 256, y1: 300 }),
   // the office door in the front wall (picture 575 to 705 at the bottom): it slides open in beat 36
-  officeDoor: Object.freeze({ x0: 431, x1: 529, y0: 487, y1: 609 }),
+  officeDoor: Object.freeze({ x0: 431, x1: 529, y0: 552, y1: 600 }), // (hallway v7: the opening, its line at 584)
   // beat 36: Robot 1 rolls out of the office to here and looks up the hallway; walking past it (x below `trigger`) opens
   // the door; he has `rollTime` seconds to roll up
   robotOut: Object.freeze({ x: 480, y: 470 }),

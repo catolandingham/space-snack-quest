@@ -116,7 +116,7 @@
     const CH1_OFFICE_DOOR = { x: 480, y: 286 };
     const LOCKED_ROOMS = {
       hall: "docs/locked-rooms/hall-room-empty-v2.png",
-      hallway: "docs/locked-rooms/hallway-room-empty-v6.png",
+      hallway: "docs/locked-rooms/hallway-room-empty-v7.png",
       "delivery-day": "docs/locked-rooms/delivery-room-empty-day-v3.png",
       "delivery-night": "docs/locked-rooms/delivery-room-empty-night-v3.png",
       "delivery-noship": "docs/locked-rooms/delivery-room-empty-day-noship-v3.png",

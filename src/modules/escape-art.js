@@ -13,7 +13,7 @@ import { FAMILY } from "./snack-name.js";
 import { drawBrochure, drawPawPrint } from "./evening-art.js";
 import { STORY_HEART } from "./mops-hearts.js";
 import { escapeWords } from "./escape-lines.js";
-import { VENT_ROOM, KEYPAD, keyAt, SITE, SNACKS, OFFICE_CODE, ES_HALLWAY } from "./escape-place.js";
+import { VENT_ROOM, KEYPAD, keyAt, SITE, SNACKS, OFFICE_CODE } from "./escape-place.js";
 import { drawThought, drawCrate } from "./bedtime-story-art.js";
 import { drawGuardiansCrayon } from "./guardians-drawing.js";
 import { GUARDIAN_BOX } from "./guardian-box.js";
@@ -630,19 +630,6 @@ export function drawKeypad(ctx, { typed = "", buzz = 0, ok = false, t = 0, big =
     keys[d] = { x: k.x, y: k.y, r: K.r };
   }
   return { keys, typed, ok, buzz: buzz > 0, slip, open: ok ? escapeWords("pad-open") : "" };
-}
-/** The open office door over the hallway's locked door: the dark room through it. */
-export function drawDoorOpen(ctx) {
-  const d = ES_HALLWAY.door;
-  esRect(ctx, d.x0 + 4, d.y0 + 4, d.x1 - d.x0 - 8, d.y1 - d.y0 - 4, 3);
-  esPaint(ctx, "#22252e", 3);
-  ctx.beginPath();
-  ctx.moveTo(d.x0 + 4, d.y0 + 4);
-  ctx.lineTo(d.x0 - 26, d.y0 + 20);
-  ctx.lineTo(d.x0 - 26, d.y1);
-  ctx.lineTo(d.x0 + 4, d.y1);
-  ctx.closePath();
-  esPaint(ctx, "#8b93a7", 3);
 }
 /**
  * The office computer (beat 51), close up. Round 7 (r5 15:23 and 15:29, q: 124): a Universal Postal Service page, "just

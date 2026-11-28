@@ -62,6 +62,7 @@ import { openFullScreen, fullScreenOpen } from "./fullscreen.js";
 import { drawMopBucketBack, drawMopBucketFront } from "./mop-bucket.js";
 import { doorAt, doorTo, markDoor, freshTrail, followStep } from "./escape-doors.js";
 import { drawWeek, drawStampTouch, drawPlan, drawGulpSweat } from "./escape-home-art.js";
+import { keypadNear, drawOpeningSlide } from "./office-opening.js";
 import { drawClosedSign, drawOfficeThings, drawSpinStars, drawDustPuff } from "./escape-office-art.js";
 import { drawTunnel, drawDark, drawDeskThings, drawNotePad, drawEyesInset, drawNoteCloseup, drawFoldCloseup } from "./escape-vent-art.js";
 import { LUNCH_SOLIDS, LUNCH_BOUNDS } from "./lunch-sneak-place.js";
@@ -76,7 +77,6 @@ import {
   drawSlipSmall,
   blurBehind,
   drawKeypad,
-  drawDoorOpen,
   drawSite,
   drawSnackCounter,
   drawHearts,
@@ -1463,7 +1463,7 @@ export function createEscape(bridge) {
       return [spot("es-grab", "button-grab", { x: m.x + 30, y: m.y, r: 90 }, mouthBox(), grab)];
     }
     // 50: TYPE · code at the keypad by the office door
-    if (l.step === "tohall" && e.room() === "passage") return [spot("es-pad", "button-code", { x: ES_HALLWAY.sq.x, y: ES_HALLWAY.sq.y, r: 70 }, ES_HALLWAY.keypad, openPad)];
+    if (l.step === "tohall" && e.room() === "passage") return [spot("es-pad", "button-code", { x: ES_HALLWAY.sq.x, y: ES_HALLWAY.sq.y, r: 70 }, keypadNear(E().pos("sq")) ? ES_HALLWAY.keypad : ES_HALLWAY.door, openPad)];
     // 51: the computer (the goal), and the fun things, each once
     if (l.step === "duck" && e.room() === "office") {
       if (officeV3On()) return [spot("es-hide", "button-hide-desk", { x: OFFICE.hide.at.x, y: OFFICE.hide.at.y, r: 70 }, OFFICE.knee, hideDesk)];
@@ -1760,11 +1760,11 @@ export function createEscape(bridge) {
     // the slip in his paw: in the rooms whose people are drawn in one back-to-front list it is in that list with him
     // (slipHeld, round 9); in the others (the office, the hall) over the room, as before
     !HELD_ROOMS.includes(room) && room !== "office" && pawSlip(ctx, l, s, sqScale(room));
-    if (room === "passage" && l.door) drawDoorOpen(ctx);
+    if (room === "passage" && l.door) drawOpeningSlide(ctx, 1, false);
     // 50: the sign on the office door; 51: the office's things, his stars after the spin, the passing light, his eyes
     // under the desk
     room === "passage" && !l.door && (drew.sign = drawClosedSign(ctx));
-    room === "passage" && l.step === "tohall" && e.get("ctrl") && !e.current() && (drew.mark = markBox(ctx, ES_HALLWAY.keypad, t));
+    room === "passage" && l.step === "tohall" && e.get("ctrl") && !e.current() && (drew.mark = markBox(ctx, keypadNear(s) ? ES_HALLWAY.keypad : ES_HALLWAY.door, t));
     if (room === "office") {
       // One back-to-front list by the feet (round 9 fix 56, Brian 2026-11-28: "look at the physical issue with him
       // standing over the screen here"): Squatch (the office picture's own drawing leaves him to the escape:

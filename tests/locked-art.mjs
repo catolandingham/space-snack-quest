@@ -46,7 +46,7 @@ const game = readdirSync(join(root, "src/game"))
 const pixelSuite = read("tests/locked-rooms.mjs");
 const rooms = {
   "hall-room-empty-v2.png": ["hall", 'drawLockedRoom("hall")'],
-  "hallway-room-empty-v6.png": ["hallway", 'drawLockedRoom("hallway")', 'drawLockedRoom(n.ch1Office ? "office" : "hallway")'],
+  "hallway-room-empty-v7.png": ["hallway", 'drawLockedRoom("hallway")', 'drawLockedRoom(n.ch1Office ? "office" : "hallway")'],
   "office-room-empty-v2.png": ["office", 'drawLockedRoom("office")'],
   "home-room-empty-closed-v6.png": ["home-closed", 'drawLockedRoom(n.wardrobe === "open" ? "home-open" : "home-closed")'],
   "home-room-empty-open-v6.png": ["home-open", 'drawLockedRoom(n.wardrobe === "open" ? "home-open" : "home-closed")'],
