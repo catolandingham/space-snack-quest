@@ -49,8 +49,10 @@ function evDisc(ctx, x, y, r, fill, line, lw = 3) {
 }
 
 /** The blurred, darkened room behind a close-up (CUT-IN-SPEC: blur about 6 px, darken about 35%, a vignette). */
-export function drawCutInBack(ctx, w, h) {
-  const game = typeof document !== "undefined" ? [...document.querySelectorAll("canvas")].find((c) => c.style.position !== "fixed") : null;
+// `solid` (Brian 2026-11-28, the put-back ending: "it gets all glitchy ... a squatch walking up in the corner"): the room
+// behind is fully dimmed and not drawn at all, so no live character, robot or cone shows through the blur.
+export function drawCutInBack(ctx, w, h, solid = false) {
+  const game = !solid && typeof document !== "undefined" ? [...document.querySelectorAll("canvas")].find((c) => c.style.position !== "fixed") : null;
   ctx.fillStyle = "#20263a";
   ctx.fillRect(0, 0, w, h);
   if (game && game.width) {

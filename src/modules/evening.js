@@ -306,7 +306,7 @@ export function createEvening(bridge) {
     const g = S().gallery;
     if (!g) return;
     const was = g.lift;
-    g.lift = Math.max(0, Math.min(1, g.lift + ((g.holding && g.i === 3 ? 1 : -1) * dt) / P.lift));
+    g.lift = Math.max(0, Math.min(1, g.lift + (((g.holding || g.auto) && g.i === 3 ? 1 : -1) * dt) / P.lift));
     if (was < 1 && g.lift >= 1 && !g.lifted) {
       g.lifted = true;
       g.thoughtAt = E().time();
@@ -854,6 +854,12 @@ export function createEvening(bridge) {
       e.say("mops", eveningWords("mops-wookiees")),
       e.say("sq", eveningWords("sq-you-thought")),
       e.say("mops", eveningWords("mops-no-others")),
+      // Brian 2026-11-28, "I like option 1": Squatch pictures the Guardians as Sasquatches; Mops glances away, and his
+      // bubble waits a beat (the pause is the bubble waiting, rule 3)
+      e.say("sq", eveningWords("sq-guardians")),
+      e.run(() => (S().glanceF = e.pos("mops").f || -1, e.face("mops", -S().glanceF))),
+      e.say("mops", eveningWords("mops-guardians-different")),
+      e.run(() => e.face("mops", S().glanceF)),
       e.say("mops", eveningWords("mops-one-kind")),
       e.say("mops", eveningWords("mops-know")),
       e.say("mops", eveningWords("mops-manager")),
@@ -892,7 +898,11 @@ export function createEvening(bridge) {
       // 122: B; no "...I didn't mean that.", no "We say things we don't mean all the time.")
       e.say("sq", eveningWords("sq-real")),
       timer(P.hurt),
-      e.say("mops", eveningWords("mops-bed")),
+      // Brian 2026-11-28, "split it up is perfect": "Go to bed." ends the fight; then, turning away, he grabs his beard
+      // (his mop) and mutters to himself
+      e.say("mops", eveningWords("mops-go-to-bed")),
+      e.run(() => ((S().beardHand = true), e.face("mops", 1))),
+      e.say("mops", eveningWords("mops-floors-mutter"), "whisper"),
       // he walks to bed himself, past Mops's turned back
       e.run(() => {
         go("bed");
@@ -908,6 +918,7 @@ export function createEvening(bridge) {
     const e = E(),
       s = S();
     busy();
+    s.beardHand = false;
     go(first ? "asleep" : "sleep");
     first || e.set("ch1Sneak", false);
     const from = e.pos("sq");
@@ -1100,7 +1111,7 @@ export function createEvening(bridge) {
     s.order = null;
     s.papers = "";
     // he drops the copies back in the bin and sneaks home (a wordless cutaway), then years later, then the cards
-    s.ending = { at: E().time(), card: -1 };
+    s.ending = { at: E().time(), card: 0 };
     sound.effect("slip");
   }
   /** The ending's taps: the cards one at a time, then GO BACK · to the form (back to the choice; nothing lost). */
@@ -1118,7 +1129,7 @@ export function createEvening(bridge) {
       sound.effect("grab");
     }
   }
-  const ENDING_CARDS = ["card-put-back", "card-kept", "card-happily", "card-end"];
+  const ENDING_CARDS = ["card-end"];
   // In the close-up: his paw pressed on the box.
   function markOrder() {
     const o = S().order;
@@ -1707,14 +1718,16 @@ export function createEvening(bridge) {
       if (kind !== "up") return;
       const wasHolding = g.holding;
       g.holding = false;
-      if (wasHolding) return;
+      // Brian 2026-11-28: "you shouldn't have to hold the lift button. You should just be able to click it once": one tap
+      // swings the photo up by itself (it stays up until he turns the page)
+      if (wasHolding) return void (g.auto = true);
       const d = view.down || p,
         swipe = p.x - d.x;
       if (hit(p, GALLERY.close)) return galleryEnd(false);
       const next = hit(p, GALLERY.right) || swipe < -50,
         back = hit(p, GALLERY.left) || swipe > 50;
-      if (next) return g.i >= 4 ? galleryEnd(true) : ((g.i += 1), (g.lift = 0), sound.effect("grab"));
-      if (back && g.i > 0) return ((g.i -= 1), (g.lift = 0), sound.effect("grab"));
+      if (next) return g.i >= 4 ? galleryEnd(true) : ((g.i += 1), (g.lift = 0), (g.auto = false), sound.effect("grab"));
+      if (back && g.i > 0) return ((g.i -= 1), (g.lift = 0), (g.auto = false), sound.effect("grab"));
       return;
     }
     // the brochure in Mops's keeping: a tap anywhere (once it has zoomed in) goes on
@@ -1747,7 +1760,7 @@ export function createEvening(bridge) {
     view.w = w;
     view.h = h;
     const s = live();
-    drawCutInBack(ctx, w, h);
+    drawCutInBack(ctx, w, h, !!(s && s.ending));
     if (!s) return;
     const D = designOf(view.kind),
       f = fitDesign(w, h, D.W, D.H),
@@ -1802,7 +1815,8 @@ export function createEvening(bridge) {
       drawPhoto(ctx, id, Ph.x, Ph.y, Ph.w, Ph.h, (c, x, y, k, o) => E().drawMopsOn(c, x, y, k, o), now);
       ctx.strokeRect(Ph.x, Ph.y, Ph.w, Ph.h);
       // the crooked one gets the game's one highlight, the dashed gold outline just outside it (Brian 2026-11-26)
-      crooked && q === 0 && !g.lifted && dashedOutline(ctx, Ph.x - 16, Ph.y - 16, Ph.w + 32, Ph.h + 32, px, now);
+      // (Brian 2026-11-28: "it's not obvious that you're supposed to lift the photo": a slight yellow outline, thicker, round the photo and its button)
+      crooked && q === 0 && !g.lifted && !g.auto && dashedOutline(ctx, Ph.x - 16, Ph.y - 16, Ph.w + 32, Ph.h + 32, px, now);
       ctx.restore();
       // the nail it hangs from
       ctx.beginPath();
@@ -1821,6 +1835,7 @@ export function createEvening(bridge) {
       drawCloseX(ctx, GALLERY.close.x, GALLERY.close.y, GALLERY.close.r);
       // LIFT · photo: held down, the frame swings up
       if (crooked) viewButton(ctx, GALLERY.lift, eveningWords("button-lift"), g.holding);
+      crooked && q === 0 && !g.lifted && !g.auto && dashedOutline(ctx, GALLERY.lift.x - 6, GALLERY.lift.y - 6, GALLERY.lift.w + 12, GALLERY.lift.h + 12, px, now);
       // his thought, the first time it is all the way up
       if (g.thoughtAt >= 0 && now - g.thoughtAt < 4) viewThought(ctx, GALLERY.thought, eveningWords("sq-hid-it"), Math.min(1, (now - g.thoughtAt) / 0.25));
       Object.assign(out, { photo: g.i + 1, id, crooked, lift: +q.toFixed(2), lifted: g.lifted, crayon: crooked, thought: g.thoughtAt >= 0 && now - g.thoughtAt < 4 });
@@ -1909,18 +1924,17 @@ export function createEvening(bridge) {
         Object.assign(out, { ending: "cutaway" });
       } else {
         drawYearsLater(ctx, Y.x, Y.y, Y.w, Y.h, (c, x, y, k, o) => E().drawMopsOn(c, x, y, k, o), "STAY IN HERE!");
-        const words = g.card >= 0 ? eveningWords(ENDING_CARDS[g.card]) : "";
-        if (words) {
-          ctx.fillStyle = "#1e2430";
-          ctx.fillRect(10, ORDERV.card.y - 44, 380, 88);
-          ctx.fillStyle = "#ffffff";
-          ctx.font = "800 22px system-ui, -apple-system, sans-serif";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText(words, 200, ORDERV.card.y);
-        }
-        g.card >= ENDING_CARDS.length - 1 && viewButton(ctx, ORDERV.goBack, eveningWords("button-go-back"), false);
-        Object.assign(out, { ending: "years", card: words, goBack: g.card >= ENDING_CARDS.length - 1 });
+        const words = eveningWords(ENDING_CARDS[g.card]);
+        // Brian 2026-11-28: the three narration cards are cut; the picture shows "THE END?" at once, with the way back
+        ctx.fillStyle = "#1e2430";
+        ctx.fillRect(10, ORDERV.card.y - 44, 380, 88);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "800 22px system-ui, -apple-system, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(words, 200, ORDERV.card.y);
+        viewButton(ctx, ORDERV.goBack, eveningWords("button-go-back"), false);
+        Object.assign(out, { ending: "years", card: words, goBack: true, solid: true });
       }
     } else if (view.kind === "order" && s.order) {
       const o = s.order,
@@ -2024,7 +2038,7 @@ export function createEvening(bridge) {
     ctx.save();
     ctx.globalAlpha = 0.85 + 0.15 * Math.sin((t || 0) * 4);
     ctx.setLineDash([OUTLINE.dash * 1.4 * px, OUTLINE.dash * px]);
-    ctx.lineWidth = 3 * px;
+    ctx.lineWidth = 5 * px;
     ctx.strokeStyle = OUTLINE.color;
     ctx.strokeRect(x, y, w, h);
     ctx.restore();
@@ -2390,6 +2404,30 @@ export function createEvening(bridge) {
       } });
     }
     drawOrder(people).forEach((q) => q.f());
+    // Brian 2026-11-28 ("split it up is perfect"): turning away he grabs his beard (his mop) in one paw and mutters
+    if (s.beardHand && e.get("moPose") === "stand") {
+      const mo = e.pos("mops"),
+        f = mo.f || 1;
+      ctx.save();
+      ctx.translate(mo.x, mo.y);
+      ctx.scale(mopsK * f, mopsK);
+      ctx.lineCap = "round";
+      ctx.strokeStyle = "#f4f5f8";
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(15, -12);
+      ctx.quadraticCurveTo(26, -14, 26, -24);
+      ctx.stroke();
+      ctx.fillStyle = "#e9ecf2";
+      ctx.strokeStyle = "#3b3f4a";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(26, -26, 5, 0, 7);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+      out.beardHand = true;
+    }
     // the idea: wordless pictures in a thought bubble above his head in bed (thought-place.js: a gap, a trail)
     if (s.idea && s.bed) {
       const head = { x: BED_POSES.lie.x - 70, y: BED_POSES.lie.y - 40, w: 44, h: 40 },

@@ -451,8 +451,8 @@ while (now() < MAX_S) {
     await sleep(900);
     if (v.kind === "gallery") {
       const lift = v.i === 3 && !v.lifted;
-      say(s, lift ? "HOLD LIFT · photo" : "TAP next photo");
-      if (lift) (await page.touchscreen.touchStart(v.lift.x, v.lift.y), await sleep(1400), await page.touchscreen.touchEnd());
+      say(s, lift ? "TAP LIFT · photo" : "TAP next photo");
+      if (lift) (await tap(v.lift.x, v.lift.y), await sleep(1400));
       else await tap(v.next.x, v.next.y);
     } else if (v.kind === "brochure" || v.kind === "crate") {
       // (round 7: the brochure in Mops's keeping, and the brochure beside the crate's stamp: each waits for a tap)

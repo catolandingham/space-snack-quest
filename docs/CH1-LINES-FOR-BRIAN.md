@@ -637,3 +637,16 @@ The five office lines, in order, all NEEDS BRIAN: "Send in Mops for his Employee
 R54. Office cutscene dialogue (Brian t255/t256, shortened) — five lines above; Isfred no longer jumps straight to the tapes.
 
 Pickup day is decided. The robots open one crate out on the ramp, by the ship. Squatch hides in a crate that is still in the mail room. Dot, Bob, and Lou are not there. Mops comes in and warns him. He slips out while the robots are busy by the ship, and they walk home. The disguise is a spare blue jacket, worn normally, plus a fake beard and horns. Mops keeps his own jacket on. The wardrobe hook holds a plain blue jacket with no words, and that hook is empty once Squatch takes it.
+
+## Round 9, fixes 42 and 45 (Brian 2026-11-28, Snack Quest Chat), all approved
+
+Beat 40, in `src/modules/evening-lines.js`. Source for the first two: "I like option 1" (Squatch pictures the Guardians as Sasquatches; plants the Chapter 4 reveal). Source for the next two: "split it up is perfect".
+
+| Where | Who | Words | Status |
+| --- | --- | --- | --- |
+| Right after "Squatch. There are no other Sasquatches." | Squatch | What about the Guardians? | Approved |
+| Mops glances away; his bubble waits a beat | Mops | ...The Guardians are different. | Approved |
+| The end of the fight (replaces the line below) | Mops | Go to bed. | Approved |
+| He turns away, grabs his beard (his mop) and mutters | Mops | These floors won't mop themselves. | Approved |
+| (was: the end of the fight) | Mops | Bed. The floors don't mop themselves. | Removed |
+| The put-back ending (was: three narration cards, picture, THE END?) | card | Squatch put it back. / Mops kept mopping. Squatch kept hiding. / They lived happily-ish ever after. | Removed (Brian 2026-11-28); the picture and "THE END?" stay |
