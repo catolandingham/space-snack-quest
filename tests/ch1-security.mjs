@@ -32,6 +32,9 @@ async function party(hide) {
   const { page, ctx, errors } = await g.open("?beat=party:P6");
   await page.evaluate(() => window.__ss.lockedReady);
   await sleep(1200);
+  // the stare's teach card (shown once, the first time a look reaches step 2, fix 15) is checked in
+  // tests/party-stare.mjs; here it counts as already shown, so a look runs straight on to the alarm
+  await page.evaluate(() => (window.__ss.op.taught = new Set(["party-stare"])));
   // Seen: tick the game with him held inside the cone of the first guest found who can see him alone.
   const seen = await page.evaluate(
     ([hide, at]) => {
