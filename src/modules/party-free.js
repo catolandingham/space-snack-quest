@@ -18,7 +18,7 @@ import { MILL, DANCE_SPOT, SNACK_SPOT, PYRAMID, CAST, HALL, stepTo, stepClear, C
 import { coneSees, lookAt, towardStage, SEEN_TOO_LONG_SECONDS } from "./party-watch.js";
 import { startAlarm, ALARM } from "./party-alarm.js";
 import { tickVent } from "./party-vent.js";
-import { furShows, anyWorn, wornNow, tickPieces, knockNext, knockOff, nextSpot } from "./party-outfit.js";
+import { furShows, anyWorn, wornNow, tickPieces, knockNext, knockOff, nextSpot, pickUpPiece } from "./party-outfit.js";
 import { tickConga } from "./party-toys.js";
 import { tickPhoto, startPhoto, goBack, photoActive, photoOpen, photoDone, photoSeen, drawGroupPolaroid, PHOTO, PHOTO_BONUS, PHOTO_ROW, POLAROID_LABEL } from "./party-photo.js";
 import { tickOctopus, chasing, OCT, lunge, startChase } from "./party-octopus.js";
@@ -101,12 +101,12 @@ export function createFreePlay(h) {
 
   /**
    * Back to the party after hiding at home (Brian 2026-11-24): P6 goes on from where it was, with what he found, the
-   * song and the clock, his disguise whole again, and at least BACK_MIN_SECONDS left on the clock.
+   * song and the clock, his disguise as it was (a piece that fell still lies where it fell: Brian 2026-11-28, the hat that "magically reappeared"), and at least BACK_MIN_SECONDS left on the clock.
    */
   function resume(p) {
     // (leftDoor: he walks back in through his own door, which takes him home again only once he has walked away
     // from it: party-home-early.js)
-    Object.assign(p, { leftDoor: false, scene: "P6", phase: "free", alarm: null, band: true, lights: true, lost: false, calmed: false, choice: "", mopsIn: false, lostPieces: [], fallen: [], flying: [], seenBy: "", seenT: 0, stare: null, bounce: null, pose: "stand" });
+    Object.assign(p, { leftDoor: false, scene: "P6", phase: "free", alarm: null, band: true, lights: true, lost: false, calmed: false, choice: "", mopsIn: false, seenBy: "", seenT: 0, stare: null, bounce: null, pose: "stand" });
     for (const g of Object.values(p.people)) Object.assign(g, { task: "", wait: 0 });
     p.oct && Object.assign(p.oct, { mode: "back", arms: 0 });
     // an alarm in the middle of the photo moment: it is over, and the band walks back to the stage first
@@ -526,7 +526,27 @@ export function createFreePlay(h) {
       const [verb, cap] = partyLine("button-grab").split(" · ");
       out.push({ id: "snacks", verb, cap, who: "sq", x: SNACK_SPOT.x, y: SNACK_SPOT.y, r: SNACK_SPOT.r, thing: PYRAMID_BOX, f: () => grab(h.P()) });
     }
+    // A piece that fell lies where it fell, glowing (party-view.js): PICK UP puts it back on (Brian 2026-11-28: "we couldn't pick it back up")
+    (p.fallen || []).forEach((fl, i) => {
+      if (fl.to !== "floor") return;
+      const [verb, cap] = partyLine(fl.id === "tophat" ? "button-pick-hat" : "button-pick-piece").split(" · ");
+      out.push({ id: "piece" + i, verb, cap, who: "sq", x: fl.x, y: fl.y, r: 46, thing: { x0: fl.x - 16, x1: fl.x + 16, y0: fl.y - 16, y1: fl.y + 16 }, f: () => pickUp(h.P(), fl) });
+    });
     return out;
+  }
+  // PICK UP · piece: he steps to it, and it flies off the floor back onto him (the cause of it being worn again).
+  function pickUp(p, fl) {
+    const e = E();
+    h.control(false);
+    e.walkOff();
+    e.queue([
+      e.until((dt) => e.step("sq", fl.x, fl.y, 240, dt)),
+      e.run(() => {
+        const q = h.P();
+        q && (q.fallen || []).includes(fl) && pickUpPiece(q, fl, h.sq(), e.hallSizes().squatch) && e.sfx("pickup");
+        h.control(true);
+      }),
+    ]);
   }
   // GRAB · snacks: he steps up to the bar and the snack close-up opens.
   function grab(p) {

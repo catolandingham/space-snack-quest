@@ -173,11 +173,10 @@ export function createAfterAlarm(h) {
   }
 
   // ---------- "Back to the party" ----------
-  /** With no words Mops goes back out to work; Squatch comes out, puts his disguise back on, and goes out too. */
+  /** With no words Mops goes back out to work; Squatch comes out and goes out too, in what he really has on (a piece that fell stays off until he picks it up: Brian 2026-11-28). */
   function back(p) {
     const e = E(),
       R = h.homeRoom,
-      missing = (p.lostPieces || []).slice(),
       wait = (s) => [e.run(() => (P().pt = 0)), e.until(() => !P() || P().pt >= s)],
       steps = [];
     h.control(false);
@@ -191,25 +190,6 @@ export function createAfterAlarm(h) {
         P().pose = "stand";
       }),
     );
-    if (missing.length) {
-      // at his closet, the pieces he lost go back on one at a time
-      steps.push(
-        e.until((dt) => e.step("sq", R.inFront.x, R.inFront.y, AFTER.walk * 1.4, dt)),
-        e.run(() => (e.still("sq"), e.face("sq", -1), e.set("wardrobe", "open"), e.sfx("open"))),
-      );
-      for (const spot of missing)
-        steps.push(
-          ...wait(AFTER.redress),
-          e.run(() => {
-            const q = P();
-            q.lostPieces = q.lostPieces.filter((s) => s !== spot);
-            // the piece is on him again, so it no longer lies where it fell in the hall
-            q.fallen = (q.fallen || []).filter((f) => f.id !== q.outfit[spot]);
-            e.sfx("pickup");
-          }),
-        );
-      steps.push(...wait(AFTER.redress), e.run(() => e.set("wardrobe", "closed")));
-    }
     steps.push(
       e.until((dt) => (e.trail(), e.step("sq", R.doorStep.x, R.doorStep.y, h.pace.walk, dt))),
       e.until((dt) => e.step("sq", R.doorIn.x, R.doorIn.y - 4, h.pace.walk, dt)),

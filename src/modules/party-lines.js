@@ -158,6 +158,7 @@ export const PARTY_LINES = Object.freeze([
   { id: "sq-stayed-in", half: 2, who: "sq", text: "No. I stayed in here.", status: "needs-yes", source: "Brian, story pass 28-52, E2/E4" },
   { id: "sq-sorry-fib", half: 2, who: "sq", text: "...I'm sorry I fibbed.", status: "needs-yes", source: "Brian, story pass 28-52, E2/E4" },
   { id: "mops-never-hide", half: 2, who: "mops", text: "You never have to hide from me.", status: "needs-yes", source: "Brian, story pass 28-52, E2/E4", quiet: true },
+  { id: "button-pick-piece", half: 2, who: "button", text: "PICK UP \u00b7 piece", status: "needs-yes", source: "Brian 2026-11-28 (the hat he could not pick up; a label for any fallen piece)" },
 ]);
 
 /** Whether this bubble is one of Mops's gentle lines, which never get his "meh" (morning-sound.js, through the bridge). */

@@ -214,7 +214,12 @@ export function createView(h) {
   }
   // On the floor, under everyone: pieces that fell, Mops's wet streak and his heart cone.
   function floor(ctx, p, t) {
-    for (const f of p.fallen || []) f.to === "floor" && drawLoosePiece(ctx, f.id, f.x, f.y, 22, f.rot);
+    for (const f of p.fallen || []) {
+      if (f.to !== "floor") continue;
+      drawLoosePiece(ctx, f.id, f.x, f.y, 22, f.rot);
+      // it lies there to be noticed (and picked up in P6): the soft white glow (Brian 2026-11-28)
+      p.scene === "P6" && drawNamedGlow(ctx, { x0: f.x - 16, y0: f.y - 16, x1: f.x + 16, y1: f.y + 16 }, t, 3);
+    }
     const m = p.mops;
     if (!m) return;
     for (const w of m.wet) {
