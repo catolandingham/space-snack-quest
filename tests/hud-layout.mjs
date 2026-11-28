@@ -32,7 +32,7 @@ const STATES = [
 ];
 const KITCHEN = STATES.find((st) => st[0].startsWith("Chapter 2 kitchen as Mops"))[1];
 const LOT = STATES.find((st) => st[0].startsWith("Chapter 2 g6 on the lot"))[1];
-const HUD_IDS = ["ss-chapter", "ss-reset", "ss-stars", "ss-chip", "ss-count", "ss-tank", "ss-pop", "ss-face-squatch", "ss-face-mops"];
+const HUD_IDS = ["ss-chapter", "ss-reset", "ss-sound", "ss-stars", "ss-chip", "ss-count", "ss-tank", "ss-pop", "ss-face-squatch", "ss-face-mops"];
 
 async function measure(page) {
   return page.evaluate((ids) => {
@@ -94,9 +94,10 @@ for (const [vname, viewport] of [
       g.check("375x812, kitchen: the order window and Gloop's face are under no HUD element", cover.hits.length === 0, cover);
     }
     if (label.includes("g3hide")) g.check(`${vname}, ${label}: the countdown is measured`, m.boxes.some((b) => b.id === "ss-count" && /^HIDE! \d/.test(b.text)), m.boxes.map((b) => b.id));
-    // The sound button (under the picture) overlaps no HUD box.
-    const snd = await page.evaluate(() => { const r = document.getElementById("ss-sound").getBoundingClientRect(); return { x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }; });
-    g.check(`${vname}, ${label}: the sound button overlaps no HUD box and sits under the picture`, !m.boxes.some((b) => overlap(b, snd)) && snd.y0 >= m.pic.y1 - 1, { snd });
+    // Brian, 2026-11-28 (A1): the sound button is in the top-left zone, right beside ↺, a 44 px target, overlapping nothing.
+    const sb = m.boxes.find((b) => b.id === "ss-sound"), rb = m.boxes.find((b) => b.id === "ss-reset");
+    g.check(`${vname}, ${label}: the sound button sits beside ↺ in the top-left zone, 44 px, overlapping no HUD box`,
+      !!sb && !!rb && sb.x1 - sb.x0 >= 44 && sb.y1 - sb.y0 >= 44 && Math.abs(sb.y0 - rb.y0) < 2 && sb.x0 >= rb.x1 - 1 && sb.x0 - rb.x1 < 12 && sb.x1 < m.pic.x1 * 0.6 && !m.boxes.some((b) => b !== sb && overlap(b, sb)), { sb, rb });
     const small = m.boxes.filter((b) => b.text && b.font < 14);
     g.check(`${vname}, ${label}: every HUD text is at least 14 CSS px`, small.length === 0, small);
   }
@@ -113,7 +114,7 @@ for (const [vname, viewport] of [
         const r = el.getBoundingClientRect(), st = getComputedStyle(el);
         let hidden = !r.width || !r.height;
         for (let p = el; p && !hidden; p = p.parentElement) { const ps = getComputedStyle(p); hidden = ps.display === "none" || ps.visibility === "hidden"; }
-        hidden || out.push(el.id || el.tagName);
+        hidden || el.id === "ss-where" || el.closest("#ss-sound") || out.push(el.id || el.tagName); // the sound button stays on every screen (Brian, 2026-11-28)
       }
       return out;
     });
@@ -126,18 +127,16 @@ for (const [vname, viewport] of [
     const help = await page.evaluate(() => !!document.getElementById("ss-help"));
     g.check("375x812: no help line on a phone (removed in scene 1 review)", !help, { help });
   }
-  // (d) Controls: no Reset section button; the sound button is under the picture.
+  // (d) Controls: no Reset section button; the sound button is in the HUD, not under the picture.
   const ctl = await page.evaluate(() => {
-    const pic = document.querySelector("canvas").getBoundingClientRect();
     const snd = document.getElementById("ss-sound");
-    const r = snd && snd.getBoundingClientRect();
     return {
       oldReset: [...document.querySelectorAll("button")].some((b) => /Reset section/.test(b.textContent || "") || b.getAttribute("aria-label") === "Reset section"),
-      sound: !!snd, under: !!r && r.top >= pic.bottom - 1, insideHud: !!(snd && snd.closest("#ss-hud")),
+      one: document.querySelectorAll("#ss-sound").length === 1, inHud: !!(snd && snd.closest("#ss-hud, #ss-hudbar")),
     };
   });
   g.check(`${vname}: the big "Reset section" button is gone`, !ctl.oldReset, ctl);
-  g.check(`${vname}: the sound button sits in the controls row under the picture`, ctl.sound && ctl.under && !ctl.insideHud, ctl);
+  g.check(`${vname}: the one sound button is in the HUD, not the controls row`, ctl.one && ctl.inHud, ctl);
   g.check(`${vname}: no page errors`, errors.length === 0, errors);
   await ctx.close();
 }

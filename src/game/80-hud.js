@@ -93,8 +93,9 @@
       style.textContent =
         "@keyframes ssGlow{0%,100%{box-shadow:0 0 0 0 rgba(255,207,51,.95)}50%{box-shadow:0 0 0 10px rgba(255,207,51,0)}}" +
         "#ss-hud button,#ss-hudbar button{font-family:inherit;pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;cursor:pointer;padding:0;margin:0}" +
+        "[data-off] #ss-where>:not(#ss-sound),[data-off] #ss-goal,[data-off=all] #ss-faces{display:none!important}" +
         "#ss-hud .ss-pill,#ss-hudbar .ss-pill{background:#fff;border:2px solid #1e2430;border-radius:14px;padding:3px 10px;font-weight:800;white-space:nowrap}";
-      let where = hudEl("div", "ss-where", "position:absolute;left:6px;top:6px;display:flex;gap:6px;align-items:center", root),
+      let where = hudEl("div", "ss-where", "position:absolute;left:6px;top:6px;display:flex;gap:0;align-items:center", root),
         chapter = hudEl("span", "ss-chapter", "font-size:14px", where),
         // Touch targets are 44 by 44 (the drawn circle inside is smaller).
         reset = hudEl("button", "ss-reset", "width:44px;height:44px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;font-size:18px", where),
@@ -104,7 +105,9 @@
           "width:30px;height:30px;border-radius:15px;border:2px solid #1e2430;background:#fffaf0;font-size:18px;font-weight:900;line-height:26px;text-align:center;color:#1e2430;box-sizing:border-box;pointer-events:none",
           reset,
         ),
-        stars = hudEl("span", "ss-stars", "font-size:14px;color:#b45309;background:#fff6dc", where),
+        // Brian, 2026-11-28 (A1): the sound button sits beside the restart button, out of reach of the big action button.
+        snd = hudEl("button", "ss-sound", "width:44px;height:44px;border:0;background:radial-gradient(circle,#fff 17px,#1e2430 17.5px,#1e2430 20px,transparent 20.5px);display:flex;align-items:center;justify-content:center", where),
+        stars = hudEl("span", "ss-stars", "font-size:14px;color:#b45309;background:#fff6dc;margin-left:2px", where),
         goal = hudEl("div", "ss-goal", "position:absolute;top:6px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center", root),
         chip = hudEl("div", "ss-chip", "background:#ffcf33;border:2px solid #1e2430;border-radius:16px;padding:4px 14px;font-weight:800;white-space:nowrap;max-width:100%;overflow:hidden", goal),
         status = hudEl("div", "ss-status", "display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap", goal),
@@ -118,7 +121,9 @@
         bar = hudEl("div", "ss-hudbar", "position:relative;height:126px;display:none;font-family:" + f + ";color:#1e2430;line-height:1.2", null);
       host.insertBefore(bar, e.canvas);
       ((chapter.className = "ss-pill"), (stars.className = "ss-pill"), (tank.className = "ss-pill"), (pop.className = "ss-pill"));
-      ((reset.type = sq.type = mo.type = "button"),
+      ((reset.type = sq.type = mo.type = snd.type = "button"),
+        snd.addEventListener("pointerup", (ev) => (ev.preventDefault(), soundTap())),
+        snd.addEventListener("click", (ev) => ev.detail === 0 && soundTap()),
         (dial.textContent = "↺"),
         reset.setAttribute("aria-label", "Hold to start this part over"),
         sq.setAttribute("aria-label", "Squatch"),
@@ -178,10 +183,11 @@
       let card = n.cur && (n.cur.k === "card" || n.cur.k === "fb" || n.cur.k === "panel" || n.cur.k === "cutaway" || !!n.cur.over),
         facesOnly = !!(card && n.cur.id === "focus" && n.cur.faces),
         on = p.state === "op" && !!n.scene && (!card || facesOnly) && !n.egg;
-      for (let z of [hud.where, hud.goal]) hudShow(z, !facesOnly);
-      // The speaker is under the picture on every screen (title and cards too), so it is kept right first.
+      // The speaker shows on every screen (title and cards too), so only its neighbours are hidden (CSS rule in hudInit).
+      let off = on ? (facesOnly ? "faces" : "") : "all";
+      for (let z of [hud.root, hud.bar]) off ? z.setAttribute("data-off", off) : z.removeAttribute("data-off");
       hudSound();
-      if ((hudPlace(), hudShow(hud.root, on), (hud.bar.style.visibility = on ? "" : "hidden"), (chipDrawn = ""), !on)) return;
+      if ((hudPlace(), (chipDrawn = ""), !on)) return;
       let s = n.scene;
       // On a phone the tag is "Chapter 2" (no place name) so the where zone fits beside two faces.
       let tag = s.startsWith("M") ? "CH4 \xB7 MARS" : s.startsWith("P") ? "CH3 \xB7 PHOBOS" : s.startsWith("G") ? "CH2 \xB7 GAS STOP" : "CH1 \xB7 STORMTOP";

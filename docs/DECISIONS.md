@@ -3,52 +3,59 @@
 
 | Lines | Heading |
 | --- | --- |
-| 52–57 | ## Two kinds of light: yellow is where to act, soft white is what a line names (Brian, 2026-11-28, Snack Quest Chat) |
-| 58–63 | ## Round 8: final art approved, and one scale per room turned on (Brian, 2026-11-27) |
-| 64–66 | ## The snack counter's watcher is a robot that glances toward the doorway (Brian, 2026-11-27) |
-| 67–120 | ## Brian's answers of 2026-11-27 (round 7 video notes, questions 116 to 133) |
-| 121–173 | ## Round 7, the evening: Brian's answers of 2026-11-27 (questions 119 to 129) |
-| 174–184 | ## Pickup day, round 7: Brian's answers of 2026-11-27 (questions #116 to #133, relayed by Snack Quest Chat) |
-| 185–188 | ## The escape's words and the vent room, 2026-11-26 (Brian, notes page questions 55 and 56) |
-| 189–191 | ## The office code, 2026-11-26 (Brian, chat) |
-| 192–200 | ## Day 1 after the party: Mops cleans the hall, then truth or fib (story pass 28-52, E2; 2026-11-26) |
-| 201–206 | # Space Snack Quest: every decision, in one place |
-| 207–215 | ## Day 1 bedtime: why Mops kept him, the last cake, and the chart over his bed (story pass 28-52, E4; 2026-11-26) |
-| 216–223 | ## How to use this file |
-| 224–227 | ## Office code and the loading bay, 2026-11-26 (Brian, chat) |
-| 228–235 | ## The snack renamed, and the crate bed's stamp (question 86), 2026-11-26 (Brian, relayed by the coordinator) |
-| 236–239 | ## Night looks different in every room, 2026-11-26 (Brian, relayed by the coordinator) |
-| 240–246 | ## Evening and night one rebuilt from the story pass, 2026-11-26 night (Brian: "Go! Go as far as you can without me.") |
-| 247–254 | ## Evening and night one, look and physics, 2026-11-26 (Brian, video notes on beats 37 to 42) |
-| 255–263 | ## Lunch sneak, 2026-11-26 (Brian's video notes and answers, round D) |
-| 264–274 | ## Home morning, 2026-11-26 (Brian's video notes and answers, round D) |
-| 275–284 | ## Bedtime story and the mop bucket, 2026-11-26 (Brian's video notes and answers, round D) |
-| 285–295 | ## Bedtime story, 2026-11-26 (Brian, video notes and Snack Quest Chat) |
-| 296–319 | ## Brian's answers of 2026-11-26 (relayed by the coordinator; his words in quotes) |
-| 320–324 | ## Party, 2026-11-24 night (Brian, Snack Quest Chat) |
-| 325–333 | ## Brian's answers by multiple choice, 2026-11-23 (Snack Quest Chat) |
-| 334–337 | ## Sound, 2026-11-23 |
-| 338–362 | ## Brian's confirmations by multiple choice, 2026-11-22 |
-| 363–374 | ## Story and points, settled 2026-11-22 (Brian: "All good") |
-| 375–399 | ## Claude's design calls, 2026-11-22 (Brian can veto any) |
-| 400–408 | ## Which repo is the base, 2026-11-22 |
-| 409–419 | ## Sight cones, 2026-11-22 |
-| 420–424 | ## Latest calendar direction, 2026-11-16 |
-| 425–427 | ## Vent walk, 2026-11-16 |
-| 428–430 | ## Locked home room v5, 2026-11-16 |
-| 431–440 | ## Fidelity system (pictures are locked, not just words) |
-| 441–478 | ## 1. Working rules |
-| 479–545 | ## 2. Story and plot (Chapter 1 unless noted) |
-| 546–570 | ## 3. Characters and look |
-| 571–647 | ## 4. Look, rooms and layout |
-| 648–669 | ## 5. Chapter 1 cartoon, panel by panel (story order) |
-| 670–713 | ## 6. Later chapters (2–4 and travel) |
-| 714–723 | ## 7. Audio |
-| 724–758 | ## 8. Code, controls and process |
-| 759–805 | ## 9. Open / waiting on Brian |
-| 806–900 | ## 10. Earlier entries, kept word for word |
-| 901–998 | ## 11. Decisions recorded on main on 2026-11-09 |
+| 53–58 | ## The sound button moves to the top bar, beside ↺ (Brian, 2026-11-28, Snack Quest Chat, his pick "A1") |
+| 59–64 | ## Two kinds of light: yellow is where to act, soft white is what a line names (Brian, 2026-11-28, Snack Quest Chat) |
+| 65–70 | ## Round 8: final art approved, and one scale per room turned on (Brian, 2026-11-27) |
+| 71–73 | ## The snack counter's watcher is a robot that glances toward the doorway (Brian, 2026-11-27) |
+| 74–127 | ## Brian's answers of 2026-11-27 (round 7 video notes, questions 116 to 133) |
+| 128–180 | ## Round 7, the evening: Brian's answers of 2026-11-27 (questions 119 to 129) |
+| 181–191 | ## Pickup day, round 7: Brian's answers of 2026-11-27 (questions #116 to #133, relayed by Snack Quest Chat) |
+| 192–195 | ## The escape's words and the vent room, 2026-11-26 (Brian, notes page questions 55 and 56) |
+| 196–198 | ## The office code, 2026-11-26 (Brian, chat) |
+| 199–207 | ## Day 1 after the party: Mops cleans the hall, then truth or fib (story pass 28-52, E2; 2026-11-26) |
+| 208–213 | # Space Snack Quest: every decision, in one place |
+| 214–222 | ## Day 1 bedtime: why Mops kept him, the last cake, and the chart over his bed (story pass 28-52, E4; 2026-11-26) |
+| 223–230 | ## How to use this file |
+| 231–234 | ## Office code and the loading bay, 2026-11-26 (Brian, chat) |
+| 235–242 | ## The snack renamed, and the crate bed's stamp (question 86), 2026-11-26 (Brian, relayed by the coordinator) |
+| 243–246 | ## Night looks different in every room, 2026-11-26 (Brian, relayed by the coordinator) |
+| 247–253 | ## Evening and night one rebuilt from the story pass, 2026-11-26 night (Brian: "Go! Go as far as you can without me.") |
+| 254–261 | ## Evening and night one, look and physics, 2026-11-26 (Brian, video notes on beats 37 to 42) |
+| 262–270 | ## Lunch sneak, 2026-11-26 (Brian's video notes and answers, round D) |
+| 271–281 | ## Home morning, 2026-11-26 (Brian's video notes and answers, round D) |
+| 282–291 | ## Bedtime story and the mop bucket, 2026-11-26 (Brian's video notes and answers, round D) |
+| 292–302 | ## Bedtime story, 2026-11-26 (Brian, video notes and Snack Quest Chat) |
+| 303–326 | ## Brian's answers of 2026-11-26 (relayed by the coordinator; his words in quotes) |
+| 327–331 | ## Party, 2026-11-24 night (Brian, Snack Quest Chat) |
+| 332–340 | ## Brian's answers by multiple choice, 2026-11-23 (Snack Quest Chat) |
+| 341–344 | ## Sound, 2026-11-23 |
+| 345–369 | ## Brian's confirmations by multiple choice, 2026-11-22 |
+| 370–381 | ## Story and points, settled 2026-11-22 (Brian: "All good") |
+| 382–406 | ## Claude's design calls, 2026-11-22 (Brian can veto any) |
+| 407–415 | ## Which repo is the base, 2026-11-22 |
+| 416–426 | ## Sight cones, 2026-11-22 |
+| 427–431 | ## Latest calendar direction, 2026-11-16 |
+| 432–434 | ## Vent walk, 2026-11-16 |
+| 435–437 | ## Locked home room v5, 2026-11-16 |
+| 438–447 | ## Fidelity system (pictures are locked, not just words) |
+| 448–485 | ## 1. Working rules |
+| 486–552 | ## 2. Story and plot (Chapter 1 unless noted) |
+| 553–577 | ## 3. Characters and look |
+| 578–654 | ## 4. Look, rooms and layout |
+| 655–676 | ## 5. Chapter 1 cartoon, panel by panel (story order) |
+| 677–720 | ## 6. Later chapters (2–4 and travel) |
+| 721–730 | ## 7. Audio |
+| 731–765 | ## 8. Code, controls and process |
+| 766–812 | ## 9. Open / waiting on Brian |
+| 813–907 | ## 10. Earlier entries, kept word for word |
+| 908–1005 | ## 11. Decisions recorded on main on 2026-11-09 |
 <!-- /section-index -->
+## The sound button moves to the top bar, beside ↺ (Brian, 2026-11-28, Snack Quest Chat, his pick "A1")
+A thumb hit the sound button where it sat, in the bottom row next to the big action button, and turned the music off by accident.
+- The sound button now sits in the top-left HUD zone, right beside ↺, on a phone and on a computer. It is a 44 px target and overlaps no other HUD box. It is no longer under the picture.
+- The old blocked-sound line ("Sound is blocked by this browser...") stays in the bottom row; only the button moved.
+- Built in `src/game/80-hud.js` (hudInit); `tests/hud-layout.mjs` checks it at 375x812 and 1100x800.
+
 ## Two kinds of light: yellow is where to act, soft white is what a line names (Brian, 2026-11-28, Snack Quest Chat)
 Brian noticed the "Robotics delegation, coming soon" banner at the party glowing yellow, which reads as "go here", though it glows only because a line names it. His words: "I'm fine with your pick for having two kinds of light... a soft white glow for things". Decided:
 - **Yellow** (the dashed gold goal outline, `src/modules/outline.js`) means only "the player must go here and act". This sharpens "Only what the player must do gets a yellow outline" (2026-11-22).
