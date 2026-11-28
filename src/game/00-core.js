@@ -772,7 +772,7 @@
         // beard is his mop, no mop stick, his blue work shirt). tests/mops-look.mjs checks the title too.
         Fe(600, 386, 3.2, { f: -1, walk: p.t * 6, headDown: !0, sweep: Math.sin(p.t * 3.4) * 1.6 }),
         g(U, 600, 408, 18, "#2b8a5e"),
-        l && Cn(180, 222, "\u266A I'm floating in space! \u266A", "#ffe3f1", 20),
+        l && Cn(180, 222, "\u266A I'm floating in space! \u266A", "#ffe3f1", 20, 460), // (one line on a phone too: review R2)
         g(u ? "Tap a chapter to play" : "Click a chapter or press 1-4 (ENTER = continue)", c / 2, 440, 20, y, "center", 700),
         window.SSQ && window.SSQ.credits && window.SSQ.credits.drawButton(e));
       for (let o = 0; o < 4; o++) {
@@ -784,16 +784,7 @@
           zt(K1[o], 180, 21).forEach((d, A) => g(d, i + 102, s + 62 + A * 26, 21, q ? "#8a93a3" : y)),
           g(q ? "LOCKED" : "PLAY", i + 102, s + 126, 20, q ? "#8a93a3" : "#2bc48a"));
       }
-      (At(c - 58, 10, 46, 40, "#ffffff", 20),
-        m(c - 47, 24, 7, 12, 2),
-        r(y, 0),
-        e.beginPath(),
-        e.moveTo(c - 41, 24),
-        e.lineTo(c - 33, 18),
-        e.lineTo(c - 33, 42),
-        e.lineTo(c - 41, 36),
-        e.closePath(),
-        r(y, 0));
+      // (no speaker painted here: the one sound button is the page's, beside ↺; round 9 review R1, 2026-11-28)
     }
     function ah(l, o, i) {
       (X(l, o + 8 * i, 20 * i, 16 * i), r("#8b5a3c", 2.5));
