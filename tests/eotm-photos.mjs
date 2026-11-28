@@ -1,6 +1,6 @@
 /**
  * The Employee of the Month photos in the hallway's gallery (Brian 2026-11-28: the photos he approved in the old
- * build, brought over in place of the code-drawn gags; photo 13 dropped; photo 10 is being redrawn, a file replace).
+ * build, brought over in place of the code-drawn gags; photo 13 dropped; photo 10 redrawn and swapped in as a file replace).
  *   - every photo the game uses has its cropped picture (tools/eotm-crop.mjs) beside the original screenshot,
  *     and none is photo 13
  *   - the crop is just the picture: no black frame, cream mat, gold bar or grey screen round its edges
@@ -25,8 +25,8 @@ const pngSize = (f) => {
 g.check("17 photos: Brian's eighteen without photo 13 (\"the only one I don't like\")", EOTM_PHOTOS.length === 17 && !EOTM_PHOTOS.includes("13") && new Set(EOTM_PHOTOS).size === 17, EOTM_PHOTOS);
 const missing = EOTM_PHOTOS.filter((n) => !existsSync(join(ORIG, `photo-${n}.png`)) || !existsSync(join(root, EOTM_DIR, `photo-${n}.png`)));
 g.check("each photo has its original screenshot and its cropped picture for the game", missing.length === 0, missing);
-// A photo cropped from a gallery screenshot is 520 x 440; a redrawn one dropped in as the picture alone (photo 10,
-// Brian 2026-11-28) may be any size, so the crop checks below skip it.
+// A photo cropped from a gallery screenshot is 520 x 440; a redrawn one dropped in as the picture alone (as photo 10's
+// redraw could have been, Brian 2026-11-28) may be any size, so the crop checks below skip it.
 const cropped = EOTM_PHOTOS.filter((n) => {
   const s = pngSize(join(root, EOTM_DIR, `photo-${n}.png`));
   return s.w === EOTM_SIZE.w && s.h === EOTM_SIZE.h;

@@ -169,8 +169,7 @@ g.check(
   fade.every((f) => f.drawn === f.shown) && fade.some((f) => f.shown < f.cones.length),
   fade.map((f) => ({ at: f.at, drawn: f.drawn, shown: f.shown })),
 );
-// (and, since 2026-11-28, Dot, Bob and Lou, the alien workers from his Employee of the Month photos, drawn: tests/alien-workers.mjs)
-g.check("the six party guests are drawn from Brian's approved Nov 8 pictures, with the three alien workers", new Set(open.guests.map((q) => q.id)).size === 9 && ["worker-dot", "worker-bob", "worker-lou"].every((id) => open.guests.some((q) => q.id === id)), open.guests.map((q) => q.id));
+g.check("the six party guests are drawn from Brian's approved Nov 8 pictures", new Set(open.guests.map((q) => q.id)).size === 6, open.guests.map((q) => q.id));
 
 // The snack pyramid topples (he pulls out a snack two others stand on; Brian 2026-11-24: "it just depends on what
 // he takes", not a count of five): everyone turns to look at him.

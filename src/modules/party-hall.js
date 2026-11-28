@@ -67,19 +67,8 @@ export const CAST = Object.freeze({
     Object.freeze({ id: "backpack", x: 600, y: 490, glancer: true }),
     Object.freeze({ id: "camera", x: 400, y: 452 }),
   ]),
-  // Dot, Bob and Lou, the station's alien workers, at the party the night before the robots replace them (Brian
-  // 2026-11-28, alien-workers.js; their look PENDING his yes). They come late, after their shift: they are there from
-  // the party in disguise on (P6, where the guests' stare and the capture rule play), not in the sneak (P2 to P4, whose
-  // cones are tuned to a kid's way through). They stand together at the front right, watching the band.
-  lateGuests: Object.freeze([
-    Object.freeze({ id: "worker-dot", x: 575, y: 584 }),
-    Object.freeze({ id: "worker-bob", x: 633, y: 578 }),
-    Object.freeze({ id: "worker-lou", x: 691, y: 586 }),
-  ]),
   bartender: Object.freeze({ x: 890, y: 482 }),
 });
-// Every guest who is ever at the party (the late ones are in the party's `people` only from P6 on: party.js).
-export const ALL_GUESTS = Object.freeze([...CAST.guests, ...CAST.lateGuests]);
 // The flyer sneak (P3 and P4; Brian 2026-11-24, "what if he just leaves one on the side of the stage"; moved
 // 2026-11-25, his click "End of the bar, moving cones": "I was hoping that getting to it was more of a maze, so like
 // he had navigate all the cones successfully as they're moving"). Isfred holds one flyer through his lines; he walks

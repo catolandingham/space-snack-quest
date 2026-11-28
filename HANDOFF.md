@@ -44,6 +44,6 @@ MUST-FIX applied: the owed conga ended one frame after it formed (party-toys.js)
 - tests/party-flyer.mjs and canvas-text's iPad checks failed on clean main too; party-round3's guard "!" check and party-round4's closet step were reported failing on the branch before this merge (see r9-test.log).
 
 ## Group D (branch feat/ch1-r9-d, draft PR #110 into feat/ch1-r9-fixes), 2026-11-28
-- Done: the Employee of the Month photos in the gallery (eotm-photos.js, tools/eotm-crop.mjs, game/photo-NN.png; photo 13 out; photo 10's redraw is a file replace); Dot, Bob and Lou (alien-workers.js) in the bay and as late guests at the party from P6 (party-hall.js CAST.lateGuests, ALL_GUESTS); the gallery's keys, NEXT button and the arrows and X under the card (fullscreen.js `key`).
-- Pending Brian: the workers' look and which is which, their late arrival, the word NEXT in the gallery.
-- Merge note: group D touches party.js, party-view.js, party-cleanup.js, party-endings.js (guest lists only), evening.js (gallery only), fullscreen.js (key hook), guests.js. tests/party-flyer.mjs fails 15 checks on fd15e01 too (not group D).
+- Done: the Employee of the Month photos in the gallery (eotm-photos.js, tools/eotm-crop.mjs, game/photo-NN.png; photo 13 out; photo 10's redraw is a file replace); Dot, Bob and Lou (alien-workers.js) in the bay (beat 30) and Dot and Bob at work in beat 29's hallway (loading-bay-place.js AT_WORK), not at the party (Brian); photo 10's redraw in; the gallery's keys, NEXT button and the arrows and X under the card (fullscreen.js `key`).
+- Pending Brian: the workers' look and which is which, where else they work, the word NEXT in the gallery.
+- Merge note: group D touches loading-bay.js (the workers' drawing, beat 29's watchers), evening.js (gallery only), fullscreen.js (key hook); no party files. tests/party-flyer.mjs fails 15 checks on fd15e01 too (not group D).

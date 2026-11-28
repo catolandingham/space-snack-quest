@@ -87,5 +87,5 @@ Mini test built in the lunch sneak (src/modules/act-spot.js; try link http://lun
 
 ## GROUP D (2026-11-28): done on feat/ch1-r9-d, draft PR #110
 - DONE: Employee of the Month photos in the hallway gallery (photo 13 dropped; photo 10 swap is a file replace).
-- DONE: the alien workers Dot, Bob and Lou (bay and party, look pending Brian).
+- DONE: the alien workers Dot, Bob and Lou (bay at 30, Dot and Bob at work in the hallway at 29, not at the party; look pending Brian).
 - DONE: the gallery's keys, NEXT button, arrows and X clear under the card (outside play review).

@@ -8,7 +8,7 @@ import { spanFor } from "./music-picks.js";
 import { drawNamedGlow } from "./named-glow.js";
 import { micNow } from "./party-stage-walks.js";
 import { partyOnNow, bandTrackNow } from "./party-band-order.js";
-import { HALL, CAST, ALL_GUESTS, CAMERA_AIM, BAND_AIM, HALL_SPEAKER, FLYER, P4_SWEEP, sweepAngle } from "./party-hall.js";
+import { HALL, CAST, CAMERA_AIM, BAND_AIM, HALL_SPEAKER, FLYER, P4_SWEEP, sweepAngle } from "./party-hall.js";
 import { drawCones } from "./party-watch.js";
 import { guardLook, guardMark, torchShift } from "./party-guard-look.js";
 import { drawHall, flyerInPaw } from "./party-draw.js";
@@ -60,7 +60,7 @@ export const QUESTION = Object.freeze({ size: 0.42, clear: 14, top: 76 });
 export function createView(h) {
   const E = () => h.E();
   // How tall a person is drawn in the hall (game pixels): a guest's approved picture, a guard, anyone else a grown-up.
-  const tallOf = (id, adult) => (ALL_GUESTS.some((g) => g.id === id) ? h.guests.height(id, adult) : id === "guard" ? adult * 1.02 : id === "isfred" ? adult * 1.18 : adult);
+  const tallOf = (id, adult) => (CAST.guests.some((g) => g.id === id) ? h.guests.height(id, adult) : id === "guard" ? adult * 1.02 : id === "isfred" ? adult * 1.18 : adult);
 
   function view(p, t) {
     const s = h.sq(),
@@ -74,8 +74,8 @@ export function createView(h) {
       // the stare's step 2 (party-stare.js): who leans in and squints, how far it has come out (0 to 1)
       stare = stareNow(p),
       staring = (id) => (stare && stare.by === id ? stare.k : 0);
-    const guests = ALL_GUESTS
-      .filter((g) => !gone[g.id] && p.people[g.id])
+    const guests = CAST.guests
+      .filter((g) => !gone[g.id])
       .map((g) => {
         const at = p.alarm && p.alarm.w.id === g.id ? p.alarm.w : p.people[g.id],
           to = g.pair ? p.people[g.pair] : null;

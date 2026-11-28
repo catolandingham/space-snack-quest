@@ -1,7 +1,7 @@
 /**
  * The three alien workers in grey work jumpsuits from the Employee of the Month photos Brian approved (photos 07, 15
  * and 17; C11: "The current alien sprites are fine for the workers and the manager"): Dot, Bob and Lou, the janitors
- * the robots replace in the loading bay (beat 30), who are also at the party the night before.
+ * the robots replace in the loading bay (beat 30). They stay out of the party (Brian 2026-11-28).
  *   Dot  a green alien with one big eye and two antennae (Dot's voice is the women's voice, speech-voice.js)
  *   Bob  the tall thin blue one, two antennae (the deep voice)
  *   Lou  the round orange one, two antennae (his fuzzy hat sits on his round head, loading-bay-art.js drawFuzzyHat)

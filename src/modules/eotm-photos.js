@@ -3,8 +3,8 @@
  * 2026-11-28). Each is a picture Brian approved, cropped from the old gallery screen to just its picture
  * (tools/eotm-crop.mjs); the game draws its own frame, plaque and arrows round it (evening.js).
  *
- * To change a photo, replace its file in docs/approved-art/employee-of-the-month/game/ (photo-10 is being redrawn:
- * a file replace, nothing else). Any size works: the picture is scaled to fit its frame, never stretched or cut.
+ * To change a photo, replace its file in docs/approved-art/employee-of-the-month/game/ (photo 10's redraw went in
+ * that way, 2026-11-28: a file replace, nothing else). Any size works: the picture is scaled to fit its frame, never stretched or cut.
  */
 export const EOTM_DIR = "docs/approved-art/employee-of-the-month/game/";
 // Photo 13 is left out (Brian 2026-11-28: "the only one I don't like").

@@ -241,7 +241,7 @@ async function readLines(page, stop, ms = 30000) {
     },
   );
   for (const id of s && s.now.close ? s.now.close.gone : []) order.includes(id) || order.push(id);
-  g.check("everyone leaves (the hall is empty)", !!s && order.length === endings.LEAVING.flat().length && endings.LEAVING.flat().length === 14, order);
+  g.check("everyone leaves (the hall is empty)", !!s && order.length === 11, order);
   const groupOf = (id) => endings.LEAVING.findIndex((grp) => grp.includes(id));
   g.check("nobody walks through Squatch on the way out (they go round him, or wait)", closest >= 30, [Math.round(closest), closestWho]);
   g.check("nobody walks through Isfred on the way out (they go round him)", closestFred >= 30, Math.round(closestFred));
