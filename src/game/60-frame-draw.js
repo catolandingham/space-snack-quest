@@ -2106,7 +2106,7 @@
         luBeat() && luBeat().draw(e), bayBeat() && bayBeat().draw(e);
         evBeat() && evBeat().draw(e);
         esBeat() && esBeat().draw(e);
-        pkBeat() && pkBeat().draw(e);
+        pkBeat() && pkBeat().draw(e), window.SSQ && window.SSQ.drawCatch && window.SSQ.drawCatch(e);
         if (n.ch1Calendar) {
           drawCh1Calendar();
           return;

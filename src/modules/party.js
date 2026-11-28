@@ -43,7 +43,7 @@ export { HOME_ROOM };
 import { HOME_THINGS, HOME_SPOTS } from "./home-alone.js";
 import { GOAL_TARGETS } from "./goal-targets.js";
 import { coneFrom, towardStage, lookAt, coneSees, SEEN_TOO_LONG_SECONDS } from "./party-watch.js";
-import { startAlarm, tickAlarm, guardCones, ALARM } from "./party-alarm.js";
+import { startAlarm, tickAlarm, guardCones, alarmCatcher, ALARM } from "./party-alarm.js";
 import { tickVent, moveTufts, ventTufts } from "./party-vent.js";
 import { openFullScreen, closeFullScreen, fullScreenOpen } from "./fullscreen.js";
 import * as dress from "./dress-up.js";
@@ -997,6 +997,10 @@ export function createParty(bridge) {
     /** True while a party scene is on (P1 to P8). */
     active() {
       return !!live();
+    },
+    /** Whoever caught him, for the catch moment before the LOCKUP card (catch-moment.js, Brian 2026-11-28). */
+    catcher() {
+      return live() ? alarmCatcher(live().alarm, E().room(), E().pos("sq"), E().room() === "closet" ? views.homeGuardHeight() : 0) : null;
     },
     /**
      * The older program's music cue while the party is on (music-picks.js): "sneak" for P2's sneak to the plant (no

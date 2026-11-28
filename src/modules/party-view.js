@@ -409,16 +409,14 @@ export function createView(h) {
       const tall = homeGuardHeight(),
         f = Math.cos(g.a) < 0 ? -1 : 1,
         c = { ...homeGuardCone(p.alarm, e.coneSize(), torchShift(g, tall, f)), beam: true };
-      // His flashlight is on only while he searches (Brian 2026-11-26, #27): off once he stops to talk to Mops, and as
-      // he leaves (the alarm is over then)
-      const searching = !p.alarm.over && !g.held && !g.leaving;
-      searching && drawCones(ctx, [c], s, p.pose === "bed", true, (k) => e.noteCone(k));
+      // His flashlight is always on, its beam always shown (Brian 2026-11-28, #41: "their cones are their flashlights";
+      // it replaces #27, on only while he searches)
+      drawCones(ctx, [c], s, p.pose === "bed", true, (k) => e.noteCone(k));
       // The cone lies under everyone, as in the hall (nothing is drawn over Squatch): standing in the room he is
       // drawn again on top of it, with what he wears, behind the guard or in front of him by where his feet are.
       const again = () => standing && (e.drawSquatch(ctx, s.x, s.y, sk, { f: s.f || 1, walk: e.walkPhase() }), wear && drawOutfit(ctx, s.x, s.y, sk, wear, s.f || 1, { arms: walkArms(e.walkPhase()) }));
       s.y <= g.y && again();
-      // (sent off by Mops, the alarm is over: his flashlight is put away as he leaves)
-      drawPerson(ctx, g.x, g.y, tall, { ...guardLook(g), torch: searching }, f, t);
+      drawPerson(ctx, g.x, g.y, tall, guardLook(g), f, t);
       s.y > g.y && again();
       // "?" while he searches, "!" once he sees him
       const mk = guardMark(g, tall, f);

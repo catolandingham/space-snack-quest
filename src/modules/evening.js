@@ -72,7 +72,7 @@ import { LUNCH_SOLIDS, LUNCH_BOUNDS, LUNCH_PLACES } from "./lunch-sneak-place.js
 import { drawCrates, sqPawAt } from "./lunch-sneak-art.js";
 import { OUTLINE } from "./outline.js";
 import { coneFrom, coneSees, coneSeesPoint, drawCones, lookAt, SEEN_TOO_LONG_SECONDS } from "./party-watch.js";
-import { startAlarm, tickAlarm, guardCones, addAlarmPlace, ALARM, GUARD_FEET, HALL_FROM_LUNCH } from "./party-alarm.js";
+import { startAlarm, tickAlarm, guardCones, alarmCatcher, addAlarmPlace, ALARM, GUARD_FEET, HALL_FROM_LUNCH } from "./party-alarm.js";
 import { drawHall, drawOrder } from "./party-draw.js";
 import { drawPerson, LOOKS, drawMark, drawAlarmFlash, drawTuft } from "./party-art.js";
 import { partyLine } from "./party-lines.js";
@@ -2488,6 +2488,10 @@ export function createEvening(bridge) {
     /** True from beat 37 until beat 43 takes over. */
     active() {
       return !!live();
+    },
+    /** Whoever caught him, for the catch moment before the LOCKUP card (catch-moment.js, Brian 2026-11-28). */
+    catcher() {
+      return live() ? alarmCatcher(live().alarm, E().room(), E().pos("sq")) : null;
     },
     /** The loading bay at night has the ship docked (its locked night picture): its fur scanner's posts are solid. */
     docked() {

@@ -554,8 +554,11 @@ const drawnNow = (page) =>
         n.walkTo = null;
       });
   }
-  g.check("standing in the room he is seen (as before the beam): the guard's \"!\" is drawn, no \"?\"", !!saw && saw.marks.length === 1 && saw.marks[0].t === "!", saw && saw.marks);
-  if (saw) {
+  // (Brian 2026-11-28: his beam holding him about half a second is now the catch, so the frame he is seen is the frame
+  // he is caught and the catch moment begins: no "?" is drawn then, and the "!" may already have given way to it)
+  g.check("standing in the room he is seen (as before the beam): no \"?\" is drawn then", !!saw && saw.marks.every((m) => m.t === "!"), saw && saw.marks);
+  // (the frame he is seen is the catch frame since 2026-11-28; when that test frame drew no beam, this geometry check is skipped)
+  if (saw && saw.cones.length) {
     // On the picture: when he is seen from further than the guard's reach of 70, the beam as drawn lies on his
     // head as drawn (some part of his head is inside it).
     const c = saw.cones[0],

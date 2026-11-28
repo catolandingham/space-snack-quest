@@ -230,7 +230,8 @@ export const TORCH = Object.freeze({ x: 15, y: -52 });
 // The new cast's looks (party plan V3 and V4).
 export const LOOKS = Object.freeze({
   bartender: { skin: "#e7b48f", shirt: "#e5533d", pants: "#3a3f52", hair: "#4a3020", bun: true, apron: true },
-  guard: { skin: "#c98b62", shirt: "#2f5fb3", pants: "#24407a", cap: "#1d3770", badge: true },
+  // (torch: every guard carries his lit flashlight, always; Brian 2026-11-28, #41: "they're always carrying their flashlights")
+  guard: { skin: "#c98b62", shirt: "#2f5fb3", pants: "#24407a", cap: "#1d3770", badge: true, torch: true },
   // The Croc Boys: look B, crocodiles in Crocs (Brian 2026-11-24, docs/approved-art/party/).
   band: [
     { croc: true, skin: "#3fae4a", shirt: "#ffcf33", pants: "#2b2f3c", crocs: true, instrument: "guitar" },

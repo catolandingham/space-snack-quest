@@ -24,6 +24,9 @@ import { findPath } from "./tap-path.js";
 import { stepRound } from "./room-model.js";
 import { LUNCH_SOLIDS } from "./lunch-sneak-place.js";
 import { coneFrom, coneSees, coneSeesPoint, lookAt } from "./party-watch.js";
+import { SIGHT } from "./bay-watch.js";
+import { torchShift } from "./party-guard-look.js";
+import { adultPxFor } from "./room-sizes.js";
 
 export const ALARM = Object.freeze({
   shout: 0.9, // seconds the FUR! shows before the witness runs
@@ -244,7 +247,18 @@ function ring(a, E) {
 /** The guards' cones (for drawing and for sight). */
 export function guardCones(a, size) {
   const room = placeOf(a).room;
-  return (a ? a.guards : []).filter((g) => g.room === room).map((g, i) => ({ ...coneFrom("guard" + i, g.x, g.y, g.a, size), hot: !!g.sees }));
+  return (a ? a.guards : []).filter((g) => g.room === room).map((g, i) => ({ ...torchCone("guard" + i, g, size), hot: !!g.sees }));
+}
+/**
+ * A guard's cone is his flashlight's beam, always shown (Brian 2026-11-28, #41: "security, it's because they're always
+ * carrying their flashlights, right? ... their cones are their flashlights"; it replaces "flashlights only while
+ * searching", #27): it starts at the flashlight in his hand (drawPerson LOOKS.guard, drawn 1.02 grown-ups tall, facing
+ * the way he looks) and lies along the floor the way he looks. The catch rule is unchanged.
+ */
+function torchCone(id, g, size) {
+  const c = coneFrom(id, g.x, g.y, g.a, size),
+    t = torchShift(g, adultPxFor(g.room) * 1.02, Math.cos(g.a) < 0 ? -1 : 1);
+  return { ...c, ox: c.ox + t.dx, oy: c.oy + t.dy, beam: true, always: true };
 }
 
 // Where the guards look when nobody has seen him: they walk the hall from point to point, looking round at each.
@@ -262,7 +276,7 @@ function searchHall(a, dt, api, sq, hidden, PL = HALL_PLACE) {
   // A hide only counts if no guard was looking at him as he stepped in (a.spotted is set then).
   const safe = !!hidden && !a.spotted;
   a.guards.forEach((g, i) => {
-    const c = coneFrom("guard" + i, g.x, g.y, g.a, size),
+    const c = torchCone("guard" + i, g, size),
       feet = PL.feet == null ? ALARM.feet : PL.feet,
       onHim = !safe && ((api.sees ? api.sees(c, sq) : coneSees(c, sq)) || Math.hypot(sq.x - g.x, sq.y - g.y) < feet);
     // (a place with `register`: the cone must stay on him that long before the guard has seen him; the hall: at once)
@@ -354,15 +368,21 @@ function searchHome(a, dt, api, sq, hidden) {
   // At home only his flashlight's beam finds him (Brian 2026-11-25: "It's only if you're in the cone of the
   // security, they see you"): no "this close whichever way he faces" rule here, so he need not be under the bed
   // before the guard walks in.
+  // Brian 2026-11-28: "if security comes in, it doesn't seem like they can actually catch you. You just walk around and
+  // they keep shining the flashlight on you." A beam that holds him SIGHT.register (about half a second, the "?"
+  // over the guard meanwhile) is the catch, as everywhere else (DECISIONS "A cone reacts only once it has held him");
+  // before, only walking up to him caught him, and a kid who kept walking was never caught.
   const c = coneFrom("guard-home", g.x, g.y, g.a, api.size()),
-    sees = !hidden && !a.over && coneSeesPoint(c, sq);
+    onHim = !hidden && !a.over && coneSeesPoint(c, sq);
+  g.seeT = onHim ? (g.seeT || 0) + dt : 0;
+  const sees = onHim && g.seeT >= SIGHT.register;
   g.sees = sees;
-  g.after = sees;
-  if (sees) {
-    // He walks at Squatch; reaching him is the catch (a guard saw him at home).
+  g.after = onHim;
+  if (onHim) {
+    // He walks at Squatch, his light on him; it holding him (or reaching him) is the catch (a guard saw him at home).
     step(g, sq.x, sq.y, ALARM.guard, dt);
     g.a = lookAt(g.x, g.y, { x: sq.x, y: sq.y - 20 });
-    if (Math.hypot(sq.x - g.x, sq.y - g.y) < ALARM.reach) {
+    if (sees || Math.hypot(sq.x - g.x, sq.y - g.y) < ALARM.reach) {
       api.caught("who-guard", "where-home");
       a.phase = "caught";
     }
@@ -372,12 +392,21 @@ function searchHome(a, dt, api, sq, hidden) {
   // Not seeing him, he gives up after a look round (under the bed or not: only the beam finds him). After a party
   // alarm (`api.hideFirst`: Mops comes in and sends him off, and the card waits under the bed) he gives up only once
   // Squatch is under the bed; until then he turns and looks round the other way.
-  if (!sees && g.sweep >= ALARM.homeSearch) {
+  if (!onHim && g.sweep >= ALARM.homeSearch) {
     if (hidden !== "bed" && api.hideFirst && api.hideFirst()) return void ((g.sweep = 0), (g.back = !g.back));
     api.guardSearched && api.guardSearched(g) ? ((g.held = true), (g.turn = null)) : (g.leaving = true);
   }
 }
 
+/**
+ * Whoever caught him, for the catch moment before the LOCKUP card (catch-moment.js; Brian 2026-11-28): the guard nearest
+ * Squatch `sq` in `room` once the alarm has caught him, drawn `tall` (a grown-up and a bit when left out), or null.
+ */
+export function alarmCatcher(a, room, sq, tall = 0) {
+  if (!a || a.phase !== "caught" || !sq) return null;
+  const near = (a.homeGuard && room === "closet" ? [a.homeGuard] : a.guards.filter((g) => g.room === room)).sort((p, q) => Math.hypot(p.x - sq.x, p.y - sq.y) - Math.hypot(q.x - sq.x, q.y - sq.y))[0];
+  return near ? { obj: near, tall: tall || adultPxFor(room) * 1.02 } : null;
+}
 /** The home guard's cone, while one is in the home room; `draw` moves where it is drawn (his flashlight). */
 export function homeGuardCone(a, size, draw = null) {
   const g = a && a.homeGuard;

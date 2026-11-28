@@ -445,7 +445,7 @@ const capture = !registered
       until(() => !!st().alarm, 2);
       until(() => (n.cur && n.cur.id === "jail") || n.q.some((q) => q.id === "jail"), 30);
       out.jail = !!((n.cur && n.cur.id === "jail") || n.q.some((q) => q.id === "jail"));
-      out.cause = n.cur && n.cur.cause;
+      out.cause = ((n.cur && n.cur.id === "jail" ? n.cur : n.q.find((q) => q.id === "jail")) || {}).cause; // (the catch moment may come first)
       for (let i = 0; i < 20 && (n.cur || n.q.length); i++) ((n.bt = 1), ss.opTap(), ss.tick(0.1));
       ss.tick(0.1);
       const l = st();

@@ -41,7 +41,7 @@ import { drawHeartCone } from "./party-free-art.js";
 import { drawLunchBag } from "./home-morning-art.js";
 import { HALL, HALL_PICTURE, SPOTS } from "./party-hall.js";
 import { coneFrom, coneSees, lookAt, SEEN_TOO_LONG_SECONDS } from "./party-watch.js";
-import { startAlarm, tickAlarm, guardCones, ALARM, HALL_FROM_LUNCH } from "./party-alarm.js";
+import { startAlarm, tickAlarm, guardCones, alarmCatcher, ALARM, HALL_FROM_LUNCH } from "./party-alarm.js";
 import { drawHall } from "./party-draw.js";
 import { withSnackLayers } from "./crate-stamp.js";
 import { drawAlarmCloseUp } from "./party-art.js";
@@ -857,6 +857,10 @@ export function createLunchSneak(bridge) {
     /** True from TAKE · lunch until beat 28 takes them out of the hall. */
     active() {
       return !!live();
+    },
+    /** Whoever caught him, for the catch moment before the LOCKUP card (catch-moment.js, Brian 2026-11-28). */
+    catcher() {
+      return live() ? alarmCatcher(live().alarm, E().room(), E().pos("sq")) : null;
     },
     /** True while this beat draws the hall (beats 25 and 27, and beat 28's start, behind the counter). */
     ownsRoom() {

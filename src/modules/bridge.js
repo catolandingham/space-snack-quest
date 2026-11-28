@@ -43,6 +43,7 @@ import { cakeChartDrawn } from "./cake-chart.js";
 import { drawRestartRing } from "./restart-ring.js";
 import { ventPullForPicture, ventPullDrawn } from "./vent-pull.js";
 import { duckHolds } from "./duck-hold.js";
+import { catchMomentSteps, drawCatchMoment, catchMomentNow } from "./catch-moment.js";
 import { setRoomEngine, roomWaypoint, walkerSolids, freeSpot, homeDepthItems, homeDepthDrawn, physicsNow, physicsLog, clearPhysicsLog, HOME_BASELINES, afterMove } from "./room-model.js";
 
 /**
@@ -310,6 +311,24 @@ export function createBridge() {
      * The station's stamp on a crate the older program draws (its crate, the old calendar): a blue star and the snack's
      * name in thin blue letters, centred at (x, y), `s` times its size. See crate-stamp.js.
      */
+    /**
+     * The catch moment in front of every LOCKUP card (catch-moment.js; Brian 2026-11-28): its story steps, with whoever
+     * caught him from the beat that is on (`catcher()`), and its drawing over the picture.
+     */
+    catchMoment() {
+      return catchMomentSteps(engine, () => {
+        for (const b of beats.values()) {
+          const c = b.catcher && b.catcher();
+          if (c) return c;
+        }
+        return null;
+      });
+    },
+    drawCatch(ctx) {
+      drawCatchMoment(ctx, engine);
+    },
+    /** Tests: the catch moment up now, or null. */
+    catchMomentNow,
     drawSnackStamp(ctx, x, y, s) {
       return drawStationStamp(ctx, x, y, s);
     },
