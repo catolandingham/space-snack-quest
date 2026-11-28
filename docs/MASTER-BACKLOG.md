@@ -4,18 +4,18 @@
 | Lines | Heading |
 | --- | --- |
 | 20–26 | # Master backlog |
-| 27–255 | ## Where main is (Chapter 1 redesign) |
-| 256–270 | ## Register |
-| 271–292 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 293–313 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 314–326 | ## Phase 2 (plan section 4, T13 to T18) |
-| 327–349 | ## Phase 1 (plan section 3, T5 to T12) |
-| 350–363 | ## SS40–SS44 |
-| 364–381 | ## Story rows |
-| 382–400 | ## Reset section |
-| 401–411 | ## Still open |
-| 412–415 | ## Chapter 1 replot, recorded and not built |
-| 416–579 | ## Changelog |
+| 27–257 | ## Where main is (Chapter 1 redesign) |
+| 258–272 | ## Register |
+| 273–294 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 295–315 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 316–328 | ## Phase 2 (plan section 4, T13 to T18) |
+| 329–351 | ## Phase 1 (plan section 3, T5 to T12) |
+| 352–365 | ## SS40–SS44 |
+| 366–383 | ## Story rows |
+| 384–402 | ## Reset section |
+| 403–413 | ## Still open |
+| 414–417 | ## Chapter 1 replot, recorded and not built |
+| 418–581 | ## Changelog |
 <!-- /section-index -->
 # Master backlog
 
@@ -25,6 +25,8 @@
 **[`DECISIONS.md`](DECISIONS.md) is the single source of truth for decisions.** If this page disagrees with it, `DECISIONS.md` wins. Where things stand is [`STATE.md`](STATE.md). Open asks are [`OPEN-ASKS.md`](OPEN-ASKS.md).
 
 ## Where main is (Chapter 1 redesign)
+
+2026-11-28 (round 9), draft pull request on `feat/ch1-r9-fixes` (into main), not merged. Brian's round 9 notes (77 numbered fixes, his words in each commit). Built, each with its own test: security walks round the snack counter (`party-hall.js HALL_COUNTER`, `tests/security-paths.mjs`); every vent that is on draws its pull and tugs the costume from the start (`vent-pull.js`); after "They lost you" the party carries on where he hid; a fallen hat can be picked up and nothing re-dresses him by itself; the closet keeps him where he is; the peek shows only the glancer's cone; two kinds of light (`named-glow.js`: yellow only where to act, soft white for what a line names); the band's shout only with its song; the sound button beside ↺; dance stars fly to the count and top speed says "Keep dancing"; a guest's stare in three steps, taught once; the home guard's talk once and 1.5 s later (pin `home-search-delay`); hint tiles; the conga join spot; the octopus tires and "Escaped!"; the flashback's door frame; the ↺ hold ring; the home beam catches and a catch moment before every lockup card; guards always carry a flashlight; the tape is Mops's hoof; ducked at the counter he holds still; the reach-and-tap rule as a mini test in the lunch sneak (`act-spot.js`); one tap lifts the photo; the Guardians exchange and "Go to bed."; the put-back ending cleaned; Mop-Off line is a wall, labels fade, robots and mess stay; no eyes in the vent grate. Held for Brian: the plant-to-brochure walk (his 125 A keeps the night robots asleep), the bar after the photo (P6 has no outlines), the speaker waves (painted into the locked hall picture), a lingering heart (not reproduced). Not started: the rest of the list, in HANDOFF.md. Docs match main: yes. Not yet played by a person.
 
 2026-11-27 (round 8 combined, for Brian's phone test), draft pull request on `feat/ch1-r8-all` (into `feat/ch1-complete`), not merged. The three round 8 branches joined with merge commits, in order: fixes (#103), final art A (#104), final art B (#105), with Brian's yeses of 2026-11-27 applied. Art sheets 1 and 2: "Yes, all of it", so every round 8 drawing is final art, and after the snip the switch card's Mops and the HUD face's Mops show the snipped beard too (`mops-face.js`). One scale per room: "Yes, turn it on" (`room-scale.js ROOM_SCALE_ON = true`; the pins `adult-door-share` and `hall-bigger` are retired for `room-scale-table`, DECISIONS.md). What the new sizes needed: Mops at home is drawn and boxed at home's 3 in every scene (his bubble sits over his real head); the pickup crate keeps its size (its 0.55 is measured against home's door rule, not the table's home); the hall's sight outline is scaled to the hall's people (`party-watch.js OUTLINE_K`), so a cone drawn on him still sees him; the lunch's two watchers moved (teal 10 down, camera 20 right and down, `lunch-sneak-place.js`) so a walk while one looks still gets the "!"; tests that pinned the old sizes measure the table (`people-scale`, `canvas-text`'s office robot and the morning song, `lunch-ganitor`'s far ball). Pickup day's crayon close-up (57) is the evening's drawing (`evening-art.js drawCrayonDrawing`), so both close-ups match; its unused "crayon-words" line is gone. The escape's walk to the bar was looked at: Mops stands at the counter's top end, his feet at its front line, and is drawn in front of it by the feet rule; no change. `npm run build` writes index.html with music and sounds by relative paths. Docs match main: yes
 

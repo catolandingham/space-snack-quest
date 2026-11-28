@@ -4,21 +4,21 @@
 | Lines | Heading |
 | --- | --- |
 | 23–35 | # Space Snack Quest |
-| 36–189 | ## Chapter 1 redesign (on main) |
-| 190–204 | ## Music credits |
-| 205–235 | ## Source and build |
-| 236–246 | ## Debug link |
-| 247–252 | ## Automatic checks |
-| 253–256 | ## Screen fit |
-| 257–280 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 281–286 | ## Scene 1 morning |
-| 287–290 | ## Chapter 1 kid robot |
-| 291–307 | ## Phase 1: kitchen and diner clarity |
-| 308–320 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 321–334 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 335–344 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 345–362 | ## Progression tests |
-| 363–389 | ## Left as they were |
+| 36–191 | ## Chapter 1 redesign (on main) |
+| 192–206 | ## Music credits |
+| 207–237 | ## Source and build |
+| 238–248 | ## Debug link |
+| 249–254 | ## Automatic checks |
+| 255–258 | ## Screen fit |
+| 259–282 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 283–288 | ## Scene 1 morning |
+| 289–292 | ## Chapter 1 kid robot |
+| 293–309 | ## Phase 1: kitchen and diner clarity |
+| 310–322 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 323–336 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 337–346 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 347–364 | ## Progression tests |
+| 365–391 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -34,6 +34,8 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 **Next up (Brian, 2026-11-16):** Chapter 1, one beat at a time in [`docs/CH1-STORY-WALKTHROUGH.md`](docs/CH1-STORY-WALKTHROUGH.md). Do not leave beat 1 until Brian says it is right. Squatch walks around the bed and the bucket, and the Guardian box is in the closet on day 1 (locked home room v5; Brian's yes, Nov 16, 12:50 PM PT). On day 2 he takes the box out at the closet (`tests/bedroom-walk.mjs`). The calendar is tappable. Printed copy: MOONMUNCH / FUZZUARY; Sponsored by MOON PIES; Sock hunt; family Olympics night; Wash outside windows (remember space suit!); Blanket fort night. These are decoration, not new quests. X or NEXT returns to the same scene (`tests/calendar-closeup.mjs`). Closet, bed, desk homework and the already-bitten calendar are built on branch `feat/home-alone` (draft, see below); the purple bed bar is removed there too; still to build: the bucket. The night vent step no longer finishes inside Mops: the morning hum was leaving him marked as walking. Docs match main: yes.
 
 ## Chapter 1 redesign (on main)
+
+Round 9 (2026-11-28, draft PR `feat/ch1-r9-fixes`, not merged): about 30 of Brian's round 9 fixes, each with a test; the list, what is held for him and what is not started are in HANDOFF.md and docs/MASTER-BACKLOG.md. Docs match main: yes.
 
 2026-11-27 (round 8 combined, for Brian's phone test), draft pull request on `feat/ch1-r8-all` (into `feat/ch1-complete`), not merged. The three round 8 branches joined with merge commits, in order: fixes (#103), final art A (#104), final art B (#105), with Brian's yeses of 2026-11-27 applied. Art sheets 1 and 2: "Yes, all of it", so every round 8 drawing is final art, and after the snip the switch card's Mops and the HUD face's Mops show the snipped beard too (`mops-face.js`). One scale per room: "Yes, turn it on" (`room-scale.js ROOM_SCALE_ON = true`; the pins `adult-door-share` and `hall-bigger` are retired for `room-scale-table`, DECISIONS.md). What the new sizes needed: Mops at home is drawn and boxed at home's 3 in every scene (his bubble sits over his real head); the pickup crate keeps its size (its 0.55 is measured against home's door rule, not the table's home); the hall's sight outline is scaled to the hall's people (`party-watch.js OUTLINE_K`), so a cone drawn on him still sees him; the lunch's two watchers moved (teal 10 down, camera 20 right and down, `lunch-sneak-place.js`) so a walk while one looks still gets the "!"; tests that pinned the old sizes measure the table (`people-scale`, `canvas-text`'s office robot and the morning song, `lunch-ganitor`'s far ball). Pickup day's crayon close-up (57) is the evening's drawing (`evening-art.js drawCrayonDrawing`), so both close-ups match; its unused "crayon-words" line is gone. The escape's walk to the bar was looked at: Mops stands at the counter's top end, his feet at its front line, and is drawn in front of it by the feet rule; no change. `npm run build` writes index.html with music and sounds by relative paths. Docs match main: yes
 
