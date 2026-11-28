@@ -89,6 +89,7 @@ import { adultPxFor } from "./room-sizes.js";
 import { sqPawAt } from "./lunch-sneak-art.js";
 import { MORNING_THINGS } from "./home-morning-art.js";
 import { drawNamedGlow } from "./named-glow.js";
+import { drawBedtimeSquatch, drawBedBlanket, drawCrateFront, BED_POSES, BEDTIME_SPOTS } from "./bedtime-story.js";
 
 export const ESCAPE_ID = "ch1-escape";
 // The steps the player controls (ch1Step "es-<step>"), in order. (jump() takes these, and "start".)
@@ -1192,12 +1193,19 @@ export function createEscape(bridge) {
       e.run(() => (record.sounds.push("mops-bleat"), bridge.playSoundPick("mops-bleat"))),
       ...sayParts("mops", "mops-sing"),
       e.until((dt) => e.step("sq", ES_HOME.bedFoot.x, ES_HOME.bedFoot.y, ES_PACE.walk, dt || 0)),
+      // (round 9, fix 61: the last night tucks him in like the other nights: he lies down, Mops steps in and pulls the
+      // blanket up, then steps back. Brian: "the last night that Squatch goes to bed, it doesn't do the blanket thing")
       e.run(() => {
-        e.set("sqPose", "sleep");
+        e.set("sqPose", "lie");
         e.place("sq", ES_HOME.bed.x, ES_HOME.bed.y);
-        sfx("snore");
+        L().bed = { cover: 0 };
         L().t0 = 0;
       }),
+      e.until((dt) => (e.moWalking(true), e.step("mops", BEDTIME_SPOTS.tuck.x, BEDTIME_SPOTS.tuck.y, ES_PACE.walk, dt || 0))),
+      e.run(() => (e.moWalking(false), e.face("mops", -1), sfx("grab"))),
+      e.until((dt) => (L().bed.cover = Math.min(1, L().bed.cover + (dt || 0) / ES_PACE.tuck)) >= 1),
+      e.until((dt) => (e.moWalking(true), e.step("mops", BEDTIME_SPOTS.mops.x, BEDTIME_SPOTS.mops.y, ES_PACE.walk, dt || 0))),
+      e.run(() => (e.moWalking(false), e.still("mops"), sfx("snore"), (L().t0 = 0))),
       wait(ES_PACE.lie * 2),
       e.run(handOff),
     ]);
@@ -1686,6 +1694,12 @@ export function createEscape(bridge) {
     // under the tint, its lights kept bright; the people drawn over it stay lit)
     if (l.night) drew.night = isNightNow(e.get);
     // the brochure's outline while Mops talks about it (over the tint: the one highlight stays bright)
+    // fix 61: him asleep in the crate bed under the blanket (the bedtime story's look), the crate's front over him
+    if (room === "closet" && l.bed && e.get("sqPose") === "lie") {
+      drawBedtimeSquatch(ctx, { ...BED_POSES.lie, eyes: "closed" }, (e.squatchScale && e.squatchScale()) || 3);
+      drew.blanket = drawBedBlanket(ctx, l.bed.cover) ? +l.bed.cover.toFixed(2) : 0;
+      drawCrateFront(ctx, isNightNow(e.get));
+    }
     if (room === "closet") {
       // (a thing a line names: the soft white glow, not the yellow of where to act; Brian 2026-11-28, two kinds of light: "a soft white glow for things")
       l.glow === "brochure" && drawNamedGlow(ctx, ES_HOME.brochure, t, 6);

@@ -66,10 +66,11 @@ import { PK_HOME, PK_HALL, PK_HALLWAY, PK_BAY, PK_BAY_PICKUP, PK_BAY_GONE, PK_SI
 import { withCameraLayer, BAY_CAMERA } from "./bay-camera.js";
 import { drawBayVentPull } from "./vent-pull.js";
 import { storyHeart } from "./mops-hearts.js";
-import { drawPkTuft, drawFloorPatch, drawPkCrate, drawBucket, drawPuddle, drawSnackBag, drawNewRobotBits, drawScanLine, drawArchLight, drawKidDrawing, drawPaleSquare, drawWallPatch, drawFoldedNote, drawBoxCloseup, drawSnipCloseup, drawDressCloseup, drawMirror, drawCostumePiece, drawBrochureCorner, COSTUME_PIECES, DRESS, costumeSpotAt, drawPkPlate, drawPlateCloseup, drawPhotoSign, drawCrayonCloseup, drawTagBox, drawShipAway, drawPhotoCorner, drawTapeScreen, drawHold, drawBiteCloseup, drawLidView } from "./pickup-art.js";
+import { drawPkTuft, drawFloorPatch, drawPkCrate, drawBucket, drawPuddle, drawSnackBag, drawNewRobotBits, drawScanLine, drawArchLight, drawPaleSquare, drawWallPatch, drawFoldedNote, drawBoxCloseup, drawSnipCloseup, drawDressCloseup, drawMirror, drawCostumePiece, drawBrochureCorner, COSTUME_PIECES, DRESS, costumeSpotAt, drawPkPlate, drawPlateCloseup, drawPhotoSign, drawCrayonCloseup, drawTagBox, drawShipAway, drawPhotoCorner, drawTapeScreen, drawHold, drawBiteCloseup, drawLidView } from "./pickup-art.js";
 import { OFFICE_PANELS } from "./escape-office-art.js";
 import { drawPassengerCase, drawMailboxEyes, drawSnippedBeard, drawGoatBeard, drawCrew } from "./pickup-people-art.js";
 import { setMopsBeardLook } from "./mops-beard.js";
+import { drawBedtimeSquatch, drawBedBlanket, drawCrateFront, BED_POSES } from "./bedtime-story.js";
 import { drawGulpSweat } from "./escape-home-art.js";
 import { ES_HOME, ES_DOORS, FOLLOW } from "./escape-place.js";
 import { doorAt, doorTo, markDoor, freshTrail, followStep } from "./escape-doors.js";
@@ -273,15 +274,18 @@ export function createPickup(bridge) {
     e.set("costumeOn", false);
     e.enterRoom("closet", "QB");
     e.set("wardrobe", "closed");
-    e.set("sqPose", "sleep");
+    // (round 9, fix 61: asleep under the blanket Mops tucked round him the night before; he sits up and it slides off)
+    e.set("sqPose", "lie");
     e.place("sq", PK_HOME.bed.x, PK_HOME.bed.y);
     e.set("moPose", "stand");
     e.place("mops", PK_HOME.mops.x, PK_HOME.mops.y);
     e.face("mops", -1);
-    go("wake");
+    go("wake", { bed: { up: 0 } });
     e.queue([
       wait(1.0),
+      e.until((dt) => (L().bed.up = Math.min(1, L().bed.up + (dt || 0) / 0.6)) >= 1),
       e.run(() => {
+        L().bed = null;
         e.set("sqPose", "stand");
         e.place("sq", PK_HOME.wake.x, PK_HOME.wake.y);
         e.face("sq", -1);
@@ -1773,18 +1777,31 @@ export function createPickup(bridge) {
     const d = {};
     // the things on the walls, or the pale squares where they hung
     // (the chart is the home picture's own layer, cake-chart.js, there since the first minute; once taken, a pale square)
-    PK_HOME.walls.forEach((w, i) => (w.id === "chart" ? null : w.id === "brochure" ? drawPinnedBrochure(ctx, w.box) : drawKidDrawing(ctx, w.box, i % 2)));
+    // (round 9, fix 61: the two small framed drawings only pickup day drew, from nowhere, are gone: the locked picture's
+    // blank papers show; fix 69: the chart and the brochure stay up)
+    PK_HOME.walls.forEach((w) => w.id === "brochure" && drawPinnedBrochure(ctx, w.box));
     d.walls = PK_HOME.walls.map((w) => w.id);
     // the crate bed: the note on the pillow, the fur, the white hair; once it is pushed out, the floor where it stood
     if (l.crate !== "bed") drawFloorPatch(ctx, PK_HOME.bedBox, PK_HOME.floorAt);
     else {
       ["wake", "note"].includes(l.step) && drawFoldedNote(ctx, PK_HOME.note);
-      PK_HOME.tufts.forEach((q, i) => l.tufts[i] || drawPkTuft(ctx, q.x, q.y, 1.4));
+      // fix 61: asleep under the blanket, sitting up as it slides off (the bedtime story's look, home-morning.js's wake)
+      if (l.bed && e.get("sqPose") === "lie") {
+        const q = l.bed.up * l.bed.up * (3 - 2 * l.bed.up),
+          A = BED_POSES.lie,
+          B = BED_POSES.sit;
+        drawBedtimeSquatch(ctx, { x: A.x + (B.x - A.x) * q, y: A.y + (B.y - A.y) * q, a: A.a * (1 - q), eyes: q > 0 ? "" : "closed" }, (e.squatchScale && e.squatchScale()) || 3);
+        d.blanket = drawBedBlanket(ctx, 1 - q) ? +(1 - q).toFixed(2) : 0;
+        drawCrateFront(ctx);
+      }
+      // (fix 65: the shed fur shows once the blanket is off him: it lay under him)
+      (!l.bed || l.bed.up > 0.5) && PK_HOME.tufts.forEach((q, i) => l.tufts[i] || drawPkTuft(ctx, q.x, q.y, 1.4));
       l.packed.box && markPacked(ctx, l);
       l.step === "labeling" && (d.labeling = pressLabel(ctx, l.labelK, e.time()));
       l.climbIn && (d.climbIn = climbInto(ctx, l.climbIn, e));
     }
     d.tufts = l.tufts.filter((v) => !v).length;
+    d.tuftsShown = l.crate === "bed" && (!l.bed || l.bed.up > 0.5) ? d.tufts : 0;
     // the STAY IN HERE poster, eaten: a pale square where it hung
     l.posterEaten && drawWallPatch(ctx, PK_HOME.poster, PK_HOME.wallAt);
     d.poster = !l.posterEaten;

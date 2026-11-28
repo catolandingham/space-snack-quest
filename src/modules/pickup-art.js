@@ -32,17 +32,45 @@ const PK_FUR = "#6b4428",
   PK_PINK = "#ff9cc2";
 
 // ---------- small things ----------
-/** A tuft of his fur (53: on the crate bed). */
+/**
+ * A tuft of his shed fur lying on the crate bed's mattress where he slept (53). Round 9, fix 65 (Brian: "not at all
+ * clear what those are supposed to be"): a loose clump of long soft strands in his fur colour, lying flat, its ends
+ * curling up, a few lighter strands through it; not a round ball. A drawing for Brian's yes.
+ */
 export function drawPkTuft(ctx, x, y, k = 1) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(k, k);
+  // the clump: a flat, soft-edged tangle, wider than tall
   ctx.beginPath();
-  for (let i = 0; i < 7; i++) {
-    const a = (i / 7) * PK_TAU;
-    ctx.ellipse(Math.cos(a) * 7, Math.sin(a) * 5, 7, 5, a, 0, PK_TAU);
-  }
-  esPaint(ctx, PK_FUR, 2);
+  ctx.moveTo(-12, 2);
+  ctx.quadraticCurveTo(-14, -5, -7, -6);
+  ctx.quadraticCurveTo(-4, -11, 2, -8);
+  ctx.quadraticCurveTo(8, -12, 11, -5);
+  ctx.quadraticCurveTo(16, -2, 12, 3);
+  ctx.quadraticCurveTo(0, 6, -12, 2);
+  ctx.closePath();
+  esPaint(ctx, PK_FUR, 1.4);
+  // loose strands curling out of it
+  ctx.beginPath();
+  ctx.moveTo(-9, -4);
+  ctx.quadraticCurveTo(-15, -12, -11, -16);
+  ctx.moveTo(0, -8);
+  ctx.quadraticCurveTo(1, -16, 5, -17);
+  ctx.moveTo(9, -5);
+  ctx.quadraticCurveTo(16, -9, 17, -14);
+  ctx.strokeStyle = PK_FUR;
+  ctx.lineWidth = 2;
+  ctx.lineCap = "round";
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-7, -2);
+  ctx.quadraticCurveTo(0, -6, 8, -2);
+  ctx.moveTo(-5, 1);
+  ctx.quadraticCurveTo(2, -2, 9, 1);
+  ctx.strokeStyle = "#9a6a45";
+  ctx.lineWidth = 1;
+  ctx.stroke();
   ctx.restore();
 }
 /**
@@ -220,6 +248,31 @@ export function drawSnackBag(ctx, b) {
     lw = Math.max(1.5, w * 0.05),
     top = b.y0 + h * 0.3;
   ctx.save();
+  // (round 9, fix 65: what is in it, poking out of the top: the snacks he took from the snack bar the night before, a
+  // red apple and a cupcake; Brian: "do we know what the brown thing with the star on it is?". A drawing for his yes.)
+  const ay = b.y0 + h * 0.02;
+  ctx.beginPath();
+  ctx.arc(b.x0 + w * 0.3, ay, w * 0.17, 0, PK_TAU);
+  esPaint(ctx, "#e0453a", lw * 0.7);
+  ctx.beginPath();
+  ctx.moveTo(b.x0 + w * 0.3, ay - w * 0.16);
+  ctx.lineTo(b.x0 + w * 0.33, ay - w * 0.28);
+  ctx.strokeStyle = "#5a3a1e";
+  ctx.lineWidth = Math.max(1, lw * 0.6);
+  ctx.stroke();
+  const kx = b.x0 + w * 0.68,
+    ky = b.y0 + h * 0.06;
+  ctx.beginPath();
+  ctx.moveTo(kx - w * 0.17, ky + h * 0.06);
+  ctx.lineTo(kx - w * 0.13, ky + h * 0.16);
+  ctx.lineTo(kx + w * 0.13, ky + h * 0.16);
+  ctx.lineTo(kx + w * 0.17, ky + h * 0.06);
+  ctx.closePath();
+  esPaint(ctx, "#b57a45", lw * 0.6);
+  ctx.beginPath();
+  ctx.ellipse(kx, ky + h * 0.03, w * 0.19, h * 0.07, 0, Math.PI, PK_TAU);
+  ctx.closePath();
+  esPaint(ctx, PK_PINK, lw * 0.6);
   // its shadow
   ctx.beginPath();
   ctx.ellipse(b.x0 + w / 2, b.y1, w * 0.55, Math.max(2, h * 0.06), 0, 0, PK_TAU);
@@ -523,41 +576,6 @@ export function drawArchLight(ctx, arch, light, t) {
 
 // ---------- 53: home ----------
 // (his crayon chart over the bed is the home picture's own layer, cake-chart.js)
-/** One of his crayon drawings on the home wall (a layer): Mops and him, a rocket. */
-export function drawKidDrawing(ctx, b, kind = 0) {
-  esRect(ctx, b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0, 3);
-  esPaint(ctx, PK_PAPER, 3);
-  const cx = (b.x0 + b.x1) / 2,
-    cy = (b.y0 + b.y1) / 2;
-  ctx.save();
-  ctx.lineWidth = 3;
-  ctx.lineCap = "round";
-  if (kind === 0) {
-    ctx.strokeStyle = PK_FUR;
-    ctx.beginPath();
-    ctx.arc(cx - 14, cy, 12, 0, PK_TAU);
-    ctx.stroke();
-    ctx.strokeStyle = PK_GREEN;
-    ctx.beginPath();
-    ctx.arc(cx + 14, cy, 10, 0, PK_TAU);
-    ctx.stroke();
-  } else {
-    ctx.strokeStyle = PK_RED;
-    ctx.beginPath();
-    ctx.moveTo(cx, cy - 20);
-    ctx.lineTo(cx + 10, cy + 12);
-    ctx.lineTo(cx - 10, cy + 12);
-    ctx.closePath();
-    ctx.stroke();
-    ctx.strokeStyle = "#ff8a3d";
-    ctx.beginPath();
-    ctx.moveTo(cx - 6, cy + 16);
-    ctx.lineTo(cx, cy + 26);
-    ctx.lineTo(cx + 6, cy + 16);
-    ctx.stroke();
-  }
-  ctx.restore();
-}
 /**
  * Where a thing hung (final art, Brian's yes 2026-11-27; round 8, placeholder 20): the wall behind it kept its first
  * colour, so a square a little whiter than the wall round it, a faint grey line of dust along its top and left edges,

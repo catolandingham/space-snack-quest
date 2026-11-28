@@ -207,6 +207,7 @@ export const ES_PACE = Object.freeze({
   walk: 150,
   hearts: 1.8,
   lie: 1.0,
+  tuck: 1.0, // fix 61: Mops pulls the blanket up on the last night
   gulp: 1.2, // 45a: his gulp and sweat drop
   touch: 1.0, // 45a: Mops's hoof on the crate's worn letter before "...Mars."
   brochureUp: 2.6, // 45a: the brochure held up, big

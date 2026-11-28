@@ -23,11 +23,12 @@ export const PK_HOME = Object.freeze({
   crate: ES_HOME.crate,
   bedBox: Object.freeze({ x0: 80, y0: 396, x1: 290, y1: 548 }),
   floorAt: Object.freeze({ x: 760, y: 600 }), // a spot of bare floor in the locked picture (the floor's colour)
+  // his shed fur on the mattress where he slept (round 9, fix 65: on the bed's top, not stuck on the crate's side)
   tufts: Object.freeze([
-    Object.freeze({ x: 118, y: 462 }),
-    Object.freeze({ x: 166, y: 494 }),
-    Object.freeze({ x: 222, y: 458 }),
-    Object.freeze({ x: 262, y: 500 }),
+    Object.freeze({ x: 118, y: 414 }),
+    Object.freeze({ x: 166, y: 418 }),
+    Object.freeze({ x: 222, y: 412 }),
+    Object.freeze({ x: 262, y: 418 }),
   ]),
   tuftStand: 72, // Mops stands this far right of a tuft (his beard reaches it)
   tuftY: 572,
@@ -40,14 +41,12 @@ export const PK_HOME = Object.freeze({
   bucketPatch: Object.freeze({ x0: 520, y0: 440, x1: 612, y1: 580 }), // the bucket drawn over the painted one, handle and wheels included
   // his snack bag from the snack bar (beat 52), on the floor by the crate bed until he packs it (a Chapter 2 plant)
   snackBag: Object.freeze({ x0: 392, y0: 500, x1: 438, y1: 548 }),
-  // the things on the walls he takes down (layers on the locked picture: his crayon chart of cake kinds, the Mars
-  // Cakes brochure from beat 38, two of his drawings), each with where he stands for it
+  // the things on the walls (layers on the locked picture: his crayon chart of cake kinds, the Mars Cakes brochure from
+  // beat 38); they stay up on pickup day (round 9, fix 69)
   walls: Object.freeze([
     // the chart over his bed (cake-chart.js CAKE_CHART, the home picture's layer, in game positions)
     Object.freeze({ id: "chart", box: Object.freeze({ x0: 194, y0: 228, x1: 346, y1: 321 }), at: Object.freeze({ x: 270, y: 470 }) }),
     Object.freeze({ id: "brochure", box: ES_HOME.brochure, at: Object.freeze({ x: 320, y: 470 }) }),
-    Object.freeze({ id: "drawing", box: Object.freeze({ x0: 432, y0: 112, x1: 506, y1: 176 }), at: Object.freeze({ x: 470, y: 470 }) }),
-    Object.freeze({ id: "drawing2", box: Object.freeze({ x0: 718, y0: 96, x1: 790, y1: 158 }), at: Object.freeze({ x: 750, y: 470 }) }),
   ]),
   wallR: 70,
   // the crate on its pallet once it is packed, out on the floor (its bottom middle), and its label
