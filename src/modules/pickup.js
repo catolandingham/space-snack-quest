@@ -99,6 +99,8 @@ const PK_RESTART_TO = Object.freeze({
   tomop: "packnote",
   ate: "poster",
   labeling: "label",
+  emptied: "snacks",
+  stroke: "snip",
   inside: "getin",
   arrive: "push",
   watch: "push",
@@ -852,7 +854,7 @@ export function createPickup(bridge) {
     e.place("mops", PK_HOME.mirrorMops.x + 40, PK_HOME.mirrorMops.y + 40);
     e.face("mops", -1);
     e.face("sq", 1);
-    go("snip", { strokeAt: e.time(), held: false });
+    go("stroke", { strokeAt: e.time(), held: false });
     e.queue([
       wait(PK_PACE.stroke),
       e.run(() => (go("tosnip"), e.face("mops", 1))),
@@ -1025,8 +1027,9 @@ export function createPickup(bridge) {
     const e = E();
     busy();
     sfx("pickup");
+    // (the bonus once: a ↺ on the push offers the photo again, but its stars are not paid twice)
+    e.get("ch1Keepsake") || e.addStars(PK_KEEPSAKE_STARS);
     e.set("ch1Keepsake", true);
-    e.addStars(PK_KEEPSAKE_STARS);
     go("keepsake", { cu: "crayon", kept: true, starsAt: e.time() });
     e.queue([...sayP("sq", "sq-comes-with"), ...sayP("mops", "mops-tied"), e.run(() => ((L().cu = ""), go("push"), control("chip-push")))]);
   }
@@ -1761,7 +1764,7 @@ export function createPickup(bridge) {
       drew.next = sp ? sp.id : "";
     }
     // 56: the mirror inside the open wardrobe door (a layer, for Brian's yes); his roar's lines
-    if (room === "closet" && e.get("wardrobe") === "open" && ["snip", "snipped", "dresstalk", "dress", "dressed", "practice", "practiced", "mirror"].includes(l.step)) drawMirror(ctx, e, PK_HOME.mirror, t, !!l.mirrorOn, !!l.snipped), (drew.mirror = !!l.mirrorOn);
+    if (room === "closet" && e.get("wardrobe") === "open" && ["stroke", "tosnip", "snipped", "dresstalk", "dress", "dressed", "practice", "practiced", "mirror"].includes(l.step)) drawMirror(ctx, e, PK_HOME.mirror, t, !!l.mirrorOn, !!l.snipped), (drew.mirror = !!l.mirrorOn);
     if (l.roarAt >= 0 && t - l.roarAt < PK_PACE.shake && room === "closet") drew.roar = roarLines(ctx, headBox("sq"), t - l.roarAt);
     // 57: the hall's guests and their cones (the costume's rule); the plate; the slipped beard
     if (room === "hall" && l.step !== "push" && l.watch) drew.guests = drawHallGuests(ctx, l, t);
@@ -1785,7 +1788,7 @@ export function createPickup(bridge) {
     if (l.cu === "note") (blurBehind(ctx), (drew.note = drawNoteCloseup(ctx, 4, t, false)));
     if (l.cu === "box") (blurBehind(ctx), (drew.box = drawBoxCloseup(ctx, l.cover, t)));
     // fix 79: the snip in the room: stroking his beard (eyes wet), turned away, the long beard held out, the hug
-    if (room === "closet" && ["snip", "tosnip", "snipped"].includes(l.step)) drew.snipMoment = snipMoment(ctx, l, m, moScale(room), t);
+    if (room === "closet" && ["stroke", "tosnip", "snipped"].includes(l.step)) drew.snipMoment = snipMoment(ctx, l, m, moScale(room), t);
     if (l.cu === "dress") drew.dress = drawDressCloseup(ctx, e, l.dress, t);
     if (l.cu === "plate") (drawPlateCloseup(ctx), (drew.plate = true));
     if (l.cu === "crayon") (drawCrayonCloseup(ctx, t - l.cuAt), (drew.crayon = true));
@@ -1874,7 +1877,7 @@ export function createPickup(bridge) {
   // round, the long beard across both hooves in front of him; while Squatch hugs him, the hearts.
   function snipMoment(ctx, l, m, q, t) {
     const f = m.f || 1;
-    if (l.step === "snip") {
+    if (l.step === "stroke") {
       const u = ((t - (l.strokeAt || 0)) % 1.2) / 1.2;
       ctx.save();
       ctx.beginPath();

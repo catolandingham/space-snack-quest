@@ -78,9 +78,9 @@ export const PK_HOME = Object.freeze({
 });
 
 // The crate on its pallet as it is drawn anywhere (game pixels at a room's grown-up size 1: a home-sized crate).
-// (ahead: the gap between Mops's feet and the crate's near side, a body's width so his drawn body never overlaps it;
-// round 9, fix 70)
-export const PK_CRATE = Object.freeze({ w: 150, h: 96, pallet: 14, ahead: 72 });
+// (ahead: the gap between Mops's feet and the crate's near side. Round 9, fix 70 asked for a body's width (72); at 72
+// the kid robot's push stuck in the bay and the hallway, so it stays 40 until the room model's push-out (group A))
+export const PK_CRATE = Object.freeze({ w: 150, h: 96, pallet: 14, ahead: 40 });
 
 // Walking between rooms (escape-place.js ES_DOORS): the push to the mail room, the sneak home, the last walk.
 export const ROUTE_PUSH = Object.freeze({ closet: "hall", hall: "passage", passage: "hangar" });

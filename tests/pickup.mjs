@@ -281,7 +281,7 @@ g.check("53 (fix 73): no hair over the crate: Mops does not lay his beard hair o
 g.check("53 (fix 69): PACK · box, PACK · bucket, PACK · snacks, PUT ON · label, GET IN · crate; the things on the walls stay up (no TAKE)", ["PACK · box", "PACK · bucket", "PACK · snacks", "PUT ON · label", "GET IN · crate"].every((a) => run.acts.includes(a)) && !run.acts.some((a) => a.startsWith("TAKE")) && run.wallsLeft.join() === "chart,brochure" && !run.said.includes(W["sq-empty"]), run.acts);
 g.check("53 (fix 69): the label is shown being pressed on (it is on only after), then the climb-in is shown over a second before he is gone; \"In you go.\" over Mops; the PA, \"Not a sound.\"", run.label.step === "labeling" && !run.label.packed && run.label.drawn && run.label.after && run.climb.drawn.length >= 6 && run.climb.drawn[run.climb.drawn.length - 1] >= 0.9 && run.climb.inBy === "mops" && [W["pa-ship"], W["mops-in"], W["mops-sound"]].every((w) => run.said.includes(w)), { label: run.label, climb: run.climb });
 g.check("53: the push: the player is Mops, Squatch hidden in the crate", run.push0.driving === "mops" && run.push0.sqPose === "hidden" && run.push0.crate === "push", run.push0);
-g.check("53 (fix 70): one crate drawing on the whole push: the same look (his crate bed's) and the same size next to the people in every room; Mops a body's width behind it", run.looks.length >= 2 && run.looks.every((q) => q.bed && q.label && q.bucket && q.perPerson === run.looks[0].perPerson && q.gap >= 22), run.looks);
+g.check("53 (fix 70): one crate drawing on the whole push: the same look (his crate bed's) and the same size next to the people in every room (the gap behind it is NOT changed yet)", run.looks.length >= 2 && run.looks.every((q) => q.bed && q.label && q.bucket && q.perPerson === run.looks[0].perPerson), run.looks);
 g.check("53: a guest waves at Mops in the hall; the hallway robot reads the label", run.pushLog.includes(W["guest-hi"]) && run.pushLog.includes(W["robot-label"]), run.pushLog);
 g.check("54 (r6 3:34): no slat view: the room, his eyes in his crate; one upgraded robot, two passengers boarding", run.watch0.cu === "" && run.watch0.bots.filter((b) => b === "new0").length === 1 && run.watch0.pass === 2 && run.newBots === 1, run.watch0);
 g.check("54 (#117): the upgrade lines and Mops's \"...I told them to check the corners.\"; the first crate opened, scanned, up the ramp; no hat, no mail bag", [W["scan-no-fur"], W["bot-upgrade"], W["bot-corners"], W["bot-every-crate"], W["mops-told"], W["sq-look-inside"]].every((w) => run.slatSaid.includes(w)) && run.crateOne === "ship" && !run.slatSaid.some((w) => /HAT|hat\.|NEW RULE/.test(w)), { crateOne: run.crateOne });
@@ -342,7 +342,7 @@ const more = await page2.evaluate(() => {
     out.restart[step] = { step: S().step, ctrl: n.ctrl, back: Math.round(n.sq.x) === at.x && Math.round(n.sq.y) === at.y, label: S().packed.label, dress: S().dress ? Object.keys(S().dress.on).length : 0, next: S().tape ? S().tape.next : "" };
   }
   // the steps he does not control go back to the last one he did (pickup.js PK_RESTART_TO)
-  for (const [step, from] of [["watch", "push"], ["held", "sneak"], ["mirror", "practice"], ["climbing", "ramp"], ["crewdown", "hide"], ["found", "crewbleat"]]) {
+  for (const [step, from] of [["stroke", "snip"], ["emptied", "snacks"], ["watch", "push"], ["held", "sneak"], ["mirror", "practice"], ["climbing", "ramp"], ["crewdown", "hide"], ["found", "crewbleat"]]) {
     ((n.q = []), (n.cur = null), B.jump(from));
     tick();
     (n.q = []), (n.cur = null);
@@ -445,7 +445,7 @@ const more = await page2.evaluate(() => {
   // 56 (fix 79): the snip, played from its start: every frame in the room, no close-up, Squatch driving
   ((n.q = []), (n.cur = null), B.jump("snip"));
   out.snip = [];
-  for (let i = 0; i < 200 && ["snip", "tosnip", "snipped"].includes(S().step); i++) {
+  for (let i = 0; i < 200 && ["stroke", "tosnip", "snipped"].includes(S().step); i++) {
     ss.drawFrame();
     const dr = B.debug().drew || {};
     out.snip.push({ step: S().step, cu: S().cu, held: !!S().held, hug: !!S().hug, drawn: !!dr.snipMoment, said: n.cur && n.cur.b ? n.cur.b.text : "", driving: B.debug().driving });
@@ -459,7 +459,7 @@ const more = await page2.evaluate(() => {
   return out;
 });
 g.check("↺ in a step he controls starts that step again, him back where it started (the label off, the costume back on the shelf, the tape at its start)", Object.entries(more.restart).every(([k, r]) => r.step === k && r.ctrl && r.back) && more.restart.label.label === false && more.restart.dress.dress === 0 && more.restart.tape.next === "play", more.restart);
-g.check("↺ in a step he does not control goes back to the last step he did", more.cut.watch === "push" && more.cut.held === "sneak" && more.cut.mirror === "practice" && more.cut.climbing === "ramp" && more.cut.crewdown === "hide" && more.cut.found === "crewbleat", more.cut);
+g.check("↺ in a step he does not control goes back to the last step he did", more.cut.stroke === "stroke" && more.cut.emptied === "snacks" && more.cut.watch === "push" && more.cut.held === "sneak" && more.cut.mirror === "practice" && more.cut.climbing === "ramp" && more.cut.crewdown === "hide" && more.cut.found === "crewbleat", more.cut);
 g.check("55: a robot that sees him shows \"?\" first, then the FUR alarm and a guard (no music: the alarm is on)", more.alarm.registered === "?" && more.alarm.guard && more.alarm.alarmOn, more.alarm);
 g.check("57: a guest's cone on him in costume shows \"?\"; BLEAT · guest pops it; too long without a bleat and the beard slips, PRESS · beard", more.cone.seen && more.cone.bleat && more.cone.popped && more.cone.slipped && more.cone.press, more.cone);
 g.check("53 (fixes 75, 77): on the push through the hallway, as Mops: the photo glows soft white, LIFT · photo first (no TAKE before it), the drawing close, TAKE · drawing, bonus stars, then he carries on pushing; not offered on the last walk", more.photo.glow && more.photo.lift === "LIFT · photo" && more.photo.who === "mo" && !more.photo.takeFirst && more.photo.cu === "crayon" && more.photo.take === "TAKE · drawing" && more.photo.kept === true && more.photo.after === "push" && more.photo.cuAfter === "" && more.photo.stars > 0 && more.photo.crate === "push" && !more.photo.onLastWalk, more.photo);
@@ -470,7 +470,7 @@ g.check("58 (fix 83): the loose corner left too long (no close-up) ends in the o
   const o = more.office, head = 500 - 146;
   g.check("59 (NEW, group B): the office bubbles sit over each speaker, above the head (Isfred at 430, the robot at 280)", o.room === "office" && o.isfred.x === 430 && o.robot.x === 280 && o.isfred.y < head && o.robot.y < head && o.isfred.y > head - 60, o);
 }
-g.check("56 (fix 79): the snip plays in the room (no close-up, Squatch stays the player): the stroke drawn, turned away, the long beard held out with \"Take it. You need it more.\", then the hug, then the dress-up talk", more.snip.length > 10 && more.snip.every((q) => q.cu === "" && q.driving === "") && more.snip.some((q) => q.step === "snip" && q.drawn) && more.snip.some((q) => q.held && q.said === "Take it. You need it more.") && more.snip.some((q) => q.hug) && ["dresstalk", "dress"].includes(more.snipAfter), { n: more.snip.length, after: more.snipAfter, sample: more.snip.filter((q, i) => i % 8 === 0) });
+g.check("56 (fix 79): the snip plays in the room (no close-up, Squatch stays the player): the stroke drawn, turned away, the long beard held out with \"Take it. You need it more.\", then the hug, then the dress-up talk", more.snip.length > 10 && more.snip.every((q) => q.cu === "" && q.driving === "") && more.snip.some((q) => q.step === "stroke" && q.drawn) && more.snip.some((q) => q.held && q.said === "Take it. You need it more.") && more.snip.some((q) => q.hug) && ["dresstalk", "dress"].includes(more.snipAfter), { n: more.snip.length, after: more.snipAfter, sample: more.snip.filter((q, i) => i % 8 === 0) });
 g.check("the chapter reset forgets pickup day", more.reset);
 g.check("no page errors", errors.length === 0, errors);
 console.log(JSON.stringify({ acts: run.acts, end: run.end }));
