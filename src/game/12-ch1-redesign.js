@@ -753,7 +753,7 @@
       if (n.roomOnly) return;
       n.sqPose !== "hidden" &&
         n.sqPose !== "ball" &&
-        n.sq.x > -40 &&
+        n.sq.x > -40 && !(window.SSQ && window.SSQ.hallOwner && window.SSQ.hallOwner()) && // (the escape draws him in its one list: escape.js, fix 56)
         Re(n.sq.x, n.sq.y, sqDrawScale(), { f: n.sq.f || 1, walk: n.sq.moving ? n.sq.walk : 0, jacket: !!n.costumeOn });
       n.ch1Office &&
         (drawCh1Alien(430, 500, "horns", alienScale("office"), -1),

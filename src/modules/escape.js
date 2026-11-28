@@ -39,7 +39,8 @@
  * one he did (RESTART_TO). Words: escape-lines.js; places and times: escape-place.js; the snack's names:
  * snack-name.js. Every drawing and number is a PLACEHOLDER for Brian.
  */
-import { HELD, personBox, robotStep, addRobots, thingsInFrontOf, VENT_BASELINES, followGap, followSpot, freeFollow } from "./room-model.js";
+import { HELD, personBox, robotStep, addRobots, thingsInFrontOf, VENT_BASELINES, OFFICE_BASELINES, followGap, followSpot, freeFollow } from "./room-model.js";
+import { cutoutDepthItems } from "./picture-cutout.js";
 // the night robot's straight roll toward (x, y): true there (escape.js roll and its patrol go round things with it)
 function esRollStraight(r, x, y, speed, dt) {
   const d = Math.hypot(x - r.x, y - r.y);
@@ -148,7 +149,7 @@ const RESTART_TO = Object.freeze({
 export function createEscape(bridge) {
   const E = () => bridge.engine();
   const pic = (src) => (typeof Image !== "undefined" ? Object.assign(new Image(), { src }) : null);
-  const pics = { day: pic(BAY_DAY), night: pic(BAY_NIGHT), vent: pic(VENT_ROOM.picture) };
+  const pics = { day: pic(BAY_DAY), night: pic(BAY_NIGHT), vent: pic(VENT_ROOM.picture), office: pic("docs/locked-rooms/office-room-empty-v2.png") };
   const L = () => {
     const e = E();
     return e ? e.get("ch1Escape") : null;
@@ -1654,24 +1655,41 @@ export function createEscape(bridge) {
     room === "closet" && (drew.stamp = drawStampTouch(ctx, l.touchAt >= 0));
     // the slip in his paw: in the rooms whose people are drawn in one back-to-front list it is in that list with him
     // (slipHeld, round 9); in the others (the office, the hall) over the room, as before
-    !HELD_ROOMS.includes(room) && pawSlip(ctx, l, s, sqScale(room));
+    !HELD_ROOMS.includes(room) && room !== "office" && pawSlip(ctx, l, s, sqScale(room));
     if (room === "passage" && l.door) drawDoorOpen(ctx);
     // 50: the sign on the office door; 51: the office's things, his stars after the spin, the passing light, his eyes
     // under the desk
     room === "passage" && !l.door && (drew.sign = drawClosedSign(ctx));
     room === "passage" && l.step === "tohall" && e.get("ctrl") && !e.current() && (drew.mark = markBox(ctx, ES_HALLWAY.keypad, t));
     if (room === "office") {
-      drawOfficeThings(ctx);
-      l.step === "spin" && drawSpinStars(ctx, headBox("sq"), t - l.spinAt, t);
-      // the robot's light at the open door from Mops's warning on; it passes once he is hidden
+      // One back-to-front list by the feet (round 9 fix 56, Brian 2026-11-28: "look at the physical issue with him
+      // standing over the screen here"): Squatch (the office picture's own drawing leaves him to the escape:
+      // ownsOfficePeople), Mops, the robot, and the desk with its computer painted again over whoever stands behind
+      // it (picture-cutout.js), then the mug and the frame, which stand on the cabinet and the desk.
+      const list = [],
+        ks = sqScale("office"),
+        km = moScale("office"),
+        sqUp = !["hidden", "ball"].includes(e.get("sqPose")) && s.x > -40,
+        moUp = e.get("moPose") !== "hidden",
+        who = [];
+      sqUp && (list.push({ y: s.y, d: () => (e.drawSquatch(ctx, s.x, s.y, ks, { f: s.f || 1, walk: e.walkPhase() }), pawSlip(ctx, l, s, ks)) }), who.push({ who: "sq", x: s.x, y: s.y, half: 22 * ks }));
+      if (moUp) {
+        list.push({ y: m.y, d: () => e.drawMopsOn(ctx, m.x, m.y, km, { f: m.f || 1, walk: moMoving ? t * 8 : 0 }) });
+        who.push({ who: "mops", x: m.x, y: m.y, half: 27 * km });
+        drew.mops = { x: Math.round(m.x), y: Math.round(m.y) };
+      }
       // the robot at the door from Mops's warning on (no cone yet); once he is hidden it comes in, dusts the filing
       // cabinet and goes (its cone on while it is in the room)
-      (l.step === "duckcall" || l.step === "duck") && (drew.officeRobot = drawOfficeRobot(ctx, OFFICE.robotWay[0], t, false));
-      if (l.step === "hidden") {
-        const p = officeRobotAt(Math.min(1, (t - l.sweepAt) / OFFICE.sweep));
-        p && (drew.officeRobot = drawOfficeRobot(ctx, p, t, p.y > OFFICE.inside));
-        e.drawEyes(ctx, OFFICE.hide.under.x, OFFICE.hide.under.y - 30);
-      }
+      const bot = l.step === "duckcall" || l.step === "duck" ? { p: OFFICE.robotWay[0], cone: false } : l.step === "hidden" ? officeRobotAt(Math.min(1, (t - l.sweepAt) / OFFICE.sweep)) : null;
+      const bp = bot && (bot.p || bot);
+      bp && list.push({ y: bp.y, d: () => (drew.officeRobot = drawOfficeRobot(ctx, bp, t, bot.p ? false : bp.y > OFFICE.inside)) });
+      const pic = pics.office && nightPicture("office", pics.office, isNightNow(e.get));
+      drew.deskOver = [];
+      list.push(...cutoutDepthItems(OFFICE_BASELINES, who, pic, drew.deskOver));
+      list.push({ y: OFFICE_BASELINES.desk.back + 0.01, d: () => drawOfficeThings(ctx) });
+      list.sort((a, b) => a.y - b.y).forEach((q) => q.d(ctx));
+      l.step === "spin" && drawSpinStars(ctx, headBox("sq"), t - l.spinAt, t);
+      l.step === "hidden" && e.drawEyes(ctx, OFFICE.hide.under.x, OFFICE.hide.under.y - 30);
       l.gulpAt >= 0 && t - l.gulpAt < ES_PACE.gulp && (drew.sweat = drawGulpSweat(ctx, headBox("sq"), t - l.gulpAt));
       if (e.get("ctrl") && !e.current() && !l.cu) {
         const sp = spots().filter((q) => q.thing && !q.extra)[0];
@@ -1691,11 +1709,6 @@ export function createEscape(bridge) {
     room === "hall" && l.step === "tobar" && e.get("ctrl") && (drew.mark = markBox(ctx, ES_BAR.aisle, t));
     // the guest in the hall by day, who waves at Mops (44d)
     if (room === "hall" && l.step === "walkhome") (guests.drawId(ctx, HALL_GUEST.kind, HALL_GUEST.x, HALL_GUEST.y, adultPxFor("hall"), t), (drew.guest = true));
-    // the office picture's own drawing has no Mops (12-ch1-redesign.js drawCh1OfficeRoom): the escape draws him there
-    if (room === "office" && e.get("moPose") !== "hidden") {
-      e.drawMopsOn(ctx, m.x, m.y, moScale("office"), { f: m.f || 1, walk: moMoving ? t * 8 : 0 });
-      drew.mops = { x: Math.round(m.x), y: Math.round(m.y) };
-    }
     // night: the room the older program draws has its night look already (night-look.js, from ch1Night: its picture
     // under the tint, its lights kept bright; the people drawn over it stay lit)
     if (l.night) drew.night = isNightNow(e.get);

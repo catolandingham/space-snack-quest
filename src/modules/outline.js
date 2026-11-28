@@ -50,7 +50,9 @@ const near = (a, b, tol) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math
  * edge is all background). Background that cannot be reached from the edge (a hole inside the thing) counts
  * as part of the thing, so the line goes round the outside only.
  */
-export function thingMask(rgba, w, h, tolerance = OUTLINE.tolerance) {
+// `close`: how wide a gap in the thing's own drawing is closed (game pixels); 0 for the thing's own pixels only (a
+// cut-out painted over someone behind it: picture-cutout.js).
+export function thingMask(rgba, w, h, tolerance = OUTLINE.tolerance, close = CLOSE) {
   const at = (x, y) => {
     const i = (y * w + x) * 4;
     return [rgba[i], rgba[i + 1], rgba[i + 2]];
@@ -87,7 +89,7 @@ export function thingMask(rgba, w, h, tolerance = OUTLINE.tolerance) {
   for (let k = 0; k < w * h; k++) rough[k] = outside[k] ? 0 : 1;
   // Close small gaps (a bin's rim, the space between wheels) so the line goes round the whole thing,
   // not into it: grow the thing a little, then flood the background in from the edge again.
-  const closed = grow(rough, w, h, CLOSE);
+  const closed = grow(rough, w, h, close);
   const out2 = new Uint8Array(w * h);
   for (let x = 0; x < w; x++) (fill(x, 0), fill(x, h - 1));
   for (let y = 0; y < h; y++) (fill(0, y), fill(w - 1, y));

@@ -310,6 +310,15 @@ export const VENT_BASELINES = Object.freeze({
   desk: Object.freeze({ x: 552, y: 424, w: 378, h: 182, back: 598 }),
 });
 /**
+ * The office's desk with its computer, trays and tape (the locked office-room-empty-v2 picture, in game positions;
+ * round 9 fix 56): `box` round the drawing (its edge all wall and floor, clear of the chair), `x0..x1` the desk's own
+ * width, `back` its floor line for depth: the walkable floor behind it ends at the desk's solid (escape-place.js
+ * OFFICE.solids, y 430), so anyone whose feet are above that is behind the desk and it is painted over him.
+ */
+export const OFFICE_BASELINES = Object.freeze({
+  desk: Object.freeze({ box: Object.freeze({ x0: 560, y0: 290, x1: 905, y1: 565 }), x0: 585, x1: 885, back: 430 }),
+});
+/**
  * The same rule for a room whose things are painted once over everyone: the things in `baselines` that someone in
  * `people` ({ who, x, y, half }) stands behind (feet above the thing's floor line, overlapping it): [{ id, p, over }].
  */
