@@ -3,6 +3,8 @@
  * party-after-alarm.js, party.js), with the game's clock stopped (only these ticks move it):
  *   - 18: running home through his door, the guard comes in about a second and a half after him (pinned
  *     home-search-delay), so he has time to get toward the bed; hiding under it still works.
+ *   - 11: the alarm in P4 with the flyer in his paw, home and under the bed: once the guard has left he stays home
+ *     ("Phew, made it!", SAVE · flyer), with no trip to the hall's door gap and no "sneak home" chip.
  *   node tests/party-alarm-endings.mjs
  */
 import { join } from "node:path";
@@ -61,6 +63,35 @@ const place = (page, x, y) => page.evaluate((p) => ((window.__ss.op.sq.x = p[0])
   const hid = await run(page, (s) => s.card || s.jail, 60);
   g.check("hiding under the bed still works: no catch, the guard is sent off and the card shows", hid.card && !hid.seen.jail, hid);
   g.check("no errors (18)", errors.length === 0, errors);
+  await page.close();
+}
+
+// ---------- 11: home with the flyer, under the bed, the guard leaves: he stays home ----------
+{
+  const { page, errors } = await open("party:P4");
+  await run(page, (s) => s.ctrl, 5);
+  // the flyer in his paw, and an alarm on with the two guards in the hall (as after a guest saw him on his way home)
+  await page.evaluate(() => {
+    const p = window.__ss.op.ch1PartyNow,
+      w = p.people[Object.keys(p.people)[0]];
+    p.flyer = "paw";
+    // (out of the plant he starts the scene in)
+    p.pose = "stand";
+    window.__ss.op.sqPose = "stand";
+    p.flyerGlow = false;
+    p.alarm = { phase: "search", t: 0, w: { id: Object.keys(p.people)[0], x: w.x, y: w.y, hx: w.x, hy: w.y }, where: "where-hall", who: "who-tourist", guards: [{ x: 220, y: 430, a: 0, room: "hall", next: 4 }, { x: 700, y: 430, a: 0, room: "hall", next: 5 }], bell: 9, last: null, hidden: "", lost: false };
+  });
+  await place(page, hall.SPOTS.doorway.x, hall.SPOTS.doorway.y + 4);
+  await run(page, (s) => s.act === "HIDE · bed", 8);
+  await press(page);
+  const lost = await run(page, (s) => !s.alarm, 30);
+  g.check("under the bed, the guard searches and leaves, and the alarm ends", lost.t >= 0 && !lost.seen.jail && lost.room === "closet", lost);
+  const after = await run(page, (s) => s.chip === "Squatch: put the flyer on your bed for Mops", 10);
+  const rooms = [...new Set(after.seen.rooms)];
+  g.check("after \"They lost you.\" he stays home: no room change (no trip to the hall's door gap)", after.t >= 0 && rooms.length === 1 && rooms[0] === "closet", after.seen.rooms);
+  g.check("he says \"Phew, made it!\", and the chip asks him to put the flyer on his bed", after.seen.lines.includes("Phew, made it!") && after.chip === "Squatch: put the flyer on your bed for Mops", after.seen);
+  g.check("the goal chip never says to sneak home while he is home", ![...lost.seen.chips, ...after.seen.chips].includes("Squatch: sneak home for a disguise"), [...lost.seen.chips, ...after.seen.chips]);
+  g.check("no errors (11)", errors.length === 0, errors);
   await page.close();
 }
 

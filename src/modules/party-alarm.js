@@ -15,7 +15,7 @@
  *               (HIDE · bed); not seeing him, he gives up and leaves: "home".
  *   6. "calm":  shown every time: the alarm stops, the guards walk out through the hallway doorway, the witness
  *               walks back and the guests drift back to their spots. After a hide at home this is watched from
- *               the door gap (the peek view).
+ *               the door gap (the peek view), except in P4 with the flyer: he is home, and stays (party-capture.js).
  * The state lives in the party's game-state field (P.alarm), so a restart clears it. Numbers marked "pinned" are
  * Brian's approved values (docs/TUNING-PINS.json: guard-speed, guard-catch, home-search-delay, cone-feet).
  */
