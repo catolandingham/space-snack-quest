@@ -1,6 +1,6 @@
 # Locked rooms
 
-These pictures and the scripts that draw them are Brian-approved. They are the source of truth for the room layouts.
+These pictures and the scripts that draw them are Brian-approved. They are the source of truth for the room layouts. Draft pictures listed at the bottom of this file are not approved and not locked.
 
 The game paints each one, scaled to the 960×640 picture, as the room background. Characters and things that move are drawn on top. An adult's head in that room is 85% of that room's main door on the canvas. The party hall is the one exception: there everyone is 40% bigger, so an adult is 119% of the hall's doorway (Brian 2026-11-24: "40% is what I meant!!"). Squatch is 80% of that adult. Do not redraw a room freehand, and do not change these files, without Brian's yes and a new locked version.
 
@@ -28,3 +28,14 @@ The crate bed in both home pictures still has its old MOON PIES badge. Since 202
 The party hall picture `hall-room-empty-v2.png` has a snack tin on the bar with the old name on its lid. Since 2026-11-26 the game draws a new lid over it (blue, a little yellow star, "Stars Cakes"; `crate-stamp.js` drawTinLid), never editing the file. It needs Brian's yes too.
 
 The `.py` files are the scripts that drew the pictures (`mockups/rooms/`).
+
+## Drafts, not locked
+
+Waiting on Brian. Not in the table above, and not in `manifest.json`. Nothing here is final until he says yes.
+
+Chapter 2 rooms, drawn empty (no people, no movable props) in the same frame and palette as the hallway and the home. Each picture is 1280×830, written by the program beside it.
+
+- `gas_stop_lot_room.py` draws `gas-stop-lot-room-empty-v1.png` (the lot: pump, diner front, parking pad, space sky).
+- `diner_room.py` draws `diner-room-empty-v1.png` (counter, stools, empty ticket rail, tip-jar spot, booths, kitchen door).
+- `kitchen_room.py` draws `kitchen-room-empty-v1.png` (sink and dish area, stove, pot shelf, back door).
+- `ch2_rooms_sheet.py` draws `ch2-rooms-sheet.png` (those three beside the locked hallway and the locked home, with labels).
