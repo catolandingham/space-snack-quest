@@ -54,7 +54,9 @@ export function tickConga(p, dt, songT, s, api) {
   // owedStart seconds in, not CONGA.start: p.congaOwed, set where the dance cuts the song short, party-free.js closeDance)
   const from = p.congaOwed && p.song === 1 ? CONGA.owedStart : CONGA.start;
   const want = songT >= from && songT < from + CONGA.length && !p.closing;
-  want && p.song === 1 && (p.congaOwed = false);
+  // (the debt holds for all of song 1, so its one conga runs owedStart to owedStart + length; cleared once song 1 is over.
+  // Clearing it the frame the conga formed sent the start back to CONGA.start and ended it a frame later: review 2026-11-28)
+  p.congaOwed && p.song > 1 && (p.congaOwed = false);
   if (want && !c.on) Object.assign(c, { on: true, d: CONGA.gap * CONGA_DANCERS.length, formed: false });
   if (!want && c.on) {
     c.on = false;

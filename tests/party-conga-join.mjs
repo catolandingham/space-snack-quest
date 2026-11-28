@@ -38,7 +38,15 @@ check("a press before the line is formed does nothing", !q.conga.joined && q.con
 const o = mk();
 o.congaOwed = true;
 toys.tickConga(o, 1 / 30, 3, far, api());
-check("an owed conga forms 2 s into song 1", o.conga.on && o.congaOwed === false);
+check("an owed conga forms 2 s into song 1", o.conga.on);
+// (it stays on: 3 s of ticks after it forms, it is still there; the debt is paid only when it ends)
+for (let t = 3; t < 6; t += 1 / 30) toys.tickConga(o, 1 / 30, t, far, api());
+check("the owed conga stays on for more than a frame", o.conga.on);
+for (let t = 6; t < 40; t += 1 / 30) toys.tickConga(o, 1 / 30, t, far, api());
+check("the owed conga ends after its length and does not start again in song 1", !o.conga.on);
+o.song = 2;
+toys.tickConga(o, 1 / 30, 1, far, api());
+check("the debt is paid once song 1 is over", o.congaOwed === false);
 const n = mk();
 toys.tickConga(n, 1 / 30, 3, far, api());
 check("without it, the conga waits for CONGA.start", !n.conga.on);
