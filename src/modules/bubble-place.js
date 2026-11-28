@@ -13,9 +13,9 @@
  */
 export const BUBBLE = Object.freeze({ gap: 16, side: 12, edge: 10, top: 20, pad: 6 });
 
-const hits = (a, b, pad) => a.x < b.x + b.w + pad && a.x + a.w + pad > b.x && a.y < b.y + b.h + pad && a.y + a.h + pad > b.y;
-const clampX = (x, w, screen) => Math.max(BUBBLE.edge, Math.min(screen.w - w - BUBBLE.edge, x));
-const clampY = (y, h, screen) => Math.max(BUBBLE.top, Math.min(screen.h - h - BUBBLE.edge, y));
+const bubbleHits = (a, b, pad) => a.x < b.x + b.w + pad && a.x + a.w + pad > b.x && a.y < b.y + b.h + pad && a.y + a.h + pad > b.y;
+const bubbleClampX = (x, w, screen) => Math.max(BUBBLE.edge, Math.min(screen.w - w - BUBBLE.edge, x));
+const bubbleClampY = (y, h, screen) => Math.max(BUBBLE.top, Math.min(screen.h - h - BUBBLE.edge, y));
 
 /**
  * `box` { x, y, w, h } the bubble where the caller would put it; `head` { x, y, w, h } the speaker's head; `others` the
@@ -27,21 +27,21 @@ export function placeBubble(box, head, others, screen, keep = false) {
     h = box.h,
     all = [head, ...(others || [])].filter(Boolean),
     cx = head.x + head.w / 2,
-    free = (p) => !all.some((q) => hits({ x: p.x, y: p.y, w, h }, q, BUBBLE.pad)) && p.y >= BUBBLE.top && p.y + h <= screen.h - BUBBLE.edge;
+    free = (p) => !all.some((q) => bubbleHits({ x: p.x, y: p.y, w, h }, q, BUBBLE.pad)) && p.y >= BUBBLE.top && p.y + h <= screen.h - BUBBLE.edge;
   const tries = [];
-  if (keep) tries.push({ x: clampX(box.x, w, screen), y: clampY(box.y, h, screen) });
+  if (keep) tries.push({ x: bubbleClampX(box.x, w, screen), y: bubbleClampY(box.y, h, screen) });
   // 1. close above his head
-  tries.push({ x: clampX(cx - w / 2, w, screen), y: head.y - h - BUBBLE.gap });
+  tries.push({ x: bubbleClampX(cx - w / 2, w, screen), y: head.y - h - BUBBLE.gap });
   // 2. beside his head, the side away from the nearest other head first, level with it
   const near = (others || []).filter(Boolean).sort((a, b) => Math.abs(a.x + a.w / 2 - cx) - Math.abs(b.x + b.w / 2 - cx))[0];
-  const right = { x: head.x + head.w + BUBBLE.side, y: clampY(head.y + head.h / 2 - h / 2, h, screen) },
-    left = { x: head.x - BUBBLE.side - w, y: clampY(head.y + head.h / 2 - h / 2, h, screen) };
+  const right = { x: head.x + head.w + BUBBLE.side, y: bubbleClampY(head.y + head.h / 2 - h / 2, h, screen) },
+    left = { x: head.x - BUBBLE.side - w, y: bubbleClampY(head.y + head.h / 2 - h / 2, h, screen) };
   const sides = near && near.x + near.w / 2 > cx ? [left, right] : [right, left];
   for (const p of sides) p.x >= BUBBLE.edge && p.x + w <= screen.w - BUBBLE.edge && tries.push(p);
   for (const p of tries) if (free(p)) return p;
   // 3. above every head it would cover, as little higher as it must
-  const x = clampX(cx - w / 2, w, screen);
+  const x = bubbleClampX(cx - w / 2, w, screen);
   let y = head.y - h - BUBBLE.gap;
-  for (const q of all) hits({ x, y, w, h }, q, BUBBLE.pad) && (y = Math.min(y, q.y - h - BUBBLE.gap));
-  return { x, y: clampY(y, h, screen) };
+  for (const q of all) bubbleHits({ x, y, w, h }, q, BUBBLE.pad) && (y = Math.min(y, q.y - h - BUBBLE.gap));
+  return { x, y: bubbleClampY(y, h, screen) };
 }

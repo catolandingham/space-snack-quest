@@ -25,8 +25,9 @@ export function pictureCutout(img, box) {
     ky = img.naturalHeight / 640,
     sx = Math.floor(box.x0 * kx),
     sy = Math.floor(box.y0 * ky),
-    w = Math.ceil((box.x1 - box.x0) * kx),
-    h = Math.ceil((box.y1 - box.y0) * ky);
+    // (never past the picture's own edge, so where it goes matches what was cut)
+    w = Math.min(img.naturalWidth - sx, Math.ceil((box.x1 - box.x0) * kx)),
+    h = Math.min(img.naturalHeight - sy, Math.ceil((box.y1 - box.y0) * ky));
   let out = null;
   try {
     const c = document.createElement("canvas");
@@ -48,15 +49,15 @@ export function pictureCutout(img, box) {
   return out;
 }
 
-let tinted = null;
+let cutoutTint = null;
 // The cut-out with the room's own tint over it (the party's lights dim the whole hall after its picture is drawn, so a
 // plant painted again over him must be dimmed the same way): `tint(g)` draws in game positions, kept to the thing.
 function withTint(c, tint) {
   if (!tint) return c;
-  tinted || (tinted = document.createElement("canvas"));
-  tinted.width = c.width;
-  tinted.height = c.height;
-  const g = tinted.getContext("2d");
+  cutoutTint || (cutoutTint = document.createElement("canvas"));
+  cutoutTint.width = c.width;
+  cutoutTint.height = c.height;
+  const g = cutoutTint.getContext("2d");
   g.drawImage(c, 0, 0);
   g.save();
   g.globalCompositeOperation = "source-atop";
@@ -64,7 +65,7 @@ function withTint(c, tint) {
   g.translate(-c.at.x, -c.at.y);
   tint(g);
   g.restore();
-  return tinted;
+  return cutoutTint;
 }
 
 export function cutoutDepthItems(things, people, img, drawn, tint) {
