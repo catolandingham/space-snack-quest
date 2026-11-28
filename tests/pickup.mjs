@@ -158,8 +158,13 @@ const run = await page.evaluate(
     out.pileDrawn = d().drew.pile;
     out.push0 = { room: n.room, driving: d().driving, sqPose: n.sqPose, crate: S().crate };
     // the push: walk to each doorway (the robot stands in it), through the hall and the hallway, to the mail room
+    // (fix 70: the crate's drawing inputs in each room, and Mops's gap behind it)
+    const looks = [];
     for (let k = 0; k < 6 && S().step === "push"; k++) {
       const room = n.room;
+      ss.drawFrame();
+      const dl = d().drew && d().drew.crateLook;
+      dl && looks.push({ ...dl, perPerson: +(dl.k / (room === "closet" ? 3 : B.sqScale(room))).toFixed(3), gap: B.crateGap() });
       if (room === "hall") {
         // past the first guest first (a guest waves at Mops)
         n.mo.x = 560;
@@ -177,6 +182,7 @@ const run = await page.evaluate(
       for (let j = 0; j < 6; j++) tick();
     }
     out.pushLog = n.log.filter((e) => e.k === "live").map((e) => e.text);
+    out.looks = looks;
     // ---- 54 ----
     for (let i = 0; i < 30 && S().step !== "watch"; i++) (n.cur && ((n.bt = 1), ss.opTap()), tick(0.1));
     ss.drawFrame();
@@ -275,6 +281,7 @@ g.check("53 (fix 73): no hair over the crate: Mops does not lay his beard hair o
 g.check("53 (fix 69): PACK · box, PACK · bucket, PACK · snacks, PUT ON · label, GET IN · crate; the things on the walls stay up (no TAKE)", ["PACK · box", "PACK · bucket", "PACK · snacks", "PUT ON · label", "GET IN · crate"].every((a) => run.acts.includes(a)) && !run.acts.some((a) => a.startsWith("TAKE")) && run.wallsLeft.join() === "chart,brochure" && !run.said.includes(W["sq-empty"]), run.acts);
 g.check("53 (fix 69): the label is shown being pressed on (it is on only after), then the climb-in is shown over a second before he is gone; \"In you go.\" over Mops; the PA, \"Not a sound.\"", run.label.step === "labeling" && !run.label.packed && run.label.drawn && run.label.after && run.climb.drawn.length >= 6 && run.climb.drawn[run.climb.drawn.length - 1] >= 0.9 && run.climb.inBy === "mops" && [W["pa-ship"], W["mops-in"], W["mops-sound"]].every((w) => run.said.includes(w)), { label: run.label, climb: run.climb });
 g.check("53: the push: the player is Mops, Squatch hidden in the crate", run.push0.driving === "mops" && run.push0.sqPose === "hidden" && run.push0.crate === "push", run.push0);
+g.check("53 (fix 70): one crate drawing on the whole push: the same look (his crate bed's) and the same size next to the people in every room; Mops a body's width behind it", run.looks.length >= 2 && run.looks.every((q) => q.bed && q.label && q.bucket && q.perPerson === run.looks[0].perPerson && q.gap >= 22), run.looks);
 g.check("53: a guest waves at Mops in the hall; the hallway robot reads the label", run.pushLog.includes(W["guest-hi"]) && run.pushLog.includes(W["robot-label"]), run.pushLog);
 g.check("54 (r6 3:34): no slat view: the room, his eyes in his crate; one upgraded robot, two passengers boarding", run.watch0.cu === "" && run.watch0.bots.filter((b) => b === "new0").length === 1 && run.watch0.pass === 2 && run.newBots === 1, run.watch0);
 g.check("54 (#117): the upgrade lines and Mops's \"...I told them to check the corners.\"; the first crate opened, scanned, up the ramp; no hat, no mail bag", [W["scan-no-fur"], W["bot-upgrade"], W["bot-corners"], W["bot-every-crate"], W["mops-told"], W["sq-look-inside"]].every((w) => run.slatSaid.includes(w)) && run.crateOne === "ship" && !run.slatSaid.some((w) => /HAT|hat\.|NEW RULE/.test(w)), { crateOne: run.crateOne });

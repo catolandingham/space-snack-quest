@@ -133,6 +133,8 @@ const PK_RESTART_TO = Object.freeze({
 const PK_ROUTES = Object.freeze({ push: ROUTE_PUSH, home: ROUTE_SNEAK, lastwalk: ROUTE_LAST });
 const PK_WALK_CHIP = Object.freeze({ push: "chip-push", home: "chip-sneak-home", lastwalk: "chip-last-walk" });
 
+// His crate as it is drawn on the push (round 9, fix 70: the crate bed's look, the same in every room).
+const PK_PUSHED_LOOK = Object.freeze({ bed: true, label: true, bucket: true });
 // How long his crate takes to slide from the mail room's opening into its place in the row (seconds). PLACEHOLDER.
 const PK_SLIDE = 0.6;
 export function createPickup(bridge) {
@@ -1479,6 +1481,7 @@ export function createPickup(bridge) {
   // (home draws its people at three times their scale, not the room rule: there the crate goes by that)
   // (the crate's 0.55 was tuned against home's door rule, doorAdultPx("closet"); the room table sets home's people at
   // 3 but the crate keeps its size, and elsewhere it follows the room's people)
+  // (round 9, fix 70: kept; it is already the room's people scale in every room, the same crate to people everywhere)
   const crateK = (room) => ((room === "closet" ? 3 : sqScale(room)) / ((doorAdultPx("closet") * 0.8) / 45)) * 0.55;
   // The floor his crate stands on while pushed (its pallet's width, a strip at its bottom), for the room's solids.
   function crateFoot(c) {
@@ -1589,7 +1592,7 @@ export function createPickup(bridge) {
     const sl = kind === "his" && l.slideHis,
       u = sl ? Math.min(1, sl.t / PK_SLIDE) : 1;
     sl && (th = { ...th, x: sl.x + (th.x - sl.x) * u, y: sl.y + (th.y - sl.y) * u });
-    drawPkCrate(ctx, th.x, th.y, k, { label: kind === "his", bucket: kind === "his" && l.packed.top && !l.bucketOff, open: th.open || 0, eyes: kind === "his" && l.crate === "row" && ["arrive", "watch", "knock", "knocked", "spill", "spilled", "climb"].includes(l.step) });
+    drawPkCrate(ctx, th.x, th.y, k, { bed: kind === "his", label: kind === "his", bucket: kind === "his" && l.packed.top && !l.bucketOff, open: th.open || 0, eyes: kind === "his" && l.crate === "row" && ["arrive", "watch", "knock", "knocked", "spill", "spilled", "climb"].includes(l.step) });
   }
   const m0 = () => E().pos("mops");
   function drawBay(ctx, l) {
@@ -1636,7 +1639,7 @@ export function createPickup(bridge) {
     // the push: his crate in front of Mops
     if (l.crate === "push") {
       const c = pushedCrate();
-      drawPkCrate(ctx, c.x, c.y, c.k, { label: true, bucket: true });
+      drawPkCrate(ctx, c.x, c.y, c.k, PK_PUSHED_LOOK);
     }
     // the close-ups
     if (l.slipAt >= 0 && l.slipAt != null) out.slip = l.beardOff ? "paws" : "falling";
@@ -1663,7 +1666,7 @@ export function createPickup(bridge) {
       out = { room: "hangar", place: "hold" };
     drawHold(ctx, t);
     const k = 1.1;
-    out.crate = drawPkCrate(ctx, PK_HOLD.crate.x, PK_HOLD.crate.y, k, { label: true, bucket: !l.crew, open: l.crew ? 1 : 0, eyes: e.get("sqPose") === "hidden" && ["crewdown", "crewbleat", "crewed"].includes(l.step) });
+    out.crate = drawPkCrate(ctx, PK_HOLD.crate.x, PK_HOLD.crate.y, k, { bed: true, label: true, bucket: !l.crew, open: l.crew ? 1 : 0, eyes: e.get("sqPose") === "hidden" && ["crewdown", "crewbleat", "crewed"].includes(l.step) });
     l.box && l.box.where === "crate" && drawTagBox(ctx, PK_HOLD.crate.x + 10, PK_HOLD.crate.y - 136, 1.6);
     // (the hold is close up: the two of them drawn bigger than in the bay)
     const sk = sqScale("hangar") * 2.2,
@@ -1723,7 +1726,7 @@ export function createPickup(bridge) {
     const hallwayBot = room === "passage" && l.step === "push" ? () => e.drawRobot(ctx, PK_HALLWAY.robot.x, PK_HALLWAY.robot.y, false, adultPxFor("passage") / 47) : null;
     hallwayBot && (!crateNow || crateNow.y > PK_HALLWAY.robot.y) && hallwayBot();
     // the push: his crate on its pallet in front of Mops
-    if (crateNow) drew.crate = drawPkCrate(ctx, crateNow.x, crateNow.y, crateNow.k, { label: true, bucket: true });
+    if (crateNow) (drew.crate = drawPkCrate(ctx, crateNow.x, crateNow.y, crateNow.k, PK_PUSHED_LOOK)), (drew.crateLook = { k: +crateNow.k.toFixed(3), room, ...PK_PUSHED_LOOK });
     hallwayBot && crateNow && crateNow.y <= PK_HALLWAY.robot.y && hallwayBot();
     hallPush && drew.guests.push(...PK_HALL.guests.filter(inFront).map(hallGuest));
     // the walks: the next doorway's outline
@@ -2190,6 +2193,13 @@ export function createPickup(bridge) {
     debug() {
       const l = L();
       return { state: l ? JSON.parse(JSON.stringify(l)) : null, active: !!live(), drew, steps: record.steps.slice(), sounds: record.sounds.slice(), driving };
+    },
+    sqScale,
+    /** The gap from Mops's feet to his pushed crate's near side, in Mops's own size (his drawn body reaches about 22). */
+    crateGap() {
+      const c = pushedCrate(),
+        m = E().pos("mops");
+      return +((Math.abs(c.x - m.x) - (PK_CRATE.w / 2) * c.k) / moScale(E().room())).toFixed(1);
     },
   };
 }

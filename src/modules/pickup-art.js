@@ -106,7 +106,7 @@ let pkStampRatio = 0;
  * darker board framing each edge, the board seams across, nail heads at the corners, a soft shadow under the pallet;
  * the worn family stamp (crate-stamp.js, the one stamp layer), its label once it is on, the bucket on top, the lid.
  */
-export function drawPkCrate(ctx, cx, bottom, k, { label = false, bucket = false, open = 0, eyes = false, glow = 0 } = {}) {
+export function drawPkCrate(ctx, cx, bottom, k, { label = false, bucket = false, open = 0, eyes = false, glow = 0, bed = false } = {}) {
   const w = PK_CRATE.w * k,
     h = PK_CRATE.h * k,
     p = PK_CRATE.pallet * k,
@@ -120,13 +120,15 @@ export function drawPkCrate(ctx, cx, bottom, k, { label = false, bucket = false,
   ctx.ellipse(cx, bottom + 1 * k, w * 0.56, Math.max(2, 5 * k), 0, 0, PK_TAU);
   ctx.fillStyle = "rgba(30,36,48,.16)";
   ctx.fill();
-  // the pallet: a top board on three blocks
+  // the pallet: a top board on three blocks (bed: his crate bed's own pallet, black with yellow blocks, as the home
+  // picture paints it; round 9, fix 70: "once we start pushing the crate, the look of it totally changes")
   esRect(ctx, x0 - 4 * k, bottom - p, w + 8 * k, p * 0.45, 2 * k);
-  esPaint(ctx, PK_WOOD_DARK, lw);
+  esPaint(ctx, bed ? "#2a2d36" : PK_WOOD_DARK, lw);
   for (const u of [0.02, 0.5, 0.98]) {
     esRect(ctx, x0 - 4 * k + (w + 8 * k) * u - 9 * k, bottom - p * 0.58, 18 * k, p * 0.58, 1.5 * k);
-    esPaint(ctx, PK_WOOD_DARK, lw * 0.8);
+    esPaint(ctx, bed ? "#2a2d36" : PK_WOOD_DARK, lw * 0.8);
   }
+  if (bed) for (let i = 0; i < 7; i++) (esRect(ctx, x0 + w * (0.06 + i * 0.135), bottom - p * 0.95, w * 0.06, p * 0.3, 1 * k), esPaint(ctx, "#ffcf33", 0));
   // the crate: the boards
   esRect(ctx, x0, y0, w, h, 3 * k);
   esPaint(ctx, PK_WOOD, lw);
@@ -196,6 +198,11 @@ export function drawPkCrate(ctx, cx, bottom, k, { label = false, bucket = false,
     esRect(ctx, cx - 50 * k, y0 + h * 0.62, 100 * k, 22 * k, 2 * k);
     esPaint(ctx, PK_PAPER, lw * 0.6);
     esWords(ctx, pickupWords("label"), cx, y0 + h * 0.62 + 11 * k, Math.max(6, 9 * k), ES_INK, "center", 900);
+  }
+  // (bed: his purple blanket along the top, as in the crate bed at home)
+  if (bed && !(open > 0)) {
+    esRect(ctx, x0 - 3 * k, y0 - 9 * k, w + 6 * k, 15 * k, 6 * k);
+    esPaint(ctx, "#a98be8", lw);
   }
   // the lid, lifting (0 shut, 1 open): one board with its frame
   if (open > 0) {
