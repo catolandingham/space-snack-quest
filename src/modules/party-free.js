@@ -89,8 +89,11 @@ export function createFreePlay(h) {
       flash: 0,
       shake: 0,
       flyer: "bed",
-      // the one group photo, when the first song ends (party-photo.js); a restart after it does not bring it again
-      shot: keep.shot && keep.shot.phase === "done" ? { phase: "done" } : null,
+      // the one group photo, when the first song ends (party-photo.js); a restart after it does not bring it again,
+      // and "after it" means once the picture was taken, not once everyone is back in place: a catch in the walk back
+      // (still in the row 2 s after the click, #46) brought the whole photo round again after every LOCKUP, and the
+      // kid-play robot went photo, caught, photo, caught for 400 s (2026-11-28)
+      shot: keep.shot && (keep.shot.phase === "done" || (keep.done && keep.done.photo)) ? { phase: "done" } : null,
       // the dance's speed he reached, and what it has paid (a restart keeps both: no farming by restarting)
       danceLevel: keep.danceLevel || 0,
       dancePay: keep.dancePay || {},

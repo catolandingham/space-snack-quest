@@ -112,7 +112,7 @@ const st = () =>
       party: (() => {
         const b = window.SSQ && window.SSQ.beat("ch1-party"),
           p = b && b.now();
-        return p ? { scene: p.scene, alarm: p.alarm || "", song: p.song == null ? -1 : p.song, dance: !!p.dance, done: p.done ? Object.keys(p.done).length : 0, close: p.close ? p.close.phase : "", bag: p.snacks ? p.snacks.bag : 0, card: p.card ? b.cardTargets() : null, clean: p.scene === "P9" ? p.clean : null, truth: b.truthTargets ? b.truthTargets() : null, mo: { x: Math.round(n.mo.x), y: Math.round(n.mo.y) }, mops: p.mops && p.mops.heart > 0 ? { x: Math.round(p.mops.x), y: Math.round(p.mops.y) } : null } : null;
+        return p ? { scene: p.scene, alarm: p.alarm || "", song: p.song == null ? -1 : p.song, dance: !!p.dance, done: p.done ? Object.keys(p.done).length : 0, close: p.close ? p.close.phase : "", bag: p.snacks ? p.snacks.bag : 0, card: p.card ? b.cardTargets() : null, shot: p.shot ? p.shot.phase : "", clean: p.scene === "P9" ? p.clean : null, truth: b.truthTargets ? b.truthTargets() : null, mo: { x: Math.round(n.mo.x), y: Math.round(n.mo.y) }, mops: p.mops && p.mops.heart > 0 ? { x: Math.round(p.mops.x), y: Math.round(p.mops.y) } : null } : null;
       })(),
       // The party's snack close-up (drawn in the game picture): the bartender's turn, his paw, the pile, and where
       // each snack and LEAVE · bar are (game positions). And the group photo's Polaroid, which fills the screen.
@@ -347,7 +347,11 @@ while (now() < MAX_S) {
     ["joy", s.joyR && [s.joyR[1]]],
   ])
     if (r) rects[k].has(r.join("x")) || rects[k].set(r.join("x"), `${now().toFixed(1)}s ${s.scene} "${s.btn}"`);
-  if (s.ctrl && !s.mops && !s.zoom && s.pose === "stand" && inSolid(s, s.x, s.y, -6)) seen.inSolid.push(`${now().toFixed(1)}s ${s.scene} at ${s.x},${s.y}`);
+  if (s.ctrl && !s.mops && !s.zoom && s.pose === "stand" && inSolid(s, s.x, s.y, -6)) {
+    // (which box: a person's feet or a thing, so a finding says what he stood in)
+    const b = s.solids.find((q) => s.x > q.x0 + 6 && s.x < q.x1 - 6 && s.y > q.y0 + 6 && s.y < q.y1 - 6);
+    seen.inSolid.push(`${now().toFixed(1)}s ${s.scene} at ${s.x},${s.y} in ${b ? (b.person ? "a person's feet " : b.id || "") + [b.x0, b.y0, b.x1, b.y1].map(Math.round).join(",") : "?"}`);
+  }
   for (const q of s.others || []) {
     // (more than 6 px in, as for Squatch below: feet brushing an edge are not standing in it)
     const b = q.solid;
@@ -592,7 +596,11 @@ while (now() < MAX_S) {
   // Mops his lunch in the hallway". It now walks for the doorway (its path keeps out of the cones and waits for them),
   // and hides only in an alarm, when the doorway is not offered.
   const luDoor = s.placed.some((p) => p.id === "lu-door");
-  const coverOnly = (v) => luDoor && (v.startsWith("HIDE") || v === "ROLL · ball");
+  // The party's FUR alarm: the chip says "run home and hide!", and a kid runs home. (Since round 9 fix 4 a plant in the
+  // alarm hands back to the party where he hid; with a costume piece gone into the vent he is seen again the moment he
+  // steps out, and before 2026-11-28 the robot hid in the plant, stepped out, and hid again for 400 s.)
+  const runHome = !!(s.party && s.room === "hall" && /run home and hide/.test(s.chip));
+  const coverOnly = (v) => (luDoor || runHome) && (v.startsWith("HIDE") || v === "ROLL · ball");
   // The escape's close-ups: the office keypad (type the number on the pink slip beside it, one key at a time), the
   // snack site (its big button), the snack counter (each snack in turn).
   // (when the step has moved on with its close-up still open, the booked crate's TAKE · label, the button is pressed
@@ -622,6 +630,15 @@ while (now() < MAX_S) {
   // rhythm, the same every play, which a kid learns by watching; the robot knows that rhythm (the game's own cones
   // over time, tests/party-sneak.mjs) and times its way: it waits where no cone reaches, then goes. Its finger is on
   // the planned place for the moment it is, every tenth of a second.
+  // The group photo has been taken: the whole row walks off, and so does a kid (still in his place 2 s after the click,
+  // they see him, #46). Before 2026-11-28 the robot's wander held still there (the row's cones on every side of its
+  // map), was seen, and caught, and the photo came round again.
+  if (s.party && s.ctrl && (s.party.shot === "flash" || s.party.shot === "back") && Math.hypot(s.x - 602, s.y - 356) < 44) {
+    say(s, "STEP OUT of the photo row");
+    await tapGame(s, 602, 460);
+    await sleep(700);
+    continue;
+  }
   const p4 = s.party && s.party.scene === "P4" && s.room === "hall" && !s.party.alarm ? await page.evaluate(() => window.__ss.op.ch1PartyNow.flyer) : "";
   if ((p4 === "stage" || p4 === "paw") && (p4 === "paw" || s.btn !== "GRAB · flyer")) {
     const H = await import(join(root, "src", "modules", "party-hall.js"));
@@ -754,7 +771,7 @@ while (now() < MAX_S) {
     await sleep(600);
     continue;
   }
-  const open = s.placed.filter((p) => p.x && !avoid(p.verb) && !done.has(s.scene + "|" + (p.id || p.verb + p.cap)));
+  const open = s.placed.filter((p) => p.x && !avoid(p.verb) && !(runHome && p.verb && coverOnly(p.verb)) && !done.has(s.scene + "|" + (p.id || p.verb + p.cap)));
   if (open.length) {
     const p = open.sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y))[0];
     const pk = s.scene + "|" + (p.id || p.verb + p.cap);
