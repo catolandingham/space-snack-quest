@@ -5,7 +5,7 @@
  * the flyer on the floor, his outfit, the guard who follows him home, Mops out of breath).
  */
 import { spanFor } from "./music-picks.js";
-import { highlightBox } from "./outline.js";
+import { drawNamedGlow } from "./named-glow.js";
 import { micNow } from "./party-stage-walks.js";
 import { partyOnNow, bandTrackNow } from "./party-band-order.js";
 import { HALL, CAST, CAMERA_AIM, BAND_AIM, HALL_SPEAKER, FLYER, P4_SWEEP, sweepAngle } from "./party-hall.js";
@@ -201,10 +201,10 @@ export function createView(h) {
   // The flyer, outlined (the one highlight) while Squatch thinks about it.
   function drawFlyerLit(ctx, fl) {
     drawFlyer(ctx, fl.x, fl.y, fl.size, fl.rot);
-    // while it matters: the one highlight round it (outline.js), no glow (Brian 2026-11-26)
+    // while a line names it: the soft white glow, not the yellow of where to act (Brian 2026-11-28, two kinds of light: "a soft white glow for things")
     if (fl.glow) {
       const r = fl.size * 0.62 * (1 + Math.abs(Math.sin(fl.rot || 0)) * 0.3);
-      highlightBox(ctx, { x0: fl.x - r, y0: fl.y - r * 1.2, x1: fl.x + r, y1: fl.y + r * 1.2 }, E().time(), 3);
+      drawNamedGlow(ctx, { x0: fl.x - r, y0: fl.y - r * 1.2, x1: fl.x + r, y1: fl.y + r * 1.2 }, E().time(), 3);
     }
   }
   // On the floor, under everyone: pieces that fell, Mops's wet streak and his heart cone.

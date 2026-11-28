@@ -3,51 +3,58 @@
 
 | Lines | Heading |
 | --- | --- |
-| 51–56 | ## Round 8: final art approved, and one scale per room turned on (Brian, 2026-11-27) |
-| 57–59 | ## The snack counter's watcher is a robot that glances toward the doorway (Brian, 2026-11-27) |
-| 60–113 | ## Brian's answers of 2026-11-27 (round 7 video notes, questions 116 to 133) |
-| 114–166 | ## Round 7, the evening: Brian's answers of 2026-11-27 (questions 119 to 129) |
-| 167–177 | ## Pickup day, round 7: Brian's answers of 2026-11-27 (questions #116 to #133, relayed by Snack Quest Chat) |
-| 178–181 | ## The escape's words and the vent room, 2026-11-26 (Brian, notes page questions 55 and 56) |
-| 182–184 | ## The office code, 2026-11-26 (Brian, chat) |
-| 185–193 | ## Day 1 after the party: Mops cleans the hall, then truth or fib (story pass 28-52, E2; 2026-11-26) |
-| 194–199 | # Space Snack Quest: every decision, in one place |
-| 200–208 | ## Day 1 bedtime: why Mops kept him, the last cake, and the chart over his bed (story pass 28-52, E4; 2026-11-26) |
-| 209–216 | ## How to use this file |
-| 217–220 | ## Office code and the loading bay, 2026-11-26 (Brian, chat) |
-| 221–228 | ## The snack renamed, and the crate bed's stamp (question 86), 2026-11-26 (Brian, relayed by the coordinator) |
-| 229–232 | ## Night looks different in every room, 2026-11-26 (Brian, relayed by the coordinator) |
-| 233–239 | ## Evening and night one rebuilt from the story pass, 2026-11-26 night (Brian: "Go! Go as far as you can without me.") |
-| 240–247 | ## Evening and night one, look and physics, 2026-11-26 (Brian, video notes on beats 37 to 42) |
-| 248–256 | ## Lunch sneak, 2026-11-26 (Brian's video notes and answers, round D) |
-| 257–267 | ## Home morning, 2026-11-26 (Brian's video notes and answers, round D) |
-| 268–277 | ## Bedtime story and the mop bucket, 2026-11-26 (Brian's video notes and answers, round D) |
-| 278–288 | ## Bedtime story, 2026-11-26 (Brian, video notes and Snack Quest Chat) |
-| 289–312 | ## Brian's answers of 2026-11-26 (relayed by the coordinator; his words in quotes) |
-| 313–317 | ## Party, 2026-11-24 night (Brian, Snack Quest Chat) |
-| 318–326 | ## Brian's answers by multiple choice, 2026-11-23 (Snack Quest Chat) |
-| 327–330 | ## Sound, 2026-11-23 |
-| 331–355 | ## Brian's confirmations by multiple choice, 2026-11-22 |
-| 356–367 | ## Story and points, settled 2026-11-22 (Brian: "All good") |
-| 368–392 | ## Claude's design calls, 2026-11-22 (Brian can veto any) |
-| 393–401 | ## Which repo is the base, 2026-11-22 |
-| 402–412 | ## Sight cones, 2026-11-22 |
-| 413–417 | ## Latest calendar direction, 2026-11-16 |
-| 418–420 | ## Vent walk, 2026-11-16 |
-| 421–423 | ## Locked home room v5, 2026-11-16 |
-| 424–433 | ## Fidelity system (pictures are locked, not just words) |
-| 434–471 | ## 1. Working rules |
-| 472–538 | ## 2. Story and plot (Chapter 1 unless noted) |
-| 539–563 | ## 3. Characters and look |
-| 564–640 | ## 4. Look, rooms and layout |
-| 641–662 | ## 5. Chapter 1 cartoon, panel by panel (story order) |
-| 663–706 | ## 6. Later chapters (2–4 and travel) |
-| 707–716 | ## 7. Audio |
-| 717–751 | ## 8. Code, controls and process |
-| 752–798 | ## 9. Open / waiting on Brian |
-| 799–893 | ## 10. Earlier entries, kept word for word |
-| 894–991 | ## 11. Decisions recorded on main on 2026-11-09 |
+| 52–57 | ## Two kinds of light: yellow is where to act, soft white is what a line names (Brian, 2026-11-28, Snack Quest Chat) |
+| 58–63 | ## Round 8: final art approved, and one scale per room turned on (Brian, 2026-11-27) |
+| 64–66 | ## The snack counter's watcher is a robot that glances toward the doorway (Brian, 2026-11-27) |
+| 67–120 | ## Brian's answers of 2026-11-27 (round 7 video notes, questions 116 to 133) |
+| 121–173 | ## Round 7, the evening: Brian's answers of 2026-11-27 (questions 119 to 129) |
+| 174–184 | ## Pickup day, round 7: Brian's answers of 2026-11-27 (questions #116 to #133, relayed by Snack Quest Chat) |
+| 185–188 | ## The escape's words and the vent room, 2026-11-26 (Brian, notes page questions 55 and 56) |
+| 189–191 | ## The office code, 2026-11-26 (Brian, chat) |
+| 192–200 | ## Day 1 after the party: Mops cleans the hall, then truth or fib (story pass 28-52, E2; 2026-11-26) |
+| 201–206 | # Space Snack Quest: every decision, in one place |
+| 207–215 | ## Day 1 bedtime: why Mops kept him, the last cake, and the chart over his bed (story pass 28-52, E4; 2026-11-26) |
+| 216–223 | ## How to use this file |
+| 224–227 | ## Office code and the loading bay, 2026-11-26 (Brian, chat) |
+| 228–235 | ## The snack renamed, and the crate bed's stamp (question 86), 2026-11-26 (Brian, relayed by the coordinator) |
+| 236–239 | ## Night looks different in every room, 2026-11-26 (Brian, relayed by the coordinator) |
+| 240–246 | ## Evening and night one rebuilt from the story pass, 2026-11-26 night (Brian: "Go! Go as far as you can without me.") |
+| 247–254 | ## Evening and night one, look and physics, 2026-11-26 (Brian, video notes on beats 37 to 42) |
+| 255–263 | ## Lunch sneak, 2026-11-26 (Brian's video notes and answers, round D) |
+| 264–274 | ## Home morning, 2026-11-26 (Brian's video notes and answers, round D) |
+| 275–284 | ## Bedtime story and the mop bucket, 2026-11-26 (Brian's video notes and answers, round D) |
+| 285–295 | ## Bedtime story, 2026-11-26 (Brian, video notes and Snack Quest Chat) |
+| 296–319 | ## Brian's answers of 2026-11-26 (relayed by the coordinator; his words in quotes) |
+| 320–324 | ## Party, 2026-11-24 night (Brian, Snack Quest Chat) |
+| 325–333 | ## Brian's answers by multiple choice, 2026-11-23 (Snack Quest Chat) |
+| 334–337 | ## Sound, 2026-11-23 |
+| 338–362 | ## Brian's confirmations by multiple choice, 2026-11-22 |
+| 363–374 | ## Story and points, settled 2026-11-22 (Brian: "All good") |
+| 375–399 | ## Claude's design calls, 2026-11-22 (Brian can veto any) |
+| 400–408 | ## Which repo is the base, 2026-11-22 |
+| 409–419 | ## Sight cones, 2026-11-22 |
+| 420–424 | ## Latest calendar direction, 2026-11-16 |
+| 425–427 | ## Vent walk, 2026-11-16 |
+| 428–430 | ## Locked home room v5, 2026-11-16 |
+| 431–440 | ## Fidelity system (pictures are locked, not just words) |
+| 441–478 | ## 1. Working rules |
+| 479–545 | ## 2. Story and plot (Chapter 1 unless noted) |
+| 546–570 | ## 3. Characters and look |
+| 571–647 | ## 4. Look, rooms and layout |
+| 648–669 | ## 5. Chapter 1 cartoon, panel by panel (story order) |
+| 670–713 | ## 6. Later chapters (2–4 and travel) |
+| 714–723 | ## 7. Audio |
+| 724–758 | ## 8. Code, controls and process |
+| 759–805 | ## 9. Open / waiting on Brian |
+| 806–900 | ## 10. Earlier entries, kept word for word |
+| 901–998 | ## 11. Decisions recorded on main on 2026-11-09 |
 <!-- /section-index -->
+## Two kinds of light: yellow is where to act, soft white is what a line names (Brian, 2026-11-28, Snack Quest Chat)
+Brian noticed the "Robotics delegation, coming soon" banner at the party glowing yellow, which reads as "go here", though it glows only because a line names it. His words: "I'm fine with your pick for having two kinds of light... a soft white glow for things". Decided:
+- **Yellow** (the dashed gold goal outline, `src/modules/outline.js`) means only "the player must go here and act". This sharpens "Only what the player must do gets a yellow outline" (2026-11-22).
+- **Soft white glow** (`src/modules/named-glow.js`, one shared helper and colour) marks a thing a line names, and only while that line is on screen. It is never a place to act.
+- Changed to white on 2026-11-28: the party banner, the flyer in Isfred's hand (now only during "I have to show Mops."), the flyer on Squatch's bed while Mops notices it, the loading bay camera while Isfred talks about it, the office code on the pink sheet close-up, DELIVERY on the week calendar close-up, the form's box in the evening's thought picture, and the escape's brochure glow (its code path; no step turns it on yet). Goal outlines stay yellow. Test: `tests/two-lights.mjs`.
+
 ## Round 8: final art approved, and one scale per room turned on (Brian, 2026-11-27)
 - **Art sheet 1** (PR #104, items 1 to 17 and 19: the loading bay, office, hallway, evening and home): asked "Approve?", Brian said "Yes, all of it". Every drawing in it is final art.
 - **Art sheet 2** (PR #105, items 18 and 20 to 32: pickup day and the hearts): "Yes, all of it". Every drawing in it is final art, and the switch card's Mops and the HUD face's Mops get the snipped beard after the snip, to match (`src/modules/mops-face.js`).

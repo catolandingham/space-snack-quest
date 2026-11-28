@@ -13,6 +13,7 @@
 import { FAMILY, SNACK } from "./snack-name.js";
 import { drawFatLetters } from "./crate-stamp.js";
 import { LOCKED_LOOK, lookRound, lookFill } from "./locked-look.js";
+import { NAMED_GLOW } from "./named-glow.js";
 
 const INK = "#1e2430",
   TAU = Math.PI * 2,
@@ -381,7 +382,8 @@ export function drawIdeaPicture(ctx, id, x, y, s, mops, t = 0, glow = 0) {
     pRect(ctx, -6, -6, 12, 12, 1, "#ffffff", INK, 1.5);
     if (glow > 0) {
       ctx.globalAlpha = glow;
-      pRect(ctx, -9, -9, 18, 18, 2, null, "#ffd23f", 3);
+      // (the form's box in the thought is to see, not a place to act: white, not yellow; Brian 2026-11-28, two kinds of light: "a soft white glow for things")
+      pRect(ctx, -9, -9, 18, 18, 2, null, NAMED_GLOW.color, 3);
     }
     ctx.restore();
   }

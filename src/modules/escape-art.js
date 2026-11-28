@@ -22,6 +22,7 @@ import { BOX_CLOSEUP, drawRocket, oldNote, furryArm, MORNING_SIZES } from "./hom
 import { drawSnack } from "./party-snacks-art.js";
 import { drawHeart } from "./lunch-sneak-art.js";
 import { OUTLINE } from "./outline.js";
+import { drawNamedGlow } from "./named-glow.js";
 import { drawPenDigits } from "./pen-digits.js";
 
 export const ES_INK = "#1e2430";
@@ -140,7 +141,8 @@ export function drawPinkSheet(ctx, x, y, w, { glowCode = false, t = 0, paw = tru
   }
   // the code in the corner, and the little door with its keypad drawn beside it
   const code = { x: 66 * u, y: 114 * u, size: 11 * u }; // (in pen: six digits fit between the door drawing and the edge)
-  glowCode && markBox(ctx, { x0: 34 * u, y0: 102 * u, x1: 96 * u, y1: 126 * u }, t, 6, []);
+  // (the code Mops's line names: the soft white glow, not the yellow of where to act; Brian 2026-11-28, two kinds of light: "a soft white glow for things")
+  glowCode && drawNamedGlow(ctx, { x0: 34 * u, y0: 102 * u, x1: 96 * u, y1: 126 * u }, t, 6);
   // written by hand in pen (pen-digits.js; Brian 2026-11-26), so it reads as someone wrote it there
   let pen = null;
   text ? ((pen = drawPenDigits(ctx, OFFICE_CODE, code.x, code.y, code.size, "#1d3fa8")), drawnWords.add("pen:" + OFFICE_CODE)) : ((ctx.fillStyle = "#2b3a67"), ctx.fillRect(code.x - 22 * u, code.y - 3 * u, 44 * u, 6 * u));

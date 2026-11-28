@@ -9,6 +9,7 @@
  * Words come only from party-lines.js.
  */
 import { highlightLine, highlightBox } from "./outline.js";
+import { drawNamedGlow } from "./named-glow.js";
 import { questionLook } from "./party-question.js";
 import { partyLine } from "./party-lines.js";
 import { drawShirt, drawShirtSleeves } from "./party-shirt-art.js";
@@ -309,8 +310,8 @@ export function drawBanner(ctx, box, glow, t = 0) {
   ctx.strokeStyle = INK;
   ctx.stroke();
   ctx.restore();
-  // while a line names it: the one highlight round it (outline.js), no glow (Brian 2026-11-26)
-  glow > 0 && highlightBox(ctx, { x0, y0, x1, y1: y1 + sag }, t, 6);
+  // while a line names it: the soft white glow (named-glow.js; yellow is only where to act; Brian 2026-11-28, two kinds of light: "a soft white glow for things")
+  glow > 0 && drawNamedGlow(ctx, { x0, y0, x1, y1: y1 + sag }, t, 6);
   const mid = y0 + (y1 - y0) * 0.33,
     low = y0 + (y1 - y0) * 0.72;
   rr(ctx, x0 + 34, low - 12, w - 68, 24, 4, "#fffdf8");

@@ -3,9 +3,10 @@
  * are too little. So we'd like a thicker dashed line. So E, but thicker, but not quite as thick as A."): the dashed
  * gold line of src/modules/outline.js, 7.5 game pixels wide (about 3 px on a 375-wide phone), no glow. At phone size,
  * with the canvas hooked while a frame is drawn, for each thing the game marks:
- *   - the goal outline round the flyer on the counter (P4), the banner while a line names it (P3), the flyer in
- *     Isfred's hand (P3), the gap in the photo row (P6) and the shirt in the dress-up (P5): no shadow-blur glow and
- *     no radial glow is drawn there, and a dashed gold line of the one width is;
+ *   - the goal outline round the flyer on the counter (P4), the gap in the photo row (P6) and the shirt in the
+ *     dress-up (P5): no shadow-blur glow and no radial glow is drawn there, and a dashed gold line of the one width is;
+ *   - the banner while a line names it (P3) and the flyer in Isfred's hand (P3) are not places to act, so they get no
+ *     gold line and no blur (Brian 2026-11-28, two kinds of light: their soft white glow is tests/two-lights.mjs);
  *   - the line's width is the new one (7.5 game pixels; 3 screen pixels in a full-screen view);
  *   - the home morning (Day 2): the rocket and the lunch bag, while each is the goal, have the one dashed line and no
  *     glow behind them (home-morning.js drew a pulsing radial glow there until 2026-11-26);
@@ -61,9 +62,9 @@ const oneStyle = (h, w = OUTLINE.width) => h.blur === 0 && h.gold.length > 0 && 
 {
   const { page, errors } = await open("party:P3");
   const banner = await frame(page, "(ss, n, p) => { p.glow = 1; p.flyerGlow = false; }");
-  g.check("P3: the banner, while a line names it, has the one dashed line and no glow", oneStyle(banner), banner);
+  g.check("P3: the banner, while a line names it, has no gold line and no blur glow (it is named, not a place to act: Brian 2026-11-28)", banner.blur === 0 && banner.gold.length === 0 && banner.radial.length === 0, banner);
   const fl = await frame(page, "(ss, n, p) => { p.glow = 0; p.flyerGlow = true; }");
-  g.check("P3: the flyer in Isfred's hand, while it matters, has the one dashed line and no glow", oneStyle(fl), fl);
+  g.check("P3: the flyer in Isfred's hand, while a line names it, has no gold line and no blur glow (Brian 2026-11-28)", fl.blur === 0 && fl.gold.length === 0 && fl.radial.length === 0, fl);
   g.check("no page errors (P3)", errors.length === 0, errors);
 }
 {

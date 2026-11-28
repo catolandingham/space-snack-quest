@@ -87,6 +87,7 @@ import { partyLine } from "./party-lines.js";
 import { adultPxFor } from "./room-sizes.js";
 import { sqPawAt } from "./lunch-sneak-art.js";
 import { MORNING_THINGS } from "./home-morning-art.js";
+import { drawNamedGlow } from "./named-glow.js";
 
 export const ESCAPE_ID = "ch1-escape";
 // The steps the player controls (ch1Step "es-<step>"), in order. (jump() takes these, and "start".)
@@ -1691,7 +1692,8 @@ export function createEscape(bridge) {
     if (l.night) drew.night = isNightNow(e.get);
     // the brochure's outline while Mops talks about it (over the tint: the one highlight stays bright)
     if (room === "closet") {
-      l.glow === "brochure" && markBox(ctx, ES_HOME.brochure, t);
+      // (a thing a line names: the soft white glow, not the yellow of where to act; Brian 2026-11-28, two kinds of light: "a soft white glow for things")
+      l.glow === "brochure" && drawNamedGlow(ctx, ES_HOME.brochure, t, 6);
       drew.brochure = { glow: l.glow === "brochure" };
     }
     if (room === "closet" && e.get("ctrl") && !e.current()) {

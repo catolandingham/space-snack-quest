@@ -273,6 +273,8 @@ export function createParty(bridge) {
         say("sq", "sq-robots-job", "whisper"),
         e.run(() => ((P().glow = 0), (P().flyerGlow = true))),
         say("sq", "sq-show-mops", "whisper"),
+        // (the flyer glows only while that line is on screen; Brian 2026-11-28, two kinds of light: "a soft white glow for things")
+        e.run(() => (P().flyerGlow = false)),
         say("official", "isfred-band"),
         e.run(() => {
           const q = P();
