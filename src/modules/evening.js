@@ -1669,7 +1669,8 @@ export function createEvening(bridge) {
   // ---------- the full-screen close-ups ----------
   // The design boxes (evening-art.js fitDesign): the gallery's photo, arrows and X; the brochure; the papers.
   // (the photo box has the shape of Brian's cropped photos, 520 x 440, eotm-photos.js EOTM_SIZE)
-  const GALLERY = Object.freeze({ W: 400, H: 700, card: { x: 10, y: 70, w: 380, h: 410 }, photo: { x: 52, y: 110, w: 296, h: 250 }, plaque: { x: 200, y: 404, size: 20 }, left: { x: 80, y: 542, r: 40 }, right: { x: 320, y: 542, r: 40 }, close: { x: 352, y: 642, r: 36 }, dots: { x: 200, y: 452 }, lift: { x: 130, y: 518, w: 140, h: 48 }, thought: { x: 160, y: 596, w: 280, h: 92 } });
+  const GALLERY = Object.freeze({ W: 400, H: 700, card: { x: 10, y: 70, w: 380, h: 410 }, photo: { x: 52, y: 110, w: 296, h: 250 }, plaque: { x: 200, y: 404, size: 20 }, left: { x: 80, y: 542, r: 40 }, close: { x: 352, y: 642, r: 36 }, dots: { x: 200, y: 452 }, lift: { x: 130, y: 518, w: 140, h: 48 }, thought: { x: 170, y: 640, w: 260, h: 84 } });
+  // (an outside play check, 2026-11-28: no ▶, since NEXT already goes on; his thought sits below ◀ and NEXT, left of ✕)
   const BROCHURE = Object.freeze({ W: 360, H: 600, card: { x: 30, y: 60, w: 300, h: 420 }, close: { x: 318, y: 556, r: 34 } });
   // 39b: the crate close-up: the crate's side with its faded stamp, the brochure held beside it
   const CRATEV = Object.freeze({ W: 400, H: 700, crate: { x: 10, y: 150, w: 380, h: 190 }, stamp: { x: 40, y: 270, h: 40 }, card: { x: 150, y: 372, w: 190, h: 250 }, close: { x: 352, y: 640, r: 36 } });
@@ -1712,6 +1713,8 @@ export function createEvening(bridge) {
   // on the crooked photo #4 the lift (one tap swings it up by itself, Brian 2026-11-28).
   function galleryNext(g) {
     if (g.i >= 4) return galleryEnd(true);
+    // (his thought ends as he moves on: it stays with the crooked photo)
+    g.thoughtAt = -1;
     g.i += 1;
     g.lift = 0;
     g.auto = false;
@@ -1719,6 +1722,7 @@ export function createEvening(bridge) {
   }
   function galleryBack(g) {
     if (g.i <= 0) return;
+    g.thoughtAt = -1;
     g.i -= 1;
     g.lift = 0;
     g.auto = false;
@@ -1763,7 +1767,7 @@ export function createEvening(bridge) {
         swipe = p.x - d.x;
       if (hit(p, GALLERY.close)) return galleryEnd(false);
       // (NEXT, the big button, goes on like the arrow once photo #4 is up, or on any other photo)
-      const next = hit(p, GALLERY.right) || swipe < -50 || (!galleryLifts(g) && inBox(p, GALLERY.lift, 8)),
+      const next = swipe < -50 || (!galleryLifts(g) && inBox(p, GALLERY.lift, 8)),
         back = hit(p, GALLERY.left) || swipe > 50;
       if (next) return galleryNext(g);
       if (back) return galleryBack(g);
@@ -1870,14 +1874,13 @@ export function createEvening(bridge) {
         ctx.fill();
       }
       g.i > 0 && drawArrow(ctx, GALLERY.left.x, GALLERY.left.y, GALLERY.left.r, -1);
-      drawArrow(ctx, GALLERY.right.x, GALLERY.right.y, GALLERY.right.r, 1);
       drawCloseX(ctx, GALLERY.close.x, GALLERY.close.y, GALLERY.close.r);
       // LIFT · photo: one tap and the frame swings up; on the other photos (and once #4 is up) NEXT goes on
       viewButton(ctx, GALLERY.lift, eveningWords(galleryLifts(g) ? "button-lift" : "button-next"), g.holding);
       crooked && q === 0 && !g.lifted && !g.auto && dashedOutline(ctx, GALLERY.lift.x - 6, GALLERY.lift.y - 6, GALLERY.lift.w + 12, GALLERY.lift.h + 12, px, now);
       // his thought, the first time it is all the way up
-      if (g.thoughtAt >= 0 && now - g.thoughtAt < 4) viewThought(ctx, GALLERY.thought, eveningWords("sq-hid-it"), Math.min(1, (now - g.thoughtAt) / 0.25));
-      Object.assign(out, { photo: g.i + 1, id, shown, crooked, lift: +q.toFixed(2), lifted: g.lifted, crayon: crooked, thought: g.thoughtAt >= 0 && now - g.thoughtAt < 4 });
+      if (crooked && g.thoughtAt >= 0 && now - g.thoughtAt < 4) viewThought(ctx, GALLERY.thought, eveningWords("sq-hid-it"), Math.min(1, (now - g.thoughtAt) / 0.25));
+      Object.assign(out, { photo: g.i + 1, id, shown, crooked, lift: +q.toFixed(2), lifted: g.lifted, crayon: crooked, thought: crooked && g.thoughtAt >= 0 && now - g.thoughtAt < 4 });
     } else if (view.kind === "brochure") {
       // a brochure for the stand (Brian r5 6:08: no cooks on it): the stand, Mars behind it, the cake box, the cake fizzing
       const C = BROCHURE.card;
@@ -2090,9 +2093,9 @@ export function createEvening(bridge) {
       f = fitDesign(view.w, view.h, D.W, D.H),
       at = (p) => ({ x: f.x + p.x * f.k, y: f.y + p.y * f.k });
     if (view.kind === "gallery" && s.gallery)
-      return { kind: "gallery", i: s.gallery.i, next: at(GALLERY.right), back: at(GALLERY.left), close: at(GALLERY.close), photo: at({ x: GALLERY.photo.x + GALLERY.photo.w / 2, y: GALLERY.photo.y + GALLERY.photo.h / 2 }), lift: at({ x: GALLERY.lift.x + GALLERY.lift.w / 2, y: GALLERY.lift.y + GALLERY.lift.h / 2 }), lifted: s.gallery.lifted, ready: E().time() - view.at > P.zoomIn,
+      return { kind: "gallery", i: s.gallery.i, next: at({ x: GALLERY.lift.x + GALLERY.lift.w / 2, y: GALLERY.lift.y + GALLERY.lift.h / 2 }), back: at(GALLERY.left), close: at(GALLERY.close), photo: at({ x: GALLERY.photo.x + GALLERY.photo.w / 2, y: GALLERY.photo.y + GALLERY.photo.h / 2 }), lift: at({ x: GALLERY.lift.x + GALLERY.lift.w / 2, y: GALLERY.lift.y + GALLERY.lift.h / 2 }), lifted: s.gallery.lifted, ready: E().time() - view.at > P.zoomIn,
         // (tests: the card's bottom and the round buttons' tops and bottoms, on screen, so ▶ and ✕ sit clear under the card)
-        cardBottom: at({ x: 0, y: GALLERY.card.y + GALLERY.card.h }).y, buttons: [GALLERY.left, GALLERY.right, GALLERY.close].map((c) => ({ top: at({ x: c.x, y: c.y - c.r }).y, bottom: at({ x: c.x, y: c.y + c.r }).y, left: at({ x: c.x - c.r, y: c.y }).x, right: at({ x: c.x + c.r, y: c.y }).x })), bigButton: { top: at({ x: 0, y: GALLERY.lift.y }).y, left: at({ x: GALLERY.lift.x, y: 0 }).x, right: at({ x: GALLERY.lift.x + GALLERY.lift.w, y: 0 }).x } };
+        cardBottom: at({ x: 0, y: GALLERY.card.y + GALLERY.card.h }).y, buttons: [GALLERY.left, GALLERY.close].map((c) => ({ top: at({ x: c.x, y: c.y - c.r }).y, bottom: at({ x: c.x, y: c.y + c.r }).y, left: at({ x: c.x - c.r, y: c.y }).x, right: at({ x: c.x + c.r, y: c.y }).x })), bigButton: { top: at({ x: 0, y: GALLERY.lift.y }).y, bottom: at({ x: 0, y: GALLERY.lift.y + GALLERY.lift.h }).y, left: at({ x: GALLERY.lift.x, y: 0 }).x, right: at({ x: GALLERY.lift.x + GALLERY.lift.w, y: 0 }).x }, thoughtBox: { top: at({ x: 0, y: GALLERY.thought.y - GALLERY.thought.h / 2 }).y, bottom: at({ x: 0, y: GALLERY.thought.y + GALLERY.thought.h / 2 }).y, left: at({ x: GALLERY.thought.x - GALLERY.thought.w / 2, y: 0 }).x, right: at({ x: GALLERY.thought.x + GALLERY.thought.w / 2, y: 0 }).x } };
     if (view.kind === "brochure" || view.kind === "crate") return { kind: view.kind, close: at(designOf(view.kind).close), ready: E().time() - view.at > P.zoomIn };
     if (view.kind === "order") {
       const btn = (B) => at({ x: B.x + B.w / 2, y: B.y + B.h / 2 });

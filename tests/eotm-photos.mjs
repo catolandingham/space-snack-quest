@@ -117,8 +117,11 @@ const keys = await page.evaluate(async () => {
   for (let k = 0; k < 40 && !b.viewTargets().lifted; k++) (window.__ss.tick(0.05), await nap(20));
   out.liftedByKey = b.viewTargets().lifted && i() === 3;
   out.fourthUp = await words();
+  out.thoughtUp = !!b.debug().view.drew.thought;
   await press("Enter");
   out.afterLift = i();
+  await nap(150);
+  out.thoughtAfter = !!b.debug().view.drew.thought;
   await press("ArrowLeft");
   out.left = i();
   out.stepOpen = n.ch1Evening.step;
@@ -132,7 +135,13 @@ g.check("the left arrow goes back, and the game under the gallery does not act o
 g.check("Escape closes the gallery, as the X does (no robot)", keys.closed.step === "wall" && !keys.closed.open && !keys.closed.robot, keys.closed);
 g.check("the big button under the photo shows the next step: NEXT on a photo, LIFT · photo on the crooked one, NEXT once it is up", keys.first.includes("NEXT") && keys.fourth.includes("LIFT · photo") && !keys.fourth.includes("NEXT") && keys.fourthUp.includes("NEXT"), keys);
 const Lt = keys.layout,
-  [bl, br, bx] = Lt.buttons;
-g.check("◀ and ▶ sit clear under the card (not over its corner), ✕ clear under ▶, none over the big button", bl.top > Lt.cardBottom + 4 && br.top > Lt.cardBottom + 4 && bx.top > br.bottom + 4 && bl.right < Lt.bigButton.left && br.left > Lt.bigButton.right, Lt);
+  [bl, bx] = Lt.buttons,
+  T = Lt.thoughtBox,
+  apart = (a, c, m = 4) => a.right + m < c.left || c.right + m < a.left || a.bottom + m < c.top || c.bottom + m < a.top;
+g.check("◀ and NEXT sit clear under the card, ✕ clear under them; there is no ▶ (NEXT goes on: an outside play check)", bl.top > Lt.cardBottom + 4 && Lt.bigButton.top > Lt.cardBottom + 4 && bx.top > Lt.bigButton.bottom + 4 && bl.right < Lt.bigButton.left && Lt.buttons.length === 2, Lt);
+// (the cloud's bumps reach about 4 past its box: evening-pictures.js drawEveningThought)
+const cloud = { top: T.top - 6, bottom: T.bottom + 6, left: T.left - 6, right: T.right + 6 };
+g.check("his thought (\"I hid that there when I was five.\") sits clear of ◀, NEXT and ✕", [bl, bx, Lt.bigButton].every((q) => apart(cloud, q)), { cloud, buttons: Lt.buttons, big: Lt.bigButton });
+g.check("his thought shows once photo #4 is up, and ends when he goes on to the next photo", keys.thoughtUp && !keys.thoughtAfter, keys);
 g.check("no page errors", errors.length === 0, errors);
 await g.finish("eotm-photos");
