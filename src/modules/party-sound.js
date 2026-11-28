@@ -384,7 +384,10 @@ export function createPartySound(getEngine) {
     },
     /** True once each time the band stops dead and shouts (then the game shows the band's line). */
     takeBreak() {
-      const b = breakDue;
+      // Brian 2026-11-28: "when Croc Boys start playing, it says Storm Top of Vania 1, 2, 3, 4, 5 still, even though
+      // that's not the song they're playing": only the track that has shouts (Stormtop-Sylvania) shows the line,
+      // never Funky Chunk (its made-up stand-in has break bars too).
+      const b = breakDue && song >= 0 && !!PARTY_SOUND.band.shouts[listFor("band")[song % listFor("band").length]];
       breakDue = false;
       return b;
     },
