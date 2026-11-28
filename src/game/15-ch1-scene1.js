@@ -169,7 +169,7 @@
           return !!n.walkTo || Math.hypot(k.x, k.y) > 0.2;
         },
         // The one capture rule's end (25-capture.js): the LOCKUP card with `cause`, then the part restarts.
-        catchSquatch: (cause) => ((CAPTURES.party = { cause, joke: () => kh() }), capture("party")),
+        catchSquatch: (cause) => ((CAPTURES.party = { cause, joke: () => [] }), capture("party")),
         lostYou: (text) => (hudNote(text, 2.5), Dt("safe", "", text, "safe")),
         sfx: (name) => D[name] && D[name](),
         // The goal's yellow outline round a party spot's real thing (drawGoalMark keeps n.lastRing for the chip).

@@ -328,8 +328,8 @@ export function createEvening(bridge) {
   // the hallway robot's way: in through the hall's doorway, along the floor's middle, out through the bay's doorway
   const ROBOT_LEGS = [EV_HALLWAY.robotDoorL, { x: 200, y: EV_HALLWAY.robotLane }, { x: 800, y: EV_HALLWAY.robotLane }, EV_HALLWAY.robotDoorR, EV_HALLWAY.robotIn];
   // (round the hallway's things where a leg would cross one: room-model.js robotStep)
-  function moveRobot(x, y, dt) {
-    return robotStep("ev-hallway-robot", S().robot, x, y, P.robotRoll, dt, "passage", evRollStraight);
+  function moveRobot(x, y, dt, speed = P.robotRoll) {
+    return robotStep("ev-hallway-robot", S().robot, x, y, speed, dt, "passage", evRollStraight);
   }
   // Every frame of "dodge": the robot rolls on (it waits a second just outside first); once it is past him, BEEP BEEP;
   // once it is out, the hallway is his again.
@@ -337,7 +337,9 @@ export function createEvening(bridge) {
     const e = E(),
       s = S(),
       r = s.robot;
-    if (!r || s.alarm || e.current()) return;
+    // (round 9, fix 34: its own BEEP BEEP does not stop it; before, it froze mid-floor, cone and all, while the bubble showed)
+    const own = e.current() && e.current().k === "bub" && [eveningWords("robot-beep"), eveningWords("mops-dust-bunny")].includes(e.current().text);
+    if (!r || s.alarm || (e.current() && !own)) return;
     if (r.wait > 0) return void (r.wait -= dt);
     const w = ROBOT_LEGS[r.leg];
     if (!w) {
@@ -346,8 +348,17 @@ export function createEvening(bridge) {
       go("past");
       return void control("chip-to-hall");
     }
-    moveRobot(w.x, w.y, dt) && r.leg++;
-    if (!r.beeped && r.x > e.pos("sq").x + 120) ((r.beeped = true), e.queue([e.say("robot", eveningWords("robot-beep"))]));
+    // (round 9, fix 34: "it's not obvious that Squatch is supposed to roll up into a ball": it rolls in slowly while he
+    // stands in front of it, so ROLL · ball, pulsing, has time to be seen)
+    const sqx = e.pos("sq").x,
+      slow = s.pose !== "ball" && r.x < sqx;
+    moveRobot(w.x, w.y, dt, slow ? P.robotRoll * P.robotSlowK : P.robotRoll) && r.leg++;
+    if (!r.beeped && r.x > sqx + 120) {
+      r.beeped = true;
+      // rolled up in time it went by: Mops's dust-bunny line (only then; never after a catch: Brian 2026-11-28, fix 34)
+      const fooled = s.pose === "ball";
+      e.queue([e.say("robot", eveningWords("robot-beep")), ...(fooled ? [e.say("mops", eveningWords("mops-dust-bunny"))] : [])]);
+    }
   }
   function toHall() {
     const e = E();
@@ -1522,7 +1533,8 @@ export function createEvening(bridge) {
   const ballSpot = () => {
     const s = E().pos("sq");
     const [verb, cap] = eveningWords("button-ball").split(" · ");
-    return { id: "ev-ball", verb, cap, who: "sq", at: [s.x, s.y - 60], f: rollUp };
+    // (round 9, fix 34: pulsing while the hallway robot comes, so the ball is obvious)
+    return { id: "ev-ball", verb, cap, who: "sq", at: [s.x, s.y - 60], f: rollUp, hot: S().step === "dodge" };
   };
   function rollUp() {
     const e = E(),

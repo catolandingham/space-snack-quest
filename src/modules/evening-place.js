@@ -297,6 +297,7 @@ export const EVENING_PACE = Object.freeze({
   hallWalk: 190,
   mopsWalk: 160,
   robotRoll: 260, // the hallway robot (BEEP BEEP)
+  robotSlowK: 0.45, // (round 9, fix 34) its speed while it rolls toward him standing: the time to see ROLL · ball
   robotWait: 2.0, // it waits just outside the hall's doorway first (its beep), the player's real moment to act
   ballIn: 0.35, // he rolls up as it comes
   ballOut: 0.4,
