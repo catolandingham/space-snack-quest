@@ -379,9 +379,9 @@ async function getSeen(page) {
   s = await until(page, (q) => q.act === "HIDE · bed", 4000);
   g.check("at home the button is HIDE · bed", !!s, s);
   const guard = await until(page, () => true).then(() => page.evaluate(() => !!window.__ss.op.ch1PartyNow.alarm && window.__ss.op.ch1PartyNow.alarm.phase));
-  await sleep(700);
+  await sleep(1700);
   const followed = await page.evaluate(() => !!(window.__ss.op.ch1PartyNow.alarm && window.__ss.op.ch1PartyNow.alarm.homeGuard));
-  g.check("a guard follows him home half a second later", followed, guard);
+  g.check("a guard follows him home a moment later (home-search-delay)", followed, guard);
   await press(page);
   await still(page, "p2-home-guard");
   s = await until(page, (q) => q.room === "hall" && q.now && q.now.pose === "peek", 15000);

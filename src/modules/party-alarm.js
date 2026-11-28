@@ -11,7 +11,7 @@
  *               (At home only the guard's beam finds him; after a party alarm the guard looks round until he is
  *               under the bed.)
  *               Hidden in either plant while no guard is looking, the guards search, give up and leave: "They lost
- *               you." Through his home door, a guard follows him home half a second later and searches the room
+ *               you." Through his home door, a guard follows him home a second and a half later and searches the room
  *               (HIDE · bed); not seeing him, he gives up and leaves: "home".
  *   6. "calm":  shown every time: the alarm stops, the guards walk out through the hallway doorway, the witness
  *               walks back and the guests drift back to their spots. After a hide at home this is watched from
@@ -33,7 +33,9 @@ export const ALARM = Object.freeze({
   guard: 120, // pinned: guard-speed
   reach: 36, // pinned: guard-catch
   feet: 70, // pinned: cone-feet (a guard notices him this close whichever way he faces)
-  homeDelay: 0.5, // pinned: home-search-delay (a guard follows him home this long after he goes through)
+  // pinned: home-search-delay (a guard follows him home this long after he goes through). 0.5 to 1.5, Brian
+  // 2026-11-28: "it should have a second for him to get running in and get over toward the bed before security comes in".
+  homeDelay: 1.5,
   search: 3.5, // how long the guards search a hidden Squatch before giving up
   homeSearch: 3, // how long the guard searches the home room
   doorLook: 0.8, // the home guard first looks round from the doorway
@@ -202,7 +204,7 @@ export function tickAlarm(P, dt, api) {
   }
   if (a.phase === "ring" || a.phase === "search") {
     if (api.room() !== PL.room) {
-      // He went through his door: a guard follows him home half a second later.
+      // He went through his door: a guard follows him home a moment later (homeDelay).
       a.phase = "home";
       a.t = 0;
       a.homeGuard = null;
