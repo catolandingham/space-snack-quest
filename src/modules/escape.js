@@ -375,7 +375,9 @@ export function createEscape(bridge) {
   const MOPOFF_SOUNDS = Object.freeze({ ring: "pickup", plus2: "pop", tick: "key", "robots-done": "bleep", bump: "bleep", buzzer: "bzzt" });
   function mopoffTick(l, dt) {
     if (!l.game) return;
-    mopView || mopoffOpen();
+    // (reopened if another view took the screen; a long frame after the tab was hidden does not jump the clock)
+    (mopView && mopView.el && mopView.el.isConnected) || mopoffOpen();
+    dt = Math.min(dt, 0.1);
     for (const ev of contestStep(l.game, dt)) sfx(MOPOFF_SOUNDS[ev]);
     contestOverStep(l.game, dt);
   }

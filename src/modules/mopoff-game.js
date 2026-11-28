@@ -425,16 +425,16 @@ function drawDirt(ctx, S, t) {
       if (S.w[k] >= G.hardWeight) {
         // hard: dark and glossy (more still to do while it is above one layer)
         ctx.fillStyle = v > 1 ? "rgba(84,60,38,.92)" : "rgba(118,88,58,.78)";
-        blob(ctx, x, y);
+        dirtBlob(ctx, x, y);
         if ((i * 3 + j * 5) % 7 === 0) ((ctx.fillStyle = `rgba(255,255,255,${0.45 + 0.25 * Math.sin(t * 3 + i)})`), ctx.fillRect(x + 2, y + 2, 3, 2));
       } else {
         ctx.fillStyle = (i * 7 + j * 3) % 5 ? `rgba(150,128,96,${0.45 + 0.3 * v})` : `rgba(136,114,84,${0.5 + 0.3 * v})`;
-        blob(ctx, x, y);
+        dirtBlob(ctx, x, y);
       }
     }
 }
 // One cell of dirt, a little round and bigger than its cell, so the dirt reads as smudges, not squares.
-function blob(ctx, x, y) {
+function dirtBlob(ctx, x, y) {
   ctx.beginPath();
   ctx.arc(x + G.cell / 2, y + G.cell / 2, G.cell * 0.72, 0, TAU);
   ctx.fill();

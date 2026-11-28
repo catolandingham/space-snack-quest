@@ -30,3 +30,8 @@ The moment he means is 58, Squatch's scan ("I think it's a close-up of Sasquatch
 ## Gotchas
 - Builders worked in their own worktrees (ssq-r9-w*) and were cherry-picked; lines sheets were renumbered on merge (party lines 120 to 126).
 - tests/party-flyer.mjs and canvas-text's iPad checks failed on clean main too; party-round3's guard "!" check and party-round4's closet step were reported failing on the branch before this merge (see r9-test.log).
+
+## Group C (branch feat/ch1-r9-c, port offset 1900), 2026-11-28
+Built (one test each): 51 Mop-Off cutaway (`mopoff-game.js`; escape.js `mopoffBegin`..`mopoffDone`; the room keeps the sides and the talk; the robots' one pass lands about 68%, the kid robot lost 65 to 68); 57/60 postal page (escape.js `wrongPick`, `SITE.wrong`; before, SMALL/MEDIUM/OLD MOPS went on); 54 slip bite (`esslipdesk` panel removed); 63 LOOK · chart (home-morning.js, the same chart drawing as the wall: 8 crossed cakes, no circle, because q129 removed the circle; the brief said "six cakes and the dashed circle"); 31 broom close-up (`BAY_CLOSEUPS.broom`); 53 tape clip (`pkTapeMopOff`); 16 bar outline and chip (`party-hall.js barIsNext`).
+Gotchas: commits for 51, 57, 60 and 54 are one commit (same files). `bob-way-up` is approved now; tests/loading-bay.mjs lets "approved: Brian" lines leave pending. Party line 127 was added at the end of PARTY_LINES so the sheet's numbers hold.
+Not done: 37 blocked (no `spr_speaker.png`, no Pillow); lockup pictures; one Squatch look; and 55, 52, 59, 62, 34, 36, 38, 39, 43, 44, 46, 26, 30, 32.
