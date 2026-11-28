@@ -66,8 +66,11 @@ const ball = await page.evaluate(() => {
     n.sq.x = at.x;
     n.sq.y = at.y;
     tick(0.05);
-    const o = offer();
-    roll && ss.offerNow() && ss.offerNow().f();
+    // (rolled with the ball's own spot: since fix 33, 2026-11-28, these places are within a body width of the plant, so
+    // the button there is HIDE · plant; the ball rule is what this checks)
+    const b = beat.spots().find((q) => q.id === "lu-ball"),
+      o = roll && b ? b.verb + " · " + b.cap : offer();
+    roll && b && b.f();
     st().t = lookAt() + 0.05;
     st().seenBy = "";
     st().seenT = 0;

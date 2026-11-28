@@ -69,7 +69,7 @@ const report = await page.evaluate(async (chips) => {
     // is walk-through (Brian #47): he is hidden behind the crates (no button), a step from the doorway's opening.
     "Squatch: take Mops his lunch in the hallway": { lu: "door", walk: true, x: 900, y: 330 },
     "Squatch: give Mops his lunch": { lu: "give", x: 540, y: 488 },
-    "Squatch: grab one snack": { lu: "snack" },
+    "Squatch: grab one snack": { lu: "snack", thing: true }, // (its spot is the plate's reach, fix 33: no floor point)
     // the loading bay (src/modules/loading-bay.js), each step opened by the beat's own jump; he stands where its button
     // comes up, or (the hallway's far doorway, the bay's doorway home, the snack counter in the party hall: walked
     // into, no button) a step from it

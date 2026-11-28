@@ -54,6 +54,7 @@ import { cutawaySteps, LUNCH_EAT } from "./cutaway.js";
 import { footfall } from "./footfalls.js";
 import { adultPxFor } from "./room-sizes.js";
 import { drawGanitorWall, GANITOR_POSTER } from "./ganitor.js";
+import { actSpot, bodyWidth, inReach, nearestFirst, drawReachPulse, reachTap, reachWalkTick } from "./act-spot.js";
 
 export const LUNCH_ID = "ch1-lunch";
 // The eating cutaway (cutaway.js PANELS "lunch") and its sounds: [seconds into it, synth.js sound].
@@ -85,6 +86,7 @@ export function createLunchSneak(bridge) {
     closeUpNow = null,
     pads = 0,
     drew = null,
+    pulsed = [], // the reach spots whose line pulsed in the last frame (fix 33)
     eatHeard = -1,
     record = { steps: [] };
   const inHall = () => E().room() === "hall";
@@ -577,6 +579,7 @@ export function createLunchSneak(bridge) {
       l.counter && (l.counterT = (l.counterT || 0) + dt);
     }
     if (l.step === "handoff" && !inHall()) return void (l.step = "done");
+    reachWalkTick(e, spots()); // a tap's walk to a thing stops in its reach (the next tap does it)
     // Out of the aisle behind the counter he is standing again (the counter hides him only there).
     if (l.pose === "ducked" && l.step !== "grab" && free && !inAisle(e.pos("sq"))) ((l.pose = "stand"), e.set("sqPose", "stand"));
     // Ducked he stays put (Brian 2026-11-28): the walk is held (duck-hold.js), and the first push only stands him up here.
@@ -678,8 +681,21 @@ export function createLunchSneak(bridge) {
     const [verb, cap] = wordsId ? words(wordsId) : ["", ""];
     return { id, verb, cap, who: "sq", ...place, at: thing ? [(thing.x0 + thing.x1) / 2, thing.y0] : undefined, thing, f };
   }
-  const plantSpot = () => spot("lu-plant", "button-plant", { x: LUNCH_PLACES.plant.stand.x, y: LUNCH_PLACES.plant.stand.y, r: 60 }, LUNCH_PLACES.plant.thing, () => hideIn("plant"));
-  const crateSpot = () => spot("lu-crate", "button-crate", { x: LUNCH_PLACES.crate.stand.x, y: LUNCH_PLACES.crate.stand.y, r: 60 }, LUNCH_PLACES.crate.box, () => hideIn("crate"));
+  // A thing with an action is in reach from any side, about one body width off its box (act-spot.js; fix 33, Brian
+  // 2026-11-28: "it's really hard to get to know when you're in the exact right spot to take action"). MINI TEST: only here.
+  function reachSpot(id, wordsId, thing, f) {
+    const [verb, cap] = words(wordsId);
+    return actSpot({ id, verb, cap, thing, body: bodyWidth(sqScale()), f });
+  }
+  const plantSpot = () => reachSpot("lu-plant", "button-plant", LUNCH_PLACES.plant.thing, () => hideIn("plant"));
+  const crateSpot = () => reachSpot("lu-crate", "button-crate", LUNCH_PLACES.crate.box, () => hideIn("crate"));
+  // the hiding places, the nearer first (where their reaches meet, the nearer one's button)
+  const hidePlaces = () => nearestFirst([plantSpot(), crateSpot()], E().pos("sq"));
+  // Mops in the hallway, the GIVE · lunch goal (the dashed line round him and its reach are the one box)
+  const mopsBox = () => {
+    const mo = E().pos("mops");
+    return { x0: mo.x - 40, x1: mo.x + 40, y0: mo.y - adultPxFor("passage") * 1.05, y1: mo.y + 4 };
+  };
   // The hallway doorway: walk-through, no button (Brian #47). Its place is in the opening (tick takes him through).
   const doorSpot = () => spot("lu-door", "", { x: LUNCH_PLACES.door.walkTo.x, y: LUNCH_PLACES.door.walkTo.y, r: 24 }, LUNCH_PLACES.door.box, null);
   // ROLL · ball: offered wherever he stands in the hall during the sneak (no ring: it is him), the words as elsewhere.
@@ -695,17 +711,17 @@ export function createLunchSneak(bridge) {
     const standing = l.pose === "stand";
     if (inHall() && !l.counter) {
       // the alarm: every hiding place (the doorway waits), and the ball anywhere else
-      if (l.alarm) return standing ? [plantSpot(), crateSpot(), ballSpot()] : [];
+      if (l.alarm) return standing ? [...hidePlaces(), ballSpot()] : [];
       // The goal is the hallway doorway (no button: walking into it is the action). Rolled up he must unroll first.
       const out = l.pose === "ball" ? [] : [doorSpot()];
       // the plant and the crates hide him (they do not glow); anywhere else in the open: ROLL · ball (last, so a
       // place's own button wins where he stands at one)
-      standing && out.push(plantSpot(), crateSpot(), ballSpot());
+      standing && out.push(...hidePlaces(), ballSpot());
       return out;
     }
-    if (e.room() === "passage" && l.step === "give") return [spot("lu-give", "button-give", { x: HALLWAY_SPOTS.give.x, y: HALLWAY_SPOTS.give.y, r: HALLWAY_SPOTS.give.r }, null, give)];
+    if (e.room() === "passage" && l.step === "give") return [reachSpot("lu-give", "button-give", mopsBox(), give)];
     if (e.room() === "passage" && l.step === "back") return [spot("lu-back", "", { x: HALLWAY_SPOTS.back.x, y: HALLWAY_SPOTS.back.y, r: HALLWAY_SPOTS.back.r }, null, null)];
-    if (inHall() && l.step === "snack" && !l.alarm && l.pies === 3) return [spot("lu-snack", "button-snack", { x: COUNTER_SPOTS.sq.x, y: COUNTER_SPOTS.sq.y, r: 70 }, plateBox(), takeSnack)];
+    if (inHall() && l.step === "snack" && !l.alarm && l.pies === 3) return [reachSpot("lu-snack", "button-snack", plateBox(), takeSnack)];
     return [];
   }
   const plateBox = () => ({ x0: COUNTER_SPOTS.plate.x - LUNCH_SIZES.plate.w / 2, x1: COUNTER_SPOTS.plate.x + LUNCH_SIZES.plate.w / 2, y0: pieY(2) - 20, y1: COUNTER_SPOTS.plate.y + LUNCH_SIZES.plate.h / 2 });
@@ -761,11 +777,17 @@ export function createLunchSneak(bridge) {
     // control yet; with control the goal mark draws it); during an alarm the plant's traced outline and a line round
     // the crates. Never over Squatch while he stands there.
     const me = l.pose === "stand" || l.pose === "up" ? { x0: s.x - 40 * (k / 1.65), x1: s.x + 40 * (k / 1.65), y0: s.y - 90 * (k / 1.65), y1: s.y + 6 } : null;
+    // In reach, the thing's line brightens and pulses (act-spot.js; fix 33, Brian 2026-11-28): drawn again over itself.
+    const near = (id) => inReach(spots().find((q) => q.id === id), s),
+      lit = (id, draw) => () => (draw(), drawReachPulse(ctx0, t, near(id), draw) && pulsed.push(id));
+    pulsed = [];
     for (const b of glowing(l)) {
       if (b === LUNCH_PLACES.door.box) continue;
-      if (b === LUNCH_PLACES.plant.thing) extra.push({ y: b.y1 + 0.5, f: () => bridge.drawGoalOutline(ctx0, "hall", "hide", picture, t, [me]) });
-      else if (b === LUNCH_PLACES.crate.box) extra.push({ y: b.y1 + 0.5, f: () => drawLunchGoalLine(ctx0, b, t) });
+      if (b === LUNCH_PLACES.plant.thing) extra.push({ y: b.y1 + 0.5, f: lit("lu-plant", () => bridge.drawGoalOutline(ctx0, "hall", "hide", picture, t, [me])) });
+      else if (b === LUNCH_PLACES.crate.box) extra.push({ y: b.y1 + 0.5, f: lit("lu-crate", () => drawLunchGoalLine(ctx0, b, t)) });
       else if (!e.get("ctrl")) extra.push({ y: COUNTER_SPOTS.plate.y + 0.5, f: () => bridge.drawGoalOutline(ctx0, "hall", "lu-snack", picture, t, [me]) });
+      // (with control the goal mark draws the plate's line; in reach it brightens here)
+      else extra.push({ y: COUNTER_SPOTS.plate.y + 0.5, f: () => drawReachPulse(ctx0, t, near("lu-snack"), () => bridge.drawGoalOutline(ctx0, "hall", "lu-snack", picture, t, [me])) && pulsed.push("lu-snack") });
     }
     // what he carries: the lunch bag in his paw on the way to Mops
     !l.counter && !hidden && l.bag === "paw" && extra.push({ y: s.y + 0.5, f: () => drawBagInPaw(ctx0, s.x, s.y, s.f || 1, k) });
@@ -875,7 +897,9 @@ export function createLunchSneak(bridge) {
      */
     tap(x, y) {
       const l = live();
-      if (!closeUpShows(l)) return false;
+      // Off the close-up: the reach rule's taps (act-spot.js; fix 33, Brian 2026-11-28). The hall is a danger place
+      // (watchers look): a tap walks him straight there, and he steers step by step; the hallway is safe (round furniture).
+      if (!closeUpShows(l)) return !!l && reachTap(E(), spots(), x, y, inHall());
       const b = counterCloseUpBox(1),
         C = COUNTER_CLOSEUP;
       if (x < b.x0 || x > b.x1 || y < b.y0 || y > b.y1) return false;
@@ -891,7 +915,7 @@ export function createLunchSneak(bridge) {
       if (!l || !inHall()) return false;
       const e = E();
       const v = view(l, ctx);
-      drew = { step: l.step, cones: drawHall(ctx, e, bridge.guests, v), glow: glowing(l), low: v.low };
+      drew = { step: l.step, cones: drawHall(ctx, e, bridge.guests, v), glow: glowing(l), low: v.low, reach: pulsed };
       // at the snack counter: the close-up of the counter's corner, so a kid on a phone sees the plate, the pie and him
       if (closeUpShows(l)) {
         const u = Math.min(1, Math.max(0, (e.time() - (l.cuAt == null ? e.time() : l.cuAt)) / COUNTER_CLOSEUP.grow));
@@ -930,9 +954,11 @@ export function createLunchSneak(bridge) {
         mo = e.pos("mops");
       drew = { step: l.step, things: [] };
       if (l.step === "give" && e.get("ctrl")) {
-        const top = mo.y - adultPxFor("passage") * 1.05;
-        // Mops is the goal: the one dashed line round him (no glow)
-        drew.glow = drawLunchGoalLine(ctx, { x0: mo.x - 40, x1: mo.x + 40, y0: top, y1: mo.y + 4 }, t);
+        // Mops is the goal: the one dashed line round him (no glow), brighter and pulsing while he is in reach (fix 33)
+        const give = spots().find((q) => q.id === "lu-give"),
+          line = () => drawLunchGoalLine(ctx, give.thing, t);
+        drew.glow = give && line();
+        drew.reach = give && drawReachPulse(ctx, t, inReach(give, s), line) ? ["lu-give"] : [];
       }
       if (l.step === "back" && e.get("ctrl")) drew.outline = bridge.drawGoalOutline(ctx, "passage", "lu-back", null, t, []);
       // his mop bucket beside him (mop-bucket.js, the one bucket everywhere), with water in it
