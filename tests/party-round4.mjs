@@ -325,7 +325,8 @@ const pixels = (page, box, hex, tol = 24) =>
     },
     [box, hex, tol],
   );
-const HORN = "#c9ad84"; // Mops's horns (the older program's drawing of him)
+// Mops's horns: their colour in his drawing (src/modules/mops-art.js MOPS_LOOK.horn; Brian 2026-11-28, the photos' tan)
+const HORN = (await import("node:fs")).readFileSync(join(root, "src/modules/mops-art.js"), "utf8").match(/horn: "(#[0-9a-f]{6})"/)[1];
 const TV_OFF = "#59657d"; // the TV's screen, off; on, it flickers between two pale blues
 const tvLit = async (page) => (await pixels(page, { x0: after.TV.screen.x - 30, x1: after.TV.screen.x + 30, y0: after.TV.screen.y - 16, y1: after.TV.screen.y + 16 }, "#a7e2ff", 40)) > 400;
 const tvDark = async (page) => (await pixels(page, { x0: after.TV.screen.x - 30, x1: after.TV.screen.x + 30, y0: after.TV.screen.y - 16, y1: after.TV.screen.y + 16 }, TV_OFF, 12)) > 400;

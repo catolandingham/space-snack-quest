@@ -337,8 +337,8 @@ const left = await page.evaluate(() => {
   return seen.filter((s) => s.t === "GANITOR");
 });
 g.check("A: drawn big facing left or right, the tag's word GANITOR reads the right way round (not mirrored)", left.length === 2 && left.every((s) => s.a > 0), left);
-const FE = readFileSync(join(root, "src", "game", "60-frame-draw.js"), "utf8");
-g.check("A: Mops's drawing gains only the tag (it takes the old name patch's place; nothing else in his drawing changed)", /window\.SSQ\.drawGanitorTag\(e, i\) : \(X\(6, -19, 2\.2, 1\.1\), r\("#ffffff", 0\.8\)\)/.test(FE));
+const FE = readFileSync(join(root, "src", "modules", "mops-art.js"), "utf8"); // (Mops's drawing moved out of Fe, 60-frame-draw.js)
+g.check("A: Mops's drawing (mops-art.js, every pose) draws the tag on his pocket through window.SSQ.drawGanitorTag", /window\.SSQ && window\.SSQ\.drawGanitorTag && window\.SSQ\.drawGanitorTag\(e, k\)/.test(FE));
 
 // ---------- Ganitor C and E: the hallway wall ----------
 const wall = await page.evaluate(() => {

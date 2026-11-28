@@ -28,6 +28,7 @@ import { WOOKIEE_PANELS } from "./tv-story-art.js";
 import { BEDTIME_PANELS, GUARDIANS_PANELS, BEDTIME_AUTO, LASTCAKE_PANELS } from "./bedtime-story-art.js";
 import { GBOX_PANELS, NOTE_PANELS, drawLunchBag, MORNING_SIZES } from "./home-morning-art.js";
 import { drawGanitorTag } from "./ganitor.js";
+import { MOPS_LOOK, mopsTailPath, mopsBodyPath, mopsJacketPath, mopsCollarPath, mopsPocketPath, mopsHornPath, mopsEarPath, mopsHeadPath, mopsMuzzlePath, mopsFace } from "./mops-art.js";
 import { ESCAPE_PANELS } from "./escape-art.js";
 import { VENT_PANELS } from "./escape-vent-art.js";
 import { OFFICE_PANELS } from "./escape-office-art.js";
@@ -181,10 +182,10 @@ function bucketFront(ctx) {
 
 // Mops in the close-up. He is drawn here, not by the engine's drawMops: that function scales its outlines with
 // him, so at this size they came out 24 px thick and his legs read as black-and-white stripes. This drawing
-// follows the same shapes (src/game/60-frame-draw.js, "Near legs white, far legs light grey") and Brian's
-// approved picture (mops-approved-nov8.png): thin dark outlines, white legs with dark grey hooves, a blue
-// shirt with a two-point collar and a pocket with a small white name patch, fluffy white head, tan curled
-// horns, pink inner ears, a short tail, closed eyes as a line, a pink nose and a small smile.
+// follows the same shapes (src/modules/mops-art.js, his look from the Employee of the Month photos): thin dark
+// outlines, white legs with dark grey hooves, the blue jacket with a two-point collar and a pocket with the
+// GANITOR tag, a fluffy white head with a muzzle, thick tan curled horns, leaf ears with pink insides, a tail
+// tuft, a happy closed eye, a pink cheek and nose and a small smile.
 const S = MOPS.scale;
 // Outline widths in picture pixels, like the approved picture at this size.
 const LINE = 4,
@@ -193,10 +194,10 @@ const SHIRT = "#3478f6",
   WHITE = "#ffffff",
   FAR_LEG = "#dfe3e8",
   HOOF = "#4a505c",
-  HORN = "#c9ad84",
-  EAR_PINK = "#f6b3c2",
-  NOSE = "#f2a7b6",
-  NOSE_LINE = "#d9879a";
+  HORN = MOPS_LOOK.horn,
+  EAR_PINK = MOPS_LOOK.earPink,
+  NOSE = MOPS_LOOK.nose,
+  BLUSH = MOPS_LOOK.blush;
 // He bends forward round his front hip; his feet stay on the floor.
 const PIVOT = { x: 10, y: -10 };
 // The widest outline this frame drew on Mops, in picture pixels (tests).
@@ -226,7 +227,7 @@ function mopsBox() {
 
 // Builds a path in Mops's units (bent by `lean`), then fills and outlines it in picture pixels, so the
 // outline stays thin however big he is drawn.
-function shape(ctx, lean, build, fill, line = LINE, ink = INK) {
+function shape(ctx, lean, build, fill, line = LINE, ink = INK, counts = true) {
   ctx.save();
   ctx.translate(MOPS.x, MOPS.y);
   ctx.scale(S, S);
@@ -246,23 +247,8 @@ function shape(ctx, lean, build, fill, line = LINE, ink = INK) {
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
     ctx.stroke();
-    if (ink === INK) widest = Math.max(widest, line);
+    if (ink === INK && counts) widest = Math.max(widest, line);
   }
-}
-// A fluffy blob (the engine's fluff shape): `n` bumps round an ellipse.
-function fluff(ctx, x, y, rx, ry, n, d) {
-  for (let i = 0; i <= n; i++) {
-    const a = (i / n) * Math.PI * 2,
-      px = x + Math.cos(a) * rx,
-      py = y + Math.sin(a) * ry;
-    if (i === 0) {
-      ctx.moveTo(px, py);
-      continue;
-    }
-    const m = ((i - 0.5) / n) * Math.PI * 2;
-    ctx.quadraticCurveTo(x + Math.cos(m) * (rx + d * 1.6), y + Math.sin(m) * (ry + d * 1.6), px, py);
-  }
-  ctx.closePath();
 }
 // A thick round-ended band (a leg, a horn): a dark band `LINE` wider on each side, then the colour on top.
 function band(ctx, pts, width, colour) {
@@ -316,51 +302,13 @@ function mopsBody(ctx, lean, lifted) {
     [12, WHITE],
   ])
     if (!(lifted && x === 12)) leg(ctx, x, lean, c);
-  // His short tail, up at the rump, then his fluffy white body.
-  shape(ctx, lean, (c) => fluff(c, -19, -24, 3, 4.5, 6, 1), WHITE);
-  shape(ctx, lean, (c) => fluff(c, 0, -17, 17, 9, 14, 2), WHITE);
-  // The blue work shirt over his back, white belly below.
-  shape(
-    ctx,
-    lean,
-    (c) => {
-      c.ellipse(0, -17, 18, 10, 0, Math.PI * 1.09, Math.PI * 1.91);
-      c.lineTo(16, -12);
-      c.quadraticCurveTo(0, -10, -16, -12);
-      c.closePath();
-    },
-    SHIRT,
-  );
-  // The two-point collar at his neck.
-  for (const [a, b, c2, d2, f2, g2] of [
-    [4, -24.6, 8, -18.6, 10.5, -23.8],
-    [9.5, -24.2, 12.5, -18.8, 14.5, -24.6],
-  ])
-    shape(
-      ctx,
-      lean,
-      (c) => {
-        c.moveTo(a, b);
-        c.lineTo(c2, d2);
-        c.lineTo(f2, g2);
-        c.closePath();
-      },
-      SHIRT,
-    );
-  // The chest pocket, with the small white oval name patch along its top.
-  shape(
-    ctx,
-    lean,
-    (c) => {
-      c.moveTo(2.8, -19.4);
-      c.lineTo(9.2, -19.4);
-      c.lineTo(9.2, -15);
-      c.quadraticCurveTo(6, -13, 2.8, -15);
-      c.closePath();
-    },
-    SHIRT,
-    FINE,
-  );
+  // His tail tuft curling up at the rump, then his fluffy white body (mops-art.js, his shapes in every pose).
+  shape(ctx, lean, mopsTailPath, WHITE);
+  shape(ctx, lean, mopsBodyPath, WHITE);
+  // The blue jacket over his back, white belly below; its two collar points; the chest pocket.
+  shape(ctx, lean, mopsJacketPath, SHIRT);
+  for (const i of [0, 1]) shape(ctx, lean, (c) => mopsCollarPath(c, i), SHIRT, FINE);
+  shape(ctx, lean, mopsPocketPath, SHIRT, FINE);
   // His GANITOR name tag on the pocket (Brian 2026-11-26; ganitor.js), in place of the old name patch: big enough
   // here for its word to read.
   ctx.save();
@@ -374,29 +322,28 @@ function mopsBody(ctx, lean, lifted) {
   ctx.restore();
 }
 
-// His head: pink-lined ears, fluffy white head, snout with a pink nose and a small smile, closed eyes as a
-// line, tan curled horns. Drawn after the beard so the beard grows from under his chin.
+// His head, as in every pose (mops-art.js): thick tan horns curling down at their tips, leaf ears with pink
+// insides, a fluffy round head with a muzzle (its outline only outside the head), a pink cheek, a happy closed eye,
+// a pink nose and a smile. Drawn after the beard so the beard grows from under his chin.
 function mopsHead(ctx, lean) {
   ctx.save();
-  for (const [x0, rot, k] of [
-    [8.5, -0.35, -1],
-    [25.5, 0.35, 1],
-  ]) {
-    shape(ctx, lean, (c) => c.ellipse(x0, -31, 5, 2.4, rot, 0, Math.PI * 2), WHITE);
-    shape(ctx, lean, (c) => c.ellipse(x0 + k * 0.8, -30.8, 3, 1.1, rot, 0, Math.PI * 2), EAR_PINK, 0);
+  for (const i of [0, 1]) shape(ctx, lean, (c) => mopsHornPath(c, i), HORN, FINE);
+  for (const i of [0, 1]) {
+    shape(ctx, lean, (c) => mopsEarPath(c, i), WHITE, FINE);
+    shape(ctx, lean, (c) => mopsEarPath(c, i, 0, true), EAR_PINK, 0);
   }
-  shape(ctx, lean, (c) => fluff(c, 17, -29, 7, 7, 10, 1.6), WHITE);
-  // The snout: filled over the head's outline, outlined only on its outer side.
-  shape(ctx, lean, (c) => c.ellipse(24, -26.2, 3.6, 2.7, 0.1, 0, Math.PI * 2), WHITE, 0);
-  shape(ctx, lean, (c) => c.ellipse(24, -26.2, 3.6, 2.7, 0.1, -Math.PI * 0.62, Math.PI * 0.72), null);
-  shape(ctx, lean, (c) => c.ellipse(26.7, -26.9, 1.25, 1, 0.2, 0, Math.PI * 2), NOSE, 2, NOSE_LINE);
-  // Closed eyes, a flat line, as in the approved picture; a small smile under the nose.
+  shape(ctx, lean, (c) => mopsMuzzlePath(c), null, LINE * 2, INK, false); // (half of it shows: LINE wide)
+  shape(ctx, lean, (c) => mopsHeadPath(c), WHITE);
+  shape(ctx, lean, (c) => mopsMuzzlePath(c), WHITE, 0);
+  const F = mopsFace();
+  shape(ctx, lean, (c) => c.ellipse(F.blush[0], F.blush[1], F.blush[2], F.blush[3], 0, 0, Math.PI * 2), BLUSH, 0);
+  shape(ctx, lean, (c) => c.ellipse(F.nose[0], F.nose[1], F.nose[2], F.nose[3], 0, 0, Math.PI * 2), NOSE, 2);
   shape(
     ctx,
     lean,
     (c) => {
-      c.moveTo(17.3, -29.3);
-      c.lineTo(21, -29.3);
+      c.moveTo(F.eye[0], F.eye[1]);
+      c.quadraticCurveTo(F.eye[2], F.eye[3], F.eye[4], F.eye[5]);
     },
     null,
   );
@@ -404,26 +351,12 @@ function mopsHead(ctx, lean) {
     ctx,
     lean,
     (c) => {
-      c.moveTo(22.6, -25);
-      c.quadraticCurveTo(24.4, -23.5, 26.3, -24.7);
+      c.moveTo(F.smile[0], F.smile[1]);
+      c.quadraticCurveTo(F.smile[2], F.smile[3], F.smile[4], F.smile[5]);
     },
     null,
     FINE,
   );
-  // Tan horns curling back and down at their tips.
-  const hw = 2.6 * S;
-  for (const h of [
-    [13, -34, 10, -44, 5, -44, 2, -43, 3, -40],
-    [20, -35, 22, -45, 27, -45, 30, -44, 29, -41],
-  ]) {
-    const p = (i) => at(h[i], h[i + 1], lean);
-    const a = p(0),
-      c1 = p(2),
-      b = p(4),
-      c2 = p(6),
-      e = p(8);
-    band(ctx, [a, { cx: c1.x, cy: c1.y, x: b.x, y: b.y }, { cx: c2.x, cy: c2.y, x: e.x, y: e.y }], hw, HORN);
-  }
   ctx.restore();
 }
 
@@ -875,7 +808,7 @@ export function drawCutaway(ctx, engine, step, extra) {
   if (drew.bucket) {
     // The beard pictures: how big Mops and the bucket are, his outlines, and where his nose is (tests).
     const m = mopsBox();
-    last.mops = { w: m.x1 - m.x0, h: m.y1 - m.y0, outline: widest, nose: at(26.7, -26.9, drew.lean) };
+    last.mops = { w: m.x1 - m.x0, h: m.y1 - m.y0, outline: widest, nose: at(mopsFace().nose[0], mopsFace().nose[1], drew.lean) };
     last.bucket = { w: drew.bucket.x1 - drew.bucket.x0, h: drew.bucket.y1 - drew.bucket.y0 };
     last.glow = !!drew.glow;
     last.splat = drew.splat || null;

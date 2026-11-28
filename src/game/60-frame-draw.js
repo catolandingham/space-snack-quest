@@ -372,113 +372,16 @@
         n.moPose !== "sleep" &&
         !x.mops &&
         _A(l, o, s.f ?? 1);
-      let q = 2;
+      // His drawing is src/modules/mops-art.js (every pose; the chef hat only in the kitchen wash). Without the module: a plain Mops.
+      let chef = p.state === "op" && n.room === "kitchen" && !ch2.greasy && (ch2.phase === "wash5" || n.scene === "G5k");
+      if (window.SSQ && window.SSQ.drawMopsArt) return void window.SSQ.drawMopsArt(e, l, o, i, s, chef);
+      let A = s.headDrop != null ? s.headDrop : s.headDown ? 6 : 0;
       (e.save(), e.translate(l, o), e.scale(i * (s.f || 1), i), s.sway && e.rotate(s.sway));
-      let d = Math.sin(s.walk || 0) * 2;
-      (e.beginPath(),
-        e.ellipse(0, 1, 22, 3.5, 0, 0, 7),
-        (e.fillStyle = "rgba(30,36,48,.15)"),
-        e.fill(),
-        [
-          [-12, d],
-          [-6, -d],
-          [6, d],
-          [12, -d],
-        // Near legs white, far legs light grey, each with a dark hoof (mops-approved-nov8.png).
-        ].forEach(([T, R], i) => (St(T, -10, T + R, 0, 3.4, i % 2 ? "#ffffff" : "#dfe3e8", q), St(T + R * 0.75, -2.5, T + R, 0, 3.4, "#4a505c", 0))),
-        // His short tail, up at the rump (mops-approved-nov8.png). Drawn first so the body covers its root.
-        XV(-19, -24, 3, 4.5, 6, 1, 0),
-        wV("#ffffff", q),
-        XV(0, -17, 17, 9, 14, 2, 0),
-        wV("#ffffff", q),
-        // His blue work shirt (Brian's Nov 8 picture): over the back, white belly below, a two-point collar at
-        // the neck, a chest pocket with a white oval name patch. No badge. Squatch wears the spare from the wardrobe.
-        e.beginPath(),
-        e.ellipse(0, -17, 18, 10, 0, Math.PI * 1.09, Math.PI * 1.91),
-        e.lineTo(16, -12),
-        e.quadraticCurveTo(0, -10, -16, -12),
-        e.closePath(),
-        r("#3478f6", 1.2),
-        [
-          [4, -24.6, 8, -18.6, 10.5, -23.8],
-          [9.5, -24.2, 12.5, -18.8, 14.5, -24.6],
-        ].forEach(([a, b, c2, d2, f2, g2]) => (e.beginPath(), e.moveTo(a, b), e.lineTo(c2, d2), e.lineTo(f2, g2), e.closePath(), r("#3478f6", 1))),
-        m(3, -19, 6, 6, 1.5),
-        r("#3478f6", 1),
-        // His GANITOR name tag on the pocket (Brian 2026-11-26; src/modules/ganitor.js); without it, the old name patch.
-        window.SSQ && window.SSQ.drawGanitorTag ? window.SSQ.drawGanitorTag(e, i) : (X(6, -19, 2.2, 1.1), r("#ffffff", 0.8)));
-      // headDrop lowers his head (the morning cutaway); sweep swings the beard's ragged end (mopping);
-      // noBeard leaves the beard to the caller (the cutaway draws it dunking and twisting).
-      let A = s.headDrop != null ? s.headDrop : s.headDown ? 6 : 0,
-        sw = s.sweep || 0;
-      // The beard is his mop: narrow, from his chin to the floor in front of his chest, ragged at the ends.
-      (s.noBeard ||
-        (e.beginPath(),
-        e.moveTo(14.5, -25 + A),
-        e.quadraticCurveTo(12.5 + sw * 0.4, -12, 14 + sw, -2),
-        e.lineTo(15 + sw, 1),
-        e.lineTo(16.5 + sw, -2.5),
-        e.lineTo(18 + sw, 1.5),
-        e.lineTo(19.5 + sw, -2),
-        e.lineTo(21 + sw, 1),
-        e.lineTo(22.5 + sw, -3),
-        e.quadraticCurveTo(25 + sw * 0.4, -13, 23.5, -25 + A),
-        e.closePath(),
-        wV("#f4f5f8", q),
-        C([17, -18, 17.5 + sw * 0.7, -5], "#c9ced8", 0.8),
-        C([20.5, -16, 20 + sw * 0.7, -5], "#c9ced8", 0.8)),
-        // Floppy ears with pink insides, one each side of the head, under it so the fluff covers their roots.
-        [
-          [8.5, -0.35, -1],
-          [25.5, 0.35, 1],
-        ].forEach(([x0, rot, k]) => (e.beginPath(), e.ellipse(x0, -31 + A, 5, 2.4, rot, 0, 7), wV("#ffffff", 1.6), e.beginPath(), e.ellipse(x0 + k * 0.8, -30.8 + A, 3, 1.1, rot, 0, 7), (e.fillStyle = "#f6b3c2"), e.fill())),
-        XV(17, -29 + A, 7, 7, 10, 1.6, 0),
-        wV("#ffffff", q),
-        e.beginPath(),
-        e.moveTo(13, -34 + A),
-        e.quadraticCurveTo(10, -44 + A, 5, -44 + A),
-        e.quadraticCurveTo(2, -43 + A, 3, -40 + A),
-        e.moveTo(20, -35 + A),
-        e.quadraticCurveTo(22, -45 + A, 27, -45 + A),
-        e.quadraticCurveTo(30, -44 + A, 29, -41 + A),
-        (e.strokeStyle = y),
-        (e.lineWidth = 4.6),
-        (e.lineCap = "round"),
-        e.stroke(),
-        (e.strokeStyle = "#c9ad84"),
-        (e.lineWidth = 2.6),
-        e.stroke(),
-        // Eyes closed, as in the picture: a soft smiling arc, or a flat line when he is asleep.
-        e.beginPath(),
-        e.moveTo(17.5, -29 + A),
-        s.eyes === "closed" ? e.lineTo(21, -29 + A) : e.quadraticCurveTo(19.25, -30.4 + A, 21, -29 + A),
-        (e.strokeStyle = y),
-        (e.lineWidth = 1.2),
-        (e.lineCap = "round"),
-        e.stroke(),
-        F(23.5, -26.5 + A, 1.1, "#f2a7b6"),
-        // "o" (yawn, pant, shout) and "open" (singing) draw the round mouth; otherwise he smiles.
-        s.mouth === "o" || s.mouth === "open"
-          ? (e.beginPath(), e.ellipse(22, -24 + A, 1.4, 1.9, 0, 0, 7), (e.fillStyle = y), e.fill())
-          : (e.beginPath(), e.moveTo(19.5, -25 + A), e.quadraticCurveTo(21.3, -23.4 + A, 23.2, -24.8 + A), (e.strokeStyle = y), (e.lineWidth = 1), e.stroke()),
-        // No mop stick: his beard is his mop (DECISIONS C2). Callers still pass `mop`; it draws nothing.
-        p.state === "op" &&
-          n.room === "kitchen" &&
-          !ch2.greasy &&
-          (ch2.phase === "wash5" || n.scene === "G5k") &&
-          (e.beginPath(),
-          e.ellipse(16, -70, 9, 16, 0, 0, 7),
-          (e.fillStyle = "#fffaf0"),
-          e.fill(),
-          e.beginPath(),
-          e.moveTo(16, -84),
-          e.lineTo(16, -56),
-          (e.strokeStyle = "#d5d0c6"),
-          (e.lineWidth = 1.4),
-          e.stroke(),
-          m(6, -54, 20, 7, 2),
-          r("#e5533d", 1)),
-        e.restore());
+      for (let T of [-12, -6, 6, 12]) St(T, -10, T, 0, 3.4, "#ffffff", 2);
+      (XV(0, -17, 17, 9, 14, 2, 0), wV("#ffffff", 2), m(-16, -26, 32, 14, 6), r("#3478f6", 1.2));
+      s.noBeard || (m(14, -25 + A, 9, 25 - A, 3), r("#f4f5f8", 2));
+      (C([13, -34 + A, 9, -44 + A, 4, -41 + A], "#c9ad84", 2.6), C([20, -35 + A, 23, -45 + A, 29, -42 + A], "#c9ad84", 2.6));
+      (XV(17, -29 + A, 7, 7, 10, 1.6, 0), wV("#ffffff", 2), C([17.5, -29 + A, 21, -29 + A], y, 1.2), e.restore());
     }
     function b5(l, o) {
       (St(l, o - 120, l + 14, o, 6, "#b8a07e", 2.5), XV(l + 16, o + 2, 16, 8, 9, 4, 0), wV("#8fdcff", 2.5));

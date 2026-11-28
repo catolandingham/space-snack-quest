@@ -260,12 +260,15 @@ export function drawSnippedBeard(ctx, x, y, k, f = 1) {
   const q = Math.max(1.2, 2.2 / Math.max(0.6, k)) * 0.55; // the engine's outline, in his units
   const cut = -8.5;
   ctx.beginPath();
+  // (its sides scalloped like his long beard, mops-art.js mopsBeardPath; its corners where they always were)
   ctx.moveTo(14.7, -23);
-  ctx.quadraticCurveTo(12.8, -15, 13.6, cut + 0.5);
+  ctx.quadraticCurveTo(12.4, -20, 13.7, -16.6);
+  ctx.quadraticCurveTo(12.6, -12.6, 13.6, cut + 0.5);
   // the cut: a straight line, ragged a little (strand ends at slightly different lengths)
   const ends = [0.6, -0.4, 0.9, -0.2, 0.7, -0.5, 0.4];
   ends.forEach((d, i) => ctx.lineTo(13.6 + (i + 1) * 1.37, cut + d));
-  ctx.quadraticCurveTo(24.6, -15, 23.4, -23);
+  ctx.quadraticCurveTo(24.8, -12.4, 23.9, -16);
+  ctx.quadraticCurveTo(24.9, -19.8, 23.4, -23);
   ctx.closePath();
   ctx.fillStyle = PP_BEARD;
   ctx.fill();

@@ -6,6 +6,7 @@
  * hall or home picture, which stays as it is. No words are drawn here.
  */
 import { heart } from "./party-free-art.js";
+import { mopsBeardPath } from "./mops-art.js";
 
 const INK = "#1e2430";
 // The floor's dust: a pale grey film with specks and a few confetti bits on each dirty patch (PLACEHOLDER colours).
@@ -112,7 +113,7 @@ export function drawCleanSparkle(ctx, x, y, k) {
 
 /**
  * His beard gone grey with dirt (`load` 0 to 1 shows it greying; 1 is full), drawn over the beard the game drew, with
- * the same shape (src/game's drawMops: chin to floor in front of his chest). (x, y) his feet, `scale`, `f` facing.
+ * the same shape (mops-art.js mopsBeardPath: chin to floor in front of his chest). (x, y) his feet, `scale`, `f` facing.
  */
 export function drawDirtyBeard(ctx, x, y, scale, f, load, headDown) {
   if (load <= 0.05) return;
@@ -121,16 +122,7 @@ export function drawDirtyBeard(ctx, x, y, scale, f, load, headDown) {
   ctx.translate(x, y);
   ctx.scale(scale * (f || 1), scale);
   ctx.beginPath();
-  ctx.moveTo(14.5, -25 + A);
-  ctx.quadraticCurveTo(12.5, -12, 14, -2);
-  ctx.lineTo(15, 1);
-  ctx.lineTo(16.5, -2.5);
-  ctx.lineTo(18, 1.5);
-  ctx.lineTo(19.5, -2);
-  ctx.lineTo(21, 1);
-  ctx.lineTo(22.5, -3);
-  ctx.quadraticCurveTo(25, -13, 23.5, -25 + A);
-  ctx.closePath();
+  mopsBeardPath(ctx, A, 0); // his beard's own shape (mops-art.js)
   ctx.globalAlpha = Math.min(0.95, load * 0.95);
   ctx.fillStyle = "#6f6658";
   ctx.fill();
