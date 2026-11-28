@@ -1,7 +1,7 @@
 /**
  * The start of the TV story (Brian 2026-11-26, #39: "yes to the tape and a news report"): two full-screen pictures in
  * the shared cutaway (cutaway.js, id "tvtape") before "Years ago, on Stormtop...".
- *   tape  Squatch's paw pushes an old tape into the player under the TV, and its light comes on. No words and
+ *   tape  Mops's hoof pushes an old tape into the player under the TV, and its light comes on. No words and
  *         nothing to tap: it plays by itself (rule 3, "30a").
  *   news  The old news report's title card on the TV screen: "STORMTOP NEWS" (a suggestion: the title words wait for
  *         Brian's yes, tv-story-lines.js), with a little planet and scan lines. It has words, so it waits for NEXT.
@@ -10,9 +10,7 @@
 import { tvLine } from "./tv-story-lines.js";
 
 const INK = "#1e2430",
-  FUR = "#8b5a3c",
-  FUR_DARK = "#6b4428",
-  PAD = "#f4c39a";
+  HOOF = "#4a505c";
 
 function box(ctx, x, y, w, h, r, fill, lw = 4) {
   ctx.beginPath();
@@ -64,26 +62,25 @@ export function drawTapeIn(ctx, t) {
     ctx.stroke();
   }
   ctx.restore();
-  // Squatch's paw pushing it, from below
+  // Mops's hoof pushing it, from below. Brian 2026-11-28: "it shows Sasquatch's paw when it's the Ganitor who's putting in
+  // the tape". Mops is drawn as in his other close-ups (cutaway.js): a white leg and a dark grey hoof, thin outlines.
   const py = ty + 150;
   ctx.beginPath();
-  ctx.ellipse(480, py + 40, 120, 70, 0, 0, Math.PI * 2);
-  ctx.fillStyle = FUR;
+  ctx.moveTo(436, 640);
+  ctx.quadraticCurveTo(450, py + 80, 468, py + 36);
+  ctx.lineTo(512, py + 36);
+  ctx.quadraticCurveTo(530, py + 80, 544, 640);
+  ctx.closePath();
+  ctx.fillStyle = "#ffffff";
   ctx.fill();
   ctx.lineWidth = 4;
   ctx.strokeStyle = INK;
   ctx.stroke();
-  for (const [dx, dy] of [[-70, -40], [-24, -54], [24, -54], [70, -40]]) {
-    ctx.beginPath();
-    ctx.ellipse(480 + dx, py + 40 + dy, 26, 22, 0, 0, Math.PI * 2);
-    ctx.fillStyle = FUR_DARK;
-    ctx.fill();
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.ellipse(480 + dx, py + 44 + dy, 13, 10, 0, 0, Math.PI * 2);
-    ctx.fillStyle = PAD;
-    ctx.fill();
-  }
+  ctx.beginPath();
+  ctx.ellipse(490, py + 30, 46, 34, 0, 0, Math.PI * 2);
+  ctx.fillStyle = HOOF;
+  ctx.fill();
+  ctx.stroke();
   return { pic: "tape", tape: Math.round(ease * 100) / 100, lit };
 }
 
