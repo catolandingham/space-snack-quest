@@ -175,7 +175,7 @@ export function coneSeesPoint(c, sq) {
  * `fooled` (he is in a whole disguise, nobody knows him): a cone that holds him stays a dashed outline, and only
  * the "?" over that guest shows; yellow comes back the moment fur shows (Brian 2026-11-24, "No yellow in disguise",
  * which replaces his 2026-11-22 "Yellow, then suspicion"). A guard who sees him (`hot`) is always yellow.
- * `all` draws every cone fully (the peek, which teaches cones); otherwise a cone shows only as Squatch comes near
+ * `all` draws every cone fully (the flyer sneak, planned by looking); otherwise a cone shows only as Squatch comes near
  * it (the approved distance fade, coneShow). Returns the cones as drawn, each with its `show` and `inside`.
  */
 export function drawCones(ctx, cones, sq, hidden, all, note, fooled = false) {

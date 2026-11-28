@@ -62,6 +62,8 @@ export function createView(h) {
     const s = h.sq(),
       e = E(),
       late = LATE.has(p.scene),
+      peeking = p.scene === "P1" || p.pose === "peek",
+      glancerId = (CAST.guests.find((q) => q.glancer) || {}).id,
       gone = (p.close && p.close.gone) || {},
       dancing = p.mode === "pairs",
       fl = flyerNow(p, t);
@@ -152,9 +154,12 @@ export function createView(h) {
       // the camera points at the stage, and at the row while the group photo is on
       tripod: gone.camera || !tripodAt ? null : { ...tripodAt, aim: aimNow(p) },
       // closing time: nobody is watching for him any more (they are leaving), so no cones (rule 8: a cone always reacts)
-      cones: p.scene === "P8b" ? [] : h.cones(p).filter((c) => !gone[c.id]),
-      // the peek teaches cones, and the flyer sneak is planned by looking: both draw every cone whole
-      allCones: p.scene === "P1" || p.scene === "P4",
+      cones: p.scene === "P8b" ? [] : h.cones(p).filter((c) => !gone[c.id] && (!peeking || c.id === glancerId)).map((c) => (peeking ? { ...c, always: true } : c)),
+      // The flyer sneak is planned by looking: it draws every cone whole. The peek draws only the glancer's, the one the
+      // teach card spotlights (Brian 2026-11-28: "we want the cones to show up when he gets close to them still, which
+      // happens during the gameplay, but when he peeks out the door, it shows all the cones"); the calm from the door
+      // gap is a peek too.
+      allCones: p.scene === "P4" && !peeking,
       noteCone: (c) => e.noteCone(c),
       // While a line is up or a scripted walk runs, nobody sees him, so no cone fills yellow (drawn equals sight).
       unseen: !(e.get("ctrl") && !e.current()) || p.scene === "P8b",
