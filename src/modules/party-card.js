@@ -7,7 +7,8 @@
  */
 import { partyLine } from "./party-lines.js";
 import { rr, oval, line, words, INK, drawNote, drawTripod } from "./party-art.js";
-import { heart } from "./party-free-art.js";
+import { heart, drawPuffs } from "./party-free-art.js";
+import { drawNamedGlow } from "./named-glow.js";
 
 // The party's things, in the order shown. Each id is the name the party keeps in `p.done`.
 export const CARD_THINGS = Object.freeze(["dance", "photo", "snacks", "conga", "octopus"]);
@@ -37,6 +38,30 @@ export function cardLayout(w, h, all) {
 export function cardButtonAt(L, x, y) {
   const b = L.buttons.find((q) => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h);
   return b ? b.id : "";
+}
+
+/** The tile under the finger at (x, y): its thing's id, or "". */
+export function cardTileAt(L, x, y) {
+  const t = L.tiles.find((q) => Math.abs(x - q.x) <= L.tile / 2 && Math.abs(y - q.y) <= L.tile / 2);
+  return t ? t.id : "";
+}
+
+// PLACEHOLDER for Brian: how long a "?" tile shows its hint before it turns back (seconds).
+export const CARD_HINT_SECONDS = 3;
+
+/**
+ * A tap on tile `id` at time `now` (seconds). Brian 2026-11-28 (fix 19): a "?" tile flips to a dark outline of its
+ * thing, a picture hint with no words; a second tap (or CARD_HINT_SECONDS) turns it back. Found tiles do nothing.
+ */
+export function tapCardTile(card, id, now) {
+  if (!card || !id || card.got[id]) return false;
+  card.hint = card.hint && card.hint.id === id ? null : { id, at: now };
+  return true;
+}
+/** The tile showing its hint at time `now`, or "". */
+export function cardHintNow(card, now) {
+  const hnt = card && card.hint;
+  return hnt && now - hnt.at < CARD_HINT_SECONDS ? hnt.id : "";
 }
 
 // ---------- the five pictures (each drawn in a box `s` across, centred on 0, 0) ----------
@@ -83,11 +108,55 @@ const PICTURES = {
   },
 };
 
+// The hints (Brian 2026-11-28): the found picture as a dark outline, except the conga (three dancers in a line, a
+// glowing empty spot behind the last one, at the back of the line, left) and the octopus (his arms drooping, tired, and a small Squatch running off).
+const HINTS = {
+  dance: PICTURES.dance,
+  photo: PICTURES.photo,
+  snacks: PICTURES.snacks,
+  conga(ctx, s, art) {
+    ["teal", "stilt", "backpack"].forEach((id, i) => art.guest(ctx, id, (i - 0.6) * s * 0.24 + s * 0.04, s * 0.36, s * 0.58));
+  },
+  octopus(ctx, s, art) {
+    art.guest(ctx, "octopus-guest", -s * 0.18, s * 0.4, s * 0.66);
+    art.squatch(ctx, s * 0.3, s * 0.38, s / 190);
+    for (const y of [0.1, 0.2, 0.3]) line(ctx, [s * 0.02, s * y, s * 0.12, s * y], INK, 2);
+  },
+};
+// what the hint adds over the dark outline, in light (the conga's empty spot, the octopus's huffs)
+const HINT_LIGHT = {
+  conga(ctx, s, t) {
+    const b = { x0: -s * 0.42, y0: -s * 0.12, x1: -s * 0.28, y1: s * 0.36 };
+    drawNamedGlow(ctx, b, t, 0, 0.6);
+  },
+  octopus(ctx, s, t) {
+    drawPuffs(ctx, -s * 0.08, -s * 0.12, t);
+  },
+};
+
+// The hint: `id`'s picture drawn as one dark shape on a pale tile `s` across (drawn off to the side, then filled dark).
+function drawCardHint(ctx, id, s, art, t) {
+  const px = Math.ceil(s * 2),
+    off = typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(px, px) : Object.assign(document.createElement("canvas"), { width: px, height: px }),
+    c = off.getContext("2d");
+  c.scale(2, 2);
+  c.translate(s / 2, s / 2);
+  HINTS[id](c, s, art);
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.globalCompositeOperation = "source-in";
+  c.fillStyle = INK;
+  c.fillRect(0, 0, px, px);
+  ctx.drawImage(off, -s / 2, -s / 2, s, s);
+  HINT_LIGHT[id] && HINT_LIGHT[id](ctx, s, t);
+}
+
 /**
- * Draws the card. `st`: { got, all, pressed ("back", "keep" or "") }; `art` as above.
- * A found thing is its picture on a light tile; one not found yet is a dark tile with a big "?".
+ * Draws the card. `st`: { got, all, pressed ("back", "keep" or ""), hint }; `art` as above; `now` in seconds.
+ * A found thing is its picture on a light tile; one not found yet is a dark tile with a big "?" that glows soft
+ * white, or, tapped, its hint.
  */
-export function drawCard(ctx, L, st, art) {
+export function drawCard(ctx, L, st, art, now = 0) {
+  const hint = cardHintNow(st, now);
   ctx.fillStyle = "#1e2430";
   ctx.fillRect(0, 0, L.w, L.h);
   // the title, on two lines if the screen is narrow
@@ -110,8 +179,18 @@ export function drawCard(ctx, L, st, art) {
       ctx.roundRect(-s / 2 + 3, -s / 2 + 3, s - 6, s - 6, 11);
       ctx.clip();
       PICTURES[t.id](ctx, s, art);
-    } else words(ctx, "?", 0, s * 0.04, Math.round(s * 0.62), "#8b97ad");
+    } else if (hint === t.id) {
+      rr(ctx, -s / 2, -s / 2, s, s, 14, "#c9d2e3", 3);
+      drawCardHint(ctx, t.id, s, art, now);
+    } else {
+      // a "?" not found yet glows soft white and breathes, so it reads as something to tap (Brian 2026-11-28: "make
+      // it glow white ... That would be fine")
+      const k = 1 + 0.05 * Math.sin(now * 3);
+      ctx.scale(k, k);
+      words(ctx, "?", 0, s * 0.04, Math.round(s * 0.62), "#8b97ad");
+    }
     ctx.restore();
+    got || drawNamedGlow(ctx, { x0: t.x - s / 2, y0: t.y - s / 2, x1: t.x + s / 2, y1: t.y + s / 2 }, now, 2);
   }
   for (const b of L.buttons) {
     const main = b.id === (st.all ? "keep" : "back"),

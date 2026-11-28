@@ -21,7 +21,7 @@
 import { HOME_ROOM, HALL_DOOR } from "./party-hall.js";
 import { startAlarm } from "./party-alarm.js";
 import { openFullScreen, closeFullScreen, fullScreenOpen } from "./fullscreen.js";
-import { found, cardLayout, cardButtonAt, drawCard } from "./party-card.js";
+import { found, cardLayout, cardButtonAt, drawCard, cardTileAt, tapCardTile } from "./party-card.js";
 import { wornNow } from "./party-outfit.js";
 import { createTalk, TV, TALK, TALK_SPOTS } from "./party-talk.js";
 const TALK_OUT = TALK_SPOTS.sq;
@@ -68,18 +68,21 @@ export function createAfterAlarm(h) {
       restart: () => e.restartPart(),
       draw(ctx, w, hgt) {
         const q = P();
-        q && q.card && drawCard(ctx, cardLayout(w, hgt, q.card.all), q.card, art);
+        q && q.card && drawCard(ctx, cardLayout(w, hgt, q.card.all), q.card, art, performance.now() / 1000);
       },
       pointer(kind, x, y) {
         const q = P(),
           o = fullScreenOpen();
         if (!q || !q.card || !o) return;
-        const b = cardButtonAt(cardLayout(o.size().w, o.size().h, q.card.all), x, y);
+        const L = cardLayout(o.size().w, o.size().h, q.card.all),
+          b = cardButtonAt(L, x, y);
         if (kind === "down") q.card.pressed = b;
         else if (kind === "up") {
           const was = q.card.pressed;
           q.card.pressed = "";
           b && b === was && choose(q, b);
+          // a "?" tile: its picture hint (Brian 2026-11-28)
+          !b && tapCardTile(q.card, cardTileAt(L, x, y), performance.now() / 1000) && h.sound.one("tink");
         }
       },
     });
