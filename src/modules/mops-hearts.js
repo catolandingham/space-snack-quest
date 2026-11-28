@@ -36,6 +36,7 @@ export function firstSightHearts(age) {
  */
 export const STORY_HEARTS = Object.freeze({
   "pk-empty": true, // 53, "It was empty before you."
+  "pk-take-beard": true, // 56 (round 9, fix 79), "Take it. You need it more." (one heart; Squatch hugs him)
   "pk-going": true, // 61, "Then that's where we're going." (Mops chooses Squatch)
   "pk-with-me": true, // 61, "He's with me."
   "pk-not-mad": false, // 53, the note: "They're not mad."

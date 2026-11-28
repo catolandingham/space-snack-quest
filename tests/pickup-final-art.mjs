@@ -66,6 +66,7 @@ const tape = await at("tape", "for(let i=0;i<300&&!(L().step==='tape'&&L().cu===
 g.check("60: the tape screen drawn", !!tape.drew.tape, tape.step);
 const crew = await at("crewbleat", "");
 g.check("61: the crew member drawn in the hold", !!crew.drew.crew && crew.drew.place === "hold", crew.drew);
+g.check("56 on (round 9, fix 78a): at home Mops's snipped beard is drawn at the scale the room draws him (3, as evening.js), so it sits at his chin, not above it", /const moScale = \(room\) => \(room === "closet" \? sqScale\(room\) : sqScale\(room\) \* 1\.15\)/.test(src("pickup.js")) && /r === "closet" \? sqScale\("closet"\)/.test(src("evening.js")));
 const all = [pack, getin, held, climb, last, hall, tape, crew].flatMap((r) => r.errors);
 g.check("no page errors", all.length === 0, all.slice(0, 3));
 await g.finish("pickup-final-art");

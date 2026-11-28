@@ -66,7 +66,7 @@ import { PK_HOME, PK_HALL, PK_HALLWAY, PK_BAY, PK_BAY_PICKUP, PK_BAY_GONE, PK_SI
 import { withCameraLayer, BAY_CAMERA } from "./bay-camera.js";
 import { drawBayVentPull } from "./vent-pull.js";
 import { storyHeart } from "./mops-hearts.js";
-import { drawPkTuft, drawFloorPatch, drawPkCrate, drawBucket, drawPuddle, drawSnackBag, drawNewRobotBits, drawScanLine, drawArchLight, drawPaleSquare, drawWallPatch, drawFoldedNote, drawBoxCloseup, drawSnipCloseup, drawDressCloseup, drawMirror, drawCostumePiece, drawBrochureCorner, COSTUME_PIECES, DRESS, costumeSpotAt, drawPkPlate, drawPlateCloseup, drawPhotoSign, drawCrayonCloseup, drawTagBox, drawShipAway, drawPhotoCorner, drawTapeScreen, drawHold, drawBiteCloseup, drawLidView } from "./pickup-art.js";
+import { drawPkTuft, drawFloorPatch, drawPkCrate, drawBucket, drawPuddle, drawSnackBag, drawNewRobotBits, drawScanLine, drawArchLight, drawPaleSquare, drawWallPatch, drawFoldedNote, drawBoxCloseup, drawDressCloseup, drawMirror, drawCostumePiece, drawBrochureCorner, COSTUME_PIECES, DRESS, costumeSpotAt, drawPkPlate, drawPlateCloseup, drawPhotoSign, drawCrayonCloseup, drawTagBox, drawShipAway, drawPhotoCorner, drawTapeScreen, drawHold, drawBiteCloseup, drawLidView } from "./pickup-art.js";
 import { OFFICE_PANELS } from "./escape-office-art.js";
 import { drawPassengerCase, drawMailboxEyes, drawSnippedBeard, drawGoatBeard, drawCrew } from "./pickup-people-art.js";
 import { setMopsBeardLook } from "./mops-beard.js";
@@ -90,7 +90,7 @@ export const PICKUP_ID = "ch1-pickup";
 // The steps the player controls (ch1Step "pk-<step>"), in order. (jump() takes these, and "start".)
 export const PICKUP_STEPS = Object.freeze(["note", "box", "packnote", "mop", "poster", "pack", "bucket", "snacks", "label", "getin", "push", "spill", "knock", "climb", "sneak", "home", "snip", "dress", "practice", "lastwalk", "pickbox", "toscan", "botbleat", "goship", "board", "peel", "ramp", "tape", "cake", "bite", "hide", "crewbleat"]);
 // The steps where the stick drives Mops (the rest drive Squatch).
-const PK_MOPS_STEPS = Object.freeze(["mop", "poster", "push", "spill", "knock", "snip", "goship", "crewbleat"]);
+const PK_MOPS_STEPS = Object.freeze(["mop", "poster", "push", "spill", "knock", "goship", "crewbleat"]);
 // Where a step the player does not control goes back to on ↺.
 const PK_RESTART_TO = Object.freeze({
   wake: "note",
@@ -208,7 +208,10 @@ export function createPickup(bridge) {
     e.chipNow();
   };
   const sqScale = (room) => (adultPxFor(room || E().room()) * 0.8) / 45;
-  const moScale = (room) => sqScale(room) * 1.15;
+  // (round 9, fix 78a: at home the older program draws Mops at the room's scale, 3, not 1.15 times it, as evening.js
+  // mopsScale does; at 1.15 times, his snipped beard was drawn above his chin: "after the janitor's beard got trimmed,
+  // it moved up")
+  const moScale = (room) => (room === "closet" ? sqScale(room) : sqScale(room) * 1.15);
   const botK = () => adultPxFor("hangar") / 47;
   const wait = (s) => E().until((dt) => (L().t0 += dt || 0) >= s);
   const at = (p, q, r) => Math.hypot(p.x - q.x, p.y - q.y) <= r;
@@ -838,7 +841,9 @@ export function createPickup(bridge) {
     ]);
   }
   // ---------- beat 56: the goat costume ----------
-  // The player is Mops: SNIP · beard, close (the scissors, his GANITOR tag and its gold star at the edge)
+  // (round 9, fix 79, his pick "A1": no close-up. Mops strokes his beard, his eyes a little wet; he turns his back; a
+  // quiet snip; he turns round with the short tuft and holds the long beard out in both hooves: "Take it. You need it
+  // more."; one heart; Squatch hugs him. Brian: "So when he cuts it, it's more of an emotional hit point.")
   function costume() {
     const e = E();
     busy();
@@ -846,20 +851,24 @@ export function createPickup(bridge) {
     e.place("sq", PK_HOME.mirrorSq.x, PK_HOME.mirrorSq.y + 40);
     e.place("mops", PK_HOME.mirrorMops.x + 40, PK_HOME.mirrorMops.y + 40);
     e.face("mops", -1);
-    go("tosnip");
-    asMops("switch-snip", () => (go("snip", { cu: "snip", cuAt: e.time(), cut: false }), control("chip-snip")));
-  }
-  function snip() {
-    const e = E();
-    busy();
-    sfx("grab");
-    go("snipped", { cu: "snip", cut: true, cuAt: e.time(), snipped: true });
+    e.face("sq", 1);
+    go("snip", { strokeAt: e.time(), held: false });
     e.queue([
-      wait(PK_PACE.snip + PK_PACE.hold),
-      e.run(() => ((L().cu = ""), e.set("wardrobe", "open"), asSquatch("switch-dress", dressTalk))),
+      wait(PK_PACE.stroke),
+      e.run(() => (go("tosnip"), e.face("mops", 1))),
+      wait(0.6),
+      e.run(() => (sfx("grab"), Object.assign(L(), { snipped: true }), go("snipped"))),
+      wait(0.7),
+      e.run(() => (e.face("mops", -1), (L().held = true))),
+      wait(0.4),
+      ...sayP("mops", "mops-take-beard"),
+      e.run(() => (storyHeart("pk-take-beard") && (L().heartsAt = e.time()), (L().held = false))),
+      ...bridgeWalk("sq", [{ x: PK_HOME.mirrorMops.x - 30, y: PK_HOME.mirrorMops.y + 40 }]),
+      e.run(() => ((L().hug = true), e.face("sq", 1), sfx("hide"))),
+      wait(1.2),
+      e.run(() => ((L().hug = false), (L().heartsAt = -1), e.set("wardrobe", "open"), dressTalk())),
     ]);
   }
-  // (the lines come after the switch card: asSquatch queues its card at the end of the queue)
   function dressTalk() {
     const e = E();
     go("dresstalk");
@@ -1411,7 +1420,6 @@ export function createPickup(bridge) {
       e = E();
     if (!l || !e.get("ctrl")) return [];
     if (l.step === "packnote" && l.cu === "box") return [hot("pk-pack-note", "button-pack-note", packNote)];
-    if (l.step === "snip" && l.cu === "snip") return [hot("pk-snip", "button-snip", snip, "mo")];
     if (l.step === "dress" && l.cu === "dress") {
       const p = COSTUME_PIECES.find((q) => l.dress.on[q.id] !== q.spot);
       return p ? [hot("pk-wear", "button-wear-" + p.id, wearNext)] : [];
@@ -1776,7 +1784,8 @@ export function createPickup(bridge) {
     // close-ups over the blurred room
     if (l.cu === "note") (blurBehind(ctx), (drew.note = drawNoteCloseup(ctx, 4, t, false)));
     if (l.cu === "box") (blurBehind(ctx), (drew.box = drawBoxCloseup(ctx, l.cover, t)));
-    if (l.cu === "snip") (drawSnipCloseup(ctx, !!l.cut, t - l.cuAt, !!(e.get("ch1Escape") && e.get("ch1Escape").star)), (drew.snip = { cut: !!l.cut }));
+    // fix 79: the snip in the room: stroking his beard (eyes wet), turned away, the long beard held out, the hug
+    if (room === "closet" && ["snip", "tosnip", "snipped"].includes(l.step)) drew.snipMoment = snipMoment(ctx, l, m, moScale(room), t);
     if (l.cu === "dress") drew.dress = drawDressCloseup(ctx, e, l.dress, t);
     if (l.cu === "plate") (drawPlateCloseup(ctx), (drew.plate = true));
     if (l.cu === "crayon") (drawCrayonCloseup(ctx, t - l.cuAt), (drew.crayon = true));
@@ -1859,6 +1868,36 @@ export function createPickup(bridge) {
     drawWatchMark(ctx, h.x + h.w * 1.1, h.y - 6, "!", 0.6, t);
     looseDrawn = true;
     return true;
+  }
+  // fix 79: Mops's beard moment (pickup-art.js drawCostumePiece's beard for the long one he holds out; a drawing for
+  // Brian's yes): before the snip his hoof strokes down his beard and a tear sits at his eye; once snipped and turned
+  // round, the long beard across both hooves in front of him; while Squatch hugs him, the hearts.
+  function snipMoment(ctx, l, m, q, t) {
+    const f = m.f || 1;
+    if (l.step === "snip") {
+      const u = ((t - (l.strokeAt || 0)) % 1.2) / 1.2;
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(m.x + f * 15 * q, m.y - (30 - u * 16) * q, 4 * q, 3.4 * q, 0, 0, Math.PI * 2);
+      ctx.fillStyle = "#3a3f4b";
+      ctx.fill();
+      ctx.restore();
+    }
+    // (a tear at his eye, before and after)
+    if (!l.hug) {
+      ctx.save();
+      ctx.beginPath();
+      const tx = m.x + f * 16 * q,
+        ty = m.y - 37 * q;
+      ctx.moveTo(tx, ty - 3 * q);
+      ctx.quadraticCurveTo(tx + 2.4 * q, ty + 1.5 * q, tx, ty + 3 * q);
+      ctx.quadraticCurveTo(tx - 2.4 * q, ty + 1.5 * q, tx, ty - 3 * q);
+      ctx.fillStyle = "#7cc4ff";
+      ctx.fill();
+      ctx.restore();
+    }
+    if (l.held) drawCostumePiece(ctx, "beard", m.x + f * 24 * q, m.y - 20 * q, q * 0.16);
+    return { step: l.step, held: !!l.held, hug: !!l.hug };
   }
   // his first bleat comes out a roar: lines round his mouth
   function roarLines(ctx, h, age) {
@@ -1946,7 +1985,6 @@ export function createPickup(bridge) {
     const l = live();
     if (!l || !l.cu) return false;
     if (l.cu === "box" && l.step === "packnote") return (packNote(), true);
-    if (l.cu === "snip" && l.step === "snip") return (snip(), true);
     if (l.cu === "tape" && l.step === "tape") {
       const b = PK_OFFICE.buttons.find((q) => x >= q.x0 && x <= q.x1 && y >= q.y0 && y <= q.y1);
       b && tapePress(b.id);
@@ -2072,7 +2110,7 @@ export function createPickup(bridge) {
       e.place("sq", PK_HOME.mirrorSq.x, PK_HOME.mirrorSq.y + 40);
       e.place("mops", PK_HOME.mirrorMops.x + 40, PK_HOME.mirrorMops.y + 40);
       e.face("mops", -1);
-      if (step === "snip") return (go("snip", { cu: "snip", cut: false }), control("chip-snip"));
+      if (step === "snip") return costume();
       if (step === "dress") return (go("dress", { cu: "dress", dress: { on: {}, held: "" } }), control("chip-jacket"));
       if (step === "practice") return (go("practice", { bleats: 0 }), control("chip-bleat"));
       return lastWalk();

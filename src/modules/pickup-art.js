@@ -744,64 +744,6 @@ export function drawBoxCloseup(ctx, cover, t) {
   return { pinkShows: cover < 1 };
 }
 // ---------- 56: the costume ----------
-/** The scissors at Mops's beard, his GANITOR tag with its gold star at the edge of the frame; `cut` once snipped. */
-export function drawSnipCloseup(ctx, cut, age, star) {
-  ctx.save();
-  ctx.fillStyle = "#2bc48a";
-  ctx.fillRect(0, 0, 960, 640);
-  // the beard: long and white, ragged at the end once cut
-  ctx.beginPath();
-  ctx.moveTo(380, 0);
-  ctx.lineTo(580, 0);
-  ctx.lineTo(560, cut ? 330 : 520);
-  for (let i = 0; i < 6; i++) ctx.lineTo(540 - i * 25, (cut ? 330 : 520) + (i % 2 ? 18 : -6));
-  ctx.lineTo(400, cut ? 330 : 520);
-  ctx.closePath();
-  esPaint(ctx, "#ffffff", 6);
-  // the piece cut off, falling
-  if (cut) {
-    const y = 360 + Math.min(1, age) * 160;
-    ctx.beginPath();
-    ctx.moveTo(400, y);
-    ctx.lineTo(560, y);
-    ctx.lineTo(500, y + 150);
-    ctx.lineTo(460, y + 150);
-    ctx.closePath();
-    esPaint(ctx, "#ffffff", 5);
-  }
-  // the scissors
-  const open = cut ? 0.05 : 0.35 + 0.1 * Math.sin(age * 8);
-  ctx.save();
-  ctx.translate(700, 340);
-  for (const s of [-1, 1]) {
-    ctx.save();
-    ctx.rotate(Math.PI + s * open);
-    esRect(ctx, 0, -8, 260, 16, 8);
-    esPaint(ctx, "#c9ced8", 4);
-    ctx.restore();
-  }
-  for (const s of [-1, 1]) {
-    ctx.beginPath();
-    ctx.arc(60, s * 40, 30, 0, PK_TAU);
-    esPaint(ctx, PK_RED, 5);
-  }
-  ctx.restore();
-  // his GANITOR tag at the edge, its gold star
-  esRect(ctx, 30, 470, 220, 110, 10);
-  esPaint(ctx, PK_PAPER, 5);
-  esWords(ctx, "GANITOR", 140, 525, 36, "#1d4fb8", "center", 900);
-  if (star) {
-    ctx.beginPath();
-    for (let i = 0; i < 10; i++) {
-      const r = i % 2 ? 14 : 30,
-        a = -Math.PI / 2 + (i * Math.PI) / 5;
-      ctx.lineTo(250 + Math.cos(a) * r, 470 + Math.sin(a) * r);
-    }
-    ctx.closePath();
-    esPaint(ctx, PK_GOLD, 4);
-  }
-  ctx.restore();
-}
 // The costume pieces in the dress-up close-up: where each sits on him (his units), and its home on the left.
 export const COSTUME_PIECES = Object.freeze([
   Object.freeze({ id: "beard", spot: "chin" }),
