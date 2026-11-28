@@ -59,7 +59,7 @@ const report = await page.evaluate(async (chips) => {
     // the group photo once the 3-2-1 starts (Brian 2026-11-26, #46): JOIN · photo, the gap glows
     "Squatch: join the group photo": { party: "P6", shot: true, x: 600, y: 470 },
     // (round 9, fix 16) after the dance and the photo: the snack bar, outlined; GRAB · snacks at its spot
-    "Squatch: grab a snack at the bar": { party: "P6", out: true, barNext: true, x: 780, y: 497 },
+    "Squatch: grab a snack at the bar": { party: "P6", out: true, barNext: true, x: 780, y: 497, look: [814, 352] }, // the bar's outline (HALL.bar's top-left corner); the dance ring is not drawn then
     // the home morning (src/modules/home-morning.js), each opened by its own jump with everything before it done
     "Squatch: pick up the gift": { hm: "rocket" },
     "Squatch: put the gift in the box": { hm: "closet" },
