@@ -10,9 +10,11 @@ Fixed things, and the Chapter 2 beat that needs each one:
   sink and dish area   wash1, Squatch washes; wash5, the greasy pot is brought here
   stove                Mops cooks the tickets (COOK · ticket)
   pot shelf            the pots live here; the one that gets washed is a prop
-  serving window       Gloop looks in; the empty rail is the diner's rail, far side
+  serving window       glass over the sink. Gloop looks through it; the rail is empty
   door to the diner    left-wall cut. Mops goes out front; the cook runs out
-  back door            right-wall cut. The lot's plain kitchen door; beat "back"
+  back door            a door on the back wall. Squatch sneaks in from the lot
+  prep table           open floor between the stations
+  bin                  lower left. The lower right stays clear: no mop (C2)
 
 No words.
 """
@@ -20,12 +22,13 @@ import os
 
 from PIL import Image, ImageDraw
 
-from hallway_room import W, H, OUT, WALL, FLOOR, LINE, DARK, L, T, R, B, BW
-from home_room import WOOD, GRAY
+from hallway_room import W, H, OUT, WALL, FLOOR, LINE, DARK, L, T, R, B, BW, KEYPAD_DOT
+from home_room import WOOD, GRAY, YEL
 
 CREAM = (255, 250, 240)
 SHELF = (205, 187, 152)
 SCREEN = (89, 101, 125)
+NAVY = (43, 58, 103)
 BASIN = (186, 198, 210)
 BASIN_IN = (214, 224, 232)
 STEEL = (168, 174, 186)
@@ -51,31 +54,34 @@ def cut_left_doorway(d):
         d.line([(L - 1, y), (L + BW, y)], fill=DARK, width=4)
 
 
-def cut_right_doorway(d):
-    d.rectangle([R - BW - 1, DOOR_Y0, R + 2, DOOR_Y1], fill=FLOOR)
-    d.rectangle([R + 3, DOOR_Y0, R + 12, DOOR_Y1], fill=OUT)
-    for y in (DOOR_Y0, DOOR_Y1):
-        d.line([(R - BW, y), (R + 1, y)], fill=DARK, width=4)
-
-
 def _frame(d):
     d.rounded_rectangle([L, T, R, B], radius=24, outline=DARK, width=BW)
     cut_left_doorway(d)
-    cut_right_doorway(d)
 
 
 def _window(d):
-    """Smaller serving window (R28), over the sink. Empty rail on the far side."""
-    x0, y0, x1, y1 = 300, 108, 600, 228
-    d.rounded_rectangle([x0, y0, x1, y1], radius=8, fill=(196, 188, 172), outline=DARK, width=5)
-    # The diner's ticket rail, seen through the pass. Hooks hang down. No tickets.
-    rail_y = y0 + 16
-    d.rounded_rectangle([x0 + 36, rail_y, x1 - 36, rail_y + 10], radius=3, fill=WOOD, outline=DARK, width=3)
-    for i in range(4):
-        hx = x0 + 70 + i * 52
-        d.line([(hx, rail_y + 10), (hx, rail_y + 26)], fill=DARK, width=3)
-        d.arc([hx - 7, rail_y + 16, hx + 7, rail_y + 32], 0, 180, fill=DARK, width=3)
+    """Glass window over the sink: the one Gloop looks through. Empty rail, no tickets."""
+    x0, y0, x1, y1 = 200, 100, 500, 196
+    d.rounded_rectangle([x0, y0, x1, y1], radius=8, fill=KEYPAD_DOT, outline=DARK, width=5)
+    d.line([((x0 + x1) // 2, y0 + 6), ((x0 + x1) // 2, y1 - 6)], fill=DARK, width=3)
+    d.line([(x0 + 6, (y0 + y1) // 2), (x1 - 6, (y0 + y1) // 2)], fill=DARK, width=3)
     d.rounded_rectangle([x0 - 8, y1 - 4, x1 + 8, y1 + 12], radius=4, fill=SHELF, outline=DARK, width=3)
+    rail_y = y1 + 16
+    d.rounded_rectangle([x0 + 20, rail_y, x1 - 20, rail_y + 10], radius=3, fill=WOOD, outline=DARK, width=3)
+    for i in range(4):
+        hx = x0 + 52 + i * 58
+        d.line([(hx, rail_y + 10), (hx, rail_y + 24)], fill=DARK, width=3)
+        d.arc([hx - 7, rail_y + 14, hx + 7, rail_y + 30], 0, 180, fill=DARK, width=3)
+
+
+def _back_door(d):
+    """Door on the back wall. The small pane is the night lot. Squatch sneaks in here."""
+    x0, x1 = 720, 852
+    y1 = FLOOR_Y
+    y0 = y1 - 172
+    d.rounded_rectangle([x0, y0, x1, y1], radius=6, fill=WOOD, outline=DARK, width=4)
+    d.rounded_rectangle([x0 + 30, y0 + 16, x1 - 30, y0 + 78], radius=4, fill=NAVY, outline=DARK, width=3)
+    d.ellipse([x1 - 24, (y0 + y1) // 2 - 6, x1 - 12, (y0 + y1) // 2 + 6], fill=YEL, outline=DARK, width=2)
 
 
 def _wash_counter(d):
@@ -122,6 +128,22 @@ def _pot_shelf(d):
         _pot(d, cx, y)
 
 
+def _prep_table(d):
+    """Empty work table on the open floor. Nothing on it."""
+    x0, x1, top, bot = 430, 700, 560, 720
+    d.line([(x0 + 18, top + 18), (x0 + 18, bot)], fill=DARK, width=4)
+    d.line([(x1 - 18, top + 18), (x1 - 18, bot)], fill=DARK, width=4)
+    d.line([(x0 + 18, bot), (x1 - 18, bot)], fill=DARK, width=4)
+    d.rounded_rectangle([x0, top, x1, top + 22], radius=4, fill=SHELF, outline=DARK, width=4)
+
+
+def _bin(d):
+    x0, y0, x1, y1 = 108, 630, 196, 748
+    d.polygon([(x0 + 10, y0), (x1 - 10, y0), (x1, y1), (x0, y1)], fill=GRAY)
+    d.line([(x0 + 10, y0), (x1 - 10, y0), (x1, y1), (x0, y1), (x0 + 10, y0)], fill=DARK, width=4)
+    d.rounded_rectangle([x0 + 2, y0 - 12, x1 - 2, y0 + 6], radius=3, fill=STEEL, outline=DARK, width=3)
+
+
 def draw_kitchen(im=None):
     if im is None:
         im = Image.new("RGB", (W, H), OUT)
@@ -129,8 +151,12 @@ def draw_kitchen(im=None):
     _walls(d)
     _window(d)
     _pot_shelf(d)
+    _back_door(d)
     _wash_counter(d)
     _stove(d)
+    _prep_table(d)
+    _bin(d)
+    # Lower right stays bare on purpose: that corner has no mop.
     _frame(d)
     return im
 

@@ -54,8 +54,6 @@ def _sky(d):
         y = random.randint(T + 18, FLOOR_Y - 28)
         r = random.choice((1, 2, 2, 3))
         d.ellipse([x - r, y - r, x + r, y + r], fill=(235, 235, 245))
-    # One plain ring arc in the open sky, the same idea as the loading-bay window.
-    d.arc([760, 36, 1160, 250], 200, 350, fill=(186, 198, 220), width=7)
 
 
 def _door(d, x0, y0, x1, y1, glass=False):
@@ -72,18 +70,20 @@ def _door(d, x0, y0, x1, y1, glass=False):
 
 
 def _building(d):
-    x0, y0, x1, y1 = 96, 118, 600, FLOOR_Y
+    """Wide diner front, centered on the back wall, so the lot is not a bare sky."""
+    x0, y0, x1, y1 = 150, 96, 1090, FLOOR_Y
     d.rounded_rectangle([x0, y0, x1, y1], radius=8, fill=CREAM, outline=DARK, width=5)
-    d.rounded_rectangle([116, 132, 580, 176], radius=8, fill=NAVY, outline=DARK, width=4)
-    d.text((348, 154), "GLOOP'S GAS & GRUB", font=NB(22), fill=GOLD, anchor="mm")
+    d.rounded_rectangle([x0 + 28, y0 + 16, x1 - 28, y0 + 74], radius=8, fill=NAVY, outline=DARK, width=4)
+    d.text(((x0 + x1) // 2, y0 + 45), "GLOOP'S GAS & GRUB", font=NB(32), fill=GOLD, anchor="mm")
     # Plainer door: the kitchen's back door, seen from the lot (beat "back").
-    _door(d, 124, 196, 206, FLOOR_Y, glass=False)
+    _door(d, x0 + 40, y0 + 98, x0 + 168, y1, glass=False)
     # Front window.
-    d.rounded_rectangle([230, 196, 400, 308], radius=6, fill=KEYPAD_DOT, outline=DARK, width=4)
-    d.line([(315, 200), (315, 304)], fill=DARK, width=3)
-    d.line([(234, 252), (396, 252)], fill=DARK, width=3)
+    wx0, wy0, wx1, wy1 = x0 + 230, y0 + 98, x0 + 560, y1 - 18
+    d.rounded_rectangle([wx0, wy0, wx1, wy1], radius=6, fill=KEYPAD_DOT, outline=DARK, width=4)
+    d.line([((wx0 + wx1) // 2, wy0 + 4), ((wx0 + wx1) // 2, wy1 - 4)], fill=DARK, width=3)
+    d.line([(wx0 + 4, (wy0 + wy1) // 2), (wx1 - 4, (wy0 + wy1) // 2)], fill=DARK, width=3)
     # Customer door, the one Mops walks to (g1door). Glass so it reads as the front.
-    _door(d, 440, 188, 556, FLOOR_Y, glass=True)
+    _door(d, x1 - 210, y0 + 90, x1 - 48, y1, glass=True)
 
 
 def _crate(d, x0, y0, w, h):
@@ -111,21 +111,19 @@ def _pump(d):
 
 
 def _pad(d):
-    """Empty parking space for one small ship. The ship is not drawn."""
-    x0, y0, x1, y1 = 980, 500, 1200, 740
-    d.rounded_rectangle([x0, y0, x1, y1], radius=12, fill=(220, 216, 206), outline=DARK, width=4)
-    tick = 28
-    for (xa, ya, xb, yb) in (
-        (x0 + 10, y0 + 10, x0 + 10 + tick, y0 + 10),
-        (x0 + 10, y0 + 10, x0 + 10, y0 + 10 + tick),
-        (x1 - 10, y0 + 10, x1 - 10 - tick, y0 + 10),
-        (x1 - 10, y0 + 10, x1 - 10, y0 + 10 + tick),
-        (x0 + 10, y1 - 10, x0 + 10 + tick, y1 - 10),
-        (x0 + 10, y1 - 10, x0 + 10, y1 - 10 - tick),
-        (x1 - 10, y1 - 10, x1 - 10 - tick, y1 - 10),
-        (x1 - 10, y1 - 10, x1 - 10, y1 - 10 - tick),
-    ):
-        d.line([(xa, ya), (xb, yb)], fill=DARK, width=3)
+    """Empty landing pad for one small ship. A painted ring and two lamps. No ship."""
+    x0, y0, x1, y1 = 960, 500, 1200, 740
+    d.rounded_rectangle([x0, y0, x1, y1], radius=18, fill=(214, 210, 198), outline=DARK, width=4)
+    cx, cy = (x0 + x1) // 2, (y0 + y1) // 2 + 16
+    d.ellipse([cx - 72, cy - 46, cx + 72, cy + 46], outline=DARK, width=4)
+    d.ellipse([cx - 14, cy - 10, cx + 14, cy + 10], outline=YEL, width=3)
+    d.line([(cx, cy - 46), (cx, cy - 16)], fill=DARK, width=3)
+    d.line([(cx, cy + 16), (cx, cy + 46)], fill=DARK, width=3)
+    d.line([(cx - 72, cy), (cx - 20, cy)], fill=DARK, width=3)
+    d.line([(cx + 20, cy), (cx + 72, cy)], fill=DARK, width=3)
+    for x in (x0 + 32, x1 - 32):
+        d.rounded_rectangle([x - 5, y0 + 22, x + 5, y0 + 52], radius=2, fill=SCREEN, outline=DARK, width=2)
+        d.ellipse([x - 11, y0 + 8, x + 11, y0 + 30], fill=YEL, outline=DARK, width=3)
 
 
 def _frame(d):

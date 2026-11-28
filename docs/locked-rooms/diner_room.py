@@ -153,7 +153,7 @@ def draw_diner(im=None):
         im = Image.new("RGB", (W, H), OUT)
     d = ImageDraw.Draw(im)
     _walls(d)
-    d.text((590, 92), "GLOOP'S", font=NB(22), fill=GOLD, anchor="mm")
+    d.text((590, 88), "GLOOP'S", font=NB(40), fill=GOLD, anchor="mm")
     _frame_picture(d)
     x0, _y0, x1, y1 = _pass_window(d)
     _rail(d, x0 + 16, x1 - 16, y1 + 16)
