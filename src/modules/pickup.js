@@ -714,7 +714,10 @@ export function createPickup(bridge) {
     busy();
     sfx("key");
     go("knocked");
-    e.queue([...sayP("mops", "mops-get-out"), ...sayP("mops", "mops-opening"), e.run(() => (e.face("mops", -1), asSquatch("switch-out", () => (go("climb"), control("chip-climb")))))]);
+    // (then he steps out of the mail room through its opening: knocking, he stood in the one gap under the row of crates,
+    // and Squatch, climbing out in front of his crate, was boxed in by the crates, the wall and Mops and could not reach the
+    // mailbox; the kid-play robot stopped there, 2026-11-28)
+    e.queue([...sayP("mops", "mops-get-out"), ...sayP("mops", "mops-opening"), ...bridgeWalk("mops", PK_BAY.mopsOut), e.run(() => (e.face("mops", 1), asSquatch("switch-out", () => (go("climb"), control("chip-climb")))))]);
   }
   // the cleaning: round and round the puddle, its cone on the puddle (every corner)
   const cleanSpot = (u) => ({ x: PK_BAY.puddle.x + Math.cos(u) * (PK_BAY.puddle.rx + 34), y: PK_BAY.puddle.y + Math.sin(u) * (PK_BAY.puddle.ry + 22) });

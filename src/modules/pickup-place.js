@@ -146,7 +146,10 @@ export const PK_BAY = Object.freeze({
   pushR: 40,
   knockAt: Object.freeze({ x: 850, y: 584 }),
   knockR: 56,
-  climbOut: Object.freeze({ x: 884, y: 584 }), // (in the bay's walking bounds: x up to 900, y up to 590)
+  climbOut: Object.freeze({ x: 884, y: 584 }),
+  // after the knock Mops steps out of the mail room by its opening (the row of crates, the low wall and he would box
+  // Squatch in at the climb-out place), to wait outside its low wall
+  mopsOut: Object.freeze([Object.freeze({ x: 742, y: 584 }), Object.freeze({ x: 742, y: 514 }), Object.freeze({ x: 700, y: 462 }), Object.freeze({ x: 622, y: 540 })]), // (in the bay's walking bounds: x up to 900, y up to 590)
   // 54: Mops waits at the mail room's opening while the robot tells him about its upgrade
   mopsWait: Object.freeze({ x: 760, y: 500 }),
   // 55: the spill: Mops stands right of the floor vent (the vent outlined), the puddle between; the robot cleans round it

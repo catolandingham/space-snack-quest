@@ -583,7 +583,11 @@ while (now() < MAX_S) {
   // (and pickup day's climb-out, 55, where he comes out of his crate beside the robots: rolled up he waits for them to
   // carry crate two to the ramp, as the showing tool does; before 2026-11-27 the robot never rolled there and was caught
   // the moment it stepped away)
-  const ROLL_STEPS = ["bay-cargo", "bay-walkby", "ev-dodge", "es-ball", "pk-sneak"];
+  // (pk-sneak left the list on 2026-11-28: since round 9 fix 71 the robot is already out cleaning by the floor vent when
+  // he climbs out, and the old robots stand idle by the ramp, so nothing passes him and the mailbox is the way. With the
+  // ball allowed there, the robot rolled up at the climb-out spot, held still 20 s because the bay's cones are always on
+  // screen, stepped out, rolled again, and stopped 75 s at "Squatch: hide in the mailbox".)
+  const ROLL_STEPS = ["bay-cargo", "bay-walkby", "ev-dodge", "es-ball"];
   // (and wherever the game offers the ball because he has just been seen, its hot ROLL · ball: the escape's bay at night,
   // "es-ball-any". Before 2026-11-27 the robot left that alone too, so in beat 47 every sighting ran on to the guard and
   // the LOCKUP card: caught 39 times from KID_START=bay:pa)
@@ -823,6 +827,7 @@ while (now() < MAX_S) {
         still = pos === prev ? still + 1 : 0;
         prev = pos;
       }
+      if (!got && process.env.KID_DEBUG) console.log("  debug-short", await page.evaluate(() => { const n = window.__ss.op; return JSON.stringify({ sq: [n.sq.x, n.sq.y], mo: [n.mo.x, n.mo.y, n.moPose, !!n.mo.walking], walkTo: n.walkTo, solids: window.__ss.solids().map((b) => [b.id || "", Math.round(b.x0), Math.round(b.y0), Math.round(b.x1), Math.round(b.y1)]), phys: window.SSQ.physicsNow ? window.SSQ.physicsNow() : null }); }));
       if (!got) (seen.blocked.add(`${s.scene}: a tap on "${p.verb} · ${p.cap}" at ${p.x},${p.y} leaves Squatch at ${s2.x},${s2.y}`), say(s2, "STOPPED SHORT of " + p.verb + " · " + p.cap));
       continue;
     }
