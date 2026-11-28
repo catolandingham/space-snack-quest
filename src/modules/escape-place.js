@@ -258,7 +258,12 @@ export const MOPOFF = Object.freeze({
     Object.freeze({ at: 34, id: "robot-beard" }),
     Object.freeze({ at: 40, id: "robot-corners" }),
   ]),
-  board: Object.freeze({ x0: 640, y0: 14, x1: 944, y1: 128 }), // the two bars, on the bay's back wall (top right)
+  // the two bars, on the bay's back wall (top right), below the goal chip so the two never overlap (Brian, 2026-11-28: "the yellow words at the top ... have a little bit of strange overlap")
+  board: Object.freeze({ x0: 640, y0: 66, x1: 944, y1: 180 }),
+  // the painted line is a wall for Mops while the contest runs (Brian, 2026-11-28: he "tried to go over and clean the robot side and didn't do anything"); the buzzer lifts it
+  wall: Object.freeze({ x0: 467, x1: 473, y0: 300, y1: 640 }),
+  fade: 0.5, // seconds the sides' words and the two bars take to fade out at the buzzer
+  exit: Object.freeze({ x: 28, y: 336, dur: 2.6 }), // the robots roll out through the bay's left door after the talk
   robotSparkle: 0.3, // the robots' side never sparkles more than this
   goatFast: 0.3, // the goat's FAST bar creeps: at most this, all clean
   hold: 2.0, // the picture holds on the two sides after the buzzer

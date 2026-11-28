@@ -177,16 +177,21 @@ export function drawMopFloor(ctx, floor, st, t) {
   drawBoxes(ctx, st.ct >= MOPOFF.boxes.at, t);
   // the painted line, growing down the floor as the robot paints it
   ctx.save();
-  ctx.strokeStyle = GOLD;
-  ctx.lineWidth = 8;
+  // pushing against it: the line flashes white (st.flash 1 to 0)
+  ctx.strokeStyle = st.flash > 0 ? "#ffffff" : GOLD;
+  ctx.lineWidth = 8 + (st.flash > 0 ? 6 * st.flash : 0);
   ctx.beginPath();
   ctx.moveTo(L, F.y0);
   ctx.lineTo(L, F.y0 + (F.y1 - F.y0) * paint);
   ctx.stroke();
   ctx.restore();
-  if (paint >= 1) {
+  // the side words fade out at the buzzer (st.fade: 1 to 0), before the talk (Brian, 2026-11-28)
+  if (paint >= 1 && (st.fade == null || st.fade > 0)) {
+    ctx.save();
+    ctx.globalAlpha = st.fade == null ? 1 : st.fade;
     floorWords(ctx, escapeWords("floor-robot"), L - 110, F.y1 - 6);
     floorWords(ctx, escapeWords("floor-goat"), (MOPOFF.goat.x0 + MOPOFF.goat.x1) / 2 + 6, F.y1 - 8);
+    ctx.restore();
   }
   // the goat side's dirt (sticky cells darker), and its sparkles
   for (const c of goatCells()) {
@@ -202,7 +207,7 @@ export function drawMopFloor(ctx, floor, st, t) {
     ctx.restore();
   }
   drawSparkles(ctx, floor, t);
-  return { clean: goatClean(floor), boxesDown: st.ct >= MOPOFF.boxes.at };
+  return { clean: goatClean(floor), boxesDown: st.ct >= MOPOFF.boxes.at, words: paint >= 1 && (st.fade == null ? 1 : st.fade) > 0 };
 }
 function floorWords(ctx, s, x, y) {
   ctx.save();
@@ -236,9 +241,10 @@ function drawBoxes(ctx, down, t) {
   else [[-50, 0.4], [0, -0.2], [56, 1.3]].forEach(([dx, a], i) => box(B.x + dx, B.y + i * 8, a));
 }
 /** The two bars on the bay's back wall: FAST and SPARKLE, the robots' (grey) over the goat's (gold). */
-export function drawBars(ctx, b) {
+export function drawBars(ctx, b, alpha = 1) {
   const B = MOPOFF.board;
   ctx.save();
+  ctx.globalAlpha = alpha;
   ctx.fillStyle = "rgba(30,36,48,.88)";
   ctx.strokeStyle = "#ffffff";
   ctx.lineWidth = 3;
@@ -249,7 +255,8 @@ export function drawBars(ctx, b) {
   const rows = [["bar-fast", b.fast], ["bar-sparkle", b.sparkle]];
   rows.forEach(([id, [robots, goat]], i) => {
     const y = B.y0 + 16 + i * 52;
-    ctx.font = "900 22px system-ui, -apple-system, sans-serif";
+    // (18 px: SPARKLE ran into its bars at 22)
+    ctx.font = "900 18px system-ui, -apple-system, sans-serif";
     ctx.textAlign = "left";
     ctx.fillStyle = "#ffffff";
     ctx.fillText(escapeWords(id), B.x0 + 12, y + 18);
@@ -410,4 +417,14 @@ export function markPatch(ctx, p, t) {
   ctx.ellipse(p.x, p.y, 40, 18, 0, 0, TAU);
   ctx.stroke();
   ctx.restore();
+}
+
+/** Where each of the three robots is while they roll out through the left door after the talk: from where they stood, one after another. */
+export function robotsExit(from, k) {
+  const X = MOPOFF.exit;
+  return from.map((b, i) => {
+    const u = Math.max(0, Math.min(1, (k * (1 + 0.3 * 2) - i * 0.3) / 1)),
+      e = u * u * (3 - 2 * u);
+    return { x: b.x + (X.x - b.x) * e, y: b.y + (X.y - b.y) * e, f: -1, gone: u >= 1 };
+  });
 }

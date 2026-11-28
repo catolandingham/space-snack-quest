@@ -54,7 +54,7 @@ import { drawBayVentPull } from "./vent-pull.js";
 import { storyHeart } from "./mops-hearts.js";
 import { escapeWords } from "./escape-lines.js";
 import { OFFICE_CODE, BAY_DAY, BAY_NIGHT, ES_HOME, ES_BAY, ROBOT_SIGHT, VENT_ROOM, VENT_TUNNEL, ES_HALLWAY, KEYPAD, keyAt, OFFICE, SITE, ES_BAR, SNACKS, ES_PACE, WEEK, MOP_CALM, MOPOFF, NEWS, ROUTE_HOME, ROUTE_VENT, ROUTE_OFFICE, ROUTE_BAR, ROUTE_HOME_NIGHT, HALL_GUEST, PLAQUE, FOLLOW, ES_DOORS } from "./escape-place.js";
-import { freshFloor, goatCells, beardAt, mopCalm, mopGoat, goatClean, wheelsAcross, starFor, bars, robotsAt, drawCalmFloor, drawMopFloor, drawBars, drawStarCloseup, markPatch, drawScrub, drawBucketSuds } from "./escape-mopoff.js";
+import { freshFloor, goatCells, beardAt, mopCalm, mopGoat, goatClean, wheelsAcross, starFor, bars, robotsAt, drawCalmFloor, drawMopFloor, drawBars, robotsExit, drawStarCloseup, markPatch, drawScrub, drawBucketSuds } from "./escape-mopoff.js";
 import { drawMopBucketBack, drawMopBucketFront } from "./mop-bucket.js";
 import { doorAt, doorTo, markDoor, freshTrail, followStep } from "./escape-doors.js";
 import { drawWeek, drawStampTouch, drawPlan, drawGulpSweat } from "./escape-home-art.js";
@@ -327,6 +327,8 @@ export function createEscape(bridge) {
     const e = E(),
       m = e.pos("mops");
     l.ct += dt;
+    // (the painted line is a wall: pushing on it flashes it and nudges him back; Brian, 2026-11-28)
+    if (m.x <= MOPOFF.wall.x1 + WALL_REACH && e.time() - (l.bumpAt || -9) > 0.5) ((l.bumpAt = e.time()), e.place("mops", m.x + 4, m.y), sfx("bleep"));
     moMoving && mopGoat(l.floor, beardAt(m.x, m.y, m.f), e.time());
     if (!l.floor.wheelsDone && l.ct >= MOPOFF.wheels.at) (wheelsAcross(l.floor), sfx("bleep"));
     const next = MOPOFF.taunts[l.taunt];
@@ -338,6 +340,7 @@ export function createEscape(bridge) {
     const clean = goatClean(l.floor);
     if (l.ct >= MOPOFF.goatTime || clean.all) buzzer(clean);
   }
+  const WALL_REACH = 22; // how close his body gets to the line's wall before it counts as a push
   const STAR_CARD = false; // q: 130
   // q: 131. true: the robot hears "Isfred" as "is Fred" (option A); false: Mops just says "Must be Isfred. The manager."
   const ISFRED_JOKE = true;
@@ -345,7 +348,7 @@ export function createEscape(bridge) {
     const e = E();
     busy();
     sfx("bzzt");
-    go("buzzer", { star: STAR_CARD ? starFor(clean) : "", clean: +clean.k.toFixed(2), talker: 1 });
+    go("buzzer", { star: STAR_CARD ? starFor(clean) : "", clean: +clean.k.toFixed(2), talker: 1, buzzAt: e.time() });
     e.queue([
       wait(MOPOFF.hold),
       ...sayParts("robot", "robot-time"),
@@ -389,7 +392,7 @@ export function createEscape(bridge) {
   // ---------- beat 44d: walk home (the player is still Mops) ----------
   function walkHome() {
     const e = E();
-    go("homeward", { bots: "gone" });
+    go("homeward", { bots: "gone", homeAt: e.time() });
     e.queue([...sayParts("mops", "mops-right"), ...sayParts("mops", "mops-tell"), e.run(() => (go("walkhome", { route: "home" }), control("chip-home")))]);
   }
   // Through a doorway (escape-doors.js): into the next room, the walker at the door's place, his follower behind him.
@@ -1455,6 +1458,11 @@ export function createEscape(bridge) {
     }
     if (l.step === "buzzer" || l.step === "star") return robotsAt(M.robotsDone);
     if (l.step === "news") return [...NEWS.bots, wait[2]];
+    // after the talk they stay where they stood, then roll out through the bay's left door (Brian, 2026-11-28: "all the robots and stuff disappear")
+    if (l.step === "homeward") {
+      const out = robotsExit([...NEWS.bots, wait[2]], Math.min(1, (e.time() - l.homeAt) / MOPOFF.exit.dur));
+      return out.every((b) => b.gone) ? [] : out;
+    }
     return [];
   }
   function drawBay(ctx, l) {
@@ -1489,12 +1497,14 @@ export function createEscape(bridge) {
       out.floor = drawCalmFloor(ctx, l.floor, t);
       const next = MOP_CALM.patches.find((_, i) => !l.floor.calm[i]);
       next && e.get("ctrl") && !e.current() && markPatch(ctx, next, t);
-    } else if (l.floor && ["sides", "mopoff", "buzzer", "star", "news"].includes(l.step)) {
-      out.floor = drawMopFloor(ctx, l.floor, { ct: l.step === "sides" ? 0 : l.ct, paint: l.paint }, t);
-      ["mopoff", "buzzer"].includes(l.step) && (out.bars = drawBars(ctx, bars(l.floor, l.ct)));
+    } else if (l.floor && !night && ["sides", "mopoff", "buzzer", "star", "news", "homeward", "walkhome"].includes(l.step)) {
+      // the floor stays as the buzzer left it until he leaves the bay (Brian, 2026-11-28: "all their mess disappears, which is a bit odd")
+      const fade = l.step === "buzzer" || l.step === "star" || l.step === "news" || l.step === "homeward" || l.step === "walkhome" ? Math.max(0, 1 - (t - (l.buzzAt == null ? t - 9 : l.buzzAt)) / MOPOFF.fade) : 1;
+      out.floor = drawMopFloor(ctx, l.floor, { ct: l.step === "sides" ? 0 : l.ct, paint: l.paint, fade, flash: Math.max(0, 1 - (t - (l.bumpAt || -9)) / 0.35) }, t);
+      ["mopoff", "buzzer"].includes(l.step) && fade > 0 && (out.bars = drawBars(ctx, bars(l.floor, l.ct), fade));
     }
     // (round 7, r5 10:24: his bucket beside his side, suds in it, and soap swishes under his beard as he scrubs)
-    if (l.floor && ["mopin", "mop", "sides", "mopoff", "buzzer", "news"].includes(l.step)) {
+    if (l.floor && !night && ["mopin", "mop", "sides", "mopoff", "buzzer", "news", "homeward", "walkhome"].includes(l.step)) {
       const Bk = MOPOFF.bucket;
       drawMopBucketBack(ctx, Bk.cx, Bk.floor, Bk.k);
       drawMopBucketFront(ctx, Bk.cx, Bk.floor, Bk.k, { water: true });
@@ -2003,7 +2013,7 @@ export function createEscape(bridge) {
         return [...LUNCH_SOLIDS.map((b) => ({ ...b })), ...guest];
       }
       // (by day there is no ship, so no walkway: 44 draws the bay without its ramp)
-      if (r === "hangar") return BAY_SOLIDS.filter((b) => b.id !== "walkway" || E().get("ch1Night")).map((b) => ({ ...b }));
+      if (r === "hangar") return [...BAY_SOLIDS.filter((b) => b.id !== "walkway" || E().get("ch1Night")).map((b) => ({ ...b })), ...(l && l.step === "mopoff" ? [{ ...MOPOFF.wall }] : [])];
       return r === "office" ? OFFICE.solids.map((b) => ({ ...b })) : [];
     },
     /** Tests: the code, the places. */
