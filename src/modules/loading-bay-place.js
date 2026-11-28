@@ -59,6 +59,8 @@ export const BAY_SPOTS = Object.freeze({
   // beats 30 to 35: Mops waits here, in the open near the bin (he is the janitor)
   mopsWatch: Object.freeze({ x: 250, y: 474 }),
   isfred: Object.freeze({ x: 386, y: 452 }),
+  // 31 (round 9, fix 79 b): a tourist with a camera stands behind Isfred to snap the beard. A PLACEHOLDER.
+  tourist: Object.freeze({ x: 440, y: 432 }),
   // the three workers (the first one in furthest in)
   // the three workers stand in front of the three robots (each hands his tool to the robot above him)
   workers: Object.freeze([Object.freeze({ x: 520, y: 544, name: "Dot" }), Object.freeze({ x: 580, y: 544, name: "Bob" }), Object.freeze({ x: 640, y: 544, name: "Lou" })]),
