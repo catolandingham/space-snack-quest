@@ -560,8 +560,9 @@ export function pushOut(who, at, solids) {
       moUp = !["hidden", "sleep"].includes(engine.get("moPose"));
     const other = who === "sq" ? moUp && engine.pos("mops") : sqUp && engine.pos("sq");
     if (sqUp && moUp && other && other.x > 20 && other.x < 1000 && keepApart(at, other) && insideAny(solids, at.x, at.y)) {
-      // (pushed off him into a thing: back to where he last stood clear)
-      from && ((at.x = from.x), (at.y = from.y));
+      // (pushed off him into a thing: back to where he last stood clear, or out of it the nearest way)
+      const p = from || nearestOut(solids, at);
+      p && ((at.x = p.x), (at.y = p.y));
     }
   }
   insideAny(solids, at.x, at.y) || lastClear.set(who, { room, x: at.x, y: at.y });

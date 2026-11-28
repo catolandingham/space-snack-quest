@@ -1428,10 +1428,11 @@ export function createEscape(bridge) {
   // The slip in his paw, in the rooms the older program draws him in, right after him in the room's back-to-front list
   // (room-model.js addDepthSource; round 9, Brian's photo of "Squatch: hide the pink slip": Squatch behind Mops, the slip
   // he holds drawn over Mops).
+  const HELD_ROOMS = ["closet", "passage"];
   function slipHeld(room, ctx) {
     const l = L(),
       e = E();
-    if (!l || !ctx || room === "hangar" || room === "duct" || (room === "closet" && l.step === "bed") || e.get("sqPose") !== "stand") return [];
+    if (!l || !ctx || !HELD_ROOMS.includes(room) || (room === "closet" && l.step === "bed") || e.get("sqPose") !== "stand") return [];
     if (l.slip !== "paw" || l.cu) return [];
     const s = e.pos("sq");
     return [{ y: s.y + HELD, d: () => pawSlip(ctx, l, s, sqScale(room)) }];
@@ -1651,7 +1652,9 @@ export function createEscape(bridge) {
     // home: the brochure on the wall (in his paw from 45a to 46); his crate bed's stamp (the home picture's layer, crate-stamp.js)
     room === "closet" && l.brochure !== "paw" && l.brochure !== "up" && drawPinnedBrochure(ctx, ES_HOME.brochure);
     room === "closet" && (drew.stamp = drawStampTouch(ctx, l.touchAt >= 0));
-    // (the slip in his paw is in the room's back-to-front list with him: slipHeld, round 9)
+    // the slip in his paw: in the rooms whose people are drawn in one back-to-front list it is in that list with him
+    // (slipHeld, round 9); in the others (the office, the hall) over the room, as before
+    !HELD_ROOMS.includes(room) && pawSlip(ctx, l, s, sqScale(room));
     if (room === "passage" && l.door) drawDoorOpen(ctx);
     // 50: the sign on the office door; 51: the office's things, his stars after the spin, the passing light, his eyes
     // under the desk
