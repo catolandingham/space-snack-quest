@@ -40,6 +40,7 @@ import { snackWord } from "./snack-name.js";
 import { drawStationStamp, crateStampDrawn, setCrayonSource } from "./crate-stamp.js";
 import { setCameraSource, cameraUpFrom, cameraLayerDrawn } from "./bay-camera.js";
 import { cakeChartDrawn } from "./cake-chart.js";
+import { drawRestartRing } from "./restart-ring.js";
 import { ventPullForPicture, ventPullDrawn } from "./vent-pull.js";
 import { duckHolds } from "./duck-hold.js";
 import { setRoomEngine, roomWaypoint, walkerSolids, freeSpot, homeDepthItems, homeDepthDrawn, physicsNow, physicsLog, clearPhysicsLog, HOME_BASELINES, afterMove } from "./room-model.js";
@@ -314,6 +315,8 @@ export function createBridge() {
     crateStampDrawn,
     /** Tests: the bay camera's layer (round 7, q: 123): how many pictures had it, and the last one's id. */
     cameraLayerDrawn,
+    /** The HUD calls this each frame: the ring that fills around the ↺ while it is held (restart-ring.js). */
+    drawRestartRing,
     /** Tests: the crayon chart over his bed, as the home pictures' layer last drew it (cake-chart.js). */
     cakeChartDrawn,
     /** Register a rebuilt beat. Ids are unique; registering one twice is a mistake, so it throws. */

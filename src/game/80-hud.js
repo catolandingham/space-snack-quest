@@ -198,10 +198,8 @@
       (hudShow(hud.stars, n.starOn), hudText(hud.stars, "★ " + n.stars));
       let pop = Math.max(0, 1 - (n.T - starPop.at) / 0.35);
       hud.stars.style.transform = pop > 0 ? "scale(" + (1 + 0.28 * Math.sin(pop * Math.PI)).toFixed(3) + ")" : "";
-      // The ↺ hold shows its progress as a ring filling inside the button.
-      let h = ch2.resetHold,
-        fill = h && h.on ? Math.min(1, h.t / 0.75) : 0;
-      hud.dial.style.background = fill > 0 ? "conic-gradient(#8fdcff " + Math.round(fill * 360) + "deg, #fffaf0 0deg)" : "#fffaf0";
+      // The ↺ hold shows its progress as a ring around the button (restart-ring.js; Brian, 2026-11-28).
+      window.SSQ && window.SSQ.drawRestartRing(hud.reset, ch2.resetHold, 1 / 60);
       // Who: two faces where both characters are playable now (a tap on the other face switches), and no face at
       // all where no switch is possible (Brian 19a, 2026-11-23: "That doesn't do anything, the upper right").
       // The first-switch teaching card spotlights the faces, so they show under it too.
