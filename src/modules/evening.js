@@ -38,7 +38,7 @@
  * last one he did (restart()).
  */
 import { BAY_SOLIDS } from "./bay-watch.js";
-import { robotStep, addRobots } from "./room-model.js";
+import { HELD, robotStep, addRobots } from "./room-model.js";
 // the evening's hallway robot's straight roll toward (x, y), looking where it rolls: true there
 function evRollStraight(r, x, y, speed, dt) {
   const d = Math.hypot(x - r.x, y - r.y),
@@ -50,10 +50,9 @@ function evRollStraight(r, x, y, speed, dt) {
   return false;
 }
 import { EV_HALLWAY, EV_BAR, STORM, EV_HOME, HOME_ALONE, EV_BAY, BAY_FURNITURE, BAY_EXTRA, BAY_BOUNDS, BAY_SEARCH, BAY_VENT, EVENING_PACE as P, EVENING_LOOK, nightLook, mopsSleepAt, mopsSleepBox, robotLook } from "./evening-place.js";
-import { drawJupiterStorm, drawStormGlow, drawCounterBin, drawEveningThought, drawGuardiansBox, drawWeekCake, drawIdeaPicture, drawYearsLater, drawVentCrate, BAY_CRATE, BROCHURE_PARTS } from "./evening-pictures.js";
+import { drawJupiterStorm, drawStormGlow, drawCounterBin, drawEveningThought, drawGuardiansBox, drawWeekCake, drawIdeaPicture, drawYearsLater, drawVentCrate, BAY_CRATE } from "./evening-pictures.js";
 import { placeThought } from "./thought-place.js";
-import { drawFamilyStampAt, drawFatLetters, familyStampOnRoom } from "./crate-stamp.js";
-import { FAMILY } from "./snack-name.js";
+import { drawFamilyStampAt, familyStampOnRoom } from "./crate-stamp.js";
 import { HALLWAY_CRAYON, CRAYON_ON_WALL } from "./ganitor.js";
 import { drawNightTint, noteNightPicture, nightDrawn, nightPictureFor } from "./night-look.js";
 import { withCameraLayer } from "./bay-camera.js";
@@ -1874,42 +1873,12 @@ export function createEvening(bridge) {
         ctx.stroke();
       }
       const stamp = drawFamilyStampAt(ctx, T.x, T.y, T.h, { crayon: 0, lit: 0, click: 0 });
-      // the brochure held up beside it, and its cake box's name, magnified, straight under the stamp's letters: the same
-      // fat red letters, one more at the front. Two thin lines run from the box on the brochure out to the big label,
-      // so it reads as that box, close.
+      // the brochure held up beside it. One sign only (round 9 fix 40c, Brian 2026-11-28: two MARS CAKES signs showed at
+      // once, the big wooden one and a white label under it with lines out to the brochure's box): the label is gone.
       drawFurArm(ctx, 330, D.H + 40, Cd.x + Cd.w * 0.8, Cd.y + Cd.h * 0.7, 30);
       drawBrochure(ctx, Cd.x, Cd.y, Cd.w, Cd.h, false, 0, now);
-      const lab = { x0: stamp.patch.x - 12, y0: C.y + C.h + 8, x1: stamp.end + 12, y1: C.y + C.h + 8 + T.h + 22 },
-        bp = BROCHURE_PARTS.box,
-        bx0 = Cd.x + Cd.w * (bp.fx - bp.fw / 2),
-        bx1 = Cd.x + Cd.w * (bp.fx + bp.fw / 2),
-        by0 = Cd.y + Cd.h * (bp.fy - bp.fh / 2);
-      ctx.beginPath();
-      ctx.moveTo(bx0, by0);
-      ctx.lineTo(lab.x0 + 6, lab.y1);
-      ctx.lineTo(lab.x1 - 6, lab.y1);
-      ctx.lineTo(bx1, by0);
-      ctx.closePath();
-      ctx.fillStyle = "rgba(255,250,240,.35)";
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(bx0, by0);
-      ctx.lineTo(lab.x0 + 6, lab.y1 - 4);
-      ctx.moveTo(bx1, by0);
-      ctx.lineTo(lab.x1 - 6, lab.y1 - 4);
-      ctx.strokeStyle = "rgba(34,36,44,.55)";
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.roundRect(lab.x0, lab.y0, lab.x1 - lab.x0, lab.y1 - lab.y0, 6);
-      ctx.fillStyle = "#f6e7c8";
-      ctx.fill();
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = "rgb(34,36,44)";
-      ctx.stroke();
-      drawFatLetters(ctx, FAMILY.NAME, stamp.patch.x, C.y + C.h + 8 + T.h + 8, T.h);
       drawCloseX(ctx, CRATEV.close.x, CRATEV.close.y, CRATEV.close.r);
-      Object.assign(out, { letters: stamp.letters.map((l) => l.c).join(""), paper: FAMILY.NAME, crayon: false });
+      Object.assign(out, { letters: stamp.letters.map((l) => l.c).join(""), paper: "", signs: 1, crayon: false });
     } else if (view.kind === "order" && s.ending) {
       // the don't-send ending: a wordless cutaway (he puts the copies back and sneaks home), years later, the cards
       const g = s.ending,
@@ -2323,6 +2292,27 @@ export function createEvening(bridge) {
     if (s.papers === "both" && s.order === null) drawPawPrint(ctx, x, y, 8 * k);
   }
   // The home room: the brochure (in his paw, held up), the evening light, Mops asleep, the night, him in bed.
+  // Squatch's held things at home, drawn right after him in the room's back-to-front list (room-model.js addDepthSource):
+  // whoever is in front of him (the bed's front, Mops) is drawn over them, as over him.
+  let homeHeldOut = null;
+  function homeHeld(room, ctx) {
+    const s = S(),
+      e = E();
+    homeHeldOut = null;
+    if (!s || !ctx || room !== "closet" || !live() || e.get("sqPose") !== "stand") return [];
+    const sq = e.pos("sq"),
+      k = sqScale("closet"),
+      paw = sqPawAt(sq.x, sq.y, sq.f || 1, k),
+      at = sq.y + HELD,
+      out = [];
+    homeHeldOut = {};
+    s.box === "paw" && out.push({ y: at, d: () => drawGuardiansBox(ctx, sq.x - (sq.f || 1) * 16 * k, sq.y - 26 * k, k * 0.55, 0) });
+    s.box === "open" && out.push({ y: at, d: () => drawGuardiansBox(ctx, paw.x, paw.y + 6, k * 0.7, Math.min(1, s.t0 / P.boxOpen), true) });
+    s.cake >= 0 && out.push({ y: at, d: () => (drawWeekCake(ctx, paw.x, paw.y - 18, 10 * (k / 1.65), s.cake), (homeHeldOut.cake = s.cake)) });
+    s.brochure === "paw" && out.push({ y: at, d: () => (drawBrochure(ctx, paw.x - 15, paw.y - 20, 30, 40, true), (homeHeldOut.inPaw = paw)) });
+    return out;
+  }
+  bridge.addDepthSource && bridge.addDepthSource(homeHeld);
   function drawHome(ctx, s) {
     const e = E(),
       t = e.time(),
@@ -2343,16 +2333,12 @@ export function createEvening(bridge) {
     // the brochure: in his paw, or held up high over his head for Mops to see
     const paw = sqPawAt(sq.x, sq.y, sq.f || 1, k);
     // the Guardians' little box: in his other paw, opening, or put down on the floor; this week's cake, bitten
-    if (s.box === "paw" && e.get("sqPose") === "stand") drawGuardiansBox(ctx, sq.x - (sq.f || 1) * 16 * k, sq.y - 26 * k, k * 0.55, 0);
-    if (s.box === "open" && e.get("sqPose") === "stand") drawGuardiansBox(ctx, paw.x, paw.y + 6, k * 0.7, Math.min(1, s.t0 / P.boxOpen), true);
+    // (what he holds in his paws, the box, the cake and the brochure, is in the room's back-to-front list with him:
+    // homeHeld; round 9, Brian 2026-11-28: "he's got the poster, but it's showing in front of the bed rather than behind it")
+    homeHeldOut && Object.assign(out, homeHeldOut);
     if (s.box === "floor") drawGuardiansBox(ctx, 620, 486, 0.9, 1, false);
-    if (s.cake >= 0 && e.get("sqPose") === "stand") {
-      drawWeekCake(ctx, paw.x, paw.y - 18, 10 * (k / 1.65), s.cake);
-      // the silence where a fizz would be
-      s.cake >= 1 && s.t0 > 0.4 && e.text("...", paw.x + 14, paw.y - 46, 26, "#1e2430", "center", 900);
-      out.cake = s.cake;
-    }
-    if (s.brochure === "paw" && e.get("sqPose") === "stand") (drawBrochure(ctx, paw.x - 15, paw.y - 20, 30, 40, true), (out.inPaw = paw));
+    // the silence where a fizz would be (over the room: words)
+    s.cake >= 1 && s.t0 > 0.4 && e.get("sqPose") === "stand" && e.text("...", paw.x + 14, paw.y - 46, 26, "#1e2430", "center", 900);
     if (s.brochure === "up" && e.get("sqPose") === "stand") {
       // held up high in front of him, big enough for Mops (and a kid on a phone) to see the couple on it
       const u = Math.min(1, s.t0 / 0.3),

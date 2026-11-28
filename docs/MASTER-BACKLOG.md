@@ -4,18 +4,18 @@
 | Lines | Heading |
 | --- | --- |
 | 20–26 | # Master backlog |
-| 27–259 | ## Where main is (Chapter 1 redesign) |
-| 260–274 | ## Register |
-| 275–296 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 297–317 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 318–330 | ## Phase 2 (plan section 4, T13 to T18) |
-| 331–353 | ## Phase 1 (plan section 3, T5 to T12) |
-| 354–367 | ## SS40–SS44 |
-| 368–385 | ## Story rows |
-| 386–404 | ## Reset section |
-| 405–415 | ## Still open |
-| 416–419 | ## Chapter 1 replot, recorded and not built |
-| 420–583 | ## Changelog |
+| 27–262 | ## Where main is (Chapter 1 redesign) |
+| 263–277 | ## Register |
+| 278–299 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 300–320 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 321–333 | ## Phase 2 (plan section 4, T13 to T18) |
+| 334–356 | ## Phase 1 (plan section 3, T5 to T12) |
+| 357–370 | ## SS40–SS44 |
+| 371–388 | ## Story rows |
+| 389–407 | ## Reset section |
+| 408–418 | ## Still open |
+| 419–422 | ## Chapter 1 replot, recorded and not built |
+| 423–586 | ## Changelog |
 <!-- /section-index -->
 # Master backlog
 
@@ -27,6 +27,9 @@
 ## Where main is (Chapter 1 redesign)
 
 2026-11-28 (round 9, group C), draft pull request on `feat/ch1-r9-c` (into `feat/ch1-r9-fixes`), not merged. Built, each with a test: 51 the Mop-Off as a full-screen cutaway with the Power wash rules (`mopoff-game.js`, `tests/mopoff-cutaway.mjs`); 57 and 60 Where to? with six greyed joke places and a NO plus Mops's line for every wrong choice (`tests/site-choices.mjs`); 54 the pink slip bitten, no close-up; 63 LOOK · chart (`tests/chart-look.mjs`); 31 the broom close-up; 53 the Mop-Off on the tape; 16 the bar's yellow goal outline and chip in the party (`tests/party-bar-goal.mjs`). Not started or blocked: 37 (blocked: the speaker sprite and Pillow are not in the repo), the lockup pictures, one Squatch look everywhere, 55, 52, 59, 62, 34, 36, 38, 39, 43, 44, 46, 26, 30, 32 (HANDOFF.md). Docs match main: yes. Not yet played by a person.
+2026-11-28 (round 9, GROUP A, third builder), same pull request (#107). Kid-play day 1 finishes again: a catch after the group photo was taken no longer brings the photo round again (`party-free.js`), and the robot steps out of the photo row and runs home on "run home and hide!". Depth in the rooms that draw their own people: the office (56; the desk and its computer cut out of the locked picture along their own edge and painted over whoever stands behind them, `picture-cutout.js`), the party hall's plants and bar stools (tinted like the room), the bay's lists take the shared depth items. 40b: standing up from a bed pose inside the bed puts his feet on the floor in front of it. 40c: one MARS CAKES sign in the brochure close-up. 48: Squatch's and Mops's bubbles sit close above the speaker's head and off the other's head (`bubble-place.js`). GIVE · lunch's line stays round Mops (Brian: "your call"). Not started: 33 rollout, 24, 50 with the sleepwalker; the bay picture's own things over people. Docs match main: yes. Not yet played by a person.
+
+2026-11-28 (round 9, GROUP A, the shared engine), same pull request (#107). The six failing suites: four tests follow round 9's rules (party-round4 fix 6, ch1-security fix 15's teach card, kitchen fix 25's catch moment, ch1-playthrough fix 33's reach spots and the Guardians line's place); party-flyer fails the same way on clean main (left); kid-play day1 gets 780 s (the party got longer). Outlines from what is drawn (66, 67, 68 and the lunch GIVE line): `drawn-bounds.js`; only real pixels of someone in front cover a line; the crate wipe shows each wipe before the goal moves on. Depth and physics, first part (28, 40a, 58, the push-out side): `room-model.js addDepthSource`, `depthItems`, `pushOut`; the hallway sorts people by feet; the hallway bucket is solid and drawn at its floor line; held things (the lunch bag, the pink slip, the brochure, box and cake at home) with their holder. Not started from GROUP A: the office desk (56), the bed's poses and the double sign (40b, 40c), bubbles (48), the tap rule everywhere (33), Continue and the scene list (24), the late-night obstacles (50) with the sleepwalker on the night bay's plant-to-brochure walk (Brian's fix 2 answer). Docs match main: yes. Not yet played by a person.
 
 2026-11-28 (round 9), draft pull request on `feat/ch1-r9-fixes` (into main), not merged. Brian's round 9 notes (77 numbered fixes, his words in each commit). Built, each with its own test: security walks round the snack counter (`party-hall.js HALL_COUNTER`, `tests/security-paths.mjs`); every vent that is on draws its pull and tugs the costume from the start (`vent-pull.js`); after "They lost you" the party carries on where he hid; a fallen hat can be picked up and nothing re-dresses him by itself; the closet keeps him where he is; the peek shows only the glancer's cone; two kinds of light (`named-glow.js`: yellow only where to act, soft white for what a line names); the band's shout only with its song; the sound button beside ↺; dance stars fly to the count and top speed says "Keep dancing"; a guest's stare in three steps, taught once; the home guard's talk once and 1.5 s later (pin `home-search-delay`); hint tiles; the conga join spot; the octopus tires and "Escaped!"; the flashback's door frame; the ↺ hold ring; the home beam catches and a catch moment before every lockup card; guards always carry a flashlight; the tape is Mops's hoof; ducked at the counter he holds still; the reach-and-tap rule as a mini test in the lunch sneak (`act-spot.js`); one tap lifts the photo; the Guardians exchange and "Go to bed."; the put-back ending cleaned; Mop-Off line is a wall, labels fade, robots and mess stay; no eyes in the vent grate. Held for Brian: the plant-to-brochure walk (his 125 A keeps the night robots asleep), the bar after the photo (P6 has no outlines), the speaker waves (painted into the locked hall picture), a lingering heart (not reproduced). Not started: the rest of the list, in HANDOFF.md. Docs match main: yes. Not yet played by a person.
 

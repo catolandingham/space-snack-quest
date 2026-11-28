@@ -13,6 +13,7 @@ import { HALL, SPOTS } from "./party-hall.js";
 import { ALARM } from "./party-alarm.js";
 import { drawAlarmCloseUp } from "./party-art.js";
 import { openFullScreen, closeFullScreen } from "./fullscreen.js";
+import { BED_OUT } from "./room-model.js";
 
 /**
  * `h`: { E, P, sq, chip, control, startScene (id), picture, homeRoom, pace, firstAlarm: { seen }, afterAlarm (),
@@ -113,8 +114,10 @@ export function createCapture(h) {
     // room, and it forces him to go back to the party and then pushes him back into the room").
     // (he steps out from under the bed the way he went in, so he is not left standing behind it)
     e.walkOff();
-    if (scene === "P4" && p.flyer === "paw") return e.queue([e.until((dt) => e.step("sq", h.homeRoom.bed.x + 100, h.homeRoom.bed.y + 40, h.pace.walk, dt)), e.run(() => h.flyerHome())]);
+    // (out on the floor in front of the bed, room-model.js outOfBed; he steps along its front, never back into it)
+    if (scene === "P4" && p.flyer === "paw") return e.queue([e.until((dt) => e.step("sq", h.homeRoom.bed.x + 100, BED_OUT.front, h.pace.walk, dt)), e.run(() => h.flyerHome())]);
     e.queue([
+      e.until((dt) => e.step("sq", h.homeRoom.bed.x + 100, BED_OUT.front, h.pace.walk, dt)),
       e.until((dt) => e.step("sq", h.homeRoom.doorIn.x, h.homeRoom.doorIn.y, h.pace.walk, dt)),
       e.run(() => {
         e.set("sqPose", "hidden");

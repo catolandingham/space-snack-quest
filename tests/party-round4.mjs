@@ -40,6 +40,8 @@ const L = (id) => lines.partyLine(id);
 async function open(beat) {
   const o = await g.open("?beat=" + beat, PHONE);
   await sleep(1400);
+  // the stare's teach card (shown once, fix 15) is checked in tests/party-stare.mjs; here it counts as already shown
+  await o.page.evaluate(() => (window.__ss.op.taught = new Set(["party-stare"])));
   return o;
 }
 const st = (page) =>
@@ -189,16 +191,14 @@ g.check("the card's things are the dance, the photo, the snacks, the conga and t
   s = await until(page, (q) => q.mo.pose === "hidden", 8000, async (q) => q.cur === "bub" && (await next(page)));
   g.check("with no words, Mops heads back out to work through the door (Squatch still under the bed till then)", !!s && s.now.pose === "bed" && s.cur !== "bub", s && [s.now.pose, s.mo]);
   await still(page, "r4-back-mops-goes-to-work");
-  // out from under the bed, to his closet, the piece he lost goes back on
-  s = await until(page, (q) => q.wardrobe === "open", 12000);
-  g.check("he comes out and goes to his closet (it opens), the lost piece still off", !!s && s.sqPose === "stand" && s.now.gone.length === 1, s && [s.sqPose, s.now.gone]);
-  const lyingBefore = await page.evaluate(() => window.__ss.op.ch1PartyNow.fallen.length);
-  s = await until(page, (q) => q.now.gone.length === 0, 4000);
+  // (Brian 2026-11-28, fix 6: nothing re-dresses him by itself; a piece that fell stays off, lying glowing in the hall, until he picks it up)
+  s = await until(page, (q) => q.sqPose === "stand" && q.now.pose === "stand", 12000);
+  await sleep(1500);
+  s = await st(page);
+  g.check("he comes out from under the bed and does not stop at his closet (it stays shut): the lost piece is still off", !!s && s.wardrobe !== "open" && s.now.gone.length === 1, s && [s.wardrobe, s.now.gone]);
   const lying = await page.evaluate(() => window.__ss.op.ch1PartyNow.fallen.length);
-  g.check("once the piece is back on him it no longer lies on the hall's floor (it did until then)", lyingBefore === 1 && lying === 0, [lyingBefore, lying]);
-  await sleep(60);
-  await still(page, "r4-back-disguise-back-on");
-  g.check("he is seen putting his disguise back on: the piece pops back on him at the closet", !!s && s.wardrobe === "open" && !s.now.fur, s && [s.wardrobe, s.now.fur]);
+  g.check("the piece he lost still lies on the hall's floor, to pick up", lying === 1, lying);
+  await still(page, "r4-back-disguise-still-off");
   g.check("Mops has gone (he is nowhere in the room), and \"They lost you.\" was not said (Mops sent the guard off)", (s.mo.pose === "hidden" || s.mo.x > 960 || s.mo.x < 0) && s.note === 0, [s.mo, s.note]);
   // out through his door, and the party goes on
   await page.evaluate(() => {
@@ -208,7 +208,7 @@ g.check("the card's things are the dance, the photo, the snacks, the conga and t
   s = await until(page, (q) => q.now && q.now.scene === "P6" && q.ctrl, 15000);
   const jumps = await page.evaluate(() => { clearInterval(window.__wT); const w = window.__w; let n = 0; for (let i = 1; i < w.length; i++) w[i][0] === w[i - 1][0] && Math.hypot(w[i][1] - w[i - 1][1], w[i][2] - w[i - 1][2]) > 60 && n++; return n; });
   g.check("he walks back out through his door (a walk, no jump) into the party, with control", !!s && s.room === "hall" && s.walks.slice(-3).join(",").includes("edge:closet") && jumps === 0, s && [s.room, s.walks.slice(-3), jumps]);
-  g.check("the party carries on from where it was: the same song and clock, the band playing, his disguise whole", !!s && s.now.song === 1 && s.now.songT >= 10 && s.now.songT < 40 && s.now.sound.song === 1 && !s.now.fur && !s.now.alarm, s && [s.now.song, s.now.songT, s.now.sound.song]);
+  g.check("the party carries on from where it was: the same song and clock, the band playing, the lost piece still off", !!s && s.now.song === 1 && s.now.songT >= 10 && s.now.songT < 40 && s.now.sound.song === 1 && s.now.gone.length === 1 && !s.now.alarm, s && [s.now.song, s.now.songT, s.now.sound.song, s.now.gone]);
   await sleep(600);
   await still(page, "r4-back-at-the-party");
   // a later alarm brings the same card, now with what he has found since

@@ -712,7 +712,8 @@ await page.evaluate(() => {
   ss.ch2.phase = "g4"; ss.ch2.sec = null; ss.ch2.jar = 30; ss.ch2.reg = 12; ss.ch2.has = "coins";
 });
 let counterCap = null;
-for (let i = 0; i < 60; i++) {
+// (the catch moment, about 1.2 s, plays before the LOCKUP card: Brian 2026-11-28, fix 25)
+for (let i = 0; i < 100; i++) {
   await sleep(100);
   counterCap = await page.evaluate(() => {
     const cur = window.__ss.op.cur;

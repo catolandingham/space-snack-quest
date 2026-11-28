@@ -36,7 +36,7 @@
  * and the tests can read it. Everything in the hall is drawn by party-draw.js on the locked picture (the view is
  * built in party-view.js); the capture rule's hooks are in party-capture.js.
  */
-import { hallTugDrawn, hallStareTuft } from "./party-draw.js";
+import { hallTugDrawn, hallStareTuft, hallDepthNow } from "./party-draw.js";
 import { partyLine } from "./party-lines.js";
 import { HALL, SPOTS, CAST, GLANCE, GLANCE_TIMES, HALL_PICTURE, HALL_SOLIDS, HALLWAY_LANE, DANCE_SPOT, HALL_SPEAKER, BANNER, HOME_ROOM, HALL_DOOR, HALL_DOOR_OPENING, inHallDoorway, SNACK_SPOT, FLYER, PYRAMID, BAND_AIM, P4_SWEEP, sweepAngle } from "./party-hall.js";
 export { HOME_ROOM };
@@ -1033,6 +1033,10 @@ export function createParty(bridge) {
     roomPicture() {
       return live() && E().room() === "hall" ? picture : null;
     },
+    /** Tests (bed-out.mjs): the come-out from under the bed after the hall has calmed (party-capture.js). */
+    comeOutFromBed() {
+      return !!live() && (capture.calmFromHome(), true);
+    },
     /** True while this beat draws the room on screen (the hall). */
     ownsRoom() {
       return !!live() && E().room() === "hall";
@@ -1041,7 +1045,7 @@ export function createParty(bridge) {
     now() {
       const p = live();
       if (!p) return null;
-      const out = { isfred: { x: Math.round(p.isfred.x), y: Math.round(p.isfred.y), walking: !!p.isfred.walking, bend: p.isfred.bend || 0 }, flyerGlow: !!p.flyerGlow, bannerGlow: p.glow || 0, bandState: p.bandOff ? "off" : p.bandAt && p.bandAt.some((b) => b.walk) ? "walking" : "on", bandPlaying: !!p.band, bandAt: p.bandAt ? p.bandAt.map((b) => ({ x: Math.round(b.x), y: Math.round(b.y) })) : null, grab: p.grab == null ? null : p.grab, put: p.put == null ? null : p.put, scene: p.scene, phase: p.phase, pose: p.pose, alarm: p.alarm ? p.alarm.phase : "", seenBy: seenByNow(p), glance: p.scene === "P2" ? glancePhase(p).phase : "", outfit: { ...p.outfit }, flyer: p.flyer, tufts: ventTufts(p), tug: hallTugDrawn(), stareTuft: hallStareTuft(), eyes: p.pose === "hidden" ? eyesAt(p, 0) : null, lost: !!p.lost, sound: sound.debug() };
+      const out = { isfred: { x: Math.round(p.isfred.x), y: Math.round(p.isfred.y), walking: !!p.isfred.walking, bend: p.isfred.bend || 0 }, flyerGlow: !!p.flyerGlow, bannerGlow: p.glow || 0, bandState: p.bandOff ? "off" : p.bandAt && p.bandAt.some((b) => b.walk) ? "walking" : "on", bandPlaying: !!p.band, bandAt: p.bandAt ? p.bandAt.map((b) => ({ x: Math.round(b.x), y: Math.round(b.y) })) : null, grab: p.grab == null ? null : p.grab, put: p.put == null ? null : p.put, scene: p.scene, phase: p.phase, pose: p.pose, alarm: p.alarm ? p.alarm.phase : "", seenBy: seenByNow(p), glance: p.scene === "P2" ? glancePhase(p).phase : "", outfit: { ...p.outfit }, flyer: p.flyer, tufts: ventTufts(p), tug: hallTugDrawn(), stareTuft: hallStareTuft(), hallDepth: hallDepthNow(), eyes: p.pose === "hidden" ? eyesAt(p, 0) : null, lost: !!p.lost, sound: sound.debug() };
       const cl = p.clean || p.truthPick ? { clean: cleanup.state(p), truthPick: p.truthPick || "", truthOpen: !!p.truth, holdUp: p.holdUp ? p.holdUp.kind : "", keptPhoto: p.keptPhoto || "", player: E().player() } : {};
       return late(p) ? { ...out, ...lateState(p, { scale: E().hallSizes().squatch, guardTall: views.homeGuardHeight() }), ...cl } : out;
     },

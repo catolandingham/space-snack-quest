@@ -54,6 +54,8 @@ import { cutawaySteps, LUNCH_EAT } from "./cutaway.js";
 import { footfall } from "./footfalls.js";
 import { adultPxFor } from "./room-sizes.js";
 import { drawGanitorWall, GANITOR_POSTER } from "./ganitor.js";
+import { drawnBoxKept, strokeBehindPeople } from "./drawn-bounds.js";
+import { HELD, FLOOR } from "./room-model.js";
 import { actSpot, bodyWidth, inReach, nearestFirst, drawReachPulse, reachTap, reachWalkTick } from "./act-spot.js";
 
 export const LUNCH_ID = "ch1-lunch";
@@ -692,9 +694,20 @@ export function createLunchSneak(bridge) {
   // the hiding places, the nearer first (where their reaches meet, the nearer one's button)
   const hidePlaces = () => nearestFirst([plantSpot(), crateSpot()], E().pos("sq"));
   // Mops in the hallway, the GIVE · lunch goal (the dashed line round him and its reach are the one box)
+  // (round 9: the box of Mops as he is really drawn this frame, drawn-bounds.js; it was a typed box 15 px to his right,
+  // and its line cut across his face: Brian 2026-11-28, "outline doesn't seem correctly placed? We really need to fix this")
   const mopsBox = () => {
-    const mo = E().pos("mops");
-    return { x0: mo.x - 40, x1: mo.x + 40, y0: mo.y - adultPxFor("passage") * 1.05, y1: mo.y + 4 };
+    const e = E(),
+      mo = e.pos("mops"),
+      tall = adultPxFor("passage") * 1.6,
+      near = { x0: mo.x - tall, x1: mo.x + tall, y0: mo.y - tall * 1.2, y1: mo.y + 20 },
+      typed = { x0: mo.x - 40, x1: mo.x + 40, y0: mo.y - adultPxFor("passage") * 1.05, y1: mo.y + 4 };
+    if (!e.drawMopsOn) return typed;
+    // (measured once per size and facing, standing at a fixed place, then moved to where he is: no canvas read per frame)
+    const at = { x: 480, y: 470 },
+      k = sqScale() * 1.15,
+      b = drawnBoxKept(["lu-mops", k.toFixed(3), mo.f || 1].join(","), (c) => e.drawMopsOn(c, at.x, at.y, k, { f: mo.f || 1 }), { x0: near.x0 - mo.x + at.x, x1: near.x1 - mo.x + at.x, y0: near.y0 - mo.y + at.y, y1: near.y1 - mo.y + at.y });
+    return b ? { x0: b.x0 - at.x + mo.x, x1: b.x1 - at.x + mo.x, y0: b.y0 - at.y + mo.y, y1: Math.max(b.y1 - at.y + mo.y, mo.y + 4) } : typed;
   };
   // The hallway doorway: walk-through, no button (Brian #47). Its place is in the opening (tick takes him through).
   const doorSpot = () => spot("lu-door", "", { x: LUNCH_PLACES.door.walkTo.x, y: LUNCH_PLACES.door.walkTo.y, r: 24 }, LUNCH_PLACES.door.box, null);
@@ -850,6 +863,58 @@ export function createLunchSneak(bridge) {
     ctx.restore();
   }
 
+  // The hallway's things in the room's one back-to-front list (room-model.js addDepthSource; round 9, Brian 2026-11-28:
+  // "when he walks by the bucket in the hallway, it's all of a sudden looks like the bucket's floating in space", and the
+  // spill's edges stopped in straight lines either side of him): the wet streaks on the floor under everyone, his bucket
+  // at its floor line, the lunch bag with whoever holds it (right after him, before anyone in front of him).
+  let hallDrawn = { things: [] };
+  function hallDepth(room, ctx) {
+    const l = live(),
+      e = E();
+    hallDrawn = { things: [] };
+    if (!l || room !== "passage" || !ctx) return [];
+    const k = sqScale(),
+      s = e.pos("sq"),
+      mo = e.pos("mops"),
+      B = HALLWAY_SPOTS.bucket,
+      bagK = (BAG_IN_HALL * k) / 1.65,
+      out = [];
+    (l.wet || []).length && out.push({ y: FLOOR, d: () => (drawWetStreaks(ctx, l.wet, []), hallDrawn.things.push("wet")) });
+    const m = l.mops,
+      t = e.time();
+    if (m) {
+      const sc = mopsScale(),
+        c = e.coneSize(),
+        eye = { x: m.x + Math.sign(m.f) * MOPS_EYE.x * sc * Math.abs(m.f), y: m.y + MOPS_EYE.y * sc };
+      out.push({
+        y: m.y,
+        d: () => {
+          // his cone: where he looks while he looks round; full of hearts once he faces Squatch (never "?" or "!")
+          if (!m.mop && m.hearts >= 0) drawHeartCone(ctx, eye.x, eye.y, Math.PI, c.half, c.len, t, Math.min(1, (t - m.hearts) / 0.4));
+          else if (!m.mop) drawLookCone(ctx, eye.x, eye.y, m.look, c.half, c.len);
+          e.drawMopsOn(ctx, m.x, m.y, sc, { f: m.f, walk: m.mop ? t * 6 : 0, headDrop: m.mop ? 6 : m.head, sweep: m.mop ? Math.sin(t * 6) * 4 : 0 });
+        },
+      });
+    }
+    out.push({ y: B.floor, d: () => (drawMopBucketBack(ctx, B.cx, B.floor, B.k), (hallDrawn.bucket = drawMopBucketFront(ctx, B.cx, B.floor, B.k, { water: true })), hallDrawn.things.push("bucket")) });
+    if (l.bag === "paw" && l.step !== "given" && e.get("sqPose") === "stand") {
+      const paw = sqPawAt(s.x, s.y, s.f || 1, k);
+      out.push({ y: s.y + HELD, d: () => (drawLunchBag(ctx, paw.x, paw.y + 10, bagK), hallDrawn.things.push("bagInPaw")) });
+    }
+    if (l.bag === "mops" && e.get("moPose") !== "hidden") {
+      const hoof = { x: mo.x + (mo.f || -1) * 16 * mopsScale(), y: mo.y - 16 * mopsScale() };
+      out.push({ y: mo.y + HELD, d: () => (drawLunchBag(ctx, hoof.x, hoof.y + 10, bagK), hallDrawn.things.push("bagWithMops")) });
+    }
+    return out;
+  }
+  bridge.addDepthSource && bridge.addDepthSource(hallDepth);
+  // the bucket's floor (its drawn width, a strip along its floor line): solid, so he walks round it, not over it
+  function hallBucketSolid() {
+    const B = HALLWAY_SPOTS.bucket,
+      b = drawnBoxKept(["hall-bucket", B.cx, B.floor, B.k].join(","), (c) => (drawMopBucketBack(c, B.cx, B.floor, B.k), drawMopBucketFront(c, B.cx, B.floor, B.k, { water: true })), { x0: B.cx - 120, x1: B.cx + 120, y0: B.floor - 160, y1: B.floor + 20 });
+    return b ? { x0: b.x0, x1: b.x1, y0: B.floor - 16, y1: B.floor + 6, id: "hall-bucket" } : null;
+  }
+
   return {
     start,
     /**
@@ -956,29 +1021,20 @@ export function createLunchSneak(bridge) {
       if (l.step === "give" && e.get("ctrl")) {
         // Mops is the goal: the one dashed line round him (no glow), brighter and pulsing while he is in reach (fix 33)
         const give = spots().find((q) => q.id === "lu-give"),
-          line = () => drawLunchGoalLine(ctx, give.thing, t);
+          // (only Squatch's real pixels in front of Mops cover the line, never Mops himself: drawn-bounds.js)
+          line = () => strokeBehindPeople(ctx, give.thing, (c) => drawLunchGoalLine(c, give.thing, t), "mops");
         drew.glow = give && line();
         drew.reach = give && drawReachPulse(ctx, t, inReach(give, s), line) ? ["lu-give"] : [];
       }
       if (l.step === "back" && e.get("ctrl")) drew.outline = bridge.drawGoalOutline(ctx, "passage", "lu-back", null, t, []);
-      // his mop bucket beside him (mop-bucket.js, the one bucket everywhere), with water in it
-      const B = HALLWAY_SPOTS.bucket;
-      drawMopBucketBack(ctx, B.cx, B.floor, B.k);
-      drew.bucket = drawMopBucketFront(ctx, B.cx, B.floor, B.k, { water: true });
-      drew.things.push("bucket");
-      // the wet streaks his beard left on the floor (under anyone standing on them)
-      const box = (p, w, h) => ({ x0: p.x - w, x1: p.x + w, y0: p.y - h, y1: p.y + 6 });
-      drawWetStreaks(ctx, l.wet, [box(s, 40 * (k / 1.65), 90 * (k / 1.65)), e.get("moPose") !== "hidden" ? box(mo, 26 * mopsScale(), 50 * mopsScale()) : null]);
-      (l.wet || []).length && drew.things.push("wet");
+      // (his bucket, the wet streaks and the bag he holds are in the room's back-to-front list: hallDepth, round 9)
+      drew.things.push(...hallDrawn.things);
+      hallDrawn.bucket && (drew.bucket = hallDrawn.bucket);
+      // the module's own Mops (looking round or mopping): he and his cone are in the back-to-front list (hallDepth), so
+      // Squatch in front of him is drawn over him; the hearts over his head stay on top
       const m = l.mops;
       if (m) {
-        const sc = mopsScale(),
-          c = e.coneSize(),
-          eye = { x: m.x + Math.sign(m.f) * MOPS_EYE.x * sc * Math.abs(m.f), y: m.y + MOPS_EYE.y * sc };
-        // his cone: where he looks while he looks round; full of hearts once he faces Squatch (never "?" or "!")
-        if (!m.mop && m.hearts >= 0) drawHeartCone(ctx, eye.x, eye.y, Math.PI, c.half, c.len, t, Math.min(1, (t - m.hearts) / 0.4)); // (the hearts are over his head: drawHeartsUp)
-        else if (!m.mop) drawLookCone(ctx, eye.x, eye.y, m.look, c.half, c.len);
-        e.drawMopsOn(ctx, m.x, m.y, sc, { f: m.f, walk: m.mop ? t * 6 : 0, headDrop: m.mop ? 6 : m.head, sweep: m.mop ? Math.sin(t * 6) * 4 : 0 });
+        const sc = mopsScale();
         m.hearts >= 0 && drawHeartsUp(ctx, m.x, m.y - 52 * sc, t - m.hearts);
         drew.things.push(m.mop ? "mopsMopping" : "mopsLooking");
         drew.mops = { x: m.x, f: +m.f.toFixed(2), look: m.mop ? null : +m.look.toFixed(2), phase: m.phase || "mop", hearts: m.hearts >= 0, mop: !!m.mop };
@@ -987,7 +1043,6 @@ export function createLunchSneak(bridge) {
       const paw = sqPawAt(s.x, s.y, s.f || 1, k),
         hoof = { x: mo.x + (mo.f || -1) * 16 * mopsScale(), y: mo.y - 16 * mopsScale() },
         bagK = (BAG_IN_HALL * k) / 1.65;
-      if (l.bag === "paw" && l.step !== "given") (drawLunchBag(ctx, paw.x, paw.y + 10, bagK), drew.things.push("bagInPaw"));
       if (l.step === "given" && l.bag === "paw") {
         const u = Math.min(1, (t - l.give) / LUNCH_PACE.give),
           x = paw.x + (hoof.x - paw.x) * u,
@@ -995,7 +1050,6 @@ export function createLunchSneak(bridge) {
         drawLunchBag(ctx, x, y + 10, bagK);
         drew.things.push("bagFlying");
       }
-      if (l.bag === "mops") (drawLunchBag(ctx, hoof.x, hoof.y + 10, bagK), drew.things.push("bagWithMops"));
       if (l.heart >= 0) {
         const age = t - l.heart,
           y = mo.y - adultPxFor("passage") * 1.1 - Math.min(1, age / 0.8) * 26;
@@ -1013,6 +1067,11 @@ export function createLunchSneak(bridge) {
       if (!l || live() || !e.get("ch1Day2") || !inHall()) return;
       drawCrates(ctx);
       drawPlate(ctx, l.pies);
+    },
+    /** The hallway's own solid while the sneak is on: his bucket (the older program draws that room). */
+    extraSolids(r) {
+      const b = r === "passage" && live() ? hallBucketSolid() : null;
+      return b ? [b] : [];
     },
     solids() {
       const l = live();
