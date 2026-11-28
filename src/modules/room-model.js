@@ -65,6 +65,23 @@ export function setRoomEngine(e) {
   engine = e;
   paths.clear();
 }
+/**
+ * Out of the bed at home (round 9 fix 40b, Brian 2026-11-28: "even sometimes when he's getting out of the bed, there's
+ * some glitchiness"): the bed poses (under it, asleep, sitting, lying on it) keep his feet wherever the beat put them,
+ * often the bed's own middle (party-hall.js HOME_ROOM.bed). Standing up there drew him standing inside the bed, behind
+ * its front, then popping in front as he walked off. Whenever he stands up from a bed pose with his feet inside the
+ * bed (`box`, home-alone.js HOME_THINGS.bed), they go to the floor just in front of it (`front`), under where he was.
+ * The bridge calls this after every change of his pose (bridge.js engine.set).
+ */
+export const BED_OUT = Object.freeze({ room: "closet", box: Object.freeze({ x0: 84, x1: 286, y0: 395, y1: 545 }), front: 556, poses: Object.freeze(["under", "sleep", "sit", "lie"]) });
+export function outOfBed(e, was) {
+  if (!e || !BED_OUT.poses.includes(was) || e.get("sqPose") !== "stand" || (e.room && e.room() !== BED_OUT.room)) return false;
+  const s = e.pos("sq"),
+    b = BED_OUT.box;
+  if (!(s.x > b.x0 && s.x < b.x1 && s.y > b.y0 && s.y < b.y1)) return false;
+  e.place("sq", Math.max(b.x0 + 24, Math.min(b.x1 - 24, s.x)), BED_OUT.front);
+  return true;
+}
 const inBox = (b, x, y) => x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1;
 // A person's feet box built round the walker himself (a beat lists everyone standing in the room, him too): centred
 // on his feet. Somebody else's box with his feet pressed into it is not his.
@@ -308,6 +325,26 @@ export const HOME_BASELINES = Object.freeze({
  */
 export const VENT_BASELINES = Object.freeze({
   desk: Object.freeze({ x: 552, y: 424, w: 378, h: 182, back: 598 }),
+});
+/**
+ * The office's desk with its computer, trays and tape (the locked office-room-empty-v2 picture, in game positions;
+ * round 9 fix 56): `box` round the drawing (its edge all wall and floor, clear of the chair), `x0..x1` the desk's own
+ * width, `back` its floor line for depth: the walkable floor behind it ends at the desk's solid (escape-place.js
+ * OFFICE.solids, y 430), so anyone whose feet are above that is behind the desk and it is painted over him.
+ */
+/**
+ * The party hall's things people walk behind (the locked hall-room-empty-v2 picture, game positions; round 9, depth in
+ * the rooms that draw their own people): the two plants and the two bar stools, each cut out along its own edge and
+ * painted over whoever stands behind it (feet above `back`, the top of its solid in party-hall.js HALL_SOLIDS).
+ */
+export const HALL_BASELINES = Object.freeze({
+  plant: Object.freeze({ box: Object.freeze({ x0: 392, y0: 428, x1: 494, y1: 556 }), x0: 400, x1: 484, back: 520 }),
+  "back-plant": Object.freeze({ box: Object.freeze({ x0: 58, y0: 274, x1: 146, y1: 378 }), x0: 68, x1: 136, back: 330 }),
+  "stool-top": Object.freeze({ box: Object.freeze({ x0: 764, y0: 360, x1: 808, y1: 414 }), x0: 772, x1: 800, back: 380 }),
+  "stool-low": Object.freeze({ box: Object.freeze({ x0: 764, y0: 416, x1: 808, y1: 472 }), x0: 772, x1: 800, back: 438 }),
+});
+export const OFFICE_BASELINES = Object.freeze({
+  desk: Object.freeze({ box: Object.freeze({ x0: 560, y0: 290, x1: 905, y1: 565 }), x0: 585, x1: 885, back: 430 }),
 });
 /**
  * The same rule for a room whose things are painted once over everyone: the things in `baselines` that someone in
@@ -560,8 +597,9 @@ export function pushOut(who, at, solids) {
       moUp = !["hidden", "sleep"].includes(engine.get("moPose"));
     const other = who === "sq" ? moUp && engine.pos("mops") : sqUp && engine.pos("sq");
     if (sqUp && moUp && other && other.x > 20 && other.x < 1000 && keepApart(at, other) && insideAny(solids, at.x, at.y)) {
-      // (pushed off him into a thing: back to where he last stood clear)
-      from && ((at.x = from.x), (at.y = from.y));
+      // (pushed off him into a thing: back to where he last stood clear, or out of it the nearest way)
+      const p = from || nearestOut(solids, at);
+      p && ((at.x = p.x), (at.y = p.y));
     }
   }
   insideAny(solids, at.x, at.y) || lastClear.set(who, { room, x: at.x, y: at.y });

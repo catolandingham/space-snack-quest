@@ -73,7 +73,7 @@ import { createPartySound } from "./party-sound.js";
 import { footfall } from "./footfalls.js";
 import { adultPxFor } from "./room-sizes.js";
 import { drawAlienWorker, alienWorkerHeadTop, ALIEN_WORKER_IDS } from "./alien-workers.js";
-import { robotStep, addRobots } from "./room-model.js";
+import { robotStep, addRobots, depthItems } from "./room-model.js";
 import { drawNamedGlow } from "./named-glow.js";
 // someone of the bay's own (Isfred, a worker, a robot) one straight step toward (x, y); true there
 function bayStepStraight(o, x, y, speed, dt) {
@@ -1502,6 +1502,8 @@ export function createLoadingBay(bridge) {
         h = robotHand(r.x, r.y, r.f, 1, 1);
       list.push({ y: 9999, f: () => drawCameraInstall(ctx, h, u) });
     }
+    // (and what other modules put in this room's back-to-front list: room-model.js depthItems, round 9)
+    list.push(...depthItems([], null, null, ctx).map((q) => ({ y: q.y, f: () => q.d() })));
     list.sort((a, c) => a.y - c.y).forEach((p) => p.f());
     b.slotAt >= 0 && t - b.slotAt < 1.2 && drawSlotLight(ctx, BAY.mailbox.slot.x, BAY.mailbox.slot.y, 1 - (t - b.slotAt) / 1.2);
     b.sweatAt >= 0 && t - b.sweatAt < 2 && b.hidden && drawSweat(ctx, BAY.plant.eyes.x + 18, BAY.plant.eyes.y - 6, Math.min(1, (t - b.sweatAt) / 2));

@@ -33,6 +33,7 @@ import { drawGanitorTag, drawHallwayCrayon, ganitorTagsDrawn, hallwayCrayonDrawn
 import { singingNow } from "./music-rules.js";
 import { keepInSpan, seeCue, visitNow, playSound, soundsPlayed, hushNow, hushKey, unhush } from "./music-picks.js";
 import { drawBubbleTail } from "./bubble-tail.js";
+import { placeBubble } from "./bubble-place.js";
 import { createSpeechVoice } from "./speech-voice.js";
 import { drawCreditsButton, creditsTap, creditsShown } from "./credits.js";
 import { nightPicture, isNightNow, nightDrawn } from "./night-look.js";
@@ -45,7 +46,7 @@ import { ventPullForPicture, ventPullDrawn } from "./vent-pull.js";
 import { duckHolds } from "./duck-hold.js";
 import { catchMomentSteps, drawCatchMoment, catchMomentNow } from "./catch-moment.js";
 import { setPeopleDrawers, strokeBehindPeople } from "./drawn-bounds.js";
-import { peopleDrawersNow, pushOut, depthItems, addDepthSource } from "./room-model.js";
+import { peopleDrawersNow, pushOut, depthItems, addDepthSource, outOfBed } from "./room-model.js";
 import { setRoomEngine, roomWaypoint, walkerSolids, freeSpot, homeDepthItems, homeDepthDrawn, physicsNow, physicsLog, clearPhysicsLog, HOME_BASELINES, afterMove } from "./room-model.js";
 
 /**
@@ -131,7 +132,10 @@ export function createBridge() {
         set(field, value) {
           if (!BEAT_WRITES.includes(field)) throw new Error(`a beat may not write ${field} (bridge.js BEAT_WRITES)`);
           written.add(field);
+          const was = field === "sqPose" ? e.get("sqPose") : null;
           e.set(field, value);
+          // (standing up from a bed pose inside the bed: feet to the floor in front of it, room-model.js, fix 40b)
+          field === "sqPose" && was !== value && outOfBed(engine, was);
         },
       });
       setRoomEngine(engine);
@@ -278,6 +282,7 @@ export function createBridge() {
      * three circles to the thinker. Returns what it drew (tests). See bubble-tail.js.
      */
     drawBubbleTail,
+    placeBubble,
     /** The wall speaker in the home room, for placing its bubble. See morning.js. */
     speakerBox() {
       return SPEAKER;

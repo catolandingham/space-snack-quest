@@ -79,8 +79,9 @@ export function esWrap(ctx, s, w, size, weight = 700) {
  * The one highlight (Brian, 2026-11-26: the dashed gold line, no glow, no ring, no arrow): a dashed line round box `b`,
  * `pad` outside it, with the goal outline's own width, dash and colour (outline.js OUTLINE, which the shared drawing
  * owns) and its gentle pulse (bridge.js drawGoalOutline). Only the real pixels of someone standing in front of the
- * thing cover the line (drawn-bounds.js, round 9 fix 67); `except` names who the line goes round (never counted), and
- * an array (`[]`, a close-up drawn over the room) means nobody covers it.
+ * thing cover the line (drawn-bounds.js, round 9 fix 67); `except` names who the line goes round (never counted). An
+ * array instead is boxes to leave out (the vent room, whose people the room model does not draw), `[]` for none (a
+ * close-up drawn over the room).
  * Returns the box it went round.
  */
 export function markBox(ctx, b, t, pad = 6, except) {
@@ -96,7 +97,18 @@ export function markBox(ctx, b, t, pad = 6, except) {
     c.strokeRect(box.x0, box.y0, box.x1 - box.x0, box.y1 - box.y0);
     c.restore();
   };
-  Array.isArray(except) ? line(ctx) : strokeBehindPeople(ctx, b, line, except);
+  if (!Array.isArray(except)) return (strokeBehindPeople(ctx, b, line, except), box);
+  // (a room whose people the room model does not draw, the vent room, still passes its people's boxes to leave out)
+  ctx.save();
+  for (const q of except) {
+    if (!q) continue;
+    ctx.beginPath();
+    ctx.rect(-4000, -4000, 9000, 9000);
+    ctx.rect(q.x0, q.y0, q.x1 - q.x0, q.y1 - q.y0);
+    ctx.clip("evenodd");
+  }
+  line(ctx);
+  ctx.restore();
   return box;
 }
 

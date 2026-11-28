@@ -703,8 +703,11 @@ export function createLunchSneak(bridge) {
       near = { x0: mo.x - tall, x1: mo.x + tall, y0: mo.y - tall * 1.2, y1: mo.y + 20 },
       typed = { x0: mo.x - 40, x1: mo.x + 40, y0: mo.y - adultPxFor("passage") * 1.05, y1: mo.y + 4 };
     if (!e.drawMopsOn) return typed;
-    const b = drawnBoxKept(["lu-mops", Math.round(mo.x), Math.round(mo.y), mo.f || 1].join(","), (c) => e.drawMopsOn(c, mo.x, mo.y, sqScale() * 1.15, { f: mo.f || 1 }), near);
-    return b ? { ...b, y1: Math.max(b.y1, mo.y + 4) } : typed;
+    // (measured once per size and facing, standing at a fixed place, then moved to where he is: no canvas read per frame)
+    const at = { x: 480, y: 470 },
+      k = sqScale() * 1.15,
+      b = drawnBoxKept(["lu-mops", k.toFixed(3), mo.f || 1].join(","), (c) => e.drawMopsOn(c, at.x, at.y, k, { f: mo.f || 1 }), { x0: near.x0 - mo.x + at.x, x1: near.x1 - mo.x + at.x, y0: near.y0 - mo.y + at.y, y1: near.y1 - mo.y + at.y });
+    return b ? { x0: b.x0 - at.x + mo.x, x1: b.x1 - at.x + mo.x, y0: b.y0 - at.y + mo.y, y1: Math.max(b.y1 - at.y + mo.y, mo.y + 4) } : typed;
   };
   // The hallway doorway: walk-through, no button (Brian #47). Its place is in the opening (tick takes him through).
   const doorSpot = () => spot("lu-door", "", { x: LUNCH_PLACES.door.walkTo.x, y: LUNCH_PLACES.door.walkTo.y, r: 24 }, LUNCH_PLACES.door.box, null);
