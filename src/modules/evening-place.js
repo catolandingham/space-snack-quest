@@ -344,3 +344,13 @@ export const EVENING_PACE = Object.freeze({
 });
 /** Night at home: the dim (bedtime-story.js BEDTIME_NIGHT), and the evening's warm light. */
 export const EVENING_LOOK = Object.freeze({ warm: "rgba(255,170,90,1)", warmA: 0.14 });
+/**
+ * Rolled up in the aisle behind the bar, the ball breathes slowly (round 9, fix 36, Brian 2026-11-28: "it's not obvious
+ * that he's supposed to stay in the ball"): it swells a little and rises a hair, about once every 2.6 seconds.
+ * PLACEHOLDERS for Brian: the period, how much it swells, how far it rises (in hall pixels per Squatch size).
+ */
+export const AISLE_BREATH = Object.freeze({ period: 2.6, swell: 0.05, lift: 1.6 });
+export function aisleBallBob(t) {
+  const b = (1 - Math.cos(((t || 0) * 2 * Math.PI) / AISLE_BREATH.period)) / 2;
+  return { scale: 1 + AISLE_BREATH.swell * b, lift: AISLE_BREATH.lift * b, b };
+}

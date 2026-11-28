@@ -49,7 +49,7 @@ function evRollStraight(r, x, y, speed, dt) {
   r.y += ((y - r.y) / d) * k;
   return false;
 }
-import { EV_HALLWAY, EV_BAR, STORM, EV_HOME, HOME_ALONE, EV_BAY, BAY_FURNITURE, BAY_EXTRA, BAY_BOUNDS, BAY_SEARCH, BAY_VENT, EVENING_PACE as P, EVENING_LOOK, nightLook, mopsSleepAt, mopsSleepBox, robotLook } from "./evening-place.js";
+import { EV_HALLWAY, EV_BAR, STORM, EV_HOME, HOME_ALONE, EV_BAY, BAY_FURNITURE, BAY_EXTRA, BAY_BOUNDS, BAY_SEARCH, BAY_VENT, EVENING_PACE as P, EVENING_LOOK, nightLook, mopsSleepAt, mopsSleepBox, robotLook, aisleBallBob } from "./evening-place.js";
 import { drawJupiterStorm, drawStormGlow, drawCounterBin, drawEveningThought, drawPictureCard, drawGuardiansBox, drawWeekCake, drawIdeaPicture, drawYearsLater, drawVentCrate, BAY_CRATE } from "./evening-pictures.js";
 import { placeThought } from "./thought-place.js";
 import { drawFamilyStampAt, familyStampOnRoom } from "./crate-stamp.js";
@@ -159,6 +159,7 @@ export function createEvening(bridge) {
     outlined = null, // the box the hall's own goal outline was drawn round last frame (GREET · kid, TALK · family)
     driving = "", // "mops" while this beat has made the player Mops (it gives Squatch back if the evening goes away)
     drew = null,
+    ballDrawn = null, // (fix 36) the breathing ball in the aisle, as drawn last frame (tests)
     view = null, // the full-screen close-up open now: { kind, at } (the gallery, the brochure, the papers)
     record = { steps: [], cutIns: [] };
   const room = () => E().room();
@@ -498,6 +499,14 @@ export function createEvening(bridge) {
   function cleanersTick(dt) {
     const s = S();
     for (const r of s.cleaners || []) {
+      // (fix 36) the one that saw him goes where the alarm sends its witness
+      if (s.alarm && s.alarm.w.id === r.id) {
+        const w = s.alarm.w;
+        Math.abs(w.x - r.x) + Math.abs(w.y - r.y) > 0.5 && ((r.f = Math.abs(w.x - r.x) > Math.abs(w.y - r.y) ? (w.x > r.x ? 1 : -1) : w.y > r.y ? 0 : 2), (r.moving = true));
+        r.x = w.x;
+        r.y = w.y;
+        continue;
+      }
       if (r.route) {
         const w = r.route[0];
         if (!w) {
@@ -1325,8 +1334,10 @@ export function createEvening(bridge) {
         out.push({ ...coneFrom(p.id, q.x, q.y, look(p, HALL.alarm), size), always: true, bold: true });
       }
     }
-    // 36b's cleaning robots while they are still in the hall (he is rolled up behind the bar: they catch nobody)
-    if (room() === "hall") for (const r of s.cleaners || []) out.push({ ...coneFrom(r.id, r.x, r.y, r.f === 1 ? 0 : r.f === -1 ? Math.PI : r.f === 2 ? -Math.PI / 2 : Math.PI / 2, size), always: true, robot: true, catch: false });
+    // 36b's cleaning robots while they are still in the hall. (round 9, fix 36, Brian 2026-11-28: "It's also inconsistent
+    // whether the robot seeing him does anything": before, these cones never caught; now every one that holds him
+    // standing starts the one capture rule, as in the bay's own 36b; rolled up behind the bar he is hidden from them)
+    if (room() === "hall") for (const r of s.cleaners || []) out.push({ ...coneFrom(r.id, r.x, r.y, r.f === 1 ? 0 : r.f === -1 ? Math.PI : r.f === 2 ? -Math.PI / 2 : Math.PI / 2, size), always: true, robot: true });
     // the hallway robot (beat 37): its cone goes where it looks (every robot shows its cone, rule 8)
     // (only once it is in the hallway: waiting outside the doorway it is not in the picture)
     if (room() === "passage" && s.robot && s.robot.wait <= 0) {
@@ -1355,6 +1366,8 @@ export function createEvening(bridge) {
     }
     if (room() === "passage") return s.robot && id === "hallway-robot" ? { id, x: s.robot.x, y: s.robot.y } : null;
     if (id === "fur-alarm") return { id, x: (HALL.alarm.x0 + HALL.alarm.x1) / 2, y: HALL.alarm.y1 + 120 };
+    const cl = (s.cleaners || []).find((q) => q.id === id);
+    if (cl) return { id, x: cl.x, y: cl.y };
     const f = (s.guests || []).find((q) => q.id === id);
     return f ? { id, x: f.x, y: f.y } : null;
   };
@@ -1364,8 +1377,9 @@ export function createEvening(bridge) {
       w = witnessAt(s, id);
     if (!w) return;
     const bay = room() === "hangar",
-      hallway = room() === "passage";
-    startAlarm(s, w, whereId || (bay ? "where-bay" : hallway ? "where-hallway" : "where-bar"), id === "fur-alarm" ? "who-guard" : bay || hallway ? "who-robot" : "who-tourist", bay ? "bay" : hallway ? "hallway" : HALL_FROM_LUNCH);
+      hallway = room() === "passage",
+      cleaner = (s.cleaners || []).some((q) => q.id === id);
+    startAlarm(s, w, whereId || (bay ? "where-bay" : hallway ? "where-hallway" : "where-bar"), id === "fur-alarm" ? "who-guard" : bay || hallway || cleaner ? "who-robot" : "who-tourist", bay ? "bay" : hallway ? "hallway" : HALL_FROM_LUNCH);
     e.sfx("bleep");
     psound.sting();
     s.seenBy = "";
@@ -1415,6 +1429,7 @@ export function createEvening(bridge) {
         // the hallway: the robot rolls on out (it has done its job), and the hallway is his again
         if (room() === "passage") return ((s.robot = null), go("past"), control("chip-to-hall"));
         if (s.step === "hide") return control("chip-hide");
+        if (s.step === "rollup") return control("chip-roll");
         control(s.step === "post" ? "chip-post" : ["back", "backway", "backhall", "tobed"].includes(s.step) ? "chip-sneak-home" : "chip-bin");
       },
     };
@@ -2089,11 +2104,12 @@ export function createEvening(bridge) {
       if (!g.kid) guests.push({ id: g.id, x: p.x, y: p.y });
       else extra.push({ y: p.y, f: () => bridge.guests.drawId(ctx0, g.id, p.x, p.y, adult * EV_BAR.kidK, t) });
     }
-    const over = (id) => (id === "fur-alarm" ? 0 : bridge.guests.height(id, adult) + adult * 0.27);
+    const isCleaner = (id) => (s.cleaners || []).some((r) => r.id === id);
+    const over = (id) => (id === "fur-alarm" ? 0 : isCleaner(id) ? adult * 0.9 : bridge.guests.height(id, adult) + adult * 0.27);
     const marks = [];
     for (const q of questions(s)) {
       const id = q.id.replace(/^warn:/, ""),
-        g = guests.find((x) => x.id === id);
+        g = guests.find((x) => x.id === id) || (s.cleaners || []).find((x) => x.id === id);
       g && marks.push({ x: g.x + 26, y: g.y - over(id) + 10, mark: "?", size: Math.round(adult * 0.42), q });
     }
     const shout = a && (a.phase === "shout" || (a.phase === "run" && a.t < 0.5)) ? { x: a.w.x, y: a.w.y - over(a.w.id) - 12 } : null;
@@ -2140,8 +2156,14 @@ export function createEvening(bridge) {
       } });
     }
     if (s.brochure === "paw" && s.pose === "stand" && !view) extra.push({ y: sq.y + 1, f: () => brochureAt(sq.x + (sq.f || -1) * 14 * k, sq.y - 34 * k, 22, 28) });
-    // rolled up in the aisle behind the bar (no peeking eyes: Brian r5 5:07)
-    s.pose === "hidden" && s.hideAt === "counter" && e.ball && extra.push({ y: sq.y, f: () => e.ball.drawOn(ctx0, sq.x, sq.y - 16 * (k / 1.65), k / 1.65) });
+    // rolled up in the aisle behind the bar (no peeking eyes: Brian r5 5:07), breathing slowly so the kid sees he is
+    // meant to stay in it (round 9, fix 36: "it's not obvious that he's supposed to stay in the ball")
+    if (s.pose === "hidden" && s.hideAt === "counter" && e.ball) {
+      const bob = aisleBallBob(t),
+        bk = (k / 1.65) * bob.scale;
+      ballDrawn = { y: sq.y - 16 * (k / 1.65) - bob.lift * k, scale: bk };
+      extra.push({ y: sq.y, f: () => e.ball.drawOn(ctx0, sq.x, ballDrawn.y, bk) });
+    }
     s.pose === "ball" && e.ball && extra.push({ y: sq.y, f: () => e.ball.drawOn(ctx0, sq.x, sq.y - 16 * (k / 1.65), k / 1.65) });
     return {
       t,
@@ -2564,7 +2586,8 @@ export function createEvening(bridge) {
       const s = live();
       if (!s || !this.ownsRoom()) return false;
       if (room() === "hall") {
-        drew = { step: s.step, cones: drawHall(ctx, E(), bridge.guests, hallView(s, ctx)), cleaners: (s.cleaners || []).length, outline: outlined, brochure: s.brochure, pat: s.pat >= 0, wide: !!s.mopsWide };
+        ballDrawn = null;
+        drew = { step: s.step, cones: drawHall(ctx, E(), bridge.guests, hallView(s, ctx)), cleaners: (s.cleaners || []).length, outline: outlined, brochure: s.brochure, pat: s.pat >= 0, wide: !!s.mopsWide, ball: ballDrawn };
       }
       else drew = { step: s.step, cones: drawBay(ctx, s), ...bayDrew };
       return true;
