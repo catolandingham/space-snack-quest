@@ -200,6 +200,7 @@ export const PK_HOLD = Object.freeze({
 // The office on photo day (59) and that evening (60): the frame on the desk, the camera on its tripod, a stool, Isfred,
 // the new robot; the tape screen.
 export const PK_OFFICE = Object.freeze({
+  standY: 500, // where Isfred (x 430) and the robot (x 280) stand in the office cutscene (12-ch1-redesign.js)
   frame: Object.freeze({ x0: 846, y0: 396, x1: 884, y1: 444 }),
   isfred: Object.freeze({ x: 430, y: 520 }),
   robot: Object.freeze({ x: 280, y: 520 }),

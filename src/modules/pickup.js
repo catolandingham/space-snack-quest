@@ -2136,8 +2136,10 @@ export function createPickup(bridge) {
         return { x: g.x, y: g.y - adultPxFor("hall") * 1.3 };
       }
       if (room === "passage" && who === "robot") return { x: PK_HALLWAY.robot.x, y: PK_HALLWAY.robot.y - 80 };
-      if (room === "office" && who === "robot") return { x: 280, y: 400 };
-      if (room === "office" && who === "official") return l.cu === "tape" ? { x: 480, y: 640 } : { x: 430, y: 390 };
+      // (round 9, NEW in group B: the office's bubbles sit over each speaker's head, clear of it, never over the other
+      // one; they stand on y 500 in 12-ch1-redesign.js drawCh1OfficeRoom: Isfred at 430, the robot at 280)
+      if (room === "office" && who === "robot") return { x: 280, y: PK_OFFICE.standY - adultPxFor("office") * 1.15 };
+      if (room === "office" && who === "official") return l.cu === "tape" ? { x: 480, y: 640 } : { x: 430, y: PK_OFFICE.standY - adultPxFor("office") * 1.15 };
       if (room === "hangar" && l.place === "hold" && who === "ups") return l.crewAt ? { x: l.crewAt.x, y: l.crewAt.y - adultPxFor("hangar") * (PK_HOLD.crewK + 0.15) } : { x: 120, y: 120 };
       // over a close-up (the snip, the dress-up, the plate, the drawing, the peel): the bubbles go along the bottom
       if (l.cu && (who === "sq" || who === "mops")) return { x: who === "sq" ? 330 : 630, y: 640 };

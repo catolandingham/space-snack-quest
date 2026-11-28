@@ -425,6 +425,11 @@ const more = await page2.evaluate(() => {
   out.peelSlow = { cu: S().cu, step: S().step };
   for (let i = 0; i < 70 && !(n.cur || n.q.length); i++) tick(0.1);
   out.peelSlow.caught = JSON.stringify(n.log.slice(-6)).includes("delivery room") || JSON.stringify(n.cur || {}).includes("delivery room") || JSON.stringify(n.q || []).includes("delivery room");
+  // 59 (round 9, group B NEW): in the office each bubble points over its own speaker's head (Isfred at 430, the robot
+  // at 280, both standing on 500), above the head, nearer its speaker than the other one
+  ((n.q = []), (n.cur = null), B.jump("isfred"));
+  for (let i = 0; i < 4; i++) tick();
+  out.office = { room: n.room, isfred: B.speakerAt("official"), robot: B.speakerAt("robot") };
   // the chapter reset forgets pickup day
   window.SSQ.engine().resetChapter();
   out.reset = n.ch1Pickup === null;
@@ -437,6 +442,10 @@ g.check("57: a guest's cone on him in costume shows \"?\"; BLEAT · guest pops i
 g.check("57 (G, #128): LIFT · photo first (no TAKE before it), the drawing close; TAKE · drawing; back to the walk", more.photo.lift === "LIFT · photo" && !more.photo.takeFirst && more.photo.cu === "crayon" && more.photo.take === "TAKE · drawing" && more.photo.kept === true && more.photo.after === "lastwalk" && more.photo.cuAfter === "", more.photo);
 g.check("58 (fix 81): at the arch as Mops no button shows; nothing happens until his feet are inside it, then the scan starts", more.walkIn.stepBefore === "goship" && !more.walkIn.button && more.walkIn.still === "goship" && more.walkIn.after === "claw", more.walkIn);
 g.check("58 (fix 83): the loose corner left too long (no close-up) ends in the one catch", more.peelSlow.step === "peel" && more.peelSlow.cu === "" && more.peelSlow.caught, more.peelSlow);
+{
+  const o = more.office, head = 500 - 146;
+  g.check("59 (NEW, group B): the office bubbles sit over each speaker, above the head (Isfred at 430, the robot at 280)", o.room === "office" && o.isfred.x === 430 && o.robot.x === 280 && o.isfred.y < head && o.robot.y < head && o.isfred.y > head - 60, o);
+}
 g.check("the chapter reset forgets pickup day", more.reset);
 g.check("no page errors", errors.length === 0, errors);
 console.log(JSON.stringify({ acts: run.acts, end: run.end }));
