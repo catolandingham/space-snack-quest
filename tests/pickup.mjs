@@ -390,23 +390,34 @@ const more = await page2.evaluate(() => {
   out.cone.press = ss.spotsNow().some((q) => q.verb === "PRESS");
   ss.drawFrame();
   out.cone.drew = (B.debug().drew.guests || []).some((q) => q.filled) || !Object.values(S().watch).some((w) => w.mark);
-  // 57 (#128): in the hallway, LIFT · photo shows the drawing hidden behind the crooked photo; TAKE · drawing takes it
-  ((n.q = []), (n.cur = null), B.jump("lastwalk"));
+  // 53 (fixes 75, 77): on the push through the hallway, as Mops: the photo glows soft white; LIFT · photo shows the
+  // drawing hidden behind it; TAKE · drawing takes it (bonus stars); he carries on pushing
+  ((n.q = []), (n.cur = null), B.jump("push"));
   for (let i = 0; i < 4; i++) tick();
   window.SSQ.engine().enterRoom("passage", "QB");
   const H = B.place.PK_HALLWAY;
-  n.sq.x = H.crayonAt.x;
-  n.sq.y = H.crayonAt.y;
+  n.mo.x = H.crayonAt.x;
+  n.mo.y = H.crayonAt.y;
   tick();
+  ss.drawFrame();
+  const stars0 = n.stars || 0;
   const lift = ss.spotsNow().find((q) => q.verb === "LIFT");
-  out.photo = { lift: lift ? lift.verb + " · " + lift.cap : "", takeFirst: ss.spotsNow().some((q) => q.verb === "TAKE") };
+  out.photo = { glow: !!B.debug().drew.photoGlow, lift: lift ? lift.verb + " · " + lift.cap : "", who: lift && lift.who, takeFirst: ss.spotsNow().some((q) => q.verb === "TAKE") };
   lift && lift.f();
   tick();
   const take = ss.spotsNow().find((q) => q.verb === "TAKE");
   Object.assign(out.photo, { cu: S().cu, take: take ? take.verb + " · " + take.cap : "" });
   take && take.f();
   for (let i = 0; i < 40; i++) ((n.cur && ((n.bt = 1), ss.opTap())), tick(0.1));
-  Object.assign(out.photo, { kept: S().kept, after: S().step, cuAfter: S().cu });
+  Object.assign(out.photo, { kept: S().kept, after: S().step, cuAfter: S().cu, stars: (n.stars || 0) - stars0, crate: S().crate });
+  // and on the last walk it is no longer offered (it was taken on the push, or skipped)
+  ((n.q = []), (n.cur = null), B.jump("lastwalk"));
+  for (let i = 0; i < 4; i++) tick();
+  window.SSQ.engine().enterRoom("passage", "QB");
+  n.sq.x = H.crayonAt.x;
+  n.sq.y = H.crayonAt.y;
+  tick();
+  out.photo.onLastWalk = ss.spotsNow().some((q) => q.verb === "LIFT");
   // 58 (fix 81): as Mops at the arch there is no button; his feet inside the arch start the scan
   ((n.q = []), (n.cur = null), B.jump("goship"));
   for (let i = 0; i < 4; i++) tick();
@@ -439,7 +450,8 @@ g.check("↺ in a step he controls starts that step again, him back where it sta
 g.check("↺ in a step he does not control goes back to the last step he did", more.cut.watch === "push" && more.cut.held === "sneak" && more.cut.mirror === "practice" && more.cut.climbing === "ramp" && more.cut.crewdown === "hide" && more.cut.found === "crewbleat", more.cut);
 g.check("55: a robot that sees him shows \"?\" first, then the FUR alarm and a guard (no music: the alarm is on)", more.alarm.registered === "?" && more.alarm.guard && more.alarm.alarmOn, more.alarm);
 g.check("57: a guest's cone on him in costume shows \"?\"; BLEAT · guest pops it; too long without a bleat and the beard slips, PRESS · beard", more.cone.seen && more.cone.bleat && more.cone.popped && more.cone.slipped && more.cone.press, more.cone);
-g.check("57 (G, #128): LIFT · photo first (no TAKE before it), the drawing close; TAKE · drawing; back to the walk", more.photo.lift === "LIFT · photo" && !more.photo.takeFirst && more.photo.cu === "crayon" && more.photo.take === "TAKE · drawing" && more.photo.kept === true && more.photo.after === "lastwalk" && more.photo.cuAfter === "", more.photo);
+g.check("53 (fixes 75, 77): on the push through the hallway, as Mops: the photo glows soft white, LIFT · photo first (no TAKE before it), the drawing close, TAKE · drawing, bonus stars, then he carries on pushing; not offered on the last walk", more.photo.glow && more.photo.lift === "LIFT · photo" && more.photo.who === "mo" && !more.photo.takeFirst && more.photo.cu === "crayon" && more.photo.take === "TAKE · drawing" && more.photo.kept === true && more.photo.after === "push" && more.photo.cuAfter === "" && more.photo.stars > 0 && more.photo.crate === "push" && !more.photo.onLastWalk, more.photo);
+g.check("53 (fix 77): skipping the drawing still finishes the push (the main run walks past it)", !run.acts.includes("LIFT · photo") && run.watch0 && run.watch0.bots.length > 0);
 g.check("58 (fix 81): at the arch as Mops no button shows; nothing happens until his feet are inside it, then the scan starts", more.walkIn.stepBefore === "goship" && !more.walkIn.button && more.walkIn.still === "goship" && more.walkIn.after === "claw", more.walkIn);
 g.check("58 (fix 83): the loose corner left too long (no close-up) ends in the one catch", more.peelSlow.step === "peel" && more.peelSlow.cu === "" && more.peelSlow.caught, more.peelSlow);
 {

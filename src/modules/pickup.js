@@ -70,6 +70,7 @@ import { drawPkTuft, drawFloorPatch, drawPkCrate, drawBucket, drawPuddle, drawSn
 import { OFFICE_PANELS } from "./escape-office-art.js";
 import { drawPassengerCase, drawMailboxEyes, drawSnippedBeard, drawGoatBeard, drawCrew } from "./pickup-people-art.js";
 import { setMopsBeardLook } from "./mops-beard.js";
+import { drawNamedGlow } from "./named-glow.js";
 import { drawBedtimeSquatch, drawBedBlanket, drawCrateFront, BED_POSES } from "./bedtime-story.js";
 import { drawGulpSweat } from "./escape-home-art.js";
 import { ES_HOME, ES_DOORS, FOLLOW } from "./escape-place.js";
@@ -112,7 +113,7 @@ const PK_RESTART_TO = Object.freeze({
   practiced: "practice",
   mirror: "practice",
   plate: "lastwalk",
-  keepsake: "lastwalk",
+  keepsake: "push",
   boxed58: "pickbox",
   seen58: "toscan",
   bleated58: "botbleat",
@@ -135,6 +136,8 @@ const PK_WALK_CHIP = Object.freeze({ push: "chip-push", home: "chip-sneak-home",
 
 // His crate as it is drawn on the push (round 9, fix 70: the crate bed's look, the same in every room).
 const PK_PUSHED_LOOK = Object.freeze({ bed: true, label: true, bucket: true });
+// The optional drawing behind the crooked photo: its bonus stars (round 9, fix 75; PLACEHOLDER, as the party photo's 25).
+const PK_KEEPSAKE_STARS = 25;
 // How long his crate takes to slide from the mail room's opening into its place in the row (seconds). PLACEHOLDER.
 const PK_SLIDE = 0.6;
 export function createPickup(bridge) {
@@ -998,20 +1001,25 @@ export function createPickup(bridge) {
   }
   // LIFT · photo (optional; round 7, #128 pick A): the crayon drawing hidden behind the crooked photo, close; then
   // TAKE · drawing takes it off the wall
+  // (round 9, fixes 75 and 77: on the push through the hallway, as Mops, an optional bonus: it glows soft white, he stops,
+  // LIFT · photo, TAKE · drawing, stars, and he carries on pushing. Brian: "So when the janitor is pushing the box
+  // through, then is when you get a chance to get the drawing.")
   function liftPhoto() {
     const e = E();
     busy();
     sfx("grab");
-    go("lastwalk", { cu: "crayon", cuAt: e.time() });
-    control("chip-last-walk");
+    e.still("mops");
+    go("push", { cu: "crayon", cuAt: e.time() });
+    control("chip-push");
   }
   function takeKeepsake() {
     const e = E();
     busy();
     sfx("pickup");
     e.set("ch1Keepsake", true);
-    go("keepsake", { cu: "crayon", kept: true });
-    e.queue([...sayP("sq", "sq-comes-with"), ...sayP("mops", "mops-tied"), e.run(() => ((L().cu = ""), go("lastwalk"), control("chip-last-walk")))]);
+    e.addStars(PK_KEEPSAKE_STARS);
+    go("keepsake", { cu: "crayon", kept: true, starsAt: e.time() });
+    e.queue([...sayP("sq", "sq-comes-with"), ...sayP("mops", "mops-tied"), e.run(() => ((L().cu = ""), go("push"), control("chip-push")))]);
   }
 
   // ---------- beat 58: through the scanner ----------
@@ -1362,7 +1370,7 @@ export function createPickup(bridge) {
     if (E().room() === "hangar" && l.spill) cleanTick(l, dt);
     if (l.step === "sneak" && free) sneakTick(l, dt);
     if (free && l.pose === "ball" && l.step === "sneak" && e.steering()) ((l.pose = "stand"), e.set("sqPose", "stand"));
-    if (l.cu && free) e.still("sq");
+    if (l.cu && free) (e.still("sq"), l.step === "push" && e.still("mops"));
     // 58: the week's box comes down the ramp; at the foot of the ramp the robot's cone holds him
     if (l.box && l.box.where === "ramp") {
       l.box.y += dt * 110;
@@ -1414,7 +1422,7 @@ export function createPickup(bridge) {
       return [{ id: "pk-tape-" + id, verb, cap, who: "sq", hot: true, x: 480, y: 560, r: 40, f: () => tapePress(id) }];
     }
     if (l.step === "bite" && l.cu === "bite") return [hot("pk-bite", "button-bite", biteCake)];
-    if (l.step === "lastwalk" && l.cu === "crayon") return [hot("pk-keepsake", "button-take-keepsake", takeKeepsake)];
+    if (l.step === "push" && l.cu === "crayon") return [hot("pk-keepsake", "button-take-keepsake", takeKeepsake, "mo")];
     if (l.cu) return [];
     if (l.step === "practice") return [hot("pk-practice", "button-bleat-mops", practice)];
     if (l.step === "lastwalk") {
@@ -1427,7 +1435,6 @@ export function createPickup(bridge) {
       else if (Object.values(l.watch || {}).some((w) => w.mark === "?")) out.push(hot("pk-bleat-guest", "button-bleat-guest", bleatGuest));
       // optional: the plate on the snack bar, the drawing on the photo wall (no outline: they are optional)
       e.room() === "hall" && !l.plateSeen && out.push({ ...spot("pk-plate", "button-plate", { x: PK_HALL.plateAt.x, y: PK_HALL.plateAt.y, r: PK_HALL.plateR }, PK_HALL.plate, lookPlate), extra: true });
-      e.room() === "passage" && !l.kept && out.push({ ...spot("pk-lift-photo", "button-lift-photo", { x: PK_HALLWAY.crayonAt.x, y: PK_HALLWAY.crayonAt.y, r: PK_HALLWAY.crayonR }, PK_HALLWAY.crayon, liftPhoto), extra: true });
       return out;
     }
     if (l.step === "pickbox" && l.box && l.box.where === "ramp") return [walkSpot("pk-box", "sq", { x: PK_BAY.box.x + 40, y: PK_BAY.box.y + 10 }, 20)];
@@ -1469,7 +1476,9 @@ export function createPickup(bridge) {
       return out;
     }
     const door = walking(l) && doorTo(e.room(), routeOf(l)[e.room()]);
-    if (door) return [walkSpot("pk-door", driving === "mops" ? "mo" : "sq", { x: (door.box.x0 + door.box.x1) / 2, y: (door.box.y0 + door.box.y1) / 2 }, 20)];
+    // (fix 77: the optional drawing behind the crooked photo, on the push through the hallway)
+    const photo = l.step === "push" && e.room() === "passage" && !l.kept ? [{ ...spot("pk-lift-photo", "button-lift-photo", { x: PK_HALLWAY.crayonAt.x, y: PK_HALLWAY.crayonAt.y, r: PK_HALLWAY.crayonR }, PK_HALLWAY.crayon, liftPhoto, "mo"), extra: true }] : [];
+    if (door) return [walkSpot("pk-door", driving === "mops" ? "mo" : "sq", { x: (door.box.x0 + door.box.x1) / 2, y: (door.box.y0 + door.box.y1) / 2 }, 20), ...photo];
     return [];
   }
 
@@ -1729,6 +1738,8 @@ export function createPickup(bridge) {
     if (crateNow) (drew.crate = drawPkCrate(ctx, crateNow.x, crateNow.y, crateNow.k, PK_PUSHED_LOOK)), (drew.crateLook = { k: +crateNow.k.toFixed(3), room, ...PK_PUSHED_LOOK });
     hallwayBot && crateNow && crateNow.y <= PK_HALLWAY.robot.y && hallwayBot();
     hallPush && drew.guests.push(...PK_HALL.guests.filter(inFront).map(hallGuest));
+    // fix 75: the optional bonus glows soft white (white: something to notice; yellow only for what he must do)
+    if (room === "passage" && l.step === "push" && !l.kept && !l.cu) (drawNamedGlow(ctx, PK_HALLWAY.crayon, t, 6), (drew.photoGlow = true));
     // the walks: the next doorway's outline
     if (walking(l) && e.get("ctrl")) {
       const d = doorTo(room, routeOf(l)[room]);
