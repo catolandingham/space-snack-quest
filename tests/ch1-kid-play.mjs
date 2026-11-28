@@ -594,7 +594,7 @@ while (now() < MAX_S) {
   // (and pickup day's climb-out, 55, where he comes out of his crate beside the robots: rolled up he waits for them to
   // carry crate two to the ramp, as the showing tool does; before 2026-11-27 the robot never rolled there and was caught
   // the moment it stepped away)
-  const ROLL_STEPS = ["bay-cargo", "bay-walkby", "ev-dodge", "es-ball", "pk-sneak"];
+  const ROLL_STEPS = ["bay-cargo", "bay-walkby", "ev-dodge", "ev-rollup", "es-ball", "pk-sneak"];
   // (and wherever the game offers the ball because he has just been seen, its hot ROLL · ball: the escape's bay at night,
   // "es-ball-any". Before 2026-11-27 the robot left that alone too, so in beat 47 every sighting ran on to the guard and
   // the LOCKUP card: caught 39 times from KID_START=bay:pa)
