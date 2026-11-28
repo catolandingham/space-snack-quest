@@ -66,6 +66,8 @@ await page.evaluate(() => {
     for (let i = 0; i < secs * 20; i++) {
       if (until && until()) return true;
       each && each();
+      // (round 9, fix 36: down in the aisle behind the bar he rolls up himself; tests/bar-hide.mjs checks that step)
+      (n.ch1Evening || {}).step === "rollup" && n.ctrl && !n.cur && window.__press && window.__press("ROLL · ball");
       if (n.cur && (n.cur.k === "bub" || n.cur.k === "card") && (n.bt || 0) > 0.6) ((n.bt = 1), ss.opTap());
       ss.tick(0.05);
     }

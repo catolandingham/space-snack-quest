@@ -1153,7 +1153,8 @@ export function createLoadingBay(bridge) {
     if (free && b.step === "hallway") hallwayTick(b, s);
     if (free && b.step === "home" && room() === "hangar" && s.x < BAY.door.x + 26 && Math.abs(s.y - BAY.door.y) < 40) intoHallway();
     // Mops follows him (the walk home, the hall)
-    if (["home", "walkby", "hall"].includes(b.step) && !b.alarm && free) followSquatch(dt);
+    // (not in the hall: there he waits on the strip, out of the way down into the aisle, round 9, fix 36)
+    if (["home", "walkby"].includes(b.step) && !b.alarm && free) followSquatch(dt);
     if (b.step === "walkby" && room() === "passage") walkbyTick(b, s, dt, free);
     // (round 7, r5 3:58: "a different hallway door in the scene than in any other scene": once the robot has rolled
     // off, the office door slides shut again, the hallway's own grey door as everywhere else)
@@ -1263,6 +1264,9 @@ export function createLoadingBay(bridge) {
       b.people[r.id] && Object.assign(b.people[r.id], { x: r.x, y: r.y, hx: r.x, hy: r.y });
     }
     if (h.shookAt && h.t - h.shookAt < 0.9) e.face("mops", Math.floor((h.t - h.shookAt) / 0.15) % 2 ? 1 : -1);
+    // (round 9, fix 36) walked down into the yellow aisle (a tap on it walks him there): HIDE · bar, no press needed
+    const H = barSpot();
+    if (H && free && !b.alarm && s.x > H.thing.x0 && s.x < H.thing.x1 && s.y > H.thing.y0 + 12 && s.y < H.thing.y1) return void hideBehindBar();
     // the snack counter's front: the storm (38a) begins
     if (!barSpot() && free && !b.alarm && Math.hypot(s.x - HALL_SNEAK.goal.x, s.y - HALL_SNEAK.goal.y) < HALL_SNEAK.goal.r) hallDone();
   }
@@ -1308,7 +1312,8 @@ export function createLoadingBay(bridge) {
     if (b.step === "hall" && room() === "hall") {
       const H = barSpot();
       const out = [H ? { id: "bay-hide-bar", verb: H.verb, cap: H.cap, who: "sq", x: H.x, y: H.y, r: H.r, thing: H.thing, at: [(H.thing.x0 + H.thing.x1) / 2, H.thing.y0], f: hideBehindBar } : walkTo("bay-counter", HALL_SNEAK.goal.x, HALL_SNEAK.goal.y, 24)];
-      !b.ball && out.push({ ...spot("bay-ball", "button-ball", "sq", s.x, s.y, 40, () => ((B().ball = true), E().set("sqPose", "ball"), E().sfx("hide"))), hot: true, at: [s.x, s.y - 80] });
+      // (no ROLL · ball out on the floor any more: "outside the aisle a ball does not count", round 9, fix 36; he rolls up
+      // down in the aisle, evening.js rollInAisle)
       return out;
     }
     return [];

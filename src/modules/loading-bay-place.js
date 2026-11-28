@@ -122,8 +122,10 @@ export const HALL_SNEAK = Object.freeze({
   // until 2026-11-27 they stood 12 pixels apart, drawn one on top of the other, and the kid robot counted Squatch as
   // standing inside Mops)
   in: Object.freeze({ x: 850, y: 320 }),
-  // (Mops on the strip at the aisle's top, clear of the counter: in the aisle his feet were against it)
-  mopsIn: Object.freeze({ x: 905, y: 326 }),
+  // (Mops on the strip a step left of him, over the counter's end: at the aisle's top (905, 326) he stood in the way
+  // down into it, and a tap on the aisle walked Squatch round the counter instead; round 9, fix 36, Brian 2026-11-28:
+  // "the gander kind of blocks his way")
+  mopsIn: Object.freeze({ x: 790, y: 322 }),
   // the counter's front end, where 38a (the storm) begins: reaching it ends this beat
   goal: Object.freeze({ x: 772, y: 584, r: 46 }),
   goalBox: Object.freeze({ x0: 720, x1: 806, y0: 540, y1: 606 }),
