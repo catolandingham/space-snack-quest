@@ -455,8 +455,11 @@ export function createEvening(bridge) {
     const near = cornerRobot(s);
     near && (near.route = [{ x: STORM.cornerWait.x, y: near.y }]);
     e.queue([
-      // into the aisle at its top (round the bar's corner), then down it
-      e.until((dt) => e.step("sq", EV_BAR.aisleTop.x, EV_BAR.aisleTop.y, P.hallWalk * 1.3, dt || 0)),
+      // into the aisle at its top (round the bar's corner), then down it (not back up if he walked in already: fix 36)
+      e.until((dt) => {
+        const p = e.pos("sq");
+        return (p.x >= EV_BAR.aisle.x0 && p.y > EV_BAR.aisle.y0 + 12) || e.step("sq", EV_BAR.aisleTop.x, EV_BAR.aisleTop.y, P.hallWalk * 1.3, dt || 0);
+      }),
       e.until((dt) => e.step("sq", EV_BAR.hidden.x, EV_BAR.hidden.y, P.hallWalk * 1.3, dt || 0)),
       // (down in the aisle the counter hides him; he rolls up himself after the talk, below)
       e.run(() => (setPose("hidden"), e.still("sq"))),
@@ -1636,7 +1639,7 @@ export function createEvening(bridge) {
         return standing ? [spot("ev-counter", "button-counter", EV_BAR.hide, EV_BAR.aisle, hideBehindBar)] : [];
       // (fix 36) down in the aisle: ROLL · ball, pulsing, the only thing to do
       case "rollup":
-        return standing ? [{ ...ballSpot(), f: rollInAisle, hot: true }] : [];
+        return standing ? [{ ...ballSpot(), x: E().pos("sq").x, y: E().pos("sq").y, r: 40, f: rollInAisle, hot: true }] : [];
       // 38b (the player is Mops; each is offered where he stands, its words over the kid or the family)
       case "greet": {
         const kid = guestBy("kid");

@@ -53,6 +53,8 @@ const report = await page.evaluate(async (chips) => {
     // it in his paw, his door.
     "Squatch: grab the flyer": { party: "P4", out: true, x: 788, y: 420 },
     "Squatch: sneak home for a disguise": { party: "P4", out: true, flyer: "paw", walk: true, x: 477, y: 540 },
+    // (round 9) P5: the closet glows; OPEN · closet at it (party.js HOME_SPOTS.closet)
+    "Squatch: get dressed for the party": { party: "P5", x: 140, y: 410 },
     "Squatch: run home and hide!": { party: "P2", alarm: true, walk: true, x: 520, y: 560 },
     // home with the flyer (Brian 2026-11-25): his bed glows and SAVE · flyer lays it on top (2026-11-26)
     "Squatch: put the flyer on your bed for Mops": { party: "P4", home: true, flyer: "paw", x: 790, y: 480 },

@@ -48,8 +48,8 @@ export function drawLockupPicture(ctx, card, sq) {
     ctx.strokeStyle = "#9aa3b5";
     ctx.lineWidth = 2;
     for (let i = 0; i < 6; i++) (ctx.beginPath(), ctx.moveTo(CELL.x + 20, CELL.y + 40 + i * 48), ctx.lineTo(CELL.x + CELL.w - 20, CELL.y + 40 + i * 48), ctx.stroke());
-    sq(480, 470, 1, { f: 1 });
-    lkRound(ctx, 430, 410, 100, 50, 6, "#2a3348", "#ffffff", 3);
+    sq(480, 505, 2.4, { f: 1 });
+    lkRound(ctx, 440, 452, 80, 40, 6, "#2a3348", "#ffffff", 3);
     // the camera's flash, top right
     ctx.fillStyle = "rgba(255,255,255,.9)";
     ctx.beginPath();
@@ -63,17 +63,17 @@ export function drawLockupPicture(ctx, card, sq) {
   } else if (P.picture === "lost") {
     // a big cardboard box, odd things sticking out, his head and a paw among them
     lkRound(ctx, CELL.x, CELL.y, CELL.w, CELL.h, 0, "#3a4560");
-    sq(480, 500, 1, { f: 1 });
-    lkRound(ctx, 360, 400, 240, 110, 4, "#c9955a", LK_INK, 3);
+    sq(480, 505, 2.2, { f: 1 });
+    lkRound(ctx, 360, 430, 240, 80, 4, "#c9955a", LK_INK, 3);
     ctx.beginPath();
-    ctx.moveTo(360, 400);
-    ctx.lineTo(330, 370);
-    ctx.lineTo(380, 370);
-    ctx.lineTo(400, 400);
-    ctx.moveTo(600, 400);
-    ctx.lineTo(630, 372);
-    ctx.lineTo(580, 372);
-    ctx.lineTo(560, 400);
+    ctx.moveTo(360, 430);
+    ctx.lineTo(330, 400);
+    ctx.lineTo(380, 400);
+    ctx.lineTo(400, 430);
+    ctx.moveTo(600, 430);
+    ctx.lineTo(630, 402);
+    ctx.lineTo(580, 402);
+    ctx.lineTo(560, 430);
     ctx.fillStyle = "#b5824a";
     ctx.fill();
     ctx.lineWidth = 3;
@@ -81,15 +81,15 @@ export function drawLockupPicture(ctx, card, sq) {
     ctx.stroke();
     // an umbrella handle and a striped sock
     ctx.beginPath();
-    ctx.arc(392, 352, 14, Math.PI, 0);
-    ctx.moveTo(406, 352);
-    ctx.lineTo(406, 404);
+    ctx.arc(392, 382, 14, Math.PI, 0);
+    ctx.moveTo(406, 382);
+    ctx.lineTo(406, 434);
     ctx.lineWidth = 5;
     ctx.strokeStyle = "#e5533d";
     ctx.stroke();
-    lkRound(ctx, 552, 360, 22, 46, 8, "#ffffff", LK_INK, 2.5);
+    lkRound(ctx, 552, 390, 22, 46, 8, "#ffffff", LK_INK, 2.5);
     ctx.fillStyle = "#3f7fd6";
-    for (const y of [370, 384]) ctx.fillRect(553, y, 20, 5);
+    for (const y of [400, 414]) ctx.fillRect(553, y, 20, 5);
   } else {
     // the holding pen: asleep behind the bars, as the card has always shown him
     sq(480, 470, 1, { f: 1, eyes: "closed" });

@@ -54,6 +54,9 @@ const r = await page.evaluate(
       let line = "";
       for (let i = 0; i < 80 && !line; i++) (tick(), (line = say()));
       r.line = line;
+      ss.drawFrame();
+      // (the page stays up, its NO stamped, while Mops talks)
+      r.pageUp = S().cu === "site" && !!(d().drew.site && (d().drew.site.stamps || []).includes(b.id));
       r.waits = (() => {
         const was = n.cur;
         for (let i = 0; i < 60; i++) tick();
@@ -83,6 +86,7 @@ const r = await page.evaluate(
 for (const [id, line] of Object.entries(want)) {
   const w = r.wrong[id] || {};
   g.check(`60: ${id}: stamped NO, then Mops: "${W[line]}" (waits for NEXT), then the same page again, nothing booked`, w.stamp && w.stamped.includes(id) && w.line === W[line] && w.waits && w.back, w);
+  g.check(`60: ${id}: the page stays up with its NO while Mops talks (no USE · computer again)`, w.pageUp, w);
 }
 g.check("the right answers go on: BIG, then GOAT STUFF", r.afterBig === 2 && r.afterGoat === 3, r);
 g.check("57: Where to? shows MARS first and the six other places", JSON.stringify(r.page3.ids) === JSON.stringify(["to-mars", "to-uranus", "to-pluto", "to-moon", "to-saturn", "to-jupiter", "to-vashon"]), r.page3.ids);

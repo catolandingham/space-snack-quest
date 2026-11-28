@@ -1126,8 +1126,9 @@ export function createEscape(bridge) {
   }
   // the big button in the close-up: the outlined choice on each page (BIG, GOAT STUFF, MARS)
   const siteNext = () => siteTap(["schedule", "size-big", "in-goat", "to-mars"][L().sitePage || 0]);
-  // A wrong choice (fix 60): the choice shakes and the NO is stamped on it; then the page steps aside so Mops's bubble
-  // sits over him at the door (it waits for NEXT), then the page comes back, the NO still on that choice.
+  // A wrong choice (fix 60): the choice shakes and the NO is stamped on it; the page stays up, the NO on it, while Mops
+  // says why (it waits for NEXT); then the player picks again on the same page (the outside play check, 2026-11-28: the
+  // page closed while he talked and looked as if it needed USE · computer again).
   function wrongPick(choice) {
     const e = E(),
       l = L();
@@ -1135,7 +1136,7 @@ export function createEscape(bridge) {
     l.siteNo = { ...(l.siteNo || {}), [choice]: e.time() };
     sfx("bzzt");
     go("nope", { cu: "site" });
-    e.queue([e.until(() => e.time() - L().siteNo[choice] >= SITE.no.shake), e.run(() => go("notthat", { cu: "" })), ...sayParts("mops", SITE.wrong[choice]), e.run(() => (go("site", { cu: "site" }), control("chip-computer")))]);
+    e.queue([e.until(() => e.time() - L().siteNo[choice] >= SITE.no.shake), e.run(() => go("notthat", { cu: "site" })), ...sayParts("mops", SITE.wrong[choice]), e.run(() => (go("site", { cu: "site" }), control("chip-computer")))]);
   }
   function returnCrate() {
     const e = E();

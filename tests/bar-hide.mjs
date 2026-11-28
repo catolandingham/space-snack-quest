@@ -53,7 +53,7 @@ const r = await page.evaluate(() => {
 });
 g.check("36b starts in the hall", r.inHall, r);
 g.check("no ROLL · ball out on the hall floor", !r.floorOffers.includes("ROLL · ball"), r.floorOffers);
-g.check("a tap on the yellow aisle walks him down into it and that is HIDE · bar (the evening takes over; Mops waits out of the way)", ["tostorm", "rollup"].includes(r.afterTap), r.afterTap);
+g.check("a tap on the yellow aisle walks him down into it and that is HIDE · bar (the evening takes over; Mops waits out of the way)", ["tostorm", "rollup"].includes(r.afterTap) && r.rollup === "rollup", r.afterTap);
 g.check("down in the aisle: ROLL · ball, pulsing, with the chip \"Squatch: roll up!\"", r.rollup === "rollup" && r.offer === "ROLL · ball" && r.hot && r.chip === "Squatch: roll up!", r);
 g.check("he cannot walk out of the aisle while ROLL · ball waits", r.kept, r);
 g.check("pressed: rolled up (hidden behind the bar) with no control, so he stays so", r.pose === "hidden" && !r.ctrlAfter, r);

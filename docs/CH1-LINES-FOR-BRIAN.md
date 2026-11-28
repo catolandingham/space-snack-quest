@@ -25,7 +25,7 @@
 | 597–616 | ## Bedtime additions and the chart over his bed (story pass 28-52, E4), pending |
 | 617–642 | ## Day 1 stand-ins, pending |
 | 643–655 | ## Round 9, fixes 42 and 45 (Brian 2026-11-28, Snack Quest Chat), all approved |
-| 656–681 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
+| 656–686 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
 <!-- /section-index -->
 # Chapter 1 lines for Brian
 
@@ -678,3 +678,8 @@ Fix 51 (the Mop-Off cutaway, `src/modules/escape-lines.js`), fixes 57 and 60 (th
 | Then | Isfred | That's the difference of someone who cares. | Approved |
 | The party, P5: while the closet glows (goal chip) | chip | Squatch: get dressed for the party | Approved ("1 and 2, what you recommend") |
 | Night two, the vent: after the bite | Mops | ~~And the code. In pen.~~ | Removed (it implied he read the slip; "1 and 2, what you recommend") |
+| The hallway robot passes him balled up in time, after BEEP BEEP | Mops | Whoa! Biggest dust bunny EVER. | Pending (the older program's after-catch joke, moved to the got-away branch, fix 34) |
+| After any catch (modules) | Mops | the explain-away jokes ("Just a fuzzy mop! Very fuzzy." and the rest) | Removed after a catch (fix 34 and 36) |
+| LOCKUP card, 1st, 4th... catch (holding pen) | card | Nice try, fuzzy. | Approved (coordinator, Brian's delegation) |
+| LOCKUP card, 2nd, 5th... (mugshot) | card | Smile for the camera! | Approved (coordinator, Brian's delegation) |
+| LOCKUP card, 3rd, 6th... (lost and found) | card | Lost and found. Again. | Approved (coordinator, Brian's delegation) |
