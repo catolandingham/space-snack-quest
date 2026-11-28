@@ -151,7 +151,7 @@
           d >= 1 && ((n.hopOut = -1), (n.sq.moving = !1), R0(n.sq)));
         return;
       }
-      if (n.ctrl && i > 0.1 && n.sqPose !== "sing" && n.sqPose !== "hidden" && !x.mops && n.room !== "duct" && !(window.SSQ && window.SSQ.holdStill && window.SSQ.holdStill())) {
+      if (n.ctrl && i > 0.1 && n.sqPose !== "sing" && n.sqPose !== "hidden" && !x.mops && !(window.SSQ && window.SSQ.holdStill && window.SSQ.holdStill())) {
         let d = n.sq,
           A = n.room === "closet" ? 230 : 190,
           T = sn(),
@@ -305,11 +305,7 @@
       (s.singing
         ? (e.beginPath(), e.ellipse(0, P + q.head * 0.45, 1.8, 2.2 + Math.sin(n.T * 12) * 0.5, 0, 0, 7), (e.fillStyle = y), e.fill())
         : (e.beginPath(), e.arc(0, P + q.head * 0.38, 2.2, 0.2, Math.PI - 0.2), (e.strokeStyle = y), (e.lineWidth = 1.1), e.stroke()),
-        s.jacket &&
-          (m(-q.bodyW * 0.95, -T - R * 0.35, q.bodyW * 1.9, R * 0.85, 5),
-          r("#3478f6", 1.4),
-          m(-3, -T - R * 0.05, 8, 6, 1),
-          r("#2456b0", 1)),
+        s.jacket && window.SSQ && window.SSQ.squatchJacket(e, q, T, R, _, oe, ve), // (round 9, fix 78 (c): squatch-jacket.js)
         s.horns &&
           ((e.strokeStyle = "#c9ad84"),
           (e.lineWidth = 2.8),
