@@ -1,6 +1,6 @@
 /**
  * Fix 63 (round 9, Brian 2026-11-28: "good with making star cakes tappable"): on Day 2's home morning, at the lunch
- * step, the crayon chart over his bed is optional: LOOK · chart (by it, on the big button) or a tap on the chart opens
+ * step, the crayon chart over his bed is optional: a tap on the chart opens
  * the chart close up (the same drawing as on the wall); a tap closes it and the morning goes on (still the lunch goal);
  * ↺ while it is open closes it.
  *   node tests/chart-look.mjs
@@ -42,7 +42,8 @@ const r = await page.evaluate(() => {
   out.chip1 = n.ch1Chip;
   out.ctrl = n.ctrl;
   // ↺ while it is open closes it
-  ss.offerNow() && ss.offerNow().f && ss.offerNow().f();
+  ss.drawFrame();
+  ss.tapAt(270, 255, false);
   tick();
   out.open2 = !!view();
   ss.sectionReset();
@@ -51,10 +52,10 @@ const r = await page.evaluate(() => {
   return out;
 });
 g.check("far from it, the button is the lunch", /lunch/i.test(r.farOffer || ""), r);
-g.check("by the chart: LOOK · chart on the button (optional, the goal stays the lunch)", r.nearOffer === "LOOK · chart" && r.chip0 === r.chip1, r);
+g.check("by the chart the button stays the lunch's or the calendar's (the chart is optional, opened by a tap); the goal stays the lunch", r.nearOffer !== "LOOK · chart" && r.chip0 === r.chip1, r);
 g.check("a tap on the chart opens it close up", r.open, r);
 g.check("a tap closes it, and he can move again", r.closed && r.ctrl, r);
-g.check("the button opens it too; ↺ closes it", r.open2 && r.closedByReset, r);
+g.check("it opens again; ↺ closes it", r.open2 && r.closedByReset, r);
 g.check("no page errors", errors.length === 0, errors);
 await ctx.close();
 await g.finish("chart-look");

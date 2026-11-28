@@ -101,10 +101,8 @@ const AT_CLOSET = Object.freeze({ x0: 150, x1: 440, y0: 350, y1: 480 });
 const LUNCH_R = 110,
   AT_BAG = LUNCH_R - 10;
 const CALENDAR = HOME_THINGS.calendar;
-// The crayon chart over his bed (cake-chart.js, in the home picture's 1280-wide pixels), in game positions, and where
-// he stands to look at it (fix 63).
+// The crayon chart over his bed (cake-chart.js, in the home picture's 1280-wide pixels), in game positions (fix 63).
 const CHART_BOX = Object.freeze({ x0: Math.round(CAKE_CHART.x0 * 0.75), y0: Math.round(CAKE_CHART.y0 * 0.75), x1: Math.round((CAKE_CHART.x0 + CAKE_CHART.w) * 0.75), y1: Math.round((CAKE_CHART.y0 + CAKE_CHART.h) * 0.75) });
-const CHART_AT = Object.freeze({ x: 330, y: 385, r: 90 });
 const WARDROBE = HOME_THINGS.closet;
 const SPEAKER_BOX = HOME_THINGS.speaker;
 
@@ -607,9 +605,9 @@ export function createHomeMorning(bridge) {
       // again and again), and opened any time by a tap on it (tap below)
       if (h.step === "lunch") {
         const lunch = spot("hm-lunch", "button-lunch", { x: HOME_MORNING_SPOTS.lunch.x, y: HOME_MORNING_SPOTS.lunch.y, r: LUNCH_R }, bagBox(), takeLunch);
-        // (fix 63: the chart over his bed, optional: offered when he is by it, and a tap on it opens it)
-        const chart = spot("hm-chart", "button-chart", CHART_AT, CHART_BOX, lookChart);
-        return h.calSeen ? [lunch, chart] : [lunch, chart, spot("hm-calendar", "button-cal", atCloset, CALENDAR, lookCalendar)];
+        // (fix 63: the chart over his bed is optional and opens with a tap on it, below; it is not on the big button,
+        // which keeps the lunch first and the calendar: Brian 2026-11-26, "the calendar is not a step")
+        return h.calSeen ? [lunch] : [lunch, spot("hm-calendar", "button-cal", atCloset, CALENDAR, lookCalendar)];
       }
       return [];
     },

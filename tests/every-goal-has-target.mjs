@@ -58,6 +58,8 @@ const report = await page.evaluate(async (chips) => {
     "Squatch: put the flyer on your bed for Mops": { party: "P4", home: true, flyer: "paw", x: 790, y: 480 },
     // the group photo once the 3-2-1 starts (Brian 2026-11-26, #46): JOIN · photo, the gap glows
     "Squatch: join the group photo": { party: "P6", shot: true, x: 600, y: 470 },
+    // (round 9, fix 16) after the dance and the photo: the snack bar, outlined; GRAB · snacks at its spot
+    "Squatch: grab a snack at the bar": { party: "P6", out: true, barNext: true, x: 780, y: 497 },
     // the home morning (src/modules/home-morning.js), each opened by its own jump with everything before it done
     "Squatch: pick up the gift": { hm: "rocket" },
     "Squatch: put the gift in the box": { hm: "closet" },
@@ -256,6 +258,7 @@ const report = await page.evaluate(async (chips) => {
       spec.out && ((p.pose = "stand"), (n.sqPose = "stand"));
       spec.flyer && (p.flyer = spec.flyer);
       spec.home && (window.SSQ.engine().enterRoom("closet", "Q1"), (p.phase = "save"), (p.pose = "stand"), (n.sqPose = "stand"));
+      spec.barNext && (p.done = { ...(p.done || {}), dance: true, photo: true });
       spec.shot && ((p.shot = { phase: "count", t: 0, n: 3, in: false, got: false }), (p.bandAt = [[258, 256], [308, 256], [358, 256]].map(([x, y]) => ({ x, y }))));
       spec.alarm && (p.alarm = { phase: "search", t: 0, st: 0, w: { id: "backpack", x: 880, y: 318, hx: 600, hy: 490 }, where: "where-hall", who: "who-tourist", guards: [], bell: 9, last: null, hidden: "" });
       ((n.sq.x = spec.x), (n.sq.y = spec.y), (n.ch1Chip = chip), (n.chip = chip), (n.moved = 200));
