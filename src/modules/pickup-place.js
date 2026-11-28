@@ -216,7 +216,8 @@ export const PK_PACE = Object.freeze({
   rush: 170, // 55: the robot hurrying out to the spill
   newIn: 2.2, // the new robots roll down the ramp
   scan: 1.4, // the blue scan line goes in
-  claw: 1.0,
+  label: 0.9, // 53 (round 9, fix 69): his paw presses the FOR PICKUP label on
+  climbIn: 1.1, // 53 (fix 69): he climbs over the rim and down into the crate
   hold: 1.2, // a held picture (the empty plate)
   eyes: 2.4,
   clean: 2.5, // 55: the robot cleans every corner of the spill this long after he is hidden, then comes back

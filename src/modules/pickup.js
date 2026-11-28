@@ -86,7 +86,7 @@ import { adultPxFor, doorAdultPx } from "./room-sizes.js";
 
 export const PICKUP_ID = "ch1-pickup";
 // The steps the player controls (ch1Step "pk-<step>"), in order. (jump() takes these, and "start".)
-export const PICKUP_STEPS = Object.freeze(["note", "box", "packnote", "mop", "poster", "pack", "bucket", "snacks", "walls", "label", "getin", "push", "spill", "knock", "climb", "sneak", "home", "snip", "dress", "practice", "lastwalk", "pickbox", "toscan", "botbleat", "goship", "board", "peel", "ramp", "tape", "cake", "bite", "hide", "crewbleat"]);
+export const PICKUP_STEPS = Object.freeze(["note", "box", "packnote", "mop", "poster", "pack", "bucket", "snacks", "label", "getin", "push", "spill", "knock", "climb", "sneak", "home", "snip", "dress", "practice", "lastwalk", "pickbox", "toscan", "botbleat", "goship", "board", "peel", "ramp", "tape", "cake", "bite", "hide", "crewbleat"]);
 // The steps where the stick drives Mops (the rest drive Squatch).
 const PK_MOPS_STEPS = Object.freeze(["mop", "poster", "push", "spill", "knock", "snip", "goship", "crewbleat"]);
 // Where a step the player does not control goes back to on ↺.
@@ -96,7 +96,7 @@ const PK_RESTART_TO = Object.freeze({
   boxed: "packnote",
   tomop: "packnote",
   ate: "poster",
-  emptied: "walls",
+  labeling: "label",
   inside: "getin",
   arrive: "push",
   watch: "push",
@@ -376,7 +376,7 @@ export function createPickup(bridge) {
       wait(0.5),
       ...sayP("sq", "sq-you-ate"),
       ...sayP("mops", "mops-delicious"),
-      e.run(() => asSquatch("switch-pack", () => (e.place("sq", PK_HOME.crateAt.x, PK_HOME.crateAt.y), go("pack"), control("chip-pack")))),
+      e.run(() => asSquatch("switch-pack", () => (go("pack"), control("chip-pack")))),
     ]);
   }
   function packBox() {
@@ -393,53 +393,51 @@ export function createPickup(bridge) {
     go("snacks");
     control("chip-pack");
   }
-  // PACK · snacks (a Chapter 2 plant): the snack bag from the snack bar goes into the crate, seen going in
+  // PACK · snacks (a Chapter 2 plant): the snack bag from the snack bar goes into the crate, seen going in; then the PA
+  // (round 9, fix 69: the things on the walls stay up on pickup day; Brian: "I'm fine either way")
   function packSnacks() {
+    const e = E();
     busy();
     sfx("pickup");
     L().packed.snacks = true;
-    go("walls");
-    control("chip-walls");
-  }
-  // TAKE · <thing>: each thing off the wall leaves a pale square; when the walls are bare, their two lines and the PA
-  function takeWall(id) {
-    const e = E(),
-      l = L();
-    sfx("grab");
-    l.walls[id] = 1;
-    if (PK_HOME.walls.some((w) => !l.walls[w.id])) return;
-    busy();
     go("emptied");
+    e.queue([...sayP("pa", "pa-ship", "pa", true), e.run(() => (go("label"), control("chip-label")))]);
+  }
+  // PUT ON · label (fix 69): shown: he faces the crate and presses the FOR PICKUP label onto its front with his paw
+  // (Brian: "we don't actually see the label being going on or him getting into the crate.")
+  function putLabel() {
+    const e = E();
+    busy();
+    e.face("sq", -1);
+    go("labeling", { labelK: 0 });
     e.queue([
-      ...sayP("sq", "sq-empty"),
-      ...sayP("mops", "mops-empty"),
-      e.run(() => (storyHeart("pk-empty") && (L().heartsAt = e.time()), (L().t0 = 0))),
-      wait(1.0),
-      e.run(() => (L().heartsAt = -1)),
-      ...sayP("pa", "pa-ship", "pa", true),
-      e.run(() => (go("label"), control("chip-label"))),
+      e.until((dt) => (L().labelK = Math.min(1, L().labelK + (dt || 0) / PK_PACE.label)) >= 1),
+      e.run(() => ((L().packed.label = true), sfx("grab"))),
+      wait(0.4),
+      e.run(() => (go("getin"), control("chip-get-in"))),
     ]);
   }
-  function putLabel() {
-    busy();
-    sfx("grab");
-    L().packed.label = true;
-    go("getin");
-    control("chip-get-in");
-  }
-  // GET IN · crate: he curls up beside the Box; Mops: "In you go." / "Not a sound."; the bucket on top; the push
+  // GET IN · crate (fix 69): Mops comes over: "In you go." over him; Squatch climbs over the rim and down into the crate
+  // (shown); "Not a sound."; the bucket on top; the push
   function getIn() {
     const e = E();
     busy();
-    sfx("hide");
-    e.set("sqPose", "hidden");
-    // (inside the crate: off the picture, so no room draws him; his bubbles point at the crate: speakerAt)
-    e.place("sq", -400, -400);
     go("inside");
     e.queue([
-      ...bridgeWalk("mops", [{ x: PK_HOME.crateAt.x + 40, y: PK_HOME.crateAt.y + 40 }]),
+      ...bridgeWalk("mops", [{ x: PK_HOME.crateAt.x + 120, y: PK_HOME.crateAt.y }]),
       e.run(() => e.face("mops", -1)),
       ...sayP("mops", "mops-in"),
+      e.run(() => {
+        const s = e.pos("sq");
+        Object.assign(L(), { climbIn: { k: 0, x: s.x, y: s.y } });
+        e.set("sqPose", "hidden");
+        // (off the picture while this draws him climbing in: the room does not draw him too)
+        e.place("sq", -400, -400);
+        sfx("hide");
+      }),
+      e.until((dt) => (L().climbIn.k = Math.min(1, L().climbIn.k + (dt || 0) / PK_PACE.climbIn)) >= 1),
+      // (inside the crate: off the picture, so no room draws him; his bubbles point at the crate: speakerAt)
+      e.run(() => (L().climbIn = null)),
       ...sayP("mops", "mops-sound"),
       e.run(() => ((L().packed.top = true), sfx("grab"))),
       e.run(() => asMops("switch-push", startPush)),
@@ -1449,10 +1447,6 @@ export function createPickup(bridge) {
     if (l.step === "pack") return [spot("pk-pack-box", "button-pack-box", { x: PK_HOME.crateAt.x, y: PK_HOME.crateAt.y, r: 90 }, PK_HOME.crate, packBox)];
     if (l.step === "bucket") return [spot("pk-pack-bucket", "button-pack-bucket", { x: PK_HOME.bucketAt.x, y: PK_HOME.bucketAt.y, r: 70 }, PK_HOME.bucket, packBucket)];
     if (l.step === "snacks") return [spot("pk-pack-snacks", "button-pack-snacks", { x: PK_HOME.crateAt.x, y: PK_HOME.crateAt.y, r: 90 }, PK_HOME.snackBag, packSnacks)];
-    if (l.step === "walls")
-      return PK_HOME.walls
-        .filter((w) => !l.walls[w.id])
-        .map((w) => spot("pk-wall-" + w.id, "button-take-" + w.id.replace(/\d$/, ""), { x: w.at.x, y: w.at.y, r: PK_HOME.wallR }, w.box, () => takeWall(w.id)));
     if (l.step === "label") return [spot("pk-label", "button-label", { x: PK_HOME.crateAt.x, y: PK_HOME.crateAt.y, r: 90 }, PK_HOME.crate, putLabel)];
     if (l.step === "getin") return [spot("pk-get-in", "button-get-in", { x: PK_HOME.crateAt.x, y: PK_HOME.crateAt.y, r: 90 }, PK_HOME.crate, getIn)];
     if (l.step === "push" && e.room() === "hangar") return [walkSpot("pk-row", "mo", PK_BAY.pushTo, PK_BAY.pushR - 6)];
@@ -1779,14 +1773,16 @@ export function createPickup(bridge) {
     const d = {};
     // the things on the walls, or the pale squares where they hung
     // (the chart is the home picture's own layer, cake-chart.js, there since the first minute; once taken, a pale square)
-    PK_HOME.walls.forEach((w, i) => (l.walls[w.id] ? drawPaleSquare(ctx, w.box) : w.id === "chart" ? null : w.id === "brochure" ? drawPinnedBrochure(ctx, w.box) : drawKidDrawing(ctx, w.box, i % 2)));
-    d.walls = PK_HOME.walls.filter((w) => !l.walls[w.id]).map((w) => w.id);
+    PK_HOME.walls.forEach((w, i) => (w.id === "chart" ? null : w.id === "brochure" ? drawPinnedBrochure(ctx, w.box) : drawKidDrawing(ctx, w.box, i % 2)));
+    d.walls = PK_HOME.walls.map((w) => w.id);
     // the crate bed: the note on the pillow, the fur, the white hair; once it is pushed out, the floor where it stood
     if (l.crate !== "bed") drawFloorPatch(ctx, PK_HOME.bedBox, PK_HOME.floorAt);
     else {
       ["wake", "note"].includes(l.step) && drawFoldedNote(ctx, PK_HOME.note);
       PK_HOME.tufts.forEach((q, i) => l.tufts[i] || drawPkTuft(ctx, q.x, q.y, 1.4));
       l.packed.box && markPacked(ctx, l);
+      l.step === "labeling" && (d.labeling = pressLabel(ctx, l.labelK, e.time()));
+      l.climbIn && (d.climbIn = climbInto(ctx, l.climbIn, e));
     }
     d.tufts = l.tufts.filter((v) => !v).length;
     // the STAY IN HERE poster, eaten: a pale square where it hung
@@ -1865,6 +1861,55 @@ export function createPickup(bridge) {
     }
   }
 
+  // fix 69: the FOR PICKUP label pressed onto the crate's front by his paw (k 0 to 1: it comes in, his paw pats it flat)
+  function pressLabel(ctx, k, t) {
+    const c = PK_HOME.crate,
+      x = c.x0 + 103,
+      y = c.y1 - 31,
+      u = Math.min(1, k * 1.6);
+    ctx.save();
+    ctx.globalAlpha = 0.4 + 0.6 * u;
+    ctx.translate(x, y);
+    ctx.scale(1.25 - 0.25 * u, 1.25 - 0.25 * u);
+    ctx.fillStyle = "#fffdf8";
+    ctx.strokeStyle = "#1e2430";
+    ctx.lineWidth = 3;
+    ctx.fillRect(-47, -11, 94, 22);
+    ctx.strokeRect(-47, -11, 94, 22);
+    ctx.restore();
+    esWords(ctx, pickupWords("label"), x, y, 9, "#1e2430", "center", 900);
+    // his paw, patting it flat
+    const press = Math.sin(Math.min(1, k) * Math.PI);
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(x + 30, y - 2 + press * 4, 13, 11, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "#7a4a2a";
+    ctx.fill();
+    ctx.strokeStyle = "#1e2430";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.restore();
+    return true;
+  }
+  // fix 69: Squatch climbing into the crate bed: up over its front, then down inside it, drawn only above its rim
+  function climbInto(ctx, c, e) {
+    const b = PK_HOME.crate,
+      k = c.k,
+      inX = (b.x0 + b.x1) / 2,
+      rim = b.y0 + 28,
+      up = Math.min(1, k / 0.45),
+      down = Math.max(0, (k - 0.45) / 0.55),
+      x = c.x + (inX - c.x) * up,
+      y = c.y - Math.sin(up * Math.PI * 0.5) * 30 + (rim + 70 - (c.y - 30)) * down;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, 960, down > 0 ? rim : 640);
+    ctx.clip();
+    e.drawSquatch(ctx, x, y, sqScale("closet"), { f: -1 });
+    ctx.restore();
+    return +k.toFixed(2);
+  }
+
   // ---------- taps on the close-ups ----------
   function tap(x, y) {
     const l = live();
@@ -1916,7 +1961,7 @@ export function createPickup(bridge) {
       posterEaten: done("poster"),
       snipped: done("snip"),
       packed: { box: done("pack"), bucket: done("bucket"), snacks: done("snacks"), label: done("label"), top: done("getin") },
-      walls: done("walls") ? Object.fromEntries(PK_HOME.walls.map((w) => [w.id, 1])) : {},
+      walls: {},
       crate: done("getin") ? "push" : "bed",
     });
     e.set("ch1Pickup", l);
@@ -1935,7 +1980,7 @@ export function createPickup(bridge) {
       e.place("mops", step === "mop" ? tuftStand(0).x + 60 : step === "poster" ? PK_HOME.posterAt.x - 120 : PK_HOME.mops.x, step === "mop" ? PK_HOME.tuftY : step === "poster" ? PK_HOME.posterAt.y + 40 : PK_HOME.mops.y);
       e.face("mops", -1);
       go(step, step === "packnote" ? { cu: "box" } : {});
-      return control({ note: "chip-note", box: "chip-box", packnote: "chip-box", mop: "chip-mop", poster: "chip-poster", pack: "chip-pack", bucket: "chip-pack", snacks: "chip-pack", walls: "chip-walls", label: "chip-label", getin: "chip-get-in" }[step]);
+      return control({ note: "chip-note", box: "chip-box", packnote: "chip-box", mop: "chip-mop", poster: "chip-poster", pack: "chip-pack", bucket: "chip-pack", snacks: "chip-pack", label: "chip-label", getin: "chip-get-in" }[step]);
     }
     if (step === "tape") return (Object.assign(L(), { crate: "ship" }), toOffice());
     if (step === "cake" || step === "bite" || step === "hide" || step === "crewbleat") {

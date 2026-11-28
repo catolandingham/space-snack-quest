@@ -125,12 +125,29 @@ const run = await page.evaluate(
     out.bagOnFloor = !!S() && S().step === "snacks";
     play("snacks");
     out.snacksPacked = S().packed.snacks;
-    for (let k = 0; k < 4; k++) play("walls");
     ss.drawFrame();
     out.wallsLeft = d().drew.walls;
     nextAll("label");
     play("label");
+    // (fix 69: the label is pressed on, shown; then GET IN · crate, the climb-in shown)
+    out.label = { step: S().step, packed: S().packed.label };
+    for (let i = 0; i < 4; i++) tick(0.1);
+    ss.drawFrame();
+    out.label.drawn = d().drew.labeling === true;
+    nextAll("getin", 200);
+    out.label.after = S().packed.label;
     play("getin");
+    out.climb = { saidIn: false, drawn: [] };
+    for (let i = 0; i < 300 && S().step !== "push"; i++) {
+      ss.drawFrame();
+      const c = d().drew && d().drew.climbIn;
+      c != null && out.climb.drawn.push(c);
+      say() === W["mops-in"] && (out.climb.inBy = n.cur.b && n.cur.b.who);
+      const s0 = say();
+      s0 && out.said[out.said.length - 1] !== s0 && out.said.push(s0);
+      n.cur && ((n.bt = 1), ss.opTap());
+      tick(0.1);
+    }
     nextAll("push");
     out.pile = S().pile;
     ss.drawFrame();
@@ -248,8 +265,8 @@ g.check("53: \"Safe.\", then the player is Mops (fix 73: no \"The scanner stops 
 g.check("53: the four tufts are wiped by walking (the next one is the walk spot); no stray hair close-up", run.tufts.every(Boolean) && run.marks.tuft === "pk-tuft" && run.hairCu === "", { tufts: run.tufts, mark: run.marks.tuft, cu: run.hairCu });
 g.check("53 (r6 2:21): as Mops, EAT · poster on the outlined STAY IN HERE poster; his line, Squatch's, \"Delicious.\"; a pale square where it hung", run.poster0.step === "poster" && run.poster0.driving === "mops" && run.poster0.chip === W["chip-poster"] && run.poster0.mark === "pk-poster" && run.poster0.poster === true && run.acts.includes("EAT · poster") && [W["mops-dont-need"], W["sq-you-ate"], W["mops-delicious"]].every((w) => run.said.includes(w)) && run.posterGone, run.poster0);
 g.check("53 (fix 73): no hair over the crate: Mops does not lay his beard hair over him, no \"So today you're a pile of hair.\"", !run.pile && !run.pileDrawn && !run.said.includes(W["mops-pile"]) && run.said.includes(W["mops-in"]), { pile: run.pile, drawn: run.pileDrawn });
-g.check("53: PACK · box, PACK · bucket, four things off the walls, PUT ON · label, GET IN · crate", ["PACK · box", "PACK · bucket", "PACK · snacks", "TAKE · chart", "TAKE · brochure", "TAKE · drawing", "PUT ON · label", "GET IN · crate"].every((a) => run.acts.includes(a)) && run.wallsLeft.length === 0, run.acts);
-g.check("53: the bare walls, the PA, \"In you go.\"", [W["sq-empty"], W["mops-empty"], W["pa-ship"], W["mops-in"], W["mops-sound"]].every((w) => run.said.includes(w)));
+g.check("53 (fix 69): PACK · box, PACK · bucket, PACK · snacks, PUT ON · label, GET IN · crate; the things on the walls stay up (no TAKE)", ["PACK · box", "PACK · bucket", "PACK · snacks", "PUT ON · label", "GET IN · crate"].every((a) => run.acts.includes(a)) && !run.acts.some((a) => a.startsWith("TAKE")) && run.wallsLeft.length === 4 && !run.said.includes(W["sq-empty"]), run.acts);
+g.check("53 (fix 69): the label is shown being pressed on (it is on only after), then the climb-in is shown over a second before he is gone; \"In you go.\" over Mops; the PA, \"Not a sound.\"", run.label.step === "labeling" && !run.label.packed && run.label.drawn && run.label.after && run.climb.drawn.length >= 6 && run.climb.drawn[run.climb.drawn.length - 1] >= 0.9 && run.climb.inBy === "mops" && [W["pa-ship"], W["mops-in"], W["mops-sound"]].every((w) => run.said.includes(w)), { label: run.label, climb: run.climb });
 g.check("53: the push: the player is Mops, Squatch hidden in the crate", run.push0.driving === "mops" && run.push0.sqPose === "hidden" && run.push0.crate === "push", run.push0);
 g.check("53: a guest waves at Mops in the hall; the hallway robot reads the label", run.pushLog.includes(W["guest-hi"]) && run.pushLog.includes(W["robot-label"]), run.pushLog);
 g.check("54 (r6 3:34): no slat view: the room, his eyes in his crate; one upgraded robot, two passengers boarding", run.watch0.cu === "" && run.watch0.bots.filter((b) => b === "new0").length === 1 && run.watch0.pass === 2 && run.newBots === 1, run.watch0);
@@ -296,18 +313,18 @@ const more = await page2.evaluate(() => {
   const tick = (s = 0.05) => ss.tick(s);
   const out = { restart: {}, cut: {} };
   // each of these steps he controls: jumped to, changed, then ↺ brings back its start
-  for (const step of ["walls", "sneak", "dress", "lastwalk", "tape"]) {
+  for (const step of ["label", "sneak", "dress", "lastwalk", "tape"]) {
     ((n.q = []), (n.cur = null), (n.ch1Escape = null), B.jump(step));
     for (let i = 0; i < 300 && !(n.ctrl && !n.cur && S().step === step); i++) ((n.cur && ((n.bt = 1), ss.opTap())), tick(0.1));
     for (let i = 0; i < 4; i++) tick(); // (the step's start is saved on its first frame with control)
     const at = { x: Math.round(n.sq.x), y: Math.round(n.sq.y) };
-    step === "walls" && (S().walls = { chart: 1 });
+    step === "label" && (S().packed.label = true);
     step === "dress" && (S().dress.on = { beard: "chin" });
     step === "tape" && (S().tape.next = "zoom");
     n.sq.x += 40;
     ss.sectionReset();
     for (let i = 0; i < 4; i++) tick();
-    out.restart[step] = { step: S().step, ctrl: n.ctrl, back: Math.round(n.sq.x) === at.x && Math.round(n.sq.y) === at.y, walls: Object.keys(S().walls || {}).length, dress: S().dress ? Object.keys(S().dress.on).length : 0, next: S().tape ? S().tape.next : "" };
+    out.restart[step] = { step: S().step, ctrl: n.ctrl, back: Math.round(n.sq.x) === at.x && Math.round(n.sq.y) === at.y, label: S().packed.label, dress: S().dress ? Object.keys(S().dress.on).length : 0, next: S().tape ? S().tape.next : "" };
   }
   // the steps he does not control go back to the last one he did (pickup.js PK_RESTART_TO)
   for (const [step, from] of [["watch", "push"], ["held", "sneak"], ["mirror", "practice"], ["climbing", "ramp"], ["crewdown", "hide"], ["found", "crewbleat"]]) {
@@ -399,7 +416,7 @@ const more = await page2.evaluate(() => {
   out.reset = n.ch1Pickup === null;
   return out;
 });
-g.check("↺ in a step he controls starts that step again, him back where it started (the walls back up, the costume back on the shelf, the tape at its start)", Object.entries(more.restart).every(([k, r]) => r.step === k && r.ctrl && r.back) && more.restart.walls.walls === 0 && more.restart.dress.dress === 0 && more.restart.tape.next === "play", more.restart);
+g.check("↺ in a step he controls starts that step again, him back where it started (the label off, the costume back on the shelf, the tape at its start)", Object.entries(more.restart).every(([k, r]) => r.step === k && r.ctrl && r.back) && more.restart.label.label === false && more.restart.dress.dress === 0 && more.restart.tape.next === "play", more.restart);
 g.check("↺ in a step he does not control goes back to the last step he did", more.cut.watch === "push" && more.cut.held === "sneak" && more.cut.mirror === "practice" && more.cut.climbing === "ramp" && more.cut.crewdown === "hide" && more.cut.found === "crewbleat", more.cut);
 g.check("55: a robot that sees him shows \"?\" first, then the FUR alarm and a guard (no music: the alarm is on)", more.alarm.registered === "?" && more.alarm.guard && more.alarm.alarmOn, more.alarm);
 g.check("57: a guest's cone on him in costume shows \"?\"; BLEAT · guest pops it; too long without a bleat and the beard slips, PRESS · beard", more.cone.seen && more.cone.bleat && more.cone.popped && more.cone.slipped && more.cone.press, more.cone);
