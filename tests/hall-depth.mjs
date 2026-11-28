@@ -6,6 +6,7 @@
  *      the pot looks the same as with nobody there.
  *   2. In front of it (feet below the pot): he is drawn over the pot, and the plant is not painted over anyone.
  *   3. Behind a bar stool: the stool is listed as painted over him.
+ *   4. Nobody stands inside anybody: a guest on his feet, a frame later he is beside her.
  *   SSQ_PORT_OFFSET=1700 node tests/hall-depth.mjs
  */
 import { startGame, root } from "./game-page.mjs";
@@ -55,5 +56,24 @@ const r = await page.evaluate((HB) => {
 g.check("1. behind the plant, the plant is painted over him (its pot looks as with nobody there)", r.behind < 15 && r.behindOver.includes("plant:sq"), r);
 g.check("2. in front of the plant he is drawn over its pot, and nothing is painted over anyone", r.front > 100 && r.frontOver === 0, r);
 g.check("3. behind a bar stool, the stool is painted over him", r.stool === 1, r.stool);
+// 4. Nobody stands inside anybody (play check 2026-11-28: Squatch in a guest's feet twice in day 1): a guest standing on
+// his feet, one frame later he is beside her, not inside her feet.
+const r4 = await page.evaluate(() => {
+  const ss = window.__ss,
+    n = ss.op,
+    p = n.ch1PartyNow,
+    g = p.people.teal;
+  n.ctrl = true;
+  n.q = [];
+  n.cur = null;
+  p.pose = "stand";
+  n.sqPose = "stand";
+  Object.assign(n.sq, { x: 600, y: 470, moving: false });
+  Object.assign(g, { x: 604, y: 472, task: "wait", wait: 99 });
+  ss.tick(0.05);
+  const inFeet = Math.abs(n.sq.x - g.x) < 25 && n.sq.y > g.y - 14 && n.sq.y < g.y + 8;
+  return { sq: [Math.round(n.sq.x), Math.round(n.sq.y)], g: [Math.round(g.x), Math.round(g.y)], inFeet };
+});
+g.check("4. a guest who stands on his feet: a frame later he is beside her, not inside her feet", !r4.inFeet, r4);
 g.check("no page errors", errors.length === 0, errors);
 await g.finish("hall-depth");

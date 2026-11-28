@@ -596,11 +596,13 @@ export function pushOut(who, at, solids) {
     const sqUp = engine.get("sqPose") === "stand",
       moUp = !["hidden", "sleep"].includes(engine.get("moPose"));
     const other = who === "sq" ? moUp && engine.pos("mops") : sqUp && engine.pos("sq");
-    if (sqUp && moUp && other && other.x > 20 && other.x < 1000 && keepApart(at, other) && insideAny(solids, at.x, at.y)) {
-      // (pushed off him into a thing: back to where he last stood clear, or out of it the nearest way)
-      const p = from || nearestOut(solids, at);
-      p && ((at.x = p.x), (at.y = p.y));
-    }
+    const was = { x: at.x, y: at.y },
+      b = engine.roomBounds ? engine.roomBounds() : null,
+      outside = (q) => !!b && (q.x < b.x0 || q.x > b.x1 || q.y < b.y0 || q.y > b.y1);
+    // (pushed off him into a thing or off the floor: he keeps the step and passes him. A friend never traps him: in the
+    // escape's narrow strip above the mail room, Mops beside the vent boxed Squatch in and the goal could not be done,
+    // 2026-11-28 play check)
+    if (sqUp && moUp && other && other.x > 20 && other.x < 1000 && keepApart(at, other) && (insideAny(solids, at.x, at.y) || outside(at))) ((at.x = was.x), (at.y = was.y));
   }
   insideAny(solids, at.x, at.y) || lastClear.set(who, { room, x: at.x, y: at.y });
 }

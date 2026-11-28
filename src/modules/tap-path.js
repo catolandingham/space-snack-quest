@@ -26,6 +26,14 @@ export function findPath(from, to, bounds, solids) {
     }
     return true;
   };
+  // A tap on a thing's floor (inside its box) stops in front of it, on the floor below its front edge, when that is free:
+  // the nearest free floor could be behind it (round 9 play check, 2026-11-28: a tap on the office desk sent him behind
+  // the desk, hidden by the monitor).
+  const onThing = solids.find((q) => !q.person && to.x > q.x0 && to.x < q.x1 && to.y > q.y0 && to.y < q.y1);
+  if (onThing) {
+    const front = { x: to.x, y: onThing.y1 + MARGIN + 2 };
+    front.y <= bounds.y1 && !blocked(front.x, front.y) && (to = front);
+  }
   const goalFree = !blocked(to.x, to.y);
   if (goalFree && clear(from.x, from.y, to.x, to.y)) return [{ x: to.x, y: to.y }];
 
