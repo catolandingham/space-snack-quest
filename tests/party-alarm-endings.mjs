@@ -7,6 +7,8 @@
  *     ("Phew, made it!", SAVE · flyer), with no trip to the hall's door gap and no "sneak home" chip.
  *   - 17: after a party alarm, Mops's whole talk with the guard plays the first time; the next time (here, P7 again
  *     after ↺) Mops comes in and the guard leaves with no talk, and the card still follows.
+ *   - 4: hidden in a plant in P7 (the second alarm), once the guards have left the party carries on from there (P6),
+ *     with the pieces he lost still gone; a tap steps him out, and his door is not made the goal.
  *   node tests/party-alarm-endings.mjs
  */
 import { join } from "node:path";
@@ -129,6 +131,27 @@ const place = (page, x, y) => page.evaluate((p) => ((window.__ss.op.sq.x = p[0])
   g.check("the next time: no talk (none of its lines), and the card still shows", again.card && !again.seen.jail && !TALK.some((l) => again.seen.lines.includes(l)) && !again.seen.lines.includes("They saw someone run in here."), again.seen.lines);
   g.check("the next time Mops still comes in (the guard leaves because Mops came), and he is in the room for the card", mopsIn);
   g.check("no errors (17)", errors.length === 0, errors);
+  await page.close();
+}
+
+// ---------- 4: a plant in P7: the party carries on from there ----------
+{
+  const { page, errors } = await open("party:P7");
+  await run(page, (s) => s.alarm === "search" && s.ctrl, 5);
+  await page.evaluate(() => (window.__ss.op.ch1PartyNow.lostPieces = ["head"]));
+  await place(page, hall.SPOTS.plantMiddle.x, hall.SPOTS.plantMiddle.y);
+  await run(page, (s) => s.act === "HIDE · plant", 3);
+  await press(page);
+  const calm = await run(page, (s) => !s.alarm && s.ctrl, 40);
+  const p = await page.evaluate(() => {
+    const q = window.__ss.op.ch1PartyNow;
+    return { lost: q.lostPieces.slice(), band: q.band, goal: window.__ss.op.lastRing ? window.__ss.op.lastRing.id : "" };
+  });
+  g.check("\"They lost you.\" in the plant: the party carries on (P6), he is still in the plant, the head piece still gone", calm.t >= 0 && !calm.seen.jail && calm.scene === "P6" && calm.pose === "hidden" && calm.room === "hall" && p.lost.includes("head") && p.band, { calm, p });
+  await page.evaluate(() => window.__ss.tapAt(470, 500));
+  const out = await run(page, (s) => s.pose === "stand" && Math.hypot(s.x - 470, s.y - 500) < 30, 5);
+  g.check("a tap steps him out of the plant and he walks there (no walk home, still the hall)", out.t >= 0 && out.room === "hall" && out.scene === "P6" && !out.seen.rooms.includes("closet"), out);
+  g.check("no errors (4)", errors.length === 0, errors);
   await page.close();
 }
 

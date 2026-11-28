@@ -14,8 +14,9 @@
  *     it was (party-free.js `resume`).
  *   "Keep going" (P8a; ↺ restarts it from here: Squatch under the bed, Mops in the room). Squatch comes out, and the
  *     talk at home (party-talk.js), then beat 20.
- *   Hiding in a plant in the hall and walking home later: a guard follows him in a moment later all the same, so
- *     the card and both endings are the same (`follow`).
+ *   P7 with the hall already calm and walking home: a guard follows him in a moment later all the same, so the card
+ *     and both endings are the same (`follow`). (Since 2026-11-28 a plant in P7 hands back to the party, P6, so this
+ *     is only a guard for that case.)
  */
 import { HOME_ROOM, HALL_DOOR } from "./party-hall.js";
 import { startAlarm } from "./party-alarm.js";

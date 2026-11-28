@@ -5,8 +5,8 @@
  *   P2: hidden in the middle plant, the welcome (P3) starts from there.
  *   P4: after hiding at home with the flyer, he gets up and stays home ("Phew, made it!", SAVE · flyer, then the
  *       dress-up, P5); without it he steps back out into his doorway, and the flyer is still the goal.
- *   P7: at home Mops sending the guard off, the card and what follows are party-after-alarm.js; after a plant, he
- *       walks home himself.
+ *   P7: at home Mops sending the guard off, the card and what follows are party-after-alarm.js; after a plant, the
+ *       party carries on (P6) from where he is.
  */
 import { partyLine, lockupCause } from "./party-lines.js";
 import { HALL, SPOTS } from "./party-hall.js";
@@ -15,7 +15,8 @@ import { drawAlarmCloseUp } from "./party-art.js";
 import { openFullScreen, closeFullScreen } from "./fullscreen.js";
 
 /**
- * `h`: { E, P, sq, chip, control, startScene (id), picture, homeRoom, pace, firstAlarm: { seen }, afterAlarm () }.
+ * `h`: { E, P, sq, chip, control, startScene (id), picture, homeRoom, pace, firstAlarm: { seen }, afterAlarm (),
+ * resume (p) (the party goes on, party-free.js) }.
  * Returns { api () (what tickAlarm needs), calmFromHome () }.
  */
 export function createCapture(h) {
@@ -86,8 +87,14 @@ export function createCapture(h) {
         if (how === "home") return calmFromHome();
         // Hidden in the middle plant in P2: he made it, and the welcome starts from there.
         if (p.scene === "P2" && p.hideAt === "middle" && p.pose === "hidden") return h.startScene("P3");
-        // P7, hidden in a plant: the guests drift back and he walks home himself (his door is the goal).
-        if (p.scene === "P7") ((p.band = false), (p.calmed = true));
+        // P7, hidden in a plant: the party carries on from there (free play, P6), with him still in the plant and the
+        // pieces he lost still gone; he steps out when he likes (Brian 2026-11-28: "once security leaves, you can't
+        // get out of the bush. It still forces you to go back in the room, and there's no reason for that").
+        if (p.scene === "P7") {
+          const keep = { lostPieces: p.lostPieces, fallen: p.fallen, flying: p.flying, pose: p.pose };
+          h.resume(p);
+          Object.assign(p, keep);
+        }
       },
     };
   }

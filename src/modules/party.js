@@ -881,7 +881,7 @@ export function createParty(bridge) {
 
   // ---------- the pieces ----------
   const helpers = { E, P, sq, say, chip, control, startScene, picture, homeRoom: HOME_ROOM, homeThings: HOME_THINGS, pace: PACE, firstAlarm, homeDoor: HOME_DOOR, sound, afterAlarm: () => afterAlarm, flyerHome: () => flyerHome(), cleanup: () => cleanup, askTruth: () => askTruth() };
-  const capture = createCapture(helpers);
+  const capture = createCapture({ ...helpers, resume: (p) => freePlay.resume(p) });
   const freePlay = createFreePlay({
     ...helpers,
     cones,
