@@ -133,7 +133,7 @@ const run = !(started && tvDone)
           for (let k = 0; k < 120; k++) ss.tick(0.05);
           out.picMusic.push({ pic: drew && drew.pic, cue: window.SSQ.musicNow().cue });
           // (the sounds asked for from the tap that brought this picture up until it is tapped away)
-          out.bleats.push({ pic: drew && drew.pic, picks: window.SSQ.soundPicksPlayed().slice(mark).map((p) => p.name) });
+          out.bleats.push({ pic: drew && drew.pic, picks: window.SSQ.soundPicksPlayed().slice(mark).map((p) => p.name), baby: window.SSQ.babyAsked ? window.SSQ.babyAsked().map((r) => r.name) : [] });
           mark = window.SSQ.soundPicksPlayed().length;
           out.held.push(!!n.cur && n.cur === c);
           (n.bt = 1), ss.opTap();
@@ -269,9 +269,16 @@ g.check("sound is on for this run (the sound button)", soundOn);
 const weentPick = run.bleats.find((b) => b.pic === "weent");
 g.check("the goat bleat plays as \"...Weeee-eenn-nnttt?\" comes up: sounds/goat-bleat.mp3 is asked for there through window.SSQ.playSoundPick", !!weentPick && JSON.stringify(weentPick.picks) === '["mops-bleat"]', run.bleats);
 g.check("no other picture or part of the bedtime story plays a bleat (one in the whole story)", JSON.stringify(run.picksAll) === '["mops-bleat"]' && run.bleats.filter((b) => b.picks.length).length === 1, { all: run.picksAll, bleats: run.bleats });
+{
+  // (Brian 2026-11-28, "Let's do both recommended placements": baby Squatch's babble as the crate opens on him, once)
+  const firstBaby = run.bleats.findIndex((b) => b.baby && b.baby.length);
+  g.check("the flashback: baby Squatch's babble (sounds/baby-babble.mp3) is asked for when the crate opens on him, once", firstBaby >= 0 && run.bleats[firstBaby].pic === "baby" && JSON.stringify(run.bleats[run.bleats.length - 1].baby) === '["babble"]', run.bleats.map((b) => [b.pic, b.baby]));
+}
 await new Promise((r) => setTimeout(r, 1500));
 const startedBleat = await page.evaluate(() => window.SSQ.soundPicksPlayed().filter((p) => p.name === "mops-bleat" && p.started).length);
 g.check("the bleat clip loaded and started (its sound reached the effects level)", startedBleat >= 1, startedBleat);
+const babyStarted = await page.evaluate(() => (window.SSQ.babyAsked ? window.SSQ.babyAsked() : []).filter((r) => r.name === "babble" && r.started).length);
+g.check("the babble clip loaded and started (sound on)", babyStarted >= 1, babyStarted);
 // One player for the bleat (music-picks.js playSound): the bedtime story reaches it through window.SSQ.playSoundPick,
 // the morning song's line and Floating in Space call it directly, and the loading bay's "Weeee-eenn-nnttt!" (beat 31,
 // the story pass of 2026-11-26) through window.SSQ.playSoundPick; no other module asks for the bleat.

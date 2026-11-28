@@ -18,6 +18,7 @@ import { findPath } from "./tap-path.js";
 import { createHomeMusic } from "./home-music.js";
 import { createMorningSound } from "./morning-sound.js";
 import { MIX, buses } from "./sound-mix.js";
+import { playBabyVoice, stopBabyVoice, babyVoiceNow, babyVoicesAsked } from "./baby-voice.js";
 import { BOARD } from "./party-board-sounds.js";
 import { lastCutaway } from "./cutaway.js";
 import { SPEAKER } from "./morning.js";
@@ -260,6 +261,13 @@ export function createBridge() {
       const b = buses(engine);
       return !!b && playSound(b.ctx, b.fx, name, b.ctx.currentTime + 0.05);
     },
+    /** Baby Squatch's recordings (baby-voice.js): "babble" or "singing", the music dipped under it; stop; which one plays; tests. */
+    playBaby(name) {
+      return playBabyVoice(engine, name);
+    },
+    stopBaby: stopBabyVoice,
+    babyNow: babyVoiceNow,
+    babyAsked: babyVoicesAsked,
     /** Tests: every sound pick asked for so far ({ name, at, started }). */
     soundPicksPlayed() {
       return soundsPlayed();

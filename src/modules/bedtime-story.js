@@ -535,7 +535,9 @@ export function createBedtimeStory(bridge) {
         e.say("sq", bedLine("sq-first-met")),
         e.run(() => phase("story")),
         // the story pictures; as Mops's "...Weeee-eenn-nnttt?" comes up, his bleat
-        ...cutawaySteps(BEDTIME_STORY_ID).flatMap((c) => (BEDTIME_PICTURES[c.panel] === "weent" ? [e.run(() => sound.bleat()), c] : [c])),
+        // (and as the crate opens on baby Squatch, his own babble, the music dipped under it: Brian 2026-11-28, "Let's
+        // do both recommended placements"; baby-voice.js)
+        ...cutawaySteps(BEDTIME_STORY_ID).flatMap((c) => (BEDTIME_PICTURES[c.panel] === "weent" ? [e.run(() => sound.bleat()), c] : BEDTIME_PICTURES[c.panel] === "baby" ? [e.run(() => window.SSQ && window.SSQ.playBaby && window.SSQ.playBaby("babble")), c] : [c])),
         e.run(backInRoom),
         // why Mops kept him (story pass 28-52, E4, proposed; every line pending)
         ...ONE_OF_A_KIND.map((id) => e.say("mops", bedLine(id))),
