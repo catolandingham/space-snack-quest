@@ -14,6 +14,7 @@ import { FAMILY, SNACK } from "./snack-name.js";
 import { drawFatLetters } from "./crate-stamp.js";
 import { LOCKED_LOOK, lookRound, lookFill } from "./locked-look.js";
 import { NAMED_GLOW } from "./named-glow.js";
+import { drawSquatchHead } from "./squatch-art.js";
 
 const INK = "#1e2430",
   TAU = Math.PI * 2,
@@ -321,13 +322,8 @@ export function drawIdeaPicture(ctx, id, x, y, s, mops, t = 0, glow = 0) {
     ctx.strokeStyle = "#c0c6d4";
     ctx.stroke();
   };
-  const sqFace = (fx, fy, r) => {
-    pDisc(ctx, fx - r * 0.85, fy - r * 0.55, r * 0.35, FUR, INK, 1.5);
-    pDisc(ctx, fx + r * 0.85, fy - r * 0.55, r * 0.35, FUR, INK, 1.5);
-    pDisc(ctx, fx, fy, r, FUR, INK, 2);
-    pDisc(ctx, fx - r * 0.35, fy - r * 0.1, r * 0.16, INK);
-    pDisc(ctx, fx + r * 0.35, fy - r * 0.1, r * 0.16, INK);
-  };
+  // his own head (squatch-art.js): one Squatch look everywhere (round 9)
+  const sqFace = (fx, fy, r) => drawSquatchHead(ctx, fx, fy, r);
   const ship = (sx, sy) => {
     pRect(ctx, sx - 26, sy - 10, 52, 20, 10, "#dfe4ee", INK, 2);
     pDisc(ctx, sx - 8, sy, 4, "#7fb6ff", INK, 1.2);
@@ -389,7 +385,11 @@ export function drawIdeaPicture(ctx, id, x, y, s, mops, t = 0, glow = 0) {
   }
   ctx.restore();
 }
-/** A thought cloud with a trail of circles going down to (tx, ty): middle (cx, cy), size (w, h). */
+/**
+ * A thought: one classic thought bubble, a smooth white oval with three small circles going down to (tx, ty); middle
+ * (cx, cy), size (w, h). (Round 9, fix 44, Brian 2026-11-28: "I just really don't like the bubbles. They read almost
+ * like gears": the ring of puffs is gone.)
+ */
 export function drawEveningThought(ctx, cx, cy, w, h, tx, ty, a = 1) {
   ctx.save();
   ctx.globalAlpha = a;
@@ -397,25 +397,26 @@ export function drawEveningThought(ctx, cx, cy, w, h, tx, ty, a = 1) {
   ctx.strokeStyle = INK;
   ctx.lineWidth = 3;
   ctx.beginPath();
-  const n = 12;
-  for (let i = 0; i < n; i++) {
-    const t0 = (i / n) * TAU,
-      px = cx + Math.cos(t0) * (w / 2 - 10),
-      py = cy + Math.sin(t0) * (h / 2 - 10);
-    ctx.moveTo(px + 14, py);
-    ctx.arc(px, py, 14, 0, TAU);
-  }
+  ctx.ellipse(cx, cy, w / 2 + 2, h / 2 + 2, 0, 0, TAU);
   ctx.fill();
   ctx.stroke();
-  ctx.beginPath();
-  ctx.ellipse(cx, cy, w / 2 - 8, h / 2 - 8, 0, 0, TAU);
-  ctx.fill();
   // the trail
   const bottom = { x: cx + (tx - cx) * 0.2, y: cy + h / 2 + 4 };
   [9, 6, 4].forEach((r, i) => {
     const u = (i + 1) / 4;
     pDisc(ctx, bottom.x + (tx - bottom.x) * u, bottom.y + (ty - bottom.y) * u, r, "#ffffff", INK, 2);
   });
+  ctx.restore();
+}
+
+/**
+ * A choice's picture: a plain card (rounded, white, the rooms' ink round it) sitting on its button, no trail (fix 44:
+ * the choice clouds read like gears and like thoughts; a choice is a picture to pick, not a thought).
+ */
+export function drawPictureCard(ctx, cx, cy, w, h, a = 1) {
+  ctx.save();
+  ctx.globalAlpha = a;
+  pRect(ctx, cx - w / 2, cy - h / 2, w, h, 14, "#ffffff", INK, 3);
   ctx.restore();
 }
 
@@ -445,14 +446,8 @@ export function drawYearsLater(ctx, x, y, w, h, mops, poster) {
   const fx = x + w * 0.6,
     fy = y + h * 0.56,
     r = w * 0.1;
-  pDisc(ctx, fx - r * 0.85, fy - r * 0.6, r * 0.35, FUR, INK, 2.5);
-  pDisc(ctx, fx, fy, r, FUR, INK, 3);
-  ctx.beginPath();
-  ctx.ellipse(fx - r * 0.05, fy + r * 0.35, r * 0.55, r * 0.4, 0, 0, TAU);
-  ctx.fillStyle = "#b9b4ad";
-  ctx.fill();
-  pDisc(ctx, fx - r * 0.38, fy - r * 0.12, r * 0.14, INK);
-  pDisc(ctx, fx + r * 0.3, fy - r * 0.12, r * 0.14, INK);
+  // (his own head, greyed: one Squatch look everywhere, round 9)
+  drawSquatchHead(ctx, fx, fy, r, { grey: true });
   // Mops, old, mopping: grey all over (his beard grey)
   ctx.save();
   ctx.filter = "grayscale(1) brightness(1.08)";

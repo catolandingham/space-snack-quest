@@ -166,7 +166,7 @@ export function createView(h) {
       tripod: gone.camera || !tripodAt ? null : { ...tripodAt, aim: aimNow(p) },
       // closing time: nobody is watching for him any more (they are leaving), so no cones (rule 8: a cone always reacts)
       // (the staring guest's cone, at step 2: solid and pulsing fast, party-stare.js)
-      cones: p.scene === "P8b" ? [] : h.cones(p).filter((c) => !gone[c.id] && (!peeking || c.id === glancerId)).map((c) => (peeking ? { ...c, always: true } : staring(c.id) ? { ...c, stare: staring(c.id), pulse: 0.5 + 0.5 * Math.sin(t * STARE.pulse * 2 * Math.PI) } : c)),
+      cones: p.scene === "P8b" ? [] : h.cones(p).filter((c) => !gone[c.id] && (!peeking || c.id === glancerId)).map((c) => (peeking ? { ...c, always: true, teach: true } : staring(c.id) ? { ...c, stare: staring(c.id), pulse: 0.5 + 0.5 * Math.sin(t * STARE.pulse * 2 * Math.PI) } : c)),
       // The flyer sneak is planned by looking: it draws every cone whole. The peek draws only the glancer's, the one the
       // teach card spotlights (Brian 2026-11-28: "we want the cones to show up when he gets close to them still, which
       // happens during the gameplay, but when he peeks out the door, it shows all the cones"); the calm from the door

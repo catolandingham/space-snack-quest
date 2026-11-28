@@ -364,7 +364,7 @@ const counter = await page.evaluate(() => {
 g.check("29 (round 7, r5 0:20): seen at the counter, the aisle behind it is outlined as the place to hide; ducked there, the search loses him and the goal is the doorway again", !!counter.hideShown.outline && counter.hideShown.outline.y0 >= 340 && counter.hideShown.spots.includes("bay-counter-hide") && !counter.hidden.alarm && counter.hidden.pose === "ducked" && !counter.hidden.jail && counter.hidden.chip === line("chip-follow") && counter.hidden.step === "counter", { shown: counter.hideShown, hidden: counter.hidden });
 g.check("29 (round 7, r5 0:20): ducked in the counter's aisle no one sees him; stood up in a watcher's cone the lunch's alarm starts (\"Squatch: hide\"); ↺ puts him back behind the counter", counter.step === "counter" && counter.pose === "ducked" && !counter.ducked.alarm && counter.ducked.step === "counter" && counter.seen.alarm && /hide/.test(counter.seen.chip) && counter.again.step === "counter" && counter.again.pose === "ducked" && !counter.again.alarm && counter.again.room === "hall", counter);
 
-// ---------- robots always show their cones, however far he is ----------
+// ---------- robots show their cones only near him (round 9, fix 39) ----------
 const robotCones = await page.evaluate(() => {
   const ss = window.__ss,
     n = ss.op,
@@ -381,7 +381,8 @@ const robotCones = await page.evaluate(() => {
   }
   return out;
 });
-g.check("the robots' cones always show (the bay's sneak: all three; the party hall: all three)", robotCones.sneak.length === 3 && robotCones.hall.length === 3 && [...robotCones.sneak, ...robotCones.hall].every((c) => c.show === 1), robotCones);
+// (round 9, fix 39, Brian 2026-11-28: "the robots should still only show them when in proximity, of course")
+g.check("the robots' cones show only near him (the bay's sneak and the party hall: all three far from him, none shown)", robotCones.sneak.length === 3 && robotCones.hall.length === 3 && [...robotCones.sneak, ...robotCones.hall].every((c) => c.show < 1), robotCones);
 // the party hall's doorway, where he comes in, is out of every lane's reach
 g.check("36b: no robot's cone, at either end of its lane, reaches the doorway he comes in by", HALL_SNEAK.lanes.every((L) => {
   // (a cone 210 long, 0.42 either side of straight ahead, loading-bay.js CONE; with room for his outline)

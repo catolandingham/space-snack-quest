@@ -50,7 +50,7 @@ function evRollStraight(r, x, y, speed, dt) {
   return false;
 }
 import { EV_HALLWAY, EV_BAR, STORM, EV_HOME, HOME_ALONE, EV_BAY, BAY_FURNITURE, BAY_EXTRA, BAY_BOUNDS, BAY_SEARCH, BAY_VENT, EVENING_PACE as P, EVENING_LOOK, nightLook, mopsSleepAt, mopsSleepBox, robotLook } from "./evening-place.js";
-import { drawJupiterStorm, drawStormGlow, drawCounterBin, drawEveningThought, drawGuardiansBox, drawWeekCake, drawIdeaPicture, drawYearsLater, drawVentCrate, BAY_CRATE } from "./evening-pictures.js";
+import { drawJupiterStorm, drawStormGlow, drawCounterBin, drawEveningThought, drawPictureCard, drawGuardiansBox, drawWeekCake, drawIdeaPicture, drawYearsLater, drawVentCrate, BAY_CRATE } from "./evening-pictures.js";
 import { placeThought } from "./thought-place.js";
 import { drawFamilyStampAt, familyStampOnRoom } from "./crate-stamp.js";
 import { HALLWAY_CRAYON, CRAYON_ON_WALL } from "./ganitor.js";
@@ -1947,7 +1947,8 @@ export function createEvening(bridge) {
       // the choice: two thought pictures above the papers, each with its button (gone once he has picked MARK · box)
       if (!o.chose) {
         for (const [id, C, word] of [["go", ORDERV.go, "button-mark"], ["stay", ORDERV.stay, "button-put-back"]]) {
-          drawEveningThought(ctx, C.cx, C.cy, C.w, C.h, C.cx, C.cy + C.h / 2 + 4, 1);
+          // (a plain picture card on its button, fix 44)
+          drawPictureCard(ctx, C.cx, C.cy, C.w - 16, C.h - 16, 1);
           drawIdeaPicture(ctx, id, C.cx, C.cy, 110, (c, x, y, k, op) => E().drawMopsOn(c, x, y, k, op), now);
           viewButton(ctx, C.button, eveningWords(word), false);
         }
@@ -2200,7 +2201,8 @@ export function createEvening(bridge) {
     bayDrew = { swirl: true, awake: !!s.awake };
     const a = s.alarm;
     a && a.phase !== "shout" && a.phase !== "run" && a.phase !== "calm" && drawAlarmFlash(ctx, EV_BAY.alarm, t);
-    const cones = drawCones(ctx, coneList(s).map((c) => (c.catch === false ? { ...c, bold: false, always: true } : c)), sq, hidden || !free(), true, (c) => e.noteCone(c));
+    // (fix 39: the nearness rule here too, and no ordinary person's cone while he is hidden or rolled up)
+    const cones = drawCones(ctx, coneList(s).map((c) => (c.catch === false ? { ...c, bold: false, always: true } : c)), sq, hidden || !free(), false, (c) => e.noteCone(c), false, hiddenNow(s));
     // the two stuck-together copies Mops spat into the bin, sticking up out of it (until he takes them)
     if (s.step === "bin" && !s.papers) {
       const B = EV_BAY.bin.box;
@@ -2574,7 +2576,7 @@ export function createEvening(bridge) {
           t = e.time(),
           a = s.alarm,
           adult = adultPxFor("passage"),
-          cones = drawCones(ctx, coneList(s), sq, hiddenNow(s) || !free(), true, (c) => e.noteCone(c));
+          cones = drawCones(ctx, coneList(s), sq, hiddenNow(s) || !free(), false, (c) => e.noteCone(c), false, hiddenNow(s));
         const r = a && a.w.id === "hallway-robot" ? a.w : s.robot;
         const people = [];
         r && people.push({ y: r.y, f: () => e.drawRobot && e.drawRobot(ctx, r.x, r.y) });

@@ -16,6 +16,7 @@ import { ganitorWords } from "./ganitor.js";
 import { eveningWords } from "./evening-lines.js";
 import { drawPenDigits } from "./pen-digits.js";
 import { drawBrochureExtras } from "./evening-pictures.js";
+import { drawSquatchHead } from "./squatch-art.js";
 
 const INK = "#1e2430"; // (the evening's ink; its own name inside this file only)
 const TAU = Math.PI * 2;
@@ -114,13 +115,8 @@ function sky(ctx, x, y, w, h, top, bottom) {
 function stars(ctx, x, y, w, h, n = 14) {
   for (let i = 0; i < n; i++) evDisc(ctx, x + ((i * 53) % w), y + ((i * 37) % (h * 0.6)), 1.6, "#ffffff");
 }
-// A small Squatch face (his brown head with ears and two eyes), for the photos.
-function squatchHead(ctx, x, y, r, eyes = true) {
-  evDisc(ctx, x - r * 0.85, y - r * 0.55, r * 0.35, FUR, INK, 2);
-  evDisc(ctx, x + r * 0.85, y - r * 0.55, r * 0.35, FUR, INK, 2);
-  evDisc(ctx, x, y, r, FUR, INK, 2.5);
-  eyes && (evDisc(ctx, x - r * 0.35, y - r * 0.1, r * 0.16, INK), evDisc(ctx, x + r * 0.35, y - r * 0.1, r * 0.16, INK));
-}
+// A small Squatch face for the photos: his own head (squatch-art.js), one Squatch look everywhere (round 9)
+const squatchHead = (ctx, x, y, r) => drawSquatchHead(ctx, x, y, r);
 function crate(ctx, x, y, w, h) {
   rrect(ctx, x, y, w, h, 3, "#d9a35b", INK, 2.5);
   ctx.beginPath();

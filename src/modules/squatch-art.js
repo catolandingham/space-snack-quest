@@ -197,3 +197,22 @@ export function drawSquatchArt(ctx, x, y, scale, { line = 4, shadow = true, arms
     box: { x0: x - (q.head * 0.95 + 3.4 + o) * scale, x1: x + (q.head * 0.95 + 3.4 + o) * scale, y0: y + (P - q.head * 0.85 - q.amp * 1.6) * scale, y1: y + 4 * scale },
   };
 }
+
+/**
+ * Squatch's head alone, the same drawing as drawSquatchArt (ears, furry head, face mask, eyes, smile), centred at (x, y)
+ * with his head about `r` across its half: for the small pictures that showed a plain brown disc with ears and dots
+ * (the gallery photos, the plan's pictures, the old-age picture). One Squatch look everywhere (round 9, Brian
+ * 2026-11-28). `grey` greys him (old age); `eyes` as drawSquatchArt ("closed" sleeps).
+ */
+export function drawSquatchHead(ctx, x, y, r, { eyes = "", grey = false } = {}) {
+  const q = SQUATCH_LOOK,
+    scale = r / (q.head * 0.92),
+    P = q.leg + q.bodyH + q.head * 0.75;
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(x, y + r * 0.08, r * 1.5, r * 1.08, 0, 0, Math.PI * 2);
+  ctx.clip();
+  grey && (ctx.filter = "saturate(0.4) brightness(1.08)"); // (old age: greying, still him)
+  drawSquatchArt(ctx, x, y + P * scale, scale, { line: Math.max(1, r * 0.16), shadow: false, feet: false, eyes });
+  ctx.restore();
+}
