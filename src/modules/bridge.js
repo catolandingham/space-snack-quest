@@ -41,6 +41,7 @@ import { drawStationStamp, crateStampDrawn, setCrayonSource } from "./crate-stam
 import { setCameraSource, cameraUpFrom, cameraLayerDrawn } from "./bay-camera.js";
 import { cakeChartDrawn } from "./cake-chart.js";
 import { ventPullForPicture, ventPullDrawn } from "./vent-pull.js";
+import { duckHolds } from "./duck-hold.js";
 import { setRoomEngine, roomWaypoint, walkerSolids, freeSpot, homeDepthItems, homeDepthDrawn, physicsNow, physicsLog, clearPhysicsLog, HOME_BASELINES, afterMove } from "./room-model.js";
 
 /**
@@ -128,6 +129,8 @@ export function createBridge() {
       });
       setRoomEngine(engine);
     },
+    /** True while Squatch is ducked behind the snack counter: the walk leaves him where he is (duck-hold.js). */
+    holdStill: duckHolds,
     /** The room model (room-model.js): the next corner of a scripted step round the room's solids, or null (straight). */
     roomWaypoint,
     /** The room model: right after a walker's own step (a pushed crate keeps out of things). */

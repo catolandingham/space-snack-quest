@@ -151,7 +151,7 @@
           d >= 1 && ((n.hopOut = -1), (n.sq.moving = !1), R0(n.sq)));
         return;
       }
-      if (n.ctrl && i > 0.1 && n.sqPose !== "sing" && n.sqPose !== "hidden" && !x.mops && n.room !== "duct") {
+      if (n.ctrl && i > 0.1 && n.sqPose !== "sing" && n.sqPose !== "hidden" && !x.mops && n.room !== "duct" && !(window.SSQ && window.SSQ.holdStill && window.SSQ.holdStill())) {
         let d = n.sq,
           A = n.room === "closet" ? 230 : 190,
           T = sn(),

@@ -33,6 +33,7 @@
  * so the step restart (↺, 20-ch2.js) brings back the step he is on.
  */
 import { LUNCH_PLACES, DOOR_WAY, WATCHERS, WANDERERS, wandererNow, COUNTER_WATCHER, COUNTER_WATCHER_WALKOUT, RHYTHM, RHYTHM_LENGTH, watcherNow, AISLE, COUNTER_SPOTS, HALLWAY_SPOTS, LUNCH_SOLIDS, LUNCH_BOUNDS, LUNCH_PACE, LUNCH_SIZES, COUNTER_CLOSEUP } from "./lunch-sneak-place.js";
+import { setDuckHold } from "./duck-hold.js";
 import { lunchWords } from "./lunch-sneak-lines.js";
 import { drawCrates, drawPlate, drawLunchGoalLine, drawHeart, drawBagInPaw, drawReach, drawPie, sqPawAt, pieY, BAG_IN_HALL, drawCounterCloseUp, counterCloseUpBox, drawWetStreaks, drawLookCone, drawHeartsUp } from "./lunch-sneak-art.js";
 import { drawMopBucketBack, drawMopBucketFront } from "./mop-bucket.js";
@@ -564,7 +565,7 @@ export function createLunchSneak(bridge) {
   function tick(dt) {
     const l = live(),
       e = E();
-    if (!l) return;
+    if (!l) return void setDuckHold(false);
     dt = dt || 0;
     closeUpShows(l) ? l.cuAt == null && (l.cuAt = e.time()) : (l.cuAt = null);
     psound.tick(); // (loads the FUR! sting once sound is on; this beat has no band or crowd for it to play)
@@ -578,6 +579,13 @@ export function createLunchSneak(bridge) {
     if (l.step === "handoff" && !inHall()) return void (l.step = "done");
     // Out of the aisle behind the counter he is standing again (the counter hides him only there).
     if (l.pose === "ducked" && l.step !== "grab" && free && !inAisle(e.pos("sq"))) ((l.pose = "stand"), e.set("sqPose", "stand"));
+    // Ducked he stays put (Brian 2026-11-28): the walk is held (duck-hold.js), and the first push only stands him up here.
+    // `stoodUp` keeps the loading bay from ducking him again while he stands in the aisle (loading-bay.js counterTick).
+    !inAisle(e.pos("sq")) && (l.stoodUp = false);
+    // (held on the very frame of the push too, whichever of the walk and this tick runs first)
+    const duckHeld = l.pose === "ducked" && l.step !== "grab" && free && inHall();
+    duckHeld && e.steering() && ((l.pose = "stand"), (l.stoodUp = true), e.set("sqPose", "stand"));
+    setDuckHold(duckHeld);
     // Steering steps him out of a hiding place (as at the party).
     if (free && inHall() && (l.pose === "hidden" || l.pose === "ball") && e.steering()) {
       l.pose = "stand";

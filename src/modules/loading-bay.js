@@ -433,7 +433,7 @@ export function createLoadingBay(bridge) {
     // (never stuck: with the lunch's sight gone, the doorway still takes him through)
     if (!lu) return void (free && atDoor && throughHallDoor());
     // back in the aisle he ducks behind the counter again (the lunch stands him up once he is out of it)
-    free && lu.pose === "stand" && inCounterAisle(s) && (lu.pose = "ducked");
+    free && lu.pose === "stand" && !lu.stoodUp && inCounterAisle(s) && (lu.pose = "ducked");
     // after the lunch's alarm (seen, then hidden through the search): the goal is the doorway again
     const follow = bayWords("chip-follow");
     if (!lu.alarm && free && e.get("ch1Chip") !== follow) (e.set("ch1Chip", follow), e.chipNow());
