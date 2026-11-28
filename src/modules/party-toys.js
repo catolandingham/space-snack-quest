@@ -12,7 +12,7 @@ import { CONGA_ROUTE, stepTo, stepClear, CLEAR_OF_SQUATCH } from "./party-hall.j
 // PLACEHOLDERS: when in each song the conga forms (seconds into the song), how long it lasts, how fast it goes,
 // how far apart the dancers are, and how close Squatch must come to its tail to join.
 // (gap and join were 34 until everyone in the hall grew 40%, Brian 2026-11-24.)
-export const CONGA = Object.freeze({ start: 12, length: 34, speed: 55, gap: 48, join: 44, catchUp: 90, leaveAfter: 0.6 });
+export const CONGA = Object.freeze({ start: 12, length: 34, speed: 55, gap: 48, join: 44, catchUp: 90, leaveAfter: 0.6, owedStart: 2 });
 export const CONGA_DANCERS = Object.freeze(["teal", "stilt", "backpack"]);
 const routeLength = (() => {
   let d = 0;
@@ -39,6 +39,10 @@ export function congaAt(d) {
 export function congaTail(c) {
   return congaAt(c.d - CONGA.gap * CONGA_DANCERS.length);
 }
+/** The box the yellow line goes round: the empty spot behind the last dancer, big enough for Squatch to stand in (`scale`: his size in the hall). */
+export function congaBox(at, scale) {
+  return { x0: at.x - 24 * scale, x1: at.x + 24 * scale, y0: at.y - 56 * scale, y1: at.y + 4 };
+}
 const step = stepTo;
 /**
  * One frame of the conga. `songT` is the seconds into the current song. Moves the dancers in `p.people` (they walk
@@ -46,7 +50,11 @@ const step = stepTo;
  */
 export function tickConga(p, dt, songT, s, api) {
   const c = p.conga || (p.conga = { on: false, d: 0, formed: false, joined: false, jt: 0 });
-  const want = songT >= CONGA.start && songT < CONGA.start + CONGA.length && !p.closing;
+  // (Brian 2026-11-28, "Conga, yes": a first song that ended early on his dance skipped its conga, so the next song's comes
+  // owedStart seconds in, not CONGA.start: p.congaOwed, set where the dance cuts the song short, party-free.js closeDance)
+  const from = p.congaOwed && p.song === 1 ? CONGA.owedStart : CONGA.start;
+  const want = songT >= from && songT < from + CONGA.length && !p.closing;
+  want && p.song === 1 && (p.congaOwed = false);
   if (want && !c.on) Object.assign(c, { on: true, d: CONGA.gap * CONGA_DANCERS.length, formed: false });
   if (!want && c.on) {
     c.on = false;
@@ -74,7 +82,8 @@ export function tickConga(p, dt, songT, s, api) {
   // Squatch: walking into its tail joins it; then he is towed along, kicking; steering away leaves it.
   let out = "";
   const tail = congaTail(c);
-  if (!c.joined && c.formed && api.canJoin && Math.hypot(s.x - tail.x, s.y - tail.y) < CONGA.join) ((c.joined = true), (c.jt = 0), (out = "join"));
+  if (!c.joined && c.formed && api.canJoin && (c.press || Math.hypot(s.x - tail.x, s.y - tail.y) < CONGA.join)) ((c.joined = true), (c.jt = 0), (out = "join"));
+  c.press = false; // (the JOIN · conga button sets it: party-free.js spots)
   if (c.joined) {
     c.jt += dt;
     if (c.jt > CONGA.leaveAfter && api.steering) return ((c.joined = false), "leave");

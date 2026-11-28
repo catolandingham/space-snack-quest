@@ -20,7 +20,7 @@ import { coneSees, lookAt, towardStage, SEEN_TOO_LONG_SECONDS } from "./party-wa
 import { startAlarm, ALARM } from "./party-alarm.js";
 import { tickVent } from "./party-vent.js";
 import { furShows, anyWorn, wornNow, tickPieces, knockNext, knockOff, nextSpot, pickUpPiece } from "./party-outfit.js";
-import { tickConga } from "./party-toys.js";
+import { tickConga, congaTail, congaBox } from "./party-toys.js";
 import { tickPhoto, startPhoto, goBack, photoActive, photoOpen, photoDone, photoSeen, drawGroupPolaroid, PHOTO, PHOTO_BONUS, PHOTO_ROW, POLAROID_LABEL } from "./party-photo.js";
 import { tickOctopus, chasing, OCT, lunge, startChase } from "./party-octopus.js";
 import { inHallwayZone, startBounce, tickBounce } from "./party-hallway.js";
@@ -265,6 +265,7 @@ export function createFreePlay(h) {
     tried && ((p.done.dance = true), (p.clap = DANCE.clap), h.sound.one("clap"));
     // the group photo follows the clap at once (the first song ends early): no long wait with nothing happening. (A
     // first dance over before the first song's conga, CONGA.start, skips that conga; the next song has its own.)
+    tried && p.song === 0 && !p.shot && !p.done.conga && (p.congaOwed = true);
     tried && p.song === 0 && !p.shot && (p.songT = Math.max(p.songT, SONG_SECONDS - DANCE.clap - PHOTO_AFTER_DANCE));
     h.control(true);
   }
@@ -504,6 +505,7 @@ export function createFreePlay(h) {
   }
 
   // ---------- the kid's actions ----------
+
   function spots(p) {
     const out = [];
     if (p.scene !== "P6" || p.pose !== "stand" || p.dance || p.snack) return out;
@@ -519,6 +521,13 @@ export function createFreePlay(h) {
         out.push({ id: "photo", verb, cap, who: "sq", x: at.x, y: at.y, r: 900, thing: { x0: at.x - 24, x1: at.x + 24, y0: at.y - tall, y1: at.y }, f: () => join(h.P()) });
       }
       return out;
+    }
+    // JOIN · conga: the empty spot behind the last dancer (outlined, party-view.js), from anywhere near it (Brian 2026-11-28, "Conga, yes")
+    const cg = p.conga;
+    if (cg && cg.on && cg.formed && !cg.joined && !p.closing) {
+      const [verb, cap] = partyLine("button-join-conga").split(" · "),
+        at = congaTail(cg);
+      out.push({ id: "conga", verb, cap, who: "sq", x: at.x, y: at.y, r: 110, thing: congaBox(at, E().hallSizes().squatch), f: () => (h.P().conga.press = true) });
     }
     if (!furShows(p) && !(p.conga && p.conga.joined))
       out.push({ id: "dance", verb: partyLine("button-dance").split(" · ")[0], cap: partyLine("button-dance").split(" · ")[1], who: "sq", x: DANCE_SPOT.x, y: DANCE_SPOT.y, r: DANCE_SPOT.rx, thing: { x0: DANCE_SPOT.x - DANCE_SPOT.rx, x1: DANCE_SPOT.x + DANCE_SPOT.rx, y0: DANCE_SPOT.y - DANCE_SPOT.ry, y1: DANCE_SPOT.y + DANCE_SPOT.ry }, when: inSpot(s), f: () => openDance(h.P()) });

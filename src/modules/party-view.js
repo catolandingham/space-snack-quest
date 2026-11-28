@@ -24,6 +24,8 @@ import { SONG_LIGHTS } from "./party-dance.js";
 import { drawCountdown, drawFlash, drawBandNotes, drawClap, drawHiccups, drawSpeakerRing, drawLoosePiece, drawHeartCone, liftAt, liftTo, setDownAt, drawPat, drawTv, drawMopsHearts } from "./party-free-art.js";
 import { TV } from "./party-after-alarm.js";
 import { PHOTO_ROW, tripodOut, bandPosing, photoOpen } from "./party-photo.js";
+import { congaTail, congaBox } from "./party-toys.js";
+import { highlightBox } from "./outline.js";
 import { bounceHop, bumpMark, drawBump } from "./party-hallway.js";
 import { OCT } from "./party-octopus.js";
 import { nightPicture } from "./night-look.js";
@@ -304,6 +306,9 @@ export function createView(h) {
     drawBump(ctx, bumpMark(p, scale));
     const cam = p.people.camera;
     // the gap left for him in the front row glows while he can still join (Brian 2026-11-25)
+    // the empty spot behind the last dancer of the conga: the yellow goal line, moving with the line (Brian 2026-11-28, "Conga, yes")
+    const cga = p.conga;
+    cga && cga.on && cga.formed && !cga.joined && !p.closing && p.scene === "P6" && highlightBox(ctx, congaBox(congaTail(cga), scale), t, 3);
     photoOpen(p) && drawGapGlow(ctx, PHOTO_ROW.squatch.x, PHOTO_ROW.squatch.y, 24 * scale, t);
     // the camera's three red lights, only during the group photo's count
     p.shot && p.shot.phase === "count" && !gone.camera && drawCountdown(ctx, cam.x - 28, cam.y + 6, p.shot.n, t);
