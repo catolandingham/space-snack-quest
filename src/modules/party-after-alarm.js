@@ -5,7 +5,7 @@
  * 2026-11-25), and after a party alarm the guard looks round until he is under the bed (HIDE · bed).
  *   Mops sends the guard off. The guard's search is over: he steps aside to the back of the room; Mops comes in
  *     along the front (the two are never drawn over each other) and stops between him and the door; their six
- *     lines; the guard leaves along the back.
+ *     lines (the first time in a play only: `mopsTalked`); the guard leaves along the back.
  *   The card. Then, with Squatch still under the bed: "There's more to find at the party!", the party's things as
  *     pictures, and two buttons (party-card.js). The game waits behind it (Brian 2026-11-25, his click "Card after
  *     Mops sends the guard off").
@@ -146,17 +146,16 @@ export function createAfterAlarm(h) {
       e.until((dt) => e.step("mops", A.mopsTalk.x, A.mopsTalk.y, AFTER.walk, dt)),
       // Mops turns to the guard, and the guard looks at him
       e.run(() => (e.still("mops"), e.face("mops", -1), guard() && (guard().a = Math.atan2(A.mopsTalk.y - guard().y, A.mopsTalk.x - guard().x)))),
-      h.say("guard", "guard-alarm"),
-      h.say("guard", "guard-ran"),
-      h.say("mops", "mops-wookiee"),
-      h.say("guard", "guard-ridiculous"),
-      h.say("guard", "guard-poker"),
-      h.say("mops", "mops-thumbs"),
+      // Their talk plays in full the first time in a play only (`mopsTalked`); after that Mops comes in and the guard
+      // goes (Brian 2026-11-28: "after the first time that the cop comes in to the room and then Mops comes in and has
+      // the whole conversation, maybe we don't need to repeat that if they get caught again").
+      ...(p.mopsTalked ? [] : [h.say("guard", "guard-alarm"), h.say("guard", "guard-ran"), h.say("mops", "mops-wookiee"), h.say("guard", "guard-ridiculous"), h.say("guard", "guard-poker"), h.say("mops", "mops-thumbs")]),
       // The alarm is over for good (Brian 2026-11-25, showing-5 note 10): no bell, no flashlight, no "run home and
       // hide!"; the guard leaves along the back of the room, then out through the door, and the card follows.
       e.run(() => {
         const q = P();
         q.alarm && (q.alarm.over = true);
+        q.mopsTalked = true;
         h.chip("");
         guard() && Object.assign(guard(), { held: false, leaving: true, exit: [{ ...A.guardOut }] });
       }),

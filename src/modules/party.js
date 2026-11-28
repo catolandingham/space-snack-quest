@@ -327,7 +327,7 @@ export function createParty(bridge) {
       // Walking in after the dress-up, or a restart just inside his door: the hall as P4 left it (lights down,
       // the band playing, Isfred at the bar, everyone where they danced), the song that was playing, his outfit.
       const was = P() || {};
-      const p = base("P6", { phase: "free" });
+      const p = base("P6", { phase: "free", mopsTalked: !!was.mopsTalked });
       // Opened straight from a link (?beat=party:P6, tests) there is no dress-up yet: he wears a whole outfit.
       Object.values(p.outfit).some(Boolean) || (p.outfit = { ...JUMP_OUTFIT });
       bandOn(p);
@@ -352,6 +352,8 @@ export function createParty(bridge) {
       freePlay.start(p, { song: was.song, done: was.done, snacks: was.snacks, shot: was.shot, danceLevel: was.danceLevel, dancePay: was.dancePay });
       p.lostPieces = (was.lostPieces || []).slice();
       p.fallen = (was.fallen || []).slice();
+      // (Mops's talk with the guard, once seen, stays short after a restart too: party-after-alarm.js)
+      p.mopsTalked = !!was.mopsTalked;
       p.band = false;
       sound.song(-1);
       startAlarm(p, { id: "backpack", x: SPOTS.alarmRun.x, y: SPOTS.alarmRun.y }, "where-dance");

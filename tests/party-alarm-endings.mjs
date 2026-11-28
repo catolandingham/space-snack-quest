@@ -5,6 +5,8 @@
  *     home-search-delay), so he has time to get toward the bed; hiding under it still works.
  *   - 11: the alarm in P4 with the flyer in his paw, home and under the bed: once the guard has left he stays home
  *     ("Phew, made it!", SAVE · flyer), with no trip to the hall's door gap and no "sneak home" chip.
+ *   - 17: after a party alarm, Mops's whole talk with the guard plays the first time; the next time (here, P7 again
+ *     after ↺) Mops comes in and the guard leaves with no talk, and the card still follows.
  *   node tests/party-alarm-endings.mjs
  */
 import { join } from "node:path";
@@ -18,6 +20,7 @@ async function open(beat) {
   const o = await g.open("?beat=" + beat, PHONE);
   await sleep(1400);
   await o.page.evaluate(() => {
+    window.__raf0 = window.requestAnimationFrame;
     window.requestAnimationFrame = () => 0;
     // In-page helpers: what the test reads each tick, and ticking with a kid who taps NEXT on a line up 0.6 s.
     const ss = window.__ss,
@@ -92,6 +95,40 @@ const place = (page, x, y) => page.evaluate((p) => ((window.__ss.op.sq.x = p[0])
   g.check("he says \"Phew, made it!\", and the chip asks him to put the flyer on his bed", after.seen.lines.includes("Phew, made it!") && after.chip === "Squatch: put the flyer on your bed for Mops", after.seen);
   g.check("the goal chip never says to sneak home while he is home", ![...lost.seen.chips, ...after.seen.chips].includes("Squatch: sneak home for a disguise"), [...lost.seen.chips, ...after.seen.chips]);
   g.check("no errors (11)", errors.length === 0, errors);
+  await page.close();
+}
+
+// ---------- 17: Mops's talk with the guard plays in full only the first time ----------
+{
+  const { page, errors } = await open("party:P7");
+  const TALK = ["Someone pulled the fur alarm.", "Sure. I'm hiding a Wookiee in here.", "You know I don't have opposable thumbs."];
+  const home = async () => {
+    await run(page, (s) => s.scene === "P7" && (s.alarm === "ring" || s.alarm === "search") && s.ctrl, 5);
+    await place(page, hall.SPOTS.doorway.x, hall.SPOTS.doorway.y + 4);
+    await run(page, (s) => s.act === "HIDE · bed", 8);
+    await press(page);
+    return run(page, (s) => s.card || s.jail, 60);
+  };
+  const first = await home();
+  g.check("the first time: Mops comes in and the whole talk with the guard plays, then the card", first.card && TALK.every((l) => first.seen.lines.includes(l)), first.seen.lines);
+  // "Back to the party", then seen again with fur showing: the second alarm of the play
+  await page.evaluate(() => window.SSQ.beat("ch1-party").cardChoose("back"));
+  const back = await run(page, (s) => s.scene === "P6" && s.room === "hall" && s.ctrl, 40);
+  g.check("\"Back to the party\": he is back in the hall (P6)", back.t >= 0, back);
+  await page.evaluate(() => (window.__ss.op.ch1PartyNow.lostPieces = ["head"]));
+  await place(page, 770, 455);
+  // (the first close-up of the alarm plays on the page's own clock, its own frames: they are let run for a moment)
+  await page.evaluate(() => (window.requestAnimationFrame = window.__raf0));
+  const seen = await run(page, (s) => s.scene === "P7" && s.alarm === "pull", 20);
+  await sleep(3000);
+  await page.evaluate(() => (window.requestAnimationFrame = () => 0));
+  g.check("seen with fur showing, the alarm again (P7)", seen.t >= 0, seen);
+  let mopsIn = false;
+  const again = await home();
+  mopsIn = await page.evaluate(() => window.__ss.op.moPose === "stand");
+  g.check("the next time: no talk (none of its lines), and the card still shows", again.card && !again.seen.jail && !TALK.some((l) => again.seen.lines.includes(l)) && !again.seen.lines.includes("They saw someone run in here."), again.seen.lines);
+  g.check("the next time Mops still comes in (the guard leaves because Mops came), and he is in the room for the card", mopsIn);
+  g.check("no errors (17)", errors.length === 0, errors);
   await page.close();
 }
 
