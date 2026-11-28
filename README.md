@@ -35,7 +35,7 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 
 ## Chapter 1 redesign (on main)
 
-Round 9 (2026-11-28, draft PR `feat/ch1-r9-fixes`, not merged): about 30 of Brian's round 9 fixes, each with a test; the list, what is held for him and what is not started are in HANDOFF.md and docs/MASTER-BACKLOG.md. Docs match main: yes.
+Round 9 (2026-11-28, draft PR `feat/ch1-r9-fixes`, not merged): about 30 of Brian's round 9 fixes, each with a test, then the shared engine's first part (GROUP A): every yellow outline from what is really drawn (`src/modules/drawn-bounds.js`), one back-to-front list by feet that modules add their things to (`room-model.js addDepthSource`, held things with their holder), and the push-out back the way he came with Squatch and Mops solid to each other (`room-model.js pushOut`); then depth in the office, the party hall and the bay (`picture-cutout.js`), out of bed in front of it, one MARS CAKES sign, bubbles close over their speaker (`bubble-place.js`), and kid-play day 1 finishing again. Groups B and C work on their own branches into this one. The list, what is held for Brian and what is not started are in REMAINING.md, HANDOFF.md and docs/MASTER-BACKLOG.md. Docs match main: yes.
 
 Round 9, group B (2026-11-28, draft PR `feat/ch1-r9-b` into `feat/ch1-r9-fixes`, not merged): pickup day fixes 61, 64, 65, 69, 70, 71, 72, 73, 75, 77, 78a, 79 (the snip), 81, 82, 83 and the office bubbles, each with a test; 74 and 76 (the vent room), 78b to d, 79's foreshadowing and 80 are not started (HANDOFF.md). Docs match main: yes.
 

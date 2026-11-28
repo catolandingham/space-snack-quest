@@ -80,6 +80,8 @@ export function drawPkTuft(ctx, x, y, k = 1) {
  */
 let pkFloor = "";
 const pkHomePic = typeof Image !== "undefined" ? Object.assign(new Image(), { src: "docs/locked-rooms/home-room-empty-open-v6.png" }) : null;
+/** The locked home picture pickup morning reads things from (drawn-bounds.js pictureThingBox: outlines round what is painted). */
+export const pkHomePicture = () => pkHomePic;
 export function drawFloorPatch(ctx, b, at) {
   if (!pkFloor && pkHomePic && pkHomePic.complete && pkHomePic.naturalWidth) {
     try {

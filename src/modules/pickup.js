@@ -48,7 +48,7 @@
  * (PK_RESTART_TO). Words: pickup-lines.js; places and times: pickup-place.js; drawings: pickup-art.js. Every drawing and
  * number is a PLACEHOLDER for Brian.
  */
-import { personBox, boxHit, addMovers, setCarry, addKeeper, robotStep, addRobots, followGap, followSpot, freeFollow } from "./room-model.js";
+import { boxHit, addMovers, setCarry, addKeeper, robotStep, addRobots, followGap, followSpot, freeFollow } from "./room-model.js";
 // a pickup-day robot's straight roll toward (x, y): true there (pickup.js roll goes round things with it)
 function pkRollStraight(b, x, y, speed, dt) {
   const d = Math.hypot(x - b.x, y - b.y);
@@ -66,7 +66,8 @@ import { PK_HOME, PK_HALL, PK_HALLWAY, PK_BAY, PK_BAY_PICKUP, PK_BAY_GONE, PK_SI
 import { withCameraLayer, BAY_CAMERA } from "./bay-camera.js";
 import { drawBayVentPull } from "./vent-pull.js";
 import { storyHeart } from "./mops-hearts.js";
-import { drawPkTuft, drawFloorPatch, drawPkCrate, drawBucket, drawPuddle, drawSnackBag, drawNewRobotBits, drawScanLine, drawArchLight, drawPaleSquare, drawWallPatch, drawFoldedNote, drawBoxCloseup, drawDressCloseup, drawMirror, drawCostumePiece, drawBrochureCorner, COSTUME_PIECES, DRESS, costumeSpotAt, drawPkPlate, drawPlateCloseup, drawPhotoSign, drawCrayonCloseup, drawTagBox, drawShipAway, drawPhotoCorner, drawTapeScreen, drawHold, drawBiteCloseup, drawLidView } from "./pickup-art.js";
+import { pictureThingBox } from "./drawn-bounds.js";
+import { pkHomePicture, drawPkTuft, drawFloorPatch, drawPkCrate, drawBucket, drawPuddle, drawSnackBag, drawNewRobotBits, drawScanLine, drawArchLight, drawPaleSquare, drawWallPatch, drawFoldedNote, drawBoxCloseup, drawDressCloseup, drawMirror, drawCostumePiece, drawBrochureCorner, COSTUME_PIECES, DRESS, costumeSpotAt, drawPkPlate, drawPlateCloseup, drawPhotoSign, drawCrayonCloseup, drawTagBox, drawShipAway, drawPhotoCorner, drawTapeScreen, drawHold, drawBiteCloseup, drawLidView } from "./pickup-art.js";
 import { OFFICE_PANELS } from "./escape-office-art.js";
 import { drawPassengerCase, drawMailboxEyes, drawSnippedBeard, drawGoatBeard, drawCrew } from "./pickup-people-art.js";
 import { setMopsBeardLook } from "./mops-beard.js";
@@ -142,6 +143,8 @@ const PK_PUSHED_LOOK = Object.freeze({ bed: true, label: true, bucket: true });
 const PK_KEEPSAKE_STARS = 25;
 // How long his crate takes to slide from the mail room's opening into its place in the row (seconds). PLACEHOLDER.
 const PK_SLIDE = 0.6;
+// How long one wipe of a tuft plays (his head down, the beard sweeping, the fur fading), in seconds: a PLACEHOLDER (fix 66).
+const PK_WIPE = 0.8;
 export function createPickup(bridge) {
   const E = () => bridge.engine();
   const pic = (src) => (typeof Image !== "undefined" ? Object.assign(new Image(), { src }) : null);
@@ -358,18 +361,33 @@ export function createPickup(bridge) {
     e.playAs("squatch", pickupWords(whyId));
     e.queue([e.run(then)]);
   }
+  // A thing painted in the locked home picture: the box of what is really painted inside `near` (drawn-bounds.js; round 9,
+  // fix 68: the outline round the bucket sat down and to the right of it, a typed box), or `typed` until the picture loads.
+  const grow = (b, k) => ({ x0: b.x0 - k, y0: b.y0 - k, x1: b.x1 + k, y1: b.y1 + k });
+  const painted = (id, near, typed) => pictureThingBox("pk-home:" + id, pkHomePicture(), near) || typed;
   const tuftStand = (i) => ({ x: PK_HOME.tufts[i].x + PK_HOME.tuftStand, y: PK_HOME.tuftY });
   // MOP · crate: the next tuft is wiped when his beard passes it (he stands right of it, facing it)
+  // (round 9, fix 66, Brian 2026-11-28: "before he even cleans it, it changes to eat the stay in here poster": each tuft
+  // is wiped where you see it, his head down and his beard sweeping for PK_WIPE seconds while the fur fades, and the
+  // goal moves on only once the last wipe has played)
   function mopTick(l) {
     const e = E(),
       m = e.pos("mops"),
-      i = l.tufts.findIndex((v) => !v);
+      now = e.time();
+    if (l.wipe) {
+      if (now - l.wipe.at < PK_WIPE) return;
+      l.wipe = null;
+      e.set("moPose", "stand");
+      if (l.tufts.every(Boolean)) return mopped();
+    }
+    const i = l.tufts.findIndex((v) => !v);
     if (i < 0) return;
     if (at(m, tuftStand(i), PK_HOME.tuftR)) {
       l.tufts[i] = 1;
+      l.wipe = { i, at: now };
       e.face("mops", -1);
+      e.set("moPose", "mop");
       sfx("slurp");
-      if (l.tufts.every(Boolean)) mopped();
     }
   }
   // all the fur is off: the poster next (r6 2:21: as Mops, eat the STAY IN HERE poster)
@@ -1462,14 +1480,16 @@ export function createPickup(bridge) {
     if (l.step === "hide") return [spot("pk-hide", "button-hide-crate", { x: PK_HOLD.sq.x, y: PK_HOLD.sq.y, r: 80 }, holdCrate, hideCrate)];
     if (l.step === "note") return [spot("pk-note", "button-note", { x: PK_HOME.noteAt.x, y: PK_HOME.noteAt.y, r: 90 }, PK_HOME.note, readNote)];
     if (l.step === "box") return [spot("pk-box", "button-open-box", { x: PK_HOME.closet.x, y: PK_HOME.closet.y, r: 90 }, MORNING_THINGS.boxIn, openBox)];
-    if (l.step === "poster") return [spot("pk-poster", "button-poster", { x: PK_HOME.posterAt.x, y: PK_HOME.posterAt.y, r: PK_HOME.posterR }, PK_HOME.poster, eatPoster, "mo")];
+    if (l.step === "poster") return [spot("pk-poster", "button-poster", { x: PK_HOME.posterAt.x, y: PK_HOME.posterAt.y, r: PK_HOME.posterR }, painted("poster", grow(PK_HOME.poster, 5), PK_HOME.poster), eatPoster, "mo")];
     if (l.step === "mop") {
       const i = l.tufts.findIndex((v) => !v),
         q = PK_HOME.tufts[i];
-      return i >= 0 ? [{ ...walkSpot("pk-tuft", "mo", tuftStand(i), PK_HOME.tuftR - 6), thing: { x0: q.x - 16, y0: q.y - 12, x1: q.x + 16, y1: q.y + 12 } }] : [];
+      // (the goal's line goes round the whole crate bed, the same box the whole step: fix 66; the walk still leads to
+      // the next tuft, whose fur shows where to wipe)
+      return i >= 0 && q ? [{ ...walkSpot("pk-tuft", "mo", tuftStand(i), PK_HOME.tuftR - 6), thing: PK_HOME.bedBox }] : [];
     }
     if (l.step === "pack") return [spot("pk-pack-box", "button-pack-box", { x: PK_HOME.crateAt.x, y: PK_HOME.crateAt.y, r: 90 }, PK_HOME.crate, packBox)];
-    if (l.step === "bucket") return [spot("pk-pack-bucket", "button-pack-bucket", { x: PK_HOME.bucketAt.x, y: PK_HOME.bucketAt.y, r: 70 }, PK_HOME.bucket, packBucket)];
+    if (l.step === "bucket") return [spot("pk-pack-bucket", "button-pack-bucket", { x: PK_HOME.bucketAt.x, y: PK_HOME.bucketAt.y, r: 70 }, painted("bucket", PK_HOME.bucketPatch, PK_HOME.bucket), packBucket)];
     if (l.step === "snacks") return [spot("pk-pack-snacks", "button-pack-snacks", { x: PK_HOME.crateAt.x, y: PK_HOME.crateAt.y, r: 90 }, PK_HOME.snackBag, packSnacks)];
     if (l.step === "label") return [spot("pk-label", "button-label", { x: PK_HOME.crateAt.x, y: PK_HOME.crateAt.y, r: 90 }, PK_HOME.crate, putLabel)];
     if (l.step === "getin") return [spot("pk-get-in", "button-get-in", { x: PK_HOME.crateAt.x, y: PK_HOME.crateAt.y, r: 90 }, PK_HOME.crate, getIn)];
@@ -1565,16 +1585,6 @@ export function createPickup(bridge) {
       q = sqScale(room);
     return { x: s.x - 20 * q, y: s.y - 78 * q, w: 40 * q, h: 36 * q };
   }
-  // the boxes of Squatch and Mops as the room draws them (the highlight leaves them out: room-model.js personBox)
-  function peopleBoxes(room) {
-    const e = E(),
-      s = e.pos("sq"),
-      m = e.pos("mops"),
-      out = [];
-    e.get("sqPose") === "stand" && out.push(personBox("sq", s.x, s.y, sqScale(room)));
-    e.get("moPose") !== "hidden" && out.push(personBox("mops", m.x, m.y, moScale(room)));
-    return out;
-  }
   // the bay's people and robots, back to front
   function bayPeople(ctx, l) {
     const e = E(),
@@ -1647,7 +1657,7 @@ export function createPickup(bridge) {
     // the goal's outline
     if (e.get("ctrl") && !e.current() && !l.cu) {
       const sp = spots().find((q) => q.thing && !q.extra);
-      sp && (out.mark = markBox(ctx, sp.thing, t, 6, peopleBoxes("hangar")));
+      sp && (out.mark = markBox(ctx, sp.thing, t));
       walking(l) && markDoor(ctx, doorTo("hangar", routeOf(l).hangar), t);
       l.step === "push" && (out.mark = markBox(ctx, { x0: PK_BAY.row[1].x - 40, y0: PK_BAY.row[1].y - 64, x1: PK_BAY.row[1].x + 40, y1: PK_BAY.row[1].y }, t));
     }
@@ -1826,7 +1836,16 @@ export function createPickup(bridge) {
         drawCrateFront(ctx);
       }
       // (fix 65: the shed fur shows once the blanket is off him: it lay under him)
-      (!l.bed || l.bed.up > 0.5) && PK_HOME.tufts.forEach((q, i) => l.tufts[i] || drawPkTuft(ctx, q.x, q.y, 1.4));
+      (!l.bed || l.bed.up > 0.5) &&
+        PK_HOME.tufts.forEach((q, i) => {
+        // (the tuft being wiped fades and shrinks under his beard: fix 66)
+        const k = l.wipe && l.wipe.i === i ? Math.min(1, (e.time() - l.wipe.at) / PK_WIPE) : l.tufts[i] ? 1 : 0;
+        if (k >= 1) return;
+        ctx.save();
+        ctx.globalAlpha = 1 - k;
+        drawPkTuft(ctx, q.x, q.y, 1.4 * (1 - 0.5 * k));
+        ctx.restore();
+      });
       l.packed.box && markPacked(ctx, l);
       l.step === "labeling" && (d.labeling = pressLabel(ctx, l.labelK, e.time()));
       l.climbIn && (d.climbIn = climbInto(ctx, l.climbIn, e));

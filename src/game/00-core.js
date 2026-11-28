@@ -772,7 +772,7 @@
         // beard is his mop, no mop stick, his blue work shirt). tests/mops-look.mjs checks the title too.
         Fe(600, 386, 3.2, { f: -1, walk: p.t * 6, headDown: !0, sweep: Math.sin(p.t * 3.4) * 1.6 }),
         g(U, 600, 408, 18, "#2b8a5e"),
-        l && Cn(180, 222, "\u266A I'm floating in space! \u266A", "#ffe3f1", 20),
+        l && Cn(180, 222, "\u266A I'm floating in space! \u266A", "#ffe3f1", 20, 460), // (one line on a phone too: review R2)
         g(u ? "Tap a chapter to play" : "Click a chapter or press 1-4 (ENTER = continue)", c / 2, 440, 20, y, "center", 700),
         window.SSQ && window.SSQ.credits && window.SSQ.credits.drawButton(e));
       for (let o = 0; o < 4; o++) {
@@ -784,16 +784,7 @@
           zt(K1[o], 180, 21).forEach((d, A) => g(d, i + 102, s + 62 + A * 26, 21, q ? "#8a93a3" : y)),
           g(q ? "LOCKED" : "PLAY", i + 102, s + 126, 20, q ? "#8a93a3" : "#2bc48a"));
       }
-      (At(c - 58, 10, 46, 40, "#ffffff", 20),
-        m(c - 47, 24, 7, 12, 2),
-        r(y, 0),
-        e.beginPath(),
-        e.moveTo(c - 41, 24),
-        e.lineTo(c - 33, 18),
-        e.lineTo(c - 33, 42),
-        e.lineTo(c - 41, 36),
-        e.closePath(),
-        r(y, 0));
+      // (no speaker painted here: the one sound button is the page's, beside ↺; round 9 review R1, 2026-11-28)
     }
     function ah(l, o, i) {
       (X(l, o + 8 * i, 20 * i, 16 * i), r("#8b5a3c", 2.5));
@@ -1382,52 +1373,9 @@
         solids.push(nt(n.mo.x, n.mo.y, 46, 46, 46));
       return solids;
     }
+    // Out of a solid back the way he came, and never standing in the other one (room-model.js pushOut, round 9).
     function R0(l) {
-      let solids = walkSolids(l);
-      let inside = (x, y) => solids.some((o) => x > o.x0 && x < o.x1 && y > o.y0 && y < o.y1);
-      if (!inside(l.x, l.y)) return;
-      let best = null;
-      for (let o of solids) {
-        if (!(l.x > o.x0 && l.x < o.x1 && l.y > o.y0 && l.y < o.y1)) continue;
-        for (let opt of [
-          [o.x0, l.y, l.x - o.x0],
-          [o.x1, l.y, o.x1 - l.x],
-          [l.x, o.y0, l.y - o.y0],
-          [l.x, o.y1, o.y1 - l.y],
-        ]) {
-          let px = l.x,
-            py = l.y;
-          ((l.x = opt[0]), (l.y = opt[1]));
-          let free = !inside(l.x, l.y);
-          ((l.x = px), (l.y = py));
-          if (free && (best == null || opt[2] < best[2])) best = opt;
-        }
-      }
-      if (best) {
-        ((l.x = best[0]), (l.y = best[1]));
-        return;
-      }
-      let o = solids.find((q) => l.x > q.x0 && l.x < q.x1 && l.y > q.y0 && l.y < q.y1);
-      if (!o) return;
-      let i = l.x - o.x0,
-        sv = o.x1 - l.x,
-        q = l.y - o.y0,
-        d = o.y1 - l.y,
-        A = Math.min(i, sv, q, d);
-      A === i ? (l.x = o.x0) : A === sv ? (l.x = o.x1) : A === q ? (l.y = o.y0) : (l.y = o.y1);
-      if (
-        l === n.sq &&
-        (n.room === "closet" || n.room === "hall" || n.room === "passage" || n.room === "hangar" || n.room === "duct") &&
-        n.moPose !== "hidden" &&
-        n.moPose !== "sleep" &&
-        n.mo.x > 20 &&
-        n.mo.x < 1000
-      ) {
-        let dx = l.x - n.mo.x,
-          dy = l.y - n.mo.y,
-          dist = Math.hypot(dx, dy) || 0.01;
-        dist < 46 && ((l.x = n.mo.x + (dx / dist) * 46), (l.y = n.mo.y + (dy / dist) * 46));
-      }
+      window.SSQ && window.SSQ.pushOut && window.SSQ.pushOut(l === n.mo ? "mops" : "sq", l, walkSolids(l));
     }
     function ee(l, o, i, s) {
       n.found.has(o) ||

@@ -33,6 +33,7 @@ import { drawGanitorTag, drawHallwayCrayon, ganitorTagsDrawn, hallwayCrayonDrawn
 import { singingNow } from "./music-rules.js";
 import { keepInSpan, seeCue, visitNow, playSound, soundsPlayed, hushNow, hushKey, unhush } from "./music-picks.js";
 import { drawBubbleTail } from "./bubble-tail.js";
+import { placeBubble } from "./bubble-place.js";
 import { createSpeechVoice } from "./speech-voice.js";
 import { drawCreditsButton, creditsTap, creditsShown } from "./credits.js";
 import { nightPicture, isNightNow, nightDrawn } from "./night-look.js";
@@ -44,6 +45,8 @@ import { drawRestartRing } from "./restart-ring.js";
 import { ventPullForPicture, ventPullDrawn } from "./vent-pull.js";
 import { duckHolds } from "./duck-hold.js";
 import { catchMomentSteps, drawCatchMoment, catchMomentNow } from "./catch-moment.js";
+import { setPeopleDrawers, strokeBehindPeople } from "./drawn-bounds.js";
+import { peopleDrawersNow, pushOut, depthItems, addDepthSource, outOfBed } from "./room-model.js";
 import { setRoomEngine, roomWaypoint, walkerSolids, freeSpot, homeDepthItems, homeDepthDrawn, physicsNow, physicsLog, clearPhysicsLog, HOME_BASELINES, afterMove } from "./room-model.js";
 
 /**
@@ -129,15 +132,22 @@ export function createBridge() {
         set(field, value) {
           if (!BEAT_WRITES.includes(field)) throw new Error(`a beat may not write ${field} (bridge.js BEAT_WRITES)`);
           written.add(field);
+          const was = field === "sqPose" ? e.get("sqPose") : null;
           e.set(field, value);
+          // (standing up from a bed pose inside the bed: feet to the floor in front of it, room-model.js, fix 40b)
+          field === "sqPose" && was !== value && outOfBed(engine, was);
         },
       });
       setRoomEngine(engine);
+      // (an outline is covered only by the real pixels of someone in front of its thing: drawn-bounds.js, fix 67)
+      setPeopleDrawers(peopleDrawersNow);
     },
     /** True while Squatch is ducked behind the snack counter: the walk leaves him where he is (duck-hold.js). */
     holdStill: duckHolds,
     /** The room model (room-model.js): the next corner of a scripted step round the room's solids, or null (straight). */
     roomWaypoint,
+    /** The room model: feet that ended in a solid go back out the side they came in by; Squatch and Mops keep apart. */
+    pushOut,
     /** The room model: right after a walker's own step (a pushed crate keeps out of things). */
     afterMove,
     /** The room model: a walker's own solids (grown by how much wider than a feet box his body is). */
@@ -146,6 +156,9 @@ export function createBridge() {
     freeSpot,
     /** The room model: the home room's things as items in the people's back-to-front list (drawn at their floor lines). */
     homeDepthItems,
+    /** The room's back-to-front list's extra things: the home room's (with `paint`) and every module's (room-model.js). */
+    depthItems,
+    addDepthSource,
     homeBaselines: HOME_BASELINES,
     /** Tests: the room model's record (moves through solids), where everyone stands now, the home things drawn over whom. */
     physicsNow,
@@ -269,6 +282,7 @@ export function createBridge() {
      * three circles to the thinker. Returns what it drew (tests). See bubble-tail.js.
      */
     drawBubbleTail,
+    placeBubble,
     /** The wall speaker in the home room, for placing its bubble. See morning.js. */
     speakerBox() {
       return SPEAKER;
@@ -434,31 +448,29 @@ export function createBridge() {
         own = party && party.roomPicture ? party.roomPicture() : null;
       own && (picture = own);
       const alpha = 0.85 + 0.15 * Math.sin((time || 0) * 4); // always clearly visible (Brian G#430: "I can't really see it")
-      ctx.save();
-      for (const b of avoid || []) {
-        if (!b) continue;
-        ctx.beginPath();
-        ctx.rect(-4000, -4000, 9000, 9000);
-        ctx.rect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
-        ctx.clip("evenodd");
-      }
-      ctx.globalAlpha = alpha;
-      if (target.rect) {
-        const b = target.rect;
-        ctx.setLineDash([OUTLINE.dash, OUTLINE.dash * 0.7]);
-        ctx.lineWidth = OUTLINE.width;
-        ctx.strokeStyle = OUTLINE.color;
-        ctx.strokeRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
-      } else if (target.source) {
-        // a thing the game draws itself (the home morning's rocket and lunch bag): traced from its own drawing
-        const src = target.source();
-        const o = src ? this.outline(room + ":" + spotId + ":drawn", src, target.trace, target.line) : null;
-        o && ctx.drawImage(o.canvas, o.x, o.y);
-      } else if (picture && picture.complete && picture.naturalWidth) {
-        const o = this.outline(room + ":" + spotId + ":" + picture.src, picture, target.trace);
-        o && ctx.drawImage(o.canvas, o.x, o.y);
-      }
-      ctx.restore();
+      // (`avoid` is no longer used: only someone really drawn in front of the thing covers its line, round 9 fix 67;
+      // a box round a person cut half the poster's line away as Mops walked up to it)
+      const box = target.rect || target.trace;
+      strokeBehindPeople(ctx, box, (c) => {
+        c.save();
+        c.globalAlpha = alpha;
+        if (target.rect) {
+          const b = target.rect;
+          c.setLineDash([OUTLINE.dash, OUTLINE.dash * 0.7]);
+          c.lineWidth = OUTLINE.width;
+          c.strokeStyle = OUTLINE.color;
+          c.strokeRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
+        } else if (target.source) {
+          // a thing the game draws itself (the home morning's rocket and lunch bag): traced from its own drawing
+          const src = target.source();
+          const o = src ? this.outline(room + ":" + spotId + ":drawn", src, target.trace, target.line) : null;
+          o && c.drawImage(o.canvas, o.x, o.y);
+        } else if (picture && picture.complete && picture.naturalWidth) {
+          const o = this.outline(room + ":" + spotId + ":" + picture.src, picture, target.trace);
+          o && c.drawImage(o.canvas, o.x, o.y);
+        }
+        c.restore();
+      });
       return target.rect || target.trace;
     },
     /** Where a "VERB · thing" label goes: next to its thing, clear of Squatch and other things. See cap-place.js. */

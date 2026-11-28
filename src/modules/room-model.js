@@ -65,6 +65,23 @@ export function setRoomEngine(e) {
   engine = e;
   paths.clear();
 }
+/**
+ * Out of the bed at home (round 9 fix 40b, Brian 2026-11-28: "even sometimes when he's getting out of the bed, there's
+ * some glitchiness"): the bed poses (under it, asleep, sitting, lying on it) keep his feet wherever the beat put them,
+ * often the bed's own middle (party-hall.js HOME_ROOM.bed). Standing up there drew him standing inside the bed, behind
+ * its front, then popping in front as he walked off. Whenever he stands up from a bed pose with his feet inside the
+ * bed (`box`, home-alone.js HOME_THINGS.bed), they go to the floor just in front of it (`front`), under where he was.
+ * The bridge calls this after every change of his pose (bridge.js engine.set).
+ */
+export const BED_OUT = Object.freeze({ room: "closet", box: Object.freeze({ x0: 84, x1: 286, y0: 395, y1: 545 }), front: 556, poses: Object.freeze(["under", "sleep", "sit", "lie"]) });
+export function outOfBed(e, was) {
+  if (!e || !BED_OUT.poses.includes(was) || e.get("sqPose") !== "stand" || (e.room && e.room() !== BED_OUT.room)) return false;
+  const s = e.pos("sq"),
+    b = BED_OUT.box;
+  if (!(s.x > b.x0 && s.x < b.x1 && s.y > b.y0 && s.y < b.y1)) return false;
+  e.place("sq", Math.max(b.x0 + 24, Math.min(b.x1 - 24, s.x)), BED_OUT.front);
+  return true;
+}
 const inBox = (b, x, y) => x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1;
 // A person's feet box built round the walker himself (a beat lists everyone standing in the room, him too): centred
 // on his feet. Somebody else's box with his feet pressed into it is not his.
@@ -310,6 +327,26 @@ export const VENT_BASELINES = Object.freeze({
   desk: Object.freeze({ x: 552, y: 424, w: 378, h: 182, back: 598 }),
 });
 /**
+ * The office's desk with its computer, trays and tape (the locked office-room-empty-v2 picture, in game positions;
+ * round 9 fix 56): `box` round the drawing (its edge all wall and floor, clear of the chair), `x0..x1` the desk's own
+ * width, `back` its floor line for depth: the walkable floor behind it ends at the desk's solid (escape-place.js
+ * OFFICE.solids, y 430), so anyone whose feet are above that is behind the desk and it is painted over him.
+ */
+/**
+ * The party hall's things people walk behind (the locked hall-room-empty-v2 picture, game positions; round 9, depth in
+ * the rooms that draw their own people): the two plants and the two bar stools, each cut out along its own edge and
+ * painted over whoever stands behind it (feet above `back`, the top of its solid in party-hall.js HALL_SOLIDS).
+ */
+export const HALL_BASELINES = Object.freeze({
+  plant: Object.freeze({ box: Object.freeze({ x0: 392, y0: 428, x1: 494, y1: 556 }), x0: 400, x1: 484, back: 520 }),
+  "back-plant": Object.freeze({ box: Object.freeze({ x0: 58, y0: 274, x1: 146, y1: 378 }), x0: 68, x1: 136, back: 330 }),
+  "stool-top": Object.freeze({ box: Object.freeze({ x0: 764, y0: 360, x1: 808, y1: 414 }), x0: 772, x1: 800, back: 380 }),
+  "stool-low": Object.freeze({ box: Object.freeze({ x0: 764, y0: 416, x1: 808, y1: 472 }), x0: 772, x1: 800, back: 438 }),
+});
+export const OFFICE_BASELINES = Object.freeze({
+  desk: Object.freeze({ box: Object.freeze({ x0: 560, y0: 290, x1: 905, y1: 565 }), x0: 585, x1: 885, back: 430 }),
+});
+/**
  * The same rule for a room whose things are painted once over everyone: the things in `baselines` that someone in
  * `people` ({ who, x, y, half }) stands behind (feet above the thing's floor line, overlapping it): [{ id, p, over }].
  */
@@ -457,5 +494,145 @@ export function peopleBoxesNow() {
     m = engine.pos("mops");
   engine.get("sqPose") === "stand" && out.push(personBox("sq", s.x, s.y, k));
   !["hidden", "sleep"].includes(engine.get("moPose")) && out.push(personBox("mops", m.x, m.y, room === "closet" ? 3 : k * 1.15));
+  return out;
+}
+
+/**
+ * Squatch and Mops as the room on screen draws them, each with a `draw(ctx)` that paints him there (at the scale
+ * peopleBoxesNow counts), for an outline that only real pixels in front may cover (drawn-bounds.js; round 9, fix 67).
+ */
+export function peopleDrawersNow() {
+  if (!engine || !engine.drawSquatch || !engine.drawMopsOn) return [];
+  const room = engine.room(),
+    out = [];
+  if (room === "duct") return out;
+  const k = room === "closet" ? 3 : (adultPxFor(room) * 0.8) / 45,
+    s = engine.pos("sq"),
+    m = engine.pos("mops");
+  engine.get("sqPose") === "stand" && out.push({ who: "sq", x: s.x, y: s.y, draw: (c) => engine.drawSquatch(c, s.x, s.y, k, { f: s.f || 1 }) });
+  !["hidden", "sleep"].includes(engine.get("moPose")) && m.x > -100 && out.push({ who: "mops", x: m.x, y: m.y, draw: (c) => engine.drawMopsOn(c, m.x, m.y, room === "closet" ? 3 : k * 1.15, { f: m.f || 1 }) });
+  return out;
+}
+
+// ---------- the push-out: back the way he came ----------
+// Where each walker last stood clear of every solid (room, x, y). A walker whose feet end inside a solid goes back out
+// through the side he came in by, sliding along it (round 9, Brian 2026-11-28: "when Squatch walks up behind the bucket,
+// rather than it stopping him, he can just kind of walk over it ... It depends what side you're on". Before, the feet
+// were pushed to the NEAREST edge, so from behind a thin thing he popped out of its front).
+const lastClear = new Map();
+// Two people's feet keep this far apart (an ellipse, game pixels across and up the floor): two feet boxes (25 either side,
+// 14 behind and 8 in front) side by side, never one inside the other (58: "you can walk right through the janitor").
+export const APART = Object.freeze({ x: 50, y: 22 });
+const insideAny = (solids, x, y) => solids.some((b) => b && inBox(b, x, y));
+/** Feet `at` that ended in a solid, out through the side the walk from `from` came in by (null when none is free). */
+export function backOut(solids, from, at) {
+  const b = solids.find((q) => q && inBox(q, at.x, at.y));
+  if (!b || !from) return null;
+  const dx = at.x - from.x,
+    dy = at.y - from.y,
+    sides = [];
+  // (each side he was outside of, and when along the step he crossed it: the last one crossed is the way in)
+  from.x <= b.x0 && dx > 0 && sides.push({ t: (b.x0 - from.x) / dx, p: { x: b.x0, y: at.y } });
+  from.x >= b.x1 && dx < 0 && sides.push({ t: (b.x1 - from.x) / dx, p: { x: b.x1, y: at.y } });
+  from.y <= b.y0 && dy > 0 && sides.push({ t: (b.y0 - from.y) / dy, p: { x: at.x, y: b.y0 } });
+  from.y >= b.y1 && dy < 0 && sides.push({ t: (b.y1 - from.y) / dy, p: { x: at.x, y: b.y1 } });
+  sides.sort((a, c) => c.t - a.t);
+  // (sliding: the step's length goes along the side he met, the way he was going along it, so a walk that meets a thing
+  // at a slant keeps its pace past it; one that meets it head on stops)
+  const step = Math.hypot(dx, dy);
+  for (const s of sides) {
+    const p = { ...s.p };
+    if (p.x === b.x0 || p.x === b.x1) Math.abs(dy) > 0.02 * step && (p.y = from.y + Math.sign(dy) * step);
+    else Math.abs(dx) > 0.02 * step && (p.x = from.x + Math.sign(dx) * step);
+    if (!insideAny(solids, p.x, p.y)) return p;
+    if (!insideAny(solids, s.p.x, s.p.y)) return s.p;
+  }
+  return null;
+}
+/** The older rule, for a walker with no clear place behind him (a jump): the nearest free edge of the solid he is in. */
+function nearestOut(solids, at) {
+  let best = null;
+  for (const o of solids) {
+    if (!o || !inBox(o, at.x, at.y)) continue;
+    for (const opt of [
+      [o.x0, at.y, at.x - o.x0],
+      [o.x1, at.y, o.x1 - at.x],
+      [at.x, o.y0, at.y - o.y0],
+      [at.x, o.y1, o.y1 - at.y],
+    ])
+      !insideAny(solids, opt[0], opt[1]) && (!best || opt[2] < best[2]) && (best = opt);
+  }
+  if (best) return { x: best[0], y: best[1] };
+  const o = solids.find((q) => q && inBox(q, at.x, at.y));
+  if (!o) return null;
+  const A = Math.min(at.x - o.x0, o.x1 - at.x, at.y - o.y0, o.y1 - at.y);
+  return A === at.x - o.x0 ? { x: o.x0, y: at.y } : A === o.x1 - at.x ? { x: o.x1, y: at.y } : A === at.y - o.y0 ? { x: at.x, y: o.y0 } : { x: at.x, y: o.y1 };
+}
+/** Feet `at` moved out of the other person's feet (APART), straight away from him. */
+export function keepApart(at, other) {
+  const dx = at.x - other.x,
+    dy = at.y - other.y,
+    e = Math.hypot(dx / APART.x, dy / APART.y);
+  if (e >= 1) return false;
+  if (e < 1e-3) return ((at.x = other.x + APART.x), true);
+  at.x = other.x + dx / e;
+  at.y = other.y + dy / e;
+  return true;
+}
+/**
+ * The older program calls this after every step of a walker's own walk (00-core.js R0): `at` (his feet, changed in
+ * place) out of `solids` (walkSolids) back the way he came, and Squatch and Mops never standing in each other.
+ */
+export function pushOut(who, at, solids) {
+  const room = engine ? engine.room() : "",
+    prev = lastClear.get(who),
+    from = prev && prev.room === room && Math.hypot(prev.x - at.x, prev.y - at.y) < 80 ? prev : null;
+  if (insideAny(solids, at.x, at.y)) {
+    const p = backOut(solids, from, at) || nearestOut(solids, at);
+    p && ((at.x = p.x), (at.y = p.y));
+  }
+  // people are solid to each other: Squatch standing, Mops standing or walking, in the room on screen
+  if (engine && engine.get && ["closet", "hall", "passage", "hangar", "office"].includes(room)) {
+    const sqUp = engine.get("sqPose") === "stand",
+      moUp = !["hidden", "sleep"].includes(engine.get("moPose"));
+    const other = who === "sq" ? moUp && engine.pos("mops") : sqUp && engine.pos("sq");
+    if (sqUp && moUp && other && other.x > 20 && other.x < 1000 && keepApart(at, other) && insideAny(solids, at.x, at.y)) {
+      // (pushed off him into a thing: back to where he last stood clear, or out of it the nearest way)
+      const p = from || nearestOut(solids, at);
+      p && ((at.x = p.x), (at.y = p.y));
+    }
+  }
+  insideAny(solids, at.x, at.y) || lastClear.set(who, { room, x: at.x, y: at.y });
+}
+
+// ---------- one feet-sorted list: modules' things in the engine's back-to-front list ----------
+// (round 9, Brian 2026-11-28: "when Squatch walks by, the janitor with the pink slip glitches over him ... we can do more
+// of a universal fix". A module that draws its things over the finished room cannot put them behind anyone; a depth
+// source puts them in the people's own list instead: each item is drawn at its floor line `y`, so whoever stands in
+// front of it (feet lower) is drawn over it, and whoever stands behind it under it.)
+const depthSources = [];
+/**
+ * A module adds things to the room's back-to-front list: fn(room, ctx) returns [{ y, d }] for the room on screen
+ * (`y` the thing's floor line, feet for a person; `d()` draws it on `ctx`). A thing a person holds or wears is drawn at
+ * his feet plus a hair (HELD), right after him and before anyone in front of him. The floor itself (a wet streak) at FLOOR.
+ */
+export function addDepthSource(fn) {
+  typeof fn === "function" && depthSources.push(fn);
+}
+export const HELD = 0.01;
+export const FLOOR = -1e6;
+/** The engine's list (60-frame-draw.js): the home room's things (when `paint` is given) and every depth source's. */
+export function depthItems(people, paint, skip, ctx) {
+  const out = paint ? homeDepthItems(people, paint, skip) : [];
+  const room = engine ? engine.room() : "";
+  for (const src of depthSources) {
+    let got = null;
+    try {
+      got = src(room, ctx);
+    } catch (err) {
+      got = null;
+    }
+    for (const q of got || []) q && typeof q.d === "function" && isFinite(q.y) && out.push(q);
+  }
   return out;
 }

@@ -147,12 +147,11 @@
         !n.ch1Office &&
         // Squatch's crayon card: "ME" and "MOPS THE GANITOR" (Brian 2026-11-26; src/modules/ganitor.js)
         (window.SSQ && window.SSQ.drawHallwayCrayon ? window.SSQ.drawHallwayCrayon(e) : (m(592, 118, 96, 68, 6), r("#fffdf8", 3), g("ME", 640, 142, 17, "#1e2430", "center", 800), g("MOPS", 640, 170, 17, "#1e2430", "center", 800)));
-      (n.moPose !== "hidden" && Fe(n.mo.x, n.mo.y, moDrawScale(), { f: n.mo.f || 1, walk: n.mo.moving ? n.mo.walk : 0, mop: !1, ...(window.SSQ && window.SSQ.mopsBeardLook && window.SSQ.mopsBeardLook()) }),
-        n.sqPose === "ball" && drawL2Ball(n.sq.x, n.sq.y - 16),
-        n.sqPose === "hidden" && ga(n.sq.x, n.sq.y - 40),
-        n.sqPose !== "hidden" &&
-          n.sqPose !== "ball" &&
-          Re(n.sq.x, n.sq.y, sqDrawScale(), { f: n.sq.f || 1, walk: n.sq.moving ? n.sq.walk : 0, jacket: !!n.costumeOn, goatBeard: !!n.costumeOn, horns: !!n.costumeOn }));
+      // Back to front by the feet, with the modules' things (room-model.js depthItems; round 9: Mops was drawn under Squatch always).
+      let L = window.SSQ && window.SSQ.depthItems ? window.SSQ.depthItems([], null, null, e) : [];
+      (n.moPose !== "hidden" && L.push({ y: n.mo.y, d: () => Fe(n.mo.x, n.mo.y, moDrawScale(), { f: n.mo.f || 1, walk: n.mo.moving ? n.mo.walk : 0, mop: !1, ...(window.SSQ && window.SSQ.mopsBeardLook && window.SSQ.mopsBeardLook()) }) }),
+        L.push({ y: n.sq.y, d: () => (n.sqPose === "ball" ? drawL2Ball(n.sq.x, n.sq.y - 16) : n.sqPose === "hidden" ? ga(n.sq.x, n.sq.y - 40) : Re(n.sq.x, n.sq.y, sqDrawScale(), { f: n.sq.f || 1, walk: n.sq.moving ? n.sq.walk : 0, jacket: !!n.costumeOn, goatBeard: !!n.costumeOn, horns: !!n.costumeOn })) }),
+        L.sort((a, q) => a.y - q.y).forEach((q) => q.d()));
     }
     function drawCh1Zoom() {
       let z = n.ch1Zoom;

@@ -482,8 +482,11 @@ const play = await page.evaluate(() => {
       }
       // (the spot names who stands there: Squatch, or Mops when the player is Mops: the escape's 44a to 44d)
       const who = spot.who === "mo" ? n.mo : n.sq;
-      who.x = spot.x;
-      who.y = spot.y;
+      // (a reach spot, act-spot.js fix 33, has no floor point: it works from anywhere in its box; stand just in front
+      // of the thing, inside the box)
+      const stand = spot.reach && spot.thing ? { x: (spot.thing.x0 + spot.thing.x1) / 2, y: Math.min(spot.box.y1 - 2, spot.thing.y1 + 6) } : spot;
+      who.x = stand.x;
+      who.y = stand.y;
       spot.who === "mo" || (n.sqPose = "stand");
       ss.drawFrame();
       ss.tick(0.05);
@@ -617,10 +620,10 @@ const must = [
   "That evening…",
   "Mops! Look. Maybe my crate says MARS.",
   "The man said Wookiees. You're not a Wookiee.",
+  "...The Guardians are different.",
   "Why won't you help me find my family?",
   "I AM your family.",
   "Maybe my REAL family wouldn't make me hide!",
-  "...The Guardians are different.",
   "Go to bed.",
   "These floors won't mop themselves.",
   "The floors don't mop themselves...",
