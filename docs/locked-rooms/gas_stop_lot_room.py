@@ -16,6 +16,7 @@ Fixed things, and the Chapter 2 beat that needs each one:
 Words on the sign and the pump are the words already painted by src/game/20-ch2.js.
 No new lines.
 """
+import math
 import os
 import random
 
@@ -110,17 +111,43 @@ def _pump(d):
     d.ellipse([x0 + 46, y0 - 16, x0 + 74, y0 + 12], fill=SCREEN, outline=DARK, width=3)
 
 
+def _paint_band(d, cx, cy, rx, ry, a0, a1, thick=6):
+    """One worn strip of flat white paint along an ellipse. Angles in degrees."""
+    steps = max(8, int(abs(a1 - a0) / 6))
+    outer, inner = [], []
+    for i in range(steps + 1):
+        t = math.radians(a0 + (a1 - a0) * i / steps)
+        c, s = math.cos(t), math.sin(t)
+        outer.append((cx + (rx + thick) * c, cy + (ry + thick * 0.7) * s))
+        inner.append((cx + (rx - thick) * c, cy + (ry - thick * 0.7) * s))
+    d.polygon(outer + inner[::-1], fill=WHITE)
+    d.line(outer, fill=DARK, width=2)
+    d.line(inner, fill=DARK, width=2)
+    d.line([outer[0], inner[0]], fill=DARK, width=2)
+    d.line([outer[-1], inner[-1]], fill=DARK, width=2)
+
+
+def _paint_bar(d, box):
+    d.rectangle(box, fill=WHITE, outline=DARK, width=2)
+
+
 def _pad(d):
-    """Empty landing pad for one small ship. A painted ring and two lamps. No ship."""
+    """Empty landing pad. White runway paint, a few gaps, two lamps. No ship."""
     x0, y0, x1, y1 = 960, 500, 1200, 740
     d.rounded_rectangle([x0, y0, x1, y1], radius=18, fill=(214, 210, 198), outline=DARK, width=4)
     cx, cy = (x0 + x1) // 2, (y0 + y1) // 2 + 16
-    d.ellipse([cx - 72, cy - 46, cx + 72, cy + 46], outline=DARK, width=4)
-    d.ellipse([cx - 14, cy - 10, cx + 14, cy + 10], outline=YEL, width=3)
-    d.line([(cx, cy - 46), (cx, cy - 16)], fill=DARK, width=3)
-    d.line([(cx, cy + 16), (cx, cy + 46)], fill=DARK, width=3)
-    d.line([(cx - 72, cy), (cx - 20, cy)], fill=DARK, width=3)
-    d.line([(cx + 20, cy), (cx + 72, cy)], fill=DARK, width=3)
+    # Ring in four pieces, with gaps where the paint has worn off.
+    for a0, a1 in ((18, 74), (108, 168), (196, 246), (286, 348)):
+        _paint_band(d, cx, cy, 66, 40, a0, a1)
+    # Cross. The right arm and the lower arm are each missing a chip.
+    _paint_bar(d, [cx - 5, cy - 38, cx + 5, cy - 16])
+    _paint_bar(d, [cx - 5, cy + 16, cx + 5, cy + 26])
+    _paint_bar(d, [cx - 5, cy + 34, cx + 5, cy + 40])
+    _paint_bar(d, [cx - 64, cy - 5, cx - 18, cy + 5])
+    _paint_bar(d, [cx + 18, cy - 5, cx + 36, cy + 5])
+    _paint_bar(d, [cx + 46, cy - 5, cx + 64, cy + 5])
+    # Center mark, white paint. The wear is the gaps in the ring and the cross.
+    d.ellipse([cx - 11, cy - 8, cx + 11, cy + 8], fill=WHITE, outline=DARK, width=2)
     for x in (x0 + 32, x1 - 32):
         d.rounded_rectangle([x - 5, y0 + 22, x + 5, y0 + 52], radius=2, fill=GRAY, outline=DARK, width=2)
         d.ellipse([x - 11, y0 + 8, x + 11, y0 + 30], fill=WHITE, outline=DARK, width=3)
