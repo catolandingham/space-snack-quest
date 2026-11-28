@@ -403,6 +403,17 @@ export function createBridge() {
       }
       return null;
     },
+    /**
+     * Whether one of the older program's room furniture boxes (00-core.js CH1_FURNITURE) is solid now: a ship-only one
+     * once the ship is in (`ship`) or the beat drawing the room has it docked; none while that beat draws another place
+     * in the room (pickup day's cargo hold is drawn in the bay's room: round 9, group B, from the coordinator's play
+     * review, "only the hold's own things are solid there").
+     */
+    roomFurniture(i, ship) {
+      const o = this.hallOwner();
+      if (o && o.ownFurnitureOnly && o.ownFurnitureOnly()) return false;
+      return !i.ship || !!ship || !!(o && o.docked && o.docked());
+    },
     /** Feet nobody walks through that a rebuilt beat adds to a room the older program draws (00-core.js). */
     extraSolids(room) {
       const out = [];

@@ -2178,6 +2178,11 @@ export function createPickup(bridge) {
         r = l && E().room();
       return r === "hangar" || (r === "hall" && walking(l));
     },
+    /** True in the ship's cargo hold (drawn in the bay's room): the bay's furniture is not there (bridge.js roomFurniture). */
+    ownFurnitureOnly() {
+      const l = live();
+      return !!l && l.place === "hold" && E().room() === "hangar";
+    },
     /** True while a robot has seen him and security is out (no music then: bridge.js refineCue). */
     alarmOn() {
       const l = live();

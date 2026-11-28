@@ -461,7 +461,19 @@ const more = await page2.evaluate(() => {
   {
     const C = B.place.PK_HOLD ? B.place.PK_HOLD.crate : null;
     const solids = window.SSQ.engine().roomSolids ? window.SSQ.engine().roomSolids() : [];
-    out.hold = { place: S().place, crateSolid: solids.some((b) => b && b.id === "hold crate"), C };
+    out.hold = { place: S().place, crateSolid: solids.some((b) => b && b.id === "hold crate"), C, others: solids.filter((b) => b && b.id !== "hold crate").map((b) => b.id || [b.x0, b.y0, b.x1, b.y1].join(",")) };
+    // (part 2: a walk across the hold from the left wall to the right goes straight, nothing of the bay in the way)
+    n.sq.x = 120;
+    n.sq.y = 588;
+    n.sqPose = "stand";
+    // (Mops stands at 670 and is solid to him: out of the way for this walk)
+    const mo0 = n.moPose;
+    n.moPose = "hidden";
+    n.walkTo = { x: 860, y: 588, room: n.room, lx: 120, ly: 588, lt: n.T };
+    for (let i = 0; i < 160 && n.walkTo; i++) tick();
+    out.hold.walked = Math.round(n.sq.x);
+    out.hold.walkY = Math.round(n.sq.y);
+    n.moPose = mo0;
   }
   // the chapter reset forgets pickup day
   window.SSQ.engine().resetChapter();
@@ -482,6 +494,7 @@ g.check("58 (fix 83): the loose corner left too long (no close-up) ends in the o
 }
 g.check("56 (fix 79): the snip plays in the room (no close-up, Squatch stays the player): the stroke drawn, turned away, the long beard held out with \"Take it. You need it more.\", then the hug, then the dress-up talk", more.snip.length > 10 && more.snip.every((q) => q.cu === "" && q.driving === "") && more.snip.some((q) => q.step === "stroke" && q.drawn) && more.snip.some((q) => q.held && q.said === "Take it. You need it more.") && more.snip.some((q) => q.hug) && ["dresstalk", "dress"].includes(more.snipAfter), { n: more.snip.length, after: more.snipAfter, sample: more.snip.filter((q, i) => i % 8 === 0) });
 g.check("61 (group B, play review): in the cargo hold their crate is solid (its drawn base)", more.hold.place === "hold" && more.hold.crateSolid, more.hold);
+g.check("61 (group B, play review, part 2): in the cargo hold only the hold's own things are solid (none of the bay's furniture), and a walk along the floor clear of the crate goes all the way", more.hold.place === "hold" && more.hold.others.length === 0 && more.hold.walked > 840, more.hold);
 g.check("the chapter reset forgets pickup day", more.reset);
 g.check("no page errors", errors.length === 0, errors);
 console.log(JSON.stringify({ acts: run.acts, end: run.end }));
