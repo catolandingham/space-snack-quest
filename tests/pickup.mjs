@@ -163,11 +163,22 @@ const run = await page.evaluate(
     out.crateOne = S().things && S().things.crate.where;
     out.newBots = S().bots.filter((b) => b.kind === "new").length;
     // ---- 55 ----
-    out.knock0 = { driving: d().driving, step: S().step, chip: n.ch1Chip };
-    play("knock");
-    nextAll("spill");
-    out.spill0 = { chip: n.ch1Chip, bucketOff: S().bucketOff };
+    // (fix 71: the bucket off his crate, to the floor vent, SPILL · bucket, the robot rolls out; then KNOCK · crate)
+    const sp0 = () => (ss.spotsNow().filter((q) => q && (q.r > 0 || q.box) && !q.extra)[0] || {}).id;
+    out.order = [sp0()];
+    out.spill0 = { driving: d().driving, step: S().step, chip: n.ch1Chip, bucketOff: S().bucketOff };
+    play("bucket");
+    tick();
+    out.order.push(sp0());
+    out.spill1 = { chip: n.ch1Chip, bucketOff: S().bucketOff };
     play("spill");
+    nextAll("knock", 800);
+    out.order.push(sp0());
+    {
+      const b = S().bots.find((q) => q.id === "new0");
+      out.knock0 = { driving: d().driving, step: S().step, chip: n.ch1Chip, botX: Math.round(b.x), phase: b.phase, said: out.said.slice() };
+    }
+    play("knock");
     nextAll("climb", 800);
     for (let i = 0; i < 120; i++) tick(0.1);
     const nb = S().bots.find((b) => b.id === "new0");
@@ -226,6 +237,7 @@ const run = await page.evaluate(
   { L: PICKUP_LINES },
 );
 const W = Object.fromEntries(PICKUP_LINES.map((l) => [l.id, l.text]));
+const out_ok = (r) => r.spill0.driving === "mops" && r.spill0.step === "spill" && r.spill0.chip === W["chip-spill"] && !r.spill0.bucketOff && r.spill1.bucketOff && r.order.join() === "pk-bucket,pk-spill,pk-knock" && r.acts.indexOf("WALK · pk-bucket") < r.acts.indexOf("SPILL · bucket") && r.acts.indexOf("SPILL · bucket") < r.acts.indexOf("KNOCK · crate");
 g.check("53: home in the morning, the note's outline, READ · note", run.note0.room === "closet" && run.note0.chip === W["chip-note"] && run.note0.mark && run.acts[0] === "READ · note", run.note0);
 g.check("53: the note close-up shows the Guardian note, signed", run.cu.note && run.cu.note.signed, run.cu.note);
 g.check("53: \"They know!\" and \"They're not mad.\"", run.said.includes(W["sq-know"]) && run.said.includes(W["sq-not-mad"]));
@@ -240,7 +252,8 @@ g.check("53: the push: the player is Mops, Squatch hidden in the crate", run.pus
 g.check("53: a guest waves at Mops in the hall; the hallway robot reads the label", run.pushLog.includes(W["guest-hi"]) && run.pushLog.includes(W["robot-label"]), run.pushLog);
 g.check("54 (r6 3:34): no slat view: the room, his eyes in his crate; one upgraded robot, two passengers boarding", run.watch0.cu === "" && run.watch0.bots.filter((b) => b === "new0").length === 1 && run.watch0.pass === 2 && run.newBots === 1, run.watch0);
 g.check("54 (#117): the upgrade lines and Mops's \"...I told them to check the corners.\"; the first crate opened, scanned, up the ramp; no hat, no mail bag", [W["scan-no-fur"], W["bot-upgrade"], W["bot-corners"], W["bot-every-crate"], W["mops-told"], W["sq-look-inside"]].every((w) => run.slatSaid.includes(w)) && run.crateOne === "ship" && !run.slatSaid.some((w) => /HAT|hat\.|NEW RULE/.test(w)), { crateOne: run.crateOne });
-g.check("55: the player is Mops at his crate: KNOCK · crate, then he has the bucket", run.knock0.driving === "mops" && run.knock0.step === "knock" && run.knock0.chip === W["chip-knock"] && run.acts.includes("KNOCK · crate") && run.spill0.bucketOff && run.spill0.chip === W["chip-spill"], { knock0: run.knock0, spill0: run.spill0 });
+g.check("55 (fix 71): as Mops the bucket comes off his crate first (outlined, a walk), then the floor vent's SPILL · bucket, then the crate's KNOCK · crate", out_ok(run), { order: run.order, spill0: run.spill0, spill1: run.spill1 });
+g.check("55 (fix 71): KNOCK · crate only once the robot is out of the mail room cleaning, and \"Squatch! Get out.\" / \"They're opening the crates.\" after the spill line", run.knock0.step === "knock" && run.knock0.chip === W["chip-knock"] && run.knock0.phase === "clean" && run.knock0.botX < 400 && run.knock0.said.includes(W["bot-spill"]) && !run.knock0.said.includes(W["mops-get-out"]) && run.said.includes(W["mops-get-out"]) && run.said.includes(W["mops-opening"]), run.knock0);
 g.check("55 (#118): SPILL · bucket by the floor vent: \"SPILL. CLEANING EVERY CORNER.\"; the robot cleans round the puddle, out of the mail room", run.acts.includes("SPILL · bucket") && run.said.includes(W["bot-spill"]) && run.cleaning.phase === "clean" && run.cleaning.x < 400 && run.cleaning.spill, run.cleaning);
 g.check("55: CLIMB OUT · crate; ROLL · ball offered where he stands; HIDE · mailbox, his eyes in its slot (he stays in the mail room)", run.acts.includes("CLIMB OUT · crate") && run.ballOffered && run.acts.includes("HIDE · mailbox") && run.hidAt.x > 700, run.hidAt);
 g.check("55 (D, #116): the held moment: the stamp read as written, \"ONE BOX. ONE BUCKET.\", \"HAIR. PROCEED.\", up the ramp", [W["bot-ars-loading"], W["bot-one-box"], W["scan-hair-ok"]].every((w) => run.said.includes(w)) && W["bot-ars-loading"] === FAMILY.FADED + ". LOADING." && run.his === "ship", { his: run.his });

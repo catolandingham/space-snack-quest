@@ -86,9 +86,9 @@ import { adultPxFor, doorAdultPx } from "./room-sizes.js";
 
 export const PICKUP_ID = "ch1-pickup";
 // The steps the player controls (ch1Step "pk-<step>"), in order. (jump() takes these, and "start".)
-export const PICKUP_STEPS = Object.freeze(["note", "box", "packnote", "mop", "poster", "pack", "bucket", "snacks", "walls", "label", "getin", "push", "knock", "spill", "climb", "sneak", "home", "snip", "dress", "practice", "lastwalk", "pickbox", "toscan", "botbleat", "goship", "board", "peel", "ramp", "tape", "cake", "bite", "hide", "crewbleat"]);
+export const PICKUP_STEPS = Object.freeze(["note", "box", "packnote", "mop", "poster", "pack", "bucket", "snacks", "walls", "label", "getin", "push", "spill", "knock", "climb", "sneak", "home", "snip", "dress", "practice", "lastwalk", "pickbox", "toscan", "botbleat", "goship", "board", "peel", "ramp", "tape", "cake", "bite", "hide", "crewbleat"]);
 // The steps where the stick drives Mops (the rest drive Squatch).
-const PK_MOPS_STEPS = Object.freeze(["mop", "poster", "push", "knock", "spill", "snip", "goship", "crewbleat"]);
+const PK_MOPS_STEPS = Object.freeze(["mop", "poster", "push", "spill", "knock", "snip", "goship", "crewbleat"]);
 // Where a step the player does not control goes back to on ↺.
 const PK_RESTART_TO = Object.freeze({
   wake: "note",
@@ -642,24 +642,31 @@ export function createPickup(bridge) {
       ...scanSteps("green"),
       ...upRamp("crate"),
       ...backToRow(),
-      e.run(() => (go("knock"), control("chip-knock"))),
+      e.run(() => (go("spill"), control("chip-spill"))),
     ]);
   }
 
   // ---------- beat 55: Mops gets him out ----------
-  function knock() {
+  // (round 9, fix 71: the robot first, then the knock. Brian: "Mops should walk over and knock on the crate when the
+  // robo janitor is not in the room looking at them." The bucket off his crate (a walk), to the floor vent, SPILL ·
+  // bucket, the robot rolls out to clean; then KNOCK · crate.)
+  function takeBucket() {
     const e = E();
-    busy();
-    sfx("key");
-    go("knocked");
-    e.queue([
-      ...sayP("mops", "mops-get-out"),
-      ...sayP("mops", "mops-opening"),
-      // he takes the bucket off the top of the crate
-      e.run(() => ((L().bucketOff = true), sfx("grab"), go("spill"), control("chip-spill"))),
-    ]);
+    L().bucketOff = true;
+    sfx("grab");
+    control("chip-spill");
+    e.chipNow();
   }
-  // SPILL · bucket by the floor vent: the robot must clean every corner, so it leaves the mail room; Squatch's turn
+  // where the bucket stands on top of his crate in the row (drawPkCrate's bucket, about 40 k wide)
+  const bucketBox = () => {
+    const t = L().things && L().things.his,
+      k = crateK("hangar");
+    if (!t) return null;
+    const cx = t.x + PK_CRATE.w * k * 0.22,
+      top = t.y - (PK_CRATE.pallet + PK_CRATE.h) * k;
+    return { x0: cx - 24 * k, y0: top - 44 * k, x1: cx + 24 * k, y1: top };
+  };
+  // SPILL · bucket by the floor vent: the robot must clean every corner, so it leaves the mail room; then the knock
   function spillBucket() {
     const e = E(),
       l = L();
@@ -672,11 +679,18 @@ export function createPickup(bridge) {
       e.run(() => (L().talker = newIx())),
       ...sayP("robot", "bot-spill", "say", true),
       e.run(() => Object.assign(bots("new0")[0], { a: null, phase: "toclean", speed: PK_PACE.rush, route: [PK_BAY.carry[1], { x: 520, y: 470 }, { x: 330, y: 560 }, cleanSpot(0)].map((q) => ({ ...q })) })),
-      // Mops steps back out of its way; Squatch's turn once it is cleaning, far from the mail room
+      // Mops steps back out of its way; once it is cleaning, far from the mail room, he goes to knock
       ...bridgeWalk("mops", [{ x: 330, y: 612 }]),
       e.until(() => bots("new0")[0].phase === "clean"),
-      e.run(() => (e.face("mops", -1), asSquatch("switch-out", () => (go("climb"), control("chip-climb"))))),
+      e.run(() => (go("knock"), control("chip-knock"))),
     ]);
+  }
+  function knock() {
+    const e = E();
+    busy();
+    sfx("key");
+    go("knocked");
+    e.queue([...sayP("mops", "mops-get-out"), ...sayP("mops", "mops-opening"), e.run(() => (e.face("mops", -1), asSquatch("switch-out", () => (go("climb"), control("chip-climb")))))]);
   }
   // the cleaning: round and round the puddle, its cone on the puddle (every corner)
   const cleanSpot = (u) => ({ x: PK_BAY.puddle.x + Math.cos(u) * (PK_BAY.puddle.rx + 34), y: PK_BAY.puddle.y + Math.sin(u) * (PK_BAY.puddle.ry + 22) });
@@ -1358,6 +1372,7 @@ export function createPickup(bridge) {
       l.box.y >= PK_BAY.box.y && Object.assign(l.box, { ...PK_BAY.box, where: "floor" });
     }
     if (l.step === "toscan" && free && at(e.pos("sq"), PK_BAY.archFront, 50)) heldAtRamp();
+    if (l.step === "spill" && free && !l.bucketOff && at(e.pos("mops"), PK_BAY.knockAt, PK_BAY.knockR)) takeBucket();
     if (l.step === "goship" && free && inArch(e.pos("mops"))) mopsThrough();
     if (l.step === "board" && free && inArch(e.pos("sq"))) board();
     if (l.step === "peel" && free && (l.peelT = (l.peelT || 0) + dt) >= COSTUME.slipAfter + COSTUME.furCatch) ((l.peelT = 0), e.catchSquatch(pickupWords("lockup-cause")));
@@ -1447,8 +1462,9 @@ export function createPickup(bridge) {
     if (l.step === "label") return [spot("pk-label", "button-label", { x: PK_HOME.crateAt.x, y: PK_HOME.crateAt.y, r: 90 }, PK_HOME.crate, putLabel)];
     if (l.step === "getin") return [spot("pk-get-in", "button-get-in", { x: PK_HOME.crateAt.x, y: PK_HOME.crateAt.y, r: 90 }, PK_HOME.crate, getIn)];
     if (l.step === "push" && e.room() === "hangar") return [walkSpot("pk-row", "mo", PK_BAY.pushTo, PK_BAY.pushR - 6)];
-    if (l.step === "knock") return [spot("pk-knock", "button-knock", { x: PK_BAY.knockAt.x, y: PK_BAY.knockAt.y, r: PK_BAY.knockR + 10 }, hisCrateBox(), knock, "mo")];
+    if (l.step === "spill" && !l.bucketOff) return [{ ...walkSpot("pk-bucket", "mo", PK_BAY.knockAt, PK_BAY.knockR), thing: bucketBox() }];
     if (l.step === "spill") return [spot("pk-spill", "button-spill", { x: PK_BAY.spillAt.x, y: PK_BAY.spillAt.y, r: PK_BAY.spillR }, PK_BAY.vent, spillBucket, "mo")];
+    if (l.step === "knock") return [spot("pk-knock", "button-knock", { x: PK_BAY.knockAt.x, y: PK_BAY.knockAt.y, r: PK_BAY.knockR + 10 }, hisCrateBox(), knock, "mo")];
     if (l.step === "climb") return [hot("pk-climb", "button-climb", climbOut)];
     if (l.step === "sneak" && l.pose === "stand") {
       const out = [];
@@ -1963,13 +1979,13 @@ export function createPickup(bridge) {
     L().bots = [...oldBots(), robot("new0", "new", PK_BAY.botsBack[0], -1)];
     e.set("sqPose", "hidden");
     e.place("sq", PK_BAY.row[1].x, PK_BAY.row[1].y);
-    if (step === "knock") return (e.place("mops", PK_BAY.mopsWait.x, PK_BAY.mopsWait.y), go("knock"), control("chip-knock"));
+    if (step === "spill") return (e.place("mops", PK_BAY.mopsWait.x, PK_BAY.mopsWait.y), go("spill"), control("chip-spill"));
     L().bucketOff = true;
-    if (step === "spill") return (e.place("mops", PK_BAY.knockAt.x, PK_BAY.knockAt.y), go("spill"), control("chip-spill"));
     // (after the spill: the puddle, the robot cleaning round it, Mops stepped back)
     L().spill = { at: e.time() };
     Object.assign(L().bots[L().bots.length - 1], { phase: "clean", u: 0, ...cleanSpot(0) });
     e.place("mops", 330, 612);
+    if (step === "knock") return (go("knock"), control("chip-knock"));
     if (step === "climb") return (go("climb"), control("chip-climb"));
     if (step === "sneak") return climbOut();
     // home: the crate is on the ship; he walks home from the mailbox
