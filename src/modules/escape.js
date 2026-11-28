@@ -39,7 +39,7 @@
  * one he did (RESTART_TO). Words: escape-lines.js; places and times: escape-place.js; the snack's names:
  * snack-name.js. Every drawing and number is a PLACEHOLDER for Brian.
  */
-import { personBox, robotStep, addRobots, thingsInFrontOf, VENT_BASELINES, followGap, followSpot, freeFollow } from "./room-model.js";
+import { HELD, personBox, robotStep, addRobots, thingsInFrontOf, VENT_BASELINES, followGap, followSpot, freeFollow } from "./room-model.js";
 // the night robot's straight roll toward (x, y): true there (escape.js roll and its patrol go round things with it)
 function esRollStraight(r, x, y, speed, dt) {
   const d = Math.hypot(x - r.x, y - r.y);
@@ -1425,6 +1425,18 @@ export function createEscape(bridge) {
     ctx.restore();
     shadowAt = { x, y };
   }
+  // The slip in his paw, in the rooms the older program draws him in, right after him in the room's back-to-front list
+  // (room-model.js addDepthSource; round 9, Brian's photo of "Squatch: hide the pink slip": Squatch behind Mops, the slip
+  // he holds drawn over Mops).
+  function slipHeld(room, ctx) {
+    const l = L(),
+      e = E();
+    if (!l || !ctx || room === "hangar" || room === "duct" || (room === "closet" && l.step === "bed") || e.get("sqPose") !== "stand") return [];
+    if (l.slip !== "paw" || l.cu) return [];
+    const s = e.pos("sq");
+    return [{ y: s.y + HELD, d: () => pawSlip(ctx, l, s, sqScale(room)) }];
+  }
+  bridge.addDepthSource && bridge.addDepthSource(slipHeld);
   // The slip in Mops's mouth, and in Squatch's paw.
   function mopsSlip(ctx, l, m, k) {
     if (l.slip !== "mops") return;
@@ -1639,8 +1651,7 @@ export function createEscape(bridge) {
     // home: the brochure on the wall (in his paw from 45a to 46); his crate bed's stamp (the home picture's layer, crate-stamp.js)
     room === "closet" && l.brochure !== "paw" && l.brochure !== "up" && drawPinnedBrochure(ctx, ES_HOME.brochure);
     room === "closet" && (drew.stamp = drawStampTouch(ctx, l.touchAt >= 0));
-    // the slip in his paw (the older program draws him in these rooms)
-    room !== "closet" || l.step !== "bed" ? pawSlip(ctx, l, s, sqScale(room)) : null;
+    // (the slip in his paw is in the room's back-to-front list with him: slipHeld, round 9)
     if (room === "passage" && l.door) drawDoorOpen(ctx);
     // 50: the sign on the office door; 51: the office's things, his stars after the spin, the passing light, his eyes
     // under the desk

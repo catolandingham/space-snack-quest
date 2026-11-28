@@ -49,7 +49,9 @@ if (!PART && !process.env.KID_START && !process.env.KID_URL) {
   process.exit(failed ? 1 : 0);
 }
 if (PART && !PARTS[PART]) throw new Error("KID_PART must be day1, day2, escape or pickup");
-const MAX_S = +(process.env.KID_MAX_S || (PART ? 600 : 900));
+// (day1 gets 780 s since round 9, 2026-11-28: the party's stare steps, the catch moment before each LOCKUP and the
+// fallen hat to pick up made a kid's day 1 about 560 to 620 s, so 600 s ran out in the party's cleanup)
+const MAX_S = +(process.env.KID_MAX_S || (PART === "day1" ? 780 : PART ? 600 : 900));
 const OUT = process.env.KID_OUT || join(root, "tests", "out", "kid-play");
 const SHOTS = process.env.KID_SHOTS === "1";
 const AVOID = (process.env.KID_AVOID || "").split(",").filter(Boolean);

@@ -500,7 +500,16 @@ export function backOut(solids, from, at) {
   from.y <= b.y0 && dy > 0 && sides.push({ t: (b.y0 - from.y) / dy, p: { x: at.x, y: b.y0 } });
   from.y >= b.y1 && dy < 0 && sides.push({ t: (b.y1 - from.y) / dy, p: { x: at.x, y: b.y1 } });
   sides.sort((a, c) => c.t - a.t);
-  for (const s of sides) if (!insideAny(solids, s.p.x, s.p.y)) return s.p;
+  // (sliding: the step's length goes along the side he met, the way he was going along it, so a walk that meets a thing
+  // at a slant keeps its pace past it; one that meets it head on stops)
+  const step = Math.hypot(dx, dy);
+  for (const s of sides) {
+    const p = { ...s.p };
+    if (p.x === b.x0 || p.x === b.x1) Math.abs(dy) > 0.02 * step && (p.y = from.y + Math.sign(dy) * step);
+    else Math.abs(dx) > 0.02 * step && (p.x = from.x + Math.sign(dx) * step);
+    if (!insideAny(solids, p.x, p.y)) return p;
+    if (!insideAny(solids, s.p.x, s.p.y)) return s.p;
+  }
   return null;
 }
 /** The older rule, for a walker with no clear place behind him (a jump): the nearest free edge of the solid he is in. */
@@ -556,4 +565,36 @@ export function pushOut(who, at, solids) {
     }
   }
   insideAny(solids, at.x, at.y) || lastClear.set(who, { room, x: at.x, y: at.y });
+}
+
+// ---------- one feet-sorted list: modules' things in the engine's back-to-front list ----------
+// (round 9, Brian 2026-11-28: "when Squatch walks by, the janitor with the pink slip glitches over him ... we can do more
+// of a universal fix". A module that draws its things over the finished room cannot put them behind anyone; a depth
+// source puts them in the people's own list instead: each item is drawn at its floor line `y`, so whoever stands in
+// front of it (feet lower) is drawn over it, and whoever stands behind it under it.)
+const depthSources = [];
+/**
+ * A module adds things to the room's back-to-front list: fn(room, ctx) returns [{ y, d }] for the room on screen
+ * (`y` the thing's floor line, feet for a person; `d()` draws it on `ctx`). A thing a person holds or wears is drawn at
+ * his feet plus a hair (HELD), right after him and before anyone in front of him. The floor itself (a wet streak) at FLOOR.
+ */
+export function addDepthSource(fn) {
+  typeof fn === "function" && depthSources.push(fn);
+}
+export const HELD = 0.01;
+export const FLOOR = -1e6;
+/** The engine's list (60-frame-draw.js): the home room's things (when `paint` is given) and every depth source's. */
+export function depthItems(people, paint, skip, ctx) {
+  const out = paint ? homeDepthItems(people, paint, skip) : [];
+  const room = engine ? engine.room() : "";
+  for (const src of depthSources) {
+    let got = null;
+    try {
+      got = src(room, ctx);
+    } catch (err) {
+      got = null;
+    }
+    for (const q of got || []) q && typeof q.d === "function" && isFinite(q.y) && out.push(q);
+  }
+  return out;
 }

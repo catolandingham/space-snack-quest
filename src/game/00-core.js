@@ -1382,52 +1382,9 @@
         solids.push(nt(n.mo.x, n.mo.y, 46, 46, 46));
       return solids;
     }
+    // Out of a solid back the way he came, and never standing in the other one (room-model.js pushOut, round 9).
     function R0(l) {
-      let solids = walkSolids(l);
-      let inside = (x, y) => solids.some((o) => x > o.x0 && x < o.x1 && y > o.y0 && y < o.y1);
-      if (!inside(l.x, l.y)) return;
-      let best = null;
-      for (let o of solids) {
-        if (!(l.x > o.x0 && l.x < o.x1 && l.y > o.y0 && l.y < o.y1)) continue;
-        for (let opt of [
-          [o.x0, l.y, l.x - o.x0],
-          [o.x1, l.y, o.x1 - l.x],
-          [l.x, o.y0, l.y - o.y0],
-          [l.x, o.y1, o.y1 - l.y],
-        ]) {
-          let px = l.x,
-            py = l.y;
-          ((l.x = opt[0]), (l.y = opt[1]));
-          let free = !inside(l.x, l.y);
-          ((l.x = px), (l.y = py));
-          if (free && (best == null || opt[2] < best[2])) best = opt;
-        }
-      }
-      if (best) {
-        ((l.x = best[0]), (l.y = best[1]));
-        return;
-      }
-      let o = solids.find((q) => l.x > q.x0 && l.x < q.x1 && l.y > q.y0 && l.y < q.y1);
-      if (!o) return;
-      let i = l.x - o.x0,
-        sv = o.x1 - l.x,
-        q = l.y - o.y0,
-        d = o.y1 - l.y,
-        A = Math.min(i, sv, q, d);
-      A === i ? (l.x = o.x0) : A === sv ? (l.x = o.x1) : A === q ? (l.y = o.y0) : (l.y = o.y1);
-      if (
-        l === n.sq &&
-        (n.room === "closet" || n.room === "hall" || n.room === "passage" || n.room === "hangar" || n.room === "duct") &&
-        n.moPose !== "hidden" &&
-        n.moPose !== "sleep" &&
-        n.mo.x > 20 &&
-        n.mo.x < 1000
-      ) {
-        let dx = l.x - n.mo.x,
-          dy = l.y - n.mo.y,
-          dist = Math.hypot(dx, dy) || 0.01;
-        dist < 46 && ((l.x = n.mo.x + (dx / dist) * 46), (l.y = n.mo.y + (dy / dist) * 46));
-      }
+      window.SSQ && window.SSQ.pushOut && window.SSQ.pushOut(l === n.mo ? "mops" : "sq", l, walkSolids(l));
     }
     function ee(l, o, i, s) {
       n.found.has(o) ||

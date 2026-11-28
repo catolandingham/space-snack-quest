@@ -16,7 +16,7 @@
  */
 import { startGame } from "./game-page.mjs";
 
-const g = await startGame({ port: 9741, name: "outline-drawn" });
+const g = await startGame({ port: 9763, name: "outline-drawn" });
 const PHONE = { width: 375, height: 812, isMobile: true, hasTouch: true, deviceScaleFactor: 1 };
 
 // (in the page) the box of pixels that differ between two grabs of the whole game canvas, in game positions

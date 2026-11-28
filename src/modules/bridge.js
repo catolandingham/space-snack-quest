@@ -45,7 +45,7 @@ import { ventPullForPicture, ventPullDrawn } from "./vent-pull.js";
 import { duckHolds } from "./duck-hold.js";
 import { catchMomentSteps, drawCatchMoment, catchMomentNow } from "./catch-moment.js";
 import { setPeopleDrawers, strokeBehindPeople } from "./drawn-bounds.js";
-import { peopleDrawersNow } from "./room-model.js";
+import { peopleDrawersNow, pushOut, depthItems, addDepthSource } from "./room-model.js";
 import { setRoomEngine, roomWaypoint, walkerSolids, freeSpot, homeDepthItems, homeDepthDrawn, physicsNow, physicsLog, clearPhysicsLog, HOME_BASELINES, afterMove } from "./room-model.js";
 
 /**
@@ -142,6 +142,8 @@ export function createBridge() {
     holdStill: duckHolds,
     /** The room model (room-model.js): the next corner of a scripted step round the room's solids, or null (straight). */
     roomWaypoint,
+    /** The room model: feet that ended in a solid go back out the side they came in by; Squatch and Mops keep apart. */
+    pushOut,
     /** The room model: right after a walker's own step (a pushed crate keeps out of things). */
     afterMove,
     /** The room model: a walker's own solids (grown by how much wider than a feet box his body is). */
@@ -150,6 +152,9 @@ export function createBridge() {
     freeSpot,
     /** The room model: the home room's things as items in the people's back-to-front list (drawn at their floor lines). */
     homeDepthItems,
+    /** The room's back-to-front list's extra things: the home room's (with `paint`) and every module's (room-model.js). */
+    depthItems,
+    addDepthSource,
     homeBaselines: HOME_BASELINES,
     /** Tests: the room model's record (moves through solids), where everyone stands now, the home things drawn over whom. */
     physicsNow,

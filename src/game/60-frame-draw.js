@@ -1941,7 +1941,7 @@
                 });
             },
           }),
-        (homePicture() && window.SSQ && window.SSQ.homeDepthItems && l.push(...window.SSQ.homeDepthItems([...(n.sqPose === "stand" ? [{ who: "sq", x: o.x, y: o.y, half: 40 }] : []), ...(n.moPose !== "hidden" ? [{ who: "mops", x: n.mo.x, y: n.mo.y, half: 60 }] : []), ...(n.botOn ? [{ who: "bot", x: n.bot.x, y: n.bot.y, half: 40 }] : [])], (id) => homeFront(id), (id) => id === "gbox" && !gboxOut())), l).sort((s, q) => s.y - q.y).forEach((s) => s.d()),
+        (window.SSQ && window.SSQ.depthItems && l.push(...window.SSQ.depthItems([...(n.sqPose === "stand" ? [{ who: "sq", x: o.x, y: o.y, half: 40 }] : []), ...(n.moPose !== "hidden" ? [{ who: "mops", x: n.mo.x, y: n.mo.y, half: 60 }] : []), ...(n.botOn ? [{ who: "bot", x: n.bot.x, y: n.bot.y, half: 40 }] : [])], homePicture() ? (id) => homeFront(id) : null, (id) => id === "gbox" && !gboxOut(), e)), l).sort((s, q) => s.y - q.y).forEach((s) => s.d()),
         n.pulse.has("sign") &&
           n.door < 0.3 &&
           (e.save(),
