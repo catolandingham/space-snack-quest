@@ -879,7 +879,6 @@ export function createEscape(bridge) {
       e.until(() => e.time() - L().biteAt >= BITE),
       e.run(() => ((L().slip = "mops"), e.face("mops", -1))),
       ...sayParts("mops", "mops-slip"),
-      ...sayParts("mops", "mops-code-pen"),
       // and goes back the way he came
       e.until((dt) => (e.moWalking(true), e.step("mops", VENT_ROOM.mopsIn.x, VENT_ROOM.mopsIn.y, ES_PACE.walk, dt || 0))),
       e.run(crawlOut),

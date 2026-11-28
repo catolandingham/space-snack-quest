@@ -422,7 +422,8 @@ export function createParty(bridge) {
       e.set("wardrobe", "closed");
       e.set("sqPose", "stand");
       opts.restart && (e.place("sq", HOME_ROOM.inside.x, HOME_ROOM.inside.y), e.face("sq", -1));
-      chip("");
+      // the closet glows: its goal (round 9, Brian 2026-11-28: "1 and 2, what you recommend")
+      chip("chip-dress");
       control(true);
     }
   }
@@ -643,6 +644,7 @@ export function createParty(bridge) {
     // he stays at the closet (Brian, 2026-11-28: it "forces you back to the center of the room")
     e.face("sq", 1);
     p.phase = "out";
+    chip("");
     control(true);
   }
   function walkToParty() {

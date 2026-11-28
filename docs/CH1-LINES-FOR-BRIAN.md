@@ -25,7 +25,7 @@
 | 597–616 | ## Bedtime additions and the chart over his bed (story pass 28-52, E4), pending |
 | 617–642 | ## Day 1 stand-ins, pending |
 | 643–655 | ## Round 9, fixes 42 and 45 (Brian 2026-11-28, Snack Quest Chat), all approved |
-| 656–679 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
+| 656–681 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
 <!-- /section-index -->
 # Chapter 1 lines for Brian
 
@@ -676,3 +676,5 @@ Fix 51 (the Mop-Off cutaway, `src/modules/escape-lines.js`), fixes 57 and 60 (th
 | Day 2 morning, by the chart over his bed (optional) | button | LOOK · chart | Approved |
 | Pickup day's tape, after the Mop-Off clip, before "My best worker." | Isfred | They went over it once. Mops got every spot. | Approved |
 | Then | Isfred | That's the difference of someone who cares. | Approved |
+| The party, P5: while the closet glows (goal chip) | chip | Squatch: get dressed for the party | Approved ("1 and 2, what you recommend") |
+| Night two, the vent: after the bite | Mops | ~~And the code. In pen.~~ | Removed (it implied he read the slip; "1 and 2, what you recommend") |

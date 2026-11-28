@@ -165,7 +165,7 @@ export const ESCAPE_LINES = Object.freeze(
     fresh("chip-slip-take", "chip", "Mops: take the pink slip", 48),
     esLine("button-slip-take", "button", "TAKE · pink slip", "pending", SP(48, "named by the story pass")),
     pend("mops-slip", "mops", "The pink slip!", 48, "NEW"),
-    pend("mops-code-pen", "mops", "And the code. In pen.", 48, "NEW"),
+    esLine("mops-code-pen", "mops", "And the code. In pen.", "removed", SP(48, "NEW") + "; round 9, fix 54 follow-up (Brian 2026-11-28, Snack Quest Chat: \"1 and 2, what you recommend\"): cut, it implies Mops read the pink slip; he just bites it and leaves"),
     r7("sq-notice", "sq", "I hope he didn't read the order form.", "r5 14:24, CHANGED from \"I hope Mops doesn't notice...\" and moved: a thought once Mops is back out (beat 49)", 133),
     // ---- 49: "You're gumbling again!" ----
     fresh("switch-out", "switch", "Mops is back out. Squatch's turn.", 49, "the reason on the switch card"),
