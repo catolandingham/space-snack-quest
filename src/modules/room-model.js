@@ -459,3 +459,101 @@ export function peopleBoxesNow() {
   !["hidden", "sleep"].includes(engine.get("moPose")) && out.push(personBox("mops", m.x, m.y, room === "closet" ? 3 : k * 1.15));
   return out;
 }
+
+/**
+ * Squatch and Mops as the room on screen draws them, each with a `draw(ctx)` that paints him there (at the scale
+ * peopleBoxesNow counts), for an outline that only real pixels in front may cover (drawn-bounds.js; round 9, fix 67).
+ */
+export function peopleDrawersNow() {
+  if (!engine || !engine.drawSquatch || !engine.drawMopsOn) return [];
+  const room = engine.room(),
+    out = [];
+  if (room === "duct") return out;
+  const k = room === "closet" ? 3 : (adultPxFor(room) * 0.8) / 45,
+    s = engine.pos("sq"),
+    m = engine.pos("mops");
+  engine.get("sqPose") === "stand" && out.push({ who: "sq", x: s.x, y: s.y, draw: (c) => engine.drawSquatch(c, s.x, s.y, k, { f: s.f || 1 }) });
+  !["hidden", "sleep"].includes(engine.get("moPose")) && m.x > -100 && out.push({ who: "mops", x: m.x, y: m.y, draw: (c) => engine.drawMopsOn(c, m.x, m.y, room === "closet" ? 3 : k * 1.15, { f: m.f || 1 }) });
+  return out;
+}
+
+// ---------- the push-out: back the way he came ----------
+// Where each walker last stood clear of every solid (room, x, y). A walker whose feet end inside a solid goes back out
+// through the side he came in by, sliding along it (round 9, Brian 2026-11-28: "when Squatch walks up behind the bucket,
+// rather than it stopping him, he can just kind of walk over it ... It depends what side you're on". Before, the feet
+// were pushed to the NEAREST edge, so from behind a thin thing he popped out of its front).
+const lastClear = new Map();
+// Two people's feet keep this far apart (an ellipse, game pixels across and up the floor): two feet boxes (25 either side,
+// 14 behind and 8 in front) side by side, never one inside the other (58: "you can walk right through the janitor").
+export const APART = Object.freeze({ x: 50, y: 22 });
+const insideAny = (solids, x, y) => solids.some((b) => b && inBox(b, x, y));
+/** Feet `at` that ended in a solid, out through the side the walk from `from` came in by (null when none is free). */
+export function backOut(solids, from, at) {
+  const b = solids.find((q) => q && inBox(q, at.x, at.y));
+  if (!b || !from) return null;
+  const dx = at.x - from.x,
+    dy = at.y - from.y,
+    sides = [];
+  // (each side he was outside of, and when along the step he crossed it: the last one crossed is the way in)
+  from.x <= b.x0 && dx > 0 && sides.push({ t: (b.x0 - from.x) / dx, p: { x: b.x0, y: at.y } });
+  from.x >= b.x1 && dx < 0 && sides.push({ t: (b.x1 - from.x) / dx, p: { x: b.x1, y: at.y } });
+  from.y <= b.y0 && dy > 0 && sides.push({ t: (b.y0 - from.y) / dy, p: { x: at.x, y: b.y0 } });
+  from.y >= b.y1 && dy < 0 && sides.push({ t: (b.y1 - from.y) / dy, p: { x: at.x, y: b.y1 } });
+  sides.sort((a, c) => c.t - a.t);
+  for (const s of sides) if (!insideAny(solids, s.p.x, s.p.y)) return s.p;
+  return null;
+}
+/** The older rule, for a walker with no clear place behind him (a jump): the nearest free edge of the solid he is in. */
+function nearestOut(solids, at) {
+  let best = null;
+  for (const o of solids) {
+    if (!o || !inBox(o, at.x, at.y)) continue;
+    for (const opt of [
+      [o.x0, at.y, at.x - o.x0],
+      [o.x1, at.y, o.x1 - at.x],
+      [at.x, o.y0, at.y - o.y0],
+      [at.x, o.y1, o.y1 - at.y],
+    ])
+      !insideAny(solids, opt[0], opt[1]) && (!best || opt[2] < best[2]) && (best = opt);
+  }
+  if (best) return { x: best[0], y: best[1] };
+  const o = solids.find((q) => q && inBox(q, at.x, at.y));
+  if (!o) return null;
+  const A = Math.min(at.x - o.x0, o.x1 - at.x, at.y - o.y0, o.y1 - at.y);
+  return A === at.x - o.x0 ? { x: o.x0, y: at.y } : A === o.x1 - at.x ? { x: o.x1, y: at.y } : A === at.y - o.y0 ? { x: at.x, y: o.y0 } : { x: at.x, y: o.y1 };
+}
+/** Feet `at` moved out of the other person's feet (APART), straight away from him. */
+export function keepApart(at, other) {
+  const dx = at.x - other.x,
+    dy = at.y - other.y,
+    e = Math.hypot(dx / APART.x, dy / APART.y);
+  if (e >= 1) return false;
+  if (e < 1e-3) return ((at.x = other.x + APART.x), true);
+  at.x = other.x + dx / e;
+  at.y = other.y + dy / e;
+  return true;
+}
+/**
+ * The older program calls this after every step of a walker's own walk (00-core.js R0): `at` (his feet, changed in
+ * place) out of `solids` (walkSolids) back the way he came, and Squatch and Mops never standing in each other.
+ */
+export function pushOut(who, at, solids) {
+  const room = engine ? engine.room() : "",
+    prev = lastClear.get(who),
+    from = prev && prev.room === room && Math.hypot(prev.x - at.x, prev.y - at.y) < 80 ? prev : null;
+  if (insideAny(solids, at.x, at.y)) {
+    const p = backOut(solids, from, at) || nearestOut(solids, at);
+    p && ((at.x = p.x), (at.y = p.y));
+  }
+  // people are solid to each other: Squatch standing, Mops standing or walking, in the room on screen
+  if (engine && engine.get && ["closet", "hall", "passage", "hangar", "office"].includes(room)) {
+    const sqUp = engine.get("sqPose") === "stand",
+      moUp = !["hidden", "sleep"].includes(engine.get("moPose"));
+    const other = who === "sq" ? moUp && engine.pos("mops") : sqUp && engine.pos("sq");
+    if (sqUp && moUp && other && other.x > 20 && other.x < 1000 && keepApart(at, other) && insideAny(solids, at.x, at.y)) {
+      // (pushed off him into a thing: back to where he last stood clear)
+      from && ((at.x = from.x), (at.y = from.y));
+    }
+  }
+  insideAny(solids, at.x, at.y) || lastClear.set(who, { room, x: at.x, y: at.y });
+}

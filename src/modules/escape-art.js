@@ -8,7 +8,7 @@
  * pictures are never redrawn: these are layers on top of them, or whole pictures of their own.
  * Every word comes from escape-lines.js; every place from escape-place.js.
  */
-import { peopleBoxesNow } from "./room-model.js";
+import { strokeBehindPeople } from "./drawn-bounds.js";
 import { FAMILY } from "./snack-name.js";
 import { drawBrochure, drawPawPrint } from "./evening-art.js";
 import { STORY_HEART } from "./mops-hearts.js";
@@ -78,27 +78,25 @@ export function esWrap(ctx, s, w, size, weight = 700) {
 /**
  * The one highlight (Brian, 2026-11-26: the dashed gold line, no glow, no ring, no arrow): a dashed line round box `b`,
  * `pad` outside it, with the goal outline's own width, dash and colour (outline.js OUTLINE, which the shared drawing
- * owns) and its gentle pulse (bridge.js drawGoalOutline). `avoid`: boxes the line leaves out (by default Squatch and Mops
- * where the room draws them: room-model.js peopleBoxesNow).
+ * owns) and its gentle pulse (bridge.js drawGoalOutline). Only the real pixels of someone standing in front of the
+ * thing cover the line (drawn-bounds.js, round 9 fix 67); `except` names who the line goes round (never counted), and
+ * an array (`[]`, a close-up drawn over the room) means nobody covers it.
  * Returns the box it went round.
  */
-export function markBox(ctx, b, t, pad = 6, avoid = peopleBoxesNow()) {
+export function markBox(ctx, b, t, pad = 6, except) {
   const box = { x0: b.x0 - pad, y0: b.y0 - pad, x1: b.x1 + pad, y1: b.y1 + pad };
-  ctx.save();
-  // (never over a person standing there: the people's boxes are left out, as bridge.js drawGoalOutline does)
-  for (const q of avoid || []) {
-    if (!q) continue;
-    ctx.beginPath();
-    ctx.rect(-4000, -4000, 9000, 9000);
-    ctx.rect(q.x0, q.y0, q.x1 - q.x0, q.y1 - q.y0);
-    ctx.clip("evenodd");
-  }
-  ctx.globalAlpha = 0.85 + 0.15 * Math.sin((t || 0) * 4);
-  ctx.setLineDash([OUTLINE.dash, OUTLINE.dash * 0.7]);
-  ctx.lineWidth = OUTLINE.width;
-  ctx.strokeStyle = OUTLINE.color;
-  ctx.strokeRect(box.x0, box.y0, box.x1 - box.x0, box.y1 - box.y0);
-  ctx.restore();
+  // (only someone really drawn in front of the thing covers its line, not a box round him: drawn-bounds.js, fix 67;
+  // `except`: who the line goes round, never counted as in front of it)
+  const line = (c) => {
+    c.save();
+    c.globalAlpha = 0.85 + 0.15 * Math.sin((t || 0) * 4);
+    c.setLineDash([OUTLINE.dash, OUTLINE.dash * 0.7]);
+    c.lineWidth = OUTLINE.width;
+    c.strokeStyle = OUTLINE.color;
+    c.strokeRect(box.x0, box.y0, box.x1 - box.x0, box.y1 - box.y0);
+    c.restore();
+  };
+  Array.isArray(except) ? line(ctx) : strokeBehindPeople(ctx, b, line, except);
   return box;
 }
 

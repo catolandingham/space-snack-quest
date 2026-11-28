@@ -54,6 +54,7 @@ import { cutawaySteps, LUNCH_EAT } from "./cutaway.js";
 import { footfall } from "./footfalls.js";
 import { adultPxFor } from "./room-sizes.js";
 import { drawGanitorWall, GANITOR_POSTER } from "./ganitor.js";
+import { drawnBoxKept, strokeBehindPeople } from "./drawn-bounds.js";
 import { actSpot, bodyWidth, inReach, nearestFirst, drawReachPulse, reachTap, reachWalkTick } from "./act-spot.js";
 
 export const LUNCH_ID = "ch1-lunch";
@@ -692,9 +693,17 @@ export function createLunchSneak(bridge) {
   // the hiding places, the nearer first (where their reaches meet, the nearer one's button)
   const hidePlaces = () => nearestFirst([plantSpot(), crateSpot()], E().pos("sq"));
   // Mops in the hallway, the GIVE · lunch goal (the dashed line round him and its reach are the one box)
+  // (round 9: the box of Mops as he is really drawn this frame, drawn-bounds.js; it was a typed box 15 px to his right,
+  // and its line cut across his face: Brian 2026-11-28, "outline doesn't seem correctly placed? We really need to fix this")
   const mopsBox = () => {
-    const mo = E().pos("mops");
-    return { x0: mo.x - 40, x1: mo.x + 40, y0: mo.y - adultPxFor("passage") * 1.05, y1: mo.y + 4 };
+    const e = E(),
+      mo = e.pos("mops"),
+      tall = adultPxFor("passage") * 1.6,
+      near = { x0: mo.x - tall, x1: mo.x + tall, y0: mo.y - tall * 1.2, y1: mo.y + 20 },
+      typed = { x0: mo.x - 40, x1: mo.x + 40, y0: mo.y - adultPxFor("passage") * 1.05, y1: mo.y + 4 };
+    if (!e.drawMopsOn) return typed;
+    const b = drawnBoxKept(["lu-mops", Math.round(mo.x), Math.round(mo.y), mo.f || 1].join(","), (c) => e.drawMopsOn(c, mo.x, mo.y, sqScale() * 1.15, { f: mo.f || 1 }), near);
+    return b ? { ...b, y1: Math.max(b.y1, mo.y + 4) } : typed;
   };
   // The hallway doorway: walk-through, no button (Brian #47). Its place is in the opening (tick takes him through).
   const doorSpot = () => spot("lu-door", "", { x: LUNCH_PLACES.door.walkTo.x, y: LUNCH_PLACES.door.walkTo.y, r: 24 }, LUNCH_PLACES.door.box, null);
@@ -956,7 +965,8 @@ export function createLunchSneak(bridge) {
       if (l.step === "give" && e.get("ctrl")) {
         // Mops is the goal: the one dashed line round him (no glow), brighter and pulsing while he is in reach (fix 33)
         const give = spots().find((q) => q.id === "lu-give"),
-          line = () => drawLunchGoalLine(ctx, give.thing, t);
+          // (only Squatch's real pixels in front of Mops cover the line, never Mops himself: drawn-bounds.js)
+          line = () => strokeBehindPeople(ctx, give.thing, (c) => drawLunchGoalLine(c, give.thing, t), "mops");
         drew.glow = give && line();
         drew.reach = give && drawReachPulse(ctx, t, inReach(give, s), line) ? ["lu-give"] : [];
       }

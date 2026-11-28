@@ -108,7 +108,8 @@ const run = await page.evaluate(
       ss.drawFrame();
       k === 0 && (out.marks.tuft = d().drew.next);
       play("mop");
-      for (let j = 0; j < 4; j++) tick();
+      // (each wipe plays for about 0.8 s before the next: round 9, fix 66)
+      for (let j = 0; j < 20; j++) tick();
     }
     out.tufts = S().tufts;
     out.hairCu = S().cu;
