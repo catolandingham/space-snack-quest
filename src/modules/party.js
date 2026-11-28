@@ -38,7 +38,7 @@
  */
 import { hallTugDrawn, hallStareTuft } from "./party-draw.js";
 import { partyLine } from "./party-lines.js";
-import { HALL, SPOTS, CAST, GLANCE, GLANCE_TIMES, HALL_PICTURE, HALL_SOLIDS, HALLWAY_LANE, DANCE_SPOT, HALL_SPEAKER, BANNER, HOME_ROOM, HALL_DOOR, HALL_DOOR_OPENING, inHallDoorway, SNACK_SPOT, FLYER, PYRAMID, BAND_AIM, P4_SWEEP, sweepAngle } from "./party-hall.js";
+import { HALL, SPOTS, CAST, ALL_GUESTS, GLANCE, GLANCE_TIMES, HALL_PICTURE, HALL_SOLIDS, HALLWAY_LANE, DANCE_SPOT, HALL_SPEAKER, BANNER, HOME_ROOM, HALL_DOOR, HALL_DOOR_OPENING, inHallDoorway, SNACK_SPOT, FLYER, PYRAMID, BAND_AIM, P4_SWEEP, sweepAngle } from "./party-hall.js";
 export { HOME_ROOM };
 import { HOME_THINGS, HOME_SPOTS } from "./home-alone.js";
 import { GOAL_TARGETS } from "./goal-targets.js";
@@ -78,7 +78,7 @@ const PACE = Object.freeze({ walk: 240, scurry: 330, peekStep: 120, see: 0.8, wa
 export const JUMP_OUTFIT = Object.freeze({ head: "tophat", face: "shades", body: "shirt", legs: "boots" });
 const BOUNDS = Object.freeze({ x0: 60, x1: 900, y0: HALL.floorTop, y1: 590 });
 // Who can raise the alarm, and how the LOCKUP card names them (party-lines.js "who-*").
-const WITNESS = Object.freeze({ ...Object.fromEntries(CAST.guests.map((g) => [g.id, "who-tourist"])), bartender: "who-bartender" });
+const WITNESS = Object.freeze({ ...Object.fromEntries(ALL_GUESTS.map((g) => [g.id, "who-tourist"])), bartender: "who-bartender" });
 
 export function createParty(bridge) {
   const E = () => bridge.engine();
@@ -105,9 +105,10 @@ export function createParty(bridge) {
   const late = (p) => p.scene === "P6" || p.scene === "P7" || p.scene === "P8a" || p.scene === "P8b" || p.scene === "P8c" || p.scene === "P9" || p.scene === "P9b";
 
   // ---------- the cast ----------
-  function freshPeople() {
+  // (the late guests, Dot, Bob and Lou, are there from P6 on: party-hall.js CAST.lateGuests)
+  function freshPeople(scene) {
     const out = {};
-    for (const g of CAST.guests) {
+    for (const g of late({ scene }) ? ALL_GUESTS : CAST.guests) {
       const dx = g.x - 480,
         dy = g.y - 450,
         d = Math.hypot(dx, dy) || 1;
@@ -117,7 +118,7 @@ export function createParty(bridge) {
   }
   // Where each person looks now (radians), by what the scene is doing.
   function faceOf(p, id, x, y) {
-    const g = CAST.guests.find((q) => q.id === id);
+    const g = ALL_GUESTS.find((q) => q.id === id);
     // After the topple everyone stares at where he stood (party-snacks.js); otherwise from P6 on each guest looks
     // where the free play turned them (walking, dancing, in the conga).
     if (late(p) && p.stare) return lookAt(x, y, p.stare.at);
@@ -165,8 +166,9 @@ export function createParty(bridge) {
   function cones(p) {
     const size = E().coneSize(),
       out = [];
-    for (const g of CAST.guests) {
+    for (const g of ALL_GUESTS) {
       const at = p.people[g.id];
+      if (!at) continue;
       out.push(coneFrom(g.id, at.x, at.y, faceOf(p, g.id, at.x, at.y), size));
     }
     const stare = (x, y, a) => (late(p) && p.stare ? lookAt(x, y, p.stare.at) : a);
@@ -191,9 +193,10 @@ export function createParty(bridge) {
   // The guest standing nearest Squatch: { id, x, y }.
   function nearestGuest(p, s) {
     let best = null;
-    for (const g of CAST.guests) {
-      const at = p.people[g.id],
-        d = Math.hypot(at.x - s.x, at.y - s.y);
+    for (const g of ALL_GUESTS) {
+      const at = p.people[g.id];
+      if (!at) continue;
+      const d = Math.hypot(at.x - s.x, at.y - s.y);
       (!best || d < best.d) && (best = { id: g.id, x: at.x, y: at.y, d });
     }
     return best;
@@ -215,7 +218,7 @@ export function createParty(bridge) {
       gt: 0,
       mode: "stage",
       pose: "stand",
-      people: freshPeople(),
+      people: freshPeople(scene),
       isfred: { x: CAST.isfred.x, y: CAST.isfred.y },
       lights: false,
       band: false,

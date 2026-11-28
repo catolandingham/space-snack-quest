@@ -25,7 +25,7 @@
  * PLACEHOLDER for Brian.
  */
 import { partyLine } from "./party-lines.js";
-import { HALL, HALL_SOLIDS, HALL_DOOR, HALL_DOOR_OPENING, inHallDoorway, MOPS_IN, CAST, HOME_ROOM } from "./party-hall.js";
+import { HALL, HALL_SOLIDS, HALL_DOOR, HALL_DOOR_OPENING, inHallDoorway, MOPS_IN, CAST, ALL_GUESTS, HOME_ROOM } from "./party-hall.js";
 import { PHOTO_ROW, polaroidLayout } from "./party-photo.js";
 import { snackRecord } from "./party-snacks.js";
 import { mopBucketBox } from "./mop-bucket.js";
@@ -132,7 +132,7 @@ export function createCleanup(h) {
       done: false,
     };
     // nobody else is in the hall any more: the guests, the bartender, Isfred, the band and the camera have gone
-    const gone = Object.fromEntries([...CAST.guests.map((g) => g.id), "bartender", "isfred", "band0", "band1", "band2", "camera"].map((id) => [id, true]));
+    const gone = Object.fromEntries([...ALL_GUESTS.map((g) => g.id), "bartender", "isfred", "band0", "band1", "band2", "camera"].map((id) => [id, true]));
     p.close = { phase: "clean", t: 0, gi: 0, gt: 0, gone };
     Object.assign(p, { lights: false, lightK: 0, band: false, bandOff: true, mops: null, alarm: null, shot: p.shot ? { ...p.shot, phase: "done" } : p.shot, seenBy: "", seenT: 0, stare: null, oct: null, dance: null, snack: null, speakerOn: false });
   }

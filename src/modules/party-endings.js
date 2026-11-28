@@ -30,8 +30,9 @@ import { lookAt } from "./party-watch.js";
 // `mopsHome`: how long after he walks home on his own the wall speaker calls Mops to the hall (then the cleanup);
 // `afterPa`: how long after the wall speaker's call Mops comes into the empty hall.
 export const ENDING = Object.freeze({ cheer: 2.6, dim: 2, darker: 1.35, mopsHome: 1.2, afterPa: 1.5, leave: 110, gap: 1.2, pack: 1.6, mop: 45, reach: 70, walk: 150, heart: 0.8, comeOver: 3, clearOf: CLEAR_OF_SQUATCH, giveWay: 1.5, besideHome: 170 });
-// Who leaves, in order: the pairs, the two who came alone, then the bartender, Isfred and the band.
-export const LEAVING = Object.freeze([["teal", "stilt"], ["robot", "octopus-guest"], ["camera", "backpack"], ["bartender"], ["isfred"], ["band0", "band1", "band2"]]);
+// Who leaves, in order: the pairs, the two who came alone, the three alien workers together (Dot, Bob and Lou, 2026-11-28),
+// then the bartender, Isfred and the band.
+export const LEAVING = Object.freeze([["teal", "stilt"], ["robot", "octopus-guest"], ["camera", "backpack"], ["worker-dot", "worker-bob", "worker-lou"], ["bartender"], ["isfred"], ["band0", "band1", "band2"]]);
 const step = stepTo;
 
 /** `h`: { E, P, sq, say, control, chip, sound, finish () (hands over to beat 20), homeRoom }. */

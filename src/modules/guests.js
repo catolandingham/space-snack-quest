@@ -7,7 +7,14 @@
  * guest in its place, so the party never has a gap.
  */
 
+import { drawAlienWorker, alienWorkerHeadTop } from "./alien-workers.js";
+
 const DIR = "docs/approved-art/guests/";
+// The three alien workers (Dot, Bob and Lou, alien-workers.js) are guests at the party too (Brian 2026-11-28). They are
+// drawn, not pictures: guest id -> which worker. PENDING Brian's yes on their look.
+export const WORKER_GUESTS = Object.freeze({ "worker-dot": "dot", "worker-bob": "bob", "worker-lou": "lou" });
+// A worker guest's height against the teal guest (a grown-up): their heads at a grown-up's height, Bob taller, Lou shorter.
+const WORKER_GUEST_K = 0.9;
 // Guest id -> picture file. Ids are what the sight cones are called too (party-watch.js).
 export const GUEST_ART = {
   teal: "teal.png",
@@ -66,6 +73,19 @@ export function createGuestArt() {
      * with the same bounce, so the two read as a pair at phone size.
      */
     drawId(ctx, id, x, y, adultPx, time, dance = 0, lean = 0, stare = null) {
+      if (WORKER_GUESTS[id]) {
+        // the alien workers: the same bob, the dance's lean and cheering arms, the stare's lean and squint
+        const t = time || 0,
+          bob = (1 - dance) * Math.sin(t * 2 + x * 0.01) * 1.5 - dance * Math.abs(Math.sin(t * 5)) * 6,
+          tilt = dance * (lean * 0.12 + Math.round(Math.sin(t * 2.5)) * 0.16 * (lean || 1));
+        drawAlienWorker(ctx, WORKER_GUESTS[id], x, y + bob, adultPx * WORKER_GUEST_K, {
+          f: lean < 0 ? -1 : 1,
+          arms: dance > 0.5 && Math.sin(t * 2.5) > 0 ? "up" : "down",
+          tip: tilt + ((stare && stare.tip) || 0),
+          squint: (stare && stare.squint) || 0,
+        });
+        return true;
+      }
       const img = images[id];
       if (!img || !img.complete || !img.naturalWidth) return false;
       const t = time || 0,
@@ -111,6 +131,7 @@ export function createGuestArt() {
      * (party-octopus-art.js draws the arms). Returns false when the picture is not ready.
      */
     drawTop(ctx, id, x, y, adultPx, time, cut) {
+      if (WORKER_GUESTS[id]) return this.drawId(ctx, id, x, y, adultPx, time);
       const img = images[id];
       if (!img || !img.complete || !img.naturalWidth) return false;
       const k = adultPx / TEAL_PX,
@@ -122,6 +143,7 @@ export function createGuestArt() {
     },
     /** How tall the guest is drawn, in game pixels, with the teal guest `adultPx` tall (heights from the approved sheet). */
     height(id, adultPx) {
+      if (WORKER_GUESTS[id]) return alienWorkerHeadTop(WORKER_GUESTS[id], adultPx * WORKER_GUEST_K);
       const img = images[id];
       return img && img.naturalHeight ? (img.naturalHeight * adultPx) / TEAL_PX : adultPx;
     },

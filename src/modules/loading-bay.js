@@ -72,6 +72,7 @@ import { createHomeMorningSound, HOME_MORNING_SOUND } from "./home-morning-sound
 import { createPartySound } from "./party-sound.js";
 import { footfall } from "./footfalls.js";
 import { adultPxFor } from "./room-sizes.js";
+import { drawAlienWorker, alienWorkerHeadTop, ALIEN_WORKER_IDS } from "./alien-workers.js";
 import { robotStep, addRobots } from "./room-model.js";
 import { drawNamedGlow } from "./named-glow.js";
 // someone of the bay's own (Isfred, a worker, a robot) one straight step toward (x, y); true there
@@ -94,6 +95,8 @@ export const BAY_BEATS = Object.freeze({ pa: 28, walk: 29, hallway: 29, arrive: 
 const SQ_K = (room) => (room === "hall" ? null : (adultPxFor(room) * 0.8) / 45);
 const ISFRED_K = () => adultPxFor("hangar") / adultPxFor("hall");
 const ROBOT_K = (room) => adultPxFor(room) / adultPxFor("hangar");
+// where each worker stood last frame, so the drawing knows when he is walking (kept out of the game state)
+const workerWas = new WeakMap();
 const CONE = { half: 0.42, len: 210 };
 // A cone holds him this long ("?" filling) before anyone has seen him (the shared rule, 2026-11-26).
 const BAY_HOLD = 0.5;
@@ -1434,16 +1437,23 @@ export function createLoadingBay(bridge) {
           b.point && drawWave(ctx, I.x + 14, I.y - 64, t);
         },
       });
-    b.workers.forEach((w) => {
+    // Dot, Bob and Lou: the three alien workers of Brian's Employee of the Month photos (alien-workers.js, 2026-11-28)
+    b.workers.forEach((w, i) => {
       if (!w.show) return;
+      const who = ALIEN_WORKER_IDS[i],
+        px = adultPxFor("hangar"),
+        was = workerWas.get(w),
+        moving = !!was && Math.hypot(w.x - was.x, w.y - was.y) > 0.01;
+      workerWas.set(w, { x: w.x, y: w.y });
       list.push({
         y: w.y,
         f: () => {
           ctx.save();
           ctx.globalAlpha = Math.max(0, Math.min(1, w.a));
-          e.drawWorker(ctx, w.x, w.y, "");
+          drawAlienWorker(ctx, who, w.x, w.y, px, { f: w.f, walk: moving ? t * 9 : 0 });
           w.tool && drawTool(ctx, w.tool, w.x + 14, w.y - 22, false, 1);
-          w.hat && drawFuzzyHat(ctx, w.x, w.y - 52, 1.6); // (round 7, r5 1:59: big enough to see on a phone)
+          // (round 7, r5 1:59: big enough to see on a phone) Lou's hat on top of his round head, between his antennae
+          w.hat && drawFuzzyHat(ctx, w.x, w.y - alienWorkerHeadTop(who, px) + 3, 1.6);
           ctx.restore();
         },
       });
@@ -1792,7 +1802,7 @@ export function createLoadingBay(bridge) {
       }
       if (["dot", "bob", "lou"].includes(who)) {
         const w = b.workers[["dot", "bob", "lou"].indexOf(who)];
-        return { x: w.x, y: w.y - adult - 4 };
+        return { x: w.x, y: w.y - alienWorkerHeadTop(who, adult) - 4 };
       }
       if (who === "scanner") return { x: (BAY.arch.bar.x0 + BAY.arch.bar.x1) / 2, y: BAY.arch.bar.y0 };
       if (who === "ups") return { x: BAY.mailbox.x, y: BAY.mailbox.slot.y - 30 };
