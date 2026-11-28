@@ -127,6 +127,7 @@ pkLine("chip-sneak-home", "chip", "Squatch: walk home with Mops", "removed", "Br
     pkLine("chip-get-jacket", "chip", "Squatch: get the spare jacket from Mops's things", "new", "round 9 fix 76 (the spare plain blue jacket from Mops's cleaning things), goal words, new"),
     pkLine("button-pick-jacket", "button", "PICK UP · jacket", "new", "round 9 fix 76 (the spare jacket on Mops's cleaning caddy), new"),
     pkLine("chip-vent-out", "chip", "Squatch: go out through the vent", "new", "round 9 fix 76 (they leave through the big wall vent into the bay as two goats), goal words, new"),
+    pkLine("button-stop-tape", "button", "STOP · tape", "new", "Brian 2026-11-28, \"Let's do both recommended placements\" (the toy tape recorder in the vent room: tap again to stop); its PLAY is button-play's PLAY · tape"),
     pkLine("button-pick-nerf", "button", "PICK UP · blaster", "pending", "round 9 fix 80 (Brian 2026-11-28: \"you should be able to click on that and have it be picked up\"); the coordinator's brief: PICK UP · blaster, pending"),
     pkLine("sq-infinite-nerf", "sq", "Infinite Nerf. Maybe the greatest invention in the galaxy.", "approved", "Brian 2026-11-28, round 9 fix 80, his words: \"Just say 'infinite nerf- maybe the greatest invention in the galaxy.'\""),
     // ---- 56: the goat costume ----

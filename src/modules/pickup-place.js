@@ -249,6 +249,9 @@ export const PK_VENT = Object.freeze({
   toysAt: Object.freeze({ x: 300, y: 468 }),
   toysR: 56,
   nerf: Object.freeze({ x: 292, y: 404, k: 0.5 }), // its grip's bottom, its size: toy-sized, sitting on the box's rim
+  // an old toy tape recorder on the TOYS box's rim, left end (Brian 2026-11-28: baby Squatch singing on it)
+  recorder: Object.freeze({ x0: 204, y0: 384, x1: 240, y1: 406 }),
+  recorderSeconds: 12.5, // sounds/baby-singing.mp3
   // Mops's cleaning caddy on the floor in front, the spare jacket folded on top
   caddy: Object.freeze({ x0: 448, y0: 476, x1: 524, y1: 512 }),
   caddyAt: Object.freeze({ x: 486, y: 462 }),

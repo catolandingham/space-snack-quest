@@ -247,3 +247,40 @@ export function drawShinyPanel(ctx, engine, b, show, mopsSnipped) {
   ctx.restore();
   return { show: !!show, snipped: !!mopsSnipped };
 }
+
+/**
+ * An old toy tape recorder on the TOYS box's rim (Brian 2026-11-28, "Let's do both recommended placements"): a small
+ * grey box, a cassette window with two reels, a red key; `playing` turns the reels and lights a small green light.
+ */
+export function drawToyRecorder(ctx, b, playing, t) {
+  const w = b.x1 - b.x0,
+    h = b.y1 - b.y0;
+  ctx.save();
+  esRect(ctx, b.x0, b.y0, w, h, 4);
+  esPaint(ctx, "#9aa3b2", 2);
+  esRect(ctx, b.x0 + w * 0.12, b.y0 + h * 0.2, w * 0.56, h * 0.56, 3);
+  esPaint(ctx, "#3a3f4b", 1.5);
+  for (const k of [0.27, 0.53]) {
+    const cx = b.x0 + w * k,
+      cy = b.y0 + h * 0.48;
+    ctx.beginPath();
+    ctx.arc(cx, cy, h * 0.16, 0, PV_TAU);
+    ctx.fillStyle = "#f7f7f2";
+    ctx.fill();
+    const a = playing ? t * 6 : 0;
+    ctx.strokeStyle = ES_INK;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * h * 0.14, cy + Math.sin(a) * h * 0.14);
+    ctx.lineTo(cx - Math.cos(a) * h * 0.14, cy - Math.sin(a) * h * 0.14);
+    ctx.stroke();
+  }
+  esRect(ctx, b.x0 + w * 0.76, b.y0 + h * 0.22, w * 0.16, h * 0.3, 2);
+  esPaint(ctx, "#e23b3b", 1.5);
+  ctx.beginPath();
+  ctx.arc(b.x0 + w * 0.84, b.y0 + h * 0.72, 2.2, 0, PV_TAU);
+  ctx.fillStyle = playing ? "#2bc48a" : "#5b6170";
+  ctx.fill();
+  ctx.restore();
+  return { playing: !!playing };
+}

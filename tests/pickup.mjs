@@ -38,6 +38,12 @@ g.check("every button reads VERB · thing", PICKUP_LINES.filter((l) => l.who ===
   const pass = readFileSync(join(root, "docs", "CH1-STORY-WALKTHROUGH.md"), "utf8");
   g.check("the decided words stay word for word (\"More bleat. Less roar.\", the office lines)", ["More bleat. Less roar.", "Send in Mops for his Employee of the Month photo.", "I never ordered a replacement! Get me the security tapes."].every((w) => pass.includes(w) && PICKUP_LINES.some((l) => l.text === w)));
 }
+{
+  // (Brian 2026-11-28, "Let's do both recommended placements": baby Squatch's two recordings, in the repo with their credit)
+  const { existsSync } = await import("node:fs");
+  const credits = readFileSync(join(root, "sounds", "CREDITS.txt"), "utf8");
+  g.check("baby Squatch's recordings are in sounds/ with their credit line, word for word", existsSync(join(root, "sounds", "baby-babble.mp3")) && existsSync(join(root, "sounds", "baby-singing.mp3")) && credits.includes("baby-babble.mp3 and baby-singing.mp3: recorded by a family member, used with permission"));
+}
 const game = readdirSync(join(root, "src", "game")).map((f) => readFileSync(join(root, "src", "game", f), "utf8")).join("\n");
 const gone = ["ch1PackStart", "ch1PackBox", "ch1PackBucket", "ch1ToPickup", "ch1PickupWatch", "ch1CostumeReady", "ch1Jacket", "ch1LastWalk", "ch1TakeDrawing", "ch1ToScanner", "ch1Leave()", "ch1AtScanner", "ch1Board", "ch1Trim", "drawPickupLoad", '"pack1"', '"keepsake"'];
 g.check("the old beats 53 to 61 are gone from src/game", gone.every((f) => !game.includes(f)), gone.filter((f) => game.includes(f)));
@@ -434,6 +440,36 @@ const more = await page2.evaluate(() => {
     out.outBay.to = [Math.round(n.sq.x), Math.round(n.sq.y)];
     out.outBay.reached = Math.hypot(n.sq.x - to.x, n.sq.y - to.y) <= 60;
   }
+  // the toy tape recorder (Brian 2026-11-28, "Let's do both recommended placements"): optional; PLAY · tape plays baby
+  // Squatch singing, Mops's eyes go soft, one heart; STOP · tape stops it; a restart stops it too
+  ((n.q = []), (n.cur = null), B.jump("jacket"));
+  for (let i = 0; i < 4; i++) tick();
+  {
+    const V = B.place.PK_VENT,
+      tape = () => ss.spotsNow().find((q) => q.id === "pk-tape");
+    n.sq.x = V.toysAt.x;
+    n.sq.y = V.toysAt.y;
+    tick();
+    const t0 = tape();
+    out.tape = { play: t0 ? t0.verb + " · " + t0.cap : "", extra: !!(t0 && t0.extra) };
+    t0 && t0.f();
+    tick();
+    ss.drawFrame();
+    const d1 = B.debug().drew;
+    const asked = window.SSQ.babyAsked();
+    Object.assign(out.tape, { on: S().tapeOn, song: asked.length ? asked[asked.length - 1].name : "", now: window.SSQ.babyNow(), soft: !!d1.softEyes, hearts: S().heartsAt >= 0, said: !!n.cur });
+    const t1 = tape();
+    out.tape.stop = t1 ? t1.verb + " · " + t1.cap : "";
+    t1 && t1.f();
+    tick();
+    Object.assign(out.tape, { offAfter: !S().tapeOn, nowAfter: window.SSQ.babyNow() });
+    const t2 = tape();
+    t2 && t2.f();
+    tick();
+    ((n.q = []), (n.cur = null), B.jump("horns"));
+    for (let i = 0; i < 4; i++) tick();
+    out.tape.afterRestart = window.SSQ.babyNow();
+  }
   // 80: the Infinite Nerf in the TOYS box: optional (no outline), PICK UP · blaster opens its close-up (foam balls fired
   // and sucked back), Squatch's line, a tap closes it and the step he was on goes on
   ((n.q = []), (n.cur = null), B.jump("horns"));
@@ -543,6 +579,7 @@ g.check("↺ in a step he does not control goes back to the last step he did", m
 g.check("74: on the sneak to the big vent the robots are solid, and walking into one's cone shows \"?\", then the FUR alarm and a guard", more.ventAlarm.registered === "?" && more.ventAlarm.guard && more.ventAlarm.solid, more.ventAlarm);
 g.check("76: in the vent room a tap on the TOYS box walks Squatch there from the hug", more.toToys.reached, more.toToys);
 g.check("76: out by the big vent, in the bay, a tap by the week's box walks Squatch there (Mops not in his way)", more.outBay.room === "hangar" && more.outBay.reached, more.outBay);
+g.check("the toy tape recorder in the vent room: optional PLAY · tape, baby Squatch singing (sounds/baby-singing.mp3), Mops's eyes soft, one heart, no words; STOP · tape stops it; a restart stops it", more.tape.play === "PLAY · tape" && more.tape.extra && more.tape.on && more.tape.song === "singing" && more.tape.now === "singing" && more.tape.soft && more.tape.hearts && !more.tape.said && more.tape.stop === "STOP · tape" && more.tape.offAfter && more.tape.nowAfter === "" && more.tape.afterRestart === "", more.tape);
 g.check("80: the Infinite Nerf in the TOYS box: optional (PICK UP · blaster, no outline); its close-up fires foam balls and sucks them back; \"Infinite Nerf. Maybe the greatest invention in the galaxy.\"; a tap closes it, back to the step", more.nerf.offered === W["button-pick-nerf"] && more.nerf.extra && more.nerf.drawn && more.nerf.mark === "pk-horns" && more.nerf.cu === "nerf" && more.nerf.balls >= 1 && more.nerf.said === W["sq-infinite-nerf"] && more.nerf.after === "horns" && more.nerf.cuAfter === "" && more.nerf.ctrl, more.nerf);
 g.check("55: a robot that sees him shows \"?\" first, then the FUR alarm and a guard (no music: the alarm is on)", more.alarm.registered === "?" && more.alarm.guard && more.alarm.alarmOn, more.alarm);
 g.check("53 (fixes 75, 77): on the push through the hallway, as Mops: the photo glows soft white, LIFT · photo first (no TAKE before it), the drawing close, TAKE · drawing, bonus stars, then he carries on pushing", more.photo.glow && more.photo.lift === "LIFT · photo" && more.photo.who === "mo" && !more.photo.takeFirst && more.photo.cu === "crayon" && more.photo.take === "TAKE · drawing" && more.photo.kept === true && more.photo.after === "push" && more.photo.cuAfter === "" && more.photo.stars > 0 && more.photo.crate === "push", more.photo);

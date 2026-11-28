@@ -59,7 +59,7 @@ const pkRobotKeeps = (box) => box.id !== "walkway";
 const PK_ON_RAMP = Object.freeze(["goship", "claw", "board", "scanning", "peel", "proceed", "ramp", "climbing"]);
 import { pickupWords } from "./pickup-lines.js";
 import { PK_HOME, PK_HALL, PK_HALLWAY, PK_BAY, PK_BAY_PICKUP, PK_BAY_GONE, PK_SIGHT, PK_PACE, PK_CRATE, ROUTE_PUSH, COSTUME, PK_OFFICE, PK_HOLD, PK_VENT } from "./pickup-place.js";
-import { drawToyHorns, drawInfiniteNerf, drawNerfCloseup, drawCleaningCaddy, drawShinyPanel } from "./pickup-vent-art.js";
+import { drawToyHorns, drawInfiniteNerf, drawNerfCloseup, drawCleaningCaddy, drawShinyPanel, drawToyRecorder } from "./pickup-vent-art.js";
 import { thingsInFrontOf, VENT_BASELINES } from "./room-model.js";
 import { withCameraLayer, BAY_CAMERA } from "./bay-camera.js";
 import { drawBayVentPull } from "./vent-pull.js";
@@ -958,6 +958,21 @@ export function createPickup(bridge) {
   }
   // (round 9, fix 80: the Infinite Nerf in the TOYS box, optional: a close-up, two foam balls fired and sucked back up,
   // Squatch's line, a tap closes it; the step he was on goes on)
+  // (Brian 2026-11-28, "Let's do both recommended placements": the old toy tape recorder in the TOYS box; a click,
+  // baby Squatch singing on it (baby-voice.js), Mops's eyes go soft, one heart; no words; tap again to stop)
+  function toyTape() {
+    const e = E(),
+      l = L();
+    sfx("key");
+    if (l.tapeOn) return tapeOff(l);
+    Object.assign(l, { tapeOn: true, tapeAt: e.time(), heartsAt: e.time() });
+    bridge.playBaby && bridge.playBaby("singing");
+  }
+  function tapeOff(l) {
+    l.tapeOn = false;
+    l.heartsAt = -1;
+    bridge.stopBaby && bridge.stopBaby();
+  }
   function openNerf() {
     const e = E(),
       l = L();
@@ -1084,6 +1099,7 @@ export function createPickup(bridge) {
   function toBay() {
     const e = E(),
       l = L();
+    l.tapeOn && tapeOff(l);
     sfx("hide");
     e.enterRoom("hangar", "QB");
     e.set("ch1D", true);
@@ -1416,10 +1432,13 @@ export function createPickup(bridge) {
   function tick(dt) {
     const l = live(),
       e = E();
+    // (the toy tape's song ends with the vent room, a restart, or its own end: baby-voice.js keeps it outside the state)
+    if (bridge.babyNow && bridge.babyNow() === "singing" && !(l && l.tapeOn && e.room() === "duct")) bridge.stopBaby();
     if (!l) {
       if (driving && e) ((driving = ""), e.playAs("squatch"));
       return;
     }
+    if (l.tapeOn && (e.room() !== "duct" || e.time() - l.tapeAt >= PK_VENT.recorderSeconds)) tapeOff(l);
     dt = dt || 0;
     const free = e.get("ctrl") && !e.current();
     // the pushed crate is solid: a step that would put it in something is taken back (room-model.js)
@@ -1499,6 +1518,8 @@ export function createPickup(bridge) {
     if (l.step === "tovent" && l.pose === "stand") return [{ ...walkSpot("pk-vent", "sq", ES_BAY.ventStand, ES_BAY.ventReach - 10), thing: ES_BAY.vent }, { ...hot("pk-ball", "button-ball", rollUp), extra: true }];
     if (l.place === "vent" && e.room() === "duct") {
       const nerf = !l.nerfSeen ? [{ ...spot("pk-nerf", "button-pick-nerf", { x: PK_VENT.toysAt.x, y: PK_VENT.toysAt.y, r: PK_VENT.toysR }, nerfBox(), openNerf), extra: true }] : [];
+      // (the toy tape recorder, optional: PLAY · tape, and STOP · tape while it plays; Brian 2026-11-28)
+      nerf.push({ ...spot("pk-tape", l.tapeOn ? "button-stop-tape" : "button-play", { x: PK_VENT.toysAt.x, y: PK_VENT.toysAt.y, r: PK_VENT.toysR }, PK_VENT.recorder, toyTape), extra: true });
       if (l.step === "horns") return [spot("pk-horns", "button-pick-horns", { x: PK_VENT.toysAt.x, y: PK_VENT.toysAt.y, r: PK_VENT.toysR }, VENT_ROOM.toys, pickHorns), ...nerf];
       if (l.step === "jacket") return [spot("pk-jacket", "button-pick-jacket", { x: PK_VENT.caddyAt.x, y: PK_VENT.caddyAt.y, r: PK_VENT.caddyR }, PK_VENT.caddy, pickJacket), ...nerf];
       if (l.step === "ventout") return [{ ...walkSpot("pk-vent-out", "sq", PK_VENT.exitAt, PK_VENT.exitR - 6), thing: VENT_ROOM.grille }, ...nerf];
@@ -1794,6 +1815,7 @@ export function createPickup(bridge) {
     out.panel = drawShinyPanel(ctx, e, PK_VENT.panel, !!l.mirrorOn, !!l.snipped);
     out.horns = !(l.got && l.got.horns) && drawToyHorns(ctx, VENT_ROOM.toys);
     out.nerf = drawInfiniteNerf(ctx, PK_VENT.nerf.x, PK_VENT.nerf.y, PK_VENT.nerf.k, -1);
+    out.recorder = drawToyRecorder(ctx, PK_VENT.recorder, !!l.tapeOn, t);
     const list = [];
     e.get("moPose") !== "hidden" &&
       list.push({ y: m.y, who: "mops", f: () => (e.drawMopsOn(ctx, m.x, m.y, km, { f: m.f || 1, walk: moMoving ? t * 8 : 0, noBeard: !!l.snipped }), l.snipped && (out.snipMark = !!snipMark(ctx, m, km)), ["stroke", "tosnip", "snipped"].includes(l.step) && (out.snipMoment = snipMoment(ctx, l, m, km, t))) });
@@ -1816,6 +1838,8 @@ export function createPickup(bridge) {
     // Mops's caddy on the floor in front of them
     out.caddy = drawCleaningCaddy(ctx, PK_VENT.caddy, !(l.got && l.got.jacket));
     if (l.heartsAt >= 0) drawHearts(ctx, m.x, m.y - 46 * km, t - l.heartsAt);
+    // (the tape playing: his eyes go soft, a glisten at his eye)
+    if (l.tapeOn && e.get("moPose") !== "hidden") out.softEyes = softEyes(ctx, m, km);
     if (l.roarAt >= 0 && t - l.roarAt < PK_PACE.shake) out.roar = roarLines(ctx, headBox("sq"), t - l.roarAt);
     // the goal's outline
     if (e.get("ctrl") && !e.current() && !l.cu) {
@@ -1968,6 +1992,22 @@ export function createPickup(bridge) {
   // fix 79: Mops's beard moment (pickup-art.js drawCostumePiece's beard for the long one he holds out; a drawing for
   // Brian's yes): before the snip his hoof strokes down his beard and a tear sits at his eye; once snipped and turned
   // round, the long beard across both hooves in front of him; while Squatch hugs him, the hearts.
+  function softEyes(ctx, m, q) {
+    const f = m.f || 1,
+      x = m.x + f * 18 * q,
+      y = m.y - 33 * q;
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(x, y, 2.6 * q, 1.8 * q, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(124,196,255,.85)";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x - f * 0.8 * q, y - 0.6 * q, 0.7 * q, 0, Math.PI * 2);
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+    ctx.restore();
+    return true;
+  }
   function snipMoment(ctx, l, m, q, t) {
     const f = m.f || 1;
     if (l.step === "stroke") {
@@ -2208,7 +2248,7 @@ export function createPickup(bridge) {
     if (i <= PICKUP_STEPS.indexOf("ventout")) {
       e.enterRoom("duct", "QB");
       const after = (k) => i > PICKUP_STEPS.indexOf(k);
-      Object.assign(l, { place: "vent", snipped: after("snip"), got: { horns: after("horns"), jacket: after("jacket") }, cu: "", mirrorOn: false });
+      Object.assign(l, { place: "vent", snipped: after("snip"), got: { horns: after("horns"), jacket: after("jacket") }, cu: "", mirrorOn: false, tapeOn: false });
       e.set("sqPose", "stand");
       e.set("moPose", "stand");
       e.place("sq", PK_VENT.snipSq.x, PK_VENT.snipSq.y);
