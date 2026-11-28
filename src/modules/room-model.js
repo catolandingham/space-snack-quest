@@ -315,6 +315,17 @@ export const VENT_BASELINES = Object.freeze({
  * width, `back` its floor line for depth: the walkable floor behind it ends at the desk's solid (escape-place.js
  * OFFICE.solids, y 430), so anyone whose feet are above that is behind the desk and it is painted over him.
  */
+/**
+ * The party hall's things people walk behind (the locked hall-room-empty-v2 picture, game positions; round 9, depth in
+ * the rooms that draw their own people): the two plants and the two bar stools, each cut out along its own edge and
+ * painted over whoever stands behind it (feet above `back`, the top of its solid in party-hall.js HALL_SOLIDS).
+ */
+export const HALL_BASELINES = Object.freeze({
+  plant: Object.freeze({ box: Object.freeze({ x0: 392, y0: 428, x1: 494, y1: 556 }), x0: 400, x1: 484, back: 520 }),
+  "back-plant": Object.freeze({ box: Object.freeze({ x0: 58, y0: 274, x1: 146, y1: 378 }), x0: 68, x1: 136, back: 330 }),
+  "stool-top": Object.freeze({ box: Object.freeze({ x0: 764, y0: 360, x1: 808, y1: 414 }), x0: 772, x1: 800, back: 380 }),
+  "stool-low": Object.freeze({ box: Object.freeze({ x0: 764, y0: 416, x1: 808, y1: 472 }), x0: 772, x1: 800, back: 438 }),
+});
 export const OFFICE_BASELINES = Object.freeze({
   desk: Object.freeze({ box: Object.freeze({ x0: 560, y0: 290, x1: 905, y1: 565 }), x0: 585, x1: 885, back: 430 }),
 });

@@ -13,6 +13,8 @@
  */
 import { HALL, BANNER, CAST, DANCE_SPOT } from "./party-hall.js";
 import { drawVentPull, VENTS } from "./vent-pull.js";
+import { HALL_BASELINES, depthItems } from "./room-model.js";
+import { cutoutDepthItems } from "./picture-cutout.js";
 import { OUTLINE, highlightLine } from "./outline.js";
 import { drawCones } from "./party-watch.js";
 import { STARE } from "./party-stare.js";
@@ -58,6 +60,9 @@ export const hallTugDrawn = () => tugDrawn;
 // (for the tests: how far the stare's fur tuft was drawn out of his paw last frame, 0 when not drawn)
 let stareTuftDrawn = 0;
 export const hallStareTuft = () => stareTuftDrawn;
+let hallDepthDrawn = [];
+/** Tests: which of the hall's things were painted over whom in the last frame (room-model.js HALL_BASELINES). */
+export const hallDepthNow = () => hallDepthDrawn.slice();
 /** Squatch standing in the hall, with what he wears, the flyer in his paw and a warning shake. */
 export function drawSquatchInHall(ctx, E, sq, scale, t) {
   tugDrawn = sq.outfit && sq.tug ? { spot: sq.tug.spot, k: Math.round(sq.tug.k * 100) / 100 } : null;
@@ -126,6 +131,16 @@ export function drawHall(ctx, E, guestArt, view) {
   view.tripod && people.push({ y: view.tripod.y, f: () => drawTripod(ctx, view.tripod.x, view.tripod.y, view.tripod.aim) });
   if (sq && sq.pose === "stand") people.push({ y: sq.y, f: () => drawSquatchInHall(ctx, E, sq, sqScale, t) });
   for (const x of view.extra || []) people.push(x);
+  // The plants and the stools of the picture, painted again over whoever stands behind them, and what other modules
+  // put in this room's list (room-model.js depthItems: held things go with their holder). Round 9, Brian 2026-11-28.
+  const feet = [...(view.guests || []).map((g) => ({ who: g.id, x: g.x, y: g.y, half: 18 })), ...(view.guards || []).map((g) => ({ who: "guard", x: g.x, y: g.y, half: 18 }))];
+  view.isfred && feet.push({ who: "isfred", x: view.isfred.x, y: view.isfred.y, half: 18 });
+  view.bartender && feet.push({ who: "bartender", x: view.bartender.x, y: view.bartender.y, half: 18 });
+  sq && sq.pose === "stand" && feet.push({ who: "sq", x: sq.x, y: sq.y, half: 22 * sqScale });
+  hallDepthDrawn = [];
+  const tint = view.lights ? (g) => drawPartyLights(g, DANCE_SPOT, t, view.lights.dim, view.lights.color) : null;
+  for (const q of cutoutDepthItems(HALL_BASELINES, feet, pic, hallDepthDrawn, tint)) people.push({ y: q.y, f: () => q.d(ctx) });
+  for (const q of depthItems([], null, null, ctx)) people.push({ y: q.y, f: () => q.d() });
   drawOrder(people).forEach((p) => p.f());
   sq && sq.pose === "peek" && drawPeek(ctx, E, sq, sqScale);
   view.eyes && E.drawEyes(ctx, view.eyes.x, view.eyes.y);

@@ -39,7 +39,7 @@
  * one he did (RESTART_TO). Words: escape-lines.js; places and times: escape-place.js; the snack's names:
  * snack-name.js. Every drawing and number is a PLACEHOLDER for Brian.
  */
-import { HELD, personBox, robotStep, addRobots, thingsInFrontOf, VENT_BASELINES, OFFICE_BASELINES, followGap, followSpot, freeFollow } from "./room-model.js";
+import { HELD, personBox, robotStep, addRobots, thingsInFrontOf, VENT_BASELINES, OFFICE_BASELINES, depthItems, followGap, followSpot, freeFollow } from "./room-model.js";
 import { cutoutDepthItems } from "./picture-cutout.js";
 // the night robot's straight roll toward (x, y): true there (escape.js roll and its patrol go round things with it)
 function esRollStraight(r, x, y, speed, dt) {
@@ -1399,6 +1399,8 @@ export function createEscape(bridge) {
       if (l.pose === "ball" || e.get("sqPose") === "ball") list.push({ y: s.y, f: () => (ballShadow(ctx, s.x, s.y), e.ball.drawOn(ctx, s.x, s.y - 16, 1)) });
       else list.push({ y: s.y, f: () => (e.drawSquatch(ctx, s.x, s.y, ks, { f: s.f || 1, walk: e.walkPhase() }), pawSlip(ctx, l, s, ks)) });
     }
+    // (and what other modules put in this room's back-to-front list: room-model.js depthItems, round 9)
+    for (const q of depthItems([], null, null, ctx)) list.push({ y: q.y, f: () => q.d() });
     list.sort((a, b) => a.y - b.y).forEach((p) => p.f());
   }
   // The box of someone's head as the room draws them (the same as the older program's bubbles use: 60-frame-draw.js

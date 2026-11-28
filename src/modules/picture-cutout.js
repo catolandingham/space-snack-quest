@@ -5,10 +5,11 @@
  * only its own pixels: a box cut from the picture would paint the wall behind the monitor over his body too.
  *   pictureCutout(img, box)  a canvas of the thing's pixels inside `box` (game positions; the box's edge must be all
  *                            wall and floor), made once per picture (the day and night looks are two pictures)
- *   cutoutDepthItems(things, people, img, drawn)  depth items (room-model.js: [{ y, d }]) for `things`
+ *   cutoutDepthItems(things, people, img, drawn, tint)  depth items (room-model.js: [{ y, d }]) for `things`
  *                            ({ id: { box, back, x0, x1 } }): each is painted at its floor line `back`, over whoever
  *                            stands behind it (feet above `back`, overlapping x0..x1); `drawn` collects what was
- *                            painted over whom (tests).
+ *                            painted over whom (tests); `tint(g)`, the room's own tint drawn
+ *                            over its picture (the party lights), drawn over the cut-out too.
  */
 import { thingMask } from "./outline.js";
 
@@ -47,7 +48,26 @@ export function pictureCutout(img, box) {
   return out;
 }
 
-export function cutoutDepthItems(things, people, img, drawn) {
+let tinted = null;
+// The cut-out with the room's own tint over it (the party's lights dim the whole hall after its picture is drawn, so a
+// plant painted again over him must be dimmed the same way): `tint(g)` draws in game positions, kept to the thing.
+function withTint(c, tint) {
+  if (!tint) return c;
+  tinted || (tinted = document.createElement("canvas"));
+  tinted.width = c.width;
+  tinted.height = c.height;
+  const g = tinted.getContext("2d");
+  g.drawImage(c, 0, 0);
+  g.save();
+  g.globalCompositeOperation = "source-atop";
+  g.scale(c.width / c.at.w, c.height / c.at.h);
+  g.translate(-c.at.x, -c.at.y);
+  tint(g);
+  g.restore();
+  return tinted;
+}
+
+export function cutoutDepthItems(things, people, img, drawn, tint) {
   const out = [];
   for (const [id, t] of Object.entries(things)) {
     out.push({
@@ -57,7 +77,7 @@ export function cutoutDepthItems(things, people, img, drawn) {
         if (!behind.length) return;
         const c = pictureCutout(img, t.box);
         if (!c) return;
-        ctx.drawImage(c, c.at.x, c.at.y, c.at.w, c.at.h);
+        ctx.drawImage(withTint(c, tint), c.at.x, c.at.y, c.at.w, c.at.h);
         drawn && drawn.push({ id, over: behind.map((q) => q.who) });
       },
     });
