@@ -25,7 +25,7 @@
 | 598–617 | ## Bedtime additions and the chart over his bed (story pass 28-52, E4), pending |
 | 618–643 | ## Day 1 stand-ins, pending |
 | 644–656 | ## Round 9, fixes 42 and 45 (Brian 2026-11-28, Snack Quest Chat), all approved |
-| 657–686 | ## Round 9, Group B: pickup day and the vent room (Brian 2026-11-28, Snack Quest Chat) |
+| 657–687 | ## Round 9, Group B: pickup day and the vent room (Brian 2026-11-28, Snack Quest Chat) |
 <!-- /section-index -->
 # Chapter 1 lines for Brian
 
@@ -679,6 +679,7 @@ Beats 53 to 61, in `src/modules/pickup-lines.js`. Every new line here is his own
 | 76 | At Mops's cleaning caddy | Button | PICK UP · jacket | New, needs your yes |
 | 76 | After "Two goats." in the shiny panel, out by the big vent | Chip | Squatch: go out through the vent | New, needs your yes (replaces "Squatch: walk to the ship", removed) |
 | 76 | (was: the walk home, and beat 57's last walk out the front way) | Chip / Button / Guests / Squatch / Card / Button / Squatch / Squatch / Sign / Mops | Squatch: walk home with Mops / BLEAT · guest / Hi, Mops! (57), Hi... other Mops?, Aww. Two of them! / Weeee-eenn-nnttt? (57) / A guest saw Squatch in the party hall. Security caught him. / LOOK · plate / They came! / They ate it all. / PHOTO DAY / Good wall. | Removed ("let's move it to the vent") |
+| 58 | The scanner, once it says "PROCEED." (the button is CLIMB · ramp) | Chip | Squatch: climb the ramp | New, needs your yes |
 | 80 | The vent room's TOYS box (optional) | Button | PICK UP · blaster | Pending |
 | (baby voice) | The vent room's toy tape recorder (optional) | Button | PLAY · tape (the office tape's words) / STOP · tape | PLAY in the game before; STOP new, needs your yes |
 | 80 | The Infinite Nerf close-up | Squatch | Infinite Nerf. Maybe the greatest invention in the galaxy. | Approved ("Just say 'infinite nerf- maybe the greatest invention in the galaxy.'") |

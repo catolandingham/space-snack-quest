@@ -19,7 +19,7 @@
  *   55   the player is Mops: the bucket off his crate, SPILL · bucket by the floor vent ("SPILL. CLEANING EVERY CORNER."),
  *        KNOCK · crate once the robot is out cleaning ("Squatch! Get out." / "They're opening the crates."), and he steps
  *        out of the mail room; Squatch: CLIMB OUT · crate, HIDE · mailbox (or ROLL · ball); from its slot he watches his
- *        crate read ("ARS CAKES. LOADING.", "ARS CAKES SOUNDS GROSS."), opened, scanned and sent up the ramp. Round 9,
+ *        crate read as its stamp is written, another robot calls the name gross, then opened, scanned and sent up the ramp. Round 9,
  *        fixes 74 and 76: Mops leads the robots to the bay's far left, and Squatch sneaks into the big wall vent past
  *        their backs (the robots solid, their cones catch).
  *   56   in the vent room (its locked picture): Mops comes in; "They open every crate now." / "But goats walk right
@@ -142,6 +142,9 @@ const PK_VENT_CHIP = Object.freeze({ horns: "chip-horns", jacket: "chip-get-jack
 const PK_PUSHED_LOOK = Object.freeze({ bed: true, label: true, bucket: true });
 // The optional drawing behind the crooked photo: its bonus stars (round 9, fix 75; PLACEHOLDER, as the party photo's 25).
 const PK_KEEPSAKE_STARS = 25;
+// His eye, in his units from his feet, facing right: the middle of the closed eye's arc the older program draws
+// (60-frame-draw.js, from (17.5, -29) to (21, -29), its top at -30.4). The tear and the soft-eyes glisten start here.
+const PK_MOPS_EYE = Object.freeze({ x: 19.3, y: -29.6 });
 // How long his crate takes to slide from the mail room's opening into its place in the row (seconds). PLACEHOLDER.
 const PK_SLIDE = 0.6;
 // How long one wipe of a tuft plays (his head down, the beard sweeping, the fur fading), in seconds: a PLACEHOLDER (fix 66).
@@ -1200,7 +1203,8 @@ export function createPickup(bridge) {
       ...sayP("scanner", "scan-probably", "say", true),
       e.run(() => ((L().light = "green"), sfx("bleep"))),
       ...sayP("scanner", "scan-proceed", "say", true),
-      e.run(() => ((L().light = ""), (L().scanSq = -1), go("ramp"), control("chip-board"))),
+      // (the scan is over: the goal line moves on to the ramp with the button; an outside play check, 2026-11-28)
+      e.run(() => ((L().light = ""), (L().scanSq = -1), go("ramp"), control("chip-ramp"))),
     ]);
   }
   // CLIMB · ramp: halfway up, "Weent.", and in the room, right under the camera's red light, the beard slips off and
@@ -1994,8 +1998,8 @@ export function createPickup(bridge) {
   // round, the long beard across both hooves in front of him; while Squatch hugs him, the hearts.
   function softEyes(ctx, m, q) {
     const f = m.f || 1,
-      x = m.x + f * 18 * q,
-      y = m.y - 33 * q;
+      x = m.x + f * PK_MOPS_EYE.x * q,
+      y = m.y + PK_MOPS_EYE.y * q;
     ctx.save();
     ctx.beginPath();
     ctx.ellipse(x, y, 2.6 * q, 1.8 * q, 0, 0, Math.PI * 2);
@@ -2006,7 +2010,7 @@ export function createPickup(bridge) {
     ctx.fillStyle = "#ffffff";
     ctx.fill();
     ctx.restore();
-    return true;
+    return { x: Math.round(x), y: Math.round(y), mx: m.x, my: m.y, q, f };
   }
   function snipMoment(ctx, l, m, q, t) {
     const f = m.f || 1;
@@ -2023,8 +2027,9 @@ export function createPickup(bridge) {
     if (!l.hug) {
       ctx.save();
       ctx.beginPath();
-      const tx = m.x + f * 16 * q,
-        ty = m.y - 37 * q;
+      // (from his eye, running down: an art audit, 2026-11-28, D3, found it between his horns at a fixed offset)
+      const tx = m.x + f * PK_MOPS_EYE.x * q,
+        ty = m.y + (PK_MOPS_EYE.y + 2.6) * q;
       ctx.moveTo(tx, ty - 3 * q);
       ctx.quadraticCurveTo(tx + 2.4 * q, ty + 1.5 * q, tx, ty + 3 * q);
       ctx.quadraticCurveTo(tx - 2.4 * q, ty + 1.5 * q, tx, ty - 3 * q);
@@ -2033,7 +2038,7 @@ export function createPickup(bridge) {
       ctx.restore();
     }
     if (l.held) drawCostumePiece(ctx, "beard", m.x + f * 24 * q, m.y - 20 * q, q * 0.16);
-    return { step: l.step, held: !!l.held, hug: !!l.hug };
+    return { step: l.step, held: !!l.held, hug: !!l.hug, tear: l.hug ? null : { x: Math.round(m.x + f * PK_MOPS_EYE.x * q), y: Math.round(m.y + (PK_MOPS_EYE.y + 2.6) * q) }, mx: m.x, my: m.y, q, f };
   }
   // his first bleat comes out a roar: lines round his mouth
   function roarLines(ctx, h, age) {
@@ -2273,7 +2278,7 @@ export function createPickup(bridge) {
     l.trail = freshTrail();
     step === "botbleat" && (l.bots[0].mark = "?");
     go(step, step === "peel" ? { cu: "", pressed: false, peelT: 0 } : {});
-    control({ pickbox: "chip-box58", toscan: "chip-scanner", botbleat: "chip-scanner", goship: "chip-go-ship", board: "chip-board", peel: "chip-board", ramp: "chip-board" }[step]);
+    control({ pickbox: "chip-box58", toscan: "chip-scanner", botbleat: "chip-scanner", goship: "chip-go-ship", board: "chip-board", peel: "chip-board", ramp: "chip-ramp" }[step]);
   }
 
   return {

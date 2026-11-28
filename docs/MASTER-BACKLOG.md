@@ -4,18 +4,18 @@
 | Lines | Heading |
 | --- | --- |
 | 20–26 | # Master backlog |
-| 27–259 | ## Where main is (Chapter 1 redesign) |
-| 260–274 | ## Register |
-| 275–296 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 297–317 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 318–330 | ## Phase 2 (plan section 4, T13 to T18) |
-| 331–353 | ## Phase 1 (plan section 3, T5 to T12) |
-| 354–367 | ## SS40–SS44 |
-| 368–385 | ## Story rows |
-| 386–404 | ## Reset section |
-| 405–415 | ## Still open |
-| 416–419 | ## Chapter 1 replot, recorded and not built |
-| 420–583 | ## Changelog |
+| 27–264 | ## Where main is (Chapter 1 redesign) |
+| 265–279 | ## Register |
+| 280–301 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 302–322 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 323–335 | ## Phase 2 (plan section 4, T13 to T18) |
+| 336–358 | ## Phase 1 (plan section 3, T5 to T12) |
+| 359–372 | ## SS40–SS44 |
+| 373–390 | ## Story rows |
+| 391–409 | ## Reset section |
+| 410–420 | ## Still open |
+| 421–424 | ## Chapter 1 replot, recorded and not built |
+| 425–588 | ## Changelog |
 <!-- /section-index -->
 # Master backlog
 

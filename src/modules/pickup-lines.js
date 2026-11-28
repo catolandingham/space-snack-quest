@@ -202,6 +202,7 @@ pkLine("mops-good-wall", "mops", "Good wall.", "removed", "Brian 2026-11-28, rou
     pkLine("scan-probably", "scanner", "...PROBABLY.", "in-game", PK_WALK + "58 (decided), the second of three bubbles"),
     pkLine("scan-proceed", "scanner", "PROCEED.", "in-game", PK_WALK + "58 (decided), the third of three bubbles"),
     pkNew("button-ramp", "button", "CLIMB · ramp", 58, "the walk up the ramp"),
+    pkLine("chip-ramp", "chip", "Squatch: climb the ramp", "new", "an outside play check, 2026-11-28: after \"PROCEED.\" the button said CLIMB · ramp but the goal line still said walk through the scanner; goal words, new"),
     pkPend("sq-weent", "sq", "Weent.", 58, "NEW, a whisper on the ramp"),
     // ---- 59: where's Mops? ----
     pkLine("isfred-photo", "official", "Send in Mops for his Employee of the Month photo.", "pending", PK_WALK + "59; story pass 53-61 (KEEP)", 5),

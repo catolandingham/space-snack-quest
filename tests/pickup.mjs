@@ -314,6 +314,7 @@ g.check("56: the dress-up's big button puts on the beard, the horns, the jacket;
 g.check("56: \"More bleat. Less roar.\" answers his roar; the shiny panel: \"Two goats.\"", [W["sq-bleat-1"], W["mops-less-roar"], W["sq-cant-bleat"], W["mops-goat-today"], W["mops-close-enough"], W["mops-two-goats"], W["mops-not-one"]].every((w) => run.said.includes(w)));
 g.check("74 (round 9): after the mailbox Mops leads the robots to the bay's far left; they face him (backs to the big vent); then \"Squatch: sneak into the big vent\", the robots solid", run.lead.step === "tovent" && run.lead.chip === W["chip-to-vent"] && run.lead.mops < 400 && run.lead.bots.every((b) => b.x < 520 && Math.abs(b.a - Math.PI) < 0.01) && run.lead.robotsSolid === run.lead.bots.length, run.lead);
 g.check("76 (round 9): through the big vent into the vent room; the three lines and the snip there; PICK UP · horns at the toy box, PICK UP · jacket at Mops's things, the dress-up; \"Two goats.\" in the shiny panel (the two of them in it); out by the big vent to the bay as two goats; no beat 57 (no last walk, no guests, no plate)", run.ventRoom.room === "duct" && run.ventRoom.place === "vent" && run.acts.indexOf("PICK UP · horns") >= 0 && run.acts.indexOf("PICK UP · jacket") > run.acts.indexOf("PICK UP · horns") && run.acts.indexOf("PUT ON · beard") > run.acts.indexOf("PICK UP · jacket") && run.panel && run.panel.show && run.seen.ventout && run.seen.ventout.room === "duct" && run.seen.pickbox && run.seen.pickbox.room === "hangar" && run.costume === true && !run.seen.lastwalk && !run.acts.includes("LOOK · plate") && ![W["guest-hi-57"], W["guest-other-mops"], W["sq-came"], W["mops-good-wall"]].some((w) => run.said.includes(w)), { vent: run.ventRoom, panel: run.panel, out: run.seen.ventout, acts: run.acts });
+g.check("58 (outside play check): once the scan says PROCEED., the goal line moves to the ramp with the button (\"Squatch: climb the ramp\")", run.seen.ramp && run.seen.ramp.chip === W["chip-ramp"], run.seen.ramp);
 g.check("58: PICK UP · box, the robot's \"TWO GOATS?\", BLEAT · robot, PRESS · beard, CLIMB · ramp", ["PICK UP · box", "BLEAT · robot", "PRESS · beard", "CLIMB · ramp"].every((a) => run.acts.includes(a)) && run.said.includes(W["bot-two-goats"]), run.acts);
 g.check("58 (fixes 81, 82): Mops walks into the arch (no GO · ship): \"GOAT. PROCEED.\", the robot's \"WE WILL NOTE...\", his \"My beard is not company equipment.\"; none of the removed lines; then the scanner in three bubbles", run.acts.includes("WALK · pk-go-ship") && !run.acts.includes("GO · ship") && [W["scan-goat"], W["bot-company-equipment"], W["mops-beard-not-equipment"], W["scan-hair-58"], W["scan-probably"], W["scan-proceed"], W["sq-weent"]].every((w) => run.said.includes(w)) && run.said.indexOf(W["scan-goat"]) < run.said.indexOf(W["bot-company-equipment"]) && !["HAND OVER YOUR TOOL.", "It's attached.", "A BEARD IS NOT A MOP."].some((w) => run.said.includes(w)), run.acts);
 {
@@ -470,6 +471,30 @@ const more = await page2.evaluate(() => {
     for (let i = 0; i < 4; i++) tick();
     out.tape.afterRestart = window.SSQ.babyNow();
   }
+  // the art audit (2026-11-28, D3 and D3b): Mops's tear at the snip and the tape's soft-eyes glisten sit on his face,
+  // inside his face box (his units from his feet, facing right: round his eye, above the snipped beard's chin at y -23)
+  {
+    const FACE = { x0: 12, x1: 27, y0: -36, y1: -21 },
+      onFace = (p) => !!p && !!p.x && ((ux, uy) => ux > FACE.x0 && ux < FACE.x1 && uy > FACE.y0 && uy < FACE.y1)((p.x - p.mx) / (p.f * p.q), (p.y - p.my) / p.q);
+    ((n.q = []), (n.cur = null), B.jump("snip"));
+    for (let i = 0; i < 4; i++) tick();
+    ss.drawFrame();
+    const sm = B.debug().drew.snipMoment;
+    const tear = sm && sm.tear ? { ...sm.tear, mx: sm.mx, my: sm.my, q: sm.q, f: sm.f } : null;
+    ((n.q = []), (n.cur = null), B.jump("jacket"));
+    for (let i = 0; i < 4; i++) tick();
+    n.sq.x = B.place.PK_VENT.toysAt.x;
+    n.sq.y = B.place.PK_VENT.toysAt.y;
+    tick();
+    const tp = ss.spotsNow().find((q) => q.id === "pk-tape");
+    tp && tp.f();
+    tick();
+    ss.drawFrame();
+    const soft = B.debug().drew.softEyes;
+    const t2 = ss.spotsNow().find((q) => q.id === "pk-tape");
+    t2 && t2.f();
+    out.face = { tear, tearOn: onFace(tear), soft, softOn: onFace(soft) };
+  }
   // 80: the Infinite Nerf in the TOYS box: optional (no outline), PICK UP · blaster opens its close-up (foam balls fired
   // and sucked back), Squatch's line, a tap closes it and the step he was on goes on
   ((n.q = []), (n.cur = null), B.jump("horns"));
@@ -580,6 +605,7 @@ g.check("74: on the sneak to the big vent the robots are solid, and walking into
 g.check("76: in the vent room a tap on the TOYS box walks Squatch there from the hug", more.toToys.reached, more.toToys);
 g.check("76: out by the big vent, in the bay, a tap by the week's box walks Squatch there (Mops not in his way)", more.outBay.room === "hangar" && more.outBay.reached, more.outBay);
 g.check("the toy tape recorder in the vent room: optional PLAY · tape, baby Squatch singing (sounds/baby-singing.mp3), Mops's eyes soft, one heart, no words; STOP · tape stops it; a restart stops it", more.tape.play === "PLAY · tape" && more.tape.extra && more.tape.on && more.tape.song === "singing" && more.tape.now === "singing" && more.tape.soft && more.tape.hearts && !more.tape.said && more.tape.stop === "STOP · tape" && more.tape.offAfter && more.tape.nowAfter === "" && more.tape.afterRestart === "", more.tape);
+g.check("art audit D3, D3b: Mops's tear at the snip and the tape's soft-eyes glisten land on his face (from his eye)", more.face.tearOn && more.face.softOn, more.face);
 g.check("80: the Infinite Nerf in the TOYS box: optional (PICK UP · blaster, no outline); its close-up fires foam balls and sucks them back; \"Infinite Nerf. Maybe the greatest invention in the galaxy.\"; a tap closes it, back to the step", more.nerf.offered === W["button-pick-nerf"] && more.nerf.extra && more.nerf.drawn && more.nerf.mark === "pk-horns" && more.nerf.cu === "nerf" && more.nerf.balls >= 1 && more.nerf.said === W["sq-infinite-nerf"] && more.nerf.after === "horns" && more.nerf.cuAfter === "" && more.nerf.ctrl, more.nerf);
 g.check("55: a robot that sees him shows \"?\" first, then the FUR alarm and a guard (no music: the alarm is on)", more.alarm.registered === "?" && more.alarm.guard && more.alarm.alarmOn, more.alarm);
 g.check("53 (fixes 75, 77): on the push through the hallway, as Mops: the photo glows soft white, LIFT · photo first (no TAKE before it), the drawing close, TAKE · drawing, bonus stars, then he carries on pushing", more.photo.glow && more.photo.lift === "LIFT · photo" && more.photo.who === "mo" && !more.photo.takeFirst && more.photo.cu === "crayon" && more.photo.take === "TAKE · drawing" && more.photo.kept === true && more.photo.after === "push" && more.photo.cuAfter === "" && more.photo.stars > 0 && more.photo.crate === "push", more.photo);
