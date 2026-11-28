@@ -62,61 +62,6 @@ function drawHairLock(ctx, len, wave, lw) {
   ctx.lineCap = "round";
   ctx.stroke();
 }
-/**
- * The hair Mops laid over him on purpose (53, round 7 #116: "So today you're a pile of hair."), over the crate bed `box`
- * (the crate bed's box in the home picture, game positions): a soft white heap of his beard hair along the bed's top,
- * wavy grey strand lines through it, and long locks hanging down over the front, a few wisps at their ends. Long, smooth
- * and white, so it reads as hair, not as his brown fur.
- */
-export function drawHairPile(ctx, box) {
-  const w = box.x1 - box.x0,
-    x0 = box.x0 + w * 0.05,
-    x1 = box.x1 - w * 0.05,
-    top = box.y0 + 6,
-    base = box.y0 + 46;
-  ctx.save();
-  // the locks hanging over the front edge (behind the heap)
-  [0.1, 0.27, 0.45, 0.62, 0.8, 0.93].forEach((u, i) => {
-    ctx.save();
-    ctx.translate(x0 + (x1 - x0) * u, base - 6);
-    ctx.rotate(Math.PI / 2 + (i % 2 ? 0.12 : -0.1));
-    drawHairLock(ctx, 30 + (i % 3) * 9, i % 2 ? 1 : -1, 1.8);
-    ctx.restore();
-  });
-  // the heap: locks laid every way along the top, three rows deep, back row first, so it is a messy pile of hair
-  const span = x1 - x0;
-  for (let r = 0; r < 3; r++)
-    for (let i = 0; i < 5; i++) {
-      const u = (i + (r % 2 ? 0.5 : 0)) / 5,
-        len = span * (0.3 + ((i + r) % 3) * 0.05);
-      ctx.save();
-      ctx.translate(x0 + span * u - len * 0.35, top + 8 + r * 11 + ((i * 7) % 5));
-      ctx.rotate((((i * 5 + r * 3) % 7) - 3) * 0.09);
-      drawHairLock(ctx, len, (i + r) % 2 ? 1 : -1, 1.8);
-      ctx.restore();
-    }
-  // a few loose strands curling up off the top
-  ctx.beginPath();
-  for (const [u, d] of [
-    [0.2, 1],
-    [0.48, -1],
-    [0.75, 1],
-  ]) {
-    const sx = x0 + (x1 - x0) * u,
-      sy = top + 6;
-    ctx.moveTo(sx, sy + 4);
-    ctx.quadraticCurveTo(sx + d * 8, sy - 6, sx + d * 3, sy - 12);
-  }
-  ctx.strokeStyle = PP_INK;
-  ctx.lineWidth = 3;
-  ctx.lineCap = "round";
-  ctx.stroke();
-  ctx.strokeStyle = PP_BEARD;
-  ctx.lineWidth = 1.4;
-  ctx.stroke();
-  ctx.restore();
-  return true;
-}
 
 // ---------- 25: the passengers' luggage ----------
 /**

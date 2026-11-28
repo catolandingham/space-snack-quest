@@ -1,7 +1,7 @@
 /**
  * Pickup day's final art, round 8 (placeholders 20 to 32; final art, Brian's yes 2026-11-27; src/modules/pickup-art.js and
  * pickup-people-art.js). Checks that each drawing is wired where it shows, at phone size, with no page errors: the
- * poster's pale square and the snack bag (53), the hair over the crate bed (53), the crate in the row and the upgraded
+ * poster's pale square and the snack bag (53), the crate in the row and the upgraded
  * robot (54), the spill (55), his eyes in the mailbox (55), Mops's snipped beard everywhere (56 on: the engine leaves
  * its own beard out, mops-beard.js), the beard slipping in the hall (57), the tape (60), the hold's pocket and the crew
  * member's look and size (61). The mirror's Mops, the switch card's and the HUD face's are snipped too.
@@ -45,8 +45,8 @@ async function at(step, setup) {
 }
 const pack = await at("pack", "");
 g.check("53: the poster eaten (its pale square) and the snack bag by the crate bed", pack.room === "closet" && pack.drew.poster === false, pack.drew);
-const getin = await at("getin", "L().pile = true; e.set('sqPose','hidden')");
-g.check("53: the hair pile drawn over the crate bed", getin.room === "closet" && getin.drew.pile === true, getin.drew);
+const getin = await at("getin", "e.set('sqPose','hidden')");
+g.check("53 (round 9, fix 73): no hair laid over the crate bed (the hair trick is cut; its drawing is gone)", getin.room === "closet" && getin.drew.pile === undefined && !src("pickup-people-art.js").includes("drawHairPile") && !src("pickup.js").includes("drawHairPile"), getin.drew);
 const held = await at("sneak", "e.set('sqPose','hidden'); L().step = 'held'");
 g.check("55: his eyes in the mailbox's slot", held.drew.eyes === "mailbox", held.drew);
 const climb = await at("climb", "");

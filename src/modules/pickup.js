@@ -68,7 +68,7 @@ import { drawBayVentPull } from "./vent-pull.js";
 import { storyHeart } from "./mops-hearts.js";
 import { drawPkTuft, drawFloorPatch, drawPkCrate, drawBucket, drawPuddle, drawSnackBag, drawNewRobotBits, drawScanLine, drawArchLight, drawKidDrawing, drawPaleSquare, drawWallPatch, drawFoldedNote, drawBoxCloseup, drawSnipCloseup, drawDressCloseup, drawMirror, drawCostumePiece, drawBrochureCorner, COSTUME_PIECES, DRESS, costumeSpotAt, drawPkPlate, drawPlateCloseup, drawPhotoSign, drawCrayonCloseup, drawTagBox, drawShipAway, drawPhotoCorner, drawTapeScreen, drawHold, drawBiteCloseup, drawLidView } from "./pickup-art.js";
 import { OFFICE_PANELS } from "./escape-office-art.js";
-import { drawHairPile, drawPassengerCase, drawMailboxEyes, drawSnippedBeard, drawGoatBeard, drawCrew } from "./pickup-people-art.js";
+import { drawPassengerCase, drawMailboxEyes, drawSnippedBeard, drawGoatBeard, drawCrew } from "./pickup-people-art.js";
 import { setMopsBeardLook } from "./mops-beard.js";
 import { drawGulpSweat } from "./escape-home-art.js";
 import { ES_HOME, ES_DOORS, FOLLOW } from "./escape-place.js";
@@ -223,7 +223,6 @@ export function createPickup(bridge) {
     posterEaten: false,
     slipAt: -1,
     beardOff: false,
-    pile: false,
     bucketOff: false,
     spill: null,
     passengers: null,
@@ -329,8 +328,6 @@ export function createPickup(bridge) {
       e.until((dt) => (L().cover = Math.min(1, L().cover + (dt || 0) / 0.8)) >= 1),
       ...sayP("sq", "sq-safe", "whisper"),
       e.run(() => ((L().cu = ""), e.set("wardrobe", "closed"), go("tomop"))),
-      ...sayP("mops", "mops-scanner"),
-      ...sayP("mops", "mops-hair-ok"),
       e.run(() => asMops("switch-mop", () => (go("mop"), control("chip-mop")))),
     ]);
   }
@@ -443,9 +440,6 @@ export function createPickup(bridge) {
       ...bridgeWalk("mops", [{ x: PK_HOME.crateAt.x + 40, y: PK_HOME.crateAt.y + 40 }]),
       e.run(() => e.face("mops", -1)),
       ...sayP("mops", "mops-in"),
-      // (on purpose: his beard hair laid over Squatch, for the scanner; round 7 #116)
-      e.run(() => ((L().pile = true), sfx("grab"))),
-      ...sayP("mops", "mops-pile"),
       ...sayP("mops", "mops-sound"),
       e.run(() => ((L().packed.top = true), sfx("grab"))),
       e.run(() => asMops("switch-push", startPush)),
@@ -800,7 +794,7 @@ export function createPickup(bridge) {
       ...sayP("robot", "bot-one-box", "say", true),
       ...scanSteps("yellow"),
       e.run(() => ((L().light = "green"), sfx("bleep"))),
-      ...sayP("scanner", "scan-hair-ok", "say", true),
+      ...sayP("scanner", "scan-no-fur", "say", true),
       e.run(() => ((L().things.his.open = 0), sfx("pickup"))),
       ...upRamp("his"),
       ...sayP("sq", "sq-on-ship", "whisper"),
@@ -829,9 +823,9 @@ export function createPickup(bridge) {
     busy();
     go("athome");
     e.queue([
-      ...sayP("sq", "sq-hair-through"),
-      ...sayP("sq", "sq-they-looked"),
-      ...sayP("mops", "mops-need-goat"),
+      // (round 9, fix 73: no hair trick; Brian: "can't we just have him in the crate?")
+      ...sayP("sq", "sq-open-every"),
+      ...sayP("mops", "mops-goats-through"),
       ...sayP("sq", "sq-make-goat"),
       e.run(costume),
     ]);
@@ -1793,14 +1787,11 @@ export function createPickup(bridge) {
       ["wake", "note"].includes(l.step) && drawFoldedNote(ctx, PK_HOME.note);
       PK_HOME.tufts.forEach((q, i) => l.tufts[i] || drawPkTuft(ctx, q.x, q.y, 1.4));
       l.packed.box && markPacked(ctx, l);
-      // his beard hair laid over Squatch in the crate (on purpose, for the scanner)
-      l.pile && drawHairPile(ctx, PK_HOME.crate);
     }
     d.tufts = l.tufts.filter((v) => !v).length;
     // the STAY IN HERE poster, eaten: a pale square where it hung
     l.posterEaten && drawWallPatch(ctx, PK_HOME.poster, PK_HOME.wallAt);
     d.poster = !l.posterEaten;
-    d.pile = !!l.pile;
     // his snack bag on the floor by the crate bed, until he packs it
     l.crate === "bed" && !l.packed.snacks && drawSnackBag(ctx, PK_HOME.snackBag);
     // the bucket packed: the floor where it stood (the painted bucket and the bucket drawn over it)
@@ -1924,7 +1915,6 @@ export function createPickup(bridge) {
       tufts: PK_HOME.tufts.map(() => (done("mop") ? 1 : 0)),
       posterEaten: done("poster"),
       snipped: done("snip"),
-      pile: done("getin"),
       packed: { box: done("pack"), bucket: done("bucket"), snacks: done("snacks"), label: done("label"), top: done("getin") },
       walls: done("walls") ? Object.fromEntries(PK_HOME.walls.map((w) => [w.id, 1])) : {},
       crate: done("getin") ? "push" : "bed",
