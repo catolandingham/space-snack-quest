@@ -136,6 +136,15 @@ export const OFFICE = Object.freeze({
   // round 7 (r5 15:01, q: 124): the wall of security screens (they show the bay: bay-camera.js) and the NO FUR poster
   screens: Object.freeze({ at: Object.freeze({ x: 160, y: 300 }), thing: Object.freeze({ x0: 60, y0: 83, x1: 254, y1: 231 }) }),
   poster: Object.freeze({ at: Object.freeze({ x: 650, y: 300 }), thing: Object.freeze({ x0: 606, y0: 96, x1: 700, y1: 210 }) }),
+  // round 9, fix 55 (Brian 2026-11-28: "the isFred bar Ness human becomes more of a nameplate on the desk that he can
+  // look at"; "we want to make the poster interactive as well"): his name on the desk (the v2 picture's banner on the
+  // desk front; on v3, the small plate on the desk top), and the HANG IN THERE poster
+  nameplate: Object.freeze({ at: Object.freeze({ x: 735, y: 585 }), thing: Object.freeze({ x0: 649, y0: 473, x1: 821, y1: 497 }), thingV3: Object.freeze({ x0: 684, y0: 424, x1: 786, y1: 443 }) }),
+  hang: Object.freeze({ at: Object.freeze({ x: 820, y: 300 }), thing: Object.freeze({ x0: 759, y0: 71, x1: 891, y1: 228 }) }),
+  // fix 55 on v3: the open knee-hole under the desk (docs/locked-rooms/office_room_v3.py KNEE times 0.75) and where he
+  // sits rolled up in it
+  knee: Object.freeze({ x0: 675, y0: 455, x1: 795, y1: 536 }),
+  kneeAt: Object.freeze({ x: 735, y: 534 }),
   r: 45,
   // round 7 (r6 0:37, q: 133): a robot comes in through the door, dusts the filing cabinet and goes; `sweep` seconds in
   // all. Its cone shows once it is in the room (below `inside`); in the doorway it has none yet.
@@ -143,6 +152,19 @@ export const OFFICE = Object.freeze({
   robotWay: Object.freeze([Object.freeze({ x: 480, y: 300 }), Object.freeze({ x: 470, y: 400 }), Object.freeze({ x: 250, y: 470 })]),
   inside: 340,
 });
+/**
+ * Round 9, fix 55: the office v3 picture (an open knee-hole under the desk, the banner gone, a small nameplate on the
+ * desk top) is drawn and waits for Brian's yes (docs/picture-candidates/office-room-empty-v3.png). Until then the
+ * office is v2 and he rolls into a ball where he stands; on his yes, set OFFICE_V3 to true (and lock the picture):
+ * HIDE · desk rolls him into the knee-hole. On a local test page `?officev3=1` turns it on.
+ */
+export const OFFICE_V3 = false;
+export const OFFICE_V3_PICTURE = "docs/picture-candidates/office-room-empty-v3.png";
+export function officeV3On() {
+  if (OFFICE_V3) return true;
+  if (typeof location === "undefined") return false;
+  return /(^|[?&])officev3=1(&|$)/.test(location.search || "") && /^(localhost|127\.0\.0\.1|\[::1\])$|\.localhost$/.test(location.hostname || "");
+}
 // The way from the bay to the office door (50): the hallway, where the keypad is.
 export const ROUTE_OFFICE = Object.freeze({ hangar: "passage" });
 // The snack site close-up (over the blurred office): the screen, its header and two buttons.
@@ -303,3 +325,10 @@ export const VENT_TUNNEL = Object.freeze({
   scale: 2.6,
   finds: Object.freeze([Object.freeze({ x: 300, kind: "hat" }), Object.freeze({ x: 480, kind: "sock" }), Object.freeze({ x: 650, kind: "fork" })]),
 });
+/** The office's picture: the locked v2 `img`, or (fix 55, with the switch on) the v3 proposal once it has loaded. */
+let officeV3Img = null;
+export function officePicture(img) {
+  if (!officeV3On()) return img;
+  if (!officeV3Img && typeof Image !== "undefined") officeV3Img = Object.assign(new Image(), { src: OFFICE_V3_PICTURE });
+  return officeV3Img && officeV3Img.complete && officeV3Img.naturalWidth ? officeV3Img : img;
+}

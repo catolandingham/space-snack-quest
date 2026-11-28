@@ -37,6 +37,7 @@ import { placeBubble } from "./bubble-place.js";
 import { createSpeechVoice } from "./speech-voice.js";
 import { drawCreditsButton, creditsTap, creditsShown } from "./credits.js";
 import { nightPicture, isNightNow, nightDrawn } from "./night-look.js";
+import { officePicture } from "./escape-place.js";
 import { snackWord } from "./snack-name.js";
 import { drawStationStamp, crateStampDrawn, setCrayonSource } from "./crate-stamp.js";
 import { setCameraSource, cameraUpFrom, cameraLayerDrawn } from "./bay-camera.js";
@@ -307,6 +308,8 @@ export function createBridge() {
      * their night look since the last call. See night-look.js.
      */
     nightPicture(id, img) {
+      // (round 9, fix 55: the office v3 proposal in place of v2, only with its switch on: escape-place.js)
+      id === "office" && (img = officePicture(img));
       return nightPicture(id, img, !!engine && isNightNow(engine.get));
     },
     nightNow() {
