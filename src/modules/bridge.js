@@ -39,6 +39,7 @@ import { drawCreditsButton, creditsTap, creditsShown } from "./credits.js";
 import { nightPicture, isNightNow, nightDrawn } from "./night-look.js";
 import { officePicture } from "./escape-place.js";
 import { keypadNear, drawOpeningKeypad } from "./office-opening.js";
+import { furryArm } from "./home-morning-art.js";
 import { snackWord } from "./snack-name.js";
 import { drawStationStamp, crateStampDrawn, setCrayonSource } from "./crate-stamp.js";
 import { setCameraSource, cameraUpFrom, cameraLayerDrawn } from "./bay-camera.js";
@@ -320,6 +321,10 @@ export function createBridge() {
     /** After the older program draws a locked picture: the pull of the vents in it (vent-pull.js; Brian 2026-11-28). */
     // (round 9, fix 59: the hallway v7 has no painted keypad; it shows beside the office's opening only while
     // Squatch is near it: office-opening.js)
+    /** Day 2's cut-ins: the one close-up arm (round 9, fix 62: the home morning's PUT IN · box arm), up from below. */
+    drawPawArm(ctx, paw) {
+      furryArm(ctx, { x: paw.x, y: paw.y + 20 }, { x: paw.x + 120, y: 760 });
+    },
     ventPull: (ctx, id, T) => (ventPullForPicture(ctx, id, T), id === "hallway" && engine && keypadNear(engine.pos("sq")) && drawOpeningKeypad(ctx)),
     /** Tests: which vents' pull was drawn (vent-pull.js). */
     ventPullDrawn,

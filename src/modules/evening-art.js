@@ -17,6 +17,7 @@ import { eveningWords } from "./evening-lines.js";
 import { drawPenDigits } from "./pen-digits.js";
 import { drawBrochureExtras } from "./evening-pictures.js";
 import { drawSquatchHead } from "./squatch-art.js";
+import { furryArm } from "./home-morning-art.js";
 
 const INK = "#1e2430"; // (the evening's ink; its own name inside this file only)
 const TAU = Math.PI * 2;
@@ -589,22 +590,18 @@ export function drawPapers(ctx, { mark = 0, tear = 0 } = {}) {
   return { pen: [...penWrote] };
 }
 
-/** Squatch's furry arm in a close-up: from the bottom of the screen (bx, by) to his paw at (x, y), `r` the paw's size. */
+/**
+ * Squatch's furry arm in a close-up: from the bottom of the screen (bx, by) to his paw at (x, y), `r` the paw's size.
+ * (round 9, fix 62, Brian 2026-11-28: "I think we already have a good arm drawing for when he like puts stuff in the
+ * box. So we should just use that same drawing.": the home morning's PUT IN · box arm, home-morning-art.js furryArm,
+ * scaled to the paw)
+ */
 export function drawFurArm(ctx, bx, by, x, y, r) {
+  const k = r / 34;
   ctx.save();
-  ctx.lineCap = "round";
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = r * 1.5 + 6;
-  ctx.beginPath();
-  ctx.moveTo(bx, by);
-  ctx.quadraticCurveTo((bx + x) / 2 + r, (by + y) / 2 + r, x, y);
-  ctx.stroke();
-  ctx.strokeStyle = FUR;
-  ctx.lineWidth = r * 1.5;
-  ctx.stroke();
-  evDisc(ctx, x, y, r, FUR, INK, 3);
-  for (const [dx, dy] of [[-0.55, -0.7], [0, -0.9], [0.55, -0.7]]) evDisc(ctx, x + dx * r, y + dy * r, r * 0.32, FUR, INK, 2.5);
-  evDisc(ctx, x, y + r * 0.1, r * 0.4, FUR_DARK);
+  ctx.translate(x, y);
+  ctx.scale(k, k);
+  furryArm(ctx, { x: 0, y: 0 }, { x: (bx - x) / k, y: (by - y) / k });
   ctx.restore();
 }
 
