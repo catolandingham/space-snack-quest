@@ -250,7 +250,6 @@ export function createPickup(bridge) {
     scanSq: -1,
     place: "",
     box: null,
-    claw: false,
     watch: null,
     fur: false,
     furT: 0,
@@ -1047,21 +1046,24 @@ export function createPickup(bridge) {
       e.run(() => ((bots("r0")[0].mark = ""), asMops("switch-board-mops", () => (go("goship"), control("chip-go-ship"))))),
     ]);
   }
-  // GO · ship (the player is Mops): a robot holds out a claw for his tool, the way Dot, Bob and Lou handed theirs over
-  function goShip() {
+  // 58 (round 9, fixes 81 and 82): Mops walks into the arch himself; his feet inside it start the scan, no button
+  // (Brian: "You should just be able to walk through the scanner and not have anything else happen."). The scanner
+  // passes him; the robot notes the beard; he says it is his and walks on (Brian: "he says, my beard is not company
+  // equipment, and just walks on.").
+  const inArch = (p) => p.x >= PK_BAY.arch.x0 + 30 && p.x <= PK_BAY.arch.x1 - 30 && p.y >= PK_BAY.arch.y0 && p.y <= PK_BAY.arch.y1 + 8;
+  function mopsThrough() {
     const e = E(),
       l = L();
     busy();
-    go("claw", { claw: true });
+    e.still("mops");
+    go("claw");
     e.queue([
-      ...sayP("robot", "bot-tool"),
-      ...sayP("mops", "mops-attached"),
-      ...sayP("robot", "bot-beard-mop"),
-      e.run(() => (L().claw = false)),
-      ...bridgeWalk("mops", [PK_BAY.archFront, PK_BAY.rampFoot]),
+      ...bridgeWalk("mops", [PK_BAY.rampFoot]),
       e.run(() => ((L().light = "green"), sfx("bleep"))),
       ...sayP("scanner", "scan-goat", "say", true),
-      e.run(() => (L().light = "")),
+      e.run(() => ((L().light = ""), (L().talker = 0))),
+      ...sayP("robot", "bot-company-equipment"),
+      ...sayP("mops", "mops-beard-not-equipment"),
       ...bridgeWalk("mops", [PK_BAY.mopsTop]),
       e.run(() => asSquatch("switch-board-sq", () => (go("board"), control("chip-board")))),
     ]);
@@ -1350,6 +1352,7 @@ export function createPickup(bridge) {
       l.box.y >= PK_BAY.box.y && Object.assign(l.box, { ...PK_BAY.box, where: "floor" });
     }
     if (l.step === "toscan" && free && at(e.pos("sq"), PK_BAY.archFront, 50)) heldAtRamp();
+    if (l.step === "goship" && free && inArch(e.pos("mops"))) mopsThrough();
     // 58: Mops stays a step behind him in the bay until the scanner (he carries the mail)
     if (free && (l.step === "pickbox" || l.step === "toscan") && l.trail && e.get("moPose") !== "hidden") {
       const to = freeFollow(followStep(l.trail, e.pos("sq"), e.pos("mops"), followGap(e.room())));
@@ -1411,7 +1414,7 @@ export function createPickup(bridge) {
     if (l.step === "pickbox" && l.box && l.box.where === "floor") return [spot("pk-pick-box", "button-pick-box", { x: l.box.x + 40, y: l.box.y + 10, r: PK_BAY.boxR }, { x0: l.box.x - 24, y0: l.box.y - 28, x1: l.box.x + 34, y1: l.box.y }, pickBox)];
     if (l.step === "toscan") return [{ ...walkSpot("pk-to-scan", "sq", PK_BAY.archFront, 40), thing: PK_BAY.arch }];
     if (l.step === "botbleat") return [hot("pk-bleat-robot", "button-bleat-robot", bleatRobot)];
-    if (l.step === "goship") return [spot("pk-go-ship", "button-go-ship", { x: PK_BAY.archFront.x + 60, y: PK_BAY.archFront.y + 20, r: 80 }, PK_BAY.arch, goShip, "mo")];
+    if (l.step === "goship") return [{ ...walkSpot("pk-go-ship", "mo", PK_BAY.rampFoot, 30), thing: PK_BAY.arch }];
     if (l.step === "board") return [spot("pk-board", "button-board", { x: PK_BAY.archFront.x, y: PK_BAY.archFront.y + 10, r: 90 }, PK_BAY.arch, board)];
     if (l.step === "ramp") return [hot("pk-ramp", "button-ramp", climbRamp)];
     const holdCrate = { x0: PK_HOLD.crate.x - 90, y0: PK_HOLD.crate.y - 132, x1: PK_HOLD.crate.x + 90, y1: PK_HOLD.crate.y };
@@ -1601,13 +1604,9 @@ export function createPickup(bridge) {
       walking(l) && markDoor(ctx, doorTo("hangar", routeOf(l).hangar), t);
       l.step === "push" && (out.mark = markBox(ctx, { x0: PK_BAY.row[1].x - 40, y0: PK_BAY.row[1].y - 64, x1: PK_BAY.row[1].x + 40, y1: PK_BAY.row[1].y }, t));
     }
-    // 58: the week's box (on the ramp, on the floor, under Mops's arm); the robot's claw out for his tool
+    // 58: the week's box (on the ramp, on the floor, under Mops's arm)
     if (l.box && l.box.where !== "sq" && l.box.where !== "mops") out.box = drawTagBox(ctx, l.box.x, l.box.y, 1);
     if (l.box && l.box.where === "mops" && e.get("moPose") !== "hidden") drawTagBox(ctx, m0().x + 18, m0().y - 30, 0.7);
-    if (l.claw) {
-      const r = bots("r0")[0];
-      r && (ctx.save(), (ctx.strokeStyle = "#8a93a3"), (ctx.lineWidth = 6), ctx.beginPath(), ctx.moveTo(r.x - 20, r.y - 40), ctx.lineTo(r.x - 70, r.y - 44), ctx.stroke(), ctx.restore());
-    }
     if (l.scanSq >= 0 && l.step === "scanning") {
       const s = e.pos("sq"),
         k = sqScale("hangar");

@@ -10,6 +10,7 @@
  *           "robot", "scanner", "pa", "tourist" (a guest), "official" (Isfred), "ups" (the UPS ship's speaker and crew)
  *   text    the words, exactly as shown
  *   status  "pending" (waiting for Brian's yes), "in-game" (shown before), "approved" (his yes), "new" (needs his yes)
+ *           or "removed" (Brian took it out: it stays listed for the sheet; the game never shows it)
  *   source  where the words came from
  *   q       the question the line hangs on (pick A built as a placeholder until Brian answers), if any.
  * Round 7 (2026-11-27): Brian's 83 video notes, the story review (fable-story-review.md) and his question batch #116 to #133;
@@ -174,11 +175,13 @@ export const PICKUP_LINES = Object.freeze(
     pkLine("bot-compute", "robot", "Does not compute.", "pending", PK_SP(58, "KEEP: Brian's hairball line from 36, used again"), 3),
     pkNew("switch-board-mops", "switch", "Mops goes first. The scanner knows him.", 58, "the reason on the switch card"),
     pkNew("chip-go-ship", "chip", "Mops: walk through the scanner", 58),
-    pkLine("button-go-ship", "button", "GO · ship", "pending", PK_WALK + "58; story pass 53-61 (KEEP, pending)"),
-    pkPend("bot-tool", "robot", "HAND OVER YOUR TOOL.", 58, "NEW", 3),
-    pkPend("mops-attached", "mops", "It's attached.", 58, "NEW", 3),
-    pkLine("bot-beard-mop", "robot", "A BEARD IS NOT A MOP.", "pending", PK_SP(58, "KEEP: from 44b"), 3),
+    pkLine("button-go-ship", "button", "GO · ship", "removed", "Brian 2026-11-28, round 9 fix 81: \"It doesn't make sense that you need to press go ship here. You should just be able to walk through the scanner and not have anything else happen.\" (he walks into the arch; was: " + PK_WALK + "58)"),
+    pkLine("bot-tool", "robot", "HAND OVER YOUR TOOL.", "removed", "Brian 2026-11-28, round 9 fix 82: \"it doesn't make sense to say, hand me your tool, and then say a beard is not a mop.\" (was: " + PK_SP(58, "NEW") + ")"),
+    pkLine("mops-attached", "mops", "It's attached.", "removed", "Brian 2026-11-28, round 9 fix 82: \"it doesn't make sense to say, hand me your tool, and then say a beard is not a mop.\" (was: " + PK_SP(58, "NEW") + ")"),
+    pkLine("bot-beard-mop", "robot", "A BEARD IS NOT A MOP.", "removed", "Brian 2026-11-28, round 9 fix 82: \"it doesn't make sense to say, hand me your tool, and then say a beard is not a mop.\" (here only; 44b keeps it in escape-lines.js)"),
     pkPend("scan-goat", "scanner", "GOAT. PROCEED.", 58, "NEW (ear icon)"),
+    pkLine("bot-company-equipment", "robot", "WE WILL NOTE THAT YOU ARE STEALING COMPANY EQUIPMENT.", "approved", "Brian 2026-11-28, round 9 fix 82, his words: \"we will note that you are stealing company equipment\""),
+    pkLine("mops-beard-not-equipment", "mops", "My beard is not company equipment.", "approved", "Brian 2026-11-28, round 9 fix 82, his words: \"or my beard is not company equipment.\""),
     pkNew("switch-board-sq", "switch", "Mops is through. Squatch's turn.", 58, "the reason on the switch card"),
     pkLine("chip-board", "chip", "Squatch: walk through the scanner", "in-game", "src/game/12-ch1-redesign.js chips Q9 (KEEP: the goal line if stuck)"),
     pkLine("button-board", "button", "BOARD · scanner", "in-game", "src/game/14-ch1-day2.js (BOARD · scanner)"),

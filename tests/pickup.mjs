@@ -249,8 +249,8 @@ g.check("55 (r6 5:33): the idea said at home, no thought pictures", [W["sq-hair-
 g.check("56: SNIP · beard as Mops; the dress-up's big button puts on the beard, the horns, the jacket; BLEAT · Mops three times", ["SNIP · beard", "PUT ON · beard", "PUT ON · horns", "PUT ON · jacket", "BLEAT · Mops"].every((a) => run.acts.includes(a)) && run.acts.filter((a) => a === "BLEAT · Mops").length === 3, run.acts);
 g.check("56: \"More bleat. Less roar.\" answers his roar; the mirror: \"Two goats.\"", [W["sq-bleat-1"], W["mops-less-roar"], W["sq-cant-bleat"], W["mops-goat-today"], W["mops-close-enough"], W["mops-two-goats"], W["mops-not-one"]].every((w) => run.said.includes(w)));
 g.check("57: the last walk through the hall and the hallway in costume", run.seen.lastwalk && run.costume === true, run.seen.lastwalk);
-g.check("58: PICK UP · box, the robot's \"TWO GOATS?\", BLEAT · robot, GO · ship as Mops, BOARD · scanner, PRESS · beard, CLIMB · ramp", ["PICK UP · box", "BLEAT · robot", "GO · ship", "BOARD · scanner", "PRESS · beard", "CLIMB · ramp"].every((a) => run.acts.includes(a)) && run.said.includes(W["bot-two-goats"]), run.acts);
-g.check("58: \"It's attached.\", \"GOAT. PROCEED.\", then the scanner in three bubbles", [W["mops-attached"], W["scan-goat"], W["scan-hair-58"], W["scan-probably"], W["scan-proceed"], W["sq-weent"]].every((w) => run.said.includes(w)));
+g.check("58: PICK UP · box, the robot's \"TWO GOATS?\", BLEAT · robot, BOARD · scanner, PRESS · beard, CLIMB · ramp", ["PICK UP · box", "BLEAT · robot", "BOARD · scanner", "PRESS · beard", "CLIMB · ramp"].every((a) => run.acts.includes(a)) && run.said.includes(W["bot-two-goats"]), run.acts);
+g.check("58 (fixes 81, 82): Mops walks into the arch (no GO · ship): \"GOAT. PROCEED.\", the robot's \"WE WILL NOTE...\", his \"My beard is not company equipment.\"; none of the removed lines; then the scanner in three bubbles", run.acts.includes("WALK · pk-go-ship") && !run.acts.includes("GO · ship") && [W["scan-goat"], W["bot-company-equipment"], W["mops-beard-not-equipment"], W["scan-hair-58"], W["scan-probably"], W["scan-proceed"], W["sq-weent"]].every((w) => run.said.includes(w)) && run.said.indexOf(W["scan-goat"]) < run.said.indexOf(W["bot-company-equipment"]) && !["HAND OVER YOUR TOOL.", "It's attached.", "A BEARD IS NOT A MOP."].some((w) => run.said.includes(w)), run.acts);
 g.check("59: Isfred's five lines, word for word, then \"Later that evening...\"", ["isfred-photo", "bot-not-here", "isfred-not-here", "bot-replaced-shipment", "isfred-tapes", "card-later"].every((id) => run.said.includes(W[id])));
 g.check("60 (#123, #130): one tape: PLAY · tape, \"My best worker.\", ZOOM · in; \"That is not a goat.\" / \"A Wookiee!\"; no NEXT, no star", ["PLAY · tape", "ZOOM · in"].every((a) => run.acts.includes(a)) && !run.acts.includes("NEXT · tape") && [W["isfred-best"], W["isfred-not-goat"], W["isfred-wookiee"], W["isfred-ship"]].every((w) => run.said.includes(w)) && !run.allSaid.some((w) => /Star Ganitor|STARS DO NOT/.test(w)), run.acts);
 g.check("58 (r6 7:46): the beard slips off in the room, no close-up", run.slipSeen === true && !run.slipCu, { slip: run.slipSeen, cu: run.slipCu });
@@ -262,7 +262,7 @@ g.check("the end of Chapter 1: the tally card", run.tally === true, run.end);
 // (escape-lines.js), a switch card, or the chapter's own end; nothing else is said
 {
   const { ESCAPE_LINES } = await import(M("escape-lines.js"));
-  const known = [...PICKUP_LINES, ...ESCAPE_LINES].map((l) => l.text);
+  const known = [...PICKUP_LINES.filter((l) => l.status !== "removed"), ...ESCAPE_LINES].map((l) => l.text);
   const stray = run.allSaid.filter((s) => !known.some((t) => t === s || t.includes(s)) && !/^You are (MOPS|SQUATCH) now/.test(s) && !/^LOCKUP|Chapter|Never caught/.test(s));
   g.check("every line shown comes from the lines files (no words made up in the code)", stray.length === 0, stray);
 }
@@ -357,6 +357,18 @@ const more = await page2.evaluate(() => {
   take && take.f();
   for (let i = 0; i < 40; i++) ((n.cur && ((n.bt = 1), ss.opTap())), tick(0.1));
   Object.assign(out.photo, { kept: S().kept, after: S().step, cuAfter: S().cu });
+  // 58 (fix 81): as Mops at the arch there is no button; his feet inside the arch start the scan
+  ((n.q = []), (n.cur = null), B.jump("goship"));
+  for (let i = 0; i < 4; i++) tick();
+  const offer0 = ss.offerNow();
+  out.walkIn = { button: !!(offer0 && offer0.f), stepBefore: S().step };
+  for (let i = 0; i < 6; i++) tick();
+  out.walkIn.still = S().step;
+  n.mo.x = B.place.PK_BAY.rampFoot.x;
+  n.mo.y = B.place.PK_BAY.rampFoot.y;
+  tick();
+  tick();
+  out.walkIn.after = S().step;
   // the chapter reset forgets pickup day
   window.SSQ.engine().resetChapter();
   out.reset = n.ch1Pickup === null;
@@ -367,6 +379,7 @@ g.check("↺ in a step he does not control goes back to the last step he did", m
 g.check("55: a robot that sees him shows \"?\" first, then the FUR alarm and a guard (no music: the alarm is on)", more.alarm.registered === "?" && more.alarm.guard && more.alarm.alarmOn, more.alarm);
 g.check("57: a guest's cone on him in costume shows \"?\"; BLEAT · guest pops it; too long without a bleat and the beard slips, PRESS · beard", more.cone.seen && more.cone.bleat && more.cone.popped && more.cone.slipped && more.cone.press, more.cone);
 g.check("57 (G, #128): LIFT · photo first (no TAKE before it), the drawing close; TAKE · drawing; back to the walk", more.photo.lift === "LIFT · photo" && !more.photo.takeFirst && more.photo.cu === "crayon" && more.photo.take === "TAKE · drawing" && more.photo.kept === true && more.photo.after === "lastwalk" && more.photo.cuAfter === "", more.photo);
+g.check("58 (fix 81): at the arch as Mops no button shows; nothing happens until his feet are inside it, then the scan starts", more.walkIn.stepBefore === "goship" && !more.walkIn.button && more.walkIn.still === "goship" && more.walkIn.after === "claw", more.walkIn);
 g.check("the chapter reset forgets pickup day", more.reset);
 g.check("no page errors", errors.length === 0, errors);
 console.log(JSON.stringify({ acts: run.acts, end: run.end }));

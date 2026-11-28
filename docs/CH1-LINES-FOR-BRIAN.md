@@ -658,3 +658,7 @@ Beats 53 to 61, in `src/modules/pickup-lines.js`. Every new line here is his own
 | Fix | Where | Who | Words | Status |
 | --- | --- | --- | --- | --- |
 | 72 | The mail room, right after the stamp's "ARS CAKES. LOADING." | Another robot | ARS CAKES SOUNDS GROSS. | Approved ("one of the other robot janitors should say, ours cakes sounds gross.") |
+| 81 | The scanner, as Mops (he walks in; the scan starts by itself) | Button | GO · ship | Removed ("You should just be able to walk through the scanner and not have anything else happen.") |
+| 82 | The scanner, right after "GOAT. PROCEED." | Robot | WE WILL NOTE THAT YOU ARE STEALING COMPANY EQUIPMENT. | Approved (his words) |
+| 82 | The scanner, then he walks on | Mops | My beard is not company equipment. | Approved ("or my beard is not company equipment.") |
+| 82 | (was, at the scanner) | Robot / Mops / Robot | HAND OVER YOUR TOOL. / It's attached. / A BEARD IS NOT A MOP. | Removed here; "A BEARD IS NOT A MOP." stays in 44b |
