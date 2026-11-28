@@ -132,6 +132,8 @@ Half one is P1 to P5 (peek to dress-up), built first. Half two is P6 to P8. The 
 | 118 | P9b. FIB: after Mops holds it up (no hearts) and says line 57 | ...I'm sorry I fibbed. | sq | two | needs your yes | Brian, story pass 28-52, E2/E4 |
 | 119 | P9b. Both paths meet here; then lines 41, 58, 42 and the rest of the talk as built | You never have to hide from me. | mops | two | needs your yes | Brian, story pass 28-52, E2/E4 |
 | 120 | P6. Action button at a costume piece (not the hat) that fell in the hall and lies glowing on the floor | PICK UP · piece | button | two | needs your yes | Brian 2026-11-28 (the hat he could not pick up; a label for any fallen piece) |
+| 121 | P6. The dance: after a routine at top speed, under the buttons | That's as fast as it goes! Keep dancing for fun. | button | two | approved | Brian 2026-11-28, Snack Quest Chat, his pick B1 |
+| 122 | P6. The dance: the green button after a routine at top speed (it starts another top-speed routine) | Keep dancing | button | two | approved | Brian 2026-11-28, Snack Quest Chat, his pick B1 |
 
 Lines that need your yes: 25, 78, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120 (32 lines). Lines 91 to 119 are the story pass 28-52, section E2 (Mops cleans the hall, and truth or fib at home), new on 2026-11-26. Your "Yes to all" (2026-11-24) covered the other 31; line 25, the band's name tag "Croc Boys", was added after it; line 78 changed "under your bed" to "on your bed" (2026-11-26) after your answer that he lays the flyer on top of the bed.
 

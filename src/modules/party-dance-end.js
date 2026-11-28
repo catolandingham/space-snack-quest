@@ -8,6 +8,7 @@
 import { partyLine } from "./party-lines.js";
 import { rr, words, INK } from "./party-art.js";
 import { danceBand, SPEED_LINES } from "./party-dance.js";
+import { bigWords } from "./dance-words.js";
 
 // How tall a button is, and the gap between them (a 44-pixel target or more).
 const BH = 54,
@@ -37,10 +38,19 @@ export function danceEndAt(w, h, x, y) {
   const b = danceEndButtons(w, h).find((q) => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h);
   return b ? b.id : "";
 }
-/** The green button's words: the next speed's word (Brian 2026-11-26, #45), the fastest's at top speed. */
-export const againWords = (level) => partyLine(SPEED_LINES[Math.min(SPEED_LINES.length - 1, (level || 0) + 1)]);
+const TOP = SPEED_LINES.length - 1;
+/** The green button's words: the next speed's word (Brian 2026-11-26, #45); after top speed (Brian 2026-11-28, B1) "Keep dancing". */
+export const againWords = (level) => ((level || 0) >= TOP ? partyLine("dance-keep") : partyLine(SPEED_LINES[(level || 0) + 1]));
+/** After a top-speed routine: "That's as fast as it goes!" and "Keep dancing for fun." as two lines (Brian 2026-11-28, B1). */
+export const topLines = (level) => ((level || 0) >= TOP ? partyLine("dance-top-line").split(/(?<=!) /) : []);
 /** Draws the two buttons (`pressed`: the one a finger is on, drawn pushed in). `level` is the speed just danced. */
 export function drawDanceEnd(ctx, w, h, pressed = "", level = 0) {
+  const bs = danceEndButtons(w, h),
+    under = Math.max(...bs.map((b) => b.y + b.h));
+  const tl = topLines(level);
+  // (on a dark panel: it sits over the band's heads on a phone)
+  tl.length && rr(ctx, w / 2 - Math.min(w - 24, 320) / 2, under + 6, Math.min(w - 24, 320), 52, 16, "rgba(30,36,48,0.82)");
+  tl.forEach((t, i) => bigWords(ctx, t, w / 2, under + 20 + i * 22, 18, "#ffffff"));
   for (const b of danceEndButtons(w, h)) {
     const main = b.id === "again",
       down = pressed === b.id ? 2 : 0;

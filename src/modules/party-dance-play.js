@@ -8,6 +8,7 @@
 import { tickDance, danceTap, dancePays, danceAgain, spotNow, spotOnScreen, ringLeft, ringRadius } from "./party-dance.js";
 import { danceEndAt, danceEndButtons } from "./party-dance-end.js";
 import { fullScreenOpen } from "./fullscreen.js";
+import { flyStars, startShown, tickStars } from "./party-dance-stars.js";
 
 // What each thing that can happen sounds like.
 const SOUNDS = Object.freeze({ hit: ["robot"], wrong: ["uhoh"], slow: ["uhoh"], perfect: ["cheer", "sparkle"], round: ["clap"], over: ["pop"] });
@@ -22,8 +23,9 @@ function settle(p, ev, h) {
     if (!stars) continue;
     h.E().addStars(stars);
     // shown where it happens: "+5" by the spot he just hit, the bonus over his head
-    if (what === "hit") d.fx[d.fx.length - 1].stars = stars;
-    else d.fx.push({ kind: "bonus", t: -0.25, stars });
+    // Brian 2026-11-28 (B1): each "+N" flies up into the star count and the count ticks up as it lands
+    if (what === "hit") ((d.fx[d.fx.length - 1].stars = stars), flyStars(d, "hit", d.fx[d.fx.length - 1].spot, stars));
+    else (d.fx.push({ kind: "bonus", t: -0.25, stars }), flyStars(d, "bonus", 0, stars));
   }
 }
 /**
@@ -34,7 +36,9 @@ function settle(p, ev, h) {
 export function danceFrame(p, dt, h) {
   const d = p.dance;
   if (!d) return;
+  startShown(d);
   settle(p, tickDance(d, dt), h);
+  tickStars(d, dt);
   const view = fullScreenOpen(),
     spot = spotNow(d),
     size = view ? view.size() : { w: 375, h: 812 },
@@ -49,6 +53,7 @@ export function danceFrame(p, dt, h) {
 export function danceTouch(p, x, y, size, h) {
   const d = p.dance;
   if (!d) return "";
+  startShown(d);
   if (d.over) {
     const b = danceEndAt(size.w, size.h, x, y);
     if (b === "again") (danceAgain(d), (p.danceLevel = d.level), h.sound.one("cheer"));

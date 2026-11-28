@@ -360,7 +360,7 @@ const still = (page, name) => page.screenshot({ path: join(OUT, name + ".png") }
   g.check("the third speed: the ring closes after 1.9 seconds", s.d.level === 2 && Math.abs(took3 - 1.9) <= 2 / 60, [s.d.level, took3]);
   const words = new Set();
   for (let i = 0; i < 20; i++) (await run(page, 0.1), (await st(page)).texts.forEach((t) => words.add(t.text)));
-  g.check("while he dances it draws no words, only the numbers of stars", [...words].every((t) => /^\+\d+$/.test(t)), [...words]);
+  g.check("while he dances it draws no words, only the numbers of stars", [...words].every((t) => /^(\+|★ )\d+$/.test(t)), [...words]);
 
   // ---------- "Back to the party", and the speed is kept ----------
   await runUntil(page, "(d) => d.over", 40);
