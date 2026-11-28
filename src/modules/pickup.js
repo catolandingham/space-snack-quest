@@ -1539,6 +1539,11 @@ export function createPickup(bridge) {
     l.crateStops = (l.crateStops || 0) + 1;
     return true;
   }
+  // The hold's crate's floor (drawPkCrate at PK_HOLD.crate, k 1.1 as drawHoldNow draws it): its pallet's width.
+  function holdCrateFoot() {
+    const half = (PK_CRATE.w / 2 + 4) * 1.1;
+    return { id: "hold crate", x0: PK_HOLD.crate.x - half, x1: PK_HOLD.crate.x + half, y0: PK_HOLD.crate.y - 22, y1: PK_HOLD.crate.y + 2 };
+  }
   function pushedCrate() {
     const m = E().pos("mops");
     return pushedCrateAt(m.x, m.y, m.f || 1);
@@ -2220,7 +2225,8 @@ export function createPickup(bridge) {
       if (r === "hall" && walking(l)) return [...LUNCH_SOLIDS.map((b) => ({ ...b })), ...(l.step === "home" ? [] : PK_HALL.guests.map((g) => ({ x0: g.x - 25, x1: g.x + 25, y0: g.y - 14, y1: g.y + 8, person: 1 })))];
       // (the ship's hold is drawn in the bay's room: none of the bay's things are there; and while he boards, up
       // through the scanner onto the ramp, the walkway is the way he goes, not a thing to keep off)
-      if (r === "hangar" && l.place === "hold") return [];
+      // (round 9, group B, from a play review: in the hold their crate is solid, its drawn base, drawHoldNow's k 1.1)
+      if (r === "hangar" && l.place === "hold") return [holdCrateFoot()];
       if (r === "hangar") {
         const ramp = PK_ON_RAMP.includes(l.step),
           row = Object.entries(l.things || {})

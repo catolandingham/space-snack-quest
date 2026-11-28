@@ -133,7 +133,8 @@ const report = await page.evaluate(async (chips) => {
     "Squatch: walk to the ship": { pk: "lastwalk", walk: true, look: [916, 400] },
     "Squatch: pick up the box": { pk: "pickbox", thing: true },
     "Squatch: walk to the scanner": { pk: "toscan", walk: true, look: [466, 310] },
-    "Squatch: walk through the scanner": { pk: "board", thing: true },
+    // (round 9, fixes 81 and 83: a walk into the arch, the arch outlined; walking in starts the scan)
+    "Squatch: walk through the scanner": { pk: "board", walk: true, look: [466, 360] },
     "Squatch: open this week's box": { pk: "cake", thing: true },
     "Squatch: hide in the crate": { pk: "hide", thing: true },
   };

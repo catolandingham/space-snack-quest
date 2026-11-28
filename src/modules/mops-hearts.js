@@ -35,7 +35,7 @@ export function firstSightHearts(age) {
  * Every heart moment in the chapter is listed here, so a change is one word.
  */
 export const STORY_HEARTS = Object.freeze({
-  "pk-empty": true, // 53, "It was empty before you."
+  "pk-empty": false, // 53, "It was empty before you." (removed in round 9, fix 69: the walls stay up)
   "pk-take-beard": true, // 56 (round 9, fix 79), "Take it. You need it more." (one heart; Squatch hugs him)
   "pk-going": true, // 61, "Then that's where we're going." (Mops chooses Squatch)
   "pk-with-me": true, // 61, "He's with me."

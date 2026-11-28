@@ -3,27 +3,29 @@
 
 | Lines | Heading |
 | --- | --- |
-| 28–34 | # Chapter 1 lines for Brian |
-| 35–138 | ## Loading bay (beats 28 to 36, and 36b), 2026-11-26 rebuild (branch feat/ch1-loading-bay, not merged) |
-| 139–191 | ## Round 7: night one, the Mop-Off, the plan, the vent desk and the office (2026-11-27, branch feat/ch1-r7-bay, not merged) |
-| 192–201 | ## Home morning (beats 22 to 24), 2026-11-26 round D (branch feat/ch1-day2-morning, not merged) |
-| 202–214 | ## Bedtime story (beat 21), 2026-11-26 (branch feat/ch1-bedtime-story, not merged) |
-| 215–231 | ## Lunch sneak and Ganitor, 2026-11-26 (branch feat/ch1-lunch-sneak, not merged) |
-| 232–247 | ## Calendar revision, Nov 16 (PR 58, not live) |
-| 248–255 | ## Earlier chapter lines |
-| 256–270 | ## Goal chips |
-| 271–354 | ## What people say |
-| 355–366 | ## The snack's name (2026-11-26, question 86) |
-| 367–380 | ## Words painted on things |
-| 381–404 | ## Buttons |
-| 405–491 | ## Day 2 onward (beats 22–61), pending |
-| 492–499 | ## Ball hiding |
-| 500–507 | ## Off-screen lines, for Brian (playtest 12) |
-| 508–517 | ## Homework desk, approved Nov 16 |
-| 518–556 | ## Questions still open |
-| 557–594 | ## After the party: the cleanup and truth or fib (story pass 28-52, E2), pending |
-| 595–614 | ## Bedtime additions and the chart over his bed (story pass 28-52, E4), pending |
-| 615–640 | ## Day 1 stand-ins, pending |
+| 30–36 | # Chapter 1 lines for Brian |
+| 37–140 | ## Loading bay (beats 28 to 36, and 36b), 2026-11-26 rebuild (branch feat/ch1-loading-bay, not merged) |
+| 141–193 | ## Round 7: night one, the Mop-Off, the plan, the vent desk and the office (2026-11-27, branch feat/ch1-r7-bay, not merged) |
+| 194–203 | ## Home morning (beats 22 to 24), 2026-11-26 round D (branch feat/ch1-day2-morning, not merged) |
+| 204–216 | ## Bedtime story (beat 21), 2026-11-26 (branch feat/ch1-bedtime-story, not merged) |
+| 217–233 | ## Lunch sneak and Ganitor, 2026-11-26 (branch feat/ch1-lunch-sneak, not merged) |
+| 234–249 | ## Calendar revision, Nov 16 (PR 58, not live) |
+| 250–257 | ## Earlier chapter lines |
+| 258–272 | ## Goal chips |
+| 273–356 | ## What people say |
+| 357–368 | ## The snack's name (2026-11-26, question 86) |
+| 369–382 | ## Words painted on things |
+| 383–406 | ## Buttons |
+| 407–493 | ## Day 2 onward (beats 22–61), pending |
+| 494–501 | ## Ball hiding |
+| 502–509 | ## Off-screen lines, for Brian (playtest 12) |
+| 510–519 | ## Homework desk, approved Nov 16 |
+| 520–558 | ## Questions still open |
+| 559–596 | ## After the party: the cleanup and truth or fib (story pass 28-52, E2), pending |
+| 597–616 | ## Bedtime additions and the chart over his bed (story pass 28-52, E4), pending |
+| 617–642 | ## Day 1 stand-ins, pending |
+| 643–655 | ## Round 9, fixes 42 and 45 (Brian 2026-11-28, Snack Quest Chat), all approved |
+| 656–674 | ## Round 9, Group B: pickup day and the vent room (Brian 2026-11-28, Snack Quest Chat) |
 <!-- /section-index -->
 # Chapter 1 lines for Brian
 

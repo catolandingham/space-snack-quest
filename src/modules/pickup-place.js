@@ -41,8 +41,8 @@ export const PK_HOME = Object.freeze({
   bucketPatch: Object.freeze({ x0: 520, y0: 440, x1: 612, y1: 580 }), // the bucket drawn over the painted one, handle and wheels included
   // his snack bag from the snack bar (beat 52), on the floor by the crate bed until he packs it (a Chapter 2 plant)
   snackBag: Object.freeze({ x0: 392, y0: 500, x1: 438, y1: 548 }),
-  // the things on the walls (layers on the locked picture: his crayon chart of cake kinds, the Mars Cakes brochure from
-  // beat 38); they stay up on pickup day (round 9, fix 69)
+  // the things on the walls (layers on the locked picture: his crayon chart of cake kinds, the brochure from beat 38);
+  // they stay up on pickup day (round 9, fix 69)
   walls: Object.freeze([
     // the chart over his bed (cake-chart.js CAKE_CHART, the home picture's layer, in game positions)
     Object.freeze({ id: "chart", box: Object.freeze({ x0: 194, y0: 228, x1: 346, y1: 321 }), at: Object.freeze({ x: 270, y: 470 }) }),

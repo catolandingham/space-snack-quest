@@ -290,7 +290,7 @@ g.check("55 (fix 71): KNOCK · crate only once the robot is out of the mail room
 g.check("55 (#118): SPILL · bucket by the floor vent: \"SPILL. CLEANING EVERY CORNER.\"; the robot cleans round the puddle, out of the mail room", run.acts.includes("SPILL · bucket") && run.said.includes(W["bot-spill"]) && run.cleaning.phase === "clean" && run.cleaning.x < 400 && run.cleaning.spill, run.cleaning);
 g.check("55: CLIMB OUT · crate; ROLL · ball offered where he stands; HIDE · mailbox, his eyes in its slot (he stays in the mail room)", run.acts.includes("CLIMB OUT · crate") && run.ballOffered && run.acts.includes("HIDE · mailbox") && run.hidAt.x > 700, run.hidAt);
 g.check("55 (D; fix 73): the held moment: the stamp read as written, \"ONE BOX. ONE BUCKET.\", then \"NO FUR. PROCEED.\" (no \"HAIR. PROCEED.\"), up the ramp", [W["bot-ars-loading"], W["bot-one-box"], W["scan-no-fur"]].every((w) => run.said.includes(w)) && run.said.lastIndexOf(W["scan-no-fur"]) > run.said.indexOf(W["bot-one-box"]) && !run.said.includes("HAIR. PROCEED.") && W["bot-ars-loading"] === FAMILY.FADED + ". LOADING." && run.his === "ship", { his: run.his });
-g.check("55 (fix 72): after the stamp's \"LOADING.\", another robot: \"ARS CAKES SOUNDS GROSS.\", its bubble over that robot", run.said.indexOf(W["robot-ars-gross"]) === run.said.indexOf(W["bot-ars-loading"]) + 1 && W["robot-ars-gross"] === FAMILY.FADED + " SOUNDS GROSS." && run.grossBy && run.grossBy !== "new0", { by: run.grossBy });
+g.check("55 (fix 72): after the stamp's \"LOADING.\", another robot says the stamp \"SOUNDS GROSS.\", its bubble over that robot", run.said.indexOf(W["robot-ars-gross"]) === run.said.indexOf(W["bot-ars-loading"]) + 1 && W["robot-ars-gross"] === FAMILY.FADED + " SOUNDS GROSS." && run.grossBy && run.grossBy !== "new0", { by: run.grossBy });
 g.check("55 (fix 73): the idea in three lines, \"They open every crate now.\" / \"But goats walk right through.\" / \"So make me a goat.\"; none of the hair lines", [W["sq-open-every"], W["mops-goats-through"], W["sq-make-goat"]].every((w) => run.said.includes(w)) && run.said.indexOf(W["sq-open-every"]) + 2 === run.said.indexOf(W["sq-make-goat"]) && ![W["sq-hair-through"], W["sq-they-looked"], W["mops-need-goat"]].some((w) => run.said.includes(w)), run.end);
 g.check("56 (fix 79): no SNIP button in the playthrough; \"Take it. You need it more.\" is said", !run.acts.includes("SNIP · beard") && run.said.includes(W["mops-take-beard"]));
 g.check("56: the dress-up's big button puts on the beard, the horns, the jacket; BLEAT · Mops three times", ["PUT ON · beard", "PUT ON · horns", "PUT ON · jacket", "BLEAT · Mops"].every((a) => run.acts.includes(a)) && run.acts.filter((a) => a === "BLEAT · Mops").length === 3, run.acts);
@@ -453,6 +453,15 @@ const more = await page2.evaluate(() => {
     tick(0.1);
   }
   out.snipAfter = S().step;
+  // 61 (round 9, group B, from a play review): in the cargo hold the crate is solid; walking at it from the left stops
+  // at its side
+  ((n.q = []), (n.cur = null), B.jump("cake"));
+  for (let i = 0; i < 4; i++) tick();
+  {
+    const C = B.place.PK_HOLD ? B.place.PK_HOLD.crate : null;
+    const solids = window.SSQ.engine().roomSolids ? window.SSQ.engine().roomSolids() : [];
+    out.hold = { place: S().place, crateSolid: solids.some((b) => b && b.id === "hold crate"), C };
+  }
   // the chapter reset forgets pickup day
   window.SSQ.engine().resetChapter();
   out.reset = n.ch1Pickup === null;
@@ -471,6 +480,7 @@ g.check("58 (fix 83): the loose corner left too long (no close-up) ends in the o
   g.check("59 (NEW, group B): the office bubbles sit over each speaker, above the head (Isfred at 430, the robot at 280)", o.room === "office" && o.isfred.x === 430 && o.robot.x === 280 && o.isfred.y < head && o.robot.y < head && o.isfred.y > head - 60, o);
 }
 g.check("56 (fix 79): the snip plays in the room (no close-up, Squatch stays the player): the stroke drawn, turned away, the long beard held out with \"Take it. You need it more.\", then the hug, then the dress-up talk", more.snip.length > 10 && more.snip.every((q) => q.cu === "" && q.driving === "") && more.snip.some((q) => q.step === "stroke" && q.drawn) && more.snip.some((q) => q.held && q.said === "Take it. You need it more.") && more.snip.some((q) => q.hug) && ["dresstalk", "dress"].includes(more.snipAfter), { n: more.snip.length, after: more.snipAfter, sample: more.snip.filter((q, i) => i % 8 === 0) });
+g.check("61 (group B, play review): in the cargo hold their crate is solid (its drawn base)", more.hold.place === "hold" && more.hold.crateSolid, more.hold);
 g.check("the chapter reset forgets pickup day", more.reset);
 g.check("no page errors", errors.length === 0, errors);
 console.log(JSON.stringify({ acts: run.acts, end: run.end }));
