@@ -16,21 +16,17 @@
  *        ("NO FUR. PROCEED."), tells Mops "UPGRADE INSTALLED." / "WE CHECK EVERY CORNER NOW." / "AND EVERY CRATE."
  *        ("...I told them to check the corners."); two passengers board; the old robots load at the ramp; the robot
  *        opens the first crate and looks in ("They LOOK inside now."), then scans it and sends it up the ramp.
- *   55   the player is Mops: KNOCK · crate ("Squatch! Get out." / "They're opening the crates."), he takes the bucket off
- *        the top, walks out into the bay to the floor vent, SPILL · bucket: "SPILL. CLEANING EVERY CORNER.", the robot
- *        leaves the mail room to clean round it; Squatch: CLIMB OUT · crate, HIDE · mailbox (Brian's #118 B; or ROLL · ball; the robots'
- *        cones and the one capture rule if he wanders into the bay); from the mailbox's slot he watches the robot come
- *        back and read the stamp as it is (the family stamp without its first letter, then "LOADING."), the lid opened at the scanner ("ONE BOX. ONE BUCKET."), "HAIR. PROCEED.", up the
- *        ramp; he walks home (Mops behind him); at home the idea in words: "The hair got through." / "But they
- *        LOOKED." / "Then you need hair... and you need to look like a goat." / "So make me a goat."
- *   56   the player is Mops: SNIP · beard, close (his GANITOR tag at the edge); Squatch: the dress-up (beard under his
- *        chin, horns, the spare plain blue jacket: tap a piece, tap him; "Disguised enough"); BLEAT · Mops three times
- *        (a roar, closer, a bleat), "More bleat. Less roar.", "I can't bleat. I'm a Sasquatch." / "Today you're a
- *        goat."; the mirror inside the wardrobe door: "Two goats."
- *   57   the last walk out the front way: the hall's guests and the costume's rule (a dashed cone and "?", BLEAT · guest
- *        pops it; too long and the beard slips: PRESS · beard; fur in a cone too long, the LOCKUP card); LOOK · plate
- *        (optional: empty, crumbs); the hallway's PHOTO DAY door and its flash; LIFT · photo, then TAKE · drawing
- *        (optional).
+ *   55   the player is Mops: the bucket off his crate, SPILL · bucket by the floor vent ("SPILL. CLEANING EVERY CORNER."),
+ *        KNOCK · crate once the robot is out cleaning ("Squatch! Get out." / "They're opening the crates."), and he steps
+ *        out of the mail room; Squatch: CLIMB OUT · crate, HIDE · mailbox (or ROLL · ball); from its slot he watches his
+ *        crate read ("ARS CAKES. LOADING.", "ARS CAKES SOUNDS GROSS."), opened, scanned and sent up the ramp. Round 9,
+ *        fixes 74 and 76: Mops leads the robots to the bay's far left, and Squatch sneaks into the big wall vent past
+ *        their backs (the robots solid, their cones catch).
+ *   56   in the vent room (its locked picture): Mops comes in; "They open every crate now." / "But goats walk right
+ *        through." / "So make me a goat."; the snip with no close-up ("Take it. You need it more."); PICK UP · horns at
+ *        the TOYS box, PICK UP · jacket at Mops's caddy, the dress-up (tap a piece, tap him; "Disguised enough"); BLEAT ·
+ *        Mops three times; "Two goats." in the shiny steel panel; the optional Infinite Nerf in the TOYS box (fix 80).
+ *   57   (cut, round 9 fix 76) they leave by the big vent into the bay as two goats.
  *   58   the bay: the week's box comes down the ramp, PICK UP · box (Mops takes the mail); at the arch the robot's cone:
  *        "TWO GOATS?", BLEAT · robot; the player is Mops: GO · ship ("It's attached."), "GOAT. PROCEED."; Squatch:
  *        BOARD · scanner, the scan line down to the peeling beard, PRESS · beard, "HAIR..." "...PROBABLY." "PROCEED.";
@@ -140,7 +136,7 @@ const PK_RESTART_TO = Object.freeze({
 const PK_ROUTES = Object.freeze({ push: ROUTE_PUSH });
 const PK_WALK_CHIP = Object.freeze({ push: "chip-push" });
 // (round 9, fix 76: the vent room's steps the player controls, and their goal lines, for coming back from the Nerf)
-const PK_VENT_CHIP = Object.freeze({ horns: "chip-horns", jacket: "chip-get-jacket", ventout: "chip-last-walk" });
+const PK_VENT_CHIP = Object.freeze({ horns: "chip-horns", jacket: "chip-get-jacket", ventout: "chip-vent-out" });
 
 // His crate as it is drawn on the push (round 9, fix 70: the crate bed's look, the same in every room).
 const PK_PUSHED_LOOK = Object.freeze({ bed: true, label: true, bucket: true });
@@ -1035,7 +1031,7 @@ export function createPickup(bridge) {
     l.mirrorOn = false;
     l.trail = freshTrail();
     go("ventout");
-    control("chip-last-walk");
+    control("chip-vent-out");
   }
   // LIFT · photo (optional; round 7, #128 pick A): the crayon drawing hidden behind the crooked photo, close; then
   // TAKE · drawing takes it off the wall
@@ -1502,7 +1498,7 @@ export function createPickup(bridge) {
     // the optional Infinite Nerf in the TOYS box
     if (l.step === "tovent" && l.pose === "stand") return [{ ...walkSpot("pk-vent", "sq", ES_BAY.ventStand, ES_BAY.ventReach - 10), thing: ES_BAY.vent }, { ...hot("pk-ball", "button-ball", rollUp), extra: true }];
     if (l.place === "vent" && e.room() === "duct") {
-      const nerf = !l.nerfSeen || l.step !== "horns" ? [{ ...spot("pk-nerf", "button-pick-nerf", { x: PK_VENT.toysAt.x, y: PK_VENT.toysAt.y, r: PK_VENT.toysR }, nerfBox(), openNerf), extra: true }] : [];
+      const nerf = !l.nerfSeen ? [{ ...spot("pk-nerf", "button-pick-nerf", { x: PK_VENT.toysAt.x, y: PK_VENT.toysAt.y, r: PK_VENT.toysR }, nerfBox(), openNerf), extra: true }] : [];
       if (l.step === "horns") return [spot("pk-horns", "button-pick-horns", { x: PK_VENT.toysAt.x, y: PK_VENT.toysAt.y, r: PK_VENT.toysR }, VENT_ROOM.toys, pickHorns), ...nerf];
       if (l.step === "jacket") return [spot("pk-jacket", "button-pick-jacket", { x: PK_VENT.caddyAt.x, y: PK_VENT.caddyAt.y, r: PK_VENT.caddyR }, PK_VENT.caddy, pickJacket), ...nerf];
       if (l.step === "ventout") return [{ ...walkSpot("pk-vent-out", "sq", PK_VENT.exitAt, PK_VENT.exitR - 6), thing: VENT_ROOM.grille }, ...nerf];
@@ -1549,7 +1545,7 @@ export function createPickup(bridge) {
     }
     const door = walking(l) && doorTo(e.room(), routeOf(l)[e.room()]);
     // (fix 77: the optional drawing behind the crooked photo, on the push through the hallway)
-    const photo = l.step === "push" && e.room() === "passage" && !l.kept ? [{ ...spot("pk-lift-photo", "button-lift-photo", { x: PK_HALLWAY.crayonAt.x, y: PK_HALLWAY.crayonAt.y, r: PK_HALLWAY.crayonR }, PK_HALLWAY.crayon, liftPhoto, "mo"), extra: true }] : [];
+    const photo = l.step === "push" && e.room() === "passage" && !l.kept && !e.get("ch1Keepsake") ? [{ ...spot("pk-lift-photo", "button-lift-photo", { x: PK_HALLWAY.crayonAt.x, y: PK_HALLWAY.crayonAt.y, r: PK_HALLWAY.crayonR }, PK_HALLWAY.crayon, liftPhoto, "mo"), extra: true }] : [];
     if (door) return [walkSpot("pk-door", driving === "mops" ? "mo" : "sq", { x: (door.box.x0 + door.box.x1) / 2, y: (door.box.y0 + door.box.y1) / 2 }, 20), ...photo];
     return [];
   }
@@ -1656,7 +1652,7 @@ export function createPickup(bridge) {
       k = botK();
     // robots always show their cones
     const c = botCone(b),
-      inside = !!(L().step === "sneak" && e.get("sqPose") === "stand" && coneOnBody(c, e.pos("sq"), sqScale("hangar")));
+      inside = !!((L().step === "sneak" || L().step === "tovent") && e.get("sqPose") === "stand" && coneOnBody(c, e.pos("sq"), sqScale("hangar")));
     drawWatchCone(ctx, c, inside);
     e.noteCone({ id: c.id, ox: c.ox, oy: c.oy, a: c.a, half: c.half, len: c.len });
     e.drawRobot(ctx, b.x, b.y, false, k);
@@ -1862,7 +1858,7 @@ export function createPickup(bridge) {
     hallwayBot && crateNow && crateNow.y <= PK_HALLWAY.robot.y && hallwayBot();
     hallPush && drew.guests.push(...PK_HALL.guests.filter(inFront).map(hallGuest));
     // fix 75: the optional bonus glows soft white (white: something to notice; yellow only for what he must do)
-    if (room === "passage" && l.step === "push" && !l.kept && !l.cu) (drawNamedGlow(ctx, PK_HALLWAY.crayon, t, 6), (drew.photoGlow = true));
+    if (room === "passage" && l.step === "push" && !l.kept && !e.get("ch1Keepsake") && !l.cu) (drawNamedGlow(ctx, PK_HALLWAY.crayon, t, 6), (drew.photoGlow = true));
     // the walks: the next doorway's outline
     if (walking(l) && e.get("ctrl")) {
       const d = doorTo(room, routeOf(l)[room]);
@@ -2343,7 +2339,8 @@ export function createPickup(bridge) {
           .filter(([, th]) => th.where === "row")
           .map(([, th]) => ({ id: "row", x0: th.x - 60, x1: th.x + 60, y0: th.y - 20, y1: th.y + 8 }));
         // (round 9, fix 74, Brian: "I just walked right through": the robots are solid while he walks)
-        const robots = E().get("ctrl") && driving !== "mops" ? (l.bots || []).map((b) => ({ id: "robot " + b.id, x0: b.x - 26, x1: b.x + 26, y0: b.y - 14, y1: b.y + 8, person: 1 })) : [];
+        // (on the sneaks, 55 and 74; at 58 the robots work round the ramp and the arch and the two goats walk among them)
+        const robots = E().get("ctrl") && driving !== "mops" && (l.step === "sneak" || l.step === "tovent") ? (l.bots || []).map((b) => ({ id: "robot " + b.id, x0: b.x - 26, x1: b.x + 26, y0: b.y - 14, y1: b.y + 8, person: 1 })) : [];
         return [...BAY_SOLIDS.filter((b) => !(ramp && b.id === "walkway")).map((b) => ({ ...b })), { id: "open crate", x0: 232, x1: 370, y0: 470, y1: 509 }, ...row, ...robots];
       }
       return [];

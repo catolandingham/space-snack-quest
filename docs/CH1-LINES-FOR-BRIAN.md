@@ -677,7 +677,7 @@ Beats 53 to 61, in `src/modules/pickup-lines.js`. Every new line here is his own
 | 76 | At the TOYS box | Button | PICK UP · horns | New ("you can get like the horns from the toy box") |
 | 76 | Next | Chip | Squatch: get the spare jacket from Mops's things | New, needs your yes |
 | 76 | At Mops's cleaning caddy | Button | PICK UP · jacket | New, needs your yes |
-| 76 | After "Two goats." in the shiny panel, out by the big vent | Chip | Squatch: walk to the ship | In the game before (was the last walk's chip) |
+| 76 | After "Two goats." in the shiny panel, out by the big vent | Chip | Squatch: go out through the vent | New, needs your yes (replaces "Squatch: walk to the ship", removed) |
 | 76 | (was: the walk home, and beat 57's last walk out the front way) | Chip / Button / Guests / Squatch / Card / Button / Squatch / Squatch / Sign / Mops | Squatch: walk home with Mops / BLEAT · guest / Hi, Mops! (57), Hi... other Mops?, Aww. Two of them! / Weeee-eenn-nnttt? (57) / A guest saw Squatch in the party hall. Security caught him. / LOOK · plate / They came! / They ate it all. / PHOTO DAY / Good wall. | Removed ("let's move it to the vent") |
 | 80 | The vent room's TOYS box (optional) | Button | PICK UP · blaster | Pending |
 | 80 | The Infinite Nerf close-up | Squatch | Infinite Nerf. Maybe the greatest invention in the galaxy. | Approved ("Just say 'infinite nerf- maybe the greatest invention in the galaxy.'") |

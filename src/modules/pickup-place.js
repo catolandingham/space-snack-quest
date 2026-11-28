@@ -80,8 +80,6 @@ export const PK_CRATE = Object.freeze({ w: 150, h: 96, pallet: 14, ahead: 40 });
 
 // Walking between rooms (escape-place.js ES_DOORS): the push to the mail room, the sneak home, the last walk.
 export const ROUTE_PUSH = Object.freeze({ closet: "hall", hall: "passage", passage: "hangar" });
-export const ROUTE_SNEAK = Object.freeze({ hangar: "passage", passage: "hall", hall: "closet" });
-export const ROUTE_LAST = Object.freeze({ closet: "hall", hall: "passage", passage: "hangar" });
 
 // The party hall by day (53, 57): the guests there. Each looks round, its cone sweeping slowly (`sweep` radians either
 // side of `a`, `period` seconds a sweep). In 53 they only wave at Mops.
@@ -263,6 +261,7 @@ export const PK_VENT = Object.freeze({
   exitAt: Object.freeze({ x: 170, y: 466 }),
   exitR: 40,
   // the bay again: they come out by the big vent
-  outSq: Object.freeze({ x: 846, y: 330 }),
-  outMops: Object.freeze({ x: 780, y: 334 }),
+  // (Squatch first, on Mops's left, so Mops is never in his way as he walks off left toward the box)
+  outSq: Object.freeze({ x: 770, y: 330 }),
+  outMops: Object.freeze({ x: 850, y: 330 }),
 });

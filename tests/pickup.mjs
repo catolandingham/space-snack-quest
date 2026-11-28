@@ -9,8 +9,8 @@
  *       the hall (the guests' "Hi, Mops!") and the hallway (the robot reads the label) to the mail room;
  *   54: no slat view: his eyes in his crate; one upgraded robot's lines; the first crate opened, scanned, up the ramp;
  *   55: KNOCK · crate, SPILL · bucket by the floor vent (the robot leaves the mail room to clean); CLIMB OUT · crate;
- *       ROLL · ball is offered where he stands; HIDE · mailbox (Brian's #118 B); the held moment (the stamp read as it is, "HAIR.
- *       PROCEED."); the walk home; the idea in words at home.
+ *       ROLL · ball is offered where he stands; HIDE · mailbox (Brian's #118 B); the held moment; Mops leads the robots away;
+ *       the sneak into the big vent; the vent room (round 9, fixes 74 and 76).
  *   56 to 61: played the same way to the tally card (the snip, the dress-up's button, three bleats, the last walk, the
  *       scanner, the beard slipping off in the room, the office, the one tape, the hold, the crew's walk down the
  *       stairs and BLEAT · crew).
@@ -418,6 +418,22 @@ const more = await page2.evaluate(() => {
     for (let i = 0; i < 200; i++) tick();
     out.toToys = { at: [Math.round(n.sq.x), Math.round(n.sq.y)], reached: Math.hypot(n.sq.x - V.toysAt.x, n.sq.y - V.toysAt.y) <= V.toysR, solids: ss.solids().map((b) => b.id || "") };
   }
+  // 76: out of the big vent into the bay, a tap on the floor by the week's box walks him there (the kid-play robot's
+  // stop: Mops came out first, on his left, and stood in his way)
+  ((n.q = []), (n.cur = null), B.jump("ventout"));
+  for (let i = 0; i < 4; i++) tick();
+  {
+    const V = B.place.PK_VENT;
+    n.sq.x = V.exitAt.x;
+    n.sq.y = V.exitAt.y;
+    for (let i = 0; i < 6; i++) tick();
+    const to = { x: B.place.PK_BAY.box.x + 40, y: B.place.PK_BAY.box.y + 10 };
+    out.outBay = { room: n.room, step: S().step, from: [Math.round(n.sq.x), Math.round(n.sq.y)] };
+    ss.tapAt(to.x, to.y, true);
+    for (let i = 0; i < 400; i++) tick();
+    out.outBay.to = [Math.round(n.sq.x), Math.round(n.sq.y)];
+    out.outBay.reached = Math.hypot(n.sq.x - to.x, n.sq.y - to.y) <= 60;
+  }
   // 80: the Infinite Nerf in the TOYS box: optional (no outline), PICK UP · blaster opens its close-up (foam balls fired
   // and sucked back), Squatch's line, a tap closes it and the step he was on goes on
   ((n.q = []), (n.cur = null), B.jump("horns"));
@@ -517,14 +533,16 @@ const more = await page2.evaluate(() => {
     n.moPose = mo0;
   }
   // the chapter reset forgets pickup day
+  n.ch1Keepsake = true;
   window.SSQ.engine().resetChapter();
-  out.reset = n.ch1Pickup === null;
+  out.reset = n.ch1Pickup === null && !n.ch1Keepsake; // (the keepsake's stars too: review, 2026-11-28)
   return out;
 });
 g.check("↺ in a step he controls starts that step again, him back where it started (the label off, the costume back on the shelf, the tape at its start)", Object.entries(more.restart).every(([k, r]) => r.step === k && r.ctrl && r.back) && more.restart.label.label === false && more.restart.dress.dress === 0 && more.restart.tape.next === "play", more.restart);
 g.check("↺ in a step he does not control goes back to the last step he did", more.cut.stroke === "stroke" && more.cut.emptied === "snacks" && more.cut.watch === "push" && more.cut.held === "sneak" && more.cut.led === "tovent" && more.cut.mirror === "practice" && more.cut.climbing === "ramp" && more.cut.crewdown === "hide" && more.cut.found === "crewbleat", more.cut);
 g.check("74: on the sneak to the big vent the robots are solid, and walking into one's cone shows \"?\", then the FUR alarm and a guard", more.ventAlarm.registered === "?" && more.ventAlarm.guard && more.ventAlarm.solid, more.ventAlarm);
 g.check("76: in the vent room a tap on the TOYS box walks Squatch there from the hug", more.toToys.reached, more.toToys);
+g.check("76: out by the big vent, in the bay, a tap by the week's box walks Squatch there (Mops not in his way)", more.outBay.room === "hangar" && more.outBay.reached, more.outBay);
 g.check("80: the Infinite Nerf in the TOYS box: optional (PICK UP · blaster, no outline); its close-up fires foam balls and sucks them back; \"Infinite Nerf. Maybe the greatest invention in the galaxy.\"; a tap closes it, back to the step", more.nerf.offered === W["button-pick-nerf"] && more.nerf.extra && more.nerf.drawn && more.nerf.mark === "pk-horns" && more.nerf.cu === "nerf" && more.nerf.balls >= 1 && more.nerf.said === W["sq-infinite-nerf"] && more.nerf.after === "horns" && more.nerf.cuAfter === "" && more.nerf.ctrl, more.nerf);
 g.check("55: a robot that sees him shows \"?\" first, then the FUR alarm and a guard (no music: the alarm is on)", more.alarm.registered === "?" && more.alarm.guard && more.alarm.alarmOn, more.alarm);
 g.check("53 (fixes 75, 77): on the push through the hallway, as Mops: the photo glows soft white, LIFT · photo first (no TAKE before it), the drawing close, TAKE · drawing, bonus stars, then he carries on pushing", more.photo.glow && more.photo.lift === "LIFT · photo" && more.photo.who === "mo" && !more.photo.takeFirst && more.photo.cu === "crayon" && more.photo.take === "TAKE · drawing" && more.photo.kept === true && more.photo.after === "push" && more.photo.cuAfter === "" && more.photo.stars > 0 && more.photo.crate === "push", more.photo);

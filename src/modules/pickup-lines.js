@@ -126,6 +126,7 @@ pkLine("chip-sneak-home", "chip", "Squatch: walk home with Mops", "removed", "Br
     pkLine("button-pick-horns", "button", "PICK UP · horns", "new", "round 9 fix 76 (Brian 2026-11-28: \"you can get like the horns from the toy box\"; the coordinator's brief names PICK UP · horns)"),
     pkLine("chip-get-jacket", "chip", "Squatch: get the spare jacket from Mops's things", "new", "round 9 fix 76 (the spare plain blue jacket from Mops's cleaning things), goal words, new"),
     pkLine("button-pick-jacket", "button", "PICK UP · jacket", "new", "round 9 fix 76 (the spare jacket on Mops's cleaning caddy), new"),
+    pkLine("chip-vent-out", "chip", "Squatch: go out through the vent", "new", "round 9 fix 76 (they leave through the big wall vent into the bay as two goats), goal words, new"),
     pkLine("button-pick-nerf", "button", "PICK UP · blaster", "pending", "round 9 fix 80 (Brian 2026-11-28: \"you should be able to click on that and have it be picked up\"); the coordinator's brief: PICK UP · blaster, pending"),
     pkLine("sq-infinite-nerf", "sq", "Infinite Nerf. Maybe the greatest invention in the galaxy.", "approved", "Brian 2026-11-28, round 9 fix 80, his words: \"Just say 'infinite nerf- maybe the greatest invention in the galaxy.'\""),
     // ---- 56: the goat costume ----
@@ -154,7 +155,7 @@ pkLine("chip-sneak-home", "chip", "Squatch: walk home with Mops", "removed", "Br
     pkPend("mops-not-one", "mops", "I'm not one of a kind today.", 56, "NEW (hearts)"),
     pkPend("sq-itches", "sq", "It itches.", 56, "NEW"),
     // ---- 57: the last walk ----
-    pkNew("chip-last-walk", "chip", "Squatch: walk to the ship", 57),
+    pkLine("chip-last-walk", "chip", "Squatch: walk to the ship", "removed", "Brian 2026-11-28, round 9 fix 76: \"let's move it to the vent\" (beat 57, the last walk, goes; they leave by the big vent: chip-vent-out)"),
 pkLine("button-bleat-guest", "button", "BLEAT · guest", "removed", "Brian 2026-11-28, round 9 fix 76: \"let's move it to the vent\" (the dress-up in the vent room; beat 57, the last walk out the front way, goes)"),
     pkNew("button-press-beard", "button", "PRESS · beard", 58, "the pass names PRESS · beard"),
 pkLine("guest-hi-57", "tourist", "Hi, Mops!", "removed", "Brian 2026-11-28, round 9 fix 76: \"let's move it to the vent\" (the dress-up in the vent room; beat 57, the last walk out the front way, goes)"),
