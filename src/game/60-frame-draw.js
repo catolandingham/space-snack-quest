@@ -1217,9 +1217,6 @@
       }
       return null;
     }
-    function boxHits(a, b, gap) {
-      return a.x < b.x + b.w + gap && a.x + a.w + gap > b.x && a.y < b.y + b.h + gap && a.y + a.h + gap > b.y;
-    }
     let mq = [];
     function bq(l, o) {
       // The photo-wall heading sits at the top of the hallway. A bubble must not cover it.
@@ -1274,15 +1271,11 @@
       let close = n.cur && n.cur.over && window.SSQ && window.SSQ.beat("ch1-morning"),
         side = (window.SSQ && window.SSQ.bubbleBeside && window.SSQ.bubbleBeside(l.who)) || (close && close.closeUpBeside(l.who));
       side && ((_ = w(side.side === "left" ? side.x0 - 26 - T : side.x1 + 26, 10, c - T - 10)), ($ = w(side.y0 - 6, 24, b - R - 12)));
-      // Never cover the speaker's face. Sit above the head, or beside it if the top of the picture is full.
-      let head = ear ? null : speakerHead(l.who);
-      if (head && boxHits({ x: _, y: $ - 16, w: T, h: R + 16 }, head, 8)) {
-        let above = head.y - R - 28;
-        above >= 20
-          ? ($ = above)
-          : ((_ = head.x + head.w + 14 + T <= c - 10 ? head.x + head.w + 14 : Math.max(10, head.x - T - 14)),
-            ($ = w(head.y, 20, b - R - 12)));
-      }
+      // Close above the speaker's head, off every other head, on screen (src/modules/bubble-place.js, round 9 fix 48).
+      let head = ear ? null : speakerHead(l.who),
+        others = ["sq", "mops"].filter((k) => k !== l.who).map((k) => speakerHead(k) && { who: k, ...speakerHead(k) }).filter(Boolean),
+        at = head && window.SSQ && window.SSQ.placeBubble && window.SSQ.placeBubble({ x: _, y: $, w: T, h: R }, head, others, { w: c, h: b }, !!(spk || side));
+      at && ((_ = at.x), ($ = at.y));
       for (let CV = 0; CV < 8; CV++) {
         let NV = mq.find((ze) => _ < ze[0] + ze[2] + 6 && _ + T + 6 > ze[0] && $ < ze[1] + ze[3] + 6 && $ + R + 6 > ze[1]);
         if (!NV) break;
@@ -1298,7 +1291,7 @@
             w: T,
             h: R,
             ear,
-            head: head && { x: head.x, y: head.y, w: head.w, h: head.h },
+            head: head && { x: head.x, y: head.y, w: head.w, h: head.h }, others,
             at: performance.now(),
           }));
       let oe = l.style === "song" ? "#ffe3f1" : l.style === "whisper" ? "#f6f7fb" : "#ffffff";
