@@ -43,7 +43,7 @@ const doc = readFileSync(join(root, "docs", "CH1-LINES-FOR-BRIAN.md"), "utf8"),
 const STATUS = { pending: "Pending", decided: "Decided", approved: "Approved", "in-game": "In the game already" };
 const offTable = BAY_LINES.filter((l) => !table.split("\n").some((row) => row.includes(`| ${l.text.replace(/\|/g, "\\|")} |`) && row.trim().endsWith(`| ${STATUS[l.status]} |`)));
 g.check("every line of the lines file is in Brian's lines table, word for word, with its status", offTable.length === 0, offTable.map((l) => l.text));
-const notPending = BAY_LINES.filter((l) => /\((NEW|CHANGED)/.test(l.source || "") && l.status !== "pending");
+const notPending = BAY_LINES.filter((l) => /\((NEW|CHANGED)/.test(l.source || "") && l.status !== "pending" && !/approved: Brian/.test(l.source));
 g.check("every NEW or CHANGED line from the story pass is still pending", notPending.length === 0, notPending.map((l) => l.text));
 
 // ---------- the snack's names in one place ----------
@@ -127,7 +127,7 @@ await page.evaluate(
             const lb = window.__ss.lastBubble,
               d2 = beat.debug().drew || {};
             out.lines.push(b.text);
-            out.bubbles[b.text] = out.bubbles[b.text] || { who: b.who, name: window.SSQ.speakerName(b.who), style: b.style || "", ear: !!b.ear, box: lb ? { x: lb.x, y: lb.y, w: lb.w, h: lb.h } : null, step: st().step, ring: d2.ring || "", closeUp: d2.closeUp ? d2.closeUp.id : "", papers: st().papers ? st().papers.where : "", room: n.room, asMops: !!st().asMops, box2: st().box };
+            out.bubbles[b.text] = out.bubbles[b.text] || { who: b.who, name: window.SSQ.speakerName(b.who), style: b.style || "", ear: !!b.ear, box: lb ? { x: lb.x, y: lb.y, w: lb.w, h: lb.h } : null, step: st().step, ring: d2.ring || "", closeUp: d2.closeUp ? d2.closeUp.id : "", papers: st().papers ? st().papers.where : "", room: n.room, asMops: !!st().asMops, box2: st().box, broomUp: !!(st().robots && st().robots[1] && st().robots[1].broomUp), broom: st().robots && st().robots[1] ? st().robots[1].carry || "" : "" };
             if (b.text === "Here's the code to unlock the door.") {
               // the pen writes the code while he says so: give it the time a reader takes
               for (let i = 0; i < 60; i++) (ss.tick(0.05), ss.drawFrame());
@@ -259,6 +259,7 @@ g.check("beat 36's end goes on to the evening's photo wall (37) in the hallway, 
 g.check("in the cutscenes nobody's cone ever holds him", run.seenInCutscene.length === 0, run.seenInCutscene.slice(0, 5));
 g.check("nobody the game walks jumps more than 60 between frames", run.jumps.length === 0, run.jumps.slice(0, 5));
 g.check("only the lines file's words were said", run.lines.every((t) => WORDS.has(t)), run.lines.filter((t) => !WORDS.has(t)));
+g.check("31 (round 9, Brian 2026-11-28): Bob's \"Other way up, pal.\" is said in the broom's close-up, the broom still upside down; by Lou's line it is the right way up", B("bob-way-up") && B("bob-way-up").closeUp === "broom" && B("bob-way-up").broom === "broom" && !B("bob-way-up").broomUp && B("lou-hat") && B("lou-hat").broomUp, { bob: B("bob-way-up"), lou: B("lou-hat") });
 g.check("the workers' bubbles are named Dot, Bob and Lou", [B("dot-toaster"), B("bob-way-up"), B("lou-hat")].map((b) => b && b.name).join(",") === "Dot,Bob,Lou", [B("dot-toaster"), B("bob-way-up"), B("lou-hat")].map((b) => b && b.name));
 
 // ---------- the photo wall in the hallway, on the way to the ship ----------

@@ -157,6 +157,8 @@ export const BAY_PACE = Object.freeze({
   sign: 1.0,
   code: 1.6,
   grow: 0.4,
+  broomLook: 0.7, // (fix 31) the broom's close-up holds on it bristles-up before Bob's line
+  broomFlip: 1.0, // and after the flip, before it closes
   bite: 0.5,
   spit: 0.6,
   look: 0.6,
@@ -180,4 +182,6 @@ export const BAY_CLOSEUPS = Object.freeze({
   plant: Object.freeze({ src: Object.freeze({ x0: 176, y0: 262, x1: 366, y1: 422 }), dst: Object.freeze({ x0: 430, y0: 120, x1: 936, y1: 546 }) }),
   // beat 35: the little box's tag
   tag: Object.freeze({ src: Object.freeze({ x0: 300, y0: 380, x1: 360, y1: 420 }), dst: Object.freeze({ x0: 420, y0: 150, x1: 900, y1: 470 }) }),
+  // beat 30 (round 9, fix 31): Bob hands his broom to the middle robot; it grips it bristles-up
+  broom: Object.freeze({ src: Object.freeze({ x0: 520, y0: 420, x1: 640, y1: 560 }), dst: Object.freeze({ x0: 300, y0: 140, x1: 660, y1: 560 }) }),
 });

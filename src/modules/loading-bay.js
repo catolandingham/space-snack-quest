@@ -639,7 +639,14 @@ export function createLoadingBay(bridge) {
           e.run(() => (robot(i).f = 0)),
           e.until((dt) => moveTo(robot(i), BAY_SPOTS.robots[i].x, BAY_SPOTS.robots[i].y + 22, P.robot, dt)),
           e.run(() => ((robot(i).f = 0), (B().workers[i].f = 2), (B().workers[i].tool = ""), (robot(i).carry = TOOLS[i]), sound.morning("rustle"))),
-          ...(i === 0 ? [say("dot-toaster")] : i === 1 ? [say("bob-way-up")] : []),
+          // (round 9, fix 31, Brian 2026-11-28: "number 2, let's make it readable"; "You can do so by showing the close-up
+          // of them taking it from him and then him saying it.": close up, the robot grips it bristles-up, Bob's line,
+          // and the robot flips it)
+          ...(i === 0
+            ? [say("dot-toaster")]
+            : i === 1
+              ? [e.run(() => (B().closeUp = { id: "broom", at: e.time() })), wait(P.broomLook), say("bob-way-up"), e.run(() => ((robot(1).broomUp = true), (B().flipAt = e.time()), sound.morning("rustle"))), wait(P.broomFlip), e.run(() => (B().closeUp = null))]
+              : []),
           e.until((dt) => moveTo(robot(i), BAY_SPOTS.robots[i].x, BAY_SPOTS.robots[i].y, P.robot, dt) && ((robot(i).f = 2), true)),
         ]),
         // they walk to the ramp (left along the front, then up it) and into the ship; the arch stops Lou's fuzzy hat
@@ -1458,7 +1465,15 @@ export function createLoadingBay(bridge) {
           const h = robotHand(r.x, r.y - bob, r.f, 1, r.arm || (r.carry ? 1 : 0));
           if (i === 0 && b.papers.where === "robot0" && r.arm > 0.5) b.papers.white ? drawFormSet(ctx, h.x, h.y - 8, 16, true) : drawStuck(ctx, h.x, h.y - 8, 14, 0, 0);
           r.carry === "letter" && drawLetter(ctx, h.x, h.y - 6);
-          r.carry && r.carry !== "letter" && drawTool(ctx, r.carry, h.x, h.y, r.carry === "broom", 1);
+          if (r.carry === "broom") {
+            // (fix 31) bristles up until Bob's line; then the robot turns it the right way up
+            const fu = r.broomUp ? Math.min(1, (t - (b.flipAt == null ? t - 9 : b.flipAt)) / 0.4) : 0;
+            ctx.save();
+            ctx.translate(h.x, h.y);
+            ctx.scale(1, -Math.cos(fu * Math.PI));
+            drawTool(ctx, "broom", 0, 0, false, 1);
+            ctx.restore();
+          } else r.carry && r.carry !== "letter" && drawTool(ctx, r.carry, h.x, h.y, false, 1);
         },
       });
     });

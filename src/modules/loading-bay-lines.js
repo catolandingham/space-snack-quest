@@ -54,7 +54,7 @@ export const BAY_LINES = Object.freeze(
     { id: "isfred-thanks", who: "official", text: "Thank you for thirty years.", status: "pending", source: PASS + "30 (NEW)" },
     { id: "isfred-take-it", who: "official", text: "The robots will take it from here.", status: "pending", source: PASS + "30 (NEW)" },
     { id: "dot-toaster", who: "dot", style: "ear", text: "Thirty years. Replaced by a toaster.", status: "pending", source: PASS + "30 (NEW)" },
-    { id: "bob-way-up", who: "bob", style: "ear", text: "Other way up, pal.", status: "pending", source: PASS + "30 (NEW)" },
+    { id: "bob-way-up", who: "bob", style: "ear", text: "Other way up, pal.", status: "approved", source: PASS + "30 (NEW); approved: Brian 2026-11-28, Snack Quest Chat: \"number 2, let's make it readable\" (round 9, fix 31: said in the broom's close-up)" },
     { id: "scanner-stop", who: "scanner", style: "ear", text: "FUR. STOP.", status: "pending", source: PASS + "30 (NEW)" },
     { id: "lou-hat", who: "lou", style: "ear", text: "It's a HAT.", status: "pending", source: PASS + "30 (NEW)" },
     { id: "scanner-hair", who: "scanner", style: "ear", text: "HAIR. PROCEED.", status: "pending", source: R7(116, "r5 1:59, NEW: he takes the hat off and the arch lets his hair through") },

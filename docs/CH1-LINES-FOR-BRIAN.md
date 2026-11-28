@@ -66,7 +66,7 @@ Every word is in `src/modules/loading-bay-lines.js`, word for word from the stor
 | Isfred | Thank you for thirty years. | Beat 30 (NEW) | Pending |
 | Isfred | The robots will take it from here. | Beat 30 (NEW) | Pending |
 | Dot | Thirty years. Replaced by a toaster. | Beat 30 (NEW) | Pending |
-| Bob | Other way up, pal. | Beat 30 (NEW) | Pending |
+| Bob | Other way up, pal. | Beat 30 (NEW); round 9 fix 31: said in the broom's close-up (Brian 2026-11-28: "number 2, let's make it readable") | Approved |
 | The fur scanner arch | FUR. STOP. | Beat 30 (NEW) | Pending |
 | Lou | It's a HAT. | Beat 30 (NEW) | Pending |
 | The scanner arch (ear) | HAIR. PROCEED. | Beat 30 (round 7, r5 1:59: he takes the hat off; q 116) | Pending |
