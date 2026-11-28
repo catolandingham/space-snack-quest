@@ -46,6 +46,7 @@ import { ventPullForPicture, ventPullDrawn } from "./vent-pull.js";
 import { duckHolds } from "./duck-hold.js";
 import { catchMomentSteps, drawCatchMoment, catchMomentNow } from "./catch-moment.js";
 import { setPeopleDrawers, strokeBehindPeople } from "./drawn-bounds.js";
+import { drawLockupPicture } from "./lockup-pictures.js";
 import { peopleDrawersNow, pushOut, depthItems, addDepthSource, outOfBed } from "./room-model.js";
 import { setRoomEngine, roomWaypoint, walkerSolids, freeSpot, homeDepthItems, homeDepthDrawn, physicsNow, physicsLog, clearPhysicsLog, HOME_BASELINES, afterMove } from "./room-model.js";
 
@@ -341,6 +342,10 @@ export function createBridge() {
     },
     drawCatch(ctx) {
       drawCatchMoment(ctx, engine);
+    },
+    /** The LOCKUP card's rotating picture and saying (lockup-pictures.js, round 9). */
+    drawLockup(ctx, card, sq) {
+      return drawLockupPicture(ctx, card, sq);
     },
     /** Tests: the catch moment up now, or null. */
     catchMomentNow,
