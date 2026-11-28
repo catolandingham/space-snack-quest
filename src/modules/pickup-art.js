@@ -830,74 +830,8 @@ export function drawDressCloseup(ctx, engine, st, t) {
   ctx.restore();
   return { meter: k, right };
 }
-/** The mirror on the inside of the wardrobe's open door (a layer, for Brian's yes): the two goats in it, small. */
-export function drawMirror(ctx, engine, b, t, show, snipped = false) {
-  esRect(ctx, b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0, 6);
-  esPaint(ctx, "#cfe8f7", 4);
-  if (!show) return;
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(b.x0 + 3, b.y0 + 3, b.x1 - b.x0 - 6, b.y1 - b.y0 - 6);
-  ctx.clip();
-  const mid = (b.x0 + b.x1) / 2;
-  engine.drawMopsOn(ctx, mid + 12, b.y1 - 10, 0.9, { f: -1, noBeard: snipped });
-  snipped && drawSnippedBeard(ctx, mid + 12, b.y1 - 10, 0.9, -1);
-  engine.drawSquatch(ctx, mid - 12, b.y1 - 10, 1.0, { f: 1, jacket: true, goatBeard: true, horns: true });
-  ctx.restore();
-}
 
 // ---------- 57 ----------
-/** The Guardians' plate on the snack bar (52's plate): empty now, a few crumbs. */
-export function drawPkPlate(ctx, b) {
-  const cx = (b.x0 + b.x1) / 2,
-    cy = (b.y0 + b.y1) / 2;
-  ctx.beginPath();
-  ctx.ellipse(cx, cy, (b.x1 - b.x0) / 2, (b.y1 - b.y0) / 2, 0, 0, PK_TAU);
-  esPaint(ctx, "#ffffff", 2.5);
-  for (const [dx, dy] of [
-    [-5, 1],
-    [4, -2],
-    [7, 3],
-  ]) {
-    ctx.beginPath();
-    ctx.arc(cx + dx, cy + dy, 1.6, 0, PK_TAU);
-    ctx.fillStyle = "#8b5a3c";
-    ctx.fill();
-  }
-}
-/** The empty plate, close: crumbs. */
-export function drawPlateCloseup(ctx) {
-  ctx.save();
-  ctx.fillStyle = "#c9ced8";
-  ctx.fillRect(0, 0, 960, 640);
-  ctx.beginPath();
-  ctx.ellipse(480, 330, 300, 170, 0, 0, PK_TAU);
-  esPaint(ctx, "#ffffff", 7);
-  ctx.beginPath();
-  ctx.ellipse(480, 330, 210, 110, 0, 0, PK_TAU);
-  esPaint(ctx, null, 3);
-  for (let i = 0; i < 14; i++) {
-    ctx.beginPath();
-    ctx.arc(380 + ((i * 53) % 220), 290 + ((i * 37) % 90), 5 + (i % 3) * 2, 0, PK_TAU);
-    ctx.fillStyle = "#8b5a3c";
-    ctx.fill();
-  }
-  ctx.restore();
-}
-/** The paper sign on the office door, and a camera flash blinking under the door. */
-export function drawPhotoSign(ctx, sign, under, t) {
-  esRect(ctx, sign.x0, sign.y0, sign.x1 - sign.x0, sign.y1 - sign.y0, 2);
-  esPaint(ctx, PK_PAPER, 2.5);
-  esWords(ctx, pickupWords("sign-photo"), (sign.x0 + sign.x1) / 2, (sign.y0 + sign.y1) / 2, 13, ES_INK, "center", 900);
-  const flash = t % 2.2 < 0.12;
-  if (flash) {
-    ctx.save();
-    ctx.fillStyle = "rgba(255,255,255,.95)";
-    ctx.fillRect(under.x0, under.y0, under.x1 - under.x0, under.y1 - under.y0);
-    ctx.restore();
-  }
-  return { flash };
-}
 /** The crayon drawing coming off the wall, close: the two of them, tied together. */
 export function drawCrayonCloseup(ctx, age) {
   ctx.save();

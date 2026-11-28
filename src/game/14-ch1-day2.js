@@ -227,7 +227,7 @@
         ((n.scene = "QB"), esBeat() && esBeat().jump(b <= 46 ? "start" : ["sneak", "tunnel", "grab", "tohall", "computer", "tobar"][b - 47]));
       } else if (b >= 53 && b <= 58) {
         // pickup day (pickup.js): 53 the note, 54 the push, 55 Mops at the bay door, 56 the snip, 57 the last walk, 58 the box
-        ((n.scene = "QB"), pkBeat() && pkBeat().jump(["start", "push", "spill", "snip", "lastwalk", "pickbox"][b - 53]));
+        ((n.scene = "QB"), pkBeat() && pkBeat().jump(["start", "push", "spill", "snip", "ventout", "pickbox"][b - 53]));
       } else if (b >= 59 && b <= 61) {
         // pickup day (pickup.js): 59 Isfred's lines, 60 the tapes (from the frame), 61 the cargo hold
         ((n.scene = "QB"), pkBeat() && pkBeat().jump(["isfred", "tape", "cake"][b - 59]));

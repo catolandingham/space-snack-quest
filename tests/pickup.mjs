@@ -65,6 +65,7 @@ const run = await page.evaluate(
           const s = say();
           !out.tally && s && out.said[out.said.length - 1] !== s && out.said.push(s);
           s === W["robot-ars-gross"] && S() && (out.grossBy = (S().bots[S().talker] || {}).id);
+          S() && S().mirrorOn && n.room === "duct" && !(out.panel && out.panel.show) && (ss.drawFrame(), (out.panel = d().drew && d().drew.panel));
           ss.drawFrame();
           (n.bt = 1), ss.opTap();
           tick(0.1);
@@ -226,15 +227,15 @@ const run = await page.evaluate(
       out.walkMail.reached = Math.hypot(n.sq.x - mb.x, n.sq.y - mb.y) <= B.place.PK_BAY.mailboxR;
     }
     play("sneak");
-    nextAll("home", 1200);
+    nextAll("tovent", 1600);
     out.heldSteps = d().steps.slice(-6);
     out.hidAt = { x: Math.round(n.sq.x), y: Math.round(n.sq.y) };
     out.his = S().things.his.where;
-    out.homeRoom = n.room;
-    for (let k = 0; k < 6 && S() && S().step === "home"; k++) {
-      play("home " + n.room);
-      for (let j = 0; j < 6; j++) tick();
-    }
+    // (round 9, fix 74) Mops has led the robots to the bay's far left; they face him, their backs to the vent
+    out.lead = { step: S().step, chip: n.ch1Chip, mops: Math.round(n.mo.x), bots: S().bots.map((b) => ({ id: b.id, x: Math.round(b.x), a: b.a })), robotsSolid: ss.solids().filter((b) => /^robot /.test(b.id || "")).length };
+    play("tovent");
+    for (let j = 0; j < 6; j++) tick();
+    out.ventRoom = { room: n.room, place: S().place, step: S().step };
     // ---- 56 to 61: played the same way, to the tally card ----
     const seen = {};
     let waited = 0;
@@ -253,7 +254,7 @@ const run = await page.evaluate(
       if (!st || !B.active()) break;
       ss.drawFrame();
       const dr = d().drew || {};
-      st.snipped && n.room === "hall" && (out.snipHall = out.snipHall || !!dr.snipMark);
+      st.snipped && n.room === "duct" && (out.snipVent = out.snipVent || !!dr.snipMark);
       seen[st.step] = seen[st.step] || { room: n.room, cu: st.cu, chip: n.ch1Chip, mark: !!dr.mark, mirror: dr.mirror, dress: dr.dress && dr.dress.meter, tape: dr.tape && dr.tape.next, crew: dr.crew, place: st.place, loose: dr.loose, at: { x: Math.round(n.sq.x), y: Math.round(n.sq.y) } };
       // (nothing to press yet, e.g. the week's box still coming down the ramp: wait a moment)
       if (!ss.spotsNow().some((q) => q && (q.r > 0 || q.box) && !q.extra)) {
@@ -304,8 +305,9 @@ g.check("55 (fix 72): after the stamp's \"LOADING.\", another robot says the sta
 g.check("55 (fix 73): the idea in three lines, \"They open every crate now.\" / \"But goats walk right through.\" / \"So make me a goat.\"; none of the hair lines", [W["sq-open-every"], W["mops-goats-through"], W["sq-make-goat"]].every((w) => run.said.includes(w)) && run.said.indexOf(W["sq-open-every"]) + 2 === run.said.indexOf(W["sq-make-goat"]) && ![W["sq-hair-through"], W["sq-they-looked"], W["mops-need-goat"]].some((w) => run.said.includes(w)), run.end);
 g.check("56 (fix 79): no SNIP button in the playthrough; \"Take it. You need it more.\" is said", !run.acts.includes("SNIP · beard") && run.said.includes(W["mops-take-beard"]));
 g.check("56: the dress-up's big button puts on the beard, the horns, the jacket; BLEAT · Mops three times", ["PUT ON · beard", "PUT ON · horns", "PUT ON · jacket", "BLEAT · Mops"].every((a) => run.acts.includes(a)) && run.acts.filter((a) => a === "BLEAT · Mops").length === 3, run.acts);
-g.check("56: \"More bleat. Less roar.\" answers his roar; the mirror: \"Two goats.\"", [W["sq-bleat-1"], W["mops-less-roar"], W["sq-cant-bleat"], W["mops-goat-today"], W["mops-close-enough"], W["mops-two-goats"], W["mops-not-one"]].every((w) => run.said.includes(w)));
-g.check("57: the last walk through the hall and the hallway in costume", run.seen.lastwalk && run.costume === true, run.seen.lastwalk);
+g.check("56: \"More bleat. Less roar.\" answers his roar; the shiny panel: \"Two goats.\"", [W["sq-bleat-1"], W["mops-less-roar"], W["sq-cant-bleat"], W["mops-goat-today"], W["mops-close-enough"], W["mops-two-goats"], W["mops-not-one"]].every((w) => run.said.includes(w)));
+g.check("74 (round 9): after the mailbox Mops leads the robots to the bay's far left; they face him (backs to the big vent); then \"Squatch: sneak into the big vent\", the robots solid", run.lead.step === "tovent" && run.lead.chip === W["chip-to-vent"] && run.lead.mops < 400 && run.lead.bots.every((b) => b.x < 520 && Math.abs(b.a - Math.PI) < 0.01) && run.lead.robotsSolid === run.lead.bots.length, run.lead);
+g.check("76 (round 9): through the big vent into the vent room; the three lines and the snip there; PICK UP · horns at the toy box, PICK UP · jacket at Mops's things, the dress-up; \"Two goats.\" in the shiny panel (the two of them in it); out by the big vent to the bay as two goats; no beat 57 (no last walk, no guests, no plate)", run.ventRoom.room === "duct" && run.ventRoom.place === "vent" && run.acts.indexOf("PICK UP · horns") >= 0 && run.acts.indexOf("PICK UP · jacket") > run.acts.indexOf("PICK UP · horns") && run.acts.indexOf("PUT ON · beard") > run.acts.indexOf("PICK UP · jacket") && run.panel && run.panel.show && run.seen.ventout && run.seen.ventout.room === "duct" && run.seen.pickbox && run.seen.pickbox.room === "hangar" && run.costume === true && !run.seen.lastwalk && !run.acts.includes("LOOK · plate") && ![W["guest-hi-57"], W["guest-other-mops"], W["sq-came"], W["mops-good-wall"]].some((w) => run.said.includes(w)), { vent: run.ventRoom, panel: run.panel, out: run.seen.ventout, acts: run.acts });
 g.check("58: PICK UP · box, the robot's \"TWO GOATS?\", BLEAT · robot, PRESS · beard, CLIMB · ramp", ["PICK UP · box", "BLEAT · robot", "PRESS · beard", "CLIMB · ramp"].every((a) => run.acts.includes(a)) && run.said.includes(W["bot-two-goats"]), run.acts);
 g.check("58 (fixes 81, 82): Mops walks into the arch (no GO · ship): \"GOAT. PROCEED.\", the robot's \"WE WILL NOTE...\", his \"My beard is not company equipment.\"; none of the removed lines; then the scanner in three bubbles", run.acts.includes("WALK · pk-go-ship") && !run.acts.includes("GO · ship") && [W["scan-goat"], W["bot-company-equipment"], W["mops-beard-not-equipment"], W["scan-hair-58"], W["scan-probably"], W["scan-proceed"], W["sq-weent"]].every((w) => run.said.includes(w)) && run.said.indexOf(W["scan-goat"]) < run.said.indexOf(W["bot-company-equipment"]) && !["HAND OVER YOUR TOOL.", "It's attached.", "A BEARD IS NOT A MOP."].some((w) => run.said.includes(w)), run.acts);
 {
@@ -317,7 +319,7 @@ g.check("60 (#123, #130): one tape: PLAY · tape, \"My best worker.\", ZOOM · i
 g.check("58 (r6 7:46): the beard slips off in the room, no close-up", run.slipSeen === true && !run.slipCu, { slip: run.slipSeen, cu: run.slipCu });
 g.check("61: OPEN · box, BITE · cake, \"No fizz.\", the call, HIDE · crate, \"Found him.\", \"He's with me.\"", ["OPEN · box", "BITE · cake", "HIDE · crate"].every((a) => run.acts.includes(a)) && [W["sq-no-fizz"], W["ship-call"], W["ship-wookiee"], W["sq-sasquatch"], W["crew-found"], W["mops-with-me"], W["crew-both-off"]].every((w) => run.said.includes(w)), run.acts);
 g.check("61 (r6 9:15, F): the crew member walks down the stairs (\"Out of the way, goat.\"); the player is Mops: BLEAT · crew, \"Nice try.\", then the lid", run.acts.includes("BLEAT · crew") && run.seen.crewbleat && run.seen.crewbleat.chip === W["chip-crew"] && [W["crew-out-of-way"], W["crew-nice-try"], W["crew-found"]].every((w) => run.said.includes(w)) && run.said.indexOf(W["crew-nice-try"]) < run.said.indexOf(W["crew-found"]), run.seen.crewbleat);
-g.check("Chapter 2 plants (pending): PACK · snacks after the bucket; the snipped beard's ragged end still drawn on the last walk; the crew takes the beard and horns (the jacket stays)", run.bagOnFloor && run.snacksPacked && run.snipHall === true && run.stripped === true, { bag: run.bagOnFloor, packed: run.snacksPacked, snip: run.snipHall, stripped: run.stripped });
+g.check("Chapter 2 plants (pending): PACK · snacks after the bucket; the snipped beard's ragged end drawn in the vent room; the crew takes the beard and horns (the jacket stays)", run.bagOnFloor && run.snacksPacked && run.snipVent === true && run.stripped === true, { bag: run.bagOnFloor, packed: run.snacksPacked, snip: run.snipVent, stripped: run.stripped });
 g.check("the end of Chapter 1: the tally card", run.tally === true, run.end);
 // every bubble and card shown is a pickup line (or a piece of one), the Guardian note's or the frame's words
 // (escape-lines.js), a switch card, or the chapter's own end; nothing else is said
@@ -338,7 +340,7 @@ const more = await page2.evaluate(() => {
   const tick = (s = 0.05) => ss.tick(s);
   const out = { restart: {}, cut: {} };
   // each of these steps he controls: jumped to, changed, then ↺ brings back its start
-  for (const step of ["label", "sneak", "dress", "lastwalk", "tape"]) {
+  for (const step of ["label", "sneak", "tovent", "horns", "dress", "ventout", "tape"]) {
     ((n.q = []), (n.cur = null), (n.ch1Escape = null), B.jump(step));
     for (let i = 0; i < 300 && !(n.ctrl && !n.cur && S().step === step); i++) ((n.cur && ((n.bt = 1), ss.opTap())), tick(0.1));
     for (let i = 0; i < 4; i++) tick(); // (the step's start is saved on its first frame with control)
@@ -352,7 +354,7 @@ const more = await page2.evaluate(() => {
     out.restart[step] = { step: S().step, ctrl: n.ctrl, back: Math.round(n.sq.x) === at.x && Math.round(n.sq.y) === at.y, label: S().packed.label, dress: S().dress ? Object.keys(S().dress.on).length : 0, next: S().tape ? S().tape.next : "" };
   }
   // the steps he does not control go back to the last one he did (pickup.js PK_RESTART_TO)
-  for (const [step, from] of [["stroke", "snip"], ["emptied", "snacks"], ["watch", "push"], ["held", "sneak"], ["mirror", "practice"], ["climbing", "ramp"], ["crewdown", "hide"], ["found", "crewbleat"]]) {
+  for (const [step, from] of [["stroke", "snip"], ["emptied", "snacks"], ["watch", "push"], ["held", "sneak"], ["led", "tovent"], ["mirror", "practice"], ["climbing", "ramp"], ["crewdown", "hide"], ["found", "crewbleat"]]) {
     ((n.q = []), (n.cur = null), B.jump(from));
     tick();
     (n.q = []), (n.cur = null);
@@ -393,35 +395,47 @@ const more = await page2.evaluate(() => {
   let mark = "";
   for (let i = 0; i < 200 && !S().guard; i++) (tick(), (mark = mark || (S().bots.find((b) => b.mark === "?") ? "?" : "")));
   out.alarm = { registered: mark, guard: !!S().guard, alarmOn: B.alarmOn() };
-  // 57: in a guest's cone in costume: "?" (dashed), BLEAT · guest pops it; left in a cone too long the beard slips and
-  // PRESS · beard is offered
-  ((n.q = []), (n.cur = null), B.jump("lastwalk"));
+  // 74: on the sneak to the big vent, walking into a robot's cone: "?", the FUR alarm, a guard (the one capture rule)
+  ((n.q = []), (n.cur = null), B.jump("tovent"));
   for (let i = 0; i < 4; i++) tick();
-  window.SSQ.engine().enterRoom("hall", "QB");
-  const g1 = B.place.PK_HALL.guests[0];
-  const inCone = () => {
-    for (let x = 200; x < 900; x += 20)
-      for (let y = 380; y < 600; y += 20) {
-        n.sq.x = x;
-        n.sq.y = y;
-        tick(0.01);
-        if (Object.values(S().watch).some((w) => w.mark === "?")) return true;
-      }
-    return false;
-  };
-  out.cone = { seen: inCone() };
-  out.cone.bleat = ss.spotsNow().some((q) => q.verb === "BLEAT" && q.cap === "guest");
-  const sp = ss.spotsNow().find((q) => q.verb === "BLEAT");
-  sp && sp.f();
-  out.cone.popped = Object.values(S().watch).every((w) => w.mark !== "?");
-  // again, with a fresh guest look, and wait without a bleat: the beard slips
-  for (const w of Object.values(S().watch)) Object.assign(w, { fooled: false, seenT: 0, mark: "" });
-  let slipped = false;
-  for (let i = 0; i < 120 && !slipped; i++) (tick(0.05), (slipped = S().fur));
-  out.cone.slipped = slipped;
-  out.cone.press = ss.spotsNow().some((q) => q.verb === "PRESS");
-  ss.drawFrame();
-  out.cone.drew = (B.debug().drew.guests || []).some((q) => q.filled) || !Object.values(S().watch).some((w) => w.mark);
+  {
+    const ob = S().bots.find((b) => b.id === "old1");
+    n.sq.x = ob.x + Math.cos(ob.a) * 90;
+    n.sq.y = ob.y + Math.sin(ob.a) * 90 + 30;
+    let mk = "";
+    for (let i = 0; i < 200 && !S().guard; i++) (tick(), (mk = mk || (S().bots.find((b) => b.mark === "?") ? "?" : "")));
+    out.ventAlarm = { registered: mk, guard: !!S().guard, solid: ss.solids().some((b) => b.id === "robot old1") };
+  }
+  // 76: in the vent room a tap on the TOYS box walks him there from where the hug left him (the kid-play robot's stop:
+  // the older program never moved Squatch in the vent, 60-frame-draw.js, since only Mops had been in it)
+  ((n.q = []), (n.cur = null), B.jump("horns"));
+  for (let i = 0; i < 4; i++) tick();
+  {
+    const V = B.place.PK_VENT;
+    n.sq.x = V.hugSq.x;
+    n.sq.y = V.hugSq.y;
+    ss.tapAt(V.toysAt.x, V.toysAt.y, true);
+    for (let i = 0; i < 200; i++) tick();
+    out.toToys = { at: [Math.round(n.sq.x), Math.round(n.sq.y)], reached: Math.hypot(n.sq.x - V.toysAt.x, n.sq.y - V.toysAt.y) <= V.toysR, solids: ss.solids().map((b) => b.id || "") };
+  }
+  // 80: the Infinite Nerf in the TOYS box: optional (no outline), PICK UP · blaster opens its close-up (foam balls fired
+  // and sucked back), Squatch's line, a tap closes it and the step he was on goes on
+  ((n.q = []), (n.cur = null), B.jump("horns"));
+  for (let i = 0; i < 4; i++) tick();
+  {
+    ss.drawFrame();
+    const nerf = ss.spotsNow().find((q) => q.id === "pk-nerf");
+    out.nerf = { offered: nerf ? nerf.verb + " · " + nerf.cap : "", extra: !!(nerf && nerf.extra), drawn: !!B.debug().drew.nerf, mark: B.debug().drew.next };
+    nerf && nerf.f();
+    const balls = [];
+    let said = "";
+    for (let i = 0; i < 40; i++) (tick(0.05), ss.drawFrame(), B.debug().drew.nerfCu && balls.push(B.debug().drew.nerfCu.balls.length), n.cur && n.cur.k === "bub" && (said = n.cur.b.text));
+    out.nerf.cu = S().cu;
+    out.nerf.balls = Math.max(0, ...balls);
+    out.nerf.said = said;
+    for (let i = 0; i < 40 && (n.cur || S().cu); i++) ((n.bt = 1), ss.opTap(), tick(0.1));
+    Object.assign(out.nerf, { after: S().step, cuAfter: S().cu, ctrl: n.ctrl });
+  }
   // 53 (fixes 75, 77): on the push through the hallway, as Mops: the photo glows soft white; LIFT · photo shows the
   // drawing hidden behind it; TAKE · drawing takes it (bonus stars); he carries on pushing
   ((n.q = []), (n.cur = null), B.jump("push"));
@@ -440,16 +454,13 @@ const more = await page2.evaluate(() => {
   const take = ss.spotsNow().find((q) => q.verb === "TAKE");
   Object.assign(out.photo, { cu: S().cu, take: take ? take.verb + " · " + take.cap : "" });
   take && take.f();
+  // (the "+25" flies to the star count, and is added as it lands)
+  tick();
+  ss.drawFrame();
+  out.photo.fly = B.debug().drew.keepFly || null;
+  out.photo.starsMid = (n.stars || 0) - stars0;
   for (let i = 0; i < 40; i++) ((n.cur && ((n.bt = 1), ss.opTap())), tick(0.1));
   Object.assign(out.photo, { kept: S().kept, after: S().step, cuAfter: S().cu, stars: (n.stars || 0) - stars0, crate: S().crate });
-  // and on the last walk it is no longer offered (it was taken on the push, or skipped)
-  ((n.q = []), (n.cur = null), B.jump("lastwalk"));
-  for (let i = 0; i < 4; i++) tick();
-  window.SSQ.engine().enterRoom("passage", "QB");
-  n.sq.x = H.crayonAt.x;
-  n.sq.y = H.crayonAt.y;
-  tick();
-  out.photo.onLastWalk = ss.spotsNow().some((q) => q.verb === "LIFT");
   // 58 (fix 81): as Mops at the arch there is no button; his feet inside the arch start the scan
   ((n.q = []), (n.cur = null), B.jump("goship"));
   for (let i = 0; i < 4; i++) tick();
@@ -511,10 +522,13 @@ const more = await page2.evaluate(() => {
   return out;
 });
 g.check("↺ in a step he controls starts that step again, him back where it started (the label off, the costume back on the shelf, the tape at its start)", Object.entries(more.restart).every(([k, r]) => r.step === k && r.ctrl && r.back) && more.restart.label.label === false && more.restart.dress.dress === 0 && more.restart.tape.next === "play", more.restart);
-g.check("↺ in a step he does not control goes back to the last step he did", more.cut.stroke === "stroke" && more.cut.emptied === "snacks" && more.cut.watch === "push" && more.cut.held === "sneak" && more.cut.mirror === "practice" && more.cut.climbing === "ramp" && more.cut.crewdown === "hide" && more.cut.found === "crewbleat", more.cut);
+g.check("↺ in a step he does not control goes back to the last step he did", more.cut.stroke === "stroke" && more.cut.emptied === "snacks" && more.cut.watch === "push" && more.cut.held === "sneak" && more.cut.led === "tovent" && more.cut.mirror === "practice" && more.cut.climbing === "ramp" && more.cut.crewdown === "hide" && more.cut.found === "crewbleat", more.cut);
+g.check("74: on the sneak to the big vent the robots are solid, and walking into one's cone shows \"?\", then the FUR alarm and a guard", more.ventAlarm.registered === "?" && more.ventAlarm.guard && more.ventAlarm.solid, more.ventAlarm);
+g.check("76: in the vent room a tap on the TOYS box walks Squatch there from the hug", more.toToys.reached, more.toToys);
+g.check("80: the Infinite Nerf in the TOYS box: optional (PICK UP · blaster, no outline); its close-up fires foam balls and sucks them back; \"Infinite Nerf. Maybe the greatest invention in the galaxy.\"; a tap closes it, back to the step", more.nerf.offered === W["button-pick-nerf"] && more.nerf.extra && more.nerf.drawn && more.nerf.mark === "pk-horns" && more.nerf.cu === "nerf" && more.nerf.balls >= 1 && more.nerf.said === W["sq-infinite-nerf"] && more.nerf.after === "horns" && more.nerf.cuAfter === "" && more.nerf.ctrl, more.nerf);
 g.check("55: a robot that sees him shows \"?\" first, then the FUR alarm and a guard (no music: the alarm is on)", more.alarm.registered === "?" && more.alarm.guard && more.alarm.alarmOn, more.alarm);
-g.check("57: a guest's cone on him in costume shows \"?\"; BLEAT · guest pops it; too long without a bleat and the beard slips, PRESS · beard", more.cone.seen && more.cone.bleat && more.cone.popped && more.cone.slipped && more.cone.press, more.cone);
-g.check("53 (fixes 75, 77): on the push through the hallway, as Mops: the photo glows soft white, LIFT · photo first (no TAKE before it), the drawing close, TAKE · drawing, bonus stars, then he carries on pushing; not offered on the last walk", more.photo.glow && more.photo.lift === "LIFT · photo" && more.photo.who === "mo" && !more.photo.takeFirst && more.photo.cu === "crayon" && more.photo.take === "TAKE · drawing" && more.photo.kept === true && more.photo.after === "push" && more.photo.cuAfter === "" && more.photo.stars > 0 && more.photo.crate === "push" && !more.photo.onLastWalk, more.photo);
+g.check("53 (fixes 75, 77): on the push through the hallway, as Mops: the photo glows soft white, LIFT · photo first (no TAKE before it), the drawing close, TAKE · drawing, bonus stars, then he carries on pushing", more.photo.glow && more.photo.lift === "LIFT · photo" && more.photo.who === "mo" && !more.photo.takeFirst && more.photo.cu === "crayon" && more.photo.take === "TAKE · drawing" && more.photo.kept === true && more.photo.after === "push" && more.photo.cuAfter === "" && more.photo.stars > 0 && more.photo.crate === "push", more.photo);
+g.check("53 (keepsake stars, as fix 14): the drawing's bonus stars fly up to the star count and are added only as they land", !!more.photo.fly && more.photo.fly.k < 1 && more.photo.starsMid === 0 && more.photo.stars > 0, { fly: more.photo.fly, mid: more.photo.starsMid, stars: more.photo.stars });
 g.check("53 (fix 77): skipping the drawing still finishes the push (the main run walks past it)", !run.acts.includes("LIFT · photo") && run.watch0 && run.watch0.bots.length > 0);
 g.check("58 (fix 81): at the arch as Mops no button shows; nothing happens until his feet are inside it, then the scan starts", more.walkIn.stepBefore === "goship" && !more.walkIn.button && more.walkIn.still === "goship" && more.walkIn.after === "claw", more.walkIn);
 g.check("58 (fix 83): the loose corner left too long (no close-up) ends in the one catch", more.peelSlow.step === "peel" && more.peelSlow.cu === "" && more.peelSlow.caught, more.peelSlow);

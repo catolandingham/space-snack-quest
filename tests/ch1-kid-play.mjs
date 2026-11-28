@@ -775,7 +775,9 @@ while (now() < MAX_S) {
     await sleep(600);
     continue;
   }
-  const open = s.placed.filter((p) => p.x && !avoid(p.verb) && !(runHome && p.verb && coverOnly(p.verb)) && !done.has(s.scene + "|" + (p.id || p.verb + p.cap)));
+  // (a spot is avoided by its whole button words, "ROLL · ball": until 2026-11-28 its verb alone never matched, and the
+  // robot walked 12 s to the ball spot on its own feet at pickup day's climb-out)
+  const open = s.placed.filter((p) => p.x && !avoid(p.cap ? p.verb + " · " + p.cap : p.verb) && !(runHome && p.verb && coverOnly(p.verb)) && !done.has(s.scene + "|" + (p.id || p.verb + p.cap)));
   if (open.length) {
     const p = open.sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y))[0];
     const pk = s.scene + "|" + (p.id || p.verb + p.cap);

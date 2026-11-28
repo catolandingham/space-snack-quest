@@ -71,10 +71,6 @@ export const PK_HOME = Object.freeze({
     Object.freeze({ x: 140, y: 500, a: 0.1 }),
     Object.freeze({ x: 225, y: 498, a: -0.5 }),
   ]),
-  // 56: the wardrobe's mirror (a layer on the inside of the open door, for Brian's yes); where each stands for it
-  mirror: Object.freeze({ x0: 182, y0: 200, x1: 236, y1: 340 }),
-  mirrorSq: Object.freeze({ x: 330, y: 470 }),
-  mirrorMops: Object.freeze({ x: 430, y: 470 }),
 });
 
 // The crate on its pallet as it is drawn anywhere (game pixels at a room's grown-up size 1: a home-sized crate).
@@ -97,21 +93,15 @@ export const PK_HALL = Object.freeze({
   hiNear: 170, // this near a guest, Mops gets a "Hi, Mops!"
   // 53: a bump while pushing (the crate stopped by a solid) says "Oof!"; again only after this long
   bumpEvery: 2.2,
-  // 57: the plate on the snack bar (the Guardians' plate from beat 52), and where he stands to look at it
-  plate: Object.freeze({ x0: 822, y0: 354, x1: 856, y1: 374 }),
-  plateAt: Object.freeze({ x: 740, y: 420 }),
-  plateR: 56,
 });
-// 57: the costume's rule (decided 2026-11-24): a cone on him stays dashed with "?"; BLEAT pops it; too long in a cone
-// without a bleat and the beard slips (fur shows, the cone fills); fur in a cone this long is a catch.
+// The costume's rule (decided 2026-11-24): too long without PRESS · beard and the beard slips; fur this long is a catch.
+// (58's peel at the arch uses it; beat 57's hall walk, where guests' cones used it, is cut: round 9, fix 76.)
 export const COSTUME = Object.freeze({ slipAfter: 3.0, furCatch: 2.5, popFor: 2.0 });
 
-// The hallway by day (hallway-room-empty-v6): the office door (its sign and the camera's flash under it), the crayon
+// The hallway by day (hallway-room-empty-v6): the office door, the crayon
 // drawing on the photo wall (ganitor.js HALLWAY_CRAYON) and where he stands to take it.
 export const PK_HALLWAY = Object.freeze({
   door: Object.freeze({ x0: 433, y0: 487, x1: 529, y1: 609 }),
-  sign: Object.freeze({ x0: 448, y0: 506, x1: 514, y1: 540 }),
-  under: Object.freeze({ x0: 440, y0: 600, x1: 522, y1: 609 }),
   crayon: Object.freeze({ x0: 586, y0: 110, x1: 694, y1: 194 }),
   crayonAt: Object.freeze({ x: 640, y: 340 }),
   crayonR: 70,
@@ -237,4 +227,42 @@ export const PK_PACE = Object.freeze({
   tape: 4.0, // 60: the tape plays (the goat, then the very tall goat, the beard falls)
   lid: 1.0,
   crewDown: 1.6, // 61: the crew member walks down the stairs
+});
+
+// Round 9, fixes 74 and 76 (Brian 2026-11-28: "let's move it to the vent"): after the mailbox Mops leads the robots
+// well away to the bay's far left and Squatch sneaks into the big wall vent (escape-place.js ES_BAY.ventStand); the
+// dress-up happens in the vent room (its locked picture, escape-place.js VENT_ROOM), and they leave by the big vent as
+// two goats. The vent room's floor strip is y 400 to 470 (00-core.js), the TOYS box is VENT_ROOM.toys, the desk on the
+// right. Every place is a PLACEHOLDER.
+export const PK_VENT = Object.freeze({
+  // the bay: where Mops leads the robots (they gather round him, their backs to the vent)
+  lead: Object.freeze({
+    mops: Object.freeze([Object.freeze({ x: 560, y: 560 }), Object.freeze({ x: 300, y: 580 })]),
+    bots: Object.freeze({ old0: Object.freeze({ x: 380, y: 540 }), old1: Object.freeze({ x: 400, y: 600 }), new0: Object.freeze({ x: 450, y: 570 }) }),
+  }),
+  // in the vent room: Squatch comes in by the grille, Mops after him
+  sqIn: Object.freeze({ x: 330, y: 466 }),
+  mopsIn: Object.freeze({ x: 190, y: 466 }),
+  mopsTo: Object.freeze({ x: 660, y: 464 }),
+  // the snip: Squatch left, Mops right, facing each other; the hug where Squatch steps in
+  snipSq: Object.freeze({ x: 400, y: 466 }),
+  hugSq: Object.freeze({ x: 540, y: 466 }),
+  // the TOYS box: where he stands to reach in (the horns; the Infinite Nerf, fix 80)
+  toysAt: Object.freeze({ x: 300, y: 468 }),
+  toysR: 56,
+  nerf: Object.freeze({ x: 292, y: 404, k: 0.5 }), // its grip's bottom, its size: toy-sized, sitting on the box's rim
+  // Mops's cleaning caddy on the floor in front, the spare jacket folded on top
+  caddy: Object.freeze({ x0: 448, y0: 476, x1: 524, y1: 512 }),
+  caddyAt: Object.freeze({ x: 486, y: 462 }),
+  caddyR: 56,
+  // the shiny steel panel on the back wall, right of the TOYS box, under the IDEAS board; where they stand to see in it
+  panel: Object.freeze({ x0: 352, y0: 262, x1: 470, y1: 398 }),
+  panelSq: Object.freeze({ x: 580, y: 462 }),
+  panelMops: Object.freeze({ x: 790, y: 464 }),
+  // out by the big vent's grille (left wall)
+  exitAt: Object.freeze({ x: 170, y: 466 }),
+  exitR: 40,
+  // the bay again: they come out by the big vent
+  outSq: Object.freeze({ x: 846, y: 330 }),
+  outMops: Object.freeze({ x: 780, y: 334 }),
 });
