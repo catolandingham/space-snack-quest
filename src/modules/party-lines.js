@@ -165,6 +165,8 @@ export const PARTY_LINES = Object.freeze([
   { id: "chip-octopus-escape", half: 2, who: "chip", text: "Squatch: get away until he gives up!", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: 'Conga, yes. Octopus, yes. Goal line, yes.'" },
   { id: "octopus-escaped", half: 2, who: "badge", text: "Escaped!", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: 'Conga, yes. Octopus, yes. Goal line, yes.'" },
   { id: "teach-stare", half: 2, who: "card", text: "They're suspicious! Get out of their sight!", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: 'they're getting suspicious, get out of their sight ... you can shorten that'" },
+  // (round 9, fix 16: the bar's goal after the dance and the photo; the outline: "I'm okay with yellow outlines during party.")
+  { id: "chip-bar-snack", half: 2, who: "chip", text: "Squatch: grab a snack at the bar", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: \"Good with the goal line for party\"" },
 ]);
 
 /** Whether this bubble is one of Mops's gentle lines, which never get his "meh" (morning-sound.js, through the bridge). */

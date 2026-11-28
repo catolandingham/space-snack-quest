@@ -15,7 +15,7 @@ import { BAND_FADE, bandTrackNow } from "./party-band-order.js";
 import { drawDanceWords } from "./dance-words.js";
 import { drawDanceStars } from "./party-dance-stars.js";
 import { partyLine } from "./party-lines.js";
-import { MILL, DANCE_SPOT, SNACK_SPOT, PYRAMID, CAST, HALL, stepTo, stepClear, CLEAR_OF_SQUATCH } from "./party-hall.js";
+import { MILL, DANCE_SPOT, SNACK_SPOT, PYRAMID, CAST, HALL, stepTo, stepClear, CLEAR_OF_SQUATCH, barIsNext } from "./party-hall.js";
 import { coneSees, lookAt, towardStage, SEEN_TOO_LONG_SECONDS } from "./party-watch.js";
 import { startAlarm, ALARM } from "./party-alarm.js";
 import { tickVent } from "./party-vent.js";
@@ -388,6 +388,10 @@ export function createFreePlay(h) {
     ph === "photo" && (p.done.photo || ((p.done.photo = true), e.addStars(PHOTO_BONUS)), h.sound.one("cheer"), h.sound.one("zzzt"));
     ph === "click" && p.shot.in && h.control(true);
     ph === "close-up" && openPolaroid(p);
+    // (fix 16) after the dance and the photo, the bar is next: its goal chip while it is (the outline: party-view.js)
+    const barNext = barIsNext(p),
+      barChip = partyLine("chip-bar-snack");
+    barNext && !E().get("ch1Chip") ? h.chip("chip-bar-snack") : !barNext && E().get("ch1Chip") === barChip && h.chip("");
     // everyone is back and the band is on the stage: the second song
     ph === "done" && ((p.band = true), (p.song = 1), (p.songT = 0), h.sound.song(bandTrackNow(p)));
     // standing in his place in the row before the 3-2-1, or still there 2 s after the click: they see him (#46)
