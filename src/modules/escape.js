@@ -54,7 +54,9 @@ import { drawBayVentPull } from "./vent-pull.js";
 import { storyHeart } from "./mops-hearts.js";
 import { escapeWords } from "./escape-lines.js";
 import { OFFICE_CODE, BAY_DAY, BAY_NIGHT, ES_HOME, ES_BAY, ROBOT_SIGHT, VENT_ROOM, VENT_TUNNEL, ES_HALLWAY, KEYPAD, keyAt, OFFICE, SITE, ES_BAR, SNACKS, ES_PACE, WEEK, MOP_CALM, MOPOFF, NEWS, ROUTE_HOME, ROUTE_VENT, ROUTE_OFFICE, ROUTE_BAR, ROUTE_HOME_NIGHT, HALL_GUEST, PLAQUE, FOLLOW, ES_DOORS } from "./escape-place.js";
-import { freshFloor, goatCells, beardAt, mopCalm, mopGoat, goatClean, wheelsAcross, starFor, bars, robotsAt, drawCalmFloor, drawMopFloor, drawBars, robotsExit, drawStarCloseup, markPatch, drawScrub, drawBucketSuds } from "./escape-mopoff.js";
+import { freshFloor, goatCells, beardAt, mopCalm, goatClean, starFor, robotsAt, drawCalmFloor, drawMopFloor, robotsExit, drawStarCloseup, markPatch, drawScrub, drawBucketSuds } from "./escape-mopoff.js";
+import { MOPOFF_GAME, newContest, contestStep, contestOverStep, contestStart, contestAim, contestToField, contestLayout, drawContest } from "./mopoff-game.js";
+import { openFullScreen, fullScreenOpen } from "./fullscreen.js";
 import { drawMopBucketBack, drawMopBucketFront } from "./mop-bucket.js";
 import { doorAt, doorTo, markDoor, freshTrail, followStep } from "./escape-doors.js";
 import { drawWeek, drawStampTouch, drawPlan, drawGulpSweat } from "./escape-home-art.js";
@@ -134,6 +136,7 @@ const RESTART_TO = Object.freeze({
   duckcall: "computer",
   ghjk: "computer",
   notthat: "site",
+  nope: "site", // (fix 60: a wrong choice's NO)
   booked: "site",
   labeled: "label",
   atbar: "tobar",
@@ -320,39 +323,107 @@ export function createEscape(bridge) {
       e.until(() => e.time() - L().zipAt >= MOPOFF.zip),
       e.until((dt) => (L().paint = Math.min(1, L().paint + (dt || 0) / 0.9)) >= 1),
       ...sayParts("robot", "robot-sides"),
-      e.run(() => (go("mopoff", { ct: 0, taunt: 0 }), control("chip-mopoff"))),
+      e.run(mopoffBegin),
     ]);
   }
-  function mopoffTick(l, dt) {
-    const e = E(),
-      m = e.pos("mops");
-    l.ct += dt;
-    // (the painted line is a wall: pushing on it flashes it and nudges him back; Brian, 2026-11-28)
-    if (m.x <= MOPOFF.wall.x1 + WALL_REACH && e.time() - (l.bumpAt || -9) > 0.5) ((l.bumpAt = e.time()), e.place("mops", m.x + 4, m.y), sfx("bleep"));
-    moMoving && mopGoat(l.floor, beardAt(m.x, m.y, m.f), e.time());
-    if (!l.floor.wheelsDone && l.ct >= MOPOFF.wheels.at) (wheelsAcross(l.floor), sfx("bleep"));
-    const next = MOPOFF.taunts[l.taunt];
-    if (next && l.ct >= next.at) {
-      l.taunt++;
-      l.talker = l.taunt % 3;
-      e.ambient("robot", escapeWords(next.id));
-    }
-    const clean = goatClean(l.floor);
-    if (l.ct >= MOPOFF.goatTime || clean.all) buzzer(clean);
+  // (round 9, fix 51, Brian 2026-11-28: "I think we can do a total cutaway here versus trying to incorporate it into
+  // the scene"): the contest is a full-screen view of a zoomed part of the bay (mopoff-game.js). Its state is the
+  // escape's (l.game), stepped here with game time; the view only draws it and passes the finger on.
+  let mopView = null;
+  function mopoffBegin() {
+    go("mopoff", { game: newContest() });
+    control("chip-mopoff");
+    mopoffOpen();
   }
-  const WALL_REACH = 22; // how close his body gets to the line's wall before it counts as a push
+  function mopoffArt() {
+    const e = E(),
+      z = MOPOFF_GAME.W / MOPOFF_GAME.crop.w;
+    return { bay: pics.day, mops: (c, x, y, k, o) => e.drawMopsOn(c, x, y, k, o), robot: (c, x, y, k) => e.drawRobot(c, x, y, false, k), mopsK: moScale("hangar") * z, robotK: (adultPxFor("hangar") / 47) * z };
+  }
+  function mopoffOpen() {
+    mopView && mopView.close();
+    mopView = openFullScreen({
+      label: "Mop-Off",
+      draw(ctx, w, h, t) {
+        const l = live();
+        if (!l || l.step !== "mopoff" || !l.game) return mopoffClose();
+        mopDrew = drawContest(ctx, l.game, w, h, t, mopoffArt());
+      },
+      pointer(kind, x, y) {
+        const l = live(),
+          G = l && l.game;
+        if (!G || !mopView) return;
+        const sz = mopView.size();
+        mopoffTap(G, kind, contestToField(sz.w, sz.h, x, y));
+      },
+      restart: () => jump("mopoff"),
+    });
+  }
+  let mopDrew = null;
+  // A finger on the cutaway: the first tap starts the clock; while it plays, Mops walks to the finger; on the result
+  // card a tap goes back to the room.
+  function mopoffTap(G, kind, f) {
+    if (kind === "down" && G.phase === "ready") (contestStart(G), sfx("pickup"));
+    if (kind === "down" && G.phase === "over") return void (G.overAt >= MOPOFF_GAME.over.tapAfter && mopoffDone());
+    kind !== "up" && G.phase === "play" && contestAim(G, f.x, f.y);
+  }
+  function mopoffClose() {
+    const v = mopView;
+    mopView = null;
+    v && v.close();
+  }
+  const MOPOFF_SOUNDS = Object.freeze({ ring: "pickup", plus2: "pop", tick: "key", "robots-done": "bleep", bump: "bleep", buzzer: "bzzt" });
+  function mopoffTick(l, dt) {
+    if (!l.game) return;
+    mopView || mopoffOpen();
+    for (const ev of contestStep(l.game, dt)) sfx(MOPOFF_SOUNDS[ev]);
+    contestOverStep(l.game, dt);
+  }
+  // Back in the room after the result card: the floor as the contest left it (his side's cells clean where his
+  // field is), then the buzzer's lines.
+  function mopoffDone() {
+    const l = live();
+    if (!l || !l.game || !l.game.result) return;
+    const G = l.game,
+      W = MOPOFF_GAME,
+      R = MOPOFF.goat,
+      F = MOPOFF.floor;
+    for (const c of goatCells()) {
+      const fx0 = W.line + ((c.x0 - R.x0) / (R.x1 - R.x0)) * (W.W - W.line),
+        fx1 = W.line + ((c.x1 - R.x0) / (R.x1 - R.x0)) * (W.W - W.line),
+        fy0 = ((c.y0 - F.y0) / (F.y1 - F.y0)) * W.H,
+        fy1 = ((c.y1 - F.y0) / (F.y1 - F.y0)) * W.H;
+      let n = 0,
+        clean = 0;
+      for (let k = 0; k < G.d.length; k++) {
+        const x = (k % (W.W / W.cell)) * W.cell + 5,
+          y = Math.floor(k / (W.W / W.cell)) * W.cell + 5;
+        if (x < fx0 || x >= fx1 || y < fy0 || y >= fy1 || !G.w[k]) continue;
+        n++;
+        G.d[k] <= 0 && clean++;
+      }
+      const ok = !n || clean / n >= 0.9;
+      l.floor.dirt[c.id] = ok ? 0 : 1;
+      ok && l.floor.sparkles.push({ x: (c.x0 + c.x1) / 2, y: (c.y0 + c.y1) / 2, at: E().time() - 1 });
+    }
+    const res = G.result;
+    l.game = null;
+    mopoffClose();
+    buzzer(res);
+  }
   const STAR_CARD = false; // q: 130
   // q: 131. true: the robot hears "Isfred" as "is Fred" (option A); false: Mops just says "Must be Isfred. The manager."
   const ISFRED_JOKE = true;
-  function buzzer(clean) {
-    const e = E();
+  function buzzer(res) {
+    const e = E(),
+      clean = goatClean(L().floor);
     busy();
-    sfx("bzzt");
-    go("buzzer", { star: STAR_CARD ? starFor(clean) : "", clean: +clean.k.toFixed(2), talker: 1, buzzAt: e.time() });
+    go("buzzer", { star: STAR_CARD ? starFor(clean) : "", clean: +clean.k.toFixed(2), talker: 1, buzzAt: e.time(), ct: MOPOFF.robotsDone, result: res });
     e.queue([
       wait(MOPOFF.hold),
       ...sayParts("robot", "robot-time"),
-      ...sayParts("robot", "robot-goat"),
+      // (not when every bit of his side is clean: then it is not true)
+      ...(res.mops < 100 ? sayParts("robot", "robot-goat") : []),
       ...sayParts("robot", "robot-hq"),
       // (round 7, r5 10:47, q: 130: no Star Ganitor card or star; STAR_CARD true brings them back)
       ...(STAR_CARD ? [e.run(() => (go("star", { cu: "star", starAt: e.time(), star: L().star }), sfx("pickup"))), e.until(() => e.time() - L().starAt >= 0.6), e.tapWait()] : []),
@@ -755,6 +826,7 @@ export function createEscape(bridge) {
     e.queue([wait(ES_PACE.lampHold), ...eyesPop(), e.run(() => (go("wall"), control("chip-wall")))]);
   }
   const DESK_HOLD = 0.5;
+  const BITE = 0.35; // (fix 54) seconds his head is down for the bite
   function lookWall() {
     const e = E();
     busy();
@@ -797,13 +869,15 @@ export function createEscape(bridge) {
     const e = E();
     busy();
     go("slipped");
+    // (round 9, fix 54, Brian 2026-11-28: no close-up of the slip, "He should just do a quick bite at it and then carry
+    // it out of the vent": his head dips, a chomp, and it is in his mouth at the room's size; he never looks at it)
     e.queue([
-      wait(DESK_HOLD),
-      ...cutawaySteps("esslipdesk"),
+      e.run(() => ((L().biteAt = e.time()), sfx("grab"))),
+      e.until(() => e.time() - L().biteAt >= BITE),
+      e.run(() => ((L().slip = "mops"), e.face("mops", -1))),
       ...sayParts("mops", "mops-slip"),
       ...sayParts("mops", "mops-code-pen"),
-      // he takes it in his teeth by the pen corner, and goes back the way he came
-      e.run(() => ((L().slip = "mops"), sfx("grab"), e.face("mops", -1))),
+      // and goes back the way he came
       e.until((dt) => (e.moWalking(true), e.step("mops", VENT_ROOM.mopsIn.x, VENT_ROOM.mopsIn.y, ES_PACE.walk, dt || 0))),
       e.run(crawlOut),
     ]);
@@ -1041,21 +1115,25 @@ export function createEscape(bridge) {
     const l = L();
     if (l.step !== "site" || l.bookAt >= 0) return;
     if (l.sitePage === 0) return void (choice === "schedule" && ((l.sitePage = 1), sfx("key")));
-    if (l.sitePage === 1) return void (SITE.sizes.some((b) => b.id === choice) && ((l.siteSize = choice), (l.sitePage = 2), sfx("key")));
-    if (l.sitePage === 2 && choice === "in-sq") return orderBox();
+    // (round 9, fix 60: a wrong choice is stamped NO and Mops says why; only BIG, GOAT STUFF and MARS go on)
+    if (SITE.wrong[choice]) return wrongPick(choice);
+    if (l.sitePage === 1) return void (choice === "size-big" && ((l.siteSize = choice), (l.sitePage = 2), (l.siteNo = {}), sfx("key")));
+    if (l.sitePage === 2) return void (choice === "in-goat" && ((l.siteInside = choice), (l.sitePage = 3), (l.siteNo = {}), sfx("key")));
     // (q: 135: then "Where to?": MARS, the one lit choice, books it)
-    if (l.sitePage === 2) return void ((choice === "in-old" || choice === "in-goat") && ((l.siteInside = choice), (l.sitePage = 3), sfx("key")));
     if (choice === "to-mars") return returnCrate();
   }
   // the big button in the close-up: the outlined choice on each page (BIG, GOAT STUFF, MARS)
   const siteNext = () => siteTap(["schedule", "size-big", "in-goat", "to-mars"][L().sitePage || 0]);
-  // ONE SASQUATCH: Mops stops him
-  function orderBox() {
-    const e = E();
+  // A wrong choice (fix 60): the choice shakes and the NO is stamped on it; then the page steps aside so Mops's bubble
+  // sits over him at the door (it waits for NEXT), then the page comes back, the NO still on that choice.
+  function wrongPick(choice) {
+    const e = E(),
+      l = L();
     busy();
-    // (the page steps aside so his bubble sits over him at the door, then it comes back)
-    go("notthat", { cu: "" });
-    e.queue([...sayParts("mops", "mops-not-that"), e.run(() => (go("site", { cu: "site" }), control("chip-computer")))]);
+    l.siteNo = { ...(l.siteNo || {}), [choice]: e.time() };
+    sfx("bzzt");
+    go("nope", { cu: "site" });
+    e.queue([e.until(() => e.time() - L().siteNo[choice] >= SITE.no.shake), e.run(() => go("notthat", { cu: "" })), ...sayParts("mops", SITE.wrong[choice]), e.run(() => (go("site", { cu: "site" }), control("chip-computer")))]);
   }
   function returnCrate() {
     const e = E();
@@ -1225,6 +1303,7 @@ export function createEscape(bridge) {
     if (!l) {
       // the escape ended (a chapter reset, or beat 53) while the stick drove Mops: it drives Squatch again
       if (driving && e) ((driving = ""), e.playAs("squatch"));
+      mopView && mopoffClose(); // (the Mop-Off's cutaway ends with the escape: a chapter reset)
       return;
     }
     dt = dt || 0;
@@ -1234,9 +1313,10 @@ export function createEscape(bridge) {
     moMoving = !!lastMops && Math.hypot(m.x - lastMops.x, m.y - lastMops.y) > 0.3;
     lastMops = m;
     // the player is Mops, mopping: his head down and his beard on the floor while he walks (44a, 44b)
-    l.mopping = free && moMoving && (l.step === "mop" || l.step === "mopoff");
+    l.mopping = free && moMoving && l.step === "mop";
     if (free && l.step === "mop" && mopCalm(l.floor, beardAt(m.x, m.y, m.f), e.time()) >= MOP_CALM.patches.length) robotsIn();
-    if (free && l.step === "mopoff") mopoffTick(l, dt);
+    if (l.step === "mopoff") mopoffTick(l, dt);
+    else if (mopView) mopoffClose();
     if (free && walking(l)) walkTick(l, dt);
 
     // 47: at the vent, with nothing after him, Mops comes over and goes in
@@ -1448,14 +1528,7 @@ export function createEscape(bridge) {
       k >= 1 && l.paint < 1 && (at[0] = { x: M.line, y: M.floor.y0 + (M.floor.y1 - M.floor.y0) * l.paint });
       return at;
     }
-    if (l.step === "mopoff") {
-      const at = robotsAt(l.ct),
-        w = M.wheels,
-        u = l.ct - (w.at - 1);
-      // once, one of them rolls its dirty wheels across his clean side and back
-      if (u > 0 && u < 3) at[2] = { x: M.line + Math.min(M.goat.x1 - M.line, u * w.speed) - Math.max(0, u - 1.5) * w.speed * 1.2, y: w.y };
-      return at;
-    }
+    if (l.step === "mopoff") return wait; // (the contest itself is the cutaway: mopoff-game.js)
     if (l.step === "buzzer" || l.step === "star") return robotsAt(M.robotsDone);
     if (l.step === "news") return [...NEWS.bots, wait[2]];
     // after the talk they stay where they stood, then roll out through the bay's left door (Brian, 2026-11-28: "all the robots and stuff disappear")
@@ -1501,7 +1574,6 @@ export function createEscape(bridge) {
       // the floor stays as the buzzer left it until he leaves the bay (Brian, 2026-11-28: "all their mess disappears, which is a bit odd")
       const fade = l.step === "buzzer" || l.step === "star" || l.step === "news" || l.step === "homeward" || l.step === "walkhome" ? Math.max(0, 1 - (t - (l.buzzAt == null ? t - 9 : l.buzzAt)) / MOPOFF.fade) : 1;
       out.floor = drawMopFloor(ctx, l.floor, { ct: l.step === "sides" ? 0 : l.ct, paint: l.paint, fade, flash: Math.max(0, 1 - (t - (l.bumpAt || -9)) / 0.35) }, t);
-      ["mopoff", "buzzer"].includes(l.step) && fade > 0 && (out.bars = drawBars(ctx, bars(l.floor, l.ct), fade));
     }
     // (round 7, r5 10:24: his bucket beside his side, suds in it, and soap swishes under his beard as he scrubs)
     if (l.floor && !night && ["mopin", "mop", "sides", "mopoff", "buzzer", "news", "homeward", "walkhome"].includes(l.step)) {
@@ -1511,7 +1583,7 @@ export function createEscape(bridge) {
       drawBucketSuds(ctx, Bk, t);
       out.bucket = true;
       const m = e.pos("mops");
-      if (moMoving && ["mop", "mopoff"].includes(l.step)) {
+      if (moMoving && l.step === "mop") {
         const bd = beardAt(m.x, m.y, m.f);
         drawScrub(ctx, bd.x, bd.y, t);
         out.scrub = true;
@@ -1589,7 +1661,7 @@ export function createEscape(bridge) {
     // Mops, then the desk painted again over him when he stands behind it (room-model.js: depth by the feet, the desk's
     // floor line at its front legs), then what lies on the desk, which is in front of him too
     const moOn = e.get("moPose") !== "hidden";
-    moOn && e.drawMopsOn(ctx, m.x, m.y, VENT_ROOM.scale, { f: m.f || 1, walk: moMoving ? t * 8 : 0 });
+    moOn && e.drawMopsOn(ctx, m.x, m.y, VENT_ROOM.scale, { f: m.f || 1, walk: moMoving ? t * 8 : 0, headDown: l.step === "slipped" && l.biteAt != null && t - l.biteAt < BITE });
     mopsSlip(ctx, l, m, VENT_ROOM.scale);
     out.deskOver = [];
     for (const q of moOn ? thingsInFrontOf(VENT_BASELINES, [{ who: "mops", x: m.x, y: m.y, half: 27 * VENT_ROOM.scale }]) : []) {
@@ -1728,7 +1800,7 @@ export function createEscape(bridge) {
       else if (l.cu === "pad") {
         const buzz = l.buzzAt >= 0 ? Math.max(0, 1 - (t - l.buzzAt) / KEYPAD.buzz) : 0;
         drew.pad = drawKeypad(ctx, { typed: l.typed, buzz, ok: l.okAt >= 0, t, big: !!l.slipBig });
-      } else if (l.cu === "site") drew.site = drawSite(ctx, { booked: l.bookAt >= 0 ? t - l.bookAt : -1, t, page: l.sitePage || 0, size: l.siteSize || "", label: l.labelAt >= 0 ? t - l.labelAt : -1 });
+      } else if (l.cu === "site") drew.site = drawSite(ctx, { booked: l.bookAt >= 0 ? t - l.bookAt : -1, t, page: l.sitePage || 0, size: l.siteSize || "", label: l.labelAt >= 0 ? t - l.labelAt : -1, nos: l.siteNo || {} });
       else if (l.cu === "snacks") {
         const st = { ...l.snacks, next: l.step === "food" ? "plate" : l.step === "snacks" ? "snack" : "" };
         drew.snacks = drawSnackCounter(ctx, st, t);
@@ -1797,12 +1869,12 @@ export function createEscape(bridge) {
       const l = L();
       if (step === "mop") return (e.place("mops", MOP_CALM.start.x, MOP_CALM.start.y), e.face("mops", 1), go("mop"), control("chip-mop"));
       l.floor.calm = l.floor.calm.map(() => 1);
-      if (step === "mopoff") return (e.place("mops", MOPOFF.goat.x1 - 20, 500), e.face("mops", -1), go("mopoff", { ct: 0, taunt: 0, paint: 1 }), control("chip-mopoff"));
+      if (step === "mopoff") return (e.place("mops", MOPOFF.goat.x1 - 20, 500), e.face("mops", -1), (l.paint = 1), mopoffBegin());
       // walkhome: after the contest (a jump does not know his star: the middle one)
       Object.keys(l.floor.dirt).forEach((k) => (l.floor.dirt[k] = 0));
       e.place("mops", NEWS.mops.x, NEWS.mops.y);
       e.face("mops", -1);
-      go("walkhome", { route: "home", star: "star-great", ct: MOPOFF.goatTime });
+      go("walkhome", { route: "home", star: "star-great", ct: MOPOFF.robotsDone });
       return control("chip-home");
     }
     // 48: in the vent, the player as Mops (the tunnel, or the room at the thing he is on)
@@ -2013,7 +2085,7 @@ export function createEscape(bridge) {
         return [...LUNCH_SOLIDS.map((b) => ({ ...b })), ...guest];
       }
       // (by day there is no ship, so no walkway: 44 draws the bay without its ramp)
-      if (r === "hangar") return [...BAY_SOLIDS.filter((b) => b.id !== "walkway" || E().get("ch1Night")).map((b) => ({ ...b })), ...(l && l.step === "mopoff" ? [{ ...MOPOFF.wall }] : [])];
+      if (r === "hangar") return BAY_SOLIDS.filter((b) => b.id !== "walkway" || E().get("ch1Night")).map((b) => ({ ...b }));
       return r === "office" ? OFFICE.solids.map((b) => ({ ...b })) : [];
     },
     /** Tests: the code, the places. */
@@ -2025,7 +2097,39 @@ export function createEscape(bridge) {
     /** Tests: the state, what the last frame drew, the steps so far. */
     debug() {
       const l = L();
-      return { state: l ? JSON.parse(JSON.stringify(l)) : null, active: !!live(), drew, steps: record.steps.slice(), sounds: record.sounds.slice(), words: escapeDrawnWords() };
+      return { state: l ? JSON.parse(JSON.stringify(l)) : null, active: !!live(), drew, mopDrew, steps: record.steps.slice(), sounds: record.sounds.slice(), words: escapeDrawnWords() };
+    },
+    /** The Mop-Off's cutaway (fix 51), for the tests and the kid robot: its state, and on the screen where Mops is,
+     * the nearest dirty cell of his side, and whether a tap now closes the result card. Null when it is not open. */
+    mopoff() {
+      const l = live(),
+        G = l && l.step === "mopoff" && l.game;
+      if (!G || !mopView) return null;
+      const sz = mopView.size(),
+        Lo = contestLayout(sz.w, sz.h),
+        W = MOPOFF_GAME,
+        cols = W.W / W.cell,
+        scr = (x, y) => ({ x: Math.round(Lo.x + x * Lo.k), y: Math.round(Lo.y + y * Lo.k) });
+      let best = null,
+        bd = 1e9;
+      for (let k = 0; k < G.d.length; k++) {
+        if (G.d[k] <= 0) continue;
+        const x = (k % cols) * W.cell + 5,
+          y = Math.floor(k / cols) * W.cell + 5;
+        // (not the cells under his beard now: the next ones to walk to)
+        if (x < W.line || Math.hypot(x - G.mops.x, y - G.mops.y) < 50) continue;
+        const d = Math.hypot(x - G.mops.x, y - G.mops.y);
+        d < bd && ((bd = d), (best = { x, y }));
+      }
+      return { phase: G.phase, t: +G.t.toFixed(2), mops: scr(G.mops.x, G.mops.y), dirty: best && scr(best.x, best.y), closes: G.phase === "over" && G.overAt >= W.over.tapAfter, result: G.result, view: { w: sz.w, h: sz.h } };
+    },
+    /** A finger on the Mop-Off's cutaway at screen (x, y) (tests): "down", "move" or "up". */
+    mopoffTap(kind, x, y) {
+      const l = live(),
+        G = l && l.game;
+      if (!G || !mopView) return;
+      const sz = mopView.size();
+      mopoffTap(G, kind, contestToField(sz.w, sz.h, x, y));
     },
   };
 }

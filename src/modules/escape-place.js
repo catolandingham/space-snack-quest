@@ -163,7 +163,18 @@ export const SITE = Object.freeze({
   ]),
   // (Chapter 2 question 135 A, Brian 2026-11-27: the crate stays on the ship, booked through to Mars; a fourth page,
   // "Where to?", with one lit choice: MARS)
-  to: Object.freeze([Object.freeze({ id: "to-mars", x0: 280, y0: 290, x1: 680, y1: 440 })]),
+  // (round 9, fix 57: MARS lit and the rest greyed, each with a tiny picture, in two columns; MARS stays first)
+  to: Object.freeze(
+    ["to-mars", "to-uranus", "to-pluto", "to-moon", "to-saturn", "to-jupiter", "to-vashon"].map((id, i) => {
+      const c = i % 2,
+        r = Math.floor(i / 2);
+      return Object.freeze({ id, x0: 140 + c * 345, y0: 228 + r * 82, x1: 475 + c * 345, y1: 298 + r * 82 });
+    }),
+  ),
+  // (fix 60) a wrong choice: the NO is stamped on it, it shakes this long, then Mops says why
+  no: Object.freeze({ shake: 0.6 }),
+  // (fix 60) each wrong choice and Mops's line (ONE SASQUATCH: "Not that one!", as before)
+  wrong: Object.freeze({ "size-small": "mops-no-small", "size-medium": "mops-no-medium", "in-old": "mops-no-old", "in-sq": "mops-not-that", "to-uranus": "mops-no-uranus", "to-pluto": "mops-no-pluto", "to-moon": "mops-no-moon", "to-saturn": "mops-no-saturn", "to-jupiter": "mops-no-jupiter", "to-vashon": "mops-no-vashon" }),
   booked: 2.4, // seconds the booked picture (the crate rides to the ship) plays before the close-up closes
 });
 
@@ -245,27 +256,11 @@ export const MOPOFF = Object.freeze({
   robotLanes: Object.freeze([460, 510, 560]), // y of each robot's lane on its side
   robotX: Object.freeze([90, 450]),
   robotsDone: 15, // seconds the robots take for their side
-  goatTime: 45, // seconds until the buzzer
   // his mop bucket, on the goat side's far edge (round 7, r5 10:24: "shouldn't he have his bucket?"; mop-bucket.js)
   bucket: Object.freeze({ cx: 676, floor: 450, k: 0.28 }),
-  wheels: Object.freeze({ at: 24, y: 510, speed: 160 }), // a robot rolls its dirty wheels across the goat side, once
-  boxes: Object.freeze({ x: 230, y: 455, at: 6 }), // a stack of boxes the robots knock over
-  taunts: Object.freeze([
-    Object.freeze({ at: 15, id: "robot-done" }),
-    Object.freeze({ at: 19, id: "robot-slow" }),
-    Object.freeze({ at: 24.5, id: "robot-efficient" }),
-    Object.freeze({ at: 30, id: "robot-done" }),
-    Object.freeze({ at: 34, id: "robot-beard" }),
-    Object.freeze({ at: 40, id: "robot-corners" }),
-  ]),
-  // the two bars, on the bay's back wall (top right), below the goal chip so the two never overlap (Brian, 2026-11-28: "the yellow words at the top ... have a little bit of strange overlap")
-  board: Object.freeze({ x0: 640, y0: 66, x1: 944, y1: 180 }),
-  // the painted line is a wall for Mops while the contest runs (Brian, 2026-11-28: he "tried to go over and clean the robot side and didn't do anything"); the buzzer lifts it
-  wall: Object.freeze({ x0: 467, x1: 473, y0: 300, y1: 640 }),
-  fade: 0.5, // seconds the sides' words and the two bars take to fade out at the buzzer
+  boxes: Object.freeze({ x: 230, y: 455 }), // a stack of boxes on the robots' side (round 9, fix 51: they swerve round it)
+  fade: 0.5, // seconds the sides' words take to fade out at the buzzer
   exit: Object.freeze({ x: 28, y: 336, dur: 2.6 }), // the robots roll out through the bay's left door after the talk
-  robotSparkle: 0.3, // the robots' side never sparkles more than this
-  goatFast: 0.3, // the goat's FAST bar creeps: at most this, all clean
   hold: 2.0, // the picture holds on the two sides after the buzzer
   zip: 1.6, // the robots zip in
 });

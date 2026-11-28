@@ -163,7 +163,16 @@ const run = await page.evaluate(
     out.note.after = lines();
     out.note.eyes2 = eyes;
     watch = null;
-    out.slip = { step: S().step, chip: n.ch1Chip, press: thing(at.slip), said: lines() };
+    out.slip = { step: S().step, chip: n.ch1Chip };
+    // (round 9, fix 54) the bite: his head dips, a chomp, the slip in his mouth before his first line; no close-up
+    const panels0 = window.SSQ.cutaway.last && window.SSQ.cutaway.last();
+    out.slip.press = thing(at.slip);
+    ss.drawFrame();
+    out.slip.bite = S().biteAt != null;
+    for (let i = 0; i < 40 && !(n.cur && n.cur.k === "bub"); i++) tick();
+    out.slip.mouthAtLine = S().slip === "mops" && S().room !== "hangar" && n.room === "duct";
+    out.slip.noPanel = (window.SSQ.cutaway.last && window.SSQ.cutaway.last()) === panels0;
+    out.slip.said = lines();
     // 49
     until(() => n.room === "hangar", 10);
     out.out = { slip: S().slip, said: lines(), step: S().step, chip: n.ch1Chip, playing: E.playing() };
@@ -214,14 +223,13 @@ g.check("48: ↺ at the note starts it again (no lines), still Mops", o.note.res
   // (round 7, r5 13:44, 13:57 and 14:17, q: 133)
   const CA = await import(M("cutaway.js"));
   const VA = readFileSync(M("escape-vent-art.js"), "utf8");
-  const slipFn = VA.slice(VA.indexOf("function slipDeskPanel"), VA.indexOf("export const VENT_PANELS"));
-  g.check("48 (round 7, r5 13:44): every close-up at the vent desk waits for NEXT (none plays by itself)", ["eswall", "esletter", "estoys", "esstubs", "esslipdesk"].every((id) => CA.cutawaySteps(id).length > 0 && CA.cutawaySteps(id).every((st) => !st.auto)));
+  g.check("48 (round 7, r5 13:44): every close-up at the vent desk waits for NEXT (none plays by itself)", ["eswall", "esletter", "estoys", "esstubs"].every((id) => CA.cutawaySteps(id).length > 0 && CA.cutawaySteps(id).every((st) => !st.auto)));
   g.check("48 (round 7, r5 13:57): the pay stub just says the kind and who paid", W["stub"] === SNACK.NAME + ". A NEW KIND." && W["stub-paid"] === "Paid by: MOPS", [W["stub"], W["stub-paid"]]);
-  g.check("48 (round 7, r5 14:17): no Squatch eyes in the pink slip's close-up", !/drawEyesInset/.test(slipFn));
+  g.check("48 (round 9, fix 54): no close-up of the pink slip in the vent", !/function slipDeskPanel/.test(VA) && CA.cutawaySteps("esslipdesk").length === 0);
 }
 g.check("48 (round 7, r5 14:24, q: 133): no whisper at the grate any more (his worry moves to beat 49)", JSON.stringify(o.note.after) === "[]", o.note.after);
-g.check("48: TAKE · pink slip: close, then his lines", o.slip.chip === W["chip-slip-take"] && o.slip.press === W["button-slip-take"] && JSON.stringify(o.slip.said.slice(0, 3)) === JSON.stringify(["[esslipdesk]", ...w("mops-slip", "mops-code-pen")]), o.slip);
-g.check("49: out in the bay, the slip in his mouth; the switch to Squatch announced; his thought \"I hope he didn't read the order form.\" (round 7, q: 133); \"Mmf! Mmf mmf!\", \"You're gumbling again!\", the thought", o.out.slip === "mops" && JSON.stringify(o.slip.said.slice(3)) === JSON.stringify(["You are SQUATCH now.", W["sq-notice"] + " (whisper)", ...w("mops-mmf", "sq-gumbling"), W["sq-get-it"] + " (whisper)"]) && o.out.playing === "sq", { said: o.slip.said, out: o.out });
+g.check("48 (round 9, fix 54): TAKE · pink slip: a quick bite (no close-up), it is in his mouth inside the vent, then his lines", o.slip.chip === W["chip-slip-take"] && o.slip.press === W["button-slip-take"] && o.slip.bite && o.slip.mouthAtLine && o.slip.noPanel && JSON.stringify(o.slip.said.slice(0, 2)) === JSON.stringify(w("mops-slip", "mops-code-pen")), o.slip);
+g.check("49: out in the bay, the slip in his mouth; the switch to Squatch announced; his thought \"I hope he didn't read the order form.\" (round 7, q: 133); \"Mmf! Mmf mmf!\", \"You're gumbling again!\", the thought", o.out.slip === "mops" && JSON.stringify(o.slip.said.slice(2)) === JSON.stringify(["You are SQUATCH now.", W["sq-notice"] + " (whisper)", ...w("mops-mmf", "sq-gumbling"), W["sq-get-it"] + " (whisper)"]) && o.out.playing === "sq", { said: o.slip.said, out: o.out });
 g.check("49: GRAB · pink slip; the fold (paw print inside); \"Got it! The code is on there.\", \"I'll carry it.\"; the plan's tick on the door", o.out.chip === W["chip-grab"] && o.out.press === W["button-grab"] && o.out.fold && o.out.folded && JSON.stringify(o.out.after) === JSON.stringify(w("mops-got-it", "sq-carry")) && o.out.tick, o.out);
 g.check("the close-ups show their words (the board, the flyers, MARS, NO, TOYS, the note and its signature, the stubs)", ["IDEAS FOR GUARDIANS", "HAVE YOU SEEN?", "MARS", "NO", "TOYS", W["note-2"], W["note-3"], W["note-sign"], ...tagLines(W["blank-tag"])].every((x) => (o.words || []).includes(x)), o.words);
 g.check("50: out of the bay, a tap on the floor finds a way round (Mops behind him is not in the way)", o.walkOut && o.walkOut.step === "tohall" && o.walkOut.path, o.walkOut);

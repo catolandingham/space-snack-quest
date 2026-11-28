@@ -152,6 +152,8 @@ const st = () =>
       day2On: !!(window.SSQ && window.SSQ.beat("ch1-home-morning") && window.SSQ.beat("ch1-home-morning").active()),
       escapeOn: !!(window.SSQ && window.SSQ.beat("ch1-escape") && window.SSQ.beat("ch1-escape").active()),
       pickupOn: !!(window.SSQ && window.SSQ.beat("ch1-pickup") && window.SSQ.beat("ch1-pickup").active()),
+      // The Mop-Off's full-screen cutaway (round 9, fix 51: src/modules/mopoff-game.js): where Mops is, the next dirt.
+      mopoff: window.SSQ && window.SSQ.beat("ch1-escape") && window.SSQ.beat("ch1-escape").mopoff ? window.SSQ.beat("ch1-escape").mopoff() : null,
       // The party's full-screen dress-up (src/modules/party.js): the pieces in the closet and the body spots.
       dress: window.SSQ && window.SSQ.beat("ch1-party") ? window.SSQ.beat("ch1-party").dressTargets() : null,
       placed: ss.placedSpots().map((s) => ({ id: s.id || "", verb: s.verb || "", cap: s.cap || "", x: Math.round(s.x || 0), y: Math.round(s.y || 0), r: s.r || 0 })),
@@ -401,6 +403,15 @@ while (now() < MAX_S) {
     end = "stuck";
     say(s, "STUCK 75s. Spots: " + JSON.stringify(s.placed) + " mini=" + s.mini + " cur=" + s.cur + " ctrl=" + s.ctrl + " zoom=" + s.zoom + " step=" + s.step);
     break;
+  }
+  // The Mop-Off fills the phone: tap Mops to start, then keep a finger on the next dirt; tap the result card away.
+  if (s.mopoff) {
+    const m = s.mopoff;
+    if (m.phase === "ready") (say(s, "MOP-OFF: tap to start"), await tap(m.mops.x, m.mops.y));
+    else if (m.phase === "play" && m.dirty) await tap(m.dirty.x, m.dirty.y);
+    else if (m.closes) (say(s, `MOP-OFF: ${m.result.win ? "MOPS WINS!" : "ROBOTS WIN"} ${m.result.mops}% to ${m.result.robots}%`), await tap(m.view.w / 2, m.view.h - 60));
+    await sleep(300);
+    continue;
   }
   // The dress-up fills the phone: drag a piece from the closet onto the next bare spot on Squatch, the way a kid
   // drags with a finger; when the meter is full, tap GO · party.
