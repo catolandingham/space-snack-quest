@@ -210,7 +210,8 @@ export function drawSquatchHead(ctx, x, y, r, { eyes = "", grey = false } = {}) 
     P = q.leg + q.bodyH + q.head * 0.75;
   ctx.save();
   ctx.beginPath();
-  ctx.ellipse(x, y + r * 0.08, r * 1.5, r * 1.08, 0, 0, Math.PI * 2);
+  // (to just under his chin: his shoulders' curve under it is cut, so the head reads alone; the art audit, 2026-11-28)
+  ctx.ellipse(x, y - r * 0.1, r * 1.5, r * 1.08, 0, 0, Math.PI * 2);
   ctx.clip();
   grey && (ctx.filter = "saturate(0.4) brightness(1.08)"); // (old age: greying, still him)
   drawSquatchArt(ctx, x, y + P * scale, scale, { line: Math.max(1, r * 0.16), shadow: false, feet: false, eyes });

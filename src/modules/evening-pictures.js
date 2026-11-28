@@ -15,6 +15,8 @@ import { drawFatLetters } from "./crate-stamp.js";
 import { LOCKED_LOOK, lookRound, lookFill } from "./locked-look.js";
 import { NAMED_GLOW } from "./named-glow.js";
 import { drawSquatchHead } from "./squatch-art.js";
+import { drawRobot } from "./loading-bay-art.js";
+import { ROBOT_SIZE } from "./loading-bay-place.js";
 
 const INK = "#1e2430",
   TAU = Math.PI * 2,
@@ -312,9 +314,9 @@ export function drawIdeaPicture(ctx, id, x, y, s, mops, t = 0, glow = 0) {
   const k = s / 100;
   ctx.scale(k, k);
   const floor = () => pRect(ctx, -50, 22, 100, 18, 3, "#d9d4c8", null);
+  // the game's own robot (loading-bay-art.js drawRobot), small; the art audit 2026-11-28: one look everywhere
   const smallRobot = (rx, ry) => {
-    pRect(ctx, rx - 9, ry - 26, 18, 22, 5, "#2d4f8a", INK, 2);
-    pDisc(ctx, rx, ry - 30, 3, "#7fd0ff", INK, 1.5);
+    drawRobot(ctx, rx, ry - 2, 0, 30 / ROBOT_SIZE.h);
     ctx.beginPath();
     ctx.moveTo(rx + 6, ry - 8);
     ctx.lineTo(rx + 16, ry + 4);

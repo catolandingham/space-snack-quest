@@ -496,14 +496,27 @@ function drawContestRobot(ctx, S, r, i, art, t) {
   i === 2 && done && !over && u % 3 < 0.7 && ctx.scale(Math.cos((u % 3) * 9), 1);
   art.robot && art.robot(ctx, 0, 0, k);
   if (done) {
-    // arms up
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 3;
+    // arms up: thick arms in the robot's own style, white with the ink round them, a round white hand (the art audit,
+    // 2026-11-28: they were bare thin dark lines)
     const up = over ? 0.2 : 0.5 + 0.5 * Math.abs(Math.sin(u * 4 + i));
+    ctx.lineCap = "round";
     for (const s of [-1, 1]) {
+      const hx = s * (20 + 6 * up) * k,
+        hy = (-34 - 22 * up) * k;
+      for (const [w, c] of [[7 * k, INK], [4 * k, "#ffffff"]]) {
+        ctx.beginPath();
+        ctx.moveTo(s * 13 * k, -34 * k);
+        ctx.lineTo(hx, hy);
+        ctx.lineWidth = w;
+        ctx.strokeStyle = c;
+        ctx.stroke();
+      }
       ctx.beginPath();
-      ctx.moveTo(s * 13 * k, -34 * k);
-      ctx.lineTo(s * (20 + 6 * up) * k, (-34 - 22 * up) * k);
+      ctx.arc(hx, hy, 3.6 * k, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.lineWidth = 1.6 * k;
+      ctx.strokeStyle = INK;
       ctx.stroke();
     }
   }

@@ -19,5 +19,9 @@ check("squatch-art.js has his head alone, drawn by drawSquatchArt", /export func
 check("the gallery photos' Squatch face is his own head", /const squatchHead = \(ctx, x, y, r\) => drawSquatchHead\(ctx, x, y, r\)/.test(art) && !/function squatchHead\(/.test(art));
 check("the plan's pictures' Squatch face is his own head", /const sqFace = \(fx, fy, r\) => drawSquatchHead\(ctx, fx, fy, r\)/.test(pics));
 check("the old-age picture's Squatch is his own head, greying", /drawSquatchHead\(ctx, fx, fy, r, \{ grey: true \}\)/.test(pics) && !/ctx\.fillStyle = "#b9b4ad"/.test(pics));
+check("his small head is clipped just under the chin (no shoulders' curve; the art audit)", /ctx\.ellipse\(x, y - r \* 0\.1, r \* 1\.5, r \* 1\.08/.test(sq));
+check("the plan's pictures' robots are the game's own robot, small (loading-bay-art.js drawRobot)", /const smallRobot = \(rx, ry\) => \{\s*drawRobot\(ctx, rx, ry - 2, 0, 30 \/ ROBOT_SIZE\.h\)/.test(pics) && !/"#2d4f8a"/.test(pics));
+const mo = src("mopoff-game.js");
+check("the Mop-Off robots' raised arms are thick, white with ink round them, with a round hand (the art audit)", /\[\[7 \* k, INK\], \[4 \* k, "#ffffff"\]\]/.test(mo) && /ctx\.arc\(hx, hy, 3\.6 \* k/.test(mo));
 if (fails.length) (console.log(`Failed: ${fails.join("; ")}`), process.exit(1));
 console.log("squatch-look checks passed");
