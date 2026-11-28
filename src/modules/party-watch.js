@@ -217,6 +217,16 @@ export function drawCones(ctx, cones, sq, hidden, all, note, fooled = false) {
       ctx.lineWidth = 3;
       ctx.strokeStyle = "rgba(160,100,10,.95)";
       ctx.stroke();
+    } else if (inside && c.stare) {
+      // the stare's step 2 (party-stare.js; Brian 2026-11-28, "it's also not clear why the fur alarm goes off when he
+      // is in the cones too long"): the dashed line turns solid and pulses fast (`pulse`, 0 to 1)
+      const q = c.pulse || 0;
+      ctx.lineWidth = 3 + 2.5 * q;
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = `rgba(55,60,80,${(0.7 + 0.3 * q).toFixed(2)})`;
+      ctx.fillStyle = "rgba(255,255,255,.22)";
+      ctx.fill();
+      ctx.stroke();
     } else if (c.bold) {
       // (bold: the lunch sneak's watchers, whose cones a kid plans the whole sneak by: a darker dashed edge and a
       // pale fill, so the cone reads on a phone; PLACEHOLDER look for Brian)

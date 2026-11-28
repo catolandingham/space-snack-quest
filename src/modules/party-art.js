@@ -205,8 +205,9 @@ export function drawPerson(ctx, x, y, h, look, f = 1, t = 0) {
       line(ctx, [4, hy - hr, 5, hy - hr - 8], INK, ow);
     }
     // his face: turned with `headTurn` (the eyes, the mouth, the cap's peak and its badge slide the way he looks)
-    oval(ctx, -4 + turn, hy + 1, 1.8, 1.8, INK);
-    oval(ctx, 4 + turn, hy + 1, 1.8, 1.8, INK);
+    // (`squint`: staring at Squatch, party-stare.js, Brian 2026-11-28: slanted lids in place of round eyes)
+    for (const ex of [-4, 4])
+      look.squint ? line(ctx, [ex + turn - 2.6, hy + 1 - 0.8 * Math.sign(ex), ex + turn + 2.6, hy + 1 + 0.8 * Math.sign(ex)], INK, 1.6) : oval(ctx, ex + turn, hy + 1, 1.8, 1.8, INK);
     ctx.beginPath();
     ctx.arc(turn * 0.7, hy + 4, 3.5, 0.3, Math.PI - 0.3);
     ctx.lineWidth = ow * 0.8;

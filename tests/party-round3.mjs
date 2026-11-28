@@ -27,6 +27,9 @@ const look = await import(join(root, "src", "modules", "squatch-art.js"));
 
 async function open(beat) {
   const o = await g.open("?beat=" + beat, PHONE);
+  // the stare's teach card (shown once, the first time a look reaches step 2) is checked in tests/party-stare.mjs;
+  // here it counts as already shown, so a look runs straight on to the alarm
+  await o.page.evaluate(() => (window.__ss.op.taught = new Set(["party-stare"])));
   await page0(o.page);
   return o;
 }

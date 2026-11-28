@@ -36,7 +36,7 @@
  * and the tests can read it. Everything in the hall is drawn by party-draw.js on the locked picture (the view is
  * built in party-view.js); the capture rule's hooks are in party-capture.js.
  */
-import { hallTugDrawn } from "./party-draw.js";
+import { hallTugDrawn, hallStareTuft } from "./party-draw.js";
 import { partyLine } from "./party-lines.js";
 import { HALL, SPOTS, CAST, GLANCE, GLANCE_TIMES, HALL_PICTURE, HALL_SOLIDS, HALLWAY_LANE, DANCE_SPOT, HALL_SPEAKER, BANNER, HOME_ROOM, HALL_DOOR, HALL_DOOR_OPENING, inHallDoorway, SNACK_SPOT, FLYER, PYRAMID, BAND_AIM, P4_SWEEP, sweepAngle } from "./party-hall.js";
 export { HOME_ROOM };
@@ -61,6 +61,7 @@ import { furShows } from "./party-outfit.js";
 import { CUT, snackRecord } from "./party-snacks.js";
 import { lateState } from "./party-now.js";
 import { tickQuestions } from "./party-question.js";
+import { tickStare } from "./party-stare.js";
 import { footfall } from "./footfalls.js";
 import { bandOnStageForPhoto } from "./party-photo.js";
 import { OCT, chasing } from "./party-octopus.js";
@@ -767,6 +768,8 @@ export function createParty(bridge) {
     p.scene === "P2" && !p.alarm && glancePhase(p).phase === "warn" && (showing.glance = glancePhase(p).k);
     p.oct && p.oct.mode === "snacks" && p.oct.qT > 0 && (showing["octopus-guest"] = p.oct.qT / OCT.notice);
     tickQuestions(p, dt, showing);
+    // the stare's step 2 in costume (party-stare.js): the first time ever, the zoom-in card teaches it
+    tickStare(p, dt) && teachStare(p);
     // (the game waits behind the "more to find" card)
     if (p.alarm && !p.card) {
       tickAlarm(p, dt, capture.api());
@@ -775,6 +778,18 @@ export function createParty(bridge) {
       // (P4: only with the flyer in his paw; without it his doorway does nothing and the chip still says to grab it)
     } else if (((p.scene === "P4" && p.flyer === "paw") || p.scene === "P7") && free && inHallNow && p.pose === "stand" && inHallDoorway(s)) walkHome();
     if (p.scene === "P5" && p.phase === "out" && free && Math.hypot(s.x - HOME_ROOM.doorSpot.x, s.y - HOME_ROOM.doorSpot.y) < 40) walkToParty();
+  }
+  // The stare's teach card, once a play-through (Brian 2026-11-28, Snack Quest Chat: "they're getting suspicious, get
+  // out of their sight ... you can shorten that"): dark but a spotlight on the guest and his growing "?" (the
+  // suspicion, not the fur).
+  function teachStare(p) {
+    const e = E(),
+      taught = e.get("taught") || new Set(),
+      w = personAt(p, p.seenBy),
+      adult = e.hallSizes().adult;
+    if (taught.has("party-stare") || !w) return;
+    (taught.add("party-stare"), e.set("taught", taught));
+    e.queue([{ k: "card", id: "focus", text: partyLine("teach-stare"), teach: "party-stare", x: w.x, y: w.y - adult * 0.75, r: adult * 0.9 }]);
   }
   function raise(p) {
     const e = E();
@@ -1022,7 +1037,7 @@ export function createParty(bridge) {
     now() {
       const p = live();
       if (!p) return null;
-      const out = { isfred: { x: Math.round(p.isfred.x), y: Math.round(p.isfred.y), walking: !!p.isfred.walking, bend: p.isfred.bend || 0 }, flyerGlow: !!p.flyerGlow, bannerGlow: p.glow || 0, bandState: p.bandOff ? "off" : p.bandAt && p.bandAt.some((b) => b.walk) ? "walking" : "on", bandPlaying: !!p.band, bandAt: p.bandAt ? p.bandAt.map((b) => ({ x: Math.round(b.x), y: Math.round(b.y) })) : null, grab: p.grab == null ? null : p.grab, put: p.put == null ? null : p.put, scene: p.scene, phase: p.phase, pose: p.pose, alarm: p.alarm ? p.alarm.phase : "", seenBy: seenByNow(p), glance: p.scene === "P2" ? glancePhase(p).phase : "", outfit: { ...p.outfit }, flyer: p.flyer, tufts: ventTufts(p), tug: hallTugDrawn(), eyes: p.pose === "hidden" ? eyesAt(p, 0) : null, lost: !!p.lost, sound: sound.debug() };
+      const out = { isfred: { x: Math.round(p.isfred.x), y: Math.round(p.isfred.y), walking: !!p.isfred.walking, bend: p.isfred.bend || 0 }, flyerGlow: !!p.flyerGlow, bannerGlow: p.glow || 0, bandState: p.bandOff ? "off" : p.bandAt && p.bandAt.some((b) => b.walk) ? "walking" : "on", bandPlaying: !!p.band, bandAt: p.bandAt ? p.bandAt.map((b) => ({ x: Math.round(b.x), y: Math.round(b.y) })) : null, grab: p.grab == null ? null : p.grab, put: p.put == null ? null : p.put, scene: p.scene, phase: p.phase, pose: p.pose, alarm: p.alarm ? p.alarm.phase : "", seenBy: seenByNow(p), glance: p.scene === "P2" ? glancePhase(p).phase : "", outfit: { ...p.outfit }, flyer: p.flyer, tufts: ventTufts(p), tug: hallTugDrawn(), stareTuft: hallStareTuft(), eyes: p.pose === "hidden" ? eyesAt(p, 0) : null, lost: !!p.lost, sound: sound.debug() };
       const cl = p.clean || p.truthPick ? { clean: cleanup.state(p), truthPick: p.truthPick || "", truthOpen: !!p.truth, holdUp: p.holdUp ? p.holdUp.kind : "", keptPhoto: p.keptPhoto || "", player: E().player() } : {};
       return late(p) ? { ...out, ...lateState(p, { scale: E().hallSizes().squatch, guardTall: views.homeGuardHeight() }), ...cl } : out;
     },

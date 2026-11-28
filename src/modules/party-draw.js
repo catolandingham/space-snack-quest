@@ -15,6 +15,8 @@ import { HALL, BANNER, CAST, DANCE_SPOT } from "./party-hall.js";
 import { drawVentPull, VENTS } from "./vent-pull.js";
 import { OUTLINE, highlightLine } from "./outline.js";
 import { drawCones } from "./party-watch.js";
+import { STARE } from "./party-stare.js";
+import { armEnds } from "./squatch-art.js";
 import { drawOctopusArmsOut, drawHug } from "./party-octopus-art.js";
 import { walkArms } from "./party-shirt-art.js";
 import { drawBanner, drawBand, drawPerson, LOOKS, drawTripod, drawAlarmFlash, drawPartyLights, drawOutfit, drawFlyer, drawTuft, drawMark, drawShout, drawWarning, drawMicStand } from "./party-art.js";
@@ -53,6 +55,9 @@ export const flyerInPaw = (x, y, f, scale) => ({ x: x + f * 13 * scale, y: y - 1
 // Tests: the costume piece the vent tugged in the last frame drawn ({ spot, k } or null; party-vent.js ventTug).
 let tugDrawn = null;
 export const hallTugDrawn = () => tugDrawn;
+// (for the tests: how far the stare's fur tuft was drawn out of his paw last frame, 0 when not drawn)
+let stareTuftDrawn = 0;
+export const hallStareTuft = () => stareTuftDrawn;
 /** Squatch standing in the hall, with what he wears, the flyer in his paw and a warning shake. */
 export function drawSquatchInHall(ctx, E, sq, scale, t) {
   tugDrawn = sq.outfit && sq.tug ? { spot: sq.tug.spot, k: Math.round(sq.tug.k * 100) / 100 } : null;
@@ -60,6 +65,20 @@ export function drawSquatchInHall(ctx, E, sq, scale, t) {
     y = sq.y - (sq.hop || 0); // a bump lifts him off the floor for a moment (the hallway doorway's push back)
   E.drawSquatch(ctx, sq.x + shake, y, scale, { f: sq.f || 1, walk: sq.walk || 0 });
   sq.outfit && drawOutfit(ctx, sq.x + shake, y, scale, sq.outfit, sq.f || 1, { arms: walkArms(sq.walk || 0), hatTip: sq.hatTip || 0, tug: sq.tug || null });
+  // the stare's step 2 (party-stare.js, Brian 2026-11-28): a small tuft of fur pokes out of his near paw, with a shine
+  stareTuftDrawn = sq.stare > 0 ? Math.round(sq.stare * 100) / 100 : 0;
+  if (sq.stare > 0) {
+    const hand = armEnds(walkArms(sq.walk || 0))[1].hand,
+      f = sq.f || 1,
+      hx = sq.x + shake + hand.x * scale * f,
+      hy = y + hand.y * scale,
+      ts = STARE.tuft * scale * sq.stare;
+    drawTuft(ctx, hx + 2 * scale * f, hy - ts * 0.3, ts, 0.3 * f);
+    ctx.fillStyle = "#fff";
+    ctx.beginPath();
+    ctx.arc(hx + 2 * scale * f + ts * 0.15, hy - ts * 0.55, Math.max(1, ts * 0.12), 0, 7);
+    ctx.fill();
+  }
   // the flyer he carries: in his paw, in front of him
   if (sq.flyer) {
     const at = flyerInPaw(sq.x + shake, y, sq.f || 1, scale);
@@ -72,6 +91,7 @@ export function drawHall(ctx, E, guestArt, view) {
     sizes = E.hallSizes(),
     adult = sizes.adult,
     sqScale = sizes.squatch;
+  stareTuftDrawn = 0;
   const pic = view.picture;
   if (pic && pic.complete && pic.naturalWidth) ctx.drawImage(pic, 0, 0, 960, 640);
   else ((ctx.fillStyle = "#e2e5ed"), ctx.fillRect(0, 0, 960, 640));
@@ -91,7 +111,7 @@ export function drawHall(ctx, E, guestArt, view) {
   const people = [];
   for (const g of view.guests || []) {
     // the octopus with his arms out for a chase (party-octopus-art.js); everyone else is their approved picture
-    people.push({ y: g.y, f: () => (g.arms ? drawOctopusArmsOut(ctx, guestArt, g, adult, t) : guestArt.drawId(ctx, g.id, g.x, g.y, adult, t, g.dance || 0, g.lean || 0)) });
+    people.push({ y: g.y, f: () => (g.arms ? drawOctopusArmsOut(ctx, guestArt, g, adult, t) : guestArt.drawId(ctx, g.id, g.x, g.y, adult, t, g.dance || 0, g.lean || 0, g.stare || null)) });
     // his hug: two arms round Squatch, drawn over both of them
     g.arms && g.arms.hug && sq && sq.pose === "stand" && people.push({ y: Math.max(g.y, sq.y) + 0.5, f: () => drawHug(ctx, g, sq, sqScale, adult, t, g.arms.hugK) });
   }
@@ -101,7 +121,7 @@ export function drawHall(ctx, E, guestArt, view) {
     people.push({ y: spots[0].y, f: () => drawBand(ctx, spots, adult * 0.98, t, !!view.band.playing, view.band.looks, view.band.gone, !!view.band.pose, view.band.beat) });
   }
   view.mic && people.push({ y: view.mic.y, f: () => drawMicStand(ctx, view.mic.x, view.mic.y, adult, view.mic.carried) });
-  view.bartender && people.push({ y: view.bartender.y, f: () => drawPerson(ctx, view.bartender.x, view.bartender.y, adult, LOOKS.bartender, view.bartender.f || -1, t) });
+  view.bartender && people.push({ y: view.bartender.y, f: () => drawPerson(ctx, view.bartender.x, view.bartender.y, adult, view.bartender.stare ? { ...LOOKS.bartender, lean: STARE.lean * view.bartender.stare, squint: true } : LOOKS.bartender, view.bartender.f || -1, t) });
   for (const g of view.guards || []) people.push({ y: g.y, f: () => drawPerson(ctx, g.x, g.y, adult * 1.02, LOOKS.guard, g.f || 1, t) });
   view.tripod && people.push({ y: view.tripod.y, f: () => drawTripod(ctx, view.tripod.x, view.tripod.y, view.tripod.aim) });
   if (sq && sq.pose === "stand") people.push({ y: sq.y, f: () => drawSquatchInHall(ctx, E, sq, sqScale, t) });

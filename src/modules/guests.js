@@ -29,6 +29,17 @@ export const GUEST_FOR_KIND = {
 // The teal guest is a grown-up's height; the others keep their heights from the approved sheet.
 export const TEAL_PX = 622;
 
+// Where each picture's eyes are (picture pixels: middle x, y, radius) and the skin round them, so a guest can squint
+// while he stares at Squatch (party-stare.js; Brian 2026-11-28). Measured from the approved pictures.
+export const GUEST_EYES = Object.freeze({
+  teal: { skin: "#a8704e", eyes: [[105, 124, 11], [141, 124, 11]] },
+  camera: { skin: "#e4ba94", eyes: [[105, 79, 11], [141, 79, 11]] },
+  backpack: { skin: "#8ca8bc", eyes: [[90, 118, 11], [129, 118, 11]] },
+  stilt: { skin: "#ba96d2", eyes: [[107, 112, 13], [137, 112, 13]] },
+  "octopus-guest": { skin: "#dc7896", eyes: [[93, 154, 16], [153, 154, 16]] },
+  robot: { skin: "#dce0e8", eyes: [[108, 99, 15], [162, 99, 15]] },
+});
+
 export function createGuestArt() {
   const images = {};
   if (typeof Image !== "undefined")
@@ -54,7 +65,7 @@ export function createGuestArt() {
      * toward the partner (`lean`, -1 left or 1 right) and both snap through the same stiff moves in step, mirrored,
      * with the same bounce, so the two read as a pair at phone size.
      */
-    drawId(ctx, id, x, y, adultPx, time, dance = 0, lean = 0) {
+    drawId(ctx, id, x, y, adultPx, time, dance = 0, lean = 0, stare = null) {
       const img = images[id];
       if (!img || !img.complete || !img.naturalWidth) return false;
       const t = time || 0,
@@ -69,8 +80,28 @@ export function createGuestArt() {
       ctx.fillStyle = "rgba(30,36,48,.16)";
       ctx.fill();
       ctx.translate(x, y);
-      ctx.rotate(tilt);
+      // `stare` ({ tip, squint }, party-stare.js): he leans in toward Squatch (`tip`, radians) and squints (`squint`, 0
+      // to 1: the skin comes down over the top of each eye, with a dark lid line)
+      ctx.rotate(tilt + ((stare && stare.tip) || 0));
       ctx.drawImage(img, -w / 2, -h + bob, w, h);
+      const sq = stare && stare.squint > 0 && GUEST_EYES[id];
+      if (sq)
+        for (const [ex, ey, er] of sq.eyes) {
+          const cx = -w / 2 + ex * k,
+            cy = -h + bob + ey * k,
+            r = (er + 1) * k,
+            lid = cy - r + 1.2 * r * stare.squint;
+          ctx.fillStyle = sq.skin;
+          ctx.fillRect(cx - r, cy - r - k, 2 * r, lid - (cy - r - k));
+          // (the lids slant down toward his nose)
+          const slant = 0.25 * r * (ex < img.naturalWidth / 2 ? 1 : -1);
+          ctx.beginPath();
+          ctx.moveTo(cx - r, lid - slant);
+          ctx.lineTo(cx + r, lid + slant);
+          ctx.lineWidth = Math.max(1.5, 4 * k);
+          ctx.strokeStyle = "#22242c";
+          ctx.stroke();
+        }
       ctx.restore();
       return true;
     },
