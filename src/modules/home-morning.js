@@ -364,7 +364,10 @@ export function createHomeMorning(bridge) {
   }
   function openCloset() {
     busy();
-    go("toCloset", { leg: 0 });
+    // already at the wardrobe: only its last two legs (up the crate's right side), no walk back round the crate (Brian, 2026-11-28: "forces you back")
+    const p = E().pos("sq"),
+      at = p.x >= AT_CLOSET.x0 && p.x <= AT_CLOSET.x1 && p.y >= AT_CLOSET.y0 && p.y <= AT_CLOSET.y1;
+    go("toCloset", { leg: at ? HOME_MORNING_WALKS.toCloset.via.length - 2 : 0 });
   }
   function putIn() {
     const e = E();

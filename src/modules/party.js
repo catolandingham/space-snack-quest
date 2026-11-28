@@ -634,7 +634,7 @@ export function createParty(bridge) {
     p.dress = null;
     closeFullScreen();
     e.set("wardrobe", "closed");
-    e.place("sq", HOME_ROOM.inFront.x, HOME_ROOM.inFront.y);
+    // he stays at the closet (Brian, 2026-11-28: it "forces you back to the center of the room")
     e.face("sq", 1);
     p.phase = "out";
     control(true);
