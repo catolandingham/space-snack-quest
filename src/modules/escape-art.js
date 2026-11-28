@@ -386,7 +386,7 @@ export function toysBin(ctx, b, size = 22) {
  * right with the pink sheet on its left end, the TOYS bin. Mops is drawn by the caller (behind the desk's front).
  * `glowSlip` lights the sheet. Returns what it drew.
  */
-export function drawVentRoom(ctx, t, { slip = "desk", glowSlip = false, eyes = true, beam = true } = {}) {
+export function drawVentRoom(ctx, t, { slip = "desk", glowSlip = false, beam = true } = {}) {
   const V = VENT_ROOM;
   // the metal walls and floor
   ctx.fillStyle = "#c3c9d4";
@@ -400,19 +400,10 @@ export function drawVentRoom(ctx, t, { slip = "desk", glowSlip = false, eyes = t
   ctx.moveTo(0, 470);
   ctx.lineTo(960, 470);
   ctx.stroke();
-  // the grille, and the dark bay behind it with Squatch's eyes between its slats
+  // the grille, and the dark bay behind it (no eyes: Brian 2026-11-28)
   const g = V.grille;
   esRect(ctx, g.x0, g.y0, g.x1 - g.x0, g.y1 - g.y0, 6);
   esPaint(ctx, "#1b1f29", 5);
-  if (eyes)
-    for (const d of [-14, 14]) {
-      ctx.beginPath();
-      ctx.ellipse(V.eyes.x + d, V.eyes.y, 9, 11, 0, 0, ES_TAU);
-      esPaint(ctx, "#ffffff", 2.5);
-      ctx.beginPath();
-      ctx.arc(V.eyes.x + d + 2, V.eyes.y + 2, 4.5, 0, ES_TAU);
-      esPaint(ctx, ES_INK);
-    }
   ctx.fillStyle = "#8a93a3";
   for (let y = g.y0 + 14; y < g.y1 - 8; y += 34) ctx.fillRect(g.x0 + 6, y, g.x1 - g.x0 - 12, 12);
   ideasBoard(ctx, V.board);
@@ -450,7 +441,7 @@ export function drawLampBeam(ctx) {
  * nothing on the desk, the grille empty. The game paints the picture and draws what changes on top.
  */
 export function drawVentRoomPicture(ctx) {
-  drawVentRoom(ctx, 0, { eyes: false, beam: false });
+  drawVentRoom(ctx, 0, { beam: false });
   drawVentDesk(ctx, 0, { slip: "" });
 }
 /** The desk's front, over Mops's legs; and the sheet on its left end (lit when `glowSlip`). */

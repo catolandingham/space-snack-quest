@@ -1575,7 +1575,7 @@ export function createEscape(bridge) {
     p && p.complete && p.naturalWidth ? ctx.drawImage(p, 0, 0, 960, 640) : drawVentRoomPicture(ctx);
     out.night = !!(p && p.nightLook);
     out.picture = !!(p && p.complete && p.naturalWidth);
-    drawVentEyes(ctx);
+    // r9 fix 49 (Brian 2026-11-28, "didn't we take the eyes out of the grate when Mops is in the vent?"): no Squatch eyes in the grille
     // Mops, then the desk painted again over him when he stands behind it (room-model.js: depth by the feet, the desk's
     // floor line at its front legs), then what lies on the desk, which is in front of him too
     const moOn = e.get("moPose") !== "hidden";
@@ -1605,23 +1605,6 @@ export function createEscape(bridge) {
     if (l.cu === "note") (blurBehind(ctx), (out.note = drawNoteCloseup(ctx, l.noteLines, t)));
     return { ...out, sheet: d.sheet, mopsBack: (m.f || 1) > 0 };
   }
-  // Squatch's eyes between the grille's slats (he is rolled up outside it), in the room's picture's grille
-  function drawVentEyes(ctx) {
-    const V = VENT_ROOM;
-    ctx.save();
-    for (const d of [-14, 14]) {
-      ctx.beginPath();
-      ctx.ellipse(V.eyes.x + d, V.eyes.y, 9, 11, 0, 0, Math.PI * 2);
-      ctx.fillStyle = "#ffffff";
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(V.eyes.x + d + 2, V.eyes.y + 2, 4.5, 0, Math.PI * 2);
-      ctx.fillStyle = "#1e2430";
-      ctx.fill();
-    }
-    ctx.restore();
-  }
-
   /** The rooms the escape draws itself: the loading bay (by day and at night) and the inside of the vent. */
   function drawRoom(ctx) {
     const l = live();
