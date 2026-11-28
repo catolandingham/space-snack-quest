@@ -1161,7 +1161,20 @@ export function createPickup(bridge) {
     sfx("key");
     go("taping");
     const back = (next) => e.run(() => ((L().tape.next = next), go("tape"), control("chip-tapes")));
-    if (id === "play") return e.queue([e.until((dt) => (L().tape.k = Math.min(1, L().tape.k + (dt || 0) / PK_PACE.tape)) >= 1), ...sayP("official", "isfred-best"), back("zoom")]);
+    // (round 9, fix 53) first the Mop-Off on the tape: the robots high-fiving over their streaky side, his side
+    // sparkling; Isfred's two lines; then the ramp clip and "My best worker."
+    const roll = () => e.until((dt) => (L().tape.k = Math.min(1, L().tape.k + (dt || 0) / PK_PACE.tape)) >= 1);
+    if (id === "play")
+      return e.queue([
+        e.run(() => ((L().tape.clip = "mopoff"), (L().tape.k = 0))),
+        roll(),
+        ...sayP("official", "isfred-tape-once"),
+        ...sayP("official", "isfred-tape-cares"),
+        e.run(() => ((L().tape.clip = ""), (L().tape.k = 0))),
+        roll(),
+        ...sayP("official", "isfred-best"),
+        back("zoom"),
+      ]);
     tp.zoom = "tall";
     e.queue([...sayP("official", "isfred-not-goat"), ...sayP("official", "isfred-wookiee"), ...sayP("official", "isfred-ship"), e.run(toHold)]);
   }
