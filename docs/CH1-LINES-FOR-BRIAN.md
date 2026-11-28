@@ -662,3 +662,4 @@ Beats 53 to 61, in `src/modules/pickup-lines.js`. Every new line here is his own
 | 82 | The scanner, right after "GOAT. PROCEED." | Robot | WE WILL NOTE THAT YOU ARE STEALING COMPANY EQUIPMENT. | Approved (his words) |
 | 82 | The scanner, then he walks on | Mops | My beard is not company equipment. | Approved ("or my beard is not company equipment.") |
 | 82 | (was, at the scanner) | Robot / Mops / Robot | HAND OVER YOUR TOOL. / It's attached. / A BEARD IS NOT A MOP. | Removed here; "A BEARD IS NOT A MOP." stays in 44b |
+| 81, 83 | The scanner, as Squatch (he walks in; the beard moment plays in the room, no close-up) | Button | BOARD · scanner | Removed (PRESS · beard stays) |

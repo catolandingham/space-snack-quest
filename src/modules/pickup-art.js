@@ -943,30 +943,6 @@ export function drawCrayonCloseup(ctx, age) {
 }
 
 // ---------- 58 ----------
-/** The scan line at the glued beard, close: one corner peeling; `pressed` once he presses it back. */
-export function drawPeelCloseup(ctx, pressed, t) {
-  ctx.save();
-  ctx.fillStyle = PK_FUR;
-  ctx.fillRect(0, 0, 960, 640);
-  ctx.beginPath();
-  ctx.moveTo(300, 120);
-  ctx.lineTo(660, 120);
-  ctx.lineTo(520, 600);
-  ctx.lineTo(440, 600);
-  ctx.closePath();
-  esPaint(ctx, "#ffffff", 7);
-  if (!pressed) {
-    // the corner peeling off, his fur under it
-    ctx.beginPath();
-    ctx.moveTo(600, 120);
-    ctx.lineTo(660, 120);
-    ctx.lineTo(700 + Math.sin(t * 6) * 8, 70);
-    ctx.closePath();
-    esPaint(ctx, "#ffffff", 6);
-  }
-  drawScanLine(ctx, { x0: 0, y0: 0, x1: 960, y1: 640 }, 0.32);
-  ctx.restore();
-}
 /** The ship sliding away past the big window (the ramp in, the bay empty): 0 to 1. */
 export function drawShipAway(ctx, k) {
   ctx.save();

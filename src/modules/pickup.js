@@ -66,7 +66,7 @@ import { PK_HOME, PK_HALL, PK_HALLWAY, PK_BAY, PK_BAY_PICKUP, PK_BAY_GONE, PK_SI
 import { withCameraLayer, BAY_CAMERA } from "./bay-camera.js";
 import { drawBayVentPull } from "./vent-pull.js";
 import { storyHeart } from "./mops-hearts.js";
-import { drawPkTuft, drawFloorPatch, drawPkCrate, drawBucket, drawPuddle, drawSnackBag, drawNewRobotBits, drawScanLine, drawArchLight, drawKidDrawing, drawPaleSquare, drawWallPatch, drawFoldedNote, drawBoxCloseup, drawSnipCloseup, drawDressCloseup, drawMirror, drawCostumePiece, drawBrochureCorner, COSTUME_PIECES, DRESS, costumeSpotAt, drawPkPlate, drawPlateCloseup, drawPhotoSign, drawCrayonCloseup, drawTagBox, drawPeelCloseup, drawShipAway, drawPhotoCorner, drawTapeScreen, drawHold, drawBiteCloseup, drawLidView } from "./pickup-art.js";
+import { drawPkTuft, drawFloorPatch, drawPkCrate, drawBucket, drawPuddle, drawSnackBag, drawNewRobotBits, drawScanLine, drawArchLight, drawKidDrawing, drawPaleSquare, drawWallPatch, drawFoldedNote, drawBoxCloseup, drawSnipCloseup, drawDressCloseup, drawMirror, drawCostumePiece, drawBrochureCorner, COSTUME_PIECES, DRESS, costumeSpotAt, drawPkPlate, drawPlateCloseup, drawPhotoSign, drawCrayonCloseup, drawTagBox, drawShipAway, drawPhotoCorner, drawTapeScreen, drawHold, drawBiteCloseup, drawLidView } from "./pickup-art.js";
 import { OFFICE_PANELS } from "./escape-office-art.js";
 import { drawHairPile, drawPassengerCase, drawMailboxEyes, drawSnippedBeard, drawGoatBeard, drawCrew } from "./pickup-people-art.js";
 import { setMopsBeardLook } from "./mops-beard.js";
@@ -171,7 +171,8 @@ export function createPickup(bridge) {
     const l = live();
     return l && l.snipped ? { noBeard: true, snipped: true } : null;
   });
-  let drew = null,
+  let looseDrawn = false,
+    drew = null,
     record = { steps: [], sounds: [] },
     lastMops = null,
     moMoving = false,
@@ -1069,25 +1070,30 @@ export function createPickup(bridge) {
     ]);
     l.mopsBox = true;
   }
-  // BOARD · scanner: he walks in; the scan line comes down from his horns; at the beard, close: one corner peeling
+  // 58 (round 9, fixes 81 and 83): Squatch walks into the arch himself (no button); in the room, no close-up, the scan
+  // light sweeps down him; at his chin one corner of the beard flaps loose with a small "!"; PRESS · beard (the big
+  // button, or a tap on him) presses it back; the scanner's three bubbles; he walks on. Too slow and the robot by the
+  // ramp sees the fur: the one catch (the same rule as the last walk's slipped beard, COSTUME). Brian: "I think it's a
+  // close-up of Sasquatch's beard or something like that. It doesn't work at all."
   function board() {
     const e = E();
     busy();
+    e.still("sq");
     go("scanning", { scanSq: 0 });
     e.queue([
-      ...bridgeWalk("sq", [PK_BAY.archFront, PK_BAY.rampFoot]),
+      ...bridgeWalk("sq", [PK_BAY.rampFoot]),
       e.until((dt) => (L().scanSq = Math.min(1, L().scanSq + (dt || 0) / PK_PACE.scanDown)) >= 1),
-      e.run(() => (go("peel", { cu: "peel", cuAt: e.time(), pressed: false }), control("chip-board"))),
+      e.run(() => (sfx("slip"), go("peel", { cu: "", pressed: false, peelT: 0 }), control("chip-board"))),
     ]);
   }
   function pressPeel() {
     const e = E();
     busy();
     sfx("grab");
-    go("proceed", { cu: "peel", pressed: true });
+    go("proceed", { pressed: true });
     e.queue([
       wait(0.5),
-      e.run(() => ((L().cu = ""), (L().light = "yellow"))),
+      e.run(() => (L().light = "yellow")),
       ...sayP("scanner", "scan-hair-58", "say", true),
       ...sayP("scanner", "scan-probably", "say", true),
       e.run(() => ((L().light = "green"), sfx("bleep"))),
@@ -1353,6 +1359,8 @@ export function createPickup(bridge) {
     }
     if (l.step === "toscan" && free && at(e.pos("sq"), PK_BAY.archFront, 50)) heldAtRamp();
     if (l.step === "goship" && free && inArch(e.pos("mops"))) mopsThrough();
+    if (l.step === "board" && free && inArch(e.pos("sq"))) board();
+    if (l.step === "peel" && free && (l.peelT = (l.peelT || 0) + dt) >= COSTUME.slipAfter + COSTUME.furCatch) ((l.peelT = 0), e.catchSquatch(pickupWords("lockup-cause")));
     // 58: Mops stays a step behind him in the bay until the scanner (he carries the mail)
     if (free && (l.step === "pickbox" || l.step === "toscan") && l.trail && e.get("moPose") !== "hidden") {
       const to = freeFollow(followStep(l.trail, e.pos("sq"), e.pos("mops"), followGap(e.room())));
@@ -1387,7 +1395,6 @@ export function createPickup(bridge) {
       const p = COSTUME_PIECES.find((q) => l.dress.on[q.id] !== q.spot);
       return p ? [hot("pk-wear", "button-wear-" + p.id, wearNext)] : [];
     }
-    if (l.step === "peel" && l.cu === "peel") return [hot("pk-peel", "button-press-beard", pressPeel)];
     if (l.step === "tape" && l.cu === "tape") {
       const id = l.tape.next,
         [verb, cap] = pickupWords(TAPE_BUTTON[id]).split(" · ");
@@ -1415,7 +1422,8 @@ export function createPickup(bridge) {
     if (l.step === "toscan") return [{ ...walkSpot("pk-to-scan", "sq", PK_BAY.archFront, 40), thing: PK_BAY.arch }];
     if (l.step === "botbleat") return [hot("pk-bleat-robot", "button-bleat-robot", bleatRobot)];
     if (l.step === "goship") return [{ ...walkSpot("pk-go-ship", "mo", PK_BAY.rampFoot, 30), thing: PK_BAY.arch }];
-    if (l.step === "board") return [spot("pk-board", "button-board", { x: PK_BAY.archFront.x, y: PK_BAY.archFront.y + 10, r: 90 }, PK_BAY.arch, board)];
+    if (l.step === "board") return [{ ...walkSpot("pk-board", "sq", PK_BAY.rampFoot, 30), thing: PK_BAY.arch }];
+    if (l.step === "peel") return [hot("pk-peel", "button-press-beard", pressPeel)];
     if (l.step === "ramp") return [hot("pk-ramp", "button-ramp", climbRamp)];
     const holdCrate = { x0: PK_HOLD.crate.x - 90, y0: PK_HOLD.crate.y - 132, x1: PK_HOLD.crate.x + 90, y1: PK_HOLD.crate.y };
     if (l.step === "cake") return [spot("pk-cake", "button-open-cake", { x: PK_HOLD.sq.x, y: PK_HOLD.sq.y, r: 80 }, { x0: PK_HOLD.crate.x - 30, y0: PK_HOLD.crate.y - 184, x1: PK_HOLD.crate.x + 70, y1: PK_HOLD.crate.y - 132 }, openCake)];
@@ -1542,10 +1550,11 @@ export function createPickup(bridge) {
     if (e.get("sqPose") === "ball" || l.pose === "ball") list.push({ y: s.y, f: () => e.ball.drawOn(ctx, s.x, s.y - 16, 1) });
     else if (e.get("sqPose") === "stand" && s.x > -100) {
       const c = !!e.get("costumeOn");
-      const slipping = l.slipAt >= 0 && l.slipAt != null;
+      const slipping = l.slipAt >= 0 && l.slipAt != null,
+        loose = c && l.step === "peel" && !l.pressed && e.room() === "hangar";
       list.push({
         y: s.y,
-        f: () => (e.drawSquatch(ctx, s.x, s.y, sqScale("hangar"), { f: s.f || 1, walk: e.walkPhase(), jacket: c, goatBeard: c && !slipping, horns: c }), slipping && fallingBeard(ctx, s, Math.min(1, (t - l.slipAt) / PK_PACE.slip))),
+        f: () => (e.drawSquatch(ctx, s.x, s.y, sqScale("hangar"), { f: s.f || 1, walk: e.walkPhase(), jacket: c, goatBeard: c && !slipping && !loose, horns: c }), slipping && fallingBeard(ctx, s, Math.min(1, (t - l.slipAt) / PK_PACE.slip)), loose && looseCorner(ctx, t)),
       });
     }
     for (const b of l.bots || []) list.push({ y: b.y, f: () => drawBot(ctx, b, t) });
@@ -1588,7 +1597,9 @@ export function createPickup(bridge) {
     out.light = l.light;
     // 55: the spill by the floor vent: the puddle and the bucket on its side
     if (l.spill && l.place !== "bay") out.spill = drawPuddle(ctx, PK_BAY.puddle, t);
+    looseDrawn = false;
     bayPeople(ctx, l);
+    out.loose = looseDrawn;
     if (l.scan) {
       const th = Object.values(l.things || {}).find((q) => q.where === "scan");
       th && drawScanLine(ctx, { x0: th.x - 44, y0: th.y - 70, x1: th.x + 44, y1: th.y }, l.scan.k);
@@ -1620,7 +1631,6 @@ export function createPickup(bridge) {
       drawPkCrate(ctx, c.x, c.y, c.k, { label: true, bucket: true });
     }
     // the close-ups
-    if (l.cu === "peel") (drawPeelCloseup(ctx, !!l.pressed, t), (out.peel = !l.pressed));
     if (l.slipAt >= 0 && l.slipAt != null) out.slip = l.beardOff ? "paws" : "falling";
     return out;
   }
@@ -1808,6 +1818,14 @@ export function createPickup(bridge) {
     drawGoatBeard(ctx, h.x + h.w * 0.9, h.y + h.h * 0.95, h.w / 40, -0.9 + Math.sin(t * 5) * 0.1);
     return true;
   }
+  // 58 (fix 83): in the arch, one corner of his beard flapping loose at his chin, a small "!" over it
+  function looseCorner(ctx, t) {
+    slippedBeard(ctx, t);
+    const h = headBox("sq");
+    drawWatchMark(ctx, h.x + h.w * 1.1, h.y - 6, "!", 0.6, t);
+    looseDrawn = true;
+    return true;
+  }
   // his first bleat comes out a roar: lines round his mouth
   function roarLines(ctx, h, age) {
     ctx.save();
@@ -1846,7 +1864,6 @@ export function createPickup(bridge) {
     if (!l || !l.cu) return false;
     if (l.cu === "box" && l.step === "packnote") return (packNote(), true);
     if (l.cu === "snip" && l.step === "snip") return (snip(), true);
-    if (l.cu === "peel" && l.step === "peel") return (pressPeel(), true);
     if (l.cu === "tape" && l.step === "tape") {
       const b = PK_OFFICE.buttons.find((q) => x >= q.x0 && x <= q.x1 && y >= q.y0 && y <= q.y1);
       b && tapePress(b.id);
@@ -1988,7 +2005,7 @@ export function createPickup(bridge) {
     if (step === "peel" || step === "ramp") (e.place("sq", PK_BAY.rampFoot.x, PK_BAY.rampFoot.y), (l.scanSq = step === "peel" ? 1 : -1));
     l.trail = freshTrail();
     step === "botbleat" && (l.bots[0].mark = "?");
-    go(step, step === "peel" ? { cu: "peel", pressed: false } : {});
+    go(step, step === "peel" ? { cu: "", pressed: false, peelT: 0 } : {});
     control({ pickbox: "chip-box58", toscan: "chip-scanner", botbleat: "chip-scanner", goship: "chip-go-ship", board: "chip-board", peel: "chip-board", ramp: "chip-board" }[step]);
   }
 

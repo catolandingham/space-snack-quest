@@ -184,7 +184,7 @@ export const PICKUP_LINES = Object.freeze(
     pkLine("mops-beard-not-equipment", "mops", "My beard is not company equipment.", "approved", "Brian 2026-11-28, round 9 fix 82, his words: \"or my beard is not company equipment.\""),
     pkNew("switch-board-sq", "switch", "Mops is through. Squatch's turn.", 58, "the reason on the switch card"),
     pkLine("chip-board", "chip", "Squatch: walk through the scanner", "in-game", "src/game/12-ch1-redesign.js chips Q9 (KEEP: the goal line if stuck)"),
-    pkLine("button-board", "button", "BOARD · scanner", "in-game", "src/game/14-ch1-day2.js (BOARD · scanner)"),
+    pkLine("button-board", "button", "BOARD · scanner", "removed", "Brian 2026-11-28, round 9 fixes 81 and 83: he walks into the arch (was: src/game/14-ch1-day2.js BOARD · scanner)"),
     pkLine("scan-hair-58", "scanner", "HAIR...", "in-game", PK_WALK + "58: \"HAIR... PROBABLY. PROCEED.\" (decided), shown as three bubbles"),
     pkLine("scan-probably", "scanner", "...PROBABLY.", "in-game", PK_WALK + "58 (decided), the second of three bubbles"),
     pkLine("scan-proceed", "scanner", "PROCEED.", "in-game", PK_WALK + "58 (decided), the third of three bubbles"),

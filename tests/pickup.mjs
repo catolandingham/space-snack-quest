@@ -204,7 +204,7 @@ const run = await page.evaluate(
       ss.drawFrame();
       const dr = d().drew || {};
       st.snipped && n.room === "hall" && (out.snipHall = out.snipHall || !!dr.snipMark);
-      seen[st.step] = seen[st.step] || { room: n.room, cu: st.cu, chip: n.ch1Chip, mark: !!dr.mark, mirror: dr.mirror, dress: dr.dress && dr.dress.meter, tape: dr.tape && dr.tape.next, crew: dr.crew, place: st.place };
+      seen[st.step] = seen[st.step] || { room: n.room, cu: st.cu, chip: n.ch1Chip, mark: !!dr.mark, mirror: dr.mirror, dress: dr.dress && dr.dress.meter, tape: dr.tape && dr.tape.next, crew: dr.crew, place: st.place, loose: dr.loose, at: { x: Math.round(n.sq.x), y: Math.round(n.sq.y) } };
       // (nothing to press yet, e.g. the week's box still coming down the ramp: wait a moment)
       if (!ss.spotsNow().some((q) => q && (q.r > 0 || q.box) && !q.extra)) {
         for (let j = 0; j < 4; j++) tick(0.1);
@@ -249,8 +249,12 @@ g.check("55 (r6 5:33): the idea said at home, no thought pictures", [W["sq-hair-
 g.check("56: SNIP · beard as Mops; the dress-up's big button puts on the beard, the horns, the jacket; BLEAT · Mops three times", ["SNIP · beard", "PUT ON · beard", "PUT ON · horns", "PUT ON · jacket", "BLEAT · Mops"].every((a) => run.acts.includes(a)) && run.acts.filter((a) => a === "BLEAT · Mops").length === 3, run.acts);
 g.check("56: \"More bleat. Less roar.\" answers his roar; the mirror: \"Two goats.\"", [W["sq-bleat-1"], W["mops-less-roar"], W["sq-cant-bleat"], W["mops-goat-today"], W["mops-close-enough"], W["mops-two-goats"], W["mops-not-one"]].every((w) => run.said.includes(w)));
 g.check("57: the last walk through the hall and the hallway in costume", run.seen.lastwalk && run.costume === true, run.seen.lastwalk);
-g.check("58: PICK UP · box, the robot's \"TWO GOATS?\", BLEAT · robot, BOARD · scanner, PRESS · beard, CLIMB · ramp", ["PICK UP · box", "BLEAT · robot", "BOARD · scanner", "PRESS · beard", "CLIMB · ramp"].every((a) => run.acts.includes(a)) && run.said.includes(W["bot-two-goats"]), run.acts);
+g.check("58: PICK UP · box, the robot's \"TWO GOATS?\", BLEAT · robot, PRESS · beard, CLIMB · ramp", ["PICK UP · box", "BLEAT · robot", "PRESS · beard", "CLIMB · ramp"].every((a) => run.acts.includes(a)) && run.said.includes(W["bot-two-goats"]), run.acts);
 g.check("58 (fixes 81, 82): Mops walks into the arch (no GO · ship): \"GOAT. PROCEED.\", the robot's \"WE WILL NOTE...\", his \"My beard is not company equipment.\"; none of the removed lines; then the scanner in three bubbles", run.acts.includes("WALK · pk-go-ship") && !run.acts.includes("GO · ship") && [W["scan-goat"], W["bot-company-equipment"], W["mops-beard-not-equipment"], W["scan-hair-58"], W["scan-probably"], W["scan-proceed"], W["sq-weent"]].every((w) => run.said.includes(w)) && run.said.indexOf(W["scan-goat"]) < run.said.indexOf(W["bot-company-equipment"]) && !["HAND OVER YOUR TOOL.", "It's attached.", "A BEARD IS NOT A MOP."].some((w) => run.said.includes(w)), run.acts);
+{
+  const A = { x0: 345, y0: 302, x1: 587, y1: 416 }, p = run.seen.peel || {};
+  g.check("58 (fixes 81, 83): Squatch walks into the arch (no BOARD · scanner button); the beard moment only with him inside it, in the room: no close-up, the loose corner and its \"!\", PRESS · beard", run.acts.includes("WALK · pk-board") && !run.acts.includes("BOARD · scanner") && p.cu === "" && p.loose === true && p.at.x > A.x0 && p.at.x < A.x1 && p.at.y > A.y0 && p.at.y < A.y1 + 10 && run.acts.includes("PRESS · beard"), p);
+}
 g.check("59: Isfred's five lines, word for word, then \"Later that evening...\"", ["isfred-photo", "bot-not-here", "isfred-not-here", "bot-replaced-shipment", "isfred-tapes", "card-later"].every((id) => run.said.includes(W[id])));
 g.check("60 (#123, #130): one tape: PLAY · tape, \"My best worker.\", ZOOM · in; \"That is not a goat.\" / \"A Wookiee!\"; no NEXT, no star", ["PLAY · tape", "ZOOM · in"].every((a) => run.acts.includes(a)) && !run.acts.includes("NEXT · tape") && [W["isfred-best"], W["isfred-not-goat"], W["isfred-wookiee"], W["isfred-ship"]].every((w) => run.said.includes(w)) && !run.allSaid.some((w) => /Star Ganitor|STARS DO NOT/.test(w)), run.acts);
 g.check("58 (r6 7:46): the beard slips off in the room, no close-up", run.slipSeen === true && !run.slipCu, { slip: run.slipSeen, cu: run.slipCu });
@@ -369,6 +373,12 @@ const more = await page2.evaluate(() => {
   tick();
   tick();
   out.walkIn.after = S().step;
+  // 58 (fix 83): the beard's loose corner left too long: the robot sees fur, the one catch
+  ((n.q = []), (n.cur = null), B.jump("peel"));
+  for (let i = 0; i < 4; i++) tick();
+  out.peelSlow = { cu: S().cu, step: S().step };
+  for (let i = 0; i < 70 && !(n.cur || n.q.length); i++) tick(0.1);
+  out.peelSlow.caught = JSON.stringify(n.log.slice(-6)).includes("delivery room") || JSON.stringify(n.cur || {}).includes("delivery room") || JSON.stringify(n.q || []).includes("delivery room");
   // the chapter reset forgets pickup day
   window.SSQ.engine().resetChapter();
   out.reset = n.ch1Pickup === null;
@@ -380,6 +390,7 @@ g.check("55: a robot that sees him shows \"?\" first, then the FUR alarm and a g
 g.check("57: a guest's cone on him in costume shows \"?\"; BLEAT · guest pops it; too long without a bleat and the beard slips, PRESS · beard", more.cone.seen && more.cone.bleat && more.cone.popped && more.cone.slipped && more.cone.press, more.cone);
 g.check("57 (G, #128): LIFT · photo first (no TAKE before it), the drawing close; TAKE · drawing; back to the walk", more.photo.lift === "LIFT · photo" && !more.photo.takeFirst && more.photo.cu === "crayon" && more.photo.take === "TAKE · drawing" && more.photo.kept === true && more.photo.after === "lastwalk" && more.photo.cuAfter === "", more.photo);
 g.check("58 (fix 81): at the arch as Mops no button shows; nothing happens until his feet are inside it, then the scan starts", more.walkIn.stepBefore === "goship" && !more.walkIn.button && more.walkIn.still === "goship" && more.walkIn.after === "claw", more.walkIn);
+g.check("58 (fix 83): the loose corner left too long (no close-up) ends in the one catch", more.peelSlow.step === "peel" && more.peelSlow.cu === "" && more.peelSlow.caught, more.peelSlow);
 g.check("the chapter reset forgets pickup day", more.reset);
 g.check("no page errors", errors.length === 0, errors);
 console.log(JSON.stringify({ acts: run.acts, end: run.end }));
