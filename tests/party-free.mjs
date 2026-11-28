@@ -672,7 +672,7 @@ const runAway = (page, secs, stopAt) =>
   g.check("then \"I gotta juke this fool.\"", !!s && s.text === "I gotta juke this fool.", s && s.text);
   await next(page);
   s = await until(page, (q) => q.ctrl && q.now.oct.mode === "chase", 3000);
-  g.check("then the real chase: he has control, the octopus is after him, the chip says \"Squatch: get away from the octopus!\"", !!s && s.chip === "Squatch: get away from the octopus!" && s.now.scene === "P6", s && [s.ctrl, s.now.oct, s.chip]);
+  g.check("then the real chase: he has control, the octopus is after him, the chip says \"Squatch: get away until he gives up!\"", !!s && s.chip === "Squatch: get away until he gives up!" && s.now.scene === "P6", s && [s.ctrl, s.now.oct, s.chip]);
   // before the chase, he hiccups on the spot a moment (the kid's head start)
   const o1 = s.now.people["octopus-guest"];
   await sleep(700);

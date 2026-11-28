@@ -27,7 +27,8 @@ import { PHOTO_ROW, tripodOut, bandPosing, photoOpen } from "./party-photo.js";
 import { congaTail, congaBox } from "./party-toys.js";
 import { highlightBox } from "./outline.js";
 import { bounceHop, bumpMark, drawBump } from "./party-hallway.js";
-import { OCT } from "./party-octopus.js";
+import { OCT, octTired } from "./party-octopus.js";
+import { drawOctopusEscaped } from "./party-octopus-escape.js";
 import { nightPicture } from "./night-look.js";
 import { drawCleanFloor, drawCleanTufts, drawCleanOutline, cleanExtras, drawCleanOver, drawCleanHome } from "./party-cleanup-draw.js";
 import { cleanPatches } from "./party-cleanup.js";
@@ -79,7 +80,9 @@ export function createView(h) {
         const dance = p.alarm ? 0 : late ? (at.dance ? 1 : 0) : dancing && to ? 1 : 0;
         // the octopus with his arms out: a chase, a hug, or his arms dropping as he gets bored (P6 only)
         const o = g.id === "octopus-guest" && p.scene === "P6" && p.oct && p.oct.arms > 0.02 ? p.oct : null,
-          arms = o ? { k: o.arms, toward: Math.sign(s.x - at.x) || 1, hug: o.mode === "hug", hugK: o.mode === "hug" ? Math.min(1, o.ht / OCT.squeeze) : 0, bored: o.mode === "bored" } : null;
+          // (his last seconds of a chase, Brian 2026-11-28 "Octopus, yes": tired, his arms droop and he huffs)
+          tired = o ? octTired(o) : 0,
+          arms = o ? { k: o.arms * (1 - 0.55 * tired), tired, toward: Math.sign(s.x - at.x) || 1, hug: o.mode === "hug", hugK: o.mode === "hug" ? Math.min(1, o.ht / OCT.squeeze) : 0, bored: o.mode === "bored" } : null;
         // P4: a sweeper leans the way he looks as he turns (his cone sweeps with him: party-hall.js P4_SWEEP)
         const look = p.scene === "P4" && P4_SWEEP[g.id] ? Math.sign(Math.cos(sweepAngle(g.id, p.sweepT || 0))) : 0;
         return { id: g.id, x: at.x, y: at.y, dance: arms ? 0 : look ? 1 : dance, lean: look || (to ? Math.sign(to.x - at.x) : 0), arms };
@@ -324,6 +327,8 @@ export function createView(h) {
     p.speakerOn && drawSpeakerRing(ctx, HALL_SPEAKER, t);
     // the flash: a small burst at the camera's lens (never the whole room)
     gone.camera || drawFlash(ctx, p.flash, cameraLens({ x: cam.x - 28, y: cam.y + 6 }, aimNow(p)));
+    // the octopus gave up: "Escaped!" over Squatch with a burst of stars (Brian 2026-11-28)
+    p.oct && drawOctopusEscaped(ctx, p.oct.escAt, s, scale, t);
   }
 
   /** The hall (the party owns its drawing). Returns true when drawn. */

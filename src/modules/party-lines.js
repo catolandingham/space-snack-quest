@@ -118,7 +118,7 @@ export const PARTY_LINES = Object.freeze([
   { id: "button-save-flyer", half: 1, who: "button", text: "SAVE · flyer", status: "approved", source: "Brian 2026-11-25, Snack Quest Chat" },
   { id: "sq-party-fun", half: 1, who: "sq", text: "That party looked so fun.", status: "approved", source: "Brian 2026-11-25, Snack Quest Chat; cut to its first sentence by Brian 2026-11-26 (#29)" },
   { id: "sq-sneak-back", half: 1, who: "sq", text: "I'll sneak back in a costume and dance!", status: "approved", source: "Brian 2026-11-25, Snack Quest Chat" },
-  { id: "chip-octopus", half: 2, who: "chip", text: "Squatch: get away from the octopus!", status: "approved", source: "Brian 2026-11-25, Snack Quest Chat" },
+  { id: "chip-octopus", half: 2, who: "chip", text: "Squatch: get away from the octopus!", status: "approved", source: "Removed 2026-11-28: replaced by line 123 (it had Brian's yes of 2026-11-25)", removed: true },
   { id: "chip-join-photo", half: 2, who: "chip", text: "Squatch: join the group photo", status: "approved", source: "Brian 2026-11-25, Snack Quest Chat" },
   { id: "speed-0", half: 2, who: "button", text: "Dance!", status: "approved", source: "Brian 2026-11-26 (#45): the speed words Dance! / Faster! / Super fast! / Top speed! and a gold Super dancer! badge" },
   { id: "speed-1", half: 2, who: "button", text: "Faster!", status: "approved", source: "Brian 2026-11-26 (#45): the speed words Dance! / Faster! / Super fast! / Top speed! and a gold Super dancer! badge" },
@@ -162,6 +162,8 @@ export const PARTY_LINES = Object.freeze([
   { id: "dance-top-line", half: 2, who: "button", text: "That's as fast as it goes! Keep dancing for fun.", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat, his pick B1" },
   { id: "dance-keep", half: 2, who: "button", text: "Keep dancing", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat, his pick B1" },
   { id: "button-join-conga", half: 2, who: "button", text: "JOIN \u00b7 conga", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: 'Conga, yes'" },
+  { id: "chip-octopus-escape", half: 2, who: "chip", text: "Squatch: get away until he gives up!", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: 'Conga, yes. Octopus, yes. Goal line, yes.'" },
+  { id: "octopus-escaped", half: 2, who: "badge", text: "Escaped!", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: 'Conga, yes. Octopus, yes. Goal line, yes.'" },
 ]);
 
 /** Whether this bubble is one of Mops's gentle lines, which never get his "meh" (morning-sound.js, through the bridge). */

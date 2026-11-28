@@ -239,13 +239,13 @@ const cones = (page) => page.evaluate(() => window.SSQ.beat("ch1-party").cones()
   g.check("7: \"*hic* Fellow tourist!\", then the lunge, then a first hug, then \"Those arms...\" and \"I gotta juke this fool.\", then the chase", t >= 0 && iHic >= 0 && iHic < iLunge && iLunge < iHug && iHug < iArms && iArms < iJuke && iJuke < iChase, keys);
   g.check("7: the first hug knocks nothing off", seen.every((x) => x.lost === 0), seen.map((x) => [x.key, x.lost]));
   const chase = seen[iChase];
-  g.check("7: during the chase the chip reads \"Squatch: get away from the octopus!\" and there is no bar, snack, dance or photo button", !!chase && chase.chip === L("chip-octopus") && !chase.spots.some((id) => ["snacks", "dance", "photo"].includes(id)), chase);
+  g.check("7: during the chase the chip reads \"Squatch: get away until he gives up!\" and there is no bar, snack, dance or photo button", !!chase && chase.chip === L("chip-octopus-escape") && !chase.spots.some((id) => ["snacks", "dance", "photo"].includes(id)), chase);
   g.check("7: the octopus chases nearly as fast as Squatch walks (170 against his 190)", oct.OCT_SPEED === 170, oct.OCT_SPEED);
   // after the chase: the chip is gone
   const t2 = await run(page, "(p) => p.oct && (p.oct.mode === 'bored' || p.oct.mode === 'back')", 25, "(n) => { n.sq.x = 150 + (Math.floor(window.__ss.op.T * 0.5) % 2) * 600; n.sq.y = 480; }");
   await run(page, "() => false", 0.5);
   const s = await st(page);
-  g.check("7: when the chase is over the chip is gone", t2 >= 0 && s.chip !== L("chip-octopus"), [t2, s.chip]);
+  g.check("7: when the chase is over the chip is gone", t2 >= 0 && s.chip !== L("chip-octopus-escape"), [t2, s.chip]);
   g.check("no page errors (7)", errors.length === 0, errors);
   await page.close();
 }

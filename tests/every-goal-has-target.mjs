@@ -12,6 +12,10 @@ import { startGame } from "./game-page.mjs";
 
 const src = ["game/12-ch1-redesign.js", "game/13-ch1-slice.js", "game/14-ch1-day2.js", "modules/party-lines.js", "modules/home-morning-lines.js", "modules/lunch-sneak-lines.js", "modules/loading-bay-lines.js", "modules/evening-lines.js", "modules/escape-lines.js", "modules/pickup-lines.js"]
   .map((f) => readFileSync(new URL("../src/" + f, import.meta.url), "utf8"))
+  .join("\n")
+  // (a removed line keeps its row in a lines file but the game no longer shows it)
+  .split("\n")
+  .filter((l) => !/removed: true/.test(l))
   .join("\n");
 const chips = [...src.matchAll(/Squatch: [^"]+/g)].map((m) => m[0]);
 const unique = [...new Set(chips)];
@@ -28,8 +32,9 @@ const report = await page.evaluate(async (chips) => {
     "Squatch: hide and watch",
     "Squatch: talk with Mops at home",
     "Squatch: watch Mops",
-    // (the octopus's chase, Brian 2026-11-25: the goal is to keep away from him; there is no thing to go to)
-    "Squatch: get away from the octopus!",
+    // (the octopus's chase, Brian 2026-11-25: the goal is to keep away from him; there is no thing to go to; its words
+    // since Brian 2026-11-28, "Goal line, yes")
+    "Squatch: get away until he gives up!",
     // (night one's vent cutscene, beat 42, its still: 14-ch1-day2.js ch1JumpBeat 142; the player has no control there)
     "Squatch: hide by the vent",
     // (the lunch sneak's alarm chip, lunch-sneak-lines.js: every hiding place is offered then; the evening's own goal is

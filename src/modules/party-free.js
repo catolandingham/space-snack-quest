@@ -401,7 +401,6 @@ export function createFreePlay(h) {
     // (he does not start, or move in, while the pyramid is crashing or everyone is staring: one moment at a time)
     const oc = photoActive(p) && p.shot.phase !== "back" ? "" : tickOctopus(p, dt, s, { firstMinute: first, canChase: stand && !crashing(p), hidden: p.pose !== "stand" });
     if (oc === "notice") {
-      p.done.octopus = true;
       h.sound.one("hiccup");
       // The first time (Brian 2026-11-25, showing-5 note 7): his line, then he lunges and gives Squatch a first,
       // harmless hug; only after it does Squatch think what those arms will do, and what to do about it; then the
@@ -411,7 +410,7 @@ export function createFreePlay(h) {
         h.control(false);
         p.talker = "octopus-guest";
         e.queue([h.say("tourist", "octopus-hic"), e.run(() => h.P() && lunge(h.P()))]);
-      } else h.chip("chip-octopus");
+      } else h.chip("chip-octopus-escape");
     }
     // A hug holds him for a squeeze (a squish, a shake, hearts; the first one tips his hat). The first is just a
     // hug: he is let go and the chase goes on. The second one (and any after it) knocks a piece off as he is let go.
@@ -426,7 +425,7 @@ export function createFreePlay(h) {
           if (!q || q.scene !== "P6") return;
           startChase(q);
           // (an alarm or the photo may have ended the octopus's chase meanwhile: then no chip)
-          chasing(q.oct) && h.chip("chip-octopus");
+          chasing(q.oct) && h.chip("chip-octopus-escape");
           h.control(true);
         }),
       ]);
@@ -436,8 +435,12 @@ export function createFreePlay(h) {
     }
     // his 20 seconds are up: a bored sigh, his arms drop, and he walks back to the snacks
     oc === "bored" && (h.sound.one("huff"), h.chip(""));
+    // he tires in his last seconds (a huff); when he gives up (bored, or Squatch hid) "Escaped!" pops over Squatch with
+    // stars, and only now does the octopus count as found (Brian 2026-11-28: "Octopus, yes. Goal line, yes.")
+    oc === "tired" && h.sound.one("huff");
+    (oc === "bored" || oc === "hid") && ((p.done.octopus = true), (p.oct.escAt = E().time()), h.sound.one("tada"));
     // (he gave up because Squatch hid: the chase is over)
-    p.oct && !chasing(p.oct) && p.oct.chipOn && E().get("ch1Chip") === partyLine("chip-octopus") && h.chip("");
+    p.oct && !chasing(p.oct) && p.oct.chipOn && E().get("ch1Chip") === partyLine("chip-octopus-escape") && h.chip("");
     p.oct && (p.oct.chipOn = chasing(p.oct));
     // the hallway doorway: he cannot go that way yet
     // (the rest of this frame is skipped, so no alarm starts in the same frame as the push back)

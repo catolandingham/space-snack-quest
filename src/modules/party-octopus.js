@@ -26,7 +26,12 @@ export const OCT_CHASE_SECONDS = 20,
 // `notice`: how long his "?" takes to fill before he grabs (the same time a guest's "?" takes to turn into "!").
 // `headStart` (Brian 2026-11-26: "give Squatch a one-second head start before it chases"): every chase starts with him
 // standing a second, arms out, before he moves (the first real chase, after Squatch's thoughts, waits `letGo`, longer).
-export const OCT = Object.freeze({ stroll: 40, rest: 14, squeeze: 1.1, letGo: 1.6, bored: 1.4, armsOut: 5, armsDrop: 1.2, lunge: 300, notice: SEEN_TOO_LONG_SECONDS, headStart: 1 });
+// `tire` (Brian 2026-11-28: "Octopus, yes", his fix 21): the last seconds of a chase he visibly tires (arms droop, he
+// slows to `tiredSpeed` of his speed, he huffs) so the kid sees the end coming.
+export const OCT = Object.freeze({ stroll: 40, rest: 14, squeeze: 1.1, letGo: 1.6, bored: 1.4, armsOut: 5, armsDrop: 1.2, lunge: 300, notice: SEEN_TOO_LONG_SECONDS, headStart: 1, tire: 4, tiredSpeed: 0.45 });
+
+/** How tired he is, 0 to 1, over the last `OCT.tire` seconds of a chase (and 1 while he stands bored after it). */
+export const octTired = (o) => (o && (o.mode === "chase" || o.mode === "bored") ? Math.max(0, Math.min(1, (o.t - (OCT_CHASE_SECONDS - OCT.tire)) / OCT.tire)) : 0);
 
 /** True while his arms are out for Squatch (the lunge, the chase, a hug, and the pause before the chase). */
 export const chasing = (o) => !!o && (o.mode === "chase" || o.mode === "hug" || o.mode === "lunge" || o.mode === "ready");
@@ -40,7 +45,9 @@ export const chasing = (o) => !!o && (o.mode === "chase" || o.mode === "hug" || 
  *   "letgo"   a first hug ends: nothing came off. After the first lunge he waits (`ready`) for Squatch's two
  *             thoughts, then the real chase starts (startChase (p)); otherwise the chase goes on after a hiccup
  *   "off"     a second hug (or a later one) ends: it knocks a piece off, and he goes back to the snacks
- *   "bored"   his 20 seconds are up: his arms drop, then he walks back to the snacks
+ *   "tired"   the last seconds of his chase begin: he huffs (and droops and slows from here, octTired)
+ *   "bored"   his 20 seconds are up: his arms drop, then he walks back to the snacks (Squatch escaped)
+ *   "hid"     he gives up because Squatch hid (Squatch escaped too)
  *   or "".
  */
 export function tickOctopus(p, dt, s, api) {
@@ -101,14 +108,18 @@ export function tickOctopus(p, dt, s, api) {
     return ((o.mode = "chase"), (o.wait = OCT.letGo), "letgo");
   }
   if (o.mode === "chase") {
+    const was = o.t;
     o.t += dt;
     // He gives up if Squatch hides; after his 20 seconds he is bored.
-    if (api.hidden) return ((o.mode = "back"), (o.rest = OCT.rest), "");
+    if (api.hidden) return ((o.mode = "back"), (o.rest = OCT.rest), "hid");
     if (o.t >= OCT_CHASE_SECONDS) return ((o.mode = "bored"), (o.bt = 0), "bored");
+    const tireAt = OCT_CHASE_SECONDS - OCT.tire;
+    if (was < tireAt && o.t >= tireAt) return "tired";
     if (!api.canChase) return "";
     if (o.wait > 0) return ((o.wait -= dt), "");
-    g.x += ((s.x - g.x) / d) * OCT_SPEED * dt;
-    g.y += ((s.y - g.y) / d) * OCT_SPEED * dt;
+    const v = OCT_SPEED * (1 - (1 - OCT.tiredSpeed) * octTired(o));
+    g.x += ((s.x - g.x) / d) * v * dt;
+    g.y += ((s.y - g.y) / d) * v * dt;
     if (d < OCT_CATCH) return ((o.hugs += 1), (o.mode = "hug"), (o.ht = 0), "hug");
   }
   return "";
