@@ -27,6 +27,18 @@ Brian: "it doesn't make sense to say, hand me your tool, and then say a beard is
 Brian: "the cutaway on the first scanner doesn't make any sense. And he's not even near the scanner when that clip comes up." Each scanner close-up starts only when what is scanned is inside the arch in the room, and shows plainly what is scanned and the result (the arch, the scan line over it, the existing result words); one a kid cannot place is simplified or cut. List each close-up, what it showed and what changed. Test: each begins only with its subject inside the arch.
 The moment he means is 58, Squatch's scan ("I think it's a close-up of Sasquatch's beard or something like that. It doesn't work at all."): no close-up; in the room, Squatch walks into the arch (81), the scan light sweeps down him, at his chin one corner of the beard flaps loose with a small "!", PRESS · beard on the big button (or a tap on him, 33), he presses it back, the scanner's "HAIR..." "...PROBABLY." "PROCEED." (existing words, over the arch or with the ear icon), and he walks on; too slow, the existing beard-slip rule. Remove the close-up code. Test: the beard moment only with Squatch inside the arch.
 
+## Full npm test at 5082c17..1fbd075 (r9-test.log): 137 of 144 suites pass; 7 fail
+- section-index: fixed after the run (CH1-LINES index re-stamped).
+- party-flyer: fails the same way on clean main (the octopus guest sees him on the sneak route).
+- party-round4: "he comes out and goes to his closet (it opens), the lost piece still off": fix 6 stopped "Back to the party" re-dressing him; the test still expects the old closet re-dress. Decide with Brian (6's question), then update the test.
+- ch1-security: "party: hidden in the plant he is never caught; the guards give up" (P6): no second guard, no lost. Likely fix 15's once-only stare card pausing play (other suites mark it shown in their open()) or fix 4's P7 resume. Look first.
+- ch1-playthrough: stops in the Day 2 lunch hallway at "no-act QB" after WALK · lu-door: likely fix 33's reach spots (no floor point), which the playthrough robot uses to find GIVE · lunch. Fix the robot or give the reach spot a target point.
+- kitchen: "counter recognition capture opens LOCKUP" (Chapter 2): likely fix 25's catch moment in front of every lockup card; the test reads the card too early.
+- ch1-kid-play: day1 "stopped (time) in QA/hall" (the party); w9 saw it in older logs too; not yet traced.
+
+## Review (one pass)
+MUST-FIX applied: the owed conga ended one frame after it formed (party-toys.js). SHOULD-FIX not done: the ↺ ring stops updating while the HUD is off (80-hud.js early return); party-card.js drawCardHint makes an OffscreenCanvas each frame; evening.js dashedOutline is 5 px for every caller; escape.js drawBay's `!night &&` on the Mop-Off floor. Checked: a tap stands a ducked Squatch up (steering counts walkTo).
+
 ## Gotchas
 - Builders worked in their own worktrees (ssq-r9-w*) and were cherry-picked; lines sheets were renumbered on merge (party lines 120 to 126).
 - tests/party-flyer.mjs and canvas-text's iPad checks failed on clean main too; party-round3's guard "!" check and party-round4's closet step were reported failing on the branch before this merge (see r9-test.log).
