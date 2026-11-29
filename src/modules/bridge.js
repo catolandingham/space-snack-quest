@@ -72,6 +72,8 @@ export function createBridge() {
   // every beat after it: crayonGone()).
   setCrayonSource(() => ![...beats.values()].some((b) => b.crayonGone && b.crayonGone()));
   const outlines = new Map();
+  // The Easter eggs (egg-crate.js, egg-potato.js, egg-bucket.js): optional taps for curious players, asked before the one tap rule.
+  const eggs = [];
   const guests = createGuestArt();
   // The engine functions the older program hands over (see handOver), and the fields beats have written.
   let engine = null;
@@ -171,7 +173,24 @@ export function createBridge() {
     bayDepthDrawn,
     /** A tap at world position (x, y) on a Chapter 1 thing with a yellow line: in reach it acts, else he walks there (thing-tap.js, fix 33). */
     thingTap(x, y) {
-      return !!engine && thingTapAt(engine, x, y);
+      return !!engine && (eggs.some((g) => g.tapAt(engine, x, y)) || thingTapAt(engine, x, y));
+    },
+    /** An Easter egg (egg-run.js): { id, tapAt(engine, x, y), running() }. Its tap is asked first, and takes only a tap on its own small thing. */
+    addEgg(egg) {
+      if (!egg || typeof egg.tapAt !== "function" || eggs.some((g) => g.id === egg.id)) throw new Error("addEgg needs one new egg with tapAt");
+      eggs.push(egg);
+    },
+    /** Tests: the Easter eggs' ids, and whether one is playing now. */
+    eggIds() {
+      return eggs.map((g) => g.id);
+    },
+    eggPlaying() {
+      return eggs.some((g) => g.running());
+    },
+    /** Tests: what an Easter egg last drew (egg.drawn()). */
+    eggDrawn(id) {
+      const g = eggs.find((q) => q.id === id);
+      return g ? g.drawn() : null;
     },
     /** The room model: right after a walker's own step (a pushed crate keeps out of things). */
     afterMove,
@@ -334,6 +353,10 @@ export function createBridge() {
      */
     drawHomeBucket(ctx, front) {
       return drawHomeMopBucket(ctx, front, !!engine && isNightNow(engine.get));
+    },
+    /** The home bucket's body and rim alone, over something sitting in it (egg-bucket.js: Squatch's ball in the bucket). */
+    drawHomeBucketBody(ctx) {
+      return drawHomeMopBucket(ctx, true, !!engine && isNightNow(engine.get), true);
     },
     /** Tests: where the home bucket was last drawn. */
     homeBucketDrawn: lastHomeMopBucket,
