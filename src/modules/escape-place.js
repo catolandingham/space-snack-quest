@@ -174,6 +174,7 @@ export const ES_BAR = Object.freeze({
   top: Object.freeze({ x: 893, y: 336 }),
   out: Object.freeze({ x: 700, y: 420 }),
   r: 46, // this near his place behind the counter, the snacks begin (52)
+  aside: 110, // how far left of Mops's line down the aisle Squatch steps while Mops comes past him (R6)
   aisle: Object.freeze({ x0: 862, y0: 352, x1: 924, y1: 548 }), // the counter's aisle (lunch-sneak-place.js AISLE)
 });
 // The snack close-up: six snacks on the counter (one row of four, two on top), the bag bottom left, the Guardians'

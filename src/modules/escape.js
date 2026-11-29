@@ -1100,7 +1100,14 @@ export function createEscape(bridge) {
     busy();
     e.face("sq", -1);
     go("atbar");
+    // (R6, outside play review 2026-11-28: Mops's walk down to the aisle passed through Squatch standing in the strip by
+    // the hallway door, his feet inside Squatch's: Squatch steps left out of his way first, still in the strip)
+    const s = e.pos("sq"),
+      aside = ES_BAR.mops.x - ES_BAR.aside;
     e.queue([
+      ...(s.x > aside ? [e.until((dt) => e.step("sq", aside, s.y, ES_PACE.walk, dt || 0)), e.run(() => (e.still("sq"), e.face("sq", 1)))] : []),
+      // (into the aisle from its top, not round the counter's far side past him)
+      e.until((dt) => (e.moWalking(true), e.step("mops", ES_BAR.top.x, ES_BAR.top.y, ES_PACE.walk, dt || 0))),
       e.until((dt) => (e.moWalking(true), e.step("mops", ES_BAR.mops.x, ES_BAR.mops.y, ES_PACE.walk, dt || 0))),
       e.run(() => (e.moWalking(false), e.still("mops"), e.face("mops", 1))),
       ...sayParts("mops", "mops-long"),
