@@ -1,8 +1,9 @@
 /**
  * Easter egg 2, the potato on the party's snack bar (src/modules/egg-potato.js). Brian approved the idea and the line word
  * for word on 2026-11-28.
- *   1. A tap on the potato (party free play, P6): Squatch thinks, in a thought bubble ("whisper", the engine's thought
- *      style with its trail), "Hello, me." exactly, and that is all: one line.
+ *   1. A tap on the potato (party free play, P6): Squatch thinks "Hello, me." exactly, and that is all: one line, in the
+ *      game's thought cloud (thought-bubble.js: smooth oval and trail), never a speech bubble and with no name tag
+ *      (Brian 2026-11-28, t186u). It waits for NEXT (the engine's tap wait).
  *   2. It changes nothing else in the game state (the clock and the dialogue log aside; a control run says what the game
  *      changes by itself). Control comes back; he has not moved.
  *   3. No yellow outline, hint glow or chip: the potato is not an offered action, no gold dashes near it, the module draws
@@ -17,6 +18,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { startGame, root } from "./game-page.mjs";
 import { snapshot, changed, playOut } from "./data/egg-test.mjs";
+import { EGG_LINES } from "../src/modules/egg-lines.js";
+
+const EGG_LINES_TEXT = EGG_LINES.potato[0].text;
 
 const g = await startGame({ port: 9832, name: "egg-potato" });
 const POTATO = { x: 819, y: 551 };
@@ -74,7 +78,13 @@ const end = await read(page);
 for (let i = 0; i < 3; i++) await page.evaluate(() => window.__ss.tick(0.05));
 const after = await snapshot(page);
 g.check("1. it ended", play.done && !end.playing, play);
-g.check("1. Squatch thinks \"Hello, me.\" in a thought bubble (whisper), word for word, and only that", play.bubbles.length === 1 && play.bubbles[0].who === "sq" && play.bubbles[0].text === "Hello, me." && play.bubbles[0].style === "whisper", play.bubbles);
+g.check("1. Squatch thinks \"Hello, me.\", word for word, and only that", play.bubbles.length === 1 && play.bubbles[0].who === "sq" && play.bubbles[0].text === "Hello, me.", play.bubbles);
+{
+  const th = play.bubbles[0] && play.bubbles[0].thought;
+  g.check("1. it is the game's thought cloud (smooth oval, three-circle trail), not a speech bubble", play.bubbles[0] && play.bubbles[0].style === "thought" && play.bubbles[0].bubbleUp === false && !!th && th.kind === "thought-cloud" && !!th.oval && th.trail.length === 3, play.bubbles);
+  g.check("1. the thought has no name tag", !!th && th.tag === false && !/Squatch/.test(JSON.stringify(th)), th);
+}
+g.check("1. the line is unchanged", EGG_LINES_TEXT === "Hello, me.");
 const ctl = await setup("party:P6")();
 await ctl.page.evaluate(() => {
   const n = window.__ss.op;

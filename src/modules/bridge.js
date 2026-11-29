@@ -195,6 +195,11 @@ export function createBridge() {
     eggPlaying() {
       return eggs.some((g) => g.running());
     },
+    /** Tests: the thought an Easter egg has up (egg.thought(), the potato), or null. */
+    eggThought(id) {
+      const g = eggs.find((q) => q.id === id);
+      return g && g.thought ? g.thought() : null;
+    },
     /** Tests: what an Easter egg last drew (egg.drawn()). */
     eggDrawn(id) {
       const g = eggs.find((q) => q.id === id);

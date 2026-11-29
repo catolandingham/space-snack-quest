@@ -38,7 +38,7 @@ export function changed(a, b) {
 }
 
 /**
- * Plays on until no egg is playing (or `max` ticks): every bubble up is tapped away at once (recording it), the clock
+ * Plays on until no egg is playing (or `max` ticks): every bubble (or egg thought) up is tapped away at once (recording it), the clock
  * runs 0.05 s a tick. `onTick(k)` runs in the page each tick before it (to watch the middle of the joke).
  * Returns { ticks, bubbles: [{ who, text, style }], done }.
  */
@@ -48,6 +48,12 @@ export async function playOut(page, { max = 1500, onTick } = {}) {
   for (; k < max; k++) {
     const s = await page.evaluate(() => {
       const n = window.__ss.op;
+      // a bubble, or an egg's thought (the engine's wordless tap wait with the egg's thought cloud drawn: no bubble, no tag)
+      if (n.cur && n.cur.k === "wait") {
+        window.__ss.drawFrame();
+        const th = window.SSQ.eggThought("potato");
+        return { playing: window.SSQ.eggPlaying(), bub: { who: th ? "sq" : "", text: th ? th.text : "", style: th ? "thought" : "wait", thought: th, bubbleUp: false } };
+      }
       return { playing: window.SSQ.eggPlaying(), bub: n.cur && n.cur.k === "bub" ? { who: n.cur.b.who, text: n.cur.b.text, style: n.cur.b.style } : null };
     });
     if (!s.playing) break;

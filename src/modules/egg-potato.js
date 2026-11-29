@@ -2,8 +2,10 @@
  * Easter egg 2, the potato on the party's snack bar (Brian approved the idea and the line, 2026-11-28): a potato among
  * the snacks. Tap it: Squatch thinks, in a thought bubble, "Hello, me."
  *
- * The thought bubble is the engine's own: Squatch's "whisper" bubble, which the game draws with the thought trail
- * (bubble-tail.js). No pose or face is added: Squatch stands as he stands.
+ * The thought is the game's own thought bubble (thought-bubble.js drawThoughtCloud: the smooth oval of round 9 fix 44 and
+ * its three-circle trail down to his head, as the party draws his crayon Guardians thought): no speech box and no name
+ * tag (Brian 2026-11-28, t186u). The words are drawn in it with the engine's own text (e.text), and the step is the
+ * engine's wordless tap wait (e.tapWait), so it waits for NEXT like every bubble. No pose or face is added.
  * An optional tap for curious players: no yellow outline, no glow, no chip. It plays in the party's free play (P6),
  * when nothing is up, nobody is chasing him and the snack bar's close-up is shut.
  *
@@ -12,6 +14,12 @@
  */
 import { EGG_LINES } from "./egg-lines.js";
 import { eggFree, eggOn, startEgg, settleEgg } from "./egg-run.js";
+import { drawThoughtCloud } from "./thought-bubble.js";
+
+/** The thought's words: the size and weight of the engine's thought lines (its "whisper" text: 21 px, 800). */
+const THOUGHT_TEXT = Object.freeze({ size: 21, weight: 800, color: "#1e2430", pad: 8 });
+/** Where the trail ends, in his party scale: the top of his head (his party hat's top), so the trail reaches him. */
+const HEAD_UP = 36;
 
 /** The potato on the counter (game positions): its middle, and its box. */
 export const POTATO = Object.freeze({ x: 819, y: 551, w: 24, h: 15, box: Object.freeze({ x0: 807, y0: 543, x1: 831, y1: 559 }) });
@@ -47,6 +55,12 @@ export function drawPotato(ctx) {
   ctx.restore();
 }
 
+let lastThought = null;
+/** Tests: the thought last drawn ({ text, kind: "thought-cloud", tag: false, box, trail }), or null when none is up. */
+export function eggPotatoThought() {
+  return lastThought;
+}
+
 let drawn = 0;
 /** Tests: how many times the potato was drawn. */
 export function eggPotatoDrawn() {
@@ -66,8 +80,13 @@ export function createEggPotato(bridge) {
     if (!e || !ctx) return [];
     settleEgg(e, run);
     const now = sceneNow();
+    const thinking = run && !run.ended && run.thinking;
+    thinking || (lastThought = null);
     if (room !== "hall" || !now || !POTATO_SCENES.has(now.scene)) return [];
-    return [{ y: POTATO.y + 8, d: () => (drawn++, drawPotato(ctx)) }];
+    const out = [{ y: POTATO.y + 8, d: () => (drawn++, drawPotato(ctx)) }];
+    // the thought, over everything in the room (the evening's held-up brochure's way: last in the list)
+    thinking && out.push({ y: 9999, d: () => drawPotatoThought(e, ctx) });
+    return out;
   });
   const free = (e) => {
     const now = sceneNow();
@@ -91,19 +110,36 @@ export function createEggPotato(bridge) {
       !(e.get("sq") || {}).moving
     );
   };
+  // "Hello, me." in the game's thought cloud over his head: sized to the words, the words in the engine's text
+  function drawPotatoThought(e, ctx) {
+    const line = EGG_LINES.potato[0],
+      T = THOUGHT_TEXT,
+      sq = e.pos("sq"),
+      sk = e.squatchScale(),
+      head = { x: sq.x, y: sq.y - HEAD_UP * sk };
+    ctx.save();
+    ctx.font = `${T.weight} ${T.size}px system-ui, -apple-system, sans-serif`;
+    const w = Math.ceil(ctx.measureText(line.text).width) + T.pad * 2;
+    ctx.restore();
+    const th = drawThoughtCloud(ctx, head, 1, { w, h: T.size + T.pad }, (c, cx, cy) => e.text(line.text, cx, cy, T.size, T.color, "center", T.weight));
+    lastThought = { text: line.text, kind: "thought-cloud", tag: false, box: th.box, oval: th.oval, trail: th.trail };
+  }
   const egg = {
     id: "potato",
     tapAt(e, x, y) {
       if (!eggOn(POTATO.box, x, y, 10) || !free(e) || (run && !run.ended)) return false;
-      run = startEgg(e, {}, null);
+      run = startEgg(e, {}, () => ((run.thinking = false), (lastThought = null)));
       e.set("ctrl", false);
-      const line = EGG_LINES.potato[0];
-      run.play([e.say(line.who, line.text, line.style), e.run(() => run.end(true))]);
+      run.thinking = true;
+      // the engine's wordless tap wait: the thought stays up until NEXT, then control comes back
+      run.play([e.tapWait(), e.run(() => run.end(true))]);
       return true;
     },
     running: () => !!run && !run.ended,
     /** Tests: what this egg last drew (a count, or what the bucket's duck and wiggle were). */
     drawn: eggPotatoDrawn,
+    /** Tests: the thought up now (eggPotatoThought). */
+    thought: eggPotatoThought,
   };
   bridge.addEgg(egg);
   return egg;
