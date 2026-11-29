@@ -2570,6 +2570,18 @@ export function createEvening(bridge) {
     return out;
   }
   bridge.addDepthSource && bridge.addDepthSource(homeHeld);
+  // The Guardians' box put down on the floor, in the same back-to-front list at its own floor line (its bottom, y 486):
+  // whoever stands in front of it is drawn over it, whoever stands behind it (Mops by the bucket) under it (fixer 2,
+  // 2026-11-28, an outside check: it was drawn over the room after the people, so over Mops behind it).
+  const EV_FLOOR_BOX = Object.freeze({ x: 620, y: 486, k: 0.9 });
+  let floorBoxAt = null;
+  function homeFloorBox(room, ctx) {
+    const s = S();
+    floorBoxAt = null;
+    if (!s || !ctx || room !== "closet" || !live() || s.box !== "floor") return [];
+    return [{ y: EV_FLOOR_BOX.y, d: () => (drawGuardiansBox(ctx, EV_FLOOR_BOX.x, EV_FLOOR_BOX.y, EV_FLOOR_BOX.k, 1, false), (floorBoxAt = { ...EV_FLOOR_BOX })) }];
+  }
+  bridge.addDepthSource && bridge.addDepthSource(homeFloorBox);
   function drawHome(ctx, s) {
     const e = E(),
       t = e.time(),
@@ -2593,7 +2605,8 @@ export function createEvening(bridge) {
     // (what he holds in his paws, the box, the cake and the brochure, is in the room's back-to-front list with him:
     // homeHeld; round 9, Brian 2026-11-28: "he's got the poster, but it's showing in front of the bed rather than behind it")
     homeHeldOut && Object.assign(out, homeHeldOut);
-    if (s.box === "floor") drawGuardiansBox(ctx, 620, 486, 0.9, 1, false);
+    // (the box on the floor is in the back-to-front list: homeFloorBox)
+    out.floorBox = floorBoxAt;
     // the silence where a fizz would be (over the room: words)
     s.cake >= 1 && s.t0 > 0.4 && e.get("sqPose") === "stand" && e.text("...", paw.x + 14, paw.y - 46, 26, "#1e2430", "center", 900);
     if (s.brochure === "up" && e.get("sqPose") === "stand") {
