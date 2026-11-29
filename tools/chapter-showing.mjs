@@ -1276,6 +1276,22 @@ if (FROM <= 3) {
     const b = window.SSQ.beat("ch1-escape");
     return b && b.mopoff ? b.mopoff() : null;
   });
+  const { feedCloseAt } = await import(join(root, "src", "modules", "camera-feeds.js"));
+  let feedShot = false;
+  const closeFeeds = async () => {
+    const feeds = await page.evaluate(() => {
+      const c = document.querySelector('canvas[aria-label="security feeds"]');
+      if (!c) return null;
+      const r = c.getBoundingClientRect();
+      return { x: r.x, y: r.y, w: r.width, h: r.height };
+    });
+    if (!feeds) return false;
+    const c = feedCloseAt(feeds.w, feeds.h);
+    feedShot || ((feedShot = true), await still("es-the-security-feeds"));
+    await tap(feeds.x + c.x, feeds.y + c.y);
+    await sleep(500);
+    return true;
+  };
   const end = Date.now() + 15 * 60000;
   for (;;) {
     if (Date.now() > end) await fail("ran out of time in the escape");
@@ -1283,6 +1299,7 @@ if (FROM <= 3) {
     if (s.ch1Step === "pack1" || s.pkOn) break;
     const step = s.es && s.es.step;
     if (step && step !== lastStep) ((lastStep = step), log(step), await sleep(300), await still("es-" + step));
+    if (await closeFeeds()) continue;
     if (["bub", "card", "cutaway"].includes(s.cur)) {
       await read(s);
       continue;
