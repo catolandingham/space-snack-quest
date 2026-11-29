@@ -49,6 +49,14 @@ const r = await page.evaluate(() => {
 g.check("the hallway is drawn from v7", /hallway-room-empty-v7\.png/.test(r.pic), r);
 g.check("the keypad shows only while he is near the opening", r.room === "passage" && !r.far && r.near, r);
 g.check("nobody walks into the opening or behind it (his feet stay above its closing line, y 584)", r.feetY <= 584, r);
+// (the round 9 combine: every hallway scene, the evening's gallery and the walks through it included, draws the one
+// engine picture; no game or module file and no Continue tile names the old v6)
+{
+  const { readdirSync } = await import("node:fs");
+  const files = ["game", "modules"].flatMap((d) => readdirSync(join(root, "src", d)).filter((f) => f.endsWith(".js")).map((f) => join(root, "src", d, f)));
+  const old = files.filter((f) => /hallway-room-empty-v6\.png/.test(readFileSync(f, "utf8"))).map((f) => f.split("/src/")[1]);
+  g.check("no game file draws hallway v6 (the engine's one hallway picture is v7; the Continue tile too)", old.length === 0 && /hallway: "docs\/locked-rooms\/hallway-room-empty-v7\.png"/.test(readFileSync(join(root, "src", "game", "12-ch1-redesign.js"), "utf8")), old);
+}
 const src = readFileSync(join(root, "src", "modules", "escape.js"), "utf8");
 g.check("the escape's opened office slides the closing line aside (no door slab drawn)", /drawOpeningSlide\(ctx, 1, false\)/.test(src) && !/function drawDoorOpen/.test(readFileSync(join(root, "src", "modules", "escape-art.js"), "utf8")));
 await g.finish("hallway-opening");

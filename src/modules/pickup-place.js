@@ -96,7 +96,7 @@ export const PK_HALL = Object.freeze({
 // (58's peel at the arch uses it; beat 57's hall walk, where guests' cones used it, is cut: round 9, fix 76.)
 export const COSTUME = Object.freeze({ slipAfter: 3.0, furCatch: 2.5, popFor: 2.0 });
 
-// The hallway by day (hallway-room-empty-v6): the office door, the crayon
+// The hallway by day (hallway-room-empty-v7, the office opening): the office door, the crayon
 // drawing on the photo wall (ganitor.js HALLWAY_CRAYON) and where he stands to take it.
 export const PK_HALLWAY = Object.freeze({
   // (hallway v7, round 9 fix 59: the opening; the sign hangs on its closing line, the flash comes through the gap)

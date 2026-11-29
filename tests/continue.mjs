@@ -165,7 +165,7 @@ const TILE_FILES = [
   "docs/locked-rooms/home-room-empty-closed-v6.png",
   "docs/locked-rooms/hall-room-empty-v2.png",
   "docs/locked-rooms/delivery-room-empty-day-v3.png",
-  "docs/locked-rooms/hallway-room-empty-v6.png",
+  "docs/locked-rooms/hallway-room-empty-v7.png",
   "docs/locked-rooms/vent-room-empty-v1.png",
   "docs/locked-rooms/delivery-room-empty-pickup-v4.png",
 ];
@@ -272,8 +272,12 @@ const landed = await page.evaluate(() => {
       window.__ss.tapAt(box.cx, box.cy, false);
       window.__ss.ch1Pointer("up", box.cx, box.cy);
       window.__ss.tick(0.05);
-      const got = mark()[id];
-      if (c.where() !== id || !box.full || got !== want[id] || wide) bad.push({ id, where: c.where(), got, full: box && box.full, wide });
+      const got = mark()[id],
+        // (the room each part starts in, in the combined round 9 game: the hall's snack counter for the lunch and the bay,
+        // the hallway ("passage") for the evening's gallery, home for the rest)
+        room = window.__ss.op.room,
+        wantRoom = { morning: "closet", party: "closet", home: "closet", lunch: "hall", bay: "hall", evening: "passage", escape: "closet", pickup: "closet" }[id];
+      if (c.where() !== id || !box.full || got !== want[id] || room !== wantRoom || wide) bad.push({ id, where: c.where(), got, room, full: box && box.full, wide });
     } catch (e) {
       bad.push({ id, error: String(e && e.message ? e.message : e) });
     }
@@ -282,7 +286,7 @@ const landed = await page.evaluate(() => {
   window.removeEventListener("error", onError);
   return { bad: bad.slice(0, 8), n: ids.length, fails: bad.length };
 });
-g.check("each tile starts its part with no page errors (" + landed.n + " parts)", landed.fails === 0, landed);
+g.check("each tile starts its part, in its starting room, with no page errors (" + landed.n + " parts)", landed.fails === 0, landed);
 
 // One real mouse tap on a tile.
 await page.evaluate(() => {
