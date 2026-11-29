@@ -10,6 +10,10 @@
  *   day2      tools/party-showing.mjs morning (the home morning) and lunch (the lunch sneak), then tools/day2-showing.mjs (beat
  *             28 to beat 53: the bay, the photo wall, the party hall's robots, the storm and the evening, the escape)
  *   pickup    tools/pickup-showing.mjs pickup (pickup day, to the tally card)
+ * Round 9 (the finger follows the game as it is now): a tap on the yellow thing walks him there and the next tap acts,
+ * the big button still works; P2's catch is a step into the glancer's look, clear of the plant's leaves; the bay's cargo
+ * sneak is cut (he hides in the plant); the escape's Mop-Off is a cutaway and the office has its new looks; pickup day
+ * dresses up in the vent room. The pickup morning is played from whatever spots and lines are on screen.
  * Recorded the same way (the browser's screencast, the sound from the game's master volume, joined by ffmpeg). Not a
  * test: it reads the game only to know when to act.
  *   npm run build && node tools/chapter-showing.mjs <out.mp4>
@@ -307,22 +311,30 @@ if (FROM <= 0) {
     }
   };
   await until((q) => q.now && q.now.scene === "P2" && q.ctrl, 40000, readOn);
+  // The look sweeps the lane. 520, 470 stands in it and is clear of the plant's yellow leaves: a tap on those leaves
+  // walks him to the plant (the one tap rule) and he never gets caught. The catch moment plays itself, then LOCKUP.
   log("P2: step into the glancer's look");
-  await until((q) => q.now && q.now.glance === "warn", 12000);
-  await floor(490, 500);
-  (await until((q) => q.cur === "card" && q.id === "jail", 30000)) || (await fail("no LOCKUP card"));
+  const intoLook = async () => {
+    await until((q) => q.now && q.now.glance === "look", 14000);
+    await floor(520, 470);
+  };
+  await intoLook();
+  let shotLook = false;
+  (await until((q) => q.cur === "card" && q.id === "jail", 40000, async (q) => {
+    if (!shotLook && q.now && q.now.alarm === "shout") ((shotLook = true), await still("P2-in-the-glancers-look"));
+    if (q.ctrl && q.now && !q.now.alarm && q.now.glance === "look" && Math.hypot(q.x - 520, q.y - 470) > 36) await floor(520, 470);
+    if (q.cur === "bub" || (q.cur === "card" && q.id !== "jail")) (await sleep(900), await tap(187, 300));
+  })) || (await fail("no LOCKUP card"));
   log("LOCKUP");
   await sleep(1800);
   await still("P2-the-lockup-card");
   await until((q) => q.now && q.now.scene === "P2" && q.ctrl && !q.cur, 20000, readOn);
   log("P2: seen again, hide in the plant");
-  await until((q) => q.now && q.now.glance === "warn", 12000);
-  await floor(490, 500);
-  await until((q) => q.now && (q.now.alarm === "run" || q.now.alarm === "ring"), 10000);
-  await floor(400, 552);
-  (await until((q) => /^HIDE/.test(q.act), 5000)) || (await fail("no HIDE in the plant"));
-  await sleep(300);
-  await press();
+  await intoLook();
+  (await until((q) => q.now && (q.now.pose === "hidden" || q.now.scene === "P3"), 20000, async (q) => {
+    if (q.ctrl && q.now && !q.now.alarm && Math.hypot(q.x - 520, q.y - 470) > 36) await floor(520, 470);
+    if (q.ctrl && q.now && (q.now.alarm === "ring" || q.now.alarm === "search") && q.now.pose !== "hidden") await floor(420, 500);
+  })) || (await fail("no HIDE in the plant"));
   (await until((q) => q.now && q.now.scene === "P3", 30000)) || (await fail("P3 did not come"));
   log("P3");
   await until((q) => q.now && q.now.scene === "P4" && q.ctrl, 60000, readOn);
@@ -382,18 +394,22 @@ if (FROM <= 0) {
     await page.touchscreen.touchEnd();
     await sleep(900);
   };
-  for (const spot of ["head", "face", "body", "legs"]) {
-    const d = (await st()).dress;
-    const piece = d && d.pieces && d.pieces[0];
-    piece && d.spots && (await dragTo(piece, d.spots[spot]));
-  }
-  await sleep(1500);
-  const d = (await st()).dress;
-  d && d.go && (await tap(d.go.x, d.go.y));
-  await sleep(1500);
+  // The shirt has to be on his body or the meter never fills (round 9). A drag that misses is tried again.
+  const wear = async (id, spot) => {
+    for (let n = 0; n < 3; n++) {
+      const d = (await st()).dress;
+      if (!d || (d.outfit && d.outfit[spot] === id)) return;
+      const p = d.pieces && d.pieces.find((q) => q.id === id);
+      p && d.spots && (await dragTo(p, d.spots[spot]));
+    }
+  };
+  for (const [id, spot] of [["tophat", "head"], ["shades", "face"], ["shirt", "body"], ["boots", "legs"]]) await wear(id, spot);
   log("out to the party");
-  await floor(860, 470);
-  (await until((q) => q.now && q.now.scene === "P6" && q.ctrl, 15000)) || (await fail("P6 did not start"));
+  // He stays at the closet (the dress-up no longer walks him to the middle). GO, then the door, until he is in the party.
+  (await until((q) => q.now && q.now.scene === "P6" && q.ctrl, 25000, async (q) => {
+    if (q.dress && q.dress.go) return void (await tap(q.dress.go.x, q.dress.go.y), await sleep(400));
+    if (q.ctrl && q.room === "closet" && !q.cur) (await floor(858, 470), await sleep(500));
+  })) || (await fail("P6 did not start"));
   await sleep(1800);
   await join_("p5-dress-up-to-p6-the-party");
 }
@@ -691,9 +707,14 @@ if (FROM <= 2) {
       const d = window.SSQ.beat("ch1-home-morning").debug();
       return d.state ? d.state.step : "";
     });
+  // A tap on the yellow thing does the action when he is already in reach (the one tap rule), so the step may move
+  // on before the button is ever offered. Further away, the tap walks him there and the button comes up.
   const walkTo2 = async (x, y, act) => {
+    const before = await hm();
     await floor(x, y);
-    (await until((q) => q.act === act, 9000)) || (await fail("no " + act + " after walking to " + x + ", " + y));
+    (await until(async (q) => q.act === act || (await hm()) !== before, 9000, async (q) => {
+      if (q.ctrl && !q.cur && q.act !== act && (await hm()) === before && Math.hypot(q.x - x, q.y - y) > 28) (await sleep(400), await floor(x, y));
+    })) || (await fail("no " + act + " after walking to " + x + ", " + y));
   };
   log("the bedtime story's fade to black");
   await sleep(900);
@@ -737,9 +758,11 @@ if (FROM <= 2) {
       await sleep(800);
       await once("closet-outlined");
       await walkTo2(300, 400, "OPEN · closet");
+      if ((await st()).act === "OPEN · closet") (await sleep(500), await once("open-closet"), await press());
+    } else if (step === "chart") {
+      await once("the-cake-chart");
+      await tap(187, 420);
       await sleep(500);
-      await once("open-closet");
-      await press();
     } else if (step === "box") {
       await sleep(900);
       await once("box-outlined-put-in");
@@ -763,9 +786,7 @@ if (FROM <= 2) {
         continue;
       }
       await walkTo2(760, 505, "TAKE · lunch");
-      await sleep(400);
-      await once("take-lunch");
-      await press();
+      if ((await st()).act === "TAKE · lunch") (await sleep(400), await once("take-lunch"), await press());
       await until((q2) => q2.room === "hall" && q2.ctrl, 10000);
     } else await sleep(300);
   }
@@ -986,14 +1007,12 @@ if (FROM <= 3) {
   await sleep(900);
   await walk(500, 270, (q) => q.cur === "bub");
   await walk(946, 330, (q) => q.step !== "hallway");
-  await act("cargo", 176, 350, "ROLL · ball");
+  // (round 9, fix 30: the cargo sneak and its ROLL · ball are cut; he hides in the plant)
   (await watch((s, b) => b.step === "sneak" && s.ctrl && s.cur !== "bub", 90000)) || (await fail("the sneak did not come"));
   await sleep(900);
-  await until(async () => ((q) => q.robots[1] && q.robots[1].dir > 0 && q.robots[1].x > 360)(await who()), 20000);
-  await walk(294, 384, (q) => q.act === "HIDE · plant");
-  await sleep(300);
-  await press();
-  await sleep(900);
+  await still("bay-sneak-hide-in-the-plant");
+  await walk(294, 384, (q) => q.act === "HIDE · plant" || q.step !== "sneak");
+  if ((await st()).act === "HIDE · plant") (await sleep(300), await press(), await sleep(900));
   await act("peek", null, null, "PEEK · form");
   await act("take", 250, 474, "TAKE · copies");
   await act("eat", 250, 474, "EAT · copies");
@@ -1030,12 +1049,12 @@ if (FROM <= 3) {
     await sleep(500);
     await still("37-photo-" + (s.view.i + 1));
     if (s.view.i === 3 && !s.view.lifted) {
-      await page.touchscreen.touchStart(s.view.lift.x, s.view.lift.y);
-      await sleep(1300);
+      // (round 9: one tap swings the frame up; it stays up)
+      await tap(s.view.lift.x, s.view.lift.y);
+      await until((q) => q.view && q.view.lifted, 4000);
+      await sleep(500);
       await still("37-the-frame-swings-up-the-crayon-drawing");
-      await sleep(900);
-      await page.touchscreen.touchEnd();
-      await sleep(1300);
+      await sleep(700);
     }
     await tapView(s.view.next);
   }
@@ -1237,15 +1256,23 @@ if (FROM <= 3) {
   const at = floor;
   const read = async (s) => {
     if (!["bub", "card", "cutaway"].includes(s.cur)) return;
-    await sleep(Math.min(3200, 1300 + s.text.length * 25));
+    if (s.auto) return void (await sleep(400));
+    await sleep(Math.min(3200, 1300 + (s.text || "").length * 25));
     await press();
     await sleep(300);
   };
-  const done = { wrong: false, plan: 0, sasquatch: false, plaque: false, chair: false, frame: false };
+  // The office's optional looks, in the order a kid meets them, before USE · computer (the duck comes on the first try).
+  const OFFICE = ["es-screens", "es-poster", "es-chair", "es-mug", "es-drawer", "es-frame", "es-nameplate", "es-hang"];
+  const done = { wrong: false, plan: 0, sasquatch: false, plaque: false };
   let lastStep = "",
     tapAt = 0,
-    lastLog = 0;
-  const spots = () => page.evaluate(() => window.__ss.spotsNow().map((q) => ({ id: q.id, verb: q.verb || "", who: q.who, x: q.x, y: q.y })));
+    lastLog = 0,
+    mopShot = false;
+  const spots = () => page.evaluate(() => window.__ss.spotsNow().map((q) => ({ id: q.id, verb: q.verb || "", cap: q.cap || "", who: q.who, x: q.x, y: q.y, r: q.r || 20, thing: q.thing ? { x: (q.thing.x0 + q.thing.x1) / 2, y: (q.thing.y0 + q.thing.y1) / 2 } : null })));
+  const mopoff = () => page.evaluate(() => {
+    const b = window.SSQ.beat("ch1-escape");
+    return b && b.mopoff ? b.mopoff() : null;
+  });
   const end = Date.now() + 15 * 60000;
   for (;;) {
     if (Date.now() > end) await fail("ran out of time in the escape");
@@ -1268,6 +1295,20 @@ if (FROM <= 3) {
       continue;
     }
     const es = s.es || {};
+    // The Mop-Off is a full-screen cutaway: the first tap starts it, then the finger follows the dirt on his side.
+    const mop = es.step === "mopoff" ? await mopoff() : null;
+    if (mop) {
+      if (mop.phase === "play" && !mopShot) ((mopShot = true), await still("es-mopoff-playing"));
+      if (mop.closes) {
+        await still("es-mopoff-result");
+        await tap(Math.max(80, mop.mops.x), Math.max(200, mop.mops.y));
+        await sleep(500);
+      } else {
+        const p = mop.phase === "ready" ? { x: 220, y: 520 } : mop.dirty;
+        p ? (await tap(p.x, p.y, 30), await sleep(mop.phase === "ready" ? 400 : 80)) : await sleep(150);
+      }
+      continue;
+    }
     if (es.cu) {
       if (es.step === "pad") {
         const key = async (d) => {
@@ -1319,9 +1360,10 @@ if (FROM <= 3) {
     const pick = (id) => list.find((q) => q.id === id);
     let sp = list[0];
     if (es.step === "walkhome" && s.room === "passage" && !done.plaque && pick("es-plaque")) ((sp = pick("es-plaque")), (done.plaque = true));
-    if (es.step === "computer" && !done.frame && pick("es-screens")) sp = pick("es-screens");
-    else if (es.step === "computer" && !done.chair && pick("es-poster")) sp = pick("es-poster");
-    else if (es.step === "computer" && !done.drawer && pick("es-drawer")) sp = pick("es-drawer");
+    if (es.step === "computer") {
+      const id = OFFICE.find((q) => !done[q] && pick(q));
+      if (id) sp = pick(id);
+    }
     if (!sp) {
       await sleep(150);
       continue;
@@ -1329,17 +1371,18 @@ if (FROM <= 3) {
     if (Date.now() - lastLog > 8000) ((lastLog = Date.now()), log("at " + JSON.stringify({ step: es.step, room: s.room, sp: sp.id, act: s.act })));
     const mops = sp.who === "mo";
     const here = mops ? s.mo : { x: s.x, y: s.y };
-    const close = Math.hypot(here.x - sp.x, here.y - sp.y) < 12;
-    if (sp.verb && s.act === sp.verb + " · " + (await page.evaluate((id) => (window.__ss.spotsNow().find((q) => q.id === id) || {}).cap || "", sp.id))) {
-      sp.id === "es-screens" && (done.frame = true);
-      sp.id === "es-poster" && (done.chair = true);
-      sp.id === "es-drawer" && (done.drawer = true);
+    // The button still works. A tap on the yellow thing walks him there, and the next tap acts (the one tap rule).
+    if (sp.verb && s.act === sp.verb + " · " + sp.cap) {
+      OFFICE.includes(sp.id) && (done[sp.id] = true);
       await sleep(500);
       await press();
       await sleep(500);
       continue;
     }
-    if (!close && Date.now() - tapAt > 700) ((tapAt = Date.now()), await at(sp.x, sp.y));
+    const aim = sp.verb && sp.thing ? sp.thing : { x: sp.x, y: sp.y };
+    const arrived = !sp.verb && Math.hypot(here.x - sp.x, here.y - sp.y) < Math.max(16, sp.r || 20);
+    if (sp.verb && Date.now() - tapAt > 700) ((tapAt = Date.now()), await at(aim.x, aim.y));
+    else if (!arrived && Date.now() - tapAt > 700) ((tapAt = Date.now()), await at(sp.x, sp.y));
     await sleep(120);
   }
   await sleep(1500);
@@ -1353,7 +1396,7 @@ if (FROM <= 3) {
   let lastStep = "",
     tapAt = 0;
   const stopPickup = burst("pickup", 2500);
-  const spots = () => page.evaluate(() => window.__ss.spotsNow().map((q) => ({ id: q.id, verb: q.verb || "", cap: q.cap || "", who: q.who, x: q.x, y: q.y, extra: !!q.extra })));
+  const spots = () => page.evaluate(() => window.__ss.spotsNow().map((q) => ({ id: q.id, verb: q.verb || "", cap: q.cap || "", who: q.who, x: q.x, y: q.y, r: q.r || 20, extra: !!q.extra, thing: q.thing ? { x: (q.thing.x0 + q.thing.x1) / 2, y: (q.thing.y0 + q.thing.y1) / 2 } : null })));
   const end = Date.now() + 20 * 60000;
   let lastLog = 0;
   for (;;) {
@@ -1392,14 +1435,18 @@ if (FROM <= 3) {
     }
     if (Date.now() - lastLog > 8000) ((lastLog = Date.now()), log("at " + JSON.stringify({ step: es.step, room: s.room, x: Math.round(s.x), y: Math.round(s.y), sp: sp.id, act: s.act })));
     const here = sp.who === "mo" ? s.mo : { x: s.x, y: s.y };
-    const close = Math.hypot(here.x - sp.x, here.y - sp.y) < 12;
+    // The button still works. A tap on the yellow thing walks him there, and the next tap acts (the vent room's
+    // horns, the jacket, the dress-up's big button, and the pickup morning's spots).
     if (sp.verb && s.act === sp.verb + " · " + sp.cap) {
       await sleep(600);
       await press();
       await sleep(500);
       continue;
     }
-    if (!close && Date.now() - tapAt > 700) ((tapAt = Date.now()), await floor(sp.x, sp.y));
+    const aim = sp.verb && sp.thing ? sp.thing : { x: sp.x, y: sp.y };
+    const arrived = !sp.verb && Math.hypot(here.x - sp.x, here.y - sp.y) < Math.max(16, sp.r || 20);
+    if (sp.verb && Date.now() - tapAt > 700) ((tapAt = Date.now()), await floor(aim.x, aim.y));
+    else if (!arrived && Date.now() - tapAt > 700) ((tapAt = Date.now()), await floor(sp.x, sp.y));
     await sleep(120);
   }
   await stopPickup();
