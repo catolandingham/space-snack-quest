@@ -785,6 +785,7 @@
           g(q ? "LOCKED" : "PLAY", i + 102, s + 126, 20, q ? "#8a93a3" : "#2bc48a"));
       }
       // (no speaker painted here: the one sound button is the page's, beside ↺; round 9 review R1, 2026-11-28)
+      window.SSQ && window.SSQ.ch1Continue && window.SSQ.ch1Continue.draw(e);
     }
     function ah(l, o, i) {
       (X(l, o + 8 * i, 20 * i, 16 * i), r("#8b5a3c", 2.5));

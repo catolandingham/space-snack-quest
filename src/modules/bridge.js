@@ -9,6 +9,7 @@
  * The older program must guard every use (`window.SSQ && ...`): if the module script ever fails to
  * load, the game must still run as it did.
  */
+import { createCh1Continue } from "./continue.js";
 import { drawTagStar } from "./escape-mopoff.js";
 import { outlineCanvas, OUTLINE } from "./outline.js";
 import { GOAL_TARGETS } from "./goal-targets.js";
@@ -124,7 +125,7 @@ export function createBridge() {
     if (ev && ev.nightNow && ev.nightNow()) return "";
     return bed && bed.showing && bed.showing() ? "bedtime" : morning != null ? morning : cue;
   };
-  return Object.freeze({
+  const api = {
     version: 1,
     /**
      * The older program hands over, once at start, the small engine functions rebuilt beats use: the story
@@ -589,5 +590,7 @@ export function createBridge() {
     drawGuest(ctx, kind, x, y, adultPx, time) {
       return guests.draw(ctx, kind, x, y, adultPx, time);
     },
-  });
+  };
+  api.ch1Continue = createCh1Continue(api);
+  return Object.freeze(api);
 }

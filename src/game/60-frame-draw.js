@@ -22,6 +22,7 @@
         evBeat() && evBeat().tick(l);
         esBeat() && esBeat().tick(l);
         pkBeat() && pkBeat().tick(l);
+        window.SSQ && window.SSQ.ch1Continue && window.SSQ.ch1Continue.note();
       }
       (n.sqHop &&
         ((n.sqHop.t += l),
@@ -2229,6 +2230,7 @@
         g("SCRUB " + A + "/3", 480, 336, 26, "#b45309", "center", 900));
     }
     function I0(l) {
+      if (l === 1 && window.SSQ && window.SSQ.ch1Continue && window.SSQ.ch1Continue.chapter()) return;
       l < 1 || l > Ca || startStory(l);
     }
     function startStory(l) {

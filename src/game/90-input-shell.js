@@ -54,6 +54,7 @@
           return;
         }
         if (p.state === "title") {
+          if (window.SSQ && window.SSQ.ch1Continue && window.SSQ.ch1Continue.tap(l, o)) return;
           if (window.SSQ && window.SSQ.credits && window.SSQ.credits.tap(l, o)) return;
           for (let s = 0; s < 4; s++) {
             let q = 40 + s * 225;
@@ -274,6 +275,7 @@
         actionUp: actionRelease,
         tapAt: O5,
         ch1Pointer: (kind, x, y) => {
+          if (window.SSQ && window.SSQ.ch1Continue && window.SSQ.ch1Continue.pointer(kind, x, y)) return;
           ch1SlicePointer(kind, x, y);
           ch1Day2Pointer(kind, x, y);
         },
@@ -447,6 +449,7 @@
         actionUp: actionRelease,
         tapAt: O5,
         ch1Pointer: (kind, x, y) => {
+          if (window.SSQ && window.SSQ.ch1Continue && window.SSQ.ch1Continue.pointer(kind, x, y)) return;
           // The calendar close-up has no paw (Brian 2026-11-23): a drag there moves nothing.
           if (n.ch1Calendar) return;
           ch1SlicePointer(kind, x, y);

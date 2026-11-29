@@ -93,7 +93,7 @@ export const PICKUP_STEPS = Object.freeze(["note", "box", "packnote", "mop", "po
 // The steps where the stick drives Mops (the rest drive Squatch).
 const PK_MOPS_STEPS = Object.freeze(["mop", "poster", "push", "spill", "knock", "goship", "crewbleat"]);
 // Where a step the player does not control goes back to on ↺.
-const PK_RESTART_TO = Object.freeze({
+export const PK_RESTART_TO = Object.freeze({
   wake: "note",
   noted: "note",
   boxed: "packnote",
