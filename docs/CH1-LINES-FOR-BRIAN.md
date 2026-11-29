@@ -28,7 +28,7 @@
 | 661–690 | ## Round 9, Group B: pickup day and the vent room (Brian 2026-11-28, Snack Quest Chat) |
 | 691–725 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
 | 726–758 | ## Round 9 line review: the changes you approved (Brian 2026-11-28, Snack Quest Chat: "All as suggested") |
-| 759–765 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
+| 759–769 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
 <!-- /section-index -->
 # Chapter 1 lines for Brian
 
@@ -269,7 +269,7 @@ Words the game already had, and the one you already approved, are not in this li
 | 3 | Back home after the delivery | Squatch: talk with Mops at home | Squatch: listen to Mops |
 | 4 | Night, the yellow copy is still in the bin | Squatch: get the yellow copy to the mailbox | Squatch: mail the yellow copy |
 | 5 | Escape night, outside the vent | Squatch: roll into a ball by the vent | Squatch: ball up under the vent |
-| 6 | Mops comes out with the pink slip | Squatch: grab the pink slip | Squatch: take the pink slip |
+| 6 | Mops comes out with the pink slip | Squatch: grab the pink page (pending, round 9 combine fix 5, to match GRAB · pink page) | Squatch: take the pink slip |
 | 7 | The Stars Cakes page is on the manager's office computer | Squatch: return the empty crate | Squatch: send the empty crate |
 | 8 | The wardrobe is open at home | Squatch: put on the spare jacket | Squatch: put on the spare blue jacket |
 | 9 | The scanner is on | Squatch: walk through the scanner | Squatch: board the ship |
@@ -393,7 +393,7 @@ The station's snack is Stars Cakes everywhere (Brian, 2026-11-26, question 86). 
 | 54 | After he has the copy | SIGN · paw |
 | 55 | At the robot mailbox | POST · mailbox |
 | 56 | Night mailbox, anywhere; and only beside the vent on escape night | ROLL · ball |
-| 57 | When Mops comes out | GRAB · pink slip |
+| 57 | When Mops comes out | GRAB · pink page (approved, Brian 2026-11-28: "Grab pink page") |
 | 58 | At the manager's office computer | RETURN · empty crate |
 | 59 | At the open wardrobe | PUT ON · jacket |
 | 60 | At the scanner | BOARD · scanner |
@@ -762,3 +762,7 @@ Kept as is (you agreed): "Dog Zylan", "PROCEED.", "You're gumbling! (goat mumbli
 | --- | --- | --- | --- | --- |
 | Pickup day, the dress-up: goal chip while the big button reads PUT ON · beard | chip | Squatch: put on the beard | pending, needs your yes | combine fix 2: the chip names the piece the button puts on next (before, it said "put on the spare jacket" while the button said PUT ON · beard) |
 | Pickup day, the dress-up: goal chip while the big button reads PUT ON · horns | chip | Squatch: put on the horns | pending, needs your yes | combine fix 2, as above; with PUT ON · jacket the chip keeps "Squatch: put on the spare jacket" |
+| Escape, the vent desk: goal chip at the papers (next to LOOK · papers) | chip | Mops: look at the papers (was "Mops: look at the stubs") | approved | Brian 2026-11-28: "Grab pink page" (answering: "buttons follow your new words: TAKE · pink page, GRAB · pink page, and the chip becomes Mops: look at the papers") |
+| Escape, the vent desk: the pink page's button | button | TAKE · pink page (was "TAKE · pink slip") | approved | Brian 2026-11-28, as above |
+| Escape, the bay: Mops comes out with the page in his mouth | button | GRAB · pink page (was "GRAB · pink slip") | approved | Brian 2026-11-28, as above |
+| Escape, the bay: the goal chip with GRAB · pink page | chip | Squatch: grab the pink page (was "Squatch: grab the pink slip") | pending, needs your yes | combine fix 5: the chip names what the button names; the spoken story lines keep "pink slip" |

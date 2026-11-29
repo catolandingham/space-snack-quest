@@ -115,7 +115,7 @@ const report = await page.evaluate(async (chips) => {
     "Squatch: take the label": { es: "label", closeUp: true, look: [480, 600] },
     "Squatch: go home": [{ ev: "gohome", walk: true, x: 477, y: 555 }, { es: "tobar", walk: true, look: [480, 133] }], // (round 7, q: 133: the walk home from the office passes the snack bar)
     "Squatch: roll into a ball by the vent": { es: "ball", x: 846, y: 322, look: [800, 220] },
-    "Squatch: grab the pink slip": { es: "grab", x: 850, y: 334, look: [796, 290] },
+    "Squatch: grab the pink page": { es: "grab", x: 850, y: 334, look: [796, 290] },
     "Squatch: type the code from the pink slip": { es: "pad", closeUp: true, look: [220, 276] },
     "Squatch: return the empty crate": { es: "computer", x: 610, y: 585, look: [735, 300] },
     "Squatch: take the snacks": { es: "snacks", closeUp: true, look: [330, 400] },
