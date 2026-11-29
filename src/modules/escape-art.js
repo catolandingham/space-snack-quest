@@ -13,7 +13,7 @@ import { FAMILY } from "./snack-name.js";
 import { drawBrochure, drawPawPrint } from "./evening-art.js";
 import { STORY_HEART } from "./mops-hearts.js";
 import { escapeWords } from "./escape-lines.js";
-import { VENT_ROOM, KEYPAD, keyAt, SITE, SNACKS, OFFICE_CODE, ES_HALLWAY } from "./escape-place.js";
+import { VENT_ROOM, KEYPAD, keyAt, SITE, SNACKS, OFFICE_CODE } from "./escape-place.js";
 import { drawThought, drawCrate } from "./bedtime-story-art.js";
 import { drawGuardiansCrayon } from "./guardians-drawing.js";
 import { GUARDIAN_BOX } from "./guardian-box.js";
@@ -631,19 +631,6 @@ export function drawKeypad(ctx, { typed = "", buzz = 0, ok = false, t = 0, big =
   }
   return { keys, typed, ok, buzz: buzz > 0, slip, open: ok ? escapeWords("pad-open") : "" };
 }
-/** The open office door over the hallway's locked door: the dark room through it. */
-export function drawDoorOpen(ctx) {
-  const d = ES_HALLWAY.door;
-  esRect(ctx, d.x0 + 4, d.y0 + 4, d.x1 - d.x0 - 8, d.y1 - d.y0 - 4, 3);
-  esPaint(ctx, "#22252e", 3);
-  ctx.beginPath();
-  ctx.moveTo(d.x0 + 4, d.y0 + 4);
-  ctx.lineTo(d.x0 - 26, d.y0 + 20);
-  ctx.lineTo(d.x0 - 26, d.y1);
-  ctx.lineTo(d.x0 + 4, d.y1);
-  ctx.closePath();
-  esPaint(ctx, "#8b93a7", 3);
-}
 /**
  * The office computer (beat 51), close up. Round 7 (r5 15:23 and 15:29, q: 124): a Universal Postal Service page, "just
  * schedule a pickup": `page` 0 the big SCHEDULE A PICKUP button; 1 "How big?" (SMALL, MEDIUM, BIG: three boxes of three
@@ -651,7 +638,7 @@ export function drawDoorOpen(ctx) {
  * last tap, the crate rides up a ramp into the ship and a big green tick comes. PLACEHOLDER page for Brian.
  * Returns the buttons' boxes on the page shown.
  */
-export function drawSite(ctx, { booked = -1, t = 0, page = 0, size = "", label = -1 } = {}) {
+export function drawSite(ctx, { booked = -1, t = 0, page = 0, size = "", label = -1, nos = {} } = {}) {
   const S = SITE,
     sc = S.screen;
   // the office computer's own monitor (office_room_v2.py _computer: the bezel's grey-blue, the green power light), close
@@ -705,11 +692,39 @@ export function drawSite(ctx, { booked = -1, t = 0, page = 0, size = "", label =
     ctx.arc((sc.x0 + sc.x1) / 2 + (i - 1.5) * 34, sc.y1 - 22, 8, 0, ES_TAU);
     esPaint(ctx, i < pageNow ? "#2bc48a" : i === pageNow ? "#2f5aa8" : "#d6e2f2", 2.5);
   }
+  // (round 9, fix 60) a wrong choice shakes for a moment after its tap; `nos`: when each was tapped
+  const shake = (b) => {
+    const at = nos[b.id];
+    return at == null || t - at > S.no.shake ? 0 : Math.sin((t - at) * 60) * 9 * (1 - (t - at) / S.no.shake);
+  };
   const button = (b, words, goal, size2 = 40, fill = "#ffffff", ink = ES_INK) => {
     goal && markBox(ctx, b, t, 6, []);
+    const dx = shake(b);
+    ctx.save();
+    ctx.translate(dx, 0);
     esRect(ctx, b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0, 14);
     esPaint(ctx, fill, 4);
     esWords(ctx, words, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, size2, ink, "center", 900);
+    ctx.restore();
+  };
+  // the red NO stamped across a wrong choice (the vent room's label word, "NO")
+  const stamps = [];
+  const stamp = (b) => {
+    if (nos[b.id] == null) return;
+    const k = Math.min(1, (t - nos[b.id]) / 0.15);
+    ctx.save();
+    ctx.translate((b.x0 + b.x1) / 2 + shake(b), (b.y0 + b.y1) / 2);
+    ctx.rotate(-0.18);
+    ctx.scale(1.6 - 0.6 * k, 1.6 - 0.6 * k);
+    ctx.globalAlpha = k;
+    const h = Math.min(64, (b.y1 - b.y0) * 0.8);
+    ctx.strokeStyle = "#e0302a";
+    ctx.lineWidth = 6;
+    esRect(ctx, -h * 1.1, -h / 2, h * 2.2, h, 10);
+    ctx.stroke();
+    esWords(ctx, escapeWords("label-no"), 0, 2, h * 0.75, "#e0302a", "center", 900);
+    ctx.restore();
+    stamps.push(b.id);
   };
   let boxes = {};
   if (booked < 0) {
@@ -721,27 +736,37 @@ export function drawSite(ctx, { booked = -1, t = 0, page = 0, size = "", label =
       for (const [i, b] of S.sizes.entries()) {
         button(b, "", b.id === "size-big");
         // a crate drawn at its size, its word under it
-        const k = [0.35, 0.5, 0.68][i];
-        drawCrate(ctx, (b.x0 + b.x1) / 2, b.y0 + 70, k, { words: false });
-        esWords(ctx, escapeWords(b.id), (b.x0 + b.x1) / 2, b.y1 - 26, 30, ES_INK, "center", 900);
+        const k = [0.35, 0.5, 0.68][i],
+          dx = shake(b);
+        drawCrate(ctx, (b.x0 + b.x1) / 2 + dx, b.y0 + 70, k, { words: false });
+        esWords(ctx, escapeWords(b.id), (b.x0 + b.x1) / 2 + dx, b.y1 - 26, 30, ES_INK, "center", 900);
+        stamp(b);
       }
-      boxes = { sizes: S.sizes };
+      boxes = { sizes: S.sizes, stamps };
     } else if (page === 2) {
       esWords(ctx, escapeWords("site-inside"), (sc.x0 + sc.x1) / 2, sc.y0 + 165, 48, ES_INK, "center", 900);
-      for (const b of S.inside) button(b, escapeWords(b.id), b.id === "in-goat", 36);
-      boxes = { inside: S.inside };
+      for (const b of S.inside) (button(b, escapeWords(b.id), b.id === "in-goat", 36), stamp(b));
+      boxes = { inside: S.inside, stamps };
     } else {
-      // (q: 135) Where to? MARS, the one lit choice: a red planet beside the word
-      esWords(ctx, escapeWords("site-to"), (sc.x0 + sc.x1) / 2, sc.y0 + 165, 48, ES_INK, "center", 900);
+      // (q: 135) Where to? MARS, the one lit choice; (round 9, fix 57) the other places greyed, each with a tiny picture
+      esWords(ctx, escapeWords("site-to"), (sc.x0 + sc.x1) / 2, sc.y0 + 150, 44, ES_INK, "center", 900);
       for (const b of S.to) {
-        button(b, "", true, 52, "#e5533d", "#ffffff");
-        ctx.beginPath();
-        ctx.arc(b.x0 + 80, (b.y0 + b.y1) / 2, 42, 0, ES_TAU);
-        esPaint(ctx, "#ff9a6b", 4);
-        for (const [dx, dy, r] of [[-12, -10, 9], [14, 12, 7], [10, -18, 5]]) (ctx.beginPath(), ctx.arc(b.x0 + 80 + dx, (b.y0 + b.y1) / 2 + dy, r, 0, ES_TAU), esPaint(ctx, "#e0784c", 2.5));
-        esWords(ctx, escapeWords(b.id), (b.x0 + b.x1) / 2 + 40, (b.y0 + b.y1) / 2, 56, "#ffffff", "center", 900);
+        const mars = b.id === "to-mars",
+          words = escapeWords(b.id),
+          cut = words.indexOf(" ("),
+          main = cut > 0 ? words.slice(0, cut) : words,
+          note = cut > 0 ? words.slice(cut + 1) : "",
+          cy = (b.y0 + b.y1) / 2;
+        button(b, "", mars, 30, mars ? "#e5533d" : "#e3e7ee", ES_INK);
+        const dx = shake(b);
+        placePicture(ctx, b.id, b.x0 + 40 + dx, cy, mars ? 1 : 0.85);
+        const tx = b.x0 + 78 + dx,
+          ink = mars ? "#ffffff" : "#6f788b";
+        esWords(ctx, main, tx, note ? cy - 12 : cy, mars ? 38 : main.length > 9 ? 25 : 30, ink, "left", 900);
+        note && esWords(ctx, note, tx, cy + 17, 17, ink, "left", 800);
+        stamp(b);
       }
-      boxes = { to: S.to };
+      boxes = { to: S.to, stamps };
     }
   } else {
     // booked: the crate rides up the ramp into the ship, then a big green tick
@@ -877,4 +902,66 @@ export function drawHearts(ctx, x, y, age) {
     drawHeart(ctx, x + (i - (STORY_HEART.count - 1) / 2) * 26, y - k * 60, 18);
     ctx.restore();
   }
+}
+
+/**
+ * A tiny picture of a place on "Where to?" (round 9, fix 57; PLACEHOLDER drawings for Brian), its middle at (x, y):
+ * Mars red with craters; Uranus pale blue, tipped; Pluto small and brown; the Moon grey with craters; Saturn with its
+ * ring; Jupiter in stripes with its red spot; Vashon Island a green island with a tree on blue water.
+ */
+function placePicture(ctx, id, x, y, k) {
+  const ball = (r, fill) => (ctx.beginPath(), ctx.arc(x, y, r * k, 0, ES_TAU), esPaint(ctx, fill, 2.5));
+  const dots = (list, fill) => list.forEach(([dx, dy, r]) => (ctx.beginPath(), ctx.arc(x + dx * k, y + dy * k, r * k, 0, ES_TAU), esPaint(ctx, fill, 1.5)));
+  ctx.save();
+  if (id === "to-mars") (ball(24, "#ff9a6b"), dots([[-7, -6, 5], [8, 7, 4], [6, -11, 3]], "#e0784c"));
+  else if (id === "to-uranus") {
+    ball(22, "#a8e3ea");
+    ctx.beginPath();
+    ctx.ellipse(x, y, 6 * k, 30 * k, 0.3, 0, ES_TAU);
+    ctx.strokeStyle = "#5c8f9a";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  } else if (id === "to-pluto") (ball(13, "#c9a888"), dots([[3, -2, 5]], "#efe2d2"));
+  else if (id === "to-moon") (ball(22, "#d8dbe2"), dots([[-8, -5, 5], [7, 6, 4], [5, -10, 3]], "#b4b9c4"));
+  else if (id === "to-saturn") {
+    ctx.beginPath();
+    ctx.ellipse(x, y, 32 * k, 9 * k, -0.25, Math.PI, ES_TAU);
+    ctx.strokeStyle = "#b39a6a";
+    ctx.lineWidth = 4 * k;
+    ctx.stroke();
+    ball(17, "#e8d39f");
+    ctx.beginPath();
+    ctx.ellipse(x, y, 32 * k, 9 * k, -0.25, 0, Math.PI);
+    ctx.stroke();
+  } else if (id === "to-jupiter") {
+    ball(24, "#e9c9a0");
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, 23 * k, 0, ES_TAU);
+    ctx.clip();
+    ctx.fillStyle = "#c48d5e";
+    for (const dy of [-12, -2, 9]) ctx.fillRect(x - 25 * k, y + dy * k, 50 * k, 4 * k);
+    ctx.restore();
+    dots([[8, 5, 4]], "#d4553f");
+  } else if (id === "to-vashon") {
+    ctx.beginPath();
+    ctx.ellipse(x, y + 8 * k, 28 * k, 9 * k, 0, 0, ES_TAU);
+    esPaint(ctx, "#7fc4ec", 2);
+    ctx.beginPath();
+    ctx.ellipse(x, y + 4 * k, 18 * k, 7 * k, 0, Math.PI, ES_TAU);
+    esPaint(ctx, "#6cbf6a", 2);
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x, y - 14 * k);
+    ctx.strokeStyle = "#7a5230";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x - 9 * k, y - 8 * k);
+    ctx.lineTo(x, y - 26 * k);
+    ctx.lineTo(x + 9 * k, y - 8 * k);
+    ctx.closePath();
+    esPaint(ctx, "#2e8b57", 2);
+  }
+  ctx.restore();
 }

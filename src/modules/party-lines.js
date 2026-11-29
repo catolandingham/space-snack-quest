@@ -21,7 +21,7 @@ export const PARTY_LINES = Object.freeze([
   // P1, the peek
   { id: "chip-peek", half: 1, who: "chip", text: "Squatch: peek out the door", status: "approved", source: "Brian 2026-11-24: Yes to all" },
   { id: "button-peek", half: 1, who: "button", text: "PEEK · door", status: "approved", source: "Brian 2026-11-24: Yes to all" },
-  { id: "banner-1", half: 1, who: "banner", text: "ROBOTICS DELEGATION!", status: "approved", source: "walkthrough beat 3; kept 2026-11-07" },
+  { id: "banner-1", half: 1, who: "banner", text: "ROBOT VISITORS!", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review) (was \"ROBOTICS DELEGATION!\")" },
   { id: "banner-2", half: 1, who: "banner", text: "COMING SOON!", status: "approved", source: "Brian 2026-11-24: Yes to all" },
   { id: "isfred-muffled", half: 1, who: "isfred", text: "Mmf mmf... mm-mmf... mmf!", status: "approved", source: "walkthrough beat 3, Nov 14" },
   { id: "sq-robots", half: 1, who: "sq", text: "Robots?", status: "approved", source: "walkthrough beat 3, Nov 14" },
@@ -42,8 +42,8 @@ export const PARTY_LINES = Object.freeze([
   { id: "where-home", half: 1, who: "lockup", text: "at home", status: "approved", source: "Brian 2026-11-24: Yes to all" },
   { id: "button-hide-bed", half: 1, who: "button", text: "HIDE · bed", status: "approved", source: "In the game (the home search)" },
   // P3, the welcome and the band, seen from the plant
-  { id: "isfred-hello", half: 1, who: "isfred", text: "Let's give a big hello to our friends from Bleep-Bloop Robotics!", status: "approved", source: "Brian 2026-11-24: Yes to all" },
-  { id: "isfred-helpers", half: 1, who: "isfred", text: "Soon their helper robots will be here, to help with the heavy work.", status: "approved", source: "Brian 2026-11-24: Yes to all" },
+  { id: "isfred-hello", half: 1, who: "isfred", text: "Let's give a big hello", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review): two bubbles, same words (was one: \"Let's give a big hello to our friends from Bleep-Bloop Robotics!\")" },
+  { id: "isfred-helpers", half: 1, who: "isfred", text: "Soon their helper robots will be here.", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review): two bubbles (was \"Soon their helper robots will be here, to help with the heavy work.\")" },
   { id: "isfred-band", half: 1, who: "isfred", text: "And now... put your hands together for the Croc Boys!", status: "approved", source: "Brian 2026-11-24: Yes to all" },
   { id: "tag-band", half: 1, who: "tag", text: "Croc Boys", status: "needs-yes", source: "New: the name over the band's song bubble (Isfred has just called them the Croc Boys); coordinator, 2026-11-24" },
   { id: "band-song", half: 1, who: "band", text: "Stormtop-vania 1-2-3-4-5!", status: "approved", source: "Brian 2026-11-24: Yes to all" },
@@ -59,7 +59,7 @@ export const PARTY_LINES = Object.freeze([
   { id: "bartender-gloves", half: 2, who: "bartender", text: "...Nice gloves.", status: "approved", source: "Brian 2026-11-24: Yes to all" },
   { id: "bartender-fur", half: 2, who: "bartender", text: "Wait a second... fur!", status: "approved", source: "Brian 2026-11-24: Yes to all" },
   { id: "octopus-hic", half: 2, who: "octopus", text: "*hic* Fellow tourist!", status: "approved", source: "Brian 2026-11-24: Yes to all" },
-  { id: "sq-juke", half: 2, who: "sq", text: "I gotta juke this fool.", status: "approved", source: "Brian 2026-11-24: Yes to all" },
+  { id: "sq-juke", half: 2, who: "sq", text: "I gotta dodge this guy!", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review) (was \"I gotta juke this fool.\")" },
   // Removed 2026-11-24 (the row is kept so the sheet's numbers do not shift): "sq-hallway" below replaced it.
   { id: "sq-mops", half: 2, who: "sq", text: "Mops!", status: "approved", source: "Removed 2026-11-24: replaced by line 43 (it had Brian's yes of 2026-11-24)", removed: true },
   // P7, the FUR alarm and the run home
@@ -80,10 +80,10 @@ export const PARTY_LINES = Object.freeze([
   { id: "button-keep", half: 2, who: "button", text: "Keep going", status: "approved", source: "Brian 2026-11-24, Snack Quest Chat" },
   { id: "guard-alarm", half: 2, who: "guard", text: "Someone pulled the fur alarm.", status: "approved", source: "Brian 2026-11-24, Snack Quest Chat" },
   { id: "guard-ran", half: 2, who: "guard", text: "They saw someone run in here.", status: "approved", source: "Brian 2026-11-24, Snack Quest Chat" },
-  { id: "mops-wookiee", half: 2, who: "mops", text: "Sure. I'm hiding a Wookiee in here.", status: "approved", source: "Brian 2026-11-24, Snack Quest Chat" },
+  { id: "mops-wookiee", half: 2, who: "mops", text: "Sure. I'm hiding a big hairy guy in here.", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review) (was \"Sure. I'm hiding a Wookiee in here.\")" },
   { id: "guard-ridiculous", half: 2, who: "guard", text: "Ha! You're right. That's ridiculous.", status: "approved", source: "Brian 2026-11-24, Snack Quest Chat" },
-  { id: "guard-poker", half: 2, who: "guard", text: "You coming to poker night?", status: "approved", source: "Brian 2026-11-24, Snack Quest Chat" },
-  { id: "mops-thumbs", half: 2, who: "mops", text: "You know I don't have opposable thumbs.", status: "approved", source: "Brian 2026-11-24, Snack Quest Chat" },
+  { id: "guard-poker", half: 2, who: "guard", text: "You coming to card night?", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review) (was \"You coming to poker night?\")" },
+  { id: "mops-thumbs", half: 2, who: "mops", text: "I can't hold the cards.", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review) (was \"You know I don't have opposable thumbs.\")" },
   { id: "mops-went", half: 2, who: "mops", text: "You went to the party.", status: "approved", source: "Brian 2026-11-24, Snack Quest Chat", quiet: true },
   { id: "sq-except", half: 2, who: "sq", text: "Everyone except me.", status: "approved", source: "Brian 2026-11-24, Snack Quest Chat" },
   // After the hat, before the TV (Brian 2026-11-24, night: his own words, then his click "Shorter second Mops line").
@@ -165,6 +165,17 @@ export const PARTY_LINES = Object.freeze([
   { id: "chip-octopus-escape", half: 2, who: "chip", text: "Squatch: get away until he gives up!", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: 'Conga, yes. Octopus, yes. Goal line, yes.'" },
   { id: "octopus-escaped", half: 2, who: "badge", text: "Escaped!", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: 'Conga, yes. Octopus, yes. Goal line, yes.'" },
   { id: "teach-stare", half: 2, who: "card", text: "They're suspicious! Get out of their sight!", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: 'they're getting suspicious, get out of their sight ... you can shorten that'" },
+  // (round 9, fix 16: the bar's goal after the dance and the photo; the outline: "I'm okay with yellow outlines during party.")
+  { id: "chip-bar-snack", half: 2, who: "chip", text: "Squatch: grab a snack at the bar", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: \"Good with the goal line for party\"" },
+  // (round 9: the dress-up step's goal; the chip was empty while the closet glows)
+  { id: "chip-dress", half: 1, who: "chip", text: "Squatch: get dressed for the party", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: \"1 and 2, what you recommend\"" },
+  // (round 9, fix 26: the spotless hall's one-time bonus, flying to the star count; {n} is CLEAN.bonus, a placeholder)
+  { id: "badge-spotless-bonus", half: 2, who: "badge", text: "+{n} \u2605", status: "needs-yes", source: "round 9, fix 26, Brian 2026-11-28: \"If you clean all of it, you get points.\"" },
+  // (round 9, fix 43: after the talk and the TV story Mops puts the costume on top of the closet: costume-away.js)
+  { id: "mops-no-costumes", half: 2, who: "mops", text: "No more costumes. Ever.", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat, his pick 1" },
+  // (the line review, Brian 2026-11-28 "All as suggested": the second bubble of two lines split in two)
+  { id: "isfred-hello-2", half: 1, who: "isfred", text: "to our friends from Bleep-Bloop Robotics!", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review): the second bubble of \"Let's give a big hello\"" },
+  { id: "isfred-helpers-2", half: 1, who: "isfred", text: "They'll do the heavy work.", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review): the second bubble of \"Soon their helper robots will be here.\"" },
 ]);
 
 /** Whether this bubble is one of Mops's gentle lines, which never get his "meh" (morning-sound.js, through the bridge). */

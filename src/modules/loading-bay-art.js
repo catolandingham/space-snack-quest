@@ -9,7 +9,7 @@ import { highlightBox } from "./outline.js";
 import { drawPenDigits } from "./pen-digits.js";
 import { drawStationStamp } from "./crate-stamp.js";
 import { drawArchGlow } from "./arch-glow.js";
-import { LOCKED_LOOK, lookRound, lookFill, lookShine } from "./locked-look.js";
+import { LOCKED_LOOK, lookRound, lookFill } from "./locked-look.js";
 
 const BAY_INK = "#1e2430";
 export const PAPER = Object.freeze({ white: "#fffdf8", pink: "#ff9cc2", yellow: "#ffe27a", carbon: "#7d6f86" });
@@ -176,13 +176,15 @@ export function drawBiteCrumbs(ctx, x, y, u, s = 1) {
 }
 
 /**
- * The form set's close-up (beat 32), drawn big inside `box` (game positions): on the left the white copy, Isfred's
- * signature writing itself along its line (`sign`, 0 to 1); on the right the big pink order sheet with its ORDER MORE
- * ROBOTS box (`words`) and the office code written on it a number at a time (`code` digits shown, of `codeText`);
- * the small yellow copy stuck under the pink's bottom corner, where the same numbers come through grey (the carbon).
- * `pulse` (0 to 1) outlines the ORDER MORE ROBOTS box (dashed gold). Returns where each part was drawn (tests).
+ * The form close-up (beat 32), round 9 fix 32 (Brian 2026-11-28: "He should have one paper that is clearly the sign
+ * here for acknowledging delivery ... right now they read like 3 separate sheets"): one form in triplicate, the white
+ * copy on top square on, the pink and the yellow the same size a few pixels lower and right under it. On the top copy:
+ * the signature line (Isfred's signature writes itself along it), and below it ORDER MORE ROBOTS with its box. The
+ * office code is written on the top copy in pen and presses through onto the copies under it. `fan` (0 to 1): Isfred
+ * lifts the corner and the three copies fan out (he says "Paper forms in triplicate? ..."), then they settle. All in a
+ * 640 x 600 frame scaled into `box`.
  */
-export function drawFormCloseUp(ctx, box, { sign = 0, code = 0, codeText = "", pulse = 0, words = "", pen = null, t = 0 }) {
+export function drawFormCloseUp(ctx, box, { sign = 0, code = 0, codeText = "", pulse = 0, words = "", pen = null, t = 0, fan = 0 }) {
   const W = box.x1 - box.x0,
     H = box.y1 - box.y0,
     k = Math.min(W / 640, H / 600),
@@ -194,53 +196,57 @@ export function drawFormCloseUp(ctx, box, { sign = 0, code = 0, codeText = "", p
   ctx.clip();
   ctx.fillStyle = "#e8e3d9";
   ctx.fillRect(box.x0, box.y0, W, H);
-  // the white copy, behind and to the left
-  const white = { x0: X(24), y0: Y(54), x1: X(274), y1: Y(400) };
-  ctx.save();
-  ctx.translate((white.x0 + white.x1) / 2, (white.y0 + white.y1) / 2);
-  ctx.rotate(-0.06);
-  bayRound(ctx, -(white.x1 - white.x0) / 2, -(white.y1 - white.y0) / 2, white.x1 - white.x0, white.y1 - white.y0, 8 * k);
-  fillStroke(ctx, PAPER.white, 4 * k);
-  ctx.strokeStyle = "rgba(30,36,48,.32)";
+  // one sheet size; the copies under it a few pixels lower and right (fanned: further, turned a little)
+  const S = { x0: 110, y0: 40, w: 400, h: 500 },
+    sheet = (dx, dy, rot, color, line) => {
+      ctx.save();
+      ctx.translate(X(S.x0 + S.w / 2 + dx), Y(S.y0 + S.h / 2 + dy));
+      ctx.rotate(rot);
+      bayRound(ctx, (-S.w / 2) * k, (-S.h / 2) * k, S.w * k, S.h * k, 10 * k);
+      fillStroke(ctx, color, line * k);
+      ctx.restore();
+      return { x0: X(S.x0 + dx), y0: Y(S.y0 + dy), x1: X(S.x0 + S.w + dx), y1: Y(S.y0 + S.h + dy) };
+    };
+  const f = Math.max(0, Math.min(1, fan)),
+    yellow = sheet(16 + 70 * f, 16 + 24 * f, 0.1 * f, PAPER.yellow, 4),
+    pink = sheet(8 + 36 * f, 8 + 12 * f, 0.05 * f, PAPER.pink, 4);
+  // the top copy: white, square on (its corner lifts a little while they fan)
+  const white = sheet(0, -10 * f, -0.03 * f, PAPER.white, 5);
+  // its printed lines at the top
+  ctx.strokeStyle = "rgba(30,36,48,.3)";
   ctx.lineWidth = 3 * k;
-  for (let i = 0; i < 6; i++) {
-    const ly = -130 * k + i * 34 * k;
+  for (let i = 0; i < 3; i++) {
+    const ly = Y(90 + i * 34 - 10 * f);
     ctx.beginPath();
-    ctx.moveTo(-90 * k, ly);
-    ctx.lineTo(90 * k, ly);
+    ctx.moveTo(X(S.x0 + 40), ly);
+    ctx.lineTo(X(S.x0 + S.w - 40), ly);
     ctx.stroke();
   }
   // the signature line, and Isfred's signature writing itself along it
+  const signY = 236 - 10 * f,
+    sx0 = S.x0 + 50,
+    sx1 = S.x0 + S.w - 50;
   ctx.strokeStyle = BAY_INK;
-  ctx.lineWidth = 3 * k;
+  ctx.lineWidth = 4 * k;
   ctx.beginPath();
-  ctx.moveTo(-95 * k, 118 * k);
-  ctx.lineTo(95 * k, 118 * k);
+  ctx.moveTo(X(sx0), Y(signY));
+  ctx.lineTo(X(sx1), Y(signY));
   ctx.stroke();
   if (sign > 0) {
     ctx.beginPath();
     const n = Math.max(2, Math.round(40 * Math.min(1, sign)));
     for (let i = 0; i <= n; i++) {
       const u = i / 40,
-        px = (-85 + u * 170) * k,
-        py = (104 + Math.sin(u * 24) * 12 - u * 10) * k;
+        px = X(sx0 + 10 + u * (sx1 - sx0 - 20)),
+        py = Y(signY - 16 + Math.sin(u * 24) * 12 - u * 10);
       i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
     }
     ctx.lineWidth = 4 * k;
     ctx.strokeStyle = "#2b3a67";
     ctx.stroke();
   }
-  ctx.restore();
-  // the small yellow copy, stuck under the pink's bottom right corner
-  const yellow = { x0: X(420), y0: Y(380), x1: X(616), y1: Y(584) };
-  bayRound(ctx, yellow.x0, yellow.y0, yellow.x1 - yellow.x0, yellow.y1 - yellow.y0, 8 * k);
-  fillStroke(ctx, PAPER.yellow, 4 * k);
-  // the big pink order sheet
-  const pink = { x0: X(258), y0: Y(30), x1: X(592), y1: Y(470) };
-  bayRound(ctx, pink.x0, pink.y0, pink.x1 - pink.x0, pink.y1 - pink.y0, 10 * k);
-  fillStroke(ctx, PAPER.pink, 5 * k);
-  // ORDER MORE ROBOTS, and its box (drawn, empty), outlined when it matters
-  const boxAt = { x0: X(286), y0: Y(80), x1: X(338), y1: Y(132) };
+  // below it: ORDER MORE ROBOTS and its box (drawn, empty), outlined when it matters
+  const boxAt = { x0: X(S.x0 + 40), y0: Y(300 - 10 * f), x1: X(S.x0 + 92), y1: Y(352 - 10 * f) };
   ctx.lineWidth = 5 * k;
   ctx.strokeStyle = BAY_INK;
   ctx.fillStyle = "#fffdf8";
@@ -248,7 +254,7 @@ export function drawFormCloseUp(ctx, box, { sign = 0, code = 0, codeText = "", p
   ctx.strokeRect(boxAt.x0, boxAt.y0, boxAt.x1 - boxAt.x0, boxAt.y1 - boxAt.y0);
   // when it matters, the game's one highlight round the box: the dashed gold outline, no glow (Brian 2026-11-26)
   pulse > 0 && drawDashedOutline(ctx, { x0: boxAt.x0 - 8 * k, y0: boxAt.y0 - 8 * k, x1: boxAt.x1 + 8 * k, y1: boxAt.y1 + 8 * k }, t);
-  const wordsAt = { x: X(350), y: Y(106), size: Math.round(32 * k) };
+  const wordsAt = { x: X(S.x0 + 106), y: Y(326 - 10 * f), size: Math.round(32 * k) };
   ctx.font = `900 ${wordsAt.size}px sans-serif`;
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
@@ -257,27 +263,16 @@ export function drawFormCloseUp(ctx, box, { sign = 0, code = 0, codeText = "", p
   const [w1, ...rest] = words.split(" ");
   ctx.fillText(w1 + " " + (rest[0] || ""), wordsAt.x, wordsAt.y - 16 * k);
   ctx.fillText(rest.slice(1).join(" "), wordsAt.x, wordsAt.y + 18 * k);
-  // the pink's other lines
-  ctx.strokeStyle = "rgba(30,36,48,.35)";
-  ctx.lineWidth = 3 * k;
-  for (let i = 0; i < 4; i++) {
-    const ly = Y(180 + i * 34);
-    ctx.beginPath();
-    ctx.moveTo(X(290), ly);
-    ctx.lineTo(X(560), ly);
-    ctx.stroke();
-  }
-  // the office code, written in blue pen a number at a time on the pink, pressing through onto the yellow below it
-  // (pen-digits.js: handwriting, so it reads as a secret someone wrote there)
+  // the office code, written in blue pen a number at a time on the top copy (pen-digits.js: handwriting, so it reads
+  // as a secret someone wrote there); it presses through onto the pink and the yellow under it (`carbon`, not seen)
   const shown = codeText.slice(0, Math.max(0, Math.min(codeText.length, Math.floor(code))));
-  const codeAt = { x: X(425), y: Y(386), size: Math.round(52 * k) };
+  const codeAt = { x: X(S.x0 + S.w / 2), y: Y(440 - 10 * f), size: Math.round(52 * k) };
   shown && drawPenDigits(ctx, shown, codeAt.x - ((codeText.length - shown.length) * 13 * (codeAt.size / 16)) / 2, codeAt.y, codeAt.size);
-  const carbonAt = { x: X(518), y: Y(520), size: Math.round(38 * k) };
-  shown && drawPenDigits(ctx, shown, carbonAt.x - ((codeText.length - shown.length) * 13 * (carbonAt.size / 16)) / 2, carbonAt.y, carbonAt.size, PAPER.carbon);
+  const carbonAt = { x: codeAt.x + 16 * k, y: codeAt.y + 16 * k, size: codeAt.size, under: true };
   // Isfred's pen (purple, as he is), at the end of what it is writing
   if (pen) {
-    const px = pen === "sign" ? X(24 + 40 + 170 * Math.min(1, sign)) : codeAt.x + (shown.length - codeText.length / 2) * codeAt.size * 0.4,
-      py = pen === "sign" ? Y(330) : codeAt.y - 4 * k;
+    const px = pen === "sign" ? X(sx0 + 10 + (sx1 - sx0 - 20) * Math.min(1, sign)) : codeAt.x + (shown.length - codeText.length / 2) * codeAt.size * 0.4,
+      py = pen === "sign" ? Y(signY - 14) : codeAt.y - 4 * k;
     ctx.save();
     ctx.translate(px, py);
     ctx.rotate(0.6);
@@ -292,7 +287,7 @@ export function drawFormCloseUp(ctx, box, { sign = 0, code = 0, codeText = "", p
     ctx.restore();
   }
   ctx.restore();
-  return { white, pink, yellow, box: boxAt, words: { ...wordsAt, text: words }, code: { ...codeAt, text: shown }, carbon: { ...carbonAt, text: shown } };
+  return { white, pink, yellow, box: boxAt, sign: { x0: X(sx0), x1: X(sx1), y: Y(signY) }, words: { ...wordsAt, text: words }, code: { ...codeAt, text: shown }, carbon: { ...carbonAt, text: shown }, fan: f };
 }
 
 /**
@@ -381,13 +376,6 @@ export function drawBayCrate(ctx, x, y, w = 56, stamped = false) {
   stamped && drawStationStamp(ctx, x - (8 * w) / 130, y - h * 0.62, w / 130);
   ctx.restore();
   return { x0: x - w / 2, x1: x + w / 2, y0: y - h, y1: y };
-}
-/** The cargo stacked by the bay's doorway: two plain crates, one on the other (`box` its outer box). */
-export function drawCargo(ctx, box) {
-  const w = box.x1 - box.x0,
-    x = (box.x0 + box.x1) / 2;
-  drawBayCrate(ctx, x, box.y1, w);
-  drawBayCrate(ctx, x + 4, box.y1 - w * 0.6, w * 0.86);
 }
 /** A paper tag on a string at (x, y), with `text` on it (small; its words are read in a close-up). */
 export function drawTag(ctx, x, y, text, s = 1) {
@@ -637,94 +625,6 @@ export function drawSweat(ctx, x, y, u) {
   ctx.quadraticCurveTo(x - 5, yy + 1, x, yy - 6);
   ctx.fill();
   ctx.stroke();
-  ctx.restore();
-}
-// The locked hallway picture, for the office door's own two grey leaves (docs/locked-rooms; nothing of it changes).
-const LB_HALLWAY_PIC = "docs/locked-rooms/hallway-room-empty-v6.png";
-const lbHallwayImg = typeof Image !== "undefined" ? Object.assign(new Image(), { src: LB_HALLWAY_PIC }) : null;
-/**
- * The hallway's office door open (beat 36): its two doors slid aside `k` (0 to 1) into the wall either side, light
- * spilling out on the hallway floor, and inside the lit office: its back wall, the grey desk with the computer's screen
- * glowing, a filing cabinet, the HANG IN THERE poster's frame (the office picture's own things, office_room_v2.py, in its
- * colours). The two doors are the picture's own grey leaves (Brian r5 3:58: "There's a different hallway door in the
- * scene than in any other scene"), slid inside the doorway so they go into the wall, never over it. Final art, pending
- * Brian's yes (round 8).
- */
-export function drawOfficeOpen(ctx, door, k) {
-  const L = LOCKED_LOOK,
-    w = door.x1 - door.x0,
-    h = door.y1 - door.y0,
-    gap = w * 0.9 * k,
-    cx = door.x0 + w / 2;
-  if (k <= 0) return;
-  ctx.save();
-  // the light on the hallway floor, fanning out from the gap (flat, as the rooms draw light)
-  ctx.globalAlpha = 0.4 * Math.min(1, k * 1.5);
-  ctx.fillStyle = "rgb(255,240,170)";
-  ctx.beginPath();
-  ctx.moveTo(cx - gap / 2, door.y0 + 2);
-  ctx.lineTo(cx + gap / 2, door.y0 + 2);
-  ctx.lineTo(cx + gap / 2 + 46 * k, door.y0 - 64 * k);
-  ctx.lineTo(cx - gap / 2 - 46 * k, door.y0 - 64 * k);
-  ctx.closePath();
-  ctx.fill();
-  ctx.globalAlpha = 1;
-  // everything else stays inside the doorway
-  ctx.beginPath();
-  ctx.rect(door.x0, door.y0, w, h);
-  ctx.clip();
-  // inside: the lit back wall and the floor
-  const fy = door.y0 + h * 0.56;
-  ctx.fillStyle = "rgb(255,246,214)";
-  ctx.fillRect(door.x0, door.y0, w, fy - door.y0);
-  ctx.fillStyle = "rgb(240,230,204)";
-  ctx.fillRect(door.x0, fy, w, door.y1 - fy);
-  ctx.fillStyle = L.line;
-  ctx.fillRect(door.x0, fy - 1, w, 2);
-  // the poster's frame on the back wall, and the filing cabinet on the left
-  lookRound(ctx, cx + 14, door.y0 + 14, 22, 28, 2);
-  lookFill(ctx, "rgb(40,48,92)", 2);
-  ctx.fillStyle = L.yellow;
-  ctx.beginPath();
-  ctx.arc(cx + 25, door.y0 + 26, 4, 0, Math.PI * 2);
-  ctx.fill();
-  lookRound(ctx, door.x0 + 6, fy - 34, 24, 58, 2);
-  lookFill(ctx, L.desk, 2.5);
-  for (const v of [0.2, 0.52, 0.84]) {
-    lookRound(ctx, door.x0 + 10, fy - 34 + 58 * v - 6, 16, 12, 1.5);
-    lookFill(ctx, L.deskTop, 1.5);
-  }
-  // the desk, with the computer on it, its screen lit
-  lookRound(ctx, cx - 18, fy - 22, 30, 24, 2);
-  lookFill(ctx, L.bezel, 2.5);
-  ctx.fillStyle = "rgb(170,215,245)";
-  ctx.fillRect(cx - 14, fy - 18, 22, 16);
-  lookShine(ctx, cx - 10, fy - 14, 1.6);
-  lookRound(ctx, cx - 6, fy + 2, 6, 6, 1);
-  lookFill(ctx, L.desk, 1.5);
-  lookRound(ctx, cx - 30, fy + 8, w * 0.72, 9, 2);
-  lookFill(ctx, L.deskTop, 2.5);
-  lookRound(ctx, cx - 26, fy + 17, w * 0.64, 40, 2);
-  lookFill(ctx, L.desk, 2.5);
-  // the two leaves, cut from the picture where they hang shut, each slid half the gap into the wall
-  const img = lbHallwayImg;
-  if (img && img.complete && img.naturalWidth) {
-    const kx = img.naturalWidth / 960,
-      ky = img.naturalHeight / 640,
-      half = w / 2;
-    ctx.drawImage(img, door.x0 * kx, door.y0 * ky, half * kx, h * ky, door.x0 - gap / 2, door.y0, half, h);
-    ctx.drawImage(img, (door.x0 + half) * kx, door.y0 * ky, half * kx, h * ky, door.x0 + half + gap / 2, door.y0, half, h);
-    // each leaf's open edge, in the rooms' ink
-    ctx.fillStyle = L.ink;
-    ctx.fillRect(door.x0 + half - gap / 2 - 1.5, door.y0, 3, h);
-    ctx.fillRect(door.x0 + half + gap / 2 - 1.5, door.y0, 3, h);
-  }
-  ctx.restore();
-  // the doorway's own frame, drawn again on top
-  ctx.save();
-  ctx.lineWidth = 3.5;
-  ctx.strokeStyle = L.ink;
-  ctx.strokeRect(door.x0, door.y0, w, h);
   ctx.restore();
 }
 /** A robot's mopping streak on the floor: a grey smear along `pts`. */

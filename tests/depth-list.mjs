@@ -83,14 +83,15 @@ const r = await page.evaluate((half) => {
   st.bag = ""; // (no bag in his paw beside him for this grab)
   st.wet = [];
   for (let x = 300; x < 700; x += 8) st.wet.push({ x, y: 560 });
-  Object.assign(n.sq, { x: 500, y: 600, f: 1 });
+  // (x 360, clear of the office's opening: there the keypad shows while he is near it, hallway v7, round 9 fix 59)
+  Object.assign(n.sq, { x: 360, y: 600, f: 1 });
   ss.drawFrame();
   const side = (x) => ({ x0: x, x1: x + 24, y0: 552, y1: 568 });
   // (beside him, just outside his drawing, where the old box round him cut the streaks)
-  const near = [side(500 + half + 4), side(500 - half - 28)].map(grab);
+  const near = [side(360 + half + 4), side(360 - half - 28)].map(grab);
   n.sq.x = -500;
   ss.drawFrame();
-  const bare = [side(500 + half + 4), side(500 - half - 28)].map(grab);
+  const bare = [side(360 + half + 4), side(360 - half - 28)].map(grab);
   out.streakCut = near.map((a, i) => same(a, bare[i]));
   // 4. held things
   Object.assign(n.sq, { x: 500, y: 500 });

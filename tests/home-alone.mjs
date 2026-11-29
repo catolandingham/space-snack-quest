@@ -214,34 +214,50 @@ for (const [id, thing] of [
   const rule = await page.evaluate(() => ({ home: window.SSQ.noThingWords(window.__ss.op.scene), ch2: window.SSQ.noThingWords("G1"), ch3: window.SSQ.noThingWords("P1") }));
   g.check("#110 applies in Chapter 1 and not in Chapters 2 and 3 (outside the party)", rule.home === true && rule.ch2 === false && rule.ch3 === false, rule);
 }
-// Brian: "The dash outline drawing over him doesn't work." Squatch at the desk: no outline yellow on him.
+// Brian: "The dash outline drawing over him doesn't work." Squatch at the desk: no outline yellow on him. Since round 9
+// (fixes 66 to 68, Brian 2026-11-28) only his real pixels cover the line, never a box round him: so the line may run
+// right beside him, and the check is on his own pixels (the frame with him minus the frame without him, both with the
+// goal line hidden), not on a box round him.
 const overHim = await page.evaluate(() => {
   const ss = window.__ss,
-    n = ss.op;
-  n.sq.x = 459;
-  n.sq.y = 385;
-  ss.tick(0.02);
-  ss.drawFrame();
-  const cv = document.querySelector("canvas"),
+    n = ss.op,
+    cv = document.querySelector("canvas"),
     k = cv.width / 960,
-    px = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data;
-  const yellow = (x, y) => {
-    const i = (Math.round(y * k) * cv.width + Math.round(x * k)) * 4;
-    return Math.abs(px[i] - 255) + Math.abs(px[i + 1] - 207) + Math.abs(px[i + 2] - 51) < 60;
+    ctx = cv.getContext("2d");
+  const grab = (x, ctrl) => {
+    n.sq.x = x;
+    n.sq.y = 385;
+    n.ctrl = ctrl;
+    ss.tick(0.02);
+    ss.drawFrame();
+    return { px: ctx.getImageData(0, 0, cv.width, cv.height).data, ring: n.lastRing && n.lastRing.id };
   };
+  const ctrl0 = n.ctrl;
+  const lit = grab(459, ctrl0),
+    him = grab(459, false),
+    away = grab(-400, false);
+  n.ctrl = ctrl0;
+  const at = (x, y) => (Math.round(y * k) * cv.width + Math.round(x * k)) * 4;
+  const yellow = (px, i) => Math.abs(px[i] - 255) + Math.abs(px[i + 1] - 207) + Math.abs(px[i + 2] - 51) < 60;
+  const differs = (i) => Math.abs(him.px[i] - away.px[i]) + Math.abs(him.px[i + 1] - away.px[i + 1]) + Math.abs(him.px[i + 2] - away.px[i + 2]) > 40;
   let on = 0,
-    off = 0;
+    off = 0,
+    body = 0;
   for (let y = 230; y < 360; y += 1 / k)
     for (let x = 390; x < 530; x += 1 / k) {
-      const inSq = x > 459 - 56 && x < 459 + 56 && y > 385 - 150;
-      yellow(x, y) && (inSq ? on++ : off++);
+      const i = at(x, y),
+        his = differs(i) && !yellow(away.px, i),
+        // (inside him, not on his soft edge, where the line meets his outline)
+        inside = his && [at(x - 2 / k, y), at(x + 2 / k, y), at(x, y - 2 / k), at(x, y + 2 / k)].every((j) => differs(j));
+      his && body++;
+      yellow(lit.px, i) && !yellow(him.px, i) && (inside ? on++ : his ? 0 : off++);
     }
   n.sq.x = 250;
   n.sq.y = 574;
   ss.tick(0.02);
-  return { on, off, ring: n.lastRing && n.lastRing.id };
+  return { on, off, body, ring: lit.ring };
 });
-g.check("the desk's dashed outline is drawn, but never over Squatch standing at the desk", overHim.ring === "homework" && overHim.off > 20 && overHim.on === 0, overHim);
+g.check("the desk's dashed outline is drawn, but never over Squatch standing at the desk (on his own pixels)", overHim.ring === "homework" && overHim.off > 20 && overHim.body > 500 && overHim.on === 0, overHim);
 const idle = await page.evaluate(() => {
   const ss = window.__ss,
     n = ss.op;

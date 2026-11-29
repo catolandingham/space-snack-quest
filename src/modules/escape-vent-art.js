@@ -11,7 +11,6 @@
  *            ST at its top and writes M
  *   note     the Guardian note close, written one line per tap, signed by the fourth (the same blue handwriting as the
  *            gift note)
- *   esslipdesk  the pink slip on the desk, close: the paw print in its box, his eyes on the pen corner
  * Every drawing is a PLACEHOLDER for Brian; every word from escape-lines.js.
  */
 import { escapeWords } from "./escape-lines.js";
@@ -244,34 +243,18 @@ function stubsPanel(ctx, t) {
   }
   return { pic: "esstubs", title, crossed: k >= 1, m: m >= 1, stub, tag: escapeWords("blank-tag"), names: SNACK.NAME };
 }
-// The pink slip on the desk, close: the paw print in its box; Mops's eyes on the pen corner only.
-function slipDeskPanel(ctx, t) {
-  ctx.fillStyle = "#c4a574";
-  ctx.fillRect(0, 0, 960, 640);
-  const s = drawPinkSheet(ctx, 260, 30, 440, { glowCode: true, t });
-  // Mops's eye, top right: his look goes to the pen corner only, never to the paw print
-  ctx.save();
-  ctx.beginPath();
-  ctx.ellipse(880, 90, 46, 34, 0, 0, TAU);
-  esPaint(ctx, "#ffffff", 4);
-  ctx.beginPath();
-  ctx.arc(866, 104, 14, 0, TAU);
-  esPaint(ctx, ES_INK);
-  ctx.setLineDash([10, 10]);
-  ctx.beginPath();
-  ctx.moveTo(850, 124);
-  ctx.lineTo(s.code.x + 40, s.code.y - 20);
-  ctx.strokeStyle = "rgba(30,36,48,.6)";
-  ctx.lineWidth = 4;
-  ctx.stroke();
-  ctx.restore();
-  // (round 7, r5 14:17, q: 133: no Squatch eyes in this close-up: he is outside and cannot see the desk)
-  return { pic: "esslipdesk", code: s.code, paw: s.paw, mopsLooks: "code", eyes: false };
-}
-export const VENT_PANELS = Object.freeze({ estoys: [toysPanel], esstubs: [stubsPanel], esslipdesk: [slipDeskPanel] });
+// (round 9, fix 54, Brian 2026-11-28: "I don't think we should zoom in on the pink slip because that makes it look like
+// Mops clearly sees it. He should just do a quick bite at it and then carry it out of the vent." The desk close-up of
+// the slip is cut: escape.js takeSlip.)
+export const VENT_PANELS = Object.freeze({ estoys: [toysPanel], esstubs: [stubsPanel] });
 
-/** The Guardian note, close, while he writes it: `lines` of the four written so far (the fourth is the signature). */
-export function drawNoteCloseup(ctx, lines, t) {
+/**
+ * The Guardian note, close, while he writes it: `lines` of the four written so far (the fourth is the signature).
+ * `writing`: Mops's hoof and pencil at the next line, only while a line is still to come (round 9, fix 64: on pickup
+ * day the note is read, not written, and the hoof left over covered "The G" of the signature; Brian: "it's not clear
+ * what the thing over the Guardians is.").
+ */
+export function drawNoteCloseup(ctx, lines, t, writing = true) {
   ctx.save();
   ctx.fillStyle = "rgba(12,16,28,.55)";
   ctx.fillRect(0, 0, 960, 640);
@@ -282,7 +265,8 @@ export function drawNoteCloseup(ctx, lines, t) {
   // (the first line is the long one: on two rows)
   const rows = shown.flatMap((s, i) => (i === 0 ? esWrap(ctx, s, 600, 38) : [s]).map((r) => ({ r, sign: i === 3 })));
   rows.forEach(({ r, sign }, i) => esWords(ctx, r, sign ? 780 : 180, 150 + i * 92, 38, BLUE_PEN, sign ? "right" : "left", 700));
-  // his hoof with the pencil, at the next line
+  // his hoof with the pencil, at the next line (never over the words: gone once the note is signed)
+  if (!writing || lines >= 4) return (ctx.restore(), { shown, signed: lines >= 4, hoof: false });
   const hx = 560 + (lines % 2) * 60,
     hy = 150 + Math.min(lines + 1, 4) * 92 + 20;
   ctx.save();
@@ -295,7 +279,7 @@ export function drawNoteCloseup(ctx, lines, t) {
   ctx.ellipse(hx + 34, hy - 34, 30, 26, 0.4, 0, TAU);
   esPaint(ctx, "#4a505c", 4);
   ctx.restore();
-  return { shown, signed: lines >= 4 };
+  return { shown, signed: lines >= 4, hoof: true };
 }
 
 /** Beat 49: the slip folded in his paw, close: the paw print goes inside, the pen corner stays out (`age` 0 to 1 s). */
