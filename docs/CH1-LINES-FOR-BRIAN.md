@@ -28,7 +28,7 @@
 | 661–690 | ## Round 9, Group B: pickup day and the vent room (Brian 2026-11-28, Snack Quest Chat) |
 | 691–725 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
 | 726–758 | ## Round 9 line review: the changes you approved (Brian 2026-11-28, Snack Quest Chat: "All as suggested") |
-| 759–774 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
+| 759–777 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
 <!-- /section-index -->
 # Chapter 1 lines for Brian
 
