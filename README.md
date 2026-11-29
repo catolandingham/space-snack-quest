@@ -4,21 +4,21 @@
 | Lines | Heading |
 | --- | --- |
 | 23–35 | # Space Snack Quest |
-| 36–205 | ## Chapter 1 redesign (on main) |
-| 206–220 | ## Music credits |
-| 221–251 | ## Source and build |
-| 252–262 | ## Debug link |
-| 263–268 | ## Automatic checks |
-| 269–272 | ## Screen fit |
-| 273–296 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 297–302 | ## Scene 1 morning |
-| 303–306 | ## Chapter 1 kid robot |
-| 307–323 | ## Phase 1: kitchen and diner clarity |
-| 324–336 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 337–350 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 351–360 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 361–378 | ## Progression tests |
-| 379–405 | ## Left as they were |
+| 36–211 | ## Chapter 1 redesign (on main) |
+| 212–226 | ## Music credits |
+| 227–257 | ## Source and build |
+| 258–268 | ## Debug link |
+| 269–274 | ## Automatic checks |
+| 275–278 | ## Screen fit |
+| 279–302 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 303–308 | ## Scene 1 morning |
+| 309–312 | ## Chapter 1 kid robot |
+| 313–329 | ## Phase 1: kitchen and diner clarity |
+| 330–342 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 343–356 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 357–366 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 367–384 | ## Progression tests |
+| 385–411 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -34,6 +34,8 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 **Next up (Brian, 2026-11-16):** Chapter 1, one beat at a time in [`docs/CH1-STORY-WALKTHROUGH.md`](docs/CH1-STORY-WALKTHROUGH.md). Do not leave beat 1 until Brian says it is right. Squatch walks around the bed and the bucket, and the Guardian box is in the closet on day 1 (locked home room v5; Brian's yes, Nov 16, 12:50 PM PT). On day 2 he takes the box out at the closet (`tests/bedroom-walk.mjs`). The calendar is tappable. Printed copy: MOONMUNCH / FUZZUARY; Sponsored by MOON PIES; Sock hunt; family Olympics night; Wash outside windows (remember space suit!); Blanket fort night. These are decoration, not new quests. X or NEXT returns to the same scene (`tests/calendar-closeup.mjs`). Closet, bed, desk homework and the already-bitten calendar are built on branch `feat/home-alone` (draft, see below); the purple bed bar is removed there too; still to build: the bucket. The night vent step no longer finishes inside Mops: the morning hum was leaving him marked as walking. Docs match main: yes.
 
 ## Chapter 1 redesign (on main)
+
+The roll-up button (2026-11-29, draft on `fix/rollup-button`, not merged): on a step whose goal is rolling up, the big button says ROLL · ball wherever he stands in reach. Day 2's night walk (`?beat=evening:42`) said "Squatch: roll up!" in the hallway once the jogger had seen him, and the button said ACTION, because the alarm had taken the ball off the list. The same gap was there once the hallway robot had seen him. The one button rule (`bridge.js` orderSpots) now keeps the ball while the goal asks him to roll ("Squatch: roll up!", "Squatch: roll into a ball by the vent"), even if another spot is also listed; the hallway alarm offers the ball again (`evening.js`). Other steps still hide the ball when no cone is near. Test: `tests/rollup-button.mjs`. Shot: `docs/audit-shots/rollup-button/evening-42-hallway.png`. Docs match main: yes. Not yet played by a person.
 
 Round 9 on main and live (2026-11-29, Brian: "push everything you can to live production on render"): `feat/ch1-r9-all` (PR #111, and with it every open Chapter 1 draft PR, #89 to #110) merged into main, so squatch.onrender.com plays it. Added to that branch after its PR text was written: the five late-night obstacles, one per night walk (the slow-dancing couple, the night jogger, the tiny vacuum, the midnight snacker, the pizza bot); the three Easter eggs (`src/modules/egg-*.js`); the morning sing-along (below); the midnight snacker is Lou, the alien janitor (`snacker.js`, Brian's pick H, 2026-11-29), and when he catches Squatch the card says "A worker saw Squatch..."; the song's first goat bleat moved from 39.2 to 40.9 s, just after the second chorus (`music-picks.js`, Brian's pick 1). Office v3 and hall v3 are on (Brian, 2026-11-29, "Yes to office and hall v3"; see the paragraph below). Lines and drawings marked pending are live as placeholders, by Brian's word. Known failing on this commit: `tests/party-flyer.mjs` (already failing before these merges) and `tests/room-physics.mjs` 36b (timing-dependent; a cleaner robot's facing at the moment of the rollup). Not yet played by a person.
 

@@ -34,9 +34,9 @@
 | 273–278 | ## Mistakes caught building Brian's showing-6 notes (2026-11-26) |
 | 279–284 | ## Mistakes caught joining Day 2 (2026-11-27) |
 | 285–298 | ## Mistakes caught building the loading bay (2026-11-26) |
-| 299–312 | ## Mistakes caught building the evening and night one (2026-11-26) |
-| 313–321 | ## Mistakes caught building the escape (2026-11-26) |
-| 322–333 | ## Mistakes Brian's videos of the escape caught (2026-11-26) |
+| 299–313 | ## Mistakes caught building the evening and night one (2026-11-26) |
+| 314–322 | ## Mistakes caught building the escape (2026-11-26) |
+| 323–334 | ## Mistakes Brian's videos of the escape caught (2026-11-26) |
 <!-- /section-index -->
 ## PROPOSED rule (mini test, pending Brian's try): reach from any side, tap to walk then act (fix 33, Brian 2026-11-28)
 "You kind of have to be watching the action button." In the Day 2 lunch sneak only (until Brian says yes): an action is in reach within about one body width of its thing's box on any side; in reach the thing's yellow line brightens and pulses (no words by it); a tap on a thing out of reach walks there and stops in reach, a tap in reach acts. In danger scenes (cones) a tap walk is straight at the tapped point and slides along furniture (no route, no bounce, no stop on "?"); in safe rooms it goes round furniture. Use `src/modules/act-spot.js` (actSpot, reachTap, reachWalkTick, drawReachPulse); never a new hand-typed floor circle for a thing's action. Review check: for each outlined action, stand at each side within one body width and see the button and the pulse. Full entry: docs/DECISIONS.md.
@@ -310,6 +310,7 @@ His note on the home morning (video note 0:18): "he kind of glitches through the
 - After merging a lower branch, the evening's hall drawing still called a hand-over the merge had removed (`bridge.goalMark`), and every frame of the hall threw. After any merge, run the beat's own suites before building on it.
 - Mops asleep is drawn by the evening module, so the older program counts him as "not in the picture" (`moPose` is hidden) and silently skips any bubble of his ("offscreen"). A character a module draws itself speaks through its own speaker id (`sleeping-mops`, placed by `speakerAt`).
 - A rebuilt beat needed new debug beats (138 to 145) and the older program's jump only passed 37 to 42 and 142 to 144 on, so the new links opened nothing. When a module adds debug beats, widen the older program's range in the same change (it may only shrink in lines: change the condition, do not add one).
+- A roll-up goal lost its button once someone had seen him in the hallway (2026-11-29). The alarm took the ball off the list, and `orderSpots` also dropped a ball whenever any other spot was listed and no cone was near, so the goal said "Squatch: roll up!" and the big button said ACTION. While the goal asks him to roll, the ball stays on the button wherever he stands in reach (`bridge.js` orderSpots; the hallway alarm keeps the spot, `evening.js`; `tests/rollup-button.mjs`).
 ## Mistakes caught building the escape (2026-11-26)
 
 - Mops walked into the office and vanished: the office's own drawing (12-ch1-redesign.js drawCh1OfficeRoom) draws only Squatch unless the old Isfred flag is on. When a beat moves someone into a room another drawing owns, check that drawing draws them, and test their drawn pixels (they go when he is hidden).
