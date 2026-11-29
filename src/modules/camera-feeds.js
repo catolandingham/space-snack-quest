@@ -410,31 +410,36 @@ function drawFeedVacuum(ctx, b, t) {
     floor = b.y + b.h * 0.9,
     bodyW = b.w * 0.3,
     bodyH = b.h * 0.14,
-    span0 = left + legW + bodyW * 0.55,
-    span1 = right - legW - bodyW * 0.55,
-    period = 2.4,
-    u = (t % period) / period,
-    goingRight = u < 0.5,
-    trip = goingRight ? u * 2 : 2 - u * 2,
-    face = goingRight ? 1 : -1,
+    // its front edge touches the leg at each end of the run
+    span0 = left + legW + bodyW * 0.5,
+    span1 = right - legW - bodyW * 0.5,
+    bump = vacuumBumpAt(t),
+    trip = bump.trip,
+    face = bump.face,
     cx = span0 + (span1 - span0) * trip,
-    hit = trip < 0.07 || trip > 0.93,
+    hit = bump.hit,
     under = floor - bodyH * 2.35;
-  drawSideVacuum(ctx, cx, floor, bodyW, bodyH * (hit ? 0.9 : 1), face);
+  // seen from the side, a turn reads as the body narrowing to its end and widening again, the lamp now on the other side
+  ctx.save();
+  ctx.translate(cx, floor);
+  ctx.scale(bump.width, 1);
+  ctx.translate(-cx, -floor);
+  drawSideVacuum(ctx, cx, floor, bodyW, bodyH * (bump.squash ? 0.86 : 1), face);
+  ctx.restore();
   ctx.save();
   ctx.strokeStyle = L.feedLine;
   ctx.lineCap = "round";
   ctx.lineWidth = Math.max(1.5, bodyH * 0.07);
   const back = -face;
   for (let i = 0; i < 3; i++) {
-    ctx.globalAlpha = hit ? 0.2 : 0.75 - i * 0.18;
+    ctx.globalAlpha = bump.turning ? 0 : hit ? 0.2 : 0.75 - i * 0.18;
     const my = floor - bodyH * (0.28 + i * 0.22);
     ctx.beginPath();
     ctx.moveTo(cx + back * bodyW * (0.52 + i * 0.08), my);
     ctx.lineTo(cx + back * bodyW * (0.78 + i * 0.14), my);
     ctx.stroke();
   }
-  if (hit) {
+  if (bump.squash) {
     ctx.globalAlpha = 0.95;
     const lx = trip < 0.5 ? left + legW : right - legW;
     ctx.beginPath();
@@ -450,6 +455,30 @@ function drawFeedVacuum(ctx, b, t) {
     ctx.strokeRect(lx, under, legW, floor - under);
   }
   feedBox(ctx, left - 8, under - b.h * 0.055, right - left + 16, b.h * 0.06, L.deskTop, 3, 1.8);
+}
+
+/**
+ * Where the vacuum is in its loop at time t: it drives to one leg, bumps it (squashes for a moment), turns round (narrows
+ * to its end and widens again, facing the other way), then drives back. trip 0 is the left leg, 1 the right.
+ */
+export function vacuumBumpAt(t) {
+  const period = 3.6,
+    u = (((t % period) + period) % period) / period,
+    drive = 0.38, // each drive is this share of the loop; the rest is the bump and the turn at the leg
+    turnAt = (p) => {
+      // p 0..1 through the stop at a leg: a short squash, then the turn
+      const squash = p < 0.25,
+        k = squash ? 0 : (p - 0.25) / 0.75;
+      return { squash, turning: !squash, width: squash ? 1.04 : Math.max(0.3, Math.abs(Math.cos(Math.PI * k))), flipped: !squash && k >= 0.5 };
+    };
+  if (u < drive) return { trip: u / drive, face: 1, hit: false, squash: false, turning: false, width: 1 };
+  if (u < 0.5) {
+    const s = turnAt((u - drive) / (0.5 - drive));
+    return { trip: 1, face: s.flipped ? -1 : 1, hit: true, squash: s.squash, turning: s.turning, width: s.width };
+  }
+  if (u < 0.5 + drive) return { trip: 1 - (u - 0.5) / drive, face: -1, hit: false, squash: false, turning: false, width: 1 };
+  const s = turnAt((u - 0.5 - drive) / (0.5 - drive));
+  return { trip: 0, face: s.flipped ? 1 : -1, hit: true, squash: s.squash, turning: s.turning, width: s.width };
 }
 
 /** The vacuum's side: a low white disc, a grey bumper, a wheel, and a small blue lamp. Not a top-down eye. */
@@ -593,8 +622,16 @@ function drawFeedStamp(ctx, b, t, screen) {
   ctx.font = `600 ${size}px ui-monospace, monospace`;
   ctx.textAlign = "left";
   ctx.textBaseline = "bottom";
-  ctx.fillStyle = "rgba(198,224,186,0.9)";
+  const text = `${hh}:${mm}:${ss}`,
+    tx = b.x + m + len + gap,
+    ty = b.y + b.h - m - gap,
+    tw = ctx.measureText(text).width,
+    pad = size * 0.25;
+  // a dark plate behind the digits, so a table leg or a tentacle under them never makes them hard to read
+  ctx.fillStyle = "rgba(20,24,34,0.72)";
+  ctx.fillRect(tx - pad, ty - size * 1.05 - pad * 0.4, tw + pad * 2, size * 1.05 + pad * 1.2);
+  ctx.fillStyle = "rgba(198,224,186,0.95)";
   // to the right of the bracket's upright, and above its foot, so "18" is not read as "L8"
-  ctx.fillText(`${hh}:${mm}:${ss}`, b.x + m + len + gap, b.y + b.h - m - gap);
+  ctx.fillText(text, tx, ty);
   ctx.restore();
 }

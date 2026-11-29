@@ -11,7 +11,7 @@ import { pathToFileURL } from "node:url";
 const mod = (f) => pathToFileURL(join(root, "src", "modules", f)).href;
 const { OFFICE } = await import(mod("escape-place.js"));
 const { ESCAPE_LINES } = await import(mod("escape-lines.js"));
-const { FEED_LABEL, feedRoomAt, feedCloseAt, feedLayout } = await import(mod("camera-feeds.js"));
+const { FEED_LABEL, feedRoomAt, feedCloseAt, feedLayout, vacuumBumpAt } = await import(mod("camera-feeds.js"));
 const line = (id) => ESCAPE_LINES.find((l) => l.id === id).text;
 const g = await startGame({ port: 9813, name: "camera-feeds" });
 const { page, errors } = await g.open("?beat=escape:computer", { width: 1100, height: 800 });
@@ -182,5 +182,14 @@ const byEscape = await page.evaluate(
 );
 g.check("LOOK · screens is the same path: it opens the feeds", byEscape.button === "LOOK · screens" && byEscape.opened, byEscape);
 g.check("Escape closes them, and the same two lines follow", byEscape.gone && byEscape.got.join("|") === [line("sq-tv"), line("mops-cameras")].join("|") && byEscape.step === "computer" && byEscape.stars === run.before.stars, byEscape);
+// the vacuum (Brian 2026-11-28, via the camera-feeds review): it reaches the leg, bumps it, and is seen turning round
+const vac = [];
+for (let i = 0; i < 360; i++) vac.push(vacuumBumpAt(i * 0.01));
+const atLeg = vac.filter((v) => v.hit);
+g.check("the vacuum reaches each table leg (its run ends at both legs) and stops there to bump", atLeg.some((v) => v.trip === 1 && v.squash) && atLeg.some((v) => v.trip === 0 && v.squash), atLeg.length);
+g.check("at each leg it turns round: it narrows to its end (seen from the side) and comes back facing the other way", atLeg.some((v) => v.trip === 1 && v.width < 0.5) && atLeg.some((v) => v.trip === 0 && v.width < 0.5) && vac.some((v) => !v.hit && v.face === 1) && vac.some((v) => !v.hit && v.face === -1), null);
+const flips = vac.map((v, i) => (i > 0 && v.face !== vac[i - 1].face ? Math.min(v.width, vac[i - 1].width) : null)).filter((w) => w !== null);
+g.check("it turns exactly once at each leg, at its narrowest, so the turn is seen, not a sudden flip", flips.length === 2 && flips.every((w) => w <= 0.35), flips);
+g.check("it drives forward toward the leg it is facing (no moonwalking)", vac.every((v, i) => i === 0 || v.hit || vac[i - 1].hit || Math.sign(v.trip - vac[i - 1].trip) === v.face), null);
 g.check("no page errors", errors.length === 0, errors);
 await g.finish("camera-feeds");
