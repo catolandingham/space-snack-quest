@@ -664,7 +664,27 @@ export function createLoadingBay(bridge) {
     // 31: the promise
     promise() {
       const e = E();
-      return [e.run(() => (B().isfred.f = -1)), wait(0.3), say("isfred-dont-worry"), say("isfred-love"), say("isfred-visitors"), e.run(() => playBleat()), say("mops-bleat-happy")];
+      // (round 9, fix 79 (b), Brian 2026-11-28: the beard as his Samson hair, "what has made him famous": a tourist with a
+      // camera comes in behind Isfred; after "Even our visitors love you." she snaps the beard, a small flash, and Isfred:
+      // "They fly in from all over just to see that beard!"; then she goes back out)
+      const tour = () => B().tourist;
+      return [
+        e.run(() => ((B().isfred.f = -1), (B().tourist = { x: BAY.door.x, y: BAY.door.y, f: 1, wi: 0, flashAt: -1 }))),
+        wait(0.3),
+        say("isfred-dont-worry"),
+        e.until((dt) => along(tour(), [BAY.door.step, ...BAY_SPOTS.behindMops, BAY_SPOTS.tourist], P.people, dt)),
+        e.run(() => (tour().f = -1)),
+        say("isfred-love"),
+        say("isfred-visitors"),
+        e.run(() => ((tour().flashAt = e.time()), e.sfx("bleep"))),
+        wait(0.4),
+        say("isfred-beard-famous"),
+        e.run(() => playBleat()),
+        say("mops-bleat-happy"),
+        e.run(() => (tour().f = -1)),
+        e.until((dt) => along(tour(), [...BAY_SPOTS.behindMops.slice().reverse(), BAY.door.step, BAY.door, BAY.door.off], P.people, dt)),
+        e.run(() => (B().tourist = null)),
+      ];
     },
     // 32: the form in the close-up, one thing a tap, then the robot off to the office, the workers' call, the ship goes
     form() {
@@ -1421,6 +1441,40 @@ export function createLoadingBay(bridge) {
           b.box === "mops" && drawTaggedBox(ctx, hoofAt().x, hoofAt().y + 6, 1);
         },
       });
+    // 31 (round 9, fix 79 b): the tourist behind Isfred, her camera's small flash on the beard
+    b.touristDrawn = null;
+    if (b.tourist) {
+      const T = b.tourist,
+        ad = adultPxFor("hangar");
+      list.push({
+        y: T.y,
+        f: () => {
+          bridge.guests.drawId(ctx, "camera", T.x, T.y, ad, t);
+          const age = T.flashAt >= 0 ? t - T.flashAt : -1;
+          if (age >= 0 && age < P.flash) {
+            const fx = T.x + (T.f || 1) * ad * 0.12,
+              fy = T.y - ad * 0.78,
+              k = 1 - age / P.flash;
+            ctx.save();
+            ctx.globalAlpha = k;
+            ctx.fillStyle = "#ffffff";
+            ctx.strokeStyle = "#1e2430";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            for (let i = 0; i < 16; i++) {
+              const a = (i / 16) * Math.PI * 2,
+                r = i % 2 ? 6 : 16 + 8 * (1 - k);
+              ctx.lineTo(fx + Math.cos(a) * r, fy + Math.sin(a) * r);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+          }
+          b.touristDrawn = { x: Math.round(T.x), y: Math.round(T.y), flash: age >= 0 && age < P.flash };
+        },
+      });
+    }
     if (b.isfred.show)
       list.push({
         y: b.isfred.y,
@@ -1755,7 +1809,7 @@ export function createLoadingBay(bridge) {
       // the camera Isfred talks about gets the soft white glow, not the yellow of where to act (Brian 2026-11-28, two kinds of light: "a soft white glow for things")
       hl && (b.camGlow ? drawNamedGlow(ctx, hl, t, 0) : drawDashedOutline(ctx, hl, t));
       const closeUp = drawCloseUp(ctx, b, t);
-      drew = { step: b.step, room: "hangar", shimmer: !!b.shimmer, outline: hl, cones: cones.map((c) => ({ id: c.id, inside: c.inside, show: c.show, hearts: !!c.hearts, heartsUp: !!c.heartsUp })), closeUp, papers: b.papers.where, box: b.box, formStage: b.formStage, mail: mailDrawn, passing: b.passAt >= 0 };
+      drew = { step: b.step, room: "hangar", shimmer: !!b.shimmer, outline: hl, cones: cones.map((c) => ({ id: c.id, inside: c.inside, show: c.show, hearts: !!c.hearts, heartsUp: !!c.heartsUp })), closeUp, papers: b.papers.where, box: b.box, formStage: b.formStage, mail: mailDrawn, passing: b.passAt >= 0, tourist: b.touristDrawn || null };
       return true;
     },
     draw: drawOver,

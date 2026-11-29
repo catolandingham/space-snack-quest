@@ -64,6 +64,8 @@ export const BAY_LINES = Object.freeze(
     { id: "isfred-dont-worry", who: "official", text: "Mops, don't worry.", status: "pending", source: PASS + "31 (CHANGED)" },
     { id: "isfred-love", who: "official", text: "You know how much we love you here.", status: "pending", source: PASS + "31 (CHANGED)" },
     { id: "isfred-visitors", who: "official", text: "Even our visitors love you.", status: "pending", source: PASS + "31 (CHANGED)" },
+    // (round 9, fix 79 (b): the beard as Mops's Samson hair, foreshadowed; a tourist behind Isfred snaps a photo of it)
+    { id: "isfred-beard-famous", who: "official", text: "They fly in from all over just to see that beard!", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat, round 9 fix 79: \"Let's go with number 1\"" },
     { id: "mops-bleat-happy", who: "mops", text: "Weeee-eenn-nnttt!", status: "pending", source: PASS + "31 (NEW)" },
     // ---- 32. The form ----
     { id: "chip-peek", who: "chip", text: "Squatch: peek at the form", status: "pending", source: PASS + "32 (goal words, NEW)" },

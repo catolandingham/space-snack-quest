@@ -32,17 +32,45 @@ const PK_FUR = "#6b4428",
   PK_PINK = "#ff9cc2";
 
 // ---------- small things ----------
-/** A tuft of his fur (53: on the crate bed). */
+/**
+ * A tuft of his shed fur lying on the crate bed's mattress where he slept (53). Round 9, fix 65 (Brian: "not at all
+ * clear what those are supposed to be"): a loose clump of long soft strands in his fur colour, lying flat, its ends
+ * curling up, a few lighter strands through it; not a round ball. A drawing for Brian's yes.
+ */
 export function drawPkTuft(ctx, x, y, k = 1) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(k, k);
+  // the clump: a flat, soft-edged tangle, wider than tall
   ctx.beginPath();
-  for (let i = 0; i < 7; i++) {
-    const a = (i / 7) * PK_TAU;
-    ctx.ellipse(Math.cos(a) * 7, Math.sin(a) * 5, 7, 5, a, 0, PK_TAU);
-  }
-  esPaint(ctx, PK_FUR, 2);
+  ctx.moveTo(-12, 2);
+  ctx.quadraticCurveTo(-14, -5, -7, -6);
+  ctx.quadraticCurveTo(-4, -11, 2, -8);
+  ctx.quadraticCurveTo(8, -12, 11, -5);
+  ctx.quadraticCurveTo(16, -2, 12, 3);
+  ctx.quadraticCurveTo(0, 6, -12, 2);
+  ctx.closePath();
+  esPaint(ctx, PK_FUR, 1.4);
+  // loose strands curling out of it
+  ctx.beginPath();
+  ctx.moveTo(-9, -4);
+  ctx.quadraticCurveTo(-15, -12, -11, -16);
+  ctx.moveTo(0, -8);
+  ctx.quadraticCurveTo(1, -16, 5, -17);
+  ctx.moveTo(9, -5);
+  ctx.quadraticCurveTo(16, -9, 17, -14);
+  ctx.strokeStyle = PK_FUR;
+  ctx.lineWidth = 2;
+  ctx.lineCap = "round";
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-7, -2);
+  ctx.quadraticCurveTo(0, -6, 8, -2);
+  ctx.moveTo(-5, 1);
+  ctx.quadraticCurveTo(2, -2, 9, 1);
+  ctx.strokeStyle = "#9a6a45";
+  ctx.lineWidth = 1;
+  ctx.stroke();
   ctx.restore();
 }
 /**
@@ -80,7 +108,7 @@ let pkStampRatio = 0;
  * darker board framing each edge, the board seams across, nail heads at the corners, a soft shadow under the pallet;
  * the worn family stamp (crate-stamp.js, the one stamp layer), its label once it is on, the bucket on top, the lid.
  */
-export function drawPkCrate(ctx, cx, bottom, k, { label = false, bucket = false, open = 0, eyes = false, glow = 0 } = {}) {
+export function drawPkCrate(ctx, cx, bottom, k, { label = false, bucket = false, open = 0, eyes = false, glow = 0, bed = false } = {}) {
   const w = PK_CRATE.w * k,
     h = PK_CRATE.h * k,
     p = PK_CRATE.pallet * k,
@@ -94,13 +122,15 @@ export function drawPkCrate(ctx, cx, bottom, k, { label = false, bucket = false,
   ctx.ellipse(cx, bottom + 1 * k, w * 0.56, Math.max(2, 5 * k), 0, 0, PK_TAU);
   ctx.fillStyle = "rgba(30,36,48,.16)";
   ctx.fill();
-  // the pallet: a top board on three blocks
+  // the pallet: a top board on three blocks (bed: his crate bed's own pallet, black with yellow blocks, as the home
+  // picture paints it; round 9, fix 70: "once we start pushing the crate, the look of it totally changes")
   esRect(ctx, x0 - 4 * k, bottom - p, w + 8 * k, p * 0.45, 2 * k);
-  esPaint(ctx, PK_WOOD_DARK, lw);
+  esPaint(ctx, bed ? "#2a2d36" : PK_WOOD_DARK, lw);
   for (const u of [0.02, 0.5, 0.98]) {
     esRect(ctx, x0 - 4 * k + (w + 8 * k) * u - 9 * k, bottom - p * 0.58, 18 * k, p * 0.58, 1.5 * k);
-    esPaint(ctx, PK_WOOD_DARK, lw * 0.8);
+    esPaint(ctx, bed ? "#2a2d36" : PK_WOOD_DARK, lw * 0.8);
   }
+  if (bed) for (let i = 0; i < 7; i++) (esRect(ctx, x0 + w * (0.06 + i * 0.135), bottom - p * 0.95, w * 0.06, p * 0.3, 1 * k), esPaint(ctx, "#ffcf33", 0));
   // the crate: the boards
   esRect(ctx, x0, y0, w, h, 3 * k);
   esPaint(ctx, PK_WOOD, lw);
@@ -171,6 +201,11 @@ export function drawPkCrate(ctx, cx, bottom, k, { label = false, bucket = false,
     esPaint(ctx, PK_PAPER, lw * 0.6);
     esWords(ctx, pickupWords("label"), cx, y0 + h * 0.62 + 11 * k, Math.max(6, 9 * k), ES_INK, "center", 900);
   }
+  // (bed: his purple blanket along the top, as in the crate bed at home)
+  if (bed && !(open > 0)) {
+    esRect(ctx, x0 - 3 * k, y0 - 9 * k, w + 6 * k, 15 * k, 6 * k);
+    esPaint(ctx, "#a98be8", lw);
+  }
   // the lid, lifting (0 shut, 1 open): one board with its frame
   if (open > 0) {
     ctx.save();
@@ -222,6 +257,31 @@ export function drawSnackBag(ctx, b) {
     lw = Math.max(1.5, w * 0.05),
     top = b.y0 + h * 0.3;
   ctx.save();
+  // (round 9, fix 65: what is in it, poking out of the top: the snacks he took from the snack bar the night before, a
+  // red apple and a cupcake; Brian: "do we know what the brown thing with the star on it is?". A drawing for his yes.)
+  const ay = b.y0 + h * 0.02;
+  ctx.beginPath();
+  ctx.arc(b.x0 + w * 0.3, ay, w * 0.17, 0, PK_TAU);
+  esPaint(ctx, "#e0453a", lw * 0.7);
+  ctx.beginPath();
+  ctx.moveTo(b.x0 + w * 0.3, ay - w * 0.16);
+  ctx.lineTo(b.x0 + w * 0.33, ay - w * 0.28);
+  ctx.strokeStyle = "#5a3a1e";
+  ctx.lineWidth = Math.max(1, lw * 0.6);
+  ctx.stroke();
+  const kx = b.x0 + w * 0.68,
+    ky = b.y0 + h * 0.06;
+  ctx.beginPath();
+  ctx.moveTo(kx - w * 0.17, ky + h * 0.06);
+  ctx.lineTo(kx - w * 0.13, ky + h * 0.16);
+  ctx.lineTo(kx + w * 0.13, ky + h * 0.16);
+  ctx.lineTo(kx + w * 0.17, ky + h * 0.06);
+  ctx.closePath();
+  esPaint(ctx, "#b57a45", lw * 0.6);
+  ctx.beginPath();
+  ctx.ellipse(kx, ky + h * 0.03, w * 0.19, h * 0.07, 0, Math.PI, PK_TAU);
+  ctx.closePath();
+  esPaint(ctx, PK_PINK, lw * 0.6);
   // its shadow
   ctx.beginPath();
   ctx.ellipse(b.x0 + w / 2, b.y1, w * 0.55, Math.max(2, h * 0.06), 0, 0, PK_TAU);
@@ -525,41 +585,6 @@ export function drawArchLight(ctx, arch, light, t) {
 
 // ---------- 53: home ----------
 // (his crayon chart over the bed is the home picture's own layer, cake-chart.js)
-/** One of his crayon drawings on the home wall (a layer): Mops and him, a rocket. */
-export function drawKidDrawing(ctx, b, kind = 0) {
-  esRect(ctx, b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0, 3);
-  esPaint(ctx, PK_PAPER, 3);
-  const cx = (b.x0 + b.x1) / 2,
-    cy = (b.y0 + b.y1) / 2;
-  ctx.save();
-  ctx.lineWidth = 3;
-  ctx.lineCap = "round";
-  if (kind === 0) {
-    ctx.strokeStyle = PK_FUR;
-    ctx.beginPath();
-    ctx.arc(cx - 14, cy, 12, 0, PK_TAU);
-    ctx.stroke();
-    ctx.strokeStyle = PK_GREEN;
-    ctx.beginPath();
-    ctx.arc(cx + 14, cy, 10, 0, PK_TAU);
-    ctx.stroke();
-  } else {
-    ctx.strokeStyle = PK_RED;
-    ctx.beginPath();
-    ctx.moveTo(cx, cy - 20);
-    ctx.lineTo(cx + 10, cy + 12);
-    ctx.lineTo(cx - 10, cy + 12);
-    ctx.closePath();
-    ctx.stroke();
-    ctx.strokeStyle = "#ff8a3d";
-    ctx.beginPath();
-    ctx.moveTo(cx - 6, cy + 16);
-    ctx.lineTo(cx, cy + 26);
-    ctx.lineTo(cx + 6, cy + 16);
-    ctx.stroke();
-  }
-  ctx.restore();
-}
 /**
  * Where a thing hung (final art, Brian's yes 2026-11-27; round 8, placeholder 20): the wall behind it kept its first
  * colour, so a square a little whiter than the wall round it, a faint grey line of dust along its top and left edges,
@@ -721,64 +746,6 @@ export function drawBoxCloseup(ctx, cover, t) {
   return { pinkShows: cover < 1 };
 }
 // ---------- 56: the costume ----------
-/** The scissors at Mops's beard, his GANITOR tag with its gold star at the edge of the frame; `cut` once snipped. */
-export function drawSnipCloseup(ctx, cut, age, star) {
-  ctx.save();
-  ctx.fillStyle = "#2bc48a";
-  ctx.fillRect(0, 0, 960, 640);
-  // the beard: long and white, ragged at the end once cut
-  ctx.beginPath();
-  ctx.moveTo(380, 0);
-  ctx.lineTo(580, 0);
-  ctx.lineTo(560, cut ? 330 : 520);
-  for (let i = 0; i < 6; i++) ctx.lineTo(540 - i * 25, (cut ? 330 : 520) + (i % 2 ? 18 : -6));
-  ctx.lineTo(400, cut ? 330 : 520);
-  ctx.closePath();
-  esPaint(ctx, "#ffffff", 6);
-  // the piece cut off, falling
-  if (cut) {
-    const y = 360 + Math.min(1, age) * 160;
-    ctx.beginPath();
-    ctx.moveTo(400, y);
-    ctx.lineTo(560, y);
-    ctx.lineTo(500, y + 150);
-    ctx.lineTo(460, y + 150);
-    ctx.closePath();
-    esPaint(ctx, "#ffffff", 5);
-  }
-  // the scissors
-  const open = cut ? 0.05 : 0.35 + 0.1 * Math.sin(age * 8);
-  ctx.save();
-  ctx.translate(700, 340);
-  for (const s of [-1, 1]) {
-    ctx.save();
-    ctx.rotate(Math.PI + s * open);
-    esRect(ctx, 0, -8, 260, 16, 8);
-    esPaint(ctx, "#c9ced8", 4);
-    ctx.restore();
-  }
-  for (const s of [-1, 1]) {
-    ctx.beginPath();
-    ctx.arc(60, s * 40, 30, 0, PK_TAU);
-    esPaint(ctx, PK_RED, 5);
-  }
-  ctx.restore();
-  // his GANITOR tag at the edge, its gold star
-  esRect(ctx, 30, 470, 220, 110, 10);
-  esPaint(ctx, PK_PAPER, 5);
-  esWords(ctx, "GANITOR", 140, 525, 36, "#1d4fb8", "center", 900);
-  if (star) {
-    ctx.beginPath();
-    for (let i = 0; i < 10; i++) {
-      const r = i % 2 ? 14 : 30,
-        a = -Math.PI / 2 + (i * Math.PI) / 5;
-      ctx.lineTo(250 + Math.cos(a) * r, 470 + Math.sin(a) * r);
-    }
-    ctx.closePath();
-    esPaint(ctx, PK_GOLD, 4);
-  }
-  ctx.restore();
-}
 // The costume pieces in the dress-up close-up: where each sits on him (his units), and its home on the left.
 export const COSTUME_PIECES = Object.freeze([
   Object.freeze({ id: "beard", spot: "chin" }),
@@ -863,74 +830,8 @@ export function drawDressCloseup(ctx, engine, st, t) {
   ctx.restore();
   return { meter: k, right };
 }
-/** The mirror on the inside of the wardrobe's open door (a layer, for Brian's yes): the two goats in it, small. */
-export function drawMirror(ctx, engine, b, t, show, snipped = false) {
-  esRect(ctx, b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0, 6);
-  esPaint(ctx, "#cfe8f7", 4);
-  if (!show) return;
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(b.x0 + 3, b.y0 + 3, b.x1 - b.x0 - 6, b.y1 - b.y0 - 6);
-  ctx.clip();
-  const mid = (b.x0 + b.x1) / 2;
-  engine.drawMopsOn(ctx, mid + 12, b.y1 - 10, 0.9, { f: -1, noBeard: snipped });
-  snipped && drawSnippedBeard(ctx, mid + 12, b.y1 - 10, 0.9, -1);
-  engine.drawSquatch(ctx, mid - 12, b.y1 - 10, 1.0, { f: 1, jacket: true, goatBeard: true, horns: true });
-  ctx.restore();
-}
 
 // ---------- 57 ----------
-/** The Guardians' plate on the snack bar (52's plate): empty now, a few crumbs. */
-export function drawPkPlate(ctx, b) {
-  const cx = (b.x0 + b.x1) / 2,
-    cy = (b.y0 + b.y1) / 2;
-  ctx.beginPath();
-  ctx.ellipse(cx, cy, (b.x1 - b.x0) / 2, (b.y1 - b.y0) / 2, 0, 0, PK_TAU);
-  esPaint(ctx, "#ffffff", 2.5);
-  for (const [dx, dy] of [
-    [-5, 1],
-    [4, -2],
-    [7, 3],
-  ]) {
-    ctx.beginPath();
-    ctx.arc(cx + dx, cy + dy, 1.6, 0, PK_TAU);
-    ctx.fillStyle = "#8b5a3c";
-    ctx.fill();
-  }
-}
-/** The empty plate, close: crumbs. */
-export function drawPlateCloseup(ctx) {
-  ctx.save();
-  ctx.fillStyle = "#c9ced8";
-  ctx.fillRect(0, 0, 960, 640);
-  ctx.beginPath();
-  ctx.ellipse(480, 330, 300, 170, 0, 0, PK_TAU);
-  esPaint(ctx, "#ffffff", 7);
-  ctx.beginPath();
-  ctx.ellipse(480, 330, 210, 110, 0, 0, PK_TAU);
-  esPaint(ctx, null, 3);
-  for (let i = 0; i < 14; i++) {
-    ctx.beginPath();
-    ctx.arc(380 + ((i * 53) % 220), 290 + ((i * 37) % 90), 5 + (i % 3) * 2, 0, PK_TAU);
-    ctx.fillStyle = "#8b5a3c";
-    ctx.fill();
-  }
-  ctx.restore();
-}
-/** The paper sign on the office door, and a camera flash blinking under the door. */
-export function drawPhotoSign(ctx, sign, under, t) {
-  esRect(ctx, sign.x0, sign.y0, sign.x1 - sign.x0, sign.y1 - sign.y0, 2);
-  esPaint(ctx, PK_PAPER, 2.5);
-  esWords(ctx, pickupWords("sign-photo"), (sign.x0 + sign.x1) / 2, (sign.y0 + sign.y1) / 2, 13, ES_INK, "center", 900);
-  const flash = t % 2.2 < 0.12;
-  if (flash) {
-    ctx.save();
-    ctx.fillStyle = "rgba(255,255,255,.95)";
-    ctx.fillRect(under.x0, under.y0, under.x1 - under.x0, under.y1 - under.y0);
-    ctx.restore();
-  }
-  return { flash };
-}
 /** The crayon drawing coming off the wall, close: the two of them, tied together. */
 export function drawCrayonCloseup(ctx, age) {
   ctx.save();
@@ -945,30 +846,6 @@ export function drawCrayonCloseup(ctx, age) {
 }
 
 // ---------- 58 ----------
-/** The scan line at the glued beard, close: one corner peeling; `pressed` once he presses it back. */
-export function drawPeelCloseup(ctx, pressed, t) {
-  ctx.save();
-  ctx.fillStyle = PK_FUR;
-  ctx.fillRect(0, 0, 960, 640);
-  ctx.beginPath();
-  ctx.moveTo(300, 120);
-  ctx.lineTo(660, 120);
-  ctx.lineTo(520, 600);
-  ctx.lineTo(440, 600);
-  ctx.closePath();
-  esPaint(ctx, "#ffffff", 7);
-  if (!pressed) {
-    // the corner peeling off, his fur under it
-    ctx.beginPath();
-    ctx.moveTo(600, 120);
-    ctx.lineTo(660, 120);
-    ctx.lineTo(700 + Math.sin(t * 6) * 8, 70);
-    ctx.closePath();
-    esPaint(ctx, "#ffffff", 6);
-  }
-  drawScanLine(ctx, { x0: 0, y0: 0, x1: 960, y1: 640 }, 0.32);
-  ctx.restore();
-}
 /** The ship sliding away past the big window (the ramp in, the bay empty): 0 to 1. */
 export function drawShipAway(ctx, k) {
   ctx.save();

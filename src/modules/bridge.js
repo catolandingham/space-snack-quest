@@ -21,6 +21,7 @@ import { bayDepthDrawn } from "./bay-depth.js";
 import { createHomeMusic } from "./home-music.js";
 import { createMorningSound } from "./morning-sound.js";
 import { MIX, buses } from "./sound-mix.js";
+import { playBabyVoice, stopBabyVoice, babyVoiceNow, babyVoicesAsked } from "./baby-voice.js";
 import { BOARD } from "./party-board-sounds.js";
 import { lastCutaway } from "./cutaway.js";
 import { SPEAKER } from "./morning.js";
@@ -32,6 +33,7 @@ import { adultPxFor, doorAdultPx } from "./room-sizes.js";
 import { showRoomScaleTable } from "./room-scale.js";
 import { mopsBeardLook } from "./mops-beard.js";
 import { mopsBeardOver, syncMopsFace, mopsFaceSnipped } from "./mops-face.js";
+import { drawSquatchJacket } from "./squatch-jacket.js";
 import { drawGanitorTag, drawHallwayCrayon, ganitorTagsDrawn, hallwayCrayonDrawn, GANITOR_TAG, CRAYON_ON_WALL } from "./ganitor.js";
 import { singingNow } from "./music-rules.js";
 import { keepInSpan, seeCue, visitNow, playSound, soundsPlayed, hushNow, hushKey, unhush } from "./music-picks.js";
@@ -214,6 +216,10 @@ export function createBridge() {
     mopsBeardOver,
     /** Tests: whether the HUD's Mops face shows the snipped beard. */
     mopsFaceSnipped,
+    /** The spare jacket on Squatch, drawn as a jacket (round 9, fix 78 (c); squatch-jacket.js). */
+    squatchJacket(ctx, q, T, R, shoulderY, handX, handY) {
+      return drawSquatchJacket(ctx, q, T, R, shoulderY, handX, handY);
+    },
     drawGanitorTag(ctx, scale) {
       const drew = drawGanitorTag(ctx, scale);
       // the gold star he won in the Mop-Off stays on his tag for the rest of the chapter (escape-mopoff.js)
@@ -280,6 +286,13 @@ export function createBridge() {
       const b = buses(engine);
       return !!b && playSound(b.ctx, b.fx, name, b.ctx.currentTime + 0.05);
     },
+    /** Baby Squatch's recordings (baby-voice.js): "babble" or "singing", the music dipped under it; stop; which one plays; tests. */
+    playBaby(name) {
+      return playBabyVoice(engine, name);
+    },
+    stopBaby: stopBabyVoice,
+    babyNow: babyVoiceNow,
+    babyAsked: babyVoicesAsked,
     /** Tests: every sound pick asked for so far ({ name, at, started }). */
     soundPicksPlayed() {
       return soundsPlayed();
@@ -442,6 +455,17 @@ export function createBridge() {
         if (at) return at;
       }
       return null;
+    },
+    /**
+     * Whether one of the older program's room furniture boxes (00-core.js CH1_FURNITURE) is solid now: a ship-only one
+     * once the ship is in (`ship`) or the beat drawing the room has it docked; none while that beat draws another place
+     * in the room (pickup day's cargo hold is drawn in the bay's room: round 9, group B, from the coordinator's play
+     * review, "only the hold's own things are solid there").
+     */
+    roomFurniture(i, ship) {
+      const o = this.hallOwner();
+      if (o && o.ownFurnitureOnly && o.ownFurnitureOnly()) return false;
+      return !i.ship || !!ship || !!(o && o.docked && o.docked());
     },
     /** Feet nobody walks through that a rebuilt beat adds to a room the older program draws (00-core.js). */
     extraSolids(room) {

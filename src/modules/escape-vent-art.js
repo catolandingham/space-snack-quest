@@ -270,8 +270,13 @@ function slipDeskPanel(ctx, t) {
 }
 export const VENT_PANELS = Object.freeze({ estoys: [toysPanel], esstubs: [stubsPanel], esslipdesk: [slipDeskPanel] });
 
-/** The Guardian note, close, while he writes it: `lines` of the four written so far (the fourth is the signature). */
-export function drawNoteCloseup(ctx, lines, t) {
+/**
+ * The Guardian note, close, while he writes it: `lines` of the four written so far (the fourth is the signature).
+ * `writing`: Mops's hoof and pencil at the next line, only while a line is still to come (round 9, fix 64: on pickup
+ * day the note is read, not written, and the hoof left over covered "The G" of the signature; Brian: "it's not clear
+ * what the thing over the Guardians is.").
+ */
+export function drawNoteCloseup(ctx, lines, t, writing = true) {
   ctx.save();
   ctx.fillStyle = "rgba(12,16,28,.55)";
   ctx.fillRect(0, 0, 960, 640);
@@ -282,7 +287,8 @@ export function drawNoteCloseup(ctx, lines, t) {
   // (the first line is the long one: on two rows)
   const rows = shown.flatMap((s, i) => (i === 0 ? esWrap(ctx, s, 600, 38) : [s]).map((r) => ({ r, sign: i === 3 })));
   rows.forEach(({ r, sign }, i) => esWords(ctx, r, sign ? 780 : 180, 150 + i * 92, 38, BLUE_PEN, sign ? "right" : "left", 700));
-  // his hoof with the pencil, at the next line
+  // his hoof with the pencil, at the next line (never over the words: gone once the note is signed)
+  if (!writing || lines >= 4) return (ctx.restore(), { shown, signed: lines >= 4, hoof: false });
   const hx = 560 + (lines % 2) * 60,
     hy = 150 + Math.min(lines + 1, 4) * 92 + 20;
   ctx.save();
@@ -295,7 +301,7 @@ export function drawNoteCloseup(ctx, lines, t) {
   ctx.ellipse(hx + 34, hy - 34, 30, 26, 0.4, 0, TAU);
   esPaint(ctx, "#4a505c", 4);
   ctx.restore();
-  return { shown, signed: lines >= 4 };
+  return { shown, signed: lines >= 4, hoof: true };
 }
 
 /** Beat 49: the slip folded in his paw, close: the paw print goes inside, the pen corner stays out (`age` 0 to 1 s). */

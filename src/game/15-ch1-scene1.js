@@ -24,7 +24,7 @@
         (n.ch1Lunch = null), (n.ch1Bay = null),
         (n.ch1Evening = null),
         (n.ch1Escape = null),
-        (n.ch1Pickup = null),
+        (n.ch1Pickup = null), (n.ch1Keepsake = !1),
         (n.ch1SureEnd = !1),
         (n.ch1Day2 = !1),
         (n.ch1Zoom = null),

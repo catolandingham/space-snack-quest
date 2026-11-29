@@ -128,6 +128,8 @@ await page.evaluate(
               d2 = beat.debug().drew || {};
             out.lines.push(b.text);
             out.bubbles[b.text] = out.bubbles[b.text] || { who: b.who, name: window.SSQ.speakerName(b.who), style: b.style || "", ear: !!b.ear, box: lb ? { x: lb.x, y: lb.y, w: lb.w, h: lb.h } : null, step: st().step, ring: d2.ring || "", closeUp: d2.closeUp ? d2.closeUp.id : "", papers: st().papers ? st().papers.where : "", room: n.room, asMops: !!st().asMops, box2: st().box };
+            // (round 9, fix 79 b: the tourist's flash on the beard while Isfred says it)
+            b.text === "They fly in from all over just to see that beard!" && (out.samples.famous = { tourist: d2.tourist, said: out.lines.slice(-2) });
             if (b.text === "Here's the code to unlock the door.") {
               // the pen writes the code while he says so: give it the time a reader takes
               for (let i = 0; i < 60; i++) (ss.tick(0.05), ss.drawFrame());
@@ -228,6 +230,7 @@ g.check("30 (round 7, r6 7:46, q: 123): \"And a camera. Just in case.\", a robot
 g.check("30 (q: 123): the bay's picture has no camera before it is put up, and has it (the layer) after", !!run.samples.noCameraYet && !run.samples.cameraTooSoon && !!run.samples.cameraOnPicture && /^delivery-/.test(run.samples.cameraOnPicture.id), { too: run.samples.cameraTooSoon, on: run.samples.cameraOnPicture });
 // 31, 32
 g.check("31: the promise, then \"Weeee-eenn-nnttt!\"", ["isfred-dont-worry", "isfred-love", "isfred-visitors", "mops-bleat-happy"].every((id) => !!B(id)), run.lines.filter((t) => t.startsWith("Mops, don't") || t.startsWith("Weeee")));
+g.check("31 (round 9, fix 79 b): right after \"Even our visitors love you.\", Isfred: \"They fly in from all over just to see that beard!\" while a tourist behind him has just snapped the beard (her camera's flash)", !!B("isfred-beard-famous") && !!run.samples.famous && run.samples.famous.said[0] === line("isfred-visitors") && !!run.samples.famous.tourist && run.samples.famous.tourist.x > 386, run.samples.famous);
 g.check("32: \"Squatch: peek at the form\" and PEEK · form", run.steps.peek && run.steps.peek.chip === line("chip-peek") && run.steps.peek.offers.includes(line("button-peek")), run.steps.peek);
 const f = run.drew.codeWritten;
 const inside = (a, b) => a.x0 >= b.x0 - 1 && a.x1 <= b.x1 + 1 && a.y0 >= b.y0 - 1 && a.y1 <= b.y1 + 1;

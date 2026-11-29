@@ -21,3 +21,5 @@ party-crowd (the crowd at the party, looped; Brian's pick of 2026-11-26, "crowd 
 voices/ (the voices under speech bubbles; Brian's pick of 2026-11-26, "a man" style): male_standard, male_deep,
 female_standard, female_light and robot, 1 to 4, from "Dialog vocal samples", OpenGameArt.org, CC0. Converted from
 .ogg to .mp3 (mono, 48 kb/s).
+
+baby-babble.mp3 and baby-singing.mp3: recorded by a family member, used with permission

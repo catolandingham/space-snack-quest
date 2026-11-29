@@ -15,7 +15,7 @@ const src = ["game/12-ch1-redesign.js", "game/13-ch1-slice.js", "game/14-ch1-day
   .join("\n")
   // (a removed line keeps its row in a lines file but the game no longer shows it)
   .split("\n")
-  .filter((l) => !/removed: true/.test(l))
+  .filter((l) => !/removed: true|, "removed", /.test(l))
   .join("\n");
 const chips = [...src.matchAll(/Squatch: [^"]+/g)].map((m) => m[0]);
 const unique = [...new Set(chips)];
@@ -127,13 +127,18 @@ const report = await page.evaluate(async (chips) => {
     "Squatch: get in the crate": { pk: "getin", thing: true },
     "Squatch: climb out of the crate": { pk: "climb" },
     "Squatch: hide in the mailbox": { pk: "sneak", x: 878, y: 508, thing: true },
-    "Squatch: walk home with Mops": { pk: "home", walk: true, look: [36, 300] },
+    // (round 9, fixes 74 and 76: the sneak into the big vent; the vent room's horns and jacket; out by its grille)
+    "Squatch: sneak into the big vent": { pk: "tovent", walk: true, look: [851, 220] },
+    "Squatch: get the horns from the toy box": { pk: "horns", thing: true },
+    "Squatch: get the spare jacket from Mops's things": { pk: "jacket", thing: true },
     "Squatch: put on the spare jacket": { pk: "dress", closeUp: true },
     "Squatch: practice your bleat": { pk: "practice" },
-    "Squatch: walk to the ship": { pk: "lastwalk", walk: true, look: [916, 400] },
+    "Squatch: go out through the vent": { pk: "ventout", walk: true, look: [87, 360] },
     "Squatch: pick up the box": { pk: "pickbox", thing: true },
     "Squatch: walk to the scanner": { pk: "toscan", walk: true, look: [466, 310] },
-    "Squatch: walk through the scanner": { pk: "board", thing: true },
+    // (round 9, fixes 81 and 83: a walk into the arch, the arch outlined; walking in starts the scan)
+    "Squatch: walk through the scanner": { pk: "board", walk: true, look: [466, 360] },
+    "Squatch: climb the ramp": { pk: "ramp" },
     "Squatch: open this week's box": { pk: "cake", thing: true },
     "Squatch: hide in the crate": { pk: "hide", thing: true },
   };
