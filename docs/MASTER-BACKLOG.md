@@ -4,18 +4,18 @@
 | Lines | Heading |
 | --- | --- |
 | 20–26 | # Master backlog |
-| 27–261 | ## Where main is (Chapter 1 redesign) |
-| 262–276 | ## Register |
-| 277–298 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 299–319 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 320–332 | ## Phase 2 (plan section 4, T13 to T18) |
-| 333–355 | ## Phase 1 (plan section 3, T5 to T12) |
-| 356–369 | ## SS40–SS44 |
-| 370–387 | ## Story rows |
-| 388–406 | ## Reset section |
-| 407–417 | ## Still open |
-| 418–421 | ## Chapter 1 replot, recorded and not built |
-| 422–585 | ## Changelog |
+| 27–263 | ## Where main is (Chapter 1 redesign) |
+| 264–278 | ## Register |
+| 279–300 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 301–321 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 322–334 | ## Phase 2 (plan section 4, T13 to T18) |
+| 335–357 | ## Phase 1 (plan section 3, T5 to T12) |
+| 358–371 | ## SS40–SS44 |
+| 372–389 | ## Story rows |
+| 390–408 | ## Reset section |
+| 409–419 | ## Still open |
+| 420–423 | ## Chapter 1 replot, recorded and not built |
+| 424–587 | ## Changelog |
 <!-- /section-index -->
 # Master backlog
 
@@ -25,6 +25,8 @@
 **[`DECISIONS.md`](DECISIONS.md) is the single source of truth for decisions.** If this page disagrees with it, `DECISIONS.md` wins. Where things stand is [`STATE.md`](STATE.md). Open asks are [`OPEN-ASKS.md`](OPEN-ASKS.md).
 
 ## Where main is (Chapter 1 redesign)
+
+2026-11-28 (round 9, GROUP A, fourth builder), same pull request (#107). 33 rollout: one tap rule everywhere (`thing-tap.js`, Brian: "if you click on the yellow thing, it should just take the action without you having to hit the green button"): a tap on the goal's yellow thing acts when he is in reach (the button is offered, or his feet are within one body width of it), else walks him there and the next tap acts; only the yellow thing takes taps (a tap by the bed does not flop him); the office poster beside the monitor is no longer read as the monitor. R10: a bubble keeps off the goal's thing and the things the scene names (the first morning's song line clears the TV and the poster; `bubble-place.js` rule 4). R9: every cone stops at the room picture's wall (`room-frame.js`). R6: on the escape's way past the snack bar Squatch steps aside and Mops comes into the aisle from its top. The bay picture's own plant and bin are painted over whoever stands behind them (`bay-depth.js`, every bay drawer). 50: the sleepwalker on the night bay's walk to the bin (`sleepwalker.js`, fix 2; eyes open every few seconds, only then a cone; the one capture rule; drawing pending Brian's yes). ch1-rooms-solid: the mailbox "from the right" start was off the floor (test fixed). Not done: 50's other five obstacles. Docs match main: yes. Not yet played by a person.
 
 2026-11-28 (round 9, GROUP A, third builder), same pull request (#107). Kid-play day 1 finishes again: a catch after the group photo was taken no longer brings the photo round again (`party-free.js`), and the robot steps out of the photo row and runs home on "run home and hide!". Depth in the rooms that draw their own people: the office (56; the desk and its computer cut out of the locked picture along their own edge and painted over whoever stands behind them, `picture-cutout.js`), the party hall's plants and bar stools (tinted like the room), the bay's lists take the shared depth items. 40b: standing up from a bed pose inside the bed puts his feet on the floor in front of it. 40c: one MARS CAKES sign in the brochure close-up. 48: Squatch's and Mops's bubbles sit close above the speaker's head and off the other's head (`bubble-place.js`). GIVE · lunch's line stays round Mops (Brian: "your call"). Not started: 33 rollout, 24, 50 with the sleepwalker; the bay picture's own things over people. Docs match main: yes. Not yet played by a person.
 
