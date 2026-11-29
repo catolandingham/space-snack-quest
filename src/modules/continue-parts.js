@@ -2,17 +2,18 @@
  * One tile per Chapter 1 part, in play order. A part is one of the chapter's stretches
  * (the morning, the party, Day 2's morning, the lunch, the bay, the evening, the escape,
  * pickup day). The tile and Continue both start at that part's first section-restart
- * checkpoint. Checkpoints inside a part are not their own tiles.
+ * checkpoint. The tile's picture is the locked room where most of that part happens
+ * (`tile`); Continue still shows the room where the part starts (`picture`).
  */
 export const CONTINUE_PARTS = Object.freeze([
-  Object.freeze({ id: "morning", kind: "morning", step: "start", picture: "home-closed" }),
-  Object.freeze({ id: "party", kind: "party", step: "P1", picture: "home-closed" }),
-  Object.freeze({ id: "home", kind: "home", step: "night", picture: "home-closed" }),
-  Object.freeze({ id: "lunch", kind: "lunch", step: "open", picture: "hall" }),
-  Object.freeze({ id: "bay", kind: "bay", step: "pa", picture: "hall" }),
-  Object.freeze({ id: "evening", kind: "evening", step: "wall", picture: "hallway" }),
-  Object.freeze({ id: "escape", kind: "escape", step: "start", picture: "home-closed" }),
-  Object.freeze({ id: "pickup", kind: "pickup", step: "note", picture: "home-closed" }),
+  Object.freeze({ id: "morning", kind: "morning", step: "start", picture: "home-closed", tile: "docs/locked-rooms/home-room-empty-closed-v6.png" }),
+  Object.freeze({ id: "party", kind: "party", step: "P1", picture: "home-closed", tile: "docs/locked-rooms/hall-room-empty-v2.png" }),
+  Object.freeze({ id: "home", kind: "home", step: "night", picture: "home-closed", tile: "docs/locked-rooms/home-room-empty-closed-v6.png" }),
+  Object.freeze({ id: "lunch", kind: "lunch", step: "open", picture: "hall", tile: "docs/locked-rooms/hall-room-empty-v2.png" }),
+  Object.freeze({ id: "bay", kind: "bay", step: "pa", picture: "hall", tile: "docs/locked-rooms/delivery-room-empty-day-v3.png" }),
+  Object.freeze({ id: "evening", kind: "evening", step: "wall", picture: "hallway", tile: "docs/locked-rooms/hallway-room-empty-v6.png" }),
+  Object.freeze({ id: "escape", kind: "escape", step: "start", picture: "home-closed", tile: "docs/locked-rooms/vent-room-empty-v1.png" }),
+  Object.freeze({ id: "pickup", kind: "pickup", step: "note", picture: "home-closed", tile: "docs/locked-rooms/delivery-room-empty-pickup-v4.png" }),
 ]);
 
 const INDEX = new Map(CONTINUE_PARTS.map((p, i) => [p.id, i]));

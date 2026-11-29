@@ -158,6 +158,84 @@ const grid = await page.evaluate(() => {
 });
 console.log("375 grid:", JSON.stringify({ cols: grid.cols, rows: grid.rows, vScroll: grid.vScroll, n: grid.n }));
 g.check("a late save shows every part, about four across, on more than one row, with no sideways overflow", grid.n === 8 && grid.cols === 4 && grid.rows >= 2 && grid.hScroll === false && grid.wide === 0 && grid.small === 0 && JSON.stringify(grid.numbers) === JSON.stringify(["1", "2", "3", "4", "5", "6", "7", "8"]), grid);
+
+const TILE_FILES = [
+  "docs/locked-rooms/home-room-empty-closed-v6.png",
+  "docs/locked-rooms/hall-room-empty-v2.png",
+  "docs/locked-rooms/home-room-empty-closed-v6.png",
+  "docs/locked-rooms/hall-room-empty-v2.png",
+  "docs/locked-rooms/delivery-room-empty-day-v3.png",
+  "docs/locked-rooms/hallway-room-empty-v6.png",
+  "docs/locked-rooms/vent-room-empty-v1.png",
+  "docs/locked-rooms/delivery-room-empty-pickup-v4.png",
+];
+const pictures = await page.evaluate(async (files) => {
+  const c = window.SSQ.ch1Continue;
+  const assigned = c.parts.map((p) => p.tile);
+  const startRoom = c.parts.map((p) => p.picture);
+  window.__ss.drawFrame();
+  const ctx = document.querySelector("canvas").getContext("2d");
+  const tiles = c.layout().tiles;
+  const load = (src) => new Promise((res) => {
+    const img = new Image();
+    img.onload = () => res(img);
+    img.onerror = () => res(null);
+    img.src = src;
+  });
+  const bad = [];
+  for (let i = 0; i < files.length; i++) {
+    if (assigned[i] !== files[i]) bad.push({ i, assigned: assigned[i], want: files[i] });
+    const img = await load(files[i]);
+    const t = tiles[i];
+    if (!img || !t) {
+      bad.push({ i, missing: !img, tile: !!t });
+      continue;
+    }
+    // Same whole file, letterboxed into this tile. Block averages ignore a one-pixel shift and the thin lines.
+    const rw = Math.round(t.w);
+    const rh = Math.round(t.h);
+    const ref = document.createElement("canvas");
+    ref.width = rw;
+    ref.height = rh;
+    const rc = ref.getContext("2d");
+    rc.fillStyle = "#ffffff";
+    rc.fillRect(0, 0, rw, rh);
+    const s = Math.min(rw / img.naturalWidth, rh / img.naturalHeight);
+    rc.drawImage(img, 0, 0, img.naturalWidth, img.naturalHeight, (rw - img.naturalWidth * s) / 2, (rh - img.naturalHeight * s) / 2, img.naturalWidth * s, img.naturalHeight * s);
+    const blocks = (read, x0, y0) => {
+      const out = [];
+      for (let j = 0; j < 4; j++) {
+        for (let k = 0; k < 6; k++) {
+          if (k < 2 && j < 1) continue; // the number
+          let r = 0, g = 0, b = 0, n = 0;
+          const cx = x0 + Math.round(((k + 0.5) * rw) / 6);
+          const cy = y0 + Math.round(((j + 0.5) * rh) / 4);
+          for (let dy = -3; dy <= 3; dy += 3) {
+            for (let dx = -3; dx <= 3; dx += 3) {
+              const p = read(cx + dx, cy + dy);
+              r += p[0]; g += p[1]; b += p[2]; n++;
+            }
+          }
+          out.push([r / n, g / n, b / n]);
+        }
+      }
+      return out;
+    };
+    const from = (c, x0, y0) => blocks((x, y) => c.getImageData(x, y, 1, 1).data, x0, y0);
+    const a = from(rc, 0, 0);
+    const b = from(ctx, Math.round(t.x), Math.round(t.y));
+    const diffs = a.map((p, k) => Math.abs(p[0] - b[k][0]) + Math.abs(p[1] - b[k][1]) + Math.abs(p[2] - b[k][2]));
+    const sorted = diffs.slice().sort((p, q) => p - q);
+    const median = sorted[Math.floor(sorted.length / 2)];
+    const close = diffs.filter((d) => d < 40).length;
+    if (s >= 1) bad.push({ i, scaledUp: true });
+    // Same picture, letterboxed: the median block stays close. A different room or a crop does not.
+    if (median > 30) bad.push({ i, median: Math.round(median), close, n: diffs.length });
+  }
+  return { bad, startRoom, n: files.length };
+}, TILE_FILES);
+g.check("each tile is its locked room, whole and only scaled down", pictures.bad.length === 0 && pictures.n === 8, pictures.bad);
+g.check("Continue still uses the part's starting room (pickup starts at home)", JSON.stringify(pictures.startRoom) === JSON.stringify(["home-closed", "home-closed", "home-closed", "hall", "hall", "hallway", "home-closed", "home-closed"]), pictures.startRoom);
 await (await page.$("canvas")).screenshot({ path: join(shotDir, "continue-375.png") });
 
 // Each tile starts its part (the first checkpoint), with no page error.

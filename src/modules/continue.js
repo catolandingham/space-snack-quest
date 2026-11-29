@@ -1,9 +1,10 @@
 /**
  * Continue (Brian 2026-11-28, his pick 3). The furthest Chapter 1 part is saved with ssqKey()
  * in localStorage. Chapter 1 on the title, when a save exists, shows Continue, Start over,
- * and one picture tile per part already reached. A tile starts that part's first checkpoint.
+ * and one picture tile per part already reached. A tile is that part's locked room,
+ * the whole picture scaled down and letterboxed, and a tap starts the part's first checkpoint.
  * Tiles wrap about four across and fill the space under the buttons. Numbers only, besides
- * the two approved words. The Continue button shows the saved part's room picture.
+ * the two approved words. The Continue button still shows the room where that part starts.
  * Parts: continue-parts.js.
  */
 import { continueWord } from "./continue-lines.js";
@@ -16,6 +17,30 @@ const COLS = 4;
 
 const ventImg = typeof Image !== "undefined" ? Object.assign(new Image(), { src: VENT_ROOM.picture }) : null;
 const roomShot = new Map();
+const tileImg = new Map();
+
+function lockedTile(src) {
+  if (!src || typeof Image === "undefined") return null;
+  let img = tileImg.get(src);
+  if (!img) {
+    img = new Image();
+    img.src = src;
+    tileImg.set(src, img);
+  }
+  return img;
+}
+
+// The locked file, whole, scaled down to fit. Bars fill the rest of the tile. Nothing is added to the picture.
+function letterbox(ctx, src, x, y, w, h) {
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(x, y, w, h);
+  const img = lockedTile(src);
+  if (!img || !img.complete || !img.naturalWidth) return;
+  const s = Math.min(w / img.naturalWidth, h / img.naturalHeight);
+  const dw = img.naturalWidth * s;
+  const dh = img.naturalHeight * s;
+  ctx.drawImage(img, 0, 0, img.naturalWidth, img.naturalHeight, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+}
 
 function shot(engine, id) {
   let cv = roomShot.get(id);
@@ -351,9 +376,7 @@ export function createCh1Continue(bridge) {
         const part = parts[t.i];
         if (!part) continue;
         if (t.y + t.h < L.area.y || t.y > L.area.y + L.area.h) continue;
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(t.x, t.y, t.w, t.h);
-        drawRoom(ctx, e, part.picture, t.x, t.y, t.w, t.h);
+        letterbox(ctx, part.tile, t.x, t.y, t.w, t.h);
         ctx.lineWidth = 3;
         ctx.strokeStyle = "#1e2430";
         ctx.strokeRect(t.x + 1.5, t.y + 1.5, t.w - 3, t.h - 3);
