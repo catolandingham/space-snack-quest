@@ -75,7 +75,17 @@ export function drawDisguisedSquatch(engine, ctx, x, y, k, o = {}) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(k * (o.f < 0 ? -1 : 1), k);
-  if (goatBeard) (drawMopsBeardShape(ctx, WORN_BEARD_AT.x, WORN_BEARD_AT.y, WORN_BEARD.sx, WORN_BEARD.sy, 0, 2), drawn.beard++);
-  if (horns) (drawBoomerangHorns(ctx), drawn.boomerangs++);
+  drawDisguiseProps(ctx, { horns, goatBeard });
+  ctx.restore();
+}
+
+/**
+ * The props alone, in his units with the context already at his feet (the older program's drawSquatch calls this through
+ * window.SSQ.squatchProps wherever it draws him with `horns` or `goatBeard`: the office, the hall, the hallway).
+ */
+export function drawDisguiseProps(ctx, o) {
+  ctx.save();
+  if (o.goatBeard) (drawMopsBeardShape(ctx, WORN_BEARD_AT.x, WORN_BEARD_AT.y, WORN_BEARD.sx, WORN_BEARD.sy, 0, 2), drawn.beard++);
+  if (o.horns) (drawBoomerangHorns(ctx), drawn.boomerangs++);
   ctx.restore();
 }

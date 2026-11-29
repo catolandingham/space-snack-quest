@@ -171,6 +171,35 @@ function recordCtx() {
   );
   g.check("the boomerangs are never yellow", dg.BOOMERANG_COLORS.every((c) => !/^#(ff|f[a-f]|e[a-f])[0-9a-f]{2}[0-4]/i.test(c) && c !== "#ffd23a"), dg.BOOMERANG_COLORS);
 }
+// Every place the older program draws the disguised Squatch (the office, the hall, the hallway: 60-frame-draw.js drawSquatch
+// with `horns` and `goatBeard`) hands the props to the module: the two boomerangs and Mops's beard, never the old tan horns.
+{
+  const { page, errors } = await g.open("?beat=pickup:dress", PHONE);
+  await page.evaluate(() => window.__ss.lockedReady);
+  const px = await page.evaluate(() => {
+    const e = window.SSQ.engine(), out = {};
+    for (const f of [1, -1]) {
+      const c = document.createElement("canvas");
+      c.width = 400;
+      c.height = 480;
+      const ctx = c.getContext("2d");
+      e.drawSquatch(ctx, 200, 440, 7, { f, jacket: true, horns: true, goatBeard: true });
+      const d = ctx.getImageData(0, 0, 400, 480).data, n = { red: 0, blue: 0, tan: 0, beard: 0, strand: 0 };
+      for (let i = 0; i < d.length; i += 4) {
+        const [r, g2, b] = [d[i], d[i + 1], d[i + 2]];
+        if (Math.abs(r - 0xe2) < 6 && Math.abs(g2 - 0x3b) < 6 && Math.abs(b - 0x3b) < 6) n.red++;
+        if (Math.abs(r - 0x3d) < 6 && Math.abs(g2 - 0x8c) < 6 && Math.abs(b - 0xf0) < 6) n.blue++;
+        if (Math.abs(r - 0xc9) < 4 && Math.abs(g2 - 0xad) < 4 && Math.abs(b - 0x84) < 4) n.tan++;
+        if (Math.abs(r - 0xf4) < 3 && Math.abs(g2 - 0xf5) < 3 && Math.abs(b - 0xf8) < 3) n.beard++;
+      }
+      out[f] = n;
+    }
+    return out;
+  });
+  g.check("every older-program draw of the disguised Squatch (horns and goatBeard options) shows the two boomerangs and Mops's beard, not the tan horns, facing either way", [1, -1].every((f) => px[f].red > 40 && px[f].blue > 40 && px[f].tan === 0 && px[f].beard > 40), px);
+  g.check("the older program's horns and goat beard code is gone from src/game (one hand-over call instead)", !/#c9ad84"\),\s*\(e\.lineWidth = 2\.8\)/.test(readFileSync(join(root, "src", "game", "60-frame-draw.js"), "utf8")) && /squatchProps/.test(readFileSync(join(root, "src", "game", "60-frame-draw.js"), "utf8")));
+  dressRuns.push({ errors });
+}
 const all = [pack, getin, held, climb, last, tape, crew, ...dressRuns, ...tuftRuns.flatMap((x) => [x.r, x.re])].flatMap((r) => r.errors);
 g.check("no page errors", all.length === 0, all.slice(0, 3));
 await g.finish("pickup-final-art");
