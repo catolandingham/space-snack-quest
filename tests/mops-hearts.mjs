@@ -20,7 +20,7 @@ g.check("the warm cone's hearts, the lunch hallway's hearts and the story hearts
 // the story hearts cut from 8 to 3 (Brian 2026-11-27): "It was empty before you.", Mops choosing Squatch ("Then that's
 // where we're going.") and "He's with me."; every heart moment goes by STORY_HEARTS
 const kept = Object.keys(H.STORY_HEARTS).filter((k) => H.storyHeart(k)).sort();
-g.check("three story hearts are kept: pk-empty, pk-going, pk-with-me", JSON.stringify(kept) === JSON.stringify(["pk-empty", "pk-going", "pk-with-me"]), kept);
+g.check("three story hearts are kept: pk-going, pk-take-beard (round 9, fix 79: \"Take it. You need it more.\", one heart; pk-empty's line went with fix 69), pk-with-me", JSON.stringify(kept) === JSON.stringify(["pk-going", "pk-take-beard", "pk-with-me"]), kept);
 const pkSrc = src("pickup.js"),
   esSrc = src("escape.js");
 g.check("every story heart in pickup day and the escape asks storyHeart (no heart set without it)", (pkSrc.match(/heartsAt = e\.time\(\)/g) || []).length === (pkSrc.match(/storyHeart\("pk-[a-z-]+"\) && \(L\(\)\.heartsAt = e\.time\(\)\)/g) || []).length && (esSrc.match(/drawHearts\(/g) || []).length === (esSrc.match(/storyHeart\("es-[a-z-]+"\)/g) || []).length, null);

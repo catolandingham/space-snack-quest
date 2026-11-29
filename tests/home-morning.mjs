@@ -339,9 +339,9 @@ g.check("the morning starts where the night ended: the room dark, Squatch asleep
 g.check("Mops sleeps on his side by his bucket (eyes closed; round 7, question 127) through the night and the PA, drawn by the morning (the room leaves him out), clear of the bed", MD.length > 5 && MD.filter((m) => m.step === "night" || m.step === "pa").every((m) => m.turn > 0.5 && m.turn < 0.7 && m.eyes === "closed" && m.x0 >= 286) && NS.mops === "hidden", MD.slice(0, 2));
 g.check("the PA wakes him: he opens his eyes and gets up (from his side onto his feet), a heart as he looks at Squatch, then walks out (heard: hooves, the door)", MD.some((m) => m.step === "mopsUp" && m.turn > 0.2 && m.turn < 0.55) && MD.filter((m) => m.step === "mopsUp").slice(-1)[0].turn < 0.05 && MD.filter((m) => m.step === "mopsUp").slice(-1)[0].eyes === "" && !!R.mopsHeart && R.mopsAfter === "hidden" && (R.mopsWalk || []).length > 10 && (R.mopsWalk || []).slice(-1)[0].x > 880, { heart: R.mopsHeart, walk: (R.mopsWalk || []).slice(-2), after: R.mopsAfter });
 const PA = R.pa || {};
-g.check('the PA: after the room comes up, the wall speaker rings and says (suggested words, Brian #41) "Good morning, Stormtop! Ganitor Mops to the party hall. The new robot janitors arrive today!", sound lines round the speaker, no chip, Mops still asleep', PA.who === "speaker" && PA.text === L["pa-morning"] && L["pa-morning"] === "Good morning, Stormtop! Ganitor Mops to the party hall. The new robot janitors arrive today!" && PA.step === "pa" && PA.chip === "" && PA.lines && PA.dings === 1 && PA.mops && PA.mops.turn > 0.5 && PA.mops.turn < 0.7, PA);
+g.check('the PA: after the room comes up, the wall speaker rings and says (Brian #41; three bubbles since the line review of 2026-11-28) "Good morning, Stormtop!" / "Ganitor Mops to the party hall." / "The new robot janitors arrive today!", sound lines round the speaker, no chip, Mops still asleep', PA.who === "speaker" && PA.text === L["pa-morning"] && L["pa-morning"] === "Good morning, Stormtop!" && L["pa-morning-2"] === "Ganitor Mops to the party hall." && L["pa-morning-3"] === "The new robot janitors arrive today!" && PA.step === "pa" && PA.chip === "" && PA.lines && PA.dings === 1 && PA.mops && PA.mops.turn > 0.5 && PA.mops.turn < 0.7, PA);
 g.check("the PA's line waits for NEXT (still up after 6 seconds, the sound lines still on)", R.paHeld && R.paLines6);
-g.check("the PA keeps Brian's approved \"Ganitor Mops to the party hall.\" inside it and is marked suggested in the lines file", /Ganitor Mops to the party hall\./.test(L["pa-morning"]) && HOME_MORNING_LINES.find((l) => l.id === "pa-morning").status === "suggested");
+g.check("the PA keeps Brian's approved \"Ganitor Mops to the party hall.\" as its second bubble, and all three are approved (the line review, Brian 2026-11-28)", L["pa-morning-2"] === "Ganitor Mops to the party hall." && ["pa-morning", "pa-morning-2", "pa-morning-3"].every((id) => HOME_MORNING_LINES.find((l) => l.id === id).status === "approved"));
 g.check("then music from the speaker: notes rise from it", R.notes >= 1, R.notes);
 const SU = R.satUp || [];
 g.check("he wakes in bed: he sits up from lying down, eyes open, the blanket sliding off", SU.length > 2 && SU[0].a < -1 && SU.slice(-1)[0].a > -0.1 && SU.slice(-1)[0].blanket < 0.1 && SU.every((u) => u.eyes === ""), [SU[0], SU.slice(-1)[0]]);
@@ -548,7 +548,8 @@ const mid = await page.evaluate(() => {
   // (the night 3.4 s, the room coming up on the night look since 2026-11-26, then the ding-dong's wait)
   tick(4.3);
   out.atPa = { step: (hm.debug().state || {}).step, bub: !!(n.cur && n.cur.k === "bub") };
-  next();
+  // (the PA is three bubbles since the line review, 2026-11-28)
+  for (let i = 0; i < 3; i++) (next(), tick(0.3));
   tick(12);
   out.nightThen = after();
   open(22);

@@ -72,11 +72,12 @@ const far = (ps, c, r) => ps.filter((p) => !near(p, c, r));
     const ss = window.__ss, n = ss.op, b = window.SSQ.beat("ch1-party");
     n.sq.x = 140; n.sq.y = 410;
     for (let i = 0; i < 5; i++) ss.tick(0.05);
-    const at = { x: n.sq.x, y: n.sq.y };
+    const at = { x: n.sq.x, y: n.sq.y }, chip = n.ch1Chip;
     ss.actionDown(); ss.actionUp();
     await new Promise((ok) => setTimeout(ok, 500));
-    return { at, dress: !!document.querySelector('canvas[aria-label="dress-up"]'), d: b.dressTargets() };
+    return { at, chip, dress: !!document.querySelector('canvas[aria-label="dress-up"]'), d: b.dressTargets() };
   });
+  g.check("party closet: while the closet glows the goal chip says \"Squatch: get dressed for the party\" (round 9, Brian 2026-11-28)", r.chip === "Squatch: get dressed for the party", r.chip);
   g.check("party closet: OPEN · closet opens the dress-up", r.dress, r.d && Object.keys(r.d));
   const drag = async (a, b) => {
     await page.touchscreen.touchStart(a.x, a.y);
@@ -92,7 +93,8 @@ const far = (ps, c, r) => ps.filter((p) => !near(p, c, r));
   g.check("party closet: a full outfit brings GO · party", !!d.go, d.outfit);
   await page.touchscreen.tap(d.go.x, d.go.y);
   await sleep(600);
-  const after = await page.evaluate(() => ({ x: window.__ss.op.sq.x, y: window.__ss.op.sq.y, wardrobe: window.__ss.op.wardrobe, phase: window.SSQ.beat("ch1-party").now().phase }));
+  const after = await page.evaluate(() => ({ x: window.__ss.op.sq.x, y: window.__ss.op.sq.y, wardrobe: window.__ss.op.wardrobe, phase: window.SSQ.beat("ch1-party").now().phase, chip: window.__ss.op.ch1Chip }));
+  g.check("party closet: dressed, the dress-up chip is gone", !after.chip, after.chip);
   g.check("party closet: his feet are still at the closet when the dress-up closes", after.phase === "out" && near(after, r.at, 30), { before: r.at, after });
 }
 await g.finish("closet-stays");

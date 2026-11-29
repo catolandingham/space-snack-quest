@@ -18,20 +18,10 @@ export const PK_HOME = Object.freeze({
   noteAt: Object.freeze({ x: 330, y: 556 }),
   // the wardrobe (open) and the Guardian Box in it (home-morning-art.js MORNING_THINGS.boxIn), where he stands for it
   closet: ES_HOME.closet,
-  // the crate bed (the locked picture's crate, its posts included): the fur on it, where Mops stands to wipe each tuft
-  // with his beard (facing left), and the one long white hair left on the wood
+  // the crate bed (the locked picture's crate, its posts included), and the one long white hair left on the wood
   crate: ES_HOME.crate,
   bedBox: Object.freeze({ x0: 80, y0: 396, x1: 290, y1: 548 }),
   floorAt: Object.freeze({ x: 760, y: 600 }), // a spot of bare floor in the locked picture (the floor's colour)
-  tufts: Object.freeze([
-    Object.freeze({ x: 118, y: 462 }),
-    Object.freeze({ x: 166, y: 494 }),
-    Object.freeze({ x: 222, y: 458 }),
-    Object.freeze({ x: 262, y: 500 }),
-  ]),
-  tuftStand: 72, // Mops stands this far right of a tuft (his beard reaches it)
-  tuftY: 572,
-  tuftR: 30,
   hair: Object.freeze({ x: 196, y: 480 }),
   crateAt: Object.freeze({ x: 330, y: 520 }), // where Squatch stands to pack it
   // Mops's mop bucket (the locked picture's bucket: home-furniture.json "bucket")
@@ -40,14 +30,12 @@ export const PK_HOME = Object.freeze({
   bucketPatch: Object.freeze({ x0: 520, y0: 440, x1: 612, y1: 580 }), // the bucket drawn over the painted one, handle and wheels included
   // his snack bag from the snack bar (beat 52), on the floor by the crate bed until he packs it (a Chapter 2 plant)
   snackBag: Object.freeze({ x0: 392, y0: 500, x1: 438, y1: 548 }),
-  // the things on the walls he takes down (layers on the locked picture: his crayon chart of cake kinds, the Mars
-  // Cakes brochure from beat 38, two of his drawings), each with where he stands for it
+  // the things on the walls (layers on the locked picture: his crayon chart of cake kinds, the brochure from beat 38);
+  // they stay up on pickup day (round 9, fix 69)
   walls: Object.freeze([
     // the chart over his bed (cake-chart.js CAKE_CHART, the home picture's layer, in game positions)
     Object.freeze({ id: "chart", box: Object.freeze({ x0: 194, y0: 228, x1: 346, y1: 321 }), at: Object.freeze({ x: 270, y: 470 }) }),
     Object.freeze({ id: "brochure", box: ES_HOME.brochure, at: Object.freeze({ x: 320, y: 470 }) }),
-    Object.freeze({ id: "drawing", box: Object.freeze({ x0: 432, y0: 112, x1: 506, y1: 176 }), at: Object.freeze({ x: 470, y: 470 }) }),
-    Object.freeze({ id: "drawing2", box: Object.freeze({ x0: 718, y0: 96, x1: 790, y1: 158 }), at: Object.freeze({ x: 750, y: 470 }) }),
   ]),
   wallR: 70,
   // the crate on its pallet once it is packed, out on the floor (its bottom middle), and its label
@@ -72,19 +60,15 @@ export const PK_HOME = Object.freeze({
     Object.freeze({ x: 140, y: 500, a: 0.1 }),
     Object.freeze({ x: 225, y: 498, a: -0.5 }),
   ]),
-  // 56: the wardrobe's mirror (a layer on the inside of the open door, for Brian's yes); where each stands for it
-  mirror: Object.freeze({ x0: 182, y0: 200, x1: 236, y1: 340 }),
-  mirrorSq: Object.freeze({ x: 330, y: 470 }),
-  mirrorMops: Object.freeze({ x: 430, y: 470 }),
 });
 
 // The crate on its pallet as it is drawn anywhere (game pixels at a room's grown-up size 1: a home-sized crate).
+// (ahead: the gap between Mops's feet and the crate's near side. Round 9, fix 70 asked for a body's width (72); at 72
+// the kid robot's push stuck in the bay and the hallway, so it stays 40 until the room model's push-out (group A))
 export const PK_CRATE = Object.freeze({ w: 150, h: 96, pallet: 14, ahead: 40 });
 
 // Walking between rooms (escape-place.js ES_DOORS): the push to the mail room, the sneak home, the last walk.
 export const ROUTE_PUSH = Object.freeze({ closet: "hall", hall: "passage", passage: "hangar" });
-export const ROUTE_SNEAK = Object.freeze({ hangar: "passage", passage: "hall", hall: "closet" });
-export const ROUTE_LAST = Object.freeze({ closet: "hall", hall: "passage", passage: "hangar" });
 
 // The party hall by day (53, 57): the guests there. Each looks round, its cone sweeping slowly (`sweep` radians either
 // side of `a`, `period` seconds a sweep). In 53 they only wave at Mops.
@@ -96,21 +80,18 @@ export const PK_HALL = Object.freeze({
   hiNear: 170, // this near a guest, Mops gets a "Hi, Mops!"
   // 53: a bump while pushing (the crate stopped by a solid) says "Oof!"; again only after this long
   bumpEvery: 2.2,
-  // 57: the plate on the snack bar (the Guardians' plate from beat 52), and where he stands to look at it
-  plate: Object.freeze({ x0: 822, y0: 354, x1: 856, y1: 374 }),
-  plateAt: Object.freeze({ x: 740, y: 420 }),
-  plateR: 56,
 });
-// 57: the costume's rule (decided 2026-11-24): a cone on him stays dashed with "?"; BLEAT pops it; too long in a cone
-// without a bleat and the beard slips (fur shows, the cone fills); fur in a cone this long is a catch.
+// The costume's rule (decided 2026-11-24): too long without PRESS · beard and the beard slips; fur this long is a catch.
+// (58's peel at the arch uses it; beat 57's hall walk, where guests' cones used it, is cut: round 9, fix 76.)
 export const COSTUME = Object.freeze({ slipAfter: 3.0, furCatch: 2.5, popFor: 2.0 });
 
-// The hallway by day (hallway-room-empty-v6): the office door (its sign and the camera's flash under it), the crayon
+// The hallway by day (hallway-room-empty-v7, the office opening): the office door, the crayon
 // drawing on the photo wall (ganitor.js HALLWAY_CRAYON) and where he stands to take it.
 export const PK_HALLWAY = Object.freeze({
-  door: Object.freeze({ x0: 433, y0: 487, x1: 529, y1: 609 }),
-  sign: Object.freeze({ x0: 448, y0: 506, x1: 514, y1: 540 }),
-  under: Object.freeze({ x0: 440, y0: 600, x1: 522, y1: 609 }),
+  // (hallway v7, round 9 fix 59: the opening; the sign hangs on its closing line, the flash comes through the gap)
+  door: Object.freeze({ x0: 431, y0: 552, x1: 529, y1: 600 }),
+  sign: Object.freeze({ x0: 448, y0: 548, x1: 514, y1: 582 }),
+  under: Object.freeze({ x0: 440, y0: 588, x1: 522, y1: 598 }),
   crayon: Object.freeze({ x0: 586, y0: 110, x1: 694, y1: 194 }),
   crayonAt: Object.freeze({ x: 640, y: 340 }),
   crayonR: 70,
@@ -145,7 +126,10 @@ export const PK_BAY = Object.freeze({
   pushR: 40,
   knockAt: Object.freeze({ x: 850, y: 584 }),
   knockR: 56,
-  climbOut: Object.freeze({ x: 884, y: 584 }), // (in the bay's walking bounds: x up to 900, y up to 590)
+  climbOut: Object.freeze({ x: 884, y: 584 }),
+  // after the knock Mops steps out of the mail room by its opening (the row of crates, the low wall and he would box
+  // Squatch in at the climb-out place), to wait outside its low wall
+  mopsOut: Object.freeze([Object.freeze({ x: 742, y: 584 }), Object.freeze({ x: 742, y: 514 }), Object.freeze({ x: 700, y: 462 }), Object.freeze({ x: 622, y: 540 })]), // (in the bay's walking bounds: x up to 900, y up to 590)
   // 54: Mops waits at the mail room's opening while the robot tells him about its upgrade
   mopsWait: Object.freeze({ x: 760, y: 500 }),
   // 55: the spill: Mops stands right of the floor vent (the vent outlined), the puddle between; the robot cleans round it
@@ -199,6 +183,7 @@ export const PK_HOLD = Object.freeze({
 // The office on photo day (59) and that evening (60): the frame on the desk, the camera on its tripod, a stool, Isfred,
 // the new robot; the tape screen.
 export const PK_OFFICE = Object.freeze({
+  standY: 500, // where Isfred (x 430) and the robot (x 280) stand in the office cutscene (12-ch1-redesign.js)
   frame: Object.freeze({ x0: 846, y0: 396, x1: 884, y1: 444 }),
   isfred: Object.freeze({ x: 430, y: 520 }),
   robot: Object.freeze({ x: 280, y: 520 }),
@@ -216,7 +201,9 @@ export const PK_PACE = Object.freeze({
   rush: 170, // 55: the robot hurrying out to the spill
   newIn: 2.2, // the new robots roll down the ramp
   scan: 1.4, // the blue scan line goes in
-  claw: 1.0,
+  stroke: 1.6, // 56 (round 9, fix 79): Mops strokes his beard before he turns away to snip it
+  label: 0.9, // 53 (round 9, fix 69): his paw presses the FOR PICKUP label on
+  climbIn: 1.1, // 53 (fix 69): he climbs over the rim and down into the crate
   hold: 1.2, // a held picture (the empty plate)
   eyes: 2.4,
   clean: 2.5, // 55: the robot cleans every corner of the spill this long after he is hidden, then comes back
@@ -230,4 +217,46 @@ export const PK_PACE = Object.freeze({
   tape: 4.0, // 60: the tape plays (the goat, then the very tall goat, the beard falls)
   lid: 1.0,
   crewDown: 1.6, // 61: the crew member walks down the stairs
+});
+
+// Round 9, fixes 74 and 76 (Brian 2026-11-28: "let's move it to the vent"): after the mailbox Mops leads the robots
+// well away to the bay's far left and Squatch sneaks into the big wall vent (escape-place.js ES_BAY.ventStand); the
+// dress-up happens in the vent room (its locked picture, escape-place.js VENT_ROOM), and they leave by the big vent as
+// two goats. The vent room's floor strip is y 400 to 470 (00-core.js), the TOYS box is VENT_ROOM.toys, the desk on the
+// right. Every place is a PLACEHOLDER.
+export const PK_VENT = Object.freeze({
+  // the bay: where Mops leads the robots (they gather round him, their backs to the vent)
+  lead: Object.freeze({
+    mops: Object.freeze([Object.freeze({ x: 560, y: 560 }), Object.freeze({ x: 300, y: 580 })]),
+    bots: Object.freeze({ old0: Object.freeze({ x: 380, y: 540 }), old1: Object.freeze({ x: 400, y: 600 }), new0: Object.freeze({ x: 450, y: 570 }) }),
+  }),
+  // in the vent room: Squatch comes in by the grille, Mops after him
+  sqIn: Object.freeze({ x: 330, y: 466 }),
+  mopsIn: Object.freeze({ x: 190, y: 466 }),
+  mopsTo: Object.freeze({ x: 660, y: 464 }),
+  // the snip: Squatch left, Mops right, facing each other; the hug where Squatch steps in
+  snipSq: Object.freeze({ x: 400, y: 466 }),
+  hugSq: Object.freeze({ x: 540, y: 466 }),
+  // the TOYS box: where he stands to reach in (the horns; the Infinite Nerf, fix 80)
+  toysAt: Object.freeze({ x: 300, y: 468 }),
+  toysR: 56,
+  nerf: Object.freeze({ x: 292, y: 404, k: 0.5 }), // its grip's bottom, its size: toy-sized, sitting on the box's rim
+  // an old toy tape recorder on the TOYS box's rim, left end (Brian 2026-11-28: baby Squatch singing on it)
+  recorder: Object.freeze({ x0: 204, y0: 384, x1: 240, y1: 406 }),
+  recorderSeconds: 12.5, // sounds/baby-singing.mp3
+  // Mops's cleaning caddy on the floor in front, the spare jacket folded on top
+  caddy: Object.freeze({ x0: 448, y0: 476, x1: 524, y1: 512 }),
+  caddyAt: Object.freeze({ x: 486, y: 462 }),
+  caddyR: 56,
+  // the shiny steel panel on the back wall, right of the TOYS box, under the IDEAS board; where they stand to see in it
+  panel: Object.freeze({ x0: 352, y0: 262, x1: 470, y1: 398 }),
+  panelSq: Object.freeze({ x: 580, y: 462 }),
+  panelMops: Object.freeze({ x: 790, y: 464 }),
+  // out by the big vent's grille (left wall)
+  exitAt: Object.freeze({ x: 170, y: 466 }),
+  exitR: 40,
+  // the bay again: they come out by the big vent
+  // (Squatch first, on Mops's left, so Mops is never in his way as he walks off left toward the box)
+  outSq: Object.freeze({ x: 770, y: 330 }),
+  outMops: Object.freeze({ x: 850, y: 330 }),
 });

@@ -100,8 +100,9 @@ g.check("the story plays in order: the tape goes in, the STORMTOP NEWS card (Bri
 const bedtime = await page.evaluate(() => {
   const ss = window.__ss;
   (ss.op.bt = 1), ss.opTap();
-  for (let k = 0; k < 4; k++) ss.tick(0.05);
+  // (round 9, fix 43: first Mops puts the costume on the closet top, "No more costumes. Ever.": tests/costume-away.mjs)
   const b = window.SSQ.beat("ch1-bedtime-story");
+  for (let k = 0; k < 600 && !(b && b.debug().phase === "walk"); k++) (ss.tick(0.05), ss.op.cur && ss.op.cur.k === "bub" && (ss.op.bt || 0) > 0.6 && ((ss.op.bt = 1), ss.opTap()));
   return b ? b.debug().phase : "";
 });
 g.check("then bedtime goes on: the bedtime story starts (Squatch walks to his bed)", bedtime === "walk", bedtime);

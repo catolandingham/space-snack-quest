@@ -16,7 +16,7 @@
       Q3: "Squatch: talk with Mops at home",
       Q4: "Squatch: get the yellow copy to the mailbox",
       Q5: "Squatch: roll into a ball by the vent",
-      Q6: "Squatch: grab the pink slip",
+      Q6: "Squatch: grab the pink page",
       Q7: "Squatch: return the empty crate",
       Q8: "Squatch: put on the spare jacket",
       Q9: "Squatch: walk through the scanner",
@@ -116,7 +116,7 @@
     const CH1_OFFICE_DOOR = { x: 480, y: 286 };
     const LOCKED_ROOMS = {
       hall: "docs/locked-rooms/hall-room-empty-v2.png",
-      hallway: "docs/locked-rooms/hallway-room-empty-v6.png",
+      hallway: "docs/locked-rooms/hallway-room-empty-v7.png",
       "delivery-day": "docs/locked-rooms/delivery-room-empty-day-v3.png",
       "delivery-night": "docs/locked-rooms/delivery-room-empty-night-v3.png",
       "delivery-noship": "docs/locked-rooms/delivery-room-empty-day-noship-v3.png",

@@ -26,7 +26,7 @@ export const LUNCH_LINES = Object.freeze(
     { id: "button-give", who: "button", text: "GIVE · lunch", status: "in-game", source: DAY2 },
     { id: "mops-lunch", who: "mops", text: "My lunch! You're the best.", status: "decided", source: "walkthrough beat 26, decided (in the game today)" },
     { id: "chip-back", who: "chip", text: "Squatch: go on", status: "in-game", source: DAY2 + " (beat 37)" },
-    { id: "mops-one-snack", who: "mops", text: "...you know the rule, grab one snack.", status: "approved", source: "Brian, chat 2026-11-26" },
+    { id: "mops-one-snack", who: "mops", text: "Grab one snack. That's the rule.", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review) (was \"...you know the rule, grab one snack.\")" },
     { id: "chip-snack", who: "chip", text: "Squatch: grab one snack", status: "in-game", source: DAY2 },
     { id: "button-snack", who: "button", text: "TAKE · snack", status: "in-game", source: DAY2 },
   ].map((l) => Object.freeze(l)),

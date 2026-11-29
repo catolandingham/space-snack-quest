@@ -10,8 +10,8 @@
  *      line round it holds the painted bucket's pixels.
  *   3. Pickup morning, EAT · poster: with Mops walking up to the poster, the only bits of its line that go missing are
  *      where Mops's own pixels are drawn (no box round him cuts it).
- *   4. Pickup morning, the wipe: the goal's box is the whole crate bed at every tuft; each wipe plays (his head down)
- *      before the next, and the goal stays the crate until the last wipe has played.
+ *   (4, the crate wipe, went with the wipe step: combine fix 6, Brian 2026-11-28, "A" to "Remove the fur and cut the
+ *   wipe step too"; tests/pickup.mjs checks the note goes straight to the poster.)
  *   SSQ_PORT_OFFSET=1700 node tests/outline-drawn.mjs
  */
 import { startGame } from "./game-page.mjs";
@@ -144,39 +144,6 @@ async function pickup(step) {
   g.check("EAT · poster: its line is there with Mops far off", r.line > 200, r);
   g.check("EAT · poster: walking up to it, the line goes missing only where Mops's own pixels are drawn (no box cuts it)", r.lostOffHim <= Math.max(6, r.line * 0.01), r);
   g.check("EAT · poster: no page errors", errors.length === 0, errors);
-  await page.close();
-}
-{
-  const { page, errors } = await pickup("mop");
-  const r = await page.evaluate(() => {
-    const ss = window.__ss,
-      n = ss.op,
-      b = window.SSQ.beat("ch1-pickup") || null;
-    const P = window.SSQ.beat(window.SSQ.beatIds().find((id) => /pickup/.test(id)));
-    const st = () => P.debug().state;
-    const out = { boxes: [], steps: [], poses: [] };
-    for (let k = 0; k < 4; k++) {
-      const sp = ss.spotsNow().find((q) => q && q.id === "pk-tuft");
-      if (!sp) break;
-      out.boxes.push(sp.thing);
-      // he walks onto the tuft's place: the wipe starts there
-      Object.assign(n.mo, { x: sp.x, y: sp.y });
-      ss.tick(0.05);
-      out.poses.push(n.moPose);
-      out.steps.push(st().step);
-      // the wipe plays out (0.8 s), the goal still the crate
-      for (let i = 0; i < 10; i++) ss.tick(0.05);
-      out.steps.push(st().step);
-      for (let i = 0; i < 12; i++) ss.tick(0.05);
-    }
-    out.after = st().step;
-    return out;
-  });
-  const same = r.boxes.length === 4 && r.boxes.every((q) => JSON.stringify(q) === JSON.stringify(r.boxes[0])) && r.boxes[0].x1 - r.boxes[0].x0 > 180;
-  g.check("the wipe: the goal's box is the whole crate bed, the same at every tuft", same, r.boxes);
-  g.check("the wipe: each tuft's wipe plays (his head down, beard sweeping)", r.poses.length === 4 && r.poses.every((p) => p === "mop"), r.poses);
-  g.check("the wipe: the goal stays the crate while the last wipe plays, then moves on to the poster", r.steps.every((s) => s === "mop") && r.after === "poster", r);
-  g.check("the wipe: no page errors", errors.length === 0, errors);
   await page.close();
 }
 await g.finish("outline-drawn");

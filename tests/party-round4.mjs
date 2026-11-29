@@ -332,7 +332,7 @@ const tvDark = async (page) => (await pixels(page, { x0: after.TV.screen.x - 30,
 const atButton = (page, hex, r = 4, tol = 12) => pixels(page, { x0: after.TV.button.x - r, x1: after.TV.button.x + r, y0: after.TV.button.y - r, y1: after.TV.button.y + r }, hex, tol);
 g.check(
   "the lines are Brian's, word for word",
-  JSON.stringify(GUARD_TALK.map((l) => l[1])) === JSON.stringify(["Someone pulled the fur alarm.", "They saw someone run in here.", "Sure. I'm hiding a Wookiee in here.", "Ha! You're right. That's ridiculous.", "You coming to poker night?", "You know I don't have opposable thumbs."]) &&
+  JSON.stringify(GUARD_TALK.map((l) => l[1])) === JSON.stringify(["Someone pulled the fur alarm.", "They saw someone run in here.", "Sure. I'm hiding a big hairy guy in here.", "Ha! You're right. That's ridiculous.", "You coming to card night?", "I can't hold the cards."]) &&
     JSON.stringify(HOME_TALK.slice(-4).map((l) => l[1])) === JSON.stringify(["You never have to hide from me.", "Everyone out there has someone.", "Everyone except me.", "You have me."]),
 );
 // The talk at home after the hat (Brian 2026-11-25, "Worry comes after You have me"): his worry, flyer held up, and

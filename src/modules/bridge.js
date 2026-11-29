@@ -9,6 +9,7 @@
  * The older program must guard every use (`window.SSQ && ...`): if the module script ever fails to
  * load, the game must still run as it did.
  */
+import { createCh1Continue } from "./continue.js";
 import { drawTagStar } from "./escape-mopoff.js";
 import { outlineCanvas, OUTLINE } from "./outline.js";
 import { GOAL_TARGETS } from "./goal-targets.js";
@@ -21,6 +22,7 @@ import { bayDepthDrawn } from "./bay-depth.js";
 import { createHomeMusic } from "./home-music.js";
 import { createMorningSound } from "./morning-sound.js";
 import { MIX, buses } from "./sound-mix.js";
+import { playBabyVoice, stopBabyVoice, babyVoiceNow, babyVoicesAsked } from "./baby-voice.js";
 import { BOARD } from "./party-board-sounds.js";
 import { lastCutaway } from "./cutaway.js";
 import { SPEAKER } from "./morning.js";
@@ -32,6 +34,7 @@ import { adultPxFor, doorAdultPx } from "./room-sizes.js";
 import { showRoomScaleTable } from "./room-scale.js";
 import { mopsBeardLook } from "./mops-beard.js";
 import { mopsBeardOver, syncMopsFace, mopsFaceSnipped } from "./mops-face.js";
+import { drawSquatchJacket } from "./squatch-jacket.js";
 import { drawGanitorTag, drawHallwayCrayon, ganitorTagsDrawn, hallwayCrayonDrawn, GANITOR_TAG, CRAYON_ON_WALL } from "./ganitor.js";
 import { singingNow } from "./music-rules.js";
 import { keepInSpan, seeCue, visitNow, playSound, soundsPlayed, hushNow, hushKey, unhush } from "./music-picks.js";
@@ -40,6 +43,10 @@ import { placeBubble } from "./bubble-place.js";
 import { createSpeechVoice } from "./speech-voice.js";
 import { drawCreditsButton, creditsTap, creditsShown } from "./credits.js";
 import { nightPicture, isNightNow, nightDrawn } from "./night-look.js";
+import { officePicture } from "./escape-place.js";
+import { hallPicture } from "./hall-v3.js";
+import { keypadNear, drawOpeningKeypad } from "./office-opening.js";
+import { furryArm } from "./home-morning-art.js";
 import { snackWord } from "./snack-name.js";
 import { drawStationStamp, crateStampDrawn, setCrayonSource } from "./crate-stamp.js";
 import { setCameraSource, cameraUpFrom, cameraLayerDrawn } from "./bay-camera.js";
@@ -49,6 +56,7 @@ import { ventPullForPicture, ventPullDrawn } from "./vent-pull.js";
 import { duckHolds } from "./duck-hold.js";
 import { catchMomentSteps, drawCatchMoment, catchMomentNow } from "./catch-moment.js";
 import { setPeopleDrawers, strokeBehindPeople } from "./drawn-bounds.js";
+import { drawLockupPicture } from "./lockup-pictures.js";
 import { peopleDrawersNow, pushOut, depthItems, addDepthSource, outOfBed } from "./room-model.js";
 import { setRoomEngine, roomWaypoint, walkerSolids, freeSpot, homeDepthItems, homeDepthDrawn, physicsNow, physicsLog, clearPhysicsLog, HOME_BASELINES, afterMove } from "./room-model.js";
 
@@ -117,7 +125,7 @@ export function createBridge() {
     if (ev && ev.nightNow && ev.nightNow()) return "";
     return bed && bed.showing && bed.showing() ? "bedtime" : morning != null ? morning : cue;
   };
-  return Object.freeze({
+  const api = {
     version: 1,
     /**
      * The older program hands over, once at start, the small engine functions rebuilt beats use: the story
@@ -214,6 +222,10 @@ export function createBridge() {
     mopsBeardOver,
     /** Tests: whether the HUD's Mops face shows the snipped beard. */
     mopsFaceSnipped,
+    /** The spare jacket on Squatch, drawn as a jacket (round 9, fix 78 (c); squatch-jacket.js). */
+    squatchJacket(ctx, q, T, R, shoulderY, handX, handY) {
+      return drawSquatchJacket(ctx, q, T, R, shoulderY, handX, handY);
+    },
     drawGanitorTag(ctx, scale) {
       const drew = drawGanitorTag(ctx, scale);
       // the gold star he won in the Mop-Off stays on his tag for the rest of the chapter (escape-mopoff.js)
@@ -280,6 +292,13 @@ export function createBridge() {
       const b = buses(engine);
       return !!b && playSound(b.ctx, b.fx, name, b.ctx.currentTime + 0.05);
     },
+    /** Baby Squatch's recordings (baby-voice.js): "babble" or "singing", the music dipped under it; stop; which one plays; tests. */
+    playBaby(name) {
+      return playBabyVoice(engine, name);
+    },
+    stopBaby: stopBabyVoice,
+    babyNow: babyVoiceNow,
+    babyAsked: babyVoicesAsked,
     /** Tests: every sound pick asked for so far ({ name, at, started }). */
     soundPicksPlayed() {
       return soundsPlayed();
@@ -346,6 +365,10 @@ export function createBridge() {
      * their night look since the last call. See night-look.js.
      */
     nightPicture(id, img) {
+      // (round 9, fix 55: the office v3 proposal in place of v2, only with its switch on: escape-place.js)
+      id === "office" && (img = officePicture(img));
+      // (round 9, fix 37: the hall v3 proposal, only with its switch on: hall-v3.js)
+      id === "hall" && (img = hallPicture(img));
       return nightPicture(id, img, !!engine && isNightNow(engine.get));
     },
     nightNow() {
@@ -353,7 +376,13 @@ export function createBridge() {
     },
     nightDrawn,
     /** After the older program draws a locked picture: the pull of the vents in it (vent-pull.js; Brian 2026-11-28). */
-    ventPull: ventPullForPicture,
+    // (round 9, fix 59: the hallway v7 has no painted keypad; it shows beside the office's opening only while
+    // Squatch is near it: office-opening.js)
+    /** Day 2's cut-ins: the one close-up arm (round 9, fix 62: the home morning's PUT IN · box arm), up from below. */
+    drawPawArm(ctx, paw) {
+      furryArm(ctx, { x: paw.x, y: paw.y + 20 }, { x: paw.x + 120, y: 760 });
+    },
+    ventPull: (ctx, id, T) => (ventPullForPicture(ctx, id, T), id === "hallway" && engine && keypadNear(engine.pos("sq")) && drawOpeningKeypad(ctx)),
     /** Tests: which vents' pull was drawn (vent-pull.js). */
     ventPullDrawn,
     /**
@@ -381,6 +410,10 @@ export function createBridge() {
     },
     drawCatch(ctx) {
       drawCatchMoment(ctx, engine);
+    },
+    /** The LOCKUP card's rotating picture and saying (lockup-pictures.js, round 9). */
+    drawLockup(ctx, card, sq) {
+      return drawLockupPicture(ctx, card, sq);
     },
     /** Tests: the catch moment up now, or null. */
     catchMomentNow,
@@ -442,6 +475,17 @@ export function createBridge() {
         if (at) return at;
       }
       return null;
+    },
+    /**
+     * Whether one of the older program's room furniture boxes (00-core.js CH1_FURNITURE) is solid now: a ship-only one
+     * once the ship is in (`ship`) or the beat drawing the room has it docked; none while that beat draws another place
+     * in the room (pickup day's cargo hold is drawn in the bay's room: round 9, group B, from the coordinator's play
+     * review, "only the hold's own things are solid there").
+     */
+    roomFurniture(i, ship) {
+      const o = this.hallOwner();
+      if (o && o.ownFurnitureOnly && o.ownFurnitureOnly()) return false;
+      return !i.ship || !!ship || !!(o && o.docked && o.docked());
     },
     /** Feet nobody walks through that a rebuilt beat adds to a room the older program draws (00-core.js). */
     extraSolids(room) {
@@ -546,5 +590,7 @@ export function createBridge() {
     drawGuest(ctx, kind, x, y, adultPx, time) {
       return guests.draw(ctx, kind, x, y, adultPx, time);
     },
-  });
+  };
+  api.ch1Continue = createCh1Continue(api);
+  return Object.freeze(api);
 }

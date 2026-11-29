@@ -36,7 +36,7 @@ export const EV_HALLWAY = Object.freeze({
   robotDoorL: Object.freeze({ x: 80, y: 310 }),
   robotLane: 400,
   robotOut: Object.freeze({ x: -60, y: 310 }),
-  officeDoor: Object.freeze({ x0: 431, x1: 529, y0: 486, y1: 609 }),
+  officeDoor: Object.freeze({ x0: 431, x1: 529, y0: 552, y1: 600 }), // (hallway v7: the opening, round 9 fix 59)
 });
 
 // ---------- beat 38: the snack bar (party hall v2) ----------
@@ -225,6 +225,29 @@ export const EV_BAY = Object.freeze({
 /** R64: the night robot's look (docs/DECISIONS.md, 2026-11-11). Angles: down is +pi/2, the back wall -pi/2. */
 export const NIGHT_LOOK = Object.freeze({ down: 2, turn: 0.3, away: 4, faceDown: Math.PI / 2, faceUp: -Math.PI / 2 });
 export const NIGHT_CYCLE = NIGHT_LOOK.down + NIGHT_LOOK.turn + NIGHT_LOOK.away + NIGHT_LOOK.turn;
+/**
+ * Round 9, fix 46 (Brian 2026-11-28: "they should start coming after him as soon as he mails the form ... the talking
+ * mailbox wakes them up, and then they start moving, and that's when he has to hurry out", and "the other one ... should
+ * move to kind of block the exit to the hallway for a second. So that makes sense why he has to move toward the box").
+ * After the post: the mailbox's light flashes while it talks (`flash` a beat); the robots jolt as they wake (`jolt`);
+ * `delay` after their words the two in the mail room roll toward him (`roll`), only inside the mail room (`pen`), and
+ * stop `stop` from him; they catch him only if he walks into them (`reach`, the one capture rule). The night robot rolls
+ * along the lower lane to the exit to the hallway (`blockVia`, `block`), stays there `hold` seconds (its cone catches
+ * there), and rolls back to its post. Every number is a PLACEHOLDER for Brian.
+ */
+export const EV_CHASE = Object.freeze({
+  flash: 0.35,
+  jolt: 0.3,
+  delay: 0.4,
+  roll: 75,
+  stop: 60,
+  reach: 48,
+  pen: Object.freeze({ x0: 715, x1: 896, y0: 486, y1: 590 }),
+  blockRoll: 220,
+  blockVia: Object.freeze([Object.freeze({ x: 480, y: 440 }), Object.freeze({ x: 110, y: 440 })]),
+  block: Object.freeze({ x: 110, y: 345 }),
+  hold: 1.5,
+});
 /** Where the night robot looks at robot time `t`: { a, catch, phase }. */
 export function nightLook(t) {
   const L = NIGHT_LOOK,
@@ -297,6 +320,7 @@ export const EVENING_PACE = Object.freeze({
   hallWalk: 190,
   mopsWalk: 160,
   robotRoll: 260, // the hallway robot (BEEP BEEP)
+  robotSlowK: 0.45, // (round 9, fix 34) its speed while it rolls toward him standing: the time to see ROLL · ball
   robotWait: 2.0, // it waits just outside the hall's doorway first (its beep), the player's real moment to act
   ballIn: 0.35, // he rolls up as it comes
   ballOut: 0.4,
@@ -343,3 +367,13 @@ export const EVENING_PACE = Object.freeze({
 });
 /** Night at home: the dim (bedtime-story.js BEDTIME_NIGHT), and the evening's warm light. */
 export const EVENING_LOOK = Object.freeze({ warm: "rgba(255,170,90,1)", warmA: 0.14 });
+/**
+ * Rolled up in the aisle behind the bar, the ball breathes slowly (round 9, fix 36, Brian 2026-11-28: "it's not obvious
+ * that he's supposed to stay in the ball"): it swells a little and rises a hair, about once every 2.6 seconds.
+ * PLACEHOLDERS for Brian: the period, how much it swells, how far it rises (in hall pixels per Squatch size).
+ */
+export const AISLE_BREATH = Object.freeze({ period: 2.6, swell: 0.05, lift: 1.6 });
+export function aisleBallBob(t) {
+  const b = (1 - Math.cos(((t || 0) * 2 * Math.PI) / AISLE_BREATH.period)) / 2;
+  return { scale: 1 + AISLE_BREATH.swell * b, lift: AISLE_BREATH.lift * b, b };
+}
