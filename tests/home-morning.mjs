@@ -274,7 +274,13 @@ const run = !(registered && asleep)
           return said.filter((t) => t === L_BAG);
         })();
         const cal = lunchFar;
-        press();
+        // (fixer 2 (f), Brian 2026-11-28: the lunch wins the big button; the calendar opens with a tap on it)
+        out.buttonByWardrobe = (() => {
+          ss.drawFrame();
+          const a = ss.offerNow();
+          return a && a.spot && a.spot.verb ? a.spot.verb + " · " + a.spot.cap : "ACTION";
+        })();
+        ss.tapAt(133, 237);
         tick(0.5);
         out.calendarOpen = !!n.ch1Calendar;
         ss.drawFrame();
@@ -436,7 +442,7 @@ g.check("as he gets to the bag (not before), the bag is outlined while he says h
 g.check("the lunch line waits for NEXT", R.line2Held);
 g.check("TAKE · lunch hands over to the lunch sneak (lunch-sneak.js): the party hall, the bag in his paw", R.hall && R.hall.room === "hall" && R.hall.step === "lu-plant" && R.hall.bag === "paw" && R.hall.chip === "Squatch: take Mops his lunch in the hallway", R.hall);
 g.check("the lunch bag has MOPS written on it (Brian 2026-11-26)", (R.bagWords || []).length >= 1 && L["sign-bag"] === "MOPS", R.bagWords);
-g.check("the calendar is not a step (Brian 2026-11-26): on the lunch goal TAKE · lunch comes first (the one outlined) and LOOK · calendar is there too", JSON.stringify(R.offers) === JSON.stringify([L["button-lunch"], L["button-cal"]]) && P.lunchFar && P.lunchFar.chip === L["chip-lunch"], R.offers);
+g.check("the calendar is not a step (Brian 2026-11-26), and the goal wins the big button (Brian 2026-11-28, fixer 2 (f)): on the lunch goal TAKE · lunch is the only button, and by the wardrobe the button is not LOOK · calendar", JSON.stringify(R.offers) === JSON.stringify([L["button-lunch"]]) && R.buttonByWardrobe !== L["button-cal"] && P.lunchFar && P.lunchFar.chip === L["chip-lunch"], R.offers);
 g.check("once he has looked, the button offers only the lunch (a kid pressing it is not sent back to the calendar), and a tap on the calendar still opens it", JSON.stringify(R.offersAfterCal) === JSON.stringify([L["button-lunch"]]) && R.tapCalendar, { offers: R.offersAfterCal, tap: R.tapCalendar });
 g.check("closing the calendar goes back to the lunch goal, with control", R.afterCalendar && R.afterCalendar.step === "lunch" && R.afterCalendar.ctrl && R.afterCalendar.chip === L["chip-lunch"] && !R.afterCalendar.cur, R.afterCalendar);
 g.check("the steps came in order", JSON.stringify(R.steps) === JSON.stringify(["night", "pa", "mopsUp", "mopsOut", "wake", "rocket", "note", "hold", "think", "closet", "toCloset", "box", "lift", "closeup", "putBack", "shut", "toBag", "notice", "lunch", "calendar", "lunch", "calendar", "lunch", "done"]), R.steps);
@@ -586,7 +592,7 @@ const mid = await page.evaluate(() => {
   ss.sectionReset();
   out.closeup = after();
   open(23);
-  press();
+  ss.tapAt(133, 237); // (the calendar opens with a tap on it: fixer 2 (f))
   tick(0.4);
   out.inCalendar = !!n.ch1Calendar;
   ss.sectionReset();
@@ -597,7 +603,7 @@ g.check("↺ in the night starts the morning again from asleep, and it plays on 
 g.check("↺ during the PA or Mops leaving starts the morning again from asleep (no control)", mid.paReset.step === "night" && !mid.paReset.ctrl, mid.paReset);
 g.check("↺ during the note close-up, his Guardians line or the thought bubble: back on the rocket step, the rocket on the floor", mid.inNote && ["note", "hold", "think"].every((k) => mid[k].step === "rocket" && mid[k].ctrl && mid[k].offer === L["button-rocket"] && mid[k].gift === "floor"), { note: mid.note, hold: mid.hold, think: mid.think });
 g.check("↺ in the box close-up: back on the box step, door open, the gift in his paw", mid.inCloseUp && mid.closeup.step === "box" && mid.closeup.ctrl && mid.closeup.offer === L["button-box"] && mid.closeup.door === "open" && mid.closeup.gift === "held", mid.closeup);
-g.check("↺ in the calendar close-up: back on the lunch step by the wardrobe, LOOK · calendar offered there", mid.inCalendar && mid.calendar.step === "lunch" && mid.calendar.ctrl && mid.calendar.offer === L["button-cal"] && !mid.calendar.cur, mid.calendar);
+g.check("↺ in the calendar close-up: back on the lunch step by the wardrobe, LOOK · calendar not on the button (fixer 2 (f))", mid.inCalendar && mid.calendar.step === "lunch" && mid.calendar.ctrl && mid.calendar.offer !== L["button-cal"] && !mid.calendar.cur, mid.calendar);
 // He sees the bag from whichever side he comes, and TAKE · lunch then works where he stands (code review, 2026-11-26):
 // from the left (the wardrobe), from the right (the doorway) and from above (the back wall).
 const sides = await page.evaluate(() => {

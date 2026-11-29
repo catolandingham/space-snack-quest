@@ -14,7 +14,9 @@
  *      in the way; when none is free, rules 1 to 3 alone decide. The line never changes.
  * The older program draws the bubble and its tail (60-frame-draw.js); it asks this for the place when it knows the
  * speaker's head. Bubbles placed beside a speaker on purpose (Isfred and the band at the party, the wall speaker) keep
- * their place and only step off heads.
+ * their place unless it covers a head or a named thing (fixer 2 (b), 2026-11-28: the morning's wall speaker covered the
+ * TV). Every speaker goes through this rule: bridge.js bubbleHead gives the head of a speaker a beat draws (its
+ * speakerBox, or a head-sized box under its speakerAt point).
  */
 export const BUBBLE = Object.freeze({ gap: 16, side: 12, edge: 10, top: 20, pad: 6 });
 
@@ -69,8 +71,9 @@ function bubbleTry(box, head, others, screen, keep, clear) {
   for (const x0 of xs)
     for (const y0 of ys) {
       const p = { x: bubbleClampX(x0, w, screen), y: bubbleClampY(y0, h, screen) };
-      // (never lower than his head: a bubble below it covers the face of a speaker drawn head-forward, as Mops is)
-      free(p) && p.y + h <= head.y + head.h && (!best || gapTo(p) < gapTo(best)) && (best = p);
+      // (never lower than his head: a bubble below it covers the face of a speaker drawn head-forward, as Mops is; a
+      // bubble placed beside its speaker on purpose, a wall speaker high on the wall, may go under it: fixer 2 (b))
+      free(p) && (keep || p.y + h <= head.y + head.h) && (!best || gapTo(p) < gapTo(best)) && (best = p);
     }
   return best;
 }

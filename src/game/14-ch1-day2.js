@@ -52,9 +52,9 @@
         (n.sq.x = 400),
         (n.sq.y = 520),
         (n.ch1Hold = ""),
+        (n.ch1Morning = null), // (Day 1's morning is over: ↺ on Day 2 never plays it again; fixer 2 (a))
         (n.ch1Paper = ""),
-        (n.ch1PaperLog = []),
-        (n.ch1Zoom = null),
+        (n.ch1PaperLog = []), (n.ch1Zoom = null),
         (n.ctrl = !1));
       hmBeat() ? hmBeat().start({ awake: !!awake }) : ch1TakeLunch();
     }
@@ -129,8 +129,8 @@
         z && z.zoom >= 1 && !n.cur && n.q.length === 0 && (n.ctrl = !0));
     }
     function ch1Day2Spots() {
-      if (hmBeat() && hmBeat().active()) return hmBeat().spots();
-      for (let b of [bayBeat(), luBeat(), evBeat(), esBeat(), pkBeat()]) if (b && b.active()) return b.spots();
+      if (hmBeat() && hmBeat().active()) return window.SSQ && window.SSQ.orderSpots ? window.SSQ.orderSpots(hmBeat().spots()) : hmBeat().spots();
+      for (let b of [bayBeat(), luBeat(), evBeat(), esBeat(), pkBeat()]) if (b && b.active()) return window.SSQ && window.SSQ.orderSpots ? window.SSQ.orderSpots(b.spots()) : b.spots(); // (the ball and extras rule: bridge.js orderSpots)
       return [];
     }
     function drawSlip(x, y, color, w, h) {

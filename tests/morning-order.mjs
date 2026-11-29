@@ -443,8 +443,12 @@ g.check("the joystick does not move Squatch while he sits in bed (no hop)", !!sl
   const p = sleepy.place || {},
     b = p.b,
     k = p.box;
-  const left = b && k && b.x + b.w <= k.x0 && b.y < k.y1 && b.y + b.h > k.y0 - 40;
-  g.check("the speaker's bubble sits to the left of the speaker, level with it", !!left, p);
+  // (fixer 2 (b), 2026-11-28: level to its left the bubble covered the TV; through the one rule it sits close by the
+  // speaker, off the TV, its tail on the speaker)
+  const tv = { x0: 545, x1: 705, y0: 135, y1: 238 }, // (home-alone.js HOME_THINGS.tv)
+    offTv = b && !(b.x < tv.x1 && b.x + b.w > tv.x0 && b.y < tv.y1 && b.y + b.h > tv.y0),
+    near = b && k && Math.max(k.y0 - (b.y + b.h), b.y - k.y1, 0) <= 60 && b.x < k.x1 && b.x + b.w > k.x0 - 40;
+  g.check("the speaker's bubble sits close by the speaker, off the TV", !!(offTv && near), p);
 }
 g.check("Mops stops mopping and faces Squatch to say good morning", !!sleepy.morning && sleepy.morning.moPose === "stand" && sleepy.morning.mo[2] === -1, sleepy.morning);
 g.check("Mops faces Squatch for every line he says", A1.bad.face.length === 0, A1.bad.face);

@@ -18,21 +18,10 @@ export const PK_HOME = Object.freeze({
   noteAt: Object.freeze({ x: 330, y: 556 }),
   // the wardrobe (open) and the Guardian Box in it (home-morning-art.js MORNING_THINGS.boxIn), where he stands for it
   closet: ES_HOME.closet,
-  // the crate bed (the locked picture's crate, its posts included): the fur on it, where Mops stands to wipe each tuft
-  // with his beard (facing left), and the one long white hair left on the wood
+  // the crate bed (the locked picture's crate, its posts included), and the one long white hair left on the wood
   crate: ES_HOME.crate,
   bedBox: Object.freeze({ x0: 80, y0: 396, x1: 290, y1: 548 }),
   floorAt: Object.freeze({ x: 760, y: 600 }), // a spot of bare floor in the locked picture (the floor's colour)
-  // his shed fur on the mattress where he slept (round 9, fix 65: on the bed's top, not stuck on the crate's side)
-  tufts: Object.freeze([
-    Object.freeze({ x: 118, y: 414 }),
-    Object.freeze({ x: 166, y: 418 }),
-    Object.freeze({ x: 222, y: 412 }),
-    Object.freeze({ x: 262, y: 418 }),
-  ]),
-  tuftStand: 72, // Mops stands this far right of a tuft (his beard reaches it)
-  tuftY: 572,
-  tuftR: 30,
   hair: Object.freeze({ x: 196, y: 480 }),
   crateAt: Object.freeze({ x: 330, y: 520 }), // where Squatch stands to pack it
   // Mops's mop bucket (the locked picture's bucket: home-furniture.json "bucket")
@@ -263,6 +252,9 @@ export const PK_VENT = Object.freeze({
   panel: Object.freeze({ x0: 352, y0: 262, x1: 470, y1: 398 }),
   panelSq: Object.freeze({ x: 580, y: 462 }),
   panelMops: Object.freeze({ x: 790, y: 464 }),
+  // the two HAVE YOU SEEN? flyers pinned on the detective wall (painted in vent-room-empty-v1): bubbles keep off them
+  // (fixer 2 (b): the bleat practice's bubble sat over one)
+  flyers: Object.freeze([Object.freeze({ x0: 640, y0: 58, x1: 728, y1: 160 }), Object.freeze({ x0: 785, y0: 214, x1: 871, y1: 317 })]),
   // out by the big vent's grille (left wall)
   exitAt: Object.freeze({ x: 170, y: 466 }),
   exitR: 40,

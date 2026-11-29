@@ -116,12 +116,21 @@ export function thingTapAt(e, x, y) {
   return true;
 }
 
-/** Every frame: a tap's walk to a thing ends as soon as he is in its reach (the next tap does it). */
+/**
+ * Every frame: a tap's walk to a thing ends as soon as he is in its reach (the next tap does it). For a spot with its
+ * own circle or box, that is where its button is offered: the walk goes on until the big button shows, so the button
+ * and the next tap agree. (2026-11-28, the combine's kid-play: in the vent room he is drawn 3.65 times, so one body
+ * width is 177 px, wider than the toy box's circle (56); the walk to PICK UP · horns ended 173 px right of the box with
+ * no button showing, and the robot's next tap took the horns from there.) A tap while he stands within a body width
+ * still acts at once (thingTapAt).
+ */
 export function thingTapTick(e) {
   const w = e && e.get("walkTo");
   if (!w || !w.thingGoal || !e.spotsQ) return;
   const room = e.room(),
     s = room === w.room ? e.spotsQ().find((q) => q && q.id === w.thingGoal && q.when !== false) : null;
   if (!s) return void (w.thingGoal = "");
-  tapInReach(e, room, s, tapFeetOf(e, s)) && e.set("walkTo", null);
+  const feet = tapFeetOf(e, s),
+    there = (s.box || s.r > 0) && e.inSpot ? !!feet && e.inSpot(s) : tapInReach(e, room, s, feet);
+  there && e.set("walkTo", null);
 }

@@ -115,7 +115,7 @@ const report = await page.evaluate(async (chips) => {
     "Squatch: take the label": { es: "label", closeUp: true, look: [480, 600] },
     "Squatch: go home": [{ ev: "gohome", walk: true, x: 477, y: 555 }, { es: "tobar", walk: true, look: [480, 133] }], // (round 7, q: 133: the walk home from the office passes the snack bar)
     "Squatch: roll into a ball by the vent": { es: "ball", x: 846, y: 322, look: [800, 220] },
-    "Squatch: grab the pink slip": { es: "grab", x: 850, y: 334, look: [796, 290] },
+    "Squatch: grab the pink page": { es: "grab", x: 850, y: 334, look: [796, 290] },
     "Squatch: type the code from the pink slip": { es: "pad", closeUp: true, look: [220, 276] },
     "Squatch: return the empty crate": { es: "computer", x: 610, y: 585, look: [735, 300] },
     "Squatch: take the snacks": { es: "snacks", closeUp: true, look: [330, 400] },
@@ -135,10 +135,17 @@ const report = await page.evaluate(async (chips) => {
     "Squatch: get the horns from the toy box": { pk: "horns", thing: true },
     "Squatch: get the spare jacket from Mops's things": { pk: "jacket", thing: true },
     "Squatch: put on the spare jacket": { pk: "dress", closeUp: true },
+    // (combine fix 2: the dress-up's chip names the piece the big button puts on next)
+    "Squatch: put on the beard": { pk: "dress", closeUp: true },
+    "Squatch: put on the horns": { pk: "dress", closeUp: true },
     "Squatch: practice your bleat": { pk: "practice" },
     "Squatch: go out through the vent": { pk: "ventout", walk: true, look: [87, 360] },
     "Squatch: pick up the box": { pk: "pickbox", thing: true },
     "Squatch: walk to the scanner": { pk: "toscan", walk: true, look: [466, 310] },
+    // (fixer 2 (g): the chip follows the step with the big button; BLEAT · robot and PRESS · beard work where he
+    // stands, as the practice's bleat; "Squatch: bite the cake" is the evening's words, classified there)
+    "Squatch: bleat at the robot": { pk: "botbleat" },
+    "Squatch: press the beard back on": { pk: "peel" },
     // (round 9, fixes 81 and 83: a walk into the arch, the arch outlined; walking in starts the scan)
     "Squatch: walk through the scanner": { pk: "board", walk: true, look: [466, 360] },
     "Squatch: climb the ramp": { pk: "ramp" },
