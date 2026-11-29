@@ -33,6 +33,8 @@ import { VENT_PANELS } from "./escape-vent-art.js";
 import { OFFICE_PANELS } from "./escape-office-art.js";
 import { CROC_PANELS } from "./croc-cutaway.js";
 import { TAPE_PANELS } from "./tv-tape-art.js";
+import { drawSquatchArt } from "./squatch-art.js";
+import { drawNote, SING } from "./morning-dance.js";
 
 const INK = "#1e2430";
 const GLOW = "#ffcf33",
@@ -68,7 +70,7 @@ export const LUNCH_EAT = Object.freeze({ length: 3.8, bites: Object.freeze([0.8,
  * to tap (31a) and the homework sheet has words to read, so they wait. The Croc Boy close-up (croc-cutaway.js, P3,
  * Brian 2026-11-26) plays 2.6 s by itself: his head bops on the band's first notes.
  */
-export const AUTO = Object.freeze({ beard: [3.6, 0], homework: [3.0, 0], lunch: [LUNCH_EAT.length], croc: [2.6], tvtape: [2.4, 0], moonpie: BEDTIME_AUTO }); // (moonpie: the tourists peeking in, 2026-11-26)
+export const AUTO = Object.freeze({ beard: [3.6, 0], homework: [3.0, 0], lunch: [LUNCH_EAT.length], croc: [2.6], tvtape: [2.4, 0], moonpie: BEDTIME_AUTO, singalong: [SING.cutaway] }); // (moonpie: the tourists peeking in, 2026-11-26)
 
 /**
  * What each picture sounds like, timed to its drawing (synth.js names): `loop` seconds a loop (0: once), and
@@ -827,7 +829,56 @@ function lunchEat(ctx, t) {
   return { lunch: { sandwich: Math.max(0, 1 - bitesDone / 3), filling: "hay", bag: bagDone < 3 ? 1 - eaten : 0, chewing: chew > 0.05, bagBox: { x0: bagX - (MORNING_SIZES.bag.w * bagK) / 2, x1: bagX + (MORNING_SIZES.bag.w * bagK) / 2, y0: bagBottom - bagH, y1: bagBottom }, hoof } };
 }
 
+// ---------- the morning sing-along (Brian 2026-11-29): the two close together, swaying, music notes ----------
+// Brian: "Maybe there's even a brief cutaway after we hit sing together of them close together singing and swaying or
+// dancing or something?" No words, nothing to tap: it plays by itself for 4 s (30a) and ends with both standing upright
+// side by side (the clear last frame). Drawn only with the game's own close-up drawings: Mops as the beard close-up
+// draws him (the shapes above: body, beard, head; standing straight, not bent over a bucket), smaller, and Squatch as
+// the homework close-up draws him (squatch-art.js), arms up as the room's singing pose has them. They lean together
+// from side to side, a sway a second. The notes are the morning speaker's (morning-dance.js drawNote).
+// Not in the game's drawings, so not here: open singing mouths in the close-ups (both close-ups only smile).
+export const SINGALONG = Object.freeze({ mops: { x: 380, y: 600, scale: 6.5 }, sq: { x: 650, y: 600, scale: 6.5, line: 3.5 }, sway: 0.07, notes: 7 });
+function singalong(ctx, t, engine) {
+  const L = SINGALONG,
+    k = L.mops.scale / S,
+    sway = Math.sin(Math.PI * t) * L.sway;
+  room(ctx);
+  // Mops, from the beard close-up's own shapes: moved, made smaller, and tipped round his hooves with the sway.
+  ctx.save();
+  ctx.translate(L.mops.x, L.mops.y);
+  ctx.rotate(sway);
+  ctx.scale(k, k);
+  ctx.translate(-MOPS.x, -MOPS.y);
+  mopsBody(ctx, 0, false);
+  beard(ctx, chin(0), MOPS.y - 2 * S, Math.sin(Math.PI * t) * 6, null, 0);
+  mopsHead(ctx, 0);
+  ctx.restore();
+  // Squatch, the homework close-up's drawing, both arms up (the room's singing pose: engine Re, `singing`), swaying with him.
+  ctx.save();
+  ctx.translate(L.sq.x, L.sq.y);
+  ctx.rotate(sway);
+  ctx.translate(-L.sq.x, -L.sq.y);
+  const wave = Math.sin(Math.PI * t * 2) * 0.12;
+  drawSquatchArt(ctx, L.sq.x, L.sq.y, L.sq.scale, { line: L.sq.line, arms: [{ a: -(Math.PI - 0.6) + wave }, { a: Math.PI - 0.5 - wave }] });
+  ctx.restore();
+  // The notes rise from between them and drift up and out, fading.
+  const notes = [];
+  if (engine && engine.text)
+    for (let i = 0; i < L.notes; i++) {
+      const life = 2.2,
+        age = (t + i * (life / L.notes)) % life,
+        side = i % 2 ? 1 : -1,
+        x = 515 + side * (40 + age * 70) + Math.sin(age * 4 + i) * 12,
+        y = 300 - age * 110;
+      drawNote(engine, ctx, i, x, y, 44, Math.min(1, age * 3) * (1 - age / life));
+      notes.push({ x: Math.round(x), y: Math.round(y) });
+    }
+  return { singalong: { sway: +sway.toFixed(3), notes: notes.length, mops: { x: L.mops.x, y: L.mops.y, scale: L.mops.scale }, sq: { x: L.sq.x, y: L.sq.y, scale: L.sq.scale } } };
+}
+
 const PANELS = {
+  // the morning sing-along (morning.js, Brian 2026-11-29): the two singing close together
+  singalong: [singalong],
   // beat 26, the lunch sneak (lunch-sneak.js): Mops eats his lunch, then the bag
   lunch: [lunchEat],
   beard: [dunk, wring],

@@ -26,6 +26,7 @@ import { createHomeAlone, HOME_THINGS } from "./home-alone.js";
 import { MORNING_SOUND } from "./morning-sound.js";
 import { createMopLoop, drawWet } from "./mop-loop.js";
 import { mopsBeardLook } from "./mops-beard.js";
+import { SING, SING_TIMES, nextLyric, offerAt, squatchBop, mopsBop, spinAt, spinTurn, spinPlan, drawNote } from "./morning-dance.js";
 
 // The wooden speaker in the locked home picture v6 (x 1141 to 1191, y 210 to 263 of 1280 x 830), in game
 // positions. Nothing else types these numbers: the bubble placement asks for them through the bridge.
@@ -45,7 +46,6 @@ export const MORNING_PLACES = Object.freeze({
   talkFloor: 595, // the floor line in front of the bucket, where Squatch steps back to
 });
 const PACE = Object.freeze({ wake: 0.45, rise: 0.5, standUp: 150, shake: 0.7, leave: 160, notesEvery: 0.5, noteLife: 2.4, mop: 70, mopAtLeast: 1, wetDries: 12 });
-const NOTE_COLORS = ["#ff5fa8", "#3478f6", "#e07b00", "#2bc48a"];
 
 // Brian 31a: seconds after the beard's squirt that Mops says "Hey, stop that!" (the water has landed by then).
 const STOP_AFTER = SQUIRT.fly + 0.3;
@@ -123,21 +123,77 @@ export function createMorning(bridge) {
     const e = E();
     return [e.say("mops", line("mops-work")), e.say("mops", line("mops-stay")), e.run(leave)];
   }
+  // The song clock (home-music.js): seconds since the song started; game time when sound is off.
+  const songNow = () => bridge.homeMusic.songTime();
+  // Mops's song line has been tapped: Squatch walks over to stand beside Mops and the two bop to the music. SING ALONG
+  // and its chip wait for the first lyric to be near (Brian 2026-11-29: "wait to give the option to sing until 'I'm
+  // floating in space' lyric is about to come up").
+  function bopStarts() {
+    const e = E(),
+      mo = e.pos("mops");
+    e.set("ctrl", false);
+    e.set("ch1Chip", "");
+    e.set("sqPose", "stand");
+    e.face("mops", -1);
+    step("bop", { notes: true, phase: "walk", spot: { x: mo.x - SING.danceGap, y: SING.danceFloor }, moSpot: { x: mo.x, y: mo.y } });
+  }
+  // The kid tapped SING ALONG: Squatch's sung line comes up on the next lyric (a late tap waits for the next one), then
+  // Mops's answer, then the cutaway of the two singing close together, then they dance in the room till the chorus ends.
   function sing() {
-    const e = E();
+    const e = E(),
+      m = M() || {},
+      at = nextLyric(songNow());
     e.set("ctrl", false);
     e.set("act", null);
+    e.set("ch1Chip", "");
     e.still("sq");
     faceEachOther();
-    e.set("sqPose", "sing");
-    step("sing");
+    step("sing", { notes: true, lyric: at, early: at != null && at < SING_TIMES.sung[2], spot: m.spot || { x: e.pos("sq").x, y: e.pos("sq").y }, moSpot: m.moSpot || { x: e.pos("mops").x, y: e.pos("mops").y } });
     e.queue([
+      e.until(() => !M() || at == null || songNow() >= at - SING.lead),
+      e.run(() => (faceEachOther(), e.set("sqPose", "sing"), M() && (M().sungAt = songNow()))),
       e.say("sq", line("sq-sing"), "song"),
       e.run(() => (e.set("sqPose", "stand"), e.set("moPose", "sing"))),
       e.say("mops", line("mops-sing"), "song"),
       e.run(() => e.set("moPose", "stand")),
-      ...goodbye(),
+      // Brian: "Maybe there's even a brief cutaway after we hit sing together of them close together singing and
+      // swaying or dancing or something?" No words, nothing to tap: it plays by itself (30a).
+      ...cutawaySteps("singalong"),
+      e.run(spinStarts),
     ]);
+  }
+  // Back in the room: they go round each other till the chorus ends (the song's own bleat at 39.2 stays). If Squatch sang
+  // in the first chorus, he sings his line again on the chorus's last lyric.
+  function spinStarts() {
+    const e = E(),
+      m = M() || {},
+      last = SING_TIMES.sung[SING_TIMES.sung.length - 1],
+      now = songNow();
+    const again = !!m.early && last != null && now < last - SING.lead;
+    e.set("moPose", "stand");
+    e.moWalking(true); // (not solid while they go round each other)
+    step("spin", { notes: true, phase: "spin", from: now, ...spinPlan(now, again ? last : null), again, spot: m.spot, moSpot: m.moSpot, sungAt: m.sungAt });
+  }
+  // The spin is over (back on their spots): face each other, then the goodbye as before.
+  function spinEnds() {
+    const e = E(),
+      m = M();
+    m && m.spot && (e.place("sq", m.spot.x, m.spot.y), e.place("mops", m.moSpot.x, m.moSpot.y));
+    e.set("sqPose", "stand");
+    e.set("moPose", "stand");
+    e.moWalking(false);
+    faceEachOther();
+    step("goodbye", { notes: true, backTo: null, down: true });
+    e.queue([...goodbye()]);
+  }
+  // The second sung line, on the chorus's last lyric.
+  function singAgain() {
+    const e = E();
+    faceEachOther();
+    e.set("sqPose", "sing");
+    M() && (M().phase = "again");
+    // after it they go on round from their spots, a turn a bar
+    e.queue([e.say("sq", line("sq-sing"), "song"), e.run(() => (e.set("sqPose", "lie"), M() && Object.assign(M(), { phase: "after", ...spinPlan(songNow(), null) })))]);
   }
   function talk() {
     const e = E(),
@@ -147,6 +203,7 @@ export function createMorning(bridge) {
     e.set("ctrl", false);
     e.set("act", null);
     e.still("sq");
+    e.set("sqPose", "stand");
     // Too close to talk without standing inside Mops's drawing: Squatch steps back first (the tap started it).
     const back = Math.abs(sq.x - mo.x) < MORNING_PLACES.talkGap ? { x: mo.x + side * MORNING_PLACES.talkGap, y: Math.max(sq.y, MORNING_PLACES.talkFloor) } : null;
     back || faceEachOther();
@@ -181,6 +238,41 @@ export function createMorning(bridge) {
       e.run(() => (e.set("ch1Morning", null), e.eveningStarts())),
     ]);
   }
+  // Is Mops dancing now (the bop from Squatch's walk over to the sung bubble, and the spin)? His drawMops options, or null.
+  function mopsDance(m) {
+    const now = songNow();
+    if (m.step === "spin") return m.phase === "again" ? null : { ...mopsBop(now), sway: 0, walk: m.walk || 0 };
+    if (m.step === "bop" || m.step === "song" || (m.step === "sing" && m.sungAt == null)) return mopsBop(now);
+    return null;
+  }
+  // Squatch while he dances: the engine's own Squatch (engine.drawSquatch), stepping, lifted and tipped to the beat,
+  // drawn in the room's back-to-front list (room-model.js addDepthSource) while the room leaves him out (pose "lie").
+  function squatchDance(room, ctx) {
+    const m = live(),
+      e = E();
+    if (!m || !ctx || room !== "closet" || e.get("sqPose") !== "lie" || !["bop", "song", "sing", "spin"].includes(m.step)) return [];
+    const p = e.pos("sq"),
+      k = e.squatchScale(),
+      now = songNow(),
+      b = squatchBop(now, k),
+      spin = m.step === "spin";
+    return [
+      {
+        y: p.y,
+        d: () => {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(spin ? 0 : b.tilt);
+          ctx.translate(-p.x, -p.y);
+          e.drawSquatch(ctx, p.x, p.y - (spin ? b.lift * 0.6 : b.lift), k, { f: p.f || 1, walk: spin ? m.walk || 0 : b.walk, singing: spin });
+          ctx.restore();
+          danced = { step: m.step, x: Math.round(p.x), y: Math.round(p.y), f: p.f || 1, lift: +(spin ? b.lift * 0.6 : b.lift).toFixed(2), tilt: +(spin ? 0 : b.tilt).toFixed(3), arms: spin ? "up" : "swing", at: +now.toFixed(2) };
+        },
+      },
+    ];
+  }
+  let danced = null; // what the last frame drew of Squatch dancing (tests)
+  bridge.addDepthSource && bridge.addDepthSource(squatchDance);
   const home = createHomeAlone({ E, M, step, done: evening, sound });
   const loop = createMopLoop({ E, places: MORNING_PLACES, sound });
 
@@ -270,7 +362,9 @@ export function createMorning(bridge) {
         e.run(songStarts),
         e.until(() => !M() || (M().step !== "standup" && bridge.homeMusic.audible())),
         e.say("mops", line("mops-song")),
-        e.run(() => (step("song", { notes: true }), e.set("ch1Chip", line("chip-sing")), e.set("ctrl", true), e.chipNow())),
+        e.run(bopStarts),
+        e.until(() => !M() || (M().step === "bop" && M().phase === "bop" && songNow() >= offerAt())),
+        e.run(() => (step("song", { notes: true, spot: M() && M().spot, moSpot: M() && M().moSpot }), e.set("ch1Chip", line("chip-sing")), e.set("ctrl", true), e.chipNow())),
       ]);
     },
     /** Every frame, paused or not (animations and the music; never a new step). */
@@ -287,6 +381,9 @@ export function createMorning(bridge) {
       music.dip(!!c && c.k === "bub" && c.style === "song");
       music.load();
       loop.settle(m, dt || 0);
+      // Squatch is drawn by this file only while he dances (and by home alone while he flops on the bed): anywhere else
+      // (a ↺ back to another step) the room draws him again.
+      e.get("sqPose") === "lie" && !["bop", "song", "sing", "spin", "home"].includes(m.step) && e.set("sqPose", "stand");
       switch (m.step) {
         case "asleep":
           e.set("zzz", (e.get("zzz") || 0) + (dt || 0));
@@ -333,17 +430,51 @@ export function createMorning(bridge) {
             e.step("sq", to.x, to.y, PACE.standUp, dt || 0) && (m.down ? (e.still("sq"), faceEachOther(), (m.backTo = null)) : (m.down = true));
           }
           break;
+        case "bop":
+          // Squatch walks over to his dancing spot beside Mops, then bops there (this file draws him: pose "lie").
+          if (m.phase === "walk") {
+            e.set("sqPose", "stand");
+            if (e.step("sq", m.spot.x, m.spot.y, SING.walk, dt || 0)) (e.still("sq"), (m.phase = "bop"), faceEachOther());
+          } else e.set("sqPose", "lie");
+          break;
         case "song":
         case "sing":
           // Mops stays put and keeps facing Squatch wherever the kid walks him. (After a ↺ during his walk out
-          // the song step comes back: he is solid again.)
+          // the song step comes back: he is solid again.) Standing still, Squatch bops; walking, the room draws him.
           if (m.step === "song") {
             e.moWalking(false);
             const sq = e.pos("sq"),
               mo = e.pos("mops");
             e.face("mops", sq.x < mo.x ? -1 : 1);
-          }
+            e.set("sqPose", e.walkPhase() || e.steering() ? "stand" : "lie");
+          } else if (m.sungAt == null) e.set("sqPose", "lie");
           break;
+        case "spin": {
+          // Round each other in time with the song, till the chorus is over and they are back on their spots.
+          if (m.phase === "again") break; // his second sung line is up: they stand still for it
+          const now = songNow(),
+            last = SING_TIMES.sung[SING_TIMES.sung.length - 1],
+            turns = (t) => (isFinite(m.period) ? (t - m.ref) / m.period : 0),
+            p = spinAt(2 * Math.PI * turns(now), m.spot, m.moSpot);
+          e.place("sq", p.sq.x, p.sq.y);
+          e.place("mops", p.mo.x, p.mo.y);
+          e.face("sq", p.sqF);
+          e.face("mops", p.moF);
+          e.set("sqPose", "lie");
+          m.walk = p.walk;
+          const prev = m.last == null ? now : m.last;
+          m.last = now;
+          if (m.again && m.phase === "spin" && now >= last - SING.lead) {
+            // (the spin's turns end on this lyric: they are on their spots)
+            e.place("sq", m.spot.x, m.spot.y);
+            e.place("mops", m.moSpot.x, m.moSpot.y);
+            singAgain();
+            break;
+          }
+          const home = isFinite(m.period) ? Math.floor(turns(now)) > Math.floor(turns(prev)) : true;
+          if (!e.current() && now >= SING_TIMES.chorusEnd && now - m.from >= spinTurn() && home && !(m.again && m.phase === "spin")) spinEnds();
+          break;
+        }
         case "leave":
           e.step("mops", MORNING_PLACES.door.x, MORNING_PLACES.door.y, PACE.leave, dt || 0) && gone();
           break;
@@ -380,7 +511,7 @@ export function createMorning(bridge) {
     /** True while the morning is before its song step (the ↺ hold then restarts the morning). */
     beforeSong() {
       const m = live();
-      return !!m && ["asleep", "waking", "mopping", "mopped", "awake", "shake", "standup", "up"].includes(m.step);
+      return !!m && ["asleep", "waking", "mopping", "mopped", "awake", "shake", "standup", "up", "bop"].includes(m.step);
     },
     /** True while Squatch is home alone and free to walk about (the calendar may be looked at then). */
     homeAlone() {
@@ -404,7 +535,7 @@ export function createMorning(bridge) {
     /** How Mops's head and beard are drawn while he mops or wrings (the engine's drawMops options), or null. */
     mopsLook() {
       const m = live();
-      return (m && loop.look(m)) || mopsBeardLook();
+      return (m && loop.look(m)) || (m && E().get("moPose") === "stand" && mopsDance(m)) || mopsBeardLook();
     },
     /** True while Mops walks out (the goal chip hides). */
     leaving() {
@@ -453,10 +584,7 @@ export function createMorning(bridge) {
           const age = since - i * PACE.notesEvery;
           if (age < 0 || age > PACE.noteLife) continue;
           const k = age / PACE.noteLife;
-          ctx.save();
-          ctx.globalAlpha = Math.min(1, age * 4) * (1 - k);
-          e.text(i % 2 ? "♫" : "♪", SPEAKER.x0 - 6 - age * 46, cy - age * 40 + Math.sin(age * 5 + i) * 8, 28, NOTE_COLORS[i % NOTE_COLORS.length], "center", 900);
-          ctx.restore();
+          drawNote(e, ctx, i, SPEAKER.x0 - 6 - age * 46, cy - age * 40 + Math.sin(age * 5 + i) * 8, 28, Math.min(1, age * 4) * (1 - k));
         }
       }
     },
@@ -511,6 +639,14 @@ export function createMorning(bridge) {
         ...(m && E() ? loop.debug(m) : { loop: null, shine: null }),
         squirt: m && m.squirt ? { ...m.squirt } : null,
         beard: beardTarget(),
+        // the sing-along (2026-11-29): the song clock, the lyric a tap waits for, when the sung line came up, the spin
+        song: E() ? +songNow().toFixed(3) : -1,
+        lyric: m && m.lyric != null ? m.lyric : null,
+        sungAt: m && m.sungAt != null ? +m.sungAt.toFixed(3) : null,
+        phase: m ? m.phase || "" : "",
+        again: !!(m && m.again),
+        dance: m && E() && E().get("sqPose") === "lie" ? danced : null,
+        mopsDance: m && E() && E().get("moPose") === "stand" ? mopsDance(m) : null,
       };
     },
   };

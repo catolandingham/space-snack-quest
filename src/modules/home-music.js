@@ -54,7 +54,13 @@ export function createHomeMusic(getEngine) {
     target = 0,
     via = "",
     starts = 0,
-    playedOut = false;
+    playedOut = false,
+    // The song clock (Brian 2026-11-29, the morning sing-along): seconds since the song started, from 0 at the top of
+    // its file. While the recording plays (and its sound engine runs), the recording's own time; otherwise (sound off,
+    // blocked, not loaded yet, or the file failed) game time from the Dog Zylan tap. It follows the recording when there
+    // is one (sound turned on late starts the song from the top, so the clock goes back to 0 with it).
+    clock = 0,
+    clockOn = false;
 
   const engine = () => getEngine();
   function audio() {
@@ -130,6 +136,8 @@ export function createHomeMusic(getEngine) {
   let wantFirst = false,
     wanted = false,
     askedAt = -1;
+  // The recording's own time now, or null while it is not really playing (no recording, or its engine is not running).
+  const heardAt = () => (src && ctxUsed && ctxUsed.state === "running" ? ctxUsed.currentTime - startedAt + Math.min(HOME_MUSIC.skip, buffer ? buffer.duration - 1 : HOME_MUSIC.skip) : null);
   const length = () => (buffer ? Math.min(buffer.duration, HOME_MUSIC.loopEnd) - Math.min(HOME_MUSIC.skip, buffer.duration - 1) : 0);
   return {
     load,
@@ -140,6 +148,8 @@ export function createHomeMusic(getEngine) {
       playedOut = false;
       owning = true;
       fading = dipped = wantFirst = wanted = false;
+      clock = 0;
+      clockOn = false;
       load();
     },
     /** A new morning with its opening cards: no recording, and the room's music is free (Joe's theme may play). */
@@ -148,6 +158,8 @@ export function createHomeMusic(getEngine) {
       by = "";
       playedOut = false;
       owning = fading = dipped = wantFirst = wanted = false;
+      clock = 0;
+      clockOn = false;
     },
     /**
      * The Dog Zylan tap: the recording plays from now on, at once if sound is on. `who` names the beat playing it
@@ -163,7 +175,22 @@ export function createHomeMusic(getEngine) {
       // Sound already on: this is the first play, at full level. Off now and on later: background level.
       wantFirst = soundOn();
       askedAt = typeof performance !== "undefined" ? performance.now() : Date.now();
+      clock = 0;
+      clockOn = true;
       load();
+    },
+    /**
+     * The song clock: seconds since the song started (its file from 0), or -1 before the Dog Zylan tap. The recording's
+     * own time while it plays; game time otherwise (sound off or blocked), counted on from the same start.
+     */
+    songTime() {
+      if (!clockOn) return -1;
+      const at = heardAt();
+      return at == null ? clock : at;
+    },
+    /** For tests: moves the game-time song clock on by `sec` (only while no recording is heard; never in play). */
+    skipClock(sec) {
+      clockOn && heardAt() == null && (clock += Math.max(0, +sec || 0));
     },
     /** True once the song can be heard, or when it never will be: sound off, the file failed, or it took too long. */
     audible() {
@@ -191,6 +218,11 @@ export function createHomeMusic(getEngine) {
     },
     tick(dt) {
       if (!owning) return;
+      // the song clock: game time counts on, and keeps up with the recording while it is heard
+      if (clockOn) {
+        const at = heardAt();
+        clock = at == null ? clock + (dt || 0) : at;
+      }
       if (fading) {
         fadeLeft -= dt || 0;
         if (fadeLeft <= 0) {
@@ -218,7 +250,7 @@ export function createHomeMusic(getEngine) {
     /** For tests: what is playing and how loud it is meant to be. */
     debug() {
       const playedFor = src && ctxUsed ? ctxUsed.currentTime - startedAt : 0;
-      return { owns: owning, playing: !!src, target: src ? target : 0, gain: src ? target * HOME_MUSIC.match : 0, background: HOME_MUSIC.background, via, starts, failed, loaded: !!buffer, playedFor, once: HOME_MUSIC.once, playedOut };
+      return { songTime: clockOn ? (heardAt() == null ? clock : heardAt()) : -1, owns: owning, playing: !!src, target: src ? target : 0, gain: src ? target * HOME_MUSIC.match : 0, background: HOME_MUSIC.background, via, starts, failed, loaded: !!buffer, playedFor, once: HOME_MUSIC.once, playedOut };
     },
   };
 }

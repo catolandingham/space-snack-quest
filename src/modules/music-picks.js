@@ -70,7 +70,27 @@ export const SPANS = Object.freeze({
   // chorus's "I'm floating in space", and 105.5 after the last chorus's "It's our favorite place". Near 59 to 60 s,
   // before the goat chorus, the band thins out but the voice sings straight through ("Every night it's true"), so no
   // bleat there. Estimates to about 0.2 s; not checked by ear.
-  floatingOnce: Object.freeze({ file: "floating", from: 0, to: 110.9, words: true, once: true, bleats: Object.freeze([39.2, 105.5]) }),
+  //
+  // `sung`: the morning sing-along's lyric times (Brian 2026-11-29, morning.js): seconds into the file where the voice
+  // starts each sung "I'm floating in space" of the first two choruses. `chorusEnd`: where the last of them ("...space")
+  // has died away. Squatch's sung bubble comes up on one of these. Checked 2026-11-29 from our own word times
+  // (faster-whisper small.en and medium.en, on the full mix and on the voice alone, split out with Demucs) and the voice's
+  // own loudness (Demucs voice, 20 ms steps); the song's beat is 116 a minute (0.517 s), and every line starts one bar
+  // (4 beats) after the one before it in a pair:
+  //   line                     "I'm" starts (4 word-time runs)   voice rises   "floating" starts   final   (brief said)
+  //   1  chorus 1, first       21.80-21.84 (silence included)    22.38         22.58-22.64         22.4    22.8
+  //   2  chorus 1, second      24.52-24.60                       (no gap)      24.74-24.78         24.55   24.9
+  //   3  chorus 2, first       37.02-37.04                       (no gap)      37.16-37.20         37.05   37.5
+  //   4  chorus 2, second      39.00-39.04                       (no gap)      39.20               39.0    40.3
+  //   chorus end: "space" ends 40.72-40.74; the voice falls silent by 40.86                        40.8
+  // About 0.1 s either way (whisper's word edges; the voice of lines 2 to 4 runs straight on from the line before, so
+  // their starts are whisper's alone). Line 4 is at 39.0, not 40.3: all four runs agree, and 40.3 is not on the song's
+  // bar (lines 1 to 2 and 3 to 4 are each one bar, 2.07 s, apart). Found on the way, not changed: the bleat at 39.2 is
+  // not in a breath; it lands on line 4's "floating" (the voice sings straight through from 36.4 to 40.86).
+  // The third chorus sings the line again at about 76.2 and 78.3 (word times on the mix only); the morning does not
+  // wait that long (morning.js SING_WAIT_MOST). `bpm` and `beatAt` (the first beat, seconds): the beat Squatch and Mops
+  // bop to (the loudness rises' repeat time over 5 to 45 s, folded to find where the beats fall; 2026-11-29).
+  floatingOnce: Object.freeze({ file: "floating", from: 0, to: 110.9, words: true, once: true, bleats: Object.freeze([39.2, 105.5]), sung: Object.freeze([22.4, 24.55, 37.05, 39.0]), chorusEnd: 40.8, bpm: 116, beatAt: 0.477 }),
   carefreeOnce: Object.freeze({ file: "carefree", from: 0, to: 205, words: false, once: true }),
   morningOnce: Object.freeze({ file: "morning", from: 0, to: 153, words: false, once: true }),
   rainbowsOnce: Object.freeze({ file: "rainbows", from: 0, to: 219, words: false, once: true }),
