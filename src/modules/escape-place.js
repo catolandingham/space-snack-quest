@@ -113,7 +113,7 @@ export function keyAt(d) {
   return { x: K.key0.x + (i % 3) * K.step, y: K.key0.y + Math.floor(i / 3) * K.step };
 }
 
-// The office (office-room-empty-v2): in through the back-wall door; the computer on the desk.
+// The office (office-room-empty-v3, the same door as v2): in through the back-wall door; the computer on the desk.
 export const OFFICE = Object.freeze({
   door: Object.freeze({ x: 480, y: 300 }),
   // the walk out from the computer to the door, round the desk and the chair

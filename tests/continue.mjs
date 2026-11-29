@@ -161,9 +161,9 @@ g.check("a late save shows every part, about four across, on more than one row, 
 
 const TILE_FILES = [
   "docs/locked-rooms/home-room-empty-closed-v6.png",
-  "docs/locked-rooms/hall-room-empty-v2.png",
+  "docs/locked-rooms/hall-room-empty-v3.png",
   "docs/locked-rooms/home-room-empty-closed-v6.png",
-  "docs/locked-rooms/hall-room-empty-v2.png",
+  "docs/locked-rooms/hall-room-empty-v3.png",
   "docs/locked-rooms/delivery-room-empty-day-v3.png",
   "docs/locked-rooms/hallway-room-empty-v7.png",
   "docs/locked-rooms/vent-room-empty-v1.png",

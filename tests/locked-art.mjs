@@ -45,9 +45,9 @@ const game = readdirSync(join(root, "src/game"))
   .join("\n");
 const pixelSuite = read("tests/locked-rooms.mjs");
 const rooms = {
-  "hall-room-empty-v2.png": ["hall", 'drawLockedRoom("hall")'],
+  "hall-room-empty-v3.png": ["hall", 'drawLockedRoom("hall")'],
   "hallway-room-empty-v7.png": ["hallway", 'drawLockedRoom("hallway")', 'drawLockedRoom(n.ch1Office ? "office" : "hallway")'],
-  "office-room-empty-v2.png": ["office", 'drawLockedRoom("office")'],
+  "office-room-empty-v3.png": ["office", 'drawLockedRoom("office")'],
   "home-room-empty-closed-v6.png": ["home-closed", 'drawLockedRoom(n.wardrobe === "open" ? "home-open" : "home-closed")'],
   "home-room-empty-open-v6.png": ["home-open", 'drawLockedRoom(n.wardrobe === "open" ? "home-open" : "home-closed")'],
   "delivery-room-empty-day-v3.png": ["delivery-day", "drawLockedRoom(ch1DeliveryArt())"],
@@ -61,9 +61,7 @@ for (const [name, [id, ...draws]] of Object.entries(rooms)) {
   const pointed = game.includes('"' + path + '"') && (game.includes(id + ":") || game.includes('"' + id + '"'));
   check(id + " still points at " + name, pointed, "LOCKED_ROOMS");
   for (const draw of draws) check(id + " is still drawn (" + draw + ")", game.includes(draw));
-  // (hall and office v2 stay as the older program's base picture; the pixel suite checks their v3, below)
-  const v3 = name.replace("-v2.png", "-v3.png");
-  check("the picture test still checks " + (/^(hall|office)-room-empty-v2/.test(name) ? v3 : name), pixelSuite.includes("docs/locked-rooms/" + (/^(hall|office)-room-empty-v2/.test(name) ? v3 : name)));
+  check("the picture test still checks " + name, pixelSuite.includes("docs/locked-rooms/" + name));
 }
 
 // Brian 2026-11-29, "Yes to office and hall v3": the game uses the locked v3 pictures (v2 stays as history), with no URL switch.
