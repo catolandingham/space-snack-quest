@@ -126,7 +126,7 @@ export function drawCrate(ctx, cx, bottom, u, { words = true } = {}) {
 }
 
 // A soft shadow under something standing on the floor.
-function shadow(ctx, cx, w) {
+export function shadow(ctx, cx, w) {
   ctx.beginPath();
   ctx.ellipse(cx, BED_STORY.floor + 2, w / 2, 7, 0, 0, Math.PI * 2);
   ctx.fillStyle = "rgba(30,36,48,.15)";
@@ -153,7 +153,7 @@ function crumbs(ctx, x, y, spread, n) {
 }
 
 // Mops as the room draws him (the engine's approved drawing), on this picture, `f` 1 facing right.
-function mops(ctx, engine, x, f, opts) {
+export function mops(ctx, engine, x, f, opts) {
   const o = { f, walk: 0, mop: false, ...(opts || {}) };
   if (engine && engine.drawMopsOn) engine.drawMopsOn(ctx, x, BED_STORY.floor, MOPS_SCALE, o);
   else if (engine && engine.drawMops) engine.drawMops(x, BED_STORY.floor, MOPS_SCALE, o);
@@ -161,7 +161,7 @@ function mops(ctx, engine, x, f, opts) {
   return { head: { x: x + 17 * MOPS_SCALE * f, y: BED_STORY.floor - BED_STORY.tall * MOPS_SCALE }, mouth: { x: x + 22 * MOPS_SCALE * f, y: BED_STORY.floor - 24 * MOPS_SCALE } };
 }
 // Baby Squatch, the room's Squatch drawn small, his feet at (x, y).
-function baby(ctx, x, y, opts) {
+export function baby(ctx, x, y, opts) {
   return drawSquatchArt(ctx, x, y, BABY_SCALE, { line: 5, ...(opts || {}) });
 }
 // The arm angle (from straight down, squatch-art.js armEnds) that points his far arm from its shoulder at a point.
@@ -231,9 +231,10 @@ function memoryLook(ctx) {
   return { tint: M.tint, edge: M.edge, inset: M.inset };
 }
 
+// (shadow, mops, baby, storyPicture and BUCKET_PIC are also used by the bucket Easter egg's flashback, egg-bucket-art.js.)
 // A picture: the scene on the pale story background, then the memory look (no YEARS AGO mark: the old crate story had
 // none), then its words over it, sharp.
-function storyPicture(ctx, scene, words) {
+export function storyPicture(ctx, scene, words) {
   ctx.fillStyle = "#f1f3f6";
   ctx.fillRect(0, 0, 960, 640);
   const drew = scene() || {};
@@ -321,7 +322,7 @@ function furBall(ctx, x, y, r, t) {
   return { x0: x - r - 9, x1: x + r + 9, y0: y - r * 0.86 - 9, y1: y + r * 0.86 + 9 };
 }
 // The mop bucket picture: Mops beside his mop bucket (mop-bucket.js, the one bucket drawing), the baby curled up in it.
-const BUCKET_PIC = Object.freeze({ cx: 560, mops: 330, ball: 50, up: 16 });
+export const BUCKET_PIC = Object.freeze({ cx: 560, mops: 330, ball: 50, up: 16 });
 function bucketScene(ctx, engine, t) {
   const B = BUCKET_PIC;
   shadow(ctx, B.cx, MOP_BUCKET.wTop + 10);

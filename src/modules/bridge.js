@@ -378,10 +378,6 @@ export function createBridge() {
     drawHomeBucket(ctx, front) {
       return drawHomeMopBucket(ctx, front, !!engine && isNightNow(engine.get));
     },
-    /** The home bucket's body and rim alone, over something sitting in it (egg-bucket.js: Squatch's ball in the bucket). */
-    drawHomeBucketBody(ctx) {
-      return drawHomeMopBucket(ctx, true, !!engine && isNightNow(engine.get), true);
-    },
     /** Tests: where the home bucket was last drawn. */
     homeBucketDrawn: lastHomeMopBucket,
     /** The full-screen cutaway (tests read what its last frame drew). See cutaway.js. */

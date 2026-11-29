@@ -123,7 +123,7 @@ export const HOME_BUCKET = Object.freeze({
 });
 const homeImg = typeof Image !== "undefined" ? Object.assign(new Image(), { src: HOME_BUCKET.picture }) : null;
 let lastHome = null;
-// The bucket's wiggle (egg-bucket.js, an Easter egg): how far it is shifted and tipped about its feet. None by default.
+// The bucket's wobble (egg-bucket.js, an Easter egg: a tap on it): how far it is shifted and tipped about its feet. None by default.
 let wiggle = { dx: 0, rot: 0 };
 /** Sets the home bucket's wiggle (game pixels across, radians about its foot); 0, 0 puts it still. */
 export function setHomeBucketWiggle(dx, rot) {
@@ -133,10 +133,9 @@ export function setHomeBucketWiggle(dx, rot) {
  * Draws the bucket in the home room on `ctx`: the floor over the painted bucket, then this bucket with its water.
  * `front`: only the bucket, again, over Squatch standing behind it (the floor is not painted again over him). `night`:
  * the story is at night (bridge.js passes it): the room's night look (night-look.js).
- * `bodyOnly`: with `front`, the bucket's body and rim without its handle (over something sitting inside it).
  * Returns its box, or null while the picture has not loaded (the painted bucket then shows, as before).
  */
-export function drawHomeMopBucket(ctx, front = false, night = false, bodyOnly = false) {
+export function drawHomeMopBucket(ctx, front = false, night = false) {
   const H = HOME_BUCKET,
     C = H.cover;
   if (!homeImg || !homeImg.complete || !homeImg.naturalWidth) return (lastHome = null);
@@ -148,8 +147,7 @@ export function drawHomeMopBucket(ctx, front = false, night = false, bodyOnly = 
   const b = drawUnderNightTint(ctx, night, (ctx) => {
       ctx.save();
       wiggle.dx || wiggle.rot ? (ctx.translate(H.cx + wiggle.dx, H.floor), ctx.rotate(wiggle.rot), ctx.translate(-H.cx, -H.floor)) : 0;
-      // (bodyOnly: the front of the bucket alone, without the handle behind it: over something sitting in the bucket, egg-bucket.js)
-      bodyOnly || drawMopBucketBack(ctx, H.cx, H.floor, H.k);
+      drawMopBucketBack(ctx, H.cx, H.floor, H.k);
       const box = drawMopBucketFront(ctx, H.cx, H.floor, H.k, { water: true });
       ctx.restore();
       return box;
