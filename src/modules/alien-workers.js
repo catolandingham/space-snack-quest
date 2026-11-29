@@ -4,11 +4,14 @@
  * the robots replace in the loading bay (beat 30). They stay out of the party (Brian 2026-11-28).
  *   Dot  a green alien with one big eye and two antennae (Dot's voice is the women's voice, speech-voice.js)
  *   Bob  the tall thin blue one, two antennae (the deep voice)
- *   Lou  the round orange one, two antennae (his fuzzy hat sits on his round head, loading-bay-art.js drawFuzzyHat)
+ *   Lou  the round orange one, two antennae (his brown furry trapper hat sits on his round head, loading-bay-art.js drawFuzzyHat)
+ * Brian 2026-11-29, "Yes": Dot's and Bob's drawings are approved, with the line "Dot. Bob. Lou." Lou's drawing is approved
+ * with the new hat as his pick: a brown furry trapper hat with ear flaps (the white fuzzy band read like the robot behind
+ * him; loading-bay-art.js drawFuzzyHat, FUZZY_HAT).
  * The photos do not say which is which and nothing in the code did; this pairing is the builder's (pending Brian's yes).
  *
  * Drawn in the game's own way (the approved guests, docs/approved-art/guests/): flat fills, one thick dark ink outline,
- * a small white shine on the eyes. PENDING Brian's yes on the look.
+ * a small white shine on the eyes. Approved by Brian 2026-11-29 ("Yes"; Lou with his trapper hat).
  *
  * Each draws standing with feet at (x, y), `px` tall to the top of the head (antennae above that), so a worker is as
  * tall as a grown-up where `px` is the room's grown-up height. The art is drawn in units where the head top is 100.

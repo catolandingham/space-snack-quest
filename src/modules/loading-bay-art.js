@@ -6,6 +6,7 @@
  */
 import { ROBOT_SIZE } from "./loading-bay-place.js";
 import { highlightBox } from "./outline.js";
+import { drawNamedGlow } from "./named-glow.js";
 import { drawPenDigits } from "./pen-digits.js";
 import { drawStationStamp } from "./crate-stamp.js";
 import { drawArchGlow } from "./arch-glow.js";
@@ -247,13 +248,24 @@ export function drawFormCloseUp(ctx, box, { sign = 0, code = 0, codeText = "", p
   }
   // below it: ORDER MORE ROBOTS and its box (drawn, empty), outlined when it matters
   const boxAt = { x0: X(S.x0 + 40), y0: Y(300 - 10 * f), x1: X(S.x0 + 92), y1: Y(352 - 10 * f) };
+  // while the robot's "Tick the box to order more robots." is up, the box gets the soft white glow for named things, not
+  // the yellow outline: nobody can tick it in the bay (Brian 2026-11-29, his pick "A"; yellow means only "go here and
+  // act"; the player ticks it on night one with MARK · box, evening.js)
+  // (the paper is white, so a pale grey patch under the glow lets it read)
+  if (pulse > 0) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(boxAt.x0 - 14 * k, boxAt.y0 - 14 * k, boxAt.x1 - boxAt.x0 + 28 * k, boxAt.y1 - boxAt.y0 + 28 * k, 14 * k);
+    ctx.fillStyle = "#bfb9a8";
+    ctx.fill();
+    ctx.restore();
+  }
+  pulse > 0 && drawNamedGlow(ctx, { x0: boxAt.x0 - 8 * k, y0: boxAt.y0 - 8 * k, x1: boxAt.x1 + 8 * k, y1: boxAt.y1 + 8 * k }, t, 0, k);
   ctx.lineWidth = 5 * k;
   ctx.strokeStyle = BAY_INK;
   ctx.fillStyle = "#fffdf8";
   ctx.fillRect(boxAt.x0, boxAt.y0, boxAt.x1 - boxAt.x0, boxAt.y1 - boxAt.y0);
   ctx.strokeRect(boxAt.x0, boxAt.y0, boxAt.x1 - boxAt.x0, boxAt.y1 - boxAt.y0);
-  // when it matters, the game's one highlight round the box: the dashed gold outline, no glow (Brian 2026-11-26)
-  pulse > 0 && drawDashedOutline(ctx, { x0: boxAt.x0 - 8 * k, y0: boxAt.y0 - 8 * k, x1: boxAt.x1 + 8 * k, y1: boxAt.y1 + 8 * k }, t);
   const wordsAt = { x: X(S.x0 + 106), y: Y(326 - 10 * f), size: Math.round(32 * k) };
   ctx.font = `900 ${wordsAt.size}px sans-serif`;
   ctx.textAlign = "left";
@@ -504,24 +516,69 @@ export function drawTool(ctx, kind, x, y, flip = false, k = 1) {
   }
   ctx.restore();
 }
-/** Lou's fuzzy winter hat, on his head at (x, y) or on the floor. */
+/**
+ * Lou's hat: a brown furry trapper hat with ear flaps (Brian 2026-11-29: the white fuzzy band read like the robot
+ * underneath him; he picked a brown furry trapper hat with ear flaps that still reads as fur, so the arch's "FUR. STOP."
+ * and Lou's "It's a HAT." work). Brown, clearly not white, with short dark and light fur strands on the crown, the
+ * brim and the flaps. On his head at (x, y) (the top of the head, the crown's base) or on the floor.
+ */
+export const FUZZY_HAT = Object.freeze({ fur: "#7b4b2a", furLight: "#a8764b", furDark: "#4f2d17", strands: 22 });
 export function drawFuzzyHat(ctx, x, y, k = 1) {
+  const H = FUZZY_HAT;
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(k, k);
-  ctx.fillStyle = "#c0504d";
-  ctx.beginPath();
-  ctx.ellipse(0, 0, 11, 7, 0, Math.PI, 0);
-  ctx.fill();
-  ctx.fillStyle = "#f3e6d0";
-  for (let i = -10; i <= 10; i += 4) {
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  // the two ear flaps, hanging down beside his head
+  for (const s of [-1, 1]) {
     ctx.beginPath();
-    ctx.arc(i, 0, 2.6, 0, Math.PI * 2);
+    ctx.moveTo(s * 9, -1);
+    ctx.lineTo(s * 14, 2);
+    ctx.quadraticCurveTo(s * 16.5, 12, s * 12.5, 15);
+    ctx.quadraticCurveTo(s * 9.5, 16.5, s * 8, 12);
+    ctx.closePath();
+    ctx.fillStyle = H.fur;
     ctx.fill();
+    ctx.strokeStyle = BAY_INK;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+  }
+  // the crown
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 11.5, 8, 0, Math.PI, 0);
+  ctx.closePath();
+  ctx.fillStyle = H.fur;
+  ctx.fill();
+  ctx.stroke();
+  // the furry brim: a row of fur tufts
+  ctx.fillStyle = H.furLight;
+  for (let i = -11; i <= 11; i += 3.7) {
+    ctx.beginPath();
+    ctx.arc(i, 0.5, 2.9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
   }
   ctx.beginPath();
-  ctx.arc(0, -8, 4, 0, Math.PI * 2);
+  ctx.rect(-11, -2.6, 22, 3.6);
   ctx.fill();
+  // fur strands: short flicks on the crown, along the brim and down the flaps
+  const strands = [];
+  for (let i = 0; i < 9; i++) {
+    const a = Math.PI * (1.06 + (i / 8) * 0.88);
+    strands.push([Math.cos(a) * 8.5, Math.sin(a) * 5.5 - 0.5, Math.cos(a) * 12.2, Math.sin(a) * 8.6 - 0.5]);
+  }
+  for (const s of [-1, 1]) for (let j = 0; j < 4; j++) strands.push([s * (10 + (j % 2) * 3), 4 + j * 3, s * (12.8 + (j % 2) * 3), 5 + j * 3.2]);
+  for (let i = -9; i <= 9; i += 4.5) strands.push([i, -2, i + 1, -3.9]);
+  ctx.lineWidth = 0.7;
+  ctx.strokeStyle = H.furDark;
+  ctx.beginPath();
+  strands.forEach(([x0, y0, x1, y1], i) => i % 2 === 0 && (ctx.moveTo(x0, y0), ctx.lineTo(x1, y1)));
+  ctx.stroke();
+  ctx.strokeStyle = H.furLight;
+  ctx.beginPath();
+  strands.forEach(([x0, y0, x1, y1], i) => i % 2 === 1 && (ctx.moveTo(x0, y0), ctx.lineTo(x1, y1)));
+  ctx.stroke();
   ctx.restore();
 }
 /** The scanner arch refusing fur: its field flashes red and a red bar drops across it (`k` 0 to 1). */

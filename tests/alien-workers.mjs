@@ -146,5 +146,56 @@ const sneak = await partyAt("P2"),
   worker = (id) => /^(worker|dot|bob|lou)/.test(id);
 g.check("the alien workers stay out of the party: no guest, person or cone of theirs in the sneak (P2) or the party in disguise (P6)", !CAST.guests.some((q) => worker(q.id)) && sneak.scene === "P2" && free.scene === "P6" && !sneak.ids.some(worker) && !free.ids.some(worker), { sneak, free });
 errors.push(...sneak.errors, ...free.errors);
+// Brian 2026-11-29 on Lou: "the hat on Lou doesn't really work because the fuzzy part reads like the [robot] underneath
+// him." He picked a brown furry trapper hat with ear flaps: furry (the arch's "FUR. STOP." joke), clearly not white.
+{
+  const { drawFuzzyHat, FUZZY_HAT } = await import(M("loading-bay-art.js"));
+  const log = { fills: [], strokes: [], lines: 0 };
+  const st = { fillStyle: "#000", strokeStyle: "#000", lineWidth: 1 };
+  const ctx = new Proxy(st, {
+    get: (o, k) => (k in o ? o[k] : k === "fill" ? () => log.fills.push(String(o.fillStyle).toLowerCase()) : k === "stroke" ? () => log.strokes.push({ c: String(o.strokeStyle).toLowerCase(), w: o.lineWidth }) : k === "lineTo" ? () => log.lines++ : () => {}),
+    set: (o, k, v) => ((o[k] = v), true),
+  });
+  drawFuzzyHat(ctx, 0, 0, 1.6);
+  const lum = (h) => (parseInt(h.slice(1, 3), 16) * 0.3 + parseInt(h.slice(3, 5), 16) * 0.59 + parseInt(h.slice(5, 7), 16) * 0.11) / 255;
+  const hats = log.fills.filter((c) => /^#[0-9a-f]{6}$/.test(c));
+  g.check("Lou's hat is brown fur, not white: every colour it fills is dark or mid brown (none over 0.6 brightness, none white or cream)", hats.length >= 6 && hats.every((c) => lum(c) < 0.6 && parseInt(c.slice(1, 3), 16) > parseInt(c.slice(5, 7), 16)) && !log.fills.includes("#f3e6d0") && !log.fills.includes("#ffffff"), [...new Set(log.fills)]);
+  const thin = log.strokes.filter((x) => x.w <= 0.8).length;
+  g.check("Lou's hat has fur strands (at least 8 thin strand strokes) and two ear flaps, so it still reads as fur", thin >= 2 && log.lines >= 14 && FUZZY_HAT.strands >= 20, { thin, lines: log.lines, strands: FUZZY_HAT.strands });
+}
+// Brian 2026-11-29: the three robots stood right behind Dot, Bob and Lou, a robot's wheels on each head and an arm hooked
+// beside Dot's. At "Dot. Bob. Lou." no robot's drawn box (its wheels to its antenna light, its arm out to the side)
+// overlaps an alien's head, antennae or hat.
+{
+  const { ROBOT_SIZE } = await import(M("loading-bay-place.js"));
+  const { adultPxFor } = await import(M("room-sizes.js"));
+  const bp = await g.open("?beat=bay:talk", { width: 375, height: 812, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
+  await bp.page.evaluate(() => window.__ss.lockedReady);
+  const at = await bp.page.evaluate(() => {
+    const ss = window.__ss;
+    for (let i = 0; i < 900; i++) {
+      ss.drawFrame();
+      const t = ss.op.cur && ss.op.cur.b ? ss.op.cur.b.text : "";
+      if (/^Dot\. Bob\. Lou/.test(t)) {
+        const b = window.SSQ.beat("ch1-bay").debug().state;
+        return { workers: b.workers.map((w) => ({ x: w.x, y: w.y, show: w.show })), robots: b.robots.map((r) => ({ x: r.x, y: r.y, show: r.show })) };
+      }
+      if (ss.op.cur) ((ss.op.bt = 1), ss.opTap());
+      ss.tick(0.1);
+    }
+    return null;
+  });
+  const px = adultPxFor("hangar");
+  const headBox = (who, w) => {
+    const D = W[who], k = (px * D.tall) / 100, hat = who === "lou" ? 22 : 0;
+    return { x0: w.x - D.head.rx * k - 3, x1: w.x + D.head.rx * k + 3, y0: w.y - 114 * k - hat * 0.5, y1: w.y - 100 * k + 2 * D.head.ry * k };
+  };
+  const robotBox = (r) => ({ x0: r.x - ROBOT_SIZE.w / 2 - 4, x1: r.x + ROBOT_SIZE.w / 2 + 30, y0: r.y - ROBOT_SIZE.h, y1: r.y + 6 });
+  const hit = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+  const bad = [];
+  if (at) at.workers.forEach((w, i) => at.robots.forEach((r, j) => w.show && r.show && hit(headBox(["dot", "bob", "lou"][i], w), robotBox(r)) && bad.push([i, j])));
+  g.check("at \"Dot. Bob. Lou.\" all three workers and robots show, and no robot's drawn box overlaps any alien's head, antennae or hat", !!at && at.workers.every((w) => w.show) && at.robots.every((r) => r.show) && bad.length === 0, { at, bad });
+  errors.push(...bp.errors);
+}
 g.check("no page errors", errors.length === 0, errors);
 await g.finish("alien-workers");

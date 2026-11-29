@@ -26,9 +26,9 @@
 | 622–647 | ## Day 1 stand-ins, pending |
 | 648–660 | ## Round 9, fixes 42 and 45 (Brian 2026-11-28, Snack Quest Chat), all approved |
 | 661–690 | ## Round 9, Group B: pickup day and the vent room (Brian 2026-11-28, Snack Quest Chat) |
-| 691–725 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
-| 726–758 | ## Round 9 line review: the changes you approved (Brian 2026-11-28, Snack Quest Chat: "All as suggested") |
-| 759–777 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
+| 691–724 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
+| 725–757 | ## Round 9 line review: the changes you approved (Brian 2026-11-28, Snack Quest Chat: "All as suggested") |
+| 758–776 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
 <!-- /section-index -->
 # Chapter 1 lines for Brian
 
@@ -66,7 +66,7 @@ Every word is in `src/modules/loading-bay-lines.js`, word for word from the stor
 | Squatch (whisper) | Fur in the vents... that was me. | Beat 30 (NEW) | Pending |
 | Isfred Bar Neshuman | And a camera. Just in case. | Beat 30 (round 7, r6 7:46: a robot puts it up, upper right by the speaker; q 123) | Pending |
 | Isfred Bar Neshuman | I never watch the tapes. Unless something goes wrong. | Beat 30 (round 7, r6 7:46; q 123) | Pending |
-| Isfred | Dot. Bob. Lou. | Beat 30 (NEW) | Pending |
+| Isfred | Dot. Bob. Lou. | Beat 30 (NEW); Brian 2026-11-29: "Yes" (to the drawings of Dot and Bob and to this line) | Approved |
 | Isfred | Thank you for thirty years. | Beat 30 (NEW) | Pending |
 | Isfred | The robots will take it from here. | Beat 30 (NEW) | Pending |
 | Dot | Thirty years. Replaced by a toaster. | Beat 30 (NEW) | Pending |

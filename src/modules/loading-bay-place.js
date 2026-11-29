@@ -58,12 +58,13 @@ export const BAY_SPOTS = Object.freeze({
   // 31 (round 9, fix 79 b): a tourist with a camera stands behind Isfred to snap the beard. A PLACEHOLDER.
   tourist: Object.freeze({ x: 440, y: 432 }),
   // the three workers (the first one in furthest in)
-  // the three workers stand in front of the three robots (each hands his tool to the robot above him)
-  workers: Object.freeze([Object.freeze({ x: 520, y: 544, name: "Dot" }), Object.freeze({ x: 580, y: 544, name: "Bob" }), Object.freeze({ x: 640, y: 544, name: "Lou" })]),
+  // the three workers stand in front of the three robots (each hands his tool to the robot above him), 100 px in front of
+  // them so no robot touches an antenna or a head (Brian 2026-11-29: a robot's wheels sat on each head, an arm hooked by Dot's)
+  workers: Object.freeze([Object.freeze({ x: 520, y: 574, name: "Dot" }), Object.freeze({ x: 580, y: 574, name: "Bob" }), Object.freeze({ x: 640, y: 574, name: "Lou" })]),
   // in from the doorway they go behind Mops, then down and along the front of the room, then up to their places
-  workerWay: Object.freeze([Object.freeze({ x: 330, y: 436 }), Object.freeze({ x: 330, y: 588 })]),
+  workerWay: Object.freeze([Object.freeze({ x: 330, y: 436 }), Object.freeze({ x: 330, y: 608 })]),
   // the robots wait in a row right of the ramp's foot
-  robots: Object.freeze([Object.freeze({ x: 520, y: 472 }), Object.freeze({ x: 580, y: 472 }), Object.freeze({ x: 640, y: 472 })]),
+    robots: Object.freeze([Object.freeze({ x: 520, y: 472 }), Object.freeze({ x: 580, y: 472 }), Object.freeze({ x: 640, y: 472 })]),
   // the new crates come down to here (in front of the mail room); the little tagged box is left at the ramp's foot; last
   // week's empty crate waits right of the scanner until it goes up the ramp
   crates: Object.freeze({ x: 180, y: 592 }),
