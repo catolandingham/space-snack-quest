@@ -105,9 +105,16 @@ const g = await startGame({ port: 9474, name: "party-showing7" });
   g.check("0:05 everyone else's bubble keeps a pointed tail", run.bubbles.filter((q) => q.who !== "sq").every((q) => q.tail.kind === "speech"), run.bubbles.map((q) => [q.who, q.tail && q.tail.kind]));
   // 0:05 voices
   const spoken = run.bubbles.filter((q) => q.who === "official").length;
-  g.check("0:05 each of Isfred's lines has its voice", run.voices.filter((v) => v.who === "official").length === spoken && spoken === 3, run.voices);
+  // (fixer 2 (l), 2026-11-28: Brian's line review split three of Isfred's lines into two bubbles each, isfred-hello-2 and
+  // the rest; each bubble, first half and second, has its own voice: five here, not three)
+  g.check("0:05 each of Isfred's lines has its voice (the split lines' second bubbles too)", run.voices.filter((v) => v.who === "official").length === spoken && spoken === 5, { spoken, voices: run.voices });
   g.check("0:05 no voice under the sung line or Squatch's thoughts", !run.voices.some((v) => v.who === "band" || v.who === "sq"), run.voices);
-  g.check("0:05 a longer line's voice lasts longer (\"Let's give a big hello...\" against \"And now...\")", run.voices.length === 3 && run.voices[0].len > run.voices[2].len, run.voices);
+  {
+    const o = run.voices.filter((v) => v.who === "official"),
+      most = o.reduce((a, v) => (v.n > a.n ? v : a), o[0] || { n: 0, len: 0 }),
+      least = o.reduce((a, v) => (v.n < a.n ? v : a), o[0] || { n: 0, len: 0 });
+    g.check("0:05 a longer line's voice lasts longer (the most syllables against the fewest)", o.length === 5 && most.n > least.n && most.len > least.len, run.voices);
+  }
   // the voice is Brian's pick of 2026-11-26: recorded syllables (sounds/voices/), loaded once sound is on
   await page.evaluate(() => ((window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 16)), window.SSQ.bubbleSound({ who: "official", text: "Welcome, everybody, welcome!", style: "say" }, "voice-test")));
   await sleep(1500);
