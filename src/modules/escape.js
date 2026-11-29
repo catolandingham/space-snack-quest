@@ -1879,7 +1879,8 @@ export function createEscape(bridge) {
         m = OFFICE.monitor,
         sp = spots().find((q) => q.id === "es-computer"),
         s = e.pos("sq");
-      if (sp && x > m.x0 - 16 && x < m.x1 + 16 && y > m.y0 - 16 && y < m.y1 + 16) {
+      // (a finger a little off still counts, but not as far as the poster on the wall beside it: kid-play, 2026-11-28)
+      if (sp && x > m.x0 - 6 && x < m.x1 + 6 && y > m.y0 - 6 && y < m.y1 + 6) {
         if (Math.hypot(s.x - sp.x, s.y - sp.y) < sp.r) return (sp.f(), true);
         const walk = { x: sp.x, y: sp.y, room: "office", lx: s.x, ly: s.y, lt: e.time(), at: e.time() },
           path = findPath(s, walk, e.roomBounds(), e.roomSolids());

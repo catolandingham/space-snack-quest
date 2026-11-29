@@ -9,14 +9,15 @@
  * guard steps up from behind Squatch, drawn here.
  * The moment ends itself once the story queue no longer shows it (a restart, the chapter reset).
  */
-import { drawPerson, LOOKS, rr, oval } from "./party-art.js";
+import { drawPerson, LOOKS } from "./party-art.js";
+import { setCatchReach } from "./catch-reach.js";
 import { adultPxFor } from "./room-sizes.js";
 import { ROOM_SCALE } from "./room-scale.js";
 
 // PLACEHOLDERS for Brian: how long the moment lasts, how long the step up takes, and how far beside Squatch the
 // catcher stops (in his own heights).
-// `edge`: the nearest he stops to the picture's side, in his own heights.
-export const CATCH_MOMENT = Object.freeze({ secs: 1.2, stepIn: 0.35, beside: 0.5, edge: 0.75 });
+// `edge`: the nearest he stops to the picture's side, in his own heights. (beside 0.3 since the art audit: his own arm reaches)
+export const CATCH_MOMENT = Object.freeze({ secs: 1.2, stepIn: 0.35, beside: 0.3, edge: 0.75 });
 // every room picture is drawn 960 wide
 const PICTURE_W = 960;
 const CATCH_ID = "catch";
@@ -57,11 +58,11 @@ function beginMoment(E, findCatcher) {
   // onto Mops
   const fits = (k) => {
     const x = sq.x + k * who.tall * CATCH_MOMENT.beside,
-      mo = E.pos && E.pos("mops");
+      mo = E.pos && !(E.get && E.get("moPose") === "hidden") ? E.pos("mops") : null;
     return x > who.tall * CATCH_MOMENT.edge && x < PICTURE_W - who.tall * CATCH_MOMENT.edge && !(mo && Math.abs(mo.x - x) < who.tall * 0.4 && Math.abs(mo.y - sq.y) < who.tall * 0.4);
   };
   !fits(side) && fits(-side) && (side = -side);
-  return { t: 0, sq: { x: sq.x, y: sq.y }, scale: ROOM_SCALE[room] || 3, who, from: { x: who.obj.x, y: who.obj.y }, to: { x: sq.x + side * who.tall * CATCH_MOMENT.beside, y: sq.y + 1 }, side };
+  return { t: 0, sq: { x: sq.x, y: sq.y, f: sq.f || 1 }, scale: ROOM_SCALE[room] || 3, who, from: { x: who.obj.x, y: who.obj.y }, to: { x: sq.x + side * who.tall * CATCH_MOMENT.beside, y: sq.y + 1 }, side };
 }
 
 function stepUp(m) {
@@ -77,48 +78,40 @@ function stepUp(m) {
 export function drawCatchMoment(ctx, E) {
   const cur = E && E.current && E.current();
   if (!cur || cur.id !== CATCH_ID) moment = null;
-  if (!moment) return;
+  if (!moment) return void setCatchReach(null);
   const m = moment,
     g = m.who.obj,
     k = m.who.tall / 100,
     s = m.scale,
     f = -m.side; // the way the catcher faces (toward Squatch)
+  // One of his own arms reaches to Squatch's near shoulder (the other holds his flashlight), drawn by his own drawing
+  // (round 9 art audit, D1: a third arm was drawn over his body). In his own units: the far shoulder at (-17.5, -68).
+  const reach = Math.max(0, Math.min(1, (m.t - CATCH_MOMENT.stepIn * 0.6) / 0.2)),
+    hx = m.sq.x + m.side * (SQ_HEAD.half - 3) * s,
+    hy = m.sq.y + SQ_HEAD.shoulder * s,
+    lx = ((hx - g.x) / k) * (f < 0 ? -1 : 1) + 17.5,
+    ly = (hy - g.y) / k + 68,
+    want = Math.atan2(-lx, ly),
+    arm = reach > 0 ? { a: want * reach, len: 30 + (Math.min(48, Math.hypot(lx, ly)) - 30) * reach } : null;
+  // (a guard a beat draws itself gets the same arm through catch-reach.js; this frame's drawing of him comes after)
+  setCatchReach(g, arm);
+  // (tests: where his hand is, and where it reaches for)
+  const fs = f < 0 ? -1 : 1;
+  m.hand = arm ? { x: g.x + (-17.5 * fs - Math.sin(arm.a) * arm.len * fs) * k, y: g.y + (-68 + Math.cos(arm.a) * arm.len) * k, tx: hx, ty: hy, reach } : null;
   m.who.own && drawPerson(ctx, g.x, g.y, m.who.tall, LOOKS.guard, f, 0);
-  // the hand: from his far shoulder, out and onto Squatch's near shoulder once he is beside him
-  const reach = Math.max(0, Math.min(1, (m.t - CATCH_MOMENT.stepIn * 0.6) / 0.2));
-  if (reach > 0) {
-    const sx = g.x + f * 10 * k,
-      sy = g.y - 66 * k,
-      hx = m.sq.x + m.side * (SQ_HEAD.half - 3) * s,
-      hy = m.sq.y + SQ_HEAD.shoulder * s,
-      ex = sx + (hx - sx) * reach,
-      ey = sy + (hy - sy) * reach;
+  // Squatch startled: his own wide-eyed face (his drawing's "wide" eyes), his head drawn again over itself
+  if (E.drawSquatch) {
     ctx.save();
-    ctx.lineCap = "round";
-    ctx.strokeStyle = "#1e2430";
-    ctx.lineWidth = 9 * k + 2;
     ctx.beginPath();
-    ctx.moveTo(sx, sy);
-    ctx.lineTo(ex, ey);
-    ctx.stroke();
-    ctx.strokeStyle = LOOKS.guard.shirt;
-    ctx.lineWidth = 9 * k;
-    ctx.stroke();
+    ctx.arc(m.sq.x, m.sq.y + SQ_HEAD.y * s, SQ_HEAD.r * s * 1.05, 0, Math.PI * 2);
+    ctx.clip();
+    E.drawSquatch(ctx, m.sq.x, m.sq.y, s, { f: m.sq.f || 1, eyes: "wide" });
+    m.wide = true;
     ctx.restore();
-    oval(ctx, ex, ey, 4.2 * k, 3.6 * k, LOOKS.guard.skin, 1.5);
   }
-  // Squatch's startled face: wide eyes and an open mouth, over his own
-  ctx.save();
-  ctx.translate(m.sq.x, m.sq.y);
-  ctx.scale(s, s);
-  const P = SQ_HEAD.y,
-    h = SQ_HEAD.r;
-  for (const x of [-0.28, 0.28]) (oval(ctx, x * h, P + h * 0.1, 3.6, 3.8, "#ffffff", 0.8), oval(ctx, x * h, P + h * 0.14, 1.7, 1.7, "#1e2430"));
-  rr(ctx, -2.3, P + h * 0.3, 4.6, 5.2, 2.3, "#1e2430");
-  ctx.restore();
 }
 
 /** Tests: the moment up now ({ t, catcher x and y, Squatch's x and y }), or null. */
 export function catchMomentNow() {
-  return moment ? { t: moment.t, x: moment.who.obj.x, y: moment.who.obj.y, sx: moment.sq.x, sy: moment.sq.y, own: !!moment.who.own, side: moment.side, toX: moment.to.x, tall: moment.who.tall } : null;
+  return moment ? { t: moment.t, x: moment.who.obj.x, y: moment.who.obj.y, sx: moment.sq.x, sy: moment.sq.y, own: !!moment.who.own, hand: moment.hand || null, wide: !!moment.wide, side: moment.side, toX: moment.to.x, tall: moment.who.tall } : null;
 }

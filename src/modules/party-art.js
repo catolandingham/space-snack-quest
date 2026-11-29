@@ -8,6 +8,7 @@
  * grown-up: head about a fifth of the height). The six approved guests themselves are pictures (guests.js).
  * Words come only from party-lines.js.
  */
+import { catchReachAt } from "./catch-reach.js";
 import { highlightLine, highlightBox } from "./outline.js";
 import { drawNamedGlow } from "./named-glow.js";
 import { questionLook } from "./party-question.js";
@@ -55,9 +56,12 @@ export function words(ctx, text, x, y, size, color, align = "center", weight = 9
  * the extras: { skin, shirt, pants, shoes, hair, cap, apron, badge, crocs, croc (a crocodile head), instrument,
  * armUp (0 to 1, one arm raised: dancing or pulling), lean (radians: his upper body leans forward from the hips),
  * headTurn (-1 to 1: his eyes, mouth and cap peak turn back or forward), torch (he holds a flashlight at his chest,
- * pointing the way he faces: TORCH) }.
+ * pointing the way he faces: TORCH), reach ({ a, len }: his far arm reaching out, a radians from hanging) }.
  */
 export function drawPerson(ctx, x, y, h, look, f = 1, t = 0) {
+  // (the catch moment: the catching guard's own far arm reaches to Squatch's shoulder, catch-reach.js)
+  const caught = look && look.torch && !look.reach ? catchReachAt(x, y) : null;
+  caught && (look = { ...look, reach: caught });
   const k = h / 100,
     lw = Math.max(1, h * 0.022),
     bob = Math.sin(t * 2 + x * 0.01) * h * 0.012;
@@ -100,8 +104,18 @@ export function drawPerson(ctx, x, y, h, look, f = 1, t = 0) {
   if (lean) (ctx.translate(0, -34), ctx.rotate(lean), ctx.translate(0, 34));
   // arms (behind the body), body
   const up = look.armUp || 0;
-  rr(ctx, -21, -70, 7, 30, 3, look.sleeve || look.shirt, ow);
-  oval(ctx, -17.5, -38, 3.6, 3.6, look.skin, ow);
+  if (look.reach) {
+    // his far arm reaching out (the catch moment's hand on Squatch's shoulder): `a` radians from hanging, `len` long
+    ctx.save();
+    ctx.translate(-17.5, -68);
+    ctx.rotate(look.reach.a);
+    rr(ctx, -3.5, -2, 7, look.reach.len, 3, look.sleeve || look.shirt, ow);
+    oval(ctx, 0, look.reach.len, 3.6, 3.6, look.skin, ow);
+    ctx.restore();
+  } else {
+    rr(ctx, -21, -70, 7, 30, 3, look.sleeve || look.shirt, ow);
+    oval(ctx, -17.5, -38, 3.6, 3.6, look.skin, ow);
+  }
   if (!look.torch) {
     ctx.save();
     ctx.translate(17.5, -68);

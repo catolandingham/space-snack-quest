@@ -1928,8 +1928,8 @@ export function createEvening(bridge) {
         ctx.stroke();
       }
       const stamp = drawFamilyStampAt(ctx, T.x, T.y, T.h, { crayon: 0, lit: 0, click: 0 });
-      // the brochure held up beside it. One sign only (round 9 fix 40c, Brian 2026-11-28: two MARS CAKES signs showed at
-      // once, the big wooden one and a white label under it with lines out to the brochure's box): the label is gone.
+      // the brochure held up beside it. One sign only (round 9 fix 40c, Brian 2026-11-28: two signs with the family's name
+      // showed at once, the big wooden one and a white label under it with lines out to the brochure's box): the label is gone.
       drawFurArm(ctx, 330, D.H + 40, Cd.x + Cd.w * 0.8, Cd.y + Cd.h * 0.7, 30);
       drawBrochure(ctx, Cd.x, Cd.y, Cd.w, Cd.h, false, 0, now);
       drawCloseX(ctx, CRATEV.close.x, CRATEV.close.y, CRATEV.close.r);
@@ -2461,20 +2461,29 @@ export function createEvening(bridge) {
       ctx.save();
       ctx.translate(mo.x, mo.y);
       ctx.scale(mopsK * f, mopsK);
+      // his near front leg, lifted, its dark hoof gripping the beard just below his chin, in his own legs' look (white,
+      // the game's ink outline, a dark hoof: 60-frame-draw.js Fe; round 9 art audit D2, a pale disc and no outline before)
       ctx.lineCap = "round";
-      ctx.strokeStyle = "#f4f5f8";
-      ctx.lineWidth = 7;
-      ctx.beginPath();
-      ctx.moveTo(15, -12);
-      ctx.quadraticCurveTo(26, -14, 26, -24);
-      ctx.stroke();
-      ctx.fillStyle = "#e9ecf2";
-      ctx.strokeStyle = "#3b3f4a";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(26, -26, 5, 0, 7);
-      ctx.fill();
-      ctx.stroke();
+      const leg = (w, c) => {
+        ctx.strokeStyle = c;
+        ctx.lineWidth = w;
+        ctx.beginPath();
+        ctx.moveTo(10, -11);
+        ctx.quadraticCurveTo(20, -10, 17.5, -17);
+        ctx.stroke();
+      };
+      leg(3.4 + 2.4, "#1e2430");
+      leg(3.4, "#ffffff");
+      const hoof = (w, c) => {
+        ctx.strokeStyle = c;
+        ctx.lineWidth = w;
+        ctx.beginPath();
+        ctx.moveTo(17.5, -17);
+        ctx.lineTo(16, -20);
+        ctx.stroke();
+      };
+      hoof(3.4 + 2.4, "#1e2430");
+      hoof(3.4, "#4a505c");
       ctx.restore();
       out.beardHand = true;
     }
