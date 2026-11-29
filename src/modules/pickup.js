@@ -2316,8 +2316,10 @@ export function createPickup(bridge) {
         f = p.f || (who === "sq" ? 1 : -1),
         k = who === "sq" ? sqScale("duct") : moScale("duct"),
         c = !!e.get("costumeOn"),
-        key = ["pk-head", who, Math.round(p.x), Math.round(p.y), f, k.toFixed(2), c, !!l.snipped].join(" "),
-        draw = (ctx) => (who === "sq" ? e.drawSquatch(ctx, p.x, p.y, k, { f, jacket: c, goatBeard: c, horns: c }) : e.drawMopsOn(ctx, p.x, p.y, k, { f, noBeard: !!l.snipped })),
+        // (kept per 8 px of his feet, so a walk while he talks does not redraw him each frame: the review's note)
+        q8 = (v) => Math.round(v / 8) * 8,
+        key = ["pk-head", who, q8(p.x), q8(p.y), f, k.toFixed(2), c, !!l.snipped].join(" "),
+        draw = (ctx) => (who === "sq" ? e.drawSquatch(ctx, q8(p.x), q8(p.y), k, { f, jacket: c, goatBeard: c, horns: c }) : e.drawMopsOn(ctx, q8(p.x), q8(p.y), k, { f, noBeard: !!l.snipped })),
         b = drawnBoxKept(key, draw, { x0: p.x - 300, y0: Math.max(0, p.y - 400), x1: p.x + 300, y1: p.y + 10 });
       if (!b) return null;
       const h = (b.y1 - b.y0) * (who === "sq" ? 0.42 : 0.5);

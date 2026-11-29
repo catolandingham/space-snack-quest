@@ -4,21 +4,21 @@
 | Lines | Heading |
 | --- | --- |
 | 23–35 | # Space Snack Quest |
-| 36–191 | ## Chapter 1 redesign (on main) |
-| 192–206 | ## Music credits |
-| 207–237 | ## Source and build |
-| 238–248 | ## Debug link |
-| 249–254 | ## Automatic checks |
-| 255–258 | ## Screen fit |
-| 259–282 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 283–288 | ## Scene 1 morning |
-| 289–292 | ## Chapter 1 kid robot |
-| 293–309 | ## Phase 1: kitchen and diner clarity |
-| 310–322 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 323–336 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 337–346 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 347–364 | ## Progression tests |
-| 365–391 | ## Left as they were |
+| 36–203 | ## Chapter 1 redesign (on main) |
+| 204–218 | ## Music credits |
+| 219–249 | ## Source and build |
+| 250–260 | ## Debug link |
+| 261–266 | ## Automatic checks |
+| 267–270 | ## Screen fit |
+| 271–294 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 295–300 | ## Scene 1 morning |
+| 301–304 | ## Chapter 1 kid robot |
+| 305–321 | ## Phase 1: kitchen and diner clarity |
+| 322–334 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 335–348 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 349–358 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 359–376 | ## Progression tests |
+| 377–403 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -34,6 +34,8 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 **Next up (Brian, 2026-11-16):** Chapter 1, one beat at a time in [`docs/CH1-STORY-WALKTHROUGH.md`](docs/CH1-STORY-WALKTHROUGH.md). Do not leave beat 1 until Brian says it is right. Squatch walks around the bed and the bucket, and the Guardian box is in the closet on day 1 (locked home room v5; Brian's yes, Nov 16, 12:50 PM PT). On day 2 he takes the box out at the closet (`tests/bedroom-walk.mjs`). The calendar is tappable. Printed copy: MOONMUNCH / FUZZUARY; Sponsored by MOON PIES; Sock hunt; family Olympics night; Wash outside windows (remember space suit!); Blanket fort night. These are decoration, not new quests. X or NEXT returns to the same scene (`tests/calendar-closeup.mjs`). Closet, bed, desk homework and the already-bitten calendar are built on branch `feat/home-alone` (draft, see below); the purple bed bar is removed there too; still to build: the bucket. The night vent step no longer finishes inside Mops: the morning hum was leaving him marked as walking. Docs match main: yes.
 
 ## Chapter 1 redesign (on main)
+
+Round 9 combined, second fixer (2026-11-28, same draft PR, not merged): the outside play check's items (a) to (m), each with a test: ↺ on Day 2 keeps Day 2; one bubble rule for every speaker (`bridge.js` bubbleHead); cones by nearness in the lunch and the evening; pickup's costume robots show "?"; one big-button rule (`bridge.js` orderSpots: ROLL · ball only near a cone, the goal before an extra); pickup's chips follow the step; walk spots are their triggers' areas; GRAB · flyer from every side; the evening's floor box in the depth list. New tests: ball-button, bubble-rule-all, cones-nearness, counter-solid, evening-floor-box, flyer-sides, walk-areas. Docs match main: yes. Not yet played by a person.
 
 Round 9 combined (2026-11-28, draft PR `feat/ch1-r9-all` into main, not merged): one branch with all of round 9. GROUP A (#107) with groups B (#109, pickup day and the vent room), C (#108, the Mop-Off cutaway, the postal page, the office, hallway v7 and more) and D (#110, the Employee of the Month photos and the alien workers), then two outside helper branches: the Continue screen (one tile per Chapter 1 part) and the office's security camera feeds (LOOK · screens opens them). Merge commits only. Then Brian's approved line review ("All as suggested"): word swaps, lines split into bubbles with the same words, the LOCKUP card's cause on two lines, and his crayon Guardians in a thought bubble as he asks why they can't be together (`tests/line-review-fixes.mjs`). Recorded: the camera feeds' robot vacuum approved, 79 (b)'s beard-longer photo wall dropped. Suites brought up to date with approved changes (the one tap rule, outlines from real pixels, fix 30's cut cargo step, the split lines); Continue's evening tile is hallway v7 and each tile lands in its starting room. Docs match main: yes. Not yet played by a person.
 

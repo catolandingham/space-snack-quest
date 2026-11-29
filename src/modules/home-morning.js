@@ -612,7 +612,6 @@ export function createHomeMorning(bridge) {
         // (fixer 2 (f), Brian 2026-11-28: "the goal thing wins the big button over an optional extra in reach (Day 2:
         // LOOK · calendar while the lunch bag is the goal)": the calendar is no longer on the big button; a tap on it
         // opens it, any time on this step (tap below)
-        void h.calSeen;
         return [lunch];
       }
       return [];

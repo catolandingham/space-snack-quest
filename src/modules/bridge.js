@@ -349,6 +349,7 @@ export function createBridge() {
       if (!Array.isArray(list) || !engine) return list;
       const isBall = (o) => !!o && o.verb === "ROLL" && /ball/i.test(o.cap || "");
       if (!list.some((o) => isBall(o) || (o && o.extra))) return list;
+      // (the cones the frame drew, from the older program's list, as the tests read them: __ss is there in every build)
       const ss = typeof window !== "undefined" ? window.__ss : null,
         sq = engine.pos("sq"),
         room = engine.room(),
