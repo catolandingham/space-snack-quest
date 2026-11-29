@@ -91,6 +91,7 @@ import { adultPxFor } from "./room-sizes.js";
 import { sqPawAt } from "./lunch-sneak-art.js";
 import { MORNING_THINGS } from "./home-morning-art.js";
 import { drawNamedGlow } from "./named-glow.js";
+import { drawOfficeFeedGlow, officeFeedTap, watchCameraFeeds } from "./camera-feeds.js";
 
 export const ESCAPE_ID = "ch1-escape";
 // The steps the player controls (ch1Step "es-<step>"), in order. (jump() takes these, and "start".)
@@ -149,6 +150,7 @@ const RESTART_TO = Object.freeze({
 
 export function createEscape(bridge) {
   const E = () => bridge.engine();
+  watchCameraFeeds(E); // the office's video feeds close themselves when the office is gone (camera-feeds.js)
   const pic = (src) => (typeof Image !== "undefined" ? Object.assign(new Image(), { src }) : null);
   const pics = { day: pic(BAY_DAY), night: pic(BAY_NIGHT), vent: pic(VENT_ROOM.picture), office: pic("docs/locked-rooms/office-room-empty-v2.png") };
   const L = () => {
@@ -1698,6 +1700,8 @@ export function createEscape(bridge) {
         const sp = spots().filter((q) => q.thing && !q.extra)[0];
         sp && (drew.mark = markBox(ctx, sp.thing, t));
         drew.fun = spots().filter((q) => q.extra).map((q) => q.id);
+        // the monitor wall is optional: a soft white glow, never the yellow goal line (camera-feeds.js)
+        drew.feeds = drawOfficeFeedGlow(ctx, t);
       }
       l.heartsAt >= 0 && storyHeart("es-label") && drawHearts(ctx, m.x, m.y - 46 * moScale("office"), t - l.heartsAt);
     }
@@ -1770,6 +1774,8 @@ export function createEscape(bridge) {
   /** A tap on the picture (game positions; 14-ch1-day2.js ch1WorldTap). True when the escape used it. */
   function tap(x, y) {
     const l = live();
+    // The wall of screens (camera-feeds.js): a tap opens the feeds and changes nothing. LOOK · screens is still the button.
+    if (l && officeFeedTap(x, y)) return true;
     // The computer (56, with 33's rule here; play check 2026-11-28): a tap on the monitor in reach acts; out of reach
     // it walks him to his place in front of the desk (round the desk), and the next tap acts.
     if (l && !l.cu && l.step === "computer" && E().room() === "office" && E().get("ctrl") && !E().current()) {
