@@ -225,6 +225,29 @@ export const EV_BAY = Object.freeze({
 /** R64: the night robot's look (docs/DECISIONS.md, 2026-11-11). Angles: down is +pi/2, the back wall -pi/2. */
 export const NIGHT_LOOK = Object.freeze({ down: 2, turn: 0.3, away: 4, faceDown: Math.PI / 2, faceUp: -Math.PI / 2 });
 export const NIGHT_CYCLE = NIGHT_LOOK.down + NIGHT_LOOK.turn + NIGHT_LOOK.away + NIGHT_LOOK.turn;
+/**
+ * Round 9, fix 46 (Brian 2026-11-28: "they should start coming after him as soon as he mails the form ... the talking
+ * mailbox wakes them up, and then they start moving, and that's when he has to hurry out", and "the other one ... should
+ * move to kind of block the exit to the hallway for a second. So that makes sense why he has to move toward the box").
+ * After the post: the mailbox's light flashes while it talks (`flash` a beat); the robots jolt as they wake (`jolt`);
+ * `delay` after their words the two in the mail room roll toward him (`roll`), only inside the mail room (`pen`), and
+ * stop `stop` from him; they catch him only if he walks into them (`reach`, the one capture rule). The night robot rolls
+ * along the lower lane to the exit to the hallway (`blockVia`, `block`), stays there `hold` seconds (its cone catches
+ * there), and rolls back to its post. Every number is a PLACEHOLDER for Brian.
+ */
+export const EV_CHASE = Object.freeze({
+  flash: 0.35,
+  jolt: 0.3,
+  delay: 0.4,
+  roll: 75,
+  stop: 60,
+  reach: 48,
+  pen: Object.freeze({ x0: 715, x1: 896, y0: 486, y1: 590 }),
+  blockRoll: 220,
+  blockVia: Object.freeze([Object.freeze({ x: 480, y: 440 }), Object.freeze({ x: 110, y: 440 })]),
+  block: Object.freeze({ x: 110, y: 345 }),
+  hold: 1.5,
+});
 /** Where the night robot looks at robot time `t`: { a, catch, phase }. */
 export function nightLook(t) {
   const L = NIGHT_LOOK,
