@@ -169,6 +169,8 @@ export const PARTY_LINES = Object.freeze([
   { id: "chip-bar-snack", half: 2, who: "chip", text: "Squatch: grab a snack at the bar", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: \"Good with the goal line for party\"" },
   // (round 9: the dress-up step's goal; the chip was empty while the closet glows)
   { id: "chip-dress", half: 1, who: "chip", text: "Squatch: get dressed for the party", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: \"1 and 2, what you recommend\"" },
+  // (round 9, fix 43: after the talk and the TV story Mops puts the costume on top of the closet: costume-away.js)
+  { id: "mops-no-costumes", half: 2, who: "mops", text: "No more costumes. Ever.", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat, his pick 1" },
 ]);
 
 /** Whether this bubble is one of Mops's gentle lines, which never get his "meh" (morning-sound.js, through the bridge). */

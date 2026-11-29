@@ -527,8 +527,11 @@ export function createBedtimeStory(bridge) {
   return {
     /** The queue steps of the whole bedtime story, from the end of the TV story to the fade to black. */
     steps() {
-      const e = E();
+      const e = E(),
+        away = bridge.beat && bridge.beat("ch1-costume-away");
       return [
+        // first Mops puts the party's costume on top of the closet: "No more costumes. Ever." (costume-away.js, fix 43)
+        ...((away && away.steps(BEDTIME_WALKS.mops)) || []),
         e.run(begin),
         e.until(walk),
         e.until(bed),
