@@ -314,6 +314,8 @@ async function readStills(stop, names = {}, ms = 60000) {
     if (Date.now() > end) return null;
     if ((s.cur === "bub" || s.cur === "card") && names[s.text] && !done.has(s.text)) (done.add(s.text), await sleep(700), await still(names[s.text]));
     if (s.cur === "bub" || s.cur === "card") await readEv();
+    // (round 9, fix 36: behind the bar he rolls up himself before the storm's announcement)
+    else if (s.step === "rollup" && s.ctrl && /^ROLL/.test(s.act) && !done.has("rollup")) (done.add("rollup"), await sleep(400), await still("rollup-behind-the-bar"), await press(), await sleep(500));
     else await sleep(120);
   }
 }
