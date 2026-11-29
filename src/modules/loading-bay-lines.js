@@ -37,11 +37,12 @@ export const BAY_LINES = Object.freeze(
     { id: "chip-follow", who: "chip", text: "Squatch: follow Mops to the ship", status: "pending", source: PASS + "29 (goal words, NEW)" },
     { id: "mops-manager", who: "mops", text: "Quick! The manager is coming!", status: "pending", source: PASS + "29 (NEW)" },
     { id: "mops-hide", who: "mops", text: "Hide!", status: "pending", source: PASS + "29 (NEW)" },
-    { id: "chip-cargo", who: "chip", text: "Squatch: hide behind the cargo", status: "pending", source: PASS + "29 (goal words, NEW)" },
+    { id: "chip-cargo", who: "chip", text: "Squatch: hide behind the cargo", status: "removed", source: PASS + "29 (goal words, NEW); removed 2026-11-28, fix 30: Brian: \"he should go straight to the bush at hide\"", removed: true },
     { id: "button-ball", who: "button", text: "ROLL · ball", status: "approved", source: "Brian, chat 2026-11-26 (lunch); " + PASS + "29" },
     // ---- 30. The robots arrive, and three workers say goodbye ----
-    { id: "isfred-muffled", who: "official", text: "Mmf mmf... mmf!", status: "pending", source: PASS + "30 (NEW, muffled)" },
+    { id: "isfred-muffled", who: "official", text: "Mmf mmf... mmf!", status: "removed", source: PASS + "30 (NEW, muffled); removed 2026-11-28, fix 30: Brian: \"he should go straight to the bush at hide\"", removed: true },
     { id: "scanner-proceed", who: "scanner", style: "ear", text: "NO FUR. PROCEED.", status: "pending", source: PASS + "30 (NEW)" },
+    { id: "chip-hide", who: "chip", text: "Squatch: hide", status: "in-game", source: "evening-lines.js chip-hide-alarm (the same words); round 9, fix 30: the goal at Mops's \"Hide!\" with the plant outlined" },
     { id: "chip-plant", who: "chip", text: "Squatch: sneak to the plant", status: "in-game", source: "src/modules/party-lines.js (the party's sneak)" },
     { id: "button-hide", who: "button", text: "HIDE · plant", status: "in-game", source: BAY_DAY2 },
     { id: "isfred-not-sure", who: "official", text: "I wasn't sure we needed these robots.", status: "pending", source: PASS + "30 (CHANGED, Brian's Nov 8 line split)" },
@@ -68,6 +69,7 @@ export const BAY_LINES = Object.freeze(
     // ---- 32. The form ----
     { id: "chip-peek", who: "chip", text: "Squatch: peek at the form", status: "pending", source: PASS + "32 (goal words, NEW)" },
     { id: "button-peek", who: "button", text: "PEEK · form", status: "pending", source: PASS + "32 (PEEK opens the close-up)" },
+    { id: "isfred-triplicate", who: "official", text: "Paper forms in triplicate? How is this the future?!", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat (his wording); round 9, fix 32: as the robot hands him the form, before \"Sign here.\"" },
     { id: "robot-sign", who: "robot", text: "Sign here.", status: "pending", source: PASS + "32 (NEW)" },
     { id: "robot-tick", who: "robot", text: "Tick the box to order more robots.", status: "pending", source: PASS + "32 (NEW)" },
     { id: "order-box", who: "paper", text: "ORDER MORE ROBOTS", status: "pending", source: PASS + "32 (KEEP; the box is drawn)" },

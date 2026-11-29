@@ -52,9 +52,8 @@ Every word is in `src/modules/loading-bay-lines.js`, word for word from the stor
 | Goal words | Squatch: follow Mops to the ship | Beat 29 (goal words, NEW) | Pending |
 | Mops | Quick! The manager is coming! | Beat 29 (NEW) | Pending |
 | Mops | Hide! | Beat 29 (NEW) | Pending |
-| Goal words | Squatch: hide behind the cargo | Beat 29 (goal words, NEW) | Pending |
+| Goal words | Squatch: hide | Beat 29: the goal at "Hide!", the plant outlined (round 9, fix 30, Brian 2026-11-28: "he should go straight to the bush at hide"; the same words as the evening's chip; the cargo's "Squatch: hide behind the cargo" is cut) | In the game already |
 | Button | ROLL · ball | Brian, chat 2026-11-26 (lunch); Beat 29 | Approved |
-| Isfred | Mmf mmf... mmf! | Beat 30 (NEW, muffled) | Pending |
 | The fur scanner arch | NO FUR. PROCEED. | Beat 30 (NEW) | Pending |
 | Goal words | Squatch: sneak to the plant | src/modules/party-lines.js (the party's sneak) | In the game already |
 | Button | HIDE · plant | src/game/14-ch1-day2.js before this change | In the game already |
@@ -80,6 +79,7 @@ Every word is in `src/modules/loading-bay-lines.js`, word for word from the stor
 | Mops | Weeee-eenn-nnttt! | Beat 31 (NEW) | Pending |
 | Goal words | Squatch: peek at the form | Beat 32 (goal words, NEW) | Pending |
 | Button | PEEK · form | Beat 32 (PEEK opens the close-up) | Pending |
+| Isfred | Paper forms in triplicate? How is this the future?! | Beat 32, as the robot hands him the form (round 9, fix 32: Brian 2026-11-28, Snack Quest Chat, his wording) | Approved |
 | A robot | Sign here. | Beat 32 (NEW) | Pending |
 | A robot | Tick the box to order more robots. | Beat 32 (NEW) | Pending |
 | Painted or written | ORDER MORE ROBOTS | Beat 32 (KEEP; the box is drawn) | Pending |

@@ -14,12 +14,11 @@
  *            Mops, "Later. The ship!", and he is turned back. The office door is shut.
  *   arrive   29: into the bay; the ship docks, the ramp comes down; footsteps and Isfred's shadow in the doorway; Mops:
  *            "Quick! The manager is coming!" "Hide!"
- * * cargo    the cargo by the doorway outlined: ROLL · ball, behind it (the ball, never standing "hidden")
+ * * sneak    the plant by the bin outlined: HIDE · plant, eyes only (round 9, fix 30, Brian 2026-11-28: "he should go
+ *            straight to the bush at hide because he learned how to do the ball behind the bar earlier"; the cargo, its
+ *            ROLL · ball and the sneak past the robots are cut)
  *   robots   30: Isfred walks in; three robots roll down under the scanner arch (its field shimmers; "NO FUR. PROCEED."),
- *            new crates with the station's stamp come down with a little tagged box; last week's empty crate goes up the ramp; Isfred,
- *            far away: "Mmf mmf... mmf!" (muffled: he is behind the cargo)
- * * sneak    the plant by the bin outlined: he unrolls and sneaks to it past the robots' cones (seen: "?", then "!", the
- *            robot runs to the bay's FUR alarm: the one capture rule); HIDE · plant, eyes only, and now the words are clear
+ *            new crates with the station's stamp come down with a little tagged box; last week's empty crate goes up the ramp
  *   talk     30: a robot posts a letter ("Mail scanned."); Isfred says why the robots came; Squatch's thought, a sweat
  *            drop; Dot, Bob and Lou come in, Isfred thanks them, each hands a tool to a robot (the broom upside down);
  *            Lou's fuzzy hat: the arch stops him ("FUR. STOP." "It's a HAT." "FUR. STOP."), he leaves it; "Weee...?"
@@ -57,7 +56,7 @@ import { OFFICE_CODE } from "./office-code.js";
 import { CAMERA_INSTALL_SCENE, BAY_CAMERA, drawCameraInstall } from "./bay-camera.js";
 import { findPath } from "./tap-path.js";
 import { drawNightMess, drawCornerGlow, noteSwept, nearestCorner } from "./night-mess.js";
-import { drawRobot, robotHand, drawFormSet, drawStuck, drawBiteCrumbs, drawFormCloseUp, closeUpBox, drawCloseUpBack, drawCloseUpFront, drawWave, drawDashedOutline, drawBayCrate, drawCargo, drawTag, drawTaggedBox, drawTagCloseUp, drawDoorShadow, drawTool, drawFuzzyHat, drawScannerStop, drawScannerPass, drawMailBeside, drawLetter, drawSlotLight, drawSweat, drawStreak } from "./loading-bay-art.js";
+import { drawRobot, robotHand, drawFormSet, drawStuck, drawBiteCrumbs, drawFormCloseUp, closeUpBox, drawCloseUpBack, drawCloseUpFront, drawWave, drawDashedOutline, drawBayCrate, drawTag, drawTaggedBox, drawTagCloseUp, drawDoorShadow, drawTool, drawFuzzyHat, drawScannerStop, drawScannerPass, drawMailBeside, drawLetter, drawSlotLight, drawSweat, drawStreak } from "./loading-bay-art.js";
 import { drawOpeningSlide } from "./office-opening.js";
 import { drawSpeakerRing, drawHeartCone } from "./party-free-art.js";
 import { firstSightHeartsUp } from "./mops-hearts.js";
@@ -92,7 +91,7 @@ function bayStepStraight(o, x, y, speed, dt) {
 
 export const BAY_ID = "ch1-bay";
 /** Which walkthrough beat each step or part plays (tests, ch1JumpBeat). */
-export const BAY_BEATS = Object.freeze({ pa: 28, walk: 29, hallway: 29, arrive: 29, cargo: 29, robots: 30, sneak: 30, talk: 30, promise: 31, peek: 32, form: 32, back: 33, take: 33, eat: 33, orders: 34, talkto: 34, spit: 35, box: 35, give: 35, home: 36, walkby: 36, after: 36, hall: "36b" });
+export const BAY_BEATS = Object.freeze({ pa: 28, walk: 29, hallway: 29, arrive: 29, sneak: 29, robots: 30, talk: 30, promise: 31, peek: 32, form: 32, back: 33, take: 33, eat: 33, orders: 34, talkto: 34, spit: 35, box: 35, give: 35, home: 36, walkby: 36, after: 36, hall: "36b" });
 const SQ_K = (room) => (room === "hall" ? null : (adultPxFor(room) * 0.8) / 45);
 const ISFRED_K = () => adultPxFor("hangar") / adultPxFor("hall");
 const ROBOT_K = (room) => adultPxFor(room) / adultPxFor("hangar");
@@ -105,7 +104,6 @@ const TOOLS = ["wrench", "broom", "clipboard"];
 // wall, guards come in at the doorway and search round the bay's things. Its own id ("bay-day": the evening's night
 // bay is "bay").
 const BAY_AROUND = [
-  { x0: 66, x1: 154, y0: 354, y1: 386 }, // the cargo
   { x0: 189, x1: 237, y0: 350, y1: 374 }, // the bin
   { x0: 273, x1: 318, y0: 346, y1: 370 }, // the plant (v3)
   { x0: 344, x1: 588, y0: 392, y1: 416 }, // the scanner's foot
@@ -180,7 +178,7 @@ export function createLoadingBay(bridge) {
     e.still("mops");
     e.chipNow();
   };
-  const CHIPS = { counter: "chip-follow", hallway: "chip-follow", cargo: "chip-cargo", sneak: "chip-plant", peek: "chip-peek", take: "chip-take", eat: "chip-eat", talkto: "chip-talk", spit: "chip-spit", box: "chip-box", give: "chip-give", home: "chip-home", walkby: "chip-home", hall: "chip-hall" };
+  const CHIPS = { counter: "chip-follow", hallway: "chip-follow", sneak: "chip-hide", peek: "chip-peek", take: "chip-take", eat: "chip-eat", talkto: "chip-talk", spit: "chip-spit", box: "chip-box", give: "chip-give", home: "chip-home", walkby: "chip-home", hall: "chip-hall" };
   /** Control at one of the player's steps. */
   function control(step) {
     const e = E();
@@ -321,20 +319,20 @@ export function createLoadingBay(bridge) {
     arrive(b) {
       b.ship = 1;
       b.ramp = 1;
-      b.ball = true;
     },
-    robots(b) {
+    // (fix 30: he hides in the plant before the robots come)
+    robots(b, e) {
+      b.ball = false;
+      b.hidden = true;
+      e.place("sq", BAY.plant.stand.x, BAY.plant.stand.y);
+      e.set("sqPose", "hidden");
       b.isfred = { ...b.isfred, ...BAY_SPOTS.isfred, show: true, f: 1 };
       b.robots.forEach((r, i) => Object.assign(r, BAY_SPOTS.robots[i], { show: true, f: 2 }));
       b.crates = 1;
       b.box = "ramp";
       b.emptyCrate.show = false;
     },
-    talk(b, e) {
-      b.ball = false;
-      b.hidden = true;
-      e.place("sq", BAY.plant.stand.x, BAY.plant.stand.y);
-      e.set("sqPose", "hidden");
+    talk(b) {
       b.workers.forEach((w) => (w.show = false));
       b.hatOnFloor = true;
       b.camera = true;
@@ -358,13 +356,13 @@ export function createLoadingBay(bridge) {
       b.robots.forEach((r) => (r.show = false));
     },
   };
-  /** Sets the bay as it is at the start of `part`: Squatch behind the cargo or in the plant, Mops watching. */
+  /** Sets the bay as it is at the start of `part`: Squatch just in at the doorway or in the plant, Mops watching. */
   function worldAt(part) {
     const e = E(),
       b = freshWorld();
     e.set("ch1Bay", b);
     e.enterRoom("hangar", "QB");
-    e.place("sq", BAY.cargo.ball.x, BAY.cargo.ball.y);
+    e.place("sq", BAY_SPOTS.sqIn.x, BAY_SPOTS.sqIn.y);
     e.face("sq", 1);
     e.set("sqPose", "stand");
     e.set("moPose", "stand");
@@ -478,20 +476,7 @@ export function createLoadingBay(bridge) {
       ...partsFrom("arrive"),
     ]);
   }
-  /** ROLL · ball behind the cargo: then the robots come. */
-  function rollBehindCargo() {
-    const e = E(),
-      b = B();
-    e.place("sq", BAY.cargo.ball.x, BAY.cargo.ball.y);
-    e.still("sq");
-    e.stopWalk && e.stopWalk();
-    e.set("sqPose", "ball");
-    b.ball = true;
-    e.sfx("hide");
-    busy();
-    e.queue(partsFrom("robots"));
-  }
-  /** HIDE · plant: into the plant, eyes only; the words are clear now. */
+  /** HIDE · plant: into the plant, eyes only; then the robots come (fix 30). */
   function hideInPlant() {
     const e = E(),
       b = B();
@@ -505,7 +490,7 @@ export function createLoadingBay(bridge) {
     b.seenT = 0;
     e.sfx("hide");
     busy();
-    e.queue(partsFrom("talk"));
+    e.queue(partsFrom("robots"));
   }
 
   // ---------- the parts that play by themselves ----------
@@ -523,8 +508,7 @@ export function createLoadingBay(bridge) {
     return out;
   }
   const STOPS = {
-    arrive: () => control("cargo"),
-    robots: () => control("sneak"),
+    arrive: () => control("sneak"),
     promise: () => control("peek"),
     back: () => control("take"),
     orders: () => control("talkto"),
@@ -562,7 +546,7 @@ export function createLoadingBay(bridge) {
         say("mops-hide"),
       ];
     },
-    // 30: Isfred in; the robots down under the arch; crates down, the empty crate up; Isfred, muffled
+    // 30: Isfred in; the robots down under the arch; crates down, the empty crate up (he watches from the plant)
     robots() {
       const e = E();
       return [
@@ -595,7 +579,6 @@ export function createLoadingBay(bridge) {
         e.run(() => ((B().isfred.show = true), (B().shadow = 0))),
         e.until((dt) => along(B().isfred, pastMops(BAY_SPOTS.isfred), P.people, dt)),
         e.run(() => (B().isfred.f = 1)),
-        say("isfred-muffled"),
       ];
     },
     // 30, from the plant: the letter, why the robots came, the workers' goodbye, Lou's hat
@@ -603,8 +586,6 @@ export function createLoadingBay(bridge) {
       const e = E();
       const r2 = () => robot(2);
       return [
-        // the robot that patrolled goes back to its place
-        e.until((dt) => moveTo(robot(1), BAY_SPOTS.robots[1].x, BAY_SPOTS.robots[1].y, P.robot, dt) && ((robot(1).f = 2), true)),
         // (round 7, r5 3:21, q: 133: no robot posts a letter at the mailbox any more; the mail came down the ramp with
         // the little box, and stays beside it)
         // why the robots came, and the thought
@@ -690,6 +671,13 @@ export function createLoadingBay(bridge) {
           sound.morning("rustle");
         }),
         wait(P.grow),
+        // (round 9, fix 32) Isfred lifts the corner, the three copies fan out, his line, and they settle
+        e.run(() => (B().fan = { at: e.time(), settle: -1 })),
+        wait(P.fan),
+        say("isfred-triplicate"),
+        e.run(() => (B().fan.settle = e.time())),
+        wait(P.fan),
+        e.run(() => (B().fan = null)),
         say("robot-sign"),
         e.run(() => (B().formStage = 1)), // the box is outlined
         say("robot-tick"),
@@ -1068,7 +1056,7 @@ export function createLoadingBay(bridge) {
     return outlineSees(mopsCone(), e.pos("sq"), outlineK());
   }
   // Where sight runs: the bay's sneak, the hallway walk, the hall's robots (the player controls him there)
-  const SIGHT_STEPS = new Set(["sneak", "home", "walkby", "hall", "cargo"]);
+  const SIGHT_STEPS = new Set(["sneak", "home", "walkby", "hall"]);
   function sightTick(b, dt) {
     const e = E(),
       free = e.get("ctrl") && !e.current();
@@ -1149,7 +1137,7 @@ export function createLoadingBay(bridge) {
     }
     psound.tick();
     // moving takes him out of the ball (as the lunch's ROLL · ball)
-    if (free && b.ball && e.steering() && b.step !== "cargo") ((b.ball = false), e.set("sqPose", "stand"));
+    if (free && b.ball && e.steering()) ((b.ball = false), e.set("sqPose", "stand"));
     // the player's steps
     if (b.step === "counter" && room() === "hall") counterTick(b, dt, free);
     if (free && b.step === "hallway") hallwayTick(b, s);
@@ -1164,14 +1152,6 @@ export function createLoadingBay(bridge) {
       (b.officeShut === 0 && sound.morning("door"), (b.officeShut = Math.min(1, b.officeShut + dt / P.doorOpen)));
     if (b.step === "hall" && room() === "hall") hallTick(b, s, dt, free);
     if (b.step === "hallout" && room() === "hall") hallOutTick(b, dt);
-    // the sneak: one robot rolls to and fro across the floor, looking the way it goes
-    if (b.step === "sneak" && room() === "hangar" && !b.alarm && free) {
-      const r = robot(1),
-        Pt = BAY_SPOTS.patrol;
-      r.dir = r.dir || -1;
-      moveTo(r, r.dir < 0 ? Pt.x0 : Pt.x1, Pt.y, Pt.speed, dt) && (r.dir = -r.dir);
-      r.f = r.dir < 0 ? -1 : 1;
-    }
     // sight and the one capture rule
     const showing = sightTick(b, dt);
     tickQuestions(b, dt, showing);
@@ -1293,7 +1273,6 @@ export function createLoadingBay(bridge) {
       return { id, verb, cap, who, x, y, r, f, ...(extra || {}) };
     };
     const L = BAY.plant.leaves;
-    if (b.step === "cargo" && room() === "hangar") return [spot("bay-cargo", "button-ball", "sq", BAY.cargo.ball.x, BAY.cargo.ball.y, 48, rollBehindCargo, { thing: BAY.cargo.box, at: [(BAY.cargo.box.x0 + BAY.cargo.box.x1) / 2, BAY.cargo.box.y0] })];
     // (the plant's id is the one its outline is filed under: goal-targets.js "hangar:d2-HIDE-plant")
     if (b.step === "sneak" && room() === "hangar") return [spot("d2-HIDE-plant", "button-hide", "sq", BAY.plant.stand.x, BAY.plant.stand.y, 60, hideInPlant, { thing: L, at: [(L.x0 + L.x1) / 2, L.y0] })];
     if (b.step === "peek") return [spot("bay-peek", "button-peek", "sq", s.x, s.y, 40, () => (busy(), E().queue(partsFrom("form"))), { hot: true, at: [BAY.plant.eyes.x, BAY.plant.eyes.y - 30] })];
@@ -1331,7 +1310,6 @@ export function createLoadingBay(bridge) {
     if (!e.get("ctrl") || b.alarm || e.current()) return null;
     if (b.step === "counter" && room() === "hall") return counterHide() ? COUNTER_HIDE : lunchNow() && lunchNow().alarm ? null : LUNCH_PLACES.door.box;
     if (b.step === "hallway" && room() === "passage") return { x0: 912, x1: 948, y0: 266, y1: 354 };
-    if (b.step === "cargo" && room() === "hangar") return BAY.cargo.box;
     if ((b.step === "talkto" || b.step === "give") && room() === "hangar") return { x0: BAY.plant.leaves.x0, x1: BAY.plant.leaves.x1, y0: BAY.plant.leaves.y0, y1: 372 };
     if (b.step === "spit") return BAY.bin.box;
     if (b.step === "box" && b.box === "ramp") return { x0: BAY_SPOTS.box.x - 16, x1: BAY_SPOTS.box.x + 16, y0: BAY_SPOTS.box.y - 22, y1: BAY_SPOTS.box.y + 4 };
@@ -1395,8 +1373,6 @@ export function createLoadingBay(bridge) {
       list = [];
     if (sqStanding(b)) list.push({ y: s.y, f: () => e.drawSquatch(ctx, s.x, s.y, SQ_K("hangar"), { f: s.f || 1, walk: e.walkPhase() }) });
     if (b.ball && e.ball) list.push({ y: s.y, f: () => e.ball.drawOn(ctx, s.x, s.y - 16 * (SQ_K("hangar") / 1.65), SQ_K("hangar") / 1.65) });
-    // the cargo by the doorway: in front of the ball behind it
-    list.push({ y: BAY.cargo.box.y1, f: () => drawCargo(ctx, BAY.cargo.box) });
     // the new crates, down the ramp; the little box; last week's empty crate; Lou's hat on the floor
     if (b.crates > 0) {
       const u = ease(Math.min(1, b.crates)),
@@ -1601,6 +1577,7 @@ export function createLoadingBay(bridge) {
         words: bayWords("order-box"),
         pen: st === 3 && signEl < P.sign ? "sign" : st >= 6 && codeEl < P.code ? "code" : null,
         t,
+        fan: b.fan ? (b.fan.settle < 0 ? Math.min(1, (t - b.fan.at) / P.fan) : Math.max(0, 1 - (t - b.fan.settle) / P.fan)) : 0,
       });
     } else if (c.id === "tag") parts = drawTagCloseUp(ctx, box, bayWords("box-tag"), t);
     else {
@@ -1791,7 +1768,7 @@ export function createLoadingBay(bridge) {
       const feet = (x, y) => ({ x0: x - 22, x1: x + 22, y0: y - 12, y1: y + 8, person: 1 });
       if (room() === "hall" && (b.step === "hall" || b.step === "hallout")) return [...LUNCH_SOLIDS, ...b.hall.robots.map((r) => feet(r.x, r.y))];
       if (room() !== "hangar") return [];
-      return [BAY.cargo.solid, ...(b.isfred.show ? [feet(b.isfred.x, b.isfred.y)] : []), ...b.workers.filter((w) => w.show).map((w) => feet(w.x, w.y)), ...b.robots.filter((r) => r.show && r.room === "hangar").map((r) => feet(r.x, r.y))];
+      return [...(b.isfred.show ? [feet(b.isfred.x, b.isfred.y)] : []), ...b.workers.filter((w) => w.show).map((w) => feet(w.x, w.y)), ...b.robots.filter((r) => r.show && r.room === "hangar").map((r) => feet(r.x, r.y))];
     },
     bounds() {
       return room() === "hall" ? LUNCH_BOUNDS : { x0: 60, x1: 900, y0: BAY.floorTop, y1: 590 };
@@ -1918,15 +1895,13 @@ export function createLoadingBay(bridge) {
       return startHallSneak();
     }
     // a step the player controls: its part's start, played to that step at once
-    const atStep = { cargo: "arrive", sneak: "robots", peek: "promise", take: "back", eat: "back", talkto: "orders", spit: "orders", box: "orders", give: "orders", home: "orders", walkby: "orders" };
+    const atStep = { sneak: "arrive", peek: "promise", take: "back", eat: "back", talkto: "orders", spit: "orders", box: "orders", give: "orders", home: "orders", walkby: "orders" };
     if (atStep[part]) {
       const b = worldAt(atStep[part]);
       const before = BAY_PARTS.indexOf(atStep[part]);
       FINISH[atStep[part]] && FINISH[atStep[part]](b, e);
-      b.ball = part === "cargo" ? false : b.ball;
       e.set("sqPose", b.hidden ? "hidden" : b.ball ? "ball" : "stand");
-      if (part === "cargo") e.place("sq", BAY_SPOTS.sqIn.x, BAY_SPOTS.sqIn.y);
-      if (part === "sneak") e.set("sqPose", "ball");
+      if (part === "sneak") (e.place("sq", BAY_SPOTS.sqIn.x, BAY_SPOTS.sqIn.y), (b.ball = false), e.set("sqPose", "stand"));
       if (before >= BAY_PARTS.indexOf("back")) playAs("mops", "");
       if (["eat"].includes(part)) b.papers.where = "mops-hoof";
       if (["talkto", "spit", "box", "give", "home", "walkby"].includes(part)) Object.assign(b.papers, { where: "mops-mouth", bite: 1 });

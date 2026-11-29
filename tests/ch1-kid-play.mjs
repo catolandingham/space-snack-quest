@@ -589,12 +589,12 @@ while (now() < MAX_S) {
   // (ROLL · ball works anywhere in the lunch sneak and the night's loading bay, so it is on the button nearly all the
   // time; a kid who has a hiding place to go to goes there: the robot leaves the ball alone, except where rolling up
   // is the goal itself: ROLL_STEPS)
-  // (the steps where rolling up is the goal: behind the bay's cargo, the hairball in the hallway, the evening's robot
+  // (the steps where rolling up is the goal: the hairball in the hallway, the evening's robot
   // in the hallway, the escape night's wait by the vent)
   // (and pickup day's climb-out, 55, where he comes out of his crate beside the robots: rolled up he waits for them to
   // carry crate two to the ramp, as the showing tool does; before 2026-11-27 the robot never rolled there and was caught
   // the moment it stepped away)
-  const ROLL_STEPS = ["bay-cargo", "bay-walkby", "ev-dodge", "ev-rollup", "es-ball", "pk-sneak"];
+  const ROLL_STEPS = ["bay-walkby", "ev-dodge", "ev-rollup", "es-ball", "pk-sneak"];
   // (and wherever the game offers the ball because he has just been seen, its hot ROLL · ball: the escape's bay at night,
   // "es-ball-any". Before 2026-11-27 the robot left that alone too, so in beat 47 every sighting ran on to the guard and
   // the LOCKUP card: caught 39 times from KID_START=bay:pa)

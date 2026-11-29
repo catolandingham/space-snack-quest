@@ -9,7 +9,7 @@
 /** The parts of the bay that play by themselves (each can be jumped to, and ↺ restarts the one he is in). */
 export const BAY_PARTS = Object.freeze(["arrive", "robots", "talk", "promise", "form", "back", "orders", "after"]);
 /** The steps the player controls (ch1Step "bay-<step>"), in order. */
-export const BAY_STEPS = Object.freeze(["counter", "hallway", "cargo", "sneak", "peek", "take", "eat", "talkto", "spit", "box", "give", "home", "walkby", "hall"]);
+export const BAY_STEPS = Object.freeze(["counter", "hallway", "sneak", "peek", "take", "eat", "talkto", "spit", "box", "give", "home", "walkby", "hall"]);
 
 /** The locked pictures this beat paints (the older program's names for them: 12-ch1-redesign.js ch1DeliveryArt). */
 export const BAY_PICTURES = Object.freeze({ noship: "delivery-noship", day: "delivery-day" });
@@ -17,16 +17,12 @@ export const BAY_PICTURES = Object.freeze({ noship: "delivery-noship", day: "del
 /** Measured on the locked bay pictures v3 (game positions). */
 export const BAY = Object.freeze({
   // The doorway in the left wall (picture x 40, y 350 to 455). `off`: out of sight beyond it (Isfred, the workers, a
-  // robot); `edge`: where Squatch and Mops cross into the hallway (walks stay on the picture); `step`: the first step in,
-  // in front of the cargo.
+  // robot); `edge`: where Squatch and Mops cross into the hallway (walks stay on the picture); `step`: the first step in.
   door: Object.freeze({ x: 44, y: 336, off: Object.freeze({ x: -40, y: 332 }), edge: Object.freeze({ x: 8, y: 334 }), step: Object.freeze({ x: 60, y: 420 }) }),
   // The potted plant right of the bin (v3): its leaves (the eyes go in their middle), and where he stands to hide in it.
   plant: Object.freeze({ leaves: Object.freeze({ x0: 249, x1: 339, y0: 256, y1: 338 }), eyes: Object.freeze({ x: 294, y: 300 }), stand: Object.freeze({ x: 294, y: 384 }) }),
   // The bin by the doorway (picture 250 to 315, 410 to 485): its opening, where the copies go in.
   bin: Object.freeze({ x: 212, top: 318, box: Object.freeze({ x0: 186, x1: 238, y0: 312, y1: 376 }) }),
-  // The cargo stacked by the doorway (a PLACEHOLDER drawing, where the plant stood before v3): two crates. He hides
-  // behind it as a ball (`ball`: between the crates and the back wall).
-  cargo: Object.freeze({ box: Object.freeze({ x0: 70, x1: 150, y0: 304, y1: 384 }), solid: Object.freeze({ x0: 66, x1: 154, y0: 354, y1: 386 }), ball: Object.freeze({ x: 176, y: 350 }) }), // (the ball tucked against its right side: the cargo hides part of him, never all)
   // The window the ship docks in and the ramp with the fur scanner under it: the parts of "day" that differ from "noship".
   window: Object.freeze({ x0: 135, x1: 795, y0: 66, y1: 230 }),
   ramp: Object.freeze({ x0: 340, x1: 590, y0: 184, y1: 420 }),
@@ -53,7 +49,7 @@ export const BAY = Object.freeze({
 
 /** Where people stand (feet), each checked against the bay's furniture in tests/standing-spots.mjs. */
 export const BAY_SPOTS = Object.freeze({
-  // beat 29: in through the doorway they stop here (Mops ahead); then Squatch hides behind the cargo
+  // beat 29: in through the doorway they stop here (Mops ahead); then Squatch hides in the plant (fix 30)
   sqIn: Object.freeze({ x: 180, y: 452 }),
   mopsIn: Object.freeze({ x: 250, y: 474 }),
   // beats 30 to 35: Mops waits here, in the open near the bin (he is the janitor)
@@ -66,8 +62,6 @@ export const BAY_SPOTS = Object.freeze({
   workerWay: Object.freeze([Object.freeze({ x: 330, y: 436 }), Object.freeze({ x: 330, y: 588 })]),
   // the robots wait in a row right of the ramp's foot
   robots: Object.freeze([Object.freeze({ x: 520, y: 472 }), Object.freeze({ x: 580, y: 472 }), Object.freeze({ x: 640, y: 472 })]),
-  // beat 30, the sneak: one robot rolls to and fro across the floor between the ramp and the plant, looking the way it goes
-  patrol: Object.freeze({ y: 486, x0: 330, x1: 470, speed: 70 }),
   // the new crates come down to here (in front of the mail room); the little tagged box is left at the ramp's foot; last
   // week's empty crate waits right of the scanner until it goes up the ramp
   crates: Object.freeze({ x: 180, y: 592 }),
@@ -147,6 +141,7 @@ export const HALL_SNEAK = Object.freeze({
 /** How long things take (seconds) and how fast people go (game pixels a second). PLACEHOLDERS. */
 export const BAY_PACE = Object.freeze({
   walk: 170,
+  fan: 0.45, // (round 9, fix 32) the form's three copies fanning out, and settling again (PLACEHOLDER)
   hurry: 230,
   people: 150,
   robot: 150,
@@ -177,7 +172,9 @@ export const ROBOT_SIZE = Object.freeze({ h: 58, w: 34 });
 /** The close-ups drawn inside the picture (Brian 2026-11-26: the zoom-in cut-in, kept where it helps a kid see). */
 export const BAY_CLOSEUPS = Object.freeze({
   // beat 32: the form in the robot's hands, drawn big (its own drawing, not a copy of the room)
-  form: Object.freeze({ src: Object.freeze({ x0: 396, y0: 366, x1: 468, y1: 426 }), dst: Object.freeze({ x0: 300, y0: 146, x1: 944, y1: 624 }) }),
+  // (round 9, fix 32, Brian 2026-11-28: "the voice boxes they come from something behind the paper": the close-up sits
+  // right of Isfred and the robot, so both stay in sight and their bubbles point at them)
+  form: Object.freeze({ src: Object.freeze({ x0: 396, y0: 366, x1: 468, y1: 426 }), dst: Object.freeze({ x0: 492, y0: 110, x1: 944, y1: 560 }) }),
   // beat 33: Mops's face as he eats the copies, Squatch's eyes in the plant in the corner (Brian liked it: kept)
   bite: Object.freeze({ src: Object.freeze({ x0: 196, y0: 280, x1: 352, y1: 490 }), dst: Object.freeze({ x0: 420, y0: 150, x1: 720, y1: 554 }) }),
   // beats 34 and 35: Mops at the plant (the eyes in it), the bin, the copies going into it

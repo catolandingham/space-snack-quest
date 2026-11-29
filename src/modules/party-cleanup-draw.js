@@ -4,6 +4,7 @@
  * his bucket, the Polaroid close-up over the hall, the heart that pops, and the "Spotless!" badge. At home after it
  * (P9b): what Mops found, held up, and the Polaroid by Squatch's bed once it is his. Words come from party-lines.js.
  */
+import { starCountAt } from "./party-dance-stars.js";
 import { partyLine } from "./party-lines.js";
 import { highlightBox } from "./outline.js";
 import { drawTuft, words, rr } from "./party-art.js";
@@ -74,6 +75,14 @@ export function cleanExtras(ctx, E, p, t) {
   ];
 }
 
+/** The page's star count, in this canvas's game positions (it may sit above the picture: a negative y). */
+function starCountOnCanvas(ctx) {
+  const c = starCountAt(960, 640),
+    cv = ctx.canvas,
+    r = cv && cv.getBoundingClientRect ? cv.getBoundingClientRect() : null;
+  if (!r || !r.width) return { x: c.x + c.w / 2, y: c.y + c.h / 2 };
+  return { x: ((c.x + c.w / 2 - r.left) * 960) / r.width, y: ((c.y + c.h / 2 - r.top) * 640) / r.height };
+}
 /** Over the hall: the Polaroid close-up (his shirt, then his feet, outlined to tap), and the Spotless! badge. */
 export function drawCleanOver(ctx, E, p, t, guests) {
   const c = p.clean;
@@ -100,6 +109,19 @@ export function drawCleanOver(ctx, E, p, t, guests) {
       words(ctx, partyLine("badge-spotless"), 480, 206, 40, "#1e2430");
       ctx.restore();
     }
+  }
+  // (fix 26) the spotless bonus: "+N" with a star flies from the badge up to the star count
+  if (c.bonusAt != null) {
+    const k = Math.max(0, Math.min(1, (E.time() - c.bonusAt) / CLEAN.fly)),
+      e = k * k * (3 - 2 * k),
+      to = starCountOnCanvas(ctx),
+      x = 480 + (to.x - 480) * e,
+      y = 206 + (to.y - 206) * e,
+      size = 34 - 16 * e;
+    ctx.save();
+    words(ctx, "+" + CLEAN.bonus + " \u2605", x, y, size, "#b45309");
+    ctx.restore();
+    c.bonusDrawn = { x: Math.round(x), y: Math.round(y) };
   }
   return c.close ? polaroidTargets(E.hallSizes().squatch) : null;
 }
