@@ -1,11 +1,12 @@
 /**
- * Fix 50 (late-night obstacles), the next two (src/modules/snacker.js, src/modules/pizza-bot.js, wired in evening.js).
- * No new words. The sleepwalker keeps the bay's walk to the bin; these two take different night walks.
- *   1. The midnight snacker, main hall, night walk nighthall (on the way to the bin): a thunk, then his cone sweeps.
- *      Held in the cone, the one capture rule starts, him its witness. Far from him, the cone is not drawn.
- *   2. The pizza bot, hallway, night walk nightway (on the way to the bay): he leans out, and his cone pops out on
- *      that side. Held in it, the same capture rule, him its witness. Far from him, the cone is not drawn.
- *   3. The door-to-door walk of each of those nights stays outside the cone.
+ * Fix 50 (late-night obstacles). No new words. The sleepwalker keeps the bay walk to the bin. These two stay off the
+ * walks another builder has (nighthall, nightway, backway).
+ *   1. The midnight snacker, main hall, the walk home (backhall): a thunk, then his cone sweeps. Held in the cone, the
+ *      one capture rule starts, him its witness. Far from him, the cone is not drawn. The straight walk home stays
+ *      outside the cone.
+ *   2. The pizza bot, the escape night's walk from home to the bay (sneak), in the hallway: he leans out, and his cone
+ *      pops out on that side. Held in it, the escape's capture rule starts. Far from him, the cone is not drawn. The
+ *      straight walk through the hallway stays outside the cone.
  *   SSQ_PORT_OFFSET=2500 node tests/night-obstacles.mjs
  */
 import { mkdirSync } from "node:fs";
@@ -28,7 +29,7 @@ const snFar = await page.evaluate((SW) => {
     B = window.SSQ.beat("ch1-evening");
   n.q = [];
   n.cur = null;
-  B.jump("nighthall");
+  B.jump("backhall");
   for (let i = 0; i < 20; i++) ss.tick(0.05);
   const out = { farShows: 0, farFrames: 0, pathSeen: 0, pathFrames: 0 };
   // far from him and from both doorways (the hallway door is 905,320)
@@ -41,10 +42,10 @@ const snFar = await page.evaluate((SW) => {
     ss.drawFrame();
     out.farFrames++;
     show() && out.farShows++;
-    // the door-to-door walk (home door to the hallway door) is never inside the cone
+    // the straight walk home (hallway door to the home door) is never inside the cone
     for (let k = 0; k <= 8; k++) {
-      n.sq.x = 477 + ((905 - 477) * k) / 8;
-      n.sq.y = 556 + ((320 - 556) * k) / 8;
+      n.sq.x = 905 + ((477 - 905) * k) / 8;
+      n.sq.y = 320 + ((600 - 320) * k) / 8;
       n.sqPose = "stand";
       n.ch1Evening.pose = "stand";
       out.pathFrames++;
@@ -98,18 +99,25 @@ const snAlarm = await page.evaluate((SW) => {
   return al ? { by: al.w && al.w.id, who: al.who || "" } : { seen, ctrl: n.ctrl, cur: !!(n.cur), pose: s.pose, seenBy: s.seenBy, seenT: +(s.seenT || 0).toFixed(2), x: Math.round(n.sq.x), y: Math.round(n.sq.y) };
 }, SNACKER);
 
+const url = page.url().replace(/\?.*$/, "");
+await page.goto(url + "?beat=escape");
+await new Promise((q) => setTimeout(q, 700));
 const pzFar = await page.evaluate((PW) => {
   const ss = window.__ss,
     n = ss.op,
-    B = window.SSQ.beat("ch1-evening");
+    B = window.SSQ.beat("ch1-escape");
   n.q = [];
   n.cur = null;
-  B.jump("nightway");
+  B.jump("sneak");
+  n.room = "passage";
+  n.sqPose = "stand";
+  n.ch1Escape.pose = "stand";
+  n.moPose = "hidden";
   for (let i = 0; i < 20; i++) ss.tick(0.05);
   const out = { farShows: 0, farFrames: 0, pathSeen: 0, pathFrames: 0 };
-  // far from him, on the walk toward the bay door (the office door is the bottom middle; this is not on it)
-  const park = () => ((n.sq.x = 780), (n.sq.y = 360), (n.sqPose = "stand"), (n.ch1Evening.pose = "stand"));
+  const park = () => ((n.sq.x = 780), (n.sq.y = 360), (n.sqPose = "stand"), (n.ch1Escape.pose = "stand"));
   const show = () => ((B.debug().drew || {}).cones || []).filter((c) => c.id === PW.id && c.show > 0).length;
+  const sees = () => !!(B.debug().drew || {}).pizzaSees;
   park();
   for (let i = 0; i < 140; i++) {
     park();
@@ -117,28 +125,30 @@ const pzFar = await page.evaluate((PW) => {
     ss.drawFrame();
     out.farFrames++;
     show() && out.farShows++;
+    n.ch1Escape.pizza.t = PW.hidden + PW.peek * 0.5;
     for (let k = 0; k <= 8; k++) {
-      n.sq.x = 110 + ((910 - 110) * k) / 8;
-      n.sq.y = 350 + ((330 - 350) * k) / 8;
+      n.sq.x = 96 + ((920 - 96) * k) / 8;
+      n.sq.y = 345 + ((330 - 345) * k) / 8;
       n.sqPose = "stand";
-      n.ch1Evening.pose = "stand";
+      n.ch1Escape.pose = "stand";
+      ss.drawFrame();
       out.pathFrames++;
-      B.seenNow() && out.pathSeen++;
+      sees() && out.pathSeen++;
     }
     park();
   }
-  const p = n.ch1Evening.pizza;
+  const p = n.ch1Escape.pizza;
   p.t = PW.hidden + PW.peek * 0.5;
   const x = PW.x + PW.lean,
     pt = { x: x + Math.cos(PW.a) * 120, y: PW.y - 28 + Math.sin(PW.a) * 120 };
   n.sq.x = pt.x;
   n.sq.y = pt.y + 36;
   n.sqPose = "stand";
-  n.ch1Evening.pose = "stand";
+  n.ch1Escape.pose = "stand";
   ss.drawFrame();
   out.drawnNear = show() > 0;
   out.pizza = (B.debug().drew || {}).pizza || null;
-  out.step = n.ch1Evening.step;
+  out.step = n.ch1Escape.step;
   out.room = n.room;
   return out;
 }, PIZZA);
@@ -148,30 +158,29 @@ const pzAlarm = await page.evaluate((PW) => {
     n = ss.op,
     x = PW.x + PW.lean,
     pt = { x: x + Math.cos(PW.a) * 120, y: PW.y - 28 + Math.sin(PW.a) * 120 };
-  const hold = () => ((n.sq.x = pt.x), (n.sq.y = pt.y + 36), (n.sqPose = "stand"), (n.ch1Evening.pose = "stand"));
-  const B = window.SSQ.beat("ch1-evening"),
-    p = n.ch1Evening.pizza;
-  let seen = false;
-  for (let i = 0; i < 40 && !n.ch1Evening.alarm; i++) {
+  const hold = () => ((n.sq.x = pt.x), (n.sq.y = pt.y + 36), (n.sqPose = "stand"), (n.ch1Escape.pose = "stand"));
+  const p = n.ch1Escape.pizza;
+  for (let i = 0; i < 40; i++) {
+    if (!n.ch1Escape) break;
     hold();
     p.t = PW.hidden + PW.peek * 0.5;
-    seen = seen || B.seenNow();
     ss.tick(0.05);
-    ss.drawFrame();
+    const es = n.ch1Escape;
+    if (es && es.pizzaCaught === PW.id) return { by: es.pizzaCaught };
+    if (n.cur && n.cur.id === "jail") return { by: PW.id, card: true };
   }
-  const al = n.ch1Evening.alarm,
-    s = n.ch1Evening;
-  return al ? { by: al.w && al.w.id, who: al.who || "" } : { seen, ctrl: n.ctrl, cur: !!(n.cur), pose: s.pose, seenBy: s.seenBy, seenT: s.seenT, x: Math.round(n.sq.x), y: Math.round(n.sq.y) };
+  const es = n.ch1Escape;
+  return { by: es && es.pizzaCaught, ctrl: n.ctrl, cur: n.cur && n.cur.id, x: Math.round(n.sq.x), y: Math.round(n.sq.y), step: es && es.step, room: n.room };
 }, PIZZA);
 
-g.check("snacker: the night walk through the main hall", snFar.step === "nighthall" && snFar.room === "hall", snFar);
+g.check("snacker: the walk home through the main hall", snFar.step === "backhall" && snFar.room === "hall", snFar);
 g.check("snacker: far from him, his cone is not drawn", snFar.farFrames > 40 && snFar.farShows === 0, snFar);
 g.check("snacker: the door-to-door walk stays outside his cone", snFar.pathFrames > 40 && snFar.pathSeen === 0, snFar);
 g.check("snacker: the thunk plays as the warning", snFar.thunk >= 1, snFar);
 g.check("snacker: he is drawn", !!snFar.snacker, snFar.snacker);
 g.check("snacker: near him while the cone sweeps, it is drawn", snFar.drawnNear, snFar);
 g.check("snacker: held in his cone, the alarm starts, him its witness", !!snAlarm && snAlarm.by === SNACKER.id, snAlarm);
-g.check("pizza bot: the night walk through the hallway", pzFar.step === "nightway" && pzFar.room === "passage", pzFar);
+g.check("pizza bot: the escape night's hallway, on the walk to the bay", pzFar.step === "sneak" && pzFar.room === "passage", pzFar);
 g.check("pizza bot: far from him, his cone is not drawn", pzFar.farFrames > 40 && pzFar.farShows === 0, pzFar);
 g.check("pizza bot: the door-to-door walk stays outside his cone", pzFar.pathFrames > 40 && pzFar.pathSeen === 0, pzFar);
 g.check("pizza bot: he is drawn", !!pzFar.pizza, pzFar.pizza);

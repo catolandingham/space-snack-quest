@@ -26,21 +26,19 @@
  * * show, choose   "That evening…", Mops comes home; SHOW · brochure; the fight; ASK · again or STOMP · to bed; he
  *            turns his back (in the room, no close-up); it ends on "my REAL family wouldn't make me hide!"; "Bed."
  * * bed      SLEEP · bed: lights out, no song; Mops's fainting-goat sleep by the bucket; the idea in pictures.
- * * out, nighthall, nightway   night one: past Mops (a bump on the bucket: "Weee...?"), the hall (its floor vent on;
- *            the midnight snacker at the vending machine, snacker.js), the hallway (the pizza bot behind the boxes,
- *            pizza-bot.js), the bay.
+ * * out, nighthall, nightway   night one: past Mops (a bump on the bucket: "Weee...?"), the hall (its floor vent on),
+ *            the hallway, the bay.
  * * bin      GRAB · copies: his whisper; the close-up (order): MARK · box, or PUT BACK · bin (the happily-ish ending,
  *            GO BACK · to the form). MARK: his paw print, the yellow tears off.
  * * post     POST · mailbox: loud; "Shhh!"; the night robot hears: the alarm; HIDE · crate by the big wall vent; the vent
  *            takes the pink sheet; "They lost you."; "...The yellow one got mailed." "It's done."
- * * back, backway, backhall, tobed   home past the night robot; SLEEP · bed; then beat 43.
+ * * back, backway, backhall, tobed   home past the night robot (the midnight snacker is in the hall, snacker.js); SLEEP · bed; then beat 43.
  * Its progress lives in the game-state field ch1Evening, and ch1Step is "ev-<step>" at each step the player
  * controls, so the step restart (↺) brings back the step he is on; ↺ in a step he does not control goes back to the
  * last one he did (restart()).
  */
 import { SLEEPWALKER, newSleeper, sleeperTick, sleeperCone, sleeperAwake, drawSleeper } from "./sleepwalker.js";
 import { SNACKER, newSnacker, snackerTick, snackerCone, snackerPhase, drawSnacker, drawVending } from "./snacker.js";
-import { PIZZA, newPizza, pizzaTick, pizzaCone, pizzaPeek, pizzaAt, drawPizzaBot, drawPizzaBoxes } from "./pizza-bot.js";
 import { bayDepthItems } from "./bay-depth.js";
 import { BAY_SOLIDS } from "./bay-watch.js";
 import { HELD, robotStep, addRobots } from "./room-model.js";
@@ -230,8 +228,7 @@ export function createEvening(bridge) {
     nightT: 0,
     awake: false, // the bay's robots, asleep until the loud post (round 7, q: 125)
     sleeper: null, // the sleepwalker on the walk to the bin (sleepwalker.js, fix 50 with fix 2)
-    snacker: null, // the midnight snacker on the hall walk to the hallway (snacker.js, fix 50)
-    pizza: null, // the pizza bot on the hallway walk to the bay (pizza-bot.js, fix 50)
+    snacker: null, // the midnight snacker on the hall walk home (snacker.js, fix 50)
     wakeAt: -1,
     postHide: false,
     alarm: null,
@@ -1328,9 +1325,6 @@ export function createEvening(bridge) {
     // the midnight snacker: a cone only while it sweeps, and only drawn when Squatch is near (fix 50)
     const sn = room() === "hall" && s.step === SNACKER.step && !(a && a.w.id === SNACKER.id) ? snackerCone(s.snacker, coneFrom, size) : null;
     sn && out.push({ ...sn, catch: true });
-    // the pizza bot: a cone only once he has leaned out, on that side, drawn when near (fix 50)
-    const pz = room() === "passage" && s.step === PIZZA.step && !(a && a.w.id === PIZZA.id) ? pizzaCone(s.pizza, coneFrom, size) : null;
-    pz && out.push({ ...pz, catch: true, robot: true });
     if (s.alarm) out.push(...guardCones(s.alarm, size).map((c) => ({ ...c, catch: true })));
     return out;
   }
@@ -1344,10 +1338,7 @@ export function createEvening(bridge) {
         r = EV_BAY.parked[i];
       return r ? { id, x: r.x, y: r.y } : null;
     }
-    if (room() === "passage") {
-      if (id === PIZZA.id) return s.pizza ? { id, ...pizzaAt(s.pizza) } : null;
-      return s.robot && id === "hallway-robot" ? { id, x: s.robot.x, y: s.robot.y } : null;
-    }
+    if (room() === "passage") return s.robot && id === "hallway-robot" ? { id, x: s.robot.x, y: s.robot.y } : null;
     if (id === SNACKER.id) return s.snacker ? { id, x: SNACKER.x, y: SNACKER.y } : null;
     if (id === "fur-alarm") return { id, x: (HALL.alarm.x0 + HALL.alarm.x1) / 2, y: HALL.alarm.y1 + 120 };
     const f = (s.guests || []).find((q) => q.id === id);
@@ -1434,9 +1425,7 @@ export function createEvening(bridge) {
     r === "hangar" && (s.nightT += dt);
     // the sleepwalker shuffles while the walk to the bin is on (and stands still once someone has seen Squatch)
     r === "hangar" && s.step === "bin" && ((s.sleeper = s.sleeper || newSleeper()), s.alarm || sleeperTick(s.sleeper, dt));
-    // the snacker and the pizza bot keep their clocks on their own night walks (and hold still once someone has seen him)
     r === "hall" && s.step === SNACKER.step && ((s.snacker = s.snacker || newSnacker()), s.alarm || snackerTick(s.snacker, dt, () => sound.effect("hide")));
-    r === "passage" && s.step === PIZZA.step && ((s.pizza = s.pizza || newPizza()), s.alarm || pizzaTick(s.pizza, dt));
     // beat 37: the gallery's flap, and the robot rolling through
     view && view.kind === "gallery" && galleryTick(dt);
     s.step === "dodge" && r === "passage" && robotTick(dt);
@@ -1471,7 +1460,7 @@ export function createEvening(bridge) {
     }
     // Sight: hall watchers and night robots; guests "?" then "!" after SEEN_TOO_LONG_SECONDS, robots "!" at once.
     const showing = {};
-    const watching = (r === "hall" || r === "hangar" || (r === "passage" && (s.robot || (s.step === PIZZA.step && s.pizza)))) && !s.alarm && on && s.pose === "stand";
+    const watching = (r === "hall" || r === "hangar" || (r === "passage" && s.robot)) && !s.alarm && on && s.pose === "stand";
     if (watching) {
       const seen = coneList(s).find((c) => c.catch !== false && seesHere(c, sqAt));
       if (!seen) ((s.seenBy = ""), (s.seenT = 0));
@@ -2602,30 +2591,11 @@ export function createEvening(bridge) {
         a && a.guards.forEach((g) => g.room === "passage" && g.sees && drawMark(ctx, g.x, g.y - adult * 1.29, "!", Math.round(adult * 0.6), t, null));
         drew = { step: s.step, robot: r ? { x: Math.round(r.x), y: Math.round(r.y) } : null, robotCone: s.robot ? { a: +s.robot.a.toFixed(2) } : null, cones };
       } else if (room() === "passage") drew = { step: s.step };
-      // night one in the hallway: its night look, then him again over it, lit. The pizza bot's stack is drawn in
-      // front of him (its front edge is closer than his feet) so a tucked bot is hidden; the locked office door
-      // stays the picture's own.
+      // night one in the hallway: its night look, then him again over it, lit
       if (room() === "passage" && NIGHT_STEPS.includes(s.step)) {
         drew.night = drawNightTint(ctx, "passage", null, 1);
         const sq = e.pos("sq");
-        if (s.step === PIZZA.step && s.pizza) {
-          const near = coneList(s).filter((c) => c.nearOnly),
-            drawn = near.length ? drawCones(ctx, near, sq, hiddenNow(s) || !free() || s.pose !== "stand", false, (c) => e.noteCone(c)) : [];
-          drew.cones = [...(drew.cones || []), ...drawn];
-          const at = s.alarm && s.alarm.w.id === PIZZA.id ? s.alarm.w : pizzaAt(s.pizza),
-            front = PIZZA.boxes[0].y + PIZZA.boxes[0].h,
-            people = [];
-          people.push({
-            y: at.y,
-            f: () => {
-              drew.pizza = { x: Math.round(at.x), y: Math.round(at.y), peek: +pizzaPeek(s.pizza).toFixed(2) };
-              drawPizzaBot(ctx, s.pizza, at, adultPxFor("passage") / 47);
-            },
-          });
-          people.push({ y: front, f: () => drawPizzaBoxes(ctx) });
-          s.pose === "stand" && people.push({ y: sq.y, f: () => e.drawSquatch(ctx, sq.x, sq.y, sqScale("passage"), { f: sq.f || 1, walk: e.walkPhase() }) });
-          drawOrder(people).forEach((p) => p.f());
-        } else s.pose === "stand" && e.drawSquatch(ctx, sq.x, sq.y, sqScale("passage"), { f: sq.f || 1, walk: e.walkPhase() });
+        s.pose === "stand" && e.drawSquatch(ctx, sq.x, sq.y, sqScale("passage"), { f: sq.f || 1, walk: e.walkPhase() });
       }
       // the crayon drawing on the hallway's wall, once lifted: its tags as decided (ME and MOPS, each with an arrow)
       // (round 7, r5 4:24 and 8:54, q: 128: it stays hidden behind the crooked photo while CRAYON_ON_WALL is false)
@@ -2687,11 +2657,6 @@ export function createEvening(bridge) {
       if (r === "hangar" && STEP_ROOM[s.step] === "hangar") {
         const feet = (x, y) => ({ x0: x - 22, x1: x + 22, y0: y - 14, y1: y + 8, person: 1 });
         return [feet(EV_BAY.robot.x, EV_BAY.robot.y), ...EV_BAY.parked.map((q) => feet(q.x, q.y)), ...BAY_EXTRA];
-      }
-      // the box stack on the night walk through the hallway (the bot leans out beside it)
-      if (r === "passage" && s.step === PIZZA.step) {
-        const b = PIZZA.boxes[0];
-        return [{ x0: b.x, x1: b.x + b.w, y0: b.y + b.h - 22, y1: b.y + b.h + 6 }];
       }
       return [];
     },

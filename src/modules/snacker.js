@@ -1,6 +1,6 @@
 /**
  * The midnight snacker (fix 50, the second late-night obstacle). On the night walk through the main hall, on the way
- * to the bin (evening step nighthall), a guest stands at a vending machine on the back wall, in the gap
+ * to the bin (evening step backhall, the walk home through the main hall), a guest stands at a vending machine on the back wall, in the gap
  * between the wall speaker and the FUR alarm. A thunk is the warning; then his cone sweeps. No words. Seen, the one capture rule (the same path as the sleepwalker). His cone
  * is drawn only when Squatch is near. He is drawn at the hall's adult-guest height, so he stands taller than
  * Squatch. The straight door-to-door walk stays outside the sweep; the floor just off that line does not.
@@ -11,7 +11,7 @@ import { LOCKED_LOOK, lookRound, lookFill } from "./locked-look.js";
 /** The numbers (one table): where he stands, his clock, the sweep, and the machine. */
 export const SNACKER = Object.freeze({
   id: "snacker",
-  step: "nighthall",
+  step: "backhall",
   guest: "teal", // an approved guest picture (guests.js), drawn at the hall's adult height
   x: 724, // his feet, just left of the machine, in the gap (speaker ends near 700, the alarm starts at 876)
   y: 352,

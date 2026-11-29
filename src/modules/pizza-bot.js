@@ -1,6 +1,6 @@
 /**
  * The pizza bot (fix 50, the third late-night obstacle). On the night walk through the hallway, on the way to the
- * bay (evening step nightway), a robot stands behind a stack of boxes on the open floor left of the office
+ * bay (escape step sneak, the night walk from home to the bay), in the hallway, a robot stands behind a stack of boxes on the open floor left of the office
  * door. He leans out to the left to peek, and his cone pops out on that side. No words. Seen, the one capture rule (the same path as the
  * sleepwalker). His cone is drawn only when Squatch is near. The door-to-door walk (hall door to bay door, along the
  * back of the floor) stays outside the cone.
@@ -12,8 +12,8 @@ import { LOCKED_LOOK, lookRound, lookFill } from "./locked-look.js";
 /** The numbers (one table): where he hides, the lean, the peek clock, and the boxes. */
 export const PIZZA = Object.freeze({
   id: "pizza-bot",
-  step: "nightway",
-  x: 300, // his feet while he is tucked behind the stack (left of the office door, which starts at x 431)
+  step: "sneak",
+  x: 300, // his feet while tucked, left of the office door and of the sliding gap that will replace it
   y: 505,
   lean: -100, // how far he slides left, in pixels, at a full peek
   tilt: -0.38, // how far he leans (radians) at a full peek
