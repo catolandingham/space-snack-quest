@@ -139,6 +139,8 @@ export function createCostumeAway(bridge) {
   function pileItems(room, ctx) {
     const e = E();
     if (!e || room !== "closet" || !ctx) return [];
+    // (a ↺ or the chapter reset cleared the queue mid-way: this moment ends with it)
+    S && !e.current() && (S = null);
     const w = COSTUME_AWAY.w;
     if (S && S.phase !== "top") {
       const m = mops(),

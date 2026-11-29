@@ -59,7 +59,7 @@ export function nearestCorner(p) {
 }
 
 // Small, light drawings: never as messy as the party.
-function crumbs(ctx, x, y, n) {
+function messCrumbs(ctx, x, y, n) {
   ctx.fillStyle = "#a87a4a";
   for (let i = 0; i < n; i++) {
     const a = i * 2.4,
@@ -80,7 +80,7 @@ function confetti(ctx, x, y, n) {
     ctx.restore();
   }
 }
-function smudge(ctx, x, y, rx, ry) {
+function messSmudge(ctx, x, y, rx, ry) {
   ctx.fillStyle = "rgba(120,96,70,.22)";
   ctx.beginPath();
   ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
@@ -110,11 +110,11 @@ export function drawNightMess(ctx, robots, lanes) {
   const left = messLeft(robots, lanes);
   ctx.save();
   for (const m of left) {
-    if (m.kind === "crumbs") crumbs(ctx, m.x, m.y, 7);
+    if (m.kind === "crumbs") messCrumbs(ctx, m.x, m.y, 7);
     else if (m.kind === "confetti") confetti(ctx, m.x, m.y, 6);
-    else if (m.kind === "smudge") smudge(ctx, m.x, m.y, 16, 6);
+    else if (m.kind === "smudge") messSmudge(ctx, m.x, m.y, 16, 6);
     else if (m.kind === "cup") cup(ctx, m.x, m.y);
-    else (smudge(ctx, m.x, m.y, 26, 9), crumbs(ctx, m.x - 6, m.y - 2, 9), confetti(ctx, m.x + 8, m.y + 1, 4));
+    else (messSmudge(ctx, m.x, m.y, 26, 9), messCrumbs(ctx, m.x - 6, m.y - 2, 9), confetti(ctx, m.x + 8, m.y + 1, 4));
   }
   ctx.restore();
   return left.length;

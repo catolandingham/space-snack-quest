@@ -119,7 +119,7 @@ export function drawCleanOver(ctx, E, p, t, guests) {
       y = 206 + (to.y - 206) * e,
       size = 34 - 16 * e;
     ctx.save();
-    words(ctx, "+" + CLEAN.bonus + " \u2605", x, y, size, "#b45309");
+    words(ctx, partyLine("badge-spotless-bonus").replace("{n}", CLEAN.bonus), x, y, size, "#b45309");
     ctx.restore();
     c.bonusDrawn = { x: Math.round(x), y: Math.round(y) };
   }
