@@ -26,7 +26,7 @@
 
 ## Where main is (Chapter 1 redesign)
 
-2026-11-29 (36b's room check, branch `fix/room-physics-36b`, draft, not merged). The party hall's cleaning robots mop on the game's clock. `tests/room-physics.mjs` part 3 waited on the real clock, so a robot's place and facing at a turn changed between runs (one run ran out of taps, another blamed that facing). The check now starts 36b again and steps the game by a fixed amount. It still fails if Mops stands in the snack counter or in anyone. The game was not changed. Docs match main: yes. Not yet played by a person.
+2026-11-29 (36b's room check, branch `fix/room-physics-36b`, draft, not merged). The party hall's cleaning robots mop on the game's clock. `tests/room-physics.mjs` part 3 waited on the real clock, so a robot's place and facing at a turn changed between runs (one run ran out of taps, another blamed that facing). The check now starts 36b again and steps the game by a fixed amount, from four fixed points across one whole mopping round, and clears the physics record before that start. It still fails if Mops stands in the snack counter or in anyone. The game was not changed. Docs match main: yes. Not yet played by a person.
 
 2026-11-29 (office v3 and hall v3 on, branch `art/v3-on` into main): Brian said "Yes to office and hall v3". Both pictures are locked as new versions (`docs/locked-rooms/*-v3.png`, manifest, README rows; v2 kept as history) and used for everyone with no URL switch; in the office HIDE · desk rolls him into the knee-hole, and the "roll up where he stands" goal words are gone. Suites updated to the approved behaviour (`office-hide`, `hall-v3`, `locked-art`, `locked-rooms`, `escape`, `ch1-kid-play`). Docs match main: yes. Not yet played by a person.
 
