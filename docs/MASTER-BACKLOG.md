@@ -4,18 +4,18 @@
 | Lines | Heading |
 | --- | --- |
 | 20–26 | # Master backlog |
-| 27–277 | ## Where main is (Chapter 1 redesign) |
-| 278–292 | ## Register |
-| 293–314 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 315–335 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 336–348 | ## Phase 2 (plan section 4, T13 to T18) |
-| 349–371 | ## Phase 1 (plan section 3, T5 to T12) |
-| 372–385 | ## SS40–SS44 |
-| 386–403 | ## Story rows |
-| 404–422 | ## Reset section |
-| 423–433 | ## Still open |
-| 434–437 | ## Chapter 1 replot, recorded and not built |
-| 438–605 | ## Changelog |
+| 27–279 | ## Where main is (Chapter 1 redesign) |
+| 280–294 | ## Register |
+| 295–316 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 317–337 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 338–350 | ## Phase 2 (plan section 4, T13 to T18) |
+| 351–373 | ## Phase 1 (plan section 3, T5 to T12) |
+| 374–387 | ## SS40–SS44 |
+| 388–405 | ## Story rows |
+| 406–424 | ## Reset section |
+| 425–435 | ## Still open |
+| 436–439 | ## Chapter 1 replot, recorded and not built |
+| 440–607 | ## Changelog |
 <!-- /section-index -->
 # Master backlog
 
@@ -25,6 +25,8 @@
 **[`DECISIONS.md`](DECISIONS.md) is the single source of truth for decisions.** If this page disagrees with it, `DECISIONS.md` wins. Where things stand is [`STATE.md`](STATE.md). Open asks are [`OPEN-ASKS.md`](OPEN-ASKS.md).
 
 ## Where main is (Chapter 1 redesign)
+
+2026-11-29 (art/skip, second round): review fixes (a restart gives a skipped run its button again; SKIP · song moves the song to the chorus's end with its bleats; the `src/game` edits are reverted, `src/modules` only) and Brian's three picks: the song starts after "Party?" (new order, no new words), the beard squirts by itself after 3 s and "Hey, stop that!" goes on after 2 s, and the sung lines, the band count-in and the scanner's two lines move on by themselves after 2 s. `auto-line.js`, `tests/morning-flow.mjs`; morning-order, skip and hud-layout updated. Docs match main: yes. Not yet played by a person.
 
 2026-11-29 (SKIP on the long stretches, branch `art/skip` from main c7b16cb): Brian picked B ("skip always at 3 s, the first time too"), replacing K15. A white page-text SKIP button, 3 s in, on the morning sing-along ("SKIP · song", lands at the goodbye) and the walk and dunk before the wringing picture ("SKIP · scene", lands on the wringing picture); `src/modules/skip.js`, a `drop` hand-over and one frame hook in `src/game/` (no new lines), `tests/skip.mjs`, `tests/hud-layout.mjs` extended; the two labels are new lines pending his yes (MORNING-LINES lines 20, 21). Rule 14 gains the exception. Docs match main: yes. Not yet played by a person.
 

@@ -3,23 +3,24 @@
 
 | Lines | Heading |
 | --- | --- |
-| 24–36 | # Space Snack Quest |
-| 37–210 | ## Chapter 1 redesign (on main) |
-| 211–225 | ## Music credits |
-| 226–256 | ## Source and build |
-| 257–267 | ## Debug link |
-| 268–273 | ## Automatic checks |
-| 274–277 | ## Screen fit |
-| 278–301 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 302–307 | ## Scene 1 morning |
-| 308–311 | ## SKIP on long stretches |
-| 312–315 | ## Chapter 1 kid robot |
-| 316–332 | ## Phase 1: kitchen and diner clarity |
-| 333–345 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 346–359 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 360–369 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 370–387 | ## Progression tests |
-| 388–414 | ## Left as they were |
+| 25–37 | # Space Snack Quest |
+| 38–211 | ## Chapter 1 redesign (on main) |
+| 212–226 | ## Music credits |
+| 227–257 | ## Source and build |
+| 258–268 | ## Debug link |
+| 269–274 | ## Automatic checks |
+| 275–278 | ## Screen fit |
+| 279–302 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 303–308 | ## Scene 1 morning |
+| 309–312 | ## SKIP on long stretches |
+| 313–316 | ## The morning's new order and lines that move on by themselves |
+| 317–320 | ## Chapter 1 kid robot |
+| 321–337 | ## Phase 1: kitchen and diner clarity |
+| 338–350 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 351–364 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 365–374 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 375–392 | ## Progression tests |
+| 393–419 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -308,6 +309,10 @@ Four complaints Brian raised again and again now have tests that run with `npm t
 ## SKIP on long stretches
 
 Brian, 2026-11-29 (B, replacing K15): a white page-text button, "SKIP · song" or "SKIP · scene", comes up in the top-right zone 3 seconds into a long stretch where the player only waits, the first viewing too, and a tap goes to where playing it out ends (`src/modules/skip.js`; `tests/skip.mjs`, and `tests/hud-layout.mjs` for where it sits at 375x812 and 1100x800). ↺ and the chapter reset clear it. Given SKIP: the morning sing-along (Mops's "Floating in space!" line to his goodbye, lands at the goodbye) and the walk plus dunk before the wringing picture (about 5.6 s, lands on the wringing picture). Left out: the sing-along's own cutaway (4 s, inside the first stretch), the homework desk (3.0 s), the lunch bag (3.8 s), the croc close-up (2.6 s), the tape (2.4 s), the tourists peeking in (3.0 s), the egg bath's two pictures (2.6 s and 2.4 s, with NEXT pictures between), and every picture that waits for NEXT (the bedtime story, the TV story, the wringing picture). The words are pending Brian's yes (`docs/MORNING-LINES-FOR-BRIAN.md`, lines 20 and 21).
+
+## The morning's new order and lines that move on by themselves
+
+Brian, 2026-11-29: the Dog Zylan line comes right after "Party?" and the song starts then (Squatch gets up; then Mops mops, the beard, the shake; then "Floating in space!" and SING ALONG). The glowing beard squirts by itself after about 3 s, and "Hey, stop that!" goes on by itself after about 2 s. The sung lines, the band's count-in and the scanner's two lines also move on by themselves after about 2 s (`src/modules/auto-line.js`; `tests/morning-flow.mjs`, `tests/morning-order.mjs`). SKIP · song now moves the recording to the chorus's end, never back to the top (`home-music.js` seek). Walk plus dunk is still about 5.6 s, so SKIP · scene stays. A reader who taps 1.8 s after each bubble reaches SING ALONG 8.9 game seconds after Mops's line.
 
 ## Chapter 1 kid robot
 
