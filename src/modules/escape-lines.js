@@ -172,7 +172,7 @@ export const ESCAPE_LINES = Object.freeze(
     pend("mops-mmf", "mops", "Mmf! Mmf mmf!", 49, "CHANGED: paper in his mouth; was \"Hurry, hurry, pink slip, got it!\""),
     pend("sq-gumbling", "sq", "You're gumbling again!", 49, "NEW, the callback"),
     kept("sq-get-it", "sq", "Get it before he sees it.", "pending", ES_WALK + "49; story pass 2026-11-26 (KEEP, a thought)"),
-    esLine("chip-grab", "chip", "Squatch: grab the pink page", "pending", "round 9 combine fix 5: the chip names what GRAB · pink page names (CLAUDE.md prompts rule); needs Brian's yes (was \"Squatch: grab the pink slip\", " + ES_OLD + ")"),
+    esLine("chip-grab", "chip", "Squatch: grab the pink page", "pending", "round 9 combine fix 5: the chip names what GRAB · pink page names (CLAUDE.md prompts rule); needs Brian's yes (was \"grab the pink slip\", " + ES_OLD + ")"),
     esLine("button-grab", "button", "GRAB · pink page", "approved", "Brian 2026-11-28, Snack Quest Chat: \"Grab pink page\" (answering: \"buttons follow your new words: TAKE · pink page, GRAB · pink page, and the chip becomes Mops: look at the papers\") (was \"GRAB · pink slip\")"),
     pend("mops-got-it", "mops", "Got it! The code is on there.", 49, "CHANGED"),
     pend("sq-carry", "sq", "I'll carry it.", 49, "NEW"),
