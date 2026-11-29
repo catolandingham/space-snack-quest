@@ -17,6 +17,8 @@ export const LOCKUP_SAYINGS = Object.freeze([
 const LK_INK = "#1e2430";
 // the cell the card draws (60-frame-draw.js): x 200 to 760, y 180 to 520
 const CELL = Object.freeze({ x: 200, y: 180, w: 560, h: 340 });
+// the holding pen: his middle in the gap between the 4th and 5th bars (462 to 518)
+export const PEN = Object.freeze({ x: 490, feet: 462, k: 3.3 }); // (feet above the saying, so it never covers him)
 let caught = 0;
 const seen = new WeakMap();
 
@@ -91,8 +93,12 @@ export function drawLockupPicture(ctx, card, sq) {
     ctx.fillStyle = "#3f7fd6";
     for (const y of [400, 414]) ctx.fillRect(553, y, 20, 5);
   } else {
-    // the holding pen: asleep behind the bars, as the card has always shown him
-    sq(480, 470, 1, { f: 1, eyes: "closed" });
+    // the holding pen: asleep behind the bars. Brian 2026-11-29: "I don't like the picture of him behind bars because
+    // he's in front of the bars and he looks so tiny": he is drawn at the other pictures' size, his face in the gap
+    // between two bars, and the card's bars (60-frame-draw.js "jail": x 230 + 72 i, y 190, 16 by 310) are drawn again
+    // over him, so he is behind them.
+    sq(PEN.x, PEN.feet, PEN.k, { f: 1, eyes: "closed" });
+    for (let i = 0; i < 7; i++) lkRound(ctx, 230 + i * 72, 190, 16, 310, 4, "#d5dbe6", LK_INK, 2);
   }
   // the saying, at the bottom of the cell
   ctx.font = "800 26px system-ui, -apple-system, sans-serif";
@@ -101,7 +107,7 @@ export function drawLockupPicture(ctx, card, sq) {
   ctx.lineWidth = 6;
   ctx.strokeStyle = LK_INK;
   ctx.strokeText(P.text, 480, CELL.y + CELL.h - 22);
-  ctx.fillStyle = "#ffcf33";
+  ctx.fillStyle = "#ffffff"; // (white, Brian 2026-11-29: "make the sayings white"; yellow means only "go here and act")
   ctx.fillText(P.text, 480, CELL.y + CELL.h - 22);
   ctx.restore();
   return P.id;
