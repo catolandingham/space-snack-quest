@@ -17,7 +17,8 @@ const out = await page.evaluate(() => {
   const inside = (x, y, b, pad = -6) => x > b.x0 - pad && x < b.x1 + pad && y > b.y0 - pad && y < b.y1 + pad;
   // TALK · Mops (or SING ALONG), then tap through his goodbye until he walks out.
   (ss.spotsNow() || []).find((s) => s.id === "sing").f();
-  for (let i = 0; i < 400 && !(n.ch1Morning && n.ch1Morning.step === "leave"); i++) {
+  // (the sing-along plays on to the end of the second chorus, about 41 s into the song, before the goodbye)
+  for (let i = 0; i < 1600 && !(n.ch1Morning && n.ch1Morning.step === "leave"); i++) {
     n.cur && n.cur.k === "bub" && ((n.bt = 1), ss.opTap());
     ss.tick(0.05);
   }
