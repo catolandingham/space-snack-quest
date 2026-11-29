@@ -206,7 +206,7 @@
         callSecurity: (by) => ch1CallSecurity(by),
         secOn: () => !!ch2.sec,
         drawRobot: (ctx, x, y, mail, k) => onCtx(ctx, () => dq(x, y, !!mail, k)),
-        offer: () => pick(ch1QSpots()),
+        offer: () => pick(ch1QSpots()), spotsQ: () => ch1QSpots(), inSpot: (l) => inSpot(l), // (the one tap rule reads them: thing-tap.js)
         // Holding ↺ inside a full-screen view: the same restart as the page's ↺.
         restartPart: () => sectionReset(),
         squatchScale: () => wl,
