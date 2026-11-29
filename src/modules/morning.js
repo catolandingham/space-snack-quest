@@ -22,7 +22,7 @@
  */
 import { line } from "./morning-lines.js";
 import { cutawaySteps, drawCutaway, soundsBetween, beardTarget, closeUpSpeaker, SQUIRT } from "./cutaway.js";
-import { createHomeAlone } from "./home-alone.js";
+import { createHomeAlone, HOME_THINGS } from "./home-alone.js";
 import { MORNING_SOUND } from "./morning-sound.js";
 import { createMopLoop, drawWet } from "./mop-loop.js";
 import { mopsBeardLook } from "./mops-beard.js";
@@ -353,6 +353,10 @@ export function createMorning(bridge) {
       }
     },
     /** The spots the song step offers (SING ALONG anywhere, TALK · Mops beside him), or home alone's. */
+    /** What its bubbles keep clear of (R10): the TV and the STAY IN HERE poster, while Mops talks in the room. */
+    bubbleThings() {
+      return live() ? [HOME_THINGS.tv, HOME_THINGS.poster] : [];
+    },
     spots() {
       const m = live(),
         e = E();

@@ -3,6 +3,7 @@
  * drawn by the game on top of the locked hall picture, which never changes. Every one is on the picture sheet
  * (tools/party-sheet.mjs) for Brian's eye before it counts as his look. Game positions (960 x 640). No words.
  */
+import { clipToRoomFrame } from "./room-frame.js";
 import { rr, oval, line, INK, drawPiece, drawNote, drawFlyer, drawTuft } from "./party-art.js";
 
 const TAU = Math.PI * 2;
@@ -41,6 +42,7 @@ export function drawMopsHearts(ctx, x, y, s, k) {
  */
 export function drawHeartCone(ctx, ox, oy, a, half, len, t, k = 1, age = -1) {
   ctx.save();
+  clipToRoomFrame(ctx); // (stops at the room's wall, R9)
   ctx.globalAlpha = k;
   ctx.beginPath();
   ctx.moveTo(ox, oy);

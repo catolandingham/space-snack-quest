@@ -37,6 +37,7 @@
  * controls, so the step restart (↺) brings back the step he is on; ↺ in a step he does not control goes back to the
  * last one he did (restart()).
  */
+import { bayDepthItems } from "./bay-depth.js";
 import { BAY_SOLIDS } from "./bay-watch.js";
 import { HELD, robotStep, addRobots } from "./room-model.js";
 // the evening's hallway robot's straight roll toward (x, y), looking where it rolls: true there
@@ -2371,6 +2372,7 @@ export function createEvening(bridge) {
     // him: standing (the room's Squatch, wide-eyed under the vent), rolled up, or his eyes in the plant
     if (s.pose === "stand") people.push({ y: sq.y, f: () => (e.drawSquatch(ctx, sq.x, sq.y, k, { f: sq.f || 1, walk: e.walkPhase(), eyes: s.pink === "flying" ? "wide" : undefined }), papersInPaw(ctx, s, sq, k, t)) });
     s.pose === "ball" && e.ball && people.push({ y: sq.y, f: () => e.ball.drawOn(ctx, sq.x, sq.y - 16 * (k / 1.65), k / 1.65) });
+    people.push(...bayDepthItems(ctx, bayPic)); // the picture's plant and bin over whoever is behind them
     drawOrder(people).forEach((p) => p.f());
     s.pose === "hidden" && s.hideAt === "plant" && e.drawEyes(ctx, EV_BAY.plant.eyes.x, EV_BAY.plant.eyes.y);
     s.pose === "hidden" && s.hideAt === "crate" && e.drawEyes(ctx, (BAY_CRATE.x0 + BAY_CRATE.x1) / 2, BAY_CRATE.y0 + 6);

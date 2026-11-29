@@ -48,6 +48,7 @@
  * (PK_RESTART_TO). Words: pickup-lines.js; places and times: pickup-place.js; drawings: pickup-art.js. Every drawing and
  * number is a PLACEHOLDER for Brian.
  */
+import { bayDepthItems } from "./bay-depth.js";
 import { boxHit, addMovers, setCarry, addKeeper, robotStep, addRobots, followGap, followSpot, freeFollow } from "./room-model.js";
 // a pickup-day robot's straight roll toward (x, y): true there (pickup.js roll goes round things with it)
 function pkRollStraight(b, x, y, speed, dt) {
@@ -1569,6 +1570,7 @@ export function createPickup(bridge) {
     // 55: the bucket in Mops's paw, from the knock to the spill
     if (l.bucketOff && !l.spill && e.get("moPose") !== "hidden") list.push({ y: m.y + 1, f: () => drawBucket(ctx, m.x + 22 * (m.f || 1), m.y - 6, 0.55) });
     for (const [kind, th] of Object.entries(l.things || {})) if (th.where !== "ship") list.push({ y: th.y + (th.where === "carry" ? 2 : 0), f: () => drawThing(ctx, kind, th, l) });
+    list.push(...bayDepthItems(ctx, l.place === "gone" ? pics.gone : pics.pickup)); // the picture's plant and bin over whoever is behind them
     list.sort((a, b) => a.y - b.y).forEach((p) => p.f());
   }
   function drawBot(ctx, b, t) {

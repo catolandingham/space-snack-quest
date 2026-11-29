@@ -15,6 +15,9 @@ import { GOAL_TARGETS } from "./goal-targets.js";
 import { SEEN_TOO_LONG_SECONDS } from "./party-watch.js";
 import { createGuestArt } from "./guests.js";
 import { findPath } from "./tap-path.js";
+import { thingTapAt, thingTapTick } from "./thing-tap.js";
+import { clipToRoomFrame } from "./room-frame.js";
+import { bayDepthDrawn } from "./bay-depth.js";
 import { createHomeMusic } from "./home-music.js";
 import { createMorningSound } from "./morning-sound.js";
 import { MIX, buses } from "./sound-mix.js";
@@ -152,7 +155,27 @@ export function createBridge() {
     /** The room model (room-model.js): the next corner of a scripted step round the room's solids, or null (straight). */
     roomWaypoint,
     /** The room model: feet that ended in a solid go back out the side they came in by; Squatch and Mops keep apart. */
-    pushOut,
+    /** Out of a solid, back the way he came (room-model.js); after his step, a tap's walk to a thing ends in its reach (thing-tap.js). */
+    pushOut(who, p, solids) {
+      const r = pushOut(who, p, solids);
+      engine && thingTapTick(engine);
+      return r;
+    },
+    /**
+     * Clips `ctx` to the inside of the room picture's frame while a Chapter 1 room picture is up (Q scenes and the party
+     * night), so the older program's cones stop at the room's wall (room-frame.js, R9). The caller saves and restores.
+     */
+    clipCone(ctx) {
+      const party = beats.get("ch1-party"),
+        ch1 = !!engine && (/^Q/.test(engine.get("scene") || "") || !!(party && party.active && party.active()));
+      ch1 && ["closet", "hall", "passage", "hangar", "office"].includes(engine.room()) && clipToRoomFrame(ctx);
+    },
+    /** Tests: which of the loading bay picture's things (bay-depth.js) were painted again since the last call. */
+    bayDepthDrawn,
+    /** A tap at world position (x, y) on a Chapter 1 thing with a yellow line: in reach it acts, else he walks there (thing-tap.js, fix 33). */
+    thingTap(x, y) {
+      return !!engine && thingTapAt(engine, x, y);
+    },
     /** The room model: right after a walker's own step (a pushed crate keeps out of things). */
     afterMove,
     /** The room model: a walker's own solids (grown by how much wider than a feet box his body is). */
@@ -287,7 +310,22 @@ export function createBridge() {
      * three circles to the thinker. Returns what it drew (tests). See bubble-tail.js.
      */
     drawBubbleTail,
-    placeBubble,
+    /**
+     * Where a bubble sits (bubble-place.js): close over the speaker, off heads, and, unless it is placed beside its
+     * speaker on purpose, off the goal's thing and the things the scene names (R10).
+     */
+    placeBubble(box, head, others, screen, keep = false) {
+      return placeBubble(box, head, others, screen, keep, keep ? [] : this.bubbleThingsNow());
+    },
+    /** The boxes a bubble keeps clear of now: the goal's thing (its yellow line this frame) and each live beat's bubbleThings(). */
+    bubbleThingsNow() {
+      if (!engine) return [];
+      const out = [],
+        ring = engine.get("lastRing");
+      ring && ring.box && Math.abs((engine.time() || 0) - (ring.T || 0)) < 0.25 && out.push(ring.box);
+      for (const b of beats.values()) if (b.bubbleThings && (!b.active || b.active())) out.push(...(b.bubbleThings() || []));
+      return out.filter(Boolean);
+    },
     /** The wall speaker in the home room, for placing its bubble. See morning.js. */
     speakerBox() {
       return SPEAKER;

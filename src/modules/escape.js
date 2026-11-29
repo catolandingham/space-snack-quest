@@ -39,6 +39,7 @@
  * one he did (RESTART_TO). Words: escape-lines.js; places and times: escape-place.js; the snack's names:
  * snack-name.js. Every drawing and number is a PLACEHOLDER for Brian.
  */
+import { bayDepthItems } from "./bay-depth.js";
 import { HELD, personBox, robotStep, addRobots, thingsInFrontOf, VENT_BASELINES, OFFICE_BASELINES, depthItems, followGap, followSpot, freeFollow } from "./room-model.js";
 import { cutoutDepthItems } from "./picture-cutout.js";
 import { findPath } from "./tap-path.js";
@@ -1200,7 +1201,14 @@ export function createEscape(bridge) {
     busy();
     e.face("sq", -1);
     go("atbar");
+    // (R6, outside play review 2026-11-28: Mops's walk down to the aisle passed through Squatch standing in the strip by
+    // the hallway door, his feet inside Squatch's: Squatch steps left out of his way first, still in the strip)
+    const s = e.pos("sq"),
+      aside = ES_BAR.mops.x - ES_BAR.aside;
     e.queue([
+      ...(s.x > aside ? [e.until((dt) => e.step("sq", aside, s.y, ES_PACE.walk, dt || 0)), e.run(() => (e.still("sq"), e.face("sq", 1)))] : []),
+      // (into the aisle from its top, not round the counter's far side past him)
+      e.until((dt) => (e.moWalking(true), e.step("mops", ES_BAR.top.x, ES_BAR.top.y, ES_PACE.walk, dt || 0))),
       e.until((dt) => (e.moWalking(true), e.step("mops", ES_BAR.mops.x, ES_BAR.mops.y, ES_PACE.walk, dt || 0))),
       e.run(() => (e.moWalking(false), e.still("mops"), e.face("mops", 1))),
       ...sayParts("mops", "mops-long"),
@@ -1511,6 +1519,7 @@ export function createEscape(bridge) {
     }
     // (and what other modules put in this room's back-to-front list: room-model.js depthItems, round 9)
     for (const q of depthItems([], null, null, ctx)) list.push({ y: q.y, f: () => q.d() });
+    room === "hangar" && list.push(...bayDepthItems(ctx, e.get("ch1Night") ? pics.night : pics.day)); // the picture's plant and bin over whoever is behind them
     list.sort((a, b) => a.y - b.y).forEach((p) => p.f());
   }
   // The box of someone's head as the room draws them (the same as the older program's bubbles use: 60-frame-draw.js

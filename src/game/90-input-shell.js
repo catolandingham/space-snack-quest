@@ -50,7 +50,7 @@
           return;
         }
         if (p.state === "op") {
-          ch1WorldTap(l, o) || walkTap(l, o) || nf();
+          ch1WorldTap(l, o) || (window.SSQ && window.SSQ.thingTap && window.SSQ.thingTap(l + (n.room === "hall" ? B.camX : 0), o)) || walkTap(l, o) || nf(); // a tap on a yellow thing: thing-tap.js
           return;
         }
         if (p.state === "title") {
