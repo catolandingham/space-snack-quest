@@ -3,13 +3,9 @@
  * the Mop-Off against the robots (Brian, question 7: "clean better", not faster).
  *   44a  cart tracks cross the floor with dirty patches on them; his beard passing over a patch leaves it white and
  *        sparkling. About ten calm seconds.
- *   44b  a robot paints a line: ROBOT SIDE on the left, GOAT SIDE on the right. The robots do their side in straight
- *        lines in 15 seconds, leaving grey streaks, missing every corner, knocking a stack of boxes over, then chant
- *        "DONE." The player mops the goat side's cells (sticky ones need two passes; the corners count) for up to 45
- *        seconds. Once, a robot rolls its dirty wheels across the clean part. Two bars on the back wall: FAST (the
- *        robots' full at once; his creeps) and SPARKLE (his climbs; theirs stays low). The buzzer, the robots' lines,
- *        and a gold star on his GANITOR tag that stays for the rest of the chapter: GOOD, GREAT or STAR GANITOR by how
- *        much of his side sparkles.
+ *   44b  a robot paints a line: ROBOT SIDE on the left, GOAT SIDE on the right. The contest itself is a full-screen
+ *        cutaway (round 9, fix 51: mopoff-game.js); back in the room, the floor shows what it left: the robots' grey
+ *        streaks and half-done sticky spots, his side's cells clean where he cleaned them.
  * The logic is plain functions over a state object (kept in the escape's ch1Escape field); the drawings are on top of the
  * locked bay picture, which is never changed. Every drawing and number is a PLACEHOLDER for Brian.
  */
@@ -51,41 +47,15 @@ export function mopCalm(floor, b, time) {
   });
   return floor.calm.filter(Boolean).length;
 }
-/** 44b: the cell under the beard, or null. */
-function cellAt(b) {
-  return goatCells().find((c) => b.x >= c.x0 && b.x < c.x1 && b.y >= c.y0 && b.y < c.y1) || null;
-}
-/** 44b: one pass of the beard (entering a cell takes one layer of dirt off it). */
-export function mopGoat(floor, b, time) {
-  const c = cellAt(b),
-    id = c ? c.id : "";
-  if (id && id !== floor.last && floor.dirt[id] > 0) {
-    floor.dirt[id]--;
-    floor.dirt[id] === 0 && floor.sparkles.push({ x: (c.x0 + c.x1) / 2, y: (c.y0 + c.y1) / 2, at: time });
-  }
-  floor.last = id;
-}
 /** The share of the goat side that sparkles (0 to 1), and whether every cell does (corners too). */
 export function goatClean(floor) {
   const ids = Object.keys(floor.dirt),
     clean = ids.filter((id) => floor.dirt[id] === 0).length;
   return { k: clean / ids.length, all: clean === ids.length };
 }
-/** The robot's dirty wheels across the goat side: every cell its row crosses gets a layer of dirt back. */
-export function wheelsAcross(floor) {
-  goatCells()
-    .filter((c) => MOPOFF.wheels.y >= c.y0 && MOPOFF.wheels.y < c.y1)
-    .forEach((c) => (floor.dirt[c.id] = Math.max(floor.dirt[c.id], 1)));
-  floor.wheelsDone = true;
-}
 /** The star's words by how much of his side sparkles (story pass 44b). */
 export function starFor(clean) {
   return clean.all ? "star-star" : clean.k >= 0.5 ? "star-great" : "star-good";
-}
-/** The two bars at time `t` of the contest: { fast: [robots, goat], sparkle: [robots, goat] }. */
-export function bars(floor, t) {
-  const g = goatClean(floor).k;
-  return { fast: [Math.min(1, t / MOPOFF.robotsDone), g * MOPOFF.goatFast], sparkle: [Math.min(MOPOFF.robotSparkle, (t / MOPOFF.robotsDone) * MOPOFF.robotSparkle), g] };
 }
 /** Where each robot is at time `t` of the contest (straight lanes, back and forth, then still at the line). */
 export function robotsAt(t) {
@@ -170,11 +140,10 @@ export function drawMopFloor(ctx, floor, st, t) {
     ctx.restore();
     // the sticky spots on their side, smeared wider (straight lines spread them)
     for (const [x, y] of [[150, 500], [330, 575]]) smudge(ctx, x, y, 26 + 22 * along, 11 + 4 * along, true);
-    // the corners they miss
-    for (const [x, y] of [[80, 445], [80, 585], [450, 585]]) smudge(ctx, x, y, 22, 9, false);
+    // (round 9, fix 51: they miss no corners, "they're just inefficient anywhere")
   }
-  // the stack of boxes, knocked over by a robot
-  drawBoxes(ctx, st.ct >= MOPOFF.boxes.at, t);
+  // the stack of boxes (round 9, fix 51: the robots swerve round them; nothing is knocked over)
+  drawBoxes(ctx, false, t);
   // the painted line, growing down the floor as the robot paints it
   ctx.save();
   // pushing against it: the line flashes white (st.flash 1 to 0)
@@ -193,21 +162,13 @@ export function drawMopFloor(ctx, floor, st, t) {
     floorWords(ctx, escapeWords("floor-goat"), (MOPOFF.goat.x0 + MOPOFF.goat.x1) / 2 + 6, F.y1 - 8);
     ctx.restore();
   }
-  // the goat side's dirt (sticky cells darker), and its sparkles
+  // the goat side's dirt as the contest left it (escape.js mopoffDone), and its sparkles
   for (const c of goatCells()) {
     const d = floor.dirt[c.id];
     if (d > 0) smudge(ctx, (c.x0 + c.x1) / 2, (c.y0 + c.y1) / 2, (c.x1 - c.x0) * 0.42, (c.y1 - c.y0) * 0.36, d > 1);
   }
-  // the dirty wheel marks across the goat side
-  if (floor.wheelsDone) {
-    ctx.save();
-    ctx.strokeStyle = "rgba(60,50,40,.35)";
-    ctx.lineWidth = 6;
-    for (const d of [-8, 8]) (ctx.beginPath(), ctx.moveTo(L + 4, MOPOFF.wheels.y + d), ctx.lineTo(MOPOFF.goat.x1, MOPOFF.wheels.y + d), ctx.stroke());
-    ctx.restore();
-  }
   drawSparkles(ctx, floor, t);
-  return { clean: goatClean(floor), boxesDown: st.ct >= MOPOFF.boxes.at, words: paint >= 1 && (st.fade == null ? 1 : st.fade) > 0 };
+  return { clean: goatClean(floor), boxesDown: false, words: paint >= 1 && (st.fade == null ? 1 : st.fade) > 0 };
 }
 function floorWords(ctx, s, x, y) {
   ctx.save();
@@ -239,64 +200,6 @@ function drawBoxes(ctx, down, t) {
   };
   if (!down) [0, 1, 2].forEach((i) => box(B.x + (i === 2 ? 0 : (i - 0.5) * 46), B.y - (i === 2 ? 36 : 0), 0));
   else [[-50, 0.4], [0, -0.2], [56, 1.3]].forEach(([dx, a], i) => box(B.x + dx, B.y + i * 8, a));
-}
-/** The two bars on the bay's back wall: FAST and SPARKLE, the robots' (grey) over the goat's (gold). */
-export function drawBars(ctx, b, alpha = 1) {
-  const B = MOPOFF.board;
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  ctx.fillStyle = "rgba(30,36,48,.88)";
-  ctx.strokeStyle = "#ffffff";
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.roundRect(B.x0, B.y0, B.x1 - B.x0, B.y1 - B.y0, 12);
-  ctx.fill();
-  ctx.stroke();
-  const rows = [["bar-fast", b.fast], ["bar-sparkle", b.sparkle]];
-  rows.forEach(([id, [robots, goat]], i) => {
-    const y = B.y0 + 16 + i * 52;
-    // (18 px: SPARKLE ran into its bars at 22)
-    ctx.font = "900 18px system-ui, -apple-system, sans-serif";
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#ffffff";
-    ctx.fillText(escapeWords(id), B.x0 + 12, y + 18);
-    const x0 = B.x0 + 112,
-      w = B.x1 - x0 - 14;
-    for (const [k, col, dy, who] of [[robots, "#9aa3b5", 0, "robot"], [goat, GOLD, 20, "goat"]]) {
-      ctx.fillStyle = "rgba(255,255,255,.18)";
-      ctx.fillRect(x0 + 20, y + dy, w - 20, 14);
-      ctx.fillStyle = col;
-      ctx.fillRect(x0 + 20, y + dy, (w - 20) * Math.max(0, Math.min(1, k)), 14);
-      icon(ctx, x0 + 8, y + dy + 7, who);
-    }
-  });
-  ctx.restore();
-  return { fast: b.fast.map((k) => +k.toFixed(2)), sparkle: b.sparkle.map((k) => +k.toFixed(2)) };
-}
-// a tiny robot head or goat head beside each bar (no words: the kid sees whose bar it is)
-function icon(ctx, x, y, who) {
-  ctx.save();
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = "#ffffff";
-  if (who === "robot") {
-    ctx.fillStyle = "#9aa3b5";
-    ctx.fillRect(x - 7, y - 7, 14, 13);
-    ctx.strokeRect(x - 7, y - 7, 14, 13);
-    ctx.fillStyle = "#7fd1ff";
-    ctx.fillRect(x - 4, y - 3, 8, 4);
-  } else {
-    ctx.fillStyle = "#f4f5f8";
-    ctx.beginPath();
-    ctx.ellipse(x, y, 7, 7, 0, 0, TAU);
-    ctx.fill();
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(x - 2, y + 6);
-    ctx.lineTo(x, y + 12);
-    ctx.lineTo(x + 2, y + 6);
-    ctx.fill();
-  }
-  ctx.restore();
 }
 // One soap bubble: white, the rooms' ink round it, the rooms' white-blue shine (locked-look.js).
 function soapBubble(ctx, x, y, r, lw = 1.4) {

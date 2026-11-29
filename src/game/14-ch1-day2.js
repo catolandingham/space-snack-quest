@@ -159,7 +159,7 @@
       (e.save(), (e.filter = "blur(6px)"), e.drawImage(e.canvas, 0, 0), e.restore(), (e.fillStyle = "rgba(12,16,28,.35)"), e.fillRect(0, 0, c, b));
       let shade = e.createRadialGradient(480, 300, 160, 480, 320, 560);
       (shade.addColorStop(0, "rgba(0,0,0,0)"), shade.addColorStop(1, "rgba(0,0,0,.5)"), (e.fillStyle = shade), e.fillRect(0, 0, c, b));
-      (drawPawArm(z.paw), drawZoomX(), (e.globalAlpha = 1));
+      (window.SSQ && window.SSQ.drawPawArm && window.SSQ.drawPawArm(e, z.paw || { x: 480, y: 580 }), drawZoomX(), (e.globalAlpha = 1)); // (the one arm: home-morning-art.js furryArm, fix 62)
     }
     function drawCh1Day2() {
       n.ch1ShowBots &&

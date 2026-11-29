@@ -28,6 +28,7 @@ export const HOME_MORNING_LINES = Object.freeze(
     { id: "sign-box", who: "sign", text: "MY GARDIAN BOX", status: "decided", source: "docs/STORY-DECISIONS.md section 5: the lid says MY GARDIAN BOX (S58: the kid spelling is on purpose); on the lid's taped label in the box close-up" },
     { id: "sign-drawing", who: "sign", text: "MY GUARDIANS", status: "decided", source: "docs/STORY-DECISIONS.md section 5: the title says MY GUARDIANS; the crayon title on Squatch's drawing of the Guardians in the box close-up" },
     { id: "button-cal", who: "button", text: "LOOK · calendar", status: "in-game", source: DAY2 + " and src/game/15-ch1-scene1.js" },
+    { id: "button-chart", who: "button", text: "LOOK · chart", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: \"good with making star cakes tappable\" (round 9, fix 63: the crayon chart over his bed, optional; a tap on the chart opens it, so these words are not shown yet)" },
     { id: "sign-bag", who: "sign", text: "MOPS", status: "approved", source: "Brian 2026-11-26 (chat answers): the lunch bag gets MOPS written on it (the old one said MOPS)" },
     { id: "chip-bag", who: "chip", text: "Squatch: go to the bag by the door", status: "needs-yes", source: "new 2026-11-26 for Brian's video note 0:30 (\"he should have to walk over to the lunch and see it first\"): the goal before he sees it is his lunch (the 20-second rule shows it)" },
     { id: "sq-lunch", who: "sq", text: "He forgot his lunch!", status: "decided", source: "walkthrough beat 24, decided (in the game today)" },

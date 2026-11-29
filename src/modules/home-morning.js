@@ -52,6 +52,8 @@ import { drawBedtimeSquatch, drawBedBlanket, drawCrateFront, BED_POSES, BEDTIME_
 import { MOPS_ASLEEP, MOPS_SLEEP, drawMopsTurned } from "./mops-asleep-art.js";
 import { drawTallCloset } from "./tall-closet.js";
 import { HOME_THINGS } from "./home-alone.js";
+import { CAKE_CHART, drawCakeChart } from "./cake-chart.js";
+import { openFullScreen } from "./fullscreen.js";
 import { cutawaySteps } from "./cutaway.js";
 import { footfall } from "./footfalls.js";
 import { createHomeMorningSound, HOME_MORNING_SOUND } from "./home-morning-sound.js";
@@ -99,6 +101,8 @@ const AT_CLOSET = Object.freeze({ x0: 150, x1: 440, y0: 350, y1: 480 });
 const LUNCH_R = 110,
   AT_BAG = LUNCH_R - 10;
 const CALENDAR = HOME_THINGS.calendar;
+// The crayon chart over his bed (cake-chart.js, in the home picture's 1280-wide pixels), in game positions (fix 63).
+const CHART_BOX = Object.freeze({ x0: Math.round(CAKE_CHART.x0 * 0.75), y0: Math.round(CAKE_CHART.y0 * 0.75), x1: Math.round((CAKE_CHART.x0 + CAKE_CHART.w) * 0.75), y1: Math.round((CAKE_CHART.y0 + CAKE_CHART.h) * 0.75) });
 const WARDROBE = HOME_THINGS.closet;
 const SPEAKER_BOX = HOME_THINGS.speaker;
 
@@ -421,6 +425,38 @@ export function createHomeMorning(bridge) {
     go("calendar");
     e.openCalendar(() => (go("lunch"), control("chip-lunch")));
   }
+  // LOOK · chart (round 9, fix 63, Brian 2026-11-28: "good with making star cakes tappable"): optional; the crayon
+  // chart over his bed, close up, the same drawing as on the wall (cake-chart.js); a tap closes it.
+  let chartView = null;
+  function lookChart() {
+    busy();
+    go("chart");
+    chartView = openFullScreen({
+      label: "chart",
+      draw(ctx, w, h) {
+        const K = CAKE_CHART,
+          k = Math.min((w * 0.9) / K.w, (h * 0.7) / K.h);
+        ctx.fillStyle = "#3a3f4f";
+        ctx.fillRect(0, 0, w, h);
+        ctx.save();
+        ctx.translate(w / 2, h / 2);
+        ctx.scale(k, k);
+        ctx.translate(-K.x0 - K.w / 2, -K.y0 - K.h / 2);
+        drawCakeChart(ctx);
+        ctx.restore();
+      },
+      pointer(kind) {
+        kind === "down" && closeChart();
+      },
+    });
+  }
+  function closeChart() {
+    const v = chartView;
+    chartView = null;
+    v && v.close();
+    const h = live();
+    h && h.step === "chart" && (go("lunch"), control("chip-lunch"));
+  }
   function takeLunch() {
     const e = E(),
       h = H();
@@ -569,6 +605,8 @@ export function createHomeMorning(bridge) {
       // again and again), and opened any time by a tap on it (tap below)
       if (h.step === "lunch") {
         const lunch = spot("hm-lunch", "button-lunch", { x: HOME_MORNING_SPOTS.lunch.x, y: HOME_MORNING_SPOTS.lunch.y, r: LUNCH_R }, bagBox(), takeLunch);
+        // (fix 63: the chart over his bed is optional and opens with a tap on it, below; it is not on the big button,
+        // which keeps the lunch first and the calendar: Brian 2026-11-26, "the calendar is not a step")
         return h.calSeen ? [lunch] : [lunch, spot("hm-calendar", "button-cal", atCloset, CALENDAR, lookCalendar)];
       }
       return [];
@@ -584,6 +622,7 @@ export function createHomeMorning(bridge) {
       // on the lunch goal a tap on the calendar itself always opens it (it is there to look at)
       const near = (t) => x >= t.x0 - 24 && x <= t.x1 + 24 && y >= t.y0 - 24 && y <= t.y1 + 24;
       if (h && h.step === "lunch" && e.get("ctrl") && near(CALENDAR)) return (lookCalendar(), true);
+      if (h && h.step === "lunch" && e.get("ctrl") && near(CHART_BOX)) return (lookChart(), true);
       if (!h || !o || !o.spot || !o.spot.thing) return false;
       const t = o.spot.thing;
       if (x < t.x0 - 24 || x > t.x1 + 24 || y < t.y0 - 24 || y > t.y1 + 24) return false; // a finger is not exact
@@ -594,6 +633,8 @@ export function createHomeMorning(bridge) {
     tick(dt) {
       const h = live(),
         e = E();
+      // (the chart's close-up ends with its step: a ↺ or a chapter reset)
+      chartView && !(h && h.step === "chart") && ((chartView.close(), (chartView = null)));
       if (!h || e.room() !== "closet") return;
       dt = dt || 0;
       // The closet door is open from OPEN · closet until he shuts it.

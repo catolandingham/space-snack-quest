@@ -16,6 +16,8 @@ import { ganitorWords } from "./ganitor.js";
 import { eveningWords } from "./evening-lines.js";
 import { drawPenDigits } from "./pen-digits.js";
 import { drawBrochureExtras } from "./evening-pictures.js";
+import { drawSquatchHead } from "./squatch-art.js";
+import { furryArm } from "./home-morning-art.js";
 
 const INK = "#1e2430"; // (the evening's ink; its own name inside this file only)
 const TAU = Math.PI * 2;
@@ -114,13 +116,8 @@ function sky(ctx, x, y, w, h, top, bottom) {
 function stars(ctx, x, y, w, h, n = 14) {
   for (let i = 0; i < n; i++) evDisc(ctx, x + ((i * 53) % w), y + ((i * 37) % (h * 0.6)), 1.6, "#ffffff");
 }
-// A small Squatch face (his brown head with ears and two eyes), for the photos.
-function squatchHead(ctx, x, y, r, eyes = true) {
-  evDisc(ctx, x - r * 0.85, y - r * 0.55, r * 0.35, FUR, INK, 2);
-  evDisc(ctx, x + r * 0.85, y - r * 0.55, r * 0.35, FUR, INK, 2);
-  evDisc(ctx, x, y, r, FUR, INK, 2.5);
-  eyes && (evDisc(ctx, x - r * 0.35, y - r * 0.1, r * 0.16, INK), evDisc(ctx, x + r * 0.35, y - r * 0.1, r * 0.16, INK));
-}
+// A small Squatch face for the photos: his own head (squatch-art.js), one Squatch look everywhere (round 9)
+const squatchHead = (ctx, x, y, r) => drawSquatchHead(ctx, x, y, r);
 function crate(ctx, x, y, w, h) {
   rrect(ctx, x, y, w, h, 3, "#d9a35b", INK, 2.5);
   ctx.beginPath();
@@ -132,7 +129,7 @@ function crate(ctx, x, y, w, h) {
   ctx.strokeStyle = "#8b5a2b";
   ctx.stroke();
 }
-export function drawPhoto(ctx, id, x, y, w, h, mops, t = 0) {
+export function drawPhoto(ctx, id, x, y, w, h, mops, t = 0, ball = null) {
   ctx.save();
   ctx.beginPath();
   ctx.rect(x, y, w, h);
@@ -244,12 +241,17 @@ export function drawPhoto(ctx, id, x, y, w, h, mops, t = 0) {
   } else {
     // "ball": Mops holding up his trophy, and in the back Squatch rolled up as a ball (S#843)
     sky(ctx, x, y, w, h, "#e6f0d8", "#cfe3b8");
-    ctx.save();
-    ctx.globalAlpha = 0.95;
-    evDisc(ctx, x + w * 0.82, floor - h * 0.1, h * 0.1, FUR, INK, 2.5);
-    evDisc(ctx, x + w * 0.79, floor - h * 0.12, h * 0.018, INK);
-    evDisc(ctx, x + w * 0.85, floor - h * 0.12, h * 0.018, INK);
-    ctx.restore();
+    // (round 9, one Squatch look: the game's own ball, `ball(ctx, x, y, k)`, about 40 units across at k 1; the old
+    // disc with two dots only where no ball drawing is handed in)
+    if (ball) ball(ctx, x + w * 0.82, floor - h * 0.1, h / 200);
+    else {
+      ctx.save();
+      ctx.globalAlpha = 0.95;
+      evDisc(ctx, x + w * 0.82, floor - h * 0.1, h * 0.1, FUR, INK, 2.5);
+      evDisc(ctx, x + w * 0.79, floor - h * 0.12, h * 0.018, INK);
+      evDisc(ctx, x + w * 0.85, floor - h * 0.12, h * 0.018, INK);
+      ctx.restore();
+    }
     mops(ctx, x + w * 0.36, floor, k, { f: 1 });
     rrect(ctx, x + w * 0.52, y + h * 0.3, w * 0.08, h * 0.16, 3, "#e9c46a", INK, 2);
   }
@@ -593,22 +595,18 @@ export function drawPapers(ctx, { mark = 0, tear = 0 } = {}) {
   return { pen: [...penWrote] };
 }
 
-/** Squatch's furry arm in a close-up: from the bottom of the screen (bx, by) to his paw at (x, y), `r` the paw's size. */
+/**
+ * Squatch's furry arm in a close-up: from the bottom of the screen (bx, by) to his paw at (x, y), `r` the paw's size.
+ * (round 9, fix 62, Brian 2026-11-28: "I think we already have a good arm drawing for when he like puts stuff in the
+ * box. So we should just use that same drawing.": the home morning's PUT IN · box arm, home-morning-art.js furryArm,
+ * scaled to the paw)
+ */
 export function drawFurArm(ctx, bx, by, x, y, r) {
+  const k = r / 34;
   ctx.save();
-  ctx.lineCap = "round";
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = r * 1.5 + 6;
-  ctx.beginPath();
-  ctx.moveTo(bx, by);
-  ctx.quadraticCurveTo((bx + x) / 2 + r, (by + y) / 2 + r, x, y);
-  ctx.stroke();
-  ctx.strokeStyle = FUR;
-  ctx.lineWidth = r * 1.5;
-  ctx.stroke();
-  evDisc(ctx, x, y, r, FUR, INK, 3);
-  for (const [dx, dy] of [[-0.55, -0.7], [0, -0.9], [0.55, -0.7]]) evDisc(ctx, x + dx * r, y + dy * r, r * 0.32, FUR, INK, 2.5);
-  evDisc(ctx, x, y + r * 0.1, r * 0.4, FUR_DARK);
+  ctx.translate(x, y);
+  ctx.scale(k, k);
+  furryArm(ctx, { x: 0, y: 0 }, { x: (bx - x) / k, y: (by - y) / k });
   ctx.restore();
 }
 

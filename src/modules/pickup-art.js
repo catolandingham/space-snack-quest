@@ -905,7 +905,7 @@ function pkTapeLook(ctx, S, t) {
   ctx.fillStyle = g;
   ctx.fillRect(S.x0, S.y0, S.x1 - S.x0, S.y1 - S.y0);
 }
-export function drawTapeScreen(ctx, engine, { k, zoom, next }, t) {
+export function drawTapeScreen(ctx, engine, { k, zoom, next, clip }, t) {
   const S = PK_OFFICE.screen,
     I = { x0: S.x0 + 4, y0: S.y0 + 4, x1: S.x1 - 4, y1: S.y1 - 4 };
   ctx.save();
@@ -931,7 +931,8 @@ export function drawTapeScreen(ctx, engine, { k, zoom, next }, t) {
   const sqK = ((adultPxFor("hangar") * 0.8) / 45) * sc,
     moK = sqK * 1.15,
     up = (u) => at({ x: PK_TAPE_RAMP[0].x + (PK_TAPE_RAMP[1].x - PK_TAPE_RAMP[0].x) * u, y: PK_TAPE_RAMP[0].y + (PK_TAPE_RAMP[1].y - PK_TAPE_RAMP[0].y) * u });
-  if (!zoom) {
+  if (clip === "mopoff") pkTapeMopOff(ctx, engine, I, k, t);
+  else if (!zoom) {
     // the goat first, then the very tall goat; past halfway the very tall one's beard falls and he catches it
     const mk = Math.min(1, k * 2),
       sk = Math.max(0, k * 2 - 1);
@@ -968,6 +969,59 @@ export function drawTapeScreen(ctx, engine, { k, zoom, next }, t) {
     ctx.restore();
   }
   ctx.restore();
+}
+
+/**
+ * The Mop-Off on the tape (round 9, fix 53; PLACEHOLDER drawing): the bay floor from the camera, the painted line; on
+ * the left the robots' side in grey streaks with its sticky spots half done and the three of them high-fiving over it;
+ * on the right Mops's side clean and sparkling, his head down, mopping. `k` 0 to 1: the clip's time. The tape shows
+ * his side cleaner on the hard spots whatever the score was: the robots' one pass never finishes a hard spot
+ * (mopoff-game.js).
+ */
+function pkTapeMopOff(ctx, engine, I, k, t) {
+  const w = I.x1 - I.x0,
+    h = I.y1 - I.y0,
+    mid = I.x0 + w / 2,
+    fy = I.y0 + h * 0.45;
+  ctx.save();
+  // the floor
+  ctx.fillStyle = "#d8d3c4";
+  ctx.fillRect(I.x0, fy, w, I.y1 - fy);
+  ctx.fillStyle = "#a9a496";
+  ctx.fillRect(I.x0, I.y0, w, fy - I.y0);
+  // their side: streaks and two half-done sticky spots
+  ctx.strokeStyle = "rgba(110,100,84,.45)";
+  ctx.lineWidth = 6;
+  for (let x = I.x0 + 18; x < mid - 8; x += 34) (ctx.beginPath(), ctx.moveTo(x, fy + 6), ctx.lineTo(x, I.y1 - 6), ctx.stroke());
+  ctx.fillStyle = "rgba(90,74,56,.5)";
+  for (const [dx, dy, r] of [[0.12, 0.7, 22], [0.3, 0.85, 18], [0.36, 0.6, 14]]) (ctx.beginPath(), ctx.ellipse(I.x0 + w * dx, I.y0 + h * dy, r, r * 0.45, 0, 0, Math.PI * 2), ctx.fill());
+  // the line
+  ctx.fillStyle = "#f3f0e6";
+  ctx.fillRect(mid - 3, fy, 6, I.y1 - fy);
+  // his side sparkles
+  for (let i = 0; i < 9; i++) {
+    const x = mid + 24 + ((i * 97) % (w / 2 - 48)),
+      y = fy + 14 + ((i * 53) % (I.y1 - fy - 28)),
+      s = 5 + 3 * Math.abs(Math.sin(t * 4 + i));
+    ctx.beginPath();
+    for (let q = 0; q < 8; q++) {
+      const r = q % 2 ? s * 0.35 : s,
+        a = (q * Math.PI) / 4 - Math.PI / 2;
+      ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+    }
+    ctx.closePath();
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+  }
+  ctx.restore();
+  // the robots high-fiving over their side; Mops mopping his
+  const rk = (h / 640) * 1.9;
+  for (let i = 0; i < 3; i++) {
+    const hop = Math.abs(Math.sin(t * 6 + i * 1.3)) * 8,
+      x = I.x0 + w * (0.14 + i * 0.12) + (i === 1 ? 0 : Math.sin(t * 6) * 4 * (i === 0 ? 1 : -1));
+    engine.drawRobot(ctx, x, I.y0 + h * 0.8 - hop, false, rk);
+  }
+  engine.drawMopsOn(ctx, mid + w * 0.22 + Math.sin(k * Math.PI * 4) * 30, I.y0 + h * 0.82, rk * 1.1, { f: -1, walk: t * 8, headDown: true, sweep: Math.sin(t * 6) * 4 });
 }
 
 // ---------- 61: the cargo hold ----------

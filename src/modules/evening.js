@@ -51,8 +51,8 @@ function evRollStraight(r, x, y, speed, dt) {
   r.y += ((y - r.y) / d) * k;
   return false;
 }
-import { EV_HALLWAY, EV_BAR, STORM, EV_HOME, HOME_ALONE, EV_BAY, BAY_FURNITURE, BAY_EXTRA, BAY_BOUNDS, BAY_SEARCH, BAY_VENT, EVENING_PACE as P, EVENING_LOOK, nightLook, mopsSleepAt, mopsSleepBox, robotLook } from "./evening-place.js";
-import { drawJupiterStorm, drawStormGlow, drawCounterBin, drawEveningThought, drawGuardiansBox, drawWeekCake, drawIdeaPicture, drawYearsLater, drawVentCrate, BAY_CRATE } from "./evening-pictures.js";
+import { EV_HALLWAY, EV_BAR, STORM, EV_HOME, HOME_ALONE, EV_BAY, BAY_FURNITURE, BAY_EXTRA, BAY_BOUNDS, BAY_SEARCH, BAY_VENT, EVENING_PACE as P, EV_CHASE, EVENING_LOOK, nightLook, mopsSleepAt, mopsSleepBox, robotLook, aisleBallBob } from "./evening-place.js";
+import { drawJupiterStorm, drawStormGlow, drawCounterBin, drawEveningThought, drawPictureCard, drawGuardiansBox, drawWeekCake, drawIdeaPicture, drawYearsLater, drawVentCrate, BAY_CRATE } from "./evening-pictures.js";
 import { placeThought } from "./thought-place.js";
 import { drawFamilyStampAt, familyStampOnRoom } from "./crate-stamp.js";
 import { HALLWAY_CRAYON, CRAYON_ON_WALL } from "./ganitor.js";
@@ -64,6 +64,7 @@ import { eveningWords } from "./evening-lines.js";
 import { bayWords } from "./loading-bay-lines.js";
 import { HALL_SNEAK, BAY_PACE } from "./loading-bay-place.js";
 import { drawRobot as drawCleaner, drawStreak } from "./loading-bay-art.js";
+import { drawNightMess, drawCornerGlow, noteSwept, nearestCorner } from "./night-mess.js";
 import { drawPat } from "./party-free-art.js";
 import { BLEAT_HOOK } from "./bedtime-story-sound.js";
 import { drawPhoto, drawCrayonDrawing, drawBrochure, drawPapers, drawPawPrint, drawFurArm, drawPlaque, drawCutInBack, drawCloseX, drawArrow, fitDesign, PAPERS, PHOTO_POOL } from "./evening-art.js";
@@ -95,7 +96,7 @@ export const EVENING_STEPS = Object.freeze(["wall", "dodge", "past", "hide", "gr
 /** Which room each step is in (the step restart and jump() put him there). */
 export const STEP_ROOM = Object.freeze({
   walkin: "passage", wall: "passage", gallery: "passage", dodge: "passage", past: "passage",
-  tohall: "hall", tostorm: "hall", storm: "hall", hide: "hall", window: "hall", greet: "hall", pet: "hall", ask: "hall", talk: "hall", read: "hall", leaving: "hall", pass: "hall", gohome: "hall",
+  tohall: "hall", tostorm: "hall", rollup: "hall", storm: "hall", hide: "hall", window: "hall", greet: "hall", pet: "hall", ask: "hall", talk: "hall", read: "hall", leaving: "hall", pass: "hall", gohome: "hall",
   homein: "closet", box: "closet", bite: "closet", crate: "closet", hold: "closet", mars: "closet",
   evening: "closet", show: "closet", fight: "closet", choose: "closet", fightend: "closet", bed: "closet", asleep: "closet", idea: "closet", out: "closet",
   nighthall: "hall", nightway: "passage",
@@ -161,6 +162,7 @@ export function createEvening(bridge) {
     outlined = null, // the box the hall's own goal outline was drawn round last frame (GREET · kid, TALK · family)
     driving = "", // "mops" while this beat has made the player Mops (it gives Squatch back if the evening goes away)
     drew = null,
+    ballDrawn = null, // (fix 36) the breathing ball in the aisle, as drawn last frame (tests)
     view = null, // the full-screen close-up open now: { kind, at } (the gallery, the brochure, the papers)
     record = { steps: [], cutIns: [] };
   const room = () => E().room();
@@ -227,6 +229,7 @@ export function createEvening(bridge) {
     awake: false, // the bay's robots, asleep until the loud post (round 7, q: 125)
     sleeper: null, // the sleepwalker on the walk to the bin (sleepwalker.js, fix 50 with fix 2)
     wakeAt: -1,
+    chase: null, // (round 9, fix 46) the bay's robots after the post: where each is, the night robot's trip to the exit
     postHide: false,
     alarm: null,
     people: {},
@@ -331,8 +334,8 @@ export function createEvening(bridge) {
   // the hallway robot's way: in through the hall's doorway, along the floor's middle, out through the bay's doorway
   const ROBOT_LEGS = [EV_HALLWAY.robotDoorL, { x: 200, y: EV_HALLWAY.robotLane }, { x: 800, y: EV_HALLWAY.robotLane }, EV_HALLWAY.robotDoorR, EV_HALLWAY.robotIn];
   // (round the hallway's things where a leg would cross one: room-model.js robotStep)
-  function moveRobot(x, y, dt) {
-    return robotStep("ev-hallway-robot", S().robot, x, y, P.robotRoll, dt, "passage", evRollStraight);
+  function moveRobot(x, y, dt, speed = P.robotRoll) {
+    return robotStep("ev-hallway-robot", S().robot, x, y, speed, dt, "passage", evRollStraight);
   }
   // Every frame of "dodge": the robot rolls on (it waits a second just outside first); once it is past him, BEEP BEEP;
   // once it is out, the hallway is his again.
@@ -340,7 +343,9 @@ export function createEvening(bridge) {
     const e = E(),
       s = S(),
       r = s.robot;
-    if (!r || s.alarm || e.current()) return;
+    // (round 9, fix 34: its own BEEP BEEP does not stop it; before, it froze mid-floor, cone and all, while the bubble showed)
+    const own = e.current() && e.current().k === "bub" && [eveningWords("robot-beep"), eveningWords("mops-dust-bunny")].includes(e.current().text);
+    if (!r || s.alarm || (e.current() && !own)) return;
     if (r.wait > 0) return void (r.wait -= dt);
     const w = ROBOT_LEGS[r.leg];
     if (!w) {
@@ -349,8 +354,17 @@ export function createEvening(bridge) {
       go("past");
       return void control("chip-to-hall");
     }
-    moveRobot(w.x, w.y, dt) && r.leg++;
-    if (!r.beeped && r.x > e.pos("sq").x + 120) ((r.beeped = true), e.queue([e.say("robot", eveningWords("robot-beep"))]));
+    // (round 9, fix 34: "it's not obvious that Squatch is supposed to roll up into a ball": it rolls in slowly while he
+    // stands in front of it, so ROLL · ball, pulsing, has time to be seen)
+    const sqx = e.pos("sq").x,
+      slow = s.pose !== "ball" && r.x < sqx;
+    moveRobot(w.x, w.y, dt, slow ? P.robotRoll * P.robotSlowK : P.robotRoll) && r.leg++;
+    if (!r.beeped && r.x > sqx + 120) {
+      r.beeped = true;
+      // rolled up in time it went by: Mops's dust-bunny line (only then; never after a catch: Brian 2026-11-28, fix 34)
+      const fooled = s.pose === "ball";
+      e.queue([e.say("robot", eveningWords("robot-beep")), ...(fooled ? [e.say("mops", eveningWords("mops-dust-bunny"))] : [])]);
+    }
   }
   function toHall() {
     const e = E();
@@ -404,7 +418,7 @@ export function createEvening(bridge) {
       fresh({
         galleryDone: true,
         looked: !!(was && was.looked),
-        cleaners: ((from && from.robots) || []).map((r) => ({ id: r.id, x: r.x, y: r.y, f: r.f, dir: r.dir, lane: r.lane, streak: (r.streak || []).slice(), route: null, stop: false })),
+        cleaners: ((from && from.robots) || []).map((r) => ({ id: r.id, x: r.x, y: r.y, f: r.f, dir: r.dir, lane: r.lane, streak: (r.streak || []).slice(), swept: r.swept ? r.swept.slice() : null, route: null, stop: false })),
         cornerSaid: !!(from && from.said),
         fromBay: !!from,
       }),
@@ -447,10 +461,14 @@ export function createEvening(bridge) {
     const near = cornerRobot(s);
     near && (near.route = [{ x: STORM.cornerWait.x, y: near.y }]);
     e.queue([
-      // into the aisle at its top (round the bar's corner), then down it
-      e.until((dt) => e.step("sq", EV_BAR.aisleTop.x, EV_BAR.aisleTop.y, P.hallWalk * 1.3, dt || 0)),
+      // into the aisle at its top (round the bar's corner), then down it (not back up if he walked in already: fix 36)
+      e.until((dt) => {
+        const p = e.pos("sq");
+        return (p.x >= EV_BAR.aisle.x0 && p.y > EV_BAR.aisle.y0 + 12) || e.step("sq", EV_BAR.aisleTop.x, EV_BAR.aisleTop.y, P.hallWalk * 1.3, dt || 0);
+      }),
       e.until((dt) => e.step("sq", EV_BAR.hidden.x, EV_BAR.hidden.y, P.hallWalk * 1.3, dt || 0)),
-      e.run(() => (setPose("hidden"), sound.effect("hide"), e.still("sq"))),
+      // (down in the aisle the counter hides him; he rolls up himself after the talk, below)
+      e.run(() => (setPose("hidden"), e.still("sq"))),
       ...(Math.hypot(e.pos("mops").x - STORM.mops.x, e.pos("mops").y - STORM.mops.y) < 4 ? [] : legs("mops", [...STORM.mopsVia, STORM.mops], P.mopsWalk)),
       e.run(() => (e.moWalking(false), e.still("mops"), e.face("mops", -1))),
       // the corner exchange (36b's, the Mop-Off's setup), if a robot has not said it to him already
@@ -459,13 +477,29 @@ export function createEvening(bridge) {
             e.run(() => ((near.route = [{ x: STORM.cornerAt.x, y: near.y }]), (S().talker = near.id))),
             e.until(() => !near.route),
             e.say("robot", bayWords("robot-move")),
+            // (fix 38: the dirty corner nearest the robot glows soft white while Mops names it)
+            e.run(() => (S().cornerGlow = (({ x, y }) => ({ x, y }))(nearestCorner(near)))),
             e.say("mops", bayWords("mops-corner")),
+            e.run(() => (S().cornerGlow = null)),
             e.say("robot", bayWords("robot-corners")),
             e.run(() => (S().cornerSaid = true)),
           ]
         : []),
-      e.run(() => stormStarts()),
+      // (round 9, fix 36, Brian 2026-11-28: "he should have to get into the ball. But then we just need to make it obvious
+      // that he should stay in the ball, and it needs to go to the announcement pretty quickly thereafter"): ROLL · ball,
+      // pulsing, is the one thing to do; pressed, he stays rolled up (no control) and the announcement follows at once
+      e.run(() => (setPose("stand"), go("rollup"), control("chip-roll"))),
     ]);
+  }
+  /** ROLL · ball in the aisle behind the bar (fix 36): he rolls up and stays so; the storm's announcement comes next. */
+  function rollInAisle() {
+    const e = E();
+    busy();
+    e.still("sq");
+    e.stopWalk && e.stopWalk();
+    setPose("hidden");
+    sound.effect("hide");
+    stormStarts();
   }
   const cornerRobot = (s) => (s.cleaners || []).find((r) => r.lane === STORM.cornerLane) || null;
   // Every frame in the hall while 36b's robots are still there: each mops its lane to and fro (as loading-bay.js
@@ -473,6 +507,14 @@ export function createEvening(bridge) {
   function cleanersTick(dt) {
     const s = S();
     for (const r of s.cleaners || []) {
+      // (fix 36) the one that saw him goes where the alarm sends its witness
+      if (s.alarm && s.alarm.w.id === r.id) {
+        const w = s.alarm.w;
+        Math.abs(w.x - r.x) + Math.abs(w.y - r.y) > 0.5 && ((r.f = Math.abs(w.x - r.x) > Math.abs(w.y - r.y) ? (w.x > r.x ? 1 : -1) : w.y > r.y ? 0 : 2), (r.moving = true));
+        r.x = w.x;
+        r.y = w.y;
+        continue;
+      }
       if (r.route) {
         const w = r.route[0];
         if (!w) {
@@ -497,6 +539,7 @@ export function createEvening(bridge) {
       if (r.x > L.x1 || r.x < L.x0) ((r.x = Math.max(L.x0, Math.min(L.x1, r.x))), (r.dir = -r.dir), (r.f = r.dir));
       r.streak.push({ x: r.x, y: r.y + 4 });
       r.streak.length > 40 && r.streak.shift();
+      noteSwept(r); // (fix 38: its lane is clean as far as it has mopped)
     }
   }
 
@@ -1186,6 +1229,8 @@ export function createEvening(bridge) {
         const s = S();
         s.awake = true;
         s.nightT = 0; // (the night robot starts its rhythm looking down at the floor)
+        // (round 9, fix 46: the two in the mail room come after him; the night robot blocks the exit for a moment)
+        s.chase = chaseStart();
         s.postHide = true;
         // (control without a new saved step: caught now, the step restarts at POST · mailbox)
         e.set("ctrl", true);
@@ -1273,6 +1318,92 @@ export function createEvening(bridge) {
     e.sixDays && e.sixDays();
   }
 
+  // ---------- the bay's robots after the post (round 9, fix 46) ----------
+  // Where a bay robot is now: its place in the chase, else where it stands (EV_BAY).
+  function bayBotAt(s, id) {
+    const c = s && s.chase && s.chase.bots[id];
+    if (c) return { x: c.x, y: c.y };
+    const r = id === EV_BAY.robot.id ? EV_BAY.robot : EV_BAY.parked.find((q) => q.id === id);
+    return r ? { x: r.x, y: r.y } : { x: 0, y: 0 };
+  }
+  function chaseStart() {
+    const bots = {};
+    EV_BAY.parked.forEach((r) => (bots[r.id] = { x: r.x, y: r.y }));
+    bots[EV_BAY.robot.id] = { x: EV_BAY.robot.x, y: EV_BAY.robot.y };
+    return { t: 0, bots, trip: { phase: "go", leg: 0, hold: 0, a: Math.PI } };
+  }
+  // The night robot's trip to the exit, while it is on it (null once it is back at its post).
+  const chaseTrip = (s) => (s.chase && s.chase.trip && s.chase.trip.phase !== "done" ? s.chase.trip : null);
+  function rollTo(b, x, y, speed, dt) {
+    const d = Math.hypot(x - b.x, y - b.y),
+      k = Math.min(d, speed * dt);
+    if (d < 0.5) return { done: true, a: null };
+    const a = Math.atan2(y - b.y, x - b.x);
+    b.x += ((x - b.x) / d) * k;
+    b.y += ((y - b.y) / d) * k;
+    return { done: d - k < 0.5, a };
+  }
+  function chaseTick(s, dt) {
+    const c = s.chase,
+      sq = E().pos("sq");
+    c.t += dt;
+    if (c.t < EV_CHASE.delay) return;
+    // the two in the mail room roll toward him (only inside it), and stop a little short of him
+    const pen = EV_CHASE.pen,
+      tx = Math.max(pen.x0, Math.min(pen.x1, sq.x)),
+      ty = Math.max(pen.y0, Math.min(pen.y1, sq.y));
+    EV_BAY.parked.forEach((r, i) => {
+      const b = c.bots[r.id],
+        gx = tx + (i ? 1 : -1) * 34,
+        hidden = s.pose !== "stand";
+      if (hidden || Math.hypot(sq.x - b.x, sq.y - b.y) <= EV_CHASE.stop) return;
+      rollTo(b, Math.max(pen.x0, Math.min(pen.x1, gx)), ty, EV_CHASE.roll, dt);
+    });
+    // the night robot: along the lower lane to the exit, a moment there, and back to its post
+    const T = c.trip,
+      b = c.bots[EV_BAY.robot.id],
+      out = [...EV_CHASE.blockVia, EV_CHASE.block],
+      back = [...out].reverse().slice(1).concat([{ x: EV_BAY.robot.x, y: EV_BAY.robot.y }]);
+    if (T.phase === "go" || T.phase === "back") {
+      const legs = T.phase === "go" ? out : back,
+        m = rollTo(b, legs[T.leg].x, legs[T.leg].y, EV_CHASE.blockRoll, dt);
+      m.a != null && (T.a = m.a);
+      if (m.done && ++T.leg >= legs.length) {
+        T.leg = 0;
+        T.phase = T.phase === "go" ? "hold" : "done";
+        T.hold = 0;
+        T.phase === "hold" && (T.a = 0);
+        T.phase === "done" && (s.nightT = 0);
+      }
+    } else if (T.phase === "hold" && (T.hold += dt) >= EV_CHASE.hold) T.phase = "back";
+  }
+  // The talking mailbox's light, flashing (a new drawing, pending Brian's look).
+  function drawMailLight(ctx, t) {
+    const B = EV_BAY.mail.box,
+      on = Math.floor(t / EV_CHASE.flash) % 2 === 0,
+      x = (B.x0 + B.x1) / 2,
+      y = B.y0 - 6;
+    ctx.save();
+    ctx.fillStyle = "#1e2430";
+    ctx.fillRect(x - 7, y, 14, 7);
+    ctx.beginPath();
+    ctx.arc(x, y, 7, Math.PI, 0);
+    ctx.fillStyle = on ? "#ff5a3c" : "#7a2a22";
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#1e2430";
+    ctx.stroke();
+    if (on) {
+      ctx.globalAlpha = 0.35;
+      ctx.beginPath();
+      ctx.arc(x, y - 2, 18, 0, Math.PI * 2);
+      ctx.fillStyle = "#ff5a3c";
+      ctx.fill();
+    }
+    ctx.restore();
+    return on ? "on" : "off";
+  }
+
   // ---------- sight and the one capture rule ----------
   // Sight in a room where Squatch is drawn smaller than in the hall: the cone is measured against his outline at his
   // own size (the hall's outline, party-watch.js, scaled round his feet).
@@ -1300,8 +1431,10 @@ export function createEvening(bridge) {
         out.push({ ...coneFrom(p.id, q.x, q.y, look(p, HALL.alarm), size), always: true, bold: true });
       }
     }
-    // 36b's cleaning robots while they are still in the hall (he is rolled up behind the bar: they catch nobody)
-    if (room() === "hall") for (const r of s.cleaners || []) out.push({ ...coneFrom(r.id, r.x, r.y, r.f === 1 ? 0 : r.f === -1 ? Math.PI : r.f === 2 ? -Math.PI / 2 : Math.PI / 2, size), always: true, robot: true, catch: false });
+    // 36b's cleaning robots while they are still in the hall. (round 9, fix 36, Brian 2026-11-28: "It's also inconsistent
+    // whether the robot seeing him does anything": before, these cones never caught; now every one that holds him
+    // standing starts the one capture rule, as in the bay's own 36b; rolled up behind the bar he is hidden from them)
+    if (room() === "hall") for (const r of s.cleaners || []) out.push({ ...coneFrom(r.id, r.x, r.y, r.f === 1 ? 0 : r.f === -1 ? Math.PI : r.f === 2 ? -Math.PI / 2 : Math.PI / 2, size), always: true, robot: true });
     // the hallway robot (beat 37): its cone goes where it looks (every robot shows its cone, rule 8)
     // (only once it is in the hallway: waiting outside the doorway it is not in the picture)
     if (room() === "passage" && s.robot && s.robot.wait <= 0) {
@@ -1311,10 +1444,19 @@ export function createEvening(bridge) {
     // (round 7, r5 9:29, q: 125: asleep until the loud post wakes them: no cones)
     if (room() === "hangar" && s.awake) {
       const n = nightLook(s.nightT),
-        nr = at({ id: EV_BAY.robot.id, x: EV_BAY.robot.x, y: EV_BAY.robot.y, a: n.a });
-      out.push({ ...coneFrom(EV_BAY.robot.id, nr.x, nr.y, look({ ...nr, id: EV_BAY.robot.id, a: n.a }, EV_BAY.alarm), size), always: true, bold: true, catch: n.catch || (a && a.w.id === EV_BAY.robot.id), robot: true });
-      // parked in the mail room on standby (switched off): their cones along its bottom wall
-      EV_BAY.parked.forEach((r) => out.push({ ...coneFrom(r.id, r.x, r.y, robotLook(r.id), size), always: true, bold: true, catch: true, robot: true }));
+        trip = chaseTrip(s),
+        home = bayBotAt(s, EV_BAY.robot.id),
+        nr = at({ id: EV_BAY.robot.id, x: home.x, y: home.y, a: trip ? trip.a : n.a });
+      // (fix 46: on its trip to the exit it looks where it rolls; it catches only while it stands in the way)
+      out.push({ ...coneFrom(EV_BAY.robot.id, nr.x, nr.y, look({ ...nr, id: EV_BAY.robot.id, a: trip ? trip.a : n.a }, EV_BAY.alarm), size), always: true, bold: true, catch: (trip ? trip.phase === "hold" : n.catch) || (a && a.w.id === EV_BAY.robot.id), robot: true });
+      // the two in the mail room: before fix 46 on standby with their cones along its bottom wall; now they come after
+      // him, looking at him, and catch him only if he walks into them
+      const sqNow = E().pos("sq");
+      EV_BAY.parked.forEach((r) => {
+        const q = bayBotAt(s, r.id),
+          chasing = !!(s.chase && s.chase.bots[r.id]);
+        out.push({ ...coneFrom(r.id, q.x, q.y, chasing ? lookAt(q.x, q.y, { x: sqNow.x, y: sqNow.y - 30 }) : robotLook(r.id), size), always: true, bold: true, catch: !chasing || Math.hypot(sqNow.x - q.x, sqNow.y - q.y) <= EV_CHASE.reach, robot: true });
+      });
     }
     // the sleepwalker: a cone only while his eyes are open (fix 50); it shows when near, as a guest's does
     const sw = room() === "hangar" && s.step === "bin" && !(a && a.w.id === SLEEPWALKER.id) ? sleeperCone(s.sleeper, coneFrom, size) : null;
@@ -1327,13 +1469,15 @@ export function createEvening(bridge) {
       // (round 7, r5 9:57: fur in a vent always rings the alarm, robots awake or not: the bay's own FUR alarm)
       if (id === "fur-alarm") return { id, x: 110, y: 340 };
       if (id === SLEEPWALKER.id) return s.sleeper ? { id, x: s.sleeper.x, y: SLEEPWALKER.y } : null;
-      if (id === EV_BAY.robot.id) return { id, x: EV_BAY.robot.x, y: EV_BAY.robot.y };
+      if (id === EV_BAY.robot.id) return { id, ...bayBotAt(s, id) };
       const i = +id.split("-")[1] - 2,
         r = EV_BAY.parked[i];
-      return r ? { id, x: r.x, y: r.y } : null;
+      return r ? { id, ...bayBotAt(s, r.id) } : null;
     }
     if (room() === "passage") return s.robot && id === "hallway-robot" ? { id, x: s.robot.x, y: s.robot.y } : null;
     if (id === "fur-alarm") return { id, x: (HALL.alarm.x0 + HALL.alarm.x1) / 2, y: HALL.alarm.y1 + 120 };
+    const cl = (s.cleaners || []).find((q) => q.id === id);
+    if (cl) return { id, x: cl.x, y: cl.y };
     const f = (s.guests || []).find((q) => q.id === id);
     return f ? { id, x: f.x, y: f.y } : null;
   };
@@ -1343,8 +1487,9 @@ export function createEvening(bridge) {
       w = witnessAt(s, id);
     if (!w) return;
     const bay = room() === "hangar",
-      hallway = room() === "passage";
-    startAlarm(s, w, whereId || (bay ? "where-bay" : hallway ? "where-hallway" : "where-bar"), id === "fur-alarm" ? "who-guard" : id === SLEEPWALKER.id ? "who-tourist" : bay || hallway ? "who-robot" : "who-tourist", bay ? "bay" : hallway ? "hallway" : HALL_FROM_LUNCH);
+      hallway = room() === "passage",
+      cleaner = (s.cleaners || []).some((q) => q.id === id);
+    startAlarm(s, w, whereId || (bay ? "where-bay" : hallway ? "where-hallway" : "where-bar"), id === "fur-alarm" ? "who-guard" : id === SLEEPWALKER.id ? "who-tourist" : bay || hallway || cleaner ? "who-robot" : "who-tourist", bay ? "bay" : hallway ? "hallway" : HALL_FROM_LUNCH);
     e.sfx("bleep");
     psound.sting();
     s.seenBy = "";
@@ -1358,7 +1503,8 @@ export function createEvening(bridge) {
           d = Math.hypot(dx, dy) || 1;
         s.people[f.id] = { x: f.x, y: f.y, hx: f.x, hy: f.y, ax: (dx / d) * ALARM.backAway, ay: (dy / d) * ALARM.backAway * 0.6 };
       }
-    chip("chip-hide-alarm");
+    // (round 9, fix 34: the hallway has nowhere to hide, so not "Squatch: hide": the ball step's words stay)
+    chip(hallway ? "chip-roll" : "chip-hide-alarm");
   }
   function alarmApi() {
     const e = E();
@@ -1393,6 +1539,7 @@ export function createEvening(bridge) {
         // the hallway: the robot rolls on out (it has done its job), and the hallway is his again
         if (room() === "passage") return ((s.robot = null), go("past"), control("chip-to-hall"));
         if (s.step === "hide") return control("chip-hide");
+        if (s.step === "rollup") return control("chip-roll");
         control(s.step === "post" ? "chip-post" : ["back", "backway", "backhall", "tobed"].includes(s.step) ? "chip-sneak-home" : "chip-bin");
       },
     };
@@ -1418,6 +1565,7 @@ export function createEvening(bridge) {
     r === "hangar" && (s.nightT += dt);
     // the sleepwalker shuffles while the walk to the bin is on (and stands still once someone has seen Squatch)
     r === "hangar" && s.step === "bin" && ((s.sleeper = s.sleeper || newSleeper()), s.alarm || sleeperTick(s.sleeper, dt));
+    r === "hangar" && s.chase && s.awake && !s.alarm && chaseTick(s, dt);
     // beat 37: the gallery's flap, and the robot rolling through
     view && view.kind === "gallery" && galleryTick(dt);
     s.step === "dodge" && r === "passage" && robotTick(dt);
@@ -1444,6 +1592,13 @@ export function createEvening(bridge) {
     if (view && !((view.kind === "gallery" && s.step === "gallery") || (view.kind === "brochure" && s.step === "read") || (view.kind === "crate" && s.step === "hold") || (view.kind === "order" && s.step === "order"))) closeView();
     // Night one, still in bed: his first move gets him up.
     if (on && s.step === "out" && s.bed && r === "closet" && e.steering()) return void getUp();
+    // (fix 36) waiting for ROLL · ball in the aisle he stays in it: no walking out through the counter or the grey strip
+    if (s.step === "rollup" && r === "hall") {
+      const A = EV_BAR.aisle,
+        cx = Math.max(A.x0 + 14, Math.min(A.x1 - 14, sqAt.x)),
+        cy = Math.max(A.y0 + 30, Math.min(A.y1 - 10, sqAt.y));
+      (cx !== sqAt.x || cy !== sqAt.y) && e.place("sq", cx, cy);
+    }
     // Steering steps him out of hiding or unrolls him.
     if (on && (s.pose === "hidden" || s.pose === "ball") && e.steering() && e.playing() !== "mops") {
       s.hideAt = "";
@@ -1531,7 +1686,8 @@ export function createEvening(bridge) {
   const ballSpot = () => {
     const s = E().pos("sq");
     const [verb, cap] = eveningWords("button-ball").split(" · ");
-    return { id: "ev-ball", verb, cap, who: "sq", at: [s.x, s.y - 60], f: rollUp };
+    // (round 9, fix 34: pulsing while the hallway robot comes, so the ball is obvious)
+    return { id: "ev-ball", verb, cap, who: "sq", at: [s.x, s.y - 60], f: rollUp, hot: S().step === "dodge" };
   };
   function rollUp() {
     const e = E(),
@@ -1610,6 +1766,9 @@ export function createEvening(bridge) {
         return standing ? [ballSpot()] : [];
       case "hide":
         return standing ? [spot("ev-counter", "button-counter", EV_BAR.hide, EV_BAR.aisle, hideBehindBar)] : [];
+      // (fix 36) down in the aisle: ROLL · ball, pulsing, the only thing to do
+      case "rollup":
+        return standing ? [{ ...ballSpot(), x: E().pos("sq").x, y: E().pos("sq").y, r: 40, f: rollInAisle, hot: true }] : [];
       // 38b (the player is Mops; each is offered where he stands, its words over the kid or the family)
       case "greet": {
         const kid = guestBy("kid");
@@ -1820,7 +1979,7 @@ export function createEvening(bridge) {
       ctx.lineWidth = 4;
       ctx.strokeStyle = "#1e2430";
       ctx.strokeRect(Ph.x - 10, Ph.y - 10, Ph.w + 20, Ph.h + 20);
-      drawPhoto(ctx, id, Ph.x, Ph.y, Ph.w, Ph.h, (c, x, y, k, o) => E().drawMopsOn(c, x, y, k, o), now);
+      drawPhoto(ctx, id, Ph.x, Ph.y, Ph.w, Ph.h, (c, x, y, k, o) => E().drawMopsOn(c, x, y, k, o), now, E().ball ? (c, x, y, k) => E().ball.drawOn(c, x, y, k) : null);
       ctx.strokeRect(Ph.x, Ph.y, Ph.w, Ph.h);
       // the crooked one gets the game's one highlight, the dashed gold outline just outside it (Brian 2026-11-26)
       // (Brian 2026-11-28: "it's not obvious that you're supposed to lift the photo": a slight yellow outline, thicker, round the photo and its button)
@@ -1920,7 +2079,8 @@ export function createEvening(bridge) {
       // the choice: two thought pictures above the papers, each with its button (gone once he has picked MARK · box)
       if (!o.chose) {
         for (const [id, C, word] of [["go", ORDERV.go, "button-mark"], ["stay", ORDERV.stay, "button-put-back"]]) {
-          drawEveningThought(ctx, C.cx, C.cy, C.w, C.h, C.cx, C.cy + C.h / 2 + 4, 1);
+          // (a plain picture card on its button, fix 44)
+          drawPictureCard(ctx, C.cx, C.cy, C.w - 16, C.h - 16, 1);
           drawIdeaPicture(ctx, id, C.cx, C.cy, 110, (c, x, y, k, op) => E().drawMopsOn(c, x, y, k, op), now);
           viewButton(ctx, C.button, eveningWords(word), false);
         }
@@ -2057,11 +2217,12 @@ export function createEvening(bridge) {
       if (!g.kid) guests.push({ id: g.id, x: p.x, y: p.y });
       else extra.push({ y: p.y, f: () => bridge.guests.drawId(ctx0, g.id, p.x, p.y, adult * EV_BAR.kidK, t) });
     }
-    const over = (id) => (id === "fur-alarm" ? 0 : bridge.guests.height(id, adult) + adult * 0.27);
+    const isCleaner = (id) => (s.cleaners || []).some((r) => r.id === id);
+    const over = (id) => (id === "fur-alarm" ? 0 : isCleaner(id) ? adult * 0.9 : bridge.guests.height(id, adult) + adult * 0.27);
     const marks = [];
     for (const q of questions(s)) {
       const id = q.id.replace(/^warn:/, ""),
-        g = guests.find((x) => x.id === id);
+        g = guests.find((x) => x.id === id) || (s.cleaners || []).find((x) => x.id === id);
       g && marks.push({ x: g.x + 26, y: g.y - over(id) + 10, mark: "?", size: Math.round(adult * 0.42), q });
     }
     const shout = a && (a.phase === "shout" || (a.phase === "run" && a.t < 0.5)) ? { x: a.w.x, y: a.w.y - over(a.w.id) - 12 } : null;
@@ -2108,8 +2269,14 @@ export function createEvening(bridge) {
       } });
     }
     if (s.brochure === "paw" && s.pose === "stand" && !view) extra.push({ y: sq.y + 1, f: () => brochureAt(sq.x + (sq.f || -1) * 14 * k, sq.y - 34 * k, 22, 28) });
-    // rolled up in the aisle behind the bar (no peeking eyes: Brian r5 5:07)
-    s.pose === "hidden" && s.hideAt === "counter" && e.ball && extra.push({ y: sq.y, f: () => e.ball.drawOn(ctx0, sq.x, sq.y - 16 * (k / 1.65), k / 1.65) });
+    // rolled up in the aisle behind the bar (no peeking eyes: Brian r5 5:07), breathing slowly so the kid sees he is
+    // meant to stay in it (round 9, fix 36: "it's not obvious that he's supposed to stay in the ball")
+    if (s.pose === "hidden" && s.hideAt === "counter" && e.ball) {
+      const bob = aisleBallBob(t),
+        bk = (k / 1.65) * bob.scale;
+      ballDrawn = { y: sq.y - 16 * (k / 1.65) - bob.lift * k, scale: bk };
+      extra.push({ y: sq.y, f: () => e.ball.drawOn(ctx0, sq.x, ballDrawn.y, bk) });
+    }
     s.pose === "ball" && e.ball && extra.push({ y: sq.y, f: () => e.ball.drawOn(ctx0, sq.x, sq.y - 16 * (k / 1.65), k / 1.65) });
     return {
       t,
@@ -2138,7 +2305,10 @@ export function createEvening(bridge) {
         ? (ctx) => drawNightTint(ctx, "hall", hallPic, 1)
         : (ctx) => {
             if (s.storm >= 0) (drawJupiterStorm(ctx, s.storm, t), drawStormGlow(ctx, s.storm));
+            // (fix 38) 36b's light night mess, as far as the lanes have not cleaned it, the corners always
+            s.cleaners && s.cleaners.length && drawNightMess(ctx, s.cleaners, HALL_SNEAK.lanes);
             for (const r of s.cleaners || []) drawStreak(ctx, r.streak);
+            s.cornerGlow && drawCornerGlow(ctx, s.cornerGlow, t);
             // HIDE · bar (36b without the bay): the game's one highlight round the aisle behind the bar
             if ((s.step === "greet" || s.step === "ask") && e.get("ctrl") && !e.current()) {
               // GREET · kid, TALK · family: the outline round who it is about (the kid; the family)
@@ -2173,7 +2343,8 @@ export function createEvening(bridge) {
     bayDrew = { swirl: true, awake: !!s.awake };
     const a = s.alarm;
     a && a.phase !== "shout" && a.phase !== "run" && a.phase !== "calm" && drawAlarmFlash(ctx, EV_BAY.alarm, t);
-    const cones = drawCones(ctx, coneList(s).map((c) => (c.catch === false ? { ...c, bold: false, always: true } : c)), sq, hidden || !free(), true, (c) => e.noteCone(c));
+    // (fix 39: the nearness rule here too, and no ordinary person's cone while he is hidden or rolled up)
+    const cones = drawCones(ctx, coneList(s).map((c) => (c.catch === false ? { ...c, bold: false, always: true } : c)), sq, hidden || !free(), false, (c) => e.noteCone(c), false, hiddenNow(s));
     // the two stuck-together copies Mops spat into the bin, sticking up out of it (until he takes them)
     if (s.step === "bin" && !s.papers) {
       const B = EV_BAY.bin.box;
@@ -2192,11 +2363,19 @@ export function createEvening(bridge) {
     drawVentCrate(ctx);
     const people = [];
     const robotAt = (id, x, y) => (a && a.w.id === id ? { x: a.w.x, y: a.w.y } : { x, y });
-    const nr = robotAt(EV_BAY.robot.id, EV_BAY.robot.x, EV_BAY.robot.y);
+    const nh = bayBotAt(s, EV_BAY.robot.id),
+      nr = robotAt(EV_BAY.robot.id, nh.x, nh.y);
     // asleep (dim, light off, zzz) until the loud post; their lights come on as they wake (round 7, q: 125)
     const lit = s.awake ? 1 : s.wakeAt >= 0 ? Math.min(1, (t - s.wakeAt) / 0.6) : 0;
-    people.push({ y: nr.y, f: () => robot(ctx, nr.x, nr.y, lit, t) });
-    EV_BAY.parked.forEach((r) => people.push({ y: r.y, f: () => robot(ctx, r.x, r.y, lit, t) }));
+    // (fix 46) a jolt as each wakes: a little hop
+    const jolt = s.wakeAt >= 0 && t - s.wakeAt < EV_CHASE.jolt ? Math.sin(((t - s.wakeAt) / EV_CHASE.jolt) * Math.PI) * 6 : 0;
+    people.push({ y: nr.y, f: () => robot(ctx, nr.x, nr.y - jolt, lit, t) });
+    EV_BAY.parked.forEach((r) => {
+      const q = bayBotAt(s, r.id);
+      people.push({ y: q.y, f: () => robot(ctx, q.x, q.y - jolt, lit, t) });
+    });
+    // (fix 46) the talking mailbox's light flashes while it speaks, loud enough to wake them
+    s.step === "posted" && !s.awake && (bayDrew.mailLight = drawMailLight(ctx, t));
     for (const g of a ? a.guards.filter((q) => q.room === "hangar") : []) people.push({ y: g.y, f: () => drawPerson(ctx, g.x, g.y, adultPxFor("hangar") * 1.02, LOOKS.guard, Math.cos(g.a) < 0 ? -1 : 1, t) });
     // him: standing (the room's Squatch, wide-eyed under the vent), rolled up, or his eyes in the plant
     if (s.pose === "stand") people.push({ y: sq.y, f: () => (e.drawSquatch(ctx, sq.x, sq.y, k, { f: sq.f || 1, walk: e.walkPhase(), eyes: s.pink === "flying" ? "wide" : undefined }), papersInPaw(ctx, s, sq, k, t)) });
@@ -2249,7 +2428,7 @@ export function createEvening(bridge) {
     // "?" over a robot (or a guard) while its cone is on him and it is registering him
     for (const q of questions(s)) {
       const id = q.id.replace(/^warn:/, ""),
-        w = id === EV_BAY.robot.id ? nr : EV_BAY.parked.find((p) => p.id === id);
+        w = id === EV_BAY.robot.id ? nr : EV_BAY.parked.some((p) => p.id === id) ? bayBotAt(s, id) : null;
       w && drawMark(ctx, w.x + 22, w.y - adult * 1.1, "?", Math.round(adult * 0.45), t, q);
     }
     for (const g of a ? a.guards : []) g.room === "hangar" && !g.sees && g.seeT > 0 && drawMark(ctx, g.x + 20, g.y - adult * 1.29, "?", Math.round(adult * 0.45), t, null);
@@ -2491,8 +2670,8 @@ export function createEvening(bridge) {
       if (EVENING_STEPS.includes(s.step)) return STEP_ROOM[s.step] !== room() ? (jump(s.step), true) : false;
       // (↺ before the guests come, after the bay's 36b: 36b again, with its robots)
       const bay = bridge.beat("ch1-bay");
-      if ((s.step === "tostorm" || s.step === "storm") && s.fromBay && bay && bay.startHallSneak) return (closeView(), setPose("stand"), go("hallsneak"), bay.startHallSneak(), true);
-      const back = { walkin: "wall", gallery: "wall", tohall: "wall", tostorm: "hide", storm: "hide", window: "greet", pet: "greet", talk: "ask", read: "ask", leaving: "ask", pass: "gohome", homein: "box", hold: "crate", mars: "crate", evening: "show", fight: "show", fightend: "choose", asleep: "bed", idea: "bed", choosing: "bin", order: "bin", posted: "post", sleep: "tobed" }[s.step];
+      if ((s.step === "tostorm" || s.step === "rollup" || s.step === "storm") && s.fromBay && bay && bay.startHallSneak) return (closeView(), setPose("stand"), go("hallsneak"), bay.startHallSneak(), true);
+      const back = { walkin: "wall", gallery: "wall", tohall: "wall", tostorm: "hide", rollup: "hide", storm: "hide", window: "greet", pet: "greet", talk: "ask", read: "ask", leaving: "ask", pass: "gohome", homein: "box", hold: "crate", mars: "crate", evening: "show", fight: "show", fightend: "choose", asleep: "bed", idea: "bed", choosing: "bin", order: "bin", posted: "post", sleep: "tobed" }[s.step];
       return back ? (jump(back), true) : false;
     },
     /** True from beat 37 until beat 43 takes over. */
@@ -2527,14 +2706,27 @@ export function createEvening(bridge) {
     },
     tick,
     spots,
-    tap() {
-      return false;
+    /**
+     * A tap on the yellow aisle behind the bar is HIDE · bar (round 9, fix 36, Brian 2026-11-28: "He keeps clicking on
+     * the yellow, but it won't let him back there"): before, the tap walked him round the counter to its front, away
+     * from it. In 36b (the bay's hall sneak) and in the evening's own "hide" step.
+     */
+    tap(x, y) {
+      const s = live(),
+        A = EV_BAR.aisle;
+      if (!s || room() !== "hall" || !E().get("ctrl") || E().current()) return false;
+      if (x < A.x0 - 10 || x > A.x1 + 10 || y < A.y0 - 10 || y > A.y1 + 10) return false;
+      if (s.step === "hide" && s.pose === "stand") return (hideBehindBar(), true);
+      const bay = bridge.beat("ch1-bay"),
+        h = s.step === "hallsneak" && bay && bay.spots ? (bay.spots() || []).find((q) => q && q.id === "bay-hide-bar") : null;
+      return h ? (h.f(), true) : false;
     },
     drawRoom(ctx) {
       const s = live();
       if (!s || !this.ownsRoom()) return false;
       if (room() === "hall") {
-        drew = { step: s.step, cones: drawHall(ctx, E(), bridge.guests, hallView(s, ctx)), cleaners: (s.cleaners || []).length, outline: outlined, brochure: s.brochure, pat: s.pat >= 0, wide: !!s.mopsWide };
+        ballDrawn = null;
+        drew = { step: s.step, cones: drawHall(ctx, E(), bridge.guests, hallView(s, ctx)), cleaners: (s.cleaners || []).length, outline: outlined, brochure: s.brochure, pat: s.pat >= 0, wide: !!s.mopsWide, ball: ballDrawn };
       }
       else drew = { step: s.step, cones: drawBay(ctx, s), ...bayDrew };
       return true;
@@ -2550,7 +2742,7 @@ export function createEvening(bridge) {
           t = e.time(),
           a = s.alarm,
           adult = adultPxFor("passage"),
-          cones = drawCones(ctx, coneList(s), sq, hiddenNow(s) || !free(), true, (c) => e.noteCone(c));
+          cones = drawCones(ctx, coneList(s), sq, hiddenNow(s) || !free(), false, (c) => e.noteCone(c), false, hiddenNow(s));
         const r = a && a.w.id === "hallway-robot" ? a.w : s.robot;
         const people = [];
         r && people.push({ y: r.y, f: () => e.drawRobot && e.drawRobot(ctx, r.x, r.y) });
@@ -2621,7 +2813,8 @@ export function createEvening(bridge) {
       if (r === "closet" && s.mopsSleep) return [mopsSleepBox(mopsScale("closet"))];
       if (r === "hangar" && STEP_ROOM[s.step] === "hangar") {
         const feet = (x, y) => ({ x0: x - 22, x1: x + 22, y0: y - 14, y1: y + 8, person: 1 });
-        return [feet(EV_BAY.robot.x, EV_BAY.robot.y), ...EV_BAY.parked.map((q) => feet(q.x, q.y)), ...BAY_EXTRA];
+        const at = (id) => bayBotAt(s, id);
+        return [feet(at(EV_BAY.robot.id).x, at(EV_BAY.robot.id).y), ...EV_BAY.parked.map((q) => feet(at(q.id).x, at(q.id).y)), ...BAY_EXTRA];
       }
       return [];
     },

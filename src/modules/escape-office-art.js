@@ -261,4 +261,110 @@ function framePanel(ctx) {
   esWords(ctx, escapeWords("frame"), 480, 497, 34, ES_INK, "center", 900);
   return { pic: "esframe", words: escapeWords("frame") };
 }
-export const OFFICE_PANELS = Object.freeze({ esmug: [mugPanel], esdrawer: [drawerPanel], esframe: [framePanel] });
+// Round 9, fix 55: his nameplate, close (his name as the game spells it, nothing else)
+function namePanel(ctx) {
+  ctx.fillStyle = "#8a93a3";
+  ctx.fillRect(0, 0, 960, 640);
+  // the desk top it stands on
+  esRect(ctx, -20, 430, 1000, 230, 0);
+  esPaint(ctx, "#b5bcc8", 6);
+  esRect(ctx, 130, 220, 700, 200, 18);
+  esPaint(ctx, "#2b3a67", 8);
+  esRect(ctx, 156, 246, 648, 148, 10);
+  esPaint(ctx, "#2b3a67", 4, "#e9c46a");
+  esWords(ctx, escapeWords("nameplate"), 480, 322, 60, "#ffffff", "center", 900);
+  return { pic: "esname", words: escapeWords("nameplate") };
+}
+// Round 9, fix 55: the HANG IN THERE poster, close. Its wordless joke (pending Brian's yes): the cat on the moon slips,
+// drops, and catches the poster's own words with its claws: hanging in there. `t`: seconds since it opened.
+export const HANG_PACE = Object.freeze({ hold: 0.9, fall: 0.45 });
+function hangPanel(ctx, t) {
+  t = t || 0;
+  ctx.fillStyle = "#efe9dc";
+  ctx.fillRect(0, 0, 960, 640);
+  // the poster: cream card, the starry sky, the words bar
+  esRect(ctx, 250, 20, 460, 600, 8);
+  esPaint(ctx, "#fffaf0", 6);
+  const skyY = 360;
+  esRect(ctx, 274, 44, 412, skyY - 44, 6);
+  esPaint(ctx, "#22305e", 4);
+  ctx.fillStyle = "#fff6c8";
+  for (let i = 0; i < 26; i++) ctx.fillRect(284 + ((i * 97) % 392), 54 + ((i * 59) % (skyY - 64)), i % 3 ? 3 : 5, i % 3 ? 3 : 5);
+  // the moon, upper right
+  ctx.beginPath();
+  ctx.arc(600, 120, 50, 0, TAU);
+  esPaint(ctx, "#f4c542", 5);
+  const words = escapeWords("hang-words");
+  esWords(ctx, words, 480, 575, 54, ES_INK, "center", 900);
+  // the cat: hangs from the moon by a paw, slips, drops, catches the top of the words with its claws
+  const fall = Math.max(0, Math.min(1, (t - HANG_PACE.hold) / HANG_PACE.fall)),
+    ease = fall * fall,
+    gx = 600 + (420 - 600) * ease,
+    gy = 150 + (skyY - 150) * ease, // where the paws grip: the moon, then the bottom edge of the sky
+    sway = fall >= 1 ? Math.sin((t - HANG_PACE.hold - HANG_PACE.fall) * 3) * 6 : 0;
+  ctx.save();
+  ctx.translate(gx + sway, gy);
+  ctx.scale(0.6, 0.6);
+  // the arms up to the grip, the body below
+  ctx.strokeStyle = ES_INK;
+  ctx.lineWidth = 16;
+  ctx.lineCap = "round";
+  for (const dx of [-18, 18]) {
+    ctx.beginPath();
+    ctx.moveTo(dx * 1.6, 70);
+    ctx.lineTo(dx, 4);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = "#f08a24";
+  ctx.lineWidth = 10;
+  for (const dx of [-18, 18]) {
+    ctx.beginPath();
+    ctx.moveTo(dx * 1.6, 70);
+    ctx.lineTo(dx, 4);
+    ctx.stroke();
+  }
+  // claws
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 2.5;
+  for (const dx of [-18, 18]) for (const c of [-5, 0, 5]) (ctx.beginPath(), ctx.moveTo(dx + c, 2), ctx.lineTo(dx + c, -8), ctx.stroke());
+  // tail, body, head
+  ctx.beginPath();
+  ctx.moveTo(-30, 180);
+  ctx.quadraticCurveTo(-90, 200, -80, 140);
+  ctx.strokeStyle = ES_INK;
+  ctx.lineWidth = 18;
+  ctx.stroke();
+  ctx.strokeStyle = "#f08a24";
+  ctx.lineWidth = 11;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(0, 150, 46, 66, 0, 0, TAU);
+  esPaint(ctx, "#f08a24", 5);
+  ctx.beginPath();
+  ctx.ellipse(0, 162, 24, 42, 0, 0, TAU);
+  ctx.fillStyle = "#ffe3c2";
+  ctx.fill();
+  for (const dx of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(dx * 16, 52);
+    ctx.lineTo(dx * 34, 34);
+    ctx.lineTo(dx * 38, 66);
+    ctx.closePath();
+    esPaint(ctx, "#f08a24", 4);
+  }
+  ctx.beginPath();
+  ctx.arc(0, 82, 38, 0, TAU);
+  esPaint(ctx, "#f08a24", 5);
+  // wide eyes once it has dropped, calm before
+  const wide = fall > 0;
+  for (const dx of [-14, 14]) {
+    ctx.beginPath();
+    ctx.ellipse(dx, 76, wide ? 9 : 6, wide ? 10 : 3, 0, 0, TAU);
+    ctx.fillStyle = wide ? "#ffffff" : ES_INK;
+    ctx.fill();
+    wide && ((ctx.lineWidth = 2), (ctx.strokeStyle = ES_INK), ctx.stroke(), ctx.beginPath(), ctx.arc(dx, 78, 4, 0, TAU), (ctx.fillStyle = ES_INK), ctx.fill());
+  }
+  ctx.restore();
+  return { pic: "eshang", fall: +fall.toFixed(2), grip: { x: Math.round(gx), y: Math.round(gy) }, words };
+}
+export const OFFICE_PANELS = Object.freeze({ esmug: [mugPanel], esdrawer: [drawerPanel], esframe: [framePanel], esname: [namePanel], eshang: [hangPanel] });

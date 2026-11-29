@@ -8,7 +8,7 @@ import { spanFor } from "./music-picks.js";
 import { drawNamedGlow } from "./named-glow.js";
 import { micNow } from "./party-stage-walks.js";
 import { partyOnNow, bandTrackNow } from "./party-band-order.js";
-import { HALL, CAST, CAMERA_AIM, BAND_AIM, HALL_SPEAKER, FLYER, P4_SWEEP, sweepAngle } from "./party-hall.js";
+import { HALL, CAST, CAMERA_AIM, BAND_AIM, HALL_SPEAKER, FLYER, P4_SWEEP, sweepAngle, barIsNext } from "./party-hall.js";
 import { drawCones } from "./party-watch.js";
 import { guardLook, guardMark, torchShift } from "./party-guard-look.js";
 import { drawHall, flyerInPaw } from "./party-draw.js";
@@ -150,8 +150,9 @@ export function createView(h) {
       // the party is at night: the hall's night look (night-look.js), its window onto space and FUR alarm kept bright
       picture: nightPicture("hall", h.picture),
       banner: { glow: p.glow || 0 },
-      // the dance spot's outline, while DANCE · circle is on offer (hidden while he dances: Brian 2026-11-25)
-      danceRing: LATE.has(p.scene) && !p.dance && h.spots().some((q) => q.id === "dance"),
+      // the dance spot's outline, while DANCE · circle is on offer (hidden while he dances: Brian 2026-11-25), and not
+      // once the bar is the goal (fix 16): yellow is where to act, so only the bar is outlined then (rule 9)
+      danceRing: LATE.has(p.scene) && !p.dance && !barIsNext(p) && h.spots().some((q) => q.id === "dance"),
       lights: p.lights ? { dim: p.lightK == null ? 1 : p.lightK, color: SONG_LIGHTS[(p.song || 0) % 3] } : null,
       isfred: gone.isfred ? null : p.isfred,
       // (before the band line the stage is Isfred's alone: Brian 2026-11-25)
@@ -165,7 +166,7 @@ export function createView(h) {
       tripod: gone.camera || !tripodAt ? null : { ...tripodAt, aim: aimNow(p) },
       // closing time: nobody is watching for him any more (they are leaving), so no cones (rule 8: a cone always reacts)
       // (the staring guest's cone, at step 2: solid and pulsing fast, party-stare.js)
-      cones: p.scene === "P8b" ? [] : h.cones(p).filter((c) => !gone[c.id] && (!peeking || c.id === glancerId)).map((c) => (peeking ? { ...c, always: true } : staring(c.id) ? { ...c, stare: staring(c.id), pulse: 0.5 + 0.5 * Math.sin(t * STARE.pulse * 2 * Math.PI) } : c)),
+      cones: p.scene === "P8b" ? [] : h.cones(p).filter((c) => !gone[c.id] && (!peeking || c.id === glancerId)).map((c) => (peeking ? { ...c, always: true, teach: true } : staring(c.id) ? { ...c, stare: staring(c.id), pulse: 0.5 + 0.5 * Math.sin(t * STARE.pulse * 2 * Math.PI) } : c)),
       // The flyer sneak is planned by looking: it draws every cone whole. The peek draws only the glancer's, the one the
       // teach card spotlights (Brian 2026-11-28: "we want the cones to show up when he gets close to them still, which
       // happens during the gameplay, but when he peeks out the door, it shows all the cones"); the calm from the door
@@ -321,6 +322,8 @@ export function createView(h) {
     const cga = p.conga;
     cga && cga.on && cga.formed && !cga.joined && !p.closing && p.scene === "P6" && highlightBox(ctx, congaBox(congaTail(cga), scale), t, 3);
     photoOpen(p) && drawGapGlow(ctx, PHOTO_ROW.squatch.x, PHOTO_ROW.squatch.y, 24 * scale, t);
+    // (fix 16, Brian 2026-11-28: "I'm okay with yellow outlines during party.") the bar, when it is where he goes next
+    barIsNext(p) && highlightBox(ctx, HALL.bar, t, 4);
     // the camera's three red lights, only during the group photo's count
     p.shot && p.shot.phase === "count" && !gone.camera && drawCountdown(ctx, cam.x - 28, cam.y + 6, p.shot.n, t);
     const adult = e.hallSizes().adult;

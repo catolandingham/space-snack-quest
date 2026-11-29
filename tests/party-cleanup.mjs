@@ -328,7 +328,7 @@ async function fillAndWring(page) {
   await followFur(page);
   await page.evaluate(() => window.SSQ.beat("ch1-party").cleanAll());
   const s = await until(page, (q) => q.clean.spotless, 3000);
-  g.check('the whole hall clean: "Spotless!" (no points)', !!s);
+  g.check('the whole hall clean: "Spotless!" (its one-time bonus: tests/spotless-bonus.mjs)', !!s);
   await sleep(300);
   await still(page, "12-spotless");
 }

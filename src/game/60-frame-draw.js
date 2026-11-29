@@ -1485,7 +1485,7 @@
             r("#7ad35a", 3),
             g("out cold", 360, 470, 12, "#1e2430", "center", 700),
             Re(470, 490, he * 0.85, { f: 1 }));
-        else Re(480, 470, he * 0.85, { f: 1, eyes: "closed" });
+        else (window.SSQ && SSQ.drawLockup && SSQ.drawLockup(e, cd, (x, y, k, o) => Re(x, y, he * 0.85 * k, o))) || Re(480, 470, he * 0.85, { f: 1, eyes: "closed" });
         (g(o, c / 2, 110, 44, "#ffffff", "center", 800),
           zt(cd && cd.cause ? cd.cause : cap, 820, 22).forEach((t, i) => g(t, c / 2, 156 + i * 28, 22, "#8fdcff", "center", 700)),
           cd && cd.restart && g(cd.restart, c / 2, 560, 22, "#ffffff", "center", 800));

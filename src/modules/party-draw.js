@@ -109,7 +109,8 @@ export function drawHall(ctx, E, guestArt, view) {
   // the dance spot's gold dashed outline, pulsing gently like every usable thing's, whenever he can dance there
   view.danceRing && drawDanceRing(ctx, t);
   const sq = view.squatch;
-  const drawn = drawCones(ctx, view.cones || [], sq || { x: -999, y: -999 }, !sq || sq.pose !== "stand" || !!view.unseen, !!view.allCones, view.noteCone, !!view.fooled);
+  // (round 9, fix 39: "tucked", no ordinary person's cone, only while he is hidden or rolled up)
+  const drawn = drawCones(ctx, view.cones || [], sq || { x: -999, y: -999 }, !sq || sq.pose !== "stand" || !!view.unseen, !!view.allCones, view.noteCone, !!view.fooled, !!sq && ["hidden", "ball", "under"].includes(sq.pose));
   // On the floor, under everyone: what P6 to P8 leave there (fallen pieces, Mops's wet streak, his heart cone).
   view.floor && view.floor(ctx);
   // Everyone, back to front.

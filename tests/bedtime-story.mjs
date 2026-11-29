@@ -149,6 +149,9 @@ const run = !(started && tvDone)
           out.lines.push({ who: c.b.who, text: c.b.text });
           mark = window.SSQ.soundPicksPlayed().length;
           ss.drawFrame();
+          // (the room as drawn under the bubble too, so the ask is sampled whatever the frame count before it)
+          const r0 = beat.debug().drew;
+          r0 && out.room.push({ phase, t: +since.toFixed(2), ...r0 });
           out.chips.push({ phase: "bubble " + c.b.who, chip: chip() });
           for (let k = 0; k < 120; k++) ss.tick(0.05);
           out.held.push(!!n.cur && n.cur === c);
@@ -201,9 +204,11 @@ const run = !(started && tvDone)
     });
 
 const order = run.steps.filter((s) => !s.startsWith("phase:end"));
-const want = ["phase:walk", "phase:bed", "phase:ask", "bub:sq", "phase:story", "pic:crate", "pic:baby", "pic:beard", "pic:weent", "pic:bucket", "pic:peek", "pic:hide", "phase:line", "bub:mops", "bub:sq", "phase:lastcake", "pic:lastcake", "phase:line", "bub:sq", "phase:heart", "phase:guardians", "pic:guardians", "phase:yawn", "phase:lie", "phase:tuck", "phase:droop", "phase:tip", "phase:roll", "phase:snore1", "phase:snore2", "phase:snore3", "phase:fade"];
+// (round 9, fix 43: first Mops puts the costume on the closet top, "No more costumes. Ever.": tests/costume-away.mjs)
+const AWAY = "No more costumes. Ever.";
+const want = ["bub:mops", "phase:walk", "phase:bed", "phase:ask", "bub:sq", "phase:story", "pic:crate", "pic:baby", "pic:beard", "pic:weent", "pic:bucket", "pic:peek", "pic:hide", "phase:line", "bub:mops", "bub:sq", "phase:lastcake", "pic:lastcake", "phase:line", "bub:sq", "phase:heart", "phase:guardians", "pic:guardians", "phase:yawn", "phase:lie", "phase:tuck", "phase:droop", "phase:tip", "phase:roll", "phase:snore1", "phase:snore2", "phase:snore3", "phase:fade"];
 g.check("the bedtime story plays in order: to bed (Mops comes), the ask, crate, baby, beard, ...Weeee-eenn-nnttt?, the mop bucket, the tourists peek in, \"Nothing to see here!\", Mops's line, the Guardians picture, yawn, lie down, tuck in, Mops nods off, tips over, rolls onto his back, three snores, fade", JSON.stringify(order) === JSON.stringify(want), order);
-g.check("no words show from the Now card until Squatch asks", run.newWords.filter((w) => w !== ASK && w !== "Squatch").length === 0, run.newWords);
+g.check("no words show from the Now card until Squatch asks", run.newWords.filter((w) => w !== ASK && w !== "Squatch" && w !== AWAY && w !== "Mops").length === 0, run.newWords);
 const wl = run.wordless;
 g.check("each wordless part (to bed, into bed, yawn, lie down, tuck in, Mops nods off, tips over, rolls over, each snore, the fade) plays by itself for 2 to 4 seconds", wl.length === 13 && wl.every((w) => w.secs >= 2 && w.secs <= 4.05), wl);
 const hop = run.room.filter((r) => r.phase === "bed" && r.squatch);
@@ -229,7 +234,7 @@ g.check("the wordless pat and the thought bubble are gone (no pat sound, no thou
 const story = run.pics.filter((p) => p.id === "moonpie"),
   pics = story.map((p) => p.drew || {});
 g.check("the seven story pictures are the full-screen cutaway of the crate story, then one Guardians picture", story.length === 7 && story.every((p) => p.drew && p.drew.full) && run.pics.length === 11 && run.pics[10].id === "guardians", run.pics.map((p) => p.id));
-g.check("every picture with words, and every line, waits for NEXT (still up after 6 seconds with no tap)", run.held.length === 20 && run.held.every(Boolean), run.held);
+g.check("every picture with words, and every line, waits for NEXT (still up after 6 seconds with no tap)", run.held.length === 21 && run.held.every(Boolean), run.held);
 g.check("the tourists' picture has no words and plays by itself for 2 to 4 seconds, then the story goes on (Brian 30a)", run.autoPics.length === 1 && run.autoPics[0].pic === "peek" && run.autoPics[0].wentOn && run.autoPics[0].secs >= 2 && run.autoPics[0].secs <= 4.05 && pics.find((p) => p.pic === "peek" && !p.caption && !p.bubble), run.autoPics);
 const shown = new Set(run.shownAfter || []);
 const joined = [...shown].join(" ");
@@ -244,7 +249,7 @@ const fromStory = (run.shownStory || []).filter((w) => !run.shownBefore.includes
 // A caption or bubble wrapped on a phone is drawn a line at a time: a drawn piece counts when it is a whole line of
 // the lines file, or a run of whole words of one (a wrapped bubble's middle line is a run from neither end). (The
 // TV story's last card, "Now", and the bubbles' name tags come from before this beat.)
-const before = new Set(["Now", "Mops", "Squatch"]);
+const before = new Set(["Now", "Mops", "Squatch", AWAY]);
 const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const piece = (w) => !!w.trim() && [...known].some((k) => new RegExp("(^|\\s)" + esc(w.trim()) + "(\\s|$)").test(k));
 const stray = fromStory.filter((w) => !(known.has(w) || before.has(w) || piece(w)));

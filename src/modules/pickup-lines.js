@@ -217,6 +217,9 @@ pkLine("mops-good-wall", "mops", "Good wall.", "removed", "Brian 2026-11-28, rou
     pkPend("button-play", "button", "PLAY · tape", 60, "the button the pass names"),
     pkPend("button-zoom", "button", "ZOOM · in", 60, "the button the pass names"),
     pkNew("chip-tapes", "chip", "Isfred: watch the tapes", 60),
+    // (round 9, fix 53: the tape shows the Mop-Off first; Brian: "1 but add that's the difference of someone who cares")
+    pkLine("isfred-tape-once", "official", "They went over it once. Mops got every spot.", "approved", "Brian 2026-11-28, Snack Quest Chat"),
+    pkLine("isfred-tape-cares", "official", "That's the difference of someone who cares.", "approved", "Brian 2026-11-28, Snack Quest Chat"),
     pkPend("isfred-best", "official", "My best worker.", 60, "NEW", 4),
     pkPend("isfred-not-goat", "official", "That is not a goat.", 60, "NEW, Brian's #372", 4),
     pkPend("isfred-wookiee", "official", "A Wookiee!", 60, "NEW, Brian's Nov 8 words [49:24]", 4),

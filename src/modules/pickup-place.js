@@ -99,7 +99,10 @@ export const COSTUME = Object.freeze({ slipAfter: 3.0, furCatch: 2.5, popFor: 2.
 // The hallway by day (hallway-room-empty-v6): the office door, the crayon
 // drawing on the photo wall (ganitor.js HALLWAY_CRAYON) and where he stands to take it.
 export const PK_HALLWAY = Object.freeze({
-  door: Object.freeze({ x0: 433, y0: 487, x1: 529, y1: 609 }),
+  // (hallway v7, round 9 fix 59: the opening; the sign hangs on its closing line, the flash comes through the gap)
+  door: Object.freeze({ x0: 431, y0: 552, x1: 529, y1: 600 }),
+  sign: Object.freeze({ x0: 448, y0: 548, x1: 514, y1: 582 }),
+  under: Object.freeze({ x0: 440, y0: 588, x1: 522, y1: 598 }),
   crayon: Object.freeze({ x0: 586, y0: 110, x1: 694, y1: 194 }),
   crayonAt: Object.freeze({ x: 640, y: 340 }),
   crayonR: 70,

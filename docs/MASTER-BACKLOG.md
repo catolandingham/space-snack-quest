@@ -4,18 +4,18 @@
 | Lines | Heading |
 | --- | --- |
 | 20–26 | # Master backlog |
-| 27–266 | ## Where main is (Chapter 1 redesign) |
-| 267–281 | ## Register |
-| 282–303 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 304–324 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 325–337 | ## Phase 2 (plan section 4, T13 to T18) |
-| 338–360 | ## Phase 1 (plan section 3, T5 to T12) |
-| 361–374 | ## SS40–SS44 |
-| 375–392 | ## Story rows |
-| 393–411 | ## Reset section |
-| 412–422 | ## Still open |
-| 423–426 | ## Chapter 1 replot, recorded and not built |
-| 427–590 | ## Changelog |
+| 27–267 | ## Where main is (Chapter 1 redesign) |
+| 268–282 | ## Register |
+| 283–304 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 305–325 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 326–338 | ## Phase 2 (plan section 4, T13 to T18) |
+| 339–361 | ## Phase 1 (plan section 3, T5 to T12) |
+| 362–375 | ## SS40–SS44 |
+| 376–393 | ## Story rows |
+| 394–412 | ## Reset section |
+| 413–423 | ## Still open |
+| 424–427 | ## Chapter 1 replot, recorded and not built |
+| 428–591 | ## Changelog |
 <!-- /section-index -->
 # Master backlog
 
@@ -31,6 +31,7 @@
 2026-11-28 (round 9, group B, second builder), same draft pull request (#109). Built, each with a test: 74, 76 (the vent room; beat 57 and the walk home cut), 78 (b) and (c), 79 (b) in part (beat 31's approved line and a tourist's flash), 80 (the Infinite Nerf), the keepsake's stars flying to the count, the cargo hold's own solids (bridge.js roomFurniture), and the kid-play stop at the mailbox. Not done: 79 (b)'s Employee of the Month wall (a locked picture: needs a new version and Brian's yes), the wringing cutaway's pat and chin lift, the beard flip at the Mop-Off (Group C's 51). Docs match main: yes
 
 2026-11-28 (round 9, group B: pickup day), draft pull request on `feat/ch1-r9-b` (into `feat/ch1-r9-fixes`), not merged. Built, each with a test (`tests/pickup.mjs`, `tests/pickup-final-art.mjs`, `tests/escape.mjs`): 61 the last night tucks the blanket up and he wakes under it; the two small framed drawings only pickup day drew are gone; 64 Mops's hoof no longer covers "The Guardians" on the note; 65 his shed fur lies on the mattress (new drawing) and the snack bag shows its snacks (new drawing); 69 the label pressed on and the climb-in shown, the walls stay up (their take-down and two lines removed); 70 his crate keeps its crate-bed look on the push (the gap behind it is not changed yet); 71 bucket, floor vent, spill, then the knock once the robot is out; 72 "ARS CAKES SOUNDS GROSS."; 73 the hair trick cut and the three new lines; 75 and 77 the drawing behind the crooked photo on the push, as Mops, soft white, bonus stars; 78a the snipped beard at his chin at home; 79 the snip in the room with "Take it. You need it more." and a hug; 81 and 82 walk through the scanner, the company-equipment lines; 83 the beard moment in the room, no close-up; the office bubbles over each speaker. Not started: 74 and 76 (the vent room and the sneak through the bay), 78b to d, 79's foreshadowing and Isfred's beat 31 line, 80 the Infinite Nerf. Docs match main: yes. Not yet played by a person.
+2026-11-28 (round 9, group C), draft pull request on `feat/ch1-r9-c` (into `feat/ch1-r9-fixes`), not merged. Built, each with a test: 51 the Mop-Off as a full-screen cutaway with the Power wash rules (`mopoff-game.js`, `tests/mopoff-cutaway.mjs`); 57 and 60 Where to? with six greyed joke places and a NO plus Mops's line for every wrong choice (`tests/site-choices.mjs`); 54 the pink slip bitten, no close-up; 63 LOOK · chart (`tests/chart-look.mjs`); 31 the broom close-up; 53 the Mop-Off on the tape; 16 the bar's yellow goal outline and chip in the party (`tests/party-bar-goal.mjs`). Second builder, same PR: the bar goal's every-goal-has-target failure (the dance ring stayed yellow); 54 follow-up ("And the code. In pen." cut); P5's chip "Squatch: get dressed for the party"; 34 the hallway robot (`tests/hallway-robot.mjs`); 36 behind the bar (`tests/bar-hide.mjs`); 39 cones by nearness (`tests/cone-nearness.mjs`); 44 thought bubbles and picture cards (`tests/thought-cards.mjs`); one Squatch look in the small pictures (`tests/squatch-look.mjs`); the rotating LOCKUP pictures (`tests/lockup-pictures.mjs`). Third builder, same PR: the pink slip line cut; 34 the hallway catch and chip; 36 every cleaning robot catches, the breathing ball; 55 the office (ball hide, office v3 for Brian's yes behind `OFFICE_V3`, LOOK · nameplate, LOOK · cat poster); 59 hallway v7 locked, the keypad only near the opening; 62 one close-up arm. Not done: 43, 46, 37, 38, 26, 30, 32, the cutaway.js and "ball" photo stand-ins for one Squatch look; 52 went to an outside helper (HANDOFF.md). Docs match main: yes. Not yet played by a person. Fourth builder: 43 `costume-away.js` (tests/costume-away.mjs); 46 `EV_CHASE` (tests/bay-wake.mjs); 37 hall v3 candidate (tests/hall-v3.mjs, waiting for Brian); 38 `night-mess.js` (tests/night-mess.mjs); 26 spotless bonus (tests/spotless-bonus.mjs); 30 and 32 in loading-bay (tests/loading-bay.mjs); ball photo (tests/ball-photo.mjs). Docs match main: yes.
 2026-11-28 (round 9, GROUP A, third builder), same pull request (#107). Kid-play day 1 finishes again: a catch after the group photo was taken no longer brings the photo round again (`party-free.js`), and the robot steps out of the photo row and runs home on "run home and hide!". Depth in the rooms that draw their own people: the office (56; the desk and its computer cut out of the locked picture along their own edge and painted over whoever stands behind them, `picture-cutout.js`), the party hall's plants and bar stools (tinted like the room), the bay's lists take the shared depth items. 40b: standing up from a bed pose inside the bed puts his feet on the floor in front of it. 40c: one MARS CAKES sign in the brochure close-up. 48: Squatch's and Mops's bubbles sit close above the speaker's head and off the other's head (`bubble-place.js`). GIVE · lunch's line stays round Mops (Brian: "your call"). Not started: 33 rollout, 24, 50 with the sleepwalker; the bay picture's own things over people. Docs match main: yes. Not yet played by a person.
 
 2026-11-28 (round 9, GROUP A, the shared engine), same pull request (#107). The six failing suites: four tests follow round 9's rules (party-round4 fix 6, ch1-security fix 15's teach card, kitchen fix 25's catch moment, ch1-playthrough fix 33's reach spots and the Guardians line's place); party-flyer fails the same way on clean main (left); kid-play day1 gets 780 s (the party got longer). Outlines from what is drawn (66, 67, 68 and the lunch GIVE line): `drawn-bounds.js`; only real pixels of someone in front cover a line; the crate wipe shows each wipe before the goal moves on. Depth and physics, first part (28, 40a, 58, the push-out side): `room-model.js addDepthSource`, `depthItems`, `pushOut`; the hallway sorts people by feet; the hallway bucket is solid and drawn at its floor line; held things (the lunch bag, the pink slip, the brochure, box and cake at home) with their holder. Not started from GROUP A: the office desk (56), the bed's poses and the double sign (40b, 40c), bubbles (48), the tap rule everywhere (33), Continue and the scene list (24), the late-night obstacles (50) with the sleepwalker on the night bay's plant-to-brochure walk (Brian's fix 2 answer). Docs match main: yes. Not yet played by a person.
