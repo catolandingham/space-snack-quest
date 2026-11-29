@@ -837,7 +837,7 @@ function lunchEat(ctx, t) {
 // the homework close-up draws him (squatch-art.js), arms up as the room's singing pose has them. They lean together
 // from side to side, a sway a second. The notes are the morning speaker's (morning-dance.js drawNote).
 // Not in the game's drawings, so not here: open singing mouths in the close-ups (both close-ups only smile).
-export const SINGALONG = Object.freeze({ mops: { x: 380, y: 600, scale: 6.5 }, sq: { x: 650, y: 600, scale: 6.5, line: 3.5 }, sway: 0.07, notes: 7 });
+export const SINGALONG = Object.freeze({ mops: { x: 345, y: 600, scale: 6.5 }, sq: { x: 705, y: 600, scale: 6.5, line: 3.5 }, sway: 0.07, notes: 7 });
 function singalong(ctx, t, engine) {
   const L = SINGALONG,
     k = L.mops.scale / S,
@@ -868,7 +868,7 @@ function singalong(ctx, t, engine) {
       const life = 2.2,
         age = (t + i * (life / L.notes)) % life,
         side = i % 2 ? 1 : -1,
-        x = 515 + side * (40 + age * 70) + Math.sin(age * 4 + i) * 12,
+        x = 545 + side * (40 + age * 70) + Math.sin(age * 4 + i) * 12,
         y = 300 - age * 110;
       drawNote(engine, ctx, i, x, y, 44, Math.min(1, age * 3) * (1 - age / life));
       notes.push({ x: Math.round(x), y: Math.round(y) });

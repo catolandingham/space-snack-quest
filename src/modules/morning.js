@@ -134,8 +134,7 @@ export function createMorning(bridge) {
     e.set("ctrl", false);
     e.set("ch1Chip", "");
     e.set("sqPose", "stand");
-    e.face("mops", -1);
-    step("bop", { notes: true, phase: "walk", spot: { x: mo.x - SING.danceGap, y: SING.danceFloor }, moSpot: { x: mo.x, y: mo.y } });
+    step("bop", { notes: true, phase: "walk", spot: { x: mo.x + SING.danceSide * SING.danceGap, y: SING.danceFloor }, moSpot: { x: mo.x, y: mo.y } });
   }
   // The kid tapped SING ALONG: Squatch's sung line comes up on the next lyric (a late tap waits for the next one), then
   // Mops's answer, then the cutaway of the two singing close together, then they dance in the room till the chorus ends.
@@ -162,7 +161,7 @@ export function createMorning(bridge) {
       e.run(spinStarts),
     ]);
   }
-  // Back in the room: they go round each other till the chorus ends (the song's own bleat at 39.2 stays). If Squatch sang
+  // Back in the room: they spin on their spots till the chorus ends (the song's own bleat at 39.2 stays). If Squatch sang
   // in the first chorus, he sings his line again on the chorus's last lyric.
   function spinStarts() {
     const e = E(),
@@ -171,7 +170,7 @@ export function createMorning(bridge) {
       now = songNow();
     const again = !!m.early && last != null && now < last - SING.lead;
     e.set("moPose", "stand");
-    e.moWalking(true); // (not solid while they go round each other)
+    faceEachOther();
     step("spin", { notes: true, phase: "spin", from: now, ...spinPlan(now, again ? last : null), again, spot: m.spot, moSpot: m.moSpot, sungAt: m.sungAt });
   }
   // The spin is over (back on their spots): face each other, then the goodbye as before.
@@ -181,7 +180,6 @@ export function createMorning(bridge) {
     m && m.spot && (e.place("sq", m.spot.x, m.spot.y), e.place("mops", m.moSpot.x, m.moSpot.y));
     e.set("sqPose", "stand");
     e.set("moPose", "stand");
-    e.moWalking(false);
     faceEachOther();
     step("goodbye", { notes: true, backTo: null, down: true });
     e.queue([...goodbye()]);
@@ -192,7 +190,7 @@ export function createMorning(bridge) {
     faceEachOther();
     e.set("sqPose", "sing");
     M() && (M().phase = "again");
-    // after it they go on round from their spots, a turn a bar
+    // after it they go on turning, a turn a bar
     e.queue([e.say("sq", line("sq-sing"), "song"), e.run(() => (e.set("sqPose", "lie"), M() && Object.assign(M(), { phase: "after", ...spinPlan(songNow(), null) })))]);
   }
   function talk() {
@@ -241,7 +239,7 @@ export function createMorning(bridge) {
   // Is Mops dancing now (the bop from Squatch's walk over to the sung bubble, and the spin)? His drawMops options, or null.
   function mopsDance(m) {
     const now = songNow();
-    if (m.step === "spin") return m.phase === "again" ? null : { ...mopsBop(now), sway: 0, walk: m.walk || 0 };
+    if (m.step === "spin") return m.phase === "again" ? null : { ...mopsBop(now), sway: 0, walk: m.walk || 0, f: (E().pos("mops").f || 1) * (m.turn == null ? 1 : m.turn) };
     if (m.step === "bop" || m.step === "song" || (m.step === "sing" && m.sungAt == null)) return mopsBop(now);
     return null;
   }
@@ -264,9 +262,11 @@ export function createMorning(bridge) {
           ctx.translate(p.x, p.y);
           ctx.rotate(spin ? 0 : b.tilt);
           ctx.translate(-p.x, -p.y);
-          e.drawSquatch(ctx, p.x, p.y - (spin ? b.lift * 0.6 : b.lift), k, { f: p.f || 1, walk: spin ? m.walk || 0 : b.walk, singing: spin });
+          const f = (p.f || 1) * (spin && m.turn != null ? m.turn : 1),
+            lift = spin ? m.hop || 0 : b.lift;
+          e.drawSquatch(ctx, p.x, p.y - lift, k, { f, walk: spin ? m.walk || 0 : b.walk, singing: spin });
           ctx.restore();
-          danced = { step: m.step, x: Math.round(p.x), y: Math.round(p.y), f: p.f || 1, lift: +(spin ? b.lift * 0.6 : b.lift).toFixed(2), tilt: +(spin ? 0 : b.tilt).toFixed(3), arms: spin ? "up" : "swing", at: +now.toFixed(2) };
+          danced = { step: m.step, x: Math.round(p.x), y: Math.round(p.y), f: +f.toFixed(3), lift: +lift.toFixed(2), tilt: +(spin ? 0 : b.tilt).toFixed(3), arms: spin ? "up" : "swing", at: +now.toFixed(2) };
         },
       },
     ];
@@ -450,24 +450,22 @@ export function createMorning(bridge) {
           } else if (m.sungAt == null) e.set("sqPose", "lie");
           break;
         case "spin": {
-          // Round each other in time with the song, till the chorus is over and they are back on their spots.
+          // Each turns round on his spot, together, in time with the song, till the chorus is over and they face each
+          // other again.
           if (m.phase === "again") break; // his second sung line is up: they stand still for it
           const now = songNow(),
             last = SING_TIMES.sung[SING_TIMES.sung.length - 1],
             turns = (t) => (isFinite(m.period) ? (t - m.ref) / m.period : 0),
-            p = spinAt(2 * Math.PI * turns(now), m.spot, m.moSpot);
-          e.place("sq", p.sq.x, p.sq.y);
-          e.place("mops", p.mo.x, p.mo.y);
-          e.face("sq", p.sqF);
-          e.face("mops", p.moF);
+            p = spinAt(2 * Math.PI * turns(now), e.squatchScale());
+          e.place("sq", m.spot.x, m.spot.y);
+          e.place("mops", m.moSpot.x, m.moSpot.y);
           e.set("sqPose", "lie");
-          m.walk = p.walk;
+          Object.assign(m, { walk: p.walk, turn: p.turn, hop: p.hop });
           const prev = m.last == null ? now : m.last;
           m.last = now;
           if (m.again && m.phase === "spin" && now >= last - SING.lead) {
-            // (the spin's turns end on this lyric: they are on their spots)
-            e.place("sq", m.spot.x, m.spot.y);
-            e.place("mops", m.moSpot.x, m.moSpot.y);
+            // (the spin's turns end on this lyric: they face each other)
+            Object.assign(m, { turn: 1, hop: 0 });
             singAgain();
             break;
           }

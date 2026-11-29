@@ -10,9 +10,13 @@
  *   - the bop: Squatch steps on the spot to the beat (his walking legs and arm swing), lifts a little between beats and
  *     tips a little to one side, then the other; Mops steps on the spot too, nods (his head lowered a little, as the
  *     mopping lowers it) and leans a very little with the beat.
- *   - the spin: the two go round each other, always facing each other, Squatch with both arms up (his singing pose).
+ *   - the spin: each turns round on his spot, together, a turn a bar, with a little hop on the beat: his drawing narrowed
+ *     to its edge and flipped and back (the room's own flip when someone turns round, drawn partway), Squatch with both
+ *     arms up (his singing pose), Mops stepping. They end each turn facing each other.
  *     PLACEHOLDER: the "paw-and-hoof" hold is missing. The game has no Mops with a front hoof lifted at the room's size
- *     (drawMops has four legs on the floor, nothing else), so they go round without holding paw and hoof.
+ *     (drawMops has four legs on the floor, nothing else), and no Squatch arm reaching out to one, so they spin side by
+ *     side without holding paw and hoof. (Going round each other was tried: the middle of it, where they pass, is on
+ *     the painted bucket, and on Mops's other side the spin runs off the picture.)
  * Its own small file, with no imports from morning.js or cutaway.js (they import it: the music notes are shared).
  */
 import { spanFor } from "./music-picks.js";
@@ -37,8 +41,11 @@ export const SING = Object.freeze({
   offerBefore: 2, // SING ALONG and its chip come up this long before the first lyric (Brian's brief: "about 2 s")
   lead: 0.05, // the sung bubble is put up this much before its lyric time (the frame it lands on is a little late)
   waitMost: 16, // a tap waits at most this long for its lyric (a tap after the second chorus sings at once)
-  danceGap: 205, // Squatch's feet left of Mops's while they bop: just past TALK · Mops's reach (200), clear of his drawing
-  danceFloor: 575, // the floor line Squatch bops on (a little in front of Mops, 560)
+  // Squatch's dancing spot: left of Mops (the side he comes from), past TALK · Mops's reach (200) and clear of the painted
+  // bucket between them, a little in front of Mops (560).
+  danceSide: -1,
+  danceGap: 225,
+  danceFloor: 600,
   walk: 150, // Squatch's pace to his dancing spot (game pixels a second)
   turnBeats: 4, // one turn of the spin is a bar
   cutaway: 4, // the cutaway's length (seconds; Brian 30a: 2 to 4)
@@ -72,20 +79,14 @@ export function mopsBop(s) {
   return { walk: Math.PI * b, headDrop: 2.4 * Math.sin(Math.PI * u) ** 2, sway: Math.sin(Math.PI * b) * 0.03 };
 }
 /**
- * Where the two are in the spin after turning `a` radians round the middle of their dancing spots (`sq`, `mo`, feet;
- * 0 is where they started): Squatch and Mops opposite each other, facing each other, the one in front a little lower.
+ * The spin after turning `a` radians (0: facing as they started): how much of his facing each one's drawing shows
+ * (`turn`, from 1 through 0 to -1 and back: multiply the facing by it), the leg phase, and the hop (game pixels at the
+ * room's size `k`).
  */
-export function spinAt(a, sq, mo) {
-  const cx = (sq.x + mo.x) / 2,
-    cy = (sq.y + mo.y) / 2,
-    r = Math.abs(mo.x - sq.x) / 2,
-    dy = (sq.y - mo.y) / 2,
-    c = Math.cos(a),
-    sn = Math.sin(a),
-    side = Math.sign(mo.x - sq.x) || 1;
-  const sqAt = { x: cx - side * r * c, y: cy + dy * c + 14 * sn },
-    moAt = { x: cx + side * r * c, y: cy - dy * c - 14 * sn };
-  return { sq: sqAt, mo: moAt, sqF: moAt.x >= sqAt.x ? 1 : -1, moF: sqAt.x >= moAt.x ? 1 : -1, walk: a * 2 };
+export function spinAt(a, k = 3) {
+  const c = Math.cos(a),
+    turn = Math.sign(c || 1) * Math.max(0.06, Math.abs(c));
+  return { turn, walk: a * 2, hop: Math.abs(Math.sin(a * SING.turnBeats * 0.5)) * 2 * k };
 }
 /** Seconds one turn of the spin takes (a bar of the song). */
 export function spinTurn() {
