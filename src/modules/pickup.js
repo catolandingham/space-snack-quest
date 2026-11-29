@@ -6,8 +6,8 @@
  * chapter end: the tally card, then the Gas Stop).
  *   53   READ · note: the Guardian note on his pillow (the one the player wrote in the vent), close; "They know!";
  *        OPEN · box: the Guardian Box close, a pink corner under the old notes; PACK · note covers it ("Safe.");
- *        "The scanner stops fur." / "It lets hair through."; the player is Mops (announced): he wipes the fur out of the
- *        crate bed with his beard (MOP · crate, a walk), then EAT · poster: the STAY IN HERE poster ("We don't need this
+ *        "The scanner stops fur." / "It lets hair through."; the player is Mops (announced): EAT · poster (combine fix 6:
+ *        no shed fur on the crate and no wipe step): the STAY IN HERE poster ("We don't need this
  *        anymore.", a pale square left; "You ATE it." / "Delicious."); Squatch again: PACK · box, PACK · bucket, the
  *        things off the walls (pale squares), "It looks so empty.", the ship's PA, PUT ON · label (FOR PICKUP.),
  *        GET IN · crate; Mops lays his beard hair over him on purpose ("So today you're a pile of hair."); the player is
@@ -68,7 +68,7 @@ import { storyHeart } from "./mops-hearts.js";
 import { FLY_SECONDS, starCountAt } from "./party-dance-stars.js";
 import { plus } from "./party-dance-art.js";
 import { pictureThingBox } from "./drawn-bounds.js";
-import { pkHomePicture, drawPkTuft, drawFloorPatch, drawPkCrate, drawBucket, drawPuddle, drawSnackBag, drawNewRobotBits, drawScanLine, drawArchLight, drawPaleSquare, drawWallPatch, drawFoldedNote, drawBoxCloseup, drawDressCloseup, drawCostumePiece, drawBrochureCorner, COSTUME_PIECES, DRESS, costumeSpotAt, drawCrayonCloseup, drawTagBox, drawShipAway, drawPhotoCorner, drawTapeScreen, drawHold, drawBiteCloseup, drawLidView } from "./pickup-art.js";
+import { pkHomePicture, drawFloorPatch, drawPkCrate, drawBucket, drawPuddle, drawSnackBag, drawNewRobotBits, drawScanLine, drawArchLight, drawPaleSquare, drawWallPatch, drawFoldedNote, drawBoxCloseup, drawDressCloseup, drawCostumePiece, drawBrochureCorner, COSTUME_PIECES, DRESS, costumeSpotAt, drawCrayonCloseup, drawTagBox, drawShipAway, drawPhotoCorner, drawTapeScreen, drawHold, drawBiteCloseup, drawLidView } from "./pickup-art.js";
 import { OFFICE_PANELS } from "./escape-office-art.js";
 import { drawPassengerCase, drawMailboxEyes, drawSnippedBeard, drawGoatBeard, drawCrew } from "./pickup-people-art.js";
 import { setMopsBeardLook } from "./mops-beard.js";
@@ -89,15 +89,14 @@ import { adultPxFor, doorAdultPx } from "./room-sizes.js";
 
 export const PICKUP_ID = "ch1-pickup";
 // The steps the player controls (ch1Step "pk-<step>"), in order. (jump() takes these, and "start".)
-export const PICKUP_STEPS = Object.freeze(["note", "box", "packnote", "mop", "poster", "pack", "bucket", "snacks", "label", "getin", "push", "spill", "knock", "climb", "sneak", "tovent", "snip", "horns", "jacket", "dress", "practice", "ventout", "pickbox", "toscan", "botbleat", "goship", "board", "peel", "ramp", "tape", "cake", "bite", "hide", "crewbleat"]);
+export const PICKUP_STEPS = Object.freeze(["note", "box", "packnote", "poster", "pack", "bucket", "snacks", "label", "getin", "push", "spill", "knock", "climb", "sneak", "tovent", "snip", "horns", "jacket", "dress", "practice", "ventout", "pickbox", "toscan", "botbleat", "goship", "board", "peel", "ramp", "tape", "cake", "bite", "hide", "crewbleat"]);
 // The steps where the stick drives Mops (the rest drive Squatch).
-const PK_MOPS_STEPS = Object.freeze(["mop", "poster", "push", "spill", "knock", "goship", "crewbleat"]);
+const PK_MOPS_STEPS = Object.freeze(["poster", "push", "spill", "knock", "goship", "crewbleat"]);
 // Where a step the player does not control goes back to on ↺.
 export const PK_RESTART_TO = Object.freeze({
   wake: "note",
   noted: "note",
   boxed: "packnote",
-  tomop: "packnote",
   ate: "poster",
   labeling: "label",
   emptied: "snacks",
@@ -151,8 +150,6 @@ const PK_KEEPSAKE_STARS = 25;
 const PK_MOPS_EYE = Object.freeze({ x: 19.3, y: -29.6 });
 // How long his crate takes to slide from the mail room's opening into its place in the row (seconds). PLACEHOLDER.
 const PK_SLIDE = 0.6;
-// How long one wipe of a tuft plays (his head down, the beard sweeping, the fur fading), in seconds: a PLACEHOLDER (fix 66).
-const PK_WIPE = 0.8;
 export function createPickup(bridge) {
   const E = () => bridge.engine();
   const pic = (src) => (typeof Image !== "undefined" ? Object.assign(new Image(), { src }) : null);
@@ -241,7 +238,6 @@ export function createPickup(bridge) {
     cuAt: -1,
     cover: 0,
     heartsAt: -1,
-    tufts: PK_HOME.tufts.map(() => 0),
     posterEaten: false,
     slipAt: -1,
     beardOff: false,
@@ -352,8 +348,9 @@ export function createPickup(bridge) {
     e.queue([
       e.until((dt) => (L().cover = Math.min(1, L().cover + (dt || 0) / 0.8)) >= 1),
       ...sayP("sq", "sq-safe", "whisper"),
-      e.run(() => ((L().cu = ""), e.set("wardrobe", "closed"), go("tomop"))),
-      e.run(() => asMops("switch-mop", () => (go("mop"), control("chip-mop")))),
+      // (Brian 2026-11-28, combine fix 6: no shed fur on the crate and no wipe step; straight on to the poster as Mops)
+      e.run(() => ((L().cu = ""), e.set("wardrobe", "closed"))),
+      e.run(() => asMops("switch-poster", () => (go("poster"), control("chip-poster")))),
     ]);
   }
   // The switch to Mops, announced ("You are MOPS now." and why), then `then` once the card is gone.
@@ -373,37 +370,6 @@ export function createPickup(bridge) {
   // fix 68: the outline round the bucket sat down and to the right of it, a typed box), or `typed` until the picture loads.
   const grow = (b, k) => ({ x0: b.x0 - k, y0: b.y0 - k, x1: b.x1 + k, y1: b.y1 + k });
   const painted = (id, near, typed) => pictureThingBox("pk-home:" + id, pkHomePicture(), near) || typed;
-  const tuftStand = (i) => ({ x: PK_HOME.tufts[i].x + PK_HOME.tuftStand, y: PK_HOME.tuftY });
-  // MOP · crate: the next tuft is wiped when his beard passes it (he stands right of it, facing it)
-  // (round 9, fix 66, Brian 2026-11-28: "before he even cleans it, it changes to eat the stay in here poster": each tuft
-  // is wiped where you see it, his head down and his beard sweeping for PK_WIPE seconds while the fur fades, and the
-  // goal moves on only once the last wipe has played)
-  function mopTick(l) {
-    const e = E(),
-      m = e.pos("mops"),
-      now = e.time();
-    if (l.wipe) {
-      if (now - l.wipe.at < PK_WIPE) return;
-      l.wipe = null;
-      e.set("moPose", "stand");
-      if (l.tufts.every(Boolean)) return mopped();
-    }
-    const i = l.tufts.findIndex((v) => !v);
-    if (i < 0) return;
-    if (at(m, tuftStand(i), PK_HOME.tuftR)) {
-      l.tufts[i] = 1;
-      l.wipe = { i, at: now };
-      e.face("mops", -1);
-      e.set("moPose", "mop");
-      sfx("slurp");
-    }
-  }
-  // all the fur is off: the poster next (r6 2:21: as Mops, eat the STAY IN HERE poster)
-  function mopped() {
-    busy();
-    go("poster");
-    control("chip-poster");
-  }
   // EAT · poster: "We don't need this anymore." He eats it; a pale square where it hung. Then Squatch packs.
   function eatPoster() {
     const e = E();
@@ -773,6 +739,16 @@ export function createPickup(bridge) {
     b.near = 0;
     b.mark = watchTick(b, botCone(b), s, k, e.get("sqPose") !== "stand", dt);
     return b.mark === "!";
+  }
+  // (2026-11-28, an outside play check (d): on the last walk the robots' cones lay on him and nothing happened) In
+  // the goat costume every robot watches the same way: its cone on him for SIGHT.register seconds puts a "?" over it,
+  // and the costume holds (they see a goat: "Two goats."); only the fur showing is a catch (the peel, the ramp).
+  const PK_COSTUME_WATCH = Object.freeze(["pickbox", "toscan", "botbleat", "goship", "board", "ramp"]);
+  function costumeLookTick(l, dt) {
+    const e = E(),
+      s = e.pos("sq"),
+      k = sqScale("hangar");
+    for (const b of l.bots || []) b.look = !!watchTick(b, botCone(b), s, k, false, dt);
   }
   // 55: while he is out, the robot cleans by the vent and the old robots load; any robot that sees him: the FUR
   // alarm, a guard (the one capture rule).
@@ -1471,8 +1447,6 @@ export function createPickup(bridge) {
     l.step === "push" && l.crate === "push" && lastMops && lastMops.room === e.room() && keepCrateClear(l, lastMops, lastMops.f || 1);
     const m = e.pos("mops");
     moMoving = !!lastMops && Math.hypot(m.x - lastMops.x, m.y - lastMops.y) > 0.3;
-    l.mopping = free && moMoving && l.step === "mop";
-    if (free && l.step === "mop") mopTick(l);
     if (free && walking(l)) walkTick(l, dt);
     l.slideHis && (l.slideHis.t += dt) >= PK_SLIDE && (l.slideHis = null);
     lastMops = { ...m, room: e.room() };
@@ -1481,6 +1455,8 @@ export function createPickup(bridge) {
     pickupStarsLand(l);
     if (E().room() === "hangar" && l.spill) cleanTick(l, dt);
     if ((l.step === "sneak" || l.step === "tovent") && free) sneakTick(l, dt);
+    if (PK_COSTUME_WATCH.includes(l.step) && e.room() === "hangar" && e.get("costumeOn") && e.get("sqPose") === "stand") costumeLookTick(l, dt);
+    else for (const b of l.bots || []) b.look = false;
     if (free && l.pose === "ball" && (l.step === "sneak" || l.step === "tovent") && e.steering()) ((l.pose = "stand"), e.set("sqPose", "stand"));
     // (round 9, fixes 74 and 76) into the big vent; in the vent room Mops a step behind him; out by the grille
     if (l.step === "tovent" && free && !l.guard && l.pose === "stand" && at(e.pos("sq"), ES_BAY.ventStand, ES_BAY.ventReach - 10)) ventIn();
@@ -1565,13 +1541,6 @@ export function createPickup(bridge) {
     if (l.step === "note") return [spot("pk-note", "button-note", { x: PK_HOME.noteAt.x, y: PK_HOME.noteAt.y, r: 90 }, PK_HOME.note, readNote)];
     if (l.step === "box") return [spot("pk-box", "button-open-box", { x: PK_HOME.closet.x, y: PK_HOME.closet.y, r: 90 }, MORNING_THINGS.boxIn, openBox)];
     if (l.step === "poster") return [spot("pk-poster", "button-poster", { x: PK_HOME.posterAt.x, y: PK_HOME.posterAt.y, r: PK_HOME.posterR }, painted("poster", grow(PK_HOME.poster, 5), PK_HOME.poster), eatPoster, "mo")];
-    if (l.step === "mop") {
-      const i = l.tufts.findIndex((v) => !v),
-        q = PK_HOME.tufts[i];
-      // (the goal's line goes round the whole crate bed, the same box the whole step: fix 66; the walk still leads to
-      // the next tuft, whose fur shows where to wipe)
-      return i >= 0 && q ? [{ ...walkSpot("pk-tuft", "mo", tuftStand(i), PK_HOME.tuftR - 6), thing: PK_HOME.bedBox }] : [];
-    }
     if (l.step === "pack") return [spot("pk-pack-box", "button-pack-box", { x: PK_HOME.crateAt.x, y: PK_HOME.crateAt.y, r: 90 }, PK_HOME.crate, packBox)];
     if (l.step === "bucket") return [spot("pk-pack-bucket", "button-pack-bucket", { x: PK_HOME.bucketAt.x, y: PK_HOME.bucketAt.y, r: 70 }, painted("bucket", PK_HOME.bucketPatch, PK_HOME.bucket), packBucket)];
     if (l.step === "snacks") return [spot("pk-pack-snacks", "button-pack-snacks", { x: PK_HOME.crateAt.x, y: PK_HOME.crateAt.y, r: 90 }, PK_HOME.snackBag, packSnacks)];
@@ -1699,13 +1668,15 @@ export function createPickup(bridge) {
     const e = E(),
       k = botK();
     // robots always show their cones
+    // (yellow while it is on him, wherever he stands in the open: the same test as sight)
     const c = botCone(b),
-      inside = !!((L().step === "sneak" || L().step === "tovent") && e.get("sqPose") === "stand" && coneOnBody(c, e.pos("sq"), sqScale("hangar")));
+      inside = !!(e.get("sqPose") === "stand" && coneOnBody(c, e.pos("sq"), sqScale("hangar")));
     drawWatchCone(ctx, c, inside);
     e.noteCone({ id: c.id, ox: c.ox, oy: c.oy, a: c.a, half: c.half, len: c.len });
     e.drawRobot(ctx, b.x, b.y, false, k);
     b.kind === "new" && drawNewRobotBits(ctx, b.x, b.y, k, b.f, t);
-    b.mark && drawWatchMark(ctx, b.x, b.y - 70, b.mark, Math.min(1, (b.seenT || 0) / 0.5), t);
+    const mark = b.mark || (b.look ? "?" : "");
+    mark && drawWatchMark(ctx, b.x, b.y - 70, mark, b.mark ? Math.min(1, (b.seenT || 0) / 0.5) : 1, t);
   }
   function drawThing(ctx, kind, th, l) {
     const k = crateK("hangar");
@@ -1970,23 +1941,10 @@ export function createPickup(bridge) {
         d.blanket = drawBedBlanket(ctx, 1 - q) ? +(1 - q).toFixed(2) : 0;
         drawCrateFront(ctx);
       }
-      // (fix 65: the shed fur shows once the blanket is off him: it lay under him)
-      (!l.bed || l.bed.up > 0.5) &&
-        PK_HOME.tufts.forEach((q, i) => {
-        // (the tuft being wiped fades and shrinks under his beard: fix 66)
-        const k = l.wipe && l.wipe.i === i ? Math.min(1, (e.time() - l.wipe.at) / PK_WIPE) : l.tufts[i] ? 1 : 0;
-        if (k >= 1) return;
-        ctx.save();
-        ctx.globalAlpha = 1 - k;
-        drawPkTuft(ctx, q.x, q.y, 1.4 * (1 - 0.5 * k));
-        ctx.restore();
-      });
       l.packed.box && markPacked(ctx, l);
       l.step === "labeling" && (d.labeling = pressLabel(ctx, l.labelK, e.time()));
       l.climbIn && (d.climbIn = climbInto(ctx, l.climbIn, e));
     }
-    d.tufts = l.tufts.filter((v) => !v).length;
-    d.tuftsShown = l.crate === "bed" && (!l.bed || l.bed.up > 0.5) ? d.tufts : 0;
     // the STAY IN HERE poster, eaten: a pale square where it hung
     l.posterEaten && drawWallPatch(ctx, PK_HOME.poster, PK_HOME.wallAt);
     d.poster = !l.posterEaten;
@@ -2189,7 +2147,6 @@ export function createPickup(bridge) {
     const i = PICKUP_STEPS.indexOf(step);
     const done = (s) => i > PICKUP_STEPS.indexOf(s);
     const l = fresh({
-      tufts: PK_HOME.tufts.map(() => (done("mop") ? 1 : 0)),
       posterEaten: done("poster"),
       snipped: done("snip"),
       packed: { box: done("pack"), bucket: done("bucket"), snacks: done("snacks"), label: done("label"), top: done("getin") },
@@ -2209,10 +2166,10 @@ export function createPickup(bridge) {
     if (i <= PICKUP_STEPS.indexOf("getin")) {
       e.enterRoom("closet", "QB");
       e.place("sq", step === "box" || step === "packnote" ? PK_HOME.closet.x : step === "note" ? PK_HOME.wake.x : PK_HOME.crateAt.x, step === "box" || step === "packnote" ? PK_HOME.closet.y : step === "note" ? PK_HOME.wake.y : PK_HOME.crateAt.y);
-      e.place("mops", step === "mop" ? tuftStand(0).x + 60 : step === "poster" ? PK_HOME.posterAt.x - 120 : PK_HOME.mops.x, step === "mop" ? PK_HOME.tuftY : step === "poster" ? PK_HOME.posterAt.y + 40 : PK_HOME.mops.y);
+      e.place("mops", step === "poster" ? PK_HOME.posterAt.x - 120 : PK_HOME.mops.x, step === "poster" ? PK_HOME.posterAt.y + 40 : PK_HOME.mops.y);
       e.face("mops", -1);
       go(step, step === "packnote" ? { cu: "box" } : {});
-      return control({ note: "chip-note", box: "chip-box", packnote: "chip-box", mop: "chip-mop", poster: "chip-poster", pack: "chip-pack", bucket: "chip-pack", snacks: "chip-pack", label: "chip-label", getin: "chip-get-in" }[step]);
+      return control({ note: "chip-note", box: "chip-box", packnote: "chip-box", poster: "chip-poster", pack: "chip-pack", bucket: "chip-pack", snacks: "chip-pack", label: "chip-label", getin: "chip-get-in" }[step]);
     }
     if (step === "tape") return (Object.assign(L(), { crate: "ship" }), toOffice());
     if (step === "cake" || step === "bite" || step === "hide" || step === "crewbleat") {
@@ -2331,6 +2288,10 @@ export function createPickup(bridge) {
       const l = live();
       return !!l && l.place === "hold" && E().room() === "hangar";
     },
+    /** True while this bay robot's cone is on Squatch (tests: the one sight rule). */
+    coneOnHim(b) {
+      return coneOnBody(botCone(b), E().pos("sq"), sqScale("hangar"));
+    },
     /** True while a robot has seen him and security is out (no music then: bridge.js refineCue). */
     alarmOn() {
       const l = live();
@@ -2425,7 +2386,7 @@ export function createPickup(bridge) {
       return !!E().get("ch1Pickup");
     },
     /** Tests: the places. */
-    place: Object.freeze({ PK_HOME, PK_HALL, PK_HALLWAY, PK_BAY, PK_VENT, ES_DOORS, tuftStand }),
+    place: Object.freeze({ PK_HOME, PK_HALL, PK_HALLWAY, PK_BAY, PK_VENT, ES_DOORS, PK_SIGHT }),
     /** Tests: the state, what the last frame drew, the steps so far. */
     debug() {
       const l = L();
