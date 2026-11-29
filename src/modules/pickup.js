@@ -1546,7 +1546,7 @@ export function createPickup(bridge) {
     if (l.step === "snacks") return [spot("pk-pack-snacks", "button-pack-snacks", { x: PK_HOME.crateAt.x, y: PK_HOME.crateAt.y, r: 90 }, PK_HOME.snackBag, packSnacks)];
     if (l.step === "label") return [spot("pk-label", "button-label", { x: PK_HOME.crateAt.x, y: PK_HOME.crateAt.y, r: 90 }, PK_HOME.crate, putLabel)];
     if (l.step === "getin") return [spot("pk-get-in", "button-get-in", { x: PK_HOME.crateAt.x, y: PK_HOME.crateAt.y, r: 90 }, PK_HOME.crate, getIn)];
-    if (l.step === "push" && e.room() === "hangar") return [walkSpot("pk-row", "mo", PK_BAY.pushTo, PK_BAY.pushR - 6)];
+    if (l.step === "push" && e.room() === "hangar") return [walkSpot("pk-row", "mo", PK_BAY.pushTo, PK_BAY.pushR)]; // (fixer 2 (h): its trigger's own reach)
     if (l.step === "spill" && !l.bucketOff) return [{ ...walkSpot("pk-bucket", "mo", PK_BAY.knockAt, PK_BAY.knockR), thing: bucketBox() }];
     if (l.step === "spill") return [spot("pk-spill", "button-spill", { x: PK_BAY.spillAt.x, y: PK_BAY.spillAt.y, r: PK_BAY.spillR }, PK_BAY.vent, spillBucket, "mo")];
     if (l.step === "knock") return [spot("pk-knock", "button-knock", { x: PK_BAY.knockAt.x, y: PK_BAY.knockAt.y, r: PK_BAY.knockR + 10 }, hisCrateBox(), knock, "mo")];
@@ -1562,7 +1562,8 @@ export function createPickup(bridge) {
     const door = walking(l) && doorTo(e.room(), routeOf(l)[e.room()]);
     // (fix 77: the optional drawing behind the crooked photo, on the push through the hallway)
     const photo = l.step === "push" && e.room() === "passage" && !l.kept && !e.get("ch1Keepsake") ? [{ ...spot("pk-lift-photo", "button-lift-photo", { x: PK_HALLWAY.crayonAt.x, y: PK_HALLWAY.crayonAt.y, r: PK_HALLWAY.crayonR }, PK_HALLWAY.crayon, liftPhoto, "mo"), extra: true }] : [];
-    if (door) return [walkSpot("pk-door", driving === "mops" ? "mo" : "sq", { x: (door.box.x0 + door.box.x1) / 2, y: (door.box.y0 + door.box.y1) / 2 }, 20), ...photo];
+    // (fixer 2 (h): the doorway's box, as doorAt triggers the walk through it, not a 20 px circle)
+    if (door) return [{ ...walkSpot("pk-door", driving === "mops" ? "mo" : "sq", { x: (door.box.x0 + door.box.x1) / 2, y: (door.box.y0 + door.box.y1) / 2 }, 20), box: door.box }, ...photo];
     return [];
   }
 
