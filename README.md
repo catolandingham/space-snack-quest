@@ -4,21 +4,21 @@
 | Lines | Heading |
 | --- | --- |
 | 23–35 | # Space Snack Quest |
-| 36–203 | ## Chapter 1 redesign (on main) |
-| 204–218 | ## Music credits |
-| 219–249 | ## Source and build |
-| 250–260 | ## Debug link |
-| 261–266 | ## Automatic checks |
-| 267–270 | ## Screen fit |
-| 271–294 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 295–300 | ## Scene 1 morning |
-| 301–304 | ## Chapter 1 kid robot |
-| 305–321 | ## Phase 1: kitchen and diner clarity |
-| 322–334 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 335–348 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 349–358 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 359–376 | ## Progression tests |
-| 377–403 | ## Left as they were |
+| 36–205 | ## Chapter 1 redesign (on main) |
+| 206–220 | ## Music credits |
+| 221–251 | ## Source and build |
+| 252–262 | ## Debug link |
+| 263–268 | ## Automatic checks |
+| 269–272 | ## Screen fit |
+| 273–296 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 297–302 | ## Scene 1 morning |
+| 303–306 | ## Chapter 1 kid robot |
+| 307–323 | ## Phase 1: kitchen and diner clarity |
+| 324–336 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 337–350 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 351–360 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 361–378 | ## Progression tests |
+| 379–405 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -34,6 +34,8 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 **Next up (Brian, 2026-11-16):** Chapter 1, one beat at a time in [`docs/CH1-STORY-WALKTHROUGH.md`](docs/CH1-STORY-WALKTHROUGH.md). Do not leave beat 1 until Brian says it is right. Squatch walks around the bed and the bucket, and the Guardian box is in the closet on day 1 (locked home room v5; Brian's yes, Nov 16, 12:50 PM PT). On day 2 he takes the box out at the closet (`tests/bedroom-walk.mjs`). The calendar is tappable. Printed copy: MOONMUNCH / FUZZUARY; Sponsored by MOON PIES; Sock hunt; family Olympics night; Wash outside windows (remember space suit!); Blanket fort night. These are decoration, not new quests. X or NEXT returns to the same scene (`tests/calendar-closeup.mjs`). Closet, bed, desk homework and the already-bitten calendar are built on branch `feat/home-alone` (draft, see below); the purple bed bar is removed there too; still to build: the bucket. The night vent step no longer finishes inside Mops: the morning hum was leaving him marked as walking. Docs match main: yes.
 
 ## Chapter 1 redesign (on main)
+
+The morning sing-along (2026-11-29, Brian's spec, branch `art/morning-sing`, not merged, no PR): `home-music.js` keeps a song clock (`window.SSQ.homeMusic.songTime()`, seconds into Floating in Space; the recording's own time when it is heard, game time when sound is off or blocked). The sung lines' times are one table beside the bleats in `music-picks.js` (`floatingOnce.sung` 22.4, 24.55, 37.05, 39.0, `chorusEnd` 40.8, measured from the recording). After Mops's "Floating in space! It's our favorite song!" Squatch walks beside him and both bop; the sing-along chip and SING ALONG come 2 s before the first lyric; the sung bubble lands on the next lyric (a late tap waits for 37.05); after Mops's answer a 4 s close-up with no words (`cutaway.js` singalong, built from the beard close-up's Mops and the close-up Squatch, swaying, with the morning speaker's notes); back in the room they twirl on their spots (`src/modules/morning-dance.js`) till the chorus ends, Squatch sings again on the last lyric if he took the first, then the goodbye as before. TALK · Mops still skips to the goodbye. Placeholder: no paw-and-hoof hold (no lifted Mops hoof or reaching Squatch arm in the game's drawing code), so they twirl apart. Test: `tests/morning-sing.mjs`. Not yet played by a person.
 
 Round 9 combined, second fixer (2026-11-28, same draft PR, not merged): the outside play check's items (a) to (m), each with a test: ↺ on Day 2 keeps Day 2; one bubble rule for every speaker (`bridge.js` bubbleHead); cones by nearness in the lunch and the evening; pickup's costume robots show "?"; one big-button rule (`bridge.js` orderSpots: ROLL · ball only near a cone, the goal before an extra); pickup's chips follow the step; walk spots are their triggers' areas; GRAB · flyer from every side; the evening's floor box in the depth list. New tests: ball-button, bubble-rule-all, cones-nearness, counter-solid, evening-floor-box, flyer-sides, walk-areas. Docs match main: yes. Not yet played by a person.
 
