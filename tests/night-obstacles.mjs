@@ -96,6 +96,19 @@ const snAlarm = await page.evaluate((SW) => {
   }
   const al = n.ch1Evening.alarm,
     s = n.ch1Evening;
+  if (al) {
+    // play the alarm out (run, security, hide-or-caught) with him held still: the lockup card names who saw him
+    let card = null;
+    for (let i = 0; i < 600 && !card; i++) {
+      hold();
+      ss.tick(0.05);
+      const c = n.cur;
+      c && c.k === "bub" && /saw Squatch/.test(c.b && c.b.text || "") && (card = c.b.text);
+      c && c.k === "card" && /saw Squatch/.test(JSON.stringify(c).slice(0, 4000)) && (card = (JSON.stringify(c).match(/[A-Z][a-z ]*saw Squatch[^"]*/) || [""])[0]);
+      c && c.k === "bub" && ((n.bt = 1), ss.opTap());
+    }
+    return { by: al.w && al.w.id, who: al.who || "", card };
+  }
   return al ? { by: al.w && al.w.id, who: al.who || "" } : { seen, ctrl: n.ctrl, cur: !!(n.cur), pose: s.pose, seenBy: s.seenBy, seenT: +(s.seenT || 0).toFixed(2), x: Math.round(n.sq.x), y: Math.round(n.sq.y) };
 }, SNACKER);
 
@@ -181,6 +194,8 @@ g.check("snacker: the thunk plays as the warning", snFar.thunk >= 1, snFar);
 g.check("snacker: he is drawn", !!snFar.snacker, snFar.snacker);
 g.check("snacker: near him while the cone sweeps, it is drawn", snFar.drawnNear, snFar);
 g.check("snacker: held in his cone, the alarm starts, him its witness", !!snAlarm && snAlarm.by === SNACKER.id, snAlarm);
+g.check("snacker: he is Lou, the alien janitor (Brian 2026-11-29, H)", SNACKER.who === "lou" && !("guest" in SNACKER));
+g.check("snacker: caught by him, the lockup card says a worker saw Squatch", !!snAlarm && /^A worker saw Squatch/.test(snAlarm.card || ""), snAlarm);
 g.check("pizza bot: the escape night's hallway, on the walk to the bay", pzFar.step === "sneak" && pzFar.room === "passage", pzFar);
 g.check("pizza bot: far from him, his cone is not drawn", pzFar.farFrames > 40 && pzFar.farShows === 0, pzFar);
 g.check("pizza bot: the door-to-door walk stays outside his cone", pzFar.pathFrames > 40 && pzFar.pathSeen === 0, pzFar);

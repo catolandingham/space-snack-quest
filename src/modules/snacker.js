@@ -5,14 +5,18 @@
  * is drawn only when Squatch is near. He is drawn at the hall's adult-guest height, so he stands taller than
  * Squatch. The straight door-to-door walk stays outside the sweep; the floor just off that line does not.
  * Brian 2026-11-28: "people out late night for a snack ... more cones that they always have to hide from."
+ * He is Lou, the round orange janitor (alien-workers.js), not a guest: Brian 2026-11-29 picked H from the sheet of looks
+ * ("it's H, go with H"; the teal guest was the night jogger's too). Lou was replaced that afternoon, so he is the replaced
+ * janitor sneaking a snack. Caught, the card says "A worker" (loading-bay-lines.js lockup-worker).
  */
 import { LOCKED_LOOK, lookRound, lookFill } from "./locked-look.js";
+import { drawAlienWorker } from "./alien-workers.js";
 
 /** The numbers (one table): where he stands, his clock, the sweep, and the machine. */
 export const SNACKER = Object.freeze({
   id: "snacker",
   step: "backhall",
-  guest: "teal", // an approved guest picture (guests.js), drawn at the hall's adult height
+  who: "lou", // the alien janitor (alien-workers.js), drawn at the hall's adult-guest height
   x: 724, // his feet, just left of the machine, in the gap (speaker ends near 700, the alarm starts at 876)
   y: 352,
   quiet: 2.8, // seconds with no cone
@@ -83,7 +87,13 @@ export function drawVending(ctx) {
   ctx.restore();
 }
 
-/** Draws him at `at` ({ x, y }, his feet) with the approved guest pictures. */
-export function drawSnacker(ctx, guests, at, h, t) {
-  return guests.drawId(ctx, SNACKER.guest, at.x, at.y, h, t || 0);
+/** Which way he faces: toward his cone while it sweeps (to his left), else toward the machine (to his right). */
+export function snackerFacing(p) {
+  return snackerPhase(p) === "sweep" && Math.cos(snackerAngle(p)) < 0 ? -1 : 1;
+}
+
+/** Draws him (Lou, the game's own worker drawing) at `at` ({ x, y }, his feet), `h` the room's grown-up height. */
+export function drawSnacker(ctx, at, h, p, f) {
+  drawAlienWorker(ctx, SNACKER.who, at.x, at.y, h, { f: f || snackerFacing(p) });
+  return true;
 }

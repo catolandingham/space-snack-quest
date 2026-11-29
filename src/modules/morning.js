@@ -26,7 +26,7 @@ import { createHomeAlone, HOME_THINGS } from "./home-alone.js";
 import { MORNING_SOUND } from "./morning-sound.js";
 import { createMopLoop, drawWet } from "./mop-loop.js";
 import { mopsBeardLook } from "./mops-beard.js";
-import { SING, SING_TIMES, nextLyric, offerAt, squatchBop, mopsBop, spinAt, spinTurn, spinPlan, drawNote } from "./morning-dance.js";
+import { SING, SING_TIMES, nextLyric, offerAt, squatchBop, mopsBop, spinAt, spinTurn, spinPlan, drawMorningNote } from "./morning-dance.js";
 
 // The wooden speaker in the locked home picture v6 (x 1141 to 1191, y 210 to 263 of 1280 x 830), in game
 // positions. Nothing else types these numbers: the bubble placement asks for them through the bridge.
@@ -585,7 +585,7 @@ export function createMorning(bridge) {
           const age = since - i * PACE.notesEvery;
           if (age < 0 || age > PACE.noteLife) continue;
           const k = age / PACE.noteLife;
-          drawNote(e, ctx, i, SPEAKER.x0 - 6 - age * 46, cy - age * 40 + Math.sin(age * 5 + i) * 8, 28, Math.min(1, age * 4) * (1 - k));
+          drawMorningNote(e, ctx, i, SPEAKER.x0 - 6 - age * 46, cy - age * 40 + Math.sin(age * 5 + i) * 8, 28, Math.min(1, age * 4) * (1 - k));
         }
       }
     },

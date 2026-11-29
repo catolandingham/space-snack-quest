@@ -108,7 +108,7 @@ export function spinPlan(now, until) {
 // colours, so the cutaway's notes are the game's own.
 export const NOTE_COLORS = Object.freeze(["#ff5fa8", "#3478f6", "#e07b00", "#2bc48a"]);
 /** One note: `i` picks ♪ or ♫ and its colour; drawn with the engine's text (e.text). */
-export function drawNote(e, ctx, i, x, y, size, alpha) {
+export function drawMorningNote(e, ctx, i, x, y, size, alpha) {
   ctx.save();
   ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
   e.text(i % 2 ? "\u266b" : "\u266a", x, y, size, NOTE_COLORS[i % NOTE_COLORS.length], "center", 900);
