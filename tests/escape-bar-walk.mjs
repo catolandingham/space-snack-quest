@@ -5,6 +5,11 @@
  *   1. Squatch in the strip by the hallway door, Mops just behind him: Mops's walk to his place never puts his feet
  *      inside Squatch's (50 x 22, room-model.js keepApart), and Mops reaches his place behind the counter.
  *   2. The snack close-up still follows.
+ *   3. (the combine, 2026-11-28: the same finding again at 893,333) the box was never Squatch's feet: once the bar visit
+ *      began (atbar, snacks, food) the escape let go of the hall and the older program's hall solids came back, among
+ *      them a person box at (900, 340) from the old Chapter 1 hall scenes that nobody draws, at the aisle's top. The
+ *      escape keeps the hall's solids for the whole visit (escape.js inHall): neither Mops's nor Squatch's feet end inside
+ *      anything the room model checks (room-model.js physicsNow), and that ghost box is gone.
  *   SSQ_PORT_OFFSET=1700 node tests/escape-bar-walk.mjs
  */
 import { startGame } from "./game-page.mjs";
@@ -18,7 +23,7 @@ const r = await page.evaluate(() => {
     n = ss.op,
     B = window.SSQ.beat("ch1-escape"),
     E = window.SSQ.engine(),
-    out = { worst: 99, sqInSolid: 0 };
+    out = { worst: 99, sqInSolid: 0, inside: [], ghost: false };
   for (let i = 0; i < 200 && !(n.ctrl && !n.cur && !n.q.length); i++) ss.tick(0.05);
   out.step0 = B.debug().state.step;
   // as the walk brings them: through the hallway doorway into the hall's back corner, Mops behind him
@@ -36,6 +41,8 @@ const r = await page.evaluate(() => {
     const sol = ss.solids();
     const hitB = sol.find((b) => !b.person && n.sq.x > b.x0 + 2 && n.sq.x < b.x1 - 2 && n.sq.y > b.y0 + 2 && n.sq.y < b.y1 - 2);
     hitB && (out.sqInSolid++, (out.solid = { i, b: hitB, sq: [Math.round(n.sq.x), Math.round(n.sq.y)] }));
+    for (const q of window.SSQ.physicsNow()) out.inside.length < 4 && out.inside.push({ i, step: B.debug().state.step, ...q });
+    out.ghost = out.ghost || E.roomSolids().some((b) => b.x0 === 874 && b.y0 === 326 && b.x1 === 926 && b.y1 === 350);
     if (n.cur && n.cur.b) ((n.bt = 1), ss.opTap());
   }
   out.step = B.debug().state.step;
@@ -46,6 +53,7 @@ const r = await page.evaluate(() => {
 g.check("the escape reaches the hall with the snack bar step", r.step0 === "tobar", r);
 g.check("1. Mops's walk to the aisle never puts his feet inside Squatch's", r.worst >= 1, r);
 g.check("1. Mops reaches his place behind the counter (893, 396)", Math.abs(r.mo.x - 893) < 6 && Math.abs(r.mo.y - 396) < 6, r);
+g.check("3. through the bar visit nobody's feet end inside furniture or a person (physicsNow is empty), and the old hall's unseen person box at (900, 340) is not a solid", r.inside.length === 0 && !r.ghost, { inside: r.inside, ghost: r.ghost });
 g.check("2. the snack close-up still follows", r.step === "snacks", r);
 g.check("no page errors", errors.length === 0, errors.slice(0, 3));
 await g.finish("escape-bar-walk");

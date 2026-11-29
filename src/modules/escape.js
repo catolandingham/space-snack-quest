@@ -1341,6 +1341,11 @@ export function createEscape(bridge) {
   // True on a walk between rooms the player walks himself (the hall's walls and solids are then the escape's).
   const routeOf = (l) => ({ home: ROUTE_HOME, office: ROUTE_OFFICE, bar: ROUTE_BAR, homeN: ROUTE_HOME_NIGHT })[l.route] || ROUTE_VENT;
   const walking = (l) => ["walkhome", "sneak", "tohall", "tobar", "gohome"].includes(l.step);
+  // In the hall the escape keeps the lunch sneak's solids and floor for the whole bar visit, not only the walks: in
+  // between (Mops's walk into the aisle, the snacks) the older program's hall came back with its own solids, among them
+  // a person box at (900, 340) from the old Chapter 1 hall scenes that nobody draws now, right at the aisle's top
+  // (the combine's kid-play: "mops in 874,326,926,350 at 893,333 (es-tobar)"; R6 had read that box as Squatch's feet).
+  const inHall = (l) => walking(l) || ["atbar", "snacks", "food"].includes(l.step);
   const WALK_CHIP = Object.freeze({ walkhome: "chip-home", sneak: "chip-sneak", tohall: "chip-door", tobar: "chip-bar", gohome: "chip-home-night" });
 
   // ---------- every frame ----------
@@ -2139,7 +2144,7 @@ export function createEscape(bridge) {
         r = l && E().room();
       // (the office, and the hall on a walk between rooms: only for their walls and solids; the older program draws
       // them: drawRoom says no)
-      return r === "hangar" || r === "duct" || r === "office" || (r === "hall" && walking(l));
+      return r === "hangar" || r === "duct" || r === "office" || (r === "hall" && inHall(l));
     },
     /** True while the night robot has seen him and security is out (no music then: bridge.js refineCue). */
     alarmOn() {
@@ -2185,13 +2190,13 @@ export function createEscape(bridge) {
     drawRoom,
     bounds() {
       const l = live();
-      return l && E().room() === "hall" && walking(l) ? LUNCH_BOUNDS : null;
+      return l && E().room() === "hall" && inHall(l) ? LUNCH_BOUNDS : null;
     },
     /** What feet cannot walk through in the rooms the escape owns: the bay's things (bay-watch.js), the office's. */
     solids() {
       const l = live(),
         r = l && E().room();
-      if (r === "hall" && walking(l)) {
+      if (r === "hall" && inHall(l)) {
         const g = HALL_GUEST,
           guest = l.step === "walkhome" ? [{ x0: g.x - 25, x1: g.x + 25, y0: g.y - 14, y1: g.y + 8, person: 1 }] : [];
         return [...LUNCH_SOLIDS.map((b) => ({ ...b })), ...guest];
