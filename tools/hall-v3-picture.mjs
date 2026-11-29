@@ -1,12 +1,12 @@
 /**
- * The party hall v3: a PROPOSAL, waiting for Brian's yes (round 9, fix 37, 2026-11-28: the speaker's sound waves "))"
+ * The party hall v3, locked on Brian's yes 2026-11-29 ("Yes to office and hall v3"; round 9, fix 37, 2026-11-28: the speaker's sound waves "))"
  * are painted into the locked hall picture v2, so they show even when no music plays). Made the way office v3 was: by
  * editing a copy of the locked docs/locked-rooms/hall-room-empty-v2.png (hall_room.py needs a speaker sprite that is in
  * no repository). Only the waves go: the wall right of the speaker is painted in the wall's own colour, and the
  * speaker's right mounting stub is drawn back as a mirror of its left one. Nothing else in the picture changes.
  *   node tools/hall-v3-picture.mjs     writes docs/picture-candidates/hall-room-empty-v3.png and hall-v2-vs-v3.jpg
- * On Brian's yes: move the PNG into docs/locked-rooms/ (manifest.json, README.md: locked v3 with his words and the
- * date) and point the game's hall picture at it; v2 stays as history. Until then the game keeps v2.
+ * The locked copy is docs/locked-rooms/hall-room-empty-v3.png (manifest.json, README.md); this tool never writes
+ * there. Rerunning it only makes a candidate to compare, and a changed hall needs Brian's yes as a new version.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";

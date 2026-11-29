@@ -45,9 +45,9 @@ const game = readdirSync(join(root, "src/game"))
   .join("\n");
 const pixelSuite = read("tests/locked-rooms.mjs");
 const rooms = {
-  "hall-room-empty-v2.png": ["hall", 'drawLockedRoom("hall")'],
+  "hall-room-empty-v3.png": ["hall", 'drawLockedRoom("hall")'],
   "hallway-room-empty-v7.png": ["hallway", 'drawLockedRoom("hallway")', 'drawLockedRoom(n.ch1Office ? "office" : "hallway")'],
-  "office-room-empty-v2.png": ["office", 'drawLockedRoom("office")'],
+  "office-room-empty-v3.png": ["office", 'drawLockedRoom("office")'],
   "home-room-empty-closed-v6.png": ["home-closed", 'drawLockedRoom(n.wardrobe === "open" ? "home-open" : "home-closed")'],
   "home-room-empty-open-v6.png": ["home-open", 'drawLockedRoom(n.wardrobe === "open" ? "home-open" : "home-closed")'],
   "delivery-room-empty-day-v3.png": ["delivery-day", "drawLockedRoom(ch1DeliveryArt())"],
@@ -61,7 +61,14 @@ for (const [name, [id, ...draws]] of Object.entries(rooms)) {
   const pointed = game.includes('"' + path + '"') && (game.includes(id + ":") || game.includes('"' + id + '"'));
   check(id + " still points at " + name, pointed, "LOCKED_ROOMS");
   for (const draw of draws) check(id + " is still drawn (" + draw + ")", game.includes(draw));
-  check("the picture test still checks " + name, pixelSuite.includes(path));
+  check("the picture test still checks " + name, pixelSuite.includes("docs/locked-rooms/" + name));
+}
+
+// Brian 2026-11-29, "Yes to office and hall v3": the game uses the locked v3 pictures (v2 stays as history), with no URL switch.
+const v3Pics = { "hall-room-empty-v3.png": "src/modules/hall-v3.js", "office-room-empty-v3.png": "src/modules/escape-place.js" };
+for (const [name, file] of Object.entries(v3Pics)) {
+  check(name + " is the picture " + file + " uses", read(file).includes('"docs/locked-rooms/' + name + '"'));
+  check(file + " has no picture-candidates path or ?officev3 / ?hallv3 switch", !/picture-candidates|officev3|hallv3/.test(read(file)));
 }
 
 if (fails.length) {

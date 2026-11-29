@@ -25,9 +25,9 @@ for (const [id, label] of ROOMS) {
     const ss = window.__ss;
     const img = new Image();
     const known = {
-      hall: "docs/locked-rooms/hall-room-empty-v2.png",
+      hall: "docs/locked-rooms/hall-room-empty-v3.png",
       hallway: "docs/locked-rooms/hallway-room-empty-v7.png",
-      office: "docs/locked-rooms/office-room-empty-v2.png",
+      office: "docs/locked-rooms/office-room-empty-v3.png",
       "home-closed": "docs/locked-rooms/home-room-empty-closed-v6.png",
       "home-open": "docs/locked-rooms/home-room-empty-open-v6.png",
       "delivery-day": "docs/locked-rooms/delivery-room-empty-day-v3.png",

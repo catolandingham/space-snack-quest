@@ -3,8 +3,8 @@
  *   "when the robot comes into the office and Sasquatch has to duck down, his eyes disappear. And that's just kind of
  *   weird. Let's just have him turn into the ball.": no frame with only his eyes; rolled up, his ball is drawn.
  *   "I wonder if we could actually have like the desk be redone so that there's like an opening under the desk":
- *   office v3 (docs/picture-candidates/office-room-empty-v3.png) waits for his yes; with it on (?officev3=1 on a
- *   local page) HIDE · desk rolls him into the knee-hole.
+ *   office v3 (docs/locked-rooms/office-room-empty-v3.png, Brian 2026-11-29: "Yes to office and hall v3") is on for
+ *   everyone, no URL switch: HIDE · desk rolls him into the knee-hole.
  *   "the isFred bar Ness human becomes more of a nameplate on the desk that he can look at" and "we want to make the
  *   poster interactive as well": LOOK · nameplate and LOOK · cat poster open their close-ups and close on NEXT.
  *   node tests/office-hide.mjs
@@ -70,12 +70,17 @@ const play = async (q) => {
 };
 const P = await import(join(root, "src", "modules", "escape-place.js"));
 const W = Object.fromEntries((await import(join(root, "src", "modules", "escape-lines.js"))).ESCAPE_LINES.map((l) => [l.id, l.text]));
-g.check("office v3 is drawn and waits for Brian's yes (the game keeps v2 until then)", existsSync(join(root, P.OFFICE_V3_PICTURE)) && P.OFFICE_V3 === false);
-const v2 = await play("");
-g.check("v2: \"Robot! Duck!\" then the chip says roll up and ROLL · ball rolls him up where he stands", v2.chip === W["chip-ball-office"] && v2.hide === W["button-ball"] && v2.pose === "ball", v2);
-g.check("v2: while the robot is in, his ball is drawn every frame, never his eyes alone; then he stands at the computer", v2.balls > 20 && !v2.eyesOnly && v2.after.step === "computer" && v2.after.pose === "stand", v2);
-g.check("LOOK · nameplate opens his name, close, and NEXT closes it", v2.name.press === W["button-nameplate"] && v2.name.open === "esname" && v2.name.closed, v2.name);
-g.check("LOOK · cat poster opens the poster, close: the cat holds on, slips, and hangs from the words; NEXT closes it", v2.hang.press === W["button-hang"] && v2.hang.open === "eshang" && v2.hang.fall0 === 0 && v2.hang.fall1 === 1 && v2.hang.closed, v2.hang);
-const v3 = await play("&officev3=1");
-g.check("v3 (behind the switch): HIDE · desk with the goal words \"hide under the desk\"; he rolls into the knee-hole", v3.chip === W["chip-hide-desk"] && v3.hide === W["button-hide-desk"] && v3.pose === "ball" && v3.knee && !v3.eyesOnly, v3);
+g.check("office v3 is locked: its picture is in docs/locked-rooms and is the picture the game uses", existsSync(join(root, P.OFFICE_V3_PICTURE)) && P.OFFICE_V3_PICTURE === "docs/locked-rooms/office-room-empty-v3.png");
+const v3 = await play("");
+g.check("with no URL switch: HIDE · desk with the goal words \"hide under the desk\"; he rolls into the knee-hole", v3.chip === W["chip-hide-desk"] && v3.hide === W["button-hide-desk"] && v3.pose === "ball" && v3.knee && !v3.eyesOnly, v3);
+g.check("while the robot is in, his ball is drawn every frame, never his eyes alone; then he stands at the computer", v3.balls > 20 && !v3.eyesOnly && v3.after.step === "computer" && v3.after.pose === "stand", v3);
+g.check("LOOK · nameplate opens his name, close, and NEXT closes it", v3.name.press === W["button-nameplate"] && v3.name.open === "esname" && v3.name.closed, v3.name);
+g.check("LOOK · cat poster opens the poster, close: the cat holds on, slips, and hangs from the words; NEXT closes it", v3.hang.press === W["button-hang"] && v3.hang.open === "eshang" && v3.hang.fall0 === 0 && v3.hang.fall1 === 1 && v3.hang.closed, v3.hang);
+const used = await (await g.open("?beat=escape:computer", PHONE)).page.evaluate(async () => {
+  const fake = new Image();
+  let u = window.SSQ.nightPicture("office", fake);
+  for (let k = 0; k < 40 && u === fake; k++) (await new Promise((r) => setTimeout(r, 50)), (u = window.SSQ.nightPicture("office", fake)));
+  return u !== fake ? u.src.split("/").pop() : "";
+});
+g.check("with no URL switch the office draws the v3 picture", used.startsWith("office-room-empty-v3.png"), used);
 await g.finish("office-hide");
