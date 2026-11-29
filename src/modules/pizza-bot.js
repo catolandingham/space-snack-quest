@@ -1,7 +1,7 @@
 /**
  * The pizza bot (fix 50, the third late-night obstacle). On the night walk through the hallway, on the way to the
- * bay (evening step nightway), a robot stands behind a stack of boxes on the front of the floor. He leans out to the
- * left to peek, and his cone pops out on that side. No words. Seen, the one capture rule (the same path as the
+ * bay (evening step nightway), a robot stands behind a stack of boxes on the open floor left of the office
+ * door. He leans out to the left to peek, and his cone pops out on that side. No words. Seen, the one capture rule (the same path as the
  * sleepwalker). His cone is drawn only when Squatch is near. The door-to-door walk (hall door to bay door, along the
  * back of the floor) stays outside the cone.
  * Brian 2026-11-28: "some could be hallway, some could be in the main hall."
@@ -13,18 +13,19 @@ import { LOCKED_LOOK, lookRound, lookFill } from "./locked-look.js";
 export const PIZZA = Object.freeze({
   id: "pizza-bot",
   step: "nightway",
-  x: 548, // his feet while he is tucked behind the stack
-  y: 446,
-  lean: -64, // how far he slides left, in pixels, at a full peek
+  x: 300, // his feet while he is tucked behind the stack (left of the office door, which starts at x 431)
+  y: 505,
+  lean: -100, // how far he slides left, in pixels, at a full peek
   tilt: -0.38, // how far he leans (radians) at a full peek
-  a: Math.PI / 2 + 0.62, // the cone, down and to the left: the side he leans out
+  a: 2.8, // the cone, left and a little down: the side he leans out (the back-lane walk stays above it)
   hidden: 3.4, // seconds behind the boxes, no cone
   peek: 1.6, // seconds he leans out and back
   out: 0.7, // the cone is on once the lean has reached this (0 to 1)
+  // taller and wider than the delivery robot (about 129 by 76 at this room's size), so a tucked bot is covered
   boxes: Object.freeze([
-    Object.freeze({ x: 504, y: 458, w: 92, h: 50 }), // the big one on the floor
-    Object.freeze({ x: 518, y: 426, w: 66, h: 36 }),
-    Object.freeze({ x: 528, y: 400, w: 46, h: 30 }),
+    Object.freeze({ x: 215, y: 420, w: 170, h: 120 }), // the big one on the floor (front edge at 540)
+    Object.freeze({ x: 235, y: 355, w: 130, h: 75 }),
+    Object.freeze({ x: 255, y: 300, w: 95, h: 62 }),
   ]),
 });
 

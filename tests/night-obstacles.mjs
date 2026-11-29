@@ -107,7 +107,8 @@ const pzFar = await page.evaluate((PW) => {
   B.jump("nightway");
   for (let i = 0; i < 20; i++) ss.tick(0.05);
   const out = { farShows: 0, farFrames: 0, pathSeen: 0, pathFrames: 0 };
-  const park = () => ((n.sq.x = 140), (n.sq.y = 330), (n.sqPose = "stand"), (n.ch1Evening.pose = "stand"));
+  // far from him, on the walk toward the bay door (the office door is the bottom middle; this is not on it)
+  const park = () => ((n.sq.x = 780), (n.sq.y = 360), (n.sqPose = "stand"), (n.ch1Evening.pose = "stand"));
   const show = () => ((B.debug().drew || {}).cones || []).filter((c) => c.id === PW.id && c.show > 0).length;
   park();
   for (let i = 0; i < 140; i++) {

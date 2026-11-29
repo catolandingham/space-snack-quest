@@ -2083,6 +2083,7 @@ export function createEvening(bridge) {
         y: at.y,
         f: () => {
           nightDrew.snacker = { x: Math.round(at.x), y: Math.round(at.y), phase: snackerPhase(s.snacker) };
+          // the hall's adult-guest height (hallSizes().adult): the same scale every grown-up guest in this room uses
           drawSnacker(ctx0, bridge.guests, at, adult, t);
         },
       });
@@ -2601,10 +2602,10 @@ export function createEvening(bridge) {
         a && a.guards.forEach((g) => g.room === "passage" && g.sees && drawMark(ctx, g.x, g.y - adult * 1.29, "!", Math.round(adult * 0.6), t, null));
         drew = { step: s.step, robot: r ? { x: Math.round(r.x), y: Math.round(r.y) } : null, robotCone: s.robot ? { a: +s.robot.a.toFixed(2) } : null, cones };
       } else if (room() === "passage") drew = { step: s.step };
-      // night one in the hallway: its night look, then him again over it, lit. The pizza bot's boxes sit under the tint
-      // (a room prop); he and his cone are drawn after it.
+      // night one in the hallway: its night look, then him again over it, lit. The pizza bot's stack is drawn in
+      // front of him (its front edge is closer than his feet) so a tucked bot is hidden; the locked office door
+      // stays the picture's own.
       if (room() === "passage" && NIGHT_STEPS.includes(s.step)) {
-        s.step === PIZZA.step && drawPizzaBoxes(ctx);
         drew.night = drawNightTint(ctx, "passage", null, 1);
         const sq = e.pos("sq");
         if (s.step === PIZZA.step && s.pizza) {
@@ -2612,6 +2613,7 @@ export function createEvening(bridge) {
             drawn = near.length ? drawCones(ctx, near, sq, hiddenNow(s) || !free() || s.pose !== "stand", false, (c) => e.noteCone(c)) : [];
           drew.cones = [...(drew.cones || []), ...drawn];
           const at = s.alarm && s.alarm.w.id === PIZZA.id ? s.alarm.w : pizzaAt(s.pizza),
+            front = PIZZA.boxes[0].y + PIZZA.boxes[0].h,
             people = [];
           people.push({
             y: at.y,
@@ -2620,6 +2622,7 @@ export function createEvening(bridge) {
               drawPizzaBot(ctx, s.pizza, at, adultPxFor("passage") / 47);
             },
           });
+          people.push({ y: front, f: () => drawPizzaBoxes(ctx) });
           s.pose === "stand" && people.push({ y: sq.y, f: () => e.drawSquatch(ctx, sq.x, sq.y, sqScale("passage"), { f: sq.f || 1, walk: e.walkPhase() }) });
           drawOrder(people).forEach((p) => p.f());
         } else s.pose === "stand" && e.drawSquatch(ctx, sq.x, sq.y, sqScale("passage"), { f: sq.f || 1, walk: e.walkPhase() });

@@ -1,8 +1,9 @@
 /**
  * The midnight snacker (fix 50, the second late-night obstacle). On the night walk through the main hall, on the way
- * to the bin (evening step nighthall), a guest stands at a vending machine on the left of the floor. A thunk is the
- * warning; then his cone sweeps. No words. Seen, the one capture rule (the same path as the sleepwalker). His cone
- * is drawn only when Squatch is near. The door-to-door walk (home door to the hallway door) stays outside the sweep.
+ * to the bin (evening step nighthall), a guest stands at a vending machine on the back wall, in the gap
+ * between the wall speaker and the FUR alarm. A thunk is the warning; then his cone sweeps. No words. Seen, the one capture rule (the same path as the sleepwalker). His cone
+ * is drawn only when Squatch is near. He is drawn at the hall's adult-guest height, so he stands taller than
+ * Squatch. The straight door-to-door walk stays outside the sweep; the floor just off that line does not.
  * Brian 2026-11-28: "people out late night for a snack ... more cones that they always have to hide from."
  */
 import { LOCKED_LOOK, lookRound, lookFill } from "./locked-look.js";
@@ -11,15 +12,15 @@ import { LOCKED_LOOK, lookRound, lookFill } from "./locked-look.js";
 export const SNACKER = Object.freeze({
   id: "snacker",
   step: "nighthall",
-  guest: "teal", // an approved guest picture (guests.js)
-  x: 100, // his feet, just left of the machine (clear of the floor vent at 188, 494)
-  y: 575,
+  guest: "teal", // an approved guest picture (guests.js), drawn at the hall's adult height
+  x: 724, // his feet, just left of the machine, in the gap (speaker ends near 700, the alarm starts at 876)
+  y: 352,
   quiet: 2.8, // seconds with no cone
   warn: 0.7, // after the thunk, before the cone
   sweep: 1.6, // the cone sweeps from a0 to a1
-  a0: -1.85, // up and a little left
-  a1: -1.2, // up (the hallway-door walk, and the floor vent, stay outside this)
-  machine: Object.freeze({ x: 132, y: 478, w: 52, h: 98 }), // the cabinet, top-left and size
+  a0: 3.05, // along the back wall, to his left
+  a1: 3.85, // left and a little up (the straight walk to the hallway door stays outside this)
+  machine: Object.freeze({ x: 756, y: 218, w: 60, h: 132 }), // the cabinet against the back wall, top-left and size
 });
 
 const CYCLE = SNACKER.quiet + SNACKER.warn + SNACKER.sweep;
