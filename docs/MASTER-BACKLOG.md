@@ -4,18 +4,18 @@
 | Lines | Heading |
 | --- | --- |
 | 20–26 | # Master backlog |
-| 27–269 | ## Where main is (Chapter 1 redesign) |
-| 270–284 | ## Register |
-| 285–306 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 307–327 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 328–340 | ## Phase 2 (plan section 4, T13 to T18) |
-| 341–363 | ## Phase 1 (plan section 3, T5 to T12) |
-| 364–377 | ## SS40–SS44 |
-| 378–395 | ## Story rows |
-| 396–414 | ## Reset section |
-| 415–425 | ## Still open |
-| 426–429 | ## Chapter 1 replot, recorded and not built |
-| 430–593 | ## Changelog |
+| 27–271 | ## Where main is (Chapter 1 redesign) |
+| 272–286 | ## Register |
+| 287–308 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 309–329 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 330–342 | ## Phase 2 (plan section 4, T13 to T18) |
+| 343–365 | ## Phase 1 (plan section 3, T5 to T12) |
+| 366–379 | ## SS40–SS44 |
+| 380–397 | ## Story rows |
+| 398–416 | ## Reset section |
+| 417–427 | ## Still open |
+| 428–431 | ## Chapter 1 replot, recorded and not built |
+| 432–595 | ## Changelog |
 <!-- /section-index -->
 # Master backlog
 
@@ -25,6 +25,8 @@
 **[`DECISIONS.md`](DECISIONS.md) is the single source of truth for decisions.** If this page disagrees with it, `DECISIONS.md` wins. Where things stand is [`STATE.md`](STATE.md). Open asks are [`OPEN-ASKS.md`](OPEN-ASKS.md).
 
 ## Where main is (Chapter 1 redesign)
+
+2026-11-28 (round 9 combined), draft pull request on `feat/ch1-r9-all` (into main), not merged. #107, #109, #108, #110 and the outside helpers' art/continue and art/camera-feeds joined with merge commits; Brian's approved line fixes (the line review, "All as suggested"); DECISIONS: the camera-feed vacuum approved, 79 (b)'s photo wall dropped; out-of-date tests brought to the approved rules (two-lights, home-alone, party-cleanup, bedtime-story and the line tests). Waiting for Brian: office v3, hall v3, the new drawings and pending words listed in the PR. Docs match main: yes. Not yet played by a person.
 
 2026-11-28 (round 9, GROUP A, fourth builder), same pull request (#107). 33 rollout: one tap rule everywhere (`thing-tap.js`, Brian: "if you click on the yellow thing, it should just take the action without you having to hit the green button"): a tap on the goal's yellow thing acts when he is in reach (the button is offered, or his feet are within one body width of it), else walks him there and the next tap acts; only the yellow thing takes taps (a tap by the bed does not flop him); the office poster beside the monitor is no longer read as the monitor. R10: a bubble keeps off the goal's thing and the things the scene names (the first morning's song line clears the TV and the poster; `bubble-place.js` rule 4). R9: every cone stops at the room picture's wall (`room-frame.js`). R6: on the escape's way past the snack bar Squatch steps aside and Mops comes into the aisle from its top. The bay picture's own plant and bin are painted over whoever stands behind them (`bay-depth.js`, every bay drawer). 50: the sleepwalker on the night bay's walk to the bin (`sleepwalker.js`, fix 2; eyes open every few seconds, only then a cone; the one capture rule; drawing pending Brian's yes). ch1-rooms-solid: the mailbox "from the right" start was off the floor (test fixed). Not done: 50's other five obstacles. Docs match main: yes. Not yet played by a person.
 

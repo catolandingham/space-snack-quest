@@ -842,6 +842,9 @@ while (now() < MAX_S) {
         still = pos === prev ? still + 1 : 0;
         prev = pos;
       }
+      // (round 9, fix 33's one tap rule: a tap on the thing while he is in reach does the action where he stands; the
+      // goal line moves on once the action has played, which can take a moment: that is not a stop short)
+      for (let i = 0; i < 20 && !got; i++) (await sleep(150), (s2 = await st()), (got = s2.chip !== s.chip || s2.scene !== s.scene || s2.room !== s.room));
       if (!got && process.env.KID_DEBUG) console.log("  debug-short", await page.evaluate(() => { const n = window.__ss.op; return JSON.stringify({ sq: [n.sq.x, n.sq.y], mo: [n.mo.x, n.mo.y, n.moPose, !!n.mo.walking], walkTo: n.walkTo, solids: window.__ss.solids().map((b) => [b.id || "", Math.round(b.x0), Math.round(b.y0), Math.round(b.x1), Math.round(b.y1)]), phys: window.SSQ.physicsNow ? window.SSQ.physicsNow() : null }); }));
       if (!got) (seen.blocked.add(`${s.scene}: a tap on "${p.verb} · ${p.cap}" at ${p.x},${p.y} leaves Squatch at ${s2.x},${s2.y}`), say(s2, "STOPPED SHORT of " + p.verb + " · " + p.cap));
       continue;
