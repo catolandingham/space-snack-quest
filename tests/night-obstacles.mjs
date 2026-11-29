@@ -1,7 +1,8 @@
 /**
  * Fix 50 (late-night obstacles). No new words. The sleepwalker keeps the bay walk to the bin. These two stay off the
  * walks another builder has (nighthall, nightway, backway).
- *   1. The midnight snacker, main hall, the walk home (backhall): a thunk, then his cone sweeps. Held in the cone, the
+ *   1. The midnight snacker, main hall, the walk home (backhall): his cone is on in every phase (still toward the
+ *      counter while he eats; a thunk, then it sweeps). Held in the cone, eating or sweeping, the
  *      one capture rule starts, him its witness. Far from him, the cone is not drawn. The straight walk home stays
  *      outside the cone. He stands at the bar counter on free floor, nobody walks through him, and there is no vending
  *      machine (Brian 2026-11-29: "Having vending machine appear out of nowhere doesn't make sense").
@@ -16,7 +17,7 @@ import { pathToFileURL } from "node:url";
 import { startGame, root } from "./game-page.mjs";
 
 const SNACKER_MOD = await import(pathToFileURL(join(root, "src", "modules", "snacker.js")).href);
-const { SNACKER, snackerChomp, SNACKER_EATING } = SNACKER_MOD;
+const { SNACKER, snackerChomp, SNACKER_EATING, snackerAngle, snackerCone, snackerFacing } = SNACKER_MOD;
 const { HALL_COUNTER } = await import(pathToFileURL(join(root, "src", "modules", "party-hall.js")).href);
 const { LUNCH_SOLIDS } = await import(pathToFileURL(join(root, "src", "modules", "lunch-sneak-place.js")).href);
 const { PIZZA } = await import(pathToFileURL(join(root, "src", "modules", "pizza-bot.js")).href);
@@ -129,6 +130,43 @@ const snAlarm = await page.evaluate((SW) => {
 }, SNACKER);
 
 const url = page.url().replace(/\?.*$/, "");
+// Brian 2026-11-29 ("His cone should stay on when he's snacking ... His cone isn't everywhere"): while he eats his cone
+// is on, still, toward the counter's front end; near him it is drawn, and held in it the one capture rule starts
+await page.goto(url + "?beat=evening:142");
+await new Promise((q) => setTimeout(q, 700));
+const snEat = await page.evaluate((SW) => {
+  const ss = window.__ss,
+    n = ss.op,
+    B = window.SSQ.beat("ch1-evening");
+  n.q = [];
+  n.cur = null;
+  B.jump("backhall");
+  for (let i = 0; i < 20; i++) ss.tick(0.05);
+  const p = n.ch1Evening.snacker;
+  const at = { x: 790, y: 580 }; // on the floor just below him, by the counter's front end
+  const hold = () => ((n.sq.x = at.x), (n.sq.y = at.y), (n.sqPose = "stand"), (n.ch1Evening.pose = "stand"));
+  const show = () => ((B.debug().drew || {}).cones || []).filter((c) => c.id === SW.id && c.show > 0).length;
+  // near, eating, and outside his cone (above him, by the lower stool's side): drawn
+  n.sq.x = 740;
+  n.sq.y = 500;
+  p.t = 1;
+  ss.drawFrame();
+  const out = { drawnEating: show() > 0, eating: ((B.debug().drew || {}).snacker || {}).eating };
+  p.t = SW.quiet + SW.warn * 0.5;
+  ss.drawFrame();
+  out.drawnWarn = show() > 0;
+  let seen = false;
+  for (let i = 0; i < 40 && !n.ch1Evening.alarm; i++) {
+    hold();
+    p.t = 1; // keep him eating
+    seen = seen || B.seenNow();
+    ss.tick(0.05);
+    ss.drawFrame();
+  }
+  out.seen = seen;
+  out.by = n.ch1Evening.alarm && n.ch1Evening.alarm.w && n.ch1Evening.alarm.w.id;
+  return out;
+}, SNACKER);
 await page.goto(url + "?beat=escape");
 await new Promise((q) => setTimeout(q, 700));
 const pzFar = await page.evaluate((PW) => {
@@ -228,6 +266,13 @@ g.check("snacker: quiet, he eats, his hand at his mouth many times (at least 3 b
 g.check("snacker: drawn eating while quiet", snFar.quietDrew.phase === "quiet" && snFar.quietDrew.eating === true, snFar.quietDrew);
 g.check("snacker: the thunk has played, he stops eating (arms down, he looks)", snFar.warnDrew.phase === "warn" && snFar.warnDrew.eating === false && chompAt(SNACKER.quiet + 0.1) === null, snFar.warnDrew);
 g.check("snacker: his cone sweeps, he is not eating", !!snFar.snacker && snFar.snacker.phase === "sweep" && snFar.snacker.eating === false && chompAt(SNACKER.quiet + SNACKER.warn + 0.5) === null, snFar.snacker);
+const angleAt = (t) => snackerAngle({ t, thunk: -1 });
+let maxStep = 0;
+for (let t = 0.02; t < 3 * (SNACKER.quiet + SNACKER.warn + SNACKER.sweep); t += 0.02) maxStep = Math.max(maxStep, Math.abs(angleAt(t) - angleAt(t - 0.02)));
+g.check("snacker: eating, his cone is on and still, the way he faces (toward the counter)", angleAt(1) === SNACKER.still && angleAt(2.5) === SNACKER.still && snackerCone({ t: 1, thunk: -1 }, (id, x, y, a) => ({ id, a }), {}) && snackerFacing({ t: 1, thunk: -1 }) === 1 && Math.cos(SNACKER.still) > 0);
+g.check("snacker: his cone swings, never pops (still to the sweep over the warning, back after the sweep)", maxStep < 0.15 && Math.abs(angleAt(SNACKER.quiet + SNACKER.warn) - SNACKER.a0) < 1e-9, { maxStep });
+g.check("snacker: near him while he eats (and while warned), his cone is drawn", snEat.drawnEating && snEat.eating === true && snEat.drawnWarn, snEat);
+g.check("snacker: held in his cone while he eats, the alarm starts, him its witness", snEat.seen && snEat.by === SNACKER.id, snEat);
 g.check("snacker: he is Lou, the alien janitor (Brian 2026-11-29, H)", SNACKER.who === "lou" && !("guest" in SNACKER));
 g.check("snacker: caught by him, the lockup card says a worker saw Squatch", !!snAlarm && /^A worker saw Squatch/.test(snAlarm.card || ""), snAlarm);
 g.check("pizza bot: the escape night's hallway, on the walk to the bay", pzFar.step === "sneak" && pzFar.room === "passage", pzFar);
