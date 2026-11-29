@@ -169,6 +169,7 @@ export function createMorning(bridge) {
       now = songNow();
     const again = !!m.early && last != null && now < last - SING.lead;
     e.set("moPose", "stand");
+    e.set("ch1Chip", ""); // (he has sung along: no goal left on screen while they dance)
     faceEachOther();
     step("spin", { notes: true, phase: "spin", from: now, ...spinPlan(now, again ? last : null), again, spot: m.spot, moSpot: m.moSpot, sungAt: m.sungAt });
   }
@@ -382,7 +383,10 @@ export function createMorning(bridge) {
       loop.settle(m, dt || 0);
       // Squatch is drawn by this file only while he dances (and by home alone while he flops on the bed): anywhere else
       // (a ↺ back to another step) the room draws him again.
-      e.get("sqPose") === "lie" && !["bop", "song", "sing", "spin", "home"].includes(m.step) && e.set("sqPose", "stand");
+      // (only when this file set it: bedtime and home alone use "lie" for their own drawings)
+      const dancing = ["bop", "song", "sing", "spin"].includes(m.step);
+      if (m.drewSq && !dancing) (e.get("sqPose") === "lie" && e.set("sqPose", "stand"), (m.drewSq = false));
+      dancing && (m.drewSq = true);
       switch (m.step) {
         case "asleep":
           e.set("zzz", (e.get("zzz") || 0) + (dt || 0));
