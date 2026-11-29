@@ -3,7 +3,9 @@
  * hall-room-empty-v2.png, 1280 x 830, unchanged), and where everyone stands (party plan, "The cast"). Game
  * positions (960 x 640): x is picture x times 0.75, y is picture y times 640 / 830. Nothing else types these numbers.
  */
-export const HALL_PICTURE = "docs/locked-rooms/hall-room-empty-v2.png";
+import { hallV3On, HALL_V3_PICTURE, HALL_V2_PICTURE } from "./hall-v3.js";
+// (round 9, fix 37: the v3 proposal without the speaker's waves, only with its switch on: hall-v3.js)
+export const HALL_PICTURE = hallV3On() ? HALL_V3_PICTURE : HALL_V2_PICTURE;
 const PX = 960 / 1280,
   PY = 640 / 830;
 const fromPicture = (x0, y0, x1, y1) => Object.freeze({ x0: x0 * PX, y0: y0 * PY, x1: x1 * PX, y1: y1 * PY });
