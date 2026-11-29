@@ -51,6 +51,7 @@
  * Its progress lives in the game-state field ch1Bay; ch1Step is "bay-<step>" at each step the player controls, so the step
  * restart (↺) brings back the step he is on; ↺ in a part he does not control starts that part again (restart()).
  */
+import { bayDepthItems, bayPicture } from "./bay-depth.js";
 import { BAY, BAY_SPOTS, HALLWAY, HALL_SNEAK, BAY_PACE as P, BAY_PICTURES, BAY_CLOSEUPS, BAY_PARTS, BAY_STEPS, ROBOT_SIZE } from "./loading-bay-place.js";
 import { bayWords, bayLine, BAY_SPEAKER_NAMES } from "./loading-bay-lines.js";
 import { OFFICE_CODE } from "./office-code.js";
@@ -1472,6 +1473,7 @@ export function createLoadingBay(bridge) {
     }
     // (and what other modules put in this room's back-to-front list: room-model.js depthItems, round 9)
     list.push(...depthItems([], null, null, ctx).map((q) => ({ y: q.y, f: () => q.d() })));
+    list.push(...bayDepthItems(ctx, bayPicture(BAY_PICTURES.noship))); // the picture's plant and bin over whoever is behind them
     list.sort((a, c) => a.y - c.y).forEach((p) => p.f());
     b.slotAt >= 0 && t - b.slotAt < 1.2 && drawSlotLight(ctx, BAY.mailbox.slot.x, BAY.mailbox.slot.y, 1 - (t - b.slotAt) / 1.2);
     b.sweatAt >= 0 && t - b.sweatAt < 2 && b.hidden && drawSweat(ctx, BAY.plant.eyes.x + 18, BAY.plant.eyes.y - 6, Math.min(1, (t - b.sweatAt) / 2));

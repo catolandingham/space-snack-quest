@@ -39,6 +39,7 @@
  * one he did (RESTART_TO). Words: escape-lines.js; places and times: escape-place.js; the snack's names:
  * snack-name.js. Every drawing and number is a PLACEHOLDER for Brian.
  */
+import { bayDepthItems } from "./bay-depth.js";
 import { HELD, personBox, robotStep, addRobots, thingsInFrontOf, VENT_BASELINES, OFFICE_BASELINES, depthItems, followGap, followSpot, freeFollow } from "./room-model.js";
 import { cutoutDepthItems } from "./picture-cutout.js";
 import { findPath } from "./tap-path.js";
@@ -1409,6 +1410,7 @@ export function createEscape(bridge) {
     }
     // (and what other modules put in this room's back-to-front list: room-model.js depthItems, round 9)
     for (const q of depthItems([], null, null, ctx)) list.push({ y: q.y, f: () => q.d() });
+    room === "hangar" && list.push(...bayDepthItems(ctx, e.get("ch1Night") ? pics.night : pics.day)); // the picture's plant and bin over whoever is behind them
     list.sort((a, b) => a.y - b.y).forEach((p) => p.f());
   }
   // The box of someone's head as the room draws them (the same as the older program's bubbles use: 60-frame-draw.js

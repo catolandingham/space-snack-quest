@@ -16,6 +16,8 @@ import { SEEN_TOO_LONG_SECONDS } from "./party-watch.js";
 import { createGuestArt } from "./guests.js";
 import { findPath } from "./tap-path.js";
 import { thingTapAt, thingTapTick } from "./thing-tap.js";
+import { clipToRoomFrame } from "./room-frame.js";
+import { bayDepthDrawn } from "./bay-depth.js";
 import { createHomeMusic } from "./home-music.js";
 import { createMorningSound } from "./morning-sound.js";
 import { MIX, buses } from "./sound-mix.js";
@@ -154,6 +156,17 @@ export function createBridge() {
       engine && thingTapTick(engine);
       return r;
     },
+    /**
+     * Clips `ctx` to the inside of the room picture's frame while a Chapter 1 room picture is up (Q scenes and the party
+     * night), so the older program's cones stop at the room's wall (room-frame.js, R9). The caller saves and restores.
+     */
+    clipCone(ctx) {
+      const party = beats.get("ch1-party"),
+        ch1 = !!engine && (/^Q/.test(engine.get("scene") || "") || !!(party && party.active && party.active()));
+      ch1 && ["closet", "hall", "passage", "hangar", "office"].includes(engine.room()) && clipToRoomFrame(ctx);
+    },
+    /** Tests: which of the loading bay picture's things (bay-depth.js) were painted again since the last call. */
+    bayDepthDrawn,
     /** A tap at world position (x, y) on a Chapter 1 thing with a yellow line: in reach it acts, else he walks there (thing-tap.js, fix 33). */
     thingTap(x, y) {
       return !!engine && thingTapAt(engine, x, y);
