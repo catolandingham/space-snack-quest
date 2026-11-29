@@ -10,6 +10,7 @@
  * Game positions are the 960 x 640 picture (the locked bay pictures are 1280 x 830: x * 0.75, y * 0.771). Places are
  * PLACEHOLDERS for Brian, except what the locked picture fixes.
  */
+import { clipToRoomFrame } from "./room-frame.js";
 import { distToCone, coneFrom, SQUATCH_OUTLINE } from "./party-watch.js";
 import { findPath } from "./tap-path.js";
 import { drawPerson, LOOKS, drawMark, TORCH } from "./party-art.js";
@@ -77,6 +78,7 @@ export function watchTick(w, cone, sq, k, hidden, dt) {
 /** The cone drawn: dashed edge, a pale fill, yellow while it is on him (the same test as sight). Returns `inside`. */
 export function drawWatchCone(ctx, c, inside, beam = false) {
   ctx.save();
+  clipToRoomFrame(ctx); // (stops at the room's wall, R9)
   ctx.beginPath();
   ctx.moveTo(c.ox, c.oy);
   ctx.arc(c.ox, c.oy, c.len, c.a - c.half, c.a + c.half);
