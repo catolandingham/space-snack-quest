@@ -5,7 +5,7 @@
  * Isfred, the station PA) skipped the rule, and in the vent room the older program's head boxes missed Squatch and Mops
  * (drawn big there). bridge.js bubbleHead now gives every speaker's head; pickup.js speakerBox draws the vent heads.
  * Played as the playthrough robot plays (NEXT on every bubble, the step's button), at each of:
- *   1. the evening at the snack bar (?beat=evening:38): the family's and Mops's lines, off every head and the guests';
+ *   1. the evening at the snack bar (?beat=evening:38): the family's and Mops's lines, off every head and the guests' ("The best I've ever had." checked by name);
  *   2. the hall after the ship (?beat=bay:hall): the robot's "MOVE, GOAT." off Mops's face;
  *   3. the vent room (?beat=pickup:snip and :practice): Mops's lines over his real head (not on his horns), the bleat
  *      practice off the HAVE YOU SEEN? flyers;
@@ -30,7 +30,7 @@ const hit = (a, b, pad = 0) => a.x < b.x + b.w + pad && a.x + a.w + pad > b.x &&
 const gap = (a, h) => Math.hypot(Math.max(h.x - (a.x + a.w), 0, a.x - (h.x + h.w)), Math.max(h.y - (a.y + a.h), 0, a.y - (h.y + h.h)));
 
 const CASES = [
-  { name: "1. the evening at the snack bar", link: "?beat=evening:38", how: "act", must: ["Hey. What were you saying about Mars Cakes?"] },
+  { name: "1. the evening at the snack bar", link: "?beat=evening:38", how: "act", must: ["The best I've ever had."] },
   { name: "2. the hall after the ship", link: "?beat=bay:hall", how: "move", must: ["MOVE, GOAT."] },
   { name: "3. the vent room, the snip", link: "?beat=pickup:snip", must: ["Take it. You need it more.", "It grows back."], things: PK_VENT.flyers },
   { name: "3. the vent room, the bleat practice", link: "?beat=pickup:practice", how: "act", must: ["Weee-RAWWR!", "More bleat. Less roar."], things: PK_VENT.flyers },
