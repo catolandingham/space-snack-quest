@@ -205,7 +205,9 @@ export const SITE = Object.freeze({
 export const ES_BAR = Object.freeze({
   sq: Object.freeze({ x: 893, y: 506 }),
   mops: Object.freeze({ x: 893, y: 396 }),
-  top: Object.freeze({ x: 893, y: 336 }),
+  // just inside the aisle, below the plant by the hallway door (that plant's feet are 874,326 to 926,350):
+  // a spot in the plant made the walk to the aisle go through it (kid-play, es-tobar)
+  top: Object.freeze({ x: 893, y: 364 }),
   out: Object.freeze({ x: 700, y: 420 }),
   r: 46, // this near his place behind the counter, the snacks begin (52)
   aside: 110, // how far left of Mops's line down the aisle Squatch steps while Mops comes past him (R6)

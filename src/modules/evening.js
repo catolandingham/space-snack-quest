@@ -26,18 +26,24 @@
  * * show, choose   "That evening…", Mops comes home; SHOW · brochure; the fight; ASK · again or STOMP · to bed; he
  *            turns his back (in the room, no close-up); it ends on "my REAL family wouldn't make me hide!"; "Bed."
  * * bed      SLEEP · bed: lights out, no song; Mops's fainting-goat sleep by the bucket; the idea in pictures.
- * * out, nighthall, nightway   night one: past Mops (a bump on the bucket: "Weee...?"), the hall (its floor vent on),
- *            the hallway, the bay.
+ * * out, nighthall, nightway   night one: past Mops (a bump on the bucket: "Weee...?"), the hall (its floor vent on;
+ *            the slow-dancing couple, night-dancers.js, their cones sweep like a lighthouse), the hallway (the night
+ *            jogger, night-jogger.js, runs his loop: cross after he passes), the bay.
  * * bin      GRAB · copies: his whisper; the close-up (order): MARK · box, or PUT BACK · bin (the happily-ish ending,
  *            GO BACK · to the form). MARK: his paw print, the yellow tears off.
  * * post     POST · mailbox: loud; "Shhh!"; the night robot hears: the alarm; HIDE · crate by the big wall vent; the vent
  *            takes the pink sheet; "They lost you."; "...The yellow one got mailed." "It's done."
- * * back, backway, backhall, tobed   home past the night robot; SLEEP · bed; then beat 43.
+ * * back, backway, backhall, tobed   home past the night robot (the hallway: the tiny vacuum, night-vacuum.js, wanders,
+ *            and beeps and spins before the alarm; the hall: the midnight snacker, snacker.js); SLEEP · bed; then beat 43.
  * Its progress lives in the game-state field ch1Evening, and ch1Step is "ev-<step>" at each step the player
  * controls, so the step restart (↺) brings back the step he is on; ↺ in a step he does not control goes back to the
  * last one he did (restart()).
  */
 import { SLEEPWALKER, newSleeper, sleeperTick, sleeperCone, sleeperAwake, drawSleeper } from "./sleepwalker.js";
+import { SNACKER, newSnacker, snackerTick, snackerCone, snackerPhase, drawSnacker, drawVending } from "./snacker.js";
+import { NIGHT_DANCERS, newNightDancers, nightDancersTick, nightDancerCones, nightDancerSpot, drawNightPair } from "./night-dancers.js";
+import { NIGHT_JOGGER, newNightJogger, nightJoggerTick, nightJoggerCone, drawNightJogger } from "./night-jogger.js";
+import { NIGHT_VACUUM, newNightVacuum, nightVacuumTick, nightVacuumCone, drawNightVacuum } from "./night-vacuum.js";
 import { bayDepthItems } from "./bay-depth.js";
 import { BAY_SOLIDS } from "./bay-watch.js";
 import { HELD, robotStep, addRobots } from "./room-model.js";
@@ -158,11 +164,13 @@ export function createEvening(bridge) {
   });
   let ff = {},
     bayDrew = {},
+    nightDrew = {}, // what the snacker and the pizza bot drew last frame (tests)
     pads = 0,
     mopsWas = { x: 0, y: 0 },
     outlined = null, // the box the hall's own goal outline was drawn round last frame (GREET · kid, TALK · family)
     driving = "", // "mops" while this beat has made the player Mops (it gives Squatch back if the evening goes away)
     drew = null,
+    hallShow = null, // what the hall's late-night obstacles drew last frame (tests)
     ballDrawn = null, // (fix 36) the breathing ball in the aisle, as drawn last frame (tests)
     view = null, // the full-screen close-up open now: { kind, at } (the gallery, the brochure, the papers)
     record = { steps: [], cutIns: [] };
@@ -229,6 +237,7 @@ export function createEvening(bridge) {
     nightT: 0,
     awake: false, // the bay's robots, asleep until the loud post (round 7, q: 125)
     sleeper: null, // the sleepwalker on the walk to the bin (sleepwalker.js, fix 50 with fix 2)
+    snacker: null, // the midnight snacker on the hall walk home (snacker.js, fix 50)
     wakeAt: -1,
     chase: null, // (round 9, fix 46) the bay's robots after the post: where each is, the night robot's trip to the exit
     postHide: false,
@@ -1484,6 +1493,20 @@ export function createEvening(bridge) {
     // the sleepwalker: a cone only while his eyes are open (fix 50); it shows when near, as a guest's does
     const sw = room() === "hangar" && s.step === "bin" && !(a && a.w.id === SLEEPWALKER.id) ? sleeperCone(s.sleeper, coneFrom, size) : null;
     sw && out.push({ ...sw, catch: true });
+    // the midnight snacker: a cone only while it sweeps, and only drawn when Squatch is near (fix 50)
+    const sn = room() === "hall" && s.step === SNACKER.step && !(a && a.w.id === SNACKER.id) ? snackerCone(s.snacker, coneFrom, size) : null;
+    sn && out.push({ ...sn, catch: true });
+    // the late-night obstacles (fix 50): one per night walk, each cone catches under this same rule, and each is marked
+    // nearOnly so it is drawn only as Squatch comes near (party-watch.js coneShow), not with the room's always-on cones
+    if (!a && room() === "hall" && s.step === "nighthall") out.push(...nightDancerCones(s.dancers, coneFrom, size));
+    if (!a && room() === "passage" && s.step === "nightway") {
+      const c = nightJoggerCone(s.jogger, coneFrom, size);
+      c && out.push(c);
+    }
+    if (!a && room() === "passage" && s.step === "backway") {
+      const c = nightVacuumCone(s.vacuum, coneFrom, size);
+      c && out.push(c);
+    }
     if (s.alarm) out.push(...guardCones(s.alarm, size).map((c) => ({ ...c, catch: true })));
     return out;
   }
@@ -1497,7 +1520,16 @@ export function createEvening(bridge) {
         r = EV_BAY.parked[i];
       return r ? { id, ...bayBotAt(s, r.id) } : null;
     }
-    if (room() === "passage") return s.robot && id === "hallway-robot" ? { id, x: s.robot.x, y: s.robot.y } : null;
+    if (room() === "passage") {
+      if (id === NIGHT_JOGGER.id && s.jogger) return { id, x: s.jogger.x, y: NIGHT_JOGGER.y };
+      if (id === NIGHT_VACUUM.id && s.vacuum) return { id, x: s.vacuum.x, y: s.vacuum.y };
+      return s.robot && id === "hallway-robot" ? { id, x: s.robot.x, y: s.robot.y } : null;
+    }
+    if (id === SNACKER.id) return s.snacker ? { id, x: SNACKER.x, y: SNACKER.y } : null;
+    if (NIGHT_DANCERS.ids.includes(id)) {
+      const i = NIGHT_DANCERS.ids.indexOf(id);
+      return s.dancers ? nightDancerSpot(i, s.dancers) : null;
+    }
     if (id === "fur-alarm") return { id, x: (HALL.alarm.x0 + HALL.alarm.x1) / 2, y: HALL.alarm.y1 + 120 };
     const cl = (s.cleaners || []).find((q) => q.id === id);
     if (cl) return { id, x: cl.x, y: cl.y };
@@ -1511,8 +1543,9 @@ export function createEvening(bridge) {
     if (!w) return;
     const bay = room() === "hangar",
       hallway = room() === "passage",
-      cleaner = (s.cleaners || []).some((q) => q.id === id);
-    startAlarm(s, w, whereId || (bay ? "where-bay" : hallway ? "where-hallway" : "where-bar"), id === "fur-alarm" ? "who-guard" : id === SLEEPWALKER.id ? "who-tourist" : bay || hallway || cleaner ? "who-robot" : "who-tourist", bay ? "bay" : hallway ? "hallway" : HALL_FROM_LUNCH);
+      cleaner = (s.cleaners || []).some((q) => q.id === id),
+      person = id === SLEEPWALKER.id || id === NIGHT_JOGGER.id || NIGHT_DANCERS.ids.includes(id);
+    startAlarm(s, w, whereId || (bay ? "where-bay" : hallway ? "where-hallway" : "where-bar"), id === "fur-alarm" ? "who-guard" : person ? "who-tourist" : bay || hallway || cleaner || id === NIGHT_VACUUM.id ? "who-robot" : "who-tourist", bay ? "bay" : hallway ? "hallway" : HALL_FROM_LUNCH);
     e.sfx("bleep");
     psound.sting();
     s.seenBy = "";
@@ -1588,6 +1621,18 @@ export function createEvening(bridge) {
     r === "hangar" && (s.nightT += dt);
     // the sleepwalker shuffles while the walk to the bin is on (and stands still once someone has seen Squatch)
     r === "hangar" && s.step === "bin" && ((s.sleeper = s.sleeper || newSleeper()), s.alarm || sleeperTick(s.sleeper, dt));
+    r === "hall" && s.step === SNACKER.step && ((s.snacker = s.snacker || newSnacker()), s.alarm || snackerTick(s.snacker, dt, () => sound.effect("hide")));
+    // one late-night obstacle on each of these walks (fix 50); each stands still once someone has seen Squatch
+    r === "hall" && s.step === "nighthall" && ((s.dancers = s.dancers || newNightDancers()), s.alarm || nightDancersTick(s.dancers, dt));
+    r === "passage" && s.step === "nightway" && ((s.jogger = s.jogger || newNightJogger()), s.alarm || nightJoggerTick(s.jogger, dt));
+    if (r === "passage" && s.step === "backway") {
+      s.vacuum = s.vacuum || newNightVacuum();
+      if (!s.alarm) {
+        const vacSees = on && s.pose === "stand" && !!nightVacuumCone(s.vacuum, coneFrom, e.coneSize()) && seesHere(nightVacuumCone(s.vacuum, coneFrom, e.coneSize()), sqAt);
+        nightVacuumTick(s.vacuum, dt, vacSees) && e.sfx("bleep");
+        s.vacuum.ready && raise(NIGHT_VACUUM.id);
+      }
+    }
     r === "hangar" && s.chase && s.awake && !s.alarm && chaseTick(s, dt);
     // beat 37: the gallery's flap, and the robot rolling through
     view && view.kind === "gallery" && galleryTick(dt);
@@ -1629,10 +1674,11 @@ export function createEvening(bridge) {
       setPose("stand");
     }
     // Sight: hall watchers and night robots; guests "?" then "!" after SEEN_TOO_LONG_SECONDS, robots "!" at once.
+    // The vacuum is not in this: it beeps and spins first (above), and only then raise() starts this same rule.
     const showing = {};
-    const watching = (r === "hall" || r === "hangar" || (r === "passage" && s.robot)) && !s.alarm && on && s.pose === "stand";
+    const watching = (r === "hall" || r === "hangar" || (r === "passage" && (s.robot || s.step === "nightway" || s.step === "backway"))) && !s.alarm && on && s.pose === "stand";
     if (watching) {
-      const seen = coneList(s).find((c) => c.catch !== false && seesHere(c, sqAt));
+      const seen = coneList(s).find((c) => c.catch !== false && c.id !== NIGHT_VACUUM.id && seesHere(c, sqAt));
       if (!seen) ((s.seenBy = ""), (s.seenT = 0));
       else {
         s.seenT = s.seenBy === seen.id ? s.seenT + dt : 0;
@@ -2264,6 +2310,7 @@ export function createEvening(bridge) {
   // ---------- drawing ----------
   // The hall (beats 38 and 39, and the hall at night): the party's hall drawing with this beat's people.
   function hallView(s, ctx0) {
+    hallShow = {};
     const e = E(),
       t = e.time(),
       sq = e.pos("sq"),
@@ -2280,6 +2327,18 @@ export function createEvening(bridge) {
       if (!g.kid) guests.push({ id: g.id, x: p.x, y: p.y });
       else extra.push({ y: p.y, f: () => bridge.guests.drawId(ctx0, g.id, p.x, p.y, adult * EV_BAR.kidK, t) });
     }
+    // the midnight snacker, at the machine (once he has seen Squatch he is the alarm's witness and runs to it)
+    if (s.step === SNACKER.step && s.snacker) {
+      const at = a && a.w.id === SNACKER.id ? a.w : { x: SNACKER.x, y: SNACKER.y };
+      extra.push({
+        y: at.y,
+        f: () => {
+          nightDrew.snacker = { x: Math.round(at.x), y: Math.round(at.y), phase: snackerPhase(s.snacker) };
+          // the hall's adult-guest height (hallSizes().adult): the same scale every grown-up guest in this room uses
+          drawSnacker(ctx0, bridge.guests, at, adult, t);
+        },
+      });
+    }
     const isCleaner = (id) => (s.cleaners || []).some((r) => r.id === id);
     const over = (id) => (id === "fur-alarm" ? 0 : isCleaner(id) ? adult * 0.9 : bridge.guests.height(id, adult) + adult * 0.27);
     const marks = [];
@@ -2291,6 +2350,22 @@ export function createEvening(bridge) {
     const shout = a && (a.phase === "shout" || (a.phase === "run" && a.t < 0.5)) ? { x: a.w.x, y: a.w.y - over(a.w.id) - 12 } : null;
     a && a.phase === "shout" && marks.push({ x: a.w.x + 40, y: a.w.y - over(a.w.id) + 14, mark: "!", size: Math.round(adult * 0.635) });
     a && a.guards.forEach((g) => g.room === "hall" && g.sees && marks.push({ x: g.x, y: g.y - adult * 1.29, mark: "!", size: Math.round(adult * 0.635) }));
+    // the slow-dancing couple (nighthall): one pair on one feet line, so Squatch in front (feet lower on the screen)
+    // is drawn over both of them. A "?" over whichever one is registering him.
+    if (s.step === "nighthall" && s.dancers) {
+      extra.push({
+        y: NIGHT_DANCERS.y,
+        f: () => {
+          hallShow.pair = { x: NIGHT_DANCERS.x, y: NIGHT_DANCERS.y };
+          drawNightPair(ctx0, s.dancers, adult, t);
+        },
+      });
+      NIGHT_DANCERS.ids.forEach((id, i) => {
+        const p = nightDancerSpot(i, s.dancers),
+          q = questions(s).find((m) => m.id.replace(/^warn:/, "") === id);
+        q && marks.push({ x: p.x + 16, y: p.y - adult - 6, mark: "?", size: Math.round(adult * 0.42), q });
+      });
+    }
     // the crates from the lunch are still there
     extra.push({ y: LUNCH_PLACES.crate.box.y1, f: () => drawCrates(ctx0) });
     // 36b's cleaning robots, still mopping or rolling out
@@ -2351,8 +2426,10 @@ export function createEvening(bridge) {
       guests,
       bartender: null,
       guards: a ? a.guards.filter((g) => g.room === "hall").map((g) => ({ x: g.x, y: g.y, f: Math.cos(g.a) < 0 ? -1 : 1 })) : [],
-      cones: coneList(s),
-      // (Brian 2026-11-28, "B", the lunch sneak's cones: "follow the rule everywhere"; the evening hall the same)
+      cones: coneList(s).filter((c) => !c.nearOnly),
+      nearCones: coneList(s).filter((c) => c.nearOnly),
+      // (Brian 2026-11-28, "B", the lunch sneak's cones: "follow the rule everywhere"; the evening hall the same.
+      // the late-night obstacles' cones are nearOnly: party-draw.js draws them after the night tint, under the people)
       noteCone: (c) => e.noteCone(c),
       unseen: !free(),
       // (Day 2's hall vent is off by day, as in the lunch sneak; on at night one, PLACEHOLDER: one vent rule everywhere)
@@ -2365,7 +2442,12 @@ export function createEvening(bridge) {
       alarm: !!a && a.phase !== "shout" && a.phase !== "run" && a.phase !== "calm",
       // under the people: Jupiter's storm in the big window and its red glow (38a), or the hall's night look (night one)
       floor: NIGHT_STEPS.includes(s.step)
-        ? (ctx) => drawNightTint(ctx, "hall", hallPic, 1)
+        ? (ctx) => {
+            // the machine is a room prop: under the night tint. The near-only cones (the snacker's, the dancers') come
+            // after it from view.nearCones (party-draw.js), only when Squatch is near, under the people
+            s.step === SNACKER.step && drawVending(ctx);
+            drawNightTint(ctx, "hall", hallPic, 1);
+          }
         : (ctx) => {
             if (s.storm >= 0) (drawJupiterStorm(ctx, s.storm, t), drawStormGlow(ctx, s.storm));
             // (fix 38) 36b's light night mess, as far as the lanes have not cleaned it, the corners always
@@ -2733,7 +2815,8 @@ export function createEvening(bridge) {
     jump,
     /** The debug beats (?beat=evening:<beat>, ch1JumpBeat): BEAT_STEP's step for that beat. */
     jumpBeat(b) {
-      BEAT_STEP[b] && jump(BEAT_STEP[b]);
+      const step = BEAT_STEP[b] || (typeof b === "string" && EVENING_STEPS.includes(b) ? b : "");
+      step && jump(step);
     },
     /**
      * ↺ in a part where the player has no control (no step start was saved for it): back to the last step he did
@@ -2800,9 +2883,10 @@ export function createEvening(bridge) {
     drawRoom(ctx) {
       const s = live();
       if (!s || !this.ownsRoom()) return false;
+      nightDrew = {};
       if (room() === "hall") {
         ballDrawn = null;
-        drew = { step: s.step, cones: drawHall(ctx, E(), bridge.guests, hallView(s, ctx)), cleaners: (s.cleaners || []).length, outline: outlined, brochure: s.brochure, pat: s.pat >= 0, wide: !!s.mopsWide, ball: ballDrawn };
+        drew = { step: s.step, cones: drawHall(ctx, E(), bridge.guests, hallView(s, ctx)), pair: hallShow && hallShow.pair, snacker: nightDrew.snacker || null, cleaners: (s.cleaners || []).length, outline: outlined, brochure: s.brochure, pat: s.pat >= 0, wide: !!s.mopsWide, ball: ballDrawn };
       }
       else drew = { step: s.step, cones: drawBay(ctx, s), ...bayDrew };
       return true;
@@ -2834,7 +2918,24 @@ export function createEvening(bridge) {
       // night one in the hallway: its night look, then him again over it, lit
       if (room() === "passage" && NIGHT_STEPS.includes(s.step)) {
         drew.night = drawNightTint(ctx, "passage", null, 1);
-        const sq = e.pos("sq");
+        const sq = e.pos("sq"),
+          t = e.time(),
+          adult = adultPxFor("passage"),
+          near = coneList(s).filter((c) => c.nearOnly),
+          nearCones = near.length ? drawCones(ctx, near, sq, hiddenNow(s) || !free(), false, (c) => e.noteCone(c)) : [];
+        drew.cones = [...((drew && drew.cones) || []), ...nearCones];
+        if (s.step === "nightway" && s.jogger) {
+          drawNightJogger(ctx, s.jogger, adult, t);
+          drew.jogger = { x: Math.round(s.jogger.x), y: NIGHT_JOGGER.y, f: s.jogger.f };
+          const q = questions(s).find((m) => m.id.replace(/^warn:/, "") === NIGHT_JOGGER.id);
+          q && drawMark(ctx, s.jogger.x + 16, NIGHT_JOGGER.y - adult - 4, "?", Math.round(adult * 0.42), t, q);
+        }
+        if (s.step === "backway" && s.vacuum) {
+          drawNightVacuum(ctx, s.vacuum);
+          drew.vacuum = { x: Math.round(s.vacuum.x), y: Math.round(s.vacuum.y), spin: s.vacuum.spin || 0, beeped: s.vacuum.beeped || 0 };
+        }
+        const aw = s.alarm;
+        aw && (aw.phase === "shout" || aw.phase === "run") && (aw.w.id === NIGHT_JOGGER.id || aw.w.id === NIGHT_VACUUM.id) && drawMark(ctx, aw.w.x + 18, aw.w.y - adult * 1.05, "!", Math.round(adult * 0.6), t, null);
         s.pose === "stand" && e.drawSquatch(ctx, sq.x, sq.y, sqScale("passage"), { f: sq.f || 1, walk: e.walkPhase() });
       }
       // the crayon drawing on the hallway's wall, once lifted: its tags as decided (ME and MOPS, each with an arrow)
@@ -2888,6 +2989,13 @@ export function createEvening(bridge) {
       for (const p of (s.guests || []).filter((f) => f.x < 940 && f.wait <= 0)) {
         const q = (s.alarm && s.alarm.w.id === p.id ? s.alarm.w : s.people && s.people[p.id]) || p;
         out.push(feet(q.x, q.y));
+      }
+      // the vending machine and the snacker, on the night walk through the hall
+      if (s.step === SNACKER.step) {
+        const m = SNACKER.machine;
+        out.push({ x0: m.x, x1: m.x + m.w, y0: m.y + m.h - 26, y1: m.y + m.h + 6 });
+        const at = s.alarm && s.alarm.w.id === SNACKER.id ? s.alarm.w : { x: SNACKER.x, y: SNACKER.y };
+        out.push(feet(at.x, at.y));
       }
       return out;
     },

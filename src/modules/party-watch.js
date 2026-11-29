@@ -52,6 +52,8 @@ export const CONE_NEAR = 60;
  * keeps the nearness rule; everyone else the nearness rule (coneShow: whole within 40, gone past 120).
  */
 export function coneShowFor(c, edge, all, tucked) {
+  // A night obstacle marks its cone nearOnly: it shows only by how near he is, even where every other cone is drawn whole.
+  if (c.nearOnly) return coneShow(edge);
   if (c.beam || c.guard) return 1;
   if (c.teach || all) return 1;
   if (tucked && !(c.robot || c.who === "robot")) return 0;
