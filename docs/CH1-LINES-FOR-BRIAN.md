@@ -28,7 +28,7 @@
 | 661–690 | ## Round 9, Group B: pickup day and the vent room (Brian 2026-11-28, Snack Quest Chat) |
 | 691–725 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
 | 726–758 | ## Round 9 line review: the changes you approved (Brian 2026-11-28, Snack Quest Chat: "All as suggested") |
-| 759–769 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
+| 759–774 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
 <!-- /section-index -->
 # Chapter 1 lines for Brian
 
@@ -766,3 +766,8 @@ Kept as is (you agreed): "Dog Zylan", "PROCEED.", "You're gumbling! (goat mumbli
 | Escape, the vent desk: the pink page's button | button | TAKE · pink page (was "TAKE · pink slip") | approved | Brian 2026-11-28, as above |
 | Escape, the bay: Mops comes out with the page in his mouth | button | GRAB · pink page (was "GRAB · pink slip") | approved | Brian 2026-11-28, as above |
 | Escape, the bay: the goal chip with GRAB · pink page | chip | Squatch: grab the pink page (was "Squatch: grab the pink slip") | pending, needs your yes | combine fix 5: the chip names what the button names; the spoken story lines keep "pink slip" |
+| Pickup morning, the switch to Mops after "Safe." | switch | Mops wipes the fur out of the crate. | removed | Brian 2026-11-28: "B remove" (the shed fur) and "A" (cut the wipe step too) |
+| Pickup morning, the wipe's goal chip | chip | Mops: wipe the fur out of the crate | removed | as above |
+| Pickup morning, the wipe's button | button | MOP · crate | removed | as above |
+| Pickup morning, the switch to Mops after "Safe." | switch | Mops eats the STAY IN HERE poster. | pending, needs your yes | combine fix 6: the switch card's reason now that the next step is the poster (the chip's own words) |
+| Pickup morning, the switch back to Squatch after the poster | switch | The poster is gone. Squatch packs. (was "The crate is clean. Squatch packs.") | pending, needs your yes | combine fix 6: with no wipe, nothing cleaned the crate |

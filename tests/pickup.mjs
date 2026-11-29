@@ -3,7 +3,7 @@
  * plays: NEXT on every bubble and card, and at each step the player controls, the walker stands on the step's spot and
  * presses its button. Checked as the player meets them:
  *   53: the note on the pillow (READ · note), its close-up; OPEN · box and the pink corner, PACK · note covers it; the
- *       switch to Mops; the four tufts wiped by walking (the next one outlined); EAT · poster (a pale square where the
+ *       switch to Mops, straight to the poster (combine fix 6: no shed fur on the crate, no wipe step); EAT · poster (a pale square where the
  *       STAY IN HERE poster hung); PACK · box, PACK · bucket, four things off the walls (pale squares); the PA;
  *       PUT ON · label (FOR PICKUP.); GET IN · crate and Mops's hair laid over him on purpose; the push as Mops through
  *       the hall (the guests' "Hi, Mops!") and the hallway (the robot reads the label) to the mail room;
@@ -114,16 +114,15 @@ const run = await page.evaluate(
     ss.drawFrame();
     out.cu.box = d().drew.box;
     play("packnote");
-    nextAll("mop");
-    out.mopDriving = d().driving;
-    for (let k = 0; k < 4; k++) {
+    out.stepsSeen = [];
+    for (let i = 0; i < 400; i++) {
+      out.stepsSeen[out.stepsSeen.length - 1] !== S().step && out.stepsSeen.push(S().step);
       ss.drawFrame();
-      k === 0 && (out.marks.tuft = d().drew.next);
-      play("mop");
-      // (each wipe plays for about 0.8 s before the next: round 9, fix 66)
-      for (let j = 0; j < 20; j++) tick();
+      out.furSeen = (out.furSeen || 0) + (d().drew.tuftsShown || 0);
+      if (nextAll("poster", 1)) break;
     }
-    out.tufts = S().tufts;
+    out.stepsSeen[out.stepsSeen.length - 1] !== S().step && out.stepsSeen.push(S().step);
+    out.mopDriving = d().driving;
     out.hairCu = S().cu;
     ss.drawFrame();
     out.poster0 = { step: S().step, driving: d().driving, chip: n.ch1Chip, mark: d().drew.next, poster: d().drew.poster };
@@ -283,16 +282,16 @@ const run = await page.evaluate(
   { L: PICKUP_LINES },
 );
 const W = Object.fromEntries(PICKUP_LINES.map((l) => [l.id, l.text]));
-const B_TUFTS = (await import(M("pickup-place.js"))).PK_HOME.tufts;
+const B_HOME = (await import(M("pickup-place.js"))).PK_HOME;
 const out_ok = (r) => r.spill0.driving === "mops" && r.spill0.step === "spill" && r.spill0.chip === W["chip-spill"] && !r.spill0.bucketOff && r.spill1.bucketOff && r.order.join() === "pk-bucket,pk-spill,pk-knock" && r.acts.indexOf("WALK · pk-bucket") < r.acts.indexOf("SPILL · bucket") && r.acts.indexOf("SPILL · bucket") < r.acts.indexOf("KNOCK · crate");
 g.check("53 (fix 61): he wakes under the blanket (all of it over him), it slides off as he sits up; the two small framed drawings that came from nowhere are gone", run.wake.filter((c) => c != null)[0] === 1 && run.wake.some((c) => c > 0 && c < 1) && !readFileSync(M("pickup-art.js"), "utf8").includes("drawKidDrawing"), run.wake);
-g.check("53 (fix 65): his shed fur lies on the mattress where he slept (shown once the blanket is off him, not before), not stuck on the crate's side; the snack bag shows what is in it", run.tuftsAtWake[0] === 0 && run.tuftsAtNote === 4 && B_TUFTS.every((q) => q.y < 430) && /what is in it, poking out of the top/.test(readFileSync(M("pickup-art.js"), "utf8")), { wake: run.tuftsAtWake, note: run.tuftsAtNote });
+g.check("combine fix 6 (Brian 2026-11-28, \"B remove\"): no shed fur drawn on the crate, at waking, at the note or on the way to the poster (its drawing and places are gone); the snack bag shows what is in it", run.tuftsAtWake[0] === 0 && run.tuftsAtNote === 0 && !run.furSeen && !B_HOME.tufts && !/drawPkTuft/.test(readFileSync(M("pickup-art.js"), "utf8") + readFileSync(M("pickup.js"), "utf8")) && /what is in it, poking out of the top/.test(readFileSync(M("pickup-art.js"), "utf8")), { wake: run.tuftsAtWake, note: run.tuftsAtNote, fur: run.furSeen });
 g.check("53: home in the morning, the note's outline, READ · note", run.note0.room === "closet" && run.note0.chip === W["chip-note"] && run.note0.mark && run.acts[0] === "READ · note", run.note0);
 g.check("53 (fix 64): the note close-up shows the Guardian note, signed, with nothing over its words (no hoof and pencil left over the signature)", run.cu.note && run.cu.note.signed && run.cu.note.hoof === false, run.cu.note);
 g.check("53: \"They know!\" and \"They're not mad.\"", run.said.includes(W["sq-know"]) && run.said.includes(W["sq-not-mad"]));
 g.check("53: the box close-up shows the pink corner, then PACK · note", run.cu.box && run.cu.box.pinkShows && run.acts.includes("PACK · note"), run.cu.box);
 g.check("53: \"Safe.\", then the player is Mops (fix 73: no \"The scanner stops fur.\" / \"It lets hair through.\")", run.said.includes(W["sq-safe"]) && !run.said.includes(W["mops-scanner"]) && !run.said.includes(W["mops-hair-ok"]) && run.mopDriving === "mops");
-g.check("53: the four tufts are wiped by walking (the next one is the walk spot); no stray hair close-up", run.tufts.every(Boolean) && run.marks.tuft === "pk-tuft" && run.hairCu === "", { tufts: run.tufts, mark: run.marks.tuft, cu: run.hairCu });
+g.check("combine fix 6 (Brian 2026-11-28, \"A\"): after the note goes in the box, the switch to Mops goes straight to the poster step: no wipe step, no MOP · crate, its lines marked removed", !run.stepsSeen.includes("mop") && run.stepsSeen[run.stepsSeen.length - 1] === "poster" && !run.acts.some((a) => /pk-tuft|MOP · crate/.test(a)) && !/PICKUP_STEPS = Object\.freeze\(\[[^\]]*"mop"/.test(readFileSync(M("pickup.js"), "utf8")) && ["switch-mop", "chip-mop", "button-mop"].every((id) => PICKUP_LINES.find((l) => l.id === id).status === "removed") && run.hairCu === "", { steps: run.stepsSeen, cu: run.hairCu });
 g.check("53 (r6 2:21): as Mops, EAT · poster on the outlined STAY IN HERE poster; his line, Squatch's, \"Tastes like a rule.\"; a pale square where it hung", run.poster0.step === "poster" && run.poster0.driving === "mops" && run.poster0.chip === W["chip-poster"] && run.poster0.mark === "pk-poster" && run.poster0.poster === true && run.acts.includes("EAT · poster") && [W["mops-dont-need"], W["sq-you-ate"], W["mops-delicious"]].every((w) => run.said.includes(w)) && run.posterGone, run.poster0);
 g.check("53 (fix 73): no hair over the crate: Mops does not lay his beard hair over him, no \"So today you're a pile of hair.\"", !run.pile && !run.pileDrawn && !run.said.includes(W["mops-pile"]) && run.said.includes(W["mops-in"]), { pile: run.pile, drawn: run.pileDrawn });
 g.check("53 (fix 69): PACK · box, PACK · bucket, PACK · snacks, PUT ON · label, GET IN · crate; the things on the walls stay up (no TAKE)", ["PACK · box", "PACK · bucket", "PACK · snacks", "PUT ON · label", "GET IN · crate"].every((a) => run.acts.includes(a)) && !run.acts.some((a) => a.startsWith("TAKE")) && run.wallsLeft.join() === "chart,brochure" && !run.said.includes(W["sq-empty"]), run.acts);
