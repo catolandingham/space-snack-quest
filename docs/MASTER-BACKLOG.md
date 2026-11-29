@@ -4,18 +4,18 @@
 | Lines | Heading |
 | --- | --- |
 | 20–26 | # Master backlog |
-| 27–275 | ## Where main is (Chapter 1 redesign) |
-| 276–290 | ## Register |
-| 291–312 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 313–333 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 334–346 | ## Phase 2 (plan section 4, T13 to T18) |
-| 347–369 | ## Phase 1 (plan section 3, T5 to T12) |
-| 370–383 | ## SS40–SS44 |
-| 384–401 | ## Story rows |
-| 402–420 | ## Reset section |
-| 421–431 | ## Still open |
-| 432–435 | ## Chapter 1 replot, recorded and not built |
-| 436–603 | ## Changelog |
+| 27–277 | ## Where main is (Chapter 1 redesign) |
+| 278–292 | ## Register |
+| 293–314 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 315–335 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 336–348 | ## Phase 2 (plan section 4, T13 to T18) |
+| 349–371 | ## Phase 1 (plan section 3, T5 to T12) |
+| 372–385 | ## SS40–SS44 |
+| 386–403 | ## Story rows |
+| 404–422 | ## Reset section |
+| 423–433 | ## Still open |
+| 434–437 | ## Chapter 1 replot, recorded and not built |
+| 438–605 | ## Changelog |
 <!-- /section-index -->
 # Master backlog
 
@@ -25,6 +25,8 @@
 **[`DECISIONS.md`](DECISIONS.md) is the single source of truth for decisions.** If this page disagrees with it, `DECISIONS.md` wins. Where things stand is [`STATE.md`](STATE.md). Open asks are [`OPEN-ASKS.md`](OPEN-ASKS.md).
 
 ## Where main is (Chapter 1 redesign)
+
+2026-11-29 (36b's room check, branch `fix/room-physics-36b`, draft, not merged). The party hall's cleaning robots mop on the game's clock. `tests/room-physics.mjs` part 3 waited on the real clock, so a robot's place and facing at a turn changed between runs (one run ran out of taps, another blamed that facing). The check now starts 36b again and steps the game by a fixed amount. It still fails if Mops stands in the snack counter or in anyone. The game was not changed. Docs match main: yes. Not yet played by a person.
 
 2026-11-29 (office v3 and hall v3 on, branch `art/v3-on` into main): Brian said "Yes to office and hall v3". Both pictures are locked as new versions (`docs/locked-rooms/*-v3.png`, manifest, README rows; v2 kept as history) and used for everyone with no URL switch; in the office HIDE · desk rolls him into the knee-hole, and the "roll up where he stands" goal words are gone. Suites updated to the approved behaviour (`office-hide`, `hall-v3`, `locked-art`, `locked-rooms`, `escape`, `ch1-kid-play`). Docs match main: yes. Not yet played by a person.
 

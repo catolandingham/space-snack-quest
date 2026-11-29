@@ -8,7 +8,13 @@
  *   1. the model itself (node): a walk round a box, out of a box first, a place in a box written down;
  *   2. the push (pickup:push): Mops pushes his crate home to the mail room, shoved first into the snack counter: the
  *      crate never touches a solid, the counter stops it, and it arrives;
- *   3. 36b (bay:hall): Squatch walks along the counter's front; Mops follows him and never stands in the counter;
+ *   3. 36b (bay:hall): Squatch walks along the counter's front; Mops follows him and never stands in the counter or in anyone.
+ *      The cleaning robots mop on the game's own clock. Left on the real clock, they have already moved for however
+ *      long the page took to open, and each tap waited on the real clock too, so where a robot was and which way it
+ *      faced when Squatch crossed its lane (and when one turned at a lane's end, or rolled out) changed from run to
+ *      run: one run used up its taps while a bubble or the alarm held control ("6 taps in 40 s"), another blamed a
+ *      robot's facing at that turn. This part starts 36b again, so the robots begin where the beat places them, and
+ *      then advances the game by a fixed step. The taps and the check are the same.
  *   4. night one's alarm (evening:143, POST · mailbox wakes the robots, then he stands in the night robot's look): it
  *      runs to the FUR alarm round the walkway, the
  *      plant and the bin, never through them;
@@ -184,25 +190,64 @@ const now = (page) => page.evaluate(() => ({ v: window.SSQ.physicsNow(), log: wi
       [760, 560],
       [700, 590],
       [772, 584],
-    ],
-    viol = [];
-  let i = 0,
-    last = 0;
-  const end = Date.now() + 40000;
-  while (Date.now() < end && i <= pts.length + 2) {
-    const s = await page.evaluate(() => ({ ctrl: !!window.__ss.op.ctrl, cur: window.__ss.op.cur ? window.__ss.op.cur.k : "", v: window.SSQ.physicsNow() }));
-    viol.push(...s.v);
-    if (s.cur === "bub") {
-      await press(page);
-      await sleep(250);
-      continue;
+    ];
+  // One fixed step of the game's clock (the same 0.05 the other suites tick by). A tap every 1.2 s of that clock,
+  // which is how far apart the taps were on the real clock. Everything sampled here happens after 36b is started
+  // again, so a robot's place does not depend on how long the browser spent opening the page.
+  const run = await page.evaluate((pts) => {
+    const ss = window.__ss,
+      n = ss.op,
+      DT = 0.05,
+      TAP = 1.2;
+    const dismiss = () => {
+      if (n.cur && n.cur.k === "bub") return ((n.bt = 1), ss.opTap(), true);
+      return false;
+    };
+    n.q = [];
+    n.cur = null;
+    n.walkTo = null;
+    window.SSQ.beat("ch1-bay").jump("hall");
+    window.SSQ.clearPhysicsLog();
+    const viol = [];
+    let violN = 0;
+    const sample = () => {
+      for (const v of window.SSQ.physicsNow()) (violN++, viol.length < 4 && viol.push(v));
+    };
+    let guard = 0;
+    while (guard++ < 80 && !(n.ctrl && !n.cur && n.ch1Bay && n.ch1Bay.step === "hall")) (dismiss(), ss.tick(DT), sample());
+    let taps = 0,
+      since = TAP,
+      t = 0;
+    while (t < 30 && (taps <= pts.length + 2 || since < 3)) {
+      if (!dismiss() && n.ctrl && !n.cur && since >= TAP && taps <= pts.length + 2) {
+        const p = pts[Math.min(taps, pts.length - 1)];
+        ss.tapAt(p[0], p[1], false);
+        taps++;
+        since = 0;
+      }
+      ss.tick(DT);
+      sample();
+      since += DT;
+      t += DT;
     }
-    if (s.ctrl && Date.now() - last > 1200) ((last = Date.now()), await tapAt(page, ...pts[Math.min(i++, pts.length - 1)]));
-    await sleep(110);
-  }
-  const p = await now(page);
-  check("36b: Mops following Squatch along the snack counter never stands in it (or in anyone)", viol.length === 0 && i > pts.length, { viol: viol.slice(0, 4), taps: i });
-  check("36b: no move went through a solid", p.log.length === 0, p.log.slice(0, 4));
+    const b = n.ch1Bay,
+      ev = n.ch1Evening;
+    return {
+      viol,
+      violN,
+      taps,
+      log: window.SSQ.physicsLog().slice(0, 4),
+      ready: guard <= 80 && !!(n.ctrl || taps),
+      step: b && b.step,
+      alarm: !!(b && b.alarm),
+      evening: ev && ev.step,
+      sq: { x: Math.round(n.sq.x), y: Math.round(n.sq.y) },
+      mo: { x: Math.round(n.mo.x), y: Math.round(n.mo.y) },
+      robots: b && b.hall ? b.hall.robots.map((r) => ({ id: r.id, x: Math.round(r.x), y: Math.round(r.y), f: r.f, dir: r.dir })) : [],
+    };
+  }, pts);
+  check("36b: Mops following Squatch along the snack counter never stands in it (or in anyone)", run.violN === 0 && run.taps > pts.length, { viol: run.viol, taps: run.taps, step: run.step, alarm: run.alarm, evening: run.evening, sq: run.sq, mo: run.mo, robots: run.robots });
+  check("36b: no move went through a solid", run.log.length === 0, run.log);
   check("36b: no page errors", errors.length === 0, errors);
   await page.close();
 }
