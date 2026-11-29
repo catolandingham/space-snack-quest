@@ -190,7 +190,8 @@ export function drawCones(ctx, cones, sq, hidden, all, note, fooled = false) {
       dy = c.oy + ((c.draw && c.draw.dy) || 0),
       edge = coneEdge(c, sq),
       inside = !hidden && edge <= 0,
-      show = all || c.always ? 1 : coneShow(edge);
+      // nearOnly: a late-night obstacle's cone (fix 50). It fades with distance even when the room draws every other cone.
+      show = c.nearOnly ? coneShow(edge) : all || c.always ? 1 : coneShow(edge);
     out.push({ ...c, edge, inside, show });
     if (!(show > 0)) continue;
     // Only a cone on screen is told to the tests (what a kid can see): the numbers it is drawn from.
