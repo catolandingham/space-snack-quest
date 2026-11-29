@@ -216,6 +216,8 @@ const run = await page.evaluate(
       n.sq.x = O.x;
       n.sq.y = O.y;
       const got = [press()];
+      // LOOK · screens opens the feeds; the two lines play once they close (Escape, the same as the ✕)
+      id === "screens" && window.dispatchEvent(new KeyboardEvent("keydown", { code: "Escape", key: "Escape", bubbles: true, cancelable: true }));
       got.push(...said());
       until(() => S().step === "computer" && n.ctrl, 5);
       return got;
