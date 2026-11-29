@@ -1122,7 +1122,7 @@ export function createPickup(bridge) {
     r.mark = "?";
     L().talker = 0;
     go("seen58");
-    e.queue([...sayP("robot", "bot-two-goats"), e.run(() => (go("botbleat"), control("chip-scanner")))]);
+    e.queue([...sayP("robot", "bot-two-goats"), e.run(() => (go("botbleat"), control("chip-bleat-robot")))]);
   }
   function bleatRobot() {
     const e = E();
@@ -1173,7 +1173,7 @@ export function createPickup(bridge) {
     e.queue([
       ...bridgeWalk("sq", [PK_BAY.rampFoot]),
       e.until((dt) => (L().scanSq = Math.min(1, L().scanSq + (dt || 0) / PK_PACE.scanDown)) >= 1),
-      e.run(() => (sfx("slip"), go("peel", { cu: "", pressed: false, peelT: 0 }), control("chip-board"))),
+      e.run(() => (sfx("slip"), go("peel", { cu: "", pressed: false, peelT: 0 }), control("chip-press-beard"))),
     ]);
   }
   function pressPeel() {
@@ -1308,7 +1308,7 @@ export function createPickup(bridge) {
     sfx("open");
     L().box.where = "open";
     go("bite", { cu: "bite", bitten: false });
-    control("chip-hold");
+    control("chip-bite"); // (fixer 2 (g): the chip names the step, BITE · cake)
   }
   function biteCake() {
     const e = E();
@@ -2176,7 +2176,7 @@ export function createPickup(bridge) {
       Object.assign(L(), { crate: "ship" });
       toHold();
       if (step !== "cake") (L().box.where = "open");
-      if (step === "bite") return (go("bite", { cu: "bite", bitten: false }), control("chip-hold"));
+      if (step === "bite") return (go("bite", { cu: "bite", bitten: false }), control("chip-bite"));
       if (step === "hide") return (go("hide"), control("chip-hide-crate"));
       if (step === "crewbleat") {
         e.set("sqPose", "hidden");
@@ -2258,7 +2258,7 @@ export function createPickup(bridge) {
     l.trail = freshTrail();
     step === "botbleat" && (l.bots[0].mark = "?");
     go(step, step === "peel" ? { cu: "", pressed: false, peelT: 0 } : {});
-    control({ pickbox: "chip-box58", toscan: "chip-scanner", botbleat: "chip-scanner", goship: "chip-go-ship", board: "chip-board", peel: "chip-board", ramp: "chip-ramp" }[step]);
+    control({ pickbox: "chip-box58", toscan: "chip-scanner", botbleat: "chip-bleat-robot", goship: "chip-go-ship", board: "chip-board", peel: "chip-press-beard", ramp: "chip-ramp" }[step]);
   }
 
   return {

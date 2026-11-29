@@ -229,6 +229,9 @@ pkLine("mops-good-wall", "mops", "Good wall.", "removed", "Brian 2026-11-28, rou
     pkPend("isfred-ship", "official", "Get me that ship.", 60, "NEW", 4),
     // ---- 61: the call to the ship ----
     pkNew("chip-hold", "chip", "Squatch: open this week's box", 61),
+    pkLine("chip-bleat-robot", "chip", "Squatch: bleat at the robot", "pending", "fixer 2 (g), 2026-11-28 (outside play check 2: the chip lagged the button): the chip names the step the big button does, new, needs Brian's yes"),
+    pkLine("chip-press-beard", "chip", "Squatch: press the beard back on", "pending", "fixer 2 (g), 2026-11-28 (outside play check 2: the chip lagged the button): the chip names the step the big button does, new, needs Brian's yes"),
+    pkLine("chip-bite", "chip", "Squatch: bite the cake", "pending", "fixer 2 (g), 2026-11-28 (outside play check 2: the chip lagged the button): the chip names the step the big button does, new, needs Brian's yes"),
     pkPend("button-open-cake", "button", "OPEN · box", 61, "the button the pass names"),
     pkPend("button-bite", "button", "BITE · cake", 61, "the button the pass names"),
     pkLine("sq-no-fizz", "sq", "No fizz.", "pending", PK_SP(61, "KEEP: his line from 39b and 51")),
