@@ -185,7 +185,7 @@ async function playToSong(run, opts = {}) {
   const bad = { auto: [], next: [], cue: [], sway: [], face: [] };
   const alone = [];
   let s = await run.st();
-  for (let i = 0; i < 80 && !(s.ctrl && s.chip); i++) {
+  for (let i = 0; i < 200 && !(s.ctrl && s.chip); i++) {
     if (s.moPose === "sway") bad.sway.push(s.text || s.k);
     if (s.k === "cutaway" && s.auto) {
       seen.push(s);
@@ -205,6 +205,14 @@ async function playToSong(run, opts = {}) {
       // opts.at may tap on its own (it returns true then).
       if (!(opts.at && (await opts.at(s, run)))) await run.tapAt(480, 330);
       await sleep(450);
+    } else if (s.beat && s.beat.step === "bop") {
+      // (the sing-along, 2026-11-29: Squatch walks over and they bop until about 2 s before the first lyric; nothing
+      // to tap, so the clock is run on)
+      if (s.moPose === "sway") bad.sway.push("bop");
+      await run.page.evaluate(() => {
+        for (let i = 0; i < 10; i++) window.__ss.tick(0.05);
+      });
+      await sleep(30);
     } else await sleep(200);
     s = await run.st();
   }
@@ -491,7 +499,8 @@ await sleep(500);
 const sung = [];
 let atSing = null,
   walk = null;
-for (let i = 0; i < 40; i++) {
+// (the sing-along, 2026-11-29: after Mops's answer, the cutaway plays by itself and they dance till the chorus is over)
+for (let i = 0; i < 160; i++) {
   s = await A.st();
   if (s.moPose === "sway") A1.bad.sway.push(s.text);
   if (s.k === "bub" && sung[sung.length - 1] !== s.text) {
@@ -626,7 +635,7 @@ g.check("no page errors (sing run)", A.errors.length === 0, A.errors);
     const ss = window.__ss,
       n = ss.op;
     (ss.spotsNow() || []).find((x) => x.id === "sing").f();
-    for (let i = 0; i < 400 && !(n.ch1Morning && n.ch1Morning.step === "leave"); i++) (n.cur && n.cur.k === "bub" && ((n.bt = 1), ss.opTap()), ss.tick(0.05));
+    for (let i = 0; i < 1500 && !(n.ch1Morning && n.ch1Morning.step === "leave"); i++) (n.cur && n.cur.k === "bub" && ((n.bt = 1), ss.opTap()), ss.tick(0.05));
   });
   const w = await holdRestart(C.page);
   g.check("↺ while Mops walks out does not put the song step back", w.step !== "song" && w.chip !== L["chip-sing"].text, w);

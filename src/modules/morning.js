@@ -144,7 +144,6 @@ export function createMorning(bridge) {
       at = nextLyric(songNow());
     e.set("ctrl", false);
     e.set("act", null);
-    e.set("ch1Chip", "");
     e.still("sq");
     faceEachOther();
     step("sing", { notes: true, lyric: at, early: at != null && at < SING_TIMES.sung[2], spot: m.spot || { x: e.pos("sq").x, y: e.pos("sq").y }, moSpot: m.moSpot || { x: e.pos("mops").x, y: e.pos("mops").y } });

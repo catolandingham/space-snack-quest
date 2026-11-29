@@ -174,7 +174,7 @@ export async function toMorningSong(page) {
   return page.evaluate(async () => {
     const ss = window.__ss,
       n = ss.op,
-      until = performance.now() + 15000;
+      until = performance.now() + 45000; // (the sing-along waits for the song to near its first lyric, about 20 s in)
     for (let i = 0; i < 2000 && !(n.ctrl && n.ch1Morning && n.ch1Morning.step === "song"); i++) {
       if (n.cur && ["card", "bub", "wait", "cutaway"].includes(n.cur.k)) ((n.bt = 1), ss.opTap());
       ss.tick(0.05);

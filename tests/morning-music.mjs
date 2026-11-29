@@ -74,7 +74,7 @@ async function open(soundFirst, query = "?ch=1") {
 }
 
 // Taps through the morning until `stop(state)` is true; returns the state.
-async function tapUntil(r, stop, max = 60) {
+async function tapUntil(r, stop, max = 160) {
   let s = await r.st();
   for (let i = 0; i < max && !stop(s); i++) {
     if (["card", "bub", "wait", "cutaway"].includes(s.k)) await r.tap();
@@ -190,6 +190,7 @@ const waitFor = async (r, ok, ms = 8000) => {
   s = await waitFor(r, (s) => s.warmPaused !== false, 3000);
   g.check("Joe's theme is quiet while the recording plays", s.warmCue === "" && s.warmPaused !== false && s.m.playing, { warmCue: s.warmCue, warmPaused: s.warmPaused });
   s = await tapUntil(r, (s) => s.ctrl && !!s.chip);
+  await sleep(400); // (the button takes its SING ALONG word on the next frames)
   // Sing.
   const btn = await r.page.evaluate(() => {
     const b = document.querySelector('[role="button"]').getBoundingClientRect();
@@ -197,7 +198,7 @@ const waitFor = async (r, ok, ms = 8000) => {
   });
   const osc0 = (await r.st()).mm.osc;
   await r.page.touchscreen.tap(btn[0], btn[1]);
-  s = await waitFor(r, (s) => s.k === "bub" && s.style === "song", 4000);
+  s = await waitFor(r, (s) => s.k === "bub" && s.style === "song", 8000); // (it waits for its lyric in the recording)
   await sleep(500);
   s = await r.st();
   g.check("the recording dips under Squatch's sung line", s.m.target < 0.5 && s.m.playing, s.m);
@@ -207,7 +208,7 @@ const waitFor = async (r, ok, ms = 8000) => {
   s = await r.st();
   g.check("and comes back up after the singing", s.m.target >= s.m.background - 0.01 && s.m.target > 0.35, s.m);
   // Mops leaves; Squatch is home alone (src/modules/home-alone.js) until he does his homework.
-  s = await tapUntil(r, (s) => s.ctrl && /homework/.test(s.chip));
+  s = await tapUntil(r, (s) => s.ctrl && /homework/.test(s.chip), 200); // (the cutaway and their dance till the chorus ends come first)
   await sleep(1500);
   s = await r.st();
   g.check("it keeps playing while Squatch is home alone", /homework/.test(s.chip) && s.m.playing && s.m.owns, { chip: s.chip, m: s.m });

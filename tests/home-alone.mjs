@@ -233,6 +233,10 @@ const overHim = await page.evaluate(() => {
     return { px: ctx.getImageData(0, 0, cv.width, cv.height).data, ring: n.lastRing && n.lastRing.id };
   };
   const ctrl0 = n.ctrl;
+  // (the outline pulses, alpha 0.85 ± 0.15 with the game clock, bridge.drawGoalOutline: run the clock on to its
+  // brightest so the check does not depend on how long the morning took; the sing-along made it ~40 s longer)
+  const TAU = Math.PI * 2;
+  n.T += ((((Math.PI / 2 - (n.T + 0.02) * 4) % TAU) + TAU) % TAU) / 4;
   const lit = grab(459, ctrl0),
     him = grab(459, false),
     away = grab(-400, false);
@@ -497,7 +501,7 @@ g.check("no page errors", errors.length === 0, errors);
       n = ss.op;
     for (let i = 0; i < 2000 && !(n.ctrl && n.ch1Morning && n.ch1Morning.step === "song"); i++) (n.cur && ((n.bt = 1), ss.opTap()), ss.tick(0.05));
     (ss.spotsNow() || []).find((x) => x.id === "sing").f();
-    for (let i = 0; i < 400 && !(n.ch1Morning && n.ch1Morning.step === "leave"); i++) (n.cur && ((n.bt = 1), ss.opTap()), ss.tick(0.05));
+    for (let i = 0; i < 1500 && !(n.ch1Morning && n.ch1Morning.step === "leave"); i++) (n.cur && ((n.bt = 1), ss.opTap()), ss.tick(0.05));
     for (let i = 0; i < 10; i++) ss.tick(0.05);
   });
   await hold();
