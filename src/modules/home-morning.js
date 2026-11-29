@@ -249,6 +249,8 @@ export function createHomeMorning(bridge) {
       e.run(() => (go("pa"), sound.morning("dingDong"))),
       e.until((dt) => (H().t += dt || 0) >= HOME_MORNING_PACE.dingWait),
       e.say("speaker", morningWords("pa-morning")),
+      e.say("speaker", morningWords("pa-morning-2")),
+      e.say("speaker", morningWords("pa-morning-3")),
       // the PA is over: the music comes from the speaker, and Mops wakes
       e.run(() => (H().music = true, H().musicAt = e.time(), go("mopsUp"))),
       e.until(mopsUp),

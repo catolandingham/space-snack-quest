@@ -545,6 +545,7 @@ export function createBedtimeStory(bridge) {
         // why Mops kept him (story pass 28-52, E4, proposed; every line pending)
         ...ONE_OF_A_KIND.map((id) => e.say("mops", bedLine(id))),
         e.say("mops", bedLine("mops-moon-pie")),
+        e.say("mops", bedLine("mops-moon-pie-2")),
         // the last cake (E4, the snack thread (docs: the crate-kind thread)): Squatch asks; three pictures; "The Guardians will."; one heart
         e.say("sq", bedLine("sq-last-cake")),
         e.run(() => phase("lastcake")),

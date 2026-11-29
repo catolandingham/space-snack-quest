@@ -27,6 +27,8 @@ import { TV } from "./party-after-alarm.js";
 import { PHOTO_ROW, tripodOut, bandPosing, photoOpen } from "./party-photo.js";
 import { congaTail, congaBox } from "./party-toys.js";
 import { highlightBox } from "./outline.js";
+import { drawCrayonThought } from "./home-morning-art.js";
+import { partyLine } from "./party-lines.js";
 import { bounceHop, bumpMark, drawBump } from "./party-hallway.js";
 import { OCT, octTired } from "./party-octopus.js";
 import { drawOctopusEscaped } from "./party-octopus-escape.js";
@@ -433,6 +435,10 @@ export function createView(h) {
     }
     // after the cleanup: what Mops found, held up; the Polaroid by Squatch's bed; one heart after a fib
     p.scene === "P9b" && drawCleanHome(ctx, e, p, t);
+    // While he asks "And why can't the Guardians and I be together?", his crayon drawing of the Guardians shows in a
+    // thought bubble over his head (the line review, Brian 2026-11-28: "All as suggested"; the smooth oval of fix 44).
+    const now = e.current();
+    guardThought = now && now.k === "bub" && now.who === "sq" && now.text === partyLine("sq-why-guardians") ? drawCrayonThought(ctx, { x: s.x, y: s.y - 48.5 * sk }, 1) : null;
     outline(p, "closet");
   }
   // How tall the guard is drawn in the home room.
@@ -446,5 +452,7 @@ export function createView(h) {
   }
   // what the snack close-up drew last (tests: where his sleeve ran, which view of the bartender)
   let snackDrawn = null;
-  return { view, eyesAt, drawRoom, draw, furShows, homeGuardHeight, flyerAt, snackDrawn: () => snackDrawn };
+  // the Guardians thought drawn last frame (its cloud's box keeps his bubble clear of it; tests)
+  let guardThought = null;
+  return { view, eyesAt, drawRoom, draw, furShows, homeGuardHeight, flyerAt, snackDrawn: () => snackDrawn, guardThought: () => guardThought };
 }

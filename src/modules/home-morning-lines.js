@@ -17,7 +17,9 @@ const DAY2 = "src/game/14-ch1-day2.js before this change";
 
 export const HOME_MORNING_LINES = Object.freeze(
   [
-    { id: "pa-morning", who: "speaker", text: "Good morning, Stormtop! Ganitor Mops to the party hall. The new robot janitors arrive today!", status: "suggested", source: "Brian 2026-11-26 answers (#41, the morning PA): built with this line marked suggested; it keeps his approved \"Ganitor Mops to the party hall.\" (Ganitor B) inside it and announces the robot janitors" },
+    { id: "pa-morning", who: "speaker", text: "Good morning, Stormtop!", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review): the morning PA as three bubbles, same words" },
+    { id: "pa-morning-2", who: "speaker", text: "Ganitor Mops to the party hall.", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review): the PA's second bubble" },
+    { id: "pa-morning-3", who: "speaker", text: "The new robot janitors arrive today!", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review): the PA's third bubble" },
     { id: "chip-gift", who: "chip", text: "Squatch: pick up the gift", status: "in-game", source: DAY2 },
     { id: "button-rocket", who: "button", text: "PICK UP · rocket", status: "approved", source: "Brian 2026-11-26 (chat answers); the game said TAKE · gift" },
     { id: "sq-guardians", who: "sq", text: "The Guardians came! They always come when I'm scared.", status: "in-game", source: DAY2 + "; walkthrough beat 22, pending (from the original story outline)" },

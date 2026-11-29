@@ -774,6 +774,7 @@ export function createLoadingBay(bridge) {
         e.until((dt) => along(robot(0), pastMops(BAY_SPOTS.robotToMops), P.robot, dt)),
         e.run(() => ((robot(0).f = -1), e.face("mops", 1))),
         say("robot-copies"),
+        say("robot-copies-2"),
         say("mops-take"),
       ];
     },

@@ -930,7 +930,6 @@ export function createEvening(bridge) {
       e.say("mops", eveningWords("mops-guardians-different")),
       e.run(() => e.face("mops", S().glanceF)),
       e.say("mops", eveningWords("mops-one-kind")),
-      e.say("mops", eveningWords("mops-know")),
       e.say("mops", eveningWords("mops-manager")),
       e.say("mops", eveningWords("mops-need-me")),
       e.say("sq", eveningWords("sq-replace")),
