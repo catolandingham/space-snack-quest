@@ -65,6 +65,65 @@ g.check("60: the tape screen drawn", !!tape.drew.tape, tape.step);
 const crew = await at("crewbleat", "");
 g.check("61: the crew member drawn in the hold", !!crew.drew.crew && crew.drew.place === "hold", crew.drew);
 g.check("56 on (round 9, fix 78a): at home Mops's snipped beard is drawn at the scale the room draws him (3, as evening.js), so it sits at his chin, not above it", /const moScale = \(room\) => \(room === "closet" \? sqScale\(room\) : sqScale\(room\) \* 1\.15\)/.test(src("pickup.js")) && /r === "closet" \? sqScale\("closet"\)/.test(src("evening.js")));
-const all = [pack, getin, held, climb, last, tape, crew].flatMap((r) => r.errors);
+// Round 9 fixes 78 and 79 (after the combine): from the snip on, every Mops is the short tuft (pickup-people-art.js
+// SNIP_CUT, a hand's width under his chin), never the long beard: the vent room at each step after the snip, after ↺
+// there, in the shiny panel's "Two goats.", on the tape's ramp, the HUD face and the switch card.
+const SNIP = "{ const r = window.SSQ.mopsBeardLook && window.SSQ.mopsBeardLook(); window.__snip = r; }";
+const tuftRuns = [];
+for (const step of ["horns", "jacket", "practice", "ventout"]) {
+  const r = await at(step, step === "practice" ? "L().mirrorOn = true; " + SNIP : SNIP);
+  const re = await at(step, "ss.op.ctrl = true; ss.sectionReset(); for (let i = 0; i < 6; i++) ss.tick(0.05);");
+  tuftRuns.push({ step, r, re });
+}
+const cutM = src("pickup-people-art.js").match(/export const SNIP_CUT = (-?[\d.]+);/);
+g.check(
+  "78 and 79: after the snip Mops keeps a short tuft at his chin (SNIP_CUT within 10 of his chin at -23), not two thirds of the long beard",
+  !!cutM && Number(cutM[1]) <= -13 && Number(cutM[1]) >= -18,
+  cutM && cutM[1],
+);
+g.check(
+  "78 and 79: at horns, jacket, practice and ventout (and after ↺ at each), the vent room leaves the long beard out and draws the tuft; the HUD face and switch card too",
+  tuftRuns.every(({ r, re }) => r.room === "duct" && r.ssLook && r.ssLook.noBeard === true && r.drew.snipMark === true && r.face === true && r.over === true && re.ssLook && re.ssLook.noBeard === true && re.drew.snipMark === true),
+  tuftRuns.map(({ step, r, re }) => ({ step, room: r.room, look: r.ssLook, snip: r.drew.snipMark, face: r.face, over: r.over, reSnip: re.drew.snipMark, reStep: re.step })),
+);
+const practice = tuftRuns.find((x) => x.step === "practice").r;
+g.check("78 and 79: in the shiny panel (\"Two goats.\") Mops shows the tuft, not the long beard", practice.drew.panel && practice.drew.panel.show === true && practice.drew.panel.mopsTuft === true, practice.drew.panel);
+g.check(
+  "78 and 79: the tape's ramp (after the snip) draws Mops without the long beard and with the tuft; the Mop-Off clip (before it) keeps the long beard",
+  /noBeard: true \}\), drawSnippedBeard\(ctx, p\.x, p\.y, moK, -1\)/.test(src("pickup-art.js")),
+);
+// Round 9 combine fix 2: at every moment of the dress-up the goal chip names the piece the big button puts on next
+// (before: "Squatch: put on the spare jacket" over PUT ON · beard). Opened at the step and after ↺, then pressed through.
+const dressRuns = [];
+for (const viaReset of [false, true]) {
+  const { page, errors } = await g.open("?beat=pickup:dress", PHONE);
+  await page.evaluate(() => window.__ss.lockedReady);
+  const r = await page.evaluate((viaReset) => {
+    const ss = window.__ss,
+      e = window.SSQ.engine(),
+      L = () => e.get("ch1Pickup");
+    for (let i = 0; i < 12; i++) ss.tick(0.05);
+    if (viaReset) (L().dress.on = { beard: "chin" }, ss.sectionReset(), (() => { for (let i = 0; i < 12; i++) ss.tick(0.05); })());
+    const seen = [];
+    for (let i = 0; i < 4 && L().step === "dress"; i++) {
+      ss.drawFrame();
+      const a = ss.offerNow();
+      if (!a || !a.f) break;
+      seen.push({ chip: e.get("ch1Chip"), button: a.verb + " · " + a.cap });
+      a.f();
+      for (let j = 0; j < 3; j++) ss.tick(0.05);
+    }
+    return { seen, stepAfter: L().step };
+  }, viaReset);
+  await page.close();
+  dressRuns.push({ ...r, errors });
+}
+const thingOf = (w) => (w.match(/(beard|horns|jacket)/) || [])[1];
+g.check(
+  "combine fix 2: at every dress-up step (and after ↺ there) the chip names the same thing as the big button: beard, then horns, then jacket",
+  dressRuns.every((r) => r.seen.length === 3 && r.seen.every((x) => /^Squatch: put on /.test(x.chip) && /^PUT ON · /.test(x.button) && thingOf(x.chip) === thingOf(x.button)) && r.seen.map((x) => thingOf(x.button)).join() === "beard,horns,jacket"),
+  dressRuns.map((r) => r.seen),
+);
+const all = [pack, getin, held, climb, last, tape, crew, ...dressRuns, ...tuftRuns.flatMap((x) => [x.r, x.re])].flatMap((r) => r.errors);
 g.check("no page errors", all.length === 0, all.slice(0, 3));
 await g.finish("pickup-final-art");

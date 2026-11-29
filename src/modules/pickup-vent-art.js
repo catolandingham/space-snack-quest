@@ -6,6 +6,7 @@
  * drawing here is NEW and waits for Brian's yes. No words, except "INFINITE NERF" on the blaster's side (Brian's own
  * words: "And it should say Infinite Nerf on the side").
  */
+import { drawSnippedBeard } from "./pickup-people-art.js";
 import { esRect, esPaint, ES_INK } from "./escape-art.js";
 
 const PV_TAU = Math.PI * 2;
@@ -231,7 +232,9 @@ export function drawShinyPanel(ctx, engine, b, show, mopsSnipped) {
       foot = b.y1 - 8,
       k = (b.y1 - b.y0) / 120;
     engine.drawSquatch(ctx, mid - 16 * k, foot, 1.0 * k, { f: 1, jacket: true, goatBeard: true, horns: true });
-    engine.drawMopsOn(ctx, mid + 20 * k, foot, 0.9 * k, { f: -1 });
+    // (round 9, fixes 78 and 79: once snipped, his short tuft, not the long beard, in the panel too)
+    engine.drawMopsOn(ctx, mid + 20 * k, foot, 0.9 * k, { f: -1, noBeard: !!mopsSnipped });
+    mopsSnipped && drawSnippedBeard(ctx, mid + 20 * k, foot, 0.9 * k, -1);
     ctx.fillStyle = "rgba(160,190,230,.25)";
     ctx.fillRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
     ctx.restore();
@@ -245,7 +248,7 @@ export function drawShinyPanel(ctx, engine, b, show, mopsSnipped) {
     ctx.stroke();
   }
   ctx.restore();
-  return { show: !!show, snipped: !!mopsSnipped };
+  return { show: !!show, snipped: !!mopsSnipped, mopsTuft: !!(show && engine && mopsSnipped) };
 }
 
 /**

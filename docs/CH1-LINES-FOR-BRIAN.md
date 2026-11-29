@@ -3,31 +3,32 @@
 
 | Lines | Heading |
 | --- | --- |
-| 32–38 | # Chapter 1 lines for Brian |
-| 39–144 | ## Loading bay (beats 28 to 36, and 36b), 2026-11-26 rebuild (branch feat/ch1-loading-bay, not merged) |
-| 145–197 | ## Round 7: night one, the Mop-Off, the plan, the vent desk and the office (2026-11-27, branch feat/ch1-r7-bay, not merged) |
-| 198–207 | ## Home morning (beats 22 to 24), 2026-11-26 round D (branch feat/ch1-day2-morning, not merged) |
-| 208–220 | ## Bedtime story (beat 21), 2026-11-26 (branch feat/ch1-bedtime-story, not merged) |
-| 221–237 | ## Lunch sneak and Ganitor, 2026-11-26 (branch feat/ch1-lunch-sneak, not merged) |
-| 238–253 | ## Calendar revision, Nov 16 (PR 58, not live) |
-| 254–261 | ## Earlier chapter lines |
-| 262–276 | ## Goal chips |
-| 277–360 | ## What people say |
-| 361–372 | ## The snack's name (2026-11-26, question 86) |
-| 373–386 | ## Words painted on things |
-| 387–410 | ## Buttons |
-| 411–497 | ## Day 2 onward (beats 22–61), pending |
-| 498–505 | ## Ball hiding |
-| 506–513 | ## Off-screen lines, for Brian (playtest 12) |
-| 514–523 | ## Homework desk, approved Nov 16 |
-| 524–562 | ## Questions still open |
-| 563–600 | ## After the party: the cleanup and truth or fib (story pass 28-52, E2), pending |
-| 601–620 | ## Bedtime additions and the chart over his bed (story pass 28-52, E4), pending |
-| 621–646 | ## Day 1 stand-ins, pending |
-| 647–659 | ## Round 9, fixes 42 and 45 (Brian 2026-11-28, Snack Quest Chat), all approved |
-| 660–689 | ## Round 9, Group B: pickup day and the vent room (Brian 2026-11-28, Snack Quest Chat) |
-| 690–724 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
-| 725–757 | ## Round 9 line review: the changes you approved (Brian 2026-11-28, Snack Quest Chat: "All as suggested") |
+| 33–39 | # Chapter 1 lines for Brian |
+| 40–145 | ## Loading bay (beats 28 to 36, and 36b), 2026-11-26 rebuild (branch feat/ch1-loading-bay, not merged) |
+| 146–198 | ## Round 7: night one, the Mop-Off, the plan, the vent desk and the office (2026-11-27, branch feat/ch1-r7-bay, not merged) |
+| 199–208 | ## Home morning (beats 22 to 24), 2026-11-26 round D (branch feat/ch1-day2-morning, not merged) |
+| 209–221 | ## Bedtime story (beat 21), 2026-11-26 (branch feat/ch1-bedtime-story, not merged) |
+| 222–238 | ## Lunch sneak and Ganitor, 2026-11-26 (branch feat/ch1-lunch-sneak, not merged) |
+| 239–254 | ## Calendar revision, Nov 16 (PR 58, not live) |
+| 255–262 | ## Earlier chapter lines |
+| 263–277 | ## Goal chips |
+| 278–361 | ## What people say |
+| 362–373 | ## The snack's name (2026-11-26, question 86) |
+| 374–387 | ## Words painted on things |
+| 388–411 | ## Buttons |
+| 412–498 | ## Day 2 onward (beats 22–61), pending |
+| 499–506 | ## Ball hiding |
+| 507–514 | ## Off-screen lines, for Brian (playtest 12) |
+| 515–524 | ## Homework desk, approved Nov 16 |
+| 525–563 | ## Questions still open |
+| 564–601 | ## After the party: the cleanup and truth or fib (story pass 28-52, E2), pending |
+| 602–621 | ## Bedtime additions and the chart over his bed (story pass 28-52, E4), pending |
+| 622–647 | ## Day 1 stand-ins, pending |
+| 648–660 | ## Round 9, fixes 42 and 45 (Brian 2026-11-28, Snack Quest Chat), all approved |
+| 661–690 | ## Round 9, Group B: pickup day and the vent room (Brian 2026-11-28, Snack Quest Chat) |
+| 691–725 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
+| 726–758 | ## Round 9 line review: the changes you approved (Brian 2026-11-28, Snack Quest Chat: "All as suggested") |
+| 759–765 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
 <!-- /section-index -->
 # Chapter 1 lines for Brian
 
@@ -754,3 +755,10 @@ From the read-only line review of round 9. Every line below is approved; the lin
 | The party, P8, "And why can't the Guardians and I be together?" | Squatch | (words only) | The same words, with his crayon drawing of the Guardians in a thought bubble over his head while he says it |
 
 Kept as is (you agreed): "Dog Zylan", "PROCEED.", "You're gumbling! (goat mumbling)", "Paperwork.", "Ganitor", Mops's "Floating in space! It's our favorite song!" (he says it as the song comes on) and Squatch's "♪ I'm floating in space! ♪".
+
+## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all)
+
+| Where | Who | Words | Status | Source |
+| --- | --- | --- | --- | --- |
+| Pickup day, the dress-up: goal chip while the big button reads PUT ON · beard | chip | Squatch: put on the beard | pending, needs your yes | combine fix 2: the chip names the piece the button puts on next (before, it said "put on the spare jacket" while the button said PUT ON · beard) |
+| Pickup day, the dress-up: goal chip while the big button reads PUT ON · horns | chip | Squatch: put on the horns | pending, needs your yes | combine fix 2, as above; with PUT ON · jacket the chip keeps "Squatch: put on the spare jacket" |

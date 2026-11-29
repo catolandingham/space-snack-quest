@@ -138,6 +138,9 @@ const PK_ROUTES = Object.freeze({ push: ROUTE_PUSH });
 const PK_WALK_CHIP = Object.freeze({ push: "chip-push" });
 // (round 9, fix 76: the vent room's steps the player controls, and their goal lines, for coming back from the Nerf)
 const PK_VENT_CHIP = Object.freeze({ horns: "chip-horns", jacket: "chip-get-jacket", ventout: "chip-vent-out" });
+// The dress-up's chip names the piece the big button puts on next (CLAUDE.md prompts: the chip and the button name the
+// same next step; before, the chip said "put on the spare jacket" while the button said PUT ON · beard).
+const PK_DRESS_CHIP = Object.freeze({ beard: "chip-wear-beard", horns: "chip-wear-horns", jacket: "chip-jacket" });
 
 // His crate as it is drawn on the push (round 9, fix 70: the crate bed's look, the same in every room).
 const PK_PUSHED_LOOK = Object.freeze({ bed: true, label: true, bucket: true });
@@ -958,7 +961,7 @@ export function createPickup(bridge) {
     sfx("grab");
     L().got.jacket = true;
     go("dress", { cu: "dress", dress: { on: {}, held: "" } });
-    control("chip-jacket");
+    control(dressChip());
   }
   // (round 9, fix 80: the Infinite Nerf in the TOYS box, optional: a close-up, two foam balls fired and sucked back up,
   // Squatch's line, a tap closes it; the step he was on goes on)
@@ -989,6 +992,12 @@ export function createPickup(bridge) {
   // the dress-up: a tap on a piece takes it, a tap on him puts it on the body spot nearest the tap (silly results
   // allowed: horns on his chin stay there, and the meter fills only for a piece on its own spot)
   const dressRight = (st) => COSTUME_PIECES.filter((p) => st.on[p.id] === p.spot).length;
+  // the piece the big button puts on next (wearNext), and the chip that names it
+  const dressNext = (st) => COSTUME_PIECES.find((q) => st.on[q.id] !== q.spot);
+  const dressChip = () => {
+    const p = L().dress && dressNext(L().dress);
+    return p ? PK_DRESS_CHIP[p.id] : "chip-jacket";
+  };
   function wearPiece(id, spot) {
     const l = L(),
       st = l.dress;
@@ -996,12 +1005,11 @@ export function createPickup(bridge) {
     st.on[id] = spot;
     st.held = "";
     sfx("grab");
-    dressRight(st) === COSTUME_PIECES.length && dressed();
+    dressRight(st) === COSTUME_PIECES.length ? dressed() : chip(dressChip());
   }
   // the big button puts the next piece on its own spot (for a keyboard, or a kid who presses it)
   function wearNext() {
-    const st = L().dress,
-      p = COSTUME_PIECES.find((q) => st.on[q.id] !== q.spot);
+    const p = dressNext(L().dress);
     p && wearPiece(p.id, p.spot);
   }
   function dressed() {
@@ -1519,7 +1527,7 @@ export function createPickup(bridge) {
     if (!l || !e.get("ctrl")) return [];
     if (l.step === "packnote" && l.cu === "box") return [hot("pk-pack-note", "button-pack-note", packNote)];
     if (l.step === "dress" && l.cu === "dress") {
-      const p = COSTUME_PIECES.find((q) => l.dress.on[q.id] !== q.spot);
+      const p = dressNext(l.dress);
       return p ? [hot("pk-wear", "button-wear-" + p.id, wearNext)] : [];
     }
     if (l.step === "tape" && l.cu === "tape") {
@@ -2154,7 +2162,7 @@ export function createPickup(bridge) {
       // a piece on him back to the shelf: tap it while holding nothing
       if (!st.held) {
         const k = COSTUME_PIECES.find((p) => st.on[p.id] && Math.hypot(x - costumeSpotAt(st.on[p.id]).x, y - costumeSpotAt(st.on[p.id]).y) < 60);
-        k && delete st.on[k.id];
+        k && (delete st.on[k.id], chip(dressChip()));
         return true;
       }
       if (x > 400) {
@@ -2278,7 +2286,7 @@ export function createPickup(bridge) {
       if (step === "snip") return costume();
       if (step === "horns") return (go("horns"), control("chip-horns"));
       if (step === "jacket") return (go("jacket"), control("chip-get-jacket"));
-      if (step === "dress") return (go("dress", { cu: "dress", dress: { on: {}, held: "" } }), control("chip-jacket"));
+      if (step === "dress") return (go("dress", { cu: "dress", dress: { on: {}, held: "" } }), control(dressChip()));
       if (step === "practice") return (go("practice", { bleats: 0 }), control("chip-bleat"));
       return ventOut();
     }
