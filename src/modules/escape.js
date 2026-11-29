@@ -85,12 +85,13 @@ import {
   escapeDrawnWords,
 } from "./escape-art.js";
 import { cutawaySteps } from "./cutaway.js";
-import { coneFrom, lookAt } from "./party-watch.js";
+import { coneFrom, lookAt, drawCones } from "./party-watch.js";
 import { BAY_SOLIDS, SIGHT, bayPath, coneOnBody, watchTick, drawWatchCone, drawWatchMark, newGuard, guardTick, drawGuard } from "./bay-watch.js";
 import { splitLine } from "./line-split.js";
 import { nightPicture, nightPictureFor, noteNightPicture, isNightNow } from "./night-look.js";
 import { partyLine } from "./party-lines.js";
 import { adultPxFor } from "./room-sizes.js";
+import { PIZZA, newPizza, pizzaTick, pizzaCone, pizzaAt, pizzaPeek, drawPizzaBot, drawPizzaBoxes } from "./pizza-bot.js";
 import { sqPawAt } from "./lunch-sneak-art.js";
 import { MORNING_THINGS } from "./home-morning-art.js";
 import { drawNamedGlow } from "./named-glow.js";
@@ -1381,6 +1382,17 @@ export function createEscape(bridge) {
     // 48: the end of the tunnel
     if (free && l.step === "tunnel" && m.x >= VENT_TUNNEL.end) roomIn();
     if (l.robot && e.room() === "hangar" && l.robot.phase !== "asleep") robotTick(l, dt);
+    // the pizza bot on the hallway part of the walk to the bay (fix 50): his cone, then the one capture rule
+    if (l.step === PIZZA.step && e.room() === "passage" && !l.pizzaCaught) {
+      l.pizza = l.pizza || newPizza();
+      pizzaTick(l.pizza, dt);
+      const c = pizzaCone(l.pizza, coneFrom, { half: SIGHT.half, len: SIGHT.len }),
+        w = l.pizzaWatch || (l.pizzaWatch = { seenT: 0 });
+      if (free && c) {
+        const mark = watchTick(w, c, e.pos("sq"), sqScale("passage"), sqHidden(), dt);
+        if (mark === "!") ((l.pizzaCaught = PIZZA.id), e.catchSquatch(escapeWords("lockup-cause")));
+      } else w.seenT = 0;
+    }
     // the guard walks while the player has control (as the older program's security did: it waits for a line)
     if (l.guard && e.room() === "hangar" && free) guardFrame(l, dt);
     // Steering steps him out of a ball (as in the lunch sneak).
@@ -1797,6 +1809,19 @@ export function createEscape(bridge) {
     // under the desk
     room === "passage" && !l.door && (drew.sign = drawClosedSign(ctx));
     room === "passage" && l.step === "tohall" && e.get("ctrl") && !e.current() && (drew.mark = markBox(ctx, keypadNear(s) ? ES_HALLWAY.keypad : ES_HALLWAY.door, t));
+    // the pizza bot, only on the walk from home to the bay, in the hallway: his cone (only when Squatch is near),
+    // then him, then the stack in front of him so he is hidden until he leans out. The office opening stays clear.
+    if (room === "passage" && l.step === PIZZA.step && l.pizza) {
+      const c = pizzaCone(l.pizza, coneFrom, { half: SIGHT.half, len: SIGHT.len });
+      if (c) {
+        drew.cones = drawCones(ctx, [c], s, sqHidden() || !e.get("ctrl"), false);
+        drew.pizzaSees = !sqHidden() && coneOnBody(c, s, sqScale("passage"));
+      }
+      const at = pizzaAt(l.pizza);
+      drawPizzaBot(ctx, l.pizza, at, adultPxFor("passage") / 47);
+      drawPizzaBoxes(ctx);
+      drew.pizza = { x: Math.round(at.x), y: Math.round(at.y), peek: +pizzaPeek(l.pizza).toFixed(2) };
+    }
     if (room === "office") {
       // One back-to-front list by the feet (round 9 fix 56, Brian 2026-11-28: "look at the physical issue with him
       // standing over the screen here"): Squatch (the office picture's own drawing leaves him to the escape:
@@ -2207,6 +2232,13 @@ export function createEscape(bridge) {
       // (by day there is no ship, so no walkway: 44 draws the bay without its ramp)
       if (r === "hangar") return BAY_SOLIDS.filter((b) => b.id !== "walkway" || E().get("ch1Night")).map((b) => ({ ...b }));
       return r === "office" ? OFFICE.solids.map((b) => ({ ...b })) : [];
+    },
+    /** The pizza bot's crate stack, on the hallway part of the walk to the bay. */
+    extraSolids(r) {
+      const l = live();
+      if (!l || r !== "passage" || l.step !== PIZZA.step) return [];
+      const b = PIZZA.boxes[0];
+      return [{ x0: b.x, x1: b.x + b.w, y0: b.y + b.h - 22, y1: b.y + b.h + 6 }];
     },
     /** Tests: the code, the places. */
     /** Every escape beat comes after he rubbed his crayon out of the crate bed's stamp (39b): none in the stamp. */
