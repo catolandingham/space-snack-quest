@@ -140,6 +140,8 @@ pkLine("chip-sneak-home", "chip", "Squatch: walk home with Mops", "removed", "Br
     pkPend("sq-your-beard", "sq", "Your beard? That's your mop!", 56, "NEW"),
     pkPend("mops-grows", "mops", "It grows back.", 56, "NEW"),
     pkLine("chip-jacket", "chip", "Squatch: put on the spare jacket", "in-game", "src/game/12-ch1-redesign.js chips Q8 (KEEP: the goal line if stuck)"),
+    pkLine("chip-wear-beard", "chip", "Squatch: put on the beard", "pending", "round 9 combine fix 2: the dress-up's chip names the piece the big button puts on next (CLAUDE.md prompts rule), new, needs Brian's yes"),
+    pkLine("chip-wear-horns", "chip", "Squatch: put on the horns", "pending", "round 9 combine fix 2: the dress-up's chip names the piece the big button puts on next (CLAUDE.md prompts rule), new, needs Brian's yes"),
     pkNew("button-wear-beard", "button", "PUT ON · beard", 56, "the big button puts the next piece on"),
     pkNew("button-wear-horns", "button", "PUT ON · horns", 56),
     pkLine("button-wear-jacket", "button", "PUT ON · jacket", "in-game", "src/game/14-ch1-day2.js (PUT ON · jacket)"),

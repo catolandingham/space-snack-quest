@@ -92,6 +92,38 @@ g.check(
   "78 and 79: the tape's ramp (after the snip) draws Mops without the long beard and with the tuft; the Mop-Off clip (before it) keeps the long beard",
   /noBeard: true \}\), drawSnippedBeard\(ctx, p\.x, p\.y, moK, -1\)/.test(src("pickup-art.js")),
 );
-const all = [pack, getin, held, climb, last, tape, crew, ...tuftRuns.flatMap((x) => [x.r, x.re])].flatMap((r) => r.errors);
+// Round 9 combine fix 2: at every moment of the dress-up the goal chip names the piece the big button puts on next
+// (before: "Squatch: put on the spare jacket" over PUT ON · beard). Opened at the step and after ↺, then pressed through.
+const dressRuns = [];
+for (const viaReset of [false, true]) {
+  const { page, errors } = await g.open("?beat=pickup:dress", PHONE);
+  await page.evaluate(() => window.__ss.lockedReady);
+  const r = await page.evaluate((viaReset) => {
+    const ss = window.__ss,
+      e = window.SSQ.engine(),
+      L = () => e.get("ch1Pickup");
+    for (let i = 0; i < 12; i++) ss.tick(0.05);
+    if (viaReset) (L().dress.on = { beard: "chin" }, ss.sectionReset(), (() => { for (let i = 0; i < 12; i++) ss.tick(0.05); })());
+    const seen = [];
+    for (let i = 0; i < 4 && L().step === "dress"; i++) {
+      ss.drawFrame();
+      const a = ss.offerNow();
+      if (!a || !a.f) break;
+      seen.push({ chip: e.get("ch1Chip"), button: a.verb + " · " + a.cap });
+      a.f();
+      for (let j = 0; j < 3; j++) ss.tick(0.05);
+    }
+    return { seen, stepAfter: L().step };
+  }, viaReset);
+  await page.close();
+  dressRuns.push({ ...r, errors });
+}
+const thingOf = (w) => (w.match(/(beard|horns|jacket)/) || [])[1];
+g.check(
+  "combine fix 2: at every dress-up step (and after ↺ there) the chip names the same thing as the big button: beard, then horns, then jacket",
+  dressRuns.every((r) => r.seen.length === 3 && r.seen.every((x) => /^Squatch: put on /.test(x.chip) && /^PUT ON · /.test(x.button) && thingOf(x.chip) === thingOf(x.button)) && r.seen.map((x) => thingOf(x.button)).join() === "beard,horns,jacket"),
+  dressRuns.map((r) => r.seen),
+);
+const all = [pack, getin, held, climb, last, tape, crew, ...dressRuns, ...tuftRuns.flatMap((x) => [x.r, x.re])].flatMap((r) => r.errors);
 g.check("no page errors", all.length === 0, all.slice(0, 3));
 await g.finish("pickup-final-art");
