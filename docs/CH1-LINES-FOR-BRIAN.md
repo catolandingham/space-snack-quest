@@ -26,9 +26,9 @@
 | 622–647 | ## Day 1 stand-ins, pending |
 | 648–660 | ## Round 9, fixes 42 and 45 (Brian 2026-11-28, Snack Quest Chat), all approved |
 | 661–690 | ## Round 9, Group B: pickup day and the vent room (Brian 2026-11-28, Snack Quest Chat) |
-| 691–725 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
-| 726–758 | ## Round 9 line review: the changes you approved (Brian 2026-11-28, Snack Quest Chat: "All as suggested") |
-| 759–777 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
+| 691–724 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
+| 725–757 | ## Round 9 line review: the changes you approved (Brian 2026-11-28, Snack Quest Chat: "All as suggested") |
+| 758–778 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
 <!-- /section-index -->
 # Chapter 1 lines for Brian
 
@@ -773,3 +773,5 @@ Kept as is (you agreed): "Dog Zylan", "PROCEED.", "You're gumbling! (goat mumbli
 | Pickup day, at the scanner: goal chip while the big button reads BLEAT · robot | chip | Squatch: bleat at the robot (was "Squatch: walk to the scanner") | pending, needs your yes | second fixer (g): the chip names what the button does (an outside play check found the chip a step behind) |
 | Pickup day, in the scanner: goal chip while the big button reads PRESS · beard | chip | Squatch: press the beard back on (was "Squatch: walk through the scanner") | pending, needs your yes | second fixer (g), as above |
 | Pickup day, the cargo hold: goal chip while the big button reads BITE · cake | chip | Squatch: bite the cake (was "Squatch: open this week's box") | pending, needs your yes | second fixer (g), as above |
+| Morning sing-along: the SKIP button, 3 s after Mops's "Floating in space!" line until his goodbye | button | SKIP · song | pending, needs your yes | Brian 2026-11-29 (B): skip at 3 s, the first viewing too; a tap goes to the goodbye. New words; also line 20 of docs/MORNING-LINES-FOR-BRIAN.md |
+| Morning, the walk to the bucket and the dunk picture: the SKIP button, 3 s after "Party?" | button | SKIP · scene | pending, needs your yes | Brian 2026-11-29 (B), as above; a tap goes to the wringing picture. New words; also line 21 of docs/MORNING-LINES-FOR-BRIAN.md |

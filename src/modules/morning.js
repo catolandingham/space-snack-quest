@@ -103,7 +103,7 @@ export function createMorning(bridge) {
       y = MORNING_PLACES.mops.y + 12; // just below his hooves, so the streak shows along his whole length
     e.set("moPose", "mop");
     e.face("mops", -1);
-    step("mopping", { wet: { x0: tip, x1: tip + 24, y, dryAt: -1 } });
+    step("mopping", { wet: { x0: tip, x1: tip + 24, y, dryAt: -1 }, beardAt: e.time() });
   }
 
   function faceEachOther() {
@@ -208,6 +208,45 @@ export function createMorning(bridge) {
     step("goodbye", { backTo: back, down: back ? false : true });
     e.queue([e.until(() => !M() || !M().backTo), ...goodbye()]);
   }
+  // SKIP (skip.js; Brian 2026-11-29, B: at 3 s, the first viewing too). The sing-along, from Mops's song line to his goodbye:
+  // the jump is what the spin's end does (the goodbye with both on their dancing spots), TALK · Mops's goal without its walk.
+  function skipSong() {
+    const e = E(),
+      m = M();
+    if (!m) return;
+    const mo = e.pos("mops");
+    m.spot = m.spot || { x: mo.x + SING.danceSide * SING.danceGap, y: SING.danceFloor };
+    m.moSpot = m.moSpot || { x: mo.x, y: mo.y };
+    m.singAt = null;
+    e.drop(() => true);
+    e.set("ctrl", false);
+    e.set("act", null);
+    e.set("ch1Chip", "");
+    e.still("sq");
+    e.stopWalk();
+    spinEnds();
+  }
+  // The walk to the bucket and the dunk, up to the wringing picture. The walk is about 2 s and the button comes at 3 s, so the
+  // dunk is what is up: it is left out, and the wringing picture (next in the queue) comes. Mops is where the walk ended.
+  function skipBeard() {
+    const e = E(),
+      m = M();
+    if (!m) return;
+    m.beardAt = null;
+    e.drop((it) => it.k === "cutaway" && it.id === "beard" && it.panel === 0);
+  }
+  bridge.skip.register({
+    id: "singalong",
+    label: line("button-skip-song"),
+    key: () => (live() && M().singAt != null && ["up", "bop", "song", "sing", "spin"].includes(M().step) ? "" + M().singAt : null),
+    jump: skipSong,
+  });
+  bridge.skip.register({
+    id: "beard",
+    label: line("button-skip-scene"),
+    key: () => (live() && M().beardAt != null && ["mopping", "mopped"].includes(M().step) ? "" + M().beardAt : null),
+    jump: skipBeard,
+  });
   function leave() {
     const e = E();
     e.set("ctrl", false);
@@ -354,13 +393,15 @@ export function createMorning(bridge) {
         e.say("sq", line("sq-party")),
         e.run(mopAlong),
         e.until(() => !M() || M().step !== "mopping"),
-        ...cutawaySteps("beard"),
+        // (the walk and the dunk are one SKIP run; it ends where the wringing picture starts: skipBeard)
+        ...(([dunk, wring]) => [dunk, e.run(() => M() && (M().beardAt = null)), wring])(cutawaySteps("beard")),
         // Back in the room: Mops shakes his beard fluffy, then stands still facing Squatch.
         e.run(() => (e.set("moPose", "shake"), step("shake"))),
         e.until(() => !M() || M().step !== "shake"),
         e.say("speaker", line("speaker-song")),
         e.run(songStarts),
         e.until(() => !M() || (M().step !== "standup" && bridge.homeMusic.audible())),
+        e.run(() => M() && (M().singAt = e.time())), // (the sing-along's SKIP run starts with Mops's song line: skipSong)
         e.say("mops", line("mops-song")),
         e.run(bopStarts),
         e.until(() => !M() || (M().step === "bop" && M().phase === "bop" && songNow() >= offerAt())),

@@ -52,6 +52,7 @@ import { drawStationStamp, crateStampDrawn, setCrayonSource } from "./crate-stam
 import { setCameraSource, cameraUpFrom, cameraLayerDrawn } from "./bay-camera.js";
 import { cakeChartDrawn } from "./cake-chart.js";
 import { drawRestartRing } from "./restart-ring.js";
+import { createSkip } from "./skip.js";
 import { ventPullForPicture, ventPullDrawn } from "./vent-pull.js";
 import { duckHolds } from "./duck-hold.js";
 import { catchMomentSteps, drawCatchMoment, catchMomentNow } from "./catch-moment.js";
@@ -90,6 +91,8 @@ export function createBridge() {
   setCameraSource(() => !!engine && cameraUpFrom(engine.get));
   const homeMusic = createHomeMusic(() => engine);
   const morningSound = createMorningSound(() => engine);
+  // The SKIP button for long stretches where the player waits (skip.js; Brian 2026-11-29). Beats register their stretches.
+  const skip = createSkip(() => engine);
   // (a guest's line: which guest says it, for the guest's own voice)
   const speechVoice = createSpeechVoice(() => engine, () => {
     const party = beats.get("ch1-party");
@@ -499,7 +502,12 @@ export function createBridge() {
     /** Tests: the bay camera's layer (round 7, q: 123): how many pictures had it, and the last one's id. */
     cameraLayerDrawn,
     /** The HUD calls this each frame: the ring that fills around the ↺ while it is held (restart-ring.js). */
-    drawRestartRing,
+    drawRestartRing(btn, hold, dt) {
+      skip.hold(hold); // (a fired restart starts a SKIP run's 3 seconds again: skip.js)
+      return drawRestartRing(btn, hold, dt);
+    },
+    /** SKIP (skip.js): beats register their long stretches; the older program's frame update ticks it. */
+    skip,
     /** Tests: the crayon chart over his bed, as the home pictures' layer last drew it (cake-chart.js). */
     cakeChartDrawn,
     /** Register a rebuilt beat. Ids are unique; registering one twice is a mistake, so it throws. */

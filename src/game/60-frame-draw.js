@@ -22,7 +22,7 @@
         evBeat() && evBeat().tick(l);
         esBeat() && esBeat().tick(l);
         pkBeat() && pkBeat().tick(l);
-        window.SSQ && window.SSQ.ch1Continue && window.SSQ.ch1Continue.note();
+        window.SSQ && window.SSQ.ch1Continue && window.SSQ.ch1Continue.note(); window.SSQ && window.SSQ.skip && window.SSQ.skip.tick(l);
       }
       (n.sqHop &&
         ((n.sqHop.t += l),

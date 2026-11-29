@@ -3,22 +3,23 @@
 
 | Lines | Heading |
 | --- | --- |
-| 23–35 | # Space Snack Quest |
-| 36–205 | ## Chapter 1 redesign (on main) |
-| 206–220 | ## Music credits |
-| 221–251 | ## Source and build |
-| 252–262 | ## Debug link |
-| 263–268 | ## Automatic checks |
-| 269–272 | ## Screen fit |
-| 273–296 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 297–302 | ## Scene 1 morning |
-| 303–306 | ## Chapter 1 kid robot |
-| 307–323 | ## Phase 1: kitchen and diner clarity |
-| 324–336 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 337–350 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 351–360 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 361–378 | ## Progression tests |
-| 379–405 | ## Left as they were |
+| 24–36 | # Space Snack Quest |
+| 37–210 | ## Chapter 1 redesign (on main) |
+| 211–225 | ## Music credits |
+| 226–256 | ## Source and build |
+| 257–267 | ## Debug link |
+| 268–273 | ## Automatic checks |
+| 274–277 | ## Screen fit |
+| 278–301 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 302–307 | ## Scene 1 morning |
+| 308–311 | ## SKIP on long stretches |
+| 312–315 | ## Chapter 1 kid robot |
+| 316–332 | ## Phase 1: kitchen and diner clarity |
+| 333–345 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 346–359 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 360–369 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 370–387 | ## Progression tests |
+| 388–414 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -303,6 +304,10 @@ Four complaints Brian raised again and again now have tests that run with `npm t
 `tests/morning-mop-loop.mjs` plays the quiet room on a phone: Mops's loop in order (head down, mopping, to the bucket, wringing, walking back, again) with the room still waiting 45 seconds later; the beard's sweep, the wet shine following and drying, the wrung beard and the drops over the painted bucket, all measured in the drawn picture; he never stands in the bed, on Squatch, the desk, the lunch bag or the bucket; a tap at seven points of the loop (nobody jumps, the lines come in order, he says "Morning, Squatch." where he stopped, mops to his bucket from there and the morning reaches the song step); ↺ during the loop; and the sound (the snore over a sleeping stroke, no squeak in a sleeping stroke, strokes at the beard's turns, the squeeze and drips only at the bucket, nothing with sound off).
 
 `tests/sound-cues.mjs` plays the morning and home alone with sound on and records which sound starts at which moment (snore, soft mopping, ding-dong, ticks, the one meh, mop strokes, dunk, wring, squirt and grumpy meh, shake, hooves, door, closet, flop, calendar, scribbles, rustle, the evening whoosh), checks nothing plays with sound off, and measures the levels. `tests/morning-order.mjs` plays the rebuilt morning on a phone by touch, twice (singing, and walking to Mops to talk instead): the order and words against `src/modules/morning-lines.js`, nothing with words or a tap target moving on by itself, the dunk playing by itself in 2 to 4 seconds (30a), the glowing beard's squirt and "Hey, stop that!" (31a), NEXT on every step and no "tap ▸" cue, the ding-dong before the speaker's words, Mops mopping along the floor to his bucket with a wet streak before the close-up, Squatch asleep then sitting up, Mops mopping then facing Squatch, never rocking, the speaker's bubble to its left with sound lines, notes from the speaker, the full-screen cutaway with Mops bigger than the bucket, a smooth stand-up with no hop, no SING ALONG under Mops's song line, the song ending moving nothing on, nobody standing inside anybody, and an even walk out with the chip hidden. `tests/morning-music.mjs` checks the recording with sound off, on, and turned on late, that it starts past its quiet first seconds and Mops's song line waits for it, Joe's theme on the title and the first card through the master volume, and the snoring and ding-dong (none with sound off). `tests/morning-fallback.mjs` plays Chapter 1 with the module script cut out. `tests/morning-lines.mjs` checks the lines file against `docs/MORNING-LINES-FOR-BRIAN.md`. `tests/home-alone.mjs` plays home alone after Mops leaves on a phone by touch: the homework goal and the desk outline only, nothing moving on by itself, the calendar already bitten, the closet opening with the G box like Brian's approved picture and shutting again, the bed flop with no jump, the homework cutaway's two pictures and its words, then "That evening…"; `tests/home-alone-lines.mjs` checks `src/modules/home-alone-lines.js` against `docs/HOME-ALONE-LINES-FOR-BRIAN.md`. `tests/scene1-morning.mjs` plays the start of Chapter 1 on a phone: the speaker's line while Squatch is in bed, one bucket, no "ship" in the goal bar, no ring around Squatch, home alone with the homework goal, the "That evening…" card, then the peek goal, and the peek itself (party P1): the hall full on the first frame, only his head in his doorway, an empty goal bar, the muffled talk, then "Robots?" once before the announcement, and the sneak (P2): stepping into the glancer's look gets a "?" then the alarm; ↺ puts him back in his doorway; going while the glancer faces the stage and pressing HIDE at the plant hides him.
+
+## SKIP on long stretches
+
+Brian, 2026-11-29 (B, replacing K15): a white page-text button, "SKIP · song" or "SKIP · scene", comes up in the top-right zone 3 seconds into a long stretch where the player only waits, the first viewing too, and a tap goes to where playing it out ends (`src/modules/skip.js`; `tests/skip.mjs`, and `tests/hud-layout.mjs` for where it sits at 375x812 and 1100x800). ↺ and the chapter reset clear it. Given SKIP: the morning sing-along (Mops's "Floating in space!" line to his goodbye, lands at the goodbye) and the walk plus dunk before the wringing picture (about 5.6 s, lands on the wringing picture). Left out: the sing-along's own cutaway (4 s, inside the first stretch), the homework desk (3.0 s), the lunch bag (3.8 s), the croc close-up (2.6 s), the tape (2.4 s), the tourists peeking in (3.0 s), the egg bath's two pictures (2.6 s and 2.4 s, with NEXT pictures between), and every picture that waits for NEXT (the bedtime story, the TV story, the wringing picture). The words are pending Brian's yes (`docs/MORNING-LINES-FOR-BRIAN.md`, lines 20 and 21).
 
 ## Chapter 1 kid robot
 

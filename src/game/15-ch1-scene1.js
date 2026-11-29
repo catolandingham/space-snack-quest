@@ -88,7 +88,7 @@
     window.SSQ &&
       window.SSQ.handOver &&
       window.SSQ.handOver({
-        queue: (items) => J(items),
+        queue: (items) => J(items), drop: (f) => ((n.q = n.q.filter((it) => !f(it))), n.cur && f(n.cur) && (n.cur = null)), // (SKIP: leave out the steps `f` names, and the one up now if it is one: src/modules/skip.js)
         say: (who, text, style, ear) => v(who, text, style || "say", !!ear), // ear: an overheard line (the ear icon)
         card: (id, text) => ({ k: "card", id, text }),
         run: (f) => N(f),

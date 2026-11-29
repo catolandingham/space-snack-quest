@@ -30,6 +30,8 @@ export const MORNING_LINES = Object.freeze([
   { id: "tag-speaker", who: "tag", text: "Speaker", status: "approved", source: "Brian 2026-11-23: 1A / 2B" },
   { id: "cue-tap", who: "cue", text: "tap ▸", status: "removed", source: "Brian 18a, 2026-11-23: just the NEXT button" },
   { id: "mops-stop", who: "mops", text: "Hey, stop that!", status: "approved", source: "Brian 2026-11-24: 31a" },
+  { id: "button-skip-song", who: "button", text: "SKIP · song", status: "needs-yes", source: "Brian 2026-11-29: skip at 3 s, B; the words are new" },
+  { id: "button-skip-scene", who: "button", text: "SKIP · scene", status: "needs-yes", source: "Brian 2026-11-29: skip at 3 s, B; the words are new" },
 ]);
 
 /** The words of one line, by id. Throws on an unknown id, so a typo cannot show empty words. */
