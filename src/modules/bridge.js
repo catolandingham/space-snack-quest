@@ -53,6 +53,7 @@ import { setCameraSource, cameraUpFrom, cameraLayerDrawn } from "./bay-camera.js
 import { cakeChartDrawn } from "./cake-chart.js";
 import { drawRestartRing } from "./restart-ring.js";
 import { createSkip } from "./skip.js";
+import { tickAutoLines } from "./auto-line.js";
 import { ventPullForPicture, ventPullDrawn } from "./vent-pull.js";
 import { duckHolds } from "./duck-hold.js";
 import { catchMomentSteps, drawCatchMoment, catchMomentNow } from "./catch-moment.js";
@@ -506,6 +507,11 @@ export function createBridge() {
     drawRestartRing(btn, hold, dt) {
       skip.hold(hold); // (a fired restart starts a SKIP run's 3 seconds again: skip.js)
       return drawRestartRing(btn, hold, dt);
+    },
+    /** The one per-frame hook modules have (the morning's tick calls it every frame): the SKIP clock and the lines that move on by themselves. */
+    frame(dt) {
+      skip.tick(dt);
+      tickAutoLines(engine);
     },
     /** SKIP (skip.js): beats register their long stretches; the older program's frame update ticks it. */
     skip,

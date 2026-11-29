@@ -158,7 +158,9 @@ for (const [vname, viewport] of [
   // the dunk: on the tap after "Party?"
   await to((s) => s.text === "Party?");
   await tap();
-  for (let i = 0; i < 100 && !(await st()).shown; i++) await tick(0.1);
+  await to((s) => s.text === "Now here's a classic hit from Dog Zylan!");
+  await tap();
+  for (let i = 0; i < 300 && !(await st()).shown; i++) await tick(0.1);
   await sleep(250);
   let m = await measure(page);
   let sk = m.boxes.find((b) => b.id === "ss-skip");

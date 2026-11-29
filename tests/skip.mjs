@@ -168,23 +168,31 @@ for (const [label, drive] of WHEN) {
 }
 
 // ---------- the walk and the dunk before the wringing picture ----------
+// The beard's run starts after Party?, the Dog Zylan line, the stand-up (Brian 2026-11-29: the song starts earlier).
+const toBeard = async (r) => {
+  await r.toLine("Party?");
+  await r.tapNext();
+  await r.toLine(L["speaker-song"]);
+  await r.tapNext();
+  return r.until((s) => s.skip.id === "beard", 12, 0.02);
+};
+
 let naturalBeard = null;
 {
   const r = await open();
-  await r.toLine("Party?");
-  await r.tapNext();
+  await toBeard(r);
   naturalBeard = await r.until((s) => s.cur && s.cur.k === "cutaway" && s.cur.id === "beard" && s.cur.panel === 1, 12, 0.05);
+  await r.tick(0.05);
+  naturalBeard = await r.st();
   g.check("played out: the wringing picture is up, Mops at his bucket, mopped", naturalBeard.step === "mopped" && naturalBeard.mo[0] === 690 && !!naturalBeard.wet, gist(naturalBeard));
-  g.check("played out: no button at the wringing picture (it waits for NEXT)", !naturalBeard.btn && !naturalBeard.skip.shown, naturalBeard.skip);
+  g.check("played out: no button at the wringing picture (it is not part of the run)", !naturalBeard.btn && !naturalBeard.skip.shown, naturalBeard.skip);
   await r.ctx.close();
 }
 {
   const r = await open();
-  await r.toLine("Party?");
-  await r.tapNext();
-  await r.tick(0.1);
+  await toBeard(r);
   const s0 = await r.st();
-  g.check("the run starts on the tap after 'Party?': the walk to the bucket", s0.skip.id === "beard" && s0.step === "mopping" && s0.skip.el < 0.5 && !s0.btn, s0);
+  g.check("the run starts as Mops walks to his bucket (after the Dog Zylan line and the stand-up): the walk", s0.skip.id === "beard" && s0.step === "mopping" && s0.skip.el < 0.5 && !s0.btn, s0);
   const early = await r.until((s) => s.skip.el >= 2.7, 4, 0.02);
   g.check("no SKIP before 3 s (the walk is done and the dunk picture is up)", early.skip.el < 3 && !early.btn && early.cur && early.cur.k === "cutaway" && early.cur.id === "beard" && early.cur.panel === 0, { skip: early.skip, cur: early.cur });
   const at = await r.until((s) => s.skip.el >= 3, 2, 0.02);
@@ -236,8 +244,7 @@ const holdReset = async (r, secs = 1) => {
 {
   // ↺ during the dunk
   const r = await open();
-  await r.toLine("Party?");
-  await r.tapNext();
+  await toBeard(r);
   const on = await r.until((s) => s.skip.shown, 6, 0.02);
   await holdReset(r);
   const s = await r.st();
@@ -307,8 +314,7 @@ if (SHOTS) {
   }
   {
     const r = await open(PHONE);
-    await r.toLine("Party?");
-    await r.tapNext();
+    await toBeard(r);
     const s = await r.until((x) => x.skip.shown, 6, 0.02);
     await r.shot("skip-beard-dunk-390x844.png");
     g.check("390x844: the dunk cutaway with SKIP · scene showing", !!s.btn && s.cur.k === "cutaway", s.btn);
