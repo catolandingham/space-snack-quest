@@ -35,6 +35,8 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 
 ## Chapter 1 redesign (on main)
 
+The night-one sleepwalker is drawn as one (Brian, 2026-11-29): striped pajamas, a floppy striped nightcap with a pom-pom, eyes shut and arms stretched out in front while he sleeps, 1.2 times the bay's adult height, his cone starting at his drawn head. `tests/sleepwalker.mjs` checks each.
+
 Lou's hat is a brown furry trapper hat with ear flaps (Brian, 2026-11-29), the three workers stand in front of their robots with room between (no robot touches a head), and the robot order form's box glows soft white, not yellow, while the robot says "Tick the box to order more robots." (`tests/alien-workers.mjs`, `tests/two-lights.mjs`).
 
 Pickup day's goat disguise (Brian, 2026-11-29): the horns from the TOYS box are two toy boomerangs, one red and one blue, worn on Squatch's head like horns (`src/modules/disguise-art.js`, drawn over the game's own Squatch), and the beard he wears is drawn from Mops's own beard shape and colours so it reads as the Ganitor's. The vent room's toy tape recorder reads PLAY · tape recorder and STOP · tape recorder. `tests/pickup-final-art.mjs` checks the boomerangs, the engine's horns never being asked for, and the beard's colours.
