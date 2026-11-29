@@ -1817,9 +1817,18 @@ export function createEscape(bridge) {
         drew.cones = drawCones(ctx, [c], s, sqHidden() || !e.get("ctrl"), false);
         drew.pizzaSees = !sqHidden() && coneOnBody(c, s, sqScale("passage"));
       }
-      const at = pizzaAt(l.pizza);
-      drawPizzaBot(ctx, l.pizza, at, adultPxFor("passage") / 47);
-      drawPizzaBoxes(ctx);
+      const at = pizzaAt(l.pizza),
+        b = PIZZA.boxes[0],
+        ks = sqScale("passage");
+      // back to front by the feet, Squatch drawn again over his cone (as Dos's hallway walks do in evening.js, and as
+      // the snacker's cone sits under him): the cone is on the floor, never over him
+      const list = [
+        { y: at.y, d: () => drawPizzaBot(ctx, l.pizza, at, adultPxFor("passage") / 47) },
+        { y: b.y + b.h, d: () => drawPizzaBoxes(ctx) },
+      ];
+      sqHidden() || list.push({ y: s.y, d: () => e.drawSquatch(ctx, s.x, s.y, ks, { f: s.f || 1, walk: e.walkPhase() }) });
+      list.sort((p, q) => p.y - q.y).forEach((q) => q.d());
+      drew.pizzaSqOver = !sqHidden();
       drew.pizza = { x: Math.round(at.x), y: Math.round(at.y), peek: +pizzaPeek(l.pizza).toFixed(2) };
     }
     if (room === "office") {

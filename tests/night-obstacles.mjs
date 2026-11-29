@@ -148,6 +148,7 @@ const pzFar = await page.evaluate((PW) => {
   ss.drawFrame();
   out.drawnNear = show() > 0;
   out.pizza = (B.debug().drew || {}).pizza || null;
+  out.sqOver = !!(B.debug().drew || {}).pizzaSqOver;
   out.step = n.ch1Escape.step;
   out.room = n.room;
   return out;
@@ -185,6 +186,7 @@ g.check("pizza bot: far from him, his cone is not drawn", pzFar.farFrames > 40 &
 g.check("pizza bot: the door-to-door walk stays outside his cone", pzFar.pathFrames > 40 && pzFar.pathSeen === 0, pzFar);
 g.check("pizza bot: he is drawn", !!pzFar.pizza, pzFar.pizza);
 g.check("pizza bot: near him while he peeks, his cone is drawn", pzFar.drawnNear, pzFar);
+g.check("pizza bot: Squatch is drawn over the cone, not under it (as by the snacker)", pzFar.sqOver, pzFar);
 g.check("pizza bot: held in his cone, the alarm starts, him its witness", !!pzAlarm && pzAlarm.by === PIZZA.id, pzAlarm);
 g.check("no page errors", errors.length === 0, errors.slice(0, 3));
 await g.finish("night-obstacles");
