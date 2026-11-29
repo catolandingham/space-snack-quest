@@ -55,6 +55,7 @@ export function createHomeMusic(getEngine) {
     via = "",
     starts = 0,
     playedOut = false,
+    pendingFrom = null, // a SKIP while no recording was heard: the recording, once it starts, begins here (never at the top)
     fromAt = 0, // where in its file the current play started (the stretch's start, or where a SKIP moved it)
     bleatsLeft = [], // the bleat times (file seconds) the current play has scheduled
     // The song clock (Brian 2026-11-29, the morning sing-along): seconds since the song started, from 0 at the top of
@@ -152,6 +153,7 @@ export function createHomeMusic(getEngine) {
       playedOut = false;
       owning = true;
       fading = dipped = wantFirst = wanted = false;
+      pendingFrom = null;
       clock = 0;
       clockOn = false;
       load();
@@ -162,6 +164,7 @@ export function createHomeMusic(getEngine) {
       by = "";
       playedOut = false;
       owning = fading = dipped = wantFirst = wanted = false;
+      pendingFrom = null;
       clock = 0;
       clockOn = false;
     },
@@ -178,6 +181,7 @@ export function createHomeMusic(getEngine) {
       fading = false;
       // Sound already on: this is the first play, at full level. Off now and on later: background level.
       wantFirst = soundOn();
+      pendingFrom = null;
       askedAt = typeof performance !== "undefined" ? performance.now() : Date.now();
       clock = 0;
       clockOn = true;
@@ -202,6 +206,7 @@ export function createHomeMusic(getEngine) {
       const at = heardAt();
       if (at == null) {
         clock = Math.max(clock, t);
+        pendingFrom = clock; // (sound off now and on later, or still loading: it starts from the clock's time, not the top)
         return;
       }
       if (at >= t) return;
@@ -258,7 +263,7 @@ export function createHomeMusic(getEngine) {
       if (wanted && !src && soundOn() && !fading && !playedOut) {
         load();
         // Started with sound on: the first play. Sound turned on later: from the top, at background level.
-        buffer && (play(wantFirst), (wantFirst = false));
+        buffer && (play(wantFirst, pendingFrom == null ? null : Math.max(pendingFrom, clock)), (wantFirst = false), (pendingFrom = null));
       }
       if (src && firstPlay && ctxUsed && ctxUsed.currentTime - startedAt >= length()) firstPlay = false;
       // played once to its end: quiet from now on, until the next morning (it fades out over SPAN_FADE.out first)
@@ -273,7 +278,7 @@ export function createHomeMusic(getEngine) {
     /** For tests: what is playing and how loud it is meant to be. */
     debug() {
       const playedFor = src && ctxUsed ? ctxUsed.currentTime - startedAt : 0;
-      return { fromAt, bleats: [...bleatsLeft], songTime: clockOn ? (heardAt() == null ? clock : heardAt()) : -1, owns: owning, playing: !!src, target: src ? target : 0, gain: src ? target * HOME_MUSIC.match : 0, background: HOME_MUSIC.background, via, starts, failed, loaded: !!buffer, playedFor, once: HOME_MUSIC.once, playedOut };
+      return { pendingFrom, fromAt, bleats: [...bleatsLeft], songTime: clockOn ? (heardAt() == null ? clock : heardAt()) : -1, owns: owning, playing: !!src, target: src ? target : 0, gain: src ? target * HOME_MUSIC.match : 0, background: HOME_MUSIC.background, via, starts, failed, loaded: !!buffer, playedFor, once: HOME_MUSIC.once, playedOut };
     },
   };
 }

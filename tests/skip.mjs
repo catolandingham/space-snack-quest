@@ -279,6 +279,10 @@ const holdReset = async (r, secs = 1) => {
   g.check("skip, then ↺ held at the goodbye: the song step is back (the run just skipped is on again), no button yet", gone.step === "goodbye" && back.step === "song" && !back.btn && back.skip.id === "singalong" && !back.skip.shown, { gone: gone.step, back: back.step, skip: back.skip });
   const again = await r.until((s) => s.skip.shown, 5, 0.05);
   g.check("and its button shows again 3 s in", again.skip.shown && !!again.btn && again.skip.el >= 3 && again.skip.el < 3.6, again.skip);
+  // The song is already at the chorus's end (a restart cannot move the recording back): SING ALONG still goes on to the goodbye.
+  g.check("skip then ↺: the song step comes back with the song still at the chorus's end", back.song >= SING_TIMES.chorusEnd - 0.01, back.song);
+  const end = await playOut(r);
+  g.check("and SING ALONG there is not dead: the sung lines play, and the scene goes on to the goodbye", end.step === "goodbye" && end.cur && end.cur.text === L["mops-work"], gist(end));
   await r.ctx.close();
 }
 
@@ -298,6 +302,40 @@ const holdReset = async (r, secs = 1) => {
   const d = await r.page.evaluate(() => window.SSQ.homeMusic.debug());
   g.check(`sound on, after SKIP · song: it plays on from the chorus's end (${SING_TIMES.chorusEnd}), once more started, not from the top`, d.playing && d.fromAt >= SING_TIMES.chorusEnd - 0.01 && d.songTime >= SING_TIMES.chorusEnd - 0.01 && d.starts === before.starts + 1, { before, d });
   g.check("the bleats still to come are only the ones after it (none late, none twice): 40.9 and 105.5, as played out from the chorus's end", JSON.stringify(d.bleats) === "[40.9,105.5]", d.bleats);
+  await r.ctx.close();
+}
+
+// ---------- SKIP with sound off (or the recording still loading), the sound coming on later: it starts at the song's time, not the top ----------
+async function laterOn(hold) {
+  const r = await open(PHONE);
+  const held = [];
+  if (hold) {
+    await r.page.setRequestInterception(true);
+    r.page.on("request", (q) => (/\/music\//.test(q.url()) ? held.push(q) : q.continue()));
+  }
+  hold && (await r.page.click("#ss-sound"));
+  await r.toLine(L["mops-song"]);
+  for (let i = 0; i < 60 && !((await r.st()).cur || {}).text; i++) (await sleep(250), await r.tick(0.1));
+  await r.until((s) => s.skip.el >= 3, 6, 0.02);
+  const pre = await r.page.evaluate(() => window.SSQ.homeMusic.debug());
+  await r.press();
+  await r.tick(0.1);
+  if (hold) for (const q of held.splice(0)) q.continue();
+  else await r.page.click("#ss-sound");
+  let d = null;
+  for (let i = 0; i < 80; i++) {
+    await sleep(250);
+    await r.tick(0.1);
+    d = await r.page.evaluate(() => window.SSQ.homeMusic.debug());
+    if (d.playing) break;
+  }
+  return { r, pre, d };
+}
+for (const [label, hold] of [["sound off at SKIP, turned on after", false], ["recording still loading at SKIP", true]]) {
+  const { r, pre, d } = await laterOn(hold);
+  g.check(`${label}: nothing was playing at SKIP`, !pre.playing, pre);
+  g.check(`${label}: the recording then starts at the song's time (the chorus's end ${SING_TIMES.chorusEnd}), never the top, and the clock does not go back`, d.playing && d.fromAt >= SING_TIMES.chorusEnd - 0.01 && d.songTime >= SING_TIMES.chorusEnd - 0.01, d);
+  g.check(`${label}: only the bleats after where it starts are still to come (none twice, none from before)`, JSON.stringify(d.bleats) === JSON.stringify([40.9, 105.5].filter((b) => b > d.fromAt)), { fromAt: d.fromAt, bleats: d.bleats });
   await r.ctx.close();
 }
 

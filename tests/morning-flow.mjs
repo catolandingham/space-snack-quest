@@ -144,4 +144,34 @@ g.check("the beard waits about 3 s for a tap", BEARD_WAIT === 3, BEARD_WAIT);
   g.check("no page errors (late)", errors.length === 0, errors);
   await ctx.close();
 }
+// ---------- very late: past the last lyric (39.0) there is no lyric to wait for; SING ALONG still goes on to the goodbye ----------
+{
+  const { ctx, page, errors } = await g.open("?ch=1", PHONE);
+  const r = await page.evaluate(async (L) => {
+    const ss = window.__ss,
+      n = ss.op,
+      beat = window.SSQ.beat("ch1-morning");
+    for (let i = 0; i < 4000 && !(n.cur && n.cur.k === "bub" && n.cur.b.text === L["mops-song"]); i++) {
+      if (n.cur && ["card", "bub", "wait", "cutaway"].includes(n.cur.k) && !n.cur.auto) ((n.bt = 1), ss.opTap());
+      ss.tick(0.05);
+    }
+    while (beat.debug().song < 45) ss.tick(0.05);
+    n.bt = 1;
+    ss.opTap();
+    for (let i = 0; i < 600 && !(n.ctrl && n.ch1Morning.step === "song"); i++) ss.tick(0.05);
+    const offered = beat.debug().song;
+    (ss.spotsNow() || []).find((x) => x && x.id === "sing").f();
+    const seen = [];
+    for (let i = 0; i < 2400 && !(n.cur && n.cur.k === "bub" && n.cur.b.text === L["mops-work"]); i++) {
+      n.cur && n.cur.k === "bub" && !n.cur.auto && ((n.bt = 1), ss.opTap());
+      ss.tick(0.05);
+      n.cur && n.cur.k === "bub" && seen[seen.length - 1] !== n.cur.b.text && seen.push(n.cur.b.text);
+    }
+    return { offered, seen, step: beat.debug().step };
+  }, L);
+  g.check("very late: SING ALONG is offered with no lyric left", r.offered > SING_TIMES.sung[SING_TIMES.sung.length - 1] && nextLyric(r.offered) == null, r);
+  g.check("very late: the sung lines play (they move on by themselves) and the scene goes on to the goodbye", JSON.stringify(r.seen) === JSON.stringify([L["sq-sing"], L["mops-sing"], L["mops-work"]]) && r.step === "goodbye", r);
+  g.check("no page errors (very late)", errors.length === 0, errors);
+  await ctx.close();
+}
 await g.finish("morning-flow");

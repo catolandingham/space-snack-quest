@@ -22,8 +22,7 @@ export const SKIP = Object.freeze({
 
 /** Leaves out the steps `f` names: from the queue, and the one up now if it is one (through the bridge's get and set). */
 export function dropSteps(e, f) {
-  const q = e.get("q");
-  for (let i = q.length - 1; i >= 0; i--) f(q[i]) && q.splice(i, 1);
+  e.set("q", e.get("q").filter((it) => !f(it)));
   const c = e.get("cur");
   c && f(c) && e.set("cur", null);
 }

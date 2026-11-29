@@ -3,68 +3,78 @@
 
 | Lines | Heading |
 | --- | --- |
-| 68–73 | ## The song starts earlier, the beard flows, and some lines move on by themselves (Brian, 2026-11-29, Snack Quest Chat) |
-| 74–77 | ## SKIP at 3 seconds on the long stretches, the first viewing too (Brian, 2026-11-29, Snack Quest Chat; replaces K15) |
-| 78–80 | ## Office v3 and hall v3 are on (Brian, 2026-11-29, Snack Quest Chat) |
-| 81–85 | ## The morning sing-along follows the song (Brian, 2026-11-29) |
-| 86–88 | ## The big wall vent does not swirl (2026-11-28) |
-| 89–94 | ## Round 9 combine fixes: the pink page's buttons, no shed fur and no wipe on pickup morning (Brian, 2026-11-28, Snack Quest Chat) |
-| 95–100 | ## Round 9 combine: the vacuum drawing approved, the beard-longer photo wall dropped (Brian, 2026-11-28, Snack Quest Chat) |
-| 101–113 | ## Round 9, group B: pickup day (Brian 2026-11-28, Snack Quest Chat) |
-| 114–142 | ## Round 9, group C decisions (Brian, 2026-11-28, Snack Quest Chat) |
-| 143–149 | ## Employee of the Month photos and the alien workers come back (Brian, 2026-11-28, Snack Quest Chat; group D) |
-| 150–159 | ## Round 9 shared engine, 2026-11-28 (Brian, Snack Quest Chat) |
-| 160–163 | ## No Squatch eyes in the vent grate while Mops is inside (Brian, 2026-11-28, round 9 fix 49) |
-| 164–169 | ## Guards always carry their lit flashlights, and the beam is the cone (Brian, 2026-11-28, Snack Quest Chat, his pick "1") |
-| 170–173 | ## At home a held beam catches him, and every catch has a short catch moment (Brian, 2026-11-28, Snack Quest Chat) |
-| 174–180 | ## PROPOSED (mini test, pending Brian's try): an action is in reach from any side of its thing, and a tap walks there then acts (fix 33, Brian 2026-11-28) |
-| 181–186 | ## The sound button moves to the top bar, beside ↺ (Brian, 2026-11-28, Snack Quest Chat, his pick "A1") |
-| 187–192 | ## Two kinds of light: yellow is where to act, soft white is what a line names (Brian, 2026-11-28, Snack Quest Chat) |
-| 193–198 | ## Round 8: final art approved, and one scale per room turned on (Brian, 2026-11-27) |
-| 199–201 | ## The snack counter's watcher is a robot that glances toward the doorway (Brian, 2026-11-27) |
-| 202–214 | ## Brian's answers of 2026-11-27 (round 7 video notes, questions 116 to 133) |
-| 215–226 | ## Round 7, the evening: Brian's answers of 2026-11-27 (questions 119 to 129) |
-| 227–237 | ## Pickup day, round 7: Brian's answers of 2026-11-27 (questions #116 to #133, relayed by Snack Quest Chat) |
-| 238–241 | ## The escape's words and the vent room, 2026-11-26 (Brian, notes page questions 55 and 56) |
-| 242–244 | ## The office code, 2026-11-26 (Brian, chat) |
-| 245–253 | ## Day 1 after the party: Mops cleans the hall, then truth or fib (story pass 28-52, E2; 2026-11-26) |
-| 254–259 | # Space Snack Quest: every decision, in one place |
-| 260–268 | ## Day 1 bedtime: why Mops kept him, the last cake, and the chart over his bed (story pass 28-52, E4; 2026-11-26) |
-| 269–276 | ## How to use this file |
-| 277–280 | ## Office code and the loading bay, 2026-11-26 (Brian, chat) |
-| 281–288 | ## The snack renamed, and the crate bed's stamp (question 86), 2026-11-26 (Brian, relayed by the coordinator) |
-| 289–292 | ## Night looks different in every room, 2026-11-26 (Brian, relayed by the coordinator) |
-| 293–299 | ## Evening and night one rebuilt from the story pass, 2026-11-26 night (Brian: "Go! Go as far as you can without me.") |
-| 300–307 | ## Evening and night one, look and physics, 2026-11-26 (Brian, video notes on beats 37 to 42) |
-| 308–316 | ## Lunch sneak, 2026-11-26 (Brian's video notes and answers, round D) |
-| 317–327 | ## Home morning, 2026-11-26 (Brian's video notes and answers, round D) |
-| 328–337 | ## Bedtime story and the mop bucket, 2026-11-26 (Brian's video notes and answers, round D) |
-| 338–348 | ## Bedtime story, 2026-11-26 (Brian, video notes and Snack Quest Chat) |
-| 349–372 | ## Brian's answers of 2026-11-26 (relayed by the coordinator; his words in quotes) |
-| 373–377 | ## Party, 2026-11-24 night (Brian, Snack Quest Chat) |
-| 378–386 | ## Brian's answers by multiple choice, 2026-11-23 (Snack Quest Chat) |
-| 387–390 | ## Sound, 2026-11-23 |
-| 391–415 | ## Brian's confirmations by multiple choice, 2026-11-22 |
-| 416–427 | ## Story and points, settled 2026-11-22 (Brian: "All good") |
-| 428–452 | ## Claude's design calls, 2026-11-22 (Brian can veto any) |
-| 453–461 | ## Which repo is the base, 2026-11-22 |
-| 462–472 | ## Sight cones, 2026-11-22 |
-| 473–477 | ## Latest calendar direction, 2026-11-16 |
-| 478–480 | ## Vent walk, 2026-11-16 |
-| 481–483 | ## Locked home room v5, 2026-11-16 |
-| 484–493 | ## Fidelity system (pictures are locked, not just words) |
-| 494–531 | ## 1. Working rules |
-| 532–598 | ## 2. Story and plot (Chapter 1 unless noted) |
-| 599–623 | ## 3. Characters and look |
-| 624–700 | ## 4. Look, rooms and layout |
-| 701–722 | ## 5. Chapter 1 cartoon, panel by panel (story order) |
-| 723–766 | ## 6. Later chapters (2–4 and travel) |
-| 767–776 | ## 7. Audio |
-| 777–811 | ## 8. Code, controls and process |
-| 812–858 | ## 9. Open / waiting on Brian |
-| 859–953 | ## 10. Earlier entries, kept word for word |
-| 954–1051 | ## 11. Decisions recorded on main on 2026-11-09 |
+| 78–83 | ## The song starts earlier, the beard flows, and some lines move on by themselves (Brian, 2026-11-29, Snack Quest Chat) |
+| 84–87 | ## SKIP at 3 seconds on the long stretches, the first viewing too (Brian, 2026-11-29, Snack Quest Chat; replaces K15) |
+| 88–90 | ## Office v3 and hall v3 are on (Brian, 2026-11-29, Snack Quest Chat) |
+| 91–95 | ## The morning sing-along follows the song (Brian, 2026-11-29) |
+| 96–98 | ## The big wall vent does not swirl (2026-11-28) |
+| 99–104 | ## Round 9 combine fixes: the pink page's buttons, no shed fur and no wipe on pickup morning (Brian, 2026-11-28, Snack Quest Chat) |
+| 105–110 | ## Round 9 combine: the vacuum drawing approved, the beard-longer photo wall dropped (Brian, 2026-11-28, Snack Quest Chat) |
+| 111–123 | ## Round 9, group B: pickup day (Brian 2026-11-28, Snack Quest Chat) |
+| 124–152 | ## Round 9, group C decisions (Brian, 2026-11-28, Snack Quest Chat) |
+| 153–159 | ## Employee of the Month photos and the alien workers come back (Brian, 2026-11-28, Snack Quest Chat; group D) |
+| 160–169 | ## Round 9 shared engine, 2026-11-28 (Brian, Snack Quest Chat) |
+| 170–173 | ## No Squatch eyes in the vent grate while Mops is inside (Brian, 2026-11-28, round 9 fix 49) |
+| 174–179 | ## Guards always carry their lit flashlights, and the beam is the cone (Brian, 2026-11-28, Snack Quest Chat, his pick "1") |
+| 180–183 | ## At home a held beam catches him, and every catch has a short catch moment (Brian, 2026-11-28, Snack Quest Chat) |
+| 184–190 | ## PROPOSED (mini test, pending Brian's try): an action is in reach from any side of its thing, and a tap walks there then acts (fix 33, Brian 2026-11-28) |
+| 191–196 | ## The sound button moves to the top bar, beside ↺ (Brian, 2026-11-28, Snack Quest Chat, his pick "A1") |
+| 197–202 | ## Two kinds of light: yellow is where to act, soft white is what a line names (Brian, 2026-11-28, Snack Quest Chat) |
+| 203–208 | ## Round 8: final art approved, and one scale per room turned on (Brian, 2026-11-27) |
+| 209–211 | ## The snack counter's watcher is a robot that glances toward the doorway (Brian, 2026-11-27) |
+| 212–224 | ## Brian's answers of 2026-11-27 (round 7 video notes, questions 116 to 133) |
+| 225–236 | ## Round 7, the evening: Brian's answers of 2026-11-27 (questions 119 to 129) |
+| 237–247 | ## Pickup day, round 7: Brian's answers of 2026-11-27 (questions #116 to #133, relayed by Snack Quest Chat) |
+| 248–251 | ## The escape's words and the vent room, 2026-11-26 (Brian, notes page questions 55 and 56) |
+| 252–254 | ## The office code, 2026-11-26 (Brian, chat) |
+| 255–263 | ## Day 1 after the party: Mops cleans the hall, then truth or fib (story pass 28-52, E2; 2026-11-26) |
+| 264–269 | # Space Snack Quest: every decision, in one place |
+| 270–278 | ## Day 1 bedtime: why Mops kept him, the last cake, and the chart over his bed (story pass 28-52, E4; 2026-11-26) |
+| 279–286 | ## How to use this file |
+| 287–290 | ## Office code and the loading bay, 2026-11-26 (Brian, chat) |
+| 291–298 | ## The snack renamed, and the crate bed's stamp (question 86), 2026-11-26 (Brian, relayed by the coordinator) |
+| 299–302 | ## Night looks different in every room, 2026-11-26 (Brian, relayed by the coordinator) |
+| 303–309 | ## Evening and night one rebuilt from the story pass, 2026-11-26 night (Brian: "Go! Go as far as you can without me.") |
+| 310–317 | ## Evening and night one, look and physics, 2026-11-26 (Brian, video notes on beats 37 to 42) |
+| 318–326 | ## Lunch sneak, 2026-11-26 (Brian's video notes and answers, round D) |
+| 327–337 | ## Home morning, 2026-11-26 (Brian's video notes and answers, round D) |
+| 338–347 | ## Bedtime story and the mop bucket, 2026-11-26 (Brian's video notes and answers, round D) |
+| 348–358 | ## Bedtime story, 2026-11-26 (Brian, video notes and Snack Quest Chat) |
+| 359–382 | ## Brian's answers of 2026-11-26 (relayed by the coordinator; his words in quotes) |
+| 383–387 | ## Party, 2026-11-24 night (Brian, Snack Quest Chat) |
+| 388–396 | ## Brian's answers by multiple choice, 2026-11-23 (Snack Quest Chat) |
+| 397–400 | ## Sound, 2026-11-23 |
+| 401–425 | ## Brian's confirmations by multiple choice, 2026-11-22 |
+| 426–437 | ## Story and points, settled 2026-11-22 (Brian: "All good") |
+| 438–462 | ## Claude's design calls, 2026-11-22 (Brian can veto any) |
+| 463–471 | ## Which repo is the base, 2026-11-22 |
+| 472–482 | ## Sight cones, 2026-11-22 |
+| 483–487 | ## Latest calendar direction, 2026-11-16 |
+| 488–490 | ## Vent walk, 2026-11-16 |
+| 491–493 | ## Locked home room v5, 2026-11-16 |
+| 494–503 | ## Fidelity system (pictures are locked, not just words) |
+| 504–541 | ## 1. Working rules |
+| 542–608 | ## 2. Story and plot (Chapter 1 unless noted) |
+| 609–633 | ## 3. Characters and look |
+| 634–710 | ## 4. Look, rooms and layout |
+| 711–732 | ## 5. Chapter 1 cartoon, panel by panel (story order) |
+| 733–776 | ## 6. Later chapters (2–4 and travel) |
+| 777–786 | ## 7. Audio |
+| 787–821 | ## 8. Code, controls and process |
+| 822–868 | ## 9. Open / waiting on Brian |
+| 869–963 | ## 10. Earlier entries, kept word for word |
+| 964–1061 | ## 11. Decisions recorded on main on 2026-11-09 |
 <!-- /section-index -->
+<!-- section-index -->
+**Section index.** Read this index, then only the section you need. Do not read this file whole.
+
+| Lines | Heading |
+| --- | --- |
+| 68–73 | ## The song starts earlier, the beard flows, and some lines move on by themselves (Brian, 2026-11-29, Snack Quest Chat)
+- **Order (no words change).** Brian: "What if we started the song before ganitor washes his beard on first scene so that intro takes less long?" Answer: "A". After "Party?" comes the speaker's "Now here's a classic hit from Dog Zylan!"; the song starts and Squatch gets up; then Mops mops, the beard is washed, he shakes; then Mops's "Floating in space! It's our favorite song!" and the bop until SING ALONG (offer time unchanged, 2 s before the first lyric). A player who reaches Mops's line after that time gets SING ALONG at once; with no lyric left (past 39.0 s) the sung lines still play and the scene goes on to the goodbye. The speaker's line now comes before the song, so it never talks over it. Timeline for a reader who taps 1.8 s after each bubble and the beard 1.5 s after it glows: 8.9 game seconds from Mops's line to SING ALONG (`tests/morning-flow.mjs`).
+- **The beard.** Brian: "And then the beard scene wouldn't likely want a next because of timing issues, it would just immediately transition?" Answer: "A". The beard glows and a tap squirts the water as before; with no tap within about 3 s it squirts by itself. "Hey, stop that!" stays up about 2 s and moves on by itself (no NEXT), and the scene goes on with it (the wringing picture does not come back to wait). Exception to REVIEW-RULES rule 14.
+- **Lines that move on by themselves.** Brian: "I think there might be other places TO consider auto advancing if we want", then "Move on: A". After about 2 s, no NEXT: the morning's sung lines "♪ I'm floating in space! ♪" and "♪ Weeee-eenn-nnttt! ♪"; the band's count-in "Stormtop-vania 1-2-3-4-5!"; the scanner's "FUR. STOP." and "HAIR. PROCEED.". Lou's "It's a HAT." and "lou-hair" keep NEXT. A tap on the picture still moves one on sooner. `src/modules/auto-line.js`.
+
 ## The song starts earlier, the beard flows, and some lines move on by themselves (Brian, 2026-11-29, Snack Quest Chat)
 - **Order (no words change).** After "Party?" comes the speaker's "Now here's a classic hit from Dog Zylan!"; the song starts and Squatch gets up; then Mops mops, the beard is washed, he shakes; then Mops's "Floating in space! It's our favorite song!" and the bop until SING ALONG (offer time unchanged, 2 s before the first lyric). A player who reaches Mops's line after that time gets SING ALONG at once and the late-tap rule picks the next lyric. The speaker's line now comes before the song, so it never talks over it. Timeline for a reader who taps 1.8 s after each bubble and the beard 1.5 s after it glows: 8.9 game seconds from Mops's line to SING ALONG (`tests/morning-flow.mjs`).
 - **The beard, Brian "A".** It glows and a tap squirts the water as before; with no tap within about 3 s it squirts by itself. "Hey, stop that!" stays up about 2 s and moves on by itself (no NEXT), and the scene goes on with it (the wringing picture does not come back to wait). Exception to REVIEW-RULES rule 14.
@@ -72,7 +82,7 @@
 - **SKIP after these (the review of 2a762f1).** SKIP · song now moves the recording to the chorus's end (never back to the top; the bleats after it follow), and a restart gives a skipped run its button again.
 
 ## SKIP at 3 seconds on the long stretches, the first viewing too (Brian, 2026-11-29, Snack Quest Chat; replaces K15)
-- Brian, on the morning sing-along: "maybe we have a skip button come up 3 seconds in? Should this be the case for all other long cutaways?" Offered: A, skip only on replays (K15, "the player can skip only cutscenes they've already seen"); B, skip always at 3 s, the first time too; C, the sing-along only. He picked **B**. B replaces K15 (the K15 row in section 8 stays as history).
+- Brian, 2026-11-29: "During morning sing along, maybe we have a skip button come up 3 seconds in? Should this be the case for all other long cutaways?" Offered: A, skip only on replays (K15, "the player can skip only cutscenes they've already seen"); B, skip always at 3 s, the first time too; C, the sing-along only. He answered "B". B replaces K15 (the K15 row in section 8 stays as history).
 - The button, "SKIP · song" or "SKIP · scene" (new words, pending his yes in `docs/MORNING-LINES-FOR-BRIAN.md` lines 20 and 21), comes up 3 seconds after a long stretch starts, and a tap goes to where playing it out ends. Two stretches have it: the sing-along (from Mops's "Floating in space!" line to his goodbye) and the walk and dunk before the wringing picture (about 5.6 s with no input). Every other stretch measured under about 4 s, or waits for NEXT on every picture, so it has none (lengths in README, "SKIP on long stretches"). `src/modules/skip.js`, `tests/skip.mjs`.
 
 ## Office v3 and hall v3 are on (Brian, 2026-11-29, Snack Quest Chat)
