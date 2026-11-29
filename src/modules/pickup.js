@@ -1931,8 +1931,6 @@ export function createPickup(bridge) {
       l.step === "labeling" && (d.labeling = pressLabel(ctx, l.labelK, e.time()));
       l.climbIn && (d.climbIn = climbInto(ctx, l.climbIn, e));
     }
-    // (combine fix 6, Brian 2026-11-28: no shed fur on the crate on pickup morning; the tests read that none is drawn)
-    d.tuftsShown = 0;
     // the STAY IN HERE poster, eaten: a pale square where it hung
     l.posterEaten && drawWallPatch(ctx, PK_HOME.poster, PK_HOME.wallAt);
     d.poster = !l.posterEaten;

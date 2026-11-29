@@ -101,9 +101,8 @@ const run = await page.evaluate(
     // ---- 53 ----
     // (fix 61: asleep under the blanket Mops tucked round him; he sits up and it slides off)
     out.wake = [];
-    for (let i = 0; i < 40 && !(n.ctrl && S().step === "note"); i++) (ss.drawFrame(), out.wake.push(d().drew ? d().drew.blanket : null), (out.tuftsAtWake = out.tuftsAtWake || [d().drew && d().drew.tuftsShown]), tick(0.1));
+    for (let i = 0; i < 40 && !(n.ctrl && S().step === "note"); i++) (ss.drawFrame(), out.wake.push(d().drew ? d().drew.blanket : null), tick(0.1));
     ss.drawFrame();
-    out.tuftsAtNote = d().drew.tuftsShown;
     ss.drawFrame();
     out.note0 = { step: S().step, room: n.room, chip: n.ch1Chip, mark: !!d().drew.mark, walls: d().drew.walls };
     play("note");
@@ -118,7 +117,6 @@ const run = await page.evaluate(
     for (let i = 0; i < 400; i++) {
       out.stepsSeen[out.stepsSeen.length - 1] !== S().step && out.stepsSeen.push(S().step);
       ss.drawFrame();
-      out.furSeen = (out.furSeen || 0) + (d().drew.tuftsShown || 0);
       if (nextAll("poster", 1)) break;
     }
     out.stepsSeen[out.stepsSeen.length - 1] !== S().step && out.stepsSeen.push(S().step);
@@ -285,7 +283,7 @@ const W = Object.fromEntries(PICKUP_LINES.map((l) => [l.id, l.text]));
 const B_HOME = (await import(M("pickup-place.js"))).PK_HOME;
 const out_ok = (r) => r.spill0.driving === "mops" && r.spill0.step === "spill" && r.spill0.chip === W["chip-spill"] && !r.spill0.bucketOff && r.spill1.bucketOff && r.order.join() === "pk-bucket,pk-spill,pk-knock" && r.acts.indexOf("WALK · pk-bucket") < r.acts.indexOf("SPILL · bucket") && r.acts.indexOf("SPILL · bucket") < r.acts.indexOf("KNOCK · crate");
 g.check("53 (fix 61): he wakes under the blanket (all of it over him), it slides off as he sits up; the two small framed drawings that came from nowhere are gone", run.wake.filter((c) => c != null)[0] === 1 && run.wake.some((c) => c > 0 && c < 1) && !readFileSync(M("pickup-art.js"), "utf8").includes("drawKidDrawing"), run.wake);
-g.check("combine fix 6 (Brian 2026-11-28, \"B remove\"): no shed fur drawn on the crate, at waking, at the note or on the way to the poster (its drawing and places are gone); the snack bag shows what is in it", run.tuftsAtWake[0] === 0 && run.tuftsAtNote === 0 && !run.furSeen && !B_HOME.tufts && !/drawPkTuft/.test(readFileSync(M("pickup-art.js"), "utf8") + readFileSync(M("pickup.js"), "utf8")) && /what is in it, poking out of the top/.test(readFileSync(M("pickup-art.js"), "utf8")), { wake: run.tuftsAtWake, note: run.tuftsAtNote, fur: run.furSeen });
+g.check("combine fix 6 (Brian 2026-11-28, \"B remove\"): no shed fur on the crate (a source check: its drawing, its places and its draw call are gone); the snack bag shows what is in it", !B_HOME.tufts && !/drawPkTuft/.test(readFileSync(M("pickup-art.js"), "utf8") + readFileSync(M("pickup.js"), "utf8")) && /what is in it, poking out of the top/.test(readFileSync(M("pickup-art.js"), "utf8")));
 g.check("53: home in the morning, the note's outline, READ · note", run.note0.room === "closet" && run.note0.chip === W["chip-note"] && run.note0.mark && run.acts[0] === "READ · note", run.note0);
 g.check("53 (fix 64): the note close-up shows the Guardian note, signed, with nothing over its words (no hoof and pencil left over the signature)", run.cu.note && run.cu.note.signed && run.cu.note.hoof === false, run.cu.note);
 g.check("53: \"They know!\" and \"They're not mad.\"", run.said.includes(W["sq-know"]) && run.said.includes(W["sq-not-mad"]));

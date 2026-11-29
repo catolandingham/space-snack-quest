@@ -1345,7 +1345,7 @@ export function createEscape(bridge) {
   // between (Mops's walk into the aisle, the snacks) the older program's hall came back with its own solids, among them
   // a person box at (900, 340) from the old Chapter 1 hall scenes that nobody draws now, right at the aisle's top
   // (the combine's kid-play: "mops in 874,326,926,350 at 893,333 (es-tobar)"; R6 had read that box as Squatch's feet).
-  const inHall = (l) => walking(l) || ["atbar", "snacks", "food"].includes(l.step);
+  const inHall = (l) => walking(l) || ["atbar", "snacks", "guardians", "food", "favorite", "hearts"].includes(l.step);
   const WALK_CHIP = Object.freeze({ walkhome: "chip-home", sneak: "chip-sneak", tohall: "chip-door", tobar: "chip-bar", gohome: "chip-home-night" });
 
   // ---------- every frame ----------

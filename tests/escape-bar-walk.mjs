@@ -46,6 +46,27 @@ const r = await page.evaluate(() => {
     if (n.cur && n.cur.b) ((n.bt = 1), ss.opTap());
   }
   out.step = B.debug().state.step;
+  // (the rest of the visit: the snacks into his bag, "Leave food for the Guardians", the cake on their plate, the
+  // hearts: the hall keeps the escape's solids at every one of these steps, the reviewer's must-fix)
+  const L = () => B.debug().state;
+  out.later = [];
+  for (let i = 0; i < 900 && L().step !== "gohome"; i++) {
+    const st = L().step;
+    out.later[out.later.length - 1] !== st && out.later.push(st);
+    out.ghost = out.ghost || E.roomSolids().some((b) => b.x0 === 874 && b.y0 === 326 && b.x1 === 926 && b.y1 === 350);
+    if (!n.cur && n.ctrl && ["snacks", "food"].includes(st) && L().snacks && !L().snacks.carry) {
+      const sn = L().snacks,
+        cake = B.place.SNACKS.kinds.lastIndexOf("cake"),
+        k = st === "food" ? cake : B.place.SNACKS.kinds.findIndex((_, j) => !sn.gone[j] && j !== cake);
+      if (k >= 0) {
+        const at = B.place.SNACKS.at[k];
+        ss.tapAt(at.x, at.y);
+      }
+    }
+    if (n.cur && n.cur.b) ((n.bt = 1), ss.opTap());
+    ss.tick(0.05);
+  }
+  out.later.push(L().step);
   out.mo = { x: Math.round(n.mo.x), y: Math.round(n.mo.y) };
   out.sq = { x: Math.round(n.sq.x), y: Math.round(n.sq.y) };
   return out;
@@ -53,7 +74,7 @@ const r = await page.evaluate(() => {
 g.check("the escape reaches the hall with the snack bar step", r.step0 === "tobar", r);
 g.check("1. Mops's walk to the aisle never puts his feet inside Squatch's", r.worst >= 1, r);
 g.check("1. Mops reaches his place behind the counter (893, 396)", Math.abs(r.mo.x - 893) < 6 && Math.abs(r.mo.y - 396) < 6, r);
-g.check("3. through the bar visit nobody's feet end inside furniture or a person (physicsNow is empty), and the old hall's unseen person box at (900, 340) is not a solid", r.inside.length === 0 && !r.ghost, { inside: r.inside, ghost: r.ghost });
+g.check("3. through the bar visit nobody's feet end inside furniture or a person (physicsNow is empty), and the old hall's unseen person box at (900, 340) is not a solid at any step of it (atbar to the hearts)", r.inside.length === 0 && !r.ghost && ["guardians", "food", "hearts"].every((st) => r.later.includes(st)), { inside: r.inside, ghost: r.ghost, later: r.later });
 g.check("2. the snack close-up still follows", r.step === "snacks", r);
 g.check("no page errors", errors.length === 0, errors.slice(0, 3));
 await g.finish("escape-bar-walk");
