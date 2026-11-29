@@ -9,13 +9,15 @@
  * have no outline and players discover them; this wall has no chip and no new words (a line would need Brian's yes),
  * so the white glow is the cue, on the grey housing where it can be seen. It is never the gold goal line.
  *
- * A tap opens a full-screen close-up: four grainy feeds, timestamp digits and corner marks, no words. The feeds cycle
- * through rooms. Four of them are wordless jokes. Another tap closes it. Nothing here writes game state. The story's
- * LOOK · screens (escape.js) is a different button and is left alone.
+ * One way in: LOOK · screens (escape.js), and a tap on the wall does that same thing. The close-up opens with the
+ * loading bay on the first feed. The gallery's ✕ (evening-art.js drawCloseX) closes it, and so does Escape. Then
+ * Squatch and Mops say the lines they already say for LOOK · screens. The feeds cycle through rooms. Four are
+ * wordless jokes. Timestamp digits and corner marks, no other words.
  */
 import { OFFICE } from "./escape-place.js";
 import { drawNamedGlow } from "./named-glow.js";
 import { openFullScreen, closeFullScreen } from "./fullscreen.js";
+import { drawCloseX, fitDesign } from "./evening-art.js";
 import { LOCKED_LOOK, lookRound, lookFill, lookShine } from "./locked-look.js";
 import { drawRobot } from "./loading-bay-art.js";
 import { ROBOT_SIZE } from "./loading-bay-place.js";
@@ -33,19 +35,77 @@ const OCTOPUS_PIC = Object.freeze({ w: 253, h: 583 });
 
 const guestArt = createGuestArt();
 let getEngine = () => null;
-let feedArmed = false;
+/** The gallery's ✕ (evening.js GALLERY, design 400×700, bottom right). */
+const GALLERY_CLOSE = Object.freeze({ W: 400, H: 700, x: 352, y: 640, r: 36 });
+let onClosed = null;
+let onEscape = null;
+let finishing = false;
+let viewSize = { w: 0, h: 0 };
+let closeDown = false;
 
 /** The escape hands its engine over, so the close-up can leave when the office does. */
 export function watchCameraFeeds(fn) {
   getEngine = typeof fn === "function" ? fn : () => null;
 }
 
-/** True while the escape is in the office, the player can tap, and no other close-up or line is up. */
-function feedsStillThere() {
+/** True while LOOK · screens is showing the feeds (the office, that step, no other close-up). */
+function watchingFeeds() {
   const e = getEngine();
   if (!e) return false;
   const l = e.get("ch1Escape");
-  return !!(l && e.room() === "office" && !l.cu && e.get("ctrl") && !e.current());
+  return !!(l && e.room() === "office" && l.step === "screened" && !l.cu);
+}
+
+/** Where the gallery's ✕ sits on a screen of `w` by `h` (screen pixels). */
+export function feedCloseAt(w, h) {
+  const f = fitDesign(w, h, GALLERY_CLOSE.W, GALLERY_CLOSE.H);
+  return { x: f.x + GALLERY_CLOSE.x * f.k, y: f.y + GALLERY_CLOSE.y * f.k, r: GALLERY_CLOSE.r * f.k };
+}
+
+/**
+ * Opens the feeds. `done` runs when the player closes them (the ✕ or Escape), not when the office goes away.
+ */
+export function openOfficeFeeds(done) {
+  onClosed = typeof done === "function" ? done : null;
+  closeDown = false;
+  if (onEscape) window.removeEventListener("keydown", onEscape, true);
+  onEscape = (ev) => {
+    if (ev.code !== "Escape" && ev.key !== "Escape") return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    finishFeeds(true);
+  };
+  window.addEventListener("keydown", onEscape, true);
+  openFullScreen({
+    label: FEED_LABEL,
+    draw(ctx, w, h, t) {
+      viewSize = { w, h };
+      if (!watchingFeeds()) return finishFeeds(false);
+      paintSecurityWall(ctx, w, h, t);
+      const c = feedCloseAt(w, h);
+      drawCloseX(ctx, c.x, c.y, c.r);
+    },
+    pointer(kind, x, y) {
+      const c = feedCloseAt(viewSize.w, viewSize.h);
+      const on = c.r > 0 && Math.hypot(x - c.x, y - c.y) <= c.r + 8;
+      if (kind === "down") closeDown = on;
+      if (kind === "up" && closeDown && on) finishFeeds(true);
+      if (kind === "up") closeDown = false;
+    },
+  });
+}
+
+/** `play` runs the LOOK · screens lines. Leaving the office just closes. */
+function finishFeeds(play) {
+  if (finishing) return;
+  finishing = true;
+  const done = play ? onClosed : null;
+  onClosed = null;
+  closeDown = false;
+  if (onEscape) (window.removeEventListener("keydown", onEscape, true), (onEscape = null));
+  closeFullScreen();
+  finishing = false;
+  done && done();
 }
 
 /**
@@ -58,32 +118,7 @@ export function drawOfficeFeedGlow(ctx, t) {
   return true;
 }
 
-/** A tap on the monitor wall opens the close-up. True when this tap was the wall. */
-export function officeFeedTap(x, y) {
-  if (!feedsStillThere()) return false;
-  const b = OFFICE.screens.thing;
-  if (x < b.x0 || x > b.x1 || y < b.y0 || y > b.y1) return false;
-  openSecurityFeeds();
-  return true;
-}
-
-function openSecurityFeeds() {
-  feedArmed = false;
-  openFullScreen({
-    label: FEED_LABEL,
-    draw(ctx, w, h, t) {
-      if (!feedsStillThere()) return closeFullScreen();
-      paintSecurityWall(ctx, w, h, t);
-    },
-    pointer(kind) {
-      // The tap that opened this view lifts on top of it. Only a later press-and-release closes.
-      if (kind === "down") feedArmed = true;
-      if (kind === "up" && feedArmed) ((feedArmed = false), closeFullScreen());
-    },
-  });
-}
-
-/** Which room screen `i` (0 to 3) shows at time `t`. */
+/** Which room screen `i` (0 to 3) shows at time `t`. Screen 0 is the loading bay when the close-up opens. */
 export function feedRoomAt(i, t) {
   const n = FEED_ROOMS.length;
   return FEED_ROOMS[Math.floor(Math.max(0, t) / FEED_HOLD + i) % n];
@@ -265,18 +300,10 @@ function drawFeedCharger(ctx, b, t) {
   ctx.lineCap = "round";
   ctx.stroke();
   ctx.restore();
-  // oil, falling in screen space so it reads as a drip, and a puddle on the pad
-  const dripX = feetX + ROBOT_SIZE.w * rk * 0.15;
-  ctx.fillStyle = "rgb(42,34,24)";
-  for (let i = 0; i < 3; i++) {
-    const u = (t * 0.65 + i * 0.34) % 1,
-      dy = -ROBOT_SIZE.h * rk * 0.42 + u * ROBOT_SIZE.h * rk * 0.5;
-    ctx.beginPath();
-    ctx.ellipse(dripX, feetY + dy, 3.4 * rk, (4.2 + u * 3) * rk, 0, 0, Math.PI * 2);
-    ctx.fill();
-  }
+  // a small puddle on the floor under the charger, clear of the robot
   ctx.beginPath();
-  ctx.ellipse(dripX, feetY + 1, 11 * rk, 3.6 * rk, 0, 0, Math.PI * 2);
+  ctx.ellipse(feetX - 20 * k, feetY + 16 * k, 8 * k, 3 * k, 0, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(42,34,24,0.92)";
   ctx.fill();
   drawSnoreZeds(ctx, feetX - 4 * k, feetY - ROBOT_SIZE.h * rk * 1.22, t, Math.max(0.9, rk));
 }
@@ -485,9 +512,12 @@ function speck(i, f) {
   return n - Math.floor(n);
 }
 
+function feedMark(b) {
+  return { m: Math.max(4, Math.min(b.w, b.h) * 0.05), len: Math.max(8, Math.min(b.w, b.h) * 0.09) };
+}
+
 function drawFeedCorners(ctx, b) {
-  const m = Math.max(4, Math.min(b.w, b.h) * 0.05),
-    len = Math.max(8, Math.min(b.w, b.h) * 0.09);
+  const { m, len } = feedMark(b);
   ctx.strokeStyle = "rgba(226,236,220,0.92)";
   ctx.lineWidth = Math.max(1.25, Math.min(b.w, b.h) * 0.008);
   ctx.lineCap = "square";
@@ -507,18 +537,21 @@ function drawFeedCorners(ctx, b) {
   }
 }
 
-/** Digits in the corner, like a camera's clock. No words. */
+/** Digits in the corner, like a camera's clock, clear of the corner bracket. No words. */
 function drawFeedStamp(ctx, b, t, screen) {
   const s = Math.floor(t + 18 * 3600 + screen * 97),
     hh = String(Math.floor(s / 3600) % 24).padStart(2, "0"),
     mm = String(Math.floor(s / 60) % 60).padStart(2, "0"),
     ss = String(s % 60).padStart(2, "0"),
-    size = Math.max(10, Math.min(b.w, b.h) * 0.075);
+    size = Math.max(10, Math.min(b.w, b.h) * 0.075),
+    { m, len } = feedMark(b),
+    gap = Math.max(6, size * 0.55);
   ctx.save();
   ctx.font = `600 ${size}px ui-monospace, monospace`;
   ctx.textAlign = "left";
-  ctx.textBaseline = "alphabetic";
+  ctx.textBaseline = "bottom";
   ctx.fillStyle = "rgba(198,224,186,0.9)";
-  ctx.fillText(`${hh}:${mm}:${ss}`, b.x + size * 0.45, b.y + b.h - size * 0.4);
+  // to the right of the bracket's upright, and above its foot, so "18" is not read as "L8"
+  ctx.fillText(`${hh}:${mm}:${ss}`, b.x + m + len + gap, b.y + b.h - m - gap);
   ctx.restore();
 }

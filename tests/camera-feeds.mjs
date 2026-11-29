@@ -1,63 +1,59 @@
 /**
- * The office's video feeds (Brian, 2026-11-28). In the escape's office, a tap on the monitor wall opens a close-up
- * of the feeds, and a tap closes it. The game state afterwards is the same as before. The story's LOOK · screens
- * is not this tap.
+ * The office's video feeds (Brian, 2026-11-28). LOOK · screens, and a tap on the wall, open the feeds with the
+ * loading bay first. The gallery's ✕ and Escape close them, and then Squatch and Mops say the lines they already
+ * say. Stars and where everyone stands stay as they were.
  *   SSQ_PORT_OFFSET=1700 node tests/camera-feeds.mjs
  */
 import { startGame, root } from "./game-page.mjs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const { OFFICE } = await import(pathToFileURL(join(root, "src", "modules", "escape-place.js")).href);
-const { FEED_LABEL } = await import(pathToFileURL(join(root, "src", "modules", "camera-feeds.js")).href);
+const mod = (f) => pathToFileURL(join(root, "src", "modules", f)).href;
+const { OFFICE } = await import(mod("escape-place.js"));
+const { ESCAPE_LINES } = await import(mod("escape-lines.js"));
+const { FEED_LABEL, feedRoomAt, feedCloseAt } = await import(mod("camera-feeds.js"));
+const line = (id) => ESCAPE_LINES.find((l) => l.id === id).text;
 const g = await startGame({ port: 9813, name: "camera-feeds" });
 const { page, errors } = await g.open("?beat=escape:computer", { width: 1100, height: 800 });
 await page.evaluate(() => window.__ss.lockedReady);
 
+g.check("the first feed is the loading bay when the close-up opens", feedRoomAt(0, 0) === "bay" && feedRoomAt(0, 3.3) === "bay" && feedRoomAt(0, 3.5) !== "bay", { at0: feedRoomAt(0, 0), atHold: feedRoomAt(0, 3.5) });
+
 const wall = OFFICE.screens.thing;
 const run = await page.evaluate(
-  async ({ wall, label }) => {
+  async ({ wall, label, sqLine, moLine }) => {
     const ss = window.__ss,
-      n = ss.op;
-    for (let i = 0; i < 200 && !(n.ctrl && !n.cur && !n.q.length && n.room === "office"); i++) ss.tick(0.05);
-    ss.drawFrame();
-    // A fresh walk each time: one WeakSet would hide shared objects on the second snap.
-    const take = () => {
-      const local = new WeakSet();
-      return JSON.stringify(n, (k, v) => {
-        if (typeof v === "function" || typeof v === "symbol") return undefined;
-        if (v && typeof v === "object") {
-          if (typeof Element !== "undefined" && v instanceof Element) return undefined;
-          if (local.has(v)) return null;
-          local.add(v);
-        }
-        return v;
-      });
+      n = ss.op,
+      B = () => window.SSQ.beat("ch1-escape");
+    const ready = () => {
+      for (let i = 0; i < 200 && !(n.ctrl && !n.cur && !n.q.length && n.room === "office" && B().debug().state.step === "computer"); i++) ss.tick(0.05);
     };
-    const before = take();
-    const drew = window.SSQ.beat("ch1-escape").debug().drew;
-    const cx = (wall.x0 + wall.x1) / 2,
-      cy = (wall.y0 + wall.y1) / 2;
-    ss.tapAt(cx, cy, false);
-    const el = document.querySelector(`canvas[aria-label="${label}"]`);
-    const opened = !!el;
-    let closed = false;
-    if (el) {
-      const r = el.getBoundingClientRect(),
-        x = r.left + Math.min(40, r.width / 2),
-        y = r.top + Math.min(40, r.height / 2),
-        opt = { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 1 };
-      el.dispatchEvent(new PointerEvent("pointerdown", opt));
-      el.dispatchEvent(new PointerEvent("pointerup", opt));
-      closed = !document.querySelector(`canvas[aria-label="${label}"]`);
-    }
-    const after = take();
-    let diff = null;
-    if (before !== after) {
-      let i = 0;
-      while (i < before.length && i < after.length && before[i] === after[i]) i++;
-      diff = { at: i, before: before.slice(Math.max(0, i - 60), i + 90), after: after.slice(Math.max(0, i - 60), i + 90) };
-    }
+    ready();
+    ss.drawFrame();
+    const place = () => ({ x: n.sq.x, y: n.sq.y, mx: n.mo.x, my: n.mo.y, stars: n.stars });
+    const lines = () => {
+      const got = [];
+      for (let i = 0; i < 6; i++) {
+        for (let k = 0; k < 40 && !(n.cur && n.cur.k === "bub"); k++) ss.tick(0.05);
+        if (!(n.cur && n.cur.k === "bub")) break;
+        got.push(n.cur.b.text);
+        const was = n.cur;
+        for (let k = 0; k < 30 && n.cur === was; k++) (ss.tick(0.1), (n.bt = 1), ss.opTap());
+        ss.tick(0.05);
+      }
+      for (let k = 0; k < 40 && !(n.ctrl && B().debug().state.step === "computer"); k++) ss.tick(0.05);
+      return got;
+    };
+    const openEl = () => document.querySelector(`canvas[aria-label="${label}"]`);
+    const navy = (el) => {
+      const c = el.getContext("2d", { willReadFrequently: true });
+      const d = c.getImageData(0, 0, Math.floor(el.width / 2), Math.floor(el.height / 2)).data;
+      let bay = 0;
+      for (let i = 0; i < d.length; i += 16) d[i] < 80 && d[i + 2] > d[i] + 20 && d[i + 2] > 70 && bay++;
+      return bay;
+    };
+    const before = place();
+    const drew = B().debug().drew;
     const cv = document.querySelector("canvas"),
       s = cv.width / 960,
       ctx = cv.getContext("2d", { willReadFrequently: true }),
@@ -68,27 +64,112 @@ const run = await page.evaluate(
       data = ctx.getImageData(x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0)).data;
     let gold = 0;
     for (let i = 0; i < data.length; i += 4) data[i] > 220 && data[i + 1] > 160 && data[i + 1] < 230 && data[i + 2] < 100 && gold++;
+    ss.tapAt((wall.x0 + wall.x1) / 2, (wall.y0 + wall.y1) / 2, false);
+    const el = openEl();
+    const opened = !!el;
+    const bay = el ? navy(el) : 0;
+    const quiet = !n.cur && n.q.length === 0;
+    const marked = !!B().debug().state.found.screens;
+    const stood = place();
+    // a tap that is not the ✕ leaves the feeds up
+    let stayed = false;
+    if (el) {
+      const r = el.getBoundingClientRect();
+      const opt = { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, pointerId: 1 };
+      el.dispatchEvent(new PointerEvent("pointerdown", opt));
+      el.dispatchEvent(new PointerEvent("pointerup", opt));
+      stayed = !!openEl();
+    }
     return {
       room: n.room,
-      step: window.SSQ.beat("ch1-escape").debug().state.step,
+      step: B().debug().state.step,
       opened,
-      closed,
-      same: before === after,
-      diff,
-      feeds: !!drew.feeds,
-      fun: drew.fun,
+      bay,
+      quiet,
+      marked,
+      stayed,
       gold,
-      found: window.SSQ.beat("ch1-escape").debug().state.found,
+      feeds: !!drew.feeds,
+      samePlace: before.stars === stood.stars && before.x === stood.x && before.y === stood.y && before.mx === stood.mx && before.my === stood.my,
+      before,
     };
   },
-  { wall, label: FEED_LABEL },
+  { wall, label: FEED_LABEL, sqLine: line("sq-tv"), moLine: line("mops-cameras") },
 );
 
-g.check("the escape's office is open", run.room === "office" && run.step === "computer", run);
-g.check("a tap on the monitor wall opens the feeds close-up", run.opened, run);
-g.check("a tap closes the feeds close-up", run.closed, run);
-g.check("opening and closing the feeds leaves the game state unchanged", run.same, run.diff);
-g.check("the wall is signalled, and that signal is not the yellow goal line", run.feeds && run.gold === 0, { feeds: run.feeds, gold: run.gold });
-g.check("LOOK · screens is still there to find, and looking at the feeds did not mark it found", Array.isArray(run.fun) && run.fun.includes("es-screens") && !run.found.screens, { fun: run.fun, found: run.found });
+g.check("the escape's office is open", run.room === "office" && run.step === "screened", run);
+g.check("a tap on the screens opens the feeds, and the loading bay is on the first one", run.opened && run.bay > 20, run);
+g.check("the lines wait until the feeds close, and looking marks the screens found", run.quiet && run.marked, run);
+g.check("opening the feeds does not move anyone or change the stars", run.samePlace, run.before);
+g.check("a tap that is not the close button leaves the feeds open", run.stayed, run);
+g.check("the wall's signal is not the yellow goal line", run.feeds && run.gold === 0, { feeds: run.feeds, gold: run.gold });
+
+const closed = await page.evaluate((label) => {
+  const el = document.querySelector(`canvas[aria-label="${label}"]`);
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  return { w: r.width, h: r.height, left: r.left, top: r.top };
+}, FEED_LABEL);
+const xAt = feedCloseAt(closed.w, closed.h);
+const afterX = await page.evaluate(
+  async ({ label, x, y, sqLine, moLine }) => {
+    const ss = window.__ss,
+      n = ss.op,
+      B = () => window.SSQ.beat("ch1-escape"),
+      el = document.querySelector(`canvas[aria-label="${label}"]`);
+    const opt = { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 1 };
+    el.dispatchEvent(new PointerEvent("pointerdown", opt));
+    el.dispatchEvent(new PointerEvent("pointerup", opt));
+    const gone = !document.querySelector(`canvas[aria-label="${label}"]`);
+    const got = [];
+    for (let i = 0; i < 6; i++) {
+      for (let k = 0; k < 40 && !(n.cur && n.cur.k === "bub"); k++) ss.tick(0.05);
+      if (!(n.cur && n.cur.k === "bub")) break;
+      got.push(n.cur.b.text);
+      const was = n.cur;
+      for (let k = 0; k < 30 && n.cur === was; k++) (ss.tick(0.1), (n.bt = 1), ss.opTap());
+      ss.tick(0.05);
+    }
+    for (let k = 0; k < 40 && !(n.ctrl && B().debug().state.step === "computer"); k++) ss.tick(0.05);
+    return { gone, got, step: B().debug().state.step, ctrl: n.ctrl, found: !!B().debug().state.found.screens, stars: n.stars };
+  },
+  { label: FEED_LABEL, x: closed.left + xAt.x, y: closed.top + xAt.y, sqLine: line("sq-tv"), moLine: line("mops-cameras") },
+);
+g.check("the ✕ closes the feeds", afterX.gone, afterX);
+g.check("then Squatch and Mops say the LOOK · screens lines, and the screens stay found", afterX.got.join("|") === [line("sq-tv"), line("mops-cameras")].join("|") && afterX.step === "computer" && afterX.ctrl && afterX.found && afterX.stars === run.before.stars, afterX);
+
+const byEscape = await page.evaluate(
+  async ({ sqLine, moLine, at }) => {
+    const ss = window.__ss,
+      n = ss.op,
+      B = () => window.SSQ.beat("ch1-escape");
+    B().jump("computer");
+    for (let i = 0; i < 80 && !(n.ctrl && !n.cur && n.room === "office"); i++) ss.tick(0.05);
+    n.sq.x = at.x;
+    n.sq.y = at.y;
+    ss.tick(0.05);
+    const offer = ss.offerNow();
+    const button = offer ? offer.verb + " · " + offer.cap : "";
+    offer && offer.f && offer.f();
+    const el = document.querySelector('canvas[aria-label="security feeds"]');
+    const opened = !!el;
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "Escape", key: "Escape", bubbles: true, cancelable: true }));
+    const gone = !document.querySelector('canvas[aria-label="security feeds"]');
+    const got = [];
+    for (let i = 0; i < 6; i++) {
+      for (let k = 0; k < 40 && !(n.cur && n.cur.k === "bub"); k++) ss.tick(0.05);
+      if (!(n.cur && n.cur.k === "bub")) break;
+      got.push(n.cur.b.text);
+      const was = n.cur;
+      for (let k = 0; k < 30 && n.cur === was; k++) (ss.tick(0.1), (n.bt = 1), ss.opTap());
+      ss.tick(0.05);
+    }
+    for (let k = 0; k < 40 && !(n.ctrl && B().debug().state.step === "computer"); k++) ss.tick(0.05);
+    return { button, opened, gone, got, step: B().debug().state.step, stars: n.stars, sq: { x: n.sq.x, y: n.sq.y } };
+  },
+  { sqLine: line("sq-tv"), moLine: line("mops-cameras"), at: OFFICE.screens.at },
+);
+g.check("LOOK · screens is the same path: it opens the feeds", byEscape.button === "LOOK · screens" && byEscape.opened, byEscape);
+g.check("Escape closes them, and the same two lines follow", byEscape.gone && byEscape.got.join("|") === [line("sq-tv"), line("mops-cameras")].join("|") && byEscape.step === "computer" && byEscape.stars === run.before.stars, byEscape);
 g.check("no page errors", errors.length === 0, errors);
 await g.finish("camera-feeds");

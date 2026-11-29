@@ -91,7 +91,7 @@ import { adultPxFor } from "./room-sizes.js";
 import { sqPawAt } from "./lunch-sneak-art.js";
 import { MORNING_THINGS } from "./home-morning-art.js";
 import { drawNamedGlow } from "./named-glow.js";
-import { drawOfficeFeedGlow, officeFeedTap, watchCameraFeeds } from "./camera-feeds.js";
+import { drawOfficeFeedGlow, openOfficeFeeds, watchCameraFeeds } from "./camera-feeds.js";
 
 export const ESCAPE_ID = "ch1-escape";
 // The steps the player controls (ch1Step "es-<step>"), in order. (jump() takes these, and "start".)
@@ -957,14 +957,19 @@ export function createEscape(bridge) {
     sfx("pickup");
     e.queue([...cutawaySteps("esdrawer"), ...sayParts("sq", "sq-no-fizz", "whisper"), ...sayParts("sq", "sq-one-snack"), e.run(() => (go("computer"), control("chip-computer")))]);
   }
-  // (round 7, r5 15:01, q: 124) the wall of screens shows the bay; the NO FUR poster makes him gulp
+  // (round 7, r5 15:01, q: 124) the wall of screens shows the bay; the NO FUR poster makes him gulp.
+  // LOOK · screens (and a tap on the wall) opens the feeds. Closing them says the two lines, then back to the computer.
   function lookScreens() {
     const e = E();
+    if (L().found.screens) return;
     busy();
     L().found.screens = true;
     go("screened");
     e.face("sq", -1);
-    e.queue([...sayParts("sq", "sq-tv"), ...sayParts("mops", "mops-cameras"), e.run(() => (go("computer"), control("chip-computer")))]);
+    openOfficeFeeds(() => {
+      if (!L() || L().step !== "screened") return;
+      E().queue([...sayParts("sq", "sq-tv"), ...sayParts("mops", "mops-cameras"), E().run(() => (go("computer"), control("chip-computer")))]);
+    });
   }
   function lookPoster() {
     const e = E();
@@ -1700,8 +1705,8 @@ export function createEscape(bridge) {
         const sp = spots().filter((q) => q.thing && !q.extra)[0];
         sp && (drew.mark = markBox(ctx, sp.thing, t));
         drew.fun = spots().filter((q) => q.extra).map((q) => q.id);
-        // the monitor wall is optional: a soft white glow, never the yellow goal line (camera-feeds.js)
-        drew.feeds = drawOfficeFeedGlow(ctx, t);
+        // the monitor wall is optional until he looks: a soft white glow, never the yellow goal line (camera-feeds.js)
+        !l.found.screens && (drew.feeds = drawOfficeFeedGlow(ctx, t));
       }
       l.heartsAt >= 0 && storyHeart("es-label") && drawHearts(ctx, m.x, m.y - 46 * moScale("office"), t - l.heartsAt);
     }
@@ -1774,11 +1779,12 @@ export function createEscape(bridge) {
   /** A tap on the picture (game positions; 14-ch1-day2.js ch1WorldTap). True when the escape used it. */
   function tap(x, y) {
     const l = live();
-    // The wall of screens (camera-feeds.js): a tap opens the feeds and changes nothing. LOOK · screens is still the button.
-    if (l && officeFeedTap(x, y)) return true;
     // The computer (56, with 33's rule here; play check 2026-11-28): a tap on the monitor in reach acts; out of reach
     // it walks him to his place in front of the desk (round the desk), and the next tap acts.
     if (l && !l.cu && l.step === "computer" && E().room() === "office" && E().get("ctrl") && !E().current()) {
+      const wall = OFFICE.screens.thing;
+      // a tap on the wall is LOOK · screens (the same path as the button)
+      if (!l.found.screens && x >= wall.x0 && x <= wall.x1 && y >= wall.y0 && y <= wall.y1) return (lookScreens(), true);
       const e = E(),
         m = OFFICE.monitor,
         sp = spots().find((q) => q.id === "es-computer"),
