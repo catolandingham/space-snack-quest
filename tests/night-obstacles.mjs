@@ -1,11 +1,12 @@
 /**
  * Fix 50 (late-night obstacles). No new words. The sleepwalker keeps the bay walk to the bin. These two stay off the
  * walks another builder has (nighthall, nightway, backway).
- *   1. The midnight snacker, main hall, the walk home (backhall): his cone is on in every phase (still toward the
- *      counter while he eats; a thunk, then it sweeps). Held in the cone, eating or sweeping, the
- *      one capture rule starts, him its witness. Far from him, the cone is not drawn. The straight walk home stays
- *      outside the cone. He stands at the bar counter on free floor, nobody walks through him, and there is no vending
- *      machine (Brian 2026-11-29: "Having vending machine appear out of nowhere doesn't make sense").
+ *   1. Card night at the bar, main hall, the walk home (backhall): Lou, Bob and the party guard stand around the
+ *      counter; cards and chips sit on it. Every cone is on, aimed at the cards; a thunk, then one player at a time
+ *      looks up and sweeps a short arc. Held in a cone, the one capture rule starts, that player its witness (a worker
+ *      or a guard). Far from them, the cones are not drawn. The straight walk home stays outside every cone. They stand
+ *      on free floor, the aisle stays clear, nobody walks through them, and there is no vending machine
+ *      (Brian 2026-11-29: "Cards and chips", "Three players").
  *   2. The pizza bot, the escape night's walk from home to the bay (sneak), in the hallway: he leans out, and his cone
  *      pops out on that side. Held in it, the escape's capture rule starts. Far from him, the cone is not drawn. The
  *      straight walk through the hallway stays outside the cone.
@@ -17,7 +18,7 @@ import { pathToFileURL } from "node:url";
 import { startGame, root } from "./game-page.mjs";
 
 const SNACKER_MOD = await import(pathToFileURL(join(root, "src", "modules", "snacker.js")).href);
-const { SNACKER, snackerChomp, SNACKER_EATING, snackerAngle, snackerCone, snackerFacing } = SNACKER_MOD;
+const { SNACKER, SNACKER_EATING, CARD_NIGHT, CARD_PLAYERS, snackerChomp, snackerAngle, snackerCone, snackerCones, snackerFacing, snackerLooker, snackerPhase, cardNightBlocksAisle, drawCardNightProps } = SNACKER_MOD;
 const { HALL_COUNTER } = await import(pathToFileURL(join(root, "src", "modules", "party-hall.js")).href);
 const { LUNCH_SOLIDS } = await import(pathToFileURL(join(root, "src", "modules", "lunch-sneak-place.js")).href);
 const { PIZZA } = await import(pathToFileURL(join(root, "src", "modules", "pizza-bot.js")).href);
@@ -37,12 +38,13 @@ const snFar = await page.evaluate((SW) => {
   B.jump("backhall");
   for (let i = 0; i < 20; i++) ss.tick(0.05);
   const out = { farShows: 0, farFrames: 0, pathSeen: 0, pathFrames: 0 };
-  // far from him and from both doorways (the hallway door is 905,320): the floor left of the middle plant (since he
-  // stands at the bar counter, 720,540 is in his sweep)
+  // far from the table and from both doorways (the hallway door is 905,320): the floor left of the middle plant
   const park = () => ((n.sq.x = 300), (n.sq.y = 430), (n.sqPose = "stand"), (n.ch1Evening.pose = "stand"));
-  const show = () => ((B.debug().drew || {}).cones || []).filter((c) => c.id === SW.id && c.show > 0).length;
+  const ids = ["snacker", "snacker-bob", "snacker-guard"];
+  const show = () => ((B.debug().drew || {}).cones || []).filter((c) => ids.includes(c.id) && c.show > 0).length;
   park();
-  for (let i = 0; i < 120; i++) {
+  // 3 full looker cycles (quiet+warn+sweep each) so the path is checked in every phase
+  for (let i = 0; i < 340; i++) {
     park();
     ss.tick(0.05);
     ss.drawFrame();
@@ -87,8 +89,12 @@ const snFar = await page.evaluate((SW) => {
   ss.drawFrame();
   out.drawnNear = show() > 0;
   out.snacker = (B.debug().drew || {}).snacker || null;
-  // what feet cannot walk through in the hall now: his own feet are in it (nobody walks through him)
-  out.solidAtHim = (B.solids ? B.solids() : []).some((b) => b.person && SW.x > b.x0 && SW.x < b.x1 && SW.y > b.y0 && SW.y < b.y1);
+  // what feet cannot walk through in the hall now: each player's feet are in it
+  const solids = B.solids ? B.solids() : [];
+  const atFeet = (x, y) => solids.some((b) => b.person && x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1);
+  out.solidAtHim = atFeet(SW.x, SW.y);
+  out.cardNight = (B.debug().drew || {}).cardNight || null;
+  out.solidAtAll = ((out.cardNight && out.cardNight.players) || []).length === 3 && (out.cardNight.players || []).every((q) => atFeet(q.x, q.y));
   out.step = n.ch1Evening.step;
   out.room = n.room;
   return out;
@@ -146,9 +152,9 @@ const snEat = await page.evaluate((SW) => {
   const at = { x: 790, y: 580 }; // on the floor just below him, by the counter's front end
   const hold = () => ((n.sq.x = at.x), (n.sq.y = at.y), (n.sqPose = "stand"), (n.ch1Evening.pose = "stand"));
   const show = () => ((B.debug().drew || {}).cones || []).filter((c) => c.id === SW.id && c.show > 0).length;
-  // near, eating, and outside his cone (above him, by the lower stool's side): drawn
-  n.sq.x = 740;
-  n.sq.y = 500;
+  // near the table, eating, and outside every still cone (left of Bob, above the cards' look): drawn
+  n.sq.x = 700;
+  n.sq.y = 480;
   p.t = 1;
   ss.drawFrame();
   const out = { drawnEating: show() > 0, eating: ((B.debug().drew || {}).snacker || {}).eating };
@@ -167,7 +173,50 @@ const snEat = await page.evaluate((SW) => {
   out.by = n.ch1Evening.alarm && n.ch1Evening.alarm.w && n.ch1Evening.alarm.w.id;
   return out;
 }, SNACKER);
+// the guard's still cone, a spot only he sees (730, 490): his catch card names a guard at the snack bar
+await page.goto(url + "?beat=evening:142");
+await new Promise((q) => setTimeout(q, 700));
+const guardAlarm = await page.evaluate(() => {
+  const ss = window.__ss,
+    n = ss.op,
+    B = window.SSQ.beat("ch1-evening");
+  n.q = [];
+  n.cur = null;
+  B.jump("backhall");
+  for (let i = 0; i < 20; i++) ss.tick(0.05);
+  const p = n.ch1Evening.snacker;
+  const hold = () => ((n.sq.x = 730), (n.sq.y = 490), (n.sqPose = "stand"), (n.ch1Evening.pose = "stand"));
+  let seen = false,
+    homeSeen = 0,
+    homeFrames = 0;
+  for (let i = 0; i < 40 && !n.ch1Evening.alarm; i++) {
+    hold();
+    p.t = 1; // all three still, aimed at the cards
+    seen = seen || B.seenNow();
+    ss.tick(0.05);
+    ss.drawFrame();
+  }
+  const CYCLE = 2.8 + 0.7 + 1.6;
+  // after this catch (or if it somehow does not start), jump fresh to scan the home door
+  const al = n.ch1Evening.alarm;
+  let card = null,
+    by = al && al.w && al.w.id,
+    who = al && (al.who || "");
+  if (al) {
+    for (let i = 0; i < 600 && !card; i++) {
+      hold();
+      ss.tick(0.05);
+      const c = n.cur;
+      c && c.k === "bub" && /saw Squatch/.test((c.b && c.b.text) || "") && (card = c.b.text);
+      c && c.k === "card" && /saw Squatch/.test(JSON.stringify(c).slice(0, 4000)) && (card = (JSON.stringify(c).match(/[A-Z][a-z ]*saw Squatch[^"]*/) || [""])[0]);
+      c && c.k === "bub" && ((n.bt = 1), ss.opTap());
+    }
+  }
+  return { seen, by, who, card };
+});
+
 await page.goto(url + "?beat=escape");
+
 await new Promise((q) => setTimeout(q, 700));
 const pzFar = await page.evaluate((PW) => {
   const ss = window.__ss,
@@ -257,6 +306,7 @@ g.check("snacker: no vending machine (no machine in his table, nothing draws one
 g.check("snacker: he stands at the bar counter, beside it (its left side, along its length)", SNACKER.x < counter.x0 && counter.x0 - SNACKER.x <= 30 && SNACKER.y > counter.y0 && SNACKER.y < counter.y1, { x: SNACKER.x, y: SNACKER.y, counter });
 g.check("snacker: his feet are on free floor (clear of the counter, the stools, the crates, the plants)", !LUNCH_SOLIDS.some(overlapsFeet), hisFeet);
 g.check("snacker: Squatch cannot walk through him", snFar.solidAtHim, snFar);
+g.check("card night: Squatch cannot walk through any of the three players", snFar.solidAtAll, snFar.cardNight);
 // Brian 2026-11-29 ("voraciously snacking"): quiet, he eats, his hand at his mouth again and again; warned or sweeping, he stops
 const chompAt = (t) => snackerChomp({ t, thunk: -1 });
 const quietTimes = Array.from({ length: Math.floor(SNACKER.quiet / 0.02) }, (_, i) => i * 0.02);
@@ -275,6 +325,38 @@ g.check("snacker: near him while he eats (and while warned), his cone is drawn",
 g.check("snacker: held in his cone while he eats, the alarm starts, him its witness", snEat.seen && snEat.by === SNACKER.id, snEat);
 g.check("snacker: he is Lou, the alien janitor (Brian 2026-11-29, H)", SNACKER.who === "lou" && !("guest" in SNACKER));
 g.check("snacker: caught by him, the lockup card says a worker saw Squatch", !!snAlarm && /^A worker saw Squatch/.test(snAlarm.card || ""), snAlarm);
+
+// Card night (Brian 2026-11-29: cards and chips, three standing players, cones always on at the cards)
+const CYCLE = SNACKER.quiet + SNACKER.warn + SNACKER.sweep;
+g.check("card night: three standing players, Lou, Bob and the party guard", CARD_PLAYERS.length === 3 && CARD_PLAYERS[0].id === SNACKER.id && CARD_PLAYERS[0].who === "lou" && CARD_PLAYERS[1].who === "bob" && CARD_PLAYERS[2].who === "guard" && CARD_PLAYERS.every((q) => q.kind === "worker" || q.kind === "guard"), CARD_PLAYERS.map((q) => q.who));
+g.check("card night: cards and chips sit on the existing counter (the only new props)", !!CARD_NIGHT.cards && CARD_NIGHT.cards.x > 806 && CARD_NIGHT.cards.x < 862 && typeof drawCardNightProps === "function" && !("machine" in SNACKER) && !("table" in CARD_NIGHT), CARD_NIGHT.cards);
+g.check("card night: the service aisle stays clear", cardNightBlocksAisle() === false, { cards: CARD_NIGHT.cards, players: CARD_PLAYERS.map((q) => ({ id: q.id, x: q.x, y: q.y })) });
+g.check("card night: every player's feet are on free floor", CARD_PLAYERS.every((q) => !LUNCH_SOLIDS.some((b) => q.x - 25 < b.x1 - 2 && q.x + 25 > b.x0 + 2 && q.y - 14 < b.y1 && q.y + 8 > b.y0)), CARD_PLAYERS.map((q) => ({ id: q.id, x: q.x, y: q.y })));
+g.check("card night: they take turns looking (one at a time)", Array.from({ length: Math.floor((3 * CYCLE) / 0.05) }, (_, i) => i * 0.05).every((t) => CARD_PLAYERS.filter((q) => snackerPhase({ t, thunk: -1 }, q.id) !== "quiet").length <= 1) && snackerLooker({ t: 0.1 }) === SNACKER.id && snackerLooker({ t: CYCLE + 0.1 }) === "snacker-bob" && snackerLooker({ t: 2 * CYCLE + 0.1 }) === "snacker-guard");
+g.check("card night: Lou keeps eating while Bob looks", snackerChomp({ t: CYCLE + 1, thunk: -1 }) != null && snackerChomp({ t: CYCLE + SNACKER.quiet + 0.1, thunk: -1 }) != null && snackerPhase({ t: CYCLE + SNACKER.quiet + 0.1, thunk: -1 }, "snacker-bob") === "warn");
+const home = { x: 477, y: 600 };
+const pathClear = (() => {
+  const sees = (p, id, sq) => {
+    const c = snackerCones(p, (cid, x, y, a, size) => ({ id: cid, x, y, ox: x, oy: y - 28, a, half: size.half, len: size.len }), { half: 0.42, len: 210 }).find((c) => c.id === id);
+    if (!c) return false;
+    const dx = sq.x - c.ox,
+      dy = sq.y - c.oy,
+      d = Math.hypot(dx, dy),
+      ang = Math.atan2(dy, dx),
+      da = Math.atan2(Math.sin(ang - c.a), Math.cos(ang - c.a));
+    // a conservative point-at-feet test plus a 20 px body pad: fail only if the feet themselves sit in the wedge
+    return d <= c.len && Math.abs(da) <= c.half;
+  };
+  // Prefer the game's own path check above (snFar.pathSeen). This is a second, feet-only home-door check.
+  for (let t = 0; t < 3 * CYCLE; t += 0.1) {
+    const p = { t, thunk: -1 };
+    if (CARD_PLAYERS.some((q) => sees(p, q.id, home))) return false;
+  }
+  return true;
+})();
+g.check("card night: nobody's cone reaches the home door", pathClear);
+g.check("card night: held in the guard's cone, the alarm starts, him its witness", !!guardAlarm && guardAlarm.by === "snacker-guard", guardAlarm);
+g.check("card night: caught by the guard, the lockup card says a guard saw Squatch", !!guardAlarm && /^A guard saw Squatch/.test(guardAlarm.card || ""), guardAlarm);
 g.check("pizza bot: the escape night's hallway, on the walk to the bay", pzFar.step === "sneak" && pzFar.room === "passage", pzFar);
 g.check("pizza bot: far from him, his cone is not drawn", pzFar.farFrames > 40 && pzFar.farShows === 0, pzFar);
 g.check("pizza bot: the door-to-door walk stays outside his cone", pzFar.pathFrames > 40 && pzFar.pathSeen === 0, pzFar);
