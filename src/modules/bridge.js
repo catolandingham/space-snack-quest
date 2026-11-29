@@ -159,6 +159,8 @@ export function createBridge() {
     /**
      * Clips `ctx` to the inside of the room picture's frame while a Chapter 1 room picture is up (Q scenes and the party
      * night), so the older program's cones stop at the room's wall (room-frame.js, R9). The caller saves and restores.
+     * (The frame is in screen positions: in the hall that holds because Chapter 1 never moves the hall's camera, camX 0,
+     * 15-ch1-scene1.js enterRoom.)
      */
     clipCone(ctx) {
       const party = beats.get("ch1-party"),

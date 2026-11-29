@@ -37,6 +37,7 @@
  * controls, so the step restart (↺) brings back the step he is on; ↺ in a step he does not control goes back to the
  * last one he did (restart()).
  */
+import { SLEEPWALKER, newSleeper, sleeperTick, sleeperCone, sleeperAwake, drawSleeper } from "./sleepwalker.js";
 import { bayDepthItems } from "./bay-depth.js";
 import { BAY_SOLIDS } from "./bay-watch.js";
 import { HELD, robotStep, addRobots } from "./room-model.js";
@@ -224,6 +225,7 @@ export function createEvening(bridge) {
     suck: -1,
     nightT: 0,
     awake: false, // the bay's robots, asleep until the loud post (round 7, q: 125)
+    sleeper: null, // the sleepwalker on the walk to the bin (sleepwalker.js, fix 50 with fix 2)
     wakeAt: -1,
     postHide: false,
     alarm: null,
@@ -1314,6 +1316,9 @@ export function createEvening(bridge) {
       // parked in the mail room on standby (switched off): their cones along its bottom wall
       EV_BAY.parked.forEach((r) => out.push({ ...coneFrom(r.id, r.x, r.y, robotLook(r.id), size), always: true, bold: true, catch: true, robot: true }));
     }
+    // the sleepwalker: a cone only while his eyes are open (fix 50); it shows when near, as a guest's does
+    const sw = room() === "hangar" && s.step === "bin" && !(a && a.w.id === SLEEPWALKER.id) ? sleeperCone(s.sleeper, coneFrom, size) : null;
+    sw && out.push({ ...sw, catch: true });
     if (s.alarm) out.push(...guardCones(s.alarm, size).map((c) => ({ ...c, catch: true })));
     return out;
   }
@@ -1321,6 +1326,7 @@ export function createEvening(bridge) {
     if (room() === "hangar") {
       // (round 7, r5 9:57: fur in a vent always rings the alarm, robots awake or not: the bay's own FUR alarm)
       if (id === "fur-alarm") return { id, x: 110, y: 340 };
+      if (id === SLEEPWALKER.id) return s.sleeper ? { id, x: s.sleeper.x, y: SLEEPWALKER.y } : null;
       if (id === EV_BAY.robot.id) return { id, x: EV_BAY.robot.x, y: EV_BAY.robot.y };
       const i = +id.split("-")[1] - 2,
         r = EV_BAY.parked[i];
@@ -1338,7 +1344,7 @@ export function createEvening(bridge) {
     if (!w) return;
     const bay = room() === "hangar",
       hallway = room() === "passage";
-    startAlarm(s, w, whereId || (bay ? "where-bay" : hallway ? "where-hallway" : "where-bar"), id === "fur-alarm" ? "who-guard" : bay || hallway ? "who-robot" : "who-tourist", bay ? "bay" : hallway ? "hallway" : HALL_FROM_LUNCH);
+    startAlarm(s, w, whereId || (bay ? "where-bay" : hallway ? "where-hallway" : "where-bar"), id === "fur-alarm" ? "who-guard" : id === SLEEPWALKER.id ? "who-tourist" : bay || hallway ? "who-robot" : "who-tourist", bay ? "bay" : hallway ? "hallway" : HALL_FROM_LUNCH);
     e.sfx("bleep");
     psound.sting();
     s.seenBy = "";
@@ -1410,6 +1416,8 @@ export function createEvening(bridge) {
       on = free();
     // the night robot keeps its rhythm whenever the bay is on screen
     r === "hangar" && (s.nightT += dt);
+    // the sleepwalker shuffles while the walk to the bin is on (and stands still once someone has seen Squatch)
+    r === "hangar" && s.step === "bin" && ((s.sleeper = s.sleeper || newSleeper()), s.alarm || sleeperTick(s.sleeper, dt));
     // beat 37: the gallery's flap, and the robot rolling through
     view && view.kind === "gallery" && galleryTick(dt);
     s.step === "dodge" && r === "passage" && robotTick(dt);
@@ -2194,6 +2202,11 @@ export function createEvening(bridge) {
     if (s.pose === "stand") people.push({ y: sq.y, f: () => (e.drawSquatch(ctx, sq.x, sq.y, k, { f: sq.f || 1, walk: e.walkPhase(), eyes: s.pink === "flying" ? "wide" : undefined }), papersInPaw(ctx, s, sq, k, t)) });
     s.pose === "ball" && e.ball && people.push({ y: sq.y, f: () => e.ball.drawOn(ctx, sq.x, sq.y - 16 * (k / 1.65), k / 1.65) });
     people.push(...bayDepthItems(ctx, bayPic)); // the picture's plant and bin over whoever is behind them
+    // the sleepwalker on the walk to the bin (once he has seen Squatch he runs to the alarm: the alarm's witness)
+    if (s.step === "bin" && s.sleeper) {
+      const sw = robotAt(SLEEPWALKER.id, s.sleeper.x, SLEEPWALKER.y);
+      people.push({ y: sw.y, f: () => (bayDrew.sleeper = { x: Math.round(sw.x), y: Math.round(sw.y), awake: sleeperAwake(s.sleeper) }, drawSleeper(ctx, s.sleeper, sw, adultPxFor("hangar"), t)) });
+    }
     drawOrder(people).forEach((p) => p.f());
     s.pose === "hidden" && s.hideAt === "plant" && e.drawEyes(ctx, EV_BAY.plant.eyes.x, EV_BAY.plant.eyes.y);
     s.pose === "hidden" && s.hideAt === "crate" && e.drawEyes(ctx, (BAY_CRATE.x0 + BAY_CRATE.x1) / 2, BAY_CRATE.y0 + 6);
