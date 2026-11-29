@@ -2352,7 +2352,7 @@ export function createEvening(bridge) {
       bartender: null,
       guards: a ? a.guards.filter((g) => g.room === "hall").map((g) => ({ x: g.x, y: g.y, f: Math.cos(g.a) < 0 ? -1 : 1 })) : [],
       cones: coneList(s),
-      allCones: true,
+      // (Brian 2026-11-28, "B", the lunch sneak's cones: "follow the rule everywhere"; the evening hall the same)
       noteCone: (c) => e.noteCone(c),
       unseen: !free(),
       // (Day 2's hall vent is off by day, as in the lunch sneak; on at night one, PLACEHOLDER: one vent rule everywhere)
