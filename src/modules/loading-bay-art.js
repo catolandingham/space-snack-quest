@@ -9,7 +9,7 @@ import { highlightBox } from "./outline.js";
 import { drawPenDigits } from "./pen-digits.js";
 import { drawStationStamp } from "./crate-stamp.js";
 import { drawArchGlow } from "./arch-glow.js";
-import { LOCKED_LOOK, lookRound, lookFill, lookShine } from "./locked-look.js";
+import { LOCKED_LOOK, lookRound, lookFill } from "./locked-look.js";
 
 const BAY_INK = "#1e2430";
 export const PAPER = Object.freeze({ white: "#fffdf8", pink: "#ff9cc2", yellow: "#ffe27a", carbon: "#7d6f86" });
@@ -639,9 +639,6 @@ export function drawSweat(ctx, x, y, u) {
   ctx.stroke();
   ctx.restore();
 }
-// The locked hallway picture, for the office door's own two grey leaves (docs/locked-rooms; nothing of it changes).
-const LB_HALLWAY_PIC = "docs/locked-rooms/hallway-room-empty-v7.png";
-const lbHallwayImg = typeof Image !== "undefined" ? Object.assign(new Image(), { src: LB_HALLWAY_PIC }) : null;
 /** A robot's mopping streak on the floor: a grey smear along `pts`. */
 export function drawStreak(ctx, pts) {
   if (!pts || pts.length < 2) return;

@@ -36,7 +36,7 @@ export const EV_HALLWAY = Object.freeze({
   robotDoorL: Object.freeze({ x: 80, y: 310 }),
   robotLane: 400,
   robotOut: Object.freeze({ x: -60, y: 310 }),
-  officeDoor: Object.freeze({ x0: 431, x1: 529, y0: 486, y1: 609 }),
+  officeDoor: Object.freeze({ x0: 431, x1: 529, y0: 552, y1: 600 }), // (hallway v7: the opening, round 9 fix 59)
 });
 
 // ---------- beat 38: the snack bar (party hall v2) ----------
