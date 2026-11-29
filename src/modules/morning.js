@@ -107,7 +107,7 @@ export function createMorning(bridge) {
       y = MORNING_PLACES.mops.y + 12; // just below his hooves, so the streak shows along his whole length
     e.set("moPose", "mop");
     e.face("mops", -1);
-    step("mopping", { wet: { x0: tip, x1: tip + 24, y, dryAt: -1 }, beardAt: e.time() });
+    step("mopping", { wet: { x0: tip, x1: tip + 24, y, dryAt: -1 } });
   }
 
   function faceEachOther() {
@@ -232,26 +232,11 @@ export function createMorning(bridge) {
     e.stopWalk();
     spinEnds();
   }
-  // The walk to the bucket and the dunk, up to the wringing picture. The walk is about 2 s and the button comes at 3 s, so the
-  // dunk is what is up: it is left out, and the wringing picture (next in the queue) comes. Mops is where the walk ended.
-  function skipBeard() {
-    const e = E(),
-      m = M();
-    if (!m) return;
-    m.beardAt = null;
-    dropSteps(e, (it) => it.k === "cutaway" && it.id === "beard" && it.panel === 0);
-  }
   bridge.skip.register({
     id: "singalong",
     label: line("button-skip-song"),
     key: () => (live() && M().singAt != null && ["awake", "up", "bop", "song", "sing", "spin"].includes(M().step) ? "" + M().singAt : null),
     jump: skipSong,
-  });
-  bridge.skip.register({
-    id: "beard",
-    label: line("button-skip-scene"),
-    key: () => (live() && M().beardAt != null && ["mopping", "mopped"].includes(M().step) ? "" + M().beardAt : null),
-    jump: skipBeard,
   });
   function leave() {
     const e = E();
@@ -413,8 +398,8 @@ export function createMorning(bridge) {
         e.until(() => !M() || (M().step !== "standup" && bridge.homeMusic.audible())),
         e.run(mopAlong),
         e.until(() => !M() || M().step !== "mopping"),
-        // (the walk and the dunk are one SKIP run; it ends where the wringing picture starts: skipBeard)
-        ...(([dunk, wring]) => [dunk, e.run(() => M() && (M().beardAt = null)), wring])(cutawaySteps("beard")),
+        // (no SKIP here: Brian 2026-11-29, it would read as skipping the beard wash)
+        ...cutawaySteps("beard"),
         // Back in the room: Mops shakes his beard fluffy, then stands still facing Squatch.
         e.run(() => (e.set("moPose", "shake"), step("shake"))),
         e.until(() => !M() || M().step !== "shake"),

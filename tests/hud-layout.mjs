@@ -141,8 +141,8 @@ for (const [vname, viewport] of [
   await ctx.close();
 }
 
-// SKIP (Brian, 2026-11-29, skip.js): in the Chapter 1 morning, the sing-along's button sits with the goal chip showing, and the
-// dunk picture's button sits over a cutaway: at both sizes it is a 44 px white page-text target in the top-right zone, overlapping
+// SKIP (Brian, 2026-11-29, skip.js): in the Chapter 1 morning, the sing-along's button sits with the goal chip showing, and over
+// the singing cutaway: at both sizes it is a 44 px white page-text target in the top-right zone, overlapping
 // no other HUD box (the faces, ↺, the sound button, the chip), on the picture (desktop) or in the bar above it (phone).
 for (const [vname, viewport] of [
   ["375x812", { width: 375, height: 812, isMobile: true, hasTouch: true }],
@@ -155,21 +155,9 @@ for (const [vname, viewport] of [
   await page.click("canvas");
   await page.waitForFunction(() => window.__ss.game.state === "op", { timeout: 15000 });
   const to = async (fn, most = 400) => { let s = await st(); for (let i = 0; i < most && !fn(s); i++) { s.auto || !["card", "bub", "wait", "cutaway"].includes(s.k) ? await tick(0.2) : await tap(); await tick(0.1); s = await st(); } return s; };
-  // the dunk: on the tap after "Party?"
-  await to((s) => s.text === "Party?");
-  await tap();
-  await to((s) => s.text === "Now here's a classic hit from Dog Zylan!");
-  await tap();
-  for (let i = 0; i < 300 && !(await st()).shown; i++) await tick(0.1);
-  await sleep(250);
-  let m = await measure(page);
-  let sk = m.boxes.find((b) => b.id === "ss-skip");
-  const hereDunk = (await st()).k === "cutaway";
-  const overlapsDunk = m.boxes.filter((b) => b !== sk && sk && overlap(b, sk)).map((b) => b.id);
-  const home = m.bar || m.pic;
-  const inside = (b) => b.x0 >= home.x0 - 0.5 && b.x1 <= home.x1 + 0.5 && b.y0 >= home.y0 - 0.5 && b.y1 <= home.y1 + 0.5 && (!m.bar || b.y1 <= m.pic.y0 + 0.5);
-  g.check(`${vname}, the dunk cutaway: SKIP · scene shows over the picture, 44 px, in the top-right zone, overlapping no HUD box`, hereDunk && !!sk && sk.text === "SKIP · scene" && sk.x1 - sk.x0 >= 44 && sk.y1 - sk.y0 >= 44 && sk.font >= 14 && sk.x0 > (home.x0 + home.x1) / 2 && overlapsDunk.length === 0 && inside(sk), { sk, overlapsDunk, home });
-  g.check(`${vname}, the dunk cutaway: every other HUD box is hidden but the sound button`, m.boxes.every((b) => b.id === "ss-skip" || b.id === "ss-sound"), m.boxes.map((b) => b.id));
+  let m, sk;
+  const home = () => m.bar || m.pic;
+  const inside = (b) => b.x0 >= home().x0 - 0.5 && b.x1 <= home().x1 + 0.5 && b.y0 >= home().y0 - 0.5 && b.y1 <= home().y1 + 0.5 && (!m.bar || b.y1 <= m.pic.y0 + 0.5);
   // the song step: the chip, the sound button, ↺, the chapter pill and SKIP · song all show
   await to((s) => s.text === "Floating in space! It's our favorite song!");
   await tap();
@@ -181,10 +169,17 @@ for (const [vname, viewport] of [
   const chip = m.boxes.find((b) => b.id === "ss-chip");
   const pairs = sk ? m.boxes.filter((b) => b !== sk && overlap(b, sk)).map((b) => b.id) : ["no skip"];
   g.check(`${vname}, the sing-along: SKIP · song shows beside the chip, ↺, the sound button and the chapter pill, overlapping none`, !!sk && sk.text === "SKIP · song" && !!chip && pairs.length === 0 && m.boxes.length >= 5, { pairs, boxes: m.boxes.map((b) => [b.id, Math.round(b.x0), Math.round(b.y0), Math.round(b.x1), Math.round(b.y1)]) });
-  g.check(`${vname}, the sing-along: SKIP · song is a 44 px target of 14 px text, white, in the top-right zone, on the picture or in the bar`, !!sk && sk.x1 - sk.x0 >= 44 && sk.y1 - sk.y0 >= 44 && sk.font >= 14 && sk.x0 > (home.x0 + home.x1) / 2 && inside(sk), { sk, home });
+  g.check(`${vname}, the sing-along: SKIP · song is a 44 px target of 14 px text, white, in the top-right zone, on the picture or in the bar`, !!sk && sk.x1 - sk.x0 >= 44 && sk.y1 - sk.y0 >= 44 && sk.font >= 14 && sk.x0 > (home().x0 + home().x1) / 2 && inside(sk), { sk, home: home() });
   const noOverlapAll = [];
   for (let i = 0; i < m.boxes.length; i++) for (let j = i + 1; j < m.boxes.length; j++) if (overlap(m.boxes[i], m.boxes[j])) noOverlapAll.push(m.boxes[i].id + " / " + m.boxes[j].id);
   g.check(`${vname}, the sing-along: no two HUD boxes overlap`, noOverlapAll.length === 0, noOverlapAll);
+  // over the cutaway of the two singing (the HUD's other boxes hide there): SKIP · song stays, beside the sound button
+  await page.evaluate(() => (window.__ss.spotsNow() || []).find((x) => x && x.id === "sing").f());
+  for (let i = 0; i < 400; i++) { const c = await st(); if (c.k === "cutaway" && c.id === "singalong") break; c.k === "bub" && !c.auto ? await tap() : await tick(0.1); }
+  await sleep(250);
+  m = await measure(page);
+  sk = m.boxes.find((b) => b.id === "ss-skip");
+  g.check(`${vname}, the singing cutaway: SKIP · song shows over the picture, 44 px, in the top-right zone, overlapping nothing; the other HUD boxes are hidden but the sound button`, (await st()).k === "cutaway" && !!sk && sk.text === "SKIP · song" && sk.y1 - sk.y0 >= 44 && sk.x0 > (home().x0 + home().x1) / 2 && inside(sk) && m.boxes.every((b) => b.id === "ss-skip" || b.id === "ss-sound") && !overlap(sk, m.boxes.find((b) => b.id === "ss-sound")), { sk, boxes: m.boxes.map((b) => b.id) });
   // a card hides it (cards fill the picture, and the button is for pictures and the room)
   await page.evaluate(() => { const n = window.__ss.op; n.cur = { k: "card", id: "jail", text: "LOCKUP", cause: "A test.", restart: "A test." }; n.bt = 0; window.__ss.tick(0.05); });
   await sleep(200);

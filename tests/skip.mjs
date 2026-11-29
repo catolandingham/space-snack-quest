@@ -1,13 +1,14 @@
 /**
  * SKIP on the long stretches (Brian, 2026-11-29: "During morning sing along, maybe we have a skip button come up 3 seconds
  * in? Should this be the case for all other long cutaways?" He picked B: at 3 s, the first viewing too; this replaces K15).
- * src/modules/skip.js, morning.js (skipSong, skipBeard).
- * Two stretches have it: the sing-along (Mops's "Floating in space!" line to his goodbye) and the walk and dunk before the
- * beard's wringing picture. For each:
+ * src/modules/skip.js, morning.js (skipSong).
+ * Only the sing-along has it (Mops's "Floating in space!" line to his goodbye). Brian, 2026-11-29, after watching the new morning:
+ * "when it says skip, you would think you're just skipping the clip of him doing his beard. So maybe we don't put it up when he's
+ * rinsing his beard and we just put it up after." So there is none from the first card to that line.
  * - no SKIP before 3 s into the stretch; SKIP at 3 s (page text in the HUD, 44 px, white, not yellow); a tap lands in the
  *   same state as playing it out (step, chip, ctrl, room, both people's places, poses, what is on screen);
- * - ↺ and the chapter reset clear it; a skip in one stretch never carries into the next.
- * With SHOTS=<dir>, it saves a 390 by 844 picture of each with the button showing.
+ * - ↺ and the chapter reset clear it; a skip never carries into what follows.
+ * With SHOTS=<dir>, it saves a 390 by 844 picture of the sing-along with the button showing.
  *   node tests/skip.mjs
  */
 import { join, dirname } from "node:path";
@@ -26,7 +27,7 @@ const DESKTOP = { width: 1100, height: 800, deviceScaleFactor: 1 };
 const PHONE = { width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
 
 g.check("the button comes up 3 seconds in, as a 44 px target", SKIP.after === 3 && SKIP.target === 44, SKIP);
-g.check("the two button labels are new lines pending Brian's yes, 'SKIP · thing'", ["button-skip-song", "button-skip-scene"].every((id) => MORNING_LINES.some((l) => l.id === id && l.status === "needs-yes" && /^SKIP · \w+$/.test(l.text))));
+g.check("the button label is 'SKIP · song', approved by Brian (2026-11-29, his \"skip song\" words)", ["button-skip-song"].every((id) => MORNING_LINES.some((l) => l.id === id && l.status === "approved" && l.text === "SKIP · song" && /skip song/.test(l.source))));
 
 async function open(view = DESKTOP) {
   const { page, errors, ctx } = await g.open("?ch=1", view);
@@ -167,46 +168,23 @@ for (const [label, drive] of WHEN) {
   await r.ctx.close();
 }
 
-// ---------- the walk and the dunk before the wringing picture ----------
-// The beard's run starts after Party?, the Dog Zylan line, the stand-up (Brian 2026-11-29: the song starts earlier).
-const toBeard = async (r) => {
-  await r.toLine("Party?");
-  await r.tapNext();
-  await r.toLine(L["speaker-song"]);
-  await r.tapNext();
-  return r.until((s) => s.skip.id === "beard", 12, 0.02);
-};
-
-let naturalBeard = null;
+// ---------- no SKIP before Mops's song line (Brian, 2026-11-29: "when it says skip, you would think you're just skipping the clip of him doing his beard") ----------
 {
   const r = await open();
-  await toBeard(r);
-  naturalBeard = await r.until((s) => s.cur && s.cur.k === "cutaway" && s.cur.id === "beard" && s.cur.panel === 1, 12, 0.05);
-  await r.tick(0.05);
-  naturalBeard = await r.st();
-  g.check("played out: the wringing picture is up, Mops at his bucket, mopped", naturalBeard.step === "mopped" && naturalBeard.mo[0] === 690 && !!naturalBeard.wet, gist(naturalBeard));
-  g.check("played out: no button at the wringing picture (it is not part of the run)", !naturalBeard.btn && !naturalBeard.skip.shown, naturalBeard.skip);
-  await r.ctx.close();
-}
-{
-  const r = await open();
-  await toBeard(r);
-  const s0 = await r.st();
-  g.check("the run starts as Mops walks to his bucket (after the Dog Zylan line and the stand-up): the walk", s0.skip.id === "beard" && s0.step === "mopping" && s0.skip.el < 0.5 && !s0.btn, s0);
-  const early = await r.until((s) => s.skip.el >= 2.7, 4, 0.02);
-  g.check("no SKIP before 3 s (the walk is done and the dunk picture is up)", early.skip.el < 3 && !early.btn && early.cur && early.cur.k === "cutaway" && early.cur.id === "beard" && early.cur.panel === 0, { skip: early.skip, cur: early.cur });
-  const at = await r.until((s) => s.skip.el >= 3, 2, 0.02);
-  g.check("SKIP · scene shows at 3 s, over the dunk picture, a 44 px white target in the top right", at.skip.shown && !!at.btn && at.btn.text === "SKIP · scene" && at.btn.y1 - at.btn.y0 >= 44 && at.btn.bg === "rgb(255, 255, 255)" && at.btn.x0 > DESKTOP.width * 0.6 && at.cur.k === "cutaway", { skip: at.skip, btn: at.btn });
-  await r.press();
-  await r.tick(0.1);
-  const after = await r.st();
-  g.check("a tap lands where playing it out ends: the wringing picture, Mops at his bucket, mopped, the wet streak the same", same(gist(after), gist(naturalBeard)), { skipped: gist(after), natural: gist(naturalBeard) });
-  g.check("the button is gone", !after.btn && !after.skip.shown, after.skip);
-  // On to the sing-along: the beard skip does not carry (its run is over; the new run starts at 0 and shows only at 3 s)
-  await r.tapNext();
-  const song = await r.toLine(L["mops-song"]);
-  g.check("a skip in one stretch never carries into the next: the sing-along's run starts at 0 s with no button", song.skip.id === "singalong" && song.skip.el < 0.5 && !song.btn && !song.skip.shown, song.skip);
-  g.check("no page errors (beard)", r.errors.length === 0, r.errors);
+  let s = await r.st();
+  const seen = [];
+  let tapped = 0;
+  for (let i = 0; i < 600 && !(s.cur && s.cur.text === L["mops-song"]); i++) {
+    if (s.skip.shown || s.btn || s.skip.id) seen.push({ cur: s.cur, skip: s.skip });
+    if (s.cur && s.cur.k === "cutaway" && s.cur.panel === 0 && s.cur.id === "beard") await r.tick(0.2);
+    else if (s.cur && ["card", "bub", "wait", "cutaway"].includes(s.cur.k)) (await r.tapNext(), tapped++, await r.tick(0.1));
+    else await r.tick(0.2);
+    s = await r.st();
+  }
+  g.check("no SKIP button and no SKIP run from the first card to Mops's song line (through the beard wash and the shake)", s.cur && s.cur.text === L["mops-song"] && tapped > 8 && seen.length === 0, { tapped, seen: seen.slice(0, 3) });
+  // and the sing-along's run starts only with that line
+  g.check("the sing-along's run starts with Mops's song line at 0 s, no button", s.skip.id === "singalong" && s.skip.el < 0.5 && !s.btn && !s.skip.shown, s.skip);
+  g.check("no page errors (before the song line)", r.errors.length === 0, r.errors);
   await r.ctx.close();
 }
 
@@ -239,16 +217,6 @@ const holdReset = async (r, secs = 1) => {
   g.check("↺ held in the song step: the button is gone at once", !!song.btn && !s.btn && !s.skip.shown, { skip: s.skip, step: s.step });
   const later = await r.until((x) => x.skip.id === "singalong" && x.skip.el >= 3, 6, 0.05);
   g.check("and it starts its 3 seconds again (back at 3 s it shows once more)", later.skip.shown && !!later.btn, later.skip);
-  await r.ctx.close();
-}
-{
-  // ↺ during the dunk
-  const r = await open();
-  await toBeard(r);
-  const on = await r.until((s) => s.skip.shown, 6, 0.02);
-  await holdReset(r);
-  const s = await r.st();
-  g.check("↺ held during the dunk: the button is gone", !!on.btn && !s.btn && !s.skip.shown, { skip: s.skip, step: s.step });
   await r.ctx.close();
 }
 {
@@ -348,14 +316,6 @@ if (SHOTS) {
     const s = await r.until((x) => x.ctrl && x.spots.includes("sing") && x.skip.shown, 60);
     await r.shot("skip-sing-along-390x844.png");
     g.check("390x844: the sing-along with SKIP · song showing", !!s.btn, s.btn);
-    await r.ctx.close();
-  }
-  {
-    const r = await open(PHONE);
-    await toBeard(r);
-    const s = await r.until((x) => x.skip.shown, 6, 0.02);
-    await r.shot("skip-beard-dunk-390x844.png");
-    g.check("390x844: the dunk cutaway with SKIP · scene showing", !!s.btn && s.cur.k === "cutaway", s.btn);
     await r.ctx.close();
   }
 }
