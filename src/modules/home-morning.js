@@ -609,7 +609,11 @@ export function createHomeMorning(bridge) {
         const lunch = spot("hm-lunch", "button-lunch", { x: HOME_MORNING_SPOTS.lunch.x, y: HOME_MORNING_SPOTS.lunch.y, r: LUNCH_R }, bagBox(), takeLunch);
         // (fix 63: the chart over his bed is optional and opens with a tap on it, below; it is not on the big button,
         // which keeps the lunch first and the calendar: Brian 2026-11-26, "the calendar is not a step")
-        return h.calSeen ? [lunch] : [lunch, spot("hm-calendar", "button-cal", atCloset, CALENDAR, lookCalendar)];
+        // (fixer 2 (f), Brian 2026-11-28: "the goal thing wins the big button over an optional extra in reach (Day 2:
+        // LOOK · calendar while the lunch bag is the goal)": the calendar is no longer on the big button; a tap on it
+        // opens it, any time on this step (tap below)
+        void h.calSeen;
+        return [lunch];
       }
       return [];
     },

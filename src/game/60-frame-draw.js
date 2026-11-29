@@ -1270,9 +1270,9 @@
       side && ((_ = w(side.side === "left" ? side.x0 - 26 - T : side.x1 + 26, 10, c - T - 10)), ($ = w(side.y0 - 6, 24, b - R - 12)));
       // Close above the speaker's head, off every other head, on screen (src/modules/bubble-place.js, round 9 fix 48); a
       // speaker a beat places itself (speakerAt: his paw in a close-up, eyes in a plant) keeps that place.
-      let head = ear ? null : speakerHead(l.who),
-        others = ["sq", "mops"].filter((k) => k !== l.who).map((k) => speakerHead(k) && { who: k, ...speakerHead(k) }).filter(Boolean),
-        at = head && window.SSQ && window.SSQ.placeBubble && !(window.SSQ.speakerAt && window.SSQ.speakerAt(l.who)) && window.SSQ.placeBubble({ x: _, y: $, w: T, h: R }, head, others, { w: c, h: b }, !!(spk || side));
+      let hd = (k) => (window.SSQ && window.SSQ.bubbleHead ? window.SSQ.bubbleHead(k, speakerHead(k)) : speakerHead(k)), head = ear ? null : hd(l.who),
+        others = ["sq", "mops"].filter((k) => k !== l.who).map((k) => hd(k) && { who: k, ...hd(k) }).filter(Boolean),
+        at = head && window.SSQ && window.SSQ.placeBubble && (window.SSQ.bubbleHead || !(window.SSQ.speakerAt && window.SSQ.speakerAt(l.who))) && window.SSQ.placeBubble({ x: _, y: $, w: T, h: R }, head, others, { w: c, h: b }, !!(spk || side));
       at && ((_ = at.x), ($ = at.y));
       for (let CV = 0; CV < 8; CV++) {
         let NV = mq.find((ze) => _ < ze[0] + ze[2] + 6 && _ + T + 6 > ze[0] && $ < ze[1] + ze[3] + 6 && $ + R + 6 > ze[1]);

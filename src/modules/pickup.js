@@ -67,7 +67,7 @@ import { drawBayVentPull } from "./vent-pull.js";
 import { storyHeart } from "./mops-hearts.js";
 import { FLY_SECONDS, starCountAt } from "./party-dance-stars.js";
 import { plus } from "./party-dance-art.js";
-import { pictureThingBox } from "./drawn-bounds.js";
+import { pictureThingBox, drawnBoxKept } from "./drawn-bounds.js";
 import { pkHomePicture, drawFloorPatch, drawPkCrate, drawBucket, drawPuddle, drawSnackBag, drawNewRobotBits, drawScanLine, drawArchLight, drawPaleSquare, drawWallPatch, drawFoldedNote, drawBoxCloseup, drawDressCloseup, drawCostumePiece, drawBrochureCorner, COSTUME_PIECES, DRESS, costumeSpotAt, drawCrayonCloseup, drawTagBox, drawShipAway, drawPhotoCorner, drawTapeScreen, drawHold, drawBiteCloseup, drawLidView } from "./pickup-art.js";
 import { OFFICE_PANELS } from "./escape-office-art.js";
 import { drawPassengerCase, drawMailboxEyes, drawSnippedBeard, drawGoatBeard, drawCrew } from "./pickup-people-art.js";
@@ -1122,7 +1122,7 @@ export function createPickup(bridge) {
     r.mark = "?";
     L().talker = 0;
     go("seen58");
-    e.queue([...sayP("robot", "bot-two-goats"), e.run(() => (go("botbleat"), control("chip-scanner")))]);
+    e.queue([...sayP("robot", "bot-two-goats"), e.run(() => (go("botbleat"), control("chip-bleat-robot")))]);
   }
   function bleatRobot() {
     const e = E();
@@ -1173,7 +1173,7 @@ export function createPickup(bridge) {
     e.queue([
       ...bridgeWalk("sq", [PK_BAY.rampFoot]),
       e.until((dt) => (L().scanSq = Math.min(1, L().scanSq + (dt || 0) / PK_PACE.scanDown)) >= 1),
-      e.run(() => (sfx("slip"), go("peel", { cu: "", pressed: false, peelT: 0 }), control("chip-board"))),
+      e.run(() => (sfx("slip"), go("peel", { cu: "", pressed: false, peelT: 0 }), control("chip-press-beard"))),
     ]);
   }
   function pressPeel() {
@@ -1308,7 +1308,7 @@ export function createPickup(bridge) {
     sfx("open");
     L().box.where = "open";
     go("bite", { cu: "bite", bitten: false });
-    control("chip-hold");
+    control("chip-bite"); // (fixer 2 (g): the chip names the step, BITE · cake)
   }
   function biteCake() {
     const e = E();
@@ -1546,7 +1546,7 @@ export function createPickup(bridge) {
     if (l.step === "snacks") return [spot("pk-pack-snacks", "button-pack-snacks", { x: PK_HOME.crateAt.x, y: PK_HOME.crateAt.y, r: 90 }, PK_HOME.snackBag, packSnacks)];
     if (l.step === "label") return [spot("pk-label", "button-label", { x: PK_HOME.crateAt.x, y: PK_HOME.crateAt.y, r: 90 }, PK_HOME.crate, putLabel)];
     if (l.step === "getin") return [spot("pk-get-in", "button-get-in", { x: PK_HOME.crateAt.x, y: PK_HOME.crateAt.y, r: 90 }, PK_HOME.crate, getIn)];
-    if (l.step === "push" && e.room() === "hangar") return [walkSpot("pk-row", "mo", PK_BAY.pushTo, PK_BAY.pushR - 6)];
+    if (l.step === "push" && e.room() === "hangar") return [walkSpot("pk-row", "mo", PK_BAY.pushTo, PK_BAY.pushR)]; // (fixer 2 (h): its trigger's own reach)
     if (l.step === "spill" && !l.bucketOff) return [{ ...walkSpot("pk-bucket", "mo", PK_BAY.knockAt, PK_BAY.knockR), thing: bucketBox() }];
     if (l.step === "spill") return [spot("pk-spill", "button-spill", { x: PK_BAY.spillAt.x, y: PK_BAY.spillAt.y, r: PK_BAY.spillR }, PK_BAY.vent, spillBucket, "mo")];
     if (l.step === "knock") return [spot("pk-knock", "button-knock", { x: PK_BAY.knockAt.x, y: PK_BAY.knockAt.y, r: PK_BAY.knockR + 10 }, hisCrateBox(), knock, "mo")];
@@ -1562,7 +1562,8 @@ export function createPickup(bridge) {
     const door = walking(l) && doorTo(e.room(), routeOf(l)[e.room()]);
     // (fix 77: the optional drawing behind the crooked photo, on the push through the hallway)
     const photo = l.step === "push" && e.room() === "passage" && !l.kept && !e.get("ch1Keepsake") ? [{ ...spot("pk-lift-photo", "button-lift-photo", { x: PK_HALLWAY.crayonAt.x, y: PK_HALLWAY.crayonAt.y, r: PK_HALLWAY.crayonR }, PK_HALLWAY.crayon, liftPhoto, "mo"), extra: true }] : [];
-    if (door) return [walkSpot("pk-door", driving === "mops" ? "mo" : "sq", { x: (door.box.x0 + door.box.x1) / 2, y: (door.box.y0 + door.box.y1) / 2 }, 20), ...photo];
+    // (fixer 2 (h): the doorway's box, as doorAt triggers the walk through it, not a 20 px circle)
+    if (door) return [{ ...walkSpot("pk-door", driving === "mops" ? "mo" : "sq", { x: (door.box.x0 + door.box.x1) / 2, y: (door.box.y0 + door.box.y1) / 2 }, 20), box: door.box }, ...photo];
     return [];
   }
 
@@ -2176,7 +2177,7 @@ export function createPickup(bridge) {
       Object.assign(L(), { crate: "ship" });
       toHold();
       if (step !== "cake") (L().box.where = "open");
-      if (step === "bite") return (go("bite", { cu: "bite", bitten: false }), control("chip-hold"));
+      if (step === "bite") return (go("bite", { cu: "bite", bitten: false }), control("chip-bite"));
       if (step === "hide") return (go("hide"), control("chip-hide-crate"));
       if (step === "crewbleat") {
         e.set("sqPose", "hidden");
@@ -2258,7 +2259,7 @@ export function createPickup(bridge) {
     l.trail = freshTrail();
     step === "botbleat" && (l.bots[0].mark = "?");
     go(step, step === "peel" ? { cu: "", pressed: false, peelT: 0 } : {});
-    control({ pickbox: "chip-box58", toscan: "chip-scanner", botbleat: "chip-scanner", goship: "chip-go-ship", board: "chip-board", peel: "chip-board", ramp: "chip-ramp" }[step]);
+    control({ pickbox: "chip-box58", toscan: "chip-scanner", botbleat: "chip-bleat-robot", goship: "chip-go-ship", board: "chip-board", peel: "chip-press-beard", ramp: "chip-ramp" }[step]);
   }
 
   return {
@@ -2299,6 +2300,34 @@ export function createPickup(bridge) {
     },
     alarmKey() {
       return live() || null;
+    },
+    /**
+     * (fixer 2 (b), 2026-11-28) In the vent room Squatch and Mops are drawn big (sqScale / moScale "duct"), so the older
+     * program's head boxes miss them (Mops's bubbles sat on his horns): their heads from what is really drawn, the top of
+     * the drawing (Mops's head and horns on the side he faces). Null elsewhere (bridge.js bubbleHead).
+     */
+    speakerBox(who) {
+      const l = live(),
+        e = E();
+      if (!l || e.room() !== "duct" || (who !== "sq" && who !== "mops")) return null;
+      if (who === "mops" && e.get("moPose") === "hidden") return null;
+      if (who === "sq" && e.get("sqPose") !== "stand") return null;
+      const p = e.pos(who),
+        f = p.f || (who === "sq" ? 1 : -1),
+        k = who === "sq" ? sqScale("duct") : moScale("duct"),
+        c = !!e.get("costumeOn"),
+        key = ["pk-head", who, Math.round(p.x), Math.round(p.y), f, k.toFixed(2), c, !!l.snipped].join(" "),
+        draw = (ctx) => (who === "sq" ? e.drawSquatch(ctx, p.x, p.y, k, { f, jacket: c, goatBeard: c, horns: c }) : e.drawMopsOn(ctx, p.x, p.y, k, { f, noBeard: !!l.snipped })),
+        b = drawnBoxKept(key, draw, { x0: p.x - 300, y0: Math.max(0, p.y - 400), x1: p.x + 300, y1: p.y + 10 });
+      if (!b) return null;
+      const h = (b.y1 - b.y0) * (who === "sq" ? 0.42 : 0.5);
+      if (who === "sq") return { x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y0 + h };
+      const w = (b.x1 - b.x0) * 0.6;
+      return f < 0 ? { x0: b.x0, y0: b.y0, x1: b.x0 + w, y1: b.y0 + h } : { x0: b.x1 - w, y0: b.y0, x1: b.x1, y1: b.y0 + h };
+    },
+    /** What its bubbles keep clear of (bridge.js bubbleThingsNow): in the vent room, the HAVE YOU SEEN? flyers. */
+    bubbleThings() {
+      return live() && E().room() === "duct" ? PK_VENT.flyers : [];
     },
     /** Where a speaker's bubble points, in the rooms and close-ups pickup day draws (bridge.js speakerAt). */
     speakerAt(who) {
