@@ -129,7 +129,7 @@ function crate(ctx, x, y, w, h) {
   ctx.strokeStyle = "#8b5a2b";
   ctx.stroke();
 }
-export function drawPhoto(ctx, id, x, y, w, h, mops, t = 0) {
+export function drawPhoto(ctx, id, x, y, w, h, mops, t = 0, ball = null) {
   ctx.save();
   ctx.beginPath();
   ctx.rect(x, y, w, h);
@@ -241,12 +241,17 @@ export function drawPhoto(ctx, id, x, y, w, h, mops, t = 0) {
   } else {
     // "ball": Mops holding up his trophy, and in the back Squatch rolled up as a ball (S#843)
     sky(ctx, x, y, w, h, "#e6f0d8", "#cfe3b8");
-    ctx.save();
-    ctx.globalAlpha = 0.95;
-    evDisc(ctx, x + w * 0.82, floor - h * 0.1, h * 0.1, FUR, INK, 2.5);
-    evDisc(ctx, x + w * 0.79, floor - h * 0.12, h * 0.018, INK);
-    evDisc(ctx, x + w * 0.85, floor - h * 0.12, h * 0.018, INK);
-    ctx.restore();
+    // (round 9, one Squatch look: the game's own ball, `ball(ctx, x, y, k)`, about 40 units across at k 1; the old
+    // disc with two dots only where no ball drawing is handed in)
+    if (ball) ball(ctx, x + w * 0.82, floor - h * 0.1, h / 200);
+    else {
+      ctx.save();
+      ctx.globalAlpha = 0.95;
+      evDisc(ctx, x + w * 0.82, floor - h * 0.1, h * 0.1, FUR, INK, 2.5);
+      evDisc(ctx, x + w * 0.79, floor - h * 0.12, h * 0.018, INK);
+      evDisc(ctx, x + w * 0.85, floor - h * 0.12, h * 0.018, INK);
+      ctx.restore();
+    }
     mops(ctx, x + w * 0.36, floor, k, { f: 1 });
     rrect(ctx, x + w * 0.52, y + h * 0.3, w * 0.08, h * 0.16, 3, "#e9c46a", INK, 2);
   }

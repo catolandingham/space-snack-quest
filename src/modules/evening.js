@@ -1970,7 +1970,7 @@ export function createEvening(bridge) {
       ctx.lineWidth = 4;
       ctx.strokeStyle = "#1e2430";
       ctx.strokeRect(Ph.x - 10, Ph.y - 10, Ph.w + 20, Ph.h + 20);
-      drawPhoto(ctx, id, Ph.x, Ph.y, Ph.w, Ph.h, (c, x, y, k, o) => E().drawMopsOn(c, x, y, k, o), now);
+      drawPhoto(ctx, id, Ph.x, Ph.y, Ph.w, Ph.h, (c, x, y, k, o) => E().drawMopsOn(c, x, y, k, o), now, E().ball ? (c, x, y, k) => E().ball.drawOn(c, x, y, k) : null);
       ctx.strokeRect(Ph.x, Ph.y, Ph.w, Ph.h);
       // the crooked one gets the game's one highlight, the dashed gold outline just outside it (Brian 2026-11-26)
       // (Brian 2026-11-28: "it's not obvious that you're supposed to lift the photo": a slight yellow outline, thicker, round the photo and its button)
