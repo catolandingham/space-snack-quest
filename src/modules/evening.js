@@ -286,15 +286,33 @@ export function createEvening(bridge) {
   // the gallery's five photos this visit, from Brian's Employee of the Month pictures (eotm-photos.js); whichever
   // lands at #4 hangs crooked (R56, R57)
   const eotm = createEotmPhotos();
+  // In order, oldest to newest (Brian 2026-11-28): each look shows the next five, going round the fourteen, so every
+  // photo comes up in its turn (five per visit, R57).
   const photos = (s) => {
-    const pool = EOTM_PHOTOS.slice(),
+    const start = s.photoStart || 0,
       out = [];
-    let k = s.seed || 0;
-    while (out.length < 5 && pool.length) out.push(pool.splice((k = (k * 7 + 3) % 997) % pool.length, 1)[0]);
+    for (let j = 0; j < 5 && j < EOTM_PHOTOS.length; j++) out.push(EOTM_PHOTOS[(start + j) % EOTM_PHOTOS.length]);
     return out;
   };
+  // where this player's gallery starts: the next five after the ones they saw last time (kept on this device, so a
+  // replay shows the next photos; with no storage it starts at the first)
+  const EOTM_START_KEY = "ssq-eotm-start";
+  function eotmStartRead() {
+    try {
+      const n = parseInt(window.localStorage.getItem(EOTM_START_KEY) || "0", 10);
+      return Number.isFinite(n) && n >= 0 ? n % EOTM_PHOTOS.length : 0;
+    } catch (e) {
+      return 0;
+    }
+  }
+  function eotmStartWrite(n) {
+    try {
+      window.localStorage.setItem(EOTM_START_KEY, String(n % EOTM_PHOTOS.length));
+    } catch (e) {}
+  }
   function lookPhotos() {
     const s = S();
+    if (s.photoStart == null) s.photoStart = eotmStartRead();
     busy();
     s.gallery = { i: 0, lift: 0, holding: false, lifted: false, thoughtAt: -1, at: E().time() };
     eotm.preload(photos(s));
@@ -319,6 +337,8 @@ export function createEvening(bridge) {
   }
   function galleryEnd(robot) {
     const s = S();
+    s.photoStart = ((s.photoStart || 0) + 5) % EOTM_PHOTOS.length; // a second look shows the next five
+    eotmStartWrite(s.photoStart);
     closeView();
     s.gallery = null;
     if (!robot) return (go("wall"), control("chip-go-on"));

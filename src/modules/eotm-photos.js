@@ -7,10 +7,12 @@
  * that way, 2026-11-28: a file replace, nothing else). Any size works: the picture is scaled to fit its frame, never stretched or cut.
  */
 export const EOTM_DIR = "docs/approved-art/employee-of-the-month/game/";
-// Photo 13 is left out (Brian 2026-11-28: "the only one I don't like"). Only the five photos redrawn with the game's
-// own Mops are used (Brian 2026-11-28: "Sure" to using the five good ones now); the other eleven come back as Grok
-// redraws them in the game's style.
-export const EOTM_PHOTOS = Object.freeze(["01", "02", "03", "05", "07"]);
+// Brian 2026-11-28: "Employee of the Month photos are finished and approved by me ... Keep: photo-01, 02, 03, 04,
+// 05, 06, 07, 08, 09, 14, 15, 16, 17, 18. Dropped (leave the files, don't use them): photo-10, 11, 12, 13 ...
+// wire the kept 14 photos into the Employee of the Month wall in that order, oldest to newest. Don't change the art."
+// They are Grok Bot's, made on purpose with the game's own drawing parts (an approved exception to the rule that only
+// the game's code draws Mops and Squatch): never redraw, re-render or "fix" them.
+export const EOTM_PHOTOS = Object.freeze(["01", "02", "03", "04", "05", "06", "07", "08", "09", "14", "15", "16", "17", "18"]);
 // The cropped pictures' size (tools/eotm-crop.mjs), so the gallery's frame can take their shape.
 export const EOTM_SIZE = Object.freeze({ w: 520, h: 440 });
 
