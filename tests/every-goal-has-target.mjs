@@ -142,6 +142,10 @@ const report = await page.evaluate(async (chips) => {
     "Squatch: go out through the vent": { pk: "ventout", walk: true, look: [87, 360] },
     "Squatch: pick up the box": { pk: "pickbox", thing: true },
     "Squatch: walk to the scanner": { pk: "toscan", walk: true, look: [466, 310] },
+    // (fixer 2 (g): the chip follows the step with the big button; BLEAT · robot and PRESS · beard work where he
+    // stands, as the practice's bleat; "Squatch: bite the cake" is the evening's words, classified there)
+    "Squatch: bleat at the robot": { pk: "botbleat" },
+    "Squatch: press the beard back on": { pk: "peel" },
     // (round 9, fixes 81 and 83: a walk into the arch, the arch outlined; walking in starts the scan)
     "Squatch: walk through the scanner": { pk: "board", walk: true, look: [466, 360] },
     "Squatch: climb the ramp": { pk: "ramp" },

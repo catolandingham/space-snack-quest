@@ -838,7 +838,8 @@ export function createLunchSneak(bridge) {
       bartender: null,
       guards: a ? a.guards.filter((g) => g.room === "hall").map((g) => ({ x: g.x, y: g.y, f: Math.cos(g.a) < 0 ? -1 : 1 })) : [],
       cones: coneList(l),
-      allCones: true,
+      // (Brian 2026-11-28, "B": "follow the rule everywhere: cones fade while he's hidden, and show only when he's
+      // near"; every cone by the nearness rule, party-watch.js coneShowFor, no longer every cone whole)
       noteCone: (c) => e.noteCone(c),
       unseen: !(e.get("ctrl") && !e.current()) && l.step !== "grab",
       vent: false,

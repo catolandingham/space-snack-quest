@@ -2408,7 +2408,7 @@ export function createEvening(bridge) {
       guards: a ? a.guards.filter((g) => g.room === "hall").map((g) => ({ x: g.x, y: g.y, f: Math.cos(g.a) < 0 ? -1 : 1 })) : [],
       cones: coneList(s).filter((c) => !c.nearOnly),
       nearCones: coneList(s).filter((c) => c.nearOnly),
-      allCones: true,
+      // (Brian 2026-11-28, "B", the lunch sneak's cones: "follow the rule everywhere"; the evening hall the same)
       noteCone: (c) => e.noteCone(c),
       unseen: !free(),
       // (Day 2's hall vent is off by day, as in the lunch sneak; on at night one, PLACEHOLDER: one vent rule everywhere)
@@ -2626,6 +2626,18 @@ export function createEvening(bridge) {
     return out;
   }
   bridge.addDepthSource && bridge.addDepthSource(homeHeld);
+  // The Guardians' box put down on the floor, in the same back-to-front list at its own floor line (its bottom, y 486):
+  // whoever stands in front of it is drawn over it, whoever stands behind it (Mops by the bucket) under it (fixer 2,
+  // 2026-11-28, an outside check: it was drawn over the room after the people, so over Mops behind it).
+  const EV_FLOOR_BOX = Object.freeze({ x: 620, y: 486, k: 0.9 });
+  let floorBoxAt = null;
+  function homeFloorBox(room, ctx) {
+    const s = S();
+    floorBoxAt = null;
+    if (!s || !ctx || room !== "closet" || !live() || s.box !== "floor") return [];
+    return [{ y: EV_FLOOR_BOX.y, d: () => (drawGuardiansBox(ctx, EV_FLOOR_BOX.x, EV_FLOOR_BOX.y, EV_FLOOR_BOX.k, 1, false), (floorBoxAt = { ...EV_FLOOR_BOX })) }];
+  }
+  bridge.addDepthSource && bridge.addDepthSource(homeFloorBox);
   function drawHome(ctx, s) {
     const e = E(),
       t = e.time(),
@@ -2649,7 +2661,8 @@ export function createEvening(bridge) {
     // (what he holds in his paws, the box, the cake and the brochure, is in the room's back-to-front list with him:
     // homeHeld; round 9, Brian 2026-11-28: "he's got the poster, but it's showing in front of the bed rather than behind it")
     homeHeldOut && Object.assign(out, homeHeldOut);
-    if (s.box === "floor") drawGuardiansBox(ctx, 620, 486, 0.9, 1, false);
+    // (the box on the floor is in the back-to-front list: homeFloorBox)
+    out.floorBox = floorBoxAt;
     // the silence where a fizz would be (over the room: words)
     s.cake >= 1 && s.t0 > 0.4 && e.get("sqPose") === "stand" && e.text("...", paw.x + 14, paw.y - 46, 26, "#1e2430", "center", 900);
     if (s.brochure === "up" && e.get("sqPose") === "stand") {
@@ -2902,6 +2915,15 @@ export function createEvening(bridge) {
       // (round 7, r5 4:24 and 8:54, q: 128: it stays hidden behind the crooked photo while CRAYON_ON_WALL is false)
       if (CRAYON_ON_WALL && room() === "passage" && e.get("ch1Crayon")) (drew = drew || { step: s.step }).crayon = drawCrayonCard(ctx);
       if (room() === "closet" && STEP_ROOM[s.step] === "closet") drew = { step: s.step, ...drawHome(ctx, s) };
+    },
+    /**
+     * What its bubbles keep clear of (bridge.js bubbleThingsNow): in the hall, the guests' heads (fixer 2 (b): at the
+     * snack bar Mops's question sat over the dad's face).
+     */
+    bubbleThings() {
+      const s = live();
+      if (!s || room() !== "hall") return [];
+      return (s.guests || []).map((g) => g.role && this.speakerAt(g.role)).filter(Boolean).map((at) => ({ x0: at.x - 20, y0: at.y + 6, x1: at.x + 20, y1: at.y + 42 }));
     },
     /** Where a speaker's bubble points: the robot in the hallway, the one in line, Squatch rolled up, the mailbox. */
     speakerAt(who) {

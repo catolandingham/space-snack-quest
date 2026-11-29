@@ -36,6 +36,7 @@
  * and the tests can read it. Everything in the hall is drawn by party-draw.js on the locked picture (the view is
  * built in party-view.js); the capture rule's hooks are in party-capture.js.
  */
+import { REACH, bodyWidth } from "./act-spot.js";
 import { hallTugDrawn, hallStareTuft, hallDepthNow } from "./party-draw.js";
 import { keepApart } from "./room-model.js";
 import { partyLine } from "./party-lines.js";
@@ -545,8 +546,8 @@ export function createParty(bridge) {
     const e = E();
     control(false);
     e.walkOff();
-    // (the flyer is on the counter, to his right)
-    e.face("sq", 1);
+    // (he faces the flyer on the counter, from whichever side he reached it: fixer 2 (i))
+    e.face("sq", e.pos("sq").x <= FLYER.x ? 1 : -1);
     P().grab = 0;
     sound.one("fwip");
     e.queue([
@@ -838,7 +839,10 @@ export function createParty(bridge) {
     // there); GRAB · flyer is offered only within reach of it. With the flyer in his paw, his door is the goal.
     if (p.scene === "P4" && room === "hall" && !p.alarm) {
       const [verb, cap] = partyLine("button-grab-flyer").split(" · ");
-      if (p.flyer === "stage" && p.grab == null) out.push({ id: "grab-flyer", verb, cap, who: "sq", x: FLYER.reach.x, y: FLYER.reach.y, r: FLYER.reach.r, thing: FLYER.box, f: grabFlyer });
+      // (fixer 2 (i), 2026-11-28: in reach from every side of the flyer, one body width round it (act-spot.js's reach), not
+      // only a 30 px circle on its left; x, y stay where a tap walks him)
+      const reachD = REACH.bodies * bodyWidth(E().hallSizes().squatch);
+      if (p.flyer === "stage" && p.grab == null) out.push({ id: "grab-flyer", verb, cap, who: "sq", x: FLYER.reach.x, y: FLYER.reach.y, r: FLYER.reach.r, box: { x0: FLYER.box.x0 - reachD, x1: FLYER.box.x1 + reachD, y0: FLYER.box.y0 - reachD, y1: FLYER.box.y1 + reachD }, thing: FLYER.box, f: grabFlyer });
       p.flyer === "paw" && out.push(doorBox("go-home", HALL_DOOR_OPENING));
     }
     // P4 at home with the flyer: SAVE · flyer at his bed (it glows: the goal outline)
@@ -1022,8 +1026,10 @@ export function createParty(bridge) {
     },
     /** The boxes a bubble keeps clear of (bridge.js bubbleThingsNow): the Guardians thought while it shows. */
     bubbleThings() {
-      const g = E().room() === "closet" ? views.guardThought() : null;
-      return g ? [g.box] : [];
+      const g = E().room() === "closet" ? views.guardThought() : null,
+        p = live();
+      // (fixer 2 (b): at closing time the station's goodnight covered the ROBOT VISITORS banner's edge and his hat)
+      return [...(g ? [g.box] : []), ...(p && /^P8/.test(p.scene) && E().room() === "hall" ? [BANNER] : [])];
     },
     /** Whoever caught him, for the catch moment before the LOCKUP card (catch-moment.js, Brian 2026-11-28). */
     catcher() {

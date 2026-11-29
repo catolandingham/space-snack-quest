@@ -1446,13 +1446,16 @@ export function createEscape(bridge) {
     if (l.step === "mopoff") {
       const cells = goatCells(),
         c = cells.find((q) => l.floor.dirt[q.id] > 0 && q.id !== l.floor.last) || cells.find((q) => q.id !== l.floor.last);
-      return [walkSpot("es-cell", "mo", { x: (c.x0 + c.x1) / 2 - 24 * f, y: (c.y0 + c.y1) / 2 }, 14)];
+      // (fixer 2 (h): the spot is the whole cell, where his feet stand to mop it, not a 14 px circle)
+      return [{ ...walkSpot("es-cell", "mo", { x: (c.x0 + c.x1) / 2 - 24 * f, y: (c.y0 + c.y1) / 2 }, 14), box: { x0: c.x0 - 24 * f, x1: c.x1 - 24 * f, y0: c.y0, y1: c.y1 } }];
     }
     // 47: in the bay, the vent is where he is going; 48: the tunnel's far end
-    if (l.step === "sneak" && e.room() === "hangar" && l.pose === "stand" && !l.guard && !(l.robot && l.robot.phase !== "patrol")) return [walkSpot("es-vent", "sq", ES_BAY.ventStand, ES_BAY.ventReach - 10)];
-    if (l.step === "tunnel") return [walkSpot("es-tunnel", "mo", { x: VENT_TUNNEL.end + 24, y: VENT_TUNNEL.y }, 16)];
+    if (l.step === "sneak" && e.room() === "hangar" && l.pose === "stand" && !l.guard && !(l.robot && l.robot.phase !== "patrol")) return [walkSpot("es-vent", "sq", ES_BAY.ventStand, ES_BAY.ventReach)]; // (its trigger's own reach, atVent)
+    // (fixer 2 (h): the tunnel's far end, all of it past VENT_TUNNEL.end, as the tick's trigger; doorways: their box,
+    // as doorAt; not 16 to 20 px circles)
+    if (l.step === "tunnel") return [{ ...walkSpot("es-tunnel", "mo", { x: VENT_TUNNEL.end + 24, y: VENT_TUNNEL.y }, 16), box: { x0: VENT_TUNNEL.end, x1: VENT_TUNNEL.end + 60, y0: VENT_TUNNEL.top, y1: VENT_TUNNEL.floor } }];
     const door = walking(l) && doorTo(e.room(), routeOf(l)[e.room()]);
-    const doorSpot = door ? [walkSpot("es-door", driving === "mops" ? "mo" : "sq", { x: (door.box.x0 + door.box.x1) / 2, y: (door.box.y0 + door.box.y1) / 2 }, 20)] : [];
+    const doorSpot = door ? [{ ...walkSpot("es-door", driving === "mops" ? "mo" : "sq", { x: (door.box.x0 + door.box.x1) / 2, y: (door.box.y0 + door.box.y1) / 2 }, 20), box: door.box }] : [];
     // 45a, 45b: SHOW · brochure where he stands; LOOK · crate; LOOK · calendar
     if (l.step === "show") {
       const s = e.pos("sq"),
