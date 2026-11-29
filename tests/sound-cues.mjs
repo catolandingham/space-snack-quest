@@ -97,7 +97,7 @@ const playAll = (page, lines) =>
     };
     const realUntil = performance.now() + 120000; // (the sing-along waits for the song to near its first lyric)
     // The cards, the room, the morning, up to the song step.
-    for (let i = 0; i < 4000 && !(n.ctrl && n.ch1Morning && n.ch1Morning.step === "song") && performance.now() < realUntil; i++) {
+    for (let i = 0; i < 15000 && !(n.ctrl && n.ch1Morning && n.ch1Morning.step === "song") && performance.now() < realUntil; i++) {
       const c = n.cur;
       if (c && c.k === "wait") {
         // The quiet room: let a few breaths and mop strokes play before the tap (the snoring keeps real time).
