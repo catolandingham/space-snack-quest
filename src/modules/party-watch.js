@@ -44,6 +44,19 @@ export const CONE_FADE = { full: 40, gone: 120 };
 // A dashed cone this close to him (or closer) is drawn darker and thicker, the closer the more (drawCones). PLACEHOLDER.
 export const CONE_NEAR = 60;
 
+/**
+ * How strongly one cone shows (round 9, fix 39, Brian 2026-11-28): "when he's in a ball or hidden, maybe they don't need
+ * cones at all ... except of course for security, who can see him no matter what" and "the robots should still only
+ * show them when in proximity". A guard's beam (or a guard) always shows; the peek's teaching cone (`teach`) and the
+ * flyer sneak (`all`) show whole; while he is `tucked` (hidden or rolled up) an ordinary person shows none and a robot
+ * keeps the nearness rule; everyone else the nearness rule (coneShow: whole within 40, gone past 120).
+ */
+export function coneShowFor(c, edge, all, tucked) {
+  if (c.beam || c.guard) return 1;
+  if (c.teach || all) return 1;
+  if (tucked && !(c.robot || c.who === "robot")) return 0;
+  return coneShow(edge);
+}
 /** How strongly a cone shows (0 to 1) with Squatch this far from the cone. */
 export function coneShow(d) {
   if (d <= CONE_FADE.full) return 1;
@@ -178,7 +191,7 @@ export function coneSeesPoint(c, sq) {
  * `all` draws every cone fully (the flyer sneak, planned by looking); otherwise a cone shows only as Squatch comes near
  * it (the approved distance fade, coneShow). Returns the cones as drawn, each with its `show` and `inside`.
  */
-export function drawCones(ctx, cones, sq, hidden, all, note, fooled = false) {
+export function drawCones(ctx, cones, sq, hidden, all, note, fooled = false, tucked = hidden) {
   const out = [];
   ctx.save();
   ctx.beginPath();
@@ -190,8 +203,7 @@ export function drawCones(ctx, cones, sq, hidden, all, note, fooled = false) {
       dy = c.oy + ((c.draw && c.draw.dy) || 0),
       edge = coneEdge(c, sq),
       inside = !hidden && edge <= 0,
-      // nearOnly: a late-night obstacle's cone (fix 50). It fades with distance even when the room draws every other cone.
-      show = c.nearOnly ? coneShow(edge) : all || c.always ? 1 : coneShow(edge);
+      show = c.nearOnly ? coneShow(edge) : coneShowFor(c, edge, all, tucked);
     out.push({ ...c, edge, inside, show });
     if (!(show > 0)) continue;
     // Only a cone on screen is told to the tests (what a kid can see): the numbers it is drawn from.

@@ -159,7 +159,7 @@
       (e.save(), (e.filter = "blur(6px)"), e.drawImage(e.canvas, 0, 0), e.restore(), (e.fillStyle = "rgba(12,16,28,.35)"), e.fillRect(0, 0, c, b));
       let shade = e.createRadialGradient(480, 300, 160, 480, 320, 560);
       (shade.addColorStop(0, "rgba(0,0,0,0)"), shade.addColorStop(1, "rgba(0,0,0,.5)"), (e.fillStyle = shade), e.fillRect(0, 0, c, b));
-      (drawPawArm(z.paw), drawZoomX(), (e.globalAlpha = 1));
+      (window.SSQ && window.SSQ.drawPawArm && window.SSQ.drawPawArm(e, z.paw || { x: 480, y: 580 }), drawZoomX(), (e.globalAlpha = 1)); // (the one arm: home-morning-art.js furryArm, fix 62)
     }
     function drawCh1Day2() {
       n.ch1ShowBots &&
@@ -227,7 +227,7 @@
         ((n.scene = "QB"), esBeat() && esBeat().jump(b <= 46 ? "start" : ["sneak", "tunnel", "grab", "tohall", "computer", "tobar"][b - 47]));
       } else if (b >= 53 && b <= 58) {
         // pickup day (pickup.js): 53 the note, 54 the push, 55 Mops at the bay door, 56 the snip, 57 the last walk, 58 the box
-        ((n.scene = "QB"), pkBeat() && pkBeat().jump(["start", "push", "warn", "snip", "lastwalk", "pickbox"][b - 53]));
+        ((n.scene = "QB"), pkBeat() && pkBeat().jump(["start", "push", "spill", "snip", "ventout", "pickbox"][b - 53]));
       } else if (b >= 59 && b <= 61) {
         // pickup day (pickup.js): 59 Isfred's lines, 60 the tapes (from the frame), 61 the cargo hold
         ((n.scene = "QB"), pkBeat() && pkBeat().jump(["isfred", "tape", "cake"][b - 59]));

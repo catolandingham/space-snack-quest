@@ -15,7 +15,7 @@ const src = ["game/12-ch1-redesign.js", "game/13-ch1-slice.js", "game/14-ch1-day
   .join("\n")
   // (a removed line keeps its row in a lines file but the game no longer shows it)
   .split("\n")
-  .filter((l) => !/removed: true/.test(l))
+  .filter((l) => !/removed: true|, "removed", /.test(l))
   .join("\n");
 const chips = [...src.matchAll(/Squatch: [^"]+/g)].map((m) => m[0]);
 const unique = [...new Set(chips)];
@@ -53,11 +53,15 @@ const report = await page.evaluate(async (chips) => {
     // it in his paw, his door.
     "Squatch: grab the flyer": { party: "P4", out: true, x: 788, y: 420 },
     "Squatch: sneak home for a disguise": { party: "P4", out: true, flyer: "paw", walk: true, x: 477, y: 540 },
+    // (round 9) P5: the closet glows; OPEN · closet at it (party.js HOME_SPOTS.closet)
+    "Squatch: get dressed for the party": { party: "P5", x: 140, y: 410 },
     "Squatch: run home and hide!": { party: "P2", alarm: true, walk: true, x: 520, y: 560 },
     // home with the flyer (Brian 2026-11-25): his bed glows and SAVE · flyer lays it on top (2026-11-26)
     "Squatch: put the flyer on your bed for Mops": { party: "P4", home: true, flyer: "paw", x: 790, y: 480 },
     // the group photo once the 3-2-1 starts (Brian 2026-11-26, #46): JOIN · photo, the gap glows
     "Squatch: join the group photo": { party: "P6", shot: true, x: 600, y: 470 },
+    // (round 9, fix 16) after the dance and the photo: the snack bar, outlined; GRAB · snacks at its spot
+    "Squatch: grab a snack at the bar": { party: "P6", out: true, barNext: true, x: 780, y: 497, look: [814, 352] }, // the bar's outline (HALL.bar's top-left corner); the dance ring is not drawn then
     // the home morning (src/modules/home-morning.js), each opened by its own jump with everything before it done
     "Squatch: pick up the gift": { hm: "rocket" },
     "Squatch: put the gift in the box": { hm: "closet" },
@@ -74,7 +78,6 @@ const report = await page.evaluate(async (chips) => {
     // comes up, or (the hallway's far doorway, the bay's doorway home, the snack counter in the party hall: walked
     // into, no button) a step from it
     "Squatch: follow Mops to the ship": { bayStep: "hallway", walk: true, x: 900, y: 330 },
-    "Squatch: hide behind the cargo": { bayStep: "cargo", x: 176, y: 350 },
     "Squatch: peek at the form": { bayStep: "peek" },
     "Squatch: go home with Mops": { bayStep: "home", walk: true, x: 90, y: 336 },
     "Squatch: get past the robots": { bayStep: "hall", walk: true, x: 800, y: 560 },
@@ -127,13 +130,18 @@ const report = await page.evaluate(async (chips) => {
     "Squatch: get in the crate": { pk: "getin", thing: true },
     "Squatch: climb out of the crate": { pk: "climb" },
     "Squatch: hide in the mailbox": { pk: "sneak", x: 878, y: 508, thing: true },
-    "Squatch: walk home with Mops": { pk: "home", walk: true, look: [36, 300] },
+    // (round 9, fixes 74 and 76: the sneak into the big vent; the vent room's horns and jacket; out by its grille)
+    "Squatch: sneak into the big vent": { pk: "tovent", walk: true, look: [851, 220] },
+    "Squatch: get the horns from the toy box": { pk: "horns", thing: true },
+    "Squatch: get the spare jacket from Mops's things": { pk: "jacket", thing: true },
     "Squatch: put on the spare jacket": { pk: "dress", closeUp: true },
     "Squatch: practice your bleat": { pk: "practice" },
-    "Squatch: walk to the ship": { pk: "lastwalk", walk: true, look: [916, 400] },
+    "Squatch: go out through the vent": { pk: "ventout", walk: true, look: [87, 360] },
     "Squatch: pick up the box": { pk: "pickbox", thing: true },
     "Squatch: walk to the scanner": { pk: "toscan", walk: true, look: [466, 310] },
-    "Squatch: walk through the scanner": { pk: "board", thing: true },
+    // (round 9, fixes 81 and 83: a walk into the arch, the arch outlined; walking in starts the scan)
+    "Squatch: walk through the scanner": { pk: "board", walk: true, look: [466, 360] },
+    "Squatch: climb the ramp": { pk: "ramp" },
     "Squatch: open this week's box": { pk: "cake", thing: true },
     "Squatch: hide in the crate": { pk: "hide", thing: true },
   };
@@ -256,6 +264,7 @@ const report = await page.evaluate(async (chips) => {
       spec.out && ((p.pose = "stand"), (n.sqPose = "stand"));
       spec.flyer && (p.flyer = spec.flyer);
       spec.home && (window.SSQ.engine().enterRoom("closet", "Q1"), (p.phase = "save"), (p.pose = "stand"), (n.sqPose = "stand"));
+      spec.barNext && (p.done = { ...(p.done || {}), dance: true, photo: true });
       spec.shot && ((p.shot = { phase: "count", t: 0, n: 3, in: false, got: false }), (p.bandAt = [[258, 256], [308, 256], [358, 256]].map(([x, y]) => ({ x, y }))));
       spec.alarm && (p.alarm = { phase: "search", t: 0, st: 0, w: { id: "backpack", x: 880, y: 318, hx: 600, hy: 490 }, where: "where-hall", who: "who-tourist", guards: [], bell: 9, last: null, hidden: "" });
       ((n.sq.x = spec.x), (n.sq.y = spec.y), (n.ch1Chip = chip), (n.chip = chip), (n.moved = 200));

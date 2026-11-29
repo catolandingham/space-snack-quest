@@ -83,9 +83,10 @@ export const VENT_ROOM = Object.freeze({
   scale: 4.2, // Mops drawn big in the cramped vent (his units to game pixels)
 });
 
-// The hallway at night (hallway-room-empty-v6): the office door on the front wall and its keypad, right of it.
+// The hallway at night (hallway-room-empty-v7, round 9 fix 59): the office's opening in the front wall (its closing line
+// at y 584, office-opening.js) and the keypad right of it, drawn only when he is near.
 export const ES_HALLWAY = Object.freeze({
-  door: Object.freeze({ x0: 433, y0: 487, x1: 529, y1: 609 }),
+  door: Object.freeze({ x0: 431, y0: 552, x1: 529, y1: 600 }),
   keypad: Object.freeze({ x0: 543, y0: 567, x1: 569, y1: 601 }),
   sq: Object.freeze({ x: 630, y: 548 }),
   mops: Object.freeze({ x: 330, y: 470 }), // off to the left, facing the photo wall (he never sees the slip's front)
@@ -136,6 +137,15 @@ export const OFFICE = Object.freeze({
   // round 7 (r5 15:01, q: 124): the wall of security screens (they show the bay: bay-camera.js) and the NO FUR poster
   screens: Object.freeze({ at: Object.freeze({ x: 160, y: 300 }), thing: Object.freeze({ x0: 60, y0: 83, x1: 254, y1: 231 }) }),
   poster: Object.freeze({ at: Object.freeze({ x: 650, y: 300 }), thing: Object.freeze({ x0: 606, y0: 96, x1: 700, y1: 210 }) }),
+  // round 9, fix 55 (Brian 2026-11-28: "the isFred bar Ness human becomes more of a nameplate on the desk that he can
+  // look at"; "we want to make the poster interactive as well"): his name on the desk (the v2 picture's banner on the
+  // desk front; on v3, the small plate on the desk top), and the HANG IN THERE poster
+  nameplate: Object.freeze({ at: Object.freeze({ x: 735, y: 585 }), thing: Object.freeze({ x0: 649, y0: 473, x1: 821, y1: 497 }), thingV3: Object.freeze({ x0: 684, y0: 424, x1: 786, y1: 443 }) }),
+  hang: Object.freeze({ at: Object.freeze({ x: 820, y: 300 }), thing: Object.freeze({ x0: 759, y0: 71, x1: 891, y1: 228 }) }),
+  // fix 55 on v3: the open knee-hole under the desk (docs/locked-rooms/office_room_v3.py KNEE times 0.75) and where he
+  // sits rolled up in it
+  knee: Object.freeze({ x0: 675, y0: 455, x1: 795, y1: 536 }),
+  kneeAt: Object.freeze({ x: 735, y: 534 }),
   r: 45,
   // round 7 (r6 0:37, q: 133): a robot comes in through the door, dusts the filing cabinet and goes; `sweep` seconds in
   // all. Its cone shows once it is in the room (below `inside`); in the doorway it has none yet.
@@ -143,6 +153,19 @@ export const OFFICE = Object.freeze({
   robotWay: Object.freeze([Object.freeze({ x: 480, y: 300 }), Object.freeze({ x: 470, y: 400 }), Object.freeze({ x: 250, y: 470 })]),
   inside: 340,
 });
+/**
+ * Round 9, fix 55: the office v3 picture (an open knee-hole under the desk, the banner gone, a small nameplate on the
+ * desk top) is drawn and waits for Brian's yes (docs/picture-candidates/office-room-empty-v3.png). Until then the
+ * office is v2 and he rolls into a ball where he stands; on his yes, set OFFICE_V3 to true (and lock the picture):
+ * HIDE · desk rolls him into the knee-hole. On a local test page `?officev3=1` turns it on.
+ */
+export const OFFICE_V3 = false;
+export const OFFICE_V3_PICTURE = "docs/picture-candidates/office-room-empty-v3.png";
+export function officeV3On() {
+  if (OFFICE_V3) return true;
+  if (typeof location === "undefined") return false;
+  return /(^|[?&])officev3=1(&|$)/.test(location.search || "") && /^(localhost|127\.0\.0\.1|\[::1\])$|\.localhost$/.test(location.hostname || "");
+}
 // The way from the bay to the office door (50): the hallway, where the keypad is.
 export const ROUTE_OFFICE = Object.freeze({ hangar: "passage" });
 // The snack site close-up (over the blurred office): the screen, its header and two buttons.
@@ -163,7 +186,18 @@ export const SITE = Object.freeze({
   ]),
   // (Chapter 2 question 135 A, Brian 2026-11-27: the crate stays on the ship, booked through to Mars; a fourth page,
   // "Where to?", with one lit choice: MARS)
-  to: Object.freeze([Object.freeze({ id: "to-mars", x0: 280, y0: 290, x1: 680, y1: 440 })]),
+  // (round 9, fix 57: MARS lit and the rest greyed, each with a tiny picture, in two columns; MARS stays first)
+  to: Object.freeze(
+    ["to-mars", "to-uranus", "to-pluto", "to-moon", "to-saturn", "to-jupiter", "to-vashon"].map((id, i) => {
+      const c = i % 2,
+        r = Math.floor(i / 2);
+      return Object.freeze({ id, x0: 140 + c * 345, y0: 228 + r * 82, x1: 475 + c * 345, y1: 298 + r * 82 });
+    }),
+  ),
+  // (fix 60) a wrong choice: the NO is stamped on it, it shakes this long, then Mops says why
+  no: Object.freeze({ shake: 0.6 }),
+  // (fix 60) each wrong choice and Mops's line (ONE SASQUATCH: "Not that one!", as before)
+  wrong: Object.freeze({ "size-small": "mops-no-small", "size-medium": "mops-no-medium", "in-old": "mops-no-old", "in-sq": "mops-not-that", "to-uranus": "mops-no-uranus", "to-pluto": "mops-no-pluto", "to-moon": "mops-no-moon", "to-saturn": "mops-no-saturn", "to-jupiter": "mops-no-jupiter", "to-vashon": "mops-no-vashon" }),
   booked: 2.4, // seconds the booked picture (the crate rides to the ship) plays before the close-up closes
 });
 
@@ -208,6 +242,7 @@ export const ES_PACE = Object.freeze({
   walk: 150,
   hearts: 1.8,
   lie: 1.0,
+  tuck: 1.0, // fix 61: Mops pulls the blanket up on the last night
   gulp: 1.2, // 45a: his gulp and sweat drop
   touch: 1.0, // 45a: Mops's hoof on the crate's worn letter before "...Mars."
   brochureUp: 2.6, // 45a: the brochure held up, big
@@ -246,27 +281,11 @@ export const MOPOFF = Object.freeze({
   robotLanes: Object.freeze([460, 510, 560]), // y of each robot's lane on its side
   robotX: Object.freeze([90, 450]),
   robotsDone: 15, // seconds the robots take for their side
-  goatTime: 45, // seconds until the buzzer
   // his mop bucket, on the goat side's far edge (round 7, r5 10:24: "shouldn't he have his bucket?"; mop-bucket.js)
   bucket: Object.freeze({ cx: 676, floor: 450, k: 0.28 }),
-  wheels: Object.freeze({ at: 24, y: 510, speed: 160 }), // a robot rolls its dirty wheels across the goat side, once
-  boxes: Object.freeze({ x: 230, y: 455, at: 6 }), // a stack of boxes the robots knock over
-  taunts: Object.freeze([
-    Object.freeze({ at: 15, id: "robot-done" }),
-    Object.freeze({ at: 19, id: "robot-slow" }),
-    Object.freeze({ at: 24.5, id: "robot-efficient" }),
-    Object.freeze({ at: 30, id: "robot-done" }),
-    Object.freeze({ at: 34, id: "robot-beard" }),
-    Object.freeze({ at: 40, id: "robot-corners" }),
-  ]),
-  // the two bars, on the bay's back wall (top right), below the goal chip so the two never overlap (Brian, 2026-11-28: "the yellow words at the top ... have a little bit of strange overlap")
-  board: Object.freeze({ x0: 640, y0: 66, x1: 944, y1: 180 }),
-  // the painted line is a wall for Mops while the contest runs (Brian, 2026-11-28: he "tried to go over and clean the robot side and didn't do anything"); the buzzer lifts it
-  wall: Object.freeze({ x0: 467, x1: 473, y0: 300, y1: 640 }),
-  fade: 0.5, // seconds the sides' words and the two bars take to fade out at the buzzer
+  boxes: Object.freeze({ x: 230, y: 455 }), // a stack of boxes on the robots' side (round 9, fix 51: they swerve round it)
+  fade: 0.5, // seconds the sides' words take to fade out at the buzzer
   exit: Object.freeze({ x: 28, y: 336, dur: 2.6 }), // the robots roll out through the bay's left door after the talk
-  robotSparkle: 0.3, // the robots' side never sparkles more than this
-  goatFast: 0.3, // the goat's FAST bar creeps: at most this, all clean
   hold: 2.0, // the picture holds on the two sides after the buzzer
   zip: 1.6, // the robots zip in
 });
@@ -309,3 +328,10 @@ export const VENT_TUNNEL = Object.freeze({
   scale: 2.6,
   finds: Object.freeze([Object.freeze({ x: 300, kind: "hat" }), Object.freeze({ x: 480, kind: "sock" }), Object.freeze({ x: 650, kind: "fork" })]),
 });
+/** The office's picture: the locked v2 `img`, or (fix 55, with the switch on) the v3 proposal once it has loaded. */
+let officeV3Img = null;
+export function officePicture(img) {
+  if (!officeV3On()) return img;
+  if (!officeV3Img && typeof Image !== "undefined") officeV3Img = Object.assign(new Image(), { src: OFFICE_V3_PICTURE });
+  return officeV3Img && officeV3Img.complete && officeV3Img.naturalWidth ? officeV3Img : img;
+}

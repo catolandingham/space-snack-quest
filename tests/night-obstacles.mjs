@@ -140,7 +140,7 @@ const pzFar = await page.evaluate((PW) => {
   const p = n.ch1Escape.pizza;
   p.t = PW.hidden + PW.peek * 0.5;
   const x = PW.x + PW.lean,
-    pt = { x: x + Math.cos(PW.a) * 120, y: PW.y - 28 + Math.sin(PW.a) * 120 };
+    pt = { x: x + Math.cos(PW.a) * 80, y: PW.y - 28 + Math.sin(PW.a) * 80 };
   n.sq.x = pt.x;
   n.sq.y = pt.y + 36;
   n.sqPose = "stand";
@@ -157,7 +157,7 @@ const pzAlarm = await page.evaluate((PW) => {
   const ss = window.__ss,
     n = ss.op,
     x = PW.x + PW.lean,
-    pt = { x: x + Math.cos(PW.a) * 120, y: PW.y - 28 + Math.sin(PW.a) * 120 };
+    pt = { x: x + Math.cos(PW.a) * 80, y: PW.y - 28 + Math.sin(PW.a) * 80 };
   const hold = () => ((n.sq.x = pt.x), (n.sq.y = pt.y + 36), (n.sqPose = "stand"), (n.ch1Escape.pose = "stand"));
   const p = n.ch1Escape.pizza;
   for (let i = 0; i < 40; i++) {

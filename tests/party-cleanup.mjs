@@ -194,9 +194,15 @@ async function fillAndWring(page) {
   g.check("the fur's lines, in order", JSON.stringify(lines) === JSON.stringify(want), lines);
   g.check("the vent took the first tuft; the trail's tufts are all mopped", s.clean.trail[0].state === "vent" && s.clean.trail.slice(1).every((t) => t.state === "gone"), s.clean.trail);
   g.check("no photo, no hat on the floor: the trail ends at fur in his doorway", s.clean.find.kind === "fur", s.clean.find);
-  await walkTo(page, s.clean.find.x, s.clean.find.y - 30);
-  s = await until(page, (q) => q.act === "PICK UP · fur", 3000);
-  g.check("PICK UP · fur", !!s, (await st(page)).act);
+  // (round 9, fix 33's one tap rule, Brian 2026-11-28: "if you click on the yellow thing, it should just take the
+  // action": a tap on the fur from afar walks him till it is in reach, and the next tap on it picks it up)
+  const fur = s.clean.find;
+  await walkTo(page, fur.x, fur.y - 30);
+  s = await until(page, (q) => q.ctrl && !q.cur, 3000);
+  g.check("a tap on the fur walks him into its reach", !!s && s.clean.phase !== "close-up", s && { mo: s.mo, picked: s.clean.picked });
+  await tap(page, fur.x, fur.y - 30);
+  s = await until(page, (q) => q.clean && (q.clean.picked || q.clean.phase === "close-up"), 3000);
+  g.check("PICK UP · fur: the next tap on it picks it up", !!s, (await st(page)).clean);
   errors.length && g.check("no page errors", false, errors);
 }
 
@@ -328,7 +334,7 @@ async function fillAndWring(page) {
   await followFur(page);
   await page.evaluate(() => window.SSQ.beat("ch1-party").cleanAll());
   const s = await until(page, (q) => q.clean.spotless, 3000);
-  g.check('the whole hall clean: "Spotless!" (no points)', !!s);
+  g.check('the whole hall clean: "Spotless!" (its one-time bonus: tests/spotless-bonus.mjs)', !!s);
   await sleep(300);
   await still(page, "12-spotless");
 }

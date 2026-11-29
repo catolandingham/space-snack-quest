@@ -785,6 +785,7 @@
           g(q ? "LOCKED" : "PLAY", i + 102, s + 126, 20, q ? "#8a93a3" : "#2bc48a"));
       }
       // (no speaker painted here: the one sound button is the page's, beside ↺; round 9 review R1, 2026-11-28)
+      window.SSQ && window.SSQ.ch1Continue && window.SSQ.ch1Continue.draw(e);
     }
     function ah(l, o, i) {
       (X(l, o + 8 * i, 20 * i, 16 * i), r("#8b5a3c", 2.5));
@@ -1355,7 +1356,7 @@
         n.room === "port")
       )
         for (let i of xf) l.push(nt(i.x, i.y, 26, 14, 10));
-      if ((n.scene || "")[0] === "Q" && CH1_FURNITURE[n.room] && (n.room !== "office" || n.ch1Office)) for (let i of CH1_FURNITURE[n.room]) (!i.ship || n.ch1Ship || (hallBeat() && hallBeat().docked && hallBeat().docked())) && l.push(i);
+      if ((n.scene || "")[0] === "Q" && CH1_FURNITURE[n.room] && (n.room !== "office" || n.ch1Office)) for (let i of CH1_FURNITURE[n.room]) (window.SSQ ? window.SSQ.roomFurniture(i, n.ch1Ship) : !i.ship || n.ch1Ship) && l.push(i);
       window.SSQ && window.SSQ.extraSolids && l.push(...window.SSQ.extraSolids(n.room)); // a rebuilt beat's people and things (evening.js)
       return (n.room === "van" && l.push({ x0: Tt.x - 100, x1: Tt.x + 100, y0: 380, y1: 470 }), l);
     }

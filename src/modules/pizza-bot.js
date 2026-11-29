@@ -13,19 +13,19 @@ import { LOCKED_LOOK, lookRound, lookFill } from "./locked-look.js";
 export const PIZZA = Object.freeze({
   id: "pizza-bot",
   step: "sneak",
-  x: 300, // his feet while tucked, left of the office door and of the sliding gap that will replace it
+  x: 250, // tucked feet: the stack covers him, and a full lean still ends left of the office gap (x 431)
   y: 505,
-  lean: -100, // how far he slides left, in pixels, at a full peek
-  tilt: -0.38, // how far he leans (radians) at a full peek
-  a: 2.8, // the cone, left and a little down: the side he leans out (the back-lane walk stays above it)
+  lean: 90, // he slides right, toward the opening, without crossing it
+  tilt: 0.18, // a small lean; his head stays left of the gap
+  a: 0.45, // the cone, right and down, onto the floor in front of the opening
   hidden: 3.4, // seconds behind the boxes, no cone
   peek: 1.6, // seconds he leans out and back
   out: 0.7, // the cone is on once the lean has reached this (0 to 1)
   // taller and wider than the delivery robot (about 129 by 76 at this room's size), so a tucked bot is covered
   boxes: Object.freeze([
-    Object.freeze({ x: 215, y: 420, w: 170, h: 120 }), // the big one on the floor (front edge at 540)
-    Object.freeze({ x: 235, y: 355, w: 130, h: 75 }),
-    Object.freeze({ x: 255, y: 300, w: 95, h: 62 }),
+    Object.freeze({ x: 175, y: 420, w: 165, h: 120 }), // the big one on the floor (front edge at 540, right edge at 340)
+    Object.freeze({ x: 195, y: 355, w: 125, h: 75 }),
+    Object.freeze({ x: 215, y: 300, w: 90, h: 62 }),
   ]),
 });
 
@@ -93,6 +93,6 @@ export function drawPizzaBot(ctx, p, at, k) {
   ctx.translate(at.x, at.y);
   ctx.rotate(PIZZA.tilt * peek);
   ctx.translate(-at.x, -at.y);
-  drawRobot(ctx, at.x, at.y, -1, k, 0, 0);
+  drawRobot(ctx, at.x, at.y, PIZZA.lean < 0 ? -1 : 1, k, 0, 0);
   ctx.restore();
 }

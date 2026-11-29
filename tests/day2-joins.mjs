@@ -94,6 +94,8 @@ const joins = await page.evaluate(() => {
         o && o.f();
       } else if (b.rollBy < 0 && !b.ball && b.office >= 1) ((n.sq.x = 30), (n.sq.y = 340));
     } else if (b && b.step === "hall") n.ctrl && !n.cur && (() => { const H = window.SSQ.beat("ch1-evening").barSpot(); n.sq.x = H.x; n.sq.y = H.y; window.__ss.tick(0.05); const o = window.__ss.offerNow(); o && o.verb === "HIDE" && o.f(); })();
+    // (round 9, fix 36: down in the aisle he rolls up himself)
+    else if (ev.active() && n.ch1Evening.step === "rollup") (ss.tick(0.05), (ss.offerNow() || { f() {} }).f());
     else if (ev.active() && n.ch1Evening.step === "wall") ((n.sq.x = ev.place.HALLWAY.left.x), (n.sq.y = ev.place.HALLWAY.left.y));
   }
   return { order, jumps, room: n.room, sq: { x: Math.round(n.sq.x), y: Math.round(n.sq.y) } };

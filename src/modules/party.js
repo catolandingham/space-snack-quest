@@ -269,8 +269,10 @@ export function createParty(bridge) {
       p.mode = "isfred";
       e.queue([
         say("official", "isfred-hello"),
+        say("official", "isfred-hello-2"),
         e.run(() => (P().glow = 1)),
         say("official", "isfred-helpers"),
+        say("official", "isfred-helpers-2"),
         // his worry, while the banner still glows; then the flyer in Isfred's hand glows (Brian 2026-11-25:
         // "Worry in the hall, shown at home")
         say("sq", "sq-robots-job", "whisper"),
@@ -423,7 +425,8 @@ export function createParty(bridge) {
       e.set("wardrobe", "closed");
       e.set("sqPose", "stand");
       opts.restart && (e.place("sq", HOME_ROOM.inside.x, HOME_ROOM.inside.y), e.face("sq", -1));
-      chip("");
+      // the closet glows: its goal (round 9, Brian 2026-11-28: "1 and 2, what you recommend")
+      chip("chip-dress");
       control(true);
     }
   }
@@ -644,6 +647,7 @@ export function createParty(bridge) {
     // he stays at the closet (Brian, 2026-11-28: it "forces you back to the center of the room")
     e.face("sq", 1);
     p.phase = "out";
+    chip("");
     control(true);
   }
   function walkToParty() {
@@ -1015,6 +1019,11 @@ export function createParty(bridge) {
     /** True while a party scene is on (P1 to P8). */
     active() {
       return !!live();
+    },
+    /** The boxes a bubble keeps clear of (bridge.js bubbleThingsNow): the Guardians thought while it shows. */
+    bubbleThings() {
+      const g = E().room() === "closet" ? views.guardThought() : null;
+      return g ? [g.box] : [];
     },
     /** Whoever caught him, for the catch moment before the LOCKUP card (catch-moment.js, Brian 2026-11-28). */
     catcher() {

@@ -36,7 +36,7 @@ g.check("the missing snack line is cut (story pass, thread 24)", !EVENING_LINES.
 const long = SPOKEN.filter((l) => splitLine(l.text).length > 1);
 g.check("no bubble needs splitting (line-split.js): every line is short enough for one bubble", long.length === 0, long.map((l) => l.text));
 const said = (ids) => ids.map((id) => EVENING_LINES.find((l) => l.id === id).text).join(" ");
-g.check("Brian's lines read word for word: the Nov 8 whisper across its bubbles, and his Nov 27 words at the bar", said(["sq-floors", "sq-robots-do"]) === "The floors don't mop themselves... But those robots do." && said(["mom-only-goat"]) === "The only goat janitor in the whole galaxy." && said(["dad-brochure"]) === "In fact, I've got a brochure here.");
+g.check("Brian's lines read word for word: the Nov 8 whisper across its bubbles, and his Nov 27 words at the bar", said(["sq-floors", "sq-robots-do"]) === "These floors won't mop themselves... But those robots do." && said(["mom-only-goat"]) === "The only goat janitor in the whole galaxy." && said(["dad-brochure"]) === "In fact, I've got a brochure here.");
 g.check("round 7: every new or changed line of the brochure scene is still pending (Brian approves as he watches)", EVENING_LINES.filter((l) => /review 2026-11-27/.test(l.source)).length >= 20 && EVENING_LINES.filter((l) => /review 2026-11-27/.test(l.source)).every((l) => l.status === "pending"));
 g.check("the office code on the pink sheet is Brian's 169556", EVENING_LINES.find((l) => l.id === "sign-code").text === "169556");
 
@@ -66,6 +66,8 @@ await page.evaluate(() => {
     for (let i = 0; i < secs * 20; i++) {
       if (until && until()) return true;
       each && each();
+      // (round 9, fix 36: down in the aisle behind the bar he rolls up himself; tests/bar-hide.mjs checks that step)
+      (n.ch1Evening || {}).step === "rollup" && n.ctrl && !n.cur && window.__press && window.__press("ROLL · ball");
       if (n.cur && (n.cur.k === "bub" || n.cur.k === "card") && (n.bt || 0) > 0.6) ((n.bt = 1), ss.opTap());
       ss.tick(0.05);
     }
@@ -442,7 +444,7 @@ r = await ev(() => {
   return { cards: [...new Set(cards)], pressed, held: held && held.held, hearts: held && held.hearts, heartsIn: window.__heartsIn, said, step: window.__st(), ask: !!window.__spot("ASK · again"), stomp: !!window.__spot("STOMP · to bed") };
 });
 g.check("beat 40: \"That evening…\"; Mops comes home: two or three hearts as he first sees him, then none (question 126); SHOW · brochure, he holds it up", r.cards.includes("That evening…") && r.heartsIn >= 2 && r.heartsIn <= 3 && r.pressed && r.held && r.held.w > 50 && !r.hearts, r);
-g.check("the fight (question 122): maybe MARS, he came in that crate, the man said Wookiees, YOU thought I was a Wookiee, one of a kind, the manager, safe here, the Guardians", r.said.join("|") === "Mops! Look. Maybe my crate says MARS.|...Maybe.|I came in that crate. Maybe I came from Mars!|Can we go?|The man said Wookiees. You're not a Wookiee.|YOU thought I was a Wookiee!|Squatch. There are no other Sasquatches.|What about the Guardians?|...The Guardians are different.|You're one of a kind. Like me.|I know what it's like to be one of a kind.|You heard the manager.|They need me here.|What if they replace you anyway?|They won't.|And we're safe here.|Safe? I have to HIDE here.|The Guardians are here." && !r.said.some((t) => /SASQUATCHES|Stars\./.test(t)), r);
+g.check("the fight (question 122): maybe MARS, he came in that crate, the man said Wookiees, YOU thought I was a Wookiee, one of a kind, the manager, safe here, the Guardians", r.said.join("|") === "Mops! Look. Maybe my crate says MARS.|...Maybe.|I came in that crate. Maybe I came from Mars!|Can we go?|The man said Wookiees. You're not a Wookiee.|YOU thought I was a Wookiee!|Squatch. There are no other Sasquatches.|What about the Guardians?|...The Guardians are different.|You're one of a kind. Like me.|You heard the manager.|They need me here.|What if they replace you anyway?|They won't.|And we're safe here.|Safe? I have to HIDE here.|The Guardians are here." && !r.said.some((t) => /SASQUATCHES|Stars\./.test(t)), r);
 g.check("then the player picks: ASK · again (where he stands) or STOMP · to bed (at the bed)", r.step === "choose" && r.ask, r);
 r = await ev(() => {
   const n = window.__ss.op,
@@ -488,7 +490,7 @@ r = await ev(() => {
   return { pressed, seen, inBed, up, step: window.__st(), sqPose: n.sqPose, solid, sneak: n.ch1Sneak };
 });
 g.check("beat 41: SLEEP · bed; the light goes down with no song tonight; Mops tips over like a fainting goat and sleeps on his side, his head on his bucket; snores", r.pressed && r.seen.tip >= 1 && r.seen.roll >= 1 && r.seen.zzz > 0 && r.seen.dim >= 1 && r.seen.quiet === true, r);
-g.check("beat 41: his eyes open; the idea above his head in pictures (Mops mopping, robots mopping, the ship to the red dot), his whisper, then the form", r.seen.ideas.join(",") === "mopping,robots,ship,form" && r.seen.said.join("|") === "The floors don't mop themselves...|But those robots do.|The form!", r.seen);
+g.check("beat 41: his eyes open; the idea above his head in pictures (Mops mopping, robots mopping, the ship to the red dot), his whisper, then the form", r.seen.ideas.join(",") === "mopping,robots,ship,form" && r.seen.said.join("|") === "These floors won't mop themselves...|But those robots do.|The form!", r.seen);
 g.check("night one: Squatch is still in bed, the kid's to move; his first move gets him out of bed beside it", r.step === "out" && r.inBed && !r.up.bed && r.up.ctrl && r.up.x === 340 && r.up.y === 470, r);
 g.check("night one: Mops lies asleep on the floor and nobody walks through him; the sneaking music is on", r.solid && r.sneak, r);
 

@@ -108,7 +108,8 @@ async function open(beat) {
   g.check("the flyer stops glowing right after \"I have to show Mops.\" (only while that line is on screen)", /say\("sq", "sq-show-mops", "whisper"\),\s*\n(\s*\/\/[^\n]*\n)*\s*e\.run\(\(\) => \(P\(\)\.flyerGlow = false\)\)/.test(src));
 }
 {
-  const { page, errors } = await open("bay:cargo");
+  // (the bay's sneak: round 9 fix 30 cut the cargo step this opened before)
+  const { page, errors } = await open("bay:sneak");
   const room = await page.evaluate(() => window.__ss.op.room);
   const base = verdict(await strokes(page, "(ss, n) => { n.ch1Bay.camGlow = false; n.ctrl = false; }"));
   const cam = verdict(await strokes(page, "(ss, n) => { n.ch1Bay.camGlow = true; }"));

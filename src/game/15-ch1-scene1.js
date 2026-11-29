@@ -24,7 +24,7 @@
         (n.ch1Lunch = null), (n.ch1Bay = null),
         (n.ch1Evening = null),
         (n.ch1Escape = null),
-        (n.ch1Pickup = null),
+        (n.ch1Pickup = null), (n.ch1Keepsake = !1),
         (n.ch1SureEnd = !1),
         (n.ch1Day2 = !1),
         (n.ch1Zoom = null),
@@ -169,7 +169,7 @@
           return !!n.walkTo || Math.hypot(k.x, k.y) > 0.2;
         },
         // The one capture rule's end (25-capture.js): the LOCKUP card with `cause`, then the part restarts.
-        catchSquatch: (cause) => ((CAPTURES.party = { cause, joke: () => kh() }), capture("party")),
+        catchSquatch: (cause) => ((CAPTURES.party = { cause, joke: () => [] }), capture("party")),
         lostYou: (text) => (hudNote(text, 2.5), Dt("safe", "", text, "safe")),
         sfx: (name) => D[name] && D[name](),
         // The goal's yellow outline round a party spot's real thing (drawGoalMark keeps n.lastRing for the chip).
@@ -188,9 +188,8 @@
         takeLunch: () => ch1TakeLunch(),
         shipCall: () => ch1ShipCall(), // beat 28 after the lunch sneak (src/modules/lunch-sneak.js)
         // The loading bay (src/modules/loading-bay.js): a locked room picture by the older program's name (it is then the
-        // one goal outlines trace), Dot, Bob and Lou as the room draws workers.
+        // one goal outlines trace). (Dot, Bob and Lou are drawn by src/modules/alien-workers.js.)
         drawLocked: (ctx, id) => onCtx(ctx, () => drawLockedRoom(id)),
-        drawWorker: (ctx, x, y, name) => onCtx(ctx, () => u5({ x, y, name: name || "" })),
         // Playing as Mops or Squatch (the one switch rule, announced with its card; `byLine` the card's line).
         switchTo: (who, byLine) => ((SWITCH_WHY.__beat = byLine || ""), switchTo(who, byLine ? "__beat" : "")),
         // The evening (src/modules/evening.js): the papers' record (ch1SetPaper), and beat 43 after night one.
@@ -214,6 +213,10 @@
         player: () => (x.mops ? "mops" : "sq"),
         switchTo: (who, by) => !!x.mops !== (who === "mops") && (switchTo(who === "mops" ? "mops" : "squatch"), by && n.q.unshift({ k: "card", id: "switch", who: who === "mops" ? "mops" : "sq", text: "You are " + (who === "mops" ? "MOPS" : "SQUATCH") + " now.", by })),
         text: (t, x, y, size, color, align, weight) => g(t, x, y, size, color, align, weight),
+        ssqKey: (name) => ssqKey(name),
+        resetRun: () => ((n.q = []), (n.cur = null), (ch2.qCheck = null)),
+        day2Begin: (awake) => ch1Day2Begin(!!awake),
+        startChapter: () => startStory(1),
       });
     // Optional inspection, not a new story beat. Keep the current queue intact while it is open.
     // Brian, Nov 16: tappable calendar; subtle bite, fake months, sponsor and family reminders.

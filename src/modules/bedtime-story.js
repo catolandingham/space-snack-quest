@@ -527,19 +527,25 @@ export function createBedtimeStory(bridge) {
   return {
     /** The queue steps of the whole bedtime story, from the end of the TV story to the fade to black. */
     steps() {
-      const e = E();
+      const e = E(),
+        away = bridge.beat && bridge.beat("ch1-costume-away");
       return [
+        // first Mops puts the party's costume on top of the closet: "No more costumes. Ever." (costume-away.js, fix 43)
+        ...((away && away.steps(BEDTIME_WALKS.mops)) || []),
         e.run(begin),
         e.until(walk),
         e.until(bed),
         e.say("sq", bedLine("sq-first-met")),
         e.run(() => phase("story")),
         // the story pictures; as Mops's "...Weeee-eenn-nnttt?" comes up, his bleat
-        ...cutawaySteps(BEDTIME_STORY_ID).flatMap((c) => (BEDTIME_PICTURES[c.panel] === "weent" ? [e.run(() => sound.bleat()), c] : [c])),
+        // (and as the crate opens on baby Squatch, his own babble, the music dipped under it: Brian 2026-11-28, "Let's
+        // do both recommended placements"; baby-voice.js)
+        ...cutawaySteps(BEDTIME_STORY_ID).flatMap((c) => (BEDTIME_PICTURES[c.panel] === "weent" ? [e.run(() => sound.bleat()), c] : BEDTIME_PICTURES[c.panel] === "baby" ? [e.run(() => window.SSQ && window.SSQ.playBaby && window.SSQ.playBaby("babble")), c] : [c])),
         e.run(backInRoom),
         // why Mops kept him (story pass 28-52, E4, proposed; every line pending)
         ...ONE_OF_A_KIND.map((id) => e.say("mops", bedLine(id))),
         e.say("mops", bedLine("mops-moon-pie")),
+        e.say("mops", bedLine("mops-moon-pie-2")),
         // the last cake (E4, the snack thread (docs: the crate-kind thread)): Squatch asks; three pictures; "The Guardians will."; one heart
         e.say("sq", bedLine("sq-last-cake")),
         e.run(() => phase("lastcake")),

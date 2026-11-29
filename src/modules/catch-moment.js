@@ -16,7 +16,10 @@ import { ROOM_SCALE } from "./room-scale.js";
 
 // PLACEHOLDERS for Brian: how long the moment lasts, how long the step up takes, and how far beside Squatch the
 // catcher stops (in his own heights).
-export const CATCH_MOMENT = Object.freeze({ secs: 1.2, stepIn: 0.35, beside: 0.3 }); // (beside 0.3 since the art audit: his own arm reaches)
+// `edge`: the nearest he stops to the picture's side, in his own heights. (beside 0.3 since the art audit: his own arm reaches)
+export const CATCH_MOMENT = Object.freeze({ secs: 1.2, stepIn: 0.35, beside: 0.3, edge: 0.75 });
+// every room picture is drawn 960 wide
+const PICTURE_W = 960;
 const CATCH_ID = "catch";
 // Squatch's head in his own units (60-frame-draw.js Re: leg 7, body 14, head 15): its middle, and his shoulder line.
 const SQ_HEAD = Object.freeze({ y: -32.25, r: 15, shoulder: -19, half: 11.5 });
@@ -49,7 +52,16 @@ function beginMoment(E, findCatcher) {
       side = -(sq.f || 1);
     who = { obj: { x: sq.x + side * tall * 1.1, y: sq.y + 1, a: side > 0 ? Math.PI : 0 }, tall, own: true };
   }
-  const side = who.obj.x < sq.x ? -1 : 1;
+  let side = who.obj.x < sq.x ? -1 : 1;
+  // (round 9, fix 34, Brian's photo of the hallway: Squatch caught by the hall's doorway had the guard squeezed in
+  // against the picture's left edge, on top of him and Mops) he steps up on the side with floor to stand on, and not
+  // onto Mops
+  const fits = (k) => {
+    const x = sq.x + k * who.tall * CATCH_MOMENT.beside,
+      mo = E.pos && !(E.get && E.get("moPose") === "hidden") ? E.pos("mops") : null;
+    return x > who.tall * CATCH_MOMENT.edge && x < PICTURE_W - who.tall * CATCH_MOMENT.edge && !(mo && Math.abs(mo.x - x) < who.tall * 0.4 && Math.abs(mo.y - sq.y) < who.tall * 0.4);
+  };
+  !fits(side) && fits(-side) && (side = -side);
   return { t: 0, sq: { x: sq.x, y: sq.y, f: sq.f || 1 }, scale: ROOM_SCALE[room] || 3, who, from: { x: who.obj.x, y: who.obj.y }, to: { x: sq.x + side * who.tall * CATCH_MOMENT.beside, y: sq.y + 1 }, side };
 }
 
@@ -101,5 +113,5 @@ export function drawCatchMoment(ctx, E) {
 
 /** Tests: the moment up now ({ t, catcher x and y, Squatch's x and y }), or null. */
 export function catchMomentNow() {
-  return moment ? { t: moment.t, x: moment.who.obj.x, y: moment.who.obj.y, sx: moment.sq.x, sy: moment.sq.y, own: !!moment.who.own, hand: moment.hand || null, wide: !!moment.wide } : null;
+  return moment ? { t: moment.t, x: moment.who.obj.x, y: moment.who.obj.y, sx: moment.sq.x, sy: moment.sq.y, own: !!moment.who.own, hand: moment.hand || null, wide: !!moment.wide, side: moment.side, toX: moment.to.x, tall: moment.who.tall } : null;
 }

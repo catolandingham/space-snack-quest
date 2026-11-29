@@ -16,21 +16,17 @@
  *        ("NO FUR. PROCEED."), tells Mops "UPGRADE INSTALLED." / "WE CHECK EVERY CORNER NOW." / "AND EVERY CRATE."
  *        ("...I told them to check the corners."); two passengers board; the old robots load at the ramp; the robot
  *        opens the first crate and looks in ("They LOOK inside now."), then scans it and sends it up the ramp.
- *   55   the player is Mops: KNOCK · crate ("Squatch! Get out." / "They're opening the crates."), he takes the bucket off
- *        the top, walks out into the bay to the floor vent, SPILL · bucket: "SPILL. CLEANING EVERY CORNER.", the robot
- *        leaves the mail room to clean round it; Squatch: CLIMB OUT · crate, HIDE · mailbox (Brian's #118 B; or ROLL · ball; the robots'
- *        cones and the one capture rule if he wanders into the bay); from the mailbox's slot he watches the robot come
- *        back and read the stamp as it is (the family stamp without its first letter, then "LOADING."), the lid opened at the scanner ("ONE BOX. ONE BUCKET."), "HAIR. PROCEED.", up the
- *        ramp; he walks home (Mops behind him); at home the idea in words: "The hair got through." / "But they
- *        LOOKED." / "Then you need hair... and you need to look like a goat." / "So make me a goat."
- *   56   the player is Mops: SNIP · beard, close (his GANITOR tag at the edge); Squatch: the dress-up (beard under his
- *        chin, horns, the spare plain blue jacket: tap a piece, tap him; "Disguised enough"); BLEAT · Mops three times
- *        (a roar, closer, a bleat), "More bleat. Less roar.", "I can't bleat. I'm a Sasquatch." / "Today you're a
- *        goat."; the mirror inside the wardrobe door: "Two goats."
- *   57   the last walk out the front way: the hall's guests and the costume's rule (a dashed cone and "?", BLEAT · guest
- *        pops it; too long and the beard slips: PRESS · beard; fur in a cone too long, the LOCKUP card); LOOK · plate
- *        (optional: empty, crumbs); the hallway's PHOTO DAY door and its flash; LIFT · photo, then TAKE · drawing
- *        (optional).
+ *   55   the player is Mops: the bucket off his crate, SPILL · bucket by the floor vent ("SPILL. CLEANING EVERY CORNER."),
+ *        KNOCK · crate once the robot is out cleaning ("Squatch! Get out." / "They're opening the crates."), and he steps
+ *        out of the mail room; Squatch: CLIMB OUT · crate, HIDE · mailbox (or ROLL · ball); from its slot he watches his
+ *        crate read as its stamp is written, another robot calls the name gross, then opened, scanned and sent up the ramp. Round 9,
+ *        fixes 74 and 76: Mops leads the robots to the bay's far left, and Squatch sneaks into the big wall vent past
+ *        their backs (the robots solid, their cones catch).
+ *   56   in the vent room (its locked picture): Mops comes in; "They open every crate now." / "But goats walk right
+ *        through." / "So make me a goat."; the snip with no close-up ("Take it. You need it more."); PICK UP · horns at
+ *        the TOYS box, PICK UP · jacket at Mops's caddy, the dress-up (tap a piece, tap him; "Disguised enough"); BLEAT ·
+ *        Mops three times; "Two goats." in the shiny steel panel; the optional Infinite Nerf in the TOYS box (fix 80).
+ *   57   (cut, round 9 fix 76) they leave by the big vent into the bay as two goats.
  *   58   the bay: the week's box comes down the ramp, PICK UP · box (Mops takes the mail); at the arch the robot's cone:
  *        "TWO GOATS?", BLEAT · robot; the player is Mops: GO · ship ("It's attached."), "GOAT. PROCEED."; Squatch:
  *        BOARD · scanner, the scan line down to the peeling beard, PRESS · beard, "HAIR..." "...PROBABLY." "PROCEED.";
@@ -63,20 +59,25 @@ const pkRobotKeeps = (box) => box.id !== "walkway";
 // the steps from GO · ship to the top of the ramp: Squatch and Mops are on the walkway, under the scanner
 const PK_ON_RAMP = Object.freeze(["goship", "claw", "board", "scanning", "peel", "proceed", "ramp", "climbing"]);
 import { pickupWords } from "./pickup-lines.js";
-import { PK_HOME, PK_HALL, PK_HALLWAY, PK_BAY, PK_BAY_PICKUP, PK_BAY_GONE, PK_SIGHT, PK_PACE, PK_CRATE, ROUTE_PUSH, ROUTE_SNEAK, ROUTE_LAST, COSTUME, PK_OFFICE, PK_HOLD } from "./pickup-place.js";
+import { PK_HOME, PK_HALL, PK_HALLWAY, PK_BAY, PK_BAY_PICKUP, PK_BAY_GONE, PK_SIGHT, PK_PACE, PK_CRATE, ROUTE_PUSH, COSTUME, PK_OFFICE, PK_HOLD, PK_VENT } from "./pickup-place.js";
+import { drawToyHorns, drawInfiniteNerf, drawNerfCloseup, drawCleaningCaddy, drawShinyPanel, drawToyRecorder } from "./pickup-vent-art.js";
+import { thingsInFrontOf, VENT_BASELINES } from "./room-model.js";
 import { withCameraLayer, BAY_CAMERA } from "./bay-camera.js";
 import { drawBayVentPull } from "./vent-pull.js";
 import { storyHeart } from "./mops-hearts.js";
+import { FLY_SECONDS, starCountAt } from "./party-dance-stars.js";
+import { plus } from "./party-dance-art.js";
 import { pictureThingBox } from "./drawn-bounds.js";
-import { pkHomePicture, drawPkTuft, drawFloorPatch, drawPkCrate, drawBucket, drawPuddle, drawSnackBag, drawNewRobotBits, drawScanLine, drawArchLight, drawKidDrawing, drawPaleSquare, drawWallPatch, drawFoldedNote, drawBoxCloseup, drawSnipCloseup, drawDressCloseup, drawMirror, drawCostumePiece, drawBrochureCorner, COSTUME_PIECES, DRESS, costumeSpotAt, drawPkPlate, drawPlateCloseup, drawPhotoSign, drawCrayonCloseup, drawTagBox, drawPeelCloseup, drawShipAway, drawPhotoCorner, drawTapeScreen, drawHold, drawBiteCloseup, drawLidView } from "./pickup-art.js";
+import { pkHomePicture, drawPkTuft, drawFloorPatch, drawPkCrate, drawBucket, drawPuddle, drawSnackBag, drawNewRobotBits, drawScanLine, drawArchLight, drawPaleSquare, drawWallPatch, drawFoldedNote, drawBoxCloseup, drawDressCloseup, drawCostumePiece, drawBrochureCorner, COSTUME_PIECES, DRESS, costumeSpotAt, drawCrayonCloseup, drawTagBox, drawShipAway, drawPhotoCorner, drawTapeScreen, drawHold, drawBiteCloseup, drawLidView } from "./pickup-art.js";
 import { OFFICE_PANELS } from "./escape-office-art.js";
-import { drawHairPile, drawPassengerCase, drawMailboxEyes, drawSnippedBeard, drawGoatBeard, drawCrew } from "./pickup-people-art.js";
+import { drawPassengerCase, drawMailboxEyes, drawSnippedBeard, drawGoatBeard, drawCrew } from "./pickup-people-art.js";
 import { setMopsBeardLook } from "./mops-beard.js";
-import { drawGulpSweat } from "./escape-home-art.js";
-import { ES_HOME, ES_DOORS, FOLLOW } from "./escape-place.js";
+import { drawNamedGlow } from "./named-glow.js";
+import { drawBedtimeSquatch, drawBedBlanket, drawCrateFront, BED_POSES } from "./bedtime-story.js";
+import { ES_HOME, ES_DOORS, FOLLOW, ES_BAY, VENT_ROOM } from "./escape-place.js";
 import { doorAt, doorTo, markDoor, freshTrail, followStep } from "./escape-doors.js";
 import { markBox, blurBehind, drawHearts, drawPinnedBrochure, esWords } from "./escape-art.js";
-import { drawNoteCloseup } from "./escape-vent-art.js";
+import { drawNoteCloseup, drawDeskThings } from "./escape-vent-art.js";
 import { MORNING_THINGS } from "./home-morning-art.js";
 import { LUNCH_SOLIDS, LUNCH_BOUNDS } from "./lunch-sneak-place.js";
 import { createGuestArt } from "./guests.js";
@@ -88,32 +89,34 @@ import { adultPxFor, doorAdultPx } from "./room-sizes.js";
 
 export const PICKUP_ID = "ch1-pickup";
 // The steps the player controls (ch1Step "pk-<step>"), in order. (jump() takes these, and "start".)
-export const PICKUP_STEPS = Object.freeze(["note", "box", "packnote", "mop", "poster", "pack", "bucket", "snacks", "walls", "label", "getin", "push", "knock", "spill", "climb", "sneak", "home", "snip", "dress", "practice", "lastwalk", "pickbox", "toscan", "botbleat", "goship", "board", "peel", "ramp", "tape", "cake", "bite", "hide", "crewbleat"]);
+export const PICKUP_STEPS = Object.freeze(["note", "box", "packnote", "mop", "poster", "pack", "bucket", "snacks", "label", "getin", "push", "spill", "knock", "climb", "sneak", "tovent", "snip", "horns", "jacket", "dress", "practice", "ventout", "pickbox", "toscan", "botbleat", "goship", "board", "peel", "ramp", "tape", "cake", "bite", "hide", "crewbleat"]);
 // The steps where the stick drives Mops (the rest drive Squatch).
-const PK_MOPS_STEPS = Object.freeze(["mop", "poster", "push", "knock", "spill", "snip", "goship", "crewbleat"]);
+const PK_MOPS_STEPS = Object.freeze(["mop", "poster", "push", "spill", "knock", "goship", "crewbleat"]);
 // Where a step the player does not control goes back to on ↺.
-const PK_RESTART_TO = Object.freeze({
+export const PK_RESTART_TO = Object.freeze({
   wake: "note",
   noted: "note",
   boxed: "packnote",
   tomop: "packnote",
   ate: "poster",
-  emptied: "walls",
+  labeling: "label",
+  emptied: "snacks",
+  stroke: "snip",
   inside: "getin",
   arrive: "push",
   watch: "push",
   knocked: "knock",
   spilled: "spill",
   held: "sneak",
-  athome: "home",
+  led: "tovent",
+  ventin: "tovent",
   tosnip: "snip",
   snipped: "snip",
-  dresstalk: "dress",
+  dresstalk: "horns",
   dressed: "practice",
   practiced: "practice",
   mirror: "practice",
-  plate: "lastwalk",
-  keepsake: "lastwalk",
+  keepsake: "push",
   boxed58: "pickbox",
   seen58: "toscan",
   bleated58: "botbleat",
@@ -131,9 +134,18 @@ const PK_RESTART_TO = Object.freeze({
   found: "crewbleat",
 });
 // The doorway walks: which route each walking step follows, and its goal line.
-const PK_ROUTES = Object.freeze({ push: ROUTE_PUSH, home: ROUTE_SNEAK, lastwalk: ROUTE_LAST });
-const PK_WALK_CHIP = Object.freeze({ push: "chip-push", home: "chip-sneak-home", lastwalk: "chip-last-walk" });
+const PK_ROUTES = Object.freeze({ push: ROUTE_PUSH });
+const PK_WALK_CHIP = Object.freeze({ push: "chip-push" });
+// (round 9, fix 76: the vent room's steps the player controls, and their goal lines, for coming back from the Nerf)
+const PK_VENT_CHIP = Object.freeze({ horns: "chip-horns", jacket: "chip-get-jacket", ventout: "chip-vent-out" });
 
+// His crate as it is drawn on the push (round 9, fix 70: the crate bed's look, the same in every room).
+const PK_PUSHED_LOOK = Object.freeze({ bed: true, label: true, bucket: true });
+// The optional drawing behind the crooked photo: its bonus stars (round 9, fix 75; PLACEHOLDER, as the party photo's 25).
+const PK_KEEPSAKE_STARS = 25;
+// His eye, in his units from his feet, facing right: the middle of the closed eye's arc the older program draws
+// (60-frame-draw.js, from (17.5, -29) to (21, -29), its top at -30.4). The tear and the soft-eyes glisten start here.
+const PK_MOPS_EYE = Object.freeze({ x: 19.3, y: -29.6 });
 // How long his crate takes to slide from the mail room's opening into its place in the row (seconds). PLACEHOLDER.
 const PK_SLIDE = 0.6;
 // How long one wipe of a tuft plays (his head down, the beard sweeping, the fur fading), in seconds: a PLACEHOLDER (fix 66).
@@ -141,7 +153,7 @@ const PK_WIPE = 0.8;
 export function createPickup(bridge) {
   const E = () => bridge.engine();
   const pic = (src) => (typeof Image !== "undefined" ? Object.assign(new Image(), { src }) : null);
-  const pics = { pickup: pic(PK_BAY_PICKUP), gone: pic(PK_BAY_GONE) };
+  const pics = { pickup: pic(PK_BAY_PICKUP), gone: pic(PK_BAY_GONE), vent: pic(VENT_ROOM.picture) };
   const L = () => {
     const e = E();
     return e ? e.get("ch1Pickup") : null;
@@ -175,7 +187,8 @@ export function createPickup(bridge) {
     const l = live();
     return l && l.snipped ? { noBeard: true, snipped: true } : null;
   });
-  let drew = null,
+  let looseDrawn = false,
+    drew = null,
     record = { steps: [], sounds: [] },
     lastMops = null,
     moMoving = false,
@@ -205,7 +218,10 @@ export function createPickup(bridge) {
     e.chipNow();
   };
   const sqScale = (room) => (adultPxFor(room || E().room()) * 0.8) / 45;
-  const moScale = (room) => sqScale(room) * 1.15;
+  // (round 9, fix 78a: at home the older program draws Mops at the room's scale, 3, not 1.15 times it, as evening.js
+  // mopsScale does; at 1.15 times, his snipped beard was drawn above his chin: "after the janitor's beard got trimmed,
+  // it moved up")
+  const moScale = (room) => (room === "closet" ? sqScale(room) : sqScale(room) * 1.15);
   const botK = () => adultPxFor("hangar") / 47;
   const wait = (s) => E().until((dt) => (L().t0 += dt || 0) >= s);
   const at = (p, q, r) => Math.hypot(p.x - q.x, p.y - q.y) <= r;
@@ -226,7 +242,6 @@ export function createPickup(bridge) {
     posterEaten: false,
     slipAt: -1,
     beardOff: false,
-    pile: false,
     bucketOff: false,
     spill: null,
     passengers: null,
@@ -254,7 +269,6 @@ export function createPickup(bridge) {
     scanSq: -1,
     place: "",
     box: null,
-    claw: false,
     watch: null,
     fur: false,
     furT: 0,
@@ -278,15 +292,18 @@ export function createPickup(bridge) {
     e.set("costumeOn", false);
     e.enterRoom("closet", "QB");
     e.set("wardrobe", "closed");
-    e.set("sqPose", "sleep");
+    // (round 9, fix 61: asleep under the blanket Mops tucked round him the night before; he sits up and it slides off)
+    e.set("sqPose", "lie");
     e.place("sq", PK_HOME.bed.x, PK_HOME.bed.y);
     e.set("moPose", "stand");
     e.place("mops", PK_HOME.mops.x, PK_HOME.mops.y);
     e.face("mops", -1);
-    go("wake");
+    go("wake", { bed: { up: 0 } });
     e.queue([
       wait(1.0),
+      e.until((dt) => (L().bed.up = Math.min(1, L().bed.up + (dt || 0) / 0.6)) >= 1),
       e.run(() => {
+        L().bed = null;
         e.set("sqPose", "stand");
         e.place("sq", PK_HOME.wake.x, PK_HOME.wake.y);
         e.face("sq", -1);
@@ -333,8 +350,6 @@ export function createPickup(bridge) {
       e.until((dt) => (L().cover = Math.min(1, L().cover + (dt || 0) / 0.8)) >= 1),
       ...sayP("sq", "sq-safe", "whisper"),
       e.run(() => ((L().cu = ""), e.set("wardrobe", "closed"), go("tomop"))),
-      ...sayP("mops", "mops-scanner"),
-      ...sayP("mops", "mops-hair-ok"),
       e.run(() => asMops("switch-mop", () => (go("mop"), control("chip-mop")))),
     ]);
   }
@@ -398,7 +413,7 @@ export function createPickup(bridge) {
       wait(0.5),
       ...sayP("sq", "sq-you-ate"),
       ...sayP("mops", "mops-delicious"),
-      e.run(() => asSquatch("switch-pack", () => (e.place("sq", PK_HOME.crateAt.x, PK_HOME.crateAt.y), go("pack"), control("chip-pack")))),
+      e.run(() => asSquatch("switch-pack", () => (go("pack"), control("chip-pack")))),
     ]);
   }
   function packBox() {
@@ -415,56 +430,51 @@ export function createPickup(bridge) {
     go("snacks");
     control("chip-pack");
   }
-  // PACK · snacks (a Chapter 2 plant): the snack bag from the snack bar goes into the crate, seen going in
+  // PACK · snacks (a Chapter 2 plant): the snack bag from the snack bar goes into the crate, seen going in; then the PA
+  // (round 9, fix 69: the things on the walls stay up on pickup day; Brian: "I'm fine either way")
   function packSnacks() {
+    const e = E();
     busy();
     sfx("pickup");
     L().packed.snacks = true;
-    go("walls");
-    control("chip-walls");
-  }
-  // TAKE · <thing>: each thing off the wall leaves a pale square; when the walls are bare, their two lines and the PA
-  function takeWall(id) {
-    const e = E(),
-      l = L();
-    sfx("grab");
-    l.walls[id] = 1;
-    if (PK_HOME.walls.some((w) => !l.walls[w.id])) return;
-    busy();
     go("emptied");
+    e.queue([...sayP("pa", "pa-ship", "pa", true), e.run(() => (go("label"), control("chip-label")))]);
+  }
+  // PUT ON · label (fix 69): shown: he faces the crate and presses the FOR PICKUP label onto its front with his paw
+  // (Brian: "we don't actually see the label being going on or him getting into the crate.")
+  function putLabel() {
+    const e = E();
+    busy();
+    e.face("sq", -1);
+    go("labeling", { labelK: 0 });
     e.queue([
-      ...sayP("sq", "sq-empty"),
-      ...sayP("mops", "mops-empty"),
-      e.run(() => (storyHeart("pk-empty") && (L().heartsAt = e.time()), (L().t0 = 0))),
-      wait(1.0),
-      e.run(() => (L().heartsAt = -1)),
-      ...sayP("pa", "pa-ship", "pa", true),
-      e.run(() => (go("label"), control("chip-label"))),
+      e.until((dt) => (L().labelK = Math.min(1, L().labelK + (dt || 0) / PK_PACE.label)) >= 1),
+      e.run(() => ((L().packed.label = true), sfx("grab"))),
+      wait(0.4),
+      e.run(() => (go("getin"), control("chip-get-in"))),
     ]);
   }
-  function putLabel() {
-    busy();
-    sfx("grab");
-    L().packed.label = true;
-    go("getin");
-    control("chip-get-in");
-  }
-  // GET IN · crate: he curls up beside the Box; Mops: "In you go." / "Not a sound."; the bucket on top; the push
+  // GET IN · crate (fix 69): Mops comes over: "In you go." over him; Squatch climbs over the rim and down into the crate
+  // (shown); "Not a sound."; the bucket on top; the push
   function getIn() {
     const e = E();
     busy();
-    sfx("hide");
-    e.set("sqPose", "hidden");
-    // (inside the crate: off the picture, so no room draws him; his bubbles point at the crate: speakerAt)
-    e.place("sq", -400, -400);
     go("inside");
     e.queue([
-      ...bridgeWalk("mops", [{ x: PK_HOME.crateAt.x + 40, y: PK_HOME.crateAt.y + 40 }]),
+      ...bridgeWalk("mops", [{ x: PK_HOME.crateAt.x + 120, y: PK_HOME.crateAt.y }]),
       e.run(() => e.face("mops", -1)),
       ...sayP("mops", "mops-in"),
-      // (on purpose: his beard hair laid over Squatch, for the scanner; round 7 #116)
-      e.run(() => ((L().pile = true), sfx("grab"))),
-      ...sayP("mops", "mops-pile"),
+      e.run(() => {
+        const s = e.pos("sq");
+        Object.assign(L(), { climbIn: { k: 0, x: s.x, y: s.y } });
+        e.set("sqPose", "hidden");
+        // (off the picture while this draws him climbing in: the room does not draw him too)
+        e.place("sq", -400, -400);
+        sfx("hide");
+      }),
+      e.until((dt) => (L().climbIn.k = Math.min(1, L().climbIn.k + (dt || 0) / PK_PACE.climbIn)) >= 1),
+      // (inside the crate: off the picture, so no room draws him; his bubbles point at the crate: speakerAt)
+      e.run(() => (L().climbIn = null)),
       ...sayP("mops", "mops-sound"),
       e.run(() => ((L().packed.top = true), sfx("grab"))),
       e.run(() => asMops("switch-push", startPush)),
@@ -507,35 +517,29 @@ export function createPickup(bridge) {
     if (walker === "sq" && e.get("moPose") !== "hidden") (((q) => e.place("mops", q.x, q.y))(followSpot(d.to, d.at, d.f)), e.face("mops", d.f), (l.trail = freshTrail()));
     sfx("open");
   }
-  const walking = (l) => l.step === "push" || l.step === "home" || l.step === "lastwalk";
+  const walking = (l) => l.step === "push";
   const routeOf = (l) => PK_ROUTES[l.step] || {};
   function walkTick(l, dt) {
     const e = E(),
       who = driving === "mops" ? "mops" : "sq",
       p = e.pos(who),
       room = e.room();
-    if (who === "sq" && e.get("moPose") !== "hidden" && l.trail) {
-      const to = freeFollow(followStep(l.trail, p, e.pos("mops"), followGap(room)));
-      e.moWalking(true);
-      to ? e.step("mops", to.x, to.y, FOLLOW.speed, dt) : e.still("mops");
-    }
+    who === "sq" && followTick(l, dt);
     // 53: the push: guests wave at Mops; a bump; the hallway robot reads the label
     if (l.step === "push") pushTick(l, dt, room, p);
-    // 57: the costume's rule in the hall; in the hallway, the photo-day door (a gulp if he saw the frame) and Mops's wall
-    if (l.step === "lastwalk" && room === "hall") costumeTick(l, dt);
-    if (l.step === "lastwalk" && room === "passage" && !l.hallwaySaid) {
-      l.hallwaySaid = true;
-      const es = e.get("ch1Escape");
-      es && es.found && es.found.frame && ((l.gulpAt = e.time()), sfx("hide"));
-      e.ambient("mops", pickupWords("mops-good-wall"));
-    }
     if (l.step === "push" && room === "hangar" && at(p, PK_BAY.pushTo, PK_BAY.pushR)) return arriveRow();
     const d = doorAt(room, p);
     if (!d) return;
-    if (l.step === "home" && d.to === "closet") return arriveHome(d);
-    if (l.step === "lastwalk" && d.to === "hangar") return toBay(d);
     const route = routeOf(l);
     if (route[room] === d.to || route[d.to] === room) (throughDoor(d), control(PK_WALK_CHIP[l.step]));
+  }
+  // Mops a step behind Squatch (his trail), while he walks
+  function followTick(l, dt) {
+    const e = E();
+    if (e.get("moPose") === "hidden" || !l.trail) return;
+    const to = freeFollow(followStep(l.trail, e.pos("sq"), e.pos("mops"), followGap(e.room())));
+    e.moWalking(true);
+    to ? e.step("mops", to.x, to.y, FOLLOW.speed, dt) : e.still("mops");
   }
   function pushTick(l, dt, room, m) {
     const e = E(),
@@ -661,24 +665,31 @@ export function createPickup(bridge) {
       ...scanSteps("green"),
       ...upRamp("crate"),
       ...backToRow(),
-      e.run(() => (go("knock"), control("chip-knock"))),
+      e.run(() => (go("spill"), control("chip-spill"))),
     ]);
   }
 
   // ---------- beat 55: Mops gets him out ----------
-  function knock() {
+  // (round 9, fix 71: the robot first, then the knock. Brian: "Mops should walk over and knock on the crate when the
+  // robo janitor is not in the room looking at them." The bucket off his crate (a walk), to the floor vent, SPILL ·
+  // bucket, the robot rolls out to clean; then KNOCK · crate.)
+  function takeBucket() {
     const e = E();
-    busy();
-    sfx("key");
-    go("knocked");
-    e.queue([
-      ...sayP("mops", "mops-get-out"),
-      ...sayP("mops", "mops-opening"),
-      // he takes the bucket off the top of the crate
-      e.run(() => ((L().bucketOff = true), sfx("grab"), go("spill"), control("chip-spill"))),
-    ]);
+    L().bucketOff = true;
+    sfx("grab");
+    control("chip-spill");
+    e.chipNow();
   }
-  // SPILL · bucket by the floor vent: the robot must clean every corner, so it leaves the mail room; Squatch's turn
+  // where the bucket stands on top of his crate in the row (drawPkCrate's bucket, about 40 k wide)
+  const bucketBox = () => {
+    const t = L().things && L().things.his,
+      k = crateK("hangar");
+    if (!t) return null;
+    const cx = t.x + PK_CRATE.w * k * 0.22,
+      top = t.y - (PK_CRATE.pallet + PK_CRATE.h) * k;
+    return { x0: cx - 24 * k, y0: top - 44 * k, x1: cx + 24 * k, y1: top };
+  };
+  // SPILL · bucket by the floor vent: the robot must clean every corner, so it leaves the mail room; then the knock
   function spillBucket() {
     const e = E(),
       l = L();
@@ -691,11 +702,21 @@ export function createPickup(bridge) {
       e.run(() => (L().talker = newIx())),
       ...sayP("robot", "bot-spill", "say", true),
       e.run(() => Object.assign(bots("new0")[0], { a: null, phase: "toclean", speed: PK_PACE.rush, route: [PK_BAY.carry[1], { x: 520, y: 470 }, { x: 330, y: 560 }, cleanSpot(0)].map((q) => ({ ...q })) })),
-      // Mops steps back out of its way; Squatch's turn once it is cleaning, far from the mail room
+      // Mops steps back out of its way; once it is cleaning, far from the mail room, he goes to knock
       ...bridgeWalk("mops", [{ x: 330, y: 612 }]),
       e.until(() => bots("new0")[0].phase === "clean"),
-      e.run(() => (e.face("mops", -1), asSquatch("switch-out", () => (go("climb"), control("chip-climb"))))),
+      e.run(() => (go("knock"), control("chip-knock"))),
     ]);
+  }
+  function knock() {
+    const e = E();
+    busy();
+    sfx("key");
+    go("knocked");
+    // (then he steps out of the mail room through its opening: knocking, he stood in the one gap under the row of crates,
+    // and Squatch, climbing out in front of his crate, was boxed in by the crates, the wall and Mops and could not reach the
+    // mailbox; the kid-play robot stopped there, 2026-11-28)
+    e.queue([...sayP("mops", "mops-get-out"), ...sayP("mops", "mops-opening"), ...bridgeWalk("mops", PK_BAY.mopsOut), e.run(() => (e.face("mops", 1), asSquatch("switch-out", () => (go("climb"), control("chip-climb")))))]);
   }
   // the cleaning: round and round the puddle, its cone on the puddle (every corner)
   const cleanSpot = (u) => ({ x: PK_BAY.puddle.x + Math.cos(u) * (PK_BAY.puddle.rx + 34), y: PK_BAY.puddle.y + Math.sin(u) * (PK_BAY.puddle.ry + 22) });
@@ -796,70 +817,125 @@ export function createPickup(bridge) {
       rollAll(["new0"]),
       e.run(() => ((bots("new0")[0].a = Math.PI / 3), (L().talker = newIx()))),
       ...sayP("robot", "bot-ars-loading", "say", true),
+      // (fix 72: another robot, its bubble over it)
+      e.run(() => (L().talker = L().bots.findIndex((b) => b.id === "old0"))),
+      ...sayP("robot", "robot-ars-gross", "say", true),
+      e.run(() => (L().talker = newIx())),
       ...carrySteps("his"),
       e.run(() => ((L().things.his.open = 1), sfx("open"))),
       ...sayP("robot", "bot-one-box", "say", true),
       ...scanSteps("yellow"),
       e.run(() => ((L().light = "green"), sfx("bleep"))),
-      ...sayP("scanner", "scan-hair-ok", "say", true),
+      ...sayP("scanner", "scan-no-fur", "say", true),
       e.run(() => ((L().things.his.open = 0), sfx("pickup"))),
       ...upRamp("his"),
       ...sayP("sq", "sq-on-ship", "whisper"),
-      // Mops comes back to the mail room for him
-      ...bridgeWalk("mops", [{ x: 520, y: 600 }, { x: 600, y: 530 }, { x: 700, y: 466 }, { x: 740, y: 560 }]),
-      e.run(sneakHome),
+      e.run(leadAway),
     ]);
   }
-  // the walk home: out of the mailbox; Mops beside him, behind him on the way
-  function sneakHome() {
+  // ---------- round 9, fixes 74 and 76: Mops leads the robots away; the sneak into the big vent ----------
+  // (Brian: "you don't have to go through the janitors or anything ... That doesn't make sense", his r6 4:27 note
+  // "Mops should lead the robots well away", and "let's move it to the vent")
+  // Mops bleats and walks off to the bay's far left; the robots roll after him and gather round him there, their backs
+  // to the big wall vent. No words.
+  function leadAway() {
     const e = E(),
       l = L();
-    // (the robot has cleaned it up: no puddle when he comes back that evening)
-    l.spill = null;
+    busy();
+    l.spill = null; // (the robot has cleaned it up)
+    sfx("baa");
+    go("led");
+    for (const b of l.bots) {
+      const to = PK_VENT.lead.bots[b.id];
+      to && Object.assign(b, { phase: "lead", a: null, speed: PK_PACE.roll, route: [{ ...to }], mark: "" });
+    }
+    let i = 0;
+    e.queue([
+      e.until((dt) => {
+        const pts = PK_VENT.lead.mops;
+        e.moWalking(true);
+        if (i < pts.length && e.step("mops", pts[i].x, pts[i].y, PK_PACE.walk, dt || 0)) i++;
+        const rolled = L().bots.map((b) => roll(b, dt || 0)).every(Boolean);
+        return i >= pts.length && rolled;
+      }),
+      e.run(() => (e.moWalking(false), e.still("mops"), e.face("mops", 1), facedAway())),
+      wait(0.6),
+      e.run(toVent),
+    ]);
+  }
+  // the robots gathered round Mops, looking at him (left), their backs to the vent
+  function facedAway() {
+    for (const b of L().bots) Object.assign(b, { phase: "idle", a: Math.PI, f: -1, route: [] });
+  }
+  // Squatch out of the mailbox; the big vent is the goal (the bay's sneak rules: the robots are solid, their cones catch)
+  function toVent() {
+    const e = E(),
+      l = L();
     e.set("sqPose", "stand");
     e.place("sq", PK_BAY.mailboxAt.x, PK_BAY.mailboxAt.y);
-    e.set("moPose", "stand");
-    e.place("mops", PK_BAY.mailboxAt.x - 80, PK_BAY.mailboxAt.y - 20);
-    l.trail = freshTrail();
-    go("home", { route: "home" });
-    control("chip-sneak-home");
+    e.face("sq", -1);
+    l.pose = "stand";
+    go("tovent");
+    control("chip-to-vent");
   }
-  function arriveHome(d) {
-    const e = E();
-    throughDoor(d);
+  // in through the big vent: the vent room (its locked picture); Mops comes in after him; 73's three lines, then 56
+  function ventIn() {
+    const e = E(),
+      l = L();
     busy();
-    go("athome");
+    sfx("hide");
+    l.guard = null;
+    e.enterRoom("duct", "QB");
+    Object.assign(l, { place: "vent", got: { horns: false, jacket: false } });
+    e.set("sqPose", "stand");
+    e.place("sq", PK_VENT.sqIn.x, PK_VENT.sqIn.y);
+    e.face("sq", 1);
+    e.set("moPose", "hidden");
+    e.place("mops", PK_VENT.mopsIn.x, PK_VENT.mopsIn.y);
+    go("ventin");
     e.queue([
-      ...sayP("sq", "sq-hair-through"),
-      ...sayP("sq", "sq-they-looked"),
-      ...sayP("mops", "mops-need-goat"),
+      wait(0.8),
+      e.run(() => (e.set("moPose", "stand"), e.face("mops", 1), sfx("hide"))),
+      ...bridgeWalk("mops", [PK_VENT.mopsTo]),
+      e.run(() => (e.face("mops", -1), e.face("sq", 1))),
+      // (round 9, fix 73: no hair trick; Brian: "can't we just have him in the crate?")
+      ...sayP("sq", "sq-open-every"),
+      ...sayP("mops", "mops-goats-through"),
       ...sayP("sq", "sq-make-goat"),
       e.run(costume),
     ]);
   }
   // ---------- beat 56: the goat costume ----------
-  // The player is Mops: SNIP · beard, close (the scissors, his GANITOR tag and its gold star at the edge)
+  // (round 9, fix 79, his pick "A1": no close-up. Mops strokes his beard, his eyes a little wet; he turns his back; a
+  // quiet snip; he turns round with the short tuft and holds the long beard out in both hooves: "Take it. You need it
+  // more."; one heart; Squatch hugs him. Brian: "So when he cuts it, it's more of an emotional hit point.")
   function costume() {
     const e = E();
     busy();
     e.set("sqPose", "stand");
-    e.place("sq", PK_HOME.mirrorSq.x, PK_HOME.mirrorSq.y + 40);
-    e.place("mops", PK_HOME.mirrorMops.x + 40, PK_HOME.mirrorMops.y + 40);
+    e.set("moPose", "stand");
+    // (round 9, fix 76: in the vent room)
+    e.place("sq", PK_VENT.snipSq.x, PK_VENT.snipSq.y);
+    e.place("mops", PK_VENT.mopsTo.x, PK_VENT.mopsTo.y);
     e.face("mops", -1);
-    go("tosnip");
-    asMops("switch-snip", () => (go("snip", { cu: "snip", cuAt: e.time(), cut: false }), control("chip-snip")));
-  }
-  function snip() {
-    const e = E();
-    busy();
-    sfx("grab");
-    go("snipped", { cu: "snip", cut: true, cuAt: e.time(), snipped: true });
+    e.face("sq", 1);
+    go("stroke", { strokeAt: e.time(), held: false });
     e.queue([
-      wait(PK_PACE.snip + PK_PACE.hold),
-      e.run(() => ((L().cu = ""), e.set("wardrobe", "open"), asSquatch("switch-dress", dressTalk))),
+      wait(PK_PACE.stroke),
+      e.run(() => (go("tosnip"), e.face("mops", 1))),
+      wait(0.6),
+      e.run(() => (sfx("grab"), Object.assign(L(), { snipped: true }), go("snipped"))),
+      wait(0.7),
+      e.run(() => (e.face("mops", -1), (L().held = true))),
+      wait(0.4),
+      ...sayP("mops", "mops-take-beard"),
+      e.run(() => (storyHeart("pk-take-beard") && (L().heartsAt = e.time()), (L().held = false))),
+      ...bridgeWalk("sq", [PK_VENT.hugSq]),
+      e.run(() => ((L().hug = true), e.face("sq", 1), sfx("hide"))),
+      wait(1.2),
+      e.run(() => ((L().hug = false), (L().heartsAt = -1), dressTalk())),
     ]);
   }
-  // (the lines come after the switch card: asSquatch queues its card at the end of the queue)
   function dressTalk() {
     const e = E();
     go("dresstalk");
@@ -867,8 +943,48 @@ export function createPickup(bridge) {
       ...sayP("mops", "mops-wardrobe"),
       ...sayP("sq", "sq-your-beard"),
       ...sayP("mops", "mops-grows"),
-      e.run(() => (go("dress", { cu: "dress", dress: { on: {}, held: "" } }), control("chip-jacket"))),
+      e.run(() => (go("horns"), control("chip-horns"))),
     ]);
+  }
+  // (round 9, fix 76: "remember, you can get like the horns from the toy box": PICK UP · horns at the TOYS box; the
+  // spare plain blue jacket from Mops's cleaning things: PICK UP · jacket at his caddy; then the dress-up)
+  function pickHorns() {
+    sfx("grab");
+    L().got.horns = true;
+    go("jacket");
+    control("chip-get-jacket");
+  }
+  function pickJacket() {
+    sfx("grab");
+    L().got.jacket = true;
+    go("dress", { cu: "dress", dress: { on: {}, held: "" } });
+    control("chip-jacket");
+  }
+  // (round 9, fix 80: the Infinite Nerf in the TOYS box, optional: a close-up, two foam balls fired and sucked back up,
+  // Squatch's line, a tap closes it; the step he was on goes on)
+  // (Brian 2026-11-28, "Let's do both recommended placements": the old toy tape recorder in the TOYS box; a click,
+  // baby Squatch singing on it (baby-voice.js), Mops's eyes go soft, one heart; no words; tap again to stop)
+  function toyTape() {
+    const e = E(),
+      l = L();
+    sfx("key");
+    if (l.tapeOn) return tapeOff(l);
+    Object.assign(l, { tapeOn: true, tapeAt: e.time(), heartsAt: e.time() });
+    bridge.playBaby && bridge.playBaby("singing");
+  }
+  function tapeOff(l) {
+    l.tapeOn = false;
+    l.heartsAt = -1;
+    bridge.stopBaby && bridge.stopBaby();
+  }
+  function openNerf() {
+    const e = E(),
+      l = L();
+    busy();
+    sfx("grab");
+    const back = l.step;
+    Object.assign(l, { cu: "nerf", nerfAt: e.time(), nerfSeen: true });
+    e.queue([wait(0.6), ...sayP("sq", "sq-infinite-nerf"), e.tapWait(), e.run(() => ((L().cu = ""), go(back), control(PK_VENT_CHIP[back])))]);
   }
   // the dress-up: a tap on a piece takes it, a tap on him puts it on the body spot nearest the tap (silly results
   // allowed: horns on his chin stay there, and the meter fills only for a piece on its own spot)
@@ -913,115 +1029,90 @@ export function createPickup(bridge) {
     e.queue([
       ...sayP("sq", "sq-bleat-3"),
       ...sayP("mops", "mops-close-enough"),
-      // the mirror on the inside of the wardrobe door: two goats
+      // (round 9, fix 76: the shiny steel panel on the vent room's wall: two goats)
       e.run(() => go("mirror")),
-      ...bridgeWalk("sq", [PK_HOME.mirrorSq]),
-      ...bridgeWalk("mops", [PK_HOME.mirrorMops]),
+      ...bridgeWalk("mops", [PK_VENT.panelMops]),
+      ...bridgeWalk("sq", [PK_VENT.panelSq]),
       e.run(() => (e.face("sq", -1), e.face("mops", -1), (L().mirrorOn = true))),
       ...sayP("mops", "mops-two-goats"),
       e.run(() => storyHeart("pk-two-goats") && (L().heartsAt = e.time())),
       ...sayP("mops", "mops-not-one"),
       ...sayP("sq", "sq-itches"),
-      e.run(lastWalk),
+      e.run(ventOut),
     ]);
   }
 
-  // ---------- beat 57: the last walk ----------
-  function lastWalk() {
+  // ---------- round 9, fix 76: out through the big vent, two goats (beat 57, the last walk out the front way, is cut) ----------
+  function ventOut() {
     const e = E(),
       l = L();
     l.heartsAt = -1;
     l.mirrorOn = false;
-    e.set("wardrobe", "closed");
     l.trail = freshTrail();
-    l.watch = Object.fromEntries(PK_HALL.guests.map((g) => [g.id, { seenT: 0, mark: "", fooled: false, met: false }]));
-    l.fur = false;
-    l.furT = 0;
-    go("lastwalk", { route: "last" });
-    control("chip-last-walk");
-  }
-  // a guest's cone now (each looks round slowly)
-  const guestCone = (g, t) => coneFrom("pk-" + g.id, g.x, g.y - adultPxFor("hall") * 0.9, g.a + g.sweep * Math.sin((t * Math.PI * 2) / g.period), { half: PK_SIGHT.half, len: PK_SIGHT.len });
-  // The costume's rule (decided 2026-11-24): a cone on him stays dashed and its guest shows "?"; BLEAT pops it; too long
-  // in a cone without a bleat and the beard slips (fur shows, the cone fills); fur in a cone too long is a catch.
-  function costumeTick(l, dt) {
-    const e = E(),
-      t = e.time(),
-      s = e.pos("sq"),
-      k = sqScale("hall");
-    let inAny = false;
-    for (const g of PK_HALL.guests) {
-      const w = l.watch[g.id],
-        on = e.get("sqPose") === "stand" && coneOnBody(guestCone(g, t), s, k);
-      // a guest says hello to Mops as he passes (57: "Hi, Mops!")
-      if (!w.waved && at(e.pos("mops"), g, PK_HALL.hiNear)) ((w.waved = true), e.ambient("tourist", pickupWords("guest-hi-57")));
-      if (!on || w.fooled) {
-        w.seenT = 0;
-        w.mark = "";
-        continue;
-      }
-      inAny = true;
-      w.seenT += dt;
-      w.mark = "?";
-      if (!w.met) ((w.met = true), e.ambient("tourist", pickupWords("guest-other-mops")));
-      if (!l.fur && w.seenT >= COSTUME.slipAfter) ((l.fur = true), sfx("slip"));
-    }
-    l.furT = l.fur && inAny ? l.furT + dt : 0;
-    if (l.furT >= COSTUME.furCatch) ((l.furT = 0), (l.fur = false), e.catchSquatch(pickupWords("lockup-hall")));
-  }
-  function bleatGuest() {
-    const e = E(),
-      l = L();
-    sfx("baa");
-    e.ambient("sq", pickupWords("sq-bleat-guest"));
-    for (const g of PK_HALL.guests) {
-      const w = l.watch[g.id];
-      if (w.mark === "?") ((w.fooled = true), (w.mark = ""), (w.seenT = 0), l.twoSaid || ((l.twoSaid = true), e.ambient("tourist", pickupWords("guest-two"))));
-    }
-  }
-  function pressBeard() {
-    const l = L();
-    sfx("grab");
-    l.fur = false;
-    l.furT = 0;
-    for (const w of Object.values(l.watch || {})) w.seenT = 0;
-  }
-  // LOOK · plate (optional): the Guardians' plate is empty; crumbs; Mops has one in his beard
-  function lookPlate() {
-    const e = E();
-    busy();
-    go("plate", { cu: "plate", plateSeen: true });
-    e.queue([
-      ...sayP("sq", "sq-came"),
-      ...sayP("sq", "sq-ate"),
-      e.run(() => ((L().cu = ""), storyHeart("pk-plate") && (L().heartsAt = e.time()), (L().crumbAt = e.time()), (L().t0 = 0))),
-      wait(PK_PACE.hold + 0.6),
-      e.run(() => ((L().heartsAt = -1), go("lastwalk"), control("chip-last-walk"))),
-    ]);
+    go("ventout");
+    control("chip-vent-out");
   }
   // LIFT · photo (optional; round 7, #128 pick A): the crayon drawing hidden behind the crooked photo, close; then
   // TAKE · drawing takes it off the wall
+  // (round 9, fixes 75 and 77: on the push through the hallway, as Mops, an optional bonus: it glows soft white, he stops,
+  // LIFT · photo, TAKE · drawing, stars, and he carries on pushing. Brian: "So when the janitor is pushing the box
+  // through, then is when you get a chance to get the drawing.")
   function liftPhoto() {
     const e = E();
     busy();
     sfx("grab");
-    go("lastwalk", { cu: "crayon", cuAt: e.time() });
-    control("chip-last-walk");
+    e.still("mops");
+    go("push", { cu: "crayon", cuAt: e.time() });
+    control("chip-push");
+  }
+  const l0 = () => L();
+  // the keepsake's "+25" lands on the star count: paid once (ch1Keepsake), whatever happens after
+  function pickupStarsLand(l) {
+    const e = E();
+    if (!l.keepFly || e.time() - l.keepFly.at < FLY_SECONDS) return;
+    e.get("ch1Keepsake") || (e.addStars(l.keepFly.stars), e.set("ch1Keepsake", true));
+    l.keepFly = null;
+  }
+  // the "+25" on its way from the drawing to the star count (top left: the page's own count, in game pixels)
+  function drawKeepFly(ctx, l) {
+    const e = E(),
+      k = Math.min(1, (e.time() - l.keepFly.at) / FLY_SECONDS),
+      cv = typeof document !== "undefined" && (document.querySelector("canvas[width='960']") || document.querySelector("canvas")),
+      r = cv && cv.getBoundingClientRect(),
+      c = starCountAt(0, 0),
+      to = r && r.width ? { x: ((c.x + c.w / 2 - r.left) * 960) / r.width, y: ((c.y + c.h / 2 - r.top) * 640) / r.height } : { x: 100, y: 20 },
+      from = { x: 480, y: 300 },
+      u = k * k * (3 - 2 * k);
+    plus(ctx, from.x + (to.x - from.x) * u, from.y + (to.y - from.y) * u, l.keepFly.stars, 56 + (20 - 56) * u, 1);
+    return { k: +k.toFixed(2), to };
   }
   function takeKeepsake() {
     const e = E();
     busy();
     sfx("pickup");
-    e.set("ch1Keepsake", true);
-    go("keepsake", { cu: "crayon", kept: true });
-    e.queue([...sayP("sq", "sq-comes-with"), ...sayP("mops", "mops-tied"), e.run(() => ((L().cu = ""), go("lastwalk"), control("chip-last-walk")))]);
+    // (the bonus once: a ↺ on the push offers the photo again, but its stars are not paid twice)
+    // (the stars fly from the drawing up to the star count and are added as they land: round 9, the keepsake's stars,
+    // as fix 14's dance stars do; pickupStarsLand pays them once)
+    e.get("ch1Keepsake") || (l0().keepFly = { at: e.time(), stars: PK_KEEPSAKE_STARS });
+    go("keepsake", { cu: "crayon", kept: true, starsAt: e.time() });
+    e.queue([...sayP("sq", "sq-comes-with"), ...sayP("mops", "mops-tied"), e.run(() => ((L().cu = ""), go("push"), control("chip-push")))]);
   }
 
   // ---------- beat 58: through the scanner ----------
-  function toBay(d) {
+  // out of the big vent into the bay, the two of them (58 begins)
+  function toBay() {
     const e = E(),
       l = L();
-    throughDoor(d);
+    l.tapeOn && tapeOff(l);
+    sfx("hide");
+    e.enterRoom("hangar", "QB");
+    e.set("ch1D", true);
+    e.set("sqPose", "stand");
+    e.set("moPose", "stand");
+    e.place("sq", PK_VENT.outSq.x, PK_VENT.outSq.y);
+    e.place("mops", PK_VENT.outMops.x, PK_VENT.outMops.y);
+    e.face("sq", -1);
+    e.face("mops", -1);
     e.set("ch1Ship", true);
     l.place = "bay";
     l.things = null;
@@ -1062,50 +1153,59 @@ export function createPickup(bridge) {
       e.run(() => ((bots("r0")[0].mark = ""), asMops("switch-board-mops", () => (go("goship"), control("chip-go-ship"))))),
     ]);
   }
-  // GO · ship (the player is Mops): a robot holds out a claw for his tool, the way Dot, Bob and Lou handed theirs over
-  function goShip() {
+  // 58 (round 9, fixes 81 and 82): Mops walks into the arch himself; his feet inside it start the scan, no button
+  // (Brian: "You should just be able to walk through the scanner and not have anything else happen."). The scanner
+  // passes him; the robot notes the beard; he says it is his and walks on (Brian: "he says, my beard is not company
+  // equipment, and just walks on.").
+  const inArch = (p) => p.x >= PK_BAY.arch.x0 + 30 && p.x <= PK_BAY.arch.x1 - 30 && p.y >= PK_BAY.arch.y0 && p.y <= PK_BAY.arch.y1 + 8;
+  function mopsThrough() {
     const e = E(),
       l = L();
     busy();
-    go("claw", { claw: true });
+    e.still("mops");
+    go("claw");
     e.queue([
-      ...sayP("robot", "bot-tool"),
-      ...sayP("mops", "mops-attached"),
-      ...sayP("robot", "bot-beard-mop"),
-      e.run(() => (L().claw = false)),
-      ...bridgeWalk("mops", [PK_BAY.archFront, PK_BAY.rampFoot]),
+      ...bridgeWalk("mops", [PK_BAY.rampFoot]),
       e.run(() => ((L().light = "green"), sfx("bleep"))),
       ...sayP("scanner", "scan-goat", "say", true),
-      e.run(() => (L().light = "")),
+      e.run(() => ((L().light = ""), (L().talker = 0))),
+      ...sayP("robot", "bot-company-equipment"),
+      ...sayP("mops", "mops-beard-not-equipment"),
       ...bridgeWalk("mops", [PK_BAY.mopsTop]),
       e.run(() => asSquatch("switch-board-sq", () => (go("board"), control("chip-board")))),
     ]);
     l.mopsBox = true;
   }
-  // BOARD · scanner: he walks in; the scan line comes down from his horns; at the beard, close: one corner peeling
+  // 58 (round 9, fixes 81 and 83): Squatch walks into the arch himself (no button); in the room, no close-up, the scan
+  // light sweeps down him; at his chin one corner of the beard flaps loose with a small "!"; PRESS · beard (the big
+  // button, or a tap on him) presses it back; the scanner's three bubbles; he walks on. Too slow and the robot by the
+  // ramp sees the fur: the one catch (the same rule as the last walk's slipped beard, COSTUME). Brian: "I think it's a
+  // close-up of Sasquatch's beard or something like that. It doesn't work at all."
   function board() {
     const e = E();
     busy();
+    e.still("sq");
     go("scanning", { scanSq: 0 });
     e.queue([
-      ...bridgeWalk("sq", [PK_BAY.archFront, PK_BAY.rampFoot]),
+      ...bridgeWalk("sq", [PK_BAY.rampFoot]),
       e.until((dt) => (L().scanSq = Math.min(1, L().scanSq + (dt || 0) / PK_PACE.scanDown)) >= 1),
-      e.run(() => (go("peel", { cu: "peel", cuAt: e.time(), pressed: false }), control("chip-board"))),
+      e.run(() => (sfx("slip"), go("peel", { cu: "", pressed: false, peelT: 0 }), control("chip-board"))),
     ]);
   }
   function pressPeel() {
     const e = E();
     busy();
     sfx("grab");
-    go("proceed", { cu: "peel", pressed: true });
+    go("proceed", { pressed: true });
     e.queue([
       wait(0.5),
-      e.run(() => ((L().cu = ""), (L().light = "yellow"))),
+      e.run(() => (L().light = "yellow")),
       ...sayP("scanner", "scan-hair-58", "say", true),
       ...sayP("scanner", "scan-probably", "say", true),
       e.run(() => ((L().light = "green"), sfx("bleep"))),
       ...sayP("scanner", "scan-proceed", "say", true),
-      e.run(() => ((L().light = ""), (L().scanSq = -1), go("ramp"), control("chip-board"))),
+      // (the scan is over: the goal line moves on to the ramp with the button; an outside play check, 2026-11-28)
+      e.run(() => ((L().light = ""), (L().scanSq = -1), go("ramp"), control("chip-ramp"))),
     ]);
   }
   // CLIMB · ramp: halfway up, "Weent.", and in the room, right under the camera's red light, the beard slips off and
@@ -1180,7 +1280,20 @@ export function createPickup(bridge) {
     sfx("key");
     go("taping");
     const back = (next) => e.run(() => ((L().tape.next = next), go("tape"), control("chip-tapes")));
-    if (id === "play") return e.queue([e.until((dt) => (L().tape.k = Math.min(1, L().tape.k + (dt || 0) / PK_PACE.tape)) >= 1), ...sayP("official", "isfred-best"), back("zoom")]);
+    // (round 9, fix 53) first the Mop-Off on the tape: the robots high-fiving over their streaky side, his side
+    // sparkling; Isfred's two lines; then the ramp clip and "My best worker."
+    const roll = () => e.until((dt) => (L().tape.k = Math.min(1, L().tape.k + (dt || 0) / PK_PACE.tape)) >= 1);
+    if (id === "play")
+      return e.queue([
+        e.run(() => ((L().tape.clip = "mopoff"), (L().tape.k = 0))),
+        roll(),
+        ...sayP("official", "isfred-tape-once"),
+        ...sayP("official", "isfred-tape-cares"),
+        e.run(() => ((L().tape.clip = ""), (L().tape.k = 0))),
+        roll(),
+        ...sayP("official", "isfred-best"),
+        back("zoom"),
+      ]);
     tp.zoom = "tall";
     e.queue([...sayP("official", "isfred-not-goat"), ...sayP("official", "isfred-wookiee"), ...sayP("official", "isfred-ship"), e.run(toHold)]);
   }
@@ -1337,10 +1450,13 @@ export function createPickup(bridge) {
   function tick(dt) {
     const l = live(),
       e = E();
+    // (the toy tape's song ends with the vent room, a restart, or its own end: baby-voice.js keeps it outside the state)
+    if (bridge.babyNow && bridge.babyNow() === "singing" && !(l && l.tapeOn && e.room() === "duct")) bridge.stopBaby();
     if (!l) {
       if (driving && e) ((driving = ""), e.playAs("squatch"));
       return;
     }
+    if (l.tapeOn && (e.room() !== "duct" || e.time() - l.tapeAt >= PK_VENT.recorderSeconds)) tapeOff(l);
     dt = dt || 0;
     const free = e.get("ctrl") && !e.current();
     // the pushed crate is solid: a step that would put it in something is taken back (room-model.js)
@@ -1354,10 +1470,14 @@ export function createPickup(bridge) {
     lastMops = { ...m, room: e.room() };
     // 54: the passengers walk in and board; 55: the robot cleans round the spill; the sneak to the mailbox
     if (l.passengers) passengerTick(l, dt);
+    pickupStarsLand(l);
     if (E().room() === "hangar" && l.spill) cleanTick(l, dt);
-    if (l.step === "sneak" && free) sneakTick(l, dt);
-    if (free && l.pose === "ball" && l.step === "sneak" && e.steering()) ((l.pose = "stand"), e.set("sqPose", "stand"));
-    if (l.cu && free) e.still("sq");
+    if ((l.step === "sneak" || l.step === "tovent") && free) sneakTick(l, dt);
+    if (free && l.pose === "ball" && (l.step === "sneak" || l.step === "tovent") && e.steering()) ((l.pose = "stand"), e.set("sqPose", "stand"));
+    // (round 9, fixes 74 and 76) into the big vent; in the vent room Mops a step behind him; out by the grille
+    if (l.step === "tovent" && free && !l.guard && l.pose === "stand" && at(e.pos("sq"), ES_BAY.ventStand, ES_BAY.ventReach - 10)) ventIn();
+    if (l.step === "ventout" && free) (followTick(l, dt), at(e.pos("sq"), PK_VENT.exitAt, PK_VENT.exitR) && toBay());
+    if (l.cu && free) (e.still("sq"), l.step === "push" && e.still("mops"));
     // 58: the week's box comes down the ramp; at the foot of the ramp the robot's cone holds him
     if (l.box && l.box.where === "ramp") {
       l.box.y += dt * 110;
@@ -1365,6 +1485,10 @@ export function createPickup(bridge) {
       l.box.y >= PK_BAY.box.y && Object.assign(l.box, { ...PK_BAY.box, where: "floor" });
     }
     if (l.step === "toscan" && free && at(e.pos("sq"), PK_BAY.archFront, 50)) heldAtRamp();
+    if (l.step === "spill" && free && !l.bucketOff && at(e.pos("mops"), PK_BAY.knockAt, PK_BAY.knockR)) takeBucket();
+    if (l.step === "goship" && free && inArch(e.pos("mops"))) mopsThrough();
+    if (l.step === "board" && free && inArch(e.pos("sq"))) board();
+    if (l.step === "peel" && free && (l.peelT = (l.peelT || 0) + dt) >= COSTUME.slipAfter + COSTUME.furCatch) ((l.peelT = 0), e.catchSquatch(pickupWords("lockup-cause")));
     // 58: Mops stays a step behind him in the bay until the scanner (he carries the mail)
     if (free && (l.step === "pickbox" || l.step === "toscan") && l.trail && e.get("moPose") !== "hidden") {
       const to = freeFollow(followStep(l.trail, e.pos("sq"), e.pos("mops"), followGap(e.room())));
@@ -1394,40 +1518,37 @@ export function createPickup(bridge) {
       e = E();
     if (!l || !e.get("ctrl")) return [];
     if (l.step === "packnote" && l.cu === "box") return [hot("pk-pack-note", "button-pack-note", packNote)];
-    if (l.step === "snip" && l.cu === "snip") return [hot("pk-snip", "button-snip", snip, "mo")];
     if (l.step === "dress" && l.cu === "dress") {
       const p = COSTUME_PIECES.find((q) => l.dress.on[q.id] !== q.spot);
       return p ? [hot("pk-wear", "button-wear-" + p.id, wearNext)] : [];
     }
-    if (l.step === "peel" && l.cu === "peel") return [hot("pk-peel", "button-press-beard", pressPeel)];
     if (l.step === "tape" && l.cu === "tape") {
       const id = l.tape.next,
         [verb, cap] = pickupWords(TAPE_BUTTON[id]).split(" · ");
       return [{ id: "pk-tape-" + id, verb, cap, who: "sq", hot: true, x: 480, y: 560, r: 40, f: () => tapePress(id) }];
     }
     if (l.step === "bite" && l.cu === "bite") return [hot("pk-bite", "button-bite", biteCake)];
-    if (l.step === "lastwalk" && l.cu === "crayon") return [hot("pk-keepsake", "button-take-keepsake", takeKeepsake)];
+    if (l.step === "push" && l.cu === "crayon") return [hot("pk-keepsake", "button-take-keepsake", takeKeepsake, "mo")];
     if (l.cu) return [];
     if (l.step === "practice") return [hot("pk-practice", "button-bleat-mops", practice)];
-    if (l.step === "lastwalk") {
-      const out = [];
-      // where he is going (the next doorway), then the costume's own buttons: the beard slipped (PRESS · beard), a
-      // guest's "?" (BLEAT · guest)
-      const door = doorTo(e.room(), ROUTE_LAST[e.room()]);
-      door && out.push(walkSpot("pk-door", "sq", { x: (door.box.x0 + door.box.x1) / 2, y: (door.box.y0 + door.box.y1) / 2 }, 20));
-      if (l.fur) out.push(hot("pk-press-beard", "button-press-beard", pressBeard));
-      else if (Object.values(l.watch || {}).some((w) => w.mark === "?")) out.push(hot("pk-bleat-guest", "button-bleat-guest", bleatGuest));
-      // optional: the plate on the snack bar, the drawing on the photo wall (no outline: they are optional)
-      e.room() === "hall" && !l.plateSeen && out.push({ ...spot("pk-plate", "button-plate", { x: PK_HALL.plateAt.x, y: PK_HALL.plateAt.y, r: PK_HALL.plateR }, PK_HALL.plate, lookPlate), extra: true });
-      e.room() === "passage" && !l.kept && out.push({ ...spot("pk-lift-photo", "button-lift-photo", { x: PK_HALLWAY.crayonAt.x, y: PK_HALLWAY.crayonAt.y, r: PK_HALLWAY.crayonR }, PK_HALLWAY.crayon, liftPhoto), extra: true });
-      return out;
+    // (round 9, fixes 74, 76 and 80) the sneak into the big vent; in the vent room the horns, the jacket, the way out, and
+    // the optional Infinite Nerf in the TOYS box
+    if (l.step === "tovent" && l.pose === "stand") return [{ ...walkSpot("pk-vent", "sq", ES_BAY.ventStand, ES_BAY.ventReach - 10), thing: ES_BAY.vent }, { ...hot("pk-ball", "button-ball", rollUp), extra: true }];
+    if (l.place === "vent" && e.room() === "duct") {
+      const nerf = !l.nerfSeen ? [{ ...spot("pk-nerf", "button-pick-nerf", { x: PK_VENT.toysAt.x, y: PK_VENT.toysAt.y, r: PK_VENT.toysR }, nerfBox(), openNerf), extra: true }] : [];
+      // (the toy tape recorder, optional: PLAY · tape, and STOP · tape while it plays; Brian 2026-11-28)
+      nerf.push({ ...spot("pk-tape", l.tapeOn ? "button-stop-tape" : "button-play", { x: PK_VENT.toysAt.x, y: PK_VENT.toysAt.y, r: PK_VENT.toysR }, PK_VENT.recorder, toyTape), extra: true });
+      if (l.step === "horns") return [spot("pk-horns", "button-pick-horns", { x: PK_VENT.toysAt.x, y: PK_VENT.toysAt.y, r: PK_VENT.toysR }, VENT_ROOM.toys, pickHorns), ...nerf];
+      if (l.step === "jacket") return [spot("pk-jacket", "button-pick-jacket", { x: PK_VENT.caddyAt.x, y: PK_VENT.caddyAt.y, r: PK_VENT.caddyR }, PK_VENT.caddy, pickJacket), ...nerf];
+      if (l.step === "ventout") return [{ ...walkSpot("pk-vent-out", "sq", PK_VENT.exitAt, PK_VENT.exitR - 6), thing: VENT_ROOM.grille }, ...nerf];
     }
     if (l.step === "pickbox" && l.box && l.box.where === "ramp") return [walkSpot("pk-box", "sq", { x: PK_BAY.box.x + 40, y: PK_BAY.box.y + 10 }, 20)];
     if (l.step === "pickbox" && l.box && l.box.where === "floor") return [spot("pk-pick-box", "button-pick-box", { x: l.box.x + 40, y: l.box.y + 10, r: PK_BAY.boxR }, { x0: l.box.x - 24, y0: l.box.y - 28, x1: l.box.x + 34, y1: l.box.y }, pickBox)];
     if (l.step === "toscan") return [{ ...walkSpot("pk-to-scan", "sq", PK_BAY.archFront, 40), thing: PK_BAY.arch }];
     if (l.step === "botbleat") return [hot("pk-bleat-robot", "button-bleat-robot", bleatRobot)];
-    if (l.step === "goship") return [spot("pk-go-ship", "button-go-ship", { x: PK_BAY.archFront.x + 60, y: PK_BAY.archFront.y + 20, r: 80 }, PK_BAY.arch, goShip, "mo")];
-    if (l.step === "board") return [spot("pk-board", "button-board", { x: PK_BAY.archFront.x, y: PK_BAY.archFront.y + 10, r: 90 }, PK_BAY.arch, board)];
+    if (l.step === "goship") return [{ ...walkSpot("pk-go-ship", "mo", PK_BAY.rampFoot, 30), thing: PK_BAY.arch }];
+    if (l.step === "board") return [{ ...walkSpot("pk-board", "sq", PK_BAY.rampFoot, 30), thing: PK_BAY.arch }];
+    if (l.step === "peel") return [hot("pk-peel", "button-press-beard", pressPeel)];
     if (l.step === "ramp") return [hot("pk-ramp", "button-ramp", climbRamp)];
     const holdCrate = { x0: PK_HOLD.crate.x - 90, y0: PK_HOLD.crate.y - 132, x1: PK_HOLD.crate.x + 90, y1: PK_HOLD.crate.y };
     if (l.step === "cake") return [spot("pk-cake", "button-open-cake", { x: PK_HOLD.sq.x, y: PK_HOLD.sq.y, r: 80 }, { x0: PK_HOLD.crate.x - 30, y0: PK_HOLD.crate.y - 184, x1: PK_HOLD.crate.x + 70, y1: PK_HOLD.crate.y - 132 }, openCake)];
@@ -1446,15 +1567,12 @@ export function createPickup(bridge) {
     if (l.step === "pack") return [spot("pk-pack-box", "button-pack-box", { x: PK_HOME.crateAt.x, y: PK_HOME.crateAt.y, r: 90 }, PK_HOME.crate, packBox)];
     if (l.step === "bucket") return [spot("pk-pack-bucket", "button-pack-bucket", { x: PK_HOME.bucketAt.x, y: PK_HOME.bucketAt.y, r: 70 }, painted("bucket", PK_HOME.bucketPatch, PK_HOME.bucket), packBucket)];
     if (l.step === "snacks") return [spot("pk-pack-snacks", "button-pack-snacks", { x: PK_HOME.crateAt.x, y: PK_HOME.crateAt.y, r: 90 }, PK_HOME.snackBag, packSnacks)];
-    if (l.step === "walls")
-      return PK_HOME.walls
-        .filter((w) => !l.walls[w.id])
-        .map((w) => spot("pk-wall-" + w.id, "button-take-" + w.id.replace(/\d$/, ""), { x: w.at.x, y: w.at.y, r: PK_HOME.wallR }, w.box, () => takeWall(w.id)));
     if (l.step === "label") return [spot("pk-label", "button-label", { x: PK_HOME.crateAt.x, y: PK_HOME.crateAt.y, r: 90 }, PK_HOME.crate, putLabel)];
     if (l.step === "getin") return [spot("pk-get-in", "button-get-in", { x: PK_HOME.crateAt.x, y: PK_HOME.crateAt.y, r: 90 }, PK_HOME.crate, getIn)];
     if (l.step === "push" && e.room() === "hangar") return [walkSpot("pk-row", "mo", PK_BAY.pushTo, PK_BAY.pushR - 6)];
-    if (l.step === "knock") return [spot("pk-knock", "button-knock", { x: PK_BAY.knockAt.x, y: PK_BAY.knockAt.y, r: PK_BAY.knockR + 10 }, hisCrateBox(), knock, "mo")];
+    if (l.step === "spill" && !l.bucketOff) return [{ ...walkSpot("pk-bucket", "mo", PK_BAY.knockAt, PK_BAY.knockR), thing: bucketBox() }];
     if (l.step === "spill") return [spot("pk-spill", "button-spill", { x: PK_BAY.spillAt.x, y: PK_BAY.spillAt.y, r: PK_BAY.spillR }, PK_BAY.vent, spillBucket, "mo")];
+    if (l.step === "knock") return [spot("pk-knock", "button-knock", { x: PK_BAY.knockAt.x, y: PK_BAY.knockAt.y, r: PK_BAY.knockR + 10 }, hisCrateBox(), knock, "mo")];
     if (l.step === "climb") return [hot("pk-climb", "button-climb", climbOut)];
     if (l.step === "sneak" && l.pose === "stand") {
       const out = [];
@@ -1465,7 +1583,9 @@ export function createPickup(bridge) {
       return out;
     }
     const door = walking(l) && doorTo(e.room(), routeOf(l)[e.room()]);
-    if (door) return [walkSpot("pk-door", driving === "mops" ? "mo" : "sq", { x: (door.box.x0 + door.box.x1) / 2, y: (door.box.y0 + door.box.y1) / 2 }, 20)];
+    // (fix 77: the optional drawing behind the crooked photo, on the push through the hallway)
+    const photo = l.step === "push" && e.room() === "passage" && !l.kept && !e.get("ch1Keepsake") ? [{ ...spot("pk-lift-photo", "button-lift-photo", { x: PK_HALLWAY.crayonAt.x, y: PK_HALLWAY.crayonAt.y, r: PK_HALLWAY.crayonR }, PK_HALLWAY.crayon, liftPhoto, "mo"), extra: true }] : [];
+    if (door) return [walkSpot("pk-door", driving === "mops" ? "mo" : "sq", { x: (door.box.x0 + door.box.x1) / 2, y: (door.box.y0 + door.box.y1) / 2 }, 20), ...photo];
     return [];
   }
 
@@ -1477,6 +1597,7 @@ export function createPickup(bridge) {
   // (home draws its people at three times their scale, not the room rule: there the crate goes by that)
   // (the crate's 0.55 was tuned against home's door rule, doorAdultPx("closet"); the room table sets home's people at
   // 3 but the crate keeps its size, and elsewhere it follows the room's people)
+  // (round 9, fix 70: kept; it is already the room's people scale in every room, the same crate to people everywhere)
   const crateK = (room) => ((room === "closet" ? 3 : sqScale(room)) / ((doorAdultPx("closet") * 0.8) / 45)) * 0.55;
   // The floor his crate stands on while pushed (its pallet's width, a strip at its bottom), for the room's solids.
   function crateFoot(c) {
@@ -1514,6 +1635,11 @@ export function createPickup(bridge) {
     l.crateStops = (l.crateStops || 0) + 1;
     return true;
   }
+  // The hold's crate's floor (drawPkCrate at PK_HOLD.crate, k 1.1 as drawHoldNow draws it): its pallet's width.
+  function holdCrateFoot() {
+    const half = (PK_CRATE.w / 2 + 4) * 1.1;
+    return { id: "hold crate", x0: PK_HOLD.crate.x - half, x1: PK_HOLD.crate.x + half, y0: PK_HOLD.crate.y - 22, y1: PK_HOLD.crate.y + 2 };
+  }
   function pushedCrate() {
     const m = E().pos("mops");
     return pushedCrateAt(m.x, m.y, m.f || 1);
@@ -1546,10 +1672,11 @@ export function createPickup(bridge) {
     if (e.get("sqPose") === "ball" || l.pose === "ball") list.push({ y: s.y, f: () => e.ball.drawOn(ctx, s.x, s.y - 16, 1) });
     else if (e.get("sqPose") === "stand" && s.x > -100) {
       const c = !!e.get("costumeOn");
-      const slipping = l.slipAt >= 0 && l.slipAt != null;
+      const slipping = l.slipAt >= 0 && l.slipAt != null,
+        loose = c && l.step === "peel" && !l.pressed && e.room() === "hangar";
       list.push({
         y: s.y,
-        f: () => (e.drawSquatch(ctx, s.x, s.y, sqScale("hangar"), { f: s.f || 1, walk: e.walkPhase(), jacket: c, goatBeard: c && !slipping, horns: c }), slipping && fallingBeard(ctx, s, Math.min(1, (t - l.slipAt) / PK_PACE.slip))),
+        f: () => (e.drawSquatch(ctx, s.x, s.y, sqScale("hangar"), { f: s.f || 1, walk: e.walkPhase(), jacket: c, goatBeard: c && !slipping && !loose, horns: c }), slipping && fallingBeard(ctx, s, Math.min(1, (t - l.slipAt) / PK_PACE.slip)), loose && looseCorner(ctx, t)),
       });
     }
     for (const b of l.bots || []) list.push({ y: b.y, f: () => drawBot(ctx, b, t) });
@@ -1565,7 +1692,7 @@ export function createPickup(bridge) {
       k = botK();
     // robots always show their cones
     const c = botCone(b),
-      inside = !!(L().step === "sneak" && e.get("sqPose") === "stand" && coneOnBody(c, e.pos("sq"), sqScale("hangar")));
+      inside = !!((L().step === "sneak" || L().step === "tovent") && e.get("sqPose") === "stand" && coneOnBody(c, e.pos("sq"), sqScale("hangar")));
     drawWatchCone(ctx, c, inside);
     e.noteCone({ id: c.id, ox: c.ox, oy: c.oy, a: c.a, half: c.half, len: c.len });
     e.drawRobot(ctx, b.x, b.y, false, k);
@@ -1577,7 +1704,7 @@ export function createPickup(bridge) {
     const sl = kind === "his" && l.slideHis,
       u = sl ? Math.min(1, sl.t / PK_SLIDE) : 1;
     sl && (th = { ...th, x: sl.x + (th.x - sl.x) * u, y: sl.y + (th.y - sl.y) * u });
-    drawPkCrate(ctx, th.x, th.y, k, { label: kind === "his", bucket: kind === "his" && l.packed.top && !l.bucketOff, open: th.open || 0, eyes: kind === "his" && l.crate === "row" && ["arrive", "watch", "knock", "knocked", "spill", "spilled", "climb"].includes(l.step) });
+    drawPkCrate(ctx, th.x, th.y, k, { bed: kind === "his", label: kind === "his", bucket: kind === "his" && l.packed.top && !l.bucketOff, open: th.open || 0, eyes: kind === "his" && l.crate === "row" && ["arrive", "watch", "knock", "knocked", "spill", "spilled", "climb"].includes(l.step) });
   }
   const m0 = () => E().pos("mops");
   function drawBay(ctx, l) {
@@ -1593,7 +1720,9 @@ export function createPickup(bridge) {
     out.light = l.light;
     // 55: the spill by the floor vent: the puddle and the bucket on its side
     if (l.spill && l.place !== "bay") out.spill = drawPuddle(ctx, PK_BAY.puddle, t);
+    looseDrawn = false;
     bayPeople(ctx, l);
+    out.loose = looseDrawn;
     if (l.scan) {
       const th = Object.values(l.things || {}).find((q) => q.where === "scan");
       th && drawScanLine(ctx, { x0: th.x - 44, y0: th.y - 70, x1: th.x + 44, y1: th.y }, l.scan.k);
@@ -1609,13 +1738,9 @@ export function createPickup(bridge) {
       walking(l) && markDoor(ctx, doorTo("hangar", routeOf(l).hangar), t);
       l.step === "push" && (out.mark = markBox(ctx, { x0: PK_BAY.row[1].x - 40, y0: PK_BAY.row[1].y - 64, x1: PK_BAY.row[1].x + 40, y1: PK_BAY.row[1].y }, t));
     }
-    // 58: the week's box (on the ramp, on the floor, under Mops's arm); the robot's claw out for his tool
+    // 58: the week's box (on the ramp, on the floor, under Mops's arm)
     if (l.box && l.box.where !== "sq" && l.box.where !== "mops") out.box = drawTagBox(ctx, l.box.x, l.box.y, 1);
     if (l.box && l.box.where === "mops" && e.get("moPose") !== "hidden") drawTagBox(ctx, m0().x + 18, m0().y - 30, 0.7);
-    if (l.claw) {
-      const r = bots("r0")[0];
-      r && (ctx.save(), (ctx.strokeStyle = "#8a93a3"), (ctx.lineWidth = 6), ctx.beginPath(), ctx.moveTo(r.x - 20, r.y - 40), ctx.lineTo(r.x - 70, r.y - 44), ctx.stroke(), ctx.restore());
-    }
     if (l.scanSq >= 0 && l.step === "scanning") {
       const s = e.pos("sq"),
         k = sqScale("hangar");
@@ -1626,10 +1751,9 @@ export function createPickup(bridge) {
     // the push: his crate in front of Mops
     if (l.crate === "push") {
       const c = pushedCrate();
-      drawPkCrate(ctx, c.x, c.y, c.k, { label: true, bucket: true });
+      drawPkCrate(ctx, c.x, c.y, c.k, PK_PUSHED_LOOK);
     }
     // the close-ups
-    if (l.cu === "peel") (drawPeelCloseup(ctx, !!l.pressed, t), (out.peel = !l.pressed));
     if (l.slipAt >= 0 && l.slipAt != null) out.slip = l.beardOff ? "paws" : "falling";
     return out;
   }
@@ -1654,7 +1778,7 @@ export function createPickup(bridge) {
       out = { room: "hangar", place: "hold" };
     drawHold(ctx, t);
     const k = 1.1;
-    out.crate = drawPkCrate(ctx, PK_HOLD.crate.x, PK_HOLD.crate.y, k, { label: true, bucket: !l.crew, open: l.crew ? 1 : 0, eyes: e.get("sqPose") === "hidden" && ["crewdown", "crewbleat", "crewed"].includes(l.step) });
+    out.crate = drawPkCrate(ctx, PK_HOLD.crate.x, PK_HOLD.crate.y, k, { bed: true, label: true, bucket: !l.crew, open: l.crew ? 1 : 0, eyes: e.get("sqPose") === "hidden" && ["crewdown", "crewbleat", "crewed"].includes(l.step) });
     l.box && l.box.where === "crate" && drawTagBox(ctx, PK_HOLD.crate.x + 10, PK_HOLD.crate.y - 136, 1.6);
     // (the hold is close up: the two of them drawn bigger than in the bay)
     const sk = sqScale("hangar") * 2.2,
@@ -1685,7 +1809,66 @@ export function createPickup(bridge) {
     const l = live();
     if (!l) return false;
     if (E().room() === "hangar") return ((drew = { step: l.step, ...drawBay(ctx, l) }), true);
+    if (E().room() === "duct" && l.place === "vent") return ((drew = { step: l.step, ...drawVentDay(ctx, l) }), true);
     return false;
+  }
+  // The Infinite Nerf's box, on the TOYS box's rim (fix 80)
+  const nerfBox = () => {
+    const n = PK_VENT.nerf;
+    return { x0: n.x - 56 * n.k, y0: n.y - 94 * n.k, x1: n.x + 122 * n.k, y1: n.y + 4 * n.k };
+  };
+  // Round 9, fix 76: the vent room by day, pickup day (its locked picture, the lamp off), what is on it, the two of them
+  // back to front with the desk over whoever stands behind it, the snip moment, the hearts; the close-ups over it.
+  function drawVentDay(ctx, l) {
+    const e = E(),
+      t = e.time(),
+      s = e.pos("sq"),
+      m = e.pos("mops"),
+      ks = sqScale("duct"),
+      km = moScale("duct"),
+      p = pics.vent,
+      out = { room: "duct", place: "vent" };
+    out.picture = !!(p && p.complete && p.naturalWidth);
+    out.picture ? ctx.drawImage(p, 0, 0, 960, 640) : ((ctx.fillStyle = "#c3cad6"), ctx.fillRect(0, 0, 960, 640));
+    drawDeskThings(ctx); // (the lamp off by day: its picture as it is)
+    out.panel = drawShinyPanel(ctx, e, PK_VENT.panel, !!l.mirrorOn, !!l.snipped);
+    out.horns = !(l.got && l.got.horns) && drawToyHorns(ctx, VENT_ROOM.toys);
+    out.nerf = drawInfiniteNerf(ctx, PK_VENT.nerf.x, PK_VENT.nerf.y, PK_VENT.nerf.k, -1);
+    out.recorder = drawToyRecorder(ctx, PK_VENT.recorder, !!l.tapeOn, t);
+    const list = [];
+    e.get("moPose") !== "hidden" &&
+      list.push({ y: m.y, who: "mops", f: () => (e.drawMopsOn(ctx, m.x, m.y, km, { f: m.f || 1, walk: moMoving ? t * 8 : 0, noBeard: !!l.snipped }), l.snipped && (out.snipMark = !!snipMark(ctx, m, km)), ["stroke", "tosnip", "snipped"].includes(l.step) && (out.snipMoment = snipMoment(ctx, l, m, km, t))) });
+    if (e.get("sqPose") === "stand") {
+      const c = !!e.get("costumeOn");
+      list.push({ y: s.y, who: "sq", f: () => e.drawSquatch(ctx, s.x, s.y, ks, { f: s.f || 1, walk: e.walkPhase(), jacket: c, goatBeard: c, horns: c }) });
+    }
+    list.sort((a, b) => a.y - b.y).forEach((q) => q.f());
+    // the desk drawn again over whoever stands behind it (room-model.js VENT_BASELINES)
+    out.deskOver = [];
+    const ppl = list.map((q) => ({ who: q.who, x: q.who === "sq" ? s.x : m.x, y: q.who === "sq" ? s.y : m.y, half: 27 * (q.who === "sq" ? ks : km) }));
+    if (out.picture)
+      for (const q of thingsInFrontOf(VENT_BASELINES, ppl)) {
+        const r = q.p,
+          k = p.naturalWidth / 960,
+          kv = p.naturalHeight / 640;
+        ctx.drawImage(p, r.x * k, r.y * kv, r.w * k, r.h * kv, r.x, r.y, r.w, r.h);
+        out.deskOver.push(...q.over);
+      }
+    // Mops's caddy on the floor in front of them
+    out.caddy = drawCleaningCaddy(ctx, PK_VENT.caddy, !(l.got && l.got.jacket));
+    if (l.heartsAt >= 0) drawHearts(ctx, m.x, m.y - 46 * km, t - l.heartsAt);
+    // (the tape playing: his eyes go soft, a glisten at his eye)
+    if (l.tapeOn && e.get("moPose") !== "hidden") out.softEyes = softEyes(ctx, m, km);
+    if (l.roarAt >= 0 && t - l.roarAt < PK_PACE.shake) out.roar = roarLines(ctx, headBox("sq"), t - l.roarAt);
+    // the goal's outline
+    if (e.get("ctrl") && !e.current() && !l.cu) {
+      const sp = spots().find((q) => q.thing && !q.extra);
+      sp && (out.mark = markBox(ctx, sp.thing, t));
+      out.next = sp ? sp.id : "";
+    }
+    if (l.cu === "dress") out.dress = drawDressCloseup(ctx, e, l.dress, t);
+    if (l.cu === "nerf") out.nerfCu = drawNerfCloseup(ctx, t - (l.nerfAt || 0));
+    return out;
   }
   /** Over the rooms the older program draws (home, the hall, the hallway): pickup day's things. */
   function draw(ctx) {
@@ -1695,7 +1878,7 @@ export function createPickup(bridge) {
     const room = e.room(),
       t = e.time(),
       m = e.pos("mops");
-    if (room === "hangar") return;
+    if (room === "hangar" || (room === "duct" && l.place === "vent")) return;
     drew = { step: l.step, room, ...(drewHome || {}) };
     const crateNow = l.crate === "push" && e.get("moPose") !== "hidden" ? pushedCrate() : null;
     // the hall by day: its guests (53), each with a cone (they only wave at Mops); a guest standing in front of the
@@ -1714,9 +1897,11 @@ export function createPickup(bridge) {
     const hallwayBot = room === "passage" && l.step === "push" ? () => e.drawRobot(ctx, PK_HALLWAY.robot.x, PK_HALLWAY.robot.y, false, adultPxFor("passage") / 47) : null;
     hallwayBot && (!crateNow || crateNow.y > PK_HALLWAY.robot.y) && hallwayBot();
     // the push: his crate on its pallet in front of Mops
-    if (crateNow) drew.crate = drawPkCrate(ctx, crateNow.x, crateNow.y, crateNow.k, { label: true, bucket: true });
+    if (crateNow) (drew.crate = drawPkCrate(ctx, crateNow.x, crateNow.y, crateNow.k, PK_PUSHED_LOOK)), (drew.crateLook = { k: +crateNow.k.toFixed(3), room, ...PK_PUSHED_LOOK });
     hallwayBot && crateNow && crateNow.y <= PK_HALLWAY.robot.y && hallwayBot();
     hallPush && drew.guests.push(...PK_HALL.guests.filter(inFront).map(hallGuest));
+    // fix 75: the optional bonus glows soft white (white: something to notice; yellow only for what he must do)
+    if (room === "passage" && l.step === "push" && !l.kept && !e.get("ch1Keepsake") && !l.cu) (drawNamedGlow(ctx, PK_HALLWAY.crayon, t, 6), (drew.photoGlow = true));
     // the walks: the next doorway's outline
     if (walking(l) && e.get("ctrl")) {
       const d = doorTo(room, routeOf(l)[room]);
@@ -1729,17 +1914,8 @@ export function createPickup(bridge) {
       sp && (drew.mark = markBox(ctx, sp.thing, t));
       drew.next = sp ? sp.id : "";
     }
-    // 56: the mirror inside the open wardrobe door (a layer, for Brian's yes); his roar's lines
-    if (room === "closet" && e.get("wardrobe") === "open" && ["snip", "snipped", "dresstalk", "dress", "dressed", "practice", "practiced", "mirror"].includes(l.step)) drawMirror(ctx, e, PK_HOME.mirror, t, !!l.mirrorOn, !!l.snipped), (drew.mirror = !!l.mirrorOn);
+    // (round 9, fix 78 (b): no mirror at home any more; the dress-up and "Two goats." are in the vent room, fix 76)
     if (l.roarAt >= 0 && t - l.roarAt < PK_PACE.shake && room === "closet") drew.roar = roarLines(ctx, headBox("sq"), t - l.roarAt);
-    // 57: the hall's guests and their cones (the costume's rule); the plate; the slipped beard
-    if (room === "hall" && l.step !== "push" && l.watch) drew.guests = drawHallGuests(ctx, l, t);
-    if (room === "hall" && (l.step === "lastwalk" || l.step === "plate")) drawPkPlate(ctx, PK_HALL.plate);
-    if (l.fur && room === "hall") drew.fur = slippedBeard(ctx, t);
-    if (l.crumbAt >= 0 && t - l.crumbAt < PK_PACE.hold + 0.6) (ctx.save(), (ctx.fillStyle = "#8b5a3c"), ctx.beginPath(), ctx.arc(m.x + 14 * moScale(room), m.y - 34 * moScale(room), 4, 0, 7), ctx.fill(), ctx.restore());
-    // 57: the hallway: the office door's sign and the flash under it; a gulp if he saw the frame in the office
-    if (room === "passage" && l.step !== "push") drew.sign = drawPhotoSign(ctx, PK_HALLWAY.sign, PK_HALLWAY.under, t);
-    if (l.gulpAt >= 0 && t - l.gulpAt < 1.2) drew.sweat = drawGulpSweat(ctx, headBox("sq"), t - l.gulpAt);
     // 56 on (a Chapter 2 plant): the ragged end of his beard where it was snipped, to the chapter's end
     l.snipped && e.get("moPose") !== "hidden" && room !== "hangar" && (drew.snipMark = snipMark(ctx, m, moScale(room)));
     if (l.heartsAt >= 0) drawHearts(ctx, m.x, m.y - 46 * moScale(room), t - l.heartsAt);
@@ -1751,12 +1927,13 @@ export function createPickup(bridge) {
       if (l.cu === "tape") drew.tape = (drawTapeScreen(ctx, e, l.tape, t), { ...l.tape });
     }
     // close-ups over the blurred room
-    if (l.cu === "note") (blurBehind(ctx), (drew.note = drawNoteCloseup(ctx, 4, t)));
+    if (l.cu === "note") (blurBehind(ctx), (drew.note = drawNoteCloseup(ctx, 4, t, false)));
     if (l.cu === "box") (blurBehind(ctx), (drew.box = drawBoxCloseup(ctx, l.cover, t)));
-    if (l.cu === "snip") (drawSnipCloseup(ctx, !!l.cut, t - l.cuAt, !!(e.get("ch1Escape") && e.get("ch1Escape").star)), (drew.snip = { cut: !!l.cut }));
+    // fix 79: the snip in the room: stroking his beard (eyes wet), turned away, the long beard held out, the hug
+    if (room === "closet" && ["stroke", "tosnip", "snipped"].includes(l.step)) drew.snipMoment = snipMoment(ctx, l, m, moScale(room), t);
     if (l.cu === "dress") drew.dress = drawDressCloseup(ctx, e, l.dress, t);
-    if (l.cu === "plate") (drawPlateCloseup(ctx), (drew.plate = true));
     if (l.cu === "crayon") (drawCrayonCloseup(ctx, t - l.cuAt), (drew.crayon = true));
+    if (l.keepFly) drew.keepFly = drawKeepFly(ctx, l);
   }
   // Home: the things on the room, under the people (the older program calls this as it draws the home picture)
   let drewHome = null;
@@ -1768,13 +1945,26 @@ export function createPickup(bridge) {
     const d = {};
     // the things on the walls, or the pale squares where they hung
     // (the chart is the home picture's own layer, cake-chart.js, there since the first minute; once taken, a pale square)
-    PK_HOME.walls.forEach((w, i) => (l.walls[w.id] ? drawPaleSquare(ctx, w.box) : w.id === "chart" ? null : w.id === "brochure" ? drawPinnedBrochure(ctx, w.box) : drawKidDrawing(ctx, w.box, i % 2)));
-    d.walls = PK_HOME.walls.filter((w) => !l.walls[w.id]).map((w) => w.id);
+    // (round 9, fix 61: the two small framed drawings only pickup day drew, from nowhere, are gone: the locked picture's
+    // blank papers show; fix 69: the chart and the brochure stay up)
+    PK_HOME.walls.forEach((w) => w.id === "brochure" && drawPinnedBrochure(ctx, w.box));
+    d.walls = PK_HOME.walls.map((w) => w.id);
     // the crate bed: the note on the pillow, the fur, the white hair; once it is pushed out, the floor where it stood
     if (l.crate !== "bed") drawFloorPatch(ctx, PK_HOME.bedBox, PK_HOME.floorAt);
     else {
       ["wake", "note"].includes(l.step) && drawFoldedNote(ctx, PK_HOME.note);
-      PK_HOME.tufts.forEach((q, i) => {
+      // fix 61: asleep under the blanket, sitting up as it slides off (the bedtime story's look, home-morning.js's wake)
+      if (l.bed && e.get("sqPose") === "lie") {
+        const q = l.bed.up * l.bed.up * (3 - 2 * l.bed.up),
+          A = BED_POSES.lie,
+          B = BED_POSES.sit;
+        drawBedtimeSquatch(ctx, { x: A.x + (B.x - A.x) * q, y: A.y + (B.y - A.y) * q, a: A.a * (1 - q), eyes: q > 0 ? "" : "closed" }, (e.squatchScale && e.squatchScale()) || 3);
+        d.blanket = drawBedBlanket(ctx, 1 - q) ? +(1 - q).toFixed(2) : 0;
+        drawCrateFront(ctx);
+      }
+      // (fix 65: the shed fur shows once the blanket is off him: it lay under him)
+      (!l.bed || l.bed.up > 0.5) &&
+        PK_HOME.tufts.forEach((q, i) => {
         // (the tuft being wiped fades and shrinks under his beard: fix 66)
         const k = l.wipe && l.wipe.i === i ? Math.min(1, (e.time() - l.wipe.at) / PK_WIPE) : l.tufts[i] ? 1 : 0;
         if (k >= 1) return;
@@ -1784,34 +1974,19 @@ export function createPickup(bridge) {
         ctx.restore();
       });
       l.packed.box && markPacked(ctx, l);
-      // his beard hair laid over Squatch in the crate (on purpose, for the scanner)
-      l.pile && drawHairPile(ctx, PK_HOME.crate);
+      l.step === "labeling" && (d.labeling = pressLabel(ctx, l.labelK, e.time()));
+      l.climbIn && (d.climbIn = climbInto(ctx, l.climbIn, e));
     }
     d.tufts = l.tufts.filter((v) => !v).length;
+    d.tuftsShown = l.crate === "bed" && (!l.bed || l.bed.up > 0.5) ? d.tufts : 0;
     // the STAY IN HERE poster, eaten: a pale square where it hung
     l.posterEaten && drawWallPatch(ctx, PK_HOME.poster, PK_HOME.wallAt);
     d.poster = !l.posterEaten;
-    d.pile = !!l.pile;
     // his snack bag on the floor by the crate bed, until he packs it
     l.crate === "bed" && !l.packed.snacks && drawSnackBag(ctx, PK_HOME.snackBag);
     // the bucket packed: the floor where it stood (the painted bucket and the bucket drawn over it)
     if (l.packed.bucket) drawFloorPatch(ctx, PK_HOME.bucketPatch, PK_HOME.floorAt);
     drewHome = d;
-  }
-  // the guests in the hall by day and their cones: dashed with "?" while one holds him; filled once fur shows
-  function drawHallGuests(ctx, l, t) {
-    const e = E(),
-      s = e.pos("sq");
-    return PK_HALL.guests.map((g) => {
-      const w = l.watch[g.id],
-        c = guestCone(g, t),
-        on = e.get("sqPose") === "stand" && coneOnBody(c, s, sqScale("hall"));
-      drawWatchCone(ctx, c, on && l.fur);
-      e.noteCone({ id: c.id, ox: c.ox, oy: c.oy, a: c.a, half: c.half, len: c.len });
-      guests.drawId(ctx, g.kind, g.x, g.y, adultPxFor("hall"), t);
-      w.mark && drawWatchMark(ctx, g.x, g.y - adultPxFor("hall") * 1.2, w.mark, Math.min(1, w.seenT / COSTUME.slipAfter), t);
-      return { id: g.id, mark: w.mark, on, filled: on && l.fur };
-    });
   }
   // the beard slipped: it hangs off one side by its elastic, his brown chin fur showing where it was
   function slippedBeard(ctx, t) {
@@ -1824,6 +1999,61 @@ export function createPickup(bridge) {
     ctx.restore();
     drawGoatBeard(ctx, h.x + h.w * 0.9, h.y + h.h * 0.95, h.w / 40, -0.9 + Math.sin(t * 5) * 0.1);
     return true;
+  }
+  // 58 (fix 83): in the arch, one corner of his beard flapping loose at his chin, a small "!" over it
+  function looseCorner(ctx, t) {
+    slippedBeard(ctx, t);
+    const h = headBox("sq");
+    drawWatchMark(ctx, h.x + h.w * 1.1, h.y - 6, "!", 0.6, t);
+    looseDrawn = true;
+    return true;
+  }
+  // fix 79: Mops's beard moment (pickup-art.js drawCostumePiece's beard for the long one he holds out; a drawing for
+  // Brian's yes): before the snip his hoof strokes down his beard and a tear sits at his eye; once snipped and turned
+  // round, the long beard across both hooves in front of him; while Squatch hugs him, the hearts.
+  function softEyes(ctx, m, q) {
+    const f = m.f || 1,
+      x = m.x + f * PK_MOPS_EYE.x * q,
+      y = m.y + PK_MOPS_EYE.y * q;
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(x, y, 2.6 * q, 1.8 * q, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(124,196,255,.85)";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x - f * 0.8 * q, y - 0.6 * q, 0.7 * q, 0, Math.PI * 2);
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+    ctx.restore();
+    return { x: Math.round(x), y: Math.round(y), mx: m.x, my: m.y, q, f };
+  }
+  function snipMoment(ctx, l, m, q, t) {
+    const f = m.f || 1;
+    if (l.step === "stroke") {
+      const u = ((t - (l.strokeAt || 0)) % 1.2) / 1.2;
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(m.x + f * 15 * q, m.y - (30 - u * 16) * q, 4 * q, 3.4 * q, 0, 0, Math.PI * 2);
+      ctx.fillStyle = "#3a3f4b";
+      ctx.fill();
+      ctx.restore();
+    }
+    // (a tear at his eye, before and after)
+    if (!l.hug) {
+      ctx.save();
+      ctx.beginPath();
+      // (from his eye, running down: an art audit, 2026-11-28, D3, found it between his horns at a fixed offset)
+      const tx = m.x + f * PK_MOPS_EYE.x * q,
+        ty = m.y + (PK_MOPS_EYE.y + 2.6) * q;
+      ctx.moveTo(tx, ty - 3 * q);
+      ctx.quadraticCurveTo(tx + 2.4 * q, ty + 1.5 * q, tx, ty + 3 * q);
+      ctx.quadraticCurveTo(tx - 2.4 * q, ty + 1.5 * q, tx, ty - 3 * q);
+      ctx.fillStyle = "#7cc4ff";
+      ctx.fill();
+      ctx.restore();
+    }
+    if (l.held) drawCostumePiece(ctx, "beard", m.x + f * 24 * q, m.y - 20 * q, q * 0.16);
+    return { step: l.step, held: !!l.held, hug: !!l.hug, tear: l.hug ? null : { x: Math.round(m.x + f * PK_MOPS_EYE.x * q), y: Math.round(m.y + (PK_MOPS_EYE.y + 2.6) * q) }, mx: m.x, my: m.y, q, f };
   }
   // his first bleat comes out a roar: lines round his mouth
   function roarLines(ctx, h, age) {
@@ -1857,20 +2087,66 @@ export function createPickup(bridge) {
     }
   }
 
+  // fix 69: the FOR PICKUP label pressed onto the crate's front by his paw (k 0 to 1: it comes in, his paw pats it flat)
+  function pressLabel(ctx, k, t) {
+    const c = PK_HOME.crate,
+      x = c.x0 + 103,
+      y = c.y1 - 31,
+      u = Math.min(1, k * 1.6);
+    ctx.save();
+    ctx.globalAlpha = 0.4 + 0.6 * u;
+    ctx.translate(x, y);
+    ctx.scale(1.25 - 0.25 * u, 1.25 - 0.25 * u);
+    ctx.fillStyle = "#fffdf8";
+    ctx.strokeStyle = "#1e2430";
+    ctx.lineWidth = 3;
+    ctx.fillRect(-47, -11, 94, 22);
+    ctx.strokeRect(-47, -11, 94, 22);
+    ctx.restore();
+    esWords(ctx, pickupWords("label"), x, y, 9, "#1e2430", "center", 900);
+    // his paw, patting it flat
+    const press = Math.sin(Math.min(1, k) * Math.PI);
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(x + 30, y - 2 + press * 4, 13, 11, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "#7a4a2a";
+    ctx.fill();
+    ctx.strokeStyle = "#1e2430";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.restore();
+    return true;
+  }
+  // fix 69: Squatch climbing into the crate bed: up over its front, then down inside it, drawn only above its rim
+  function climbInto(ctx, c, e) {
+    const b = PK_HOME.crate,
+      k = c.k,
+      inX = (b.x0 + b.x1) / 2,
+      rim = b.y0 + 28,
+      up = Math.min(1, k / 0.45),
+      down = Math.max(0, (k - 0.45) / 0.55),
+      x = c.x + (inX - c.x) * up,
+      y = c.y - Math.sin(up * Math.PI * 0.5) * 30 + (rim + 70 - (c.y - 30)) * down;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, 960, down > 0 ? rim : 640);
+    ctx.clip();
+    e.drawSquatch(ctx, x, y, sqScale("closet"), { f: -1 });
+    ctx.restore();
+    return +k.toFixed(2);
+  }
+
   // ---------- taps on the close-ups ----------
   function tap(x, y) {
     const l = live();
     if (!l || !l.cu) return false;
     if (l.cu === "box" && l.step === "packnote") return (packNote(), true);
-    if (l.cu === "snip" && l.step === "snip") return (snip(), true);
-    if (l.cu === "peel" && l.step === "peel") return (pressPeel(), true);
     if (l.cu === "tape" && l.step === "tape") {
       const b = PK_OFFICE.buttons.find((q) => x >= q.x0 && x <= q.x1 && y >= q.y0 && y <= q.y1);
       b && tapePress(b.id);
       return true;
     }
     if (l.cu === "bite" && l.step === "bite") return (biteCake(), true);
-    if (l.cu === "crayon" && l.step === "lastwalk") return (takeKeepsake(), true);
     if (l.cu === "dress" && l.step === "dress") {
       const st = l.dress,
         i = DRESS.shelf.findIndex((p) => Math.hypot(x - p.x, y - p.y) <= DRESS.r);
@@ -1908,9 +2184,8 @@ export function createPickup(bridge) {
       tufts: PK_HOME.tufts.map(() => (done("mop") ? 1 : 0)),
       posterEaten: done("poster"),
       snipped: done("snip"),
-      pile: done("getin"),
       packed: { box: done("pack"), bucket: done("bucket"), snacks: done("snacks"), label: done("label"), top: done("getin") },
-      walls: done("walls") ? Object.fromEntries(PK_HOME.walls.map((w) => [w.id, 1])) : {},
+      walls: {},
       crate: done("getin") ? "push" : "bed",
     });
     e.set("ch1Pickup", l);
@@ -1929,7 +2204,7 @@ export function createPickup(bridge) {
       e.place("mops", step === "mop" ? tuftStand(0).x + 60 : step === "poster" ? PK_HOME.posterAt.x - 120 : PK_HOME.mops.x, step === "mop" ? PK_HOME.tuftY : step === "poster" ? PK_HOME.posterAt.y + 40 : PK_HOME.mops.y);
       e.face("mops", -1);
       go(step, step === "packnote" ? { cu: "box" } : {});
-      return control({ note: "chip-note", box: "chip-box", packnote: "chip-box", mop: "chip-mop", poster: "chip-poster", pack: "chip-pack", bucket: "chip-pack", snacks: "chip-pack", walls: "chip-walls", label: "chip-label", getin: "chip-get-in" }[step]);
+      return control({ note: "chip-note", box: "chip-box", packnote: "chip-box", mop: "chip-mop", poster: "chip-poster", pack: "chip-pack", bucket: "chip-pack", snacks: "chip-pack", label: "chip-label", getin: "chip-get-in" }[step]);
     }
     if (step === "tape") return (Object.assign(L(), { crate: "ship" }), toOffice());
     if (step === "cake" || step === "bite" || step === "hide" || step === "crewbleat") {
@@ -1963,18 +2238,23 @@ export function createPickup(bridge) {
     L().bots = [...oldBots(), robot("new0", "new", PK_BAY.botsBack[0], -1)];
     e.set("sqPose", "hidden");
     e.place("sq", PK_BAY.row[1].x, PK_BAY.row[1].y);
-    if (step === "knock") return (e.place("mops", PK_BAY.mopsWait.x, PK_BAY.mopsWait.y), go("knock"), control("chip-knock"));
+    if (step === "spill") return (e.place("mops", PK_BAY.mopsWait.x, PK_BAY.mopsWait.y), go("spill"), control("chip-spill"));
     L().bucketOff = true;
-    if (step === "spill") return (e.place("mops", PK_BAY.knockAt.x, PK_BAY.knockAt.y), go("spill"), control("chip-spill"));
     // (after the spill: the puddle, the robot cleaning round it, Mops stepped back)
     L().spill = { at: e.time() };
     Object.assign(L().bots[L().bots.length - 1], { phase: "clean", u: 0, ...cleanSpot(0) });
     e.place("mops", 330, 612);
+    if (step === "knock") return (go("knock"), control("chip-knock"));
     if (step === "climb") return (go("climb"), control("chip-climb"));
     if (step === "sneak") return climbOut();
-    // home: the crate is on the ship; he walks home from the mailbox
+    // the sneak to the big vent: the crate is on the ship; Mops and the robots at the bay's far left (fix 74)
     L().things.his.where = "ship";
-    sneakHome();
+    L().spill = null;
+    e.place("mops", PK_VENT.lead.mops[PK_VENT.lead.mops.length - 1].x, PK_VENT.lead.mops[PK_VENT.lead.mops.length - 1].y);
+    e.face("mops", 1);
+    for (const b of L().bots) Object.assign(b, PK_VENT.lead.bots[b.id] || {});
+    facedAway();
+    toVent();
   }
 
   // 56 to 58: the costume, the last walk, the scanner (everything before done: the crate is on the ship)
@@ -1984,16 +2264,23 @@ export function createPickup(bridge) {
     Object.assign(l, { crate: "ship" });
     const i = PICKUP_STEPS.indexOf(step);
     e.set("costumeOn", i > PICKUP_STEPS.indexOf("dress"));
-    if (i <= PICKUP_STEPS.indexOf("lastwalk")) {
-      e.enterRoom("closet", "QB");
-      e.set("wardrobe", step === "lastwalk" ? "closed" : "open");
-      e.place("sq", PK_HOME.mirrorSq.x, PK_HOME.mirrorSq.y + 40);
-      e.place("mops", PK_HOME.mirrorMops.x + 40, PK_HOME.mirrorMops.y + 40);
+    // (round 9, fix 76: the snip, the dress-up and the bleats are in the vent room)
+    if (i <= PICKUP_STEPS.indexOf("ventout")) {
+      e.enterRoom("duct", "QB");
+      const after = (k) => i > PICKUP_STEPS.indexOf(k);
+      Object.assign(l, { place: "vent", snipped: after("snip"), got: { horns: after("horns"), jacket: after("jacket") }, cu: "", mirrorOn: false, tapeOn: false });
+      e.set("sqPose", "stand");
+      e.set("moPose", "stand");
+      e.place("sq", PK_VENT.snipSq.x, PK_VENT.snipSq.y);
+      e.place("mops", PK_VENT.mopsTo.x, PK_VENT.mopsTo.y);
       e.face("mops", -1);
-      if (step === "snip") return (go("snip", { cu: "snip", cut: false }), control("chip-snip"));
+      e.face("sq", 1);
+      if (step === "snip") return costume();
+      if (step === "horns") return (go("horns"), control("chip-horns"));
+      if (step === "jacket") return (go("jacket"), control("chip-get-jacket"));
       if (step === "dress") return (go("dress", { cu: "dress", dress: { on: {}, held: "" } }), control("chip-jacket"));
       if (step === "practice") return (go("practice", { bleats: 0 }), control("chip-bleat"));
-      return lastWalk();
+      return ventOut();
     }
     e.enterRoom("hangar", "QB");
     e.set("ch1D", true);
@@ -2005,8 +2292,8 @@ export function createPickup(bridge) {
     if (step === "peel" || step === "ramp") (e.place("sq", PK_BAY.rampFoot.x, PK_BAY.rampFoot.y), (l.scanSq = step === "peel" ? 1 : -1));
     l.trail = freshTrail();
     step === "botbleat" && (l.bots[0].mark = "?");
-    go(step, step === "peel" ? { cu: "peel", pressed: false } : {});
-    control({ pickbox: "chip-box58", toscan: "chip-scanner", botbleat: "chip-scanner", goship: "chip-go-ship", board: "chip-board", peel: "chip-board", ramp: "chip-board" }[step]);
+    go(step, step === "peel" ? { cu: "", pressed: false, peelT: 0 } : {});
+    control({ pickbox: "chip-box58", toscan: "chip-scanner", botbleat: "chip-scanner", goship: "chip-go-ship", board: "chip-board", peel: "chip-board", ramp: "chip-ramp" }[step]);
   }
 
   return {
@@ -2029,7 +2316,12 @@ export function createPickup(bridge) {
     ownsRoom() {
       const l = live(),
         r = l && E().room();
-      return r === "hangar" || (r === "hall" && walking(l));
+      return r === "hangar" || (r === "hall" && walking(l)) || (r === "duct" && l.place === "vent");
+    },
+    /** True in the ship's cargo hold (drawn in the bay's room): the bay's furniture is not there (bridge.js roomFurniture). */
+    ownFurnitureOnly() {
+      const l = live();
+      return !!l && l.place === "hold" && E().room() === "hangar";
     },
     /** True while a robot has seen him and security is out (no music then: bridge.js refineCue). */
     alarmOn() {
@@ -2065,8 +2357,10 @@ export function createPickup(bridge) {
         return { x: g.x, y: g.y - adultPxFor("hall") * 1.3 };
       }
       if (room === "passage" && who === "robot") return { x: PK_HALLWAY.robot.x, y: PK_HALLWAY.robot.y - 80 };
-      if (room === "office" && who === "robot") return { x: 280, y: 400 };
-      if (room === "office" && who === "official") return l.cu === "tape" ? { x: 480, y: 640 } : { x: 430, y: 390 };
+      // (round 9, NEW in group B: the office's bubbles sit over each speaker's head, clear of it, never over the other
+      // one; they stand on y 500 in 12-ch1-redesign.js drawCh1OfficeRoom: Isfred at 430, the robot at 280)
+      if (room === "office" && who === "robot") return { x: 280, y: PK_OFFICE.standY - adultPxFor("office") * 1.15 };
+      if (room === "office" && who === "official") return l.cu === "tape" ? { x: 480, y: 640 } : { x: 430, y: PK_OFFICE.standY - adultPxFor("office") * 1.15 };
       if (room === "hangar" && l.place === "hold" && who === "ups") return l.crewAt ? { x: l.crewAt.x, y: l.crewAt.y - adultPxFor("hangar") * (PK_HOLD.crewK + 0.15) } : { x: 120, y: 120 };
       // over a close-up (the snip, the dress-up, the plate, the drawing, the peel): the bubbles go along the bottom
       if (l.cu && (who === "sq" || who === "mops")) return { x: who === "sq" ? 330 : 630, y: 640 };
@@ -2092,16 +2386,22 @@ export function createPickup(bridge) {
       const l = live(),
         r = l && E().room();
       // (the guests stand in the hall on the push and the last walk; on the walk home in 55 the hall is empty)
-      if (r === "hall" && walking(l)) return [...LUNCH_SOLIDS.map((b) => ({ ...b })), ...(l.step === "home" ? [] : PK_HALL.guests.map((g) => ({ x0: g.x - 25, x1: g.x + 25, y0: g.y - 14, y1: g.y + 8, person: 1 })))];
+      if (r === "hall" && walking(l)) return [...LUNCH_SOLIDS.map((b) => ({ ...b })), ...PK_HALL.guests.map((g) => ({ x0: g.x - 25, x1: g.x + 25, y0: g.y - 14, y1: g.y + 8, person: 1 }))];
+      // (round 9, fix 76: the vent room: the TOYS box at the back of its floor)
+      if (r === "duct" && l.place === "vent") return [{ id: "toys", x0: VENT_ROOM.toys.x0 - 4, x1: VENT_ROOM.toys.x1 + 4, y0: 400, y1: 446 }]; // (Mops's caddy sits in front of the floor strip people walk on: never in the way)
       // (the ship's hold is drawn in the bay's room: none of the bay's things are there; and while he boards, up
       // through the scanner onto the ramp, the walkway is the way he goes, not a thing to keep off)
-      if (r === "hangar" && l.place === "hold") return [];
+      // (round 9, group B, from a play review: in the hold their crate is solid, its drawn base, drawHoldNow's k 1.1)
+      if (r === "hangar" && l.place === "hold") return [holdCrateFoot()];
       if (r === "hangar") {
         const ramp = PK_ON_RAMP.includes(l.step),
           row = Object.entries(l.things || {})
           .filter(([, th]) => th.where === "row")
           .map(([, th]) => ({ id: "row", x0: th.x - 60, x1: th.x + 60, y0: th.y - 20, y1: th.y + 8 }));
-        return [...BAY_SOLIDS.filter((b) => !(ramp && b.id === "walkway")).map((b) => ({ ...b })), { id: "open crate", x0: 232, x1: 370, y0: 470, y1: 509 }, ...row];
+        // (round 9, fix 74, Brian: "I just walked right through": the robots are solid while he walks)
+        // (on the sneaks, 55 and 74; at 58 the robots work round the ramp and the arch and the two goats walk among them)
+        const robots = E().get("ctrl") && driving !== "mops" && (l.step === "sneak" || l.step === "tovent") ? (l.bots || []).map((b) => ({ id: "robot " + b.id, x0: b.x - 26, x1: b.x + 26, y0: b.y - 14, y1: b.y + 8, person: 1 })) : [];
+        return [...BAY_SOLIDS.filter((b) => !(ramp && b.id === "walkway")).map((b) => ({ ...b })), { id: "open crate", x0: 232, x1: 370, y0: 470, y1: 509 }, ...row, ...robots];
       }
       return [];
     },
@@ -2117,11 +2417,18 @@ export function createPickup(bridge) {
       return !!E().get("ch1Pickup");
     },
     /** Tests: the places. */
-    place: Object.freeze({ PK_HOME, PK_HALL, PK_HALLWAY, PK_BAY, ES_DOORS, tuftStand }),
+    place: Object.freeze({ PK_HOME, PK_HALL, PK_HALLWAY, PK_BAY, PK_VENT, ES_DOORS, tuftStand }),
     /** Tests: the state, what the last frame drew, the steps so far. */
     debug() {
       const l = L();
       return { state: l ? JSON.parse(JSON.stringify(l)) : null, active: !!live(), drew, steps: record.steps.slice(), sounds: record.sounds.slice(), driving };
+    },
+    sqScale,
+    /** The gap from Mops's feet to his pushed crate's near side, in Mops's own size (his drawn body reaches about 22). */
+    crateGap() {
+      const c = pushedCrate(),
+        m = E().pos("mops");
+      return +((Math.abs(c.x - m.x) - (PK_CRATE.w / 2) * c.k) / moScale(E().room())).toFixed(1);
     },
   };
 }
