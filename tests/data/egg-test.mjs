@@ -52,7 +52,7 @@ export async function playOut(page, { max = 1500, onTick } = {}) {
       if (n.cur && n.cur.k === "wait") {
         window.__ss.drawFrame();
         const th = window.SSQ.eggThought("potato");
-        return { playing: window.SSQ.eggPlaying(), bub: { who: th ? "sq" : "", text: th ? th.text : "", style: th ? "thought" : "wait", thought: th, bubbleUp: false } };
+        return { playing: window.SSQ.eggPlaying(), bub: { who: th ? "sq" : "", text: th ? th.text : "", style: th ? "thought" : "wait", thought: th, bubbleUp: false, sq: [n.sq.x, n.sq.y] } };
       }
       return { playing: window.SSQ.eggPlaying(), bub: n.cur && n.cur.k === "bub" ? { who: n.cur.b.who, text: n.cur.b.text, style: n.cur.b.style } : null };
     });

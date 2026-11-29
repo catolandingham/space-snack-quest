@@ -1,7 +1,8 @@
 /**
  * Easter egg 2, the potato on the party's snack bar (src/modules/egg-potato.js). Brian approved the idea and the line word
  * for word on 2026-11-28.
- *   1. A tap on the potato (party free play, P6): Squatch thinks "Hello, me." exactly, and that is all: one line, in the
+ *   0. Before the snack bar's food is all gone the potato just sits there: a tap on it plays nothing (Brian t188u).
+ *   1. Once it is gone, a tap on the potato (party free play, P6): he walks to the bar beside it, then thinks "Hello, me." exactly, and that is all: one line, in the
  *      game's thought cloud (thought-bubble.js: smooth oval and trail), never a speech bubble and with no name tag
  *      (Brian 2026-11-28, t186u). It waits for NEXT (the engine's tap wait).
  *   2. It changes nothing else in the game state (the clock and the dialogue log aside; a control run says what the game
@@ -19,10 +20,20 @@ import { join } from "node:path";
 import { startGame, root } from "./game-page.mjs";
 import { snapshot, changed, playOut } from "./data/egg-test.mjs";
 import { EGG_LINES } from "../src/modules/egg-lines.js";
+import { SNACK_COUNT } from "../src/modules/party-snacks-stack.js";
 
 const EGG_LINES_TEXT = EGG_LINES.potato[0].text;
 
 const g = await startGame({ port: 9832, name: "egg-potato" });
+// the snack bar's food all gone (every snack taken): the egg is only live after that (Brian t188u)
+const clearBar = (page) =>
+  page.evaluate((count) => {
+    const s = window.__ss.op.ch1PartyNow.snacks;
+    s.slots = new Array(count).fill(-1);
+    s.bag = count;
+    s.all = true;
+  }, SNACK_COUNT);
+const NEAR = 80; // game pixels: he stands right beside the potato when he thinks
 const POTATO = { x: 819, y: 551 };
 const setup = (beat) => async () => {
   const o = await g.open("?ch=1&beat=" + beat, { width: 960, height: 640 });
@@ -69,6 +80,20 @@ await page.evaluate(() => {
   n.sq.x = 477;
   n.sq.y = 590;
 });
+// 0. before the food is gone the potato just sits there: a tap on it plays nothing
+{
+  await page.evaluate((p) => window.__ss.tapAt(p.x, p.y), POTATO);
+  const r = await read(page);
+  g.check("0. before the bar's food is gone, a tap on the potato plays nothing (no egg, no thought)", !r.playing && !(await page.evaluate(() => window.SSQ.eggThought("potato"))), r);
+  await page.evaluate(() => {
+    const n = window.__ss.op;
+    n.walkTo = null;
+    n.sq.moving = false;
+    n.sq.x = 477;
+    n.sq.y = 590;
+  });
+}
+await clearBar(page);
 const before = await snapshot(page);
 await page.evaluate((p) => window.__ss.tapAt(p.x, p.y), POTATO);
 const started = await read(page);
@@ -85,6 +110,11 @@ g.check("1. Squatch thinks \"Hello, me.\", word for word, and only that", play.b
   g.check("1. the thought has no name tag", !!th && th.tag === false && !/Squatch/.test(JSON.stringify(th)), th);
 }
 g.check("1. the line is unchanged", EGG_LINES_TEXT === "Hello, me.");
+{
+  const at = play.bubbles[0] && play.bubbles[0].sq;
+  const d = at ? Math.hypot(at[0] - POTATO.x, at[1] - POTATO.y) : 1e9;
+  g.check(`1. when the thought shows he stands right beside the potato (within ${NEAR})`, d <= NEAR, { at, d });
+}
 const ctl = await setup("party:P6")();
 await ctl.page.evaluate(() => {
   const n = window.__ss.op;
@@ -93,12 +123,14 @@ await ctl.page.evaluate(() => {
   n.sq.x = 477;
   n.sq.y = 590;
 });
+await clearBar(ctl.page);
 const c0 = await snapshot(ctl.page);
 for (let i = 0; i < play.ticks + 3; i++) await ctl.page.evaluate(() => window.__ss.tick(0.05));
 const drift = changed(c0, await snapshot(ctl.page));
-const diff = changed(before, after).filter((k) => !["T", "log", "bt", "maxB", "tapT"].includes(k) && !drift.includes(k));
-g.check("2. nothing else in the game state changed (control and the clock aside)", diff.length === 0, { diff, drift });
-g.check("2. control is back, nothing up, he stands where he was", end.ctrl && !end.cur && end.q === 0 && end.sqPose === "stand" && end.sq[0] === 477 && end.sq[1] === 590, end);
+// (his walk to the bar is the egg's one change: where he stands, his facing, the walk's animation, and the party noting he walked away from his door, as any walk does: party-home-early.js leftDoor)
+const diff = changed(before, after).filter((k) => !["T", "log", "bt", "maxB", "tapT", "sq.x", "sq.y", "sq.f", "sq.walk", "sq.moving", "sq.bob", "sq.step", "ch1PartyNow.leftDoor"].includes(k) && !drift.includes(k));
+g.check("2. nothing else in the game state changed (control, the clock and his walk to the bar aside)", diff.length === 0, { diff, drift });
+g.check("2. control is back, nothing up, he stands at the bar beside the potato", end.ctrl && !end.cur && end.q === 0 && end.sqPose === "stand" && Math.hypot(end.sq[0] - POTATO.x, end.sq[1] - POTATO.y) <= NEAR, end);
 g.check("no page errors", errors.length === 0, errors.slice(0, 3));
 await page.close();
 await ctl.page.close();
@@ -107,6 +139,7 @@ await ctl.page.close();
 for (const [beat, why] of [["party:P7", "the alarm is on"], ["party:P3", "free play has not begun"]]) {
   const o = await setup(beat)();
   const d0 = await o.page.evaluate(() => window.SSQ.eggDrawn("potato"));
+  beat === "party:P7" && (await clearBar(o.page));
   await o.page.evaluate((p) => {
     window.__ss.op.ctrl = true;
     window.__ss.tapAt(p.x, p.y);
@@ -133,6 +166,7 @@ for (const [beat, why] of [["party:P7", "the alarm is on"], ["party:P3", "free p
 // 6. the steps cleared mid-egg
 {
   const o = await setup("party:P6")();
+  await clearBar(o.page);
   await o.page.evaluate((p) => {
     window.__ss.tapAt(p.x, p.y);
     for (let i = 0; i < 6; i++) window.__ss.tick(0.05);

@@ -7,13 +7,19 @@
  * tag (Brian 2026-11-28, t186u). The words are drawn in it with the engine's own text (e.text), and the step is the
  * engine's wordless tap wait (e.tapWait), so it waits for NEXT like every bubble. No pose or face is added.
  * An optional tap for curious players: no yellow outline, no glow, no chip. It plays in the party's free play (P6),
- * when nothing is up, nobody is chasing him and the snack bar's close-up is shut.
+ * when nothing is up, nobody is chasing him and the snack bar's close-up is shut, and only once the bar's food is gone
+ * (every snack taken, or the pyramid knocked down: party-snacks.js snackRecord), so it is a real Easter egg (Brian
+ * 2026-11-28, t188u). Before that the potato sits on the counter and a tap on it does nothing (an ordinary tap).
+ * Squatch first walks to the snack bar's own standing spot (party-hall.js SNACK_SPOT, the engine's walk) and faces the
+ * potato, so he is right beside it when he thinks (t188u: "way closer to potato"); he stays there, as after any walk.
  *
  * PENDING BRIAN'S YES: the potato is a new small prop (flat style: a brown oval with a dark outline, two little eyes,
  * sitting on the counter's left end, clear of the pyramid and its GRAB · snacks box).
  */
 import { EGG_LINES } from "./egg-lines.js";
-import { eggFree, eggOn, startEgg, settleEgg } from "./egg-run.js";
+import { eggFree, eggOn, startEgg, settleEgg, eggWalk } from "./egg-run.js";
+import { snackRecord } from "./party-snacks.js";
+import { SNACK_SPOT } from "./party-hall.js";
 import { drawThoughtCloud } from "./thought-bubble.js";
 
 /** The thought's words: the size and weight of the engine's thought lines (its "whisper" text: 21 px, 800). */
@@ -88,6 +94,12 @@ export function createEggPotato(bridge) {
     thinking && out.push({ y: 9999, d: () => drawPotatoThought(e, ctx) });
     return out;
   });
+  /** True once the snack bar has no food left: every snack taken, or the pyramid knocked down. */
+  const foodGone = (e) => {
+    const p = e.get("ch1PartyNow"),
+      r = p && p.snacks ? snackRecord(p.snacks) : null;
+    return !!r && (r.left === 0 || r.toppled);
+  };
   const free = (e) => {
     const now = sceneNow();
     return (
@@ -106,6 +118,7 @@ export function createEggPotato(bridge) {
       !(now.conga && now.conga.on) &&
       !(now.oct && ["chase", "hug", "lunge", "ready"].includes(now.oct.mode)) &&
       eggFree(e) &&
+      foodGone(e) &&
       !e.get("walkTo") &&
       !(e.get("sq") || {}).moving
     );
@@ -130,9 +143,15 @@ export function createEggPotato(bridge) {
       if (!eggOn(POTATO.box, x, y, 10) || !free(e) || (run && !run.ended)) return false;
       run = startEgg(e, {}, () => ((run.thinking = false), (lastThought = null)));
       e.set("ctrl", false);
-      run.thinking = true;
-      // the engine's wordless tap wait: the thought stays up until NEXT, then control comes back
-      run.play([e.tapWait(), e.run(() => run.end(true))]);
+      const r = run;
+      // he walks to the bar's standing spot (the engine's walk), faces the potato, then thinks; the engine's wordless
+      // tap wait keeps the thought up until NEXT, then control comes back with him standing there
+      r.play([
+        eggWalk(e, "sq", SNACK_SPOT.x, SNACK_SPOT.y, 230),
+        e.run(() => (e.still("sq"), e.face("sq", POTATO.x >= e.pos("sq").x ? 1 : -1), (r.thinking = true))),
+        e.tapWait(),
+        e.run(() => r.end(true)),
+      ]);
       return true;
     },
     running: () => !!run && !run.ended,
