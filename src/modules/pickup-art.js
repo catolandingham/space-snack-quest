@@ -936,7 +936,8 @@ export function drawTapeScreen(ctx, engine, { k, zoom, next, clip }, t) {
     // the goat first, then the very tall goat; past halfway the very tall one's beard falls and he catches it
     const mk = Math.min(1, k * 2),
       sk = Math.max(0, k * 2 - 1);
-    mk > 0 && mk < 1 && ((p) => engine.drawMopsOn(ctx, p.x, p.y, moK, { f: -1, walk: t * 8 }))(up(mk));
+    // (the ramp is after the snip: his short tuft, round 9 fixes 78 and 79)
+    mk > 0 && mk < 1 && ((p) => (engine.drawMopsOn(ctx, p.x, p.y, moK, { f: -1, walk: t * 8, noBeard: true }), drawSnippedBeard(ctx, p.x, p.y, moK, -1)))(up(mk));
     if (sk > 0) {
       const p = up(sk * 0.85),
         off = sk > 0.45,

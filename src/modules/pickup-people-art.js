@@ -193,24 +193,32 @@ export function drawMailboxEyes(ctx, x, y, k = 1, t = 0) {
 
 // ---------- 29: Mops's beard, snipped ----------
 /**
+ * Where the snip cut his beard, in his units (feet at 0, chin at -23; the engine's long beard reaches the floor). Round 9
+ * fixes 78 and 79: he holds out the long beard ("Take it. You need it more.") and keeps only a short tuft at his chin, so
+ * the cut sits a hand's width under the chin (before: at -8.5, two thirds of the long beard, which read as the long
+ * beard, its cut hidden behind the vent room's desk). Changed drawing, pending Brian's yes.
+ */
+export const SNIP_CUT = -15;
+/**
  * Mops's beard after the snip (56 on; a Chapter 2 plant), drawn in his own units like the engine's beard (feet at
- * (x, y), facing `f`, `k` his scale; the engine leaves its own beard out while this one shows): the same narrow white
- * beard from his chin, but ending a third of the way short of the floor in a straight, blunt cut, its strands' ends
- * uneven and a few short hairs sticking out of the cut, a grey cut edge. The rest of it is Squatch's goat beard.
+ * (x, y), facing `f`, `k` his scale; the engine leaves its own beard out while this one shows): a short tuft of the
+ * same narrow white beard from his chin, ending in a straight, blunt cut (SNIP_CUT), its strands' ends uneven and a
+ * few short hairs sticking out of the cut, a grey cut edge. The rest of it went to Squatch.
  */
 export function drawSnippedBeard(ctx, x, y, k, f = 1) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(k * (f < 0 ? -1 : 1), k);
   const q = Math.max(1.2, 2.2 / Math.max(0.6, k)) * 0.55; // the engine's outline, in his units
-  const cut = -8.5;
+  const cut = SNIP_CUT,
+    mid = (-23 + cut) / 2;
   ctx.beginPath();
   ctx.moveTo(14.7, -23);
-  ctx.quadraticCurveTo(12.8, -15, 13.6, cut + 0.5);
+  ctx.quadraticCurveTo(13.2, mid, 13.6, cut + 0.5);
   // the cut: a straight line, ragged a little (strand ends at slightly different lengths)
   const ends = [0.6, -0.4, 0.9, -0.2, 0.7, -0.5, 0.4];
   ends.forEach((d, i) => ctx.lineTo(13.6 + (i + 1) * 1.37, cut + d));
-  ctx.quadraticCurveTo(24.6, -15, 23.4, -23);
+  ctx.quadraticCurveTo(24.2, mid, 23.4, -23);
   ctx.closePath();
   ctx.fillStyle = PP_BEARD;
   ctx.fill();
@@ -220,9 +228,9 @@ export function drawSnippedBeard(ctx, x, y, k, f = 1) {
   ctx.stroke();
   // the strand lines down to the cut, and the grey of the cut ends
   ctx.beginPath();
-  ctx.moveTo(17, -18);
+  ctx.moveTo(17, -21);
   ctx.lineTo(17.3, cut + 1.6);
-  ctx.moveTo(20.5, -17);
+  ctx.moveTo(20.5, -20.5);
   ctx.lineTo(20.3, cut + 1.6);
   ctx.strokeStyle = PP_STRAND;
   ctx.lineWidth = 0.8;
