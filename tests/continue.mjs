@@ -288,6 +288,53 @@ const landed = await page.evaluate(() => {
 });
 g.check("each tile starts its part, in its starting room, with no page errors (" + landed.n + " parts)", landed.fails === 0, landed);
 
+// (fixer 2 (a), 2026-11-28, outside play check 4) ↺ right after a tile starts a later part, and again once he has
+// control, keeps that part: it never jumps back to the Day 1 morning (asleep in bed). The ?beat=day2 link the same.
+const kept = await page.evaluate(() => {
+  const c = window.SSQ.ch1Continue,
+    ss = window.__ss,
+    n = ss.op;
+  const morningNow = () => !!(n.ch1Morning && ["asleep", "waking", "mopping", "mopped", "awake", "shake", "standup", "up"].includes(n.ch1Morning.step));
+  const bad = [];
+  for (const id of ["party", "home", "lunch", "bay", "evening", "escape", "pickup"]) {
+    for (const when of ["start", "control"]) {
+      ss.game.state = "title";
+      c.open();
+      c.scrollTo(id);
+      const box = c.box(id);
+      ss.tapAt(box.cx, box.cy, false);
+      ss.ch1Pointer("up", box.cx, box.cy);
+      ss.tick(0.05);
+      if (when === "control") for (let i = 0; i < 400 && !(n.ctrl && !n.cur && !n.q.length); i++) ((n.cur && ((n.bt = 1), ss.opTap())), ss.tick(0.1));
+      for (let i = 0; i < 3; i++) ss.tick(0.05);
+      const room = n.room;
+      ss.sectionReset();
+      for (let i = 0; i < 4; i++) ss.tick(0.05);
+      if (morningNow() || c.where() !== id) bad.push({ id, when, morning: n.ch1Morning && n.ch1Morning.step, where: c.where(), room, now: n.room });
+    }
+  }
+  return bad;
+});
+g.check("(a) ↺ right after each later tile starts, and once he has control, keeps that part (never the Day 1 morning)", kept.length === 0, kept);
+{
+  const d2 = await g.open("?beat=day2", phone);
+  await d2.page.evaluate(() => window.__ss.lockedReady);
+  const r = await d2.page.evaluate(() => {
+    const ss = window.__ss,
+      n = ss.op;
+    const out = {};
+    for (const when of ["start", "control"]) {
+      if (when === "control") for (let i = 0; i < 400 && !(n.ctrl && !n.cur && !n.q.length); i++) ((n.cur && ((n.bt = 1), ss.opTap())), ss.tick(0.1));
+      ss.sectionReset();
+      for (let i = 0; i < 4; i++) ss.tick(0.05);
+      out[when] = { morning: n.ch1Morning && n.ch1Morning.step, home: n.ch1HomeMorning && n.ch1HomeMorning.step, scene: n.scene };
+    }
+    return out;
+  });
+  g.check("(a) ↺ after the ?beat=day2 link keeps Day 2's morning (never the Day 1 morning)", Object.values(r).every((v) => !v.morning && v.home && v.scene === "QB"), r);
+  await d2.ctx.close();
+}
+
 // One real mouse tap on a tile.
 await page.evaluate(() => {
   window.__ss.game.state = "title";

@@ -411,6 +411,38 @@ const more = await page2.evaluate(() => {
     for (let i = 0; i < 200 && !S().guard; i++) (tick(), (mk = mk || (S().bots.find((b) => b.mark === "?") ? "?" : "")));
     out.ventAlarm = { registered: mk, guard: !!S().guard, solid: ss.solids().some((b) => b.id === "robot old1") };
   }
+  // (2026-11-28, outside play check (d)) every robot in the bay watches under one rule: at the knock and the climb he is
+  // in his crate (the robot is not looking: fix 71, no cone on his crate); in the open out of costume (sneak, tovent)
+  // a cone on him is the FUR alarm (above); in the goat costume a cone on him puts "?" over that robot and the costume
+  // holds (no guard, no lockup); out of its cone the "?" goes
+  out.botWatch = {};
+  {
+    const coneOf = (b) => ({ ox: b.x, oy: b.y - 20, a: b.a != null ? b.a : b.f > 0 ? 0 : Math.PI, half: B.place.PK_SIGHT.half, len: B.place.PK_SIGHT.len });
+    const onHim = (b) => window.SSQ.beat("ch1-pickup").coneOnHim(b);
+    for (const step of ["knock", "climb"]) {
+      ((n.q = []), (n.cur = null), B.jump(step));
+      for (let i = 0; i < 20; i++) tick(0.1);
+      out.botWatch[step] = { pose: n.sqPose, onCrate: S().bots.filter((b) => onHim(b)).map((b) => b.id) };
+    }
+    for (const step of ["pickbox", "toscan", "botbleat", "board", "ramp"]) {
+      const r = {};
+      for (const id of ["r0", "old0", "old1"]) {
+        ((n.q = []), (n.cur = null), B.jump(step));
+        for (let i = 0; i < 300 && !(n.ctrl && !n.cur && S().step === step); i++) ((n.cur && ((n.bt = 1), ss.opTap())), tick(0.1));
+        const b = S().bots.find((x) => x.id === id),
+          c = coneOf(b);
+        n.sq.x = c.ox + Math.cos(c.a) * 90;
+        n.sq.y = c.oy + Math.sin(c.a) * 90 + 30;
+        for (let i = 0; i < 30; i++) tick();
+        const seen = { look: !!b.look, on: onHim(b), guard: !!S().guard, step: S().step };
+        n.sq.x = c.ox - Math.cos(c.a) * 300;
+        n.sq.y = c.oy + 200;
+        for (let i = 0; i < 4; i++) tick();
+        r[id] = { ...seen, after: !!b.look };
+      }
+      out.botWatch[step] = r;
+    }
+  }
   // 76: in the vent room a tap on the TOYS box walks him there from where the hug left him (the kid-play robot's stop:
   // the older program never moved Squatch in the vent, 60-frame-draw.js, since only Mops had been in it)
   ((n.q = []), (n.cur = null), B.jump("horns"));
@@ -605,6 +637,7 @@ g.check("76: out by the big vent, in the bay, a tap by the week's box walks Squa
 g.check("the toy tape recorder in the vent room: optional PLAY · tape, baby Squatch singing (sounds/baby-singing.mp3), Mops's eyes soft, one heart, no words; STOP · tape stops it; a restart stops it", more.tape.play === "PLAY · tape" && more.tape.extra && more.tape.on && more.tape.song === "singing" && more.tape.now === "singing" && more.tape.soft && more.tape.hearts && !more.tape.said && more.tape.stop === "STOP · tape" && more.tape.offAfter && more.tape.nowAfter === "" && more.tape.afterRestart === "", more.tape);
 g.check("art audit D3, D3b: Mops's tear at the snip and the tape's soft-eyes glisten land on his face (from his eye)", more.face.tearOn && more.face.softOn, more.face);
 g.check("80: the Infinite Nerf in the TOYS box: optional (PICK UP · blaster, no outline); its close-up fires foam balls and sucks them back; \"Infinite Nerf. Maybe the greatest invention in the galaxy.\"; a tap closes it, back to the step", more.nerf.offered === W["button-pick-nerf"] && more.nerf.extra && more.nerf.drawn && more.nerf.mark === "pk-horns" && more.nerf.cu === "nerf" && more.nerf.balls >= 1 && more.nerf.said === W["sq-infinite-nerf"] && more.nerf.after === "horns" && more.nerf.cuAfter === "" && more.nerf.ctrl, more.nerf);
+g.check("(d) the bay's robots watch under one rule: at the knock and the climb he is in his crate and no robot's cone is on it; in the goat costume (the last walk) every robot's cone on him puts \"?\" over it and the costume holds (no guard); out of its cone the \"?\" goes", ["knock", "climb"].every((k) => more.botWatch[k].pose === "hidden" && more.botWatch[k].onCrate.length === 0) && ["pickbox", "toscan", "botbleat", "board", "ramp"].every((k) => Object.values(more.botWatch[k]).every((r) => r.on && r.look && !r.guard && !r.after)), more.botWatch);
 g.check("55: a robot that sees him shows \"?\" first, then the FUR alarm and a guard (no music: the alarm is on)", more.alarm.registered === "?" && more.alarm.guard && more.alarm.alarmOn, more.alarm);
 g.check("53 (fixes 75, 77): on the push through the hallway, as Mops: the photo glows soft white, LIFT · photo first (no TAKE before it), the drawing close, TAKE · drawing, bonus stars, then he carries on pushing", more.photo.glow && more.photo.lift === "LIFT · photo" && more.photo.who === "mo" && !more.photo.takeFirst && more.photo.cu === "crayon" && more.photo.take === "TAKE · drawing" && more.photo.kept === true && more.photo.after === "push" && more.photo.cuAfter === "" && more.photo.stars > 0 && more.photo.crate === "push", more.photo);
 g.check("53 (keepsake stars, as fix 14): the drawing's bonus stars fly up to the star count and are added only as they land", !!more.photo.fly && more.photo.fly.k < 1 && more.photo.starsMid === 0 && more.photo.stars > 0, { fly: more.photo.fly, mid: more.photo.starsMid, stars: more.photo.stars });

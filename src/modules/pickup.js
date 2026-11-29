@@ -740,6 +740,16 @@ export function createPickup(bridge) {
     b.mark = watchTick(b, botCone(b), s, k, e.get("sqPose") !== "stand", dt);
     return b.mark === "!";
   }
+  // (2026-11-28, an outside play check (d): on the last walk the robots' cones lay on him and nothing happened) In
+  // the goat costume every robot watches the same way: its cone on him for SIGHT.register seconds puts a "?" over it,
+  // and the costume holds (they see a goat: "Two goats."); only the fur showing is a catch (the peel, the ramp).
+  const PK_COSTUME_WATCH = Object.freeze(["pickbox", "toscan", "botbleat", "goship", "board", "ramp"]);
+  function costumeLookTick(l, dt) {
+    const e = E(),
+      s = e.pos("sq"),
+      k = sqScale("hangar");
+    for (const b of l.bots || []) b.look = !!watchTick(b, botCone(b), s, k, false, dt);
+  }
   // 55: while he is out, the robot cleans by the vent and the old robots load; any robot that sees him: the FUR
   // alarm, a guard (the one capture rule).
   function sneakTick(l, dt) {
@@ -1445,6 +1455,8 @@ export function createPickup(bridge) {
     pickupStarsLand(l);
     if (E().room() === "hangar" && l.spill) cleanTick(l, dt);
     if ((l.step === "sneak" || l.step === "tovent") && free) sneakTick(l, dt);
+    if (PK_COSTUME_WATCH.includes(l.step) && e.room() === "hangar" && e.get("costumeOn") && e.get("sqPose") === "stand") costumeLookTick(l, dt);
+    else for (const b of l.bots || []) b.look = false;
     if (free && l.pose === "ball" && (l.step === "sneak" || l.step === "tovent") && e.steering()) ((l.pose = "stand"), e.set("sqPose", "stand"));
     // (round 9, fixes 74 and 76) into the big vent; in the vent room Mops a step behind him; out by the grille
     if (l.step === "tovent" && free && !l.guard && l.pose === "stand" && at(e.pos("sq"), ES_BAY.ventStand, ES_BAY.ventReach - 10)) ventIn();
@@ -1656,13 +1668,15 @@ export function createPickup(bridge) {
     const e = E(),
       k = botK();
     // robots always show their cones
+    // (yellow while it is on him, wherever he stands in the open: the same test as sight)
     const c = botCone(b),
-      inside = !!((L().step === "sneak" || L().step === "tovent") && e.get("sqPose") === "stand" && coneOnBody(c, e.pos("sq"), sqScale("hangar")));
+      inside = !!(e.get("sqPose") === "stand" && coneOnBody(c, e.pos("sq"), sqScale("hangar")));
     drawWatchCone(ctx, c, inside);
     e.noteCone({ id: c.id, ox: c.ox, oy: c.oy, a: c.a, half: c.half, len: c.len });
     e.drawRobot(ctx, b.x, b.y, false, k);
     b.kind === "new" && drawNewRobotBits(ctx, b.x, b.y, k, b.f, t);
-    b.mark && drawWatchMark(ctx, b.x, b.y - 70, b.mark, Math.min(1, (b.seenT || 0) / 0.5), t);
+    const mark = b.mark || (b.look ? "?" : "");
+    mark && drawWatchMark(ctx, b.x, b.y - 70, mark, b.mark ? Math.min(1, (b.seenT || 0) / 0.5) : 1, t);
   }
   function drawThing(ctx, kind, th, l) {
     const k = crateK("hangar");
@@ -2274,6 +2288,10 @@ export function createPickup(bridge) {
       const l = live();
       return !!l && l.place === "hold" && E().room() === "hangar";
     },
+    /** True while this bay robot's cone is on Squatch (tests: the one sight rule). */
+    coneOnHim(b) {
+      return coneOnBody(botCone(b), E().pos("sq"), sqScale("hangar"));
+    },
     /** True while a robot has seen him and security is out (no music then: bridge.js refineCue). */
     alarmOn() {
       const l = live();
@@ -2368,7 +2386,7 @@ export function createPickup(bridge) {
       return !!E().get("ch1Pickup");
     },
     /** Tests: the places. */
-    place: Object.freeze({ PK_HOME, PK_HALL, PK_HALLWAY, PK_BAY, PK_VENT, ES_DOORS }),
+    place: Object.freeze({ PK_HOME, PK_HALL, PK_HALLWAY, PK_BAY, PK_VENT, ES_DOORS, PK_SIGHT }),
     /** Tests: the state, what the last frame drew, the steps so far. */
     debug() {
       const l = L();
