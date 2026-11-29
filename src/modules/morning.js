@@ -160,7 +160,7 @@ export function createMorning(bridge) {
       e.run(spinStarts),
     ]);
   }
-  // Back in the room: they spin on their spots till the chorus ends (the song's own bleat at 39.2 stays). If Squatch sang
+  // Back in the room: they spin on their spots till the chorus ends (the song's own bleat comes just after, at 40.9). If Squatch sang
   // in the first chorus, he sings his line again on the chorus's last lyric.
   function spinStarts() {
     const e = E(),
