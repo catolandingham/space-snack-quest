@@ -52,6 +52,7 @@ const r = await page.evaluate(async () => {
 g.check("3. the first morning reaches Mops's song line, word for word", r.reached && r.text === "Floating in space! It's our favorite song!", r);
 if (r.reached) {
   g.check("3. the song bubble covers neither the TV nor the STAY IN HERE poster", !hit(r.box, asRect(HOME_THINGS.tv)) && !hit(r.box, asRect(HOME_THINGS.poster)), { box: r.box, tv: HOME_THINGS.tv, poster: HOME_THINGS.poster });
+  g.check("3. it is not below Mops's head (his face is drawn low and forward: a bubble under his head box covers it)", r.head && r.box.y + r.box.h <= r.head.y + r.head.h, { box: r.box, head: r.head });
   g.check("3. it covers no other head and sits by Mops's head (within 60 px)", !(r.others || []).some((o) => hit(r.box, o)) && r.head && Math.max(0, r.head.y - (r.box.y + r.box.h), r.box.y - (r.head.y + r.head.h)) <= 60 && r.box.x < r.head.x + r.head.w + 60 && r.box.x + r.box.w > r.head.x - 60, r);
 }
 g.check("no page errors", errors.length === 0, errors.slice(0, 3));

@@ -69,7 +69,8 @@ function bubbleTry(box, head, others, screen, keep, clear) {
   for (const x0 of xs)
     for (const y0 of ys) {
       const p = { x: bubbleClampX(x0, w, screen), y: bubbleClampY(y0, h, screen) };
-      free(p) && (!best || gapTo(p) < gapTo(best)) && (best = p);
+      // (never lower than his head: a bubble below it covers the face of a speaker drawn head-forward, as Mops is)
+      free(p) && p.y + h <= head.y + head.h && (!best || gapTo(p) < gapTo(best)) && (best = p);
     }
   return best;
 }
