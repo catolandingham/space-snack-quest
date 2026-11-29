@@ -33,47 +33,6 @@ const PK_FUR = "#6b4428",
 
 // ---------- small things ----------
 /**
- * A tuft of his shed fur lying on the crate bed's mattress where he slept (53). Round 9, fix 65 (Brian: "not at all
- * clear what those are supposed to be"): a loose clump of long soft strands in his fur colour, lying flat, its ends
- * curling up, a few lighter strands through it; not a round ball. A drawing for Brian's yes.
- */
-export function drawPkTuft(ctx, x, y, k = 1) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(k, k);
-  // the clump: a flat, soft-edged tangle, wider than tall
-  ctx.beginPath();
-  ctx.moveTo(-12, 2);
-  ctx.quadraticCurveTo(-14, -5, -7, -6);
-  ctx.quadraticCurveTo(-4, -11, 2, -8);
-  ctx.quadraticCurveTo(8, -12, 11, -5);
-  ctx.quadraticCurveTo(16, -2, 12, 3);
-  ctx.quadraticCurveTo(0, 6, -12, 2);
-  ctx.closePath();
-  esPaint(ctx, PK_FUR, 1.4);
-  // loose strands curling out of it
-  ctx.beginPath();
-  ctx.moveTo(-9, -4);
-  ctx.quadraticCurveTo(-15, -12, -11, -16);
-  ctx.moveTo(0, -8);
-  ctx.quadraticCurveTo(1, -16, 5, -17);
-  ctx.moveTo(9, -5);
-  ctx.quadraticCurveTo(16, -9, 17, -14);
-  ctx.strokeStyle = PK_FUR;
-  ctx.lineWidth = 2;
-  ctx.lineCap = "round";
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(-7, -2);
-  ctx.quadraticCurveTo(0, -6, 8, -2);
-  ctx.moveTo(-5, 1);
-  ctx.quadraticCurveTo(2, -2, 9, 1);
-  ctx.strokeStyle = "#9a6a45";
-  ctx.lineWidth = 1;
-  ctx.stroke();
-  ctx.restore();
-}
-/**
  * The floor where something painted in the locked picture has gone (the crate bed, the bucket): the floor's own colour,
  * read once from the locked home picture at a spot of bare floor (pickup-place.js PK_HOME.floorAt). A layer: listed for
  * Brian's yes.

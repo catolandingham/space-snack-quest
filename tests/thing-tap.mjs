@@ -126,4 +126,41 @@ const g = await startGame({ port: 9781, name: "thing-tap" });
   g.check("office: no page errors", errors.length === 0, errors.slice(0, 3));
   await page.close();
 }
+// 4. (the combine's kid-play, 2026-11-28) the vent room on pickup day, where he is drawn 3.65 times: one body width
+// (177 px) is wider than the toy box's circle (56), so the walk ended 173 px right of the box with no button showing and
+// the next tap took the horns from there. Now the walk ends where PICK UP · horns is offered; the next tap acts.
+{
+  const { page, errors } = await g.open("?beat=pickup:horns", { width: 375, height: 812, isMobile: true, hasTouch: true });
+  await page.evaluate(() => window.__ss.lockedReady);
+  await page.evaluate(() => (window.requestAnimationFrame = () => 0));
+  const r = await page.evaluate(() => {
+    const ss = window.__ss,
+      n = ss.op,
+      e = window.SSQ.engine(),
+      B = window.SSQ.beat("ch1-pickup"),
+      V = B.place.PK_VENT,
+      out = {};
+    for (let i = 0; i < 200 && !(n.ctrl && !n.cur && !n.q.length); i++) ss.tick(0.05);
+    const horns = () => (ss.spotsNow() || []).find((s) => s && s.id === "pk-horns");
+    Object.assign(n.sq, { x: V.hugSq.x, y: V.hugSq.y, moving: false });
+    ss.tapAt(V.toysAt.x, V.toysAt.y);
+    out.walking = !!n.walkTo && n.walkTo.thingGoal === "pk-horns";
+    for (let i = 0; i < 200 && n.walkTo; i++) ss.tick(0.05);
+    out.at = { x: Math.round(n.sq.x), y: Math.round(n.sq.y) };
+    out.inSpot = e.inSpot(horns());
+    const o = ss.offerNow();
+    out.offer = o ? o.verb + " · " + o.cap : "";
+    out.stepAfterWalk = e.get("ch1Pickup").step;
+    for (let i = 0; i < 80; i++) ss.tick(0.05);
+    out.stepLater = e.get("ch1Pickup").step;
+    ss.tapAt(V.toysAt.x, V.toysAt.y);
+    for (let i = 0; i < 6; i++) ss.tick(0.05);
+    out.stepAfterTap = e.get("ch1Pickup").step;
+    return out;
+  });
+  g.check("4. the vent room: a tap on the TOY box walks him to where PICK UP · horns is offered (not 170 px short)", r.walking && r.inSpot && /PICK UP · horns/.test(r.offer), r);
+  g.check("4. the vent room: the walk alone does not take the horns; the next tap does", r.stepAfterWalk === "horns" && r.stepLater === "horns" && r.stepAfterTap === "jacket", r);
+  g.check("vent room: no page errors", errors.length === 0, errors.slice(0, 3));
+  await page.close();
+}
 await g.finish("thing-tap");

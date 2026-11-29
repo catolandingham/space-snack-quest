@@ -12,7 +12,7 @@
  *   4. night one's alarm (evening:143, POST · mailbox wakes the robots, then he stands in the night robot's look): it
  *      runs to the FUR alarm round the walkway, the
  *      plant and the bin, never through them;
- *   5. home (pickup:mop): Squatch behind the crate bed, Mops in front of it: Mops is drawn (his pixels over the bed),
+ *   5. home (pickup:poster): Squatch behind the crate bed, Mops in front of it: Mops is drawn (his pixels over the bed),
  *      and the bed is painted over Squatch alone.
  *   SSQ_PORT_OFFSET=800 node tests/room-physics.mjs
  */
@@ -256,12 +256,12 @@ const now = (page) => page.evaluate(() => ({ v: window.SSQ.physicsNow(), log: wi
 
 // ---------- 5. home: the crate bed covers only who is behind it ----------
 {
-  const { page, errors } = await open("?beat=pickup:mop", PHONE);
+  const { page, errors } = await open("?beat=pickup:poster", PHONE);
   await page.waitForFunction(() => window.__ss.op.room === "closet", { timeout: 15000 });
   const r = await page.evaluate(() => {
     const n = window.__ss.op,
       c = document.querySelector("canvas").getContext("2d");
-    // (Squatch behind the bed, Mops in front of it at the first tuft, as in r6 2:26 and r5 12:08)
+    // (Squatch behind the bed, Mops in front of it, as in r6 2:26 and r5 12:08; combine fix 6 cut the wipe step, so the poster step)
     Object.assign(n.sq, { x: 180, y: 392 });
     n.sqPose = "stand";
     Object.assign(n.mo, { x: 250, y: 572, f: -1 });
