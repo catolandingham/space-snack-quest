@@ -9,11 +9,12 @@
  *             at 0:01 and dips quiet at 0:18.5) and about 2:33 to 2:59; sung otherwise (judged with a speech-to-text
  *             program, whisper.cpp on this Mac, and spectrum pictures of the stereo's middle against its sides: a
  *             curving middle-only voice line starts at 0:19.5; edges are estimates).
- *   floating  goating-in-space.mp3, "Floating in Space, Brian's song made with Suno, 2026-11-26", his new recording
- *             of Floating in Space (its words sing "goating in space"; Brian 2026-11-26: "The new Ganitor song is
- *             still called Floating in Space. It just happens to have the lyrics goating in space"), 1:44, sung almost
- *             all through, -15.7 LUFS. (The old Floating in Space recording left the repo the same day and never
- *             comes back.)
+ *   floating  goating-in-space.mp3, "Floating in Space, Brian's song made with Suno, 2026-11-28", his final recording
+ *             of Floating in Space (Brian 2026-11-28, Snack Quest Chat; the file name stays, so its link does not
+ *             change), 1:52, sung almost all through, -15.7 LUFS (matched to the one before it, metadata stripped).
+ *             Its words: verse 1 (Stormtop, Star Pies, the crate), the floating chorus, verse 2 (the goat with a mop,
+ *             the Ganitor), the goating chorus, the floating chorus, and a last chorus to Mars with the Guardians. (The
+ *             earlier recordings left the repo and never come back.)
  *   band      stormtop-sylvania.mp3, "Stormtop-Sylvania, Brian's song made with Suno, 2026-11-26", for the Croc Boys,
  *             2:00, sung all through, -15.1 LUFS.
  *   Kevin MacLeod (incompetech.com), CC BY 4.0, Brian's picks of 2026-11-26, 112 kbps:
@@ -63,10 +64,35 @@ export const SPANS = Object.freeze({
   // when we first met?", so the singing (from 0:19.5) comes in about 19.5 s later (HOLD, then 18.5 s of opening tune),
   // over the crate story's pictures
   themeSong: Object.freeze({ file: "theme", from: 1.0, to: 233.5, words: true, once: true }),
-  // `bleats`: seconds into the song where Mops's goat bleat plays over it, in its three quiet gaps (found by loudness:
-  // the music dips about 15 dB at 0:36.5 to 0:38.9 after "A really long way from home", at 1:04.0 to 1:06.4 after
-  // "It's really a pretty nice room", and at 1:35 to 1:38 after "He means I love you"; estimates to about 0.2 s).
-  floatingOnce: Object.freeze({ file: "floating", from: 0, to: 102.7, words: true, once: true, bleats: Object.freeze([36.6, 64.1, 95.8]) }),
+  // `to`: where the last sung word ends (110.9 s: the held last "space", centred, ends as the band's last hit comes in;
+  // whisper.cpp word times and the middle-against-sides loudness, 2026-11-28). `bleats`: seconds where Mops's goat
+  // bleat plays over it, in the two breaths between sung lines that word times show (0.7 s each): 39.2 after the first
+  // chorus's "I'm floating in space", and 105.5 after the last chorus's "It's our favorite place". Near 59 to 60 s,
+  // before the goat chorus, the band thins out but the voice sings straight through ("Every night it's true"), so no
+  // bleat there. Estimates to about 0.2 s; not checked by ear.
+  //
+  // `sung`: the morning sing-along's lyric times (Brian 2026-11-29, morning.js): seconds into the file where the voice
+  // starts each sung "I'm floating in space" of the first two choruses. `chorusEnd`: where the last of them ("...space")
+  // has died away. Squatch's sung bubble comes up on one of these. Checked 2026-11-29 from our own word times
+  // (faster-whisper small.en and medium.en, on the full mix and on the voice alone, split out with Demucs) and the voice's
+  // own loudness (Demucs voice, 20 ms steps); the song's beat is 116 a minute (0.517 s), and every line starts one bar
+  // (4 beats) after the one before it in a pair:
+  //   line                     "I'm" starts (4 word-time runs)   voice rises   "floating" starts   final   (brief said)
+  //   1  chorus 1, first       21.80-21.84 (silence included)    22.38         22.58-22.64         22.4    22.8
+  //   2  chorus 1, second      24.52-24.60                       (no gap)      24.74-24.78         24.55   24.9
+  //   3  chorus 2, first       37.02-37.04                       (no gap)      37.16-37.20         37.05   37.5
+  //   4  chorus 2, second      39.00-39.04                       (no gap)      39.20               39.0    40.3
+  //   chorus end: "space" ends 40.72-40.74; the voice falls silent by 40.86                        40.8
+  // About 0.1 s either way (whisper's word edges; the voice of lines 2 to 4 runs straight on from the line before, so
+  // their starts are whisper's alone). Line 4 is at 39.0, not 40.3: all four runs agree, and 40.3 is not on the song's
+  // bar (lines 1 to 2 and 3 to 4 are each one bar, 2.07 s, apart). Found on the way: the bleat at 39.2 was
+  // not in a breath; it lands on line 4's "floating" (the voice sings straight through from 36.4 to 40.86).
+  // The third chorus sings the line again at about 76.2 and 78.3 (word times on the mix only); the morning does not
+  // wait that long (morning.js SING_WAIT_MOST). `bpm` and `beatAt` (the first beat, seconds): the beat Squatch and Mops
+  // bop to (the loudness rises' repeat time over 5 to 45 s, folded to find where the beats fall; 2026-11-29).
+  // Brian 2026-11-29 ("1": move it just after the chorus): the first bleat moves from 39.2 (on line 4's "floating", and on
+  // Squatch's second sung line) to 40.9, just after the voice falls silent at 40.86.
+  floatingOnce: Object.freeze({ file: "floating", from: 0, to: 110.9, words: true, once: true, bleats: Object.freeze([40.9, 105.5]), sung: Object.freeze([22.4, 24.55, 37.05, 39.0]), chorusEnd: 40.8, bpm: 116, beatAt: 0.477 }),
   carefreeOnce: Object.freeze({ file: "carefree", from: 0, to: 205, words: false, once: true }),
   morningOnce: Object.freeze({ file: "morning", from: 0, to: 153, words: false, once: true }),
   rainbowsOnce: Object.freeze({ file: "rainbows", from: 0, to: 219, words: false, once: true }),

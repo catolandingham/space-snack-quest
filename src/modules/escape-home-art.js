@@ -11,7 +11,7 @@
  */
 import { WEEK } from "./escape-place.js";
 import { escapeWords } from "./escape-lines.js";
-import { highlightBox } from "./outline.js";
+import { drawNamedGlow } from "./named-glow.js";
 import { familyStampOnRoom } from "./crate-stamp.js";
 
 const INK = "#1e2430";
@@ -73,7 +73,8 @@ export function drawWeek(ctx, age, t) {
       ctx.fillStyle = RED;
       ctx.fillText(escapeWords("cal-delivery"), x + W.w / 2, y + W.h - 18);
       drawPlanShip(ctx, x + W.w / 2, y + 78, 0.9);
-      age >= W.settle + W.xEvery * 6 && highlightBox(ctx, { x0: x, y0: y, x1: x + W.w, y1: y + W.h }, t, 6);
+      // (DELIVERY is to see, not a place to act: the soft white glow; Brian 2026-11-28, two kinds of light: "a soft white glow for things")
+      age >= W.settle + W.xEvery * 6 && drawNamedGlow(ctx, { x0: x, y0: y, x1: x + W.w, y1: y + W.h }, t, 6);
     }
   }
   ctx.restore();

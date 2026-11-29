@@ -21,7 +21,7 @@ Before sending Brian any picture, check everything visible in it against the app
 1. Every beat has a cause, a need it answers, and an effect. Armature: "Home is where love doesn't have to hide."
 2. A 10-year-old must get it. Short lines. A cutscene beats a clever clue.
 3. One new idea per beat. One bubble at a time. Nothing auto-advances, except (Brian, 2026-11-24, "30a") a cutaway picture with no words and nothing to tap: it plays by itself for 2 to 4 seconds, ending on a clear last frame, then the game goes on. One with a line or something to tap still waits for NEXT.
-4. Nothing is named before it is shown; what a line mentions is visible and glows when it matters.
+4. Nothing is named before it is shown; what a line mentions is visible and glows soft white while the line is on screen (named-glow.js). Yellow means only "go here and act" (Brian, 2026-11-28).
 5. Draw it, don't describe it. No narration in parentheses.
 6. Script lines are word for word from the spine. New or changed lines need Brian's yes.
 7. Squatch talks to no stranger until Chapter 4.4. Singing only at lure spots and scripted bond moments.
@@ -40,14 +40,16 @@ Before sending Brian any picture, check everything visible in it against the app
 - Prompts: every action reads "VERB · thing" (for example "HIDE · crate", "BUY · soup 30"), and the thing
   is visible where the prompt sits. The chip names who acts: "Mops: walk to the diner door."
 - A ring and its trigger come from the same spot entry. Never hand-type a ring box.
+- Every yellow outline goes round what is really drawn that frame, padded a little: a locked picture's thing traced or boxed from its pixels, a thing the game draws from its own drawing (`src/modules/drawn-bounds.js`). Never a hand-typed box round a drawn thing, and only the real pixels of someone standing in front of the thing (feet below its floor line) cover its line, never a box round him (Brian 2026-11-28, fixes 66 to 68: the line round Mops cut across his face, the poster's line half vanished as he walked up, the bucket's line sat off the bucket).
 - Every switch between Squatch and Mops goes through switchTo(who, why) and is announced.
-- HUD: page text in fixed zones (top left: chapter, ↺, stars; top center: goal chip; top right: faces, shown only
+- HUD: page text in fixed zones (top left: chapter, ↺, the sound button, stars; top center: goal chip; top right: faces, shown only
   where a switch to the other character is possible, Brian 19a),
   over the picture on a computer and in a bar above it on a phone. Do not draw status into the canvas.
   tests/hud-layout.mjs checks, at 375x812 and 1100x800 in eight states, that HUD boxes do not overlap each
-  other or the sound button, stay in their zone, use text of 14 px or more, hide under cards and
+  other (the sound button included, a 44 px target beside ↺, no longer under the picture), stay in their zone, use text of 14 px or more, hide under cards and
   flashbacks, that ↺ and the faces are 44 px targets, and that no face shows where no switch is possible.
   It does not check text drawn in the canvas.
+- Easter eggs (optional taps, `src/modules/egg-*.js`) have no yellow anywhere and no finger margin round their thing: a pale-yellow stroke on the crate's POOP scratch read as a yellow arrow on every home goal (tests/every-goal-has-target.mjs), and a 12 px margin round the bucket stole the morning's walk up to Mops (tests/morning-order.mjs), 2026-11-28.
 - A new key idea is taught once with a zoom-in card (spotlight on the thing, one line): teach(id, at).
 
 ## How work gets done

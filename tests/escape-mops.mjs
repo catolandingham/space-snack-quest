@@ -28,23 +28,11 @@ const g = await startGame({ port: 9783, name: "escape-mops" });
 
 // ---------- the Mop-Off's rules, without a browser ----------
 {
-  const f = MO.freshFloor(),
-    cells = MO.goatCells();
-  const pass = (c) => (MO.mopGoat(f, { x: (c.x0 + c.x1) / 2, y: (c.y0 + c.y1) / 2 }, 0), MO.mopGoat(f, { x: -10, y: -10 }, 0));
-  cells.forEach(pass);
-  const once = MO.goatClean(f);
-  cells.filter((c) => c.need > 1).forEach(pass);
-  const all = MO.goatClean(f);
-  MO.wheelsAcross(f);
-  const after = MO.goatClean(f);
-  g.check("44b: a sticky cell needs two passes; one pass over everything leaves them dirty", !once.all && once.k > 0.7 && all.all, { once, all });
-  g.check("44b: the robot's wheels put dirt back on the cells they cross", !after.all && after.k < 1 && f.wheelsDone, after);
+  const cells = MO.goatCells();
   g.check("44b: the star's words go by how much of his side sparkles (under half GOOD, half or more GREAT, all STAR)", MO.starFor({ k: 0.2, all: false }) === "star-good" && MO.starFor({ k: 0.5, all: false }) === "star-great" && MO.starFor({ k: 1, all: true }) === "star-star");
-  const b0 = MO.bars(MO.freshFloor(), 15);
-  g.check("44b: at 15 seconds the robots' FAST bar is full and their SPARKLE stays low; his are empty", b0.fast[0] === 1 && b0.sparkle[0] <= 0.3 && b0.fast[1] === 0 && b0.sparkle[1] === 0, b0);
-  g.check("44b: the corners are four of his cells", cells.filter((c) => c.corner).length === 4);
+  g.check("44b: the room's goat side is twelve cells (the contest itself: tests/mopoff-cutaway.mjs)", cells.length === 12);
   const pend = ESCAPE_LINES.filter((l) => /story pass/.test(l.source) && /CHANGED|NEW/.test(l.source));
-  g.check("every CHANGED or NEW line from the story pass is pending (Brian approves as he watches)", pend.length > 60 && pend.every((l) => l.status === "pending"), pend.filter((l) => l.status !== "pending").map((l) => l.id));
+  g.check("every CHANGED or NEW line from the story pass is pending (Brian approves as he watches)", pend.length > 60 && pend.every((l) => l.status === "pending" || l.status === "removed"), pend.filter((l) => l.status !== "pending" && l.status !== "removed").map((l) => l.id));
   // and nothing from the story pass is marked approved or shown before unless it was (KEEP, or Brian's yes, or in the game already)
   const odd = ESCAPE_LINES.filter((l) => /story pass/.test(l.source) && l.status !== "pending" && !(l.status === "new" && /no words given/.test(l.source)) && !/KEEP|Brian|in-game|before/.test(l.source + l.status));
   g.check("no line from the story pass skips pending without a reason (KEEP, Brian's yes, or in the game already)", odd.length === 0, odd.map((l) => l.id));
@@ -121,9 +109,11 @@ const run = await page.evaluate(
     for (const p of B.place.MOP_CALM.patches) {
       ss.drawFrame();
       ss.tapAt(p.x - 24, p.y, false);
-      for (let i = 0; i < 160 && n.walkTo; i++) (tick(), i === 4 && (ss.drawFrame(), (down = down || !!S().mopping)));
+      for (let i = 0; i < 160 && n.walkTo; i++) (tick(), i === 4 && (ss.drawFrame(), (down = down || !!S().mopping), d().drew && d().drew.scrub && (out.scrub = true)));
     }
     out.mop.down = down;
+    ss.drawFrame();
+    out.mop.bucket = !!(d().drew && d().drew.bucket);
     until(() => S().step !== "mop", 3);
     out.mop.after = S().step;
     // 44b
@@ -131,27 +121,21 @@ const run = await page.evaluate(
     ss.drawFrame();
     out.sides = { line: say(), robots: d().drew.robots, paint: S().paint };
     next();
-    until(() => n.ctrl && S().step === "mopoff", 5);
-    out.contest = { chip: n.ch1Chip, playing: E.playing() };
-    // nobody walks over anything: a tap on the mailbox leaves him at its edge (by day there is no ship and no walkway)
-    const W0 = { x0: 822, x1: 934, y0: 430, y1: 486 };
-    const onWalk = walk(878, 460, 4);
-    out.contest.walkway = onWalk.x > W0.x0 && onWalk.x < W0.x1 && onWalk.y > W0.y0 && onWalk.y < W0.y1;
-    // stand still while the robots do their side
-    until(() => S().ct >= 15.2, 20);
-    ss.drawFrame();
-    out.contest.at15 = { bucket: !!d().drew.bucket, bars: d().drew.bars, boxes: d().drew.floor.boxesDown, done: n.log.some((r) => r.text === W["robot-done"]) };
-    until(() => S().ct >= 25.5, 15);
-    out.contest.wheels = S().floor.wheelsDone;
-    // now mop every cell (twice), serpentine
-    const C = B.place.MOPOFF;
-    const cols = [0, 1, 2].map((c) => C.goat.x0 + ((c + 0.5) * (C.goat.x1 - C.goat.x0)) / 3),
-      rows = [0, 1, 2, 3].map((r) => C.floor.y0 + ((r + 0.5) * (C.floor.y1 - C.floor.y0)) / 4);
-    for (let k = 0; k < 2 && S().step === "mopoff"; k++)
-      for (const y of rows) for (const x of k % 2 ? [...cols].reverse() : cols) S().step === "mopoff" && (walk(x - 24 * (n.mo.f || 1), y, 3), walk(x - 24 * (n.mo.f || 1) + 2, y + 8, 1), ss.drawFrame(), d().drew && d().drew.scrub && (out.contest.scrub = true));
-    out.contest.early = S().ct < C.goatTime;
+    // (round 9, fix 51: the contest is a full-screen cutaway; tests/mopoff-cutaway.mjs plays it)
+    until(() => B.mopoff(), 5);
+    out.contest = { chip: n.ch1Chip, playing: E.playing(), phase: B.mopoff() && B.mopoff().phase };
+    const m0 = B.mopoff();
+    B.mopoffTap("down", m0.mops.x, m0.mops.y);
+    until(() => S().game.robotsDoneAt != null, 20);
+    out.contest.robotsDone = S().game.robotsDoneAt;
+    // he gets all of it: it ends at once
+    S().game.d.forEach((v, k) => (k % 80) * 10 >= 400 && (S().game.d[k] = 0));
+    until(() => B.mopoff() && B.mopoff().closes, 5);
+    out.contest.result = B.mopoff().result;
+    B.mopoffTap("down", 20, 20);
+    tick();
     out.contest.endStep = S().step;
-    out.buzz = lines(3);
+    out.buzz = lines(2);
     // (round 7, r5 10:47, q: 130: no star card; the news follows the buzzer lines)
     for (let i = 0; i < 20; i++) (tick(), S().cu === "star" && (out.starCard = true));
     out.tagStar = B.tagStar();
@@ -205,13 +189,10 @@ g.check("44a: the switch to Mops is announced, with why", o.switch1.text === "Yo
 g.check("44a: the stick drives Mops; the goal is to mop; he hums", o.mop.step === "mop" && o.mop.playing === "mops" && o.mop.chip === W["chip-mop"] && o.mop.hum, o.mop);
 g.check("44a: walking over the patches cleans them (his head down as he walks), and then the robots come", o.mop.down && o.mop.after === "sides", o.mop);
 g.check("44b: three robots; the line painted; ROBOT SIDE. GOAT SIDE.", o.sides.line === W["robot-sides"] && o.sides.robots === 3, o.sides);
-g.check("44b: the contest's goal; still Mops", o.contest.chip === W["chip-mopoff"] && o.contest.playing === "mops", o.contest);
-g.check("44b: nobody walks over anything (a tap on the mailbox stops him at its edge)", o.contest.walkway === false, o.contest);
-g.check("44b: at 15 seconds the robots are done (FAST full, SPARKLE low), the boxes are down, DONE.", o.contest.at15.bars.fast[0] === 1 && o.contest.at15.bars.sparkle[0] <= 0.3 && o.contest.at15.boxes && o.contest.at15.done, o.contest.at15);
-g.check("44b: once, their wheels dirty his side", o.contest.wheels);
-g.check("44b (round 7, r5 10:24): his bucket stands by his side of the floor, and scrubbing shows soap swishes under his beard", o.contest.at15.bucket && o.contest.scrub, { at15: o.contest.at15, scrub: o.contest.scrub });
-g.check("44b: making all of his side sparkle ends it at once", o.contest.early && o.contest.endStep !== "mopoff", o.contest);
-g.check("44b: the buzzer lines, word for word, in order", JSON.stringify(o.buzz) === JSON.stringify([W["robot-time"], W["robot-goat"], W["robot-hq"]]), o.buzz);
+g.check("44b: the cutaway opens, waiting for a tap; still Mops", o.contest.phase === "ready" && o.contest.playing === "mops", o.contest);
+g.check("44a (round 7, r5 10:24): his bucket stands by his side of the floor, and scrubbing shows soap swishes under his beard", o.mop.bucket && o.scrub, { mop: o.mop, scrub: o.scrub });
+g.check("44b: the robots finish early; all of his side clean ends it at once (MOPS WINS!) and a tap goes back to the room", o.contest.robotsDone < 16 && o.contest.result.win && o.contest.endStep === "buzzer", o.contest);
+g.check("44b: the buzzer lines, word for word, in order (all of his side clean: no \"GOAT: STILL NOT DONE.\")", JSON.stringify(o.buzz) === JSON.stringify([W["robot-time"], W["robot-hq"]]), o.buzz);
 g.check("44b (round 7, r5 10:47, q: 130): no Star Ganitor card and no star on his tag", !o.starCard && !o.tagStar, { card: o.starCard, tag: o.tagStar });
 const newsWant = ["robot-enjoy", "robot-order", "robot-more", "robot-no-ganitor", "mops-who", "mops-isfred", "robot-is-fred", "mops-no-isfred", "robot-said", "mops-form", "mops-replace", "mops-sent", "mops-lied", "mops-right", "mops-tell"].map((k) => W[k]);
 g.check("44c, 44d (round 7, r5 10:49 and 10:54, q: 131): the robots' news, \"Must be Isfred. The manager.\" and the HE IS FRED mix-up, Mops's answer, then \"Squatch was right.\", word for word, in order", JSON.stringify(o.news) === JSON.stringify(newsWant), o.news);

@@ -89,7 +89,7 @@ check("#6 home early (P8c) the party is still on until Mops comes home; closing 
 const fake = new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => ({ width: 10 })), set: (o, k, v) => ((o[k] = v), true) });
 const d0 = dance.newDance(0);
 check("#45 the first routine pops up \"Dance!\"", words.drawDanceWords(fake, 375, 812, d0).pop === "Dance!");
-check("#45 the green button names the next speed: Faster!, Super fast!, Top speed!, and keeps Top speed!", [0, 1, 2, 3].map((l) => end.againWords(l)).join("|") === "Faster!|Super fast!|Top speed!|Top speed!");
+check("#45 the green button names the next speed: Faster!, Super fast!, Top speed!, then (2026-11-28, B1) Keep dancing", [0, 1, 2, 3].map((l) => end.againWords(l)).join("|") === "Faster!|Super fast!|Top speed!|Keep dancing");
 const d1 = dance.newDance(0);
 d1.t = 20;
 dance.danceAgain(d1);

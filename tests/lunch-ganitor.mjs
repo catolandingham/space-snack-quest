@@ -66,8 +66,11 @@ const ball = await page.evaluate(() => {
     n.sq.x = at.x;
     n.sq.y = at.y;
     tick(0.05);
-    const o = offer();
-    roll && ss.offerNow() && ss.offerNow().f();
+    // (rolled with the ball's own spot: since fix 33, 2026-11-28, these places are within a body width of the plant, so
+    // the button there is HIDE · plant; the ball rule is what this checks)
+    const b = beat.spots().find((q) => q.id === "lu-ball"),
+      o = roll && b ? b.verb + " · " + b.cap : offer();
+    roll && b && b.f();
     st().t = lookAt() + 0.05;
     st().seenBy = "";
     st().seenT = 0;
@@ -79,7 +82,9 @@ const ball = await page.evaluate(() => {
   ss.ch1JumpBeat(25);
   tick(0.3);
   out.startOffer = offer();
-  ss.offerNow() && ss.offerNow().f();
+  // (fixer 2 (j), Brian 2026-11-28 "A": with no cone near him the button is not ROLL · ball; the ball itself still works)
+  out.startNear = (ss.conesDrawn() || []).length;
+  (beat.spots().find((q) => q.id === "lu-ball") || { f() {} }).f();
   tick(0.1);
   ss.drawFrame();
   out.rolled = { pose: st().pose, sqPose: n.sqPose, ctrl: n.ctrl };
@@ -170,7 +175,7 @@ const ball = await page.evaluate(() => {
   out.counterOffers = (beat.spots() || []).map((s) => s.verb + " · " + s.cap);
   return out;
 });
-g.check("in the open in the hall, the button offers ROLL · ball; pressed, he rolls into a ball (no control lost)", ball.startOffer === "ROLL · ball" && ball.rolled.pose === "ball" && ball.rolled.sqPose === "ball" && ball.rolled.ctrl, ball);
+g.check("in the open in the hall, far from every cone, the button is not ROLL · ball (Brian 2026-11-28 \"A\", fixer 2 (j)); the ball rolls him up (no control lost)", ball.startOffer !== "ROLL · ball" && ball.rolled.pose === "ball" && ball.rolled.sqPose === "ball" && ball.rolled.ctrl, ball);
 g.check("a ball out in a guest's look, but more than 70 px from her, is not noticed in her whole look", ball.farOffer === "ROLL · ball" && !ball.far.alarm && ball.far.pose === "ball", ball.far);
 g.check("standing in that same spot, he is seen (the ball is what hid him)", ball.farStanding.alarm, ball.farStanding);
 g.check("a ball within 70 px of her, in her look, is noticed after 2 s (not before), and the one capture rule starts (FUR!)", !ball.nearEarly.alarm && ball.near.alarm && ball.near.shout === "shout", { early: ball.nearEarly, near: ball.near });

@@ -46,18 +46,10 @@ export function drawThoughtCloud(ctx, head, a, content, inside) {
     cy = Math.max(8 + h / 2, head.y - T.gapOverHead - h / 2);
   ctx.save();
   ctx.globalAlpha = a;
+  // one classic thought bubble: a smooth oval (round 9, fix 44, Brian 2026-11-28: the ring of puffs read "almost like
+  // gears"); it lies between the old puffs' dips and bulges, so the drawing's box still fits inside its inner oval
   ctx.beginPath();
-  for (let i = 0; i <= T.puffs; i++) {
-    const q = (i / T.puffs) * Math.PI * 2,
-      px = cx + Math.cos(q) * (w / 2 - T.dip),
-      py = cy + Math.sin(q) * (h / 2 - T.dip);
-    if (i === 0) ctx.moveTo(px, py);
-    else {
-      const m = ((i - 0.5) / T.puffs) * Math.PI * 2;
-      ctx.quadraticCurveTo(cx + Math.cos(m) * (w / 2 + T.bulge), cy + Math.sin(m) * (h / 2 + T.bulge), px, py);
-    }
-  }
-  ctx.closePath();
+  ctx.ellipse(cx, cy, w / 2 - T.dip / 2, h / 2 - T.dip / 2, 0, 0, Math.PI * 2);
   ctx.fillStyle = "#ffffff";
   ctx.fill();
   ctx.lineWidth = T.line;

@@ -36,13 +36,16 @@
  * and the tests can read it. Everything in the hall is drawn by party-draw.js on the locked picture (the view is
  * built in party-view.js); the capture rule's hooks are in party-capture.js.
  */
+import { REACH, bodyWidth } from "./act-spot.js";
+import { hallTugDrawn, hallStareTuft, hallDepthNow } from "./party-draw.js";
+import { keepApart } from "./room-model.js";
 import { partyLine } from "./party-lines.js";
 import { HALL, SPOTS, CAST, GLANCE, GLANCE_TIMES, HALL_PICTURE, HALL_SOLIDS, HALLWAY_LANE, DANCE_SPOT, HALL_SPEAKER, BANNER, HOME_ROOM, HALL_DOOR, HALL_DOOR_OPENING, inHallDoorway, SNACK_SPOT, FLYER, PYRAMID, BAND_AIM, P4_SWEEP, sweepAngle } from "./party-hall.js";
 export { HOME_ROOM };
 import { HOME_THINGS, HOME_SPOTS } from "./home-alone.js";
 import { GOAL_TARGETS } from "./goal-targets.js";
 import { coneFrom, towardStage, lookAt, coneSees, SEEN_TOO_LONG_SECONDS } from "./party-watch.js";
-import { startAlarm, tickAlarm, guardCones, ALARM } from "./party-alarm.js";
+import { startAlarm, tickAlarm, guardCones, alarmCatcher, ALARM } from "./party-alarm.js";
 import { tickVent, moveTufts, ventTufts } from "./party-vent.js";
 import { openFullScreen, closeFullScreen, fullScreenOpen } from "./fullscreen.js";
 import * as dress from "./dress-up.js";
@@ -60,6 +63,7 @@ import { furShows } from "./party-outfit.js";
 import { CUT, snackRecord } from "./party-snacks.js";
 import { lateState } from "./party-now.js";
 import { tickQuestions } from "./party-question.js";
+import { tickStare } from "./party-stare.js";
 import { footfall } from "./footfalls.js";
 import { bandOnStageForPhoto } from "./party-photo.js";
 import { OCT, chasing } from "./party-octopus.js";
@@ -266,13 +270,17 @@ export function createParty(bridge) {
       p.mode = "isfred";
       e.queue([
         say("official", "isfred-hello"),
+        say("official", "isfred-hello-2"),
         e.run(() => (P().glow = 1)),
         say("official", "isfred-helpers"),
+        say("official", "isfred-helpers-2"),
         // his worry, while the banner still glows; then the flyer in Isfred's hand glows (Brian 2026-11-25:
         // "Worry in the hall, shown at home")
         say("sq", "sq-robots-job", "whisper"),
         e.run(() => ((P().glow = 0), (P().flyerGlow = true))),
         say("sq", "sq-show-mops", "whisper"),
+        // (the flyer glows only while that line is on screen; Brian 2026-11-28, two kinds of light: "a soft white glow for things")
+        e.run(() => (P().flyerGlow = false)),
         say("official", "isfred-band"),
         e.run(() => {
           const q = P();
@@ -325,7 +333,7 @@ export function createParty(bridge) {
       // Walking in after the dress-up, or a restart just inside his door: the hall as P4 left it (lights down,
       // the band playing, Isfred at the bar, everyone where they danced), the song that was playing, his outfit.
       const was = P() || {};
-      const p = base("P6", { phase: "free" });
+      const p = base("P6", { phase: "free", mopsTalked: !!was.mopsTalked });
       // Opened straight from a link (?beat=party:P6, tests) there is no dress-up yet: he wears a whole outfit.
       Object.values(p.outfit).some(Boolean) || (p.outfit = { ...JUMP_OUTFIT });
       bandOn(p);
@@ -350,6 +358,8 @@ export function createParty(bridge) {
       freePlay.start(p, { song: was.song, done: was.done, snacks: was.snacks, shot: was.shot, danceLevel: was.danceLevel, dancePay: was.dancePay });
       p.lostPieces = (was.lostPieces || []).slice();
       p.fallen = (was.fallen || []).slice();
+      // (Mops's talk with the guard, once seen, stays short after a restart too: party-after-alarm.js)
+      p.mopsTalked = !!was.mopsTalked;
       p.band = false;
       sound.song(-1);
       startAlarm(p, { id: "backpack", x: SPOTS.alarmRun.x, y: SPOTS.alarmRun.y }, "where-dance");
@@ -416,7 +426,8 @@ export function createParty(bridge) {
       e.set("wardrobe", "closed");
       e.set("sqPose", "stand");
       opts.restart && (e.place("sq", HOME_ROOM.inside.x, HOME_ROOM.inside.y), e.face("sq", -1));
-      chip("");
+      // the closet glows: its goal (round 9, Brian 2026-11-28: "1 and 2, what you recommend")
+      chip("chip-dress");
       control(true);
     }
   }
@@ -535,8 +546,8 @@ export function createParty(bridge) {
     const e = E();
     control(false);
     e.walkOff();
-    // (the flyer is on the counter, to his right)
-    e.face("sq", 1);
+    // (he faces the flyer on the counter, from whichever side he reached it: fixer 2 (i))
+    e.face("sq", e.pos("sq").x <= FLYER.x ? 1 : -1);
     P().grab = 0;
     sound.one("fwip");
     e.queue([
@@ -634,9 +645,10 @@ export function createParty(bridge) {
     p.dress = null;
     closeFullScreen();
     e.set("wardrobe", "closed");
-    e.place("sq", HOME_ROOM.inFront.x, HOME_ROOM.inFront.y);
+    // he stays at the closet (Brian, 2026-11-28: it "forces you back to the center of the room")
     e.face("sq", 1);
     p.phase = "out";
+    chip("");
     control(true);
   }
   function walkToParty() {
@@ -748,6 +760,8 @@ export function createParty(bridge) {
       const cur = e.current(),
         paused = !!cur && ["bub", "card", "panel", "wait"].includes(cur.k);
       inHallNow && (p.scene === "P6" || p.scene === "P7") && freePlay.tick(p, dt, s, free, paused);
+      // nobody stands inside anybody (round 9, the play check of 2026-11-28: Squatch in a guest's feet twice in day 1)
+      inHallNow && free && p.pose === "stand" && !p.dance && standClear();
       // his own door takes him home early (party-home-early.js)
       if (inHallNow && p.scene === "P6" && !p.alarm && !paused && homeEarly.hallTick(p, s, free)) return;
       paused || endings.tick(p, dt, s, free);
@@ -762,6 +776,8 @@ export function createParty(bridge) {
     p.scene === "P2" && !p.alarm && glancePhase(p).phase === "warn" && (showing.glance = glancePhase(p).k);
     p.oct && p.oct.mode === "snacks" && p.oct.qT > 0 && (showing["octopus-guest"] = p.oct.qT / OCT.notice);
     tickQuestions(p, dt, showing);
+    // the stare's step 2 in costume (party-stare.js): the first time ever, the zoom-in card teaches it
+    tickStare(p, dt) && teachStare(p);
     // (the game waits behind the "more to find" card)
     if (p.alarm && !p.card) {
       tickAlarm(p, dt, capture.api());
@@ -770,6 +786,18 @@ export function createParty(bridge) {
       // (P4: only with the flyer in his paw; without it his doorway does nothing and the chip still says to grab it)
     } else if (((p.scene === "P4" && p.flyer === "paw") || p.scene === "P7") && free && inHallNow && p.pose === "stand" && inHallDoorway(s)) walkHome();
     if (p.scene === "P5" && p.phase === "out" && free && Math.hypot(s.x - HOME_ROOM.doorSpot.x, s.y - HOME_ROOM.doorSpot.y) < 40) walkToParty();
+  }
+  // The stare's teach card, once a play-through (Brian 2026-11-28, Snack Quest Chat: "they're getting suspicious, get
+  // out of their sight ... you can shorten that"): dark but a spotlight on the guest and his growing "?" (the
+  // suspicion, not the fur).
+  function teachStare(p) {
+    const e = E(),
+      taught = e.get("taught") || new Set(),
+      w = personAt(p, p.seenBy),
+      adult = e.hallSizes().adult;
+    if (taught.has("party-stare") || !w) return;
+    (taught.add("party-stare"), e.set("taught", taught));
+    e.queue([{ k: "card", id: "focus", text: partyLine("teach-stare"), teach: "party-stare", x: w.x, y: w.y - adult * 0.75, r: adult * 0.9 }]);
   }
   function raise(p) {
     const e = E();
@@ -811,7 +839,10 @@ export function createParty(bridge) {
     // there); GRAB · flyer is offered only within reach of it. With the flyer in his paw, his door is the goal.
     if (p.scene === "P4" && room === "hall" && !p.alarm) {
       const [verb, cap] = partyLine("button-grab-flyer").split(" · ");
-      if (p.flyer === "stage" && p.grab == null) out.push({ id: "grab-flyer", verb, cap, who: "sq", x: FLYER.reach.x, y: FLYER.reach.y, r: FLYER.reach.r, thing: FLYER.box, f: grabFlyer });
+      // (fixer 2 (i), 2026-11-28: in reach from every side of the flyer, one body width round it (act-spot.js's reach), not
+      // only a 30 px circle on its left; x, y stay where a tap walks him)
+      const reachD = REACH.bodies * bodyWidth(E().hallSizes().squatch);
+      if (p.flyer === "stage" && p.grab == null) out.push({ id: "grab-flyer", verb, cap, who: "sq", x: FLYER.reach.x, y: FLYER.reach.y, r: FLYER.reach.r, box: { x0: FLYER.box.x0 - reachD, x1: FLYER.box.x1 + reachD, y0: FLYER.box.y0 - reachD, y1: FLYER.box.y1 + reachD }, thing: FLYER.box, f: grabFlyer });
       p.flyer === "paw" && out.push(doorBox("go-home", HALL_DOOR_OPENING));
     }
     // P4 at home with the flyer: SAVE · flyer at his bed (it glows: the goal outline)
@@ -860,6 +891,21 @@ export function createParty(bridge) {
     return "";
   }
 
+  /**
+   * Squatch's feet inside someone's (a guest walked into him, or the conga towed him through one): out beside that
+   * person, straight away from his feet (room-model.js keepApart), unless that is inside a thing; then he stays.
+   */
+  function standClear() {
+    const e = E(),
+      at = e.pos("sq"),
+      all = solids(),
+      inside = (b, q) => q.x > b.x0 && q.x < b.x1 && q.y > b.y0 && q.y < b.y1,
+      b = all.find((q) => q.person && inside(q, at));
+    if (!b) return;
+    const to = { x: at.x, y: at.y };
+    keepApart(to, { x: (b.x0 + b.x1) / 2, y: b.y0 + 14 });
+    all.some((q) => inside(q, to)) || e.place("sq", to.x, to.y);
+  }
   /** The people and things feet cannot walk through in the hall. */
   function solids() {
     const p = live();
@@ -877,7 +923,7 @@ export function createParty(bridge) {
 
   // ---------- the pieces ----------
   const helpers = { E, P, sq, say, chip, control, startScene, picture, homeRoom: HOME_ROOM, homeThings: HOME_THINGS, pace: PACE, firstAlarm, homeDoor: HOME_DOOR, sound, afterAlarm: () => afterAlarm, flyerHome: () => flyerHome(), cleanup: () => cleanup, askTruth: () => askTruth() };
-  const capture = createCapture(helpers);
+  const capture = createCapture({ ...helpers, resume: (p) => freePlay.resume(p) });
   const freePlay = createFreePlay({
     ...helpers,
     cones,
@@ -978,6 +1024,17 @@ export function createParty(bridge) {
     active() {
       return !!live();
     },
+    /** The boxes a bubble keeps clear of (bridge.js bubbleThingsNow): the Guardians thought while it shows. */
+    bubbleThings() {
+      const g = E().room() === "closet" ? views.guardThought() : null,
+        p = live();
+      // (fixer 2 (b): at closing time the station's goodnight covered the ROBOT VISITORS banner's edge and his hat)
+      return [...(g ? [g.box] : []), ...(p && /^P8/.test(p.scene) && E().room() === "hall" ? [BANNER] : [])];
+    },
+    /** Whoever caught him, for the catch moment before the LOCKUP card (catch-moment.js, Brian 2026-11-28). */
+    catcher() {
+      return live() ? alarmCatcher(live().alarm, E().room(), E().pos("sq"), E().room() === "closet" ? views.homeGuardHeight() : 0) : null;
+    },
     /**
      * The older program's music cue while the party is on (music-picks.js): "sneak" for P2's sneak to the plant (no
      * band yet; in P4 the band plays, and its song wins), "home" for the talk at home after the party (P8a to P8c, no
@@ -1009,6 +1066,10 @@ export function createParty(bridge) {
     roomPicture() {
       return live() && E().room() === "hall" ? picture : null;
     },
+    /** Tests (bed-out.mjs): the come-out from under the bed after the hall has calmed (party-capture.js). */
+    comeOutFromBed() {
+      return !!live() && (capture.calmFromHome(), true);
+    },
     /** True while this beat draws the room on screen (the hall). */
     ownsRoom() {
       return !!live() && E().room() === "hall";
@@ -1017,7 +1078,7 @@ export function createParty(bridge) {
     now() {
       const p = live();
       if (!p) return null;
-      const out = { isfred: { x: Math.round(p.isfred.x), y: Math.round(p.isfred.y), walking: !!p.isfred.walking, bend: p.isfred.bend || 0 }, flyerGlow: !!p.flyerGlow, bannerGlow: p.glow || 0, bandState: p.bandOff ? "off" : p.bandAt && p.bandAt.some((b) => b.walk) ? "walking" : "on", bandPlaying: !!p.band, bandAt: p.bandAt ? p.bandAt.map((b) => ({ x: Math.round(b.x), y: Math.round(b.y) })) : null, grab: p.grab == null ? null : p.grab, put: p.put == null ? null : p.put, scene: p.scene, phase: p.phase, pose: p.pose, alarm: p.alarm ? p.alarm.phase : "", seenBy: seenByNow(p), glance: p.scene === "P2" ? glancePhase(p).phase : "", outfit: { ...p.outfit }, flyer: p.flyer, tufts: ventTufts(p), eyes: p.pose === "hidden" ? eyesAt(p, 0) : null, lost: !!p.lost, sound: sound.debug() };
+      const out = { isfred: { x: Math.round(p.isfred.x), y: Math.round(p.isfred.y), walking: !!p.isfred.walking, bend: p.isfred.bend || 0 }, flyerGlow: !!p.flyerGlow, bannerGlow: p.glow || 0, bandState: p.bandOff ? "off" : p.bandAt && p.bandAt.some((b) => b.walk) ? "walking" : "on", bandPlaying: !!p.band, bandAt: p.bandAt ? p.bandAt.map((b) => ({ x: Math.round(b.x), y: Math.round(b.y) })) : null, grab: p.grab == null ? null : p.grab, put: p.put == null ? null : p.put, scene: p.scene, phase: p.phase, pose: p.pose, alarm: p.alarm ? p.alarm.phase : "", seenBy: seenByNow(p), glance: p.scene === "P2" ? glancePhase(p).phase : "", outfit: { ...p.outfit }, flyer: p.flyer, tufts: ventTufts(p), tug: hallTugDrawn(), stareTuft: hallStareTuft(), hallDepth: hallDepthNow(), eyes: p.pose === "hidden" ? eyesAt(p, 0) : null, lost: !!p.lost, sound: sound.debug() };
       const cl = p.clean || p.truthPick ? { clean: cleanup.state(p), truthPick: p.truthPick || "", truthOpen: !!p.truth, holdUp: p.holdUp ? p.holdUp.kind : "", keptPhoto: p.keptPhoto || "", player: E().player() } : {};
       return late(p) ? { ...out, ...lateState(p, { scale: E().hallSizes().squatch, guardTall: views.homeGuardHeight() }), ...cl } : out;
     },

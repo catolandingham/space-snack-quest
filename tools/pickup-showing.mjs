@@ -115,6 +115,7 @@ const st = () =>
       cur: c ? c.k : "",
       id: c ? c.id || "" : "",
       text: c && c.b ? c.b.text : c && c.text ? c.text : "",
+      auto: !!(c && c.auto),
       ctrl: !!n.ctrl,
       room: n.room,
       x: n.sq.x,
@@ -153,6 +154,7 @@ const still = async (name) => STILLS && (await page.screenshot({ path: join(STIL
 const read = async (s, name) => {
   if (!["bub", "card", "cutaway"].includes(s.cur)) return;
   name && (await still(name));
+  if (s.auto) return void (await sleep(400));
   await sleep(Math.min(3200, 1300 + s.text.length * 25));
   await press();
   await sleep(300);
@@ -191,7 +193,7 @@ if (which === "pickup") {
   let lastStep = "",
     tapAt = 0,
     sneak = "";
-  const spots = () => page.evaluate(() => window.__ss.spotsNow().map((q) => ({ id: q.id, verb: q.verb || "", cap: q.cap || "", who: q.who, x: q.x, y: q.y, extra: !!q.extra })));
+  const spots = () => page.evaluate(() => window.__ss.spotsNow().map((q) => ({ id: q.id, verb: q.verb || "", cap: q.cap || "", who: q.who, x: q.x, y: q.y, r: q.r || 20, extra: !!q.extra, thing: q.thing ? { x: (q.thing.x0 + q.thing.x1) / 2, y: (q.thing.y0 + q.thing.y1) / 2 } : null })));
   const end = Date.now() + 20 * 60000;
   for (;;) {
     if (Date.now() > end) await fail("ran out of time");
@@ -230,14 +232,18 @@ if (which === "pickup") {
     }
     if (Date.now() - (globalThis.__lastLog || 0) > 8000) ((globalThis.__lastLog = Date.now()), log("at " + JSON.stringify({ step: es.step, room: s.room, x: Math.round(s.x), y: Math.round(s.y), mo: [Math.round(s.mo.x), Math.round(s.mo.y)], sp: sp.id, to: [Math.round(sp.x), Math.round(sp.y)], act: s.act })));
     const here = sp.who === "mo" ? s.mo : { x: s.x, y: s.y };
-    const close = Math.hypot(here.x - sp.x, here.y - sp.y) < 12;
+    // The button still works. A tap on the yellow thing walks him there, and the next tap acts (the vent room's
+    // horns and jacket, the dress-up, and the pickup morning's spots, which a fixer may still be changing).
     if (sp.verb && s.act === sp.verb + " · " + sp.cap) {
       await sleep(600);
       await press();
       await sleep(500);
       continue;
     }
-    if (!close && Date.now() - tapAt > 700) ((tapAt = Date.now()), await at(sp.x, sp.y));
+    const aim = sp.verb && sp.thing ? sp.thing : { x: sp.x, y: sp.y };
+    const arrived = !sp.verb && Math.hypot(here.x - sp.x, here.y - sp.y) < Math.max(16, sp.r || 20);
+    if (sp.verb && Date.now() - tapAt > 700) ((tapAt = Date.now()), await at(aim.x, aim.y));
+    else if (!arrived && Date.now() - tapAt > 700) ((tapAt = Date.now()), await at(sp.x, sp.y));
     await sleep(120);
   }
   await sleep(2500);

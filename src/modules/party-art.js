@@ -8,7 +8,9 @@
  * grown-up: head about a fifth of the height). The six approved guests themselves are pictures (guests.js).
  * Words come only from party-lines.js.
  */
+import { catchReachAt } from "./catch-reach.js";
 import { highlightLine, highlightBox } from "./outline.js";
+import { drawNamedGlow } from "./named-glow.js";
 import { questionLook } from "./party-question.js";
 import { partyLine } from "./party-lines.js";
 import { drawShirt, drawShirtSleeves } from "./party-shirt-art.js";
@@ -54,9 +56,12 @@ export function words(ctx, text, x, y, size, color, align = "center", weight = 9
  * the extras: { skin, shirt, pants, shoes, hair, cap, apron, badge, crocs, croc (a crocodile head), instrument,
  * armUp (0 to 1, one arm raised: dancing or pulling), lean (radians: his upper body leans forward from the hips),
  * headTurn (-1 to 1: his eyes, mouth and cap peak turn back or forward), torch (he holds a flashlight at his chest,
- * pointing the way he faces: TORCH) }.
+ * pointing the way he faces: TORCH), reach ({ a, len }: his far arm reaching out, a radians from hanging) }.
  */
 export function drawPerson(ctx, x, y, h, look, f = 1, t = 0) {
+  // (the catch moment: the catching guard's own far arm reaches to Squatch's shoulder, catch-reach.js)
+  const caught = look && look.torch && !look.reach ? catchReachAt(x, y) : null;
+  caught && (look = { ...look, reach: caught });
   const k = h / 100,
     lw = Math.max(1, h * 0.022),
     bob = Math.sin(t * 2 + x * 0.01) * h * 0.012;
@@ -99,8 +104,18 @@ export function drawPerson(ctx, x, y, h, look, f = 1, t = 0) {
   if (lean) (ctx.translate(0, -34), ctx.rotate(lean), ctx.translate(0, 34));
   // arms (behind the body), body
   const up = look.armUp || 0;
-  rr(ctx, -21, -70, 7, 30, 3, look.sleeve || look.shirt, ow);
-  oval(ctx, -17.5, -38, 3.6, 3.6, look.skin, ow);
+  if (look.reach) {
+    // his far arm reaching out (the catch moment's hand on Squatch's shoulder): `a` radians from hanging, `len` long
+    ctx.save();
+    ctx.translate(-17.5, -68);
+    ctx.rotate(look.reach.a);
+    rr(ctx, -3.5, -2, 7, look.reach.len, 3, look.sleeve || look.shirt, ow);
+    oval(ctx, 0, look.reach.len, 3.6, 3.6, look.skin, ow);
+    ctx.restore();
+  } else {
+    rr(ctx, -21, -70, 7, 30, 3, look.sleeve || look.shirt, ow);
+    oval(ctx, -17.5, -38, 3.6, 3.6, look.skin, ow);
+  }
   if (!look.torch) {
     ctx.save();
     ctx.translate(17.5, -68);
@@ -204,8 +219,9 @@ export function drawPerson(ctx, x, y, h, look, f = 1, t = 0) {
       line(ctx, [4, hy - hr, 5, hy - hr - 8], INK, ow);
     }
     // his face: turned with `headTurn` (the eyes, the mouth, the cap's peak and its badge slide the way he looks)
-    oval(ctx, -4 + turn, hy + 1, 1.8, 1.8, INK);
-    oval(ctx, 4 + turn, hy + 1, 1.8, 1.8, INK);
+    // (`squint`: staring at Squatch, party-stare.js, Brian 2026-11-28: slanted lids in place of round eyes)
+    for (const ex of [-4, 4])
+      look.squint ? line(ctx, [ex + turn - 2.6, hy + 1 - 0.8 * Math.sign(ex), ex + turn + 2.6, hy + 1 + 0.8 * Math.sign(ex)], INK, 1.6) : oval(ctx, ex + turn, hy + 1, 1.8, 1.8, INK);
     ctx.beginPath();
     ctx.arc(turn * 0.7, hy + 4, 3.5, 0.3, Math.PI - 0.3);
     ctx.lineWidth = ow * 0.8;
@@ -228,7 +244,8 @@ export const TORCH = Object.freeze({ x: 15, y: -52 });
 // The new cast's looks (party plan V3 and V4).
 export const LOOKS = Object.freeze({
   bartender: { skin: "#e7b48f", shirt: "#e5533d", pants: "#3a3f52", hair: "#4a3020", bun: true, apron: true },
-  guard: { skin: "#c98b62", shirt: "#2f5fb3", pants: "#24407a", cap: "#1d3770", badge: true },
+  // (torch: every guard carries his lit flashlight, always; Brian 2026-11-28, #41: "they're always carrying their flashlights")
+  guard: { skin: "#c98b62", shirt: "#2f5fb3", pants: "#24407a", cap: "#1d3770", badge: true, torch: true },
   // The Croc Boys: look B, crocodiles in Crocs (Brian 2026-11-24, docs/approved-art/party/).
   band: [
     { croc: true, skin: "#3fae4a", shirt: "#ffcf33", pants: "#2b2f3c", crocs: true, instrument: "guitar" },
@@ -309,8 +326,8 @@ export function drawBanner(ctx, box, glow, t = 0) {
   ctx.strokeStyle = INK;
   ctx.stroke();
   ctx.restore();
-  // while a line names it: the one highlight round it (outline.js), no glow (Brian 2026-11-26)
-  glow > 0 && highlightBox(ctx, { x0, y0, x1, y1: y1 + sag }, t, 6);
+  // while a line names it: the soft white glow (named-glow.js; yellow is only where to act; Brian 2026-11-28, two kinds of light: "a soft white glow for things")
+  glow > 0 && drawNamedGlow(ctx, { x0, y0, x1, y1: y1 + sag }, t, 6);
   const mid = y0 + (y1 - y0) * 0.33,
     low = y0 + (y1 - y0) * 0.72;
   rr(ctx, x0 + 34, low - 12, w - 68, 24, 4, "#fffdf8");
@@ -375,26 +392,7 @@ export function drawFlyer(ctx, x, y, s, rot) {
   ctx.restore();
 }
 
-// ---------- the vent (V9) ----------
-/** Soft swirls always turning slowly inward over the locked picture's own swirls. */
-export function drawVentSwirl(ctx, vent, t) {
-  ctx.save();
-  ctx.lineCap = "round";
-  for (let arm = 0; arm < 4; arm++) {
-    for (let i = 0; i < 6; i++) {
-      // Each dash moves from the outside toward the grille, then starts again.
-      const k = 1 - ((t * 0.35 + i / 6) % 1),
-        a0 = arm * (TAU / 4) + k * 2.2 + t * 0.2,
-        r = 18 + k * 80;
-      ctx.beginPath();
-      ctx.ellipse(vent.x, vent.y, r, r * 0.55, 0, a0, a0 + 0.35);
-      ctx.lineWidth = 2.5;
-      ctx.strokeStyle = `rgba(90,160,230,${0.15 + 0.5 * (1 - k)})`;
-      ctx.stroke();
-    }
-  }
-  ctx.restore();
-}
+// ---------- the vent (V9): its pull is drawn by vent-pull.js ----------
 /** A tuft of brown fur (Squatch's), `s` across. */
 export function drawTuft(ctx, x, y, s, rot) {
   ctx.save();
@@ -739,7 +737,17 @@ export function drawOutfit(ctx, x, y, scale, outfit, f = 1, opts = {}) {
       p = PIECES.find((q) => q.id === id),
       h = s.w * (p ? p.h : 0.5);
     // (`hatTip`: the piece on his head tipped over, radians; the octopus's first hug knocks it askew)
-    drawPiece(ctx, id, s.x, s.sit ? s.y - h / 2 + 3 : s.y, s.w, spot === "head" ? (opts && opts.hatTip) || 0 : 0, spot === "body");
+    const tip = spot === "head" ? (opts && opts.hatTip) || 0 : 0,
+      tg = opts && opts.tug && opts.tug.spot === spot ? opts.tug : null;
+    if (tg) {
+      // the vent tugs this piece: it lifts off him, leans toward the grille's side and flutters (party-vent.js ventTug)
+      const fl = Math.sin(tg.t * 34) * tg.k,
+        hx = tg.ux * (f < 0 ? -1 : 1) < 0 ? -1 : 1;
+      ctx.save();
+      ctx.translate(hx * 8 * tg.k + fl * 1.5, -2 * tg.k - Math.abs(fl) * 1.5);
+      drawPiece(ctx, id, s.x, s.sit ? s.y - h / 2 + 3 : s.y, s.w, tip + hx * 0.45 * tg.k + fl * 0.22, spot === "body");
+      ctx.restore();
+    } else drawPiece(ctx, id, s.x, s.sit ? s.y - h / 2 + 3 : s.y, s.w, tip, spot === "body");
   }
   const o = opts || {};
   outfit && outfit.body === "shirt" && drawShirtSleeves(ctx, o.arms || null, Math.max(1, BODY_SPOTS.body.w * 0.045), o);

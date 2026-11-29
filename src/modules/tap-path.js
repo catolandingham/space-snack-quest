@@ -13,6 +13,8 @@ Mops when the walker is Squatch: walkSolids in 00-core.js).
 // as they are inside it, so a small margin is enough to keep the walk from scraping along an edge.
 const CELL = 10;
 const MARGIN = 6;
+// How far into a thing's floor a tap must land to count as on the thing itself (game pixels).
+const BACK_EDGE = 16;
 
 export function findPath(from, to, bounds, solids) {
   const near = (x, y, m) => solids.some((q) => x > q.x0 - m && x < q.x1 + m && y > q.y0 - m && y < q.y1 + m);
@@ -26,6 +28,17 @@ export function findPath(from, to, bounds, solids) {
     }
     return true;
   };
+  // A tap on a thing's floor (inside its box) stops in front of it, on the floor below its front edge, when that is free:
+  // the nearest free floor could be behind it (round 9 play check, 2026-11-28: a tap on the office desk sent him behind
+  // the desk, hidden by the monitor).
+  // (only when the nearest way off it would be its back edge; a tap nearer its front or a side keeps the nearest floor,
+  // so walking up to the home closet still ends at the closet)
+  const onThing = solids.find((q) => !q.person && to.x > q.x0 && to.x < q.x1 && to.y > q.y0 && to.y < q.y1);
+  // (and a tap right at its back edge, within BACK_EDGE, means the floor behind it: the home closet behind the bed)
+  if (onThing && to.y - onThing.y0 > BACK_EDGE && to.y - onThing.y0 < Math.min(onThing.y1 - to.y, to.x - onThing.x0, onThing.x1 - to.x)) {
+    const front = { x: to.x, y: onThing.y1 + MARGIN + 2 };
+    front.y <= bounds.y1 && !blocked(front.x, front.y) && (to = front);
+  }
   const goalFree = !blocked(to.x, to.y);
   if (goalFree && clear(from.x, from.y, to.x, to.y)) return [{ x: to.x, y: to.y }];
 

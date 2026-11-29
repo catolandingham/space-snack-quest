@@ -18,7 +18,9 @@
  *       with the shirt to tap, "That's MY shirt.", then the big furry feet, a heart that pops, "Weee...?!",
  *       "Squatch."); otherwise his top hat where it fell, if it did (PICK UP · hat: "That's MY hat.", the heart, the
  *       gasp, "Squatch."); otherwise a big tuft caught in Squatch's own doorway (PICK UP · fur). The hall all clean:
- *       a "Spotless!" badge (no points).
+ *       a "Spotless!" badge, and (round 9, fix 26, Brian 2026-11-28: "If you clean all of it, you get points.") a
+ *       one-time bonus: "+N" flies from the badge up to the star count and is added as it lands. The needed part is
+ *       only the fur; after it his doorway is outlined and the rest of the mess stays, so leaving early pays nothing.
  *   Then "Mops: go home" and his doorway: he walks in, the card says "You are SQUATCH now.", and the talk at home with
  *   truth or fib (party-talk.js, party-truth.js).
  * Words come only from party-lines.js. Drawing: party-cleanup-art.js and party-view.js. Every number in CLEAN is a
@@ -35,7 +37,8 @@ import { cutawaySteps } from "./cutaway.js";
 // a patch comes clean; `full`: how many patches fill the beard; `tuftReach`: how near the beard a tuft is mopped;
 // `fur`: seconds after his first wring before the first tuft shows; `slide`: the vent taking the first tuft;
 // `heart`: the heart that rises and pops; `walk`: scripted walks; `spark`: a sparkle's life.
-export const CLEAN = Object.freeze({ cell: 30, x0: 45, x1: 800, y0: 300, y1: 610, reach: 34, full: 40, tuftReach: 40, fur: 1.5, slide: 1.4, heart: 1.1, walk: 170, spark: 0.6, badge: 2.6 });
+export const CLEAN = Object.freeze({ cell: 30, x0: 45, x1: 800, y0: 300, y1: 610, reach: 34, full: 40, tuftReach: 40, fur: 1.5, slide: 1.4, heart: 1.1, walk: 170, spark: 0.6, badge: 2.6, bonus: 20, fly: 1 });
+// (`bonus`: the stars for a spotless hall, once; `fly`: the "+N" flight to the count. PLACEHOLDERS for Brian, fix 26.)
 // Where the beard's tip is from his feet as the hall draws him (his beard hangs in front of his chest, game px at the
 // hall's Mops size): `dx` ahead of him, `dy` down.
 export const BEARD_TIP = Object.freeze({ dx: 36, dy: 0 });
@@ -220,6 +223,8 @@ export function createCleanup(h) {
     c.last && (c.walk += Math.hypot(m.x - c.last.x, m.y - c.last.y));
     c.last = { x: m.x, y: m.y };
     c.sinceWring += dt;
+    // (the bonus lands on the count even while a line is up)
+    c.bonusAt != null && e.time() - c.bonusAt >= CLEAN.fly && (e.addStars(CLEAN.bonus), (c.bonusAt = null), (c.bonusPaid = CLEAN.bonus), h.sound.one("pop"));
     if (!free || c.close || c.done) return;
     const tip = beardTip(m);
     // the beard cleans while it has room: floor patches, then the spills (a pass is one way over), the snacks
@@ -243,8 +248,13 @@ export function createCleanup(h) {
     c.wrung >= 1 && c.ti < 0 && c.sinceWring >= CLEAN.fur && startFur(p);
     const tf = c.ti >= 1 ? c.trail[c.ti] : null;
     if (tf && tf.state === "show" && near(tf, tip, CLEAN.tuftReach)) mopTuft(p, c.ti);
-    // Spotless! once (no points)
-    if (c.spotlessAt == null && spotless(c)) ((c.spotlessAt = e.time()), h.sound.one("tada"));
+    // Spotless! once, and its bonus once (fix 26): the "+N" flies to the count and is added as it lands
+    if (c.spotlessAt == null && spotless(c)) {
+      c.spotlessAt = e.time();
+      h.sound.one("tada");
+      const done = p.done || (p.done = {});
+      done.spotless || ((done.spotless = true), (c.bonusAt = e.time()));
+    }
     // his doorway takes him home once he has found it
     c.found && inHallDoorway(m) && goHome(p);
   }
@@ -393,6 +403,8 @@ export function createCleanup(h) {
       R = h.homeRoom,
       c = p.clean;
     c.done = true;
+    // (a bonus still in the air lands now: fix 26)
+    c.bonusAt != null && (e.addStars(CLEAN.bonus), (c.bonusAt = null), (c.bonusPaid = CLEAN.bonus));
     h.control(false);
     h.chip("");
     h.sound.hum(0);
@@ -481,6 +493,8 @@ export function createCleanup(h) {
       targets: c.close ? polaroidTargets(E().hallSizes().squatch) : null,
       found: !!c.found,
       spotless: c.spotlessAt != null,
+      bonusFlying: c.bonusAt != null,
+      bonusPaid: c.bonusPaid || 0,
       lit: litBox(p),
       mops: { x: Math.round(m.x), y: Math.round(m.y), f: m.f },
       tip: beardTip(m),

@@ -3,7 +3,9 @@
  * hall-room-empty-v2.png, 1280 x 830, unchanged), and where everyone stands (party plan, "The cast"). Game
  * positions (960 x 640): x is picture x times 0.75, y is picture y times 640 / 830. Nothing else types these numbers.
  */
-export const HALL_PICTURE = "docs/locked-rooms/hall-room-empty-v2.png";
+import { hallV3On, HALL_V3_PICTURE, HALL_V2_PICTURE } from "./hall-v3.js";
+// (round 9, fix 37: the v3 proposal without the speaker's waves, only with its switch on: hall-v3.js)
+export const HALL_PICTURE = hallV3On() ? HALL_V3_PICTURE : HALL_V2_PICTURE;
 const PX = 960 / 1280,
   PY = 640 / 830;
 const fromPicture = (x0, y0, x1, y1) => Object.freeze({ x0: x0 * PX, y0: y0 * PY, x1: x1 * PX, y1: y1 * PY });
@@ -132,6 +134,17 @@ export const HALL_SOLIDS = Object.freeze([
   Object.freeze({ x0: 772, x1: 800, y0: 438, y1: 458 }),
   Object.freeze({ x0: 72, x1: 136, y0: 330, y1: 372, plant: true }),
   Object.freeze({ x0: 412, x1: 476, y0: 520, y1: 552, plant: true }),
+]);
+/**
+ * The snack bar's counter itself (hall v2: its top 1085 to 1145 picture pixels wide, the service aisle behind it 1145
+ * to 1235, closed at the bottom by the counter's end), without the strip of floor above it to the hallway doorway:
+ * the counter, its end, and the wall past the aisle. HALL_SOLIDS' bar box covers all of it and the strip; the walkers
+ * that do use the strip (the guards and the alarm's witness, the lunch) keep out of these.
+ */
+export const HALL_COUNTER = Object.freeze([
+  Object.freeze({ x0: 806, x1: 862, y0: 350, y1: 606, id: "counter" }),
+  Object.freeze({ x0: 806, x1: 960, y0: 548, y1: 606, id: "counter-end" }),
+  Object.freeze({ x0: 924, x1: 960, y0: 350, y1: 606, id: "aisle-wall" }),
 ]);
 // Where the camera points: the middle of the stage; once the band plays (Isfred has left the stage), the Croc Boys.
 export const CAMERA_AIM = Object.freeze({ x: 420, y: 280 });
@@ -273,4 +286,13 @@ export function stepClear(o, x, y, speed, dt, s, clear, above = false) {
   o.x = ox + mx;
   o.y = oy + my;
   return false;
+}
+
+/**
+ * Fix 16 (round 9, Brian 2026-11-28: "I'm okay with yellow outlines during party."): after the dance and the group
+ * photo, while the snack bar is still to do, the bar is where he goes next: it gets the yellow goal outline
+ * (party-view.js) and the goal chip (party-free.js). Not while a snack close-up, an alarm or closing time is on.
+ */
+export function barIsNext(p) {
+  return !!(p && p.scene === "P6" && !p.closing && !p.alarm && !p.snack && p.done && p.done.dance && p.done.photo && !p.done.snacks);
 }

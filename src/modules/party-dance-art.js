@@ -40,7 +40,7 @@ function cross(ctx, x, y, r, color, lw) {
   line(ctx, [x + r, y - r, x - r, y + r], color, lw);
 }
 // A number of stars won, drawn where it happened: "+5" and a star, gold with a dark edge so it reads on anything.
-function plus(ctx, x, y, n, size, alpha) {
+export function plus(ctx, x, y, n, size, alpha) {
   ctx.save();
   ctx.globalAlpha = clamp(alpha);
   ctx.font = `900 ${size}px system-ui, -apple-system, sans-serif`;
@@ -194,12 +194,8 @@ export function drawDanceCloseUp(ctx, w, h, guestArt, outfit, t, d, song = 0) {
   // what just happened, where it happened
   for (const f of d.fx || []) {
     const k = clamp(f.t / 1.1);
-    if (f.kind === "bonus") {
-      if (f.t < 0) continue;
-      const top = onScreen({ ...at, rot: 0 }, 0, -66);
-      plus(ctx, top.x, top.y - hop - k * sc * 5, f.stars, Math.max(40, sc * 7), 1.6 - k * 1.6);
-      continue;
-    }
+    // (the bonus's "+30" and each spot's "+5" fly up to the star count: party-dance-stars.js)
+    if (f.kind === "bonus") continue;
     // (where the spot is on him standing straight: he may be mid-stumble or mid-cheer by now)
     const p = spotStanding(w, h, f.spot);
     if (f.kind === "hit") {
@@ -208,7 +204,6 @@ export function drawDanceCloseUp(ctx, w, h, guestArt, outfit, t, d, song = 0) {
       ctx.lineWidth = Math.max(3, p.r * 0.2 * (1 - k));
       ctx.strokeStyle = `rgba(255,207,51,${1 - k})`;
       ctx.stroke();
-      f.stars > 0 && plus(ctx, p.x, p.y - p.r * 1.3 - k * p.r * 1.6, f.stars, Math.max(28, p.r * 1.05), 1.5 - k * 1.5);
     } else {
       // a miss: the spot goes grey, with a cross
       ctx.save();

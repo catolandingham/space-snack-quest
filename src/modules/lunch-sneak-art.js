@@ -5,6 +5,7 @@
  * Mops's wet streaks, look cone and hearts in the hallway. The lunch bag is the home morning's (home-morning-art.js), the snack cake is the party's snack
  * (party-snacks-art.js).
  */
+import { clipToRoomFrame } from "./room-frame.js";
 import { firstSightHearts } from "./mops-hearts.js";
 import { drawMopsHeart } from "./heart-art.js";
 import { drawSnack } from "./party-snacks-art.js";
@@ -158,6 +159,7 @@ export function drawWetStreaks(ctx, wet, avoid = []) {
  */
 export function drawLookCone(ctx, ox, oy, a, half, len) {
   ctx.save();
+  clipToRoomFrame(ctx); // (stops at the room's wall, R9)
   ctx.beginPath();
   ctx.moveTo(ox, oy);
   ctx.arc(ox, oy, len, a - half, a + half);

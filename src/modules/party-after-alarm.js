@@ -5,7 +5,7 @@
  * 2026-11-25), and after a party alarm the guard looks round until he is under the bed (HIDE · bed).
  *   Mops sends the guard off. The guard's search is over: he steps aside to the back of the room; Mops comes in
  *     along the front (the two are never drawn over each other) and stops between him and the door; their six
- *     lines; the guard leaves along the back.
+ *     lines (the first time in a play only: `mopsTalked`); the guard leaves along the back.
  *   The card. Then, with Squatch still under the bed: "There's more to find at the party!", the party's things as
  *     pictures, and two buttons (party-card.js). The game waits behind it (Brian 2026-11-25, his click "Card after
  *     Mops sends the guard off").
@@ -14,13 +14,14 @@
  *     it was (party-free.js `resume`).
  *   "Keep going" (P8a; ↺ restarts it from here: Squatch under the bed, Mops in the room). Squatch comes out, and the
  *     talk at home (party-talk.js), then beat 20.
- *   Hiding in a plant in the hall and walking home later: a guard follows him in a moment later all the same, so
- *     the card and both endings are the same (`follow`).
+ *   P7 with the hall already calm and walking home: a guard follows him in a moment later all the same, so the card
+ *     and both endings are the same (`follow`). (Since 2026-11-28 a plant in P7 hands back to the party, P6, so this
+ *     is only a guard for that case.)
  */
 import { HOME_ROOM, HALL_DOOR } from "./party-hall.js";
 import { startAlarm } from "./party-alarm.js";
 import { openFullScreen, closeFullScreen, fullScreenOpen } from "./fullscreen.js";
-import { found, cardLayout, cardButtonAt, drawCard } from "./party-card.js";
+import { found, cardLayout, cardButtonAt, drawCard, cardTileAt, tapCardTile } from "./party-card.js";
 import { wornNow } from "./party-outfit.js";
 import { createTalk, TV, TALK, TALK_SPOTS } from "./party-talk.js";
 const TALK_OUT = TALK_SPOTS.sq;
@@ -67,18 +68,21 @@ export function createAfterAlarm(h) {
       restart: () => e.restartPart(),
       draw(ctx, w, hgt) {
         const q = P();
-        q && q.card && drawCard(ctx, cardLayout(w, hgt, q.card.all), q.card, art);
+        q && q.card && drawCard(ctx, cardLayout(w, hgt, q.card.all), q.card, art, performance.now() / 1000);
       },
       pointer(kind, x, y) {
         const q = P(),
           o = fullScreenOpen();
         if (!q || !q.card || !o) return;
-        const b = cardButtonAt(cardLayout(o.size().w, o.size().h, q.card.all), x, y);
+        const L = cardLayout(o.size().w, o.size().h, q.card.all),
+          b = cardButtonAt(L, x, y);
         if (kind === "down") q.card.pressed = b;
         else if (kind === "up") {
           const was = q.card.pressed;
           q.card.pressed = "";
           b && b === was && choose(q, b);
+          // a "?" tile: its picture hint (Brian 2026-11-28)
+          !b && tapCardTile(q.card, cardTileAt(L, x, y), performance.now() / 1000) && h.sound.one("tink");
         }
       },
     });
@@ -146,17 +150,16 @@ export function createAfterAlarm(h) {
       e.until((dt) => e.step("mops", A.mopsTalk.x, A.mopsTalk.y, AFTER.walk, dt)),
       // Mops turns to the guard, and the guard looks at him
       e.run(() => (e.still("mops"), e.face("mops", -1), guard() && (guard().a = Math.atan2(A.mopsTalk.y - guard().y, A.mopsTalk.x - guard().x)))),
-      h.say("guard", "guard-alarm"),
-      h.say("guard", "guard-ran"),
-      h.say("mops", "mops-wookiee"),
-      h.say("guard", "guard-ridiculous"),
-      h.say("guard", "guard-poker"),
-      h.say("mops", "mops-thumbs"),
+      // Their talk plays in full the first time in a play only (`mopsTalked`); after that Mops comes in and the guard
+      // goes (Brian 2026-11-28: "after the first time that the cop comes in to the room and then Mops comes in and has
+      // the whole conversation, maybe we don't need to repeat that if they get caught again").
+      ...(p.mopsTalked ? [] : [h.say("guard", "guard-alarm"), h.say("guard", "guard-ran"), h.say("mops", "mops-wookiee"), h.say("guard", "guard-ridiculous"), h.say("guard", "guard-poker"), h.say("mops", "mops-thumbs")]),
       // The alarm is over for good (Brian 2026-11-25, showing-5 note 10): no bell, no flashlight, no "run home and
       // hide!"; the guard leaves along the back of the room, then out through the door, and the card follows.
       e.run(() => {
         const q = P();
         q.alarm && (q.alarm.over = true);
+        q.mopsTalked = true;
         h.chip("");
         guard() && Object.assign(guard(), { held: false, leaving: true, exit: [{ ...A.guardOut }] });
       }),
@@ -173,11 +176,10 @@ export function createAfterAlarm(h) {
   }
 
   // ---------- "Back to the party" ----------
-  /** With no words Mops goes back out to work; Squatch comes out, puts his disguise back on, and goes out too. */
+  /** With no words Mops goes back out to work; Squatch comes out and goes out too, in what he really has on (a piece that fell stays off until he picks it up: Brian 2026-11-28). */
   function back(p) {
     const e = E(),
       R = h.homeRoom,
-      missing = (p.lostPieces || []).slice(),
       wait = (s) => [e.run(() => (P().pt = 0)), e.until(() => !P() || P().pt >= s)],
       steps = [];
     h.control(false);
@@ -191,25 +193,6 @@ export function createAfterAlarm(h) {
         P().pose = "stand";
       }),
     );
-    if (missing.length) {
-      // at his closet, the pieces he lost go back on one at a time
-      steps.push(
-        e.until((dt) => e.step("sq", R.inFront.x, R.inFront.y, AFTER.walk * 1.4, dt)),
-        e.run(() => (e.still("sq"), e.face("sq", -1), e.set("wardrobe", "open"), e.sfx("open"))),
-      );
-      for (const spot of missing)
-        steps.push(
-          ...wait(AFTER.redress),
-          e.run(() => {
-            const q = P();
-            q.lostPieces = q.lostPieces.filter((s) => s !== spot);
-            // the piece is on him again, so it no longer lies where it fell in the hall
-            q.fallen = (q.fallen || []).filter((f) => f.id !== q.outfit[spot]);
-            e.sfx("pickup");
-          }),
-        );
-      steps.push(...wait(AFTER.redress), e.run(() => e.set("wardrobe", "closed")));
-    }
     steps.push(
       e.until((dt) => (e.trail(), e.step("sq", R.doorStep.x, R.doorStep.y, h.pace.walk, dt))),
       e.until((dt) => e.step("sq", R.doorIn.x, R.doorIn.y - 4, h.pace.walk, dt)),

@@ -45,8 +45,8 @@ export const LIT_BY_NIGHT = Object.freeze({
   hall: Object.freeze([Object.freeze({ x0: 35, y0: 72, x1: 621, y1: 230 }), Object.freeze({ x0: 878, y0: 148, x1: 908, y1: 182 })]),
   // the office v2: the four security screens, the computer's screen, the keypad by the door
   office: Object.freeze([Object.freeze({ x0: 60, y0: 83, x1: 254, y1: 231 }), Object.freeze({ x0: 664, y0: 303, x1: 806, y1: 413 }), Object.freeze({ x0: 542, y0: 211, x1: 570, y1: 247 })]),
-  // the hallway v6: the keypad by the office door
-  passage: Object.freeze([Object.freeze({ x0: 542, y0: 567, x1: 570, y1: 603 })]),
+  // the hallway v7 (round 9, fix 59): nothing lit in the picture (its keypad is the game's, drawn lit, office-opening.js)
+  passage: Object.freeze([]),
   // home v6: no window or lamp; the TV's screen (picture 762 to 904 wide, 182 to 277 high; party-talk.js TV.screen)
   closet: Object.freeze([Object.freeze({ x0: 572, y0: 141, x1: 678, y1: 213 })]),
   hangar: Object.freeze([]),

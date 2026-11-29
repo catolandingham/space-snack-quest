@@ -10,9 +10,10 @@
  * Game positions are the 960 x 640 picture (the locked bay pictures are 1280 x 830: x * 0.75, y * 0.771). Places are
  * PLACEHOLDERS for Brian, except what the locked picture fixes.
  */
+import { clipToRoomFrame } from "./room-frame.js";
 import { distToCone, coneFrom, SQUATCH_OUTLINE } from "./party-watch.js";
 import { findPath } from "./tap-path.js";
-import { drawPerson, LOOKS, drawMark } from "./party-art.js";
+import { drawPerson, LOOKS, drawMark, TORCH } from "./party-art.js";
 import { adultPxFor } from "./room-sizes.js";
 
 /**
@@ -77,6 +78,7 @@ export function watchTick(w, cone, sq, k, hidden, dt) {
 /** The cone drawn: dashed edge, a pale fill, yellow while it is on him (the same test as sight). Returns `inside`. */
 export function drawWatchCone(ctx, c, inside, beam = false) {
   ctx.save();
+  clipToRoomFrame(ctx); // (stops at the room's wall, R9)
   ctx.beginPath();
   ctx.moveTo(c.ox, c.oy);
   ctx.arc(c.ox, c.oy, c.len, c.a - c.half, c.a + c.half);
@@ -116,11 +118,12 @@ function rollAlong(g, speed, dt) {
   else ((g.x += ((to.x - g.x) * speed * dt) / d), (g.y += ((to.y - g.y) * speed * dt) / d));
   return !g.route.length;
 }
-/** The guard's flashlight cone (from his eyes, the way he looks). */
+/** The guard's flashlight cone: from the flashlight in his hand (drawPerson LOOKS.guard's TORCH), the way he looks. */
 export function guardCone(g) {
+  // (Brian 2026-11-28, #41: "their cones are their flashlights"; before, it started at his eyes, away from the light)
   const c = coneFrom("guard", g.x, g.y, g.a, { half: SIGHT.half, len: SIGHT.len }),
-    eye = g.y - adultPxFor("hangar") * 0.82; // (his flashlight at his eyes as the bay draws him)
-  return { ...c, oy: eye, beam: true };
+    k = (adultPxFor("hangar") * 1.02) / 100;
+  return { ...c, ox: g.x + (g.f || 1) * TORCH.x * k, oy: g.y + TORCH.y * k, beam: true };
 }
 /**
  * One frame of the guard. `sq` his feet, `k` his drawn scale, `hidden` true while he is rolled up or hidden. Returns

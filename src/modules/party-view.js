@@ -5,18 +5,19 @@
  * the flyer on the floor, his outfit, the guard who follows him home, Mops out of breath).
  */
 import { spanFor } from "./music-picks.js";
-import { highlightBox } from "./outline.js";
+import { drawNamedGlow } from "./named-glow.js";
 import { micNow } from "./party-stage-walks.js";
 import { partyOnNow, bandTrackNow } from "./party-band-order.js";
-import { HALL, CAST, CAMERA_AIM, BAND_AIM, HALL_SPEAKER, FLYER, P4_SWEEP, sweepAngle } from "./party-hall.js";
+import { HALL, CAST, CAMERA_AIM, BAND_AIM, HALL_SPEAKER, FLYER, P4_SWEEP, sweepAngle, barIsNext } from "./party-hall.js";
 import { drawCones } from "./party-watch.js";
 import { guardLook, guardMark, torchShift } from "./party-guard-look.js";
 import { drawHall, flyerInPaw } from "./party-draw.js";
 import { drawDoorNotes, drawFlyer, drawOutfit, drawPerson, drawMark, cameraLens, BODY_SPOTS, drawGapGlow } from "./party-art.js";
 import { homeGuardCone } from "./party-alarm.js";
 import { questions } from "./party-question.js";
-import { ventTufts } from "./party-vent.js";
-import { wornNow, flyingNow, furShows, anyWorn } from "./party-outfit.js";
+import { stareNow, STARE } from "./party-stare.js";
+import { ventTufts, ventTug } from "./party-vent.js";
+import { wornNow, flyingNow, furShows, anyWorn, nextSpot } from "./party-outfit.js";
 import { drawPyramid, drawSnackCloseUp } from "./party-snacks-art.js";
 import { drawSnackPaw } from "./party-snacks-paw.js";
 import { walkArms } from "./party-shirt-art.js";
@@ -24,8 +25,13 @@ import { SONG_LIGHTS } from "./party-dance.js";
 import { drawCountdown, drawFlash, drawBandNotes, drawClap, drawHiccups, drawSpeakerRing, drawLoosePiece, drawHeartCone, liftAt, liftTo, setDownAt, drawPat, drawTv, drawMopsHearts } from "./party-free-art.js";
 import { TV } from "./party-after-alarm.js";
 import { PHOTO_ROW, tripodOut, bandPosing, photoOpen } from "./party-photo.js";
+import { congaTail, congaBox } from "./party-toys.js";
+import { highlightBox } from "./outline.js";
+import { drawCrayonThought } from "./home-morning-art.js";
+import { partyLine } from "./party-lines.js";
 import { bounceHop, bumpMark, drawBump } from "./party-hallway.js";
-import { OCT } from "./party-octopus.js";
+import { OCT, octTired } from "./party-octopus.js";
+import { drawOctopusEscaped } from "./party-octopus-escape.js";
 import { nightPicture } from "./night-look.js";
 import { drawCleanFloor, drawCleanTufts, drawCleanOutline, cleanExtras, drawCleanOver, drawCleanHome } from "./party-cleanup-draw.js";
 import { cleanPatches } from "./party-cleanup.js";
@@ -62,9 +68,14 @@ export function createView(h) {
     const s = h.sq(),
       e = E(),
       late = LATE.has(p.scene),
+      peeking = p.scene === "P1" || p.pose === "peek",
+      glancerId = (CAST.guests.find((q) => q.glancer) || {}).id,
       gone = (p.close && p.close.gone) || {},
       dancing = p.mode === "pairs",
-      fl = flyerNow(p, t);
+      fl = flyerNow(p, t),
+      // the stare's step 2 (party-stare.js): who leans in and squints, how far it has come out (0 to 1)
+      stare = stareNow(p),
+      staring = (id) => (stare && stare.by === id ? stare.k : 0);
     const guests = CAST.guests
       .filter((g) => !gone[g.id])
       .map((g) => {
@@ -75,10 +86,13 @@ export function createView(h) {
         const dance = p.alarm ? 0 : late ? (at.dance ? 1 : 0) : dancing && to ? 1 : 0;
         // the octopus with his arms out: a chase, a hug, or his arms dropping as he gets bored (P6 only)
         const o = g.id === "octopus-guest" && p.scene === "P6" && p.oct && p.oct.arms > 0.02 ? p.oct : null,
-          arms = o ? { k: o.arms, toward: Math.sign(s.x - at.x) || 1, hug: o.mode === "hug", hugK: o.mode === "hug" ? Math.min(1, o.ht / OCT.squeeze) : 0, bored: o.mode === "bored" } : null;
+          // (his last seconds of a chase, Brian 2026-11-28 "Octopus, yes": tired, his arms droop and he huffs)
+          tired = o ? octTired(o) : 0,
+          arms = o ? { k: o.arms * (1 - 0.55 * tired), tired, toward: Math.sign(s.x - at.x) || 1, hug: o.mode === "hug", hugK: o.mode === "hug" ? Math.min(1, o.ht / OCT.squeeze) : 0, bored: o.mode === "bored" } : null;
         // P4: a sweeper leans the way he looks as he turns (his cone sweeps with him: party-hall.js P4_SWEEP)
         const look = p.scene === "P4" && P4_SWEEP[g.id] ? Math.sign(Math.cos(sweepAngle(g.id, p.sweepT || 0))) : 0;
-        return { id: g.id, x: at.x, y: at.y, dance: arms ? 0 : look ? 1 : dance, lean: look || (to ? Math.sign(to.x - at.x) : 0), arms };
+        const k = staring(g.id);
+        return { id: g.id, x: at.x, y: at.y, dance: arms ? 0 : look ? 1 : dance, lean: look || (to ? Math.sign(to.x - at.x) : 0), arms, ...(k ? { stare: { tip: k * STARE.lean * (Math.sign(s.x - at.x) || 1), squint: k } } : {}) };
       });
     const marks = [];
     // Marks sit over a person's head, however tall the hall draws them (head height comes from the hall's sizes).
@@ -131,15 +145,16 @@ export function createView(h) {
       tripodAt = late && tripodOut(p) ? { x: cam.x - 28, y: cam.y + 6 } : null;
     const outfit = late ? wornNow(p) : null,
       shake = Math.max((p.vent && p.vent.shake) || 0, p.shake || 0);
-    const bartender = a && a.w.id === "bartender" ? { x: a.w.x, y: a.w.y, f: Math.sign(a.w.x - a.w.hx) || -1 } : gone.bartender ? null : { x: (p.bartenderAt || CAST.bartender).x, y: (p.bartenderAt || CAST.bartender).y, f: p.bartenderAt && p.bartenderAt.walk ? 1 : -1 };
+    const bartender = a && a.w.id === "bartender" ? { x: a.w.x, y: a.w.y, f: Math.sign(a.w.x - a.w.hx) || -1 } : gone.bartender ? null : { x: (p.bartenderAt || CAST.bartender).x, y: (p.bartenderAt || CAST.bartender).y, f: p.bartenderAt && p.bartenderAt.walk ? 1 : -1, stare: staring("bartender") };
     const m = p.mops;
     return {
       t,
       // the party is at night: the hall's night look (night-look.js), its window onto space and FUR alarm kept bright
       picture: nightPicture("hall", h.picture),
       banner: { glow: p.glow || 0 },
-      // the dance spot's outline, while DANCE · circle is on offer (hidden while he dances: Brian 2026-11-25)
-      danceRing: LATE.has(p.scene) && !p.dance && h.spots().some((q) => q.id === "dance"),
+      // the dance spot's outline, while DANCE · circle is on offer (hidden while he dances: Brian 2026-11-25), and not
+      // once the bar is the goal (fix 16): yellow is where to act, so only the bar is outlined then (rule 9)
+      danceRing: LATE.has(p.scene) && !p.dance && !barIsNext(p) && h.spots().some((q) => q.id === "dance"),
       lights: p.lights ? { dim: p.lightK == null ? 1 : p.lightK, color: SONG_LIGHTS[(p.song || 0) % 3] } : null,
       isfred: gone.isfred ? null : p.isfred,
       // (before the band line the stage is Isfred's alone: Brian 2026-11-25)
@@ -152,15 +167,21 @@ export function createView(h) {
       // the camera points at the stage, and at the row while the group photo is on
       tripod: gone.camera || !tripodAt ? null : { ...tripodAt, aim: aimNow(p) },
       // closing time: nobody is watching for him any more (they are leaving), so no cones (rule 8: a cone always reacts)
-      cones: p.scene === "P8b" ? [] : h.cones(p).filter((c) => !gone[c.id]),
-      // the peek teaches cones, and the flyer sneak is planned by looking: both draw every cone whole
-      allCones: p.scene === "P1" || p.scene === "P4",
+      // (the staring guest's cone, at step 2: solid and pulsing fast, party-stare.js)
+      cones: p.scene === "P8b" ? [] : h.cones(p).filter((c) => !gone[c.id] && (!peeking || c.id === glancerId)).map((c) => (peeking ? { ...c, always: true, teach: true } : staring(c.id) ? { ...c, stare: staring(c.id), pulse: 0.5 + 0.5 * Math.sin(t * STARE.pulse * 2 * Math.PI) } : c)),
+      // The flyer sneak is planned by looking: it draws every cone whole. The peek draws only the glancer's, the one the
+      // teach card spotlights (Brian 2026-11-28: "we want the cones to show up when he gets close to them still, which
+      // happens during the gameplay, but when he peeks out the door, it shows all the cones"); the calm from the door
+      // gap is a peek too.
+      allCones: p.scene === "P4" && !peeking,
       noteCone: (c) => e.noteCone(c),
       // While a line is up or a scripted walk runs, nobody sees him, so no cone fills yellow (drawn equals sight).
       unseen: !(e.get("ctrl") && !e.current()) || p.scene === "P8b",
       // In a whole disguise nobody knows him: a cone that holds him stays dashed (only the "?" shows).
-      fooled: late && !furShows(p),
-      squatch: outlineHidden ? { x: s.x, y: s.y, pose: "hidden" } : { x: s.x, y: s.y, f: s.f || 1, walk: e.walkPhase(), pose: p.pose === "peek" ? "peek" : "stand", flyer: p.flyer === "paw", shake, outfit, hop: bounceHop(p), hatTip: hatTip(p) },
+      // With fur showing, the cone fills yellow only at the alarm (the stare's step 3, party-stare.js; Brian 2026-11-28:
+      // "it's also not clear why the fur alarm goes off when he is in the cones too long"): dashed at the first look.
+      fooled: late && (!furShows(p) || !a),
+      squatch: outlineHidden ? { x: s.x, y: s.y, pose: "hidden" } : { x: s.x, y: s.y, f: s.f || 1, walk: e.walkPhase(), pose: p.pose === "peek" ? "peek" : "stand", flyer: p.flyer === "paw", shake, outfit, stare: stare && stare.tuft ? stare.k : 0, hop: bounceHop(p), hatTip: hatTip(p), tug: anyWorn(p) ? ventTug(p, s, nextSpot(p), e.time()) : null },
       eyes,
       marks,
       shout,
@@ -201,15 +222,20 @@ export function createView(h) {
   // The flyer, outlined (the one highlight) while Squatch thinks about it.
   function drawFlyerLit(ctx, fl) {
     drawFlyer(ctx, fl.x, fl.y, fl.size, fl.rot);
-    // while it matters: the one highlight round it (outline.js), no glow (Brian 2026-11-26)
+    // while a line names it: the soft white glow, not the yellow of where to act (Brian 2026-11-28, two kinds of light: "a soft white glow for things")
     if (fl.glow) {
       const r = fl.size * 0.62 * (1 + Math.abs(Math.sin(fl.rot || 0)) * 0.3);
-      highlightBox(ctx, { x0: fl.x - r, y0: fl.y - r * 1.2, x1: fl.x + r, y1: fl.y + r * 1.2 }, E().time(), 3);
+      drawNamedGlow(ctx, { x0: fl.x - r, y0: fl.y - r * 1.2, x1: fl.x + r, y1: fl.y + r * 1.2 }, E().time(), 3);
     }
   }
   // On the floor, under everyone: pieces that fell, Mops's wet streak and his heart cone.
   function floor(ctx, p, t) {
-    for (const f of p.fallen || []) f.to === "floor" && drawLoosePiece(ctx, f.id, f.x, f.y, 22, f.rot);
+    for (const f of p.fallen || []) {
+      if (f.to !== "floor") continue;
+      drawLoosePiece(ctx, f.id, f.x, f.y, 22, f.rot);
+      // it lies there to be noticed (and picked up in P6): the soft white glow (Brian 2026-11-28)
+      p.scene === "P6" && drawNamedGlow(ctx, { x0: f.x - 16, y0: f.y - 16, x1: f.x + 16, y1: f.y + 16 }, t, 3);
+    }
     const m = p.mops;
     if (!m) return;
     for (const w of m.wet) {
@@ -294,7 +320,12 @@ export function createView(h) {
     drawBump(ctx, bumpMark(p, scale));
     const cam = p.people.camera;
     // the gap left for him in the front row glows while he can still join (Brian 2026-11-25)
+    // the empty spot behind the last dancer of the conga: the yellow goal line, moving with the line (Brian 2026-11-28, "Conga, yes")
+    const cga = p.conga;
+    cga && cga.on && cga.formed && !cga.joined && !p.closing && p.scene === "P6" && highlightBox(ctx, congaBox(congaTail(cga), scale), t, 3);
     photoOpen(p) && drawGapGlow(ctx, PHOTO_ROW.squatch.x, PHOTO_ROW.squatch.y, 24 * scale, t);
+    // (fix 16, Brian 2026-11-28: "I'm okay with yellow outlines during party.") the bar, when it is where he goes next
+    barIsNext(p) && highlightBox(ctx, HALL.bar, t, 4);
     // the camera's three red lights, only during the group photo's count
     p.shot && p.shot.phase === "count" && !gone.camera && drawCountdown(ctx, cam.x - 28, cam.y + 6, p.shot.n, t);
     const adult = e.hallSizes().adult;
@@ -309,6 +340,8 @@ export function createView(h) {
     p.speakerOn && drawSpeakerRing(ctx, HALL_SPEAKER, t);
     // the flash: a small burst at the camera's lens (never the whole room)
     gone.camera || drawFlash(ctx, p.flash, cameraLens({ x: cam.x - 28, y: cam.y + 6 }, aimNow(p)));
+    // the octopus gave up: "Escaped!" over Squatch with a burst of stars (Brian 2026-11-28)
+    p.oct && drawOctopusEscaped(ctx, p.oct.escAt, s, scale, t);
   }
 
   /** The hall (the party owns its drawing). Returns true when drawn. */
@@ -381,16 +414,14 @@ export function createView(h) {
       const tall = homeGuardHeight(),
         f = Math.cos(g.a) < 0 ? -1 : 1,
         c = { ...homeGuardCone(p.alarm, e.coneSize(), torchShift(g, tall, f)), beam: true };
-      // His flashlight is on only while he searches (Brian 2026-11-26, #27): off once he stops to talk to Mops, and as
-      // he leaves (the alarm is over then)
-      const searching = !p.alarm.over && !g.held && !g.leaving;
-      searching && drawCones(ctx, [c], s, p.pose === "bed", true, (k) => e.noteCone(k));
+      // His flashlight is always on, its beam always shown (Brian 2026-11-28, #41: "their cones are their flashlights";
+      // it replaces #27, on only while he searches)
+      drawCones(ctx, [c], s, p.pose === "bed", true, (k) => e.noteCone(k));
       // The cone lies under everyone, as in the hall (nothing is drawn over Squatch): standing in the room he is
       // drawn again on top of it, with what he wears, behind the guard or in front of him by where his feet are.
       const again = () => standing && (e.drawSquatch(ctx, s.x, s.y, sk, { f: s.f || 1, walk: e.walkPhase() }), wear && drawOutfit(ctx, s.x, s.y, sk, wear, s.f || 1, { arms: walkArms(e.walkPhase()) }));
       s.y <= g.y && again();
-      // (sent off by Mops, the alarm is over: his flashlight is put away as he leaves)
-      drawPerson(ctx, g.x, g.y, tall, { ...guardLook(g), torch: searching }, f, t);
+      drawPerson(ctx, g.x, g.y, tall, guardLook(g), f, t);
       s.y > g.y && again();
       // "?" while he searches, "!" once he sees him
       const mk = guardMark(g, tall, f);
@@ -404,6 +435,10 @@ export function createView(h) {
     }
     // after the cleanup: what Mops found, held up; the Polaroid by Squatch's bed; one heart after a fib
     p.scene === "P9b" && drawCleanHome(ctx, e, p, t);
+    // While he asks "And why can't the Guardians and I be together?", his crayon drawing of the Guardians shows in a
+    // thought bubble over his head (the line review, Brian 2026-11-28: "All as suggested"; the smooth oval of fix 44).
+    const now = e.current();
+    guardThought = now && now.k === "bub" && now.who === "sq" && now.text === partyLine("sq-why-guardians") ? drawCrayonThought(ctx, { x: s.x, y: s.y - 48.5 * sk }, 1) : null;
     outline(p, "closet");
   }
   // How tall the guard is drawn in the home room.
@@ -417,5 +452,7 @@ export function createView(h) {
   }
   // what the snack close-up drew last (tests: where his sleeve ran, which view of the bartender)
   let snackDrawn = null;
-  return { view, eyesAt, drawRoom, draw, furShows, homeGuardHeight, flyerAt, snackDrawn: () => snackDrawn };
+  // the Guardians thought drawn last frame (its cloud's box keeps his bubble clear of it; tests)
+  let guardThought = null;
+  return { view, eyesAt, drawRoom, draw, furShows, homeGuardHeight, flyerAt, snackDrawn: () => snackDrawn, guardThought: () => guardThought };
 }

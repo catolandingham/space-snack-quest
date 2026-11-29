@@ -16,7 +16,7 @@
       Q3: "Squatch: talk with Mops at home",
       Q4: "Squatch: get the yellow copy to the mailbox",
       Q5: "Squatch: roll into a ball by the vent",
-      Q6: "Squatch: grab the pink slip",
+      Q6: "Squatch: grab the pink page",
       Q7: "Squatch: return the empty crate",
       Q8: "Squatch: put on the spare jacket",
       Q9: "Squatch: walk through the scanner",
@@ -116,7 +116,7 @@
     const CH1_OFFICE_DOOR = { x: 480, y: 286 };
     const LOCKED_ROOMS = {
       hall: "docs/locked-rooms/hall-room-empty-v2.png",
-      hallway: "docs/locked-rooms/hallway-room-empty-v6.png",
+      hallway: "docs/locked-rooms/hallway-room-empty-v7.png",
       "delivery-day": "docs/locked-rooms/delivery-room-empty-day-v3.png",
       "delivery-night": "docs/locked-rooms/delivery-room-empty-night-v3.png",
       "delivery-noship": "docs/locked-rooms/delivery-room-empty-day-noship-v3.png",
@@ -141,7 +141,7 @@
     function drawLockedRoom(id) {
       lockedNow = id;
       let img = window.SSQ && window.SSQ.nightPicture ? window.SSQ.nightPicture(id, lockedImg[id]) : lockedImg[id]; // at night, the room's night look (src/modules/night-look.js)
-      img && img.complete && img.naturalWidth ? e.drawImage(img, 0, 0, c, b) : ((e.fillStyle = "#e2e5ed"), e.fillRect(0, 0, c, b));
+      img && img.complete && img.naturalWidth ? e.drawImage(img, 0, 0, c, b) : ((e.fillStyle = "#e2e5ed"), e.fillRect(0, 0, c, b)), window.SSQ && window.SSQ.ventPull && window.SSQ.ventPull(e, id, n.T); // (+ the vents' pull, vent-pull.js)
     }
     // Where Squatch's eyes show when he hides in a plant (Brian, C21: "The two eyes sit LOW, in the two
     // lower-front clumps" of leaves, small). One entry per plant in the locked pictures, in game positions.
@@ -753,7 +753,7 @@
       if (n.roomOnly) return;
       n.sqPose !== "hidden" &&
         n.sqPose !== "ball" &&
-        n.sq.x > -40 &&
+        n.sq.x > -40 && !(window.SSQ && window.SSQ.hallOwner && window.SSQ.hallOwner()) && // (the escape draws him in its one list: escape.js, fix 56)
         Re(n.sq.x, n.sq.y, sqDrawScale(), { f: n.sq.f || 1, walk: n.sq.moving ? n.sq.walk : 0, jacket: !!n.costumeOn });
       n.ch1Office &&
         (drawCh1Alien(430, 500, "horns", alienScale("office"), -1),

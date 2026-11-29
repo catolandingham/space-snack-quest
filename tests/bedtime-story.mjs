@@ -40,7 +40,9 @@ const OLD = {
   bucket: "Tourists were coming! Mops hid him in the mop bucket.", // (then the tourists peek in: no words)
   nothing: "Nothing to see here!",
 };
-const MOPS_LINE = `You came to me in a ${SNACK.name} crate. You've loved ${SNACK.name} ever since.`;
+// (the line review, Brian 2026-11-28 "All as suggested": two bubbles, same words)
+const MOPS_LINE = `You came to me in a ${SNACK.name} crate.`,
+  MOPS_LINE_2 = `You've loved ${SNACK.name} ever since.`;
 const ASK = "Tell me about when we first met?";
 const linesFile = join(root, "src", "modules", "bedtime-story-lines.js");
 const { BEDTIME_STORY_LINES = [], BEDTIME_SWITCHES = {} } = existsSync(linesFile) ? await import(linesFile) : {};
@@ -133,7 +135,7 @@ const run = !(started && tvDone)
           for (let k = 0; k < 120; k++) ss.tick(0.05);
           out.picMusic.push({ pic: drew && drew.pic, cue: window.SSQ.musicNow().cue });
           // (the sounds asked for from the tap that brought this picture up until it is tapped away)
-          out.bleats.push({ pic: drew && drew.pic, picks: window.SSQ.soundPicksPlayed().slice(mark).map((p) => p.name) });
+          out.bleats.push({ pic: drew && drew.pic, picks: window.SSQ.soundPicksPlayed().slice(mark).map((p) => p.name), baby: window.SSQ.babyAsked ? window.SSQ.babyAsked().map((r) => r.name) : [] });
           mark = window.SSQ.soundPicksPlayed().length;
           out.held.push(!!n.cur && n.cur === c);
           (n.bt = 1), ss.opTap();
@@ -149,6 +151,9 @@ const run = !(started && tvDone)
           out.lines.push({ who: c.b.who, text: c.b.text });
           mark = window.SSQ.soundPicksPlayed().length;
           ss.drawFrame();
+          // (the room as drawn under the bubble too, so the ask is sampled whatever the frame count before it)
+          const r0 = beat.debug().drew;
+          r0 && out.room.push({ phase, t: +since.toFixed(2), ...r0 });
           out.chips.push({ phase: "bubble " + c.b.who, chip: chip() });
           for (let k = 0; k < 120; k++) ss.tick(0.05);
           out.held.push(!!n.cur && n.cur === c);
@@ -201,9 +206,11 @@ const run = !(started && tvDone)
     });
 
 const order = run.steps.filter((s) => !s.startsWith("phase:end"));
-const want = ["phase:walk", "phase:bed", "phase:ask", "bub:sq", "phase:story", "pic:crate", "pic:baby", "pic:beard", "pic:weent", "pic:bucket", "pic:peek", "pic:hide", "phase:line", "bub:mops", "bub:sq", "phase:lastcake", "pic:lastcake", "phase:line", "bub:sq", "phase:heart", "phase:guardians", "pic:guardians", "phase:yawn", "phase:lie", "phase:tuck", "phase:droop", "phase:tip", "phase:roll", "phase:snore1", "phase:snore2", "phase:snore3", "phase:fade"];
+// (round 9, fix 43: first Mops puts the costume on the closet top, "No more costumes. Ever.": tests/costume-away.mjs)
+const AWAY = "No more costumes. Ever.";
+const want = ["bub:mops", "phase:walk", "phase:bed", "phase:ask", "bub:sq", "phase:story", "pic:crate", "pic:baby", "pic:beard", "pic:weent", "pic:bucket", "pic:peek", "pic:hide", "phase:line", "bub:mops", "bub:sq", "phase:lastcake", "pic:lastcake", "phase:line", "bub:sq", "phase:heart", "phase:guardians", "pic:guardians", "phase:yawn", "phase:lie", "phase:tuck", "phase:droop", "phase:tip", "phase:roll", "phase:snore1", "phase:snore2", "phase:snore3", "phase:fade"];
 g.check("the bedtime story plays in order: to bed (Mops comes), the ask, crate, baby, beard, ...Weeee-eenn-nnttt?, the mop bucket, the tourists peek in, \"Nothing to see here!\", Mops's line, the Guardians picture, yawn, lie down, tuck in, Mops nods off, tips over, rolls onto his back, three snores, fade", JSON.stringify(order) === JSON.stringify(want), order);
-g.check("no words show from the Now card until Squatch asks", run.newWords.filter((w) => w !== ASK && w !== "Squatch").length === 0, run.newWords);
+g.check("no words show from the Now card until Squatch asks", run.newWords.filter((w) => w !== ASK && w !== "Squatch" && w !== AWAY && w !== "Mops").length === 0, run.newWords);
 const wl = run.wordless;
 g.check("each wordless part (to bed, into bed, yawn, lie down, tuck in, Mops nods off, tips over, rolls over, each snore, the fade) plays by itself for 2 to 4 seconds", wl.length === 13 && wl.every((w) => w.secs >= 2 && w.secs <= 4.05), wl);
 const hop = run.room.filter((r) => r.phase === "bed" && r.squatch);
@@ -229,7 +236,7 @@ g.check("the wordless pat and the thought bubble are gone (no pat sound, no thou
 const story = run.pics.filter((p) => p.id === "moonpie"),
   pics = story.map((p) => p.drew || {});
 g.check("the seven story pictures are the full-screen cutaway of the crate story, then one Guardians picture", story.length === 7 && story.every((p) => p.drew && p.drew.full) && run.pics.length === 11 && run.pics[10].id === "guardians", run.pics.map((p) => p.id));
-g.check("every picture with words, and every line, waits for NEXT (still up after 6 seconds with no tap)", run.held.length === 20 && run.held.every(Boolean), run.held);
+g.check("every picture with words, and every line, waits for NEXT (still up after 6 seconds with no tap)", run.held.length === 22 && run.held.every(Boolean), run.held);
 g.check("the tourists' picture has no words and plays by itself for 2 to 4 seconds, then the story goes on (Brian 30a)", run.autoPics.length === 1 && run.autoPics[0].pic === "peek" && run.autoPics[0].wentOn && run.autoPics[0].secs >= 2 && run.autoPics[0].secs <= 4.05 && pics.find((p) => p.pic === "peek" && !p.caption && !p.bubble), run.autoPics);
 const shown = new Set(run.shownAfter || []);
 const joined = [...shown].join(" ");
@@ -237,14 +244,14 @@ const onScreen = (t) => shown.has(t) || joined.includes(t);
 g.check("the captions show word for word as commit 71ec66e had them", ["crate", "baby", "beard", "bucket", "nothing"].every((k) => onScreen(OLD[k])), ["crate", "baby", "beard", "bucket", "nothing"].filter((k) => !onScreen(OLD[k])));
 g.check("Mops's goat sound is ...Weeee-eenn-nnttt? in a bubble over him in its own picture, with no caption under it", onScreen(OLD.weent) && pics.find((p) => p.pic === "weent" && p.bubble && !p.caption && p.bubble.y1 < p.mopsHead.y + 10), pics.find((p) => p.pic === "weent"));
 g.check('no "Baaa" anywhere in the bedtime story (on screen or in its lines)', !joined.includes("Baa") && BEDTIME_STORY_LINES.every((l) => !/baa/i.test(l.text)));
-g.check("the lines file holds the old captions word for word, the goat sound and Mops's line", L["cap-crate"] && L["cap-crate"].text === OLD.crate && L["cap-baby"].text === OLD.baby && L["cap-beard"].text === OLD.beard && L["mops-weent"] && L["mops-weent"].text === OLD.weent && L["mops-moon-pie"].text === MOPS_LINE);
-g.check("the old crate story's words are approved (Brian 2026-11-26: keep them); the goat sound is Brian's; Mops's line was approved (#36) and waits for his yes again with the snack's new name (question 86)", ["cap-crate", "cap-baby", "cap-beard", "cap-bucket", "mops-nothing"].every((id) => L[id] && L[id].status === "approved") && L["mops-moon-pie"].status === "renamed, needs-yes" && /question 86/.test(L["mops-moon-pie"].source) && L["mops-weent"].status.startsWith("Brian 2026-11-26") && /#36/.test(L["mops-moon-pie"].source));
+g.check("the lines file holds the old captions word for word, the goat sound and Mops's line", L["cap-crate"] && L["cap-crate"].text === OLD.crate && L["cap-baby"].text === OLD.baby && L["cap-beard"].text === OLD.beard && L["mops-weent"] && L["mops-weent"].text === OLD.weent && L["mops-moon-pie"].text === MOPS_LINE && L["mops-moon-pie-2"].text === MOPS_LINE_2);
+g.check("the old crate story's words are approved (Brian 2026-11-26: keep them); the goat sound is Brian's; Mops's line is approved in two bubbles (the line review, Brian 2026-11-28)", ["cap-crate", "cap-baby", "cap-beard", "cap-bucket", "mops-nothing"].every((id) => L[id] && L[id].status === "approved") && L["mops-moon-pie"].status === "approved" && L["mops-moon-pie-2"].status === "approved" && /All as suggested/.test(L["mops-moon-pie"].source) && L["mops-weent"].status.startsWith("Brian 2026-11-26"));
 const known = new Set([...BEDTIME_STORY_LINES.map((l) => l.text), FAMILY.FADED]); // (and the crate's worn stamp: snack-name.js)
 const fromStory = (run.shownStory || []).filter((w) => !run.shownBefore.includes(w));
 // A caption or bubble wrapped on a phone is drawn a line at a time: a drawn piece counts when it is a whole line of
 // the lines file, or a run of whole words of one (a wrapped bubble's middle line is a run from neither end). (The
 // TV story's last card, "Now", and the bubbles' name tags come from before this beat.)
-const before = new Set(["Now", "Mops", "Squatch"]);
+const before = new Set(["Now", "Mops", "Squatch", AWAY]);
 const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const piece = (w) => !!w.trim() && [...known].some((k) => new RegExp("(^|\\s)" + esc(w.trim()) + "(\\s|$)").test(k));
 const stray = fromStory.filter((w) => !(known.has(w) || before.has(w) || piece(w)));
@@ -269,9 +276,16 @@ g.check("sound is on for this run (the sound button)", soundOn);
 const weentPick = run.bleats.find((b) => b.pic === "weent");
 g.check("the goat bleat plays as \"...Weeee-eenn-nnttt?\" comes up: sounds/goat-bleat.mp3 is asked for there through window.SSQ.playSoundPick", !!weentPick && JSON.stringify(weentPick.picks) === '["mops-bleat"]', run.bleats);
 g.check("no other picture or part of the bedtime story plays a bleat (one in the whole story)", JSON.stringify(run.picksAll) === '["mops-bleat"]' && run.bleats.filter((b) => b.picks.length).length === 1, { all: run.picksAll, bleats: run.bleats });
+{
+  // (Brian 2026-11-28, "Let's do both recommended placements": baby Squatch's babble as the crate opens on him, once)
+  const firstBaby = run.bleats.findIndex((b) => b.baby && b.baby.length);
+  g.check("the flashback: baby Squatch's babble (sounds/baby-babble.mp3) is asked for when the crate opens on him, once", firstBaby >= 0 && run.bleats[firstBaby].pic === "baby" && JSON.stringify(run.bleats[run.bleats.length - 1].baby) === '["babble"]', run.bleats.map((b) => [b.pic, b.baby]));
+}
 await new Promise((r) => setTimeout(r, 1500));
 const startedBleat = await page.evaluate(() => window.SSQ.soundPicksPlayed().filter((p) => p.name === "mops-bleat" && p.started).length);
 g.check("the bleat clip loaded and started (its sound reached the effects level)", startedBleat >= 1, startedBleat);
+const babyStarted = await page.evaluate(() => (window.SSQ.babyAsked ? window.SSQ.babyAsked() : []).filter((r) => r.name === "babble" && r.started).length);
+g.check("the babble clip loaded and started (sound on)", babyStarted >= 1, babyStarted);
 // One player for the bleat (music-picks.js playSound): the bedtime story reaches it through window.SSQ.playSoundPick,
 // the morning song's line and Floating in Space call it directly, and the loading bay's "Weeee-eenn-nnttt!" (beat 31,
 // the story pass of 2026-11-26) through window.SSQ.playSoundPick; no other module asks for the bleat.
@@ -312,7 +326,7 @@ g.check("baby Squatch is a baby: a third to three fifths of Mops's height, and s
 
 // Mops's line
 const mopsLine = run.lines.find((l) => l.who === "mops" && l.text === MOPS_LINE);
-g.check("Mops says his bedtime line, as it was, in one bubble over him", mopsLine && mopsLine.text === MOPS_LINE, run.lines);
+g.check("Mops says his bedtime line, as it was, in two bubbles over him (the line review)", mopsLine && run.lines[run.lines.indexOf(mopsLine) + 1] && run.lines[run.lines.indexOf(mopsLine) + 1].text === MOPS_LINE_2, run.lines);
 
 // Story pass 28-52, E4 (every line pending Brian's yes): why Mops kept him, before his snack line; then the last cake
 // (Squatch asks; three pictures, one line each; "The Guardians will."; Mops says nothing, one heart).
@@ -320,7 +334,7 @@ const ONE = ["I thought: a Wookiee!", "But you looked different.", "Maybe you we
 const said = run.lines.map((l) => l.who + ":" + l.text);
 const iMoon = said.indexOf("mops:" + MOPS_LINE);
 g.check("E4: Mops's one-of-a-kind lines come just before his snack line, in order", JSON.stringify(said.slice(iMoon - 6, iMoon)) === JSON.stringify(ONE.map((t) => "mops:" + t)), said);
-g.check('E4: then Squatch asks "Tell me about the last cake." and, after the pictures, says "The Guardians will."', said[iMoon + 1] === "sq:Tell me about the last cake." && said[iMoon + 2] === "sq:The Guardians will.", said.slice(iMoon, iMoon + 3));
+g.check('E4: then Squatch asks "Tell me about the last cake." and, after the pictures, says "The Guardians will."', said[iMoon + 1] === "mops:" + MOPS_LINE_2 && said[iMoon + 2] === "sq:Tell me about the last cake." && said[iMoon + 3] === "sq:The Guardians will.", said.slice(iMoon, iMoon + 4));
 const cakes = run.pics.filter((p) => p.id === "lastcake").map((p) => p.drew || {});
 const CAKE = ["One cake left. Red in the middle.", "It fizzed.", "Never found one like it."];
 g.check("E4: the last cake is three full-screen pictures (the scraped crate, crumbs, a cake cut open, red in the middle), Mops's three lines one in each, in a bubble over him", cakes.length === 3 && cakes.every((d, i) => d.full && d.pic === "lastcake" && d.line && d.cake && d.cake.red && d.bubble && d.bubble.y1 < d.mopsHead.y + 10) && CAKE.every((t) => onScreen(t)), cakes.map((d) => ({ line: d.line, cake: d.cake, bubble: d.bubble })));

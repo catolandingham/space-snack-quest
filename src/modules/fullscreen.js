@@ -4,7 +4,8 @@
  * dance). It is a canvas laid over the whole page; it draws with `draw(ctx, w, h, t)` (screen pixels) every frame
  * and passes the finger or mouse to `pointer(kind, x, y)` ("down", "move", "up"). With `restart`, the view keeps
  * its own ↺ in the top-left corner (the page's ↺ is under the view): held for as long as the page's, it calls
- * `restart()`.
+ * `restart()`. With `key(code)`, the keyboard works in the view: a key it handles (returns true) goes no further, so
+ * the game under the view does not act on it too.
  */
 // The ↺ in the corner: where it sits and how big (a 44-pixel target, like the page's), and how long it is held.
 export const RESTART = Object.freeze({ x: 10, y: 10, size: 48, hold: 0.75 });
@@ -15,7 +16,7 @@ function controls() {
   return [document.querySelector('[aria-label="Move"]'), document.querySelector('[role="button"]')].filter(Boolean);
 }
 
-export function openFullScreen({ draw, pointer, label, restart }) {
+export function openFullScreen({ draw, pointer, label, restart, key }) {
   closeFullScreen();
   const cv = document.createElement("canvas");
   cv.setAttribute("aria-label", label || "close-up");
@@ -79,6 +80,13 @@ export function openFullScreen({ draw, pointer, label, restart }) {
   cv.addEventListener("pointermove", on("move"));
   cv.addEventListener("pointerup", on("up"));
   cv.addEventListener("pointercancel", on("up"));
+  // (first, before the game's own key handler, which skips a key marked as heard)
+  const onKey = (ev) => {
+    if (!key || ev.ssqKeyHeard || ev.repeat || !key(ev.code)) return;
+    ev.preventDefault();
+    ev.ssqKeyHeard = 1;
+  };
+  window.addEventListener("keydown", onKey, true);
   open = {
     el: cv,
     size: () => ({ w, h }),
@@ -86,6 +94,7 @@ export function openFullScreen({ draw, pointer, label, restart }) {
       closed = true;
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", size);
+      window.removeEventListener("keydown", onKey, true);
       cv.remove();
       hidden.forEach(([el, v]) => (el.style.visibility = v));
       open === this && (open = null);

@@ -39,7 +39,15 @@ for (const vp of [
   g.check(`${vp.name}: at the song, the ACTION button says SING ALONG`, /SING ALONG/.test(btn.text), btn);
   vp.hasTouch ? await page.touchscreen.tap(btn.x, btn.y) : await page.mouse.click(btn.x, btn.y);
   await sleep(400);
-  const sang = await page.evaluate(() => ({ step: window.__ss.op.ch1Morning && window.__ss.op.ch1Morning.step, pose: window.__ss.op.sqPose }));
+  // (the sing-along, 2026-11-29: the press starts the sing step; Squatch's sung line then comes on the next lyric, so
+  // the clock is run on to it)
+  const sang = await page.evaluate(() => {
+    const ss = window.__ss,
+      n = ss.op,
+      step = n.ch1Morning && n.ch1Morning.step;
+    for (let i = 0; i < 400 && n.sqPose !== "sing" && n.ch1Morning && n.ch1Morning.step === "sing"; i++) ss.tick(0.02);
+    return { step, pose: n.sqPose };
+  });
   g.check(`${vp.name}: pressing it starts singing with Mops`, sang.step === "sing" && sang.pose === "sing", sang);
   g.check(`no page errors (${vp.name})`, errors.length === 0, errors);
   await ctx.close();

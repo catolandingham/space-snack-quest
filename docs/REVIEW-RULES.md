@@ -3,40 +3,44 @@
 
 | Lines | Heading |
 | --- | --- |
-| 40–45 | ## Mistakes Brian's videos of Day 2 and the chapter's end caught: physics (2026-11-27) |
-| 46–50 | ## Mistakes caught building pickup day (2026-11-26 night) |
-| 51–57 | ## Mistakes caught building the escape rebuild (2026-11-26 night) |
-| 58–61 | # Review rules |
-| 62–113 | ## Process: review checklist (CUMULATIVE; never drop a check, only add) |
-| 114–116 | ## Techniques |
-| 117–119 | ## Mistake: locked art was redrawn |
-| 120–124 | ## Mistake: optional inspection interrupted getting out of bed |
-| 125–127 | ## Mistake: a big doc's section index went stale |
-| 128–130 | ## Mistake: a rebuilt beat forgot the step restart |
-| 131–133 | ## Mistake: pictures sent to Brian with labels and outlines on top of Squatch |
-| 134–136 | ## Mistake: a killed run was read as a failing test |
-| 137–139 | ## Mistake: a "nothing is drawn" check looked where the old drawing never was |
-| 140–142 | ## Mistake: a game wait on real audio time met a test helper that only ticks |
-| 143–149 | ## Mistakes caught building the party rebuild, half one (2026-11-24) |
-| 150–157 | ## Mistakes the independent review of PR #85 caught (2026-11-24) |
-| 158–174 | ## Mistakes caught building the party rebuild, half two (2026-11-24) |
-| 175–187 | ## Mistakes caught building party round three, Brian's video notes (2026-11-24) |
-| 188–190 | ## Standing rule: painstakingly obvious (Brian, 2026-11-24) |
-| 191–193 | ## Standing rule: nobody walks through furniture (Brian, 2026-11-26) |
-| 194–202 | ## Mistakes caught building the morning sound (2026-11-24) |
-| 203–214 | ## Mistakes caught building the quiet room's mopping loop (2026-11-24) |
-| 215–226 | ## Mistakes caught building the snacks and the dance, and merging them (2026-11-24) |
-| 227–240 | ## Mistakes caught building the lines before the TV and the flyer sneak (2026-11-24) |
-| 241–247 | ## Mistakes caught building the sleeved paw, the bartender, and the four fixes (2026-11-25) |
-| 248–258 | ## Mistakes caught building Brian's showing-4 notes (2026-11-25) |
-| 259–268 | ## Mistakes caught building Brian's showing-5 notes (2026-11-25) |
-| 269–274 | ## Mistakes caught building Brian's showing-6 notes (2026-11-26) |
-| 275–280 | ## Mistakes caught joining Day 2 (2026-11-27) |
-| 281–294 | ## Mistakes caught building the loading bay (2026-11-26) |
-| 295–308 | ## Mistakes caught building the evening and night one (2026-11-26) |
-| 309–317 | ## Mistakes caught building the escape (2026-11-26) |
-| 318–328 | ## Mistakes Brian's videos of the escape caught (2026-11-26) |
+| 41–43 | ## PROPOSED rule (mini test, pending Brian's try): reach from any side, tap to walk then act (fix 33, Brian 2026-11-28) |
+| 44–49 | ## Mistakes Brian's videos of Day 2 and the chapter's end caught: physics (2026-11-27) |
+| 50–54 | ## Mistakes caught building pickup day (2026-11-26 night) |
+| 55–61 | ## Mistakes caught building the escape rebuild (2026-11-26 night) |
+| 62–65 | # Review rules |
+| 66–117 | ## Process: review checklist (CUMULATIVE; never drop a check, only add) |
+| 118–120 | ## Techniques |
+| 121–123 | ## Mistake: locked art was redrawn |
+| 124–128 | ## Mistake: optional inspection interrupted getting out of bed |
+| 129–131 | ## Mistake: a big doc's section index went stale |
+| 132–134 | ## Mistake: a rebuilt beat forgot the step restart |
+| 135–137 | ## Mistake: pictures sent to Brian with labels and outlines on top of Squatch |
+| 138–140 | ## Mistake: a killed run was read as a failing test |
+| 141–143 | ## Mistake: a "nothing is drawn" check looked where the old drawing never was |
+| 144–146 | ## Mistake: a game wait on real audio time met a test helper that only ticks |
+| 147–153 | ## Mistakes caught building the party rebuild, half one (2026-11-24) |
+| 154–161 | ## Mistakes the independent review of PR #85 caught (2026-11-24) |
+| 162–178 | ## Mistakes caught building the party rebuild, half two (2026-11-24) |
+| 179–191 | ## Mistakes caught building party round three, Brian's video notes (2026-11-24) |
+| 192–194 | ## Standing rule: painstakingly obvious (Brian, 2026-11-24) |
+| 195–197 | ## Standing rule: nobody walks through furniture (Brian, 2026-11-26) |
+| 198–206 | ## Mistakes caught building the morning sound (2026-11-24) |
+| 207–218 | ## Mistakes caught building the quiet room's mopping loop (2026-11-24) |
+| 219–230 | ## Mistakes caught building the snacks and the dance, and merging them (2026-11-24) |
+| 231–244 | ## Mistakes caught building the lines before the TV and the flyer sneak (2026-11-24) |
+| 245–251 | ## Mistakes caught building the sleeved paw, the bartender, and the four fixes (2026-11-25) |
+| 252–262 | ## Mistakes caught building Brian's showing-4 notes (2026-11-25) |
+| 263–272 | ## Mistakes caught building Brian's showing-5 notes (2026-11-25) |
+| 273–278 | ## Mistakes caught building Brian's showing-6 notes (2026-11-26) |
+| 279–284 | ## Mistakes caught joining Day 2 (2026-11-27) |
+| 285–298 | ## Mistakes caught building the loading bay (2026-11-26) |
+| 299–312 | ## Mistakes caught building the evening and night one (2026-11-26) |
+| 313–321 | ## Mistakes caught building the escape (2026-11-26) |
+| 322–333 | ## Mistakes Brian's videos of the escape caught (2026-11-26) |
 <!-- /section-index -->
+## PROPOSED rule (mini test, pending Brian's try): reach from any side, tap to walk then act (fix 33, Brian 2026-11-28)
+"You kind of have to be watching the action button." In the Day 2 lunch sneak only (until Brian says yes): an action is in reach within about one body width of its thing's box on any side; in reach the thing's yellow line brightens and pulses (no words by it); a tap on a thing out of reach walks there and stops in reach, a tap in reach acts. In danger scenes (cones) a tap walk is straight at the tapped point and slides along furniture (no route, no bounce, no stop on "?"); in safe rooms it goes round furniture. Use `src/modules/act-spot.js` (actSpot, reachTap, reachWalkTick, drawReachPulse); never a new hand-typed floor circle for a thing's action. Review check: for each outlined action, stand at each side within one body width and see the button and the pulse. Full entry: docs/DECISIONS.md.
+
 ## Mistakes Brian's videos of Day 2 and the chapter's end caught: physics (2026-11-27)
 - Only the player's own walk asked the room what is solid; scripted moves (Mops following Squatch, the alarm's runner, the pushed crate) went in straight lines through the counter, the walkway and the robot, and each beat kept its own solids. Every scripted step of Squatch and Mops now goes through the room model (`src/modules/room-model.js` `roomWaypoint`, from the engine's `step`), module movers through `stepRound`, and a pushed thing is checked with `boxFits`/`addKeeper` in the same frame as the step. A new mover goes through it, and `tests/room-physics.mjs` samples `physicsNow()` and `physicsLog()` the whole time.
 - The home room painted the crate bed again over everyone whenever Squatch alone stood behind it, so Mops in front vanished under it. A thing in a locked picture that people stand behind has a floor line (`HOME_BASELINES`) and is drawn in the same back-to-front list as the people (`homeDepthItems`); the test counts Mops's pixels over the bed, run once on the old build to see 0.
@@ -67,7 +71,7 @@ Run EVERY scene through ALL of these, both at script time and on screenshots aft
 4. **Clarity beats cleverness.** Use a cutscene rather than a confusing clue. A 10-year-old must get it. Short, punchy lines.
 5. **Flashbacks** open with a plain "Years ago, on Stormtop..." card and end with a plain "Now" card, desaturated with a thin border. Live cutscenes get no card.
 6. **One idea at a time, and a slow opening.** One new idea per beat, then a player action or a ≥2.5s breather before the next idea. At most one new mechanic per beat. One speech bubble at a time.
-7. **Nothing is mentioned before it's shown.** Every referenced object is visible, sits where the line says, and is highlighted when it matters.
+7. **Nothing is mentioned before it's shown.** Every referenced object is visible, sits where the line says, and is highlighted when it matters. Two kinds of light (Brian, 2026-11-28: "I'm fine with your pick for having two kinds of light... a soft white glow for things"): a thing a line names gets the soft white glow (`src/modules/named-glow.js`), only while that line is on screen; the yellow goal outline means only "the player must go here and act". Never draw a named thing in the goal yellow (`tests/two-lights.mjs`). Soft white also marks an optional bonus the player may take or skip (Brian 2026-11-28, round 9 fix 75: the drawing behind the crooked photo).
 8. **Everything makes sense at the moment it's seen.** Every person and object has an in-world reason for being there, shown: who has it, why it's there, how Squatch gets it. Setup comes first. Only show info the player can understand at that moment (e.g. no "ask Zip, Phobos" in Ch1).
 9. **Five screenshot-review questions per beat:**
    - (a) Shown, not told: is anything described in text that should be drawn?

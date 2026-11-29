@@ -49,7 +49,9 @@ if (!PART && !process.env.KID_START && !process.env.KID_URL) {
   process.exit(failed ? 1 : 0);
 }
 if (PART && !PARTS[PART]) throw new Error("KID_PART must be day1, day2, escape or pickup");
-const MAX_S = +(process.env.KID_MAX_S || (PART ? 600 : 900));
+// (day1 gets 780 s since round 9, 2026-11-28: the party's stare steps, the catch moment before each LOCKUP and the
+// fallen hat to pick up made a kid's day 1 about 560 to 620 s, so 600 s ran out in the party's cleanup)
+const MAX_S = +(process.env.KID_MAX_S || (PART === "day1" ? 780 : PART ? 600 : 900));
 const OUT = process.env.KID_OUT || join(root, "tests", "out", "kid-play");
 const SHOTS = process.env.KID_SHOTS === "1";
 const AVOID = (process.env.KID_AVOID || "").split(",").filter(Boolean);
@@ -110,7 +112,7 @@ const st = () =>
       party: (() => {
         const b = window.SSQ && window.SSQ.beat("ch1-party"),
           p = b && b.now();
-        return p ? { scene: p.scene, alarm: p.alarm || "", song: p.song == null ? -1 : p.song, dance: !!p.dance, done: p.done ? Object.keys(p.done).length : 0, close: p.close ? p.close.phase : "", bag: p.snacks ? p.snacks.bag : 0, card: p.card ? b.cardTargets() : null, clean: p.scene === "P9" ? p.clean : null, truth: b.truthTargets ? b.truthTargets() : null, mo: { x: Math.round(n.mo.x), y: Math.round(n.mo.y) }, mops: p.mops && p.mops.heart > 0 ? { x: Math.round(p.mops.x), y: Math.round(p.mops.y) } : null } : null;
+        return p ? { scene: p.scene, alarm: p.alarm || "", song: p.song == null ? -1 : p.song, dance: !!p.dance, done: p.done ? Object.keys(p.done).length : 0, close: p.close ? p.close.phase : "", bag: p.snacks ? p.snacks.bag : 0, card: p.card ? b.cardTargets() : null, shot: p.shot ? p.shot.phase : "", clean: p.scene === "P9" ? p.clean : null, truth: b.truthTargets ? b.truthTargets() : null, mo: { x: Math.round(n.mo.x), y: Math.round(n.mo.y) }, mops: p.mops && p.mops.heart > 0 ? { x: Math.round(p.mops.x), y: Math.round(p.mops.y) } : null } : null;
       })(),
       // The party's snack close-up (drawn in the game picture): the bartender's turn, his paw, the pile, and where
       // each snack and LEAVE · bar are (game positions). And the group photo's Polaroid, which fills the screen.
@@ -152,6 +154,8 @@ const st = () =>
       day2On: !!(window.SSQ && window.SSQ.beat("ch1-home-morning") && window.SSQ.beat("ch1-home-morning").active()),
       escapeOn: !!(window.SSQ && window.SSQ.beat("ch1-escape") && window.SSQ.beat("ch1-escape").active()),
       pickupOn: !!(window.SSQ && window.SSQ.beat("ch1-pickup") && window.SSQ.beat("ch1-pickup").active()),
+      // The Mop-Off's full-screen cutaway (round 9, fix 51: src/modules/mopoff-game.js): where Mops is, the next dirt.
+      mopoff: window.SSQ && window.SSQ.beat("ch1-escape") && window.SSQ.beat("ch1-escape").mopoff ? window.SSQ.beat("ch1-escape").mopoff() : null,
       // The party's full-screen dress-up (src/modules/party.js): the pieces in the closet and the body spots.
       dress: window.SSQ && window.SSQ.beat("ch1-party") ? window.SSQ.beat("ch1-party").dressTargets() : null,
       placed: ss.placedSpots().map((s) => ({ id: s.id || "", verb: s.verb || "", cap: s.cap || "", x: Math.round(s.x || 0), y: Math.round(s.y || 0), r: s.r || 0 })),
@@ -345,7 +349,11 @@ while (now() < MAX_S) {
     ["joy", s.joyR && [s.joyR[1]]],
   ])
     if (r) rects[k].has(r.join("x")) || rects[k].set(r.join("x"), `${now().toFixed(1)}s ${s.scene} "${s.btn}"`);
-  if (s.ctrl && !s.mops && !s.zoom && s.pose === "stand" && inSolid(s, s.x, s.y, -6)) seen.inSolid.push(`${now().toFixed(1)}s ${s.scene} at ${s.x},${s.y}`);
+  if (s.ctrl && !s.mops && !s.zoom && s.pose === "stand" && inSolid(s, s.x, s.y, -6)) {
+    // (which box: a person's feet or a thing, so a finding says what he stood in)
+    const b = s.solids.find((q) => s.x > q.x0 + 6 && s.x < q.x1 - 6 && s.y > q.y0 + 6 && s.y < q.y1 - 6);
+    seen.inSolid.push(`${now().toFixed(1)}s ${s.scene} at ${s.x},${s.y} in ${b ? (b.person ? "a person's feet " : b.id || "") + [b.x0, b.y0, b.x1, b.y1].map(Math.round).join(",") : "?"}`);
+  }
   for (const q of s.others || []) {
     // (more than 6 px in, as for Squatch below: feet brushing an edge are not standing in it)
     const b = q.solid;
@@ -402,6 +410,15 @@ while (now() < MAX_S) {
     say(s, "STUCK 75s. Spots: " + JSON.stringify(s.placed) + " mini=" + s.mini + " cur=" + s.cur + " ctrl=" + s.ctrl + " zoom=" + s.zoom + " step=" + s.step);
     break;
   }
+  // The Mop-Off fills the phone: tap Mops to start, then keep a finger on the next dirt; tap the result card away.
+  if (s.mopoff) {
+    const m = s.mopoff;
+    if (m.phase === "ready") (say(s, "MOP-OFF: tap to start"), await tap(m.mops.x, m.mops.y));
+    else if (m.phase === "play" && m.dirty) await tap(m.dirty.x, m.dirty.y);
+    else if (m.closes) (say(s, `MOP-OFF: ${m.result.win ? "MOPS WINS!" : "ROBOTS WIN"} ${m.result.mops}% to ${m.result.robots}%`), await tap(m.view.w / 2, m.view.h - 60));
+    await sleep(300);
+    continue;
+  }
   // The dress-up fills the phone: drag a piece from the closet onto the next bare spot on Squatch, the way a kid
   // drags with a finger; when the meter is full, tap GO · party.
   if (s.dress) {
@@ -451,8 +468,8 @@ while (now() < MAX_S) {
     await sleep(900);
     if (v.kind === "gallery") {
       const lift = v.i === 3 && !v.lifted;
-      say(s, lift ? "HOLD LIFT · photo" : "TAP next photo");
-      if (lift) (await page.touchscreen.touchStart(v.lift.x, v.lift.y), await sleep(1400), await page.touchscreen.touchEnd());
+      say(s, lift ? "TAP LIFT · photo" : "TAP next photo");
+      if (lift) (await tap(v.lift.x, v.lift.y), await sleep(1400));
       else await tap(v.next.x, v.next.y);
     } else if (v.kind === "brochure" || v.kind === "crate") {
       // (round 7: the brochure in Mops's keeping, and the brochure beside the crate's stamp: each waits for a tap)
@@ -572,16 +589,22 @@ while (now() < MAX_S) {
   // (ROLL · ball works anywhere in the lunch sneak and the night's loading bay, so it is on the button nearly all the
   // time; a kid who has a hiding place to go to goes there: the robot leaves the ball alone, except where rolling up
   // is the goal itself: ROLL_STEPS)
-  // (the steps where rolling up is the goal: behind the bay's cargo, the hairball in the hallway, the evening's robot
+  // (the steps where rolling up is the goal: the hairball in the hallway, the evening's robot
   // in the hallway, the escape night's wait by the vent)
   // (and pickup day's climb-out, 55, where he comes out of his crate beside the robots: rolled up he waits for them to
   // carry crate two to the ramp, as the showing tool does; before 2026-11-27 the robot never rolled there and was caught
   // the moment it stepped away)
-  const ROLL_STEPS = ["bay-cargo", "bay-walkby", "ev-dodge", "es-ball", "pk-sneak"];
+  // (pk-sneak left the list on 2026-11-28: since round 9 fix 71 the robot is already out cleaning by the floor vent when
+  // he climbs out, and the old robots stand idle by the ramp, so nothing passes him and the mailbox is the way. With the
+  // ball allowed there, the robot rolled up at the climb-out spot, held still 20 s because the bay's cones are always on
+  // screen, stepped out, rolled again, and stopped 75 s at "Squatch: hide in the mailbox".)
+  // (bay-cargo left the list too: round 9 fix 30 deleted the cargo sneak.)
+  const ROLL_STEPS = ["bay-walkby", "ev-dodge", "ev-rollup", "es-ball"];
   // (and wherever the game offers the ball because he has just been seen, its hot ROLL · ball: the escape's bay at night,
   // "es-ball-any". Before 2026-11-27 the robot left that alone too, so in beat 47 every sighting ran on to the guard and
   // the LOCKUP card: caught 39 times from KID_START=bay:pa)
-  const seenBall = s.placed.some((p) => /ball-any$/.test(p.id));
+  // (and the office's "Robot! Duck!", round 9 fix 55: until office v3 he rolls up where he stands, "es-ball-office")
+  const seenBall = s.placed.some((p) => /ball-any$/.test(p.id) || p.id === "es-ball-office");
   const avoid = (v) => AVOID.some((a) => v.startsWith(a)) || (v === "ROLL · ball" && !ROLL_STEPS.includes(s.step) && !seenBall);
   // The lunch sneak's hall (src/modules/lunch-sneak.js): the glowing hallway doorway is the goal, offered whenever no
   // alarm is on; the plant and the crates are cover a kid uses when someone looks his way, not things to do. Before
@@ -590,7 +613,11 @@ while (now() < MAX_S) {
   // Mops his lunch in the hallway". It now walks for the doorway (its path keeps out of the cones and waits for them),
   // and hides only in an alarm, when the doorway is not offered.
   const luDoor = s.placed.some((p) => p.id === "lu-door");
-  const coverOnly = (v) => luDoor && (v.startsWith("HIDE") || v === "ROLL · ball");
+  // The party's FUR alarm: the chip says "run home and hide!", and a kid runs home. (Since round 9 fix 4 a plant in the
+  // alarm hands back to the party where he hid; with a costume piece gone into the vent he is seen again the moment he
+  // steps out, and before 2026-11-28 the robot hid in the plant, stepped out, and hid again for 400 s.)
+  const runHome = !!(s.party && s.room === "hall" && /run home and hide/.test(s.chip));
+  const coverOnly = (v) => (luDoor || runHome) && (v.startsWith("HIDE") || v === "ROLL · ball");
   // The escape's close-ups: the office keypad (type the number on the pink slip beside it, one key at a time), the
   // snack site (its big button), the snack counter (each snack in turn).
   // (when the step has moved on with its close-up still open, the booked crate's TAKE · label, the button is pressed
@@ -620,6 +647,15 @@ while (now() < MAX_S) {
   // rhythm, the same every play, which a kid learns by watching; the robot knows that rhythm (the game's own cones
   // over time, tests/party-sneak.mjs) and times its way: it waits where no cone reaches, then goes. Its finger is on
   // the planned place for the moment it is, every tenth of a second.
+  // The group photo has been taken: the whole row walks off, and so does a kid (still in his place 2 s after the click,
+  // they see him, #46). Before 2026-11-28 the robot's wander held still there (the row's cones on every side of its
+  // map), was seen, and caught, and the photo came round again.
+  if (s.party && s.ctrl && (s.party.shot === "flash" || s.party.shot === "back") && Math.hypot(s.x - 602, s.y - 356) < 44) {
+    say(s, "STEP OUT of the photo row");
+    await tapGame(s, 602, 460);
+    await sleep(700);
+    continue;
+  }
   const p4 = s.party && s.party.scene === "P4" && s.room === "hall" && !s.party.alarm ? await page.evaluate(() => window.__ss.op.ch1PartyNow.flyer) : "";
   if ((p4 === "stage" || p4 === "paw") && (p4 === "paw" || s.btn !== "GRAB · flyer")) {
     const H = await import(join(root, "src", "modules", "party-hall.js"));
@@ -752,7 +788,9 @@ while (now() < MAX_S) {
     await sleep(600);
     continue;
   }
-  const open = s.placed.filter((p) => p.x && !avoid(p.verb) && !done.has(s.scene + "|" + (p.id || p.verb + p.cap)));
+  // (a spot is avoided by its whole button words, "ROLL · ball": until 2026-11-28 its verb alone never matched, and the
+  // robot walked 12 s to the ball spot on its own feet at pickup day's climb-out)
+  const open = s.placed.filter((p) => p.x && !avoid(p.cap ? p.verb + " · " + p.cap : p.verb) && !(runHome && p.verb && coverOnly(p.verb)) && !done.has(s.scene + "|" + (p.id || p.verb + p.cap)));
   if (open.length) {
     const p = open.sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y))[0];
     const pk = s.scene + "|" + (p.id || p.verb + p.cap);
@@ -804,6 +842,7 @@ while (now() < MAX_S) {
         still = pos === prev ? still + 1 : 0;
         prev = pos;
       }
+      if (!got && process.env.KID_DEBUG) console.log("  debug-short", await page.evaluate(() => { const n = window.__ss.op; return JSON.stringify({ sq: [n.sq.x, n.sq.y], mo: [n.mo.x, n.mo.y, n.moPose, !!n.mo.walking], walkTo: n.walkTo, solids: window.__ss.solids().map((b) => [b.id || "", Math.round(b.x0), Math.round(b.y0), Math.round(b.x1), Math.round(b.y1)]), phys: window.SSQ.physicsNow ? window.SSQ.physicsNow() : null }); }));
       if (!got) (seen.blocked.add(`${s.scene}: a tap on "${p.verb} · ${p.cap}" at ${p.x},${p.y} leaves Squatch at ${s2.x},${s2.y}`), say(s2, "STOPPED SHORT of " + p.verb + " · " + p.cap));
       continue;
     }

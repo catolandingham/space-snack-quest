@@ -95,9 +95,9 @@ const playAll = (page, lines) =>
       ss.opTap();
       note();
     };
-    const realUntil = performance.now() + 60000;
+    const realUntil = performance.now() + 120000; // (the sing-along waits for the song to near its first lyric)
     // The cards, the room, the morning, up to the song step.
-    for (let i = 0; i < 4000 && !(n.ctrl && n.ch1Morning && n.ch1Morning.step === "song") && performance.now() < realUntil; i++) {
+    for (let i = 0; i < 15000 && !(n.ctrl && n.ch1Morning && n.ch1Morning.step === "song") && performance.now() < realUntil; i++) {
       const c = n.cur;
       if (c && c.k === "wait") {
         // The quiet room: let a few breaths and mop strokes play before the tap (the snoring keeps real time).
@@ -125,9 +125,13 @@ const playAll = (page, lines) =>
     }
     // Sing, the goodbye, the walk out.
     (ss.spotsNow() || []).find((s) => s.id === "sing").f();
-    for (let i = 0; i < 3000 && !(n.ctrl && n.ch1Morning && n.ch1Morning.step === "home" && !n.cur); i++) {
+    // With sound on the sing-along follows the recording (real time): the spin lasts until the second chorus
+    // ends, about 41 s into the song, so the loop waits in real time while the song leads.
+    const singUntil = performance.now() + 90000;
+    for (let i = 0; i < 20000 && !(n.ctrl && n.ch1Morning && n.ch1Morning.step === "home" && !n.cur) && performance.now() < singUntil; i++) {
       if (n.cur && ["card", "bub", "wait"].includes(n.cur.k)) await next(0.6);
       else await tick(dt);
+      /^(song|sing|bop|spin)$/.test((n.ch1Morning && n.ch1Morning.step) || "") && (await new Promise((ok) => setTimeout(ok, 8)));
     }
     // Home alone: the closet, the bed, the calendar, then the homework.
     const use = async (id, done) => {

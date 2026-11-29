@@ -43,9 +43,9 @@ export const HOME_SPOTS = Object.freeze({
   closet: { x: 130, y: 385, r: 55, thing: "closet" }, // in front of the closet (the wardrobe, far left)
   bed: { x: 315, y: 455, r: 55, thing: "bed" }, // beside the crate bed, on its right
 });
-// Where Squatch stands while the closet is open, facing it: back across the room, so neither he nor his bubble
-// hides the costumes and the box he names.
-const CLOSET_VIEW = Object.freeze({ x: 450, y: 560 });
+// Where Squatch stands while the closet is open, facing it: one short sidestep right of the wardrobe, clear of the
+// box he names. Brian, 2026-11-28: "when you open the closet, it forces you back to the center of the room".
+const CLOSET_VIEW = Object.freeze({ x: 215, y: 385 });
 // Where he jumps onto the bed from (and lands back on), and where his feet are while he lies on the locked
 // picture's mattress (top edge at y 399, from x 96 to 276), head to the left, turned a quarter turn.
 const FLOP_FROM = Object.freeze({ x: 310, y: 450 });

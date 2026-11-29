@@ -1,6 +1,6 @@
 /**
  * The party hall stage (Chapter 1, walkthrough beats 3 and 5; party plan V1 and V3).
- * Isfred stands on the stage at the mic, one cloth banner (ROBOTICS DELEGATION! over COMING SOON!) hangs above
+ * Isfred stands on the stage at the mic, one cloth banner (ROBOT VISITORS! over COMING SOON!) hangs above
  * it, the separate poster is gone (Brian 2026-11-23, comments 11 and 14), and the Croc Boys stand on the stage.
  * Checked by the pixels drawn, at computer size, during the sneak (party P2). Clear space under the banner: Isfred
  * (P2) and the Croc Boys playing (P6) stay 6 or more below its bottom edge (Brian 2026-11-25).

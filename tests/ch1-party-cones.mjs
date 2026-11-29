@@ -216,7 +216,9 @@ g.check("the six party guests are drawn from Brian's approved Nov 8 pictures", n
   );
 }
 
-// Fur shows (a piece of his outfit is gone): the cones that hold him fill yellow again, at once.
+// Fur shows (a piece of his outfit is gone): at the first look the cones that hold him stay dashed; they fill yellow
+// only when he stays too long, at the alarm (Brian 2026-11-28: "it's also not clear why the fur alarm goes off when he
+// is in the cones too long"; the stare's steps, party-stare.js and tests/party-stare.mjs).
 {
   const at = await page.evaluate(() => {
     window.__ss.op.ch1PartyNow.lostPieces = ["head"];
@@ -224,7 +226,7 @@ g.check("the six party guests are drawn from Brian's approved Nov 8 pictures", n
   });
   const f = await frameAt(at.x, at.y, 0);
   const holding = f.cones.filter((c) => EVERYONE.includes(c.id) && edgeOf(c, at) <= 0).map((c) => arcOf(f, c));
-  g.check("once fur shows, every cone that holds him fills yellow", at.fur && holding.length > 0 && holding.every((a) => !!a && yellow(a)), { fur: at.fur, holding: holding.length });
+  g.check("once fur shows, a cone that holds him is not yellow at the first look (yellow waits for the alarm)", at.fur && holding.length > 0 && holding.every((a) => !a || !yellow(a)), { fur: at.fur, holding: holding.length });
 }
 
 g.check("no page errors", errors.length === 0, errors);

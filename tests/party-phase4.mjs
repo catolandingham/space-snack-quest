@@ -12,7 +12,7 @@
  *             in it and never seen (#46);
  *   the vent  its pull is a rush of air (suction), never the squeaky slurp (item 8);
  *   the chase the band fades out and Run Amok plays while the octopus chases him (#44);
- *   the guard at home his flashlight is on only while he searches (#27).
+ *   the guard at home his flashlight is always on (#41, which replaced #27's "only while he searches").
  *   node tests/party-phase4.mjs
  */
 import { join } from "node:path";
@@ -277,7 +277,8 @@ async function open(beat, frozen = true) {
     const held = beam();
     return { room: n.room, guard: !!(p().alarm && p().alarm.homeGuard), searching, held };
   }, { x: hall.HALL_DOOR.x, y: hall.HALL_DOOR.y });
-  g.check("#27 the home guard's flashlight beam shows while he searches, and is off once he stops (talking to Mops)", r.room === "closet" && r.guard && r.searching > 0 && r.held === 0, r);
+  // (#41, Brian 2026-11-28, "their cones are their flashlights", replaces #27 "on only while he searches")
+  g.check("#41 the home guard's flashlight beam shows while he searches, and stays on once he stops (talking to Mops)", r.room === "closet" && r.guard && r.searching > 0 && r.held > 0, r);
   g.check("no page errors (guard)", errors.length === 0, errors);
 }
 await g.finish("party-phase4");

@@ -10,7 +10,7 @@ const GOLD = "#ffcf33",
   INK = "#1e2430";
 
 // Big words with a dark edge, so they read on anything.
-function bigWords(ctx, text, x, y, size, fill, alpha = 1) {
+export function bigWords(ctx, text, x, y, size, fill, alpha = 1) {
   ctx.save();
   ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
   ctx.font = `900 ${size}px system-ui, -apple-system, sans-serif`;

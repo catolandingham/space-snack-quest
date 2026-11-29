@@ -12,11 +12,16 @@
  * Returns the cones as drawn (party-watch.js drawCones).
  */
 import { HALL, BANNER, CAST, DANCE_SPOT } from "./party-hall.js";
+import { drawVentPull, VENTS } from "./vent-pull.js";
+import { HALL_BASELINES, depthItems } from "./room-model.js";
+import { cutoutDepthItems } from "./picture-cutout.js";
 import { OUTLINE, highlightLine } from "./outline.js";
 import { drawCones } from "./party-watch.js";
+import { STARE } from "./party-stare.js";
+import { armEnds } from "./squatch-art.js";
 import { drawOctopusArmsOut, drawHug } from "./party-octopus-art.js";
 import { walkArms } from "./party-shirt-art.js";
-import { drawBanner, drawBand, drawPerson, LOOKS, drawTripod, drawVentSwirl, drawAlarmFlash, drawPartyLights, drawOutfit, drawFlyer, drawTuft, drawMark, drawShout, drawWarning, drawMicStand } from "./party-art.js";
+import { drawBanner, drawBand, drawPerson, LOOKS, drawTripod, drawAlarmFlash, drawPartyLights, drawOutfit, drawFlyer, drawTuft, drawMark, drawShout, drawWarning, drawMicStand } from "./party-art.js";
 
 // Peeking, the top of his head shows this far above the doorway gap's top edge.
 const PEEK_OVER_DOOR = 13;
@@ -49,12 +54,36 @@ function drawPeek(ctx, E, sq, scale) {
 
 /** Where the flyer is in his paw (held out in front of him, where it can be seen), for his feet, facing and size. */
 export const flyerInPaw = (x, y, f, scale) => ({ x: x + f * 13 * scale, y: y - 17 * scale, size: 13 * scale, rot: f * 0.15 });
+// Tests: the costume piece the vent tugged in the last frame drawn ({ spot, k } or null; party-vent.js ventTug).
+let tugDrawn = null;
+export const hallTugDrawn = () => tugDrawn;
+// (for the tests: how far the stare's fur tuft was drawn out of his paw last frame, 0 when not drawn)
+let stareTuftDrawn = 0;
+export const hallStareTuft = () => stareTuftDrawn;
+let hallDepthDrawn = [];
+/** Tests: which of the hall's things were painted over whom in the last frame (room-model.js HALL_BASELINES). */
+export const hallDepthNow = () => hallDepthDrawn.slice();
 /** Squatch standing in the hall, with what he wears, the flyer in his paw and a warning shake. */
 export function drawSquatchInHall(ctx, E, sq, scale, t) {
+  tugDrawn = sq.outfit && sq.tug ? { spot: sq.tug.spot, k: Math.round(sq.tug.k * 100) / 100 } : null;
   const shake = sq.shake > 0 ? Math.sin(t * 60) * 2.5 : 0,
     y = sq.y - (sq.hop || 0); // a bump lifts him off the floor for a moment (the hallway doorway's push back)
   E.drawSquatch(ctx, sq.x + shake, y, scale, { f: sq.f || 1, walk: sq.walk || 0 });
-  sq.outfit && drawOutfit(ctx, sq.x + shake, y, scale, sq.outfit, sq.f || 1, { arms: walkArms(sq.walk || 0), hatTip: sq.hatTip || 0 });
+  sq.outfit && drawOutfit(ctx, sq.x + shake, y, scale, sq.outfit, sq.f || 1, { arms: walkArms(sq.walk || 0), hatTip: sq.hatTip || 0, tug: sq.tug || null });
+  // the stare's step 2 (party-stare.js, Brian 2026-11-28): a small tuft of fur pokes out of his near paw, with a shine
+  stareTuftDrawn = sq.stare > 0 ? Math.round(sq.stare * 100) / 100 : 0;
+  if (sq.stare > 0) {
+    const hand = armEnds(walkArms(sq.walk || 0))[1].hand,
+      f = sq.f || 1,
+      hx = sq.x + shake + hand.x * scale * f,
+      hy = y + hand.y * scale,
+      ts = STARE.tuft * scale * sq.stare;
+    drawTuft(ctx, hx + 2 * scale * f, hy - ts * 0.3, ts, 0.3 * f);
+    ctx.fillStyle = "#fff";
+    ctx.beginPath();
+    ctx.arc(hx + 2 * scale * f + ts * 0.15, hy - ts * 0.55, Math.max(1, ts * 0.12), 0, 7);
+    ctx.fill();
+  }
   // the flyer he carries: in his paw, in front of him
   if (sq.flyer) {
     const at = flyerInPaw(sq.x + shake, y, sq.f || 1, scale);
@@ -67,10 +96,12 @@ export function drawHall(ctx, E, guestArt, view) {
     sizes = E.hallSizes(),
     adult = sizes.adult,
     sqScale = sizes.squatch;
+  stareTuftDrawn = 0;
   const pic = view.picture;
   if (pic && pic.complete && pic.naturalWidth) ctx.drawImage(pic, 0, 0, 960, 640);
   else ((ctx.fillStyle = "#e2e5ed"), ctx.fillRect(0, 0, 960, 640));
-  view.vent !== false && drawVentSwirl(ctx, HALL.vent, t);
+  // the floor vent is on: its pull is drawn (Brian 2026-11-28: "the vents were never turned on to suck in air")
+  view.vent !== false && drawVentPull(ctx, VENTS.hall, t, "hall");
   // (banner: false, the day after the party: the lunch sneak's hall has no party banner)
   view.banner !== false && drawBanner(ctx, BANNER, view.banner ? view.banner.glow || 0 : 0, t);
   view.alarm && drawAlarmFlash(ctx, HALL.alarm, t);
@@ -78,14 +109,17 @@ export function drawHall(ctx, E, guestArt, view) {
   // the dance spot's gold dashed outline, pulsing gently like every usable thing's, whenever he can dance there
   view.danceRing && drawDanceRing(ctx, t);
   const sq = view.squatch;
-  const drawn = drawCones(ctx, view.cones || [], sq || { x: -999, y: -999 }, !sq || sq.pose !== "stand" || !!view.unseen, !!view.allCones, view.noteCone, !!view.fooled);
+  // (round 9, fix 39: "tucked", no ordinary person's cone, only while he is hidden or rolled up)
+  const drawn = drawCones(ctx, view.cones || [], sq || { x: -999, y: -999 }, !sq || sq.pose !== "stand" || !!view.unseen, !!view.allCones, view.noteCone, !!view.fooled, !!sq && ["hidden", "ball", "under"].includes(sq.pose));
   // On the floor, under everyone: what P6 to P8 leave there (fallen pieces, Mops's wet streak, his heart cone).
   view.floor && view.floor(ctx);
+  // A cone that shows only as Squatch comes near (the late-night obstacles): drawn after the night tint, under the people.
+  const nearDrawn = view.nearCones && view.nearCones.length ? drawCones(ctx, view.nearCones, sq || { x: -999, y: -999 }, !sq || sq.pose !== "stand" || !!view.unseen, false, view.noteCone, !!view.fooled) : [];
   // Everyone, back to front.
   const people = [];
   for (const g of view.guests || []) {
     // the octopus with his arms out for a chase (party-octopus-art.js); everyone else is their approved picture
-    people.push({ y: g.y, f: () => (g.arms ? drawOctopusArmsOut(ctx, guestArt, g, adult, t) : guestArt.drawId(ctx, g.id, g.x, g.y, adult, t, g.dance || 0, g.lean || 0)) });
+    people.push({ y: g.y, f: () => (g.arms ? drawOctopusArmsOut(ctx, guestArt, g, adult, t) : guestArt.drawId(ctx, g.id, g.x, g.y, adult, t, g.dance || 0, g.lean || 0, g.stare || null)) });
     // his hug: two arms round Squatch, drawn over both of them
     g.arms && g.arms.hug && sq && sq.pose === "stand" && people.push({ y: Math.max(g.y, sq.y) + 0.5, f: () => drawHug(ctx, g, sq, sqScale, adult, t, g.arms.hugK) });
   }
@@ -95,11 +129,21 @@ export function drawHall(ctx, E, guestArt, view) {
     people.push({ y: spots[0].y, f: () => drawBand(ctx, spots, adult * 0.98, t, !!view.band.playing, view.band.looks, view.band.gone, !!view.band.pose, view.band.beat) });
   }
   view.mic && people.push({ y: view.mic.y, f: () => drawMicStand(ctx, view.mic.x, view.mic.y, adult, view.mic.carried) });
-  view.bartender && people.push({ y: view.bartender.y, f: () => drawPerson(ctx, view.bartender.x, view.bartender.y, adult, LOOKS.bartender, view.bartender.f || -1, t) });
+  view.bartender && people.push({ y: view.bartender.y, f: () => drawPerson(ctx, view.bartender.x, view.bartender.y, adult, view.bartender.stare ? { ...LOOKS.bartender, lean: STARE.lean * view.bartender.stare, squint: true } : LOOKS.bartender, view.bartender.f || -1, t) });
   for (const g of view.guards || []) people.push({ y: g.y, f: () => drawPerson(ctx, g.x, g.y, adult * 1.02, LOOKS.guard, g.f || 1, t) });
   view.tripod && people.push({ y: view.tripod.y, f: () => drawTripod(ctx, view.tripod.x, view.tripod.y, view.tripod.aim) });
   if (sq && sq.pose === "stand") people.push({ y: sq.y, f: () => drawSquatchInHall(ctx, E, sq, sqScale, t) });
   for (const x of view.extra || []) people.push(x);
+  // The plants and the stools of the picture, painted again over whoever stands behind them, and what other modules
+  // put in this room's list (room-model.js depthItems: held things go with their holder). Round 9, Brian 2026-11-28.
+  const feet = [...(view.guests || []).map((g) => ({ who: g.id, x: g.x, y: g.y, half: 18 })), ...(view.guards || []).map((g) => ({ who: "guard", x: g.x, y: g.y, half: 18 }))];
+  view.isfred && feet.push({ who: "isfred", x: view.isfred.x, y: view.isfred.y, half: 18 });
+  view.bartender && feet.push({ who: "bartender", x: view.bartender.x, y: view.bartender.y, half: 18 });
+  sq && sq.pose === "stand" && feet.push({ who: "sq", x: sq.x, y: sq.y, half: 22 * sqScale });
+  hallDepthDrawn = [];
+  const tint = view.lights ? (g) => drawPartyLights(g, DANCE_SPOT, t, view.lights.dim, view.lights.color) : null;
+  for (const q of cutoutDepthItems(HALL_BASELINES, feet, pic, hallDepthDrawn, tint)) people.push({ y: q.y, f: () => q.d(ctx) });
+  for (const q of depthItems([], null, null, ctx)) people.push({ y: q.y, f: () => q.d() });
   drawOrder(people).forEach((p) => p.f());
   sq && sq.pose === "peek" && drawPeek(ctx, E, sq, sqScale);
   view.eyes && E.drawEyes(ctx, view.eyes.x, view.eyes.y);
@@ -109,7 +153,7 @@ export function drawHall(ctx, E, guestArt, view) {
   view.shout && drawShout(ctx, view.shout.x, view.shout.y, t);
   // The vent's warning: a big fur tuft over him, wobbling.
   if (view.warning && sq) drawWarning(ctx, sq.x, sq.y - 50 * sqScale - 46 * 0.75, 46, (c, s) => drawTuft(c, 0, 0, s * 0.85, Math.sin(t * 6) * 0.3), view.warning.k, t);
-  return drawn;
+  return [...drawn, ...nearDrawn];
 }
 
 /**

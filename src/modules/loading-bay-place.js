@@ -9,7 +9,7 @@
 /** The parts of the bay that play by themselves (each can be jumped to, and ↺ restarts the one he is in). */
 export const BAY_PARTS = Object.freeze(["arrive", "robots", "talk", "promise", "form", "back", "orders", "after"]);
 /** The steps the player controls (ch1Step "bay-<step>"), in order. */
-export const BAY_STEPS = Object.freeze(["counter", "hallway", "cargo", "sneak", "peek", "take", "eat", "talkto", "spit", "box", "give", "home", "walkby", "hall"]);
+export const BAY_STEPS = Object.freeze(["counter", "hallway", "sneak", "peek", "take", "eat", "talkto", "spit", "box", "give", "home", "walkby", "hall"]);
 
 /** The locked pictures this beat paints (the older program's names for them: 12-ch1-redesign.js ch1DeliveryArt). */
 export const BAY_PICTURES = Object.freeze({ noship: "delivery-noship", day: "delivery-day" });
@@ -17,16 +17,12 @@ export const BAY_PICTURES = Object.freeze({ noship: "delivery-noship", day: "del
 /** Measured on the locked bay pictures v3 (game positions). */
 export const BAY = Object.freeze({
   // The doorway in the left wall (picture x 40, y 350 to 455). `off`: out of sight beyond it (Isfred, the workers, a
-  // robot); `edge`: where Squatch and Mops cross into the hallway (walks stay on the picture); `step`: the first step in,
-  // in front of the cargo.
+  // robot); `edge`: where Squatch and Mops cross into the hallway (walks stay on the picture); `step`: the first step in.
   door: Object.freeze({ x: 44, y: 336, off: Object.freeze({ x: -40, y: 332 }), edge: Object.freeze({ x: 8, y: 334 }), step: Object.freeze({ x: 60, y: 420 }) }),
   // The potted plant right of the bin (v3): its leaves (the eyes go in their middle), and where he stands to hide in it.
   plant: Object.freeze({ leaves: Object.freeze({ x0: 249, x1: 339, y0: 256, y1: 338 }), eyes: Object.freeze({ x: 294, y: 300 }), stand: Object.freeze({ x: 294, y: 384 }) }),
   // The bin by the doorway (picture 250 to 315, 410 to 485): its opening, where the copies go in.
   bin: Object.freeze({ x: 212, top: 318, box: Object.freeze({ x0: 186, x1: 238, y0: 312, y1: 376 }) }),
-  // The cargo stacked by the doorway (a PLACEHOLDER drawing, where the plant stood before v3): two crates. He hides
-  // behind it as a ball (`ball`: between the crates and the back wall).
-  cargo: Object.freeze({ box: Object.freeze({ x0: 70, x1: 150, y0: 304, y1: 384 }), solid: Object.freeze({ x0: 66, x1: 154, y0: 354, y1: 386 }), ball: Object.freeze({ x: 176, y: 350 }) }), // (the ball tucked against its right side: the cargo hides part of him, never all)
   // The window the ship docks in and the ramp with the fur scanner under it: the parts of "day" that differ from "noship".
   window: Object.freeze({ x0: 135, x1: 795, y0: 66, y1: 230 }),
   ramp: Object.freeze({ x0: 340, x1: 590, y0: 184, y1: 420 }),
@@ -53,12 +49,14 @@ export const BAY = Object.freeze({
 
 /** Where people stand (feet), each checked against the bay's furniture in tests/standing-spots.mjs. */
 export const BAY_SPOTS = Object.freeze({
-  // beat 29: in through the doorway they stop here (Mops ahead); then Squatch hides behind the cargo
+  // beat 29: in through the doorway they stop here (Mops ahead); then Squatch hides in the plant (fix 30)
   sqIn: Object.freeze({ x: 180, y: 452 }),
   mopsIn: Object.freeze({ x: 250, y: 474 }),
   // beats 30 to 35: Mops waits here, in the open near the bin (he is the janitor)
   mopsWatch: Object.freeze({ x: 250, y: 474 }),
   isfred: Object.freeze({ x: 386, y: 452 }),
+  // 31 (round 9, fix 79 b): a tourist with a camera stands behind Isfred to snap the beard. A PLACEHOLDER.
+  tourist: Object.freeze({ x: 440, y: 432 }),
   // the three workers (the first one in furthest in)
   // the three workers stand in front of the three robots (each hands his tool to the robot above him)
   workers: Object.freeze([Object.freeze({ x: 520, y: 544, name: "Dot" }), Object.freeze({ x: 580, y: 544, name: "Bob" }), Object.freeze({ x: 640, y: 544, name: "Lou" })]),
@@ -66,8 +64,6 @@ export const BAY_SPOTS = Object.freeze({
   workerWay: Object.freeze([Object.freeze({ x: 330, y: 436 }), Object.freeze({ x: 330, y: 588 })]),
   // the robots wait in a row right of the ramp's foot
   robots: Object.freeze([Object.freeze({ x: 520, y: 472 }), Object.freeze({ x: 580, y: 472 }), Object.freeze({ x: 640, y: 472 })]),
-  // beat 30, the sneak: one robot rolls to and fro across the floor between the ramp and the plant, looking the way it goes
-  patrol: Object.freeze({ y: 486, x0: 330, x1: 470, speed: 70 }),
   // the new crates come down to here (in front of the mail room); the little tagged box is left at the ramp's foot; last
   // week's empty crate waits right of the scanner until it goes up the ramp
   crates: Object.freeze({ x: 180, y: 592 }),
@@ -102,7 +98,7 @@ export const HALLWAY = Object.freeze({
   // cut "Later. The ship!", r5 0:27, q: 133)
   photoWall: Object.freeze({ x0: 270, x1: 720, y0: 256, y1: 300 }),
   // the office door in the front wall (picture 575 to 705 at the bottom): it slides open in beat 36
-  officeDoor: Object.freeze({ x0: 431, x1: 529, y0: 487, y1: 609 }),
+  officeDoor: Object.freeze({ x0: 431, x1: 529, y0: 552, y1: 600 }), // (hallway v7: the opening, its line at 584)
   // beat 36: Robot 1 rolls out of the office to here and looks up the hallway; walking past it (x below `trigger`) opens
   // the door; he has `rollTime` seconds to roll up
   robotOut: Object.freeze({ x: 480, y: 470 }),
@@ -116,14 +112,29 @@ export const HALLWAY = Object.freeze({
   mopsHall: Object.freeze({ x: 70, y: 340 }),
 });
 
+/**
+ * Dot and Bob at work in the hallway on Day 2, before the robots replace them (Brian 2026-11-28: "They're not guests",
+ * "But they can be in hallways etc during other parts of the game"): only in beat 29's walk that the player does himself
+ * (step "hallway"; never the held walk up the aisle). Bob sweeps, Dot carries a box. Both face the front wall at their
+ * work, so their cones (shown only as he comes near) cover the front of the hallway, not the way along its back from
+ * doorway to doorway; walking in front of them is seen, and the one capture rule starts. After beat 30 they have left.
+ * PLACEHOLDERS, pending Brian's yes. `look` is where each faces (radians), `sway` how far the look swings with the work.
+ */
+export const AT_WORK = Object.freeze([
+  Object.freeze({ who: "bob", x: 250, y: 540, tool: "broom", look: Math.PI / 2, sway: 0.3 }),
+  Object.freeze({ who: "dot", x: 690, y: 548, tool: "box", look: Math.PI / 2 + 0.2, sway: 0.1 }),
+]);
+
 /** Beat 36b: the party hall (locked v2), three robots mopping in lanes; he crosses from the hallway doorway down to the snack counter's front. */
 export const HALL_SNEAK = Object.freeze({
   // (a step in from the doorway, on the strip above the counter's end; Mops a step behind him, just inside the doorway:
   // until 2026-11-27 they stood 12 pixels apart, drawn one on top of the other, and the kid robot counted Squatch as
   // standing inside Mops)
   in: Object.freeze({ x: 850, y: 320 }),
-  // (Mops on the strip at the aisle's top, clear of the counter: in the aisle his feet were against it)
-  mopsIn: Object.freeze({ x: 905, y: 326 }),
+  // (Mops on the strip a step left of him, over the counter's end: at the aisle's top (905, 326) he stood in the way
+  // down into it, and a tap on the aisle walked Squatch round the counter instead; round 9, fix 36, Brian 2026-11-28:
+  // "the gander kind of blocks his way")
+  mopsIn: Object.freeze({ x: 790, y: 322 }),
   // the counter's front end, where 38a (the storm) begins: reaching it ends this beat
   goal: Object.freeze({ x: 772, y: 584, r: 46 }),
   goalBox: Object.freeze({ x0: 720, x1: 806, y0: 540, y1: 606 }),
@@ -145,6 +156,7 @@ export const HALL_SNEAK = Object.freeze({
 /** How long things take (seconds) and how fast people go (game pixels a second). PLACEHOLDERS. */
 export const BAY_PACE = Object.freeze({
   walk: 170,
+  fan: 0.45, // (round 9, fix 32) the form's three copies fanning out, and settling again (PLACEHOLDER)
   hurry: 230,
   people: 150,
   robot: 150,
@@ -157,6 +169,8 @@ export const BAY_PACE = Object.freeze({
   sign: 1.0,
   code: 1.6,
   grow: 0.4,
+  broomLook: 0.7, // (fix 31) the broom's close-up holds on it bristles-up before Bob's line
+  broomFlip: 1.0, // and after the flip, before it closes
   bite: 0.5,
   spit: 0.6,
   look: 0.6,
@@ -173,11 +187,15 @@ export const ROBOT_SIZE = Object.freeze({ h: 58, w: 34 });
 /** The close-ups drawn inside the picture (Brian 2026-11-26: the zoom-in cut-in, kept where it helps a kid see). */
 export const BAY_CLOSEUPS = Object.freeze({
   // beat 32: the form in the robot's hands, drawn big (its own drawing, not a copy of the room)
-  form: Object.freeze({ src: Object.freeze({ x0: 396, y0: 366, x1: 468, y1: 426 }), dst: Object.freeze({ x0: 300, y0: 146, x1: 944, y1: 624 }) }),
+  // (round 9, fix 32, Brian 2026-11-28: "the voice boxes they come from something behind the paper": the close-up sits
+  // right of Isfred and the robot, so both stay in sight and their bubbles point at them)
+  form: Object.freeze({ src: Object.freeze({ x0: 396, y0: 366, x1: 468, y1: 426 }), dst: Object.freeze({ x0: 492, y0: 110, x1: 944, y1: 560 }) }),
   // beat 33: Mops's face as he eats the copies, Squatch's eyes in the plant in the corner (Brian liked it: kept)
   bite: Object.freeze({ src: Object.freeze({ x0: 196, y0: 280, x1: 352, y1: 490 }), dst: Object.freeze({ x0: 420, y0: 150, x1: 720, y1: 554 }) }),
   // beats 34 and 35: Mops at the plant (the eyes in it), the bin, the copies going into it
   plant: Object.freeze({ src: Object.freeze({ x0: 176, y0: 262, x1: 366, y1: 422 }), dst: Object.freeze({ x0: 430, y0: 120, x1: 936, y1: 546 }) }),
   // beat 35: the little box's tag
   tag: Object.freeze({ src: Object.freeze({ x0: 300, y0: 380, x1: 360, y1: 420 }), dst: Object.freeze({ x0: 420, y0: 150, x1: 900, y1: 470 }) }),
+  // beat 30 (round 9, fix 31): Bob hands his broom to the middle robot; it grips it bristles-up
+  broom: Object.freeze({ src: Object.freeze({ x0: 520, y0: 420, x1: 640, y1: 560 }), dst: Object.freeze({ x0: 300, y0: 140, x1: 660, y1: 560 }) }),
 });

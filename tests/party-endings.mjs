@@ -6,8 +6,8 @@
  *   - from P6, seen with fur showing, the alarm begins and the band stops (nothing yanks out of the hallway doorway);
  *   - the kid steers home himself (nothing walks him); HIDE · bed; Mops sends the guard off; then the "more to find" card
  *     (the card and both of its roads, "Back to the party" and "Keep going", are tests/party-round4.mjs);
- *   - hiding in a plant in P7: "They lost you.", then his door is the goal; walking home, a guard follows a moment
- *     later all the same: HIDE · bed, then the card;
+ *   - hiding in a plant in P7: "They lost you.", then the party carries on (P6) with him still in the plant; a tap
+ *     steps him out (Brian 2026-11-28);
  *   - P8b: the wall speaker's line (name "Station PA"), the band packs up, everyone leaves through the hallway
  *     doorway in the pairs, then the bartender, Isfred and the band, each walking out (nobody vanishes), the wall
  *     speaker calls Mops to the hall (story pass 28-52, E2), Mops mops in, his heart cone is as big as everyone's, the kid walks to him, they walk home through Squatch's
@@ -30,6 +30,9 @@ const endings = await import(join(root, "src", "modules", "party-endings.js"));
 
 async function open(beat) {
   const o = await g.open("?beat=" + beat, PHONE);
+  // the stare's teach card (shown once, the first time a look reaches step 2) is checked in tests/party-stare.mjs;
+  // here it counts as already shown, so a look runs straight on to the alarm
+  await o.page.evaluate(() => (window.__ss.op.taught = new Set(["party-stare"])));
   await sleep(1400);
   return o;
 }
@@ -151,25 +154,14 @@ async function readLines(page, stop, ms = 30000) {
   g.check("hidden in the plant, the guards give up: \"They lost you.\"", !!s);
   s = await until(page, (q) => q.now && !q.now.alarm && q.ctrl, 15000);
   g.check("the calm is shown, then he has control again", !!s);
-  // still hidden in the plant, the next step shows: his door is outlined
-  s = await until(page, (q) => q.ring === "go-home", 3000);
-  g.check("still hidden in the plant after \"They lost you.\", his door is outlined (the next step)", !!s && s.now.pose === "hidden", s && [s.ring, s.now.pose]);
-  // through his door a guard follows a moment later all the same (Brian 2026-11-24): hide under the bed, then the card
-  await walk(page, hall.SPOTS.doorway.x, 600);
-  s = await until(page, (q) => q.room === "closet" && q.now.alarm === "home", 12000);
-  g.check("walking home through his door, the search comes home with him (a guard follows a moment later)", !!s && s.now.scene === "P7", s && [s.now.scene, s.now.alarm]);
-  s = await until(page, (q) => q.act === "HIDE · bed", 4000);
-  g.check("at home: HIDE · bed, and the chip says to hide", !!s && s.chip === "Squatch: run home and hide!", s && s.chip);
-  s = await until(page, (q) => !!q.now.homeGuard, 3000);
-  g.check("the guard comes in through the door", !!s);
-  await press(page);
-  s = await until(page, (q) => q.now && !!q.now.card, 40000, async (q) => q.cur === "bub" && (await sleep(150), await next(page)));
-  g.check("under the bed: Mops sends the guard off, then the same \"more to find\" card", !!s);
-  // "Back to the party": the guard looks and leaves, and "They lost you." is not said a second time for one alarm
-  await page.evaluate(() => window.SSQ.beat("ch1-party").cardChoose("back"));
-  s = await until(page, (q) => q.now && q.now.scene === "P6" && q.ctrl, 40000, async (q) => q.cur === "bub" && (await next(page)));
-  const notes = await page.evaluate(() => (window.__ss.op.log || []).filter((l) => l.k === "safe").length);
-  g.check("back at the party after the plant and then home: \"They lost you.\" was said once for that alarm (in the hall; at home Mops sent the guard off)", !!s && notes === 1, notes);
+  // The party carries on from there (Brian 2026-11-28: "once security leaves, you can't get out of the bush. It
+  // still forces you to go back in the room, and there's no reason for that"): free play again (P6), still in the
+  // plant, the pieces he lost still gone; a tap steps him out, and nothing walks him home.
+  g.check("after \"They lost you.\" in a plant the party carries on (P6), with him still in the plant and his lost pieces still gone", !!s && s.now.scene === "P6" && s.now.pose === "hidden" && s.room === "hall", s && [s.now.scene, s.now.pose, s.room]);
+  await walk(page, 470, 500);
+  s = await until(page, (q) => q.now && q.now.pose === "stand" && Math.hypot(q.x - 470, q.y - 500) < 40, 6000);
+  g.check("a tap steps him out of the plant and he walks where the kid taps (still in the hall, in P6)", !!s && s.room === "hall" && s.now.scene === "P6", s && [s.now.pose, s.x, s.y, s.room]);
+  g.check("the band plays again", !!s && s.now.sound.song !== -1, s && s.now.sound.song);
   await page.close();
 }
 

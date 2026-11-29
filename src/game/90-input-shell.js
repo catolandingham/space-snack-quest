@@ -50,10 +50,11 @@
           return;
         }
         if (p.state === "op") {
-          ch1WorldTap(l, o) || walkTap(l, o) || nf();
+          ch1WorldTap(l, o) || (window.SSQ && window.SSQ.thingTap && window.SSQ.thingTap(l + (n.room === "hall" ? B.camX : 0), o)) || walkTap(l, o) || nf(); // a tap on a yellow thing: thing-tap.js
           return;
         }
         if (p.state === "title") {
+          if (window.SSQ && window.SSQ.ch1Continue && window.SSQ.ch1Continue.tap(l, o)) return;
           if (window.SSQ && window.SSQ.credits && window.SSQ.credits.tap(l, o)) return;
           for (let s = 0; s < 4; s++) {
             let q = 40 + s * 225;
@@ -274,6 +275,7 @@
         actionUp: actionRelease,
         tapAt: O5,
         ch1Pointer: (kind, x, y) => {
+          if (window.SSQ && window.SSQ.ch1Continue && window.SSQ.ch1Continue.pointer(kind, x, y)) return;
           ch1SlicePointer(kind, x, y);
           ch1Day2Pointer(kind, x, y);
         },
@@ -447,6 +449,7 @@
         actionUp: actionRelease,
         tapAt: O5,
         ch1Pointer: (kind, x, y) => {
+          if (window.SSQ && window.SSQ.ch1Continue && window.SSQ.ch1Continue.pointer(kind, x, y)) return;
           // The calendar close-up has no paw (Brian 2026-11-23): a drag there moves nothing.
           if (n.ch1Calendar) return;
           ch1SlicePointer(kind, x, y);
@@ -711,28 +714,6 @@
     let SND = (0, pe.jsxs)("span", {
         style: { display: "inline-flex", alignItems: "center", gap: 8 },
         children: [
-          (0, pe.jsx)("button", {
-            type: "button",
-            id: "ss-sound",
-            "aria-label": "Sound",
-            style: {
-              width: 44,
-              height: 44,
-              borderRadius: 22,
-              border: "3px solid #1e2430",
-              background: "#ffffff",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              padding: 0,
-              touchAction: "none",
-              cursor: "pointer",
-            },
-            // On lift-off: iPhones count a tap as the player's own only when the finger comes up.
-            onPointerUp: nV(() => e.current?.soundTap()),
-            // A keyboard press on the focused speaker (Enter or Space) arrives as a click with no pointer.
-            onClick: (W) => W.detail === 0 && e.current?.soundTap(),
-          }),
           (0, pe.jsx)("span", {
             id: "ss-sound-line",
             style: { display: "none", fontSize: 14, maxWidth: 240, color: "#1e2430" },

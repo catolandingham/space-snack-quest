@@ -191,7 +191,7 @@ g.check(
 );
 
 // The FUR alarm at the party (P7, src/modules/party.js and party-alarm.js): he runs home through his doorway, and a
-// guard follows him in half a second later (pinned: home-search-delay); a guard who reaches him in the hall shows
+// guard follows him in a second and a half later (pinned: home-search-delay, Brian 2026-11-28); a guard who reaches him in the hall shows
 // the one LOCKUP card, naming who saw him and where.
 const security = await page.evaluate(
   ([door]) => {
@@ -249,8 +249,8 @@ const security = await page.evaluate(
 );
 
 g.check(
-  "getting home through his doorway, the guard comes in about half a second after him",
-  security.home && !security.home.caught && security.home.room === "closet" && security.home.delay > 0.35 && security.home.delay < 1.2,
+  "getting home through his doorway, the guard comes in about a second and a half after him",
+  security.home && !security.home.caught && security.home.room === "closet" && security.home.delay > 1.35 && security.home.delay < 2.2,
   security.home,
 );
 g.check(

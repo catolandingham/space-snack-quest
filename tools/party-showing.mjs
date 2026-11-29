@@ -33,8 +33,7 @@
  *                  restart hidden in the plant. Both write a still of each step to SHOWING_STILLS=<dir> if it is set.
  *     bay          beats 28 to 36 and 36b, the loading bay (the story pass of 2026-11-26): from the lunch's end behind
  *                  the snack counter (the station speaker, the snack ship talk), the hallway walked (up to the photo
- *                  wall first: "Later. The ship!"), ROLL · ball behind the cargo, the robots and the crates, the sneak
- *                  to the plant past the patrolling robot (the finger goes when it rolls away), Lou's hat at the
+ *                  wall first: "Later. The ship!"), then (round 9, the cargo sneak is cut) HIDE · plant, Lou's hat at the
  *                  scanner, PEEK · form and the code, then as Mops: TAKE, EAT, TALK, SPIT, PICK UP and GIVE (the tag),
  *                  then home as Squatch: the office door, ROLL · ball in time, the hairball, and the party hall's three
  *                  cleaning robots (crossing their lanes behind them) to the snack counter. With SHOWING_STILLS=<dir>,
@@ -591,16 +590,21 @@ if (which === "flyer") {
     await page.touchscreen.touchEnd();
     await sleep(900);
   };
-  for (const [id, spot] of [["tophat", "head"], ["shades", "face"], ["shirt", "body"], ["boots", "legs"]]) {
-    const d = (await st()).dress;
-    const p = d && d.pieces.find((q) => q.id === id);
-    p && (await dragTo(p, d.spots[spot]));
-  }
-  await sleep(1500);
-  const d = (await st()).dress;
-  d && d.go && (await tap(d.go.x, d.go.y));
-  await sleep(1500);
-  await goTo(860, 470, (q) => q.now && q.now.scene === "P6");
+  const wear = async (id, spot) => {
+    for (let n = 0; n < 3; n++) {
+      const d = (await st()).dress;
+      if (!d || (d.outfit && d.outfit[spot] === id)) return;
+      const p = d.pieces.find((q) => q.id === id);
+      p && (await dragTo(p, d.spots[spot]));
+    }
+  };
+  for (const [id, spot] of [["tophat", "head"], ["shades", "face"], ["shirt", "body"], ["boots", "legs"]]) await wear(id, spot);
+  await until(async (q) => {
+    if (q.now && q.now.scene === "P6") return true;
+    if (q.dress && q.dress.go) (await tap(q.dress.go.x, q.dress.go.y), await sleep(400));
+    return !q.dress;
+  }, 8000);
+  await goTo(858, 470, (q) => q.now && q.now.scene === "P6");
   s = await until((q) => q.now && q.now.scene === "P6" && q.ctrl, 15000);
   log(s ? "P6: out at the party in disguise" : "P6 did not start");
   await sleep(2500);
@@ -746,10 +750,14 @@ if (which === "morning") {
   });
   const next = () => page.evaluate(() => ((window.__ss.op.bt = 1), window.__ss.opTap()));
   const stepIs = (name, ms = 8000) => until(async (q) => (await hm()) === name && (q.ctrl || !["rocket", "closet", "box", "cal", "lunch"].includes(name)), ms);
-  // a kid's walk: tap the floor where he should go, then wait until the button offers the action
+  // A tap on the yellow thing does the action when he is already in reach (the one tap rule), so the step may move
+  // on before the button is ever offered. Further away, the tap walks him there and the button comes up.
   const walkTo = async (x, y, act) => {
+    const before = await hm();
     await floor(x, y);
-    (await until((q) => q.act === act, 9000)) || (await fail("no " + act + " after walking to " + x + ", " + y));
+    (await until(async (q) => q.act === act || (await hm()) !== before, 9000, async (q) => {
+      if (q.ctrl && !q.cur && q.act !== act && (await hm()) === before && Math.hypot(q.x - x, q.y - y) > 28) (await sleep(400), await floor(x, y));
+    })) || (await fail("no " + act + " after walking to " + x + ", " + y));
   };
   log("the bedtime story's fade to black");
   await sleep(900);
@@ -798,9 +806,11 @@ if (which === "morning") {
       await sleep(800);
       await once("closet-outlined");
       await walkTo(300, 400, "OPEN · closet");
+      if ((await st()).act === "OPEN · closet") (await sleep(500), await once("open-closet"), await press());
+    } else if (step === "chart") {
+      await once("the-cake-chart");
+      await tap(187, 420);
       await sleep(500);
-      await once("open-closet");
-      await press();
     } else if (step === "box") {
       await sleep(900);
       await once("box-outlined-put-in");
@@ -826,9 +836,7 @@ if (which === "morning") {
         continue;
       }
       await walkTo(760, 505, "TAKE · lunch");
-      await sleep(400);
-      await once("take-lunch");
-      await press();
+      if ((await st()).act === "TAKE · lunch") (await sleep(400), await once("take-lunch"), await press());
       await until((q2) => q2.room === "hall" && q2.ctrl, 10000);
     } else await sleep(300);
   }
@@ -1075,19 +1083,12 @@ if (which === "bay") {
   await still("the-hallway-follow-mops-to-the-ship");
   await walk(500, 270, (q) => q.cur === "bub");
   await walk(946, 330, (q) => q.step !== "hallway");
-  // 29, 30: behind the cargo, then the robots
-  await act("cargo", 176, 350, "ROLL · ball");
-  await still("in-the-ball-behind-the-cargo");
-  // the sneak: the finger goes when the patrolling robot rolls away from the plant
+  // (round 9, fix 30: the cargo sneak and its ROLL · ball are cut; he hides in the plant)
   (await watch((s, b) => b.step === "sneak" && s.ctrl && s.cur !== "bub", 90000)) || (await fail("the sneak did not come"));
   await sleep(900);
   await still("sneak-to-the-plant");
-  await until(async () => ((q) => q.robots[1] && q.robots[1].dir > 0 && q.robots[1].x > 360)(await who()), 20000);
-  await walk(294, 384, (q) => q.act === "HIDE · plant");
-  await sleep(300);
-  await still("hide-plant");
-  await press();
-  await sleep(900);
+  await walk(294, 384, (q) => q.act === "HIDE · plant" || q.step !== "sneak");
+  if ((await st()).act === "HIDE · plant") (await sleep(300), await still("hide-plant"), await press(), await sleep(900));
   await still("in-the-plant-only-his-eyes");
   await act("peek", null, null, "PEEK · form");
   // as Mops

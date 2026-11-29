@@ -351,7 +351,7 @@ if (run) {
   g.check("the eating cutaway plays by itself in 2 to 4 s: the sandwich eaten bite by bite, then the bag, both gone on screen", run.cutSecs >= 2 && run.cutSecs <= 4.0 && cut.length > 10 && cut[0].sandwich === 1 && cut[0].bag === 1 && sandwichGone && bagGone && sandwichGone.t < bagGone.t && cut.some((c) => c.bag > 0 && c.bag < 1), { secs: run.cutSecs, first: cut[0], sandwichGone, bagGone });
   g.check("chomps and crunches are heard with the bites", (run.sounds.chomp || 0) >= 3 && (run.sounds.crunch || 0) >= 3, run.sounds);
   g.check("after lunch: \"Squatch: go on\", the left doorway outlined, the bag eaten", A.back.chip === L["chip-back"] && A.back.drew && !!A.back.drew.outline && A.back.bag === "eaten", A.back);
-  g.check("behind the counter: ducked into his ball (the L2 ball), the plate glows, no chip; Mops says \"...you know the rule, grab one snack.\" (Brian 2026-11-26, word for word) in place of the thought bubble, waiting for NEXT", A.one.room === "hall" && A.one.pose === "ducked" && A.one.drew.low === "ball" && !A.one.ctrl && A.one.chip === "" && A.one.drew && A.one.drew.glow.length === 1 && !A.one.drew.thought && run.oneLine && run.oneLine.who === "mops" && run.oneLine.text === "...you know the rule, grab one snack." && L["mops-one-snack"] === run.oneLine.text && run.oneWaits, { one: A.one, line: run.oneLine, waits: run.oneWaits });
+  g.check("behind the counter: ducked into his ball (the L2 ball), the plate glows, no chip; Mops says \"Grab one snack. That's the rule.\" (the line review, Brian 2026-11-28) in place of the thought bubble, waiting for NEXT", A.one.room === "hall" && A.one.pose === "ducked" && A.one.drew.low === "ball" && !A.one.ctrl && A.one.chip === "" && A.one.drew && A.one.drew.glow.length === 1 && !A.one.drew.thought && run.oneLine && run.oneLine.who === "mops" && run.oneLine.text === "Grab one snack. That's the rule." && L["mops-one-snack"] === run.oneLine.text && run.oneWaits, { one: A.one, line: run.oneLine, waits: run.oneWaits });
   g.check("\"Squatch: grab one snack\" and TAKE · snack come up as the counter guest turns away", A.snack.chip === L["chip-snack"] && A.snack.offer === L["button-snack"] && run.snackWatcher === "away", { snack: A.snack, watcher: run.snackWatcher });
   g.check("TAKE · snack: he stands up and takes ONE pie into his paw (two stay), then ducks and eats it", A.grab.pose === "up" && A.grab.pie === "paw" && A.grab.pies === 2 && A.chew.step === "chew" && run.after.pie === "eaten" && run.after.pies === 2, { grab: A.grab, chew: A.chew, after: run.after });
   g.check("then beat 28, unchanged: \"Universal Postal Service ship arriving!\"", run.ship, A.handoff);
@@ -445,7 +445,7 @@ const capture = !registered
       until(() => !!st().alarm, 2);
       until(() => (n.cur && n.cur.id === "jail") || n.q.some((q) => q.id === "jail"), 30);
       out.jail = !!((n.cur && n.cur.id === "jail") || n.q.some((q) => q.id === "jail"));
-      out.cause = n.cur && n.cur.cause;
+      out.cause = ((n.cur && n.cur.id === "jail" ? n.cur : n.q.find((q) => q.id === "jail")) || {}).cause; // (the catch moment may come first)
       for (let i = 0; i < 20 && (n.cur || n.q.length); i++) ((n.bt = 1), ss.opTap(), ss.tick(0.1));
       ss.tick(0.1);
       const l = st();
@@ -496,7 +496,8 @@ const resets = !registered
       ss.ch1JumpBeat(22);
       window.SSQ.beat("ch1-home-morning").jump("lunch");
       ss.tick(0.3);
-      ss.offerNow().f();
+      // (TAKE · lunch: the home morning's goal spot, wherever he stands: fixer 2 (f) took LOOK · calendar off the button)
+      window.SSQ.beat("ch1-home-morning").spots().find((q) => q.id === "hm-lunch").f();
       ss.tick(0.4);
       out.walkin = reset();
       // each step he controls
@@ -515,7 +516,9 @@ const resets = !registered
       n.sq.y = 320;
       n.ch1Lunch.pose = "stand";
       ss.tick(0.05);
-      ss.offerNow().f();
+      // (in the doorway walking in is the action; no ROLL · ball there with no cone near: fixer 2 (j))
+      const o = ss.offerNow();
+      o && o.f && o.f();
       ss.tick(1.0);
       out.toHallway = reset();
       fresh(22);

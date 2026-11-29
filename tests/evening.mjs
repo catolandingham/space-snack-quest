@@ -36,7 +36,7 @@ g.check("the missing snack line is cut (story pass, thread 24)", !EVENING_LINES.
 const long = SPOKEN.filter((l) => splitLine(l.text).length > 1);
 g.check("no bubble needs splitting (line-split.js): every line is short enough for one bubble", long.length === 0, long.map((l) => l.text));
 const said = (ids) => ids.map((id) => EVENING_LINES.find((l) => l.id === id).text).join(" ");
-g.check("Brian's lines read word for word: the Nov 8 whisper across its bubbles, and his Nov 27 words at the bar", said(["sq-floors", "sq-robots-do"]) === "The floors don't mop themselves... But those robots do." && said(["mom-only-goat"]) === "The only goat janitor in the whole galaxy." && said(["dad-brochure"]) === "In fact, I've got a brochure here.");
+g.check("Brian's lines read word for word: the Nov 8 whisper across its bubbles, and his Nov 27 words at the bar", said(["sq-floors", "sq-robots-do"]) === "These floors won't mop themselves... But those robots do." && said(["mom-only-goat"]) === "The only goat janitor in the whole galaxy." && said(["dad-brochure"]) === "In fact, I've got a brochure here.");
 g.check("round 7: every new or changed line of the brochure scene is still pending (Brian approves as he watches)", EVENING_LINES.filter((l) => /review 2026-11-27/.test(l.source)).length >= 20 && EVENING_LINES.filter((l) => /review 2026-11-27/.test(l.source)).every((l) => l.status === "pending"));
 g.check("the office code on the pink sheet is Brian's 169556", EVENING_LINES.find((l) => l.id === "sign-code").text === "169556");
 
@@ -66,6 +66,8 @@ await page.evaluate(() => {
     for (let i = 0; i < secs * 20; i++) {
       if (until && until()) return true;
       each && each();
+      // (round 9, fix 36: down in the aisle behind the bar he rolls up himself; tests/bar-hide.mjs checks that step)
+      (n.ch1Evening || {}).step === "rollup" && n.ctrl && !n.cur && window.__press && window.__press("ROLL · ball");
       if (n.cur && (n.cur.k === "bub" || n.cur.k === "card") && (n.bt || 0) > 0.6) ((n.bt = 1), ss.opTap());
       ss.tick(0.05);
     }
@@ -115,9 +117,9 @@ r = await ev(async () => {
     seen.push(b.debug().view.drew);
   }
   const before = window.__ss.op.ch1Crayon;
-  // a tap on LIFT · photo does not lift it: it has to be held (about a second), and it swings back when let go
+  // Brian 2026-11-28: one tap on LIFT · photo lifts it by itself (about a second), and it stays up; no holding
   const L = b.viewTargets().lift;
-  window.__tapView("photo wall", L, "pointerdown");
+  window.__tapView("photo wall", L);
   window.__run(0.4);
   await new Promise((q) => setTimeout(q, 120));
   const half = b.debug().view.drew.lift;
@@ -133,14 +135,13 @@ r = await ev(async () => {
   await new Promise((q) => setTimeout(q, 200));
   CP.fillText = keep;
   const up = { ...b.debug().view.drew, crayonWords: [...new Set(words)] };
-  window.__tapView("photo wall", L, "pointerup");
   window.__run(1.2);
   await new Promise((q) => setTimeout(q, 120));
   return { seen, before, half, up, after: window.__ss.op.ch1Crayon, back: b.debug().view.drew };
 });
 g.check("photo #4 hangs crooked, with a corner of crayon paper poking out; LIFT · photo is offered on it", r.seen[2].photo === 4 && r.seen[2].crooked && r.seen[0].crooked === false && !r.before, r.seen);
-g.check("holding LIFT · photo swings the frame up on its nail like a flap (about a second); his crayon drawing is underneath; his thought", r.half > 0.1 && r.half < 0.9 && r.up.lift === 1 && r.up.lifted && r.up.thought && r.after === true, { half: r.half, up: r.up });
-g.check("letting go swings the frame back down", r.back.lift === 0, r.back);
+g.check("one tap on LIFT · photo swings the frame up on its nail like a flap (about a second); his crayon drawing is underneath; his thought", r.half > 0.1 && r.half < 0.9 && r.up.lift === 1 && r.up.lifted && r.up.thought && r.after === true, { half: r.half, up: r.up });
+g.check("it stays up after the tap (no holding, no swinging back)", r.back.lift === 1, r.back);
 g.check("the drawing's labels are two crayon tags, ME and MOPS (no GANITOR on the drawing: only the plaque says it)", r.up.crayonWords && r.up.crayonWords.includes("ME") && r.up.crayonWords.includes("MOPS") && !r.up.crayonWords.some((w) => /GANITOR/.test(w) && !/MOPS, GANITOR/.test(w)), r.up.crayonWords);
 r = await ev(() => {
   const b = window.SSQ.beat("ch1-evening");
@@ -419,7 +420,8 @@ r = await ev(async () => {
   const stamp = window.SSQ.crateStampDrawn ? window.SSQ.crateStampDrawn() : null;
   return { pressed, kind: t && t.kind, drew, waited, said, step: window.__st(), crayonNow: stamp && stamp.crayonNow };
 });
-g.check("HOLD UP · brochure (question 121): one close-up, the family's name on the paper beside the faded stamp on the wood; no slide, no crayon; it waits for a tap", r.pressed && r.kind === "crate" && r.drew && r.drew.paper === FAMILY.NAME && r.drew.letters === FAMILY.NAME.slice(1).replace(/ /g, "") && r.drew.crayon === false && r.waited, r);
+// (round 9 fix 40c, Brian 2026-11-28: two signs with the family's name showed at once; the white label under the stamp is gone, one sign)
+g.check("HOLD UP · brochure (question 121, round 9 40c): one close-up, the brochure beside the faded stamp on the wood, one sign (no second label); no slide, no crayon; it waits for a tap", r.pressed && r.kind === "crate" && r.drew && r.drew.paper === "" && r.drew.signs === 1 && r.drew.letters === FAMILY.NAME.slice(1).replace(/ /g, "") && r.drew.crayon === false && r.waited, r);
 g.check("\"We always thought it said STARS.\" / \"Maybe it's MARS!\"", r.said.join("|") === "We always thought it said STARS.|Maybe it's MARS!", r);
 g.check("no crayon ST layer on his crate bed (crate-stamp.js STAMP_CRAYON)", r.crayonNow === false, r.crayonNow);
 // beat 40: the fight
@@ -442,7 +444,7 @@ r = await ev(() => {
   return { cards: [...new Set(cards)], pressed, held: held && held.held, hearts: held && held.hearts, heartsIn: window.__heartsIn, said, step: window.__st(), ask: !!window.__spot("ASK · again"), stomp: !!window.__spot("STOMP · to bed") };
 });
 g.check("beat 40: \"That evening…\"; Mops comes home: two or three hearts as he first sees him, then none (question 126); SHOW · brochure, he holds it up", r.cards.includes("That evening…") && r.heartsIn >= 2 && r.heartsIn <= 3 && r.pressed && r.held && r.held.w > 50 && !r.hearts, r);
-g.check("the fight (question 122): maybe MARS, he came in that crate, the man said Wookiees, YOU thought I was a Wookiee, one of a kind, the manager, safe here, the Guardians", r.said.join("|") === "Mops! Look. Maybe my crate says MARS.|...Maybe.|I came in that crate. Maybe I came from Mars!|Can we go?|The man said Wookiees. You're not a Wookiee.|YOU thought I was a Wookiee!|Squatch. There are no other Sasquatches.|You're one of a kind. Like me.|I know what it's like to be one of a kind.|You heard the manager.|They need me here.|What if they replace you anyway?|They won't.|And we're safe here.|Safe? I have to HIDE here.|The Guardians are here." && !r.said.some((t) => /SASQUATCHES|Stars\./.test(t)), r);
+g.check("the fight (question 122): maybe MARS, he came in that crate, the man said Wookiees, YOU thought I was a Wookiee, one of a kind, the manager, safe here, the Guardians", r.said.join("|") === "Mops! Look. Maybe my crate says MARS.|...Maybe.|I came in that crate. Maybe I came from Mars!|Can we go?|The man said Wookiees. You're not a Wookiee.|YOU thought I was a Wookiee!|Squatch. There are no other Sasquatches.|What about the Guardians?|...The Guardians are different.|You're one of a kind. Like me.|You heard the manager.|They need me here.|What if they replace you anyway?|They won't.|And we're safe here.|Safe? I have to HIDE here.|The Guardians are here." && !r.said.some((t) => /SASQUATCHES|Stars\./.test(t)), r);
 g.check("then the player picks: ASK · again (where he stands) or STOMP · to bed (at the bed)", r.step === "choose" && r.ask, r);
 r = await ev(() => {
   const n = window.__ss.op,
@@ -460,7 +462,7 @@ r = await ev(() => {
   return { pressed, said, back, hearts, step: window.__st(), turned: n.ch1Evening.turned };
 });
 g.check("STOMP · to bed: Mops calls him back first; \"Why won't you help me find my family?\" ... \"Squatch... I already...\" and he turns his back in the room (no close-up)", r.pressed && r.said[0] === "Squatch. Wait." && r.said[1] === "Why won't you help me find my family?" && r.said[2] === "Squatch... I already..." && !r.back && r.turned, r);
-g.check("it ends on his line (question 122: B): \"I AM your family.\" / \"Maybe my REAL family wouldn't make me hide!\" / (no take-back, no forgiving line) / \"Bed. The floors don't mop themselves.\"", r.said.slice(3).join("|") === "I AM your family.|Maybe my REAL family wouldn't make me hide!|Bed. The floors don't mop themselves.", r);
+g.check("it ends on his line (question 122: B): \"I AM your family.\" / \"Maybe my REAL family wouldn't make me hide!\" / (no take-back, no forgiving line) / \"Go to bed.\" / his mutter (Brian 2026-11-28: split it up)", r.said.slice(3).join("|") === "I AM your family.|Maybe my REAL family wouldn't make me hide!|Go to bed.|These floors won't mop themselves.", r);
 g.check("no hearts anywhere in the fight", r.hearts.every((h) => !h), r.hearts.filter(Boolean).length);
 r = await ev(() => {
   const n = window.__ss.op,
@@ -488,7 +490,7 @@ r = await ev(() => {
   return { pressed, seen, inBed, up, step: window.__st(), sqPose: n.sqPose, solid, sneak: n.ch1Sneak };
 });
 g.check("beat 41: SLEEP · bed; the light goes down with no song tonight; Mops tips over like a fainting goat and sleeps on his side, his head on his bucket; snores", r.pressed && r.seen.tip >= 1 && r.seen.roll >= 1 && r.seen.zzz > 0 && r.seen.dim >= 1 && r.seen.quiet === true, r);
-g.check("beat 41: his eyes open; the idea above his head in pictures (Mops mopping, robots mopping, the ship to the red dot), his whisper, then the form", r.seen.ideas.join(",") === "mopping,robots,ship,form" && r.seen.said.join("|") === "The floors don't mop themselves...|But those robots do.|The form!", r.seen);
+g.check("beat 41: his eyes open; the idea above his head in pictures (Mops mopping, robots mopping, the ship to the red dot), his whisper, then the form", r.seen.ideas.join(",") === "mopping,robots,ship,form" && r.seen.said.join("|") === "These floors won't mop themselves...|But those robots do.|The form!", r.seen);
 g.check("night one: Squatch is still in bed, the kid's to move; his first move gets him out of bed beside it", r.step === "out" && r.inBed && !r.up.bed && r.up.ctrl && r.up.x === 340 && r.up.y === 470, r);
 g.check("night one: Mops lies asleep on the floor and nobody walks through him; the sneaking music is on", r.solid && r.sneak, r);
 
@@ -533,20 +535,17 @@ r = await ev(async () => {
   window.__run(3.6);
   await new Promise((q) => setTimeout(q, 150));
   const cards = [];
-  for (let i = 0; i < 4; i++) {
-    window.__tapView("order papers", b.viewTargets().tap);
-    window.__run(0.1);
-    await new Promise((q) => setTimeout(q, 120));
-    cards.push(b.debug().view.drew.card);
-  }
+  // Brian 2026-11-28: the three narration cards are cut; "THE END?" shows at once, the room behind fully dimmed
+  cards.push(b.debug().view.drew.card);
+  const solid = b.debug().view.drew.solid;
   const goBack = b.debug().view.drew.goBack;
   window.__tapView("order papers", b.viewTargets().goBack);
   window.__run(0.7);
   await new Promise((q) => setTimeout(q, 150));
-  return { pressed, said, choose, cutaway, cards, goBack, again: b.debug().view.drew.choose, papers: n.ch1Evening.papers, step: window.__st() };
+  return { pressed, said, choose, cutaway, cards, solid, goBack, again: b.debug().view.drew.choose, papers: n.ch1Evening.papers, step: window.__st() };
 });
 g.check("GRAB · copies: his whisper, \"If they replace Mops...\" / \"Maybe he would come with me.\" / \"Or put it back. And stay.\"; the close-up with the two pictures to pick from", r.pressed && r.said.join("|") === "If they replace Mops...|Maybe he would come with me.|Or put it back. And stay." && r.choose, r);
-g.check("PUT BACK · bin: a wordless cutaway, years later, \"Squatch put it back.\" ... \"THE END?\", then GO BACK · to the form, back at the choice", r.cutaway === "cutaway" && r.cards.join("|") === "Squatch put it back.|Mops kept mopping. Squatch kept hiding.|They lived happily-ish ever after.|THE END?" && r.goBack && r.again && r.papers === "paw" && r.step === "order", r);
+g.check("PUT BACK · bin: a wordless cutaway, years later, \"THE END?\" (no narration cards; the room behind fully dimmed), then GO BACK · to the form, back at the choice", r.cutaway === "cutaway" && r.cards.join("|") === "THE END?" && r.solid === true && r.goBack && r.again && r.papers === "paw" && r.step === "order", r);
 r = await ev(async () => {
   const n = window.__ss.op,
     b = window.SSQ.beat("ch1-evening");

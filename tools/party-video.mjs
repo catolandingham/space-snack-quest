@@ -70,26 +70,28 @@ await sleep(800);
 log("PEEK");
 await press(await st());
 await until((q) => q.now && q.now.scene === "P2" && q.ctrl, 40000, readOn);
-// P2, the catch: wait for the glancer's look and step up into it, then stay.
+// P2, the catch. The lane point is clear of the plant's yellow leaves (a tap on them walks him to the plant, the one
+// tap rule, and he is never caught). The catch moment plays itself, then the LOCKUP card.
 log("P2: step into the glancer's look");
-await until((q) => q.now && q.now.glance === "warn", 12000);
-s = await st();
-await floor(s, 490, 500);
-await until((q) => q.cur === "card" && q.id === "jail", 30000);
+const intoLook = async () => {
+  await until((q) => q.now && q.now.glance === "look", 14000);
+  await floor(await st(), 520, 470);
+};
+await intoLook();
+await until((q) => q.cur === "card" && q.id === "jail", 40000, async (q) => {
+  if (q.ctrl && q.now && !q.now.alarm && q.now.glance === "look" && Math.hypot(q.sq[0] - 520, q.sq[1] - 470) > 36) await floor(q, 520, 470);
+  if (q.cur === "bub" || (q.cur === "card" && q.id !== "jail")) await readOn(q);
+});
 log("LOCKUP");
 await sleep(1800);
 await until((q) => q.now && q.now.scene === "P2" && q.ctrl && !q.cur, 20000, readOn);
-// P2, "They lost you.": seen again, then into the plant.
+// P2, "They lost you.": seen again, then one tap on the plant hides him.
 log("P2: seen again, hide in the plant");
-await until((q) => q.now && q.now.glance === "warn", 12000);
-s = await st();
-await floor(s, 490, 500);
-await until((q) => q.now && (q.now.alarm === "run" || q.now.alarm === "ring"), 10000);
-s = await st();
-await floor(s, 400, 552);
-await until((q) => q.act === "HIDE", 5000);
-await sleep(300);
-await press(await st());
+await intoLook();
+await until((q) => q.now && (q.now.pose === "hidden" || q.now.scene === "P3"), 20000, async (q) => {
+  if (q.ctrl && q.now && !q.now.alarm && Math.hypot(q.sq[0] - 520, q.sq[1] - 470) > 36) await floor(q, 520, 470);
+  if (q.ctrl && q.now && (q.now.alarm === "ring" || q.now.alarm === "search") && q.now.pose !== "hidden") await floor(q, 420, 500);
+});
 await until((q) => q.now && q.now.scene === "P3", 30000);
 log("P3");
 await until((q) => q.now && q.now.scene === "P4" && q.ctrl, 60000, readOn);
@@ -124,23 +126,20 @@ const dragTo = async (from, to) => {
   await page.touchscreen.touchEnd();
   await sleep(900);
 };
-for (const [id, spot] of [
-  ["boots", "head"],
-  ["stache", "face"],
-  ["shirt", "body"],
-  ["tutu", "legs"],
-]) {
-  const d = (await st()).dress;
-  const p = d && d.pieces.find((q) => q.id === id);
-  p && (await dragTo(p, d.spots[spot]));
-}
-await sleep(1500);
-const d = (await st()).dress;
-d && d.go && (await tap(d.go.x, d.go.y));
-await sleep(1500);
+const wear = async (id, spot) => {
+  for (let n = 0; n < 3; n++) {
+    const d = (await st()).dress;
+    if (!d || (d.outfit && d.outfit[spot] === id)) return;
+    const p = d.pieces.find((q) => q.id === id);
+    p && (await dragTo(p, d.spots[spot]));
+  }
+};
+for (const [id, spot] of [["tophat", "head"], ["shades", "face"], ["shirt", "body"], ["boots", "legs"]]) await wear(id, spot);
 log("out to the party");
-await floor(await st(), 860, 470);
-const p6 = await until((q) => q.now && q.now.scene === "P6" && q.ctrl, 15000);
+const p6 = await until((q) => q.now && q.now.scene === "P6" && q.ctrl, 25000, async (q) => {
+  if (q.dress && q.dress.go) return void (await tap(q.dress.go.x, q.dress.go.y), await sleep(400));
+  if (q.ctrl && q.room === "closet" && !q.cur) (await floor(q, 858, 470), await sleep(500));
+});
 log(p6 ? "P6: the party in disguise" : "P6 did not start");
 await sleep(3000);
 shooting = false;

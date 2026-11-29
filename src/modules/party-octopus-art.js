@@ -82,8 +82,8 @@ export function drawOctopusArmsOut(ctx, guestArt, g, adult, t) {
   });
   ctx.restore();
   const ok = guestArt.drawTop(ctx, g.id, g.x, g.y, adult, t, PIC.cut);
-  // bored: a sigh by his mouth as his arms drop
-  A.bored && drawPuffs(ctx, g.x + 12, g.y - 0.62 * adult, t);
+  // bored: a sigh by his mouth as his arms drop; tired at the end of a chase: he huffs (Brian 2026-11-28)
+  (A.bored || A.tired > 0) && drawPuffs(ctx, g.x + 12, g.y - 0.62 * adult, t);
   return ok;
 }
 

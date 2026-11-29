@@ -42,6 +42,9 @@ const snacks = await import(join(root, "src", "modules", "party-snacks.js"));
 
 async function open(beat) {
   const o = await g.open("?beat=" + beat, PHONE);
+  // the stare's teach card (shown once, the first time a look reaches step 2) is checked in tests/party-stare.mjs;
+  // here it counts as already shown, so a look runs straight on to the alarm
+  await o.page.evaluate(() => (window.__ss.op.taught = new Set(["party-stare"])));
   await sleep(1400);
   return o;
 }
@@ -669,10 +672,10 @@ const runAway = (page, secs, stopAt) =>
   g.check("that thought sits clear of Squatch", !ob.bubble, ob);
   await next(page);
   s = await until(page, (q) => q.cur === "bub" && q.text !== "Those arms will pull off my disguise!", 3000);
-  g.check("then \"I gotta juke this fool.\"", !!s && s.text === "I gotta juke this fool.", s && s.text);
+  g.check("then \"I gotta dodge this guy!\"", !!s && s.text === "I gotta dodge this guy!", s && s.text);
   await next(page);
   s = await until(page, (q) => q.ctrl && q.now.oct.mode === "chase", 3000);
-  g.check("then the real chase: he has control, the octopus is after him, the chip says \"Squatch: get away from the octopus!\"", !!s && s.chip === "Squatch: get away from the octopus!" && s.now.scene === "P6", s && [s.ctrl, s.now.oct, s.chip]);
+  g.check("then the real chase: he has control, the octopus is after him, the chip says \"Squatch: get away until he gives up!\"", !!s && s.chip === "Squatch: get away until he gives up!" && s.now.scene === "P6", s && [s.ctrl, s.now.oct, s.chip]);
   // before the chase, he hiccups on the spot a moment (the kid's head start)
   const o1 = s.now.people["octopus-guest"];
   await sleep(700);

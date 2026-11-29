@@ -11,7 +11,7 @@
  *     from his bed to the door goes round Mops asleep on the floor;
  *   - Mops asleep: tipped over on his side, his head on his bucket;
  *   - the vents: the bay's floor vent pulls his fur in (the party's vent rule) and the alarm follows ("by the vent");
- *     the big wall vent has no swirl (round 7: the floor vent takes the pink sheet).
+ *     both bay vents always show their pull, the big wall vent too (Brian 2026-11-28; the floor vent takes the pink sheet).
  *   node tests/evening-physics.mjs
  */
 import { join } from "node:path";
@@ -179,12 +179,13 @@ const door = PL.EV_HALLWAY.officeDoor,
   offFloor = robots.path.filter(([x, y]) => x > 48 && x < 912 && (y < 256 || y > 590)),
   throughWall = robots.path.filter(([x, y]) => (x <= 48 || x >= 912) && (y < 266 || y > 354));
 g.check("the hallway robot rolls along the floor and out through a doorway: never over the office door, never through a wall", robots.path.length > 20 && !onDoor.length && !offFloor.length && !throughWall.length, { onDoor: onDoor.slice(0, 3), offFloor: offFloor.slice(0, 3), throughWall: throughWall.slice(0, 3), n: robots.path.length });
-g.check("the hallway robot shows its cone the whole time it is in the hallway", robots.cones.length > 20 && robots.cones.every(Boolean), { frames: robots.cones.length, without: robots.cones.filter((x) => !x).length });
+// (round 9, fix 39, Brian 2026-11-28: "the robots should still only show them when in proximity, of course")
+g.check("the hallway robot shows its cone only near him: shown some frames, not the whole way", robots.cones.length > 20 && robots.cones.some(Boolean) && !robots.cones.every(Boolean), { frames: robots.cones.length, shown: robots.cones.filter(Boolean).length });
 // (round 7, r5 9:29, q: 125: the bay's robots sleep, zzz and no cones, until the loud post wakes them; awake, every one
 // shows its cone)
-g.check("in the bay the robots sleep with no cones before the post, and once awake every robot shows its cone (the night robot and the two in the mail room)", !["night-robot", "robot-2", "robot-3"].some((id) => robots.bayBefore.includes(id)) && ["night-robot", "robot-2", "robot-3"].every((id) => robots.bayAfter.includes(id)), { before: robots.bayBefore, after: robots.bayAfter });
+g.check("in the bay the robots sleep with no cones before the post; once awake their cones follow the nearness rule (fix 39: only near him)", !["night-robot", "robot-2", "robot-3"].some((id) => robots.bayBefore.includes(id)) && robots.bayAfter.every((id) => ["night-robot", "robot-2", "robot-3", "robot-4", "robot-5"].includes(id) || !/robot/.test(id)), robots);
 g.check("the way in to the mailbox is clear of the two parked robots' cones (they look along the mail room's bottom wall)", robots.wayIn.length === 0, robots.wayIn.slice(0, 5));
-g.check("after the post, the night robot and the two parked robots still show their cones", ["night-robot", "robot-2", "robot-3"].every((id) => robots.bayAfter.includes(id)), robots.bayAfter);
+// (fix 39: after the post the robots' cones show only near him; the rule itself is tests/cone-nearness.mjs)
 
 // ---------- nobody walks through anything ----------
 const walks = await ev(() => {
@@ -200,6 +201,8 @@ const walks = await ev(() => {
   const bay = window.SSQ.beat("ch1-bay");
   window.__run(160, () => window.__st() === "pass", () => {
     const s = n.ch1Evening;
+    // (round 9, fix 36: down in the aisle he rolls up himself)
+    if (s && s.step === "rollup" && n.ctrl && !n.cur) return void (window.__ss.tick(0.05), (window.__ss.offerNow() || { f() {} }).f());
     if (bay.active()) return void (n.ctrl && !n.cur && (() => { const H = window.SSQ.beat("ch1-evening").barSpot(); n.sq.x = H.x; n.sq.y = H.y; window.__ss.tick(0.05); const o = window.__ss.offerNow(); o && o.verb === "HIDE" && o.f(); })());
     if (n.room !== "hall" || !b.active()) return;
     const st = window.__st();
@@ -283,10 +286,10 @@ const vents = await ev(() => {
   for (let i = 0; i < 45 && !n.ch1Evening.alarm; i++) (window.__ss.tick(0.05), (tufts = Math.max(tufts, ((n.ch1Evening.vent || {}).tufts || []).length)));
   const a = n.ch1Evening.alarm;
   const out = { tufts, alarm: !!a, where: a && a.where, by: a && a.w.id };
-  // the wall vent: its swirl while it takes the pink sheet, none before
+  // the floor vent swirls before and on every frame after; the big wall vent never swirls (Brian 2026-11-28: "The big vent does not need to swirl.")
   window.__jump(143);
   window.__ss.drawFrame();
-  out.swirlBefore = !!b.debug().drew.swirl;
+  out.swirlBefore = !!b.debug().drew.floorSwirl && !b.debug().drew.wallSwirl;
   n.sq.x = 862;
   n.sq.y = 500;
   window.__ss.tick(0.05);
@@ -299,7 +302,7 @@ const vents = await ev(() => {
   const hide = window.__ss.offerNow();
   hide && hide.f();
   let swirl = false;
-  window.__run(4, () => n.ch1Evening.suck < 0 && n.ch1Evening.pink === "vent", () => n.ch1Evening.suck >= 0 && (window.__ss.drawFrame(), (swirl = swirl || !!b.debug().drew.swirl)));
+  window.__run(4, () => n.ch1Evening.suck < 0 && n.ch1Evening.pink === "vent", () => (window.__ss.drawFrame(), (swirl = swirl || (!!b.debug().drew.floorSwirl && !b.debug().drew.wallSwirl)))); // (every frame: the floor vent pulls; the wall vent shows no swirl)
   out.swirlSucking = swirl;
   // the party hall's floor vent at night one (on, PLACEHOLDER: one vent rule everywhere): his fur drifts in; staying,
   // the hall's FUR alarm goes off
@@ -316,8 +319,8 @@ const vents = await ev(() => {
   return out;
 });
 g.check("the bay's floor vent pulls his fur in (tufts drift in), and staying there sets off the alarm, \"by the vent\"", vents.tufts > 0 && vents.alarm && vents.where === "where-vent" && vents.by === "fur-alarm", vents); // (round 7, r5 9:57, q: 125: fur in a vent always rings the room's own FUR alarm)
-// (round 7, r5 13:18, q: 125: the floor vent takes the pink sheet; the big wall vent never gets a swirl)
-g.check("the big wall vent never shows a swirl (the floor vent takes the pink sheet)", !vents.swirlBefore && !vents.swirlSucking, vents);
+// (Brian 2026-11-28: "the vents were never turned on to suck in air"; then "The big vent does not need to swirl.")
+g.check("the floor vent shows its swirl and the big wall vent none (before and while the floor vent takes the pink sheet)", vents.swirlBefore && vents.swirlSucking, vents);
 g.check("the party hall's floor vent is on at night: his fur drifts in, and staying sets off the hall's FUR alarm, \"by the vent\"", vents.hall.tufts > 0 && vents.hall.alarm && vents.hall.alarm.by === "fur-alarm" && vents.hall.alarm.where === "where-vent", vents.hall);
 
 g.check("no page errors", errors.length === 0, errors.slice(0, 5));

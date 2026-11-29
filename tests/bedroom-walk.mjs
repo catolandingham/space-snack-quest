@@ -12,7 +12,16 @@ await page.click("canvas");
 // Play the real start (the morning, src/modules/morning.js) until Squatch can walk: he is out of bed,
 // on the floor in front of it, and the song plays.
 await toMorningSong(page);
-const ready = await page.evaluate(() => window.__ss.op.ctrl && window.__ss.op.sqPose === "stand");
+// (the sing-along, 2026-11-29: at the song Squatch bops beside Mops, drawn by morning.js, pose "lie" while he stands
+// there; the loop below starts from where he stood before the sing-along, in front of the bed)
+const ready = await page.evaluate(() => {
+  const n = window.__ss.op,
+    up = n.ctrl && (n.sqPose === "stand" || (n.sqPose === "lie" && n.ch1Morning && n.ch1Morning.step === "song"));
+  n.sq.x = 250;
+  n.sq.y = 574;
+  window.__ss.tick(0.02);
+  return up;
+});
 g.check("the start reaches the first goal with Squatch out of bed", ready);
 
 const BED = { x0: 83, x1: 286, y0: 409, y1: 526 };

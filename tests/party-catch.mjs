@@ -176,7 +176,8 @@ g.check("caught beside the plant: back in the party, not standing in the pot", p
   g.check("after an alarm he runs home and stands in the open: the guard who follows him in sees him", r.home > 0 && r.sawAt > r.home && r.during.pose === "stand", r);
   // (his light may pass over Squatch once as he looks in from the door; before the fix it left him every other
   // frame, 20 times and more, and he never got nearer than 110)
-  g.check("once the guard's light is on him it stays on him (he does not turn back to his looking place) and he reaches him within 8 seconds of first seeing him", r.drops <= 1 && r.secs > 0 && r.secs <= 8 && r.nearest < 40, [r.drops, r.secs, r.nearest]);
+  // (Brian 2026-11-28: his light holding him about half a second is the catch; he need not walk up to him first)
+  g.check("once the guard's light is on him it stays on him (he does not turn back to his looking place) and holding him is the catch within a second of first seeing him", r.drops <= 1 && r.secs > 0 && r.secs <= 1, [r.drops, r.secs, r.nearest]);
   g.check("caught at home: the LOCKUP card names a guard, at home, and no \"They lost you.\" comes", r.during.text === "LOCKUP" && /guard/i.test(String(r.during.cause)) && /at home/.test(String(r.during.cause)) && !r.lost && r.during.room === "closet", r.during);
   g.check("after the card P7 starts again in the hall, the alarm ringing", r.after.party === "P7" && r.after.room === "hall" && r.after.ctrl && !!r.after.alarm, r.after);
   g.check("no page errors in the catch at home", errors.length === 0, errors);

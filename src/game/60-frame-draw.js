@@ -22,6 +22,7 @@
         evBeat() && evBeat().tick(l);
         esBeat() && esBeat().tick(l);
         pkBeat() && pkBeat().tick(l);
+        window.SSQ && window.SSQ.ch1Continue && window.SSQ.ch1Continue.note();
       }
       (n.sqHop &&
         ((n.sqHop.t += l),
@@ -151,7 +152,7 @@
           d >= 1 && ((n.hopOut = -1), (n.sq.moving = !1), R0(n.sq)));
         return;
       }
-      if (n.ctrl && i > 0.1 && n.sqPose !== "sing" && n.sqPose !== "hidden" && !x.mops && n.room !== "duct") {
+      if (n.ctrl && i > 0.1 && n.sqPose !== "sing" && n.sqPose !== "hidden" && !x.mops && !(window.SSQ && window.SSQ.holdStill && window.SSQ.holdStill())) {
         let d = n.sq,
           A = n.room === "closet" ? 230 : 190,
           T = sn(),
@@ -305,11 +306,7 @@
       (s.singing
         ? (e.beginPath(), e.ellipse(0, P + q.head * 0.45, 1.8, 2.2 + Math.sin(n.T * 12) * 0.5, 0, 0, 7), (e.fillStyle = y), e.fill())
         : (e.beginPath(), e.arc(0, P + q.head * 0.38, 2.2, 0.2, Math.PI - 0.2), (e.strokeStyle = y), (e.lineWidth = 1.1), e.stroke()),
-        s.jacket &&
-          (m(-q.bodyW * 0.95, -T - R * 0.35, q.bodyW * 1.9, R * 0.85, 5),
-          r("#3478f6", 1.4),
-          m(-3, -T - R * 0.05, 8, 6, 1),
-          r("#2456b0", 1)),
+        s.jacket && window.SSQ && window.SSQ.squatchJacket(e, q, T, R, _, oe, ve), // (round 9, fix 78 (c): squatch-jacket.js)
         s.horns &&
           ((e.strokeStyle = "#c9ad84"),
           (e.lineWidth = 2.8),
@@ -1217,9 +1214,6 @@
       }
       return null;
     }
-    function boxHits(a, b, gap) {
-      return a.x < b.x + b.w + gap && a.x + a.w + gap > b.x && a.y < b.y + b.h + gap && a.y + a.h + gap > b.y;
-    }
     let mq = [];
     function bq(l, o) {
       // The photo-wall heading sits at the top of the hallway. A bubble must not cover it.
@@ -1274,15 +1268,12 @@
       let close = n.cur && n.cur.over && window.SSQ && window.SSQ.beat("ch1-morning"),
         side = (window.SSQ && window.SSQ.bubbleBeside && window.SSQ.bubbleBeside(l.who)) || (close && close.closeUpBeside(l.who));
       side && ((_ = w(side.side === "left" ? side.x0 - 26 - T : side.x1 + 26, 10, c - T - 10)), ($ = w(side.y0 - 6, 24, b - R - 12)));
-      // Never cover the speaker's face. Sit above the head, or beside it if the top of the picture is full.
-      let head = ear ? null : speakerHead(l.who);
-      if (head && boxHits({ x: _, y: $ - 16, w: T, h: R + 16 }, head, 8)) {
-        let above = head.y - R - 28;
-        above >= 20
-          ? ($ = above)
-          : ((_ = head.x + head.w + 14 + T <= c - 10 ? head.x + head.w + 14 : Math.max(10, head.x - T - 14)),
-            ($ = w(head.y, 20, b - R - 12)));
-      }
+      // Close above the speaker's head, off every other head, on screen (src/modules/bubble-place.js, round 9 fix 48); a
+      // speaker a beat places itself (speakerAt: his paw in a close-up, eyes in a plant) keeps that place.
+      let hd = (k) => (window.SSQ && window.SSQ.bubbleHead ? window.SSQ.bubbleHead(k, speakerHead(k)) : speakerHead(k)), head = ear ? null : hd(l.who),
+        others = ["sq", "mops"].filter((k) => k !== l.who).map((k) => hd(k) && { who: k, ...hd(k) }).filter(Boolean),
+        at = head && window.SSQ && window.SSQ.placeBubble && (window.SSQ.bubbleHead || !(window.SSQ.speakerAt && window.SSQ.speakerAt(l.who))) && window.SSQ.placeBubble({ x: _, y: $, w: T, h: R }, head, others, { w: c, h: b }, !!(spk || side));
+      at && ((_ = at.x), ($ = at.y));
       for (let CV = 0; CV < 8; CV++) {
         let NV = mq.find((ze) => _ < ze[0] + ze[2] + 6 && _ + T + 6 > ze[0] && $ < ze[1] + ze[3] + 6 && $ + R + 6 > ze[1]);
         if (!NV) break;
@@ -1298,7 +1289,7 @@
             w: T,
             h: R,
             ear,
-            head: head && { x: head.x, y: head.y, w: head.w, h: head.h },
+            head: head && { x: head.x, y: head.y, w: head.w, h: head.h }, others,
             at: performance.now(),
           }));
       let oe = l.style === "song" ? "#ffe3f1" : l.style === "whisper" ? "#f6f7fb" : "#ffffff";
@@ -1495,9 +1486,9 @@
             r("#7ad35a", 3),
             g("out cold", 360, 470, 12, "#1e2430", "center", 700),
             Re(470, 490, he * 0.85, { f: 1 }));
-        else Re(480, 470, he * 0.85, { f: 1, eyes: "closed" });
-        (g(o, c / 2, 110, 44, "#ffffff", "center", 800),
-          zt(cd && cd.cause ? cd.cause : cap, 820, 22).forEach((t, i) => g(t, c / 2, 156 + i * 28, 22, "#8fdcff", "center", 700)),
+        else (window.SSQ && SSQ.drawLockup && SSQ.drawLockup(e, cd, (x, y, k, o) => Re(x, y, he * 0.85 * k, o))) || Re(480, 470, he * 0.85, { f: 1, eyes: "closed" });
+        (g(o, c / 2, cd && / Security caught him\.$/.test(cd.cause || "") ? 92 : 110, 44, "#ffffff", "center", 800),
+          (cd && cd.cause ? cd.cause : cap).split(/ (?=Security caught him\.$)/).flatMap((q) => zt(q, 820, 22)).forEach((t, i, a) => g(t, c / 2, a.length > 1 ? 138 + i * 24 : 156 + i * 28, 22, "#8fdcff", "center", 700)),
           cd && cd.restart && g(cd.restart, c / 2, 560, 22, "#ffffff", "center", 800));
         return;
       }
@@ -1941,7 +1932,7 @@
                 });
             },
           }),
-        (homePicture() && window.SSQ && window.SSQ.homeDepthItems && l.push(...window.SSQ.homeDepthItems([...(n.sqPose === "stand" ? [{ who: "sq", x: o.x, y: o.y, half: 40 }] : []), ...(n.moPose !== "hidden" ? [{ who: "mops", x: n.mo.x, y: n.mo.y, half: 60 }] : []), ...(n.botOn ? [{ who: "bot", x: n.bot.x, y: n.bot.y, half: 40 }] : [])], (id) => homeFront(id), (id) => id === "gbox" && !gboxOut())), l).sort((s, q) => s.y - q.y).forEach((s) => s.d()),
+        (window.SSQ && window.SSQ.depthItems && l.push(...window.SSQ.depthItems([...(n.sqPose === "stand" ? [{ who: "sq", x: o.x, y: o.y, half: 40 }] : []), ...(n.moPose !== "hidden" ? [{ who: "mops", x: n.mo.x, y: n.mo.y, half: 60 }] : []), ...(n.botOn ? [{ who: "bot", x: n.bot.x, y: n.bot.y, half: 40 }] : [])], homePicture() ? (id) => homeFront(id) : null, (id) => id === "gbox" && !gboxOut(), e)), l).sort((s, q) => s.y - q.y).forEach((s) => s.d()),
         n.pulse.has("sign") &&
           n.door < 0.3 &&
           (e.save(),
@@ -2106,7 +2097,7 @@
         luBeat() && luBeat().draw(e), bayBeat() && bayBeat().draw(e);
         evBeat() && evBeat().draw(e);
         esBeat() && esBeat().draw(e);
-        pkBeat() && pkBeat().draw(e);
+        pkBeat() && pkBeat().draw(e), window.SSQ && window.SSQ.drawCatch && window.SSQ.drawCatch(e);
         if (n.ch1Calendar) {
           drawCh1Calendar();
           return;
@@ -2239,6 +2230,7 @@
         g("SCRUB " + A + "/3", 480, 336, 26, "#b45309", "center", 900));
     }
     function I0(l) {
+      if (l === 1 && window.SSQ && window.SSQ.ch1Continue && window.SSQ.ch1Continue.chapter()) return;
       l < 1 || l > Ca || startStory(l);
     }
     function startStory(l) {

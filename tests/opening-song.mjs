@@ -20,7 +20,7 @@ await toMorningSong(page);
 // Let the recording load and start (it was started by the Dog Zylan tap).
 for (let i = 0; i < 40 && !(await page.evaluate(() => window.SSQ.homeMusic.debug().playing)); i++) await sleep(200);
 
-const song = await page.evaluate(() => {
+const song = await page.evaluate(async () => {
   const ss = window.__ss;
   const n = ss.op;
   const at = { sq: [n.sq.x, n.sq.y], mo: [n.mo.x, n.mo.y] };
@@ -34,8 +34,14 @@ const song = await page.evaluate(() => {
     moved = 0,
     sway = false,
     facing = true;
-  for (let i = 0; i < 12; i++) {
+  // (the sing-along, 2026-11-29: with sound on, the sung line waits for its lyric in the recording, and the dancing
+  // after the cutaway lasts till the chorus ends: real time passes while nothing is up)
+  for (let i = 0, t0 = performance.now(); i < 600 && performance.now() - t0 < 60000; i++) {
     const c = n.cur;
+    if (!c || c.k === "until" || (c.k === "cutaway" && c.auto)) {
+      await new Promise((ok) => setTimeout(ok, 50));
+      continue;
+    }
     if (n.moPose === "sway") sway = true;
     if (c && c.k === "bub") {
       if (!lines.includes(c.b.text)) lines.push(c.b.text);
@@ -80,9 +86,11 @@ const song = await page.evaluate(() => {
   return { verb: offer && offer.verb, lines, music, faces, chipDuring, pose, moved, sway, facing, left, homeChip, homework: !!hw, evening, chipOnCard, ctrl: n.ctrl, chipAfter: n.ch1Chip };
 });
 g.check("SING ALONG is the action", song.verb === "SING ALONG", song.verb);
-g.check("they sing where they stand: nobody walks for the song", song.moved < 1, song.moved);
+g.check("they sing where they stand: nobody walks for the song (their dance after it turns on the spot)", song.moved < 1, song.moved);
 g.check("Squatch sings first, Mops answers with the old line", song.lines[0] === "♪ I'm floating in space! ♪" && song.lines[1] === "♪ Weeee-eenn-nnttt! ♪", song.lines);
-g.check("then the goodbye: I have to go to work now. / Stay in here.", song.lines[2] === "I have to go to work now." && song.lines[3] === "Stay in here.", song.lines);
+// (the sing-along, 2026-11-29: a tap on the first lyric has Squatch sing once more on the last one, before the goodbye)
+const spoken = song.lines.filter((l) => !/^♪/.test(l));
+g.check("then the goodbye: I have to go to work now. / Stay in here.", spoken[0] === "I have to go to work now." && spoken[1] === "Stay in here.", song.lines);
 g.check("Mops and Squatch face each other while they sing", song.facing, song);
 g.check("Mops never rocks", !song.sway);
 g.check("he is in the singing pose for his line", song.pose === "sing", song.pose);
@@ -90,7 +98,7 @@ g.check("the sing-along chip is still the goal while he is singing", song.chipDu
 g.check("song bubbles stay off both faces", song.faces.length >= 2 && song.faces.every((f) => !f.hit), song.faces);
 const sung = song.music.filter((m) => m.song),
   said = song.music.filter((m) => !m.song);
-g.check("the recording plays and dips under each sung line", sung.length === 2 && sung.every((m) => m.playing && m.target < 0.5), sung);
+g.check("the recording plays and dips under each sung line", sung.length >= 2 && sung.every((m) => m.playing && m.target < 0.5), sung);
 g.check("and is back up for the spoken goodbye", said.length >= 1 && said.every((m) => m.playing && m.target >= 0.39), said);
 g.check("Joe's theme stays off during the morning song", song.music.every((m) => !m.warm), song.music);
 g.check("Mops walks out after the goodbye", song.left, song);

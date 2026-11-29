@@ -83,7 +83,8 @@ async function runCapture(key) {
     const scene = n.scene;
     ss.capture(key);
     const c = n.cur && n.cur.k === "card" ? n.cur : n.q.find((r) => r.k === "card");
-    const card = c ? { id: c.id, text: c.text, cause: c.cause, restart: c.restart, first: c === n.cur || c === n.q[0] } : null;
+    const card = c ? { id: c.id, text: c.text, cause: c.cause, restart: c.restart, first: [n.cur, ...n.q].filter((r) => r).slice(0, [n.cur, ...n.q].filter((r) => r).indexOf(c)).every((r) => r.id === "catch") } : null;
+    // (only the wordless catch moment comes before the card: catch-moment.js, Brian 2026-11-28)
     const jokes = n.q.filter((r) => r.k === "bub").map((r) => r.b.text);
     const ctrlDuring = n.ctrl;
     ss.drain();

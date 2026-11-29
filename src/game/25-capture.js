@@ -112,7 +112,7 @@
         D.caught(),
         Dt("caught", "", by, "caught"),
         J([
-          { k: "card", id: "jail", text: "LOCKUP", by, cause: lockupCause(by), restart: LOCKUP_RESTART },
+          ...((window.SSQ && window.SSQ.catchMoment && window.SSQ.catchMoment()) || []), { k: "card", id: "jail", text: "LOCKUP", by, cause: lockupCause(by), restart: LOCKUP_RESTART },
           ...(c ? c.joke() : []),
           N(restartSection),
         ]));

@@ -43,7 +43,8 @@ export const BEDTIME_STORY_LINES = Object.freeze(
     { id: "mark-wonder", who: "mark", text: "?", status: "suggested, needs-yes", source: "A mark over each tourist peeking in (the cause Brian asked for, 2026-11-26 video note 0:39); the game's '?' over a guest who wonders (party-watch.js)" },
     { id: "mops-nothing", who: "mops", text: "Nothing to see here!", status: "approved", source: OLD + "; the fourth picture, on (Brian 2026-11-26); Brian 2026-11-26: keep the old crate story words" },
     // back in the room, after the pictures
-    { id: "mops-moon-pie", who: "mops", text: `You came to me in a ${SNACK.name} crate. You've loved ${SNACK.name} ever since.`, status: "renamed, needs-yes", source: "Words changed by the rename (Brian 2026-11-26, question 86: the snack's new name), so his yes is asked again. Before: The bedtime line the game showed before (beat 21, docs/CH1-STORY-WALKTHROUGH.md); Brian 2026-11-26, #36: approved as written" },
+    { id: "mops-moon-pie", who: "mops", text: `You came to me in a ${SNACK.name} crate.`, status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review): two bubbles, same words" },
+    { id: "mops-moon-pie-2", who: "mops", text: `You've loved ${SNACK.name} ever since.`, status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review): the second bubble" },
     // then, over the picture of Squatch's crayon drawing of the Guardians (Brian, 2026-11-26: Mops tells him about the
     // Guardians without hinting it's him)
     // Back in the room, before his snack line: why Mops kept him (Brian, story pass 28-52, E4, proposed: his Nov 8
@@ -89,4 +90,4 @@ export function quietBedtimeLine(b) {
   return !!b && b.who === "mops" && QUIET_BEDTIME.some((id) => b.text === bedLine(id));
 }
 // Mops's gentle bedtime lines (no goat "meh"): his snack line, and the story pass's lines round it (E4).
-const QUIET_BEDTIME = Object.freeze(["mops-moon-pie", ...ONE_OF_A_KIND]);
+const QUIET_BEDTIME = Object.freeze(["mops-moon-pie", "mops-moon-pie-2", ...ONE_OF_A_KIND]);

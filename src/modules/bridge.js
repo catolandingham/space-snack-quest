@@ -9,15 +9,20 @@
  * The older program must guard every use (`window.SSQ && ...`): if the module script ever fails to
  * load, the game must still run as it did.
  */
+import { createCh1Continue } from "./continue.js";
 import { drawTagStar } from "./escape-mopoff.js";
 import { outlineCanvas, OUTLINE } from "./outline.js";
 import { GOAL_TARGETS } from "./goal-targets.js";
-import { SEEN_TOO_LONG_SECONDS } from "./party-watch.js";
+import { SEEN_TOO_LONG_SECONDS, CONE_FADE, distToCone } from "./party-watch.js";
 import { createGuestArt } from "./guests.js";
 import { findPath } from "./tap-path.js";
+import { thingTapAt, thingTapTick } from "./thing-tap.js";
+import { clipToRoomFrame } from "./room-frame.js";
+import { bayDepthDrawn } from "./bay-depth.js";
 import { createHomeMusic } from "./home-music.js";
 import { createMorningSound } from "./morning-sound.js";
 import { MIX, buses } from "./sound-mix.js";
+import { playBabyVoice, stopBabyVoice, babyVoiceNow, babyVoicesAsked } from "./baby-voice.js";
 import { BOARD } from "./party-board-sounds.js";
 import { lastCutaway } from "./cutaway.js";
 import { SPEAKER } from "./morning.js";
@@ -29,17 +34,30 @@ import { adultPxFor, doorAdultPx } from "./room-sizes.js";
 import { showRoomScaleTable } from "./room-scale.js";
 import { mopsBeardLook } from "./mops-beard.js";
 import { mopsBeardOver, syncMopsFace, mopsFaceSnipped } from "./mops-face.js";
+import { drawSquatchJacket } from "./squatch-jacket.js";
 import { drawGanitorTag, drawHallwayCrayon, ganitorTagsDrawn, hallwayCrayonDrawn, GANITOR_TAG, CRAYON_ON_WALL } from "./ganitor.js";
 import { singingNow } from "./music-rules.js";
 import { keepInSpan, seeCue, visitNow, playSound, soundsPlayed, hushNow, hushKey, unhush } from "./music-picks.js";
 import { drawBubbleTail } from "./bubble-tail.js";
+import { placeBubble } from "./bubble-place.js";
 import { createSpeechVoice } from "./speech-voice.js";
 import { drawCreditsButton, creditsTap, creditsShown } from "./credits.js";
 import { nightPicture, isNightNow, nightDrawn } from "./night-look.js";
+import { officePicture } from "./escape-place.js";
+import { hallPicture } from "./hall-v3.js";
+import { keypadNear, drawOpeningKeypad } from "./office-opening.js";
+import { furryArm } from "./home-morning-art.js";
 import { snackWord } from "./snack-name.js";
 import { drawStationStamp, crateStampDrawn, setCrayonSource } from "./crate-stamp.js";
 import { setCameraSource, cameraUpFrom, cameraLayerDrawn } from "./bay-camera.js";
 import { cakeChartDrawn } from "./cake-chart.js";
+import { drawRestartRing } from "./restart-ring.js";
+import { ventPullForPicture, ventPullDrawn } from "./vent-pull.js";
+import { duckHolds } from "./duck-hold.js";
+import { catchMomentSteps, drawCatchMoment, catchMomentNow } from "./catch-moment.js";
+import { setPeopleDrawers, strokeBehindPeople } from "./drawn-bounds.js";
+import { drawLockupPicture } from "./lockup-pictures.js";
+import { peopleDrawersNow, pushOut, depthItems, addDepthSource, outOfBed } from "./room-model.js";
 import { setRoomEngine, roomWaypoint, walkerSolids, freeSpot, homeDepthItems, homeDepthDrawn, physicsNow, physicsLog, clearPhysicsLog, HOME_BASELINES, afterMove } from "./room-model.js";
 
 /**
@@ -51,7 +69,10 @@ import { setRoomEngine, roomWaypoint, walkerSolids, freeSpot, homeDepthItems, ho
 // (the evening, evening.js, also keeps the older program's record of night one: the crayon drawing on the wall, the
 // brochure, the paw print, the posted yellow copy, the pink sheet in the vent, the lights; and ch1D, the loading bay; the escape, escape.js, the night, the ball and the journey;
 // pickup day, pickup.js, the costume, the ship, the office, the keepsake drawing)
-export const BEAT_WRITES = Object.freeze(["ch1Morning", "ch1PartyNow", "ch1HomeMorning", "ch1Lunch", "ch1Bay", "ch1Evening", "ch1Sneak", "ch1Step", "ch1Chip", "ctrl", "scene", "act", "sqPose", "moPose", "sqLift", "zzz", "wardrobe", "ch1Crayon", "ch1Brochure", "ch1Paw", "ch1Signed", "ch1Mailed", "ch1PinkSucked", "ch1Lights", "ch1D", "ch1Escape", "ch1Night", "ch1DidBall", "ch1Journey", "ch1Pickup", "costumeOn", "ch1Ship", "ch1Office", "ch1Keepsake"]);
+// ("taught": the zoom-in cards already shown this play-through, the engine's teach() set; the party's stare card,
+// Brian 2026-11-28, shows once like every teach card)
+export const BEAT_WRITES = Object.freeze(["ch1Morning", "ch1PartyNow", "ch1HomeMorning", "ch1Lunch", "ch1Bay", "ch1Evening", "ch1Sneak", "ch1Step", "ch1Chip", "ctrl", "scene", "act", "sqPose", "moPose", "sqLift", "zzz", "wardrobe", "ch1Crayon", "ch1Brochure", "ch1Paw", "ch1Signed", "ch1Mailed", "ch1PinkSucked", "ch1Lights", "ch1D", "ch1Escape", "ch1Night", "ch1DidBall", "ch1Journey", "ch1Pickup", "costumeOn", "ch1Ship", "ch1Office", "ch1Keepsake", "taught", "walkTo"]);
+// (walkTo: a tap's walk, started by the reach rule's taps, act-spot.js; fix 33, Brian 2026-11-28)
 
 export function createBridge() {
   const beats = new Map();
@@ -59,6 +80,8 @@ export function createBridge() {
   // every beat after it: crayonGone()).
   setCrayonSource(() => ![...beats.values()].some((b) => b.crayonGone && b.crayonGone()));
   const outlines = new Map();
+  // The Easter eggs (egg-crate.js, egg-potato.js, egg-bucket.js): optional taps for curious players, asked before the one tap rule.
+  const eggs = [];
   const guests = createGuestArt();
   // The engine functions the older program hands over (see handOver), and the fields beats have written.
   let engine = null;
@@ -104,7 +127,7 @@ export function createBridge() {
     if (ev && ev.nightNow && ev.nightNow()) return "";
     return bed && bed.showing && bed.showing() ? "bedtime" : morning != null ? morning : cue;
   };
-  return Object.freeze({
+  const api = {
     version: 1,
     /**
      * The older program hands over, once at start, the small engine functions rebuilt beats use: the story
@@ -122,13 +145,71 @@ export function createBridge() {
         set(field, value) {
           if (!BEAT_WRITES.includes(field)) throw new Error(`a beat may not write ${field} (bridge.js BEAT_WRITES)`);
           written.add(field);
+          const was = field === "sqPose" ? e.get("sqPose") : null;
           e.set(field, value);
+          // (standing up from a bed pose inside the bed: feet to the floor in front of it, room-model.js, fix 40b)
+          field === "sqPose" && was !== value && outOfBed(engine, was);
         },
       });
       setRoomEngine(engine);
+      // (an outline is covered only by the real pixels of someone in front of its thing: drawn-bounds.js, fix 67)
+      setPeopleDrawers(peopleDrawersNow);
     },
+    /** True while Squatch is ducked behind the snack counter: the walk leaves him where he is (duck-hold.js). */
+    holdStill: duckHolds,
     /** The room model (room-model.js): the next corner of a scripted step round the room's solids, or null (straight). */
     roomWaypoint,
+    /** The room model: feet that ended in a solid go back out the side they came in by; Squatch and Mops keep apart. */
+    /** Out of a solid, back the way he came (room-model.js); after his step, a tap's walk to a thing ends in its reach (thing-tap.js). */
+    pushOut(who, p, solids) {
+      const r = pushOut(who, p, solids);
+      engine && thingTapTick(engine);
+      return r;
+    },
+    /**
+     * Clips `ctx` to the inside of the room picture's frame while a Chapter 1 room picture is up (Q scenes and the party
+     * night), so the older program's cones stop at the room's wall (room-frame.js, R9). The caller saves and restores.
+     * (The frame is in screen positions: in the hall that holds because Chapter 1 never moves the hall's camera, camX 0,
+     * 15-ch1-scene1.js enterRoom.)
+     */
+    clipCone(ctx) {
+      const party = beats.get("ch1-party"),
+        ch1 = !!engine && (/^Q/.test(engine.get("scene") || "") || !!(party && party.active && party.active()));
+      ch1 && ["closet", "hall", "passage", "hangar", "office"].includes(engine.room()) && clipToRoomFrame(ctx);
+    },
+    /** Tests: which of the loading bay picture's things (bay-depth.js) were painted again since the last call. */
+    bayDepthDrawn,
+    /** A tap at world position (x, y) on a Chapter 1 thing with a yellow line: in reach it acts, else he walks there (thing-tap.js, fix 33). */
+    thingTap(x, y) {
+      return !!engine && (eggs.some((g) => g.tapAt(engine, x, y)) || thingTapAt(engine, x, y));
+    },
+    /** An Easter egg (egg-run.js): { id, tapAt(engine, x, y), running() }. Its tap is asked first, and takes only a tap on its own small thing. */
+    addEgg(egg) {
+      if (!egg || typeof egg.tapAt !== "function" || eggs.some((g) => g.id === egg.id)) throw new Error("addEgg needs one new egg with tapAt");
+      eggs.push(egg);
+    },
+    /** Tests: the Easter eggs' ids, and whether one is playing now. */
+    eggIds() {
+      return eggs.map((g) => g.id);
+    },
+    eggPlaying() {
+      return eggs.some((g) => g.running());
+    },
+    /** Tests: the thought an Easter egg has up (egg.thought(), the potato), or null. */
+    eggThought(id) {
+      const g = eggs.find((q) => q.id === id);
+      return g && g.thought ? g.thought() : null;
+    },
+    /** Tests: what an Easter egg last drew (egg.drawn()). */
+    eggDrawn(id) {
+      const g = eggs.find((q) => q.id === id);
+      return g ? g.drawn() : null;
+    },
+    /** Tests: an Easter egg's own state, `what` one of its test readers (the potato's out, carrying), or null. */
+    eggState(id, what) {
+      const g = eggs.find((q) => q.id === id);
+      return g && typeof g[what] === "function" && !["tapAt", "running"].includes(what) ? g[what]() : null;
+    },
     /** The room model: right after a walker's own step (a pushed crate keeps out of things). */
     afterMove,
     /** The room model: a walker's own solids (grown by how much wider than a feet box his body is). */
@@ -137,6 +218,9 @@ export function createBridge() {
     freeSpot,
     /** The room model: the home room's things as items in the people's back-to-front list (drawn at their floor lines). */
     homeDepthItems,
+    /** The room's back-to-front list's extra things: the home room's (with `paint`) and every module's (room-model.js). */
+    depthItems,
+    addDepthSource,
     homeBaselines: HOME_BASELINES,
     /** Tests: the room model's record (moves through solids), where everyone stands now, the home things drawn over whom. */
     physicsNow,
@@ -167,6 +251,10 @@ export function createBridge() {
     mopsBeardOver,
     /** Tests: whether the HUD's Mops face shows the snipped beard. */
     mopsFaceSnipped,
+    /** The spare jacket on Squatch, drawn as a jacket (round 9, fix 78 (c); squatch-jacket.js). */
+    squatchJacket(ctx, q, T, R, shoulderY, handX, handY) {
+      return drawSquatchJacket(ctx, q, T, R, shoulderY, handX, handY);
+    },
     drawGanitorTag(ctx, scale) {
       const drew = drawGanitorTag(ctx, scale);
       // the gold star he won in the Mop-Off stays on his tag for the rest of the chapter (escape-mopoff.js)
@@ -233,6 +321,13 @@ export function createBridge() {
       const b = buses(engine);
       return !!b && playSound(b.ctx, b.fx, name, b.ctx.currentTime + 0.05);
     },
+    /** Baby Squatch's recordings (baby-voice.js): "babble" or "singing", the music dipped under it; stop; which one plays; tests. */
+    playBaby(name) {
+      return playBabyVoice(engine, name);
+    },
+    stopBaby: stopBabyVoice,
+    babyNow: babyVoiceNow,
+    babyAsked: babyVoicesAsked,
     /** Tests: every sound pick asked for so far ({ name, at, started }). */
     soundPicksPlayed() {
       return soundsPlayed();
@@ -260,6 +355,67 @@ export function createBridge() {
      * three circles to the thinker. Returns what it drew (tests). See bubble-tail.js.
      */
     drawBubbleTail,
+    /**
+     * Where a bubble sits (bubble-place.js): close over the speaker, off heads, and, unless it is placed beside its
+     * speaker on purpose, off the goal's thing and the things the scene names (R10).
+     */
+    placeBubble(box, head, others, screen, keep = false) {
+      // (fixer 2 (b), 2026-11-28: a bubble placed beside its speaker on purpose keeps off the named things too: the
+      // morning's wall speaker covered the TV)
+      return placeBubble(box, head, others, screen, keep, this.bubbleThingsNow());
+    },
+    /**
+     * The order the big button tries a beat's spots in (fixer 2, 2026-11-28; the older program offers the first one in
+     * reach, 00-core.js pick). One rule for every beat:
+     *   (j) ROLL · ball takes the big button only while a watcher's cone is near him (drawn last frame, within
+     *       CONE_FADE.gone of his feet), in the beat's own order (a hiding place listed first still wins). The rest of
+     *       the time, while the step has another thing to do, it is not offered, so the button names the yellow thing,
+     *       or stays plain ACTION until he reaches it (Brian 2026-11-28, "A"). A ball that is the step itself (the only
+     *       spot: "Squatch: roll up!") stays.
+     *   (f) an optional extra (`extra: true`) comes after the step's goal spots: with both in reach, the goal wins.
+     */
+    orderSpots(list) {
+      if (!Array.isArray(list) || !engine) return list;
+      const isBall = (o) => !!o && o.verb === "ROLL" && /ball/i.test(o.cap || "");
+      if (!list.some((o) => isBall(o) || (o && o.extra))) return list;
+      // (the cones the frame drew, from the older program's list, as the tests read them: __ss is there in every build)
+      const ss = typeof window !== "undefined" ? window.__ss : null,
+        sq = engine.pos("sq"),
+        room = engine.room(),
+        near = !!(ss && ss.conesDrawn && sq) && ss.conesDrawn().some((c) => (!c.room || c.room === room) && distToCone(sq.x, sq.y, c.ox, c.oy, c.a, c.half, c.len) <= CONE_FADE.gone),
+        goal = list.some((o) => o && o.verb && !o.extra && !isBall(o) && o.when !== false);
+      // (a ball that is the step itself, the only thing to do, "Squatch: roll up!", stays)
+      const kept = list.filter((o) => near || !goal || !isBall(o));
+      return goal ? [...kept.filter((o) => !(o && o.extra) || isBall(o)), ...kept.filter((o) => o && o.extra && !isBall(o))] : kept;
+    },
+    /**
+     * The head box { x, y, w, h } a bubble sits over and points to (fixer 2 (b), 2026-11-28: every speaker through the
+     * one rule, bubble-place.js). `own` is the older program's box for Squatch and Mops. A live beat that draws the
+     * speaker says where: its speakerBox(who) (the drawn head), else its speakerAt(who) point just over the head (a
+     * head-sized box under it); the morning's wall speaker is its own box. In a close-up the older program decides.
+     */
+    bubbleHead(who, own) {
+      if (!engine) return own || null;
+      const cu = engine.current && engine.current();
+      if (cu && cu.over) return own || null;
+      for (const b of beats.values()) {
+        const q = b.speakerBox && (!b.active || b.active()) ? b.speakerBox(who) : null;
+        if (q) return { x: q.x0, y: q.y0, w: q.x1 - q.x0, h: q.y1 - q.y0 };
+      }
+      const at = this.speakerAt(who);
+      if (at) return { x: at.x - 20, y: at.y + 6, w: 40, h: 36 };
+      if (who === "speaker" && engine.room() === "closet") return { x: SPEAKER.x0, y: SPEAKER.y0, w: SPEAKER.x1 - SPEAKER.x0, h: SPEAKER.y1 - SPEAKER.y0 };
+      return own || null;
+    },
+    /** The boxes a bubble keeps clear of now: the goal's thing (its yellow line this frame) and each live beat's bubbleThings(). */
+    bubbleThingsNow() {
+      if (!engine) return [];
+      const out = [],
+        ring = engine.get("lastRing");
+      ring && ring.box && Math.abs((engine.time() || 0) - (ring.T || 0)) < 0.25 && out.push(ring.box);
+      for (const b of beats.values()) if (b.bubbleThings && (!b.active || b.active())) out.push(...(b.bubbleThings() || []));
+      return out.filter(Boolean);
+    },
     /** The wall speaker in the home room, for placing its bubble. See morning.js. */
     speakerBox() {
       return SPEAKER;
@@ -283,12 +439,26 @@ export function createBridge() {
      * their night look since the last call. See night-look.js.
      */
     nightPicture(id, img) {
+      // (round 9, fix 55: the office v3 proposal in place of v2, only with its switch on: escape-place.js)
+      id === "office" && (img = officePicture(img));
+      // (round 9, fix 37: the hall v3 proposal, only with its switch on: hall-v3.js)
+      id === "hall" && (img = hallPicture(img));
       return nightPicture(id, img, !!engine && isNightNow(engine.get));
     },
     nightNow() {
       return !!engine && isNightNow(engine.get);
     },
     nightDrawn,
+    /** After the older program draws a locked picture: the pull of the vents in it (vent-pull.js; Brian 2026-11-28). */
+    // (round 9, fix 59: the hallway v7 has no painted keypad; it shows beside the office's opening only while
+    // Squatch is near it: office-opening.js)
+    /** Day 2's cut-ins: the one close-up arm (round 9, fix 62: the home morning's PUT IN · box arm), up from below. */
+    drawPawArm(ctx, paw) {
+      furryArm(ctx, { x: paw.x, y: paw.y + 20 }, { x: paw.x + 120, y: 760 });
+    },
+    ventPull: (ctx, id, T) => (ventPullForPicture(ctx, id, T), id === "hallway" && engine && keypadNear(engine.pos("sq")) && drawOpeningKeypad(ctx)),
+    /** Tests: which vents' pull was drawn (vent-pull.js). */
+    ventPullDrawn,
     /**
      * The station's snack, named in one place (snack-name.js; Brian 2026-11-26, question 86): snack("name") for
      * sentence text, "one" for one of them, "NAME" and "ONE" in capitals. The older program guards each use and shows
@@ -299,6 +469,28 @@ export function createBridge() {
      * The station's stamp on a crate the older program draws (its crate, the old calendar): a blue star and the snack's
      * name in thin blue letters, centred at (x, y), `s` times its size. See crate-stamp.js.
      */
+    /**
+     * The catch moment in front of every LOCKUP card (catch-moment.js; Brian 2026-11-28): its story steps, with whoever
+     * caught him from the beat that is on (`catcher()`), and its drawing over the picture.
+     */
+    catchMoment() {
+      return catchMomentSteps(engine, () => {
+        for (const b of beats.values()) {
+          const c = b.catcher && b.catcher();
+          if (c) return c;
+        }
+        return null;
+      });
+    },
+    drawCatch(ctx) {
+      drawCatchMoment(ctx, engine);
+    },
+    /** The LOCKUP card's rotating picture and saying (lockup-pictures.js, round 9). */
+    drawLockup(ctx, card, sq) {
+      return drawLockupPicture(ctx, card, sq);
+    },
+    /** Tests: the catch moment up now, or null. */
+    catchMomentNow,
     drawSnackStamp(ctx, x, y, s) {
       return drawStationStamp(ctx, x, y, s);
     },
@@ -306,6 +498,8 @@ export function createBridge() {
     crateStampDrawn,
     /** Tests: the bay camera's layer (round 7, q: 123): how many pictures had it, and the last one's id. */
     cameraLayerDrawn,
+    /** The HUD calls this each frame: the ring that fills around the ↺ while it is held (restart-ring.js). */
+    drawRestartRing,
     /** Tests: the crayon chart over his bed, as the home pictures' layer last drew it (cake-chart.js). */
     cakeChartDrawn,
     /** Register a rebuilt beat. Ids are unique; registering one twice is a mistake, so it throws. */
@@ -356,6 +550,17 @@ export function createBridge() {
       }
       return null;
     },
+    /**
+     * Whether one of the older program's room furniture boxes (00-core.js CH1_FURNITURE) is solid now: a ship-only one
+     * once the ship is in (`ship`) or the beat drawing the room has it docked; none while that beat draws another place
+     * in the room (pickup day's cargo hold is drawn in the bay's room: round 9, group B, from the coordinator's play
+     * review, "only the hold's own things are solid there").
+     */
+    roomFurniture(i, ship) {
+      const o = this.hallOwner();
+      if (o && o.ownFurnitureOnly && o.ownFurnitureOnly()) return false;
+      return !i.ship || !!ship || !!(o && o.docked && o.docked());
+    },
     /** Feet nobody walks through that a rebuilt beat adds to a room the older program draws (00-core.js). */
     extraSolids(room) {
       const out = [];
@@ -401,31 +606,29 @@ export function createBridge() {
         own = party && party.roomPicture ? party.roomPicture() : null;
       own && (picture = own);
       const alpha = 0.85 + 0.15 * Math.sin((time || 0) * 4); // always clearly visible (Brian G#430: "I can't really see it")
-      ctx.save();
-      for (const b of avoid || []) {
-        if (!b) continue;
-        ctx.beginPath();
-        ctx.rect(-4000, -4000, 9000, 9000);
-        ctx.rect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
-        ctx.clip("evenodd");
-      }
-      ctx.globalAlpha = alpha;
-      if (target.rect) {
-        const b = target.rect;
-        ctx.setLineDash([OUTLINE.dash, OUTLINE.dash * 0.7]);
-        ctx.lineWidth = OUTLINE.width;
-        ctx.strokeStyle = OUTLINE.color;
-        ctx.strokeRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
-      } else if (target.source) {
-        // a thing the game draws itself (the home morning's rocket and lunch bag): traced from its own drawing
-        const src = target.source();
-        const o = src ? this.outline(room + ":" + spotId + ":drawn", src, target.trace, target.line) : null;
-        o && ctx.drawImage(o.canvas, o.x, o.y);
-      } else if (picture && picture.complete && picture.naturalWidth) {
-        const o = this.outline(room + ":" + spotId + ":" + picture.src, picture, target.trace);
-        o && ctx.drawImage(o.canvas, o.x, o.y);
-      }
-      ctx.restore();
+      // (`avoid` is no longer used: only someone really drawn in front of the thing covers its line, round 9 fix 67;
+      // a box round a person cut half the poster's line away as Mops walked up to it)
+      const box = target.rect || target.trace;
+      strokeBehindPeople(ctx, box, (c) => {
+        c.save();
+        c.globalAlpha = alpha;
+        if (target.rect) {
+          const b = target.rect;
+          c.setLineDash([OUTLINE.dash, OUTLINE.dash * 0.7]);
+          c.lineWidth = OUTLINE.width;
+          c.strokeStyle = OUTLINE.color;
+          c.strokeRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
+        } else if (target.source) {
+          // a thing the game draws itself (the home morning's rocket and lunch bag): traced from its own drawing
+          const src = target.source();
+          const o = src ? this.outline(room + ":" + spotId + ":drawn", src, target.trace, target.line) : null;
+          o && c.drawImage(o.canvas, o.x, o.y);
+        } else if (picture && picture.complete && picture.naturalWidth) {
+          const o = this.outline(room + ":" + spotId + ":" + picture.src, picture, target.trace);
+          o && c.drawImage(o.canvas, o.x, o.y);
+        }
+        c.restore();
+      });
       return target.rect || target.trace;
     },
     /** Where a "VERB · thing" label goes: next to its thing, clear of Squatch and other things. See cap-place.js. */
@@ -461,5 +664,8 @@ export function createBridge() {
     drawGuest(ctx, kind, x, y, adultPx, time) {
       return guests.draw(ctx, kind, x, y, adultPx, time);
     },
-  });
+  };
+  api.ch1Continue = createCh1Continue(api);
+  return Object.freeze(api);
 }
+

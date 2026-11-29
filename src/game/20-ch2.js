@@ -132,7 +132,7 @@
     }
     function Bl(l, o, i, s, q, d) {
       (conesDrawn.push({ ox: l, oy: o, a: i, half: s, len: q, room: n.room, cam: n.room === "hall" ? B.camX : 0 }),
-        e.beginPath(), e.moveTo(l, o), e.arc(l, o, q, i - s, i + s), e.closePath(), (e.fillStyle = d), e.fill());
+        e.save(), window.SSQ && window.SSQ.clipCone && window.SSQ.clipCone(e), e.beginPath(), e.moveTo(l, o), e.arc(l, o, q, i - s, i + s), e.closePath(), (e.fillStyle = d), e.fill(), e.restore()); // (to the room's wall, R9)
     }
     // A sight cone drawn as the area that really sees (Phase 3, T19 addition): the same origin, facing,
     // width and length as before, cut short where a pump, crate or wall blocks the sight line (_h), so
@@ -140,7 +140,7 @@
     function seenCone(l, o, i, s, q, d, stroke) {
       conesDrawn.push({ ox: l, oy: o, a: i, half: s, len: q, blocked: !0, room: n.room, cam: n.room === "hall" ? B.camX : 0 });
       let N = 40;
-      e.beginPath();
+      (e.save(), window.SSQ && window.SSQ.clipCone && window.SSQ.clipCone(e), e.beginPath()); // (to the room's wall, R9)
       e.moveTo(l, o);
       for (let k = 0; k <= N; k++) {
         let t = i - s + (2 * s * k) / N,
@@ -156,7 +156,7 @@
         else lo = q;
         e.lineTo(l + cx * lo, o + cy * lo);
       }
-      (e.closePath(), (e.fillStyle = d), e.fill(), stroke && ((e.lineWidth = 3), (e.strokeStyle = stroke), e.stroke()));
+      (e.closePath(), (e.fillStyle = d), e.fill(), stroke && ((e.lineWidth = 3), (e.strokeStyle = stroke), e.stroke()), e.restore());
     }
     function Jh() {
       return { ox: ch2.rust.x, oy: 400, a: ch2.rust.f > 0 ? 0.5 : Math.PI - 0.5 };

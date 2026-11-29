@@ -44,6 +44,21 @@ export const CONE_FADE = { full: 40, gone: 120 };
 // A dashed cone this close to him (or closer) is drawn darker and thicker, the closer the more (drawCones). PLACEHOLDER.
 export const CONE_NEAR = 60;
 
+/**
+ * How strongly one cone shows (round 9, fix 39, Brian 2026-11-28): "when he's in a ball or hidden, maybe they don't need
+ * cones at all ... except of course for security, who can see him no matter what" and "the robots should still only
+ * show them when in proximity". A guard's beam (or a guard) always shows; the peek's teaching cone (`teach`) and the
+ * flyer sneak (`all`) show whole; while he is `tucked` (hidden or rolled up) an ordinary person shows none and a robot
+ * keeps the nearness rule; everyone else the nearness rule (coneShow: whole within 40, gone past 120).
+ */
+export function coneShowFor(c, edge, all, tucked) {
+  // A night obstacle marks its cone nearOnly: it shows only by how near he is, even where every other cone is drawn whole.
+  if (c.nearOnly) return coneShow(edge);
+  if (c.beam || c.guard) return 1;
+  if (c.teach || all) return 1;
+  if (tucked && !(c.robot || c.who === "robot")) return 0;
+  return coneShow(edge);
+}
 /** How strongly a cone shows (0 to 1) with Squatch this far from the cone. */
 export function coneShow(d) {
   if (d <= CONE_FADE.full) return 1;
@@ -175,10 +190,10 @@ export function coneSeesPoint(c, sq) {
  * `fooled` (he is in a whole disguise, nobody knows him): a cone that holds him stays a dashed outline, and only
  * the "?" over that guest shows; yellow comes back the moment fur shows (Brian 2026-11-24, "No yellow in disguise",
  * which replaces his 2026-11-22 "Yellow, then suspicion"). A guard who sees him (`hot`) is always yellow.
- * `all` draws every cone fully (the peek, which teaches cones); otherwise a cone shows only as Squatch comes near
+ * `all` draws every cone fully (the flyer sneak, planned by looking); otherwise a cone shows only as Squatch comes near
  * it (the approved distance fade, coneShow). Returns the cones as drawn, each with its `show` and `inside`.
  */
-export function drawCones(ctx, cones, sq, hidden, all, note, fooled = false) {
+export function drawCones(ctx, cones, sq, hidden, all, note, fooled = false, tucked = hidden) {
   const out = [];
   ctx.save();
   ctx.beginPath();
@@ -190,7 +205,7 @@ export function drawCones(ctx, cones, sq, hidden, all, note, fooled = false) {
       dy = c.oy + ((c.draw && c.draw.dy) || 0),
       edge = coneEdge(c, sq),
       inside = !hidden && edge <= 0,
-      show = all || c.always ? 1 : coneShow(edge);
+      show = coneShowFor(c, edge, all, tucked);
     out.push({ ...c, edge, inside, show });
     if (!(show > 0)) continue;
     // Only a cone on screen is told to the tests (what a kid can see): the numbers it is drawn from.
@@ -216,6 +231,16 @@ export function drawCones(ctx, cones, sq, hidden, all, note, fooled = false) {
       ctx.fill();
       ctx.lineWidth = 3;
       ctx.strokeStyle = "rgba(160,100,10,.95)";
+      ctx.stroke();
+    } else if (inside && c.stare) {
+      // the stare's step 2 (party-stare.js; Brian 2026-11-28, "it's also not clear why the fur alarm goes off when he
+      // is in the cones too long"): the dashed line turns solid and pulses fast (`pulse`, 0 to 1)
+      const q = c.pulse || 0;
+      ctx.lineWidth = 3 + 2.5 * q;
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = `rgba(55,60,80,${(0.7 + 0.3 * q).toFixed(2)})`;
+      ctx.fillStyle = "rgba(255,255,255,.22)";
+      ctx.fill();
       ctx.stroke();
     } else if (c.bold) {
       // (bold: the lunch sneak's watchers, whose cones a kid plans the whole sneak by: a darker dashed edge and a

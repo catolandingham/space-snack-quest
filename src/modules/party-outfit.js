@@ -65,8 +65,24 @@ export function tickPieces(p, dt) {
   for (const f of p.flying || []) f.k += dt / PIECE_FLY.seconds;
   const landed = (p.flying || []).filter((f) => f.k >= 1);
   p.flying = (p.flying || []).filter((f) => f.k < 1);
-  // A piece that lands stays where it fell.
-  for (const f of landed) (p.fallen = p.fallen || []).push({ id: f.id, x: f.x1, y: f.y1, rot: 0.6, to: f.to });
+  for (const f of landed) {
+    // A piece he picked up lands on him: it is worn again (Brian 2026-11-28, the hat that "magically reappeared")
+    if (f.to === "worn") p.lostPieces = (p.lostPieces || []).filter((s) => s !== f.spot);
+    // A piece that lands stays where it fell.
+    else (p.fallen = p.fallen || []).push({ id: f.id, x: f.x1, y: f.y1, rot: 0.6, to: f.to });
+  }
+}
+/**
+ * PICK UP: the fallen piece `fl` (one of p.fallen) leaves the floor and flies back to his body, where it is worn again
+ * when it lands (tickPieces), so it never comes back without its cause (rule 13). Returns the spot, or "" if none.
+ */
+export function pickUpPiece(p, fl, sq, scale) {
+  const spot = Object.keys(BODY_SPOTS).find((k) => p.outfit[k] === fl.id && (p.lostPieces || []).includes(k));
+  if (!spot) return "";
+  p.fallen = (p.fallen || []).filter((q) => q !== fl);
+  const s = BODY_SPOTS[spot];
+  (p.flying = p.flying || []).push({ id: fl.id, spot, x0: fl.x, y0: fl.y, x1: sq.x + s.x * scale, y1: sq.y + s.y * scale, k: 0, to: "worn" });
+  return spot;
 }
 /** Where each flying piece is now (for drawing): an arc from his body to where it lands, spinning. */
 export function flyingNow(p) {

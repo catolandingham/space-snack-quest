@@ -14,7 +14,7 @@ Half one is P1 to P5 (peek to dress-up), built first. Half two is P6 to P8. The 
 |---|---|---|---|---|---|---|
 | 1 | P1. Goal chip at home, only if he has not gone to the door after a while (the door's outline leads first) | Squatch: peek out the door | chip | one | approved | Brian 2026-11-24: Yes to all |
 | 2 | P1. Action button at his home door, where music notes drift in under it | PEEK · door | button | one | approved | Brian 2026-11-24: Yes to all |
-| 3 | P1 on. The cloth banner over the stage, top line | ROBOTICS DELEGATION! | banner | one | approved | walkthrough beat 3; kept 2026-11-07 |
+| 3 | P1 on. The cloth banner over the stage, top line | ROBOT VISITORS! | banner | one | approved | Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review) (was "ROBOTICS DELEGATION!") |
 | 4 | P1 on. The same banner, second line | COMING SOON! | banner | one | approved | Brian 2026-11-24: Yes to all |
 | 5 | P1. Isfred on the stage, heard through the door gap while Squatch peeks | Mmf mmf... mm-mmf... mmf! | isfred | one | approved | walkthrough beat 3, Nov 14 |
 | 6 | P1. Squatch thinks it, looking at the banner | Robots? | sq | one | approved | walkthrough beat 3, Nov 14 |
@@ -33,8 +33,8 @@ Half one is P1 to P5 (peek to dress-up), built first. Half two is P6 to P8. The 
 | 19 | LOCKUP card, where: the dance floor | on the dance floor | lockup | two | approved | Brian 2026-11-24: Yes to all |
 | 20 | LOCKUP card, where: a guard found him at home | at home | lockup | one | approved | Brian 2026-11-24: Yes to all |
 | 21 | P2 on. Action button at home when a guard follows him in | HIDE · bed | button | one | approved | In the game (the home search) |
-| 22 | P3. Isfred at the mic, everyone facing him; Squatch's eyes in the plant | Let's give a big hello to our friends from Bleep-Bloop Robotics! | isfred | one | approved | Brian 2026-11-24: Yes to all |
-| 23 | P3. Isfred; the banner glows | Soon their helper robots will be here, to help with the heavy work. | isfred | one | approved | Brian 2026-11-24: Yes to all |
+| 22 | P3. Isfred at the mic, everyone facing him; Squatch's eyes in the plant (the first of two bubbles; the second is line 131) | Let's give a big hello | isfred | one | approved | Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review): two bubbles, same words (was one: "Let's give a big hello to our friends from Bleep-Bloop Robotics!") |
+| 23 | P3. Isfred; the banner glows (the first of two bubbles; the second is line 132) | Soon their helper robots will be here. | isfred | one | approved | Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review): two bubbles (was "Soon their helper robots will be here, to help with the heavy work.") |
 | 24 | P3. Isfred, one flyer in his hand; then the Croc Boys walk on (until now the stage was his alone), and he walks off to the bar and sets the flyer down on the counter's far end | And now... put your hands together for the Croc Boys! | isfred | one | approved | Brian 2026-11-24: Yes to all |
 | 25 | P3. The name over the band's song bubble | Croc Boys | tag | one | needs your yes | New: the name over the band's song bubble (Isfred has just called them the Croc Boys); coordinator, 2026-11-24 |
 | 26 | P3. The Croc Boys sing it once they are in their places; the lights dim and the pairs dance | Stormtop-vania 1-2-3-4-5! | band | one | approved | Brian 2026-11-24: Yes to all |
@@ -48,7 +48,7 @@ Half one is P1 to P5 (peek to dress-up), built first. Half two is P6 to P8. The 
 | 34 | P6. The bartender, the first time she glances at his paw in the snacks | ...Nice gloves. | bartender | two | approved | Brian 2026-11-24: Yes to all |
 | 35 | P6. The bartender, the second time; then she runs to the alarm | Wait a second... fur! | bartender | two | approved | Brian 2026-11-24: Yes to all |
 | 36 | P6. The octopus, after Squatch's first minute in the hall; then he lunges and gives a first, harmless hug | *hic* Fellow tourist! | octopus | two | approved | Brian 2026-11-24: Yes to all |
-| 37 | P6. Squatch thinks it after line 44, after the first hug; then the real chase | I gotta juke this fool. | sq | two | approved | Brian 2026-11-24: Yes to all |
+| 37 | P6. Squatch thinks it after line 44, after the first hug; then the real chase | I gotta dodge this guy! | sq | two | approved | Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review) (was "I gotta juke this fool.") |
 | 38 | REMOVED 2026-11-24 (not in the game; line 43 replaced it). It was Squatch's thought at the hallway doorway | Mops! | sq | two | approved | Removed 2026-11-24: replaced by line 43 (it had Brian's yes of 2026-11-24) |
 | 39 | P2 on. Goal chip while the alarm rings (and in P7) | Squatch: run home and hide! | chip | one | approved | Brian 2026-11-24: Yes to all |
 | 40 | P8b. The wall speaker at closing time | The party's over. Good night, Stormtop! | speaker | two | approved | Brian 2026-11-24: Yes to all |
@@ -64,10 +64,10 @@ Half one is P1 to P5 (peek to dress-up), built first. Half two is P6 to P8. The 
 | 50 | P7. The card's other big button: Squatch comes out, and the talk at home | Keep going | button | two | approved | Brian 2026-11-24, Snack Quest Chat |
 | 51 | P7. The guard to Mops, in the home room (Squatch is under the bed; before the card) | Someone pulled the fur alarm. | guard | two | approved | Brian 2026-11-24, Snack Quest Chat |
 | 52 | P7. The guard | They saw someone run in here. | guard | two | approved | Brian 2026-11-24, Snack Quest Chat |
-| 53 | P7. Mops answers | Sure. I'm hiding a Wookiee in here. | mops | two | approved | Brian 2026-11-24, Snack Quest Chat |
+| 53 | P7. Mops answers | Sure. I'm hiding a big hairy guy in here. | mops | two | approved | Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review) (was "Sure. I'm hiding a Wookiee in here.") |
 | 54 | P7. The guard | Ha! You're right. That's ridiculous. | guard | two | approved | Brian 2026-11-24, Snack Quest Chat |
-| 55 | P7. The guard | You coming to poker night? | guard | two | approved | Brian 2026-11-24, Snack Quest Chat |
-| 56 | P7. Mops; then the guard leaves, and the card (line 47) | You know I don't have opposable thumbs. | mops | two | approved | Brian 2026-11-24, Snack Quest Chat |
+| 55 | P7. The guard | You coming to card night? | guard | two | approved | Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review) (was "You coming to poker night?") |
+| 56 | P7. Mops; then the guard leaves, and the card (line 47) | I can't hold the cards. | mops | two | approved | Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review) (was "You know I don't have opposable thumbs.") |
 | 57 | P8. The talk at home, both endings: Mops, once Squatch has fetched the flyer and Mops has looked at him (the costume and the flyer glow) | You went to the party. | mops | two | approved | Brian 2026-11-24, Snack Quest Chat |
 | 58 | P8. Squatch, right after "Everyone out there has someone." (line 41) | Everyone except me. | sq | two | approved | Brian 2026-11-24, Snack Quest Chat |
 | 59 | P8. Squatch, after "Nobody is replacing me. They need me here." (line 76) | But why do I have to hide from everyone but you? | sq | two | approved | Brian 2026-11-24, Snack Quest Chat |
@@ -83,7 +83,7 @@ Half one is P1 to P5 (peek to dress-up), built first. Half two is P6 to P8. The 
 | 69 | P6. The button in the snack close-up, on screen the whole time | LEAVE · bar | button | two | approved | Brian 2026-11-24, Snack Quest Chat: a LEAVE · bar button always on screen |
 | 70 | The Chapter 1 end screen (the tally), only when he took every snack at the party | Snack Bandit: took every snack at the party. | card | two | approved | Brian 2026-11-24, click in Snack Quest Chat: "Snack Bandit (Recommended)" |
 | 71 | REMOVED 2026-11-26 (the speed words, lines 84 to 87, are on the button now). It was the green button after a routine | Dance again | button | two | approved | Brian 2026-11-25, Snack Quest Chat; replaced 2026-11-26 by the speed words (lines 84 to 87) |
-| 72 | P3. Squatch thinks it in the plant, right after Isfred's "Soon their helper robots will be here, to help with the heavy work." (line 23); the banner glows | Robots for the heavy work? That's Mops's job! | sq | one | approved | Brian 2026-11-25, Snack Quest Chat |
+| 72 | P3. Squatch thinks it in the plant, right after Isfred's "Soon their helper robots will be here." / "They'll do the heavy work." (lines 23 and 132); the banner glows | Robots for the heavy work? That's Mops's job! | sq | one | approved | Brian 2026-11-25, Snack Quest Chat |
 | 73 | P3. Squatch thinks it next, once Isfred has set the flyer down on the far end of the bar; the flyer glows | I have to show Mops. | sq | one | approved | Brian 2026-11-25, Snack Quest Chat |
 | 74 | P6. A Croc Boy calls it from the stage as the first song ends; everyone gathers by the alarm box | Group photo! | band | two | approved | Brian 2026-11-25, Snack Quest Chat |
 | 75 | P8. Squatch at home, every ending where Mops is there, after Mops lifts the hat (or pats him); he holds up the flyer | But look. Robots are coming to do your job. | sq | two | approved | Brian 2026-11-25, Snack Quest Chat |
@@ -93,7 +93,7 @@ Half one is P1 to P5 (peek to dress-up), built first. Half two is P6 to P8. The 
 | 79 | P4. Action button at his bed; he lays the flyer on top of it | SAVE · flyer | button | one | approved | Brian 2026-11-25, Snack Quest Chat |
 | 80 | P4. Squatch thinks it once the flyer is on the bed | That party looked so fun. | sq | one | approved | Brian 2026-11-25, Snack Quest Chat; cut to its first sentence by Brian 2026-11-26 (#29) |
 | 81 | P4. Squatch thinks it next; then the closet is outlined (P5) | I'll sneak back in a costume and dance! | sq | one | approved | Brian 2026-11-25, Snack Quest Chat |
-| 82 | P6. Goal chip during the octopus's real chase, after his first hug and Squatch's lines 44 and 37 | Squatch: get away from the octopus! | chip | two | approved | Brian 2026-11-25, Snack Quest Chat |
+| 82 | REMOVED 2026-11-28 (not in the game; line 123 replaced it). It was the goal chip during the octopus's real chase | Squatch: get away from the octopus! | chip | two | approved | Removed 2026-11-28: replaced by line 123 (it had Brian's yes of 2026-11-25) |
 | 83 | P6. Goal chip as the photo's 3-2-1 starts (everyone in the two rows): the gap left for Squatch glows and JOIN · photo shows (before the count, stepping in gets him seen: Brian 2026-11-26, #46) | Squatch: join the group photo | chip | two | approved | Brian 2026-11-25, Snack Quest Chat |
 | 84 | P6. The dance: the word that pops up as his first routine starts (speed 1 of 4) | Dance! | button | two | approved | Brian 2026-11-26 (#45): the speed words Dance! / Faster! / Super fast! / Top speed! and a gold Super dancer! badge |
 | 85 | P6. The dance: on the green button after a routine, and the word that pops up as the next, faster routine starts (speed 2) | Faster! | button | two | approved | Brian 2026-11-26 (#45): the speed words Dance! / Faster! / Super fast! / Top speed! and a gold Super dancer! badge |
@@ -131,8 +131,21 @@ Half one is P1 to P5 (peek to dress-up), built first. Half two is P6 to P8. The 
 | 117 | P9b. FIB: Squatch's fib | No. I stayed in here. | sq | two | needs your yes | Brian, story pass 28-52, E2/E4 |
 | 118 | P9b. FIB: after Mops holds it up (no hearts) and says line 57 | ...I'm sorry I fibbed. | sq | two | needs your yes | Brian, story pass 28-52, E2/E4 |
 | 119 | P9b. Both paths meet here; then lines 41, 58, 42 and the rest of the talk as built | You never have to hide from me. | mops | two | needs your yes | Brian, story pass 28-52, E2/E4 |
+| 120 | P6. Action button at a costume piece (not the hat) that fell in the hall and lies glowing on the floor | PICK UP · piece | button | two | needs your yes | Brian 2026-11-28 (the hat he could not pick up; a label for any fallen piece) |
+| 121 | P6. The dance: after a routine at top speed, under the buttons | That's as fast as it goes! Keep dancing for fun. | button | two | approved | Brian 2026-11-28, Snack Quest Chat, his pick B1 |
+| 122 | P6. The dance: the green button after a routine at top speed (it starts another top-speed routine) | Keep dancing | button | two | approved | Brian 2026-11-28, Snack Quest Chat, his pick B1 |
+| 123 | P6. Action button near the empty spot behind the last dancer of the conga line (the spot is outlined while the line is formed) | JOIN · conga | button | two | approved | Brian 2026-11-28, Snack Quest Chat: 'Conga, yes' |
+| 124 | P6. Goal chip during the octopus's real chase (and every later chase), after his first hug and Squatch's lines 44 and 37 | Squatch: get away until he gives up! | chip | two | approved | Brian 2026-11-28, Snack Quest Chat: 'Conga, yes. Octopus, yes. Goal line, yes.' |
+| 125 | P6. Pops over Squatch with a burst of stars when the octopus gives up (his 20 seconds are over, or Squatch hid); the octopus counts as found only then | Escaped! | badge | two | approved | Brian 2026-11-28, Snack Quest Chat: 'Conga, yes. Octopus, yes. Goal line, yes.' |
+| 126 | P6 and P7. The zoom-in card, once: the first time a guest stares at him long enough to lean in and squint (spotlight on that guest and his "?") | They're suspicious! Get out of their sight! | card | two | approved | Brian 2026-11-28, Snack Quest Chat: 'they're getting suspicious, get out of their sight ... you can shorten that' |
+| 127 | P6. Goal chip after the dance and the group photo, while the snack bar is still to do; the bar gets the yellow goal outline (round 9, fix 16: "I'm okay with yellow outlines during party.") | Squatch: grab a snack at the bar | chip | two | approved | Brian 2026-11-28, Snack Quest Chat: "Good with the goal line for party" |
+| 128 | P5. Goal chip while the closet glows, before he opens it to dress up (round 9; the chip was empty) | Squatch: get dressed for the party | chip | one | approved | Brian 2026-11-28, Snack Quest Chat: "1 and 2, what you recommend" |
+| 129 | P9. Flies from the Spotless! badge up to the star count when the whole hall is clean after the party, once ({n} is the bonus, 20 for now, a placeholder) | +{n} ★ | badge | two | needs your yes | round 9, fix 26, Brian 2026-11-28: "If you clean all of it, you get points." |
+| 130 | After the talk and the TV story, at home: Mops tosses the costume onto the closet top (round 9, fix 43) | No more costumes. Ever. | mops | two | approved | Brian 2026-11-28, Snack Quest Chat, his pick 1 |
+| 131 | P3. Isfred at the mic, the second bubble right after line 22 | to our friends from Bleep-Bloop Robotics! | isfred | one | approved | Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review): the second bubble of "Let's give a big hello" |
+| 132 | P3. Isfred, the second bubble right after line 23; the banner glows | They'll do the heavy work. | isfred | one | approved | Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review): the second bubble of "Soon their helper robots will be here." |
 
-Lines that need your yes: 25, 78, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119 (31 lines). Lines 91 to 119 are the story pass 28-52, section E2 (Mops cleans the hall, and truth or fib at home), new on 2026-11-26. Your "Yes to all" (2026-11-24) covered the other 31; line 25, the band's name tag "Croc Boys", was added after it; line 78 changed "under your bed" to "on your bed" (2026-11-26) after your answer that he lays the flyer on top of the bed.
+Lines that need your yes: 25, 78, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 129 (33 lines). Lines 91 to 119 are the story pass 28-52, section E2 (Mops cleans the hall, and truth or fib at home), new on 2026-11-26. Your "Yes to all" (2026-11-24) covered the other 31; line 25, the band's name tag "Croc Boys", was added after it; line 78 changed "under your bed" to "on your bed" (2026-11-26) after your answer that he lays the flyer on top of the bed.
 
 The Croc Boys: you picked look B on 2026-11-24 ("25 i like B but they don't look like crocs"); their heads are redrawn as real crocodiles (long snout, teeth, eyes on top, tail).
 

@@ -6,8 +6,8 @@
  *   2  home with the flyer: "Phew, made it!", the bed glows (it is the goal), the chip, SAVE · flyer lays it on top of
  *      the bed (since 2026-11-26, #42), then his two new thoughts (the two dropped ones are not said); the party's
  *      music keeps coming through his door the whole time; in the talk he takes it from his bed
- *   3  the crowd's murmur is off while the band plays; the vent sucks a piece of his costume in (after his first
- *      minute), and still takes fur with nothing on
+ *   3  the crowd's murmur is off while the band plays; the vent sucks a piece of his costume in (from his first
+ *      minute, Brian 2026-11-28), and still takes fur with nothing on
  *   4  the dance spot's outline shows whenever he can dance, and not while he dances
  *   5  the group photo one thing at a time: settle, pose (the crowd claps), the call (nothing else moving), the
  *      camera carried over, the rows, then the glowing gap, the chip and JOIN · photo, and not before
@@ -236,16 +236,16 @@ const cones = (page) => page.evaluate(() => window.SSQ.beat("ch1-party").cones()
     iArms = keys.findIndex((k) => k.endsWith(L("sq-arms"))),
     iJuke = keys.findIndex((k) => k.endsWith(L("sq-juke"))),
     iChase = keys.indexOf("chase");
-  g.check("7: \"*hic* Fellow tourist!\", then the lunge, then a first hug, then \"Those arms...\" and \"I gotta juke this fool.\", then the chase", t >= 0 && iHic >= 0 && iHic < iLunge && iLunge < iHug && iHug < iArms && iArms < iJuke && iJuke < iChase, keys);
+  g.check("7: \"*hic* Fellow tourist!\", then the lunge, then a first hug, then \"Those arms...\" and \"I gotta dodge this guy!\", then the chase", t >= 0 && iHic >= 0 && iHic < iLunge && iLunge < iHug && iHug < iArms && iArms < iJuke && iJuke < iChase, keys);
   g.check("7: the first hug knocks nothing off", seen.every((x) => x.lost === 0), seen.map((x) => [x.key, x.lost]));
   const chase = seen[iChase];
-  g.check("7: during the chase the chip reads \"Squatch: get away from the octopus!\" and there is no bar, snack, dance or photo button", !!chase && chase.chip === L("chip-octopus") && !chase.spots.some((id) => ["snacks", "dance", "photo"].includes(id)), chase);
+  g.check("7: during the chase the chip reads \"Squatch: get away until he gives up!\" and there is no bar, snack, dance or photo button", !!chase && chase.chip === L("chip-octopus-escape") && !chase.spots.some((id) => ["snacks", "dance", "photo"].includes(id)), chase);
   g.check("7: the octopus chases nearly as fast as Squatch walks (170 against his 190)", oct.OCT_SPEED === 170, oct.OCT_SPEED);
   // after the chase: the chip is gone
   const t2 = await run(page, "(p) => p.oct && (p.oct.mode === 'bored' || p.oct.mode === 'back')", 25, "(n) => { n.sq.x = 150 + (Math.floor(window.__ss.op.T * 0.5) % 2) * 600; n.sq.y = 480; }");
   await run(page, "() => false", 0.5);
   const s = await st(page);
-  g.check("7: when the chase is over the chip is gone", t2 >= 0 && s.chip !== L("chip-octopus"), [t2, s.chip]);
+  g.check("7: when the chase is over the chip is gone", t2 >= 0 && s.chip !== L("chip-octopus-escape"), [t2, s.chip]);
   g.check("no page errors (7)", errors.length === 0, errors);
   await page.close();
 }
@@ -275,7 +275,8 @@ const cones = (page) => page.evaluate(() => window.SSQ.beat("ch1-party").cones()
   }, hall.HALL.vent);
   await run(page, "() => false", 3, `(n) => ((n.sq.x = ${hall.HALL.vent.x + 30}), (n.sq.y = ${hall.HALL.vent.y - 10}))`);
   const s = await st(page);
-  g.check("3: in his first minute the vent takes nothing", s.now.gone.length === 0, s.now.gone);
+  // (Brian 2026-11-28, "the vent doesn't suck at the clothes either": the first-minute grace no longer covers the vent)
+  g.check("3: in his first minute too, staying by the vent it sucks his hat in", s.now.gone[0] === "head" && !s.now.alarm, s.now.gone);
   await page.close();
 }
 
@@ -284,7 +285,7 @@ const cones = (page) => page.evaluate(() => window.SSQ.beat("ch1-party").cones()
   const { page, errors } = await open("party:P7");
   await run(page, "(p, n) => n.room === 'closet' && n.ctrl && n.act && n.act.verb === 'HIDE'", 15, `(n) => window.__ss.tapAt(${hall.SPOTS.doorway.x}, ${hall.SPOTS.doorway.y + 15})`);
   await page.evaluate(() => (window.__ss.actionDown(), window.__ss.actionUp()));
-  // the last line of their talk, "You know I don't have opposable thumbs."
+  // the last line of their talk, "I can't hold the cards."
   let t = await run(page, `(p, n) => n.cur && n.cur.k === "bub" && n.cur.b.text === ${JSON.stringify(L("mops-thumbs"))}`, 40);
   g.check("(Mops comes in and they talk)", t >= 0, t);
   await page.evaluate(() => (window.__bells = 0));

@@ -52,9 +52,9 @@
         (n.sq.x = 400),
         (n.sq.y = 520),
         (n.ch1Hold = ""),
+        (n.ch1Morning = null), // (Day 1's morning is over: ↺ on Day 2 never plays it again; fixer 2 (a))
         (n.ch1Paper = ""),
-        (n.ch1PaperLog = []),
-        (n.ch1Zoom = null),
+        (n.ch1PaperLog = []), (n.ch1Zoom = null),
         (n.ctrl = !1));
       hmBeat() ? hmBeat().start({ awake: !!awake }) : ch1TakeLunch();
     }
@@ -129,8 +129,8 @@
         z && z.zoom >= 1 && !n.cur && n.q.length === 0 && (n.ctrl = !0));
     }
     function ch1Day2Spots() {
-      if (hmBeat() && hmBeat().active()) return hmBeat().spots();
-      for (let b of [bayBeat(), luBeat(), evBeat(), esBeat(), pkBeat()]) if (b && b.active()) return b.spots();
+      if (hmBeat() && hmBeat().active()) return window.SSQ && window.SSQ.orderSpots ? window.SSQ.orderSpots(hmBeat().spots()) : hmBeat().spots();
+      for (let b of [bayBeat(), luBeat(), evBeat(), esBeat(), pkBeat()]) if (b && b.active()) return window.SSQ && window.SSQ.orderSpots ? window.SSQ.orderSpots(b.spots()) : b.spots(); // (the ball and extras rule: bridge.js orderSpots)
       return [];
     }
     function drawSlip(x, y, color, w, h) {
@@ -147,12 +147,11 @@
         !n.ch1Office &&
         // Squatch's crayon card: "ME" and "MOPS THE GANITOR" (Brian 2026-11-26; src/modules/ganitor.js)
         (window.SSQ && window.SSQ.drawHallwayCrayon ? window.SSQ.drawHallwayCrayon(e) : (m(592, 118, 96, 68, 6), r("#fffdf8", 3), g("ME", 640, 142, 17, "#1e2430", "center", 800), g("MOPS", 640, 170, 17, "#1e2430", "center", 800)));
-      (n.moPose !== "hidden" && Fe(n.mo.x, n.mo.y, moDrawScale(), { f: n.mo.f || 1, walk: n.mo.moving ? n.mo.walk : 0, mop: !1, ...(window.SSQ && window.SSQ.mopsBeardLook && window.SSQ.mopsBeardLook()) }),
-        n.sqPose === "ball" && drawL2Ball(n.sq.x, n.sq.y - 16),
-        n.sqPose === "hidden" && ga(n.sq.x, n.sq.y - 40),
-        n.sqPose !== "hidden" &&
-          n.sqPose !== "ball" &&
-          Re(n.sq.x, n.sq.y, sqDrawScale(), { f: n.sq.f || 1, walk: n.sq.moving ? n.sq.walk : 0, jacket: !!n.costumeOn, goatBeard: !!n.costumeOn, horns: !!n.costumeOn }));
+      // Back to front by the feet, with the modules' things (room-model.js depthItems; round 9: Mops was drawn under Squatch always).
+      let L = window.SSQ && window.SSQ.depthItems ? window.SSQ.depthItems([], null, null, e) : [];
+      (n.moPose !== "hidden" && L.push({ y: n.mo.y, d: () => Fe(n.mo.x, n.mo.y, moDrawScale(), { f: n.mo.f || 1, walk: n.mo.moving ? n.mo.walk : 0, mop: !1, ...(window.SSQ && window.SSQ.mopsBeardLook && window.SSQ.mopsBeardLook()) }) }),
+        L.push({ y: n.sq.y, d: () => (n.sqPose === "ball" ? drawL2Ball(n.sq.x, n.sq.y - 16) : n.sqPose === "hidden" ? ga(n.sq.x, n.sq.y - 40) : Re(n.sq.x, n.sq.y, sqDrawScale(), { f: n.sq.f || 1, walk: n.sq.moving ? n.sq.walk : 0, jacket: !!n.costumeOn, goatBeard: !!n.costumeOn, horns: !!n.costumeOn })) }),
+        L.sort((a, q) => a.y - q.y).forEach((q) => q.d()));
     }
     function drawCh1Zoom() {
       let z = n.ch1Zoom;
@@ -160,7 +159,7 @@
       (e.save(), (e.filter = "blur(6px)"), e.drawImage(e.canvas, 0, 0), e.restore(), (e.fillStyle = "rgba(12,16,28,.35)"), e.fillRect(0, 0, c, b));
       let shade = e.createRadialGradient(480, 300, 160, 480, 320, 560);
       (shade.addColorStop(0, "rgba(0,0,0,0)"), shade.addColorStop(1, "rgba(0,0,0,.5)"), (e.fillStyle = shade), e.fillRect(0, 0, c, b));
-      (drawPawArm(z.paw), drawZoomX(), (e.globalAlpha = 1));
+      (window.SSQ && window.SSQ.drawPawArm && window.SSQ.drawPawArm(e, z.paw || { x: 480, y: 580 }), drawZoomX(), (e.globalAlpha = 1)); // (the one arm: home-morning-art.js furryArm, fix 62)
     }
     function drawCh1Day2() {
       n.ch1ShowBots &&
@@ -228,7 +227,7 @@
         ((n.scene = "QB"), esBeat() && esBeat().jump(b <= 46 ? "start" : ["sneak", "tunnel", "grab", "tohall", "computer", "tobar"][b - 47]));
       } else if (b >= 53 && b <= 58) {
         // pickup day (pickup.js): 53 the note, 54 the push, 55 Mops at the bay door, 56 the snip, 57 the last walk, 58 the box
-        ((n.scene = "QB"), pkBeat() && pkBeat().jump(["start", "push", "warn", "snip", "lastwalk", "pickbox"][b - 53]));
+        ((n.scene = "QB"), pkBeat() && pkBeat().jump(["start", "push", "spill", "snip", "ventout", "pickbox"][b - 53]));
       } else if (b >= 59 && b <= 61) {
         // pickup day (pickup.js): 59 Isfred's lines, 60 the tapes (from the frame), 61 the cargo hold
         ((n.scene = "QB"), pkBeat() && pkBeat().jump(["isfred", "tape", "cake"][b - 59]));

@@ -3,19 +3,21 @@
  * LOCKUP card, "They lost you.", and the return to calm, including the calm seen from the door gap after hiding
  * under the bed at home. Split out of party.js (half-one review: "split the capture hooks out").
  *   P2: hidden in the middle plant, the welcome (P3) starts from there.
- *   P4: after hiding at home, on to the dress-up (P5) if he has the flyer; without it he steps back out into his
- *       doorway, and the flyer is still the goal.
- *   P7: at home Mops sending the guard off, the card and what follows are party-after-alarm.js; after a plant, he
- *       walks home himself.
+ *   P4: after hiding at home with the flyer, he gets up and stays home ("Phew, made it!", SAVE · flyer, then the
+ *       dress-up, P5); without it he steps back out into his doorway, and the flyer is still the goal.
+ *   P7: at home Mops sending the guard off, the card and what follows are party-after-alarm.js; after a plant, the
+ *       party carries on (P6) from where he is.
  */
 import { partyLine, lockupCause } from "./party-lines.js";
 import { HALL, SPOTS } from "./party-hall.js";
 import { ALARM } from "./party-alarm.js";
 import { drawAlarmCloseUp } from "./party-art.js";
 import { openFullScreen, closeFullScreen } from "./fullscreen.js";
+import { BED_OUT } from "./room-model.js";
 
 /**
- * `h`: { E, P, sq, chip, control, startScene (id), picture, homeRoom, pace, firstAlarm: { seen }, afterAlarm () }.
+ * `h`: { E, P, sq, chip, control, startScene (id), picture, homeRoom, pace, firstAlarm: { seen }, afterAlarm (),
+ * resume (p) (the party goes on, party-free.js) }.
  * Returns { api () (what tickAlarm needs), calmFromHome () }.
  */
 export function createCapture(h) {
@@ -79,18 +81,26 @@ export function createCapture(h) {
       },
       calmDone(how) {
         const p = h.P();
-        h.chip(p.scene === "P2" ? "chip-plant" : p.scene === "P4" ? (p.flyer === "paw" ? "chip-home" : "chip-flyer") : "");
+        // (at home with the flyer, no "sneak home" chip: he is home, and flyerHome gives the next one)
+        h.chip(p.scene === "P2" ? "chip-plant" : p.scene === "P4" ? (p.flyer !== "paw" ? "chip-flyer" : how === "home" ? "" : "chip-home") : "");
         // P7 and P8a at home: Mops sent the guard off, and the card decides (party-after-alarm.js).
         if (how === "home" && (p.scene === "P7" || p.scene === "P8a")) return;
         if (how === "home") return calmFromHome();
         // Hidden in the middle plant in P2: he made it, and the welcome starts from there.
         if (p.scene === "P2" && p.hideAt === "middle" && p.pose === "hidden") return h.startScene("P3");
-        // P7, hidden in a plant: the guests drift back and he walks home himself (his door is the goal).
-        if (p.scene === "P7") ((p.band = false), (p.calmed = true));
+        // P7, hidden in a plant: the party carries on from there (free play, P6), with him still in the plant and the
+        // pieces he lost still gone; he steps out when he likes (Brian 2026-11-28: "once security leaves, you can't
+        // get out of the bush. It still forces you to go back in the room, and there's no reason for that").
+        if (p.scene === "P7") {
+          const keep = { lostPieces: p.lostPieces, fallen: p.fallen, flying: p.flying, pose: p.pose };
+          h.resume(p);
+          Object.assign(p, keep);
+        }
       },
     };
   }
-  // After hiding under the bed: back to calm, watched from the door gap, then back to where he was going.
+  // After hiding under the bed: back to calm, watched from the door gap, then back to where he was going (at home
+  // with the flyer: straight on from under the bed).
   function calmFromHome() {
     const e = E(),
       p = h.P(),
@@ -99,8 +109,15 @@ export function createCapture(h) {
     // Out from under the bed first (he does not slide across the room lying down).
     e.set("sqPose", "stand");
     p.pose = "stand";
+    // Home with the flyer he stays home: "Phew, made it!", then SAVE · flyer at his bed. No walk to the door and the
+    // hall's door gap and back (Brian 2026-11-28: "it says, go to your room for disguise, even though he's in his
+    // room, and it forces him to go back to the party and then pushes him back into the room").
+    // (he steps out from under the bed the way he went in, so he is not left standing behind it)
     e.walkOff();
+    // (out on the floor in front of the bed, room-model.js outOfBed; he steps along its front, never back into it)
+    if (scene === "P4" && p.flyer === "paw") return e.queue([e.until((dt) => e.step("sq", h.homeRoom.bed.x + 100, BED_OUT.front, h.pace.walk, dt)), e.run(() => h.flyerHome())]);
     e.queue([
+      e.until((dt) => e.step("sq", h.homeRoom.bed.x + 100, BED_OUT.front, h.pace.walk, dt)),
       e.until((dt) => e.step("sq", h.homeRoom.doorIn.x, h.homeRoom.doorIn.y, h.pace.walk, dt)),
       e.run(() => {
         e.set("sqPose", "hidden");
@@ -111,14 +128,6 @@ export function createCapture(h) {
       }),
       e.until(() => !h.P() || h.P().pt >= 1.2),
       e.run(() => {
-        if (scene === "P4" && h.P().flyer === "paw") {
-          // he was on his way home anyway with the flyer: "Phew, made it!", then SAVE · flyer at his bed
-          e.enterRoom("closet", "Q1");
-          e.place("sq", h.homeRoom.inside.x, h.homeRoom.inside.y);
-          e.set("sqPose", "stand");
-          h.P().pose = "stand";
-          return h.flyerHome();
-        }
         h.P().pose = "stand";
         e.set("sqPose", "stand");
       }),

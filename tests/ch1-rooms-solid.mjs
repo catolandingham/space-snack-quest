@@ -55,7 +55,7 @@ const { page, ctx, errors } = await g.open("?ch=1");
 await page.click("canvas");
 
 async function place(room, x, y) {
-  await page.evaluate(
+  return page.evaluate(
     ([set, x, y]) => {
       const ss = window.__ss, n = ss.op;
       Object.assign(n, { q: [], cur: null, ch1PartyNow: null, ch1Office: false, ch1Night: false }, set);
@@ -63,6 +63,7 @@ async function place(room, x, y) {
       ss.hall.camX = 0;
       n.sq.x = x;
       n.sq.y = y;
+      return ss.walkBounds();
     },
     [room.set, x, y],
   );
@@ -88,6 +89,7 @@ async function walk(key, steps, box, dt = 1 / 30) {
   return r;
 }
 
+const skipped = [];
 for (const room of ROOMS) {
   if (room.floor) {
     const high = [];
@@ -109,13 +111,22 @@ for (const room of ROOMS) {
     const through = [];
     for (const dt of [1 / 30, 0.05])
       for (const [side, x, y, key, crossed] of tries) {
-        await place(room, x, y);
+        const fl = await place(room, x, y);
+        // (a side with no floor beside it cannot be walked from: the robot mailbox stands against the bay's right edge,
+        // x 900, so a start right of it is off the floor and the game puts him straight inside it; round 9, 2026-11-28.
+        // The office's filing cabinet and desk stand against its edges the same way.)
+        const cx0 = Math.min(fl.x1, Math.max(fl.x0, x));
+        if ((x < fl.x0 || x > fl.x1) && cx0 > b.x0 && cx0 < b.x1) {
+          skipped.push({ what: `${t.name} ${side}`, against: x < fl.x0 ? b.x0 - fl.x0 < 10 : fl.x1 - b.x1 < 10 });
+          continue;
+        }
         const e = await walk(key, 75, b, dt);
         if (e.inside || crossed(e)) through.push({ side, dt, end: [e.x, e.y], framesInside: e.inside });
       }
     g.check(`${room.id}: Squatch cannot walk into the ${t.name}`, through.length === 0, through);
   }
 }
+g.check("a side is skipped only where its thing stands against the floor's edge (no floor beside it to walk from)", skipped.every((k) => k.against), skipped);
 g.check("no page errors", errors.length === 0, errors);
 await ctx.close();
 await g.finish("ch1-rooms-solid");

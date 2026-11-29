@@ -379,9 +379,9 @@ async function getSeen(page) {
   s = await until(page, (q) => q.act === "HIDE · bed", 4000);
   g.check("at home the button is HIDE · bed", !!s, s);
   const guard = await until(page, () => true).then(() => page.evaluate(() => !!window.__ss.op.ch1PartyNow.alarm && window.__ss.op.ch1PartyNow.alarm.phase));
-  await sleep(700);
+  await sleep(1700);
   const followed = await page.evaluate(() => !!(window.__ss.op.ch1PartyNow.alarm && window.__ss.op.ch1PartyNow.alarm.homeGuard));
-  g.check("a guard follows him home half a second later", followed, guard);
+  g.check("a guard follows him home a moment later (home-search-delay)", followed, guard);
   await press(page);
   await still(page, "p2-home-guard");
   s = await until(page, (q) => q.room === "hall" && q.now && q.now.pose === "peek", 15000);
@@ -500,9 +500,9 @@ let p4Cast = null;
     },
   );
   // (Brian 2026-11-25: the worry follows the robots line; 2026-11-26: the dance wish is back, watching the band)
-  g.check("P3's lines in order", JSON.stringify(lines) === JSON.stringify(["Let's give a big hello to our friends from Bleep-Bloop Robotics!", "Soon their helper robots will be here, to help with the heavy work.", "Robots for the heavy work? That's Mops's job!", "I have to show Mops.", "And now... put your hands together for the Croc Boys!", "Stormtop-vania 1-2-3-4-5!", "I've never gotten to dance at a party."]), lines);
+  g.check("P3's lines in order", JSON.stringify(lines) === JSON.stringify(["Let's give a big hello", "to our friends from Bleep-Bloop Robotics!", "Soon their helper robots will be here.", "They'll do the heavy work.", "Robots for the heavy work? That's Mops's job!", "I have to show Mops.", "And now... put your hands together for the Croc Boys!", "Stormtop-vania 1-2-3-4-5!", "I've never gotten to dance at a party."]), lines);
   g.check("everyone in the crowd looks at Isfred during his lines (their cones point at him)", facing);
-  g.check("every bubble in P3 has a real name over it (the band's says Croc Boys)", names.length === 7 && names.every(([, nm]) => nm && nm !== "undefined" && nm !== "none") && names[5][1] === "Croc Boys", names);
+  g.check("every bubble in P3 has a real name over it (the band's says Croc Boys)", names.length === 9 && names.every(([, nm]) => nm && nm !== "undefined" && nm !== "none") && names[7][1] === "Croc Boys", names);
   g.check("no wordless story wait in P3 (no yellow corner chevron)", waits === 0, waits);
   g.check("Isfred's bubble never covers the banner", !bubbleOverBanner);
   g.check("his eyes are in the middle plant, never at the vent", !!eyesAt && Math.hypot(eyesAt.x - 441, eyesAt.y - 486) < 6, eyesAt);
