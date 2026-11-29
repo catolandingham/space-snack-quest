@@ -56,6 +56,7 @@ import { bayWords, bayLine, BAY_SPEAKER_NAMES } from "./loading-bay-lines.js";
 import { OFFICE_CODE } from "./office-code.js";
 import { CAMERA_INSTALL_SCENE, BAY_CAMERA, drawCameraInstall } from "./bay-camera.js";
 import { findPath } from "./tap-path.js";
+import { drawNightMess, drawCornerGlow, noteSwept, nearestCorner } from "./night-mess.js";
 import { drawRobot, robotHand, drawFormSet, drawStuck, drawBiteCrumbs, drawFormCloseUp, closeUpBox, drawCloseUpBack, drawCloseUpFront, drawWave, drawDashedOutline, drawBayCrate, drawCargo, drawTag, drawTaggedBox, drawTagCloseUp, drawDoorShadow, drawTool, drawFuzzyHat, drawScannerStop, drawScannerPass, drawMailBeside, drawLetter, drawSlotLight, drawSweat, drawStreak } from "./loading-bay-art.js";
 import { drawOpeningSlide } from "./office-opening.js";
 import { drawSpeakerRing, drawHeartCone } from "./party-free-art.js";
@@ -977,7 +978,7 @@ export function createLoadingBay(bridge) {
       ev = bridge.beat("ch1-evening");
     busy();
     go("done");
-    ev.startStorm({ robots: b.hall.robots.map((r) => ({ id: r.id, x: r.x, y: r.y, f: r.f, dir: r.dir, lane: r.lane, streak: r.streak.slice() })), said: !!b.hall.blockedSaid });
+    ev.startStorm({ robots: b.hall.robots.map((r) => ({ id: r.id, x: r.x, y: r.y, f: r.f, dir: r.dir, lane: r.lane, streak: r.streak.slice(), swept: r.swept ? r.swept.slice() : null })), said: !!b.hall.blockedSaid });
   }
   // (without the evening module: he crosses to the counter's front, and the robots roll out)
   function hallDone() {
@@ -1244,7 +1245,9 @@ export function createLoadingBay(bridge) {
         if (!h.blockedSaid) {
           h.blockedSaid = true;
           e.set("ctrl", false);
-          e.queue([say("robot-move"), say("mops-corner"), say("robot-corners"), e.run(() => e.set("ctrl", true))]);
+          // (fix 38: while Mops says "You missed a corner." the dirty corner nearest the robot glows soft white)
+          const corner = nearestCorner(r);
+          e.queue([say("robot-move"), e.run(() => (h.cornerGlow = { x: corner.x, y: corner.y })), say("mops-corner"), e.run(() => (h.cornerGlow = null)), say("robot-corners"), e.run(() => e.set("ctrl", true))]);
         }
         r.y += r.y < m.y ? -1 : 1; // (round him)
         continue;
@@ -1260,6 +1263,7 @@ export function createLoadingBay(bridge) {
       }
       r.streak.push({ x: r.x, y: r.y + 4 });
       r.streak.length > 40 && r.streak.shift();
+      noteSwept(r); // (fix 38: its lane is clean as far as it has mopped)
       // the first grey streak Mops walks by: he looks at it and shakes his head (the Mop-Off's setup, no words)
       if (!h.shookAt && r.streak.some((q) => Math.hypot(q.x - m.x, q.y - m.y) < 40)) h.shookAt = h.t;
       b.people[r.id] && Object.assign(b.people[r.id], { x: r.x, y: r.y, hx: r.x, hy: r.y });
@@ -1705,7 +1709,10 @@ export function createLoadingBay(bridge) {
       squatch: b.ball ? null : { x: s.x, y: s.y, f: s.f || 1, walk: e.walkPhase(), pose: "stand" },
       marks: [],
       floor: (c) => {
+        // (fix 38) the light night mess the lanes have not reached yet, the corners always
+        h.messLeft = drawNightMess(c, h.robots, HALL_SNEAK.lanes);
         for (const r of h.robots) drawStreak(c, r.streak);
+        h.cornerGlow && (h.glowDrawn = drawCornerGlow(c, h.cornerGlow, t));
         hl && drawDashedOutline(c, hl, t);
       },
       extra,

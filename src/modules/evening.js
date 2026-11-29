@@ -62,6 +62,7 @@ import { eveningWords } from "./evening-lines.js";
 import { bayWords } from "./loading-bay-lines.js";
 import { HALL_SNEAK, BAY_PACE } from "./loading-bay-place.js";
 import { drawRobot as drawCleaner, drawStreak } from "./loading-bay-art.js";
+import { drawNightMess, drawCornerGlow, noteSwept, nearestCorner } from "./night-mess.js";
 import { drawPat } from "./party-free-art.js";
 import { BLEAT_HOOK } from "./bedtime-story-sound.js";
 import { drawPhoto, drawCrayonDrawing, drawBrochure, drawPapers, drawPawPrint, drawFurArm, drawPlaque, drawCutInBack, drawCloseX, drawArrow, fitDesign, PAPERS, PHOTO_POOL } from "./evening-art.js";
@@ -414,7 +415,7 @@ export function createEvening(bridge) {
       fresh({
         galleryDone: true,
         looked: !!(was && was.looked),
-        cleaners: ((from && from.robots) || []).map((r) => ({ id: r.id, x: r.x, y: r.y, f: r.f, dir: r.dir, lane: r.lane, streak: (r.streak || []).slice(), route: null, stop: false })),
+        cleaners: ((from && from.robots) || []).map((r) => ({ id: r.id, x: r.x, y: r.y, f: r.f, dir: r.dir, lane: r.lane, streak: (r.streak || []).slice(), swept: r.swept ? r.swept.slice() : null, route: null, stop: false })),
         cornerSaid: !!(from && from.said),
         fromBay: !!from,
       }),
@@ -473,7 +474,10 @@ export function createEvening(bridge) {
             e.run(() => ((near.route = [{ x: STORM.cornerAt.x, y: near.y }]), (S().talker = near.id))),
             e.until(() => !near.route),
             e.say("robot", bayWords("robot-move")),
+            // (fix 38: the dirty corner nearest the robot glows soft white while Mops names it)
+            e.run(() => (S().cornerGlow = (({ x, y }) => ({ x, y }))(nearestCorner(near)))),
             e.say("mops", bayWords("mops-corner")),
+            e.run(() => (S().cornerGlow = null)),
             e.say("robot", bayWords("robot-corners")),
             e.run(() => (S().cornerSaid = true)),
           ]
@@ -532,6 +536,7 @@ export function createEvening(bridge) {
       if (r.x > L.x1 || r.x < L.x0) ((r.x = Math.max(L.x0, Math.min(L.x1, r.x))), (r.dir = -r.dir), (r.f = r.dir));
       r.streak.push({ x: r.x, y: r.y + 4 });
       r.streak.length > 40 && r.streak.shift();
+      noteSwept(r); // (fix 38: its lane is clean as far as it has mopped)
     }
   }
 
@@ -2291,7 +2296,10 @@ export function createEvening(bridge) {
         ? (ctx) => drawNightTint(ctx, "hall", hallPic, 1)
         : (ctx) => {
             if (s.storm >= 0) (drawJupiterStorm(ctx, s.storm, t), drawStormGlow(ctx, s.storm));
+            // (fix 38) 36b's light night mess, as far as the lanes have not cleaned it, the corners always
+            s.cleaners && s.cleaners.length && drawNightMess(ctx, s.cleaners, HALL_SNEAK.lanes);
             for (const r of s.cleaners || []) drawStreak(ctx, r.streak);
+            s.cornerGlow && drawCornerGlow(ctx, s.cornerGlow, t);
             // HIDE · bar (36b without the bay): the game's one highlight round the aisle behind the bar
             if ((s.step === "greet" || s.step === "ask") && e.get("ctrl") && !e.current()) {
               // GREET · kid, TALK · family: the outline round who it is about (the kid; the family)
