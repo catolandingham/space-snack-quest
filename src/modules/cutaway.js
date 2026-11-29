@@ -833,16 +833,18 @@ function lunchEat(ctx, t) {
 // ---------- the morning sing-along (Brian 2026-11-29): the two close together, swaying, music notes ----------
 // Brian: "Maybe there's even a brief cutaway after we hit sing together of them close together singing and swaying or
 // dancing or something?" No words, nothing to tap: it plays by itself for 4 s (30a) and ends with both standing upright
-// side by side (the clear last frame). Drawn only with the game's own close-up drawings: Mops as the beard close-up
+// side by side, held still for the last second (the clear last frame). Drawn only with the game's own close-up drawings: Mops as the beard close-up
 // draws him (the shapes above: body, beard, head; standing straight, not bent over a bucket), smaller, and Squatch as
 // the homework close-up draws him (squatch-art.js), arms up as the room's singing pose has them. They lean together
 // from side to side, a sway a second. The notes are the morning speaker's (morning-dance.js drawNote).
 // Not in the game's drawings, so not here: open singing mouths in the close-ups (both close-ups only smile).
 export const SINGALONG = Object.freeze({ mops: { x: 345, y: 600, scale: 6.5 }, sq: { x: 705, y: 600, scale: 6.5, line: 3.5 }, sway: 0.07, notes: 7 });
 function singalong(ctx, t, engine) {
+  // The last second is the clear last frame: everything holds still where the sway is upright (t = 3: sin 3π = 0).
+  t = Math.min(t, SING.cutaway - 1);
   const L = SINGALONG,
     k = L.mops.scale / S,
-    sway = Math.sin(Math.PI * t) * L.sway;
+    sway = Math.abs(Math.sin(Math.PI * t)) < 1e-9 ? 0 : Math.sin(Math.PI * t) * L.sway;
   room(ctx);
   // Mops, from the beard close-up's own shapes: moved, made smaller, and tipped round his hooves with the sway.
   ctx.save();

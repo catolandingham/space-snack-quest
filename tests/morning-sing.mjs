@@ -165,7 +165,7 @@ const sing = (r) => r.page.evaluate(() => (window.__ss.spotsNow() || []).find((x
   const words = [...texts].filter((t) => !/^[\u266a\u266b]$/.test(t) && t !== "GANITOR");
   g.check("the cutaway has no words (only the speaker's music notes, and the GANITOR tag on Mops's shirt)", words.length === 0, [...texts]);
   g.check("the cutaway lasts 4 s, then the game goes on by itself", Math.abs(len - SING.cutaway) <= 0.15, len);
-  g.check("its last frame is clear: both upright (no sway), notes up", !!last && last.singalong && Math.abs(last.singalong.sway) < 0.01 && last.singalong.notes > 0, last);
+  g.check("its last frame is clear: both upright (no sway), notes up", !!last && last.singalong && last.singalong.sway === 0 && last.singalong.notes > 0, last);
   // Back in the room: the spin.
   let sp = await r.until((x) => x.d.step === "spin" && x.d.phase === "spin" && x.song - t0 > SING.cutaway + 0.6, 4);
   g.check("back in the room they dance round each other (Squatch from the engine's own drawing, arms up)", sp.d.step === "spin" && sp.pose === "lie" && sp.d.dance && sp.d.dance.arms === "up", sp.d);
