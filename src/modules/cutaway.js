@@ -34,7 +34,7 @@ import { OFFICE_PANELS } from "./escape-office-art.js";
 import { CROC_PANELS } from "./croc-cutaway.js";
 import { TAPE_PANELS } from "./tv-tape-art.js";
 import { drawSquatchArt } from "./squatch-art.js";
-import { drawNote, SING } from "./morning-dance.js";
+import { drawMorningNote, SING } from "./morning-dance.js";
 import { EGG_BATH_PANELS, EGG_BATH_AUTOS } from "./egg-bucket-art.js";
 
 const INK = "#1e2430";
@@ -836,7 +836,7 @@ function lunchEat(ctx, t) {
 // side by side, held still for the last second (the clear last frame). Drawn only with the game's own close-up drawings: Mops as the beard close-up
 // draws him (the shapes above: body, beard, head; standing straight, not bent over a bucket), smaller, and Squatch as
 // the homework close-up draws him (squatch-art.js), arms up as the room's singing pose has them. They lean together
-// from side to side, a sway a second. The notes are the morning speaker's (morning-dance.js drawNote).
+// from side to side, a sway a second. The notes are the morning speaker's (morning-dance.js drawMorningNote).
 // Not in the game's drawings, so not here: open singing mouths in the close-ups (both close-ups only smile).
 export const SINGALONG = Object.freeze({ mops: { x: 345, y: 600, scale: 6.5 }, sq: { x: 705, y: 600, scale: 6.5, line: 3.5 }, sway: 0.07, notes: 7 });
 function singalong(ctx, t, engine) {
@@ -873,7 +873,7 @@ function singalong(ctx, t, engine) {
         side = i % 2 ? 1 : -1,
         x = 545 + side * (40 + age * 70) + Math.sin(age * 4 + i) * 12,
         y = 300 - age * 110;
-      drawNote(engine, ctx, i, x, y, 44, Math.min(1, age * 3) * (1 - age / life));
+      drawMorningNote(engine, ctx, i, x, y, 44, Math.min(1, age * 3) * (1 - age / life));
       notes.push({ x: Math.round(x), y: Math.round(y) });
     }
   return { singalong: { sway: +sway.toFixed(3), notes: notes.length, mops: { x: L.mops.x, y: L.mops.y, scale: L.mops.scale }, sq: { x: L.sq.x, y: L.sq.y, scale: L.sq.scale } } };

@@ -83,7 +83,8 @@ g.check("then Mops: Morning, Squatch. / Squatch: Party?", said.includes("Morning
 let s = await st();
 g.check("no touch help line and no Tap the floor note", !/Stick: walk|Tap the floor/.test(s.page), s.page.slice(0, 300));
 // Tap on through the cutaway and the song's start until the kid has control.
-for (let i = 0; i < 20 && !(s.ctrl && s.chip); i++) {
+// (the sing-along offers itself as the song nears its first lyric, about 20 s in)
+for (let i = 0; i < 200 && !(s.ctrl && s.chip); i++) {
   if (["bub", "card", "wait", "cutaway"].includes(s.cur)) await tap();
   else await sleep(300);
   s = await st();
@@ -98,7 +99,8 @@ g.check("Mops stays by the bucket for the song (no walk to the door, no hum)", M
 await page.keyboard.press("KeyE");
 let evening = false,
   homework = false;
-for (let i = 0; i < 80; i++) {
+// (singing runs to the end of the second chorus, about 41 s into the song, before the goodbye)
+for (let i = 0; i < 300; i++) {
   s = await st();
   chips.add(s.chip);
   if (s.cur === "card" && /^That evening/.test(s.text)) evening = true;

@@ -1545,7 +1545,7 @@ export function createEvening(bridge) {
       hallway = room() === "passage",
       cleaner = (s.cleaners || []).some((q) => q.id === id),
       person = id === SLEEPWALKER.id || id === NIGHT_JOGGER.id || NIGHT_DANCERS.ids.includes(id);
-    startAlarm(s, w, whereId || (bay ? "where-bay" : hallway ? "where-hallway" : "where-bar"), id === "fur-alarm" ? "who-guard" : person ? "who-tourist" : bay || hallway || cleaner || id === NIGHT_VACUUM.id ? "who-robot" : "who-tourist", bay ? "bay" : hallway ? "hallway" : HALL_FROM_LUNCH);
+    startAlarm(s, w, whereId || (bay ? "where-bay" : hallway ? "where-hallway" : "where-bar"), id === "fur-alarm" ? "who-guard" : id === SNACKER.id ? "who-worker" : person ? "who-tourist" : bay || hallway || cleaner || id === NIGHT_VACUUM.id ? "who-robot" : "who-tourist", bay ? "bay" : hallway ? "hallway" : HALL_FROM_LUNCH);
     e.sfx("bleep");
     psound.sting();
     s.seenBy = "";
@@ -1577,7 +1577,7 @@ export function createEvening(bridge) {
       closeUp: (done) => done(),
       bell: () => psound.one("bell"),
       caught(whoId, whereId) {
-        const word = (id) => (id.startsWith("who-robot") || id === "where-bay" || id === "where-hallway" ? eveningWords(id) : partyLine(id));
+        const word = (id) => id === "who-worker" ? bayWords("lockup-worker") : (id.startsWith("who-robot") || id === "where-bay" || id === "where-hallway" ? eveningWords(id) : partyLine(id));
         e.catchSquatch(partyLine("lockup-cause").replace("{who}", word(whoId)).replace("{where}", word(whereId)));
       },
       lost() {
@@ -2335,7 +2335,7 @@ export function createEvening(bridge) {
         f: () => {
           nightDrew.snacker = { x: Math.round(at.x), y: Math.round(at.y), phase: snackerPhase(s.snacker) };
           // the hall's adult-guest height (hallSizes().adult): the same scale every grown-up guest in this room uses
-          drawSnacker(ctx0, bridge.guests, at, adult, t);
+          drawSnacker(ctx0, at, adult, s.snacker, a && a.w.id === SNACKER.id ? (a.w.x < SNACKER.x ? -1 : 1) : 0);
         },
       });
     }

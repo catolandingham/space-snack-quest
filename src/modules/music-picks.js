@@ -85,12 +85,14 @@ export const SPANS = Object.freeze({
   //   chorus end: "space" ends 40.72-40.74; the voice falls silent by 40.86                        40.8
   // About 0.1 s either way (whisper's word edges; the voice of lines 2 to 4 runs straight on from the line before, so
   // their starts are whisper's alone). Line 4 is at 39.0, not 40.3: all four runs agree, and 40.3 is not on the song's
-  // bar (lines 1 to 2 and 3 to 4 are each one bar, 2.07 s, apart). Found on the way, not changed: the bleat at 39.2 is
+  // bar (lines 1 to 2 and 3 to 4 are each one bar, 2.07 s, apart). Found on the way: the bleat at 39.2 was
   // not in a breath; it lands on line 4's "floating" (the voice sings straight through from 36.4 to 40.86).
   // The third chorus sings the line again at about 76.2 and 78.3 (word times on the mix only); the morning does not
   // wait that long (morning.js SING_WAIT_MOST). `bpm` and `beatAt` (the first beat, seconds): the beat Squatch and Mops
   // bop to (the loudness rises' repeat time over 5 to 45 s, folded to find where the beats fall; 2026-11-29).
-  floatingOnce: Object.freeze({ file: "floating", from: 0, to: 110.9, words: true, once: true, bleats: Object.freeze([39.2, 105.5]), sung: Object.freeze([22.4, 24.55, 37.05, 39.0]), chorusEnd: 40.8, bpm: 116, beatAt: 0.477 }),
+  // Brian 2026-11-29 ("1": move it just after the chorus): the first bleat moves from 39.2 (on line 4's "floating", and on
+  // Squatch's second sung line) to 40.9, just after the voice falls silent at 40.86.
+  floatingOnce: Object.freeze({ file: "floating", from: 0, to: 110.9, words: true, once: true, bleats: Object.freeze([40.9, 105.5]), sung: Object.freeze([22.4, 24.55, 37.05, 39.0]), chorusEnd: 40.8, bpm: 116, beatAt: 0.477 }),
   carefreeOnce: Object.freeze({ file: "carefree", from: 0, to: 205, words: false, once: true }),
   morningOnce: Object.freeze({ file: "morning", from: 0, to: 153, words: false, once: true }),
   rainbowsOnce: Object.freeze({ file: "rainbows", from: 0, to: 219, words: false, once: true }),

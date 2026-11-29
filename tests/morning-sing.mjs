@@ -33,7 +33,7 @@ const g = await startGame({ port: 8991, name: "morning-sing" });
 const VIEW = { width: 1100, height: 800, deviceScaleFactor: 1 };
 
 g.check("the lyric table is in music-picks.js next to the bleats: four sung lines in order, the chorus end after them", Array.isArray(SUNG) && SUNG.length === 4 && SUNG.every((t, i) => !i || t > SUNG[i - 1]) && END > SUNG[3], { SUNG, END });
-g.check("the song's own bleat time is untouched (39.2 and 105.5)", JSON.stringify(SPAN.bleats) === "[39.2,105.5]", SPAN.bleats);
+g.check("the first bleat is just after the chorus ends, off every sung line (40.9; Brian 2026-11-29), the second at 105.5", JSON.stringify(SPAN.bleats) === "[40.9,105.5]" && SPAN.bleats[0] > SPAN.chorusEnd && SPAN.sung.every((t) => Math.abs(SPAN.bleats[0] - t) > 1.5), SPAN.bleats);
 
 async function open() {
   const { page, errors, ctx } = await g.open("?ch=1", VIEW);
