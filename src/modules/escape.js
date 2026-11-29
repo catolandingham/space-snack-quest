@@ -1636,7 +1636,7 @@ export function createEscape(bridge) {
     // (with the security camera Isfred had put up on Day 2: round 7, q: 123, bay-camera.js)
     p && p.complete && p.naturalWidth ? ctx.drawImage(withCameraLayer(night ? "delivery-night" : "delivery-noship", p), 0, 0, 960, 640) : ((ctx.fillStyle = "#8a8fa0"), ctx.fillRect(0, 0, 960, 640));
     night && noteNightPicture("hangar"); // (the bay's night look is its locked night picture)
-    drawBayVentPull(ctx, t); // both bay vents are on and pull air in (Brian 2026-11-28: "the vents were never turned on to suck in air"; vent-pull.js)
+    drawBayVentPull(ctx, t); // the floor vent pulls air in; the big wall vent shows no swirl (Brian 2026-11-28; vent-pull.js)
     const out = { room: "hangar", night };
     // the grille swung open while Mops goes in or comes out; him, half in the dark hole
     if (l.crawl) {

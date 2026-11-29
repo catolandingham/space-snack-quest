@@ -1694,7 +1694,7 @@ export function createPickup(bridge) {
       p = l.place === "gone" ? pics.gone : pics.pickup;
     // (the bay's one security camera, upper right by the speaker box: bay-camera.js, the same layer as Day 2 and the escape)
     p && p.complete && p.naturalWidth ? ctx.drawImage(withCameraLayer(l.place === "gone" ? "delivery-noship" : "delivery-pickup", p), 0, 0, 960, 640) : ((ctx.fillStyle = "#8a8fa0"), ctx.fillRect(0, 0, 960, 640));
-    drawBayVentPull(ctx, t); // both bay vents are on and pull air in (Brian 2026-11-28: "the vents were never turned on to suck in air"; vent-pull.js)
+    drawBayVentPull(ctx, t); // the floor vent pulls air in; the big wall vent shows no swirl (Brian 2026-11-28; vent-pull.js)
     const out = { room: "hangar", camera: BAY_CAMERA.game };
     drawArchLight(ctx, PK_BAY.arch, l.light, t);
     out.light = l.light;
@@ -2316,8 +2316,10 @@ export function createPickup(bridge) {
         f = p.f || (who === "sq" ? 1 : -1),
         k = who === "sq" ? sqScale("duct") : moScale("duct"),
         c = !!e.get("costumeOn"),
-        key = ["pk-head", who, Math.round(p.x), Math.round(p.y), f, k.toFixed(2), c, !!l.snipped].join(" "),
-        draw = (ctx) => (who === "sq" ? e.drawSquatch(ctx, p.x, p.y, k, { f, jacket: c, goatBeard: c, horns: c }) : e.drawMopsOn(ctx, p.x, p.y, k, { f, noBeard: !!l.snipped })),
+        // (kept per 8 px of his feet, so a walk while he talks does not redraw him each frame: the review's note)
+        q8 = (v) => Math.round(v / 8) * 8,
+        key = ["pk-head", who, q8(p.x), q8(p.y), f, k.toFixed(2), c, !!l.snipped].join(" "),
+        draw = (ctx) => (who === "sq" ? e.drawSquatch(ctx, q8(p.x), q8(p.y), k, { f, jacket: c, goatBeard: c, horns: c }) : e.drawMopsOn(ctx, q8(p.x), q8(p.y), k, { f, noBeard: !!l.snipped })),
         b = drawnBoxKept(key, draw, { x0: p.x - 300, y0: Math.max(0, p.y - 400), x1: p.x + 300, y1: p.y + 10 });
       if (!b) return null;
       const h = (b.y1 - b.y0) * (who === "sq" ? 0.42 : 0.5);

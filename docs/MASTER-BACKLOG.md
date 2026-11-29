@@ -4,18 +4,18 @@
 | Lines | Heading |
 | --- | --- |
 | 20–26 | # Master backlog |
-| 27–271 | ## Where main is (Chapter 1 redesign) |
-| 272–286 | ## Register |
-| 287–308 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 309–329 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 330–342 | ## Phase 2 (plan section 4, T13 to T18) |
-| 343–365 | ## Phase 1 (plan section 3, T5 to T12) |
-| 366–379 | ## SS40–SS44 |
-| 380–397 | ## Story rows |
-| 398–416 | ## Reset section |
-| 417–427 | ## Still open |
-| 428–431 | ## Chapter 1 replot, recorded and not built |
-| 432–595 | ## Changelog |
+| 27–273 | ## Where main is (Chapter 1 redesign) |
+| 274–288 | ## Register |
+| 289–310 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 311–331 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 332–344 | ## Phase 2 (plan section 4, T13 to T18) |
+| 345–367 | ## Phase 1 (plan section 3, T5 to T12) |
+| 368–381 | ## SS40–SS44 |
+| 382–399 | ## Story rows |
+| 400–418 | ## Reset section |
+| 419–429 | ## Still open |
+| 430–433 | ## Chapter 1 replot, recorded and not built |
+| 434–597 | ## Changelog |
 <!-- /section-index -->
 # Master backlog
 
@@ -25,6 +25,8 @@
 **[`DECISIONS.md`](DECISIONS.md) is the single source of truth for decisions.** If this page disagrees with it, `DECISIONS.md` wins. Where things stand is [`STATE.md`](STATE.md). Open asks are [`OPEN-ASKS.md`](OPEN-ASKS.md).
 
 ## Where main is (Chapter 1 redesign)
+
+2026-11-28 (round 9 combined, second fixer), same draft pull request on `feat/ch1-r9-all`, not merged. Each with a test: (a) ↺ on Day 2 never goes back to the Day 1 morning (Continue tiles, ?beat=day2); (b) every speech bubble goes through the one rule (`bridge.js` bubbleHead; the vent room's real heads; off the TV, the flyers, the banner, the guests' heads); (c) the lunch sneak's and the evening's cones follow the nearness rule (Brian "B"; the flyer sneak keeps every cone, its recorded exception); (d) the bay robots on pickup day: "?" over a robot whose cone is on him in the goat costume, the cone yellow on him; (e) the snack counter checked from the staff side, no crossing found (he walks round its open top end); (f) and (j) the big button's one rule (`bridge.js` orderSpots: ROLL · ball only near a cone, Brian "A"; the goal wins over an extra; LOOK · calendar off the button); (g) pickup's chips follow the step (three pending chips); (h) walk-to spots are their triggers' areas; (i) GRAB · flyer from every side; (k) squatch-look checks the approved photos; (l) party-showing7 counts the split lines' voices; the evening's Guardians' box on the floor joins the back-to-front list. Docs match main: yes. Not yet played by a person.
 
 2026-11-28 (round 9 combined), draft pull request on `feat/ch1-r9-all` (into main), not merged. #107, #109, #108, #110 and the outside helpers' art/continue and art/camera-feeds joined with merge commits; Brian's approved line fixes (the line review, "All as suggested"); DECISIONS: the camera-feed vacuum approved, 79 (b)'s photo wall dropped; out-of-date tests brought to the approved rules (two-lights, home-alone, party-cleanup, bedtime-story and the line tests). Waiting for Brian: office v3, hall v3, the new drawings and pending words listed in the PR. Docs match main: yes. Not yet played by a person.
 

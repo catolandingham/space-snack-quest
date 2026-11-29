@@ -3,12 +3,10 @@
  * air like we discussed"). One drawing for every vent in Chapter 1, laid over the locked picture (the files never
  * change):
  *   - soft swirl streaks always curling inward to the grille (R12: "Floor vents show soft swirl streaks always curling
- *     inward"; "Vents behave the same everywhere ... the big wall vent shows swirl lines while it sucks"),
+ *     inward"); the big wall vent draws none (Brian 2026-11-28: "The big vent does not need to swirl."),
  *   - light things drifting in: dust motes and a little scrap of wrapper, round and round into the grille (D15: the
  *     vent's pull is drawn; S43: one suction pulls in fur and paper alike).
  * Drawn in the locked rooms' look (locked-look.js): flat fills, the rooms' dark ink outline, the picture's own swirl blue.
- * The big wall vent's swirls were left off in round 7 (evening.js, "r5 13:18, q: 125"); question 125 A only says fur
- * always rings the alarm and paper never does, so the older decided rule and Brian's 2026-11-28 note win.
  * New drawing: final art pending Brian's yes.
  */
 import { LOCKED_LOOK } from "./locked-look.js";
@@ -29,7 +27,7 @@ export const VENTS = Object.freeze({
   bayFloor: Object.freeze({ x: BAY_VENT.floor.x, y: BAY_VENT.floor.y, kind: "floor", clip: BAY_INSIDE }),
   bayWall: Object.freeze({ x: BAY_VENT.wall.x, y: BAY_VENT.wall.y, kind: "wall", clip: BAY_INSIDE }),
 });
-/** The locked pictures of the loading bay (day, no ship, pickup, night): both its vents are on in all of them. */
+/** The locked pictures of the loading bay (day, no ship, pickup, night): its floor vent pulls in all of them. */
 const BAY_PICTURE_IDS = new Set(["delivery-day", "delivery-noship", "delivery-pickup", "delivery-night"]);
 
 // Tests: which vents' pull was drawn, how often, and when last (game seconds).
@@ -110,10 +108,12 @@ export function drawVentPull(ctx, v, t, id = "vent") {
   rec.t = t;
 }
 
-/** Both of the loading bay's vents (its floor vent and its big wall vent are on by day and by night). */
+/**
+ * The loading bay's vent pull: the floor vent only. The big wall vent draws no swirl (Brian 2026-11-28, Snack Quest
+ * Chat: "The big vent does not need to swirl."); it still pulls loose paper (evening.js), and its grille is the picture's.
+ */
 export function drawBayVentPull(ctx, t) {
   drawVentPull(ctx, VENTS.bayFloor, t, "bayFloor");
-  drawVentPull(ctx, VENTS.bayWall, t, "bayWall");
 }
 
 /** For the older program: after it draws the locked picture `id`, the pull of the vents in that picture. */
