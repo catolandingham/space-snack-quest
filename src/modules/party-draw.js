@@ -112,6 +112,8 @@ export function drawHall(ctx, E, guestArt, view) {
   const drawn = drawCones(ctx, view.cones || [], sq || { x: -999, y: -999 }, !sq || sq.pose !== "stand" || !!view.unseen, !!view.allCones, view.noteCone, !!view.fooled);
   // On the floor, under everyone: what P6 to P8 leave there (fallen pieces, Mops's wet streak, his heart cone).
   view.floor && view.floor(ctx);
+  // A cone that shows only as Squatch comes near (the late-night obstacles): drawn after the night tint, under the people.
+  const nearDrawn = view.nearCones && view.nearCones.length ? drawCones(ctx, view.nearCones, sq || { x: -999, y: -999 }, !sq || sq.pose !== "stand" || !!view.unseen, false, view.noteCone, !!view.fooled) : [];
   // Everyone, back to front.
   const people = [];
   for (const g of view.guests || []) {
@@ -150,7 +152,7 @@ export function drawHall(ctx, E, guestArt, view) {
   view.shout && drawShout(ctx, view.shout.x, view.shout.y, t);
   // The vent's warning: a big fur tuft over him, wobbling.
   if (view.warning && sq) drawWarning(ctx, sq.x, sq.y - 50 * sqScale - 46 * 0.75, 46, (c, s) => drawTuft(c, 0, 0, s * 0.85, Math.sin(t * 6) * 0.3), view.warning.k, t);
-  return drawn;
+  return [...drawn, ...nearDrawn];
 }
 
 /**
