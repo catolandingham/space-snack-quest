@@ -93,6 +93,7 @@ g.check("the morning PA is three bubbles (home-morning.js)", inOrder("home-morni
   const a = got.seen.find((q) => q.t === "A robot saw Squatch in the delivery room."),
     b = got.seen.find((q) => q.t === "Security caught him.");
   g.check("the LOCKUP card shows the cause on two lines: who and where, then \"Security caught him.\" below it", got.card === "card" && !!a && !!b && b.y > a.y, { card: got.card, a, b, texts: got.seen.map((q) => q.t).slice(0, 12) });
+  g.check("only \"Security caught him.\" goes on its own line (other causes, \"Fur went into the vent. Alarm.\", stay as they were)", /split\(\/ \(\?=Security caught him\\\.\$\)\/\)/.test(readFileSync(join(root, "src", "game", "60-frame-draw.js"), "utf8")));
   g.check("no page errors (the card)", errors.length === 0, errors);
   await page.close();
 }

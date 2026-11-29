@@ -1,5 +1,10 @@
 # Handoff: feat/ch1-r9-fixes, round 9 (2026-11-28)
 
+## Round 9 COMBINE (branch feat/ch1-r9-all, port offset 2100), 2026-11-28: read this first
+Merged with merge commits, in order: feat/ch1-r9-b (#109), feat/ch1-r9-c (#108), feat/ch1-r9-d (#110), art/continue (3a20de2), art/camera-feeds (5ee2a57). Conflicts: evening.js (sleepwalker + C's bay robot place and cleaners), pickup-place.js (C's hallway v7 door), the gallery (D's approved photos replace the drawn ones, so C's ball-photo test went), loading-bay SIGHT_STEPS (no "cargo"), escape.js imports, docs (every section kept; stale stray index rows in DECISIONS removed).
+Then: Brian's line review (tests/line-review-fixes.mjs; the LOCKUP card splits only "Security caught him."), DECISIONS (vacuum approved, 79 (b) wall dropped), suites brought to the approved rules (two-lights, home-alone, party-cleanup, bedtime-story, playthrough route incl. the Mop-Off cutaway, kid-play's in-reach tap), Continue's evening tile v7 with a room check per tile.
+Open: src/game/60-frame-draw.js's old door-crack panel (scene O3, probably unreachable) still types "ROBOTICS DELEGATION!"; party-flyer fails on clean main. Full run log: scratchpad r9-all-test.log.
+
 Draft PR into main. SSQ_PORT_OFFSET=1700. Brian's round 9 notes came in as 77 numbered fixes during the run; this branch holds the ones below, one commit (or one per pair) each, each with its own test. The full brief and the coordinator's later messages are the spec; Brian's words are quoted in each commit.
 
 ## Built here
