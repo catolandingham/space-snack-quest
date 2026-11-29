@@ -123,6 +123,12 @@ export const HOME_BUCKET = Object.freeze({
 });
 const homeImg = typeof Image !== "undefined" ? Object.assign(new Image(), { src: HOME_BUCKET.picture }) : null;
 let lastHome = null;
+// The bucket's wobble (egg-bucket.js, an Easter egg: a tap on it): how far it is shifted and tipped about its feet. None by default.
+let wiggle = { dx: 0, rot: 0 };
+/** Sets the home bucket's wiggle (game pixels across, radians about its foot); 0, 0 puts it still. */
+export function setHomeBucketWiggle(dx, rot) {
+  wiggle = { dx, rot };
+}
 /**
  * Draws the bucket in the home room on `ctx`: the floor over the painted bucket, then this bucket with its water.
  * `front`: only the bucket, again, over Squatch standing behind it (the floor is not painted again over him). `night`:
@@ -138,7 +144,14 @@ export function drawHomeMopBucket(ctx, front = false, night = false) {
     kx = pic.naturalWidth / 960,
     ky = pic.naturalHeight / 640;
   front || ctx.drawImage(pic, (C.x0 - C.from) * kx, C.y0 * ky, (C.x1 - C.x0) * kx, (C.y1 - C.y0) * ky, C.x0, C.y0, C.x1 - C.x0, C.y1 - C.y0);
-  const b = drawUnderNightTint(ctx, night, (ctx) => (drawMopBucketBack(ctx, H.cx, H.floor, H.k), drawMopBucketFront(ctx, H.cx, H.floor, H.k, { water: true })), { x0: C.x0 - 12, x1: C.x1 + 12, y0: C.y0 - 40, y1: C.y1 + 12 });
+  const b = drawUnderNightTint(ctx, night, (ctx) => {
+      ctx.save();
+      wiggle.dx || wiggle.rot ? (ctx.translate(H.cx + wiggle.dx, H.floor), ctx.rotate(wiggle.rot), ctx.translate(-H.cx, -H.floor)) : 0;
+      drawMopBucketBack(ctx, H.cx, H.floor, H.k);
+      const box = drawMopBucketFront(ctx, H.cx, H.floor, H.k, { water: true });
+      ctx.restore();
+      return box;
+    }, { x0: C.x0 - 12, x1: C.x1 + 12, y0: C.y0 - 40, y1: C.y1 + 12 });
   return (lastHome = { x0: Math.round(b.x0), x1: Math.round(b.x1), y0: Math.round(b.y0), y1: Math.round(b.floor) });
 }
 /** Tests: the box the last home bucket was drawn in, or null. */
