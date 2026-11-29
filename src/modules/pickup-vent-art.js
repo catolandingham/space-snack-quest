@@ -1,6 +1,6 @@
 /**
  * Pickup day in the vent room (round 9, fixes 74, 76, 78 (b) and 80; Brian 2026-11-28, Snack Quest Chat): the things
- * drawn over the locked vent room picture (docs/locked-rooms/vent-room-empty-v1.png, never changed): goat horns poking
+ * drawn over the locked vent room picture (docs/locked-rooms/vent-room-empty-v1.png, never changed): two toy boomerangs poking
  * out of the TOYS box, the Infinite Nerf beside them, Mops's cleaning caddy on the floor with the spare blue jacket
  * folded on top, and a shiny steel panel on the back wall where the two goats see themselves ("Two goats."). Every
  * drawing here is NEW and waits for Brian's yes. No words, except "INFINITE NERF" on the blaster's side (Brian's own
@@ -8,6 +8,7 @@
  */
 import { drawSnippedBeard } from "./pickup-people-art.js";
 import { esRect, esPaint, ES_INK } from "./escape-art.js";
+import { drawBoomerang, BOOMERANG_COLORS, drawDisguisedSquatch } from "./disguise-art.js";
 
 const PV_TAU = Math.PI * 2;
 const PV_RED = "#e23b3b",
@@ -18,19 +19,29 @@ const PV_RED = "#e23b3b",
   PV_JACKET = "#3478f6",
   PV_JACKET_DARK = "#2456b0";
 
-/** Goat horns poking up out of the TOYS box (until he picks them up). */
-export function drawToyHorns(ctx, box) {
-  const cx = box.x0 + (box.x1 - box.x0) * 0.32,
-    y = box.y0 + 12;
+/**
+ * Two toy boomerangs poking up out of the TOYS box (until he picks them up): one red, one blue, leaning apart, the
+ * same chunky drawing he later wears on his head (disguise-art.js; Brian 2026-11-29: "I like the boomerangs").
+ */
+export function drawToyBoomerangs(ctx, box) {
+  const cx = box.x0 + (box.x1 - box.x0) * 0.5,
+    y = box.y0 + 8;
   ctx.save();
-  for (const s of [-1, 1]) {
-    ctx.beginPath();
-    ctx.moveTo(cx + s * 8, y);
-    ctx.quadraticCurveTo(cx + s * 26, y - 14, cx + s * 18, y - 40);
-    ctx.quadraticCurveTo(cx + s * 14, y - 16, cx + s * 2, y + 2);
-    ctx.closePath();
-    esPaint(ctx, "#d9c9a8", 2.5);
-  }
+  // only what is above the box's rim shows: they stand in it, their ends down inside
+  ctx.beginPath();
+  ctx.rect(0, 0, 960, box.y0 + 11);
+  ctx.clip();
+  [
+    [-1, -0.12, BOOMERANG_COLORS[0], -4],
+    [1, 0.12, BOOMERANG_COLORS[1], 4],
+  ].forEach(([s, tilt, color, dx]) => {
+    ctx.save();
+    ctx.translate(cx + dx, y + 84);
+    ctx.rotate(tilt);
+    ctx.scale(2.3, 2.3);
+    drawBoomerang(ctx, s, color);
+    ctx.restore();
+  });
   ctx.restore();
   return true;
 }
@@ -250,7 +261,7 @@ export function drawShinyPanel(ctx, engine, b, show, mopsSnipped) {
     const mid = (b.x0 + b.x1) / 2,
       foot = b.y1 - 8,
       k = (b.y1 - b.y0) / 120;
-    engine.drawSquatch(ctx, mid - 16 * k, foot, 1.0 * k, { f: 1, jacket: true, goatBeard: true, horns: true });
+    drawDisguisedSquatch(engine, ctx, mid - 16 * k, foot, 1.0 * k, { f: 1, jacket: true, goatBeard: true, horns: true });
     // (round 9, fixes 78 and 79: once snipped, his short tuft, not the long beard, in the panel too)
     engine.drawMopsOn(ctx, mid + 20 * k, foot, 0.9 * k, { f: -1, noBeard: !!mopsSnipped });
     mopsSnipped && drawSnippedBeard(ctx, mid + 20 * k, foot, 0.9 * k, -1);

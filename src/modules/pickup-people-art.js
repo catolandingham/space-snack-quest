@@ -10,8 +10,7 @@ import { drawPerson } from "./party-art.js";
 const PP_INK = "#1e2430",
   PP_TAU = Math.PI * 2,
   PP_BEARD = "#f4f5f8", // Mops's beard, as the engine draws it (60-frame-draw.js)
-  PP_STRAND = "#c9ced8",
-  PP_GOAT = "#f7f4ee"; // the costume goat beard, as the engine draws it
+  PP_STRAND = "#c9ced8";
 
 function ppPaint(ctx, fill, line) {
   fill && ((ctx.fillStyle = fill), ctx.fill());
@@ -261,43 +260,70 @@ export function drawSnippedBeard(ctx, x, y, k, f = 1) {
 
 // ---------- 30: the goat beard falling off ----------
 /**
- * The costume goat beard on its own (58 and the hall's slip, 57): the engine's goat-beard tuft (60-frame-draw.js, the
- * same teardrop of off-white hair) with its two grey hair lines and the thin black elastic loop a pretend beard hangs
- * from, its loop's top middle at (x, y), `q` his scale, turned `rot`. Turned and falling, the loop shows it was a
- * costume and his own fur shows under his chin.
+ * Mops's beard, the engine's own shape (60-frame-draw.js: narrow, ragged at the end, the same white, the same dark
+ * outline, two grey strand lines), drawn so a costume can wear it (Brian 2026-11-29: "make sure when he gets the beard on,
+ * it actually reads like the Ganitor's beard"). (x, y) is the middle of its top edge (the chin), `sx` and `sy` stretch
+ * it (1 and 1 = Mops's own size: 9 wide, 27 long, in his units), `rot` turns it about (x, y), `line` the outline
+ * (in the picture's own units). Not a new drawing: the same path and the same colours.
+ */
+export const MOPS_BEARD_LOOK = Object.freeze({ fill: PP_BEARD, strand: PP_STRAND, ink: PP_INK });
+export function drawMopsBeardShape(ctx, x, y, sx = 1, sy = sx, rot = 0, line = 2) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.scale(sx, sy);
+  ctx.translate(-19, 25);
+  ctx.beginPath();
+  ctx.moveTo(14.5, -25);
+  ctx.quadraticCurveTo(12.5, -12, 14, -2);
+  ctx.lineTo(15, 1);
+  ctx.lineTo(16.5, -2.5);
+  ctx.lineTo(18, 1.5);
+  ctx.lineTo(19.5, -2);
+  ctx.lineTo(21, 1);
+  ctx.lineTo(22.5, -3);
+  ctx.quadraticCurveTo(25, -13, 23.5, -25);
+  ctx.closePath();
+  ctx.fillStyle = MOPS_BEARD_LOOK.fill;
+  ctx.fill();
+  ctx.strokeStyle = MOPS_BEARD_LOOK.ink;
+  ctx.lineWidth = line / Math.min(sx, sy);
+  ctx.lineJoin = "round";
+  ctx.stroke();
+  ctx.lineCap = "round";
+  ctx.strokeStyle = MOPS_BEARD_LOOK.strand;
+  ctx.lineWidth = 0.8 / Math.min(sx, sy);
+  ctx.beginPath();
+  ctx.moveTo(17, -18);
+  ctx.lineTo(17.5, -5);
+  ctx.moveTo(20.5, -16);
+  ctx.lineTo(20, -5);
+  ctx.stroke();
+  ctx.restore();
+}
+
+// ---------- 30: the goat beard falling off ----------
+/**
+ * The costume beard on its own (58 and the hall's slip, 57): Mops's own beard (drawMopsBeardShape) with the thin black
+ * elastic loop a pretend beard hangs from, its loop's top middle at (x, y), `q` his scale, turned `rot`. Turned and
+ * falling, the loop shows it was a costume and his own fur shows under his chin.
  */
 export function drawGoatBeard(ctx, x, y, q, rot = 0) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(rot);
   ctx.scale(q, q);
-  // the elastic loop
   ctx.beginPath();
   ctx.ellipse(0, 4, 7.5, 5, 0, Math.PI * 1.05, Math.PI * 1.95);
   ctx.strokeStyle = PP_INK;
   ctx.lineWidth = 0.9;
   ctx.stroke();
-  // the tuft
-  ctx.beginPath();
-  ctx.moveTo(-3, 3);
-  ctx.quadraticCurveTo(-8.5, 10, -1, 17);
-  ctx.lineTo(0, 19);
-  ctx.lineTo(1, 17);
-  ctx.quadraticCurveTo(8.5, 10, 3, 3);
-  ctx.quadraticCurveTo(0, 1.5, -3, 3);
-  ctx.closePath();
-  ppPaint(ctx, PP_GOAT, 1.2);
-  ctx.beginPath();
-  ctx.moveTo(-1.5, 6);
-  ctx.quadraticCurveTo(-3.5, 11, -0.8, 15);
-  ctx.moveTo(1.8, 6);
-  ctx.quadraticCurveTo(3.4, 10.5, 1, 14.5);
-  ctx.strokeStyle = PP_STRAND;
-  ctx.lineWidth = 0.7;
-  ctx.stroke();
+  drawMopsBeardShape(ctx, 0, 3, WORN_BEARD.sx, WORN_BEARD.sy, 0, 1.2);
   ctx.restore();
   return true;
 }
+/** How the worn beard is stretched: Mops's width, a shorter length, sized to Squatch's chin. */
+export const WORN_BEARD = Object.freeze({ sx: 1, sy: 0.6 });
 
 // ---------- 32: the ship's crew member ----------
 // The crew member's look: the shipping company's flight crew, not a guard (Universal Postal Service, the site's name):

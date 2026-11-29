@@ -16,7 +16,8 @@ import { drawGuardianBox } from "./home-morning-art.js";
 import { drawMopBucketBack, drawMopBucketFront, MOP_BUCKET } from "./mop-bucket.js";
 import { drawBrochure, drawCrayonDrawing } from "./evening-art.js";
 import { adultPxFor } from "./room-sizes.js";
-import { drawGoatBeard as drawGoatBeardOnTape, drawSnippedBeard } from "./pickup-people-art.js";
+import { drawGoatBeard as drawGoatBeardOnTape, drawSnippedBeard, drawMopsBeardShape, WORN_BEARD } from "./pickup-people-art.js";
+import { drawDisguisedSquatch, drawBoomerangHorns } from "./disguise-art.js";
 import { PK_OFFICE, PK_HOLD, PK_CRATE } from "./pickup-place.js";
 
 const PK_TAU = Math.PI * 2;
@@ -720,26 +721,20 @@ export function costumeSpotAt(spot) {
 }
 /** One costume piece at (x, y), `k` its size. */
 export function drawCostumePiece(ctx, id, x, y, k = 1) {
+  // (k: 0.9 on the shelf, 1.1 in his paw, 1.3 on him)
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(k, k);
   if (id === "beard") {
-    ctx.beginPath();
-    ctx.moveTo(-40, -20);
-    ctx.lineTo(40, -20);
-    ctx.lineTo(8, 70);
-    ctx.lineTo(-8, 70);
-    ctx.closePath();
-    esPaint(ctx, "#ffffff", 4);
+    // Mops's own beard (the engine's shape and colours), sized to Squatch's chin at the dress-up's scale
+    drawMopsBeardShape(ctx, 0, -20, 3.7 * WORN_BEARD.sx, 3.7 * WORN_BEARD.sy, 0, 4);
   } else if (id === "horns") {
-    for (const s of [-1, 1]) {
-      ctx.beginPath();
-      ctx.moveTo(s * 20, 20);
-      ctx.quadraticCurveTo(s * 60, -10, s * 40, -60);
-      ctx.quadraticCurveTo(s * 34, -14, s * 6, 12);
-      ctx.closePath();
-      esPaint(ctx, "#d9c9a8", 4);
-    }
+    // the two toy boomerangs, the size Squatch is drawn at here (7 = 1.3 x 5.4), their base at his head's top
+    // (on the shelf, drawn smaller (k under 1.2), they stay clear of the beard above)
+    const worn = k > 1.2;
+    ctx.translate(0, worn ? 62 : 36);
+    ctx.scale(worn ? 5.4 : 3.2, worn ? 5.4 : 3.2);
+    drawBoomerangHorns(ctx);
   } else {
     esRect(ctx, -60, -50, 120, 110, 14);
     esPaint(ctx, "#4d8be8", 4);
@@ -901,13 +896,13 @@ export function drawTapeScreen(ctx, engine, { k, zoom, next, clip }, t) {
       const p = up(sk * 0.85),
         off = sk > 0.45,
         fall = Math.min(1, (sk - 0.45) * 4);
-      engine.drawSquatch(ctx, p.x, p.y, sqK, { f: -1, walk: off ? 0 : t * 8, jacket: true, horns: true, goatBeard: !off });
+      drawDisguisedSquatch(engine, ctx, p.x, p.y, sqK, { f: -1, walk: off ? 0 : t * 8, jacket: true, horns: true, goatBeard: !off });
       off && drawGoatBeardOnTape(ctx, p.x - 2 * sqK - fall * 5 * sqK, p.y - 44 * sqK + fall * 22 * sqK, sqK, -fall * 1.4);
     }
   } else {
     // close on the very tall goat: horns, a jacket, big furry feet, the beard in his paws, his fur showing
     const p = up(0.85 * 0.85);
-    engine.drawSquatch(ctx, p.x, p.y, sqK, { f: -1, jacket: true, horns: true, goatBeard: false });
+    drawDisguisedSquatch(engine, ctx, p.x, p.y, sqK, { f: -1, jacket: true, horns: true, goatBeard: false });
     drawGoatBeardOnTape(ctx, p.x - 8 * sqK, p.y - 22 * sqK, sqK, -1.4);
   }
   ctx.restore();

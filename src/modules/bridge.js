@@ -35,6 +35,7 @@ import { showRoomScaleTable } from "./room-scale.js";
 import { mopsBeardLook } from "./mops-beard.js";
 import { mopsBeardOver, syncMopsFace, mopsFaceSnipped } from "./mops-face.js";
 import { drawSquatchJacket } from "./squatch-jacket.js";
+import { drawDisguisedSquatch } from "./disguise-art.js";
 import { drawGanitorTag, drawHallwayCrayon, ganitorTagsDrawn, hallwayCrayonDrawn, GANITOR_TAG, CRAYON_ON_WALL } from "./ganitor.js";
 import { singingNow } from "./music-rules.js";
 import { keepInSpan, seeCue, visitNow, playSound, soundsPlayed, hushNow, hushKey, unhush } from "./music-picks.js";
@@ -254,6 +255,10 @@ export function createBridge() {
     /** The spare jacket on Squatch, drawn as a jacket (round 9, fix 78 (c); squatch-jacket.js). */
     squatchJacket(ctx, q, T, R, shoulderY, handX, handY) {
       return drawSquatchJacket(ctx, q, T, R, shoulderY, handX, handY);
+    },
+    /** Squatch in the goat disguise, the boomerangs on his head and Mops's beard on his chin (disguise-art.js). */
+    drawDisguisedSquatch(ctx, x, y, k, opts) {
+      return drawDisguisedSquatch(engine, ctx, x, y, k, opts);
     },
     drawGanitorTag(ctx, scale) {
       const drew = drawGanitorTag(ctx, scale);

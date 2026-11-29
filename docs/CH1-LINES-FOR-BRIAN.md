@@ -676,16 +676,16 @@ Beats 53 to 61, in `src/modules/pickup-lines.js`. Every new line here is his own
 | 73 | The crate at the scanner, after "ONE BOX. ONE BUCKET." | Scanner | NO FUR. PROCEED. (the beat 30 words, used again) | In the game |
 | 73 | (was: the hair trick) | Mops / Mops / Mops / Scanner / Squatch / Squatch / Mops | The scanner stops fur. / It lets hair through. / So today you're a pile of hair. / HAIR. PROCEED. / The hair got through. / But they LOOKED. / Then you need hair... and you need to look like a goat. | Removed ("I don't like the beard fix because that foreshadows what happens later ... can't we just have him in the crate?") |
 | 69 | (was: the things off the walls on pickup day; the walls now stay up) | Chip / Buttons / Squatch / Mops | Squatch: take the things off the walls / TAKE · chart, TAKE · brochure, TAKE · drawing / It looks so empty. / It was empty before you. | Removed (the walls stay up: "I'm fine either way"; the two lines were about the bare walls) |
-| 76 | The bay, after the mailbox (Mops has led the robots to the far left) | Chip | Squatch: sneak into the big vent | New, needs your yes |
-| 76 | The vent room, after the snip | Chip | Squatch: get the horns from the toy box | New, needs your yes |
-| 76 | At the TOYS box | Button | PICK UP · horns | New ("you can get like the horns from the toy box") |
-| 76 | Next | Chip | Squatch: get the spare jacket from Mops's things | New, needs your yes |
-| 76 | At Mops's cleaning caddy | Button | PICK UP · jacket | New, needs your yes |
-| 76 | After "Two goats." in the shiny panel, out by the big vent | Chip | Squatch: go out through the vent | New, needs your yes (replaces "Squatch: walk to the ship", removed) |
+| 76 | The bay, after the mailbox (Mops has led the robots to the far left) | Chip | Squatch: sneak into the big vent | Approved, Brian 2026-11-29: "yes to the 6 goal lines and pickup jacket." |
+| 76 | The vent room, after the snip | Chip | Squatch: get the boomerangs from the toy box | Approved, Brian 2026-11-29: "yes to the 6 goal lines and pickup jacket." Brian 2026-11-29: "I kind of feel like the horn should be something else other than horns, but used as horns." Then: "I like the boomerangs." |
+| 76 | At the TOYS box | Button | PICK UP · boomerangs | Pending, needs your yes for the exact wording. Brian 2026-11-29: "I kind of feel like the horn should be something else other than horns, but used as horns." Then: "I like the boomerangs." |
+| 76 | Next | Chip | Squatch: get the spare jacket from Mops's things | Approved, Brian 2026-11-29: "yes to the 6 goal lines and pickup jacket." |
+| 76 | At Mops's cleaning caddy | Button | PICK UP · jacket | Approved, Brian 2026-11-29: "yes to the 6 goal lines and pickup jacket." |
+| 76 | After "Two goats." in the shiny panel, out by the big vent | Chip | Squatch: go out through the vent | Approved, Brian 2026-11-29: "yes to the 6 goal lines and pickup jacket." (replaces "Squatch: walk to the ship", removed) |
 | 76 | (was: the walk home, and beat 57's last walk out the front way) | Chip / Button / Guests / Squatch / Card / Button / Squatch / Squatch / Sign / Mops | Squatch: walk home with Mops / BLEAT · guest / Hi, Mops! (57), Hi... other Mops?, Aww. Two of them! / Weeee-eenn-nnttt? (57) / A guest saw Squatch in the party hall. Security caught him. / LOOK · plate / They came! / They ate it all. / PHOTO DAY / Good wall. | Removed ("let's move it to the vent") |
-| 58 | The scanner, once it says "PROCEED." (the button is CLIMB · ramp) | Chip | Squatch: climb the ramp | New, needs your yes |
+| 58 | The scanner, once it says "PROCEED." (the button is CLIMB · ramp) | Chip | Squatch: climb the ramp | Approved, Brian 2026-11-29: "yes to the 6 goal lines and pickup jacket." |
 | 80 | The vent room's TOYS box (optional) | Button | PICK UP · blaster | Pending |
-| (baby voice) | The vent room's toy tape recorder (optional) | Button | PLAY · tape (the office tape's words) / STOP · tape | PLAY in the game before; STOP new, needs your yes |
+| (baby voice) | The vent room's toy tape recorder (optional) | Button | PLAY · tape recorder / STOP · tape recorder | Approved, Brian 2026-11-29: "Let's go with B." (the office's security tape keeps PLAY · tape) |
 | 80 | The Infinite Nerf close-up | Squatch | Infinite Nerf. Maybe the greatest invention in the galaxy. | Approved ("Just say 'infinite nerf- maybe the greatest invention in the galaxy.'") |
 | 79 (b) | Beat 31, right after "Even our visitors love you." (a tourist behind him snaps the beard) | Isfred | They fly in from all over just to see that beard! | Approved ("Let's go with number 1") |
 ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat)
@@ -759,8 +759,8 @@ Kept as is (you agreed): "Dog Zylan", "PROCEED.", "You're gumbling! (goat mumbli
 
 | Where | Who | Words | Status | Source |
 | --- | --- | --- | --- | --- |
-| Pickup day, the dress-up: goal chip while the big button reads PUT ON · beard | chip | Squatch: put on the beard | pending, needs your yes | combine fix 2: the chip names the piece the button puts on next (before, it said "put on the spare jacket" while the button said PUT ON · beard) |
-| Pickup day, the dress-up: goal chip while the big button reads PUT ON · horns | chip | Squatch: put on the horns | pending, needs your yes | combine fix 2, as above; with PUT ON · jacket the chip keeps "Squatch: put on the spare jacket" |
+| Pickup day, the dress-up: goal chip while the big button reads PUT ON · beard | chip | Squatch: put on the beard | approved (Brian 2026-11-29: "yes to the 6 goal lines and pickup jacket.") | combine fix 2: the chip names the piece the button puts on next (before, it said "put on the spare jacket" while the button said PUT ON · beard) |
+| Pickup day, the dress-up: goal chip while the big button reads PUT ON · boomerangs (button pending his yes) | chip | Squatch: put on the boomerangs | chip approved (Brian 2026-11-29: "yes to the 6 goal lines and pickup jacket."); Brian 2026-11-29: "I kind of feel like the horn should be something else other than horns, but used as horns." Then: "I like the boomerangs." | combine fix 2, as above; with PUT ON · jacket the chip keeps "Squatch: put on the spare jacket" |
 | Escape, the vent desk: goal chip at the papers (next to LOOK · papers) | chip | Mops: look at the papers (was "Mops: look at the stubs") | approved | Brian 2026-11-28: "Grab pink page" (answering: "buttons follow your new words: TAKE · pink page, GRAB · pink page, and the chip becomes Mops: look at the papers") |
 | Escape, the vent desk: the pink page's button | button | TAKE · pink page (was "TAKE · pink slip") | approved | Brian 2026-11-28, as above |
 | Escape, the bay: Mops comes out with the page in his mouth | button | GRAB · pink page (was "GRAB · pink slip") | approved | Brian 2026-11-28, as above |

@@ -118,12 +118,59 @@ for (const viaReset of [false, true]) {
   await page.close();
   dressRuns.push({ ...r, errors });
 }
-const thingOf = (w) => (w.match(/(beard|horns|jacket)/) || [])[1];
+const thingOf = (w) => (w.match(/(beard|boomerangs|jacket)/) || [])[1];
 g.check(
-  "combine fix 2: at every dress-up step (and after ↺ there) the chip names the same thing as the big button: beard, then horns, then jacket",
-  dressRuns.every((r) => r.seen.length === 3 && r.seen.every((x) => /^Squatch: put on /.test(x.chip) && /^PUT ON · /.test(x.button) && thingOf(x.chip) === thingOf(x.button)) && r.seen.map((x) => thingOf(x.button)).join() === "beard,horns,jacket"),
+  "combine fix 2: at every dress-up step (and after ↺ there) the chip names the same thing as the big button: beard, then boomerangs, then jacket",
+  dressRuns.every((r) => r.seen.length === 3 && r.seen.every((x) => /^Squatch: put on /.test(x.chip) && /^PUT ON · /.test(x.button) && thingOf(x.chip) === thingOf(x.button)) && r.seen.map((x) => thingOf(x.button)).join() === "beard,boomerangs,jacket"),
   dressRuns.map((r) => r.seen),
 );
+// Brian 2026-11-29: "I like the boomerangs." The TOYS box shows two toy boomerangs; Squatch's disguise draws them as a
+// prop on his head (disguise-art.js), never the older program's `horns` option; the beard he wears is Mops's own beard
+// (same white, same outline, same strand grey).
+const toys = await at("horns", "");
+const spyPage = await g.open("?beat=pickup:ventout", PHONE);
+await spyPage.page.evaluate(() => window.__ss.lockedReady);
+const spy = await spyPage.page.evaluate(() => {
+  const ss = window.__ss, E = window.SSQ.engine(), o = E.drawSquatch, opts = [];
+  for (let i = 0; i < 12; i++) ss.tick(0.05);
+  E.drawSquatch = (...a) => (opts.push({ ...(a[4] || {}) }), o(...a));
+  ss.drawFrame();
+  E.drawSquatch = o;
+  return { opts, drew: window.SSQ.beat("ch1-pickup").debug().drew };
+});
+await spyPage.page.close();
+g.check(
+  "boomerangs: the TOYS box shows the two toy boomerangs (not goat horns), and the module draws them",
+  toys.drew.boomerangs === true && /drawToyBoomerangs/.test(src("pickup.js")) && !/drawToyHorns|#d9c9a8/.test(src("pickup-vent-art.js")),
+  toys.drew.boomerangs,
+);
+g.check(
+  "boomerangs: the disguise on Squatch draws the boomerang prop, and the engine's own horns and goat beard options are never asked for",
+  /\.\.\.rest, horns: false, goatBeard: false/.test(src("disguise-art.js")) && !/drawSquatch\([^)]*horns: (c|true|!)/.test(["pickup.js", "pickup-art.js", "pickup-vent-art.js"].map(src).join("\n")) && spy.drew.disguise && spy.drew.disguise.boomerangs > 0 && spy.drew.disguise.beard > 0,
+  spy.drew.disguise,
+);
+const dg = await import(M("disguise-art.js"));
+const pp = await import(M("pickup-people-art.js"));
+function recordCtx() {
+  const log = [];
+  const ctx = new Proxy({ fillStyle: "", strokeStyle: "", lineWidth: 1 }, {
+    get: (t, k) => (k in t ? t[k] : (...a) => (k === "fill" ? log.push({ kind: "fill", color: t.fillStyle }) : k === "stroke" ? log.push({ kind: "stroke", color: t.strokeStyle, w: t.lineWidth }) : k === "arc" || void 0, undefined)),
+    set: (t, k, v) => ((t[k] = v), true),
+  });
+  return { ctx, log };
+}
+{
+  const a = recordCtx(), b = recordCtx();
+  pp.drawMopsBeardShape(a.ctx, 0, 0, 1, 1, 0, 2);
+  pp.drawMopsBeardShape(b.ctx, 0, 0, pp.WORN_BEARD.sx, pp.WORN_BEARD.sy, 0, 2);
+  const eng = readFileSync(join(root, "src", "game", "60-frame-draw.js"), "utf8");
+  g.check(
+    "the beard Squatch wears is Mops's: the engine's white and strand grey, the same dark outline",
+    a.log[0].color === "#f4f5f8" && eng.includes('wV("#f4f5f8", q)') && eng.includes('"#c9ced8", 0.8') && JSON.stringify(a.log.map((x) => x.color)) === JSON.stringify(b.log.map((x) => x.color)) && /drawMopsBeardShape/.test(src("disguise-art.js")) && /drawMopsBeardShape/.test(src("pickup-art.js")),
+    { a: a.log.map((x) => x.color), b: b.log.map((x) => x.color) },
+  );
+  g.check("the boomerangs are never yellow", dg.BOOMERANG_COLORS.every((c) => !/^#(ff|f[a-f]|e[a-f])[0-9a-f]{2}[0-4]/i.test(c) && c !== "#ffd23a"), dg.BOOMERANG_COLORS);
+}
 const all = [pack, getin, held, climb, last, tape, crew, ...dressRuns, ...tuftRuns.flatMap((x) => [x.r, x.re])].flatMap((r) => r.errors);
 g.check("no page errors", all.length === 0, all.slice(0, 3));
 await g.finish("pickup-final-art");
