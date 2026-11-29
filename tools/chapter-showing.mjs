@@ -1270,7 +1270,9 @@ if (FROM <= 3) {
   let lastStep = "",
     tapAt = 0,
     lastLog = 0,
-    mopShot = false;
+    mopShot = false,
+    tried = "",
+    tries = 0;
   const spots = () => page.evaluate(() => window.__ss.spotsNow().map((q) => ({ id: q.id, verb: q.verb || "", cap: q.cap || "", who: q.who, x: q.x, y: q.y, r: q.r || 20, thing: q.thing ? { x: (q.thing.x0 + q.thing.x1) / 2, y: (q.thing.y0 + q.thing.y1) / 2 } : null })));
   const mopoff = () => page.evaluate(() => {
     const b = window.SSQ.beat("ch1-escape");
@@ -1392,6 +1394,15 @@ if (FROM <= 3) {
     const mops = sp.who === "mo";
     const here = mops ? s.mo : { x: s.x, y: s.y };
     // The button still works. A tap on the yellow thing walks him there, and the next tap acts (the one tap rule).
+    if (sp.id !== tried) ((tried = sp.id), (tries = 0));
+    // An optional look he cannot reach (the chair's circle sits on the desk) must not hold the office forever.
+    if (OFFICE.includes(sp.id) && tries > 14) {
+      done[sp.id] = true;
+      log("skip " + sp.id);
+      tries = 0;
+      await sleep(200);
+      continue;
+    }
     if (sp.verb && s.act === sp.verb + " · " + sp.cap) {
       OFFICE.includes(sp.id) && (done[sp.id] = true);
       await sleep(500);
@@ -1399,9 +1410,10 @@ if (FROM <= 3) {
       await sleep(500);
       continue;
     }
-    const aim = sp.verb && sp.thing ? sp.thing : { x: sp.x, y: sp.y };
+    // Office looks: stand where the button is offered. Other things: a tap on the yellow thing walks, the next tap acts.
+    const aim = OFFICE.includes(sp.id) ? { x: sp.x, y: sp.y } : sp.verb && sp.thing ? sp.thing : { x: sp.x, y: sp.y };
     const arrived = !sp.verb && Math.hypot(here.x - sp.x, here.y - sp.y) < Math.max(16, sp.r || 20);
-    if (sp.verb && Date.now() - tapAt > 700) ((tapAt = Date.now()), await at(aim.x, aim.y));
+    if (sp.verb && Date.now() - tapAt > 700) ((tapAt = Date.now()), (tries += 1), await at(aim.x, aim.y));
     else if (!arrived && Date.now() - tapAt > 700) ((tapAt = Date.now()), await at(sp.x, sp.y));
     await sleep(120);
   }
