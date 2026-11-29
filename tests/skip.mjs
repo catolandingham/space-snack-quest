@@ -19,6 +19,7 @@ const mod = (f) => import(pathToFileURL(join(root, "src", "modules", f)).href);
 const { MORNING_LINES } = await mod("morning-lines.js");
 const { SKIP } = await mod("skip.js");
 const L = Object.fromEntries(MORNING_LINES.map((l) => [l.id, l.text]));
+const { SING_TIMES } = await mod("morning-dance.js");
 const SHOTS = process.env.SHOTS || "";
 const g = await startGame({ port: 8993, name: "skip" });
 const DESKTOP = { width: 1100, height: 800, deviceScaleFactor: 1 };
@@ -105,6 +106,8 @@ let natural = null;
   await r.toLine(L["mops-song"]);
   natural = await playOut(r);
   g.check("played out: the goodbye line is up, both people on their dancing spots", natural.step === "goodbye" && natural.cur.text === L["mops-work"] && !natural.ctrl && natural.chip === "", natural);
+  await r.tick(0.05);
+  natural = await r.st();
   g.check("played out: no SKIP button at the goodbye", !natural.skip.shown && !natural.btn, natural.skip);
   await r.ctx.close();
 }
@@ -119,7 +122,17 @@ const WHEN = [
     for (let i = 0; i < 400; i++) { const s = await r.st(); if (s.cur && s.cur.k === "cutaway") return r.until((x) => x.skip.el >= 3 && x.cur && x.cur.k === "cutaway" && x.skip.shown, 4); if (s.cur && s.cur.k === "bub") await r.tapNext(); await r.tick(0.1); }
     return r.st();
   }],
-  ["in the spin", async (r) => { await r.tapNext(); await r.until((s) => s.step === "spin" && s.skip.el >= 3, 90); return r.st(); }],
+  ["in the spin", async (r) => {
+    await r.tapNext();
+    await r.until((s) => s.ctrl && s.spots.includes("sing"), 60);
+    await r.page.evaluate(() => (window.__ss.spotsNow() || []).find((x) => x && x.id === "sing").f());
+    let s = await r.st();
+    for (let i = 0; i < 600 && !(s.step === "spin" && s.skip.shown && !s.cur); i++) {
+      s.cur && s.cur.k === "bub" ? await r.tapNext() : await r.tick(0.1);
+      s = await r.st();
+    }
+    return s;
+  }],
 ];
 {
   const r = await open();
@@ -141,6 +154,7 @@ for (const [label, drive] of WHEN) {
   await r.tick(0.1);
   const after = await r.until((s) => s.cur && s.cur.text === L["mops-work"], 3, 0.02);
   g.check(`${label}: a tap lands where playing it out ends (the goodbye: step, chip, control, room, places, poses, what is up)`, same(gist(after), gist(natural)), { skipped: gist(after), natural: gist(natural) });
+  g.check(`${label}: the song is where playing it out puts it for the goodbye (the chorus's end ${SING_TIMES.chorusEnd}, never the top: within one turn of the played-out time)`, after.song >= SING_TIMES.chorusEnd - 0.01 && Math.abs(after.song - natural.song) <= 2.5, { skipped: after.song, natural: natural.song });
   g.check(`${label}: the button is gone and nothing is left half-drawn (the same queue as played out, no SING ALONG)`, !after.btn && !after.skip.shown && !after.spots.includes("sing") && after.queue === natural.queue, { btn: after.btn, spots: after.spots, queue: after.queue, natural: natural.queue });
   // The goodbye, Mops walks out, and no button comes up again in the rest of the morning's waiting.
   await r.tapNext();
@@ -240,6 +254,43 @@ const holdReset = async (r, secs = 1) => {
   const s = await r.st();
   g.check("the chapter reset during the sing-along: no run, no button", !!on.btn && !s.btn && !s.skip.shown && s.skip.id === "", s.skip);
   g.check("no page errors (resets)", r.errors.length === 0, r.errors);
+  await r.ctx.close();
+}
+
+
+// ---------- skip, then ↺: the run it skipped gets its button again ----------
+{
+  const r = await open();
+  await r.toLine(L["mops-song"]);
+  await r.tapNext();
+  await r.until((s) => s.step === "song" && s.ctrl && s.skip.shown, 60);
+  await r.press();
+  await r.until((s) => s.cur && s.cur.text === L["mops-work"], 3, 0.02);
+  const gone = await r.st();
+  await holdReset(r);
+  const back = await r.st();
+  g.check("skip, then ↺ held at the goodbye: the song step is back (the run just skipped is on again), no button yet", gone.step === "goodbye" && back.step === "song" && !back.btn && back.skip.id === "singalong" && !back.skip.shown, { gone: gone.step, back: back.step, skip: back.skip });
+  const again = await r.until((s) => s.skip.shown, 5, 0.05);
+  g.check("and its button shows again 3 s in", again.skip.shown && !!again.btn && again.skip.el >= 3 && again.skip.el < 3.6, again.skip);
+  await r.ctx.close();
+}
+
+// ---------- the song with sound on: SKIP moves the recording on, never back to the top; the bleats follow ----------
+{
+  const r = await open(PHONE);
+  await r.page.click("#ss-sound");
+  await r.toLine(L["mops-song"]);
+  // (Mops's line waits for the recording to be heard: real seconds, not game ones)
+  for (let i = 0; i < 60 && !((await r.st()).cur || {}).text; i++) (await sleep(250), await r.tick(0.1));
+  const before = await r.page.evaluate(() => window.SSQ.homeMusic.debug());
+  g.check("sound on: the recording is playing, with both bleats still to come", before.playing && before.bleats.length === 2, before);
+  const at3 = await r.until((s) => s.skip.el >= 3, 6, 0.02);
+  g.check("sound on: SKIP · song shows at 3 s", at3.skip.shown && !!at3.btn, { skip: at3.skip, cur: at3.cur, step: at3.step });
+  await r.press();
+  await r.tick(0.1);
+  const d = await r.page.evaluate(() => window.SSQ.homeMusic.debug());
+  g.check(`sound on, after SKIP · song: it plays on from the chorus's end (${SING_TIMES.chorusEnd}), once more started, not from the top`, d.playing && d.fromAt >= SING_TIMES.chorusEnd - 0.01 && d.songTime >= SING_TIMES.chorusEnd - 0.01 && d.starts === before.starts + 1, { before, d });
+  g.check("the bleats still to come are only the ones after it (none late, none twice): 40.9 and 105.5, as played out from the chorus's end", JSON.stringify(d.bleats) === "[40.9,105.5]", d.bleats);
   await r.ctx.close();
 }
 

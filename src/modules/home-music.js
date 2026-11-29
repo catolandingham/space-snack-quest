@@ -55,6 +55,8 @@ export function createHomeMusic(getEngine) {
     via = "",
     starts = 0,
     playedOut = false,
+    fromAt = 0, // where in its file the current play started (the stretch's start, or where a SKIP moved it)
+    bleatsLeft = [], // the bleat times (file seconds) the current play has scheduled
     // The song clock (Brian 2026-11-29, the morning sing-along): seconds since the song started, from 0 at the top of
     // its file. While the recording plays (and its sound engine runs), the recording's own time; otherwise (sound off,
     // blocked, not loaded yet, or the file failed) game time from the Dog Zylan tap. It follows the recording when there
@@ -93,7 +95,7 @@ export function createHomeMusic(getEngine) {
     if (HOME_MUSIC.once && src && ctxUsed && ctxUsed.currentTime - startedAt >= length() - SPAN_FADE.out) return 0;
     return (firstPlay ? HOME_MUSIC.first : HOME_MUSIC.background) * (dipped ? HOME_MUSIC.dip : 1);
   }
-  function play(asFirst) {
+  function play(asFirst, from) {
     const ctx = audio(),
       b = buses(engine());
     if (!ctx || !b || !buffer || src) return;
@@ -108,8 +110,9 @@ export function createHomeMusic(getEngine) {
       src.buffer = buffer;
       src.loop = !HOME_MUSIC.once;
       const end = Math.min(buffer.duration, HOME_MUSIC.loopEnd),
-        skip = Math.min(HOME_MUSIC.skip, end - 1);
-      src.loopStart = skip;
+        skip = Math.min(from == null ? HOME_MUSIC.skip : from, end - 1);
+      fromAt = skip;
+      src.loopStart = Math.min(HOME_MUSIC.skip, end - 1);
       src.loopEnd = end;
       src.connect(gain);
       src.start(0, skip);
@@ -118,7 +121,8 @@ export function createHomeMusic(getEngine) {
       starts++;
       // Mops's goat bleat in the song's gaps for it (Floating in Space: music-picks.js `bleats`), through the song's
       // own level, so it dips and fades with the song
-      for (const at of spanFor("morning").bleats || []) at > skip && playSound(ctx, gain, "mops-bleat", startedAt + (at - skip), 1 / HOME_MUSIC.match);
+      bleatsLeft = (spanFor("morning").bleats || []).filter((at) => at > skip);
+      for (const at of bleatsLeft) playSound(ctx, gain, "mops-bleat", startedAt + (at - skip), 1 / HOME_MUSIC.match);
     } catch {
       src = null;
     }
@@ -137,8 +141,8 @@ export function createHomeMusic(getEngine) {
     wanted = false,
     askedAt = -1;
   // The recording's own time now, or null while it is not really playing (no recording, or its engine is not running).
-  const heardAt = () => (src && ctxUsed && ctxUsed.state === "running" ? ctxUsed.currentTime - startedAt + Math.min(HOME_MUSIC.skip, buffer ? buffer.duration - 1 : HOME_MUSIC.skip) : null);
-  const length = () => (buffer ? Math.min(buffer.duration, HOME_MUSIC.loopEnd) - Math.min(HOME_MUSIC.skip, buffer.duration - 1) : 0);
+  const heardAt = () => (src && ctxUsed && ctxUsed.state === "running" ? ctxUsed.currentTime - startedAt + fromAt : null);
+  const length = () => (buffer ? Math.min(buffer.duration, HOME_MUSIC.loopEnd) - fromAt : 0);
   return {
     load,
     /** The morning starts: it has the room's music from now on (quiet until the song; no Joe's theme). */
@@ -187,6 +191,25 @@ export function createHomeMusic(getEngine) {
       if (!clockOn) return -1;
       const at = heardAt();
       return at == null ? clock : at;
+    },
+    /**
+     * SKIP (skip.js): the song moves on to `t` seconds (never back, never from the top): the recording goes on from there
+     * with only the bleats after `t` still to come (the old ones are cut with the old play), or, with no recording heard,
+     * the game-time clock jumps. Sound off, a recording still loading and a song that has not started leave nothing to move.
+     */
+    seek(t) {
+      if (!clockOn || !(t > 0)) return;
+      const at = heardAt();
+      if (at == null) {
+        clock = Math.max(clock, t);
+        return;
+      }
+      if (at >= t) return;
+      const was = firstPlay,
+        gone = src;
+      silence();
+      play(was, t);
+      gone && !src && ((clock = Math.max(clock, t)), (playedOut = true)); // (never again from the top)
     },
     /** For tests: moves the game-time song clock on by `sec` (only while no recording is heard; never in play). */
     skipClock(sec) {
@@ -250,7 +273,7 @@ export function createHomeMusic(getEngine) {
     /** For tests: what is playing and how loud it is meant to be. */
     debug() {
       const playedFor = src && ctxUsed ? ctxUsed.currentTime - startedAt : 0;
-      return { songTime: clockOn ? (heardAt() == null ? clock : heardAt()) : -1, owns: owning, playing: !!src, target: src ? target : 0, gain: src ? target * HOME_MUSIC.match : 0, background: HOME_MUSIC.background, via, starts, failed, loaded: !!buffer, playedFor, once: HOME_MUSIC.once, playedOut };
+      return { fromAt, bleats: [...bleatsLeft], songTime: clockOn ? (heardAt() == null ? clock : heardAt()) : -1, owns: owning, playing: !!src, target: src ? target : 0, gain: src ? target * HOME_MUSIC.match : 0, background: HOME_MUSIC.background, via, starts, failed, loaded: !!buffer, playedFor, once: HOME_MUSIC.once, playedOut };
     },
   };
 }

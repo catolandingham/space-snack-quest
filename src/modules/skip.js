@@ -20,6 +20,14 @@ export const SKIP = Object.freeze({
   target: 44, // the touch target, CSS px
 });
 
+/** Leaves out the steps `f` names: from the queue, and the one up now if it is one (through the bridge's get and set). */
+export function dropSteps(e, f) {
+  const q = e.get("q");
+  for (let i = q.length - 1; i >= 0; i--) f(q[i]) && q.splice(i, 1);
+  const c = e.get("cur");
+  c && f(c) && e.set("cur", null);
+}
+
 export function createSkip(getEngine) {
   const stretches = [];
   let run = null, // { id, key, el, label, jump } the run that is on now
@@ -67,6 +75,8 @@ export function createSkip(getEngine) {
   }
   const visible = () => {
     if (!run || run.key === done) return false;
+    const now = find(); // (the run must still be on: a frame can change the game state after the tick)
+    if (!now || now.key !== run.key) return false;
     const e = getEngine(),
       c = e && e.get("cur");
     return run.el >= SKIP.after && !(c && (c.k === "card" || c.k === "fb"));
@@ -80,7 +90,7 @@ export function createSkip(getEngine) {
     /** Every frame (the older program's frame update, with the seconds that passed). */
     tick(dt) {
       const f = getEngine() && find();
-      if (!f) run = null;
+      if (!f) ((run = null), (done = ""));
       else if (!run || run.key !== f.key) run = { id: f.s.id, key: f.key, el: 0, label: f.s.label, jump: f.s.jump };
       else run.el += dt || 0;
       draw(visible());
@@ -89,6 +99,7 @@ export function createSkip(getEngine) {
     hold(h) {
       if (h && h.fired && h !== firedHold) {
         firedHold = h;
+        done = ""; // (a restart can bring back the very run just skipped: it gets its button again)
         run && (run.el = 0);
         draw(false);
       }

@@ -21,6 +21,7 @@
  * The beat's own progress lives in the game state as ch1Morning, so the step restart (↺) keeps it.
  */
 import { line } from "./morning-lines.js";
+import { dropSteps } from "./skip.js";
 import { cutawaySteps, drawCutaway, soundsBetween, beardTarget, closeUpSpeaker, SQUIRT } from "./cutaway.js";
 import { createHomeAlone, HOME_THINGS } from "./home-alone.js";
 import { MORNING_SOUND } from "./morning-sound.js";
@@ -218,7 +219,9 @@ export function createMorning(bridge) {
     m.spot = m.spot || { x: mo.x + SING.danceSide * SING.danceGap, y: SING.danceFloor };
     m.moSpot = m.moSpot || { x: mo.x, y: mo.y };
     m.singAt = null;
-    e.drop(() => true);
+    // the song is where playing it out puts it for the goodbye (the chorus's end), never back to the top
+    bridge.homeMusic.seek(SING_TIMES.chorusEnd);
+    dropSteps(e, () => true);
     e.set("ctrl", false);
     e.set("act", null);
     e.set("ch1Chip", "");
@@ -233,7 +236,7 @@ export function createMorning(bridge) {
       m = M();
     if (!m) return;
     m.beardAt = null;
-    e.drop((it) => it.k === "cutaway" && it.id === "beard" && it.panel === 0);
+    dropSteps(e, (it) => it.k === "cutaway" && it.id === "beard" && it.panel === 0);
   }
   bridge.skip.register({
     id: "singalong",
@@ -410,6 +413,7 @@ export function createMorning(bridge) {
     },
     /** Every frame, paused or not (animations and the music; never a new step). */
     tick(dt) {
+      bridge.skip.tick(dt || 0); // (the SKIP button's clock: skip.js)
       const m = live(),
         e = E();
       // Left the morning some other way (another chapter, a debug jump): the recording fades out.
