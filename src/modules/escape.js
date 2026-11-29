@@ -100,7 +100,7 @@ const MOPS_STEPS = Object.freeze(["mop", "mopoff", "walkhome"]);
 // The steps in the vent, where the player is Mops too (48).
 const VENT_STEPS = Object.freeze(["tunnel", "lamp", "wall", "toys", "stubs", "note", "slip"]);
 // Where a step the player does not control goes back to on ↺ (its last step he controlled, or the start).
-const RESTART_TO = Object.freeze({
+export const RESTART_TO = Object.freeze({
   card: "start",
   mopin: "mop",
   sides: "mopoff",

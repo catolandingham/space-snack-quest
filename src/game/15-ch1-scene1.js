@@ -214,6 +214,10 @@
         player: () => (x.mops ? "mops" : "sq"),
         switchTo: (who, by) => !!x.mops !== (who === "mops") && (switchTo(who === "mops" ? "mops" : "squatch"), by && n.q.unshift({ k: "card", id: "switch", who: who === "mops" ? "mops" : "sq", text: "You are " + (who === "mops" ? "MOPS" : "SQUATCH") + " now.", by })),
         text: (t, x, y, size, color, align, weight) => g(t, x, y, size, color, align, weight),
+        ssqKey: (name) => ssqKey(name),
+        resetRun: () => ((n.q = []), (n.cur = null), (ch2.qCheck = null)),
+        day2Begin: (awake) => ch1Day2Begin(!!awake),
+        startChapter: () => startStory(1),
       });
     // Optional inspection, not a new story beat. Keep the current queue intact while it is open.
     // Brian, Nov 16: tappable calendar; subtle bite, fake months, sponsor and family reminders.
