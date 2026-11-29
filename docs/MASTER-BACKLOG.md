@@ -4,18 +4,18 @@
 | Lines | Heading |
 | --- | --- |
 | 20–26 | # Master backlog |
-| 27–273 | ## Where main is (Chapter 1 redesign) |
-| 274–288 | ## Register |
-| 289–310 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 311–331 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 332–344 | ## Phase 2 (plan section 4, T13 to T18) |
-| 345–367 | ## Phase 1 (plan section 3, T5 to T12) |
-| 368–381 | ## SS40–SS44 |
-| 382–399 | ## Story rows |
-| 400–418 | ## Reset section |
-| 419–429 | ## Still open |
-| 430–433 | ## Chapter 1 replot, recorded and not built |
-| 434–599 | ## Changelog |
+| 27–275 | ## Where main is (Chapter 1 redesign) |
+| 276–290 | ## Register |
+| 291–312 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 313–333 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 334–346 | ## Phase 2 (plan section 4, T13 to T18) |
+| 347–369 | ## Phase 1 (plan section 3, T5 to T12) |
+| 370–383 | ## SS40–SS44 |
+| 384–401 | ## Story rows |
+| 402–420 | ## Reset section |
+| 421–431 | ## Still open |
+| 432–435 | ## Chapter 1 replot, recorded and not built |
+| 436–603 | ## Changelog |
 <!-- /section-index -->
 # Master backlog
 
@@ -25,6 +25,8 @@
 **[`DECISIONS.md`](DECISIONS.md) is the single source of truth for decisions.** If this page disagrees with it, `DECISIONS.md` wins. Where things stand is [`STATE.md`](STATE.md). Open asks are [`OPEN-ASKS.md`](OPEN-ASKS.md).
 
 ## Where main is (Chapter 1 redesign)
+
+2026-11-29 (office v3 and hall v3 on, branch `art/v3-on` into main): Brian said "Yes to office and hall v3". Both pictures are locked as new versions (`docs/locked-rooms/*-v3.png`, manifest, README rows; v2 kept as history) and used for everyone with no URL switch; in the office HIDE · desk rolls him into the knee-hole, and the "roll up where he stands" goal words are gone. Suites updated to the approved behaviour (`office-hide`, `hall-v3`, `locked-art`, `locked-rooms`, `escape`, `ch1-kid-play`). Docs match main: yes. Not yet played by a person.
 
 2026-11-28 (round 9 combined, second fixer), same draft pull request on `feat/ch1-r9-all`, not merged. Each with a test: (a) ↺ on Day 2 never goes back to the Day 1 morning (Continue tiles, ?beat=day2); (b) every speech bubble goes through the one rule (`bridge.js` bubbleHead; the vent room's real heads; off the TV, the flyers, the banner, the guests' heads); (c) the lunch sneak's and the evening's cones follow the nearness rule (Brian "B"; the flyer sneak keeps every cone, its recorded exception); (d) the bay robots on pickup day: "?" over a robot whose cone is on him in the goat costume, the cone yellow on him; (e) the snack counter checked from the staff side, no crossing found (he walks round its open top end); (f) and (j) the big button's one rule (`bridge.js` orderSpots: ROLL · ball only near a cone, Brian "A"; the goal wins over an extra; LOOK · calendar off the button); (g) pickup's chips follow the step (three pending chips); (h) walk-to spots are their triggers' areas; (i) GRAB · flyer from every side; (k) squatch-look checks the approved photos; (l) party-showing7 counts the split lines' voices; the evening's Guardians' box on the floor joins the back-to-front list. Docs match main: yes. Not yet played by a person.
 

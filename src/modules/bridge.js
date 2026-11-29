@@ -439,9 +439,9 @@ export function createBridge() {
      * their night look since the last call. See night-look.js.
      */
     nightPicture(id, img) {
-      // (round 9, fix 55: the office v3 proposal in place of v2, only with its switch on: escape-place.js)
+      // (round 9, fix 55: office v3 in place of v2, locked 2026-11-29: escape-place.js)
       id === "office" && (img = officePicture(img));
-      // (round 9, fix 37: the hall v3 proposal, only with its switch on: hall-v3.js)
+      // (round 9, fix 37: hall v3 in place of v2, locked 2026-11-29: hall-v3.js)
       id === "hall" && (img = hallPicture(img));
       return nightPicture(id, img, !!engine && isNightNow(engine.get));
     },

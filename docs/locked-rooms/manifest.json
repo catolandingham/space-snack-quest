@@ -2,8 +2,10 @@
   "note": "sha256 of the locked pictures listed in docs/locked-rooms/README.md. tests/locked-art.mjs fails if a file changes or a room stops using its picture.",
   "files": {
     "hall-room-empty-v2.png": "ece43f24d1f74db90754ee2b958dc28a69cad4741949c089ceb31e963b3aeb75",
+    "hall-room-empty-v3.png": "45613d6fca0f940c4b6afa29c353f0ddc0b698f243d41b8d730fbe31a8013fc9",
     "hallway-room-empty-v6.png": "3710205031da69647ec42adafb86f7ee7b74ca6c14770f78acb23512a5102e2e",
     "office-room-empty-v2.png": "76f2da656c1e7580d2dd94f31d0841ec14d3641dec41445f92924f0da8fd101a",
+    "office-room-empty-v3.png": "8b6524c58dab9d6b2c32e541435e0d75c2b00b193cf393a28b949affd8f2f899",
     "delivery-room-empty-day-v3.png": "1f441bc288663cac2fc59ec9b2b1db79657f18e41e5f303fe13b87173f9ae9e0",
     "delivery-room-empty-day-noship-v3.png": "278405a6f400546f1573e18f151e4ce08609579ec204d8088d94153d967c1f4f",
     "delivery-room-empty-night-v3.png": "c41bb954ebd0eb334667bb29426281a9b43ab33e01c33f74e7a476fdd6d01364",

@@ -1,11 +1,10 @@
 /**
  * Fix 37 (round 9, 2026-11-28): the speaker's sound waves "))" are painted into the locked hall picture v2. The hall v3
- * proposal (docs/picture-candidates/hall-room-empty-v3.png, tools/hall-v3-picture.mjs) has no waves and is the same
- * picture everywhere else, pixel for pixel. Until Brian's yes the game keeps v2; `?hallv3=1` on a local page swaps it in.
+ * v3 (locked 2026-11-29, Brian: "Yes to office and hall v3"; docs/locked-rooms/hall-room-empty-v3.png, tools/hall-v3-picture.mjs)
+ * has no waves and is the same picture everywhere else, pixel for pixel. The game uses v3 with no URL switch.
  *   node tests/hall-v3.mjs
  */
 import { startGame } from "./game-page.mjs";
-import { HALL_V3 } from "../src/modules/hall-v3.js";
 
 const g = await startGame({ port: 9975, name: "hall-v3" });
 const W = { x0: 940, x1: 962, y0: 134, y1: 182 }; // right of the speaker's right stub (tools/hall-v3-picture.mjs)
@@ -24,7 +23,7 @@ async function look(query) {
       return ctx.getImageData(0, 0, cv.width, cv.height);
     };
     const v2 = await load("docs/locked-rooms/hall-room-empty-v2.png"),
-      v3 = await load("docs/picture-candidates/hall-room-empty-v3.png");
+      v3 = await load("docs/locked-rooms/hall-room-empty-v3.png");
     const darkIn = (d) => {
       let n = 0;
       for (let y = W.y0; y < W.y1; y++) for (let x = W.x0; x < W.x1; x++) {
@@ -50,7 +49,5 @@ const off = await look("?ch=1");
 g.check("v2 (locked) has the waves right of the speaker", off.v2Dark > 20, off);
 g.check("v3 (proposed) has none there, same size", off.v3Dark === 0 && off.size.join("x") === "1280x830", off);
 g.check("v3 is v2 pixel for pixel everywhere else", off.diffOutside === 0, off.diffOutside);
-g.check("until Brian's yes the game keeps v2 (HALL_V3 off, no swap)", !HALL_V3 && off.swapped === "", off.swapped);
-const on = await look("?ch=1&hallv3=1");
-g.check("?hallv3=1 on a local page swaps in v3", on.swapped.startsWith("hall-room-empty-v3.png"), on.swapped);
+g.check("with no URL switch the hall uses the v3 picture (locked, docs/locked-rooms)", off.swapped.startsWith("hall-room-empty-v3.png"), off.swapped);
 await g.finish("hall-v3");

@@ -56,7 +56,7 @@ import { withCameraLayer } from "./bay-camera.js";
 import { drawBayVentPull } from "./vent-pull.js";
 import { storyHeart } from "./mops-hearts.js";
 import { escapeWords } from "./escape-lines.js";
-import { OFFICE_CODE, BAY_DAY, BAY_NIGHT, ES_HOME, ES_BAY, ROBOT_SIGHT, VENT_ROOM, VENT_TUNNEL, ES_HALLWAY, KEYPAD, keyAt, OFFICE, officePicture, officeV3On, SITE, ES_BAR, SNACKS, ES_PACE, WEEK, MOP_CALM, MOPOFF, NEWS, ROUTE_HOME, ROUTE_VENT, ROUTE_OFFICE, ROUTE_BAR, ROUTE_HOME_NIGHT, HALL_GUEST, PLAQUE, FOLLOW, ES_DOORS } from "./escape-place.js";
+import { OFFICE_CODE, BAY_DAY, BAY_NIGHT, ES_HOME, ES_BAY, ROBOT_SIGHT, VENT_ROOM, VENT_TUNNEL, ES_HALLWAY, KEYPAD, keyAt, OFFICE, officePicture, OFFICE_V3_PICTURE, SITE, ES_BAR, SNACKS, ES_PACE, WEEK, MOP_CALM, MOPOFF, NEWS, ROUTE_HOME, ROUTE_VENT, ROUTE_OFFICE, ROUTE_BAR, ROUTE_HOME_NIGHT, HALL_GUEST, PLAQUE, FOLLOW, ES_DOORS } from "./escape-place.js";
 import { freshFloor, goatCells, beardAt, mopCalm, goatClean, starFor, robotsAt, drawCalmFloor, drawMopFloor, robotsExit, drawStarCloseup, markPatch, drawScrub, drawBucketSuds } from "./escape-mopoff.js";
 import { MOPOFF_GAME, newContest, contestStep, contestOverStep, contestStart, contestAim, contestToField, contestLayout, drawContest } from "./mopoff-game.js";
 import { openFullScreen, fullScreenOpen } from "./fullscreen.js";
@@ -158,7 +158,7 @@ export function createEscape(bridge) {
   const E = () => bridge.engine();
   watchCameraFeeds(E); // the office's video feeds close themselves when the office is gone (camera-feeds.js)
   const pic = (src) => (typeof Image !== "undefined" ? Object.assign(new Image(), { src }) : null);
-  const pics = { day: pic(BAY_DAY), night: pic(BAY_NIGHT), vent: pic(VENT_ROOM.picture), office: pic("docs/locked-rooms/office-room-empty-v2.png") };
+  const pics = { day: pic(BAY_DAY), night: pic(BAY_NIGHT), vent: pic(VENT_ROOM.picture), office: pic(OFFICE_V3_PICTURE) };
   const L = () => {
     const e = E();
     return e ? e.get("ch1Escape") : null;
@@ -1078,7 +1078,7 @@ export function createEscape(bridge) {
     L().robotIn = e.time();
     go("duckcall");
     sfx("bleep");
-    e.queue([...sayParts("mops", "mops-duck"), e.run(() => (go("duck"), control(officeV3On() ? "chip-hide-desk" : "chip-ball-office")))]);
+    e.queue([...sayParts("mops", "mops-duck"), e.run(() => (go("duck"), control("chip-hide-desk")))]);
   }
   // Where the office robot is, `u` (0 to 1) through its visit: in, to the cabinet, a dust, back out; null once gone.
   function officeRobotAt(u) {
@@ -1100,20 +1100,19 @@ export function createEscape(bridge) {
   }
   // (round 9, fix 55, Brian 2026-11-28: "when the robot comes into the office and Sasquatch has to duck down, his eyes
   // disappear. And that's just kind of weird. Let's just have him turn into the ball."): rolled up, never eyes alone.
-  // On the office v3 picture (OFFICE_V3) HIDE · desk rolls him into the open knee-hole; until then ROLL · ball rolls
-  // him up where he stands. The robot comes in, dusts, goes; he stands up again.
+  // On the office v3 picture HIDE · desk rolls him into the open knee-hole. The robot comes in, dusts, goes; he
+  // stands up again.
   function hideDesk() {
     const e = E();
     busy();
-    const v3 = officeV3On();
-    v3 && e.place("sq", OFFICE.kneeAt.x, OFFICE.kneeAt.y);
+    e.place("sq", OFFICE.kneeAt.x, OFFICE.kneeAt.y);
     e.still && e.still("sq");
     e.set("sqPose", "ball");
-    go("hidden", { sweepAt: e.time(), inKnee: v3 });
+    go("hidden", { sweepAt: e.time(), inKnee: true });
     sfx("hide");
     e.queue([
       e.until(() => e.time() - L().sweepAt >= OFFICE.sweep),
-      e.run(() => (e.set("sqPose", "stand"), v3 && e.place("sq", OFFICE.hide.at.x, OFFICE.hide.at.y), go("computer"), control("chip-computer"))),
+      e.run(() => (e.set("sqPose", "stand"), e.place("sq", OFFICE.hide.at.x, OFFICE.hide.at.y), go("computer"), control("chip-computer"))),
     ]);
   }
   // (fix 55) the nameplate and the HANG IN THERE poster: optional close-ups, wordless, NEXT to close
@@ -1509,10 +1508,7 @@ export function createEscape(bridge) {
     if (l.step === "tohall" && e.room() === "passage") return [spot("es-pad", "button-code", { x: ES_HALLWAY.sq.x, y: ES_HALLWAY.sq.y, r: 70 }, keypadNear(E().pos("sq")) ? ES_HALLWAY.keypad : ES_HALLWAY.door, openPad)];
     // 51: the computer (the goal), and the fun things, each once
     if (l.step === "duck" && e.room() === "office") {
-      if (officeV3On()) return [spot("es-hide", "button-hide-desk", { x: OFFICE.hide.at.x, y: OFFICE.hide.at.y, r: 70 }, OFFICE.knee, hideDesk)];
-      const [verb, cap] = escapeWords("button-ball").split(" · "),
-        s = e.pos("sq");
-      return [{ id: "es-ball-office", verb, cap, who: "sq", hot: true, x: s.x, y: s.y, r: 40, at: [s.x, s.y - 70], f: hideDesk }];
+      return [spot("es-hide", "button-hide-desk", { x: OFFICE.hide.at.x, y: OFFICE.hide.at.y, r: 70 }, OFFICE.knee, hideDesk)];
     }
     if (l.step === "computer" && e.room() === "office") {
       const O = OFFICE,
@@ -1527,7 +1523,7 @@ export function createEscape(bridge) {
           ["hang", "button-hang", lookHang],
         ]
           .filter(([id]) => !l.found[id])
-          .map(([id, w, f]) => ({ ...spot("es-" + id, w, { x: O[id].at.x, y: O[id].at.y, r: O.r }, id === "nameplate" && officeV3On() ? O[id].thingV3 : O[id].thing, f), extra: true }));
+          .map(([id, w, f]) => ({ ...spot("es-" + id, w, { x: O[id].at.x, y: O[id].at.y, r: O.r }, id === "nameplate" ? O[id].thingV3 : O[id].thing, f), extra: true }));
       return [spot("es-computer", "button-computer", { x: O.sq.x, y: O.sq.y, r: 90 }, O.monitor, openSite), ...fun];
     }
     if (l.step === "closet" && e.room() === "closet") return [spot("es-closet", "button-closet", { x: ES_HOME.closet.x, y: ES_HOME.closet.y, r: 90 }, ES_HOME.wardrobe, openCloset)];
@@ -2127,7 +2123,7 @@ export function createEscape(bridge) {
       // the label taken: out to the snack bar
       if (step === "tobar") return (Object.assign(L(), { ducked: true, label: true }), e.place("sq", OFFICE.sq.x, OFFICE.sq.y), toBar());
       // the robot's light coming by: hide under the desk
-      if (step === "duck") return (Object.assign(L(), { ducked: true }), e.place("sq", OFFICE.sq.x, OFFICE.sq.y), go("duck"), control(officeV3On() ? "chip-hide-desk" : "chip-ball-office"));
+      if (step === "duck") return (Object.assign(L(), { ducked: true }), e.place("sq", OFFICE.sq.x, OFFICE.sq.y), go("duck"), control("chip-hide-desk"));
       // the crate booked, the label printed
       if (step === "label") return (Object.assign(L(), { ducked: true, sitePage: 3, siteSize: "size-big", bookAt: e.time() - 5, labelAt: e.time() - 5 }), e.place("sq", OFFICE.sq.x, OFFICE.sq.y), go("label", { cu: "site" }), control("chip-label"));
       return control("chip-computer");

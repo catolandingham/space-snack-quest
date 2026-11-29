@@ -61,7 +61,16 @@ for (const [name, [id, ...draws]] of Object.entries(rooms)) {
   const pointed = game.includes('"' + path + '"') && (game.includes(id + ":") || game.includes('"' + id + '"'));
   check(id + " still points at " + name, pointed, "LOCKED_ROOMS");
   for (const draw of draws) check(id + " is still drawn (" + draw + ")", game.includes(draw));
-  check("the picture test still checks " + name, pixelSuite.includes(path));
+  // (hall and office v2 stay as the older program's base picture; the pixel suite checks their v3, below)
+  const v3 = name.replace("-v2.png", "-v3.png");
+  check("the picture test still checks " + (/^(hall|office)-room-empty-v2/.test(name) ? v3 : name), pixelSuite.includes("docs/locked-rooms/" + (/^(hall|office)-room-empty-v2/.test(name) ? v3 : name)));
+}
+
+// Brian 2026-11-29, "Yes to office and hall v3": the game uses the locked v3 pictures (v2 stays as history), with no URL switch.
+const v3Pics = { "hall-room-empty-v3.png": "src/modules/hall-v3.js", "office-room-empty-v3.png": "src/modules/escape-place.js" };
+for (const [name, file] of Object.entries(v3Pics)) {
+  check(name + " is the picture " + file + " uses", read(file).includes('"docs/locked-rooms/' + name + '"'));
+  check(file + " has no picture-candidates path or ?officev3 / ?hallv3 switch", !/picture-candidates|officev3|hallv3/.test(read(file)));
 }
 
 if (fails.length) {
