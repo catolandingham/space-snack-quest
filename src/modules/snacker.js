@@ -1,7 +1,8 @@
 /**
  * The midnight snacker (fix 50, the second late-night obstacle). On the night walk through the main hall, on the way
  * to the bin (evening step backhall, the walk home through the main hall), a worker stands at the snack bar's counter,
- * by its front end, sneaking a snack from it. A thunk is the warning; then his cone sweeps. No words. Seen, the
+ * by its front end, eating a snack from it as fast as he can (hand to mouth, chomp chomp chomp). A thunk is the
+ * warning: he stops eating and looks; then his cone sweeps. No words. Seen, the
  * one capture rule (the same path as the sleepwalker). His cone is drawn only when Squatch is near. He is drawn at the
  * hall's adult-guest height, so he stands taller than Squatch. The straight door-to-door walk stays outside the sweep;
  * the floor just off that line (between it, the counter's front end and the bottom wall) does not.
@@ -73,8 +74,28 @@ export function snackerFacing(p) {
   return snackerPhase(p) === "sweep" && Math.cos(snackerAngle(p)) < 0 ? -1 : 1;
 }
 
-/** Draws him (Lou, the game's own worker drawing) at `at` ({ x, y }, his feet), `h` the room's grown-up height. */
+/** How fast he eats while quiet (Brian 2026-11-29, "voraciously snacking"): one bite every `bite` seconds. */
+export const SNACKER_EATING = Object.freeze({ bite: 0.8, up: 0.14, down: 0.14, chomps: 3 });
+
+/**
+ * While quiet (no thunk yet, no cone) he eats: how far his snack hand is up, 0 (down) to 1 (at his mouth), or null when
+ * he is not eating (the thunk has played, or his cone sweeps: arms down, he looks). Each bite: the hand comes up fast,
+ * three quick chomps at his mouth, and down again.
+ */
+export function snackerChomp(p) {
+  if (snackerPhase(p) !== "quiet") return null;
+  const E = SNACKER_EATING,
+    v = (((p && p.t) || 0) % (SNACKER.quiet + SNACKER.warn + SNACKER.sweep)) % E.bite,
+    held = E.bite - E.up - E.down;
+  if (v < E.up) return v / E.up;
+  if (v < E.up + held) return 0.86 + 0.14 * Math.abs(Math.cos(((v - E.up) / held) * Math.PI * E.chomps));
+  return Math.max(0, 1 - (v - E.up - held) / E.down);
+}
+
+/** Draws him (Lou, the game's own worker drawing) at `at` ({ x, y }, his feet), `h` the room's grown-up height. While
+ * quiet and not running to an alarm (`f` not given) he eats his snack; else his arms are down. */
 export function drawSnacker(ctx, at, h, p, f) {
-  drawAlienWorker(ctx, SNACKER.who, at.x, at.y, h, { f: f || snackerFacing(p) });
+  const c = f ? null : snackerChomp(p);
+  drawAlienWorker(ctx, SNACKER.who, at.x, at.y, h, c == null ? { f: f || snackerFacing(p) } : { f: snackerFacing(p), arms: "eat", chomp: c });
   return true;
 }

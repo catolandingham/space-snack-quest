@@ -16,7 +16,7 @@ import { pathToFileURL } from "node:url";
 import { startGame, root } from "./game-page.mjs";
 
 const SNACKER_MOD = await import(pathToFileURL(join(root, "src", "modules", "snacker.js")).href);
-const { SNACKER } = SNACKER_MOD;
+const { SNACKER, snackerChomp, SNACKER_EATING } = SNACKER_MOD;
 const { HALL_COUNTER } = await import(pathToFileURL(join(root, "src", "modules", "party-hall.js")).href);
 const { LUNCH_SOLIDS } = await import(pathToFileURL(join(root, "src", "modules", "lunch-sneak-place.js")).href);
 const { PIZZA } = await import(pathToFileURL(join(root, "src", "modules", "pizza-bot.js")).href);
@@ -66,6 +66,14 @@ const snFar = await page.evaluate((SW) => {
   park();
   ss.tick(0.2);
   out.thunk = ((B.debug().sounds || {}).hide || 0) - before;
+  // while quiet he eats (hand to mouth); once the thunk has played, and while his cone sweeps, he does not
+  park();
+  p.t = 0.5;
+  ss.drawFrame();
+  out.quietDrew = { ...((B.debug().drew || {}).snacker || {}) };
+  p.t = SW.quiet + SW.warn * 0.5;
+  ss.drawFrame();
+  out.warnDrew = { ...((B.debug().drew || {}).snacker || {}) };
   // held in the sweep, one frame: the cone is drawn (the picture is taken of this frame)
   p.t = SW.quiet + SW.warn + SW.sweep * 0.5;
   // a spot in the middle of the sweep, on the floor (his cone points down toward the counter's front end)
@@ -211,6 +219,15 @@ g.check("snacker: no vending machine (no machine in his table, nothing draws one
 g.check("snacker: he stands at the bar counter, beside it (its left side, along its length)", SNACKER.x < counter.x0 && counter.x0 - SNACKER.x <= 30 && SNACKER.y > counter.y0 && SNACKER.y < counter.y1, { x: SNACKER.x, y: SNACKER.y, counter });
 g.check("snacker: his feet are on free floor (clear of the counter, the stools, the crates, the plants)", !LUNCH_SOLIDS.some(overlapsFeet), hisFeet);
 g.check("snacker: Squatch cannot walk through him", snFar.solidAtHim, snFar);
+// Brian 2026-11-29 ("voraciously snacking"): quiet, he eats, his hand at his mouth again and again; warned or sweeping, he stops
+const chompAt = (t) => snackerChomp({ t, thunk: -1 });
+const quietTimes = Array.from({ length: Math.floor(SNACKER.quiet / 0.02) }, (_, i) => i * 0.02);
+const mouthVisits = quietTimes.reduce((n, t, i) => n + (chompAt(t) >= 0.95 && (i === 0 || chompAt(quietTimes[i - 1]) < 0.95) ? 1 : 0), 0);
+const handDowns = quietTimes.filter((t) => chompAt(t) <= 0.05).length;
+g.check("snacker: quiet, he eats, his hand at his mouth many times (at least 3 bites)", mouthVisits >= 3 * SNACKER_EATING.chomps && handDowns > 0 && Math.floor(SNACKER.quiet / SNACKER_EATING.bite) >= 3, { mouthVisits, handDowns });
+g.check("snacker: drawn eating while quiet", snFar.quietDrew.phase === "quiet" && snFar.quietDrew.eating === true, snFar.quietDrew);
+g.check("snacker: the thunk has played, he stops eating (arms down, he looks)", snFar.warnDrew.phase === "warn" && snFar.warnDrew.eating === false && chompAt(SNACKER.quiet + 0.1) === null, snFar.warnDrew);
+g.check("snacker: his cone sweeps, he is not eating", !!snFar.snacker && snFar.snacker.phase === "sweep" && snFar.snacker.eating === false && chompAt(SNACKER.quiet + SNACKER.warn + 0.5) === null, snFar.snacker);
 g.check("snacker: he is Lou, the alien janitor (Brian 2026-11-29, H)", SNACKER.who === "lou" && !("guest" in SNACKER));
 g.check("snacker: caught by him, the lockup card says a worker saw Squatch", !!snAlarm && /^A worker saw Squatch/.test(snAlarm.card || ""), snAlarm);
 g.check("pizza bot: the escape night's hallway, on the walk to the bay", pzFar.step === "sneak" && pzFar.room === "passage", pzFar);

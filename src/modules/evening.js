@@ -40,7 +40,7 @@
  * last one he did (restart()).
  */
 import { SLEEPWALKER, newSleeper, sleeperTick, sleeperCone, sleeperAwake, drawSleeper } from "./sleepwalker.js";
-import { SNACKER, newSnacker, snackerTick, snackerCone, snackerPhase, drawSnacker } from "./snacker.js";
+import { SNACKER, newSnacker, snackerTick, snackerCone, snackerPhase, snackerChomp, drawSnacker } from "./snacker.js";
 import { NIGHT_DANCERS, newNightDancers, nightDancersTick, nightDancerCones, nightDancerSpot, drawNightPair } from "./night-dancers.js";
 import { NIGHT_JOGGER, newNightJogger, nightJoggerTick, nightJoggerCone, drawNightJogger } from "./night-jogger.js";
 import { NIGHT_VACUUM, newNightVacuum, nightVacuumTick, nightVacuumCone, drawNightVacuum } from "./night-vacuum.js";
@@ -2333,7 +2333,7 @@ export function createEvening(bridge) {
       extra.push({
         y: at.y,
         f: () => {
-          nightDrew.snacker = { x: Math.round(at.x), y: Math.round(at.y), phase: snackerPhase(s.snacker) };
+          nightDrew.snacker = { x: Math.round(at.x), y: Math.round(at.y), phase: snackerPhase(s.snacker), eating: !(a && a.w.id === SNACKER.id) && snackerChomp(s.snacker) != null };
           // the hall's adult-guest height (hallSizes().adult): the same scale every grown-up guest in this room uses
           drawSnacker(ctx0, at, adult, s.snacker, a && a.w.id === SNACKER.id ? (a.w.x < SNACKER.x ? -1 : 1) : 0);
         },

@@ -59,8 +59,9 @@ function awDisc(ctx, x, y, r, fill, lw = 3) {
 /**
  * Draws worker `who` ("dot", "bob" or "lou") with feet at (x, y), `px` tall to the top of the head (times the worker's
  * own `tall`). Options: `f` (-1 faces left; the art is symmetrical apart from the eye's look), `walk` (a phase: the legs
- * step and the body bobs), `arms` ("down", or "up" cheering as in photo 07), `squint` (0 to 1, the stare's narrowed
- * eyes, party-stare.js), `tip` (radians, leaning in).
+ * step and the body bobs), `arms` ("down", or "up" cheering as in photo 07, or "eat": the arm on the side he faces
+ * brings a snack to his mouth, `chomp` 0 down to 1 at the mouth; the midnight snacker, snacker.js, Brian 2026-11-29),
+ * `squint` (0 to 1, the stare's narrowed eyes, party-stare.js), `tip` (radians, leaning in).
  */
 export function drawAlienWorker(ctx, who, x, y, px, o = {}) {
   const W = ALIEN_WORKERS[who] || ALIEN_WORKERS.dot,
@@ -91,9 +92,10 @@ export function drawAlienWorker(ctx, who, x, y, px, o = {}) {
     awPath(ctx, W.skin, 3);
   }
   ctx.translate(0, bob);
-  // arms: down at the sides, or up cheering
-  const up = o.arms === "up";
-  for (const s of [-1, 1]) {
+  // arms: down at the sides, or up cheering (eating: the arm on his facing side is drawn last, in front of his face)
+  const up = o.arms === "up",
+    eat = o.arms === "eat";
+  for (const s of eat ? [-1] : [-1, 1]) {
     const sx = s * (B - 2),
       hx = s * (up ? B + 10 : B + 5),
       hyy = up ? -96 : -34;
@@ -182,5 +184,33 @@ export function drawAlienWorker(ctx, who, x, y, px, o = {}) {
   ctx.strokeStyle = AW_INK;
   ctx.lineCap = "round";
   ctx.stroke();
+  eat && awEatArm(ctx, W, B, my, Math.max(0, Math.min(1, o.chomp || 0)));
   ctx.restore();
+}
+
+// The snack in the eating hand: the counter's red snack bag with its yellow chip (party hall's counter), small.
+const AW_SNACK_RED = "rgb(229,83,61)";
+const AW_SNACK_YELLOW = "rgb(244,196,48)";
+/** The eating arm: the same arm and hand as the arm at his side, swung from down (0) up to his mouth (1), holding a snack. */
+function awEatArm(ctx, W, B, my, c) {
+  const sx = B - 2,
+    downX = B + 5,
+    downY = -34,
+    upX = 4,
+    upY = my + 13, // the bag's top just under his eyes, over his mouth
+    hx = downX + (upX - downX) * c,
+    hyy = downY + (upY - downY) * c;
+  awLimb(ctx, sx, -58, hx, hyy, 9.5, AW_SUIT);
+  // the bag, held upright in the hand, its top at his mouth when the hand is up
+  ctx.beginPath();
+  ctx.roundRect(hx - 7, hyy - 18, 14, 16, 2.5);
+  awPath(ctx, AW_SNACK_RED, 2);
+  ctx.beginPath();
+  ctx.moveTo(hx - 4, hyy - 12.5);
+  ctx.lineTo(hx + 4, hyy - 12.5);
+  ctx.lineTo(hx, hyy - 6);
+  ctx.closePath();
+  ctx.fillStyle = AW_SNACK_YELLOW;
+  ctx.fill();
+  awDisc(ctx, hx, hyy, 4.6, W.skin);
 }
