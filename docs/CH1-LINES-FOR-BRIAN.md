@@ -25,7 +25,7 @@
 | 597–616 | ## Bedtime additions and the chart over his bed (story pass 28-52, E4), pending |
 | 617–642 | ## Day 1 stand-ins, pending |
 | 643–655 | ## Round 9, fixes 42 and 45 (Brian 2026-11-28, Snack Quest Chat), all approved |
-| 656–686 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
+| 656–690 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
 <!-- /section-index -->
 # Chapter 1 lines for Brian
 
@@ -683,3 +683,7 @@ Fix 51 (the Mop-Off cutaway, `src/modules/escape-lines.js`), fixes 57 and 60 (th
 | LOCKUP card, 1st, 4th... catch (holding pen) | card | Nice try, fuzzy. | Approved (coordinator, Brian's delegation) |
 | LOCKUP card, 2nd, 5th... (mugshot) | card | Smile for the camera! | Approved (coordinator, Brian's delegation) |
 | LOCKUP card, 3rd, 6th... (lost and found) | card | Lost and found. Again. | Approved (coordinator, Brian's delegation) |
+| Night two, the vent: after the bite | Mops | ~~The pink slip!~~ | Removed (Brian 2026-11-28: "Mops just grabs the slip with a bite and leaves") |
+| The office, "Robot! Duck!" (until office v3) | chip | Squatch: roll up! | Pending (fix 55; the hallway's goal words) |
+| The office, by the desk (optional) | button | LOOK · nameplate | Pending (fix 55) |
+| The office, the HANG IN THERE poster (optional) | button | LOOK · cat poster | Pending (fix 55; LOOK · poster stays the NO FUR sign's) |
