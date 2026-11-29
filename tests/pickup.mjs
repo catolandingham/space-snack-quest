@@ -537,7 +537,7 @@ const more = await page2.evaluate(() => {
     nerf && nerf.f();
     const balls = [];
     let said = "";
-    for (let i = 0; i < 40; i++) (tick(0.05), ss.drawFrame(), B.debug().drew.nerfCu && balls.push(B.debug().drew.nerfCu.balls.length), n.cur && n.cur.k === "bub" && (said = n.cur.b.text));
+    for (let i = 0; i < 40; i++) (tick(0.05), ss.drawFrame(), B.debug().drew.nerfCu && (balls.push(B.debug().drew.nerfCu.balls.length), (out.nerfNozzle = B.debug().drew.nerfCu.nozzle), (out.nerfThings = B.bubbleThings ? B.bubbleThings().length : -1)), n.cur && n.cur.k === "bub" && (said = n.cur.b.text));
     out.nerf.cu = S().cu;
     out.nerf.balls = Math.max(0, ...balls);
     out.nerf.said = said;
@@ -637,7 +637,15 @@ g.check("76: in the vent room a tap on the TOYS box walks Squatch there from the
 g.check("76: out by the big vent, in the bay, a tap by the week's box walks Squatch there (Mops not in his way)", more.outBay.room === "hangar" && more.outBay.reached, more.outBay);
 g.check("the toy tape recorder in the vent room: optional PLAY · tape, baby Squatch singing (sounds/baby-singing.mp3), Mops's eyes soft, one heart, no words; STOP · tape stops it; a restart stops it", more.tape.play === "PLAY · tape" && more.tape.extra && more.tape.on && more.tape.song === "singing" && more.tape.now === "singing" && more.tape.soft && more.tape.hearts && !more.tape.said && more.tape.stop === "STOP · tape" && more.tape.offAfter && more.tape.nowAfter === "" && more.tape.afterRestart === "", more.tape);
 g.check("art audit D3, D3b: Mops's tear at the snip and the tape's soft-eyes glisten land on his face (from his eye)", more.face.tearOn && more.face.softOn, more.face);
-g.check("80: the Infinite Nerf in the TOYS box: optional (PICK UP · blaster, no outline); its close-up fires foam balls and sucks them back; \"Infinite Nerf. Maybe the greatest invention in the galaxy.\"; a tap closes it, back to the step", more.nerf.offered === W["button-pick-nerf"] && more.nerf.extra && more.nerf.drawn && more.nerf.mark === "pk-horns" && more.nerf.cu === "nerf" && more.nerf.balls >= 1 && more.nerf.said === W["sq-infinite-nerf"] && more.nerf.after === "horns" && more.nerf.cuAfter === "" && more.nerf.ctrl, more.nerf);
+g.check("80: the Infinite Nerf in the TOYS box: optional (PICK UP · Infinite Nerf, no outline); its close-up fires foam balls and sucks them back; \"Infinite Nerf. Maybe the greatest invention in the galaxy.\"; a tap closes it, back to the step", more.nerf.offered === W["button-pick-nerf"] && more.nerf.extra && more.nerf.drawn && more.nerf.mark === "pk-horns" && more.nerf.cu === "nerf" && more.nerf.balls >= 1 && more.nerf.said === W["sq-infinite-nerf"] && more.nerf.after === "horns" && more.nerf.cuAfter === "" && more.nerf.ctrl, more.nerf);
+{
+  // Brian 2026-11-29: the vacuum part is a straight stick, not a curved hose, so the blaster points down for the stick
+  // to reach the floor; and his bubble keeps clear of the blaster.
+  const V = await import(new URL("../src/modules/pickup-vent-art.js", import.meta.url).href);
+  g.check("80: the vacuum stick is straight (no curved hose)", V.NERF_STICK.from.y === V.NERF_STICK.to.y && V.NERF_STICK.to.x - V.NERF_STICK.from.x >= 100, V.NERF_STICK);
+  g.check("80: in the close-up the blaster points down and the stick's nozzle is on the floor", V.NERF_CLOSE.tilt > 0.2 && more.nerfNozzle && more.nerfNozzle.y >= 430 && more.nerfNozzle.y <= 546, { tilt: V.NERF_CLOSE.tilt, nozzle: more.nerfNozzle });
+  g.check("80: in the close-up his bubble keeps clear of the blaster (it is one of the things bubbles avoid)", more.nerfThings >= 3, more.nerfThings);
+}
 g.check("(d) the bay's robots watch under one rule: at the knock and the climb he is in his crate and no robot's cone is on it; in the goat costume (the last walk) every robot's cone on him puts \"?\" over it and the costume holds (no guard); out of its cone the \"?\" goes", ["knock", "climb"].every((k) => more.botWatch[k].pose === "hidden" && more.botWatch[k].onCrate.length === 0) && ["pickbox", "toscan", "botbleat", "board", "ramp"].every((k) => Object.values(more.botWatch[k]).every((r) => r.on && r.look && !r.guard && !r.after)), more.botWatch);
 g.check("55: a robot that sees him shows \"?\" first, then the FUR alarm and a guard (no music: the alarm is on)", more.alarm.registered === "?" && more.alarm.guard && more.alarm.alarmOn, more.alarm);
 g.check("53 (fixes 75, 77): on the push through the hallway, as Mops: the photo glows soft white, LIFT · photo first (no TAKE before it), the drawing close, TAKE · drawing, bonus stars, then he carries on pushing", more.photo.glow && more.photo.lift === "LIFT · photo" && more.photo.who === "mo" && !more.photo.takeFirst && more.photo.cu === "crayon" && more.photo.take === "TAKE · drawing" && more.photo.kept === true && more.photo.after === "push" && more.photo.cuAfter === "" && more.photo.stars > 0 && more.photo.crate === "push", more.photo);

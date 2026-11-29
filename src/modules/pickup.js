@@ -60,7 +60,7 @@ const pkRobotKeeps = (box) => box.id !== "walkway";
 const PK_ON_RAMP = Object.freeze(["goship", "claw", "board", "scanning", "peel", "proceed", "ramp", "climbing"]);
 import { pickupWords } from "./pickup-lines.js";
 import { PK_HOME, PK_HALL, PK_HALLWAY, PK_BAY, PK_BAY_PICKUP, PK_BAY_GONE, PK_SIGHT, PK_PACE, PK_CRATE, ROUTE_PUSH, COSTUME, PK_OFFICE, PK_HOLD, PK_VENT } from "./pickup-place.js";
-import { drawToyHorns, drawInfiniteNerf, drawNerfCloseup, drawCleaningCaddy, drawShinyPanel, drawToyRecorder } from "./pickup-vent-art.js";
+import { drawToyHorns, drawInfiniteNerf, drawNerfCloseup, NERF_CLOSE_BOX, drawCleaningCaddy, drawShinyPanel, drawToyRecorder } from "./pickup-vent-art.js";
 import { thingsInFrontOf, VENT_BASELINES } from "./room-model.js";
 import { withCameraLayer, BAY_CAMERA } from "./bay-camera.js";
 import { drawBayVentPull } from "./vent-pull.js";
@@ -2327,9 +2327,14 @@ export function createPickup(bridge) {
       const w = (b.x1 - b.x0) * 0.6;
       return f < 0 ? { x0: b.x0, y0: b.y0, x1: b.x0 + w, y1: b.y0 + h } : { x0: b.x1 - w, y0: b.y0, x1: b.x1, y1: b.y0 + h };
     },
-    /** What its bubbles keep clear of (bridge.js bubbleThingsNow): in the vent room, the HAVE YOU SEEN? flyers. */
+    /**
+     * What its bubbles keep clear of (bridge.js bubbleThingsNow): in the vent room, the HAVE YOU SEEN? flyers; in the
+     * Infinite Nerf close-up, the blaster (Brian 2026-11-29: "move up the bubble so it doesn't cover the blaster").
+     */
     bubbleThings() {
-      return live() && E().room() === "duct" ? PK_VENT.flyers : [];
+      const l = live();
+      if (!l || E().room() !== "duct") return [];
+      return l.cu === "nerf" ? [...PK_VENT.flyers, NERF_CLOSE_BOX] : PK_VENT.flyers;
     },
     /** Where a speaker's bubble points, in the rooms and close-ups pickup day draws (bridge.js speakerAt). */
     speakerAt(who) {
