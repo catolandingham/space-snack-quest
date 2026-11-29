@@ -13,7 +13,7 @@ import { createCh1Continue } from "./continue.js";
 import { drawTagStar } from "./escape-mopoff.js";
 import { outlineCanvas, OUTLINE } from "./outline.js";
 import { GOAL_TARGETS } from "./goal-targets.js";
-import { SEEN_TOO_LONG_SECONDS } from "./party-watch.js";
+import { SEEN_TOO_LONG_SECONDS, CONE_FADE, distToCone } from "./party-watch.js";
 import { createGuestArt } from "./guests.js";
 import { findPath } from "./tap-path.js";
 import { thingTapAt, thingTapTick } from "./thing-tap.js";
@@ -336,6 +336,29 @@ export function createBridge() {
       return placeBubble(box, head, others, screen, keep, this.bubbleThingsNow());
     },
     /**
+     * The order the big button tries a beat's spots in (fixer 2, 2026-11-28; the older program offers the first one in
+     * reach, 00-core.js pick). One rule for every beat:
+     *   (j) ROLL · ball takes the big button only while a watcher's cone is near him (drawn last frame, within
+     *       CONE_FADE.gone of his feet), in the beat's own order (a hiding place listed first still wins). The rest of
+     *       the time, while the step has another thing to do, it is not offered, so the button names the yellow thing,
+     *       or stays plain ACTION until he reaches it (Brian 2026-11-28, "A"). A ball that is the step itself (the only
+     *       spot: "Squatch: roll up!") stays.
+     *   (f) an optional extra (`extra: true`) comes after the step's goal spots: with both in reach, the goal wins.
+     */
+    orderSpots(list) {
+      if (!Array.isArray(list) || !engine) return list;
+      const isBall = (o) => !!o && o.verb === "ROLL" && /ball/i.test(o.cap || "");
+      if (!list.some((o) => isBall(o) || (o && o.extra))) return list;
+      const ss = typeof window !== "undefined" ? window.__ss : null,
+        sq = engine.pos("sq"),
+        room = engine.room(),
+        near = !!(ss && ss.conesDrawn && sq) && ss.conesDrawn().some((c) => (!c.room || c.room === room) && distToCone(sq.x, sq.y, c.ox, c.oy, c.a, c.half, c.len) <= CONE_FADE.gone),
+        goal = list.some((o) => o && o.verb && !o.extra && !isBall(o) && o.when !== false);
+      // (a ball that is the step itself, the only thing to do, "Squatch: roll up!", stays)
+      const kept = list.filter((o) => near || !goal || !isBall(o));
+      return goal ? [...kept.filter((o) => !(o && o.extra) || isBall(o)), ...kept.filter((o) => o && o.extra && !isBall(o))] : kept;
+    },
+    /**
      * The head box { x, y, w, h } a bubble sits over and points to (fixer 2 (b), 2026-11-28: every speaker through the
      * one rule, bubble-place.js). `own` is the older program's box for Squatch and Mops. A live beat that draws the
      * speaker says where: its speakerBox(who) (the drawn head), else its speakerAt(who) point just over the head (a
@@ -615,3 +638,4 @@ export function createBridge() {
   api.ch1Continue = createCh1Continue(api);
   return Object.freeze(api);
 }
+

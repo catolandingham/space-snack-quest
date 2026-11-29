@@ -496,7 +496,8 @@ const resets = !registered
       ss.ch1JumpBeat(22);
       window.SSQ.beat("ch1-home-morning").jump("lunch");
       ss.tick(0.3);
-      ss.offerNow().f();
+      // (TAKE · lunch: the home morning's goal spot, wherever he stands: fixer 2 (f) took LOOK · calendar off the button)
+      window.SSQ.beat("ch1-home-morning").spots().find((q) => q.id === "hm-lunch").f();
       ss.tick(0.4);
       out.walkin = reset();
       // each step he controls
@@ -515,7 +516,9 @@ const resets = !registered
       n.sq.y = 320;
       n.ch1Lunch.pose = "stand";
       ss.tick(0.05);
-      ss.offerNow().f();
+      // (in the doorway walking in is the action; no ROLL · ball there with no cone near: fixer 2 (j))
+      const o = ss.offerNow();
+      o && o.f && o.f();
       ss.tick(1.0);
       out.toHallway = reset();
       fresh(22);
