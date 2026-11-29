@@ -1,6 +1,6 @@
 /**
  * The tiny robot vacuum (fix 50, late-night obstacles). It wanders the hallway at random inside a box, with a small
- * cone. Seeing Squatch, it beeps and spins, and only then does the one capture rule start. No words: the beep is a
+ * cone, long enough to read past him. Seeing Squatch, it beeps and spins, and only then does the one capture rule start. No words: the beep is a
  * sound. The body is the camera feeds' side-view vacuum (origin/art/camera-feeds, src/modules/camera-feeds.js
  * drawSideVacuum), and a turn is that feed's bump and turn (vacuumBumpAt: a squash, then the body narrows and the
  * lamp comes round the other way).
@@ -8,16 +8,16 @@
  */
 import { LOCKED_LOOK, lookFill, lookRound } from "./locked-look.js";
 
-/** The numbers (one table): where it may wander, how fast, its small cone, and how long it spins before the alarm. */
+/** The numbers (one table): where it may wander, how fast, its cone, and how long it spins before the alarm. */
 export const NIGHT_VACUUM = Object.freeze({
   id: "night-vacuum",
-  x0: 260,
-  x1: 700,
-  y0: 368,
-  y1: 470,
+  x0: 280,
+  x1: 680,
+  y0: 430,
+  y1: 510,
   speed: 42,
-  len: 70,
-  half: 0.4,
+  len: 180, // long enough that, with Squatch standing in it, the wedge still shows past him
+  half: 0.55,
   spin: 1.1, // seconds of beep and spin before the alarm, while he stays in the cone
   bump: 0.55, // a bump and turn when it meets the edge of its box
   w: 74,
@@ -74,7 +74,7 @@ export function nightVacuumTick(v, dt, seen) {
   return false;
 }
 
-/** Its small cone, pointing the way it is going. `nearOnly`: drawn only as Squatch comes near. */
+/** Its cone, pointing the way it is going. `nearOnly`: drawn only as Squatch comes near. */
 export function nightVacuumCone(v, coneFrom, size) {
   if (!v) return null;
   const V = NIGHT_VACUUM;

@@ -4,6 +4,7 @@
  *   1. Its cone is not drawn while Squatch is far from it.
  *   2. Standing near it, its cone is drawn.
  *   3. Held in its cone: it beeps and spins, and only then does the one capture rule start, with it as the witness.
+ *   4. With Squatch standing in it, the cone still shows past his outline.
  *   SSQ_PORT_OFFSET=2600 node tests/night-vacuum.mjs
  */
 import { startGame, root } from "./game-page.mjs";
@@ -24,8 +25,8 @@ const r = await page.evaluate((V) => {
   for (let i = 0; i < 40 && !ready(); i++) ss.tick(0.05);
   const out = { step: n.ch1Evening.step, room: n.room, farShow: [], earlyAlarm: false, spun: 0, beeped: 0 };
   const mine = () => ((B.debug().drew || {}).cones || []).filter((c) => c.id === V.id);
-  // clear of the bay door (right) and the hall door (left), and of the vacuum's box
-  const park = () => ((n.sq.x = 900), (n.sq.y = 560), (n.sqPose = "stand"), (n.ch1Evening.pose = "stand"));
+  // clear of both doorways and of a long cone
+  const park = () => ((n.sq.x = 80), (n.sq.y = 220), (n.sqPose = "stand"), (n.ch1Evening.pose = "stand"));
   // His small cone starts at his eyes. Stand so that point is inside Squatch (the game's own sight test).
   const aim = () => {
     const v = n.ch1Evening.vacuum;
@@ -52,6 +53,24 @@ const r = await page.evaluate((V) => {
   ss.tick(0.02);
   ss.drawFrame();
   out.nearShow = mine().length ? mine()[0].show || 0 : 0;
+  // a point on the cone well past his body, against the same point with the cone gone
+  const cone = mine()[0];
+  if (cone) {
+    const dist = V.len * 0.7,
+      px = cone.ox + Math.cos(cone.a) * dist,
+      py = cone.oy + Math.sin(cone.a) * dist,
+      cv = document.querySelector("canvas"),
+      g = cv.getContext("2d"),
+      sc = cv.width / 960,
+      pix = (x, y) => g.getImageData(Math.round(x * sc), Math.round(y * sc), 1, 1).data;
+    out.past = Math.round(Math.hypot(px - n.sq.x, py - (n.sq.y - 30)));
+    const on = pix(px, py);
+    park();
+    ss.drawFrame();
+    const off = pix(px, py);
+    out.pastYellow = on[0] + on[1] - on[2] - (off[0] + off[1] - off[2]);
+    aim();
+  }
   out.drawn = !!((B.debug().drew || {}).vacuum);
   for (let i = 0; i < 8; i++) {
     aim();
@@ -76,6 +95,7 @@ g.check("night one's walk through the hallway, on the way home, is up", r.step =
 g.check("it wanders", r.moved > 15, r.moved);
 g.check("1. far from it, its cone is not drawn", r.farShow.length > 10 && r.farShow.every((s) => s === 0), r.farShow.slice(0, 4));
 g.check("2. near it, its cone is drawn", r.nearShow > 0, r.nearShow);
+g.check("4. the cone shows past Squatch", r.past > 40 && r.pastYellow > 25, r);
 g.check("3. it beeps and spins before the alarm", !r.earlyAlarm && r.beeped >= 1 && r.spun > 0.2, r);
 g.check("3. held in its cone: the alarm starts, it the witness", !!r.alarm && r.alarm.by === NIGHT_VACUUM.id && r.alarm.who === "who-robot", r.alarm);
 g.check("it is drawn", r.drawn, r.drawn);

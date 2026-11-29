@@ -40,7 +40,7 @@
  * last one he did (restart()).
  */
 import { SLEEPWALKER, newSleeper, sleeperTick, sleeperCone, sleeperAwake, drawSleeper } from "./sleepwalker.js";
-import { NIGHT_DANCERS, newNightDancers, nightDancersTick, nightDancerCones, nightDancerSpot, drawNightDancer } from "./night-dancers.js";
+import { NIGHT_DANCERS, newNightDancers, nightDancersTick, nightDancerCones, nightDancerSpot, drawNightPair } from "./night-dancers.js";
 import { NIGHT_JOGGER, newNightJogger, nightJoggerTick, nightJoggerCone, drawNightJogger } from "./night-jogger.js";
 import { NIGHT_VACUUM, newNightVacuum, nightVacuumTick, nightVacuumCone, drawNightVacuum } from "./night-vacuum.js";
 import { bayDepthItems } from "./bay-depth.js";
@@ -1356,7 +1356,7 @@ export function createEvening(bridge) {
     }
     if (NIGHT_DANCERS.ids.includes(id)) {
       const i = NIGHT_DANCERS.ids.indexOf(id);
-      return s.dancers ? nightDancerSpot(i) : null;
+      return s.dancers ? nightDancerSpot(i, s.dancers) : null;
     }
     if (id === "fur-alarm") return { id, x: (HALL.alarm.x0 + HALL.alarm.x1) / 2, y: HALL.alarm.y1 + 120 };
     const f = (s.guests || []).find((q) => q.id === id);
@@ -2106,12 +2106,19 @@ export function createEvening(bridge) {
     const shout = a && (a.phase === "shout" || (a.phase === "run" && a.t < 0.5)) ? { x: a.w.x, y: a.w.y - over(a.w.id) - 12 } : null;
     a && a.phase === "shout" && marks.push({ x: a.w.x + 40, y: a.w.y - over(a.w.id) + 14, mark: "!", size: Math.round(adult * 0.635) });
     a && a.guards.forEach((g) => g.room === "hall" && g.sees && marks.push({ x: g.x, y: g.y - adult * 1.29, mark: "!", size: Math.round(adult * 0.635) }));
-    // the slow-dancing couple (nighthall): the game's guests, and a "?" over whichever one is registering him
+    // the slow-dancing couple (nighthall): one pair on one feet line, so Squatch in front (feet lower on the screen)
+    // is drawn over both of them. A "?" over whichever one is registering him.
     if (s.step === "nighthall" && s.dancers) {
+      extra.push({
+        y: NIGHT_DANCERS.y,
+        f: () => {
+          hallShow.pair = { x: NIGHT_DANCERS.x, y: NIGHT_DANCERS.y };
+          drawNightPair(ctx0, s.dancers, adult, t);
+        },
+      });
       NIGHT_DANCERS.ids.forEach((id, i) => {
-        const p = nightDancerSpot(i),
+        const p = nightDancerSpot(i, s.dancers),
           q = questions(s).find((m) => m.id.replace(/^warn:/, "") === id);
-        extra.push({ y: p.y, f: () => ((hallShow.dancers = hallShow.dancers || []), hallShow.dancers.push({ x: Math.round(p.x), y: Math.round(p.y) }), drawNightDancer(ctx0, s.dancers, i, adult, t, bridge.guests)) });
         q && marks.push({ x: p.x + 16, y: p.y - adult - 6, mark: "?", size: Math.round(adult * 0.42), q });
       });
     }
@@ -2584,7 +2591,7 @@ export function createEvening(bridge) {
       const s = live();
       if (!s || !this.ownsRoom()) return false;
       if (room() === "hall") {
-        drew = { step: s.step, cones: drawHall(ctx, E(), bridge.guests, hallView(s, ctx)), dancers: hallShow && hallShow.dancers, cleaners: (s.cleaners || []).length, outline: outlined, brochure: s.brochure, pat: s.pat >= 0, wide: !!s.mopsWide };
+        drew = { step: s.step, cones: drawHall(ctx, E(), bridge.guests, hallView(s, ctx)), pair: hallShow && hallShow.pair, cleaners: (s.cleaners || []).length, outline: outlined, brochure: s.brochure, pat: s.pat >= 0, wide: !!s.mopsWide };
       }
       else drew = { step: s.step, cones: drawBay(ctx, s), ...bayDrew };
       return true;
