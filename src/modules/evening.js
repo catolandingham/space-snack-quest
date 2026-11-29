@@ -67,7 +67,8 @@ import { drawRobot as drawCleaner, drawStreak } from "./loading-bay-art.js";
 import { drawNightMess, drawCornerGlow, noteSwept, nearestCorner } from "./night-mess.js";
 import { drawPat } from "./party-free-art.js";
 import { BLEAT_HOOK } from "./bedtime-story-sound.js";
-import { drawPhoto, drawCrayonDrawing, drawBrochure, drawPapers, drawPawPrint, drawFurArm, drawPlaque, drawCutInBack, drawCloseX, drawArrow, fitDesign, PAPERS, PHOTO_POOL } from "./evening-art.js";
+import { drawCrayonDrawing, drawBrochure, drawPapers, drawPawPrint, drawFurArm, drawPlaque, drawCutInBack, drawCloseX, drawArrow, fitDesign, PAPERS } from "./evening-art.js";
+import { createEotmPhotos, EOTM_PHOTOS } from "./eotm-photos.js";
 import { drawMopsHeart } from "./heart-art.js";
 import { HALL, HALL_PICTURE } from "./party-hall.js";
 import { LUNCH_SOLIDS, LUNCH_BOUNDS, LUNCH_PLACES } from "./lunch-sneak-place.js";
@@ -288,18 +289,39 @@ export function createEvening(bridge) {
       }),
     ]);
   }
-  // the gallery's five photos this visit: four from the pool and the crooked one at #4 (R56, R57)
+  // the gallery's five photos this visit, from Brian's Employee of the Month pictures (eotm-photos.js); whichever
+  // lands at #4 hangs crooked (R56, R57)
+  const eotm = createEotmPhotos();
+  // In order, oldest to newest (Brian 2026-11-28): each look shows the next five, going round the fourteen, so every
+  // photo comes up in its turn (five per visit, R57).
   const photos = (s) => {
-    const pool = PHOTO_POOL.slice(),
+    const start = s.photoStart || 0,
       out = [];
-    let k = s.seed || 0;
-    while (out.length < 5 && pool.length) out.push(pool.splice((k = (k * 7 + 3) % 997) % pool.length, 1)[0]);
+    for (let j = 0; j < 5 && j < EOTM_PHOTOS.length; j++) out.push(EOTM_PHOTOS[(start + j) % EOTM_PHOTOS.length]);
     return out;
   };
+  // where this player's gallery starts: the next five after the ones they saw last time (kept on this device, so a
+  // replay shows the next photos; with no storage it starts at the first)
+  const EOTM_START_KEY = "ssq-eotm-start";
+  function eotmStartRead() {
+    try {
+      const n = parseInt(window.localStorage.getItem(EOTM_START_KEY) || "0", 10);
+      return Number.isFinite(n) && n >= 0 ? n % EOTM_PHOTOS.length : 0;
+    } catch (e) {
+      return 0;
+    }
+  }
+  function eotmStartWrite(n) {
+    try {
+      window.localStorage.setItem(EOTM_START_KEY, String(n % EOTM_PHOTOS.length));
+    } catch (e) {}
+  }
   function lookPhotos() {
     const s = S();
+    if (s.photoStart == null) s.photoStart = eotmStartRead();
     busy();
     s.gallery = { i: 0, lift: 0, holding: false, lifted: false, thoughtAt: -1, at: E().time() };
+    eotm.preload(photos(s));
     s.looked = true;
     go("gallery");
     sound.effect("grab");
@@ -321,6 +343,8 @@ export function createEvening(bridge) {
   }
   function galleryEnd(robot) {
     const s = S();
+    s.photoStart = ((s.photoStart || 0) + 5) % EOTM_PHOTOS.length; // a second look shows the next five
+    eotmStartWrite(s.photoStart);
     closeView();
     s.gallery = null;
     if (!robot) return (go("wall"), control("chip-go-on"));
@@ -1831,7 +1855,9 @@ export function createEvening(bridge) {
 
   // ---------- the full-screen close-ups ----------
   // The design boxes (evening-art.js fitDesign): the gallery's photo, arrows and X; the brochure; the papers.
-  const GALLERY = Object.freeze({ W: 400, H: 700, photo: { x: 40, y: 110, w: 320, h: 250 }, plaque: { x: 200, y: 404, size: 20 }, left: { x: 80, y: 520, r: 40 }, right: { x: 320, y: 520, r: 40 }, close: { x: 352, y: 640, r: 36 }, dots: { x: 200, y: 452 }, lift: { x: 130, y: 496, w: 140, h: 48 }, thought: { x: 160, y: 596, w: 280, h: 92 } });
+  // (the photo box has the shape of Brian's cropped photos, 520 x 440, eotm-photos.js EOTM_SIZE)
+  const GALLERY = Object.freeze({ W: 400, H: 700, card: { x: 10, y: 70, w: 380, h: 410 }, photo: { x: 52, y: 110, w: 296, h: 250 }, plaque: { x: 200, y: 404, size: 20 }, left: { x: 80, y: 542, r: 40 }, close: { x: 352, y: 642, r: 36 }, dots: { x: 200, y: 452 }, lift: { x: 130, y: 518, w: 140, h: 48 }, thought: { x: 170, y: 640, w: 260, h: 84 } });
+  // (an outside play check, 2026-11-28: no ▶, since NEXT already goes on; his thought sits below ◀ and NEXT, left of ✕)
   const BROCHURE = Object.freeze({ W: 360, H: 600, card: { x: 30, y: 60, w: 300, h: 420 }, close: { x: 318, y: 556, r: 34 } });
   // 39b: the crate close-up: the crate's side with its faded stamp, the brochure held beside it
   const CRATEV = Object.freeze({ W: 400, H: 700, crate: { x: 10, y: 150, w: 380, h: 190 }, stamp: { x: 40, y: 270, h: 40 }, card: { x: 150, y: 372, w: 190, h: 250 }, close: { x: 352, y: 640, r: 36 } });
@@ -1855,6 +1881,7 @@ export function createEvening(bridge) {
       label: { gallery: "photo wall", brochure: "brochure", crate: "crate" }[kind] || "order papers",
       draw: (ctx, w, h, t) => drawView(ctx, w, h, t),
       pointer: (k, x, y) => pointer(k, x, y),
+      key: (code) => viewKey(code),
       restart: () => E().restartPart && E().restartPart(),
     });
   }
@@ -1869,6 +1896,41 @@ export function createEvening(bridge) {
     return { x: (x - f.x) / f.k, y: (y - f.y) / f.k };
   }
   const hit = (p, c, pad = 10) => Math.hypot(p.x - c.x, p.y - c.y) <= c.r + pad;
+  // The gallery's steps, one tap (or one key) each: the next photo (past photo 5 the robot comes), the one before, and
+  // on the crooked photo #4 the lift (one tap swings it up by itself, Brian 2026-11-28).
+  function galleryNext(g) {
+    if (g.i >= 4) return galleryEnd(true);
+    // (his thought ends as he moves on: it stays with the crooked photo)
+    g.thoughtAt = -1;
+    g.i += 1;
+    g.lift = 0;
+    g.auto = false;
+    sound.effect("grab");
+  }
+  function galleryBack(g) {
+    if (g.i <= 0) return;
+    g.thoughtAt = -1;
+    g.i -= 1;
+    g.lift = 0;
+    g.auto = false;
+    sound.effect("grab");
+  }
+  // The big button under the photo: LIFT · photo on the crooked one until it is up, otherwise NEXT.
+  const galleryLifts = (g) => g.i === 3 && !g.lifted && !g.auto;
+  /**
+   * The keyboard in the gallery, as in the game's other cards (an outside play review, 2026-11-28): Space or Enter
+   * presses the big button, the right arrow goes to the next photo, the left arrow back, Escape closes it.
+   */
+  function viewKey(code) {
+    const s = live();
+    if (!view || view.kind !== "gallery" || !s || !s.gallery) return false;
+    const g = s.gallery;
+    if (code === "Escape") return galleryEnd(false), true;
+    if (code === "ArrowLeft") return galleryBack(g), true;
+    if (code === "ArrowRight") return galleryNext(g), true;
+    if (code === "Space" || code === "Enter" || code === "NumpadEnter") return galleryLifts(g) ? (g.auto = true) : galleryNext(g), true;
+    return false;
+  }
   const inBox = (p, b, pad = 0) => p.x >= b.x - pad && p.x <= b.x + b.w + pad && p.y >= b.y - pad && p.y <= b.y + b.h + pad;
   function pointer(kind, x, y) {
     if (!view) return;
@@ -1880,7 +1942,7 @@ export function createEvening(bridge) {
     if (view.kind === "gallery" && s.gallery) {
       const g = s.gallery;
       // photo #4: holding LIFT · photo (or the photo itself) swings it up; letting go swings it back
-      const onLift = g.i === 3 && (inBox(p, GALLERY.lift, 8) || inBox(p, GALLERY.photo, 10));
+      const onLift = galleryLifts(g) && (inBox(p, GALLERY.lift, 8) || inBox(p, GALLERY.photo, 10));
       if (kind === "down") g.holding = onLift;
       if (kind !== "up") return;
       const wasHolding = g.holding;
@@ -1891,10 +1953,11 @@ export function createEvening(bridge) {
       const d = view.down || p,
         swipe = p.x - d.x;
       if (hit(p, GALLERY.close)) return galleryEnd(false);
-      const next = hit(p, GALLERY.right) || swipe < -50,
+      // (NEXT, the big button, goes on like the arrow once photo #4 is up, or on any other photo)
+      const next = swipe < -50 || (!galleryLifts(g) && inBox(p, GALLERY.lift, 8)),
         back = hit(p, GALLERY.left) || swipe > 50;
-      if (next) return g.i >= 4 ? galleryEnd(true) : ((g.i += 1), (g.lift = 0), (g.auto = false), sound.effect("grab"));
-      if (back && g.i > 0) return ((g.i -= 1), (g.lift = 0), (g.auto = false), sound.effect("grab"));
+      if (next) return galleryNext(g);
+      if (back) return galleryBack(g);
       return;
     }
     // the brochure in Mops's keeping: a tap anywhere (once it has zoomed in) goes on
@@ -1949,7 +2012,7 @@ export function createEvening(bridge) {
         q = lift * lift * (3 - 2 * lift);
       // the wall behind, and, behind the crooked photo, his crayon drawing
       ctx.fillStyle = "#f3efe4";
-      ctx.fillRect(10, 70, 380, 410);
+      ctx.fillRect(GALLERY.card.x, GALLERY.card.y, GALLERY.card.w, GALLERY.card.h);
       crooked && drawCrayonDrawing(ctx, Ph.x + 10, Ph.y + 8, Ph.w - 20, Ph.h - 16);
       // a corner of crayon paper pokes out below the crooked frame before anyone touches it
       if (crooked && q < 0.5) {
@@ -1979,7 +2042,7 @@ export function createEvening(bridge) {
       ctx.lineWidth = 4;
       ctx.strokeStyle = "#1e2430";
       ctx.strokeRect(Ph.x - 10, Ph.y - 10, Ph.w + 20, Ph.h + 20);
-      drawPhoto(ctx, id, Ph.x, Ph.y, Ph.w, Ph.h, (c, x, y, k, o) => E().drawMopsOn(c, x, y, k, o), now, E().ball ? (c, x, y, k) => E().ball.drawOn(c, x, y, k) : null);
+      const shown = eotm.draw(ctx, id, Ph.x, Ph.y, Ph.w, Ph.h);
       ctx.strokeRect(Ph.x, Ph.y, Ph.w, Ph.h);
       // the crooked one gets the game's one highlight, the dashed gold outline just outside it (Brian 2026-11-26)
       // (Brian 2026-11-28: "it's not obvious that you're supposed to lift the photo": a slight yellow outline, thicker, round the photo and its button)
@@ -1998,14 +2061,13 @@ export function createEvening(bridge) {
         ctx.fill();
       }
       g.i > 0 && drawArrow(ctx, GALLERY.left.x, GALLERY.left.y, GALLERY.left.r, -1);
-      drawArrow(ctx, GALLERY.right.x, GALLERY.right.y, GALLERY.right.r, 1);
       drawCloseX(ctx, GALLERY.close.x, GALLERY.close.y, GALLERY.close.r);
-      // LIFT · photo: held down, the frame swings up
-      if (crooked) viewButton(ctx, GALLERY.lift, eveningWords("button-lift"), g.holding);
+      // LIFT · photo: one tap and the frame swings up; on the other photos (and once #4 is up) NEXT goes on
+      viewButton(ctx, GALLERY.lift, eveningWords(galleryLifts(g) ? "button-lift" : "button-next"), g.holding);
       crooked && q === 0 && !g.lifted && !g.auto && dashedOutline(ctx, GALLERY.lift.x - 6, GALLERY.lift.y - 6, GALLERY.lift.w + 12, GALLERY.lift.h + 12, px, now);
       // his thought, the first time it is all the way up
-      if (g.thoughtAt >= 0 && now - g.thoughtAt < 4) viewThought(ctx, GALLERY.thought, eveningWords("sq-hid-it"), Math.min(1, (now - g.thoughtAt) / 0.25));
-      Object.assign(out, { photo: g.i + 1, id, crooked, lift: +q.toFixed(2), lifted: g.lifted, crayon: crooked, thought: g.thoughtAt >= 0 && now - g.thoughtAt < 4 });
+      if (crooked && g.thoughtAt >= 0 && now - g.thoughtAt < 4) viewThought(ctx, GALLERY.thought, eveningWords("sq-hid-it"), Math.min(1, (now - g.thoughtAt) / 0.25));
+      Object.assign(out, { photo: g.i + 1, id, shown, crooked, lift: +q.toFixed(2), lifted: g.lifted, crayon: crooked, thought: crooked && g.thoughtAt >= 0 && now - g.thoughtAt < 4 });
     } else if (view.kind === "brochure") {
       // a brochure for the stand (Brian r5 6:08: no cooks on it): the stand, Mars behind it, the cake box, the cake fizzing
       const C = BROCHURE.card;
@@ -2189,7 +2251,9 @@ export function createEvening(bridge) {
       f = fitDesign(view.w, view.h, D.W, D.H),
       at = (p) => ({ x: f.x + p.x * f.k, y: f.y + p.y * f.k });
     if (view.kind === "gallery" && s.gallery)
-      return { kind: "gallery", i: s.gallery.i, next: at(GALLERY.right), back: at(GALLERY.left), close: at(GALLERY.close), photo: at({ x: GALLERY.photo.x + GALLERY.photo.w / 2, y: GALLERY.photo.y + GALLERY.photo.h / 2 }), lift: at({ x: GALLERY.lift.x + GALLERY.lift.w / 2, y: GALLERY.lift.y + GALLERY.lift.h / 2 }), lifted: s.gallery.lifted, ready: E().time() - view.at > P.zoomIn };
+      return { kind: "gallery", i: s.gallery.i, next: at({ x: GALLERY.lift.x + GALLERY.lift.w / 2, y: GALLERY.lift.y + GALLERY.lift.h / 2 }), back: at(GALLERY.left), close: at(GALLERY.close), photo: at({ x: GALLERY.photo.x + GALLERY.photo.w / 2, y: GALLERY.photo.y + GALLERY.photo.h / 2 }), lift: at({ x: GALLERY.lift.x + GALLERY.lift.w / 2, y: GALLERY.lift.y + GALLERY.lift.h / 2 }), lifted: s.gallery.lifted, ready: E().time() - view.at > P.zoomIn,
+        // (tests: the card's bottom and the round buttons' tops and bottoms, on screen, so ▶ and ✕ sit clear under the card)
+        cardBottom: at({ x: 0, y: GALLERY.card.y + GALLERY.card.h }).y, buttons: [GALLERY.left, GALLERY.close].map((c) => ({ top: at({ x: c.x, y: c.y - c.r }).y, bottom: at({ x: c.x, y: c.y + c.r }).y, left: at({ x: c.x - c.r, y: c.y }).x, right: at({ x: c.x + c.r, y: c.y }).x })), bigButton: { top: at({ x: 0, y: GALLERY.lift.y }).y, bottom: at({ x: 0, y: GALLERY.lift.y + GALLERY.lift.h }).y, left: at({ x: GALLERY.lift.x, y: 0 }).x, right: at({ x: GALLERY.lift.x + GALLERY.lift.w, y: 0 }).x }, thoughtBox: { top: at({ x: 0, y: GALLERY.thought.y - GALLERY.thought.h / 2 }).y, bottom: at({ x: 0, y: GALLERY.thought.y + GALLERY.thought.h / 2 }).y, left: at({ x: GALLERY.thought.x - GALLERY.thought.w / 2, y: 0 }).x, right: at({ x: GALLERY.thought.x + GALLERY.thought.w / 2, y: 0 }).x } };
     if (view.kind === "brochure" || view.kind === "crate") return { kind: view.kind, close: at(designOf(view.kind).close), ready: E().time() - view.at > P.zoomIn };
     if (view.kind === "order") {
       const btn = (B) => at({ x: B.x + B.w / 2, y: B.y + B.h / 2 });

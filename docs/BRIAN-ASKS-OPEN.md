@@ -114,7 +114,6 @@ Brian watched the party video and answered every question the same evening (his 
 - Ball-hide in every room. "I like the idea he can do it to hide when he wants" (S 705).
 
 ### Day 2 and night
-- The gallery's approved movie-scene pictures (the gallery itself is built, feat/ch1-evening, with stand-in pictures). "Darth Vader's pretty much near perfect, really no notes there" (S 985).
 - Janitor gets sucked out when robots land. "Is there a way where, like, the janitor can get sucked out when the robots land or something?" (S 223).
 - Squatch sneaks to the grate, music distracts robots. "we should have squatch sneak over to grate after distracting robots with music" (S 596).
 - Foreshadow rolling into a ball. "Foreshadowing The Fact That You Can Roll Up Into A Ball" (P L182).

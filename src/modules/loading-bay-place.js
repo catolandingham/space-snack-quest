@@ -112,6 +112,19 @@ export const HALLWAY = Object.freeze({
   mopsHall: Object.freeze({ x: 70, y: 340 }),
 });
 
+/**
+ * Dot and Bob at work in the hallway on Day 2, before the robots replace them (Brian 2026-11-28: "They're not guests",
+ * "But they can be in hallways etc during other parts of the game"): only in beat 29's walk that the player does himself
+ * (step "hallway"; never the held walk up the aisle). Bob sweeps, Dot carries a box. Both face the front wall at their
+ * work, so their cones (shown only as he comes near) cover the front of the hallway, not the way along its back from
+ * doorway to doorway; walking in front of them is seen, and the one capture rule starts. After beat 30 they have left.
+ * PLACEHOLDERS, pending Brian's yes. `look` is where each faces (radians), `sway` how far the look swings with the work.
+ */
+export const AT_WORK = Object.freeze([
+  Object.freeze({ who: "bob", x: 250, y: 540, tool: "broom", look: Math.PI / 2, sway: 0.3 }),
+  Object.freeze({ who: "dot", x: 690, y: 548, tool: "box", look: Math.PI / 2 + 0.2, sway: 0.1 }),
+]);
+
 /** Beat 36b: the party hall (locked v2), three robots mopping in lanes; he crosses from the hallway doorway down to the snack counter's front. */
 export const HALL_SNEAK = Object.freeze({
   // (a step in from the doorway, on the strip above the counter's end; Mops a step behind him, just inside the doorway:
