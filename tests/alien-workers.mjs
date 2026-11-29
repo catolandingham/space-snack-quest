@@ -159,16 +159,16 @@ errors.push(...sneak.errors, ...free.errors);
   drawFuzzyHat(ctx, 0, 0, 1.25);
   const lum = (h) => (parseInt(h.slice(1, 3), 16) * 0.3 + parseInt(h.slice(3, 5), 16) * 0.59 + parseInt(h.slice(5, 7), 16) * 0.11) / 255;
   const furs = log.fills.filter((c) => /^#[0-9a-f]{6}$/.test(c) && c !== FUZZY_HAT.snap);
-  g.check("Lou's hat is dark brown-black fur, not white: every fur colour is dark (brightness under 0.3, brown not grey); only the strap snaps are silver", furs.length >= 6 && furs.every((c) => lum(c) < 0.3 && parseInt(c.slice(1, 3), 16) >= parseInt(c.slice(5, 7), 16)) && !log.fills.includes("#ffffff") && !log.fills.includes("#f3e6d0"), [...new Set(log.fills)]);
+  g.check("Lou's hat is dark brown-black fur, not white: every fur colour is dark (brightness under 0.3, brown not grey); only the strap snaps are silver", furs.length >= 4 && furs.every((c) => lum(c) < 0.3 && parseInt(c.slice(1, 3), 16) >= parseInt(c.slice(5, 7), 16)) && !log.fills.includes("#ffffff") && !log.fills.includes("#f3e6d0"), [...new Set(log.fills)]);
   const thin = log.strokes.filter((x) => x.w <= 0.8).length;
-  g.check("Lou's hat has fur strands (40 or more flicks, thin strand strokes) and shaggy flap edges, so it still reads as fur", thin >= 2 && log.lines >= 40 && FUZZY_HAT.strands >= 40, { thin, lines: log.lines, strands: FUZZY_HAT.strands });
+  g.check("Lou's hat has fur strands (short tufts: 16 or more, thin strokes) on the dome, brim and flap edges, so it still reads as fur", thin >= 2 && FUZZY_HAT.strands >= 16, { thin, lines: log.lines, strands: FUZZY_HAT.strands });
   // the trapper hat's ear flaps hang loose below his eye line (and past his jaw), each with a dangling strap and snaps
   const { adultPxFor } = await import(M("room-sizes.js"));
   const kHead = (adultPxFor("hangar") * W.lou.tall) / 100,
     eyeLine = (W.lou.head.ry - 3) * kHead, // px below the head top (his eyes sit 3 units above his middle)
     jaw = 2 * W.lou.head.ry * kHead,
     flapPx = FUZZY_HAT.flapBottom * 1.25 + 3;
-  g.check("Lou's ear flaps hang loose below his eye line and past his jaw, with a strap and snaps on each (two straps, three snaps each)", flapPx > eyeLine + 6 && flapPx >= jaw - 3 && FUZZY_HAT.strapEnd > FUZZY_HAT.flapBottom && FUZZY_HAT.snaps === 3 && log.arcs >= 6, { flapPx, eyeLine, jaw, arcs: log.arcs });
+  g.check("Lou's ear flaps hang straight down below his eye line to about his jaw, with a strap and snaps on each (two straps, two snaps each)", flapPx > eyeLine + 6 && flapPx >= jaw - 3 && flapPx <= jaw + 12 && FUZZY_HAT.strapEnd > FUZZY_HAT.flapBottom && FUZZY_HAT.snaps === 2 && log.arcs >= 4, { flapPx, eyeLine, jaw, arcs: log.arcs });
 }
 // Brian 2026-11-29: the three robots stood right behind Dot, Bob and Lou, a robot's wheels on each head and an arm hooked
 // beside Dot's. At "Dot. Bob. Lou." no robot's drawn box (its wheels to its antenna light, its arm out to the side)

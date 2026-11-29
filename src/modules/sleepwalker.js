@@ -14,7 +14,7 @@ import { adultPxFor } from "./room-sizes.js";
 /** The numbers (one table): his walk, his pace, how long his eyes stay shut and open, and how he looks. */
 export const SLEEPWALKER = Object.freeze({
   id: "sleepwalker",
-  y: 462, // his walk, below the plant and the bin (feet)
+  y: 476, // his walk, below the plant and the bin (feet); his head clears the bin's yellow goal outline (he is drawn 1.2 times the adult)
   x0: 140,
   x1: 420,
   speed: 26, // px a second: a slow shuffle
@@ -78,8 +78,8 @@ export function drawSleeper(ctx, p, at, h, t) {
   ctx.lineJoin = "round";
   for (let i = 0; i < 3; i++) {
     const k = (t * 0.6 + i / 3) % 1,
-      x = at.x + 10 + k * 22,
-      y = at.y - h - 6 - k * 26,
+      x = at.x + (at.x > 215 ? 1 : -1) * (22 + k * 18), // (always on the side away from the bin and its outline)
+      y = at.y - h * 0.84 - k * 8,
       w = 5 + k * 4;
     ctx.globalAlpha = 1 - k;
     for (const [lw, col] of [[4, "rgba(30,36,48,.75)"], [2, "rgba(255,255,255,.95)"]]) {

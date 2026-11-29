@@ -90,7 +90,7 @@ g.check("he is drawn", r.sleeperDrawn, r);
     });
     return { ctx, log };
   };
-  const ADULT = 66, at = { x: 300, y: 462 };
+  const ADULT = 66, at = { x: 300, y: SW.SLEEPWALKER.y };
   const asleep = { x: 300, f: 1, t: 0.5 }, awake = { x: 300, f: 1, t: SW.SLEEPWALKER.shut + 0.3 };
   const a = rec(), w = rec();
   drawSleeper(a.ctx, asleep, at, ADULT, 0);
