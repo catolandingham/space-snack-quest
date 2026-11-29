@@ -1022,8 +1022,10 @@ export function createParty(bridge) {
     },
     /** The boxes a bubble keeps clear of (bridge.js bubbleThingsNow): the Guardians thought while it shows. */
     bubbleThings() {
-      const g = E().room() === "closet" ? views.guardThought() : null;
-      return g ? [g.box] : [];
+      const g = E().room() === "closet" ? views.guardThought() : null,
+        p = live();
+      // (fixer 2 (b): at closing time the station's goodnight covered the ROBOT VISITORS banner's edge and his hat)
+      return [...(g ? [g.box] : []), ...(p && /^P8/.test(p.scene) && E().room() === "hall" ? [BANNER] : [])];
     },
     /** Whoever caught him, for the catch moment before the LOCKUP card (catch-moment.js, Brian 2026-11-28). */
     catcher() {

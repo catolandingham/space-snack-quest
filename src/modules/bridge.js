@@ -331,7 +331,28 @@ export function createBridge() {
      * speaker on purpose, off the goal's thing and the things the scene names (R10).
      */
     placeBubble(box, head, others, screen, keep = false) {
-      return placeBubble(box, head, others, screen, keep, keep ? [] : this.bubbleThingsNow());
+      // (fixer 2 (b), 2026-11-28: a bubble placed beside its speaker on purpose keeps off the named things too: the
+      // morning's wall speaker covered the TV)
+      return placeBubble(box, head, others, screen, keep, this.bubbleThingsNow());
+    },
+    /**
+     * The head box { x, y, w, h } a bubble sits over and points to (fixer 2 (b), 2026-11-28: every speaker through the
+     * one rule, bubble-place.js). `own` is the older program's box for Squatch and Mops. A live beat that draws the
+     * speaker says where: its speakerBox(who) (the drawn head), else its speakerAt(who) point just over the head (a
+     * head-sized box under it); the morning's wall speaker is its own box. In a close-up the older program decides.
+     */
+    bubbleHead(who, own) {
+      if (!engine) return own || null;
+      const cu = engine.current && engine.current();
+      if (cu && cu.over) return own || null;
+      for (const b of beats.values()) {
+        const q = b.speakerBox && (!b.active || b.active()) ? b.speakerBox(who) : null;
+        if (q) return { x: q.x0, y: q.y0, w: q.x1 - q.x0, h: q.y1 - q.y0 };
+      }
+      const at = this.speakerAt(who);
+      if (at) return { x: at.x - 20, y: at.y + 6, w: 40, h: 36 };
+      if (who === "speaker" && engine.room() === "closet") return { x: SPEAKER.x0, y: SPEAKER.y0, w: SPEAKER.x1 - SPEAKER.x0, h: SPEAKER.y1 - SPEAKER.y0 };
+      return own || null;
     },
     /** The boxes a bubble keeps clear of now: the goal's thing (its yellow line this frame) and each live beat's bubbleThings(). */
     bubbleThingsNow() {

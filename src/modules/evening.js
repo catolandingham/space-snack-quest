@@ -2829,6 +2829,15 @@ export function createEvening(bridge) {
       if (CRAYON_ON_WALL && room() === "passage" && e.get("ch1Crayon")) (drew = drew || { step: s.step }).crayon = drawCrayonCard(ctx);
       if (room() === "closet" && STEP_ROOM[s.step] === "closet") drew = { step: s.step, ...drawHome(ctx, s) };
     },
+    /**
+     * What its bubbles keep clear of (bridge.js bubbleThingsNow): in the hall, the guests' heads (fixer 2 (b): at the
+     * snack bar Mops's question sat over the dad's face).
+     */
+    bubbleThings() {
+      const s = live();
+      if (!s || room() !== "hall") return [];
+      return (s.guests || []).map((g) => g.role && this.speakerAt(g.role)).filter(Boolean).map((at) => ({ x0: at.x - 20, y0: at.y + 6, x1: at.x + 20, y1: at.y + 42 }));
+    },
     /** Where a speaker's bubble points: the robot in the hallway, the one in line, Squatch rolled up, the mailbox. */
     speakerAt(who) {
       const s = live(),

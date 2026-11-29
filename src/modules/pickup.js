@@ -67,7 +67,7 @@ import { drawBayVentPull } from "./vent-pull.js";
 import { storyHeart } from "./mops-hearts.js";
 import { FLY_SECONDS, starCountAt } from "./party-dance-stars.js";
 import { plus } from "./party-dance-art.js";
-import { pictureThingBox } from "./drawn-bounds.js";
+import { pictureThingBox, drawnBoxKept } from "./drawn-bounds.js";
 import { pkHomePicture, drawFloorPatch, drawPkCrate, drawBucket, drawPuddle, drawSnackBag, drawNewRobotBits, drawScanLine, drawArchLight, drawPaleSquare, drawWallPatch, drawFoldedNote, drawBoxCloseup, drawDressCloseup, drawCostumePiece, drawBrochureCorner, COSTUME_PIECES, DRESS, costumeSpotAt, drawCrayonCloseup, drawTagBox, drawShipAway, drawPhotoCorner, drawTapeScreen, drawHold, drawBiteCloseup, drawLidView } from "./pickup-art.js";
 import { OFFICE_PANELS } from "./escape-office-art.js";
 import { drawPassengerCase, drawMailboxEyes, drawSnippedBeard, drawGoatBeard, drawCrew } from "./pickup-people-art.js";
@@ -2299,6 +2299,34 @@ export function createPickup(bridge) {
     },
     alarmKey() {
       return live() || null;
+    },
+    /**
+     * (fixer 2 (b), 2026-11-28) In the vent room Squatch and Mops are drawn big (sqScale / moScale "duct"), so the older
+     * program's head boxes miss them (Mops's bubbles sat on his horns): their heads from what is really drawn, the top of
+     * the drawing (Mops's head and horns on the side he faces). Null elsewhere (bridge.js bubbleHead).
+     */
+    speakerBox(who) {
+      const l = live(),
+        e = E();
+      if (!l || e.room() !== "duct" || (who !== "sq" && who !== "mops")) return null;
+      if (who === "mops" && e.get("moPose") === "hidden") return null;
+      if (who === "sq" && e.get("sqPose") !== "stand") return null;
+      const p = e.pos(who),
+        f = p.f || (who === "sq" ? 1 : -1),
+        k = who === "sq" ? sqScale("duct") : moScale("duct"),
+        c = !!e.get("costumeOn"),
+        key = ["pk-head", who, Math.round(p.x), Math.round(p.y), f, k.toFixed(2), c, !!l.snipped].join(" "),
+        draw = (ctx) => (who === "sq" ? e.drawSquatch(ctx, p.x, p.y, k, { f, jacket: c, goatBeard: c, horns: c }) : e.drawMopsOn(ctx, p.x, p.y, k, { f, noBeard: !!l.snipped })),
+        b = drawnBoxKept(key, draw, { x0: p.x - 300, y0: Math.max(0, p.y - 400), x1: p.x + 300, y1: p.y + 10 });
+      if (!b) return null;
+      const h = (b.y1 - b.y0) * (who === "sq" ? 0.42 : 0.5);
+      if (who === "sq") return { x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y0 + h };
+      const w = (b.x1 - b.x0) * 0.6;
+      return f < 0 ? { x0: b.x0, y0: b.y0, x1: b.x0 + w, y1: b.y0 + h } : { x0: b.x1 - w, y0: b.y0, x1: b.x1, y1: b.y0 + h };
+    },
+    /** What its bubbles keep clear of (bridge.js bubbleThingsNow): in the vent room, the HAVE YOU SEEN? flyers. */
+    bubbleThings() {
+      return live() && E().room() === "duct" ? PK_VENT.flyers : [];
     },
     /** Where a speaker's bubble points, in the rooms and close-ups pickup day draws (bridge.js speakerAt). */
     speakerAt(who) {
