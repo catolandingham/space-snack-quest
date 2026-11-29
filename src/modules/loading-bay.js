@@ -1434,7 +1434,7 @@ export function createLoadingBay(bridge) {
         a = c.y < BAY.rampFoot.y ? Math.max(0, (c.y - BAY.shipDoor.y) / (BAY.rampFoot.y - BAY.shipDoor.y)) : 1;
       list.push({ y: c.y, f: () => (ctx.save(), (ctx.globalAlpha = a), drawBayCrate(ctx, c.x, c.y, 46), drawTag(ctx, c.x + 20, c.y - 20, bayWords("crate-empty")), ctx.restore()) });
     }
-    b.hatOnFloor && list.push({ y: BAY.arch.foot + 14, f: () => drawFuzzyHat(ctx, BAY.rampFoot.x - 40, BAY.arch.foot + 14, 1.7) }); // (big enough to read as a hat on a phone)
+    b.hatOnFloor && list.push({ y: BAY.arch.foot + 14, f: () => drawFuzzyHat(ctx, BAY.rampFoot.x - 40, BAY.arch.foot + 14, 1.3) }); // (big enough to read as a hat on a phone)
     if (e.get("moPose") !== "hidden")
       list.push({
         y: m.y,
@@ -1524,7 +1524,7 @@ export function createLoadingBay(bridge) {
           drawAlienWorker(ctx, who, w.x, w.y, px, { f: w.f, walk: moving ? t * 9 : 0 });
           w.tool && drawTool(ctx, w.tool, w.x + 14, w.y - 22, false, 1);
           // (round 7, r5 1:59: big enough to see on a phone) Lou's hat on top of his round head, between his antennae
-          w.hat && drawFuzzyHat(ctx, w.x, w.y - alienWorkerHeadTop(who, px) + 3, 1.6);
+          w.hat && drawFuzzyHat(ctx, w.x, w.y - alienWorkerHeadTop(who, px) + 3, 1.25);
           ctx.restore();
         },
       });

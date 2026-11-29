@@ -138,7 +138,7 @@ pkLine("chip-sneak-home", "chip", "Squatch: walk home with Mops", "removed", "Br
     pkLine("button-snip", "button", "SNIP · beard", "removed", "Brian 2026-11-28, round 9 fix 79: \"I don't love the beard clipping cutaway\" (the snip plays in the room, no close-up, no button)"),
     pkLine("switch-dress", "switch", "The beard is cut. Squatch dresses up.", "removed", "Brian 2026-11-28, round 9 fix 79: \"I don't love the beard clipping cutaway\" (the snip plays in the room, no close-up, no button)"),
     pkLine("mops-take-beard", "mops", "Take it. You need it more.", "approved", "Brian 2026-11-28, round 9 fix 79: \"I like the you take it line\""),
-    pkLine("mops-wardrobe", "mops", "The spare jacket. The beard. And the horns.", "in-game", "src/game/14-ch1-day2.js ch1CostumeReady (KEEP)"),
+    pkLine("mops-wardrobe", "mops", "The spare jacket. The beard. And the boomerangs.", "approved", "Brian 2026-11-29: \"I'm good with the line fix to say spare jacket, beards, and the boomerangs.\" (was \"The spare jacket. The beard. And the horns.\", src/game/14-ch1-day2.js ch1CostumeReady)"),
     pkPend("sq-your-beard", "sq", "Your beard? That's your mop!", 56, "NEW"),
     pkPend("mops-grows", "mops", "It grows back.", 56, "NEW"),
     pkLine("chip-jacket", "chip", "Squatch: put on the spare jacket", "in-game", "src/game/12-ch1-redesign.js chips Q8 (KEEP: the goal line if stuck)"),

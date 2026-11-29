@@ -308,7 +308,7 @@ Words the game already had, and the one you already approved, are not in this li
 | 36 | Mops, running out | Hurry, hurry, pink slip, got it! | |
 | 37 | Squatch | Get it before he sees it. | |
 | 62 | Squatch, in the hall, at the manager's computer | The code from the slip. His computer. | The office code. That's his computer. |
-| 38 | Mops, at the wardrobe | The spare jacket. The beard. And the horns. | Wear the spare. I'll keep mine. |
+| 38 | Mops, at the wardrobe | The spare jacket. The beard. And the boomerangs. (Brian 2026-11-29: "I'm good with the line fix to say spare jacket, beards, and the boomerangs.") | Wear the spare. I'll keep mine. |
 | 39 | (not used) | The manager does not say "Mops, it's a mistake!" at the ship. He is not there when they leave. | |
 | 40 | A card | Later that evening... | |
 | 41 | Isfred Bar Neshuman, in his office, fifth line. NEEDS BRIAN | I never ordered a replacement! Get me the security tapes. | |

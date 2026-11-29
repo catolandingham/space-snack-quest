@@ -675,7 +675,7 @@ const must = [
   `${FAMILY.FADED} SOUNDS GROSS.`,
   "They open every crate now.",
   "Take it. You need it more.",
-  "The spare jacket. The beard. And the horns.",
+  "The spare jacket. The beard. And the boomerangs.",
   "More bleat. Less roar.",
   "...PROBABLY.",
   "Send in Mops for his Employee of the Month photo.",

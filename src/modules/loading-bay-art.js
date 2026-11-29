@@ -517,12 +517,14 @@ export function drawTool(ctx, kind, x, y, flip = false, k = 1) {
   ctx.restore();
 }
 /**
- * Lou's hat: a brown furry trapper hat with ear flaps (Brian 2026-11-29: the white fuzzy band read like the robot
- * underneath him; he picked a brown furry trapper hat with ear flaps that still reads as fur, so the arch's "FUR. STOP."
- * and Lou's "It's a HAT." work). Brown, clearly not white, with short dark and light fur strands on the crown, the
- * brim and the flaps. On his head at (x, y) (the top of the head, the crown's base) or on the floor.
+ * Lou's hat: a classic trapper hat (Brian 2026-11-29, from his two reference photos: "This is what the hat on the
+ * janitor should look like"): dark brown-black shaggy fur, a short fur brim up at the front, the crown sitting a little
+ * high, and two long ear flaps hanging down loose past his jaw, each with a thin dark strap dangling from its bottom with
+ * three small silver snaps. Still plainly fur, so the arch's "FUR. STOP." and Lou's "It's a HAT." work. On his head at
+ * (x, y) (the top of the head) or on the floor; `k` its size. No person is copied, only the hat's style.
+ * `flapBottom` and `strapEnd` are how far below (x, y) the flaps and the straps hang, in the hat's own units.
  */
-export const FUZZY_HAT = Object.freeze({ fur: "#7b4b2a", furLight: "#a8764b", furDark: "#4f2d17", strands: 22 });
+export const FUZZY_HAT = Object.freeze({ fur: "#2b1d15", furLight: "#4d3626", furDark: "#150d09", strap: "#1b1410", snap: "#c9ced8", strands: 40, flapBottom: 25, strapEnd: 32, snaps: 3 });
 export function drawFuzzyHat(ctx, x, y, k = 1) {
   const H = FUZZY_HAT;
   ctx.save();
@@ -530,46 +532,74 @@ export function drawFuzzyHat(ctx, x, y, k = 1) {
   ctx.scale(k, k);
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
-  // the two ear flaps, hanging down beside his head
+  ctx.strokeStyle = BAY_INK;
+  const strands = [];
+  // the two long ear flaps, hanging down loose beside his face, shaggy at the bottom
   for (const s of [-1, 1]) {
     ctx.beginPath();
-    ctx.moveTo(s * 9, -1);
-    ctx.lineTo(s * 14, 2);
-    ctx.quadraticCurveTo(s * 16.5, 12, s * 12.5, 15);
-    ctx.quadraticCurveTo(s * 9.5, 16.5, s * 8, 12);
+    ctx.moveTo(s * 11, -1);
+    ctx.lineTo(s * 19.5, 1);
+    ctx.lineTo(s * 20, 10);
+    ctx.lineTo(s * 18.6, 16);
+    ctx.lineTo(s * 19.6, 19);
+    ctx.lineTo(s * 17.4, 18.6);
+    ctx.lineTo(s * 17, H.flapBottom);
+    ctx.lineTo(s * 15.2, 21.5);
+    ctx.lineTo(s * 13.8, 23.6);
+    ctx.lineTo(s * 13.2, 18);
+    ctx.lineTo(s * 12.2, 11);
     ctx.closePath();
     ctx.fillStyle = H.fur;
     ctx.fill();
-    ctx.strokeStyle = BAY_INK;
     ctx.lineWidth = 1.2;
     ctx.stroke();
+    for (let j = 0; j < 7; j++) strands.push([s * (14 + (j % 3) * 1.9), 2 + j * 3, s * (15 + (j % 3) * 2), 4.6 + j * 3]);
+    // the strap: a thin dark line dangling from the flap's bottom, with small silver snaps on it
+    ctx.beginPath();
+    ctx.moveTo(s * 16.4, H.flapBottom - 1);
+    ctx.lineTo(s * 16.8, H.strapEnd);
+    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = H.strap;
+    ctx.stroke();
+    ctx.strokeStyle = BAY_INK;
+    for (let i = 0; i < H.snaps; i++) {
+      ctx.beginPath();
+      ctx.arc(s * (16.5 + i * 0.12), H.flapBottom + 2 + i * 2.6, 1.2, 0, Math.PI * 2);
+      ctx.fillStyle = H.snap;
+      ctx.fill();
+      ctx.lineWidth = 0.5;
+      ctx.stroke();
+    }
   }
-  // the crown
+  // the crown, sitting a little high
   ctx.beginPath();
-  ctx.ellipse(0, 0, 11.5, 8, 0, Math.PI, 0);
+  ctx.ellipse(0, -1, 16, 11, 0, Math.PI, 0);
   ctx.closePath();
   ctx.fillStyle = H.fur;
   ctx.fill();
+  ctx.lineWidth = 1.2;
   ctx.stroke();
-  // the furry brim: a row of fur tufts
+  // the short fur brim up at the front: a band of shaggy tufts
   ctx.fillStyle = H.furLight;
-  for (let i = -11; i <= 11; i += 3.7) {
+  ctx.beginPath();
+  ctx.rect(-16, -3, 32, 4.2);
+  ctx.fill();
+  for (let i = -15; i <= 15; i += 3) {
     ctx.beginPath();
-    ctx.arc(i, 0.5, 2.9, 0, Math.PI * 2);
+    ctx.arc(i, 1.4, 2.5, 0, Math.PI);
+    ctx.fillStyle = H.furLight;
     ctx.fill();
+    ctx.lineWidth = 0.9;
     ctx.stroke();
   }
-  ctx.beginPath();
-  ctx.rect(-11, -2.6, 22, 3.6);
-  ctx.fill();
-  // fur strands: short flicks on the crown, along the brim and down the flaps
-  const strands = [];
-  for (let i = 0; i < 9; i++) {
-    const a = Math.PI * (1.06 + (i / 8) * 0.88);
-    strands.push([Math.cos(a) * 8.5, Math.sin(a) * 5.5 - 0.5, Math.cos(a) * 12.2, Math.sin(a) * 8.6 - 0.5]);
+  // fur strands: flicks over the crown and along the brim, raggedly
+  for (let i = 0; i < 14; i++) {
+    const a = Math.PI * (1.05 + (i / 13) * 0.9),
+      r0 = 11 + (i % 3) * 1.2;
+    strands.push([Math.cos(a) * r0, -1 + Math.sin(a) * (r0 * 0.85), Math.cos(a) * (r0 + 4.5), -1 + Math.sin(a) * ((r0 + 4.5) * 0.85)]);
   }
-  for (const s of [-1, 1]) for (let j = 0; j < 4; j++) strands.push([s * (10 + (j % 2) * 3), 4 + j * 3, s * (12.8 + (j % 2) * 3), 5 + j * 3.2]);
-  for (let i = -9; i <= 9; i += 4.5) strands.push([i, -2, i + 1, -3.9]);
+  for (let i = -14; i <= 14; i += 3) strands.push([i, -2.5, i + (i % 2 ? 1.4 : -1.4), -5.2]);
+  for (let i = -13; i <= 13; i += 5) strands.push([i, 2, i + 0.8, 5]);
   ctx.lineWidth = 0.7;
   ctx.strokeStyle = H.furDark;
   ctx.beginPath();

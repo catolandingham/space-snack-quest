@@ -150,18 +150,25 @@ errors.push(...sneak.errors, ...free.errors);
 // him." He picked a brown furry trapper hat with ear flaps: furry (the arch's "FUR. STOP." joke), clearly not white.
 {
   const { drawFuzzyHat, FUZZY_HAT } = await import(M("loading-bay-art.js"));
-  const log = { fills: [], strokes: [], lines: 0 };
+  const log = { fills: [], strokes: [], lines: 0, arcs: 0 };
   const st = { fillStyle: "#000", strokeStyle: "#000", lineWidth: 1 };
   const ctx = new Proxy(st, {
-    get: (o, k) => (k in o ? o[k] : k === "fill" ? () => log.fills.push(String(o.fillStyle).toLowerCase()) : k === "stroke" ? () => log.strokes.push({ c: String(o.strokeStyle).toLowerCase(), w: o.lineWidth }) : k === "lineTo" ? () => log.lines++ : () => {}),
+    get: (o, k) => (k in o ? o[k] : k === "fill" ? () => log.fills.push(String(o.fillStyle).toLowerCase()) : k === "stroke" ? () => log.strokes.push({ c: String(o.strokeStyle).toLowerCase(), w: o.lineWidth }) : k === "lineTo" ? () => log.lines++ : k === "arc" ? () => log.arcs++ : () => {}),
     set: (o, k, v) => ((o[k] = v), true),
   });
-  drawFuzzyHat(ctx, 0, 0, 1.6);
+  drawFuzzyHat(ctx, 0, 0, 1.25);
   const lum = (h) => (parseInt(h.slice(1, 3), 16) * 0.3 + parseInt(h.slice(3, 5), 16) * 0.59 + parseInt(h.slice(5, 7), 16) * 0.11) / 255;
-  const hats = log.fills.filter((c) => /^#[0-9a-f]{6}$/.test(c));
-  g.check("Lou's hat is brown fur, not white: every colour it fills is dark or mid brown (none over 0.6 brightness, none white or cream)", hats.length >= 6 && hats.every((c) => lum(c) < 0.6 && parseInt(c.slice(1, 3), 16) > parseInt(c.slice(5, 7), 16)) && !log.fills.includes("#f3e6d0") && !log.fills.includes("#ffffff"), [...new Set(log.fills)]);
+  const furs = log.fills.filter((c) => /^#[0-9a-f]{6}$/.test(c) && c !== FUZZY_HAT.snap);
+  g.check("Lou's hat is dark brown-black fur, not white: every fur colour is dark (brightness under 0.3, brown not grey); only the strap snaps are silver", furs.length >= 6 && furs.every((c) => lum(c) < 0.3 && parseInt(c.slice(1, 3), 16) >= parseInt(c.slice(5, 7), 16)) && !log.fills.includes("#ffffff") && !log.fills.includes("#f3e6d0"), [...new Set(log.fills)]);
   const thin = log.strokes.filter((x) => x.w <= 0.8).length;
-  g.check("Lou's hat has fur strands (at least 8 thin strand strokes) and two ear flaps, so it still reads as fur", thin >= 2 && log.lines >= 14 && FUZZY_HAT.strands >= 20, { thin, lines: log.lines, strands: FUZZY_HAT.strands });
+  g.check("Lou's hat has fur strands (40 or more flicks, thin strand strokes) and shaggy flap edges, so it still reads as fur", thin >= 2 && log.lines >= 40 && FUZZY_HAT.strands >= 40, { thin, lines: log.lines, strands: FUZZY_HAT.strands });
+  // the trapper hat's ear flaps hang loose below his eye line (and past his jaw), each with a dangling strap and snaps
+  const { adultPxFor } = await import(M("room-sizes.js"));
+  const kHead = (adultPxFor("hangar") * W.lou.tall) / 100,
+    eyeLine = (W.lou.head.ry - 3) * kHead, // px below the head top (his eyes sit 3 units above his middle)
+    jaw = 2 * W.lou.head.ry * kHead,
+    flapPx = FUZZY_HAT.flapBottom * 1.25 + 3;
+  g.check("Lou's ear flaps hang loose below his eye line and past his jaw, with a strap and snaps on each (two straps, three snaps each)", flapPx > eyeLine + 6 && flapPx >= jaw - 3 && FUZZY_HAT.strapEnd > FUZZY_HAT.flapBottom && FUZZY_HAT.snaps === 3 && log.arcs >= 6, { flapPx, eyeLine, jaw, arcs: log.arcs });
 }
 // Brian 2026-11-29: the three robots stood right behind Dot, Bob and Lou, a robot's wheels on each head and an arm hooked
 // beside Dot's. At "Dot. Bob. Lou." no robot's drawn box (its wheels to its antenna light, its arm out to the side)
