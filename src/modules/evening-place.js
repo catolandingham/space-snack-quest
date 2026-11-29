@@ -277,8 +277,8 @@ export const BAY_FURNITURE = Object.freeze([
  */
 export const BAY_EXTRA = Object.freeze([Object.freeze({ x0: 683, x1: 930, y0: 352, y1: 376 })]);
 /**
- * The bay's floor vent (the locked night picture paints its swirl: it is on), and the big wall vent (its swirl shows
- * while it sucks). The floor vent's rule is the party hall's (party-vent.js VENT): too close, fur lifts off him and
+ * The bay's floor vent (the locked night picture paints its swirl: it is on), and the big wall vent (no swirl drawn:
+ * Brian 2026-11-28, "The big vent does not need to swirl."). The floor vent's rule is the party hall's (party-vent.js VENT): too close, fur lifts off him and
  * drifts in; staying, the fur goes in and the robot that watches sounds the alarm.
  */
 export const BAY_VENT = Object.freeze({ floor: Object.freeze({ x: 165, y: 540 }), wall: Object.freeze({ x: 851, y: 220 }) });

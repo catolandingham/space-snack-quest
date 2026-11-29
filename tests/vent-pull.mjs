@@ -2,7 +2,7 @@
  * The vents suck in air, and the vent sucks at his costume (Brian, 2026-11-28: "it appears the vents were never turned
  * on to suck in air like we discussed"; "the vent doesn't suck at the clothes either").
  *   - Every vent that is on draws its pull (vent-pull.js): the party hall's floor vent; the loading bay's floor vent
- *     and big wall vent by day (Day 2), at night (night one), on escape night and on pickup day.
+ *     by day (Day 2), at night (night one), on escape night and on pickup day; the big wall vent draws no swirl (Brian 2026-11-28).
  *   - In costume at the hall's floor vent, even in his first minute: the next piece tugs toward the grille within a
  *     second (the warning), and staying, it is sucked in after VENT.stay.
  * Run: node tests/vent-pull.mjs
@@ -29,7 +29,7 @@ async function bayCheck(label, beat, after) {
   const before = await runDraw(page, 0);
   const r = await runDraw(page, 0.5);
   const grew = (id) => ((r.pull[id] && r.pull[id].n) || 0) > ((before.pull[id] && before.pull[id].n) || 0);
-  g.check(`${label}: in the loading bay both vents' pull is drawn (floor vent and big wall vent)`, r.room === "hangar" && grew("bayFloor") && grew("bayWall"), [r.room, r.pull]);
+  g.check(`${label}: in the loading bay the floor vent's pull is drawn, and the big wall vent has no swirl (Brian 2026-11-28: "The big vent does not need to swirl.")`, r.room === "hangar" && grew("bayFloor") && !grew("bayWall"), [r.room, r.pull]);
   g.check(`no page errors (${label})`, errors.length === 0, errors.slice(0, 3));
   await page.close();
 }

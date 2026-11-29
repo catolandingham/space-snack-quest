@@ -1694,7 +1694,7 @@ export function createPickup(bridge) {
       p = l.place === "gone" ? pics.gone : pics.pickup;
     // (the bay's one security camera, upper right by the speaker box: bay-camera.js, the same layer as Day 2 and the escape)
     p && p.complete && p.naturalWidth ? ctx.drawImage(withCameraLayer(l.place === "gone" ? "delivery-noship" : "delivery-pickup", p), 0, 0, 960, 640) : ((ctx.fillStyle = "#8a8fa0"), ctx.fillRect(0, 0, 960, 640));
-    drawBayVentPull(ctx, t); // both bay vents are on and pull air in (Brian 2026-11-28: "the vents were never turned on to suck in air"; vent-pull.js)
+    drawBayVentPull(ctx, t); // the floor vent pulls air in; the big wall vent shows no swirl (Brian 2026-11-28; vent-pull.js)
     const out = { room: "hangar", camera: BAY_CAMERA.game };
     drawArchLight(ctx, PK_BAY.arch, l.light, t);
     out.light = l.light;

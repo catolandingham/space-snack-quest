@@ -2400,10 +2400,10 @@ export function createEvening(bridge) {
     if (bayPic && bayPic.complete && bayPic.naturalWidth) ctx.drawImage(withCameraLayer("delivery-night", bayPic), 0, 0, 960, 640); // (with the security camera, round 7, q: 123)
     else ((ctx.fillStyle = "#7f8597"), ctx.fillRect(0, 0, 960, 640));
     noteNightPicture("hangar");
-    // both vents pull, the big wall vent too (Brian 2026-11-28: "the vents were never turned on to suck in air"; the
-    // round 7 "no swirl on the big wall vent" was not his answer to q 125, which is about fur and paper)
+    // the floor vent's pull (Brian 2026-11-28: "the vents were never turned on to suck in air"); the big wall vent has
+    // no swirl (Brian 2026-11-28: "The big vent does not need to swirl.")
     drawBayVentPull(ctx, t);
-    bayDrew = { swirl: true, awake: !!s.awake };
+    bayDrew = { floorSwirl: true, wallSwirl: false, awake: !!s.awake }; // (the big wall vent draws no swirl, Brian 2026-11-28)
     const a = s.alarm;
     a && a.phase !== "shout" && a.phase !== "run" && a.phase !== "calm" && drawAlarmFlash(ctx, EV_BAY.alarm, t);
     // (fix 39: the nearness rule here too, and no ordinary person's cone while he is hidden or rolled up)
