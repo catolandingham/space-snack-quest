@@ -3,7 +3,8 @@
  * walks another builder has (nighthall, nightway, backway).
  *   1. The midnight snacker, main hall, the walk home (backhall): a thunk, then his cone sweeps. Held in the cone, the
  *      one capture rule starts, him its witness. Far from him, the cone is not drawn. The straight walk home stays
- *      outside the cone.
+ *      outside the cone. He stands at the bar counter on free floor, nobody walks through him, and there is no vending
+ *      machine (Brian 2026-11-29: "Having vending machine appear out of nowhere doesn't make sense").
  *   2. The pizza bot, the escape night's walk from home to the bay (sneak), in the hallway: he leans out, and his cone
  *      pops out on that side. Held in it, the escape's capture rule starts. Far from him, the cone is not drawn. The
  *      straight walk through the hallway stays outside the cone.
@@ -14,7 +15,10 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { startGame, root } from "./game-page.mjs";
 
-const { SNACKER } = await import(pathToFileURL(join(root, "src", "modules", "snacker.js")).href);
+const SNACKER_MOD = await import(pathToFileURL(join(root, "src", "modules", "snacker.js")).href);
+const { SNACKER } = SNACKER_MOD;
+const { HALL_COUNTER } = await import(pathToFileURL(join(root, "src", "modules", "party-hall.js")).href);
+const { LUNCH_SOLIDS } = await import(pathToFileURL(join(root, "src", "modules", "lunch-sneak-place.js")).href);
 const { PIZZA } = await import(pathToFileURL(join(root, "src", "modules", "pizza-bot.js")).href);
 const g = await startGame({ port: 9814, name: "night-obstacles" });
 const { page, errors } = await g.open("?beat=evening:142", { width: 1100, height: 800 });
@@ -32,8 +36,9 @@ const snFar = await page.evaluate((SW) => {
   B.jump("backhall");
   for (let i = 0; i < 20; i++) ss.tick(0.05);
   const out = { farShows: 0, farFrames: 0, pathSeen: 0, pathFrames: 0 };
-  // far from him and from both doorways (the hallway door is 905,320)
-  const park = () => ((n.sq.x = 720), (n.sq.y = 540), (n.sqPose = "stand"), (n.ch1Evening.pose = "stand"));
+  // far from him and from both doorways (the hallway door is 905,320): the floor left of the middle plant (since he
+  // stands at the bar counter, 720,540 is in his sweep)
+  const park = () => ((n.sq.x = 300), (n.sq.y = 430), (n.sqPose = "stand"), (n.ch1Evening.pose = "stand"));
   const show = () => ((B.debug().drew || {}).cones || []).filter((c) => c.id === SW.id && c.show > 0).length;
   park();
   for (let i = 0; i < 120; i++) {
@@ -63,15 +68,18 @@ const snFar = await page.evaluate((SW) => {
   out.thunk = ((B.debug().sounds || {}).hide || 0) - before;
   // held in the sweep, one frame: the cone is drawn (the picture is taken of this frame)
   p.t = SW.quiet + SW.warn + SW.sweep * 0.5;
+  // a spot in the middle of the sweep, on the floor (his cone points down toward the counter's front end)
   const a = (SW.a0 + SW.a1) / 2,
-    pt = { x: SW.x + Math.cos(a) * 130, y: SW.y - 28 + Math.sin(a) * 130 };
+    pt = { x: SW.x + Math.cos(a) * 60, y: SW.y - 28 + Math.sin(a) * 60 };
   n.sq.x = pt.x;
-  n.sq.y = pt.y + 36;
+  n.sq.y = pt.y + 6;
   n.sqPose = "stand";
   n.ch1Evening.pose = "stand";
   ss.drawFrame();
   out.drawnNear = show() > 0;
   out.snacker = (B.debug().drew || {}).snacker || null;
+  // what feet cannot walk through in the hall now: his own feet are in it (nobody walks through him)
+  out.solidAtHim = (B.solids ? B.solids() : []).some((b) => b.person && SW.x > b.x0 && SW.x < b.x1 && SW.y > b.y0 && SW.y < b.y1);
   out.step = n.ch1Evening.step;
   out.room = n.room;
   return out;
@@ -82,8 +90,8 @@ const snAlarm = await page.evaluate((SW) => {
     n = ss.op,
     B = window.SSQ.beat("ch1-evening"),
     a = (SW.a0 + SW.a1) / 2,
-    pt = { x: SW.x + Math.cos(a) * 130, y: SW.y - 28 + Math.sin(a) * 130 };
-  const hold = () => ((n.sq.x = pt.x), (n.sq.y = pt.y + 36), (n.sqPose = "stand"), (n.ch1Evening.pose = "stand"));
+    pt = { x: SW.x + Math.cos(a) * 60, y: SW.y - 28 + Math.sin(a) * 60 };
+  const hold = () => ((n.sq.x = pt.x), (n.sq.y = pt.y + 6), (n.sqPose = "stand"), (n.ch1Evening.pose = "stand"));
   const p = n.ch1Evening.snacker;
   let seen = false;
   for (let i = 0; i < 40 && !n.ch1Evening.alarm; i++) {
@@ -194,6 +202,15 @@ g.check("snacker: the thunk plays as the warning", snFar.thunk >= 1, snFar);
 g.check("snacker: he is drawn", !!snFar.snacker, snFar.snacker);
 g.check("snacker: near him while the cone sweeps, it is drawn", snFar.drawnNear, snFar);
 g.check("snacker: held in his cone, the alarm starts, him its witness", !!snAlarm && snAlarm.by === SNACKER.id, snAlarm);
+// Brian 2026-11-29: no vending machine (it appeared out of nowhere and could be walked over); he stands at the bar
+// counter the hall already has, on free floor beside it, his feet clear of the counter, the stools and the wall
+const counter = HALL_COUNTER.find((b) => b.id === "counter"),
+  hisFeet = { x0: SNACKER.x - 25, x1: SNACKER.x + 25, y0: SNACKER.y - 14, y1: SNACKER.y + 8 },
+  overlapsFeet = (b) => hisFeet.x0 < b.x1 - 2 && hisFeet.x1 > b.x0 + 2 && hisFeet.y0 < b.y1 && hisFeet.y1 > b.y0;
+g.check("snacker: no vending machine (no machine in his table, nothing draws one)", !("machine" in SNACKER) && !("drawVending" in SNACKER_MOD));
+g.check("snacker: he stands at the bar counter, beside it (its left side, along its length)", SNACKER.x < counter.x0 && counter.x0 - SNACKER.x <= 30 && SNACKER.y > counter.y0 && SNACKER.y < counter.y1, { x: SNACKER.x, y: SNACKER.y, counter });
+g.check("snacker: his feet are on free floor (clear of the counter, the stools, the crates, the plants)", !LUNCH_SOLIDS.some(overlapsFeet), hisFeet);
+g.check("snacker: Squatch cannot walk through him", snFar.solidAtHim, snFar);
 g.check("snacker: he is Lou, the alien janitor (Brian 2026-11-29, H)", SNACKER.who === "lou" && !("guest" in SNACKER));
 g.check("snacker: caught by him, the lockup card says a worker saw Squatch", !!snAlarm && /^A worker saw Squatch/.test(snAlarm.card || ""), snAlarm);
 g.check("pizza bot: the escape night's hallway, on the walk to the bay", pzFar.step === "sneak" && pzFar.room === "passage", pzFar);

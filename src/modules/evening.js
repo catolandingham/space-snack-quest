@@ -40,7 +40,7 @@
  * last one he did (restart()).
  */
 import { SLEEPWALKER, newSleeper, sleeperTick, sleeperCone, sleeperAwake, drawSleeper } from "./sleepwalker.js";
-import { SNACKER, newSnacker, snackerTick, snackerCone, snackerPhase, drawSnacker, drawVending } from "./snacker.js";
+import { SNACKER, newSnacker, snackerTick, snackerCone, snackerPhase, drawSnacker } from "./snacker.js";
 import { NIGHT_DANCERS, newNightDancers, nightDancersTick, nightDancerCones, nightDancerSpot, drawNightPair } from "./night-dancers.js";
 import { NIGHT_JOGGER, newNightJogger, nightJoggerTick, nightJoggerCone, drawNightJogger } from "./night-jogger.js";
 import { NIGHT_VACUUM, newNightVacuum, nightVacuumTick, nightVacuumCone, drawNightVacuum } from "./night-vacuum.js";
@@ -2327,7 +2327,7 @@ export function createEvening(bridge) {
       if (!g.kid) guests.push({ id: g.id, x: p.x, y: p.y });
       else extra.push({ y: p.y, f: () => bridge.guests.drawId(ctx0, g.id, p.x, p.y, adult * EV_BAR.kidK, t) });
     }
-    // the midnight snacker, at the machine (once he has seen Squatch he is the alarm's witness and runs to it)
+    // the midnight snacker, at the bar counter (once he has seen Squatch he is the alarm's witness and runs to it)
     if (s.step === SNACKER.step && s.snacker) {
       const at = a && a.w.id === SNACKER.id ? a.w : { x: SNACKER.x, y: SNACKER.y };
       extra.push({
@@ -2443,9 +2443,8 @@ export function createEvening(bridge) {
       // under the people: Jupiter's storm in the big window and its red glow (38a), or the hall's night look (night one)
       floor: NIGHT_STEPS.includes(s.step)
         ? (ctx) => {
-            // the machine is a room prop: under the night tint. The near-only cones (the snacker's, the dancers') come
-            // after it from view.nearCones (party-draw.js), only when Squatch is near, under the people
-            s.step === SNACKER.step && drawVending(ctx);
+            // the night tint. The near-only cones (the snacker's, the dancers') come after it from view.nearCones
+            // (party-draw.js), only when Squatch is near, under the people
             drawNightTint(ctx, "hall", hallPic, 1);
           }
         : (ctx) => {
@@ -2990,10 +2989,8 @@ export function createEvening(bridge) {
         const q = (s.alarm && s.alarm.w.id === p.id ? s.alarm.w : s.people && s.people[p.id]) || p;
         out.push(feet(q.x, q.y));
       }
-      // the vending machine and the snacker, on the night walk through the hall
+      // the snacker at the bar counter, on the night walk through the hall
       if (s.step === SNACKER.step) {
-        const m = SNACKER.machine;
-        out.push({ x0: m.x, x1: m.x + m.w, y0: m.y + m.h - 26, y1: m.y + m.h + 6 });
         const at = s.alarm && s.alarm.w.id === SNACKER.id ? s.alarm.w : { x: SNACKER.x, y: SNACKER.y };
         out.push(feet(at.x, at.y));
       }

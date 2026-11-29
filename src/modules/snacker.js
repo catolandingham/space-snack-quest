@@ -1,30 +1,34 @@
 /**
  * The midnight snacker (fix 50, the second late-night obstacle). On the night walk through the main hall, on the way
- * to the bin (evening step backhall, the walk home through the main hall), a guest stands at a vending machine on the back wall, in the gap
- * between the wall speaker and the FUR alarm. A thunk is the warning; then his cone sweeps. No words. Seen, the one capture rule (the same path as the sleepwalker). His cone
- * is drawn only when Squatch is near. He is drawn at the hall's adult-guest height, so he stands taller than
- * Squatch. The straight door-to-door walk stays outside the sweep; the floor just off that line does not.
+ * to the bin (evening step backhall, the walk home through the main hall), a worker stands at the snack bar's counter,
+ * by its front end, sneaking a snack from it. A thunk is the warning; then his cone sweeps. No words. Seen, the
+ * one capture rule (the same path as the sleepwalker). His cone is drawn only when Squatch is near. He is drawn at the
+ * hall's adult-guest height, so he stands taller than Squatch. The straight door-to-door walk stays outside the sweep;
+ * the floor just off that line (between it, the counter's front end and the bottom wall) does not.
  * Brian 2026-11-28: "people out late night for a snack ... more cones that they always have to hide from."
  * He is Lou, the round orange janitor (alien-workers.js), not a guest: Brian 2026-11-29 picked H from the sheet of looks
  * ("it's H, go with H"; the teal guest was the night jogger's too). Lou was replaced that afternoon, so he is the replaced
  * janitor sneaking a snack. Caught, the card says "A worker" (loading-bay-lines.js lockup-worker).
+ * Brian 2026-11-29 (phone shot of the walk home): "Having vending machine appear out of nowhere doesn't make sense -
+ * also, we can walk over it ... Maybe move it to counter of bar?" So there is no vending machine any more (it was drawn
+ * only on this step): he stands at the bar counter the hall already has, and nothing new is drawn.
  */
-import { LOCKED_LOOK, lookRound, lookFill } from "./locked-look.js";
 import { drawAlienWorker } from "./alien-workers.js";
 
-/** The numbers (one table): where he stands, his clock, the sweep, and the machine. */
+/** The numbers (one table): where he stands, his clock, and the sweep. */
 export const SNACKER = Object.freeze({
   id: "snacker",
   step: "backhall",
   who: "lou", // the alien janitor (alien-workers.js), drawn at the hall's adult-guest height
-  x: 724, // his feet, just left of the machine, in the gap (speaker ends near 700, the alarm starts at 876)
-  y: 352,
+  // his feet: at the bar counter's left side (party-hall.js HALL_COUNTER, from x 806), by its front end (548) and the
+  // snacks on it, below its lower stool (room-model.js stool-low, drawn down to 472, so it still shows over his head)
+  x: 780,
+  y: 550,
   quiet: 2.8, // seconds with no cone
   warn: 0.7, // after the thunk, before the cone
   sweep: 1.6, // the cone sweeps from a0 to a1
-  a0: 3.05, // along the back wall, to his left
-  a1: 3.85, // left and a little up (the straight walk to the hallway door stays outside this)
-  machine: Object.freeze({ x: 756, y: 218, w: 60, h: 132 }), // the cabinet against the back wall, top-left and size
+  a0: 1.8, // down along the counter's front end, toward the bottom wall
+  a1: 2.4, // down and to his left, along the bottom wall (the straight walk to the home door stays outside this, about 36 px clear)
 });
 
 const CYCLE = SNACKER.quiet + SNACKER.warn + SNACKER.sweep;
@@ -64,30 +68,7 @@ export function snackerCone(p, coneFrom, size) {
   return snackerPhase(p) === "sweep" ? { ...coneFrom(SNACKER.id, SNACKER.x, SNACKER.y, snackerAngle(p), size), nearOnly: true } : null;
 }
 
-/** The vending machine: a tall cabinet, a dark window, four snack squares, a slot. No words. */
-export function drawVending(ctx) {
-  const m = SNACKER.machine,
-    L = LOCKED_LOOK;
-  ctx.save();
-  lookRound(ctx, m.x, m.y, m.w, m.h, 5);
-  lookFill(ctx, L.deskTop, 2.5);
-  // the window
-  lookRound(ctx, m.x + 6, m.y + 10, m.w - 12, m.h * 0.55, 3);
-  lookFill(ctx, L.bezel, 2);
-  const snacks = [L.yellow, L.red, L.green, L.crate],
-    cw = (m.w - 20) / 2,
-    ch = (m.h * 0.55 - 16) / 2;
-  snacks.forEach((col, i) => {
-    lookRound(ctx, m.x + 10 + (i % 2) * cw, m.y + 16 + Math.floor(i / 2) * ch, cw - 4, ch - 4, 2);
-    lookFill(ctx, col, 1.5);
-  });
-  // the slot the snack falls into
-  lookRound(ctx, m.x + 8, m.y + m.h - 28, m.w - 16, 16, 2);
-  lookFill(ctx, L.ink, 0);
-  ctx.restore();
-}
-
-/** Which way he faces: toward his cone while it sweeps (to his left), else toward the machine (to his right). */
+/** Which way he faces: toward his cone while it sweeps (to his left), else toward the counter (to his right). */
 export function snackerFacing(p) {
   return snackerPhase(p) === "sweep" && Math.cos(snackerAngle(p)) < 0 ? -1 : 1;
 }
