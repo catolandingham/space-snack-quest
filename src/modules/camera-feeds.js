@@ -17,7 +17,7 @@
 import { OFFICE } from "./escape-place.js";
 import { drawNamedGlow } from "./named-glow.js";
 import { openFullScreen, closeFullScreen } from "./fullscreen.js";
-import { drawCloseX, fitDesign } from "./evening-art.js";
+import { drawCloseX } from "./evening-art.js";
 import { LOCKED_LOOK, lookRound, lookFill, lookShine } from "./locked-look.js";
 import { drawRobot } from "./loading-bay-art.js";
 import { ROBOT_SIZE } from "./loading-bay-place.js";
@@ -35,8 +35,6 @@ const OCTOPUS_PIC = Object.freeze({ w: 253, h: 583 });
 
 const guestArt = createGuestArt();
 let getEngine = () => null;
-/** The gallery's ✕ (evening.js GALLERY, design 400×700, bottom right). */
-const GALLERY_CLOSE = Object.freeze({ W: 400, H: 700, x: 352, y: 640, r: 36 });
 let onClosed = null;
 let onEscape = null;
 let finishing = false;
@@ -56,10 +54,31 @@ function watchingFeeds() {
   return !!(l && e.room() === "office" && l.step === "screened" && !l.cu);
 }
 
-/** Where the gallery's ✕ sits on a screen of `w` by `h` (screen pixels). */
+/**
+ * The four feeds, and the ✕ below them in the dark frame (the gallery's ✕ sits below the photo the same way).
+ * Screen pixels. The button's disc does not meet a feed.
+ */
+export function feedLayout(w, h) {
+  const m = Math.max(14, Math.round(Math.min(w, h) * 0.04));
+  const r = Math.max(28, Math.min(40, Math.min(w, h) * 0.05));
+  const band = r * 2 + m;
+  const house = { x: m, y: m, w: Math.max(40, w - m * 2), h: Math.max(40, h - m - band - m) };
+  const gap = Math.max(8, Math.round(Math.min(house.w, house.h) * 0.028));
+  const sw = (house.w - gap * 3) / 2;
+  const sh = (house.h - gap * 3) / 2;
+  const cells = [0, 1, 2, 3].map((i) => {
+    const col = i % 2,
+      row = (i / 2) | 0;
+    return { x: house.x + gap + col * (sw + gap), y: house.y + gap + row * (sh + gap), w: sw, h: sh };
+  });
+  // in the dark band under the housing, to the right, the way the gallery's ✕ sits below the photo
+  const close = { x: w - m - r, y: house.y + house.h + band * 0.5, r };
+  return { house, cells, close };
+}
+
+/** Where the ✕ sits on a screen of `w` by `h` (screen pixels). */
 export function feedCloseAt(w, h) {
-  const f = fitDesign(w, h, GALLERY_CLOSE.W, GALLERY_CLOSE.H);
-  return { x: f.x + GALLERY_CLOSE.x * f.k, y: f.y + GALLERY_CLOSE.y * f.k, r: GALLERY_CLOSE.r * f.k };
+  return feedLayout(w, h).close;
 }
 
 /**
@@ -126,23 +145,13 @@ export function feedRoomAt(i, t) {
 
 function paintSecurityWall(ctx, w, h, t) {
   const L = LOCKED_LOOK,
-    m = Math.round(Math.min(w, h) * 0.04),
-    gap = Math.max(8, Math.round(Math.min(w, h) * 0.02)),
-    ww = w - m * 2,
-    hh = h - m * 2;
+    lay = feedLayout(w, h),
+    house = lay.house;
   ctx.fillStyle = "#12151c";
   ctx.fillRect(0, 0, w, h);
-  lookRound(ctx, m, m, ww, hh, 10);
+  lookRound(ctx, house.x, house.y, house.w, house.h, 10);
   lookFill(ctx, L.desk, 3);
-  const sw = (ww - gap * 3) / 2,
-    sh = (hh - gap * 3) / 2;
-  for (let i = 0; i < 4; i++) {
-    const col = i % 2,
-      row = (i / 2) | 0,
-      x = m + gap + col * (sw + gap),
-      y = m + gap + row * (sh + gap);
-    drawOneFeed(ctx, { x, y, w: sw, h: sh }, feedRoomAt(i, t), t, i);
-  }
+  lay.cells.forEach((cell, i) => drawOneFeed(ctx, cell, feedRoomAt(i, t), t, i));
 }
 
 function drawOneFeed(ctx, cell, room, t, screen) {
@@ -391,50 +400,84 @@ function drawJoggerStandIn(ctx, h, t) {
   lookFill(ctx, "#f2c1b0", 1.5 * k);
 }
 
-/** A little round robot vacuum, stuck spinning under a table. */
+/** A flat robot vacuum from the side, on the floor under a table. It bumps a leg and turns back. */
 function drawFeedVacuum(ctx, b, t) {
   const L = LOCKED_LOOK;
-  feedRoom(ctx, b, 0.72);
-  const slab = b.h * 0.07,
-    top = b.y + b.h * 0.46,
+  feedRoom(ctx, b, 0.58);
+  const legW = Math.max(7, b.w * 0.055),
     left = b.x + b.w * 0.16,
     right = b.x + b.w * 0.84,
-    floor = b.y + b.h * 0.94,
-    leg = Math.max(5, b.w * 0.045),
-    nudge = Math.sin(t * 2.2) * b.w * 0.03,
-    r = Math.min(b.w, b.h) * 0.11,
-    cx = (left + right) / 2 + nudge,
-    cy = top + r * 0.35;
+    floor = b.y + b.h * 0.9,
+    bodyW = b.w * 0.3,
+    bodyH = b.h * 0.14,
+    span0 = left + legW + bodyW * 0.55,
+    span1 = right - legW - bodyW * 0.55,
+    period = 2.4,
+    u = (t % period) / period,
+    goingRight = u < 0.5,
+    trip = goingRight ? u * 2 : 2 - u * 2,
+    face = goingRight ? 1 : -1,
+    cx = span0 + (span1 - span0) * trip,
+    hit = trip < 0.07 || trip > 0.93,
+    under = floor - bodyH * 2.35;
+  drawSideVacuum(ctx, cx, floor, bodyW, bodyH * (hit ? 0.9 : 1), face);
   ctx.save();
-  ctx.translate(cx, cy);
-  ctx.rotate(t * 3.4);
-  ctx.beginPath();
-  ctx.arc(0, 0, r, 0, Math.PI * 2);
-  lookFill(ctx, "#f3f5f8", Math.max(1.2, r * 0.14));
-  ctx.beginPath();
-  ctx.arc(0, 0, r * 0.42, 0, Math.PI * 2);
-  lookFill(ctx, L.bezel, Math.max(1, r * 0.1));
-  ctx.fillStyle = "#8fdcff";
-  ctx.fillRect(r * 0.1, -r * 0.16, r * 0.58, r * 0.32);
-  ctx.restore();
-  // short arcs so a still reads as spinning
-  ctx.strokeStyle = "rgba(80,86,100,0.7)";
-  ctx.lineWidth = Math.max(1.4, r * 0.12);
+  ctx.strokeStyle = L.feedLine;
   ctx.lineCap = "round";
-  for (const a of [0.2, 2.2, 4.2]) {
+  ctx.lineWidth = Math.max(1.5, bodyH * 0.07);
+  const back = -face;
+  for (let i = 0; i < 3; i++) {
+    ctx.globalAlpha = hit ? 0.2 : 0.75 - i * 0.18;
+    const my = floor - bodyH * (0.28 + i * 0.22);
     ctx.beginPath();
-    ctx.arc(cx, cy + r * 0.15, r * 1.35, a + t * 3.4, a + t * 3.4 + 0.7);
+    ctx.moveTo(cx + back * bodyW * (0.52 + i * 0.08), my);
+    ctx.lineTo(cx + back * bodyW * (0.78 + i * 0.14), my);
     ctx.stroke();
   }
-  for (const lx of [left, right - leg]) {
-    ctx.fillStyle = L.desk;
-    ctx.fillRect(lx, top, leg, floor - top);
-    ctx.strokeStyle = L.ink;
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(lx, top, leg, floor - top);
+  if (hit) {
+    ctx.globalAlpha = 0.95;
+    const lx = trip < 0.5 ? left + legW : right - legW;
+    ctx.beginPath();
+    ctx.arc(lx, floor - bodyH * 0.45, bodyH * 0.42, face > 0 ? -1 : Math.PI + 0.2, face > 0 ? 0.7 : Math.PI + 1.6);
+    ctx.stroke();
   }
-  // the top goes on last, so the vacuum is stuck under it
-  feedBox(ctx, left - 8, top - slab, right - left + 16, slab, L.deskTop, 3, 1.8);
+  ctx.restore();
+  for (const lx of [left, right - legW]) {
+    ctx.fillStyle = L.desk;
+    ctx.fillRect(lx, under, legW, floor - under);
+    ctx.strokeStyle = L.ink;
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(lx, under, legW, floor - under);
+  }
+  feedBox(ctx, left - 8, under - b.h * 0.055, right - left + 16, b.h * 0.06, L.deskTop, 3, 1.8);
+}
+
+/** The vacuum's side: a low white disc, a grey bumper, a wheel, and a small blue lamp. Not a top-down eye. */
+function drawSideVacuum(ctx, x, floor, w, h, face) {
+  const L = LOCKED_LOOK;
+  ctx.save();
+  ctx.translate(x, floor);
+  ctx.beginPath();
+  ctx.ellipse(0, 1, w * 0.46, h * 0.14, 0, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(30,36,48,.22)";
+  ctx.fill();
+  lookRound(ctx, -w * 0.5, -h, w, h * 0.78, h * 0.28);
+  lookFill(ctx, "#f3f5f8", Math.max(1.5, h * 0.09));
+  lookRound(ctx, -w * 0.5, -h * 0.42, w, h * 0.28, h * 0.1);
+  lookFill(ctx, L.bezel, Math.max(1.2, h * 0.07));
+  ctx.beginPath();
+  ctx.arc(-face * w * 0.12, -h * 0.16, h * 0.2, 0, Math.PI * 2);
+  lookFill(ctx, "#59657d", Math.max(1.2, h * 0.06));
+  lookRound(ctx, -w * 0.16, -h * 1.18, w * 0.32, h * 0.28, h * 0.12);
+  lookFill(ctx, "#f3f5f8", Math.max(1.2, h * 0.07));
+  ctx.beginPath();
+  ctx.arc(face * w * 0.4, -h * 0.55, Math.max(2.2, h * 0.1), 0, Math.PI * 2);
+  ctx.fillStyle = "#8fdcff";
+  ctx.fill();
+  ctx.lineWidth = Math.max(1, h * 0.05);
+  ctx.strokeStyle = L.ink;
+  ctx.stroke();
+  ctx.restore();
 }
 
 /** Three zeds drifting up. The only letters on a feed: the snore, not a caption. */

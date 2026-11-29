@@ -11,13 +11,24 @@ import { pathToFileURL } from "node:url";
 const mod = (f) => pathToFileURL(join(root, "src", "modules", f)).href;
 const { OFFICE } = await import(mod("escape-place.js"));
 const { ESCAPE_LINES } = await import(mod("escape-lines.js"));
-const { FEED_LABEL, feedRoomAt, feedCloseAt } = await import(mod("camera-feeds.js"));
+const { FEED_LABEL, feedRoomAt, feedCloseAt, feedLayout } = await import(mod("camera-feeds.js"));
 const line = (id) => ESCAPE_LINES.find((l) => l.id === id).text;
 const g = await startGame({ port: 9813, name: "camera-feeds" });
 const { page, errors } = await g.open("?beat=escape:computer", { width: 1100, height: 800 });
 await page.evaluate(() => window.__ss.lockedReady);
 
 g.check("the first feed is the loading bay when the close-up opens", feedRoomAt(0, 0) === "bay" && feedRoomAt(0, 3.3) === "bay" && feedRoomAt(0, 3.5) !== "bay", { at0: feedRoomAt(0, 0), atHold: feedRoomAt(0, 3.5) });
+const discHits = (cell, c) => {
+  const x = Math.max(cell.x, Math.min(c.x, cell.x + cell.w)),
+    y = Math.max(cell.y, Math.min(c.y, cell.y + cell.h));
+  return Math.hypot(c.x - x, c.y - y) < c.r;
+};
+for (const [w, h] of [[1100, 800], [375, 812], [800, 600]]) {
+  const lay = feedLayout(w, h);
+  const hit = lay.cells.filter((cell) => discHits(cell, lay.close));
+  const below = lay.cells.every((cell) => lay.close.y - lay.close.r > cell.y + cell.h);
+  g.check(`the ✕ sits below the feeds at ${w}x${h}`, hit.length === 0 && below && lay.close.y + lay.close.r < h && lay.close.x + lay.close.r <= w, { hit: hit.length, close: lay.close, below });
+}
 
 const wall = OFFICE.screens.thing;
 const run = await page.evaluate(
