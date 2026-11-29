@@ -124,6 +124,7 @@ const st = () =>
       cur: c ? c.k : "",
       id: c ? c.id || "" : "",
       text: c && c.b ? c.b.text : c ? c.text || "" : "",
+      auto: !!(c && c.auto),
       ctrl: !!n.ctrl,
       room: n.room,
       x: n.sq.x,
@@ -250,14 +251,12 @@ const who = () =>
   await sleep(900);
   await walk(500, 270, (q) => q.cur === "bub");
   await walk(946, 330, (q) => q.step !== "hallway");
-  await act("cargo", 176, 350, "ROLL · ball");
+  // (round 9, fix 30: the cargo sneak and its ROLL · ball are cut; he hides in the plant)
   (await watch((s, b) => b.step === "sneak" && s.ctrl && s.cur !== "bub", 90000)) || (await fail("the sneak did not come"));
   await sleep(900);
-  await until(async () => ((q) => q.robots[1] && q.robots[1].dir > 0 && q.robots[1].x > 360)(await who()), 20000);
-  await walk(294, 384, (q) => q.act === "HIDE · plant");
-  await sleep(300);
-  await press();
-  await sleep(900);
+  await still("bay-sneak-hide-in-the-plant");
+  await walk(294, 384, (q) => q.act === "HIDE · plant" || q.step !== "sneak");
+  if ((await st()).act === "HIDE · plant") (await sleep(300), await press(), await sleep(900));
   await act("peek", null, null, "PEEK · form");
   await act("take", 250, 474, "TAKE · copies");
   await act("eat", 250, 474, "EAT · copies");
@@ -315,6 +314,9 @@ async function readStills(stop, names = {}, ms = 60000) {
     if (Date.now() > end) return null;
     if ((s.cur === "bub" || s.cur === "card") && names[s.text] && !done.has(s.text)) (done.add(s.text), await sleep(700), await still(names[s.text]));
     if (s.cur === "bub" || s.cur === "card") await readEv();
+    // (round 9, fix 36: behind the bar, ROLL · ball at once, before a robot's look lands; a catch restarts the hall sneak, and HIDE · bar goes again)
+    else if (s.ctrl && !s.cur && s.step === "rollup" && /^ROLL/.test(s.act)) (done.has("rollup") || (done.add("rollup"), await still("rollup-behind-the-bar")), await press(), await sleep(250));
+    else if (s.ctrl && !s.cur && s.step === "hallsneak" && /^HIDE/.test(s.act)) (await sleep(200), await press(), await sleep(300));
     else await sleep(120);
   }
 }
@@ -329,12 +331,12 @@ for (let i = 0; i < 6; i++) {
   await sleep(500);
   await still("37-photo-" + (s.view.i + 1));
   if (s.view.i === 3 && !s.view.lifted) {
-    await page.touchscreen.touchStart(s.view.lift.x, s.view.lift.y);
-    await sleep(1300);
+    // (round 9: one tap swings the frame up; it stays up)
+    await tap(s.view.lift.x, s.view.lift.y);
+    await until((q) => q.view && q.view.lifted, 4000);
+    await sleep(500);
     await still("37-the-frame-swings-up-the-crayon-drawing");
-    await sleep(900);
-    await page.touchscreen.touchEnd();
-    await sleep(1300);
+    await sleep(700);
   }
   await tapView(s.view.next);
 }
@@ -547,15 +549,40 @@ await join_("42c-to-43-six-days-later");
   const at = floor;
   const read = async (s) => {
     if (!["bub", "card", "cutaway"].includes(s.cur)) return;
-    await sleep(Math.min(3200, 1300 + s.text.length * 25));
+    if (s.auto) return void (await sleep(400));
+    await sleep(Math.min(3200, 1300 + (s.text || "").length * 25));
     await press();
     await sleep(300);
   };
-  const done = { wrong: false, plan: 0, sasquatch: false, plaque: false, chair: false, frame: false };
+  const OFFICE = ["es-screens", "es-poster", "es-chair", "es-mug", "es-drawer", "es-frame", "es-nameplate", "es-hang"];
+  const done = { wrong: false, plan: 0, sasquatch: false, plaque: false };
   let lastStep = "",
     tapAt = 0,
-    lastLog = 0;
-  const spots = () => page.evaluate(() => window.__ss.spotsNow().map((q) => ({ id: q.id, verb: q.verb || "", who: q.who, x: q.x, y: q.y })));
+    lastLog = 0,
+    mopShot = false,
+    tried = "",
+    tries = 0;
+  const spots = () => page.evaluate(() => window.__ss.spotsNow().map((q) => ({ id: q.id, verb: q.verb || "", cap: q.cap || "", who: q.who, x: q.x, y: q.y, r: q.r || 20, thing: q.thing ? { x: (q.thing.x0 + q.thing.x1) / 2, y: (q.thing.y0 + q.thing.y1) / 2 } : null })));
+  const mopoff = () => page.evaluate(() => {
+    const b = window.SSQ.beat("ch1-escape");
+    return b && b.mopoff ? b.mopoff() : null;
+  });
+  const { feedCloseAt } = await import(join(root, "src", "modules", "camera-feeds.js"));
+  let feedShot = false;
+  const closeFeeds = async () => {
+    const feeds = await page.evaluate(() => {
+      const c = document.querySelector('canvas[aria-label="security feeds"]');
+      if (!c) return null;
+      const r = c.getBoundingClientRect();
+      return { x: r.x, y: r.y, w: r.width, h: r.height };
+    });
+    if (!feeds) return false;
+    const c = feedCloseAt(feeds.w, feeds.h);
+    feedShot || ((feedShot = true), await still("es-the-security-feeds"));
+    await tap(feeds.x + c.x, feeds.y + c.y);
+    await sleep(500);
+    return true;
+  };
   const end = Date.now() + 15 * 60000;
   for (;;) {
     if (Date.now() > end) await fail("ran out of time in the escape");
@@ -564,6 +591,7 @@ await join_("42c-to-43-six-days-later");
     if (s.ch1Step === "pack1" || (await page.evaluate(() => !!(window.SSQ.beat("ch1-pickup") && window.SSQ.beat("ch1-pickup").active())))) break;
     const step = s.es && s.es.step;
     if (step && step !== lastStep) ((lastStep = step), log(step), await sleep(300), await still("es-" + step));
+    if (await closeFeeds()) continue;
     if (["bub", "card", "cutaway"].includes(s.cur)) {
       await read(s);
       continue;
@@ -579,6 +607,19 @@ await join_("42c-to-43-six-days-later");
       continue;
     }
     const es = s.es || {};
+    const mop = es.step === "mopoff" ? await mopoff() : null;
+    if (mop) {
+      if (mop.phase === "play" && !mopShot) ((mopShot = true), await still("es-mopoff-playing"));
+      if (mop.closes) {
+        await still("es-mopoff-result");
+        await tap(Math.max(80, mop.mops.x), Math.max(200, mop.mops.y));
+        await sleep(500);
+      } else {
+        const p = mop.phase === "ready" ? { x: 220, y: 520 } : mop.dirty;
+        p ? (await tap(p.x, p.y, 30), await sleep(mop.phase === "ready" ? 400 : 80)) : await sleep(150);
+      }
+      continue;
+    }
     if (es.cu) {
       if (es.step === "pad") {
         const key = async (d) => {
@@ -634,10 +675,10 @@ await join_("42c-to-43-six-days-later");
     const pick = (id) => list.find((q) => q.id === id);
     let sp = list[0];
     if (es.step === "walkhome" && s.room === "passage" && !done.plaque && pick("es-plaque")) ((sp = pick("es-plaque")), (done.plaque = true));
-    // (round 7, q: 124: LOOK · screens, the bay on the security screen; LOOK · poster; LOOK · cabinet)
-    if (es.step === "computer" && !done.frame && pick("es-screens")) sp = pick("es-screens");
-    else if (es.step === "computer" && !done.chair && pick("es-poster")) sp = pick("es-poster");
-    else if (es.step === "computer" && !done.drawer && pick("es-drawer")) sp = pick("es-drawer");
+    if (es.step === "computer") {
+      const id = OFFICE.find((q) => !done[q] && pick(q));
+      if (id) sp = pick(id);
+    }
     if (!sp) {
       await sleep(150);
       continue;
@@ -645,17 +686,25 @@ await join_("42c-to-43-six-days-later");
     if (Date.now() - lastLog > 8000) ((lastLog = Date.now()), log("at " + JSON.stringify({ step: es.step, room: s.room, sp: sp.id, act: s.act })));
     const mops = sp.who === "mo";
     const here = mops ? s.mo : { x: s.x, y: s.y };
-    const close = Math.hypot(here.x - sp.x, here.y - sp.y) < 12;
-    if (sp.verb && s.act === sp.verb + " · " + (await page.evaluate((id) => (window.__ss.spotsNow().find((q) => q.id === id) || {}).cap || "", sp.id))) {
-      sp.id === "es-screens" && (done.frame = true);
-      sp.id === "es-poster" && (done.chair = true);
-      sp.id === "es-drawer" && (done.drawer = true);
+    if (sp.id !== tried) ((tried = sp.id), (tries = 0));
+    if (OFFICE.includes(sp.id) && tries > 14) {
+      done[sp.id] = true;
+      log("skip " + sp.id);
+      tries = 0;
+      await sleep(200);
+      continue;
+    }
+    if (sp.verb && s.act === sp.verb + " · " + sp.cap) {
+      OFFICE.includes(sp.id) && (done[sp.id] = true);
       await sleep(500);
       await press();
       await sleep(500);
       continue;
     }
-    if (!close && Date.now() - tapAt > 700) ((tapAt = Date.now()), await at(sp.x, sp.y));
+    const aim = OFFICE.includes(sp.id) ? { x: sp.x, y: sp.y } : sp.verb && sp.thing ? sp.thing : { x: sp.x, y: sp.y };
+    const arrived = !sp.verb && Math.hypot(here.x - sp.x, here.y - sp.y) < Math.max(16, sp.r || 20);
+    if (sp.verb && Date.now() - tapAt > 700) ((tapAt = Date.now()), (tries += 1), await at(aim.x, aim.y));
+    else if (!arrived && Date.now() - tapAt > 700) ((tapAt = Date.now()), await at(sp.x, sp.y));
     await sleep(120);
   }
   await sleep(1500);
