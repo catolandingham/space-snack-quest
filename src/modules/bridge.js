@@ -205,6 +205,11 @@ export function createBridge() {
       const g = eggs.find((q) => q.id === id);
       return g ? g.drawn() : null;
     },
+    /** Tests: an Easter egg's own state, `what` one of its test readers (the potato's out, carrying), or null. */
+    eggState(id, what) {
+      const g = eggs.find((q) => q.id === id);
+      return g && typeof g[what] === "function" && !["tapAt", "running"].includes(what) ? g[what]() : null;
+    },
     /** The room model: right after a walker's own step (a pushed crate keeps out of things). */
     afterMove,
     /** The room model: a walker's own solids (grown by how much wider than a feet box his body is). */
