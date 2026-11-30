@@ -1,3 +1,19 @@
+<!-- section-index -->
+**Section index.** Read this index, then only the section you need. Do not read this file whole.
+
+| Lines | Heading |
+| --- | --- |
+| 17–26 | # Story decisions |
+| 27–40 | ## 1. TV hiding beat |
+| 41–55 | ## 2. Star points |
+| 56–72 | ## 3. More dishes after soup and gas |
+| 73–80 | ## 4. Blorp pea gag |
+| 81–95 | ## 5. Guardians / noterese reveal |
+| 96–107 | ## 6. Chapter 3 Zip songs |
+| 108–117 | ## 7. Chapter 4 Harry dance |
+| 118–135 | ## 8. Later Mops, and Chapter 1 capture |
+| 136–144 | ## Also answered (they were not rows on this page) |
+<!-- /section-index -->
 # Story decisions
 
 For Brian. [`DECISIONS.md`](DECISIONS.md) is the single source of truth. This page is the older list of eight story questions. Each one now says whether you have answered it. An answer here records your pick. It does not change the game, and it does not change any on-screen words.
@@ -26,7 +42,7 @@ Your answers to the old questions:
 
 **Answered in part.** 2026-11-08. Your pick (D2-STARS, K17): keep the stars and "Never caught! +250". A catch does not take stars (K9, the one capture rule). Stars stay, and the tip jar stays. They are different things.
 
-Finds add stars: +50 for a secret, +25 for a funny find. The hint on screen is "★ = points for finds." One Chapter 1 caught path used to subtract 100 stars. The Chapter 2 holding pen does not touch the jar, the register, or those stars.
+Finds add stars: +50 for a secret, +25 for a funny find (REMOVED for Chapter 1 on 2026-11-29, Brian: "Sure"; Chapter 1 now scores skill rows and 25-star secrets, see DECISIONS "The Chapter 1 scoreboard"; Chapters 2 to 4 still use these). The hint on screen is "★ = points for finds." One Chapter 1 caught path used to subtract 100 stars. The Chapter 2 holding pen does not touch the jar, the register, or those stars.
 
 Playtest t04, audio 16:05–16:34, asked whether dishwashing pays a coin per dish. The build does not. The jar becomes 30 at the end of a wash set. Soup is 30. The tank is 30. That coin rule is playable.
 

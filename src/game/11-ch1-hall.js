@@ -177,47 +177,6 @@
     function s2Spots() {
       let o = rf(qf);
       return [
-        spot({
-          id: "photo23",
-          verb: "FIX",
-          cap: "photo",
-          who: "sq",
-          box: wallBox(o.x, 90, 300),
-          at: [o.x, 230],
-          when: !n.found.has("photo23"),
-          f: () => {
-            (D.key(), (B.p23T = n.T), ee("secret", "photo23", o.x, 200), TV([uV(0.6), v("sq", "Photo 23. I hid this here when I was 5.")]));
-          },
-        }),
-        spot({
-          id: "badge",
-          verb: "FLIP",
-          cap: "badge",
-          who: "sq",
-          box: wallBox(HV.x, 70, 300),
-          at: [HV.x, 230],
-          when: !n.found.has("badge"),
-          f: () => {
-            (D.key(),
-              (n.ctrl = !1),
-              (n.act = null),
-              (n.sq.moving = !1),
-              ee("secret", "badge", HV.x, 160),
-              J([
-                { k: "panel", id: "badge" },
-                v("sq", "On TV, the Wookiees got kicked out for fur. You're furry too!"),
-                v("sq", "Why can YOUR hair be here?"),
-                v("mops", "Goat hair. Hypo-Alien-Genic."),
-                v("sq", "What's the difference between fur and hair?"),
-                v("mops", "Paperwork."),
-                v("sq", "What's a GANITOR?"),
-                v("mops", "Goat janitor. First and only. They had to invent a word."),
-                N(() => {
-                  n.ctrl = !0;
-                }),
-              ]));
-          },
-        }),
         spot({ id: "mops", verb: "GIVE", cap: "lunch", who: "sq", x: n.mo.x, y: n.mo.y, r: 120, at: [n.mo.x, n.mo.y - 40], hot: !0, f: Wp }),
         gallerySpot(),
       ];
@@ -235,7 +194,7 @@
         (n.mo.f = n.sq.x > n.mo.x ? 1 : -1),
         (n.sq.f = -n.mo.f));
       let l = [v("mops", "My lunch! You're the best."), uV(1.5)];
-      (n.found.has("photo23") && l.push(v("mops", "Goats peak early.")), l.push(N(Rh)), J(l));
+      (l.push(N(Rh)), J(l));
     }
     function Rh() {
       ((n.scene = "S3"), (n.ctrl = !1), (n.act = null));
@@ -462,9 +421,9 @@
           cap: (window.SSQ && window.SSQ.snack ? window.SSQ.snack("one") : "snack"),
           who: "sq",
           at: [Ct.x, Ct.y - 40],
-          when: !!le.inCrate && !n.found.has("pie500"),
+          when: !!le.inCrate && !x.pieTaken,
           f: () => {
-            (ee("secret", "pie500", Ct.x - B.camX, 200), (Gn = Math.max(Gn, 1)), TV([v("sq", "Five hundred. They won't miss one.")]));
+            ((x.pieTaken = !0), (Gn = Math.max(Gn, 1)), TV([v("sq", "Five hundred. They won't miss one.")]));
           },
         }),
         spot({ id: "crate", verb: "HIDE", cap: "crate", who: "sq", x: Ct.x, y: Ct.y + 60, r: 200, at: [Ct.x, Ct.y - 40], when: !le.inCrate && !le.botsOut, hot: !0, f: VA }),
@@ -819,7 +778,7 @@
             v("sq", "...I didn't mean it.", "whisper"),
             uV(2.5),
             N(() => {
-              (x.seen6 || Ta("sneak-s6"), (B.bots = [{ x: 1160, y: 380, light: !0, on: !0 }]), n.pulse.add("mopbot"));
+              ((B.bots = [{ x: 1160, y: 380, light: !0, on: !0 }]), n.pulse.add("mopbot"));
             }),
             cV((o) => {
               let i = B.bots[0],
@@ -842,32 +801,6 @@
       let l = n.sq;
       return [
         spot({ id: "leave", verb: "LEAVE", cap: "hiding spot", who: "sq", at: [l.x, l.y - 30], when: n.sqPose === "hidden", f: Xs }),
-        spot({
-          id: "plaque",
-          verb: "PULL",
-          cap: "plaque",
-          who: "sq",
-          box: wallBox(cn.x - 26, 70, 330),
-          at: [cn.x - 26, 140],
-          when: !n.found.has("plaque"),
-          f: () => {
-            (ee("funny", "plaque", 300, 80),
-              D.grab(),
-              TV([v("sq", '"The Great Wookie Clog. Never forget."'), v("sq", "It's a framed hairball. The size of a beanbag.")]));
-          },
-        }),
-        spot({
-          id: "wanted",
-          verb: "UNROLL",
-          cap: "poster",
-          who: "sq",
-          box: wallBox(cn.x + 30, 60, 330),
-          at: [cn.x + 30, 140],
-          when: !n.found.has("wanted"),
-          f: () => {
-            (ee("funny", "wanted", 300, 80), D.grab(), TV([v("sq", "That's not even a good drawing.")]));
-          },
-        }),
         ...hallFinds(),
         gallerySpot({ x: lt.x, y: lt.y + 60, r: 120 }),
         ...va.map((o, i) =>
@@ -878,30 +811,10 @@
     function sA() {
       return pick(s6Spots());
     }
-    // Things in the hall Squatch can look at again, and the two halves of the torn slip.
+    // The two halves of the torn slip, and what else is in the hall.
     // Before S8 the slip is only paperwork to Squatch: Mops names the hangar code first, in S8 (rule 20).
     function hallFinds() {
       return [
-        spot({
-          id: "plaque",
-          verb: "LOOK",
-          cap: "plaque",
-          who: "sq",
-          box: wallBox(cn.x - 26, 50, 330),
-          at: [cn.x - 26, 140],
-          when: n.found.has("plaque"),
-          f: () => TV([v("sq", "Still a framed hairball.")]),
-        }),
-        spot({
-          id: "wanted",
-          verb: "LOOK",
-          cap: "poster",
-          who: "sq",
-          box: wallBox(cn.x + 30, 50, 330),
-          at: [cn.x + 30, 140],
-          when: n.found.has("wanted"),
-          f: () => TV([v("sq", "REWARD: 1 free air filter. Rude.")]),
-        }),
         spot({
           id: "trash",
           verb: "PEEK",
@@ -1259,7 +1172,7 @@
                 { k: "panel", id: "half1" },
                 v("mops", "Got it! Thanks for the song, Squatch."),
                 N(() => {
-                  (x.seenPart || Ta("sneak-s9"), Ih());
+                  (Ih());
                 }),
               ]));
           },
@@ -1507,7 +1420,6 @@
             ((n.ctrl = !1),
               (n.act = null),
               (x.notesBall = !1),
-              ee("secret", "notes", 300, 80),
               J([
                 { k: "panel", id: "notes" },
                 v("mops", "...Nothing to see here!"),
@@ -1650,7 +1562,7 @@
               J([
                 { k: "panel", id: "keypad" },
                 N(() => {
-                  ((x.doorOpen = !0), D.zap(), x.seenPart || Ta("sneak-s11"), yf(!1, "s11-door"));
+                  ((x.doorOpen = !0), D.zap(), yf(!1, "s11-door"));
                 }),
                 v("sq", "Door open! Uh oh... a fur scanner."),
                 N(() => {
@@ -1751,7 +1663,7 @@
           at: [ue.x, ue.y - 70],
           when: !x.tarp && !x.nachos,
           f: () => {
-            ((x.nachos = !0), ee("secret", "nachos", 300, 80), Zs(), TV([v("sq", "Astro-Nachos! My favourite!")]));
+            ((x.nachos = !0), Zs(), TV([v("sq", "Astro-Nachos! My favourite!")]));
           },
         }),
         spot({ id: "crates", verb: "PUSH", cap: "crates", who: "sq", x: Gt.x, y: Gt.y, r: 100, at: [Gt.x, Gt.y - 90], when: !!x.crates, f: () => {
@@ -1768,7 +1680,7 @@
           at: [Gt.x + 60, Gt.y - 70],
           when: !x.crates && !x.icecream,
           f: () => {
-            ((x.icecream = !0), ee("secret", "icecream", 300, 80), Zs(), TV([v("sq", "Freeze-Dried Ice Cream! My favourite!")]));
+            ((x.icecream = !0), Zs(), TV([v("sq", "Freeze-Dried Ice Cream! My favourite!")]));
           },
         }),
         spot({ id: "ship", verb: "BOARD", cap: "ship", who: "sq", x: hn.x, y: hn.y + 150, r: 140, at: [hn.x, hn.y + 40], when: Gn >= 3, hot: !0, f: vA }),
