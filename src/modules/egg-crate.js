@@ -10,7 +10,7 @@
  */
 import { EGG_LINES } from "./egg-lines.js";
 import { markEggFound } from "./egg-found.js";
-import { eggHomeReady, eggOn, eggYields, startEgg, settleEgg, eggDoubleTap } from "./egg-run.js";
+import { eggHomeReady, eggOn, eggYields, startEgg, settleEgg, eggDoubleTap, eggWobbleStart, eggWobble } from "./egg-run.js";
 import { CRATE_POOP, EGG_CRATE_PENDING, EGG_CRATE_ID, EGG_CRATE_LOOK, drawCrateScratch } from "./egg-crate-art.js";
 
 export { CRATE_POOP, EGG_CRATE_PENDING, drawCrateScratch };
@@ -33,7 +33,22 @@ export function createEggCrate(bridge) {
     if (!e || !ctx) return [];
     settleEgg(e, run);
     if (!homeScene(e)) return [];
-    return [{ y: CRATE_BASELINE, d: () => (drawn++, drawCrateScratch(ctx, CRATE_POOP, bridge.nightNow() ? 0.55 : 1)) }];
+    return [
+      {
+        y: CRATE_BASELINE,
+        d: () => {
+          drawn++;
+          // a single tap: the scratch gives a small wobble, as a hint (the double-tap rule, egg-run.js)
+          const w = eggWobble(e, "crate");
+          ctx.save();
+          w && ctx.translate((CRATE_POOP.x0 + CRATE_POOP.x1) / 2, CRATE_POOP.y1);
+          w && ctx.rotate(w.w * 0.04);
+          w && ctx.translate(-(CRATE_POOP.x0 + CRATE_POOP.x1) / 2, -CRATE_POOP.y1);
+          drawCrateScratch(ctx, CRATE_POOP, bridge.nightNow() ? 0.55 : 1);
+          ctx.restore();
+        },
+      },
+    ];
   });
   const egg = {
     id: "crate",
@@ -41,7 +56,7 @@ export function createEggCrate(bridge) {
     tapAt(e, x, y) {
       if (!homeScene(e) || !eggOn(CRATE_POOP, x, y) || eggYields(e, x, y) || !eggHomeReady(e) || (run && !run.ended)) return false;
       // a hidden secret: a double tap shows it; one tap does nothing (the double-tap rule, egg-run.js)
-      if (eggDoubleTap(e, "crate") !== "double") return true;
+      if (eggDoubleTap(e, "crate") !== "double") return (eggWobbleStart(e, "crate"), true);
       const m = e.pos("mops");
       run = startEgg(e, { mf: m.f }, (r) => e.face("mops", r.saved.mf));
       e.set("ctrl", false);

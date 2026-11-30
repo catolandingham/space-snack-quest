@@ -13,7 +13,8 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { startGame, root } from "./game-page.mjs";
 import { EGG_TALLY_LINES, EGG_ORDER, EGG_TOTAL, eggTallyCount, eggHintLine, eggName } from "../src/modules/egg-lines.js";
-import { boardRows, SKILL_ROWS, SECRET_STARS, SNEAK_WALKS, SNEAK_EACH, MOPOFF_MAX, SNACK_COUNT, NEVER_CAUGHT_WORDS } from "../src/modules/scoreboard.js";
+import { boardRows, SKILL_ROWS, SECRET_STARS, SNEAK_WALKS, SNEAK_EACH, MOPOFF_MAX, NEVER_CAUGHT_WORDS } from "../src/modules/scoreboard.js";
+import { SNACK_COUNT } from "../src/modules/party-snacks-stack.js";
 import { DANCE_CAP } from "../src/modules/party-dance.js";
 import { SNACK_STARS } from "../src/modules/party-snacks.js";
 import { PHOTO_BONUS } from "../src/modules/party-photo.js";
@@ -65,8 +66,8 @@ const hud = (page) =>
       riddles: [...document.querySelectorAll("#ss-scoreboard [data-hint-riddle]")].map((x) => x.textContent),
       names: [...document.querySelectorAll("#ss-scoreboard [data-found]")].map((x) => x.textContent),
       found: window.SSQ.eggsFound(),
-      pads: [...document.querySelectorAll("[data-pad]")].filter((x) => getComputedStyle(x).display !== "none").length,
-      nexts: [...document.querySelectorAll("button,[role=button]")].filter((x) => /NEXT/.test(x.textContent) && x.getBoundingClientRect().width > 0 && getComputedStyle(x).display !== "none").length,
+      pads: [...document.querySelectorAll("[data-pad]")].filter((x) => getComputedStyle(x).display !== "none" && getComputedStyle(x).visibility !== "hidden").length,
+      nexts: [...document.querySelectorAll("button,[role=button]")].filter((x) => /NEXT/.test(x.textContent) && x.getBoundingClientRect().width > 0 && getComputedStyle(x).display !== "none" && getComputedStyle(x).visibility !== "hidden").length,
       extra: [...document.querySelectorAll("#ss-scoreboard button")].map((b) => b.textContent.trim()).filter((t) => t === "?" || /^HINT/.test(t)),
       score: (document.getElementById("ss-board-score") || {}).textContent || "",
       text: el ? el.innerText : "",
@@ -270,7 +271,7 @@ await tapG(page, "secrets");
 u = await hud(page);
 g.check("the riddle skips found secrets: after crate and tape the first riddle is the potato one", u.hint === eggHintLine("potato") && u.heads[3].text.startsWith("Secrets 2 / 8"), u);
 u = await hud(page);
-g.check("the opened Secrets row lists the secrets already found by name, then a riddle for each one not found, in story order (crate and tape found)", u.names.join("|") === "The POOP scratch|The tape" && u.riddles.join("|") === ["potato", "bucket", "kick", "drawing", "poster", "cards"].map(eggHintLine).join("|"), { names: u.names, riddles: u.riddles });
+g.check("the opened Secrets row lists the secrets already found by name, then a riddle for each one not found, in story order (crate and tape found)", u.names.join("|") === "Scratched in|Baby's song" && u.riddles.join("|") === ["potato", "bucket", "kick", "drawing", "poster", "cards"].map(eggHintLine).join("|"), { names: u.names, riddles: u.riddles });
 g.check("the riddles are hard (never name the thing)", EGG_ORDER.every((id) => !new RegExp(id === "drawing" ? "drawing" : id === "tape" ? "tape" : id, "i").test(eggHintLine(id))), u);
 await page.screenshot({ path: join(SHOTS, "tally-3-hint.png"), type: "png" });
 await page.screenshot({ path: join(SHOTS, "scoreboard-3-found-hint.png"), type: "png" });

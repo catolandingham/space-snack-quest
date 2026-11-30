@@ -9,6 +9,7 @@
 import { continueWord, continueName, continueWhere, continueLabel, continueAsk } from "./continue-lines.js";
 import { CONTINUE_PARTS, CONTINUE_LEFT_OUT, continuePartIndex, continuePartNow } from "./continue-parts.js";
 import { keepEggs, putEggs, clearFinishes } from "./egg-found.js";
+import { keepScore, putScore, clearScore, holdPlaythrough } from "./scoreboard.js";
 import { menuScreen } from "./menu-screen.js";
 
 const SAVE = "ch1-part";
@@ -68,7 +69,18 @@ export function createCh1Continue(bridge) {
     e.resetRun();
     e.resetChapter();
   }
+  // A later part is the same playthrough: its points and its finish are kept (scoreboard.js chapterScoreStart); only the first
+  // part (the morning) is a new one.
   function begin(id) {
+    const part = CONTINUE_PARTS[continuePartIndex(id)];
+    holdPlaythrough(!!part && part.kind !== "morning");
+    try {
+      beginPart(id);
+    } finally {
+      holdPlaythrough(false);
+    }
+  }
+  function beginPart(id) {
     const part = CONTINUE_PARTS[continuePartIndex(id)];
     const e = eng();
     if (!e || !part) return;
@@ -79,8 +91,10 @@ export function createCh1Continue(bridge) {
     }
     // Eggs found earlier in this playthrough stay found (the chapter reset would forget them).
     const kept = keepEggs();
+    const score = keepScore();
     fresh();
     putEggs(kept);
+    putScore(score);
     if (part.kind === "party") {
       e.set("moPose", "hidden");
       bridge.beat("ch1-party").jump(part.step);
@@ -104,6 +118,7 @@ export function createCh1Continue(bridge) {
   function startOver() {
     clear();
     clearFinishes(); // the Secrets list's bigger hints start from the first finish again
+    clearScore(); // and the chapter's saved points start over
     show(false);
     eng().startChapter();
   }

@@ -96,6 +96,7 @@ import { createBedtimeSound } from "./bedtime-story-sound.js";
 import { drawBedtimeSquatch, drawBedBlanket, BED_POSES, BEDTIME_NIGHT } from "./bedtime-story.js";
 import { footfall } from "./footfalls.js";
 import { drawMopsTurned, MOPS_SLEEP, mopsTurnedHead } from "./mops-asleep-art.js";
+import { eggWobble } from "./egg-run.js";
 import { firstSightHearts } from "./mops-hearts.js";
 import { adultPxFor } from "./room-sizes.js";
 import { findPath } from "./tap-path.js";
@@ -1856,7 +1857,9 @@ export function createEvening(bridge) {
       const out = [];
       r === "hall" && out.push(spot("ev-counter", "button-counter", EV_BAR.hide, EV_BAR.aisle, hideFromAlarm));
       r === "hangar" && out.push(spot("ev-plant", "button-plant", EV_BAY.plant, EV_BAY.plant.box, hidePlant), crateSpot());
-      // (no ball once the alarm has rung: a ball never fools a search)
+      // (a ball never fools a search, so the hall and the bay do not offer one; the hallway has nowhere to hide, and its goal stays
+      // "Squatch: roll up!", so the ball is the step itself there: bridge.js orderSpots keeps it, PR #116)
+      r === "passage" && out.push(ballSpot());
       return out;
     }
     // after the loud post the robots are awake: the crate by the floor vent is the one place to go (round 7, q: 125)
@@ -2792,7 +2795,8 @@ export function createEvening(bridge) {
         at = mopsSleepAt(mopsK),
         turn = Math.max(0, MOPS_SLEEP.side * m.tip + (MOPS_SLEEP.turn - MOPS_SLEEP.side) * m.roll - (m.wake || 0) * 0.08);
       people.push({ y: at.y, f: () => {
-        drawMopsTurned(ctx, e, { x: at.x, floor: at.y, scale: mopsK, f: -1, turn, eyes: m.eyes > 0.6 || m.tip > 0 ? "closed" : "", headDrop: m.tip > 0 ? 0 : m.eyes * 4 });
+        const twitch = eggWobble(e, "kick"); // (a single tap on his beard: he twitches in his sleep, egg-kick.js)
+        drawMopsTurned(ctx, e, { x: at.x, floor: at.y, scale: mopsK, f: -1, turn, eyes: m.eyes > 0.6 || m.tip > 0 ? "closed" : "", headDrop: m.tip > 0 ? 0 : m.eyes * 4, jitter: twitch ? twitch.w * 3 : 0 });
         const head = mopsTurnedHead(at.x, at.y, mopsK, -1, turn, 0);
         out.mops = { tip: +m.tip.toFixed(2), roll: +m.roll.toFixed(2), turn: +turn.toFixed(2), head: { x: Math.round(head.x), y: Math.round(head.y) } };
       } });

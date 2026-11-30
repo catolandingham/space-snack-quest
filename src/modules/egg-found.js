@@ -1,17 +1,15 @@
 /**
- * A record of which Chapter 1 Easter eggs the player found this playthrough, and the tally card's
- * page-text line and HINT · egg button (Brian 2026-11-29, pick A).
+ * A record of which Chapter 1 secrets the player found this playthrough, and how many times Chapter 1 has been finished
+ * (the Secrets list's picture hints, egg-hint-cards.js, and the scoreboard, scoreboard.js).
  *
- *   - markEggFound(id) records one egg (crate, potato, bucket, kick, tape, drawing, poster, cards). The record lives in the
- *     game-state field ch1Eggs, so the chapter reset (ch1ResetState) clears it, and ↺ (the step
- *     restart) keeps it. Continue keeps it the same way other Chapter 1 progress is kept, in
- *     localStorage under ssqKey("ch1-eggs"), restored when a later part starts.
- *   - The morning beard squeeze is not a secret any more (Brian 2026-11-29, dropped). The total is EGG_TOTAL in egg-lines.js.
- *   - On the Chapter 1 tally card: "Easter eggs found: N of 4" and a HINT · egg button (page text,
- *     not canvas text). Each tap shows the next unfound egg's hint, in story order. When all
- *     are found, no button, and the line says 4 of 4.
- *
- * The four hint lines, the count line and the button are NEW words, pending Brian's yes (egg-lines.js).
+ *   - markEggFound(id) records one secret (the ids are EGG_ORDER in egg-lines.js: crate, potato, bucket, kick, tape, drawing,
+ *     poster, cards). The record lives in the game-state field ch1Eggs, so the chapter reset (ch1ResetState) clears it, and ↺ (the
+ *     step restart) keeps it. Continue keeps it the way other Chapter 1 progress is kept, in localStorage under
+ *     ssqKey("ch1-eggs"), restored when a later part starts (keepEggs and putEggs).
+ *   - finishCount() / noteFinish(): the finishes of Chapter 1, in saved storage; a finish counts once per playthrough
+ *     (finishCounted, markFinishCounted, clearFinishFlag). The riddles show from the second finish.
+ *   - The old "HINT" button and its one-riddle-at-a-time list are gone: the scoreboard's Secrets row shows a picture card for each
+ *     secret not found (egg-hint-cards.js).
  */
 import { EGG_ORDER, EGG_TOTAL, eggHintLine } from "./egg-lines.js";
 
@@ -99,7 +97,7 @@ export function markEggFound(id) {
 
 const FINISH_SAVE = "ch1-finishes";
 /**
- * How many times the player has finished Chapter 1 (the scoreboard showing counts once each time), kept in saved storage the way
+ * How many times the player has finished Chapter 1 (the scoreboard coming up counts once per playthrough), kept in saved storage the way
  * the Mop-Off best is kept, so replays add up. The riddles under the Secrets list's pictures show from the second finish. It is
  * cleared by "Start over" on the Continue screen (clearFinishes, continue.js), never by a replay's chapter reset: a replay is how
  * the count reaches two. (Not ch1* state: ↺ and the chapter reset do not touch it.)
@@ -124,8 +122,36 @@ export function noteFinish() {
   }
   return n;
 }
+const FLAG_SAVE = "ch1-finish-counted";
+/** True when the finish of this playthrough is already counted (the board comes up again when a later Continue tile is replayed). */
+export function finishCounted() {
+  try {
+    const k = engineKey && engineKey(FLAG_SAVE);
+    return !!(k && typeof localStorage !== "undefined" && localStorage.getItem(k));
+  } catch {
+    return false;
+  }
+}
+export function markFinishCounted() {
+  try {
+    const k = engineKey && engineKey(FLAG_SAVE);
+    k && typeof localStorage !== "undefined" && localStorage.setItem(k, "1");
+  } catch {
+    /* a blocked store still lets the chapter play */
+  }
+}
+/** A new playthrough (Chapter 1 started from its first part): its finish is not counted yet. */
+export function clearFinishFlag() {
+  try {
+    const k = engineKey && engineKey(FLAG_SAVE);
+    k && typeof localStorage !== "undefined" && localStorage.removeItem(k);
+  } catch {
+    /* nothing to clear */
+  }
+}
 /** Forget the finishes ("Start over"). */
 export function clearFinishes() {
+  clearFinishFlag();
   try {
     const k = engineKey && engineKey(FINISH_SAVE);
     k && typeof localStorage !== "undefined" && localStorage.removeItem(k);

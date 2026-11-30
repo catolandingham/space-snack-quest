@@ -297,20 +297,88 @@ for (const [vname, viewport] of [
 // screen, the end-of-chapter scoreboard. Playing screens keep them (the 2026-11-23 rule).
 {
   const { ctx, page, errors } = await g.open("", { width: 375, height: 812, isMobile: true, hasTouch: true });
-  const padsShown = () => page.evaluate(() => [...document.querySelectorAll("[data-pad]")].filter((x) => getComputedStyle(x).display !== "none" && x.getBoundingClientRect().width > 0).length);
+  const padsShown = () => page.evaluate(() => [...document.querySelectorAll("[data-pad]")].filter((x) => getComputedStyle(x).display !== "none" && getComputedStyle(x).visibility !== "hidden" && x.getBoundingClientRect().width > 0).length);
   await sleep(500);
   g.check("menu screens: the title has no joystick and no big button", (await padsShown()) === 0 && /title/.test(await page.evaluate(() => document.body.getAttribute("data-menu-screen") || "")));
   await page.evaluate(() => { window.__ss.drawFrame(); });
   const o = await g.open("?ch=1", { width: 375, height: 812, isMobile: true, hasTouch: true });
   await o.page.evaluate(() => window.__ss.lockedReady);
   await sleep(400);
-  const play = await o.page.evaluate(() => ({ pads: [...document.querySelectorAll("[data-pad]")].filter((x) => getComputedStyle(x).display !== "none" && x.getBoundingClientRect().width > 0).length, attr: document.body.getAttribute("data-menu-screen") || "" }));
+  const play = await o.page.evaluate(() => ({ pads: [...document.querySelectorAll("[data-pad]")].filter((x) => getComputedStyle(x).display !== "none" && getComputedStyle(x).visibility !== "hidden" && x.getBoundingClientRect().width > 0).length, attr: document.body.getAttribute("data-menu-screen") || "" }));
   g.check("while playing, the joystick and the big button show (no menu screen up)", play.pads === 2 && play.attr === "", play);
   await o.page.evaluate(() => { const n = window.__ss.op; n.scene = "Q9"; n.room = "office"; n.ctrl = false; n.q = []; n.cur = { k: "panel", id: "tally" }; window.__ss.drawFrame(); window.SSQ.syncEggTally("op"); });
-  const board = await o.page.evaluate(() => ({ pads: [...document.querySelectorAll("[data-pad]")].filter((x) => getComputedStyle(x).display !== "none" && x.getBoundingClientRect().width > 0).length, attr: document.body.getAttribute("data-menu-screen") || "" }));
+  const board = await o.page.evaluate(() => ({ pads: [...document.querySelectorAll("[data-pad]")].filter((x) => getComputedStyle(x).display !== "none" && getComputedStyle(x).visibility !== "hidden" && x.getBoundingClientRect().width > 0).length, attr: document.body.getAttribute("data-menu-screen") || "" }));
   g.check("the scoreboard hides the joystick and the big button", board.pads === 0 && /scoreboard/.test(board.attr), board);
   await o.ctx.close();
   g.check("menu screens: no page errors", errors.length === 0 && o.errors.length === 0, [errors, o.errors]);
+}
+// Brian 2026-11-29 (his phone, the vent room: "PICK UP · boomerangs" showed as "PICK UP · / boomeran / gs"): the big action
+// button breaks lines only at spaces, never inside a word, and a word too wide for the circle shrinks the letters (14 px at least).
+{
+  const { page, errors, ctx } = await g.open("?beat=pickup:horns", { width: 375, height: 812, isMobile: true, hasTouch: true });
+  await page.evaluate(() => window.__ss.lockedReady);
+  await page.evaluate(() => {
+    const ss = window.__ss, n = ss.op;
+    for (let i = 0; i < 100 && !(n.ctrl && !n.cur && !n.q.length); i++) ((n.cur && ((n.bt = 1), ss.opTap())), ss.tick(0.1));
+    n.sq.x = 300;
+    n.sq.y = 468; // (at the TOYS box: PICK UP · boomerangs is offered)
+    for (let i = 0; i < 6; i++) (ss.tick(0.05), ss.drawFrame());
+  });
+  await sleep(500);
+  const r = await page.evaluate(() => {
+    const btn = [...document.querySelectorAll('[role="button"]')].find((b) => /PICK UP/.test(b.getAttribute("aria-label") || ""));
+    // does any word of the button's text sit on more than one line?
+    const split = (el) => {
+      const out = [];
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+        const re = /\S+/g;
+        let m;
+        while ((m = re.exec(t.data))) {
+          const rg = document.createRange();
+          rg.setStart(t, m.index);
+          rg.setEnd(t, m.index + m[0].length);
+          const tops = new Set([...rg.getClientRects()].map((q) => Math.round(q.top)));
+          tops.size > 1 && out.push(m[0]);
+        }
+      }
+      return out;
+    };
+    const real = btn ? { label: btn.getAttribute("aria-label"), size: Math.round(btn.getBoundingClientRect().width), font: parseFloat(getComputedStyle(btn).fontSize), split: split(btn), wide: btn.scrollWidth > btn.clientWidth } : null;
+    // the same button with the other long labels (the font the game's own rule gives each)
+    const tries = {};
+    if (btn) {
+      for (const label of ["PICK UP \u00b7 boomerangs", "STOP \u00b7 tape recorder", "PICK UP \u00b7 Infinite Nerf"]) {
+        const c = btn.cloneNode(false);
+        c.textContent = label;
+        c.style.fontSize = window.SSQ.buttonFont(label, btn.getBoundingClientRect().width) + "px";
+        btn.parentNode.appendChild(c);
+        tries[label] = { split: split(c), font: parseFloat(getComputedStyle(c).fontSize), wide: c.scrollWidth > c.clientWidth };
+        c.remove();
+      }
+    }
+    return { real, tries };
+  });
+  g.check("the big button breaks only at spaces: \"PICK UP · boomerangs\" (real, in the vent room at 375x812), \"STOP · tape recorder\" and \"PICK UP · Infinite Nerf\" split no word, 14 px or more, and fit across", !!r.real && r.real.split.length === 0 && r.real.font >= 14 && !r.real.wide && Object.values(r.tries).every((t) => t.split.length === 0 && t.font >= 14 && !t.wide), r);
+  g.check("button: no page errors", errors.length === 0, errors);
   await ctx.close();
+}
+// The page is centred on a computer or an iPad (src/index.template.html), so when the scoreboard opens and hides the joystick and the
+// big button they keep their space: the picture does not move (hidden visually, not removed).
+{
+  for (const size of [{ width: 1100, height: 800 }, { width: 1024, height: 768 }]) {
+    const { page, ctx, errors } = await g.open("?ch=1", size);
+    await page.evaluate(() => window.__ss.lockedReady);
+    await sleep(400);
+    const rect = () => page.evaluate(() => { const r = document.querySelector("canvas").getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; });
+    const before = await rect();
+    await page.evaluate(() => { const n = window.__ss.op; n.scene = "Q9"; n.room = "office"; n.ctrl = false; n.q = []; n.cur = { k: "panel", id: "tally" }; window.__ss.drawFrame(); window.SSQ.syncEggTally("op"); });
+    await sleep(200);
+    const after = await rect();
+    const hidden = await page.evaluate(() => [...document.querySelectorAll("[data-pad]")].every((x) => getComputedStyle(x).visibility === "hidden") && /scoreboard/.test(document.body.getAttribute("data-menu-screen") || ""));
+    g.check(`at ${size.width}x${size.height} the picture does not move when the scoreboard opens (the controls are hidden, not removed)`, hidden && before.join() === after.join(), { before, after, hidden });
+    await ctx.close();
+    g.check(`${size.width}x${size.height}: no page errors`, errors.length === 0, errors);
+  }
 }
 await g.finish("hud-layout");

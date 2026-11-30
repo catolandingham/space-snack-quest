@@ -525,7 +525,8 @@
     let e = Math.round(V.size * 0.4);
     return (0, pe.jsx)("div", {
       ref: t,
-      "aria-label": "Move", "data-pad": "1",
+      "aria-label": "Move",
+      "data-pad": "1",
       style: {
         position: "relative",
         width: V.size,
@@ -591,8 +592,8 @@
         width: V.size,
         minWidth: V.size,
         maxWidth: V.size,
-        padding: "0 8px",
-        overflowWrap: "anywhere",
+        padding: "0 3px",
+        overflowWrap: "normal",
         height: V.size,
         borderRadius: V.size / 2,
         textAlign: "center",
@@ -605,7 +606,7 @@
         alignItems: "center",
         justifyContent: "center",
         fontWeight: 800,
-        fontSize: long ? 16 : Math.round(V.size * ((u || "ACTION").length > 5 ? 0.17 : 0.22)),
+        fontSize: long ? (window.SSQ && window.SSQ.buttonFont && window.SSQ.buttonFont(u, V.size)) || 16 : Math.round(V.size * ((u || "ACTION").length > 5 ? 0.17 : 0.22)),
         touchAction: "none",
         userSelect: "none",
         WebkitUserSelect: "none",
@@ -620,7 +621,8 @@
     return (0, pe.jsxs)("div", {
       ref: t,
       style: c,
-      role: "button", "data-pad": "1",
+      role: "button",
+      "data-pad": "1",
       "aria-label": u || "Action",
       children: [
         (0, pe.jsx)("style", {

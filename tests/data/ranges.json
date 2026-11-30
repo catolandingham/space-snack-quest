@@ -5455,22 +5455,6 @@
    "r": 80
   },
   {
-   "id": "stash",
-   "verb": "OPEN",
-   "who": "sq",
-   "x": 462,
-   "y": 400,
-   "r": 80
-  },
-  {
-   "id": "crib",
-   "verb": "PULL",
-   "who": "sq",
-   "x": 560,
-   "y": 560,
-   "r": 80
-  },
-  {
    "id": "sched",
    "verb": "LOOK",
    "who": "sq",
@@ -5502,22 +5486,6 @@
    "who": "sq",
    "x": 470,
    "y": 400,
-   "r": 80
-  },
-  {
-   "id": "stash",
-   "verb": "OPEN",
-   "who": "sq",
-   "x": 462,
-   "y": 400,
-   "r": 80
-  },
-  {
-   "id": "crib",
-   "verb": "PULL",
-   "who": "sq",
-   "x": 560,
-   "y": 560,
    "r": 80
   },
   {
@@ -5578,28 +5546,6 @@
   }
  ],
  "ch1 S2 gallery": [
-  {
-   "id": "photo23",
-   "verb": "FIX",
-   "who": "sq",
-   "box": {
-    "x0": 422,
-    "x1": 602,
-    "y0": 190,
-    "y1": 300
-   }
-  },
-  {
-   "id": "badge",
-   "verb": "FLIP",
-   "who": "sq",
-   "box": {
-    "x0": 610,
-    "x1": 750,
-    "y0": 190,
-    "y1": 300
-   }
-  },
   {
    "id": "mops",
    "verb": "GIVE",
@@ -5714,50 +5660,6 @@
    "anywhere": true
   },
   {
-   "id": "plaque",
-   "verb": "PULL",
-   "who": "sq",
-   "box": {
-    "x0": 674,
-    "x1": 814,
-    "y0": 190,
-    "y1": 330
-   }
-  },
-  {
-   "id": "wanted",
-   "verb": "UNROLL",
-   "who": "sq",
-   "box": {
-    "x0": 740,
-    "x1": 860,
-    "y0": 190,
-    "y1": 330
-   }
-  },
-  {
-   "id": "plaque",
-   "verb": "LOOK",
-   "who": "sq",
-   "box": {
-    "x0": 694,
-    "x1": 794,
-    "y0": 190,
-    "y1": 330
-   }
-  },
-  {
-   "id": "wanted",
-   "verb": "LOOK",
-   "who": "sq",
-   "box": {
-    "x0": 750,
-    "x1": 850,
-    "y0": 190,
-    "y1": 330
-   }
-  },
-  {
    "id": "trash",
    "verb": "PEEK",
    "who": "sq",
@@ -5820,28 +5722,6 @@
    "x": 150,
    "y": 310,
    "r": 120
-  },
-  {
-   "id": "plaque",
-   "verb": "LOOK",
-   "who": "sq",
-   "box": {
-    "x0": 694,
-    "x1": 794,
-    "y0": 190,
-    "y1": 330
-   }
-  },
-  {
-   "id": "wanted",
-   "verb": "LOOK",
-   "who": "sq",
-   "box": {
-    "x0": 750,
-    "x1": 850,
-    "y0": 190,
-    "y1": 330
-   }
   },
   {
    "id": "trash",
@@ -6310,50 +6190,6 @@
    "anywhere": true
   },
   {
-   "id": "plaque",
-   "verb": "PULL",
-   "who": "sq",
-   "box": {
-    "x0": 674,
-    "x1": 814,
-    "y0": 190,
-    "y1": 330
-   }
-  },
-  {
-   "id": "wanted",
-   "verb": "UNROLL",
-   "who": "sq",
-   "box": {
-    "x0": 740,
-    "x1": 860,
-    "y0": 190,
-    "y1": 330
-   }
-  },
-  {
-   "id": "plaque",
-   "verb": "LOOK",
-   "who": "sq",
-   "box": {
-    "x0": 694,
-    "x1": 794,
-    "y0": 190,
-    "y1": 330
-   }
-  },
-  {
-   "id": "wanted",
-   "verb": "LOOK",
-   "who": "sq",
-   "box": {
-    "x0": 750,
-    "x1": 850,
-    "y0": 190,
-    "y1": 330
-   }
-  },
-  {
    "id": "trash",
    "verb": "PEEK",
    "who": "sq",
@@ -6408,50 +6244,6 @@
    "verb": "LEAVE",
    "who": "sq",
    "anywhere": true
-  },
-  {
-   "id": "plaque",
-   "verb": "PULL",
-   "who": "sq",
-   "box": {
-    "x0": 674,
-    "x1": 814,
-    "y0": 190,
-    "y1": 330
-   }
-  },
-  {
-   "id": "wanted",
-   "verb": "UNROLL",
-   "who": "sq",
-   "box": {
-    "x0": 740,
-    "x1": 860,
-    "y0": 190,
-    "y1": 330
-   }
-  },
-  {
-   "id": "plaque",
-   "verb": "LOOK",
-   "who": "sq",
-   "box": {
-    "x0": 694,
-    "x1": 794,
-    "y0": 190,
-    "y1": 330
-   }
-  },
-  {
-   "id": "wanted",
-   "verb": "LOOK",
-   "who": "sq",
-   "box": {
-    "x0": 750,
-    "x1": 850,
-    "y0": 190,
-    "y1": 330
-   }
   },
   {
    "id": "trash",

@@ -1,7 +1,9 @@
 // Chapter 1 scene 1 (walkthrough beats 1-3): the chapter reset, the hand-overs to the morning and party modules (src/modules/morning.js, party.js), and the calendar close-up.
     // The chapter's state, reset at the start of Chapter 1 (the morning beat and its fallback both start here).
     function ch1ResetState() {
-      ((ch2.qCheck = null), (n.stars = 0), (n.starOn = !0)); // the running star count shows all through Chapter 1 (Brian, 2026-11-29)
+      ch2.qCheck = null;
+      window.SSQ && window.SSQ.ballTaughtReset(n);
+      window.SSQ && window.SSQ.chapterScoreStart && window.SSQ.chapterScoreStart(n);
       ((n.room = "closet"),
         (n.wardrobe = "closed"),
         (n.ch1D = !1),
@@ -29,7 +31,7 @@
         (n.ch1Day2 = !1),
         (n.ch1Zoom = null),
         (n.ch1Calendar = null),
-        (n.ch1Morning = null), (n.ch1Eggs = null), window.SSQ && window.SSQ.resetEggs && window.SSQ.resetEggs(),
+        (n.ch1Morning = null),
         (n.sqLift = 0),
         (n.mo.walking = !1),
         (n.tvOn = !1));
@@ -106,7 +108,9 @@
           for (let it of items) it.over === !0 && (it.over = c);
           (c && n.q.unshift(c), n.q.unshift(...items), (n.cur = null));
         },
-        get: (k) => n[k], caught: () => aV.caught + x.caught, press: () => (actionPress(), actionRelease()),
+        get: (k) => n[k],
+        caught: () => aV.caught + x.caught,
+        press: () => (actionPress(), actionRelease()),
         set: (k, val) => {
           n[k] = val;
         },
