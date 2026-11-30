@@ -90,12 +90,12 @@ export function washSplats() {
 /**
  * A fresh round. `seed` changes the mud's blotches. Returns the plain state; the pixel buffers are made here too.
  */
-export function newWash(seed = 1) {
+export function newWash(seed = 1, intro = false) {
   const S = {
     wash: 1,
     id: nextId++,
     seed,
-    phase: "ready", // ready (waits for the first swipe), play, over
+    phase: intro ? "intro" : "ready", // intro (the rules overview, nothing runs), ready (waits for the first swipe), play, over
     t: 0, // seconds of play
     clock: 0, // seconds since it opened (the robots' dance, sparkles)
     travel: 0, // how far the brush has moved in all (units)
@@ -212,6 +212,10 @@ export function washRestart(S) {
   BUF.set(S, BUF.get(n));
   return S;
 }
+/** The overview is done (the START button): the round waits for the first swipe. */
+export function washBegin(S) {
+  S.phase === "intro" && (S.phase = "ready");
+}
 /** The pixel buffers of a state (null if this state was copied and lost them: the view then starts over). */
 export const washBuf = (S) => BUF.get(S) || null;
 /** The dirty box since the picture last took it ({ x0, y0, x1, y1 } or null); the view clears it by taking it. */
@@ -309,7 +313,7 @@ function eachIn(x0, y0, x1, y1, r, fn) {
  */
 export function washSwipe(S, x0, y0, x1, y1, fresh) {
   const B = BUF.get(S);
-  if (!B || S.phase === "over") return 0;
+  if (!B || S.phase === "over" || S.phase === "intro") return 0;
   S.mops.f = x1 < 300 ? -1 : 1; // (he turns to watch the finger)
   S.brush = { x: x1, y: y1 };
   S.travel += fresh ? WGR.rub : Math.hypot(x1 - x0, y1 - y0);

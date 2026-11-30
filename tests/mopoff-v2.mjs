@@ -262,11 +262,34 @@ for (const [name, vp, q] of [
       return n;
     });
   const yellow = [];
-  // the hint and the clock waiting
-  const d0 = await page.evaluate(() => window.__mopoff2Drew);
-  const c0 = await dom("#mopoff2-clock");
+  // the rules overview shows first: the three messes by name, how to clean, how to win, a start button; nothing runs under it
+  const iv0 = await dom("#mopoff2-intro"),
+    c0 = await dom("#mopoff2-clock");
   await step(30);
-  g.check(`${name}: the switch opens the new one full screen; it shows a hint hand, no words, and the clock waits (30)`, d0.hint === true && c0.text === "30" && (await dom("#mopoff2-clock")).text === "30" && (await S()).phase === "ready" && (await S()).t === 0, c0);
+  const wantWords = ["wash-how", "wash-dirt", "wash-soda", "wash-gum", "wash-win", "wash-extra", "wash-start"].map((id) => W[id]);
+  await swipe([[230, 100], [330, 100], [330, 160]]);
+  const sIntro = await S();
+  g.check(`${name}: the rules overview shows before the timer: ${wantWords.slice(0, 4).join(" / ")}, how to win, a start button`, iv0 && iv0.display === "block" && wantWords.every((x) => iv0.text.includes(x)) && c0.text === "30" && sIntro.phase === "intro", { iv0: iv0 && iv0.text, phase: sIntro.phase });
+  g.check(`${name}: the timer does not run, and a swipe does nothing, while the overview shows`, sIntro.t === 0 && (await dom("#mopoff2-clock")).text === "30" && (await page.evaluate(() => window.__mopoff2Drew.hint)) !== true);
+  // the crew sits below the board, fully outside it, with a gap, drawn (the game's own drawing)
+  const crew = await page.evaluate(() => {
+    const o = window.__mopoff2Drew,
+      cv = document.querySelector('canvas[aria-label="Mop-Off"]'),
+      c = cv.getContext("2d"),
+      dpr = cv.width / cv.clientWidth,
+      inkAt = (x, y, w, h) => {
+        const d = c.getImageData(Math.round((x - w / 2) * dpr), Math.round((y - h) * dpr), Math.round(w * dpr), Math.round(h * dpr)).data;
+        let n = 0;
+        for (let i = 0; i < d.length; i += 4) !(Math.abs(d[i] - 29) < 6 && Math.abs(d[i + 1] - 39) < 6 && Math.abs(d[i + 2] - 64) < 6) && n++;
+        return n;
+      };
+    return { boardBottom: o.layout.bottom, top: o.crew.top, feet: o.crew.feet, mops: inkAt(o.crew.mops.x, o.crew.feet, 60, 56), robots: o.crew.robots.map((r) => inkAt(r.x, o.crew.feet, 40, 50)), h: window.innerHeight };
+  });
+  g.check(`${name}: Mops and the three robots are drawn below the board, fully outside it, with a gap of 8 or more`, crew.top - crew.boardBottom >= 8 && crew.feet > crew.top && crew.feet <= crew.h && crew.mops > 300 && crew.robots.length === 3 && crew.robots.every((n) => n > 200), crew);
+  await page.click("#mopoff2-start");
+  await step(2);
+  const d0 = await page.evaluate(() => window.__mopoff2Drew);
+  g.check(`${name}: one tap on START closes the overview; the hint hand shows and the clock waits (30)`, (await dom("#mopoff2-intro")).display === "none" && d0.hint === true && (await dom("#mopoff2-clock")).text === "30" && (await S()).phase === "ready" && (await S()).t === 0, d0);
   yellow.push(await yellowIn());
   // (the check itself works: a gold square drawn on top is found, and the next frame draws over it)
   await page.evaluate(() => { const c = document.querySelector('canvas[aria-label="Mop-Off"]').getContext("2d"); c.fillStyle = "#ffcf33"; c.fillRect(0, 300, 40, 40); });
@@ -341,7 +364,7 @@ for (const [name, vp, q] of [
   await page.evaluate(() => (window.SSQ.beat("ch1-escape").jump("mopoff"), window.__ss.tick(1 / 30)));
   await step(3);
   const s4 = await S();
-  g.check(`${name}: ↺ gives a fresh round that waits for the first swipe, the best kept`, s4.phase === "ready" && s4.t === 0 && (await page.evaluate(() => window.SSQ.beat("ch1-escape").mopoff2().bestPercent())) === 100);
+  g.check(`${name}: ↺ gives a fresh round that waits for the first swipe, the best kept`, s4.phase === "intro" && s4.t === 0 && (await page.evaluate(() => window.SSQ.beat("ch1-escape").mopoff2().bestPercent())) === 100);
   await page.evaluate(() => window.SSQ.engine().resetChapter());
   await step(3);
   g.check(`${name}: a chapter reset closes it, the best kept`, !(await page.$('canvas[aria-label="Mop-Off"]')) && !(await page.$("#mopoff2-clock")) && (await page.evaluate(() => window.SSQ.beat("ch1-escape").mopoff2().bestPercent())) === 100);
@@ -368,11 +391,13 @@ for (const [name, vp, q] of [
     ss.tick(1 / 30);
     out.open = !!document.querySelector('canvas[aria-label="Mop-Off"]') && !!document.querySelector("#mopoff2-clock") && !!S().game.wash;
     // (the story under it: Mops's goal is the Mop-Off, the clock waits)
-    out.waits = S().game.phase === "ready" && S().game.t === 0;
+    out.waits = S().game.phase === "intro" && S().game.t === 0;
     return out;
   }, { W });
   g.check("in the story, after ROBOT SIDE. GOAT SIDE. the new Mop-Off opens and waits for a swipe", r.open && r.waits, r);
   await page.evaluate(FREEZE);
+  await page.click("#mopoff2-start");
+  await page.evaluate(() => window.__step(2));
   const L = await page.evaluate(() => window.__mopoff2Drew.layout);
   const scr = (x, y) => [L.x + x * L.k, L.y + y * L.k];
   await page.mouse.move(...scr(205, 30));
@@ -413,6 +438,8 @@ for (const [name, vp, q] of [
   await page.evaluate(() => document.querySelector("#mopoff2-goon").click());
   const ex = await page.evaluate(() => ({ exited: window.__exited, open: !!document.querySelector('canvas[aria-label="Mop-Off"]') }));
   g.check("GO ON does nothing until the round is over, so a tap cannot skip it", ex.exited === 0 && ex.open, ex);
+  await page.click("#mopoff2-start");
+  await page.evaluate(() => window.__step(2));
   const L2 = await page.evaluate(() => window.__mopoff2Drew.layout);
   const sc2 = (x, y) => [L2.x + x * L2.k, L2.y + y * L2.k];
   await page.mouse.move(...sc2(205, 30));

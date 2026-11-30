@@ -14,7 +14,7 @@ import { openFullScreen } from "./fullscreen.js";
 import { buses } from "./sound-mix.js";
 import { BOARD, tone } from "./party-board-sounds.js";
 import { escapeWords } from "./escape-lines.js";
-import { WASH, newWash, washStep, washSwipe, washLift, washPct, washStore, washBestRead, washBestPercent, washClearBest, washRestart, washBuf, washClean } from "./mopoff2-rules.js";
+import { WASH, newWash, washBegin, washStep, washSwipe, washLift, washPct, washStore, washBestRead, washBestPercent, washClearBest, washRestart, washBuf, washClean } from "./mopoff2-rules.js";
 import { drawWash, drawHint, washToField, washLayout } from "./mopoff2-art.js";
 
 const WASH_INK_V = "#1e2430";
@@ -74,7 +74,7 @@ let washRound = 1;
 /** A fresh round (the state the escape keeps in its ch1Escape field). */
 export function newMopOff2() {
   useStore();
-  return newWash(washRound++);
+  return newWash(washRound++, true);
 }
 const heard = [];
 /** Every sound asked for so far (the tests). */
@@ -133,18 +133,37 @@ export function openMopOff2({ S, alive, restart, onGoOn, own }) {
   pr.id = "mopoff2-robots";
   pm.id = "mopoff2-mops";
   hud.setAttribute("aria-label", "Mop-Off clock and scores");
+  // the rules overview before the clock starts (every line a draft, pending Brian's yes: escape-lines.js "wash-*")
+  const intro = hud.appendChild(el("div", CSS.board + ";display:none;padding:14px 14px 16px")),
+    row = (swatch, id) => {
+      const r = intro.appendChild(el("div", "display:flex;align-items:center;gap:12px;text-align:left;margin:8px 0;font-size:18px")),
+        sw = r.appendChild(el("div", "flex:none;width:44px;height:36px;" + swatch));
+      sw.setAttribute("aria-hidden", "true");
+      r.appendChild(el("div", "", escapeWords(id)));
+    };
+  intro.id = "mopoff2-intro";
+  intro.appendChild(el("div", "font-size:26px;margin-bottom:6px", escapeWords("wash-how")));
+  row("border-radius:46% 54% 50% 50%;background:radial-gradient(circle at 30% 35%,#4a3322 0 18%,transparent 19%),radial-gradient(circle at 70% 65%,#4a3322 0 14%,transparent 15%),#7a5636;border:2px solid " + WASH_INK_V, "wash-dirt");
+  row("border-radius:50% 44% 56% 48%;background:radial-gradient(circle at 28% 30%,#e8d6fc 0 8%,transparent 9%),radial-gradient(circle at 66% 58%,#e8d6fc 0 7%,transparent 8%),radial-gradient(circle at 40% 75%,#e8d6fc 0 6%,transparent 7%),#7032a8;border:2px solid " + WASH_INK_V, "wash-soda");
+  row("border-radius:54% 46% 50% 50%;background:radial-gradient(circle at 30% 32%,#ffe2f0 0 11%,transparent 12%),#e8549c;border:2px solid " + WASH_INK_V, "wash-gum");
+  intro.appendChild(el("div", "margin:10px 0 4px;font-size:17px;line-height:22px", escapeWords("wash-win")));
+  intro.appendChild(el("div", "margin:4px 0 10px;font-size:15px;line-height:20px", escapeWords("wash-extra")));
+  const startBtn = intro.appendChild(el("button", CSS.btn + ";width:100%;flex:none;background:#2f6fd8;color:#ffffff", escapeWords("wash-start")));
+  startBtn.id = "mopoff2-start";
+  startBtn.addEventListener("click", () => washBegin(S));
   const board = hud.appendChild(el("div", CSS.board + ";display:none"));
   board.id = "mopoff2-board";
   const lines = board.appendChild(el("div", "font-size:19px;line-height:25px")),
     scoreRow = board.appendChild(el("div", "display:flex;justify-content:center;align-items:baseline;gap:18px;margin:8px 0 2px;font-size:30px")),
     nb = board.appendChild(el("div", "font-size:20px;color:#1c7c4d;height:24px;line-height:24px")),
-    row = board.appendChild(el("div", "display:flex;gap:10px;margin-top:6px")),
-    again = row.appendChild(el("button", CSS.btn + ";flex:1.7;font-size:15px;background:#2f6fd8;color:#ffffff", escapeWords("wash-again"))),
-    goOn = row.appendChild(el("button", CSS.btn + ";background:#ffffff;color:" + WASH_INK_V, escapeWords("wash-go-on")));
+    btnRow = board.appendChild(el("div", "display:flex;gap:10px;margin-top:6px")),
+    again = btnRow.appendChild(el("button", CSS.btn + ";flex:1.7;font-size:15px;background:#2f6fd8;color:#ffffff", escapeWords("wash-again"))),
+    goOn = btnRow.appendChild(el("button", CSS.btn + ";background:#ffffff;color:" + WASH_INK_V, escapeWords("wash-go-on")));
   again.id = "mopoff2-again";
   goOn.id = "mopoff2-goon";
   document.body.appendChild(hud);
-  let last = null,
+  let seen = "",
+    last = null,
     down = false,
     shown = "",
     t0 = performance.now(),
@@ -164,6 +183,7 @@ export function openMopOff2({ S, alive, restart, onGoOn, own }) {
     const pw = Math.min(180, (L.fw - 24) / 2);
     Object.assign(pr.style, { left: L.x + 8 + "px", top: L.top - 38 + "px", width: pw + "px" });
     Object.assign(pm.style, { left: L.x + L.fw - 8 - pw + "px", top: L.top - 38 + "px", width: pw + "px" });
+    Object.assign(intro.style, { left: L.x + 8 + "px", width: L.fw - 16 + "px", top: L.y + L.fh * 0.14 + "px", bottom: "auto" });
     Object.assign(board.style, { left: L.x + 8 + "px", width: L.fw - 16 + "px", top: "auto", bottom: Math.max(8, h - (L.y + L.fh)) + 10 + "px" });
     pr.style.fontSize = pm.style.fontSize = (pw < 150 ? 16 : 19) + "px";
   };
@@ -176,6 +196,7 @@ export function openMopOff2({ S, alive, restart, onGoOn, own }) {
     shown = "";
     t0 = performance.now();
     board.style.display = "none";
+    intro.style.display = "none";
   }
   again.addEventListener("click", () => S.phase === "over" && S.overAt >= 0.3 && reset());
   goOn.addEventListener("click", () => S.phase === "over" && S.overAt >= 0.3 && onGoOn && onGoOn());
@@ -183,6 +204,7 @@ export function openMopOff2({ S, alive, restart, onGoOn, own }) {
     const left = Math.max(0, WASH.time - S.t),
       n = String(Math.ceil(left)),
       red = left <= WASH.red && S.phase !== "ready";
+    intro.style.display = S.phase === "intro" ? "block" : "none";
     clock.textContent !== n && (clock.textContent = n);
     clock.style.color = red ? "#ff4a3d" : "#ffffff";
     fill.style.width = (left / WASH.time) * 100 + "%";
@@ -218,13 +240,14 @@ export function openMopOff2({ S, alive, restart, onGoOn, own }) {
         mopOff2Advance(S, (now - prev) / 1000);
         prev = now;
       }
+      S.phase !== seen && ((seen = S.phase), S.phase === "ready" && (t0 = performance.now())); // (the hint hand starts when the overview ends)
       const out = drawWash(ctx, S, w, h, t, art());
       S.phase === "ready" && (out.hint = drawHint(ctx, w, h, (performance.now() - t0) / 1000));
       sync();
       window.__mopoff2Drew = out;
     },
     pointer(kind, x, y) {
-      if (S.phase === "over") return;
+      if (S.phase === "over" || S.phase === "intro") return;
       const w = window.innerWidth,
         h = window.innerHeight,
         f = washToField(view.size().w || w, view.size().h || h, x, y);

@@ -16,6 +16,10 @@ const WASH_INK_A = "#1e2430",
   RED = "#ff3b30";
 const WASH_TAU = Math.PI * 2;
 export const WASH_ART = Object.freeze({
+  crew: 112, // room under the board for Mops and the robots
+  robotK: 1.1,
+  mopsK: 1.25,
+  gap: 10, // the clear gap between the board and them
   top: 124, // the page's HUD (the clock and the two scores) over this much of a tall screen
   star: Object.freeze({ x: 196, y: 372, R: 168, r: 70 }),
   brush: Object.freeze({ s: 5.4 }), // the beard's drawing units to field units
@@ -26,10 +30,13 @@ const A = WASH_ART;
 /** Where the field sits on a w by h screen: { x, y, k } (k: screen px per field unit), and the HUD's height. */
 export function washLayout(w, h) {
   const top = Math.min(A.top, Math.round(h * 0.16)),
-    k = Math.min(w / WGA.W, (h - top) / WGA.H),
+    crew = Math.round(Math.min(A.crew, h * 0.14)),
+    k = Math.min(w / WGA.W, (h - top - crew) / WGA.H),
     fw = WGA.W * k,
-    fh = WGA.H * k;
-  return { x: (w - fw) / 2, y: top + Math.max(0, (h - top - fh) / 2), k, top, fw, fh };
+    fh = WGA.H * k,
+    y = top + Math.max(0, (h - top - crew - fh) / 2);
+  // the crew (Mops under his half, the robots under theirs) below the board, with a gap
+  return { x: (w - fw) / 2, y, k, top, fw, fh, crewTop: y + fh + A.gap, crewH: Math.max(40, h - (y + fh + A.gap)), bottom: y + fh };
 }
 /** Screen point to field units. */
 export const washToField = (w, h, x, y) => {
@@ -253,7 +260,7 @@ function drawBeardBrush(ctx, x, y, s, press) {
 /**
  * Draws the whole thing but the page's HUD. `t` is the view's clock. Returns what it drew, for the tests.
  */
-export function drawWash(ctx, S, w, h, t, art) {
+export function drawWash(ctx, S, w, h, t, art = {}) {
   const L = washLayout(w, h),
     out = {};
   ctx.save();
@@ -298,7 +305,7 @@ export function drawWash(ctx, S, w, h, t, art) {
   }
   // sparkles along the clean edge
   for (const p of S.sparks) washTwinkle(ctx, p.x + Math.cos(p.t * 9) * 6, p.y - p.t * 22, 8 * (1 - p.t / 0.6) + 3, 1 - p.t / 0.6);
-  // the robots' three mop heads (no robot bodies; Mops is only the beard under the finger)
+  // the robots' three mop heads (their bodies are under the board)
   const list = [];
   S.robots.forEach((r, i) => list.push({ y: S.robotsDoneAt != null ? WGA.robotEnd : r.y, f: () => washDrawRobot(ctx, S, r, i) }));
   list.sort((a, b) => a.y - b.y).forEach((o) => o.f());
@@ -321,6 +328,7 @@ export function drawWash(ctx, S, w, h, t, art) {
   ctx.beginPath();
   ctx.roundRect(L.x, L.y, L.fw, L.fh, 14);
   ctx.stroke();
+  out.crew = washCrew(ctx, S, L, art, t);
   out.phase = S.phase;
   out.layout = L;
   return out;
@@ -351,28 +359,13 @@ function washDrawRobot(ctx, S, r, i) {
   const done = S.robotsDoneAt != null,
     y = done ? WGA.robotEnd : r.y;
   ctx.save();
-  // done: a high five's bounce
-  let x = r.x,
-    by = 0;
-  if (done) {
-    const hf = Math.max(0, Math.sin((((S.clock + i * 0.3) % 1.6) / 1.6) * WASH_TAU));
-    i !== 1 && (x += (i === 0 ? 1 : -1) * hf * 12);
-    by = -Math.abs(Math.sin(S.clock * 5 + i)) * 7;
-  }
+  const x = r.x,
+    by = done ? -Math.abs(Math.sin(S.clock * 5 + i)) * 4 : 0;
   ctx.translate(x, y + by);
-  // a mop head on a short handle (placeholder drawing): the handle leans up and back, a grey head with a fringe of strands
-  const w = WGA.robotR * 1.9,
-    sway = done ? Math.sin(S.clock * 6 + i) * 4 : 0;
+  // a mop head (placeholder drawing): a grey head with a fringe of strands; its handle runs down to the robot (washCrew)
+  const w = WGA.robotR * 1.9;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
-  for (const [lw, c] of [[8, WASH_INK_A], [4.5, "#9aa2b4"]]) {
-    ctx.beginPath();
-    ctx.moveTo(0, -8);
-    ctx.lineTo(sway + 6, -50);
-    ctx.lineWidth = lw;
-    ctx.strokeStyle = c;
-    ctx.stroke();
-  }
   ctx.beginPath();
   ctx.roundRect(-w / 2, -16, w, 16, 7);
   ctx.fillStyle = "#b7bece";
@@ -390,6 +383,56 @@ function washDrawRobot(ctx, S, r, i) {
     ctx.stroke();
   }
   ctx.restore();
+}
+// The crew below the board: Mops under his half, the three robots under theirs, drawn by the game's own drawing code
+// (art.mops, art.robot: moved, scaled, never redrawn). Long handles run up from each robot to its mop head on the board,
+// and a strand of his beard runs from Mops to the beard under his finger. Nobody stands on the board.
+function washCrew(ctx, S, L, art, t) {
+  const feet = L.y + L.fh + L.crewH - 10,
+    mx = L.x + L.fw * 0.76,
+    out = { top: L.crewTop, feet, mops: { x: mx }, robots: [] };
+  const sx = (x) => L.x + x * L.k,
+    sy = (y) => L.y + y * L.k;
+  ctx.save();
+  ctx.lineCap = "round";
+  // the robots' mop handles, from the robot up to the head on the board
+  S.robots.forEach((r, i) => {
+    const rx = sx(WGA.robotLanes[i]),
+      done = S.robotsDoneAt != null,
+      head = done ? WGA.robotEnd : r.y;
+    out.robots.push({ x: rx });
+    if (S.phase === "ready" || S.phase === "intro" || head < -20) return;
+    const hop = done ? -Math.abs(Math.sin(S.clock * 5 + i)) * 4 : 0;
+    for (const [lw, c] of [[9, WASH_INK_A], [5, "#9aa2b4"]]) {
+      ctx.beginPath();
+      ctx.moveTo(rx, feet - 58 + hop);
+      ctx.lineTo(rx, sy(head) - 6);
+      ctx.lineWidth = lw;
+      ctx.strokeStyle = c;
+      ctx.stroke();
+    }
+  });
+  // the beard strand from Mops to the beard under his finger
+  if (S.brush && S.phase === "play") {
+    const bx = sx(S.brush.x),
+      by = sy(S.brush.y) + 22 * L.k;
+    for (const [lw, c] of [[12, WASH_INK_A], [7.5, "#f4f5f8"]]) {
+      ctx.beginPath();
+      ctx.moveTo(mx - 8, feet - 44);
+      ctx.quadraticCurveTo((mx + bx) / 2, Math.max(by, feet - 44) + 20, bx, by);
+      ctx.lineWidth = lw;
+      ctx.strokeStyle = c;
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+  // the robots, then Mops (his own drawing faces the finger)
+  S.robots.forEach((r, i) => {
+    const hop = S.robotsDoneAt != null ? -Math.abs(Math.sin(S.clock * 5 + i)) * 5 : 0;
+    art.robot && art.robot(ctx, sx(WGA.robotLanes[i]), feet + hop, A.robotK);
+  });
+  art.mops && art.mops(ctx, mx, feet, A.mopsK, { f: S.mops.f, walk: 0, headDown: false, sweep: S.brush ? Math.sin(t * 14) * 3 : 0, noBeard: false });
+  return out;
 }
 function washTwinkle(ctx, x, y, s, a) {
   ctx.save();

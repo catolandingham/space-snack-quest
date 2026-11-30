@@ -7,7 +7,7 @@
  * It plays like a kid: the hint hand shows, then swipes across Mops's half row by row, rubs the six slime splats back and
  * forth, goes over the corners twice, misses the bottom-right corner, and runs out of time there.
  *   npm run build && SSQ_PORT_OFFSET=8100 node tools/mopoff-video.mjs <out folder>
- * Writes <out>/mopoff-v2.mp4 and the stills start.png, middle.png, end-board.png, tile.png (the clean half, for a Continue tile).
+ * Writes <out>/mopoff-v2.mp4 and the stills intro.png (the rules overview), start.png, middle.png, end-board.png, tile.png (the clean half, for a Continue tile).
  */
 import { mkdirSync, rmSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -48,11 +48,9 @@ await page.evaluate((fps) => {
 await page.evaluate(() => window.__step());
 const step = () => page.evaluate(() => window.__step());
 
-// the field to the screen (mopoff2-art.js washLayout)
-const K = Math.min(VW / 392, (VH - 124) / 720),
-  FX = (VW - 392 * K) / 2,
-  FY = 124 + Math.max(0, (VH - 124 - 720 * K) / 2);
-const scr = (x, y) => [FX + x * K, FY + y * K];
+// the field to the screen (the layout the page itself reports)
+const LAY = await page.evaluate(() => window.__mopoff2Drew.layout);
+const scr = (x, y) => [LAY.x + x * LAY.k, LAY.y + y * LAY.k];
 
 // ---------- the kid's path: strokes of waypoints (field units) at a speed, with pauses between ----------
 const strokes = [];
@@ -116,6 +114,19 @@ const state = () =>
     const S = window.SSQ.beat("ch1-escape").debug().state;
     return S && S.game ? { phase: S.game.phase, t: S.game.t, over: S.game.overAt, res: S.game.result } : null;
   });
+await frame();
+// the rules overview first (about 3 s), then a tap on START
+for (let i = 0; i < 45; i++) {
+  await step();
+  await frame();
+  i === 30 && (await shot("intro.png"));
+}
+const sb = await page.evaluate(() => {
+  const r = document.querySelector("#mopoff2-start").getBoundingClientRect();
+  return [r.x + r.width / 2, r.y + r.height / 2];
+});
+await page.mouse.click(...sb);
+await step();
 await frame();
 for (let i = 0; i < plan.length + 400; i++) {
   const a = plan[i];
