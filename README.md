@@ -4,23 +4,23 @@
 | Lines | Heading |
 | --- | --- |
 | 25–37 | # Space Snack Quest |
-| 38–251 | ## Chapter 1 redesign (on main) |
-| 252–266 | ## Music credits |
-| 267–297 | ## Source and build |
-| 298–308 | ## Debug link |
-| 309–316 | ## Automatic checks |
-| 317–320 | ## Screen fit |
-| 321–344 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 345–350 | ## Scene 1 morning |
-| 351–354 | ## SKIP on the sing-along |
-| 355–358 | ## The morning's new order and lines that move on by themselves |
-| 359–362 | ## Chapter 1 kid robot |
-| 363–379 | ## Phase 1: kitchen and diner clarity |
-| 380–392 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 393–406 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 407–416 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 417–434 | ## Progression tests |
-| 435–461 | ## Left as they were |
+| 38–252 | ## Chapter 1 redesign (on main) |
+| 253–267 | ## Music credits |
+| 268–298 | ## Source and build |
+| 299–309 | ## Debug link |
+| 310–317 | ## Automatic checks |
+| 318–321 | ## Screen fit |
+| 322–345 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 346–351 | ## Scene 1 morning |
+| 352–355 | ## SKIP on the sing-along |
+| 356–359 | ## The morning's new order and lines that move on by themselves |
+| 360–363 | ## Chapter 1 kid robot |
+| 364–380 | ## Phase 1: kitchen and diner clarity |
+| 381–393 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 394–407 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 408–417 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 418–435 | ## Progression tests |
+| 436–462 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -37,6 +37,7 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 
 ## Chapter 1 redesign (on main)
 
+2026-11-30 (`fix/disguise-no-cones`, draft, not merged): in a whole disguise at the party no cones are drawn (the "?" still shows); they come back when a piece falls off, and a fallen piece can be picked up at once, as Brian asked.
 36b's room check no longer flips between runs (2026-11-29, branch `fix/room-physics-36b`, draft, not merged). The cleaning robots in the party hall mop on the game's own clock. The check used to wait on the real clock, so by the time Squatch walked the counter a robot had already moved for however long the page took to open, and which way it faced when it turned changed every run. One run ran out of taps; another blamed that facing. The check now starts that beat again and steps the game by a fixed amount, from four fixed points across one whole mopping round (the start, a quarter, a half and three quarters), so the turn at the end of a lane is checked and not only the robots' first place. The record of a move through a solid is cleared before that start, so the start itself is included. It still fails if Mops stands in the snack counter or in anyone. The game itself was not changed. Docs match main: yes. Not yet played by a person.
 2026-11-29 (`art/hallway-pen`, draft PR, not merged): the escape night's hallway has a penned robot instead of the pizza bot. Brian's decision spec: a janitor has boxed the Chapter 1 hallway robot into the bottom-right corner with tall crates (`src/modules/hallway-pen.js`); he goes round bumping at a fixed eight-second rhythm, his shared watcher cone starts at his red light and reaches over the crates, and facing the hall it covers part of the path. On the way back (steps `tohall`, `tobar`) Lou, the alien janitor, stands by the pen and says "You can't even find your way out of a few boxes." once; he looks down the hall on the robot's own eight-second clock, never together with the robot's hall-facing cone with his own cone, and Squatch rolls up (ROLL · ball) to pass. `src/modules/pizza-bot.js` and its code in `escape.js` are gone. `tests/hallway-pen.mjs` is the new suite; `tests/night-obstacles.mjs` keeps only the snacker. Not yet played by a person.
 

@@ -122,7 +122,8 @@ if (spot) {
     camGuest = inCam.guests.find((q) => q.id === "camera"),
     q = inCam.marks.filter((m) => m.t === "?");
   g.check("inside the camera tourist's cone, he is the one who sees him", inCam.now.seenBy === "camera", inCam.now);
-  g.check("in a whole disguise, inside the camera tourist's cone: it is drawn fully and stays a dashed outline (no yellow)", !!camArc && camArc.alpha === 1 && !yellow(camArc), camArc);
+  // Brian 2026-11-30 ("maybe we want to get rid of all cones when in full disguise", then "Yes, hide cones")
+  g.check("in a whole disguise no cone is drawn, not even the camera tourist's that holds him (the \"?\" still shows)", !camArc && inCam.drawn === 0, { camArc, drawn: inCam.drawn });
   // Since the pairs stand further apart (the flyer sneak, 2026-11-24) the only floor that is his cone's alone is
   // straight in front of him, where Squatch stands over the tourist's head: there the game moves the "?" beside
   // his head, off Squatch (the mark rule). So: one "?", at his head (over it, or just beside it), never on Squatch.
@@ -138,7 +139,14 @@ if (spot) {
   g.check("in disguise, a guest who sees him does not catch him at once (no alarm in 3 seconds)", later.now.scene === "P6" && !later.now.alarm && !later.sec && later.card !== "card", later.now);
 }
 
-// Distance fade, from three places on the floor: which cones are drawn this frame, and how strongly.
+// In a whole disguise nothing is drawn anywhere; from here on a piece is lost (fur shows) so the cones are drawn again.
+{
+  const none = [];
+  for (const [x, y] of [[400, 600], [200, 520], [800, 560], [470, 470]]) none.push((await frameAt(x, y, 1)).drawn);
+  g.check("in a whole disguise no cone is drawn wherever he stands", none.every((d) => d === 0), none);
+  await page.evaluate(() => (window.__ss.op.ch1PartyNow.lostPieces = ["head"]));
+}
+// Distance fade, from three places on the floor (fur showing): which cones are drawn this frame, and how strongly.
 const fade = [];
 // (not in his own doorway at the front, 477,590: since 2026-11-25 standing there in the party takes him home early)
 for (const [x, y] of [
@@ -162,7 +170,7 @@ g.check(
   all.some((c) => c.d > 40 && c.d < 120) && all.filter((c) => c.d > 40 && c.d < 120).every((c) => c.alpha > 0 && c.alpha < 1),
   all.filter((c) => c.d > 40 && c.d < 120),
 );
-g.check("every cone that holds him is drawn fully (rule 8), and in a whole disguise none of them is yellow", all.filter((c) => c.d <= 0).every((c) => c.alpha === 1 && !c.yellow), all.filter((c) => c.d <= 0));
+g.check("every cone that holds him is drawn fully (rule 8), and at the first look none of them is yellow", all.filter((c) => c.d <= 0).every((c) => c.alpha === 1 && !c.yellow), all.filter((c) => c.d <= 0));
 g.check("every cone is drawn whole (its full length)", all.every((c) => c.whole), all.filter((c) => !c.whole));
 g.check(
   "only the shown cones are drawn, so far-away cones do not clutter the screen",
@@ -171,6 +179,8 @@ g.check(
 );
 g.check("the six party guests are drawn from Brian's approved Nov 8 pictures", new Set(open.guests.map((q) => q.id)).size === 6, open.guests.map((q) => q.id));
 
+// (back in a whole disguise for the pyramid: it takes a piece off)
+await page.evaluate(() => (window.__ss.op.ch1PartyNow.lostPieces = []));
 // The snack pyramid topples (he pulls out a snack two others stand on; Brian 2026-11-24: "it just depends on what
 // he takes", not a count of five): everyone turns to look at him.
 {

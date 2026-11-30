@@ -154,7 +154,11 @@ async function fillAndWring(page) {
   g.check('the chip says "Mops: mop the party hall"', s.chip === line("chip-mop"), s.chip);
   g.check("the hall is dirty (most patches)", s.clean.dirty > s.clean.patches * 0.9, [s.clean.dirty, s.clean.patches]);
   await still(page, "01-dirty-hall");
-  // no timer: 6 s of nothing changes nothing and ends nothing
+  // no timer: 6 s of nothing changes nothing and ends nothing. (Count from half a second after he has control: on the
+  // first free frames his beard takes the few patches it already touches where he stops; GitHub's slower machine read
+  // the count before those frames, 2026-11-30, and saw 246 then 243.)
+  await sleep(500);
+  s = await st(page);
   const a = s;
   await sleep(6000);
   s = await st(page);

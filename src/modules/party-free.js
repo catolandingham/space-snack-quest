@@ -5,7 +5,7 @@
  * stopping to dance. The band plays three songs and the room's light changes with each; after the third, closing
  * time (P8b). Closing comes early once he has danced and done two other toys (the band goes straight to its last
  * song); otherwise the songs last COOL_HAT_SECONDS in all (a tuning pin: name and value unchanged).
- * In a whole disguise a cone that holds him shows "?" only, and nobody ever looks twice: nothing tips, and a piece
+ * In a whole disguise no cone is drawn (Brian 2026-11-30) and a guest whose sight holds him shows "?" only; nobody ever looks twice: nothing tips, and a piece
  * comes off only in the two big moments, the snack pyramid crashing and the octopus's second hug (Brian 2026-11-24,
  * "Lose it all"). Once a piece is gone and fur shows, guests act as in P2: "?" then "!", and the one capture rule
  * (party-alarm.js) starts P7. The toys are in party-toys.js and party-octopus.js, the snack bar in party-snacks.js

@@ -3,20 +3,21 @@
 
 | Lines | Heading |
 | --- | --- |
-| 22–28 | # Master backlog |
-| 29–303 | ## Where main is (Chapter 1 redesign) |
-| 304–318 | ## Register |
-| 319–340 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 341–361 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 362–374 | ## Phase 2 (plan section 4, T13 to T18) |
-| 375–397 | ## Phase 1 (plan section 3, T5 to T12) |
-| 398–411 | ## SS40–SS44 |
-| 412–429 | ## Story rows |
-| 430–448 | ## Reset section |
-| 449–459 | ## Still open |
-| 460–463 | ## Chapter 1 replot, recorded and not built |
-| 464–673 | ## Changelog |
+| 23–29 | # Master backlog |
+| 30–304 | ## Where main is (Chapter 1 redesign) |
+| 305–319 | ## Register |
+| 320–341 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 342–362 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 363–375 | ## Phase 2 (plan section 4, T13 to T18) |
+| 376–398 | ## Phase 1 (plan section 3, T5 to T12) |
+| 399–412 | ## SS40–SS44 |
+| 413–430 | ## Story rows |
+| 431–449 | ## Reset section |
+| 450–460 | ## Still open |
+| 461–464 | ## Chapter 1 replot, recorded and not built |
+| 465–674 | ## Changelog |
 <!-- /section-index -->
+2026-11-30 (no cones in disguise, branch `fix/disguise-no-cones`, draft, not merged): no cones in a whole disguise; back when fur shows. Tests: ch1-party-cones, party-showing6, plus the party suites. Docs match main: yes. Not yet played by a person.
 2026-11-30 (kid-play counts game time, branch `fix/kidplay-game-time`): the robot (`tests/ch1-kid-play.mjs`) kept its limits in wall seconds, so on a busy machine the game stepped less per second and the robot ran out of time at random spots ("stopped (time)"). Every limit now counts game seconds (the game's frame clock, read from the page; waits too), with the same numbers as before (780/600 s per part, 75 s stuck, 20 s hide, 12 s wait, 20 s retry, 6 s catch, 8 s cone memory). A separate wall cap (`KID_WALL_CAP_S`, default 4x the part's limit, or the game clock still for 60 s) ends a real hang as "hung"; running out of game time reads "too slow in game time". `KID_CPU_THROTTLE=N` runs the page N times slower to test. Docs match main: yes. Not yet played by a person.
 
 # Master backlog

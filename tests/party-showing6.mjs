@@ -130,6 +130,7 @@ async function coneTruth(beat, times) {
             if (!p || p.alarm) return { stopped: true, out };
             t.sweep != null && (p.sweepT = t.sweep);
             t.gt != null && (p.gt = t.gt);
+            t.fur && (p.lostPieces = ["head"]); // (fur shows: in a whole disguise no cone is drawn, Brian 2026-11-30)
             p.pose = "stand";
             n.sqPose = "stand";
             p.seenT = 0;
@@ -141,6 +142,7 @@ async function coneTruth(beat, times) {
             n.sq.y = y;
             t.sweep != null && (p.sweepT = t.sweep);
             t.gt != null && (p.gt = t.gt);
+            t.fur && (p.lostPieces = ["head"]); // (fur shows: in a whole disguise no cone is drawn, Brian 2026-11-30)
             ss.drawFrame();
             const drawn = ss.conesDrawn().filter((k) => k.room === "hall" && k.id),
               sight = b.cones(),
@@ -210,7 +212,7 @@ async function coneTruth(beat, times) {
 for (const [beat, times, what] of [
   ["party:P4", [0, 2.5, 5, 7.5, 10, 12.5, 15, 17.5].map((s) => ({ sweep: s })), "P4, the flyer sneak's moving cones, 8 moments"],
   ["party:P2", [0, 3.7, 4.5].map((gt) => ({ gt })), "P2, the glancer facing the stage, turning, looking across"],
-  ["party:P6", [{}], "P6, the party in disguise"],
+  ["party:P6", [{ fur: true }], "P6, the party with a piece lost (fur shows; a whole disguise draws no cones)"],
 ]) {
   const r = await coneTruth(beat, times);
   g.check(`1: ${what}: for every cone at ${r.pairs} cone-and-place pairs, the drawn cone is on his drawing exactly when it sees him (seen ${r.seen}, not seen ${r.clear})`, !r.stopped && r.bad.length === 0 && r.seen > 10 && r.clear > 100, r);

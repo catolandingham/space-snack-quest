@@ -168,7 +168,10 @@ export function createView(h) {
       tripod: gone.camera || !tripodAt ? null : { ...tripodAt, aim: aimNow(p) },
       // closing time: nobody is watching for him any more (they are leaving), so no cones (rule 8: a cone always reacts)
       // (the staring guest's cone, at step 2: solid and pulsing fast, party-stare.js)
-      cones: p.scene === "P8b" ? [] : h.cones(p).filter((c) => !gone[c.id] && (!peeking || c.id === glancerId)).map((c) => (peeking ? { ...c, always: true, teach: true } : staring(c.id) ? { ...c, stare: staring(c.id), pulse: 0.5 + 0.5 * Math.sin(t * STARE.pulse * 2 * Math.PI) } : c)),
+      // in a whole disguise nobody can catch him, so no cones at all (Brian 2026-11-30: "maybe we want to get rid of all cones
+      // when in full disguise ... otherwise super chaotic", then "Yes, hide cones"); the "?" over a guest who looks still
+      // shows, and the cones come back the moment a piece falls off and fur shows
+      cones: p.scene === "P8b" || (late && !furShows(p)) ? [] : h.cones(p).filter((c) => !gone[c.id] && (!peeking || c.id === glancerId)).map((c) => (peeking ? { ...c, always: true, teach: true } : staring(c.id) ? { ...c, stare: staring(c.id), pulse: 0.5 + 0.5 * Math.sin(t * STARE.pulse * 2 * Math.PI) } : c)),
       // The flyer sneak is planned by looking: it draws every cone whole. The peek draws only the glancer's, the one the
       // teach card spotlights (Brian 2026-11-28: "we want the cones to show up when he gets close to them still, which
       // happens during the gameplay, but when he peeks out the door, it shows all the cones"); the calm from the door
@@ -177,7 +180,7 @@ export function createView(h) {
       noteCone: (c) => e.noteCone(c),
       // While a line is up or a scripted walk runs, nobody sees him, so no cone fills yellow (drawn equals sight).
       unseen: !(e.get("ctrl") && !e.current()) || p.scene === "P8b",
-      // In a whole disguise nobody knows him: a cone that holds him stays dashed (only the "?" shows).
+      // (In a whole disguise no cone is drawn, above; with fur showing:)
       // With fur showing, the cone fills yellow only at the alarm (the stare's step 3, party-stare.js; Brian 2026-11-28:
       // "it's also not clear why the fur alarm goes off when he is in the cones too long"): dashed at the first look.
       fooled: late && (!furShows(p) || !a),
