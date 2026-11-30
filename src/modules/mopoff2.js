@@ -86,10 +86,19 @@ const WASH_SOUNDS = {
   star: (A, t) => BOARD.twinkle(A, t),
   tick: (A, t) => BOARD.click(A, t),
   "robots-done": (A, t) => BOARD.robot(A, t),
-  buzzer: (A, t) => BOARD.chime(A, t),
 };
 function play(name) {
   heard.push(name);
+  // the end buzzer is the game's own low "bzzt" (Brian 2026-11-29: not the morning's ding-dong); nothing new
+  if (name === "buzzer") {
+    try {
+      const e = eng();
+      e && e.sfx && e.sfx("bzzt");
+    } catch {
+      /* no sound is fine */
+    }
+    return;
+  }
   heard.length > 200 && heard.shift();
   try {
     const b = buses(eng());

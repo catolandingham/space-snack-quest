@@ -398,6 +398,7 @@ for (const [name, vp, q] of [
   const clock = await dom("#mopoff2-clock");
   g.check(`${name}: the clock is page text, big, counting down`, clock && +clock.text < 30 && clock.r.height >= 50 && clock.display !== "none", clock);
   // run to the last 5 seconds: red
+  await page.evaluate(() => { const D = window.__ss.SFX, f = D.bzzt; window.__sfx = []; D.bzzt = (...a) => (window.__sfx.push("bzzt"), f && f.apply(D, a)); });
   await step(15 * 20);
   const late = await dom("#mopoff2-clock"),
     sl = await S();
@@ -405,6 +406,7 @@ for (const [name, vp, q] of [
   yellow.push(await yellowIn());
   await step(15 * 6);
   const over = await S();
+  g.check(`${name}: the end buzzer is the game's own low bzzt`, (await page.evaluate(() => window.__sfx)).includes("bzzt"), await page.evaluate(() => window.__sfx));
   await step(25);
   const board = await dom("#mopoff2-board");
   const res = over.res;
