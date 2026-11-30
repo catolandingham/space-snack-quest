@@ -40,7 +40,7 @@
  * last one he did (restart()).
  */
 import { SLEEPWALKER, newSleeper, sleeperTick, sleeperCone, sleeperAwake, drawSleeper } from "./sleepwalker.js";
-import { SNACKER, CARD_NIGHT, CARD_PLAYERS, newSnacker, snackerTick, snackerCones, snackerPhase, snackerChomp, snackerLooker, cardPlayer, isCardPlayer, cardPlayerWho, drawCardPlayer, drawCardNightProps } from "./snacker.js";
+import { SNACKER, CARD_NIGHT, CARD_PLAYERS, newSnacker, snackerTick, snackerCones, snackerPhase, snackerChomp, snackerLooker, cardPlayer, isCardPlayer, cardPlayerWho, drawCardPlayer, drawCardNightProps, drawCardNightBar } from "./snacker.js";
 import { NIGHT_DANCERS, newNightDancers, nightDancersTick, nightDancerCones, nightDancerSpot, drawNightPair } from "./night-dancers.js";
 import { NIGHT_JOGGER, newNightJogger, nightJoggerTick, nightJoggerCone, drawNightJogger } from "./night-jogger.js";
 import { NIGHT_VACUUM, newNightVacuum, nightVacuumTick, nightVacuumCone, drawNightVacuum } from "./night-vacuum.js";
@@ -2354,6 +2354,9 @@ export function createEvening(bridge) {
     if (s.step === SNACKER.step && s.snacker) {
       extra.push({ y: CARD_NIGHT.propsY, f: () => drawCardNightProps(ctx0) });
       const people = [];
+      const bobRunning = !!(a && a.w.id === "snacker-bob");
+      // the counter in front of Bob (only while he is at his post), so his legs stay behind the bar
+      !bobRunning && extra.push({ y: CARD_NIGHT.behind.y + 0.5, f: () => drawCardNightBar(ctx0, hallPic) });
       for (const q of CARD_PLAYERS) {
         const at = a && a.w.id === q.id ? a.w : { x: q.x, y: q.y };
         const running = !!(a && a.w.id === q.id);

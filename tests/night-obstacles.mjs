@@ -1,8 +1,8 @@
 /**
  * Fix 50 (late-night obstacles). No new words. The sleepwalker keeps the bay walk to the bin. These two stay off the
  * walks another builder has (nighthall, nightway, backway).
- *   1. Card night at the bar, main hall, the walk home (backhall): Lou stands at the front, Bob sits behind the bar
- *      (on the counter's back/right side, facing Lou and the guard), the party guard sits tucked against the counter's front corner (away from the hide); cards, chips and face-down
+ *   1. Card night at the bar, main hall, the walk home (backhall): Lou sits on the lower customer stool, Bob stands
+ *      behind the bar (the counter is painted in front of him), the party guard sits on the upper customer stool facing Bob; cards, chips and face-down
  *      hands sit on the counter top. Every cone is on, aimed at the cards; a thunk, then each player looks up on his
  *      own clock and sweeps a longer arc, out of step. At least one guaranteed gap per cycle keeps the door-to-door
  *      walk clear; the rest of the cycle needs timing. Held in a cone, the one capture rule starts, that player its
@@ -32,7 +32,7 @@ await new Promise((q) => setTimeout(q, 900));
 const shotDir = join(root, "docs", "audit-shots", "night-obstacles");
 mkdirSync(shotDir, { recursive: true });
 
-const snFar = await page.evaluate((SW) => {
+const snFar = await page.evaluate((SW, PLAYERS) => {
   const ss = window.__ss,
     n = ss.op,
     B = window.SSQ.beat("ch1-evening");
@@ -54,11 +54,21 @@ const snFar = await page.evaluate((SW) => {
     ss.drawFrame();
     out.farFrames++;
     show() && out.farShows++;
-    // the straight walk home: clear in the gap, covered in the sweeps (timing)
+    // the straight walk home: clear in the gap, covered in the sweeps (timing).
+    // the line clips through the counter and the stools, and through the sitters; skip those samples.
+    const blocked = (x, y) =>
+      (x > 806 && x < 862 && y > 350 && y < 606) ||
+      (x > 806 && x < 960 && y > 548 && y < 606) ||
+      (x > 772 && x < 800 && y > 380 && y < 400) ||
+      (x > 772 && x < 800 && y > 438 && y < 458) ||
+      PLAYERS.some((q) => Math.hypot(x - q.x, y - q.y) < 52);
     let clear = true;
     for (let k = 0; k <= 8; k++) {
-      n.sq.x = 905 + ((477 - 905) * k) / 8;
-      n.sq.y = 320 + ((600 - 320) * k) / 8;
+      const x = 905 + ((477 - 905) * k) / 8,
+        y = 320 + ((600 - 320) * k) / 8;
+      if (blocked(x, y)) continue;
+      n.sq.x = x;
+      n.sq.y = y;
       n.sqPose = "stand";
       n.ch1Evening.pose = "stand";
       out.pathFrames++;
@@ -94,11 +104,10 @@ const snFar = await page.evaluate((SW) => {
   out.warnDrew = { ...((B.debug().drew || {}).snacker || {}) };
   // held in the sweep, one frame: the cone is drawn (the picture is taken of this frame)
   p.t = SW.quiet + SW.warn + SW.sweep * 0.5;
-  // a spot in the middle of the sweep, on the floor (his cone points down toward the counter's front end)
-  const a = (SW.a0 + SW.a1) / 2,
-    pt = { x: SW.x + Math.cos(a) * 60, y: SW.y - 28 + Math.sin(a) * 60 };
+  // a spot only Lou sees in the middle of his sweep, on the floor in front of the stools
+  const pt = { x: 730, y: 526 };
   n.sq.x = pt.x;
-  n.sq.y = pt.y + 6;
+  n.sq.y = pt.y;
   n.sqPose = "stand";
   n.ch1Evening.pose = "stand";
   ss.drawFrame();
@@ -113,15 +122,14 @@ const snFar = await page.evaluate((SW) => {
   out.step = n.ch1Evening.step;
   out.room = n.room;
   return out;
-}, SNACKER);
+}, SNACKER, CARD_PLAYERS);
 await page.screenshot({ path: join(shotDir, "snacker-cone.png") });
 const snAlarm = await page.evaluate((SW) => {
   const ss = window.__ss,
     n = ss.op,
     B = window.SSQ.beat("ch1-evening"),
-    a = (SW.a0 + SW.a1) / 2,
-    pt = { x: SW.x + Math.cos(a) * 60, y: SW.y - 28 + Math.sin(a) * 60 };
-  const hold = () => ((n.sq.x = pt.x), (n.sq.y = pt.y + 6), (n.sqPose = "stand"), (n.ch1Evening.pose = "stand"));
+    pt = { x: 730, y: 526 };
+  const hold = () => ((n.sq.x = pt.x), (n.sq.y = pt.y), (n.sqPose = "stand"), (n.ch1Evening.pose = "stand"));
   const p = n.ch1Evening.snacker;
   let seen = false;
   for (let i = 0; i < 40 && !n.ch1Evening.alarm; i++) {
@@ -164,7 +172,7 @@ const snEat = await page.evaluate((SW) => {
   B.jump("backhall");
   for (let i = 0; i < 20; i++) ss.tick(0.05);
   const p = n.ch1Evening.snacker;
-  const at = { x: 898, y: 504 }; // in his still cone, on the walkable aisle behind the counter
+  const at = { x: 764, y: 538 }; // in his still cone, on the floor in front of the stools
   const hold = () => ((n.sq.x = at.x), (n.sq.y = at.y), (n.sqPose = "stand"), (n.ch1Evening.pose = "stand"));
   const show = () => ((B.debug().drew || {}).cones || []).filter((c) => c.id === SW.id && c.show > 0).length;
   // near Lou, eating, and outside every still cone (below him, clear of every wedge): drawn
@@ -188,7 +196,7 @@ const snEat = await page.evaluate((SW) => {
   out.by = n.ch1Evening.alarm && n.ch1Evening.alarm.w && n.ch1Evening.alarm.w.id;
   return out;
 }, SNACKER);
-// the guard's still cone, a spot only he sees (730, 490): his catch card names a guard at the snack bar
+// the guard's still cone, a spot only he sees (734, 472): his catch card names a guard at the snack bar
 await page.goto(url + "?beat=evening:142");
 await new Promise((q) => setTimeout(q, 700));
 const guardAlarm = await page.evaluate(() => {
@@ -200,7 +208,7 @@ const guardAlarm = await page.evaluate(() => {
   B.jump("backhall");
   for (let i = 0; i < 20; i++) ss.tick(0.05);
   const p = n.ch1Evening.snacker;
-  const hold = () => ((n.sq.x = 730), (n.sq.y = 490), (n.sqPose = "stand"), (n.ch1Evening.pose = "stand"));
+  const hold = () => ((n.sq.x = 734), (n.sq.y = 472), (n.sqPose = "stand"), (n.ch1Evening.pose = "stand"));
   let seen = false,
     homeSeen = 0,
     homeFrames = 0;
@@ -379,8 +387,8 @@ const counter = HALL_COUNTER.find((b) => b.id === "counter"),
   hisFeet = { x0: SNACKER.x - 25, x1: SNACKER.x + 25, y0: SNACKER.y - 14, y1: SNACKER.y + 8 },
   overlapsFeet = (b) => hisFeet.x0 < b.x1 - 2 && hisFeet.x1 > b.x0 + 2 && hisFeet.y0 < b.y1 && hisFeet.y1 > b.y0;
 g.check("snacker: no vending machine (no machine in his table, nothing draws one)", !("machine" in SNACKER) && !("drawVending" in SNACKER_MOD));
-g.check("snacker: he stands at the bar counter, beside it (its left side, along its length)", SNACKER.x < counter.x0 && counter.x0 - SNACKER.x <= 30 && SNACKER.y > counter.y0 && SNACKER.y < counter.y1, { x: SNACKER.x, y: SNACKER.y, counter });
-g.check("snacker: his feet are on free floor (clear of the counter, the stools, the crates, the plants)", !LUNCH_SOLIDS.some(overlapsFeet), hisFeet);
+g.check("snacker: he sits on the lower customer-side stool, beside the bar (its left side)", SNACKER.sit === true && SNACKER.x === 786 && SNACKER.y === 438 && SNACKER.x < counter.x0 && counter.x0 - SNACKER.x <= 30 && SNACKER.y > counter.y0 && SNACKER.y < counter.y1, { x: SNACKER.x, y: SNACKER.y, sit: SNACKER.sit, counter });
+g.check("snacker: the stool is his seat (the lower stool's own place, not a new prop)", SNACKER.x === 786 && SNACKER.y === 438);
 g.check("snacker: Squatch cannot walk through him", snFar.solidAtHim, snFar);
 g.check("card night: Squatch cannot walk through any of the three players", snFar.solidAtAll, snFar.cardNight);
 // Brian 2026-11-29 ("voraciously snacking"): quiet, he eats, his hand at his mouth again and again; warned or sweeping, he stops
@@ -405,7 +413,7 @@ g.check("snacker: caught by him, the lockup card says a worker saw Squatch", !!s
 
 // Card night round 2 (Brian 2026-11-29: spread players, cards on the counter, cones move more, a guaranteed gap)
 const CYCLE = CARD_CLOCK.cycle;
-g.check("card night: three players, Lou standing, Bob sitting behind the bar, the guard sitting tucked against the counter's front corner", CARD_PLAYERS.length === 3 && CARD_PLAYERS[0].id === SNACKER.id && CARD_PLAYERS[0].who === "lou" && !CARD_PLAYERS[0].sit && CARD_PLAYERS[1].who === "bob" && CARD_PLAYERS[1].sit === true && CARD_PLAYERS[1].role === "behind" && CARD_PLAYERS[1].x === CARD_NIGHT.behind.x && CARD_PLAYERS[1].y === CARD_NIGHT.behind.y && CARD_NIGHT.behind.x === 846 && CARD_NIGHT.behind.y === 418 && CARD_NIGHT.behind.x > 806 && CARD_NIGHT.behind.x < 862 && CARD_PLAYERS[2].who === "guard" && CARD_PLAYERS[2].role === "counter" && CARD_PLAYERS[2].sit === true && CARD_PLAYERS[2].x === CARD_NIGHT.guard.x && CARD_PLAYERS[2].y === CARD_NIGHT.guard.y && CARD_NIGHT.guard.x === 800 && CARD_NIGHT.guard.y === 618, CARD_PLAYERS.map((q) => ({ who: q.who, role: q.role, sit: q.sit, x: q.x, y: q.y })));
+g.check("card night: three players, Lou and the guard sitting on the customer stools, Bob standing behind the bar", CARD_PLAYERS.length === 3 && CARD_PLAYERS[0].id === SNACKER.id && CARD_PLAYERS[0].who === "lou" && CARD_PLAYERS[0].sit === true && CARD_PLAYERS[0].role === "stool-low" && CARD_PLAYERS[0].x === CARD_NIGHT.stoolLow.x && CARD_PLAYERS[0].y === CARD_NIGHT.stoolLow.y && CARD_NIGHT.stoolLow.x === 786 && CARD_NIGHT.stoolLow.y === 438 && CARD_PLAYERS[1].who === "bob" && CARD_PLAYERS[1].sit === false && CARD_PLAYERS[1].role === "behind" && CARD_PLAYERS[1].x === CARD_NIGHT.behind.x && CARD_PLAYERS[1].y === CARD_NIGHT.behind.y && CARD_NIGHT.behind.x === 852 && CARD_NIGHT.behind.y === 398 && CARD_NIGHT.behind.x > 806 && CARD_NIGHT.behind.x <= 862 && CARD_PLAYERS[2].who === "guard" && CARD_PLAYERS[2].role === "stool-top" && CARD_PLAYERS[2].sit === true && CARD_PLAYERS[2].x === CARD_NIGHT.stoolTop.x && CARD_PLAYERS[2].y === CARD_NIGHT.stoolTop.y && CARD_NIGHT.stoolTop.x === 786 && CARD_NIGHT.stoolTop.y === 384, CARD_PLAYERS.map((q) => ({ who: q.who, role: q.role, sit: q.sit, x: q.x, y: q.y })));
 g.check("card night: cards, chips and face-down hands sit on the existing counter top (the only new props)", !!CARD_NIGHT.cards && CARD_NIGHT.cards.x > 806 && CARD_NIGHT.cards.x < 862 && CARD_NIGHT.cards.y > 350 && CARD_NIGHT.cards.y < 520 && CARD_NIGHT.hands && CARD_NIGHT.hands.lou && CARD_NIGHT.hands.bob && CARD_NIGHT.hands.guard && typeof drawCardNightProps === "function" && !("machine" in SNACKER) && !("table" in CARD_NIGHT), CARD_NIGHT.cards);
 const { coneFrom, coneSees } = await import(pathToFileURL(join(root, "src", "modules", "party-watch.js")).href);
 let hideHit = null;
@@ -418,8 +426,10 @@ for (let t = 0; t <= CYCLE + 1e-9; t += 0.02) {
 }
 g.check("card night: the hide spot (including Squatch's outline) and the aisle stay clear of every cone, all cycle", cardNightBlocksAisle() === false && !hideHit && CARD_NIGHT.guard.x < 862, { cards: CARD_NIGHT.cards, guard: CARD_NIGHT.guard, hide: CARD_NIGHT.hide, hideHit, players: CARD_PLAYERS.map((q) => ({ id: q.id, x: q.x, y: q.y })) });
 
-const bob = CARD_PLAYERS.find((q) => q.who === "bob");
-g.check("card night: standing players' feet are on free floor (Bob sits behind the bar, the guard sits at the front corner)", CARD_PLAYERS.filter((q) => !q.sit).every((q) => !LUNCH_SOLIDS.some((b) => q.x - 25 < b.x1 - 2 && q.x + 25 > b.x0 + 2 && q.y - 14 < b.y1 && q.y + 8 > b.y0)) && CARD_PLAYERS.filter((q) => !q.sit).length === 1 && bob.sit === true && bob.x === CARD_NIGHT.behind.x && bob.y === CARD_NIGHT.behind.y && bob.x > 806 && bob.x < 862 && bob.x + 20 < CARD_NIGHT.hide.x && (bob.y + 8 < 407 || bob.y - 56 > 476 || bob.x + 16 < 865) && CARD_PLAYERS.find((q) => q.who === "guard").sit === true, CARD_PLAYERS.map((q) => ({ id: q.id, x: q.x, y: q.y, sit: q.sit })));
+const bob = CARD_PLAYERS.find((q) => q.who === "bob"),
+  lou = CARD_PLAYERS.find((q) => q.who === "lou"),
+  guard = CARD_PLAYERS.find((q) => q.who === "guard");
+g.check("card night: Lou and the guard sit on the two customer stools, Bob stands behind the bar (clear of the hide)", lou.sit === true && lou.x === 786 && lou.y === 438 && guard.sit === true && guard.x === 786 && guard.y === 384 && bob.sit === false && bob.x === CARD_NIGHT.behind.x && bob.y === CARD_NIGHT.behind.y && bob.x > 806 && bob.x <= 862 && bob.y < 407 && bob.x + 20 < CARD_NIGHT.hide.x, CARD_PLAYERS.map((q) => ({ id: q.id, x: q.x, y: q.y, sit: q.sit })));
 const twoLook = Array.from({ length: Math.floor((3 * CYCLE) / 0.05) }, (_, i) => i * 0.05).some((t) => snackerLookers({ t, thunk: -1 }).length >= 2);
 const gapOk = Array.from({ length: 3 }, (_, n) => n * CYCLE).every((t0) => {
   for (let t = t0; t < t0 + CARD_CLOCK.gap; t += 0.05) if (!cardNightPathClear({ t, thunk: -1 })) return false;
