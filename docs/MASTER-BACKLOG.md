@@ -3,19 +3,19 @@
 
 | Lines | Heading |
 | --- | --- |
-| 52–58 | # Master backlog |
-| 59–334 | ## Where main is (Chapter 1 redesign) |
-| 335–349 | ## Register |
-| 350–371 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 372–392 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 393–405 | ## Phase 2 (plan section 4, T13 to T18) |
-| 406–428 | ## Phase 1 (plan section 3, T5 to T12) |
-| 429–442 | ## SS40–SS44 |
-| 443–460 | ## Story rows |
-| 461–479 | ## Reset section |
-| 480–490 | ## Still open |
-| 491–494 | ## Chapter 1 replot, recorded and not built |
-| 495–704 | ## Changelog |
+| 67–73 | # Master backlog |
+| 74–349 | ## Where main is (Chapter 1 redesign) |
+| 350–364 | ## Register |
+| 365–386 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 387–407 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 408–420 | ## Phase 2 (plan section 4, T13 to T18) |
+| 421–443 | ## Phase 1 (plan section 3, T5 to T12) |
+| 444–457 | ## SS40–SS44 |
+| 458–475 | ## Story rows |
+| 476–494 | ## Reset section |
+| 495–505 | ## Still open |
+| 506–509 | ## Chapter 1 replot, recorded and not built |
+| 510–719 | ## Changelog |
 <!-- /section-index -->
 2026-11-30 (no cones in disguise, branch `fix/disguise-no-cones`, draft, not merged): no cones in a whole disguise; back when fur shows. Tests: ch1-party-cones, party-showing6, plus the party suites. Docs match main: yes. Not yet played by a person.
 | 30–302 | ## Where main is (Chapter 1 redesign) |
@@ -47,6 +47,21 @@
 | 463–662 | ## Changelog |
 <!-- /section-index -->
 2026-11-30 (Day 1 evening, branch `fix/day1-evening`, draft, not merged): the bucket waits for Mops on Day 1's evening; no count-in bubble when the band first starts. Tests: bucket-butt, party-stage, party-scenes, party-flyer, party-showing6, ch1-playthrough. Docs match main: yes. Not yet played by a person.
+| 23–29 | # Master backlog |
+| 30–303 | ## Where main is (Chapter 1 redesign) |
+| 304–318 | ## Register |
+| 319–340 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 341–361 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 362–374 | ## Phase 2 (plan section 4, T13 to T18) |
+| 375–397 | ## Phase 1 (plan section 3, T5 to T12) |
+| 398–411 | ## SS40–SS44 |
+| 412–429 | ## Story rows |
+| 430–448 | ## Reset section |
+| 449–459 | ## Still open |
+| 460–463 | ## Chapter 1 replot, recorded and not built |
+| 464–663 | ## Changelog |
+<!-- /section-index -->
+2026-11-30 (dead button, branch `fix/dead-button`, draft, not merged): the action button fades whenever a press would do nothing. Test: `tests/dead-button.mjs`. Docs match main: yes. Not yet played by a person.
 2026-11-30 (kid-play counts game time, branch `fix/kidplay-game-time`): the robot (`tests/ch1-kid-play.mjs`) kept its limits in wall seconds, so on a busy machine the game stepped less per second and the robot ran out of time at random spots ("stopped (time)"). Every limit now counts game seconds (the game's frame clock, read from the page; waits too), with the same numbers as before (780/600 s per part, 75 s stuck, 20 s hide, 12 s wait, 20 s retry, 6 s catch, 8 s cone memory). A separate wall cap (`KID_WALL_CAP_S`, default 4x the part's limit, or the game clock still for 60 s) ends a real hang as "hung"; running out of game time reads "too slow in game time". `KID_CPU_THROTTLE=N` runs the page N times slower to test. Docs match main: yes. Not yet played by a person.
 
 # Master backlog
