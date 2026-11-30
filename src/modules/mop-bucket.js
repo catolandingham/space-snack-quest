@@ -122,6 +122,20 @@ export const HOME_BUCKET = Object.freeze({
   picture: "docs/locked-rooms/home-room-empty-closed-v6.png",
 });
 const homeImg = typeof Image !== "undefined" ? Object.assign(new Image(), { src: HOME_BUCKET.picture }) : null;
+// Mops took his bucket to work (bucket-butt.js): until he is back it is not in the room, and the painted one is covered.
+let away = false;
+/** True: the bucket is out of the room (Mops took it to work). False: it is back where it was. */
+export function setHomeBucketAway(v) {
+  away = !!v;
+}
+/** Tests: is the bucket out of the room now? */
+export function homeBucketAway() {
+  return away;
+}
+// Candidate pictures with the painted bucket painted out (docs/picture-candidates/home-room-empty-closed-v7.png): used only
+// on localhost behind ?homev7=1, and only while the bucket is away; the locked v6 files are never changed.
+const homeV7 = typeof location !== "undefined" && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]homev7=1/.test(location.search);
+const homeImg7 = homeV7 && typeof Image !== "undefined" ? Object.assign(new Image(), { src: "docs/picture-candidates/home-room-empty-closed-v7.png" }) : null;
 let lastHome = null;
 // The bucket's wobble (egg-bucket.js, an Easter egg: a tap on it): how far it is shifted and tipped about its feet. None by default.
 let wiggle = { dx: 0, rot: 0 };
@@ -143,7 +157,10 @@ export function drawHomeMopBucket(ctx, front = false, night = false) {
   const pic = nightPicture("home-closed", homeImg, night),
     kx = pic.naturalWidth / 960,
     ky = pic.naturalHeight / 640;
-  front || ctx.drawImage(pic, (C.x0 - C.from) * kx, C.y0 * ky, (C.x1 - C.x0) * kx, (C.y1 - C.y0) * ky, C.x0, C.y0, C.x1 - C.x0, C.y1 - C.y0);
+  // (v7, behind ?homev7=1 while the bucket is away: the candidate picture's own pixels, not the floor 78 px to the left)
+  const v7 = away && !night && homeImg7 && homeImg7.complete && homeImg7.naturalWidth ? homeImg7 : null;
+  front || (v7 ? ctx.drawImage(v7, C.x0 * (v7.naturalWidth / 960), C.y0 * (v7.naturalHeight / 640), (C.x1 - C.x0) * (v7.naturalWidth / 960), (C.y1 - C.y0) * (v7.naturalHeight / 640), C.x0, C.y0, C.x1 - C.x0, C.y1 - C.y0) : ctx.drawImage(pic, (C.x0 - C.from) * kx, C.y0 * ky, (C.x1 - C.x0) * kx, (C.y1 - C.y0) * ky, C.x0, C.y0, C.x1 - C.x0, C.y1 - C.y0));
+  if (away) return (lastHome = { x0: C.x0, x1: C.x1, y0: C.y0, y1: C.y1, away: true }); // (the front pass must still answer, or the painted bucket is drawn back)
   const b = drawUnderNightTint(ctx, night, (ctx) => {
       ctx.save();
       wiggle.dx || wiggle.rot ? (ctx.translate(H.cx + wiggle.dx, H.floor), ctx.rotate(wiggle.rot), ctx.translate(-H.cx, -H.floor)) : 0;

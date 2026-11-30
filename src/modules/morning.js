@@ -25,6 +25,8 @@ import { dropSteps } from "./skip.js";
 import { autoLine } from "./auto-line.js";
 import { cutawaySteps, drawCutaway, soundsBetween, beardTarget, closeUpSpeaker, SQUIRT, PAW } from "./cutaway.js";
 import { beardSqueezedByPlayer } from "./beard-egg.js";
+import { newButt, buttStart, tickButt } from "./bucket-butt.js";
+import { setHomeBucketWiggle, setHomeBucketAway } from "./mop-bucket.js";
 import { createHomeAlone, HOME_THINGS } from "./home-alone.js";
 import { MORNING_SOUND } from "./morning-sound.js";
 import { createMopLoop, drawWet } from "./mop-loop.js";
@@ -247,6 +249,14 @@ export function createMorning(bridge) {
     e.face("mops", 1);
     e.moWalking(true);
     e.forgetSaved();
+    // (Brian 2026-11-29: he takes his bucket to work, butting it out of the door with his head: bucket-butt.js)
+    step("butt", { butt: newButt() });
+  }
+  // The bucket is out of the room, Mops goes out after it.
+  function buttDone() {
+    setHomeBucketWiggle(0, 0);
+    setHomeBucketAway(true);
+    E().moWalking(true);
     step("leave");
   }
   // Mops is out of the door: Squatch is home alone until he has done his homework.
@@ -364,6 +374,8 @@ export function createMorning(bridge) {
   return {
     /** A new Chapter 1. With { restart: true } (the ↺ hold before the song): the morning again, without the cards. */
     start(opts) {
+      setHomeBucketAway(false);
+      setHomeBucketWiggle(0, 0);
       const e = E(),
         cards = !(opts && opts.restart);
       e.resetChapter();
@@ -424,7 +436,7 @@ export function createMorning(bridge) {
       const m = live(),
         e = E();
       // Left the morning some other way (another chapter, a debug jump): the recording fades out.
-      if (!m) return void (bridge.homeMusic.stop("morning"), sound.snore(false));
+      if (!m) return void (bridge.homeMusic.stop("morning"), sound.snore(false), setHomeBucketAway(false), setHomeBucketWiggle(0, 0)); // (he is back: the bucket is where it was)
       m.t = (m.t || 0) + (dt || 0);
       {
         const cu = e.current();
@@ -534,6 +546,21 @@ export function createMorning(bridge) {
           if (!e.current() && now >= SING_TIMES.chorusEnd && now - m.from >= spinTurn() && home && !(m.again && m.phase === "spin")) spinEnds();
           break;
         }
+        case "butt": {
+          // (to the bucket's left, head down, butt it along the floor, again, until it is out of the door)
+          const b = m.butt,
+            mp = e.pos("mops");
+          e.face("mops", 1);
+          const to = buttStart();
+          let arrived = b.phase !== "to";
+          if (b.phase === "to") arrived = e.step("mops", to.x, to.y, PACE.leave, dt || 0);
+          else ((mp.x = b.mopsX), (mp.y = to.y));
+          tickButt(b, dt || 0, arrived);
+          e.moWalking(!!b.walking);
+          setHomeBucketWiggle(b.dx, 0);
+          b.done && buttDone();
+          break;
+        }
         case "leave":
           e.step("mops", MORNING_PLACES.door.x, MORNING_PLACES.door.y, PACE.leave, dt || 0) && gone();
           break;
@@ -594,12 +621,13 @@ export function createMorning(bridge) {
     /** How Mops's head and beard are drawn while he mops or wrings (the engine's drawMops options), or null. */
     mopsLook() {
       const m = live();
-      return (m && loop.look(m)) || (m && E().get("moPose") === "stand" && mopsDance(m)) || mopsBeardLook();
+      // (butting the bucket: his head dropped, his drawing otherwise as he stands: bucket-butt.js)
+      return (m && m.step === "butt" && m.butt && { headDrop: m.butt.drop || 0 }) || (m && loop.look(m)) || (m && E().get("moPose") === "stand" && mopsDance(m)) || mopsBeardLook();
     },
     /** True while Mops walks out (the goal chip hides). */
     leaving() {
       const m = live();
-      return !!m && m.step === "leave";
+      return !!m && (m.step === "leave" || m.step === "butt");
     },
     /** Drawn over the room: the wet floor where Mops mops, sound lines and music notes at the speaker, and
      * Squatch while he flops on the bed (home alone). */

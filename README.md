@@ -37,6 +37,8 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 
 ## Chapter 1 redesign (on main)
 
+The morning: Squatch's paw reaches in and squeezes the glowing beard when you tap it (the water comes as it squeezes), the beard close-up no longer jumps, and Mops butts his bucket out of the door with his head when he goes to work (candidate pictures with the painted bucket painted out: `docs/picture-candidates/`, only behind `?homev7=1`). `tests/beard-paw.mjs`, `tests/beard-loop.mjs`, `tests/bucket-butt.mjs`.
+
 The night-one sleepwalker is drawn as one (Brian, 2026-11-29): striped pajamas, a floppy striped nightcap with a pom-pom, eyes shut and arms stretched out in front while he sleeps, 1.2 times the bay's adult height, his cone starting at his drawn head. `tests/sleepwalker.mjs` checks each.
 
 Lou's hat is a brown furry trapper hat with ear flaps (Brian, 2026-11-29), the three workers stand in front of their robots with room between (no robot touches a head), and the robot order form's box glows soft white, not yellow, while the robot says "Tick the box to order more robots." (`tests/alien-workers.mjs`, `tests/two-lights.mjs`).
