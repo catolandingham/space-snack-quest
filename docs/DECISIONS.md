@@ -73,7 +73,7 @@ Brian approved these four from the sound review (PR #132) on 2026-11-29. No new 
 - **Opening cards.** Joe's theme (`music/main-theme-from-brian.mp3`, the title's tune) keeps playing on the opening cards. They do not take a turn of the home rotation. The second card still fades it, as before.
 - **Home rotation.** Carefree, then Rainbows. Kevin MacLeod's Morning is not in it. Morning plays only from the Day 2 wall speaker (the `day2am` row).
 - **Lunch hand-over.** Sneaky Snitch keeps playing while Squatch gives Mops the bag, then fades out. It does not cut off dead at GIVE · lunch.
-- **Levels.** The bedtime snore is 0.8 (it was 2.5). Baby Squatch's babble is 2.86, so it sits with Joe's theme (the file measured -28.2 LUFS; the theme plays at about -25.1). The lockup jingle stays at 0.15: that gain is in `src/game/00-core.js`, which other open branches also change.
+- **Levels.** The bedtime snore is 0.8 (it was 2.5). Baby Squatch's babble is 2.2 (it was 2.86): played about -27.4 LUFS, true peak -4.48 dBTP, so at least 4 dB of headroom. The file is -28.2 LUFS; Joe's theme plays at about -25.1. The lockup jingle stays at 0.15: that gain is in `src/game/00-core.js`, which other open branches also change.
 
 <!-- section-index -->
 **Section index.** Read this index, then only the section you need. Do not read this file whole.

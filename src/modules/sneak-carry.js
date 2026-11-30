@@ -9,6 +9,31 @@
 import { buses } from "./sound-mix.js";
 import { spanFor, fileFor, matchFor, SPAN_FADE, sneakPlayhead } from "./music-picks.js";
 
+// The lunch beat's own tick is not the only clock: a catch, a restart, a skip, or a jump can leave that
+// tick, and a fade that only counted there would keep looping. The morning's music tick runs every frame
+// (home-music.js), including off the play screen, and calls tickSneakCarry.
+let carryMind = null;
+let onPlayScreen = false;
+/** The lunch beat registers the one mind: (dt) => void, and halt() stops the track at once. */
+export function setSneakCarryMind(mind) {
+  carryMind = mind;
+}
+/** A frame of the play screen happened (the lunch beat's tick). Off that screen, the track must not keep going. */
+export function notePlayScreen() {
+  onPlayScreen = true;
+}
+/** Every frame, from the music tick: finish a fade, or stop if the hand-over is no longer what is playing. */
+export function tickSneakCarry(dt) {
+  if (!onPlayScreen) return carryMind && carryMind.halt();
+  onPlayScreen = false;
+  carryMind && carryMind(dt);
+}
+/** Left the play screen (the music tick's stop when the game is not running): cut the track now. */
+export function haltSneakCarry() {
+  onPlayScreen = false;
+  carryMind && carryMind.halt();
+}
+
 export function createSneakCarry(getEngine) {
   let buffer = null,
     loading = false,

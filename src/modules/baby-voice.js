@@ -9,10 +9,12 @@
 import { buses, MIX } from "./sound-mix.js";
 
 export const BABY_SOUNDS = Object.freeze({
-  // Measured 2026-11-30, ffmpeg loudnorm: the file is -28.2 LUFS, true peak -5.3 dBTP. At 0.9 on the effects
-  // bus (master 0.5) it landed near -35 LUFS, about 10 dB under Joe's theme (about -25.1). 2.86 brings it level
-  // with the theme. The peak after the master stays under full scale (about -2.2 dBTP). Singing is unchanged.
-  babble: Object.freeze({ url: "sounds/baby-babble.mp3", level: 2.86 }),
+  // Measured 2026-11-30, ffmpeg loudnorm: the file is -28.18 LUFS, true peak -5.31 dBTP. The effects bus is 1
+  // and the master is 0.5, so played LUFS is the file plus 20*log10(level * 0.5), and the output true peak is
+  // -5.31 plus that same gain. Measured with that chain (ffmpeg loudnorm on the gained file): -27.36 LUFS,
+  // true peak -4.48 dBTP, just over 4 dB of headroom. (2.86 was level with the theme and peaked near -2.2 dBTP.)
+  // Singing is unchanged.
+  babble: Object.freeze({ url: "sounds/baby-babble.mp3", level: 2.2 }),
   singing: Object.freeze({ url: "sounds/baby-singing.mp3", level: 0.9 }),
 });
 /** The music's level under a baby recording, as a share of its own level (MIX.music). A PLACEHOLDER. */
