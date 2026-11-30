@@ -91,7 +91,7 @@ import { splitLine } from "./line-split.js";
 import { nightPicture, nightPictureFor, noteNightPicture, isNightNow } from "./night-look.js";
 import { partyLine } from "./party-lines.js";
 import { adultPxFor } from "./room-sizes.js";
-import { PEN, ROBOT_UNITS, newHallPen, penTick, robotAt, penRobotCone, janitorCone, janitorPhase, janitorHead, penSolids, penCrateItems, drawPenRobot } from "./hallway-pen.js";
+import { PEN, ROBOT_UNITS, newHallPen, penTick, robotAt, penRobotCone, janitorCone, janitorPhase, janitorHead, penSolids, penCrateItems, drawPenRobot, coneOnFloor, penWatch, FLOOR_LINE } from "./hallway-pen.js";
 import { alienWorkerHeadTop, drawAlienWorker } from "./alien-workers.js";
 import { eveningWords } from "./evening-lines.js";
 import { bayWords } from "./loading-bay-lines.js";
@@ -1402,7 +1402,7 @@ export function createEscape(bridge) {
         [jan ? janitorCone(h, coneFrom, size, lookAt) : null, h.jw, "worker"],
       ].forEach(([c, w, who]) => {
         if (!(free && c)) return void (w.seenT = 0);
-        if (watchTick(w, c, sq, ks, sqHidden(), dt) === "!" && !h.caught) {
+        if (penWatch(w, c, sq, ks, sqHidden(), dt) === "!" && !h.caught) {
           h.caught = who;
           bridge.alarmSound();
           e.catchSquatch(hallCause(who));
@@ -1826,8 +1826,13 @@ export function createEscape(bridge) {
     // the cones as the bay's robot's are drawn (bay-watch.js drawWatchCone): whole, dashed, yellow while the same test that
     // catches him (coneOnBody) says it is on him, so what the cone covers is what sees him
     const drawn = [rc, jc].filter(Boolean).map((c) => {
-      const inside = !hidden && coneOnBody(c, s, ks);
+      const inside = !hidden && coneOnFloor(c, s, ks);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, FLOOR_LINE, 960, 640 - FLOOR_LINE); // (on the floor only, never up the wall)
+      ctx.clip();
       drawWatchCone(ctx, c, inside);
+      ctx.restore();
       e.noteCone({ id: c.id, ox: c.ox, oy: c.oy, a: c.a, half: c.half, len: c.len });
       return { ...c, inside };
     });
@@ -1844,7 +1849,7 @@ export function createEscape(bridge) {
       robot: { x: Math.round(r.x), y: Math.round(r.y), leg: r.leg, turning: r.turning, bumps: r.bumps },
       janitor: jan ? { phase: jp.phase, said: h.said } : null,
       cones: drawn.map((c) => ({ id: c.id, ox: c.ox, oy: c.oy, a: c.a, half: c.half, len: c.len, inside: c.inside })),
-      sees: { robot: !!rc && !hidden && coneOnBody(rc, s, ks), janitor: !!jc && !hidden && coneOnBody(jc, s, ks) },
+      sees: { robot: !!rc && !hidden && coneOnFloor(rc, s, ks), janitor: !!jc && !hidden && coneOnFloor(jc, s, ks) },
       squatchOver: !behind,
     };
   }

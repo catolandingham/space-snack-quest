@@ -17,6 +17,8 @@
  */
 import { LOCKED_LOOK, lookRound, lookFill } from "./locked-look.js";
 import { alienWorkerHeadTop } from "./alien-workers.js";
+import { bodyPoints, SIGHT } from "./bay-watch.js";
+import { distToCone } from "./party-watch.js";
 
 /** The robot's drawing is 47 of its own units tall (src/game/60-frame-draw.js, the hallway robot), and its red light sits 38 up. */
 export const ROBOT_UNITS = Object.freeze({ tall: 47, light: 38, arm: 34, back: 15 });
@@ -61,10 +63,10 @@ export const PEN = Object.freeze({
     id: "pen-janitor",
     who: "lou",
     x: 640,
-    y: 340,
+    y: 415,
     line: "janitor-tease",
     sayAfter: 0.8, // seconds after he is in the picture before he says it
-    aim: Object.freeze({ x: 800, y: 300 }), // where his glance goes: east along the strip above the crates, back to the bay door
+    aim: Object.freeze({ x: 760, y: 300 }), // where his glance goes: up and to the right across the strip above the crates, from beside the crates, so a clear lane runs between him and the back wall
     // ONE TIMED PUZZLE (Brian 2026-11-29: "timing cones in hallway so there's a small window to run thru"; "Lou needs to be higher
     // up so his cone reaches other side of hallway"): his clock is the robot's. The strip above the crates (feet y 256 to 450,
     // between the back wall and the crates) is the one way from the bay's door to the rest of the hall. His cone runs along it
@@ -74,7 +76,7 @@ export const PEN = Object.freeze({
     // round, with neither on, is 1.55 s (the stretch plus about 0.3: his cone stops covering the walk at 1.12 s, so any longer and a walker 1 s late would slip through), from the moment the robot's cone swings away.
     gap: 1.55,
     turn: 0.4, // seconds he turns before his cone comes on (his warning; no cone)
-    foot: Object.freeze({ x0: 616, x1: 664, y0: 326, y1: 348 }), // what feet cannot cross
+    foot: Object.freeze({ x0: 616, x1: 664, y0: 404, y1: 426 }), // what feet cannot cross
   }),
   round: 8, // the robot's round and the janitor's: four legs of two seconds
 });
@@ -200,4 +202,19 @@ export function drawPenRobot(ctx, drawRobot, r, k, t) {
 /** Where the janitor's bubble points: over his head. */
 export function janitorHead(adult) {
   return { x: PEN.janitor.x, y: PEN.janitor.y - alienWorkerHeadTop(PEN.janitor.who, adult) - 4 };
+}
+
+/** The floor's back edge (the wall's foot): cones lie on the floor, never up the wall (Brian, 2026-11-29). */
+export const FLOOR_LINE = 256;
+/**
+ * True when cone `c` is on Squatch (feet `sq`, drawn at scale `k`) as the pen's two watchers see: any point of him that is on the
+ * floor (the cone is drawn on the floor only, clipped at FLOOR_LINE, so what it covers is what sees him).
+ */
+export function coneOnFloor(c, sq, k) {
+  return bodyPoints(sq, k).some((p) => p.y >= FLOOR_LINE && distToCone(p.x, p.y, c.ox, c.oy, c.a, c.half, c.len) <= 0);
+}
+/** bay-watch.js watchTick with coneOnFloor: `w.seenT` grows while the cone is on him; returns "", "?" or "!". */
+export function penWatch(w, cone, sq, k, hidden, dt) {
+  w.seenT = !hidden && coneOnFloor(cone, sq, k) ? (w.seenT || 0) + dt : 0;
+  return w.seenT >= SIGHT.register ? "!" : w.seenT > 0 ? "?" : "";
 }

@@ -245,7 +245,7 @@ g.check("the yellow 'he is in it' fill is the catch test itself: the same at eve
     at = (d, da) => ({ x: c.ox + Math.cos(c.a + da) * d, y: c.oy + Math.sin(c.a + da) * d });
   const inside = [],
     outside = [];
-  for (const d of [110, 140, 170, 195]) for (const da of [-0.3, 0, 0.3]) inside.push(at(d, da));
+  for (const d of [110, 140, 170, 195]) for (const da of [-0.3, 0, 0.3]) at(d, da).y > pen.FLOOR_LINE + 3 && inside.push(at(d, da)); // (a point up the wall is not drawn: cones lie on the floor)
   for (const d of [110, 140, 170, 195]) for (const da of [-(c.half + 0.1), c.half + 0.1]) outside.push(at(d, da));
   outside.push(at(c.len + 14, 0), at(c.len + 14, 0.2), at(c.len + 14, -0.2));
   await enter("sneak");
@@ -507,10 +507,9 @@ g.check("a walk started 1 s late is caught (by the janitor's cone), in every rou
 // NO WAY PAST BUT THE WINDOW: every lane across the crossing (the strip above the crates, from the bay's door to its west mouth: back
 // wall, middle, front edge) is inside a cone at every moment outside the window, with 20 px to spare (the cone shrunk by 20 px all round)
 {
-  const MARGIN = 20,
-    lanes = { back: 262, middle: 336, front: 400 },
-    shrunk = (c) => ({ ...c, len: c.len - MARGIN, half: c.half - MARGIN / c.len }),
-    lane = (c, y) => [...Array(Math.round((860 - 676) / 2) + 1)].filter((_, i) => bw.coneOnBody(shrunk(c), { x: 860 - i * 2, y }, ks)).length * 2;
+  const lanes = { back: 262, middle: 336, front: 400 },
+    shrunk = (c, MARGIN = 20) => ({ ...c, len: c.len - MARGIN, half: c.half - MARGIN / c.len }),
+    lane = (c, y) => [...Array(Math.round((860 - 676) / 2) + 1)].filter((_, i) => pen.coneOnFloor(shrunk(c, 20), { x: 860 - i * 2, y }, ks)).length * 2;
   const J = PEN.janitor,
     jc = pw.coneFrom(J.id, J.x, J.y, pw.lookAt(J.x, J.y, J.aim), size);
   const worst = { robot: { back: 1e9, middle: 1e9, front: 1e9 }, lou: { back: 1e9, middle: 1e9, front: 1e9 } };
@@ -535,8 +534,49 @@ g.check("a walk started 1 s late is caught (by the janitor's cone), in every rou
     }
   }
   g.check("no way past but the window: at every moment outside it (" + moments + " moments over three rounds) every lane (back wall, middle, front edge) is inside a watching cone for 96 px or more (0.5 s of walking), with 20 px of margin, for the janitor and for the robot", uncovered.length === 0, { worst, uncovered: uncovered.slice(0, 5) });
-  g.check("Lou stands higher up the floor, feet on it (never on the wall): his feet are in the strip, 80 px or more below the back edge of the floor", J.foot.y0 >= 256 + 40 && J.foot.y1 <= 400 && J.y < 560);
+  g.check("Lou stands higher up the floor, feet on it (never on the wall): a clear lane of 40 px or more runs between him and the back wall", J.foot.y0 >= 256 + 40 && J.y < 560);
 }
+
+// the cones lie on the floor, never up the wall: with a cone on and with it off (while the robot turns), the picture above the floor line is the same
+await enter("sneak");
+const wall = await run((arg) => {
+  const ss = window.__ss, n = ss.op, l = n.ch1Escape, cv = document.querySelector("canvas"), x = cv.getContext("2d"), sc = cv.width / 960;
+  const grab = (t, j) => {
+    l.pen.t = t; l.pen.j = j;
+    n.sq.x = 120; n.sq.y = 520; n.sqPose = "stand"; l.pose = "stand";
+    ss.drawFrame();
+    return x.getImageData(0, 0, cv.width, Math.round(arg.line * sc) - 2).data;
+  };
+  const diffs = {};
+  // the robot's hall-facing cone on (t 0.9) against his turning (0.2); then the janitor's look (t 5.6, cone on) against his gap (3.0)
+  for (const [name, a, b] of [["robot", 0.9, 0.2], ["janitor", 5.6, 3.0]]) {
+    const A = grab(a, 0), B = grab(b, 0);
+    let n2 = 0;
+    for (let i = 0; i < A.length; i += 4) (Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2]) > 6) && n2++;
+    diffs[name] = n2;
+  }
+  return diffs;
+}, { line: pen.FLOOR_LINE });
+g.check("no part of either cone is drawn above the floor line (y " + pen.FLOOR_LINE + "): the picture above it does not change when a cone comes on (the robot's, the janitor's)", wall.robot === 0 && wall.janitor === 0, wall);
+
+// the lane between Lou and the back wall is free: a real walk along it during the window reaches the far side, unseen, never near his feet
+await enter("tohall");
+await run(() => window.__ss.tick(0.05));
+const behind = await run((arg) => {
+  const ss = window.__ss, n = ss.op, l = n.ch1Escape, h = l.pen;
+  h.said = true; h.caught = ""; h.rw.seenT = 0; h.jw.seenT = 0;
+  n.sq.x = 860; n.sq.y = 332; n.sqPose = "stand"; l.pose = "stand"; n.walkTo = null; n.q = []; n.cur = null; n.ctrl = true;
+  h.t = arg.start;
+  ss.tapAt(480, 300, false);
+  let nearest = 1e9, atLou = [];
+  for (let i = 0; i < 400 && !h.caught && Math.hypot(n.sq.x - 480, n.sq.y - 300) > 12; i++) {
+    ss.tick(0.02);
+    if (n.sq.x > arg.f.x0 - 10 && n.sq.x < arg.f.x1 + 10) atLou.push(Math.round(n.sq.y));
+    nearest = Math.min(nearest, n.sq.y > arg.f.y0 ? 0 : arg.f.y0 - n.sq.y);
+  }
+  return { caught: h.caught, reached: Math.hypot(n.sq.x - 480, n.sq.y - 300) <= 12, x: Math.round(n.sq.x), y: Math.round(n.sq.y), clearance: Math.round(nearest), atLou: atLou.slice(0, 3) };
+}, { start: PEN.leg, f: PEN.janitor.foot });
+g.check("Squatch can walk the lane between Lou and the back wall during the window: reaches the far side unseen, with 40 px or more between him and Lou's feet", behind.reached && behind.caught === "" && behind.clearance >= 40, behind);
 
 // the window is sized from the measured walk: the covered stretch takes this long, the gap is that plus 0.4 s
 await enter("tohall");
@@ -560,10 +600,10 @@ const stretch = await run((arg) => {
 {
   const rc = pen.penRobotCone({ t: 0.9 }, pw.coneFrom, size, k),
     jc = pw.coneFrom(PEN.janitor.id, PEN.janitor.x, PEN.janitor.y, pw.lookAt(PEN.janitor.x, PEN.janitor.y, PEN.janitor.aim), size);
-  const hit = stretch.pts.filter((p) => bw.coneOnBody(rc, p, ks) || bw.coneOnBody(jc, p, ks));
+  const hit = stretch.pts.filter((p) => pen.coneOnFloor(rc, p, ks) || pen.coneOnFloor(jc, p, ks));
   const first = hit[0].t,
     last = hit[hit.length - 1].t;
-  g.check("each cone alone covers the walk's covered stretch long enough to register him (0.5 s)", stretch.pts.filter((p) => bw.coneOnBody(rc, p, ks)).length * 0.02 >= 0.5 && stretch.pts.filter((p) => bw.coneOnBody(jc, p, ks)).length * 0.02 >= 0.5);
+  g.check("each cone alone covers the walk's covered stretch long enough to register him (0.5 s)", stretch.pts.filter((p) => pen.coneOnFloor(rc, p, ks)).length * 0.02 >= 0.5 && stretch.pts.filter((p) => pen.coneOnFloor(jc, p, ks)).length * 0.02 >= 0.5);
 }
 
 // ---------- ↺ and the chapter reset clear everything ----------
