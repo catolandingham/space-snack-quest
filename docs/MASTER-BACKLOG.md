@@ -3,20 +3,22 @@
 
 | Lines | Heading |
 | --- | --- |
-| 20–26 | # Master backlog |
-| 27–284 | ## Where main is (Chapter 1 redesign) |
-| 285–299 | ## Register |
-| 300–321 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 322–342 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 343–355 | ## Phase 2 (plan section 4, T13 to T18) |
-| 356–378 | ## Phase 1 (plan section 3, T5 to T12) |
-| 379–392 | ## SS40–SS44 |
-| 393–410 | ## Story rows |
-| 411–429 | ## Reset section |
-| 430–440 | ## Still open |
-| 441–444 | ## Chapter 1 replot, recorded and not built |
-| 445–620 | ## Changelog |
+| 22–28 | # Master backlog |
+| 29–286 | ## Where main is (Chapter 1 redesign) |
+| 287–301 | ## Register |
+| 302–323 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 324–344 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 345–357 | ## Phase 2 (plan section 4, T13 to T18) |
+| 358–380 | ## Phase 1 (plan section 3, T5 to T12) |
+| 381–394 | ## SS40–SS44 |
+| 395–412 | ## Story rows |
+| 413–431 | ## Reset section |
+| 432–442 | ## Still open |
+| 443–446 | ## Chapter 1 replot, recorded and not built |
+| 447–622 | ## Changelog |
 <!-- /section-index -->
+2026-11-30 (kid-play counts game time, branch `fix/kidplay-game-time`): the robot (`tests/ch1-kid-play.mjs`) kept its limits in wall seconds, so on a busy machine the game stepped less per second and the robot ran out of time at random spots ("stopped (time)"). Every limit now counts game seconds (the game's frame clock, read from the page; waits too), with the same numbers as before (780/600 s per part, 75 s stuck, 20 s hide, 12 s wait, 20 s retry, 6 s catch, 8 s cone memory). A separate wall cap (`KID_WALL_CAP_S`, default 4x the part's limit, or the game clock still for 60 s) ends a real hang as "hung"; running out of game time reads "too slow in game time". `KID_CPU_THROTTLE=N` runs the page N times slower to test. Docs match main: yes. Not yet played by a person.
+
 # Master backlog
 
 > **The snack is now Stars Cakes** (Brian, 2026-11-26, question 86). Dated entries below keep the old name as it was said then.
