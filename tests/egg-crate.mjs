@@ -18,9 +18,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { startGame, root } from "./game-page.mjs";
 import { snapshot, changed, playOut } from "./data/egg-test.mjs";
+import { CRATE_POOP, scratchClearsStrap } from "../src/modules/egg-crate-art.js";
 
 const g = await startGame({ port: 9831, name: "egg-crate" });
-const WORD = { x: 122, y: 502 }; // the middle of the scratched word
+const WORD = { x: (CRATE_POOP.x0 + CRATE_POOP.x1) / 2, y: (CRATE_POOP.y0 + CRATE_POOP.y1) / 2 };
 const setup = (beat) => async () => {
   const o = await g.open("?ch=1", { width: 960, height: 640 });
   await o.page.evaluate(() => window.__ss.lockedReady);
@@ -61,13 +62,26 @@ const gold = await page.evaluate((w) => {
   return { gold: m, offered: (ss.spotsNow() || []).map((s) => s.id), drawn: window.SSQ.eggDrawn("crate") };
 }, WORD);
 g.check("the scratched word is drawn on the crate (and the room draws it every frame)", gold.drawn > 0, gold);
+g.check("the scratch sits left of FRAGILE and clear of both straps", CRATE_POOP.x1 <= 146 && CRATE_POOP.y1 < 508 && scratchClearsStrap() >= 6, { box: CRATE_POOP, clear: scratchClearsStrap() });
+{
+  const ink = await page.evaluate((b) => {
+    const cv = document.querySelector("canvas"),
+      k = cv.width / 960,
+      d = cv.getContext("2d").getImageData(Math.round(b.x0 * k), Math.round(b.y0 * k), Math.max(1, Math.round((b.x1 - b.x0) * k)), Math.max(1, Math.round((b.y1 - b.y0) * k))).data;
+    let dark = 0;
+    for (let i = 0; i < d.length; i += 4) d[i] < 70 && d[i + 1] < 50 && d[i + 2] < 40 && dark++;
+    return dark;
+  }, CRATE_POOP);
+  g.check("the scratch is dark enough to spot (thick dark strokes in its box)", ink > 20, ink);
+}
 g.check("no yellow outline round the crate: no gold dashes near it, and the crate is not an offered action", gold.gold === 0 && !gold.offered.includes("bed"), gold);
 const src = readFileSync(join(root, "src", "modules", "egg-crate.js"), "utf8");
+const art = readFileSync(join(root, "src", "modules", "egg-crate-art.js"), "utf8");
 g.check("the module draws no outline, glow or chip", !/drawGoalOutline|highlightBox|shadowBlur|OUTLINE|markGoal|chipNow|ch1Chip/.test(src));
 {
   // the scratch uses no yellow (yellow means only "go here and act"; every-goal-has-target.mjs reads a yellow stroke as an arrow)
   const isYellow = ([r, g2, b]) => r > 200 && g2 > 150 && b < g2 - 60;
-  const colors = [...src.matchAll(/"#([0-9a-f]{6})"/gi)].map((m) => [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)));
+  const colors = [...art.matchAll(/"#([0-9a-f]{6})"/gi)].map((m) => [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)));
   g.check("3. the scratch draws in no yellow colour", colors.length > 0 && !colors.some(isYellow), colors);
 }
 g.check("6. it draws no Squatch or Mops of its own (the hard rule)", !/drawSquatch|drawMops|squatch-art|mops-face|mops-beard|mopsTurned|drawL2Ball/.test(src));
@@ -88,11 +102,21 @@ await page.evaluate((w) => window.__ss.tapAt(w.x, w.y), WORD);
 const started = await read(page);
 g.check("1. the tap on the word starts the egg: control is off and it is playing", started.playing && !started.ctrl, started);
 let mid = null;
+const zoom = [];
 const play = await playOut(page, {
   onTick: async (k, s) => {
+    const frame = await page.evaluate(() => {
+      window.__ss.drawFrame();
+      const n = window.__ss.op,
+        last = window.SSQ.cutaway.last();
+      return { cut: n.cur && n.cur.k === "cutaway" ? n.cur.id + ":" + n.cur.panel : "", over: !!(n.cur && n.cur.over), brow: last && typeof last.brow === "number" ? last.brow : null, zoom: !!(last && last.zoom), pic: last ? last.pic : "" };
+    });
+    if (frame.cut || frame.over) zoom.push(frame);
     s.bub && !mid && (mid = await read(page));
   },
 });
+g.check("tap opens the zoom on the scratch before the line", zoom.some((f) => f.cut === "eggcrate:0" && f.zoom && f.brow < 0.5) && zoom.some((f) => f.cut === "eggcrate:0" && f.brow >= 1), zoom.filter((f) => f.cut).slice(0, 3));
+g.check("the eyebrow is up on the picture behind Squatch's line", zoom.some((f) => f.over && f.pic === "line" && f.brow === 1), zoom.filter((f) => f.over).slice(0, 2));
 const end = await read(page);
 // (a few frames on, so what the game works out each frame from control, like the action it offers, is worked out again)
 for (let i = 0; i < 3; i++) await page.evaluate(() => window.__ss.tick(0.05));

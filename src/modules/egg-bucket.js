@@ -4,7 +4,7 @@
  * glow, no chip; Brian t194u "slight wobble"). Three taps within about two seconds (Brian t192: "Tapping the bucket a
  * few times in a row starts the flashback") open a flashback to when Squatch was a baby (t190u), full screen in the
  * bedtime story's memory look, as its crate memory is shown (t191u): the baby in the bucket like a bath with a rubber
- * duck popping up; he wiggles; Mops: "Why are you wiggling?" then "No. No no no. OUT! Not in my bucket! Not AGAIN!"
+ * duck popping up; he wiggles; baby Squatch: "I go poop in the bucket"; then the janitor lifts him out and says "Oh no, not again."
  * (each waits for NEXT); then the bucket stands empty. Then back to the present. The pictures: egg-bucket-art.js.
  *
  * HARD RULE: Squatch and Mops are drawn only by the game's own drawing code (here, the bedtime story's baby and Mops).

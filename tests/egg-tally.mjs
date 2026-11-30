@@ -237,7 +237,7 @@ await page.evaluate(() => {
   n.ctrl = true;
   for (let i = 0; i < 6; i++) window.__ss.tick(0.05);
 });
-await page.evaluate(() => window.__ss.tapAt(122, 502));
+await page.evaluate(() => window.__ss.tapAt(123, 470));
 await page.evaluate(() => { for (let i = 0; i < 4; i++) window.__ss.tick(0.05); });
 const afterCrate = await page.evaluate(() => window.SSQ.eggsFound().ids.slice());
 g.check("the crate scratch marks the egg found", afterCrate.includes("crate"), afterCrate);

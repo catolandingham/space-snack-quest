@@ -115,7 +115,9 @@ const trailEnd = (page) =>
     // (every size the flyer is drawn at home, in his paw and on the bed)
     for (const q of t) q.room === "closet" && q.sz != null && !out.homeSizes.includes(Math.round(q.sz * 10) / 10) && out.homeSizes.push(Math.round(q.sz * 10) / 10);
     for (let i = 1; i < t.length; i++) {
-      t[i].seen && i >= (window.__trailMark || 0) && out.seen++;
+      // The untimed step into his door may brush a cone (same as the walk there at the start). It must not
+      // start the alarm. "Nobody saw him" is the timed sneak, up to that step (`__trailHome`).
+      t[i].seen && i >= (window.__trailMark || 0) && i < (window.__trailHome || t.length) && out.seen++;
       t[i].alarm && out.alarm++;
       t[i].fl || out.flGone++;
       if (t[i].room !== t[i - 1].room) continue;
@@ -192,8 +194,10 @@ g.check(
   s = read.end;
   const texts = read.seen.map((l) => l.text);
   g.check("P3's lines in order: his worry right after the robots line (Brian 2026-11-25), and the dance wish last (back 2026-11-26)", JSON.stringify(texts) === JSON.stringify(["Let's give a big hello", "to our friends from Bleep-Bloop Robotics!", "Soon their helper robots will be here.", "They'll do the heavy work.", "Robots for the heavy work? That's Mops's job!", "I have to show Mops.", "And now... put your hands together for the Croc Boys!", "Stormtop-vania 1-2-3-4-5!", "I've never gotten to dance at a party."]), texts);
-  const worry = read.seen[2],
-    show = read.seen[3];
+  // Brian 2026-11-28 split the two Isfred lines before these into two bubbles each ("All as suggested").
+  // seen[2] and seen[3] are that old order. These two thoughts are the lines themselves.
+  const worry = read.seen.find((l) => l.text === L("sq-robots-job")),
+    show = read.seen.find((l) => l.text === L("sq-show-mops"));
   g.check("while he thinks \"Robots for the heavy work? That's Mops's job!\" the banner still glows", !!worry && worry.banner === 1, worry);
   g.check("while he thinks \"I have to show Mops.\" the flyer in Isfred's hand is there to see, and glows", !!show && show.flyer === "" && show.glow && show.hand > 60, show);
   g.check("no toss: nothing like the old flutter is kept or heard (no `flyers` in the party's state, no toss sound)", !s.keys.includes("flyers") && !s.played.includes("flyers") && !s.played.includes("thwap"), s.played.slice(-8));
@@ -369,10 +373,12 @@ g.check(
   // ---------- home with it ----------
   way = await sneak.sneakTo(page, { x: HALL_DOOR.x, y: HALL_DOOR.y - 50, r: 30 });
   g.check("on the way home with it, timing the cones: nobody sees him", !!way.plan && !way.walked.seen, way.walked);
-  await sneak.resume(page);
-  s = await st(page);
-  await sleep(150);
+  // The still is taken with the clock stopped. Standing here in real time lets the backpack's cone arrive.
+  // The last step into the opening is the same untimed door walk as at the start: a brush must not alarm.
+  await page.evaluate(() => window.__ss.drawFrame());
   await still(page, "flyer-07-carrying-it-home");
+  await page.evaluate(() => (window.__trailHome = window.__trail.length));
+  await sneak.resume(page);
   await walk(page, HOME[2][0], HOME[2][1]);
   const lineAt = async (q) => ({ flyer: q.now.flyer, scene: q.now.scene, ring: q.ring, onBed: await pixels(page, around(HOME_ROOM.flyer, 12), PAPER), room: q.room });
   // (Brian 2026-11-25) "Phew, made it!", then the bed glows and SAVE · flyer lays it on the bed for Mops
