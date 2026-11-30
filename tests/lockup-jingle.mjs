@@ -44,6 +44,6 @@ check("four square notes: G, E flat, C, low G (the older program's notes)", oscs
 check("a new note every 0.14 s, from the time asked", oscs.every((o, i) => Math.abs(o.start - (10 + i * 0.14)) < 1e-9), oscs.map((o) => o.start));
 check("each note peaks at CAUGHT_GAIN 0.46 (was 0.15)", CAUGHT_GAIN === 0.46 && peaks.length === 4 && peaks.every((p) => p === 0.46), peaks);
 const core = readFileSync(join(root, "src", "game", "00-core.js"), "utf8");
-check("the older program plays the jingle through the bridge (boardSound \"caught\"), not its own ji at 0.15", /caught: \(\) => window\.SSQ\.boardSound\("caught"\)/.test(core) && !/ji\(\[67, 63, 60, 55\]/.test(core));
+check("the older program plays the jingle through the bridge (boardSound \"caught\"), not its own ji at 0.15", /caught: \(\) => window\.SSQ && window\.SSQ\.boardSound\("caught"\)/.test(core) && !/ji\(\[67, 63, 60, 55\]/.test(core));
 console.log(failed ? `${failed} failed` : "lockup-jingle checks passed");
 process.exit(failed ? 1 : 0);
