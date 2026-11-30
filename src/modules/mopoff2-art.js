@@ -362,7 +362,7 @@ function washDrawRobot(ctx, S, r, i) {
   const x = r.x,
     by = done ? -Math.abs(Math.sin(S.clock * 5 + i)) * 4 : 0;
   ctx.translate(x, y + by);
-  // a mop head (placeholder drawing): a grey head with a fringe of strands; its handle runs down to the robot (washCrew)
+  // a mop head (placeholder drawing): a grey head with a fringe of strands
   const w = WGA.robotR * 1.9;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
@@ -385,49 +385,16 @@ function washDrawRobot(ctx, S, r, i) {
   ctx.restore();
 }
 // The crew below the board: Mops under his half, the three robots under theirs, drawn by the game's own drawing code
-// (art.mops, art.robot: moved, scaled, never redrawn). Long handles run up from each robot to its mop head on the board,
-// and a strand of his beard runs from Mops to the beard under his finger. Nobody stands on the board.
+// (art.mops, art.robot: moved, scaled, never redrawn). Nobody stands on the board, and nothing joins them to it: the
+// mop heads and the beard brush work on the board on their own.
 function washCrew(ctx, S, L, art, t) {
   const feet = L.y + L.fh + L.crewH - 10,
     mx = L.x + L.fw * 0.76,
     out = { top: L.crewTop, feet, mops: { x: mx }, robots: [] };
-  const sx = (x) => L.x + x * L.k,
-    sy = (y) => L.y + y * L.k;
-  ctx.save();
-  ctx.lineCap = "round";
-  // the robots' mop handles, from the robot up to the head on the board
-  S.robots.forEach((r, i) => {
-    const rx = sx(WGA.robotLanes[i]),
-      done = S.robotsDoneAt != null,
-      head = done ? WGA.robotEnd : r.y;
-    out.robots.push({ x: rx });
-    if (S.phase === "ready" || S.phase === "intro" || head < -20) return;
-    const hop = done ? -Math.abs(Math.sin(S.clock * 5 + i)) * 4 : 0;
-    for (const [lw, c] of [[9, WASH_INK_A], [5, "#9aa2b4"]]) {
-      ctx.beginPath();
-      ctx.moveTo(rx, feet - 58 + hop);
-      ctx.lineTo(rx, sy(head) - 6);
-      ctx.lineWidth = lw;
-      ctx.strokeStyle = c;
-      ctx.stroke();
-    }
-  });
-  // the beard strand from Mops to the beard under his finger
-  if (S.brush && S.phase === "play") {
-    const bx = sx(S.brush.x),
-      by = sy(S.brush.y) + 22 * L.k;
-    for (const [lw, c] of [[12, WASH_INK_A], [7.5, "#f4f5f8"]]) {
-      ctx.beginPath();
-      ctx.moveTo(mx - 8, feet - 44);
-      ctx.quadraticCurveTo((mx + bx) / 2, Math.max(by, feet - 44) + 20, bx, by);
-      ctx.lineWidth = lw;
-      ctx.strokeStyle = c;
-      ctx.stroke();
-    }
-  }
-  ctx.restore();
+  const sx = (x) => L.x + x * L.k;
   // the robots, then Mops (his own drawing faces the finger)
   S.robots.forEach((r, i) => {
+    out.robots.push({ x: sx(WGA.robotLanes[i]) });
     const hop = S.robotsDoneAt != null ? -Math.abs(Math.sin(S.clock * 5 + i)) * 5 : 0;
     art.robot && art.robot(ctx, sx(WGA.robotLanes[i]), feet + hop, A.robotK);
   });

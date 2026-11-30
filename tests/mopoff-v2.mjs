@@ -283,9 +283,15 @@ for (const [name, vp, q] of [
         for (let i = 0; i < d.length; i += 4) !(Math.abs(d[i] - 29) < 6 && Math.abs(d[i + 1] - 39) < 6 && Math.abs(d[i + 2] - 64) < 6) && n++;
         return n;
       };
-    return { boardBottom: o.layout.bottom, top: o.crew.top, feet: o.crew.feet, mops: inkAt(o.crew.mops.x, o.crew.feet, 60, 56), robots: o.crew.robots.map((r) => inkAt(r.x, o.crew.feet, 40, 50)), h: window.innerHeight };
+    // the gap between the board and the crew is empty (no tether, even while it is played)
+    const gy0 = Math.ceil(o.layout.bottom + 4),
+      gh = Math.floor(o.crew.top - 2 - gy0),
+      gd = gh > 0 ? c.getImageData(0, Math.round(gy0 * dpr), cv.width, Math.round(gh * dpr)).data : [];
+    let gapInk = 0;
+    for (let i = 0; i < gd.length; i += 4) !(Math.abs(gd[i] - 29) < 6 && Math.abs(gd[i + 1] - 39) < 6 && Math.abs(gd[i + 2] - 64) < 6) && gapInk++;
+    return { gapInk, gh, boardBottom: o.layout.bottom, top: o.crew.top, feet: o.crew.feet, mops: inkAt(o.crew.mops.x, o.crew.feet, 60, 56), robots: o.crew.robots.map((r) => inkAt(r.x, o.crew.feet, 40, 50)), h: window.innerHeight };
   });
-  g.check(`${name}: Mops and the three robots are drawn below the board, fully outside it, with a gap of 8 or more`, crew.top - crew.boardBottom >= 8 && crew.feet > crew.top && crew.feet <= crew.h && crew.mops > 300 && crew.robots.length === 3 && crew.robots.every((n) => n > 200), crew);
+  g.check(`${name}: Mops and the three robots are drawn below the board, fully outside it, with a gap of 8 or more`, crew.top - crew.boardBottom >= 8 && crew.gh > 0 && crew.gapInk === 0 && crew.feet > crew.top && crew.feet <= crew.h && crew.mops > 300 && crew.robots.length === 3 && crew.robots.every((n) => n > 200), crew);
   await page.click("#mopoff2-start");
   await step(2);
   const d0 = await page.evaluate(() => window.__mopoff2Drew);
@@ -303,13 +309,22 @@ for (const [name, vp, q] of [
   const s1 = await S();
   const px = (x, y) => page.evaluate(([x, y]) => window.SSQ.beat("ch1-escape").debug().state && 0, [x, y]);
   void px;
+  await step(60);
+  const mid = await page.evaluate(() => {
+    const o = window.__mopoff2Drew, cv = document.querySelector('canvas[aria-label="Mop-Off"]'), c = cv.getContext("2d"), dpr = cv.width / cv.clientWidth;
+    const y0 = Math.ceil(o.layout.bottom + 4), h = Math.floor(o.crew.top - 2 - y0), d = c.getImageData(0, Math.round(y0 * dpr), cv.width, Math.round(h * dpr)).data;
+    let n = 0;
+    for (let i = 0; i < d.length; i += 4) !(Math.abs(d[i] - 29) < 6 && Math.abs(d[i + 1] - 39) < 6 && Math.abs(d[i + 2] - 64) < 6) && n++;
+    return { n, brush: !!o.brush };
+  });
+  g.check(`${name}: while it is played nothing joins the crew to the board (the gap stays empty)`, mid.n === 0, mid);
   g.check(`${name}: his first swipe starts the clock`, s1.phase === "play" && s1.t > 0, s1);
   await step(30);
   yellow.push(await yellowIn());
   const clock = await dom("#mopoff2-clock");
   g.check(`${name}: the clock is page text, big, counting down`, clock && +clock.text < 30 && clock.r.height >= 50 && clock.display !== "none", clock);
   // run to the last 5 seconds: red
-  await step(15 * 24);
+  await step(15 * 20);
   const late = await dom("#mopoff2-clock"),
     sl = await S();
   g.check(`${name}: the clock is red in the last 5 seconds`, sl.t >= 24 && sl.t < 30 && +late.text <= 6 && /255,\s*74,\s*61/.test(late.color), { late, t: sl.t });
