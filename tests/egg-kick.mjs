@@ -5,6 +5,8 @@
  *   0. The close-up's six beats, in order, read off the picture's own drawing (a stand-in canvas records where things are): Squatch
  *      stands on the side where Mops's beard hangs; his paw reaches and lands on the beard (never off it while he pulls); he pulls
  *      and the beard is longer, held about half a second; Mops stirs; one head-butt that sends Squatch away; Mops settles.
+ *   0b. Squatch and Mops are drawn in the close-up at the same size ratio as in the home room on night one (Brian, 2026-11-29: "sizing
+ *      between squatch and mops"); the whole picture may be zoomed, never one of them.
  *   1. A single tap (or two taps more than 0.4 s apart) does nothing.
  *   2. A double tap plays the close-up by itself: ONE picture of about 3 s, no words, control off, a quiet bleat; and not one frame
  *      of the room or the HUD shows from its first frame to its last (Brian: "in video it cuts for a nano second to something else").
@@ -57,6 +59,7 @@ const o = await g.open("?ch=1&beat=evening:42", { width: 960, height: 640 });
 const page = o.page;
 await page.evaluate(() => window.__ss.lockedReady);
 await page.evaluate(() => (window.requestAnimationFrame = () => 0));
+
 await new Promise((r) => setTimeout(r, 600));
 const tick = (s) => page.evaluate((k) => { for (let i = 0; i < k; i++) window.__ss.tick(0.05); window.__ss.drawFrame(); }, Math.round(s / 0.05));
 await tick(2);
@@ -72,6 +75,24 @@ await page.evaluate(() => {
 await tick(0.5);
 const kick = await page.evaluate(() => (window.__ss.drawFrame(), window.SSQ.beat("ch1-evening").kickAt()));
 g.check("night one at home, Mops asleep, Squatch up: the beard can be tugged (a box above the bucket's own)", !!kick && kick.box.y1 <= 484 && kick.head.x > 500, kick);
+// 0b. the size ratio: the home room's, read from the game itself on night one at home (Mops drawn by the game's own call, Squatch's scale
+// from the engine), against the close-up's own two scales
+{
+  const room = await page.evaluate(() => {
+    const e = window.SSQ.engine(),
+      seen = [],
+      proto = CanvasRenderingContext2D.prototype,
+      orig = proto.scale;
+    // Mops asleep is the one thing in that room drawn turned to the left: the older program draws him with scale(-k, k)
+    proto.scale = function (x, y) { x < 0 && Math.abs(x + y) < 1e-9 && seen.push(y); return orig.apply(this, arguments); };
+    window.__ss.drawFrame();
+    proto.scale = orig;
+    return { sq: e.squatchScale(), mops: seen };
+  });
+  const pic = EGG_KICK_PANELS[0](new Proxy({}, { get: (t, k) => (k in t ? t[k] : () => {}), set: (t, k, v) => ((t[k] = v), true) }), 1, { drawMopsOn() {}, text() {} });
+  const roomRatio = room.sq / room.mops[room.mops.length - 1];
+  g.check("0b. the close-up draws Squatch and Mops at the home room's size ratio (Squatch scale / Mops scale)", room.mops.length > 0 && Math.abs(pic.sqScale / pic.mopsScale - roomRatio) < 1e-9, { room, picture: [pic.sqScale, pic.mopsScale], zoom: pic.zoom });
+}
 const at = { x: (kick.box.x0 + kick.box.x1) / 2, y: (kick.box.y0 + kick.box.y1) / 2 };
 const read = () =>
   page.evaluate(() => {

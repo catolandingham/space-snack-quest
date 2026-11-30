@@ -25,8 +25,10 @@ const FLOOR = 500,
   INK = "#1e2430",
   MIDDLE = -17;
 const MOPS = Object.freeze({ x: 720, scale: 3.85, f: -1 });
-/** Squatch: his feet's line, his size, where he stands to take hold, how far he steps back pulling, and where the butt knocks him. */
-const SQ = Object.freeze({ feet: FLOOR + 4, scale: 6.7, pull: 100, back: 110, grip: 0.72, step: 150 });
+/** Squatch (his size is Mops's, as in the home room: night one at home draws both at one scale, evening.js sqScale and mopsScale): his feet's line, where he stands to take hold, how far he steps back pulling, and where the butt knocks him. */
+const SQ = Object.freeze({ feet: FLOOR + 4, scale: MOPS.scale, pull: 100, back: 110, grip: 0.72, step: 150, armUp: 2.4 });
+/** The whole picture is drawn this much bigger, about the floor under its middle (both of them together, so their sizes stay as in the room). */
+const ZOOM = Object.freeze({ k: 1.3, x: 580, y: FLOOR });
 
 const ease = (k) => k * k * (3 - 2 * k);
 const clamp = (k) => Math.max(0, Math.min(1, k));
@@ -75,11 +77,11 @@ function mopsUnits(m, p) {
 }
 
 /** Squatch's near paw in the picture, for his feet at x, tilted, squashed and with his arm at angle a. */
-function pawAt(x, tilt, sit, a) {
+function pawAt(x, tilt, sit, a, feet = SQ.feet) {
   const h = armEnds([{ a: -0.35 }, { a }])[1].hand,
     px = h.x * SQ.scale,
     py = h.y * SQ.scale * sit;
-  return { x: x + px * Math.cos(tilt) - py * Math.sin(tilt), y: SQ.feet + px * Math.sin(tilt) + py * Math.cos(tilt) };
+  return { x: x + px * Math.cos(tilt) - py * Math.sin(tilt), y: feet + px * Math.sin(tilt) + py * Math.cos(tilt) };
 }
 
 // Where Mops lies, and where the beard's grip is, at rest: Squatch takes hold at the same spot every time.
@@ -88,16 +90,21 @@ const GRIP_U = { x: BEARD_ROOT.x, y: BEARD_ROOT.y + SQ.grip * BEARD_REST };
 const GRIP = mopsPoint(REST, GRIP_U.x, GRIP_U.y);
 // his arm at the grip: the angle that puts his paw on it, with his feet where he first stands
 const SQ_ARM = (() => {
+  // at his own size he cannot reach a lying Mops's beard from the floor: he springs up to take hold (`hop` pixels at the grab)
   const sh = armEnds([{ a: -0.35 }, { a: 0 }])[1].shoulder,
-    dy = (GRIP.y - SQ.feet) / SQ.scale - sh.y,
-    a = Math.PI - Math.acos(Math.max(-1, Math.min(1, -dy / 12))),
+    a = SQ.armUp,
+    feet = GRIP.y - (sh.y + 12 * Math.cos(a)) * SQ.scale,
     x = GRIP.x - (sh.x + 12 * Math.sin(a)) * SQ.scale;
-  return { a, x };
+  return { a, x, hop: Math.max(0, SQ.feet - feet) };
 })();
 
 function headButt(ctx, t, engine) {
   const T = KICK_TIMES;
   backdrop(ctx);
+  ctx.save();
+  ctx.translate(ZOOM.x, ZOOM.y);
+  ctx.scale(ZOOM.k, ZOOM.k);
+  ctx.translate(-ZOOM.x, -ZOOM.y);
   t < 0.05 && (bleated = false);
   if (t >= T.bleat && !bleated) {
     bleated = true;
@@ -115,7 +122,10 @@ function headButt(ctx, t, engine) {
   // his arm: at rest, up to the beard, and (pulling) swinging down and back with him
   const aPull = SQ_ARM.a - 0.55 * pull;
   const a = held ? (reach >= 1 ? aPull : SQ_ARM.a) : t < T.grip ? 0.35 + (SQ_ARM.a - 0.35) * reach : 0.35 + (SQ_ARM.a - 0.35) * (1 - ease(span(t, T.butt, T.butt + 0.2)));
-  const paw = pawAt(sx, tilt, sit, a);
+  // he springs up to take hold, and comes down as he pulls
+  const hop = SQ_ARM.hop * (t < T.grip ? ease(span(t, T.reach + 0.2, T.grip)) : 1 - ease(span(t, T.pull, T.pull + 0.3))) * (t < T.butt ? 1 : 0),
+    feetY = SQ.feet - hop;
+  const paw = pawAt(sx, tilt, sit, a, feetY);
   // ---- Mops: lies still; wriggles (stir); sits half up and swings his head into Squatch (butt); lies back down
   const wriggle = t > T.stir && t < T.butt ? Math.sin((t - T.stir) * 24) * 0.03 * Math.min(1, (t - T.stir) / 0.1) : 0;
   const wind = ease(span(t, T.butt - 0.0, T.butt + 0.12)) * (t < T.butt + 0.12 ? 1 : 0),
@@ -156,10 +166,10 @@ function headButt(ctx, t, engine) {
     });
   const drawSq = () => {
     ctx.save();
-    ctx.translate(sx, SQ.feet);
+    ctx.translate(sx, feetY);
     ctx.rotate(tilt);
     ctx.scale(1, sit);
-    drawSquatchArt(ctx, 0, 0, SQ.scale, { line: 4, shadow: false, arms: [{ a: -0.35 }, { a }] });
+    drawSquatchArt(ctx, 0, 0, SQ.scale, { line: 2 * SQ.scale, shadow: false, arms: [{ a: -0.35 }, { a }] });
     ctx.restore();
   };
   let mops;
@@ -189,7 +199,8 @@ function headButt(ctx, t, engine) {
     ctx.restore();
   }
   zs(ctx, t, engine, m.x + 40, FLOOR - 190);
-  return { pic: "headbutt", drawn: !!mops, swing: +swing.toFixed(2), slide: +slide.toFixed(2), eyes: "closed", bleated, sq: Math.round(sx), mops: m.x, turn: +m.turn.toFixed(3), headX: Math.round(head.x), L: +L.toFixed(2), paw: { x: Math.round(paw.x), y: Math.round(paw.y) }, gap: Math.round(gap), held };
+  ctx.restore();
+  return { pic: "headbutt", sqScale: SQ.scale, mopsScale: MOPS.scale, zoom: ZOOM.k, drawn: !!mops, swing: +swing.toFixed(2), slide: +slide.toFixed(2), eyes: "closed", bleated, sq: Math.round(sx), mops: m.x, turn: +m.turn.toFixed(3), headX: Math.round(head.x), L: +L.toFixed(2), paw: { x: Math.round(paw.x), y: Math.round(paw.y) }, gap: Math.round(gap), held };
 }
 
 export const EGG_KICK_PANELS = Object.freeze([headButt]);
