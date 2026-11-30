@@ -3,6 +3,7 @@
  * the word POOP scratched into the crate bed in Squatch's home. Tap it: a zoom on the scratch, Mops looks and
  * raises an eyebrow, then Squatch says "I don't know... maybe the Guardians did it!" and the zoom goes away.
  *
+ * Not there on morning one (Brian 2026-11-30): it is drawn and tappable from the next time Squatch is home.
  * An optional tap for curious players: no yellow outline, no glow, no chip. It plays only when Mops is standing in the
  * room (egg-run.js eggHomeReady) and the goal's yellow thing is not what was tapped.
  * The scratch and the zoom are egg-crate-art.js. Mops is the engine's drawing, with one brow stroke. Squatch, on the
@@ -25,7 +26,13 @@ export function eggCrateDrawn() {
 export function createEggCrate(bridge) {
   const E = () => bridge.engine();
   let run = null;
-  const homeScene = (e) => e.room() === "closet" && /^(Q|O1)/.test(e.get("scene") || "");
+  // Brian 2026-11-30: the scratch "shouldn't be there morning one": while the Day 1 morning runs (morning.js, through
+  // Squatch home alone) it is not drawn and not tappable; it is there from the next time he is home
+  const morningOne = () => {
+    const b = bridge.beat("ch1-morning");
+    return !!(b && b.active && b.active());
+  };
+  const homeScene = (e) => e.room() === "closet" && /^(Q|O1)/.test(e.get("scene") || "") && !morningOne();
   // The scratch is part of the crate bed: in the room's back-to-front list at the bed's floor line, so whoever stands
   // behind the bed has the bed (and the scratch) over him and whoever stands in front is drawn over it.
   bridge.addDepthSource((room, ctx) => {

@@ -62,17 +62,18 @@ const gold = await page.evaluate((w) => {
   return { gold: m, offered: (ss.spotsNow() || []).map((s) => s.id), drawn: window.SSQ.eggDrawn("crate") };
 }, WORD);
 g.check("the scratched word is drawn on the crate (and the room draws it every frame)", gold.drawn > 0, gold);
-g.check("the scratch sits left of FRAGILE and clear of both straps", CRATE_POOP.x1 <= 146 && CRATE_POOP.y1 < 508 && scratchClearsStrap() >= 6, { box: CRATE_POOP, clear: scratchClearsStrap() });
+g.check("the scratch sits small in the lower left corner, left of FRAGILE and clear of both straps", CRATE_POOP.x1 - CRATE_POOP.x0 <= 22 && CRATE_POOP.y1 - CRATE_POOP.y0 <= 10 && CRATE_POOP.x1 <= 126 && CRATE_POOP.y0 >= 480 && CRATE_POOP.y1 < 508 && scratchClearsStrap() >= 6, { box: CRATE_POOP, clear: scratchClearsStrap() });
 {
   const ink = await page.evaluate((b) => {
     const cv = document.querySelector("canvas"),
       k = cv.width / 960,
       d = cv.getContext("2d").getImageData(Math.round(b.x0 * k), Math.round(b.y0 * k), Math.max(1, Math.round((b.x1 - b.x0) * k)), Math.max(1, Math.round((b.y1 - b.y0) * k))).data;
-    let dark = 0;
-    for (let i = 0; i < d.length; i += 4) d[i] < 70 && d[i + 1] < 50 && d[i + 2] < 40 && dark++;
-    return dark;
+    let pale = 0;
+    for (let i = 0; i < d.length; i += 4) d[i] > 235 && d[i + 1] > 205 && d[i + 2] > 160 && pale++;
+    return pale;
   }, CRATE_POOP);
-  g.check("the scratch is dark enough to spot (thick dark strokes in its box)", ink > 20, ink);
+  // Brian 2026-11-30: "think about what it would look like scratched in": pale gouges, lighter than the wood
+  g.check("the scratch is cut into the wood: pale gouges in its box (fresh wood, lighter than the crate)", ink > 6, ink);
 }
 g.check("no yellow outline round the crate: no gold dashes near it, and the crate is not an offered action", gold.gold === 0 && !gold.offered.includes("bed"), gold);
 const src = readFileSync(join(root, "src", "modules", "egg-crate.js"), "utf8");
@@ -167,6 +168,26 @@ await ctl.page.close();
   await o.page.evaluate((w) => window.__ss.tapAt(w.x, w.y), WORD);
   const r = await o.page.evaluate((n0) => ({ playing: window.SSQ.eggPlaying(), egg: window.__ss.op.log.slice(n0).some((l) => /Guardians did it/.test(l.text || "")) }), log0);
   g.check("4. the bed is the goal (yellow): a tap on the word is the goal's, not the egg's", /bed/.test(chip) && !r.playing && !r.egg, { chip, r });
+  await o.page.close();
+}
+// ---- Brian 2026-11-30, "shouldn't be there morning one": during the Day 1 morning it is neither drawn nor tappable
+{
+  const o = await g.open("?ch=1", { width: 960, height: 640 });
+  await o.page.evaluate(() => window.__ss.lockedReady);
+  await o.page.evaluate(() => (window.requestAnimationFrame = () => 0));
+  const r = await o.page.evaluate((w) => {
+    const ss = window.__ss,
+      m = window.SSQ.beat("ch1-morning");
+    // the opening cards, then the morning in the home room
+    for (let i = 0; i < 600 && !(m.active() && ss.op.room === "closet" && !ss.op.cur); i++) ((ss.op.bt = 1), ss.opTap(), ss.tick(0.05));
+    const d0 = window.SSQ.eggDrawn("crate");
+    for (let i = 0; i < 4; i++) (ss.tick(0.05), ss.drawFrame());
+    const d1 = window.SSQ.eggDrawn("crate");
+    ss.tapAt(w.x, w.y);
+    ss.tapAt(w.x, w.y);
+    return { morning: !!(m && m.active()), room: ss.op.room, drewMore: d1 - d0, playing: window.SSQ.eggPlaying(), wobble: window.SSQ.eggWobbleNow("crate") };
+  }, WORD);
+  g.check("morning one: the scratch is not drawn and a double tap on its place plays nothing", r.morning && r.room === "closet" && r.drewMore === 0 && !r.playing && r.wobble === null, r);
   await o.page.close();
 }
 // ---- 4. no Mops in the room: no egg (Day 2's morning at home: he is out)
