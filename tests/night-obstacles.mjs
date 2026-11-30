@@ -163,8 +163,8 @@ const pzFar = await page.evaluate((PW, times) => {
     out.openFrames++;
     sees() && out.openSeen++;
   }
-  // phone picture: he faces the east crate; Squatch stands past that crate so the short cone shows stopping at it
-  stand(PW.x + 112, PW.y);
+  // phone picture: he faces the east crate; Squatch stands at that crate's outer edge, close enough that the short cone is drawn
+  stand(PW.boxes[2].x + PW.boxes[2].w - 4, PW.y);
   n.ch1Escape.pizza.t = times.east;
   ss.drawFrame();
   out.crateDrawn = show() > 0;

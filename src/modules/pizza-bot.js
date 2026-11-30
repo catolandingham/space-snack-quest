@@ -25,9 +25,11 @@ export const PIZZA = Object.freeze({
     Object.freeze({ a: -Math.PI / 2, crate: null }),
   ]),
   boxes: Object.freeze([
-    Object.freeze({ x: 122, y: 416, w: 52, h: 50 }), // west, a gap of floor between him and the crate so the short cone shows
-    Object.freeze({ x: 222, y: 508, w: 52, h: 40 }), // south, on the floor in front of his feet
-    Object.freeze({ x: 328, y: 416, w: 52, h: 50 }), // east, still left of the office gap (x 431)
+    // Taller than his body (the body is about 67 px) and tight against him, so the pen reads as a pen.
+    // The open side is north, toward the hallway path (y about 340), which stays above these tops.
+    Object.freeze({ x: 110, y: 370, w: 98, h: 104 }), // west, right edge at 208, against his side (body at 210)
+    Object.freeze({ x: 190, y: 472, w: 116, h: 88 }), // south, top at his feet, in front of him
+    Object.freeze({ x: 290, y: 370, w: 98, h: 104 }), // east, left edge at 290, against his side; right edge 388, left of the gap (431)
   ]),
 });
 
