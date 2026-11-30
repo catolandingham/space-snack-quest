@@ -90,7 +90,8 @@ const g = await startGame({ port: 9474, name: "party-showing7" });
   const c = run.cutaway || {};
   g.check("0:11 the close-up is the Croc Boy picture, wordless, plays by itself for 2 to 3 s (no tap), then goes", c.id === "croc" && c.auto >= 2 && c.auto <= 3 && c.ended >= 2 && c.ended <= 3.1 && c.croc && !c.ctrlWhile, c);
   g.check("0:11 he bops: the picture's beat runs on (more than 4 beats of the band's track by its end) and notes rise", c.croc && c.croc.beat > 4 && (c.notes || []).length > 0, c);
-  g.check("0:11 back in the hall the band's song bubble comes after the close-up", at("bubble band") > at("cutaway") + 2, run.events);
+  // Brian, 2026-11-30: "get rid of stormtop vania bubble when crok boys first start" (PR #138): no band bubble at all here.
+  g.check("0:11 back in the hall no band song bubble comes up after the close-up (Brian removed it)", at("cutaway") != null && !run.events.some((e) => e.what === "bubble band"), run.events);
   // 0:05 tails
   const inside = (pt, b) => pt && pt.x >= b.x0 && pt.x <= b.x1 && pt.y >= b.y0 && pt.y <= b.y1;
   const plant = hall.HALL.plants.find((q) => q.id === "middle").leaves;
