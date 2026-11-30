@@ -4,23 +4,23 @@
 | Lines | Heading |
 | --- | --- |
 | 25–37 | # Space Snack Quest |
-| 38–217 | ## Chapter 1 redesign (on main) |
-| 218–232 | ## Music credits |
-| 233–263 | ## Source and build |
-| 264–274 | ## Debug link |
-| 275–280 | ## Automatic checks |
-| 281–284 | ## Screen fit |
-| 285–308 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 309–314 | ## Scene 1 morning |
-| 315–318 | ## SKIP on the sing-along |
-| 319–322 | ## The morning's new order and lines that move on by themselves |
-| 323–326 | ## Chapter 1 kid robot |
-| 327–343 | ## Phase 1: kitchen and diner clarity |
-| 344–356 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 357–370 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 371–380 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 381–398 | ## Progression tests |
-| 399–425 | ## Left as they were |
+| 38–219 | ## Chapter 1 redesign (on main) |
+| 220–234 | ## Music credits |
+| 235–265 | ## Source and build |
+| 266–276 | ## Debug link |
+| 277–282 | ## Automatic checks |
+| 283–286 | ## Screen fit |
+| 287–310 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 311–316 | ## Scene 1 morning |
+| 317–320 | ## SKIP on the sing-along |
+| 321–324 | ## The morning's new order and lines that move on by themselves |
+| 325–328 | ## Chapter 1 kid robot |
+| 329–345 | ## Phase 1: kitchen and diner clarity |
+| 346–358 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 359–372 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 373–382 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 383–400 | ## Progression tests |
+| 401–427 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -44,6 +44,8 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 Brian said yes on 2026-11-29 to the three home and party eggs as they play on `fix/poop-scratch-egg` (draft, not merged): the crate scratch reads POOP and a tap zooms in (Mops raises an eyebrow, then Squatch's line); in the bucket flashback the baby says "I go poop in the bucket" and the janitor lifts him out with "Oh no, not again."; the last potato zooms in and Squatch thinks "Hello, me!". The potato is Brian's own flattened picture (`docs/approved-art/potato/brian-reference.png`), on the bar and in the zoom. Docs match main: yes. Not yet played by a person. Brian, 2026-11-29: the potato only comes out if he stole every snack (a toppled pile does not count), and as soon as the bartender puts it on the bar its close-up (his flattened potato picture, "Hello, me!") plays by itself; there is no tap on the potato. After the close-up Squatch takes the potato (bar, then his paw, then tucked away: Brian, "let's have squatch grab it and it'll count as 'rescued potato' in secrets"). The potato secret (`markEggFound("potato")`) is to be called at that grab by whichever of this branch and `art/egg-tally` merges second.
 
 Round 9 on main and live (2026-11-29, Brian: "push everything you can to live production on render"): `feat/ch1-r9-all` (PR #111, and with it every open Chapter 1 draft PR, #89 to #110) merged into main, so squatch.onrender.com plays it. Added to that branch after its PR text was written: the five late-night obstacles, one per night walk (the slow-dancing couple, the night jogger, the tiny vacuum, the midnight snacker, the pizza bot); the three Easter eggs (`src/modules/egg-*.js`); the morning sing-along (below); the midnight snacker is Lou, the alien janitor (`snacker.js`, Brian's pick H, 2026-11-29), and when he catches Squatch the card says "A worker saw Squatch..."; the song's first goat bleat moved from 39.2 to 40.9 s, just after the second chorus (`music-picks.js`, Brian's pick 1). Office v3 and hall v3 are on (Brian, 2026-11-29, "Yes to office and hall v3"; see the paragraph below). Lines and drawings marked pending are live as placeholders, by Brian's word. Known failing on the round 9 merge: `tests/room-physics.mjs` 36b (timing-dependent; a cleaner robot's facing at the moment of the rollup). `tests/party-flyer.mjs` was failing then too; it is fixed above. Not yet played by a person.
+
+Rolled into a ball, Squatch keeps the ball's own eyes and wears nothing on top of them (Brian, 2026-11-29). The dark lines that read as glasses were the ball's fur-tuft outlines, stroked across his face; the ball is painted over those lines and the eyes are drawn last. Hats, shades, horns, a beard, a jacket and a whole costume stay off while he is a ball and come back when he stands (`src/modules/ball-wear.js`, `tests/ball-no-wear.mjs`). A picture of him standing (the dress-up, a photo, a tape, a reflection) still shows the clothes. Not yet played by a person.
 
 Office v3 and hall v3 are on for everyone (Brian, 2026-11-29: "Yes to office and hall v3"; branch `art/v3-on`). Both pictures are locked as new versions in `docs/locked-rooms/` (`office-room-empty-v3.png`, `hall-room-empty-v3.png`, with their sha256 in the manifest; v2 stays as history). In the office, HIDE · desk rolls Squatch into the open knee-hole under the desk when the robot comes ("Squatch: hide under the desk"), and the nameplate sits on the desk top; the "roll up where he stands" fallback is gone. The hall has no sound waves beside the speaker. The `?officev3=1` and `?hallv3=1` switches are removed. Tests: `office-hide`, `hall-v3`, `locked-art`, `locked-rooms`, `escape`. Not yet played by a person.
 

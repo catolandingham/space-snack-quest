@@ -4,18 +4,18 @@
 | Lines | Heading |
 | --- | --- |
 | 20–26 | # Master backlog |
-| 27–287 | ## Where main is (Chapter 1 redesign) |
-| 288–302 | ## Register |
-| 303–324 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 325–345 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 346–358 | ## Phase 2 (plan section 4, T13 to T18) |
-| 359–381 | ## Phase 1 (plan section 3, T5 to T12) |
-| 382–395 | ## SS40–SS44 |
-| 396–413 | ## Story rows |
-| 414–432 | ## Reset section |
-| 433–443 | ## Still open |
-| 444–447 | ## Chapter 1 replot, recorded and not built |
-| 448–615 | ## Changelog |
+| 27–289 | ## Where main is (Chapter 1 redesign) |
+| 290–304 | ## Register |
+| 305–326 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 327–347 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 348–360 | ## Phase 2 (plan section 4, T13 to T18) |
+| 361–383 | ## Phase 1 (plan section 3, T5 to T12) |
+| 384–397 | ## SS40–SS44 |
+| 398–415 | ## Story rows |
+| 416–434 | ## Reset section |
+| 435–445 | ## Still open |
+| 446–449 | ## Chapter 1 replot, recorded and not built |
+| 450–619 | ## Changelog |
 <!-- /section-index -->
 # Master backlog
 
@@ -29,6 +29,8 @@
 2026-11-29 (branch `art/egg-tally`, draft PR #118, not merged): the sleepy head-butt's close-up is retold in six beats after Brian's "I want to see squatch actually pull beard, so likely needs to come from other side, and needs to be more clear what's happening": Squatch on the beard's side (left), his paw lands on the beard and holds it, he pulls and the beard stretches long (held about half a second), Mops stirs, one clear head-butt that knocks Squatch back, Mops settles (`src/modules/egg-kick-art.js`; the stretched beard is `src/modules/egg-kick-beard.js`, the game's own beard shape scaled along its length; `drawMopsTurned` gained `noBeard` and an `over` hook). Check: `tests/egg-kick.mjs`. Clip: `scoreshots/kick2.mp4`. Docs match main: yes. Not yet played by a person.
 
 2026-11-29 (Chapter 1 scoreboard, secrets and the Continue screen, branch `art/egg-tally`, draft PR #118 into main, not merged): the end of Chapter 1 is a scoreboard in page text (`src/modules/scoreboard.js`): four rows (Party, Sneaking, Mop-Off, Secrets n / 7), each earned / possible, that open in place when tapped to their parts and how-tos (Secrets opens one riddle), and "Chapter score ★ n of 970". No joystick or big button on menu and result screens (`menu-screen.js`); the dance pays at most 250; the running ★ shows all through Chapter 1; the Continue screen is page text with named tiles (stills from `tools/continue-tiles.mjs`). The beard squeeze is dropped (Brian, 2026-11-29). New words are needs-yes in `docs/CH1-LINES-FOR-BRIAN.md`.
+
+2026-11-29 (ball wears nothing, branch `fix/ball-no-glasses`, draft, not merged): while Squatch is a ball, the ball keeps its own eyes and nothing he wears is drawn on it. The lines that read as glasses were the fur-tuft outlines of the ball itself, stroked across his eyes (`drawL2Ball` in `60-frame-draw.js`); the ball is painted over them and the eyes are drawn last. One rule (`src/modules/ball-wear.js`) leaves off shades, a hat, horns, a beard, a jacket, a Hawaiian shirt and the party outfit until he stands. A picture of him standing still shows the clothes. Test: `tests/ball-no-wear.mjs`. Docs match main: yes. Not yet played by a person.
 
 2026-11-29 (art/skip, round 4): Brian, after a clip: "when it says skip, you would think you're just skipping the clip of him doing his beard. So maybe we don't put it up when he's rinsing his beard and we just put it up after." SKIP is now only the sing-along's "SKIP · song"; the walk-and-dunk stretch and its "SKIP · scene" line are removed (MORNING-LINES line 21, the CH1 row). A check that no SKIP shows from the first card to Mops's song line. Docs match main: yes. Not yet played by a person.
 
@@ -446,6 +448,8 @@ Live open questions are `docs/DECISIONS.md` §9 and `docs/old/OPEN-ASKS.md`. The
 `docs/DECISIONS.md` rows R29 through R63 are the Nov 8–9 cartoon decisions. R29–R57 cover the home wardrobe, no home vent, the pickup-day crate, the spare blue jacket disguise, Isfred Bar Neshuman, ball-hide timing, the office computer, the connecting hallway, the party with no Mops and no robots, the office cutscene, and the Employee of the Month gallery (5 photos, crooked photo #4, keepsake points still open). R58–R63 are not in the game. R58: returning the balloon gets a wordless smile, a finger to the lips, and a thumbs-up; keeping it makes the kid yell "Scary Wookiee!" (NEEDS BRIAN), pulls the FUR alarm, and brings security; never jumping sends the balloon to the ceiling, the kid is sad, and nothing else happens. R59, delegated by Brian: the kid gasps with "!" and points, then a 6-second wobbly glowing rise while grabbable, one jump grabs it, and it reads with no words. R60: the pair hunt is dropped; a "Find someone who…" picture card is proposed and pending Brian; the octopus is an over-snacked, huggy tourist ("*hic* Fellow tourist!", NEEDS BRIAN) whose two hugs knock the disguise off; a photo corner lets Squatch enter the shot, then a cut to a printing Polaroid, with bonus points if he is in it (amount open); tapes proof is dropped; the third snack-table grab starts a chain reaction that pushes things off the far end and gives a hide window (4-second placeholder, needs Brian). R61: the balloon stays in the party hall later (on the ceiling if missed, tied near the kid's spot if returned) and pops quietly with a comic "POP!" (NEEDS BRIAN) on the last Chapter 1 hall visit. R62: funnier gags are things worn as horns, something in his mouth, and random things on his head, about 16, the Squatch ball-roll photobomb stays, and the crooked photo stays #4; the crayon drawing reads as Squatch and Mops with "Always tied together" (NEEDS BRIAN) underneath; controls are left and right arrows under the photo plus an X that is always visible; swiping past photo 5 always triggers "BEEP BEEP" (NEEDS BRIAN) and the gallery cuts out. R63: kid-handwritten "MOPS" and "ME" (NEEDS BRIAN), and a dotted sight line from Mops to Squatch with hearts rising from it, contrasting with the "!" other characters get. They are not in the game. New on-screen words are marked NEEDS BRIAN in `docs/CH1-CARTOON-LINES.md`. Ball-hide numbers (R43, about 70px for 2 seconds), the 6-second rise (R59), and the 4-second snack-table placeholder (R60) are written down only. This page does not change a timer, a price, or a range in the build.
 
 ## Changelog
+
+2026-11-29, the ball wears nothing (`fix/ball-no-glasses`, draft): `src/modules/ball-wear.js` (one rule: nothing worn while `sqPose` is ball; `picture: true` for a tape, a reflection, the dress-up, a photo and the dance close-up), `drawL2Ball` paints the ball over the fur-tuft strokes so they no longer cross his eyes, `tests/ball-no-wear.mjs`. Docs match main: yes.
 
 2026-11-29, round 9 to main and live (Brian: "push everything you can to live production on render"): `feat/ch1-r9-all` merged, with the night obstacles, the Easter eggs, the morning sing-along, Lou as the midnight snacker (his catch card "A worker"), and the first goat bleat at 40.9. Docs match main: yes.
 
