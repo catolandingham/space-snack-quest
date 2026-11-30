@@ -133,7 +133,8 @@ export function drawHall(ctx, E, guestArt, view) {
   view.bartender && people.push({ y: view.bartender.y, f: () => drawPerson(ctx, view.bartender.x, view.bartender.y, adult, view.bartender.stare ? { ...LOOKS.bartender, lean: STARE.lean * view.bartender.stare, squint: true } : LOOKS.bartender, view.bartender.f || -1, t) });
   for (const g of view.guards || []) people.push({ y: g.y, f: () => drawPerson(ctx, g.x, g.y, adult * 1.02, LOOKS.guard, g.f || 1, t) });
   view.tripod && people.push({ y: view.tripod.y, f: () => drawTripod(ctx, view.tripod.x, view.tripod.y, view.tripod.aim) });
-  const rolled = !!(sq && ballHidesWear());
+  // (a ball only where the view has him standing: "hidden" or "peek" never paints one, the review of PR #117)
+  const rolled = !!(sq && sq.pose === "stand" && ballHidesWear());
   if (sq && sq.pose === "stand" && !rolled) people.push({ y: sq.y, f: () => drawSquatchInHall(ctx, E, sq, sqScale, t) });
   else if (rolled && E.ball) people.push({ y: sq.y, f: () => E.ball.drawOn(ctx, sq.x, sq.y - 16 * (sqScale / 1.65), sqScale / 1.65) });
   for (const x of view.extra || []) people.push(x);
