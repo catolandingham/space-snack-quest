@@ -2355,7 +2355,7 @@ export function createEvening(bridge) {
       extra.push({ y: CARD_NIGHT.propsY, f: () => drawCardNightProps(ctx0) });
       const people = [];
       const bobRunning = !!(a && a.w.id === "snacker-bob");
-      // after Bob, paint the counter in front of his waist and legs, a straight edge (his hands stay on the top)
+      // after Bob, paint the vertical counter in front of only his west edge (the part under the bar)
       !bobRunning && extra.push({ y: CARD_NIGHT.behind.y + 0.5, f: () => drawCardNightBar(ctx0, hallPic) });
       for (const q of CARD_PLAYERS) {
         const at = a && a.w.id === q.id ? a.w : { x: q.x, y: q.y };

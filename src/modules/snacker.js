@@ -2,9 +2,9 @@
  * Card night at the snack bar (the midnight snacker, fix 50, plus Brian 2026-11-29, round 2). On the night walk
  * through the main hall (evening step backhall), three players are at the hall's own snack counter: Lou (the round
  * orange janitor, alien-workers.js) sits on the lower customer stool, still eating; Bob (the tall thin blue janitor)
- * stands mid-bar on the far, east long side, facing Lou and the guard, at the same grown-up scale; his full body is
- * drawn first, then the counter in front of him covers his waist and legs with a straight edge, his hands on the
- * counter top (Brian t258u / t259u). The party security guard (party-art.js drawPerson,
+ * stands on the east side of the counter's long vertical edge (the bar runs north-south), level with Lou and the
+ * guard and facing them, standing and leaning on the counter with his hands on its east edge, no stool (Brian t261u /
+ * t264u). Only the part of him under the counter (his west edge) is hidden. The party security guard (party-art.js drawPerson,
  * LOOKS.guard, flashlight in his hand: the one who talks with Mops after the party, party-after-alarm.js) sits
  * on the upper customer stool, facing Bob. A fan of community
  * cards and chips, plus a face-down hand in front of each player, sits on the counter top (the only new props; Brian:
@@ -73,33 +73,29 @@ const CLOCK = CARD_CLOCK;
 /**
  * Where the three stand or sit, the community cards on the counter top, and each face-down hand. `stoolLow` and
  * `stoolTop` are the two customer-side stools (room-model.js). Lou sits on the lower one, the guard on the upper one,
- * both facing Bob. `behind` is Bob's post mid-bar on the far, east long side, facing them, at the same grown-up
- * scale; his full body is drawn first, then the hall bar is painted in front from his waist down, a straight edge
- * covering his legs, his hands on the counter. HIDE · bar is not used on this step.
+ * both facing Bob. `behind` is Bob's post on the east side of the long vertical edge, level with the cards, standing
+ * and leaning west with his hands on the edge; the hall bar is painted in front of only his west edge (the part under
+ * the counter). HIDE · bar is not used on this step.
  */
 export const CARD_NIGHT = Object.freeze({
   step: SNACKER.step,
   stoolLow: Object.freeze({ x: 786, y: 438 }),
   stoolTop: Object.freeze({ x: 786, y: 384 }),
   guard: Object.freeze({ x: 786, y: 384 }),
-  behind: Object.freeze({ x: 838, y: 411 }),
+  behind: Object.freeze({ x: 872, y: 452 }),
   stand: Object.freeze({ x: SNACKER.x, y: SNACKER.y }),
   cards: Object.freeze({ x: 834, y: 452 }),
   hands: Object.freeze({
     lou: Object.freeze({ x: 822, y: 448 }),
-    bob: Object.freeze({ x: 838, y: 430 }),
+    bob: Object.freeze({ x: 858, y: 448 }),
     guard: Object.freeze({ x: 822, y: 400 }),
   }),
   hide: Object.freeze({ x: 893, y: 470 }),
   // the hall picture's bar, cut out and painted over Bob (edge is floor; picture-cutout.js keeps only the bar's pixels)
   barBox: Object.freeze({ x0: 814, y0: 354, x1: 860, y1: 548 }),
-  // a straight horizontal edge: the hall bar (and the floor east of it) is painted in front of Bob from here down,
-  // so it covers his waist and legs; his hands rest on the counter top (standing hands sit just above this line)
-  bobWaistY: 391,
-
-  // a slight tip / lean toward the cards while they play; less while they look up
-  tip: 0.1,
-  tipLook: 0.04,
+  // a slight tip / lean toward the counter (west) while they play; less while they look up
+  tip: 0.16,
+  tipLook: 0.06,
   // sort the props with the counter top, not with feet on the floor
   propsY: 520,
 });
@@ -130,7 +126,7 @@ export const CARD_PLAYERS = Object.freeze([
     eye: alienWorkerEyeAbove("lou", HALL_ADULT, true),
     coneLen: SNACKER.coneLen,
   }),
-  // Bob stands mid-bar on the far, east long side, facing Lou and the guard; the counter covers his waist and legs
+  // Bob stands on the east side of the long vertical edge, facing Lou and the guard; no stool, he leans on the counter
   Object.freeze({
     id: "snacker-bob",
     who: "bob",
@@ -139,9 +135,9 @@ export const CARD_PLAYERS = Object.freeze([
     x: CARD_NIGHT.behind.x,
     y: CARD_NIGHT.behind.y,
     sit: false,
-    still: 1.80, // at the cards, biased a little left toward the mid walk
-    a0: 1.95, // the warning turns further left, toward the mid walk
-    a1: 2.50, // down-left across the mid door-to-door walk; the home door stays outside
+    still: 2.10, // at the cards, biased a little left toward the mid walk
+    a0: 2.25, // the warning turns further left, toward the mid walk
+    a1: 2.80, // down-left across the mid door-to-door walk; the home door stays outside
     eye: alienWorkerEyeAbove("bob", HALL_ADULT, false),
     // a short wedge to the cards: from this post the usual 210-length cone would overshoot the board
     // and cover the door-to-door line during the guaranteed gap
@@ -327,7 +323,7 @@ export function drawSnacker(ctx, at, h, p, f) {
 
 /**
  * Draws one card player. `at` is his feet (or, for a sitter, the seat). `f` if given is a forced facing (he is the alarm's
- * witness and running). Bob stands mid-bar on the far, east long side, facing Lou and the guard on the stools. Lou is drawSnacker.
+ * witness and running). Bob stands east of the long vertical edge, leaning on the counter, facing Lou and the guard on the stools. Lou is drawSnacker.
  */
 export function drawCardPlayer(ctx, q, at, h, p, f, t = 0) {
   const face = f || snackerFacing(p, q.id),
@@ -338,7 +334,7 @@ export function drawCardPlayer(ctx, q, at, h, p, f, t = 0) {
   }
   if (q.id === SNACKER.id) return drawSnacker(ctx, at, h, p, f);
   const tip = f ? 0 : looking ? CARD_NIGHT.tipLook : CARD_NIGHT.tip;
-  // Bob is drawn in full at the adult scale; the bar is then painted in front of his waist and legs (drawCardNightBar)
+  // Bob stands and leans on the counter (no stool); the bar is then painted in front of only his west edge
   drawAlienWorker(ctx, q.who, at.x, at.y, h, { f: face, tip, sit: !!q.sit });
   return true;
 }
@@ -419,28 +415,23 @@ export function drawCardNightProps(ctx) {
 }
 
 /**
- * Paints the hall counter in front of Bob from his waist down, a straight horizontal edge, so his legs are hidden
- * and his hands rest on the counter (Brian t259u). The blit is wider than the bar itself so the east edge cannot
- * slot into his side. `img` is the hall picture already drawn under the people.
+ * Paints the hall's vertical counter in front of Bob's west edge only, the part that would sit under the bar
+ * (Brian t261u / t264u). His body to the east of the long edge stays visible; he is not drawn on the north end.
+ * `img` is the hall picture already drawn under the people.
  */
 export function drawCardNightBar(ctx, img) {
   if (!ctx || !img || !img.naturalWidth) return false;
   const box = CARD_NIGHT.barBox,
-    y0 = CARD_NIGHT.bobWaistY,
-    x0 = Math.min(box.x0, CARD_NIGHT.behind.x - 30),
-    x1 = Math.max(box.x1, CARD_NIGHT.behind.x + 30),
-    y1 = Math.max(box.y1, CARD_NIGHT.behind.y + 16),
     kx = img.naturalWidth / 960,
     ky = img.naturalHeight / 640;
-  if (y0 >= y1) return false;
-  // blit the hall picture (the bar, and the floor east of it) with a straight top edge (no getImageData)
-  ctx.drawImage(img, x0 * kx, y0 * ky, (x1 - x0) * kx, (y1 - y0) * ky, x0, y0, x1 - x0, y1 - y0);
+  // blit only the counter strip (no getImageData: some pages cannot read the picture)
+  ctx.drawImage(img, box.x0 * kx, box.y0 * ky, (box.x1 - box.x0) * kx, (box.y1 - box.y0) * ky, box.x0, box.y0, box.x1 - box.x0, box.y1 - box.y0);
   return true;
 }
 
 /**
- * True when Lou, the guard, or the cards sit in the aisle behind the bar. Bob stands mid-bar on the far side
- * during card night; HIDE · bar is the earlier evening "hide" beat, not this step, so his post may occupy that lane.
+ * True when Lou, the guard, or the cards sit in the aisle behind the bar. Bob stands on the east side of the
+ * long vertical edge during card night; HIDE · bar is the earlier evening "hide" beat, so his post may occupy that lane.
  */
 export function cardNightBlocksAisle() {
   const inAisle = (x, y) => x > AISLE.x0 && x < AISLE.x1 && y > AISLE.y0 && y < AISLE.y1;
