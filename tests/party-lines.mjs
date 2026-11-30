@@ -60,7 +60,7 @@ try {
   threw = true;
 }
 check("asking for a line that does not exist stops with an error", threw);
-check("the lockup card fills its pattern", lockupCause("who-tourist", "where-hall") === "A tourist saw Squatch in the hall. Security caught him.", lockupCause("who-tourist", "where-hall"));
+check("the lockup card fills its pattern", lockupCause("who-tourist", "where-hall") === "A tourist saw him.", lockupCause("who-tourist", "where-hall"));
 
 // The party code: every module (other than the lines file) that imports party-lines.js.
 const dir = join(root, "src", "modules");

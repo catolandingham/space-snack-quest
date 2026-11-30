@@ -1,3 +1,22 @@
+<!-- section-index -->
+**Section index.** Read this index, then only the section you need. Do not read this file whole.
+
+| Lines | Heading |
+| --- | --- |
+| 20–25 | # Phase 3 lines for Brian |
+| 26–70 | ## T19. One capture rule everywhere (your D1) |
+| 71–79 | ### The drawn cone is now exactly where Rusty, the pump bots and Gloop's window see (T19 addition) |
+| 80–87 | ### More watchers checked (review, 2026-11-07) |
+| 88–106 | ## HUD. The status over the picture is page text, in fixed places, readable on a phone |
+| 107–127 | ### The stall hint |
+| 128–133 | ## T20. The kitchen window warning can be seen, and long enough to react to |
+| 134–145 | ## T23. Tap where you want to walk (your D11) |
+| 146–153 | ## T22. Small feel fixes (none changes how hard anything is) |
+| 154–181 | ### The two awards now say what they were for (Brian, 2026-11-07) |
+| 182–194 | ## Zoom-in cards teach a new idea the first time it appears |
+| 195–200 | ## Also changed |
+| 201–207 | ## Not finished |
+<!-- /section-index -->
 # Phase 3 lines for Brian
 
 Every new or changed thing the player reads or sees in Phase 3 (branch `phase-3-fairness-hud`), listed so you can say yes or change it before the merge. Same format as `docs/PHASE-1-LINES-FOR-BRIAN.md` and `docs/PHASE-2-LINES-FOR-BRIAN.md`: each row gives where it shows, the words in the game now, and one other way to say it.
@@ -38,7 +57,7 @@ The other new or moved words:
 
 | # | When it shows | In the game now | Another way to say it |
 | --- | --- | --- | --- |
-| 19.15 | The bottom line of every LOCKUP card, in every chapter (it was a Security bubble after the jokes in Chapter 2 only). The ↺ button's spoken label says the same: "Hold to start this part over" | Holding pen. This part starts over. | Lockup. This part starts over. |
+| 19.15 | The bottom line of every LOCKUP card, in every chapter (it was a Security bubble after the jokes in Chapter 2 only). The ↺ button's spoken label says the same: "Hold to start this part over" | Holding pen. This part starts over. | Lockup. This part starts over. | REMOVED: Brian 2026-11-29, "good, but let's reduce down number of words in jail scene", his pick A (the LOCKUP card shows only LOCKUP, "{who} saw him." and the picture) |
 | 19.16 | A short line over the picture for about two seconds, when security leaves without finding Squatch (any chapter), the hall alarm cools off while he hides, or the deck guard walks away | They lost you. | You got away. |
 | 19.17 | The chapter tally card, every chapter (it used to add the stars lost, as in "Times caught 2 (−200)") | Times caught 2 | Caught 2 times |
 | 19.18 | LOCKUP card, Chapter 1 hall: Squatch walked past the vent and the vent alarm went off | The vent alarm saw Squatch in the hall. Security caught him. | The vent alarm caught Squatch in the hall. Security caught him. |

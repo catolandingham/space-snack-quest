@@ -1,6 +1,6 @@
 /**
  * Pickup day in the vent room (round 9, fixes 74, 76, 78 (b) and 80; Brian 2026-11-28, Snack Quest Chat): the things
- * drawn over the locked vent room picture (docs/locked-rooms/vent-room-empty-v1.png, never changed): goat horns poking
+ * drawn over the locked vent room picture (docs/locked-rooms/vent-room-empty-v1.png, never changed): two toy boomerangs poking
  * out of the TOYS box, the Infinite Nerf beside them, Mops's cleaning caddy on the floor with the spare blue jacket
  * folded on top, and a shiny steel panel on the back wall where the two goats see themselves ("Two goats."). Every
  * drawing here is NEW and waits for Brian's yes. No words, except "INFINITE NERF" on the blaster's side (Brian's own
@@ -8,6 +8,7 @@
  */
 import { drawSnippedBeard } from "./pickup-people-art.js";
 import { esRect, esPaint, ES_INK } from "./escape-art.js";
+import { drawBoomerang, BOOMERANG_COLORS, drawDisguisedSquatch } from "./disguise-art.js";
 
 const PV_TAU = Math.PI * 2;
 const PV_RED = "#e23b3b",
@@ -18,19 +19,29 @@ const PV_RED = "#e23b3b",
   PV_JACKET = "#3478f6",
   PV_JACKET_DARK = "#2456b0";
 
-/** Goat horns poking up out of the TOYS box (until he picks them up). */
-export function drawToyHorns(ctx, box) {
-  const cx = box.x0 + (box.x1 - box.x0) * 0.32,
-    y = box.y0 + 12;
+/**
+ * Two toy boomerangs poking up out of the TOYS box (until he picks them up): one red, one blue, leaning apart, the
+ * same chunky drawing he later wears on his head (disguise-art.js; Brian 2026-11-29: "I like the boomerangs").
+ */
+export function drawToyBoomerangs(ctx, box) {
+  const cx = box.x0 + (box.x1 - box.x0) * 0.5,
+    y = box.y0 + 8;
   ctx.save();
-  for (const s of [-1, 1]) {
-    ctx.beginPath();
-    ctx.moveTo(cx + s * 8, y);
-    ctx.quadraticCurveTo(cx + s * 26, y - 14, cx + s * 18, y - 40);
-    ctx.quadraticCurveTo(cx + s * 14, y - 16, cx + s * 2, y + 2);
-    ctx.closePath();
-    esPaint(ctx, "#d9c9a8", 2.5);
-  }
+  // only what is above the box's rim shows: they stand in it, their ends down inside
+  ctx.beginPath();
+  ctx.rect(0, 0, 960, box.y0 + 11);
+  ctx.clip();
+  [
+    [-1, -0.12, BOOMERANG_COLORS[0], -4],
+    [1, 0.12, BOOMERANG_COLORS[1], 4],
+  ].forEach(([s, tilt, color, dx]) => {
+    ctx.save();
+    ctx.translate(cx + dx, y + 84);
+    ctx.rotate(tilt);
+    ctx.scale(2.3, 2.3);
+    drawBoomerang(ctx, s, color);
+    ctx.restore();
+  });
   ctx.restore();
   return true;
 }
@@ -39,25 +50,30 @@ export function drawToyHorns(ctx, box) {
  * The Infinite Nerf (fix 80; Brian: "a Nerf gun with a vacuum stick on the top of it. And it should say Infinite Nerf
  * on the side"): a chunky red blaster, an orange tip, a white hand vacuum on top with a clear cup of small blue and
  * yellow foam balls, a long black tube forward to a white nozzle at the floor, "INFINITE NERF" in white on the red
- * side. Drawn at (x, y) = the grip's bottom, `k` its size (1: about 140 px long), `f` the way the tip points.
- * `balls` (0 to 1 each, optional) are foam balls in flight for the close-up.
+ * side. Drawn at (x, y) = the grip's bottom, `k` its size (1: about 140 px long), `f` the way the tip points, `tilt`
+ * how far the nose points down (radians; the close-up points it at the floor so the stick can suck the balls up).
+ * The vacuum stick is straight and stiff, forward from the vacuum along the barrel and past the tip, a white nozzle at
+ * its end (Brian 2026-11-29: "it should be like a vacuum stick, not like a hose running from the top ... it should run
+ * straight like a vacuum stick. And so you'd have to point it down since it's straight in order to suck up the balls").
  */
-export function drawInfiniteNerf(ctx, x, y, k = 1, f = 1, cupBalls = 6) {
+export const NERF_STICK = Object.freeze({ from: { x: 30, y: -74 }, to: { x: 150, y: -74 }, nozzle: { x: 150, y: -82, w: 16, h: 16 } });
+export function drawInfiniteNerf(ctx, x, y, k = 1, f = 1, cupBalls = 6, tilt = 0) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(k * f, k);
-  // the long black tube from the vacuum forward and down to a white nozzle by the floor
+  ctx.rotate(tilt);
+  // the straight black vacuum stick, forward from the vacuum past the tip, a white nozzle at its end
   ctx.lineCap = "round";
   ctx.strokeStyle = ES_INK;
-  ctx.lineWidth = 9;
+  ctx.lineWidth = 10;
   ctx.beginPath();
-  ctx.moveTo(30, -74);
-  ctx.quadraticCurveTo(110, -78, 112, -8);
+  ctx.moveTo(NERF_STICK.from.x, NERF_STICK.from.y);
+  ctx.lineTo(NERF_STICK.to.x, NERF_STICK.to.y);
   ctx.stroke();
   ctx.strokeStyle = "#2a2d33";
   ctx.lineWidth = 6;
   ctx.stroke();
-  esRect(ctx, 104, -10, 16, 14, 3);
+  esRect(ctx, NERF_STICK.nozzle.x, NERF_STICK.nozzle.y, NERF_STICK.nozzle.w, NERF_STICK.nozzle.h, 3);
   esPaint(ctx, PV_WHITE, 2);
   // the grip
   ctx.beginPath();
@@ -118,6 +134,16 @@ function nerfBall(ctx, x, y, r, i) {
  * nozzle, which sucks them up the tube into the cup; about a 2 s loop. Returns what it drew (tests).
  */
 export const NERF_LOOP = 2;
+// the close-up's blaster: the grip, its size, and the nose pointed down so the straight stick's nozzle is on the floor
+export const NERF_CLOSE = Object.freeze({ x: 300, y: 470, k: 2.4, tilt: 0.4 });
+/** The close-up blaster's box in the picture (its drawing's corners, x -56 to 166 and y -92 to 0, turned and placed), so
+ * a bubble can keep clear of it (pickup.js bubbleThings). */
+export const NERF_CLOSE_BOX = (() => {
+  const c = Math.cos(NERF_CLOSE.tilt),
+    s = Math.sin(NERF_CLOSE.tilt),
+    pts = [[-56, -92], [166, -92], [-56, 0], [166, 0]].map(([x, y]) => [NERF_CLOSE.x + NERF_CLOSE.k * (x * c - y * s), NERF_CLOSE.y + NERF_CLOSE.k * (x * s + y * c)]);
+  return Object.freeze({ x0: Math.min(...pts.map((p) => p[0])), y0: Math.min(...pts.map((p) => p[1])), x1: Math.max(...pts.map((p) => p[0])), y1: Math.max(...pts.map((p) => p[1])) });
+})();
 export function drawNerfCloseup(ctx, t) {
   ctx.save();
   ctx.fillStyle = "rgba(30,36,48,.55)";
@@ -128,38 +154,42 @@ export function drawNerfCloseup(ctx, t) {
   ctx.fillStyle = "#a7adb9";
   ctx.fillRect(124, 430, 712, 116);
   const u = (t % NERF_LOOP) / NERF_LOOP,
-    tip = { x: 640, y: 315 },
-    nozzle = { x: 568, y: 452 };
-  // the balls: out of the tip (u 0 to 0.45), across and down to the floor, back along it to the nozzle (0.45 to 0.8),
-  // up into the tube (0.8 to 1)
-  const out = [];
+    at = NERF_CLOSE,
+    put = (p) => ({ x: at.x + at.k * (p.x * Math.cos(at.tilt) - p.y * Math.sin(at.tilt)), y: at.y + at.k * (p.x * Math.sin(at.tilt) + p.y * Math.cos(at.tilt)) }),
+    tip = put({ x: 88, y: -42 }),
+    nozzle = put({ x: NERF_STICK.nozzle.x + NERF_STICK.nozzle.w / 2, y: NERF_STICK.to.y });
+  // the balls: out of the tip in an arc past the nozzle to the floor (u 0 to 0.45), back along the floor to the nozzle
+  // (0.45 to 0.8), up into the stick (0.8 to 1)
+  const out = [],
+    floor = nozzle.y + 6,
+    land = nozzle.x + 90;
   for (let i = 0; i < 2; i++) {
     const v = (u + i * 0.12) % 1;
     let x, y;
     if (v < 0.45) {
       const a = v / 0.45;
-      x = tip.x + a * 150;
-      y = tip.y - Math.sin(a * Math.PI) * 70 + a * (440 - tip.y);
+      x = tip.x + a * (land - tip.x);
+      y = tip.y - Math.sin(a * Math.PI) * 90 + a * (floor - tip.y);
     } else if (v < 0.8) {
       const a = (v - 0.45) / 0.35;
-      x = tip.x + 150 - a * (tip.x + 150 - nozzle.x);
-      y = 440;
+      x = land - a * (land - nozzle.x);
+      y = floor;
     } else {
       const a = (v - 0.8) / 0.2;
       x = nozzle.x;
-      y = 440 - a * 20;
+      y = floor - a * 20;
     }
     if (v < 0.95) (nerfBall(ctx, x, y, 11, i), out.push({ x: Math.round(x), y: Math.round(y) }));
   }
-  drawInfiniteNerf(ctx, 420, 460, 2.4, 1, 6 - out.length);
+  drawInfiniteNerf(ctx, NERF_CLOSE.x, NERF_CLOSE.y, NERF_CLOSE.k, 1, 6 - out.length, NERF_CLOSE.tilt);
   // a puff of air at the nozzle while it sucks
   if (u > 0.7) {
     ctx.strokeStyle = "rgba(255,255,255,.9)";
     ctx.lineWidth = 3;
-    for (let i = 0; i < 3; i++) (ctx.beginPath(), ctx.arc(nozzle.x + 4, 456, 10 + i * 8, Math.PI * 1.1, Math.PI * 1.9), ctx.stroke());
+    for (let i = 0; i < 3; i++) (ctx.beginPath(), ctx.arc(nozzle.x + 4, nozzle.y + 4, 10 + i * 8, Math.PI * 1.1, Math.PI * 1.9), ctx.stroke());
   }
   ctx.restore();
-  return { balls: out };
+  return { balls: out, nozzle: { x: Math.round(nozzle.x), y: Math.round(nozzle.y) }, tip: { x: Math.round(tip.x), y: Math.round(tip.y) } };
 }
 
 /** Mops's cleaning caddy on the vent room floor (a grey tote, a spray bottle, a rag), the spare jacket folded on top. */
@@ -231,7 +261,7 @@ export function drawShinyPanel(ctx, engine, b, show, mopsSnipped) {
     const mid = (b.x0 + b.x1) / 2,
       foot = b.y1 - 8,
       k = (b.y1 - b.y0) / 120;
-    engine.drawSquatch(ctx, mid - 16 * k, foot, 1.0 * k, { f: 1, jacket: true, goatBeard: true, horns: true, picture: true });
+    drawDisguisedSquatch(engine, ctx, mid - 16 * k, foot, 1.0 * k, { f: 1, jacket: true, goatBeard: true, horns: true, picture: true });
     // (round 9, fixes 78 and 79: once snipped, his short tuft, not the long beard, in the panel too)
     engine.drawMopsOn(ctx, mid + 20 * k, foot, 0.9 * k, { f: -1, noBeard: !!mopsSnipped });
     mopsSnipped && drawSnippedBeard(ctx, mid + 20 * k, foot, 0.9 * k, -1);

@@ -1,7 +1,7 @@
 /**
  * Squatch in bed has no purple bar in front of him (Brian, 2026-11-23, on PR #84: "we got that weird extra line
  * back on the bed where it shows up in front of the bed"). The bed's purple mattress is part of the locked home
- * picture (docs/locked-rooms/home-room-empty-closed-v6.png); the game used to draw its own purple bar across him
+ * picture (docs/locked-rooms/home-room-empty-closed-v7.png); the game used to draw its own purple bar across him
  * too (from before the room was a locked picture). Asleep and sitting up, the part of the picture just under the
  * mattress, where the bar hung down over the crate, must look exactly like the locked picture, and the source
  * must not draw the bar.
@@ -29,7 +29,7 @@ for (const pose of ["sleep", "sit"]) {
       const i = new Image();
       i.onload = () => ok(i);
       i.onerror = no;
-      i.src = "docs/locked-rooms/home-room-empty-closed-v6.png";
+      i.src = "docs/locked-rooms/home-room-empty-closed-v7.png";
     });
     const o = document.createElement("canvas");
     o.width = cv.width;

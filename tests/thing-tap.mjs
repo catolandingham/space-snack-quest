@@ -128,7 +128,7 @@ const g = await startGame({ port: 9781, name: "thing-tap" });
 }
 // 4. (the combine's kid-play, 2026-11-28) the vent room on pickup day, where he is drawn 3.65 times: one body width
 // (177 px) is wider than the toy box's circle (56), so the walk ended 173 px right of the box with no button showing and
-// the next tap took the horns from there. Now the walk ends where PICK UP · horns is offered; the next tap acts.
+// the next tap took the horns from there. Now the walk ends where PICK UP · boomerangs is offered; the next tap acts.
 {
   const { page, errors } = await g.open("?beat=pickup:horns", { width: 375, height: 812, isMobile: true, hasTouch: true });
   await page.evaluate(() => window.__ss.lockedReady);
@@ -158,7 +158,7 @@ const g = await startGame({ port: 9781, name: "thing-tap" });
     out.stepAfterTap = e.get("ch1Pickup").step;
     return out;
   });
-  g.check("4. the vent room: a tap on the TOY box walks him to where PICK UP · horns is offered (not 170 px short)", r.walking && r.inSpot && /PICK UP · horns/.test(r.offer), r);
+  g.check("4. the vent room: a tap on the TOY box walks him to where PICK UP · boomerangs is offered (not 170 px short)", r.walking && r.inSpot && /PICK UP · boomerangs/.test(r.offer), r);
   g.check("4. the vent room: the walk alone does not take the horns; the next tap does", r.stepAfterWalk === "horns" && r.stepLater === "horns" && r.stepAfterTap === "jacket", r);
   g.check("vent room: no page errors", errors.length === 0, errors.slice(0, 3));
   await page.close();
