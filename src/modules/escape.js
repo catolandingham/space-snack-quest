@@ -2003,6 +2003,7 @@ export function createEscape(bridge) {
     if (step !== "start" && !ESCAPE_STEPS.includes(step) && !RESTART_TO[step]) return;
     busy();
     settle();
+    e.set("ch1Rolled", true); // (ball-taught.js: the escape comes after the teaching beat, so a jump here counts as taught)
     e.set("ch1Journey", false); // (a restart in the middle of a walk between rooms: that walk is over)
     if (step === "start") return start();
     // the player is Mops in 44a to 44d (no card on a jump: he is put straight back where he was)

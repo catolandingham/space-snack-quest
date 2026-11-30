@@ -36,6 +36,7 @@ import { mopsBeardLook } from "./mops-beard.js";
 import { mopsBeardOver, syncMopsFace, mopsFaceSnipped } from "./mops-face.js";
 import { drawSquatchJacket } from "./squatch-jacket.js";
 import { buttonFont } from "./button-text.js";
+import { ballTaughtJump, ballTaughtReset, flagBallSpot } from "./ball-taught.js";
 import { drawGanitorTag, drawHallwayCrayon, ganitorTagsDrawn, hallwayCrayonDrawn, GANITOR_TAG, CRAYON_ON_WALL } from "./ganitor.js";
 import { singingNow } from "./music-rules.js";
 import { keepInSpan, seeCue, visitNow, playSound, soundsPlayed, hushNow, hushKey, unhush } from "./music-picks.js";
@@ -264,6 +265,9 @@ export function createBridge() {
     },
     /** The big action button's font size for a long label: the longest word fits, 14 to 16 px (button-text.js). */
     buttonFont,
+    /** The older program's hooks (ball-taught.js): a debug jump to a beat, and the chapter reset, set or clear "rolling taught". */
+    ballTaughtJump,
+    ballTaughtReset,
     /** Tests: what the goal outlines drawn since the last call checked (drawn-bounds.js outlineChecks). */
     outlineChecks,
     drawGanitorTag(ctx, scale) {
@@ -388,8 +392,8 @@ export function createBridge() {
      *       rolling: the evening's hallway robot (beat 37, "Squatch: roll up!").
      *   (k) Until he has rolled up once (n.ch1Rolled, set here the first time he presses ROLL · ball), no OTHER ball is
      *       offered, cone or no cone (Brian 2026-11-29, "I'm good with C": ROLL · ball never shows until the game has
-     *       taught rolling once; after that it may show anywhere it works). Cleared by the chapter reset and by a jump
-     *       to a beat before the teaching one.
+     *       taught rolling once; after that it may show anywhere it works). All of it is in ball-taught.js: cleared by the chapter reset and by a jump
+     *       to beat 37 or earlier, set by a jump past it; a ↺ restart keeps it.
      *   (f) an optional extra (`extra: true`) comes after the step's goal spots: with both in reach, the goal wins.
      *       On a roll-up step the ball is that goal, so it is tried first.
      */
@@ -408,7 +412,7 @@ export function createBridge() {
         rolled = !!engine.get("ch1Rolled"),
         // (a ball that is the step itself stays; any other ball waits until rolling has been taught, then for a cone)
         kept = list.filter((o) => !isBall(o) || rollStep || !goal || (rolled && near)),
-        withFlag = kept.map((o) => (isBall(o) && !rolled ? { ...o, f: (...a) => (engine.set("ch1Rolled", true), o.f && o.f(...a)) } : o));
+        withFlag = kept.map((o) => flagBallSpot(o, rolled, isBall, engine.set));
       if (rollStep) {
         const balls = withFlag.filter(isBall),
           rest = withFlag.filter((o) => !isBall(o));

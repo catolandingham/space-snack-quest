@@ -2142,6 +2142,7 @@ export function createPickup(bridge) {
     const e = E();
     if (step !== "start" && step !== "isfred" && !PICKUP_STEPS.includes(step) && !PK_RESTART_TO[step]) return;
     busy();
+    e.set("ch1Rolled", true); // (ball-taught.js: pickup day comes after the teaching beat, so a jump here counts as taught)
     e.set("ch1Journey", false);
     // Day 2's morning is long over (a jump from a link or a test: the home morning's ↺ must not take over)
     const hm = e.get("ch1HomeMorning");
