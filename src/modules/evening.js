@@ -96,7 +96,7 @@ import { createBedtimeSound } from "./bedtime-story-sound.js";
 import { drawBedtimeSquatch, drawBedBlanket, BED_POSES, BEDTIME_NIGHT } from "./bedtime-story.js";
 import { footfall } from "./footfalls.js";
 import { drawMopsTurned, MOPS_SLEEP, mopsTurnedHead } from "./mops-asleep-art.js";
-import { eggWobble } from "./egg-run.js";
+import { eggWobble, eggDoubleTap } from "./egg-run.js";
 import { firstSightHearts } from "./mops-hearts.js";
 import { adultPxFor } from "./room-sizes.js";
 import { findPath } from "./tap-path.js";
@@ -2881,6 +2881,9 @@ export function createEvening(bridge) {
       if (!c || c.k !== "cutaway" || c.id !== POKER_ID) return false;
       if (!pokerAwaitingTap()) return false;
       if (!pokerHoleAt(x, y)) return false;
+      // Brian 2026-11-29, the double-tap rule ("bucket, cards, etc.", egg-run.js): one tap on the peek is kept and does
+      // nothing; a second within EGG_DOUBLE_TAP starts the shove
+      if (eggDoubleTap(e, "cards") !== "double") return true;
       startPokerLift();
       if (c.auto) c.auto = (c.el || 0) + POKER_LIFT + 0.3;
       return true;

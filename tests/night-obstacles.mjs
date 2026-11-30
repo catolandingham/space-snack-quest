@@ -304,8 +304,14 @@ const pokerCut = await page.evaluate((AUTO) => {
   const peek = waited && waited.poker && waited.poker.peek;
   // the poke is a real tap through the game's input (90-input-shell.js tapAt), not a call to pictureTap: on 2026-11-30 the
   // morning hook it rode was gone from main and only a direct call still worked
+  // Brian's double-tap rule (2026-11-29, "bucket, cards, etc."): one tap does nothing, a second within EGG_DOUBLE_TAP pokes
   peek && ss.tapAt((peek.x0 + peek.x1) / 2, (peek.y0 + peek.y1) / 2, false);
-  const hit = !!peek && !B.pictureTap((peek.x0 + peek.x1) / 2, (peek.y0 + peek.y1) / 2);
+  ss.tick(0.05);
+  ss.drawFrame();
+  const oneTap = window.SSQ.cutaway.last();
+  const single = !!(oneTap && oneTap.poker && !(oneTap.poker.lift > 0) && !oneTap.poker.revealed && B.pictureTap(0, 0) === false);
+  peek && ss.tapAt((peek.x0 + peek.x1) / 2, (peek.y0 + peek.y1) / 2, false);
+  const hit = single && !!peek && !B.pictureTap((peek.x0 + peek.x1) / 2, (peek.y0 + peek.y1) / 2);
   ss.tick(0.05);
   ss.drawFrame();
   const poked = window.SSQ.cutaway.last();
@@ -794,7 +800,7 @@ g.check("card night: nobody's cone reaches the home door", pathClear);
 g.check("card night: held in the guard's cone, the alarm starts, him its witness", !!guardAlarm && guardAlarm.by === "snacker-guard", guardAlarm);
 g.check("card night: caught by the guard, the lockup card says a guard saw him", !!guardAlarm && /^A guard saw him/.test(guardAlarm.card || ""), guardAlarm);
 g.check("card night: the wordless cutaway opens and plays by itself, first-person, stacks in front and the peek at the near edge", pokerCut.up && pokerCut.table && pokerCut.table.close === true && pokerCut.table.phase === "start" && pokerCut.table.revealed === false && !!pokerCut.table.peek, pokerCut);
-g.check("card night: a tap before the shove, or off the peek, does nothing; a poke on the peek starts Bob's shove, cards still unreadable", pokerCut.early === false && pokerCut.miss === false && pokerCut.hit === true && pokerCut.waited && pokerCut.waited.phase === "wait" && pokerCut.waited.awaiting === true && pokerCut.poked && pokerCut.poked.revealed === false && pokerCut.poked.faceDown === true && !pokerCut.pokedBub, pokerCut);
+g.check("card night: a tap before the shove, or off the peek, does nothing; one tap on the peek does nothing, a double tap (a real tap, twice) starts Bob's shove, cards still unreadable", pokerCut.early === false && pokerCut.miss === false && pokerCut.hit === true && pokerCut.waited && pokerCut.waited.phase === "wait" && pokerCut.waited.awaiting === true && pokerCut.poked && pokerCut.poked.revealed === false && pokerCut.poked.faceDown === true && !pokerCut.pokedBub, pokerCut);
 g.check("card night: after the poke, Bob's cards flip mid-slide, then the royal flush is revealed on the felt", pokerCut.mid && pokerCut.mid.lift > 0 && pokerCut.mid.lift < 1 && pokerCut.after && pokerCut.after.revealed === true && pokerCut.after.royal === true && pokerCut.after.faceDown === false && Array.isArray(pokerCut.after.hole) && pokerCut.after.hole[0] === "AH" && pokerCut.after.hole[1] === "KH", pokerCut);
 g.check("card night: the guard's line, then Lou's line, Brian's exact words", pokerCut.bub && pokerCut.bub.who === "guard" && pokerCut.bub.style === "say" && pokerCut.bub.text === "A royal flush, right after four aces?" && pokerCut.nextGuard && pokerCut.nextGuard.text === "That's like getting hit by lightning while holding a winning lottery ticket." && pokerCut.second && pokerCut.second.who === "lou" && pokerCut.second.text === "And trusting a fart and it turning out okay.", pokerCut);
 g.check("card night: a poke that shows the royal flush marks the cards secret found, once", pokerCut.found && pokerCut.found.ids.includes("cards") && pokerCut.found.ids.filter((id) => id === "cards").length === 1, pokerCut.found);
