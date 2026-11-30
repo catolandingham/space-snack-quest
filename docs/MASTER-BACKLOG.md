@@ -3,20 +3,22 @@
 
 | Lines | Heading |
 | --- | --- |
-| 20–26 | # Master backlog |
-| 27–283 | ## Where main is (Chapter 1 redesign) |
-| 284–298 | ## Register |
-| 299–320 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 321–341 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 342–354 | ## Phase 2 (plan section 4, T13 to T18) |
-| 355–377 | ## Phase 1 (plan section 3, T5 to T12) |
-| 378–391 | ## SS40–SS44 |
-| 392–409 | ## Story rows |
-| 410–428 | ## Reset section |
-| 429–439 | ## Still open |
-| 440–443 | ## Chapter 1 replot, recorded and not built |
-| 444–637 | ## Changelog |
+| 22–28 | # Master backlog |
+| 29–286 | ## Where main is (Chapter 1 redesign) |
+| 287–301 | ## Register |
+| 302–323 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 324–344 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 345–357 | ## Phase 2 (plan section 4, T13 to T18) |
+| 358–380 | ## Phase 1 (plan section 3, T5 to T12) |
+| 381–394 | ## SS40–SS44 |
+| 395–412 | ## Story rows |
+| 413–431 | ## Reset section |
+| 432–442 | ## Still open |
+| 443–446 | ## Chapter 1 replot, recorded and not built |
+| 447–646 | ## Changelog |
 <!-- /section-index -->
+2026-11-30 (kid-play counts game time, branch `fix/kidplay-game-time`): the robot (`tests/ch1-kid-play.mjs`) kept its limits in wall seconds, so on a busy machine the game stepped less per second and the robot ran out of time at random spots ("stopped (time)"). Every limit now counts game seconds (the game's frame clock, read from the page; waits too), with the same numbers as before (780/600 s per part, 75 s stuck, 20 s hide, 12 s wait, 20 s retry, 6 s catch, 8 s cone memory). A separate wall cap (`KID_WALL_CAP_S`, default 4x the part's limit, or the game clock still for 60 s) ends a real hang as "hung"; running out of game time reads "too slow in game time". `KID_CPU_THROTTLE=N` runs the page N times slower to test. Docs match main: yes. Not yet played by a person.
+
 # Master backlog
 
 > **The snack is now Stars Cakes** (Brian, 2026-11-26, question 86). Dated entries below keep the old name as it was said then.
@@ -26,6 +28,7 @@
 
 ## Where main is (Chapter 1 redesign)
 
+2026-11-29 (36b's room check, branch `fix/room-physics-36b`, draft, not merged). The party hall's cleaning robots mop on the game's clock. `tests/room-physics.mjs` part 3 waited on the real clock, so a robot's place and facing at a turn changed between runs (one run ran out of taps, another blamed that facing). The check now starts 36b again and steps the game by a fixed amount, from four fixed points across one whole mopping round, and clears the physics record before that start. It still fails if Mops stands in the snack counter or in anyone. The game was not changed. Docs match main: yes. Not yet played by a person.
 2026-11-29 (ball wears nothing, branch `fix/ball-no-glasses`, draft, not merged): while Squatch is a ball, the ball keeps its own eyes and nothing he wears is drawn on it. The lines that read as glasses were the fur-tuft outlines of the ball itself, stroked across his eyes (`drawL2Ball` in `60-frame-draw.js`); the ball is painted over them and the eyes are drawn last. One rule (`src/modules/ball-wear.js`) leaves off shades, a hat, horns, a beard, a jacket, a Hawaiian shirt and the party outfit until he stands. A picture of him standing still shows the clothes. Test: `tests/ball-no-wear.mjs`. Docs match main: yes. Not yet played by a person.
 
 2026-11-29 (art/skip, round 4): Brian, after a clip: "when it says skip, you would think you're just skipping the clip of him doing his beard. So maybe we don't put it up when he's rinsing his beard and we just put it up after." SKIP is now only the sing-along's "SKIP · song"; the walk-and-dunk stretch and its "SKIP · scene" line are removed (MORNING-LINES line 21, the CH1 row). A check that no SKIP shows from the first card to Mops's song line. Docs match main: yes. Not yet played by a person.
@@ -443,6 +446,12 @@ Live open questions are `docs/DECISIONS.md` §9 and `docs/old/OPEN-ASKS.md`. The
 
 ## Changelog
 
+2026-11-29, three rules (`art/ch1-rules`): outlines are covered by the people in front in every room (six places fixed), the big button never splits a word, feet stay on the floor with named raised floors (`room-floor.js`). Tests: outline-covered, pickup-final-art, hud-layout, walk-areas. Docs match main: yes.
+
+2026-11-29, reviewer fixes on `art/ch1-rules`: the outline's "in front" test uses each thing's own foot line (4 px give) instead of a fixed slack, so someone just behind the bay or party plant keeps the whole line over him; Dos's hallway door and evening counter recipes are tests; `tests/standing-spots.mjs` lists exempt spot ids with a reason (none needed today); every button label checked at 375x812 (the only word wider than the circle at 14 px is "boomerangs" on the 96 px button; the 375x812 button is 104 px and it fits). The old S10d scene puts Mops at (140,430), above the vent room's new y 446: debug-only, left as is. Tests: outline-covered, walk-areas, standing-spots, hud-layout. Docs match main: yes.
+
+2026-11-29, ROLL · ball waits until rolling is taught (`art/ch1-rules`, Brian: "I'm good with C"): the first teaching spot is the evening's hallway robot (beat 37); `n.ch1Rolled` is set when he first presses ROLL · ball, cleared by the chapter reset and by a jump to beat 37 or earlier; every other ball offer waits for it. Roll-up goal steps keep their ball (PR #116's rule, folded in). Tests: ball-taught, rollup-button, ball-button. Docs match main: yes.
+2026-11-29, GitHub's check green again (`fix/ci-green`; not merged to main): two suites failed only on GitHub. `credits.mjs`: Ubuntu's Chrome draws the system font about 20% wider, so the Credits list wrapped to 30 lines and ended at 805 of 812 on a 375 x 812 phone; `credits.js` now lays the list out at a text scale and shrinks it until it fits (the game, not the test, was wrong on that font); the suite also draws the page 20% and 30% wider and checks it still fits. `highlight-style.mjs` (home morning, toBag): the gold line pulses with the game clock and the check counts only full-colour gold, so a frame in the dim part counted 0 whenever the page was a little slower; the test now moves the clock to the top of the pulse before the frame. Also found: the check's time limit is 90 minutes (since e7fa5af) and was applied; the run took 75 minutes because the suites add up to 74 (`ch1-kid-play.mjs` alone 20.6 minutes). Also `skip.mjs` (failed now and then on a busy machine): the page reports the run's seconds rounded to 3 places, so 2.9996 read as 3 and the test looked for the button a moment before it showed; and the SKIP run starts on the page's next tick, which a slow machine delays past the check at 0 s. The suite now waits for the button itself (`shown`) and for the run to exist, not a rounded number or a fixed time; what it checks is unchanged. Docs match main: yes. Not yet played by a person.
 2026-11-29, main merged into `art/ch1-polish` (the ball wears nothing, PR #117): the older program's Squatch keeps main's one hand-over (`SSQ.drawBallWear`), and `ball-wear.js` draws the two toy boomerangs and Mops's beard through `disguise-art.js` in place of the tan horns and the white goat beard; `drawDisguisedSquatch` leaves both props off while he is a ball (`ballHidesWear`); the tape and the shiny panel pass `picture: true`; `SSQ.squatchProps` is gone. `tests/ball-no-wear.mjs` rolls him in the boomerangs, the beard and the jacket in the office and on pickup day. Docs match main: yes.
 
 2026-11-29, the beard squeeze is dropped (`art/ch1-polish`): the beard close-up plays by itself (dunk 3.6 s, wringing 5.6 s); no tap, paw, squirt, "Hey, stop that!" or yellow hint; Mops's line marked removed. Tests: morning-order, morning-flow, sound-cues, beard-loop. Docs match main: yes.

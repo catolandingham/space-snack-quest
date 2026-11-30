@@ -18,14 +18,15 @@ const phone = { width: 375, height: 812, isMobile: true, hasTouch: true };
 
 // Plays NEXT to control, then for each floor spot: stands there, draws a frame, reads the big button and whether a
 // drawn cone is within 120 of his feet.
-async function sample(link, setup) {
+async function sample(link, setup, taught = false) {
   const { page, errors, ctx } = await g.open(link, phone);
   await page.evaluate(() => window.__ss.lockedReady);
-  const r = await page.evaluate((setup) => {
+  const r = await page.evaluate((setup, taught) => {
     const ss = window.__ss,
       n = ss.op;
     if (setup === "lunch") (window.SSQ.engine().startChapter(), window.SSQ.ch1Continue.begin("lunch"));
     for (let i = 0; i < 400 && !(n.ctrl && !n.cur && !n.q.length); i++) ((n.cur && ((n.bt = 1), ss.opTap())), ss.tick(0.1));
+    n.ch1Rolled = taught; // (rolling taught once, tests/ball-taught.mjs: until then no optional ball is offered)
     const dist = (c, x, y) => {
       const dx = x - c.ox,
         dy = y - c.oy;
@@ -53,19 +54,22 @@ async function sample(link, setup) {
         out.push({ x, y, label, near, cones: cones.length });
       }
     return { out, room: n.room, step: n.ch1Step };
-  }, setup);
+  }, setup, taught);
   await ctx.close();
   return { ...r, errors };
 }
 
 {
-  const r = await sample("", "lunch");
+  const r = await sample("", "lunch", true);
   const far = r.out.filter((s) => !s.near),
     ballFar = far.filter((s) => s.label === "ROLL · ball"),
     ballNear = r.out.filter((s) => s.near && s.label === "ROLL · ball");
   g.check("(j) 1. the lunch: far from every guest's cone the big button is never ROLL · ball", far.length > 0 && ballFar.length === 0, { far: far.length, ballFar: ballFar.slice(0, 4), step: r.step });
   g.check("(j) 1. the lunch: near a guest's cone the big button is ROLL · ball", ballNear.length > 0, { near: r.out.filter((s) => s.near).slice(0, 4) });
   g.check("(j) 1. no page errors", r.errors.length === 0, r.errors);
+  // (Brian 2026-11-29, C) the same lunch with rolling not yet taught: not even near a cone
+  const u = await sample("", "lunch", false);
+  g.check("(j) 1. the lunch, rolling not taught yet: the big button is never ROLL · ball, near a cone or not", u.out.length > 0 && u.out.every((s) => s.label !== "ROLL · ball"), { balls: u.out.filter((s) => s.label === "ROLL · ball").slice(0, 4) });
 }
 {
   const r = await sample("?beat=evening:142");
@@ -73,7 +77,7 @@ async function sample(link, setup) {
   g.check("(j) 2. the night bay (every robot asleep): the big button is never ROLL · ball", r.out.length > 0 && ball.length === 0, { ball: ball.slice(0, 4), room: r.room, labels: [...new Set(r.out.map((s) => s.label))] });
 }
 {
-  const r = await sample("?beat=pickup:sneak");
+  const r = await sample("?beat=pickup:sneak", "", true);
   const far = r.out.filter((s) => !s.near),
     near = r.out.filter((s) => s.near);
   g.check("(j) 3. pickup's sneak: far from every robot's cone the big button is not ROLL · ball", far.length > 0 && far.every((s) => s.label !== "ROLL · ball"), { far: far.filter((s) => s.label === "ROLL · ball").slice(0, 4), n: far.length });
