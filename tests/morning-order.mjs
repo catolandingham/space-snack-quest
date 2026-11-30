@@ -196,7 +196,9 @@ async function playToSong(run, opts = {}) {
     }
     if (["card", "bub", "wait", "cutaway"].includes(s.k)) {
       seen.push(s);
-      if (!(await stillAfter6s(run.page))) bad.auto.push(s.text || s.k + ":" + s.id);
+      // (Brian 2026-11-29, "A": the wringing picture squirts by itself after about 3 s and goes on after "Hey, stop that!": its own
+      // checks are below)
+      if (!(s.k === "cutaway" && s.id === "beard" && s.panel === 1) && !(await stillAfter6s(run.page))) bad.auto.push(s.text || s.k + ":" + s.id);
       await sleep(150);
       const s2 = await run.st();
       if (!/NEXT$/.test(s2.btn)) bad.next.push([s.text || s.k, s2.btn]);
@@ -269,41 +271,6 @@ const A1 = await playToSong(A, {
       sleepy.sitAfter = { sq: t.sq, pose: t.pose, hop: t.hop };
     }
     if (s.k === "bub" && s.text === L["mops-morning"].text) sleepy.morning = { moPose: s.moPose, mo: s.mo, sq: s.sq };
-    if (s.k === "bub" && s.text === L["sq-party"].text) {
-      // Brian 21a: the tap on "Party?" sends Mops mopping along the floor to his bucket; then the close-up.
-      await run.tapAt(480, 330);
-      // While he mops there is nothing to tap: the big button is dimmed and says nothing new (not a live ACTION).
-      await sleep(250);
-      sleepy.mopButton = await run.page.evaluate(() => {
-        const b = document.querySelector('[role="button"]');
-        return { step: window.__ss.op.ch1Morning && window.__ss.op.ch1Morning.step, opacity: +getComputedStyle(b).opacity, label: b.getAttribute("aria-label") };
-      });
-      sleepy.mopping = await run.page.evaluate(() => {
-        const ss = window.__ss,
-          n = ss.op,
-          path = [];
-        for (let i = 0; i < 900 && !(n.cur && n.cur.k === "cutaway"); i++) {
-          ss.tick(1 / 60);
-          path.push([n.mo.x, n.mo.y, n.moPose, !!n.mo.moving, n.mo.f]);
-        }
-        let maxStep = 0;
-        for (let i = 1; i < path.length; i++) maxStep = Math.max(maxStep, Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]));
-        const xs = path.map((p) => p[0]);
-        const d = window.SSQ.beat("ch1-morning").debug();
-        return {
-          frames: path.length,
-          moved: Math.max(...xs) - Math.min(...xs),
-          maxStep,
-          poses: [...new Set(path.map((p) => p[2]))],
-          walked: path.filter((p) => p[3]).length,
-          faces: [...new Set(path.slice(0, -1).map((p) => p[4]))],
-          end: path[path.length - 1],
-          wet: d.wet,
-          cut: !!(n.cur && n.cur.k === "cutaway" && n.cur.panel === 0),
-        };
-      });
-      return true;
-    }
     if (s.k === "cutaway" && s.panel === 1 && !sleepy.stop) {
       // Brian 31a: the glowing beard, tapped. First what the picture draws before the tap.
       sleepy.cut1 = await cutShot(run.page);
@@ -338,39 +305,72 @@ const A1 = await playToSong(A, {
           squirt: window.SSQ.beat("ch1-morning").debug().squirt,
         };
       });
-      // NEXT on the line: the close-up comes back and waits; another tap on the beard squirts with no second line.
-      await run.tapAt(150, 150);
-      await sleep(400);
-      sleepy.back = await run.st();
-      sleepy.backStill = await stillAfter6s(run.page);
-      await run.tapAt((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2);
-      sleepy.again = await run.page.evaluate(() => {
+      // Brian 2026-11-29, "A": "Hey, stop that!" stays up about 2 s and moves on by itself (no NEXT), and the scene goes on
+      // with it: the wringing picture does not come back to wait for NEXT.
+      await sleep(300);
+      sleepy.stopBtn = await run.st();
+      sleepy.stopAuto = await run.page.evaluate(() => {
         const ss = window.__ss,
           n = ss.op,
+          c = n.cur,
+          age0 = n.bt,
           kinds = new Set();
-        for (let i = 0; i < 180; i++) (ss.tick(1 / 60), kinds.add(n.cur ? n.cur.k : ""));
-        return { kinds: [...kinds], squirt: window.SSQ.beat("ch1-morning").debug().squirt };
+        let t = 0;
+        for (; t < 5 && n.cur === c; t += 0.05) ss.tick(0.05);
+        for (let i = 0; i < 6; i++) (ss.tick(0.05), kinds.add(n.cur ? n.cur.k + ":" + (n.cur.id || "") + ":" + (n.cur.panel ?? "") : ""));
+        return { age: Math.round((age0 + t) * 100) / 100, gone: n.cur !== c, kinds: [...kinds] };
       });
-      return false;
+      return true; // (the scene has gone on by itself: nothing left to tap)
     }
     if (s.k === "cutaway") sleepy["cut" + s.panel] = await cutShot(run.page);
     if (s.k === "bub" && s.text === L["speaker-song"].text) {
-      // The tap on this line starts the song and the stand-up; record the stand-up frame by frame.
+      // Brian 2026-11-29: this line comes right after "Party?". The tap on it starts the song and the stand-up (recorded frame
+      // by frame), and then Mops mops along to his bucket (Brian 21a), recorded the same way up to the close-up.
       await run.tapAt(480, 330);
       sleepy.standUp = await run.page.evaluate(() => {
         const ss = window.__ss,
           n = ss.op,
-          path = [];
+          path = [],
+          step = () => window.SSQ.beat("ch1-morning").debug().step;
         let fx = "";
-        for (let i = 0; i < 400 && !(n.cur && n.cur.k === "bub"); i++) {
+        for (let i = 0; i < 600 && step() !== "mopping"; i++) {
           ss.tick(1 / 60);
           path.push([n.sq.x, n.sq.y, n.sqPose, n.hopOut]);
           fx = window.SSQ.beat("ch1-morning").debug().fx;
         }
         let maxStep = 0;
         for (let i = 1; i < path.length; i++) maxStep = Math.max(maxStep, Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]));
-        const c = n.cur;
-        return { frames: path.length, maxStep, end: path[path.length - 1], hopped: path.some((p) => p[3] >= 0), fx, next: c && c.b ? c.b.text : "" };
+        return { frames: path.length, maxStep, end: path[path.length - 1], hopped: path.some((p) => p[3] >= 0), fx, next: step() };
+      });
+      // While he mops there is nothing to tap: the big button is dimmed and says nothing new (not a live ACTION).
+      await sleep(250);
+      sleepy.mopButton = await run.page.evaluate(() => {
+        const b = document.querySelector('[role="button"]');
+        return { step: window.__ss.op.ch1Morning && window.__ss.op.ch1Morning.step, opacity: +getComputedStyle(b).opacity, label: b.getAttribute("aria-label") };
+      });
+      sleepy.mopping = await run.page.evaluate(() => {
+        const ss = window.__ss,
+          n = ss.op,
+          path = [];
+        for (let i = 0; i < 900 && !(n.cur && n.cur.k === "cutaway"); i++) {
+          ss.tick(1 / 60);
+          path.push([n.mo.x, n.mo.y, n.moPose, !!n.mo.moving, n.mo.f]);
+        }
+        let maxStep = 0;
+        for (let i = 1; i < path.length; i++) maxStep = Math.max(maxStep, Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]));
+        const xs = path.map((p) => p[0]);
+        const d = window.SSQ.beat("ch1-morning").debug();
+        return {
+          frames: path.length,
+          moved: Math.max(...xs) - Math.min(...xs),
+          maxStep,
+          poses: [...new Set(path.map((p) => p[2]))],
+          walked: path.filter((p) => p[3]).length,
+          faces: [...new Set(path.slice(0, -1).map((p) => p[4]))],
+          end: path[path.length - 1],
+          wet: d.wet,
+          cut: !!(n.cur && n.cur.k === "cutaway" && n.cur.panel === 0),
+        };
       });
       return true;
     }
@@ -386,12 +386,13 @@ const want = [
   "speaker:" + L["speaker-invite"].text,
   "mops:" + L["mops-morning"].text,
   "sq:" + L["sq-party"].text,
+  "speaker:" + L["speaker-song"].text,
   "cutaway:beard:0",
   "cutaway:beard:1",
-  "speaker:" + L["speaker-song"].text,
+  "mops:" + L["mops-song"].text,
 ];
 g.check("the morning comes in Brian's order, word for word from the lines file", JSON.stringify(order.slice(0, want.length)) === JSON.stringify(want), order);
-g.check("then Mops: Floating in space! It's our favorite song!", sleepy.standUp && sleepy.standUp.next === L["mops-song"].text, sleepy.standUp);
+g.check("Brian 2026-11-29: the song starts right after \"Party?\" (the Dog Zylan line), Squatch gets up, and then Mops mops", !!sleepy.standUp && sleepy.standUp.next === "mopping" && !!sleepy.mopping, sleepy.standUp);
 g.check("nothing with words or a tap target moves on by itself (six seconds after each such step, the same step is up)", A1.bad.auto.length === 0, A1.bad.auto);
 {
   // Brian 30a: the dunk has no words and nothing to tap, so it plays by itself; the wringing picture (31a) waits.
@@ -405,8 +406,7 @@ g.check("nothing with words or a tap target moves on by itself (six seconds afte
   // Brian 31a: the beard in the wringing picture glows, squirts when tapped, and Mops says "Hey, stop that!".
   const c1 = sleepy.cut1,
     st = sleepy.stop,
-    back = sleepy.back,
-    again = sleepy.again;
+    again = null;
   g.check("Brian 31a: in the wringing picture the beard glows (drawn lit pale yellow) before it is tapped", !!c1 && c1.glow && c1.yellow > 100, c1 && { glow: c1.glow, yellow: c1.yellow });
   g.check("Brian 31a: a tap on the beard makes it squirt, and the water is drawn landing on the floor", !!st && st.landed && !!st.squirt && st.squirt.taps === 1, st && { landed: st.landed, squirt: st.squirt });
   g.check('Brian 31a: then Mops says, word for word, "Hey, stop that!" over the close-up', !!st && st.k === "bub" && st.who === "mops" && st.text === L["mops-stop"].text && st.over && st.drawn.id === "beard" && st.drawn.panel === 1, st);
@@ -422,9 +422,9 @@ g.check("nothing with words or a tap target moves on by itself (six seconds afte
     !!bub && bub.text === L["mops-stop"].text && (bub.x >= face.x1 || bub.x + bub.w <= face.x0 || bub.y + bub.h <= face.y0) && bub.x + bub.w <= 960 && bub.y >= 0,
     bub,
   );
-  g.check("Brian 31a: after the line the close-up comes back and waits for NEXT", !!back && back.k === "cutaway" && back.panel === 1 && sleepy.backStill && /NEXT$/.test(back.btn), { back, still: sleepy.backStill });
-  g.check("Brian 31a: once tapped the beard stops glowing (the next thing is NEXT)", !!st && st.glowAfter === false, st && st.glowAfter);
-  g.check("Brian 31a: another tap squirts again, with no second line", !!again && again.squirt.taps === 2 && !again.kinds.includes("bub") && again.kinds.every((k) => k === "cutaway"), again);
+  g.check("Brian 2026-11-29 A: Mops's line has a dimmed button, no NEXT, while it is up", !!sleepy.stopBtn && !/NEXT/.test(sleepy.stopBtn.btn) && sleepy.stopBtn.btnDim < 0.6, sleepy.stopBtn && { btn: sleepy.stopBtn.btn, dim: sleepy.stopBtn.btnDim });
+  g.check("Brian 2026-11-29 A: it moves on by itself after about 2 s", !!sleepy.stopAuto && sleepy.stopAuto.gone && sleepy.stopAuto.age >= 1.9 && sleepy.stopAuto.age <= 2.6, sleepy.stopAuto);
+  g.check("Brian 2026-11-29 A: and the scene goes on with it (the wringing picture does not come back to wait for NEXT)", !!sleepy.stopAuto && !sleepy.stopAuto.kinds.includes("cutaway:beard:1"), sleepy.stopAuto);
 }
 g.check("the action button reads NEXT while each step waits", A1.bad.next.length === 0, A1.bad.next);
 g.check('Brian 18a: no "tap ▸" cue is drawn while a step waits (just NEXT)', A1.bad.cue.length === 0, A1.bad.cue);
@@ -497,6 +497,7 @@ s = await A.st();
 await A.page.touchscreen.tap(s.btnAt[0], s.btnAt[1]);
 await sleep(500);
 const sung = [];
+const autoSung = [];
 let atSing = null,
   walk = null;
 // (the sing-along, 2026-11-29: after Mops's answer, the cutaway plays by itself and they dance till the chorus is over)
@@ -507,6 +508,22 @@ for (let i = 0; i < 160; i++) {
     sung.push(s.text);
     if (s.text === L["sq-sing"].text) atSing = s;
     if (s.who === "mops" && Math.sign(s.sq[0] - s.mo[0]) !== s.mo[2]) A1.bad.face.push(s.text);
+    // Brian 2026-11-29, "A": the sung lines move on by themselves after about 2 s, no NEXT (a dimmed button).
+    if (s.text === L["sq-sing"].text || s.text === L["mops-sing"].text) {
+      await sleep(300);
+      const s2 = await A.st();
+      const t = await A.page.evaluate(() => {
+        const ss = window.__ss,
+          n = ss.op,
+          c = n.cur,
+          age0 = n.bt;
+        let t = 0;
+        for (; t < 5 && n.cur === c; t += 0.05) ss.tick(0.05);
+        return { age: Math.round((age0 + t) * 100) / 100, gone: n.cur !== c };
+      });
+      autoSung.push({ text: s.text, btn: s2.btn, dim: s2.btnDim, ...t });
+      continue;
+    }
     const still = await stillAfter6s(A.page);
     still || A1.bad.auto.push(s.text);
     if (s.text === L["mops-stay"].text) {
@@ -534,6 +551,7 @@ for (let i = 0; i < 160; i++) {
   } else await sleep(200);
 }
 g.check("singing: Squatch's line, Mops's answer, then the goodbye", JSON.stringify(sung) === JSON.stringify([L["sq-sing"].text, L["mops-sing"].text, L["mops-work"].text, L["mops-stay"].text]), sung);
+g.check("Brian 2026-11-29 A: both sung lines move on by themselves after about 2 s, with the big button dimmed (no NEXT)", autoSung.length === 2 && autoSung.every((x) => x.gone && x.age >= 1.9 && x.age <= 2.6 && !/NEXT/.test(x.btn) && x.dim < 0.6), autoSung);
 g.check("Squatch sings where he stands, facing Mops", !!atSing && atSing.pose === "sing" && Math.sign(atSing.mo[0] - atSing.sq[0]) === atSing.sq[2] && Math.abs(atSing.sq[0] - s.sq[0]) < 1, atSing);
 g.check("Mops and Squatch are not inside each other while they sing", !!atSing && Math.hypot(atSing.mo[0] - atSing.sq[0], atSing.mo[1] - atSing.sq[1]) >= 46, atSing);
 g.check("Mops walks out at an even pace (no jump) and is gone", !!walk && walk.gone && walk.maxStep < 4, walk);
