@@ -726,6 +726,19 @@ while (now() < MAX_S) {
     await sleep(300);
     continue;
   }
+  // Night one's walk home through the hallway (evening.js step backway): the tiny vacuum drives one slanted line, the
+  // same every play, beeping and spinning at each end (night-vacuum.js). Its cone sweeps the back wall, the middle and
+  // the front in turn, so a kid walks when it has just turned at the back end and is driving away toward the front: the
+  // wall is clear for about six seconds, and the walk takes under five. Walking at once (as the robot did before the
+  // vacuum had a beat) is the same retry every time, since the vacuum starts from the same place on each retry.
+  if (s.step === "ev-backway" && s.room === "passage" && s.x > 700 && s.pose === "stand") {
+    const vac = await page.evaluate(() => { const e = window.__ss.op.ch1Evening; return e && e.vacuum && !e.alarm ? { dir: e.vacuum.dir, bump: e.vacuum.bump, u: e.vacuum.u } : null; });
+    if (vac && !(vac.dir < 0 && !vac.bump && vac.u > 0.6)) {
+      say(s, "WAIT for the vacuum to turn at the back and drive away from the wall");
+      await sleep(120);
+      continue;
+    }
+  }
   // Night one's loading bay (src/modules/evening.js): the night robot's look is the same every play (down 2 s, at the
   // back wall 4 s, R64), which a kid learns by watching. Seen, he rolls up at once where he is (ROLL · ball) and holds
   // still. To cross the robot's column he waits on its far side, at the front, until it has just turned to the back

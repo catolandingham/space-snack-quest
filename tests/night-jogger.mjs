@@ -1,7 +1,7 @@
 /**
  * Fix 50, the night jogger (src/modules/night-jogger.js, on night one's walk through the hallway, step nightway).
  * No new words. His drawing is the camera feeds' runner.
- *   1. His cone is not drawn while Squatch is far from him.
+ *   1. While he is on screen his cone is drawn whole (the shared strength), even with Squatch far (he circles the hallway and never leaves).
  *   2. Standing near him, his cone is drawn.
  *   3. Held in his cone: the one capture rule starts, and he is its witness.
  *   SSQ_PORT_OFFSET=2600 node tests/night-jogger.mjs
@@ -26,10 +26,9 @@ const r = await page.evaluate((J) => {
   const mine = () => ((B.debug().drew || {}).cones || []).filter((c) => c.id === J.id);
   const park = () => ((n.sq.x = 80), (n.sq.y = 560), (n.sqPose = "stand"), (n.ch1Evening.pose = "stand"));
   const aim = () => {
-    const j = n.ch1Evening.jogger,
-      a = j.f < 0 ? Math.PI - J.tilt : J.tilt;
-    n.sq.x = j.x + Math.cos(a) * 70;
-    n.sq.y = J.y + Math.sin(a) * 36;
+    const j = n.ch1Evening.jogger;
+    n.sq.x = Math.max(150, Math.min(800, j.x + Math.cos(j.h) * 70));
+    n.sq.y = Math.max(345, Math.min(545, j.y + Math.sin(j.h) * 36));
     n.sqPose = "stand";
     n.ch1Evening.pose = "stand";
   };
@@ -37,6 +36,7 @@ const r = await page.evaluate((J) => {
     x0 = null;
   for (let i = 0; i < 30; i++) {
     park();
+    n.ch1Evening.alarm = null;
     ss.tick(0.05);
     ss.drawFrame();
     const j = n.ch1Evening.jogger;
@@ -62,8 +62,8 @@ const r = await page.evaluate((J) => {
 }, NIGHT_JOGGER);
 g.check("night one's walk through the hallway, on the way to the bay, is up", r.step === "nightway" && r.room === "passage", r);
 g.check("he runs his loop", r.moved > 30, r.moved);
-g.check("1. far from him, his cone is not drawn", r.farShow.length > 10 && r.farShow.every((s) => s === 0), r.farShow.slice(0, 4));
-g.check("2. near him, his cone is drawn", r.nearShow > 0, r.nearShow);
+g.check("1. on screen, his cone is drawn whole even with Squatch far", r.farShow.length > 10 && r.farShow.every((s) => s === 1), r.farShow.slice(0, 4));
+g.check("2. near him, his cone is drawn whole", r.nearShow === 1, r.nearShow);
 g.check("3. held in his cone: the alarm starts, him its witness", !!r.alarm && r.alarm.by === NIGHT_JOGGER.id && r.alarm.who === "who-tourist", r.alarm);
 g.check("he is drawn", r.drawn, r.drawn);
 g.check("no page errors", errors.length === 0, errors.slice(0, 3));
