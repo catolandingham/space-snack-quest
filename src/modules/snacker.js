@@ -2,8 +2,8 @@
  * Card night at the snack bar (the midnight snacker, fix 50, plus Brian 2026-11-29, round 2). On the night walk
  * through the main hall (evening step backhall), three players are at the hall's own snack counter: Lou (the round
  * orange janitor, alien-workers.js) sits on the lower customer stool, still eating; Bob (the tall thin blue janitor)
- * stands on the far, bartender side of the counter, facing Lou and the guard, with the counter painted in front of him
- * so only his upper body and head show above it (Brian t254u); and the party security guard (party-art.js drawPerson,
+ * sits on the far, east side of the long counter, facing Lou and the guard, his head and upper body drawn over the
+ * far edge so he reads as standing behind it and leaning over (Brian t254u / t254s1065); and the party security guard (party-art.js drawPerson,
  * LOOKS.guard, flashlight in his hand: the one who talks with Mops after the party, party-after-alarm.js) sits
  * on the upper customer stool, facing Bob, so his cone never
  * catches Squatch at the hide spot (EV_BAR.hidden 893, 470), including Squatch's outline (Brian t253u). A fan of community
@@ -73,25 +73,28 @@ const CLOCK = CARD_CLOCK;
 /**
  * Where the three stand or sit, the community cards on the counter top, and each face-down hand. `stoolLow` and
  * `stoolTop` are the two customer-side stools (room-model.js). Lou sits on the lower one, the guard on the upper one,
- * both facing Bob. `behind` is Bob's feet on the far, bartender side of the counter; the counter is painted in front
- * of him (`barBox`) so only his upper body and head show above it. The aisle hide (893, 470) stays clear.
+ * both facing Bob. `behind` is Bob's seat on the far, east side of the long counter, facing them; the bar is drawn
+ * first, then his head and upper body on top of the far edge, legs clipped, so he reads as leaning over it. The aisle hide (893, 470) stays clear.
  */
 export const CARD_NIGHT = Object.freeze({
   step: SNACKER.step,
   stoolLow: Object.freeze({ x: 786, y: 438 }),
   stoolTop: Object.freeze({ x: 786, y: 384 }),
   guard: Object.freeze({ x: 786, y: 384 }),
-  behind: Object.freeze({ x: 852, y: 398 }),
+  behind: Object.freeze({ x: 860, y: 428 }),
   stand: Object.freeze({ x: SNACKER.x, y: SNACKER.y }),
   cards: Object.freeze({ x: 834, y: 452 }),
   hands: Object.freeze({
     lou: Object.freeze({ x: 822, y: 448 }),
-    bob: Object.freeze({ x: 838, y: 420 }),
+    bob: Object.freeze({ x: 838, y: 430 }),
     guard: Object.freeze({ x: 822, y: 400 }),
   }),
   hide: Object.freeze({ x: 893, y: 470 }),
   // the hall picture's bar, cut out and painted over Bob (edge is floor; picture-cutout.js keeps only the bar's pixels)
   barBox: Object.freeze({ x0: 814, y0: 354, x1: 860, y1: 548 }),
+  // Bob's legs stay below this line, behind the bar; his head and chest are drawn over the far edge, above it
+  bobClipY: 406,
+
   // a slight tip / lean toward the cards while they play; less while they look up
   tip: 0.1,
   tipLook: 0.04,
@@ -125,7 +128,7 @@ export const CARD_PLAYERS = Object.freeze([
     eye: alienWorkerEyeAbove("lou", HALL_ADULT, true),
     coneLen: SNACKER.coneLen,
   }),
-  // Bob stands on the far, bartender side of the counter, still aimed at the cards; the counter is painted in front of him
+  // Bob sits on the far, east side of the long counter, facing Lou and the guard; his upper body is drawn over the bar
   Object.freeze({
     id: "snacker-bob",
     who: "bob",
@@ -133,14 +136,14 @@ export const CARD_PLAYERS = Object.freeze([
     role: "behind",
     x: CARD_NIGHT.behind.x,
     y: CARD_NIGHT.behind.y,
-    sit: false,
-    still: 1.97, // at the cards, biased a little left so Squatch's outline at the hide stays outside the whole look
-    a0: 2.12, // the warning turns further left, toward the mid walk
-    a1: 2.77, // down-left across the mid door-to-door walk; the hide and the home door stay outside
-    eye: alienWorkerEyeAbove("bob", HALL_ADULT, false),
-    // a short wedge to the cards: from this place the usual 210-length cone would overshoot the board
-    // and cover the door-to-door line during the guaranteed gap
-    coneLen: 130,
+    sit: true,
+    still: 2.20, // at the cards, biased a little left so Squatch's outline at the hide stays outside the whole look
+    a0: 2.35, // the warning turns further left, toward the mid walk
+    a1: 2.90, // down-left across the mid door-to-door walk; the hide and the home door stay outside
+    eye: alienWorkerEyeAbove("bob", HALL_ADULT, true),
+    // a short wedge to the cards: from this seat the usual 210-length cone would overshoot the board
+    // and cover the hide or the door-to-door line during the guaranteed gap
+    coneLen: 100,
   }),
   // the party guard: sits on the upper customer stool, facing Bob; flashlight in hand
   Object.freeze({
@@ -323,7 +326,7 @@ export function drawSnacker(ctx, at, h, p, f) {
 
 /**
  * Draws one card player. `at` is his feet (or, for a sitter, the seat). `f` if given is a forced facing (he is the alarm's
- * witness and running). Bob stands behind the bar and tips toward the cards; Lou and the guard sit on the customer stools, facing him. Lou is drawSnacker.
+ * witness and running). Bob sits behind the long side of the bar, his upper body drawn over the far edge, facing Lou and the guard on the stools. Lou is drawSnacker.
  */
 export function drawCardPlayer(ctx, q, at, h, p, f, t = 0) {
   const face = f || snackerFacing(p, q.id),
@@ -334,7 +337,16 @@ export function drawCardPlayer(ctx, q, at, h, p, f, t = 0) {
   }
   if (q.id === SNACKER.id) return drawSnacker(ctx, at, h, p, f);
   const tip = f ? 0 : looking ? CARD_NIGHT.tipLook : CARD_NIGHT.tip;
+  // at his post, only Bob's head and chest are drawn, over the bar's far edge; his legs stay clipped behind it
+  const clip = !f && q.role === "behind";
+  if (clip) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, CARD_NIGHT.hide.x - 28, CARD_NIGHT.bobClipY);
+    ctx.clip();
+  }
   drawAlienWorker(ctx, q.who, at.x, at.y, h, { f: face, tip, sit: !!q.sit });
+  if (clip) ctx.restore();
   return true;
 }
 
@@ -414,8 +426,8 @@ export function drawCardNightProps(ctx) {
 }
 
 /**
- * Paints the hall's snack counter in front of Bob, so his lower body is hidden by the bar and only his
- * upper body and head show above it (Brian t254u). `img` is the hall picture already drawn under the people.
+ * Paints the hall's snack counter (under Bob). His head and upper body are then drawn on top of the far edge
+ * (Brian: behind the long side, upper body over the counter). `img` is the hall picture already drawn under the people.
  */
 export function drawCardNightBar(ctx, img) {
   if (!ctx || !img || !img.naturalWidth) return false;
