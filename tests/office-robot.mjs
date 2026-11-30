@@ -257,7 +257,7 @@ const four = await page.evaluate(() => {
   out.pose = n.sqPose;
   out.chip = n.ch1Chip;
   const knee = { x: O.kneeAt.x, y: O.kneeAt.y };
-  // the ball, drawn big with a light edge; its colours against the dark knee-hole
+  // the ball, drawn big and plain (no outline, Brian 2026-11-30)
   const cv = document.querySelector("canvas"), cx = cv.getContext("2d", { willReadFrequently: true }), K = cv.width / 960;
   const px = (x, y) => Array.from(cx.getImageData(Math.round(x * K), Math.round(y * K), 1, 1).data.slice(0, 3));
   const lum = (c) => { const l = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]; };
@@ -278,10 +278,12 @@ const four = await page.evaluate(() => {
     h.S().step === "hidden" && steer.push(Math.hypot(n.sq.x - knee.x, n.sq.y - knee.y));
     if (i === 30 && d.ball) {
       const b = d.ball, my = (b.y0 + b.y1) / 2;
-      const row = []; for (let x = b.x0 - 8; x < b.x0 + 30; x++) row.push(px(x, my + 4));
-      out.outPx = row[0];
+      // no white edge: nothing near white in the ring just outside the ball's box, and the ball itself is not the hole's dark
+      const row = []; for (let x = b.x0 - 8; x < b.x0 + 8; x++) row.push(px(x, my + 4));
       out.rimPx = row.reduce((a, c) => (lum(c) > lum(a) ? c : a), row[0]);
-      out.contrast = ratio(out.rimPx, out.outPx);
+      out.white = row.some((c) => c.every((v) => v > 235));
+      out.bodyPx = px((b.x0 + b.x1) / 2, my + 14);
+      out.contrast = ratio(out.bodyPx, px(b.x0 - 4, my + 4));
     }
   }
   window.dispatchEvent(new KeyboardEvent("keyup", { code: "ArrowRight", key: "ArrowRight", bubbles: true }));
@@ -295,7 +297,7 @@ g.check("HIDE · desk in time: he rolls into the knee-hole as a ball and through
 g.check("then the robot goes, he stands up at the computer, and the step moves on", four.after.step === "computer" && four.after.pose === "stand" && four.after.ctrl, four.after);
 g.check("he cannot move as a ball: holding the stick and tapping the floor leave him exactly in the knee-hole", four.maxSteer < 0.5, { max: four.maxSteer, at: four.steerAt });
 const bx = four.balls[Math.floor(four.balls.length / 2)] || {};
-g.check("the ball is easy to see on a phone: big (at least 30 px across at 390 wide) in the knee-hole, a light edge round it that contrasts 3:1 or more with the dark hole", four.balls.length > 40 && four.balls.every((b) => b.knee) && ((bx.x1 - bx.x0) * 390) / 960 >= 30 && four.contrast >= 3, { w: ((bx.x1 - bx.x0) * 390) / 960, contrast: four.contrast, rim: four.rimPx, out: four.outPx });
+g.check("the ball is easy to see on a phone: big (at least 30 px across at 390 wide) in the knee-hole, and no white outline round it (Brian, 2026-11-30)", four.balls.length > 40 && four.balls.every((b) => b.knee) && ((bx.x1 - bx.x0) * 390) / 960 >= 30 && !four.white, { w: ((bx.x1 - bx.x0) * 390) / 960, contrast: four.contrast, rim: four.rimPx, out: four.outPx });
 g.check("nothing is worn on the ball: Squatch's own drawing (glasses, hat, horns, jacket) is never drawn while he is a ball", four.drawnSquatchWhileBall === 0, four.drawnSquatchWhileBall);
 
 // 5. "Robot duck?": plays by itself a second after the line, a zoom on Squatch; the robot waits; no tap trigger

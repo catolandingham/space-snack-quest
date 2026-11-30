@@ -1,8 +1,8 @@
 /**
  * The office robot scene's two drawings (Chapter 1 escape, beat 51; Brian's goal spec 2026-11-29).
  *   drawOfficeBall   Squatch rolled up in the desk's knee-hole: the shared ball (the game's one Squatch ball, nothing worn
- *                    on it: no glasses, hat, horns or jacket), drawn bigger than the older rooms draw it and with a light
- *                    outline round its dark one, so it reads on a phone against the dark knee-hole.
+ *                    on it: no glasses, hat, horns or jacket), drawn bigger than the older rooms draw it, with no
+ *                    outline (Brian, 2026-11-30).
  *   esduck           the "Robot duck?" moment: a zoom in on Squatch (the game's own drawing of him), a thought cloud rising from
  *                    his head with a small duck that is clearly a robot (steel body, bolts, a plate for a wing, a jointed neck,
  *                    a bill on a hinge, the same red light as the Chapter 1 robot's head) waddling inside it, and his words
@@ -17,44 +17,21 @@ import { drawThoughtCloud } from "./thought-bubble.js";
 import { OFFICE } from "./escape-place.js";
 
 const TAU = Math.PI * 2;
-/** How big his ball is drawn in the knee-hole (the shared ball's own scale is 1) and the light outline round it. */
-export const OFFICE_BALL = Object.freeze({ k: 1.8, rim: "#ffffff", rimWidth: 4.5 });
+/** How big his ball is drawn in the knee-hole (the shared ball's own scale is 1). No outline: it is the same plain ball as everywhere (Brian, 2026-11-30). */
+export const OFFICE_BALL = Object.freeze({ k: 1.8 });
 
 /** The ball's floor-line bottom, in the knee-hole: its middle is this far above (the ball's circle sits 2 below its middle, 20 round). */
 export const ballMiddle = () => ({ x: OFFICE.kneeAt.x, y: OFFICE.kneeAt.y - 22 * OFFICE_BALL.k });
 /**
- * Draws his ball (`ball` is the engine's shared ball: its drawOn) in the knee-hole, a light outline under it. Returns
+ * Draws his ball (`ball` is the engine's shared ball: its drawOn) in the knee-hole, nothing round it. Returns
  * the box it covers (tests, and the tap on it).
  */
 export function drawOfficeBall(ctx, ball) {
   const B = OFFICE_BALL,
     m = ballMiddle();
-  ctx.save();
-  ctx.translate(m.x, m.y);
-  ctx.scale(B.k, B.k);
-  // the same round-and-lumpy shape the shared ball draws (60-frame-draw.js drawL2Ball), outlined in light
-  ctx.beginPath();
-  ctx.arc(0, 2, 20, 0, TAU);
-  ctx.moveTo(-6, -6);
-  ctx.arc(-14, -6, 8, 0, TAU);
-  ctx.moveTo(9, -12);
-  ctx.arc(0, -12, 9, 0, TAU);
-  ctx.moveTo(22, -6);
-  ctx.arc(14, -6, 8, 0, TAU);
-  ctx.moveTo(-9, -10);
-  ctx.arc(-16, -10, 7, 0, TAU);
-  ctx.moveTo(23, -10);
-  ctx.arc(16, -10, 7, 0, TAU);
-  ctx.lineJoin = "round";
-  ctx.lineWidth = B.rimWidth / B.k + 3;
-  ctx.strokeStyle = B.rim;
-  ctx.stroke();
-  ctx.fillStyle = B.rim;
-  ctx.fill();
-  ctx.restore();
   ball && ball.drawOn(ctx, m.x, m.y, B.k);
-  const r = 23 * B.k + B.rimWidth;
-  return { x0: Math.round(m.x - r), y0: Math.round(m.y - 21 * B.k - B.rimWidth), x1: Math.round(m.x + r), y1: Math.round(m.y + 22 * B.k + B.rimWidth / 2), k: B.k };
+  const r = 23 * B.k;
+  return { x0: Math.round(m.x - r), y0: Math.round(m.y - 21 * B.k), x1: Math.round(m.x + r), y1: Math.round(m.y + 22 * B.k), k: B.k };
 }
 
 // ---------- the robot duck ----------
