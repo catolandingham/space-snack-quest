@@ -91,11 +91,17 @@ export function distToCone(px, py, ox, oy, a, half, len) {
 export const ROOM_INSIDE = Object.freeze({ x0: 34, y0: 200, x1: 926, y1: 613 });
 
 /**
- * A cone from a person standing at feet (x, y), looking at angle `a`. (ox, oy) is where sight is measured from.
- * `draw` ({ dx, dy }, optional) only moves where the cone is drawn (see seenPointDrawn).
+ * THE WATCHER RULE (Brian, 2026-11-29, "A and it should be universal"): every watcher always has a cone pointing the way they
+ * face, whenever they are on screen. When busy (talking, teasing, working, playing cards) the cone is shorter, BUSY_LEN of the
+ * full length and the same angle, but it is never gone. `busy` is the one option that makes it.
  */
-export function coneFrom(id, x, y, a, size, draw = null) {
-  return { id, x, y, ox: x, oy: y - EYE_ABOVE_FEET, a, half: size.half, len: size.len, ...(draw ? { draw } : {}) };
+export const BUSY_LEN = 0.5;
+/**
+ * A cone from a person standing at feet (x, y), looking at angle `a`. (ox, oy) is where sight is measured from.
+ * `draw` ({ dx, dy }, optional) only moves where the cone is drawn (see seenPointDrawn). `busy` makes the short cone.
+ */
+export function coneFrom(id, x, y, a, size, draw = null, busy = false) {
+  return { id, x, y, ox: x, oy: y - EYE_ABOVE_FEET, a, half: size.half, len: busy ? size.len * BUSY_LEN : size.len, ...(busy ? { busy: true } : {}), ...(draw ? { draw } : {}) };
 }
 /** The angle from a person at feet (x, y) to a point. */
 export function lookAt(x, y, to) {

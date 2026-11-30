@@ -91,22 +91,39 @@ export function drawPerson(ctx, x, y, h, look, f = 1, t = 0) {
     ])
       oval(ctx, tx, ty, 2, 1.4, "#2a7a33");
   }
-  // legs and shoes
-  rr(ctx, -9, -34, 8, 32, 2, look.pants || "#3a3f52", ow);
-  rr(ctx, 1, -34, 8, 32, 2, look.pants || "#3a3f52", ow);
-  if (look.stripe)
-    for (const lx of [-9, 1]) {
+  // legs and shoes. `look.sit`: a seated pose from the same parts (Brian 2026-11-29, card night); (x, y) is the seat.
+  const shoe = look.crocs ? "#3fae4a" : look.shoes || "#2b2f3c";
+  if (look.sit) {
+    for (const s of [-1, 1]) {
       ctx.save();
-      ctx.beginPath();
-      ctx.roundRect(lx, -34, 8, 32, 2);
-      ctx.clip();
-      for (let yy = -33; yy < -3; yy += 7) (ctx.fillStyle = look.stripe), ctx.fillRect(lx - 1, yy, 10, 3.2);
+      ctx.translate(s * 5, -4);
+      ctx.rotate(1.05);
+      rr(ctx, -4, 0, 8, 20, 2, look.pants || "#3a3f52", ow);
+      ctx.restore();
+      ctx.save();
+      ctx.translate(16 + s * 3, 10);
+      rr(ctx, -4, 0, 8, 16, 2, look.pants || "#3a3f52", ow);
+      oval(ctx, 0, 16, 7, 3.5, shoe, ow);
+      if (look.crocs) for (const sx of [-2, 2]) oval(ctx, sx, 15.5, 0.9, 0.9, "#1e5a25");
       ctx.restore();
     }
-  const shoe = look.crocs ? "#3fae4a" : look.shoes || "#2b2f3c";
-  oval(ctx, -6, -1, 7, 3.5, shoe, ow);
-  oval(ctx, 6, -1, 7, 3.5, shoe, ow);
-  if (look.crocs) for (const sx of [-8, -4, 4, 8]) oval(ctx, sx, -1.5, 0.9, 0.9, "#1e5a25");
+    ctx.translate(0, 34); // standing hips were at -34: body and head sit on the seat
+  } else {
+    rr(ctx, -9, -34, 8, 32, 2, look.pants || "#3a3f52", ow);
+    rr(ctx, 1, -34, 8, 32, 2, look.pants || "#3a3f52", ow);
+    if (look.stripe)
+      for (const lx of [-9, 1]) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(lx, -34, 8, 32, 2);
+        ctx.clip();
+        for (let yy = -33; yy < -3; yy += 7) (ctx.fillStyle = look.stripe), ctx.fillRect(lx - 1, yy, 10, 3.2);
+        ctx.restore();
+      }
+    oval(ctx, -6, -1, 7, 3.5, shoe, ow);
+    oval(ctx, 6, -1, 7, 3.5, shoe, ow);
+    if (look.crocs) for (const sx of [-8, -4, 4, 8]) oval(ctx, sx, -1.5, 0.9, 0.9, "#1e5a25");
+  }
   // leaning in to look: everything above the hips tips forward (the way he faces)
   const lean = look.lean || 0,
     turn = (look.headTurn || 0) * 4;

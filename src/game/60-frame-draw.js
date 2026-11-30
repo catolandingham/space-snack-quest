@@ -1219,7 +1219,7 @@
           mn + ze - 10);
         return;
       }
-      let i = l.style === "whisper" || o,
+      let i = l.style === "whisper" || l.style === "thought" || o,
         s = i ? 21 : 27,
         q = i ? 340 : 470,
         d = zt(l.text, q, s);
@@ -1263,11 +1263,11 @@
             head: head && { x: head.x, y: head.y, w: head.w, h: head.h }, others,
             at: performance.now(),
           }));
-      let oe = l.style === "song" ? "#ffe3f1" : l.style === "whisper" ? "#f6f7fb" : "#ffffff";
-      (l.style === "whisper" && e.setLineDash([4, 6]), m(_, $, T, R, l.style === "song" ? 26 : 18), r(oe, i ? 3 : 4), e.setLineDash([]));
+      let oe = l.style === "song" ? "#ffe3f1" : l.style === "whisper" || l.style === "thought" ? "#f6f7fb" : "#ffffff";
+      ((l.style === "whisper" || l.style === "thought") && e.setLineDash([4, 6]), m(_, $, T, R, l.style === "song" ? 26 : 18), r(oe, i ? 3 : 4), e.setLineDash([]));
       // The tail: pointed to the speaker's head, or a thought's three circles to the thinker (src/modules/bubble-tail.js).
       let to = spk || (partyBeat() && partyBeat().speakerBox && partyBeat().speakerBox(l.who)) || (head ? { x0: head.x, y0: head.y, x1: head.x + head.w, y1: head.y + head.h } : { x0: P.x - 12, y0: P.y - 6, x1: P.x + 12, y1: P.y + 18 });
-      let tail = window.SSQ && window.SSQ.drawBubbleTail && window.SSQ.drawBubbleTail(e, { x: _, y: $, w: T, h: R }, to, l.style === "whisper" && l.who === "sq" ? "thought" : "speech", oe, y, i ? 3 : 4);
+      let tail = window.SSQ && window.SSQ.drawBubbleTail && window.SSQ.drawBubbleTail(e, { x: _, y: $, w: T, h: R }, to, l.style === "thought" || (l.style === "whisper" && l.who === "sq") ? "thought" : "speech", oe, y, i ? 3 : 4);
       window.__ss && window.__ss.lastBubble && ((window.__ss.lastBubble.tail = tail), (window.__ss.lastBubble.target = to));
       if ((l.style === "song" && (g("\u266A", _ + 4, $ + 4, 22, "#ff5fa8"), g("\u266B", _ + T - 4, $ + R - 2, 22, "#ff5fa8")), !o)) {
         let beat = l.who === "speaker" && window.SSQ && window.SSQ.beat("ch1-morning"),
@@ -1291,9 +1291,9 @@
           Qe,
           $ + (o ? 9 : 16) + s / 2 + NV * (s + 6),
           s,
-          l.style === "whisper" ? "#4b5563" : y,
+          l.style === "whisper" || l.style === "thought" ? "#4b5563" : y,
           "center",
-          l.style === "whisper" ? 600 : 800,
+          l.style === "whisper" || l.style === "thought" ? 600 : 800,
         ),
       ),
         o || (_ + T - 14, $ + R - 10, void 0));

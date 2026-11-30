@@ -37,6 +37,7 @@ import { TAPE_PANELS } from "./tv-tape-art.js";
 import { drawSquatchArt } from "./squatch-art.js";
 import { drawMorningNote, SING } from "./morning-dance.js";
 import { EGG_BATH_PANELS, EGG_BATH_AUTOS } from "./egg-bucket-art.js";
+import { drawPokerTable, POKER_AUTO } from "./card-night-cutaway.js";
 import { EGG_CRATE_PANELS, EGG_CRATE_AUTOS } from "./egg-crate-art.js";
 import { EGG_POTATO_PANELS } from "./egg-potato-art.js";
 import { EGG_KICK_PANELS, EGG_KICK_AUTOS } from "./egg-kick-art.js";
@@ -73,7 +74,7 @@ export const LUNCH_EAT = Object.freeze({ length: 3.8, bites: Object.freeze([0.8,
  * Brian 2026-11-29: the beard is no longer a thing to tap); the homework sheet has words to read, so it waits. The Croc Boy close-up (croc-cutaway.js, P3,
  * Brian 2026-11-26) plays 2.6 s by itself: his head bops on the band's first notes.
  */
-export const AUTO = Object.freeze({ beard: [3.6, 5.6], homework: [3.0, 0], lunch: [LUNCH_EAT.length], croc: [2.6], tvtape: [2.4, 0], moonpie: BEDTIME_AUTO, eggbath: EGG_BATH_AUTOS, eggcrate: EGG_CRATE_AUTOS, eggpotato: [0], eggkick: EGG_KICK_AUTOS, singalong: [SING.cutaway], esduck: [DUCK_SECONDS] }); // (moonpie: the tourists peeking in, 2026-11-26)
+export const AUTO = Object.freeze({ beard: [3.6, 5.6], homework: [3.0, 0], lunch: [LUNCH_EAT.length], croc: [2.6], tvtape: [2.4, 0], moonpie: BEDTIME_AUTO, eggbath: EGG_BATH_AUTOS, eggcrate: EGG_CRATE_AUTOS, eggpotato: [0], eggkick: EGG_KICK_AUTOS, singalong: [SING.cutaway], esduck: [DUCK_SECONDS], poker: [POKER_AUTO] }); // (moonpie: the tourists peeking in, 2026-11-26)
 
 /**
  * What each picture sounds like, timed to its drawing (synth.js names): `loop` seconds a loop (0: once), and
@@ -825,6 +826,8 @@ const PANELS = {
   eggpotato: EGG_POTATO_PANELS,
   // the sleepy head-butt (egg-kick-art.js): one picture, Mops stirs, butts Squatch and settles
   eggkick: EGG_KICK_PANELS,
+  // card night at the bar (evening backhall, Brian 2026-11-29, v7b): first-person poker; a poke on Bob's peek is the egg
+  poker: [drawPokerTable],
 };
 
 /**

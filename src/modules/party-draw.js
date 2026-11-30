@@ -146,7 +146,10 @@ export function drawHall(ctx, E, guestArt, view) {
   sq && (sq.pose === "stand" || rolled) && feet.push({ who: "sq", x: sq.x, y: sq.y, half: 22 * sqScale });
   hallDepthDrawn = [];
   const tint = view.lights ? (g) => drawPartyLights(g, DANCE_SPOT, t, view.lights.dim, view.lights.color) : null;
-  for (const q of cutoutDepthItems(HALL_BASELINES, feet, pic, hallDepthDrawn, tint)) people.push({ y: q.y, f: () => q.d(ctx) });
+  const bases = view.skipCutouts
+    ? Object.fromEntries(Object.entries(HALL_BASELINES).filter(([id]) => !view.skipCutouts.includes(id)))
+    : HALL_BASELINES;
+  for (const q of cutoutDepthItems(bases, feet, pic, hallDepthDrawn, tint)) people.push({ y: q.y, f: () => q.d(ctx) });
   for (const q of depthItems([], null, null, ctx)) people.push({ y: q.y, f: () => q.d() });
   drawOrder(people).forEach((p) => p.f());
   sq && sq.pose === "peek" && drawPeek(ctx, E, sq, sqScale);
