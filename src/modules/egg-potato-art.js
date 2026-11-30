@@ -1,7 +1,8 @@
 /**
  * The potato Easter egg's zoom (egg-potato.js). Brian said yes on 2026-11-29.
- * The potato on the counter is small. This picture is that same potato, drawn large. Brian 2026-11-29: no dark dish;
- * a lumpy potato-brown oval, a few dark eyes, two tiny pale sprouts. It reads as a potato,
+ * The potato on the counter is small. This picture is that same potato, drawn large. Brian's reference
+ * (2026-11-29): a smooth golden bean, tilted, with a dark brown outline, a pale highlight, and short skin marks.
+ * No sprouts, no dot eyes, no dish, no face.
  * with Squatch (the game's own close-up drawing) beside it. He thinks "Hello, me?" in the game's thought cloud,
  * and the cloud sits over him. No glow, no ring, no extra words.
  */
@@ -11,61 +12,102 @@ import { EGG_LINES } from "./egg-lines.js";
 
 /** The counter potato's size (egg-potato.js POTATO uses these). */
 export const POTATO_SIZE = Object.freeze({ w: 24, h: 15 });
-/** Potato brown, the eye spots, and the pale sprouts. No dark rim: that rim read as a dish (Brian 2026-11-29). */
-export const POTATO_COLORS = Object.freeze({ brown: "#b56b32", eye: "#5c3318", sprout: "#d7e2c2" });
-// Fixed lumps so the potato is the same shape every time it is drawn.
-const POTATO_LUMPS = Object.freeze([1.06, 0.94, 1.08, 0.93, 1.1, 0.92, 1.05, 0.96, 1.09, 0.94, 1.07, 0.91]);
+/** Brian's reference colors: golden top, middle, shaded underside, and the dark brown line. */
+export const POTATO_COLORS = Object.freeze({ top: "#F2C24E", mid: "#E0A93A", shade: "#A8742A", line: "#3B2412", highlight: "#FFF4D4" });
+/** Left end lower, about 25 degrees. */
+const POTATO_TILT = (-25 * Math.PI) / 180;
+// A smooth bean: one gentle dip on the top edge, no corners. The same points every time.
+const POTATO_BEAN = Object.freeze([
+  [-11, 1.1],
+  [-7.2, -4.4],
+  [-2.2, -6.2],
+  [2.4, -4.6],
+  [7.4, -6.3],
+  [11.3, -0.6],
+  [9.6, 4.5],
+  [3.4, 6.3],
+  [-3.2, 5.5],
+  [-8.6, 4],
+]);
+// Short curved skin marks, in the bean's own space (before the tilt).
+const POTATO_MARKS = Object.freeze([
+  [-6.2, -1.6, -4.6, -2.6, -3.4, -1.2],
+  [-1.2, -2.4, 0.2, -3.2, 1.4, -1.8],
+  [3.2, -2.2, 4.6, -3.1, 5.8, -1.6],
+  [-7.4, 0.8, -5.8, 0.1, -4.4, 1.2],
+  [-2.6, 1.4, -1.2, 0.6, 0.2, 1.6],
+  [2.2, 1.2, 3.6, 0.4, 5, 1.4],
+  [6.2, 0.2, 7.4, -0.6, 8.2, 0.6],
+  [-4.8, 2.6, -3.4, 2, -2, 2.8],
+  [0.8, 3, 2.2, 2.3, 3.6, 3.2],
+  [4.4, 2.4, 5.6, 1.8, 6.8, 2.6],
+]);
+const POTATO_SPECKS = Object.freeze([
+  [-5.2, 1.6],
+  [1.2, -0.4],
+  [6.4, -1.2],
+  [-0.6, 2.4],
+]);
 const THOUGHT_TEXT = Object.freeze({ size: 28, weight: 800, color: "#1e2430", pad: 10 });
+
+const tilt = (x, y) => ({ x: x * Math.cos(POTATO_TILT) - y * Math.sin(POTATO_TILT), y: x * Math.sin(POTATO_TILT) + y * Math.cos(POTATO_TILT) });
+
+function potatoPath(ctx) {
+  const r = POTATO_BEAN.map(([x, y]) => tilt(x, y)),
+    n = r.length,
+    mid = (i) => ({ x: (r[i].x + r[(i + 1) % n].x) / 2, y: (r[i].y + r[(i + 1) % n].y) / 2 }),
+    m0 = mid(n - 1);
+  ctx.beginPath();
+  ctx.moveTo(m0.x, m0.y);
+  for (let i = 0; i < n; i++) ctx.quadraticCurveTo(r[i].x, r[i].y, mid(i).x, mid(i).y);
+  ctx.closePath();
+}
 
 /**
  * The potato, at `scale` (1 is the one on the counter; the zoom uses the same drawing, larger).
- * A lumpy oval, a few dark eyes, two tiny pale sprouts. No outline.
+ * Golden bean, thick dark brown outline, pale highlight, short skin marks. No sprouts, no eyes, no dish.
  */
 export function drawPotato(ctx, x, y, scale = 1) {
-  const P = POTATO_SIZE,
-    rx = P.w / 2,
-    ry = P.h / 2,
-    n = POTATO_LUMPS.length;
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(scale, scale);
-  ctx.rotate(-0.12);
-  ctx.beginPath();
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2,
-      k = POTATO_LUMPS[i],
-      px = Math.cos(a) * rx * k,
-      py = Math.sin(a) * ry * (0.92 + 0.1 * POTATO_LUMPS[(i + 5) % n]);
-    if (i === 0) ctx.moveTo(px, py);
-    else {
-      const a0 = ((i - 0.5) / n) * Math.PI * 2,
-        k0 = (POTATO_LUMPS[i - 1] + k) / 2;
-      ctx.quadraticCurveTo(Math.cos(a0) * rx * k0, Math.sin(a0) * ry * (0.92 + 0.1 * k0), px, py);
-    }
-  }
-  ctx.closePath();
-  ctx.fillStyle = POTATO_COLORS.brown;
+  const shade = ctx.createLinearGradient(-8, -9, 10, 8);
+  shade.addColorStop(0, POTATO_COLORS.top);
+  shade.addColorStop(0.48, POTATO_COLORS.mid);
+  shade.addColorStop(1, POTATO_COLORS.shade);
+  potatoPath(ctx);
+  ctx.fillStyle = shade;
   ctx.fill();
-  for (const [ex, ey, er] of [
-    [2.2, 0.3, 0.65],
-    [-1.8, 1.6, 0.5],
-    [4.4, -1.3, 0.45],
-  ]) {
+  ctx.save();
+  ctx.clip();
+  const hi = tilt(-5.5, -3.2);
+  ctx.beginPath();
+  ctx.ellipse(hi.x, hi.y, 3.4, 1.8, POTATO_TILT, 0, Math.PI * 2);
+  ctx.fillStyle = POTATO_COLORS.highlight;
+  ctx.globalAlpha = 0.9;
+  ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = POTATO_COLORS.line;
+  ctx.lineWidth = 1.7;
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  potatoPath(ctx);
+  ctx.stroke();
+  ctx.lineWidth = 0.42;
+  for (const [x0, y0, cx, cy, x1, y1] of POTATO_MARKS) {
+    const a = tilt(x0, y0),
+      b = tilt(cx, cy),
+      c = tilt(x1, y1);
     ctx.beginPath();
-    ctx.arc(ex, ey, er, 0, Math.PI * 2);
-    ctx.fillStyle = POTATO_COLORS.eye;
-    ctx.fill();
+    ctx.moveTo(a.x, a.y);
+    ctx.quadraticCurveTo(b.x, b.y, c.x, c.y);
+    ctx.stroke();
   }
-  for (const [sx, sy, lean] of [
-    [-1.5, -6.2, -0.7],
-    [1.1, -6.6, 0.6],
-  ]) {
+  ctx.fillStyle = POTATO_COLORS.line;
+  for (const [sx, sy] of POTATO_SPECKS) {
+    const p = tilt(sx, sy);
     ctx.beginPath();
-    ctx.moveTo(sx - 0.45, sy);
-    ctx.quadraticCurveTo(sx + lean * 0.3, sy - 1.4, sx + lean * 0.15, sy - 2.4);
-    ctx.quadraticCurveTo(sx + lean * 0.8, sy - 0.8, sx + 0.45, sy);
-    ctx.closePath();
-    ctx.fillStyle = POTATO_COLORS.sprout;
+    ctx.arc(p.x, p.y, 0.2, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();

@@ -77,7 +77,10 @@ const code = src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
 g.check("4. the module draws no outline, glow or chip", !/drawGoalOutline|highlightBox|shadowBlur|OUTLINE|markGoal|chipNow|ch1Chip/.test(code));
 g.check("it draws no Squatch, Mops or bartender of its own (the hard rule; she is the party's own drawing)", !/drawSquatch|drawMops|drawPerson|drawBartender|squatch-art|mops-face|mops-beard|mopsTurned|drawL2Ball/.test(code));
 g.check("the lines are the approved ones", EGG_LINES.potato[0].text === "Hello, me?" && EGG_LINES.potatoBar[0].text === "Got any snacks?" && EGG_LINES.potatoBar[1].text === "Somehow it's all gone. This is all we've got left.");
-g.check("the potato has no dark dish: the drawing fills a lumpy potato and never strokes an outline", drawPotatoSrc.includes("POTATO_COLORS.brown") && drawPotatoSrc.includes("POTATO_COLORS.sprout") && !/\.stroke\(/.test(drawPotatoSrc) && !/#1e2430/.test(drawPotatoSrc), drawPotatoSrc.slice(0, 80));
+g.check(
+  "the potato is Brian's golden bean: dark brown outline, no black dish, no sprouts, no dot eyes",
+  art.includes("#F2C24E") && art.includes("#E0A93A") && art.includes("#A8742A") && art.includes("#3B2412") && /\.stroke\(/.test(drawPotatoSrc) && !/sprout/i.test(drawPotatoSrc) && !/#1e2430/.test(drawPotatoSrc) && !/#b56b32/.test(art),
+);
 const park = (pg) =>
   pg.evaluate(() => {
     const n = window.__ss.op;
@@ -174,8 +177,30 @@ g.check("3. the bartender is back in her place and the talker as it was", JSON.s
   g.check("3. the exchange changed nothing else in the game state", diff.length === 0, { diff, drift });
 }
 {
-  const r = await gold(page);
-  g.check("4. no yellow outline: no gold at the bar or the potato, nothing offered there", r.gold === 0 && !r.offered.includes("potato"), r);
+  const r = await page.evaluate((box) => {
+    const ss = window.__ss;
+    ss.drawFrame();
+    const cv = document.querySelector("canvas"),
+      k = cv.width / 960,
+      x0 = 806,
+      y0 = 530,
+      w = 80,
+      h = 60,
+      d = cv.getContext("2d").getImageData(Math.round(x0 * k), Math.round(y0 * k), Math.round(w * k), Math.round(h * k)).data,
+      cols = Math.round(w * k);
+    let outside = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      if (!(d[i] > 240 && d[i + 1] > 190 && d[i + 1] < 225 && d[i + 2] < 90)) continue;
+      const px = (i / 4) % cols,
+        py = Math.floor(i / 4 / cols),
+        gx = x0 + px / k,
+        gy = y0 + py / k,
+        onPotato = gx >= box.x0 - 10 && gx <= box.x1 + 10 && gy >= box.y0 - 10 && gy <= box.y1 + 10;
+      if (!onPotato) outside++;
+    }
+    return { outside, offered: (ss.spotsNow() || []).map((s) => s.id) };
+  }, POTATO.box);
+  g.check("4. no yellow goal outline: gold outside the potato's own body is none, and the potato is not an offered action", r.outside === 0 && !r.offered.includes("potato"), r);
 }
 // a second bar tap plays nothing new
 await park(page);
@@ -203,11 +228,12 @@ for (; ticks2 < 800; ticks2++) {
       const cv = document.querySelector("canvas"),
         k = cv.width / 960,
         d = cv.getContext("2d").getImageData(Math.round(530 * k), Math.round(180 * k), Math.round(300 * k), Math.round(250 * k)).data;
-      dish = { dark: 0, brown: 0 };
+      dish = { dark: 0, gold: 0, line: 0 };
       for (let i = 0; i < d.length; i += 4) {
         const r = d[i], g2 = d[i + 1], b = d[i + 2];
-        if (r < 50 && g2 < 55 && b < 70) dish.dark++;
-        else if (r > 150 && r < 210 && g2 > 80 && g2 < 150 && b < 90) dish.brown++;
+        if (r < 45 && g2 < 50 && b < 60) dish.dark++;
+        else if (r > 220 && g2 > 170 && g2 < 220 && b > 50 && b < 120) dish.gold++;
+        else if (r > 40 && r < 85 && g2 > 20 && g2 < 60 && b < 40) dish.line++;
       }
     }
     return { playing: window.SSQ.eggPlaying(), cut: c ? c.id + ":" + c.panel : "", bub: n.cur && n.cur.k === "bub", thought: window.SSQ.eggThought("potato"), dish, last: last && last.id === "eggpotato" ? { zoom: !!last.zoom, line: last.line, squatch: !!last.squatch, thought: last.thought } : null, sq: [n.sq.x, n.sq.y] };
@@ -225,7 +251,7 @@ const after = await snapshot(page);
 const shot = zoom[0];
 g.check("2. it ended", ticks2 < 800 && !end.playing, { ticks2, end });
 g.check("2. the zoom is on the potato, and Squatch (the game's drawing) is in it", !!shot && shot.cut === "eggpotato:0" && shot.last && shot.last.zoom && shot.last.squatch && !shot.bub, shot);
-g.check("2. the zoomed potato has no dark dish around it", !!shot && shot.dish && shot.dish.dark < 40 && shot.dish.brown > 400, shot && shot.dish);
+g.check("2. the zoomed potato is golden with a dark brown outline and no black dish", !!shot && shot.dish && shot.dish.dark < 40 && shot.dish.gold > 200 && shot.dish.line > 80, shot && shot.dish);
 g.check("2. Squatch thinks \"Hello, me?\", word for word, and only that", !!shot && shot.last && shot.last.line === "Hello, me?" && shot.thought && shot.thought.text === "Hello, me?", shot && shot.thought);
 {
   const th = shot && shot.thought;
