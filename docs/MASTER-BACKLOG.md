@@ -451,9 +451,9 @@ Live open questions are `docs/DECISIONS.md` §9 and `docs/old/OPEN-ASKS.md`. The
 
 2026-11-29, Mops's tuft and the desk (`art/ch1-polish`): the snipped tuft is about a third of the long beard with its ragged tip; in the vent room Mops stands on the floor behind the desk (the desk's own pixels over him). Tests: pickup-final-art. Docs match main: yes.
 
-2026-11-29, Mops butts his bucket to work (`art/ch1-polish`): at the Day 1 morning goodbye he butts the bucket out of the door with his head, four butts; the room has no bucket until he is back; candidate pictures v7 (painted bucket painted out) in `docs/picture-candidates/`, used only behind `?homev7=1` on localhost. `tests/bucket-butt.mjs`. Day 2's morning not done. Docs match main: yes.
+2026-11-29, Mops butts his bucket to work (`art/ch1-polish`): at the Day 1 morning goodbye he butts the bucket out of the door with his head, four butts; the room has no bucket until he is back; the home pictures are v7 (painted bucket painted out, `docs/locked-rooms/`). `tests/bucket-butt.mjs`. Docs match main: yes.
 
-2026-11-29, Squatch's paw on the beard (`art/ch1-polish`): a player's tap on the glowing beard brings the one close-up arm in from the right to squeeze it, the water after it; `beardSqueezedByPlayer()` is the egg-count hook (no-op until egg-found.js lands). `tests/beard-paw.mjs`. Docs match main: yes.
+2026-11-29, **Superseded** by the beard squeeze being dropped (see above): Squatch's paw on the beard (`art/ch1-polish`): a player's tap on the glowing beard brings the one close-up arm in from the right to squeeze it, the water after it; `beardSqueezedByPlayer()` is the egg-count hook (no-op until egg-found.js lands). `tests/beard-paw.mjs`. Docs match main: yes.
 
 2026-11-29, the beard close-up glitch (`art/ch1-polish`): the dunk and the wringing picture stand at the same lean, so Mops no longer jumps 5 px at the hand-over (`tests/beard-loop.mjs`). Docs match main: yes.
 

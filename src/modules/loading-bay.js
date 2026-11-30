@@ -302,7 +302,6 @@ export function createLoadingBay(bridge) {
       isfred: { x: BAY.door.off.x, y: BAY.door.off.y, f: 1, show: false, look: 0 },
       workers: BAY_SPOTS.workers.map((w, i) => ({ x: BAY.door.off.x, y: BAY.door.off.y, f: 1, show: false, a: 1, name: w.name, tool: TOOLS[i], hat: i === 2 })),
       robots: BAY_SPOTS.robots.map(() => ({ x: BAY.shipDoor.x, y: BAY.shipDoor.y, f: 0, show: false, room: "hangar", arm: 0, carry: "" })),
-      crates: 0, // the new crates: 0 on the ship, then down the ramp (1)
       emptyCrate: { x: BAY_SPOTS.emptyCrate.x, y: BAY_SPOTS.emptyCrate.y, show: true },
       box: "ship", // the little tagged box: on the ship, at the ramp's foot, in Mops's hoof, with Squatch
       papers: { where: "none", white: true, bite: 0, flyAt: -1 },
@@ -351,7 +350,6 @@ export function createLoadingBay(bridge) {
       e.set("sqPose", "hidden");
       b.isfred = { ...b.isfred, ...BAY_SPOTS.isfred, show: true, f: 1 };
       b.robots.forEach((r, i) => Object.assign(r, BAY_SPOTS.robots[i], { show: true, f: 2 }));
-      b.crates = 1;
       b.box = "ramp";
       b.emptyCrate.show = false;
     },
@@ -588,8 +586,7 @@ export function createLoadingBay(bridge) {
         }),
         e.run(() => B().robots.forEach((r) => ((r.done = false), (r.moving = false)))),
         say("scanner-proceed"),
-        // the new crates slide down the ramp, the little tagged box last; last week's empty crate goes up it
-        e.until((dt) => ((B().crates = Math.min(1, B().crates + (dt || 0) / 1.4)), B().crates >= 1)),
+        // the little tagged box is left at the ramp's foot; last week's empty crate goes up it
         e.run(() => (B().box = "ramp")),
         e.until((dt) => {
           const c = B().emptyCrate;
@@ -639,17 +636,13 @@ export function createLoadingBay(bridge) {
         say("isfred-names"),
         say("isfred-thanks"),
         say("isfred-take-it"),
-        // each hands a tool to a robot (Bob's broom upside down)
+        // each hands a tool to a robot
         ...[0, 1, 2].flatMap((i) => [
           e.run(() => (robot(i).f = 0)),
           e.until((dt) => moveTo(robot(i), BAY_SPOTS.robots[i].x, BAY_SPOTS.robots[i].y + 22, P.robot, dt)),
           e.run(() => ((robot(i).f = 0), (B().workers[i].f = 2), (B().workers[i].tool = ""), (robot(i).carry = TOOLS[i]), sound.morning("rustle"))),
-          // (round 9, fix 31, Brian 2026-11-28: "number 2, let's make it readable"; "You can do so by showing the close-up
-          // of them taking it from him and then him saying it.": close up, the robot grips it bristles-up, Bob's line,
-          // and the robot flips it)
           // (Brian 2026-11-29: the "Other way up, pal." joke and its broom close-up are cut: the robot just carries the broom)
           ...(i === 0 ? [say("dot-toaster")] : []),
-          ...(i === 1 ? [e.run(() => (robot(1).broomUp = true))] : []),
           e.until((dt) => moveTo(robot(i), BAY_SPOTS.robots[i].x, BAY_SPOTS.robots[i].y, P.robot, dt) && ((robot(i).f = 2), true)),
         ]),
         // they walk to the ramp (left along the front, then up it) and into the ship; the arch stops Lou's fuzzy hat
@@ -1577,15 +1570,7 @@ function crowdAt(c, t) {
           const h = robotHand(r.x, r.y - bob, r.f, 1, r.arm || (r.carry ? 1 : 0));
           if (i === 0 && b.papers.where === "robot0" && r.arm > 0.5) b.papers.white ? drawFormSet(ctx, h.x, h.y - 8, 16, true) : drawStuck(ctx, h.x, h.y - 8, 14, 0, 0);
           r.carry === "letter" && drawLetter(ctx, h.x, h.y - 6);
-          if (r.carry === "broom") {
-            // (fix 31) bristles up until Bob's line; then the robot turns it the right way up
-            const fu = r.broomUp ? Math.min(1, (t - (b.flipAt == null ? t - 9 : b.flipAt)) / 0.4) : 0;
-            ctx.save();
-            ctx.translate(h.x, h.y);
-            ctx.scale(1, -Math.cos(fu * Math.PI));
-            drawTool(ctx, "broom", 0, 0, false, 1);
-            ctx.restore();
-          } else r.carry && r.carry !== "letter" && drawTool(ctx, r.carry, h.x, h.y, false, 1);
+          r.carry && r.carry !== "letter" && drawTool(ctx, r.carry, h.x, h.y, false, 1);
         },
       });
     });

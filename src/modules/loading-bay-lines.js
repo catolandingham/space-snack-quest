@@ -153,5 +153,5 @@ export function bayLine(id) {
   if (!l) throw new Error(`no loading bay line ${id}`);
   return l;
 }
-/** The speakers this beat brings, and the names over their bubbles (the workers are named on screen by Isfred). */
-export const BAY_SPEAKER_NAMES = Object.freeze({ dot: "Dot", bob: "Bob", lou: "Lou", tourist: "Tourist" });
+/** The speakers this beat brings, and the names over their bubbles (the workers are named on screen by Isfred; the tourist's tag is "Fan", Brian 2026-11-29). */
+export const BAY_SPEAKER_NAMES = Object.freeze({ dot: "Dot", bob: "Bob", lou: "Lou", tourist: "Fan" });

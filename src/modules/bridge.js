@@ -29,7 +29,7 @@ import { SPEAKER } from "./morning.js";
 import { placeLabel, THING_WORDS } from "./cap-place.js";
 import { quietLine } from "./party-lines.js";
 import { quietBedtimeLine } from "./bedtime-story-lines.js";
-import { drawHomeMopBucket, lastHomeMopBucket, homeBucketAway } from "./mop-bucket.js"; // (bedtime branch, 2026-11-26: Mops's mop bucket)
+import { drawHomeMopBucket, lastHomeMopBucket, homeBucketAway, homeBucketCarry, dropAwayBucket } from "./mop-bucket.js"; // (bedtime branch, 2026-11-26: Mops's mop bucket)
 import { adultPxFor, doorAdultPx } from "./room-sizes.js";
 import { showRoomScaleTable } from "./room-scale.js";
 import { mopsBeardLook } from "./mops-beard.js";
@@ -149,6 +149,7 @@ export function createBridge() {
       if (!e || typeof e !== "object") throw new Error("handOver needs the engine functions");
       engine = Object.freeze({
         ...e,
+        roomSolids: e.roomSolids ? () => dropAwayBucket(e.roomSolids()) : undefined, // (no wall where Mops took the bucket from)
         set(field, value) {
           if (!BEAT_WRITES.includes(field)) throw new Error(`a beat may not write ${field} (bridge.js BEAT_WRITES)`);
           written.add(field);
@@ -450,6 +451,7 @@ export function createBridge() {
     },
     /** True while Mops has the home bucket at work: it is not in the room (no tap, no wall, no avoid box). */
     homeBucketAway,
+    homeBucketCarry,
     /** Tests: where the home bucket was last drawn. */
     homeBucketDrawn: lastHomeMopBucket,
     /** The full-screen cutaway (tests read what its last frame drew). See cutaway.js. */

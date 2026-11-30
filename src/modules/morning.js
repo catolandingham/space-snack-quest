@@ -24,8 +24,7 @@ import { line } from "./morning-lines.js";
 import { dropSteps } from "./skip.js";
 import { autoLine } from "./auto-line.js";
 import { cutawaySteps, drawCutaway, soundsBetween } from "./cutaway.js";
-import { newButt, buttStart, tickButt } from "./bucket-butt.js";
-import { setHomeBucketCarry, setHomeBucketAway } from "./mop-bucket.js";
+import { newButt, buttStart, tickButt, syncHomeBucket, squatchInButtPath, BUTT_CLEAR_Y } from "./bucket-butt.js";
 import { createHomeAlone, HOME_THINGS } from "./home-alone.js";
 import { MORNING_SOUND } from "./morning-sound.js";
 import { createMopLoop, drawWet } from "./mop-loop.js";
@@ -248,11 +247,7 @@ export function createMorning(bridge) {
     step("butt", { butt: newButt() });
   }
   // The bucket is out of the room, Mops goes out after it.
-  let tookBucket = false; // (this file took it: only this file puts it back; Day 2's morning, home-morning.js, takes it its own way)
   function buttDone() {
-    tookBucket = true;
-    setHomeBucketCarry(0);
-    setHomeBucketAway(true);
     E().moWalking(true);
     step("leave");
   }
@@ -337,9 +332,6 @@ export function createMorning(bridge) {
   return {
     /** A new Chapter 1. With { restart: true } (the ↺ hold before the song): the morning again, without the cards. */
     start(opts) {
-      tookBucket = false;
-      setHomeBucketAway(false);
-      setHomeBucketCarry(0);
       const e = E(),
         cards = !(opts && opts.restart);
       e.resetChapter();
@@ -399,8 +391,9 @@ export function createMorning(bridge) {
       bridge.frame(dt || 0); // (the SKIP clock, and the lines that move on by themselves: bridge.js)
       const m = live(),
         e = E();
+      syncHomeBucket(e); // (where the bucket is follows the game state each frame: a chapter reset or ↺ puts it back, bucket-butt.js)
       // Left the morning some other way (another chapter, a debug jump): the recording fades out.
-      if (!m) return void (bridge.homeMusic.stop("morning"), sound.snore(false), tookBucket && ((tookBucket = false), setHomeBucketAway(false), setHomeBucketCarry(0))); // (he is back: the bucket is where it was)
+      if (!m) return void (bridge.homeMusic.stop("morning"), sound.snore(false));
       m.t = (m.t || 0) + (dt || 0);
       sound.snore(snoring(m));
       stepSounds(m, dt || 0);
@@ -510,12 +503,18 @@ export function createMorning(bridge) {
             mp = e.pos("mops");
           e.face("mops", 1);
           const to = buttStart();
+          // Squatch in the bucket's way steps up out of it first (the bucket and Mops wait): the way is clear before the butt starts.
+          if (b.phase === "to" && (b.clearing || squatchInButtPath(e.pos("sq")))) {
+            e.moWalking(false);
+            b.clearing = !e.step("sq", e.pos("sq").x, BUTT_CLEAR_Y, PACE.leave, dt || 0);
+            break;
+          }
           let arrived = b.phase !== "to";
           if (b.phase === "to") arrived = e.step("mops", to.x, to.y, PACE.leave, dt || 0);
           else e.place("mops", b.mopsX, to.y);
           tickButt(b, dt || 0, arrived);
           e.moWalking(!!b.walking);
-          setHomeBucketCarry(b.dx);
+          syncHomeBucket(e); // (the bucket moves with this frame's butt)
           b.done && buttDone();
           break;
         }

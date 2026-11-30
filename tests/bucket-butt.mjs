@@ -103,4 +103,61 @@ g.check("after he is gone the bucket is away: three taps where it was play no bu
   g.check("after he is gone Squatch walks straight through where the bucket stood (no invisible wall at x 536 to 596)", r.ended > 600 && r.through, { ended: r.ended, through: r.through });
   g.check("no page errors (bucket gone)", errors.length === 0, errors.slice(0, 3));
 }
+// PR #123 review: the bucket's state follows the game state, so the chapter reset and ↺ put it back (CLAUDE.md: a beat's state is
+// cleared by ↺ and ch1ResetState), and it is back when Day 2's morning is over. Back means: in its spot, its wall in the room's
+// solids, and three taps on it start the egg. And the way is clear for it: Squatch standing in its path steps out of it first.
+{
+  const { page, errors } = await g.open("?ch=1", { width: 390, height: 844, isMobile: true, hasTouch: true });
+  await page.evaluate(() => window.__ss.lockedReady);
+  const r = await page.evaluate(() => {
+    const ss = window.__ss, n = ss.op, beat = window.SSQ.beat("ch1-morning"), e = window.SSQ.engine();
+    const wall = () => e.roomSolids().some((b) => b.x0 === 536 && b.x1 === 596 && b.y0 === 500 && b.y1 === 571);
+    const toMorning = () => { for (let i = 0; i < 600 && !(n.ch1Morning && n.room === "closet" && n.scene && n.scene[0] === "Q"); i++) ((n.cur && ((n.bt = 1), ss.opTap())), ss.tick(0.1)); n.q = []; n.cur = null; n.ctrl = false; };
+    const mid = (sq) => { n.ch1Morning = { step: "butt", t: 0, butt: { phase: "to", n: 0, t: 0, dx: 0, from: 0, drop: 0, mopsX: 485, done: false } }; n.moPose = "stand"; n.sqPose = "stand"; n.mo.x = 690; n.mo.y = 560; n.sq.x = sq.x; n.sq.y = sq.y; };
+    const spotNow = () => { ss.drawFrame(); return window.SSQ.homeBucketDrawn(); };
+    const egg = () => { n.cur = null; n.q = []; n.ctrl = true; n.sqPose = "stand"; n.sq.x = 300; n.sq.y = 330; let on = false; for (let k = 0; k < 3; k++) { ss.tapAt(559, 540, true); ss.tick(0.05); on = on || !!(window.SSQ.eggRunning && window.SSQ.eggRunning()) || !!(n.cur && n.cur.k === "cutaway"); } return on; };
+    const out = {};
+    toMorning();
+    ss.drawFrame();
+    const home = window.SSQ.homeBucketDrawn();
+    // carried part-way
+    const carryTo = () => { for (let i = 0; i < 400 && !(n.ch1Morning && n.ch1Morning.butt && n.ch1Morning.butt.dx > 120); i++) (beat.tick(0.05), ss.tick(0.05), ss.drawFrame()); return n.ch1Morning && n.ch1Morning.butt && n.ch1Morning.butt.dx; };
+    mid({ x: 300, y: 330 }); out.carried1 = carryTo(); out.movedCarry = window.SSQ.homeBucketCarry();
+    // 1. the chapter reset, mid-carry
+    e.resetChapter(); n.scene = "Q1"; n.room = "closet";
+    for (let i = 0; i < 4; i++) (beat.tick(0.05), ss.tick(0.05)); const a = spotNow();
+    out.reset = { box: a, same: a && home && a.x0 === home.x0 && a.x1 === home.x1, away: window.SSQ.homeBucketAway(), carry: window.SSQ.homeBucketCarry(), wall: wall(), egg: egg() };
+    // 2. ↺, mid-carry
+    toMorning(); mid({ x: 300, y: 330 }); out.carried2 = carryTo();
+    ss.sectionReset();
+    for (let i = 0; i < 6; i++) (beat.tick(0.05), ss.tick(0.05)); const b2 = spotNow();
+    out.restart = { step: n.ch1Morning && n.ch1Morning.step, box: b2, same: b2 && home && b2.x0 === home.x0 && b2.x1 === home.x1, away: window.SSQ.homeBucketAway(), carry: window.SSQ.homeBucketCarry(), wall: wall(), egg: egg() };
+    // 3. Day 2's morning ends: the bucket Mops took is back
+    n.ch1Morning = null; n.ch1Day2 = true; n.ch1HomeMorning = { step: "wake", t: 0, phase: "", out: "gone" };
+    beat.tick(0.05); out.day2Away = window.SSQ.homeBucketAway(); out.day2Wall = wall();
+    n.ch1HomeMorning.step = "done"; beat.tick(0.05); const c = spotNow();
+    out.day2Back = { away: window.SSQ.homeBucketAway(), same: c && home && c.x0 === home.x0 && c.x1 === home.x1, carry: window.SSQ.homeBucketCarry(), wall: wall() };
+    n.ch1Day2 = false; n.ch1HomeMorning = null;
+    // 4. Squatch stands in the bucket's path while Mops starts to butt it
+    toMorning(); mid({ x: 700, y: 540 });
+    const trail = []; let start = null;
+    for (let i = 0; i < 400; i++) {
+      beat.tick(0.05); ss.tick(0.05); ss.drawFrame();
+      const b = n.ch1Morning && n.ch1Morning.butt;
+      if (!b) break;
+      trail.push({ ph: b.phase, dx: b.dx, sqx: n.sq.x, sqy: n.sq.y, mox: n.mo.x, moy: n.mo.y });
+      start = start || (b.dx > 0 ? { sqy: n.sq.y } : null);
+      if (b.done) break;
+    }
+    const rolling = trail.filter((f) => f.dx > 0);
+    out.path = { startSqY: start && start.sqy, n: rolling.length, endX: n.sq.x, minGap: Math.min(...rolling.map((f) => (f.sqy > 500 ? Math.abs(f.sqx - (559 + f.dx)) : 999))), moveX: Math.max(...trail.map((f) => Math.abs(f.sqx - 700))), moDrift: Math.max(...trail.filter((f) => f.ph !== "to").map((f) => Math.abs(f.moy - 566))) };
+    return out;
+  });
+  g.check("the bucket was carried part-way before each reset (setup)", r.carried1 > 120 && r.carried2 > 120 && r.movedCarry > 120, { c1: r.carried1, c2: r.carried2, carry: r.movedCarry });
+  g.check("after the chapter reset mid-carry the bucket is back in its spot, with its wall, and three taps start the egg", r.reset.same && r.reset.carry === 0 && !r.reset.away && r.reset.wall && r.reset.egg, r.reset);
+  g.check("after ↺ mid-carry the bucket is back in its spot, with its wall, and three taps start the egg", r.restart.same && r.restart.carry === 0 && !r.restart.away && r.restart.wall && r.restart.egg, r.restart);
+  g.check("on Day 2, while Mops is out the bucket is away and has no wall; once the morning is over it is back in its spot with its wall", r.day2Away === true && r.day2Wall === false && r.day2Back.same && r.day2Back.carry === 0 && !r.day2Back.away && r.day2Back.wall, { away: r.day2Away, wall: r.day2Wall, back: r.day2Back });
+  g.check("Squatch standing in the bucket's path steps up out of it before the first butt (the way is clear), sideways he never moves, and the bucket never rolls through him", r.path.n > 20 && r.path.startSqY <= 470 && r.path.moveX < 3 && r.path.minGap > 50 && r.path.moDrift < 6, r.path);
+  g.check("no page errors (state checks)", errors.length === 0, errors.slice(0, 3));
+}
 await g.finish("bucket-butt");

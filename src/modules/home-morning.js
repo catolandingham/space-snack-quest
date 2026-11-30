@@ -53,7 +53,6 @@ import { MOPS_ASLEEP, MOPS_SLEEP, drawMopsTurned } from "./mops-asleep-art.js";
 import { drawTallCloset } from "./tall-closet.js";
 import { HOME_THINGS } from "./home-alone.js";
 import { newButt, buttStart, tickButt, BUTT } from "./bucket-butt.js";
-import { setHomeBucketCarry, setHomeBucketAway } from "./mop-bucket.js";
 import { setMopsHeadDrop } from "./mops-beard.js";
 import { CAKE_CHART, drawCakeChart } from "./cake-chart.js";
 import { openFullScreen } from "./fullscreen.js";
@@ -325,10 +324,7 @@ export function createHomeMorning(bridge) {
       tickButt(b, dt || 0, true);
       if (b.phase !== "to") e.place("mops", b.mopsX, BUTT.y);
       walking = !!b.walking;
-      setHomeBucketCarry(b.dx);
       if (b.done) {
-        setHomeBucketCarry(0);
-        setHomeBucketAway(true);
         h.out = "after";
         h.leg = 0;
         setMopsHeadDrop(null);
@@ -338,7 +334,7 @@ export function createHomeMorning(bridge) {
       e.set("moPose", "hidden");
       e.place("mops", -400, p.y);
       sound.morning("door");
-      h.out = "";
+      h.out = "gone"; // (the bucket stays out of the room: bucket-butt.js syncHomeBucket)
       go("wake");
       return true;
     }
@@ -672,9 +668,6 @@ export function createHomeMorning(bridge) {
     tick(dt) {
       const h = live(),
         e = E();
-      // (the bucket Mops took to work is back once the morning is over: Day 2 goes on from the home, bucket-butt.js)
-      const hm = e.get("ch1HomeMorning");
-      hm && (hm.step === "done" || hm.step === "night") && (setHomeBucketAway(false), setHomeBucketCarry(0));
       // (the chart's close-up ends with its step: a ↺ or a chapter reset)
       chartView && !(h && h.step === "chart") && ((chartView.close(), (chartView = null)));
       if (!h || e.room() !== "closet") return;

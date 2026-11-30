@@ -67,9 +67,7 @@ export const BAY_SPOTS = Object.freeze({
   workerWay: Object.freeze([Object.freeze({ x: 330, y: 436 }), Object.freeze({ x: 330, y: 608 })]),
   // the robots wait in a row right of the ramp's foot
     robots: Object.freeze([Object.freeze({ x: 520, y: 472 }), Object.freeze({ x: 580, y: 472 }), Object.freeze({ x: 640, y: 472 })]),
-  // the new crates come down to here (in front of the mail room); the little tagged box is left at the ramp's foot; last
-  // week's empty crate waits right of the scanner until it goes up the ramp
-  crates: Object.freeze({ x: 180, y: 592 }),
+  // the little tagged box is left at the ramp's foot; last week's empty crate waits right of the scanner until it goes up the ramp
   box: Object.freeze({ x: 448, y: 430 }),
   emptyCrate: Object.freeze({ x: 620, y: 430 }),
   // beat 32: Robot 1 holds the form up to Isfred
@@ -172,8 +170,6 @@ export const BAY_PACE = Object.freeze({
   sign: 1.0,
   code: 1.6,
   grow: 0.4,
-  broomLook: 0.7, // (fix 31) the broom's close-up holds on it bristles-up before Bob's line
-  broomFlip: 1.0, // and after the flip, before it closes
   bite: 0.5,
   spit: 0.6,
   look: 0.6,

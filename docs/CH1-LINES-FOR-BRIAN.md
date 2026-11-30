@@ -4,31 +4,31 @@
 | Lines | Heading |
 | --- | --- |
 | 33–39 | # Chapter 1 lines for Brian |
-| 40–147 | ## Loading bay (beats 28 to 36, and 36b), 2026-11-26 rebuild (branch feat/ch1-loading-bay, not merged) |
-| 148–200 | ## Round 7: night one, the Mop-Off, the plan, the vent desk and the office (2026-11-27, branch feat/ch1-r7-bay, not merged) |
-| 201–210 | ## Home morning (beats 22 to 24), 2026-11-26 round D (branch feat/ch1-day2-morning, not merged) |
-| 211–223 | ## Bedtime story (beat 21), 2026-11-26 (branch feat/ch1-bedtime-story, not merged) |
-| 224–240 | ## Lunch sneak and Ganitor, 2026-11-26 (branch feat/ch1-lunch-sneak, not merged) |
-| 241–256 | ## Calendar revision, Nov 16 (PR 58, not live) |
-| 257–264 | ## Earlier chapter lines |
-| 265–279 | ## Goal chips |
-| 280–363 | ## What people say |
-| 364–375 | ## The snack's name (2026-11-26, question 86) |
-| 376–389 | ## Words painted on things |
-| 390–413 | ## Buttons |
-| 414–500 | ## Day 2 onward (beats 22–61), pending |
-| 501–508 | ## Ball hiding |
-| 509–516 | ## Off-screen lines, for Brian (playtest 12) |
-| 517–526 | ## Homework desk, approved Nov 16 |
-| 527–565 | ## Questions still open |
-| 566–603 | ## After the party: the cleanup and truth or fib (story pass 28-52, E2), pending |
-| 604–623 | ## Bedtime additions and the chart over his bed (story pass 28-52, E4), pending |
-| 624–649 | ## Day 1 stand-ins, pending |
-| 650–662 | ## Round 9, fixes 42 and 45 (Brian 2026-11-28, Snack Quest Chat), all approved |
-| 663–692 | ## Round 9, Group B: pickup day and the vent room (Brian 2026-11-28, Snack Quest Chat) |
-| 693–726 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
-| 727–759 | ## Round 9 line review: the changes you approved (Brian 2026-11-28, Snack Quest Chat: "All as suggested") |
-| 760–779 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
+| 40–148 | ## Loading bay (beats 28 to 36, and 36b), 2026-11-26 rebuild (branch feat/ch1-loading-bay, not merged) |
+| 149–201 | ## Round 7: night one, the Mop-Off, the plan, the vent desk and the office (2026-11-27, branch feat/ch1-r7-bay, not merged) |
+| 202–211 | ## Home morning (beats 22 to 24), 2026-11-26 round D (branch feat/ch1-day2-morning, not merged) |
+| 212–224 | ## Bedtime story (beat 21), 2026-11-26 (branch feat/ch1-bedtime-story, not merged) |
+| 225–241 | ## Lunch sneak and Ganitor, 2026-11-26 (branch feat/ch1-lunch-sneak, not merged) |
+| 242–257 | ## Calendar revision, Nov 16 (PR 58, not live) |
+| 258–265 | ## Earlier chapter lines |
+| 266–280 | ## Goal chips |
+| 281–364 | ## What people say |
+| 365–376 | ## The snack's name (2026-11-26, question 86) |
+| 377–390 | ## Words painted on things |
+| 391–414 | ## Buttons |
+| 415–501 | ## Day 2 onward (beats 22–61), pending |
+| 502–509 | ## Ball hiding |
+| 510–517 | ## Off-screen lines, for Brian (playtest 12) |
+| 518–527 | ## Homework desk, approved Nov 16 |
+| 528–566 | ## Questions still open |
+| 567–604 | ## After the party: the cleanup and truth or fib (story pass 28-52, E2), pending |
+| 605–624 | ## Bedtime additions and the chart over his bed (story pass 28-52, E4), pending |
+| 625–650 | ## Day 1 stand-ins, pending |
+| 651–663 | ## Round 9, fixes 42 and 45 (Brian 2026-11-28, Snack Quest Chat), all approved |
+| 664–693 | ## Round 9, Group B: pickup day and the vent room (Brian 2026-11-28, Snack Quest Chat) |
+| 694–727 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
+| 728–760 | ## Round 9 line review: the changes you approved (Brian 2026-11-28, Snack Quest Chat: "All as suggested") |
+| 761–780 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
 <!-- /section-index -->
 # Chapter 1 lines for Brian
 
@@ -81,6 +81,7 @@ Every word is in `src/modules/loading-bay-lines.js`, word for word from the stor
 | Isfred | You know how much we love you here. | Beat 31 (CHANGED) | Pending |
 | Isfred | Even our visitors love you. | Beat 31 (CHANGED) | Pending |
 | A tourist | The legendary beard! | Beat 31; approved: Brian 2026-11-29, his words (a tourist runs up to Mops from the ship and snaps a photo; a few tourists get on and off the ship during the talk) | Approved |
+| Speaker names | Dot. Bob. Lou. Fan. (the name tags over the bay's bubbles; the tourist who says "The legendary beard!" is tagged "Fan") | Beat 31; approved: Brian 2026-11-29, "Tourist is fine", then changed: "Actually, fan is better" | Approved |
 | Isfred | They fly in from all over just to see that beard! | Beat 31 (round 9 fix 79 b: a tourist behind him snaps the beard) | Approved |
 | Mops | Weeee-eenn-nnttt! | Beat 31 (NEW) | Pending |
 | Goal words | Squatch: peek at the form | Beat 32 (goal words, NEW) | Pending |

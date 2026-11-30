@@ -3,7 +3,7 @@
  * different drawings and sayings to mix things up?"; DECISIONS, round 9 group C): the holding pen "Nice try, fuzzy.",
  * the mugshot "Smile for the camera!", the lost-and-found "Lost and found. Again.", in that order, then again. Sayings
  * approved by the coordinator under Brian's delegation ("No need for me to approve if you review carefully."). The three
- * drawings are new, PENDING his yes.
+ * drawings are approved by Brian.
  *
  * The older program draws the card (src/game/60-frame-draw.js, "jail"): the dark page, the cell, the bars, LOCKUP, the
  * cause and "Holding pen. This part starts over."; for a catch with no picture of its own it asks for this one,

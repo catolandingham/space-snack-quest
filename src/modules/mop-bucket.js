@@ -133,12 +133,22 @@ export function setHomeBucketAway(v) {
 export function homeBucketAway() {
   return away;
 }
+/** The bucket's solid box in the home room (00-core.js): a wall for walkers while the bucket stands there. */
+const HOME_BUCKET_SOLID = Object.freeze({ x0: 536, x1: 596, y0: 500, y1: 571 });
+/** The room's solids without the bucket's wall while Mops has the bucket at work (a walker passes straight through its spot). */
+export function dropAwayBucket(list) {
+  return away && Array.isArray(list) ? list.filter((b) => !(b && b.x0 === HOME_BUCKET_SOLID.x0 && b.x1 === HOME_BUCKET_SOLID.x1 && b.y0 === HOME_BUCKET_SOLID.y0 && b.y1 === HOME_BUCKET_SOLID.y1)) : list;
+}
 let lastHome = null;
 // The bucket's wobble (egg-bucket.js, an Easter egg: a tap on it): how far it is shifted and tipped about its feet. None by default.
 let wiggle = { dx: 0, rot: 0 };
 // How far Mops has butted it along the floor (bucket-butt.js): its own offset, so the egg's wobble (which resets the wiggle
 // every frame) never puts a second bucket back at the old spot while the first rolls.
 let carry = 0;
+/** Tests: how far the home bucket is rolled from its place now (0: in its place). */
+export function homeBucketCarry() {
+  return carry;
+}
 /** Sets how far the home bucket has been rolled along the floor (game pixels). */
 export function setHomeBucketCarry(dx) {
   carry = dx || 0;

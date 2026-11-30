@@ -4,7 +4,7 @@
  * "I like the boomerangs."): two toy boomerangs standing up on his head like goat horns, curving back the way Mops's
  * do, and Mops's own beard (pickup-people-art.js drawMopsBeardShape) under his chin. Never a new Squatch: the engine
  * draws him with `horns` and `goatBeard` left out, and these are drawn on top in his own units (feet at (x, y), head
- * at -32, chin at -24: the engine's m5 numbers). Pending Brian's yes for the drawing.
+ * at -32, chin at -24: the engine's m5 numbers). Approved by Brian.
  */
 import { drawMopsBeardShape, WORN_BEARD } from "./pickup-people-art.js";
 import { ballHidesWear, noteWorn } from "./ball-wear.js";
@@ -60,9 +60,9 @@ export function drawBoomerangHorns(ctx) {
 }
 
 /** Last prop drawn, for tests: { boomerangs, beard }. */
-const drawn = { boomerangs: 0, beard: 0 };
+const propsDrawn = { boomerangs: 0, beard: 0 };
 export function disguiseDrawn() {
-  return { ...drawn };
+  return { ...propsDrawn };
 }
 
 /**
@@ -93,7 +93,7 @@ export function drawDisguisedSquatch(engine, ctx, x, y, k, o = {}) {
  */
 export function drawDisguiseProps(ctx, o) {
   ctx.save();
-  if (o.goatBeard) (drawMopsBeardShape(ctx, WORN_BEARD_AT.x, WORN_BEARD_AT.y, WORN_BEARD.sx, WORN_BEARD.sy, 0, 2), drawn.beard++);
-  if (o.horns) (drawBoomerangHorns(ctx), drawn.boomerangs++);
+  if (o.goatBeard) (drawMopsBeardShape(ctx, WORN_BEARD_AT.x, WORN_BEARD_AT.y, WORN_BEARD.sx, WORN_BEARD.sy, 0, 2), propsDrawn.beard++);
+  if (o.horns) (drawBoomerangHorns(ctx), propsDrawn.boomerangs++);
   ctx.restore();
 }
