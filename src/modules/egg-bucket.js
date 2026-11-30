@@ -18,7 +18,7 @@
  */
 import { eggFree, eggOn, eggYields, startEgg, settleEgg, eggDoubleTap, EGG_DOUBLE_TAP } from "./egg-run.js";
 import { markEggFound } from "./egg-found.js";
-import { HOME_BUCKET, setHomeBucketWiggle } from "./mop-bucket.js";
+import { HOME_BUCKET, setHomeBucketWiggle, homeBucketAway, homeBucketCarry } from "./mop-bucket.js";
 import { cutawaySteps } from "./cutaway.js";
 
 /**
@@ -65,7 +65,8 @@ export function createEggBucket(bridge) {
   const egg = {
     id: "bucket",
     tapAt(e, x, y) {
-      if (!homeScene(e) || !eggOn(BUCKET_TAP, x, y, 0) || eggYields(e, x, y) || !eggFree(e) || e.get("sqPose") !== "stand" || (run && !run.ended)) return false;
+      // (the secret is only there while the bucket stands in its spot: not while Mops butts it along, not while it is at work, bucket-butt.js)
+      if (homeBucketAway() || homeBucketCarry() || !homeScene(e) || !eggOn(BUCKET_TAP, x, y, 0) || eggYields(e, x, y) || !eggFree(e) || e.get("sqPose") !== "stand" || (run && !run.ended)) return false;
       // one tap: the small wobble as a hint. A double tap (the rule, egg-run.js): the flashback.
       const now = e.time();
       taps = taps.filter((t) => now - t <= EGG_DOUBLE_TAP);

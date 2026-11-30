@@ -4,9 +4,11 @@
  * It all comes back when he stands. A picture of him standing (the dress-up, a photo, a tape, a
  * reflection) passes picture:true and still shows what he wears.
  * The older program calls drawBallWear from its Squatch drawing (60-frame-draw.js). Party clothes
- * call ballHidesWear from drawOutfit (party-art.js).
+ * call ballHidesWear from drawOutfit (party-art.js), and the goat disguise drawn over him by a module
+ * (the boomerangs and Mops's beard, disguise-art.js drawDisguisedSquatch) asks it too.
  */
 import { drawSquatchJacket } from "./squatch-jacket.js";
+import { drawDisguiseProps } from "./disguise-art.js";
 
 const INK = "#1e2430";
 const log = [];
@@ -61,8 +63,8 @@ function dot(ctx, x, y, r, fill) {
 }
 
 /**
- * The pieces the older program draws on Squatch (jacket, horns, goat beard, Hawaiian shirt, hat, shades),
- * in his own units, on a canvas already moved to his feet. `pose` is sqPose. Nothing is drawn when he is
+ * The pieces the older program draws on Squatch (the spare jacket, the two toy boomerangs worn as horns, Mops's
+ * beard, Hawaiian shirt, hat, shades), in his own units, on a canvas already moved to his feet. `pose` is sqPose. Nothing is drawn when he is
  * a ball, unless `s.picture` (a tape or a reflection of him standing).
  */
 export function drawBallWear(ctx, pose, s, q, T, R, shoulderY, headY, handX, handY) {
@@ -72,24 +74,8 @@ export function drawBallWear(ctx, pose, s, q, T, R, shoulderY, headY, handX, han
   if (hidden) return false;
   const P = headY;
   if (s.jacket) drawSquatchJacket(ctx, q, T, R, shoulderY, handX, handY);
-  if (s.horns) {
-    ctx.strokeStyle = "#c9ad84";
-    ctx.lineWidth = 2.8;
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(-q.head * 0.28, P - q.head * 0.55);
-    ctx.quadraticCurveTo(-q.head * 0.95, P - q.head * 1.35, -q.head * 0.15, P - q.head * 1.05);
-    ctx.moveTo(q.head * 0.28, P - q.head * 0.55);
-    ctx.quadraticCurveTo(q.head * 0.95, P - q.head * 1.35, q.head * 0.15, P - q.head * 1.05);
-    ctx.stroke();
-  }
-  if (s.goatBeard) {
-    ctx.beginPath();
-    ctx.moveTo(-2, P + q.head * 0.55);
-    ctx.quadraticCurveTo(-7, P + q.head * 1.15, 0, P + q.head * 1.35);
-    ctx.quadraticCurveTo(7, P + q.head * 1.15, 2, P + q.head * 0.55);
-    paint(ctx, "#f7f4ee", 1.2);
-  }
+  // the goat disguise's two props: the two toy boomerangs worn as horns, and Mops's own beard (disguise-art.js)
+  if (s.horns || s.goatBeard) drawDisguiseProps(ctx, { horns: s.horns, goatBeard: s.goatBeard });
   if (s.hawaiian) {
     roundRect(ctx, -q.bodyW * 0.95, -T - R * 0.35, q.bodyW * 1.9, R * 0.85, 5);
     paint(ctx, "#ff8a3d", 1.4);

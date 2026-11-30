@@ -33,12 +33,13 @@ import { SPEAKER } from "./morning.js";
 import { placeLabel, THING_WORDS } from "./cap-place.js";
 import { quietLine } from "./party-lines.js";
 import { quietBedtimeLine } from "./bedtime-story-lines.js";
-import { drawHomeMopBucket, lastHomeMopBucket } from "./mop-bucket.js"; // (bedtime branch, 2026-11-26: Mops's mop bucket)
+import { drawHomeMopBucket, lastHomeMopBucket, homeBucketAway, homeBucketCarry, dropAwayBucket } from "./mop-bucket.js"; // (bedtime branch, 2026-11-26: Mops's mop bucket)
 import { adultPxFor, doorAdultPx } from "./room-sizes.js";
 import { showRoomScaleTable } from "./room-scale.js";
 import { mopsBeardLook } from "./mops-beard.js";
 import { mopsBeardOver, syncMopsFace, mopsFaceSnipped } from "./mops-face.js";
 import { drawSquatchJacket } from "./squatch-jacket.js";
+import { drawDisguisedSquatch } from "./disguise-art.js";
 import { buttonFont } from "./button-text.js";
 import { ballTaughtJump, ballTaughtReset, flagBallSpot } from "./ball-taught.js";
 import { drawBallWear, ballHidesWear, takeBallWearLog } from "./ball-wear.js";
@@ -157,6 +158,7 @@ export function createBridge() {
       e = hookScoreboard(hookEggFound(e));
       engine = Object.freeze({
         ...e,
+        roomSolids: e.roomSolids ? () => dropAwayBucket(e.roomSolids()) : undefined, // (no wall where Mops took the bucket from)
         set(field, value) {
           if (!BEAT_WRITES.includes(field)) throw new Error(`a beat may not write ${field} (bridge.js BEAT_WRITES)`);
           written.add(field);
@@ -289,6 +291,10 @@ export function createBridge() {
     /** The spare jacket on Squatch, drawn as a jacket (round 9, fix 78 (c); squatch-jacket.js). */
     squatchJacket(ctx, q, T, R, shoulderY, handX, handY) {
       return drawSquatchJacket(ctx, q, T, R, shoulderY, handX, handY);
+    },
+    /** Squatch in the goat disguise, the boomerangs on his head and Mops's beard on his chin (disguise-art.js). */
+    drawDisguisedSquatch(ctx, x, y, k, opts) {
+      return drawDisguisedSquatch(engine, ctx, x, y, k, opts);
     },
     /** The big action button's font size for a long label: the longest word fits, 14 to 16 px (button-text.js). */
     buttonFont,
@@ -515,6 +521,9 @@ export function createBridge() {
     drawHomeBucket(ctx, front) {
       return drawHomeMopBucket(ctx, front, !!engine && isNightNow(engine.get));
     },
+    /** True while Mops has the home bucket at work: it is not in the room (no tap, no wall, no avoid box). */
+    homeBucketAway,
+    homeBucketCarry,
     /** Tests: where the home bucket was last drawn. */
     homeBucketDrawn: lastHomeMopBucket,
     /** The full-screen cutaway (tests read what its last frame drew). See cutaway.js. */

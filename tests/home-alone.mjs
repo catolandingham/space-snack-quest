@@ -321,7 +321,7 @@ const box = await page.evaluate(async (approvedUrl) => {
       im.onerror = no;
       im.src = src;
     });
-  const [approved, plain] = await Promise.all([load(approvedUrl), load("docs/locked-rooms/home-room-empty-open-v6.png")]);
+  const [approved, plain] = await Promise.all([load(approvedUrl), load("docs/locked-rooms/home-room-empty-open-v7.png")]);
   // The box's area in game positions (x 114.75 to 153.75, y 310 to 338), with a little room round it.
   const x0 = Math.round(108 * k),
     y0 = Math.round(304 * k),

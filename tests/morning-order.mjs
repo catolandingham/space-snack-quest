@@ -15,24 +15,9 @@
  *   follows the walk-out the last goodbye tap started.
  * - Brian 30a (2026-11-24): a cutaway picture with no words and nothing to tap (the dunk, the homework desk)
  *   plays by itself and moves on within 4 seconds (2 at least), a tap does not skip it, and the big button is
- *   dimmed meanwhile (no NEXT). The wringing picture (a beard to tap) and the homework sheet (words) wait.
- * - Brian 31a: in the wringing picture the beard glows; a tap on it makes it squirt, the water is drawn flying
- *   and landing; then Mops says "Hey, stop that!" over the close-up (bubble beside his head, not on his face),
- *   once; the close-up comes back and waits for NEXT; another tap squirts again with no second line.
- * - While each waits, the action button reads NEXT and no "tap ▸" cue is drawn (Brian 18a: "just next").
- * - Squatch is asleep at the start and sitting up after the speaker's first line; Mops mops (head down) until
- *   he says good morning, then faces Squatch for every line; Mops is never in the rocking "sway" pose.
- * - The speaker's bubbles sit to the left of the speaker with the sound lines drawn; music notes come from the
- *   speaker once the song starts (sound off, the default, too).
- * - The cutaway covers the whole picture and its Mops is bigger than its bucket; he is on model (thin outlines,
- *   white legs, pink nose; mops-approved-nov8.png).
- * - Squatch gets out of bed smoothly (no hop, no jump between frames) and the joystick does not move him
- *   while he is asleep or sitting.
- * - SING ALONG is not offered while Mops's song line is up; then the chip reads "Squatch: sing along with Mops"
- *   and the song ending moves nothing on (no timer).
- * - Mops and Squatch never stand inside each other; Mops walks out at an even pace and the chip is hidden
- *   while he walks.
- *   node tests/morning-order.mjs
+ *   dimmed meanwhile (no NEXT). The wringing picture plays by itself too (Brian 2026-11-29); the homework sheet (words) waits.
+ * - Brian 2026-11-29: "Let's just drop it entirely, especially since it risks messing with the song": the beard is not a thing to tap
+ *   (no glow or yellow, no squirt, no "Hey, stop that!"); both beard pictures play by themselves, the wringing one 5.6 s.
  */
 import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -146,7 +131,7 @@ const playsAlone = (page) =>
   });
 
 // Draws the cutaway picture up now and reads it: what cutaway.js says it drew, the longest dark run across Mops's
-// legs, his nose colour, and (Brian 31a) whether a yellow glow is drawn just left of the beard.
+// legs, his nose colour, and whether any yellow is drawn on or round the beard (none: Brian 2026-11-29).
 const cutShot = (page) =>
   page.evaluate(() => {
     window.__ss.drawFrame();
@@ -166,16 +151,15 @@ const cutShot = (page) =>
       run = r < 80 && g < 80 && b < 90 ? run + 1 / k : 0;
       longest = Math.max(longest, run);
     }
-    // The beard lit pale yellow (not white, not the bucket's deep yellow), above the bucket's rim.
-    const beard = window.SSQ.beat("ch1-morning").debug().beard;
+    // Any yellow on or round the beard (Brian 2026-11-29: no glow, no pale-yellow tint, no twinkle stars), above the bucket's rim.
     let yellow = 0;
-    for (let y = beard.y0; y < 450; y += 4)
-      for (let x = beard.x0; x < beard.x1; x += 2) {
+    for (let y = 150; y < 450; y += 2)
+      for (let x = 400; x < 800; x += 2) {
         const [r, g, b] = rgb(x, y);
-        r > 235 && g > 215 && b > 120 && b < 215 && yellow++;
+        r > 235 && g > 195 && b > 40 && b < 215 && r - b > 40 && yellow++;
       }
     const n = last.mops.nose;
-    return { ...last, legInk: longest, noseRgb: rgb(n.x, n.y), beard, yellow };
+    return { ...last, legInk: longest, noseRgb: rgb(n.x, n.y), yellow };
   });
 
 // Plays from the title until the song step gives control back (or something goes wrong). Each waiting card,
@@ -190,15 +174,14 @@ async function playToSong(run, opts = {}) {
     if (s.k === "cutaway" && s.auto) {
       seen.push(s);
       opts.at && (await opts.at(s, run));
+      sleepy["cut" + s.panel] = await cutShot(run.page);
       alone.push({ id: s.id, panel: s.panel, btn: s.btn, dim: s.btnDim, ...(await playsAlone(run.page)) });
       s = await run.st();
       continue;
     }
     if (["card", "bub", "wait", "cutaway"].includes(s.k)) {
       seen.push(s);
-      // (Brian 2026-11-29, "A": the wringing picture squirts by itself after about 3 s and goes on after "Hey, stop that!": its own
-      // checks are below)
-      if (!(s.k === "cutaway" && s.id === "beard" && s.panel === 1) && !(await stillAfter6s(run.page))) bad.auto.push(s.text || s.k + ":" + s.id);
+      if (!(await stillAfter6s(run.page))) bad.auto.push(s.text || s.k + ":" + s.id);
       await sleep(150);
       const s2 = await run.st();
       if (!/NEXT$/.test(s2.btn)) bad.next.push([s.text || s.k, s2.btn]);
@@ -271,57 +254,6 @@ const A1 = await playToSong(A, {
       sleepy.sitAfter = { sq: t.sq, pose: t.pose, hop: t.hop };
     }
     if (s.k === "bub" && s.text === L["mops-morning"].text) sleepy.morning = { moPose: s.moPose, mo: s.mo, sq: s.sq };
-    if (s.k === "cutaway" && s.panel === 1 && !sleepy.stop) {
-      // Brian 31a: the glowing beard, tapped. First what the picture draws before the tap.
-      sleepy.cut1 = await cutShot(run.page);
-      const b = sleepy.cut1.beard;
-      await run.tapAt((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2);
-      // An impatient tap elsewhere and a NEXT while the water flies must not lose his line.
-      await run.tapAt(150, 150);
-      sleepy.impatient = await run.page.evaluate(() => (window.__ss.opTap(), window.__ss.op.cur && window.__ss.op.cur.k));
-      sleepy.stop = await run.page.evaluate(() => {
-        const ss = window.__ss,
-          n = ss.op,
-          frames = [];
-        for (let i = 0; i < 120 && !(n.cur && n.cur.k === "bub"); i++) {
-          ss.tick(1 / 60);
-          ss.drawFrame();
-          const l = window.SSQ.cutaway.last();
-          frames.push({ splat: !!l.splat, glow: l.glow });
-        }
-        ss.drawFrame();
-        const c = n.cur,
-          hud = [...document.querySelectorAll("#ss-hud > *, [data-hud]")].filter((x) => x.offsetParent && getComputedStyle(x).visibility !== "hidden").length;
-        return {
-          frames: frames.length,
-          landed: frames.some((f) => f.splat),
-          glowAfter: frames.length ? frames[frames.length - 1].glow : null,
-          k: c ? c.k : "",
-          who: c && c.b ? c.b.who : "",
-          text: c && c.b ? c.b.text : "",
-          over: !!(c && c.over && c.over.k === "cutaway" && c.over.panel === 1),
-          drawn: window.SSQ.cutaway.last(),
-          bubble: window.__ss.lastBubble,
-          squirt: window.SSQ.beat("ch1-morning").debug().squirt,
-        };
-      });
-      // Brian 2026-11-29, "A": "Hey, stop that!" stays up about 2 s and moves on by itself (no NEXT), and the scene goes on
-      // with it: the wringing picture does not come back to wait for NEXT.
-      await sleep(300);
-      sleepy.stopBtn = await run.st();
-      sleepy.stopAuto = await run.page.evaluate(() => {
-        const ss = window.__ss,
-          n = ss.op,
-          c = n.cur,
-          age0 = n.bt,
-          kinds = new Set();
-        let t = 0;
-        for (; t < 5 && n.cur === c; t += 0.05) ss.tick(0.05);
-        for (let i = 0; i < 6; i++) (ss.tick(0.05), kinds.add(n.cur ? n.cur.k + ":" + (n.cur.id || "") + ":" + (n.cur.panel ?? "") : ""));
-        return { age: Math.round((age0 + t) * 100) / 100, gone: n.cur !== c, kinds: [...kinds] };
-      });
-      return true; // (the scene has gone on by itself: nothing left to tap)
-    }
     if (s.k === "cutaway") sleepy["cut" + s.panel] = await cutShot(run.page);
     if (s.k === "bub" && s.text === L["speaker-song"].text) {
       // Brian 2026-11-29: this line comes right after "Party?". The tap on it starts the song and the stand-up (recorded frame
@@ -395,36 +327,14 @@ g.check("the morning comes in Brian's order, word for word from the lines file",
 g.check("Brian 2026-11-29: the song starts right after \"Party?\" (the Dog Zylan line), Squatch gets up, and then Mops mops", !!sleepy.standUp && sleepy.standUp.next === "mopping" && !!sleepy.mopping, sleepy.standUp);
 g.check("nothing with words or a tap target moves on by itself (six seconds after each such step, the same step is up)", A1.bad.auto.length === 0, A1.bad.auto);
 {
-  // Brian 30a: the dunk has no words and nothing to tap, so it plays by itself; the wringing picture (31a) waits.
+  // Brian 30a: the dunk has no words and nothing to tap, so it plays by itself; the wringing picture does too (Brian 2026-11-29).
   const d = A1.alone;
-  g.check("Brian 30a: the dunk picture (no words, nothing to tap) is the only morning picture that plays by itself", d.length === 1 && d[0].id === "beard" && d[0].panel === 0, d);
-  g.check("Brian 30a: it moves on by itself after 2 to 4 seconds, to the wringing picture", !!d[0] && d[0].gone && d[0].t >= 2 && d[0].t <= 4 && d[0].next === "cutaway:beard:1", d[0]);
-  g.check("Brian 30a: a tap does not skip it (it plays to its end)", !!d[0] && !d[0].skipped, d[0]);
-  g.check("Brian 30a: meanwhile the big button is dimmed and does not say NEXT", !!d[0] && !/NEXT/.test(d[0].btn) && d[0].dim < 0.6, d[0]);
-}
-{
-  // Brian 31a: the beard in the wringing picture glows, squirts when tapped, and Mops says "Hey, stop that!".
-  const c1 = sleepy.cut1,
-    st = sleepy.stop,
-    again = null;
-  g.check("Brian 31a: in the wringing picture the beard glows (drawn lit pale yellow) before it is tapped", !!c1 && c1.glow && c1.yellow > 100, c1 && { glow: c1.glow, yellow: c1.yellow });
-  g.check("Brian 31a: a tap on the beard makes it squirt, and the water is drawn landing on the floor", !!st && st.landed && !!st.squirt && st.squirt.taps === 1, st && { landed: st.landed, squirt: st.squirt });
-  g.check('Brian 31a: then Mops says, word for word, "Hey, stop that!" over the close-up', !!st && st.k === "bub" && st.who === "mops" && st.text === L["mops-stop"].text && st.over && st.drawn.id === "beard" && st.drawn.panel === 1, st);
-  g.check(
-    "Brian 31a: his line waits until the water has landed (about two thirds of a second), and taps meanwhile do not lose it",
-    !!st && !!st.squirt && st.drawn.t - st.squirt.at >= 0.6 && st.drawn.t - st.squirt.at < 1 && sleepy.impatient === "until",
-    st && { wait: st.drawn.t - (st.squirt || {}).at, impatient: sleepy.impatient },
-  );
-  const bub = st && st.bubble,
-    face = { x0: 400, x1: 670, y0: 100, y1: 380 };
-  g.check(
-    "Brian 31a: the bubble sits beside his head over the wall, not on his face or horns, inside the picture",
-    !!bub && bub.text === L["mops-stop"].text && (bub.x >= face.x1 || bub.x + bub.w <= face.x0 || bub.y + bub.h <= face.y0) && bub.x + bub.w <= 960 && bub.y >= 0,
-    bub,
-  );
-  g.check("Brian 2026-11-29 A: Mops's line has a dimmed button, no NEXT, while it is up", !!sleepy.stopBtn && !/NEXT/.test(sleepy.stopBtn.btn) && sleepy.stopBtn.btnDim < 0.6, sleepy.stopBtn && { btn: sleepy.stopBtn.btn, dim: sleepy.stopBtn.btnDim });
-  g.check("Brian 2026-11-29 A: it moves on by itself after about 2 s", !!sleepy.stopAuto && sleepy.stopAuto.gone && sleepy.stopAuto.age >= 1.9 && sleepy.stopAuto.age <= 2.6, sleepy.stopAuto);
-  g.check("Brian 2026-11-29 A: and the scene goes on with it (the wringing picture does not come back to wait for NEXT)", !!sleepy.stopAuto && !sleepy.stopAuto.kinds.includes("cutaway:beard:1"), sleepy.stopAuto);
+  g.check("Brian 30a and 2026-11-29: the two beard pictures (no words, nothing to tap) are the only morning pictures that play by themselves", d.length === 2 && d.every((q) => q.id === "beard") && d[0].panel === 0 && d[1].panel === 1, d);
+  g.check("Brian 30a: the dunk moves on by itself after 2 to 4 seconds, to the wringing picture", !!d[0] && d[0].gone && d[0].t >= 2 && d[0].t <= 4 && d[0].next === "cutaway:beard:1", d[0]);
+  g.check("Brian 2026-11-29: the wringing picture plays 5.6 s (two whole loops) by itself and then the room comes back: no tap, no \"Hey, stop that!\"", !!d[1] && d[1].gone && d[1].t >= 5.4 && d[1].t <= 5.8 && !/Hey, stop that|beard:1/.test(d[1].next), d[1]);
+  g.check("Brian 30a: a tap does not skip either (they play to their end)", d.every((q) => !q.skipped), d);
+  g.check("Brian 30a: meanwhile the big button does not say NEXT (nothing waits for a tap)", d.every((q) => !/NEXT/.test(q.btn)), d);
+  g.check("Brian 2026-11-29: no yellow is drawn on or round the beard in either picture (no halo, no pale-yellow tint, no twinkle stars)", !!sleepy.cut0 && !!sleepy.cut1 && sleepy.cut0.yellow === 0 && sleepy.cut1.yellow === 0 && sleepy.cut1.glow === undefined, { dunk: sleepy.cut0 && sleepy.cut0.yellow, wring: sleepy.cut1 && sleepy.cut1.yellow });
 }
 g.check("the action button reads NEXT while each step waits", A1.bad.next.length === 0, A1.bad.next);
 g.check('Brian 18a: no "tap ▸" cue is drawn while a step waits (just NEXT)', A1.bad.cue.length === 0, A1.bad.cue);

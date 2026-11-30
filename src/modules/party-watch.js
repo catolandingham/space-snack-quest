@@ -93,8 +93,7 @@ export const ROOM_INSIDE = Object.freeze({ x0: 34, y0: 200, x1: 926, y1: 613 });
 /**
  * THE WATCHER RULE (Brian, 2026-11-29, "A and it should be universal"): every watcher always has a cone pointing the way they
  * face, whenever they are on screen. When busy (talking, teasing, working, playing cards) the cone is shorter, BUSY_LEN of the
- * full length and the same angle, but it is never gone. `busy` is the one option that makes it. (The same option as on
- * art/hallway-pen; it is added here too so card night does not wait on that branch.)
+ * full length and the same angle, but it is never gone. `busy` is the one option that makes it.
  */
 export const BUSY_LEN = 0.5;
 /**

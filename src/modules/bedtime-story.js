@@ -93,7 +93,7 @@ export const BED_POSES = Object.freeze({ sit: SIT, lie: LIE });
  * The crate bed's front wall on the locked home picture (game positions: its top edge, just under the purple mattress,
  * down to the floor), drawn again from the picture itself over Squatch in bed. Nothing of the picture changes.
  */
-export const CRATE_FRONT = Object.freeze({ x0: 82, x1: 290, y0: 423, y1: 550, picture: "docs/locked-rooms/home-room-empty-closed-v6.png" });
+export const CRATE_FRONT = Object.freeze({ x0: 82, x1: 290, y0: 423, y1: 550, picture: "docs/locked-rooms/home-room-empty-closed-v7.png" });
 const crateImg = typeof Image !== "undefined" ? Object.assign(new Image(), { src: CRATE_FRONT.picture }) : null;
 /** Draws the crate bed's front wall from the locked picture (its night look at night) over what is in the bed. Returns its box, or null. */
 export function drawCrateFront(ctx, night = false) {

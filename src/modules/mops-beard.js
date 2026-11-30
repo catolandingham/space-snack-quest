@@ -9,7 +9,15 @@ let mopsBeardLookFn = null;
 export function setMopsBeardLook(fn) {
   mopsBeardLookFn = typeof fn === "function" ? fn : null;
 }
+// His head dropped, as he butts his bucket (bucket-butt.js: Day 2's morning, home-morning.js): `fn` returns { headDrop } or null. Kept apart
+// from the beard look so pickup day's own beard look and this one never replace each other.
+let mopsHeadDropFn = null;
+export function setMopsHeadDrop(fn) {
+  mopsHeadDropFn = typeof fn === "function" ? fn : null;
+}
 /** The options now, or null. */
 export function mopsBeardLook() {
-  return mopsBeardLookFn ? mopsBeardLookFn() || null : null;
+  const base = mopsBeardLookFn ? mopsBeardLookFn() || null : null,
+    drop = mopsHeadDropFn ? mopsHeadDropFn() || null : null;
+  return base || drop ? { ...(base || {}), ...(drop || {}) } : null;
 }

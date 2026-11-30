@@ -59,21 +59,29 @@ export function openFullScreen({ draw, pointer, label, restart, key }) {
     const r = cv.getBoundingClientRect();
     return [ev.clientX - r.left, ev.clientY - r.top];
   };
-  let down = false;
+  // One finger at a time: the first pointer down is the one followed, and every other pointer is ignored until it lifts
+  // (a stuck one, never lifted, is let go of after 2 s without a move).
+  let down = false,
+    pid = null,
+    seenAt = 0;
   const on = (kind) => (ev) => {
     ev.preventDefault();
-    const [x, y] = at(ev);
+    const [x, y] = at(ev),
+      now = performance.now();
     if (kind === "down" && onRestart(x, y)) return void (held = performance.now());
     if (kind === "up" && held) return void (held = 0);
     if (held) return;
+    if (down && ev.pointerId !== pid && !(kind === "down" && now - seenAt > 2000)) return;
     if (kind === "down") {
       down = true;
+      pid = ev.pointerId;
       try {
         cv.setPointerCapture && cv.setPointerCapture(ev.pointerId);
       } catch {}
     }
+    seenAt = now;
     if (kind === "move" && !down) return;
-    if (kind === "up") down = false;
+    if (kind === "up") ((down = false), (pid = null));
     pointer && pointer(kind, x, y);
   };
   cv.addEventListener("pointerdown", on("down"));

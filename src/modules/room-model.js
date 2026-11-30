@@ -24,6 +24,7 @@
  */
 import { findPath } from "./tap-path.js";
 import { adultPxFor } from "./room-sizes.js";
+import { dropAwayBucket } from "./mop-bucket.js";
 
 // How far a body reaches past the feet box the solid lists already count (25 either side), in game pixels, per room.
 // Squatch's body (19 x his scale either side) fits the lists everywhere; Mops's (24 x his scale, 1.15 Squatch's) is
@@ -236,7 +237,7 @@ export function walkerSolids(who, at, list) {
   const room = engine ? engine.room() : "";
   // (every box kept, as the walk always had them: walking up to someone at his own x puts the feet where his own box's
   // middle would be, so "his own box" cannot be told from somebody else's there)
-  return moverSolids(who, at, list, room, true);
+  return moverSolids(who, at, dropAwayBucket(list), room, true);
 }
 /** The free floor nearest (x, y) for `who` in the room now (a follower's spot that fell on the counter, say). */
 export function freeSpot(who, x, y) {

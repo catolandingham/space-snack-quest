@@ -31,7 +31,7 @@ export const TALL_CLOSET = Object.freeze({
   topEdge: 259, // the closed doors start under this row (the calendar starts at about 260)
   clothesEnd: 382, // open: the rail, hangers and clothes are all above this row
   plainRow: 400, // a row of plain doors (closed) and of the plain inside (open), stretched to fill
-  pictures: Object.freeze({ closed: "docs/locked-rooms/home-room-empty-closed-v6.png", open: "docs/locked-rooms/home-room-empty-open-v6.png" }),
+  pictures: Object.freeze({ closed: "docs/locked-rooms/home-room-empty-closed-v7.png", open: "docs/locked-rooms/home-room-empty-open-v7.png" }),
 });
 /** How many game pixels taller the closet is. */
 export const TALL_GROW = TALL_CLOSET.growPic * GY;

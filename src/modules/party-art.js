@@ -57,7 +57,7 @@ export function words(ctx, text, x, y, size, color, align = "center", weight = 9
  * the extras: { skin, shirt, pants, shoes, hair, cap, apron, badge, crocs, croc (a crocodile head), instrument,
  * armUp (0 to 1, one arm raised: dancing or pulling), lean (radians: his upper body leans forward from the hips),
  * headTurn (-1 to 1: his eyes, mouth and cap peak turn back or forward), torch (he holds a flashlight at his chest,
- * pointing the way he faces: TORCH), reach ({ a, len }: his far arm reaching out, a radians from hanging) }.
+ * pointing the way he faces: TORCH), eyesShut (closed, curved lids), stripe (pajama stripes of that colour), nightcap ({ fill, stripe, band, pom }), reach ({ a, len }: his far arm reaching out, a radians from hanging) }.
  */
 export function drawPerson(ctx, x, y, h, look, f = 1, t = 0) {
   // (the catch moment: the catching guard's own far arm reaches to Squatch's shoulder, catch-reach.js)
@@ -111,6 +111,15 @@ export function drawPerson(ctx, x, y, h, look, f = 1, t = 0) {
   } else {
     rr(ctx, -9, -34, 8, 32, 2, look.pants || "#3a3f52", ow);
     rr(ctx, 1, -34, 8, 32, 2, look.pants || "#3a3f52", ow);
+    if (look.stripe)
+      for (const lx of [-9, 1]) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(lx, -34, 8, 32, 2);
+        ctx.clip();
+        for (let yy = -33; yy < -3; yy += 7) (ctx.fillStyle = look.stripe), ctx.fillRect(lx - 1, yy, 10, 3.2);
+        ctx.restore();
+      }
     oval(ctx, -6, -1, 7, 3.5, shoe, ow);
     oval(ctx, 6, -1, 7, 3.5, shoe, ow);
     if (look.crocs) for (const sx of [-8, -4, 4, 8]) oval(ctx, sx, -1.5, 0.9, 0.9, "#1e5a25");
@@ -143,6 +152,15 @@ export function drawPerson(ctx, x, y, h, look, f = 1, t = 0) {
     ctx.restore();
   }
   rr(ctx, -15, -72, 30, 40, 7, look.shirt, ow);
+  if (look.stripe) {
+    // pajama stripes across the shirt (sleepwalker.js): bands of `stripe` colour, inside the shirt's outline
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(-15, -72, 30, 40, 7);
+    ctx.clip();
+    for (let yy = -68; yy < -32; yy += 8) (ctx.fillStyle = look.stripe), ctx.fillRect(-16, yy, 32, 3.6);
+    ctx.restore();
+  }
   if (look.croc) for (let i = 0; i < 4; i++) oval(ctx, -15, -68 + i * 9, 2.2, 3, "#2a7a33", ow * 0.6); // ridges down his back
   if (look.bandShirt) {
     // the band's matching shirt: a white stripe with a little crocodile tooth zig-zag
@@ -239,12 +257,46 @@ export function drawPerson(ctx, x, y, h, look, f = 1, t = 0) {
     // his face: turned with `headTurn` (the eyes, the mouth, the cap's peak and its badge slide the way he looks)
     // (`squint`: staring at Squatch, party-stare.js, Brian 2026-11-28: slanted lids in place of round eyes)
     for (const ex of [-4, 4])
-      look.squint ? line(ctx, [ex + turn - 2.6, hy + 1 - 0.8 * Math.sign(ex), ex + turn + 2.6, hy + 1 + 0.8 * Math.sign(ex)], INK, 1.6) : oval(ctx, ex + turn, hy + 1, 1.8, 1.8, INK);
+      look.eyesShut ? (ctx.beginPath(), ctx.arc(ex + turn, hy + 0.4, 2.2, 0.15 * Math.PI, 0.85 * Math.PI), (ctx.lineWidth = 1.5), (ctx.strokeStyle = INK), ctx.stroke()) : look.squint ? line(ctx, [ex + turn - 2.6, hy + 1 - 0.8 * Math.sign(ex), ex + turn + 2.6, hy + 1 + 0.8 * Math.sign(ex)], INK, 1.6) : oval(ctx, ex + turn, hy + 1, 1.8, 1.8, INK);
     ctx.beginPath();
     ctx.arc(turn * 0.7, hy + 4, 3.5, 0.3, Math.PI - 0.3);
     ctx.lineWidth = ow * 0.8;
     ctx.strokeStyle = INK;
     ctx.stroke();
+    if (look.nightcap) {
+      // a floppy striped nightcap, its tip and white pom-pom drooping to the back (sleepwalker.js)
+      const NC = look.nightcap;
+      ctx.beginPath();
+      ctx.moveTo(12.5, hy - 8);
+      ctx.bezierCurveTo(13, hy - 24, -2, hy - 27, -13, hy - 19);
+      ctx.bezierCurveTo(-19, hy - 15, -24, hy - 8, -24, hy + 1);
+      ctx.bezierCurveTo(-18, hy - 6, -13, hy - 8, -12.5, hy - 8);
+      ctx.closePath();
+      ctx.fillStyle = NC.fill;
+      ctx.fill();
+      ctx.save();
+      ctx.clip();
+      for (let i = 0; i < 5; i++) {
+        ctx.beginPath();
+        ctx.moveTo(10 - i * 8, hy - 30);
+        ctx.lineTo(4 - i * 8, hy + 3);
+        ctx.lineWidth = 3.4;
+        ctx.strokeStyle = NC.stripe;
+        ctx.stroke();
+      }
+      ctx.restore();
+      ctx.beginPath();
+      ctx.moveTo(12.5, hy - 8);
+      ctx.bezierCurveTo(13, hy - 24, -2, hy - 27, -13, hy - 19);
+      ctx.bezierCurveTo(-19, hy - 15, -24, hy - 8, -24, hy + 1);
+      ctx.bezierCurveTo(-18, hy - 6, -13, hy - 8, -12.5, hy - 8);
+      ctx.closePath();
+      ctx.lineWidth = ow;
+      ctx.strokeStyle = INK;
+      ctx.stroke();
+      rr(ctx, -13, hy - 10, 26, 5.5, 2.5, NC.band, ow);
+      oval(ctx, -24, hy + 3.5, 4.4, 4.4, NC.pom, ow);
+    }
     if (look.cap) {
       rr(ctx, -12, hy - hr - 1, 24, 7, 3, look.cap, ow);
       rr(ctx, -2 + turn * 1.2, hy - hr + 3, 17, 3.5, 1.5, look.cap, ow);

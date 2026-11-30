@@ -173,7 +173,7 @@ export function createEvening(bridge) {
   });
   let ff = {},
     bayDrew = {},
-    nightDrew = {}, // what the snacker and the pizza bot drew last frame (tests)
+    nightDrew = {}, // what the snacker and the other late-night obstacles drew last frame (tests)
     pads = 0,
     mopsWas = { x: 0, y: 0 },
     outlined = null, // the box the hall's own goal outline was drawn round last frame (GREET · kid, TALK · family)

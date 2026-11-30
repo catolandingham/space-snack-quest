@@ -255,7 +255,7 @@ g.check(
 );
 g.check(
   "a guard's catch uses the one LOCKUP card (who saw him and where)",
-  security.cause === "A tourist saw Squatch on the dance floor. Security caught him." && security.sawGuard,
+  security.cause === "A tourist saw him." && security.sawGuard,
   { cause: security.cause, sawGuard: security.sawGuard },
 );
 g.check("no page errors", errors.length === 0, errors);

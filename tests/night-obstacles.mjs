@@ -10,9 +10,8 @@
  *      HIDE · bar is the earlier evening "hide" beat, not card night; card-night players never draw or catch on that
  *      step, and there is no vending machine (Brian 2026-11-29: "Cards and chips", "Three players", "spread out the
  *      players", "cones should be moving more"; t258u: hide unused during card night).
- *   2. The pizza bot, the escape night's walk from home to the bay (sneak), in the hallway: he leans out, and his cone
- *      pops out on that side. Held in it, the escape's capture rule starts. Far from him, the cone is not drawn. The
- *      straight walk through the hallway stays outside the cone.
+ *   2. (The escape night's hallway pizza bot is gone: the penned robot and the teasing janitor replace him, and
+ *      tests/hallway-pen.mjs checks them.)
  *   3. The Day 2 night watchers (2026-11-29): the slow-dancing couple (nighthall), the night jogger (nightway) and the
  *      tiny vacuum (backway). Each: the shared cone and the shared catch time, a fixed rhythm, a way through (a walk
  *      timed to it is not caught), the drawn cone equals what catches, the cone drawn whole while it is on screen; the
@@ -33,7 +32,6 @@ const { NIGHT_JOGGER, NIGHT_JOGGER_LAP, NIGHT_JOGGER_PATH } = await import(pathT
 const { NIGHT_VACUUM, NIGHT_VACUUM_LAP } = await import(pathToFileURL(join(root, "src", "modules", "night-vacuum.js")).href);
 const { NIGHT_DANCERS } = await import(pathToFileURL(join(root, "src", "modules", "night-dancers.js")).href);
 const { SEEN_TOO_LONG_SECONDS } = await import(pathToFileURL(join(root, "src", "modules", "party-watch.js")).href);
-const { PIZZA } = await import(pathToFileURL(join(root, "src", "modules", "pizza-bot.js")).href);
 const g = await startGame({ port: 9814, name: "night-obstacles" });
 const { page, errors } = await g.open("?beat=evening:142", { width: 1100, height: 800 });
 await new Promise((q) => setTimeout(q, 900));
@@ -159,8 +157,8 @@ const snAlarm = await page.evaluate((SW) => {
       hold();
       ss.tick(0.05);
       const c = n.cur;
-      c && c.k === "bub" && /saw Squatch/.test(c.b && c.b.text || "") && (card = c.b.text);
-      c && c.k === "card" && /saw Squatch/.test(JSON.stringify(c).slice(0, 4000)) && (card = (JSON.stringify(c).match(/[A-Z][a-z ]*saw Squatch[^"]*/) || [""])[0]);
+      c && c.k === "bub" && /saw him/.test(c.b && c.b.text || "") && (card = c.b.text);
+      c && c.k === "card" && /saw him/.test(JSON.stringify(c).slice(0, 4000)) && (card = (JSON.stringify(c).match(/[A-Z][a-z ]*saw him[^"]*/) || [""])[0]);
       c && c.k === "bub" && ((n.bt = 1), ss.opTap());
     }
     return { by: al.w && al.w.id, who: al.who || "", card };
@@ -267,8 +265,8 @@ const guardAlarm = await page.evaluate(() => {
       hold();
       ss.tick(0.05);
       const c = n.cur;
-      c && c.k === "bub" && /saw Squatch/.test((c.b && c.b.text) || "") && (card = c.b.text);
-      c && c.k === "card" && /saw Squatch/.test(JSON.stringify(c).slice(0, 4000)) && (card = (JSON.stringify(c).match(/[A-Z][a-z ]*saw Squatch[^"]*/) || [""])[0]);
+      c && c.k === "bub" && /saw him/.test((c.b && c.b.text) || "") && (card = c.b.text);
+      c && c.k === "card" && /saw him/.test(JSON.stringify(c).slice(0, 4000)) && (card = (JSON.stringify(c).match(/[A-Z][a-z ]*saw him[^"]*/) || [""])[0]);
       c && c.k === "bub" && ((n.bt = 1), ss.opTap());
     }
   }
@@ -304,7 +302,10 @@ const pokerCut = await page.evaluate((AUTO) => {
   const waited = window.SSQ.cutaway.last();
   const miss = B.pictureTap(480, 320);
   const peek = waited && waited.poker && waited.poker.peek;
-  const hit = peek ? B.pictureTap((peek.x0 + peek.x1) / 2, (peek.y0 + peek.y1) / 2) : false;
+  // the poke is a real tap through the game's input (90-input-shell.js tapAt), not a call to pictureTap: on 2026-11-30 the
+  // morning hook it rode was gone from main and only a direct call still worked
+  peek && ss.tapAt((peek.x0 + peek.x1) / 2, (peek.y0 + peek.y1) / 2, false);
+  const hit = !!peek && !B.pictureTap((peek.x0 + peek.x1) / 2, (peek.y0 + peek.y1) / 2);
   ss.tick(0.05);
   ss.drawFrame();
   const poked = window.SSQ.cutaway.last();
@@ -715,80 +716,6 @@ g.check("vacuum: nothing of it is drawn above the floor line", NW.vFloor === 0, 
 g.check("vacuum: its cone is drawn whole, always, while it is on screen", NW.vShow.length === 1 && NW.vShow[0] === 1, NW.vShow);
 g.check("vacuum: drawn cone equals catch", MATCH(NW.vMatch), NW.vMatch);
 
-await page.goto(url + "?beat=escape");
-
-await new Promise((q) => setTimeout(q, 700));
-const pzFar = await page.evaluate((PW) => {
-  const ss = window.__ss,
-    n = ss.op,
-    B = window.SSQ.beat("ch1-escape");
-  n.q = [];
-  n.cur = null;
-  B.jump("sneak");
-  n.room = "passage";
-  n.sqPose = "stand";
-  n.ch1Escape.pose = "stand";
-  n.moPose = "hidden";
-  for (let i = 0; i < 20; i++) ss.tick(0.05);
-  const out = { farShows: 0, farFrames: 0, pathSeen: 0, pathFrames: 0 };
-  const park = () => ((n.sq.x = 780), (n.sq.y = 360), (n.sqPose = "stand"), (n.ch1Escape.pose = "stand"));
-  const show = () => ((B.debug().drew || {}).cones || []).filter((c) => c.id === PW.id && c.show > 0).length;
-  const sees = () => !!(B.debug().drew || {}).pizzaSees;
-  park();
-  for (let i = 0; i < 140; i++) {
-    park();
-    ss.tick(0.05);
-    ss.drawFrame();
-    out.farFrames++;
-    show() && out.farShows++;
-    n.ch1Escape.pizza.t = PW.hidden + PW.peek * 0.5;
-    for (let k = 0; k <= 8; k++) {
-      n.sq.x = 96 + ((920 - 96) * k) / 8;
-      n.sq.y = 345 + ((330 - 345) * k) / 8;
-      n.sqPose = "stand";
-      n.ch1Escape.pose = "stand";
-      ss.drawFrame();
-      out.pathFrames++;
-      sees() && out.pathSeen++;
-    }
-    park();
-  }
-  const p = n.ch1Escape.pizza;
-  p.t = PW.hidden + PW.peek * 0.5;
-  const x = PW.x + PW.lean,
-    pt = { x: x + Math.cos(PW.a) * 80, y: PW.y - 28 + Math.sin(PW.a) * 80 };
-  n.sq.x = pt.x;
-  n.sq.y = pt.y + 36;
-  n.sqPose = "stand";
-  n.ch1Escape.pose = "stand";
-  ss.drawFrame();
-  out.drawnNear = show() > 0;
-  out.pizza = (B.debug().drew || {}).pizza || null;
-  out.sqOver = !!(B.debug().drew || {}).pizzaSqOver;
-  out.step = n.ch1Escape.step;
-  out.room = n.room;
-  return out;
-}, PIZZA);
-await page.screenshot({ path: join(shotDir, "pizza-bot-cone.png") });
-const pzAlarm = await page.evaluate((PW) => {
-  const ss = window.__ss,
-    n = ss.op,
-    x = PW.x + PW.lean,
-    pt = { x: x + Math.cos(PW.a) * 80, y: PW.y - 28 + Math.sin(PW.a) * 80 };
-  const hold = () => ((n.sq.x = pt.x), (n.sq.y = pt.y + 36), (n.sqPose = "stand"), (n.ch1Escape.pose = "stand"));
-  const p = n.ch1Escape.pizza;
-  for (let i = 0; i < 40; i++) {
-    if (!n.ch1Escape) break;
-    hold();
-    p.t = PW.hidden + PW.peek * 0.5;
-    ss.tick(0.05);
-    const es = n.ch1Escape;
-    if (es && es.pizzaCaught === PW.id) return { by: es.pizzaCaught };
-    if (n.cur && n.cur.id === "jail") return { by: PW.id, card: true };
-  }
-  const es = n.ch1Escape;
-  return { by: es && es.pizzaCaught, ctrl: n.ctrl, cur: n.cur && n.cur.id, x: Math.round(n.sq.x), y: Math.round(n.sq.y), step: es && es.step, room: n.room };
-}, PIZZA);
 
 g.check("snacker: the walk home through the main hall", snFar.step === "backhall" && snFar.room === "hall", snFar);
 g.check("snacker: far from him, his cone is not drawn", snFar.farFrames > 40 && snFar.farShows === 0, snFar);
@@ -825,7 +752,7 @@ g.check("snacker: his cone swings, never pops (still to the sweep over the warni
 g.check("snacker: near him while he eats (and while warned), his cone is drawn", snEat.drawnEating && snEat.eating === true && snEat.drawnWarn, snEat);
 g.check("snacker: held in his cone while he eats, the alarm starts, him its witness", snEat.seen && snEat.by === SNACKER.id, snEat);
 g.check("snacker: he is Lou, the alien janitor (Brian 2026-11-29, H)", SNACKER.who === "lou" && !("guest" in SNACKER));
-g.check("snacker: caught by him, the lockup card says a worker saw Squatch", !!snAlarm && /^A worker saw Squatch/.test(snAlarm.card || ""), snAlarm);
+g.check("snacker: caught by him, the lockup card says a worker saw him", !!snAlarm && /^A worker saw him/.test(snAlarm.card || ""), snAlarm);
 
 // Card night round 2 (Brian 2026-11-29: spread players, cards on the counter, cones move more, a guaranteed gap)
 const CYCLE = CARD_CLOCK.cycle;
@@ -865,7 +792,7 @@ const pathClear = (() => {
 })();
 g.check("card night: nobody's cone reaches the home door", pathClear);
 g.check("card night: held in the guard's cone, the alarm starts, him its witness", !!guardAlarm && guardAlarm.by === "snacker-guard", guardAlarm);
-g.check("card night: caught by the guard, the lockup card says a guard saw Squatch", !!guardAlarm && /^A guard saw Squatch/.test(guardAlarm.card || ""), guardAlarm);
+g.check("card night: caught by the guard, the lockup card says a guard saw him", !!guardAlarm && /^A guard saw him/.test(guardAlarm.card || ""), guardAlarm);
 g.check("card night: the wordless cutaway opens and plays by itself, first-person, stacks in front and the peek at the near edge", pokerCut.up && pokerCut.table && pokerCut.table.close === true && pokerCut.table.phase === "start" && pokerCut.table.revealed === false && !!pokerCut.table.peek, pokerCut);
 g.check("card night: a tap before the shove, or off the peek, does nothing; a poke on the peek starts Bob's shove, cards still unreadable", pokerCut.early === false && pokerCut.miss === false && pokerCut.hit === true && pokerCut.waited && pokerCut.waited.phase === "wait" && pokerCut.waited.awaiting === true && pokerCut.poked && pokerCut.poked.revealed === false && pokerCut.poked.faceDown === true && !pokerCut.pokedBub, pokerCut);
 g.check("card night: after the poke, Bob's cards flip mid-slide, then the royal flush is revealed on the felt", pokerCut.mid && pokerCut.mid.lift > 0 && pokerCut.mid.lift < 1 && pokerCut.after && pokerCut.after.revealed === true && pokerCut.after.royal === true && pokerCut.after.faceDown === false && Array.isArray(pokerCut.after.hole) && pokerCut.after.hole[0] === "AH" && pokerCut.after.hole[1] === "KH", pokerCut);
@@ -902,12 +829,5 @@ const pokerHold = await page.evaluate((AUTO) => {
 }, POKER_AUTO);
 g.check("card night: no poke, he is still where he was when the cutaway opened", Math.abs(pokerHold.open.x - pokerHold.close.x) < 0.01 && Math.abs(pokerHold.open.y - pokerHold.close.y) < 0.01 && Math.abs(pokerHold.open.x - 700) < 20 && Math.abs(pokerHold.open.y - 450) < 20 && !pokerHold.cur && pokerHold.revealed === false, pokerHold);
 g.check("card night: no poke, the cards secret stays unfound", pokerHold.found && !pokerHold.found.ids.includes("cards") && pokerHold.revealed === false, pokerHold.found);
-g.check("pizza bot: the escape night's hallway, on the walk to the bay", pzFar.step === "sneak" && pzFar.room === "passage", pzFar);
-g.check("pizza bot: far from him, his cone is not drawn", pzFar.farFrames > 40 && pzFar.farShows === 0, pzFar);
-g.check("pizza bot: the door-to-door walk stays outside his cone", pzFar.pathFrames > 40 && pzFar.pathSeen === 0, pzFar);
-g.check("pizza bot: he is drawn", !!pzFar.pizza, pzFar.pizza);
-g.check("pizza bot: near him while he peeks, his cone is drawn", pzFar.drawnNear, pzFar);
-g.check("pizza bot: Squatch is drawn over the cone, not under it (as by the snacker)", pzFar.sqOver, pzFar);
-g.check("pizza bot: held in his cone, the alarm starts, him its witness", !!pzAlarm && pzAlarm.by === PIZZA.id, pzAlarm);
 g.check("no page errors", errors.length === 0, errors.slice(0, 3));
 await g.finish("night-obstacles");

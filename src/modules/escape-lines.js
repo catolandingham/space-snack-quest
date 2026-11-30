@@ -5,7 +5,7 @@
  * built word for word and stay "pending" until Brian says yes as he watches. Goal lines and buttons the story pass does
  * not word are marked "new" (no words existed; listed for Brian).
  *   id      the line's name in the code and in the tests
- *   who     "card", "chip" (the goal chip), "button" (the big action button), "robot", "mops", "sq" (Squatch; style
+ *   who     "card", "chip" (the goal chip), "button" (the big action button), "robot", "lou" (the alien janitor), "mops", "sq" (Squatch; style
  *           "whisper" is a thought), "guest", "switch" (the reason on a "You are MOPS now." card), "paper" (words drawn
  *           on a thing: a sign, a letter, a note, a screen, a tag)
  *   text    the words, exactly as shown
@@ -28,6 +28,8 @@ const pend = (id, who, text, beat, mark) => esLine(id, who, text, "pending", SP(
 // round 7 (Brian's video notes 2026-11-27): a changed or new line and the question it hangs on (option A, built before
 // his answer; pending)
 const r7 = (id, who, text, note, q) => esLine(id, who, text, "pending", `round 7 (Brian's video notes 2026-11-27): ${note}; q: ${q} (option A, built before his answer)`);
+// round 10 (Brian 2026-11-29, the swipe-to-clean Mop-Off): a new line, pending his yes
+const r10 = (id, who, text, note) => esLine(id, who, text, "pending", `round 10 (Brian 2026-11-29, the swipe-to-clean Mop-Off, PR art/mopoff-v2): ${note}`);
 const fresh = (id, who, text, beat, why) => esLine(id, who, text, "new", SP(beat, "no words given") + (why ? `; ${why}` : ""));
 
 export const ESCAPE_LINES = Object.freeze(
@@ -46,7 +48,7 @@ export const ESCAPE_LINES = Object.freeze(
     fresh("chip-mopoff", "chip", "Mops: make the goat side sparkle", "44b"),
     esLine("bar-fast", "paper", "FAST", "removed", SP("44b", "NEW: the first bar") + "; round 9, fix 51 (Brian 2026-11-28): the two bars gave way to the cutaway's two scores, ROBOTS and MOPS"),
     esLine("bar-sparkle", "paper", "SPARKLE", "removed", SP("44b", "NEW: the second bar") + "; round 9, fix 51 (Brian 2026-11-28): the two bars gave way to the cutaway's two scores"),
-    pend("robot-done", "robot", "DONE.", "44b", "NEW, after 15 seconds; repeated"),
+    esLine("robot-done", "robot", "DONE.", "approved", "Brian 2026-11-30, Snack Quest Chat: \"Yes and yes\" (the robots' DONE. after their pass)"),
     pend("robot-slow", "robot", "SO SLOW.", "44b", "NEW"),
     esLine("robot-efficient", "robot", "WE ARE MUCH FASTER.", "approved", "Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review) (was \"WE ARE FAR MORE EFFICIENT.\")"),
     pend("robot-beard", "robot", "A BEARD IS NOT A MOP.", "44b", "NEW"),
@@ -57,7 +59,23 @@ export const ESCAPE_LINES = Object.freeze(
     esLine("result-mops", "paper", "MOPS WINS!", "approved", "Brian 2026-11-28, Snack Quest Chat: \"I'm fine with the result words\" (fix 51)"),
     esLine("result-robots", "paper", "ROBOTS WIN", "approved", "Brian 2026-11-28, Snack Quest Chat: \"I'm fine with the result words\" (fix 51)"),
     pend("robot-time", "robot", "ROBOTS: 15 SECONDS.", "44b", "NEW, at the buzzer"),
-    pend("robot-goat", "robot", "GOAT: STILL NOT DONE.", "44b", "NEW"),
+    pend("robot-goat", "robot", "GOAT: STILL NOT DONE.", "44b", "NEW; the old Mop-Off only"),
+    esLine("mops-clean", "paper", "MOPS: {n}% CLEAN.", "approved", "Brian 2026-11-30, Snack Quest Chat: \"C\" (the out-of-time line on the end board; {n} is the percent of his half cleaned, rounded down)"),
+    esLine("wash-plus2", "paper", "+2", "approved", "Brian 2026-11-30, Snack Quest Chat: \"Yes and yes\" (the +2 for a sticky spot)"),
+    // ---- 44b, the swipe-to-clean Mop-Off (mopoff2.js, behind ?mopoff=2; round 10, Brian 2026-11-29): all of these wait for his yes ----
+    esLine("robot-time-w", "robot", "ROBOTS: 6 SECONDS.", "approved", "Brian 2026-11-30, Snack Quest Chat: \"Yes and yes\" (the end board); the robots' time"),
+    esLine("mops-time", "paper", "MOPS: {n} SECONDS.", "approved", "Brian 2026-11-30, Snack Quest Chat: \"Yes and yes\" (the end board); his time when he cleans all of his half"),
+    esLine("wash-score", "paper", "SCORE", "approved", "Brian 2026-11-30, Snack Quest Chat: \"Yes and yes\" (the end board); the end board"),
+    esLine("wash-best", "paper", "BEST", "approved", "Brian 2026-11-30, Snack Quest Chat: \"Yes and yes\" (the end board); the end board"),
+    esLine("wash-new-best", "paper", "NEW BEST!", "approved", "Brian 2026-11-30, Snack Quest Chat: \"Yes and yes\" (the end board); the end board"),
+    esLine("wash-again", "button", "PLAY AGAIN \u00b7 Mop-Off", "approved", "Brian 2026-11-30, Snack Quest Chat: \"Yes and yes\" (the end board); the end board"),
+    // the rules overview before the clock starts (round 10, Brian 2026-11-29: "do quick overview of rules and show what grape soda, dirt and gum is"); every line approved by Brian 2026-11-29 (title and start: "Yes"; the middle: "A")
+    esLine("wash-how", "paper", "SWIPE TO CLEAN", "approved", "Brian 2026-11-29, Snack Quest Chat: \"Yes\" (the overview's title)"),
+    esLine("wash-dirt", "paper", "DIRT: 1 SWIPE", "approved", "Brian 2026-11-29, Snack Quest Chat: \"A\" (the overview's middle)"),
+    esLine("wash-sticky", "paper", "GRAPE SODA, GUM: 3 SWIPES, BONUS", "approved", "Brian 2026-11-29, Snack Quest Chat: \"A\" (the overview's middle); the bonus is +2 for each sticky spot cleaned"),
+    esLine("wash-early", "paper", "FINISH EARLY: BONUS", "approved", "Brian 2026-11-29, Snack Quest Chat: \"A\" (the overview's middle); the bonus is +2 for each second left, only when the whole side is clean"),
+    esLine("wash-start", "button", "START \u00b7 Mop-Off", "approved", "Brian 2026-11-29, Snack Quest Chat: \"Yes\" (the overview's start button)"),
+    esLine("wash-go-on", "button", "GO ON", "approved", "Brian 2026-11-30, Snack Quest Chat: \"Yes and yes\" (the end board); the end board; always available, whatever the result"),
     esLine("robot-hq", "robot", "THE BOSSES ONLY COUNT FAST.", "approved", "Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review) (was \"HQ ONLY COUNTS FAST.\")"),
     // (round 7, r5 10:47, q: 130: the star card is cut; its words stay for STAR_CARD in escape.js)
     pend("star-good", "paper", "GOOD GANITOR", "44b", "NEW: under half of his side sparkles"),
@@ -129,7 +147,12 @@ export const ESCAPE_LINES = Object.freeze(
     pend("mops-goat-sized", "mops", "Goat-sized. You keep watch.", 47, "NEW"),
     kept("chip-ball", "chip", "Squatch: roll into a ball by the vent", "in-game", ES_OLD + " (beat 47); story pass 2026-11-26 (KEEP)"),
     kept("button-ball", "button", "ROLL · ball", "in-game", ES_OLD + "; approved 2026-11-26 (lunch sneak)"),
-    kept("lockup-cause", "card", "A robot saw Squatch in the delivery room. Security caught him.", "in-game", "src/game/25-capture.js CAPTURES.delivery (the LOCKUP card in the loading bay)"),
+    // ---- 47 and 50: the hallway's penned robot and the janitor who boxed him in (hallway-pen.js) ----
+    esLine("janitor-tease", "lou", "You can't even find your way out of a few boxes.", "approved", "Brian 2026-11-29, decision spec \"the cornered hallway robot and the teasing janitor\": \"Brian approved that wording\"; said once by the janitor by the pen, on the way back through the hallway"),
+    esLine("lockup-hall-robot", "card", "A robot saw him.", "approved", "Brian's short LOCKUP card format, 2026-11-29 (relayed in the review of PR #128, 2026-11-30): the hallway's penned robot saw him"),
+    esLine("lockup-hall-worker", "card", "A worker saw him.", "approved", "Brian's short LOCKUP card format, 2026-11-29 (relayed in the review of PR #128, 2026-11-30): Lou, the janitor, saw him"),
+    esLine("lockup-cause-office", "card", "A robot saw him.", "approved", "Brian, 2026-11-29, the shorter LOCKUP card (art/ch1-polish, PR #123): \"LOCKUP\", then \"{who} saw him.\", then the picture; here {who} is \"A robot\". When #123 is on main, take main's card and add the office case only as who = \"A robot\""),
+    kept("lockup-cause", "card", "A robot saw him.", "approved", "Brian 2026-11-29, \"good, but let's reduce down number of words in jail scene\", his pick A: the LOCKUP card says only who saw him (was \"A robot saw Squatch in the delivery room. Security caught him.\")"),
     // ---- 48: Mops's secret desk (the player is Mops) ----
     r7("switch-vent", "switch", "Mops goes into the vent. Squatch keeps watch.", "r5 13:29, CHANGED from \"Mops crawls into the vent...\" (no crawl: the big vent opens straight into his room)", 125),
     fresh("chip-crawl", "chip", "Mops: crawl through the vent", 48, "round 7: only with VENT_CRAWL on (q: 125 option B)"),
@@ -147,7 +170,7 @@ export const ESCAPE_LINES = Object.freeze(
     pend("mops-cooks", "mops", "But those cakes...", 48, "CHANGED 2026-11-27: was \"But those cooks...\" (no cooks on the brochure now, question 119)"),
     fresh("chip-toys", "chip", "Mops: look in the toy bin", 48),
     esLine("button-toys", "button", "LOOK · toy bin", "pending", SP(48, "named by the story pass")),
-    esLine("chip-stubs", "chip", "Mops: look at the papers", "approved", "Brian 2026-11-28, Snack Quest Chat: \"Grab pink page\" (answering: \"buttons follow your new words: TAKE · pink page, GRAB · pink page, and the chip becomes Mops: look at the papers\") (was \"Mops: look at the stubs\")"),
+    esLine("chip-stubs", "chip", "Mops: look at the papers", "approved", "Brian 2026-11-28, Snack Quest Chat: \"Grab pink slip\" (answering: \"buttons follow your new words: TAKE · pink slip, GRAB · pink slip, and the chip becomes Mops: look at the papers\") (was \"Mops: look at the stubs\")"),
     esLine("button-stubs", "button", "LOOK · papers", "approved", "Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review) (was \"LOOK · stubs\")"),
     r7("stub", "paper", `${SNACK.NAME}. A NEW KIND.`, "r5 13:57, CHANGED: the pay stub, simpler (was the longer pay line with the amount and the count)", 133),
     r7("stub-paid", "paper", "Paid by: MOPS", "r5 13:57, the pay stub's second line", 133),
@@ -162,8 +185,8 @@ export const ESCAPE_LINES = Object.freeze(
     pend("note-2", "paper", "Don't worry.", 48, "KEEP the words, CHANGED to four taps"),
     pend("note-3", "paper", "We'll always be with you.", 48, "KEEP the words, CHANGED to four taps"),
     kept("note-sign", "paper", "— The Guardians", "approved", "the Guardians' signature on every note (the gift note, beat 22)" + Q55),
-    esLine("chip-slip-take", "chip", "Mops: take the pink page", "approved", "Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review) (was \"Mops: take the pink slip\")"),
-    esLine("button-slip-take", "button", "TAKE · pink page", "approved", "Brian 2026-11-28, Snack Quest Chat: \"Grab pink page\" (answering: \"buttons follow your new words: TAKE · pink page, GRAB · pink page, and the chip becomes Mops: look at the papers\") (was \"TAKE · pink slip\")"),
+    esLine("chip-slip-take", "chip", "Mops: take the pink slip", "approved", "Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review) (was \"Mops: take the pink slip\")"),
+    esLine("button-slip-take", "button", "TAKE · pink slip", "approved", "Brian 2026-11-28, Snack Quest Chat: \"Grab pink slip\" (answering: \"buttons follow your new words: TAKE · pink slip, GRAB · pink slip, and the chip becomes Mops: look at the papers\") (was \"TAKE · pink slip\")"),
     esLine("mops-slip", "mops", "The pink slip!", "removed", SP(48, "NEW") + "; round 9 (Brian 2026-11-28, Snack Quest Chat: \"Mops just grabs the slip with a bite and leaves\"): cut, he bites it and goes"),
     esLine("mops-code-pen", "mops", "And the code. In pen.", "removed", SP(48, "NEW") + "; round 9, fix 54 follow-up (Brian 2026-11-28, Snack Quest Chat: \"1 and 2, what you recommend\"): cut, it implies Mops read the pink slip; he just bites it and leaves"),
     r7("sq-notice", "sq", "I hope he didn't read the order form.", "r5 14:24, CHANGED from \"I hope Mops doesn't notice...\" and moved: a thought once Mops is back out (beat 49)", 133),
@@ -172,8 +195,8 @@ export const ESCAPE_LINES = Object.freeze(
     pend("mops-mmf", "mops", "Mmf! Mmf mmf!", 49, "CHANGED: paper in his mouth; was \"Hurry, hurry, pink slip, got it!\""),
     pend("sq-gumbling", "sq", "You're gumbling again!", 49, "NEW, the callback"),
     kept("sq-get-it", "sq", "Get it before he sees it.", "pending", ES_WALK + "49; story pass 2026-11-26 (KEEP, a thought)"),
-    esLine("chip-grab", "chip", "Squatch: grab the pink page", "pending", "round 9 combine fix 5: the chip names what GRAB · pink page names (CLAUDE.md prompts rule); needs Brian's yes (was \"grab the pink slip\", " + ES_OLD + ")"),
-    esLine("button-grab", "button", "GRAB · pink page", "approved", "Brian 2026-11-28, Snack Quest Chat: \"Grab pink page\" (answering: \"buttons follow your new words: TAKE · pink page, GRAB · pink page, and the chip becomes Mops: look at the papers\") (was \"GRAB · pink slip\")"),
+    esLine("chip-grab", "chip", "Squatch: grab the pink slip", "approved", "Brian 2026-11-29, \"Re 4, yes to all except make it say pink slip everywhere\" (round 9 combine fix 5: the chip names what GRAB · pink slip names; was \"grab the pink slip\", " + ES_OLD + ")"),
+    esLine("button-grab", "button", "GRAB · pink slip", "approved", "Brian 2026-11-28, Snack Quest Chat: \"Grab pink slip\" (answering: \"buttons follow your new words: TAKE · pink slip, GRAB · pink slip, and the chip becomes Mops: look at the papers\") (was \"GRAB · pink slip\")"),
     pend("mops-got-it", "mops", "Got it! The code is on there.", 49, "CHANGED"),
     pend("sq-carry", "sq", "I'll carry it.", 49, "NEW"),
     kept("sheet-order", "paper", "ORDER MORE ROBOTS", "in-game", ES_OLD + " (the paw order's close-up, beat 42)"),
@@ -192,19 +215,21 @@ export const ESCAPE_LINES = Object.freeze(
     r7("button-poster", "button", "LOOK · poster", "r5 15:01, NEW: the NO FUR poster (he gulps; no words)", 124),
     esLine("button-chair", "button", "SPIN · chair", "pending", SP(51, "named by the story pass")),
     esLine("button-mug", "button", "LOOK · mug", "pending", SP(51, "named by the story pass")),
-    pend("mug", "paper", "GALAXY'S OKAYEST MANAGER", 51, "NEW"),
+    esLine("mug", "paper", "ASSISTANT TO THE GENERAL MANAGER OF THE GALAXY", "approved", "Brian, 2026-11-29, on the office's LOOK close-ups: \"Mug should say assistant to the general manager of the galaxy and agree with all else in a\" (the \"a\" is option A of the office spec questions: it covers the mug, the nameplate, the frame, HANG IN THERE and LOOK · cat poster; replaces GALAXY'S OKAYEST MANAGER)"),
     r7("button-drawer", "button", "LOOK · cabinet", "r5 15:01, CHANGED from \"OPEN · drawer\": the filing cabinet's drawer, with one snack cake", 124),
     pend("sq-no-fizz", "sq", "No fizz.", 51, "NEW, a thought"),
     pend("sq-one-snack", "sq", "One snack. That's the rule.", 51, "NEW"),
     esLine("button-frame", "button", "LOOK · frame", "pending", SP(51, "named by the story pass")),
-    pend("frame", "paper", "NEXT MONTH: MOPS", 51, "NEW, the frame's brass tag (a secret, +50)"),
+    esLine("frame", "paper", "NEXT MONTH: MOPS", "approved", "Brian, 2026-11-29, on the office's LOOK close-ups (his full words: \"Mug should say assistant to the general manager of the galaxy and agree with all else in a\"; the \"a\" is option A of the office spec questions); was: NEW, the frame's brass tag (a secret, +50)"),
     esLine("button-hide-desk", "button", "HIDE · desk", "pending", SP(51, "named by the story pass")),
     pend("mops-duck", "mops", "Robot! Duck!", 51, "NEW"),
     fresh("chip-hide-desk", "chip", "Squatch: hide under the desk", 51),
-    esLine("button-nameplate", "button", "LOOK · nameplate", "pending", "round 9, fix 55 (Brian 2026-11-28: \"more of a nameplate on the desk that he can look at and interact with\")"),
-    esLine("nameplate", "paper", "Isfred Bar Neshuman", "in-game", "the locked office picture's desk (office-room-empty-v3): his name as the game spells it"),
-    esLine("hang-words", "paper", "HANG IN THERE", "in-game", "the locked office picture's poster (office-room-empty-v3)"),
-    esLine("button-hang", "button", "LOOK · cat poster", "pending", "round 9, fix 55 (Brian 2026-11-28: \"we want to make the poster interactive as well\"): the HANG IN THERE poster (LOOK · poster is the NO FUR sign's)"),
+    // (Brian's own wording, the goal spec of 2026-11-29: "with \"Robot duck?\" as Squatch's thought. Those are the only words.")
+    esLine("sq-robot-duck", "sq", "Robot duck?", "approved", "Brian, goal spec for the office robot scene, 2026-11-29 (his own wording): the thought in the robot-duck cutaway, shown when Squatch, a hidden ball under the desk, is tapped"),
+    esLine("button-nameplate", "button", "LOOK · nameplate", "approved", "round 9, fix 55 (Brian 2026-11-28: \"more of a nameplate on the desk that he can look at and interact with\"); approved: Brian, 2026-11-29, on the office's LOOK close-ups, 2026-11-29 (his full words: \"Mug should say assistant to the general manager of the galaxy and agree with all else in a\"; the \"a\" is option A of the office spec questions)"),
+    esLine("nameplate", "paper", "Isfred Bar Neshuman", "approved", "the locked office picture's desk (office-room-empty-v3): his name as the game spells it; approved: Brian, 2026-11-29, on the office's LOOK close-ups, 2026-11-29 (his full words: \"Mug should say assistant to the general manager of the galaxy and agree with all else in a\"; the \"a\" is option A of the office spec questions)"),
+    esLine("hang-words", "paper", "HANG IN THERE", "approved", "the locked office picture's poster (office-room-empty-v3); approved: Brian, 2026-11-29, on the office's LOOK close-ups, 2026-11-29 (his full words: \"Mug should say assistant to the general manager of the galaxy and agree with all else in a\"; the \"a\" is option A of the office spec questions)"),
+    esLine("button-hang", "button", "LOOK · cat poster", "approved", "round 9, fix 55 (Brian 2026-11-28: \"we want to make the poster interactive as well\"): the HANG IN THERE poster (LOOK · poster is the NO FUR sign's); approved: Brian, 2026-11-29, on the office's LOOK close-ups, 2026-11-29 (his full words: \"Mug should say assistant to the general manager of the galaxy and agree with all else in a\"; the \"a\" is option A of the office spec questions)"),
     r7("button-computer", "button", "USE · computer", "r5 15:23, CHANGED from \"RETURN · empty crate\"", 124),
     r7("mops-door", "mops", "You do it. I'll watch the door.", "r6 0:41, CHANGED: replaces \"ghjk\" and \"Hooves. You do it.\"", 124),
     r7("site", "paper", "UNIVERSAL POSTAL SERVICE", "r5 15:23, CHANGED: the page's header (was the snack's name)", 124),
