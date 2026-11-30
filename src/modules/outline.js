@@ -1,3 +1,5 @@
+import { strokeBehindPeople } from "./drawn-bounds.js";
+
 /**
  * Outlines of real things (Brian's rule, raised at least six times): the place the player must go next is
  * shown by a soft yellow dashed line just outside the thing itself, following its shape. Never a circle on
@@ -34,12 +36,17 @@ export function highlightLine(ctx, t = 0, screen = null) {
 }
 /** The one highlight round a box (x0, y0, x1, y1) with rounded corners, `pad` outside it. */
 export function highlightBox(ctx, b, t = 0, pad = 4, screen = null) {
-  ctx.save();
-  highlightLine(ctx, t, screen);
-  ctx.beginPath();
-  ctx.roundRect(b.x0 - pad, b.y0 - pad, b.x1 - b.x0 + pad * 2, b.y1 - b.y0 + pad * 2, 8);
-  ctx.stroke();
-  ctx.restore();
+  // (Brian 2026-11-29: the line is covered by the real pixels of anyone standing in front of the thing, in every room: drawn-bounds.js;
+  // a full-screen view (`screen`) has no people in front of anything)
+  const stroke = (c) => {
+    c.save();
+    highlightLine(c, t, screen);
+    c.beginPath();
+    c.roundRect(b.x0 - pad, b.y0 - pad, b.x1 - b.x0 + pad * 2, b.y1 - b.y0 + pad * 2, 8);
+    c.stroke();
+    c.restore();
+  };
+  screen ? stroke(ctx) : strokeBehindPeople(ctx, b, stroke);
 }
 
 const near = (a, b, tol) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) <= tol;

@@ -2,6 +2,7 @@
     // The chapter's state, reset at the start of Chapter 1 (the morning beat and its fallback both start here).
     function ch1ResetState() {
       ch2.qCheck = null;
+      window.SSQ && window.SSQ.ballTaughtReset(n);
       ((n.room = "closet"),
         (n.wardrobe = "closed"),
         (n.ch1D = !1),
