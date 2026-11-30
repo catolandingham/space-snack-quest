@@ -71,10 +71,13 @@ const gold = (pg) =>
     return { gold: n, offered: (ss.spotsNow() || []).map((s) => s.id) };
   });
 const src = readFileSync(join(root, "src", "modules", "egg-potato.js"), "utf8");
+const art = readFileSync(join(root, "src", "modules", "egg-potato-art.js"), "utf8");
+const drawPotatoSrc = art.slice(art.indexOf("export function drawPotato"), art.indexOf("let zoomThought"));
 const code = src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
 g.check("4. the module draws no outline, glow or chip", !/drawGoalOutline|highlightBox|shadowBlur|OUTLINE|markGoal|chipNow|ch1Chip/.test(code));
 g.check("it draws no Squatch, Mops or bartender of its own (the hard rule; she is the party's own drawing)", !/drawSquatch|drawMops|drawPerson|drawBartender|squatch-art|mops-face|mops-beard|mopsTurned|drawL2Ball/.test(code));
 g.check("the lines are the approved ones", EGG_LINES.potato[0].text === "Hello, me?" && EGG_LINES.potatoBar[0].text === "Got any snacks?" && EGG_LINES.potatoBar[1].text === "Somehow it's all gone. This is all we've got left.");
+g.check("the potato has no dark dish: the drawing fills a lumpy potato and never strokes an outline", drawPotatoSrc.includes("POTATO_COLORS.brown") && drawPotatoSrc.includes("POTATO_COLORS.sprout") && !/\.stroke\(/.test(drawPotatoSrc) && !/#1e2430/.test(drawPotatoSrc), drawPotatoSrc.slice(0, 80));
 const park = (pg) =>
   pg.evaluate(() => {
     const n = window.__ss.op;
@@ -195,7 +198,19 @@ for (; ticks2 < 800; ticks2++) {
     window.__ss.drawFrame();
     const c = n.cur && n.cur.k === "cutaway" ? n.cur : null;
     const last = window.SSQ.cutaway.last();
-    return { playing: window.SSQ.eggPlaying(), cut: c ? c.id + ":" + c.panel : "", bub: n.cur && n.cur.k === "bub", thought: window.SSQ.eggThought("potato"), last: last && last.id === "eggpotato" ? { zoom: !!last.zoom, line: last.line, squatch: !!last.squatch, thought: last.thought } : null, sq: [n.sq.x, n.sq.y] };
+    let dish = null;
+    if (c && c.id === "eggpotato") {
+      const cv = document.querySelector("canvas"),
+        k = cv.width / 960,
+        d = cv.getContext("2d").getImageData(Math.round(530 * k), Math.round(180 * k), Math.round(300 * k), Math.round(250 * k)).data;
+      dish = { dark: 0, brown: 0 };
+      for (let i = 0; i < d.length; i += 4) {
+        const r = d[i], g2 = d[i + 1], b = d[i + 2];
+        if (r < 50 && g2 < 55 && b < 70) dish.dark++;
+        else if (r > 150 && r < 210 && g2 > 80 && g2 < 150 && b < 90) dish.brown++;
+      }
+    }
+    return { playing: window.SSQ.eggPlaying(), cut: c ? c.id + ":" + c.panel : "", bub: n.cur && n.cur.k === "bub", thought: window.SSQ.eggThought("potato"), dish, last: last && last.id === "eggpotato" ? { zoom: !!last.zoom, line: last.line, squatch: !!last.squatch, thought: last.thought } : null, sq: [n.sq.x, n.sq.y] };
   });
   if (!s.playing) break;
   if (s.cut) {
@@ -210,6 +225,7 @@ const after = await snapshot(page);
 const shot = zoom[0];
 g.check("2. it ended", ticks2 < 800 && !end.playing, { ticks2, end });
 g.check("2. the zoom is on the potato, and Squatch (the game's drawing) is in it", !!shot && shot.cut === "eggpotato:0" && shot.last && shot.last.zoom && shot.last.squatch && !shot.bub, shot);
+g.check("2. the zoomed potato has no dark dish around it", !!shot && shot.dish && shot.dish.dark < 40 && shot.dish.brown > 400, shot && shot.dish);
 g.check("2. Squatch thinks \"Hello, me?\", word for word, and only that", !!shot && shot.last && shot.last.line === "Hello, me?" && shot.thought && shot.thought.text === "Hello, me?", shot && shot.thought);
 {
   const th = shot && shot.thought;
