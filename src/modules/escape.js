@@ -1097,11 +1097,7 @@ export function createEscape(bridge) {
       b = l.officeBot;
     if (!b || (l.step !== "duck" && l.step !== "hidden") || e.room() !== "office") return;
     // rolled up in the knee-hole he cannot move (no stick, no tap takes him out; tap() below)
-    if (l.step === "hidden") {
-      e.still("sq");
-      e.stopWalk && e.stopWalk();
-      e.place("sq", OFFICE.kneeAt.x, OFFICE.kneeAt.y);
-    }
+    pinKnee(l);
     if (!e.get("ctrl") || e.current()) return;
     const s = e.pos("sq"),
       k = sqScale("office"),
@@ -1131,6 +1127,17 @@ export function createEscape(bridge) {
       }
     }
   }
+  // Rolled up he stays put: the stick and a tap on the floor are undone every frame (here and again when the picture is drawn,
+  // after the older program has moved him), and he stays a ball.
+  function pinKnee(l) {
+    const e = E();
+    if (!l || l.step !== "hidden" || !l.inKnee) return;
+    e.still("sq");
+    e.stopWalk && e.stopWalk();
+    e.set("walkTo", null);
+    e.set("sqPose", "ball");
+    e.place("sq", OFFICE.kneeAt.x, OFFICE.kneeAt.y);
+  }
   // He has gone out: Squatch (if he hid) stands up, and the computer is next.
   function endVisit() {
     const e = E(),
@@ -1154,12 +1161,12 @@ export function createEscape(bridge) {
       k = adultPxFor("office") / 47,
       shows = !!b && coneShows(p) && !!b.fan,
       inside = shows && !sqHidden() && fanSees(b.fan, s, ks);
-    const out = { x: Math.round(p.x), y: Math.round(p.y), cone: shows, phase: p.phase, inside, mark: (b && b.mark) || "", seen: b ? +(b.seenT || 0).toFixed(2) : 0, t: b ? +b.t.toFixed(2) : 0 };
+    const out = { x: Math.round(p.x), y: Math.round(p.y), k: +k.toFixed(4), mail: false, cone: shows, phase: p.phase, inside, mark: (b && b.mark) || "", seen: b ? +(b.seenT || 0).toFixed(2) : 0, t: b ? +b.t.toFixed(2) : 0 };
     shows && ((out.fan = drawBotCone(ctx, b.fan, inside)), (out.box = null));
     return {
       out,
       draw: () => {
-        e.drawRobot(ctx, p.x, p.y, false, k);
+        e.drawRobot(ctx, p.x, p.y, out.mail, k);
         b && b.mark && drawWatchMark(ctx, p.x + 18, p.y - adultPxFor("office") * 1.25, b.mark, (b.seenT || 0) / SIGHT.register, t);
       },
     };
@@ -1900,6 +1907,7 @@ export function createEscape(bridge) {
       drew.pizza = { x: Math.round(at.x), y: Math.round(at.y), peek: +pizzaPeek(l.pizza).toFixed(2) };
     }
     if (room === "office") {
+      pinKnee(l);
       // One back-to-front list by the feet (round 9 fix 56, Brian 2026-11-28: "look at the physical issue with him
       // standing over the screen here"): Squatch (the office picture's own drawing leaves him to the escape:
       // ownsOfficePeople), Mops, the robot, and the desk with its computer painted again over whoever stands behind
@@ -1910,6 +1918,7 @@ export function createEscape(bridge) {
         sqUp = !["hidden", "ball"].includes(e.get("sqPose")) && s.x > -40,
         moUp = e.get("moPose") !== "hidden",
         who = [];
+      drew.sqStands = sqUp; // (tests: rolled up he is the ball only, his own drawing is not drawn)
       sqUp && (list.push({ y: s.y, d: () => (e.drawSquatch(ctx, s.x, s.y, ks, { f: s.f || 1, walk: e.walkPhase() }), pawSlip(ctx, l, s, ks)) }), who.push({ who: "sq", x: s.x, y: s.y, half: 22 * ks }));
       if (moUp) {
         list.push({ y: m.y, d: () => e.drawMopsOn(ctx, m.x, m.y, km, { f: m.f || 1, walk: moMoving ? t * 8 : 0 }) });
