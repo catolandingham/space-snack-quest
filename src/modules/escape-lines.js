@@ -28,6 +28,8 @@ const pend = (id, who, text, beat, mark) => esLine(id, who, text, "pending", SP(
 // round 7 (Brian's video notes 2026-11-27): a changed or new line and the question it hangs on (option A, built before
 // his answer; pending)
 const r7 = (id, who, text, note, q) => esLine(id, who, text, "pending", `round 7 (Brian's video notes 2026-11-27): ${note}; q: ${q} (option A, built before his answer)`);
+// round 10 (Brian 2026-11-29, the swipe-to-clean Mop-Off): a new line, pending his yes
+const r10 = (id, who, text, note) => esLine(id, who, text, "pending", `round 10 (Brian 2026-11-29, the swipe-to-clean Mop-Off, PR art/mopoff-v2): ${note}`);
 const fresh = (id, who, text, beat, why) => esLine(id, who, text, "new", SP(beat, "no words given") + (why ? `; ${why}` : ""));
 
 export const ESCAPE_LINES = Object.freeze(
@@ -58,6 +60,14 @@ export const ESCAPE_LINES = Object.freeze(
     esLine("result-robots", "paper", "ROBOTS WIN", "approved", "Brian 2026-11-28, Snack Quest Chat: \"I'm fine with the result words\" (fix 51)"),
     pend("robot-time", "robot", "ROBOTS: 15 SECONDS.", "44b", "NEW, at the buzzer"),
     pend("robot-goat", "robot", "GOAT: STILL NOT DONE.", "44b", "NEW"),
+    // ---- 44b, the swipe-to-clean Mop-Off (mopoff2.js, behind ?mopoff=2; round 10, Brian 2026-11-29): all of these wait for his yes ----
+    r10("robot-time-w", "robot", "ROBOTS: 6 SECONDS.", "the pending \"ROBOTS: 15 SECONDS.\" with its number changed: the robots' one pass takes about 6 seconds now"),
+    r10("mops-time", "paper", "MOPS: {n} SECONDS.", "on the end board when he cleans all of his half; {n} is his time"),
+    r10("wash-score", "paper", "SCORE", "the end board: the percent clean, plus 2 for each slime splat gone, plus 2 for each second left if he finished early"),
+    r10("wash-best", "paper", "BEST", "the end board: his best score, kept on the device"),
+    r10("wash-new-best", "paper", "NEW BEST!", "the end board, when he beat his best"),
+    r10("wash-again", "button", "PLAY AGAIN \u00b7 Mop-Off", "the end board: the same 30 seconds, fresh grime, the robots again"),
+    r10("wash-go-on", "button", "GO ON", "the end board: back to the room, the story goes on as before"),
     esLine("robot-hq", "robot", "THE BOSSES ONLY COUNT FAST.", "approved", "Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review) (was \"HQ ONLY COUNTS FAST.\")"),
     // (round 7, r5 10:47, q: 130: the star card is cut; its words stay for STAR_CARD in escape.js)
     pend("star-good", "paper", "GOOD GANITOR", "44b", "NEW: under half of his side sparkles"),
