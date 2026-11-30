@@ -21,6 +21,8 @@
  * The beat's own progress lives in the game state as ch1Morning, so the step restart (↺) keeps it.
  */
 import { line } from "./morning-lines.js";
+import { dropSteps } from "./skip.js";
+import { autoLine } from "./auto-line.js";
 import { cutawaySteps, drawCutaway, soundsBetween, beardTarget, closeUpSpeaker, SQUIRT } from "./cutaway.js";
 import { createHomeAlone, HOME_THINGS } from "./home-alone.js";
 import { MORNING_SOUND } from "./morning-sound.js";
@@ -49,6 +51,8 @@ const PACE = Object.freeze({ wake: 0.45, rise: 0.5, standUp: 150, shake: 0.7, le
 
 // Brian 31a: seconds after the beard's squirt that Mops says "Hey, stop that!" (the water has landed by then).
 const STOP_AFTER = SQUIRT.fly + 0.3;
+// Brian 2026-11-29, "A": seconds the glowing beard waits for a tap before it squirts by itself.
+export const BEARD_WAIT = 3;
 
 export function createMorning(bridge) {
   const E = () => bridge.engine();
@@ -150,9 +154,9 @@ export function createMorning(bridge) {
     e.queue([
       e.until(() => !M() || at == null || songNow() >= at - SING.lead),
       e.run(() => (faceEachOther(), e.set("sqPose", "sing"), M() && (M().sungAt = songNow()))),
-      e.say("sq", line("sq-sing"), "song"),
+      autoLine(e.say("sq", line("sq-sing"), "song")),
       e.run(() => (e.set("sqPose", "stand"), e.set("moPose", "sing"))),
-      e.say("mops", line("mops-sing"), "song"),
+      autoLine(e.say("mops", line("mops-sing"), "song")),
       e.run(() => e.set("moPose", "stand")),
       // Brian: "Maybe there's even a brief cutaway after we hit sing together of them close together singing and
       // swaying or dancing or something?" No words, nothing to tap: it plays by itself (30a).
@@ -191,7 +195,7 @@ export function createMorning(bridge) {
     e.set("sqPose", "sing");
     M() && (M().phase = "again");
     // after it they go on turning, a turn a bar
-    e.queue([e.say("sq", line("sq-sing"), "song"), e.run(() => (e.set("sqPose", "lie"), M() && Object.assign(M(), { phase: "after", ...spinPlan(songNow(), null) })))]);
+    e.queue([autoLine(e.say("sq", line("sq-sing"), "song")), e.run(() => (e.set("sqPose", "lie"), M() && Object.assign(M(), { phase: "after", ...spinPlan(songNow(), null) })))]);
   }
   function talk() {
     const e = E(),
@@ -208,6 +212,32 @@ export function createMorning(bridge) {
     step("goodbye", { backTo: back, down: back ? false : true });
     e.queue([e.until(() => !M() || !M().backTo), ...goodbye()]);
   }
+  // SKIP (skip.js; Brian 2026-11-29, B: at 3 s, the first viewing too). The sing-along, from Mops's song line to his goodbye:
+  // the jump is what the spin's end does (the goodbye with both on their dancing spots), TALK · Mops's goal without its walk.
+  function skipSong() {
+    const e = E(),
+      m = M();
+    if (!m) return;
+    const mo = e.pos("mops");
+    m.spot = m.spot || { x: mo.x + SING.danceSide * SING.danceGap, y: SING.danceFloor };
+    m.moSpot = m.moSpot || { x: mo.x, y: mo.y };
+    m.singAt = null;
+    // the song is where playing it out puts it for the goodbye (the chorus's end), never back to the top
+    bridge.homeMusic.seek(SING_TIMES.chorusEnd);
+    dropSteps(e, () => true);
+    e.set("ctrl", false);
+    e.set("act", null);
+    e.set("ch1Chip", "");
+    e.still("sq");
+    e.stopWalk();
+    spinEnds();
+  }
+  bridge.skip.register({
+    id: "singalong",
+    label: line("button-skip-song"),
+    key: () => (live() && M().singAt != null && ["awake", "up", "bop", "song", "sing", "spin"].includes(M().step) ? "" + M().singAt : null),
+    jump: skipSong,
+  });
   function leave() {
     const e = E();
     e.set("ctrl", false);
@@ -296,6 +326,13 @@ export function createMorning(bridge) {
     soundsBetween(c.id, c.panel, cue.el, c.el).forEach((name) => sound.play(name));
     cue.el = c.el;
   }
+  // A squirt (a tap on the glowing beard, or the wait running out): the sound, and the first one starts "Hey, stop that!".
+  function squirt(m, c) {
+    const first = !m.squirt;
+    m.squirt = { at: c.el, said: true, taps: ((m.squirt && m.squirt.taps) || 0) + 1 };
+    sound.play("squirt");
+    first && stopThat(c.el);
+  }
   // Brian 31a, the first squirt: the water flies and lands over the picture (nothing to tap meanwhile, and the
   // wringing sounds wait), then Mops says it, once ("Hey, stop that!"), over the picture; then the picture
   // comes back. The wait moves the picture's own time on, so the squirt is drawn flying.
@@ -311,7 +348,9 @@ export function createMorning(bridge) {
       }),
       over: true,
     };
-    e.cutIn([wait, { ...e.say("mops", line("mops-stop")), over: true }]);
+    // (Brian 2026-11-29, "A": the line stays up about 2 s and moves on by itself, and the scene goes on with it: the wringing
+    // picture does not wait for NEXT after a squirt)
+    e.cutIn([wait, { ...autoLine(e.say("mops", line("mops-stop"))), over: true }, e.run(() => dropSteps(e, (it) => it.k === "cutaway" && it.id === "beard" && it.panel === 1))]);
   }
 
   return {
@@ -352,15 +391,19 @@ export function createMorning(bridge) {
         e.run(() => (e.set("moPose", "stand"), faceEachOther())),
         e.say("mops", line("mops-morning")),
         e.say("sq", line("sq-party")),
+        // Brian 2026-11-29: the song starts earlier. The speaker's Dog Zylan line comes right after "Party?"; the song
+        // starts and Squatch gets up; then Mops mops along to his bucket, the beard is washed, he shakes; then his song line.
+        e.say("speaker", line("speaker-song")),
+        e.run(songStarts),
+        e.until(() => !M() || (M().step !== "standup" && bridge.homeMusic.audible())),
         e.run(mopAlong),
         e.until(() => !M() || M().step !== "mopping"),
+        // (no SKIP here: Brian 2026-11-29, it would read as skipping the beard wash)
         ...cutawaySteps("beard"),
         // Back in the room: Mops shakes his beard fluffy, then stands still facing Squatch.
         e.run(() => (e.set("moPose", "shake"), step("shake"))),
         e.until(() => !M() || M().step !== "shake"),
-        e.say("speaker", line("speaker-song")),
-        e.run(songStarts),
-        e.until(() => !M() || (M().step !== "standup" && bridge.homeMusic.audible())),
+        e.run(() => M() && (M().singAt = e.time())), // (the sing-along's SKIP run starts with Mops's song line: skipSong)
         e.say("mops", line("mops-song")),
         e.run(bopStarts),
         e.until(() => !M() || (M().step === "bop" && M().phase === "bop" && songNow() >= offerAt())),
@@ -369,11 +412,16 @@ export function createMorning(bridge) {
     },
     /** Every frame, paused or not (animations and the music; never a new step). */
     tick(dt) {
+      bridge.frame(dt || 0); // (the SKIP clock, and the lines that move on by themselves: bridge.js)
       const m = live(),
         e = E();
       // Left the morning some other way (another chapter, a debug jump): the recording fades out.
       if (!m) return void (bridge.homeMusic.stop("morning"), sound.snore(false));
       m.t = (m.t || 0) + (dt || 0);
+      {
+        const cu = e.current();
+        cu && cu.k === "cutaway" && cu.id === "beard" && cu.panel === 1 && !m.squirt && cu.el >= BEARD_WAIT && squirt(m, cu);
+      }
       sound.snore(snoring(m));
       stepSounds(m, dt || 0);
       const music = bridge.homeMusic;
@@ -605,10 +653,7 @@ export function createMorning(bridge) {
       const b = beardTarget();
       if (x < b.x0 || x > b.x1 || y < b.y0 || y > b.y1) return false;
       if (m.squirt && c.el - m.squirt.at < SQUIRT.fly + 0.1) return true; // still flying
-      const first = !m.squirt;
-      m.squirt = { at: c.el, said: true, taps: ((m.squirt && m.squirt.taps) || 0) + 1 };
-      sound.play("squirt");
-      first && stopThat(c.el);
+      squirt(m, c);
       return true;
     },
     /** Where a speaker is when its bubble is over a close-up (31a): Mops's snout in the picture. */

@@ -77,6 +77,7 @@ import { adultPxFor } from "./room-sizes.js";
 import { drawAlienWorker, alienWorkerHeadTop, ALIEN_WORKER_IDS } from "./alien-workers.js";
 import { robotStep, addRobots, depthItems } from "./room-model.js";
 import { drawNamedGlow } from "./named-glow.js";
+import { autoLine } from "./auto-line.js";
 // someone of the bay's own (Isfred, a worker, a robot) one straight step toward (x, y); true there
 function bayStepStraight(o, x, y, speed, dt) {
   const dx = x - o.x,
@@ -659,13 +660,13 @@ export function createLoadingBay(bridge) {
         ...[0, 1].map((i) => climb(i)),
         e.until((dt) => along(B().workers[2], [{ x: BAY.rampFoot.x, y: BAY_SPOTS.workers[2].y }, { x: BAY.rampFoot.x, y: BAY.arch.foot + 8 }], P.people, dt)),
         e.run(() => ((B().stopAt = e.time()), e.sfx("bleep"))),
-        say("scanner-stop"),
+        autoLine(say("scanner-stop")), // (the scanner's two lines move on by themselves after about 2 s: Brian 2026-11-29, "A")
         say("lou-hat"),
         // (round 7, r5 1:59, q: 116: fur stops, hair goes. He takes the hat off and leaves it; the arch lets his hair through)
         e.run(() => ((B().workers[2].hat = false), (B().hatOnFloor = true), (B().stopAt = -1), sound.morning("rustle"))),
         wait(0.5),
         e.run(() => ((B().passAt = e.time()), e.sfx("bleep"))),
-        say("scanner-hair"),
+        autoLine(say("scanner-hair")),
         say("lou-hair"),
         e.run(() => ((B().passAt = -1), (B().workers[2].wi = 0))),
         climb(2),
