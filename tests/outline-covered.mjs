@@ -44,7 +44,7 @@ for (const [name, url, setup, id] of CASES) {
     const cx = (T.x0 + T.x1) / 2;
     const out = { id, found: true, routed: !!real, thing: [T.x0, T.y0, T.x1, T.y1].map(Math.round), tries: [] };
     // feet just below the floor line, and a little above it (inside the slack); the middle and either side of the thing
-    for (const [dx, dy] of [[0, 6], [-26, 6], [26, 6], [0, -8], [0, -18]]) {
+    for (const [dx, dy] of [[0, 6], [-26, 6], [26, 6], [0, -8], [0, -18], [0, -30]]) {
       n.sq.x = cx + dx;
       n.sq.y = T.y1 + dy;
       n.sqPose = "stand";

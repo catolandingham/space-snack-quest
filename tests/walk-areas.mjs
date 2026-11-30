@@ -69,7 +69,7 @@ g.check("(h) 2. standing just inside a corner of the doorway (or past the tunnel
 
 // Brian 2026-11-29 (the vent room: "Squatch is also climbing up the wall"): in every room feet stay on the floor. The one table
 // is src/modules/room-floor.js (each room's floor line from its locked picture's data). (1) a walk toward the top of the
-// picture clamps feet at or below it, in every room (Squatch and Mops walk the same bounds); (2) every standing spot and walk spot of pickup
+// picture clamps feet at or below it, in every room, Squatch and Mops both (the player walks whoever the face says); (2) every standing spot and walk spot of pickup
 // day's steps puts the stand point on the floor of its room.
 const { ROOM_FLOOR, RAISED_FLOORS, feetOnFloor } = await import(join(root, "src", "modules", "room-floor.js"));
 const { HALL, CAST } = await import(join(root, "src", "modules", "party-hall.js"));
@@ -80,20 +80,25 @@ const floors = await page.evaluate((ROOMS) => {
     n.ctrl = true;
     n.cur = null;
     n.q = [];
-    for (const who of ["sq"]) {
-      // (Mops walks the same bounds: the older program's one walk area per room, sn() in 00-core.js)
-      const o = n.sq;
+    for (const who of ["sq", "mo"]) {
+      // (Squatch, then Mops: the player walks whoever the face says, ss.swapTo; the same bounds, sn() in 00-core.js)
+      ss.swapTo(who === "mo");
+      const o = who === "sq" ? n.sq : n.mo;
       n.walkTo = null;
+      n.ctrl = true;
       o.x = 500; o.y = 520;
+      who === "mo" && ((n.moPose = "stand"), (n.sq.x = 100));
       ss.tapAt(500, 5, true);
       for (let i = 0; i < 200; i++) ss.tick(0.05);
       out[room + ":" + who] = Math.round(o.y);
     }
+    ss.swapTo(false);
   }
   return out;
 }, Object.keys(ROOM_FLOOR));
 const high = Object.entries(floors).filter(([k, y]) => y < ROOM_FLOOR[k.split(":")[0]].feet - 1);
-g.check("every room: a walk toward the top of the picture stops with feet on the floor (at or below the room's floor line, room-floor.js)", high.length === 0, { high, floors });
+const stuck = Object.entries(floors).filter(([, y]) => y >= 515);
+g.check("every room: a walk toward the top of the picture stops with feet on the floor (at or below the room's floor line, room-floor.js), for Squatch and for Mops (both really walked)", high.length === 0 && stuck.length === 0, { high, stuck, floors });
 const steps = ["note", "box", "pack", "label", "getin", "push", "spill", "knock", "climb", "sneak", "tovent", "snip", "horns", "jacket", "dress", "practice", "ventout", "pickbox", "toscan", "botbleat", "goship", "board", "peel", "ramp", "tape", "cake", "bite", "hide", "crewbleat"];
 const stands = await page.evaluate((steps) => {
   const ss = window.__ss, n = ss.op, B = window.SSQ.beat("ch1-pickup"), out = [];

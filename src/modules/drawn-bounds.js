@@ -87,7 +87,7 @@ export function drawnBoxKept(key, draw, near) {
  * 2026-11-29: the dashes ran over Squatch at the lunch bag and the party plant, his feet 4 to 9 px above the bottom of the traced
  * box, which is drawn a little bigger than the thing: its bottom is below the floor line the thing really stands on).
  */
-export const FRONT_SLACK = 24;
+export const FRONT_SLACK = 40;
 let peopleNow = null;
 /**
  * The engine says who stands in the room now and how to draw him: fn() returns [{ who, x, y, draw(ctx) }] (feet x and

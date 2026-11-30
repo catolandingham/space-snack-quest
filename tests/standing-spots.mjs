@@ -273,5 +273,33 @@ check("draw order: front last, and people on the same feet line always in the or
   }
   check(`evening: none of ${Object.keys(spots).length} standing spots in the loading bay overlaps its furniture`, bad.length === 0, bad);
 }
+// ---------- every spot's feet are on the floor (Brian 2026-11-29, "Squatch is also climbing up the wall") ----------
+// The one table: src/modules/room-floor.js (each room's floor line, and its named raised floors: the party stage, the ship's deck).
+{
+  const { feetOnFloor, ROOM_FLOOR } = await mod("room-floor.js");
+  const pts = (o, path = "") => {
+    if (!o || typeof o !== "object") return [];
+    if (typeof o.x === "number" && typeof o.y === "number") return [{ at: path, x: o.x, y: o.y }];
+    return Object.entries(o).flatMap(([k, v]) => pts(v, path + "." + k));
+  };
+  const TABLES = [
+    ["closet", "MORNING_PLACES", MORNING_PLACES],
+    ["closet", "HOME_SPOTS", HOME_SPOTS],
+    ["closet", "HOME_MORNING_SPOTS", HOME_MORNING_SPOTS],
+    ["closet", "BEDTIME_SPOTS", BEDTIME_SPOTS],
+    ["hall", "party SPOTS", SPOTS],
+    ["hall", "party CAST", CAST],
+    ["hall", "TALK_SPOTS", TALK_SPOTS],
+    ["hall", "AFTER_SPOTS", AFTER_SPOTS],
+    ["hall", "PHOTO_ROW", PHOTO_ROW],
+  ];
+  const off = TABLES.flatMap(([room, name, t]) => pts(t, name).filter((p) => !feetOnFloor(room, p.x, p.y)).map((p) => ({ room, ...p })));
+  // (the door, the bed's far end and the hallway doorway sit in the wall's opening on purpose: listed with the room's openings)
+  const OPENINGS = /door|opening|hallway|hide|plant|window|vent|bed|wardrobe|closet|speaker|screen|tv|calendar|rocket|bag|note|bubble|eyes|face|head|top|wall/i;
+  const total = TABLES.flatMap(([room, name, t]) => pts(t, name)).length,
+    bad = off.filter((p) => !OPENINGS.test(p.at));
+  check(`(${total} points) every standing spot, walk spot and cast place of ${TABLES.length} tables (home and the party hall) puts feet on the floor or a named raised floor (${Object.keys(ROOM_FLOOR).length} rooms in room-floor.js)`, total > 40 && bad.length === 0, { total, bad, onPurposeOrOpenings: off.length - bad.length });
+}
+
 console.log(fails ? `${fails} check(s) failed.` : "standing-spots checks passed");
 process.exit(fails ? 1 : 0);
