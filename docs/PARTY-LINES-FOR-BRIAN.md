@@ -1,3 +1,10 @@
+<!-- section-index -->
+**Section index.** Read this index, then only the section you need. Do not read this file whole.
+
+| Lines | Heading |
+| --- | --- |
+| 8–162 | # Party night: every line, for Brian's yes |
+<!-- /section-index -->
 # Party night: every line, for Brian's yes
 
 > **The snack is now Stars Cakes** (Brian, 2026-11-26, question 86). Dated entries below keep the old name as it was said then.
@@ -140,12 +147,12 @@ Half one is P1 to P5 (peek to dress-up), built first. Half two is P6 to P8. The 
 | 126 | P6 and P7. The zoom-in card, once: the first time a guest stares at him long enough to lean in and squint (spotlight on that guest and his "?") | They're suspicious! Get out of their sight! | card | two | approved | Brian 2026-11-28, Snack Quest Chat: 'they're getting suspicious, get out of their sight ... you can shorten that' |
 | 127 | P6. Goal chip after the dance and the group photo, while the snack bar is still to do; the bar gets the yellow goal outline (round 9, fix 16: "I'm okay with yellow outlines during party.") | Squatch: grab a snack at the bar | chip | two | approved | Brian 2026-11-28, Snack Quest Chat: "Good with the goal line for party" |
 | 128 | P5. Goal chip while the closet glows, before he opens it to dress up (round 9; the chip was empty) | Squatch: get dressed for the party | chip | one | approved | Brian 2026-11-28, Snack Quest Chat: "1 and 2, what you recommend" |
-| 129 | P9. Flies from the Spotless! badge up to the star count when the whole hall is clean after the party, once ({n} is the bonus, 20 for now, a placeholder) | +{n} ★ | badge | two | needs your yes | round 9, fix 26, Brian 2026-11-28: "If you clean all of it, you get points." |
+| 129 | P9. Flies from the Spotless! badge up to the star count when the whole hall is clean after the party, once ({n} is the bonus, 20 for now, a placeholder) | +{n} ★ | badge | two | approved | round 9, fix 26, Brian 2026-11-28: "If you clean all of it, you get points."; Brian 2026-11-29, "Re 4, yes to all except make it say pink slip everywhere" |
 | 130 | After the talk and the TV story, at home: Mops tosses the costume onto the closet top (round 9, fix 43) | No more costumes. Ever. | mops | two | approved | Brian 2026-11-28, Snack Quest Chat, his pick 1 |
 | 131 | P3. Isfred at the mic, the second bubble right after line 22 | to our friends from Bleep-Bloop Robotics! | isfred | one | approved | Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review): the second bubble of "Let's give a big hello" |
 | 132 | P3. Isfred, the second bubble right after line 23; the banner glows | They'll do the heavy work. | isfred | one | approved | Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review): the second bubble of "Soon their helper robots will be here." |
 
-Lines that need your yes: 25, 78, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 129 (33 lines). Lines 91 to 119 are the story pass 28-52, section E2 (Mops cleans the hall, and truth or fib at home), new on 2026-11-26. Your "Yes to all" (2026-11-24) covered the other 31; line 25, the band's name tag "Croc Boys", was added after it; line 78 changed "under your bed" to "on your bed" (2026-11-26) after your answer that he lays the flyer on top of the bed.
+Lines that need your yes: 25, 78, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120 (32 lines). Lines 91 to 119 are the story pass 28-52, section E2 (Mops cleans the hall, and truth or fib at home), new on 2026-11-26. Your "Yes to all" (2026-11-24) covered the other 31; line 25, the band's name tag "Croc Boys", was added after it; line 78 changed "under your bed" to "on your bed" (2026-11-26) after your answer that he lays the flyer on top of the bed.
 
 The Croc Boys: you picked look B on 2026-11-24 ("25 i like B but they don't look like crocs"); their heads are redrawn as real crocodiles (long snout, teeth, eyes on top, tail).
 

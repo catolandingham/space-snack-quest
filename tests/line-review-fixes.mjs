@@ -48,7 +48,7 @@ const WANT = [
   [ESCAPE_LINES, "robot-hq", "THE BOSSES ONLY COUNT FAST."],
   [ESCAPE_LINES, "robot-order", "The bosses got the order form."],
   [ESCAPE_LINES, "button-stubs", "LOOK · papers"],
-  [ESCAPE_LINES, "chip-slip-take", "Mops: take the pink page"],
+  [ESCAPE_LINES, "chip-slip-take", "Mops: take the pink slip"],
   [PICKUP_LINES, "button-push", "PUSH · crate"],
   [PICKUP_LINES, "mops-delicious", "Tastes like a rule."],
 ];

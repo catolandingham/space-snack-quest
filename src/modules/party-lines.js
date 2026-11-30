@@ -170,7 +170,7 @@ export const PARTY_LINES = Object.freeze([
   // (round 9: the dress-up step's goal; the chip was empty while the closet glows)
   { id: "chip-dress", half: 1, who: "chip", text: "Squatch: get dressed for the party", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: \"1 and 2, what you recommend\"" },
   // (round 9, fix 26: the spotless hall's one-time bonus, flying to the star count; {n} is CLEAN.bonus, a placeholder)
-  { id: "badge-spotless-bonus", half: 2, who: "badge", text: "+{n} \u2605", status: "needs-yes", source: "round 9, fix 26, Brian 2026-11-28: \"If you clean all of it, you get points.\"" },
+  { id: "badge-spotless-bonus", half: 2, who: "badge", text: "+{n} \u2605", status: "approved", source: "round 9, fix 26, Brian 2026-11-28: \"If you clean all of it, you get points.\"; Brian 2026-11-29, \"Re 4, yes to all except make it say pink slip everywhere\"" },
   // (round 9, fix 43: after the talk and the TV story Mops puts the costume on top of the closet: costume-away.js)
   { id: "mops-no-costumes", half: 2, who: "mops", text: "No more costumes. Ever.", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat, his pick 1" },
   // (the line review, Brian 2026-11-28 "All as suggested": the second bubble of two lines split in two)

@@ -16,7 +16,7 @@
       Q3: "Squatch: talk with Mops at home",
       Q4: "Squatch: get the yellow copy to the mailbox",
       Q5: "Squatch: roll into a ball by the vent",
-      Q6: "Squatch: grab the pink page",
+      Q6: "Squatch: grab the pink slip",
       Q7: "Squatch: return the empty crate",
       Q8: "Squatch: put on the spare jacket",
       Q9: "Squatch: walk through the scanner",

@@ -235,17 +235,17 @@ g.check("48 (round 9, fix 54 follow-up, Brian 2026-11-28): \"And the code. In pe
 g.check("49: out in the bay, the slip in his mouth; the switch to Squatch announced; his thought \"I hope he didn't read the order form.\" (round 7, q: 133); \"Mmf! Mmf mmf!\", \"You're gumbling again!\", the thought", o.out.slip === "mops" && JSON.stringify(o.slip.said) === JSON.stringify(["You are SQUATCH now.", W["sq-notice"] + " (whisper)", ...w("mops-mmf", "sq-gumbling"), W["sq-get-it"] + " (whisper)"]) && o.out.playing === "sq", { said: o.slip.said, out: o.out });
 g.check("49: GRAB · pink slip; the fold (paw print inside); \"Got it! The code is on there.\", \"I'll carry it.\"; the plan's tick on the door", o.out.chip === W["chip-grab"] && o.out.press === W["button-grab"] && o.out.fold && o.out.folded && JSON.stringify(o.out.after) === JSON.stringify(w("mops-got-it", "sq-carry")) && o.out.tick, o.out);
 {
-  // round 9 combine fix 5 (Brian 2026-11-28, "Grab pink page"): at each of these steps the chip and the button name the
-  // same thing: the papers at the desk, the pink page in the vent, the pink page from his mouth in the bay
-  const thingOf = (w) => (/pink page/.test(w || "") ? "pink page" : /papers/.test(w || "") ? "papers" : "?");
+  // round 9 combine fix 5 (Brian 2026-11-28, "Grab pink slip"): at each of these steps the chip and the button name the
+  // same thing: the papers at the desk, the pink slip in the vent, the pink slip from his mouth in the bay
+  const thingOf = (w) => (/pink slip/.test(w || "") ? "pink slip" : /papers/.test(w || "") ? "papers" : "?");
   const pairs = [
     ["stubs", o.stubs.chip, o.stubs.press, "papers"],
-    ["slip", o.slip.chip, o.slip.press, "pink page"],
-    ["grab", o.out.chip, o.out.press, "pink page"],
+    ["slip", o.slip.chip, o.slip.press, "pink slip"],
+    ["grab", o.out.chip, o.out.press, "pink slip"],
   ];
   g.check(
-    "combine fix 5: the chip and the button name the same thing (LOOK · papers with \"Mops: look at the papers\"; TAKE · pink page; GRAB · pink page), and no button or chip there says \"pink slip\" or \"stubs\"",
-    pairs.every(([, chip, press, want]) => thingOf(chip) === want && thingOf(press) === want && !/pink slip|stubs/.test(chip + " " + press)) && W["chip-stubs"] === "Mops: look at the papers" && W["button-slip-take"] === "TAKE · pink page" && W["button-grab"] === "GRAB · pink page",
+    "combine fix 5: the chip and the button name the same thing (LOOK · papers with \"Mops: look at the papers\"; TAKE · pink slip; GRAB · pink slip), and no button or chip there says \"pink slip\" or \"stubs\"",
+    pairs.every(([, chip, press, want]) => thingOf(chip) === want && thingOf(press) === want && !/pink page|stubs/.test(chip + " " + press)) && W["chip-stubs"] === "Mops: look at the papers" && W["button-slip-take"] === "TAKE · pink slip" && W["button-grab"] === "GRAB · pink slip",
     pairs,
   );
 }
