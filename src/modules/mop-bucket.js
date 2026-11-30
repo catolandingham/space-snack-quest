@@ -10,7 +10,7 @@
  * The wringing close-up of the morning (cutaway.js) keeps its own bucket, which Brian approved separately (a question
  * for him: docs/BRIAN-ASKS-OPEN.md).
  */
-import { nightPicture, drawUnderNightTint } from "./night-look.js";
+import { drawUnderNightTint } from "./night-look.js";
 
 const DARK = "#22242c";
 /** The bucket's shape at k 1 (picture pixels): top and bottom widths, body height, wheel size; and its colours. */
@@ -107,19 +107,20 @@ export function drawMopBucketFront(ctx, cx, floor, k, { water = false } = {}) {
 }
 
 /**
- * The bucket in the home room (game positions): over the painted bucket of the locked picture, which stands at about
+ * The bucket in the home room (game positions). The locked picture (v7, Brian 2026-11-29) has no bucket painted in it: this is the
+ * only bucket, drawn whenever Mops is home, and not drawn while he has it at work. It stands where the painted one stood, about
  * x 532 to 588, y 500 to 568 (its water on top at about y 502 to 512; the morning wrings Mops's beard over that water,
- * morning.js MORNING_PLACES.water). This one keeps that place: its middle at x 559, its wheels on y 568, its rim's top
+ * morning.js MORNING_PLACES.water): its place is its middle at x 559, its wheels on y 568, its rim's top
  * at about y 508, and it stays inside the floor box the room's solids give the bucket (x 536 to 596 at the floor, and
- * no wider than x 522 to 597 at the rim; tests/standing-spots.mjs). `cover`: the painted bucket's box, painted over
- * first with the plain floor just left of it in the same picture (78 px to the left), so the old bucket never shows.
+ * no wider than x 522 to 597 at the rim; tests/standing-spots.mjs).
  */
 export const HOME_BUCKET = Object.freeze({
   cx: 559,
   floor: 568,
   k: 0.4,
-  cover: Object.freeze({ x0: 524, x1: 601, y0: 492, y1: 577, from: 78 }),
-  picture: "docs/locked-rooms/home-room-empty-closed-v6.png",
+  // (the home picture is v7 since Brian 2026-11-29: the painted bucket is painted out of it, so nothing is covered first)
+  box: Object.freeze({ x0: 524, x1: 601, y0: 492, y1: 577 }),
+  picture: "docs/locked-rooms/home-room-empty-closed-v7.png",
 });
 const homeImg = typeof Image !== "undefined" ? Object.assign(new Image(), { src: HOME_BUCKET.picture }) : null;
 // Mops took his bucket to work (bucket-butt.js): until he is back it is not in the room, and the painted one is covered.
@@ -132,10 +133,6 @@ export function setHomeBucketAway(v) {
 export function homeBucketAway() {
   return away;
 }
-// Candidate pictures with the painted bucket painted out (docs/picture-candidates/home-room-empty-closed-v7.png): used only
-// on localhost behind ?homev7=1, and only while the bucket is away; the locked v6 files are never changed.
-const homeV7 = typeof location !== "undefined" && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]homev7=1/.test(location.search);
-const homeImg7 = homeV7 && typeof Image !== "undefined" ? Object.assign(new Image(), { src: "docs/picture-candidates/home-room-empty-closed-v7.png" }) : null;
 let lastHome = null;
 // The bucket's wobble (egg-bucket.js, an Easter egg: a tap on it): how far it is shifted and tipped about its feet. None by default.
 let wiggle = { dx: 0, rot: 0 };
@@ -158,15 +155,9 @@ export function setHomeBucketWiggle(dx, rot) {
  */
 export function drawHomeMopBucket(ctx, front = false, night = false) {
   const H = HOME_BUCKET,
-    C = H.cover;
+    C = H.box;
   if (!homeImg || !homeImg.complete || !homeImg.naturalWidth) return (lastHome = null);
-  // at night the floor comes from the room's night picture and the bucket is under the night tint (night-look.js)
-  const pic = nightPicture("home-closed", homeImg, night),
-    kx = pic.naturalWidth / 960,
-    ky = pic.naturalHeight / 640;
-  // (v7, behind ?homev7=1 while the bucket is away: the candidate picture's own pixels, not the floor 78 px to the left)
-  const v7 = away && !night && homeImg7 && homeImg7.complete && homeImg7.naturalWidth ? homeImg7 : null;
-  front || (v7 ? ctx.drawImage(v7, C.x0 * (v7.naturalWidth / 960), C.y0 * (v7.naturalHeight / 640), (C.x1 - C.x0) * (v7.naturalWidth / 960), (C.y1 - C.y0) * (v7.naturalHeight / 640), C.x0, C.y0, C.x1 - C.x0, C.y1 - C.y0) : ctx.drawImage(pic, (C.x0 - C.from) * kx, C.y0 * ky, (C.x1 - C.x0) * kx, (C.y1 - C.y0) * ky, C.x0, C.y0, C.x1 - C.x0, C.y1 - C.y0));
+  // (at night the bucket is under the night tint, night-look.js)
   if (away) return (lastHome = { x0: C.x0, x1: C.x1, y0: C.y0, y1: C.y1, away: true }); // (the front pass must still answer, or the painted bucket is drawn back)
   const b = drawUnderNightTint(ctx, night, (ctx) => {
       ctx.save();

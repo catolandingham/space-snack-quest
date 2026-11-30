@@ -370,6 +370,11 @@ export function createPickup(bridge) {
   // A thing painted in the locked home picture: the box of what is really painted inside `near` (drawn-bounds.js; round 9,
   // fix 68: the outline round the bucket sat down and to the right of it, a typed box), or `typed` until the picture loads.
   const grow = (b, k) => ({ x0: b.x0 - k, y0: b.y0 - k, x1: b.x1 + k, y1: b.y1 + k });
+  // the bucket's goal line goes round the game's own drawn bucket (the home picture, v7, has none painted in it), else the typed box
+  const bucketDrawn = () => {
+    const d = bridge.homeBucketDrawn && bridge.homeBucketDrawn();
+    return d && !d.away && d.x1 > d.x0 ? { x0: d.x0, y0: d.y0, x1: d.x1, y1: d.y1 } : PK_HOME.bucket;
+  };
   const painted = (id, near, typed) => pictureThingBox("pk-home:" + id, pkHomePicture(), near) || typed;
   // EAT · poster: "We don't need this anymore." He eats it; a pale square where it hung. Then Squatch packs.
   function eatPoster() {
@@ -1543,7 +1548,7 @@ export function createPickup(bridge) {
     if (l.step === "box") return [spot("pk-box", "button-open-box", { x: PK_HOME.closet.x, y: PK_HOME.closet.y, r: 90 }, MORNING_THINGS.boxIn, openBox)];
     if (l.step === "poster") return [spot("pk-poster", "button-poster", { x: PK_HOME.posterAt.x, y: PK_HOME.posterAt.y, r: PK_HOME.posterR }, painted("poster", grow(PK_HOME.poster, 5), PK_HOME.poster), eatPoster, "mo")];
     if (l.step === "pack") return [spot("pk-pack-box", "button-pack-box", { x: PK_HOME.crateAt.x, y: PK_HOME.crateAt.y, r: 90 }, PK_HOME.crate, packBox)];
-    if (l.step === "bucket") return [spot("pk-pack-bucket", "button-pack-bucket", { x: PK_HOME.bucketAt.x, y: PK_HOME.bucketAt.y, r: 70 }, painted("bucket", PK_HOME.bucketPatch, PK_HOME.bucket), packBucket)];
+    if (l.step === "bucket") return [spot("pk-pack-bucket", "button-pack-bucket", { x: PK_HOME.bucketAt.x, y: PK_HOME.bucketAt.y, r: 70 }, bucketDrawn(), packBucket)];
     if (l.step === "snacks") return [spot("pk-pack-snacks", "button-pack-snacks", { x: PK_HOME.crateAt.x, y: PK_HOME.crateAt.y, r: 90 }, PK_HOME.snackBag, packSnacks)];
     if (l.step === "label") return [spot("pk-label", "button-label", { x: PK_HOME.crateAt.x, y: PK_HOME.crateAt.y, r: 90 }, PK_HOME.crate, putLabel)];
     if (l.step === "getin") return [spot("pk-get-in", "button-get-in", { x: PK_HOME.crateAt.x, y: PK_HOME.crateAt.y, r: 90 }, PK_HOME.crate, getIn)];

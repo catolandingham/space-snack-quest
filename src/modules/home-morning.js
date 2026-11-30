@@ -52,6 +52,9 @@ import { drawBedtimeSquatch, drawBedBlanket, drawCrateFront, BED_POSES, BEDTIME_
 import { MOPS_ASLEEP, MOPS_SLEEP, drawMopsTurned } from "./mops-asleep-art.js";
 import { drawTallCloset } from "./tall-closet.js";
 import { HOME_THINGS } from "./home-alone.js";
+import { newButt, buttStart, tickButt, BUTT } from "./bucket-butt.js";
+import { setHomeBucketCarry, setHomeBucketAway } from "./mop-bucket.js";
+import { setMopsHeadDrop } from "./mops-beard.js";
 import { CAKE_CHART, drawCakeChart } from "./cake-chart.js";
 import { openFullScreen } from "./fullscreen.js";
 import { cutawaySteps } from "./cutaway.js";
@@ -91,6 +94,10 @@ export const HOME_MORNING_WALKS = Object.freeze({
   getUp: Object.freeze({ who: "sq", from: HOME_MORNING_SPOTS.side, via: Object.freeze([{ x: 315, y: 560 }, HOME_MORNING_SPOTS.woke]) }),
   toCloset: Object.freeze({ who: "sq", from: HOME_MORNING_SPOTS.woke, via: Object.freeze([{ x: 320, y: 562 }, { x: 335, y: 400 }, HOME_MORNING_SPOTS.closet]) }),
   mopsOut: Object.freeze({ who: "mops", from: HOME_MORNING_SPOTS.mopsBed, via: Object.freeze([{ x: 470, y: 470 }, { x: 520, y: 440 }, { x: 900, y: 430 }, HOME_MORNING_SPOTS.mopsOut]) }),
+  // (Brian 2026-11-29: he takes his bucket to work: from his bed to the bucket's left, where he butts it out of the door, bucket-butt.js)
+  mopsToBucket: Object.freeze({ who: "mops", from: HOME_MORNING_SPOTS.mopsBed, via: Object.freeze([{ x: 470, y: 470 }, buttStart()]) }),
+  // and out of the door after it
+  mopsAfter: Object.freeze({ who: "mops", from: { x: 800, y: 566 }, via: Object.freeze([{ x: 905, y: 566 }, { x: 930, y: 470 }, HOME_MORNING_SPOTS.mopsOut]) }),
 });
 // Where the room draws him sitting in the crate bed (the bedtime story's SIT).
 const BED_SIT = BED_POSES.sit;
@@ -300,17 +307,44 @@ export function createHomeMorning(bridge) {
     const e = E(),
       h = H();
     h.t += dt || 0;
-    e.moWalking && e.moWalking(true);
-    const done = walkAlong("mopsOut", HOME_MORNING_PACE.mopsWalk, dt);
+    // (Brian 2026-11-29: "Shouldn't he take the bucket when he goes ... to work?" Then "he should butt it with his head like a goat":
+    // to the bucket's left, head down, butt it along the floor until it is out of the door, then out after it: bucket-butt.js)
+    if (!h.out) {
+      h.out = "toBucket";
+      h.leg = 0;
+      h.butt = newButt();
+      setMopsHeadDrop(() => (H() && H().out === "butt" && H().butt && !H().butt.done ? { headDrop: H().butt.drop || 0 } : null));
+    }
     const p = e.pos("mops");
+    let walking = true;
+    if (h.out === "toBucket") {
+      if (walkAlong("mopsToBucket", HOME_MORNING_PACE.mopsWalk, dt)) ((h.out = "butt"), (h.leg = 0));
+    } else if (h.out === "butt") {
+      const b = h.butt;
+      e.face("mops", 1);
+      tickButt(b, dt || 0, true);
+      if (b.phase !== "to") e.place("mops", b.mopsX, BUTT.y);
+      walking = !!b.walking;
+      setHomeBucketCarry(b.dx);
+      if (b.done) {
+        setHomeBucketCarry(0);
+        setHomeBucketAway(true);
+        h.out = "after";
+        h.leg = 0;
+        setMopsHeadDrop(null);
+      }
+    } else if (walkAlong("mopsAfter", HOME_MORNING_PACE.mopsWalk, dt)) {
+      e.moWalking && e.moWalking(false);
+      e.set("moPose", "hidden");
+      e.place("mops", -400, p.y);
+      sound.morning("door");
+      h.out = "";
+      go("wake");
+      return true;
+    }
+    e.moWalking && e.moWalking(walking);
     footfall(mff, p.x, p.y, dt || 0, 0.3) && sound.morning("hoof", hooves++);
-    if (!done) return false;
-    e.moWalking && e.moWalking(false);
-    e.set("moPose", "hidden");
-    e.place("mops", -400, p.y);
-    sound.morning("door");
-    go("wake");
-    return true;
+    return false;
   }
   // He wakes: sits up in the crate, a big stretch, hops out over its side and walks round its foot to the rocket.
   function wake(dt) {
@@ -638,6 +672,9 @@ export function createHomeMorning(bridge) {
     tick(dt) {
       const h = live(),
         e = E();
+      // (the bucket Mops took to work is back once the morning is over: Day 2 goes on from the home, bucket-butt.js)
+      const hm = e.get("ch1HomeMorning");
+      hm && (hm.step === "done" || hm.step === "night") && (setHomeBucketAway(false), setHomeBucketCarry(0));
       // (the chart's close-up ends with its step: a ↺ or a chapter reset)
       chartView && !(h && h.step === "chart") && ((chartView.close(), (chartView = null)));
       if (!h || e.room() !== "closet") return;

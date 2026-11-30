@@ -2,8 +2,8 @@
  * Mops takes his bucket to work (Brian 2026-11-29: "Shouldn't he take the bucket when he goes ... to work?" Then: "A but he
  * should butt it with his head like a goat."). At the goodbye he walks to the bucket's left, lowers his head, and butts it
  * along the floor, again and again, until it is out of the door; then he walks out after it. Until he is back the bucket is not in
- * the room (the painted one is covered); back home it is where it was. The candidate pictures (painted-out bucket) are used
- * only on localhost behind ?homev7=1 while it is away; the locked v6 files are never changed.
+ * the room (the picture has none painted in it: bare floor); back home it is where it was. The home picture is
+ * the locked v7 (docs/locked-rooms), the painted bucket painted out.
  *   SSQ_PORT_OFFSET=7600 node tests/bucket-butt.mjs
  */
 import { readFileSync } from "node:fs";
@@ -51,11 +51,8 @@ g.check("the bucket only ever rolls ahead (toward the door), never back", a.r.dx
 g.check("his head is dropped while he butts (the engine's headDrop, his own drawing: no new pose)", a.r.look && a.r.look.headDrop === 9, a.r.look);
 g.check("while he is out the bucket is not in the room (the painted one is covered), and it was in the room before", !(a.r.before && a.r.before.away) && a.r.away.slice(-1)[0] === true, { before: a.r.before });
 g.check("back home the bucket is where it was (not away)", a.r.after && !a.r.after.away, a.r.after);
-g.check("the candidate pictures are not loaded without ?homev7=1", a.r.v7 === false, a.r.v7);
 g.check("no page errors", a.errors.length === 0, a.errors.slice(0, 3));
-const b = await run("?ch=1&homev7=1");
-g.check("behind ?homev7=1 on localhost the painted-out candidate picture (docs/picture-candidates, v7) is loaded", b.r.v7 === true, b.r.v7);
-g.check("the locked v6 pictures are never changed: the candidates are separate files", /picture-candidates\/home-room-empty-closed-v7/.test(readFileSync(join(root, "src", "modules", "mop-bucket.js"), "utf8")) && !/home-room-empty-closed-v7/.test(readFileSync(join(root, "src", "game", "12-ch1-redesign.js"), "utf8")));
+g.check("the home picture is the locked v7 (the painted bucket painted out, Brian 2026-11-29): the loader points at it, and there is no ?homev7 switch or covered floor strip", /home-room-empty-closed-v7\.png/.test(readFileSync(join(root, "src", "game", "12-ch1-redesign.js"), "utf8")) && !/homev7|picture-candidates|\.cover\b|cover:/.test(readFileSync(join(root, "src", "modules", "mop-bucket.js"), "utf8")));
 
 // Brian 2026-11-29 and the reviewer of PR #123: exactly one bucket is drawn, wherever the butt has rolled it, every frame (the egg's wobble
 // resets its own wiggle every frame and must not put a second bucket at the old spot); and once Mops has taken it, the room acts as if it
@@ -81,11 +78,14 @@ g.check("the locked v6 pictures are never changed: the candidates are separate f
       const xs = cols.map((v, x) => (v > 3 ? x : -1)).filter((x) => x >= 0);
       if (!xs.length) { frames.push({ none: true, dx: b.dx }); continue; }
       const lo = xs[0] / s + 430, hi = xs[xs.length - 1] / s + 430;
-      frames.push({ dx: b.dx, mid: (lo + hi) / 2, width: hi - lo });
+      frames.push({ dx: b.dx, mid: (lo + hi) / 2, hi, width: hi - lo });
     }
     // he has gone: three taps where the bucket was, then Squatch walks through that spot
     for (let i = 0; i < 200 && !(n.ch1Morning && n.ch1Morning.step === "home"); i++) { beat.tick(0.05); ss.tick(0.05); ss.drawFrame(); }
     n.ctrl = true; n.cur = null; n.q = []; n.sqPose = "stand"; n.sq.x = 480; n.sq.y = 540;
+    ss.drawFrame();
+    const yel = (x0, y0, x1, y1) => { const d = c.getImageData(Math.round(x0 * s), Math.round(y0 * s), Math.round((x1 - x0) * s), Math.round((y1 - y0) * s)).data; let k = 0; for (let i = 0; i < d.length; i += 4) d[i] > 240 && Math.abs(d[i + 1] - 0xcf) < 12 && d[i + 2] < 80 && k++; return k; };
+    const bareFloor = yel(524, 492, 601, 577);
     const away = window.SSQ.homeBucketAway();
     let flashback = false;
     for (let k = 0; k < 3; k++) { ss.tapAt(559, 540, true); ss.tick(0.05); flashback = flashback || !!(window.SSQ.eggRunning && window.SSQ.eggRunning()) || !!(n.cur && n.cur.k === "cutaway"); }
@@ -93,12 +93,13 @@ g.check("the locked v6 pictures are never changed: the candidates are separate f
     ss.tapAt(640, 540, true);
     let through = false;
     for (let i = 0; i < 80; i++) (ss.tick(0.05), (through = through || (n.sq.x > 540 && n.sq.x < 592 && n.sq.y > 504 && n.sq.y < 568)));
-    return { frames, away, flashback, through, ended: n.sq.x, spots: (ss.spotsNow() || []).map((q) => q.id) };
+    return { frames, away, bareFloor, flashback, through, ended: n.sq.x, spots: (ss.spotsNow() || []).map((q) => q.id) };
   });
   const ok = r.frames.filter((f) => !f.none);
   g.check("while he butts, exactly one bucket is drawn every frame: one block of bucket yellow no wider than a bucket", ok.length > 40 && ok.every((f) => f.width < 90), { n: ok.length, widest: Math.max(...ok.map((f) => f.width)) });
-  g.check("the drawn bucket follows the butt every frame (its middle is the butt's offset from its place, within 10 px), and nothing is left at the old spot", ok.filter((f) => f.dx > 100).every((f) => Math.abs(f.mid - (559 + f.dx)) < 14), ok.filter((f) => f.dx > 100).slice(0, 4));
-  g.check("after he is gone the bucket is away: three taps where it was play no bucket-bath flashback", r.away === true && r.flashback === false, { away: r.away, flashback: r.flashback });
+  g.check("the drawn bucket follows the butt every frame (its right edge is the butt's offset from its place, within 12 px; Mops's head hides a little of its left), and nothing is left at the old spot", ok.filter((f) => f.dx > 100).every((f) => Math.abs(f.hi - (559 + f.dx + 36)) < 12), ok.filter((f) => f.dx > 100).slice(0, 4));
+  g.check("while he is out the bucket's place is bare floor (no yellow there: the picture has no painted bucket)", r.bareFloor === 0, { bareFloor: r.bareFloor });
+g.check("after he is gone the bucket is away: three taps where it was play no bucket-bath flashback", r.away === true && r.flashback === false, { away: r.away, flashback: r.flashback });
   g.check("after he is gone Squatch walks straight through where the bucket stood (no invisible wall at x 536 to 596)", r.ended > 600 && r.through, { ended: r.ended, through: r.through });
   g.check("no page errors (bucket gone)", errors.length === 0, errors.slice(0, 3));
 }

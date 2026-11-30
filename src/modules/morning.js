@@ -253,7 +253,9 @@ export function createMorning(bridge) {
     step("butt", { butt: newButt() });
   }
   // The bucket is out of the room, Mops goes out after it.
+  let tookBucket = false; // (this file took it: only this file puts it back; Day 2's morning, home-morning.js, takes it its own way)
   function buttDone() {
+    tookBucket = true;
     setHomeBucketCarry(0);
     setHomeBucketAway(true);
     E().moWalking(true);
@@ -374,6 +376,7 @@ export function createMorning(bridge) {
   return {
     /** A new Chapter 1. With { restart: true } (the ↺ hold before the song): the morning again, without the cards. */
     start(opts) {
+      tookBucket = false;
       setHomeBucketAway(false);
       setHomeBucketCarry(0);
       const e = E(),
@@ -436,7 +439,7 @@ export function createMorning(bridge) {
       const m = live(),
         e = E();
       // Left the morning some other way (another chapter, a debug jump): the recording fades out.
-      if (!m) return void (bridge.homeMusic.stop("morning"), sound.snore(false), setHomeBucketAway(false), setHomeBucketCarry(0)); // (he is back: the bucket is where it was)
+      if (!m) return void (bridge.homeMusic.stop("morning"), sound.snore(false), tookBucket && ((tookBucket = false), setHomeBucketAway(false), setHomeBucketCarry(0))); // (he is back: the bucket is where it was)
       m.t = (m.t || 0) + (dt || 0);
       {
         const cu = e.current();
@@ -554,7 +557,7 @@ export function createMorning(bridge) {
           const to = buttStart();
           let arrived = b.phase !== "to";
           if (b.phase === "to") arrived = e.step("mops", to.x, to.y, PACE.leave, dt || 0);
-          else ((mp.x = b.mopsX), (mp.y = to.y));
+          else e.place("mops", b.mopsX, to.y);
           tickButt(b, dt || 0, arrived);
           e.moWalking(!!b.walking);
           setHomeBucketCarry(b.dx);

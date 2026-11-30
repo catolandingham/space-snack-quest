@@ -26,7 +26,7 @@ export function newButt() {
 }
 /** Where Mops walks to first. */
 export function buttStart() {
-  return { x: HOME_BUCKET.cx - BUTT.behind - 22, y: BUTT.y };
+  return { x: HOME_BUCKET.cx - BUTT.behind + BUTT.stepBack, y: BUTT.y }; // (where the first dip stands: no jump when he arrives)
 }
 const ease = (u) => u * u * (3 - 2 * u);
 /**

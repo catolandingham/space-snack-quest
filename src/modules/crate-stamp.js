@@ -5,7 +5,7 @@
  *   - Squatch's own crate bed, his family's crate: big, fat red block letters, worn, with the first letter scraped
  *     off (a bare patch one wide letter across, the two faint red feet of the lost letter at its bottom), so only the
  *     rest of the word shows (snack-name.js FAMILY.FADED), and his old crayon "ST" in the gap. The two stamps never match.
- * The crate bed is part of the locked home pictures (docs/locked-rooms/home-room-empty-closed-v6.png and -open-v6),
+ * The crate bed is part of the locked home pictures (docs/locked-rooms/home-room-empty-closed-v7.png and -open-v7),
  * whose badge still says the old name, and the party hall picture's snack tin (HALL_TIN) still has the old name on its
  * lid. The picture files never change: withSnackLayers(id, img) gives a copy of the
  * picture (a canvas that draws like the Image) with the old badge painted out in the crate's own wood and the new

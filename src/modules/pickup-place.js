@@ -10,7 +10,7 @@ import { ES_HOME } from "./escape-place.js";
 export const PK_BAY_PICKUP = "docs/locked-rooms/delivery-room-empty-pickup-v4.png";
 export const PK_BAY_GONE = "docs/locked-rooms/delivery-room-empty-day-noship-v3.png";
 
-// Home on pickup morning (home-room-empty-open-v6).
+// Home on pickup morning (home-room-empty-open-v7).
 export const PK_HOME = Object.freeze({
   // the note the player wrote in the vent, folded on his pillow (the crate bed's purple pad: picture x 128-368, y 518-565)
   note: Object.freeze({ x0: 112, y0: 400, x1: 160, y1: 428 }),

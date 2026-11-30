@@ -121,8 +121,8 @@
       "delivery-night": "docs/locked-rooms/delivery-room-empty-night-v3.png",
       "delivery-noship": "docs/locked-rooms/delivery-room-empty-day-noship-v3.png",
       "delivery-pickup": "docs/locked-rooms/delivery-room-empty-pickup-v4.png",
-      "home-closed": "docs/locked-rooms/home-room-empty-closed-v6.png",
-      "home-open": "docs/locked-rooms/home-room-empty-open-v6.png",
+      "home-closed": "docs/locked-rooms/home-room-empty-closed-v7.png",
+      "home-open": "docs/locked-rooms/home-room-empty-open-v7.png",
       office: "docs/locked-rooms/office-room-empty-v3.png",
     };
     let lockedImg = {},

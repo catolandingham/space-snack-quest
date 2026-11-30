@@ -39,7 +39,7 @@ const PK_FUR = "#6b4428",
  * Brian's yes.
  */
 let pkFloor = "";
-const pkHomePic = typeof Image !== "undefined" ? Object.assign(new Image(), { src: "docs/locked-rooms/home-room-empty-open-v6.png" }) : null;
+const pkHomePic = typeof Image !== "undefined" ? Object.assign(new Image(), { src: "docs/locked-rooms/home-room-empty-open-v7.png" }) : null;
 /** The locked home picture pickup morning reads things from (drawn-bounds.js pictureThingBox: outlines round what is painted). */
 export const pkHomePicture = () => pkHomePic;
 export function drawFloorPatch(ctx, b, at) {
