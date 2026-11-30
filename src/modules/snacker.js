@@ -74,15 +74,14 @@ const CLOCK = CARD_CLOCK;
  * Where the three stand or sit, the community cards on the counter top, and each face-down hand. `stoolLow` and
  * `stoolTop` are the two customer-side stools (room-model.js). Lou sits on the lower one, the guard on the upper one,
  * both facing Bob. `behind` is Bob's post on the east side of the long vertical edge, level with the cards, standing
- * and leaning west with his hands on the edge; the hall bar is painted in front of only his west edge (the part under
- * the counter). HIDE · bar is not used on this step.
+ * and leaning slightly west toward it, with a very small gap so none of him is under the counter. HIDE · bar is not used on this step.
  */
 export const CARD_NIGHT = Object.freeze({
   step: SNACKER.step,
   stoolLow: Object.freeze({ x: 786, y: 438 }),
   stoolTop: Object.freeze({ x: 786, y: 384 }),
   guard: Object.freeze({ x: 786, y: 384 }),
-  behind: Object.freeze({ x: 872, y: 452 }),
+  behind: Object.freeze({ x: 886, y: 452 }),
   stand: Object.freeze({ x: SNACKER.x, y: SNACKER.y }),
   cards: Object.freeze({ x: 834, y: 452 }),
   hands: Object.freeze({
@@ -94,8 +93,8 @@ export const CARD_NIGHT = Object.freeze({
   // the hall picture's bar, cut out and painted over Bob (edge is floor; picture-cutout.js keeps only the bar's pixels)
   barBox: Object.freeze({ x0: 814, y0: 354, x1: 860, y1: 548 }),
   // a slight tip / lean toward the counter (west) while they play; less while they look up
-  tip: 0.16,
-  tipLook: 0.06,
+  tip: 0.10,
+  tipLook: 0.05,
   // sort the props with the counter top, not with feet on the floor
   propsY: 520,
 });
@@ -135,9 +134,9 @@ export const CARD_PLAYERS = Object.freeze([
     x: CARD_NIGHT.behind.x,
     y: CARD_NIGHT.behind.y,
     sit: false,
-    still: 2.10, // at the cards, biased a little left toward the mid walk
-    a0: 2.25, // the warning turns further left, toward the mid walk
-    a1: 2.80, // down-left across the mid door-to-door walk; the home door stays outside
+    still: 2.24, // at the cards, biased a little left toward the mid walk
+    a0: 2.39, // the warning turns further left, toward the mid walk
+    a1: 2.94, // down-left across the mid door-to-door walk; the home door stays outside
     eye: alienWorkerEyeAbove("bob", HALL_ADULT, false),
     // a short wedge to the cards: from this post the usual 210-length cone would overshoot the board
     // and cover the door-to-door line during the guaranteed gap
@@ -333,8 +332,10 @@ export function drawCardPlayer(ctx, q, at, h, p, f, t = 0) {
     return true;
   }
   if (q.id === SNACKER.id) return drawSnacker(ctx, at, h, p, f);
-  const tip = f ? 0 : looking ? CARD_NIGHT.tipLook : CARD_NIGHT.tip;
-  // Bob stands and leans on the counter (no stool); the bar is then painted in front of only his west edge
+  // lean toward the bar (west): when he faces left the sprite is flipped, so the tip sign is reversed
+  const lean = looking ? CARD_NIGHT.tipLook : CARD_NIGHT.tip;
+  const tip = f ? 0 : face < 0 ? lean : -lean;
+  // Bob stands just east of the long edge, a very small gap, slight lean toward the bar, no stool
   drawAlienWorker(ctx, q.who, at.x, at.y, h, { f: face, tip, sit: !!q.sit });
   return true;
 }
