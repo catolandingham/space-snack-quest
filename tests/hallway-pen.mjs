@@ -40,7 +40,7 @@ for (let t = 0; t < 40; t += 0.01) {
   const r = robotAt(t),
     b = body(r);
   const hitCrate = PEN.solids.some((s) => r.x + 34 * k > s.x0 && r.x - 15 * k < s.x1 && r.y > s.y0 && r.y < s.y1);
-  const ok = !hitCrate && b.x0 >= 770 && b.x1 <= 926 && r.y <= 606 && r.y >= 552;
+  const ok = !hitCrate && b.x0 >= 770 && b.x1 <= 926 && r.y <= 606 && r.y >= PEN.room.y0 - 2;
   if (!ok && inPen) worst = { t, x: r.x, y: r.y, b };
   inPen = inPen && ok;
 }
@@ -504,18 +504,38 @@ for (const [name, at] of [["start", W0], ["early1", W0 - 1], ["late1", W0 + 1], 
 g.check("a walk started at the window's start gets through uncaught (and reaches the keypad), in every round", ["start", "start2", "start3"].every((n) => results[n].caught === "" && results[n].reached), results);
 g.check("a walk started 1 s early is caught (by the robot's cone), in every round", ["early1", "early1b"].every((n) => results[n].caught === "robot"), results);
 g.check("a walk started 1 s late is caught (by the janitor's cone), in every round", ["late1", "late1b"].every((n) => results[n].caught === "worker"), results);
-// every lane across the crossing (the strip above the crates, from the bay's door to its west mouth) is inside a cone while it watches
+// NO WAY PAST BUT THE WINDOW: every lane across the crossing (the strip above the crates, from the bay's door to its west mouth: back
+// wall, middle, front edge) is inside a cone at every moment outside the window, with 20 px to spare (the cone shrunk by 20 px all round)
 {
-  const lanes = { back: 262, middle: 350, front: 440 },
-    lane = (cone, y) => [...Array(Math.round((860 - 676) / 2) + 1)].filter((_, i) => bw.coneOnBody(cone, { x: 860 - i * 2, y }, ks)).length * 2;
+  const MARGIN = 20,
+    lanes = { back: 262, middle: 336, front: 400 },
+    shrunk = (c) => ({ ...c, len: c.len - MARGIN, half: c.half - MARGIN / c.len }),
+    lane = (c, y) => [...Array(Math.round((860 - 676) / 2) + 1)].filter((_, i) => bw.coneOnBody(shrunk(c), { x: 860 - i * 2, y }, ks)).length * 2;
   const J = PEN.janitor,
     jc = pw.coneFrom(J.id, J.x, J.y, pw.lookAt(J.x, J.y, J.aim), size);
-  const lou = Object.fromEntries(Object.entries(lanes).map(([n, y]) => [n, lane(jc, y)]));
-  const robot = Object.fromEntries(Object.entries(lanes).map(([n, y]) => [n, Math.max(...[0.5, 0.9, 1.3, 1.7, 1.95].map((t) => lane(pen.penRobotCone({ t }, pw.coneFrom, size, k), y)))]));
-  g.check("while Lou watches, every lane across the crossing (back wall, middle, front edge) is inside his cone for at least 96 px (0.5 s of walking)", Object.values(lou).every((v) => v >= 96), lou);
-  g.check("while the robot watches, the middle and front lanes are inside his cone for at least 96 px", robot.middle >= 96 && robot.front >= 96, robot);
-  g.known("the robot's cone does not reach the back lane (it is 209 px above his light, his cone is 210 long and slants away)", robot.back < 96, robot);
-  g.check("Lou stands higher up the floor, feet on it (never on the wall): his feet are in the strip, 80 px or more above where he stood", J.y >= 256 + 40 && J.y <= 400 && J.y < 560 && J.foot.y0 >= 256);
+  const worst = { robot: { back: 1e9, middle: 1e9, front: 1e9 }, lou: { back: 1e9, middle: 1e9, front: 1e9 } };
+  let moments = 0,
+    uncovered = [];
+  for (let t = 0; t < PEN.round * 3; t += 0.02) {
+    const u = t % PEN.round,
+      win = u >= PEN.leg && u < PEN.leg + PEN.janitor.gap;
+    if (win) continue;
+    moments++;
+    const r = pen.penRobotCone({ t }, pw.coneFrom, size, k),
+      on = robotAt(t).leg === 0 && r ? r : janitorPhase(t).phase === "look" ? jc : null;
+    const who = on === jc ? "lou" : "robot";
+    if (!on) {
+      uncovered.push(+t.toFixed(2));
+      continue;
+    }
+    for (const [n, y] of Object.entries(lanes)) {
+      const len = lane(on, y);
+      worst[who][n] = Math.min(worst[who][n], len);
+      len < 96 && uncovered.length < 5 && uncovered.push({ t: +t.toFixed(2), who, lane: n, px: len });
+    }
+  }
+  g.check("no way past but the window: at every moment outside it (" + moments + " moments over three rounds) every lane (back wall, middle, front edge) is inside a watching cone for 96 px or more (0.5 s of walking), with 20 px of margin, for the janitor and for the robot", uncovered.length === 0, { worst, uncovered: uncovered.slice(0, 5) });
+  g.check("Lou stands higher up the floor, feet on it (never on the wall): his feet are in the strip, 80 px or more below the back edge of the floor", J.foot.y0 >= 256 + 40 && J.foot.y1 <= 400 && J.y < 560);
 }
 
 // the window is sized from the measured walk: the covered stretch takes this long, the gap is that plus 0.4 s

@@ -29,19 +29,19 @@ export const PEN = Object.freeze({
   // the crates, as drawn (top-left and size), back to front: the back row along the top of the pen out to the right wall,
   // then the tall one on the left, down to the bottom edge. They are as tall as he is, so he cannot see out round them.
   crates: Object.freeze([
-    Object.freeze({ x: 756, y: 456, w: 170, h: 98 }),
-    Object.freeze({ x: 676, y: 470, w: 94, h: 144 }),
+    Object.freeze({ x: 756, y: 412, w: 170, h: 98 }),
+    Object.freeze({ x: 676, y: 430, w: 94, h: 184 }),
   ]),
   // what feet cannot cross (floor footprints): the pen's two crate walls, sealed at the corner they meet, and reaching up
   // past the crates' tops so nobody walks behind them
   solids: Object.freeze([
-    Object.freeze({ x0: 676, x1: 770, y0: 450, y1: 620 }),
-    Object.freeze({ x0: 770, x1: 930, y0: 450, y1: 552 }),
+    Object.freeze({ x0: 676, x1: 770, y0: 410, y1: 620 }),
+    Object.freeze({ x0: 770, x1: 930, y0: 410, y1: 510 }),
   ]),
-  // where the robot's feet may be: inside the pen, x 806 to 850, y 556 to 604 (his drawing is 33 wide on his left, 76 on his
+  // where the robot's feet may be: inside the pen, x 806 to 850, y 514 to 604 (his drawing is 33 wide on his left, 76 on his
   // arm's side, and the pen's floor runs from the left crates at x 770 to the right wall at x 926)
-  room: Object.freeze({ x0: 806, x1: 850, y0: 556, y1: 604 }),
-  center: Object.freeze({ x: 826, y: 580 }),
+  room: Object.freeze({ x0: 806, x1: 850, y0: 514, y1: 604 }),
+  center: Object.freeze({ x: 826, y: 560 }),
   lead: 0.4, // seconds a leg begins turning (no cone)
   roll: 0.8, // seconds he rolls at his wall
   bounce: 0.25, // seconds he bounces back
@@ -51,20 +51,20 @@ export const PEN = Object.freeze({
   // the four things he faces, in the order he goes round (clockwise): what he hits, the angle his cone points, the spot he
   // bumps at; "hall" says whether the cone covers the path
   legs: Object.freeze([
-    Object.freeze({ id: "crates-top", hall: true, a: -2.14, at: Object.freeze({ x: 826, y: 556 }) }),
-    Object.freeze({ id: "wall-right", hall: false, a: 0.12, at: Object.freeze({ x: 850, y: 580 }) }),
+    Object.freeze({ id: "crates-top", hall: true, a: -1.9, at: Object.freeze({ x: 826, y: 514 }), from: Object.freeze({ x: 826, y: 526 }) }),
+    Object.freeze({ id: "wall-right", hall: false, a: 0.12, at: Object.freeze({ x: 850, y: 560 }) }),
     Object.freeze({ id: "wall-bottom", hall: false, a: Math.PI / 2, at: Object.freeze({ x: 826, y: 604 }) }),
-    Object.freeze({ id: "crates-left", hall: false, a: Math.PI - 0.85, at: Object.freeze({ x: 806, y: 580 }) }),
+    Object.freeze({ id: "crates-left", hall: false, a: Math.PI - 0.85, at: Object.freeze({ x: 806, y: 560 }) }),
   ]),
   // the janitor
   janitor: Object.freeze({
     id: "pen-janitor",
     who: "lou",
     x: 640,
-    y: 370,
+    y: 340,
     line: "janitor-tease",
     sayAfter: 0.8, // seconds after he is in the picture before he says it
-    aim: Object.freeze({ x: 820, y: 320 }), // where his glance goes: east along the strip above the crates, back to the bay door
+    aim: Object.freeze({ x: 800, y: 300 }), // where his glance goes: east along the strip above the crates, back to the bay door
     // ONE TIMED PUZZLE (Brian 2026-11-29: "timing cones in hallway so there's a small window to run thru"; "Lou needs to be higher
     // up so his cone reaches other side of hallway"): his clock is the robot's. The strip above the crates (feet y 256 to 450,
     // between the back wall and the crates) is the one way from the bay's door to the rest of the hall. His cone runs along it
@@ -74,7 +74,7 @@ export const PEN = Object.freeze({
     // round, with neither on, is 1.55 s (the stretch plus about 0.3: his cone stops covering the walk at 1.12 s, so any longer and a walker 1 s late would slip through), from the moment the robot's cone swings away.
     gap: 1.55,
     turn: 0.4, // seconds he turns before his cone comes on (his warning; no cone)
-    foot: Object.freeze({ x0: 616, x1: 664, y0: 356, y1: 378 }), // what feet cannot cross
+    foot: Object.freeze({ x0: 616, x1: 664, y0: 326, y1: 348 }), // what feet cannot cross
   }),
   round: 8, // the robot's round and the janitor's: four legs of two seconds
 });
@@ -103,10 +103,11 @@ export function robotAt(t) {
     n = Math.floor(t / P.leg),
     i = ((n % 4) + 4) % 4,
     u = t - n * P.leg,
-    prev = backTo((i + 3) % 4);
+    prev = backTo((i + 3) % 4),
+    from = P.legs[i].from || P.center; // (the hall-facing leg starts from the top of the pen, so his cone is up from its first moment)
   let pos;
-  if (u < P.lead) pos = penMix(prev, P.center, penEase(u / P.lead));
-  else if (u < P.lead + P.roll) pos = penMix(P.center, P.legs[i].at, penEase((u - P.lead) / P.roll));
+  if (u < P.lead) pos = penMix(prev, from, penEase(u / P.lead));
+  else if (u < P.lead + P.roll) pos = penMix(from, P.legs[i].at, penEase((u - P.lead) / P.roll));
   else if (u < P.lead + P.roll + P.bounce) pos = penMix(P.legs[i].at, backTo(i), penEase((u - P.lead - P.roll) / P.bounce));
   else pos = backTo(i);
   const bumped = u >= P.lead + P.roll;
