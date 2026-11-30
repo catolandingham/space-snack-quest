@@ -206,7 +206,7 @@ function paint(model) {
     }
     root.append(line);
     if (r.note) root.append(el("div", "ss-board-never", "font-size:14px;font-weight:600;color:#2bc48a;margin:-4px 0 4px;", r.note));
-    if (!full && openRow === r.id) root.append(el("div", "ss-board-how", "font-size:15px;font-weight:700;color:#fff6dc;margin:-2px 0 4px;", r.how));
+    if (!full && openRow === r.id) root.append(el("div", "ss-board-how", "font-size:15px;font-weight:700;color:#e6eaf2;font-style:italic;margin:-2px 0 4px;", r.how));
   }
   const c = row(BOARD_WORDS.caught, String(model.caught));
   c.setAttribute("data-row", "caught");
@@ -229,7 +229,7 @@ function paint(model) {
   f.lastChild.style.cssText += "display:inline-flex;align-items:center;";
   root.append(f);
   const hint = currentHint();
-  root.append(el("div", "ss-egg-hint", "font-size:15px;font-weight:700;color:#fff6dc;margin:0 0 4px;display:" + (hint && !model.found.all ? "block" : "none") + ";", model.found.all ? "" : hint));
+  root.append(el("div", "ss-egg-hint", "font-size:15px;font-weight:700;color:#e6eaf2;font-style:italic;margin:0 0 4px;display:" + (hint && !model.found.all ? "block" : "none") + ";", model.found.all ? "" : hint));
   if (model.honor) root.append(el("div", "ss-board-honor", "font-size:17px;font-weight:800;color:#ffffff;text-align:center;", model.honor));
   // the total and NEXT stay at the bottom of the board while the rows scroll
   const foot = el("div", "ss-board-foot", "position:sticky;bottom:-14px;background:#1e2430;margin-top:auto;padding:8px 0 4px;display:flex;flex-direction:column;gap:6px;border-top:2px solid #3a4560;");
