@@ -47,9 +47,9 @@ export const WASH = Object.freeze({
     Object.freeze({ x: 136, y: 622, c: Object.freeze([[0, 0, 17], [-11, -7, 12], [9, 11, 12]]) }),
   ]),
 });
-const G = WASH,
-  N = G.W * G.H,
-  HALF = G.W - G.line;
+const WGR = WASH,
+  N = WGR.W * WGR.H,
+  HALF = WGR.W - WGR.line;
 const KIND_MUD = 0,
   KIND_DUST = 1,
   KIND_SLIME = 2;
@@ -57,19 +57,19 @@ const BUF = new WeakMap();
 let nextId = 1;
 
 /** The tile (0 to 5 in the robots' half, 6 to 11 in Mops's) a pixel is in: two columns, three rows. */
-export const washTileOf = (x, y) => (x >= G.line ? 6 : 0) + Math.min(2, Math.floor(y / (G.H / 3))) * 2 + Math.min(1, Math.floor(((x >= G.line ? x - G.line : x) * 2) / (G.line)));
+export const washTileOf = (x, y) => (x >= WGR.line ? 6 : 0) + Math.min(2, Math.floor(y / (WGR.H / 3))) * 2 + Math.min(1, Math.floor(((x >= WGR.line ? x - WGR.line : x) * 2) / (WGR.line)));
 /** A tile's box in field units. */
 export function washTileBox(t) {
-  const x0 = t >= 6 ? G.line : 0,
+  const x0 = t >= 6 ? WGR.line : 0,
     c = t % 2,
     r = Math.floor((t % 6) / 2),
-    w = G.line / 2,
-    h = G.H / 3;
+    w = WGR.line / 2,
+    h = WGR.H / 3;
   return { x0: x0 + c * w, y0: r * h, x1: x0 + (c + 1) * w, y1: (r + 1) * h };
 }
 const corners = (half) => {
-  const x0 = half ? G.line : 0;
-  return [[x0, 0], [x0 + G.line, 0], [x0, G.H], [x0 + G.line, G.H]];
+  const x0 = half ? WGR.line : 0;
+  return [[x0, 0], [x0 + WGR.line, 0], [x0, WGR.H], [x0 + WGR.line, WGR.H]];
 };
 function rng(seed) {
   let a = seed >>> 0;
@@ -83,7 +83,7 @@ function rng(seed) {
 
 /** The slime splats of both halves: [{ x, y, c, half }] in field units (robots' first, then Mops's). */
 export function washSplats() {
-  return [0, 1].flatMap((half) => G.splats.map((s) => ({ ...s, x: s.x + half * G.line, half })));
+  return [0, 1].flatMap((half) => WGR.splats.map((s) => ({ ...s, x: s.x + half * WGR.line, half })));
 }
 
 /**
@@ -99,7 +99,7 @@ export function newWash(seed = 1) {
     clock: 0, // seconds since it opened (the robots' dance, sparkles)
     travel: 0, // how far the brush has moved in all (units)
     swipes: 0,
-    robots: G.robotLanes.map((x) => ({ x, y: G.robotStart })),
+    robots: WGR.robotLanes.map((x) => ({ x, y: WGR.robotStart })),
     robotsDoneAt: null,
     tiles: Array.from({ length: 12 }, () => ({ done: false, flash: -1 })),
     spots: washSplats().map((s) => ({ x: s.x, y: s.y, half: s.half, done: false, left: 0, area: 0 })),
@@ -132,8 +132,8 @@ function fill(S) {
     // mud: a low-frequency noise for light and dark patches, and darker blotches on top
     lat = Array.from({ length: 9 * 16 }, () => R()),
     n2 = (x, y, f) => {
-      const gx = (x / G.W) * f,
-        gy = (y / G.H) * f * (16 / 9),
+      const gx = (x / WGR.W) * f,
+        gy = (y / WGR.H) * f * (16 / 9),
         ix = Math.floor(gx),
         iy = Math.floor(gy),
         fx = gx - ix,
@@ -143,14 +143,14 @@ function fill(S) {
         sy = fy * fy * (3 - 2 * fy);
       return v(ix, iy) * (1 - sx) * (1 - sy) + v(ix + 1, iy) * sx * (1 - sy) + v(ix, iy + 1) * (1 - sx) * sy + v(ix + 1, iy + 1) * sx * sy;
     };
-  const blots = Array.from({ length: 46 }, () => ({ x: R() * G.W, y: R() * G.H, r: 10 + R() * 24 }));
+  const blots = Array.from({ length: 46 }, () => ({ x: R() * WGR.W, y: R() * WGR.H, r: 10 + R() * 24 }));
   const splats = washSplats();
-  for (let j = 0; j < G.H; j++)
-    for (let i = 0; i < G.W; i++) {
-      const u = j * G.W + i,
+  for (let j = 0; j < WGR.H; j++)
+    for (let i = 0; i < WGR.W; i++) {
+      const u = j * WGR.W + i,
         px = i + 0.5,
         py = j + 0.5,
-        h = i >= G.line ? 1 : 0;
+        h = i >= WGR.line ? 1 : 0;
       let k = KIND_MUD,
         d = 1,
         sp = -1,
@@ -170,12 +170,12 @@ function fill(S) {
           }
         }
       }
-      if (sp >= 0) ((k = KIND_SLIME), (d = G.slimePasses), (spotOf[u] = sp));
+      if (sp >= 0) ((k = KIND_SLIME), (d = WGR.slimePasses), (spotOf[u] = sp));
       else {
         for (const [cx, cy] of corners(h))
-          if ((px - cx) * (px - cx) + (py - cy) * (py - cy) <= G.dustR * G.dustR) {
+          if ((px - cx) * (px - cx) + (py - cy) * (py - cy) <= WGR.dustR * WGR.dustR) {
             k = KIND_DUST;
-            d = G.dustPasses;
+            d = WGR.dustPasses;
             break;
           }
       }
@@ -202,7 +202,7 @@ function fill(S) {
     }
   S.spots.forEach((s) => ((s.left = 0), (s.area = 0)));
   for (let u = 0; u < N; u++) spotOf[u] !== 255 && (S.spots[spotOf[u]].left++, S.spots[spotOf[u]].area++);
-  BUF.set(S, { dirt, kind, shade, mark, spotOf, tileLeft, tileArea, half, total, box: { x0: 0, y0: 0, x1: G.W, y1: G.H } });
+  BUF.set(S, { dirt, kind, shade, mark, spotOf, tileLeft, tileArea, half, total, box: { x0: 0, y0: 0, x1: WGR.W, y1: WGR.H } });
 }
 
 /** A fresh round in the same state object (PLAY AGAIN): new grime, the clock and the robots back at the start. */
@@ -220,10 +220,10 @@ export function washTakeBox(S) {
   const B = BUF.get(S);
   if (!B || B.box.x0 >= B.box.x1) return null;
   const b = B.box;
-  B.box = { x0: G.W, y0: G.H, x1: 0, y1: 0 };
+  B.box = { x0: WGR.W, y0: WGR.H, x1: 0, y1: 0 };
   return b;
 }
-const grow = (B, x0, y0, x1, y1) => {
+const washGrow = (B, x0, y0, x1, y1) => {
   const b = B.box;
   b.x0 = Math.min(b.x0, x0);
   b.y0 = Math.min(b.y0, y0);
@@ -234,7 +234,7 @@ const grow = (B, x0, y0, x1, y1) => {
 /** A pixel's dirt layers left (0 clean). */
 export function washDirtAt(S, x, y) {
   const B = BUF.get(S);
-  return B && x >= 0 && y >= 0 && x < G.W && y < G.H ? B.dirt[Math.floor(y) * G.W + Math.floor(x)] : 0;
+  return B && x >= 0 && y >= 0 && x < WGR.W && y < WGR.H ? B.dirt[Math.floor(y) * WGR.W + Math.floor(x)] : 0;
 }
 /** The share (0 to 100, whole numbers; 100 only when every pixel is clean) of a half that is clean. 0 robots, 1 Mops. */
 export function washPct(S, h) {
@@ -249,22 +249,22 @@ export const washSpotsDone = (S) => S.spots.filter((s) => s.half === 1 && s.done
 export function washClean(S, u0, v0, u1, v1) {
   const B = BUF.get(S);
   if (!B) return 0;
-  const x0 = Math.max(G.line, Math.floor(G.line + u0 * HALF)),
-    x1 = Math.min(G.W, Math.ceil(G.line + u1 * HALF)),
-    y0 = Math.max(0, Math.floor(v0 * G.H)),
-    y1 = Math.min(G.H, Math.ceil(v1 * G.H));
+  const x0 = Math.max(WGR.line, Math.floor(WGR.line + u0 * HALF)),
+    x1 = Math.min(WGR.W, Math.ceil(WGR.line + u1 * HALF)),
+    y0 = Math.max(0, Math.floor(v0 * WGR.H)),
+    y1 = Math.min(WGR.H, Math.ceil(v1 * WGR.H));
   let n = 0,
     c = 0;
-  for (let j = y0; j < y1; j++) for (let i = x0; i < x1; i++) (n++, B.dirt[j * G.W + i] === 0 && c++);
+  for (let j = y0; j < y1; j++) for (let i = x0; i < x1; i++) (n++, B.dirt[j * WGR.W + i] === 0 && c++);
   return n ? c / n : 1;
 }
 
 // One covered pixel (the brush has travelled `travel` in all): mud comes off at once; other grime loses a layer on first
 // contact, and another each `rub` of travel while it is covered. `once`: the robots, one layer ever.
-function hit(S, B, u, travel, keep, once) {
+function washHit(S, B, u, travel, keep, once) {
   const d = B.dirt[u];
   if (!d) return false;
-  if (d > 1 && (once ? B.mark[u] > -1e8 : travel - B.mark[u] < G.rub)) return false;
+  if (d > 1 && (once ? B.mark[u] > -1e8 : travel - B.mark[u] < WGR.rub)) return false;
   B.mark[u] = travel;
   B.dirt[u] = d - 1;
   if (d - 1 > 0) return false;
@@ -272,9 +272,9 @@ function hit(S, B, u, travel, keep, once) {
   return true;
 }
 function cleaned(S, B, u, keep) {
-  const x = u % G.W,
-    y = (u / G.W) | 0,
-    h = x >= G.line ? 1 : 0;
+  const x = u % WGR.W,
+    y = (u / WGR.W) | 0,
+    h = x >= WGR.line ? 1 : 0;
   B.half[h]--;
   B.tileLeft[washTileOf(x + 0.5, y + 0.5)]--;
   const sp = B.spotOf[u];
@@ -283,9 +283,9 @@ function cleaned(S, B, u, keep) {
 }
 function eachIn(x0, y0, x1, y1, r, fn) {
   const ax = Math.max(0, Math.floor(Math.min(x0, x1) - r)),
-    bx = Math.min(G.W - 1, Math.ceil(Math.max(x0, x1) + r)),
+    bx = Math.min(WGR.W - 1, Math.ceil(Math.max(x0, x1) + r)),
     ay = Math.max(0, Math.floor(Math.min(y0, y1) - r)),
-    by = Math.min(G.H - 1, Math.ceil(Math.max(y0, y1) + r)),
+    by = Math.min(WGR.H - 1, Math.ceil(Math.max(y0, y1) + r)),
     dx = x1 - x0,
     dy = y1 - y0,
     l2 = dx * dx + dy * dy,
@@ -298,7 +298,7 @@ function eachIn(x0, y0, x1, y1, r, fn) {
       t = t < 0 ? 0 : t > 1 ? 1 : t;
       const ex = x0 + t * dx - px,
         ey = y0 + t * dy - py;
-      ex * ex + ey * ey <= r2 && fn(j * G.W + i, i, j);
+      ex * ex + ey * ey <= r2 && fn(j * WGR.W + i, i, j);
     }
   return [ax, ay, bx + 1, by + 1];
 }
@@ -313,30 +313,30 @@ export function washSwipe(S, x0, y0, x1, y1, fresh) {
   if (!B || S.phase === "over") return 0;
   S.mops.f = x1 < 300 ? -1 : 1; // (he turns to watch the finger)
   S.brush = { x: x1, y: y1 };
-  S.travel += fresh ? G.rub : Math.hypot(x1 - x0, y1 - y0);
-  if (x0 < G.line && x1 < G.line) return 0;
-  if (x0 < G.line) {
-    const t = (G.line - x0) / (x1 - x0);
-    ((y0 += t * (y1 - y0)), (x0 = G.line));
-  } else if (x1 < G.line) {
-    const t = (G.line - x1) / (x0 - x1);
-    ((y1 += t * (y0 - y1)), (x1 = G.line));
+  S.travel += fresh ? WGR.rub : Math.hypot(x1 - x0, y1 - y0);
+  if (x0 < WGR.line && x1 < WGR.line) return 0;
+  if (x0 < WGR.line) {
+    const t = (WGR.line - x0) / (x1 - x0);
+    ((y0 += t * (y1 - y0)), (x0 = WGR.line));
+  } else if (x1 < WGR.line) {
+    const t = (WGR.line - x1) / (x0 - x1);
+    ((y1 += t * (y0 - y1)), (x1 = WGR.line));
   }
   if (S.phase === "ready") S.phase = "play";
   const cleanedNow = [],
     tr = S.travel;
-  const [ax, ay, bx, by] = eachIn(x0, y0, x1, y1, G.brush, (u, i) => i >= G.line && hit(S, B, u, tr, cleanedNow, false));
-  grow(B, ax, ay, bx, by);
+  const [ax, ay, bx, by] = eachIn(x0, y0, x1, y1, WGR.brush, (u, i) => i >= WGR.line && washHit(S, B, u, tr, cleanedNow, false));
+  washGrow(B, ax, ay, bx, by);
   // a few sparkles along the edge of the clean path, and a swish every so often
   if (cleanedNow.length) {
     const u = cleanedNow[(cleanedNow.length * 0.37) | 0],
-      sx = u % G.W,
-      sy = (u / G.W) | 0;
+      sx = u % WGR.W,
+      sy = (u / WGR.W) | 0;
     S.sparks.length < 40 && (S.sparks.push({ x: sx, y: sy, t: 0 }), cleanedNow.length > 400 && S.sparks.push({ x: x1 + (sx - x1) * 0.5, y: y1 + (sy - y1) * 0.5, t: 0 }));
     if (S.lastSwish == null || Math.hypot(x1 - S.lastSwish.x, y1 - S.lastSwish.y) > 46) ((S.lastSwish = { x: x1, y: y1 }), S.q.push("swish"));
   }
   S.swipes += fresh ? 1 : 0;
-  settle(S, B);
+  washSettle(S, B);
   return cleanedNow.length;
 }
 /** The finger is up. */
@@ -346,25 +346,25 @@ export function washLift(S) {
 }
 
 // Tiles and splats that are nearly done finish themselves (specks), then ring: "ding", "+2", and the star.
-function settle(S, B) {
+function washSettle(S, B) {
   S.spots.forEach((s, si) => {
-    if (s.done || s.left > s.area * G.spotSnap) return;
+    if (s.done || s.left > s.area * WGR.spotSnap) return;
     const rest = [];
     for (let u = 0; u < N; u++) B.spotOf[u] === si && B.dirt[u] > 0 && ((B.dirt[u] = 0), cleaned(S, B, u, rest));
     s.done = true;
-    grow(B, Math.max(0, s.x - 40), Math.max(0, s.y - 40), Math.min(G.W, s.x + 40), Math.min(G.H, s.y + 40));
+    washGrow(B, Math.max(0, s.x - 40), Math.max(0, s.y - 40), Math.min(WGR.W, s.x + 40), Math.min(WGR.H, s.y + 40));
     if (s.half === 1) (S.pops.push({ x: s.x, y: s.y, t: 0 }), S.q.push("plus2"));
   });
   for (let t = 6; t < 12; t++) {
     const T = S.tiles[t];
-    if (T.done || B.tileLeft[t] > B.tileArea[t] * G.cleanSnap) continue;
+    if (T.done || B.tileLeft[t] > B.tileArea[t] * WGR.cleanSnap) continue;
     const b = washTileBox(t);
     for (let j = b.y0; j < b.y1; j++)
       for (let i = b.x0; i < b.x1; i++) {
-        const u = j * G.W + i;
+        const u = j * WGR.W + i;
         B.dirt[u] > 0 && ((B.dirt[u] = 0), cleaned(S, B, u, null));
       }
-    grow(B, b.x0, b.y0, b.x1, b.y1);
+    washGrow(B, b.x0, b.y0, b.x1, b.y1);
     // a splat inside it that was snapped away counts
     S.spots.forEach((s, si) => s.half === 1 && !s.done && s.left <= 0 && ((s.done = true), S.pops.push({ x: s.x, y: s.y, t: 0 }), S.q.push("plus2")));
     T.done = true;
@@ -396,25 +396,25 @@ export function washStep(S, dt) {
   S.t += dt;
   if (S.robotsDoneAt == null) {
     // the robots: one pass down their lanes, fast, never back
-    const sp = (G.robotEnd - G.robotStart) / G.robotsDone;
+    const sp = (WGR.robotEnd - WGR.robotStart) / WGR.robotsDone;
     S.robots.forEach((r, i) => {
       const y0 = r.y;
-      r.y = Math.min(G.robotEnd, r.y + sp * dt);
-      const [ax, ay, bx, by] = eachIn(r.x, y0, r.x, r.y, G.robotR, (u, px, py) => {
+      r.y = Math.min(WGR.robotEnd, r.y + sp * dt);
+      const [ax, ay, bx, by] = eachIn(r.x, y0, r.x, r.y, WGR.robotR, (u, px, py) => {
         // (they skip their outer corners: not worth their time)
-        if (Math.hypot(px - 0, py - 0) < G.dustR + 6 || Math.hypot(px - 0, py - G.H) < G.dustR + 6) return;
-        if (px >= G.line) return;
+        if (Math.hypot(px - 0, py - 0) < WGR.dustR + 6 || Math.hypot(px - 0, py - WGR.H) < WGR.dustR + 6) return;
+        if (px >= WGR.line) return;
         // (the two corners by the painted line are near their lanes: one pass does those; the outer two stay dusty)
-        B.kind[u] === KIND_DUST && B.dirt[u] === G.dustPasses && (Math.hypot(px - G.line, py) < G.dustR || Math.hypot(px - G.line, py - G.H) < G.dustR) && (B.dirt[u] = 1);
-        hit(S, B, u, 0, null, true);
+        B.kind[u] === KIND_DUST && B.dirt[u] === WGR.dustPasses && (Math.hypot(px - WGR.line, py) < WGR.dustR || Math.hypot(px - WGR.line, py - WGR.H) < WGR.dustR) && (B.dirt[u] = 1);
+        washHit(S, B, u, 0, null, true);
       });
-      grow(B, ax, ay, bx, by);
+      washGrow(B, ax, ay, bx, by);
     });
-    if (S.robots.every((r) => r.y >= G.robotEnd)) ((S.robotsDoneAt = S.t), ev.push("robots-done"));
+    if (S.robots.every((r) => r.y >= WGR.robotEnd)) ((S.robotsDoneAt = S.t), ev.push("robots-done"));
   }
-  const left = G.time - S.t;
-  if (left <= G.red && left > 0 && Math.ceil(left) !== S.lastTick) ((S.lastTick = Math.ceil(left)), ev.push("tick"));
-  if (S.t >= G.time || B.half[1] <= 0) {
+  const left = WGR.time - S.t;
+  if (left <= WGR.red && left > 0 && Math.ceil(left) !== S.lastTick) ((S.lastTick = Math.ceil(left)), ev.push("tick"));
+  if (S.t >= WGR.time || B.half[1] <= 0) {
     washFinish(S, B);
     ev.push("buzzer");
   }
@@ -445,7 +445,7 @@ function bestWrite(b) {
 }
 /** The score of a round: the percent clean, plus 2 for each slime splat gone, plus 2 for each second left if he finished early. */
 export function washScore(pct, spots, secondsLeft, finished) {
-  return pct + G.bonus * spots + (finished ? G.bonus * Math.max(0, Math.floor(secondsLeft)) : 0);
+  return pct + WGR.bonus * spots + (finished ? WGR.bonus * Math.max(0, Math.floor(secondsLeft)) : 0);
 }
 function washFinish(S, B) {
   S.phase = "over";
@@ -455,11 +455,11 @@ function washFinish(S, B) {
     robots = washPct(S, 0),
     finished = mops >= 100,
     spots = washSpotsDone(S),
-    left = Math.max(0, G.time - S.t),
+    left = Math.max(0, WGR.time - S.t),
     score = washScore(mops, spots, left, finished),
     prev = washBestRead(),
     newBest = prev.score > 0 && score > prev.score;
-  S.result = { mops, robots, finished, win: mops > robots, at: +S.t.toFixed(2), secs: Math.max(1, Math.round(S.t)), spots, score, best: Math.max(prev.score, score), newBest, robotsSecs: G.robotsDone, wash: 1 };
+  S.result = { mops, robots, finished, win: mops > robots, at: +S.t.toFixed(2), secs: Math.max(1, Math.round(S.t)), spots, score, best: Math.max(prev.score, score), newBest, robotsSecs: WGR.robotsDone, wash: 1 };
   bestWrite({ score: S.result.best, pct: Math.max(prev.pct, mops) });
 }
 /** The best percent of Mops's half cleaned (0 to 100): the Chapter 1 scoreboard's "Mop-Off" row reads it (PR #118). */

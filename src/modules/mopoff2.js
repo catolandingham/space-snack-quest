@@ -17,7 +17,7 @@ import { escapeWords } from "./escape-lines.js";
 import { WASH, newWash, washStep, washSwipe, washLift, washPct, washStore, washBestRead, washBestPercent, washClearBest, washRestart, washBuf, washClean } from "./mopoff2-rules.js";
 import { drawWash, drawHint, washToField, washLayout } from "./mopoff2-art.js";
 
-const INK = "#1e2430";
+const WASH_INK_V = "#1e2430";
 const eng = () => (typeof window !== "undefined" && window.SSQ && window.SSQ.engine && window.SSQ.engine()) || null;
 
 // ---------- the switch, and the best on the device ----------
@@ -70,16 +70,16 @@ export function mopOffBest() {
 }
 
 // ---------- state, sounds ----------
-let round = 1;
+let washRound = 1;
 /** A fresh round (the state the escape keeps in its ch1Escape field). */
 export function newMopOff2() {
   useStore();
-  return newWash(round++);
+  return newWash(washRound++);
 }
 const heard = [];
 /** Every sound asked for so far (the tests). */
 export const mopOff2Sounds = () => heard.slice();
-const SOUNDS = {
+const WASH_SOUNDS = {
   swish: (A, t) => BOARD.swish(A, t),
   ding: (A, t) => (tone(A, { t, f: 1568, d: 0.5, type: "triangle", v: 0.2, a: 0.002 }), tone(A, { t, f: 2352, d: 0.35, v: 0.06, a: 0.002 })),
   plus2: (A, t) => BOARD.pop(A, t),
@@ -90,9 +90,10 @@ const SOUNDS = {
 };
 function play(name) {
   heard.push(name);
+  heard.length > 200 && heard.shift();
   try {
     const b = buses(eng());
-    b && SOUNDS[name] && SOUNDS[name]({ c: b.ctx, o: b.fx }, b.ctx.currentTime + 0.01);
+    b && WASH_SOUNDS[name] && WASH_SOUNDS[name]({ c: b.ctx, o: b.fx }, b.ctx.currentTime + 0.01);
   } catch {
     /* no sound is fine: every sound here is also drawn */
   }
@@ -106,12 +107,12 @@ export function mopOff2Advance(S, dt) {
 
 // ---------- the view ----------
 const CSS = {
-  hud: "position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;z-index:2147483001;pointer-events:none;font-family:system-ui,-apple-system,sans-serif;font-weight:900;color:" + INK,
-  clock: "position:absolute;text-align:center;font-size:62px;line-height:62px;color:#ffffff;-webkit-text-stroke:0;text-shadow:0 0 0 #000,-3px -3px 0 " + INK + ",3px -3px 0 " + INK + ",-3px 3px 0 " + INK + ",3px 3px 0 " + INK + ",0 4px 0 " + INK,
+  hud: "position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;z-index:2147483001;pointer-events:none;font-family:system-ui,-apple-system,sans-serif;font-weight:900;color:" + WASH_INK_V,
+  clock: "position:absolute;text-align:center;font-size:62px;line-height:62px;color:#ffffff;-webkit-text-stroke:0;text-shadow:0 0 0 #000,-3px -3px 0 " + WASH_INK_V + ",3px -3px 0 " + WASH_INK_V + ",-3px 3px 0 " + WASH_INK_V + ",3px 3px 0 " + WASH_INK_V + ",0 4px 0 " + WASH_INK_V,
   bar: "position:absolute;height:10px;box-sizing:content-box;border:2px solid #ffffff;border-radius:7px;background:rgba(255,255,255,.2);overflow:hidden",
-  pill: "position:absolute;height:34px;line-height:30px;box-sizing:border-box;padding:0 12px;background:#ffffff;border:3px solid " + INK + ";border-radius:12px;font-size:19px;white-space:nowrap",
-  board: "position:absolute;box-sizing:border-box;background:#ffffff;border:5px solid " + INK + ";border-radius:20px;padding:12px 14px 14px;text-align:center;pointer-events:auto;box-shadow:0 8px 24px rgba(0,0,0,.35)",
-  btn: "flex:1;min-height:48px;white-space:nowrap;border-radius:14px;border:4px solid " + INK + ";font:inherit;font-size:17px;cursor:pointer;padding:0 8px",
+  pill: "position:absolute;height:34px;line-height:30px;box-sizing:border-box;padding:0 12px;background:#ffffff;border:3px solid " + WASH_INK_V + ";border-radius:12px;font-size:19px;white-space:nowrap",
+  board: "position:absolute;box-sizing:border-box;background:#ffffff;border:5px solid " + WASH_INK_V + ";border-radius:20px;padding:12px 14px 14px;text-align:center;pointer-events:auto;box-shadow:0 8px 24px rgba(0,0,0,.35)",
+  btn: "flex:1;min-height:48px;white-space:nowrap;border-radius:14px;border:4px solid " + WASH_INK_V + ";font:inherit;font-size:17px;cursor:pointer;padding:0 8px",
 };
 const el = (tag, css, text) => Object.assign(document.createElement(tag), text == null ? {} : { textContent: text }, css ? { style: css } : {});
 
@@ -139,7 +140,7 @@ export function openMopOff2({ S, alive, restart, onGoOn, own }) {
     nb = board.appendChild(el("div", "font-size:20px;color:#1c7c4d;height:24px;line-height:24px")),
     row = board.appendChild(el("div", "display:flex;gap:10px;margin-top:6px")),
     again = row.appendChild(el("button", CSS.btn + ";flex:1.7;font-size:15px;background:#2f6fd8;color:#ffffff", escapeWords("wash-again"))),
-    goOn = row.appendChild(el("button", CSS.btn + ";background:#ffffff;color:" + INK, escapeWords("wash-go-on")));
+    goOn = row.appendChild(el("button", CSS.btn + ";background:#ffffff;color:" + WASH_INK_V, escapeWords("wash-go-on")));
   again.id = "mopoff2-again";
   goOn.id = "mopoff2-goon";
   document.body.appendChild(hud);
@@ -210,8 +211,8 @@ export function openMopOff2({ S, alive, restart, onGoOn, own }) {
   view = openFullScreen({
     label: "Mop-Off",
     draw(ctx, w, h, t) {
-      if (!alive()) return close();
-      if (!washBuf(S)) reset(); // (a copied state lost its pixels: a fresh round)
+      if (!alive()) return void (view && view.close());
+      if (!washBuf(S)) reset(); // (a copied state lost its pixels: a fresh washRound)
       if (own) {
         const now = performance.now();
         mopOff2Advance(S, (now - prev) / 1000);
@@ -227,22 +228,25 @@ export function openMopOff2({ S, alive, restart, onGoOn, own }) {
       const w = window.innerWidth,
         h = window.innerHeight,
         f = washToField(view.size().w || w, view.size().h || h, x, y);
-      if (kind === "down") ((down = true), (last = f), washSwipe(S, f.x, f.y, f.x, f.y, true));
+      if (kind === "down") down || ((down = true), (last = f), washSwipe(S, f.x, f.y, f.x, f.y, true)); // (a second finger is ignored)
       else if (kind === "move" && down && last) (washSwipe(S, last.x, last.y, f.x, f.y, false), (last = f));
       else if (kind === "up") ((down = false), (last = null), washLift(S));
     },
     restart: restart || reset,
   });
-  function close() {
+  // the page's HUD ends with the canvas, however it is closed (another full-screen view may take the screen)
+  const canvasClose = view.close;
+  view.close = function () {
     window.removeEventListener("resize", layout);
     hud.remove();
-    view && view.close();
-  }
+    return canvasClose.call(this);
+  };
+  const close = () => view.close();
   return { el: view.el, size: view.size, S, close, reset };
 }
 
 /**
- * The Continue screen's tile: opens the Mop-Off straight away to play again, outside the story (a fresh round, the
+ * The Continue screen's tile: opens the Mop-Off straight away to play again, outside the story (a fresh washRound, the
  * best from the device), and calls `onExit` when he taps GO ON. Returns the view's handle.
  */
 export function startMopOffReplay({ onExit } = {}) {
