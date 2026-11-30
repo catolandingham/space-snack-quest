@@ -2,13 +2,11 @@
  * A record of which Chapter 1 Easter eggs the player found this playthrough, and the tally card's
  * page-text line and HINT · egg button (Brian 2026-11-29, pick A).
  *
- *   - markEggFound(id) records one egg (beard, crate, potato, bucket, tape). The record lives in the
+ *   - markEggFound(id) records one egg (crate, potato, bucket, drawing, tape, poster). The record lives in the
  *     game-state field ch1Eggs, so the chapter reset (ch1ResetState) clears it, and ↺ (the step
  *     restart) keeps it. Continue keeps it the same way other Chapter 1 progress is kept, in
  *     localStorage under ssqKey("ch1-eggs"), restored when a later part starts.
- *   - The beard call itself is left out of morning.js (Snack Quest Chat is changing that tap):
- *     whichever of the two PRs merges second adds markEggFound("beard") when the player taps the
- *     beard before it squirts by itself. The total is EGG_TOTAL in egg-lines.js.
+ *   - The morning beard squeeze is not a secret any more (Brian 2026-11-29, dropped). The total is EGG_TOTAL in egg-lines.js.
  *   - On the Chapter 1 tally card: "Easter eggs found: N of 4" and a HINT · egg button (page text,
  *     not canvas text). Each tap shows the next unfound egg's hint, in story order. When all
  *     are found, no button, and the line says 4 of 4.

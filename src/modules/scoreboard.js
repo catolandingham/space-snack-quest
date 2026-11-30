@@ -9,7 +9,7 @@
  * that is not full; Secrets opens one riddle for the next secret not found, and tapping the riddle shows the next.
  * Page text, no yellow, no "?" buttons.
  */
-import { EGG_TOTAL, EGG_TALLY_LINES } from "./egg-lines.js";
+import { EGG_TOTAL, EGG_TALLY_LINES, EGG_ORDER, eggName } from "./egg-lines.js";
 import { eggsFound, tapEggHint, currentHint, onTallyCard, setBoardSync, setOnEggFound, currentStep } from "./egg-found.js";
 import { menuScreen } from "./menu-screen.js";
 import { DANCE_CAP } from "./party-dance.js";
@@ -230,6 +230,12 @@ function paint(model) {
     const body = el("div", null, "display:flex;flex-direction:column;gap:2px;padding:4px 8px 8px;");
     body.setAttribute("data-open", g.id);
     if (secrets) {
+      // the secrets already found, by name in story order (small grey lines), then the riddle for the next one
+      for (const id of EGG_ORDER.filter((q) => model.found.ids.includes(q))) {
+        const f = el("div", null, "font-size:15px;font-weight:600;color:" + GREY + ";min-height:28px;display:flex;align-items:center;", eggName(id));
+        f.setAttribute("data-found", id);
+        body.append(f);
+      }
       const hint = currentHint();
       if (model.found.all) body.append(el("div", "ss-egg-hint", "font-size:14px;font-weight:600;color:" + GREY + ";", "\u2713"));
       else {

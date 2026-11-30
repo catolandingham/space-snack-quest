@@ -2,8 +2,7 @@
  * The Chapter 1 Easter eggs' words, in one table. Brian approved the crate, potato and bucket ideas and those lines
  * word for word on 2026-11-28 (the owner's message to the builder that day): keep every character, the three dots and
  * the capitals included. They are optional taps for curious players: no yellow outline, no hint glow, no chip.
- *   beard   the morning beard squeeze (Snack Quest Chat is changing the tap in morning.js; this file only holds the
- *           tally hint). The egg counts when the player taps the beard before it squirts by itself.
+ *   (The morning beard squeeze is not a secret: Brian dropped it, 2026-11-29, "Let's just drop it entirely, especially since it risks messing with the song".)
  *   crate   (egg-crate.js)  the word POOP scratched into the crate bed.
  *   potato  (egg-potato.js) the potato the bartender brings out once the snack bar is empty; potatoBar, the octopus
  *           guest and the bartender's exchange that brings it out.
@@ -29,7 +28,7 @@ export const EGG_LINES = Object.freeze({
 });
 
 /** Story order of the Chapter 1 secrets (art/snacker-bar appends "cards": add the id here, the total follows; its hint is below) (the tally and the hints walk this list). */
-export const EGG_ORDER = Object.freeze(["beard", "crate", "potato", "bucket", "drawing", "tape", "poster"]);
+export const EGG_ORDER = Object.freeze(["crate", "potato", "bucket", "drawing", "tape", "poster"]);
 export const EGG_TOTAL = EGG_ORDER.length;
 
 /**
@@ -43,7 +42,6 @@ export const EGG_TALLY_LINES = Object.freeze({
   count: Object.freeze({ id: "egg-tally-count", who: "hud", text: "Secrets {n} / {total}", label: "Secrets", status: "needs-yes", source: "Brian 2026-11-29 4:33 PM: one list called Secret finds, it just counts, no points" }),
   button: Object.freeze({ id: "egg-tally-hint", who: "button", text: "HINT \u00b7 secret", status: "needs-yes", source: "Brian 2026-11-29, pick A, renamed with Secret finds; the game's VERB \u00b7 thing buttons" }),
   hints: Object.freeze({
-    beard: Object.freeze({ id: "egg-hint-beard", who: "hint", text: "Mops is full of surprises, and so is his chin.", status: "needs-yes", source: "Brian 2026-11-29: riddles, not easy hints; needs his yes" }),
     crate: Object.freeze({ id: "egg-hint-crate", who: "hint", text: "Someone left a message where Squatch sleeps.", status: "needs-yes", source: "Brian 2026-11-29: riddles, not easy hints; needs his yes" }),
     potato: Object.freeze({ id: "egg-hint-potato", who: "hint", text: "At the party, a snack has big thoughts.", status: "needs-yes", source: "Brian 2026-11-29: riddles, not easy hints; needs his yes" }),
     bucket: Object.freeze({ id: "egg-hint-bucket", who: "hint", text: "Something at home likes attention. Lots of it.", status: "needs-yes", source: "Brian 2026-11-29: riddles, not easy hints; needs his yes" }),
@@ -53,6 +51,25 @@ export const EGG_TALLY_LINES = Object.freeze({
     cards: Object.freeze({ id: "egg-hint-cards", who: "hint", text: "Late at night, a lucky hand wins big.", status: "needs-yes", source: "Brian 2026-11-29: riddles, not easy hints; needs his yes" }),
   }),
 });
+
+/**
+ * What each secret is called on the board once found (Secrets row, opened). "Rescued potato" is Brian's own word
+ * (2026-11-29, approved); the others are short plain names, pending his yes.
+ */
+export const EGG_NAMES = Object.freeze({
+  crate: Object.freeze({ text: "The POOP scratch", status: "needs-yes" }),
+  potato: Object.freeze({ text: "Rescued potato", status: "approved" }),
+  bucket: Object.freeze({ text: "Bucket bath", status: "needs-yes" }),
+  drawing: Object.freeze({ text: "The drawing", status: "needs-yes" }),
+  tape: Object.freeze({ text: "The tape", status: "needs-yes" }),
+  poster: Object.freeze({ text: "The poster", status: "needs-yes" }),
+  cards: Object.freeze({ text: "The royal flush", status: "needs-yes" }),
+});
+
+/** The display name of a secret, or "". */
+export function eggName(id) {
+  return EGG_NAMES[id] ? EGG_NAMES[id].text : "";
+}
 
 /** The count line with `n` filled in (0 to the total). */
 export function eggTallyCount(n) {

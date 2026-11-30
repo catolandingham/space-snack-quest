@@ -231,6 +231,9 @@ export function createEggPotato(bridge) {
     const r = run;
     // he walks beside the potato (the engine's walk), faces it, then thinks; the engine's wordless tap wait keeps the
     // thought up until NEXT, then control comes back with him standing there
+    // NOTE FOR WIRING (Brian 2026-11-29: "let's have squatch grab it and it'll count as 'rescued potato' in secrets"): the
+    // potato secret is found when Squatch GRABS the potato after its close-up (fix/poop-scratch-egg, PR #119), not on a tap.
+    // Whichever of the two branches merges second must call markEggFound("potato") at that grab and drop this tap call.
     markEggFound("potato");
     r.play([
       eggWalk(e, "sq", POTATO_STAND.x, POTATO_STAND.y, 230),

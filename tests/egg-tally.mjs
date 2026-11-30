@@ -12,7 +12,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { startGame, root } from "./game-page.mjs";
-import { EGG_TALLY_LINES, EGG_ORDER, EGG_TOTAL, eggTallyCount, eggHintLine } from "../src/modules/egg-lines.js";
+import { EGG_TALLY_LINES, EGG_ORDER, EGG_TOTAL, eggTallyCount, eggHintLine, eggName } from "../src/modules/egg-lines.js";
 import { boardRows, SKILL_ROWS, SECRET_STARS, SNEAK_WALKS, SNEAK_EACH, MOPOFF_MAX, SNACK_COUNT, NEVER_CAUGHT_WORDS } from "../src/modules/scoreboard.js";
 import { DANCE_CAP } from "../src/modules/party-dance.js";
 import { SNACK_STARS } from "../src/modules/party-snacks.js";
@@ -62,6 +62,7 @@ const hud = (page) =>
       parts: [...document.querySelectorAll("#ss-scoreboard [data-part]")].map((x) => [...x.children].map((c) => c.textContent).join(" ").trim()),
       hows: [...document.querySelectorAll("#ss-scoreboard [data-how]")].map((x) => x.textContent),
       hint: hint && vis(hint) ? hint.textContent : "",
+      names: [...document.querySelectorAll("#ss-scoreboard [data-found]")].map((x) => x.textContent),
       found: window.SSQ.eggsFound(),
       pads: [...document.querySelectorAll("[data-pad]")].filter((x) => getComputedStyle(x).display !== "none").length,
       nexts: [...document.querySelectorAll("button,[role=button]")].filter((x) => /NEXT/.test(x.textContent) && x.getBoundingClientRect().width > 0 && getComputedStyle(x).display !== "none").length,
@@ -96,10 +97,10 @@ g.check("the count line, button and hints are marked needs-yes",
   { count: EGG_TALLY_LINES.count, button: EGG_TALLY_LINES.button });
 
 const morning = readFileSync(join(root, "src", "modules", "morning.js"), "utf8");
-g.check("story order is beard, crate, potato, bucket, drawing, tape, poster (one constant; cards is appended by art/snacker-bar)", EGG_ORDER.join() === "beard,crate,potato,bucket,drawing,tape,poster" && EGG_TOTAL === 7 && Object.keys(EGG_TALLY_LINES.hints).length === 8);
+g.check("story order is crate, potato, bucket, drawing, tape, poster (one constant; the beard is dropped; cards is appended by art/snacker-bar)", EGG_ORDER.join() === "crate,potato,bucket,drawing,tape,poster" && EGG_TOTAL === 6 && Object.keys(EGG_TALLY_LINES.hints).length === 7 && !("beard" in EGG_TALLY_LINES.hints) && eggName("potato") === "Rescued potato" && EGG_ORDER.every((id) => eggName(id)));
 g.check("pickup.js marks the tape once when the toy recorder starts, and nothing else of the egg work is in it", (readFileSync(join(root, "src", "modules", "pickup.js"), "utf8").match(/markEggFound\("tape"\)/g) || []).length === 1 && !/egg-found/.test(readFileSync(join(root, "src", "modules", "pickup.js"), "utf8")) && /bridge\.markEggFound\("tape"\)/.test(readFileSync(join(root, "src", "modules", "pickup.js"), "utf8")));
 g.check("the drawing secret is worth what pickup.js already pays for it (PK_KEEPSAKE_STARS)", new RegExp("PK_KEEPSAKE_STARS = " + SECRET_STARS + ";").test(readFileSync(join(root, "src", "modules", "pickup.js"), "utf8")));
-g.check("morning.js is not edited and does not mark the beard (Snack Quest Chat's)", !/markEggFound/.test(morning));
+g.check("morning.js is not edited and marks no secret (the beard squeeze is dropped)", !/markEggFound/.test(morning));
 g.check("the crate, potato and bucket modules mark their own egg",
   /markEggFound\("crate"\)/.test(readFileSync(join(root, "src", "modules", "egg-crate.js"), "utf8"))
     && /markEggFound\("potato"\)/.test(readFileSync(join(root, "src", "modules", "egg-potato.js"), "utf8"))
@@ -107,13 +108,13 @@ g.check("the crate, potato and bucket modules mark their own egg",
 
 await showTally(page);
 let u = await hud(page);
-g.check("four rows, each earned / possible: Party 0 / 345, Sneaking 250 / 350, Mop-Off 0 / 100, Secrets 0 / 7 with 0 / 175", u.on && u.heads.map((h) => h.text).join("|") === "Party 0 / 345|Sneaking 250 / 350|Mop-Off 0 / 100|Secrets 0 / 7 0 / 175" && u.found.count === 0, u.heads);
+g.check("four rows, each earned / possible: Party 0 / 345, Sneaking 250 / 350, Mop-Off 0 / 100, Secrets 0 / 6 with 0 / 150", u.on && u.heads.map((h) => h.text).join("|") === "Party 0 / 345|Sneaking 250 / 350|Mop-Off 0 / 100|Secrets 0 / 6 0 / 150" && u.found.count === 0, u.heads);
 g.check("no ? buttons and no HINT button; every row is a 44 px target with a chevron at its right edge", u.extra.length === 0 && u.heads.every((h) => h.h >= 44 && h.chev === "\u25b8"), u);
 
 u = await hud(page);
 await tapG(page, "secrets");
 u = await hud(page);
-g.check("opening Secrets shows one riddle, for the beard first (story order), and no giveaway button", u.hint === eggHintLine("beard") && u.heads.find((h) => h.id === "secrets").open && u.heads.find((h) => h.id === "secrets").chev === "\u25be" && u.extra.length === 0, u);
+g.check("opening Secrets shows one riddle, for the crate first (story order), and no giveaway button", u.hint === eggHintLine("crate") && u.heads.find((h) => h.id === "secrets").open && u.heads.find((h) => h.id === "secrets").chev === "\u25be" && u.extra.length === 0, u);
 
 await page.screenshot({ path: join(SHOTS, "tally-0-hint.png"), type: "png" });
 // The board itself (Brian 2026-11-29 4:33 PM)
@@ -128,11 +129,11 @@ const modelOf = (o) => boardRows({ led: {}, caught: 0, honor: "", found: { count
 const none = modelOf({}), led = Object.fromEntries(SKILL_ROWS.map((r) => [r.id, 9999]));
 const full = modelOf({ led, found: { count: EGG_TOTAL, ids: EGG_ORDER } });
 g.check("the rows in order: snacks, dancing, group photo, cleaning up, Mop-Off, never seen at night, never caught", none.rows.map((r) => r.label).join("|") === "Stealing snacks|Dancing|Group photo|Cleaning up|Mop-Off|Never seen at night|Never caught!");
-g.check("the max is the rows' sum: 50 + 250 + 25 + 20 + 100 + 100 + 250 + 25 each secret (970 now with 7, 995 with 8)", none.max === 970 && full.max === 970 && full.score === 970 && SKILL_ROWS.find((r) => r.id === "mopoff").max === 100 && SKILL_ROWS.find((r) => r.id === "sneak").max === 5 * 20 && modelOf({ found: { count: 8 } }).secrets.total === 7, { max: none.max, full: full.score });
+g.check("the max is the rows' sum: 50 + 250 + 25 + 20 + 100 + 100 + 250 + 25 each secret (945 now with 6, 970 with 7)", none.max === 945 && full.max === 945 && full.score === 945 && SKILL_ROWS.find((r) => r.id === "mopoff").max === 100 && SKILL_ROWS.find((r) => r.id === "sneak").max === 5 * 20 && modelOf({ found: { count: 8 } }).secrets.total === 6, { max: none.max, full: full.score });
 g.check("secrets pay 25 each, no more", modelOf({ found: { count: 3, ids: [] } }).secrets.got === 75 && SECRET_STARS === 25);
 g.check("the dance row is capped at 250", full.rows.find((r) => r.id === "dance").got === 250);
 const missed = modelOf({ caught: 2 });
-g.check("never caught shows 0 / 250 when caught and 250 / 250 when not, and the score is the rows' sum so +250 next to ★ 0 cannot appear", none.rows.find((r) => r.id === "never").got === 250 && none.score === 250 && none.scoreLine === "Chapter score \u2605 250 of 970" && missed.rows.find((r) => r.id === "never").got === 0 && missed.score === 0 && none.rows.find((r) => r.id === "never").note === NEVER_CAUGHT_WORDS.why);
+g.check("never caught shows 0 / 250 when caught and 250 / 250 when not, and the score is the rows' sum so +250 next to ★ 0 cannot appear", none.rows.find((r) => r.id === "never").got === 250 && none.score === 250 && none.scoreLine === "Chapter score \u2605 250 of 945" && missed.rows.find((r) => r.id === "never").got === 0 && missed.score === 0 && none.rows.find((r) => r.id === "never").note === NEVER_CAUGHT_WORDS.why);
 g.check("every how-to line is under 10 words", SKILL_ROWS.every((r) => r.how.split(/\s+/).length < 10), SKILL_ROWS.map((r) => r.how));
 // the ledger: tagged stars go to their row, and the chapter reset clears it
 await page.evaluate(() => {
@@ -145,7 +146,7 @@ await page.evaluate(() => {
 });
 await showTally(page);
 u = await hud(page);
-g.check("stars the chapter awards add up in their row: Party 15 + 40 + 25 = 80 / 345, and the score", u.heads[0].text === "Party 80 / 345" && /\u2605 (330) of 970/.test(u.score), u);
+g.check("stars the chapter awards add up in their row: Party 15 + 40 + 25 = 80 / 345, and the score", u.heads[0].text === "Party 80 / 345" && /\u2605 (330) of 945/.test(u.score), u);
 await tapG(page, "party");
 u = await hud(page);
 g.check("tapping Party opens it in place: its four parts with earned / possible, a how-to under each part that is not full, none under the full one", u.heads[0].open && u.heads[0].chev === "\u25be" && u.parts.join("|") === "Stealing snacks 15 / 50|Dancing 40 / 250|Group photo 25 / 25|Cleaning up 0 / 20" && u.hows.join("|") === "Take every snack from the party bar.|Hit every spot, then dance faster.|Clean every bit of fur off the hall.", u);
@@ -173,12 +174,12 @@ await page.evaluate(() => {
 await showTally(page);
 u = await hud(page);
 const stars = await page.evaluate(() => window.__ss.op.stars);
-g.check("Mop-Off pays its best percent (72), each unseen walk 20 once (Sneaking 40 + 250), a secret 25 once", u.heads.map((h) => h.text).join("|") === "Party 0 / 345|Sneaking 290 / 350|Mop-Off 72 / 100|Secrets 1 / 7 25 / 175" && stars === 72 + 40 + 25 && /\u2605 387 of 970/.test(u.score), { heads: u.heads, stars, score: u.score });
+g.check("Mop-Off pays its best percent (72), each unseen walk 20 once (Sneaking 40 + 250), a secret 25 once", u.heads.map((h) => h.text).join("|") === "Party 0 / 345|Sneaking 290 / 350|Mop-Off 72 / 100|Secrets 1 / 6 25 / 150" && stars === 72 + 40 + 25 && /\u2605 387 of 945/.test(u.score), { heads: u.heads, stars, score: u.score });
 g.check("evening.js and escape.js award each night walk and the Mop-Off through the bridge", /awardSneak\(walk\)/.test(readFileSync(join(root, "src", "modules", "evening.js"), "utf8")) && SNEAK_WALKS.length === 5 && /awardSneak\("escape"\)/.test(readFileSync(join(root, "src", "modules", "escape.js"), "utf8")) && /awardMopOff\(res\.mops\)/.test(readFileSync(join(root, "src", "modules", "escape.js"), "utf8")) && /markEggFound\("poster"\)/.test(readFileSync(join(root, "src", "modules", "escape.js"), "utf8")));
 await page.evaluate(() => window.SSQ.engine().resetChapter());
 await showTally(page);
 u = await hud(page);
-g.check("the chapter reset clears the rows", u.heads.map((h) => h.text).join("|") === "Party 0 / 345|Sneaking 250 / 350|Mop-Off 0 / 100|Secrets 0 / 7 0 / 175", u.heads);
+g.check("the chapter reset clears the rows", u.heads.map((h) => h.text).join("|") === "Party 0 / 345|Sneaking 250 / 350|Mop-Off 0 / 100|Secrets 0 / 6 0 / 150", u.heads);
 const starOn = await page.evaluate(() => { window.__ss.op.starOn = false; window.SSQ.engine().resetChapter && 0; return window.__ss.op.starOn; });
 
 
@@ -248,28 +249,27 @@ g.check("the crate scratch marks the egg found", afterCrate.includes("crate"), a
 await page.evaluate(() => window.SSQ.markEggFound("potato"));
 g.check("markEggFound records the potato", (await page.evaluate(() => window.SSQ.eggsFound().ids)).includes("potato"));
 
-await page.evaluate(() => window.SSQ.markEggFound("beard"));
-await page.evaluate(() => { for (const id of ["tape", "drawing", "poster"]) window.SSQ.markEggFound(id); });
+await page.evaluate(() => { for (const id of ["crate", "bucket", "tape", "drawing", "poster"]) window.SSQ.markEggFound(id); });
 const four = await page.evaluate(() => window.SSQ.eggsFound());
-g.check("each of the seven secrets marks found (beard via the shared call, still to wire in morning.js)", four.count === EGG_TOTAL && four.all && EGG_ORDER.every((id) => four.ids.includes(id)), four);
+g.check("each of the six secrets marks found ", four.count === EGG_TOTAL && four.all && EGG_ORDER.every((id) => four.ids.includes(id)), four);
 
 await showTally(page);
 u = await hud(page);
-g.check("when all are found, Secrets says 7 / 7 with 175 / 175 and opens to no riddle", u.on && u.heads[3].text === "Secrets 7 / 7 175 / 175" && !u.hint, u.heads);
+g.check("when all are found, Secrets says 6 / 6 with 150 / 150 and opens to no riddle", u.on && u.heads[3].text === "Secrets 6 / 6 150 / 150" && !u.hint, u.heads);
 
 // Reset, then some found, for the second screenshot and the remaining checks.
 await page.evaluate(() => window.SSQ.resetEggs());
 await page.evaluate(() => {
-  window.SSQ.markEggFound("beard");
   window.SSQ.markEggFound("crate");
   window.SSQ.markEggFound("tape");
 });
 await showTally(page);
 await tapG(page, "secrets");
 u = await hud(page);
-g.check("the riddle skips found secrets: after beard, crate and tape the first riddle is the potato\"s", u.hint === eggHintLine("potato") && u.heads[3].text.startsWith("Secrets 3 / 7"), u);
+g.check("the riddle skips found secrets: after crate and tape the first riddle is the potato one", u.hint === eggHintLine("potato") && u.heads[3].text.startsWith("Secrets 2 / 6"), u);
 await page.evaluate(() => document.getElementById("ss-egg-hint").click());
 u = await hud(page);
+g.check("the opened Secrets row lists the secrets already found by name, then a riddle for one not found (crate and tape found)", u.names.join("|") === "The POOP scratch|The tape" && !!u.hint && !["crate", "tape"].some((id) => u.hint === eggHintLine(id)), { names: u.names, hint: u.hint });
 g.check("tapping the riddle shows the next (the bucket one), still skipping found ones, and it is hard (never names the thing)", u.hint === eggHintLine("bucket") && EGG_ORDER.every((id) => !new RegExp(id === "drawing" ? "drawing" : id === "tape" ? "tape" : id, "i").test(eggHintLine(id))), u);
 await page.screenshot({ path: join(SHOTS, "tally-3-hint.png"), type: "png" });
 await page.screenshot({ path: join(SHOTS, "scoreboard-3-found-hint.png"), type: "png" });
@@ -301,7 +301,7 @@ g.check("↺ keeps found eggs", beforeRestart.includes("crate") && afterRestart.
 
 // Continue keeps (in this play, and after a reload from the saved store)
 await page.evaluate(() => {
-  window.SSQ.markEggFound("beard");
+  window.SSQ.markEggFound("tape");
   window.SSQ.markEggFound("potato");
   localStorage.setItem(window.SSQ.engine().ssqKey("ch1-part"), "pickup");
 });
@@ -310,7 +310,7 @@ await page.evaluate(() => {
   for (let i = 0; i < 6; i++) window.__ss.tick(0.05);
 });
 const afterBegin = await page.evaluate(() => window.SSQ.eggsFound());
-g.check("Continue keeps found eggs in this play", afterBegin.ids.includes("beard") && afterBegin.ids.includes("crate") && afterBegin.ids.includes("potato"), afterBegin);
+g.check("Continue keeps found eggs in this play", afterBegin.ids.includes("tape") && afterBegin.ids.includes("crate") && afterBegin.ids.includes("potato"), afterBegin);
 
 // Reload the title, not ?ch=1: a debug start of Chapter 1 would reset the chapter and clear the store.
 const title = page.url().split("?")[0];
@@ -323,7 +323,7 @@ await page.evaluate(() => {
   for (let i = 0; i < 6; i++) window.__ss.tick(0.05);
 });
 const afterReload = await page.evaluate(() => window.SSQ.eggsFound());
-g.check("Continue keeps found eggs after a reload", afterReload.ids.includes("beard") && afterReload.ids.includes("crate") && afterReload.ids.includes("potato"), afterReload);
+g.check("Continue keeps found eggs after a reload", afterReload.ids.includes("tape") && afterReload.ids.includes("crate") && afterReload.ids.includes("potato"), afterReload);
 
 // Start over / a fresh chapter start forgets them
 await page.evaluate(() => {
