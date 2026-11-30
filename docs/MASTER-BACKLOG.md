@@ -4,18 +4,18 @@
 | Lines | Heading |
 | --- | --- |
 | 22–28 | # Master backlog |
-| 29–288 | ## Where main is (Chapter 1 redesign) |
-| 289–303 | ## Register |
-| 304–325 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 326–346 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 347–359 | ## Phase 2 (plan section 4, T13 to T18) |
-| 360–382 | ## Phase 1 (plan section 3, T5 to T12) |
-| 383–396 | ## SS40–SS44 |
-| 397–414 | ## Story rows |
-| 415–433 | ## Reset section |
-| 434–444 | ## Still open |
-| 445–448 | ## Chapter 1 replot, recorded and not built |
-| 449–648 | ## Changelog |
+| 29–290 | ## Where main is (Chapter 1 redesign) |
+| 291–305 | ## Register |
+| 306–327 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 328–348 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 349–361 | ## Phase 2 (plan section 4, T13 to T18) |
+| 362–384 | ## Phase 1 (plan section 3, T5 to T12) |
+| 385–398 | ## SS40–SS44 |
+| 399–416 | ## Story rows |
+| 417–435 | ## Reset section |
+| 436–446 | ## Still open |
+| 447–450 | ## Chapter 1 replot, recorded and not built |
+| 451–650 | ## Changelog |
 <!-- /section-index -->
 2026-11-30 (kid-play counts game time, branch `fix/kidplay-game-time`): the robot (`tests/ch1-kid-play.mjs`) kept its limits in wall seconds, so on a busy machine the game stepped less per second and the robot ran out of time at random spots ("stopped (time)"). Every limit now counts game seconds (the game's frame clock, read from the page; waits too), with the same numbers as before (780/600 s per part, 75 s stuck, 20 s hide, 12 s wait, 20 s retry, 6 s catch, 8 s cone memory). A separate wall cap (`KID_WALL_CAP_S`, default 4x the part's limit, or the game clock still for 60 s) ends a real hang as "hung"; running out of game time reads "too slow in game time". `KID_CPU_THROTTLE=N` runs the page N times slower to test. Docs match main: yes. Not yet played by a person.
 
@@ -27,6 +27,8 @@
 **[`DECISIONS.md`](DECISIONS.md) is the single source of truth for decisions.** If this page disagrees with it, `DECISIONS.md` wins. Where things stand is [`STATE.md`](STATE.md). Open asks are [`OPEN-ASKS.md`](OPEN-ASKS.md).
 
 ## Where main is (Chapter 1 redesign)
+
+2026-11-30 (music pass, branch `fix/music-pass`, draft, not merged): opening cards keep Joe's theme; the home rotation is Carefree then Rainbows; Morning is the Day 2 speaker only; Sneaky Snitch fades through the lunch hand-over instead of cutting off; bedtime snore 0.8; baby babble 2.2 (true peak -4.48 dBTP). The lockup jingle was not changed. Test: `tests/music-pass.mjs`. Docs match main: yes. Not yet played by a person.
 
 2026-11-29 (`fix/night-obstacles`, draft PR into main, not merged): the Day 2 late-night obstacles follow Brian's rule (one shared cone, a steady beat, always a way through, drawn cone equals catch). The night jogger circles the hallway in one steady oval on the walk out (follow him through; 90% of the walk pace); the tiny vacuum patrols one slanted line on the walk back with a beep and spin at each end; the couple, jogger and vacuum use the shared cone numbers and the shared 0.8 s catch time and draw whole whenever on screen. `tests/night-obstacles.mjs` extended (rhythm, way through, drawn equals catch, shared numbers). Open for Brian: the hallway robot catches at 0.5 s; the party guard keeps his flashlight beam. Docs match main: yes. Not yet played by a person.
 

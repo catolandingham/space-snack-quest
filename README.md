@@ -4,23 +4,23 @@
 | Lines | Heading |
 | --- | --- |
 | 25–37 | # Space Snack Quest |
-| 38–233 | ## Chapter 1 redesign (on main) |
-| 234–248 | ## Music credits |
-| 249–279 | ## Source and build |
-| 280–290 | ## Debug link |
-| 291–298 | ## Automatic checks |
-| 299–302 | ## Screen fit |
-| 303–326 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 327–332 | ## Scene 1 morning |
-| 333–336 | ## SKIP on the sing-along |
-| 337–340 | ## The morning's new order and lines that move on by themselves |
-| 341–344 | ## Chapter 1 kid robot |
-| 345–361 | ## Phase 1: kitchen and diner clarity |
-| 362–374 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 375–388 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 389–398 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 399–416 | ## Progression tests |
-| 417–443 | ## Left as they were |
+| 38–234 | ## Chapter 1 redesign (on main) |
+| 235–249 | ## Music credits |
+| 250–280 | ## Source and build |
+| 281–291 | ## Debug link |
+| 292–299 | ## Automatic checks |
+| 300–303 | ## Screen fit |
+| 304–327 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 328–333 | ## Scene 1 morning |
+| 334–337 | ## SKIP on the sing-along |
+| 338–341 | ## The morning's new order and lines that move on by themselves |
+| 342–345 | ## Chapter 1 kid robot |
+| 346–362 | ## Phase 1: kitchen and diner clarity |
+| 363–375 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 376–389 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 390–399 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 400–417 | ## Progression tests |
+| 418–444 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -37,6 +37,7 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 
 ## Chapter 1 redesign (on main)
 
+2026-11-30 (`fix/music-pass`, draft, not merged): Brian's yes of 2026-11-29 on the sound review. The opening cards keep Joe's theme and do not spend a home-rotation turn. Home visits alternate Carefree and Rainbows; Morning plays only from the Day 2 wall speaker. Sneaky Snitch carries through the lunch hand-over and fades, instead of cutting off. The bedtime snore is 0.8 (was 2.5) and baby babble is 2.2 (true peak -4.48 dBTP, about 4 dB of headroom). The lockup jingle is unchanged (its gain is in `src/game/00-core.js`, also edited on other open branches). Docs match main: yes. Not yet played by a person.
 36b's room check no longer flips between runs (2026-11-29, branch `fix/room-physics-36b`, draft, not merged). The cleaning robots in the party hall mop on the game's own clock. The check used to wait on the real clock, so by the time Squatch walked the counter a robot had already moved for however long the page took to open, and which way it faced when it turned changed every run. One run ran out of taps; another blamed that facing. The check now starts that beat again and steps the game by a fixed amount, from four fixed points across one whole mopping round (the start, a quarter, a half and three quarters), so the turn at the end of a lane is checked and not only the robots' first place. The record of a move through a solid is cleared before that start, so the start itself is included. It still fails if Mops stands in the snack counter or in anyone. The game itself was not changed. Docs match main: yes. Not yet played by a person.
 
 Round 9 on main and live (2026-11-29, Brian: "push everything you can to live production on render"): `feat/ch1-r9-all` (PR #111, and with it every open Chapter 1 draft PR, #89 to #110) merged into main, so squatch.onrender.com plays it. Added to that branch after its PR text was written: the five late-night obstacles, one per night walk (the slow-dancing couple, the night jogger, the tiny vacuum, the midnight snacker, the pizza bot); the three Easter eggs (`src/modules/egg-*.js`); the morning sing-along (below); the midnight snacker is Lou, the alien janitor (`snacker.js`, Brian's pick H, 2026-11-29), and when he catches Squatch the card says "A worker saw Squatch..."; the song's first goat bleat moved from 39.2 to 40.9 s, just after the second chorus (`music-picks.js`, Brian's pick 1). Office v3 and hall v3 are on (Brian, 2026-11-29, "Yes to office and hall v3"; see the paragraph below). Lines and drawings marked pending are live as placeholders, by Brian's word. Known failing on this commit: `tests/party-flyer.mjs` (already failing before these merges). The room-physics 36b check was timing-dependent on this commit; it is steady now (the paragraph above). Not yet played by a person.
