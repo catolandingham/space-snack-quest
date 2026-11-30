@@ -13,29 +13,28 @@
  *     STUB: the hall bartender has no arm pose that reaches down to set a thing on the counter (drawPerson's `reach` is
  *     the guard's catch arm, never hers; `armUp` raises an arm), so on reaching the counter the potato goes from her
  *     hand to the counter top in one cut. Asked of Brian: a set-down (reach) pose for her.
- *   - Then a tap on the potato walks Squatch beside it, and he thinks "Hello, me." in the game's thought cloud
- *     (thought-bubble.js drawThoughtCloud: no speech box, no name tag, t186u), the engine's wordless tap wait (NEXT).
+ *   - Then a tap on the potato walks Squatch beside it and zooms in on the potato (egg-potato-art.js) so it reads as
+ *     a potato. In that picture he thinks "Hello, me?" in the game's thought cloud over him (thought-bubble.js),
+ *     and the picture waits for NEXT.
  * Optional taps for curious players: no yellow outline, no glow, no chip; the goal's own yellow thing comes first
  * (egg-run.js eggYields). Party free play (P6) only, when nothing is up, nobody is chasing him and the close-up is shut.
  * That the potato is out is kept here, against this party's own state object (a WeakSet), so a restart or the chapter
  * reset (a new party state) has no potato; nothing is written into the game state. The bartender's place and the talker
  * are put back as they were.
  *
- * PENDING BRIAN'S YES: the potato is a new small prop (flat style: a brown oval with a dark outline, little eyes).
+ * Brian said yes to the potato on 2026-11-29.
  */
 import { EGG_LINES } from "./egg-lines.js";
 import { eggFree, eggOn, eggYields, startEgg, settleEgg, eggWalk, eggPause } from "./egg-run.js";
 import { snackRecord } from "./party-snacks.js";
 import { SNACK_SPOT, HALL_COUNTER, CAST } from "./party-hall.js";
-import { drawThoughtCloud } from "./thought-bubble.js";
+import { drawPotato, POTATO_SIZE, potatoZoomThought, clearPotatoZoom } from "./egg-potato-art.js";
+import { cutawaySteps } from "./cutaway.js";
 
-/** The thought's words: the size and weight of the engine's thought lines (its "whisper" text: 21 px, 800). */
-const THOUGHT_TEXT = Object.freeze({ size: 21, weight: 800, color: "#1e2430", pad: 8 });
-/** Where the trail ends, in his party scale: the top of his head (his party hat's top), so the trail reaches him. */
-const HEAD_UP = 36;
+export { drawPotato };
 
 /** The potato on the counter end's top (game positions; where the pyramid stood, left of it): its middle, and its box. */
-export const POTATO = Object.freeze({ x: 846, y: 563, w: 24, h: 15, box: Object.freeze({ x0: 834, y0: 555, x1: 858, y1: 571 }) });
+export const POTATO = Object.freeze({ x: 846, y: 563, w: POTATO_SIZE.w, h: POTATO_SIZE.h, box: Object.freeze({ x0: 834, y0: 555, x1: 858, y1: 571 }) });
 /** Where Squatch stands to think at it: the floor at the counter end's left end. */
 export const POTATO_STAND = Object.freeze({ x: 790, y: 574 });
 /** The bar a tap starts the exchange on: the counter and its end (party-hall.js HALL_COUNTER, without the aisle wall). */
@@ -45,40 +44,13 @@ export const BAR_TAP = Object.freeze(HALL_COUNTER.filter((b) => b.id !== "aisle-
  * (her hanging hand then over the counter), the cut, then home. Speed in game px a second. PLACEHOLDERS.
  */
 export const FETCH = Object.freeze({ back: Object.freeze({ x: 893, y: 400 }), counter: Object.freeze({ x: 893, y: 532 }), wait: 0.7, speed: 110, set: 0.35 });
-/** Pending Brian's yes (the new prop). */
-export const EGG_POTATO_PENDING = true;
+/** Brian approved the potato (2026-11-29). */
+export const EGG_POTATO_PENDING = false;
+export const EGG_POTATO_ID = "eggpotato";
 
-/** Draws the potato on `ctx`. */
-export function drawPotato(ctx, x = POTATO.x, y = POTATO.y) {
-  const P = POTATO;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(-0.12);
-  ctx.beginPath();
-  ctx.ellipse(0, 0, P.w / 2, P.h / 2, 0, 0, Math.PI * 2);
-  ctx.fillStyle = "#c9945a";
-  ctx.fill();
-  ctx.lineWidth = 1.8;
-  ctx.strokeStyle = "#1e2430";
-  ctx.stroke();
-  // a lighter patch and the little dents (its eyes)
-  ctx.beginPath();
-  ctx.ellipse(-3, -2.5, 4.5, 2, -0.2, 0, Math.PI * 2);
-  ctx.fillStyle = "#dfb07c";
-  ctx.fill();
-  for (const [x, y] of [[3.5, 0.5], [-2, 2.6], [5.5, -2.2]]) {
-    ctx.beginPath();
-    ctx.arc(x, y, 0.9, 0, Math.PI * 2);
-    ctx.fillStyle = "#7a4a22";
-    ctx.fill();
-  }
-  ctx.restore();
-}
-
-let lastThought = null;
-/** Tests: the thought last drawn ({ text, kind: "thought-cloud", tag: false, box, trail }), or null when none is up. */
+/** Tests: the thought the zoom last drew ({ text, kind: "thought-cloud", tag: false, box, trail }), or null. */
 export function eggPotatoThought() {
-  return lastThought;
+  return potatoZoomThought();
 }
 
 let drawn = 0;
@@ -116,8 +88,6 @@ export function createEggPotato(bridge) {
     if (!e || !ctx) return [];
     settleEgg(e, run);
     const now = sceneNow();
-    const thinking = run && !run.ended && run.thinking;
-    thinking || (lastThought = null);
     if (room !== "hall" || !now || now.scene !== "P6") return [];
     const out = [];
     const carry = run && !run.ended && run.carry;
@@ -125,9 +95,7 @@ export function createEggPotato(bridge) {
       const at = partyState(e).bartenderAt || CAST.bartender,
         hand = handOf(e, at);
       out.push({ y: at.y + 1, d: () => (drawn++, drawPotato(ctx, hand.x, hand.y)) });
-    } else if (isOut(e)) out.push({ y: POTATO.y - 12, d: () => (drawn++, drawPotato(ctx)) });
-    // the thought, over everything in the room (the evening's held-up brochure's way: last in the list)
-    thinking && out.push({ y: 9999, d: () => drawPotatoThought(e, ctx) });
+    } else if (isOut(e)) out.push({ y: POTATO.y - 12, d: () => (drawn++, drawPotato(ctx, POTATO.x, POTATO.y)) });
     return out;
   });
   /** True once the snack bar has no food left: every snack taken, or the pyramid knocked down. */
@@ -159,20 +127,6 @@ export function createEggPotato(bridge) {
       !(e.get("sq") || {}).moving
     );
   };
-  // "Hello, me." in the game's thought cloud over his head: sized to the words, the words in the engine's text
-  function drawPotatoThought(e, ctx) {
-    const line = EGG_LINES.potato[0],
-      T = THOUGHT_TEXT,
-      sq = e.pos("sq"),
-      sk = e.squatchScale(),
-      head = { x: sq.x, y: sq.y - HEAD_UP * sk };
-    ctx.save();
-    ctx.font = `${T.weight} ${T.size}px system-ui, -apple-system, sans-serif`;
-    const w = Math.ceil(ctx.measureText(line.text).width) + T.pad * 2;
-    ctx.restore();
-    const th = drawThoughtCloud(ctx, head, 1, { w, h: T.size + T.pad }, (c, cx, cy) => e.text(line.text, cx, cy, T.size, T.color, "center", T.weight));
-    lastThought = { text: line.text, kind: "thought-cloud", tag: false, box: th.box, oval: th.oval, trail: th.trail };
-  }
   // the bartender's own walk: her place in the party state, with `walk` while she heads up her aisle (party-view.js)
   const walkBartender = (e, to, away) =>
     e.until((dt) => {
@@ -225,15 +179,14 @@ export function createEggPotato(bridge) {
     ]);
   }
   function playThought(e) {
-    run = startEgg(e, {}, () => ((run.thinking = false), (lastThought = null)));
+    run = startEgg(e, {}, () => ((run.thinking = false), clearPotatoZoom()));
     e.set("ctrl", false);
     const r = run;
-    // he walks beside the potato (the engine's walk), faces it, then thinks; the engine's wordless tap wait keeps the
-    // thought up until NEXT, then control comes back with him standing there
+    // he walks beside the potato, then the zoom (his thought over him, waiting for NEXT), then the room is back
     r.play([
       eggWalk(e, "sq", POTATO_STAND.x, POTATO_STAND.y, 230),
       e.run(() => (e.still("sq"), e.face("sq", POTATO.x >= e.pos("sq").x ? 1 : -1), (r.thinking = true))),
-      e.tapWait(),
+      ...cutawaySteps(EGG_POTATO_ID),
       e.run(() => r.end(true)),
     ]);
   }

@@ -36,6 +36,8 @@ import { TAPE_PANELS } from "./tv-tape-art.js";
 import { drawSquatchArt } from "./squatch-art.js";
 import { drawMorningNote, SING } from "./morning-dance.js";
 import { EGG_BATH_PANELS, EGG_BATH_AUTOS } from "./egg-bucket-art.js";
+import { EGG_CRATE_PANELS, EGG_CRATE_AUTOS } from "./egg-crate-art.js";
+import { EGG_POTATO_PANELS } from "./egg-potato-art.js";
 
 const INK = "#1e2430";
 const GLOW = "#ffcf33",
@@ -71,7 +73,7 @@ export const LUNCH_EAT = Object.freeze({ length: 3.8, bites: Object.freeze([0.8,
  * to tap (31a) and the homework sheet has words to read, so they wait. The Croc Boy close-up (croc-cutaway.js, P3,
  * Brian 2026-11-26) plays 2.6 s by itself: his head bops on the band's first notes.
  */
-export const AUTO = Object.freeze({ beard: [3.6, 0], homework: [3.0, 0], lunch: [LUNCH_EAT.length], croc: [2.6], tvtape: [2.4, 0], moonpie: BEDTIME_AUTO, eggbath: EGG_BATH_AUTOS, singalong: [SING.cutaway] }); // (moonpie: the tourists peeking in, 2026-11-26)
+export const AUTO = Object.freeze({ beard: [3.6, 0], homework: [3.0, 0], lunch: [LUNCH_EAT.length], croc: [2.6], tvtape: [2.4, 0], moonpie: BEDTIME_AUTO, eggbath: EGG_BATH_AUTOS, eggcrate: EGG_CRATE_AUTOS, eggpotato: [0], singalong: [SING.cutaway] }); // (moonpie: the tourists peeking in, 2026-11-26)
 
 /**
  * What each picture sounds like, timed to its drawing (synth.js names): `loop` seconds a loop (0: once), and
@@ -906,6 +908,9 @@ const PANELS = {
   tvtape: TAPE_PANELS,
   // the bucket Easter egg's flashback: baby Squatch's bath, in the bedtime story's memory look (egg-bucket-art.js)
   eggbath: EGG_BATH_PANELS,
+  // the crate scratch zoom (egg-crate-art.js) and the potato zoom (egg-potato-art.js)
+  eggcrate: EGG_CRATE_PANELS,
+  eggpotato: EGG_POTATO_PANELS,
 };
 
 /**

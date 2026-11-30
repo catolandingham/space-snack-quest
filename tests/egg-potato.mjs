@@ -7,8 +7,9 @@
  *      snacks?", the bartender "Somehow it's all gone. This is all we've got left." (each waits for NEXT); then the
  *      bartender walks off up her aisle and comes back carrying the potato (t201u: it does not just appear), and it is on
  *      the counter top. A second tap on the bar plays nothing.
- *   2. A tap on the potato then: he walks beside it and thinks "Hello, me." exactly, in the game's thought cloud
- *      (thought-bubble.js), never a speech bubble and with no name tag (t186u). It waits for NEXT.
+ *   2. A tap on the potato then: he walks beside it, then a zoom on the potato. In it he thinks "Hello, me?" exactly,
+ *      in the game's thought cloud over him (thought-bubble.js), never a speech bubble and with no name tag. It waits
+ *      for NEXT.
  *   3. Neither changes anything else in the game state (the clock, the log and his walks aside; a control run says what
  *      the game changes by itself): the bartender is back in her place, the talker as it was.
  *   4. No yellow outline, hint glow or chip: no gold near the bar or the potato, nothing offered, no outline code.
@@ -73,7 +74,7 @@ const src = readFileSync(join(root, "src", "modules", "egg-potato.js"), "utf8");
 const code = src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
 g.check("4. the module draws no outline, glow or chip", !/drawGoalOutline|highlightBox|shadowBlur|OUTLINE|markGoal|chipNow|ch1Chip/.test(code));
 g.check("it draws no Squatch, Mops or bartender of its own (the hard rule; she is the party's own drawing)", !/drawSquatch|drawMops|drawPerson|drawBartender|squatch-art|mops-face|mops-beard|mopsTurned|drawL2Ball/.test(code));
-g.check("the lines are unchanged", EGG_LINES.potato[0].text === "Hello, me." && EGG_LINES.potatoBar[0].text === "Got any snacks?" && EGG_LINES.potatoBar[1].text === "Somehow it's all gone. This is all we've got left.");
+g.check("the lines are the approved ones", EGG_LINES.potato[0].text === "Hello, me?" && EGG_LINES.potatoBar[0].text === "Got any snacks?" && EGG_LINES.potatoBar[1].text === "Somehow it's all gone. This is all we've got left.");
 const park = (pg) =>
   pg.evaluate(() => {
     const n = window.__ss.op;
@@ -186,24 +187,42 @@ const before2 = await snapshot(page);
 await page.evaluate((p) => window.__ss.tapAt(p.x, p.y), POTATO);
 const started = await read(page);
 g.check("2. the tap on the potato starts the egg: control off, playing", started.playing && !started.ctrl, started);
-const play = await playOut(page);
+const zoom = [];
+let ticks2 = 0;
+for (; ticks2 < 800; ticks2++) {
+  const s = await page.evaluate(() => {
+    const n = window.__ss.op;
+    window.__ss.drawFrame();
+    const c = n.cur && n.cur.k === "cutaway" ? n.cur : null;
+    const last = window.SSQ.cutaway.last();
+    return { playing: window.SSQ.eggPlaying(), cut: c ? c.id + ":" + c.panel : "", bub: n.cur && n.cur.k === "bub", thought: window.SSQ.eggThought("potato"), last: last && last.id === "eggpotato" ? { zoom: !!last.zoom, line: last.line, squatch: !!last.squatch, thought: last.thought } : null, sq: [n.sq.x, n.sq.y] };
+  });
+  if (!s.playing) break;
+  if (s.cut) {
+    zoom.push(s);
+    await page.evaluate(() => ((window.__ss.op.bt = 1), window.__ss.opTap()));
+  }
+  await page.evaluate(() => window.__ss.tick(0.05));
+}
 const end = await read(page);
 for (let i = 0; i < 3; i++) await page.evaluate(() => window.__ss.tick(0.05));
 const after = await snapshot(page);
-g.check("2. it ended", play.done && !end.playing, play);
-g.check("2. Squatch thinks \"Hello, me.\", word for word, and only that", play.bubbles.length === 1 && play.bubbles[0].who === "sq" && play.bubbles[0].text === "Hello, me.", play.bubbles);
+const shot = zoom[0];
+g.check("2. it ended", ticks2 < 800 && !end.playing, { ticks2, end });
+g.check("2. the zoom is on the potato, and Squatch (the game's drawing) is in it", !!shot && shot.cut === "eggpotato:0" && shot.last && shot.last.zoom && shot.last.squatch && !shot.bub, shot);
+g.check("2. Squatch thinks \"Hello, me?\", word for word, and only that", !!shot && shot.last && shot.last.line === "Hello, me?" && shot.thought && shot.thought.text === "Hello, me?", shot && shot.thought);
 {
-  const th = play.bubbles[0] && play.bubbles[0].thought;
-  g.check("2. it is the game's thought cloud (smooth oval, three-circle trail), not a speech bubble", play.bubbles[0] && play.bubbles[0].style === "thought" && play.bubbles[0].bubbleUp === false && !!th && th.kind === "thought-cloud" && !!th.oval && th.trail.length === 3, play.bubbles);
-  g.check("2. the thought has no name tag", !!th && th.tag === false && !/Squatch/.test(JSON.stringify(th)), th);
+  const th = shot && shot.thought;
+  g.check("2. it is the game's thought cloud (smooth oval, three-circle trail), not a speech bubble", !!th && th.kind === "thought-cloud" && !!th.oval && th.trail.length === 3, th);
+  g.check("2. the thought has no name tag, and the trail goes to Squatch", !!th && th.tag === false && th.head && Math.hypot(th.head.x - 250, th.head.y - 280) < 220, th && th.head);
 }
 {
-  const at = play.bubbles[0] && play.bubbles[0].sq;
+  const at = shot && shot.sq;
   const d = at ? Math.hypot(at[0] - POTATO.x, at[1] - POTATO.y) : 1e9;
-  g.check(`2. when the thought shows he stands right beside the potato (within ${NEAR})`, d <= NEAR, { at, d, stand: POTATO_STAND });
+  g.check(`2. when the zoom shows he stands right beside the potato (within ${NEAR})`, d <= NEAR, { at, d, stand: POTATO_STAND });
 }
 {
-  const drift = await control(play.ticks);
+  const drift = await control(ticks2);
   const diff = changed(before2, after).filter((k) => !WALK.includes(k) && !drift.includes(k));
   g.check("3. the thought changed nothing else in the game state", diff.length === 0, { diff, drift });
 }
