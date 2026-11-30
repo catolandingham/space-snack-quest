@@ -125,20 +125,25 @@ function floorImage() {
   c.fillRect(WGA.line - 8, 0, 16, WGA.H);
   c.fillStyle = "#ffffff";
   c.fillRect(WGA.line - 5, 0, 10, WGA.H);
-  // the two sides' words
-  c.textAlign = "center";
-  c.textBaseline = "middle";
-  c.font = "900 38px system-ui, -apple-system, sans-serif";
-  c.lineWidth = 8;
-  c.lineJoin = "round";
-  for (const [s, x] of [[escapeWords("score-robots"), WGA.line / 2], [escapeWords("score-mops"), WGA.line + (WGA.W - WGA.line) / 2]]) {
-    c.strokeStyle = "#ffffff";
-    c.strokeText(s, x, 40);
-    c.fillStyle = NAVY;
-    c.fillText(s, x, 40);
-  }
   floorCv = cv;
   return cv;
+}
+
+// The two sides' words, drawn over the grime so nothing covers them.
+function washWords(ctx) {
+  ctx.save();
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = "900 38px system-ui, -apple-system, sans-serif";
+  ctx.lineWidth = 8;
+  ctx.lineJoin = "round";
+  for (const [s, x] of [[escapeWords("score-robots"), WGA.line / 2], [escapeWords("score-mops"), WGA.line + (WGA.W - WGA.line) / 2]]) {
+    ctx.strokeStyle = "#ffffff";
+    ctx.strokeText(s, x, 40);
+    ctx.fillStyle = NAVY;
+    ctx.fillText(s, x, 40);
+  }
+  ctx.restore();
 }
 
 // ---------- the grime (one canvas a round, its pixels from the rules' buffers) ----------
@@ -269,6 +274,7 @@ export function drawWash(ctx, S, w, h, t, art) {
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(g.cv, 0, 0);
   ctx.imageSmoothingEnabled = true;
+  washWords(ctx);
   // a tile of Mops's side that has just gone fully clean flashes white once
   S.tiles.forEach((T, i) => {
     if (T.flash < 0) return;
