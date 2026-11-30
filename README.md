@@ -8,19 +8,19 @@
 | 216–230 | ## Music credits |
 | 231–261 | ## Source and build |
 | 262–272 | ## Debug link |
-| 273–278 | ## Automatic checks |
-| 279–282 | ## Screen fit |
-| 283–306 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 307–312 | ## Scene 1 morning |
-| 313–316 | ## SKIP on the sing-along |
-| 317–320 | ## The morning's new order and lines that move on by themselves |
-| 321–324 | ## Chapter 1 kid robot |
-| 325–341 | ## Phase 1: kitchen and diner clarity |
-| 342–354 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 355–368 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 369–378 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 379–396 | ## Progression tests |
-| 397–423 | ## Left as they were |
+| 273–280 | ## Automatic checks |
+| 281–284 | ## Screen fit |
+| 285–308 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 309–314 | ## Scene 1 morning |
+| 315–318 | ## SKIP on the sing-along |
+| 319–322 | ## The morning's new order and lines that move on by themselves |
+| 323–326 | ## Chapter 1 kid robot |
+| 327–343 | ## Phase 1: kitchen and diner clarity |
+| 344–356 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 357–370 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 371–380 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 381–398 | ## Progression tests |
+| 399–425 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -271,6 +271,8 @@ Add these to the address of `index.html` to jump into the game. Without them, no
 For example, `index.html?ch=2&phase=wash1&debug=1` opens the kitchen sink with the line showing `phase wash1` and `control Squatch`.
 
 ## Automatic checks
+
+A suite that passes on a Mac and fails on GitHub usually has one of two causes: GitHub's Ubuntu Chrome draws text about 20% wider (so a layout must fit with room to spare: `tests/credits.mjs` checks a 20% and a 30% wider font), or the page is slower and a check read a frame at the wrong moment (a pulse, a fade). Fix the cause; do not loosen the check.
 
 GitHub runs `npm run build`, `npm run check-build`, and `npm test` on every pull request and every push to main (`.github/workflows/pr.yml`). A change counts as passing only when that check is green on GitHub, not when someone says it passed on their machine. The test output (videos and screenshots) is attached to each run for 14 days. The check may run up to 90 minutes (raised from 30 on 2026-11-26, when the full suite began to be cut off before it finished). The test step uses `set -o pipefail`, so a failed suite turns the check red (before 2026-11-15 it did not, and one failure on pull request 51 showed green).
 
