@@ -29,8 +29,8 @@
 | 693–726 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
 | 727–759 | ## Round 9 line review: the changes you approved (Brian 2026-11-28, Snack Quest Chat: "All as suggested") |
 | 760–779 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
-| 780–820 | ## Chapter 1 scoreboard and secrets (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29 |
-| 821–846 | ## The Continue screen (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29: "Yes to both" |
+| 780–828 | ## Chapter 1 scoreboard and secrets (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29 |
+| 829–854 | ## The Continue screen (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29: "Yes to both" |
 <!-- /section-index -->
 # Chapter 1 lines for Brian
 
@@ -779,7 +779,7 @@ Kept as is (you agreed): "Dog Zylan", "PROCEED.", "You're gumbling! (goat mumbli
 
 ## Chapter 1 scoreboard and secrets (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29
 
-The board is page text (`src/modules/scoreboard.js`, `egg-lines.js`, `egg-hint-cards.js`). Four rows, each earned / possible; tap a row to open it. The six found-secret names the opened Secrets row shows (`egg-lines.js` EGG_NAMES) are still marked needs-yes: Brian is deciding them.
+The board is page text (`src/modules/scoreboard.js`, `egg-lines.js`, `egg-hint-cards.js`). Four rows, each earned / possible; tap a row to open it. The names of the secrets found, shown in the opened Secrets row (`egg-lines.js` EGG_NAMES), are in the table below.
 
 | Where | Who | Words | Status | Source |
 | --- | --- | --- | --- | --- |
@@ -807,6 +807,14 @@ The board is page text (`src/modules/scoreboard.js`, `egg-lines.js`, `egg-hint-c
 | Secret picture card (drawing) | hint | A LITTLE OFF | approved, Brian 2026-11-29: "Yes to all" | the big words under the place's picture |
 | Secret picture card (poster) | hint | UNSTUCK | approved, Brian 2026-11-29: "Yes to all" | the big words under the place's picture |
 | Secret picture card (cards) | hint | ALL IN (only if the cards secret exists) | approved, Brian 2026-11-29: "Yes to all" | the big words under the place's picture |
+| Found-secret name (crate) | hud | Scratched in | approved, Brian 2026-11-30: "1B, 2B, 3A, 4B, 5c, 6 - 'Not hats'" (potato and cards approved earlier) | the Secrets row, opened |
+| Found-secret name (potato) | hud | Rescued potato | approved, Brian 2026-11-30: "1B, 2B, 3A, 4B, 5c, 6 - 'Not hats'" (potato and cards approved earlier) | the Secrets row, opened |
+| Found-secret name (bucket) | hud | Rub-a-dub baby | approved, Brian 2026-11-30: "1B, 2B, 3A, 4B, 5c, 6 - 'Not hats'" (potato and cards approved earlier) | the Secrets row, opened |
+| Found-secret name (kick) | hud | Sleepy head-butt | approved, Brian 2026-11-30: "1B, 2B, 3A, 4B, 5c, 6 - 'Not hats'" (potato and cards approved earlier) | the Secrets row, opened |
+| Found-secret name (tape) | hud | Baby's song | approved, Brian 2026-11-30: "1B, 2B, 3A, 4B, 5c, 6 - 'Not hats'" (potato and cards approved earlier) | the Secrets row, opened |
+| Found-secret name (drawing) | hud | A little off | approved, Brian 2026-11-30: "1B, 2B, 3A, 4B, 5c, 6 - 'Not hats'" (potato and cards approved earlier) | the Secrets row, opened |
+| Found-secret name (poster) | hud | Not hats | approved, Brian 2026-11-30: "1B, 2B, 3A, 4B, 5c, 6 - 'Not hats'" (potato and cards approved earlier) | the Secrets row, opened |
+| Found-secret name (cards) | hud | The royal flush | approved, Brian 2026-11-30: "1B, 2B, 3A, 4B, 5c, 6 - 'Not hats'" (potato and cards approved earlier) | the Secrets row, opened |
 | Secret riddle (crate) | hint | Someone left a message where Squatch sleeps. | approved, Brian 2026-11-29 | shown under the picture only from the second time Chapter 1 is finished with that secret missing |
 | Secret riddle (potato) | hint | Leave the party bar empty and see who's left. | approved, Brian 2026-11-29 | shown under the picture only from the second time Chapter 1 is finished with that secret missing |
 | Secret riddle (kick) | hint | Someone snores. Someone has a beard. | approved, Brian 2026-11-29 | shown under the picture only from the second time Chapter 1 is finished with that secret missing |

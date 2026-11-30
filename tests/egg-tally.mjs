@@ -270,7 +270,7 @@ await tapG(page, "secrets");
 u = await hud(page);
 g.check("the riddle skips found secrets: after crate and tape the first riddle is the potato one", u.hint === eggHintLine("potato") && u.heads[3].text.startsWith("Secrets 2 / 7"), u);
 u = await hud(page);
-g.check("the opened Secrets row lists the secrets already found by name, then a riddle for each one not found, in story order (crate and tape found)", u.names.join("|") === "The POOP scratch|The tape" && u.riddles.join("|") === ["potato", "bucket", "kick", "drawing", "poster"].map(eggHintLine).join("|"), { names: u.names, riddles: u.riddles });
+g.check("the opened Secrets row lists the secrets already found by name, then a riddle for each one not found, in story order (crate and tape found)", u.names.join("|") === "Scratched in|Baby's song" && u.riddles.join("|") === ["potato", "bucket", "kick", "drawing", "poster"].map(eggHintLine).join("|"), { names: u.names, riddles: u.riddles });
 g.check("the riddles are hard (never name the thing)", EGG_ORDER.every((id) => !new RegExp(id === "drawing" ? "drawing" : id === "tape" ? "tape" : id, "i").test(eggHintLine(id))), u);
 await page.screenshot({ path: join(SHOTS, "tally-3-hint.png"), type: "png" });
 await page.screenshot({ path: join(SHOTS, "scoreboard-3-found-hint.png"), type: "png" });

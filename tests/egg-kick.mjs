@@ -156,7 +156,7 @@ g.check("3. control is back and nothing is up", end.ctrl && end.cur === "" && !e
 g.check("3. Mops is still asleep: lying, eyes shut, not woken, still where he was", end.sleep && end.sleep.tip >= 1 && end.sleep.roll >= 1 && end.sleep.eyes >= 1 && end.sleep.wake === 0 && end.moPose === s0.moPose, end.sleep);
 const d = (p) => Math.abs(p[0] - kick.head.x);
 g.check("3. Squatch is a step further from Mops than he was", d(end.sq) > d(st.sq) + 40, { before: st.sq, after: end.sq });
-g.check("3. it is found as the secret \"Sleepy kick\", once, for 25 stars", end.eggs.includes("kick") && eggName("kick") === "Sleepy head-butt" && end.stars === s0.stars + 25, { eggs: end.eggs, stars: end.stars, s0: s0.stars });
+g.check("3. it is found as the secret \"Sleepy head-butt\", once, for 25 stars", end.eggs.includes("kick") && eggName("kick") === "Sleepy head-butt" && end.stars === s0.stars + 25, { eggs: end.eggs, stars: end.stars, s0: s0.stars });
 // a second kick is the same gag: no second find, no second pay
 await page.evaluate(() => { const n = window.__ss.op; n.ctrl = true; });
 await tick(0.6);

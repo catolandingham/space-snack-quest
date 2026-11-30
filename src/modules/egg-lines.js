@@ -80,17 +80,17 @@ export const RIDDLES_FROM_FINISH = 2;
 
 /**
  * What each secret is called on the board once found (Secrets row, opened). "Rescued potato" is Brian's own word
- * (2026-11-29, approved); the others are short plain names, pending his yes.
+ * (2026-11-29) and the other names are his (2026-11-30), all approved.
  */
 export const EGG_NAMES = Object.freeze({
-  crate: Object.freeze({ text: "The POOP scratch", status: "needs-yes" }),
+  crate: Object.freeze({ text: "Scratched in", status: "approved", source: "Brian 2026-11-30: the names, \"1B, 2B, 3A, 4B, 5c, 6 - 'Not hats'\"" }),
   potato: Object.freeze({ text: "Rescued potato", status: "approved" }),
-  bucket: Object.freeze({ text: "Bucket bath", status: "needs-yes" }),
-  kick: Object.freeze({ text: "Sleepy head-butt", status: "needs-yes" }),
-  drawing: Object.freeze({ text: "The drawing", status: "needs-yes" }),
-  tape: Object.freeze({ text: "The tape", status: "needs-yes" }),
-  poster: Object.freeze({ text: "The poster", status: "needs-yes" }),
-  cards: Object.freeze({ text: "The royal flush", status: "needs-yes" }),
+  bucket: Object.freeze({ text: "Rub-a-dub baby", status: "approved", source: "Brian 2026-11-30: the names, \"1B, 2B, 3A, 4B, 5c, 6 - 'Not hats'\"" }),
+  kick: Object.freeze({ text: "Sleepy head-butt", status: "approved", source: "Brian 2026-11-30: the names, \"1B, 2B, 3A, 4B, 5c, 6 - 'Not hats'\"" }),
+  drawing: Object.freeze({ text: "A little off", status: "approved", source: "Brian 2026-11-30: the names, \"1B, 2B, 3A, 4B, 5c, 6 - 'Not hats'\"" }),
+  tape: Object.freeze({ text: "Baby's song", status: "approved", source: "Brian 2026-11-30: the names, \"1B, 2B, 3A, 4B, 5c, 6 - 'Not hats'\"" }),
+  poster: Object.freeze({ text: "Not hats", status: "approved", source: "Brian 2026-11-30: the names, \"1B, 2B, 3A, 4B, 5c, 6 - 'Not hats'\"" }),
+  cards: Object.freeze({ text: "The royal flush", status: "approved" }),
 });
 
 /** The display name of a secret, or "". */
