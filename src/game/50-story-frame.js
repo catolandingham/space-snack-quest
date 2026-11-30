@@ -263,7 +263,9 @@
           pointer("vent", SV.x - 36, SV.y - 18, 72, 36, 8),
           B.bots[0] && pointer("mopbot", B.bots[0].x - 40, B.bots[0].y - 90, 80, 100, 10),
           n.sqPose !== "hidden" &&
+            n.sqPose !== "ball" &&
             x.costume &&
+            !(window.SSQ && window.SSQ.ballHidesWear && window.SSQ.ballHidesWear()) &&
             (XV(n.sq.x, n.sq.y - 50, 28, 30, 14, 4, 0),
             wV("#ffffff", 3),
             C([n.sq.x - 14, n.sq.y - 100, n.sq.x - 24, n.sq.y - 118], y, 4),

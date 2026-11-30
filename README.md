@@ -4,21 +4,21 @@
 | Lines | Heading |
 | --- | --- |
 | 23–35 | # Space Snack Quest |
-| 36–205 | ## Chapter 1 redesign (on main) |
-| 206–220 | ## Music credits |
-| 221–251 | ## Source and build |
-| 252–262 | ## Debug link |
-| 263–268 | ## Automatic checks |
-| 269–272 | ## Screen fit |
-| 273–296 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 297–302 | ## Scene 1 morning |
-| 303–306 | ## Chapter 1 kid robot |
-| 307–323 | ## Phase 1: kitchen and diner clarity |
-| 324–336 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 337–350 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 351–360 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 361–378 | ## Progression tests |
-| 379–405 | ## Left as they were |
+| 36–211 | ## Chapter 1 redesign (on main) |
+| 212–226 | ## Music credits |
+| 227–257 | ## Source and build |
+| 258–268 | ## Debug link |
+| 269–274 | ## Automatic checks |
+| 275–278 | ## Screen fit |
+| 279–302 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 303–308 | ## Scene 1 morning |
+| 309–312 | ## Chapter 1 kid robot |
+| 313–329 | ## Phase 1: kitchen and diner clarity |
+| 330–342 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 343–356 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 357–366 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 367–384 | ## Progression tests |
+| 385–411 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -36,6 +36,8 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 ## Chapter 1 redesign (on main)
 
 Round 9 on main and live (2026-11-29, Brian: "push everything you can to live production on render"): `feat/ch1-r9-all` (PR #111, and with it every open Chapter 1 draft PR, #89 to #110) merged into main, so squatch.onrender.com plays it. Added to that branch after its PR text was written: the five late-night obstacles, one per night walk (the slow-dancing couple, the night jogger, the tiny vacuum, the midnight snacker, the pizza bot); the three Easter eggs (`src/modules/egg-*.js`); the morning sing-along (below); the midnight snacker is Lou, the alien janitor (`snacker.js`, Brian's pick H, 2026-11-29), and when he catches Squatch the card says "A worker saw Squatch..."; the song's first goat bleat moved from 39.2 to 40.9 s, just after the second chorus (`music-picks.js`, Brian's pick 1). Office v3 and hall v3 are on (Brian, 2026-11-29, "Yes to office and hall v3"; see the paragraph below). Lines and drawings marked pending are live as placeholders, by Brian's word. Known failing on this commit: `tests/party-flyer.mjs` (already failing before these merges) and `tests/room-physics.mjs` 36b (timing-dependent; a cleaner robot's facing at the moment of the rollup). Not yet played by a person.
+
+Rolled into a ball, Squatch keeps the ball's own eyes and wears nothing on top of them (Brian, 2026-11-29). The dark lines that read as glasses were the ball's fur-tuft outlines, stroked across his face; the ball is painted over those lines and the eyes are drawn last. Hats, shades, horns, a beard, a jacket and a whole costume stay off while he is a ball and come back when he stands (`src/modules/ball-wear.js`, `tests/ball-no-wear.mjs`). A picture of him standing (the dress-up, a photo, a tape, a reflection) still shows the clothes. Not yet played by a person.
 
 Office v3 and hall v3 are on for everyone (Brian, 2026-11-29: "Yes to office and hall v3"; branch `art/v3-on`). Both pictures are locked as new versions in `docs/locked-rooms/` (`office-room-empty-v3.png`, `hall-room-empty-v3.png`, with their sha256 in the manifest; v2 stays as history). In the office, HIDE · desk rolls Squatch into the open knee-hole under the desk when the robot comes ("Squatch: hide under the desk"), and the nameplate sits on the desk top; the "roll up where he stands" fallback is gone. The hall has no sound waves beside the speaker. The `?officev3=1` and `?hallv3=1` switches are removed. Tests: `office-hide`, `hall-v3`, `locked-art`, `locked-rooms`, `escape`. Not yet played by a person.
 
