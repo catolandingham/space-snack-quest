@@ -86,12 +86,13 @@ import {
 } from "./escape-art.js";
 import { cutawaySteps } from "./cutaway.js";
 import { coneFrom, lookAt, drawCones } from "./party-watch.js";
+import { drawPerson, LOOKS } from "./party-art.js";
 import { BAY_SOLIDS, SIGHT, bayPath, coneOnBody, watchTick, drawWatchCone, drawWatchMark, newGuard, guardTick, drawGuard } from "./bay-watch.js";
 import { splitLine } from "./line-split.js";
 import { nightPicture, nightPictureFor, noteNightPicture, isNightNow } from "./night-look.js";
 import { partyLine } from "./party-lines.js";
 import { adultPxFor } from "./room-sizes.js";
-import { PIZZA, newPizza, pizzaTick, pizzaCone, pizzaAt, pizzaFace, drawPizzaBot, drawPizzaCrate } from "./pizza-bot.js";
+import { PIZZA, JANITOR, newPizza, newJanitor, pizzaTick, pizzaCone, pizzaAt, pizzaSpin, pizzaFacesHall, drawPizzaBot, drawPizzaCrate, janitorTick, janitorPhase, janitorCone } from "./pizza-bot.js";
 import { sqPawAt } from "./lunch-sneak-art.js";
 import { MORNING_THINGS } from "./home-morning-art.js";
 import { drawNamedGlow } from "./named-glow.js";
@@ -1382,8 +1383,8 @@ export function createEscape(bridge) {
     // 48: the end of the tunnel
     if (free && l.step === "tunnel" && m.x >= VENT_TUNNEL.end) roomIn();
     if (l.robot && e.room() === "hangar" && l.robot.phase !== "asleep") robotTick(l, dt);
-    // the pizza bot on the hallway part of the walk to the bay (fix 50): his cone, then the one capture rule
-    if (l.step === PIZZA.step && e.room() === "passage" && !l.pizzaCaught) {
+    // the penned robot, on the way to the bay and still there on the way back
+    if ((l.step === PIZZA.step || l.step === PIZZA.back) && e.room() === "passage" && !l.pizzaCaught) {
       l.pizza = l.pizza || newPizza();
       pizzaTick(l.pizza, dt, () => sfx("bleep"));
       const c = pizzaCone(l.pizza, coneFrom, { half: SIGHT.half, len: SIGHT.len }),
@@ -1392,6 +1393,27 @@ export function createEscape(bridge) {
         const mark = watchTick(w, c, e.pos("sq"), sqScale("passage"), sqHidden(), dt);
         if (mark === "!") ((l.pizzaCaught = PIZZA.id), e.catchSquatch(escapeWords("lockup-cause")));
       } else w.seenT = 0;
+    }
+    // the janitor on the way back, teasing the penned robot. A ball is a hide in place: he does not move.
+    if (l.step === JANITOR.step && e.room() === "passage" && !l.pizzaCaught) {
+      l.janitor = l.janitor || newJanitor();
+      janitorTick(l.janitor, dt);
+      if (!l.janitor.said) ((l.janitor.said = true), e.ambient("guard", escapeWords("janitor-boxes")));
+      const glance = janitorPhase(l.janitor).glance,
+        c = janitorCone(l.janitor, coneFrom, { half: SIGHT.half, len: SIGHT.len }),
+        w = l.janitorWatch || (l.janitorWatch = { seenT: 0 });
+      if (free && c && glance) {
+        const mark = watchTick(w, c, e.pos("sq"), sqScale("passage"), sqHidden(), dt);
+        if (mark === "!") ((l.pizzaCaught = JANITOR.id), e.catchSquatch(escapeWords("lockup-cause")));
+      } else w.seenT = 0;
+      if (l.pose === "ball") {
+        l.ballAt = l.ballAt || { x: e.pos("sq").x, y: e.pos("sq").y };
+        e.place("sq", l.ballAt.x, l.ballAt.y);
+        e.still("sq");
+        e.stopWalk && e.stopWalk();
+        // trying to walk stands him only once the janitor has looked back at the robot, and he does not move yet
+        if (free && e.steering() && !glance) ((l.pose = "stand"), e.set("sqPose", "stand"), (l.ballAt = null));
+      } else l.ballAt = null;
     }
     // the guard walks while the player has control (as the older program's security did: it waits for a line)
     if (l.guard && e.room() === "hangar" && free) guardFrame(l, dt);
@@ -1477,6 +1499,17 @@ export function createEscape(bridge) {
     if (l.step === "crate") return [spot("es-crate", "button-crate", { x: ES_HOME.crateAt.x, y: ES_HOME.crateAt.y, r: 90 }, ES_HOME.crate, lookCrate)];
     if (l.step === "drawplan") return [spot("es-desk", "button-draw", { x: ES_HOME.desk.x, y: ES_HOME.desk.y, r: ES_HOME.desk.r }, ES_HOME.desk.box, drawPlanStep)];
     if (l.step === "cal") return [spot("es-cal", "button-calendar", { x: ES_HOME.calAt.x, y: ES_HOME.calAt.y, r: 60 }, ES_HOME.calendar, lookCalendar)];
+    // the way back: ROLL · ball hides him in place while the janitor looks down the hall. The same button
+    // stands him up once the janitor is looking at the robot again. A ball never walks.
+    if (l.step === JANITOR.step && e.room() === "passage" && l.janitor) {
+      const s = e.pos("sq"),
+        glance = janitorPhase(l.janitor).glance,
+        [verb, cap] = escapeWords("button-ball").split(" · "),
+        standUp = () => ((l.pose = "stand"), e.set("sqPose", "stand"), (l.ballAt = null)),
+        roll = { id: "es-ball-hall", verb, cap, who: "sq", hot: true, x: s.x, y: s.y, r: 50, at: [s.x, s.y - 50], f: l.pose === "ball" ? standUp : rollUp };
+      if (l.pose === "ball" && glance) return doorSpot;
+      if (l.pose === "ball" || glance) return [roll, ...doorSpot];
+    }
     // 44d: his own Employee of the Month photo in the hallway, optional, once
     if (doorSpot.length) return doorSpot;
     if (l.step === "sneak" && e.room() === "hangar" && l.pose === "stand" && (l.guard || (l.robot && l.robot.phase !== "patrol"))) {
@@ -1809,24 +1842,49 @@ export function createEscape(bridge) {
     // under the desk
     room === "passage" && !l.door && (drew.sign = drawClosedSign(ctx));
     room === "passage" && l.step === "tohall" && e.get("ctrl") && !e.current() && (drew.mark = markBox(ctx, keypadNear(s) ? ES_HALLWAY.keypad : ES_HALLWAY.door, t));
-    // the boxed-in robot, only on the walk from home to the bay, in the hallway. His cone is on the floor
-    // (only when Squatch is near). Then him, the crates, and Squatch, back to front, so the cone stays under him.
-    if (room === "passage" && l.step === PIZZA.step && l.pizza) {
-      const c = pizzaCone(l.pizza, coneFrom, { half: SIGHT.half, len: SIGHT.len });
-      if (c) {
-        drew.cones = drawCones(ctx, [c], s, sqHidden() || !e.get("ctrl"), false);
-        drew.pizzaSees = !sqHidden() && coneOnBody(c, s, sqScale("passage"));
-      }
-      const at = pizzaAt(),
+    // the penned robot in the bottom-right corner. People and crates first, then the cones over the crates.
+    if (room === "passage" && (l.step === PIZZA.step || l.step === PIZZA.back) && l.pizza) {
+      const at = pizzaAt(l.pizza),
         ks = sqScale("passage"),
-        face = pizzaFace(l.pizza),
+        spin = pizzaSpin(l.pizza),
         list = [
           { y: at.y, d: () => drawPizzaBot(ctx, l.pizza, at, adultPxFor("passage") / 47) },
           ...PIZZA.boxes.map((b, i) => ({ y: b.y + b.h, d: () => drawPizzaCrate(ctx, i) })),
         ];
-      sqHidden() || list.push({ y: s.y, d: () => e.drawSquatch(ctx, s.x, s.y, ks, { f: s.f || 1, walk: e.walkPhase() }) });
+      if (l.step === JANITOR.step && l.janitor) {
+        const ph = janitorPhase(l.janitor);
+        list.push({
+          y: JANITOR.y,
+          d: () => {
+            ctx.save();
+            ctx.translate(JANITOR.x, JANITOR.y);
+            ph.glance || ctx.rotate(JANITOR.lean);
+            ctx.translate(-JANITOR.x, -JANITOR.y);
+            drawPerson(ctx, JANITOR.x, JANITOR.y, adultPxFor("passage"), LOOKS.guard, ph.glance ? -1 : 1, t);
+            ctx.restore();
+          },
+        });
+      }
+      if (l.pose === "ball" && e.ball) list.push({ y: s.y, d: () => e.ball.drawOn(ctx, s.x, s.y - 16 * ks, ks) });
+      else if (!sqHidden()) list.push({ y: s.y, d: () => e.drawSquatch(ctx, s.x, s.y, ks, { f: s.f || 1, walk: e.walkPhase() }) });
       list.sort((p, q) => p.y - q.y).forEach((q) => q.d());
-      drew.pizza = { x: Math.round(at.x), y: Math.round(at.y), a: +face.a.toFixed(2), len: c ? Math.round(c.len) : 0, holding: face.holding };
+      const cones = [];
+      const bot = pizzaCone(l.pizza, coneFrom, { half: SIGHT.half, len: SIGHT.len });
+      if (bot) {
+        cones.push(bot);
+        e.noteCone({ id: bot.id, ox: bot.ox, oy: bot.oy, a: bot.a, half: bot.half, len: bot.len });
+        drew.pizzaSees = !sqHidden() && coneOnBody(bot, s, ks);
+      }
+      if (l.janitor) {
+        const ph = janitorPhase(l.janitor),
+          jc = janitorCone(l.janitor, coneFrom, { half: SIGHT.half, len: SIGHT.len });
+        cones.push(jc);
+        e.noteCone({ id: jc.id, ox: jc.ox, oy: jc.oy, a: jc.a, half: jc.half, len: jc.len });
+        drew.janitorSees = ph.glance && !sqHidden() && coneOnBody(jc, s, ks);
+        drew.janitor = { glance: ph.glance, x: JANITOR.x, y: JANITOR.y };
+      }
+      if (cones.length) drew.cones = drawCones(ctx, cones, s, sqHidden() || !e.get("ctrl"), false);
+      drew.pizza = { x: Math.round(at.x), y: Math.round(at.y), a: +spin.a.toFixed(2), hall: pizzaFacesHall(spin.a), len: bot ? Math.round(bot.len) : 0 };
     }
     if (room === "office") {
       // One back-to-front list by the feet (round 9 fix 56, Brian 2026-11-28: "look at the physical issue with him
@@ -2203,6 +2261,7 @@ export function createEscape(bridge) {
         if (b) return { x: b.x, y: b.y - 80 };
       }
       if (room === "hall" && who === "tourist") return { x: HALL_GUEST.x, y: HALL_GUEST.y - 150 };
+      if (room === "passage" && who === "guard" && l.janitor) return { x: JANITOR.x, y: JANITOR.y - 90 };
       // over the crayon plan (45b): the bubbles go under the sheet, clear of its pictures
       if (room === "closet" && l.cu === "plan" && (who === "sq" || who === "mops")) return { x: who === "sq" ? 330 : 630, y: 640 };
       if (room === "hall" && who === "sq" && l.cu === "snacks") return { x: SNACKS.rest.x, y: SNACKS.rest.y };
@@ -2242,8 +2301,8 @@ export function createEscape(bridge) {
     /** The boxed-in robot's crates, on the hallway part of the walk to the bay. */
     extraSolids(r) {
       const l = live();
-      if (!l || r !== "passage" || l.step !== PIZZA.step) return [];
-      return PIZZA.boxes.map((b) => ({ x0: b.x, x1: b.x + b.w, y0: b.y + b.h - 18, y1: b.y + b.h + 6 }));
+      if (!l || r !== "passage" || (l.step !== PIZZA.step && l.step !== PIZZA.back)) return [];
+      return PIZZA.boxes.map((b) => ({ x0: b.x, x1: b.x + b.w, y0: b.y + b.h - 16, y1: b.y + b.h + 4 }));
     },
     /** Tests: the code, the places. */
     /** Every escape beat comes after he rubbed his crayon out of the crate bed's stamp (39b): none in the stamp. */

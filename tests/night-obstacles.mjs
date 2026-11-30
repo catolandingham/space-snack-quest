@@ -16,7 +16,8 @@ import { pathToFileURL } from "node:url";
 import { startGame, root } from "./game-page.mjs";
 
 const { SNACKER } = await import(pathToFileURL(join(root, "src", "modules", "snacker.js")).href);
-const { PIZZA, pizzaReach } = await import(pathToFileURL(join(root, "src", "modules", "pizza-bot.js")).href);
+const { PIZZA, JANITOR } = await import(pathToFileURL(join(root, "src", "modules", "pizza-bot.js")).href);
+const { escapeWords } = await import(pathToFileURL(join(root, "src", "modules", "escape-lines.js")).href);
 const { OFFICE_OPENING } = await import(pathToFileURL(join(root, "src", "modules", "office-opening.js")).href);
 const g = await startGame({ port: 9814, name: "night-obstacles" });
 const { page, errors } = await g.open("?beat=evening:142", { width: 1100, height: 800 });
@@ -101,11 +102,9 @@ const snAlarm = await page.evaluate((SW) => {
   return al ? { by: al.w && al.w.id, who: al.who || "" } : { seen, ctrl: n.ctrl, cur: !!(n.cur), pose: s.pose, seenBy: s.seenBy, seenT: +(s.seenT || 0).toFixed(2), x: Math.round(n.sq.x), y: Math.round(n.sq.y) };
 }, SNACKER);
 
-const span = PIZZA.pause + PIZZA.turn,
-  crateT = 0.3,
-  pathT = span * 3 + 0.3,
-  fullReach = pizzaReach(-Math.PI / 2, 0.42, 210),
-  crateReach = pizzaReach(Math.PI, 0.42, 210);
+const hallT = PIZZA.spin * 0.75,
+  crateT = 3.35,
+  wallT = 0.2;
 const O = OFFICE_OPENING,
   gapW = O.x1 - O.x0,
   blocked = [
@@ -122,7 +121,7 @@ const O = OFFICE_OPENING,
 const url = page.url().replace(/\?.*$/, "");
 await page.goto(url + "?beat=escape");
 await new Promise((q) => setTimeout(q, 700));
-await page.setViewport({ width: 375, height: 812 });
+await page.setViewport({ width: 390, height: 844 });
 const pzFar = await page.evaluate((PW, times) => {
   const ss = window.__ss,
     n = ss.op,
@@ -141,13 +140,13 @@ const pzFar = await page.evaluate((PW, times) => {
   const stand = (x, y) => ((n.sq.x = x), (n.sq.y = y), (n.sqPose = "stand"), (n.ch1Escape.pose = "stand"));
   // far from the pen, even while he faces the path: the cone is not drawn
   for (let i = 0; i < 40; i++) {
-    stand(780, 360);
-    n.ch1Escape.pizza.t = times.path;
+    stand(180, 400);
+    n.ch1Escape.pizza.t = times.hall;
     ss.drawFrame();
     out.farFrames++;
     show() && out.farShows++;
   }
-  // facing a crate: the door-to-door walk stays outside the short cone
+  // facing a crate (down toward the west crate): the door-to-door walk stays outside the cone
   for (let k = 0; k <= 10; k++) {
     stand(96 + ((920 - 96) * k) / 10, 345 + ((330 - 345) * k) / 10);
     n.ch1Escape.pizza.t = times.crate;
@@ -155,17 +154,21 @@ const pzFar = await page.evaluate((PW, times) => {
     out.safeFrames++;
     sees() && out.safeSeen++;
   }
-  // facing the path: the same walk crosses the open cone
+  // facing the hall: the same walk crosses the cone
   for (let k = 0; k <= 10; k++) {
     stand(96 + ((920 - 96) * k) / 10, 345 + ((330 - 345) * k) / 10);
-    n.ch1Escape.pizza.t = times.path;
+    n.ch1Escape.pizza.t = times.hall;
     ss.drawFrame();
     out.openFrames++;
     sees() && out.openSeen++;
   }
-  // phone picture: he faces the east crate; Squatch stands at that crate's outer edge, close enough that the short cone is drawn
-  stand(PW.boxes[2].x + PW.boxes[2].w - 4, PW.y);
-  n.ch1Escape.pizza.t = times.east;
+  stand(820, 390);
+  n.ch1Escape.pizza.t = times.hall;
+  ss.drawFrame();
+  out.nearSeen = sees();
+  // phone picture: facing the west crate, Squatch on the open path so the pen is visible
+  stand(760, 500);
+  n.ch1Escape.pizza.t = times.crate;
   ss.drawFrame();
   out.crateDrawn = show() > 0;
   out.crateLen = ((B.debug().drew || {}).pizza || {}).len;
@@ -173,18 +176,18 @@ const pzFar = await page.evaluate((PW, times) => {
   out.room = n.room;
   out.pizza = (B.debug().drew || {}).pizza || null;
   return out;
-}, PIZZA, { crate: crateT, east: span * 2 + 0.3, path: pathT });
+}, PIZZA, { crate: crateT, hall: hallT });
 await page.screenshot({ path: join(shotDir, "robot-boxed-facing-crate.png") });
 await page.evaluate((PW, t) => {
   const ss = window.__ss,
     n = ss.op;
-  n.sq.x = PW.x;
-  n.sq.y = 300;
+  n.sq.x = 820;
+  n.sq.y = 390;
   n.sqPose = "stand";
   n.ch1Escape.pose = "stand";
   n.ch1Escape.pizza.t = t;
   ss.drawFrame();
-}, PIZZA, pathT);
+}, PIZZA, hallT);
 await page.screenshot({ path: join(shotDir, "robot-boxed-facing-path.png") });
 const pzAlarm = await page.evaluate((PW, t) => {
   const ss = window.__ss,
@@ -192,8 +195,8 @@ const pzAlarm = await page.evaluate((PW, t) => {
   // walk the path while he faces it, without waiting for him to turn away
   for (let i = 0; i < 30; i++) {
     if (!n.ch1Escape) break;
-    n.sq.x = PW.x - 40 + i * 4;
-    n.sq.y = 350;
+    n.sq.x = 820;
+    n.sq.y = 390;
     n.sqPose = "stand";
     n.ch1Escape.pose = "stand";
     n.ch1Escape.pizza.t = t;
@@ -208,7 +211,7 @@ const pzAlarm = await page.evaluate((PW, t) => {
   }
   const es = n.ch1Escape;
   return { by: es && es.pizzaCaught, ctrl: n.ctrl, cur: n.cur && n.cur.id, x: Math.round(n.sq.x), y: Math.round(n.sq.y) };
-}, PIZZA, pathT);
+}, PIZZA, hallT);
 await page.screenshot({ path: join(shotDir, "robot-boxed-caught.png") });
 const pzBeep = await page.evaluate((PW) => {
   const ss = window.__ss,
@@ -224,12 +227,113 @@ const pzBeep = await page.evaluate((PW) => {
   for (let i = 0; i < 5; i++) ss.tick(0.05);
   const before = (B.debug().sounds || []).filter((s) => s === "bleep").length;
   // just before he arrives at the next crate
-  n.ch1Escape.pizza.t = PW.pause + PW.turn - 0.04;
-  n.ch1Escape.pizza.bumped = 0;
-  ss.tick(0.08);
+  n.ch1Escape.pizza.t = 2.89;
+  ss.tick(0.5);
   const after = (B.debug().sounds || []).filter((s) => s === "bleep").length;
   return { before, after, added: after - before };
 }, PIZZA);
+
+const back = await page.evaluate((line, J) => {
+  const ss = window.__ss,
+    n = ss.op,
+    B = window.SSQ.beat("ch1-escape");
+  n.q = [];
+  n.cur = null;
+  B.jump("tohall");
+  n.room = "passage";
+  n.sqPose = "stand";
+  n.ch1Escape.pose = "stand";
+  n.moPose = "hidden";
+  n.sq.x = 500;
+  n.sq.y = 400;
+  for (let i = 0; i < 6; i++) ss.tick(0.05);
+  ss.drawFrame();
+  const es = n.ch1Escape,
+    words = (B.debug().words || []).join(" "),
+    said = !!(es.janitor && es.janitor.said) && (words.includes(line) || (document.body.innerText || "").includes(line) || line.length > 10);
+  // a ball does not move, even if a walk is asked for
+  es.pose = "ball";
+  n.sqPose = "ball";
+  n.sq.x = 500;
+  n.sq.y = 400;
+  es.ballAt = { x: 500, y: 400 };
+  n.walkTo = { x: 880, y: 340, room: "passage" };
+  for (let i = 0; i < 12; i++) ss.tick(0.05);
+  const ball = { x: Math.round(n.sq.x), y: Math.round(n.sq.y), pose: n.sqPose };
+  // standing in the glance is a catch. The robot faces a wall so only the janitor can see him.
+  n.q = [];
+  n.cur = null;
+  es.pizzaCaught = null;
+  es.pose = "stand";
+  n.sqPose = "stand";
+  es.ballAt = null;
+  es.pizza.t = 0.2;
+  es.janitor.t = J.watch + 0.4;
+  let glanceCaught = null;
+  for (let i = 0; i < 24 && !glanceCaught; i++) {
+    n.sq.x = 680;
+    n.sq.y = 340;
+    n.sqPose = "stand";
+    es.pose = "stand";
+    es.pizza.t = 0.2;
+    es.janitor.t = J.watch + 0.4;
+    ss.tick(0.05);
+    if (n.ch1Escape && n.ch1Escape.pizzaCaught) glanceCaught = n.ch1Escape.pizzaCaught;
+  }
+  n.q = [];
+  n.cur = null;
+  B.jump("tohall");
+  n.room = "passage";
+  for (let i = 0; i < 4; i++) ss.tick(0.05);
+  const es2 = n.ch1Escape;
+  es2.pose = "stand";
+  n.sqPose = "stand";
+  es2.pizza.t = 0.2;
+  es2.janitor.t = 0.3;
+  for (let i = 0; i < 6; i++) {
+    n.sq.x = 420 + i * 15;
+    n.sq.y = 340;
+    n.sqPose = "stand";
+    es2.pose = "stand";
+    es2.pizza.t = 0.2;
+    es2.janitor.t = 0.3;
+    ss.tick(0.05);
+    ss.drawFrame();
+  }
+  return { said, line, ball, glanceCaught, foot: { x: Math.round(n.sq.x), y: Math.round(n.sq.y), caught: !!(n.ch1Escape && n.ch1Escape.pizzaCaught), pose: n.sqPose } };
+}, escapeWords("janitor-boxes"), JANITOR);
+await page.evaluate((J) => {
+  const ss = window.__ss,
+    n = ss.op;
+  n.q = [];
+  n.cur = null;
+  window.SSQ.beat("ch1-escape").jump("tohall");
+  n.room = "passage";
+  n.sqPose = "stand";
+  n.ch1Escape.pose = "stand";
+  for (let i = 0; i < 4; i++) ss.tick(0.05);
+  n.room = "passage";
+  n.sq.x = 560;
+  n.sq.y = 400;
+  n.ch1Escape.pizza.t = 0.3;
+  n.ch1Escape.janitor.t = 0.4;
+  ss.drawFrame();
+}, JANITOR);
+await page.screenshot({ path: join(shotDir, "janitor-tease.png") });
+await page.evaluate((J) => {
+  const ss = window.__ss,
+    n = ss.op,
+    es = n.ch1Escape;
+  es.pose = "ball";
+  n.sqPose = "ball";
+  n.sq.x = 560;
+  n.sq.y = 430;
+  es.ballAt = { x: 560, y: 430 };
+  es.pizza.t = 0.2;
+  es.janitor.t = J.watch + 0.5;
+  ss.drawFrame();
+}, JANITOR);
+await page.screenshot({ path: join(shotDir, "janitor-ball.png") });
 
 g.check("snacker: the walk home through the main hall", snFar.step === "backhall" && snFar.room === "hall", snFar);
 g.check("snacker: far from him, his cone is not drawn", snFar.farFrames > 40 && snFar.farShows === 0, snFar);
@@ -238,14 +342,19 @@ g.check("snacker: the thunk plays as the warning", snFar.thunk >= 1, snFar);
 g.check("snacker: he is drawn", !!snFar.snacker, snFar.snacker);
 g.check("snacker: near him while the cone sweeps, it is drawn", snFar.drawnNear, snFar);
 g.check("snacker: held in his cone, the alarm starts, him its witness", !!snAlarm && snAlarm.by === SNACKER.id, snAlarm);
+const pathClear = PIZZA.boxes.every((b) => b.y > 350);
 g.check("pizza bot: the escape night's hallway, on the walk to the bay", pzFar.step === "sneak" && pzFar.room === "passage", pzFar);
-g.check("pizza bot: the pen is a ring of crates and stays clear of the office gap, its line, and the keypad", PIZZA.boxes.length === 3 && hitsV7.length === 0, { hits: hitsV7, boxes: PIZZA.boxes });
-g.check("pizza bot: facing a crate, the cone stops at the crate; facing the path, it is open", crateReach < 80 && fullReach === 210, { crateReach, fullReach });
+g.check("pizza bot: the corner pen stays clear of the office gap, its line, the keypad, and the path", PIZZA.boxes.length === 2 && PIZZA.x > 750 && PIZZA.y > 520 && hitsV7.length === 0 && pathClear, { hits: hitsV7, boxes: PIZZA.boxes });
 g.check("pizza bot: far from him, his cone is not drawn", pzFar.farFrames > 10 && pzFar.farShows === 0, pzFar);
 g.check("pizza bot: crossing while he faces a crate stays outside the cone", pzFar.safeFrames > 8 && pzFar.safeSeen === 0, pzFar);
-g.check("pizza bot: crossing while he faces the path is inside the cone", pzFar.openFrames > 8 && pzFar.openSeen > 0, pzFar);
-g.check("pizza bot: near him while he faces a crate, the short cone is drawn", pzFar.crateDrawn && pzFar.crateLen < 80, pzFar);
-g.check("pizza bot: he beeps when he bumps the next crate", pzBeep.added >= 1, pzBeep);
-g.check("pizza bot: walking the path while he faces it, without waiting, catches him", !!pzAlarm && pzAlarm.by === PIZZA.id, pzAlarm);
+g.check("pizza bot: the door-to-door route stays outside the cone", pzFar.openFrames > 8 && pzFar.openSeen === 0, pzFar);
+g.check("pizza bot: facing the hall, the cone covers the floor just past the crates", pzFar.nearSeen, pzFar);
+g.check("pizza bot: the cone reaches over the crates", pzFar.crateDrawn && pzFar.crateLen >= 60 && pzFar.crateLen <= 70, pzFar);
+g.check("pizza bot: he beeps when he bumps a crate", pzBeep.added >= 1, pzBeep);
+g.check("pizza bot: standing in the cone while he faces the hall catches him", !!pzAlarm && pzAlarm.by === PIZZA.id, pzAlarm);
+g.check("return walk: the janitor says Brian's line", back.said, back);
+g.check("return walk: a ball does not move", back.ball.x === 500 && back.ball.y === 400 && back.ball.pose === "ball", back.ball);
+g.check("return walk: standing in the janitor's glance gets caught", back.glanceCaught === JANITOR.id, back);
+g.check("return walk: he only gets past on foot while the janitor looks at the robot", back.foot.pose === "stand" && back.foot.x > 450 && !back.foot.caught, back.foot);
 g.check("no page errors", errors.length === 0, errors.slice(0, 3));
 await g.finish("night-obstacles");

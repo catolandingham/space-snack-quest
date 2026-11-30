@@ -756,6 +756,36 @@ while (now() < MAX_S) {
     await sleep(150);
     continue;
   }
+  // The penned robot's cone, and on the way back the janitor's glance. A ball is a hide in place: he is
+  // already a ball when the janitor looks down the hall, then stands and walks only while the janitor
+  // is looking at the robot.
+  if (!s.mops && s.room === "passage" && s.cones.some((c) => c.id === "janitor" || c.id === "pizza-bot")) {
+    if (s.cones.some((c) => c.id === "pizza-bot") && s.x > 620 && inDanger(s, 840, 340)) {
+      await page.evaluate(() => (window.__ss.op.walkTo = null));
+      say(s, "WAIT until the penned robot turns away from the hall");
+      await sleep(250);
+      continue;
+    }
+    const glance = s.cones.some((c) => c.id === "janitor") && inDanger(s, 700, 340);
+    if (s.pose === "ball") {
+      if (glance || inDanger(s, s.x, s.y)) {
+        say(s, "WAIT in the ball until the janitor looks back at the robot");
+        await sleep(200);
+        continue;
+      }
+      if (s.btn && s.btn.startsWith("ROLL")) {
+        say(s, "STAND and walk while the janitor looks at the robot");
+        await tap(s.btnR[0] + s.btnR[2] / 2, s.btnR[1] + s.btnR[3] / 2);
+        await sleep(300);
+        continue;
+      }
+    } else if (s.cones.some((c) => c.id === "janitor") && (inDanger(s, s.x, s.y) || glance) && s.btn && s.btn.startsWith("ROLL")) {
+      say(s, "ROLL · ball before the janitor looks down the hall");
+      await tap(s.btnR[0] + s.btnR[2] / 2, s.btnR[1] + s.btnR[3] / 2);
+      await sleep(300);
+      continue;
+    }
+  }
   // Hidden (or rolled up) with a cone on screen: stay put, the way a kid holds still while someone is looking.
   if ((s.pose === "hidden" || s.pose === "under" || s.pose === "ball") && (s.cones.length || (s.party && s.party.alarm)) && Date.now() - (hidAt || (hidAt = Date.now())) < 20000) {
     await sleep(250);

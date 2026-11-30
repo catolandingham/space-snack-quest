@@ -179,6 +179,7 @@ export const ESCAPE_LINES = Object.freeze(
     kept("sheet-order", "paper", "ORDER MORE ROBOTS", "in-game", ES_OLD + " (the paw order's close-up, beat 42)"),
     // ---- 50: the office keypad ----
     fresh("chip-door", "chip", "Squatch: go to the office door", 50),
+    esLine("janitor-boxes", "guard", "You can't even find your way out of a few boxes.", "approved", "Brian 2026-11-29, 4:29 PM: the janitor by the penned robot, these words exactly"),
     pend("sign-closed", "paper", "CLOSED. Back at 9.", 50, "NEW: a sign on the office door"),
     kept("chip-code", "chip", "Squatch: type the code from the pink slip", "approved", ES_OLD + "; the digest of 2026-11-26 lists it pending" + Q55),
     esLine("button-code", "button", "TYPE · code", "pending", SP(50, "named by the story pass")),
