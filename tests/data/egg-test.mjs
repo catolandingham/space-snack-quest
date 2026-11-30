@@ -69,3 +69,10 @@ export async function playOut(page, { max = 1500, onTick } = {}) {
   }
   return { ticks: k, bubbles, done: k < max };
 }
+
+/** A double tap on a hidden secret (the rule in egg-run.js): two taps 0.1 s of game time apart. */
+export async function doubleTap(page, x, y) {
+  await page.evaluate(({ x, y }) => window.__ss.tapAt(x, y), { x, y });
+  await page.evaluate(() => window.__ss.tick(0.1));
+  await page.evaluate(({ x, y }) => window.__ss.tapAt(x, y), { x, y });
+}

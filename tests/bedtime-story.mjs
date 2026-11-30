@@ -293,8 +293,8 @@ const MODS = Object.fromEntries(readdirSync(join(root, "src", "modules")).filter
 const askers = Object.keys(MODS).filter((f) => /"mops-bleat"/.test(MODS[f])).sort();
 // (and the escape's one bleat, escape.js: the brief of 2026-11-26; pickup day's bleats, pickup.js: Mops covering the
 // crate's "Oof!", his BLEAT · robot, and Squatch's third try at a bleat)
-g.check("the bleat is asked for only by the bedtime story, the morning song's bleat line, Floating in Space's gaps, the loading bay's Weeee-eenn-nnttt!, the escape's one bleat and pickup day's (and named in the music table)", JSON.stringify(askers) === JSON.stringify(["bedtime-story-sound.js", "escape.js", "home-music.js", "loading-bay.js", "morning-sound.js", "music-picks.js", "pickup.js"]), askers);
-g.check("window.SSQ.playSoundPick plays through music-picks.js playSound (no second sound system)", /playSoundPick\(name\)[\s\S]{0,200}playSound\(b\.ctx, b\.fx, name/.test(MODS["bridge.js"]));
+g.check("the bleat is asked for only by the bedtime story, the morning song's bleat line, Floating in Space's gaps, the loading bay's Weeee-eenn-nnttt!, the escape's one bleat, pickup day's and the sleepy kick's quiet one (and named in the music table)", JSON.stringify(askers) === JSON.stringify(["bedtime-story-sound.js", "egg-kick.js", "escape.js", "home-music.js", "loading-bay.js", "morning-sound.js", "music-picks.js", "pickup.js"]), askers);
+g.check("window.SSQ.playSoundPick plays through music-picks.js playSound (no second sound system)", /playSoundPick\(name, v = 1\)[\s\S]{0,200}playSound\(b\.ctx, b\.fx, name/.test(MODS["bridge.js"]));
 // The music (Brian's music table, 2026-11-26): bedtime plays Joe's theme with its singing (#37), nothing hard-coded.
 const PICKS = await import(join(root, "src", "modules", "music-picks.js"));
 const bedMusic = run.music.filter((m) => m.phase && m.phase !== "end"),

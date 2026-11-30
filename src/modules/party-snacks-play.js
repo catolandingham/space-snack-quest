@@ -9,7 +9,7 @@ import { tickSnacks, snackPointer, closeSnacks, startTopple, stock, takeOwed, SN
 // carrying when the close-up closed). Returns how many were paid.
 function payOwed(p, h) {
   const n = takeOwed(p);
-  if (n) ((p.done.snacks = true), h.E().addStars(n * SNACK_STARS));
+  if (n) ((p.done.snacks = true), h.E().addStars(n * SNACK_STARS, "snacks"));
   return n;
 }
 

@@ -21,7 +21,7 @@ function settle(p, ev, h) {
     if (what !== "hit" && what !== "perfect") continue;
     const stars = dancePays(pay, d.song || 0, what, d.level || 0);
     if (!stars) continue;
-    h.E().addStars(stars);
+    h.E().addStars(stars, "dance");
     // shown where it happens: "+5" by the spot he just hit, the bonus over his head
     // Brian 2026-11-28 (B1): each "+N" flies up into the star count and the count ticks up as it lands
     if (what === "hit") ((d.fx[d.fx.length - 1].stars = stars), flyStars(d, "hit", d.fx[d.fx.length - 1].spot, stars));

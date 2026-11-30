@@ -614,10 +614,12 @@ for (const [name, vp, q] of [
   const before = await page.evaluate(() => window.SSQ.beat("ch1-escape").mopoff2().bestPercent());
   await click(142.5, 541);
   await frame();
-  await page.evaluate(() => {
-    const L = window.SSQ.ch1Continue.layout();
-    window.__ss.tapAt(L.over.x + L.over.w / 2, L.over.y + L.over.h / 2, false);
-  });
+  // the Continue screen is page text (PR #118): Start over, then its "yes" (it asks first)
+  await page.waitForSelector("#ss-continue-over", { timeout: 5000 });
+  await page.evaluate(() => document.getElementById("ss-continue-over").click());
+  await page.waitForSelector("#ss-continue-over-yes", { timeout: 5000 });
+  await page.evaluate(() => document.getElementById("ss-continue-over-yes").click());
+  await frame();
   const after = await page.evaluate(() => ({ pct: window.SSQ.beat("ch1-escape").mopoff2().bestPercent(), raw: localStorage.getItem(window.SSQ.engine().ssqKey("mopoff-best")) }));
   g.check("Start over on the Continue screen forgets the saved Mop-Off best", before === 66 && after.pct === 0 && !after.raw, { before, after });
   await ctx.close();

@@ -74,7 +74,15 @@ const { DANCE, SPOTS, ROUTINES, POSES } = D;
   for (let i = 0; i < 4; i++) top += D.dancePays(pay, 0, "perfect", 3);
   g.check("the fastest speed pays its own routine once in a song (8 x 8 + 40), and dancing it again pays nothing", top === 8 * D.DANCE_SPEEDS[3].spot + D.DANCE_SPEEDS[3].bonus && D.dancePays(pay, 0, "hit", 3) === 0, top);
   const most = D.DANCE_SPEEDS.reduce((n, q) => n + 8 * q.spot + q.bonus, 0);
-  g.check("a new song pays again, and one song's dancing pays at most 338 (the whole party 1014)", D.dancePays(pay, 1, "hit", 0) === DANCE.spotStars && most === 338, most);
+  g.check("a new song pays again, and one song's routines add up to 338 before the party cap", D.dancePays(pay, 1, "hit", 0) === DANCE.spotStars && most === 338, most);
+  // The party cap (Brian 2026-11-29 4:33 PM): all the dancing together pays at most 250 stars.
+  const capPay = {};
+  let capGot = 0;
+  for (let song = 0; song < 3; song++) for (let lv = 0; lv < 4; lv++) {
+    for (let i = 0; i < 12; i++) capGot += D.dancePays(capPay, song, "hit", lv);
+    capGot += D.dancePays(capPay, song, "perfect", lv);
+  }
+  g.check("the whole party's dancing pays at most 250 stars (DANCE_CAP), and nothing after", D.DANCE_CAP === 250 && capGot === 250 && D.dancePays(capPay, 0, "perfect", 0) === 0 && D.dancePays({}, 0, "hit", 0) === DANCE.spotStars, capGot);
   g.check("the speeds are Brian's: 3, 2.4, 1.9 and 1.5 seconds a spot; faster pays more", D.DANCE_SPEEDS.map((q) => q.secs).join() === "3,2.4,1.9,1.5" && D.DANCE_SPEEDS.every((q, i) => !i || (q.spot > D.DANCE_SPEEDS[i - 1].spot && q.bonus > D.DANCE_SPEEDS[i - 1].bonus)));
   // one routine: after its eighth spot and the cheer the dance is over (no spot glows again) until "Dance again"
   const one = D.newDance(0);

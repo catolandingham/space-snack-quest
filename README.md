@@ -4,23 +4,23 @@
 | Lines | Heading |
 | --- | --- |
 | 25–37 | # Space Snack Quest |
-| 38–239 | ## Chapter 1 redesign (on main) |
-| 240–254 | ## Music credits |
-| 255–285 | ## Source and build |
-| 286–296 | ## Debug link |
-| 297–304 | ## Automatic checks |
-| 305–308 | ## Screen fit |
-| 309–332 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 333–338 | ## Scene 1 morning |
-| 339–342 | ## SKIP on the sing-along |
-| 343–346 | ## The morning's new order and lines that move on by themselves |
-| 347–350 | ## Chapter 1 kid robot |
-| 351–367 | ## Phase 1: kitchen and diner clarity |
-| 368–380 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 381–394 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 395–404 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 405–422 | ## Progression tests |
-| 423–449 | ## Left as they were |
+| 38–244 | ## Chapter 1 redesign (on main) |
+| 245–259 | ## Music credits |
+| 260–290 | ## Source and build |
+| 291–301 | ## Debug link |
+| 302–309 | ## Automatic checks |
+| 310–313 | ## Screen fit |
+| 314–337 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 338–343 | ## Scene 1 morning |
+| 344–347 | ## SKIP on the sing-along |
+| 348–351 | ## The morning's new order and lines that move on by themselves |
+| 352–355 | ## Chapter 1 kid robot |
+| 356–372 | ## Phase 1: kitchen and diner clarity |
+| 373–385 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 386–399 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 400–409 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 410–427 | ## Progression tests |
+| 428–454 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -37,6 +37,11 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 
 ## Chapter 1 redesign (on main)
 
+2026-11-30 (branch `art/egg-tally`, draft PR #118, not merged): main is merged into the branch (the bucket butt, home picture v7, the game rules, the night obstacles, the music pass). The bucket secret is there only while the bucket stands in its spot: not while Mops butts it along, and not while it is at work (`src/modules/egg-bucket.js`; `tests/bucket-butt.mjs` checks a double tap mid-roll plays nothing and finds nothing). The hint pictures use the locked home picture v7 now on main.
+
+2026-11-29 (branch `art/egg-tally`, draft PR #118 into main, not merged): the end of Chapter 1 is a scoreboard in page text (`src/modules/scoreboard.js`): four rows (Party, Sneaking, Mop-Off, Secrets n / 7), each earned / possible, that open in place when tapped to their parts and how-tos (Secrets opens one riddle), and "Chapter score ★ n of 970". No joystick or big button on menu and result screens (`menu-screen.js`); the dance pays at most 250; the running ★ shows all through Chapter 1; the Continue screen is page text with named tiles (stills from `tools/continue-tiles.mjs`). The beard squeeze is dropped (Brian, 2026-11-29). New words are needs-yes in `docs/CH1-LINES-FOR-BRIAN.md`.
+
+Brian said yes on 2026-11-29 to the three home and party eggs as they play on `fix/poop-scratch-egg` (draft, not merged): the crate scratch reads POOP and a tap zooms in (Mops raises an eyebrow, then Squatch's line); in the bucket flashback the baby says "I go poop in the bucket" and the janitor lifts him out with "Oh no, not again."; the last potato zooms in and Squatch thinks "Hello, me!". The potato is Brian's own flattened picture (`docs/approved-art/potato/brian-reference.png`), on the bar and in the zoom. Docs match main: yes. Not yet played by a person. Brian, 2026-11-29: the potato only comes out if he stole every snack (a toppled pile does not count), and as soon as the bartender puts it on the bar its close-up (his flattened potato picture, "Hello, me!") plays by itself; there is no tap on the potato. After the close-up Squatch takes the potato (bar, then his paw, then tucked away: Brian, "let's have squatch grab it and it'll count as 'rescued potato' in secrets"). The potato secret (`markEggFound("potato")`) is to be called at that grab by whichever of this branch and `art/egg-tally` merges second.
 2026-11-29 (`art/mopoff-v2`, draft PR #125 into main, not merged, waiting for Brian's yes): the Mop-Off rebuilt as a big swipe-to-clean game, behind `?mopoff=2` on localhost only (the old Mop-Off in `mopoff-game.js` stays the default). Brian after playing it: "I really hate the mop off. It's super odd to me. It reads like carpet"; he picked simple and big, swipe with the finger, and 30 seconds. One full-screen shiny grey-blue tiled floor with a painted white and blue star split by a painted line (ROBOTS left, MOPS right), under mud, purple grape soda puddles, pink bubble gum blobs (three swipes each, thinner each swipe) and corner dust. The brush is Mops's own beard under the finger; the clean path appears at once with a hard edge. A clean tile flashes and dings, a gone sticky spot pops +2. The robots (three grey mop heads) clean their half in about 6 seconds and leave streaks, messes and two dusty corners (blinking red twice); Mops and the robots stand below the board with a gap, nothing joins them to it. Before the clock a rules overview (SWIPE TO CLEAN, DIRT: 1 SWIPE, GRAPE SODA, GUM: 3 SWIPES, BONUS, FINISH EARLY: BONUS, START; all approved), no hand hint. The end board shows the robots' time, SCORE, BEST, PLAY AGAIN · Mop-Off and GO ON; the best is kept on the device and Continue's Start over forgets it. One finger at a time in every full-screen view (`fullscreen.js` follows the first pointer). New code: `src/modules/mopoff2-rules.js`, `mopoff2-art.js`, `mopoff2.js`; `escape.js` has only the smallest hook. Test: `tests/mopoff-v2.mjs` (with real-pace times to 100%). Clip tool: `tools/mopoff-video.mjs`. For the other branches after PR #118: `mopOffBestPercent()` (the scoreboard's Mop-Off row) and `startMopOffReplay({ onExit })` (the Continue tile), both in `mopoff2.js`. Every number and drawing is a placeholder; the end-board lines (`robot-time-w`, `mops-time`, `wash-score`, `wash-best`, `wash-new-best`, `wash-again`, `wash-go-on`) are pending Brian's yes. Not yet played by a person.
 
 2026-11-30 (`fix/music-pass`, draft, not merged): Brian's yes of 2026-11-29 on the sound review. The opening cards keep Joe's theme and do not spend a home-rotation turn. Home visits alternate Carefree and Rainbows; Morning plays only from the Day 2 wall speaker. Sneaky Snitch carries through the lunch hand-over and fades, instead of cutting off. The bedtime snore is 0.8 (was 2.5) and baby babble is 2.2 (true peak -4.48 dBTP, about 4 dB of headroom). The lockup jingle is unchanged (its gain is in `src/game/00-core.js`, also edited on other open branches). Docs match main: yes. Not yet played by a person.

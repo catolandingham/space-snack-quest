@@ -60,7 +60,7 @@ export async function startGame({ port: asked, name }) {
       pathname = new URL(req.url || "/", "http://127.0.0.1").pathname;
     } catch {}
     // Pictures the game loads: the locked rooms, and approved art (the party guests).
-    const picDir = ["docs/locked-rooms/", "docs/approved-art/", "docs/picture-candidates/"].find((d) => pathname.startsWith("/" + d));
+    const picDir = ["docs/locked-rooms/", "docs/approved-art/", "docs/picture-candidates/", "docs/continue-tiles/"].find((d) => pathname.startsWith("/" + d));
     if (picDir) {
       const rel = decodeURIComponent(pathname.slice(1));
       const file = join(root, rel);
