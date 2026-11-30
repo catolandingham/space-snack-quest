@@ -30,7 +30,7 @@ const later = await page.evaluate(() => { const n = window.__ss.op; return { tex
 g.check("when 0.3 s are up the kept tap moves to the next line", later.text === "Two." && !later.kept, later);
 await page.evaluate(() => { const n = window.__ss.op; n.q = []; n.cur = null; n.ctrl = true; });
 
-// (2) A scene takes control: the action and the button clear.
+// (2) A scene takes control: the action clears and the button fades.
 await page.evaluate(setState, { kind: "ch2", steps: [["set", { done: 0, held: -1 }], ["reset", "wash1"]] });
 await page.evaluate(() => { const n = window.__ss.op; n.sq.x = 660; n.sq.y = 450; });
 await sleep(300);
@@ -39,7 +39,8 @@ await page.evaluate(() => { window.__ss.op.ctrl = false; });
 await sleep(200);
 const taken = await page.evaluate(() => ({ act: window.__ss.op.act, button: window.__ss.game.verb }));
 g.check("standing at the rack offers GRAB", offered.act === "GRAB" && /GRAB/.test(offered.button), offered);
-g.check("when a scene takes control the action clears and the button is empty", taken.act === null && taken.button === "", taken);
+// PR #141 (Brian, 2026-11-30: the button fades whenever a press does nothing): faded "~", not empty.
+g.check("when a scene takes control the action clears and the button shows faded", taken.act === null && taken.button === "~", taken);
 await page.evaluate(() => { window.__ss.op.ctrl = true; });
 
 // (3) COOK stays as on main (Brian has not decided its removal): Mops at the range is offered COOK · ticket.
