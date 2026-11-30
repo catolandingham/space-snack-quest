@@ -386,8 +386,7 @@ g.check("a yawn, the blanket's rustle and Mops's thump are heard once each (no l
 g.check("Mops's hooves sound only while he walks (footfalls.js)", run.debug && run.debug.hooves.length > 0 && run.debug.hooves.every((h) => h.moved), run.debug && run.debug.hooves);
 g.check("Squatch ends asleep, lying down, before Day 2", run.debug && run.debug.lastPoseBeforeDay2 === "asleep, lying down", run.debug && run.debug.lastPoseBeforeDay2);
 // No goal while he sleeps (2026-11-26: the old video showed "Squatch: pick up the gift" over the sleeping room).
-// (the star count shows all through Chapter 1 now, Brian 2026-11-29, and its first-time note "★ = points for finds" is not a goal)
-const chips = run.chips.filter((c) => c.chip && !/^\u2605 = points for finds/.test(c.chip));
+const chips = run.chips.filter((c) => c.chip);
 g.check("no goal chip shows at any point from the Now card until Day 2 begins", run.chips.length > 100 && chips.length === 0, chips.slice(0, 5));
 g.check("only one fade in: with the home morning here, the bedtime story does not draw its own", !run.morningHere || !run.ownFadeIn, { morning: run.morningHere, own: run.ownFadeIn });
 g.check("then Day 2 begins (the morning, scene QB) and the room fades in from black", run.day2 && run.scene === "QB" && run.fadeIn[0] > 0.8 && run.fadeIn.slice(-1)[0] < 0.01, { day2: run.day2, scene: run.scene, fadeIn: run.fadeIn.filter((_, i) => i % 5 === 0) });

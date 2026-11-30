@@ -77,7 +77,7 @@ for (const [vname, viewport] of [
     // On a phone the HUD sits in the bar directly above the picture and covers none of it; wider, it sits on the picture.
     const home = m.bar || m.pic;
     const off = m.boxes.filter((b) => b.x0 < home.x0 - 0.5 || b.x1 > home.x1 + 0.5 || b.y0 < home.y0 - 0.5 || b.y1 > home.y1 + 0.5 || (m.bar && b.y1 > m.pic.y0 + 0.5));
-    g.check(`${vname}, ${label}: every HUD box sits ${m.bar ? "in the bar above the picture, covering none of it" : "on the picture"}`, off.length === 0 && (vname !== "375x812" || !!m.bar), off);
+    g.check(`${vname}, ${label}: every HUD box sits ${m.bar ? "in the bar above the picture, covering none of it" : "on the picture"}`, off.length === 0 && (vname !== "375x812" || !!m.bar), { off, bar: m.bar, pic: m.pic });
     if (vname === "375x812" && label.startsWith("Chapter 2 kitchen")) {
       // The order window (game pixels 500..800 by 44..254) and Gloop's face in it are under no HUD element.
       const cover = await page.evaluate(() => {
@@ -245,7 +245,7 @@ for (const [vname, viewport] of [
 
   // (e) The stall hint.
   await page.evaluate(setState, LOT);
-  await sleep(3600); // the "★ = points for finds" hint has had its 3.5 seconds
+  await sleep(3600); // (the old "★ = points for finds" note is gone, 2026-11-29; the wait is only a settle)
   const goal = await page.evaluate(() => document.getElementById("ss-chip").textContent);
   await page.evaluate(() => window.__ss.stallFor(61));
   await sleep(250);

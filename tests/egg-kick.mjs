@@ -1,9 +1,10 @@
 /**
- * The sleepy kick (src/modules/egg-kick.js, egg-kick-art.js). Brian 2026-11-29: a secret on night one at home. With Mops asleep
+ * The sleepy head-butt (src/modules/egg-kick.js, egg-kick-art.js). Brian 2026-11-29: a secret on night one at home. With Mops asleep
  * on the floor by the bed and Squatch up, a DOUBLE tap on Mops's beard (the double-tap rule, egg-run.js) plays a short wordless
- * close-up: his leg shoots out and thumps Squatch, who slides back and sits; Mops stirs, bleats once and settles, eyes shut.
+ * close-up: Mops stirs, bleats once, then head-butts Squatch, who is knocked back and lands sitting; Mops settles, eyes shut.
  *   1. A single tap (or two taps more than 0.4 s apart) does nothing.
- *   2. A double tap plays the close-up by itself: two pictures, no words, control off, a quiet bleat between them.
+ *   2. A double tap plays the close-up by itself: ONE picture of about 3 s, no words, control off, a quiet bleat; and not one frame
+ *      of the room or the HUD shows from its first frame to its last (Brian: "in video it cuts for a nano second to something else").
  *   3. Then control is back, Mops still asleep (eyes shut), Squatch a step further from Mops; it is found, once (25 stars).
  *   4. Not offered away from the sleeping Mops (the hall), and the chapter reset forgets the find.
  *   node tests/egg-kick.mjs
@@ -61,25 +62,34 @@ await doubleTap(page, at.x, at.y);
 await tick(0.1);
 r = await read();
 g.check("2. a double tap plays the close-up: control off, the kick picture up", r.playing && !r.ctrl && r.cur === "cutaway:eggkick:0", r);
+await tick(0.05);
 const seen = [];
 const bubs = [];
+const roomFrames = [];
 let k = 0;
 for (; k < 200; k++) {
   const x = await read();
   if (!x.playing) break;
   x.cur && seen.push(x.cur);
   x.bub && bubs.push(x);
+  // every frame while it plays: the picture is up (never the room, a bubble or a gap) and the HUD is hidden under it
+  const hud = await page.evaluate(() => (document.getElementById("ss-hud") || { getAttribute: () => "" }).getAttribute("data-off") || "");
+  if (x.cur !== "cutaway:eggkick:0" || hud !== "all") roomFrames.push({ k, cur: x.cur, hud });
   await tick(0.05);
 }
 const end = await read();
-g.check("2. two pictures play by themselves, in order, with no words", [...new Set(seen)].join() === "cutaway:eggkick:0,cutaway:eggkick:1" && bubs.length === 0 && k < 200, { seen: [...new Set(seen)], k });
-g.check("2. one quiet bleat sounded between them", end.sounds.includes("mops-bleat"), end.sounds);
+g.check("2. one picture of about 3 s plays by itself with no words", [...new Set(seen)].join() === "cutaway:eggkick:0" && bubs.length === 0 && k >= 55 && k <= 70, { seen: [...new Set(seen)], k });
+// (the frame after the picture ends is the room coming back: only a frame before that would be a flash)
+const lastPic = seen.length;
+const flash = roomFrames.filter((f) => f.k < lastPic);
+g.check("2. not one frame of the room, a bubble or the HUD shows from its first frame to its last (no flash in the middle)", flash.length === 0 && lastPic >= 55, { flash: flash.slice(0, 5), lastPic, all: roomFrames.slice(0, 5) });
+g.check("2. one quiet bleat sounded", end.sounds.includes("mops-bleat"), end.sounds.length === 1 ? end.sounds : end.sounds);
 // 3. after
 g.check("3. control is back and nothing is up", end.ctrl && end.cur === "" && !end.playing, end);
 g.check("3. Mops is still asleep: lying, eyes shut, not woken, still where he was", end.sleep && end.sleep.tip >= 1 && end.sleep.roll >= 1 && end.sleep.eyes >= 1 && end.sleep.wake === 0 && end.moPose === s0.moPose, end.sleep);
 const d = (p) => Math.abs(p[0] - kick.head.x);
 g.check("3. Squatch is a step further from Mops than he was", d(end.sq) > d(st.sq) + 40, { before: st.sq, after: end.sq });
-g.check("3. it is found as the secret \"Sleepy kick\", once, for 25 stars", end.eggs.includes("kick") && eggName("kick") === "Sleepy kick" && end.stars === s0.stars + 25, { eggs: end.eggs, stars: end.stars, s0: s0.stars });
+g.check("3. it is found as the secret \"Sleepy kick\", once, for 25 stars", end.eggs.includes("kick") && eggName("kick") === "Sleepy head-butt" && end.stars === s0.stars + 25, { eggs: end.eggs, stars: end.stars, s0: s0.stars });
 // a second kick is the same gag: no second find, no second pay
 await page.evaluate(() => { const n = window.__ss.op; n.ctrl = true; });
 await tick(0.6);

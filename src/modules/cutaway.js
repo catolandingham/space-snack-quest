@@ -912,7 +912,7 @@ const PANELS = {
   // the crate scratch zoom (egg-crate-art.js) and the potato zoom (egg-potato-art.js)
   eggcrate: EGG_CRATE_PANELS,
   eggpotato: EGG_POTATO_PANELS,
-  // the sleepy kick (egg-kick-art.js): the kick, then Mops stirs and settles
+  // the sleepy head-butt (egg-kick-art.js): one picture, Mops stirs, butts Squatch and settles
   eggkick: EGG_KICK_PANELS,
 };
 

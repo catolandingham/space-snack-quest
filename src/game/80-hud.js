@@ -109,7 +109,7 @@
         snd = hudEl("button", "ss-sound", "width:44px;height:44px;border:0;background:radial-gradient(circle,#fff 17px,#1e2430 17.5px,#1e2430 20px,transparent 20.5px);display:flex;align-items:center;justify-content:center", where),
         stars = hudEl("span", "ss-stars", "font-size:14px;color:#b45309;background:#fff6dc;margin-left:2px", where),
         goal = hudEl("div", "ss-goal", "position:absolute;top:6px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center", root),
-        chip = hudEl("div", "ss-chip", "background:#ffcf33;border:2px solid #1e2430;border-radius:16px;padding:4px 14px;font-weight:800;white-space:nowrap;max-width:100%;overflow:hidden", goal),
+        chip = hudEl("div", "ss-chip", "background:#ffcf33;border:2px solid #1e2430;border-radius:16px;padding:4px 14px;font-weight:800;white-space:normal;line-height:1.2;max-width:100%;overflow:hidden", goal),
         status = hudEl("div", "ss-status", "display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap", goal),
         count = hudEl("div", "ss-count", "background:#e5533d;color:#fff;border:2px solid #1e2430;border-radius:14px;padding:2px 14px;font-size:16px;font-weight:900", status),
         tank = hudEl("div", "ss-tank", "font-size:14px;font-weight:900;border:2px solid #1e2430;border-radius:10px;padding:2px 10px", status),
@@ -159,15 +159,12 @@
     function hudText(el, t) {
       el.textContent !== t && (el.textContent = t);
     }
-    // What the chip shows now: the star hint for its first 3.5 seconds, the method line after a stall, or the goal.
+    // What the chip shows now: the method line after a stall, or the goal (no star note: yellow means only "go here and act", Brian 2026-11-29).
     function chipText() {
       if (n.ch1Calendar) return "";
       // Nothing in the goal spot while a story bubble is up (rule 10: one bubble at a time).
       if (n.cur && n.cur.k === "bub") return "";
       if (note.text && performance.now() < note.until) return note.text;
-      // The hint runs on the wall clock: the game clock starts over with each scene.
-      let since = performance.now() - starPop.hintAt;
-      if (n.starOn && starPop.hintAt >= 0 && since < 3500) return "\u2605 = points for finds";
       let s = n.chip || "";
       if (!s || (n.cur && n.cur.k === "bub")) return "";
       if (ch1WordsWait()) return "";
@@ -194,7 +191,7 @@
       (hudText(hud.chapter, hud.phone ? "Chapter " + tag[2] : tag), hud.chapter.setAttribute("title", tag));
       hudShow(hud.chapter, n.room !== "lobby");
       // Stars: the pill pops when the total goes up; the first time it shows, the chip spot explains it.
-      (n.stars > starPop.last && (starPop.at = n.T), (starPop.last = n.stars), n.starOn && starPop.hintAt < 0 && (starPop.hintAt = performance.now()));
+      (n.stars > starPop.last && (starPop.at = n.T), (starPop.last = n.stars));
       (hudShow(hud.stars, n.starOn), hudText(hud.stars, "★ " + n.stars));
       let pop = Math.max(0, 1 - (n.T - starPop.at) / 0.35);
       hud.stars.style.transform = pop > 0 ? "scale(" + (1 + 0.28 * Math.sin(pop * Math.PI)).toFixed(3) + ")" : "";

@@ -1,15 +1,17 @@
 /**
- * Easter egg, "the sleepy kick" (Brian 2026-11-29: "let's have the goat kick him when it happens ... It's a nod to me punching
- * people in my sleep"). Night one at home, Squatch up out of bed and Mops asleep on the floor by it (evening.js: step "out"
- * or "tobed", mops-asleep-art.js): a DOUBLE TAP on Mops's beard (the double-tap rule, egg-run.js; one tap does nothing) makes
- * Squatch tug it. A wordless close-up plays by itself (egg-kick-art.js, cutaway "eggkick"): Mops's leg shoots out in his
- * sleep and thumps Squatch, who slides back and sits; Mops stirs, one quiet sleepy bleat (sounds/goat-bleat.mp3), and
- * settles back to snoring with his eyes shut. Back in the room Squatch stands a step further from Mops. Mops never wakes.
- * It is a secret ("Sleepy kick"): markEggFound("kick") once. It changes nothing else in the game state (the egg-run rules).
+ * Easter egg, "the sleepy head-butt" (Brian 2026-11-29: "Head butt instead of kick is fine, but let's have him stir a bit and more
+ * clearly butt him"; a nod to him punching people in his sleep; the id stays "kick"). Night one at home, Squatch up out of bed and
+ * Mops asleep on the floor by it (evening.js: step "out" or "tobed", mops-asleep-art.js): a DOUBLE TAP on Mops's beard (the
+ * double-tap rule, egg-run.js; one tap does nothing) makes Squatch tug it. A wordless close-up of about 3 s plays by itself, as ONE
+ * picture (egg-kick-art.js, cutaway "eggkick"): Mops stirs, one quiet sleepy bleat (sounds/goat-bleat.mp3), then head-butts
+ * Squatch, who is knocked back and lands sitting; Mops settles back to snoring with his eyes shut. Back in the room Squatch stands
+ * a step further from Mops. Mops never wakes. It is a secret ("Sleepy head-butt"): markEggFound("kick") once. It changes nothing
+ * else in the game state (the egg-run rules).
  */
 import { eggFree, eggOn, eggYields, startEgg, settleEgg, eggDoubleTap } from "./egg-run.js";
 import { markEggFound } from "./egg-found.js";
 import { cutawaySteps } from "./cutaway.js";
+import { onKickBleat } from "./egg-kick-art.js";
 
 export const EGG_KICK_ID = "eggkick";
 /** The bleat's level under the effects level (it is a sleepy one). */
@@ -38,11 +40,11 @@ export function createEggKick(bridge) {
       run = startEgg(e, {}, null);
       e.set("ctrl", false);
       const r = run,
-        [a, b2] = cutawaySteps(EGG_KICK_ID);
+        [pic] = cutawaySteps(EGG_KICK_ID);
+      // one picture, so no frame of the room shows in the middle; the picture sets off the bleat once, when it reaches it
+      onKickBleat(() => (sounds.push("mops-bleat"), bridge.playSoundPick("mops-bleat", KICK_BLEAT)));
       r.play([
-        a,
-        e.run(() => (sounds.push("mops-bleat"), bridge.playSoundPick("mops-bleat", KICK_BLEAT))),
-        b2,
+        pic,
         e.run(() => {
           markEggFound("kick");
           // a step further from Mops than he was, facing him

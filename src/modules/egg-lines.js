@@ -62,7 +62,7 @@ export const EGG_NAMES = Object.freeze({
   crate: Object.freeze({ text: "The POOP scratch", status: "needs-yes" }),
   potato: Object.freeze({ text: "Rescued potato", status: "approved" }),
   bucket: Object.freeze({ text: "Bucket bath", status: "needs-yes" }),
-  kick: Object.freeze({ text: "Sleepy kick", status: "needs-yes" }),
+  kick: Object.freeze({ text: "Sleepy head-butt", status: "needs-yes" }),
   drawing: Object.freeze({ text: "The drawing", status: "needs-yes" }),
   tape: Object.freeze({ text: "The tape", status: "needs-yes" }),
   poster: Object.freeze({ text: "The poster", status: "needs-yes" }),
