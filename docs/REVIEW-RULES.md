@@ -3,42 +3,46 @@
 
 | Lines | Heading |
 | --- | --- |
-| 42–44 | ## Mistake: the ball's fur lines were read as glasses, and a fix could have hidden his eyes (2026-11-29) |
-| 45–47 | ## PROPOSED rule (mini test, pending Brian's try): reach from any side, tap to walk then act (fix 33, Brian 2026-11-28) |
-| 48–53 | ## Mistakes Brian's videos of Day 2 and the chapter's end caught: physics (2026-11-27) |
-| 54–58 | ## Mistakes caught building pickup day (2026-11-26 night) |
-| 59–65 | ## Mistakes caught building the escape rebuild (2026-11-26 night) |
-| 66–69 | # Review rules |
-| 70–121 | ## Process: review checklist (CUMULATIVE; never drop a check, only add) |
-| 122–124 | ## Techniques |
-| 125–127 | ## Mistake: locked art was redrawn |
-| 128–132 | ## Mistake: optional inspection interrupted getting out of bed |
-| 133–135 | ## Mistake: a big doc's section index went stale |
-| 136–138 | ## Mistake: a rebuilt beat forgot the step restart |
-| 139–141 | ## Mistake: pictures sent to Brian with labels and outlines on top of Squatch |
-| 142–144 | ## Mistake: a killed run was read as a failing test |
-| 145–147 | ## Mistake: a "nothing is drawn" check looked where the old drawing never was |
-| 148–150 | ## Mistake: a game wait on real audio time met a test helper that only ticks |
-| 151–157 | ## Mistakes caught building the party rebuild, half one (2026-11-24) |
-| 158–165 | ## Mistakes the independent review of PR #85 caught (2026-11-24) |
-| 166–182 | ## Mistakes caught building the party rebuild, half two (2026-11-24) |
-| 183–195 | ## Mistakes caught building party round three, Brian's video notes (2026-11-24) |
-| 196–198 | ## Standing rule: painstakingly obvious (Brian, 2026-11-24) |
-| 199–201 | ## Standing rule: nobody walks through furniture (Brian, 2026-11-26) |
-| 202–210 | ## Mistakes caught building the morning sound (2026-11-24) |
-| 211–222 | ## Mistakes caught building the quiet room's mopping loop (2026-11-24) |
-| 223–234 | ## Mistakes caught building the snacks and the dance, and merging them (2026-11-24) |
-| 235–248 | ## Mistakes caught building the lines before the TV and the flyer sneak (2026-11-24) |
-| 249–255 | ## Mistakes caught building the sleeved paw, the bartender, and the four fixes (2026-11-25) |
-| 256–266 | ## Mistakes caught building Brian's showing-4 notes (2026-11-25) |
-| 267–276 | ## Mistakes caught building Brian's showing-5 notes (2026-11-25) |
-| 277–282 | ## Mistakes caught building Brian's showing-6 notes (2026-11-26) |
-| 283–288 | ## Mistakes caught joining Day 2 (2026-11-27) |
-| 289–302 | ## Mistakes caught building the loading bay (2026-11-26) |
-| 303–316 | ## Mistakes caught building the evening and night one (2026-11-26) |
-| 317–325 | ## Mistakes caught building the escape (2026-11-26) |
-| 326–337 | ## Mistakes Brian's videos of the escape caught (2026-11-26) |
+| 43–45 | ## Hidden secrets need a double tap (Brian, 2026-11-29) |
+| 46–48 | ## Mistake: the ball's fur lines were read as glasses, and a fix could have hidden his eyes (2026-11-29) |
+| 49–51 | ## PROPOSED rule (mini test, pending Brian's try): reach from any side, tap to walk then act (fix 33, Brian 2026-11-28) |
+| 52–57 | ## Mistakes Brian's videos of Day 2 and the chapter's end caught: physics (2026-11-27) |
+| 58–62 | ## Mistakes caught building pickup day (2026-11-26 night) |
+| 63–69 | ## Mistakes caught building the escape rebuild (2026-11-26 night) |
+| 70–73 | # Review rules |
+| 74–125 | ## Process: review checklist (CUMULATIVE; never drop a check, only add) |
+| 126–128 | ## Techniques |
+| 129–131 | ## Mistake: locked art was redrawn |
+| 132–136 | ## Mistake: optional inspection interrupted getting out of bed |
+| 137–139 | ## Mistake: a big doc's section index went stale |
+| 140–142 | ## Mistake: a rebuilt beat forgot the step restart |
+| 143–145 | ## Mistake: pictures sent to Brian with labels and outlines on top of Squatch |
+| 146–148 | ## Mistake: a killed run was read as a failing test |
+| 149–151 | ## Mistake: a "nothing is drawn" check looked where the old drawing never was |
+| 152–154 | ## Mistake: a game wait on real audio time met a test helper that only ticks |
+| 155–161 | ## Mistakes caught building the party rebuild, half one (2026-11-24) |
+| 162–169 | ## Mistakes the independent review of PR #85 caught (2026-11-24) |
+| 170–186 | ## Mistakes caught building the party rebuild, half two (2026-11-24) |
+| 187–199 | ## Mistakes caught building party round three, Brian's video notes (2026-11-24) |
+| 200–202 | ## Standing rule: painstakingly obvious (Brian, 2026-11-24) |
+| 203–205 | ## Standing rule: nobody walks through furniture (Brian, 2026-11-26) |
+| 206–214 | ## Mistakes caught building the morning sound (2026-11-24) |
+| 215–226 | ## Mistakes caught building the quiet room's mopping loop (2026-11-24) |
+| 227–238 | ## Mistakes caught building the snacks and the dance, and merging them (2026-11-24) |
+| 239–252 | ## Mistakes caught building the lines before the TV and the flyer sneak (2026-11-24) |
+| 253–259 | ## Mistakes caught building the sleeved paw, the bartender, and the four fixes (2026-11-25) |
+| 260–270 | ## Mistakes caught building Brian's showing-4 notes (2026-11-25) |
+| 271–280 | ## Mistakes caught building Brian's showing-5 notes (2026-11-25) |
+| 281–286 | ## Mistakes caught building Brian's showing-6 notes (2026-11-26) |
+| 287–292 | ## Mistakes caught joining Day 2 (2026-11-27) |
+| 293–306 | ## Mistakes caught building the loading bay (2026-11-26) |
+| 307–320 | ## Mistakes caught building the evening and night one (2026-11-26) |
+| 321–329 | ## Mistakes caught building the escape (2026-11-26) |
+| 330–341 | ## Mistakes Brian's videos of the escape caught (2026-11-26) |
 <!-- /section-index -->
+## Hidden secrets need a double tap (Brian, 2026-11-29)
+- Brian: "do we have it always require a double tap to show the secret? I think that seems a good rule - bucket, cards, etc." Every secret that is a hidden tap with no button shows itself only on a double tap: two taps on the same thing within `EGG_DOUBLE_TAP` (0.4 s of game time, in `src/modules/egg-run.js`, `eggDoubleTap(e, id)`). A single tap gives only a tiny reaction (the bucket's wobble, a twitch) or nothing. Covers the crate's POOP scratch, Mops's bucket, the card-night hand (`art/snacker-bar` should call `eggDoubleTap`) and the sleepy kick. Not covered: secrets with a button (the tape recorder, LIFT · photo, the poster) and the potato (earned by stealing every snack; it plays by itself).
+
 ## Mistake: the ball's fur lines were read as glasses, and a fix could have hidden his eyes (2026-11-29)
 The dark bands across the ball were not a costume. They were the fur-tuft circles of the ball drawing itself (`drawL2Ball` in `60-frame-draw.js`), stroked as full circles so the lines crossed his eyes. The eyes (two dark dots with white shine) are part of that same drawing and must stay. Cover the tuft lines with the ball's fur and draw the eyes last. Do not invent a new ball. While he is a ball, nothing worn (glasses, hat, horns, beard, mask, jacket, a whole costume) is drawn; `src/modules/ball-wear.js` is the one rule, and a picture of him standing passes `picture: true`.
 

@@ -69,10 +69,10 @@ export function coneOnBody(c, sq, k) {
 }
 /**
  * One watcher's sight, every frame: `w.seenT` grows while its cone is on him (and he is not hidden), and falls back to
- * 0 the moment it is not. Returns "" (nothing), "?" (registering) or "!" (seen: SIGHT.register reached).
+ * 0 the moment it is not (`on`: the test of the cone on him; a cone cut by furniture passes its own, office-robot.js). Returns "" (nothing), "?" (registering) or "!" (seen: SIGHT.register reached).
  */
-export function watchTick(w, cone, sq, k, hidden, dt) {
-  w.seenT = !hidden && coneOnBody(cone, sq, k) ? (w.seenT || 0) + dt : 0;
+export function watchTick(w, cone, sq, k, hidden, dt, on = coneOnBody) {
+  w.seenT = !hidden && on(cone, sq, k) ? (w.seenT || 0) + dt : 0;
   return w.seenT >= SIGHT.register ? "!" : w.seenT > 0 ? "?" : "";
 }
 /** The cone drawn: dashed edge, a pale fill, yellow while it is on him (the same test as sight). Returns `inside`. */
@@ -106,8 +106,12 @@ export function drawWatchMark(ctx, x, y, mark, k = 1, t = 0) {
  * "They lost you.". Speeds in game pixels a second; PLACEHOLDERS.
  */
 export const GUARD = Object.freeze({ walk: 120, run: 150, reach: 34, look: 2.2 });
-export function newGuard(to) {
-  return { x: BAY_DOOR.out.x, y: BAY_DOOR.out.y, a: 0, f: 1, phase: "in", t: 0, seenT: 0, to: { x: to.x, y: to.y }, route: [BAY_DOOR.in, BAY_DOOR.round].map((q) => ({ ...q })) };
+// The room a guard works in: its doorway (`out` beyond it, `in` just inside, `round` the corner of the way in), how he
+// walks round that room's things (`path`), and whose size he is drawn at (room-sizes.js). The bay is the default; the
+// office (office-robot.js) gives its own, so the one capture rule is the same guard in both.
+export const BAY_ROOM = Object.freeze({ door: BAY_DOOR, path: bayPath, size: "hangar" });
+export function newGuard(to, R = BAY_ROOM) {
+  return { x: R.door.out.x, y: R.door.out.y, a: 0, f: 1, phase: "in", t: 0, seenT: 0, to: { x: to.x, y: to.y }, route: [R.door.in, R.door.round].map((q) => ({ ...q })), R };
 }
 function rollAlong(g, speed, dt) {
   const to = g.route[0];
@@ -122,7 +126,7 @@ function rollAlong(g, speed, dt) {
 export function guardCone(g) {
   // (Brian 2026-11-28, #41: "their cones are their flashlights"; before, it started at his eyes, away from the light)
   const c = coneFrom("guard", g.x, g.y, g.a, { half: SIGHT.half, len: SIGHT.len }),
-    k = (adultPxFor("hangar") * 1.02) / 100;
+    k = (adultPxFor((g.R || BAY_ROOM).size) * 1.02) / 100;
   return { ...c, ox: g.x + (g.f || 1) * TORCH.x * k, oy: g.y + TORCH.y * k, beam: true };
 }
 /**
@@ -130,23 +134,25 @@ export function guardCone(g) {
  * "caught" when the guard reaches him standing, "lost" when the guard has given up and gone, else "".
  */
 export function guardTick(g, sq, k, hidden, dt) {
+  const R = g.R || BAY_ROOM,
+    path = R.path;
   g.t += dt;
   const mark = g.phase === "leave" ? "" : watchTick(g, guardCone(g), sq, k, hidden, dt);
   g.mark = mark;
   if (g.phase !== "leave" && g.phase !== "chase" && mark === "!") Object.assign(g, { phase: "chase", t: 0, route: [] });
   if (g.phase === "in") {
-    if (rollAlong(g, GUARD.walk, dt)) Object.assign(g, { phase: "search", t: 0, route: bayPath(g, g.to) });
+    if (rollAlong(g, GUARD.walk, dt)) Object.assign(g, { phase: "search", t: 0, route: path(g, g.to) });
   } else if (g.phase === "search") {
     if (rollAlong(g, GUARD.walk, dt)) {
       // at the place: he turns his light from side to side, then gives up
       g.a = Math.sin(g.t * 2.2) * 1.2 + (g.f < 0 ? Math.PI : 0);
       g.look = (g.look || 0) + dt;
-      g.look >= GUARD.look && Object.assign(g, { phase: "leave", t: 0, route: [...bayPath(g, BAY_DOOR.round), BAY_DOOR.in, BAY_DOOR.out].map((q) => ({ ...q })) });
+      g.look >= GUARD.look && Object.assign(g, { phase: "leave", t: 0, route: [...path(g, R.door.round), R.door.in, R.door.out].map((q) => ({ ...q })) });
     }
   } else if (g.phase === "chase") {
-    if (hidden) return (Object.assign(g, { phase: "search", t: 0, look: 0, to: { x: sq.x, y: sq.y }, route: bayPath(g, sq) }), "");
+    if (hidden) return (Object.assign(g, { phase: "search", t: 0, look: 0, to: { x: sq.x, y: sq.y }, route: path(g, sq) }), "");
     // (the path is worked out again every half second as he moves)
-    if (!g.route.length || g.t - (g.planned || 0) > 0.5) ((g.route = bayPath(g, sq)), (g.planned = g.t));
+    if (!g.route.length || g.t - (g.planned || 0) > 0.5) ((g.route = path(g, sq)), (g.planned = g.t));
     rollAlong(g, GUARD.run, dt);
     if (Math.hypot(sq.x - g.x, sq.y - g.y) <= GUARD.reach) return "caught";
   } else if (g.phase === "leave") {
@@ -159,7 +165,8 @@ export function drawGuard(ctx, g, sq, k, hidden, t) {
   const c = guardCone(g),
     inside = !hidden && coneOnBody(c, sq, k);
   g.phase !== "leave" || g.x > 0 ? drawWatchCone(ctx, c, inside, true) : null;
-  drawPerson(ctx, g.x, g.y, adultPxFor("hangar") * 1.02, LOOKS.guard, g.f || 1, t);
-  drawWatchMark(ctx, g.x + 18, g.y - adultPxFor("hangar") * 1.25, g.mark, (g.seenT || 0) / SIGHT.register, t);
+  const size = (g.R || BAY_ROOM).size;
+  drawPerson(ctx, g.x, g.y, adultPxFor(size) * 1.02, LOOKS.guard, g.f || 1, t);
+  drawWatchMark(ctx, g.x + 18, g.y - adultPxFor(size) * 1.25, g.mark, (g.seenT || 0) / SIGHT.register, t);
   return { cone: c, inside };
 }

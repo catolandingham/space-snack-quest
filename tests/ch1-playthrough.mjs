@@ -488,7 +488,8 @@ const play = await page.evaluate(() => {
       const spots = ss.spotsNow().filter((s) => s && (s.verb || s.r > 0 || s.box) && (s.r > 0 || s.box) && s.id !== "home-calendar");
       const spot = spots[0];
       // (a moment with nothing to do while a short animation plays, e.g. the vent room's bleats: wait it out)
-      if (!spot && (window.__ptNoSpot = (window.__ptNoSpot || 0) + 1) < 100) {
+      // (the office robot's visit goes on while he is rolled up in the knee-hole, a few seconds: wait it out)
+      if (!spot && (window.__ptNoSpot = (window.__ptNoSpot || 0) + 1) < (n.ch1Escape && n.ch1Escape.step === "hidden" ? 400 : 100)) {
         ss.tick(0.05);
         continue;
       }
@@ -568,7 +569,7 @@ g.check("Chapter 1 reaches the tally card", play.end === "tally", { end: play.en
 // The party night (src/modules/party.js): the peek, the plant, home through his door, the dress-up, out through his
 // door; the party in disguise (the dance), closing time, and walking home with Mops.
 // (round 9 combine: no ROLL in the bay, fix 30; ROLL behind the bar, 36; the Mop-Off cutaway, 51; ROLL at "Robot! Duck!", 55; the vent room's horns and jacket, out by the big vent, 76)
-const wantActs = ["SING ALONG", "DO · homework", "PEEK · door", "HIDE · plant", "GRAB · flyer", "WALK · go-home", "SAVE · flyer", "OPEN · closet", "DRESS tophat · head", "DRESS shades · face", "DRESS shirt · body", "DRESS boots · legs", "WALK · go-party", "DANCE · circle", "WALK · Mops", "PICK UP · rocket", "OPEN · closet", "PUT IN · box", "WALK · bag", "TAKE · lunch", "WALK · lu-door", "GIVE · lunch", "WALK · lu-back", "TAKE · snack", "WALK · bay-hall-door", "WALK · bay-door", "HIDE · plant", "PEEK · form", "TAKE · copies", "EAT · copies", "TALK · Squatch", "SPIT · bin", "PICK UP · box", "GIVE · box", "WALK · bay-home", "WALK · bay-walk", "ROLL · ball", "LOOK · photos", "ROLL · ball", "WALK · ev-hall", "HIDE · bar", "ROLL · ball", "GREET · kid", "TALK · family", "WALK · ev-home", "OPEN · box", "BITE · cake", "HOLD UP · brochure", "SHOW · brochure", "ASK · again", "SLEEP · bed", "WALK · ev-out", "WALK · ev-hallway", "WALK · ev-bay", "GRAB · copies", "MARK · box", "POST · mailbox", "HIDE · crate", "WALK · ev-bayout", "WALK · ev-hall", "WALK · ev-home", "SLEEP · bed", "WALK · es-patch", "MOP-OFF · start", "MOP-OFF · done", "WALK · es-door", "SHOW · brochure", "LOOK · crate", "LOOK · calendar", "DRAW · plan", "DRAW · plan", "DRAW · plan", "WALK · es-door", "WALK · es-vent", "ROLL · ball", "LIGHT · lamp", "LOOK · wall", "LOOK · toy bin", "LOOK · papers", "WRITE · note", "TAP · note", "TAP · note", "TAP · note", "TAKE · pink page", "GRAB · pink page", "WALK · es-door", "TYPE · code", "TYPE · 169556", "USE · computer", "HIDE · desk", "USE · computer", "TAP · SCHEDULE A PICKUP", "TAP · BIG", "TAP · GOAT STUFF", "TAP · MARS", "TAKE · label", "WALK · es-door", "TAKE · snack", "TAKE · snack", "TAKE · snack", "TAKE · snack", "LEAVE · food", "WALK · es-door", "OPEN · closet", "PUT IN · box", "READ · note", "OPEN · box", "PACK · note", "EAT · poster", "PACK · box", "PACK · bucket", "PACK · snacks", "PUT ON · label", "GET IN · crate", "WALK · pk-door", "WALK · pk-row", "WALK · pk-bucket", "SPILL · bucket", "KNOCK · crate", "CLIMB OUT · crate", "HIDE · mailbox", "WALK · pk-vent", "PICK UP · horns", "PICK UP · jacket", "PUT ON · beard", "PUT ON · horns", "PUT ON · jacket", "BLEAT · Mops", "BLEAT · Mops", "BLEAT · Mops", "WALK · pk-vent-out", "WALK · pk-box", "PICK UP · box", "WALK · pk-to-scan", "BLEAT · robot", "WALK · pk-go-ship", "WALK · pk-board", "PRESS · beard", "CLIMB · ramp", "PLAY · tape", "ZOOM · in", "OPEN · box", "BITE · cake", "HIDE · crate", "BLEAT · crew"];
+const wantActs = ["SING ALONG", "DO · homework", "PEEK · door", "HIDE · plant", "GRAB · flyer", "WALK · go-home", "SAVE · flyer", "OPEN · closet", "DRESS tophat · head", "DRESS shades · face", "DRESS shirt · body", "DRESS boots · legs", "WALK · go-party", "DANCE · circle", "WALK · Mops", "PICK UP · rocket", "OPEN · closet", "PUT IN · box", "WALK · bag", "TAKE · lunch", "WALK · lu-door", "GIVE · lunch", "WALK · lu-back", "TAKE · snack", "WALK · bay-hall-door", "WALK · bay-door", "HIDE · plant", "PEEK · form", "TAKE · copies", "EAT · copies", "TALK · Squatch", "SPIT · bin", "PICK UP · box", "GIVE · box", "WALK · bay-home", "WALK · bay-walk", "ROLL · ball", "LOOK · photos", "ROLL · ball", "WALK · ev-hall", "HIDE · bar", "ROLL · ball", "GREET · kid", "TALK · family", "WALK · ev-home", "OPEN · box", "BITE · cake", "HOLD UP · brochure", "SHOW · brochure", "ASK · again", "SLEEP · bed", "WALK · ev-out", "WALK · ev-hallway", "WALK · ev-bay", "GRAB · copies", "MARK · box", "POST · mailbox", "HIDE · crate", "WALK · ev-bayout", "WALK · ev-hall", "WALK · ev-home", "SLEEP · bed", "WALK · es-patch", "MOP-OFF · start", "MOP-OFF · done", "WALK · es-door", "SHOW · brochure", "LOOK · crate", "LOOK · calendar", "DRAW · plan", "DRAW · plan", "DRAW · plan", "WALK · es-door", "WALK · es-vent", "ROLL · ball", "LIGHT · lamp", "LOOK · wall", "LOOK · toy bin", "LOOK · papers", "WRITE · note", "TAP · note", "TAP · note", "TAP · note", "TAKE · pink slip", "GRAB · pink slip", "WALK · es-door", "TYPE · code", "TYPE · 169556", "USE · computer", "HIDE · desk", "USE · computer", "TAP · SCHEDULE A PICKUP", "TAP · BIG", "TAP · GOAT STUFF", "TAP · MARS", "TAKE · label", "WALK · es-door", "TAKE · snack", "TAKE · snack", "TAKE · snack", "TAKE · snack", "LEAVE · food", "WALK · es-door", "OPEN · closet", "PUT IN · box", "READ · note", "OPEN · box", "PACK · note", "EAT · poster", "PACK · box", "PACK · bucket", "PACK · snacks", "PUT ON · label", "GET IN · crate", "WALK · pk-door", "WALK · pk-row", "WALK · pk-bucket", "SPILL · bucket", "KNOCK · crate", "CLIMB OUT · crate", "HIDE · mailbox", "WALK · pk-vent", "PICK UP · boomerangs", "PICK UP · jacket", "PUT ON · beard", "PUT ON · boomerangs", "PUT ON · jacket", "BLEAT · Mops", "BLEAT · Mops", "BLEAT · Mops", "WALK · pk-vent-out", "WALK · pk-box", "PICK UP · box", "WALK · pk-to-scan", "BLEAT · robot", "WALK · pk-go-ship", "WALK · pk-board", "PRESS · beard", "CLIMB · ramp", "PLAY · tape", "ZOOM · in", "OPEN · box", "BITE · cake", "HIDE · crate", "BLEAT · crew"];
 g.check("the player does the new actions in order", JSON.stringify(play.acts) === JSON.stringify(wantActs), play.acts);
 const must = [
   "Stormtop Cloud Resort, floating above Jupiter.",
@@ -608,7 +609,7 @@ const must = [
   "Quick! Someone's coming!",
   "NO FUR. PROCEED.",
   "Fur in the vents... that was me.",
-  "It's a HAT.",
+  "It's made of hair.",
   "Mops, don't worry.",
   "Here's the code to unlock the door.",
   "Left one of the copies in the office.",
@@ -675,7 +676,7 @@ const must = [
   `${FAMILY.FADED} SOUNDS GROSS.`,
   "They open every crate now.",
   "Take it. You need it more.",
-  "The spare jacket. The beard. And the horns.",
+  "The spare jacket. The beard. And the boomerangs.",
   "More bleat. Less roar.",
   "...PROBABLY.",
   "Send in Mops for his Employee of the Month photo.",
@@ -774,7 +775,7 @@ const red = await page.evaluate((a) => {
   return { room: n.room, reds, all };
 }, HALL.alarm);
 g.check("the red FUR alarm shows on the party hall's back wall", red.room === "hall" && red.reds > red.all * 0.25, red);
-g.check("a clean chapter still earns the never-caught bonus", play.tally.some((line) => line.includes("Never caught")), play.tally);
+g.check("a clean chapter still earns the never-caught bonus", play.tally.some((line) => line.includes("Squatch got through this whole chapter without being caught")), play.tally);
 
 // The balloon that stayed in later hall scenes went with the old free play on purpose (party rebuild, half two),
 // and so did the snack bar cut-in: the snack close-up is checked in tests/party-free.mjs.

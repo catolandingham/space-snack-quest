@@ -48,7 +48,7 @@ const WANT = [
   [ESCAPE_LINES, "robot-hq", "THE BOSSES ONLY COUNT FAST."],
   [ESCAPE_LINES, "robot-order", "The bosses got the order form."],
   [ESCAPE_LINES, "button-stubs", "LOOK · papers"],
-  [ESCAPE_LINES, "chip-slip-take", "Mops: take the pink page"],
+  [ESCAPE_LINES, "chip-slip-take", "Mops: take the pink slip"],
   [PICKUP_LINES, "button-push", "PUSH · crate"],
   [PICKUP_LINES, "mops-delicious", "Tastes like a rule."],
 ];
@@ -70,11 +70,11 @@ g.check("the robot's copies line is two bubbles (loading-bay.js)", inOrder("load
 g.check("the bedtime snack line is two bubbles (bedtime-story.js)", inOrder("bedtime-story.js", ["mops-moon-pie", "mops-moon-pie-2"]));
 g.check("the morning PA is three bubbles (home-morning.js)", inOrder("home-morning.js", ["pa-morning", "pa-morning-2", "pa-morning-3"]));
 
-// ---------- the LOCKUP card: who and where on one line, "Security caught him." on the next ----------
+// ---------- the LOCKUP card (Brian 2026-11-29, "good, but let's reduce down number of words in jail scene", his pick A): "LOCKUP", one line "{who} saw him." ----------
 {
   const { page, errors } = await g.open("?beat=party:P8c", { width: 375, height: 812, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
   await sleep(1200);
-  const cause = "A robot saw Squatch in the delivery room. Security caught him.";
+  const cause = "A robot saw him.";
   const got = await page.evaluate(async (cause) => {
     window.requestAnimationFrame = () => 0;
     window.SSQ.engine().catchSquatch(cause);
@@ -90,10 +90,9 @@ g.check("the morning PA is three bubbles (home-morning.js)", inOrder("home-morni
     CanvasRenderingContext2D.prototype.fillText = fill;
     return { card: ss.op.cur && ss.op.cur.k, seen };
   }, cause);
-  const a = got.seen.find((q) => q.t === "A robot saw Squatch in the delivery room."),
-    b = got.seen.find((q) => q.t === "Security caught him.");
-  g.check("the LOCKUP card shows the cause on two lines: who and where, then \"Security caught him.\" below it", got.card === "card" && !!a && !!b && b.y > a.y, { card: got.card, a, b, texts: got.seen.map((q) => q.t).slice(0, 12) });
-  g.check("only \"Security caught him.\" goes on its own line (other causes, \"Fur went into the vent. Alarm.\", stay as they were)", /split\(\/ \(\?=Security caught him\\\.\$\)\/\)/.test(readFileSync(join(root, "src", "game", "60-frame-draw.js"), "utf8")));
+  const texts = got.seen.map((q) => q.t);
+  g.check("the LOCKUP card shows \"LOCKUP\" and one line, \"A robot saw him.\": no \"Security caught him.\", no \"Holding pen\" subtitle, no \"This part starts over.\"", got.card === "card" && texts.includes("LOCKUP") && texts.includes(cause) && !texts.some((t) => /Security caught him|Holding pen|starts over/.test(t)), { card: got.card, texts: texts.slice(0, 14) });
+  g.check("the card code no longer carries the where, the restart line or the Holding pen subtitle", !/Holding pen|LOCKUP_RESTART|cd\.restart/.test(readFileSync(join(root, "src", "game", "60-frame-draw.js"), "utf8") + readFileSync(join(root, "src", "game", "25-capture.js"), "utf8")));
   g.check("no page errors (the card)", errors.length === 0, errors);
   await page.close();
 }

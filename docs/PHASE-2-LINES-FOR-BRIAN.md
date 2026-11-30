@@ -1,3 +1,17 @@
+<!-- section-index -->
+**Section index.** Read this index, then only the section you need. Do not read this file whole.
+
+| Lines | Heading |
+| --- | --- |
+| 15–24 | # Phase 2 lines for Brian |
+| 25–43 | ## T17. The glowing ring sits exactly where the action works |
+| 44–45 | ## T18. Every prompt in Chapters 1, 3 and 4 says where and what |
+| 46–117 | ### Goal chips |
+| 118–197 | ### Captions: "VERB · thing" |
+| 198–205 | ### Sound (added after Brian's phone playtest, 2026-11-07) |
+| 206–213 | ## Not finished |
+| 214–226 | ## Also changed |
+<!-- /section-index -->
 # Phase 2 lines for Brian
 
 > **The snack is now Stars Cakes** (Brian, 2026-11-26, question 86). Dated entries below keep the old name as it was said then.
@@ -117,14 +131,10 @@ Every action in Chapters 1, 3 and 4 now has a thing, like Chapter 2. The big tou
 | 18.70 | Chapter 1, O8: the gift on the floor | GRAB · gift | GRAB · present |
 | 18.71 | Chapter 1, O9: the Guardian Box | OPEN · Guardian Box | OPEN · box |
 | 18.72 | Chapter 1, S1: Mops' lunch on the shelf | GRAB · lunch | GRAB · lunchbox |
-| 18.73 | Chapter 1, S1: the blue tin | OPEN · tin | OPEN · box |
-| 18.74 | Chapter 1, S1: the mop bucket | PULL · bucket | PULL · mop bucket |
 | 18.75 | Chapter 1, S1: the DELIVERY notice on the wall | LOOK · notice | LOOK · delivery list |
 | 18.76 | Chapter 1, S1L, S6, S7: while hidden | LEAVE · hiding spot | LEAVE · plant |
 | 18.77 | Chapter 1, S1L, S5, S6, S11: a plant | HIDE · plant | HIDE · behind plant |
 | 18.78 | Chapter 1, S1L: the box on the deck; S9: the box | HIDE · box | HIDE · in box |
-| 18.79 | Chapter 1, S2: photo 23 on the gallery wall | FIX · photo | FIX · crooked photo |
-| 18.80 | Chapter 1, S2: the badge on the gallery wall | FLIP · badge | FLIP · frame |
 | 18.81 | Chapter 1, S2: Mops | GIVE · lunch | GIVE · Mops his lunch |
 | 18.82 | Chapter 1, S2 and S6: the gallery wall | LOOK · photos | LOOK · wall |
 | 18.83 | Chapter 1, S4: the Stars Cakes crate | HIDE · crate | HIDE · in crate |
@@ -132,10 +142,6 @@ Every action in Chapters 1, 3 and 4 now has a thing, like Chapter 2. The big tou
 | 18.85 | Chapter 1, S4: inside the crate | GRAB · Stars Cake | GRAB · pie |
 | 18.86 | Chapter 1, S5: the brochure in the bin | GRAB · brochure | GRAB · paper |
 | 18.87 | Chapter 1, S5: the brochure on the table | LOOK · brochure | LOOK · paper |
-| 18.88 | Chapter 1, S6: the plaque | PULL · plaque | PULL · frame |
-| 18.89 | Chapter 1, S6: the poster | UNROLL · poster | UNROLL · paper |
-| 18.90 | Chapter 1, S6 and S7: the plaque, found | LOOK · plaque | LOOK · hairball |
-| 18.91 | Chapter 1, S6 and S7: the poster, found | LOOK · poster | LOOK · WANTED poster |
 | 18.92 | Chapter 1, S6 and S7: the trash can | PEEK · trash can | PEEK · trash |
 | 18.93 | Chapter 1, S6 and S7: the vent | PEEK · vent | PEEK · grate |
 | 18.94 | Chapter 1, S7: the MANAGER computer | USE · computer | USE · MANAGER computer |

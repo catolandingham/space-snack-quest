@@ -35,7 +35,7 @@ Before sending Brian any picture, check everything visible in it against the app
 
 ## Conventions
 - Capture: one rule everywhere. Seen, alarm, security comes, time to hide, "They lost you" if hidden;
-  caught shows the lockup card naming who saw him and where, then the section restarts.
+  caught shows the lockup card ("LOCKUP", "{who} saw him.", the picture), then the section restarts.
   Do not add a new capture path. (Star rules: see docs/STORY-DECISIONS.md D1.)
 - Prompts: every action reads "VERB · thing" (for example "HIDE · crate", "BUY · soup 30"), and the thing
   is visible where the prompt sits. The chip names who acts: "Mops: walk to the diner door."
@@ -49,6 +49,7 @@ Before sending Brian any picture, check everything visible in it against the app
   other (the sound button included, a 44 px target beside ↺, no longer under the picture), stay in their zone, use text of 14 px or more, hide under cards and
   flashbacks, that ↺ and the faces are 44 px targets, and that no face shows where no switch is possible.
   It does not check text drawn in the canvas.
+- Menu and result screens (the title, the Continue screen, the end-of-chapter scoreboard) hide the joystick and the big ACTION/NEXT button (Brian, 2026-11-29; the one exception to 2026-11-23 "always show controls"). A screen calls `menuScreen(name, on)` from `src/modules/menu-screen.js`; do not hide them any other way.
 - Easter eggs (optional taps, `src/modules/egg-*.js`) have no yellow anywhere and no finger margin round their thing: a pale-yellow stroke on the crate's POOP scratch read as a yellow arrow on every home goal (tests/every-goal-has-target.mjs), and a 12 px margin round the bucket stole the morning's walk up to Mops (tests/morning-order.mjs), 2026-11-28.
 - A new key idea is taught once with a zoom-in card (spotlight on the thing, one line): teach(id, at).
 

@@ -53,7 +53,9 @@ const furniture = FURN.home;
 const walks = [
   ["home morning: Squatch gets up (from beside the crate round its foot to the rocket)", HOME_MORNING_WALKS.getUp, { ...furniture, "lunch bag": BAG, rocket: ROCKET }],
   ["home morning: Squatch to the wardrobe (round the crate's foot and up its right side)", HOME_MORNING_WALKS.toCloset, { ...furniture, "lunch bag": BAG }],
-  ["home morning: Mops out of the door (behind the bucket and the bag)", HOME_MORNING_WALKS.mopsOut, { ...furniture, "lunch bag": BAG }],
+  ["home morning: Mops from his bed to the bucket's left, to butt it out of the door (bucket-butt.js)", HOME_MORNING_WALKS.mopsToBucket, { ...furniture, "lunch bag": BAG }],
+  // (after the butt the bucket is out of the room: the walk out of the door passes where it stood)
+  ["home morning: Mops out of the door after his bucket (it is gone from the room)", HOME_MORNING_WALKS.mopsAfter, { ...Object.fromEntries(Object.entries(furniture).filter(([k]) => !/bucket/i.test(k))), "lunch bag": BAG }],
   ["bedtime: Squatch from the TV to the crate's right end", BEDTIME_WALKS.squatch, furniture],
   ["bedtime: Mops from the TV to beside the bed", BEDTIME_WALKS.mops, furniture],
   ["bedtime: Mops steps in to tuck him in and back", BEDTIME_WALKS.tuck, furniture],
@@ -64,7 +66,7 @@ for (const [name, walk, things] of walks) {
   n += samples(walk).length;
   check(`${name}: no step touches ${Object.keys(things).join(", ")}`, b.length === 0, b);
 }
-check(`every scripted walk at home is checked (${walks.length} walks, ${n} points)`, Object.keys(HOME_MORNING_WALKS).length === 3 && Object.keys(BEDTIME_WALKS).length === 3 && n > 500);
+check(`every scripted walk at home is checked (${walks.length} walks, ${n} points)`, Object.keys(HOME_MORNING_WALKS).length === 5 && Object.keys(BEDTIME_WALKS).length === 3 && n > 500);
 
 // The walks start where the beat has them standing.
 const tv = readFileSync(join(root, "src", "game", "14-ch1-day1.js"), "utf8").match(/n\.sq\.x = (\d+)\), \(n\.sq\.y = (\d+)\)/);

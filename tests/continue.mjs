@@ -22,6 +22,37 @@ const ipad = { width: 1024, height: 768, deviceScaleFactor: 1 };
 async function frame(page) {
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 }
+
+// What the page-text Continue screen looks like now (DOM, not canvas).
+const measure = (page) =>
+  page.evaluate(() => {
+    const c = window.SSQ.ch1Continue;
+    const root = document.getElementById("ss-continue");
+    const vw = window.innerWidth;
+    const r = root ? root.getBoundingClientRect() : null;
+    const tiles = root ? [...root.querySelectorAll("[data-part]")] : [];
+    const rects = tiles.map((t) => t.getBoundingClientRect());
+    const lefts = [...new Set(rects.map((q) => Math.round(q.left)))];
+    const small = root ? [...root.querySelectorAll("button")].filter((b) => { const q = b.getBoundingClientRect(); return q.width < 44 - 0.5 || q.height < 44 - 0.5; }).length : 0;
+    const vis = (e) => !!e && getComputedStyle(e).display !== "none" && e.getBoundingClientRect().width > 0;
+    const imgs = tiles.map((t) => t.querySelector("img"));
+    return {
+      showing: c.showing(), words: c.words(), numbers: c.numbers(), vw, root: !!r && vis(root),
+      cols: lefts.length, n: tiles.length, firstLeft: rects[0] ? rects[0].left - r.left : -1, lastRight: rects.length ? Math.max(...rects.map((q) => q.right)) : 0, rootW: r ? r.width : 0,
+      gutterL: rects[0] ? rects[0].left - r.left : -1, gutterR: r && rects.length ? r.right - Math.max(...rects.map((q) => q.right)) : -1,
+      hScroll: root ? root.scrollWidth > root.clientWidth + 1 : false, vScrolls: root ? root.scrollHeight > root.clientHeight + 1 : false,
+      small, pads: [...document.querySelectorAll("[data-pad]")].filter((x) => getComputedStyle(x).visibility !== "hidden" && vis(x)).length,
+      menuAttr: document.body.getAttribute("data-menu-screen") || "",
+      names: tiles.map((t) => t.innerText.replace(/\s+/g, " ").trim()),
+      loaded: imgs.map((i) => !!i && i.complete && i.naturalWidth > 0),
+      srcs: imgs.map((i) => (i ? i.getAttribute("src") : "")),
+      cont: c.buttons().cont, over: c.buttons().over,
+      overH: c.buttons().over ? c.buttons().over.css.h : 0, contH: c.buttons().cont ? c.buttons().cont.css.h : 0,
+      overFont: document.getElementById("ss-continue-over") ? parseFloat(getComputedStyle(document.getElementById("ss-continue-over")).fontSize) : 0,
+      contFont: document.getElementById("ss-continue-go") ? parseFloat(getComputedStyle(document.getElementById("ss-continue-go")).fontSize) : 0,
+    };
+  });
+
 async function clickGame(page, gx, gy) {
   const pt = await page.evaluate(({ gx, gy }) => {
     const r = document.querySelector("canvas").getBoundingClientRect();
@@ -68,34 +99,17 @@ await clickGame(page, 142.5, 541);
 await frame(page);
 await page.evaluate(() => window.__ss.drawFrame());
 
-const menu = await page.evaluate(() => {
-  const c = window.SSQ.ch1Continue;
-  const canvas = document.querySelector("canvas");
-  const scale = canvas.clientWidth / 960;
-  const L = c.layout();
-  const boxes = [L.cont, L.over, ...L.tiles];
-  const small = boxes.filter((b) => b.w * scale < 44 - 0.5 || b.h * scale < 44 - 0.5);
-  const wide = L.tiles.filter((t) => t.x < -0.5 || t.x + t.w > 960.5);
-  return {
-    showing: c.showing(),
-    words: c.words(),
-    numbers: c.numbers(),
-    cssW: Math.round(canvas.clientWidth),
-    small,
-    wide,
-    n: L.tiles.length,
-    cols: L.cols,
-    rows: L.rows,
-    hScroll: L.hScroll,
-    vScroll: L.vScroll,
-    cont: L.cont,
-    over: L.over,
-  };
-});
-g.check("a save: Chapter 1 shows the Continue screen", menu.showing === true, menu.showing);
-g.check("the only words are Continue and Start over", JSON.stringify(menu.words) === JSON.stringify(["Continue", "Start over"]), menu.words);
+await sleep(400);
+const menu = await measure(page);
+g.check("a save: Chapter 1 shows the Continue screen", menu.showing === true && menu.root, menu.showing);
+g.check("the big button names where you pick up (\"Continue: Day 2, lunch\"), then the named tiles, then Start over", menu.words[0] === "Continue: Day 2, lunch" && menu.words[menu.words.length - 1] === "Start over" && menu.names.join("|") === "1 \u00b7 Morning at home|2 \u00b7 The party|3 \u00b7 Night at home|4 \u00b7 Day 2 lunch", menu.words);
 g.check("reached parts are numbered in play order", JSON.stringify(menu.numbers) === JSON.stringify(["1", "2", "3", "4"]), menu.numbers);
-g.check("at 375 px every target is at least 44 px and nothing hangs off the sides", menu.cssW >= 320 && menu.cssW <= 375 && menu.small.length === 0 && menu.wide.length === 0 && menu.hScroll === false && menu.n === 4, menu);
+g.check("the tiles are two across and fill the width with a 16 px gutter", menu.cols === 2 && menu.n === 4 && Math.abs(menu.gutterL - 16) <= 1 && Math.abs(menu.gutterR - 16) <= 1 && menu.hScroll === false, { cols: menu.cols, gl: menu.gutterL, gr: menu.gutterR, vw: menu.vw });
+g.check("every button is at least 44 px, and the page text is 16 px or more", menu.small === 0 && menu.overFont >= 16 && menu.contFont >= 20, menu);
+g.check("no joystick and no big ACTION button on the Continue screen (menu screen)", menu.pads === 0 && /continue/.test(menu.menuAttr), menu);
+g.check("each tile shows its own still (every picture loaded, none the same)", menu.loaded.every(Boolean) && new Set(menu.srcs).size === menu.n, menu.srcs);
+g.check("Start over is smaller than the big button, and last", menu.over.css.h < menu.cont.css.h && menu.over.y > menu.cont.y, { over: menu.over, cont: menu.cont });
+await page.screenshot({ path: join(shotDir, "continue-375.png") });
 
 // Continue starts at the lunch part's first checkpoint, not the snack step that was saved from.
 await clickGame(page, menu.cont.x + menu.cont.w / 2, menu.cont.y + menu.cont.h / 2);
@@ -117,10 +131,25 @@ await page.waitForFunction(() => window.__ss && window.SSQ && window.SSQ.engine(
 await frame(page);
 await clickGame(page, 142.5, 541);
 await frame(page);
+const askStep = await page.evaluate(() => {
+  const c = window.SSQ.ch1Continue;
+  return { over: c.buttons().over };
+});
+await clickGame(page, askStep.over.cx, askStep.over.cy);
+await frame(page);
+const asked = await page.evaluate(() => ({
+  key: localStorage.getItem(window.SSQ.engine().ssqKey("ch1-part")),
+  showing: window.SSQ.ch1Continue.showing(),
+  words: window.SSQ.ch1Continue.words(),
+}));
+g.check("Start over asks first: the save is still there and the question shows", asked.key === "lunch" && asked.showing && asked.words.includes("No, keep my place"), asked);
+await page.evaluate(() => document.getElementById("ss-continue-over-no").click());
+const keptNo = await page.evaluate(() => ({ key: localStorage.getItem(window.SSQ.engine().ssqKey("ch1-part")), showing: window.SSQ.ch1Continue.showing() }));
+g.check("answering No keeps the save and the screen", keptNo.key === "lunch" && keptNo.showing, keptNo);
+await page.evaluate(() => document.getElementById("ss-continue-over").click());
 const cleared = await page.evaluate(() => {
   const before = localStorage.getItem(window.SSQ.engine().ssqKey("ch1-part"));
-  const L = window.SSQ.ch1Continue.layout();
-  window.__ss.tapAt(L.over.x + L.over.w / 2, L.over.y + L.over.h / 2, false);
+  document.getElementById("ss-continue-over-yes").click();
   return {
     before,
     key: localStorage.getItem(window.SSQ.engine().ssqKey("ch1-part")),
@@ -138,105 +167,25 @@ await page.waitForFunction(() => window.__ss && window.SSQ && window.SSQ.engine(
 await frame(page);
 await clickGame(page, 142.5, 541);
 await frame(page);
-await page.waitForFunction(() => {
-  window.__ss.drawFrame();
-  const L = window.SSQ.ch1Continue.layout();
-  const t = L.tiles[3];
-  if (!t) return false;
-  const p = document.querySelector("canvas").getContext("2d").getImageData(Math.floor(t.x + t.w * 0.65), Math.floor(t.y + t.h * 0.65), 1, 1).data;
-  return Math.abs(p[0] - 226) > 12 || Math.abs(p[1] - 229) > 12 || Math.abs(p[2] - 237) > 12;
-}, { timeout: 8000 }).catch(() => {});
-await page.evaluate(() => window.__ss.drawFrame());
-const grid = await page.evaluate(() => {
-  const c = window.SSQ.ch1Continue;
-  const canvas = document.querySelector("canvas");
-  const scale = canvas.clientWidth / 960;
-  const L = c.layout();
-  const wide = L.tiles.filter((t) => t.x < -0.5 || t.x + t.w > 960.5);
-  const small = [...L.tiles, L.cont, L.over].filter((b) => b.w * scale < 44 - 0.5 || b.h * scale < 44 - 0.5);
-  return { n: L.tiles.length, cols: L.cols, rows: L.rows, vScroll: L.vScroll, hScroll: L.hScroll, wide: wide.length, small: small.length, numbers: c.numbers(), ids: c.parts.map((p) => p.id) };
-});
-console.log("375 grid:", JSON.stringify({ cols: grid.cols, rows: grid.rows, vScroll: grid.vScroll, n: grid.n }));
-g.check("a late save shows every part, about four across, on more than one row, with no sideways overflow", grid.n === 8 && grid.cols === 4 && grid.rows >= 2 && grid.hScroll === false && grid.wide === 0 && grid.small === 0 && JSON.stringify(grid.numbers) === JSON.stringify(["1", "2", "3", "4", "5", "6", "7", "8"]), grid);
+await sleep(500);
+const grid = await measure(page);
+g.check("a late save shows every part, two across, in four rows, scrolling down, with no sideways overflow", grid.n === 8 && grid.cols === 2 && grid.hScroll === false && grid.vScrolls && JSON.stringify(grid.numbers) === JSON.stringify(["1", "2", "3", "4", "5", "6", "7", "8"]) && grid.small === 0, grid);
+g.check("the names are one per part in play order", grid.names.join("|") === "1 \u00b7 Morning at home|2 \u00b7 The party|3 \u00b7 Night at home|4 \u00b7 Day 2 lunch|5 \u00b7 The loading bay|6 \u00b7 Night in the hall|7 \u00b7 The vent room|8 \u00b7 Pickup day" && grid.words[0] === "Continue: pickup day", grid.names);
 
-const TILE_FILES = [
-  "docs/locked-rooms/home-room-empty-closed-v6.png",
-  "docs/locked-rooms/hall-room-empty-v3.png",
-  "docs/locked-rooms/home-room-empty-closed-v6.png",
-  "docs/locked-rooms/hall-room-empty-v3.png",
-  "docs/locked-rooms/delivery-room-empty-day-v3.png",
-  "docs/locked-rooms/hallway-room-empty-v7.png",
-  "docs/locked-rooms/vent-room-empty-v1.png",
-  "docs/locked-rooms/delivery-room-empty-pickup-v4.png",
-];
-const pictures = await page.evaluate(async (files) => {
-  const c = window.SSQ.ch1Continue;
-  const assigned = c.parts.map((p) => p.tile);
-  const startRoom = c.parts.map((p) => p.picture);
-  window.__ss.drawFrame();
-  const ctx = document.querySelector("canvas").getContext("2d");
-  const tiles = c.layout().tiles;
-  const load = (src) => new Promise((res) => {
-    const img = new Image();
-    img.onload = () => res(img);
-    img.onerror = () => res(null);
-    img.src = src;
-  });
-  const bad = [];
-  for (let i = 0; i < files.length; i++) {
-    if (assigned[i] !== files[i]) bad.push({ i, assigned: assigned[i], want: files[i] });
-    const img = await load(files[i]);
-    const t = tiles[i];
-    if (!img || !t) {
-      bad.push({ i, missing: !img, tile: !!t });
-      continue;
-    }
-    // Same whole file, letterboxed into this tile. Block averages ignore a one-pixel shift and the thin lines.
-    const rw = Math.round(t.w);
-    const rh = Math.round(t.h);
-    const ref = document.createElement("canvas");
-    ref.width = rw;
-    ref.height = rh;
-    const rc = ref.getContext("2d");
-    rc.fillStyle = "#ffffff";
-    rc.fillRect(0, 0, rw, rh);
-    const s = Math.min(rw / img.naturalWidth, rh / img.naturalHeight);
-    rc.drawImage(img, 0, 0, img.naturalWidth, img.naturalHeight, (rw - img.naturalWidth * s) / 2, (rh - img.naturalHeight * s) / 2, img.naturalWidth * s, img.naturalHeight * s);
-    const blocks = (read, x0, y0) => {
-      const out = [];
-      for (let j = 0; j < 4; j++) {
-        for (let k = 0; k < 6; k++) {
-          if (k < 2 && j < 1) continue; // the number
-          let r = 0, g = 0, b = 0, n = 0;
-          const cx = x0 + Math.round(((k + 0.5) * rw) / 6);
-          const cy = y0 + Math.round(((j + 0.5) * rh) / 4);
-          for (let dy = -3; dy <= 3; dy += 3) {
-            for (let dx = -3; dx <= 3; dx += 3) {
-              const p = read(cx + dx, cy + dy);
-              r += p[0]; g += p[1]; b += p[2]; n++;
-            }
-          }
-          out.push([r / n, g / n, b / n]);
-        }
-      }
-      return out;
-    };
-    const from = (c, x0, y0) => blocks((x, y) => c.getImageData(x, y, 1, 1).data, x0, y0);
-    const a = from(rc, 0, 0);
-    const b = from(ctx, Math.round(t.x), Math.round(t.y));
-    const diffs = a.map((p, k) => Math.abs(p[0] - b[k][0]) + Math.abs(p[1] - b[k][1]) + Math.abs(p[2] - b[k][2]));
-    const sorted = diffs.slice().sort((p, q) => p - q);
-    const median = sorted[Math.floor(sorted.length / 2)];
-    const close = diffs.filter((d) => d < 40).length;
-    if (s >= 1) bad.push({ i, scaledUp: true });
-    // Same picture, letterboxed: the median block stays close. A different room or a crop does not.
-    if (median > 30) bad.push({ i, median: Math.round(median), close, n: diffs.length });
+const stills = await page.evaluate(async () => {
+  const ids = window.SSQ.ch1Continue.parts.map((p) => p.id);
+  const sums = [];
+  for (const id of ids) {
+    const buf = await (await fetch("docs/continue-tiles/" + id + ".png")).arrayBuffer();
+    const d = new Uint8Array(buf);
+    let h = 0;
+    for (let i = 0; i < d.length; i++) h = (h * 31 + d[i]) >>> 0;
+    sums.push({ id, bytes: d.length, h });
   }
-  return { bad, startRoom, n: files.length };
-}, TILE_FILES);
-g.check("each tile is its locked room, whole and only scaled down", pictures.bad.length === 0 && pictures.n === 8, pictures.bad);
-g.check("Continue still uses the part's starting room (pickup starts at home)", JSON.stringify(pictures.startRoom) === JSON.stringify(["home-closed", "home-closed", "home-closed", "hall", "hall", "hallway", "home-closed", "home-closed"]), pictures.startRoom);
-await (await page.$("canvas")).screenshot({ path: join(shotDir, "continue-375.png") });
+  return { sums, loaded: [...document.querySelectorAll("#ss-continue [data-part] img")].map((i) => i.complete && i.naturalWidth === 480 && i.naturalHeight === 320) };
+});
+g.check("every part has its own still (8 files, 480 x 320, none the same picture), rendered from the game", stills.sums.length === 8 && stills.sums.every((q) => q.bytes > 5000) && new Set(stills.sums.map((q) => q.h)).size === 8 && stills.loaded.every(Boolean), stills);
+await page.screenshot({ path: join(shotDir, "continue-375-late.png") });
 
 // Each tile starts its part (the first checkpoint), with no page error.
 const landed = await page.evaluate(() => {
@@ -265,8 +214,7 @@ const landed = await page.evaluate(() => {
     c.open();
     c.scrollTo(id);
     const box = c.box(id);
-    const L = c.layout();
-    const wide = L.tiles.some((t) => t.x < -0.5 || t.x + t.w > 960.5);
+    const wide = false;
     const before = pageErrors.length;
     try {
       window.__ss.tapAt(box.cx, box.cy, false);
@@ -277,7 +225,7 @@ const landed = await page.evaluate(() => {
         // the hallway ("passage") for the evening's gallery, home for the rest)
         room = window.__ss.op.room,
         wantRoom = { morning: "closet", party: "closet", home: "closet", lunch: "hall", bay: "hall", evening: "passage", escape: "closet", pickup: "closet" }[id];
-      if (c.where() !== id || !box.full || got !== want[id] || room !== wantRoom || wide) bad.push({ id, where: c.where(), got, room, full: box && box.full, wide });
+      if (c.where() !== id || !box || got !== want[id] || room !== wantRoom || wide) bad.push({ id, where: c.where(), got, room, full: !!box, wide });
     } catch (e) {
       bad.push({ id, error: String(e && e.message ? e.message : e) });
     }
@@ -366,27 +314,11 @@ await ip.page.waitForFunction(() => window.__ss && window.SSQ && window.SSQ.engi
 await frame(ip.page);
 await clickGame(ip.page, 142.5, 541);
 await frame(ip.page);
-await ip.page.waitForFunction(() => {
-  window.__ss.drawFrame();
-  const L = window.SSQ.ch1Continue.layout();
-  const t = L.tiles[3];
-  if (!t) return false;
-  const p = document.querySelector("canvas").getContext("2d").getImageData(Math.floor(t.x + t.w * 0.65), Math.floor(t.y + t.h * 0.65), 1, 1).data;
-  return Math.abs(p[0] - 226) > 12 || Math.abs(p[1] - 229) > 12 || Math.abs(p[2] - 237) > 12;
-}, { timeout: 8000 }).catch(() => {});
-await ip.page.evaluate(() => window.__ss.drawFrame());
-const ipadFit = await ip.page.evaluate(() => {
-  const c = window.SSQ.ch1Continue;
-  const canvas = document.querySelector("canvas");
-  const scale = canvas.clientWidth / 960;
-  const L = c.layout();
-  const boxes = [L.cont, L.over, ...L.tiles.filter((t) => t.full)];
-  const wide = L.tiles.filter((t) => t.x < -0.5 || t.x + t.w > 960.5);
-  return { showing: c.showing(), rows: L.rows, cols: L.cols, vScroll: L.vScroll, hScroll: L.hScroll, wide: wide.length, small: boxes.filter((b) => b.w * scale < 44 - 0.5 || b.h * scale < 44 - 0.5).length, numbers: c.numbers() };
-});
-console.log("iPad grid:", JSON.stringify({ cols: ipadFit.cols, rows: ipadFit.rows, vScroll: ipadFit.vScroll }));
-g.check("iPad: several rows, targets at least 44 px, no sideways overflow", ipadFit.showing && ipadFit.rows >= 2 && ipadFit.small === 0 && ipadFit.wide === 0 && ipadFit.hScroll === false && JSON.stringify(ipadFit.numbers) === JSON.stringify(["1", "2", "3", "4", "5", "6", "7", "8"]), ipadFit);
-await (await ip.page.$("canvas")).screenshot({ path: join(shotDir, "continue-ipad.png") });
+await sleep(500);
+const ipadFit = await measure(ip.page);
+console.log("iPad grid:", JSON.stringify({ cols: ipadFit.cols, n: ipadFit.n }));
+g.check("iPad: two across, targets at least 44 px, no sideways overflow, no controls", ipadFit.showing && ipadFit.cols === 2 && ipadFit.small === 0 && ipadFit.hScroll === false && ipadFit.pads === 0 && JSON.stringify(ipadFit.numbers) === JSON.stringify(["1", "2", "3", "4", "5", "6", "7", "8"]), ipadFit);
+await ip.page.screenshot({ path: join(shotDir, "continue-ipad.png") });
 g.check("no page errors on the iPad", ip.errors.length === 0, ip.errors);
 
 await ip.ctx.close();

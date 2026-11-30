@@ -230,7 +230,10 @@ const run = await page.evaluate(
     n.sq.x = P.OFFICE.sq.x;
     n.sq.y = P.OFFICE.sq.y;
     out.duck = { first: press() };
-    Object.assign(out.duck, { said: said(), step: S().step, chip: n.ch1Chip });
+    out.duck.said = said().filter((w) => w !== "[esduck]"); // (the zoom on his thought is not a spoken line)
+    // (a second after the line the picture zooms in on his thought by itself, then the goal comes up: office-robot.js)
+    until(() => S().step === "duck" && n.ctrl, 10);
+    Object.assign(out.duck, { step: S().step, chip: n.ch1Chip });
     n.sq.x = P.OFFICE.hide.at.x;
     n.sq.y = P.OFFICE.hide.at.y;
     ss.drawFrame();
@@ -238,7 +241,7 @@ const run = await page.evaluate(
     out.duck.press = press();
     out.duck.hidden = n.sqPose;
     out.duck.inRoom = false;
-    for (let i = 0; i < 160 && !(S().step === "computer" && n.ctrl); i++) (tick(), ss.drawFrame(), d().drew.officeRobot && d().drew.officeRobot.cone && (out.duck.inRoom = true));
+    for (let i = 0; i < 260 && !(S().step === "computer" && n.ctrl); i++) (tick(), ss.drawFrame(), d().drew.officeRobot && d().drew.officeRobot.cone && (out.duck.inRoom = true));
     out.duck.after = { step: S().step, pose: n.sqPose };
     n.sq.x = P.OFFICE.sq.x;
     n.sq.y = P.OFFICE.sq.y;
@@ -347,8 +350,8 @@ g.check("50: a wrong key buzzes, Mops whispers \"Shh! Try again.\", the screen c
 g.check("50: the keyboard's digits work, and 169556 opens the door (OPEN on the keypad)", run.pad.keyboard && run.pad.typed === "169556" && run.pad.open === W["pad-open"], run.pad);
 g.check("51: the office, the goal; the fun things are there to find", run.office.room === "office" && run.office.chip === W["chip-computer"] && JSON.stringify(run.office.fun) === JSON.stringify(["es-screens", "es-poster", "es-chair", "es-mug", "es-drawer", "es-frame", "es-nameplate", "es-hang"]), run.office);
 g.check("51 (round 7, r5 15:01, q: 124): LOOK · screens (\"That's the loading bay. On TV!\" / \"Cameras. He never watches them.\"); LOOK · poster (a gulp, no words)", JSON.stringify(run.fun.screens) === JSON.stringify([W["button-screens"], W["sq-tv"], W["mops-cameras"]]) && JSON.stringify(run.fun.poster) === JSON.stringify([W["button-poster"]]), { screens: run.fun.screens, poster: run.fun.poster });
-g.check("51: SPIN · chair; LOOK · mug (GALAXY'S OKAYEST MANAGER); LOOK · cabinet (\"No fizz.\", \"One snack. That's the rule.\"); LOOK · frame (NEXT MONTH: MOPS, a secret: +50)", JSON.stringify(run.fun.chair) === JSON.stringify([W["button-chair"]]) && JSON.stringify(run.fun.mug) === JSON.stringify([W["button-mug"], "[esmug]"]) && JSON.stringify(run.fun.drawer) === JSON.stringify([W["button-drawer"], "[esdrawer]", W["sq-no-fizz"], W["sq-one-snack"]]) && JSON.stringify(run.fun.frame) === JSON.stringify([W["button-frame"], "[esframe]"]) && run.fun.secret === 50, run.fun);
-g.check("51 (round 7, r6 0:37, q: 133; round 9, fix 55): the first time he goes to use the computer a robot comes to the door (no cone yet): \"Robot! Duck!\"; HIDE · desk (office v3: he rolls into the knee-hole); it comes in (its cone on), dusts and goes; he comes out", !!run.duck.atDoor && run.duck.atDoor.cone === false && run.duck.inRoom && run.duck.first === W["button-computer"] && JSON.stringify(run.duck.said) === JSON.stringify([W["mops-duck"]]) && run.duck.chip === W["chip-hide-desk"] && run.duck.press === W["button-hide-desk"] && run.duck.hidden === "ball" && run.duck.after.step === "computer" && run.duck.after.pose === "stand", run.duck);
+g.check("51: SPIN · chair; LOOK · mug (ASSISTANT TO THE GENERAL MANAGER OF THE GALAXY); LOOK · cabinet (\"No fizz.\", \"One snack. That's the rule.\"); LOOK · frame (NEXT MONTH: MOPS, a secret: +25)", JSON.stringify(run.fun.chair) === JSON.stringify([W["button-chair"]]) && JSON.stringify(run.fun.mug) === JSON.stringify([W["button-mug"], "[esmug]"]) && JSON.stringify(run.fun.drawer) === JSON.stringify([W["button-drawer"], "[esdrawer]", W["sq-no-fizz"], W["sq-one-snack"]]) && JSON.stringify(run.fun.frame) === JSON.stringify([W["button-frame"], "[esframe]"]) && run.fun.secret === 25, run.fun);
+g.check("51 (round 7, r6 0:37, q: 133; round 9, fix 55): the first time he goes to use the computer a robot comes to the door (no cone yet): \"Robot! Duck!\"; HIDE · desk (office v3: he rolls into the knee-hole); it comes in (its cone on), goes out again; he comes out", !!run.duck.atDoor && run.duck.atDoor.cone === false && run.duck.inRoom && run.duck.first === W["button-computer"] && JSON.stringify(run.duck.said) === JSON.stringify([W["mops-duck"]]) && run.duck.chip === W["chip-hide-desk"] && run.duck.press === W["button-hide-desk"] && run.duck.hidden === "ball" && run.duck.after.step === "computer" && run.duck.after.pose === "stand", run.duck);
 g.check("51 (round 7, r5 15:23, r6 0:41, q: 124): USE · computer: \"You do it. I'll watch the door.\"; the Universal Postal Service page: SCHEDULE A PICKUP, then How big? (BIG), then What's inside?", run.office.press === W["button-computer"] && run.site.open && run.site.before !== "site" && JSON.stringify(run.site.door) === JSON.stringify([W["mops-door"]]) && JSON.stringify(run.site.pages) === "[0,1,2,3]" && run.site.notYet && run.site.size === "size-big", run.site);
 g.check("51 (q: 124): ONE SASQUATCH: Mops, \"Not that one!\", nothing booked; GOAT STUFF, then (q: 135) Where to? MARS books it", JSON.stringify(run.site.order) === JSON.stringify([W["mops-not-that"]]) && run.site.orderNothing && run.site.booked, run.site);
 g.check("51 (Chapter 2 q: 135): the label reads FOR PICKUP. TO: MARS. (booked through to Mars); Day 2's crate tag stays FOR PICKUP.", W["label"] === "FOR PICKUP. TO: MARS." && BAY_W["crate-empty"] === "FOR PICKUP.", { label: W["label"], day2: BAY_W["crate-empty"] });

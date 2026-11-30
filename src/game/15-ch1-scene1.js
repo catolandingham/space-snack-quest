@@ -3,6 +3,7 @@
     function ch1ResetState() {
       ch2.qCheck = null;
       window.SSQ && window.SSQ.ballTaughtReset(n);
+      window.SSQ && window.SSQ.chapterScoreStart && window.SSQ.chapterScoreStart(n);
       ((n.room = "closet"),
         (n.wardrobe = "closed"),
         (n.ch1D = !1),
@@ -108,6 +109,8 @@
           (c && n.q.unshift(c), n.q.unshift(...items), (n.cur = null));
         },
         get: (k) => n[k],
+        caught: () => aV.caught + x.caught,
+        press: () => (actionPress(), actionRelease()),
         set: (k, val) => {
           n[k] = val;
         },

@@ -109,8 +109,8 @@ const snAlarm = await page.evaluate((SW) => {
       hold();
       ss.tick(0.05);
       const c = n.cur;
-      c && c.k === "bub" && /saw Squatch/.test(c.b && c.b.text || "") && (card = c.b.text);
-      c && c.k === "card" && /saw Squatch/.test(JSON.stringify(c).slice(0, 4000)) && (card = (JSON.stringify(c).match(/[A-Z][a-z ]*saw Squatch[^"]*/) || [""])[0]);
+      c && c.k === "bub" && /saw him/.test(c.b && c.b.text || "") && (card = c.b.text);
+      c && c.k === "card" && /saw him/.test(JSON.stringify(c).slice(0, 4000)) && (card = (JSON.stringify(c).match(/[A-Z][a-z ]*saw him[^"]*/) || [""])[0]);
       c && c.k === "bub" && ((n.bt = 1), ss.opTap());
     }
     return { by: al.w && al.w.id, who: al.who || "", card };
@@ -476,6 +476,6 @@ g.check("snacker: he is drawn", !!snFar.snacker, snFar.snacker);
 g.check("snacker: near him while the cone sweeps, it is drawn", snFar.drawnNear, snFar);
 g.check("snacker: held in his cone, the alarm starts, him its witness", !!snAlarm && snAlarm.by === SNACKER.id, snAlarm);
 g.check("snacker: he is Lou, the alien janitor (Brian 2026-11-29, H)", SNACKER.who === "lou" && !("guest" in SNACKER));
-g.check("snacker: caught by him, the lockup card says a worker saw Squatch", !!snAlarm && /^A worker saw Squatch/.test(snAlarm.card || ""), snAlarm);
+g.check("snacker: caught by him, the lockup card says a worker saw him", !!snAlarm && /^A worker saw him/.test(snAlarm.card || ""), snAlarm);
 g.check("no page errors", errors.length === 0, errors.slice(0, 3));
 await g.finish("night-obstacles");

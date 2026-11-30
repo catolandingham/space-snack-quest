@@ -15,7 +15,7 @@
       vent: { cause: "The vent alarm saw Squatch on the deck. Security caught him.", joke: () => kh() },
       s6: { cause: "A tourist saw Squatch in the hall. Security caught him.", joke: () => kh() },
       hallbot: { cause: "A bot saw Squatch in the hall. Security caught him.", joke: () => kh() },
-      delivery: { cause: "A robot saw Squatch in the delivery room. Security caught him.", joke: () => kh() },
+      delivery: { cause: "A robot saw him.", joke: () => kh() },
       hallvent: { cause: "The vent alarm saw Squatch in the hall. Security caught him.", joke: () => kh() },
       lure9: { cause: "The bot saw Squatch in the box. Security caught him.", joke: () => kh() },
       lure11: { cause: "The bot saw Squatch behind the plant. Security caught him.", joke: () => kh() },
@@ -73,7 +73,6 @@
       },
     };
     // The LOCKUP card's last line, on the card in every chapter.
-    const LOCKUP_RESTART = "Holding pen. This part starts over.";
     function lockupCause(by) {
       return (CAPTURES[by] && CAPTURES[by].cause) || "Security caught Squatch.";
     }
@@ -112,7 +111,7 @@
         D.caught(),
         Dt("caught", "", by, "caught"),
         J([
-          ...((window.SSQ && window.SSQ.catchMoment && window.SSQ.catchMoment()) || []), { k: "card", id: "jail", text: "LOCKUP", by, cause: lockupCause(by), restart: LOCKUP_RESTART },
+          ...((window.SSQ && window.SSQ.catchMoment && window.SSQ.catchMoment()) || []), { k: "card", id: "jail", text: "LOCKUP", by, cause: lockupCause(by) },
           ...(c ? c.joke() : []),
           N(restartSection),
         ]));
@@ -163,10 +162,6 @@
     }
     // What each +100 sneaky find was for (it used to say only "+100 SNEAKY!"). Amounts and rules unchanged.
     const SNEAKY_LABELS = {
-      "sneak-s1": "Unseen on the deck! +100",
-      "sneak-s6": "Unseen in the hall! +100",
-      "sneak-s9": "Unseen by the bot! +100",
-      "sneak-s11": "Unseen by the bot! +100",
       "sneak-g1": "Hidden by the pump! +100",
       "sneak-g3": "Hidden in time! +100",
       "sneak-g4": "Soup delivered unseen! +100",

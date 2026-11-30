@@ -10,6 +10,10 @@
  * load, the game must still run as it did.
  */
 import { createCh1Continue } from "./continue.js";
+import { eggWobble } from "./egg-run.js";
+import { markEggFound, eggsFound, resetEggs, keepEggs, putEggs, tapEggHint, hookEggFound } from "./egg-found.js";
+import { syncScoreboard, hookScoreboard, boardLines, awardMopOff, awardSneak, chapterScoreStart, keepScore, putScore, clearScore, holdPlaythrough } from "./scoreboard.js";
+import { menuScreen } from "./menu-screen.js";
 import { drawTagStar } from "./escape-mopoff.js";
 import { outlineCanvas, OUTLINE } from "./outline.js";
 import { GOAL_TARGETS } from "./goal-targets.js";
@@ -29,12 +33,13 @@ import { SPEAKER } from "./morning.js";
 import { placeLabel, THING_WORDS } from "./cap-place.js";
 import { quietLine } from "./party-lines.js";
 import { quietBedtimeLine } from "./bedtime-story-lines.js";
-import { drawHomeMopBucket, lastHomeMopBucket } from "./mop-bucket.js"; // (bedtime branch, 2026-11-26: Mops's mop bucket)
+import { drawHomeMopBucket, lastHomeMopBucket, homeBucketAway, homeBucketCarry, dropAwayBucket } from "./mop-bucket.js"; // (bedtime branch, 2026-11-26: Mops's mop bucket)
 import { adultPxFor, doorAdultPx } from "./room-sizes.js";
 import { showRoomScaleTable } from "./room-scale.js";
 import { mopsBeardLook } from "./mops-beard.js";
 import { mopsBeardOver, syncMopsFace, mopsFaceSnipped } from "./mops-face.js";
 import { drawSquatchJacket } from "./squatch-jacket.js";
+import { drawDisguisedSquatch } from "./disguise-art.js";
 import { buttonFont } from "./button-text.js";
 import { ballTaughtJump, ballTaughtReset, flagBallSpot } from "./ball-taught.js";
 import { drawBallWear, ballHidesWear, takeBallWearLog } from "./ball-wear.js";
@@ -77,7 +82,7 @@ import { setRoomEngine, roomWaypoint, walkerSolids, freeSpot, homeDepthItems, ho
 // ("taught": the zoom-in cards already shown this play-through, the engine's teach() set; the party's stare card,
 // Brian 2026-11-28, shows once like every teach card)
 export const ROLL_GOALS = Object.freeze(["Squatch: roll up!", "Squatch: roll into a ball by the vent"]);
-export const BEAT_WRITES = Object.freeze(["ch1Rolled", "ch1Morning", "ch1PartyNow", "ch1HomeMorning", "ch1Lunch", "ch1Bay", "ch1Evening", "ch1Sneak", "ch1Step", "cur", "q", "ch1Chip", "ctrl", "scene", "act", "sqPose", "moPose", "sqLift", "zzz", "wardrobe", "ch1Crayon", "ch1Brochure", "ch1Paw", "ch1Signed", "ch1Mailed", "ch1PinkSucked", "ch1Lights", "ch1D", "ch1Escape", "ch1Night", "ch1DidBall", "ch1Journey", "ch1Pickup", "costumeOn", "ch1Ship", "ch1Office", "ch1Keepsake", "taught", "walkTo"]);
+export const BEAT_WRITES = Object.freeze(["ch1Rolled", "ch1Morning", "ch1PartyNow", "ch1HomeMorning", "ch1Lunch", "ch1Bay", "ch1Evening", "ch1Sneak", "ch1Step", "cur", "q", "ch1Chip", "ctrl", "scene", "act", "sqPose", "moPose", "sqLift", "zzz", "wardrobe", "ch1Crayon", "ch1Brochure", "ch1Paw", "ch1Signed", "ch1Mailed", "ch1PinkSucked", "ch1Lights", "ch1D", "ch1Escape", "ch1Night", "ch1DidBall", "ch1Journey", "ch1Pickup", "costumeOn", "ch1Ship", "ch1Office", "ch1Keepsake", "ch1Eggs", "taught", "walkTo"]);
 // (cur and q: SKIP leaves out the steps of a stretch, skip.js dropSteps)
 // (walkTo: a tap's walk, started by the reach rule's taps, act-spot.js; fix 33, Brian 2026-11-28)
 
@@ -107,6 +112,7 @@ export function createBridge() {
   // At home, while the TV story is on the screen, the music's cue is "tv"; while the bedtime story plays and the night
   // after it is still dark (the home morning's start), "bedtime" (music-picks.js: Joe's theme with its singing,
   // 2026-11-26); through the rest of the home morning, what it says (quiet for the PA, then "day2am").
+  const boardAsked = []; // the board sounds asked for (tests)
   let musicCueNow = ""; // the cue the music last followed (refined), for tests
   const refineCue = (cue) => {
     // While a beat's alarm is on (the one capture rule: FUR!, the alarm, the search), no music; after it, the music
@@ -149,8 +155,10 @@ export function createBridge() {
      */
     handOver(e) {
       if (!e || typeof e !== "object") throw new Error("handOver needs the engine functions");
+      e = hookScoreboard(hookEggFound(e));
       engine = Object.freeze({
         ...e,
+        roomSolids: e.roomSolids ? () => dropAwayBucket(e.roomSolids()) : undefined, // (no wall where Mops took the bucket from)
         set(field, value) {
           if (!BEAT_WRITES.includes(field)) throw new Error(`a beat may not write ${field} (bridge.js BEAT_WRITES)`);
           written.add(field);
@@ -219,6 +227,26 @@ export function createBridge() {
       const g = eggs.find((q) => q.id === id);
       return g && typeof g[what] === "function" && !["tapAt", "running"].includes(what) ? g[what]() : null;
     },
+    /** Chapter 1 Easter egg finds (egg-found.js): the tally card and the record this playthrough. */
+    markEggFound,
+    eggsFound,
+    resetEggs,
+    keepEggs,
+    putEggs,
+    tapEggHint,
+    syncEggTally: syncScoreboard,
+    /** Menu and result screens hide the joystick and ACTION/NEXT (menu-screen.js). */
+    menuScreen,
+    /** Tests: the scoreboard's lines as text. */
+    boardLines,
+    /** Skill points (scoreboard.js): the Mop-Off's best percent, one unseen night walk, . */
+    awardMopOff,
+    chapterScoreStart,
+    keepScore,
+    putScore,
+    clearScore,
+    holdPlaythrough,
+    awardSneak,
     /** The room model: right after a walker's own step (a pushed crate keeps out of things). */
     afterMove,
     /** The room model: a walker's own solids (grown by how much wider than a feet box his body is). */
@@ -263,6 +291,10 @@ export function createBridge() {
     /** The spare jacket on Squatch, drawn as a jacket (round 9, fix 78 (c); squatch-jacket.js). */
     squatchJacket(ctx, q, T, R, shoulderY, handX, handY) {
       return drawSquatchJacket(ctx, q, T, R, shoulderY, handX, handY);
+    },
+    /** Squatch in the goat disguise, the boomerangs on his head and Mops's beard on his chin (disguise-art.js). */
+    drawDisguisedSquatch(ctx, x, y, k, opts) {
+      return drawDisguisedSquatch(engine, ctx, x, y, k, opts);
     },
     /** The big action button's font size for a long label: the longest word fits, 14 to 16 px (button-text.js). */
     buttonFont,
@@ -323,6 +355,25 @@ export function createBridge() {
       BOARD.alarm({ c: b.ctx, o: b.fx }, b.ctx.currentTime + 0.01);
       return true;
     },
+    /**
+     * One of the party's made-up sounds by its name (party-board-sounds.js BOARD: "tada", "twinkle"), at the effects level under
+     * the master volume. Nothing plays while sound is off. True once played.
+     */
+    boardSound(name) {
+      boardAsked.push(name);
+      const b = buses(engine);
+      if (!b || !BOARD[name]) return false;
+      BOARD[name]({ c: b.ctx, o: b.fx }, b.ctx.currentTime + 0.01);
+      return true;
+    },
+    /** Tests: every board sound asked for so far, in order (asked even while sound is off, when nothing plays). */
+    boardAsked() {
+      return boardAsked.slice();
+    },
+    /** Tests: the single-tap wobble of secret `id` now ({ k, w }), or null when it is still (egg-run.js). */
+    eggWobbleNow(id) {
+      return eggWobble(engine, id);
+    },
     /** The older program's music cue, every frame once its music has started: where the music is (music-picks.js). */
     musicCue(cue) {
       seeCue((musicCueNow = refineCue(cue)));
@@ -342,9 +393,9 @@ export function createBridge() {
      * at the effects level under the master volume. The same player as the morning's bleat (music-picks.js
      * playSound); nothing plays while sound is off. True once asked for.
      */
-    playSoundPick(name) {
+    playSoundPick(name, v = 1) {
       const b = buses(engine);
-      return !!b && playSound(b.ctx, b.fx, name, b.ctx.currentTime + 0.05);
+      return !!b && playSound(b.ctx, b.fx, name, b.ctx.currentTime + 0.05, v);
     },
     /** Baby Squatch's recordings (baby-voice.js): "babble" or "singing", the music dipped under it; stop; which one plays; tests. */
     playBaby(name) {
@@ -470,6 +521,9 @@ export function createBridge() {
     drawHomeBucket(ctx, front) {
       return drawHomeMopBucket(ctx, front, !!engine && isNightNow(engine.get));
     },
+    /** True while Mops has the home bucket at work: it is not in the room (no tap, no wall, no avoid box). */
+    homeBucketAway,
+    homeBucketCarry,
     /** Tests: where the home bucket was last drawn. */
     homeBucketDrawn: lastHomeMopBucket,
     /** The full-screen cutaway (tests read what its last frame drew). See cutaway.js. */

@@ -99,7 +99,7 @@ await page.evaluate(`window.__oo.styles = (function () { ${STYLES}; return { dra
 // The three scenes, each the whole 960 x 640 picture, and the box round the thing in it.
 await page.evaluate(async () => {
   const load = (src) => new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.src = src; });
-  const [home, hall] = await Promise.all([load("docs/locked-rooms/home-room-empty-closed-v6.png"), load("docs/locked-rooms/hall-room-empty-v2.png")]);
+  const [home, hall] = await Promise.all([load("docs/locked-rooms/home-room-empty-closed-v7.png"), load("docs/locked-rooms/hall-room-empty-v2.png")]);
   // the tall closet's own pictures load on first use
   const warm = document.createElement("canvas").getContext("2d");
   for (let i = 0; i < 40 && !__oo.drawTallCloset(warm, false); i++) await new Promise((r) => setTimeout(r, 50));

@@ -138,7 +138,6 @@ export function createMorningSound(getEngine) {
       if (!b || b.style === "song") return;
       play("tick");
       if (b.who !== "mops" || quiet) return;
-      if (b.text === line("mops-stop")) return void play("grumpy", 0, MORNING_SOUND.mehAfter);
       // Heard once in a scene: a line said while sound was off does not use it up.
       if (mehScene === scene || songPlaying) return;
       play("meh", 0, MORNING_SOUND.mehAfter) && (mehScene = scene);

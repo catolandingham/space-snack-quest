@@ -51,18 +51,20 @@ export const BAY_LINES = Object.freeze(
     { id: "sq-was-me", who: "sq", style: "think", text: "Fur in the vents... that was me.", status: "pending", source: PASS + "30 (NEW)" },
     { id: "isfred-camera", who: "official", text: "And a camera. Just in case.", status: "pending", source: R7(123, "r6 7:46, NEW: a robot puts it up, upper right by the speaker") },
     { id: "isfred-tapes", who: "official", text: "I never watch the tapes. Unless something goes wrong.", status: "pending", source: R7(123, "r6 7:46, NEW") },
-    { id: "isfred-names", who: "official", text: "Dot. Bob. Lou.", status: "pending", source: PASS + "30 (NEW)" },
+    { id: "isfred-names", who: "official", text: "Dot. Bob. Lou.", status: "approved", source: PASS + "30 (NEW); approved: Brian 2026-11-29, \"Yes\" (to the drawings of Dot and Bob and to this line)" },
     { id: "isfred-thanks", who: "official", text: "Thank you for thirty years.", status: "pending", source: PASS + "30 (NEW)" },
     { id: "isfred-take-it", who: "official", text: "The robots will take it from here.", status: "pending", source: PASS + "30 (NEW)" },
     { id: "dot-toaster", who: "dot", style: "ear", text: "Thirty years. Replaced by a toaster.", status: "pending", source: PASS + "30 (NEW)" },
-    { id: "bob-way-up", who: "bob", style: "ear", text: "Other way up, pal.", status: "approved", source: PASS + "30 (NEW); approved: Brian 2026-11-28, Snack Quest Chat: \"number 2, let's make it readable\" (round 9, fix 31: said in the broom's close-up)" },
-    { id: "scanner-stop", who: "scanner", style: "ear", text: "FUR. STOP.", status: "pending", source: PASS + "30 (NEW)" },
-    { id: "lou-hat", who: "lou", style: "ear", text: "It's a HAT.", status: "pending", source: PASS + "30 (NEW)" },
-    { id: "scanner-hair", who: "scanner", style: "ear", text: "HAIR. PROCEED.", status: "pending", source: R7(116, "r5 1:59, NEW: he takes the hat off and the arch lets his hair through") },
-    { id: "lou-hair", who: "lou", style: "ear", text: "It's just hair.", status: "pending", source: R7(116, "r5 1:59, NEW: Brian's \"I just have hair\"") },
+    { id: "bob-way-up", who: "bob", style: "ear", text: "Other way up, pal.", status: "removed", source: PASS + "30 (NEW); approved 2026-11-28 (round 9, fix 31); removed 2026-11-29: Brian cut the joke and its broom close-up entirely", removed: true },
+    { id: "scanner-stop", who: "scanner", style: "ear", text: "FUR. STOP.", status: "approved", source: PASS + "30 (NEW); approved: Brian 2026-11-29, as it is, his pick A (the scanner scene)" },
+    { id: "lou-hat", who: "lou", style: "ear", text: "It's a HAT.", status: "removed", source: PASS + "30 (NEW); removed 2026-11-29: Brian's pick A for the scanner scene (Lou keeps his hat on and says \"It's made of hair.\")", removed: true },
+    { id: "lou-made-of-hair", who: "lou", style: "ear", text: "It's made of hair.", status: "approved", source: "approved: Brian 2026-11-29, \"It's made of hair.\" (replacing \"It's my hair.\"; his pick A: Lou keeps his hat on and pats it)" },
+    { id: "scanner-hair", who: "scanner", style: "ear", text: "HAIR. PROCEED.", status: "approved", source: "approved: Brian 2026-11-29, as it is, his pick A (Lou keeps his hat on; the arch lets him through)" },
+    { id: "lou-hair", who: "lou", style: "ear", text: "It's just hair.", status: "removed", source: "round 7 (116, r5 1:59, NEW: Brian's \"I just have hair\"); removed 2026-11-29: Brian's pick A for the scanner scene", removed: true },
     { id: "mops-bleat-short", who: "mops", text: "Weee...?", status: "pending", source: PASS + "30 (NEW)" },
     // ---- 31. The promise ----
     { id: "isfred-dont-worry", who: "official", text: "Mops, don't worry.", status: "pending", source: PASS + "31 (CHANGED)" },
+    { id: "tourist-legend", who: "tourist", text: "The legendary beard!", status: "approved", source: "approved: Brian 2026-11-29, his words (a tourist runs up to Mops and snaps a photo)" },
     { id: "isfred-love", who: "official", text: "You know how much we love you here.", status: "pending", source: PASS + "31 (CHANGED)" },
     { id: "isfred-visitors", who: "official", text: "Even our visitors love you.", status: "pending", source: PASS + "31 (CHANGED)" },
     // (round 9, fix 79 (b): the beard as Mops's Samson hair, foreshadowed; a tourist behind Isfred snaps a photo of it)
@@ -128,7 +130,7 @@ export const BAY_LINES = Object.freeze(
     // ---- the lockup card's words, when someone here sees him (the one capture rule: who saw him, and where) ----
     { id: "lockup-robot", who: "lockup", text: "A robot", status: "pending", source: "builder's words for the lockup card (NEW)" },
     { id: "lockup-manager", who: "lockup", text: "The manager", status: "pending", source: "builder's words for the lockup card (NEW)" },
-    { id: "lockup-worker", who: "lockup", text: "A worker", status: "pending", source: "builder's words for the lockup card (NEW)" },
+    { id: "lockup-worker", who: "lockup", text: "A worker", status: "approved", source: "builder's words for the lockup card (NEW); approved: Brian 2026-11-29, \"Re 4, yes to all except make it say pink slip everywhere\"" },
     { id: "lockup-bay", who: "lockup", text: "in the delivery room", status: "pending", source: "builder's words for the lockup card (NEW)" },
     { id: "lockup-hallway", who: "lockup", text: "in the hallway", status: "pending", source: "builder's words for the lockup card (NEW)" },
     { id: "chip-hall", who: "chip", text: "Squatch: get past the robots", status: "pending", source: PASS + "36b (goal words, NEW)" },
@@ -151,5 +153,5 @@ export function bayLine(id) {
   if (!l) throw new Error(`no loading bay line ${id}`);
   return l;
 }
-/** The speakers this beat brings, and the names over their bubbles (the workers are named on screen by Isfred). */
-export const BAY_SPEAKER_NAMES = Object.freeze({ dot: "Dot", bob: "Bob", lou: "Lou" });
+/** The speakers this beat brings, and the names over their bubbles (the workers are named on screen by Isfred; the tourist's tag is "Fan", Brian 2026-11-29). */
+export const BAY_SPEAKER_NAMES = Object.freeze({ dot: "Dot", bob: "Bob", lou: "Lou", tourist: "Fan" });

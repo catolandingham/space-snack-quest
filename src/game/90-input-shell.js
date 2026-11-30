@@ -25,9 +25,6 @@
     }
     function O5(l, o, i) {
       if (p.state === "op" && ch1CalendarTap(l, o)) return;
-      // A morning close-up's own tap (Brian 31a: the beard squirts), src/modules/morning.js.
-      let mb = p.state === "op" && window.SSQ && window.SSQ.beat("ch1-morning");
-      if (mb && mb.pictureTap && mb.pictureTap(l, o)) return void VV();
       if ((VV(), i && !u && ((u = !0), t.onTouch()), p.state === "op" && N0() && l > c - 156 && l < c - 66 && o < 48)) {
         Cs();
         return;
@@ -360,7 +357,7 @@
         sceneS12: Xh,
         ch: x,
         swapTo: yf,
-        chTally: jh,
+        chTally: () => (window.SSQ && window.SSQ.boardLines ? window.SSQ.boardLines() : []),
         getTrip: () => Gn,
         setTrip: (l) => {
           Gn = l;
@@ -414,7 +411,6 @@
         ch2ChipKey: () => ch2ChipKey(),
         // The one capture rule (task T19, 25-capture.js).
         CAPTURES,
-        LOCKUP_RESTART,
         capture,
         shoo,
         lostYou,
@@ -526,6 +522,7 @@
     return (0, pe.jsx)("div", {
       ref: t,
       "aria-label": "Move",
+      "data-pad": "1",
       style: {
         position: "relative",
         width: V.size,
@@ -621,6 +618,7 @@
       ref: t,
       style: c,
       role: "button",
+      "data-pad": "1",
       "aria-label": u || "Action",
       children: [
         (0, pe.jsx)("style", {
