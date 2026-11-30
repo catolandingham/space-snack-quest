@@ -255,6 +255,12 @@ const run = await page.evaluate(
       }
       const st = S();
       if (!st || !B.active()) break;
+      if (st.cu === "snip") {
+        const b = B.snipBeard();
+        ss.tapAt(b.x, b.y);
+        for (let j = 0; j < 8; j++) tick();
+        continue;
+      }
       ss.drawFrame();
       const dr = d().drew || {};
       st.snipped && n.room === "duct" && (out.snipVent = out.snipVent || !!dr.snipMark);
@@ -479,8 +485,8 @@ const more = await page2.evaluate(() => {
   {
     const V = B.place.PK_VENT,
       tape = () => ss.spotsNow().find((q) => q.id === "pk-tape");
-    n.sq.x = V.toysAt.x;
-    n.sq.y = V.toysAt.y;
+    n.sq.x = V.recorderAt.x;
+    n.sq.y = V.recorderAt.y;
     tick();
     const t0 = tape();
     out.tape = { play: t0 ? t0.verb + " · " + t0.cap : "", extra: !!(t0 && t0.extra) };
@@ -514,8 +520,8 @@ const more = await page2.evaluate(() => {
     const tear = sm && sm.tear ? { ...sm.tear, mx: sm.mx, my: sm.my, q: sm.q, f: sm.f } : null;
     ((n.q = []), (n.cur = null), B.jump("jacket"));
     for (let i = 0; i < 4; i++) tick();
-    n.sq.x = B.place.PK_VENT.toysAt.x;
-    n.sq.y = B.place.PK_VENT.toysAt.y;
+    n.sq.x = B.place.PK_VENT.recorderAt.x;
+    n.sq.y = B.place.PK_VENT.recorderAt.y;
     tick();
     const tp = ss.spotsNow().find((q) => q.id === "pk-tape");
     tp && tp.f();
@@ -592,14 +598,19 @@ const more = await page2.evaluate(() => {
   ((n.q = []), (n.cur = null), B.jump("isfred"));
   for (let i = 0; i < 4; i++) tick();
   out.office = { room: n.room, isfred: B.speakerAt("official"), robot: B.speakerAt("robot") };
-  // 56 (fix 79): the snip, played from its start: every frame in the room, no close-up, Squatch driving
+  // 56: the stroke in the room, then the scissors close-up (the player cuts), then "Take it" and the hug
   ((n.q = []), (n.cur = null), B.jump("snip"));
   out.snip = [];
-  for (let i = 0; i < 200 && ["stroke", "tosnip", "snipped"].includes(S().step); i++) {
+  let cut = false;
+  for (let i = 0; i < 250 && !["dresstalk", "horns", "dress"].includes(S().step); i++) {
     ss.drawFrame();
     const dr = B.debug().drew || {};
-    out.snip.push({ step: S().step, cu: S().cu, held: !!S().held, hug: !!S().hug, drawn: !!dr.snipMoment, said: n.cur && n.cur.b ? n.cur.b.text : "", driving: B.debug().driving });
-    n.cur && ((n.bt = 1), ss.opTap());
+    out.snip.push({ step: S().step, cu: S().cu, held: !!S().held, hug: !!S().hug, drawn: !!dr.snipMoment, facing: !!(dr.snipCu && dr.snipCu.facingCamera), said: n.cur && n.cur.b ? n.cur.b.text : "", driving: B.debug().driving });
+    if (S().cu === "snip" && !cut) {
+      cut = true;
+      const b = B.snipBeard();
+      ss.tapAt(b.x, b.y);
+    } else if (n.cur) (n.bt = 1), ss.opTap();
     tick(0.1);
   }
   out.snipAfter = S().step;
@@ -657,7 +668,7 @@ g.check("58 (fix 83): the loose corner left too long (no close-up) ends in the o
   const o = more.office, head = 500 - 146;
   g.check("59 (NEW, group B): the office bubbles sit over each speaker, above the head (Isfred at 430, the robot at 280)", o.room === "office" && o.isfred.x === 430 && o.robot.x === 280 && o.isfred.y < head && o.robot.y < head && o.isfred.y > head - 60, o);
 }
-g.check("56 (fix 79): the snip plays in the room (no close-up, Squatch stays the player): the stroke drawn, turned away, the long beard held out with \"Take it. You need it more.\", then the hug, then the dress-up talk", more.snip.length > 10 && more.snip.every((q) => q.cu === "" && q.driving === "") && more.snip.some((q) => q.step === "stroke" && q.drawn) && more.snip.some((q) => q.held && q.said === "Take it. You need it more.") && more.snip.some((q) => q.hug) && ["dresstalk", "dress"].includes(more.snipAfter), { n: more.snip.length, after: more.snipAfter, sample: more.snip.filter((q, i) => i % 8 === 0) });
+g.check("56: the stroke is in the room, then a close-up while Mops faces the camera, then \"Take it. You need it more.\" with the beard held out, then the hug", more.snip.length > 10 && more.snip.some((q) => q.step === "stroke" && q.cu === "" && q.drawn) && more.snip.some((q) => q.cu === "snip" && q.facing && q.driving === "mops") && more.snip.some((q) => q.held && q.said === "Take it. You need it more.") && more.snip.some((q) => q.hug) && ["dresstalk", "horns", "dress"].includes(more.snipAfter) && more.snip.findIndex((q) => q.cu === "snip") < more.snip.findIndex((q) => q.said === "Take it. You need it more."), { n: more.snip.length, after: more.snipAfter, sample: more.snip.filter((q, i) => i % 8 === 0) });
 g.check("61 (group B, play review): in the cargo hold their crate is solid (its drawn base)", more.hold.place === "hold" && more.hold.crateSolid, more.hold);
 g.check("55 (kid-play stop, 2026-11-28): after the knock Mops steps out of the mail room, and a tap on the mailbox walks Squatch there from where he climbs out", run.walkMail && run.walkMail.reached && more.climbFree && more.climbFree.step === "sneak" && more.climbFree.reached, { run: run.walkMail, jumped: more.climbFree });
 g.check("61 (group B, play review, part 2): in the cargo hold only the hold's own things are solid (none of the bay's furniture), and a walk along the floor clear of the crate goes all the way", more.hold.place === "hold" && more.hold.others.length === 0 && more.hold.walked > 840, more.hold);

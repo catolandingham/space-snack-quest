@@ -522,6 +522,11 @@ export function createBridge() {
       skip.tick(dt);
       tickAutoLines(engine);
     },
+    /** A drag on the picture (the beard close-up's scissors). True when a beat took it. */
+    ch1Drag(kind, x, y) {
+      for (const b of beats.values()) if (b.pointer && (!b.active || b.active()) && b.pointer(kind, x, y)) return true;
+      return false;
+    },
     /** SKIP (skip.js): beats register their long stretches; the older program's frame update ticks it. */
     skip,
     /** Tests: the crayon chart over his bed, as the home pictures' layer last drew it (cake-chart.js). */

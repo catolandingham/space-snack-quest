@@ -275,7 +275,7 @@
         actionUp: actionRelease,
         tapAt: O5,
         ch1Pointer: (kind, x, y) => {
-          if (window.SSQ && window.SSQ.ch1Continue && window.SSQ.ch1Continue.pointer(kind, x, y)) return;
+          if ((window.SSQ && window.SSQ.ch1Continue && window.SSQ.ch1Continue.pointer(kind, x, y)) || (window.SSQ && window.SSQ.ch1Drag && window.SSQ.ch1Drag(kind, x, y))) return;
           ch1SlicePointer(kind, x, y);
           ch1Day2Pointer(kind, x, y);
         },
@@ -449,7 +449,7 @@
         actionUp: actionRelease,
         tapAt: O5,
         ch1Pointer: (kind, x, y) => {
-          if (window.SSQ && window.SSQ.ch1Continue && window.SSQ.ch1Continue.pointer(kind, x, y)) return;
+          if ((window.SSQ && window.SSQ.ch1Continue && window.SSQ.ch1Continue.pointer(kind, x, y)) || (window.SSQ && window.SSQ.ch1Drag && window.SSQ.ch1Drag(kind, x, y))) return;
           // The calendar close-up has no paw (Brian 2026-11-23): a drag there moves nothing.
           if (n.ch1Calendar) return;
           ch1SlicePointer(kind, x, y);

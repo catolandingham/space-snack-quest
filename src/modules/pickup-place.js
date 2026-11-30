@@ -233,16 +233,19 @@ export const PK_VENT = Object.freeze({
   // in the vent room: Squatch comes in by the grille, Mops after him
   sqIn: Object.freeze({ x: 330, y: 466 }),
   mopsIn: Object.freeze({ x: 190, y: 466 }),
-  mopsTo: Object.freeze({ x: 660, y: 464 }),
-  // the snip: Squatch left, Mops right, facing each other; the hug where Squatch steps in
-  snipSq: Object.freeze({ x: 400, y: 466 }),
-  hugSq: Object.freeze({ x: 540, y: 466 }),
+  // left of the toys, on the floor, so the walk from the hug to the toys stays clear and the desk does not hide his chin
+  mopsTo: Object.freeze({ x: 170, y: 464 }),
+  // Squatch stands to Mops's right; the hug stays far from the toys so a tap there walks
+  snipSq: Object.freeze({ x: 340, y: 464 }),
+  hugSq: Object.freeze({ x: 540, y: 464 }),
   // the TOYS box: where he stands to reach in (the horns; the Infinite Nerf, fix 80)
   toysAt: Object.freeze({ x: 300, y: 468 }),
   toysR: 56,
   nerf: Object.freeze({ x: 292, y: 404, k: 0.5 }), // its grip's bottom, its size: toy-sized, sitting on the box's rim
-  // an old toy tape recorder on the TOYS box's rim, left end (Brian 2026-11-28: baby Squatch singing on it)
-  recorder: Object.freeze({ x0: 204, y0: 384, x1: 240, y1: 406 }),
+  // the toy tape recorder on Mops's desk (Brian 2026-11-29). He stands on the floor in front of it.
+  recorder: Object.freeze({ x0: 640, y0: 388, x1: 692, y1: 422 }),
+  recorderAt: Object.freeze({ x: 666, y: 462 }),
+  recorderR: 56,
   recorderSeconds: 12.5, // sounds/baby-singing.mp3
   // Mops's cleaning caddy on the floor in front, the spare jacket folded on top
   caddy: Object.freeze({ x0: 448, y0: 476, x1: 524, y1: 512 }),

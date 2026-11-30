@@ -4,23 +4,23 @@
 | Lines | Heading |
 | --- | --- |
 | 25–37 | # Space Snack Quest |
-| 38–211 | ## Chapter 1 redesign (on main) |
-| 212–226 | ## Music credits |
-| 227–257 | ## Source and build |
-| 258–268 | ## Debug link |
-| 269–274 | ## Automatic checks |
-| 275–278 | ## Screen fit |
-| 279–302 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 303–308 | ## Scene 1 morning |
-| 309–312 | ## SKIP on the sing-along |
-| 313–316 | ## The morning's new order and lines that move on by themselves |
-| 317–320 | ## Chapter 1 kid robot |
-| 321–337 | ## Phase 1: kitchen and diner clarity |
-| 338–350 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 351–364 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 365–374 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 375–392 | ## Progression tests |
-| 393–419 | ## Left as they were |
+| 38–221 | ## Chapter 1 redesign (on main) |
+| 222–236 | ## Music credits |
+| 237–267 | ## Source and build |
+| 268–278 | ## Debug link |
+| 279–284 | ## Automatic checks |
+| 285–288 | ## Screen fit |
+| 289–312 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 313–318 | ## Scene 1 morning |
+| 319–322 | ## SKIP on the sing-along |
+| 323–326 | ## The morning's new order and lines that move on by themselves |
+| 327–330 | ## Chapter 1 kid robot |
+| 331–347 | ## Phase 1: kitchen and diner clarity |
+| 348–360 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 361–374 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 375–384 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 385–402 | ## Progression tests |
+| 403–429 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -36,6 +36,8 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 **Next up (Brian, 2026-11-16):** Chapter 1, one beat at a time in [`docs/CH1-STORY-WALKTHROUGH.md`](docs/CH1-STORY-WALKTHROUGH.md). Do not leave beat 1 until Brian says it is right. Squatch walks around the bed and the bucket, and the Guardian box is in the closet on day 1 (locked home room v5; Brian's yes, Nov 16, 12:50 PM PT). On day 2 he takes the box out at the closet (`tests/bedroom-walk.mjs`). The calendar is tappable. Printed copy: MOONMUNCH / FUZZUARY; Sponsored by MOON PIES; Sock hunt; family Olympics night; Wash outside windows (remember space suit!); Blanket fort night. These are decoration, not new quests. X or NEXT returns to the same scene (`tests/calendar-closeup.mjs`). Closet, bed, desk homework and the already-bitten calendar are built on branch `feat/home-alone` (draft, see below); the purple bed bar is removed there too; still to build: the bucket. The night vent step no longer finishes inside Mops: the morning hum was leaving him marked as walking. Docs match main: yes.
 
 ## Chapter 1 redesign (on main)
+
+2026-11-30, draft on `fix/vent-beard-scene` (based on `art/ch1-polish`, not merged): Mops strokes his beard with his hoof, the player cuts it with scissors in a close-up, then "Take it. You need it more." with a short chin. Costume pieces go on one at a time. Pickups show him walk up and hold the piece. The tape recorder is on Mops's desk (same PLAY / STOP · tape recorder words). First play is a secret find, no points, waiting on `markEggFound` from draft PR #118. Docs match main: yes. Not yet played by a person.
 
 The morning: Squatch's paw reaches in and squeezes the glowing beard when you tap it (the water comes as it squeezes), the beard close-up no longer jumps, and Mops butts his bucket out of the door with his head when he goes to work (candidate pictures with the painted bucket painted out: `docs/picture-candidates/`, only behind `?homev7=1`). `tests/beard-paw.mjs`, `tests/beard-loop.mjs`, `tests/bucket-butt.mjs`.
 

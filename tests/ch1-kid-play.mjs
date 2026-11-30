@@ -154,6 +154,14 @@ const st = () =>
       day2On: !!(window.SSQ && window.SSQ.beat("ch1-home-morning") && window.SSQ.beat("ch1-home-morning").active()),
       escapeOn: !!(window.SSQ && window.SSQ.beat("ch1-escape") && window.SSQ.beat("ch1-escape").active()),
       pickupOn: !!(window.SSQ && window.SSQ.beat("ch1-pickup") && window.SSQ.beat("ch1-pickup").active()),
+      // The beard close-up (pickup day): where to tap the scissors across the beard.
+      snip: (() => {
+        const b = window.SSQ && window.SSQ.beat("ch1-pickup");
+        const s = b && b.active() && b.debug().state;
+        if (!s || s.cu !== "snip" || !b.snipBeard) return null;
+        const box = b.snipBeard();
+        return { x: box.x, y: box.y };
+      })(),
       // The Mop-Off's full-screen cutaway (round 9, fix 51: src/modules/mopoff-game.js): where Mops is, the next dirt.
       mopoff: window.SSQ && window.SSQ.beat("ch1-escape") && window.SSQ.beat("ch1-escape").mopoff ? window.SSQ.beat("ch1-escape").mopoff() : null,
       // The party's full-screen dress-up (src/modules/party.js): the pieces in the closet and the body spots.
@@ -621,6 +629,12 @@ while (now() < MAX_S) {
   // snack site (its big button), the snack counter (each snack in turn).
   // (when the step has moved on with its close-up still open, the booked crate's TAKE · label, the button is pressed
   // as anywhere: before 2026-11-27 the robot waited here for a tap it had no rule for, 75 s, and stopped)
+  if (s.snip) {
+    say(s, "TAP the scissors across Mops's beard");
+    await tapGame(s, s.snip.x, s.snip.y);
+    await sleep(500);
+    continue;
+  }
   const escTap = s.esc && (s.esc.step === "pad" || s.esc.step === "note" || s.esc.step === "site" || ((s.esc.step === "snacks" || s.esc.step === "food") && !s.esc.carry && s.esc.snacks.length));
   if (s.esc && (escTap || !s.btn || s.btn === "ACTION")) {
     const E = s.esc;
