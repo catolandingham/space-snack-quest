@@ -4,23 +4,23 @@
 | Lines | Heading |
 | --- | --- |
 | 25–37 | # Space Snack Quest |
-| 38–211 | ## Chapter 1 redesign (on main) |
-| 212–226 | ## Music credits |
-| 227–257 | ## Source and build |
-| 258–268 | ## Debug link |
-| 269–274 | ## Automatic checks |
-| 275–278 | ## Screen fit |
-| 279–302 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 303–308 | ## Scene 1 morning |
-| 309–312 | ## SKIP on the sing-along |
-| 313–316 | ## The morning's new order and lines that move on by themselves |
-| 317–320 | ## Chapter 1 kid robot |
-| 321–337 | ## Phase 1: kitchen and diner clarity |
-| 338–350 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 351–364 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 365–374 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 375–392 | ## Progression tests |
-| 393–419 | ## Left as they were |
+| 38–213 | ## Chapter 1 redesign (on main) |
+| 214–228 | ## Music credits |
+| 229–259 | ## Source and build |
+| 260–270 | ## Debug link |
+| 271–278 | ## Automatic checks |
+| 279–282 | ## Screen fit |
+| 283–306 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 307–312 | ## Scene 1 morning |
+| 313–316 | ## SKIP on the sing-along |
+| 317–320 | ## The morning's new order and lines that move on by themselves |
+| 321–324 | ## Chapter 1 kid robot |
+| 325–341 | ## Phase 1: kitchen and diner clarity |
+| 342–354 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 355–368 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 369–378 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 379–396 | ## Progression tests |
+| 397–423 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 

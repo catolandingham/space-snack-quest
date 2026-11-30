@@ -15,7 +15,7 @@
 | 408–426 | ## Reset section |
 | 427–437 | ## Still open |
 | 438–441 | ## Chapter 1 replot, recorded and not built |
-| 442–609 | ## Changelog |
+| 442–611 | ## Changelog |
 <!-- /section-index -->
 # Master backlog
 
