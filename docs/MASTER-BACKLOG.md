@@ -4,18 +4,18 @@
 | Lines | Heading |
 | --- | --- |
 | 20–26 | # Master backlog |
-| 27–283 | ## Where main is (Chapter 1 redesign) |
-| 284–298 | ## Register |
-| 299–320 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 321–341 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 342–354 | ## Phase 2 (plan section 4, T13 to T18) |
-| 355–377 | ## Phase 1 (plan section 3, T5 to T12) |
-| 378–391 | ## SS40–SS44 |
-| 392–409 | ## Story rows |
-| 410–428 | ## Reset section |
-| 429–439 | ## Still open |
-| 440–443 | ## Chapter 1 replot, recorded and not built |
-| 444–619 | ## Changelog |
+| 27–284 | ## Where main is (Chapter 1 redesign) |
+| 285–299 | ## Register |
+| 300–321 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 322–342 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 343–355 | ## Phase 2 (plan section 4, T13 to T18) |
+| 356–378 | ## Phase 1 (plan section 3, T5 to T12) |
+| 379–392 | ## SS40–SS44 |
+| 393–410 | ## Story rows |
+| 411–429 | ## Reset section |
+| 430–440 | ## Still open |
+| 441–444 | ## Chapter 1 replot, recorded and not built |
+| 445–620 | ## Changelog |
 <!-- /section-index -->
 # Master backlog
 
@@ -26,6 +26,7 @@
 
 ## Where main is (Chapter 1 redesign)
 
+2026-11-29 (36b's room check, branch `fix/room-physics-36b`, draft, not merged). The party hall's cleaning robots mop on the game's clock. `tests/room-physics.mjs` part 3 waited on the real clock, so a robot's place and facing at a turn changed between runs (one run ran out of taps, another blamed that facing). The check now starts 36b again and steps the game by a fixed amount, from four fixed points across one whole mopping round, and clears the physics record before that start. It still fails if Mops stands in the snack counter or in anyone. The game was not changed. Docs match main: yes. Not yet played by a person.
 2026-11-29 (ball wears nothing, branch `fix/ball-no-glasses`, draft, not merged): while Squatch is a ball, the ball keeps its own eyes and nothing he wears is drawn on it. The lines that read as glasses were the fur-tuft outlines of the ball itself, stroked across his eyes (`drawL2Ball` in `60-frame-draw.js`); the ball is painted over them and the eyes are drawn last. One rule (`src/modules/ball-wear.js`) leaves off shades, a hat, horns, a beard, a jacket, a Hawaiian shirt and the party outfit until he stands. A picture of him standing still shows the clothes. Test: `tests/ball-no-wear.mjs`. Docs match main: yes. Not yet played by a person.
 
 2026-11-29 (art/skip, round 4): Brian, after a clip: "when it says skip, you would think you're just skipping the clip of him doing his beard. So maybe we don't put it up when he's rinsing his beard and we just put it up after." SKIP is now only the sing-along's "SKIP · song"; the walk-and-dunk stretch and its "SKIP · scene" line are removed (MORNING-LINES line 21, the CH1 row). A check that no SKIP shows from the first card to Mops's song line. Docs match main: yes. Not yet played by a person.

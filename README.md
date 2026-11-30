@@ -4,23 +4,23 @@
 | Lines | Heading |
 | --- | --- |
 | 25–37 | # Space Snack Quest |
-| 38–215 | ## Chapter 1 redesign (on main) |
-| 216–230 | ## Music credits |
-| 231–261 | ## Source and build |
-| 262–272 | ## Debug link |
-| 273–280 | ## Automatic checks |
-| 281–284 | ## Screen fit |
-| 285–308 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 309–314 | ## Scene 1 morning |
-| 315–318 | ## SKIP on the sing-along |
-| 319–322 | ## The morning's new order and lines that move on by themselves |
-| 323–326 | ## Chapter 1 kid robot |
-| 327–343 | ## Phase 1: kitchen and diner clarity |
-| 344–356 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 357–370 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 371–380 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 381–398 | ## Progression tests |
-| 399–425 | ## Left as they were |
+| 38–220 | ## Chapter 1 redesign (on main) |
+| 221–235 | ## Music credits |
+| 236–266 | ## Source and build |
+| 267–277 | ## Debug link |
+| 278–285 | ## Automatic checks |
+| 286–289 | ## Screen fit |
+| 290–313 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 314–319 | ## Scene 1 morning |
+| 320–323 | ## SKIP on the sing-along |
+| 324–327 | ## The morning's new order and lines that move on by themselves |
+| 328–331 | ## Chapter 1 kid robot |
+| 332–348 | ## Phase 1: kitchen and diner clarity |
+| 349–361 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 362–375 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 376–385 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 386–403 | ## Progression tests |
+| 404–430 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -37,6 +37,9 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 
 ## Chapter 1 redesign (on main)
 
+36b's room check no longer flips between runs (2026-11-29, branch `fix/room-physics-36b`, draft, not merged). The cleaning robots in the party hall mop on the game's own clock. The check used to wait on the real clock, so by the time Squatch walked the counter a robot had already moved for however long the page took to open, and which way it faced when it turned changed every run. One run ran out of taps; another blamed that facing. The check now starts that beat again and steps the game by a fixed amount, from four fixed points across one whole mopping round (the start, a quarter, a half and three quarters), so the turn at the end of a lane is checked and not only the robots' first place. The record of a move through a solid is cleared before that start, so the start itself is included. It still fails if Mops stands in the snack counter or in anyone. The game itself was not changed. Docs match main: yes. Not yet played by a person.
+
+Round 9 on main and live (2026-11-29, Brian: "push everything you can to live production on render"): `feat/ch1-r9-all` (PR #111, and with it every open Chapter 1 draft PR, #89 to #110) merged into main, so squatch.onrender.com plays it. Added to that branch after its PR text was written: the five late-night obstacles, one per night walk (the slow-dancing couple, the night jogger, the tiny vacuum, the midnight snacker, the pizza bot); the three Easter eggs (`src/modules/egg-*.js`); the morning sing-along (below); the midnight snacker is Lou, the alien janitor (`snacker.js`, Brian's pick H, 2026-11-29), and when he catches Squatch the card says "A worker saw Squatch..."; the song's first goat bleat moved from 39.2 to 40.9 s, just after the second chorus (`music-picks.js`, Brian's pick 1). Office v3 and hall v3 are on (Brian, 2026-11-29, "Yes to office and hall v3"; see the paragraph below). Lines and drawings marked pending are live as placeholders, by Brian's word. Known failing on this commit: `tests/party-flyer.mjs` (already failing before these merges). The room-physics 36b check was timing-dependent on this commit; it is steady now (the paragraph above). Not yet played by a person.
 Three rules from Brian's phone (2026-11-29): a yellow goal outline never draws over someone standing in front of the thing (`highlightBox` and `strokeBehindPeople`, `tests/outline-covered.mjs`), the big button never splits a word (`button-text.js`), and feet stay on the floor, with named raised floors for the stage and the ship's deck (`room-floor.js`, `tests/walk-areas.mjs`).
 
 2026-11-29 (`fix/party-flyer`): `tests/party-flyer.mjs` passes. The glow check was still looking at the third and fourth bubbles, which was the order before Brian split Isfred's lines into two bubbles each (2026-11-28, "All as suggested"). The flyer still glows only while Squatch thinks "I have to show Mops." The sneak that starts at his door was then standing half a second on a spot a cone swept over, so he was seen and GRAB · flyer never came up. That wait is only at the end of a whole sneak now. The picture of him carrying the flyer home is taken with the clock stopped, then he walks straight in. A brush on that last step must not start the alarm, the same rule as the walk to the door at the start. Docs match main: yes. Not yet played by a person.
