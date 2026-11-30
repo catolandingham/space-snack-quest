@@ -1119,7 +1119,7 @@ export function createEscape(bridge) {
       const res = guardTick(b.guard, s, k, hidden, dt);
       if (res === "caught") {
         b.guard = null;
-        e.catchSquatch(escapeWords("lockup-cause"));
+        e.catchSquatch(escapeWords("lockup-cause-office"));
       } else if (res === "lost") {
         b.guard = null;
         b.mark = "";

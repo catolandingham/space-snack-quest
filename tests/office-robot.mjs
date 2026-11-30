@@ -231,6 +231,7 @@ const three = await page.evaluate(() => {
   // the guard walks in at the door and goes for him; the LOCKUP card
   out.guardStart = h.S().officeBot.guard && { x: h.S().officeBot.guard.x, y: h.S().officeBot.guard.y };
   for (let i = 0; i < 400 && !(n.cur && n.cur.id === "jail"); i++) h.tick();
+  out.cause = JSON.stringify(n.cur || {});
   out.lockup = !!(n.cur && n.cur.id === "jail");
   for (let i = 0; i < 60 && n.cur; i++) { n.bt = 1; ss.opTap(); ss.tick(0.1); }
   for (let i = 0; i < 100 && !(n.ctrl && !n.cur && !n.q.length); i++) ss.tick(0.1);
@@ -240,6 +241,7 @@ const three = await page.evaluate(() => {
 g.check("standing in his cone: \"?\" fills while the drawn cone is on him, the \"!\" comes only after 0.5 s, never when it is not on him", three.early === 0 && three.offMark === 0 && three.alarm, three);
 g.check("a kid has time to hide: the first \"!\" cannot come sooner than 3 seconds after the goal appears", three.firstSeen >= 3, three.firstSeen);
 g.check("the \"!\" starts the usual alarm (the FUR alarm sound) and security comes in at the office door", three.sounds.includes("bleep") && three.guard && three.guardDrawn && Math.round(three.guardStart.x) === 480, { s: three.sounds, g: three.guardStart });
+g.check("the LOCKUP card names the office, not the delivery room", /in the office/.test(three.cause) && !/delivery room/.test(three.cause) && W["lockup-cause-office"].text === W["lockup-cause"].text.replace("the delivery room", "the office"), three.cause.slice(0, 200));
 g.check("caught standing: the LOCKUP card, then the step again with a fresh visit (no alarm, no guard, the robot back at the door)", three.lockup && three.after.step === "duck" && !three.after.alarm && !three.after.guard && three.after.t < 1 && three.after.pose === "stand", three.after);
 
 // 4. hiding: in time, never seen; the ball; can't move; the duck gag
