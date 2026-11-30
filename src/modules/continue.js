@@ -6,6 +6,7 @@
  * tools/continue-tiles.mjs, never drawn), and a small "Start over" at the bottom that asks before it clears.
  * The joystick and the big button are hidden on this screen (menu-screen.js). Parts: continue-parts.js.
  */
+import { mopOffClearBest } from "./mopoff2.js";
 import { continueWord, continueName, continueWhere, continueLabel, continueAsk } from "./continue-lines.js";
 import { CONTINUE_PARTS, CONTINUE_LEFT_OUT, continuePartIndex, continuePartNow } from "./continue-parts.js";
 import { keepEggs, putEggs, clearFinishes } from "./egg-found.js";
@@ -119,6 +120,7 @@ export function createCh1Continue(bridge) {
     clear();
     clearFinishes(); // the Secrets list's bigger hints start from the first finish again
     clearScore(); // and the chapter's saved points start over
+    mopOffClearBest(); // (a fresh start forgets his Mop-Off best; ↺ and a replay keep it)
     show(false);
     eng().startChapter();
   }
