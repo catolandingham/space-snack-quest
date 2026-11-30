@@ -443,7 +443,7 @@ export function createEscape(bridge) {
       wait(MOPOFF.hold),
       ...sayParts("robot", res && res.wash ? "robot-time-w" : "robot-time"),
       // (not when every bit of his side is clean: then it is not true)
-      ...(res.mops < 100 ? sayParts("robot", "robot-goat") : []),
+      ...(res.mops < 100 && !res.wash ? sayParts("robot", "robot-goat") : []), // (the new Mop-Off's board already says how clean he got)
       ...sayParts("robot", "robot-hq"),
       // (round 7, r5 10:47, q: 130: no Star Ganitor card or star; STAR_CARD true brings them back)
       ...(STAR_CARD ? [e.run(() => (go("star", { cu: "star", starAt: e.time(), star: L().star }), sfx("pickup"))), e.until(() => e.time() - L().starAt >= 0.6), e.tapWait()] : []),
@@ -2014,6 +2014,7 @@ export function createEscape(bridge) {
     if (step !== "start" && !ESCAPE_STEPS.includes(step) && !RESTART_TO[step]) return;
     busy();
     settle();
+    e.set("ch1Rolled", true); // (ball-taught.js: the escape comes after the teaching beat, so a jump here counts as taught)
     e.set("ch1Journey", false); // (a restart in the middle of a walk between rooms: that walk is over)
     if (step === "start") return start();
     // the player is Mops in 44a to 44d (no card on a jump: he is put straight back where he was)

@@ -1274,7 +1274,7 @@
         : n.room === "gas" || n.room === "diner" || n.room === "kitchen"
           ? { x0: 60, x1: 900, y0: n.room === "gas" ? 400 : 420, y1: 590 }
           : n.room === "duct"
-            ? { x0: 100, x1: 880, y0: 400, y1: 470 }
+            ? { x0: 100, x1: 880, y0: 446, y1: 470 }
               : n.room === "hangar"
               ? { x0: 60, x1: 900, y0: n.ch1D || hallBeat() ? 320 : 400, y1: 590 }
               : n.room === "closet"

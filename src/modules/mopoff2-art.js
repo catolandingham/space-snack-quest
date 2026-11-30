@@ -320,7 +320,7 @@ export function drawWash(ctx, S, w, h, t, art = {}) {
   // the beard under the finger
   if (S.brush && S.phase !== "over") (drawBeardBrush(ctx, S.brush.x, S.brush.y, A.brush.s, 1), (out.brush = true));
   washWords(ctx); // (over the mop heads and the beard too)
-  for (const p of S.pops) washBigWord(ctx, "+2", p.x, p.y - p.t * 38, 38, Math.min(1, 2.4 - p.t * 1.7));
+  for (const p of S.pops) washBigWord(ctx, escapeWords("wash-plus2"), p.x, p.y - p.t * 38, 38, Math.min(1, 2.4 - p.t * 1.7));
   out.pops = S.pops.length;
   ctx.restore();
   ctx.strokeStyle = WASH_INK_A;

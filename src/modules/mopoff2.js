@@ -232,7 +232,7 @@ export function openMopOff2({ S, alive, restart, onGoOn, own }) {
         lines.replaceChildren();
         const add = (t) => lines.appendChild(el("div", "", t));
         add(escapeWords("robot-time-w"));
-        add(R.finished ? escapeWords("mops-time").replace("{n}", String(R.secs)) : escapeWords("robot-goat"));
+        add(R.finished ? escapeWords("mops-time").replace("{n}", String(R.secs)) : escapeWords("mops-clean").replace("{n}", String(R.mops)));
         add(escapeWords("robot-hq"));
         scoreRow.replaceChildren(el("span", "", `${escapeWords("wash-score")} ${R.score}`), el("span", "", `${escapeWords("wash-best")} ${R.best}`));
         nb.textContent = R.newBest ? escapeWords("wash-new-best") : "";
