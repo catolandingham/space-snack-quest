@@ -57,6 +57,8 @@ export const BAY_SPOTS = Object.freeze({
   isfred: Object.freeze({ x: 386, y: 452 }),
   // 31 (round 9, fix 79 b): a tourist with a camera stands behind Isfred to snap the beard. A PLACEHOLDER.
   tourist: Object.freeze({ x: 440, y: 432 }),
+  // (Brian 2026-11-29) the tourist runs from the ramp's foot, round in front of Isfred, up to Mops's right
+  touristRun: Object.freeze([Object.freeze({ x: 450, y: 500 }), Object.freeze({ x: 322, y: 498 })]),
   // the three workers (the first one in furthest in)
   // the three workers stand in front of the three robots (each hands his tool to the robot above him), 100 px in front of
   // them so no robot touches an antenna or a head (Brian 2026-11-29: a robot's wheels sat on each head, an arm hooked by Dot's)

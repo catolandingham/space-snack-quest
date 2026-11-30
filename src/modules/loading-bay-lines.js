@@ -55,14 +55,16 @@ export const BAY_LINES = Object.freeze(
     { id: "isfred-thanks", who: "official", text: "Thank you for thirty years.", status: "pending", source: PASS + "30 (NEW)" },
     { id: "isfred-take-it", who: "official", text: "The robots will take it from here.", status: "pending", source: PASS + "30 (NEW)" },
     { id: "dot-toaster", who: "dot", style: "ear", text: "Thirty years. Replaced by a toaster.", status: "pending", source: PASS + "30 (NEW)" },
-    { id: "bob-way-up", who: "bob", style: "ear", text: "Other way up, pal.", status: "approved", source: PASS + "30 (NEW); approved: Brian 2026-11-28, Snack Quest Chat: \"number 2, let's make it readable\" (round 9, fix 31: said in the broom's close-up)" },
-    { id: "scanner-stop", who: "scanner", style: "ear", text: "FUR. STOP.", status: "pending", source: PASS + "30 (NEW)" },
-    { id: "lou-hat", who: "lou", style: "ear", text: "It's a HAT.", status: "pending", source: PASS + "30 (NEW)" },
-    { id: "scanner-hair", who: "scanner", style: "ear", text: "HAIR. PROCEED.", status: "pending", source: R7(116, "r5 1:59, NEW: he takes the hat off and the arch lets his hair through") },
-    { id: "lou-hair", who: "lou", style: "ear", text: "It's just hair.", status: "pending", source: R7(116, "r5 1:59, NEW: Brian's \"I just have hair\"") },
+    { id: "bob-way-up", who: "bob", style: "ear", text: "Other way up, pal.", status: "removed", source: PASS + "30 (NEW); approved 2026-11-28 (round 9, fix 31); removed 2026-11-29: Brian cut the joke and its broom close-up entirely", removed: true },
+    { id: "scanner-stop", who: "scanner", style: "ear", text: "FUR. STOP.", status: "approved", source: PASS + "30 (NEW); approved: Brian 2026-11-29, as it is, his pick A (the scanner scene)" },
+    { id: "lou-hat", who: "lou", style: "ear", text: "It's a HAT.", status: "removed", source: PASS + "30 (NEW); removed 2026-11-29: Brian's pick A for the scanner scene (Lou keeps his hat on and says \"It's made of hair.\")", removed: true },
+    { id: "lou-made-of-hair", who: "lou", style: "ear", text: "It's made of hair.", status: "approved", source: "approved: Brian 2026-11-29, \"It's made of hair.\" (replacing \"It's my hair.\"; his pick A: Lou keeps his hat on and pats it)" },
+    { id: "scanner-hair", who: "scanner", style: "ear", text: "HAIR. PROCEED.", status: "approved", source: "approved: Brian 2026-11-29, as it is, his pick A (Lou keeps his hat on; the arch lets him through)" },
+    { id: "lou-hair", who: "lou", style: "ear", text: "It's just hair.", status: "removed", source: "round 7 (116, r5 1:59, NEW: Brian's \"I just have hair\"); removed 2026-11-29: Brian's pick A for the scanner scene", removed: true },
     { id: "mops-bleat-short", who: "mops", text: "Weee...?", status: "pending", source: PASS + "30 (NEW)" },
     // ---- 31. The promise ----
     { id: "isfred-dont-worry", who: "official", text: "Mops, don't worry.", status: "pending", source: PASS + "31 (CHANGED)" },
+    { id: "tourist-legend", who: "tourist", text: "The legendary beard!", status: "approved", source: "approved: Brian 2026-11-29, his words (a tourist runs up to Mops and snaps a photo)" },
     { id: "isfred-love", who: "official", text: "You know how much we love you here.", status: "pending", source: PASS + "31 (CHANGED)" },
     { id: "isfred-visitors", who: "official", text: "Even our visitors love you.", status: "pending", source: PASS + "31 (CHANGED)" },
     // (round 9, fix 79 (b): the beard as Mops's Samson hair, foreshadowed; a tourist behind Isfred snaps a photo of it)
@@ -152,4 +154,4 @@ export function bayLine(id) {
   return l;
 }
 /** The speakers this beat brings, and the names over their bubbles (the workers are named on screen by Isfred). */
-export const BAY_SPEAKER_NAMES = Object.freeze({ dot: "Dot", bob: "Bob", lou: "Lou" });
+export const BAY_SPEAKER_NAMES = Object.freeze({ dot: "Dot", bob: "Bob", lou: "Lou", tourist: "Tourist" });

@@ -74,7 +74,7 @@ import { createHomeMorningSound, HOME_MORNING_SOUND } from "./home-morning-sound
 import { createPartySound } from "./party-sound.js";
 import { footfall } from "./footfalls.js";
 import { adultPxFor } from "./room-sizes.js";
-import { drawAlienWorker, alienWorkerHeadTop, ALIEN_WORKER_IDS } from "./alien-workers.js";
+import { drawAlienWorker, alienWorkerHeadTop, ALIEN_WORKER_IDS, ALIEN_WORKERS } from "./alien-workers.js";
 import { robotStep, addRobots, depthItems } from "./room-model.js";
 import { drawNamedGlow } from "./named-glow.js";
 import { autoLine } from "./auto-line.js";
@@ -305,7 +305,6 @@ export function createLoadingBay(bridge) {
       crates: 0, // the new crates: 0 on the ship, then down the ramp (1)
       emptyCrate: { x: BAY_SPOTS.emptyCrate.x, y: BAY_SPOTS.emptyCrate.y, show: true },
       box: "ship", // the little tagged box: on the ship, at the ramp's foot, in Mops's hoof, with Squatch
-      hatOnFloor: false,
       papers: { where: "none", white: true, bite: 0, flyAt: -1 },
       sign: -1,
       formStage: 0,
@@ -358,7 +357,6 @@ export function createLoadingBay(bridge) {
     },
     talk(b) {
       b.workers.forEach((w) => (w.show = false));
-      b.hatOnFloor = true;
       b.camera = true;
       b.robots.forEach((r, i) => (r.carry = TOOLS[i]));
     },
@@ -649,11 +647,9 @@ export function createLoadingBay(bridge) {
           // (round 9, fix 31, Brian 2026-11-28: "number 2, let's make it readable"; "You can do so by showing the close-up
           // of them taking it from him and then him saying it.": close up, the robot grips it bristles-up, Bob's line,
           // and the robot flips it)
-          ...(i === 0
-            ? [say("dot-toaster")]
-            : i === 1
-              ? [e.run(() => (B().closeUp = { id: "broom", at: e.time() })), wait(P.broomLook), say("bob-way-up"), e.run(() => ((robot(1).broomUp = true), (B().flipAt = e.time()), sound.morning("rustle"))), wait(P.broomFlip), e.run(() => (B().closeUp = null))]
-              : []),
+          // (Brian 2026-11-29: the "Other way up, pal." joke and its broom close-up are cut: the robot just carries the broom)
+          ...(i === 0 ? [say("dot-toaster")] : []),
+          ...(i === 1 ? [e.run(() => (robot(1).broomUp = true))] : []),
           e.until((dt) => moveTo(robot(i), BAY_SPOTS.robots[i].x, BAY_SPOTS.robots[i].y, P.robot, dt) && ((robot(i).f = 2), true)),
         ]),
         // they walk to the ramp (left along the front, then up it) and into the ship; the arch stops Lou's fuzzy hat
@@ -661,13 +657,14 @@ export function createLoadingBay(bridge) {
         e.until((dt) => along(B().workers[2], [{ x: BAY.rampFoot.x, y: BAY_SPOTS.workers[2].y }, { x: BAY.rampFoot.x, y: BAY.arch.foot + 8 }], P.people, dt)),
         e.run(() => ((B().stopAt = e.time()), e.sfx("bleep"))),
         autoLine(say("scanner-stop")), // (the scanner's two lines move on by themselves after about 2 s: Brian 2026-11-29, "A")
-        say("lou-hat"),
-        // (round 7, r5 1:59, q: 116: fur stops, hair goes. He takes the hat off and leaves it; the arch lets his hair through)
-        e.run(() => ((B().workers[2].hat = false), (B().hatOnFloor = true), (B().stopAt = -1), sound.morning("rustle"))),
-        wait(0.5),
+        // (Brian 2026-11-29, his pick A: Lou keeps his trapper hat ON the whole time and insists it is his hair, "It's made of hair."; he pats it: the arch lets him
+        // through with the hat on)
+        e.run(() => (B().workers[2].pat = true)),
+        say("lou-made-of-hair"),
+        e.run(() => ((B().workers[2].pat = false), (B().stopAt = -1))),
+        wait(0.3),
         e.run(() => ((B().passAt = e.time()), e.sfx("bleep"))),
         autoLine(say("scanner-hair")),
-        say("lou-hair"),
         e.run(() => ((B().passAt = -1), (B().workers[2].wi = 0))),
         climb(2),
         e.run(() => playBleat()),
@@ -681,21 +678,25 @@ export function createLoadingBay(bridge) {
       // camera comes in behind Isfred; after "Even our visitors love you." she snaps the beard, a small flash, and Isfred:
       // "They fly in from all over just to see that beard!"; then she goes back out)
       const tour = () => B().tourist;
+      // (Brian 2026-11-29: the tourist by the door was tiny and out of place. A few tourists are getting on and off the ship during
+      // Isfred's talk (drawn below, ambient); one runs up excitedly to Mops from the ramp, says "The legendary beard!", snaps the
+      // photo (the flash), and runs back to the others. The bay's room rule sizes them.)
       return [
-        e.run(() => ((B().isfred.f = -1), (B().tourist = { x: BAY.door.x, y: BAY.door.y, f: 1, wi: 0, flashAt: -1 }))),
+        e.run(() => ((B().isfred.f = -1), (B().tourist = { x: BAY.rampFoot.x, y: BAY.rampFoot.y + 30, f: -1, wi: 0, flashAt: -1 }))),
         wait(0.3),
         say("isfred-dont-worry"),
-        e.until((dt) => along(tour(), [BAY.door.step, ...BAY_SPOTS.behindMops, BAY_SPOTS.tourist], P.people, dt)),
+        e.until((dt) => along(tour(), BAY_SPOTS.touristRun, P.people * 2.4, dt)),
         e.run(() => (tour().f = -1)),
-        say("isfred-love"),
-        say("isfred-visitors"),
+        say("tourist-legend"),
         e.run(() => ((tour().flashAt = e.time()), e.sfx("bleep"))),
         wait(0.4),
+        say("isfred-love"),
+        say("isfred-visitors"),
         say("isfred-beard-famous"),
         e.run(() => playBleat()),
         say("mops-bleat-happy"),
-        e.run(() => (tour().f = -1)),
-        e.until((dt) => along(tour(), [...BAY_SPOTS.behindMops.slice().reverse(), BAY.door.step, BAY.door, BAY.door.off], P.people, dt)),
+        e.run(() => (tour().f = 1)),
+        e.until((dt) => along(tour(), BAY_SPOTS.touristRun.slice().reverse(), P.people * 2.4, dt)),
         e.run(() => (B().tourist = null)),
       ];
     },
@@ -1366,7 +1367,29 @@ export function createLoadingBay(bridge) {
     return null;
   }
 
-  // ---------- drawing ----------
+  // The ambient tourists (Brian 2026-11-29): where each walks, a loop of CROWD_LOOP seconds, offset so they are spread out
+const CROWD = Object.freeze([
+  Object.freeze({ id: "teal", off: 0, back: false }),
+  Object.freeze({ id: "backpack", off: 0.34, back: true }),
+  Object.freeze({ id: "stilt", off: 0.68, back: false }),
+]);
+const CROWD_LOOP = 11;
+function crowdAt(c, t) {
+  const pts = [BAY.shipDoor, BAY.rampFoot, { x: 560, y: 474 }, { x: 650, y: 482 }];
+  let u = (t / CROWD_LOOP + c.off) % 1;
+  c.back && (u = 1 - u);
+  const lens = pts.slice(1).map((p, i) => Math.hypot(p.x - pts[i].x, p.y - pts[i].y)),
+    total = lens.reduce((a, b) => a + b, 0);
+  let d = u * total,
+    k = 0;
+  while (k < lens.length - 1 && d > lens[k]) ((d -= lens[k]), k++);
+  const f = Math.min(1, d / lens[k]),
+    a = pts[k],
+    b2 = pts[k + 1],
+    edge = Math.min(u, 1 - u);
+  return { x: a.x + (b2.x - a.x) * f, y: a.y + (b2.y - a.y) * f, a: Math.min(1, edge / 0.06) };
+}
+// ---------- drawing ----------
   const ease = (u) => u * u * (3 - 2 * u);
   function drawPicture(ctx, b) {
     const e = E();
@@ -1421,13 +1444,7 @@ export function createLoadingBay(bridge) {
       list = [];
     if (sqStanding(b)) list.push({ y: s.y, f: () => e.drawSquatch(ctx, s.x, s.y, SQ_K("hangar"), { f: s.f || 1, walk: e.walkPhase() }) });
     if (b.ball && e.ball) list.push({ y: s.y, f: () => e.ball.drawOn(ctx, s.x, s.y - 16 * (SQ_K("hangar") / 1.65), SQ_K("hangar") / 1.65) });
-    // the new crates, down the ramp; the little box; last week's empty crate; Lou's hat on the floor
-    if (b.crates > 0) {
-      const u = ease(Math.min(1, b.crates)),
-        x = BAY.rampFoot.x + (BAY_SPOTS.crates.x - BAY.rampFoot.x) * u,
-        y = BAY.shipDoor.y + (BAY_SPOTS.crates.y - BAY.shipDoor.y) * u;
-      list.push({ y, f: () => (drawBayCrate(ctx, x, y, 54, true), drawBayCrate(ctx, x + 2, y - 34, 48, true)) });
-    }
+    // (Brian 2026-11-29: the new crates in front of the floor vent were clutter, "okay if needed": nothing needs them, so they are not drawn; the little tagged box and last week's empty crate stay)
     // the little box came down the ramp with the mail: two letters lie beside it (round 7, r5 3:02, q: 133)
     b.box === "ramp" && list.push({ y: BAY_SPOTS.box.y, f: () => (drawMailBeside(ctx, BAY_SPOTS.box.x, BAY_SPOTS.box.y), drawTaggedBox(ctx, BAY_SPOTS.box.x, BAY_SPOTS.box.y), (mailDrawn = true)) });
     if (b.emptyCrate.show) {
@@ -1435,7 +1452,6 @@ export function createLoadingBay(bridge) {
         a = c.y < BAY.rampFoot.y ? Math.max(0, (c.y - BAY.shipDoor.y) / (BAY.rampFoot.y - BAY.shipDoor.y)) : 1;
       list.push({ y: c.y, f: () => (ctx.save(), (ctx.globalAlpha = a), drawBayCrate(ctx, c.x, c.y, 46), drawTag(ctx, c.x + 20, c.y - 20, bayWords("crate-empty")), ctx.restore()) });
     }
-    b.hatOnFloor && list.push({ y: BAY.arch.foot + 14, f: () => drawFuzzyHat(ctx, BAY.rampFoot.x - 40, BAY.arch.foot + 14, 1.3, true) }); // (big enough to read as a hat on a phone)
     if (e.get("moPose") !== "hidden")
       list.push({
         y: m.y,
@@ -1495,6 +1511,16 @@ export function createLoadingBay(bridge) {
         },
       });
     }
+    // the tourists getting on and off the ship during Isfred's talk (beats 30 and 31): the game's own guest drawings, each walking the
+    // ramp and the floor beside it on a loop (down and off, or back and up), at the bay's adult size
+    b.crowdDrawn = [];
+    if (["talk", "promise"].includes(b.step)) {
+      const ad = adultPxFor("hangar");
+      CROWD.forEach((c, i) => {
+        const p = crowdAt(c, t);
+        p && b.crowdDrawn.push({ id: c.id, x: Math.round(p.x), y: Math.round(p.y), a: +p.a.toFixed(2), px: ad }) && list.push({ y: p.y, f: () => (ctx.save(), (ctx.globalAlpha = p.a), bridge.guests.drawId(ctx, c.id, p.x, p.y, ad, t), ctx.restore()) });
+      });
+    }
     if (b.isfred.show)
       list.push({
         y: b.isfred.y,
@@ -1522,10 +1548,21 @@ export function createLoadingBay(bridge) {
         f: () => {
           ctx.save();
           ctx.globalAlpha = Math.max(0, Math.min(1, w.a));
-          drawAlienWorker(ctx, who, w.x, w.y, px, { f: w.f, walk: moving ? t * 9 : 0 });
+          drawAlienWorker(ctx, who, w.x, w.y, px, { f: w.f, walk: moving ? t * 9 : 0, pat: w.pat ? t : 0 });
           w.tool && drawTool(ctx, w.tool, w.x + 14, w.y - 22, false, 1);
           // (round 7, r5 1:59: big enough to see on a phone) Lou's hat on top of his round head, between his antennae
           w.hat && drawFuzzyHat(ctx, w.x, w.y - alienWorkerHeadTop(who, px) + 3, 1.25);
+          // (Lou pats his hat: a hand over its crown, bobbing)
+          if (w.pat && w.hat) {
+            const hy = w.y - alienWorkerHeadTop(who, px) - 8 - Math.max(0, Math.sin(t * 14)) * 3;
+            ctx.beginPath();
+            ctx.arc(w.x + 2, hy, 5, 0, Math.PI * 2);
+            ctx.fillStyle = ALIEN_WORKERS[who].skin;
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = "#1d2129";
+            ctx.stroke();
+          }
           ctx.restore();
         },
       });
@@ -1849,7 +1886,7 @@ export function createLoadingBay(bridge) {
       // the camera Isfred talks about gets the soft white glow, not the yellow of where to act (Brian 2026-11-28, two kinds of light: "a soft white glow for things")
       hl && (b.camGlow ? drawNamedGlow(ctx, hl, t, 0) : drawDashedOutline(ctx, hl, t));
       const closeUp = drawCloseUp(ctx, b, t);
-      drew = { step: b.step, room: "hangar", shimmer: !!b.shimmer, outline: hl, cones: cones.map((c) => ({ id: c.id, inside: c.inside, show: c.show, hearts: !!c.hearts, heartsUp: !!c.heartsUp })), closeUp, papers: b.papers.where, box: b.box, formStage: b.formStage, mail: mailDrawn, passing: b.passAt >= 0, tourist: b.touristDrawn || null };
+      drew = { step: b.step, room: "hangar", crowd: b.crowdDrawn || [], shimmer: !!b.shimmer, outline: hl, cones: cones.map((c) => ({ id: c.id, inside: c.inside, show: c.show, hearts: !!c.hearts, heartsUp: !!c.heartsUp })), closeUp, papers: b.papers.where, box: b.box, formStage: b.formStage, mail: mailDrawn, passing: b.passAt >= 0, tourist: b.touristDrawn || null };
       return true;
     },
     draw: drawOver,
@@ -1885,6 +1922,7 @@ export function createLoadingBay(bridge) {
       if (r !== "hangar") return null;
       const adult = adultPxFor("hangar");
       if (who === "official" && b.isfred.show) return { x: b.isfred.x, y: b.isfred.y - adult - 4 };
+      if (who === "tourist" && b.tourist) return { x: b.tourist.x, y: b.tourist.y - adult - 4 };
       if (who === "robot") {
         const q = b.robots.find((x) => x.show && x.room === "hangar");
         if (q) return { x: q.x, y: q.y - 70 };

@@ -608,7 +608,7 @@ const must = [
   "Quick! Someone's coming!",
   "NO FUR. PROCEED.",
   "Fur in the vents... that was me.",
-  "It's a HAT.",
+  "It's made of hair.",
   "Mops, don't worry.",
   "Here's the code to unlock the door.",
   "Left one of the copies in the office.",

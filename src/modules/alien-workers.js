@@ -100,8 +100,10 @@ export function drawAlienWorker(ctx, who, x, y, px, o = {}) {
     const sx = s * (B - 2),
       hx = s * (up ? B + 10 : B + 5),
       hyy = up ? -96 : -34;
-    awLimb(ctx, sx, -58, hx, hyy, 9.5, AW_SUIT);
-    awDisc(ctx, hx, hyy + (up ? -2 : 2), 4.6, W.skin);
+    // `pat` (a time): one hand pats the top of his head (Lou, patting his hat, loading-bay.js)
+    const patting = o.pat && s === 1;
+    awLimb(ctx, sx, -58, patting ? B + 2 : hx, patting ? -84 : hyy, 9.5, AW_SUIT);
+    awDisc(ctx, patting ? B + 2 : hx, patting ? -86 : hyy + (up ? -2 : 2), 4.6, W.skin);
   }
   // the jumpsuit's body: collar, zip, chest pocket and belt
   ctx.beginPath();
