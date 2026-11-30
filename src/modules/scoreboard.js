@@ -180,8 +180,8 @@ function paint(model) {
   root.append(btn);
   const hint = currentHint();
   root.append(el("div", "ss-egg-hint", "font-size:15px;font-weight:700;color:#fff6dc;min-height:0;display:" + (hint && !model.found.all ? "block" : "none") + ";", model.found.all ? "" : hint));
-  if (model.honor) root.append(el("div", "ss-board-honor", "font-size:17px;font-weight:800;color:#ffcf33;text-align:center;", model.honor));
-  root.append(el("div", "ss-board-score", "font-size:22px;font-weight:800;color:#ffcf33;text-align:center;margin-top:6px;border-top:2px solid #3a4560;padding-top:10px;", model.scoreLine));
+  if (model.honor) root.append(el("div", "ss-board-honor", "font-size:17px;font-weight:800;color:#ffffff;text-align:center;", model.honor));
+  root.append(el("div", "ss-board-score", "font-size:22px;font-weight:800;color:#ffffff;text-align:center;margin-top:6px;border-top:2px solid #3a4560;padding-top:10px;", model.scoreLine));
   const next = el("button", "ss-board-next", "align-self:center;min-width:140px;min-height:52px;padding:10px 28px;font-size:20px;font-weight:800;font-family:inherit;color:#fff;background:#2bc48a;border:3px solid #fff;border-radius:26px;cursor:pointer;margin-top:6px;", BOARD_WORDS.next);
   next.type = "button";
   next.addEventListener("click", (ev) => {

@@ -15,7 +15,9 @@ mkdirSync(out, { recursive: true });
 const g = await startGame({ port: 9871, name: "continue-tiles" });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // Seconds of game time to run after a part starts, so the picture shows the room with the characters in it.
-const SETTLE = { morning: 0.5, party: 1.5, home: 1.5, lunch: 1.5, bay: 1.5, evening: 1.5, escape: 1.5, pickup: 1.5 };
+// A later step inside a part that shows its defining moment (the part's own jump), or "" to stay at its start.
+const MOMENT = { party: ["ch1-party", "P6"], bay: ["ch1-bay", "counter"] };
+const SETTLE = { morning: 0.5, party: 2.5, home: 1.5, lunch: 1.5, bay: 1.5, evening: 1.5, escape: 1.5, pickup: 1.5 };
 
 for (const part of CONTINUE_PARTS) {
   const o = await g.open("?ch=1", { width: 960, height: 640, deviceScaleFactor: 1 });
@@ -24,9 +26,13 @@ for (const part of CONTINUE_PARTS) {
   await page.evaluate(() => (window.requestAnimationFrame = () => 0));
   await sleep(500);
   const url = await page.evaluate(
-    (id, secs) => {
+    ([id, secs, moment]) => {
       const ss = window.__ss;
       window.SSQ.ch1Continue.begin(id);
+      if (moment) {
+        for (let i = 0; i < 10; i++) ss.tick(0.05);
+        window.SSQ.beat(moment[0]).jump(moment[1]);
+      }
       for (let i = 0; i < Math.round(secs / 0.05); i++) ss.tick(0.05);
       // A bubble or card over the picture would hide the characters: the still is the room as it stands.
       const n = ss.op;
@@ -34,7 +40,13 @@ for (const part of CONTINUE_PARTS) {
         n.cur = null;
         for (let i = 0; i < 4; i++) ss.tick(0.05);
       }
-      for (let i = 0; i < 300; i++) ss.tick(0.05); // lines that fade by themselves (the station's PA) are gone
+      // No bubbles, chips or outlines in a still: the ambient lines are cleared and nothing is waiting for a tap.
+      n.live = [];
+      n.ctrl = false;
+      n.act = null;
+      n.cur = null;
+      n.q = [];
+      n.live = [];
       ss.drawFrame();
       const src = document.querySelector("canvas"),
         c = document.createElement("canvas");
@@ -43,8 +55,7 @@ for (const part of CONTINUE_PARTS) {
       c.getContext("2d").drawImage(src, 0, 0, 480, 320);
       return c.toDataURL("image/png");
     },
-    part.id,
-    SETTLE[part.id] || 1.5,
+    [part.id, SETTLE[part.id] || 1.5, MOMENT[part.id] || null],
   );
   writeFileSync(join(out, part.id + ".png"), Buffer.from(url.split(",")[1], "base64"));
   console.log("wrote", part.id);
