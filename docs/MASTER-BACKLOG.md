@@ -15,7 +15,7 @@
 | 408–426 | ## Reset section |
 | 427–437 | ## Still open |
 | 438–441 | ## Chapter 1 replot, recorded and not built |
-| 442–627 | ## Changelog |
+| 442–626 | ## Changelog |
 <!-- /section-index -->
 # Master backlog
 
@@ -447,7 +447,6 @@ Live open questions are `docs/DECISIONS.md` §9 and `docs/old/OPEN-ASKS.md`. The
 
 2026-11-29, the beard close-up glitch (`art/ch1-polish`): the dunk and the wringing picture stand at the same lean, so Mops no longer jumps 5 px at the hand-over (`tests/beard-loop.mjs`). Docs match main: yes.
 
-2026-11-29, vent room fixes (`art/ch1-polish`): the goal outline is covered by the person in front (`markBox` takes the room's own people), the big button never splits a word (`button-text.js`, `SSQ.buttonFont`), the vent room's walk area starts on the floor (446, `room-floor.js`, one table, checked in `tests/walk-areas.mjs` for every room). Tests: pickup-final-art, hud-layout, walk-areas. Docs match main: yes.
 
 2026-11-29, the sleepwalker (`art/ch1-polish`): striped pajamas, a floppy striped nightcap with a pom-pom, eyes shut and arms out in front while asleep, 1.2 times the bay's adult height, his cone from his drawn head (`drawPerson` got `eyesShut`, `stripe` and `nightcap` options). Tests: sleepwalker, evening, night-obstacles. Docs match main: yes.
 
