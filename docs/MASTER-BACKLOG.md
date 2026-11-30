@@ -4,18 +4,18 @@
 | Lines | Heading |
 | --- | --- |
 | 20–26 | # Master backlog |
-| 27–277 | ## Where main is (Chapter 1 redesign) |
-| 278–292 | ## Register |
-| 293–314 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 315–335 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 336–348 | ## Phase 2 (plan section 4, T13 to T18) |
-| 349–371 | ## Phase 1 (plan section 3, T5 to T12) |
-| 372–385 | ## SS40–SS44 |
-| 386–403 | ## Story rows |
-| 404–422 | ## Reset section |
-| 423–433 | ## Still open |
-| 434–437 | ## Chapter 1 replot, recorded and not built |
-| 438–605 | ## Changelog |
+| 27–283 | ## Where main is (Chapter 1 redesign) |
+| 284–298 | ## Register |
+| 299–320 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 321–341 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 342–354 | ## Phase 2 (plan section 4, T13 to T18) |
+| 355–377 | ## Phase 1 (plan section 3, T5 to T12) |
+| 378–391 | ## SS40–SS44 |
+| 392–409 | ## Story rows |
+| 410–428 | ## Reset section |
+| 429–439 | ## Still open |
+| 440–443 | ## Chapter 1 replot, recorded and not built |
+| 444–611 | ## Changelog |
 <!-- /section-index -->
 # Master backlog
 
@@ -27,6 +27,12 @@
 ## Where main is (Chapter 1 redesign)
 
 2026-11-29 (36b's room check, branch `fix/room-physics-36b`, draft, not merged). The party hall's cleaning robots mop on the game's clock. `tests/room-physics.mjs` part 3 waited on the real clock, so a robot's place and facing at a turn changed between runs (one run ran out of taps, another blamed that facing). The check now starts 36b again and steps the game by a fixed amount, from four fixed points across one whole mopping round, and clears the physics record before that start. It still fails if Mops stands in the snack counter or in anyone. The game was not changed. Docs match main: yes. Not yet played by a person.
+
+2026-11-29 (art/skip, round 4): Brian, after a clip: "when it says skip, you would think you're just skipping the clip of him doing his beard. So maybe we don't put it up when he's rinsing his beard and we just put it up after." SKIP is now only the sing-along's "SKIP · song"; the walk-and-dunk stretch and its "SKIP · scene" line are removed (MORNING-LINES line 21, the CH1 row). A check that no SKIP shows from the first card to Mops's song line. Docs match main: yes. Not yet played by a person.
+
+2026-11-29 (art/skip, second round): review fixes (a restart gives a skipped run its button again; SKIP · song moves the song to the chorus's end with its bleats; the `src/game` edits are reverted, `src/modules` only) and Brian's three picks: the song starts after "Party?" (new order, no new words), the beard squirts by itself after 3 s and "Hey, stop that!" goes on after 2 s, and the sung lines, the band count-in and the scanner's two lines move on by themselves after 2 s. `auto-line.js`, `tests/morning-flow.mjs`; morning-order, skip and hud-layout updated. Docs match main: yes. Not yet played by a person.
+
+2026-11-29 (SKIP on the long stretches, branch `art/skip` from main c7b16cb): Brian picked B ("skip always at 3 s, the first time too"), replacing K15. A white page-text SKIP button, 3 s in, on the morning sing-along ("SKIP · song", lands at the goodbye) and the walk and dunk before the wringing picture ("SKIP · scene", lands on the wringing picture); `src/modules/skip.js`, a `drop` hand-over and one frame hook in `src/game/` (no new lines), `tests/skip.mjs`, `tests/hud-layout.mjs` extended; the two labels are new lines pending his yes (MORNING-LINES lines 20, 21). Rule 14 gains the exception. Docs match main: yes. Not yet played by a person.
 
 2026-11-29 (office v3 and hall v3 on, branch `art/v3-on` into main): Brian said "Yes to office and hall v3". Both pictures are locked as new versions (`docs/locked-rooms/*-v3.png`, manifest, README rows; v2 kept as history) and used for everyone with no URL switch; in the office HIDE · desk rolls him into the knee-hole, and the "roll up where he stands" goal words are gone. Suites updated to the approved behaviour (`office-hide`, `hall-v3`, `locked-art`, `locked-rooms`, `escape`, `ch1-kid-play`). Docs match main: yes. Not yet played by a person.
 
