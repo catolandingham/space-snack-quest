@@ -172,6 +172,64 @@ R.washStore({ read: () => mem, write: (v) => (mem = v || null) });
   g.check("the end board's robot time and 'still not done' words are the pending lines", W["robot-time-w"] === "ROBOTS: 6 SECONDS." && ESCAPE_LINES.find((l) => l.id === "robot-time-w").status === "pending" && ["mops-time", "wash-how", "wash-dirt", "wash-soda", "wash-gum", "wash-win", "wash-start", "wash-score", "wash-best", "wash-new-best", "wash-again", "wash-go-on"].every((id) => ESCAPE_LINES.find((l) => l.id === id).status === "pending") && W["wash-again"] === "PLAY AGAIN · Mop-Off" && W["wash-go-on"] === "GO ON");
 }
 {
+  // real pace: the clock steps 1/60 s, the finger moves at a fixed speed, 0.15 s between lifting and the next swipe.
+  // The route: a serpentine over his half, a scrub on each of his six sticky spots, the four corners, and one more sweep.
+  const route = [];
+  {
+    const pts = [];
+    for (let r = 0; r < 13; r++) {
+      const y = Math.min(G.H - 6, 26 + r * 56);
+      pts.push(r % 2 ? [G.W - 4, y] : [G.line + 4, y], r % 2 ? [G.line + 4, y] : [G.W - 4, y]);
+    }
+    route.push(pts);
+    for (const sp of R.washSplats().filter((x) => x.half === 1)) {
+      const w = [[sp.x - 32, sp.y]];
+      for (let c = 0; c < 3; c++) w.push([sp.x + 32, sp.y + 4], [sp.x - 32, sp.y - 4]);
+      route.push(w);
+    }
+    for (const [x, y] of [[G.line + 4, 6], [G.W - 4, 6], [G.line + 4, G.H - 6], [G.W - 4, G.H - 6]]) {
+      const dx = x < 300 ? 1 : -1,
+        dy = y < 300 ? 1 : -1;
+      route.push([[x, y], [x + dx * 50, y], [x, y + dy * 20], [x + dx * 50, y + dy * 20], [x, y + dy * 40], [x + dx * 40, y + dy * 40]]);
+    }
+    route.push(pts);
+  }
+  const play = (speed) => {
+    const S = R.newWash(1),
+      dt = 1 / 60,
+      per = speed * dt,
+      step = () => R.washStep(S, dt);
+    R.washSwipe(S, 300, 300, 300, 300, true);
+    for (const stroke of route) {
+      if (S.phase === "over") break;
+      let cur = stroke[0];
+      R.washSwipe(S, cur[0], cur[1], cur[0], cur[1], true);
+      step();
+      for (let i = 1; i < stroke.length && S.phase !== "over"; i++) {
+        const to = stroke[i];
+        let d = Math.hypot(to[0] - cur[0], to[1] - cur[1]);
+        while (d > 1e-6 && S.phase !== "over") {
+          const m = Math.min(per, d),
+            nx = cur[0] + ((to[0] - cur[0]) * m) / d,
+            ny = cur[1] + ((to[1] - cur[1]) * m) / d;
+          R.washSwipe(S, cur[0], cur[1], nx, ny, false);
+          cur = [nx, ny];
+          d -= m;
+          step();
+        }
+      }
+      R.washLift(S);
+      for (let i = 0; i < 9 && S.phase !== "over"; i++) step();
+    }
+    return S.result;
+  };
+  const k = Math.min(390 / G.W, (844 - 124 - 112) / G.H),
+    rows = [900, 600, 400].map((v) => ({ v, px: Math.round(v * k), r: play(v) }));
+  console.log("real pace to 100% (units/s, screen px/s at 390x844, seconds):", rows.map((x) => `${x.v} u/s = ${x.px} px/s: ${x.r.finished ? x.r.at.toFixed(1) + " s" : "not 100% (" + x.r.mops + "%)"}`).join("; "));
+  g.check("at real finger speed (600 units/s, a 10-year-old) he reaches 100% before the buzzer with 3 s or more to spare", rows[1].r.finished && rows[1].r.at <= G.time - 3, rows[1].r);
+  g.check("at 900 and 400 units/s too (quick adult, slow)", rows[0].r.finished && rows[2].r.finished && rows[2].r.at <= G.time - 3, rows.map((x) => x.r.at));
+}
+{
   // the best: kept; NEW BEST! only when beaten
   mem = null;
   const play = (rows) => {
