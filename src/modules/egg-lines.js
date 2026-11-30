@@ -28,8 +28,8 @@ export const EGG_LINES = Object.freeze({
   ]),
 });
 
-/** Story order of the Chapter 1 secret finds (art/snacker-bar appends "cards": add the id here, the total follows) (the tally and the hints walk this list). */
-export const EGG_ORDER = Object.freeze(["beard", "crate", "potato", "bucket", "tape"]);
+/** Story order of the Chapter 1 secrets (art/snacker-bar appends "cards": add the id here, the total follows; its hint is below) (the tally and the hints walk this list). */
+export const EGG_ORDER = Object.freeze(["beard", "crate", "potato", "bucket", "drawing", "tape", "poster"]);
 export const EGG_TOTAL = EGG_ORDER.length;
 
 /**
@@ -40,14 +40,17 @@ export const EGG_TOTAL = EGG_ORDER.length;
  *   hints      one line per egg, shown in story order for the next egg not yet found.
  */
 export const EGG_TALLY_LINES = Object.freeze({
-  count: Object.freeze({ id: "egg-tally-count", who: "hud", text: "Secret finds {n} / {total}", label: "Secret finds", status: "needs-yes", source: "Brian 2026-11-29 4:33 PM: one list called Secret finds, it just counts, no points" }),
+  count: Object.freeze({ id: "egg-tally-count", who: "hud", text: "Secrets {n} / {total}", label: "Secrets", status: "needs-yes", source: "Brian 2026-11-29 4:33 PM: one list called Secret finds, it just counts, no points" }),
   button: Object.freeze({ id: "egg-tally-hint", who: "button", text: "HINT \u00b7 secret", status: "needs-yes", source: "Brian 2026-11-29, pick A, renamed with Secret finds; the game's VERB \u00b7 thing buttons" }),
   hints: Object.freeze({
-    beard: Object.freeze({ id: "egg-hint-beard", who: "hint", text: "Mops's beard looks like it could use a squeeze.", status: "needs-yes", source: "suggested, 2026-11-29, needs Brian's yes" }),
-    crate: Object.freeze({ id: "egg-hint-crate", who: "hint", text: "Something is scratched on the crate bed.", status: "needs-yes", source: "suggested, 2026-11-29, needs Brian's yes" }),
-    potato: Object.freeze({ id: "egg-hint-potato", who: "hint", text: "One potato at the party has something to say.", status: "needs-yes", source: "suggested, 2026-11-29, needs Brian's yes" }),
-    tape: Object.freeze({ id: "egg-hint-tape", who: "hint", text: "A toy tape recorder in the vent room can play a song.", status: "needs-yes", source: "suggested, 2026-11-29, needs Brian's yes" }),
-    bucket: Object.freeze({ id: "egg-hint-bucket", who: "hint", text: "Mops's bucket likes to be tapped. A lot.", status: "needs-yes", source: "suggested, 2026-11-29, needs Brian's yes" }),
+    beard: Object.freeze({ id: "egg-hint-beard", who: "hint", text: "Mops is full of surprises, and so is his chin.", status: "needs-yes", source: "Brian 2026-11-29: riddles, not easy hints; needs his yes" }),
+    crate: Object.freeze({ id: "egg-hint-crate", who: "hint", text: "Someone left a message where Squatch sleeps.", status: "needs-yes", source: "Brian 2026-11-29: riddles, not easy hints; needs his yes" }),
+    potato: Object.freeze({ id: "egg-hint-potato", who: "hint", text: "At the party, a snack has big thoughts.", status: "needs-yes", source: "Brian 2026-11-29: riddles, not easy hints; needs his yes" }),
+    bucket: Object.freeze({ id: "egg-hint-bucket", who: "hint", text: "Something at home likes attention. Lots of it.", status: "needs-yes", source: "Brian 2026-11-29: riddles, not easy hints; needs his yes" }),
+    drawing: Object.freeze({ id: "egg-hint-drawing", who: "hint", text: "A crooked photo is hiding something.", status: "needs-yes", source: "Brian 2026-11-29: riddles, not easy hints; needs his yes" }),
+    tape: Object.freeze({ id: "egg-hint-tape", who: "hint", text: "A toy in the vent room remembers a song.", status: "needs-yes", source: "Brian 2026-11-29: riddles, not easy hints; needs his yes" }),
+    poster: Object.freeze({ id: "egg-hint-poster", who: "hint", text: "Not every poster stays on the wall.", status: "needs-yes", source: "Brian 2026-11-29: riddles, not easy hints; needs his yes" }),
+    cards: Object.freeze({ id: "egg-hint-cards", who: "hint", text: "Late at night, a lucky hand wins big.", status: "needs-yes", source: "Brian 2026-11-29: riddles, not easy hints; needs his yes" }),
   }),
 });
 

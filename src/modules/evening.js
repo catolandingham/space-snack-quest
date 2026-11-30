@@ -146,6 +146,11 @@ export function createEvening(bridge) {
   const hallPic = typeof Image !== "undefined" ? Object.assign(new Image(), { src: HALL_PICTURE }) : null;
   const bayPic = typeof Image !== "undefined" ? Object.assign(new Image(), { src: BAY_PICTURE }) : null;
   const sound = createHomeMorningSound(() => bridge.engine(), bridge.morningSound);
+  // A night walk crossed with no "?" and no alarm pays its points once (scoreboard.js awardSneak); the next walk starts clean.
+  function unseenWalk(s, walk) {
+    s.qSeen || (bridge.awardSneak && bridge.awardSneak(walk));
+    s.qSeen = false;
+  }
   const psound = createPartySound(() => bridge.engine());
   const bsound = createBedtimeSound(() => bridge.engine());
   const S = () => {
@@ -1723,6 +1728,7 @@ export function createEvening(bridge) {
     } else s.ballNear = {};
     // the "?" while a watcher registers him (a guest until it turns to "!", a robot for its half second)
     s.seenBy && (showing[s.seenBy] = s.seenT / ((coneList(s).find((c) => c.id === s.seenBy) || {}).robot ? P.robotSee : SEEN_TOO_LONG_SECONDS));
+    (s.seenBy || s.alarm) && (s.qSeen = true); // a "?" or an alarm on this walk: no unseen-walk points (scoreboard.js)
     tickQuestions(s, dt, showing);
     if (s.alarm && (r === "hall" || r === "hangar" || r === "passage")) {
       tickAlarm(s, dt, alarmApi());
@@ -1736,11 +1742,11 @@ export function createEvening(bridge) {
       if ((s.step === "wall" || s.step === "dodge" || s.step === "past") && r === "passage" && at(EV_HALLWAY.left)) ((s.robot = null), toHall());
       else if (s.step === "gohome" && r === "hall" && at(EV_BAR.home)) toHome(homeAlone);
       else if (s.step === "out" && r === "closet" && at(EV_HOME.door)) (s.bed && ((s.bed = null), setPose("stand")), NIGHT.out());
-      else if (s.step === "nighthall" && r === "hall" && at({ ...LUNCH_PLACES.door.stand, r: LUNCH_PLACES.door.r })) NIGHT.nighthall();
-      else if (s.step === "nightway" && r === "passage" && at(EV_HALLWAY.right)) NIGHT.nightway();
+      else if (s.step === "nighthall" && r === "hall" && at({ ...LUNCH_PLACES.door.stand, r: LUNCH_PLACES.door.r })) (unseenWalk(s, "nighthall"), NIGHT.nighthall());
+      else if (s.step === "nightway" && r === "passage" && at(EV_HALLWAY.right)) (unseenWalk(s, "nightway"), NIGHT.nightway());
       else if (s.step === "back" && r === "hangar" && at(EV_BAY.door)) NIGHT.back();
-      else if (s.step === "backway" && r === "passage" && at(EV_HALLWAY.left)) NIGHT.backway();
-      else if (s.step === "backhall" && r === "hall" && at(EV_BAR.home)) NIGHT.backhall();
+      else if (s.step === "backway" && r === "passage" && at(EV_HALLWAY.left)) (unseenWalk(s, "backway"), NIGHT.backway());
+      else if (s.step === "backhall" && r === "hall" && at(EV_BAR.home)) (unseenWalk(s, "backhall"), NIGHT.backhall());
     }
     // his footsteps, only while his feet move
     if (s.pose === "stand" && footfall(ff, sqAt.x, sqAt.y, dt, HOME_MORNING_SOUND.padEvery)) sound.pad(pads++);

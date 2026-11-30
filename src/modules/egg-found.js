@@ -69,7 +69,14 @@ function writeState(ids) {
 }
 
 function merged() {
-  return unique([...playFound, ...asList(engineGet ? engineGet("ch1Eggs") : null)]);
+  // The drawing behind the crooked photo is found when the keepsake is taken (pickup.js sets ch1Keepsake and pays its 25 itself).
+  return unique([...playFound, ...asList(engineGet ? engineGet("ch1Eggs") : null), ...(engineGet && engineGet("ch1Keepsake") ? ["drawing"] : [])]);
+}
+
+let onFind = null;
+/** scoreboard.js registers what a new secret pays (a callback: egg-found.js cannot import it, it would be a ring). */
+export function setOnEggFound(f) {
+  onFind = f;
 }
 
 /** Eggs found this playthrough (ids in story order), the count, and whether all four are in. */
@@ -85,7 +92,9 @@ export function eggsFound() {
 /** Record that the player found this egg. Unknown ids are ignored. Safe to call more than once. */
 export function markEggFound(id) {
   if (!EGG_ORDER.includes(id)) return;
+  const had = merged().includes(id);
   const ids = unique([...merged(), id]);
+  !had && onFind && onFind(id);
   writeState(ids);
   writeStorage(ids);
 }

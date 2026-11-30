@@ -11,7 +11,7 @@
  */
 import { createCh1Continue } from "./continue.js";
 import { markEggFound, eggsFound, resetEggs, keepEggs, putEggs, tapEggHint, hookEggFound } from "./egg-found.js";
-import { syncScoreboard, hookScoreboard, boardLines } from "./scoreboard.js";
+import { syncScoreboard, hookScoreboard, boardLines, awardMopOff, awardSneak } from "./scoreboard.js";
 import { menuScreen } from "./menu-screen.js";
 import { drawTagStar } from "./escape-mopoff.js";
 import { outlineCanvas, OUTLINE } from "./outline.js";
@@ -231,6 +231,9 @@ export function createBridge() {
     menuScreen,
     /** Tests: the scoreboard's lines as text. */
     boardLines,
+    /** Skill points (scoreboard.js): the Mop-Off's best percent, one unseen night walk, . */
+    awardMopOff,
+    awardSneak,
     /** The room model: right after a walker's own step (a pushed crate keeps out of things). */
     afterMove,
     /** The room model: a walker's own solids (grown by how much wider than a feet box his body is). */

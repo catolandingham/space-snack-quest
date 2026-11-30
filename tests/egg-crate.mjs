@@ -114,7 +114,7 @@ const c0 = await snapshot(ctl.page);
 for (let i = 0; i < play.ticks + 3; i++) await ctl.page.evaluate(() => window.__ss.tick(0.05));
 const c1 = await snapshot(ctl.page);
 const drift = changed(c0, c1);
-const diff = changed(before2, after).filter((k) => !["T", "log", "bt", "maxB", "tapT", "sq.walk", "mo.walk", "ch1Eggs"].includes(k) && !drift.includes(k));
+const diff = changed(before2, after).filter((k) => !["T", "log", "bt", "maxB", "tapT", "sq.walk", "mo.walk", "ch1Eggs", "stars"].includes(k) && !drift.includes(k));
 g.check("2. nothing else in the game state changed (control and the clock aside)", diff.length === 0, { diff, drift });
 g.check("2. control, pose, place and facing are back: control on, nothing up, both standing where they were", end.ctrl && !end.cur && end.q === 0 && end.sqPose === "stand" && end.moPose === "stand" && end.mf === r0.mf, end);
 g.check("2. (mid-joke the line was up and control was off)", !!mid && mid.ctrl === false, mid);

@@ -426,6 +426,7 @@ export function createEscape(bridge) {
   function buzzer(res) {
     const e = E(),
       clean = goatClean(L().floor);
+    bridge.awardMopOff && bridge.awardMopOff(res.mops); // the Mop-Off's score: its best MOPS percent
     busy();
     go("buzzer", { star: STAR_CARD ? starFor(clean) : "", clean: +clean.k.toFixed(2), talker: 1, buzzAt: e.time(), ct: MOPOFF.robotsDone, result: res });
     e.queue([
@@ -728,11 +729,13 @@ export function createEscape(bridge) {
       r.seenT = 0; // (a count from before he rolled up never carries over)
       r.near = coneOnBody(robotCone(r), s, k) && Math.hypot(s.x - r.x, s.y - r.y) <= B.radius ? r.near + dt : 0;
       r.mark = r.near > 0 ? "?" : "";
+      r.mark && (L().sneakQ = true); // a "?" on this sneak: no unseen-walk points (scoreboard.js)
       r.markK = r.near / B.seconds;
       return r.near >= B.seconds;
     }
     r.near = 0;
     r.mark = watchTick(r, robotCone(r), s, k, sqHidden(), dt);
+    r.mark && (L().sneakQ = true);
     r.markK = (r.seenT || 0) / SIGHT.register;
     return r.mark === "!";
   }
@@ -1064,7 +1067,7 @@ export function createEscape(bridge) {
     e.queue([
       ...cutawaySteps("esframe"),
       // a gulp and one sweat drop; he looks at Mops's back in the doorway (a secret: +50)
-      e.run(() => ((L().gulpAt = e.time()), e.face("sq", -1), framePaid || ((framePaid = true), e.addStars(50, "poster")), sfx("pickup"))),
+      e.run(() => ((L().gulpAt = e.time()), e.face("sq", -1), framePaid || ((framePaid = true), bridge.markEggFound && bridge.markEggFound("poster")), sfx("pickup"))),
       e.until(() => e.time() - L().gulpAt >= ES_PACE.gulp),
       e.run(() => (go("computer"), control("chip-computer"))),
     ]);
@@ -1404,6 +1407,7 @@ export function createEscape(bridge) {
     if (l.step === "ball" && free && l.pose === "ball" && atVent() && l.robot && l.robot.phase === "patrol" && !l.guard) {
       busy();
       go("rolled");
+      l.sneakQ || (bridge.awardSneak && bridge.awardSneak("escape")); // the escape-week sneak crossed unseen
       const r = l.robot;
       Object.assign(r, { phase: "dock", t: 0, route: [{ x: Math.max(r.x, ES_BAY.patrol.x0), y: ES_BAY.patrol.y }, ...ES_BAY.toDock].map((q) => ({ ...q })) });
     }
