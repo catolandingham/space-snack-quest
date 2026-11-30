@@ -28,8 +28,8 @@ export const EGG_LINES = Object.freeze({
   ]),
 });
 
-/** Story order of the four Chapter 1 eggs (the tally and the hints walk this list). */
-export const EGG_ORDER = Object.freeze(["beard", "crate", "potato", "bucket"]);
+/** Story order of the Chapter 1 secret finds (art/snacker-bar appends "cards": add the id here, the total follows) (the tally and the hints walk this list). */
+export const EGG_ORDER = Object.freeze(["beard", "crate", "potato", "bucket", "tape"]);
 export const EGG_TOTAL = EGG_ORDER.length;
 
 /**
@@ -40,19 +40,20 @@ export const EGG_TOTAL = EGG_ORDER.length;
  *   hints      one line per egg, shown in story order for the next egg not yet found.
  */
 export const EGG_TALLY_LINES = Object.freeze({
-  count: Object.freeze({ id: "egg-tally-count", who: "hud", text: "Easter eggs found: {n} of 4", status: "needs-yes", source: "Brian 2026-11-29: a way at the end of chapter 1 to see if there was any Easter eggs not found and to ask for a hint on them (his pick A)" }),
-  button: Object.freeze({ id: "egg-tally-hint", who: "button", text: "HINT \u00b7 egg", status: "needs-yes", source: "Brian 2026-11-29, pick A; the game's VERB \u00b7 thing buttons" }),
+  count: Object.freeze({ id: "egg-tally-count", who: "hud", text: "Secret finds {n} / {total}", label: "Secret finds", status: "needs-yes", source: "Brian 2026-11-29 4:33 PM: one list called Secret finds, it just counts, no points" }),
+  button: Object.freeze({ id: "egg-tally-hint", who: "button", text: "HINT \u00b7 secret", status: "needs-yes", source: "Brian 2026-11-29, pick A, renamed with Secret finds; the game's VERB \u00b7 thing buttons" }),
   hints: Object.freeze({
     beard: Object.freeze({ id: "egg-hint-beard", who: "hint", text: "Mops's beard looks like it could use a squeeze.", status: "needs-yes", source: "suggested, 2026-11-29, needs Brian's yes" }),
     crate: Object.freeze({ id: "egg-hint-crate", who: "hint", text: "Something is scratched on the crate bed.", status: "needs-yes", source: "suggested, 2026-11-29, needs Brian's yes" }),
     potato: Object.freeze({ id: "egg-hint-potato", who: "hint", text: "One potato at the party has something to say.", status: "needs-yes", source: "suggested, 2026-11-29, needs Brian's yes" }),
+    tape: Object.freeze({ id: "egg-hint-tape", who: "hint", text: "A toy tape recorder in the vent room can play a song.", status: "needs-yes", source: "suggested, 2026-11-29, needs Brian's yes" }),
     bucket: Object.freeze({ id: "egg-hint-bucket", who: "hint", text: "Mops's bucket likes to be tapped. A lot.", status: "needs-yes", source: "suggested, 2026-11-29, needs Brian's yes" }),
   }),
 });
 
-/** The count line with `n` filled in (0 to 4). */
+/** The count line with `n` filled in (0 to the total). */
 export function eggTallyCount(n) {
-  return EGG_TALLY_LINES.count.text.replace("{n}", String(n));
+  return EGG_TALLY_LINES.count.text.replace("{n}", String(n)).replace("{total}", String(EGG_TOTAL));
 }
 
 /** The hint line for one egg id, or "". */

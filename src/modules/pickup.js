@@ -950,6 +950,7 @@ export function createPickup(bridge) {
     if (l.tapeOn) return tapeOff(l);
     Object.assign(l, { tapeOn: true, tapeAt: e.time(), heartsAt: e.time() });
     bridge.playBaby && bridge.playBaby("singing");
+    bridge.markEggFound && bridge.markEggFound("tape"); // a secret find (the scoreboard counts it)
   }
   function tapeOff(l) {
     l.tapeOn = false;

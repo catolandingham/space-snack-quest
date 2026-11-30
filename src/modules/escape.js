@@ -1064,7 +1064,7 @@ export function createEscape(bridge) {
     e.queue([
       ...cutawaySteps("esframe"),
       // a gulp and one sweat drop; he looks at Mops's back in the doorway (a secret: +50)
-      e.run(() => ((L().gulpAt = e.time()), e.face("sq", -1), framePaid || ((framePaid = true), e.addStars(50)), sfx("pickup"))),
+      e.run(() => ((L().gulpAt = e.time()), e.face("sq", -1), framePaid || ((framePaid = true), e.addStars(50, "poster")), sfx("pickup"))),
       e.until(() => e.time() - L().gulpAt >= ES_PACE.gulp),
       e.run(() => (go("computer"), control("chip-computer"))),
     ]);

@@ -224,7 +224,7 @@ export function createCleanup(h) {
     c.last = { x: m.x, y: m.y };
     c.sinceWring += dt;
     // (the bonus lands on the count even while a line is up)
-    c.bonusAt != null && e.time() - c.bonusAt >= CLEAN.fly && (e.addStars(CLEAN.bonus), (c.bonusAt = null), (c.bonusPaid = CLEAN.bonus), h.sound.one("pop"));
+    c.bonusAt != null && e.time() - c.bonusAt >= CLEAN.fly && (e.addStars(CLEAN.bonus, "clean"), (c.bonusAt = null), (c.bonusPaid = CLEAN.bonus), h.sound.one("pop"));
     if (!free || c.close || c.done) return;
     const tip = beardTip(m);
     // the beard cleans while it has room: floor patches, then the spills (a pass is one way over), the snacks
@@ -404,7 +404,7 @@ export function createCleanup(h) {
       c = p.clean;
     c.done = true;
     // (a bonus still in the air lands now: fix 26)
-    c.bonusAt != null && (e.addStars(CLEAN.bonus), (c.bonusAt = null), (c.bonusPaid = CLEAN.bonus));
+    c.bonusAt != null && (e.addStars(CLEAN.bonus, "clean"), (c.bonusAt = null), (c.bonusPaid = CLEAN.bonus));
     h.control(false);
     h.chip("");
     h.sound.hum(0);

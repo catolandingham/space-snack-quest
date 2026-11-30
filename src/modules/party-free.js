@@ -388,7 +388,7 @@ export function createFreePlay(h) {
     (ph === "click" || ph === "photo") && E().get("ch1Chip") === partyLine("chip-join-photo") && h.chip("");
     ph === "beep" && h.sound.one("beep");
     if (ph === "click" || ph === "photo") ((p.flash = PHOTO.flash), h.sound.one("flash"));
-    ph === "photo" && (p.done.photo || ((p.done.photo = true), e.addStars(PHOTO_BONUS)), h.sound.one("cheer"), h.sound.one("zzzt"));
+    ph === "photo" && (p.done.photo || ((p.done.photo = true), e.addStars(PHOTO_BONUS, "photo")), h.sound.one("cheer"), h.sound.one("zzzt"));
     ph === "click" && p.shot.in && h.control(true);
     ph === "close-up" && openPolaroid(p);
     // (fix 16) after the dance and the photo, the bar is next: its goal chip while it is (the outline: party-view.js)

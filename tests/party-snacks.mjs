@@ -669,15 +669,18 @@ const backTurned = (page, need = 1.2) => runUntil(page, `(c) => c && c.phase ===
     const stars = n.stars,
       lines = window.__ss.chTally();
     n.cur = { k: "panel", id: "tally" };
-    window.__texts.length = 0;
     window.__ss.drawFrame();
-    return { lines, stars, after: n.stars, record: b.snackRecord(), drawn: window.__texts.slice() };
+    window.SSQ.syncEggTally();
+    const board = document.getElementById("ss-scoreboard"),
+      br = board.getBoundingClientRect();
+    const drawn = [...board.querySelectorAll("div,span")].filter((x) => x.children.length === 0 && x.textContent.trim()).map((x) => ({ text: x.textContent, y: x.getBoundingClientRect().top - br.top, inside: x.getBoundingClientRect().bottom <= br.bottom + 1 }));
+    return { lines, stars, after: n.stars, record: b.snackRecord(), drawn };
   });
   g.check("the Chapter 1 tally shows \"Snack Bandit: took every snack at the party.\"", tally.lines.includes("Snack Bandit: took every snack at the party."), tally.lines);
-  g.check("the honor gives no points", tally.after === tally.stars && tally.lines[tally.lines.length - 1].endsWith(String(tally.stars)), [tally.stars, tally.after]);
+  g.check("the honor gives no points", tally.after === tally.stars && /^Chapter score \u2605 \d+ of \d+$/.test(tally.lines[tally.lines.length - 1]), [tally.stars, tally.after]);
   g.check("the record still reads after the party is over", tally.record.all && tally.record.left === 0, tally.record);
-  const rows = tally.drawn.filter((t) => tally.lines.some((l) => l.startsWith(t.text.slice(0, 12))) || /Chapter score/.test(t.text));
-  g.check("every tally row is drawn on the card (the last one too), the honor among them", tally.drawn.some((t) => t.text.startsWith("Snack Bandit")) && tally.drawn.every((t) => t.y > 20 && t.y < 625), tally.drawn.map((t) => [t.text.slice(0, 16), Math.round(t.y)]));
+  const rows = tally.drawn;
+  g.check("every board row is page text inside the board (the last one too), the honor among them", tally.drawn.some((t) => t.text.startsWith("Snack Bandit")) && tally.drawn.every((t) => t.inside), tally.drawn.map((t) => [t.text.slice(0, 16), Math.round(t.y)]));
   g.check("(the tally's rows were read)", rows.length >= 6, rows.length);
   await still(page, "snack-18-snack-bandit-on-the-tally");
   g.check("no page errors taking every snack", errors.length === 0, errors);

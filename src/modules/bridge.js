@@ -10,7 +10,9 @@
  * load, the game must still run as it did.
  */
 import { createCh1Continue } from "./continue.js";
-import { markEggFound, eggsFound, resetEggs, keepEggs, putEggs, tapEggHint, syncEggTally, hookEggFound } from "./egg-found.js";
+import { markEggFound, eggsFound, resetEggs, keepEggs, putEggs, tapEggHint, hookEggFound } from "./egg-found.js";
+import { syncScoreboard, hookScoreboard, boardLines } from "./scoreboard.js";
+import { menuScreen } from "./menu-screen.js";
 import { drawTagStar } from "./escape-mopoff.js";
 import { outlineCanvas, OUTLINE } from "./outline.js";
 import { GOAL_TARGETS } from "./goal-targets.js";
@@ -146,7 +148,7 @@ export function createBridge() {
      */
     handOver(e) {
       if (!e || typeof e !== "object") throw new Error("handOver needs the engine functions");
-      e = hookEggFound(e);
+      e = hookScoreboard(hookEggFound(e));
       engine = Object.freeze({
         ...e,
         set(field, value) {
@@ -224,7 +226,11 @@ export function createBridge() {
     keepEggs,
     putEggs,
     tapEggHint,
-    syncEggTally,
+    syncEggTally: syncScoreboard,
+    /** Menu and result screens hide the joystick and ACTION/NEXT (menu-screen.js). */
+    menuScreen,
+    /** Tests: the scoreboard's lines as text. */
+    boardLines,
     /** The room model: right after a walker's own step (a pushed crate keeps out of things). */
     afterMove,
     /** The room model: a walker's own solids (grown by how much wider than a feet box his body is). */

@@ -2,20 +2,20 @@
  * A record of which Chapter 1 Easter eggs the player found this playthrough, and the tally card's
  * page-text line and HINT · egg button (Brian 2026-11-29, pick A).
  *
- *   - markEggFound(id) records one egg (beard, crate, potato, bucket). The record lives in the
+ *   - markEggFound(id) records one egg (beard, crate, potato, bucket, tape). The record lives in the
  *     game-state field ch1Eggs, so the chapter reset (ch1ResetState) clears it, and ↺ (the step
  *     restart) keeps it. Continue keeps it the same way other Chapter 1 progress is kept, in
  *     localStorage under ssqKey("ch1-eggs"), restored when a later part starts.
  *   - The beard call itself is left out of morning.js (Snack Quest Chat is changing that tap):
  *     whichever of the two PRs merges second adds markEggFound("beard") when the player taps the
- *     beard before it squirts by itself. This module still counts four eggs.
+ *     beard before it squirts by itself. The total is EGG_TOTAL in egg-lines.js.
  *   - On the Chapter 1 tally card: "Easter eggs found: N of 4" and a HINT · egg button (page text,
- *     not canvas text). Each tap shows the next unfound egg's hint, in story order. When all four
+ *     not canvas text). Each tap shows the next unfound egg's hint, in story order. When all
  *     are found, no button, and the line says 4 of 4.
  *
  * The four hint lines, the count line and the button are NEW words, pending Brian's yes (egg-lines.js).
  */
-import { EGG_ORDER, EGG_TOTAL, EGG_TALLY_LINES, eggTallyCount, eggHintLine } from "./egg-lines.js";
+import { EGG_ORDER, EGG_TOTAL, eggHintLine } from "./egg-lines.js";
 
 const SAVE = "ch1-eggs";
 
@@ -27,7 +27,6 @@ let playFound = [];
 /** Index into the unfound list for the hint last shown, or -1 before the first tap on this card. */
 let hintAt = -1;
 let shownHint = "";
-let root = null;
 
 function asList(v) {
   if (Array.isArray(v)) return v.filter((id) => EGG_ORDER.includes(id));
@@ -139,88 +138,24 @@ export function onTallyCard(engine) {
   return !!(cur && cur.k === "panel" && cur.id === "tally");
 }
 
-function fontFamily() {
-  const h = typeof document !== "undefined" && document.getElementById("ss-hud");
-  return (h && getComputedStyle(h).fontFamily) || 'Trebuchet MS, "Segoe UI", sans-serif';
+/** The hint now showing on the board ("" before the first tap, or when all are found). */
+export function currentHint() {
+  return hintAt < 0 ? "" : shownHint;
 }
 
-function ensureRoot() {
-  if (typeof document === "undefined") return null;
-  if (root && root.isConnected) return root;
-  root = document.createElement("div");
-  root.id = "ss-egg-tally";
-  root.setAttribute("data-egg-tally", "1");
-  root.style.cssText =
-    "position:absolute;z-index:8;display:none;flex-direction:column;align-items:center;gap:8px;pointer-events:none;box-sizing:border-box;text-align:center;padding:10px 14px;background:#1e2430;border-radius:16px;";
-  const line = document.createElement("div");
-  line.id = "ss-egg-count";
-  line.style.cssText =
-    "font-size:16px;font-weight:800;line-height:1.2;color:#ffffff;text-shadow:0 1px 2px #1e2430;pointer-events:none;";
-  const btn = document.createElement("button");
-  btn.id = "ss-egg-hint-btn";
-  btn.type = "button";
-  btn.style.cssText =
-    "pointer-events:auto;min-width:44px;min-height:44px;padding:8px 16px;font-size:16px;font-weight:800;font-family:inherit;color:#1e2430;background:#fff;border:2px solid #1e2430;border-radius:16px;cursor:pointer;touch-action:none;";
-  btn.textContent = EGG_TALLY_LINES.button.text;
-  btn.addEventListener("click", (ev) => {
-    ev.preventDefault();
-    ev.stopPropagation();
-    tapEggHint();
-    syncEggTally();
-  });
-  const hint = document.createElement("div");
-  hint.id = "ss-egg-hint";
-  hint.style.cssText =
-    "font-size:15px;font-weight:700;line-height:1.25;color:#fff6dc;text-shadow:0 1px 2px #1e2430;max-width:90%;pointer-events:none;";
-  root.append(line, btn, hint);
-  (document.getElementById("ss-hud") && document.getElementById("ss-hud").parentElement
-    ? document.getElementById("ss-hud").parentElement
-    : document.body
-  ).appendChild(root);
-  return root;
-}
-
-/**
- * Show or hide the tally card's page-text line and button. Called from the HUD update (also while
- * the tally panel is up, when the rest of the HUD is hidden).
- */
+/** Called from the HUD update; the scoreboard (scoreboard.js) draws the board. */
 export function syncEggTally() {
-  const el = ensureRoot();
-  if (!el) return;
-  el.style.fontFamily = fontFamily();
-  const engine = engineGet && { get: engineGet, current: engineCurrent };
-  const show = onTallyCard({ current: engineCurrent });
-  el.style.display = show ? "flex" : "none";
-  if (!show) return;
-  if (hintAt < 0) shownHint = "";
-  const info = eggsFound();
-  const line = document.getElementById("ss-egg-count");
-  const btn = document.getElementById("ss-egg-hint-btn");
-  const hint = document.getElementById("ss-egg-hint");
-  if (line) line.textContent = eggTallyCount(info.count);
-  if (btn) btn.style.display = info.all ? "none" : "inline-flex";
-  if (hint) {
-    hint.textContent = info.all ? "" : shownHint;
-    hint.style.display = shownHint && !info.all ? "block" : "none";
-  }
-  const cv = document.querySelector("canvas");
-  if (!cv) return;
-  const r = cv.getBoundingClientRect();
-  const width = Math.min(r.width, Math.max(240, r.width - 16));
-  el.style.left = r.left + r.width / 2 + "px";
-  el.style.width = width + "px";
-  el.style.transform = "translateX(-50%)";
-  // Sit in the page space above the picture when there is room (a phone's 390x844 tally has a gap
-  // under the sound button). Otherwise sit just below the picture, never over the card's own lines.
-  const need = Math.max(el.offsetHeight || 0, 96) + 8;
-  // The walk stick and NEXT sit just under the picture; leave that row clear (~120 CSS px).
-  const underControls = 148;
-  const above = r.top;
-  const below = window.innerHeight - r.bottom;
-  if (above >= need + 48) el.style.top = r.top - need + "px";
-  else if (below >= need + underControls) el.style.top = r.bottom + underControls + "px";
-  else if (below >= need) el.style.top = r.bottom + Math.max(8, below - need) + "px";
-  else el.style.top = Math.max(8, r.top - need) + "px";
+  return syncBoard();
+}
+
+let syncBoard = () => {};
+/** scoreboard.js registers its drawing here (egg-found.js cannot import it: it would be a ring). */
+export function setBoardSync(f) {
+  syncBoard = f;
+}
+
+export function currentStep() {
+  return engineCurrent ? engineCurrent() : null;
 }
 
 let engineCurrent = null;

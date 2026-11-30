@@ -1,7 +1,7 @@
 // Chapter 1 scene 1 (walkthrough beats 1-3): the chapter reset, the hand-overs to the morning and party modules (src/modules/morning.js, party.js), and the calendar close-up.
     // The chapter's state, reset at the start of Chapter 1 (the morning beat and its fallback both start here).
     function ch1ResetState() {
-      ch2.qCheck = null;
+      ((ch2.qCheck = null), (n.stars = 0), (n.starOn = !0)); // the running star count shows all through Chapter 1 (Brian, 2026-11-29)
       ((n.room = "closet"),
         (n.wardrobe = "closed"),
         (n.ch1D = !1),
@@ -106,7 +106,7 @@
           for (let it of items) it.over === !0 && (it.over = c);
           (c && n.q.unshift(c), n.q.unshift(...items), (n.cur = null));
         },
-        get: (k) => n[k],
+        get: (k) => n[k], caught: () => aV.caught + x.caught, press: () => (actionPress(), actionRelease()),
         set: (k, val) => {
           n[k] = val;
         },

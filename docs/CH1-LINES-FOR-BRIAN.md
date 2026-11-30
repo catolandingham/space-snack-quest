@@ -29,7 +29,7 @@
 | 692–725 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
 | 726–758 | ## Round 9 line review: the changes you approved (Brian 2026-11-28, Snack Quest Chat: "All as suggested") |
 | 759–778 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
-| 779–785 | ## Easter egg tally and hints (2026-11-29, branch art/egg-tally), pending Brian's yes |
+| 779–808 | ## Chapter 1 scoreboard and secret finds (2026-11-29, branch art/egg-tally), pending Brian's yes |
 <!-- /section-index -->
 # Chapter 1 lines for Brian
 
@@ -776,9 +776,32 @@ Kept as is (you agreed): "Dog Zylan", "PROCEED.", "You're gumbling! (goat mumbli
 | Pickup day, the cargo hold: goal chip while the big button reads BITE · cake | chip | Squatch: bite the cake (was "Squatch: open this week's box") | pending, needs your yes | second fixer (g), as above |
 | Morning sing-along: the SKIP button, 3 s after Mops's "Floating in space!" line until his goodbye | button | SKIP · song | approved | Brian 2026-11-29: "I'm good with the button words skip song." Skip at 3 s (B), a tap goes to the goodbye; also line 20 of docs/MORNING-LINES-FOR-BRIAN.md |
 
-## Easter egg tally and hints (2026-11-29, branch art/egg-tally), pending Brian's yes
+## Chapter 1 scoreboard and secret finds (2026-11-29, branch art/egg-tally), pending Brian's yes
 
-All NEW words. Suggested for the Chapter 1 tally card (`src/modules/egg-found.js`, `src/modules/egg-lines.js`). Needs your yes before they are final.
+All NEW words unless marked approved. The board is page text (`src/modules/scoreboard.js`, `egg-lines.js`). Needs your yes before they are final.
 
+| Where | Who | Words | Status | Source |
+| --- | --- | --- | --- | --- |
+| Scoreboard title | hud | Chapter 1 · Stormtop | approved (unchanged) | the old tally card |
+| Scoreboard row | hud | Snacks (n / 50) | pending, needs your yes | Brian 2026-11-29 4:33 PM, rows for what the chapter really awards |
+| Scoreboard row | hud | Dance (n / 250) | pending, needs your yes | Brian 2026-11-29 4:33 PM, dance capped at 250 |
+| Scoreboard row | hud | Group photo (n / 25) | pending, needs your yes | same |
+| Scoreboard row | hud | Spotless hall (n / 20) | pending, needs your yes | same |
+| Scoreboard row | hud | The drawing (n / 25) | pending, needs your yes | same |
+| Scoreboard row | hud | The poster (n / 50) | pending, needs your yes | same |
+| Scoreboard row | hud | Never caught! 250 / 250 or 0 / 250 | label approved; the "n / 250" form is new, needs your yes | the old "Never caught! +250" |
+| Never caught reason | hud | Squatch got through this whole chapter without being caught. | approved (unchanged) | earlier approval |
+| Never caught, when caught | hud | Get through without a catch for +250 | approved (unchanged) | earlier approval |
+| Scoreboard row | hud | Times caught N (a count, no points) | approved (unchanged) | the old tally card |
+| Scoreboard row | hud | Secret finds N / 5 | pending, needs your yes | Brian 2026-11-29 4:33 PM: one list called Secret finds, a count, no points |
+| Scoreboard button | button | HINT · secret | pending, needs your yes | was "HINT · egg" (pick A); renamed to go with Secret finds |
+| Scoreboard hint (beard) | hint | Mops's beard looks like it could use a squeeze. | pending, needs your yes | suggested, 2026-11-29 |
+| Scoreboard hint (crate) | hint | Something is scratched on the crate bed. | pending, needs your yes | suggested, 2026-11-29 |
+| Scoreboard hint (potato) | hint | One potato at the party has something to say. | pending, needs your yes | suggested, 2026-11-29 |
+| Scoreboard hint (bucket) | hint | Mops's bucket likes to be tapped. A lot. | pending, needs your yes | suggested, 2026-11-29 |
+| Scoreboard hint (tape) | hint | A toy tape recorder in the vent room can play a song. | pending, needs your yes | suggested, 2026-11-29 |
+| Snack Bandit | hud | Snack Bandit: took every snack at the party. (only when earned) | approved (unchanged) | party-snacks |
+| Scoreboard total | hud | Chapter score ★ {n} of {max} | pending, needs your yes | Brian 2026-11-29 4:33 PM |
+| Scoreboard button | button | NEXT | approved (unchanged) | the game's NEXT |
 
-When all four eggs are found, the button is hidden and the count line says 4 of 4. The beard squeeze itself is still Snack Quest Chat's change in morning.js; this branch only holds the hint and counts four eggs.
+When every secret find is found, the button is hidden. The beard squeeze is still Snack Quest Chat's change in morning.js; the tape recorder's find is one call in pickup.js where the toy tape starts playing. The hint for the tape names the vent room; if the recorder moves to Mops's desk the hint may need new words.

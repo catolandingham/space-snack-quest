@@ -1777,22 +1777,6 @@
     function xA() {
       return pick(s12Spots());
     }
-    function jh() {
-      let l = ["stash", "photo23", "badge", "pie500", "notes", "nachos", "icecream"],
-        o = ["crib", "plaque", "wanted"],
-        i = ["sneak-s1", "sneak-s6", "sneak-s9", "sneak-s11"],
-        s = aV.caught + x.caught;
-      return [
-        "Secrets found " + l.filter((q) => n.found.has(q)).length + "/" + l.length,
-        "Funny finds " + o.filter((q) => n.found.has(q)).length + "/" + o.length,
-        "Sneaky! " + i.filter((q) => n.found.has(q)).length + "/" + i.length,
-        "Times caught " + s,
-        ...(s === 0 ? [NEVER_CAUGHT, NEVER_CAUGHT_WHY] : [NEVER_CAUGHT_TODO]),
-        // The party's honor for taking every snack (src/modules/party-snacks.js): one line, no points.
-        ...(partyBeat() && partyBeat().snackHonor && partyBeat().snackHonor() ? [partyBeat().snackHonor()] : []),
-        "Chapter score \u2605 " + n.stars,
-      ];
-    }
     function vA() {
       ((n.ctrl = !1),
         (n.act = null),
