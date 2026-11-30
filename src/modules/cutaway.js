@@ -527,7 +527,9 @@ function dunk(ctx, t) {
   // 0 to .35 bending down, .35 to .6 under, .6 to 1 back up and dripping.
   const down = k < 0.35 ? k / 0.35 : k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4;
   const ease = down * down * (3 - 2 * down);
-  const lean = 0.04 + 0.22 * ease;
+  // (Brian 2026-11-29: "it appears to glitch slightly": the dunk stood at 0.04 and the wringing picture after it at 0.06, so
+  // Mops jumped about 5 px right and up as the picture changed; both stand at WRING_LEAN now)
+  const lean = WRING_LEAN + 0.22 * ease;
   room(ctx);
   bucketBack(ctx, k > 0.3 && k < 0.7 ? 3 * Math.sin(k * 40) : 0);
   mopsBody(ctx, lean, false);
