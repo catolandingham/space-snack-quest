@@ -5,7 +5,7 @@
  * built word for word and stay "pending" until Brian says yes as he watches. Goal lines and buttons the story pass does
  * not word are marked "new" (no words existed; listed for Brian).
  *   id      the line's name in the code and in the tests
- *   who     "card", "chip" (the goal chip), "button" (the big action button), "robot", "mops", "sq" (Squatch; style
+ *   who     "card", "chip" (the goal chip), "button" (the big action button), "robot", "lou" (the alien janitor), "mops", "sq" (Squatch; style
  *           "whisper" is a thought), "guest", "switch" (the reason on a "You are MOPS now." card), "paper" (words drawn
  *           on a thing: a sign, a letter, a note, a screen, a tag)
  *   text    the words, exactly as shown
@@ -147,6 +147,11 @@ export const ESCAPE_LINES = Object.freeze(
     pend("mops-goat-sized", "mops", "Goat-sized. You keep watch.", 47, "NEW"),
     kept("chip-ball", "chip", "Squatch: roll into a ball by the vent", "in-game", ES_OLD + " (beat 47); story pass 2026-11-26 (KEEP)"),
     kept("button-ball", "button", "ROLL · ball", "in-game", ES_OLD + "; approved 2026-11-26 (lunch sneak)"),
+    // ---- 47 and 50: the hallway's penned robot and the janitor who boxed him in (hallway-pen.js) ----
+    esLine("janitor-tease", "lou", "You can't even find your way out of a few boxes.", "approved", "Brian 2026-11-29, decision spec \"the cornered hallway robot and the teasing janitor\": \"Brian approved that wording\"; said once by the janitor by the pen, on the way back through the hallway"),
+    esLine("lockup-hall-robot", "card", "A robot saw him.", "approved", "Brian's short LOCKUP card format, 2026-11-29 (relayed in the review of PR #128, 2026-11-30): the hallway's penned robot saw him"),
+    esLine("lockup-hall-worker", "card", "A worker saw him.", "approved", "Brian's short LOCKUP card format, 2026-11-29 (relayed in the review of PR #128, 2026-11-30): Lou, the janitor, saw him"),
+    esLine("lockup-cause-office", "card", "A robot saw him.", "approved", "Brian, 2026-11-29, the shorter LOCKUP card (art/ch1-polish, PR #123): \"LOCKUP\", then \"{who} saw him.\", then the picture; here {who} is \"A robot\". When #123 is on main, take main's card and add the office case only as who = \"A robot\""),
     kept("lockup-cause", "card", "A robot saw him.", "approved", "Brian 2026-11-29, \"good, but let's reduce down number of words in jail scene\", his pick A: the LOCKUP card says only who saw him (was \"A robot saw Squatch in the delivery room. Security caught him.\")"),
     // ---- 48: Mops's secret desk (the player is Mops) ----
     r7("switch-vent", "switch", "Mops goes into the vent. Squatch keeps watch.", "r5 13:29, CHANGED from \"Mops crawls into the vent...\" (no crawl: the big vent opens straight into his room)", 125),
@@ -210,19 +215,21 @@ export const ESCAPE_LINES = Object.freeze(
     r7("button-poster", "button", "LOOK · poster", "r5 15:01, NEW: the NO FUR poster (he gulps; no words)", 124),
     esLine("button-chair", "button", "SPIN · chair", "pending", SP(51, "named by the story pass")),
     esLine("button-mug", "button", "LOOK · mug", "pending", SP(51, "named by the story pass")),
-    pend("mug", "paper", "GALAXY'S OKAYEST MANAGER", 51, "NEW"),
+    esLine("mug", "paper", "ASSISTANT TO THE GENERAL MANAGER OF THE GALAXY", "approved", "Brian, 2026-11-29, on the office's LOOK close-ups: \"Mug should say assistant to the general manager of the galaxy and agree with all else in a\" (the \"a\" is option A of the office spec questions: it covers the mug, the nameplate, the frame, HANG IN THERE and LOOK · cat poster; replaces GALAXY'S OKAYEST MANAGER)"),
     r7("button-drawer", "button", "LOOK · cabinet", "r5 15:01, CHANGED from \"OPEN · drawer\": the filing cabinet's drawer, with one snack cake", 124),
     pend("sq-no-fizz", "sq", "No fizz.", 51, "NEW, a thought"),
     pend("sq-one-snack", "sq", "One snack. That's the rule.", 51, "NEW"),
     esLine("button-frame", "button", "LOOK · frame", "pending", SP(51, "named by the story pass")),
-    pend("frame", "paper", "NEXT MONTH: MOPS", 51, "NEW, the frame's brass tag (a secret, +50)"),
+    esLine("frame", "paper", "NEXT MONTH: MOPS", "approved", "Brian, 2026-11-29, on the office's LOOK close-ups (his full words: \"Mug should say assistant to the general manager of the galaxy and agree with all else in a\"; the \"a\" is option A of the office spec questions); was: NEW, the frame's brass tag (a secret, +50)"),
     esLine("button-hide-desk", "button", "HIDE · desk", "pending", SP(51, "named by the story pass")),
     pend("mops-duck", "mops", "Robot! Duck!", 51, "NEW"),
     fresh("chip-hide-desk", "chip", "Squatch: hide under the desk", 51),
-    esLine("button-nameplate", "button", "LOOK · nameplate", "pending", "round 9, fix 55 (Brian 2026-11-28: \"more of a nameplate on the desk that he can look at and interact with\")"),
-    esLine("nameplate", "paper", "Isfred Bar Neshuman", "in-game", "the locked office picture's desk (office-room-empty-v3): his name as the game spells it"),
-    esLine("hang-words", "paper", "HANG IN THERE", "in-game", "the locked office picture's poster (office-room-empty-v3)"),
-    esLine("button-hang", "button", "LOOK · cat poster", "pending", "round 9, fix 55 (Brian 2026-11-28: \"we want to make the poster interactive as well\"): the HANG IN THERE poster (LOOK · poster is the NO FUR sign's)"),
+    // (Brian's own wording, the goal spec of 2026-11-29: "with \"Robot duck?\" as Squatch's thought. Those are the only words.")
+    esLine("sq-robot-duck", "sq", "Robot duck?", "approved", "Brian, goal spec for the office robot scene, 2026-11-29 (his own wording): the thought in the robot-duck cutaway, shown when Squatch, a hidden ball under the desk, is tapped"),
+    esLine("button-nameplate", "button", "LOOK · nameplate", "approved", "round 9, fix 55 (Brian 2026-11-28: \"more of a nameplate on the desk that he can look at and interact with\"); approved: Brian, 2026-11-29, on the office's LOOK close-ups, 2026-11-29 (his full words: \"Mug should say assistant to the general manager of the galaxy and agree with all else in a\"; the \"a\" is option A of the office spec questions)"),
+    esLine("nameplate", "paper", "Isfred Bar Neshuman", "approved", "the locked office picture's desk (office-room-empty-v3): his name as the game spells it; approved: Brian, 2026-11-29, on the office's LOOK close-ups, 2026-11-29 (his full words: \"Mug should say assistant to the general manager of the galaxy and agree with all else in a\"; the \"a\" is option A of the office spec questions)"),
+    esLine("hang-words", "paper", "HANG IN THERE", "approved", "the locked office picture's poster (office-room-empty-v3); approved: Brian, 2026-11-29, on the office's LOOK close-ups, 2026-11-29 (his full words: \"Mug should say assistant to the general manager of the galaxy and agree with all else in a\"; the \"a\" is option A of the office spec questions)"),
+    esLine("button-hang", "button", "LOOK · cat poster", "approved", "round 9, fix 55 (Brian 2026-11-28: \"we want to make the poster interactive as well\"): the HANG IN THERE poster (LOOK · poster is the NO FUR sign's); approved: Brian, 2026-11-29, on the office's LOOK close-ups, 2026-11-29 (his full words: \"Mug should say assistant to the general manager of the galaxy and agree with all else in a\"; the \"a\" is option A of the office spec questions)"),
     r7("button-computer", "button", "USE · computer", "r5 15:23, CHANGED from \"RETURN · empty crate\"", 124),
     r7("mops-door", "mops", "You do it. I'll watch the door.", "r6 0:41, CHANGED: replaces \"ghjk\" and \"Hooves. You do it.\"", 124),
     r7("site", "paper", "UNIVERSAL POSTAL SERVICE", "r5 15:23, CHANGED: the page's header (was the snack's name)", 124),

@@ -34,13 +34,14 @@
  * * post     POST · mailbox: loud; "Shhh!"; the night robot hears: the alarm; HIDE · crate by the big wall vent; the vent
  *            takes the pink sheet; "They lost you."; "...The yellow one got mailed." "It's done."
  * * back, backway, backhall, tobed   home past the night robot (the hallway: the tiny vacuum, night-vacuum.js, patrols one slanted line,
- *            and beeps and spins before the alarm; the hall: the midnight snacker, snacker.js); SLEEP · bed; then beat 43.
+ *            and beeps and spins before the alarm; the hall: card night at the bar, snacker.js); SLEEP · bed; then beat 43.
  * Its progress lives in the game-state field ch1Evening, and ch1Step is "ev-<step>" at each step the player
  * controls, so the step restart (↺) brings back the step he is on; ↺ in a step he does not control goes back to the
  * last one he did (restart()).
  */
 import { SLEEPWALKER, newSleeper, sleeperTick, sleeperCone, sleeperAwake, drawSleeper } from "./sleepwalker.js";
-import { SNACKER, newSnacker, snackerTick, snackerCone, snackerPhase, drawSnacker, drawVending } from "./snacker.js";
+import { SNACKER, CARD_NIGHT, CARD_PLAYERS, newSnacker, snackerTick, snackerCones, snackerPhase, snackerChomp, snackerLooker, cardPlayer, isCardPlayer, cardPlayerWho, drawCardPlayer, drawCardNightProps, drawCardNightBar, cardNightHideOldLowStool, cardNightPaintLowStool } from "./snacker.js";
+import { markEggFound } from "./egg-found.js";
 import { NIGHT_DANCERS, newNightDancers, nightDancersTick, nightDancerCones, nightDancerSpot, drawNightPair } from "./night-dancers.js";
 import { NIGHT_JOGGER, newNightJogger, nightJoggerTick, nightJoggerCone, drawNightJogger } from "./night-jogger.js";
 import { NIGHT_VACUUM, newNightVacuum, nightVacuumTick, nightVacuumCone, drawNightVacuum } from "./night-vacuum.js";
@@ -67,6 +68,8 @@ import { withCameraLayer } from "./bay-camera.js";
 import { drawBayVentPull } from "./vent-pull.js";
 import { VENT } from "./party-vent.js";
 import { eveningWords } from "./evening-lines.js";
+import { cutawaySteps } from "./cutaway.js";
+import { POKER_ID, POKER_LIFT, resetPokerCutaway, pokerHandAt, pokerHoleAt, pokerAwaitingTap, openPokerHand, startPokerLift, pokerLiftTick, pokerEggLines, pokerSpeakerAt, pokerHandShown } from "./card-night-cutaway.js";
 import { bayWords } from "./loading-bay-lines.js";
 import { HALL_SNEAK, BAY_PACE } from "./loading-bay-place.js";
 import { drawRobot as drawCleaner, drawStreak } from "./loading-bay-art.js";
@@ -93,7 +96,7 @@ import { createBedtimeSound } from "./bedtime-story-sound.js";
 import { drawBedtimeSquatch, drawBedBlanket, BED_POSES, BEDTIME_NIGHT } from "./bedtime-story.js";
 import { footfall } from "./footfalls.js";
 import { drawMopsTurned, MOPS_SLEEP, mopsTurnedHead } from "./mops-asleep-art.js";
-import { eggWobble } from "./egg-run.js";
+import { eggWobble, eggDoubleTap } from "./egg-run.js";
 import { firstSightHearts } from "./mops-hearts.js";
 import { adultPxFor } from "./room-sizes.js";
 import { findPath } from "./tap-path.js";
@@ -170,7 +173,7 @@ export function createEvening(bridge) {
   });
   let ff = {},
     bayDrew = {},
-    nightDrew = {}, // what the snacker and the pizza bot drew last frame (tests)
+    nightDrew = {}, // what the snacker and the other late-night obstacles drew last frame (tests)
     pads = 0,
     mopsWas = { x: 0, y: 0 },
     outlined = null, // the box the hall's own goal outline was drawn round last frame (GREET · kid, TALK · family)
@@ -245,6 +248,8 @@ export function createEvening(bridge) {
     awake: false, // the bay's robots, asleep until the loud post (round 7, q: 125)
     sleeper: null, // the sleepwalker on the walk to the bin (sleepwalker.js, fix 50 with fix 2)
     snacker: null, // the midnight snacker on the hall walk home (snacker.js, fix 50)
+    pokerSeen: false, // the card-night cutaway, first walk into the hall on the way home
+    pokerHold: null, // his feet when the card-night cutaway opened; he stays there until it closes (Brian t276u)
     wakeAt: -1,
     chase: null, // (round 9, fix 46) the bay's robots after the post: where each is, the night robot's trip to the exit
     postHide: false,
@@ -276,6 +281,7 @@ export function createEvening(bridge) {
       already = e.room() === "passage";
     ff = {};
     e.set("ch1Evening", fresh());
+    resetPokerCutaway();
     busy();
     e.set("ch1Sneak", false);
     already || e.enterRoom("passage", "QB");
@@ -1142,7 +1148,8 @@ export function createEvening(bridge) {
     e.place("sq", at.x, at.y);
     e.face("sq", stop.x >= at.x ? 1 : -1);
     setPose("stand");
-    e.queue([walkTo("sq", stop.x, stop.y, opts.speed || P.walk), e.run(() => control(next))]);
+    const after = opts.cutaway ? opts.cutaway() : [];
+    e.queue([walkTo("sq", stop.x, stop.y, opts.speed || P.walk), ...after, e.run(() => control(next))]);
   }
   function throughDoor(exit, then) {
     const e = E();
@@ -1159,7 +1166,13 @@ export function createEvening(bridge) {
     nightway: () => throughDoor({ x: 952, y: EV_HALLWAY.right.y }, () => intoRoom("hangar", "QB", EV_BAY.in, EV_BAY.stop, "chip-bin", { step: "bin" })),
     // and back: the bay -> the hallway (right end) -> the hall -> home
     back: () => throughDoor({ x: 20, y: EV_BAY.in.y }, () => intoRoom("passage", "QB", { x: 952, y: EV_HALLWAY.right.y }, { x: 850, y: EV_HALLWAY.right.y + 20 }, "chip-sneak-home", { step: "backway" })),
-    backway: () => throughDoor({ x: 8, y: EV_HALLWAY.left.y }, () => intoRoom("hall", "QB", { x: 952, y: 312 }, LUNCH_PLACES.door.stand, "chip-sneak-home", { step: "backhall", speed: P.hallWalk })),
+    backway: () => throughDoor({ x: 8, y: EV_HALLWAY.left.y }, () => intoRoom("hall", "QB", { x: 952, y: 312 }, LUNCH_PLACES.door.stand, "chip-sneak-home", { step: "backhall", speed: P.hallWalk, cutaway: () => {
+      const s = S();
+      if (s.pokerSeen) return [];
+      s.pokerSeen = true;
+      resetPokerCutaway();
+      return cutawaySteps(POKER_ID);
+    } })),
     backhall: () => throughDoor({ x: EV_BAR.home.x, y: 640 }, () => intoRoom("closet", "QB", EV_HOME.in, { x: 800, y: 470 }, "chip-bed", { step: "tobed" })),
   };
   /** GRAB · copies: the two stuck-together copies from the bin; his whispered idea; then the choice, in the close-up. */
@@ -1500,9 +1513,8 @@ export function createEvening(bridge) {
     // the sleepwalker: a cone only while his eyes are open (fix 50); it shows when near, as a guest's does
     const sw = room() === "hangar" && s.step === "bin" && !(a && a.w.id === SLEEPWALKER.id) ? sleeperCone(s.sleeper, coneFrom, size) : null;
     sw && out.push({ ...sw, catch: true });
-    // the midnight snacker: a cone only while it sweeps, and only drawn when Squatch is near (fix 50)
-    const sn = room() === "hall" && s.step === SNACKER.step && !(a && a.w.id === SNACKER.id) ? snackerCone(s.snacker, coneFrom, size) : null;
-    sn && out.push({ ...sn, catch: true });
+    // card night at the bar: every player's cone is on, drawn only when Squatch is near; off once an alarm starts (HIDE · bar)
+    if (room() === "hall" && s.step === SNACKER.step && !a && s.snacker) for (const c of snackerCones(s.snacker, coneFrom, size)) out.push({ ...c, catch: true });
     // the late-night obstacles (fix 50): one per night walk, each cone catches under this same rule, and each is marked
     // nearOnly so it is drawn only as Squatch comes near (party-watch.js coneShow), not with the room's always-on cones
     if (!a && room() === "hall" && s.step === "nighthall") out.push(...nightDancerCones(s.dancers, coneFrom, size));
@@ -1532,7 +1544,8 @@ export function createEvening(bridge) {
       if (id === NIGHT_VACUUM.id && s.vacuum) return { id, x: s.vacuum.x, y: s.vacuum.y };
       return s.robot && id === "hallway-robot" ? { id, x: s.robot.x, y: s.robot.y } : null;
     }
-    if (id === SNACKER.id) return s.snacker ? { id, x: SNACKER.x, y: SNACKER.y } : null;
+    const card = cardPlayer(id);
+    if (card) return s.snacker ? { id, x: card.x, y: card.y } : null;
     if (NIGHT_DANCERS.ids.includes(id)) {
       const i = NIGHT_DANCERS.ids.indexOf(id);
       return s.dancers ? nightDancerSpot(i, s.dancers) : null;
@@ -1552,7 +1565,7 @@ export function createEvening(bridge) {
       hallway = room() === "passage",
       cleaner = (s.cleaners || []).some((q) => q.id === id),
       person = id === SLEEPWALKER.id || id === NIGHT_JOGGER.id || NIGHT_DANCERS.ids.includes(id);
-    startAlarm(s, w, whereId || (bay ? "where-bay" : hallway ? "where-hallway" : "where-bar"), id === "fur-alarm" ? "who-guard" : id === SNACKER.id ? "who-worker" : person ? "who-tourist" : bay || hallway || cleaner || id === NIGHT_VACUUM.id ? "who-robot" : "who-tourist", bay ? "bay" : hallway ? "hallway" : HALL_FROM_LUNCH);
+    startAlarm(s, w, whereId || (bay ? "where-bay" : hallway ? "where-hallway" : "where-bar"), id === "fur-alarm" ? "who-guard" : isCardPlayer(id) ? cardPlayerWho(id) : person ? "who-tourist" : bay || hallway || cleaner || id === NIGHT_VACUUM.id ? "who-robot" : "who-tourist", bay ? "bay" : hallway ? "hallway" : HALL_FROM_LUNCH);
     e.sfx("bleep");
     psound.sting();
     s.seenBy = "";
@@ -1623,6 +1636,19 @@ export function createEvening(bridge) {
       return;
     }
     dt = dt || 0;
+    // While the card-night cutaway is up, Squatch stays where he was when it opened (no walk, no stick).
+    const curPoker = e.current();
+    if (curPoker && curPoker.k === "cutaway" && curPoker.id === POKER_ID) {
+      if (!s.pokerHold) {
+        const at = e.pos("sq");
+        s.pokerHold = { x: at.x, y: at.y };
+        e.stopWalk && e.stopWalk();
+      }
+      e.place("sq", s.pokerHold.x, s.pokerHold.y);
+    } else if (s.pokerHold) {
+      e.place("sq", s.pokerHold.x, s.pokerHold.y);
+      s.pokerHold = null;
+    }
     psound.tick();
     const r = room(),
       sqAt = e.pos("sq"),
@@ -1632,6 +1658,17 @@ export function createEvening(bridge) {
     // the sleepwalker shuffles while the walk to the bin is on (and stands still once someone has seen Squatch)
     r === "hangar" && s.step === "bin" && ((s.sleeper = s.sleeper || newSleeper()), s.alarm || sleeperTick(s.sleeper, dt));
     r === "hall" && s.step === SNACKER.step && ((s.snacker = s.snacker || newSnacker()), s.alarm || snackerTick(s.snacker, dt, () => sound.effect("hide")));
+    // Bob plays A♥ K♥ in the card-night cutaway: when they land, play the approved lines over the picture
+    if (pokerLiftTick(dt)) {
+      const cur = e.current();
+      if (cur && cur.k === "cutaway" && cur.id === POKER_ID) {
+        // count the cards secret only when the royal flush is shown (a poke), never on a no-poke auto-close
+        markEggFound("cards");
+        const lines = pokerEggLines();
+        if (cur.auto) cur.el = cur.auto;
+        e.cutIn(lines.map((l) => ({ ...e.say(l.who, l.text, l.style), over: true })));
+      }
+    }
     // one late-night obstacle on each of these walks (fix 50); each stands still once someone has seen Squatch
     r === "hall" && s.step === "nighthall" && ((s.dancers = s.dancers || newNightDancers()), s.alarm || nightDancersTick(s.dancers, dt));
     r === "passage" && s.step === "nightway" && ((s.jogger = s.jogger || newNightJogger(s.step)), s.alarm || nightJoggerTick(s.jogger, dt));
@@ -2340,17 +2377,30 @@ export function createEvening(bridge) {
       if (!g.kid) guests.push({ id: g.id, x: p.x, y: p.y });
       else extra.push({ y: p.y, f: () => bridge.guests.drawId(ctx0, g.id, p.x, p.y, adult * EV_BAR.kidK, t) });
     }
-    // the midnight snacker, at the machine (once he has seen Squatch he is the alarm's witness and runs to it)
+    // card night at the bar counter (the witness, once he has seen Squatch, runs to the alarm; the others stay)
     if (s.step === SNACKER.step && s.snacker) {
-      const at = a && a.w.id === SNACKER.id ? a.w : { x: SNACKER.x, y: SNACKER.y };
-      extra.push({
-        y: at.y,
-        f: () => {
-          nightDrew.snacker = { x: Math.round(at.x), y: Math.round(at.y), phase: snackerPhase(s.snacker) };
-          // the hall's adult-guest height (hallSizes().adult): the same scale every grown-up guest in this room uses
-          drawSnacker(ctx0, at, adult, s.snacker, a && a.w.id === SNACKER.id ? (a.w.x < SNACKER.x ? -1 : 1) : 0);
-        },
-      });
+      // cover the picture's stacked lower stool, then stamp it at Lou's new seat, further south
+      extra.push({ y: 1, f: () => cardNightHideOldLowStool(ctx0) });
+      extra.push({ y: CARD_NIGHT.stoolLow.y - 0.01, f: () => cardNightPaintLowStool(ctx0) });
+      extra.push({ y: CARD_NIGHT.propsY, f: () => drawCardNightProps(ctx0) });
+      const people = [];
+      const bobRunning = !!(a && a.w.id === "snacker-bob");
+      // after Bob, paint the vertical counter in front of only his west edge (the part under the bar)
+      !bobRunning && extra.push({ y: CARD_NIGHT.behind.y + 0.5, f: () => drawCardNightBar(ctx0, hallPic) });
+      for (const q of CARD_PLAYERS) {
+        const at = a && a.w.id === q.id ? a.w : { x: q.x, y: q.y };
+        const running = !!(a && a.w.id === q.id);
+        extra.push({
+          y: at.y,
+          f: () => {
+            const rec = { id: q.id, x: Math.round(at.x), y: Math.round(at.y), phase: snackerPhase(s.snacker, q.id), eating: q.id === SNACKER.id && !running && snackerChomp(s.snacker) != null };
+            if (q.id === SNACKER.id) nightDrew.snacker = rec;
+            people.push(rec);
+            nightDrew.cardNight = { looker: snackerLooker(s.snacker), players: people.slice() };
+            drawCardPlayer(ctx0, q, at, adult, s.snacker, running ? (a.w.x < q.x ? -1 : 1) : 0, t);
+          },
+        });
+      }
     }
     const isCleaner = (id) => (s.cleaners || []).some((r) => r.id === id);
     const over = (id) => (id === "fur-alarm" ? 0 : isCleaner(id) ? adult * 0.9 : bridge.guests.height(id, adult) + adult * 0.27);
@@ -2432,6 +2482,7 @@ export function createEvening(bridge) {
     return {
       t,
       picture: hallPic,
+      skipCutouts: s.step === SNACKER.step ? ["stool-low"] : null,
       banner: false,
       lights: null,
       isfred: null,
@@ -2456,9 +2507,8 @@ export function createEvening(bridge) {
       // under the people: Jupiter's storm in the big window and its red glow (38a), or the hall's night look (night one)
       floor: NIGHT_STEPS.includes(s.step)
         ? (ctx) => {
-            // the machine is a room prop: under the night tint. The near-only cones (the snacker's, the dancers') come
-            // after it from view.nearCones (party-draw.js), only when Squatch is near, under the people
-            s.step === SNACKER.step && drawVending(ctx);
+            // the night tint. The near-only cones (the snacker's, the dancers') come after it from view.nearCones
+            // (party-draw.js), only when Squatch is near, under the people
             drawNightTint(ctx, "hall", hallPic, 1);
           }
         : (ctx) => {
@@ -2819,6 +2869,25 @@ export function createEvening(bridge) {
   return {
     start,
     startStorm,
+    /**
+     * A poke on Bob's peeking card edges in the card-night cutaway (Brian 2026-11-29, v7b): after Lou and the
+     * guard have shoved all in, a poke shoves Bob's stack in first, then his cards flip and slide onto the felt
+     * as A♥ K♥. The guard, then Lou, say the two approved lines. No yellow, no pulse. A miss, or a poke before
+     * the shove finishes, does nothing. If nobody pokes, the picture auto-closes and the find stays unfound.
+     */
+    pictureTap(x, y) {
+      const e = E(),
+        c = e.current();
+      if (!c || c.k !== "cutaway" || c.id !== POKER_ID) return false;
+      if (!pokerAwaitingTap()) return false;
+      if (!pokerHoleAt(x, y)) return false;
+      // Brian 2026-11-29, the double-tap rule ("bucket, cards, etc.", egg-run.js): one tap on the peek is kept and does
+      // nothing; a second within EGG_DOUBLE_TAP starts the shove
+      if (eggDoubleTap(e, "cards") !== "double") return true;
+      startPokerLift();
+      if (c.auto) c.auto = (c.el || 0) + POKER_LIFT + 0.3;
+      return true;
+    },
     /** 36b (loading-bay.js): Mops's line as they walk in, and the HIDE · bar spot (its words, place and thing). */
     barLine: () => eveningWords("mops-behind-bar"),
     barChip: () => eveningWords("chip-hide"),
@@ -2916,7 +2985,7 @@ export function createEvening(bridge) {
       nightDrew = {};
       if (room() === "hall") {
         ballDrawn = null;
-        drew = { step: s.step, cones: drawHall(ctx, E(), bridge.guests, hallView(s, ctx)), pair: hallShow && hallShow.pair, snacker: nightDrew.snacker || null, cleaners: (s.cleaners || []).length, outline: outlined, brochure: s.brochure, pat: s.pat >= 0, wide: !!s.mopsWide, ball: ballDrawn };
+        drew = { step: s.step, cones: drawHall(ctx, E(), bridge.guests, hallView(s, ctx)), pair: hallShow && hallShow.pair, snacker: nightDrew.snacker || null, cardNight: nightDrew.cardNight || null, cleaners: (s.cleaners || []).length, outline: outlined, brochure: s.brochure, pat: s.pat >= 0, wide: !!s.mopsWide, ball: ballDrawn };
       }
       else drew = { step: s.step, cones: drawBay(ctx, s), ...bayDrew };
       return true;
@@ -2987,6 +3056,8 @@ export function createEvening(bridge) {
       const s = live(),
         e = E();
       if (!s) return null;
+      const poker = pokerSpeakerAt(who);
+      if (poker) return poker;
       if (who === "robot" && s.robot) return { x: s.robot.x, y: s.robot.y - 80 };
       const cl = who === "robot" && room() === "hall" ? (s.cleaners || []).find((r) => r.id === s.talker) : null;
       if (cl) return { x: cl.x, y: cl.y - 70 };
@@ -3012,7 +3083,15 @@ export function createEvening(bridge) {
       if (!s || room() !== "hall") return [];
       const e = E(),
         feet = (x, y) => ({ x0: x - 25, x1: x + 25, y0: y - 14, y1: y + 8, person: 1 });
-      const out = [...LUNCH_SOLIDS];
+      const out = LUNCH_SOLIDS.map((b) => ({ ...b }));
+      if (s.step === SNACKER.step) {
+        for (const b of out) {
+          if (b.x0 === 772 && b.x1 === 800 && b.y0 === 438 && b.y1 === 458) {
+            b.y0 = CARD_NIGHT.stoolLow.y;
+            b.y1 = CARD_NIGHT.stoolLow.y + 20;
+          }
+        }
+      }
       e.get("moPose") !== "hidden" && e.playing() !== "mops" && out.push(feet(e.pos("mops").x, e.pos("mops").y));
       for (const r of s.cleaners || []) out.push(feet(r.x, r.y));
       // everyone standing in the hall is solid too (the two in line, the family where they stand or back away to)
@@ -3020,12 +3099,12 @@ export function createEvening(bridge) {
         const q = (s.alarm && s.alarm.w.id === p.id ? s.alarm.w : s.people && s.people[p.id]) || p;
         out.push(feet(q.x, q.y));
       }
-      // the vending machine and the snacker, on the night walk through the hall
+      // card night at the bar counter, on the night walk through the hall
       if (s.step === SNACKER.step) {
-        const m = SNACKER.machine;
-        out.push({ x0: m.x, x1: m.x + m.w, y0: m.y + m.h - 26, y1: m.y + m.h + 6 });
-        const at = s.alarm && s.alarm.w.id === SNACKER.id ? s.alarm.w : { x: SNACKER.x, y: SNACKER.y };
-        out.push(feet(at.x, at.y));
+        for (const q of CARD_PLAYERS) {
+          const at = s.alarm && s.alarm.w.id === q.id ? s.alarm.w : { x: q.x, y: q.y };
+          out.push(feet(at.x, at.y));
+        }
       }
       return out;
     },
@@ -3098,6 +3177,7 @@ export function createEvening(bridge) {
   function jump(step) {
     const e = E();
     if (!EVENING_STEPS.includes(step)) return;
+    resetPokerCutaway();
     closeView();
     e.set("ctrl", false);
     const i = EVENING_STEPS.indexOf(step),

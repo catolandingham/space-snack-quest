@@ -34,6 +34,21 @@ export function alienWorkerHeadTop(who, px) {
   return px * ((ALIEN_WORKERS[who] || ALIEN_WORKERS.dot).tall || 1);
 }
 
+/** How far, in the worker's own units, the seated pose moves the hips down onto the seat (standing hips were at -30). */
+export const AW_SIT_HIP = 30;
+
+/**
+ * How many game pixels above the feet (or, when sitting, above the seat) worker `who`'s eyes are, drawn `px` tall.
+ * Used for card-night cones so a worker on a stool looks from his seated eyes, not a standing height.
+ */
+export function alienWorkerEyeAbove(who, px, sit = false) {
+  const W = ALIEN_WORKERS[who] || ALIEN_WORKERS.dot,
+    k = (px * (W.tall || 1)) / 100,
+    hy = -100 + W.head.ry,
+    eye = (W.eyes === 1 ? hy - 2 : hy - 3) + (sit ? AW_SIT_HIP : 0);
+  return -eye * k;
+}
+
 function awPath(ctx, fill, lw = 3.4) {
   ctx.fillStyle = fill;
   ctx.fill();
@@ -62,8 +77,12 @@ function awDisc(ctx, x, y, r, fill, lw = 3) {
 /**
  * Draws worker `who` ("dot", "bob" or "lou") with feet at (x, y), `px` tall to the top of the head (times the worker's
  * own `tall`). Options: `f` (-1 faces left; the art is symmetrical apart from the eye's look), `walk` (a phase: the legs
- * step and the body bobs), `arms` ("down", or "up" cheering as in photo 07), `squint` (0 to 1, the stare's narrowed
- * eyes, party-stare.js), `tip` (radians, leaning in).
+ * step and the body bobs), `arms` ("down", or "up" cheering as in photo 07, or "eat": the arm on the side he faces
+ * brings a snack to his mouth, `chomp` 0 down to 1 at the mouth; the midnight snacker, snacker.js, Brian 2026-11-29),
+ * `squint` (0 to 1, the stare's narrowed eyes, party-stare.js), `tip` (radians, leaning in),
+ * `sit` (a seated pose, built from the same legs, body, arms and head: the thighs bend forward and the shins go
+ * down; `(x, y)` is the seat, where the hips sit). Workers and the guard may sit (Brian 2026-11-29, card night on
+ * a stool). Never used for Squatch or Mops.
  */
 export function drawAlienWorker(ctx, who, x, y, px, o = {}) {
   const W = ALIEN_WORKERS[who] || ALIEN_WORKERS.dot,
@@ -85,18 +104,38 @@ export function drawAlienWorker(ctx, who, x, y, px, o = {}) {
   ctx.rotate(o.tip || 0);
   ctx.lineJoin = "round";
   // legs (grey trouser legs) and feet (skin coloured, as in the photos)
-  for (const s of [-1, 1]) {
-    const lx = s * (B * 0.5),
-      lift = s * step * 3;
-    awLimb(ctx, lx, -30 + bob, lx + s * 0.5, -6 - Math.max(0, lift), W.leg * 2, AW_SUIT);
-    ctx.beginPath();
-    ctx.ellipse(lx + s * 2.5, -3.5 - Math.max(0, lift), W.leg * 1.35, 4, 0, 0, Math.PI * 2);
-    awPath(ctx, W.skin, 3);
+  if (o.sit) {
+    // hips at the seat (y = 0): long almost-horizontal thighs (a clear lap), shins straight down,
+    // the same feet dangling off the floor / on a stool rung. Body then sits on the seat.
+    for (const s of [-1, 1]) {
+      const hx = s * (B * 0.45),
+        kx = 32 + s * 3,
+        ky = 5,
+        fx = 34 + s * 4,
+        fy = 28;
+      awLimb(ctx, hx, -2, kx, ky, W.leg * 2, AW_SUIT);
+      awLimb(ctx, kx, ky, fx, fy - 3, W.leg * 2, AW_SUIT);
+      ctx.beginPath();
+      ctx.ellipse(fx + 2.5, fy - 2, W.leg * 1.35, 4, 0, 0, Math.PI * 2);
+      awPath(ctx, W.skin, 3);
+    }
+    // standing hips were at -30: move the body and head down so the hips sit on the seat
+    ctx.translate(0, AW_SIT_HIP);
+  } else {
+    for (const s of [-1, 1]) {
+      const lx = s * (B * 0.5),
+        lift = s * step * 3;
+      awLimb(ctx, lx, -30 + bob, lx + s * 0.5, -6 - Math.max(0, lift), W.leg * 2, AW_SUIT);
+      ctx.beginPath();
+      ctx.ellipse(lx + s * 2.5, -3.5 - Math.max(0, lift), W.leg * 1.35, 4, 0, 0, Math.PI * 2);
+      awPath(ctx, W.skin, 3);
+    }
+    ctx.translate(0, bob);
   }
-  ctx.translate(0, bob);
-  // arms: down at the sides, or up cheering
-  const up = o.arms === "up";
-  for (const s of [-1, 1]) {
+  // arms: down at the sides, or up cheering (eating: the arm on his facing side is drawn last, in front of his face)
+  const up = o.arms === "up",
+    eat = o.arms === "eat";
+  for (const s of eat ? [-1] : [-1, 1]) {
     const sx = s * (B - 2),
       hx = s * (up ? B + 10 : B + 5),
       hyy = up ? -96 : -34;
@@ -128,22 +167,25 @@ export function drawAlienWorker(ctx, who, x, y, px, o = {}) {
     ctx.closePath();
     awPath(ctx, AW_SUIT_LIGHT, 2.2);
   }
-  // the neck and the antennae (behind the head)
+  // the neck and the antennae (behind the head). A trapper hat skips these stalks so they can be
+  // redrawn through the dome (card night, Brian t275u).
   ctx.beginPath();
   ctx.roundRect(-4, hy + H.ry - 4, 8, 8, 2);
   awPath(ctx, W.skin, 2.6);
-  for (const s of [-1, 1]) {
-    const bx = s * W.stalks,
-      by = -100 + 3,
-      tx = s * (W.stalks + 6),
-      ty = -100 - 14;
-    ctx.beginPath();
-    ctx.moveTo(bx, by);
-    ctx.quadraticCurveTo(bx + s * 1, ty + 4, tx, ty);
-    ctx.lineWidth = 2.6;
-    ctx.strokeStyle = AW_INK;
-    ctx.stroke();
-    awDisc(ctx, tx, ty, 3.6, W.skin, 2.6);
+  if (o.hat !== "trapper") {
+    for (const s of [-1, 1]) {
+      const bx = s * W.stalks,
+        by = -100 + 3,
+        tx = s * (W.stalks + 6),
+        ty = -100 - 14;
+      ctx.beginPath();
+      ctx.moveTo(bx, by);
+      ctx.quadraticCurveTo(bx + s * 1, ty + 4, tx, ty);
+      ctx.lineWidth = 2.6;
+      ctx.strokeStyle = AW_INK;
+      ctx.stroke();
+      awDisc(ctx, tx, ty, 3.6, W.skin, 2.6);
+    }
   }
   // the head
   ctx.beginPath();
@@ -187,5 +229,33 @@ export function drawAlienWorker(ctx, who, x, y, px, o = {}) {
   ctx.strokeStyle = AW_INK;
   ctx.lineCap = "round";
   ctx.stroke();
+  eat && awEatArm(ctx, W, B, my, Math.max(0, Math.min(1, o.chomp || 0)));
   ctx.restore();
+}
+
+// The snack in the eating hand: the counter's red snack bag with its yellow chip (party hall's counter), small.
+const AW_SNACK_RED = "rgb(229,83,61)";
+const AW_SNACK_YELLOW = "rgb(244,196,48)";
+/** The eating arm: the same arm and hand as the arm at his side, swung from down (0) up to his mouth (1), holding a snack. */
+function awEatArm(ctx, W, B, my, c) {
+  const sx = B - 2,
+    downX = B + 5,
+    downY = -34,
+    upX = 4,
+    upY = my + 13, // the bag's top just under his eyes, over his mouth
+    hx = downX + (upX - downX) * c,
+    hyy = downY + (upY - downY) * c;
+  awLimb(ctx, sx, -58, hx, hyy, 9.5, AW_SUIT);
+  // the bag, held upright in the hand, its top at his mouth when the hand is up
+  ctx.beginPath();
+  ctx.roundRect(hx - 7, hyy - 18, 14, 16, 2.5);
+  awPath(ctx, AW_SNACK_RED, 2);
+  ctx.beginPath();
+  ctx.moveTo(hx - 4, hyy - 12.5);
+  ctx.lineTo(hx + 4, hyy - 12.5);
+  ctx.lineTo(hx, hyy - 6);
+  ctx.closePath();
+  ctx.fillStyle = AW_SNACK_YELLOW;
+  ctx.fill();
+  awDisc(ctx, hx, hyy, 4.6, W.skin);
 }

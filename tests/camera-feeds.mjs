@@ -11,13 +11,21 @@ import { pathToFileURL } from "node:url";
 const mod = (f) => pathToFileURL(join(root, "src", "modules", f)).href;
 const { OFFICE } = await import(mod("escape-place.js"));
 const { ESCAPE_LINES } = await import(mod("escape-lines.js"));
-const { FEED_LABEL, feedRoomAt, feedCloseAt, feedLayout, vacuumBumpAt } = await import(mod("camera-feeds.js"));
+const { FEED_LABEL, feedRoomAt, feedCloseAt, feedLayout, vacuumBumpAt, patrolAt, PATROL } = await import(mod("camera-feeds.js"));
 const line = (id) => ESCAPE_LINES.find((l) => l.id === id).text;
 const g = await startGame({ port: 9813, name: "camera-feeds" });
 const { page, errors } = await g.open("?beat=escape:computer", { width: 1100, height: 800 });
 await page.evaluate(() => window.__ss.lockedReady);
 
 g.check("the first feed is the loading bay when the close-up opens", feedRoomAt(0, 0) === "bay" && feedRoomAt(0, 3.3) === "bay" && feedRoomAt(0, 3.5) !== "bay", { at0: feedRoomAt(0, 0), atHold: feedRoomAt(0, 3.5) });
+// Brian 2026-11-29: the octopus hugging a vending machine goes ("maybe replace it with a robot"); a robot on patrol instead
+const allRooms = new Set();
+for (let t = 0; t < 3.4 * 8; t += 0.5) for (let i = 0; i < 4; i++) allRooms.add(feedRoomAt(i, t));
+g.check("no vending machine feed: the octopus hug is gone, a patrolling robot is on the wall", !allRooms.has("vendor") && allRooms.has("patrol"), [...allRooms]);
+const pStart = patrolAt(0.01), pMid = patrolAt(PATROL.roll + PATROL.wave / 2), pEnd = patrolAt(PATROL.lap / 2 - 0.01), pBack = patrolAt(PATROL.lap / 2 + 0.5);
+g.check("the patrol robot rolls across, stops in the middle facing the camera and waves its gripper, rolls on and comes back",
+  pStart.u < 0.05 && pStart.f === 1 && pMid.waving && pMid.f === 0 && Math.abs(pMid.u - 0.5) < 1e-9 && pEnd.u > 0.95 && pBack.f === -1 && pBack.u < 1 && [0.1, 0.3, 0.5, 0.7, 0.9].some((k) => patrolAt(PATROL.roll + PATROL.wave * k).arm > 0.8),
+  { pStart, pMid, pEnd, pBack });
 const discHits = (cell, c) => {
   const x = Math.max(cell.x, Math.min(c.x, cell.x + cell.w)),
     y = Math.max(cell.y, Math.min(c.y, cell.y + cell.h));

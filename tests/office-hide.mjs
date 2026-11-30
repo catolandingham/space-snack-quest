@@ -57,7 +57,7 @@ const play = async (q) => {
     out.pose = n.sqPose;
     out.eyesOnly = false;
     out.balls = 0;
-    for (let i = 0; i < 140 && !(S().step === "computer" && n.ctrl); i++) {
+    for (let i = 0; i < 260 && !(S().step === "computer" && n.ctrl); i++) {
       tick();
       ss.drawFrame();
       const dr = d().drew || {};

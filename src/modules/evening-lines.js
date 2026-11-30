@@ -154,6 +154,9 @@ export const EVENING_LINES = Object.freeze(
     { id: "button-ball", who: "button", text: "ROLL · ball", status: "approved", source: "Brian 2026-11-26 (ball anytime)" },
     { id: "who-robot", who: "lockup", text: "A robot", status: "in-game", source: "src/game/25-capture.js (delivery)" },
     { id: "where-bay", who: "lockup", text: "in the delivery room", status: "in-game", source: "src/game/25-capture.js (delivery)" },
+    { id: "bob-royal-flush", who: "guard", text: "A royal flush, right after four aces?", status: "approved", source: "Brian 2026-11-29, card-night Easter egg, exact words; spoken by the guard (t238u/t239u), first of two bubbles" },
+    { id: "bob-royal-flush-2", who: "guard", text: "That's like getting hit by lightning while holding a winning lottery ticket.", status: "approved", source: "Brian 2026-11-29, card-night Easter egg, exact words; spoken by the guard (t238u/t239u), the second bubble" },
+    { id: "lou-trusting-a-fart", who: "lou", text: "And trusting a fart and it turning out okay.", status: "approved", source: "Brian 2026-11-29, card-night Easter egg, exact words" },
   ].map((l) => Object.freeze(l)),
 );
 

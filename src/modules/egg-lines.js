@@ -7,11 +7,11 @@
  *   potato  (egg-potato.js) the potato the bartender brings out once the snack bar is empty; potatoBar, the octopus
  *           guest and the bartender's exchange that brings it out. Brian 2026-11-29: the thought is "Hello, me!" ("Exclamation point not question mark")
  *   bucket  (egg-bucket.js) Mops's mop bucket. Brian 2026-11-29 replaced the two old lines (see below).
+ *   poker   (card-night-cutaway.js) a poke on Bob's peeking cards in the card-night cutaway: a Texas Hold'em royal
+ *           flush, the guard's line, then Lou's line (Brian 2026-11-29, exact words; speakers, t238u/t239u).
  * `who` is the speaker, `style` the engine's bubble style; the potato's "thought" is drawn in the game's thought cloud
- * (thought-bubble.js), not as a bubble, so it has no name tag (egg-potato.js).
- *
- * The Chapter 1 tally card's count line, HINT · egg button, and the four hints (egg-found.js) are NEW words, pending
- * Brian's yes (status needs-yes). The count line fills in N.
+ * (thought-bubble.js), not as a bubble, so it has no name tag (egg-potato.js). A "thought" style on a card-night line
+ * is the engine's thought bubble (a trail of circles, no voice).
  */
 export const EGG_LINES = Object.freeze({
   crate: Object.freeze([Object.freeze({ who: "sq", text: "I don't know... maybe the Guardians did it!", style: "say" })]),
@@ -26,10 +26,16 @@ export const EGG_LINES = Object.freeze({
     Object.freeze({ who: "sq", text: "I go poop in the bucket", style: "say" }),
     Object.freeze({ who: "mops", text: "Oh no, not again.", style: "say" }),
   ]),
+  // card night, a poke on Bob's cards in the cutaway (Brian 2026-11-29, exact words; the guard, then Lou, t238u/t239u)
+  poker: Object.freeze([
+    Object.freeze({ who: "guard", text: "A royal flush, right after four aces?", style: "say", status: "approved", source: "Brian 2026-11-29/30: \"Keep the lines as is, don't remove four aces\"" }),
+    Object.freeze({ who: "guard", text: "That's like getting hit by lightning while holding a winning lottery ticket.", style: "say", status: "approved", source: "Brian 2026-11-29/30: \"Keep the lines as is, don't remove four aces\"" }),
+    Object.freeze({ who: "lou", text: "And trusting a fart and it turning out okay.", style: "say", status: "approved", source: "Brian 2026-11-29/30: \"Keep the lines as is, don't remove four aces\"" }),
+  ]),
 });
 
-/** Story order of the Chapter 1 secrets (art/snacker-bar appends "cards": add the id here, the total follows; its hint is below) (the tally and the hints walk this list). */
-export const EGG_ORDER = Object.freeze(["crate", "potato", "bucket", "kick", "tape", "drawing", "poster"]);
+/** Story order of the Chapter 1 secrets (the tally and the hints walk this list). */
+export const EGG_ORDER = Object.freeze(["crate", "potato", "bucket", "kick", "tape", "drawing", "poster", "cards"]);
 export const EGG_TOTAL = EGG_ORDER.length;
 
 /**
@@ -50,14 +56,14 @@ export const EGG_TALLY_LINES = Object.freeze({
     drawing: Object.freeze({ id: "egg-hint-drawing", who: "hint", text: "A crooked photo is hiding something.", status: "approved", source: "Brian 2026-11-29: riddles, not easy hints; \"A\" on the secret hints" }),
     tape: Object.freeze({ id: "egg-hint-tape", who: "hint", text: "Something on a desk remembers a song.", status: "approved", source: "Brian 2026-11-29: riddles, not easy hints; \"A\" on the secret hints" }),
     poster: Object.freeze({ id: "egg-hint-poster", who: "hint", text: "Not everything on the wall stays there.", status: "approved", source: "Brian 2026-11-29: riddles, not easy hints; \"A\" on the secret hints" }),
-    cards: Object.freeze({ id: "egg-hint-cards", who: "hint", text: "Late at night, a lucky hand wins big.", status: "approved", source: "Brian 2026-11-29: riddles, not easy hints; \"A\" on the secret hints" }),
+    cards: Object.freeze({ id: "egg-hint-cards", who: "hint", text: "Know when to hold 'em.", status: "approved", source: "Brian 2026-11-29, t278u/t279u, exact words; 2026-11-30: \"Keep the lines as is, don't remove four aces\"" }),
   }),
 });
 
 /**
  * The Secrets list's picture hints (Brian, 2026-11-29, "Yes to all"; egg-hint-cards.js draws them). Each secret not yet found shows a
  * small picture of its place and these big words; its riddle (EGG_TALLY_LINES.hints) shows under them only from the second time
- * the player finishes Chapter 1 with that secret still missing. `cards` is for when the cards secret exists (it is not in EGG_ORDER yet).
+ * the player finishes Chapter 1 with that secret still missing.
  */
 const PIC = (id, text) => Object.freeze({ id: "egg-pic-" + id, who: "hint", text, status: "approved", source: "Brian 2026-11-29, \"Yes to all\" (picture hints for the Secret finds card)" });
 export const EGG_PICTURE_WORDS = Object.freeze({
@@ -90,7 +96,7 @@ export const EGG_NAMES = Object.freeze({
   drawing: Object.freeze({ text: "A little off", status: "approved", source: "Brian 2026-11-30: the names, \"1B, 2B, 3A, 4B, 5c, 6 - 'Not hats'\"" }),
   tape: Object.freeze({ text: "Baby's song", status: "approved", source: "Brian 2026-11-30: the names, \"1B, 2B, 3A, 4B, 5c, 6 - 'Not hats'\"" }),
   poster: Object.freeze({ text: "Not hats", status: "approved", source: "Brian 2026-11-30: the names, \"1B, 2B, 3A, 4B, 5c, 6 - 'Not hats'\"" }),
-  cards: Object.freeze({ text: "The royal flush", status: "approved" }),
+  cards: Object.freeze({ text: "The royal flush", status: "approved", source: "Brian 2026-11-29/30: \"Keep the lines as is, don't remove four aces\" (the found name, \"The royal flush\")" }),
 });
 
 /** The display name of a secret, or "". */

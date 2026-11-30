@@ -18,20 +18,17 @@ import { OFFICE } from "./escape-place.js";
 import { drawNamedGlow } from "./named-glow.js";
 import { openFullScreen, closeFullScreen } from "./fullscreen.js";
 import { drawCloseX } from "./evening-art.js";
-import { LOCKED_LOOK, lookRound, lookFill, lookShine } from "./locked-look.js";
+import { LOCKED_LOOK, lookRound, lookFill } from "./locked-look.js";
 import { drawRobot } from "./loading-bay-art.js";
 import { ROBOT_SIZE } from "./loading-bay-place.js";
-import { createGuestArt, GUEST_EYES, TEAL_PX } from "./guests.js";
-import { drawOctopusArmsOut } from "./party-octopus-art.js";
+import { createGuestArt } from "./guests.js";
 
 /** How long one room stays on a feed before the next, in seconds. The four screens are staggered. */
 const FEED_HOLD = 3.4;
 /** Rooms the cameras cycle through. Four are the jokes; the others are the station, so the wall is feeds, not a cartoon. */
-const FEED_ROOMS = Object.freeze(["bay", "charger", "hallway", "vendor", "hall", "jog", "vacuum"]);
+const FEED_ROOMS = Object.freeze(["bay", "charger", "hallway", "patrol", "hall", "jog", "vacuum"]);
 /** The close-up's name for the page (not drawn). */
 export const FEED_LABEL = "security feeds";
-/** The approved octopus picture, in its own pixels (party-octopus-art.js). Eyes are shut over it. */
-const OCTOPUS_PIC = Object.freeze({ w: 253, h: 583 });
 
 const guestArt = createGuestArt();
 let getEngine = () => null;
@@ -187,7 +184,7 @@ const DRAW_FEED = {
   hall: drawFeedHall,
   hallway: drawFeedHallway,
   charger: drawFeedCharger,
-  vendor: drawFeedVendor,
+  patrol: drawFeedPatrol,
   jog: drawFeedJog,
   vacuum: drawFeedVacuum,
 };
@@ -317,30 +314,39 @@ function drawFeedCharger(ctx, b, t) {
   drawSnoreZeds(ctx, feetX - 4 * k, feetY - ROBOT_SIZE.h * rk * 1.22, t, Math.max(0.9, rk));
 }
 
-/** The octopus guest asleep, hugging a vending machine. His head and arms are the game's octopus. */
-function drawFeedVendor(ctx, b, t) {
-  feedRoom(ctx, b, 0.72);
-  const adult = b.h * 0.9,
-    feetX = b.x + b.w * 0.46,
-    feetY = b.y + b.h * 0.96,
-    mw = b.w * 0.3,
-    mh = b.h * 0.5,
-    mx = feetX - mw * 0.35,
-    my = feetY - mh;
-  drawVendingMachine(ctx, mx, my, mw, mh);
-  const g = { id: "octopus-guest", x: feetX, y: feetY, arms: { k: 0.16, hug: false, toward: 1, bored: false, tired: 0 } };
-  const ok = drawOctopusArmsOut(ctx, guestArt, g, adult, t);
-  ok ? shutGuestEyes(ctx, "octopus-guest", feetX, feetY, adult, t) : drawOctopusHeadFallback(ctx, feetX, feetY, adult);
-  drawSnoreZeds(ctx, feetX + b.w * 0.02, feetY - adult * 0.92, t, Math.max(0.7, b.h / 220));
+/**
+ * A robot on patrol (Brian 2026-11-29: the octopus hugging a vending machine goes, "maybe replace it with a robot"; no
+ * vending machine anywhere). The game's delivery robot rolls across the corridor, stops in the middle, turns to the
+ * camera and gives it a little wave with its gripper, then rolls on to the far side and back. Only the robot's own
+ * drawing (loading-bay-art.js drawRobot: facing, size, gripper raised). No words.
+ */
+export const PATROL = Object.freeze({ roll: 1.4, wave: 1.1, lap: 2 * (1.4 * 2 + 1.1) });
+/** Where the patrolling robot is at time `t`: `u` across the run (0 left, 1 right), `f` its facing, `arm` its gripper raised. */
+export function patrolAt(t) {
+  const P = PATROL,
+    half = P.lap / 2,
+    back = ((t % P.lap) + P.lap) % P.lap >= half,
+    v = (((t % P.lap) + P.lap) % P.lap) % half; // time into this leg: roll, wave, roll
+  const dir = back ? -1 : 1,
+    along = v < P.roll ? (v / P.roll) * 0.5 : v < P.roll + P.wave ? 0.5 : 0.5 + ((v - P.roll - P.wave) / P.roll) * 0.5,
+    waving = v >= P.roll && v < P.roll + P.wave,
+    arm = waving ? 0.5 + 0.5 * Math.sin(((v - P.roll) / P.wave) * Math.PI * 4 - Math.PI / 2) : 0;
+  return { u: back ? 1 - along : along, f: waving ? 0 : dir, arm, waving };
 }
-
-function drawVendingMachine(ctx, x, y, w, h) {
+function drawFeedPatrol(ctx, b, t) {
   const L = LOCKED_LOOK;
-  feedBox(ctx, x, y, w, h, L.hull, 4, 2);
-  feedBox(ctx, x + w * 0.12, y + h * 0.08, w * 0.76, h * 0.58, L.port, 3, 1.4);
-  lookShine(ctx, x + w * 0.28, y + h * 0.16, Math.max(2, w * 0.07));
-  ["#e5533d", "#ffcf33", "#2bc48a"].forEach((color, i) => feedBox(ctx, x + w * 0.22, y + h * (0.16 + i * 0.15), w * 0.56, h * 0.09, color, 2, 1.1));
-  feedBox(ctx, x + w * 0.28, y + h * 0.76, w * 0.44, h * 0.1, L.ink, 2, 0);
+  feedRoom(ctx, b, 0.56);
+  // the corridor's two doors on the back wall
+  const dw = b.w * 0.16,
+    dh = b.h * 0.34;
+  for (const u of [0.14, 0.7]) feedBox(ctx, b.x + b.w * u, b.y + b.h * 0.56 - dh, dw, dh, L.desk, 2, 1.3);
+  const p = patrolAt(t),
+    rk = (b.h * 0.4) / ROBOT_SIZE.h,
+    margin = ROBOT_SIZE.w * rk * 0.8,
+    x = b.x + margin + p.u * (b.w - margin * 2),
+    y = b.y + b.h * 0.76, // its wheels above the timestamp (drawFeedStamp, bottom left)
+    bob = p.waving ? 0 : Math.abs(Math.sin(t * 14)) * rk;
+  drawRobot(ctx, x, y, p.f, rk, bob, p.arm);
 }
 
 /** A guest runs past this same camera, leaves, and comes past again. The picture is the game's guest. */
@@ -528,40 +534,6 @@ function drawSnoreZeds(ctx, x, y, t, k) {
     ctx.fillText("z", zx, zy);
   }
   ctx.restore();
-}
-
-/** Lids over the guest picture's eyes, so the octopus reads as asleep. The picture itself is not redrawn. */
-function shutGuestEyes(ctx, id, x, y, adult, t) {
-  const eyes = GUEST_EYES[id];
-  if (!eyes) return;
-  const k = adult / TEAL_PX,
-    bob = Math.sin(t * 2 + x * 0.01) * 1.5,
-    left = x - (OCTOPUS_PIC.w * k) / 2,
-    top = y - OCTOPUS_PIC.h * k + bob;
-  ctx.save();
-  for (const [ex, ey, er] of eyes.eyes) {
-    const cx = left + ex * k,
-      cy = top + ey * k,
-      r = (er + 1) * k;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, r * 1.05, r * 0.78, 0, 0, Math.PI * 2);
-    ctx.fillStyle = eyes.skin;
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(cx, cy + r * 0.05, r * 0.92, Math.PI * 0.12, Math.PI * 0.88);
-    ctx.strokeStyle = LOCKED_LOOK.ink;
-    ctx.lineWidth = Math.max(1.2, r * 0.2);
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
-/** A pink head in the octopus's colours, only until his picture has loaded. */
-function drawOctopusHeadFallback(ctx, x, y, adult) {
-  const r = adult * 0.22;
-  ctx.beginPath();
-  ctx.arc(x, y - adult * 0.72, r, 0, Math.PI * 2);
-  lookFill(ctx, "#dc7896", 2);
 }
 
 function drawFeedGrain(ctx, b, t, screen) {

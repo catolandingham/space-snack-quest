@@ -836,7 +836,7 @@
         rover2: "Rover",
         pbot: "Port Bot",
         mom: "Mom",
-        dad: "Dad",
+        dad: "Dad", bob: "Bob", lou: "Lou", guard: "Guard",
       },
       Ds = {
         sq: "#b5562a",
@@ -866,7 +866,7 @@
         rover2: "#59657d",
         pbot: "#e5533d",
         mom: "#ff5fa8",
-        dad: "#8b4a1c",
+        dad: "#8b4a1c", bob: "#53a5df", lou: "#ec883c", guard: "#3478f6",
       },
       n = {
         on: !1,

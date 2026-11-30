@@ -28,7 +28,8 @@ bridge.registerBeat("ch1-costume-away", createCostumeAway(bridge));
 bridge.registerBeat("ch1-home-morning", createHomeMorning(bridge));
 bridge.registerBeat("ch1-lunch", createLunchSneak(bridge));
 bridge.registerBeat("ch1-bay", createLoadingBay(bridge));
-bridge.registerBeat("ch1-evening", createEvening(bridge));
+const ch1Evening = createEvening(bridge);
+bridge.registerBeat("ch1-evening", ch1Evening);
 bridge.registerBeat(ESCAPE_ID, createEscape(bridge));
 bridge.registerBeat(PICKUP_ID, createPickup(bridge));
 // The three Easter eggs (optional taps; not beats, so they are not in beatIds).
@@ -36,5 +37,8 @@ createEggCrate(bridge);
 createEggPotato(bridge);
 createEggBucket(bridge);
 createEggKick(bridge);
+// Card night's poke on Bob's peeking cards (evening.js pictureTap). A tap on an open picture reaches the eggs first, so
+// the poke rides that hook (the morning close-up's own tap hook left src/game with the beard squeeze, PR #123).
+bridge.addEgg({ id: "cards-poke", tapAt: (e, x, y) => ch1Evening.pictureTap(x, y), running: () => false, drawn: () => null });
 // Not writable or replaceable: the older program and every module see the same bridge.
 Object.defineProperty(window, "SSQ", { value: bridge, writable: false, configurable: false, enumerable: true });
