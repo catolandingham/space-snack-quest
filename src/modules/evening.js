@@ -28,7 +28,7 @@
  * * bed      SLEEP · bed: lights out, no song; Mops's fainting-goat sleep by the bucket; the idea in pictures.
  * * out, nighthall, nightway   night one: past Mops (a bump on the bucket: "Weee...?"), the hall (its floor vent on;
  *            the slow-dancing couple, night-dancers.js, their cones sweep like a lighthouse), the hallway (the night
- *            jogger, night-jogger.js, runs his loop: cross after he passes), the bay.
+ *            jogger, night-jogger.js, runs one steady lap: out of sight, across, gone; cross in the gap), the bay.
  * * bin      GRAB · copies: his whisper; the close-up (order): MARK · box, or PUT BACK · bin (the happily-ish ending,
  *            GO BACK · to the form). MARK: his paw print, the yellow tears off.
  * * post     POST · mailbox: loud; "Shhh!"; the night robot hears: the alarm; HIDE · crate by the big wall vent; the vent
@@ -2926,7 +2926,7 @@ export function createEvening(bridge) {
         drew.cones = [...((drew && drew.cones) || []), ...nearCones];
         if (s.step === "nightway" && s.jogger) {
           drawNightJogger(ctx, s.jogger, adult, t);
-          drew.jogger = { x: Math.round(s.jogger.x), y: NIGHT_JOGGER.y, f: s.jogger.f };
+          drew.jogger = s.jogger.on ? { x: Math.round(s.jogger.x), y: NIGHT_JOGGER.y, f: s.jogger.f } : null;
           const q = questions(s).find((m) => m.id.replace(/^warn:/, "") === NIGHT_JOGGER.id);
           q && drawMark(ctx, s.jogger.x + 16, NIGHT_JOGGER.y - adult - 4, "?", Math.round(adult * 0.42), t, q);
         }

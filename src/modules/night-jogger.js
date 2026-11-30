@@ -1,6 +1,6 @@
 /**
- * The night jogger (fix 50, late-night obstacles). He runs one fixed loop. His cone points the way he runs, so the
- * walk behind him is open: Squatch crosses after he passes. No words.
+ * The night jogger (fix 50, late-night obstacles). One steady lap: out of sight, then across the hallway, then gone.
+ * His cone points the way he runs, so the walk behind him is open, and the whole gap is open. No words.
  * The runner is the camera feeds' jogger (origin/art/camera-feeds, src/modules/camera-feeds.js drawFeedJog): the
  * game's teal guest, with the same hop and the lines behind him, and the same stand-in until that picture has loaded.
  * Where: night one's walk through the hallway on the way to the bay (evening.js step "nightway").
@@ -10,40 +10,54 @@ import { LOCKED_LOOK, lookFill, lookRound } from "./locked-look.js";
 
 const joggerGuest = createGuestArt();
 
-/** The numbers (one table): his loop, his pace, and the tilt of his cone toward the door line. */
+/**
+ * The numbers (one table). One steady lap (Brian 2026-11-29: "a steady, readable rhythm a kid can time, never random;
+ * there must always be a way through"): he is out of sight for `gap` seconds (the hallway is free), then runs the
+ * whole hallway from the hall end to the bay end in `run` seconds, and is gone again. A kid waits for him to leave,
+ * then walks. His cone is the shared cone (coneSize), never a number of his own.
+ */
 export const NIGHT_JOGGER = Object.freeze({
   id: "night-jogger",
   y: 400,
-  x0: 400,
-  x1: 660,
-  speed: 64, // px a second
+  x0: -40, // where he comes in, just off the hall end
+  x1: 1000, // where he leaves, just off the bay end
+  run: 4, // seconds on screen
+  gap: 6, // seconds out of sight, hallway free; a normal walk from door to door takes about 4
   tilt: -0.22, // his cone tips up toward the doors' line (y grows downward)
 });
 
-/** A fresh jogger, at the hall end of his loop, running toward the bay. */
+/** The length of one lap, seconds. */
+export const NIGHT_JOGGER_LAP = NIGHT_JOGGER.gap + NIGHT_JOGGER.run;
+
+/** A fresh jogger, at the start of his gap (Squatch arrives with the whole gap ahead of him). */
 export function newNightJogger() {
-  return { x: NIGHT_JOGGER.x0, f: 1 };
+  return { t: 0, x: NIGHT_JOGGER.x0, f: 1, on: false };
 }
 
-/** One step: along the loop, then back. */
+/** Is he on screen now? */
+export function nightJoggerOn(j) {
+  return !!j && j.t >= NIGHT_JOGGER.gap;
+}
+
+/** One step of the lap: out of sight, then across. The same every lap. */
 export function nightJoggerTick(j, dt) {
   if (!j) return;
   const J = NIGHT_JOGGER;
-  j.x += j.f * J.speed * dt;
-  j.x >= J.x1 && ((j.x = J.x1), (j.f = -1));
-  j.x <= J.x0 && ((j.x = J.x0), (j.f = 1));
+  j.t = (j.t + dt) % NIGHT_JOGGER_LAP;
+  j.on = nightJoggerOn(j);
+  j.x = j.on ? J.x0 + ((j.t - J.gap) / J.run) * (J.x1 - J.x0) : J.x0;
+  j.f = 1;
 }
 
 /** Which way he looks: the way he runs, tipped toward the door line. */
 export function nightJoggerAngle(j) {
-  const tilt = NIGHT_JOGGER.tilt;
-  return j && j.f < 0 ? Math.PI - tilt : tilt;
+  return NIGHT_JOGGER.tilt;
 }
 
-/** His cone (coneFrom's shape). `nearOnly`: drawn only as Squatch comes near. */
+/** His cone (coneFrom's shape), only while he is on screen. Drawn whole, as every cone is. */
 export function nightJoggerCone(j, coneFrom, size) {
-  if (!j) return null;
-  return { ...coneFrom(NIGHT_JOGGER.id, j.x, NIGHT_JOGGER.y, nightJoggerAngle(j), size), nearOnly: true, catch: true };
+  if (!j || !j.on) return null;
+  return { ...coneFrom(NIGHT_JOGGER.id, j.x, NIGHT_JOGGER.y, nightJoggerAngle(j), size), nearOnly: true, onScreen: true, catch: true };
 }
 
 /**
@@ -51,6 +65,7 @@ export function nightJoggerCone(j, coneFrom, size) {
  * trail behind him. The stand-in is the feeds' own, until the guest picture has loaded.
  */
 export function drawNightJogger(ctx, j, h, t) {
+  if (!j || !j.on) return;
   const x = j.x,
     y = NIGHT_JOGGER.y,
     hop = Math.abs(Math.sin(t * 16)) * h * 0.045,
