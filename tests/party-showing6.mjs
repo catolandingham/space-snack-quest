@@ -425,7 +425,7 @@ for (const [beat, times, what] of [
     return { seen, scene: ss.op.ch1PartyNow && ss.op.ch1PartyNow.scene };
   });
   const L = (id) => (lines.PARTY_LINES.find((l) => l.id === id) || {}).text;
-  g.check("the dance wish \"I've never gotten to dance at a party.\" is back, word for word, in P3 after the band's line, before the flyer sneak", heard.scene === "P4" && heard.seen.includes("I've never gotten to dance at a party.") && heard.seen.indexOf(L("sq-dance-wish")) > heard.seen.indexOf(L("band-song")) && L("sq-dance-wish") === "I've never gotten to dance at a party.", heard);
+  g.check("the dance wish \"I've never gotten to dance at a party.\" is back, word for word, in P3 after the Croc Boys come on, before the flyer sneak", heard.scene === "P4" && heard.seen.includes("I've never gotten to dance at a party.") && heard.seen.indexOf(L("sq-dance-wish")) > heard.seen.indexOf(L("isfred-band")) && L("sq-dance-wish") === "I've never gotten to dance at a party.", heard);
   g.check("no page errors (the dance wish)", errors.length === 0, errors);
   await page.close();
 }

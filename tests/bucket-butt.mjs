@@ -171,4 +171,20 @@ g.check("after he is gone the bucket is away: three taps where it was play no bu
   g.check("Squatch standing in the bucket's path steps up out of it before the first butt (the way is clear), sideways he never moves, and the bucket never rolls through him", r.path.n > 20 && r.path.startSqY <= 470 && r.path.moveX < 3 && r.path.minGap > 50 && r.path.moDrift < 6, r.path);
   g.check("no page errors (state checks)", errors.length === 0, errors.slice(0, 3));
 }
+// Brian 2026-11-30: "first evening the bucket is back but ganitor hasn't returned": on Day 1's evening the bucket stays at
+// work with Mops (the peek, the costume, going out) and is home again once he walks home after the party
+{
+  const at = [];
+  for (const b of ["party:P1", "party:P5", "party:P8b", "party:P9b"]) {
+    const o = await g.open("?beat=" + b, { width: 960, height: 640 });
+    await new Promise((r) => setTimeout(r, 1200));
+    at.push(await o.page.evaluate((b) => {
+      const ss = window.__ss;
+      for (let i = 0; i < 6; i++) ss.tick(0.05);
+      return { b, day2: !!ss.op.ch1Day2, away: window.SSQ.homeBucketAway() };
+    }, b));
+    await o.page.close();
+  }
+  g.check("Day 1's evening: the bucket is away while Mops is at work (P1, P5) and home once he walks home (P8b, P9b)", at.every((r) => !r.day2) && at[0].away && at[1].away && !at[2].away && !at[3].away, at);
+}
 await g.finish("bucket-butt");

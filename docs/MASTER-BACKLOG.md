@@ -3,19 +3,19 @@
 
 | Lines | Heading |
 | --- | --- |
-| 37–43 | # Master backlog |
-| 44–319 | ## Where main is (Chapter 1 redesign) |
-| 320–334 | ## Register |
-| 335–356 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 357–377 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 378–390 | ## Phase 2 (plan section 4, T13 to T18) |
-| 391–413 | ## Phase 1 (plan section 3, T5 to T12) |
-| 414–427 | ## SS40–SS44 |
-| 428–445 | ## Story rows |
-| 446–464 | ## Reset section |
-| 465–475 | ## Still open |
-| 476–479 | ## Chapter 1 replot, recorded and not built |
-| 480–689 | ## Changelog |
+| 52–58 | # Master backlog |
+| 59–334 | ## Where main is (Chapter 1 redesign) |
+| 335–349 | ## Register |
+| 350–371 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 372–392 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 393–405 | ## Phase 2 (plan section 4, T13 to T18) |
+| 406–428 | ## Phase 1 (plan section 3, T5 to T12) |
+| 429–442 | ## SS40–SS44 |
+| 443–460 | ## Story rows |
+| 461–479 | ## Reset section |
+| 480–490 | ## Still open |
+| 491–494 | ## Chapter 1 replot, recorded and not built |
+| 495–704 | ## Changelog |
 <!-- /section-index -->
 2026-11-30 (no cones in disguise, branch `fix/disguise-no-cones`, draft, not merged): no cones in a whole disguise; back when fur shows. Tests: ch1-party-cones, party-showing6, plus the party suites. Docs match main: yes. Not yet played by a person.
 | 30–302 | ## Where main is (Chapter 1 redesign) |
@@ -32,6 +32,21 @@
 | 463–662 | ## Changelog |
 <!-- /section-index -->
 2026-11-30 (crate scratch, branch `fix/crate-scratch`, draft, not merged): POOP is small, scratched in (pale gouges), in the crate's lower left corner, hidden during the Day 1 morning (Brian 2026-11-30, approved picture "crate 4 - left"). Tests: `tests/egg-crate.mjs`, `tests/egg-tally.mjs`. Docs match main: yes. Not yet played by a person.
+| 23–29 | # Master backlog |
+| 30–302 | ## Where main is (Chapter 1 redesign) |
+| 303–317 | ## Register |
+| 318–339 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 340–360 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 361–373 | ## Phase 2 (plan section 4, T13 to T18) |
+| 374–396 | ## Phase 1 (plan section 3, T5 to T12) |
+| 397–410 | ## SS40–SS44 |
+| 411–428 | ## Story rows |
+| 429–447 | ## Reset section |
+| 448–458 | ## Still open |
+| 459–462 | ## Chapter 1 replot, recorded and not built |
+| 463–662 | ## Changelog |
+<!-- /section-index -->
+2026-11-30 (Day 1 evening, branch `fix/day1-evening`, draft, not merged): the bucket waits for Mops on Day 1's evening; no count-in bubble when the band first starts. Tests: bucket-butt, party-stage, party-scenes, party-flyer, party-showing6, ch1-playthrough. Docs match main: yes. Not yet played by a person.
 2026-11-30 (kid-play counts game time, branch `fix/kidplay-game-time`): the robot (`tests/ch1-kid-play.mjs`) kept its limits in wall seconds, so on a busy machine the game stepped less per second and the robot ran out of time at random spots ("stopped (time)"). Every limit now counts game seconds (the game's frame clock, read from the page; waits too), with the same numbers as before (780/600 s per part, 75 s stuck, 20 s hide, 12 s wait, 20 s retry, 6 s catch, 8 s cone memory). A separate wall cap (`KID_WALL_CAP_S`, default 4x the part's limit, or the game clock still for 60 s) ends a real hang as "hung"; running out of game time reads "too slow in game time". `KID_CPU_THROTTLE=N` runs the page N times slower to test. Docs match main: yes. Not yet played by a person.
 
 # Master backlog
