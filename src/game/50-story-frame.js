@@ -263,6 +263,7 @@
           pointer("vent", SV.x - 36, SV.y - 18, 72, 36, 8),
           B.bots[0] && pointer("mopbot", B.bots[0].x - 40, B.bots[0].y - 90, 80, 100, 10),
           n.sqPose !== "hidden" &&
+            n.sqPose !== "ball" &&
             x.costume &&
             (XV(n.sq.x, n.sq.y - 50, 28, 30, 14, 4, 0),
             wV("#ffffff", 3),
@@ -530,18 +531,8 @@
         let o = Math.PI + 0.32;
         return (C([0, 60, Math.cos(o) * 160, 60 + Math.sin(o) * 160], "#e5533d", 7), L(0, 60, 14), r(y, 0), e.restore(), !0);
       }
-      return l === "tally"
-        ? ((e.fillStyle = "#1e2430"),
-          e.fillRect(0, 0, c, b),
-          g("Chapter 1 \xB7 Stormtop", c / 2, 90, 40, "#ffffff", "center", 900),
-          // (An eighth line, the party's Snack Bandit honor, closes the rows up so the last one stays on the card.)
-          jh().forEach((o, i, all) =>
-            i === all.length - 1
-              ? g(o, c / 2, 180 + i * Math.min(64, 420 / (all.length - 1)), 40, "#ffcf33", "center", 900)
-              : tallyLine(o, c / 2, 180 + i * Math.min(64, 420 / (all.length - 1)), 30, 820, i >= 4 ? "#8fdcff" : "#ffffff"),
-          ),
-          !0)
-        : !1;
+      // The scoreboard's rows are page text (src/modules/scoreboard.js); the picture is only its dark panel.
+      return l === "tally" ? ((e.fillStyle = "#1e2430"), e.fillRect(0, 0, c, b), !0) : !1;
     }
     function Mo(l, o, i) {
       (e.save(), e.translate(l, o), e.scale(i, i));

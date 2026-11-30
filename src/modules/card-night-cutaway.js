@@ -7,8 +7,7 @@
  * find stays unfound. No yellow, no pulse, no Bob body or arms. Drawn with the game's own art (alien-workers.js
  * Lou, party-art.js LOOKS.guard). Lou wears his dark fur trapper hat, antennae through the dome.
  *
- * TODO(secret-finds): when egg-found.js is on this branch, call markEggFound("cards") the first time the royal
- * flush is shown. Do not copy the module.
+ * evening.js calls markEggFound("cards") the first time the royal flush is shown (a poke only).
  */
 import { drawAlienWorker, ALIEN_WORKERS, AW_SIT_HIP } from "./alien-workers.js";
 import { drawPerson, LOOKS, rr, oval } from "./party-art.js";

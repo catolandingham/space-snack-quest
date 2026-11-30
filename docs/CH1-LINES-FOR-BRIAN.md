@@ -3,33 +3,35 @@
 
 | Lines | Heading |
 | --- | --- |
-| 33–39 | # Chapter 1 lines for Brian |
-| 40–145 | ## Loading bay (beats 28 to 36, and 36b), 2026-11-26 rebuild (branch feat/ch1-loading-bay, not merged) |
-| 146–198 | ## Round 7: night one, the Mop-Off, the plan, the vent desk and the office (2026-11-27, branch feat/ch1-r7-bay, not merged) |
-| 199–208 | ## Home morning (beats 22 to 24), 2026-11-26 round D (branch feat/ch1-day2-morning, not merged) |
-| 209–221 | ## Bedtime story (beat 21), 2026-11-26 (branch feat/ch1-bedtime-story, not merged) |
-| 222–238 | ## Lunch sneak and Ganitor, 2026-11-26 (branch feat/ch1-lunch-sneak, not merged) |
-| 239–254 | ## Calendar revision, Nov 16 (PR 58, not live) |
-| 255–262 | ## Earlier chapter lines |
-| 263–277 | ## Goal chips |
-| 278–361 | ## What people say |
-| 362–373 | ## The snack's name (2026-11-26, question 86) |
-| 374–387 | ## Words painted on things |
-| 388–411 | ## Buttons |
-| 412–498 | ## Day 2 onward (beats 22–61), pending |
-| 499–506 | ## Ball hiding |
-| 507–514 | ## Off-screen lines, for Brian (playtest 12) |
-| 515–524 | ## Homework desk, approved Nov 16 |
-| 525–563 | ## Questions still open |
-| 564–601 | ## After the party: the cleanup and truth or fib (story pass 28-52, E2), pending |
-| 602–621 | ## Bedtime additions and the chart over his bed (story pass 28-52, E4), pending |
-| 622–647 | ## Day 1 stand-ins, pending |
-| 648–660 | ## Round 9, fixes 42 and 45 (Brian 2026-11-28, Snack Quest Chat), all approved |
-| 661–690 | ## Round 9, Group B: pickup day and the vent room (Brian 2026-11-28, Snack Quest Chat) |
-| 691–725 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
-| 726–758 | ## Round 9 line review: the changes you approved (Brian 2026-11-28, Snack Quest Chat: "All as suggested") |
-| 759–777 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
-| 779–787 | ## Card night Easter egg (2026-11-29, branch art/snacker-bar, not merged) |
+| 36–42 | # Chapter 1 lines for Brian |
+| 43–148 | ## Loading bay (beats 28 to 36, and 36b), 2026-11-26 rebuild (branch feat/ch1-loading-bay, not merged) |
+| 149–201 | ## Round 7: night one, the Mop-Off, the plan, the vent desk and the office (2026-11-27, branch feat/ch1-r7-bay, not merged) |
+| 202–211 | ## Home morning (beats 22 to 24), 2026-11-26 round D (branch feat/ch1-day2-morning, not merged) |
+| 212–224 | ## Bedtime story (beat 21), 2026-11-26 (branch feat/ch1-bedtime-story, not merged) |
+| 225–241 | ## Lunch sneak and Ganitor, 2026-11-26 (branch feat/ch1-lunch-sneak, not merged) |
+| 242–257 | ## Calendar revision, Nov 16 (PR 58, not live) |
+| 258–265 | ## Earlier chapter lines |
+| 266–280 | ## Goal chips |
+| 281–364 | ## What people say |
+| 365–376 | ## The snack's name (2026-11-26, question 86) |
+| 377–390 | ## Words painted on things |
+| 391–414 | ## Buttons |
+| 415–501 | ## Day 2 onward (beats 22–61), pending |
+| 502–509 | ## Ball hiding |
+| 510–517 | ## Off-screen lines, for Brian (playtest 12) |
+| 518–527 | ## Homework desk, approved Nov 16 |
+| 528–566 | ## Questions still open |
+| 567–604 | ## After the party: the cleanup and truth or fib (story pass 28-52, E2), pending |
+| 605–624 | ## Bedtime additions and the chart over his bed (story pass 28-52, E4), pending |
+| 625–650 | ## Day 1 stand-ins, pending |
+| 651–663 | ## Round 9, fixes 42 and 45 (Brian 2026-11-28, Snack Quest Chat), all approved |
+| 664–693 | ## Round 9, Group B: pickup day and the vent room (Brian 2026-11-28, Snack Quest Chat) |
+| 694–727 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
+| 728–760 | ## Round 9 line review: the changes you approved (Brian 2026-11-28, Snack Quest Chat: "All as suggested") |
+| 761–780 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
+| 781–791 | ## Card night Easter egg (2026-11-29, branch art/snacker-bar, not merged) |
+| 792–819 | ## Chapter 1 scoreboard and secret finds (2026-11-29, branch art/egg-tally), pending Brian's yes |
+| 820–845 | ## The Continue screen (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29: "Yes to both" |
 <!-- /section-index -->
 # Chapter 1 lines for Brian
 
@@ -720,7 +722,6 @@ Fix 51 (the Mop-Off cutaway, `src/modules/escape-lines.js`), fixes 57 and 60 (th
 | LOCKUP card, 2nd, 5th... (mugshot) | card | Smile for the camera! | Approved (coordinator, Brian's delegation) |
 | LOCKUP card, 3rd, 6th... (lost and found) | card | Lost and found. Again. | Approved (coordinator, Brian's delegation) |
 | Night two, the vent: after the bite | Mops | ~~The pink slip!~~ | Removed (Brian 2026-11-28: "Mops just grabs the slip with a bite and leaves") |
-| The office, "Robot! Duck!" (until office v3) | chip | Squatch: roll up! | Pending (fix 55; the hallway's goal words) |
 | The office, by the desk (optional) | button | LOOK · nameplate | Pending (fix 55) |
 | The office, the HANG IN THERE poster (optional) | button | LOOK · cat poster | Pending (fix 55; LOOK · poster stays the NO FUR sign's) |
 
@@ -761,20 +762,21 @@ Kept as is (you agreed): "Dog Zylan", "PROCEED.", "You're gumbling! (goat mumbli
 
 | Where | Who | Words | Status | Source |
 | --- | --- | --- | --- | --- |
-| Pickup day, the dress-up: goal chip while the big button reads PUT ON · beard | chip | Squatch: put on the beard | pending, needs your yes | combine fix 2: the chip names the piece the button puts on next (before, it said "put on the spare jacket" while the button said PUT ON · beard) |
-| Pickup day, the dress-up: goal chip while the big button reads PUT ON · horns | chip | Squatch: put on the horns | pending, needs your yes | combine fix 2, as above; with PUT ON · jacket the chip keeps "Squatch: put on the spare jacket" |
+| Pickup day, the dress-up: goal chip while the big button reads PUT ON · beard | chip | Squatch: put on the beard | approved, Brian 2026-11-29: "Yes to both" | combine fix 2: the chip names the piece the button puts on next (before, it said "put on the spare jacket" while the button said PUT ON · beard) |
+| Pickup day, the dress-up: goal chip while the big button reads PUT ON · horns | chip | Squatch: put on the horns | approved, Brian 2026-11-29: "Yes to both" | combine fix 2, as above; with PUT ON · jacket the chip keeps "Squatch: put on the spare jacket" |
 | Escape, the vent desk: goal chip at the papers (next to LOOK · papers) | chip | Mops: look at the papers (was "Mops: look at the stubs") | approved | Brian 2026-11-28: "Grab pink page" (answering: "buttons follow your new words: TAKE · pink page, GRAB · pink page, and the chip becomes Mops: look at the papers") |
 | Escape, the vent desk: the pink page's button | button | TAKE · pink page (was "TAKE · pink slip") | approved | Brian 2026-11-28, as above |
 | Escape, the bay: Mops comes out with the page in his mouth | button | GRAB · pink page (was "GRAB · pink slip") | approved | Brian 2026-11-28, as above |
-| Escape, the bay: the goal chip with GRAB · pink page | chip | Squatch: grab the pink page (was "Squatch: grab the pink slip") | pending, needs your yes | combine fix 5: the chip names what the button names; the spoken story lines keep "pink slip" |
+| Escape, the bay: the goal chip with GRAB · pink page | chip | Squatch: grab the pink page (was "Squatch: grab the pink slip") | approved, Brian 2026-11-29: "Yes to both" | combine fix 5: the chip names what the button names; the spoken story lines keep "pink slip" |
 | Pickup morning, the switch to Mops after "Safe." | switch | Mops wipes the fur out of the crate. | removed | Brian 2026-11-28: "B remove" (the shed fur) and "A" (cut the wipe step too) |
 | Pickup morning, the wipe's goal chip | chip | Mops: wipe the fur out of the crate | removed | as above |
 | Pickup morning, the wipe's button | button | MOP · crate | removed | as above |
-| Pickup morning, the switch to Mops after "Safe." | switch | Mops eats the STAY IN HERE poster. | pending, needs your yes | combine fix 6: the switch card's reason now that the next step is the poster (the chip's own words) |
-| Pickup morning, the switch back to Squatch after the poster | switch | The poster is gone. Squatch packs. (was "The crate is clean. Squatch packs.") | pending, needs your yes | combine fix 6: with no wipe, nothing cleaned the crate |
-| Pickup day, at the scanner: goal chip while the big button reads BLEAT · robot | chip | Squatch: bleat at the robot (was "Squatch: walk to the scanner") | pending, needs your yes | second fixer (g): the chip names what the button does (an outside play check found the chip a step behind) |
-| Pickup day, in the scanner: goal chip while the big button reads PRESS · beard | chip | Squatch: press the beard back on (was "Squatch: walk through the scanner") | pending, needs your yes | second fixer (g), as above |
-| Pickup day, the cargo hold: goal chip while the big button reads BITE · cake | chip | Squatch: bite the cake (was "Squatch: open this week's box") | pending, needs your yes | second fixer (g), as above |
+| Pickup morning, the switch to Mops after "Safe." | switch | Mops eats the STAY IN HERE poster. | approved, Brian 2026-11-29: "Yes to both" | combine fix 6: the switch card's reason now that the next step is the poster (the chip's own words) |
+| Pickup morning, the switch back to Squatch after the poster | switch | The poster is gone. Squatch packs. (was "The crate is clean. Squatch packs.") | approved, Brian 2026-11-29: "Yes to both" | combine fix 6: with no wipe, nothing cleaned the crate |
+| Pickup day, at the scanner: goal chip while the big button reads BLEAT · robot | chip | Squatch: bleat at the robot (was "Squatch: walk to the scanner") | approved, Brian 2026-11-29: "Yes to both" | second fixer (g): the chip names what the button does (an outside play check found the chip a step behind) |
+| Pickup day, in the scanner: goal chip while the big button reads PRESS · beard | chip | Squatch: press the beard back on (was "Squatch: walk through the scanner") | approved, Brian 2026-11-29: "Yes to both" | second fixer (g), as above |
+| Pickup day, the cargo hold: goal chip while the big button reads BITE · cake | chip | Squatch: bite the cake (was "Squatch: open this week's box") | approved, Brian 2026-11-29: "Yes to both" | second fixer (g), as above |
+| Morning sing-along: the SKIP button, 3 s after Mops's "Floating in space!" line until his goodbye | button | SKIP · song | approved | Brian 2026-11-29: "I'm good with the button words skip song." Skip at 3 s (B), a tap goes to the goodbye; also line 20 of docs/MORNING-LINES-FOR-BRIAN.md |
 
 ## Card night Easter egg (2026-11-29, branch art/snacker-bar, not merged)
 
@@ -785,3 +787,58 @@ On a poke of Bob's peeking cards during the wordless poker cutaway on the night 
 | Guard | A royal flush, right after four aces? | Card-night cutaway, after Bob plays the royal flush (first speech bubble) | Approved, Brian 2026-11-29; spoken by the guard (t238u/t239u) |
 | Guard | That's like getting hit by lightning while holding a winning lottery ticket. | The same egg (second speech bubble) | Approved, Brian 2026-11-29; spoken by the guard (t238u/t239u) |
 | Lou | And trusting a fart and it turning out okay. | The same egg, after the guard's line | Approved, Brian 2026-11-29 |
+| hint | Know when to hold 'em. | End-of-chapter Secrets list, when the cards secret was missed (from the second Chapter 1 finish) | Approved, Brian 2026-11-29, t278u/t279u, exact words |
+
+## Chapter 1 scoreboard and secret finds (2026-11-29, branch art/egg-tally), pending Brian's yes
+
+All NEW words unless marked approved. The board is page text (`src/modules/scoreboard.js`, `egg-lines.js`). Needs your yes before they are final.
+
+| Where | Who | Words | Status | Source |
+| --- | --- | --- | --- | --- |
+| Scoreboard title | hud | Chapter 1 · Stormtop | approved (unchanged) | the old tally card |
+| Scoreboard row | hud | Snacks (n / 50) | approved, Brian 2026-11-29: "Yes to both" | Brian 2026-11-29 4:33 PM, rows for what the chapter really awards |
+| Scoreboard row | hud | Dance (n / 250) | approved, Brian 2026-11-29: "Yes to both" | Brian 2026-11-29 4:33 PM, dance capped at 250 |
+| Scoreboard row | hud | Group photo (n / 25) | approved, Brian 2026-11-29: "Yes to both" | same |
+| Scoreboard row | hud | Spotless hall (n / 20) | approved, Brian 2026-11-29: "Yes to both" | same |
+| Scoreboard row | hud | The drawing (n / 25) | approved, Brian 2026-11-29: "Yes to both" | same |
+| Scoreboard row | hud | The poster (n / 50) | approved, Brian 2026-11-29: "Yes to both" | same |
+| Scoreboard row | hud | Never caught! 250 / 250 or 0 / 250 | label approved; the "n / 250" form is new, needs your yes | the old "Never caught! +250" |
+| Never caught reason | hud | Squatch got through this whole chapter without being caught. | approved (unchanged) | earlier approval |
+| Never caught, when caught | hud | Get through without a catch for +250 | approved (unchanged) | earlier approval |
+| Scoreboard row | hud | Secret finds N / 5 | approved, Brian 2026-11-29: "Yes to both" | Brian 2026-11-29 4:33 PM: one list called Secret finds, a count, no points |
+| Scoreboard hint (beard) | hint | Mops's beard looks like it could use a squeeze. | approved, Brian 2026-11-29: "Yes to both" | suggested, 2026-11-29 |
+| Scoreboard hint (crate) | hint | Something is scratched on the crate bed. | approved, Brian 2026-11-29: "Yes to both" | suggested, 2026-11-29 |
+| Scoreboard hint (potato) | hint | One potato at the party has something to say. | approved, Brian 2026-11-29: "Yes to both" | suggested, 2026-11-29 |
+| Scoreboard hint (bucket) | hint | Mops's bucket likes to be tapped. A lot. | approved, Brian 2026-11-29: "Yes to both" | suggested, 2026-11-29 |
+| Scoreboard hint (tape) | hint | A toy tape recorder in the vent room can play a song. | approved, Brian 2026-11-29: "Yes to both" | suggested, 2026-11-29 |
+| Snack Bandit | hud | Snack Bandit: took every snack at the party. (only when earned) | approved (unchanged) | party-snacks |
+| Scoreboard total | hud | Chapter score ★ {n} of {max} | approved, Brian 2026-11-29: "Yes to both" | Brian 2026-11-29 4:33 PM |
+| Scoreboard button | button | NEXT | approved (unchanged) | the game's NEXT |
+
+When every secret find is found, the button is hidden. The beard squeeze is still Snack Quest Chat's change in morning.js; the tape recorder's find is one call in pickup.js where the toy tape starts playing. The hint for the tape names the vent room; if the recorder moves to Mops's desk the hint may need new words.
+
+## The Continue screen (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29: "Yes to both"
+
+"Continue" and "Start over" were approved 2026-11-28; the rest approved 2026-11-29 ("Yes to both") (`src/modules/continue-lines.js`).
+
+| Where | Who | Words | Status | Source |
+| --- | --- | --- | --- | --- |
+| Continue screen, big button | button | Continue: {where} (for example "Continue: Day 2, the loading bay") | approved, Brian 2026-11-29: "Yes to both" | Brian 2026-11-29, pick A |
+| Continue, where: morning | button | morning at home | approved, Brian 2026-11-29: "Yes to both" | same |
+| Continue, where: party | button | the party | approved, Brian 2026-11-29: "Yes to both" | same |
+| Continue, where: home | button | night at home | approved, Brian 2026-11-29: "Yes to both" | same |
+| Continue, where: lunch | button | Day 2, lunch | approved, Brian 2026-11-29: "Yes to both" | same |
+| Continue, where: bay | button | Day 2, the loading bay | approved, Brian 2026-11-29: "Yes to both" | same |
+| Continue, where: evening | button | night in the hall | approved, Brian 2026-11-29: "Yes to both" | same |
+| Continue, where: escape | button | the vent room | approved, Brian 2026-11-29: "Yes to both" | same |
+| Continue, where: pickup | button | pickup day | approved, Brian 2026-11-29: "Yes to both" | same |
+| Tile 1 | hud | 1 · Morning at home | approved, Brian 2026-11-29: "Yes to both" | Brian 2026-11-29, pick A |
+| Tile 2 | hud | 2 · The party | approved, Brian 2026-11-29: "Yes to both" | same |
+| Tile 3 | hud | 3 · Night at home | approved, Brian 2026-11-29: "Yes to both" | same |
+| Tile 4 | hud | 4 · Day 2 lunch | approved, Brian 2026-11-29: "Yes to both" | same |
+| Tile 5 | hud | 5 · The loading bay | approved, Brian 2026-11-29: "Yes to both" | same |
+| Tile 6 | hud | 6 · Night in the hall | approved, Brian 2026-11-29: "Yes to both" | same |
+| Tile 7 | hud | 7 · The vent room | approved, Brian 2026-11-29: "Yes to both" | same |
+| Tile 8 | hud | 8 · Pickup day | approved, Brian 2026-11-29: "Yes to both" | same |
+| Start over, tapped | hud | Start over from the beginning? | approved, Brian 2026-11-29: "Yes to both" | Brian 2026-11-29: Start over still asks before it clears |
+| Start over, answers | button | Yes, start over / No, keep my place | approved, Brian 2026-11-29: "Yes to both" | same |

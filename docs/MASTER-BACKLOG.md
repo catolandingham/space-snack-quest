@@ -4,18 +4,18 @@
 | Lines | Heading |
 | --- | --- |
 | 20–26 | # Master backlog |
-| 27–273 | ## Where main is (Chapter 1 redesign) |
-| 274–288 | ## Register |
-| 289–310 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 311–331 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 332–344 | ## Phase 2 (plan section 4, T13 to T18) |
-| 345–367 | ## Phase 1 (plan section 3, T5 to T12) |
-| 368–381 | ## SS40–SS44 |
-| 382–399 | ## Story rows |
-| 400–418 | ## Reset section |
-| 419–429 | ## Still open |
-| 430–433 | ## Chapter 1 replot, recorded and not built |
-| 434–603 | ## Changelog |
+| 27–291 | ## Where main is (Chapter 1 redesign) |
+| 292–306 | ## Register |
+| 307–328 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 329–349 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 350–362 | ## Phase 2 (plan section 4, T13 to T18) |
+| 363–385 | ## Phase 1 (plan section 3, T5 to T12) |
+| 386–399 | ## SS40–SS44 |
+| 400–417 | ## Story rows |
+| 418–436 | ## Reset section |
+| 437–447 | ## Still open |
+| 448–451 | ## Chapter 1 replot, recorded and not built |
+| 452–628 | ## Changelog |
 <!-- /section-index -->
 # Master backlog
 
@@ -25,6 +25,24 @@
 **[`DECISIONS.md`](DECISIONS.md) is the single source of truth for decisions.** If this page disagrees with it, `DECISIONS.md` wins. Where things stand is [`STATE.md`](STATE.md). Open asks are [`OPEN-ASKS.md`](OPEN-ASKS.md).
 
 ## Where main is (Chapter 1 redesign)
+
+2026-11-29 (branch `art/egg-tally`, draft PR #118, not merged): the Secrets list on the Chapter 1 scoreboard shows picture hints (Brian: "Yes to all"): for each secret not found, a card with a dimmed crop of its place from the game's locked room pictures and big words (SCRATCHED IN, HUNGRY, HUNGRY, ALPHA, RUB-A-DUB, ON REPEAT, A LITTLE OFF, UNSTUCK, ALL IN); the riddle under it only from the second finish of Chapter 1 (finishes counted in saved storage, cleared by Start over); the lines "DOUBLE TAP TO FIND SECRETS WHILE PLAYING." and "PLAY AGAIN FOR BIGGER HINTS." (`src/modules/egg-hint-cards.js`, `egg-lines.js`, `scoreboard.js`). Check: `tests/egg-hint-cards.mjs`, `tests/egg-tally.mjs`. Docs match main: yes. Not yet played by a person.
+
+2026-11-29 (branch `art/egg-tally`, draft PR #118, not merged): the sleepy head-butt's close-up is retold in six beats after Brian's "I want to see squatch actually pull beard, so likely needs to come from other side, and needs to be more clear what's happening": Squatch on the beard's side (left), his paw lands on the beard and holds it, he pulls and the beard stretches long (held about half a second), Mops stirs, one clear head-butt that knocks Squatch back, Mops settles (`src/modules/egg-kick-art.js`; the stretched beard is `src/modules/egg-kick-beard.js`, the game's own beard shape scaled along its length; `drawMopsTurned` gained `noBeard` and an `over` hook). Check: `tests/egg-kick.mjs`. Clip: `scoreshots/kick2.mp4`. Docs match main: yes. Not yet played by a person.
+
+2026-11-29 (Chapter 1 scoreboard, secrets and the Continue screen, branch `art/egg-tally`, draft PR #118 into main, not merged): the end of Chapter 1 is a scoreboard in page text (`src/modules/scoreboard.js`): four rows (Party, Sneaking, Mop-Off, Secrets n / 7), each earned / possible, that open in place when tapped to their parts and how-tos (Secrets opens one riddle), and "Chapter score ★ n of 970". No joystick or big button on menu and result screens (`menu-screen.js`); the dance pays at most 250; the running ★ shows all through Chapter 1; the Continue screen is page text with named tiles (stills from `tools/continue-tiles.mjs`). The beard squeeze is dropped (Brian, 2026-11-29). New words are needs-yes in `docs/CH1-LINES-FOR-BRIAN.md`.
+
+2026-11-29 (ball wears nothing, branch `fix/ball-no-glasses`, draft, not merged): while Squatch is a ball, the ball keeps its own eyes and nothing he wears is drawn on it. The lines that read as glasses were the fur-tuft outlines of the ball itself, stroked across his eyes (`drawL2Ball` in `60-frame-draw.js`); the ball is painted over them and the eyes are drawn last. One rule (`src/modules/ball-wear.js`) leaves off shades, a hat, horns, a beard, a jacket, a Hawaiian shirt and the party outfit until he stands. A picture of him standing still shows the clothes. Test: `tests/ball-no-wear.mjs`. Docs match main: yes. Not yet played by a person.
+
+2026-11-29 (art/skip, round 4): Brian, after a clip: "when it says skip, you would think you're just skipping the clip of him doing his beard. So maybe we don't put it up when he's rinsing his beard and we just put it up after." SKIP is now only the sing-along's "SKIP · song"; the walk-and-dunk stretch and its "SKIP · scene" line are removed (MORNING-LINES line 21, the CH1 row). A check that no SKIP shows from the first card to Mops's song line. Docs match main: yes. Not yet played by a person.
+
+2026-11-29 (art/skip, second round): review fixes (a restart gives a skipped run its button again; SKIP · song moves the song to the chorus's end with its bleats; the `src/game` edits are reverted, `src/modules` only) and Brian's three picks: the song starts after "Party?" (new order, no new words), the beard squirts by itself after 3 s and "Hey, stop that!" goes on after 2 s, and the sung lines, the band count-in and the scanner's two lines move on by themselves after 2 s. `auto-line.js`, `tests/morning-flow.mjs`; morning-order, skip and hud-layout updated. Docs match main: yes. Not yet played by a person.
+
+2026-11-29 (SKIP on the long stretches, branch `art/skip` from main c7b16cb): Brian picked B ("skip always at 3 s, the first time too"), replacing K15. A white page-text SKIP button, 3 s in, on the morning sing-along ("SKIP · song", lands at the goodbye) and the walk and dunk before the wringing picture ("SKIP · scene", lands on the wringing picture); `src/modules/skip.js`, a `drop` hand-over and one frame hook in `src/game/` (no new lines), `tests/skip.mjs`, `tests/hud-layout.mjs` extended; the two labels are new lines pending his yes (MORNING-LINES lines 20, 21). Rule 14 gains the exception. Docs match main: yes. Not yet played by a person.
+
+2026-11-29 (the three eggs, branch `fix/poop-scratch-egg`, draft, not merged). Brian said yes. The crate scratch is bigger and darker, left of FRAGILE and off the straps, and a tap zooms in: Mops (the engine's drawing) raises one eyebrow, then Squatch says "I don't know... maybe the Guardians did it!" and the room returns. The bucket flashback replaces "Why are you wiggling?" and "No. No no no. OUT! Not in my bucket! Not AGAIN!" with the baby saying "I go poop in the bucket" and the janitor lifting him out to say "Oh no, not again." The last potato zooms in and Squatch thinks "Hello, me!" over himself. The potato on the bar and in the zoom is Brian's flattened picture (`docs/approved-art/potato/brian-reference.png`), not a drawing. Tests: `egg-crate`, `egg-bucket`, `egg-potato`. Docs match main: yes. Not yet played by a person. Brian, 2026-11-29: the potato only comes out if he stole every snack (a toppled pile does not count), and as soon as the bartender puts it on the bar its close-up (his flattened potato picture, "Hello, me!") plays by itself; there is no tap on the potato. After the close-up Squatch takes the potato (bar, then his paw, then tucked away: Brian, "let's have squatch grab it and it'll count as 'rescued potato' in secrets"). The potato secret (`markEggFound("potato")`) is to be called at that grab by whichever of this branch and `art/egg-tally` merges second.
+
+2026-11-29 (office v3 and hall v3 on, branch `art/v3-on` into main): Brian said "Yes to office and hall v3". Both pictures are locked as new versions (`docs/locked-rooms/*-v3.png`, manifest, README rows; v2 kept as history) and used for everyone with no URL switch; in the office HIDE · desk rolls him into the knee-hole, and the "roll up where he stands" goal words are gone. Suites updated to the approved behaviour (`office-hide`, `hall-v3`, `locked-art`, `locked-rooms`, `escape`, `ch1-kid-play`). Docs match main: yes. Not yet played by a person.
 
 2026-11-28 (round 9 combined, second fixer), same draft pull request on `feat/ch1-r9-all`, not merged. Each with a test: (a) ↺ on Day 2 never goes back to the Day 1 morning (Continue tiles, ?beat=day2); (b) every speech bubble goes through the one rule (`bridge.js` bubbleHead; the vent room's real heads; off the TV, the flyers, the banner, the guests' heads); (c) the lunch sneak's and the evening's cones follow the nearness rule (Brian "B"; the flyer sneak keeps every cone, its recorded exception); (d) the bay robots on pickup day: "?" over a robot whose cone is on him in the goat costume, the cone yellow on him; (e) the snack counter checked from the staff side, no crossing found (he walks round its open top end); (f) and (j) the big button's one rule (`bridge.js` orderSpots: ROLL · ball only near a cone, Brian "A"; the goal wins over an extra; LOOK · calendar off the button); (g) pickup's chips follow the step (three pending chips); (h) walk-to spots are their triggers' areas; (i) GRAB · flyer from every side; (k) squatch-look checks the approved photos; (l) party-showing7 counts the split lines' voices; the evening's Guardians' box on the floor joins the back-to-front list. Docs match main: yes. Not yet played by a person.
 
@@ -440,6 +458,7 @@ Live open questions are `docs/DECISIONS.md` §9 and `docs/old/OPEN-ASKS.md`. The
 2026-11-29, card night at the bar counter (`art/snacker-bar`, Brian: "playing poker!! With a security guard!!" / "At the counter" / "just use the one that comes into the room and talks with mops earlier"; then cards and chips, three players): Lou, Bob and the party guard (`drawPerson` `LOOKS.guard`) stand around the hall's snack counter; a small pile of cards and chips sits on it (`snacker.js` `CARD_PLAYERS`, `CARD_NIGHT`, `drawCardNightProps`). Every cone is on, aimed at the cards; on the thunk one player at a time looks up and sweeps a short arc (Lou keeps his 1.8–2.4 sweep and his eating). The aisle stays clear. Catch cards use `who-worker` or `who-guard` with `where-bar`. `tests/night-obstacles.mjs` checks the door-to-door walk over three cycles, one-at-a-time looks, the aisle, both catch cards. Not merged.
 
 2026-11-29, the midnight snacker at the bar counter (`art/snacker-bar`, Brian: "Maybe move it to counter of bar?"): the vending machine is removed (`drawVending` and `SNACKER.machine` gone from `snacker.js`, its draw and its solid gone from `evening.js`); Lou stands at the hall's snack counter (780, 550), his sweep re-aimed to 1.8 to 2.4 rad; `tests/night-obstacles.mjs` checks no machine, his feet on free floor beside the counter, and that his feet are solid. Then (Brian: "I think it's okay to add if you're confident - and yes let's get rid of octopus hug, maybe replace it with a robot??"): Lou eats while quiet (`alien-workers.js` arms "eat", `snacker.js` snackerChomp, stops at the thunk), and the office feed of the octopus hugging a vending machine is replaced by a patrolling robot (`camera-feeds.js` drawFeedPatrol, PATROL, patrolAt; drawVendingMachine removed). Then (Brian: "His cone isn't everywhere"): his cone is on in every phase, still at 0.3 rad toward the counter while he eats, easing to the sweep over the warning and back over the first 0.5 s of eating (`snacker.js` still, back, snackerAngle); the patrol feed approved as is. Not merged.
+2026-11-29, the ball wears nothing (`fix/ball-no-glasses`, draft): `src/modules/ball-wear.js` (one rule: nothing worn while `sqPose` is ball; `picture: true` for a tape, a reflection, the dress-up, a photo and the dance close-up), `drawL2Ball` paints the ball over the fur-tuft strokes so they no longer cross his eyes, `tests/ball-no-wear.mjs`. Docs match main: yes.
 
 2026-11-29, round 9 to main and live (Brian: "push everything you can to live production on render"): `feat/ch1-r9-all` merged, with the night obstacles, the Easter eggs, the morning sing-along, Lou as the midnight snacker (his catch card "A worker"), and the first goat bleat at 40.9. Docs match main: yes.
 

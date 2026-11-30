@@ -7,11 +7,12 @@
  * (BUCKET_PIC, mop-bucket.js). No caption, no "Years ago" card, no new words: only Mops's two approved lines.
  *   bath    the baby in the bucket, his head and shoulders over the rim (the crate picture's way: drawn, then the
  *           bucket's front drawn over him), the rubber duck popping up beside him; wordless, plays by itself
- *   why     the same, the baby bouncing and waving one arm (the beard picture's bounce and wave) as the wiggle;
- *           Mops: "Why are you wiggling?" (waits for NEXT)
- *   out     the same, Mops: "No. No no no. OUT! Not in my bucket! Not AGAIN!" (waits for NEXT)
- *   empty   the bucket alone, Mops beside it, no baby (his scramble out is not drawn: the game has no such pose);
- *           wordless, plays by itself
+ *   poop    the same, the baby bouncing and waving one arm; baby Squatch: "I go poop in the bucket" (waits for NEXT).
+ *           Brian 2026-11-29, replacing Mops's "Why are you wiggling?"
+ *   lift    the janitor (Mops, the engine's drawing) has lifted him out: the baby (the bedtime story's baby) is up
+ *           beside him, out of the bucket; Mops: "Oh no, not again." (waits for NEXT).
+ *           Brian 2026-11-29, replacing "No. No no no. OUT! Not in my bucket! Not AGAIN!"
+ *   empty   the bucket alone, Mops beside it, no baby; wordless, plays by itself
  * PENDING BRIAN'S YES: the rubber duck (a new small prop, drawn here in the game's flat style).
  * Drawn here: only the duck. Squatch and Mops come from the bedtime story's own drawing code.
  */
@@ -88,24 +89,40 @@ function bathScene(ctx, engine, t, { inBath, wiggle, duckUp }) {
   drawMopBucketFront(ctx, B.cx, BED_STORY.floor, 1, { water: true });
   const duck = duckUp > 0 ? drawRubberDuck(ctx, B.cx + BATH.duckDx, box.top + 2, duckUp, t, BATH.duckScale) : null;
   const m = storyMops(ctx, engine, B.mops, 1);
-  return { cast: inBath ? ["mops", "baby"] : ["mops"], mopsHead: m.head, mouth: m.mouth, baby: kid ? kid.box || true : null, duck: !!duck, wiggle: !!(inBath && wiggle), mopBucket: { x0: Math.round(box.x0), x1: Math.round(box.x1), top: Math.round(box.top) } };
+  return { cast: inBath ? ["mops", "baby"] : ["mops"], mopsHead: m.head, mouth: m.mouth, baby: kid ? kid.box || true : null, babyMouth: kid && kid.mouth ? kid.mouth : null, duck: !!duck, wiggle: !!(inBath && wiggle), inBath: !!inBath, lifted: false, mopBucket: { x0: Math.round(box.x0), x1: Math.round(box.x1), top: Math.round(box.top) } };
 }
 const says = (ctx, engine, d, text) => bubble(ctx, engine, text, d.mouth.x - 8, d.mopsHead.y, 28, 340, "", "", 70);
+const sayAt = (ctx, engine, text, x, y) => bubble(ctx, engine, text, x, y, 28, 340, "", "", 70);
+
+// The janitor has lifted the baby out: the same baby drawing, feet above the rim, beside Mops. No new pose.
+function liftScene(ctx, engine) {
+  const B = BUCKET_PIC;
+  shadow(ctx, B.cx, MOP_BUCKET.wTop + 10);
+  const box = drawMopBucketBack(ctx, B.cx, BED_STORY.floor, 1);
+  drawMopBucketFront(ctx, B.cx, BED_STORY.floor, 1, { water: true });
+  const m = storyMops(ctx, engine, B.mops, 1);
+  const kid = storyBaby(ctx, B.mops + 130, box.top - 30, { shadow: false });
+  return { cast: ["mops", "baby"], mopsHead: m.head, mouth: m.mouth, baby: kid ? kid.box || true : null, babyMouth: kid && kid.mouth ? kid.mouth : null, duck: false, wiggle: false, inBath: false, lifted: !!(kid && kid.box && kid.box.y1 < box.top + 8), mopBucket: { x0: Math.round(box.x0), x1: Math.round(box.x1), top: Math.round(box.top) } };
+}
 
 const PICS = [
   { pic: "bath", auto: EGG_BATH_AUTO.bath, draw: (ctx, t, engine) => storyPicture(ctx, () => bathScene(ctx, engine, t, { inBath: true, wiggle: false, duckUp: BATH.duckRise * ease(t / BATH.duckPop) }), () => ({ caption: null })) },
   {
-    pic: "why",
+    pic: "poop",
     draw: (ctx, t, engine) => {
       let d = null;
-      return storyPicture(ctx, () => (d = bathScene(ctx, engine, t, { inBath: true, wiggle: true, duckUp: BATH.duckRise })), () => ({ caption: null, line: EGG_LINES.bucket[0].text, bubble: says(ctx, engine, d, EGG_LINES.bucket[0].text) }));
+      return storyPicture(
+        ctx,
+        () => (d = bathScene(ctx, engine, t, { inBath: true, wiggle: true, duckUp: BATH.duckRise })),
+        () => ({ caption: null, line: EGG_LINES.bucket[0].text, who: EGG_LINES.bucket[0].who, bubble: d && d.babyMouth ? sayAt(ctx, engine, EGG_LINES.bucket[0].text, d.babyMouth.x, d.babyMouth.y) : null }),
+      );
     },
   },
   {
-    pic: "out",
+    pic: "lift",
     draw: (ctx, t, engine) => {
       let d = null;
-      return storyPicture(ctx, () => (d = bathScene(ctx, engine, t, { inBath: true, wiggle: true, duckUp: BATH.duckRise })), () => ({ caption: null, line: EGG_LINES.bucket[1].text, bubble: says(ctx, engine, d, EGG_LINES.bucket[1].text) }));
+      return storyPicture(ctx, () => (d = liftScene(ctx, engine)), () => ({ caption: null, line: EGG_LINES.bucket[1].text, who: EGG_LINES.bucket[1].who, lifted: true, bubble: says(ctx, engine, d, EGG_LINES.bucket[1].text) }));
     },
   },
   { pic: "empty", auto: EGG_BATH_AUTO.empty, draw: (ctx, t, engine) => storyPicture(ctx, () => bathScene(ctx, engine, t, { inBath: false, wiggle: false, duckUp: 0 }), () => ({ caption: null })) },

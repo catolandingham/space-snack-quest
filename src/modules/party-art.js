@@ -14,6 +14,7 @@ import { drawNamedGlow } from "./named-glow.js";
 import { questionLook } from "./party-question.js";
 import { partyLine } from "./party-lines.js";
 import { drawShirt, drawShirtSleeves } from "./party-shirt-art.js";
+import { ballHidesWear, noteWorn } from "./ball-wear.js";
 
 export const INK = "#1e2430";
 const TAU = Math.PI * 2;
@@ -744,6 +745,11 @@ export const BODY_SPOTS = Object.freeze({
  * at rest; walkArms for the room's walking Squatch), `opts.pawLine` and `opts.pawR` his paws' outline and size.
  */
 export function drawOutfit(ctx, x, y, scale, outfit, f = 1, opts = {}) {
+  // While he is a ball, nothing he wears is drawn (ball-wear.js). A picture of him standing passes picture:true.
+  const ids = ["legs", "body", "face", "head"].map((spot) => outfit && outfit[spot]).filter(Boolean);
+  const hidden = ballHidesWear(opts && opts.picture);
+  for (const id of ids) noteWorn(id, !hidden);
+  if (hidden) return;
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(scale * (f < 0 ? -1 : 1), scale);

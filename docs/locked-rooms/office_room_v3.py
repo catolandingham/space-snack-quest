@@ -1,4 +1,4 @@
-"""Manager's office v3: a PROPOSAL, waiting for Brian's yes (round 9, fix 55, 2026-11-28).
+"""Manager's office v3: locked v3 (Brian 2026-11-29: "Yes to office and hall v3"; made in round 9, fix 55, 2026-11-28).
 
 Brian: "I wonder if we could actually have like the desk be redone so that there's like an opening under the desk and
 like he hides under the desk actually then. And then maybe the isFred bar Ness human becomes more of a nameplate on
@@ -9,9 +9,7 @@ this Mac). Only the desk changes:
   - the "Isfred Bar Neshuman" banner on the desk front goes (painted over in the desk's own colour);
   - an open, dark knee-hole in the middle of the desk front, open to the floor, for him to hide in;
   - a small nameplate standing on the desk top, under the monitor, with his name.
-Nothing else in the picture changes. Until Brian says yes, the game keeps v2 (escape-place.js OFFICE_V3 = false) and
-this picture lives in docs/picture-candidates/. On his yes: move it into docs/locked-rooms/, add it to manifest.json and
-README.md as locked v3 with his words and the date, and turn OFFICE_V3 on.
+Nothing else in the picture changes. The game uses it (escape-place.js OFFICE_V3_PICTURE); v2 stays here as history.
 
     python3 docs/locked-rooms/office_room_v3.py
 """

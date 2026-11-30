@@ -360,7 +360,7 @@
         sceneS12: Xh,
         ch: x,
         swapTo: yf,
-        chTally: jh,
+        chTally: () => (window.SSQ && window.SSQ.boardLines ? window.SSQ.boardLines() : []),
         getTrip: () => Gn,
         setTrip: (l) => {
           Gn = l;
@@ -525,7 +525,7 @@
     let e = Math.round(V.size * 0.4);
     return (0, pe.jsx)("div", {
       ref: t,
-      "aria-label": "Move",
+      "aria-label": "Move", "data-pad": "1",
       style: {
         position: "relative",
         width: V.size,
@@ -620,7 +620,7 @@
     return (0, pe.jsxs)("div", {
       ref: t,
       style: c,
-      role: "button",
+      role: "button", "data-pad": "1",
       "aria-label": u || "Action",
       children: [
         (0, pe.jsx)("style", {

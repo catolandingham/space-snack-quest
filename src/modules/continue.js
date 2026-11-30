@@ -1,162 +1,22 @@
 /**
- * Continue (Brian 2026-11-28, his pick 3). The furthest Chapter 1 part is saved with ssqKey()
- * in localStorage. Chapter 1 on the title, when a save exists, shows Continue, Start over,
- * and one picture tile per part already reached. A tile is that part's locked room,
- * the whole picture scaled down and letterboxed, and a tap starts the part's first checkpoint.
- * Tiles wrap about four across and fill the space under the buttons. Numbers only, besides
- * the two approved words. The Continue button still shows the room where that part starts.
- * Parts: continue-parts.js.
+ * Continue (Brian 2026-11-28, his pick 3; redesigned 2026-11-29, his pick A). The furthest Chapter 1 part is saved
+ * with ssqKey() in localStorage. Chapter 1 on the title, when a save exists, shows this screen, as page text over the
+ * title: "Continue: <where you are>" (a big button), one big tile per part already reached, two across, each
+ * named and showing a still of that part from the game itself (docs/continue-tiles/, made by
+ * tools/continue-tiles.mjs, never drawn), and a small "Start over" at the bottom that asks before it clears.
+ * The joystick and the big button are hidden on this screen (menu-screen.js). Parts: continue-parts.js.
  */
-import { continueWord } from "./continue-lines.js";
+import { continueWord, continueName, continueWhere, continueLabel, continueAsk } from "./continue-lines.js";
 import { CONTINUE_PARTS, CONTINUE_LEFT_OUT, continuePartIndex, continuePartNow } from "./continue-parts.js";
-import { VENT_ROOM } from "./escape-place.js";
+import { keepEggs, putEggs, clearFinishes } from "./egg-found.js";
+import { menuScreen } from "./menu-screen.js";
 
 const SAVE = "ch1-part";
-const VENT = "vent";
-const COLS = 4;
-
-const ventImg = typeof Image !== "undefined" ? Object.assign(new Image(), { src: VENT_ROOM.picture }) : null;
-const roomShot = new Map();
-const tileImg = new Map();
-
-function lockedTile(src) {
-  if (!src || typeof Image === "undefined") return null;
-  let img = tileImg.get(src);
-  if (!img) {
-    img = new Image();
-    img.src = src;
-    tileImg.set(src, img);
-  }
-  return img;
-}
-
-// The locked file, whole, scaled down to fit. Bars fill the rest of the tile. Nothing is added to the picture.
-function letterbox(ctx, src, x, y, w, h) {
-  ctx.fillStyle = "#ffffff";
-  ctx.fillRect(x, y, w, h);
-  const img = lockedTile(src);
-  if (!img || !img.complete || !img.naturalWidth) return;
-  const s = Math.min(w / img.naturalWidth, h / img.naturalHeight);
-  const dw = img.naturalWidth * s;
-  const dh = img.naturalHeight * s;
-  ctx.drawImage(img, 0, 0, img.naturalWidth, img.naturalHeight, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
-}
-
-function shot(engine, id) {
-  let cv = roomShot.get(id);
-  if (!cv) {
-    cv = document.createElement("canvas");
-    cv.width = 960;
-    cv.height = 640;
-    roomShot.set(id, cv);
-  }
-  const c = cv.getContext("2d");
-  if (id === VENT) {
-    if (ventImg && ventImg.complete && ventImg.naturalWidth) c.drawImage(ventImg, 0, 0, 960, 640);
-    else ((c.fillStyle = "#e2e5ed"), c.fillRect(0, 0, 960, 640));
-  } else if (engine && engine.drawLocked) engine.drawLocked(c, id);
-  return cv;
-}
-
-function drawRoom(ctx, engine, id, x, y, w, h) {
-  const pic = shot(engine, id);
-  // Cover the box with the room picture, cropped, not stretched.
-  const scale = Math.max(w / 960, h / 640);
-  const dw = 960 * scale;
-  const dh = 640 * scale;
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(x, y, w, h);
-  ctx.clip();
-  ctx.drawImage(pic, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
-  ctx.restore();
-}
-
-// Sizes in game pixels (the canvas is 960 wide) so every target is at least 44 CSS px.
-// About four tiles across, wrapping into rows that fill the space under the buttons.
-// If the rows would be shorter than 44 CSS px, the tiles stay at 44 and the rows scroll down.
-export function continueLayout(cssWidth, count, scroll) {
-  const css = cssWidth > 0 ? cssWidth : 375;
-  const scale = css / 960;
-  const min = Math.ceil(44 / scale);
-  const gap = Math.max(8, Math.ceil(8 / scale));
-  const margin = 16;
-  // On a wide screen the sound button sits on the picture's top-left (80-hud.js). Start below it.
-  let onPicture = css >= 600;
-  try {
-    if (window.innerWidth > window.innerHeight) onPicture = true;
-  } catch {
-    /* no window */
-  }
-  let y = onPicture ? Math.ceil(52 / scale) : 20;
-  const contH = Math.max(min + 8, Math.ceil(56 / scale));
-  const overFont = Math.ceil(16 / scale);
-  const overW = Math.min(960 - margin * 2 - 80, Math.max(min, Math.ceil(overFont * 7.2)));
-  const cont = { x: margin, y, w: 960 - margin * 2, h: contH };
-  y += contH + gap;
-  const over = { x: margin, y, w: overW, h: min };
-  y += min + gap;
-  const area = { x: margin, y, w: 960 - margin * 2, h: Math.max(min, 640 - margin - y) };
-  const n = Math.max(0, count);
-  const cols = Math.min(COLS, Math.max(1, n));
-  const rows = n ? Math.ceil(n / cols) : 0;
-  const cellW = cols ? (area.w - gap * (cols - 1)) / cols : area.w;
-  const cellH = rows ? (area.h - gap * (rows - 1)) / rows : area.h;
-  // Scale the tiles down until the rows fit. Never below 44 CSS px.
-  let tileW = cellW;
-  let tileH = cellH;
-  let vScroll = false;
-  if (n && (tileH < min || tileW < min)) {
-    tileW = Math.max(min, cellW);
-    tileH = min;
-    const stack = rows * tileH + gap * Math.max(0, rows - 1);
-    vScroll = stack > area.h + 0.5;
-  }
-  const stack = rows ? rows * tileH + gap * Math.max(0, rows - 1) : 0;
-  const maxScroll = vScroll ? Math.max(0, stack - area.h) : 0;
-  const at = Math.max(0, Math.min(maxScroll, scroll || 0));
-  const tiles = [];
-  for (let i = 0; i < n; i++) {
-    const col = i % cols;
-    const row = Math.floor(i / cols);
-    const x = area.x + col * (tileW + gap);
-    const ty = area.y + row * (tileH + gap) - at;
-    const full = ty >= area.y - 0.5 && ty + tileH <= area.y + area.h + 0.5;
-    tiles.push({ i, n: i + 1, x, y: ty, w: tileW, h: tileH, full });
-  }
-  return {
-    min,
-    gap,
-    scale,
-    cont,
-    over,
-    area,
-    tiles,
-    cols,
-    rows,
-    tileW,
-    tileH,
-    vScroll,
-    hScroll: false,
-    maxScroll,
-    scroll: at,
-    contFont: Math.ceil(22 / scale),
-    overFont,
-    numFont: Math.ceil(14 / scale),
-  };
-}
-
-function hit(box, x, y) {
-  return !!box && x >= box.x && x < box.x + box.w && y >= box.y && y < box.y + box.h;
-}
-
 export function createCh1Continue(bridge) {
   const eng = () => bridge.engine();
   let menu = false;
-  let scroll = 0;
-  let drag = null;
-  let words = [];
-  let numbers = [];
+  let asking = false;
+  let root = null;
 
   function key() {
     const e = eng();
@@ -198,16 +58,9 @@ export function createCh1Continue(bridge) {
     const i = continuePartIndex(id);
     if (i > continuePartIndex(read())) write(id);
   }
-  function cssWidth() {
-    const c = typeof document !== "undefined" ? document.querySelector("canvas") : null;
-    return c && c.clientWidth ? c.clientWidth : 375;
-  }
   function reached() {
     const i = continuePartIndex(read());
     return i < 0 ? [] : CONTINUE_PARTS.slice(0, i + 1);
-  }
-  function layout() {
-    return continueLayout(cssWidth(), reached().length, scroll);
   }
   function fresh() {
     const e = eng();
@@ -219,13 +72,15 @@ export function createCh1Continue(bridge) {
     const part = CONTINUE_PARTS[continuePartIndex(id)];
     const e = eng();
     if (!e || !part) return;
-    menu = false;
-    drag = null;
+    show(false);
     if (part.kind === "morning") {
       e.startChapter();
       return;
     }
+    // Eggs found earlier in this playthrough stay found (the chapter reset would forget them).
+    const kept = keepEggs();
     fresh();
+    putEggs(kept);
     if (part.kind === "party") {
       e.set("moPose", "hidden");
       bridge.beat("ch1-party").jump(part.step);
@@ -248,20 +103,121 @@ export function createCh1Continue(bridge) {
   }
   function startOver() {
     clear();
-    menu = false;
-    drag = null;
-    scroll = 0;
+    clearFinishes(); // the Secrets list's bigger hints start from the first finish again
+    show(false);
     eng().startChapter();
   }
-  function tileAt(x, y) {
-    const L = layout();
-    if (!hit(L.area, x, y)) return null;
-    const parts = reached();
-    for (const t of L.tiles) {
-      if (!t.full || !hit(t, x, y)) continue;
-      return parts[t.i] || null;
+
+  // ---- the page-text screen ----
+  const mk = (tag, css, text) => {
+    const n = document.createElement(tag);
+    if (css) n.style.cssText = css;
+    if (text != null) n.textContent = text;
+    return n;
+  };
+  const INK = "#1e2430";
+  function show(on) {
+    menu = on;
+    if (!on) asking = false;
+    paint();
+  }
+  function paint() {
+    if (typeof document === "undefined") return;
+    menuScreen("continue", menu);
+    if (!menu) {
+      if (root) root.style.display = "none";
+      return;
     }
-    return null;
+    if (!root || !root.isConnected) {
+      root = mk("div", "position:fixed;z-index:9;overflow-y:auto;box-sizing:border-box;background:#eef3fb;-webkit-overflow-scrolling:touch;font-family:system-ui,-apple-system,sans-serif;color:" + INK + ";");
+      root.id = "ss-continue";
+      root.setAttribute("data-continue", "1");
+      document.body.appendChild(root);
+    }
+    root.style.display = "block";
+    root.textContent = "";
+    const parts = reached();
+    const saved = parts[parts.length - 1];
+    const G = 16;
+    const box = mk("div", "padding:" + G + "px;display:flex;flex-direction:column;gap:" + G + "px;max-width:960px;margin:0 auto;");
+    const cont = mk("button", "display:flex;align-items:center;gap:12px;min-height:72px;padding:10px 14px;background:#fff;border:3px solid " + INK + ";border-radius:16px;font-weight:800;font-size:22px;line-height:1.2;font-family:inherit;color:" + INK + ";text-align:left;cursor:pointer;");
+    cont.id = "ss-continue-go";
+    cont.type = "button";
+    if (saved) cont.append(thumb(saved, "width:84px;height:56px;border-radius:8px;flex:0 0 auto;"));
+    cont.append(mk("span", "flex:1 1 auto;", saved ? continueLabel(saved.id) : continueWord("continue")));
+    cont.addEventListener("click", () => begin(read()));
+    box.append(cont);
+    const grid = mk("div", "display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:" + G + "px;");
+    grid.id = "ss-continue-tiles";
+    parts.forEach((part, i) => {
+      const t = mk("button", "display:flex;flex-direction:column;gap:8px;padding:0 0 10px;background:#fff;border:3px solid " + INK + ";border-radius:16px;overflow:hidden;cursor:pointer;font-family:inherit;color:" + INK + ";text-align:left;");
+      t.type = "button";
+      t.setAttribute("data-part", part.id);
+      t.append(thumb(part, "width:100%;aspect-ratio:3/2;display:block;"));
+      t.append(mk("span", "padding:0 10px;font-size:17px;font-weight:800;line-height:1.25;", i + 1 + " \u00b7 " + continueName(part.id)));
+      t.addEventListener("click", () => begin(part.id));
+      grid.append(t);
+    });
+    box.append(grid);
+    const foot = mk("div", "display:flex;flex-direction:column;align-items:center;gap:10px;padding:8px 0 24px;");
+    if (!asking) {
+      const so = mk("button", "min-height:44px;min-width:44px;padding:8px 18px;background:#fff;border:2px solid " + INK + ";border-radius:14px;font-weight:700;font-size:16px;line-height:1.2;font-family:inherit;color:" + INK + ";cursor:pointer;", continueWord("startOver"));
+      so.id = "ss-continue-over";
+      so.type = "button";
+      so.addEventListener("click", () => {
+        asking = true;
+        paint();
+      });
+      foot.append(so);
+    } else {
+      foot.append(mk("div", "font-size:16px;font-weight:700;text-align:center;", continueAsk("ask")));
+      const row = mk("div", "display:flex;gap:12px;flex-wrap:wrap;justify-content:center;");
+      const yes = mk("button", "min-height:44px;padding:8px 18px;background:#fff;border:2px solid " + INK + ";border-radius:14px;font-weight:800;font-size:16px;line-height:1.2;font-family:inherit;color:" + INK + ";cursor:pointer;", continueAsk("yes"));
+      yes.id = "ss-continue-over-yes";
+      yes.type = "button";
+      yes.addEventListener("click", () => startOver());
+      const no = mk("button", "min-height:44px;padding:8px 18px;background:#2bc48a;border:2px solid " + INK + ";border-radius:14px;font-weight:800;font-size:16px;line-height:1.2;font-family:inherit;color:#fff;cursor:pointer;", continueAsk("no"));
+      no.id = "ss-continue-over-no";
+      no.type = "button";
+      no.addEventListener("click", () => {
+        asking = false;
+        paint();
+      });
+      row.append(yes, no);
+      foot.append(row);
+    }
+    box.append(foot);
+    root.append(box);
+    place();
+  }
+  function thumb(part, css) {
+    const img = mk("img", css + "object-fit:cover;background:#dfe6f2;");
+    img.src = "docs/continue-tiles/" + part.id + ".png";
+    img.alt = "";
+    img.draggable = false;
+    return img;
+  }
+  /** The screen covers the title: the whole phone width under the top bar, or the picture's box on a wide screen. */
+  function place() {
+    if (!root || !menu) return;
+    const cv = document.querySelector("canvas");
+    const r = cv ? cv.getBoundingClientRect() : { left: 0, top: 0, width: window.innerWidth };
+    const wide = window.innerWidth >= 600;
+    root.style.left = (wide ? r.left : 0) + "px";
+    root.style.width = (wide ? r.width : window.innerWidth) + "px";
+    root.style.top = Math.max(0, r.top) + "px";
+    root.style.bottom = "0px";
+    root.style.paddingTop = wide ? "52px" : "0px";
+  }
+  /** Game-pixel box of a DOM element (for the old game-pixel taps and the tests). */
+  function gameBox(elx) {
+    const cv = document.querySelector("canvas");
+    if (!elx || !cv) return null;
+    const cr = cv.getBoundingClientRect();
+    const er = elx.getBoundingClientRect();
+    const k = 960 / cr.width;
+    const x = (er.left - cr.left) * k, y = (er.top - cr.top) * k, w = er.width * k, h = er.height * k;
+    return { x, y, w, h, cx: x + w / 2, cy: y + h / 2, css: { w: er.width, h: er.height } };
   }
 
   return {
@@ -277,167 +233,68 @@ export function createCh1Continue(bridge) {
     chapter() {
       if (menu) return true;
       if (!read()) return false;
-      menu = true;
-      scroll = 0;
-      drag = null;
+      show(true);
       return true;
     },
     /** Show the screen again (the save is already there). */
     open() {
       if (!read()) return false;
-      menu = true;
+      show(true);
       return true;
     },
     /** True while the Continue screen is up. */
     showing() {
       return menu;
     },
-    /** Bring a tile fully into the area (only needed when the rows scroll). */
+    /** Bring a tile into view. */
     scrollTo(id) {
-      const parts = reached();
-      const i = parts.findIndex((p) => p.id === id);
-      if (i < 0) return;
-      const L = continueLayout(cssWidth(), parts.length, 0);
-      const row = Math.floor(i / L.cols);
-      scroll = Math.max(0, Math.min(L.maxScroll, row * (L.tileH + L.gap)));
+      const t = root && root.querySelector('[data-part="' + id + '"]');
+      t && t.scrollIntoView && t.scrollIntoView({ block: "center" });
     },
-    /** Game-pixel box of a reached tile. */
+    /** Game-pixel box of a reached tile (null when it is not on the screen). */
     box(id) {
-      const parts = reached();
-      const i = parts.findIndex((p) => p.id === id);
-      if (i < 0) return null;
-      const t = layout().tiles[i];
-      return t ? { x: t.x, y: t.y, w: t.w, h: t.h, cx: t.x + t.w / 2, cy: t.y + t.h / 2, full: t.full, n: t.n } : null;
+      const t = root && menu && root.querySelector('[data-part="' + id + '"]');
+      return t ? gameBox(t) : null;
     },
-    layout,
-    /** The words drawn last frame (the two approved words only). */
+    /** Game-pixel boxes of the big button and Start over (tests). */
+    buttons() {
+      const q = (id) => (root && menu && root.querySelector("#" + id)) || null;
+      return { cont: gameBox(q("ss-continue-go")), over: gameBox(q("ss-continue-over")) };
+    },
+    /** The words on the screen now (the big button, the tile names, Start over, the question), in reading order. */
     words() {
-      return words.slice();
+      return root && menu ? [...root.querySelectorAll("button")].map((b) => b.innerText.replace(/\s+/g, " ").trim()) : [];
     },
-    /** The tile numbers drawn last frame, in play order. */
+    /** The tile numbers on the screen, in play order. */
     numbers() {
-      return numbers.slice();
+      return root && menu ? [...root.querySelectorAll("[data-part]")].map((b, i) => String(i + 1)) : [];
     },
     begin,
-    /** A tap on the title, in game pixels. True when this screen took it. */
+    /** A tap on the title, in game pixels (the page's own buttons take real taps). True while this screen is up. */
     tap(x, y) {
       if (!menu) return false;
-      const L = layout();
-      if (hit(L.cont, x, y)) {
-        begin(read());
-        return true;
+      const els = root ? [...root.querySelectorAll("button")] : [];
+      for (const b of els) {
+        const g = gameBox(b);
+        if (g && x >= g.x && x < g.x + g.w && y >= g.y && y < g.y + g.h) {
+          b.click();
+          break;
+        }
       }
-      if (hit(L.over, x, y)) {
-        startOver();
-        return true;
-      }
-      const tile = tileAt(x, y);
-      if (!L.vScroll) {
-        if (tile) begin(tile.id);
-        return true;
-      }
-      drag = { x, y, scroll, moved: false, id: tile ? tile.id : "" };
       return true;
     },
-    /** A move or a lift. Vertical scroll only, and only when the rows do not fit. */
-    pointer(kind, x, y) {
-      if (!menu || !drag) return menu;
-      if (kind === "move") {
-        const dy = y - drag.y;
-        if (Math.abs(dy) > 20) drag.moved = true;
-        const full = continueLayout(cssWidth(), reached().length, 0);
-        scroll = Math.max(0, Math.min(full.maxScroll, drag.scroll - dy));
-        return true;
-      }
-      const id = drag.id;
-      const moved = drag.moved;
-      drag = null;
-      if (kind === "up" && !moved && id) begin(id);
-      return true;
+    /** The screen is page text: its own scroll takes moves. True while it is up, so the game ignores them. */
+    pointer() {
+      return menu;
     },
-    /** Cover the title. The room pictures, the two words, and the tile numbers. */
+    /** Called each frame the title is drawn: cover the title picture and keep the page screen in place. */
     draw(ctx) {
       if (!menu || !ctx) return;
-      const e = eng();
-      const parts = reached();
-      const L = layout();
-      const saved = parts[parts.length - 1];
-      words = [];
-      numbers = [];
       ctx.save();
       ctx.fillStyle = "#eef3fb";
       ctx.fillRect(0, 0, 960, 640);
-      continueButton(ctx, e, L.cont, saved && saved.picture, L.contFont, words);
-      button(ctx, L.over, continueWord("startOver"), L.overFont, words);
-      ctx.beginPath();
-      ctx.rect(L.area.x, L.area.y, L.area.w, L.area.h);
-      ctx.clip();
-      for (const t of L.tiles) {
-        const part = parts[t.i];
-        if (!part) continue;
-        if (t.y + t.h < L.area.y || t.y > L.area.y + L.area.h) continue;
-        letterbox(ctx, part.tile, t.x, t.y, t.w, t.h);
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = "#1e2430";
-        ctx.strokeRect(t.x + 1.5, t.y + 1.5, t.w - 3, t.h - 3);
-        drawNumber(ctx, t, L.numFont, numbers);
-      }
       ctx.restore();
+      place();
     },
   };
-}
-
-function button(ctx, box, label, font, words) {
-  ctx.beginPath();
-  ctx.rect(box.x, box.y, box.w, box.h);
-  ctx.fillStyle = "#ffffff";
-  ctx.fill();
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = "#1e2430";
-  ctx.stroke();
-  ctx.font = "800 " + font + "px system-ui, -apple-system, sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = "#1e2430";
-  ctx.fillText(label, box.x + box.w / 2, box.y + box.h / 2);
-  words.push(label);
-}
-
-// The saved room on the left of the button, the word on the white beside it.
-function continueButton(ctx, engine, box, picture, font, words) {
-  ctx.beginPath();
-  ctx.rect(box.x, box.y, box.w, box.h);
-  ctx.fillStyle = "#ffffff";
-  ctx.fill();
-  const inset = Math.max(6, Math.round(box.h * 0.1));
-  const side = box.h - inset * 2;
-  if (picture && side > 8) drawRoom(ctx, engine, picture, box.x + inset, box.y + inset, side, side);
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = "#1e2430";
-  ctx.strokeRect(box.x + 1.5, box.y + 1.5, box.w - 3, box.h - 3);
-  const label = continueWord("continue");
-  const textX = box.x + inset + (picture ? side + inset : 0);
-  const textW = box.w - (textX - box.x) - inset;
-  ctx.font = "800 " + font + "px system-ui, -apple-system, sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = "#1e2430";
-  ctx.fillText(label, textX + textW / 2, box.y + box.h / 2);
-  words.push(label);
-}
-
-function drawNumber(ctx, tile, font, numbers) {
-  const label = String(tile.n);
-  ctx.font = "800 " + font + "px system-ui, -apple-system, sans-serif";
-  const tw = ctx.measureText(label).width;
-  const pad = Math.max(4, Math.round(font * 0.35));
-  const bw = tw + pad * 2;
-  const bh = font + pad;
-  ctx.fillStyle = "#ffffff";
-  ctx.fillRect(tile.x, tile.y, bw, bh);
-  ctx.fillStyle = "#1e2430";
-  ctx.textAlign = "left";
-  ctx.textBaseline = "top";
-  ctx.fillText(label, tile.x + pad, tile.y + pad / 2);
-  numbers.push(label);
 }

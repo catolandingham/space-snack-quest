@@ -113,7 +113,7 @@ export function keyAt(d) {
   return { x: K.key0.x + (i % 3) * K.step, y: K.key0.y + Math.floor(i / 3) * K.step };
 }
 
-// The office (office-room-empty-v2): in through the back-wall door; the computer on the desk.
+// The office (office-room-empty-v3, the same door as v2): in through the back-wall door; the computer on the desk.
 export const OFFICE = Object.freeze({
   door: Object.freeze({ x: 480, y: 300 }),
   // the walk out from the computer to the door, round the desk and the chair
@@ -155,17 +155,10 @@ export const OFFICE = Object.freeze({
 });
 /**
  * Round 9, fix 55: the office v3 picture (an open knee-hole under the desk, the banner gone, a small nameplate on the
- * desk top) is drawn and waits for Brian's yes (docs/picture-candidates/office-room-empty-v3.png). Until then the
- * office is v2 and he rolls into a ball where he stands; on his yes, set OFFICE_V3 to true (and lock the picture):
- * HIDE · desk rolls him into the knee-hole. On a local test page `?officev3=1` turns it on.
+ * desk top), locked on Brian's yes 2026-11-29 ("Yes to office and hall v3"): docs/locked-rooms/office-room-empty-v3.png.
+ * HIDE · desk rolls him into the knee-hole. v2 stays in the folder as history.
  */
-export const OFFICE_V3 = false;
-export const OFFICE_V3_PICTURE = "docs/picture-candidates/office-room-empty-v3.png";
-export function officeV3On() {
-  if (OFFICE_V3) return true;
-  if (typeof location === "undefined") return false;
-  return /(^|[?&])officev3=1(&|$)/.test(location.search || "") && /^(localhost|127\.0\.0\.1|\[::1\])$|\.localhost$/.test(location.hostname || "");
-}
+export const OFFICE_V3_PICTURE = "docs/locked-rooms/office-room-empty-v3.png";
 // The way from the bay to the office door (50): the hallway, where the keypad is.
 export const ROUTE_OFFICE = Object.freeze({ hangar: "passage" });
 // The snack site close-up (over the blurred office): the screen, its header and two buttons.
@@ -330,10 +323,9 @@ export const VENT_TUNNEL = Object.freeze({
   scale: 2.6,
   finds: Object.freeze([Object.freeze({ x: 300, kind: "hat" }), Object.freeze({ x: 480, kind: "sock" }), Object.freeze({ x: 650, kind: "fork" })]),
 });
-/** The office's picture: the locked v2 `img`, or (fix 55, with the switch on) the v3 proposal once it has loaded. */
+/** The office's picture: the older program's v2 `img` is swapped for v3 once v3 has loaded. */
 let officeV3Img = null;
 export function officePicture(img) {
-  if (!officeV3On()) return img;
   if (!officeV3Img && typeof Image !== "undefined") officeV3Img = Object.assign(new Image(), { src: OFFICE_V3_PICTURE });
   return officeV3Img && officeV3Img.complete && officeV3Img.naturalWidth ? officeV3Img : img;
 }

@@ -41,6 +41,7 @@
  */
 import { SLEEPWALKER, newSleeper, sleeperTick, sleeperCone, sleeperAwake, drawSleeper } from "./sleepwalker.js";
 import { SNACKER, CARD_NIGHT, CARD_PLAYERS, newSnacker, snackerTick, snackerCones, snackerPhase, snackerChomp, snackerLooker, cardPlayer, isCardPlayer, cardPlayerWho, drawCardPlayer, drawCardNightProps, drawCardNightBar, cardNightHideOldLowStool, cardNightPaintLowStool } from "./snacker.js";
+import { markEggFound } from "./egg-found.js";
 import { NIGHT_DANCERS, newNightDancers, nightDancersTick, nightDancerCones, nightDancerSpot, drawNightPair } from "./night-dancers.js";
 import { NIGHT_JOGGER, newNightJogger, nightJoggerTick, nightJoggerCone, drawNightJogger } from "./night-jogger.js";
 import { NIGHT_VACUUM, newNightVacuum, nightVacuumTick, nightVacuumCone, drawNightVacuum } from "./night-vacuum.js";
@@ -148,6 +149,11 @@ export function createEvening(bridge) {
   const hallPic = typeof Image !== "undefined" ? Object.assign(new Image(), { src: HALL_PICTURE }) : null;
   const bayPic = typeof Image !== "undefined" ? Object.assign(new Image(), { src: BAY_PICTURE }) : null;
   const sound = createHomeMorningSound(() => bridge.engine(), bridge.morningSound);
+  // A night walk crossed with no "?" and no alarm pays its points once (scoreboard.js awardSneak); the next walk starts clean.
+  function unseenWalk(s, walk) {
+    s.qSeen || (bridge.awardSneak && bridge.awardSneak(walk));
+    s.qSeen = false;
+  }
   const psound = createPartySound(() => bridge.engine());
   const bsound = createBedtimeSound(() => bridge.engine());
   const S = () => {
@@ -1651,9 +1657,8 @@ export function createEvening(bridge) {
     if (pokerLiftTick(dt)) {
       const cur = e.current();
       if (cur && cur.k === "cutaway" && cur.id === POKER_ID) {
-        // TODO(secret-finds): art/snacker-bar does not have src/modules/egg-found.js (PR #118).
-        // When that module is on this branch, call markEggFound("cards") here the first time
-        // the royal flush is shown. Secret finds earn no points. Do not copy the module.
+        // count the cards secret only when the royal flush is shown (a poke), never on a no-poke auto-close
+        markEggFound("cards");
         const lines = pokerEggLines();
         if (cur.auto) cur.el = cur.auto;
         e.cutIn(lines.map((l) => ({ ...e.say(l.who, l.text, l.style), over: true })));
@@ -1760,6 +1765,7 @@ export function createEvening(bridge) {
     } else s.ballNear = {};
     // the "?" while a watcher registers him (a guest until it turns to "!", a robot for its half second)
     s.seenBy && (showing[s.seenBy] = s.seenT / ((coneList(s).find((c) => c.id === s.seenBy) || {}).robot ? P.robotSee : SEEN_TOO_LONG_SECONDS));
+    (s.seenBy || s.alarm) && (s.qSeen = true); // a "?" or an alarm on this walk: no unseen-walk points (scoreboard.js)
     tickQuestions(s, dt, showing);
     if (s.alarm && (r === "hall" || r === "hangar" || r === "passage")) {
       tickAlarm(s, dt, alarmApi());
@@ -1773,11 +1779,11 @@ export function createEvening(bridge) {
       if ((s.step === "wall" || s.step === "dodge" || s.step === "past") && r === "passage" && at(EV_HALLWAY.left)) ((s.robot = null), toHall());
       else if (s.step === "gohome" && r === "hall" && at(EV_BAR.home)) toHome(homeAlone);
       else if (s.step === "out" && r === "closet" && at(EV_HOME.door)) (s.bed && ((s.bed = null), setPose("stand")), NIGHT.out());
-      else if (s.step === "nighthall" && r === "hall" && at({ ...LUNCH_PLACES.door.stand, r: LUNCH_PLACES.door.r })) NIGHT.nighthall();
-      else if (s.step === "nightway" && r === "passage" && at(EV_HALLWAY.right)) NIGHT.nightway();
+      else if (s.step === "nighthall" && r === "hall" && at({ ...LUNCH_PLACES.door.stand, r: LUNCH_PLACES.door.r })) (unseenWalk(s, "nighthall"), NIGHT.nighthall());
+      else if (s.step === "nightway" && r === "passage" && at(EV_HALLWAY.right)) (unseenWalk(s, "nightway"), NIGHT.nightway());
       else if (s.step === "back" && r === "hangar" && at(EV_BAY.door)) NIGHT.back();
-      else if (s.step === "backway" && r === "passage" && at(EV_HALLWAY.left)) NIGHT.backway();
-      else if (s.step === "backhall" && r === "hall" && at(EV_BAR.home)) NIGHT.backhall();
+      else if (s.step === "backway" && r === "passage" && at(EV_HALLWAY.left)) (unseenWalk(s, "backway"), NIGHT.backway());
+      else if (s.step === "backhall" && r === "hall" && at(EV_BAR.home)) (unseenWalk(s, "backhall"), NIGHT.backhall());
     }
     // his footsteps, only while his feet move
     if (s.pose === "stand" && footfall(ff, sqAt.x, sqAt.y, dt, HOME_MORNING_SOUND.padEvery)) sound.pad(pads++);
@@ -2898,6 +2904,22 @@ export function createEvening(bridge) {
       if ((s.step === "tostorm" || s.step === "rollup" || s.step === "storm") && s.fromBay && bay && bay.startHallSneak) return (closeView(), setPose("stand"), go("hallsneak"), bay.startHallSneak(), true);
       const back = { walkin: "wall", gallery: "wall", tohall: "wall", tostorm: "hide", rollup: "hide", storm: "hide", window: "greet", pet: "greet", talk: "ask", read: "ask", leaving: "ask", pass: "gohome", homein: "box", hold: "crate", mars: "crate", evening: "show", fight: "show", fightend: "choose", asleep: "bed", idea: "bed", choosing: "bin", order: "bin", posted: "post", sleep: "tobed" }[s.step];
       return back ? (jump(back), true) : false;
+    },
+    /**
+     * The sleepy kick (egg-kick.js): while Squatch is up at night at home and Mops lies asleep by the bed, where his beard is
+     * ({ box, head }, game positions), else null. Mops must be fully asleep (he has settled), not mid-stir or bumped.
+     */
+    kickAt() {
+      const s = live();
+      if (!s || !s.mopsSleep || room() !== "closet" || s.bed || s.bumping || !["out", "tobed"].includes(s.step)) return null;
+      const m = s.mopsSleep;
+      if (!(m.tip >= 1 && m.roll >= 1 && m.eyes >= 1) || (m.wake || 0) > 0) return null;
+      const k = mopsScale("closet"),
+        at = mopsSleepAt(k),
+        head = mopsTurnedHead(at.x, at.y, k, -1, MOPS_SLEEP.turn, 0),
+        u = Math.max(k / 6, 0.8); // (measured at his home scale of about 6: the beard curls out beside his head on the bucket's rim)
+      // above the bucket's own tap box (egg-bucket.js starts at y 484), so a tap on the bucket stays the bucket's
+      return { head: { x: Math.round(head.x), y: Math.round(head.y) }, box: { x0: head.x - 22 * u, y0: head.y - 48 * u, x1: head.x + 62 * u, y1: Math.min(head.y + 13 * u, 482) } };
     },
     /** True from beat 37 until beat 43 takes over. */
     active() {

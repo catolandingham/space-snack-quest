@@ -201,12 +201,9 @@ export const ESCAPE_LINES = Object.freeze(
     esLine("button-hide-desk", "button", "HIDE · desk", "pending", SP(51, "named by the story pass")),
     pend("mops-duck", "mops", "Robot! Duck!", 51, "NEW"),
     fresh("chip-hide-desk", "chip", "Squatch: hide under the desk", 51),
-    // round 9, fix 55 (Brian 2026-11-28: "his eyes disappear. And that's just kind of weird. Let's just have him turn
-    // into the ball"): until the office v3 picture is approved he rolls up where he stands (the hallway's goal words)
-    esLine("chip-ball-office", "chip", "Squatch: roll up!", "pending", "round 9, fix 55 (Brian 2026-11-28, Snack Quest Chat: \"Let's just have him turn into the ball\"); the hallway's goal words (evening-lines.js chip-roll)"),
     esLine("button-nameplate", "button", "LOOK · nameplate", "pending", "round 9, fix 55 (Brian 2026-11-28: \"more of a nameplate on the desk that he can look at and interact with\")"),
-    esLine("nameplate", "paper", "Isfred Bar Neshuman", "in-game", "the locked office picture's desk (office-room-empty-v2): his name as the game spells it"),
-    esLine("hang-words", "paper", "HANG IN THERE", "in-game", "the locked office picture's poster (office-room-empty-v2)"),
+    esLine("nameplate", "paper", "Isfred Bar Neshuman", "in-game", "the locked office picture's desk (office-room-empty-v3): his name as the game spells it"),
+    esLine("hang-words", "paper", "HANG IN THERE", "in-game", "the locked office picture's poster (office-room-empty-v3)"),
     esLine("button-hang", "button", "LOOK · cat poster", "pending", "round 9, fix 55 (Brian 2026-11-28: \"we want to make the poster interactive as well\"): the HANG IN THERE poster (LOOK · poster is the NO FUR sign's)"),
     r7("button-computer", "button", "USE · computer", "r5 15:23, CHANGED from \"RETURN · empty crate\"", 124),
     r7("mops-door", "mops", "You do it. I'll watch the door.", "r6 0:41, CHANGED: replaces \"ghjk\" and \"Hooves. You do it.\"", 124),

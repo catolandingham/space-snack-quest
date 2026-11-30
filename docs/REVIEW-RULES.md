@@ -3,41 +3,49 @@
 
 | Lines | Heading |
 | --- | --- |
-| 41–43 | ## PROPOSED rule (mini test, pending Brian's try): reach from any side, tap to walk then act (fix 33, Brian 2026-11-28) |
-| 44–49 | ## Mistakes Brian's videos of Day 2 and the chapter's end caught: physics (2026-11-27) |
-| 50–54 | ## Mistakes caught building pickup day (2026-11-26 night) |
-| 55–61 | ## Mistakes caught building the escape rebuild (2026-11-26 night) |
-| 62–65 | # Review rules |
-| 66–117 | ## Process: review checklist (CUMULATIVE; never drop a check, only add) |
-| 118–120 | ## Techniques |
-| 121–123 | ## Mistake: locked art was redrawn |
-| 124–128 | ## Mistake: optional inspection interrupted getting out of bed |
-| 129–131 | ## Mistake: a big doc's section index went stale |
-| 132–134 | ## Mistake: a rebuilt beat forgot the step restart |
-| 135–137 | ## Mistake: pictures sent to Brian with labels and outlines on top of Squatch |
-| 138–140 | ## Mistake: a killed run was read as a failing test |
-| 141–143 | ## Mistake: a "nothing is drawn" check looked where the old drawing never was |
-| 144–146 | ## Mistake: a game wait on real audio time met a test helper that only ticks |
-| 147–153 | ## Mistakes caught building the party rebuild, half one (2026-11-24) |
-| 154–161 | ## Mistakes the independent review of PR #85 caught (2026-11-24) |
-| 162–178 | ## Mistakes caught building the party rebuild, half two (2026-11-24) |
-| 179–191 | ## Mistakes caught building party round three, Brian's video notes (2026-11-24) |
-| 192–194 | ## Standing rule: painstakingly obvious (Brian, 2026-11-24) |
-| 195–197 | ## Standing rule: nobody walks through furniture (Brian, 2026-11-26) |
-| 198–206 | ## Mistakes caught building the morning sound (2026-11-24) |
-| 207–218 | ## Mistakes caught building the quiet room's mopping loop (2026-11-24) |
-| 219–230 | ## Mistakes caught building the snacks and the dance, and merging them (2026-11-24) |
-| 231–244 | ## Mistakes caught building the lines before the TV and the flyer sneak (2026-11-24) |
-| 245–251 | ## Mistakes caught building the sleeved paw, the bartender, and the four fixes (2026-11-25) |
-| 252–262 | ## Mistakes caught building Brian's showing-4 notes (2026-11-25) |
-| 263–272 | ## Mistakes caught building Brian's showing-5 notes (2026-11-25) |
-| 273–278 | ## Mistakes caught building Brian's showing-6 notes (2026-11-26) |
-| 279–284 | ## Mistakes caught joining Day 2 (2026-11-27) |
-| 285–298 | ## Mistakes caught building the loading bay (2026-11-26) |
-| 299–312 | ## Mistakes caught building the evening and night one (2026-11-26) |
-| 313–321 | ## Mistakes caught building the escape (2026-11-26) |
-| 322–333 | ## Mistakes Brian's videos of the escape caught (2026-11-26) |
+| 43–45 | ## Hidden secrets need a double tap (Brian, 2026-11-29) |
+| 46–48 | ## Mistake: the ball's fur lines were read as glasses, and a fix could have hidden his eyes (2026-11-29) |
+| 49–51 | ## PROPOSED rule (mini test, pending Brian's try): reach from any side, tap to walk then act (fix 33, Brian 2026-11-28) |
+| 52–57 | ## Mistakes Brian's videos of Day 2 and the chapter's end caught: physics (2026-11-27) |
+| 58–62 | ## Mistakes caught building pickup day (2026-11-26 night) |
+| 63–69 | ## Mistakes caught building the escape rebuild (2026-11-26 night) |
+| 70–73 | # Review rules |
+| 74–125 | ## Process: review checklist (CUMULATIVE; never drop a check, only add) |
+| 126–128 | ## Techniques |
+| 129–131 | ## Mistake: locked art was redrawn |
+| 132–136 | ## Mistake: optional inspection interrupted getting out of bed |
+| 137–139 | ## Mistake: a big doc's section index went stale |
+| 140–142 | ## Mistake: a rebuilt beat forgot the step restart |
+| 143–145 | ## Mistake: pictures sent to Brian with labels and outlines on top of Squatch |
+| 146–148 | ## Mistake: a killed run was read as a failing test |
+| 149–151 | ## Mistake: a "nothing is drawn" check looked where the old drawing never was |
+| 152–154 | ## Mistake: a game wait on real audio time met a test helper that only ticks |
+| 155–161 | ## Mistakes caught building the party rebuild, half one (2026-11-24) |
+| 162–169 | ## Mistakes the independent review of PR #85 caught (2026-11-24) |
+| 170–186 | ## Mistakes caught building the party rebuild, half two (2026-11-24) |
+| 187–199 | ## Mistakes caught building party round three, Brian's video notes (2026-11-24) |
+| 200–202 | ## Standing rule: painstakingly obvious (Brian, 2026-11-24) |
+| 203–205 | ## Standing rule: nobody walks through furniture (Brian, 2026-11-26) |
+| 206–214 | ## Mistakes caught building the morning sound (2026-11-24) |
+| 215–226 | ## Mistakes caught building the quiet room's mopping loop (2026-11-24) |
+| 227–238 | ## Mistakes caught building the snacks and the dance, and merging them (2026-11-24) |
+| 239–252 | ## Mistakes caught building the lines before the TV and the flyer sneak (2026-11-24) |
+| 253–259 | ## Mistakes caught building the sleeved paw, the bartender, and the four fixes (2026-11-25) |
+| 260–270 | ## Mistakes caught building Brian's showing-4 notes (2026-11-25) |
+| 271–280 | ## Mistakes caught building Brian's showing-5 notes (2026-11-25) |
+| 281–286 | ## Mistakes caught building Brian's showing-6 notes (2026-11-26) |
+| 287–292 | ## Mistakes caught joining Day 2 (2026-11-27) |
+| 293–306 | ## Mistakes caught building the loading bay (2026-11-26) |
+| 307–320 | ## Mistakes caught building the evening and night one (2026-11-26) |
+| 321–329 | ## Mistakes caught building the escape (2026-11-26) |
+| 330–341 | ## Mistakes Brian's videos of the escape caught (2026-11-26) |
 <!-- /section-index -->
+## Hidden secrets need a double tap (Brian, 2026-11-29)
+- Brian: "do we have it always require a double tap to show the secret? I think that seems a good rule - bucket, cards, etc." Every secret that is a hidden tap with no button shows itself only on a double tap: two taps on the same thing within `EGG_DOUBLE_TAP` (0.4 s of game time, in `src/modules/egg-run.js`, `eggDoubleTap(e, id)`). A single tap gives only a tiny reaction (the bucket's wobble, a twitch) or nothing. Covers the crate's POOP scratch, Mops's bucket, the card-night hand (`art/snacker-bar` should call `eggDoubleTap`) and the sleepy kick. Not covered: secrets with a button (the tape recorder, LIFT · photo, the poster) and the potato (earned by stealing every snack; it plays by itself).
+
+## Mistake: the ball's fur lines were read as glasses, and a fix could have hidden his eyes (2026-11-29)
+The dark bands across the ball were not a costume. They were the fur-tuft circles of the ball drawing itself (`drawL2Ball` in `60-frame-draw.js`), stroked as full circles so the lines crossed his eyes. The eyes (two dark dots with white shine) are part of that same drawing and must stay. Cover the tuft lines with the ball's fur and draw the eyes last. Do not invent a new ball. While he is a ball, nothing worn (glasses, hat, horns, beard, mask, jacket, a whole costume) is drawn; `src/modules/ball-wear.js` is the one rule, and a picture of him standing passes `picture: true`.
+
 ## PROPOSED rule (mini test, pending Brian's try): reach from any side, tap to walk then act (fix 33, Brian 2026-11-28)
 "You kind of have to be watching the action button." In the Day 2 lunch sneak only (until Brian says yes): an action is in reach within about one body width of its thing's box on any side; in reach the thing's yellow line brightens and pulses (no words by it); a tap on a thing out of reach walks there and stops in reach, a tap in reach acts. In danger scenes (cones) a tap walk is straight at the tapped point and slides along furniture (no route, no bounce, no stop on "?"); in safe rooms it goes round furniture. Use `src/modules/act-spot.js` (actSpot, reachTap, reachWalkTick, drawReachPulse); never a new hand-typed floor circle for a thing's action. Review check: for each outlined action, stand at each side within one body width and see the button and the pulse. Full entry: docs/DECISIONS.md.
 
@@ -88,7 +96,7 @@ Run EVERY scene through ALL of these, both at script time and on screenshots aft
     - Ambient chatter is small auto-fading bubbles over the speaker.
     - Overheard lines get an ear icon.
     - No bottom-left dialogue box. The objective chip is hidden while a bubble is up.
-14. **Nothing auto-advances.** Every cutscene card, panel, frame and line waits for a tap/click (the NEXT button shows it; no "tap ▸" note, Brian 18a), including the "Years ago" and "Now" cards. One exception, Brian 2026-11-24, "30a": "a cutaway with no words and nothing to tap plays by itself (about 2 to 4 seconds, ending on a clear last frame), then the game goes on; one with a line, or something to tap, still waits for NEXT." A tap does not skip it, and the big button is dimmed (no NEXT) while it plays (`src/modules/cutaway.js`, `AUTO`; `tests/morning-order.mjs`, `tests/home-alone.mjs`).
+14. **Nothing auto-advances.** Every cutscene card, panel, frame and line waits for a tap/click (the NEXT button shows it; no "tap ▸" note, Brian 18a), including the "Years ago" and "Now" cards. One exception, Brian 2026-11-24, "30a": "a cutaway with no words and nothing to tap plays by itself (about 2 to 4 seconds, ending on a clear last frame), then the game goes on; one with a line, or something to tap, still waits for NEXT." A tap does not skip it, and the big button is dimmed (no NEXT) while it plays (`src/modules/cutaway.js`, `AUTO`; `tests/morning-order.mjs`, `tests/home-alone.mjs`). A second exception, Brian 2026-11-29 (asked "During morning sing along, maybe we have a skip button come up 3 seconds in? Should this be the case for all other long cutaways?", answered "B", replacing K15): the morning sing-along, where the player only waits, shows a white page-text SKIP button 3 seconds in, the first viewing too, and a tap goes to where playing it out ends (`src/modules/skip.js`; `tests/skip.mjs`). Nothing else has SKIP: Brian 2026-11-29, "when it says skip, you would think you're just skipping the clip of him doing his beard. So maybe we don't put it up when he's rinsing his beard and we just put it up after." Short auto cutaways (2 to 4 s) and pictures that wait for NEXT have none either. More exceptions, Brian 2026-11-29 (the song earlier: "What if we started the song before ganitor washes his beard on first scene so that intro takes less long?", "A"; the beard: "And then the beard scene wouldn't likely want a next because of timing issues, it would just immediately transition?", "A"; the lines: "I think there might be other places TO consider auto advancing if we want", "Move on: A"): the beard scene flows (the glowing beard squirts by itself after about 3 s if nobody taps it, and Mops's "Hey, stop that!" stays about 2 s, then the scene goes on with no NEXT); and a few lines move on by themselves after about 2 s with no NEXT: the morning's sung lines, the band's count-in "Stormtop-vania 1-2-3-4-5!", the scanner's "FUR. STOP." and "HAIR. PROCEED." (`src/modules/auto-line.js`; Lou's "It's a HAT." and "lou-hair" still wait for NEXT).
 15. **Simple visual style.** Gameplay looks like the cutscenes: bold flat shapes, a limited palette, no clutter, only what matters, and interactive objects clearly highlighted (pulse/glow).
 16. **Drawn, not described.** Never put a visual in caption text when it can be drawn (crayon drawings, hair on a note, coffee stains, torn edges, paw prints). No "(narration in parentheses)" lines.
 17. **Exact-text rule for briefs:** report scripts to Brian verbatim (speaker + exact text, every card), as clear and warm as the chat version.

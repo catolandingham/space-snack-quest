@@ -32,7 +32,7 @@ const STATES = [
 ];
 const KITCHEN = STATES.find((st) => st[0].startsWith("Chapter 2 kitchen as Mops"))[1];
 const LOT = STATES.find((st) => st[0].startsWith("Chapter 2 g6 on the lot"))[1];
-const HUD_IDS = ["ss-chapter", "ss-reset", "ss-sound", "ss-stars", "ss-chip", "ss-count", "ss-tank", "ss-pop", "ss-face-squatch", "ss-face-mops"];
+const HUD_IDS = ["ss-chapter", "ss-reset", "ss-sound", "ss-stars", "ss-chip", "ss-count", "ss-tank", "ss-pop", "ss-face-squatch", "ss-face-mops", "ss-skip"];
 
 async function measure(page) {
   return page.evaluate((ids) => {
@@ -77,7 +77,7 @@ for (const [vname, viewport] of [
     // On a phone the HUD sits in the bar directly above the picture and covers none of it; wider, it sits on the picture.
     const home = m.bar || m.pic;
     const off = m.boxes.filter((b) => b.x0 < home.x0 - 0.5 || b.x1 > home.x1 + 0.5 || b.y0 < home.y0 - 0.5 || b.y1 > home.y1 + 0.5 || (m.bar && b.y1 > m.pic.y0 + 0.5));
-    g.check(`${vname}, ${label}: every HUD box sits ${m.bar ? "in the bar above the picture, covering none of it" : "on the picture"}`, off.length === 0 && (vname !== "375x812" || !!m.bar), off);
+    g.check(`${vname}, ${label}: every HUD box sits ${m.bar ? "in the bar above the picture, covering none of it" : "on the picture"}`, off.length === 0 && (vname !== "375x812" || !!m.bar), { off, bar: m.bar, pic: m.pic });
     if (vname === "375x812" && label.startsWith("Chapter 2 kitchen")) {
       // The order window (game pixels 500..800 by 44..254) and Gloop's face in it are under no HUD element.
       const cover = await page.evaluate(() => {
@@ -141,6 +141,53 @@ for (const [vname, viewport] of [
   await ctx.close();
 }
 
+// SKIP (Brian, 2026-11-29, skip.js): in the Chapter 1 morning, the sing-along's button sits with the goal chip showing, and over
+// the singing cutaway: at both sizes it is a 44 px white page-text target in the top-right zone, overlapping
+// no other HUD box (the faces, ↺, the sound button, the chip), on the picture (desktop) or in the bar above it (phone).
+for (const [vname, viewport] of [
+  ["375x812", { width: 375, height: 812, isMobile: true, hasTouch: true }],
+  ["desktop 1100x800", { width: 1100, height: 800 }],
+]) {
+  const { ctx, page, errors } = await g.open("?ch=1", viewport);
+  const st = () => page.evaluate(() => { const n = window.__ss.op, c = n.cur; return { k: c ? c.k : "", auto: (c && c.auto) || 0, id: c && c.id || "", text: c && c.b ? c.b.text : "", ctrl: !!n.ctrl, shown: window.SSQ.skip.state().shown, run: window.SSQ.skip.state().id, spots: (window.__ss.spotsNow() || []).filter((x) => x && x.when !== false).map((x) => x.id) }; });
+  const tick = (sec) => page.evaluate((sec) => { for (let t = 0; t < sec - 1e-9; t += 0.05) window.__ss.tick(0.05); }, sec);
+  const tap = () => page.evaluate(() => ((window.__ss.op.bt = 1), window.__ss.opTap()));
+  await page.click("canvas");
+  await page.waitForFunction(() => window.__ss.game.state === "op", { timeout: 15000 });
+  const to = async (fn, most = 400) => { let s = await st(); for (let i = 0; i < most && !fn(s); i++) { s.auto || !["card", "bub", "wait", "cutaway"].includes(s.k) ? await tick(0.2) : await tap(); await tick(0.1); s = await st(); } return s; };
+  let m, sk;
+  const home = () => m.bar || m.pic;
+  const inside = (b) => b.x0 >= home().x0 - 0.5 && b.x1 <= home().x1 + 0.5 && b.y0 >= home().y0 - 0.5 && b.y1 <= home().y1 + 0.5 && (!m.bar || b.y1 <= m.pic.y0 + 0.5);
+  // the song step: the chip, the sound button, ↺, the chapter pill and SKIP · song all show
+  await to((s) => s.text === "Floating in space! It's our favorite song!");
+  await tap();
+  let s = await st();
+  for (let i = 0; i < 1200 && !(s.ctrl && s.spots.includes("sing") && s.shown); i++) { await tick(0.1); s = await st(); }
+  await sleep(250);
+  m = await measure(page);
+  sk = m.boxes.find((b) => b.id === "ss-skip");
+  const chip = m.boxes.find((b) => b.id === "ss-chip");
+  const pairs = sk ? m.boxes.filter((b) => b !== sk && overlap(b, sk)).map((b) => b.id) : ["no skip"];
+  g.check(`${vname}, the sing-along: SKIP · song shows beside the chip, ↺, the sound button and the chapter pill, overlapping none`, !!sk && sk.text === "SKIP · song" && !!chip && pairs.length === 0 && m.boxes.length >= 5, { pairs, boxes: m.boxes.map((b) => [b.id, Math.round(b.x0), Math.round(b.y0), Math.round(b.x1), Math.round(b.y1)]) });
+  g.check(`${vname}, the sing-along: SKIP · song is a 44 px target of 14 px text, white, in the top-right zone, on the picture or in the bar`, !!sk && sk.x1 - sk.x0 >= 44 && sk.y1 - sk.y0 >= 44 && sk.font >= 14 && sk.x0 > (home().x0 + home().x1) / 2 && inside(sk), { sk, home: home() });
+  const noOverlapAll = [];
+  for (let i = 0; i < m.boxes.length; i++) for (let j = i + 1; j < m.boxes.length; j++) if (overlap(m.boxes[i], m.boxes[j])) noOverlapAll.push(m.boxes[i].id + " / " + m.boxes[j].id);
+  g.check(`${vname}, the sing-along: no two HUD boxes overlap`, noOverlapAll.length === 0, noOverlapAll);
+  // over the cutaway of the two singing (the HUD's other boxes hide there): SKIP · song stays, beside the sound button
+  await page.evaluate(() => (window.__ss.spotsNow() || []).find((x) => x && x.id === "sing").f());
+  for (let i = 0; i < 400; i++) { const c = await st(); if (c.k === "cutaway" && c.id === "singalong") break; c.k === "bub" && !c.auto ? await tap() : await tick(0.1); }
+  await sleep(250);
+  m = await measure(page);
+  sk = m.boxes.find((b) => b.id === "ss-skip");
+  g.check(`${vname}, the singing cutaway: SKIP · song shows over the picture, 44 px, in the top-right zone, overlapping nothing; the other HUD boxes are hidden but the sound button`, (await st()).k === "cutaway" && !!sk && sk.text === "SKIP · song" && sk.y1 - sk.y0 >= 44 && sk.x0 > (home().x0 + home().x1) / 2 && inside(sk) && m.boxes.every((b) => b.id === "ss-skip" || b.id === "ss-sound") && !overlap(sk, m.boxes.find((b) => b.id === "ss-sound")), { sk, boxes: m.boxes.map((b) => b.id) });
+  // a card hides it (cards fill the picture, and the button is for pictures and the room)
+  await page.evaluate(() => { const n = window.__ss.op; n.cur = { k: "card", id: "jail", text: "LOCKUP", cause: "A test.", restart: "A test." }; n.bt = 0; window.__ss.tick(0.05); });
+  await sleep(200);
+  g.check(`${vname}: no SKIP button over a card`, !(await measure(page)).boxes.some((b) => b.id === "ss-skip"));
+  g.check(`${vname}: SKIP: no page errors`, errors.length === 0, errors);
+  await ctx.close();
+}
+
 // Brian 19a: the Chapter 1 morning (Squatch only) shows no face at all, on the picture or under a card.
 {
   const { ctx, page, errors } = await g.open("?ch=1", { width: 375, height: 812, isMobile: true, hasTouch: true });
@@ -198,7 +245,7 @@ for (const [vname, viewport] of [
 
   // (e) The stall hint.
   await page.evaluate(setState, LOT);
-  await sleep(3600); // the "★ = points for finds" hint has had its 3.5 seconds
+  await sleep(3600); // (the old "★ = points for finds" note is gone, 2026-11-29; the wait is only a settle)
   const goal = await page.evaluate(() => document.getElementById("ss-chip").textContent);
   await page.evaluate(() => window.__ss.stallFor(61));
   await sleep(250);
@@ -244,6 +291,26 @@ for (const [vname, viewport] of [
   g.check("every method line is a row in the lines file, word for word", missing.length === 0, missing);
   g.check("every method line starts with Squatch: or Mops:", all.every((t) => /^(Squatch|Mops): /.test(t)), all);
   g.check("faces, ↺ and stall: no page errors", errors.length === 0, errors);
+  await ctx.close();
+}
+// Menu and result screens hide the joystick and the big ACTION/NEXT button (Brian 2026-11-29): the title, the Continue
+// screen, the end-of-chapter scoreboard. Playing screens keep them (the 2026-11-23 rule).
+{
+  const { ctx, page, errors } = await g.open("", { width: 375, height: 812, isMobile: true, hasTouch: true });
+  const padsShown = () => page.evaluate(() => [...document.querySelectorAll("[data-pad]")].filter((x) => getComputedStyle(x).display !== "none" && x.getBoundingClientRect().width > 0).length);
+  await sleep(500);
+  g.check("menu screens: the title has no joystick and no big button", (await padsShown()) === 0 && /title/.test(await page.evaluate(() => document.body.getAttribute("data-menu-screen") || "")));
+  await page.evaluate(() => { window.__ss.drawFrame(); });
+  const o = await g.open("?ch=1", { width: 375, height: 812, isMobile: true, hasTouch: true });
+  await o.page.evaluate(() => window.__ss.lockedReady);
+  await sleep(400);
+  const play = await o.page.evaluate(() => ({ pads: [...document.querySelectorAll("[data-pad]")].filter((x) => getComputedStyle(x).display !== "none" && x.getBoundingClientRect().width > 0).length, attr: document.body.getAttribute("data-menu-screen") || "" }));
+  g.check("while playing, the joystick and the big button show (no menu screen up)", play.pads === 2 && play.attr === "", play);
+  await o.page.evaluate(() => { const n = window.__ss.op; n.scene = "Q9"; n.room = "office"; n.ctrl = false; n.q = []; n.cur = { k: "panel", id: "tally" }; window.__ss.drawFrame(); window.SSQ.syncEggTally("op"); });
+  const board = await o.page.evaluate(() => ({ pads: [...document.querySelectorAll("[data-pad]")].filter((x) => getComputedStyle(x).display !== "none" && x.getBoundingClientRect().width > 0).length, attr: document.body.getAttribute("data-menu-screen") || "" }));
+  g.check("the scoreboard hides the joystick and the big button", board.pads === 0 && /scoreboard/.test(board.attr), board);
+  await o.ctx.close();
+  g.check("menu screens: no page errors", errors.length === 0 && o.errors.length === 0, [errors, o.errors]);
   await ctx.close();
 }
 await g.finish("hud-layout");

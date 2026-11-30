@@ -43,8 +43,9 @@ export const DANCE_SPEEDS = Object.freeze([
 ]);
 // THE CAP (placeholder too): in each of the three songs each speed pays for one routine (eight spots and its
 // bonus), however often he dances it; a new song pays again. So one song's dancing pays at most
-// 8 x (5 + 6 + 7 + 8) + (25 + 30 + 35 + 40) = 338 stars, the whole party at most 1014, and dancing on at the top
-// speed never farms more.
+// 8 x (5 + 6 + 7 + 8) + (25 + 30 + 35 + 40) = 338 stars, and dancing on at the top speed never farms more.
+// Brian, 2026-11-29 4:33 PM: the whole party's dancing pays at most 250 stars (DANCE_CAP, pay.paid below).
+export const DANCE_CAP = 250;
 /**
  * The speed words (Brian 2026-11-26, #45): one for each speed (party-lines.js speed-0 to speed-3). The word pops up
  * as a routine starts, and the green button after a routine shows the next speed's word (the fastest keeps its own).
@@ -292,9 +293,12 @@ export function dancePays(pay, song, what, level = 0) {
   const lv = Math.max(0, Math.min(DANCE_SPEEDS.length - 1, level || 0)),
     bySong = pay[song] || (pay[song] = {}),
     rec = bySong[lv] || (bySong[lv] = { spots: 0, bonus: false });
-  if (what === "hit" && rec.spots < ROUTINE_LENGTH) return ((rec.spots += 1), speedOf(lv).spot);
-  if (what === "perfect" && !rec.bonus) return ((rec.bonus = true), speedOf(lv).bonus);
-  return 0;
+  let got = 0;
+  if (what === "hit" && rec.spots < ROUTINE_LENGTH) ((rec.spots += 1), (got = speedOf(lv).spot));
+  else if (what === "perfect" && !rec.bonus) ((rec.bonus = true), (got = speedOf(lv).bonus));
+  got = Math.min(got, Math.max(0, DANCE_CAP - (pay.paid || 0)));
+  pay.paid = (pay.paid || 0) + got;
+  return got;
 }
 
 /** The dance's way out (the review of PR #87): a close button in the top-right corner, a 44-pixel target or more. */

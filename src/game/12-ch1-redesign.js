@@ -111,11 +111,11 @@
       if (n.room === "closet") return wl;
       return sqDrawScale() * 1.15;
     }
-    // Back-wall door of office-room-empty-v2. The hallway's front door, seen from inside.
+    // Back-wall door of office-room-empty-v3 (as v2). The hallway's front door, seen from inside.
     // Feet stand just through that door, on the floor below the picture's floor line (source y 330).
     const CH1_OFFICE_DOOR = { x: 480, y: 286 };
     const LOCKED_ROOMS = {
-      hall: "docs/locked-rooms/hall-room-empty-v2.png",
+      hall: "docs/locked-rooms/hall-room-empty-v3.png",
       hallway: "docs/locked-rooms/hallway-room-empty-v7.png",
       "delivery-day": "docs/locked-rooms/delivery-room-empty-day-v3.png",
       "delivery-night": "docs/locked-rooms/delivery-room-empty-night-v3.png",
@@ -123,7 +123,7 @@
       "delivery-pickup": "docs/locked-rooms/delivery-room-empty-pickup-v4.png",
       "home-closed": "docs/locked-rooms/home-room-empty-closed-v6.png",
       "home-open": "docs/locked-rooms/home-room-empty-open-v6.png",
-      office: "docs/locked-rooms/office-room-empty-v2.png",
+      office: "docs/locked-rooms/office-room-empty-v3.png",
     };
     let lockedImg = {},
       lockedWait = [];
