@@ -1,9 +1,9 @@
 /**
- * The night jogger (fix 50, late-night obstacles). He circles the hallway in one steady oval. His cone points the way he
+ * The night jogger (fix 50, late-night obstacles). He circles the hallway in one steady oval on the walk out. His cone points the way he
  * runs, so the walk behind him is open: follow him through. No words.
  * The runner is the camera feeds' jogger (origin/art/camera-feeds, src/modules/camera-feeds.js drawFeedJog): the
  * game's teal guest, with the same hop and the lines behind him, and the same stand-in until that picture has loaded.
- * Where: night one's two walks through the hallway, out to the bay (evening.js step "nightway") and home (step "backway").
+ * Where: night one's walk through the hallway, out to the bay (evening.js step "nightway"); the way home has the tiny vacuum instead.
  */
 import { createGuestArt } from "./guests.js";
 import { LOCKED_LOOK, lookFill, lookRound } from "./locked-look.js";
@@ -12,11 +12,11 @@ const joggerGuest = createGuestArt();
 
 /**
  * The numbers (one table). Brian 2026-11-29: "maybe he could run circles in the hall instead, so we'd have to follow
- * behind him" and "he just circles the hall and never leaves during both passes". He runs one oval, the same every lap:
+ * behind him" and "he just circles the hall and never leaves". He runs one oval, the same every lap:
  * along the back of the floor to the right, round the right end, along the front to the left, round the left end.
  * He is always on screen and always on the floor. His cone points the way he runs (it swings round at each end) and is
  * the shared cone (coneSize); his catch time is the shared one. The way past is to fall in behind him and follow him
- * through; his back is safe, his front is not. His pace is 80% of Squatch's walk (190 px a second).
+ * through; his back is safe, his front is not. His pace is 90% of Squatch's walk (190 px a second).
  */
 export const NIGHT_JOGGER = Object.freeze({
   id: "night-jogger",
@@ -24,7 +24,7 @@ export const NIGHT_JOGGER = Object.freeze({
   yFront: 540, // the front lane
   xl: 210, // the left end of the straights (the left turn's far edge is 100 px further left)
   xr: 750, // the right end of the straights
-  speed: 152, // px a second: 80% of the walk (190)
+  speed: 171, // px a second: 90% of the walk (190)
 });
 
 const J = NIGHT_JOGGER,
@@ -53,10 +53,9 @@ export function nightJoggerAt(s) {
   return { x: J.xl + RAD * Math.cos(th), y: cy + RAD * Math.sin(th), h: th + Math.PI / 2 };
 }
 
-/** A fresh jogger. On the walk out (step nightway) he is on the back lane ahead of Squatch, running right; on the walk home (backway) he is on the front lane near the bay end, running left. */
-export function newNightJogger(step) {
-  const s = step === "backway" ? W + ARC + (J.xr - 700) : 120;
-  return nightJoggerPlace({ s });
+/** A fresh jogger, on the back lane ahead of Squatch (who comes in at the hall door), running right. */
+export function newNightJogger() {
+  return nightJoggerPlace({ s: 120 });
 }
 
 function nightJoggerPlace(j) {

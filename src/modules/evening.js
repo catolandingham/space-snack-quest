@@ -33,7 +33,7 @@
  *            GO BACK · to the form). MARK: his paw print, the yellow tears off.
  * * post     POST · mailbox: loud; "Shhh!"; the night robot hears: the alarm; HIDE · crate by the big wall vent; the vent
  *            takes the pink sheet; "They lost you."; "...The yellow one got mailed." "It's done."
- * * back, backway, backhall, tobed   home past the night robot (the hallway: the tiny vacuum, night-vacuum.js, wanders,
+ * * back, backway, backhall, tobed   home past the night robot (the hallway: the tiny vacuum, night-vacuum.js, patrols one slanted line,
  *            and beeps and spins before the alarm; the hall: the midnight snacker, snacker.js); SLEEP · bed; then beat 43.
  * Its progress lives in the game-state field ch1Evening, and ch1Step is "ev-<step>" at each step the player
  * controls, so the step restart (↺) brings back the step he is on; ↺ in a step he does not control goes back to the
@@ -1500,7 +1500,7 @@ export function createEvening(bridge) {
     // the late-night obstacles (fix 50): one per night walk, each cone catches under this same rule, and each is marked
     // nearOnly so it is drawn only as Squatch comes near (party-watch.js coneShow), not with the room's always-on cones
     if (!a && room() === "hall" && s.step === "nighthall") out.push(...nightDancerCones(s.dancers, coneFrom, size));
-    if (!a && room() === "passage" && (s.step === "nightway" || s.step === "backway")) {
+    if (!a && room() === "passage" && s.step === "nightway") {
       const c = nightJoggerCone(s.jogger, coneFrom, size);
       c && out.push(c);
     }
@@ -1628,7 +1628,7 @@ export function createEvening(bridge) {
     r === "hall" && s.step === SNACKER.step && ((s.snacker = s.snacker || newSnacker()), s.alarm || snackerTick(s.snacker, dt, () => sound.effect("hide")));
     // one late-night obstacle on each of these walks (fix 50); each stands still once someone has seen Squatch
     r === "hall" && s.step === "nighthall" && ((s.dancers = s.dancers || newNightDancers()), s.alarm || nightDancersTick(s.dancers, dt));
-    r === "passage" && (s.step === "nightway" || s.step === "backway") && ((s.jogger = s.jogger || newNightJogger(s.step)), s.alarm || nightJoggerTick(s.jogger, dt));
+    r === "passage" && s.step === "nightway" && ((s.jogger = s.jogger || newNightJogger(s.step)), s.alarm || nightJoggerTick(s.jogger, dt));
     if (r === "passage" && s.step === "backway") {
       s.vacuum = s.vacuum || newNightVacuum();
       if (!s.alarm) {
@@ -2928,7 +2928,7 @@ export function createEvening(bridge) {
           near = coneList(s).filter((c) => c.nearOnly),
           nearCones = near.length ? drawCones(ctx, near, sq, hiddenNow(s) || !free(), false, (c) => e.noteCone(c)) : [];
         drew.cones = [...((drew && drew.cones) || []), ...nearCones];
-        if ((s.step === "nightway" || s.step === "backway") && s.jogger) {
+        if (s.step === "nightway" && s.jogger) {
           drawNightJogger(ctx, s.jogger, adult, t);
           drew.jogger = { x: Math.round(s.jogger.x), y: Math.round(s.jogger.y), f: s.jogger.f };
           const q = questions(s).find((m) => m.id.replace(/^warn:/, "") === NIGHT_JOGGER.id);

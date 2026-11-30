@@ -11,27 +11,42 @@ import { SEEN_TOO_LONG_SECONDS } from "./party-watch.js";
 
 /**
  * The numbers (one table). One steady pattern (Brian 2026-11-29: "a steady, readable rhythm a kid can time, never
- * random"): it drives along one line from `xa` to `xb`, beeps and spins at each end for `bump` seconds, and drives
- * back. The same points, the same beat, every lap. Its cone and its time to the alarm are the shared ones (coneSize,
- * SEEN_TOO_LONG_SECONDS), never numbers of its own.
+ * random"; "you just walk against wall"): it drives one slanted line across the hallway's depth, from the front of the
+ * floor (`a`) to the back (`b`), beeps and spins `bump` seconds at each end, and drives back. The same points, the same
+ * beat, every lap. The slant carries its cone over the back wall, the middle and the front in turn, so no line along
+ * the hallway is safe at every moment: a kid waits for the cone to pass the line he is walking. Its cone and its time to
+ * the alarm are the shared ones (coneSize, SEEN_TOO_LONG_SECONDS), never numbers of its own.
  */
 export const NIGHT_VACUUM = Object.freeze({
   id: "night-vacuum",
-  xa: 300,
-  xb: 660,
-  y: 400, // its line, mid-floor, inside the jogger's oval: the lanes along the wall are the jogger's, the middle is its own
+  a: Object.freeze({ x: 330, y: 540 }),
+  b: Object.freeze({ x: 630, y: 340 }),
   speed: 60,
   bump: 0.8, // the beep and spin at each end of its line
   w: 74,
   h: 28,
 });
 
+const VLEN = Math.hypot(NIGHT_VACUUM.b.x - NIGHT_VACUUM.a.x, NIGHT_VACUUM.b.y - NIGHT_VACUUM.a.y);
 /** The length of one lap, seconds: two drives and two turns. */
-export const NIGHT_VACUUM_LAP = (2 * (NIGHT_VACUUM.xb - NIGHT_VACUUM.xa)) / NIGHT_VACUUM.speed + 2 * NIGHT_VACUUM.bump;
+export const NIGHT_VACUUM_LAP = (2 * VLEN) / NIGHT_VACUUM.speed + 2 * NIGHT_VACUUM.bump;
 
-/** A fresh vacuum (kept on the evening's own state, so ↺ and the chapter reset clear it): mid-line, driving away from the bay. */
+function vacuumPlace(v) {
+  const V = NIGHT_VACUUM,
+    u = Math.max(0, Math.min(1, v.u)),
+    dx = V.b.x - V.a.x,
+    dy = V.b.y - V.a.y,
+    ang = Math.atan2(v.dir > 0 ? dy : -dy, v.dir > 0 ? dx : -dx);
+  v.x = V.a.x + dx * u;
+  v.y = V.a.y + dy * u;
+  v.a = ang;
+  v.face = Math.cos(ang) >= 0 ? 1 : -1;
+  return v;
+}
+
+/** A fresh vacuum (kept on the evening's own state, so ↺ and the chapter reset clear it): mid-line, driving toward the back. */
 export function newNightVacuum() {
-  return { x: 480, y: NIGHT_VACUUM.y, a: Math.PI, n: 0, face: -1, spin: 0, bump: 0, beeped: 0, ready: false, holdA: 0 };
+  return vacuumPlace({ u: 0.5, dir: 1, n: 0, spin: 0, bump: 0, beeped: 0, ready: false, holdA: 0 });
 }
 
 /**
@@ -59,19 +74,21 @@ export function nightVacuumTick(v, dt, seen) {
     v.bump += dt;
     if (v.bump >= V.bump) {
       v.bump = 0;
-      v.face = -v.face;
-      v.a = v.face > 0 ? 0 : Math.PI;
+      v.dir = -v.dir;
       v.n += 1;
+      vacuumPlace(v);
     }
     return false;
   }
-  const nx = v.x + v.face * V.speed * dt;
-  if (nx <= V.xa || nx >= V.xb) {
-    v.x = nx <= V.xa ? V.xa : V.xb;
+  const nu = v.u + (v.dir * V.speed * dt) / VLEN;
+  if (nu <= 0 || nu >= 1) {
+    v.u = nu <= 0 ? 0 : 1;
+    vacuumPlace(v);
     v.bump = 0.0001;
     return true;
   }
-  v.x = nx;
+  v.u = nu;
+  vacuumPlace(v);
   return false;
 }
 
