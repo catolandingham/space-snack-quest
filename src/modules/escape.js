@@ -93,6 +93,7 @@ import { partyLine } from "./party-lines.js";
 import { adultPxFor } from "./room-sizes.js";
 import { PIZZA, newPizza, pizzaTick, pizzaCone, pizzaAt, pizzaPeek, drawPizzaBot, drawPizzaBoxes } from "./pizza-bot.js";
 import { KNEE_BALL, newOfficeWatch, officeAt, officeCone, officeConeOnBody, officeEye, officeWatchTick, drawOfficeCone, drawOfficeGuard, drawOfficeMark } from "./office-robot.js";
+import { paintOfficeDuck } from "./egg-robot-duck.js";
 import { sqPawAt } from "./lunch-sneak-art.js";
 import { MORNING_THINGS } from "./home-morning-art.js";
 import { drawNamedGlow } from "./named-glow.js";
@@ -1867,11 +1868,11 @@ export function createEscape(bridge) {
         list.push({
           y: bot.y,
           d: () => {
+            e.drawRobot(ctx, bot.x, bot.y, false, kRob);
             if (cone) {
               drawOfficeCone(ctx, cone, inside);
               e.noteCone({ id: cone.id, ox: cone.ox, oy: cone.oy, a: cone.a, half: cone.half, len: cone.len });
             }
-            e.drawRobot(ctx, bot.x, bot.y, false, kRob);
             l.office && drawOfficeMark(ctx, bot.x, bot.y - adultPxFor("office") * 1.05, l.office.mark, l.office.seenT, t);
             const eye = officeEye(bot, kRob);
             drew.officeRobot = { x: Math.round(bot.x), y: Math.round(bot.y), cone: !!cone, inside, eye: { x: Math.round(eye.x), y: Math.round(eye.y) }, a: cone ? +cone.a.toFixed(3) : null, len: cone ? cone.len : 0, half: cone ? cone.half : 0 };
@@ -1891,6 +1892,7 @@ export function createEscape(bridge) {
         drew.ball = { x: Math.round(s.x), y: Math.round(s.y), knee: !!l.inKnee, k: +ballK.toFixed(3) };
         e.ball.drawOn(ctx, s.x, s.y - 16 * ballK, ballK);
       }
+      drew.robotDuck = paintOfficeDuck(ctx, e, bridge) || null;
       l.gulpAt >= 0 && t - l.gulpAt < ES_PACE.gulp && (drew.sweat = drawGulpSweat(ctx, headBox("sq"), t - l.gulpAt));
       if (e.get("ctrl") && !e.current() && !l.cu) {
         const sp = spots().filter((q) => q.thing && !q.extra)[0];

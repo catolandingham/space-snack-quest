@@ -6,9 +6,10 @@
  * starts the one capture rule: security walks in from the door, there is time to hide, then the LOCKUP card or
  * "They lost you." A ball in the knee-hole is hidden, so the cone does not see him.
  * Brian 2026-11-29: yes to the cone from the red eye, the usual length, the cabinet stopping it, and the usual alarm.
+ * Later that day (4:29 PM): the office beam is see-through. It is still this same wedge. Other watchers keep their own cone.
  */
 import { ROBOT_SIZE } from "./loading-bay-place.js";
-import { SIGHT, GUARD, bodyPoints, drawWatchCone, drawWatchMark } from "./bay-watch.js";
+import { SIGHT, GUARD, bodyPoints, drawWatchMark } from "./bay-watch.js";
 import { distToCone } from "./party-watch.js";
 import { ROOM_FRAME } from "./room-frame.js";
 import { adultPxFor } from "./room-sizes.js";
@@ -20,6 +21,18 @@ import { drawPerson, LOOKS } from "./party-art.js";
 export const RED_EYE = 1.1;
 /** How much bigger the ball is drawn in the knee-hole, so it reads on a phone. */
 export const KNEE_BALL = 1.4;
+
+/**
+ * Where the knee-hole ball is drawn, for feet `sq` at Squatch's office scale `sqK`.
+ * The box is the ball itself (no extra finger margin). `head` is the top of the ball, where a thought points.
+ */
+export function kneeBallBox(sq, sqK) {
+  const k = (sqK / 1.65) * KNEE_BALL,
+    x = sq.x,
+    y = sq.y - 16 * k,
+    r = 22 * k;
+  return { k, x, y, r, box: { x0: x - r, y0: y - r, x1: x + r, y1: y + r }, head: { x, y: y - r } };
+}
 /** Where the cone points: the open floor in front of the desk, where Squatch is standing. */
 export const OFFICE_AIM = Object.freeze({ x: 660, y: 560 });
 /**
@@ -95,11 +108,43 @@ export function clipOfficeCone(ctx) {
   ctx.clip("evenodd");
 }
 
-/** The cone, yellow while it is on him (the same test as sight). */
+/**
+ * How the office beam is painted (Brian 2026-11-29, 4:29 PM). A light see-through yellow, stronger once it is on him,
+ * never solid, so the floor and the desk show through. The red light is the robot's own light, painted again on the
+ * point so the beam starts exactly there.
+ */
+const OFFICE_LIGHT = "#e5533d";
+const OFFICE_INK = "#1e2430";
+export const OFFICE_BEAM = Object.freeze({
+  fill: "rgba(255,230,120,0.16)",
+  edge: "rgba(150,120,40,0.38)",
+  found: "rgba(255,214,60,0.30)",
+  foundEdge: "rgba(150,100,20,0.50)",
+});
+
+/** The same wedge as his sight, from the red light, see-through. `inside` is the stronger look, still see-through. */
 export function drawOfficeCone(ctx, cone, inside) {
   ctx.save();
   clipOfficeCone(ctx);
-  drawWatchCone(ctx, cone, !!inside);
+  ctx.beginPath();
+  ctx.moveTo(cone.ox, cone.oy);
+  ctx.arc(cone.ox, cone.oy, cone.len, cone.a - cone.half, cone.a + cone.half);
+  ctx.closePath();
+  ctx.fillStyle = inside ? OFFICE_BEAM.found : OFFICE_BEAM.fill;
+  ctx.fill();
+  ctx.setLineDash([8, 7]);
+  ctx.lineWidth = inside ? 2 : 1.5;
+  ctx.strokeStyle = inside ? OFFICE_BEAM.foundEdge : OFFICE_BEAM.edge;
+  ctx.stroke();
+  const k = officeRobotK();
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.arc(cone.ox, cone.oy, 3.4 * k, 0, Math.PI * 2);
+  ctx.fillStyle = OFFICE_LIGHT;
+  ctx.fill();
+  ctx.lineWidth = 1.6 * k;
+  ctx.strokeStyle = OFFICE_INK;
+  ctx.stroke();
   ctx.restore();
 }
 
