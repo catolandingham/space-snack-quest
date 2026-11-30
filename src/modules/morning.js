@@ -26,7 +26,7 @@ import { autoLine } from "./auto-line.js";
 import { cutawaySteps, drawCutaway, soundsBetween, beardTarget, closeUpSpeaker, SQUIRT, PAW } from "./cutaway.js";
 import { beardSqueezedByPlayer } from "./beard-egg.js";
 import { newButt, buttStart, tickButt } from "./bucket-butt.js";
-import { setHomeBucketWiggle, setHomeBucketAway } from "./mop-bucket.js";
+import { setHomeBucketCarry, setHomeBucketAway } from "./mop-bucket.js";
 import { createHomeAlone, HOME_THINGS } from "./home-alone.js";
 import { MORNING_SOUND } from "./morning-sound.js";
 import { createMopLoop, drawWet } from "./mop-loop.js";
@@ -254,7 +254,7 @@ export function createMorning(bridge) {
   }
   // The bucket is out of the room, Mops goes out after it.
   function buttDone() {
-    setHomeBucketWiggle(0, 0);
+    setHomeBucketCarry(0);
     setHomeBucketAway(true);
     E().moWalking(true);
     step("leave");
@@ -375,7 +375,7 @@ export function createMorning(bridge) {
     /** A new Chapter 1. With { restart: true } (the ↺ hold before the song): the morning again, without the cards. */
     start(opts) {
       setHomeBucketAway(false);
-      setHomeBucketWiggle(0, 0);
+      setHomeBucketCarry(0);
       const e = E(),
         cards = !(opts && opts.restart);
       e.resetChapter();
@@ -436,7 +436,7 @@ export function createMorning(bridge) {
       const m = live(),
         e = E();
       // Left the morning some other way (another chapter, a debug jump): the recording fades out.
-      if (!m) return void (bridge.homeMusic.stop("morning"), sound.snore(false), setHomeBucketAway(false), setHomeBucketWiggle(0, 0)); // (he is back: the bucket is where it was)
+      if (!m) return void (bridge.homeMusic.stop("morning"), sound.snore(false), setHomeBucketAway(false), setHomeBucketCarry(0)); // (he is back: the bucket is where it was)
       m.t = (m.t || 0) + (dt || 0);
       {
         const cu = e.current();
@@ -557,7 +557,7 @@ export function createMorning(bridge) {
           else ((mp.x = b.mopsX), (mp.y = to.y));
           tickButt(b, dt || 0, arrived);
           e.moWalking(!!b.walking);
-          setHomeBucketWiggle(b.dx, 0);
+          setHomeBucketCarry(b.dx);
           b.done && buttDone();
           break;
         }
