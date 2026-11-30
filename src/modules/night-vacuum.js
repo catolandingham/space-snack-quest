@@ -19,8 +19,8 @@ import { SEEN_TOO_LONG_SECONDS } from "./party-watch.js";
  */
 export const NIGHT_VACUUM = Object.freeze({
   id: "night-vacuum",
-  a: Object.freeze({ x: 330, y: 540 }),
-  b: Object.freeze({ x: 630, y: 340 }),
+  a: Object.freeze({ x: 300, y: 540 }),
+  b: Object.freeze({ x: 570, y: 340 }), // its cone never reaches the bay door's side where Squatch comes in (x 850)
   speed: 60,
   bump: 0.8, // the beep and spin at each end of its line
   w: 74,
