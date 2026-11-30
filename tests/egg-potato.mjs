@@ -9,7 +9,8 @@
  *      the counter top. A second tap on the bar plays nothing.
  *   2. As soon as she has put it on the bar the zoom on the potato plays by itself (Brian 2026-11-29). In it he thinks
  *      "Hello, me!" exactly, in the game's thought cloud over him (thought-bubble.js), never a speech bubble and with no
- *      name tag. It waits for NEXT, then she walks home. Only stealing every snack gets you there.
+ *      name tag. It waits for NEXT. Then Squatch takes the potato (bar, then his paw, then tucked away: the "rescued potato"
+ *      secret), and she walks home. Only stealing every snack gets you there.
  *   3. Neither changes anything else in the game state (the clock, the log and his walks aside; a control run says what
  *      the game changes by itself): the bartender is back in her place, the talker as it was.
  *   4. No yellow outline, hint glow or chip: no gold near the bar or the potato, nothing offered, no outline code.
@@ -173,10 +174,17 @@ const before1 = await snapshot(page);
 await page.evaluate((p) => window.__ss.tapAt(p.x, p.y), BAR);
 const s1 = await read(page);
 g.check("1. the tap on the bar starts the egg: control off, playing", s1.playing && !s1.ctrl, s1);
+const snacks0 = await page.evaluate(() => JSON.stringify(window.SSQ.beat("ch1-party").snackRecord()));
+let grabShot = false;
 const trip = [];
 const zoom = [];
 const play1 = await playOut(page, {
   onTick: async () => {
+    if (process.env.SSQ_SHOTS && !grabShot && (await page.evaluate(() => window.SSQ.eggState("potato", "held")))) {
+      await page.evaluate(() => window.__ss.tick(0.3));
+      await page.screenshot({ path: join(process.env.SSQ_SHOTS, "potato-grab.png"), type: "png", clip: { x: 560, y: 380, width: 400, height: 260 } });
+      grabShot = true;
+    }
     const z = await sampleZoom(page);
     if (z.cut) {
       zoom.length === 0 && process.env.SSQ_SHOTS && (await page.screenshot({ path: join(process.env.SSQ_SHOTS, "potato-auto.png"), type: "png" }));
@@ -187,7 +195,7 @@ const play1 = await playOut(page, {
       await page.evaluate(() => {
         const p = window.__ss.op.ch1PartyNow;
         window.__ss.drawFrame();
-        return { at: p.bartenderAt ? { x: p.bartenderAt.x, y: p.bartenderAt.y } : null, carry: window.SSQ.eggState("potato", "carrying"), out: window.SSQ.eggState("potato", "out"), drawn: window.SSQ.eggDrawn("potato") };
+        return { at: p.bartenderAt ? { x: p.bartenderAt.x, y: p.bartenderAt.y } : null, carry: window.SSQ.eggState("potato", "carrying"), out: window.SSQ.eggState("potato", "out"), held: window.SSQ.eggState("potato", "held"), taken: window.SSQ.eggState("potato", "taken"), drawn: window.SSQ.eggDrawn("potato") };
       }),
     );
   },
@@ -208,7 +216,11 @@ g.check(
     top = Math.min(...trip.filter((t) => t.at).map((t) => t.at.y));
   g.check("1. she walks off up her aisle (her own walk) before she has it", top <= FETCH.back.y + 1 && firstCarry > 0 && trip.slice(0, firstCarry).every((t) => !t.carry && !t.out), { top, firstCarry });
   g.check("1. she comes back carrying it (drawn at her hand while she walks), and only then is it on the counter", carried.length > 5 && carried.some((t, i) => i > 0 && t.at && carried[i - 1].at && t.at.y > carried[i - 1].at.y) && carried.every((t) => !t.out) && firstOut > firstCarry && carried[carried.length - 1].drawn > carried[0].drawn, { n: carried.length, firstOut });
-  g.check("1. the potato stays on the counter once she has set it there", trip.slice(firstOut).every((t) => t.out) && end1.drawn > 0 && (await page.evaluate(() => window.SSQ.eggState("potato", "out"))), { firstOut });
+  const firstHeld = trip.findIndex((t) => t.held),
+    lastHeld = trip.map((t) => t.held).lastIndexOf(true),
+    firstTaken = trip.findIndex((t) => t.taken);
+  g.check("1. the potato stays on the bar once she has set it there, through the close-up, and leaves it only after the close-up (Brian 2026-11-29)", firstOut >= 0 && firstHeld > firstOut && trip.slice(firstOut, firstHeld).every((t) => t.out && !t.held && !t.taken) && zoom.length >= 1, { firstOut, firstHeld, zoom: zoom.length });
+  g.check("1. then it is in his paw (drawn while held, off the bar), then tucked away: taken, never drawn again", firstHeld > 0 && trip.slice(firstHeld, lastHeld + 1).every((t) => t.held && !t.out) && firstTaken > lastHeld && trip.slice(firstTaken).every((t) => t.taken && !t.out && !t.held && t.drawn === trip[firstTaken].drawn) && !(await page.evaluate(() => window.SSQ.eggState("potato", "out"))) && (await page.evaluate(() => window.SSQ.eggState("potato", "taken"))), { firstHeld, lastHeld, firstTaken });
 }
 g.check("1. the potato is on the counter end's top (inside the counter's box, not at its edge)", POTATO.x - 12 >= 806 + 20 && POTATO.y >= 548 + 8 && POTATO.y <= 606 - 20, POTATO);
 const btAfter = await page.evaluate(() => {
@@ -266,7 +278,8 @@ g.check("2. Squatch thinks \"Hello, me!\", word for word, and only that", !!shot
   g.check("2. the thought has no name tag, and the trail goes to Squatch", !!th && th.tag === false && th.head && Math.hypot(th.head.x - 250, th.head.y - 280) < 220, th && th.head);
 }
 g.check("2. the close-up came by itself, once, after the exchange and before she walked home, and he stood at the bar", zoom.length >= 1 && new Set(zoom.map((z) => z.cut)).size === 1 && !!shot && Math.hypot(shot.sq[0] - SNACK_SPOT.x, shot.sq[1] - SNACK_SPOT.y) <= NEAR, shot && shot.sq);
-g.check("2. a tap on the potato on the counter does nothing now", await (async () => { await page.evaluate((p) => window.__ss.tapAt(p.x, p.y), POTATO); return !(await read(page)).playing; })());
+g.check("the snack count and the party go on unchanged: the potato changes no snack", (await page.evaluate(() => JSON.stringify(window.SSQ.beat("ch1-party").snackRecord()))) === snacks0, snacks0);
+g.check("2. a tap where the potato was does nothing now", await (async () => { await page.evaluate((p) => window.__ss.tapAt(p.x, p.y), POTATO); return !(await read(page)).playing; })());
 g.check("2. control is back, nothing up", end1.ctrl && !end1.cur && end1.q === 0 && end1.sqPose === "stand", end1);
 g.check("no page errors", errors.length === 0, errors.slice(0, 3));
 await page.close();
@@ -274,7 +287,7 @@ await page.close();
 {
   const o = await setup("party:P6")();
   await clearBar(o.page);
-  const r = await o.page.evaluate(() => (window.__ss.drawFrame(), { out: window.SSQ.eggState("potato", "out"), drawn: window.SSQ.eggDrawn("potato") }));
+  const r = await o.page.evaluate(() => (window.__ss.drawFrame(), { out: window.SSQ.eggState("potato", "out"), held: window.SSQ.eggState("potato", "held"), taken: window.SSQ.eggState("potato", "taken"), drawn: window.SSQ.eggDrawn("potato") }));
   g.check("0. a new party has no potato out", r.out === false, r);
   await o.page.close();
 }

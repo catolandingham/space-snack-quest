@@ -54,6 +54,8 @@ export const FETCH = Object.freeze({ back: Object.freeze({ x: 893, y: 400 }), co
 /** Brian approved the potato (2026-11-29). */
 export const EGG_POTATO_PENDING = false;
 export const EGG_POTATO_ID = "eggpotato";
+/** After the close-up Squatch takes the potato (Brian 2026-11-29: "let\'s have squatch grab it and it\'ll count as \'rescued potato\' in secrets"): seconds it travels from the bar to his paw, and seconds he holds it before it is tucked away. PLACEHOLDERS. */
+export const GRAB = Object.freeze({ reach: 0.55, hold: 0.45 });
 
 /** Tests: the thought the zoom last drew ({ text, kind: "thought-cloud", tag: false, box, trail }), or null. */
 export function eggPotatoThought() {
@@ -71,6 +73,8 @@ export function createEggPotato(bridge) {
   let run = null;
   // the parties (their state objects) whose bartender has brought the potato out
   const outFor = new WeakSet();
+  // the parties whose Squatch has taken it (it is tucked away: no longer drawn, and not offered again)
+  const takenFor = new WeakSet();
   const party = () => bridge.beat("ch1-party");
   const sceneNow = () => {
     const p = party();
@@ -80,6 +84,10 @@ export function createEggPotato(bridge) {
   const isOut = (e) => {
     const p = partyState(e);
     return !!p && typeof p === "object" && outFor.has(p);
+  };
+  const isTaken = (e) => {
+    const p = partyState(e);
+    return !!p && typeof p === "object" && takenFor.has(p);
   };
   // her hanging hand (drawPerson: the arm at 17.5 from her middle, hand 38 up, in a grown-up's hundredths), on the
   // counter's side of her as she faces the room; her bob is drawPerson's own
@@ -102,7 +110,15 @@ export function createEggPotato(bridge) {
       const at = partyState(e).bartenderAt || CAST.bartender,
         hand = handOf(e, at);
       out.push({ y: at.y + 1, d: () => (drawn++, drawPotato(ctx, hand.x, hand.y)) });
-    } else if (isOut(e)) out.push({ y: POTATO.y - 12, d: () => (drawn++, drawPotato(ctx, POTATO.x, POTATO.y)) });
+    } else if (run && !run.ended && run.grab) {
+      // the grab: the potato goes from the bar to his paw (his own drawing is unchanged), and is held there a moment
+      const sq = e.pos("sq"),
+        sk = e.squatchScale(),
+        paw = { x: sq.x + (sq.f || 1) * 12 * sk, y: sq.y - 16 * sk },
+        f = Math.max(0, Math.min(1, (e.time() - run.grab.t0) / GRAB.reach)),
+        at = { x: POTATO.x + (paw.x - POTATO.x) * f, y: POTATO.y + (paw.y - POTATO.y) * f };
+      out.push({ y: sq.y + 1, d: () => (drawn++, drawPotato(ctx, at.x, at.y)) });
+    } else if (isOut(e) && !isTaken(e)) out.push({ y: POTATO.y - 12, d: () => (drawn++, drawPotato(ctx, POTATO.x, POTATO.y)) });
     return out;
   });
   /** True only when he stole every snack (Brian 2026-11-29: "You only get to potato if you stole all the food"; a toppled pile does not count). */
@@ -185,6 +201,16 @@ export function createEggPotato(bridge) {
       // his thought "Hello, me!" over Squatch); NEXT ends it, then play goes on as before. This is the potato secret:
       // art/egg-tally's markEggFound("potato") is to be called here, whichever branch merges second wires it.
       ...cutawaySteps(EGG_POTATO_ID),
+      // then Squatch takes it: from the bar into his paw, held a moment, then tucked away (not drawn after that)
+      eggWalk(e, "sq", POTATO_STAND.x, POTATO_STAND.y, 230),
+      e.run(() => (e.still("sq"), e.face("sq", POTATO.x >= e.pos("sq").x ? 1 : -1), (r.grab = { t0: e.time() }))),
+      eggPause(e, GRAB.reach + GRAB.hold),
+      e.run(() => {
+        r.grab = null;
+        takenFor.add(p);
+        // THE POTATO SECRET ("Rescued potato"): markEggFound("potato") belongs here, on the grab, not on a tap or the close-up.
+        // art/egg-tally (PR #118) has egg-found.js; whichever branch merges second wires the call.
+      }),
       walkBartender(e, home, false),
       e.run(() => r.end(true)),
     ]);
@@ -205,7 +231,10 @@ export function createEggPotato(bridge) {
     /** Tests: the thought up now (eggPotatoThought). */
     thought: eggPotatoThought,
     /** Tests: the potato is out on the counter for this party; and the potato's place now (in her hand, or on it). */
-    out: () => !!E() && isOut(E()),
+    out: () => !!E() && isOut(E()) && !isTaken(E()) && !(run && !run.ended && run.grab),
+    /** Tests: the potato is in his paw now; and it has been tucked away. */
+    held: () => !!run && !run.ended && !!run.grab,
+    taken: () => !!E() && isTaken(E()),
     carrying: () => !!run && !run.ended && !!run.carry,
   };
   bridge.addEgg(egg);
