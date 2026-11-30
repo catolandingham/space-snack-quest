@@ -66,6 +66,52 @@ const shapes = [
 g.check("(h) 1. every walk-to step's spot is its trigger's area (doorway and cell boxes, the tunnel's end, the vent's own reach), not a 16 to 20 px circle", shapes.length === 0, shapes.length ? shapes : r);
 const walks = ["escape:tohall", "escape:tobar", "escape:walkhome", "escape:tunnel", "pickup:push"].filter((k) => !r[k].walked).map((k) => [k, r[k]]);
 g.check("(h) 2. standing just inside a corner of the doorway (or past the tunnel's end line) does the walk", walks.length === 0, walks.length ? walks : r);
+
+// Brian 2026-11-29 (the vent room: "Squatch is also climbing up the wall"): in every room feet stay on the floor. The one table
+// is src/modules/room-floor.js (each room's floor line from its locked picture's data). (1) a walk toward the top of the
+// picture clamps feet at or below it, in every room (Squatch and Mops walk the same bounds); (2) every standing spot and walk spot of pickup
+// day's steps puts the stand point on the floor of its room.
+const { ROOM_FLOOR, RAISED_FLOORS, feetOnFloor } = await import(join(root, "src", "modules", "room-floor.js"));
+const { HALL, CAST } = await import(join(root, "src", "modules", "party-hall.js"));
+const floors = await page.evaluate((ROOMS) => {
+  const ss = window.__ss, n = ss.op, out = {};
+  for (const room of ROOMS) {
+    n.room = room;
+    n.ctrl = true;
+    n.cur = null;
+    n.q = [];
+    for (const who of ["sq"]) {
+      // (Mops walks the same bounds: the older program's one walk area per room, sn() in 00-core.js)
+      const o = n.sq;
+      n.walkTo = null;
+      o.x = 500; o.y = 520;
+      ss.tapAt(500, 5, true);
+      for (let i = 0; i < 200; i++) ss.tick(0.05);
+      out[room + ":" + who] = Math.round(o.y);
+    }
+  }
+  return out;
+}, Object.keys(ROOM_FLOOR));
+const high = Object.entries(floors).filter(([k, y]) => y < ROOM_FLOOR[k.split(":")[0]].feet - 1);
+g.check("every room: a walk toward the top of the picture stops with feet on the floor (at or below the room's floor line, room-floor.js)", high.length === 0, { high, floors });
+const steps = ["note", "box", "pack", "label", "getin", "push", "spill", "knock", "climb", "sneak", "tovent", "snip", "horns", "jacket", "dress", "practice", "ventout", "pickbox", "toscan", "botbleat", "goship", "board", "peel", "ramp", "tape", "cake", "bite", "hide", "crewbleat"];
+const stands = await page.evaluate((steps) => {
+  const ss = window.__ss, n = ss.op, B = window.SSQ.beat("ch1-pickup"), out = [];
+  for (const st of steps) {
+    try {
+      (n.q = []), (n.cur = null), (n.ch1Pickup = null), B.jump(st);
+      for (let i = 0; i < 80; i++) ((n.cur && n.cur.b && ((n.bt = 1), ss.opTap())), ss.tick(0.1), (n.ctrl && !n.cur && !n.q.length) && i > 4 && (i = 99));
+      for (const sp of ss.spotsNow() || []) if (sp && typeof sp.x === "number" && typeof sp.y === "number") out.push({ step: st, room: n.room, id: sp.id, x: Math.round(sp.x), y: Math.round(sp.y) });
+    } catch (e) {}
+  }
+  return out;
+}, steps);
+const off = stands.filter((q) => ROOM_FLOOR[q.room] && !feetOnFloor(q.room, q.x, q.y));
+g.check("every pickup-day standing spot and walk spot puts the feet on its room's floor", stands.length > 10 && off.length === 0, { count: stands.length, off });
+// the named raised floors: the party stage (Isfred, the Croc Boys) and the ship's deck (Mops) are floors of their own, not walls
+const onStage = [CAST.isfred, ...CAST.band].map((p) => ({ x: p.x, y: p.y, ok: feetOnFloor("hall", p.x, p.y) }));
+g.check("the party stage is a named raised floor: Isfred and the Croc Boys stand on it (y 256 to 258, above the hall's floor line 300), not flagged", Object.keys(RAISED_FLOORS).includes("hall") && onStage.every((q) => q.ok && q.y < ROOM_FLOOR.hall.line + 100) && RAISED_FLOORS.hall[0].id === "party-stage" && RAISED_FLOORS.hall[0].x0 <= HALL.stage.x0 + 1 && RAISED_FLOORS.hall[0].x1 >= HALL.stage.x1 - 1, onStage);
+g.check("the ship's deck is a named raised floor: Mops stands on it at y 250 (above the bay's floor line 320), not flagged; a spot on the back wall beside it still is", feetOnFloor("hangar", 466, 250) && !feetOnFloor("hangar", 100, 250) && !feetOnFloor("duct", 300, 400), { deck: feetOnFloor("hangar", 466, 250) });
 g.check("no page errors", errors.length === 0, errors.slice(0, 3));
 await ctx.close();
 await g.finish("walk-areas");

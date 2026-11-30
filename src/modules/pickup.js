@@ -1815,11 +1815,14 @@ export function createPickup(bridge) {
     out.horns = !(l.got && l.got.horns) && drawToyHorns(ctx, VENT_ROOM.toys);
     out.nerf = drawInfiniteNerf(ctx, PK_VENT.nerf.x, PK_VENT.nerf.y, PK_VENT.nerf.k, -1);
     out.recorder = drawToyRecorder(ctx, PK_VENT.recorder, !!l.tapeOn, t);
-    const list = [];
+    const list = [],
+      front = []; // (who is drawn here, for the goal outline: only their real pixels cover it, drawn-bounds.js)
+    e.get("moPose") !== "hidden" && front.push({ who: "mops", x: m.x, y: m.y, draw: (c) => e.drawMopsOn(c, m.x, m.y, km, { f: m.f || 1, noBeard: !!l.snipped }) });
     e.get("moPose") !== "hidden" &&
       list.push({ y: m.y, who: "mops", f: () => (e.drawMopsOn(ctx, m.x, m.y, km, { f: m.f || 1, walk: moMoving ? t * 8 : 0, noBeard: !!l.snipped }), l.snipped && (out.snipMark = !!snipMark(ctx, m, km)), ["stroke", "tosnip", "snipped"].includes(l.step) && (out.snipMoment = snipMoment(ctx, l, m, km, t))) });
     if (e.get("sqPose") === "stand") {
       const c = !!e.get("costumeOn");
+      front.push({ who: "sq", x: s.x, y: s.y, draw: (cx) => e.drawSquatch(cx, s.x, s.y, ks, { f: s.f || 1, jacket: c, goatBeard: c, horns: c }) });
       list.push({ y: s.y, who: "sq", f: () => e.drawSquatch(ctx, s.x, s.y, ks, { f: s.f || 1, walk: e.walkPhase(), jacket: c, goatBeard: c, horns: c }) });
     }
     list.sort((a, b) => a.y - b.y).forEach((q) => q.f());
@@ -1843,7 +1846,7 @@ export function createPickup(bridge) {
     // the goal's outline
     if (e.get("ctrl") && !e.current() && !l.cu) {
       const sp = spots().find((q) => q.thing && !q.extra);
-      sp && (out.mark = markBox(ctx, sp.thing, t));
+      sp && (out.mark = markBox(ctx, sp.thing, t, 6, undefined, front));
       out.next = sp ? sp.id : "";
     }
     if (l.cu === "dress") out.dress = drawDressCloseup(ctx, e, l.dress, t);
