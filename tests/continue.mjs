@@ -160,9 +160,9 @@ console.log("375 grid:", JSON.stringify({ cols: grid.cols, rows: grid.rows, vScr
 g.check("a late save shows every part, about four across, on more than one row, with no sideways overflow", grid.n === 8 && grid.cols === 4 && grid.rows >= 2 && grid.hScroll === false && grid.wide === 0 && grid.small === 0 && JSON.stringify(grid.numbers) === JSON.stringify(["1", "2", "3", "4", "5", "6", "7", "8"]), grid);
 
 const TILE_FILES = [
-  "docs/locked-rooms/home-room-empty-closed-v6.png",
+  "docs/locked-rooms/home-room-empty-closed-v7.png",
   "docs/locked-rooms/hall-room-empty-v3.png",
-  "docs/locked-rooms/home-room-empty-closed-v6.png",
+  "docs/locked-rooms/home-room-empty-closed-v7.png",
   "docs/locked-rooms/hall-room-empty-v3.png",
   "docs/locked-rooms/delivery-room-empty-day-v3.png",
   "docs/locked-rooms/hallway-room-empty-v7.png",

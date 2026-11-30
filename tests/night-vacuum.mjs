@@ -1,7 +1,7 @@
 /**
  * Fix 50, the tiny robot vacuum (src/modules/night-vacuum.js, on night one's walk through the hallway, step backway).
  * No new words. Its body is the camera feeds' side-view vacuum. Seeing Squatch, it beeps and spins before the alarm.
- *   1. Its cone is not drawn while Squatch is far from it.
+ *   1. Its cone is drawn whole while it is on screen, even with Squatch far.
  *   2. Standing near it, its cone is drawn.
  *   3. Held in its cone: it beeps and spins, and only then does the one capture rule start, with it as the witness.
  *   4. With Squatch standing in it, the cone still shows past his outline.
@@ -56,7 +56,7 @@ const r = await page.evaluate((V) => {
   // a point on the cone well past his body, against the same point with the cone gone
   const cone = mine()[0];
   if (cone) {
-    const dist = V.len * 0.7,
+    const dist = cone.len * 0.7,
       px = cone.ox + Math.cos(cone.a) * dist,
       py = cone.oy + Math.sin(cone.a) * dist,
       cv = document.querySelector("canvas"),
@@ -92,8 +92,8 @@ const r = await page.evaluate((V) => {
   return out;
 }, NIGHT_VACUUM);
 g.check("night one's walk through the hallway, on the way home, is up", r.step === "backway" && r.room === "passage", r);
-g.check("it wanders", r.moved > 15, r.moved);
-g.check("1. far from it, its cone is not drawn", r.farShow.length > 10 && r.farShow.every((s) => s === 0), r.farShow.slice(0, 4));
+g.check("it patrols", r.moved > 15, r.moved);
+g.check("1. far from it, its cone is still drawn whole (the shared strength)", r.farShow.length > 10 && r.farShow.every((s) => s === 1), r.farShow.slice(0, 4));
 g.check("2. near it, its cone is drawn", r.nearShow > 0, r.nearShow);
 g.check("4. the cone shows past Squatch", r.past > 40 && r.pastYellow > 25, r);
 g.check("3. it beeps and spins before the alarm", !r.earlyAlarm && r.beeped >= 1 && r.spun > 0.2, r);

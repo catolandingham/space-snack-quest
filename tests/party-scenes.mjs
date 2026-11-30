@@ -260,7 +260,7 @@ async function getSeen(page) {
   g.check("two guards come in at the hallway doorway", !!s && guards.length === 2 && guards.every(([x]) => x > 860), guards);
   await still(page, "p2-guards");
   s = await until(page, (q) => q.cur === "card" && q.curId === "jail", 15000);
-  g.check("a guard reaches him: the LOCKUP card says who saw him and where", !!s && s.cause === "A tourist saw Squatch in the hall. Security caught him.", s && s.cause);
+  g.check("a guard reaches him: the LOCKUP card says who saw him and where", !!s && s.cause === "A tourist saw him.", s && s.cause);
   await still(page, "p2-lockup");
   s = await until(page, (q) => q.now && q.now.scene === "P2" && q.ctrl && !q.cur, 15000, async (q) => q.cur && (await tap(page)));
   g.check("then P2 starts again, in his doorway, the alarm gone", !!s && !s.now.alarm && Math.abs(s.x - hall.SPOTS.doorway.x) < 3 && Math.abs(s.y - hall.SPOTS.doorway.y) < 3, s);
@@ -403,7 +403,7 @@ async function getSeen(page) {
   const w = await page.evaluate(() => window.__ss.op.ch1PartyNow.alarm && window.__ss.op.ch1PartyNow.alarm.w);
   g.check("the bartender runs to the alarm herself", !!ran && w && w.id === "bartender" && Math.hypot(w.x - hall.SPOTS.alarmRun.x, w.y - hall.SPOTS.alarmRun.y) < 6, w);
   s = await until(page, (q) => q.cur === "card" && q.curId === "jail", 25000);
-  g.check("the LOCKUP card names the bartender", !!s && s.cause === "The bartender saw Squatch in the hall. Security caught him.", s && s.cause);
+  g.check("the LOCKUP card names the bartender", !!s && s.cause === "The bartender saw him.", s && s.cause);
   g.check("no script errors with the bartender", errors.length === 0, errors.slice(0, 3));
 }
 
@@ -428,7 +428,7 @@ async function getSeen(page) {
   });
   g.check("a tuft of fur reaches the vent's grille", closest < 14, closest);
   s = await until(page, (q) => q.cur === "card" && q.curId === "jail", 25000);
-  g.check("the LOCKUP card says by the vent", !!s && / by the vent\./.test(s.cause), s && s.cause);
+  g.check("the LOCKUP card says who saw him (the where is dropped: Brian 2026-11-29, his pick A)", !!s && /saw him\.$/.test(s.cause) && !/ by the vent\./.test(s.cause), s && s.cause);
   g.check("no script errors at the vent", errors.length === 0, errors.slice(0, 3));
 }
 

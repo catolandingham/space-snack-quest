@@ -114,8 +114,8 @@ let natural = null;
 }
 
 const WHEN = [
-  ["on Mops's song line (the bubble is up, 3 s in)", async (r) => r.until((s) => s.skip.el >= 3, 4, 0.02)],
-  ["in the song step (SING ALONG on offer)", async (r) => (await r.tapNext(), r.until((s) => s.ctrl && s.spots.includes("sing") && s.skip.el >= 3, 60))],
+  ["on Mops's song line (the bubble is up, 3 s in)", async (r) => r.until((s) => s.skip.shown, 4, 0.02)],
+  ["in the song step (SING ALONG on offer)", async (r) => (await r.tapNext(), r.until((s) => s.ctrl && s.spots.includes("sing") && s.skip.shown, 60))],
   ["after the sung line, in the cutaway of the two singing", async (r) => {
     await r.tapNext();
     await r.until((s) => s.ctrl && s.spots.includes("sing"), 60);
@@ -137,11 +137,12 @@ const WHEN = [
 ];
 {
   const r = await open();
-  const s0 = await r.toLine(L["mops-song"]);
+  // (the run is made by the page's next SKIP tick after the line comes up, which a busy machine delays: wait for it, in small steps, so it is still at about 0 s)
+  const s0 = await (async () => { const r0 = await r.toLine(L["mops-song"]); return r0.skip.id ? r0 : r.until((x) => x.skip.id === "singalong", 2, 0.005); })();
   g.check("the run starts with Mops's song line: SKIP · song is the run, at 0 s, not shown", s0.skip.id === "singalong" && s0.skip.el < 0.5 && !s0.skip.shown && !s0.btn, s0.skip);
   const early = await r.until((s) => s.skip.el >= 2.7, 4, 0.02);
   g.check("no SKIP before 3 s (2.7 s in: the run is on, the button is not shown)", early.skip.el < 3 && !early.skip.shown && !early.btn, early.skip);
-  const at = await r.until((s) => s.skip.el >= 3, 2, 0.02);
+  const at = await r.until((s) => s.skip.shown, 2, 0.02);
   g.check("SKIP · song shows at 3 s", at.skip.el >= 3 && at.skip.el < 3.4 && at.skip.shown && !!at.btn && at.btn.text === "SKIP · song", { skip: at.skip, btn: at.btn });
   g.check("it is a 44 px target of page text (14 px or more), white (not yellow), in the top right of the picture", at.btn.y1 - at.btn.y0 >= 44 && at.btn.x1 - at.btn.x0 >= 44 && at.btn.font >= 14 && at.btn.bg === "rgb(255, 255, 255)" && at.btn.x0 > DESKTOP.width * 0.6 && at.btn.y0 < 80, at.btn);
   await r.ctx.close();
@@ -183,6 +184,8 @@ for (const [label, drive] of WHEN) {
   }
   g.check("no SKIP button and no SKIP run from the first card to Mops's song line (through the beard wash and the shake)", s.cur && s.cur.text === L["mops-song"] && tapped > 8 && seen.length === 0, { tapped, seen: seen.slice(0, 3) });
   // and the sing-along's run starts only with that line
+  // (the run is made by the page's next SKIP tick: wait for it in small steps, so it is still at about 0 s)
+  s.skip.id || (s = await r.until((x) => x.skip.id === "singalong", 2, 0.005));
   g.check("the sing-along's run starts with Mops's song line at 0 s, no button", s.skip.id === "singalong" && s.skip.el < 0.5 && !s.btn && !s.skip.shown, s.skip);
   g.check("no page errors (before the song line)", r.errors.length === 0, r.errors);
   await r.ctx.close();
@@ -215,7 +218,7 @@ const holdReset = async (r, secs = 1) => {
   await holdReset(r);
   const s = await r.st();
   g.check("↺ held in the song step: the button is gone at once", !!song.btn && !s.btn && !s.skip.shown, { skip: s.skip, step: s.step });
-  const later = await r.until((x) => x.skip.id === "singalong" && x.skip.el >= 3, 6, 0.05);
+  const later = await r.until((x) => x.skip.id === "singalong" && x.skip.shown, 6, 0.05);
   g.check("and it starts its 3 seconds again (back at 3 s it shows once more)", later.skip.shown && !!later.btn, later.skip);
   await r.ctx.close();
 }
@@ -263,7 +266,7 @@ const holdReset = async (r, secs = 1) => {
   for (let i = 0; i < 60 && !((await r.st()).cur || {}).text; i++) (await sleep(250), await r.tick(0.1));
   const before = await r.page.evaluate(() => window.SSQ.homeMusic.debug());
   g.check("sound on: the recording is playing, with both bleats still to come", before.playing && before.bleats.length === 2, before);
-  const at3 = await r.until((s) => s.skip.el >= 3, 6, 0.02);
+  const at3 = await r.until((s) => s.skip.shown, 6, 0.02);
   g.check("sound on: SKIP · song shows at 3 s", at3.skip.shown && !!at3.btn, { skip: at3.skip, cur: at3.cur, step: at3.step });
   await r.press();
   await r.tick(0.1);
@@ -284,7 +287,7 @@ async function laterOn(hold) {
   hold && (await r.page.click("#ss-sound"));
   await r.toLine(L["mops-song"]);
   for (let i = 0; i < 60 && !((await r.st()).cur || {}).text; i++) (await sleep(250), await r.tick(0.1));
-  await r.until((s) => s.skip.el >= 3, 6, 0.02);
+  await r.until((s) => s.skip.shown, 6, 0.02);
   const pre = await r.page.evaluate(() => window.SSQ.homeMusic.debug());
   await r.press();
   await r.tick(0.1);

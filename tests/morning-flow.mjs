@@ -1,10 +1,10 @@
 /**
  * The morning's new order and its flow (Brian, 2026-11-29): the song starts earlier (the Dog Zylan line right after "Party?",
  * then the stand-up, Mops mops, the beard, the shake, and only then Mops's "Floating in space!" line and the bop), the beard
- * squirts by itself after about 3 s when nobody taps it, "Hey, stop that!" stays about 2 s and the scene goes on by itself,
- * and a player who reaches Mops's line after the first lyric's offer time gets SING ALONG at once (the late-tap rule then
+ * close-up plays by itself (Brian 2026-11-29: "Let's just drop it entirely, especially since it risks messing with the song":
+ * no tap, no squirt, no "Hey, stop that!"; the dunk 3.6 s, the wringing 5.6 s), and a player who reaches Mops's line after the first lyric's offer time gets SING ALONG at once (the late-tap rule then
  * picks the next lyric).
- * Also measures the timeline for a reader who taps 1.8 s after each bubble appears and the beard 1.5 s after it glows:
+ * Also measures the timeline for a reader who taps 1.8 s after each bubble appears:
  * game seconds from Mops's "Floating in space!" line to SING ALONG. Sound is off (the song clock is game time).
  *   node tests/morning-flow.mjs
  */
@@ -15,18 +15,18 @@ import { startGame } from "./game-page.mjs";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const mod = (f) => import(pathToFileURL(join(root, "src", "modules", f)).href);
 const { MORNING_LINES } = await mod("morning-lines.js");
-const { BEARD_WAIT } = await mod("morning.js");
+const { AUTO } = await mod("cutaway.js");
 const { offerAt, SING_TIMES, nextLyric } = await mod("morning-dance.js");
 const L = Object.fromEntries(MORNING_LINES.map((l) => [l.id, l.text]));
 const g = await startGame({ port: 8995, name: "morning-flow" });
 const PHONE = { width: 375, height: 812, isMobile: true, hasTouch: true, deviceScaleFactor: 1 };
 
-g.check("the beard waits about 3 s for a tap", BEARD_WAIT === 3, BEARD_WAIT);
+g.check("the beard close-up plays by itself: the dunk 3.6 s, then the wringing picture a short fixed 5.6 s (two whole loops), no wait for a tap", AUTO.beard[0] === 3.6 && AUTO.beard[1] === 5.6, AUTO.beard);
 
-// ---------- a reader who taps 1.8 s after each bubble and the beard 1.5 s after it glows ----------
+// ---------- a reader who taps 1.8 s after each bubble ----------
 {
   const { ctx, page, errors } = await g.open("?ch=1", PHONE);
-  const r = await page.evaluate(async (L, TAP, BEARD_TAP) => {
+  const r = await page.evaluate(async (L, TAP) => {
     const ss = window.__ss,
       n = ss.op,
       beat = window.SSQ.beat("ch1-morning"),
@@ -53,16 +53,12 @@ g.check("the beard waits about 3 s for a tap", BEARD_WAIT === 3, BEARD_WAIT);
       const cur = n.cur;
       if (cur && cur === seen) {
         if (["card", "bub", "wait"].includes(cur.k) && !cur.auto && since >= TAP) ((n.bt = 1), ss.opTap());
-        else if (cur.k === "cutaway" && !cur.auto && cur.id === "beard" && cur.panel === 1 && !beat.debug().squirt && (cur.el || 0) >= BEARD_TAP) {
-          const b = beat.debug().beard;
-          beat.pictureTap((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2);
-          squirtAt = n.T;
-        } else if (cur.k === "cutaway" && !cur.auto && cur.id !== "beard") ((n.bt = 1), ss.opTap());
+        else if (cur.k === "cutaway" && !cur.auto) ((n.bt = 1), ss.opTap());
       }
       if (lineAt != null && n.ctrl && n.ch1Morning && n.ch1Morning.step === "song") offerAtT = n.T;
     }
     return { lineAt, offerAtT, squirtAt, stopAt, stopEnd, log: log.slice(-16), song: beat.debug().song };
-  }, L, 1.8, 1.5);
+  }, L, 1.8);
   const gap = r.offerAtT - r.lineAt;
   console.log(`TIMELINE: from Mops's "Floating in space!" line to SING ALONG = ${gap.toFixed(1)} game seconds (line up at ${r.lineAt.toFixed(1)}, SING ALONG at ${r.offerAtT.toFixed(1)}; song clock ${r.song})`);
   g.check("the reader reaches SING ALONG (timeline measured above)", r.offerAtT != null && gap > 0 && gap < 60, r);
@@ -76,43 +72,31 @@ g.check("the beard waits about 3 s for a tap", BEARD_WAIT === 3, BEARD_WAIT);
   await ctx.close();
 }
 
-// ---------- nobody taps the beard: it squirts by itself, the line stays about 2 s, the scene goes on ----------
+// ---------- the beard close-up goes on by itself: no tap, no squirt, no "Hey, stop that!" ----------
 {
   const { ctx, page, errors } = await g.open("?ch=1", PHONE);
-  const r = await page.evaluate(async (BEARD_WAIT) => {
+  const r = await page.evaluate(async (AUTO0, AUTO1) => {
     const ss = window.__ss,
       n = ss.op,
       beat = window.SSQ.beat("ch1-morning");
-    let c0 = null;
-    for (let i = 0; i < 4000 && !(n.cur && n.cur.k === "cutaway" && n.cur.id === "beard" && n.cur.panel === 1); i++) {
-      if (n.cur && ["card", "bub", "wait"].includes(n.cur.k) && !n.cur.auto) ((n.bt = 1), ss.opTap());
+    let dunkAt = null, wringAt = null, goneAt = null, stop = false, tapOffered = false;
+    for (let i = 0; i < 6000 && goneAt == null; i++) {
+      const c = n.cur;
+      if (c && c.k === "cutaway" && c.id === "beard") {
+        c.panel === 0 && dunkAt == null && (dunkAt = n.T);
+        c.panel === 1 && wringAt == null && (wringAt = n.T);
+        // nothing here waits for a tap: a cutaway of the beard is never left for NEXT
+        !c.auto && (tapOffered = true);
+      } else if (c && c.k === "bub" && /Hey, stop that/.test(c.b.text)) stop = true;
+      else if (wringAt != null && !(c && c.k === "cutaway")) goneAt = n.T;
+      if (c && ["card", "bub", "wait"].includes(c.k) && !c.auto) ((n.bt = 1), ss.opTap());
       ss.tick(0.05);
     }
-    c0 = n.cur;
-    const t0 = n.T;
-    let before = null,
-      squirtT = null,
-      stop = null,
-      goneT = null,
-      waitedForNext = false;
-    for (let i = 0; i < 400; i++) {
-      ss.tick(0.05);
-      const d = beat.debug();
-      if (before == null && n.T - t0 < BEARD_WAIT - 0.2) before = !!d.squirt;
-      d.squirt && squirtT == null && (squirtT = n.T - t0);
-      if (n.cur && n.cur.k === "bub" && n.cur.b.text === "Hey, stop that!" && !stop) stop = { at: n.T - t0, auto: n.cur.auto };
-      if (stop && !(n.cur && n.cur.k === "bub" && n.cur.b.text === "Hey, stop that!") && goneT == null) goneT = n.T - t0;
-      if (goneT != null && n.cur === c0) waitedForNext = true;
-      if (goneT != null && n.T - t0 > goneT + 0.5) break;
-    }
-    return { before, squirtT, stop, goneT, waitedForNext, nowCur: n.cur ? n.cur.k + ":" + (n.cur.id || (n.cur.b && n.cur.b.text) || "") + ":" + (n.cur.panel ?? "") : "", taps: beat.debug().squirt && beat.debug().squirt.taps };
-  }, BEARD_WAIT);
-  g.check("no tap: nothing squirts before the wait is up", r.before === false, r);
-  g.check("no tap: the beard squirts by itself about 3 s after the picture comes up", r.squirtT != null && Math.abs(r.squirtT - BEARD_WAIT) <= 0.25 && r.taps === 1, r);
-  g.check("then Mops's \"Hey, stop that!\" comes up (a self-ending line), once", !!r.stop && r.stop.auto === 2, r.stop);
-  g.check("it stays about 2 s and moves on by itself", r.goneT != null && r.goneT - r.stop.at >= 1.9 && r.goneT - r.stop.at <= 2.6, r);
-  g.check("and the wringing picture does not come back to wait for NEXT", r.waitedForNext === false && !/beard:1/.test(r.nowCur), r);
-  g.check("no page errors (self squirt)", errors.length === 0, errors);
+    return { dunkAt, wringAt, goneAt, stop, tapOffered, hasPictureTap: !!beat.pictureTap };
+  }, 3.6, 5.6);
+  g.check("the dunk plays 3.6 s, then the wringing picture a fixed 5.6 s, then the room: no tap, no wait for NEXT", r.dunkAt != null && r.wringAt != null && Math.abs(r.wringAt - r.dunkAt - 3.6) < 0.3 && r.goneAt != null && Math.abs(r.goneAt - r.wringAt - 5.6) < 0.4 && !r.tapOffered, r);
+  g.check("Mops never says \"Hey, stop that!\" (removed) and the beard is not tappable (no pictureTap)", !r.stop && !r.hasPictureTap, r);
+  g.check("no page errors (beard close-up)", errors.length === 0, errors);
   await ctx.close();
 }
 

@@ -27,8 +27,8 @@ const load = (src) =>
 const pics = {};
 const ready = (async () => {
   pics.hall = withSnackLayers("hall", await load(HALL_PICTURE)); // (the tin's new lid, as the game shows it)
-  pics.home = withSnackLayers("home-closed", await load("docs/locked-rooms/home-room-empty-closed-v6.png"));
-  pics.homeOpen = withSnackLayers("home-open", await load("docs/locked-rooms/home-room-empty-open-v6.png"));
+  pics.home = withSnackLayers("home-closed", await load("docs/locked-rooms/home-room-empty-closed-v7.png"));
+  pics.homeOpen = withSnackLayers("home-open", await load("docs/locked-rooms/home-room-empty-open-v7.png"));
   // the guest pictures load in createGuestArt; wait for them too
   await new Promise((r) => setTimeout(r, 600));
 })();

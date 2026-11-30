@@ -75,12 +75,23 @@ for (const step of ["horns", "jacket", "practice", "ventout"]) {
   const re = await at(step, "ss.op.ctrl = true; ss.sectionReset(); for (let i = 0; i < 6; i++) ss.tick(0.05);");
   tuftRuns.push({ step, r, re });
 }
-const cutM = src("pickup-people-art.js").match(/export const SNIP_CUT = (-?[\d.]+);/);
+const cutM = src("pickup-people-art.js").match(/export const SNIP_CUT = (-?[\d.]+);/),
+  longM = src("pickup-people-art.js").match(/export const LONG_BEARD = Object\.freeze\(\{ top: (-?[\d.]+), tip: (-?[\d.]+) \}\)/);
+// Brian 2026-11-29, "Re mops, A": the tuft is clearly short, about a third of the long beard's length, keeping its ragged zigzag tip
+const ratio = cutM && longM ? (Number(cutM[1]) - Number(longM[1])) / (Number(longM[2]) - Number(longM[1])) : 0;
 g.check(
-  "78 and 79: after the snip Mops keeps a short tuft at his chin (SNIP_CUT within 10 of his chin at -23), not two thirds of the long beard",
-  !!cutM && Number(cutM[1]) <= -13 && Number(cutM[1]) >= -18,
-  cutM && cutM[1],
+  "78 and 79: after the snip Mops keeps a short tuft at his chin: its length (chin to the end of its ragged tip) is about a third of the long beard's (0.28 to 0.40), not two thirds",
+  ratio >= 0.28 && ratio <= 0.4,
+  { cut: cutM && cutM[1], long: longM && longM.slice(1), ratio },
 );
+g.check("78 and 79: the tuft keeps the engine beard's ragged zigzag tip (it is drawn with drawMopsBeardShape, the same shape and colours), not a blunt cut", /drawMopsBeardShape\(ctx, 19, LONG_BEARD\.top, 1, TUFT_SQUEEZE/.test(src("pickup-people-art.js")) && !/a straight, blunt cut/.test(src("pickup-people-art.js").split("export function drawSnippedBeard")[1] || ""));
+{
+  // Brian 2026-11-29, "Re mops, A": in the vent room Mops looked as if he stood ON the desk: his feet are on the floor behind it
+  const { PK_VENT } = await import(M("pickup-place.js"));
+  const { VENT_BASELINES } = await import(M("room-model.js"));
+  const D = VENT_BASELINES.desk;
+  g.check("the vent room's Mops stands with his feet on the floor behind the desk: below the desk top's line, past the floor line (470), above the desk's floor line (its back), at the desk and at the mirror", [PK_VENT.mopsTo, PK_VENT.panelMops].every((p) => p.y > D.y + 30 && p.y >= 470 && p.y < D.back && p.x > D.x && p.x < D.x + D.w) && /pictureCutout\(p, /.test(src("pickup.js")), { mopsTo: PK_VENT.mopsTo, panelMops: PK_VENT.panelMops, desk: D });
+}
 g.check(
   "78 and 79: at horns, jacket, practice and ventout (and after ↺ at each), the vent room leaves the long beard out and draws the tuft; the HUD face and switch card too",
   tuftRuns.every(({ r, re }) => r.room === "duct" && r.ssLook && r.ssLook.noBeard === true && r.drew.snipMark === true && r.face === true && r.over === true && re.ssLook && re.ssLook.noBeard === true && re.drew.snipMark === true),
@@ -118,12 +129,110 @@ for (const viaReset of [false, true]) {
   await page.close();
   dressRuns.push({ ...r, errors });
 }
-const thingOf = (w) => (w.match(/(beard|horns|jacket)/) || [])[1];
+const thingOf = (w) => (w.match(/(beard|boomerangs|jacket)/) || [])[1];
 g.check(
-  "combine fix 2: at every dress-up step (and after ↺ there) the chip names the same thing as the big button: beard, then horns, then jacket",
-  dressRuns.every((r) => r.seen.length === 3 && r.seen.every((x) => /^Squatch: put on /.test(x.chip) && /^PUT ON · /.test(x.button) && thingOf(x.chip) === thingOf(x.button)) && r.seen.map((x) => thingOf(x.button)).join() === "beard,horns,jacket"),
+  "combine fix 2: at every dress-up step (and after ↺ there) the chip names the same thing as the big button: beard, then boomerangs, then jacket",
+  dressRuns.every((r) => r.seen.length === 3 && r.seen.every((x) => /^Squatch: put on /.test(x.chip) && /^PUT ON · /.test(x.button) && thingOf(x.chip) === thingOf(x.button)) && r.seen.map((x) => thingOf(x.button)).join() === "beard,boomerangs,jacket"),
   dressRuns.map((r) => r.seen),
 );
+// Brian 2026-11-29: "I like the boomerangs." The TOYS box shows two toy boomerangs; Squatch's disguise draws them as a
+// prop on his head (disguise-art.js), never the older program's `horns` option; the beard he wears is Mops's own beard
+// (same white, same outline, same strand grey).
+const toys = await at("horns", "");
+const spyPage = await g.open("?beat=pickup:ventout", PHONE);
+await spyPage.page.evaluate(() => window.__ss.lockedReady);
+const spy = await spyPage.page.evaluate(() => {
+  const ss = window.__ss, E = window.SSQ.engine(), o = E.drawSquatch, opts = [];
+  for (let i = 0; i < 12; i++) ss.tick(0.05);
+  E.drawSquatch = (...a) => (opts.push({ ...(a[4] || {}) }), o(...a));
+  ss.drawFrame();
+  E.drawSquatch = o;
+  return { opts, drew: window.SSQ.beat("ch1-pickup").debug().drew };
+});
+await spyPage.page.close();
+g.check(
+  "boomerangs: the TOYS box shows the two toy boomerangs (not goat horns), and the module draws them",
+  toys.drew.boomerangs === true && /drawToyBoomerangs/.test(src("pickup.js")) && !/drawToyHorns|#d9c9a8/.test(src("pickup-vent-art.js")),
+  toys.drew.boomerangs,
+);
+g.check(
+  "boomerangs: the disguise on Squatch draws the boomerang prop, and the engine's own horns and goat beard options are never asked for",
+  /\.\.\.rest, horns: false, goatBeard: false/.test(src("disguise-art.js")) && !/drawSquatch\([^)]*horns: (c|true|!)/.test(["pickup.js", "pickup-art.js", "pickup-vent-art.js"].map(src).join("\n")) && spy.drew.disguise && spy.drew.disguise.boomerangs > 0 && spy.drew.disguise.beard > 0,
+  spy.drew.disguise,
+);
+const dg = await import(M("disguise-art.js"));
+const pp = await import(M("pickup-people-art.js"));
+function recordCtx() {
+  const log = [];
+  const ctx = new Proxy({ fillStyle: "", strokeStyle: "", lineWidth: 1 }, {
+    get: (t, k) => (k in t ? t[k] : (...a) => (k === "fill" ? log.push({ kind: "fill", color: t.fillStyle }) : k === "stroke" ? log.push({ kind: "stroke", color: t.strokeStyle, w: t.lineWidth }) : k === "arc" || void 0, undefined)),
+    set: (t, k, v) => ((t[k] = v), true),
+  });
+  return { ctx, log };
+}
+{
+  const a = recordCtx(), b = recordCtx();
+  pp.drawMopsBeardShape(a.ctx, 0, 0, 1, 1, 0, 2);
+  pp.drawMopsBeardShape(b.ctx, 0, 0, pp.WORN_BEARD.sx, pp.WORN_BEARD.sy, 0, 2);
+  const eng = readFileSync(join(root, "src", "game", "60-frame-draw.js"), "utf8");
+  g.check(
+    "the beard Squatch wears is Mops's: the engine's white and strand grey, the same dark outline",
+    a.log[0].color === "#f4f5f8" && eng.includes('wV("#f4f5f8", q)') && eng.includes('"#c9ced8", 0.8') && JSON.stringify(a.log.map((x) => x.color)) === JSON.stringify(b.log.map((x) => x.color)) && /drawMopsBeardShape/.test(src("disguise-art.js")) && /drawMopsBeardShape/.test(src("pickup-art.js")),
+    { a: a.log.map((x) => x.color), b: b.log.map((x) => x.color) },
+  );
+  g.check("the boomerangs are never yellow", dg.BOOMERANG_COLORS.every((c) => !/^#(ff|f[a-f]|e[a-f])[0-9a-f]{2}[0-4]/i.test(c) && c !== "#ffd23a"), dg.BOOMERANG_COLORS);
+}
+// Every place the older program draws the disguised Squatch (the office, the hall, the hallway: 60-frame-draw.js drawSquatch
+// with `horns` and `goatBeard`) hands the props to the module: the two boomerangs and Mops's beard, never the old tan horns.
+{
+  const { page, errors } = await g.open("?beat=pickup:dress", PHONE);
+  await page.evaluate(() => window.__ss.lockedReady);
+  const px = await page.evaluate(() => {
+    const e = window.SSQ.engine(), out = {};
+    for (const f of [1, -1]) {
+      const c = document.createElement("canvas");
+      c.width = 400;
+      c.height = 480;
+      const ctx = c.getContext("2d");
+      e.drawSquatch(ctx, 200, 440, 7, { f, jacket: true, horns: true, goatBeard: true });
+      const d = ctx.getImageData(0, 0, 400, 480).data, n = { red: 0, blue: 0, tan: 0, beard: 0, strand: 0 };
+      for (let i = 0; i < d.length; i += 4) {
+        const [r, g2, b] = [d[i], d[i + 1], d[i + 2]];
+        if (Math.abs(r - 0xe2) < 6 && Math.abs(g2 - 0x3b) < 6 && Math.abs(b - 0x3b) < 6) n.red++;
+        if (Math.abs(r - 0x3d) < 6 && Math.abs(g2 - 0x8c) < 6 && Math.abs(b - 0xf0) < 6) n.blue++;
+        if (Math.abs(r - 0xc9) < 4 && Math.abs(g2 - 0xad) < 4 && Math.abs(b - 0x84) < 4) n.tan++;
+        if (Math.abs(r - 0xf4) < 3 && Math.abs(g2 - 0xf5) < 3 && Math.abs(b - 0xf8) < 3) n.beard++;
+      }
+      out[f] = n;
+    }
+    return out;
+  });
+  g.check("every older-program draw of the disguised Squatch (horns and goatBeard options) shows the two boomerangs and Mops's beard, not the tan horns, facing either way", [1, -1].every((f) => px[f].red > 40 && px[f].blue > 40 && px[f].tan === 0 && px[f].beard > 40), px);
+  g.check("the older program's horns and goat beard code is gone from src/game (one hand-over call instead)", !/#c9ad84"\),\s*\(e\.lineWidth = 2\.8\)/.test(readFileSync(join(root, "src", "game", "60-frame-draw.js"), "utf8")) && /drawBallWear/.test(readFileSync(join(root, "src", "game", "60-frame-draw.js"), "utf8")) && /drawDisguiseProps\(ctx, \{ horns: s\.horns, goatBeard: s\.goatBeard \}\)/.test(src("ball-wear.js")) && !/#c9ad84/.test(src("ball-wear.js")));
+  dressRuns.push({ errors });
+}
+// Brian 2026-11-29 (his phone, the vent room): the TOYS box's yellow goal outline was drawn over Squatch, who stands in front
+// of it. Only the real pixels of someone whose feet are below the thing's floor line cover its line (CLAUDE.md).
+{
+  const { page, errors } = await g.open("?beat=pickup:horns", PHONE);
+  await page.evaluate(() => window.__ss.lockedReady);
+  const r = await page.evaluate(() => {
+    const ss = window.__ss, e = window.SSQ.engine(), B = window.SSQ.beat("ch1-pickup");
+    for (let i = 0; i < 12; i++) ss.tick(0.05);
+    const s = e.pos("sq");
+    ss.drawFrame();
+    const c = document.querySelector("canvas"), k = c.width / 960, ctx = c.getContext("2d");
+    const yellow = (x0, y0, x1, y1) => {
+      const d = ctx.getImageData(Math.round(x0 * k), Math.round(y0 * k), Math.round((x1 - x0) * k), Math.round((y1 - y0) * k)).data;
+      let n = 0;
+      for (let i = 0; i < d.length; i += 4) d[i] > 225 && d[i + 1] > 180 && d[i + 2] < 120 && n++;
+      return n;
+    };
+    return { feet: { x: s.x, y: s.y }, mark: !!B.debug().drew.mark, onHim: yellow(s.x - 12, s.y - 56, s.x + 12, s.y - 24), edge: yellow(190, 372, 202, 470), box: B.debug().drew.mark };
+  });
+  g.check("the vent room's goal outline is covered by Squatch standing in front of the TOYS box (no yellow on his body), but is drawn round the box", r.mark && r.onHim === 0 && r.edge > 0, r);
+  errors.length && g.check("no page errors (vent outline)", false, errors);
+}
 const all = [pack, getin, held, climb, last, tape, crew, ...dressRuns, ...tuftRuns.flatMap((x) => [x.r, x.re])].flatMap((r) => r.errors);
 g.check("no page errors", all.length === 0, all.slice(0, 3));
 await g.finish("pickup-final-art");

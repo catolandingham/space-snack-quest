@@ -120,6 +120,8 @@ const run = !(registered && asleep)
           r && r.speakerNotes && (out.notes = Math.max(out.notes || 0, r.speakerNotes));
           r && r.pose === "hopOut" && (out.hop = (out.hop || 0) + 1);
           step() === "mopsOut" && (out.mopsWalk = out.mopsWalk || []).push({ x: Math.round(n.mo.x), y: Math.round(n.mo.y), shown: n.moPose });
+          step() === "mopsOut" && (out.buttDx = Math.max(out.buttDx || 0, n.mo.x), (out.headDrop = Math.max(out.headDrop || 0, ((window.SSQ.mopsBeardLook() || {}).headDrop) || 0)), (out.awayDuringOut = out.awayDuringOut || window.SSQ.homeBucketAway()));
+          step() === "wake" && (out.awayAtWake = window.SSQ.homeBucketAway());
           r && r.dark != null && (out.dark = Math.max(out.dark || 0, r.dark));
           r && r.pose === "stretch" && (out.stretched = true);
           r && r.dark != null && r.dark > 0.5 && (out.darkMops = n.moPose);
@@ -334,7 +336,9 @@ const night = R.wordless.find((w) => w.phase === "night"),
 const mopsUpPart = R.wordless.find((w) => w.phase === "mopsUp"),
   mopsOutPart = R.wordless.find((w) => w.phase === "mopsOut");
 g.check("night to morning plays by itself: the room goes dark and comes back (2 to 4 s)", night && night.secs >= 2 && night.secs <= 4 && R.dark > 0.9, { night, dark: R.dark });
-g.check("Mops gets up and walks out by himself (each 2 to 4 s)", mopsUpPart && mopsUpPart.secs >= 2 && mopsUpPart.secs <= 4 && mopsOutPart && mopsOutPart.secs >= 2 && mopsOutPart.secs <= 4, { mopsUpPart, mopsOutPart });
+// (Brian 2026-11-29: he takes his bucket to work, butting it out of the door with his head: the walk out is longer, up to 9 s, bucket-butt.js)
+g.check("Day 2: Mops takes his bucket to work: he butts it out of the door with his head down (he reaches the right of the room with it), and the room has no bucket once he is gone", R.buttDx > 700 && R.headDrop >= 8 && R.awayAtWake === true, { buttDx: R.buttDx, headDrop: R.headDrop, awayAtWake: R.awayAtWake });
+g.check("Mops gets up and walks out by himself (getting up 2 to 4 s; walking out, butting his bucket along, 2 to 9 s)", mopsUpPart && mopsUpPart.secs >= 2 && mopsUpPart.secs <= 4 && mopsOutPart && mopsOutPart.secs >= 2 && mopsOutPart.secs <= 9, { mopsUpPart, mopsOutPart });
 g.check("he wakes, stretches, hops out over the crate's side and walks to the rocket by himself (2 to 4 s)", wake && wake.secs >= 2 && wake.secs <= 4 && R.stretched && R.hop > 2, { wake, stretched: R.stretched, hop: R.hop });
 g.check("the wordless parts have nothing to tap and no line (no control, no bubble but the PA's)", R.tapsDuringWordless === 0, R.tapsDuringWordless);
 // One night: the morning starts where the bedtime story ended (dark, Squatch asleep in the crate under the blanket,
@@ -424,7 +428,7 @@ g.check("PUT IN · box: he takes the box out of the closet onto the floor", R.bo
     bx = (R.debug.things || {}).boxIn;
   g.check("on Day 2 the closet is drawn taller (a layer over the locked picture, about 85 px up), open and shut; open, the clothes hang on the rail above and the Guardian Box sits on the closet floor below them", R.closetOpen && R.closetOpen.open && Math.round(R.closetOpen.y0) < 120 && R.closetShut && !R.closetShut.open && Math.abs(TC.TALL_GROW - 84.8) < 0.5 && bx && bx.y0 > clothesBottom + 20 && bx.y1 <= R.closetOpen.y1, { open: R.closetOpen, shut: R.closetShut, clothesBottom, box: bx });
   const lockedFiles = readFileSync(join(root, "src", "modules", "tall-closet.js"), "utf8");
-  g.check("the taller closet never changes the locked picture files: it copies pieces of them onto the game's canvas", /docs\/locked-rooms\/home-room-empty-open-v6\.png/.test(lockedFiles) && !/toDataURL|writeFile/.test(lockedFiles));
+  g.check("the taller closet never changes the locked picture files: it copies pieces of them onto the game's canvas", /docs\/locked-rooms\/home-room-empty-open-v7\.png/.test(lockedFiles) && !/toDataURL|writeFile/.test(lockedFiles));
 }
 const cu = R.closeUp || {};
 g.check('the close-up is the first build\'s box view: the open box with its lid labelled "MY GARDIAN BOX", the older notes in it, his crayon drawing titled "MY GUARDIANS" (two big Sasquatches), the gift held over it first', cu.first && cu.first.id === "gbox" && cu.first.label === "MY GARDIAN BOX" && cu.first.title === "MY GUARDIANS" && cu.first.notes >= 2 && cu.first.drawing && cu.first.drawing.figures.guardians === 2 && cu.first.held && !cu.first.landed, cu.first);
@@ -457,7 +461,7 @@ g.check("the steps came in order", JSON.stringify(R.steps) === JSON.stringify(["
     bad = [];
   for (const w of W) for (const [k, b] of Object.entries(FURN.home)) w.x + F.side > b.x0 && w.x - F.side < b.x1 && w.y + F.down > b.y0 && w.y - F.up < b.y1 && bad.length < 6 && bad.push({ ...w, thing: k });
   const kinds = new Set(W.map((w) => w.walk));
-  g.check(`in the game every scripted walk went round the furniture (${W.length} steps: ${[...kinds].join(", ")})`, bad.length === 0 && ["mopsOut", "getUp", "toCloset"].every((k) => kinds.has(k)), bad);
+  g.check(`in the game every scripted walk went round the furniture (${W.length} steps: ${[...kinds].join(", ")})`, bad.length === 0 && ["mopsToBucket", "mopsAfter", "getUp", "toCloset"].every((k) => kinds.has(k)), bad);
 }
 // Nothing he is told to tap is under him (Fable's review): at OPEN, PUT IN and LOOK he stands right of the wardrobe.
 const SQ = (p) => ({ x0: p.sq.x - 18 * p.scale, x1: p.sq.x + 18 * p.scale, y0: p.sq.y - 50 * p.scale, y1: p.sq.y });
@@ -556,7 +560,7 @@ const mid = await page.evaluate(() => {
   out.atPa = { step: (hm.debug().state || {}).step, bub: !!(n.cur && n.cur.k === "bub") };
   // (the PA is three bubbles since the line review, 2026-11-28)
   for (let i = 0; i < 3; i++) (next(), tick(0.3));
-  tick(12);
+  tick(18); // (12 s before Mops butted his bucket out of the door, bucket-butt.js)
   out.nightThen = after();
   open(22);
   hm.start();
