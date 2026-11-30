@@ -162,22 +162,25 @@ export function drawAlienWorker(ctx, who, x, y, px, o = {}) {
     ctx.closePath();
     awPath(ctx, AW_SUIT_LIGHT, 2.2);
   }
-  // the neck and the antennae (behind the head)
+  // the neck and the antennae (behind the head). A trapper hat skips these stalks so they can be
+  // redrawn through the dome (card night, Brian t275u).
   ctx.beginPath();
   ctx.roundRect(-4, hy + H.ry - 4, 8, 8, 2);
   awPath(ctx, W.skin, 2.6);
-  for (const s of [-1, 1]) {
-    const bx = s * W.stalks,
-      by = -100 + 3,
-      tx = s * (W.stalks + 6),
-      ty = -100 - 14;
-    ctx.beginPath();
-    ctx.moveTo(bx, by);
-    ctx.quadraticCurveTo(bx + s * 1, ty + 4, tx, ty);
-    ctx.lineWidth = 2.6;
-    ctx.strokeStyle = AW_INK;
-    ctx.stroke();
-    awDisc(ctx, tx, ty, 3.6, W.skin, 2.6);
+  if (o.hat !== "trapper") {
+    for (const s of [-1, 1]) {
+      const bx = s * W.stalks,
+        by = -100 + 3,
+        tx = s * (W.stalks + 6),
+        ty = -100 - 14;
+      ctx.beginPath();
+      ctx.moveTo(bx, by);
+      ctx.quadraticCurveTo(bx + s * 1, ty + 4, tx, ty);
+      ctx.lineWidth = 2.6;
+      ctx.strokeStyle = AW_INK;
+      ctx.stroke();
+      awDisc(ctx, tx, ty, 3.6, W.skin, 2.6);
+    }
   }
   // the head
   ctx.beginPath();

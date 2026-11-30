@@ -253,7 +253,7 @@ function awDisc(ctx, x, y, r, fill, lw = 3) {
  * flaps, snap straps. Antennae are drawn separately so the stalks meet the head.
  * (hx, hy) is the head center, hsx/hsy the head radii.
  */
-function drawTrapperHat(ctx, hx, hy, hsx, hsy) {
+export function drawTrapperHat(ctx, hx, hy, hsx, hsy) {
   const fur = "#2a221c";
   const furHi = "#3d332b";
   const furLo = "#1a1511";
@@ -351,7 +351,7 @@ function coverDefaultLouAntennae(ctx, lx, ly, k) {
  * Antennae stalks that come up from the top of Lou's head, through the hat's dome
  * (or just in front of the brim at the crown). They do not cross the brim or the ear flaps.
  */
-function drawLouHeadAntennae(ctx, hx, hy, hsx, hsy, k) {
+export function drawLouHeadAntennae(ctx, hx, hy, hsx, hsy, k) {
   const skin = ALIEN_WORKERS.lou.skin;
   ctx.save();
   ctx.lineCap = "round";

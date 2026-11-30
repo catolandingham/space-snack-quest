@@ -28,7 +28,8 @@
  * should maybe sitting in the stools. It should be obvious that they're playing a game of poker, and the cones should
  * be moving more around so that you have to really time getting through."
  */
-import { drawAlienWorker, alienWorkerEyeAbove } from "./alien-workers.js";
+import { drawAlienWorker, alienWorkerEyeAbove, ALIEN_WORKERS, AW_SIT_HIP } from "./alien-workers.js";
+import { drawTrapperHat, drawLouHeadAntennae } from "./card-night-cutaway.js";
 import { drawPerson, LOOKS } from "./party-art.js";
 import { EYE_ABOVE_FEET } from "./party-watch.js";
 import { tableAdultPx } from "./room-scale.js";
@@ -316,7 +317,16 @@ export function snackerChomp(p) {
 export function drawSnacker(ctx, at, h, p, f) {
   const c = f ? null : snackerChomp(p);
   const sit = { sit: !f };
-  drawAlienWorker(ctx, SNACKER.who, at.x, at.y, h, c == null ? { f: f || snackerFacing(p), ...sit } : { f: snackerFacing(p), arms: "eat", chomp: c, ...sit });
+  const face = c == null ? f || snackerFacing(p) : snackerFacing(p);
+  const opts = c == null ? { f: face, hat: "trapper", ...sit } : { f: face, arms: "eat", chomp: c, hat: "trapper", ...sit };
+  drawAlienWorker(ctx, SNACKER.who, at.x, at.y, h, opts);
+  // no top-down trapper hat in the game; reuse the cutaway's hat, scaled to the hall (Brian t275u)
+  const W = ALIEN_WORKERS.lou,
+    k = (h * W.tall) / 100,
+    hx = at.x,
+    hy = at.y + k * ((-100 + W.head.ry) + (sit.sit ? AW_SIT_HIP : 0));
+  drawTrapperHat(ctx, hx, hy, W.head.rx * k, W.head.ry * k);
+  drawLouHeadAntennae(ctx, hx, hy, W.head.rx * k, W.head.ry * k, k);
   return true;
 }
 
