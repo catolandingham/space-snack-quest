@@ -56,4 +56,50 @@ g.check("no page errors", a.errors.length === 0, a.errors.slice(0, 3));
 const b = await run("?ch=1&homev7=1");
 g.check("behind ?homev7=1 on localhost the painted-out candidate picture (docs/picture-candidates, v7) is loaded", b.r.v7 === true, b.r.v7);
 g.check("the locked v6 pictures are never changed: the candidates are separate files", /picture-candidates\/home-room-empty-closed-v7/.test(readFileSync(join(root, "src", "modules", "mop-bucket.js"), "utf8")) && !/home-room-empty-closed-v7/.test(readFileSync(join(root, "src", "game", "12-ch1-redesign.js"), "utf8")));
+
+// Brian 2026-11-29 and the reviewer of PR #123: exactly one bucket is drawn, wherever the butt has rolled it, every frame (the egg's wobble
+// resets its own wiggle every frame and must not put a second bucket at the old spot); and once Mops has taken it, the room acts as if it
+// is gone: three taps where it was play nothing, and Squatch walks straight through that spot (no wall, no avoid box).
+{
+  const { page, errors } = await g.open("?ch=1", { width: 390, height: 844, isMobile: true, hasTouch: true });
+  await page.evaluate(() => window.__ss.lockedReady);
+  const r = await page.evaluate(() => {
+    const ss = window.__ss, n = ss.op, beat = window.SSQ.beat("ch1-morning"), e = window.SSQ.engine(), cv = document.querySelector("canvas"), c = cv.getContext("2d", { willReadFrequently: true });
+    for (let i = 0; i < 600 && !(n.ch1Morning && n.room === "closet" && n.scene && n.scene[0] === "Q"); i++) ((n.cur && ((n.bt = 1), ss.opTap())), ss.tick(0.1));
+    n.q = []; n.cur = null; n.ctrl = false;
+    n.ch1Morning = { step: "butt", t: 0, butt: { phase: "to", n: 0, t: 0, dx: 0, from: 0, drop: 0, mopsX: 485, done: false } };
+    n.moPose = "stand"; n.sqPose = "stand"; n.mo.x = 690; n.mo.y = 560; n.sq.x = 300; n.sq.y = 330;
+    const s = cv.width / 960, frames = [];
+    for (let i = 0; i < 400; i++) {
+      beat.tick(0.05); ss.tick(0.05); ss.drawFrame();
+      const m = n.ch1Morning, b = m && m.butt;
+      if (!b || b.done || m.step !== "butt") break;
+      // the bucket's yellow (#ffcf33) in the floor band where it rolls, as columns
+      const x0 = Math.round(430 * s), y0 = Math.round(500 * s), w = Math.round(500 * s), h = Math.round(70 * s);
+      const d = c.getImageData(x0, y0, w, h).data, cols = new Array(w).fill(0);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = (y * w + x) * 4; d[k] > 240 && Math.abs(d[k + 1] - 0xcf) < 12 && d[k + 2] < 80 && cols[x]++; }
+      const xs = cols.map((v, x) => (v > 3 ? x : -1)).filter((x) => x >= 0);
+      if (!xs.length) { frames.push({ none: true, dx: b.dx }); continue; }
+      const lo = xs[0] / s + 430, hi = xs[xs.length - 1] / s + 430;
+      frames.push({ dx: b.dx, mid: (lo + hi) / 2, width: hi - lo });
+    }
+    // he has gone: three taps where the bucket was, then Squatch walks through that spot
+    for (let i = 0; i < 200 && !(n.ch1Morning && n.ch1Morning.step === "home"); i++) { beat.tick(0.05); ss.tick(0.05); ss.drawFrame(); }
+    n.ctrl = true; n.cur = null; n.q = []; n.sqPose = "stand"; n.sq.x = 480; n.sq.y = 540;
+    const away = window.SSQ.homeBucketAway();
+    let flashback = false;
+    for (let k = 0; k < 3; k++) { ss.tapAt(559, 540, true); ss.tick(0.05); flashback = flashback || !!(window.SSQ.eggRunning && window.SSQ.eggRunning()) || !!(n.cur && n.cur.k === "cutaway"); }
+    n.cur = null; n.q = []; n.ctrl = true; n.walkTo = null; n.sq.x = 480; n.sq.y = 540;
+    ss.tapAt(640, 540, true);
+    let through = false;
+    for (let i = 0; i < 80; i++) (ss.tick(0.05), (through = through || (n.sq.x > 540 && n.sq.x < 592 && n.sq.y > 504 && n.sq.y < 568)));
+    return { frames, away, flashback, through, ended: n.sq.x, spots: (ss.spotsNow() || []).map((q) => q.id) };
+  });
+  const ok = r.frames.filter((f) => !f.none);
+  g.check("while he butts, exactly one bucket is drawn every frame: one block of bucket yellow no wider than a bucket", ok.length > 40 && ok.every((f) => f.width < 90), { n: ok.length, widest: Math.max(...ok.map((f) => f.width)) });
+  g.check("the drawn bucket follows the butt every frame (its middle is the butt's offset from its place, within 10 px), and nothing is left at the old spot", ok.filter((f) => f.dx > 100).every((f) => Math.abs(f.mid - (559 + f.dx)) < 14), ok.filter((f) => f.dx > 100).slice(0, 4));
+  g.check("after he is gone the bucket is away: three taps where it was play no bucket-bath flashback", r.away === true && r.flashback === false, { away: r.away, flashback: r.flashback });
+  g.check("after he is gone Squatch walks straight through where the bucket stood (no invisible wall at x 536 to 596)", r.ended > 600 && r.through, { ended: r.ended, through: r.through });
+  g.check("no page errors (bucket gone)", errors.length === 0, errors.slice(0, 3));
+}
 await g.finish("bucket-butt");

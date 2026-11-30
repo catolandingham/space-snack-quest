@@ -139,6 +139,13 @@ const homeImg7 = homeV7 && typeof Image !== "undefined" ? Object.assign(new Imag
 let lastHome = null;
 // The bucket's wobble (egg-bucket.js, an Easter egg: a tap on it): how far it is shifted and tipped about its feet. None by default.
 let wiggle = { dx: 0, rot: 0 };
+// How far Mops has butted it along the floor (bucket-butt.js): its own offset, so the egg's wobble (which resets the wiggle
+// every frame) never puts a second bucket back at the old spot while the first rolls.
+let carry = 0;
+/** Sets how far the home bucket has been rolled along the floor (game pixels). */
+export function setHomeBucketCarry(dx) {
+  carry = dx || 0;
+}
 /** Sets the home bucket's wiggle (game pixels across, radians about its foot); 0, 0 puts it still. */
 export function setHomeBucketWiggle(dx, rot) {
   wiggle = { dx, rot };
@@ -163,7 +170,7 @@ export function drawHomeMopBucket(ctx, front = false, night = false) {
   if (away) return (lastHome = { x0: C.x0, x1: C.x1, y0: C.y0, y1: C.y1, away: true }); // (the front pass must still answer, or the painted bucket is drawn back)
   const b = drawUnderNightTint(ctx, night, (ctx) => {
       ctx.save();
-      wiggle.dx || wiggle.rot ? (ctx.translate(H.cx + wiggle.dx, H.floor), ctx.rotate(wiggle.rot), ctx.translate(-H.cx, -H.floor)) : 0;
+      wiggle.dx || wiggle.rot || carry ? (ctx.translate(H.cx + wiggle.dx + carry, H.floor), ctx.rotate(wiggle.rot), ctx.translate(-H.cx, -H.floor)) : 0;
       drawMopBucketBack(ctx, H.cx, H.floor, H.k);
       const box = drawMopBucketFront(ctx, H.cx, H.floor, H.k, { water: true });
       ctx.restore();
