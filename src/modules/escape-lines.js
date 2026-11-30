@@ -28,6 +28,8 @@ const pend = (id, who, text, beat, mark) => esLine(id, who, text, "pending", SP(
 // round 7 (Brian's video notes 2026-11-27): a changed or new line and the question it hangs on (option A, built before
 // his answer; pending)
 const r7 = (id, who, text, note, q) => esLine(id, who, text, "pending", `round 7 (Brian's video notes 2026-11-27): ${note}; q: ${q} (option A, built before his answer)`);
+// round 10 (Brian 2026-11-29, the swipe-to-clean Mop-Off): a new line, pending his yes
+const r10 = (id, who, text, note) => esLine(id, who, text, "pending", `round 10 (Brian 2026-11-29, the swipe-to-clean Mop-Off, PR art/mopoff-v2): ${note}`);
 const fresh = (id, who, text, beat, why) => esLine(id, who, text, "new", SP(beat, "no words given") + (why ? `; ${why}` : ""));
 
 export const ESCAPE_LINES = Object.freeze(
@@ -46,7 +48,7 @@ export const ESCAPE_LINES = Object.freeze(
     fresh("chip-mopoff", "chip", "Mops: make the goat side sparkle", "44b"),
     esLine("bar-fast", "paper", "FAST", "removed", SP("44b", "NEW: the first bar") + "; round 9, fix 51 (Brian 2026-11-28): the two bars gave way to the cutaway's two scores, ROBOTS and MOPS"),
     esLine("bar-sparkle", "paper", "SPARKLE", "removed", SP("44b", "NEW: the second bar") + "; round 9, fix 51 (Brian 2026-11-28): the two bars gave way to the cutaway's two scores"),
-    pend("robot-done", "robot", "DONE.", "44b", "NEW, after 15 seconds; repeated"),
+    esLine("robot-done", "robot", "DONE.", "approved", "Brian 2026-11-30, Snack Quest Chat: \"Yes and yes\" (the robots' DONE. after their pass)"),
     pend("robot-slow", "robot", "SO SLOW.", "44b", "NEW"),
     esLine("robot-efficient", "robot", "WE ARE MUCH FASTER.", "approved", "Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review) (was \"WE ARE FAR MORE EFFICIENT.\")"),
     pend("robot-beard", "robot", "A BEARD IS NOT A MOP.", "44b", "NEW"),
@@ -57,7 +59,23 @@ export const ESCAPE_LINES = Object.freeze(
     esLine("result-mops", "paper", "MOPS WINS!", "approved", "Brian 2026-11-28, Snack Quest Chat: \"I'm fine with the result words\" (fix 51)"),
     esLine("result-robots", "paper", "ROBOTS WIN", "approved", "Brian 2026-11-28, Snack Quest Chat: \"I'm fine with the result words\" (fix 51)"),
     pend("robot-time", "robot", "ROBOTS: 15 SECONDS.", "44b", "NEW, at the buzzer"),
-    pend("robot-goat", "robot", "GOAT: STILL NOT DONE.", "44b", "NEW"),
+    pend("robot-goat", "robot", "GOAT: STILL NOT DONE.", "44b", "NEW; the old Mop-Off only"),
+    esLine("mops-clean", "paper", "MOPS: {n}% CLEAN.", "approved", "Brian 2026-11-30, Snack Quest Chat: \"C\" (the out-of-time line on the end board; {n} is the percent of his half cleaned, rounded down)"),
+    esLine("wash-plus2", "paper", "+2", "approved", "Brian 2026-11-30, Snack Quest Chat: \"Yes and yes\" (the +2 for a sticky spot)"),
+    // ---- 44b, the swipe-to-clean Mop-Off (mopoff2.js, behind ?mopoff=2; round 10, Brian 2026-11-29): all of these wait for his yes ----
+    esLine("robot-time-w", "robot", "ROBOTS: 6 SECONDS.", "approved", "Brian 2026-11-30, Snack Quest Chat: \"Yes and yes\" (the end board); the robots' time"),
+    esLine("mops-time", "paper", "MOPS: {n} SECONDS.", "approved", "Brian 2026-11-30, Snack Quest Chat: \"Yes and yes\" (the end board); his time when he cleans all of his half"),
+    esLine("wash-score", "paper", "SCORE", "approved", "Brian 2026-11-30, Snack Quest Chat: \"Yes and yes\" (the end board); the end board"),
+    esLine("wash-best", "paper", "BEST", "approved", "Brian 2026-11-30, Snack Quest Chat: \"Yes and yes\" (the end board); the end board"),
+    esLine("wash-new-best", "paper", "NEW BEST!", "approved", "Brian 2026-11-30, Snack Quest Chat: \"Yes and yes\" (the end board); the end board"),
+    esLine("wash-again", "button", "PLAY AGAIN \u00b7 Mop-Off", "approved", "Brian 2026-11-30, Snack Quest Chat: \"Yes and yes\" (the end board); the end board"),
+    // the rules overview before the clock starts (round 10, Brian 2026-11-29: "do quick overview of rules and show what grape soda, dirt and gum is"); every line approved by Brian 2026-11-29 (title and start: "Yes"; the middle: "A")
+    esLine("wash-how", "paper", "SWIPE TO CLEAN", "approved", "Brian 2026-11-29, Snack Quest Chat: \"Yes\" (the overview's title)"),
+    esLine("wash-dirt", "paper", "DIRT: 1 SWIPE", "approved", "Brian 2026-11-29, Snack Quest Chat: \"A\" (the overview's middle)"),
+    esLine("wash-sticky", "paper", "GRAPE SODA, GUM: 3 SWIPES, BONUS", "approved", "Brian 2026-11-29, Snack Quest Chat: \"A\" (the overview's middle); the bonus is +2 for each sticky spot cleaned"),
+    esLine("wash-early", "paper", "FINISH EARLY: BONUS", "approved", "Brian 2026-11-29, Snack Quest Chat: \"A\" (the overview's middle); the bonus is +2 for each second left, only when the whole side is clean"),
+    esLine("wash-start", "button", "START \u00b7 Mop-Off", "approved", "Brian 2026-11-29, Snack Quest Chat: \"Yes\" (the overview's start button)"),
+    esLine("wash-go-on", "button", "GO ON", "approved", "Brian 2026-11-30, Snack Quest Chat: \"Yes and yes\" (the end board); the end board; always available, whatever the result"),
     esLine("robot-hq", "robot", "THE BOSSES ONLY COUNT FAST.", "approved", "Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review) (was \"HQ ONLY COUNTS FAST.\")"),
     // (round 7, r5 10:47, q: 130: the star card is cut; its words stay for STAR_CARD in escape.js)
     pend("star-good", "paper", "GOOD GANITOR", "44b", "NEW: under half of his side sparkles"),

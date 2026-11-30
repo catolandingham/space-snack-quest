@@ -4,23 +4,23 @@
 | Lines | Heading |
 | --- | --- |
 | 25–37 | # Space Snack Quest |
-| 38–234 | ## Chapter 1 redesign (on main) |
-| 235–249 | ## Music credits |
-| 250–280 | ## Source and build |
-| 281–291 | ## Debug link |
-| 292–299 | ## Automatic checks |
-| 300–303 | ## Screen fit |
-| 304–327 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 328–333 | ## Scene 1 morning |
-| 334–337 | ## SKIP on the sing-along |
-| 338–341 | ## The morning's new order and lines that move on by themselves |
-| 342–345 | ## Chapter 1 kid robot |
-| 346–362 | ## Phase 1: kitchen and diner clarity |
-| 363–375 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 376–389 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 390–399 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 400–417 | ## Progression tests |
-| 418–444 | ## Left as they were |
+| 38–236 | ## Chapter 1 redesign (on main) |
+| 237–251 | ## Music credits |
+| 252–282 | ## Source and build |
+| 283–293 | ## Debug link |
+| 294–301 | ## Automatic checks |
+| 302–305 | ## Screen fit |
+| 306–329 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 330–335 | ## Scene 1 morning |
+| 336–339 | ## SKIP on the sing-along |
+| 340–343 | ## The morning's new order and lines that move on by themselves |
+| 344–347 | ## Chapter 1 kid robot |
+| 348–364 | ## Phase 1: kitchen and diner clarity |
+| 365–377 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 378–391 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 392–401 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 402–419 | ## Progression tests |
+| 420–446 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -36,6 +36,8 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 **Next up (Brian, 2026-11-16):** Chapter 1, one beat at a time in [`docs/CH1-STORY-WALKTHROUGH.md`](docs/CH1-STORY-WALKTHROUGH.md). Do not leave beat 1 until Brian says it is right. Squatch walks around the bed and the bucket, and the Guardian box is in the closet on day 1 (locked home room v5; Brian's yes, Nov 16, 12:50 PM PT). On day 2 he takes the box out at the closet (`tests/bedroom-walk.mjs`). The calendar is tappable. Printed copy: MOONMUNCH / FUZZUARY; Sponsored by MOON PIES; Sock hunt; family Olympics night; Wash outside windows (remember space suit!); Blanket fort night. These are decoration, not new quests. X or NEXT returns to the same scene (`tests/calendar-closeup.mjs`). Closet, bed, desk homework and the already-bitten calendar are built on branch `feat/home-alone` (draft, see below); the purple bed bar is removed there too; still to build: the bucket. The night vent step no longer finishes inside Mops: the morning hum was leaving him marked as walking. Docs match main: yes.
 
 ## Chapter 1 redesign (on main)
+
+2026-11-29 (`art/mopoff-v2`, draft PR #125 into main, not merged, waiting for Brian's yes): the Mop-Off rebuilt as a big swipe-to-clean game, behind `?mopoff=2` on localhost only (the old Mop-Off in `mopoff-game.js` stays the default). Brian after playing it: "I really hate the mop off. It's super odd to me. It reads like carpet"; he picked simple and big, swipe with the finger, and 30 seconds. One full-screen shiny grey-blue tiled floor with a painted white and blue star split by a painted line (ROBOTS left, MOPS right), under mud, purple grape soda puddles, pink bubble gum blobs (three swipes each, thinner each swipe) and corner dust. The brush is Mops's own beard under the finger; the clean path appears at once with a hard edge. A clean tile flashes and dings, a gone sticky spot pops +2. The robots (three grey mop heads) clean their half in about 6 seconds and leave streaks, messes and two dusty corners (blinking red twice); Mops and the robots stand below the board with a gap, nothing joins them to it. Before the clock a rules overview (SWIPE TO CLEAN, DIRT: 1 SWIPE, GRAPE SODA, GUM: 3 SWIPES, BONUS, FINISH EARLY: BONUS, START; all approved), no hand hint. The end board shows the robots' time, SCORE, BEST, PLAY AGAIN · Mop-Off and GO ON; the best is kept on the device and Continue's Start over forgets it. One finger at a time in every full-screen view (`fullscreen.js` follows the first pointer). New code: `src/modules/mopoff2-rules.js`, `mopoff2-art.js`, `mopoff2.js`; `escape.js` has only the smallest hook. Test: `tests/mopoff-v2.mjs` (with real-pace times to 100%). Clip tool: `tools/mopoff-video.mjs`. For the other branches after PR #118: `mopOffBestPercent()` (the scoreboard's Mop-Off row) and `startMopOffReplay({ onExit })` (the Continue tile), both in `mopoff2.js`. Every number and drawing is a placeholder; the end-board lines (`robot-time-w`, `mops-time`, `wash-score`, `wash-best`, `wash-new-best`, `wash-again`, `wash-go-on`) are pending Brian's yes. Not yet played by a person.
 
 2026-11-30 (`fix/music-pass`, draft, not merged): Brian's yes of 2026-11-29 on the sound review. The opening cards keep Joe's theme and do not spend a home-rotation turn. Home visits alternate Carefree and Rainbows; Morning plays only from the Day 2 wall speaker. Sneaky Snitch carries through the lunch hand-over and fades, instead of cutting off. The bedtime snore is 0.8 (was 2.5) and baby babble is 2.2 (true peak -4.48 dBTP, about 4 dB of headroom). The lockup jingle is unchanged (its gain is in `src/game/00-core.js`, also edited on other open branches). Docs match main: yes. Not yet played by a person.
 36b's room check no longer flips between runs (2026-11-29, branch `fix/room-physics-36b`, draft, not merged). The cleaning robots in the party hall mop on the game's own clock. The check used to wait on the real clock, so by the time Squatch walked the counter a robot had already moved for however long the page took to open, and which way it faced when it turned changed every run. One run ran out of taps; another blamed that facing. The check now starts that beat again and steps the game by a fixed amount, from four fixed points across one whole mopping round (the start, a quarter, a half and three quarters), so the turn at the end of a lane is checked and not only the robots' first place. The record of a move through a solid is cleared before that start, so the start itself is included. It still fails if Mops stands in the snack counter or in anyone. The game itself was not changed. Docs match main: yes. Not yet played by a person.
