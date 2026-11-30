@@ -27,10 +27,12 @@ export const BUTT_CLEAR_Y = BUTT.y - 105;
 export function squatchInButtPath(p) {
   return !!p && p.x >= BUTT_PATH.x0 && p.x <= BUTT_PATH.x1 && p.y >= BUTT_PATH.y0 && p.y <= BUTT_PATH.y1;
 }
+/** Day 1's party scenes with Mops home again (party.js: the endings, and the talk at home after his clean-up; in P9 he cleans the hall with it). */
+const DAY1_MOPS_HOME = Object.freeze(["P8a", "P8b", "P8c", "P9b"]);
 /**
  * Where the home bucket is, from the game state alone, every frame (morning.js tick): out on the floor while Mops butts it
- * (Day 1's ch1Morning or Day 2's ch1HomeMorning), out of the room from the last butt until he is back (Day 1's home alone,
- * Day 2 until the morning is over), and in its place otherwise. So the chapter reset (ch1ResetState empties both fields)
+ * (Day 1's ch1Morning or Day 2's ch1HomeMorning), out of the room from the last butt until he is back (Day 1's home alone and
+ * evening until he walks home after the party, Day 2 until the morning is over), and in its place otherwise. So the chapter reset (ch1ResetState empties both fields)
  * and ↺ (the step restart brings back an earlier copy of them) put it back with nothing of their own to clear.
  */
 export function syncHomeBucket(e) {
@@ -44,6 +46,10 @@ export function syncHomeBucket(e) {
   } else if (hm && e.get("ch1Day2") && hm.step !== "done" && hm.step !== "night") {
     const b = hm.out === "butt" && hm.butt;
     b && !b.done ? (carry = b.dx || 0) : (away = hm.out === "butt" || hm.out === "after" || hm.out === "gone");
+  } else if (!e.get("ch1Day2") && e.get("ch1PartyNow")) {
+    // Day 1's evening (Brian 2026-11-30: "first evening the bucket is back but ganitor hasn't returned"): Mops is still at
+    // work with it through the party, and it comes home with him on the walk home (party.js P8a to P8c, and P9b after his clean-up)
+    away = !DAY1_MOPS_HOME.includes(e.get("ch1PartyNow").scene);
   }
   setHomeBucketAway(away);
   setHomeBucketCarry(carry);

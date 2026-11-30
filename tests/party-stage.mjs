@@ -105,7 +105,7 @@ await page.close();
     seen.push(r);
     r.band === "walking" && walkOn.push(r.at);
     if (r.scene !== "P3" || Date.now() - t0 > 60000) break;
-    if (r.cur === "bub" && r.text !== "Stormtop-vania 1-2-3-4-5!") (await sleep(300), await o.page.evaluate(() => window.__ss.opTap()));
+    if (r.cur === "bub") (await sleep(300), await o.page.evaluate(() => window.__ss.opTap()));
     await sleep(80);
   }
   const before = seen.filter((r) => r.text && !/Croc Boys|Stormtop/.test(r.text) && seen.indexOf(r) < seen.findIndex((q) => /Croc Boys!/.test(q.text)));
@@ -114,8 +114,8 @@ await page.close();
     steps = walkOn.slice(1).map((a, i) => Math.max(...a.map((b, j) => Math.hypot(b.x - walkOn[i][j].x, b.y - walkOn[i][j].y))));
   g.check("after \"put your hands together for the Croc Boys!\" they walk on from the stage's left end, in a line, to their places (no jumps)", walkOn.length > 5 && firstWalk.every((b, j) => b.x < CAST.band[j].x - 100) && Math.max(...steps) < 30, [walkOn.length, firstWalk, Math.max(...steps)]);
   g.check("they play only once all three are in their places", seen.filter((r) => r.band === "walking").every((r) => !r.playing) && seen.some((r) => r.band === "on" && r.playing));
-  const song = seen.find((r) => r.text === "Stormtop-vania 1-2-3-4-5!");
-  g.check("their song comes after they are in place", !!song && song.band === "on", song);
+  // Brian 2026-11-28 and 2026-11-30: no "Stormtop-vania 1-2-3-4-5!" when they first start (they open with Funky Chunk)
+  g.check("they start playing with no count-in bubble (that line is Stormtop-Sylvania's break only)", !seen.some((r) => r.text === "Stormtop-vania 1-2-3-4-5!") && seen.some((r) => r.band === "on" && r.playing));
   g.check("no page errors (the band walking on)", o.errors.length === 0, o.errors);
   await o.page.close();
 }

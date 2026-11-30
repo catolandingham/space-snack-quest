@@ -193,7 +193,7 @@ g.check(
   // (Isfred's walk happens between two lines: watched in a second pass below, where nothing is being tapped)
   s = read.end;
   const texts = read.seen.map((l) => l.text);
-  g.check("P3's lines in order: his worry right after the robots line (Brian 2026-11-25), and the dance wish last (back 2026-11-26)", JSON.stringify(texts) === JSON.stringify(["Let's give a big hello", "to our friends from Bleep-Bloop Robotics!", "Soon their helper robots will be here.", "They'll do the heavy work.", "Robots for the heavy work? That's Mops's job!", "I have to show Mops.", "And now... put your hands together for the Croc Boys!", "Stormtop-vania 1-2-3-4-5!", "I've never gotten to dance at a party."]), texts);
+  g.check("P3's lines in order: his worry right after the robots line (Brian 2026-11-25), and the dance wish last (back 2026-11-26)", JSON.stringify(texts) === JSON.stringify(["Let's give a big hello", "to our friends from Bleep-Bloop Robotics!", "Soon their helper robots will be here.", "They'll do the heavy work.", "Robots for the heavy work? That's Mops's job!", "I have to show Mops.", "And now... put your hands together for the Croc Boys!", "I've never gotten to dance at a party."]), texts);
   // Brian 2026-11-28 split the two Isfred lines before these into two bubbles each ("All as suggested").
   // seen[2] and seen[3] are that old order. These two thoughts are the lines themselves.
   const worry = read.seen.find((l) => l.text === L("sq-robots-job")),
