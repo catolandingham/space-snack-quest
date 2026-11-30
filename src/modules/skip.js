@@ -3,10 +3,10 @@
  * case for all other long cutaways?" He picked B: skip always at 3 s, the first viewing too; this replaces K15, "the player
  * can skip only cutscenes they've already seen").
  *
- * A "stretch" is a long run of the story where the player waits instead of acting (the sing-along; the walk and dunk before
- * the beard's wringing picture). A beat registers each one here with
+ * A "stretch" is a long run of the story where the player waits instead of acting (today only the sing-along: Brian removed
+ * the walk-and-dunk one after a clip, 2026-11-29). A beat registers each one here with
  *   id     the stretch's name (tests)
- *   label  the button's words, "SKIP · thing" (docs/CH1-LINES-FOR-BRIAN.md, pending Brian's yes)
+ *   label  the button's words, "SKIP · thing" (docs/CH1-LINES-FOR-BRIAN.md; "SKIP · song" approved by Brian 2026-11-29)
  *   key()  a text that names this one run of it while it is on, or null while it is not (so a second run is a new run)
  *   jump() puts the game where playing the stretch out would have ended
  * The button is page text in the HUD (not drawn in the canvas), a 44 px target in the top-right zone, white like the
