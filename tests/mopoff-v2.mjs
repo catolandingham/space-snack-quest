@@ -168,7 +168,8 @@ R.washStore({ read: () => mem, write: (v) => (mem = v || null) });
   R.washSwipe(part, 380, 100, 380, 100, false);
   for (let i = 0; i < 15 * 32 && part.phase === "play"; i++) R.washStep(part, 1 / 15);
   g.check("out of time the score is the percent plus 2 for each splat only", part.result.score === part.result.mops + 2 * part.result.spots && !part.result.finished, part.result);
-  g.check("the end board's robot time and 'still not done' words are the pending lines", W["robot-time-w"] === "ROBOTS: 6 SECONDS." && ESCAPE_LINES.find((l) => l.id === "robot-time-w").status === "pending" && ["mops-time", "wash-score", "wash-best", "wash-new-best", "wash-again", "wash-go-on"].every((id) => ESCAPE_LINES.find((l) => l.id === id).status === "pending") && W["wash-again"] === "PLAY AGAIN · Mop-Off" && W["wash-go-on"] === "GO ON");
+  g.check("the overview's line 6 is approved, as Brian worded it", ESCAPE_LINES.find((l) => l.id === "wash-extra").status === "approved" && W["wash-extra"] === "EXTRA POINTS FOR EACH STICKY SPOT YOU CLEAN, AND EACH SECOND LEFT.");
+  g.check("the end board's robot time and 'still not done' words are the pending lines", W["robot-time-w"] === "ROBOTS: 6 SECONDS." && ESCAPE_LINES.find((l) => l.id === "robot-time-w").status === "pending" && ["mops-time", "wash-how", "wash-dirt", "wash-soda", "wash-gum", "wash-win", "wash-start", "wash-score", "wash-best", "wash-new-best", "wash-again", "wash-go-on"].every((id) => ESCAPE_LINES.find((l) => l.id === id).status === "pending") && W["wash-again"] === "PLAY AGAIN · Mop-Off" && W["wash-go-on"] === "GO ON");
 }
 {
   // the best: kept; NEW BEST! only when beaten

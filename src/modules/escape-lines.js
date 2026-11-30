@@ -73,7 +73,7 @@ export const ESCAPE_LINES = Object.freeze(
     r10("wash-soda", "paper", "GRAPE SODA: 3 SWIPES", "the overview: the purple puddles"),
     r10("wash-gum", "paper", "PINK GUM: 3 SWIPES", "the overview: the pink blobs"),
     r10("wash-win", "paper", "CLEAN ALL OF YOUR SIDE IN 30 SECONDS.", "the overview: how you win"),
-    r10("wash-extra", "paper", "EXTRA POINTS FOR EACH STICKY SPOT AND EACH SECOND LEFT.", "the overview: the score"),
+    esLine("wash-extra", "paper", "EXTRA POINTS FOR EACH STICKY SPOT YOU CLEAN, AND EACH SECOND LEFT.", "approved", "Brian 2026-11-29, Snack Quest Chat: \"A works\" (the overview's line 6)"),
     r10("wash-start", "button", "START \u00b7 Mop-Off", "the overview's start button"),
     r10("wash-go-on", "button", "GO ON", "the end board: back to the room, the story goes on as before"),
     esLine("robot-hq", "robot", "THE BOSSES ONLY COUNT FAST.", "approved", "Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review) (was \"HQ ONLY COUNTS FAST.\")"),
