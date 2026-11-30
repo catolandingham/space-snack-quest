@@ -48,10 +48,10 @@ R.washStore({ read: () => mem, write: (v) => (mem = v || null) });
       if (d <= G.brush - 0.01) (inside++, !mud && R.washDirtAt(S, i, j) !== 2 && R.washDirtAt(S, i, j) !== 1 && badIn++);
       if (d > G.brush + 0.01 && mud) badOut++;
     }
-  g.check("a swipe cleans the mud exactly under the path, a fat finger wide (60 units across), and nothing outside it", n > 4000 && badOut === 0 && inside > n, { n, badOut, inside });
+  g.check("a swipe cleans the mud exactly under the path, a fat finger wide (36 units across), and nothing outside it", n > 3000 && badOut === 0 && inside >= n, { n, badOut, inside });
   // (the path runs (250,300) to (330,340); its direction is (.894, .447), so the sideways step is (-.447, .894))
   const side = (d) => [Math.round(290 - 0.447 * d), Math.round(320 + 0.894 * d)];
-  g.check("the edge is hard: 29 units from the path is clean, 33 is not", R.washDirtAt(S, ...side(29)) === 0 && R.washDirtAt(S, ...side(33)) > 0 && R.washDirtAt(S, ...side(-29)) === 0 && R.washDirtAt(S, ...side(-33)) > 0, [side(29), side(33)]);
+  g.check("the edge is hard: 17 units from the path is clean, 21 is not", R.washDirtAt(S, ...side(17)) === 0 && R.washDirtAt(S, ...side(21)) > 0 && R.washDirtAt(S, ...side(-17)) === 0 && R.washDirtAt(S, ...side(-21)) > 0, [side(17), side(21)]);
   g.check("the robots' half does nothing", R.washPct(S, 0) === 0 && R.washSwipe(S, 20, 100, 150, 100, true) === 0 && R.washPct(S, 0) === 0);
   const T = R.newWash(2);
   R.washSwipe(T, 150, 400, 250, 400, true);
@@ -65,7 +65,7 @@ R.washStore({ read: () => mem, write: (v) => (mem = v || null) });
   let soda = 0,
     gum = 0;
   for (let u = 0; u < B.kind.length; u++) (B.kind[u] === 2 && soda++, B.kind[u] === 3 && gum++);
-  g.check("the stubborn messes are 4 grape soda puddles and 2 bubble gum blobs on each side, in the same places", kinds(0) === kinds(1) && kinds(0).split(",").filter((k) => k === "gum").length === 2 && soda > 0 && gum > 0 && R.washSplats().every((x, i, a) => i < 6 || (x.y === a[i - 6].y && x.x - R.WASH.line === a[i - 6].x)), kinds(0));
+  g.check("the stubborn messes are 6 grape soda puddles and 2 bubble gum blobs on each side, in the same places", kinds(0) === kinds(1) && kinds(0).split(",").filter((k) => k === "gum").length === 2 && soda > 0 && gum > 0 && R.washSplats().every((x, i, a) => i < 8 || (x.y === a[i - 8].y && x.x - R.WASH.line === a[i - 8].x)), kinds(0));
   const GU = R.washSplats().find((x) => x.half === 1 && x.gum),
     gl = [];
   for (let n = 0; n < 3; n++) (R.washSwipe(S, GU.x - 40, GU.y, GU.x - 40, GU.y, true), R.washSwipe(S, GU.x - 40, GU.y, GU.x + 40, GU.y, false), R.washLift(S), gl.push(R.washDirtAt(S, GU.x, GU.y)));
@@ -76,7 +76,15 @@ R.washStore({ read: () => mem, write: (v) => (mem = v || null) });
   const S = R.newWash(3),
     sp = R.washSplats().find((s) => s.half === 1),
     layers = [];
-  const pass = () => (R.washSwipe(S, sp.x - 40, sp.y, sp.x - 40, sp.y, true), R.washSwipe(S, sp.x - 40, sp.y, sp.x + 40, sp.y, false), R.washLift(S), layers.push(R.washDirtAt(S, sp.x, sp.y)));
+  const pass = () => {
+    // three straight swipes (rows 20 apart) that between them cover the whole splat, which is wider than the finger
+    for (const dy of [-20, 0, 20]) {
+      R.washSwipe(S, sp.x - 45, sp.y + dy, sp.x - 45, sp.y + dy, true);
+      R.washSwipe(S, sp.x - 45, sp.y + dy, sp.x + 45, sp.y + dy, false);
+      R.washLift(S);
+    }
+    layers.push(R.washDirtAt(S, sp.x, sp.y));
+  };
   g.check("slime starts three layers thick", R.washDirtAt(S, sp.x, sp.y) === 3);
   pass();
   pass();
@@ -97,8 +105,9 @@ R.washStore({ read: () => mem, write: (v) => (mem = v || null) });
   g.check("rubbing a splat back and forth takes it off too", R.washDirtAt(U, sp.x, sp.y) === 0, R.washDirtAt(U, sp.x, sp.y));
   // one straight swipe over mud takes it, over slime takes one layer
   const V = R.newWash(5);
-  R.washSwipe(V, 200, 120, 380, 120, true);
-  g.check("one straight swipe takes mud off but only one layer of slime", R.washDirtAt(V, 300, 120) === 0 && R.washDirtAt(V, sp.x, 92) === 2, [R.washDirtAt(V, 300, 120), R.washDirtAt(V, sp.x, 92)]);
+  const sp1 = R.washSplats().filter((x) => x.half === 1)[1];
+  R.washSwipe(V, 200, sp1.y, 380, sp1.y, true);
+  g.check("one straight swipe takes mud off but only one layer of a sticky spot", R.washDirtAt(V, 250, sp1.y) === 0 && R.washDirtAt(V, sp1.x, sp1.y) === 2, [R.washDirtAt(V, 250, sp1.y), R.washDirtAt(V, sp1.x, sp1.y)]);
 }
 {
   // a tile that is all clean flashes and dings once
@@ -106,7 +115,7 @@ R.washStore({ read: () => mem, write: (v) => (mem = v || null) });
     dings = [];
   const run = () => dings.push(...R.washStep(S, 1 / 15).filter((e) => e === "ding"));
   for (let pass = 0; pass < 3; pass++)
-    for (let y = 14; y < 250; y += 50) {
+    for (let y = 12; y < 250; y += 30) {
       R.washSwipe(S, 198, y, 198, y, true);
       for (let x = 198; x <= 290; x += 12) R.washSwipe(S, x, y, x + 12, y, false);
       R.washLift(S);
@@ -134,7 +143,7 @@ R.washStore({ read: () => mem, write: (v) => (mem = v || null) });
     outer = [[14, 14], [14, G.H - 14]].map(([x, y]) => R.washDirtAt(S, x, y)),
     inner = [[G.line - 14, 14], [G.line - 14, G.H - 14]].map(([x, y]) => R.washDirtAt(S, x, y));
   g.check("the robots finish in about 6 seconds", done > 5.5 && done < 6.5 && evs.includes("robots-done"), done);
-  g.check("their one pass leaves every slime splat on their side (thinner), and mud in the lanes' gaps", slimeLeft === 6 && R.washDirtAt(S, G.robotLanes[0] + 40, 300) === 1 && R.washPct(S, 0) < 75, { slimeLeft, pct: R.washPct(S, 0) });
+  g.check("their one pass leaves every slime splat on their side (thinner, 8 of them), and mud in the lanes' gaps", slimeLeft === 8 && R.washDirtAt(S, G.robotLanes[0] + 40, 330) === 1 && R.washPct(S, 0) < 75, { slimeLeft, pct: R.washPct(S, 0) });
   g.check("half the corners stay dusty: the two outer ones (two layers); the two by the line are done", outer.every((d) => d === 2) && inner.every((d) => d === 0), { outer, inner });
   g.check("the robots never touch his half", R.washPct(S, 1) <= 1 && B.half[1] > 0);
 }
@@ -152,7 +161,7 @@ R.washStore({ read: () => mem, write: (v) => (mem = v || null) });
   const full = R.newWash(12);
   let fev = [];
   for (let pass = 0; pass < 3 && full.phase !== "over"; pass++) {
-    for (let y = 20; y < G.H + 30 && full.phase !== "over"; y += 40) {
+    for (let y = 10; y < G.H + 30 && full.phase !== "over"; y += 30) {
       R.washSwipe(full, 198, y, 198, y, true);
       for (let x = 198; x < G.W + 20; x += 20) R.washSwipe(full, x, y, x + 20, y, false);
       R.washLift(full);
@@ -162,35 +171,40 @@ R.washStore({ read: () => mem, write: (v) => (mem = v || null) });
   g.check("all of his half clean ends it at once, early, with the buzzer", full.phase === "over" && full.result.mops === 100 && full.result.finished && full.result.at < 25 && fev.includes("buzzer"), full.result);
   // the score adds up: percent, +2 a splat, +2 a second left if he finished early
   const left = Math.floor(G.time - full.result.at);
-  g.check("the score is the percent plus 2 for each splat plus 2 for each second left", full.result.score === 100 + 2 * 6 + 2 * left && full.result.spots === 6, { score: full.result.score, left });
+  g.check("the score is the percent plus 2 for each splat plus 2 for each second left", full.result.score === 100 + 2 * full.result.spots + 2 * left && full.result.spots === 8, { score: full.result.score, left });
   const part = R.newWash(13);
   R.washSwipe(part, 198, 100, 380, 100, true);
   R.washSwipe(part, 380, 100, 380, 100, false);
   for (let i = 0; i < 15 * 32 && part.phase === "play"; i++) R.washStep(part, 1 / 15);
   g.check("out of time the score is the percent plus 2 for each splat only", part.result.score === part.result.mops + 2 * part.result.spots && !part.result.finished, part.result);
-  g.check("the overview's line 6 is approved, as Brian worded it", ESCAPE_LINES.find((l) => l.id === "wash-extra").status === "approved" && W["wash-extra"] === "EXTRA POINTS FOR EACH STICKY SPOT YOU CLEAN, AND EACH SECOND LEFT.");
-  g.check("the end board's robot time and 'still not done' words are the pending lines", W["robot-time-w"] === "ROBOTS: 6 SECONDS." && ESCAPE_LINES.find((l) => l.id === "robot-time-w").status === "pending" && ["mops-time", "wash-how", "wash-dirt", "wash-soda", "wash-gum", "wash-win", "wash-start", "wash-score", "wash-best", "wash-new-best", "wash-again", "wash-go-on"].every((id) => ESCAPE_LINES.find((l) => l.id === id).status === "pending") && W["wash-again"] === "PLAY AGAIN · Mop-Off" && W["wash-go-on"] === "GO ON");
+  g.check("every overview line is approved, as Brian worded it", [["wash-how", "SWIPE TO CLEAN"], ["wash-dirt", "DIRT: 1 SWIPE"], ["wash-sticky", "GRAPE SODA, GUM: 3 SWIPES, BONUS"], ["wash-early", "FINISH EARLY: BONUS"], ["wash-start", "START \u00b7 Mop-Off"]].every(([id, t]) => ESCAPE_LINES.find((l) => l.id === id).status === "approved" && W[id] === t) && !ESCAPE_LINES.some((l) => ["wash-soda", "wash-gum", "wash-win", "wash-extra"].includes(l.id)));
+  g.check("the end board's robot time and 'still not done' words are the pending lines", W["robot-time-w"] === "ROBOTS: 6 SECONDS." && ESCAPE_LINES.find((l) => l.id === "robot-time-w").status === "pending" && ["mops-time", "wash-score", "wash-best", "wash-new-best", "wash-again", "wash-go-on"].every((id) => ESCAPE_LINES.find((l) => l.id === id).status === "pending") && W["wash-again"] === "PLAY AGAIN · Mop-Off" && W["wash-go-on"] === "GO ON");
 }
 {
   // real pace: the clock steps 1/60 s, the finger moves at a fixed speed, 0.15 s between lifting and the next swipe.
   // The route: a serpentine over his half, a scrub on each of his six sticky spots, the four corners, and one more sweep.
   const route = [];
   {
-    const pts = [];
-    for (let r = 0; r < 13; r++) {
-      const y = Math.min(G.H - 6, 26 + r * 56);
+    const pts = [],
+      row = 2 * G.brush - 4;
+    for (let r = 0; r < Math.ceil(G.H / row); r++) {
+      const y = Math.min(G.H - 4, G.brush - 2 + r * row);
       pts.push(r % 2 ? [G.W - 4, y] : [G.line + 4, y], r % 2 ? [G.line + 4, y] : [G.W - 4, y]);
     }
     route.push(pts);
     for (const sp of R.washSplats().filter((x) => x.half === 1)) {
       const w = [[sp.x - 32, sp.y]];
-      for (let c = 0; c < 3; c++) w.push([sp.x + 32, sp.y + 4], [sp.x - 32, sp.y - 4]);
+      for (let c = 0; c < Math.ceil((2 * G.rub) / 64) + 1; c++) w.push([sp.x + 32, sp.y + 14], [sp.x - 32, sp.y - 14]);
       route.push(w);
     }
     for (const [x, y] of [[G.line + 4, 6], [G.W - 4, 6], [G.line + 4, G.H - 6], [G.W - 4, G.H - 6]]) {
       const dx = x < 300 ? 1 : -1,
         dy = y < 300 ? 1 : -1;
-      route.push([[x, y], [x + dx * 50, y], [x, y + dy * 20], [x + dx * 50, y + dy * 20], [x, y + dy * 40], [x + dx * 40, y + dy * 40]]);
+      for (let rep = 0; rep < G.dustPasses; rep++) {
+        const q = [];
+        for (let yy = 0; yy <= 60; yy += row) q.push([x, y + dy * yy], [x + dx * 70, y + dy * yy]);
+        route.push(q);
+      }
     }
     route.push(pts);
   }
@@ -225,9 +239,10 @@ R.washStore({ read: () => mem, write: (v) => (mem = v || null) });
   };
   const k = Math.min(390 / G.W, (844 - 124 - 112) / G.H),
     rows = [900, 600, 400].map((v) => ({ v, px: Math.round(v * k), r: play(v) }));
-  console.log("real pace to 100% (units/s, screen px/s at 390x844, seconds):", rows.map((x) => `${x.v} u/s = ${x.px} px/s: ${x.r.finished ? x.r.at.toFixed(1) + " s" : "not 100% (" + x.r.mops + "%)"}`).join("; "));
-  g.check("at real finger speed (600 units/s, a 10-year-old) he reaches 100% before the buzzer with 3 s or more to spare", rows[1].r.finished && rows[1].r.at <= G.time - 3, rows[1].r);
-  g.check("at 900 and 400 units/s too (quick adult, slow)", rows[0].r.finished && rows[2].r.finished && rows[2].r.at <= G.time - 3, rows.map((x) => x.r.at));
+  console.log("real pace to 100% (units/s, screen px/s at 390x844, seconds):", rows.map((x) => `${x.v} u/s = ${x.px} px/s: ${x.r.finished ? x.r.at.toFixed(1) + " s" : "not 100% (" + x.r.mops + "% vs the robots' " + x.r.robots + "%)"}`).join("; "));
+  g.check("at 900 units/s (a quick adult) he reaches 100% at about 18 to 21 s", rows[0].r.finished && rows[0].r.at >= 18 && rows[0].r.at <= 21, rows[0].r);
+  g.check("at 600 units/s (a 10-year-old) he reaches 100% at about 25 to 27 s, before the buzzer", rows[1].r.finished && rows[1].r.at >= 25 && rows[1].r.at <= 27, rows[1].r);
+  g.check("at 400 units/s (slow) he does not finish, but still ends cleaner than the robots", !rows[2].r.finished && rows[2].r.mops > rows[2].r.robots, rows[2].r);
 }
 {
   // the best: kept; NEW BEST! only when beaten
@@ -325,10 +340,10 @@ for (const [name, vp, q] of [
   const iv0 = await dom("#mopoff2-intro"),
     c0 = await dom("#mopoff2-clock");
   await step(30);
-  const wantWords = ["wash-how", "wash-dirt", "wash-soda", "wash-gum", "wash-win", "wash-extra", "wash-start"].map((id) => W[id]);
+  const wantWords = ["wash-how", "wash-dirt", "wash-sticky", "wash-early", "wash-start"].map((id) => W[id]);
   await swipe([[230, 100], [330, 100], [330, 160]]);
   const sIntro = await S();
-  g.check(`${name}: the rules overview shows before the timer: ${wantWords.slice(0, 4).join(" / ")}, how to win, a start button`, iv0 && iv0.display === "block" && wantWords.every((x) => iv0.text.includes(x)) && c0.text === "30" && sIntro.phase === "intro", { iv0: iv0 && iv0.text, phase: sIntro.phase });
+  g.check(`${name}: the rules overview shows before the timer: ${wantWords.join(" / ")}`, iv0 && iv0.display === "block" && wantWords.every((x) => iv0.text.includes(x)) && c0.text === "30" && sIntro.phase === "intro", { iv0: iv0 && iv0.text, phase: sIntro.phase });
   g.check(`${name}: the timer does not run, and a swipe does nothing, while the overview shows`, sIntro.t === 0 && (await dom("#mopoff2-clock")).text === "30" && (await page.evaluate(() => window.__mopoff2Drew.hint)) !== true);
   // the crew sits below the board, fully outside it, with a gap, drawn (the game's own drawing)
   const crew = await page.evaluate(() => {
@@ -407,10 +422,10 @@ for (const [name, vp, q] of [
   // a better round: NEW BEST!
   const L2 = await lay();
   const s2c = (x, y) => [L2.x + x * L2.k, L2.y + y * L2.k];
-  await page.mouse.move(...s2c(205, 30));
+  await page.mouse.move(...s2c(205, 10));
   await page.mouse.down();
   for (let pass = 0; pass < 3; pass++)
-    for (let y = 30; y < 740; y += 45) {
+    for (let y = 10; y < 740; y += 30) {
       await page.mouse.move(...s2c(pass % 2 ? 385 : 205, y));
       await step(1);
       await page.mouse.move(...s2c(pass % 2 ? 205 : 385, y));
@@ -474,10 +489,10 @@ for (const [name, vp, q] of [
   await page.evaluate(() => window.__step(2));
   const L = await page.evaluate(() => window.__mopoff2Drew.layout);
   const scr = (x, y) => [L.x + x * L.k, L.y + y * L.k];
-  await page.mouse.move(...scr(205, 30));
+  await page.mouse.move(...scr(205, 10));
   await page.mouse.down();
   for (let pass = 0; pass < 3; pass++)
-    for (let y = 30; y < 740; y += 45) {
+    for (let y = 10; y < 740; y += 30) {
       await page.mouse.move(...scr(pass % 2 ? 385 : 205, y));
       await page.evaluate(() => window.__step());
       await page.mouse.move(...scr(pass % 2 ? 205 : 385, y));
@@ -516,10 +531,10 @@ for (const [name, vp, q] of [
   await page.evaluate(() => window.__step(2));
   const L2 = await page.evaluate(() => window.__mopoff2Drew.layout);
   const sc2 = (x, y) => [L2.x + x * L2.k, L2.y + y * L2.k];
-  await page.mouse.move(...sc2(205, 30));
+  await page.mouse.move(...sc2(205, 10));
   await page.mouse.down();
   for (let pass = 0; pass < 3; pass++)
-    for (let y = 30; y < 740; y += 45) {
+    for (let y = 10; y < 740; y += 30) {
       await page.mouse.move(...sc2(pass % 2 ? 385 : 205, y));
       await page.evaluate(() => window.__step());
       await page.mouse.move(...sc2(pass % 2 ? 205 : 385, y));

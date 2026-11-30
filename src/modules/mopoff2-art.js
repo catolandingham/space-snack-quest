@@ -22,7 +22,7 @@ export const WASH_ART = Object.freeze({
   gap: 10, // the clear gap between the board and them
   top: 124, // the page's HUD (the clock and the two scores) over this much of a tall screen
   star: Object.freeze({ x: 196, y: 372, R: 168, r: 70 }),
-  brush: Object.freeze({ s: 5.4 }), // the beard's drawing units to field units
+  brush: Object.freeze({ s: 3.6 }), // the beard's drawing units to field units
   tile: 49,
 });
 const A = WASH_ART;

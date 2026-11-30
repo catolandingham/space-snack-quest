@@ -67,14 +67,12 @@ export const ESCAPE_LINES = Object.freeze(
     r10("wash-best", "paper", "BEST", "the end board: his best score, kept on the device"),
     r10("wash-new-best", "paper", "NEW BEST!", "the end board, when he beat his best"),
     r10("wash-again", "button", "PLAY AGAIN \u00b7 Mop-Off", "the end board: the same 30 seconds, fresh grime, the robots again"),
-    // the rules overview before the clock starts (round 10, Brian 2026-11-29: "do quick overview of rules and show what grape soda, dirt and gum is"): drafts
-    r10("wash-how", "paper", "SWIPE TO CLEAN", "the overview's heading"),
-    r10("wash-dirt", "paper", "DIRT: 1 SWIPE", "the overview: the brown mud"),
-    r10("wash-soda", "paper", "GRAPE SODA: 3 SWIPES", "the overview: the purple puddles"),
-    r10("wash-gum", "paper", "PINK GUM: 3 SWIPES", "the overview: the pink blobs"),
-    r10("wash-win", "paper", "CLEAN ALL OF YOUR SIDE IN 30 SECONDS.", "the overview: how you win"),
-    esLine("wash-extra", "paper", "EXTRA POINTS FOR EACH STICKY SPOT YOU CLEAN, AND EACH SECOND LEFT.", "approved", "Brian 2026-11-29, Snack Quest Chat: \"A works\" (the overview's line 6)"),
-    r10("wash-start", "button", "START \u00b7 Mop-Off", "the overview's start button"),
+    // the rules overview before the clock starts (round 10, Brian 2026-11-29: "do quick overview of rules and show what grape soda, dirt and gum is"); every line approved by Brian 2026-11-29 (title and start: "Yes"; the middle: "A")
+    esLine("wash-how", "paper", "SWIPE TO CLEAN", "approved", "Brian 2026-11-29, Snack Quest Chat: \"Yes\" (the overview's title)"),
+    esLine("wash-dirt", "paper", "DIRT: 1 SWIPE", "approved", "Brian 2026-11-29, Snack Quest Chat: \"A\" (the overview's middle)"),
+    esLine("wash-sticky", "paper", "GRAPE SODA, GUM: 3 SWIPES, BONUS", "approved", "Brian 2026-11-29, Snack Quest Chat: \"A\" (the overview's middle); the bonus is +2 for each sticky spot cleaned"),
+    esLine("wash-early", "paper", "FINISH EARLY: BONUS", "approved", "Brian 2026-11-29, Snack Quest Chat: \"A\" (the overview's middle); the bonus is +2 for each second left, only when the whole side is clean"),
+    esLine("wash-start", "button", "START \u00b7 Mop-Off", "approved", "Brian 2026-11-29, Snack Quest Chat: \"Yes\" (the overview's start button)"),
     r10("wash-go-on", "button", "GO ON", "the end board: back to the room, the story goes on as before"),
     esLine("robot-hq", "robot", "THE BOSSES ONLY COUNT FAST.", "approved", "Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review) (was \"HQ ONLY COUNTS FAST.\")"),
     // (round 7, r5 10:47, q: 130: the star card is cut; its words stay for STAR_CARD in escape.js)

@@ -52,33 +52,37 @@ const step = () => page.evaluate(() => window.__step());
 const LAY = await page.evaluate(() => window.__mopoff2Drew.layout);
 const scr = (x, y) => [LAY.x + x * LAY.k, LAY.y + y * LAY.k];
 
-// ---------- the kid's path: strokes of waypoints (field units) at a speed, with pauses between ----------
+// ---------- the kid's path: strokes of waypoints (field units) at a speed, with a pause between ----------
 const strokes = [];
-const add = (pts, speed = 380, pause = 0.25) => strokes.push({ pts, speed, pause });
-// 1. row by row across his half, top to bottom, in one long swipe (a short last row stops before the bottom-right corner)
+const SPEED = +process.env.MOPOFF_SPEED || 520; // field units a second (600 is about a 10-year-old's finger)
+const add = (pts, pause = 0.15) => strokes.push({ pts, speed: SPEED, pause });
+const R = await import("../src/modules/mopoff2-rules.js"),
+  G = R.WASH;
 {
-  const pts = [];
-  for (let r = 0; r < 12; r++) {
-    const y = 30 + r * 56;
-    pts.push(r % 2 ? [384, y] : [206, y], r % 2 ? [206, y] : [384, y]);
+  // row by row across his half, then a scrub on each sticky spot, the corners, and he runs out of time still sweeping
+  const row = 2 * G.brush - 4,
+    pts = [];
+  for (let r = 0; r < Math.ceil(G.H / row); r++) {
+    const y = Math.min(G.H - 4, G.brush - 2 + r * row);
+    pts.push(r % 2 ? [G.W - 4, y] : [G.line + 4, y], r % 2 ? [G.line + 4, y] : [G.W - 4, y]);
   }
-  add(pts, 205, 0.5);
-  add([[206, 696], [320, 696]], 205, 0.6);
+  add(pts);
+  for (const sp of R.washSplats().filter((x) => x.half === 1)) {
+    const w = [[sp.x - 32, sp.y]];
+    for (let c = 0; c < Math.ceil((2 * G.rub) / 64) + 1; c++) w.push([sp.x + 32, sp.y + 14], [sp.x - 32, sp.y - 14]);
+    add(w);
+  }
+  for (const [x, y] of [[G.line + 4, 6], [G.W - 4, 6], [G.line + 4, G.H - 6], [G.W - 4, G.H - 6]]) {
+    const dx = x < 300 ? 1 : -1,
+      dy = y < 300 ? 1 : -1;
+    for (let rep = 0; rep < G.dustPasses; rep++) {
+      const q = [];
+      for (let yy = 0; yy <= 60; yy += row) q.push([x, y + dy * yy], [x + dx * 70, y + dy * yy]);
+      add(q);
+    }
+  }
+  add(pts);
 }
-// 2. rub each slime splat on his half back and forth
-const SPL = [[52, 92], [138, 170], [62, 286], [148, 398], [58, 506], [136, 622]];
-SPL.forEach(([x, y], i) => {
-  const cx = 196 + x,
-    w = [];
-  for (let c = 0; c < 3; c++) w.push([cx - 26, y - 6 + (c % 2) * 6], [cx + 26, y + 4 - (c % 2) * 6]);
-  add([[cx - 40, y - 14], ...w], 235, i === 5 ? 0.6 : 0.5);
-});
-// 3. the corners again (dust takes two passes): top-left, top-right and bottom-left of his half; not the bottom-right
-add([[206, 22], [240, 22], [206, 40], [250, 52], [206, 60]], 300, 0.3);
-add([[384, 22], [350, 22], [384, 40], [340, 54], [384, 62]], 300, 0.3);
-add([[206, 698], [250, 698], [206, 680], [240, 668]], 300, 1.5);
-// 4. at the end he goes for the bottom-right corner, too late
-add([[340, 700], [384, 700], [340, 684]], 170, 0);
 
 // frame plan: [finger event or null] per frame
 const plan = [];

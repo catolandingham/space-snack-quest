@@ -21,7 +21,7 @@ export const WASH = Object.freeze({
   line: 196,
   time: 30, // seconds on the clock (Brian 2026-11-29: "30 seconds")
   red: 5, // the clock is red, and ticks, in the last this many seconds
-  brush: 30, // the clean path's radius: a fat finger, about 60 wide
+  brush: 18, // the clean path's radius: a fat finger, about 60 wide
   robotsDone: 6, // the robots' one pass takes this long
   robotR: 21, // what a robot wipes either side of its lane
   robotLanes: Object.freeze([33, 100, 168]),
@@ -29,8 +29,8 @@ export const WASH = Object.freeze({
   robotEnd: 700,
   cleanSnap: 0.006, // a tile with under this share of its pixels left is finished by itself (specks)
   spotSnap: 0.03, // so is a slime splat with under this share left
-  dustR: 50, // the dust in each half's four corners
-  rub: 70, // brush travel (units) that takes the next layer off a pixel it covers; a new swipe counts as this much
+  dustR: 60, // the dust in each half's four corners
+  rub: 40, // brush travel (units) that takes the next layer off a pixel it covers; a new swipe counts as this much
   slimePasses: 3,
   dustPasses: 2,
   bonus: 2, // points for each slime splat gone, and for each second left when he finishes early
@@ -38,14 +38,11 @@ export const WASH = Object.freeze({
   blinkAt: Object.freeze([0.3, 1.1]), // the leftovers on the robots' side blink red twice (each for 0.5 s)
   over: Object.freeze({ board: 1.6 }), // the end board comes up this long after the buzzer: a moment to see both halves first
   // snack messes in one half (grape soda puddles, and the ones marked `gum`: bubble gum blobs), from its own left edge (the other half has the same, shifted): each a few circles [dx, dy, r]
-  splats: Object.freeze([
-    Object.freeze({ x: 52, y: 92, c: Object.freeze([[0, 0, 17], [14, 7, 13], [-9, 10, 11]]) }),
-    Object.freeze({ gum: true, x: 138, y: 170, c: Object.freeze([[0, 0, 18], [-12, -8, 12], [10, 12, 12]]) }),
-    Object.freeze({ x: 62, y: 286, c: Object.freeze([[0, 0, 16], [13, -6, 12], [-4, 14, 11]]) }),
-    Object.freeze({ x: 148, y: 398, c: Object.freeze([[0, 0, 17], [-13, 4, 13], [8, -12, 10]]) }),
-    Object.freeze({ gum: true, x: 58, y: 506, c: Object.freeze([[0, 0, 18], [12, 9, 12], [-10, -9, 11]]) }),
-    Object.freeze({ x: 136, y: 622, c: Object.freeze([[0, 0, 17], [-11, -7, 12], [9, 11, 12]]) }),
-  ]),
+  splats: Object.freeze(
+    [[52, 50],[142, 132],[70, 214],[150, 296],[48, 378],[138, 460],[72, 542],[150, 624]].map(([x, y], i) =>
+      Object.freeze({ ...(i % 4 === 1 ? { gum: true } : {}), x, y, c: Object.freeze([[[0, 0, 17], [14, 7, 13], [-9, 10, 11]], [[0, 0, 18], [-12, -8, 12], [10, 12, 12]], [[0, 0, 16], [13, -6, 12], [-4, 14, 11]], [[0, 0, 17], [-13, 4, 13], [8, -12, 10]]][i % 4].map((q) => Object.freeze(q))) }),
+    ),
+  ),
 });
 const WGR = WASH,
   N = WGR.W * WGR.H,
@@ -267,7 +264,8 @@ export function washClean(S, u0, v0, u1, v1) {
 function washHit(S, B, u, travel, keep, once) {
   const d = B.dirt[u];
   if (!d) return false;
-  if (d > 1 && (once ? B.mark[u] > -1e8 : travel - B.mark[u] < WGR.rub)) return false;
+  // (mud, one layer, always comes off; dust and the sticky messes follow the rub rule down to their last layer)
+  if (B.kind[u] !== KIND_MUD && (once ? B.mark[u] > -1e8 : travel - B.mark[u] < WGR.rub)) return false;
   B.mark[u] = travel;
   B.dirt[u] = d - 1;
   if (d - 1 > 0) return false;

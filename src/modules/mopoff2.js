@@ -135,19 +135,22 @@ export function openMopOff2({ S, alive, restart, onGoOn, own }) {
   hud.setAttribute("aria-label", "Mop-Off clock and scores");
   // the rules overview before the clock starts (every line a draft, pending Brian's yes: escape-lines.js "wash-*")
   const intro = hud.appendChild(el("div", CSS.board + ";display:none;padding:14px 14px 16px")),
-    row = (swatch, id) => {
-      const r = intro.appendChild(el("div", "display:flex;align-items:center;gap:12px;text-align:left;margin:8px 0;font-size:18px")),
-        sw = r.appendChild(el("div", "flex:none;width:44px;height:36px;" + swatch));
-      sw.setAttribute("aria-hidden", "true");
+    row = (swatches, id) => {
+      const r = intro.appendChild(el("div", "display:flex;align-items:center;gap:10px;text-align:left;margin:8px 0;font-size:17px;line-height:21px")),
+        box = r.appendChild(el("div", "flex:none;display:flex;gap:4px;width:108px"));
+      for (const sw of swatches) box.appendChild(el("div", "flex:none;width:28px;height:26px;" + sw)).setAttribute("aria-hidden", "true");
       r.appendChild(el("div", "", escapeWords(id)));
-    };
+    },
+    INK = WASH_INK_V,
+    dirt = "border-radius:46% 54% 50% 50%;background:radial-gradient(circle at 30% 35%,#4a3322 0 18%,transparent 19%),radial-gradient(circle at 70% 65%,#4a3322 0 14%,transparent 15%),#7a5636;border:2px solid " + INK,
+    soda = "border-radius:50% 44% 56% 48%;background:radial-gradient(circle at 28% 30%,#e8d6fc 0 8%,transparent 9%),radial-gradient(circle at 66% 58%,#e8d6fc 0 7%,transparent 8%),radial-gradient(circle at 40% 75%,#e8d6fc 0 6%,transparent 7%),#7032a8;border:2px solid " + INK,
+    gum = "border-radius:54% 46% 50% 50%;background:radial-gradient(circle at 30% 32%,#ffe2f0 0 11%,transparent 12%),#e8549c;border:2px solid " + INK;
   intro.id = "mopoff2-intro";
-  intro.appendChild(el("div", "font-size:26px;margin-bottom:6px", escapeWords("wash-how")));
-  row("border-radius:46% 54% 50% 50%;background:radial-gradient(circle at 30% 35%,#4a3322 0 18%,transparent 19%),radial-gradient(circle at 70% 65%,#4a3322 0 14%,transparent 15%),#7a5636;border:2px solid " + WASH_INK_V, "wash-dirt");
-  row("border-radius:50% 44% 56% 48%;background:radial-gradient(circle at 28% 30%,#e8d6fc 0 8%,transparent 9%),radial-gradient(circle at 66% 58%,#e8d6fc 0 7%,transparent 8%),radial-gradient(circle at 40% 75%,#e8d6fc 0 6%,transparent 7%),#7032a8;border:2px solid " + WASH_INK_V, "wash-soda");
-  row("border-radius:54% 46% 50% 50%;background:radial-gradient(circle at 30% 32%,#ffe2f0 0 11%,transparent 12%),#e8549c;border:2px solid " + WASH_INK_V, "wash-gum");
-  intro.appendChild(el("div", "margin:10px 0 4px;font-size:17px;line-height:22px", escapeWords("wash-win")));
-  intro.appendChild(el("div", "margin:4px 0 10px;font-size:15px;line-height:20px", escapeWords("wash-extra")));
+  intro.appendChild(el("div", "font-size:26px;margin-bottom:8px", escapeWords("wash-how")));
+  row([dirt], "wash-dirt");
+  row([soda, gum], "wash-sticky");
+  row([dirt, soda, gum], "wash-early");
+  intro.appendChild(el("div", "height:10px"));
   const startBtn = intro.appendChild(el("button", CSS.btn + ";width:100%;flex:none;background:#2f6fd8;color:#ffffff", escapeWords("wash-start")));
   startBtn.id = "mopoff2-start";
   startBtn.addEventListener("click", () => washBegin(S));
