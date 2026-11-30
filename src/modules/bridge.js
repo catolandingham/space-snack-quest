@@ -53,6 +53,8 @@ import { drawStationStamp, crateStampDrawn, setCrayonSource } from "./crate-stam
 import { setCameraSource, cameraUpFrom, cameraLayerDrawn } from "./bay-camera.js";
 import { cakeChartDrawn } from "./cake-chart.js";
 import { drawRestartRing } from "./restart-ring.js";
+import { createSkip } from "./skip.js";
+import { tickAutoLines } from "./auto-line.js";
 import { ventPullForPicture, ventPullDrawn } from "./vent-pull.js";
 import { duckHolds } from "./duck-hold.js";
 import { catchMomentSteps, drawCatchMoment, catchMomentNow } from "./catch-moment.js";
@@ -72,7 +74,8 @@ import { setRoomEngine, roomWaypoint, walkerSolids, freeSpot, homeDepthItems, ho
 // pickup day, pickup.js, the costume, the ship, the office, the keepsake drawing)
 // ("taught": the zoom-in cards already shown this play-through, the engine's teach() set; the party's stare card,
 // Brian 2026-11-28, shows once like every teach card)
-export const BEAT_WRITES = Object.freeze(["ch1Morning", "ch1PartyNow", "ch1HomeMorning", "ch1Lunch", "ch1Bay", "ch1Evening", "ch1Sneak", "ch1Step", "ch1Chip", "ctrl", "scene", "act", "sqPose", "moPose", "sqLift", "zzz", "wardrobe", "ch1Crayon", "ch1Brochure", "ch1Paw", "ch1Signed", "ch1Mailed", "ch1PinkSucked", "ch1Lights", "ch1D", "ch1Escape", "ch1Night", "ch1DidBall", "ch1Journey", "ch1Pickup", "costumeOn", "ch1Ship", "ch1Office", "ch1Keepsake", "ch1Eggs", "taught", "walkTo"]);
+export const BEAT_WRITES = Object.freeze(["ch1Morning", "ch1PartyNow", "ch1HomeMorning", "ch1Lunch", "ch1Bay", "ch1Evening", "ch1Sneak", "ch1Step", "cur", "q", "ch1Chip", "ctrl", "scene", "act", "sqPose", "moPose", "sqLift", "zzz", "wardrobe", "ch1Crayon", "ch1Brochure", "ch1Paw", "ch1Signed", "ch1Mailed", "ch1PinkSucked", "ch1Lights", "ch1D", "ch1Escape", "ch1Night", "ch1DidBall", "ch1Journey", "ch1Pickup", "costumeOn", "ch1Ship", "ch1Office", "ch1Keepsake", "ch1Eggs", "taught", "walkTo"]);
+// (cur and q: SKIP leaves out the steps of a stretch, skip.js dropSteps)
 // (walkTo: a tap's walk, started by the reach rule's taps, act-spot.js; fix 33, Brian 2026-11-28)
 
 export function createBridge() {
@@ -91,6 +94,8 @@ export function createBridge() {
   setCameraSource(() => !!engine && cameraUpFrom(engine.get));
   const homeMusic = createHomeMusic(() => engine);
   const morningSound = createMorningSound(() => engine);
+  // The SKIP button for long stretches where the player waits (skip.js; Brian 2026-11-29). Beats register their stretches.
+  const skip = createSkip(() => engine);
   // (a guest's line: which guest says it, for the guest's own voice)
   const speechVoice = createSpeechVoice(() => engine, () => {
     const party = beats.get("ch1-party");
@@ -509,7 +514,17 @@ export function createBridge() {
     /** Tests: the bay camera's layer (round 7, q: 123): how many pictures had it, and the last one's id. */
     cameraLayerDrawn,
     /** The HUD calls this each frame: the ring that fills around the ↺ while it is held (restart-ring.js). */
-    drawRestartRing,
+    drawRestartRing(btn, hold, dt) {
+      skip.hold(hold); // (a fired restart starts a SKIP run's 3 seconds again: skip.js)
+      return drawRestartRing(btn, hold, dt);
+    },
+    /** The one per-frame hook modules have (the morning's tick calls it every frame): the SKIP clock and the lines that move on by themselves. */
+    frame(dt) {
+      skip.tick(dt);
+      tickAutoLines(engine);
+    },
+    /** SKIP (skip.js): beats register their long stretches; the older program's frame update ticks it. */
+    skip,
     /** Tests: the crayon chart over his bed, as the home pictures' layer last drew it (cake-chart.js). */
     cakeChartDrawn,
     /** Register a rebuilt beat. Ids are unique; registering one twice is a mistake, so it throws. */

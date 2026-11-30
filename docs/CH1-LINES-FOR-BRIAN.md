@@ -28,8 +28,8 @@
 | 662–691 | ## Round 9, Group B: pickup day and the vent room (Brian 2026-11-28, Snack Quest Chat) |
 | 692–725 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
 | 726–758 | ## Round 9 line review: the changes you approved (Brian 2026-11-28, Snack Quest Chat: "All as suggested") |
-| 759–777 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
-| 778–792 | ## Easter egg tally and hints (2026-11-29, branch art/egg-tally), pending Brian's yes |
+| 759–778 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
+| 779–785 | ## Easter egg tally and hints (2026-11-29, branch art/egg-tally), pending Brian's yes |
 <!-- /section-index -->
 # Chapter 1 lines for Brian
 
@@ -774,18 +774,11 @@ Kept as is (you agreed): "Dog Zylan", "PROCEED.", "You're gumbling! (goat mumbli
 | Pickup day, at the scanner: goal chip while the big button reads BLEAT · robot | chip | Squatch: bleat at the robot (was "Squatch: walk to the scanner") | pending, needs your yes | second fixer (g): the chip names what the button does (an outside play check found the chip a step behind) |
 | Pickup day, in the scanner: goal chip while the big button reads PRESS · beard | chip | Squatch: press the beard back on (was "Squatch: walk through the scanner") | pending, needs your yes | second fixer (g), as above |
 | Pickup day, the cargo hold: goal chip while the big button reads BITE · cake | chip | Squatch: bite the cake (was "Squatch: open this week's box") | pending, needs your yes | second fixer (g), as above |
+| Morning sing-along: the SKIP button, 3 s after Mops's "Floating in space!" line until his goodbye | button | SKIP · song | approved | Brian 2026-11-29: "I'm good with the button words skip song." Skip at 3 s (B), a tap goes to the goodbye; also line 20 of docs/MORNING-LINES-FOR-BRIAN.md |
 
 ## Easter egg tally and hints (2026-11-29, branch art/egg-tally), pending Brian's yes
 
 All NEW words. Suggested for the Chapter 1 tally card (`src/modules/egg-found.js`, `src/modules/egg-lines.js`). Needs your yes before they are final.
 
-| Where | Who | Words | Status | Source |
-| --- | --- | --- | --- | --- |
-| Chapter 1 tally card | hud | Easter eggs found: N of 4 | pending, needs your yes | Brian 2026-11-29, pick A |
-| Chapter 1 tally card | button | HINT · egg | pending, needs your yes | Brian 2026-11-29, pick A; the game's VERB · thing buttons |
-| Chapter 1 tally card, hint (beard) | hint | Mops's beard looks like it could use a squeeze. | pending, needs your yes | suggested, 2026-11-29 |
-| Chapter 1 tally card, hint (crate) | hint | Something is scratched on the crate bed. | pending, needs your yes | suggested, 2026-11-29 |
-| Chapter 1 tally card, hint (potato) | hint | One potato at the party has something to say. | pending, needs your yes | suggested, 2026-11-29 |
-| Chapter 1 tally card, hint (bucket) | hint | Mops's bucket likes to be tapped. A lot. | pending, needs your yes | suggested, 2026-11-29 |
 
 When all four eggs are found, the button is hidden and the count line says 4 of 4. The beard squeeze itself is still Snack Quest Chat's change in morning.js; this branch only holds the hint and counts four eggs.

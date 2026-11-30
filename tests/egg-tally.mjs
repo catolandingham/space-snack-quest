@@ -15,7 +15,7 @@ import { startGame, root } from "./game-page.mjs";
 import { EGG_TALLY_LINES, eggTallyCount, eggHintLine } from "../src/modules/egg-lines.js";
 
 const g = await startGame({ port: 9834, name: "egg-tally" });
-const SHOTS = "/workspace/game/egg-tally";
+const SHOTS = process.env.SSQ_SHOTS || join(root, "tests", "out", "egg-tally");
 mkdirSync(SHOTS, { recursive: true });
 
 const setup = async (viewport = { width: 960, height: 640 }) => {
