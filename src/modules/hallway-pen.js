@@ -140,11 +140,17 @@ export function janitorPhase(t) {
   return { u, phase: "robot" };
 }
 
-/** The janitor's cone while he looks down the hall (a standard watcher cone, coneFrom), else null. */
+/**
+ * The janitor's cone, never gone while he is on screen (the watcher rule, party-watch.js BUSY_LEN): looking down the hall it is the
+ * full standard cone; while he turns to tease the robot he is busy, and it is the short one (coneFrom's `busy`) pointing at the
+ * robot, over the front path between him and the crates. Walking in front of him gets you seen; the lane behind him, by the
+ * wall, is out of both.
+ */
 export function janitorCone(h, coneFrom, size, lookAt) {
-  if (!h || janitorPhase(h.t).phase !== "look") return null;
+  if (!h) return null;
   const J = PEN.janitor;
-  return coneFrom(J.id, J.x, J.y, lookAt(J.x, J.y, J.aim), size);
+  if (janitorPhase(h.t).phase === "look") return coneFrom(J.id, J.x, J.y, lookAt(J.x, J.y, J.aim), size);
+  return coneFrom(J.id, J.x, J.y, lookAt(J.x, J.y, PEN.center), size, null, true);
 }
 
 /** One step of the clocks. `onBump(n)` is told when the robot's bump begins (a beep). */

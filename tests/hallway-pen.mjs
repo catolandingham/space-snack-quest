@@ -69,7 +69,7 @@ const bumps = [];
 for (let t = 0; t < 16; t += 0.01) robotAt(t + 0.01).bumps > robotAt(t).bumps && bumps.push(+t.toFixed(2));
 g.check("he bumps once a leg (a beep each), two seconds apart", bumps.length === 8 && bumps.slice(1).every((v, i) => Math.abs(v - bumps[i] - 2) < 0.03), bumps);
 // the janitor's round is the robot's: one eight-second clock, two cones that take turns
-const coneOn = (t) => ({ r: !!pen.penRobotCone({ t }, pw.coneFrom, size, k) && robotAt(t).leg === 0, j: !!pen.janitorCone({ t }, pw.coneFrom, size, pw.lookAt) });
+const coneOn = (t) => ({ r: !!pen.penRobotCone({ t }, pw.coneFrom, size, k) && robotAt(t).leg === 0, j: janitorPhase(t).phase === "look" }); // (the janitor's FULL cone: the one over the crossing; his short one never reaches it, tested below)
 let bothOn = 0,
   none = [],
   prev = null;
@@ -478,20 +478,20 @@ const ballJ = await catchTest("ball", 2);
 g.check("rolled into a ball in his glance (three glances, 18 seconds), Squatch is never caught", ballJ.caught === "" && ballJ.looks > 60 && ballJ.sawWhileLooking === 0, ballJ);
 // the way back is one timed puzzle: a real walk (the game's own tap-to-walk) from the bay's door to the keypad, started at a given
 // second of the round
-const crossing = (start) =>
+const crossing = (start, to = { x: 480, y: 300 }) =>
   run((arg) => {
     const ss = window.__ss, n = ss.op, l = n.ch1Escape, h = l.pen;
     h.said = true; h.caught = ""; h.rw.seenT = 0; h.jw.seenT = 0;
     n.sq.x = 860; n.sq.y = 332; n.sqPose = "stand"; l.pose = "stand"; n.walkTo = null; n.q = []; n.cur = null; n.ctrl = true;
     h.t = arg.start;
-    ss.tapAt(556, 580, false);
+    ss.tapAt(arg.to.x, arg.to.y, false);
     let steps = 0;
-    for (let i = 0; i < 400 && !h.caught && Math.hypot(n.sq.x - 556, n.sq.y - 580) > 12; i++) {
+    for (let i = 0; i < 400 && !h.caught && Math.hypot(n.sq.x - arg.to.x, n.sq.y - arg.to.y) > 12; i++) {
       ss.tick(0.02);
       steps++;
     }
-    return { caught: h.caught, reached: Math.hypot(n.sq.x - 556, n.sq.y - 580) <= 12, took: +(steps * 0.02).toFixed(2), x: Math.round(n.sq.x), y: Math.round(n.sq.y) };
-  }, { start });
+    return { caught: h.caught, reached: Math.hypot(n.sq.x - arg.to.x, n.sq.y - arg.to.y) <= 12, took: +(steps * 0.02).toFixed(2), x: Math.round(n.sq.x), y: Math.round(n.sq.y) };
+  }, { start, to });
 await enter("tohall");
 await run(() => window.__ss.tick(0.05)); // (the clock starts at the gap's own start when he comes in)
 const W0 = PEN.leg; // the gap's start: the robot's cone swings away
@@ -559,6 +559,38 @@ const wall = await run((arg) => {
 }, { line: pen.FLOOR_LINE });
 g.check("no part of either cone is drawn above the floor line (y " + pen.FLOOR_LINE + "): the picture above it does not change when a cone comes on (the robot's, the janitor's)", wall.robot === 0 && wall.janitor === 0, wall);
 
+// THE WATCHER RULE (universal, Brian 2026-11-29): a watcher always has a cone pointing the way they face while on screen; when busy it is the
+// short one (shared option busy, BUSY_LEN of the length, same angle). Lou teasing the robot: short, at the robot, over the front path.
+{
+  const J = PEN.janitor;
+  let gone = 0,
+    shortOn = 0,
+    wrongAngle = 0;
+  for (let t = 0; t < PEN.round * 2; t += 0.01) {
+    const c = pen.janitorCone({ t }, pw.coneFrom, size, pw.lookAt);
+    if (!c) gone++;
+    else if (janitorPhase(t).phase !== "look") {
+      shortOn++;
+      Math.abs(c.a - pw.lookAt(J.x, J.y, PEN.center)) > 1e-9 && wrongAngle++;
+    }
+  }
+  const sc = pen.janitorCone({ t: 1 }, pw.coneFrom, size, pw.lookAt),
+    shared = pw.coneFrom(J.id, J.x, J.y, pw.lookAt(J.x, J.y, PEN.center), size, null, true);
+  g.check("the watcher rule: Lou's cone is never gone (not once in 1,600 moments over two rounds), and while he teases the robot it points at the robot", gone === 0 && shortOn > 500 && wrongAngle === 0, { gone, shortOn, wrongAngle });
+  g.check("the short cone is the shared option: coneFrom's busy, BUSY_LEN (" + pw.BUSY_LEN + ") of the standard length and the same angle, no numbers of Lou's own", pw.BUSY_LEN === 0.5 && sc.busy === true && sc.len === size.len * pw.BUSY_LEN && sc.half === size.half && JSON.stringify(sc) === JSON.stringify(shared) && !("busy" in pw.coneFrom("x", 0, 0, 0, size)), { sc, shared });
+  const shortIn = (p) => pen.coneOnFloor(sc, p, ks);
+  g.check("the short cone covers the front path between him and the crates and not the lane behind him: it sees a point in front of him (690,430), and none along the back lane (y 260 to 340, x 450 to 700)", shortIn({ x: 690, y: 430 }) && [...Array(20)].every((_, i) => !shortIn({ x: 450 + i * 13, y: 260 + (i % 5) * 20 })), { front: shortIn({ x: 690, y: 430 }) });
+}
+// walking in front of him gets you seen: a walk to the keypad (past his front) started at the window's start is caught by him; the back lane gets through
+await enter("tohall");
+await run(() => window.__ss.tick(0.05));
+const frontWalk = await crossing(PEN.leg, { x: 556, y: 580 });
+await enter("tohall");
+await run(() => window.__ss.tick(0.05));
+const backWalk = await crossing(PEN.leg, { x: 480, y: 300 });
+g.check("the front path is caught during the window: a walk past the front of Lou to the keypad, started at the window's start, is seen by him (his short cone)", frontWalk.caught === "worker" && !frontWalk.reached, frontWalk);
+g.check("the back lane gets through during the window: the walk behind him, by the wall, is unseen and reaches the far side", backWalk.caught === "" && backWalk.reached, backWalk);
+
 // the lane between Lou and the back wall is free: a real walk along it during the window reaches the far side, unseen, never near his feet
 await enter("tohall");
 await run(() => window.__ss.tick(0.05));
@@ -584,9 +616,9 @@ const stretch = await run((arg) => {
   const ss = window.__ss, n = ss.op, l = n.ch1Escape;
   n.q = []; n.cur = null;
   n.sq.x = 860; n.sq.y = 332; n.sqPose = "stand"; l.pose = "stand"; n.walkTo = null; n.ctrl = true;
-  ss.tapAt(556, 580, false);
+  ss.tapAt(480, 300, false);
   const out = { first: null, last: null, total: 0, t: 0 };
-  for (let i = 0; i < 400 && Math.hypot(n.sq.x - 556, n.sq.y - 580) > 12; i++) {
+  for (let i = 0; i < 400 && Math.hypot(n.sq.x - 480, n.sq.y - 300) > 12; i++) {
     ss.tick(0.02);
     out.t += 0.02;
     const d = window.SSQ.beat("ch1-escape").debug().state.pen;
