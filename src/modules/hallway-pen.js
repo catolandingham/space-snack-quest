@@ -1,0 +1,190 @@
+/**
+ * The penned robot and the teasing janitor (Brian's decision spec, 2026-11-29; it replaces the pizza bot, which peeked from
+ * behind a stack of crates and read as a robot who should already have seen Squatch). On the escape night's walk through the
+ * hallway, someone has boxed a robot into its bottom-right corner: the room's right wall and bottom edge close two sides,
+ * and tall crates the other two. He is the Chapter 1 hallway robot (the game's own drawing, unchanged), going round in
+ * circles: he rolls at a wall or a crate, bumps it, beeps, bounces back, turns, and goes at the next one. He turns at a
+ * steady pace (one fixed clock, never random) so a kid can pick the moment to slip by. His cone is the shared watcher cone
+ * (party-watch.js coneFrom, bay-watch.js SIGHT: the same shape, size, colours and catch rule), starting at his red light.
+ * The crates trap his body, not his eyes: the cone reaches over them into the hall. Facing the top crates he looks into the
+ * hall and the cone covers part of the path; facing the right wall, the bottom edge or the left crates, the path is safe.
+ * On the way back the same night (escape steps tohall and tobar) a janitor stands by the pen laughing at him. He leans toward
+ * the crates and says the one approved line, then keeps looking at the robot, and every so often glances down the hall
+ * (a steady rhythm, his own standard cone). Squatch rolls into a ball (ROLL · ball) to get past him while timing the robot's
+ * cone too: a ball is never seen. The janitor is Lou, the game's alien janitor (alien-workers.js), drawn at the hallway's
+ * grown-up height, so he is taller than Squatch.
+ * Nothing decorative: the crates, the robot, the janitor.
+ */
+import { LOCKED_LOOK, lookRound, lookFill } from "./locked-look.js";
+import { alienWorkerHeadTop } from "./alien-workers.js";
+
+/** The robot's drawing is 47 of its own units tall (src/game/60-frame-draw.js, the hallway robot), and its red light sits 38 up. */
+export const ROBOT_UNITS = Object.freeze({ tall: 47, light: 38, arm: 34, back: 15 });
+
+/** The numbers (one table). Feet positions are game pixels on the 960 x 640 canvas; the hallway's floor ends at y 613. */
+export const PEN = Object.freeze({
+  id: "pen-robot",
+  steps: Object.freeze(["sneak", "tohall", "tobar"]), // the robot and the crates, on every walk through this hallway that night
+  backSteps: Object.freeze(["tohall", "tobar"]), // the way back: the janitor stands there too
+  // the crates, as drawn (top-left and size), back to front: the back row along the top of the pen out to the right wall,
+  // then the tall one on the left, down to the bottom edge. They are as tall as he is, so he cannot see out round them.
+  crates: Object.freeze([
+    Object.freeze({ x: 756, y: 456, w: 170, h: 98 }),
+    Object.freeze({ x: 676, y: 470, w: 94, h: 144 }),
+  ]),
+  // what feet cannot cross (floor footprints): the pen's two crate walls, sealed at the corner they meet, and reaching up
+  // past the crates' tops so nobody walks behind them
+  solids: Object.freeze([
+    Object.freeze({ x0: 676, x1: 770, y0: 450, y1: 620 }),
+    Object.freeze({ x0: 770, x1: 930, y0: 450, y1: 552 }),
+  ]),
+  // where the robot's feet may be: inside the pen, x 806 to 850, y 556 to 604 (his drawing is 33 wide on his left, 76 on his
+  // arm's side, and the pen's floor runs from the left crates at x 770 to the right wall at x 926)
+  room: Object.freeze({ x0: 806, x1: 850, y0: 556, y1: 604 }),
+  center: Object.freeze({ x: 826, y: 580 }),
+  lead: 0.4, // seconds a leg begins turning (no cone)
+  roll: 0.8, // seconds he rolls at his wall
+  bounce: 0.25, // seconds he bounces back
+  leg: 2.0, // seconds a leg lasts: four legs, a fixed eight seconds round
+  back: 11, // pixels he bounces back
+  start: 2.0, // the clock he starts at (the right wall's leg: his first turn to the hall comes 4 seconds in)
+  // the four things he faces, in the order he goes round (clockwise): what he hits, the angle his cone points, the spot he
+  // bumps at; "hall" says whether the cone covers the path
+  legs: Object.freeze([
+    Object.freeze({ id: "crates-top", hall: true, a: -2.14, at: Object.freeze({ x: 826, y: 556 }) }),
+    Object.freeze({ id: "wall-right", hall: false, a: 0.12, at: Object.freeze({ x: 850, y: 580 }) }),
+    Object.freeze({ id: "wall-bottom", hall: false, a: Math.PI / 2, at: Object.freeze({ x: 826, y: 604 }) }),
+    Object.freeze({ id: "crates-left", hall: false, a: Math.PI - 0.85, at: Object.freeze({ x: 806, y: 580 }) }),
+  ]),
+  // the janitor
+  janitor: Object.freeze({
+    id: "pen-janitor",
+    who: "lou",
+    x: 650,
+    y: 560,
+    line: "janitor-tease",
+    sayAfter: 0.8, // seconds after he is in the picture before he says it
+    aim: Object.freeze({ x: 540, y: 574 }), // where his glance goes: down the hall, along the way to the office door
+    look: Object.freeze({ u0: 3.7, u1: 5.5 }), // his cone is on from here to here (seconds in his round)
+    round: 6.0, // a fixed six seconds: 3.2 on the robot, 0.5 turning, 1.8 looking, 0.5 turning back
+    turn: 0.5,
+    foot: Object.freeze({ x0: 626, x1: 674, y0: 546, y1: 568 }), // what feet cannot cross
+  }),
+});
+
+/** A fresh state (kept on the escape's own state, so ↺ and the chapter reset clear it). */
+export function newHallPen() {
+  return { t: PEN.start, j: 0, said: false, caught: "", rw: { seenT: 0 }, jw: { seenT: 0 }, bumps: 0 };
+}
+
+const ease = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
+const mix = (a, b, k) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k });
+/** The spot he bounces back to after bumping at leg `i`. */
+function backTo(i) {
+  const at = PEN.legs[i].at,
+    c = PEN.center,
+    d = Math.hypot(c.x - at.x, c.y - at.y) || 1;
+  return { x: at.x + ((c.x - at.x) / d) * PEN.back, y: at.y + ((c.y - at.y) / d) * PEN.back };
+}
+
+/**
+ * The robot at clock `t`: where his feet are, the leg he is on (0 to 3), the second in it, whether he is turning (his
+ * cone is off), and how many bumps have been made (a beep each). A function of the clock alone.
+ */
+export function robotAt(t) {
+  const P = PEN,
+    n = Math.floor(t / P.leg),
+    i = ((n % 4) + 4) % 4,
+    u = t - n * P.leg,
+    prev = backTo((i + 3) % 4);
+  let pos;
+  if (u < P.lead) pos = mix(prev, P.center, ease(u / P.lead));
+  else if (u < P.lead + P.roll) pos = mix(P.center, P.legs[i].at, ease((u - P.lead) / P.roll));
+  else if (u < P.lead + P.roll + P.bounce) pos = mix(P.legs[i].at, backTo(i), ease((u - P.lead - P.roll) / P.bounce));
+  else pos = backTo(i);
+  const bumped = u >= P.lead + P.roll;
+  return { x: pos.x, y: pos.y, leg: i, u, turning: u < P.lead, bumped, bumps: n * 1 + (bumped ? 1 : 0), a: P.legs[i].a };
+}
+
+/** The robot's cone, or null while he turns (coneFrom's shape, from his red light: `k` is his size in his own units). */
+export function penRobotCone(h, coneFrom, size, k) {
+  if (!h) return null;
+  const r = robotAt(h.t);
+  if (r.turning) return null;
+  const c = coneFrom(PEN.id, r.x, r.y, r.a, size);
+  return { ...c, oy: r.y - ROBOT_UNITS.light * k, robot: true };
+}
+
+/** The janitor's second in his round, and what he is doing: "robot" (facing the pen), "turn", "look" (his cone is on), "back". */
+export function janitorPhase(j) {
+  const J = PEN.janitor,
+    u = ((j % J.round) + J.round) % J.round;
+  if (u < J.look.u0 - J.turn) return { u, phase: "robot" };
+  if (u < J.look.u0) return { u, phase: "turn" };
+  if (u < J.look.u1) return { u, phase: "look" };
+  return { u, phase: "back" };
+}
+
+/** The janitor's cone while he looks down the hall (a standard watcher cone, coneFrom), else null. */
+export function janitorCone(h, coneFrom, size, lookAt) {
+  if (!h || janitorPhase(h.j).phase !== "look") return null;
+  const J = PEN.janitor;
+  return coneFrom(J.id, J.x, J.y, lookAt(J.x, J.y, J.aim), size);
+}
+
+/** One step of the clocks. `onBump(n)` is told when the robot's bump begins (a beep). */
+export function penTick(h, dt, onBump, withJanitor) {
+  if (!h) return;
+  const before = robotAt(h.t).bumps;
+  h.t += dt;
+  const after = robotAt(h.t).bumps;
+  after > before && onBump && onBump(after);
+  if (withJanitor) h.j += dt;
+}
+
+/** The floor footprints feet cannot cross: the pen's crates, and the janitor when he is there. */
+export function penSolids(withJanitor) {
+  const out = PEN.solids.map((b) => ({ ...b }));
+  withJanitor && out.push({ ...PEN.janitor.foot, person: 1 });
+  return out;
+}
+
+/** One crate in the rooms' cardboard colours: a lid line and a strip of tape, no words. */
+function oneCrate(ctx, x, y, w, h) {
+  const L = LOCKED_LOOK;
+  lookRound(ctx, x, y, w, h, 3);
+  lookFill(ctx, L.crate, 2.5);
+  ctx.fillStyle = L.crateDark;
+  ctx.fillRect(x + 2, y + 2, w - 4, Math.min(7, h * 0.22));
+  ctx.beginPath();
+  ctx.moveTo(x + 2, y + Math.min(9, h * 0.24));
+  ctx.lineTo(x + w - 2, y + Math.min(9, h * 0.24));
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = L.ink;
+  ctx.stroke();
+  ctx.fillStyle = L.paper;
+  ctx.fillRect(x + w / 2 - 4, y + 2, 8, h - 4);
+}
+
+/** The depth items of the pen for the room's one back-to-front list: [{ y, d }], each at its floor line. */
+export function penCrateItems(ctx) {
+  return PEN.crates.map((c) => ({ y: c.y + c.h, d: () => oneCrate(ctx, c.x, c.y, c.w, c.h) }));
+}
+
+/**
+ * The hallway robot (the game's own drawing: bridge drawRobot, unchanged) at `r`, `k` times its size, wobbling a little
+ * while he turns and when he bumps.
+ */
+export function drawPenRobot(ctx, drawRobot, r, k, t) {
+  const wob = r.turning ? Math.sin(t * 40) * 0.07 : r.u > PEN.lead + PEN.roll && r.u < PEN.lead + PEN.roll + PEN.bounce ? Math.sin(t * 60) * 0.05 : 0;
+  ctx.save();
+  ctx.translate(r.x, r.y);
+  ctx.rotate(wob);
+  drawRobot(ctx, 0, 0, false, k);
+  ctx.restore();
+}
+
+/** Where the janitor's bubble points: over his head. */
+export function janitorHead(adult) {
+  return { x: PEN.janitor.x, y: PEN.janitor.y - alienWorkerHeadTop(PEN.janitor.who, adult) - 4 };
+}

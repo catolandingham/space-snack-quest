@@ -5,7 +5,7 @@
  * built word for word and stay "pending" until Brian says yes as he watches. Goal lines and buttons the story pass does
  * not word are marked "new" (no words existed; listed for Brian).
  *   id      the line's name in the code and in the tests
- *   who     "card", "chip" (the goal chip), "button" (the big action button), "robot", "mops", "sq" (Squatch; style
+ *   who     "card", "chip" (the goal chip), "button" (the big action button), "robot", "lou" (the alien janitor), "mops", "sq" (Squatch; style
  *           "whisper" is a thought), "guest", "switch" (the reason on a "You are MOPS now." card), "paper" (words drawn
  *           on a thing: a sign, a letter, a note, a screen, a tag)
  *   text    the words, exactly as shown
@@ -129,6 +129,8 @@ export const ESCAPE_LINES = Object.freeze(
     pend("mops-goat-sized", "mops", "Goat-sized. You keep watch.", 47, "NEW"),
     kept("chip-ball", "chip", "Squatch: roll into a ball by the vent", "in-game", ES_OLD + " (beat 47); story pass 2026-11-26 (KEEP)"),
     kept("button-ball", "button", "ROLL · ball", "in-game", ES_OLD + "; approved 2026-11-26 (lunch sneak)"),
+    // ---- 47 and 50: the hallway's penned robot and the janitor who boxed him in (hallway-pen.js) ----
+    esLine("janitor-tease", "lou", "You can't even find your way out of a few boxes.", "approved", "Brian 2026-11-29, decision spec \"the cornered hallway robot and the teasing janitor\": \"Brian approved that wording\"; said once by the janitor by the pen, on the way back through the hallway"),
     kept("lockup-cause", "card", "A robot saw Squatch in the delivery room. Security caught him.", "in-game", "src/game/25-capture.js CAPTURES.delivery (the LOCKUP card in the loading bay)"),
     // ---- 48: Mops's secret desk (the player is Mops) ----
     r7("switch-vent", "switch", "Mops goes into the vent. Squatch keeps watch.", "r5 13:29, CHANGED from \"Mops crawls into the vent...\" (no crawl: the big vent opens straight into his room)", 125),
