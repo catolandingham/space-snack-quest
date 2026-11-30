@@ -15,7 +15,7 @@
 | 418–436 | ## Reset section |
 | 437–447 | ## Still open |
 | 448–451 | ## Chapter 1 replot, recorded and not built |
-| 452–621 | ## Changelog |
+| 452–627 | ## Changelog |
 <!-- /section-index -->
 # Master backlog
 
@@ -451,6 +451,12 @@ Live open questions are `docs/DECISIONS.md` §9 and `docs/old/OPEN-ASKS.md`. The
 
 ## Changelog
 
+2026-11-29, three rules (`art/ch1-rules`): outlines are covered by the people in front in every room (six places fixed), the big button never splits a word, feet stay on the floor with named raised floors (`room-floor.js`). Tests: outline-covered, pickup-final-art, hud-layout, walk-areas. Docs match main: yes.
+
+2026-11-29, reviewer fixes on `art/ch1-rules`: the outline's "in front" test uses each thing's own foot line (4 px give) instead of a fixed slack, so someone just behind the bay or party plant keeps the whole line over him; Dos's hallway door and evening counter recipes are tests; `tests/standing-spots.mjs` lists exempt spot ids with a reason (none needed today); every button label checked at 375x812 (the only word wider than the circle at 14 px is "boomerangs" on the 96 px button; the 375x812 button is 104 px and it fits). The old S10d scene puts Mops at (140,430), above the vent room's new y 446: debug-only, left as is. Tests: outline-covered, walk-areas, standing-spots, hud-layout. Docs match main: yes.
+
+2026-11-29, ROLL · ball waits until rolling is taught (`art/ch1-rules`, Brian: "I'm good with C"): the first teaching spot is the evening's hallway robot (beat 37); `n.ch1Rolled` is set when he first presses ROLL · ball, cleared by the chapter reset and by a jump to beat 37 or earlier; every other ball offer waits for it. Roll-up goal steps keep their ball (PR #116's rule, folded in). Tests: ball-taught, rollup-button, ball-button. Docs match main: yes.
+2026-11-29, GitHub's check green again (`fix/ci-green`; not merged to main): two suites failed only on GitHub. `credits.mjs`: Ubuntu's Chrome draws the system font about 20% wider, so the Credits list wrapped to 30 lines and ended at 805 of 812 on a 375 x 812 phone; `credits.js` now lays the list out at a text scale and shrinks it until it fits (the game, not the test, was wrong on that font); the suite also draws the page 20% and 30% wider and checks it still fits. `highlight-style.mjs` (home morning, toBag): the gold line pulses with the game clock and the check counts only full-colour gold, so a frame in the dim part counted 0 whenever the page was a little slower; the test now moves the clock to the top of the pulse before the frame. Also found: the check's time limit is 90 minutes (since e7fa5af) and was applied; the run took 75 minutes because the suites add up to 74 (`ch1-kid-play.mjs` alone 20.6 minutes). Also `skip.mjs` (failed now and then on a busy machine): the page reports the run's seconds rounded to 3 places, so 2.9996 read as 3 and the test looked for the button a moment before it showed; and the SKIP run starts on the page's next tick, which a slow machine delays past the check at 0 s. The suite now waits for the button itself (`shown`) and for the run to exist, not a rounded number or a fixed time; what it checks is unchanged. Docs match main: yes. Not yet played by a person.
 2026-11-29, the ball wears nothing (`fix/ball-no-glasses`, draft): `src/modules/ball-wear.js` (one rule: nothing worn while `sqPose` is ball; `picture: true` for a tape, a reflection, the dress-up, a photo and the dance close-up), `drawL2Ball` paints the ball over the fur-tuft strokes so they no longer cross his eyes, `tests/ball-no-wear.mjs`. Docs match main: yes.
 
 2026-11-29, round 9 to main and live (Brian: "push everything you can to live production on render"): `feat/ch1-r9-all` merged, with the night obstacles, the Easter eggs, the morning sing-along, Lou as the midnight snacker (his catch card "A worker"), and the first goat bleat at 40.9. Docs match main: yes.

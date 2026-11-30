@@ -77,8 +77,19 @@ g.check("1. the kick's picture is the home room at night (whole room), with Mops
 g.check("1. nothing yellow", r.yellow.length === 0, r.yellow);
 await shoot("hints-finish-1.png");
 
-// 2. second finish
+// 1b. replaying the last Continue tile is the same playthrough: the board coming up again is not a second finish
 await tally(false);
+await page.evaluate(() => window.SSQ.ch1Continue.begin("pickup"));
+await new Promise((r2) => setTimeout(r2, 400));
+await tally(true);
+await open();
+r = await read();
+g.check("1b. replaying the last tile does not count as a finish, and no riddle shows", (await finishes()) === "1" && r.cards.every((c) => c.riddle === ""), { finishes: await finishes(), riddles: r.cards.map((c) => c.riddle) });
+
+// 2. second finish: a full second play (Chapter 1 started from its first part)
+await tally(false);
+await page.evaluate(() => window.SSQ.engine().startChapter());
+await new Promise((r2) => setTimeout(r2, 400));
 await tally(true);
 await open();
 r = await read();
@@ -96,7 +107,7 @@ await open();
 r = await read();
 g.check("3. a found secret shows no card (crate and kick found)", r.cards.map((c) => c.id).join() === "potato,bucket,tape,drawing,poster", r.cards.map((c) => c.id));
 await page.evaluate(() => window.SSQ.engine().resetChapter());
-g.check("3. the chapter reset keeps the finish count (a replay adds to it)", (await finishes()) === "3", await finishes());
+g.check("3. the chapter reset keeps the finish count (only a new playthrough adds to it)", (await finishes()) === "2", await finishes());
 const cont = readFileSync(join(root, "src", "modules", "continue.js"), "utf8");
 g.check("3. Start over clears the count", /function startOver\(\) \{[^}]*clearFinishes\(\)/.test(cont), "");
 await tally(false);

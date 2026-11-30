@@ -36,7 +36,25 @@ export function eggDoubleTap(e, id) {
 }
 /** Forgets a secret's first tap (the chapter restarted, a play ended). */
 export function eggTapForget(id) {
-  id == null ? lastTaps.clear() : lastTaps.delete(id);
+  id == null ? (lastTaps.clear(), wobbles.clear()) : (lastTaps.delete(id), wobbles.delete(id));
+}
+
+/**
+ * The single-tap reaction (the rule above: one tap gives a small wobble or twitch, as the bucket does): a secret starts its wobble
+ * with eggWobbleStart(e, id) and draws with eggWobble(e, id): { k: 1 to 0 as it dies away, w: the swing, -1 to 1 }, or null when
+ * it is still. Game time, so it holds still while the game is paused.
+ */
+export const EGG_WOBBLE = Object.freeze({ seconds: 0.45, speed: 30 });
+const wobbles = new Map();
+export function eggWobbleStart(e, id) {
+  wobbles.set(id, e.time());
+}
+export function eggWobble(e, id) {
+  const t = wobbles.get(id);
+  if (t == null) return null;
+  const k = 1 - (e.time() - t) / EGG_WOBBLE.seconds;
+  if (!(k > 0)) return (wobbles.delete(id), null);
+  return { k, w: Math.sin((e.time() - t) * EGG_WOBBLE.speed) * k };
 }
 
 /** A finger counts a little off a small thing's box. */

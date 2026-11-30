@@ -12,9 +12,6 @@
         ((n.ch1Journey = !1), next && next());
       });
     }
-    function ch1At(verb, cap, x, y, r, fn) {
-      return spot({ id: "d2-" + verb + "-" + cap, verb, cap, who: "sq", x, y, r, hot: !0, f: fn });
-    }
     // Beats 22 to 24, the home morning: src/modules/home-morning.js. Without it, Day 2 goes straight to the lunch sneak.
     function hmBeat() {
       return (window.SSQ && window.SSQ.beat && window.SSQ.beat("ch1-home-morning")) || null;
@@ -173,6 +170,7 @@
     }
     function ch1JumpBeat(beat) {
       let b = beat | 0;
+      window.SSQ && window.SSQ.ballTaughtJump(n, b); // (ball-taught.js: a jump past beat 37 counts as taught)
       ((ch2.qCheck = null),
         (ch2.sec = null),
         (n.q = []),

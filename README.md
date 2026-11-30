@@ -4,23 +4,23 @@
 | Lines | Heading |
 | --- | --- |
 | 25–37 | # Space Snack Quest |
-| 38–219 | ## Chapter 1 redesign (on main) |
-| 220–234 | ## Music credits |
-| 235–265 | ## Source and build |
-| 266–276 | ## Debug link |
-| 277–282 | ## Automatic checks |
-| 283–286 | ## Screen fit |
-| 287–310 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 311–316 | ## Scene 1 morning |
-| 317–320 | ## SKIP on the sing-along |
-| 321–324 | ## The morning's new order and lines that move on by themselves |
-| 325–328 | ## Chapter 1 kid robot |
-| 329–345 | ## Phase 1: kitchen and diner clarity |
-| 346–358 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 359–372 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 373–382 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 383–400 | ## Progression tests |
-| 401–427 | ## Left as they were |
+| 38–225 | ## Chapter 1 redesign (on main) |
+| 226–240 | ## Music credits |
+| 241–271 | ## Source and build |
+| 272–282 | ## Debug link |
+| 283–290 | ## Automatic checks |
+| 291–294 | ## Screen fit |
+| 295–318 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 319–324 | ## Scene 1 morning |
+| 325–328 | ## SKIP on the sing-along |
+| 329–332 | ## The morning's new order and lines that move on by themselves |
+| 333–336 | ## Chapter 1 kid robot |
+| 337–353 | ## Phase 1: kitchen and diner clarity |
+| 354–366 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 367–380 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 381–390 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 391–408 | ## Progression tests |
+| 409–435 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -44,6 +44,12 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 Brian said yes on 2026-11-29 to the three home and party eggs as they play on `fix/poop-scratch-egg` (draft, not merged): the crate scratch reads POOP and a tap zooms in (Mops raises an eyebrow, then Squatch's line); in the bucket flashback the baby says "I go poop in the bucket" and the janitor lifts him out with "Oh no, not again."; the last potato zooms in and Squatch thinks "Hello, me!". The potato is Brian's own flattened picture (`docs/approved-art/potato/brian-reference.png`), on the bar and in the zoom. Docs match main: yes. Not yet played by a person. Brian, 2026-11-29: the potato only comes out if he stole every snack (a toppled pile does not count), and as soon as the bartender puts it on the bar its close-up (his flattened potato picture, "Hello, me!") plays by itself; there is no tap on the potato. After the close-up Squatch takes the potato (bar, then his paw, then tucked away: Brian, "let's have squatch grab it and it'll count as 'rescued potato' in secrets"). The potato secret (`markEggFound("potato")`) is to be called at that grab by whichever of this branch and `art/egg-tally` merges second.
 
 Round 9 on main and live (2026-11-29, Brian: "push everything you can to live production on render"): `feat/ch1-r9-all` (PR #111, and with it every open Chapter 1 draft PR, #89 to #110) merged into main, so squatch.onrender.com plays it. Added to that branch after its PR text was written: the five late-night obstacles, one per night walk (the slow-dancing couple, the night jogger, the tiny vacuum, the midnight snacker, the pizza bot); the three Easter eggs (`src/modules/egg-*.js`); the morning sing-along (below); the midnight snacker is Lou, the alien janitor (`snacker.js`, Brian's pick H, 2026-11-29), and when he catches Squatch the card says "A worker saw Squatch..."; the song's first goat bleat moved from 39.2 to 40.9 s, just after the second chorus (`music-picks.js`, Brian's pick 1). Office v3 and hall v3 are on (Brian, 2026-11-29, "Yes to office and hall v3"; see the paragraph below). Lines and drawings marked pending are live as placeholders, by Brian's word. Known failing on the round 9 merge: `tests/room-physics.mjs` 36b (timing-dependent; a cleaner robot's facing at the moment of the rollup). `tests/party-flyer.mjs` was failing then too; it is fixed above. Not yet played by a person.
+
+Three rules from Brian's phone (2026-11-29): a yellow goal outline never draws over someone standing in front of the thing (`highlightBox` and `strokeBehindPeople`, `tests/outline-covered.mjs`), the big button never splits a word (`button-text.js`), and feet stay on the floor, with named raised floors for the stage and the ship's deck (`room-floor.js`, `tests/walk-areas.mjs`).
+
+2026-11-29 (`fix/party-flyer`): `tests/party-flyer.mjs` passes. The glow check was still looking at the third and fourth bubbles, which was the order before Brian split Isfred's lines into two bubbles each (2026-11-28, "All as suggested"). The flyer still glows only while Squatch thinks "I have to show Mops." The sneak that starts at his door was then standing half a second on a spot a cone swept over, so he was seen and GRAB · flyer never came up. That wait is only at the end of a whole sneak now. The picture of him carrying the flyer home is taken with the clock stopped, then he walks straight in. A brush on that last step must not start the alarm, the same rule as the walk to the door at the start. Docs match main: yes. Not yet played by a person.
+
+Round 9 on main and live (2026-11-29, Brian: "push everything you can to live production on render"): `feat/ch1-r9-all` (PR #111, and with it every open Chapter 1 draft PR, #89 to #110) merged into main, so squatch.onrender.com plays it. Added to that branch after its PR text was written: the five late-night obstacles, one per night walk (the slow-dancing couple, the night jogger, the tiny vacuum, the midnight snacker, the pizza bot); the three Easter eggs (`src/modules/egg-*.js`); the morning sing-along (below); the midnight snacker is Lou, the alien janitor (`snacker.js`, Brian's pick H, 2026-11-29), and when he catches Squatch the card says "A worker saw Squatch..."; the song's first goat bleat moved from 39.2 to 40.9 s, just after the second chorus (`music-picks.js`, Brian's pick 1). Office v3 and hall v3 are on (Brian, 2026-11-29, "Yes to office and hall v3"; see the paragraph below). Lines and drawings marked pending are live as placeholders, by Brian's word. Known failing on this commit: `tests/party-flyer.mjs` (already failing before these merges) and `tests/room-physics.mjs` 36b (timing-dependent; a cleaner robot's facing at the moment of the rollup). Not yet played by a person.
 
 Rolled into a ball, Squatch keeps the ball's own eyes and wears nothing on top of them (Brian, 2026-11-29). The dark lines that read as glasses were the ball's fur-tuft outlines, stroked across his face; the ball is painted over those lines and the eyes are drawn last. Hats, shades, horns, a beard, a jacket and a whole costume stay off while he is a ball and come back when he stands (`src/modules/ball-wear.js`, `tests/ball-no-wear.mjs`). A picture of him standing (the dress-up, a photo, a tape, a reflection) still shows the clothes. Not yet played by a person.
 
@@ -275,6 +281,8 @@ Add these to the address of `index.html` to jump into the game. Without them, no
 For example, `index.html?ch=2&phase=wash1&debug=1` opens the kitchen sink with the line showing `phase wash1` and `control Squatch`.
 
 ## Automatic checks
+
+A suite that passes on a Mac and fails on GitHub usually has one of two causes: GitHub's Ubuntu Chrome draws text about 20% wider (so a layout must fit with room to spare: `tests/credits.mjs` checks a 20% and a 30% wider font), or the page is slower and a check read a frame at the wrong moment (a pulse, a fade). Fix the cause; do not loosen the check.
 
 GitHub runs `npm run build`, `npm run check-build`, and `npm test` on every pull request and every push to main (`.github/workflows/pr.yml`). A change counts as passing only when that check is green on GitHub, not when someone says it passed on their machine. The test output (videos and screenshots) is attached to each run for 14 days. The check may run up to 90 minutes (raised from 30 on 2026-11-26, when the full suite began to be cut off before it finished). The test step uses `set -o pipefail`, so a failed suite turns the check red (before 2026-11-15 it did not, and one failure on pull request 51 showed green).
 

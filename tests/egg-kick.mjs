@@ -94,6 +94,7 @@ g.check("night one at home, Mops asleep, Squatch up: the beard can be tugged (a 
   g.check("0b. the close-up draws Squatch and Mops at the home room's size ratio (Squatch scale / Mops scale)", room.mops.length > 0 && Math.abs(pic.sqScale / pic.mopsScale - roomRatio) < 1e-9, { room, picture: [pic.sqScale, pic.mopsScale], zoom: pic.zoom });
 }
 const at = { x: (kick.box.x0 + kick.box.x1) / 2, y: (kick.box.y0 + kick.box.y1) / 2 };
+const edge = { x: kick.box.x1 + 10, y: at.y }; // (a finger's width off the box still counts, like the other secrets)
 const read = () =>
   page.evaluate(() => {
     const n = window.__ss.op,
@@ -105,7 +106,13 @@ const s0 = await read();
 await page.evaluate(({ x, y }) => window.__ss.tapAt(x, y), at);
 await tick(0.3);
 let r = await read();
-g.check("1. one tap on the beard does nothing: no egg, nothing up", !r.playing && r.cur === "" && !r.eggs.includes("kick"), r);
+const wob = await page.evaluate(() => window.SSQ.eggWobbleNow("kick"));
+g.check("1. a single tap on the beard makes Mops twitch in his sleep (a small wobble, the double-tap rule's hint reaction)", !!wob && wob.k > 0, wob);
+g.check("1. one tap on the beard does nothing else: no egg, nothing up", !r.playing && r.cur === "" && !r.eggs.includes("kick"), r);
+await tick(1);
+await page.evaluate(({ x, y }) => window.__ss.tapAt(x, y), edge);
+const wobEdge = await page.evaluate(() => window.SSQ.eggWobbleNow("kick"));
+g.check("1. a tap 10 px off the beard's box still counts (a finger's margin, as for the other secrets)", !!wobEdge && wobEdge.k > 0, wobEdge);
 await tick(1);
 await page.evaluate(({ x, y }) => window.__ss.tapAt(x, y), at);
 await tick(1);

@@ -29,8 +29,8 @@
 | 693–726 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
 | 727–759 | ## Round 9 line review: the changes you approved (Brian 2026-11-28, Snack Quest Chat: "All as suggested") |
 | 760–779 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
-| 780–807 | ## Chapter 1 scoreboard and secret finds (2026-11-29, branch art/egg-tally), pending Brian's yes |
-| 808–833 | ## The Continue screen (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29: "Yes to both" |
+| 780–820 | ## Chapter 1 scoreboard and secrets (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29 |
+| 821–846 | ## The Continue screen (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29: "Yes to both" |
 <!-- /section-index -->
 # Chapter 1 lines for Brian
 
@@ -777,33 +777,46 @@ Kept as is (you agreed): "Dog Zylan", "PROCEED.", "You're gumbling! (goat mumbli
 | Pickup day, the cargo hold: goal chip while the big button reads BITE · cake | chip | Squatch: bite the cake (was "Squatch: open this week's box") | approved, Brian 2026-11-29: "Yes to both" | second fixer (g), as above |
 | Morning sing-along: the SKIP button, 3 s after Mops's "Floating in space!" line until his goodbye | button | SKIP · song | approved | Brian 2026-11-29: "I'm good with the button words skip song." Skip at 3 s (B), a tap goes to the goodbye; also line 20 of docs/MORNING-LINES-FOR-BRIAN.md |
 
-## Chapter 1 scoreboard and secret finds (2026-11-29, branch art/egg-tally), pending Brian's yes
+## Chapter 1 scoreboard and secrets (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29
 
-All NEW words unless marked approved. The board is page text (`src/modules/scoreboard.js`, `egg-lines.js`). Needs your yes before they are final.
+The board is page text (`src/modules/scoreboard.js`, `egg-lines.js`, `egg-hint-cards.js`). Four rows, each earned / possible; tap a row to open it. The six found-secret names the opened Secrets row shows (`egg-lines.js` EGG_NAMES) are still marked needs-yes: Brian is deciding them.
 
 | Where | Who | Words | Status | Source |
 | --- | --- | --- | --- | --- |
 | Scoreboard title | hud | Chapter 1 · Stormtop | approved (unchanged) | the old tally card |
-| Scoreboard row | hud | Snacks (n / 50) | approved, Brian 2026-11-29: "Yes to both" | Brian 2026-11-29 4:33 PM, rows for what the chapter really awards |
-| Scoreboard row | hud | Dance (n / 250) | approved, Brian 2026-11-29: "Yes to both" | Brian 2026-11-29 4:33 PM, dance capped at 250 |
-| Scoreboard row | hud | Group photo (n / 25) | approved, Brian 2026-11-29: "Yes to both" | same |
-| Scoreboard row | hud | Spotless hall (n / 20) | approved, Brian 2026-11-29: "Yes to both" | same |
-| Scoreboard row | hud | The drawing (n / 25) | approved, Brian 2026-11-29: "Yes to both" | same |
-| Scoreboard row | hud | The poster (n / 50) | approved, Brian 2026-11-29: "Yes to both" | same |
-| Scoreboard row | hud | Never caught! 250 / 250 or 0 / 250 | label approved; the "n / 250" form is new, needs your yes | the old "Never caught! +250" |
+| Scoreboard row 1 | hud | Party (earned / 345) | approved, Brian 2026-11-29: "Yes to both" | Brian 2026-11-29 4:33 PM, pick B: four rows, each earned / possible; each opens to its parts |
+| Scoreboard row 2 | hud | Sneaking (earned / 350) | approved, Brian 2026-11-29: "Yes to both" | same |
+| Scoreboard row 3 | hud | Mop-Off (earned / 100) | approved, Brian 2026-11-29: "Yes to both" | same |
+| Scoreboard row 4 | hud | Secrets n / 7 (earned / 175) | approved, Brian 2026-11-29: "Yes to both" | same; 25 for each secret found |
+| Party, parts | hud | Stealing snacks (n / 50), Dancing (n / 250), Group photo (n / 25), Cleaning up (n / 20) | approved, Brian 2026-11-29: "Yes to both" | same |
+| Party, how to get the rest | hint | Take every snack from the party bar. / Hit every spot, then dance faster. / Get everyone into the party photo. / Clean every bit of fur off the hall. | approved, Brian 2026-11-29: "Yes to both" | shown only for a part that is not full |
+| Sneaking, parts | hud | Never seen at night (n / 100), Never caught! (250 / 250 or 0 / 250) | approved, Brian 2026-11-29: "Yes to both" | the old "Never caught! +250" |
+| Sneaking, how to get the rest | hint | Cross every night walk without a ? / Get through without a catch for +250 | approved, Brian 2026-11-29 (the second unchanged): "Yes to both" | same |
 | Never caught reason | hud | Squatch got through this whole chapter without being caught. | approved (unchanged) | earlier approval |
-| Never caught, when caught | hud | Get through without a catch for +250 | approved (unchanged) | earlier approval |
-| Scoreboard row | hud | Secret finds N / 5 | approved, Brian 2026-11-29: "Yes to both" | Brian 2026-11-29 4:33 PM: one list called Secret finds, a count, no points |
-| Scoreboard hint (beard) | hint | Mops's beard looks like it could use a squeeze. | approved, Brian 2026-11-29: "Yes to both" | suggested, 2026-11-29 |
-| Scoreboard hint (crate) | hint | Something is scratched on the crate bed. | approved, Brian 2026-11-29: "Yes to both" | suggested, 2026-11-29 |
-| Scoreboard hint (potato) | hint | One potato at the party has something to say. | approved, Brian 2026-11-29: "Yes to both" | suggested, 2026-11-29 |
-| Scoreboard hint (bucket) | hint | Mops's bucket likes to be tapped. A lot. | approved, Brian 2026-11-29: "Yes to both" | suggested, 2026-11-29 |
-| Scoreboard hint (tape) | hint | A toy tape recorder in the vent room can play a song. | approved, Brian 2026-11-29: "Yes to both" | suggested, 2026-11-29 |
+| Mop-Off, how to get the rest | hint | Mop more of the floor than the robots. | approved, Brian 2026-11-29: "Yes to both" | same |
 | Snack Bandit | hud | Snack Bandit: took every snack at the party. (only when earned) | approved (unchanged) | party-snacks |
 | Scoreboard total | hud | Chapter score ★ {n} of {max} | approved, Brian 2026-11-29: "Yes to both" | Brian 2026-11-29 4:33 PM |
 | Scoreboard button | button | NEXT | approved (unchanged) | the game's NEXT |
+| Secrets row, opened | hint | DOUBLE TAP TO FIND SECRETS WHILE PLAYING. (always) | approved, Brian 2026-11-29: "Yes to all", then "To find secrets while playing" | picture hints for the Secrets list |
+| Secrets row, opened | hint | PLAY AGAIN FOR BIGGER HINTS. (after the first finish, while the riddles are hidden) | approved, Brian 2026-11-29: "Yes to all" | same |
+| Secret picture card (crate) | hint | SCRATCHED IN | approved, Brian 2026-11-29: "Yes to all" | the big words under the place's picture |
+| Secret picture card (potato) | hint | HUNGRY, HUNGRY | approved, Brian 2026-11-29: "Yes to all" | the big words under the place's picture |
+| Secret picture card (kick) | hint | ALPHA | approved, Brian 2026-11-29: "Yes to all" | the big words under the place's picture |
+| Secret picture card (bucket) | hint | RUB-A-DUB | approved, Brian 2026-11-29: "Yes to all" | the big words under the place's picture |
+| Secret picture card (tape) | hint | ON REPEAT | approved, Brian 2026-11-29: "Yes to all" | the big words under the place's picture |
+| Secret picture card (drawing) | hint | A LITTLE OFF | approved, Brian 2026-11-29: "Yes to all" | the big words under the place's picture |
+| Secret picture card (poster) | hint | UNSTUCK | approved, Brian 2026-11-29: "Yes to all" | the big words under the place's picture |
+| Secret picture card (cards) | hint | ALL IN (only if the cards secret exists) | approved, Brian 2026-11-29: "Yes to all" | the big words under the place's picture |
+| Secret riddle (crate) | hint | Someone left a message where Squatch sleeps. | approved, Brian 2026-11-29 | shown under the picture only from the second time Chapter 1 is finished with that secret missing |
+| Secret riddle (potato) | hint | Leave the party bar empty and see who's left. | approved, Brian 2026-11-29 | shown under the picture only from the second time Chapter 1 is finished with that secret missing |
+| Secret riddle (kick) | hint | Someone snores. Someone has a beard. | approved, Brian 2026-11-29 | shown under the picture only from the second time Chapter 1 is finished with that secret missing |
+| Secret riddle (bucket) | hint | Baby Squatch had a favorite bath. Mops did not. | approved, Brian 2026-11-29, "C" | shown under the picture only from the second time Chapter 1 is finished with that secret missing |
+| Secret riddle (drawing) | hint | A crooked photo is hiding something. | approved, Brian 2026-11-29 | shown under the picture only from the second time Chapter 1 is finished with that secret missing |
+| Secret riddle (tape) | hint | Something on a desk remembers a song. | approved, Brian 2026-11-29 | shown under the picture only from the second time Chapter 1 is finished with that secret missing |
+| Secret riddle (poster) | hint | Not everything on the wall stays there. | approved, Brian 2026-11-29 | shown under the picture only from the second time Chapter 1 is finished with that secret missing |
+| Secret riddle (cards) | hint | Late at night, a lucky hand wins big. | approved, Brian 2026-11-29 | shown under the picture only from the second time Chapter 1 is finished with that secret missing |
 
-When every secret find is found, the button is hidden. The beard squeeze is still Snack Quest Chat's change in morning.js; the tape recorder's find is one call in pickup.js where the toy tape starts playing. The hint for the tape names the vent room; if the recorder moves to Mops's desk the hint may need new words.
+A finish counts once per playthrough; a new playthrough starts when Chapter 1 is started from its first part, or after Start over. The chapter's points (the party, sneaking, catches, the Mop-Off best) and the secrets are saved, so Continue keeps them. The old rows (Snacks, Dance, Spotless hall, The drawing, The poster, Secret finds N / 5), the one-riddle HINT list and the beard-squeeze hint are gone.
 
 ## The Continue screen (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29: "Yes to both"
 

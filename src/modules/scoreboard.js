@@ -10,16 +10,15 @@
  * Page text, no yellow, no "?" buttons.
  */
 import { EGG_TOTAL, EGG_TALLY_LINES, EGG_ORDER, EGG_CARD_LINES, RIDDLES_FROM_FINISH, eggName } from "./egg-lines.js";
-import { eggsFound, onTallyCard, setBoardSync, setOnEggFound, currentStep, finishCount, noteFinish } from "./egg-found.js";
+import { eggsFound, onTallyCard, setBoardSync, setOnEggFound, currentStep, finishCount, noteFinish, finishCounted, markFinishCounted, clearFinishFlag, resetEggs } from "./egg-found.js";
 import { hintCard } from "./egg-hint-cards.js";
 import { menuScreen } from "./menu-screen.js";
 import { DANCE_CAP } from "./party-dance.js";
 import { SNACK_STARS } from "./party-snacks.js";
 import { PHOTO_BONUS } from "./party-photo.js";
+import { SNACK_COUNT } from "./party-snacks-stack.js";
 import { CLEAN } from "./party-cleanup.js";
 
-/** Snacks at the party (the bar holds ten). */
-export const SNACK_COUNT = 10;
 /** Each secret pays this (a placeholder number, Brian 2026-11-29). The drawing's 25 is paid by pickup.js itself. */
 export const SECRET_STARS = 25;
 /** The Mop-Off pays its best MOPS percent, one star for each percent. */
@@ -37,7 +36,7 @@ export const NEVER_CAUGHT_WORDS = Object.freeze({
 
 /**
  * The skill rows, in order, and how to get the rest of each ("?" shows the line, only when the row is not full).
- * Every label and line is NEW, pending Brian's yes (docs/CH1-LINES-FOR-BRIAN.md).
+ * The labels and lines are Brian's approved ones (2026-11-29; docs/CH1-LINES-FOR-BRIAN.md, the scoreboard section).
  */
 export const SKILL_ROWS = Object.freeze([
   Object.freeze({ id: "snacks", label: "Stealing snacks", max: SNACK_STARS * SNACK_COUNT, how: "Take every snack from the party bar." }),
@@ -60,16 +59,92 @@ export const BOARD_WORDS = Object.freeze({
 let ledger = {};
 let sneaks = {};
 let engine = null;
+/** Catches before this sitting (kept from the save; the game counts the ones since). */
+let caughtBase = 0;
+let savedTotal = -1;
+const SAVE = "ch1-score";
+
+const key = () => (engine && engine.ssqKey ? engine.ssqKey(SAVE) : null);
+const caughtNow = () => caughtBase + (engine && engine.caught ? engine.caught() : 0);
+/** Writes the chapter's points to saved storage (the party, sneaking, catches, the Mop-Off best), the way secrets are saved. */
+function store() {
+  try {
+    const k = key();
+    if (!k || typeof localStorage === "undefined") return;
+    savedTotal = caughtNow();
+    localStorage.setItem(k, JSON.stringify({ led: ledger, sneaks, caught: savedTotal }));
+  } catch {
+    /* a blocked store still lets the chapter play */
+  }
+}
+function readStore() {
+  try {
+    const k = key();
+    const raw = k && typeof localStorage !== "undefined" ? localStorage.getItem(k) : null;
+    const v = raw ? JSON.parse(raw) : null;
+    return v && typeof v === "object" ? { led: v.led || {}, sneaks: v.sneaks || {}, caught: v.caught | 0 } : null;
+  } catch {
+    return null;
+  }
+}
+/** What Continue keeps across a fresh start of a later part: this sitting's points merged with the saved ones (the larger of each). */
+export function keepScore() {
+  const st = readStore() || { led: {}, sneaks: {}, caught: 0 };
+  const led = { ...st.led };
+  for (const [k, v] of Object.entries(ledger)) led[k] = Math.max(led[k] || 0, v);
+  return { led, sneaks: { ...st.sneaks, ...sneaks }, caught: Math.max(st.caught, caughtNow()) };
+}
+/** Puts kept points back after Continue's chapter reset (memory and the saved store). */
+export function putScore(kept) {
+  ledger = { ...((kept && kept.led) || {}) };
+  sneaks = { ...((kept && kept.sneaks) || {}) };
+  caughtBase = (kept && kept.caught) | 0;
+  store();
+}
+/** Forgets the chapter's points (a new playthrough, Start over): memory and the saved store. */
+export function clearScore() {
+  ledger = {};
+  sneaks = {};
+  caughtBase = 0;
+  savedTotal = -1;
+  try {
+    const k = key();
+    k && typeof localStorage !== "undefined" && localStorage.removeItem(k);
+  } catch {
+    /* nothing to clear */
+  }
+}
+
+/**
+ * One short hook from the older program's chapter reset (15-ch1-scene1.js ch1ResetState): the running star count starts at 0 and
+ * shows all through Chapter 1 (Brian, 2026-11-29), the chapter's secrets are forgotten, and, unless Continue is starting a later
+ * part (continuing), this is a new playthrough: its points and its finish start over.
+ */
+let continuingNow = false;
+export function holdPlaythrough(on) {
+  continuingNow = !!on;
+}
+export function chapterScoreStart(n) {
+  n.stars = 0;
+  n.starOn = true;
+  n.ch1Eggs = null;
+  resetEggs();
+  if (continuingNow) return;
+  clearScore();
+  clearFinishFlag();
+}
 
 export function resetLedger() {
   ledger = {};
   sneaks = {};
+  caughtBase = 0;
 }
 export function ledgerNow() {
   return { ...ledger };
 }
 function note(k, why) {
   if (why && k) ledger[why] = (ledger[why] || 0) + k;
+  why && k && store();
 }
 /** Raise a ledger entry to `total` (never lower) and pay the difference into the star count. */
 function raise(why, total, cap) {
@@ -86,6 +161,7 @@ export function awardSneak(walk) {
   if (!SNEAK_WALKS.includes(walk) || sneaks[walk]) return;
   sneaks[walk] = true;
   raise("sneak", (ledger.sneak || 0) + SNEAK_EACH, SNEAK_WALKS.length * SNEAK_EACH);
+  store();
 }
 
 /** The board's rows from the ledger and the game's own records. Pure given `inp`. */
@@ -125,7 +201,7 @@ function inputs() {
   const party = typeof window !== "undefined" && window.SSQ && window.SSQ.beat && window.SSQ.beat("ch1-party");
   return {
     led: ledger,
-    caught: e && e.caught ? e.caught() : 0,
+    caught: caughtNow(),
     honor: party && party.snackHonor ? party.snackHonor() : "",
     found: eggsFound(),
   };
@@ -282,8 +358,16 @@ export function syncScoreboard(state) {
   const show = onTallyCard({ current: currentStep });
   // each time the board comes up is one finish of the chapter (saved, so replays add up)
   // (the board comes up: the game's own "tada", Brian 2026-11-29; once each time it comes up)
-  if (show && !counted) ((counted = true), noteFinish(), window.SSQ && window.SSQ.boardSound && window.SSQ.boardSound("tada"));
-  else if (!show) counted = false;
+  if (show && !counted) {
+    counted = true;
+    // (a finish counts once per playthrough: replaying the last Continue tile is not a second finish, egg-found.js)
+    finishCounted() || (noteFinish(), markFinishCounted());
+    window.SSQ && window.SSQ.boardSound && window.SSQ.boardSound("tada");
+  } else if (!show) counted = false;
+  // the catches since the last save are saved as they happen, so a reload does not lose one
+  // (the first look only learns the count: a page just loaded has nothing in memory and must not overwrite what is saved)
+  if (engine && savedTotal < 0) savedTotal = caughtNow();
+  else if (engine && caughtNow() !== savedTotal) store();
   menuScreen("scoreboard", show);
   el0.style.display = show ? "flex" : "none";
   if (!show) {

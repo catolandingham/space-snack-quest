@@ -8,7 +8,7 @@
  * a step further from Mops. Mops never wakes. It is a secret ("Sleepy head-butt"): markEggFound("kick") once. It changes nothing
  * else in the game state (the egg-run rules).
  */
-import { eggFree, eggOn, eggYields, startEgg, settleEgg, eggDoubleTap } from "./egg-run.js";
+import { eggFree, eggOn, eggYields, startEgg, settleEgg, eggDoubleTap, eggWobbleStart } from "./egg-run.js";
 import { markEggFound } from "./egg-found.js";
 import { cutawaySteps } from "./cutaway.js";
 import { onKickBleat } from "./egg-kick-art.js";
@@ -35,8 +35,9 @@ export function createEggKick(bridge) {
       const b = evening();
       const k = b && b.kickAt ? b.kickAt() : null;
       if (!k || (run && !run.ended) || !eggFree(e) || e.get("sqPose") !== "stand" || eggYields(e, x, y)) return false;
-      if (!eggOn(k.box, x, y, 6)) return false;
-      if (eggDoubleTap(e, "kick") !== "double") return false;
+      if (!eggOn(k.box, x, y)) return false;
+      // a single tap: Mops twitches in his sleep, as a hint (the double-tap rule, egg-run.js)
+      if (eggDoubleTap(e, "kick") !== "double") return (eggWobbleStart(e, "kick"), true);
       run = startEgg(e, {}, null);
       e.set("ctrl", false);
       const r = run,

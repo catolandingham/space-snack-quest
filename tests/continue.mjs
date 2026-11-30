@@ -41,7 +41,7 @@ const measure = (page) =>
       cols: lefts.length, n: tiles.length, firstLeft: rects[0] ? rects[0].left - r.left : -1, lastRight: rects.length ? Math.max(...rects.map((q) => q.right)) : 0, rootW: r ? r.width : 0,
       gutterL: rects[0] ? rects[0].left - r.left : -1, gutterR: r && rects.length ? r.right - Math.max(...rects.map((q) => q.right)) : -1,
       hScroll: root ? root.scrollWidth > root.clientWidth + 1 : false, vScrolls: root ? root.scrollHeight > root.clientHeight + 1 : false,
-      small, pads: [...document.querySelectorAll("[data-pad]")].filter(vis).length,
+      small, pads: [...document.querySelectorAll("[data-pad]")].filter((x) => getComputedStyle(x).visibility !== "hidden" && vis(x)).length,
       menuAttr: document.body.getAttribute("data-menu-screen") || "",
       names: tiles.map((t) => t.innerText.replace(/\s+/g, " ").trim()),
       loaded: imgs.map((i) => !!i && i.complete && i.naturalWidth > 0),
