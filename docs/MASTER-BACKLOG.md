@@ -4,18 +4,18 @@
 | Lines | Heading |
 | --- | --- |
 | 20–26 | # Master backlog |
-| 27–283 | ## Where main is (Chapter 1 redesign) |
-| 284–298 | ## Register |
-| 299–320 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 321–341 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 342–354 | ## Phase 2 (plan section 4, T13 to T18) |
-| 355–377 | ## Phase 1 (plan section 3, T5 to T12) |
-| 378–391 | ## SS40–SS44 |
-| 392–409 | ## Story rows |
-| 410–428 | ## Reset section |
-| 429–439 | ## Still open |
-| 440–443 | ## Chapter 1 replot, recorded and not built |
-| 444–611 | ## Changelog |
+| 27–285 | ## Where main is (Chapter 1 redesign) |
+| 286–300 | ## Register |
+| 301–322 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 323–343 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 344–356 | ## Phase 2 (plan section 4, T13 to T18) |
+| 357–379 | ## Phase 1 (plan section 3, T5 to T12) |
+| 380–393 | ## SS40–SS44 |
+| 394–411 | ## Story rows |
+| 412–430 | ## Reset section |
+| 431–441 | ## Still open |
+| 442–445 | ## Chapter 1 replot, recorded and not built |
+| 446–616 | ## Changelog |
 <!-- /section-index -->
 # Master backlog
 
@@ -27,6 +27,8 @@
 ## Where main is (Chapter 1 redesign)
 
 2026-11-29 (office robot scene, branch `art/office-robot` from main 345df9c, draft PR, not merged): built to Brian's goal spec, not to any earlier attempt. The robot comes in on his own after "Robot! Duck!", rolls round the chair, patrols the floor in front of the desk and goes out; his sight cone is the shared watcher cone, blocked by furniture, and the drawn cone is the cone that sees him; standing in it starts the usual alarm; HIDE · desk keeps him safe as a bigger ball with a light outline that cannot move; a second after the line the picture zooms in on Squatch, his thought bubble rising from his head with the robot duck in it (2.5 s, by itself, then the robot starts; no points). Also: the mug reads ASSISTANT TO THE GENERAL MANAGER OF THE GALAXY and the office close-ups are approved (Brian's note, same day). `src/modules/office-robot.js`, `office-robot-art.js`, `bay-watch.js` guards work in any room; `tests/office-robot.mjs`, `tests/office-closeups.mjs`. The robot's old dusting visit is gone. Docs match main: yes. Not yet played by a person.
+
+2026-11-29 (ball wears nothing, branch `fix/ball-no-glasses`, draft, not merged): while Squatch is a ball, the ball keeps its own eyes and nothing he wears is drawn on it. The lines that read as glasses were the fur-tuft outlines of the ball itself, stroked across his eyes (`drawL2Ball` in `60-frame-draw.js`); the ball is painted over them and the eyes are drawn last. One rule (`src/modules/ball-wear.js`) leaves off shades, a hat, horns, a beard, a jacket, a Hawaiian shirt and the party outfit until he stands. A picture of him standing still shows the clothes. Test: `tests/ball-no-wear.mjs`. Docs match main: yes. Not yet played by a person.
 
 2026-11-29 (art/skip, round 4): Brian, after a clip: "when it says skip, you would think you're just skipping the clip of him doing his beard. So maybe we don't put it up when he's rinsing his beard and we just put it up after." SKIP is now only the sing-along's "SKIP · song"; the walk-and-dunk stretch and its "SKIP · scene" line are removed (MORNING-LINES line 21, the CH1 row). A check that no SKIP shows from the first card to Mops's song line. Docs match main: yes. Not yet played by a person.
 
@@ -442,6 +444,9 @@ Live open questions are `docs/DECISIONS.md` §9 and `docs/old/OPEN-ASKS.md`. The
 `docs/DECISIONS.md` rows R29 through R63 are the Nov 8–9 cartoon decisions. R29–R57 cover the home wardrobe, no home vent, the pickup-day crate, the spare blue jacket disguise, Isfred Bar Neshuman, ball-hide timing, the office computer, the connecting hallway, the party with no Mops and no robots, the office cutscene, and the Employee of the Month gallery (5 photos, crooked photo #4, keepsake points still open). R58–R63 are not in the game. R58: returning the balloon gets a wordless smile, a finger to the lips, and a thumbs-up; keeping it makes the kid yell "Scary Wookiee!" (NEEDS BRIAN), pulls the FUR alarm, and brings security; never jumping sends the balloon to the ceiling, the kid is sad, and nothing else happens. R59, delegated by Brian: the kid gasps with "!" and points, then a 6-second wobbly glowing rise while grabbable, one jump grabs it, and it reads with no words. R60: the pair hunt is dropped; a "Find someone who…" picture card is proposed and pending Brian; the octopus is an over-snacked, huggy tourist ("*hic* Fellow tourist!", NEEDS BRIAN) whose two hugs knock the disguise off; a photo corner lets Squatch enter the shot, then a cut to a printing Polaroid, with bonus points if he is in it (amount open); tapes proof is dropped; the third snack-table grab starts a chain reaction that pushes things off the far end and gives a hide window (4-second placeholder, needs Brian). R61: the balloon stays in the party hall later (on the ceiling if missed, tied near the kid's spot if returned) and pops quietly with a comic "POP!" (NEEDS BRIAN) on the last Chapter 1 hall visit. R62: funnier gags are things worn as horns, something in his mouth, and random things on his head, about 16, the Squatch ball-roll photobomb stays, and the crooked photo stays #4; the crayon drawing reads as Squatch and Mops with "Always tied together" (NEEDS BRIAN) underneath; controls are left and right arrows under the photo plus an X that is always visible; swiping past photo 5 always triggers "BEEP BEEP" (NEEDS BRIAN) and the gallery cuts out. R63: kid-handwritten "MOPS" and "ME" (NEEDS BRIAN), and a dotted sight line from Mops to Squatch with hearts rising from it, contrasting with the "!" other characters get. They are not in the game. New on-screen words are marked NEEDS BRIAN in `docs/CH1-CARTOON-LINES.md`. Ball-hide numbers (R43, about 70px for 2 seconds), the 6-second rise (R59), and the 4-second snack-table placeholder (R60) are written down only. This page does not change a timer, a price, or a range in the build.
 
 ## Changelog
+
+2026-11-29, GitHub's check green again (`fix/ci-green`; not merged to main): two suites failed only on GitHub. `credits.mjs`: Ubuntu's Chrome draws the system font about 20% wider, so the Credits list wrapped to 30 lines and ended at 805 of 812 on a 375 x 812 phone; `credits.js` now lays the list out at a text scale and shrinks it until it fits (the game, not the test, was wrong on that font); the suite also draws the page 20% and 30% wider and checks it still fits. `highlight-style.mjs` (home morning, toBag): the gold line pulses with the game clock and the check counts only full-colour gold, so a frame in the dim part counted 0 whenever the page was a little slower; the test now moves the clock to the top of the pulse before the frame. Also found: the check's time limit is 90 minutes (since e7fa5af) and was applied; the run took 75 minutes because the suites add up to 74 (`ch1-kid-play.mjs` alone 20.6 minutes). Also `skip.mjs` (failed now and then on a busy machine): the page reports the run's seconds rounded to 3 places, so 2.9996 read as 3 and the test looked for the button a moment before it showed; and the SKIP run starts on the page's next tick, which a slow machine delays past the check at 0 s. The suite now waits for the button itself (`shown`) and for the run to exist, not a rounded number or a fixed time; what it checks is unchanged. Docs match main: yes. Not yet played by a person.
+2026-11-29, the ball wears nothing (`fix/ball-no-glasses`, draft): `src/modules/ball-wear.js` (one rule: nothing worn while `sqPose` is ball; `picture: true` for a tape, a reflection, the dress-up, a photo and the dance close-up), `drawL2Ball` paints the ball over the fur-tuft strokes so they no longer cross his eyes, `tests/ball-no-wear.mjs`. Docs match main: yes.
 
 2026-11-29, round 9 to main and live (Brian: "push everything you can to live production on render"): `feat/ch1-r9-all` merged, with the night obstacles, the Easter eggs, the morning sing-along, Lou as the midnight snacker (his catch card "A worker"), and the first goat bleat at 40.9. Docs match main: yes.
 

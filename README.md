@@ -4,23 +4,23 @@
 | Lines | Heading |
 | --- | --- |
 | 25–37 | # Space Snack Quest |
-| 38–211 | ## Chapter 1 redesign (on main) |
-| 212–226 | ## Music credits |
-| 227–257 | ## Source and build |
-| 258–268 | ## Debug link |
-| 269–274 | ## Automatic checks |
-| 275–278 | ## Screen fit |
-| 279–302 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 303–308 | ## Scene 1 morning |
-| 309–312 | ## SKIP on the sing-along |
-| 313–316 | ## The morning's new order and lines that move on by themselves |
-| 317–320 | ## Chapter 1 kid robot |
-| 321–337 | ## Phase 1: kitchen and diner clarity |
-| 338–350 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 351–364 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 365–374 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 375–392 | ## Progression tests |
-| 393–419 | ## Left as they were |
+| 38–215 | ## Chapter 1 redesign (on main) |
+| 216–230 | ## Music credits |
+| 231–261 | ## Source and build |
+| 262–272 | ## Debug link |
+| 273–280 | ## Automatic checks |
+| 281–284 | ## Screen fit |
+| 285–308 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 309–314 | ## Scene 1 morning |
+| 315–318 | ## SKIP on the sing-along |
+| 319–322 | ## The morning's new order and lines that move on by themselves |
+| 323–326 | ## Chapter 1 kid robot |
+| 327–343 | ## Phase 1: kitchen and diner clarity |
+| 344–356 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 357–370 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 371–380 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 381–398 | ## Progression tests |
+| 399–425 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -42,6 +42,8 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 Round 9 on main and live (2026-11-29, Brian: "push everything you can to live production on render"): `feat/ch1-r9-all` (PR #111, and with it every open Chapter 1 draft PR, #89 to #110) merged into main, so squatch.onrender.com plays it. Added to that branch after its PR text was written: the five late-night obstacles, one per night walk (the slow-dancing couple, the night jogger, the tiny vacuum, the midnight snacker, the pizza bot); the three Easter eggs (`src/modules/egg-*.js`); the morning sing-along (below); the midnight snacker is Lou, the alien janitor (`snacker.js`, Brian's pick H, 2026-11-29), and when he catches Squatch the card says "A worker saw Squatch..."; the song's first goat bleat moved from 39.2 to 40.9 s, just after the second chorus (`music-picks.js`, Brian's pick 1). Office v3 and hall v3 are on (Brian, 2026-11-29, "Yes to office and hall v3"; see the paragraph below). Lines and drawings marked pending are live as placeholders, by Brian's word. Known failing on the round 9 merge: `tests/room-physics.mjs` 36b (timing-dependent; a cleaner robot's facing at the moment of the rollup). `tests/party-flyer.mjs` was failing then too; it is fixed above. Not yet played by a person.
 
 The office robot scene (branch `art/office-robot`, draft PR, 2026-11-29), built to Brian's goal spec: after "Robot! Duck!" the robot rolls in on his own, round the chair, patrols the floor in front of the desk and leaves; his cone is the shared watcher cone, blocked by the furniture, and the drawn cone is the one that sees him (`src/modules/office-robot.js`); standing in it starts the usual alarm, HIDE · desk keeps Squatch safe as a ball that cannot move, and a second after "Robot! Duck!" a zoom on Squatch plays his "Robot duck?" thought with the robot duck in the bubble (`office-robot-art.js`, `tests/office-robot.mjs`). The mug now reads ASSISTANT TO THE GENERAL MANAGER OF THE GALAXY. Not yet played by a person.
+
+Rolled into a ball, Squatch keeps the ball's own eyes and wears nothing on top of them (Brian, 2026-11-29). The dark lines that read as glasses were the ball's fur-tuft outlines, stroked across his face; the ball is painted over those lines and the eyes are drawn last. Hats, shades, horns, a beard, a jacket and a whole costume stay off while he is a ball and come back when he stands (`src/modules/ball-wear.js`, `tests/ball-no-wear.mjs`). A picture of him standing (the dress-up, a photo, a tape, a reflection) still shows the clothes. Not yet played by a person.
 
 Office v3 and hall v3 are on for everyone (Brian, 2026-11-29: "Yes to office and hall v3"; branch `art/v3-on`). Both pictures are locked as new versions in `docs/locked-rooms/` (`office-room-empty-v3.png`, `hall-room-empty-v3.png`, with their sha256 in the manifest; v2 stays as history). In the office, HIDE · desk rolls Squatch into the open knee-hole under the desk when the robot comes ("Squatch: hide under the desk"), and the nameplate sits on the desk top; the "roll up where he stands" fallback is gone. The hall has no sound waves beside the speaker. The `?officev3=1` and `?hallv3=1` switches are removed. Tests: `office-hide`, `hall-v3`, `locked-art`, `locked-rooms`, `escape`. Not yet played by a person.
 
@@ -271,6 +273,8 @@ Add these to the address of `index.html` to jump into the game. Without them, no
 For example, `index.html?ch=2&phase=wash1&debug=1` opens the kitchen sink with the line showing `phase wash1` and `control Squatch`.
 
 ## Automatic checks
+
+A suite that passes on a Mac and fails on GitHub usually has one of two causes: GitHub's Ubuntu Chrome draws text about 20% wider (so a layout must fit with room to spare: `tests/credits.mjs` checks a 20% and a 30% wider font), or the page is slower and a check read a frame at the wrong moment (a pulse, a fade). Fix the cause; do not loosen the check.
 
 GitHub runs `npm run build`, `npm run check-build`, and `npm test` on every pull request and every push to main (`.github/workflows/pr.yml`). A change counts as passing only when that check is green on GitHub, not when someone says it passed on their machine. The test output (videos and screenshots) is attached to each run for 14 days. The check may run up to 90 minutes (raised from 30 on 2026-11-26, when the full suite began to be cut off before it finished). The test step uses `set -o pipefail`, so a failed suite turns the check red (before 2026-11-15 it did not, and one failure on pull request 51 showed green).
 
