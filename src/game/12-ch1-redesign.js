@@ -520,8 +520,7 @@
     }
     function ch1BallThere() {
       ((n.sqPose = "ball"),
-        (n.ch1DidBall = !0),
-        (n.ch1Rolled = !0),
+        (n.ch1DidBall = !0), (n.ch1Rolled = !0),
         (n.ctrl = !1),
         (n.act = null),
         J([
@@ -636,8 +635,7 @@
           ),
         s === "Q7" &&
           out.push(spot({ id: "crate", verb: "RETURN", cap: "empty crate", who: "sq", x: lt.x, y: 420, r: 160, at: [lt.x, lt.y - 40], hot: !0, f: ch1ReturnCrate })),
-        s === "Q4" &&
-          n.ch1Rolled &&
+        s === "Q4" && n.ch1Rolled &&
           out.push(
             spot({
               id: "ball",
