@@ -10,7 +10,7 @@
  */
 import { drawPerson } from "./party-art.js";
 
-/** The numbers (one table): where the pair stands, how they hold and sway, how fast the beams sweep, and how long a beam is. */
+/** The numbers (one table): where the pair stands, how they hold and sway, how fast the beams sweep. A beam's size is the shared cone's (coneSize), never its own number. */
 export const NIGHT_DANCERS = Object.freeze({
   ids: Object.freeze(["dancer-a", "dancer-b"]),
   // open floor of the main hall, between home's door and the hallway door, clear of the middle plant and the crates.
@@ -22,7 +22,6 @@ export const NIGHT_DANCERS = Object.freeze({
   sway: 7, // how far the pair slides, together, as they sway
   sweep: 0.5, // radians a second: one full turn of the lighthouse
   gap: 0.8, // the second beam follows the first by this much, so the two sweep as a pair
-  len: 130, // shorter than a room cone: home's door and the hallway door stay outside it
   looks: Object.freeze([
     Object.freeze({ skin: "#e4ba94", shirt: "#3a6ea5", pants: "#2c3e50", hair: "#1e2430" }),
     Object.freeze({ skin: "#a8704e", shirt: "#d4556a", pants: "#3a3f52", hair: "#6b4a2c" }),
@@ -62,7 +61,7 @@ export function nightDancerCones(d, coneFrom, size) {
   if (!d) return [];
   return [0, 1].map((i) => {
     const p = nightDancerSpot(i, d);
-    return { ...coneFrom(p.id, p.x, p.y, nightDancerAngle(d, i), size), len: NIGHT_DANCERS.len, nearOnly: true, catch: true };
+    return { ...coneFrom(p.id, p.x, p.y, nightDancerAngle(d, i), size), nearOnly: true, onScreen: true, catch: true };
   });
 }
 

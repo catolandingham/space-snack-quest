@@ -90,7 +90,7 @@ async function home(underBed) {
   const { r, ctx, errors } = await home(false);
   g.check("25: he ran home and the guard followed", r.home === true, r);
   g.check("25: walking about in the home guard's beam, he is caught: the catch moment (the guard steps up, no tap) comes first", !!r.moment && r.moment.cur === "until" && !r.moment.own, r);
-  g.check("25: then the LOCKUP card naming a guard, at home", !!r.card && r.card.text === "LOCKUP" && /guard/i.test(String(r.card.cause)) && /at home/.test(String(r.card.cause)) && r.held === 0, r);
+  g.check("25: then the LOCKUP card naming a guard (\"A guard saw him.\"), at home", !!r.card && r.card.text === "LOCKUP" && r.card.cause === "A guard saw him." && r.room === "closet" && r.held === 0, r);
   g.check("25: the guard stepped up beside Squatch in the moment (his hand on his shoulder)", !!r.moment, r.moment);
   g.check("art audit D1: his own far arm reaches Squatch's shoulder (hand within 8 px of it), and Squatch shows his own wide-eyed face", !!r.moment && !!r.moment.full && r.moment.full.gap < 8 && r.moment.full.wide, r.moment && r.moment.full);
   g.check("no page errors (caught at home)", errors.length === 0, errors);

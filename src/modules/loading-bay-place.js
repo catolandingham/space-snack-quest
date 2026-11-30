@@ -57,16 +57,17 @@ export const BAY_SPOTS = Object.freeze({
   isfred: Object.freeze({ x: 386, y: 452 }),
   // 31 (round 9, fix 79 b): a tourist with a camera stands behind Isfred to snap the beard. A PLACEHOLDER.
   tourist: Object.freeze({ x: 440, y: 432 }),
+  // (Brian 2026-11-29) the tourist runs from the ramp's foot, round in front of Isfred, up to Mops's right
+  touristRun: Object.freeze([Object.freeze({ x: 450, y: 500 }), Object.freeze({ x: 322, y: 498 })]),
   // the three workers (the first one in furthest in)
-  // the three workers stand in front of the three robots (each hands his tool to the robot above him)
-  workers: Object.freeze([Object.freeze({ x: 520, y: 544, name: "Dot" }), Object.freeze({ x: 580, y: 544, name: "Bob" }), Object.freeze({ x: 640, y: 544, name: "Lou" })]),
+  // the three workers stand in front of the three robots (each hands his tool to the robot above him), 100 px in front of
+  // them so no robot touches an antenna or a head (Brian 2026-11-29: a robot's wheels sat on each head, an arm hooked by Dot's)
+  workers: Object.freeze([Object.freeze({ x: 520, y: 574, name: "Dot" }), Object.freeze({ x: 580, y: 574, name: "Bob" }), Object.freeze({ x: 640, y: 574, name: "Lou" })]),
   // in from the doorway they go behind Mops, then down and along the front of the room, then up to their places
-  workerWay: Object.freeze([Object.freeze({ x: 330, y: 436 }), Object.freeze({ x: 330, y: 588 })]),
+  workerWay: Object.freeze([Object.freeze({ x: 330, y: 436 }), Object.freeze({ x: 330, y: 608 })]),
   // the robots wait in a row right of the ramp's foot
-  robots: Object.freeze([Object.freeze({ x: 520, y: 472 }), Object.freeze({ x: 580, y: 472 }), Object.freeze({ x: 640, y: 472 })]),
-  // the new crates come down to here (in front of the mail room); the little tagged box is left at the ramp's foot; last
-  // week's empty crate waits right of the scanner until it goes up the ramp
-  crates: Object.freeze({ x: 180, y: 592 }),
+    robots: Object.freeze([Object.freeze({ x: 520, y: 472 }), Object.freeze({ x: 580, y: 472 }), Object.freeze({ x: 640, y: 472 })]),
+  // the little tagged box is left at the ramp's foot; last week's empty crate waits right of the scanner until it goes up the ramp
   box: Object.freeze({ x: 448, y: 430 }),
   emptyCrate: Object.freeze({ x: 620, y: 430 }),
   // beat 32: Robot 1 holds the form up to Isfred
@@ -169,8 +170,6 @@ export const BAY_PACE = Object.freeze({
   sign: 1.0,
   code: 1.6,
   grow: 0.4,
-  broomLook: 0.7, // (fix 31) the broom's close-up holds on it bristles-up before Bob's line
-  broomFlip: 1.0, // and after the flip, before it closes
   bite: 0.5,
   spit: 0.6,
   look: 0.6,

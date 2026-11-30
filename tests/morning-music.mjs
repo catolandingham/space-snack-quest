@@ -68,7 +68,7 @@ async function open(soundFirst, query = "?ch=1") {
         c = n.cur,
         m = window.SSQ.homeMusic.debug();
       const ms = window.SSQ.morningSound ? window.SSQ.morningSound.debug() : null;
-      return { state: window.__ss.game.state, k: c ? c.k : "", id: c ? c.id || "" : "", text: c ? (c.b ? c.b.text : c.text || "") : "", style: c && c.b ? c.b.style : "", ctrl: n.ctrl, chip: window.__ss.chipNow(), m, ms, mm: window.__mm, warmCue: window.__ss.warmCue, warmPaused: window.__ss.warmPaused, warmVia: window.__ss.warmVia, fx: window.SSQ.beat("ch1-morning").debug().fx };
+      return { state: window.__ss.game.state, k: c ? c.k : "", id: c ? c.id || "" : "", text: c ? (c.b ? c.b.text : c.text || "") : "", style: c && c.b ? c.b.style : "", ctrl: n.ctrl, chip: window.__ss.chipNow(), m, ms, mm: window.__mm, warmCue: window.__ss.warmCue, warmPaused: window.__ss.warmPaused, warmVia: window.__ss.warmVia, fx: window.SSQ.beat("ch1-morning").debug().fx, file: (window.SSQ.musicNow() || {}).file || "" };
     });
   return { ctx, page, errors, tap, st };
 }
@@ -111,6 +111,7 @@ const waitFor = async (r, ok, ms = 8000) => {
   await r.tap(148, 540);
   s = await waitFor(r, (s) => s.k === "card", 3000);
   g.check("it keeps playing on the first card (Stormtop Cloud Resort)", s.k === "card" && s.id === "jupiter" && s.warmCue !== "" && s.warmPaused === false, s);
+  g.check("the first card plays Joe's theme, not Carefree (the home rotation is not started)", /main-theme-from-brian/.test(s.file) && !/carefree|morning\.mp3|rainbows/.test(s.file), s.file);
   g.check("no snoring on the first card", !!s.ms && !s.ms.snoring, s.ms);
   await r.tap();
   s = await waitFor(r, (s) => s.warmPaused !== false && s.ms && s.ms.breaths > 0, 6000);
@@ -216,7 +217,9 @@ const waitFor = async (r, ok, ms = 8000) => {
   s = await tapUntil(r, (s) => s.k === "card");
   g.check('it is still playing after the homework when "That evening…" comes up', /^That evening/.test(s.text) && s.m.playing && s.m.owns, { text: s.text, m: s.m });
   s = await waitFor(r, (s) => !s.m.playing && !s.m.owns, 5000);
-  g.check('it fades out on "That evening…" and gives the room back to Joe\'s theme', !s.m.playing && !s.m.owns, s.m);
+  g.check('it fades out on "That evening…" and gives the room back', !s.m.playing && !s.m.owns, s.m);
+  s = await waitFor(r, (s) => /carefree/.test(s.file || ""), 5000);
+  g.check("the opening cards did not use a home-rotation turn: the next visit home is still Carefree, not Rainbows", /carefree/.test(s.file), s.file);
   g.check("no page errors (sound on)", r.errors.length === 0, r.errors);
   await r.ctx.close();
 }

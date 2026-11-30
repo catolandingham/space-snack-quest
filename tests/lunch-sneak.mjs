@@ -468,7 +468,7 @@ if (capture) {
   g.check("the first time, the wordless close-up of the hand pulling the alarm (it ends by itself); then two guards come in", capture.closeUp && capture.closeUpGone && capture.guards === 2, capture);
   g.check("while the alarm rings and they search, the alarm is the red alert whoops again and again (Brian #52), not the old bell", capture.rang && capture.rang.alarm >= 2 && capture.rang.bell <= 1, capture.rang);
   g.check("hidden in the plant through the search: \"They lost you.\", and the sneak goes on with control", capture.hideOffer === L["button-plant"] && capture.lostNote && capture.afterLost.ctrl && capture.afterLost.chip === L["chip-sneak"] && capture.afterLost.pose === "hidden", capture.afterLost);
-  g.check("caught: the LOCKUP card names who saw him and where", capture.jail && /tourist/i.test(capture.cause || "") && /hall/.test(capture.cause || ""), { jail: capture.jail, cause: capture.cause });
+  g.check("caught: the LOCKUP card names who saw him", capture.jail && capture.cause === "A tourist saw him.", { jail: capture.jail, cause: capture.cause });
   const r = capture.restarted;
   g.check("the section restarts at the last hiding place: hidden in the plant, no alarm, control, the crates next", r.room === "hall" && r.ch1Step === "lu-crate" && r.pose === "hidden" && !r.alarm && r.ctrl && Math.abs(r.x - 396) < 2, r);
   g.check("a seen snack grab: the pie stays on the plate, he ducks (hidden), no \"hide\" chip", capture.snackSeen.alarm && capture.snackSeen.pie === "plate" && capture.snackSeen.pies === 3 && capture.snackSeen.pose === "ducked" && capture.snackSeen.chip === "", capture.snackSeen);

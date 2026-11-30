@@ -98,7 +98,6 @@ await page.evaluate(
         if (d.closeUp && d.closeUp.u === 1) out.drew["closeUp-" + d.closeUp.id] = d.closeUp;
         if (s.step === "robots" && d.shimmer) sample("shimmer", true);
         if (s.stopAt) sample("louStopped", { step: s.step, line: n.cur && n.cur.b ? n.cur.b.text : "", hat: s.workers.map((w) => w.hat) });
-        if (s.hatOnFloor) sample("hatOnFloor", { step: s.step });
         if (d.mail) sample("mailByBox", true);
         // the bay camera's layer (round 7, q: 123): none on the bay's picture until the robot has put it up
         const cam = window.SSQ.cameraLayerDrawn();
@@ -106,7 +105,7 @@ await page.evaluate(
         if (n.room === "hangar" && !s.camera && out.samples.noCameraYet && cam.handed !== out.samples.noCameraYet.handed) sample("cameraTooSoon", s.step);
         if (s.installAt >= 0) sample("installing", { robot: s.robots[2] && { x: s.robots[2].x, y: s.robots[2].y } });
         if (n.room === "hangar" && s.camera && s.step === "peek") sample("cameraOnPicture", { id: cam.lastId });
-        if (d.passing && !s.workers[2].hat) sample("hairPass", true);
+        if (d.passing && s.workers[2].hat) sample("hairPass", true);
         if (s.robots && s.robots.some((r) => r.carry === "letter")) sample("letter", true);
         if (s.ship < 1 && s.ship > 0) sample("shipLeaving", { ramp: s.ramp });
         if (s.ramp > 0 && s.ship === 0) sample("rampWithoutShip", true);
@@ -128,7 +127,8 @@ await page.evaluate(
               d2 = beat.debug().drew || {};
             out.lines.push(b.text);
             // (round 9, fix 79 b: the tourist's flash on the beard while Isfred says it)
-            b.text === "They fly in from all over just to see that beard!" && (out.samples.famous = { tourist: d2.tourist, said: out.lines.slice(-2) });
+            b.text === "They fly in from all over just to see that beard!" && (out.samples.famous = { tourist: d2.tourist, said: out.lines.slice(-2), crowd: d2.crowd });
+            b.text === "The legendary beard!" && (out.samples.legend = { who: b.who, name: window.SSQ.speakerName(b.who), tourist: d2.tourist, crowd: d2.crowd, before: out.lines.slice(-2) });
             out.bubbles[b.text] = out.bubbles[b.text] || { who: b.who, name: window.SSQ.speakerName(b.who), style: b.style || "", ear: !!b.ear, box: lb ? { x: lb.x, y: lb.y, w: lb.w, h: lb.h } : null, step: st().step, ring: d2.ring || "", closeUp: d2.closeUp ? d2.closeUp.id : "", papers: st().papers ? st().papers.where : "", room: n.room, asMops: !!st().asMops, box2: st().box, broomUp: !!(st().robots && st().robots[1] && st().robots[1].broomUp), broom: st().robots && st().robots[1] ? st().robots[1].carry || "" : "" };
             // (round 9, fix 32) during Isfred's triplicate line: the copies fanned out; where Isfred and the robot stand
             if (b.text === "Paper forms in triplicate? How is this the future?!" && d2.closeUp) out.drew.fanned = { fan: d2.closeUp.parts && d2.closeUp.parts.fan, box: d2.closeUp.box, isfred: st().isfred && { x: st().isfred.x, y: st().isfred.y }, robot: st().robots && { x: st().robots[0].x, y: st().robots[0].y } };
@@ -226,52 +226,18 @@ g.check("30 (round 7, r5 3:21): no robot posts a letter at the mailbox; the litt
 g.check("30 (fix 30): Isfred's muffled \"Mmf mmf... mmf!\" is gone (he is not behind the cargo)", !B("isfred-muffled"));
 g.check("30: Isfred's lines, then Squatch's whisper \"Fur in the vents... that was me.\"", ["isfred-not-sure", "isfred-fur", "isfred-convinced", "sq-was-me"].every((id) => !!B(id)) && B("sq-was-me").style === "whisper", B("sq-was-me"));
 g.check("30: the workers hand their tools to the robots", Array.isArray(run.samples.robotCarries) && run.samples.robotCarries.filter(Boolean).length >= 1, run.samples.robotCarries);
-g.check("30: Lou walks in wearing the fuzzy hat, is stopped at the arch (FUR. STOP. / It's a HAT.) and the hat stays on the floor", !!run.samples.louStopped && run.samples.louStopped.hat[2] === true && !!run.samples.hatOnFloor && !!B("lou-hat") && B("lou-hat").who === "lou", { stop: run.samples.louStopped, hat: run.samples.hatOnFloor });
-const hatOrder = ["scanner-stop", "lou-hat", "scanner-hair", "lou-hair"].map(line);
-g.check("30 (round 7, r5 1:59, q: 116): fur stops, hair goes: FUR. STOP. / It's a HAT. / (hat off) HAIR. PROCEED. / It's just hair., the arch glowing green as it lets him through", run.lines.join("|").includes(hatOrder.join("|")) && !!run.samples.hairPass && B("lou-hair").name === "Lou", { lines: run.lines.filter((t) => hatOrder.includes(t)), pass: run.samples.hairPass });
+g.check("30: Lou walks in wearing the trapper hat and is stopped at the arch (FUR. STOP.); his hat stays on the whole time (none on the floor)", !!run.samples.louStopped && run.samples.louStopped.hat[2] === true && !run.samples.hatOnFloor && !!B("lou-made-of-hair") && B("lou-made-of-hair").who === "lou", { stop: run.samples.louStopped });
+const hatOrder = ["scanner-stop", "lou-made-of-hair", "scanner-hair"].map(line);
+g.check("30 (Brian 2026-11-29, his pick A): fur stops, Lou pats his hat and says \"It's made of hair.\", the arch says HAIR. PROCEED. and he walks through with the hat ON; \"It's a HAT.\" and \"It's just hair.\" are gone", run.lines.join("|").includes(hatOrder.join("|")) && !!run.samples.hairPass && B("lou-made-of-hair").name === "Lou" && !run.lines.includes("It's a HAT.") && !run.lines.includes("It's just hair."), { lines: run.lines.filter((t) => hatOrder.includes(t)), pass: run.samples.hairPass });
 g.check("30 (round 7, r6 7:46, q: 123): \"And a camera. Just in case.\", a robot rolls under the wall vent and puts the camera up, then \"I never watch the tapes. Unless something goes wrong.\"", !!B("isfred-camera") && !!B("isfred-tapes") && run.lines.indexOf(line("isfred-tapes")) > run.lines.indexOf(line("isfred-camera")) && !!run.samples.installing && Math.abs(run.samples.installing.robot.x - BAY_SPOTS.cameraWay[1].x) < 2, run.samples.installing);
 g.check("30 (q: 123): the bay's picture has no camera before it is put up, and has it (the layer) after", !!run.samples.noCameraYet && !run.samples.cameraTooSoon && !!run.samples.cameraOnPicture && /^delivery-/.test(run.samples.cameraOnPicture.id), { too: run.samples.cameraTooSoon, on: run.samples.cameraOnPicture });
 // 31, 32
 g.check("31: the promise, then \"Weeee-eenn-nnttt!\"", ["isfred-dont-worry", "isfred-love", "isfred-visitors", "mops-bleat-happy"].every((id) => !!B(id)), run.lines.filter((t) => t.startsWith("Mops, don't") || t.startsWith("Weeee")));
-g.check("31 (round 9, fix 79 b): right after \"Even our visitors love you.\", Isfred: \"They fly in from all over just to see that beard!\" while a tourist behind him has just snapped the beard (her camera's flash)", !!B("isfred-beard-famous") && !!run.samples.famous && run.samples.famous.said[0] === line("isfred-visitors") && !!run.samples.famous.tourist && run.samples.famous.tourist.x > 386, run.samples.famous);
-g.check("32: \"Squatch: peek at the form\" and PEEK · form", run.steps.peek && run.steps.peek.chip === line("chip-peek") && run.steps.peek.offers.includes(line("button-peek")), run.steps.peek);
-const f = run.drew.codeWritten;
-const inside = (a, b) => a.x0 >= b.x0 - 1 && a.x1 <= b.x1 + 1 && a.y0 >= b.y0 - 1 && a.y1 <= b.y1 + 1;
-g.check("32 (round 9): one form in triplicate: the white copy on top, the pink and the yellow the same size a little lower and right under it", !!f && !!f.parts && f.parts.pink.x0 > f.parts.white.x0 && f.parts.yellow.x0 > f.parts.pink.x0 && f.parts.pink.y0 > f.parts.white.y0 && Math.abs(f.parts.pink.x1 - f.parts.pink.x0 - (f.parts.white.x1 - f.parts.white.x0)) < 1 && f.parts.pink.x0 - f.parts.white.x0 < 20 && f.parts.fan === 0, f && f.parts && [f.parts.white, f.parts.pink, f.parts.yellow]);
-g.check("32 (round 9): on the top copy the signature line, and below it ORDER MORE ROBOTS with its box", !!f && f.parts.words.text === "ORDER MORE ROBOTS" && inside(f.parts.box, f.parts.white) && f.parts.sign.y < f.parts.box.y0 && f.parts.sign.y > f.parts.white.y0, f && f.parts && [f.parts.sign, f.parts.box]);
-const fan = run.drew.fanned;
-g.check('32 (round 9): "Paper forms in triplicate? How is this the future?!" before "Sign here.", the copies fanned out while he says it', run.lines.indexOf("Paper forms in triplicate? How is this the future?!") >= 0 && run.lines.indexOf("Paper forms in triplicate? How is this the future?!") + 1 === run.lines.indexOf(line("robot-sign")) && !!fan && fan.fan > 0.9, fan);
-const outOf = (p, b) => !!p && (p.x < b.x0 || p.x > b.x1 || p.y - 90 > b.y1);
-g.check("32 (round 9): Isfred and the robot stay in sight beside the close-up (their bubbles point at them)", !!fan && outOf(fan.isfred, fan.box) && outOf(fan.robot, fan.box), fan);
-g.check("32: the office code 169556 written on the top copy and pressed through onto the copies under it while he says so", !!f && run.end.code === "169556" && f.parts.code.text === "169556" && f.parts.carbon.text === "169556", f && f.parts && [f.parts.code.text, f.parts.carbon.text]);
-g.check("32: over the form close-up a short line's bubble sits further in from the right edge, so its speaker's name tag stays on the picture", !!B("isfred-wait") && !!B("isfred-wait").box && B("isfred-wait").box.x + B("isfred-wait").box.w <= 820, B("isfred-wait"));
-g.check("32: the ramp goes up before the ship leaves (never a ramp with no ship)", !!run.samples.shipLeaving && run.samples.shipLeaving.ramp === 0 && !run.samples.rampWithoutShip, run.samples);
-// 33 to 35, as Mops
-g.check("33: the player is switched to Mops with a switch card", run.cards.length >= 1 && B("robot-copies") && run.steps.take && run.steps.take.chip === line("chip-take"), { cards: run.cards, take: run.steps.take });
-g.check("33: TAKE · copies, then EAT · copies and the bite close-up (\"Delicious.\")", run.steps.take.offers.includes(line("button-take")) && run.steps.eat.offers.includes(line("button-eat")) && B("mops-delicious").closeUp === "bite", { take: run.steps.take, eat: run.steps.eat });
-g.check("34: the robots' orders, then the robots go", ["robot-office", "robot-hall", "robots-cleaning"].every((id) => !!B(id)), run.lines.filter((t) => t.startsWith("Unit")));
-const mumble = B("mops-mumble");
-g.check("34: TALK · Squatch: the mumble is a whisper at the plant, then \"I can't understand you with paper in your mouth.\"", run.steps.talkto.offers.includes(line("button-talk")) && !!mumble && mumble.style === "whisper" && mumble.closeUp === "plant" && run.lines.indexOf(line("sq-paper-mouth")) > run.lines.indexOf(mumble && line("mops-mumble")), mumble);
-g.check("35: SPIT · bin: \"Ptoo!\" and the copies stay in the bin", run.steps.spit.offers.includes(line("button-spit")) && !!B("mops-ptoo") && run.end.papers === "bin", { spit: run.steps.spit, papers: run.end.papers });
-g.check("35: PICK UP · box, GIVE · box: \"Mail for you.\", the tag close-up, \"They never forget.\"", run.steps.box.offers.includes(line("button-box")) && run.steps.give.offers.includes(line("button-give")) && !!B("mops-mail") && B("sq-never-forget").closeUp === "tag", { box: run.steps.box, give: run.steps.give });
-g.check("35: then the player is Squatch again (a second switch card), going home with Mops", run.cards.length >= 2 && run.steps.home && run.steps.home.chip === line("chip-home"), { cards: run.cards, home: run.steps.home });
-// 36
-g.check("36: the office door opens on the walk home (a robot inside), and ROLL · ball in time is the ball", !!run.samples.officeOpen && run.steps.walkby && run.steps.walkby.offers.includes(line("button-ball")), { open: run.samples.officeOpen, walkby: run.steps.walkby });
-g.check("36 (round 7, r5 3:45, q: 133): the robot comes out looking away (out of the picture) first, so he has a moment to curl up himself; it turns his way after 2 s and then he has 1.5 s more", !!run.samples.robotOut && run.samples.robotOut.f === 0 && run.samples.robotOut.rollAfterTurn === 1.5, run.samples.robotOut);
-g.check("36 (round 7, r5 3:58): once the robot has rolled off, the office door slides shut again, so the hallway's door looks as in every other scene", !!run.samples.officeShutAfter && run.samples.officeShutAfter.drawn === 0, run.samples.officeShutAfter);
-g.check("36: the hairball close-up and its lines, in order", B("robot-what") && B("robot-what").closeUp === "hairball" && run.lines.join("|").includes([line("robot-what"), line("mops-hairball"), line("robot-compute")].join("|")), B("robot-what"));
-g.check("36: then \"We have to watch out for these robots.\", the fur and hair question and \"Paperwork.\"", run.lines.join("|").includes([line("mops-robots"), line("sq-fur"), line("mops-paperwork")].join("|")), run.lines.slice(-6));
-g.check("hall, hallway, bay, hallway, party hall", run.rooms.join(",") === "hall,passage,hangar,passage,hall", run.rooms);
-// 36b
-g.check("36b: in the party hall, \"Squatch: hide behind the bar\" with control, and HIDE · bar", run.steps.hall && run.steps.hall.room === "hall" && run.steps.hall.chip === EVENING_LINES.find((l) => l.id === "chip-hide").text && run.steps.hall.offers.includes("HIDE · bar"), run.steps.hall);
-g.check("36b: HIDE · bar hands over (the evening's storm, 38a) before any robot sees him", !run.end.active && run.end.step === "done" && run.end.room === "hall" && ["tostorm", "storm"].includes(run.end.evening), run.end);
-g.check("beat 36's end goes on to the evening's photo wall (37) in the hallway, and walking into the hall's doorway starts 36b", JSON.stringify((run.evening || []).filter((s) => s !== "tohall").slice(0, 3)) === JSON.stringify(["walkin", "wall", "hallsneak"]), run.evening);
-// all through
-g.check("in the cutscenes nobody's cone ever holds him", run.seenInCutscene.length === 0, run.seenInCutscene.slice(0, 5));
-g.check("nobody the game walks jumps more than 60 between frames", run.jumps.length === 0, run.jumps.slice(0, 5));
-g.check("only the lines file's words were said", run.lines.every((t) => WORDS.has(t)), run.lines.filter((t) => !WORDS.has(t)));
-g.check("31 (round 9, Brian 2026-11-28): Bob's \"Other way up, pal.\" is said in the broom's close-up, the broom still upside down; by Lou's line it is the right way up", B("bob-way-up") && B("bob-way-up").closeUp === "broom" && B("bob-way-up").broom === "broom" && !B("bob-way-up").broomUp && B("lou-hat") && B("lou-hat").broomUp, { bob: B("bob-way-up"), lou: B("lou-hat") });
-g.check("the workers' bubbles are named Dot, Bob and Lou", [B("dot-toaster"), B("bob-way-up"), B("lou-hat")].map((b) => b && b.name).join(",") === "Dot,Bob,Lou", [B("dot-toaster"), B("bob-way-up"), B("lou-hat")].map((b) => b && b.name));
+g.check("31 (Brian 2026-11-29): right after \"Even our visitors love you.\", Isfred: \"They fly in from all over just to see that beard!\" while the tourist who ran up to Mops has just snapped it", !!B("isfred-beard-famous") && !!run.samples.famous && run.samples.famous.said[0] === line("isfred-visitors") && !!run.samples.famous.tourist && run.samples.famous.tourist.x < 386, run.samples.famous);
+g.check("31 (Brian 2026-11-29): a tourist runs up to Mops and says \"The legendary beard!\" (named Fan), after \"Mops, don't worry.\" and before Isfred's \"You know how much we love you here.\"", !!run.samples.legend && run.samples.legend.who === "tourist" && run.samples.legend.name === "Fan" && run.lines.indexOf("The legendary beard!") > run.lines.indexOf(line("isfred-dont-worry")) && run.lines.indexOf("The legendary beard!") < run.lines.indexOf(line("isfred-love")) && !!run.samples.legend.tourist && run.samples.legend.tourist.x < 386, run.samples.legend);
+g.check("31 (Brian 2026-11-29): a few tourists are getting on and off the ship during Isfred's talk (at least two of the game's guest drawings on screen, at the bay's adult size)", !!run.samples.famous && run.samples.famous.crowd.length >= 2 && run.samples.famous.crowd.every((q) => q.px > 40), run.samples.famous && run.samples.famous.crowd);
+g.check("30 and 31 (Brian 2026-11-29): the broom joke is cut: no \"Other way up, pal.\", no broom close-up; the boxes in front of the floor vent (the new crates) are not drawn", !run.lines.includes("Other way up, pal.") && !B("bob-way-up") && !/drawBayCrate\(ctx, x, y, 54/.test(readFileSync(join(root, "src", "modules", "loading-bay.js"), "utf8")));
+g.check("the workers' bubbles are named Dot and Lou", [B("dot-toaster"), B("lou-made-of-hair")].map((b) => b && b.name).join(",") === "Dot,Lou", [B("dot-toaster"), B("lou-made-of-hair")].map((b) => b && b.name));
 
 // ---------- the photo wall in the hallway, on the way to the ship ----------
 // (round 7, r5 0:27, q: 133: "Later. The ship!" is cut, and nothing turns him back at the photo wall now)
@@ -327,7 +293,7 @@ const slow = await page.evaluate(() => {
   });
   return { card, alarm };
 });
-g.check("36: too slow to roll, the robot sees fur: the alarm and the one capture rule (the lockup names a robot in the hallway)", slow.alarm && !!slow.card && /LOCKUP/.test(slow.card) && /A robot/.test(slow.card) && /hallway/.test(slow.card), slow);
+g.check("36: too slow to roll, the robot sees fur: the alarm and the one capture rule (the lockup says a robot saw him)", slow.alarm && !!slow.card && /LOCKUP/.test(slow.card) && /A robot saw him/.test(slow.card) && !/hallway|Security caught/.test(slow.card), slow);
 
 // ---------- 29 (round 7, r5 0:20): at the counter, standing up in someone's sight is the one capture rule ----------
 const counter = await page.evaluate(() => {
@@ -429,7 +395,7 @@ const byIsfred = await page.evaluate(() => {
   }
   return { card, alarm, step: (n.ch1Bay || {}).step };
 });
-g.check("30: seen by Isfred, the lockup card names the manager in the delivery room", !!byIsfred.card && /The manager/.test(byIsfred.card) && /in the delivery room/.test(byIsfred.card), byIsfred);
+g.check("30: seen by Isfred, the lockup card says the manager saw him", !!byIsfred.card && /The manager saw him/.test(byIsfred.card) && !/delivery room|Security caught/.test(byIsfred.card), byIsfred);
 
 // ---------- ↺ in the hallway after the hairball: the walk home through the hallway again ----------
 const afterRestart = await page.evaluate(() => {

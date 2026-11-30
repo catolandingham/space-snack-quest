@@ -116,4 +116,31 @@ async function open(beat) {
   g.check("in the loading bay, the camera Isfred talks about glows soft white, with no yellow line", room === "hangar" && cam.white > base.white && cam.gold <= base.gold, { room, base, cam });
   g.check("no page errors (bay)", errors.length === 0, errors);
 }
+{
+  // Brian 2026-11-29, his pick "A": the robot order form's ORDER MORE ROBOTS box (loading-bay.js, "Tick the box to order
+  // more robots.") gets the soft white glow, not the yellow outline: nobody can tick it in the bay
+  const { drawFormCloseUp } = await mod("loading-bay-art.js");
+  const r = recorder();
+  drawFormCloseUp(r.ctx, { x0: 40, y0: 40, x1: 700, y1: 480 }, { pulse: 1, t: 1, words: "ORDER MORE ROBOTS" });
+  const off = recorder();
+  drawFormCloseUp(off.ctx, { x0: 40, y0: 40, x1: 700, y1: 480 }, { pulse: 0, t: 1, words: "ORDER MORE ROBOTS" });
+  const v = verdict(r.log),
+    v0 = verdict(off.log);
+  g.check("the robot order form's box glows soft white while it matters, with no yellow line", v.gold === 0 && v.white > v0.white, { v, v0 });
+  const { page, errors } = await open("bay:form");
+  const at = await page.evaluate(() => {
+    const ss = window.__ss;
+    for (let i = 0; i < 1500; i++) {
+      ss.drawFrame();
+      const t = ss.op.cur && ss.op.cur.b ? ss.op.cur.b.text : "";
+      if (/Tick the box/.test(t)) return { text: t, stage: window.SSQ.beat("ch1-bay").debug().state.formStage };
+      if (ss.op.cur) ((ss.op.bt = 1), ss.opTap());
+      ss.tick(0.1);
+    }
+    return null;
+  });
+  const during = verdict(await strokes(page, "(ss, n) => {}"));
+  g.check("in the loading bay, while the robot says \"Tick the box to order more robots.\" the box has the soft white glow and no yellow outline is drawn", !!at && at.stage >= 1 && during.gold === 0 && during.white > 0, { at, during });
+  g.check("no page errors (order form)", errors.length === 0, errors);
+}
 await g.finish("two-lights");

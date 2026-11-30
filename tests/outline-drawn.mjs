@@ -6,8 +6,8 @@
  * doesn't outline the whole crate ... before he even cleans it, it changes to eat the stay in here poster."
  *   1. Lunch, GIVE · lunch: the line's box is Mops's real drawing this frame (his pixels, found by drawing the frame with
  *      and without him), within a few pixels each side, and it moves with him.
- *   2. Pickup morning, PACK · bucket: the box is the bucket painted in the locked picture (not the typed box), and the
- *      line round it holds the painted bucket's pixels.
+ *   2. Pickup morning, PACK · bucket: the box is the bucket the game draws (not the typed box: the locked home picture is v7,
+ *      with no painted bucket), and the line round it holds its pixels.
  *   3. Pickup morning, EAT · poster: with Mops walking up to the poster, the only bits of its line that go missing are
  *      where Mops's own pixels are drawn (no box round him cuts it).
  *   (4, the crate wipe, went with the wipe step: combine fix 6, Brian 2026-11-28, "A" to "Remove the fur and cut the
@@ -90,7 +90,7 @@ async function pickup(step) {
   });
   const typed = { x0: 536, y0: 500, x1: 596, y1: 571 };
   const t = r.thing;
-  g.check("PACK · bucket: the box is the bucket painted in the locked picture, not the typed box", !!t && JSON.stringify(t) !== JSON.stringify(typed) && t.x1 - t.x0 > 40 && t.y1 - t.y0 > 40 && t.x0 > 500 && t.x1 < 620, r);
+  g.check("PACK · bucket: the box is the bucket the game draws (the home picture v7 has none painted in it), not the typed box", !!t && JSON.stringify(t) !== JSON.stringify(typed) && t.x1 - t.x0 > 40 && t.y1 - t.y0 > 40 && t.x0 > 500 && t.x1 < 620, r);
   g.check("PACK · bucket: no page errors", errors.length === 0, errors);
   await page.close();
 }

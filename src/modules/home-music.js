@@ -21,7 +21,8 @@
  * Joe's theme, and the background level is half of that.
  */
 import { buses } from "./sound-mix.js";
-import { spanFor, fileFor, matchFor, SPAN_FADE, playSound } from "./music-picks.js";
+import { spanFor, fileFor, matchFor, SPAN_FADE, playSound, openingCards } from "./music-picks.js";
+import { tickSneakCarry, haltSneakCarry } from "./sneak-carry.js";
 
 export const HOME_MUSIC = Object.freeze({
   url: fileFor("morning"), // the morning's pick (music-picks.js; since 2026-11-26 a stand-in with no singing)
@@ -148,6 +149,7 @@ export function createHomeMusic(getEngine) {
     load,
     /** The morning starts: it has the room's music from now on (quiet until the song; no Joe's theme). */
     hold() {
+      openingCards(false); // the second card on: the theme fades, and later home visits use the rotation
       silence();
       by = "morning";
       playedOut = false;
@@ -158,8 +160,9 @@ export function createHomeMusic(getEngine) {
       clockOn = false;
       load();
     },
-    /** A new morning with its opening cards: no recording, and the room's music is free (Joe's theme may play). */
+    /** A new morning with its opening cards: no recording, and the room's music is free (Joe's theme carries on from the title; the home rotation waits). */
     release() {
+      openingCards(true);
       silence();
       by = "";
       playedOut = false;
@@ -236,6 +239,10 @@ export function createHomeMusic(getEngine) {
      * (left out: whoever started it, as when the game leaves the story).
      */
     stop(who) {
+      // No `who`: the play screen is gone (00-core.js, state is not "op"). The lunch hand-over's track
+      // must not keep looping out there. A named stop is one beat ending its own song.
+      if (!who) haltSneakCarry();
+      openingCards(false);
       if (!owning || fading || (who && by && who !== by)) return;
       fading = true;
       fadeLeft = HOME_MUSIC.fade;
@@ -245,6 +252,9 @@ export function createHomeMusic(getEngine) {
       return owning;
     },
     tick(dt) {
+      // Before the morning's own early return: Day 2's lunch hand-over is not the morning's song, and this
+      // tick is the one that still runs when that beat's tick does not (home-music.js, sneak-carry.js).
+      tickSneakCarry(dt);
       if (!owning) return;
       // the song clock: game time counts on, and keeps up with the recording while it is heard
       if (clockOn) {

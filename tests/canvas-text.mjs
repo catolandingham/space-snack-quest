@@ -229,7 +229,7 @@ for (const [sizeName, size] of Object.entries(SIZES)) {
       shot("lockup card", () => {
         party();
         n.ctrl = false;
-        n.cur = { k: "card", id: "jail", text: "LOCKUP", by: "s6", cause: "A tourist saw Squatch in the hall. Security caught him.", restart: "Holding pen. This part starts over." };
+        n.cur = { k: "card", id: "jail", text: "LOCKUP", by: "s6", cause: "A tourist saw him." };
       }),
       shot("tally", () => {
         n.scene = "Q9";

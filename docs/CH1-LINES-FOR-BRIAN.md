@@ -4,31 +4,31 @@
 | Lines | Heading |
 | --- | --- |
 | 33–39 | # Chapter 1 lines for Brian |
-| 40–145 | ## Loading bay (beats 28 to 36, and 36b), 2026-11-26 rebuild (branch feat/ch1-loading-bay, not merged) |
-| 146–198 | ## Round 7: night one, the Mop-Off, the plan, the vent desk and the office (2026-11-27, branch feat/ch1-r7-bay, not merged) |
-| 199–208 | ## Home morning (beats 22 to 24), 2026-11-26 round D (branch feat/ch1-day2-morning, not merged) |
-| 209–221 | ## Bedtime story (beat 21), 2026-11-26 (branch feat/ch1-bedtime-story, not merged) |
-| 222–238 | ## Lunch sneak and Ganitor, 2026-11-26 (branch feat/ch1-lunch-sneak, not merged) |
-| 239–254 | ## Calendar revision, Nov 16 (PR 58, not live) |
-| 255–262 | ## Earlier chapter lines |
-| 263–277 | ## Goal chips |
-| 278–361 | ## What people say |
-| 362–373 | ## The snack's name (2026-11-26, question 86) |
-| 374–387 | ## Words painted on things |
-| 388–411 | ## Buttons |
-| 412–498 | ## Day 2 onward (beats 22–61), pending |
-| 499–506 | ## Ball hiding |
-| 507–514 | ## Off-screen lines, for Brian (playtest 12) |
-| 515–524 | ## Homework desk, approved Nov 16 |
-| 525–563 | ## Questions still open |
-| 564–601 | ## After the party: the cleanup and truth or fib (story pass 28-52, E2), pending |
-| 602–621 | ## Bedtime additions and the chart over his bed (story pass 28-52, E4), pending |
-| 622–647 | ## Day 1 stand-ins, pending |
-| 648–660 | ## Round 9, fixes 42 and 45 (Brian 2026-11-28, Snack Quest Chat), all approved |
-| 661–690 | ## Round 9, Group B: pickup day and the vent room (Brian 2026-11-28, Snack Quest Chat) |
-| 691–724 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
-| 725–757 | ## Round 9 line review: the changes you approved (Brian 2026-11-28, Snack Quest Chat: "All as suggested") |
-| 758–777 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
+| 40–148 | ## Loading bay (beats 28 to 36, and 36b), 2026-11-26 rebuild (branch feat/ch1-loading-bay, not merged) |
+| 149–201 | ## Round 7: night one, the Mop-Off, the plan, the vent desk and the office (2026-11-27, branch feat/ch1-r7-bay, not merged) |
+| 202–211 | ## Home morning (beats 22 to 24), 2026-11-26 round D (branch feat/ch1-day2-morning, not merged) |
+| 212–224 | ## Bedtime story (beat 21), 2026-11-26 (branch feat/ch1-bedtime-story, not merged) |
+| 225–241 | ## Lunch sneak and Ganitor, 2026-11-26 (branch feat/ch1-lunch-sneak, not merged) |
+| 242–257 | ## Calendar revision, Nov 16 (PR 58, not live) |
+| 258–265 | ## Earlier chapter lines |
+| 266–280 | ## Goal chips |
+| 281–364 | ## What people say |
+| 365–376 | ## The snack's name (2026-11-26, question 86) |
+| 377–390 | ## Words painted on things |
+| 391–414 | ## Buttons |
+| 415–501 | ## Day 2 onward (beats 22–61), pending |
+| 502–509 | ## Ball hiding |
+| 510–517 | ## Off-screen lines, for Brian (playtest 12) |
+| 518–527 | ## Homework desk, approved Nov 16 |
+| 528–566 | ## Questions still open |
+| 567–604 | ## After the party: the cleanup and truth or fib (story pass 28-52, E2), pending |
+| 605–624 | ## Bedtime additions and the chart over his bed (story pass 28-52, E4), pending |
+| 625–650 | ## Day 1 stand-ins, pending |
+| 651–663 | ## Round 9, fixes 42 and 45 (Brian 2026-11-28, Snack Quest Chat), all approved |
+| 664–693 | ## Round 9, Group B: pickup day and the vent room (Brian 2026-11-28, Snack Quest Chat) |
+| 694–727 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
+| 728–760 | ## Round 9 line review: the changes you approved (Brian 2026-11-28, Snack Quest Chat: "All as suggested") |
+| 761–780 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
 <!-- /section-index -->
 # Chapter 1 lines for Brian
 
@@ -66,19 +66,22 @@ Every word is in `src/modules/loading-bay-lines.js`, word for word from the stor
 | Squatch (whisper) | Fur in the vents... that was me. | Beat 30 (NEW) | Pending |
 | Isfred Bar Neshuman | And a camera. Just in case. | Beat 30 (round 7, r6 7:46: a robot puts it up, upper right by the speaker; q 123) | Pending |
 | Isfred Bar Neshuman | I never watch the tapes. Unless something goes wrong. | Beat 30 (round 7, r6 7:46; q 123) | Pending |
-| Isfred | Dot. Bob. Lou. | Beat 30 (NEW) | Pending |
+| Isfred | Dot. Bob. Lou. | Beat 30 (NEW); Brian 2026-11-29: "Yes" (to the drawings of Dot and Bob and to this line) | Approved |
 | Isfred | Thank you for thirty years. | Beat 30 (NEW) | Pending |
 | Isfred | The robots will take it from here. | Beat 30 (NEW) | Pending |
 | Dot | Thirty years. Replaced by a toaster. | Beat 30 (NEW) | Pending |
-| Bob | Other way up, pal. | Beat 30 (NEW); round 9 fix 31: said in the broom's close-up (Brian 2026-11-28: "number 2, let's make it readable") | Approved |
-| The fur scanner arch | FUR. STOP. | Beat 30 (NEW) | Pending |
-| Lou | It's a HAT. | Beat 30 (NEW) | Pending |
-| The scanner arch (ear) | HAIR. PROCEED. | Beat 30 (round 7, r5 1:59: he takes the hat off; q 116) | Pending |
-| Lou | It's just hair. | Beat 30 (round 7, r5 1:59, your "I just have hair"; q 116) | Pending |
+| Bob | Other way up, pal. | Beat 30; removed 2026-11-29: Brian cut the joke and its broom close-up entirely | Removed |
+| The fur scanner arch | FUR. STOP. | Beat 30 (NEW); approved as it is: Brian 2026-11-29, his pick A (the scanner scene) | Approved |
+| Lou | It's a HAT. | Beat 30; removed 2026-11-29: Brian 2026-11-29, his pick A (Lou keeps his hat on) | Removed |
+| Lou | It's made of hair. | Beat 30; approved: Brian 2026-11-29 (replacing "It's my hair."; his pick A: Lou keeps his trapper hat on, pats it, and the arch lets him through) | Approved |
+| The scanner arch (ear) | HAIR. PROCEED. | Beat 30; approved as it is: Brian 2026-11-29, his pick A (Lou keeps his hat on) | Approved |
+| Lou | It's just hair. | Beat 30; removed 2026-11-29: Brian 2026-11-29, his pick A | Removed |
 | Mops | Weee...? | Beat 30 (NEW) | Pending |
 | Isfred | Mops, don't worry. | Beat 31 (CHANGED) | Pending |
 | Isfred | You know how much we love you here. | Beat 31 (CHANGED) | Pending |
 | Isfred | Even our visitors love you. | Beat 31 (CHANGED) | Pending |
+| A tourist | The legendary beard! | Beat 31; approved: Brian 2026-11-29, his words (a tourist runs up to Mops from the ship and snaps a photo; a few tourists get on and off the ship during the talk) | Approved |
+| Speaker names | Dot. Bob. Lou. Fan. (the name tags over the bay's bubbles; the tourist who says "The legendary beard!" is tagged "Fan") | Beat 31; approved: Brian 2026-11-29, "Tourist is fine", then changed: "Actually, fan is better" | Approved |
 | Isfred | They fly in from all over just to see that beard! | Beat 31 (round 9 fix 79 b: a tourist behind him snaps the beard) | Approved |
 | Mops | Weeee-eenn-nnttt! | Beat 31 (NEW) | Pending |
 | Goal words | Squatch: peek at the form | Beat 32 (goal words, NEW) | Pending |
@@ -134,7 +137,7 @@ Every word is in `src/modules/loading-bay-lines.js`, word for word from the stor
 | Mops | Paperwork. | Beat 36 (KEEP, decided) | Decided |
 | The lockup card | A robot | builder's words for the lockup card (NEW) | Pending |
 | The lockup card | The manager | builder's words for the lockup card (NEW) | Pending |
-| The lockup card | A worker | builder's words for the lockup card (NEW) | Pending |
+| The lockup card | A worker | builder's words for the lockup card (NEW); Brian 2026-11-29: "Re 4, yes to all except make it say pink slip everywhere" | Approved |
 | The lockup card | in the delivery room | builder's words for the lockup card (NEW) | Pending |
 | The lockup card | in the hallway | builder's words for the lockup card (NEW) | Pending |
 | Goal words | Squatch: get past the robots | Beat 36b (goal words, NEW) | Pending |
@@ -269,7 +272,7 @@ Words the game already had, and the one you already approved, are not in this li
 | 3 | Back home after the delivery | Squatch: talk with Mops at home | Squatch: listen to Mops |
 | 4 | Night, the yellow copy is still in the bin | Squatch: get the yellow copy to the mailbox | Squatch: mail the yellow copy |
 | 5 | Escape night, outside the vent | Squatch: roll into a ball by the vent | Squatch: ball up under the vent |
-| 6 | Mops comes out with the pink slip | Squatch: grab the pink page (pending, round 9 combine fix 5, to match GRAB · pink page) | Squatch: take the pink slip |
+| 6 | Mops comes out with the pink slip | Squatch: grab the pink slip (approved, Brian 2026-11-29: "Re 4, yes to all except make it say pink slip everywhere") | Squatch: take the pink slip |
 | 7 | The Stars Cakes page is on the manager's office computer | Squatch: return the empty crate | Squatch: send the empty crate |
 | 8 | The wardrobe is open at home | Squatch: put on the spare jacket | Squatch: put on the spare blue jacket |
 | 9 | The scanner is on | Squatch: walk through the scanner | Squatch: board the ship |
@@ -308,7 +311,7 @@ Words the game already had, and the one you already approved, are not in this li
 | 36 | Mops, running out | Hurry, hurry, pink slip, got it! | |
 | 37 | Squatch | Get it before he sees it. | |
 | 62 | Squatch, in the hall, at the manager's computer | The code from the slip. His computer. | The office code. That's his computer. |
-| 38 | Mops, at the wardrobe | The spare jacket. The beard. And the horns. | Wear the spare. I'll keep mine. |
+| 38 | Mops, at the wardrobe | The spare jacket. The beard. And the boomerangs. (Brian 2026-11-29: "I'm good with the line fix to say spare jacket, beards, and the boomerangs.") | Wear the spare. I'll keep mine. |
 | 39 | (not used) | The manager does not say "Mops, it's a mistake!" at the ship. He is not there when they leave. | |
 | 40 | A card | Later that evening... | |
 | 41 | Isfred Bar Neshuman, in his office, fifth line. NEEDS BRIAN | I never ordered a replacement! Get me the security tapes. | |
@@ -393,7 +396,7 @@ The station's snack is Stars Cakes everywhere (Brian, 2026-11-26, question 86). 
 | 54 | After he has the copy | SIGN · paw |
 | 55 | At the robot mailbox | POST · mailbox |
 | 56 | Night mailbox, anywhere; and only beside the vent on escape night | ROLL · ball |
-| 57 | When Mops comes out | GRAB · pink page (approved, Brian 2026-11-28: "Grab pink page") |
+| 57 | When Mops comes out | GRAB · pink slip (approved, Brian 2026-11-28: "Grab pink page") |
 | 58 | At the manager's office computer | RETURN · empty crate |
 | 59 | At the open wardrobe | PUT ON · jacket |
 | 60 | At the scanner | BOARD · scanner |
@@ -404,7 +407,7 @@ The station's snack is Stars Cakes everywhere (Brian, 2026-11-26, question 86). 
 
 The old "STAFF MAIL — collected before departure." sign is not in the game. The mailbox talks instead. Say if you still want the sign.
 
-| 28.1 | Night, the delivery room, the LOCKUP card | A robot saw Squatch in the delivery room. Security caught him. | A bot saw Squatch by the mailbox. Security caught him. |
+| 28.1 | Night, the delivery room, the LOCKUP card | A robot saw him. | A bot saw Squatch by the mailbox. Security caught him. (approved, Brian 2026-11-29, "good, but let's reduce down number of words in jail scene", his pick A)|
 | 28.2 | Chapter 2 opening, Mops, when the ship puts them off | They put us off here. This is the gas stop. | The ship stopped. Here is the gas stop. |
 
 The old line "Gas stop. Fuel light's blinking." is gone. The ship stopped because the base called. It did not run out of fuel.
@@ -676,16 +679,16 @@ Beats 53 to 61, in `src/modules/pickup-lines.js`. Every new line here is his own
 | 73 | The crate at the scanner, after "ONE BOX. ONE BUCKET." | Scanner | NO FUR. PROCEED. (the beat 30 words, used again) | In the game |
 | 73 | (was: the hair trick) | Mops / Mops / Mops / Scanner / Squatch / Squatch / Mops | The scanner stops fur. / It lets hair through. / So today you're a pile of hair. / HAIR. PROCEED. / The hair got through. / But they LOOKED. / Then you need hair... and you need to look like a goat. | Removed ("I don't like the beard fix because that foreshadows what happens later ... can't we just have him in the crate?") |
 | 69 | (was: the things off the walls on pickup day; the walls now stay up) | Chip / Buttons / Squatch / Mops | Squatch: take the things off the walls / TAKE · chart, TAKE · brochure, TAKE · drawing / It looks so empty. / It was empty before you. | Removed (the walls stay up: "I'm fine either way"; the two lines were about the bare walls) |
-| 76 | The bay, after the mailbox (Mops has led the robots to the far left) | Chip | Squatch: sneak into the big vent | New, needs your yes |
-| 76 | The vent room, after the snip | Chip | Squatch: get the horns from the toy box | New, needs your yes |
-| 76 | At the TOYS box | Button | PICK UP · horns | New ("you can get like the horns from the toy box") |
-| 76 | Next | Chip | Squatch: get the spare jacket from Mops's things | New, needs your yes |
-| 76 | At Mops's cleaning caddy | Button | PICK UP · jacket | New, needs your yes |
-| 76 | After "Two goats." in the shiny panel, out by the big vent | Chip | Squatch: go out through the vent | New, needs your yes (replaces "Squatch: walk to the ship", removed) |
+| 76 | The bay, after the mailbox (Mops has led the robots to the far left) | Chip | Squatch: sneak into the big vent | Approved, Brian 2026-11-29: "yes to the 6 goal lines and pickup jacket." |
+| 76 | The vent room, after the snip | Chip | Squatch: get the boomerangs from the toy box | Approved, Brian 2026-11-29: "yes to the 6 goal lines and pickup jacket." Brian 2026-11-29: "I kind of feel like the horn should be something else other than horns, but used as horns." Then: "I like the boomerangs." |
+| 76 | At the TOYS box | Button | PICK UP · boomerangs | Approved, Brian 2026-11-29: "Re 4, yes to all except make it say pink slip everywhere". Brian 2026-11-29: "I kind of feel like the horn should be something else other than horns, but used as horns." Then: "I like the boomerangs." |
+| 76 | Next | Chip | Squatch: get the spare jacket from Mops's things | Approved, Brian 2026-11-29: "yes to the 6 goal lines and pickup jacket." |
+| 76 | At Mops's cleaning caddy | Button | PICK UP · jacket | Approved, Brian 2026-11-29: "yes to the 6 goal lines and pickup jacket." |
+| 76 | After "Two goats." in the shiny panel, out by the big vent | Chip | Squatch: go out through the vent | Approved, Brian 2026-11-29: "yes to the 6 goal lines and pickup jacket." (replaces "Squatch: walk to the ship", removed) |
 | 76 | (was: the walk home, and beat 57's last walk out the front way) | Chip / Button / Guests / Squatch / Card / Button / Squatch / Squatch / Sign / Mops | Squatch: walk home with Mops / BLEAT · guest / Hi, Mops! (57), Hi... other Mops?, Aww. Two of them! / Weeee-eenn-nnttt? (57) / A guest saw Squatch in the party hall. Security caught him. / LOOK · plate / They came! / They ate it all. / PHOTO DAY / Good wall. | Removed ("let's move it to the vent") |
-| 58 | The scanner, once it says "PROCEED." (the button is CLIMB · ramp) | Chip | Squatch: climb the ramp | New, needs your yes |
+| 58 | The scanner, once it says "PROCEED." (the button is CLIMB · ramp) | Chip | Squatch: climb the ramp | Approved, Brian 2026-11-29: "yes to the 6 goal lines and pickup jacket." |
 | 80 | The vent room's TOYS box (optional) | Button | PICK UP · blaster | Pending |
-| (baby voice) | The vent room's toy tape recorder (optional) | Button | PLAY · tape (the office tape's words) / STOP · tape | PLAY in the game before; STOP new, needs your yes |
+| (baby voice) | The vent room's toy tape recorder (optional) | Button | PLAY · tape recorder / STOP · tape recorder | Approved, Brian 2026-11-29: "Let's go with B." (the office's security tape keeps PLAY · tape) |
 | 80 | The Infinite Nerf close-up | Squatch | Infinite Nerf. Maybe the greatest invention in the galaxy. | Approved ("Just say 'infinite nerf- maybe the greatest invention in the galaxy.'") |
 | 79 (b) | Beat 31, right after "Even our visitors love you." (a tourist behind him snaps the beard) | Isfred | They fly in from all over just to see that beard! | Approved ("Let's go with number 1") |
 ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat)
@@ -735,7 +738,7 @@ From the read-only line review of round 9. Every line below is approved; the lin
 | The loading bay, beat 33 | A robot | Left one of the copies in the office. What do I do with the other two? | Left one of the copies in the office. / What do I do with the other two? |
 | Bedtime story | Mops | You came to me in a Stars Cakes crate. You've loved Stars Cakes ever since. | You came to me in a Stars Cakes crate. / You've loved Stars Cakes ever since. |
 | Day 2 morning, the PA | The wall speaker | Good morning, Stormtop! Ganitor Mops to the party hall. The new robot janitors arrive today! | Good morning, Stormtop! / Ganitor Mops to the party hall. / The new robot janitors arrive today! |
-| Every LOCKUP card | Card | (who) saw Squatch (where). Security caught him. | The same words on two lines: who and where, then "Security caught him." |
+| Every LOCKUP card | Card | (who) saw him. | approved, Brian 2026-11-29, "good, but let's reduce down number of words in jail scene", his pick A: the card shows "LOCKUP" and this one line, then the picture and its saying; the where, "Security caught him.", "Holding pen" and "Holding pen. This part starts over." are removed (before: (who) saw Squatch (where). Security caught him. on two lines) |
 | The party, P1 banner | Banner | ROBOTICS DELEGATION! | ROBOT VISITORS! |
 | The party, P6 | Squatch | I gotta juke this fool. | I gotta dodge this guy! |
 | The party, P7 | The guard | You coming to poker night? | You coming to card night? |
@@ -749,7 +752,7 @@ From the read-only line review of round 9. Every line below is approved; the lin
 | The loading bay, beat 32 | Isfred | He's part of the attraction that brings all the tourists here. | He's why the tourists come here. |
 | The escape, the office | Button | LOOK · stubs | LOOK · papers |
 | Pickup day, the push | Button | PUSH · pallet | PUSH · crate |
-| Night two, the vent | Goal chip | Mops: take the pink slip | Mops: take the pink page |
+| Night two, the vent | Goal chip | Mops: take the pink slip | Mops: take the pink slip |
 | Pickup day, eating the STAY IN HERE poster | Mops | Delicious. | Tastes like a rule. |
 | The party, P8, "And why can't the Guardians and I be together?" | Squatch | (words only) | The same words, with his crayon drawing of the Guardians in a thought bubble over his head while he says it |
 
@@ -759,17 +762,17 @@ Kept as is (you agreed): "Dog Zylan", "PROCEED.", "You're gumbling! (goat mumbli
 
 | Where | Who | Words | Status | Source |
 | --- | --- | --- | --- | --- |
-| Pickup day, the dress-up: goal chip while the big button reads PUT ON · beard | chip | Squatch: put on the beard | pending, needs your yes | combine fix 2: the chip names the piece the button puts on next (before, it said "put on the spare jacket" while the button said PUT ON · beard) |
-| Pickup day, the dress-up: goal chip while the big button reads PUT ON · horns | chip | Squatch: put on the horns | pending, needs your yes | combine fix 2, as above; with PUT ON · jacket the chip keeps "Squatch: put on the spare jacket" |
-| Escape, the vent desk: goal chip at the papers (next to LOOK · papers) | chip | Mops: look at the papers (was "Mops: look at the stubs") | approved | Brian 2026-11-28: "Grab pink page" (answering: "buttons follow your new words: TAKE · pink page, GRAB · pink page, and the chip becomes Mops: look at the papers") |
-| Escape, the vent desk: the pink page's button | button | TAKE · pink page (was "TAKE · pink slip") | approved | Brian 2026-11-28, as above |
-| Escape, the bay: Mops comes out with the page in his mouth | button | GRAB · pink page (was "GRAB · pink slip") | approved | Brian 2026-11-28, as above |
-| Escape, the bay: the goal chip with GRAB · pink page | chip | Squatch: grab the pink page (was "Squatch: grab the pink slip") | pending, needs your yes | combine fix 5: the chip names what the button names; the spoken story lines keep "pink slip" |
+| Pickup day, the dress-up: goal chip while the big button reads PUT ON · beard | chip | Squatch: put on the beard | approved (Brian 2026-11-29: "yes to the 6 goal lines and pickup jacket.") | combine fix 2: the chip names the piece the button puts on next (before, it said "put on the spare jacket" while the button said PUT ON · beard) |
+| Pickup day, the dress-up: goal chip while the big button reads PUT ON · boomerangs (button approved, Brian 2026-11-29: "Re 4, yes to all except make it say pink slip everywhere") | chip | Squatch: put on the boomerangs | chip approved (Brian 2026-11-29: "yes to the 6 goal lines and pickup jacket."); Brian 2026-11-29: "I kind of feel like the horn should be something else other than horns, but used as horns." Then: "I like the boomerangs." | combine fix 2, as above; with PUT ON · jacket the chip keeps "Squatch: put on the spare jacket" |
+| Escape, the vent desk: goal chip at the papers (next to LOOK · papers) | chip | Mops: look at the papers (was "Mops: look at the stubs") | approved | Brian 2026-11-28: "Grab pink page" (answering: "buttons follow your new words: TAKE · pink slip, GRAB · pink slip, and the chip becomes Mops: look at the papers") |
+| Escape, the vent desk: the pink slip's button | button | TAKE · pink slip (was "TAKE · pink slip") | approved | Brian 2026-11-28, as above |
+| Escape, the bay: Mops comes out with the page in his mouth | button | GRAB · pink slip (was "GRAB · pink slip") | approved | Brian 2026-11-28, as above |
+| Escape, the bay: the goal chip with GRAB · pink slip | chip | Squatch: grab the pink slip | approved (Brian 2026-11-29: "Re 4, yes to all except make it say pink slip everywhere") | combine fix 5: the chip names what the button names; the spoken story lines keep "pink slip" |
 | Pickup morning, the switch to Mops after "Safe." | switch | Mops wipes the fur out of the crate. | removed | Brian 2026-11-28: "B remove" (the shed fur) and "A" (cut the wipe step too) |
 | Pickup morning, the wipe's goal chip | chip | Mops: wipe the fur out of the crate | removed | as above |
 | Pickup morning, the wipe's button | button | MOP · crate | removed | as above |
-| Pickup morning, the switch to Mops after "Safe." | switch | Mops eats the STAY IN HERE poster. | pending, needs your yes | combine fix 6: the switch card's reason now that the next step is the poster (the chip's own words) |
-| Pickup morning, the switch back to Squatch after the poster | switch | The poster is gone. Squatch packs. (was "The crate is clean. Squatch packs.") | pending, needs your yes | combine fix 6: with no wipe, nothing cleaned the crate |
+| Pickup morning, the switch to Mops after "Safe." | switch | Mops eats the STAY IN HERE poster. | approved (Brian 2026-11-29: "Re 4, yes to all except make it say pink slip everywhere") | combine fix 6: the switch card's reason now that the next step is the poster (the chip's own words) |
+| Pickup morning, the switch back to Squatch after the poster | switch | The poster is gone. Squatch packs. (was "The crate is clean. Squatch packs.") | approved (Brian 2026-11-29: "Re 4, yes to all except make it say pink slip everywhere") | combine fix 6: with no wipe, nothing cleaned the crate |
 | Pickup day, at the scanner: goal chip while the big button reads BLEAT · robot | chip | Squatch: bleat at the robot (was "Squatch: walk to the scanner") | pending, needs your yes | second fixer (g): the chip names what the button does (an outside play check found the chip a step behind) |
 | Pickup day, in the scanner: goal chip while the big button reads PRESS · beard | chip | Squatch: press the beard back on (was "Squatch: walk through the scanner") | pending, needs your yes | second fixer (g), as above |
 | Pickup day, the cargo hold: goal chip while the big button reads BITE · cake | chip | Squatch: bite the cake (was "Squatch: open this week's box") | pending, needs your yes | second fixer (g), as above |

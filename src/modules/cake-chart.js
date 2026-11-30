@@ -4,7 +4,7 @@
  * cakes, each a different kind, each crossed out with a red crayon X (no fizz). A picture only since 2026-11-27 (Brian,
  * video note r5 6:51; question 129): no empty circle, no "THE CRATE KIND" label, and nobody marks it. It is there from
  * the first minute of the game.
- * The home room is a locked picture (docs/locked-rooms/home-room-empty-closed-v6.png and -open-v6). The picture never
+ * The home room is a locked picture (docs/locked-rooms/home-room-empty-closed-v7.png and -open-v7). The picture never
  * changes: the chart is drawn as a layer over a copy of it (crate-stamp.js withSnackLayers, with the crate bed's stamp),
  * on the bare wall between the closet and the desk. It needs Brian's yes (docs/DECISIONS.md). Final art, pending his yes.
  * Its only words are snack-name.js's "chart-title".

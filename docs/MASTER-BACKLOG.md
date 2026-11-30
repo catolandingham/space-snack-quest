@@ -4,18 +4,18 @@
 | Lines | Heading |
 | --- | --- |
 | 22–28 | # Master backlog |
-| 29–288 | ## Where main is (Chapter 1 redesign) |
-| 289–303 | ## Register |
-| 304–325 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 326–346 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 347–359 | ## Phase 2 (plan section 4, T13 to T18) |
-| 360–382 | ## Phase 1 (plan section 3, T5 to T12) |
-| 383–396 | ## SS40–SS44 |
-| 397–414 | ## Story rows |
-| 415–433 | ## Reset section |
-| 434–444 | ## Still open |
-| 445–448 | ## Chapter 1 replot, recorded and not built |
-| 449–624 | ## Changelog |
+| 29–291 | ## Where main is (Chapter 1 redesign) |
+| 292–306 | ## Register |
+| 307–328 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 329–349 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 350–362 | ## Phase 2 (plan section 4, T13 to T18) |
+| 363–385 | ## Phase 1 (plan section 3, T5 to T12) |
+| 386–399 | ## SS40–SS44 |
+| 400–417 | ## Story rows |
+| 418–436 | ## Reset section |
+| 437–447 | ## Still open |
+| 448–451 | ## Chapter 1 replot, recorded and not built |
+| 452–651 | ## Changelog |
 <!-- /section-index -->
 2026-11-30 (kid-play counts game time, branch `fix/kidplay-game-time`): the robot (`tests/ch1-kid-play.mjs`) kept its limits in wall seconds, so on a busy machine the game stepped less per second and the robot ran out of time at random spots ("stopped (time)"). Every limit now counts game seconds (the game's frame clock, read from the page; waits too), with the same numbers as before (780/600 s per part, 75 s stuck, 20 s hide, 12 s wait, 20 s retry, 6 s catch, 8 s cone memory). A separate wall cap (`KID_WALL_CAP_S`, default 4x the part's limit, or the game clock still for 60 s) ends a real hang as "hung"; running out of game time reads "too slow in game time". `KID_CPU_THROTTLE=N` runs the page N times slower to test. Docs match main: yes. Not yet played by a person.
 
@@ -29,6 +29,9 @@
 ## Where main is (Chapter 1 redesign)
 
 2026-11-29 (`art/mopoff-v2`, draft PR #125 into main, not merged, waiting for Brian's yes): the Mop-Off rebuilt as a big swipe-to-clean game, behind `?mopoff=2` on localhost only (the old Mop-Off in `mopoff-game.js` stays the default). Brian after playing it: "I really hate the mop off. It's super odd to me. It reads like carpet"; he picked simple and big, swipe with the finger, and 30 seconds. One full-screen shiny grey-blue tiled floor with a painted white and blue star split by a painted line (ROBOTS left, MOPS right), under mud, purple grape soda puddles, pink bubble gum blobs (three swipes each, thinner each swipe) and corner dust. The brush is Mops's own beard under the finger; the clean path appears at once with a hard edge. A clean tile flashes and dings, a gone sticky spot pops +2. The robots (three grey mop heads) clean their half in about 6 seconds and leave streaks, messes and two dusty corners (blinking red twice); Mops and the robots stand below the board with a gap, nothing joins them to it. Before the clock a rules overview (SWIPE TO CLEAN, DIRT: 1 SWIPE, GRAPE SODA, GUM: 3 SWIPES, BONUS, FINISH EARLY: BONUS, START; all approved), no hand hint. The end board shows the robots' time, SCORE, BEST, PLAY AGAIN · Mop-Off and GO ON; the best is kept on the device and Continue's Start over forgets it. One finger at a time in every full-screen view (`fullscreen.js` follows the first pointer). New code: `src/modules/mopoff2-rules.js`, `mopoff2-art.js`, `mopoff2.js`; `escape.js` has only the smallest hook. Test: `tests/mopoff-v2.mjs` (with real-pace times to 100%). Clip tool: `tools/mopoff-video.mjs`. For the other branches after PR #118: `mopOffBestPercent()` (the scoreboard's Mop-Off row) and `startMopOffReplay({ onExit })` (the Continue tile), both in `mopoff2.js`. Every number and drawing is a placeholder; the end-board lines (`robot-time-w`, `mops-time`, `wash-score`, `wash-best`, `wash-new-best`, `wash-again`, `wash-go-on`) are pending Brian's yes. Not yet played by a person.
+2026-11-30 (music pass, branch `fix/music-pass`, draft, not merged): opening cards keep Joe's theme; the home rotation is Carefree then Rainbows; Morning is the Day 2 speaker only; Sneaky Snitch fades through the lunch hand-over instead of cutting off; bedtime snore 0.8; baby babble 2.2 (true peak -4.48 dBTP). The lockup jingle was not changed. Test: `tests/music-pass.mjs`. Docs match main: yes. Not yet played by a person.
+
+2026-11-29 (`fix/night-obstacles`, draft PR into main, not merged): the Day 2 late-night obstacles follow Brian's rule (one shared cone, a steady beat, always a way through, drawn cone equals catch). The night jogger circles the hallway in one steady oval on the walk out (follow him through; 90% of the walk pace); the tiny vacuum patrols one slanted line on the walk back with a beep and spin at each end; the couple, jogger and vacuum use the shared cone numbers and the shared 0.8 s catch time and draw whole whenever on screen. `tests/night-obstacles.mjs` extended (rhythm, way through, drawn equals catch, shared numbers). Open for Brian: the hallway robot catches at 0.5 s; the party guard keeps his flashlight beam. Docs match main: yes. Not yet played by a person.
 
 2026-11-29 (36b's room check, branch `fix/room-physics-36b`, draft, not merged). The party hall's cleaning robots mop on the game's clock. `tests/room-physics.mjs` part 3 waited on the real clock, so a robot's place and facing at a turn changed between runs (one run ran out of taps, another blamed that facing). The check now starts 36b again and steps the game by a fixed amount, from four fixed points across one whole mopping round, and clears the physics record before that start. It still fails if Mops stands in the snack counter or in anyone. The game was not changed. Docs match main: yes. Not yet played by a person.
 2026-11-29 (ball wears nothing, branch `fix/ball-no-glasses`, draft, not merged): while Squatch is a ball, the ball keeps its own eyes and nothing he wears is drawn on it. The lines that read as glasses were the fur-tuft outlines of the ball itself, stroked across his eyes (`drawL2Ball` in `60-frame-draw.js`); the ball is painted over them and the eyes are drawn last. One rule (`src/modules/ball-wear.js`) leaves off shades, a hat, horns, a beard, a jacket, a Hawaiian shirt and the party outfit until he stands. A picture of him standing still shows the clothes. Test: `tests/ball-no-wear.mjs`. Docs match main: yes. Not yet played by a person.
@@ -454,6 +457,30 @@ Live open questions are `docs/DECISIONS.md` §9 and `docs/old/OPEN-ASKS.md`. The
 
 2026-11-29, ROLL · ball waits until rolling is taught (`art/ch1-rules`, Brian: "I'm good with C"): the first teaching spot is the evening's hallway robot (beat 37); `n.ch1Rolled` is set when he first presses ROLL · ball, cleared by the chapter reset and by a jump to beat 37 or earlier; every other ball offer waits for it. Roll-up goal steps keep their ball (PR #116's rule, folded in). Tests: ball-taught, rollup-button, ball-button. Docs match main: yes.
 2026-11-29, GitHub's check green again (`fix/ci-green`; not merged to main): two suites failed only on GitHub. `credits.mjs`: Ubuntu's Chrome draws the system font about 20% wider, so the Credits list wrapped to 30 lines and ended at 805 of 812 on a 375 x 812 phone; `credits.js` now lays the list out at a text scale and shrinks it until it fits (the game, not the test, was wrong on that font); the suite also draws the page 20% and 30% wider and checks it still fits. `highlight-style.mjs` (home morning, toBag): the gold line pulses with the game clock and the check counts only full-colour gold, so a frame in the dim part counted 0 whenever the page was a little slower; the test now moves the clock to the top of the pulse before the frame. Also found: the check's time limit is 90 minutes (since e7fa5af) and was applied; the run took 75 minutes because the suites add up to 74 (`ch1-kid-play.mjs` alone 20.6 minutes). Also `skip.mjs` (failed now and then on a busy machine): the page reports the run's seconds rounded to 3 places, so 2.9996 read as 3 and the test looked for the button a moment before it showed; and the SKIP run starts on the page's next tick, which a slow machine delays past the check at 0 s. The suite now waits for the button itself (`shown`) and for the run to exist, not a rounded number or a fixed time; what it checks is unchanged. Docs match main: yes. Not yet played by a person.
+2026-11-29, main merged into `art/ch1-polish` (the ball wears nothing, PR #117): the older program's Squatch keeps main's one hand-over (`SSQ.drawBallWear`), and `ball-wear.js` draws the two toy boomerangs and Mops's beard through `disguise-art.js` in place of the tan horns and the white goat beard; `drawDisguisedSquatch` leaves both props off while he is a ball (`ballHidesWear`); the tape and the shiny panel pass `picture: true`; `SSQ.squatchProps` is gone. `tests/ball-no-wear.mjs` rolls him in the boomerangs, the beard and the jacket in the office and on pickup day. Docs match main: yes.
+
+2026-11-29, the beard squeeze is dropped (`art/ch1-polish`): the beard close-up plays by itself (dunk 3.6 s, wringing 5.6 s); no tap, paw, squirt, "Hey, stop that!" or yellow hint; Mops's line marked removed. Tests: morning-order, morning-flow, sound-cues, beard-loop. Docs match main: yes.
+
+2026-11-29, the loading bay (`art/ch1-polish`): Lou keeps his hat on and says "It's made of hair."; "Other way up, pal." and its broom close-up are cut; the crates in front of the floor vent are not drawn; tourists get on and off the ship and one runs up to Mops ("The legendary beard!"). Tests: loading-bay, alien-workers. Docs match main: yes.
+
+2026-11-29, Mops's tuft and the desk (`art/ch1-polish`): the snipped tuft is about a third of the long beard with its ragged tip; in the vent room Mops stands on the floor behind the desk (the desk's own pixels over him). Tests: pickup-final-art. Docs match main: yes.
+
+2026-11-29, Mops butts his bucket to work (`art/ch1-polish`): at the Day 1 morning goodbye he butts the bucket out of the door with his head, four butts; the room has no bucket until he is back; the home pictures are v7 (painted bucket painted out, `docs/locked-rooms/`). `tests/bucket-butt.mjs`. Docs match main: yes.
+
+2026-11-29, **Superseded** by the beard squeeze being dropped (see above): Squatch's paw on the beard (`art/ch1-polish`): a player's tap on the glowing beard brings the one close-up arm in from the right to squeeze it, the water after it; `beardSqueezedByPlayer()` is the egg-count hook (no-op until egg-found.js lands). `tests/beard-paw.mjs`. Docs match main: yes.
+
+2026-11-29, the beard close-up glitch (`art/ch1-polish`): the dunk and the wringing picture stand at the same lean, so Mops no longer jumps 5 px at the hand-over (`tests/beard-loop.mjs`). Docs match main: yes.
+
+
+2026-11-29, the sleepwalker (`art/ch1-polish`): striped pajamas, a floppy striped nightcap with a pom-pom, eyes shut and arms out in front while asleep, 1.2 times the bay's adult height, his cone from his drawn head (`drawPerson` got `eyesShut`, `stripe` and `nightcap` options). Tests: sleepwalker, evening, night-obstacles. Docs match main: yes.
+
+2026-11-29, Lou's trapper hat from Brian's two reference photos and Mops's wardrobe line (`art/ch1-polish`): dark brown-black shaggy fur, short fur brim, two long ear flaps hanging loose below his eye line and past his jaw, each with a dangling strap and three silver snaps (`drawFuzzyHat`; the hat on the floor matches); Mops now says "The spare jacket. The beard. And the boomerangs." (approved). The Chapter 2 plant "the crew takes the beard and the horns" is left alone. Tests: alien-workers, ch1-playthrough. Docs match main: yes.
+
+2026-11-29, the disguise everywhere (`art/ch1-polish`): the older program's own horns and goat-beard drawing in `src/game/60-frame-draw.js` (16 lines) is one hand-over call (`SSQ.squatchProps`, `disguise-art.js`), so the office, hall and hallway also show the two boomerangs and Mops's beard; the worn beard keeps Mops's ragged zigzag tip at full size. Tests: pickup-final-art. Docs match main: yes.
+
+2026-11-29, Lou and the bay row (`art/ch1-polish`): Lou wears a brown furry trapper hat with ear flaps (not white); the workers stand 30 px further forward so no robot overlaps an alien's head at "Dot. Bob. Lou."; the order form's box gets the soft white glow, not the yellow outline, while the robot says "Tick the box..."; Dot, Bob and "Dot. Bob. Lou." approved. Tests: alien-workers, two-lights. Docs match main: yes.
+
+2026-11-29, pickup day's disguise (`art/ch1-polish`): two toy boomerangs replace the goat horns (TOYS box, dress-up piece, Squatch's head in the vent room, mirror, scanner, ramp, tape; `src/modules/disguise-art.js` draws them over the engine's own Squatch, hand-over `SSQ.drawDisguisedSquatch`), and the beard he wears is Mops's own beard shape and colours (`drawMopsBeardShape`). Words: "boomerangs" lines pending (exact wording), seven goal chips and "PICK UP · jacket" approved, the vent room's tape recorder reads PLAY/STOP · tape recorder. Tests: pickup, pickup-final-art, every-goal-has-target. Docs match main: yes.
 2026-11-29, the ball wears nothing (`fix/ball-no-glasses`, draft): `src/modules/ball-wear.js` (one rule: nothing worn while `sqPose` is ball; `picture: true` for a tape, a reflection, the dress-up, a photo and the dance close-up), `drawL2Ball` paints the ball over the fur-tuft strokes so they no longer cross his eyes, `tests/ball-no-wear.mjs`. Docs match main: yes.
 
 2026-11-29, round 9 to main and live (Brian: "push everything you can to live production on render"): `feat/ch1-r9-all` merged, with the night obstacles, the Easter eggs, the morning sing-along, Lou as the midnight snacker (his catch card "A worker"), and the first goat bleat at 40.9. Docs match main: yes.
