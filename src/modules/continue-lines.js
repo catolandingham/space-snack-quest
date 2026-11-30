@@ -3,7 +3,7 @@
  * (2026-11-28, Snack Quest Chat, his pick 3). Everything else here was approved by Brian, 2026-11-29: "Yes to both"
  * (his pick A: the part's name on each tile, "Continue" naming where you pick up, Start over asking first).
  */
-export const CONTINUE_SOURCE = "Brian 2026-11-28, Snack Quest Chat, his pick 3 (Continue with a scene list); names: Brian 2026-11-29, pick A, approved "Yes to both"";
+export const CONTINUE_SOURCE = "Brian 2026-11-28, Snack Quest Chat, his pick 3 (Continue with a scene list); names: Brian 2026-11-29, pick A, approved \"Yes to both\"";
 
 const WORDS = Object.freeze({
   continue: "Continue",
