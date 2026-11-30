@@ -9,17 +9,21 @@ import { EGG_PICTURE_WORDS, EGG_TALLY_LINES } from "./egg-lines.js";
 
 export const HINT_PICTURE_SIZE = Object.freeze({ w: 1280, h: 830 });
 const DIR = "docs/locked-rooms/";
-/** Where each secret is. `night` dims it blue (the home room at night). The home room is the one locked on this branch (v6). */
+/** The same framing for every picture (Brian, 2026-11-29: "all pics should be zoomed out, too obvious when zoomed in"): the whole room, nearly edge to edge. It tells which room, not which spot. */
+const ROOM = Object.freeze([0, 52, 1280, 725]);
+/** The vent room: all but its top right, where the flyers' faces are pinned (no character in any picture). */
+const VENT = Object.freeze([0, 270, 989, 560]);
+/** The office: the whole room but the right edge, where its poster (a cat on a yellow moon) hangs, so no picture has a character or yellow in it. */
+const OFFICE = Object.freeze([0, 52, 1000, 566]);
+/** Where each secret is. `night` dims it blue (the home room at night). The home room is v7 (the painted bucket painted out; locked on art/ch1-polish). */
 export const HINT_PICTURES = Object.freeze({
-  crate: Object.freeze({ file: "home-room-empty-closed-v6.png", crop: Object.freeze([60, 505, 360, 204]), night: false }),
-  potato: Object.freeze({ file: "hall-room-empty-v3.png", crop: Object.freeze([850, 470, 380, 216]), night: false }),
-  // a wide crop of the home room at night, so you can tell where you are
-  kick: Object.freeze({ file: "home-room-empty-closed-v6.png", crop: Object.freeze([0, 100, 1280, 725]), night: true }),
-  bucket: Object.freeze({ file: "home-room-empty-closed-v6.png", crop: Object.freeze([565, 560, 380, 215]), night: false }),
-  tape: Object.freeze({ file: "vent-room-empty-v1.png", crop: Object.freeze([156, 450, 380, 215]), night: false }),
-  drawing: Object.freeze({ file: "hallway-room-empty-v7.png", crop: Object.freeze([693, 127, 267, 151]), night: false }),
-  // the poster's own picture is left out of the crop: its caption and the wall beside it
-  poster: Object.freeze({ file: "office-room-empty-v3.png", crop: Object.freeze([1020, 235, 200, 113]), night: false }),
+  crate: Object.freeze({ file: "home-room-empty-closed-v7.png", crop: ROOM, night: false }),
+  potato: Object.freeze({ file: "hall-room-empty-v3.png", crop: ROOM, night: false }),
+  kick: Object.freeze({ file: "home-room-empty-closed-v7.png", crop: ROOM, night: true }),
+  bucket: Object.freeze({ file: "home-room-empty-closed-v7.png", crop: ROOM, night: false }),
+  tape: Object.freeze({ file: "vent-room-empty-v1.png", crop: VENT, night: false }),
+  drawing: Object.freeze({ file: "hallway-room-empty-v7.png", crop: ROOM, night: false }),
+  poster: Object.freeze({ file: "office-room-empty-v3.png", crop: OFFICE, night: false }),
 });
 
 const INK = "#1e2430";
@@ -48,7 +52,7 @@ export function hintCard(id, riddle) {
   big.style.cssText = "font-weight:900;font-size:28px;letter-spacing:1px;margin-top:12px;line-height:1.1;";
   big.textContent = words.text;
   card.append(frame, big);
-  if (riddle && EGG_TALLY_LINES.hints[id]) {
+  if (riddle && EGG_TALLY_LINES.hints[id] && EGG_TALLY_LINES.hints[id].status === "approved") {
     const r = document.createElement("div");
     r.setAttribute("data-hint-riddle", id);
     r.style.cssText = "font-weight:600;font-size:15px;margin-top:8px;line-height:1.35;opacity:.85;";

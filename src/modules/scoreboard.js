@@ -152,7 +152,11 @@ export function hookScoreboard(handover) {
     },
   };
   engine = wrapped;
-  setOnEggFound((id) => id !== "drawing" && wrapped.addStars(SECRET_STARS, "secret"));
+  // a new secret found: the game's own "twinkle" (Brian 2026-11-29, from the sound review), at the effects level, only with sound on
+  setOnEggFound((id) => {
+    typeof window !== "undefined" && window.SSQ && window.SSQ.boardSound && window.SSQ.boardSound("twinkle");
+    id !== "drawing" && wrapped.addStars(SECRET_STARS, "secret");
+  });
   return wrapped;
 }
 
@@ -277,7 +281,8 @@ export function syncScoreboard(state) {
   if (!el0) return;
   const show = onTallyCard({ current: currentStep });
   // each time the board comes up is one finish of the chapter (saved, so replays add up)
-  if (show && !counted) ((counted = true), noteFinish());
+  // (the board comes up: the game's own "tada", Brian 2026-11-29; once each time it comes up)
+  if (show && !counted) ((counted = true), noteFinish(), window.SSQ && window.SSQ.boardSound && window.SSQ.boardSound("tada"));
   else if (!show) counted = false;
   menuScreen("scoreboard", show);
   el0.style.display = show ? "flex" : "none";

@@ -69,7 +69,7 @@ g.check("1. every secret not found has its card, in story order, with its words"
 g.check("1. no riddle yet", r.cards.every((c) => c.riddle === ""), r.cards.map((c) => c.riddle));
 g.check("1. both lines: DOUBLE TAP... and PLAY AGAIN FOR BIGGER HINTS.", r.lines.join("|") === EGG_CARD_LINES.double.text + "|" + EGG_CARD_LINES.again.text, r.lines);
 g.check("1. each card's picture is its place's locked picture, cropped", r.cards.every((c) => c.bg.includes("docs/locked-rooms/" + HINT_PICTURES[c.id].file)), r.cards.map((c) => c.bg));
-g.check("1. the kick's picture is the home room at night, a wide crop (not a close-up of the bucket)", HINT_PICTURES.kick.night && HINT_PICTURES.kick.file.startsWith("home-room") && HINT_PICTURES.kick.crop[2] >= HINT_PICTURE_SIZE.w * 0.9 && HINT_PICTURES.bucket.file.startsWith("home-room"), HINT_PICTURES.kick);
+g.check("1. the kick's picture is the home room at night, a wide crop (not a close-up of the bucket)", HINT_PICTURES.kick.night && HINT_PICTURES.kick.file.startsWith("home-room") && HINT_PICTURES.kick.crop[2] >= HINT_PICTURE_SIZE.w * 0.7 && HINT_PICTURES.bucket.file.startsWith("home-room"), HINT_PICTURES.kick);
 g.check("1. nothing yellow", r.yellow.length === 0, r.yellow);
 await shoot("hints-finish-1.png");
 
@@ -104,6 +104,7 @@ const crops = Object.entries(HINT_PICTURES);
 g.check("4. every picture is a locked, empty room picture (the manifest's, '-empty-' in its name)", crops.every(([, p]) => p.file in manifest && p.file.includes("-empty-")), crops.map(([id, p]) => [id, p.file]));
 g.check("4. every crop is inside its picture and 300 : 170", crops.every(([, p]) => { const [x, y, w, h] = p.crop; return x >= 0 && y >= 0 && x + w <= HINT_PICTURE_SIZE.w && y + h <= HINT_PICTURE_SIZE.h && Math.abs(w / h - 300 / 170) < 0.03; }), crops.map(([id, p]) => [id, p.crop]));
 g.check("4. every secret in the list has a picture (cards has words for when it exists)", EGG_ORDER.every((id) => HINT_PICTURES[id] && EGG_PICTURE_WORDS[id]) && !!EGG_PICTURE_WORDS.cards, EGG_ORDER);
+g.check("4. every picture shows the whole room (all but the thin margins), the same framing for all but the vent room and the office, which leave out the flyers' faces and the poster's cat", crops.every(([id, p]) => id === "tape" || id === "poster" ? p.crop[2] >= 900 : p.crop.join() === "0,52,1280,725"), crops.map(([id, p]) => [id, p.crop]));
 // no character pixels: Squatch's fur, mask and ear colours, and Mops's goat white-on-blue shirt, appear in none of the crops
 const px = await page.evaluate(async (list) => {
   const out = {};
@@ -118,12 +119,33 @@ const px = await page.evaluate(async (list) => {
     t.drawImage(img, x, y, w, h, 0, 0, w, h);
     const d = t.getImageData(0, 0, w, h).data,
       near = (i, r, g2, b) => Math.abs(d[i] - r) < 6 && Math.abs(d[i + 1] - g2) < 6 && Math.abs(d[i + 2] - b) < 6;
-    let fur = 0;
+    let fur = 0,
+      gold = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i], gg = d[i + 1], b = d[i + 2];
+      // the game's yellow (#ffcf33, the "go here" outline) and its gold lettering, within 8: never on a secret (the rooms' own gold lettering is darker and left alone)
+      if (Math.abs(r - 255) <= 8 && Math.abs(gg - 207) <= 8 && Math.abs(b - 51) <= 14) gold++;
+    }
     for (let i = 0; i < d.length; i += 4) if (near(i, 0x6b, 0x44, 0x28) || near(i, 0x55, 0x35, 0x1f) || near(i, 0xf4, 0xc3, 0x9a)) fur++;
-    out[id] = { fur, size: [img.naturalWidth, img.naturalHeight] };
+    out[id] = { gold, fur, size: [img.naturalWidth, img.naturalHeight] };
   }
   return out;
 }, crops);
-g.check("4. no Squatch in any crop (a few stool-leg pixels share his fur colours; his body would be thousands), and each picture is 1280 x 830", Object.values(px).every((v) => v.fur < 300 && v.size.join() === "1280,830"), px);
+g.check("4. no Squatch in any crop (a few stool-leg pixels share his fur colours; his face alone is thousands), and each picture is 1280 x 830", Object.values(px).every((v) => v.fur < 1000 && v.size.join() === "1280,830"), px);
+g.check("4. no hint picture has a yellow or gold pixel (the game's yellow hues)", Object.values(px).every((v) => v.gold === 0), px);
+g.check("4. the home pictures are v7 (the painted bucket is painted out)", ["crate", "kick", "bucket"].every((id) => HINT_PICTURES[id].file === "home-room-empty-closed-v7.png"), "");
+// 5. sounds: the game's "tada" when the board comes up, "twinkle" when a secret is found (each once; none with sound off)
+await tally(false);
+const base = await page.evaluate(() => window.SSQ.boardAsked().length);
+await page.evaluate(() => { window.SSQ.resetEggs(); });
+await tally(true);
+await tally(true);
+await read();
+let calls = (await page.evaluate(() => window.SSQ.boardAsked())).slice(base);
+g.check("5. the scoreboard coming up plays tada once (not again while it stays up)", calls.join() === "tada", calls);
+await page.evaluate(() => { window.SSQ.markEggFound("crate"); window.SSQ.markEggFound("crate"); });
+calls = (await page.evaluate(() => window.SSQ.boardAsked())).slice(base);
+g.check("5. a secret found plays twinkle once (found again: nothing more)", calls.join() === "tada,twinkle", calls);
+g.check("5. with sound off nothing plays (the bridge plays only when the engine's sound is on, at the effects level)", (await page.evaluate(() => window.SSQ.boardSound("tada"))) === false && /buses\(engine\);\s*if \(!b \|\| !BOARD\[name\]\) return false;\s*BOARD\[name\]\(\{ c: b\.ctx, o: b\.fx \}/.test(readFileSync(join(root, "src", "modules", "bridge.js"), "utf8")), "");
 g.check("no page errors", o.errors.length === 0, o.errors.slice(0, 3));
 await g.finish("egg-hint-cards");

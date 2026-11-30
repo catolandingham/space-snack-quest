@@ -107,6 +107,7 @@ export function createBridge() {
   // At home, while the TV story is on the screen, the music's cue is "tv"; while the bedtime story plays and the night
   // after it is still dark (the home morning's start), "bedtime" (music-picks.js: Joe's theme with its singing,
   // 2026-11-26); through the rest of the home morning, what it says (quiet for the PA, then "day2am").
+  const boardAsked = []; // the board sounds asked for (tests)
   let musicCueNow = ""; // the cue the music last followed (refined), for tests
   const refineCue = (cue) => {
     // While a beat's alarm is on (the one capture rule: FUR!, the alarm, the search), no music; after it, the music
@@ -331,6 +332,21 @@ export function createBridge() {
       hushNow();
       BOARD.alarm({ c: b.ctx, o: b.fx }, b.ctx.currentTime + 0.01);
       return true;
+    },
+    /**
+     * One of the party's made-up sounds by its name (party-board-sounds.js BOARD: "tada", "twinkle"), at the effects level under
+     * the master volume. Nothing plays while sound is off. True once played.
+     */
+    boardSound(name) {
+      boardAsked.push(name);
+      const b = buses(engine);
+      if (!b || !BOARD[name]) return false;
+      BOARD[name]({ c: b.ctx, o: b.fx }, b.ctx.currentTime + 0.01);
+      return true;
+    },
+    /** Tests: every board sound asked for so far, in order (asked even while sound is off, when nothing plays). */
+    boardAsked() {
+      return boardAsked.slice();
     },
     /** The older program's music cue, every frame once its music has started: where the music is (music-picks.js). */
     musicCue(cue) {
