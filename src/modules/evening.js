@@ -178,7 +178,8 @@ export function createEvening(bridge) {
 
   // ---------- small helpers ----------
   const go = (step, extra) => {
-    Object.assign(S(), { step, t0: 0 }, extra || {});
+    // (the night jogger and the tiny vacuum start over with every step: he always arrives with the whole gap ahead)
+    Object.assign(S(), { step, t0: 0, jogger: null, vacuum: null }, extra || {});
     record.steps.push(step);
   };
   const chip = (id) => (E().set("ch1Chip", id ? eveningWords(id) : ""), E().chipNow());
@@ -1587,6 +1588,9 @@ export function createEvening(bridge) {
       },
       calmDone() {
         const s = S();
+        // a caught-and-calmed hallway starts its jogger and vacuum over, never mid-run
+        s.jogger = null;
+        s.vacuum = null;
         // the guests' moving cones follow the people who backed away and came back
         for (const f of s.guests || []) s.people[f.id] && ((f.x = s.people[f.id].x), (f.y = s.people[f.id].y));
         s.people = {};

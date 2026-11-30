@@ -1,13 +1,17 @@
 /**
- * Fix 50 (late-night obstacles). No new words. The sleepwalker keeps the bay walk to the bin. These two stay off the
- * walks another builder has (nighthall, nightway, backway).
+ * Fix 50 (late-night obstacles). No new words. The sleepwalker keeps the bay walk to the bin.
  *   1. The midnight snacker, main hall, the walk home (backhall): a thunk, then his cone sweeps. Held in the cone, the
  *      one capture rule starts, him its witness. Far from him, the cone is not drawn. The straight walk home stays
  *      outside the cone.
  *   2. The pizza bot, the escape night's walk from home to the bay (sneak), in the hallway: he leans out, and his cone
  *      pops out on that side. Held in it, the escape's capture rule starts. Far from him, the cone is not drawn. The
  *      straight walk through the hallway stays outside the cone.
- *   SSQ_PORT_OFFSET=2500 node tests/night-obstacles.mjs
+ *   3. The Day 2 night watchers (2026-11-29): the slow-dancing couple (nighthall), the night jogger (nightway) and the
+ *      tiny vacuum (backway). Each: the shared cone and the shared catch time, a fixed rhythm, a way through (a walk
+ *      timed to it is not caught), the drawn cone equals what catches, the cone drawn whole while it is on screen; the
+ *      jogger's cone starts only when his body is on screen, and a retry starts him over with the whole gap ahead.
+ *   SSQ_PORT_OFFSET=2500 node tests/night-obstacles.mjs   (every port is its base plus the offset: startGame, and
+ *   the later navigations reuse the page's own address)
  */
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -195,12 +199,10 @@ const NW = await page.evaluate((C) => {
     }
     return { alarm: !!E().alarm, t: +t.toFixed(2) };
   };
-  const shared = [];
 
   // ----- the couple (nighthall) -----
   open("nighthall");
   const D = C.D;
-  let dsetT = (t) => { E().dancers.t = t; };
   out.dRhythm = [];
   for (const base of [0, 1, 2]) {
     // the same moment of a turn, one full turn apart, shows the same beams
@@ -251,7 +253,6 @@ const NW = await page.evaluate((C) => {
   open("nightway");
   E().jogger = null;
   ss.tick(0.05);
-  const jT = [];
   const seenOn = [];
   for (let i = 0; i < Math.round((3 * C.JLAP) / 0.05); i++) {
     stand(80, 580);
@@ -269,6 +270,7 @@ const NW = await page.evaluate((C) => {
   E().jogger = null;
   ss.tick(0.05);
   out.jWalk = walk([900, 340], 9);
+  out.jCleared = E().jogger === null && E().step === "bin";
   // a walk that sets off just before he comes in is caught: the gap is what lets a kid through
   open("nightway");
   E().jogger = null;
@@ -287,13 +289,37 @@ const NW = await page.evaluate((C) => {
   open("nightway");
   out.jHold = holdTime(() => { const j = E().jogger; stand(j.x + Math.cos(J.tilt) * 60, J.y + Math.sin(J.tilt) * 30 + 28 - 28); }, () => { E().jogger.t = J.gap + 1.5; E().jogger.on = true; });
 
+  // the cone starts only when his body is on screen: just before he comes in, nothing is drawn and nothing catches
+  open("nightway");
+  E().jogger = null;
+  ss.tick(0.05);
+  out.jEdge = { coneBefore: 0, caughtBefore: false, coneNoBody: 0, rows: 0 };
+  for (let t = J.gap - 0.6; t < J.gap + 2; t += 0.05) {
+    E().jogger.t = t;
+    stand(120, 372);
+    E().jogger.on = t >= J.gap;
+    ss.drawFrame();
+    const cs = drawn(J.id), body = (B.debug().drew || {}).jogger;
+    out.jEdge.rows++;
+    if (t < J.gap) { out.jEdge.coneBefore += cs.length; out.jEdge.caughtBefore = out.jEdge.caughtBefore || !!B.seenNow(); }
+    if (cs.length && !(body && body.x >= 0 && body.x <= 960)) out.jEdge.coneNoBody++;
+  }
+  // a retry (the step starts again after a catch) brings him in with the whole gap ahead, not mid-run
+  open("nightway");
+  E().jogger.t = J.gap + 2;
+  E().jogger.on = true;
+  E().alarm = { w: { id: J.id, x: 300, y: J.y }, phase: "shout" };
+  B.jumpBeat("nightway");
+  for (let i = 0; i < 20 && !(n.ctrl && !n.cur && !n.q.length); i++) (n.cur && n.cur.b && ((n.bt = 1), ss.opTap()), ss.tick(0.05));
+  ss.tick(0.05);
+  out.jRetry = { has: !!E().jogger, t: E().jogger ? +E().jogger.t.toFixed(2) : -1, on: E().jogger ? E().jogger.on : null, alarm: !!E().alarm };
+
   // ----- the vacuum (backway) -----
   const V = C.V;
   open("backway");
   E().vacuum = null;
   ss.tick(0.05);
-  const beepsAt = [];
-  let prevBump = 0, lastX = null;
+  let prevBump = 0;
   const turns = [];
   for (let i = 0; i < Math.round((3 * C.VLAP) / 0.05); i++) {
     stand(80, 220);
@@ -311,6 +337,7 @@ const NW = await page.evaluate((C) => {
     for (let i = 0; i < Math.round((k * C.VLAP) / 8 / 0.05); i++) { stand(900, 600); ss.tick(0.05); }
     n.sq.x = 850; n.sq.y = 350;
     out.vWalk.push(walk([10, 332], 9).room);
+    out.vCleared = E().vacuum === null && E().step === "backhall";
   }
   open("backway");
   stand(80, 220);
@@ -322,10 +349,6 @@ const NW = await page.evaluate((C) => {
   open("backway");
   out.vHold = holdTime(() => { const v = E().vacuum; stand(v.x + v.face * 60, v.y); }, () => { E().vacuum.x = 480; });
 
-  // the other guests' cone, for "the same size": the snacker's (hall) in the same game
-  open("backhall");
-  const sn = E().snacker;
-  out.shared = null;
   return out;
 }, { D: NIGHT_DANCERS, J: NIGHT_JOGGER, V: NIGHT_VACUUM, JLAP: NIGHT_JOGGER_LAP, VLAP: NIGHT_VACUUM_LAP });
 const { readFileSync } = await import("node:fs");
@@ -341,7 +364,7 @@ g.check("night watchers: the catch time is the shared one (0.8 s, a frame more)"
 g.check("couple: every beam is the shared cone", same(NW.dNum), NW.dNum);
 g.check("couple: a fixed rhythm, the beams turn the same amount each second", NW.dRate.every((r) => near(r, NIGHT_DANCERS.sweep, 0.002)), NW.dRate);
 g.check("couple: the same beams one full turn apart", NW.dRhythm.every((row) => row.split(" ").map((c) => c.split("@")[0]).join(" ") === NW.dRhythm[0].split(" ").map((c) => c.split("@")[0]).join(" ")), NW.dRhythm);
-g.check("couple: a way through, a walk timed to the turn gets to the hallway door uncaught (10 of 13 starts, the first one too)", NW.dWalk[0].room === "passage" && NW.dWalk.filter((w) => w.room === "passage" && !w.alarm).length >= 8, NW.dWalk.map((w) => w.room));
+g.check("couple: a way through, a walk timed to the turn gets to the hallway door uncaught (10 of the 13 starts, one a second over a turn; the first one too)", NW.dWalk[0].room === "passage" && NW.dWalk.filter((w) => w.room === "passage" && !w.alarm).length === 10, NW.dWalk.map((w) => w.room));
 g.check("couple: cones are drawn whole with Squatch far", NW.dShow.length === 2 && NW.dShow.every((x) => x === 1), NW.dShow);
 g.check("couple: drawn cone equals catch", MATCH(NW.dMatch), NW.dMatch);
 // the jogger
@@ -350,6 +373,9 @@ g.check("jogger: a fixed rhythm, he is on screen the same time each lap, one lap
 g.check("jogger: out of sight at least 2.5 s a lap, with room to walk the whole hallway (about 4.5 s)", NIGHT_JOGGER.gap >= 4.6, NIGHT_JOGGER);
 g.check("jogger: a walk from the hall door to the bay door, set off as he leaves, gets through uncaught", NW.jWalk.room === "hangar" && !NW.jWalk.alarm, NW.jWalk);
 g.check("jogger: set off just before he comes in, the same walk is caught (the gap is the way through)", NW.jLate.alarm && NW.jLate.by === NIGHT_JOGGER.id, NW.jLate);
+g.check("jogger: his cone starts only when his body is on screen (nothing drawn or caught before, no cone without him)", NW.jEdge.rows > 20 && NW.jEdge.coneBefore === 0 && !NW.jEdge.caughtBefore && NW.jEdge.coneNoBody === 0, NW.jEdge);
+g.check("jogger: a retry starts him over, the whole gap ahead, no alarm left", NW.jRetry.has && NW.jRetry.t < 0.3 && NW.jRetry.on === false && !NW.jRetry.alarm, NW.jRetry);
+g.check("jogger and vacuum: the next step (the door walked through) clears them", NW.jCleared && NW.vCleared, [NW.jCleared, NW.vCleared]);
 g.check("jogger: his cone is drawn whole, always, while he is on screen", NW.jShow.length === 1 && NW.jShow[0] === 1, NW.jShow);
 g.check("jogger: drawn cone equals catch", MATCH(NW.jMatch), NW.jMatch);
 // the vacuum

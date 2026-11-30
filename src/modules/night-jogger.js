@@ -19,8 +19,8 @@ const joggerGuest = createGuestArt();
 export const NIGHT_JOGGER = Object.freeze({
   id: "night-jogger",
   y: 400,
-  x0: -40, // where he comes in, just off the hall end
-  x1: 1000, // where he leaves, just off the bay end
+  x0: 0, // where he comes in: his body is on screen from here (the cone starts only then)
+  x1: 960, // where he leaves, the bay end of the screen
   run: 4, // seconds on screen
   gap: 6, // seconds out of sight, hallway free; a normal walk from door to door takes about 4
   tilt: -0.22, // his cone tips up toward the doors' line (y grows downward)
