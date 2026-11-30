@@ -58,7 +58,7 @@ import { tickAutoLines } from "./auto-line.js";
 import { ventPullForPicture, ventPullDrawn } from "./vent-pull.js";
 import { duckHolds } from "./duck-hold.js";
 import { catchMomentSteps, drawCatchMoment, catchMomentNow } from "./catch-moment.js";
-import { setPeopleDrawers, strokeBehindPeople, outlineChecks } from "./drawn-bounds.js";
+import { setPeopleDrawers, strokeBehindPeople, outlineChecks, drawnBoxKept, pictureThingBox } from "./drawn-bounds.js";
 import { drawLockupPicture } from "./lockup-pictures.js";
 import { peopleDrawersNow, pushOut, depthItems, addDepthSource, outOfBed } from "./room-model.js";
 import { setRoomEngine, roomWaypoint, walkerSolids, freeSpot, homeDepthItems, homeDepthDrawn, physicsNow, physicsLog, clearPhysicsLog, HOME_BASELINES, afterMove } from "./room-model.js";
@@ -629,7 +629,19 @@ export function createBridge() {
       // (`avoid` is no longer used: only someone really drawn in front of the thing covers its line, round 9 fix 67;
       // a box round a person cut half the poster's line away as Mops walked up to it)
       const box = target.rect || target.trace;
-      strokeBehindPeople(ctx, box, (c) => {
+      // the thing's own foot line (where it meets the floor), for who stands in front of it: a flat rect's bottom, or the lowest row of the
+      // thing's own pixels (the game's own drawing, or the locked picture's): the traced box is a little bigger, so not its bottom
+      let foot = null;
+      if (target.rect) foot = target.rect.y1;
+      else if (target.source) {
+        const src = target.source(),
+          fb = src && drawnBoxKept(room + ":" + spotId + ":foot", (g) => g.drawImage(src, 0, 0, 960, 640), target.trace);
+        foot = fb ? fb.y1 : null;
+      } else if (picture && picture.complete && picture.naturalWidth) {
+        const fb = pictureThingBox(room + ":" + spotId + ":foot:" + picture.src, picture, target.trace);
+        foot = fb ? fb.y1 : null;
+      }
+      strokeBehindPeople(ctx, { x0: box.x0, y0: box.y0, x1: box.x1, y1: box.y1, foot: foot != null ? foot : box.y1 }, (c) => {
         c.save();
         c.globalAlpha = alpha;
         if (target.rect) {

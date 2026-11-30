@@ -294,10 +294,12 @@ check("draw order: front last, and people on the same feet line always in the or
     ["hall", "PHOTO_ROW", PHOTO_ROW],
   ];
   const off = TABLES.flatMap(([room, name, t]) => pts(t, name).filter((p) => !feetOnFloor(room, p.x, p.y)).map((p) => ({ room, ...p })));
-  // (the door, the bed's far end and the hallway doorway sit in the wall's opening on purpose: listed with the room's openings)
-  const OPENINGS = /door|opening|hallway|hide|plant|window|vent|bed|wardrobe|closet|speaker|screen|tv|calendar|rocket|bag|note|bubble|eyes|face|head|top|wall/i;
+  // Exempt spot ids, each with its reason. A point off the floor passes only if its table path is listed here. Measured 2026-11-29: no point
+  // in these nine tables is off the floor (room-floor.js already holds the door and bed openings), so the list is empty on purpose; add a
+  // line like  ".HOME_SPOTS.bed": "the bed's far end is a raised floor Mops climbs onto"  only with a reason.
+  const EXEMPT = {};
   const total = TABLES.flatMap(([room, name, t]) => pts(t, name)).length,
-    bad = off.filter((p) => !OPENINGS.test(p.at));
+    bad = off.filter((p) => !Object.prototype.hasOwnProperty.call(EXEMPT, p.at));
   check(`(${total} points) every standing spot, walk spot and cast place of ${TABLES.length} tables (home and the party hall) puts feet on the floor or a named raised floor (${Object.keys(ROOM_FLOOR).length} rooms in room-floor.js)`, total > 40 && bad.length === 0, { total, bad, onPurposeOrOpenings: off.length - bad.length });
 }
 

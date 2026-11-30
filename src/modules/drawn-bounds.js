@@ -83,11 +83,12 @@ export function drawnBoxKept(key, draw, near) {
 
 // ---------- people in front ----------
 /**
- * How far above the bottom of a thing's box a person's feet may be and still count as standing in front of it (Brian
- * 2026-11-29: the dashes ran over Squatch at the lunch bag and the party plant, his feet 4 to 9 px above the bottom of the traced
- * box, which is drawn a little bigger than the thing: its bottom is below the floor line the thing really stands on).
+ * A few pixels of give: feet this far above a thing's own foot line still count as in front of it (the thing's foot line is where it
+ * meets the floor: `thing.foot` when the caller knows it, else the bottom of its box). Brian 2026-11-29: the line must not cut across
+ * someone standing BEHIND a plant, so there is no slack beyond this; a traced box is a little bigger than its thing, so a goal's
+ * foot line is the lowest row of the thing's own pixels (bridge.js drawGoalOutline), not the box's bottom.
  */
-export const FRONT_SLACK = 40;
+export const FRONT_TOL = 4;
 let peopleNow = null;
 /**
  * The engine says who stands in the room now and how to draw him: fn() returns [{ who, x, y, draw(ctx) }] (feet x and
@@ -100,7 +101,7 @@ export function setPeopleDrawers(fn) {
 export function peopleInFront(thing, except, own) {
   if ((!peopleNow && !own) || !thing) return [];
   const skip = [].concat(except || []);
-  return (own || peopleNow() || []).filter((p) => p && !skip.includes(p.who) && p.y >= thing.y1 - FRONT_SLACK);
+  return (own || peopleNow() || []).filter((p) => p && !skip.includes(p.who) && p.y >= (thing.foot != null ? thing.foot : thing.y1) - FRONT_TOL);
 }
 
 let layer = null;
@@ -116,7 +117,7 @@ export function outlineChecks() {
 export function strokeBehindPeople(ctx, thing, stroke, except, own) {
   // `own`: the people of a room the room model does not draw (the vent room: pickup.js), [{ who, x, y, draw(ctx) }]
   const front = typeof document === "undefined" ? [] : peopleInFront(thing, except, own);
-  checks.length < 60 && checks.push({ thing: thing && { x0: thing.x0, y0: thing.y0, x1: thing.x1, y1: thing.y1 }, who: front.map((p) => p.who), all: ((own || (peopleNow && peopleNow()) || []).map((p) => ({ who: p.who, y: Math.round(p.y) }))) });
+  checks.length < 60 && checks.push({ thing: thing && { x0: thing.x0, y0: thing.y0, x1: thing.x1, y1: thing.y1, foot: thing.foot != null ? thing.foot : thing.y1 }, who: front.map((p) => p.who), all: ((own || (peopleNow && peopleNow()) || []).map((p) => ({ who: p.who, y: Math.round(p.y) }))) });
   if (!front.length || !ctx || !ctx.canvas) return stroke(ctx);
   const W = ctx.canvas.width,
     H = ctx.canvas.height;

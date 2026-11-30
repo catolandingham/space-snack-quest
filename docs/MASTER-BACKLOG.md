@@ -15,7 +15,7 @@
 | 408–426 | ## Reset section |
 | 427–437 | ## Still open |
 | 438–441 | ## Chapter 1 replot, recorded and not built |
-| 442–611 | ## Changelog |
+| 442–613 | ## Changelog |
 <!-- /section-index -->
 # Master backlog
 
@@ -442,6 +442,8 @@ Live open questions are `docs/DECISIONS.md` §9 and `docs/old/OPEN-ASKS.md`. The
 ## Changelog
 
 2026-11-29, three rules (`art/ch1-rules`): outlines are covered by the people in front in every room (six places fixed), the big button never splits a word, feet stay on the floor with named raised floors (`room-floor.js`). Tests: outline-covered, pickup-final-art, hud-layout, walk-areas. Docs match main: yes.
+
+2026-11-29, reviewer fixes on `art/ch1-rules`: the outline's "in front" test uses each thing's own foot line (4 px give) instead of a fixed slack, so someone just behind the bay or party plant keeps the whole line over him; Dos's hallway door and evening counter recipes are tests; `tests/standing-spots.mjs` lists exempt spot ids with a reason (none needed today); every button label checked at 375x812 (the only word wider than the circle at 14 px is "boomerangs" on the 96 px button; the 375x812 button is 104 px and it fits). The old S10d scene puts Mops at (140,430), above the vent room's new y 446: debug-only, left as is. Tests: outline-covered, walk-areas, standing-spots, hud-layout. Docs match main: yes.
 
 2026-11-29, round 9 to main and live (Brian: "push everything you can to live production on render"): `feat/ch1-r9-all` merged, with the night obstacles, the Easter eggs, the morning sing-along, Lou as the midnight snacker (his catch card "A worker"), and the first goat bleat at 40.9. Docs match main: yes.
 
