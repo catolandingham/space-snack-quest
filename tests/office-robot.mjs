@@ -241,7 +241,7 @@ const three = await page.evaluate(() => {
 g.check("standing in his cone: \"?\" fills while the drawn cone is on him, the \"!\" comes only after 0.5 s, never when it is not on him", three.early === 0 && three.offMark === 0 && three.alarm, three);
 g.check("a kid has time to hide: the first \"!\" cannot come sooner than 3 seconds after the goal appears", three.firstSeen >= 3, three.firstSeen);
 g.check("the \"!\" starts the usual alarm (the FUR alarm sound) and security comes in at the office door", three.sounds.includes("bleep") && three.guard && three.guardDrawn && Math.round(three.guardStart.x) === 480, { s: three.sounds, g: three.guardStart });
-g.check("the LOCKUP card names the office, not the delivery room", /in the office/.test(three.cause) && !/delivery room/.test(three.cause) && W["lockup-cause-office"].text === W["lockup-cause"].text.replace("the delivery room", "the office"), three.cause.slice(0, 200));
+g.check("the LOCKUP card is the short format, who saw him: \"A robot saw him.\" (Brian, 2026-11-29, LOCKUP card), approved", /A robot saw him\./.test(three.cause) && !/delivery room/.test(three.cause) && W["lockup-cause-office"].text === "A robot saw him." && W["lockup-cause-office"].status === "approved", three.cause.slice(0, 200));
 g.check("caught standing: the LOCKUP card, then the step again with a fresh visit (no alarm, no guard, the robot back at the door)", three.lockup && three.after.step === "duck" && !three.after.alarm && !three.after.guard && three.after.t < 1 && three.after.pose === "stand", three.after);
 
 // 4. hiding: in time, never seen; the ball; can't move; the duck gag

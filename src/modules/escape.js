@@ -1087,7 +1087,6 @@ export function createEscape(bridge) {
     // what it was.
     e.queue([
       ...sayParts("mops", "mops-duck"),
-      e.run(() => (L().t0 = 0)),
       wait(OFFICE_ZOOM_DELAY),
       ...cutawaySteps("esduck"),
       e.run(() => (go("duck"), startVisit(), control("chip-hide-desk"))),
