@@ -59,6 +59,7 @@ import { escapeWords } from "./escape-lines.js";
 import { OFFICE_CODE, BAY_DAY, BAY_NIGHT, ES_HOME, ES_BAY, ROBOT_SIGHT, VENT_ROOM, VENT_TUNNEL, ES_HALLWAY, KEYPAD, keyAt, OFFICE, officePicture, OFFICE_V3_PICTURE, SITE, ES_BAR, SNACKS, ES_PACE, WEEK, MOP_CALM, MOPOFF, NEWS, ROUTE_HOME, ROUTE_VENT, ROUTE_OFFICE, ROUTE_BAR, ROUTE_HOME_NIGHT, HALL_GUEST, PLAQUE, FOLLOW, ES_DOORS } from "./escape-place.js";
 import { freshFloor, goatCells, beardAt, mopCalm, goatClean, starFor, robotsAt, drawCalmFloor, drawMopFloor, robotsExit, drawStarCloseup, markPatch, drawScrub, drawBucketSuds } from "./escape-mopoff.js";
 import { MOPOFF_GAME, newContest, contestStep, contestOverStep, contestStart, contestAim, contestToField, contestLayout, drawContest } from "./mopoff-game.js";
+import { mopOff2On, newMopOff2, openMopOff2, mopOff2Advance, mopOff2Clean, mopOffBestPercent, startMopOffReplay } from "./mopoff2.js"; // (the swipe-to-clean Mop-Off, behind ?mopoff=2)
 import { openFullScreen, fullScreenOpen } from "./fullscreen.js";
 import { drawMopBucketBack, drawMopBucketFront } from "./mop-bucket.js";
 import { doorAt, doorTo, markDoor, freshTrail, followStep } from "./escape-doors.js";
@@ -341,7 +342,7 @@ export function createEscape(bridge) {
   // escape's (l.game), stepped here with game time; the view only draws it and passes the finger on.
   let mopView = null;
   function mopoffBegin() {
-    go("mopoff", { game: newContest() });
+    go("mopoff", { game: mopOff2On() ? newMopOff2() : newContest() });
     control("chip-mopoff");
     mopoffOpen();
   }
@@ -352,6 +353,10 @@ export function createEscape(bridge) {
   }
   function mopoffOpen() {
     mopView && mopView.close();
+    if (live().game.wash) {
+      const S = live().game;
+      return void (mopView = openMopOff2({ S, alive: () => !!live() && live().step === "mopoff" && live().game === S, restart: () => jump("mopoff"), onGoOn: mopoffDone }));
+    }
     mopView = openFullScreen({
       label: "Mop-Off",
       draw(ctx, w, h, t) {
@@ -385,6 +390,7 @@ export function createEscape(bridge) {
   const MOPOFF_SOUNDS = Object.freeze({ ring: "pickup", plus2: "pop", tick: "key", "robots-done": "bleep", bump: "bleep", buzzer: "bzzt" });
   function mopoffTick(l, dt) {
     if (!l.game) return;
+    if (l.game.wash) return void ((mopView && mopView.el && mopView.el.isConnected) || mopoffOpen(), mopOff2Advance(l.game, dt));
     // (reopened if another view took the screen; a long frame after the tab was hidden does not jump the clock)
     (mopView && mopView.el && mopView.el.isConnected) || mopoffOpen();
     dt = Math.min(dt, 0.1);
@@ -401,6 +407,11 @@ export function createEscape(bridge) {
       R = MOPOFF.goat,
       F = MOPOFF.floor;
     for (const c of goatCells()) {
+      if (G.wash) {
+        const ok = mopOff2Clean(G, (c.x0 - R.x0) / (R.x1 - R.x0), (c.y0 - F.y0) / (F.y1 - F.y0), (c.x1 - R.x0) / (R.x1 - R.x0), (c.y1 - F.y0) / (F.y1 - F.y0)) >= 0.9;
+        ((l.floor.dirt[c.id] = ok ? 0 : 1), ok && l.floor.sparkles.push({ x: (c.x0 + c.x1) / 2, y: (c.y0 + c.y1) / 2, at: E().time() - 1 }));
+        continue;
+      }
       const fx0 = W.line + ((c.x0 - R.x0) / (R.x1 - R.x0)) * (W.W - W.line),
         fx1 = W.line + ((c.x1 - R.x0) / (R.x1 - R.x0)) * (W.W - W.line),
         fy0 = ((c.y0 - F.y0) / (F.y1 - F.y0)) * W.H,
@@ -433,9 +444,9 @@ export function createEscape(bridge) {
     go("buzzer", { star: STAR_CARD ? starFor(clean) : "", clean: +clean.k.toFixed(2), talker: 1, buzzAt: e.time(), ct: MOPOFF.robotsDone, result: res });
     e.queue([
       wait(MOPOFF.hold),
-      ...sayParts("robot", "robot-time"),
+      ...sayParts("robot", res && res.wash ? "robot-time-w" : "robot-time"),
       // (not when every bit of his side is clean: then it is not true)
-      ...(res.mops < 100 ? sayParts("robot", "robot-goat") : []),
+      ...(res.mops < 100 && !res.wash ? sayParts("robot", "robot-goat") : []), // (the new Mop-Off's board already says how clean he got)
       ...sayParts("robot", "robot-hq"),
       // (round 7, r5 10:47, q: 130: no Star Ganitor card or star; STAR_CARD true brings them back)
       ...(STAR_CARD ? [e.run(() => (go("star", { cu: "star", starAt: e.time(), star: L().star }), sfx("pickup"))), e.until(() => e.time() - L().starAt >= 0.6), e.tapWait()] : []),
@@ -2098,6 +2109,7 @@ export function createEscape(bridge) {
     if (step !== "start" && !ESCAPE_STEPS.includes(step) && !RESTART_TO[step]) return;
     busy();
     settle();
+    e.set("ch1Rolled", true); // (ball-taught.js: the escape comes after the teaching beat, so a jump here counts as taught)
     e.set("ch1Journey", false); // (a restart in the middle of a walk between rooms: that walk is over)
     if (step === "start") return start();
     // the player is Mops in 44a to 44d (no card on a jump: he is put straight back where he was)
@@ -2356,7 +2368,7 @@ export function createEscape(bridge) {
     mopoff() {
       const l = live(),
         G = l && l.step === "mopoff" && l.game;
-      if (!G || !mopView) return null;
+      if (!G || G.wash || !mopView) return null;
       const sz = mopView.size(),
         Lo = contestLayout(sz.w, sz.h),
         W = MOPOFF_GAME,
@@ -2375,11 +2387,13 @@ export function createEscape(bridge) {
       }
       return { phase: G.phase, t: +G.t.toFixed(2), mops: scr(G.mops.x, G.mops.y), dirty: best && scr(best.x, best.y), closes: G.phase === "over" && G.overAt >= W.over.tapAfter, result: G.result, view: { w: sz.w, h: sz.h } };
     },
+    /** The swipe-to-clean Mop-Off's hooks for other branches and the tests (mopoff2.js): his best percent, and the Continue tile's replay. */
+    mopoff2: () => ({ bestPercent: mopOffBestPercent, replay: startMopOffReplay }),
     /** A finger on the Mop-Off's cutaway at screen (x, y) (tests): "down", "move" or "up". */
     mopoffTap(kind, x, y) {
       const l = live(),
         G = l && l.game;
-      if (!G || !mopView) return;
+      if (!G || G.wash || !mopView) return;
       const sz = mopView.size();
       mopoffTap(G, kind, contestToField(sz.w, sz.h, x, y));
     },

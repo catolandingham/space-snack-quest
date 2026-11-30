@@ -1,7 +1,7 @@
 /**
  * Fix 50, the slow-dancing couple (src/modules/night-dancers.js, on night one's walk through the main hall, step
  * nighthall). No new words.
- *   1. Their cones are not drawn while Squatch is far from them.
+ *   1. Their cones are drawn whole while they are on screen, even with Squatch far.
  *   2. Standing near them, a cone is drawn.
  *   3. Held in a cone: the one capture rule starts, and its witness is one of the couple.
  *   4. They are one pair on one feet line. Squatch with his feet in front of that line is drawn over them;
@@ -94,7 +94,7 @@ const r = await page.evaluate((D) => {
   return out;
 }, NIGHT_DANCERS);
 g.check("night one's walk through the main hall is up", r.step === "nighthall" && r.room === "hall", r);
-g.check("1. far from the couple, their cones are not drawn", r.farShow.length > 10 && r.farShow.every((s) => s === 0), r.farShow.slice(0, 4));
+g.check("1. far from the couple, their cones are still drawn whole (the shared strength)", r.farShow.length > 10 && r.farShow.every((s) => s === 1), r.farShow.slice(0, 4));
 g.check("2. near them, a cone is drawn", r.nearShow > 0, r.nearShow);
 g.check("3. held in a cone: the alarm starts, one of the couple its witness", !!r.alarm && NIGHT_DANCERS.ids.includes(r.alarm.by) && r.alarm.who === "who-tourist", r.alarm);
 g.check("4. they are one pair on one feet line", !!r.pair && r.pair.y === NIGHT_DANCERS.y && r.pair.x === NIGHT_DANCERS.x, r.pair);

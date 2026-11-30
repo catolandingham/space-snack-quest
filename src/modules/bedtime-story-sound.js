@@ -2,8 +2,8 @@
  * The bedtime story's sounds: Mops's hooves as he walks (the morning's hoof, synth.js), and as Squatch falls asleep
  * a big yawn, the blanket's rustle as Mops tucks him in, a soft thump as Mops tips over asleep, and three snores (Brian asked
  * for a snore at bedtime, Nov 8 playtest P L119, and on 2026-11-26: "some snoring"). The snore is the game's snore
- * (synth.js "snore", the morning's, with its whistle), played louder than the morning's so it is clearly heard over
- * the bedtime music (Joe's theme, music-picks.js). Levels are placeholders.
+ * (synth.js "snore", the morning's, with its whistle), a little louder than the morning's so it is heard over
+ * the bedtime music (Joe's theme, music-picks.js) without shouting. Levels: the snore is 0.8 (Brian 2026-11-29).
  * Every sound goes through the effects level under the game's master volume (sound-mix.js); nothing plays while
  * sound is off. Each sound asked for is counted, sound on or off (tests).
  */
@@ -11,7 +11,7 @@ import { buses } from "./sound-mix.js";
 import { SOUNDS } from "./synth.js";
 
 export const BEDTIME_SOUND = Object.freeze({
-  snore: 2.5, // the snore's level, clearly over the bedtime song (the morning plays the same snore at 0.4, morning-sound.js snoreLevel)
+  snore: 0.8, // was 2.5, which peaked near the top over Joe's song (Brian 2026-11-29: about 0.8, heard and not a shout). The morning plays the same snore at 0.4 (morning-sound.js snoreLevel).
   yawn: 0.22,
   rustle: 0.3,
   thump: 0.5,

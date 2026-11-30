@@ -84,7 +84,7 @@ export function esWrap(ctx, s, w, size, weight = 700) {
  * close-up drawn over the room).
  * Returns the box it went round.
  */
-export function markBox(ctx, b, t, pad = 6, except) {
+export function markBox(ctx, b, t, pad = 6, except, own) {
   const box = { x0: b.x0 - pad, y0: b.y0 - pad, x1: b.x1 + pad, y1: b.y1 + pad };
   // (only someone really drawn in front of the thing covers its line, not a box round him: drawn-bounds.js, fix 67;
   // `except`: who the line goes round, never counted as in front of it)
@@ -97,7 +97,7 @@ export function markBox(ctx, b, t, pad = 6, except) {
     c.strokeRect(box.x0, box.y0, box.x1 - box.x0, box.y1 - box.y0);
     c.restore();
   };
-  if (!Array.isArray(except)) return (strokeBehindPeople(ctx, b, line, except), box);
+  if (!Array.isArray(except)) return (strokeBehindPeople(ctx, b, line, except, own), box);
   // (a room whose people the room model does not draw, the vent room, still passes its people's boxes to leave out)
   ctx.save();
   for (const q of except) {

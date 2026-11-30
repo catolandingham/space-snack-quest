@@ -1,47 +1,60 @@
 /**
- * The tiny robot vacuum (fix 50, late-night obstacles). It wanders the hallway at random inside a box, with a small
- * cone, long enough to read past him. Seeing Squatch, it beeps and spins, and only then does the one capture rule start. No words: the beep is a
+ * The tiny robot vacuum (fix 50, late-night obstacles). It patrols one line of the hallway, back and forth, with the
+ * shared cone. Seeing Squatch, it beeps and spins, and only then does the one capture rule start. No words: the beep is a
  * sound. The body is the camera feeds' side-view vacuum (origin/art/camera-feeds, src/modules/camera-feeds.js
  * drawSideVacuum), and a turn is that feed's bump and turn (vacuumBumpAt: a squash, then the body narrows and the
  * lamp comes round the other way).
  * Where: night one's walk through the hallway on the way home (evening.js step "backway").
  */
 import { LOCKED_LOOK, lookFill, lookRound } from "./locked-look.js";
+import { SEEN_TOO_LONG_SECONDS } from "./party-watch.js";
 
-/** The numbers (one table): where it may wander, how fast, its cone, and how long it spins before the alarm. */
+/**
+ * The numbers (one table). One steady pattern (Brian 2026-11-29: "a steady, readable rhythm a kid can time, never
+ * random"; "you just walk against wall"): it drives one slanted line across the hallway's depth, from the front of the
+ * floor (`a`) to the back (`b`), beeps and spins `bump` seconds at each end, and drives back. The same points, the same
+ * beat, every lap. The slant carries its cone over the back wall, the middle and the front in turn, so no line along
+ * the hallway is safe at every moment: a kid waits for the cone to pass the line he is walking. Its cone and its time to
+ * the alarm are the shared ones (coneSize, SEEN_TOO_LONG_SECONDS), never numbers of its own.
+ */
 export const NIGHT_VACUUM = Object.freeze({
   id: "night-vacuum",
-  x0: 280,
-  x1: 680,
-  y0: 430,
-  y1: 510,
-  speed: 42,
-  len: 180, // long enough that, with Squatch standing in it, the wedge still shows past him
-  half: 0.55,
-  spin: 1.1, // seconds of beep and spin before the alarm, while he stays in the cone
-  bump: 0.55, // a bump and turn when it meets the edge of its box
+  a: Object.freeze({ x: 300, y: 540 }),
+  b: Object.freeze({ x: 570, y: 340 }), // its cone never reaches the bay door's side where Squatch comes in (x 850)
+  speed: 60,
+  bump: 0.8, // the beep and spin at each end of its line
   w: 74,
   h: 28,
 });
 
-/** A fresh vacuum (kept on the evening's own state, so ↺ and the chapter reset clear it). */
-export function newNightVacuum() {
-  return { x: 480, y: 430, a: 0.4, n: 1, face: 1, spin: 0, bump: 0, beeped: 0, ready: false, holdA: 0 };
+const VLEN = Math.hypot(NIGHT_VACUUM.b.x - NIGHT_VACUUM.a.x, NIGHT_VACUUM.b.y - NIGHT_VACUUM.a.y);
+/** The length of one lap, seconds: two drives and two turns. */
+export const NIGHT_VACUUM_LAP = (2 * VLEN) / NIGHT_VACUUM.speed + 2 * NIGHT_VACUUM.bump;
+
+function vacuumPlace(v) {
+  const V = NIGHT_VACUUM,
+    u = Math.max(0, Math.min(1, v.u)),
+    dx = V.b.x - V.a.x,
+    dy = V.b.y - V.a.y,
+    ang = Math.atan2(v.dir > 0 ? dy : -dy, v.dir > 0 ? dx : -dx);
+  v.x = V.a.x + dx * u;
+  v.y = V.a.y + dy * u;
+  v.a = ang;
+  v.face = Math.cos(ang) >= 0 ? 1 : -1;
+  return v;
 }
 
-/** A heading that points back into the box, scrambled a little so the path is not a loop. The same every play. */
-function nightVacuumHeading(v) {
-  const V = NIGHT_VACUUM,
-    scramble = Math.sin(v.n * 12.9898) * 43758.5453,
-    j = scramble - Math.floor(scramble),
-    base = Math.atan2((V.y0 + V.y1) / 2 - v.y, (V.x0 + V.x1) / 2 - v.x);
-  return base + (j - 0.5) * 1.2;
+/** A fresh vacuum (kept on the evening's own state, so ↺ and the chapter reset clear it): mid-line, driving toward the back. */
+export function newNightVacuum() {
+  return vacuumPlace({ u: 0.5, dir: 1, n: 0, spin: 0, bump: 0, beeped: 0, ready: false, holdA: 0 });
 }
 
 /**
- * One step. `seen`: his cone is on Squatch now. Returns true on the frame the beep starts.
- * While it spins it stays put and keeps the cone where it was when it saw him, so stepping out of the cone ends the
- * spin and the alarm does not start. At the end of the spin, `ready` is set and the caller starts the one capture rule.
+ * One step. `seen`: his cone is on Squatch now. Returns true on the frame a beep starts (the turn's, or the one that
+ * has seen him).
+ * While it spins at him it stays put and keeps the cone where it was when it saw him, so stepping out of the cone ends the
+ * spin and the alarm does not start. After SEEN_TOO_LONG_SECONDS (the shared catch time), `ready` is set and the caller
+ * starts the one capture rule.
  */
 export function nightVacuumTick(v, dt, seen) {
   if (!v) return false;
@@ -52,7 +65,7 @@ export function nightVacuumTick(v, dt, seen) {
     v.a = v.holdA;
     v.spin += dt;
     v.bump = 0;
-    v.spin >= V.spin && (v.ready = true);
+    v.spin >= SEEN_TOO_LONG_SECONDS && (v.ready = true);
     return beep;
   }
   v.spin = 0;
@@ -61,16 +74,21 @@ export function nightVacuumTick(v, dt, seen) {
     v.bump += dt;
     if (v.bump >= V.bump) {
       v.bump = 0;
+      v.dir = -v.dir;
       v.n += 1;
-      v.a = nightVacuumHeading(v);
-      v.face = Math.cos(v.a) >= 0 ? 1 : -1;
+      vacuumPlace(v);
     }
     return false;
   }
-  const nx = v.x + Math.cos(v.a) * V.speed * dt,
-    ny = v.y + Math.sin(v.a) * V.speed * dt;
-  if (nx < V.x0 || nx > V.x1 || ny < V.y0 || ny > V.y1) v.bump = 0.0001;
-  else ((v.x = nx), (v.y = ny), (v.face = Math.cos(v.a) >= 0 ? 1 : -1));
+  const nu = v.u + (v.dir * V.speed * dt) / VLEN;
+  if (nu <= 0 || nu >= 1) {
+    v.u = nu <= 0 ? 0 : 1;
+    vacuumPlace(v);
+    v.bump = 0.0001;
+    return true;
+  }
+  v.u = nu;
+  vacuumPlace(v);
   return false;
 }
 
@@ -78,7 +96,7 @@ export function nightVacuumTick(v, dt, seen) {
 export function nightVacuumCone(v, coneFrom, size) {
   if (!v) return null;
   const V = NIGHT_VACUUM;
-  return { ...coneFrom(V.id, v.x, v.y, v.a, size), len: V.len, half: V.half, nearOnly: true, catch: true };
+  return { ...coneFrom(V.id, v.x, v.y, v.a, size), nearOnly: true, onScreen: true, catch: true };
 }
 
 /**
@@ -94,7 +112,7 @@ function nightVacuumTurn(p) {
 /** How it looks this frame: wandering, bumping the edge of its box, or spinning because it saw him. */
 function nightVacuumLook(v) {
   const V = NIGHT_VACUUM;
-  if (v.spin > 0) return nightVacuumTurn((v.spin / V.spin) % 1);
+  if (v.spin > 0) return nightVacuumTurn((v.spin / SEEN_TOO_LONG_SECONDS) % 1);
   if (v.bump > 0) return nightVacuumTurn(Math.min(1, v.bump / V.bump));
   return { squash: false, turning: false, width: 1, hit: false };
 }

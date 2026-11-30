@@ -29,12 +29,15 @@ import { SPEAKER } from "./morning.js";
 import { placeLabel, THING_WORDS } from "./cap-place.js";
 import { quietLine } from "./party-lines.js";
 import { quietBedtimeLine } from "./bedtime-story-lines.js";
-import { drawHomeMopBucket, lastHomeMopBucket } from "./mop-bucket.js"; // (bedtime branch, 2026-11-26: Mops's mop bucket)
+import { drawHomeMopBucket, lastHomeMopBucket, homeBucketAway, homeBucketCarry, dropAwayBucket } from "./mop-bucket.js"; // (bedtime branch, 2026-11-26: Mops's mop bucket)
 import { adultPxFor, doorAdultPx } from "./room-sizes.js";
 import { showRoomScaleTable } from "./room-scale.js";
 import { mopsBeardLook } from "./mops-beard.js";
 import { mopsBeardOver, syncMopsFace, mopsFaceSnipped } from "./mops-face.js";
 import { drawSquatchJacket } from "./squatch-jacket.js";
+import { drawDisguisedSquatch } from "./disguise-art.js";
+import { buttonFont } from "./button-text.js";
+import { ballTaughtJump, ballTaughtReset, flagBallSpot } from "./ball-taught.js";
 import { drawBallWear, ballHidesWear, takeBallWearLog } from "./ball-wear.js";
 import { drawGanitorTag, drawHallwayCrayon, ganitorTagsDrawn, hallwayCrayonDrawn, GANITOR_TAG, CRAYON_ON_WALL } from "./ganitor.js";
 import { singingNow } from "./music-rules.js";
@@ -58,7 +61,7 @@ import { tickAutoLines } from "./auto-line.js";
 import { ventPullForPicture, ventPullDrawn } from "./vent-pull.js";
 import { duckHolds } from "./duck-hold.js";
 import { catchMomentSteps, drawCatchMoment, catchMomentNow } from "./catch-moment.js";
-import { setPeopleDrawers, strokeBehindPeople } from "./drawn-bounds.js";
+import { setPeopleDrawers, strokeBehindPeople, outlineChecks, drawnBoxKept, pictureThingBox } from "./drawn-bounds.js";
 import { drawLockupPicture } from "./lockup-pictures.js";
 import { peopleDrawersNow, pushOut, depthItems, addDepthSource, outOfBed } from "./room-model.js";
 import { setRoomEngine, roomWaypoint, walkerSolids, freeSpot, homeDepthItems, homeDepthDrawn, physicsNow, physicsLog, clearPhysicsLog, HOME_BASELINES, afterMove } from "./room-model.js";
@@ -74,7 +77,8 @@ import { setRoomEngine, roomWaypoint, walkerSolids, freeSpot, homeDepthItems, ho
 // pickup day, pickup.js, the costume, the ship, the office, the keepsake drawing)
 // ("taught": the zoom-in cards already shown this play-through, the engine's teach() set; the party's stare card,
 // Brian 2026-11-28, shows once like every teach card)
-export const BEAT_WRITES = Object.freeze(["ch1Morning", "ch1PartyNow", "ch1HomeMorning", "ch1Lunch", "ch1Bay", "ch1Evening", "ch1Sneak", "ch1Step", "cur", "q", "ch1Chip", "ctrl", "scene", "act", "sqPose", "moPose", "sqLift", "zzz", "wardrobe", "ch1Crayon", "ch1Brochure", "ch1Paw", "ch1Signed", "ch1Mailed", "ch1PinkSucked", "ch1Lights", "ch1D", "ch1Escape", "ch1Night", "ch1DidBall", "ch1Journey", "ch1Pickup", "costumeOn", "ch1Ship", "ch1Office", "ch1Keepsake", "taught", "walkTo"]);
+export const ROLL_GOALS = Object.freeze(["Squatch: roll up!", "Squatch: roll into a ball by the vent"]);
+export const BEAT_WRITES = Object.freeze(["ch1Rolled", "ch1Morning", "ch1PartyNow", "ch1HomeMorning", "ch1Lunch", "ch1Bay", "ch1Evening", "ch1Sneak", "ch1Step", "cur", "q", "ch1Chip", "ctrl", "scene", "act", "sqPose", "moPose", "sqLift", "zzz", "wardrobe", "ch1Crayon", "ch1Brochure", "ch1Paw", "ch1Signed", "ch1Mailed", "ch1PinkSucked", "ch1Lights", "ch1D", "ch1Escape", "ch1Night", "ch1DidBall", "ch1Journey", "ch1Pickup", "costumeOn", "ch1Ship", "ch1Office", "ch1Keepsake", "taught", "walkTo"]);
 // (cur and q: SKIP leaves out the steps of a stretch, skip.js dropSteps)
 // (walkTo: a tap's walk, started by the reach rule's taps, act-spot.js; fix 33, Brian 2026-11-28)
 
@@ -148,6 +152,7 @@ export function createBridge() {
       if (!e || typeof e !== "object") throw new Error("handOver needs the engine functions");
       engine = Object.freeze({
         ...e,
+        roomSolids: e.roomSolids ? () => dropAwayBucket(e.roomSolids()) : undefined, // (no wall where Mops took the bucket from)
         set(field, value) {
           if (!BEAT_WRITES.includes(field)) throw new Error(`a beat may not write ${field} (bridge.js BEAT_WRITES)`);
           written.add(field);
@@ -261,6 +266,17 @@ export function createBridge() {
     squatchJacket(ctx, q, T, R, shoulderY, handX, handY) {
       return drawSquatchJacket(ctx, q, T, R, shoulderY, handX, handY);
     },
+    /** Squatch in the goat disguise, the boomerangs on his head and Mops's beard on his chin (disguise-art.js). */
+    drawDisguisedSquatch(ctx, x, y, k, opts) {
+      return drawDisguisedSquatch(engine, ctx, x, y, k, opts);
+    },
+    /** The big action button's font size for a long label: the longest word fits, 14 to 16 px (button-text.js). */
+    buttonFont,
+    /** The older program's hooks (ball-taught.js): a debug jump to a beat, and the chapter reset, set or clear "rolling taught". */
+    ballTaughtJump,
+    ballTaughtReset,
+    /** Tests: what the goal outlines drawn since the last call checked (drawn-bounds.js outlineChecks). */
+    outlineChecks,
     /**
      * What he wears, drawn by the older program's Squatch (60-frame-draw.js). Nothing while he is a ball
      * (ball-wear.js): the ball is his fur. A picture of him standing passes s.picture.
@@ -385,9 +401,17 @@ export function createBridge() {
      *   (j) ROLL · ball takes the big button only while a watcher's cone is near him (drawn last frame, within
      *       CONE_FADE.gone of his feet), in the beat's own order (a hiding place listed first still wins). The rest of
      *       the time, while the step has another thing to do, it is not offered, so the button names the yellow thing,
-     *       or stays plain ACTION until he reaches it (Brian 2026-11-28, "A"). A ball that is the step itself (the only
-     *       spot: "Squatch: roll up!") stays.
+     *       or stays plain ACTION until he reaches it (Brian 2026-11-28, "A").
+     *       A ball that is the step itself stays, wherever he stands in its reach, even when another spot is in the
+     *       list: the goal asks him to roll ("Squatch: roll up!", "Squatch: roll into a ball by the vent"). A ball that
+     *       is the only thing to do stays too (the hairball, the aisle). This is also the one place the game teaches
+     *       rolling: the evening's hallway robot (beat 37, "Squatch: roll up!").
+     *   (k) Until he has rolled up once (n.ch1Rolled, set here the first time he presses ROLL · ball), no OTHER ball is
+     *       offered, cone or no cone (Brian 2026-11-29, "I'm good with C": ROLL · ball never shows until the game has
+     *       taught rolling once; after that it may show anywhere it works). All of it is in ball-taught.js: cleared by the chapter reset and by a jump
+     *       to beat 37 or earlier, set by a jump past it; a ↺ restart keeps it.
      *   (f) an optional extra (`extra: true`) comes after the step's goal spots: with both in reach, the goal wins.
+     *       On a roll-up step the ball is that goal, so it is tried first.
      */
     orderSpots(list) {
       if (!Array.isArray(list) || !engine) return list;
@@ -398,10 +422,19 @@ export function createBridge() {
         sq = engine.pos("sq"),
         room = engine.room(),
         near = !!(ss && ss.conesDrawn && sq) && ss.conesDrawn().some((c) => (!c.room || c.room === room) && distToCone(sq.x, sq.y, c.ox, c.oy, c.a, c.half, c.len) <= CONE_FADE.gone),
-        goal = list.some((o) => o && o.verb && !o.extra && !isBall(o) && o.when !== false);
-      // (a ball that is the step itself, the only thing to do, "Squatch: roll up!", stays)
-      const kept = list.filter((o) => near || !goal || !isBall(o));
-      return goal ? [...kept.filter((o) => !(o && o.extra) || isBall(o)), ...kept.filter((o) => o && o.extra && !isBall(o))] : kept;
+        goal = list.some((o) => o && o.verb && !o.extra && !isBall(o) && o.when !== false),
+        // (the goal line names the step: rolling up, not "hide" or "get the form")
+        rollStep = ROLL_GOALS.includes(engine.get("ch1Chip") || ""),
+        rolled = !!engine.get("ch1Rolled"),
+        // (a ball that is the step itself stays; any other ball waits until rolling has been taught, then for a cone)
+        kept = list.filter((o) => !isBall(o) || rollStep || !goal || (rolled && near)),
+        withFlag = kept.map((o) => flagBallSpot(o, rolled, isBall, engine.set));
+      if (rollStep) {
+        const balls = withFlag.filter(isBall),
+          rest = withFlag.filter((o) => !isBall(o));
+        return [...balls, ...rest.filter((o) => !(o && o.extra)), ...rest.filter((o) => o && o.extra)];
+      }
+      return goal ? [...withFlag.filter((o) => !(o && o.extra) || isBall(o)), ...withFlag.filter((o) => o && o.extra && !isBall(o))] : withFlag;
     },
     /**
      * The head box { x, y, w, h } a bubble sits over and points to (fixer 2 (b), 2026-11-28: every speaker through the
@@ -443,6 +476,9 @@ export function createBridge() {
     drawHomeBucket(ctx, front) {
       return drawHomeMopBucket(ctx, front, !!engine && isNightNow(engine.get));
     },
+    /** True while Mops has the home bucket at work: it is not in the room (no tap, no wall, no avoid box). */
+    homeBucketAway,
+    homeBucketCarry,
     /** Tests: where the home bucket was last drawn. */
     homeBucketDrawn: lastHomeMopBucket,
     /** The full-screen cutaway (tests read what its last frame drew). See cutaway.js. */
@@ -634,7 +670,19 @@ export function createBridge() {
       // (`avoid` is no longer used: only someone really drawn in front of the thing covers its line, round 9 fix 67;
       // a box round a person cut half the poster's line away as Mops walked up to it)
       const box = target.rect || target.trace;
-      strokeBehindPeople(ctx, box, (c) => {
+      // the thing's own foot line (where it meets the floor), for who stands in front of it: a flat rect's bottom, or the lowest row of the
+      // thing's own pixels (the game's own drawing, or the locked picture's): the traced box is a little bigger, so not its bottom
+      let foot = null;
+      if (target.rect) foot = target.rect.y1;
+      else if (target.source) {
+        const src = target.source(),
+          fb = src && drawnBoxKept(room + ":" + spotId + ":foot", (g) => g.drawImage(src, 0, 0, 960, 640), target.trace);
+        foot = fb ? fb.y1 : null;
+      } else if (picture && picture.complete && picture.naturalWidth) {
+        const fb = pictureThingBox(room + ":" + spotId + ":foot:" + picture.src, picture, target.trace);
+        foot = fb ? fb.y1 : null;
+      }
+      strokeBehindPeople(ctx, { x0: box.x0, y0: box.y0, x1: box.x1, y1: box.y1, foot: foot != null ? foot : box.y1 }, (c) => {
         c.save();
         c.globalAlpha = alpha;
         if (target.rect) {

@@ -63,7 +63,8 @@ const causes = await page.evaluate(() => Object.fromEntries(Object.entries(windo
 g.check("every captor has a lines-file row", Object.keys(causes).every((k) => ROWS[k]), Object.keys(causes).filter((k) => !ROWS[k]));
 for (const [k, row] of Object.entries(ROWS))
   g.check(`cause line for ${k} is row ${row} word for word`, causes[k] === lines[row], { game: causes[k], file: lines[row] });
-g.check("the card's restart line is row 19.15", (await page.evaluate(() => window.__ss.LOCKUP_RESTART)) === lines["19.15"]);
+// (row 19.15, "Holding pen. This part starts over.", is removed: Brian 2026-11-29, his pick A: the LOCKUP card shows only LOCKUP, the who line and the picture)
+g.check("the card's restart line (row 19.15) is gone: the game has no LOCKUP_RESTART and the card carries no restart line", (await page.evaluate(() => window.__ss.LOCKUP_RESTART)) === undefined);
 
 // (b) The same sequence for every captor.
 const SCENES = {
@@ -94,7 +95,7 @@ async function runCapture(key) {
 for (const key of Object.keys(ROWS)) {
   const r = await runCapture(key);
   const ok =
-    r.card && r.card.first && r.card.id === "jail" && r.card.text === "LOCKUP" && r.card.cause === causes[key] && r.card.restart === lines["19.15"] &&
+    r.card && r.card.first && r.card.id === "jail" && r.card.text === "LOCKUP" && r.card.cause === causes[key] && r.card.restart === undefined &&
     r.jokes.length > 0 && !r.ctrlDuring &&
     r.after.ctrl && !r.after.cur && r.after.q === 0 && r.after.scene === r.scene && r.after.stars === 500 && r.after.jar === 12 && r.after.has === "coins" && !r.after.sec;
   g.check(`${key}: LOCKUP with its cause, the joke, then the section restarts with stars and coins kept`, ok, r);

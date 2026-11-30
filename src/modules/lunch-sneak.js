@@ -33,6 +33,7 @@
  * so the step restart (↺, 20-ch2.js) brings back the step he is on.
  */
 import { LUNCH_PLACES, DOOR_WAY, WATCHERS, WANDERERS, wandererNow, COUNTER_WATCHER, COUNTER_WATCHER_WALKOUT, RHYTHM, RHYTHM_LENGTH, watcherNow, AISLE, COUNTER_SPOTS, HALLWAY_SPOTS, LUNCH_SOLIDS, LUNCH_BOUNDS, LUNCH_PACE, LUNCH_SIZES, COUNTER_CLOSEUP } from "./lunch-sneak-place.js";
+import { createSneakCarry, setSneakCarryMind, notePlayScreen } from "./sneak-carry.js";
 import { setDuckHold } from "./duck-hold.js";
 import { lunchWords } from "./lunch-sneak-lines.js";
 import { drawCrates, drawPlate, drawLunchGoalLine, drawHeart, drawBagInPaw, drawReach, drawPie, sqPawAt, pieY, BAG_IN_HALL, drawCounterCloseUp, counterCloseUpBox, drawWetStreaks, drawLookCone, drawHeartsUp } from "./lunch-sneak-art.js";
@@ -70,6 +71,38 @@ const WHO = "who-tourist",
 
 export function createLunchSneak(bridge) {
   const E = () => bridge.engine();
+  // Sneaky Snitch keeps going through the hallway hand-over (give), then fades. It does not cut off at GIVE · lunch.
+  const sneakCarry = createSneakCarry(() => bridge.engine());
+  const CARRY_STEPS = new Set(["tohall", "arrive", "give", "given", "mopsBack"]);
+  let carryHushed = false;
+  const jailed = (x) => x && (x.id === "jail" || x.text === "LOCKUP");
+  // "hold" while he is giving Mops the bag, "fade" when that hand-over is over but the beat is still on,
+  // "stop" when the beat has ended (a catch, a restart that leaves it, a skip, a jump, the title).
+  function carryWant() {
+    const e = E();
+    if (!e || e.soundState() !== "on") return "stop";
+    const l = e.get("ch1Lunch");
+    if (!l || !e.get("ch1Day2") || !l.step || l.step === "done") return "stop";
+    const q = e.get("q") || [];
+    const on = CARRY_STEPS.has(l.step);
+    if (l.alarm && on) carryHushed = true;
+    if (!on) carryHushed = false;
+    // A catch queues the LOCKUP card at once. The track stops then, not after the card is tapped away.
+    if (jailed(e.get("cur")) || q.some(jailed) || (on && carryHushed)) return "stop";
+    return on ? "hold" : "fade";
+  }
+  function mindCarry(dt) {
+    const want = carryWant();
+    if (want === "stop") return sneakCarry.stop();
+    if (want === "hold") {
+      sneakCarry.hold();
+      return sneakCarry.tick(dt);
+    }
+    if (sneakCarry.debug().playing || sneakCarry.debug().held) sneakCarry.release();
+    sneakCarry.tick(dt);
+  }
+  mindCarry.halt = () => sneakCarry.stop();
+  setSneakCarryMind(mindCarry);
   const picture = typeof Image !== "undefined" ? Object.assign(new Image(), { src: HALL_PICTURE }) : null;
   const sound = createHomeMorningSound(() => bridge.engine(), bridge.morningSound);
   const psound = createPartySound(() => bridge.engine());
@@ -567,9 +600,11 @@ export function createLunchSneak(bridge) {
 
   // ---------- every frame ----------
   function tick(dt) {
+    // This frame is the play screen, so the music tick (not only this beat) may finish the hand-over's track.
+    notePlayScreen();
     const l = live(),
       e = E();
-    if (!l) return void setDuckHold(false);
+    if (!l) return void (setDuckHold(false), sneakCarry.stop());
     dt = dt || 0;
     closeUpShows(l) ? l.cuAt == null && (l.cuAt = e.time()) : (l.cuAt = null);
     psound.tick(); // (loads the FUR! sting once sound is on; this beat has no band or crowd for it to play)
@@ -1096,7 +1131,7 @@ export function createLunchSneak(bridge) {
     /** Tests: the state, what the last frame drew, the cones now, what was heard. */
     debug() {
       const l = L();
-      return { state: l ? JSON.parse(JSON.stringify(l)) : null, active: !!live(), drew, wall: wallDrew, steps: record.steps.slice(), sounds: sound.asked(), partySounds: psound.debug().played, cones: l && live() && inHall() ? coneList(l) : [], firstAlarm: firstAlarm.seen };
+      return { state: l ? JSON.parse(JSON.stringify(l)) : null, active: !!live(), drew, wall: wallDrew, steps: record.steps.slice(), sounds: sound.asked(), partySounds: psound.debug().played, cones: l && live() && inHall() ? coneList(l) : [], firstAlarm: firstAlarm.seen, carry: sneakCarry.debug() };
     },
   };
 

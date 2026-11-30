@@ -17,7 +17,7 @@
  * (they are only how the bucket looks for a moment, and how many taps were just made).
  */
 import { eggFree, eggOn, eggYields, startEgg, settleEgg } from "./egg-run.js";
-import { HOME_BUCKET, setHomeBucketWiggle } from "./mop-bucket.js";
+import { HOME_BUCKET, setHomeBucketWiggle, homeBucketAway } from "./mop-bucket.js";
 import { cutawaySteps } from "./cutaway.js";
 
 /**
@@ -66,7 +66,8 @@ export function createEggBucket(bridge) {
   const egg = {
     id: "bucket",
     tapAt(e, x, y) {
-      if (!homeScene(e) || !eggOn(BUCKET_TAP, x, y, 0) || eggYields(e, x, y) || !eggFree(e) || e.get("sqPose") !== "stand" || (run && !run.ended)) return false;
+      // (Mops took the bucket to work: nothing there to tap until he is back, bucket-butt.js)
+      if (homeBucketAway() || !homeScene(e) || !eggOn(BUCKET_TAP, x, y, 0) || eggYields(e, x, y) || !eggFree(e) || e.get("sqPose") !== "stand" || (run && !run.ended)) return false;
       const now = e.time();
       taps = taps.filter((t) => now - t <= BUCKET_TAPS.within);
       taps.push(now);
