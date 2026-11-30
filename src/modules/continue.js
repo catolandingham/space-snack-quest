@@ -7,6 +7,7 @@
  * the two approved words. The Continue button still shows the room where that part starts.
  * Parts: continue-parts.js.
  */
+import { mopOffClearBest } from "./mopoff2.js";
 import { continueWord } from "./continue-lines.js";
 import { CONTINUE_PARTS, CONTINUE_LEFT_OUT, continuePartIndex, continuePartNow } from "./continue-parts.js";
 import { VENT_ROOM } from "./escape-place.js";
@@ -248,6 +249,7 @@ export function createCh1Continue(bridge) {
   }
   function startOver() {
     clear();
+    mopOffClearBest(); // (a fresh start forgets his Mop-Off best; ↺ and a replay keep it)
     menu = false;
     drag = null;
     scroll = 0;

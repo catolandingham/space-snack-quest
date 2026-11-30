@@ -335,6 +335,26 @@ for (const [name, vp, q] of [
       }
       return n;
     });
+  // the whole page as the player sees it (the canvas and the page's own text and buttons): a screenshot, scanned the same way
+  const yellowShot = async () => {
+    const b64 = await page.screenshot({ encoding: "base64", type: "png" });
+    return page.evaluate(async (b64) => {
+      const img = await new Promise((ok, no) => Object.assign(new Image(), { onload() { ok(this); }, onerror: no, src: "data:image/png;base64," + b64 }));
+      const cv = Object.assign(document.createElement("canvas"), { width: img.width, height: img.height }),
+        c = cv.getContext("2d");
+      c.drawImage(img, 0, 0);
+      const d = c.getImageData(0, 0, cv.width, cv.height).data;
+      let n = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        const r = d[i] / 255, gg = d[i + 1] / 255, bb = d[i + 2] / 255, mx = Math.max(r, gg, bb), mn = Math.min(r, gg, bb), s = mx ? (mx - mn) / mx : 0;
+        let h = 0;
+        if (mx !== mn) h = mx === r ? ((gg - bb) / (mx - mn)) * 60 : mx === gg ? (2 + (bb - r) / (mx - mn)) * 60 : (4 + (r - gg) / (mx - mn)) * 60;
+        h < 0 && (h += 360);
+        h >= 38 && h <= 68 && s > 0.5 && mx > 0.62 && n++;
+      }
+      return n;
+    }, b64);
+  };
   const yellow = [];
   // the rules overview shows first: the three messes by name, how to clean, how to win, a start button; nothing runs under it
   const iv0 = await dom("#mopoff2-intro"),
@@ -366,15 +386,37 @@ for (const [name, vp, q] of [
     return { gapInk, gh, boardBottom: o.layout.bottom, top: o.crew.top, feet: o.crew.feet, mops: inkAt(o.crew.mops.x, o.crew.feet, 60, 56), robots: o.crew.robots.map((r) => inkAt(r.x, o.crew.feet, 40, 50)), h: window.innerHeight };
   });
   g.check(`${name}: Mops and the three robots are drawn below the board, fully outside it, with a gap of 8 or more`, crew.top - crew.boardBottom >= 8 && crew.gh > 0 && crew.gapInk === 0 && crew.feet > crew.top && crew.feet <= crew.h && crew.mops > 300 && crew.robots.length === 3 && crew.robots.every((n) => n > 200), crew);
+  yellow.push(await yellowShot()); // (the overview card as seen)
   await page.click("#mopoff2-start");
   await step(2);
   const d0 = await page.evaluate(() => window.__mopoff2Drew);
   g.check(`${name}: one tap on START closes the overview; the board waits (30)`, (await dom("#mopoff2-intro")).display === "none" && d0.hint === undefined && (await dom("#mopoff2-clock")).text === "30" && (await S()).phase === "ready" && (await S()).t === 0, d0);
-  yellow.push(await yellowIn());
+  yellow.push(await yellowIn(), await yellowShot());
   // (the check itself works: a gold square drawn on top is found, and the next frame draws over it)
   await page.evaluate(() => { const c = document.querySelector('canvas[aria-label="Mop-Off"]').getContext("2d"); c.fillStyle = "#ffcf33"; c.fillRect(0, 300, 40, 40); });
   g.check(`${name}: the yellow check finds a gold square`, (await yellowIn()) > 100);
   await step(1);
+  // two fingers: only the first is followed; a second one down, moving and lifting changes nothing
+  {
+    const L0 = await lay(),
+      at = (x, y) => ({ clientX: L0.x + x * L0.k, clientY: L0.y + y * L0.k });
+    const fire = (type, id, x, y) =>
+      page.evaluate(([type, id, pt]) => document.querySelector('canvas[aria-label="Mop-Off"]').dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: "touch", isPrimary: id === 1, bubbles: true, cancelable: true, ...pt })), [type, id, at(x, y)]);
+    await fire("pointerdown", 1, 230, 100);
+    await fire("pointermove", 1, 300, 100);
+    await fire("pointerdown", 2, 330, 600);
+    await fire("pointermove", 2, 340, 610);
+    await fire("pointerup", 2, 340, 610);
+    await fire("pointermove", 1, 300, 140);
+    await fire("pointerup", 1, 300, 140);
+    const tr = await page.evaluate(() => window.SSQ.beat("ch1-escape").debug().state.game.travel);
+    g.check(`${name}: a second finger is ignored (the brush never jumps; the first finger's swipe goes on after it lifts)`, Math.abs(tr - (G.rub + 70 + 40)) < 1.5, { tr, want: G.rub + 110 });
+    await page.evaluate(() => window.SSQ.beat("ch1-escape").jump("mopoff"));
+    await page.evaluate(() => window.__ss.tick(1 / 30));
+    await step(3);
+    await page.click("#mopoff2-start");
+    await step(2);
+  }
   // a swipe on the robots' half does nothing and does not start it
   await swipe([[40, 200], [150, 200], [150, 260]]);
   g.check(`${name}: swiping on the robots' half does nothing (the clock stays)`, (await S()).phase === "ready");
@@ -394,7 +436,7 @@ for (const [name, vp, q] of [
   g.check(`${name}: while it is played nothing joins the crew to the board (the gap stays empty)`, mid.n === 0, mid);
   g.check(`${name}: his first swipe starts the clock`, s1.phase === "play" && s1.t > 0, s1);
   await step(30);
-  yellow.push(await yellowIn());
+  yellow.push(await yellowIn(), await yellowShot());
   const clock = await dom("#mopoff2-clock");
   g.check(`${name}: the clock is page text, big, counting down`, clock && +clock.text < 30 && clock.r.height >= 50 && clock.display !== "none", clock);
   // run to the last 5 seconds: red
@@ -403,7 +445,7 @@ for (const [name, vp, q] of [
   const late = await dom("#mopoff2-clock"),
     sl = await S();
   g.check(`${name}: the clock is red in the last 5 seconds`, sl.t >= 24 && sl.t < 30 && +late.text <= 6 && /255,\s*74,\s*61/.test(late.color), { late, t: sl.t });
-  yellow.push(await yellowIn());
+  yellow.push(await yellowIn(), await yellowShot());
   await step(15 * 6);
   const over = await S();
   g.check(`${name}: the end buzzer is the game's own low bzzt`, (await page.evaluate(() => window.__sfx)).includes("bzzt"), await page.evaluate(() => window.__sfx));
@@ -412,7 +454,7 @@ for (const [name, vp, q] of [
   const res = over.res;
   g.check(`${name}: at 0 the end board names ROBOTS: 6 SECONDS., GOAT: STILL NOT DONE., THE BOSSES ONLY COUNT FAST., SCORE and BEST`, over.phase === "over" && board && board.display === "block" && board.text.includes(W["robot-time-w"]) && board.text.includes(W["robot-goat"]) && board.text.includes(W["robot-hq"]) && board.text.includes(`${W["wash-score"]} ${res.score}`) && board.text.includes(`${W["wash-best"]} ${res.best}`) && !board.text.includes(W["wash-new-best"]), { text: board && board.text, res });
   g.check(`${name}: PLAY AGAIN · Mop-Off and GO ON are two buttons`, (await dom("#mopoff2-again")).text === W["wash-again"] && (await dom("#mopoff2-goon")).text === "GO ON");
-  yellow.push(await yellowIn());
+  yellow.push(await yellowIn(), await yellowShot());
   // the best is on the device
   const best1 = await page.evaluate(() => window.SSQ.beat("ch1-escape").mopoff2().bestPercent());
   g.check(`${name}: his best percent is kept for the scoreboard row`, best1 === res.mops && best1 > 0, best1);
@@ -439,7 +481,7 @@ for (const [name, vp, q] of [
   const s3 = await S(),
     board2 = await dom("#mopoff2-board");
   g.check(`${name}: finishing the whole half ends it at once; MOPS: <n> SECONDS., and NEW BEST! when it beats the last`, s3.phase === "over" && s3.res.finished && s3.res.newBest && board2.text.includes(W["wash-new-best"]) && board2.text.includes(W["mops-time"].replace("{n}", String(s3.res.secs))) && !board2.text.includes(W["robot-goat"]), { res: s3.res, text: board2 && board2.text });
-  yellow.push(await yellowIn());
+  yellow.push(await yellowIn(), await yellowShot());
   // the best survives a page reload
   const keep = await page.evaluate(() => window.SSQ.beat("ch1-escape").mopoff2().bestPercent());
   await page.reload();
@@ -548,6 +590,36 @@ for (const [name, vp, q] of [
   const ex2 = await page.evaluate(() => ({ exited: window.__exited, open: !!document.querySelector('canvas[aria-label="Mop-Off"]'), hud: !!document.querySelector("#mopoff2-clock") }));
   g.check("in the replay the round runs on its own clock, and GO ON returns to where it was opened from", ex2.exited === 1 && !ex2.open && !ex2.hud, ex2);
   g.check("no page errors in the story run", errors.length === 0, errors);
+  await ctx.close();
+}
+// Continue's "Start over" forgets the saved best (and only that: a replay and ↺ keep it)
+{
+  const { page, ctx } = await g.open("", { width: 375, height: 812, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
+  const frame = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const click = async (gx, gy) => {
+    const pt = await page.evaluate(({ gx, gy }) => { const r = document.querySelector("canvas").getBoundingClientRect(); return { x: r.left + (gx / 960) * r.width, y: r.top + (gy / 640) * r.height }; }, { gx, gy });
+    await page.mouse.click(pt.x, pt.y);
+  };
+  await frame();
+  await click(142.5, 541);
+  await frame();
+  await page.evaluate(() => {
+    window.SSQ.ch1Continue.begin("lunch");
+    window.__ss.tick(0.05);
+    localStorage.setItem(window.SSQ.engine().ssqKey("mopoff-best"), JSON.stringify({ score: 77, pct: 66 }));
+  });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => window.__ss && window.SSQ && window.SSQ.engine(), { timeout: 15000 });
+  await frame();
+  const before = await page.evaluate(() => window.SSQ.beat("ch1-escape").mopoff2().bestPercent());
+  await click(142.5, 541);
+  await frame();
+  await page.evaluate(() => {
+    const L = window.SSQ.ch1Continue.layout();
+    window.__ss.tapAt(L.over.x + L.over.w / 2, L.over.y + L.over.h / 2, false);
+  });
+  const after = await page.evaluate(() => ({ pct: window.SSQ.beat("ch1-escape").mopoff2().bestPercent(), raw: localStorage.getItem(window.SSQ.engine().ssqKey("mopoff-best")) }));
+  g.check("Start over on the Continue screen forgets the saved Mop-Off best", before === 66 && after.pct === 0 && !after.raw, { before, after });
   await ctx.close();
 }
 // off: the old one is the default
