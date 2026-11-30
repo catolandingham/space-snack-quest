@@ -1813,7 +1813,9 @@ export function createEvening(bridge) {
       const out = [];
       r === "hall" && out.push(spot("ev-counter", "button-counter", EV_BAR.hide, EV_BAR.aisle, hideFromAlarm));
       r === "hangar" && out.push(spot("ev-plant", "button-plant", EV_BAY.plant, EV_BAY.plant.box, hidePlant), crateSpot());
-      // (no ball once the alarm has rung: a ball never fools a search)
+      // (a ball never fools a search, so the hall and the bay do not offer one; the hallway has nowhere to hide, and its goal stays
+      // "Squatch: roll up!", so the ball is the step itself there: bridge.js orderSpots keeps it, PR #116)
+      r === "passage" && out.push(ballSpot());
       return out;
     }
     // after the loud post the robots are awake: the crate by the floor vent is the one place to go (round 7, q: 125)
