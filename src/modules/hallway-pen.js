@@ -65,8 +65,8 @@ export const PEN = Object.freeze({
     line: "janitor-tease",
     sayAfter: 0.8, // seconds after he is in the picture before he says it
     aim: Object.freeze({ x: 540, y: 574 }), // where his glance goes: down the hall, along the way to the office door
-    look: Object.freeze({ u0: 3.7, u1: 5.5 }), // his cone is on from here to here (seconds in his round)
-    round: 6.0, // a fixed six seconds: 3.2 on the robot, 0.5 turning, 1.8 looking, 0.5 turning back
+    look: Object.freeze({ u0: 2.5, u1: 5.5 }), // his cone is on from here to here (seconds in his round)
+    round: 6.0, // a fixed six seconds: 2.0 on the robot, 0.5 turning, 3.0 looking down the hall (half the round, one block), 0.5 turning back
     turn: 0.5,
     foot: Object.freeze({ x0: 626, x1: 674, y0: 546, y1: 568 }), // what feet cannot cross
   }),

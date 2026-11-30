@@ -74,7 +74,7 @@ for (let u = 0; u < 12; u += 0.05) phases.push(janitorPhase(u).phase + "/" + jan
 const looks = [];
 for (let u = 0; u < 12; u += 0.01) janitorPhase(u).phase === "look" && janitorPhase(u - 0.01).phase !== "look" && looks.push(+u.toFixed(2));
 g.check("the janitor's glance rhythm is fixed: his round repeats every six seconds, a look every six seconds", phases.every((p) => p.split("/")[0] === p.split("/")[1]) && looks.length === 2 && Math.abs(looks[1] - looks[0] - PEN.janitor.round) < 0.03, { looks });
-g.check("he faces the robot for most of his round and turns for a warning before he looks (a kid can see it coming)", PEN.janitor.look.u0 - PEN.janitor.turn > 3 && PEN.janitor.turn >= 0.4 && PEN.janitor.look.u1 - PEN.janitor.look.u0 >= 1.2, PEN.janitor);
+g.check("he faces the robot for most of his round and turns for a warning before he looks (a kid can see it coming), and looks down the hall for about half of each round in one block", PEN.janitor.look.u0 - PEN.janitor.turn >= 1.8 && PEN.janitor.turn >= 0.4 && PEN.janitor.look.u1 - PEN.janitor.look.u0 >= PEN.janitor.round * 0.45 && PEN.janitor.look.u1 - PEN.janitor.look.u0 <= PEN.janitor.round * 0.55, PEN.janitor);
 g.check("the janitor is Lou, the game's alien janitor, and taller than Squatch in this hallway", PEN.janitor.who === "lou" && alienWorkerHeadTop("lou", adult) > ks * 45 * 1.1, { lou: alienWorkerHeadTop("lou", adult), squatch: ks * 45 });
 // the cone's numbers: from his red light, the shared watcher cone
 {
@@ -449,7 +449,7 @@ const catchTest = (pose, loops) =>
   }, { pose, loops, x: jSpot.x, y: jSpot.y });
 const standing = await catchTest("stand", 1);
 g.check("standing in the janitor's glance catches Squatch: the alarm, then A worker saw Squatch in the hallway.", standing.caught === "worker" && standing.jail && /^A worker saw Squatch in the hallway\. Security caught him\.$/.test(standing.cause), standing);
-g.check("he is not caught before the glance: the first 3.7 seconds of his round are safe at that spot", standing.j >= 3.7 && standing.j < 4.6, standing);
+g.check("he is not caught before the glance: the first 2.5 seconds of his round (facing the robot, then turning) are safe at that spot", standing.j >= PEN.janitor.look.u0 && standing.j < PEN.janitor.look.u0 + 0.9, standing);
 await enter("tohall");
 const ballJ = await catchTest("ball", 2);
 g.check("rolled into a ball in his glance (three glances, 18 seconds), Squatch is never caught", ballJ.caught === "" && ballJ.looks > 60 && ballJ.sawWhileLooking === 0, ballJ);
@@ -478,6 +478,23 @@ const both = await run((arg) => {
   return out;
 }, { x: 760, y: 440 });
 g.check("on the way back both can see him: standing at (760,440) the robot's swinging cone covers it, and the janitor's does not", both.every((q) => q.robot) && both.every((q) => !q.janitor), both);
+
+// a timed pass: a walk of the whole way back (door to keypad), started just as he turns back to the robot, is never seen by him
+await enter("tohall");
+const pass = await run((arg) => {
+  const ss = window.__ss, n = ss.op, l = n.ch1Escape, h = l.pen;
+  h.said = true; h.caught = ""; h.j = arg.u1 - 0.4; h.t = 2.4; // he is about to turn back; the robot faces the right wall
+  n.sq.x = 860; n.sq.y = 332; n.sqPose = "stand"; l.pose = "stand"; n.walkTo = null;
+  ss.tapAt(556, 580, false);
+  let seen = 0;
+  for (let i = 0; i < 200 && Math.hypot(n.sq.x - 556, n.sq.y - 580) > 12; i++) {
+    h.t = 2.4;
+    ss.tick(0.05);
+    h.caught && seen++;
+  }
+  return { seen, x: Math.round(n.sq.x), y: Math.round(n.sq.y), j: +h.j.toFixed(2) };
+}, { u1: PEN.janitor.look.u1 });
+g.check("a timed pass works: started as he turns back to the robot, Squatch walks the whole way back to the keypad unseen", pass.seen === 0 && Math.hypot(pass.x - 556, pass.y - 580) <= 12, pass);
 
 // ---------- ↺ and the chapter reset clear everything ----------
 await enter("tohall");
