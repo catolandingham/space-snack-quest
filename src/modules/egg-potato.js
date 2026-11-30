@@ -34,7 +34,13 @@ import { cutawaySteps } from "./cutaway.js";
 export { drawPotato };
 
 /** The potato on the counter end's top (game positions; where the pyramid stood, left of it): its middle, and its box. */
-export const POTATO = Object.freeze({ x: 846, y: 563, w: POTATO_SIZE.w, h: POTATO_SIZE.h, box: Object.freeze({ x0: 834, y0: 555, x1: 858, y1: 571 }) });
+export const POTATO = Object.freeze({
+  x: 846,
+  y: 563,
+  w: POTATO_SIZE.w,
+  h: POTATO_SIZE.h,
+  box: Object.freeze({ x0: 846 - POTATO_SIZE.w / 2, y0: 563 - POTATO_SIZE.h / 2, x1: 846 + POTATO_SIZE.w / 2, y1: 563 + POTATO_SIZE.h / 2 }),
+});
 /** Where Squatch stands to think at it: the floor at the counter end's left end. */
 export const POTATO_STAND = Object.freeze({ x: 790, y: 574 });
 /** The bar a tap starts the exchange on: the counter and its end (party-hall.js HALL_COUNTER, without the aisle wall). */

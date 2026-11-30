@@ -24,7 +24,8 @@ import { snapshot, changed, playOut } from "./data/egg-test.mjs";
 import { EGG_LINES } from "../src/modules/egg-lines.js";
 import { SNACK_COUNT } from "../src/modules/party-snacks-stack.js";
 import { POTATO, POTATO_STAND, FETCH } from "../src/modules/egg-potato.js";
-import { POTATO_LINE, POTATO_MARK_COUNT } from "../src/modules/egg-potato-art.js";
+import { POTATO_SRC, POTATO_SHA256 } from "../src/modules/egg-potato-art.js";
+import { createHash } from "node:crypto";
 import { CAST } from "../src/modules/party-hall.js";
 
 const EGG_LINES_TEXT = EGG_LINES.potato[0].text;
@@ -78,10 +79,13 @@ const code = src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
 g.check("4. the module draws no outline, glow or chip", !/drawGoalOutline|highlightBox|shadowBlur|OUTLINE|markGoal|chipNow|ch1Chip/.test(code));
 g.check("it draws no Squatch, Mops or bartender of its own (the hard rule; she is the party's own drawing)", !/drawSquatch|drawMops|drawPerson|drawBartender|squatch-art|mops-face|mops-beard|mopsTurned|drawL2Ball/.test(code));
 g.check("the lines are the approved ones", EGG_LINES.potato[0].text === "Hello, me?" && EGG_LINES.potatoBar[0].text === "Got any snacks?" && EGG_LINES.potatoBar[1].text === "Somehow it's all gone. This is all we've got left.");
-g.check(
-  "the potato is a fuller golden oval: half-thickness outline, 6 or 7 dashes, one eye dimple, no sprouts, no black dish",
-  art.includes("#F2C24E") && art.includes("#E0A93A") && art.includes("#A8742A") && art.includes("#3B2412") && POTATO_LINE === 0.85 && POTATO_MARK_COUNT >= 6 && POTATO_MARK_COUNT <= 7 && /\.stroke\(/.test(drawPotatoSrc) && !/sprout/i.test(drawPotatoSrc) && !/#1e2430/.test(drawPotatoSrc) && !/#b56b32/.test(art),
-);
+{
+  const png = readFileSync(join(root, POTATO_SRC));
+  g.check(
+    "the potato is Brian's picture, not a drawn shape: same file on the bar and in the zoom, sha256 matches",
+    createHash("sha256").update(png).digest("hex") === POTATO_SHA256 && drawPotatoSrc.includes("drawImage") && !/potatoPath|POTATO_OVAL|sprout|createLinearGradient/.test(drawPotatoSrc),
+  );
+}
 const park = (pg) =>
   pg.evaluate(() => {
     const n = window.__ss.op;

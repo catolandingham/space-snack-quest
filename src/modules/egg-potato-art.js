@@ -10,125 +10,30 @@ import { drawSquatchArt } from "./squatch-art.js";
 import { drawThoughtCloud } from "./thought-bubble.js";
 import { EGG_LINES } from "./egg-lines.js";
 
-/** The counter potato's size (egg-potato.js POTATO uses these). */
-export const POTATO_SIZE = Object.freeze({ w: 24, h: 15 });
-/** Brian's reference colors: golden top, middle, shaded underside, and the dark brown line. */
-export const POTATO_COLORS = Object.freeze({ top: "#F2C24E", mid: "#E0A93A", shade: "#A8742A", line: "#3B2412", highlight: "#FFF4D4" });
-/** Left end lower, about 25 degrees. */
-const POTATO_TILT = (-25 * Math.PI) / 180;
-/** Half the previous rim (1.7), so it no longer reads as a peanut shell. */
-export const POTATO_LINE = 0.85;
-// A fuller oval, a little wider at the right, edge only gently uneven. The same points every time.
-const POTATO_OVAL = Object.freeze([
-  [-10.4, 0.2],
-  [-8.6, -4.8],
-  [-3.4, -6.8],
-  [2.4, -7],
-  [8, -6.2],
-  [12.4, -1.2],
-  [11.6, 4.4],
-  [6.2, 6.8],
-  [0, 7],
-  [-6.2, 5.4],
-]);
-// Six or seven short, mostly straight dashes. Two sit as a tiny pair.
-const POTATO_MARKS = Object.freeze([
-  [-2.2, -2.2, -0.4, -2.5],
-  [-1.6, -0.8, 0.2, -1.1],
-  [3.4, -1.6, 5.2, -2.2],
-  [4.2, 0.2, 6, -0.2],
-  [-4.6, 1.8, -2.8, 2.2],
-  [1.4, 2.6, 3.2, 2.2],
-  [7.2, 1.4, 8.8, 0.6],
-]);
-export const POTATO_MARK_COUNT = POTATO_MARKS.length;
-const POTATO_SPECKS = Object.freeze([
-  [2.2, 0.4],
-  [5.6, 2.4],
-  [-3.4, -0.6],
-]);
+/** The counter potato's width (egg-potato.js POTATO uses this). Height follows the picture. */
+export const POTATO_SIZE = Object.freeze({ w: 24, h: 24 * (427 / 512) });
+/** Brian's picture, flattened, used for the bar and the zoom. Do not recolor it. */
+export const POTATO_SRC = "docs/approved-art/potato/brian-reference.png";
+export const POTATO_SHA256 = "664a30b194885fa95d32bad9f8a05933bfd8a8617e5de3344a8225b79e9cc3fe";
+const POTATO_IMAGE = Object.freeze({ w: 512, h: 427 });
+const potatoImg = typeof Image !== "undefined" ? Object.assign(new Image(), { src: POTATO_SRC }) : null;
 const THOUGHT_TEXT = Object.freeze({ size: 28, weight: 800, color: "#1e2430", pad: 10 });
 
-const tilt = (x, y) => ({ x: x * Math.cos(POTATO_TILT) - y * Math.sin(POTATO_TILT), y: x * Math.sin(POTATO_TILT) + y * Math.cos(POTATO_TILT) });
-
-function potatoPath(ctx) {
-  const r = POTATO_OVAL.map(([x, y]) => tilt(x, y)),
-    n = r.length,
-    mid = (i) => ({ x: (r[i].x + r[(i + 1) % n].x) / 2, y: (r[i].y + r[(i + 1) % n].y) / 2 }),
-    m0 = mid(n - 1);
-  ctx.beginPath();
-  ctx.moveTo(m0.x, m0.y);
-  for (let i = 0; i < n; i++) ctx.quadraticCurveTo(r[i].x, r[i].y, mid(i).x, mid(i).y);
-  ctx.closePath();
+/** True once Brian's picture can be drawn. */
+export function potatoImageReady() {
+  return !!(potatoImg && potatoImg.complete && potatoImg.naturalWidth);
 }
 
 /**
- * The potato, at `scale` (1 is the one on the counter; the zoom uses the same drawing, larger).
- * Fuller golden oval, thinner dark brown outline, pale highlight, a darker lower-right band,
- * a few short dashes, and one eye dimple. No sprouts, no face, no dish.
+ * Brian's potato picture, centered at (x, y). `scale` 1 is the bar icon (POTATO_SIZE.w wide); the zoom uses the
+ * same picture, larger. The picture's own aspect ratio is kept. Nothing is drawn on top of it.
  */
 export function drawPotato(ctx, x, y, scale = 1) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(scale, scale);
-  const shade = ctx.createLinearGradient(-10, -8, 11, 7);
-  shade.addColorStop(0, POTATO_COLORS.top);
-  shade.addColorStop(0.55, POTATO_COLORS.mid);
-  shade.addColorStop(1, POTATO_COLORS.shade);
-  potatoPath(ctx);
-  ctx.fillStyle = shade;
-  ctx.fill();
-  ctx.save();
-  ctx.clip();
-  const hi = tilt(-4.2, -3.4);
-  ctx.beginPath();
-  ctx.ellipse(hi.x, hi.y, 4.6, 2.6, POTATO_TILT, 0, Math.PI * 2);
-  ctx.fillStyle = POTATO_COLORS.highlight;
-  ctx.globalAlpha = 0.72;
-  ctx.fill();
-  const band = tilt(6.2, 3.2);
-  ctx.globalAlpha = 0.55;
-  ctx.beginPath();
-  ctx.ellipse(band.x, band.y, 7.2, 2.4, POTATO_TILT + 0.4, 0, Math.PI * 2);
-  ctx.fillStyle = POTATO_COLORS.shade;
-  ctx.fill();
-  ctx.restore();
-  ctx.strokeStyle = POTATO_COLORS.line;
-  ctx.lineWidth = POTATO_LINE;
-  ctx.lineJoin = "round";
-  ctx.lineCap = "round";
-  potatoPath(ctx);
-  ctx.stroke();
-  ctx.lineWidth = 0.36;
-  for (const [x0, y0, x1, y1] of POTATO_MARKS) {
-    const a = tilt(x0, y0),
-      b = tilt(x1, y1);
-    ctx.beginPath();
-    ctx.moveTo(a.x, a.y);
-    ctx.lineTo(b.x, b.y);
-    ctx.stroke();
-  }
-  // One eye dimple near the left end: a small darker oval and a short curve. Not a face.
-  const eye = tilt(-6.4, 0.6);
-  ctx.beginPath();
-  ctx.ellipse(eye.x, eye.y, 1.15, 0.7, POTATO_TILT, 0, Math.PI * 2);
-  ctx.fillStyle = "#C48A32";
-  ctx.fill();
-  const e0 = tilt(-7.1, 0.15),
-    e1 = tilt(-6.2, -0.15),
-    e2 = tilt(-5.5, 0.55);
-  ctx.beginPath();
-  ctx.moveTo(e0.x, e0.y);
-  ctx.quadraticCurveTo(e1.x, e1.y, e2.x, e2.y);
-  ctx.stroke();
-  ctx.fillStyle = POTATO_COLORS.line;
-  for (const [sx, sy] of POTATO_SPECKS) {
-    const p = tilt(sx, sy);
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, 0.18, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.restore();
+  if (!potatoImageReady()) return false;
+  const w = POTATO_SIZE.w * scale,
+    h = w * (POTATO_IMAGE.h / POTATO_IMAGE.w);
+  ctx.drawImage(potatoImg, x - w / 2, y - h / 2, w, h);
+  return true;
 }
 
 let zoomThought = null;
