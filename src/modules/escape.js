@@ -64,7 +64,7 @@ import { drawMopBucketBack, drawMopBucketFront } from "./mop-bucket.js";
 import { doorAt, doorTo, markDoor, freshTrail, followStep } from "./escape-doors.js";
 import { drawWeek, drawStampTouch, drawPlan, drawGulpSweat } from "./escape-home-art.js";
 import { keypadNear, drawOpeningSlide } from "./office-opening.js";
-import { drawClosedSign, drawOfficeThings, drawSpinStars, drawDustPuff } from "./escape-office-art.js";
+import { drawClosedSign, drawOfficeThings, drawSpinStars } from "./escape-office-art.js";
 import { drawTunnel, drawDark, drawDeskThings, drawNotePad, drawEyesInset, drawNoteCloseup, drawFoldCloseup } from "./escape-vent-art.js";
 import { LUNCH_SOLIDS, LUNCH_BOUNDS } from "./lunch-sneak-place.js";
 import { createGuestArt } from "./guests.js";
@@ -92,6 +92,7 @@ import { nightPicture, nightPictureFor, noteNightPicture, isNightNow } from "./n
 import { partyLine } from "./party-lines.js";
 import { adultPxFor } from "./room-sizes.js";
 import { PIZZA, newPizza, pizzaTick, pizzaCone, pizzaAt, pizzaPeek, drawPizzaBot, drawPizzaBoxes } from "./pizza-bot.js";
+import { KNEE_BALL, newOfficeWatch, officeAt, officeCone, officeConeOnBody, officeEye, officeWatchTick, drawOfficeCone, drawOfficeGuard, drawOfficeMark } from "./office-robot.js";
 import { sqPawAt } from "./lunch-sneak-art.js";
 import { MORNING_THINGS } from "./home-morning-art.js";
 import { drawNamedGlow } from "./named-glow.js";
@@ -248,6 +249,8 @@ export function createEscape(bridge) {
     folded: false,
     found: {},
     ducked: false,
+    sweepAt: -1,
+    office: null,
     ghjkAt: -1,
     labelAt: -1,
     label: false,
@@ -1078,41 +1081,40 @@ export function createEscape(bridge) {
     L().robotIn = e.time();
     go("duckcall");
     sfx("bleep");
-    e.queue([...sayParts("mops", "mops-duck"), e.run(() => (go("duck"), control("chip-hide-desk")))]);
-  }
-  // Where the office robot is, `u` (0 to 1) through its visit: in, to the cabinet, a dust, back out; null once gone.
-  function officeRobotAt(u) {
-    const W = OFFICE.robotWay,
-      legs = [W[0], W[1], W[2], W[2], W[1], W[0]],
-      k = u * (legs.length - 1),
-      i = Math.min(legs.length - 2, Math.floor(k)),
-      f = k - i;
-    if (u >= 1) return null;
-    return { x: legs[i].x + (legs[i + 1].x - legs[i].x) * f, y: legs[i].y + (legs[i + 1].y - legs[i].y) * f, dusting: i === 2, left: legs[i + 1].x < legs[i].x };
-  }
-  function drawOfficeRobot(ctx, p, t, cone) {
-    const e = E(),
-      k = adultPxFor("office") / 47;
-    if (cone) drawWatchCone(ctx, coneFrom("office-robot", p.x, p.y, p.dusting ? Math.PI : p.left ? Math.PI * 0.8 : Math.PI * 0.4, { half: SIGHT.half, len: SIGHT.len * 0.6 }), false);
-    e.drawRobot(ctx, p.x, p.y, false, k);
-    p.dusting && drawDustPuff(ctx, p.x - 40, p.y - 50, t);
-    return { x: Math.round(p.x), y: Math.round(p.y), cone };
+    // The visit starts when the line is done, not when he hides: the robot comes in on his own.
+    e.queue([...sayParts("mops", "mops-duck"), e.run(() => (go("duck", { sweepAt: e.time(), office: newOfficeWatch() }), control("chip-hide-desk")))]);
   }
   // (round 9, fix 55, Brian 2026-11-28: "when the robot comes into the office and Sasquatch has to duck down, his eyes
   // disappear. And that's just kind of weird. Let's just have him turn into the ball."): rolled up, never eyes alone.
-  // On the office v3 picture HIDE · desk rolls him into the open knee-hole. The robot comes in, dusts, goes; he
-  // stands up again.
+  // On the office v3 picture HIDE · desk rolls him into the open knee-hole. The robot is already on his way in.
+  // When the visit is over, and security is not still in the room, he stands up again.
   function hideDesk() {
     const e = E();
     busy();
     e.place("sq", OFFICE.kneeAt.x, OFFICE.kneeAt.y);
     e.still && e.still("sq");
+    e.stopWalk && e.stopWalk();
     e.set("sqPose", "ball");
-    go("hidden", { sweepAt: e.time(), inKnee: true });
+    const l = L();
+    !(l.sweepAt >= 0) && (l.sweepAt = e.time());
+    l.office = l.office || newOfficeWatch();
+    go("hidden", { inKnee: true });
     sfx("hide");
     e.queue([
-      e.until(() => e.time() - L().sweepAt >= OFFICE.sweep),
-      e.run(() => (e.set("sqPose", "stand"), e.place("sq", OFFICE.hide.at.x, OFFICE.hide.at.y), go("computer"), control("chip-computer"))),
+      e.until(() => {
+        const s = L();
+        if (s.office && s.office.caught) return true;
+        if (s.office && s.office.phase && s.office.phase !== "done") return false;
+        return e.time() - s.sweepAt >= OFFICE.sweep;
+      }),
+      e.run(() => {
+        const s = L();
+        if (s.office && s.office.caught) return;
+        e.set("sqPose", "stand");
+        e.place("sq", OFFICE.hide.at.x, OFFICE.hide.at.y);
+        go("computer");
+        control("chip-computer");
+      }),
     ]);
   }
   // (fix 55) the nameplate and the HANG IN THERE poster: optional close-ups, wordless, NEXT to close
@@ -1391,6 +1393,17 @@ export function createEscape(bridge) {
         const mark = watchTick(w, c, e.pos("sq"), sqScale("passage"), sqHidden(), dt);
         if (mark === "!") ((l.pizzaCaught = PIZZA.id), e.catchSquatch(escapeWords("lockup-cause")));
       } else w.seenT = 0;
+    }
+    // the office robot, after "Robot! Duck!": he is already coming in. Standing in his cone for half a second
+    // sends security; a ball in the knee-hole is hidden, so the cone does not see him.
+    if ((l.step === "duck" || l.step === "hidden") && e.room() === "office" && l.sweepAt >= 0 && !(l.office && l.office.caught)) {
+      l.office = l.office || newOfficeWatch();
+      const at = officeAt(OFFICE.robotWay, (e.time() - l.sweepAt) / OFFICE.sweep),
+        cone = at && at.y > OFFICE.inside ? officeCone(at, adultPxFor("office") / 47) : null,
+        res = officeWatchTick(l.office, dt, { cone, sq: e.pos("sq"), k: sqScale("office"), hidden: sqHidden(), solids: OFFICE.solids, door: OFFICE.door });
+      if (res === "!") bridge.alarmSound();
+      if (res === "caught") ((l.office.caught = true), e.catchSquatch(escapeWords("lockup-cause")));
+      else if (res === "lost") e.lostYou(partyLine("note-lost"));
     }
     // the guard walks while the player has control (as the older program's security did: it waits for a line)
     if (l.guard && e.room() === "hangar" && free) guardFrame(l, dt);
@@ -1844,11 +1857,28 @@ export function createEscape(bridge) {
         who.push({ who: "mops", x: m.x, y: m.y, half: 27 * km });
         drew.mops = { x: Math.round(m.x), y: Math.round(m.y) };
       }
-      // the robot at the door from Mops's warning on (no cone yet); once he is hidden it comes in, dusts the filing
-      // cabinet and goes (its cone on while it is in the room)
-      const bot = l.step === "duckcall" || l.step === "duck" ? { p: OFFICE.robotWay[0], cone: false } : l.step === "hidden" ? officeRobotAt(Math.min(1, (t - l.sweepAt) / OFFICE.sweep)) : null;
-      const bp = bot && (bot.p || bot);
-      bp && list.push({ y: bp.y, d: () => (drew.officeRobot = drawOfficeRobot(ctx, bp, t, bot.p ? false : bp.y > OFFICE.inside)) });
+      // at the door during the warning (no cone yet); once the line is done he comes in on his own, cone from the red light
+      const visiting = (l.step === "duck" || l.step === "hidden") && l.sweepAt >= 0,
+        bot = l.step === "duckcall" || ((l.step === "duck" || l.step === "hidden") && !visiting) ? { x: OFFICE.robotWay[0].x, y: OFFICE.robotWay[0].y } : visiting ? officeAt(OFFICE.robotWay, (t - l.sweepAt) / OFFICE.sweep) : null;
+      if (bot) {
+        const kRob = adultPxFor("office") / 47,
+          cone = visiting && bot.y > OFFICE.inside ? officeCone(bot, kRob) : null,
+          inside = !!(cone && !sqHidden() && officeConeOnBody(cone, s, ks));
+        list.push({
+          y: bot.y,
+          d: () => {
+            if (cone) {
+              drawOfficeCone(ctx, cone, inside);
+              e.noteCone({ id: cone.id, ox: cone.ox, oy: cone.oy, a: cone.a, half: cone.half, len: cone.len });
+            }
+            e.drawRobot(ctx, bot.x, bot.y, false, kRob);
+            l.office && drawOfficeMark(ctx, bot.x, bot.y - adultPxFor("office") * 1.05, l.office.mark, l.office.seenT, t);
+            const eye = officeEye(bot, kRob);
+            drew.officeRobot = { x: Math.round(bot.x), y: Math.round(bot.y), cone: !!cone, inside, eye: { x: Math.round(eye.x), y: Math.round(eye.y) }, a: cone ? +cone.a.toFixed(3) : null, len: cone ? cone.len : 0, half: cone ? cone.half : 0 };
+          },
+        });
+      }
+      l.office && l.office.guard && list.push({ y: l.office.guard.y, d: () => ((drew.officeGuard = { x: Math.round(l.office.guard.x), y: Math.round(l.office.guard.y), phase: l.office.phase }), drawOfficeGuard(ctx, l.office.guard, t)) });
       const pic = pics.office && nightPicture("office", officePicture(pics.office), isNightNow(e.get));
       drew.deskOver = [];
       list.push(...cutoutDepthItems(OFFICE_BASELINES, who, pic, drew.deskOver));
@@ -1856,7 +1886,11 @@ export function createEscape(bridge) {
       list.sort((a, b) => a.y - b.y).forEach((q) => q.d(ctx));
       l.step === "spin" && drawSpinStars(ctx, headBox("sq"), t - l.spinAt, t);
       // (fix 55: rolled up, his ball, never his eyes alone)
-      e.get("sqPose") === "ball" && e.ball && ((drew.ball = { x: Math.round(s.x), y: Math.round(s.y), knee: !!l.inKnee }), e.ball.drawOn(ctx, s.x, s.y - 16 * (ks / 1.65), ks / 1.65));
+      if (e.get("sqPose") === "ball" && e.ball) {
+        const ballK = (ks / 1.65) * (l.inKnee ? KNEE_BALL : 1);
+        drew.ball = { x: Math.round(s.x), y: Math.round(s.y), knee: !!l.inKnee, k: +ballK.toFixed(3) };
+        e.ball.drawOn(ctx, s.x, s.y - 16 * ballK, ballK);
+      }
       l.gulpAt >= 0 && t - l.gulpAt < ES_PACE.gulp && (drew.sweat = drawGulpSweat(ctx, headBox("sq"), t - l.gulpAt));
       if (e.get("ctrl") && !e.current() && !l.cu) {
         const sp = spots().filter((q) => q.thing && !q.extra)[0];
@@ -2123,7 +2157,7 @@ export function createEscape(bridge) {
       // the label taken: out to the snack bar
       if (step === "tobar") return (Object.assign(L(), { ducked: true, label: true }), e.place("sq", OFFICE.sq.x, OFFICE.sq.y), toBar());
       // the robot's light coming by: hide under the desk
-      if (step === "duck") return (Object.assign(L(), { ducked: true }), e.place("sq", OFFICE.sq.x, OFFICE.sq.y), go("duck"), control("chip-hide-desk"));
+      if (step === "duck") return (Object.assign(L(), { ducked: true, sweepAt: e.time(), office: newOfficeWatch() }), e.place("sq", OFFICE.sq.x, OFFICE.sq.y), go("duck"), control("chip-hide-desk"));
       // the crate booked, the label printed
       if (step === "label") return (Object.assign(L(), { ducked: true, sitePage: 3, siteSize: "size-big", bookAt: e.time() - 5, labelAt: e.time() - 5 }), e.place("sq", OFFICE.sq.x, OFFICE.sq.y), go("label", { cu: "site" }), control("chip-label"));
       return control("chip-computer");

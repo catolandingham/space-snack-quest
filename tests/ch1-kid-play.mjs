@@ -617,6 +617,19 @@ while (now() < MAX_S) {
   // steps out, and before 2026-11-28 the robot hid in the plant, stepped out, and hid again for 400 s.)
   const runHome = !!(s.party && s.room === "hall" && /run home and hide/.test(s.chip));
   const coverOnly = (v) => (luDoor || runHome) && (v.startsWith("HIDE") || v === "ROLL · ball");
+  // The office robot comes in on his own after "Robot! Duck!" (es-duck). A kid hides under the desk before the cone
+  // reaches the floor he is standing on. The button says HIDE once he is close enough; until then he walks there.
+  if (s.step === "es-duck" && s.pose === "stand" && s.ctrl) {
+    if (s.btn && s.btn.startsWith("HIDE") && s.btnR) {
+      say(s, "PRESS HIDE · desk");
+      await tap(s.btnR[0] + s.btnR[2] / 2, s.btnR[1] + s.btnR[3] / 2);
+    } else {
+      say(s, "WALK under the desk");
+      await tapGame(s, 700, 578);
+    }
+    await sleep(350);
+    continue;
+  }
   // The escape's close-ups: the office keypad (type the number on the pink slip beside it, one key at a time), the
   // snack site (its big button), the snack counter (each snack in turn).
   // (when the step has moved on with its close-up still open, the booked crate's TAKE · label, the button is pressed
