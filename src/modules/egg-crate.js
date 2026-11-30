@@ -10,7 +10,7 @@
  */
 import { EGG_LINES } from "./egg-lines.js";
 import { markEggFound } from "./egg-found.js";
-import { eggHomeReady, eggOn, eggYields, startEgg, settleEgg } from "./egg-run.js";
+import { eggHomeReady, eggOn, eggYields, startEgg, settleEgg, eggDoubleTap } from "./egg-run.js";
 import { CRATE_POOP, EGG_CRATE_PENDING, EGG_CRATE_ID, EGG_CRATE_LOOK, drawCrateScratch } from "./egg-crate-art.js";
 
 export { CRATE_POOP, EGG_CRATE_PENDING, drawCrateScratch };
@@ -40,6 +40,8 @@ export function createEggCrate(bridge) {
     /** The tap at (x, y): plays the egg and returns true when it is on the scratched word and the egg may play. */
     tapAt(e, x, y) {
       if (!homeScene(e) || !eggOn(CRATE_POOP, x, y) || eggYields(e, x, y) || !eggHomeReady(e) || (run && !run.ended)) return false;
+      // a hidden secret: a double tap shows it; one tap does nothing (the double-tap rule, egg-run.js)
+      if (eggDoubleTap(e, "crate") !== "double") return true;
       const m = e.pos("mops");
       run = startEgg(e, { mf: m.f }, (r) => e.face("mops", r.saved.mf));
       e.set("ctrl", false);

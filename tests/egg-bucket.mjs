@@ -2,8 +2,8 @@
  * Easter egg 3, Mops's mop bucket (src/modules/egg-bucket.js, pictures egg-bucket-art.js). Brian approved the lines word
  * for word on 2026-11-28 and the flashback outline (t189u to t195u).
  *   1. A single tap on the bucket (home room) only wobbles it: no egg, no story step, control stays, nothing in the game
- *      state changes; taps more than 2 s apart never add up.
- *   2. Three taps within 2 s open the flashback: the cutaway "eggbath", its pictures in order (bath, poop, lift, empty), in
+ *      state changes; taps more than 0.4 s apart never make a double tap.
+ *   2. A double tap (egg-run.js EGG_DOUBLE_TAP, Brian 2026-11-29) opens the flashback: the cutaway "eggbath", its pictures in order (bath, poop, lift, empty), in
  *      the bedtime story's memory look; the baby in the bucket for the first two, lifted out on the third, gone in the
  *      last; the duck up while he is in it; baby Squatch "I go poop in the bucket", then Mops "Oh no, not again.",
  *      each waiting for NEXT; the two wordless pictures play by themselves. No caption, no card, no other words.
@@ -99,7 +99,7 @@ await tick(page, 2.5);
 await tap(page, BUCKET);
 await tick(page, 0.1);
 const two = await read(page);
-g.check("1. taps more than 2 s apart do not add up: still one, still only a wobble", !two.playing && two.drawn && two.drawn.taps === 1, two);
+g.check("1. taps more than 0.4 s apart do not add up to a double tap: still only a wobble", !two.playing && two.drawn && two.drawn.taps === 1, two);
 await tick(page, 2.5);
 const still = await read(page);
 g.check("1. the wobble dies away: the bucket stands still again", !still.drawn || still.drawn.wobble === 0, still);
@@ -123,9 +123,12 @@ g.check("4. no yellow outline round the bucket, wobbling or not (gold pixels as 
 
 // 2. three taps within 2 s: the flashback
 const before = await snapshot(page);
-for (let i = 0; i < 3; i++) (await tap(page, BUCKET), await tick(page, 0.3));
+await tap(page, BUCKET);
+await tick(page, 0.1);
+await tap(page, BUCKET);
+await tick(page, 0.3);
 const started = await read(page);
-g.check("2. three taps within 2 s open the flashback: control off, the first picture up", started.playing && !started.ctrl && started.cut === "eggbath:0", started);
+g.check("2. a double tap (two taps within 0.4 s) opens the flashback: control off, the first picture up", started.playing && !started.ctrl && started.cut === "eggbath:0", started);
 const seen = [];
 let k = 0;
 for (; k < 400; k++) {

@@ -1,8 +1,8 @@
 /**
  * Easter egg 3, Mops's mop bucket (Brian approved the idea and the lines, 2026-11-28; the flashback, t189u to t195u).
  * In the home room the bucket is scenery. A tap on it gives it a slight wobble (the bucket prop only: no outline, no
- * glow, no chip; Brian t194u "slight wobble"). Three taps within about two seconds (Brian t192: "Tapping the bucket a
- * few times in a row starts the flashback") open a flashback to when Squatch was a baby (t190u), full screen in the
+ * glow, no chip; Brian t194u "slight wobble"). A double tap (Brian 2026-11-29, the double-tap rule in egg-run.js; was three taps)
+ * opens a flashback to when Squatch was a baby (t190u), full screen in the
  * bedtime story's memory look, as its crate memory is shown (t191u): the baby in the bucket like a bath with a rubber
  * duck popping up; he wiggles; baby Squatch: "I go poop in the bucket"; then the janitor lifts him out and says "Oh no, not again."
  * (each waits for NEXT); then the bucket stands empty. Then back to the present. The pictures: egg-bucket-art.js.
@@ -16,7 +16,7 @@
  * end control comes back with everyone where they were. The wobble and the tap count live here, not in the game state
  * (they are only how the bucket looks for a moment, and how many taps were just made).
  */
-import { eggFree, eggOn, eggYields, startEgg, settleEgg } from "./egg-run.js";
+import { eggFree, eggOn, eggYields, startEgg, settleEgg, eggDoubleTap, EGG_DOUBLE_TAP } from "./egg-run.js";
 import { markEggFound } from "./egg-found.js";
 import { HOME_BUCKET, setHomeBucketWiggle } from "./mop-bucket.js";
 import { cutawaySteps } from "./cutaway.js";
@@ -27,8 +27,6 @@ import { cutawaySteps } from "./cutaway.js";
  * bucket (walking up to Mops in the morning, say) is a walk, not the egg (tests/morning-order.mjs taps 600, 570).
  */
 export const BUCKET_TAP = Object.freeze({ x0: 522, y0: 484, x1: 596, y1: 568 });
-/** Taps in a row that open the flashback, and the seconds they must fall within. */
-export const BUCKET_TAPS = Object.freeze({ count: 3, within: 2 });
 /** The wobble a single tap gives: seconds, and how far it shifts (game px) and tips (radians) at most, dying away. */
 export const BUCKET_WOBBLE = Object.freeze({ seconds: 0.45, dx: 1.6, rot: 0.03, speed: 30 });
 /** Pending Brian's yes (the duck). */
@@ -68,11 +66,12 @@ export function createEggBucket(bridge) {
     id: "bucket",
     tapAt(e, x, y) {
       if (!homeScene(e) || !eggOn(BUCKET_TAP, x, y, 0) || eggYields(e, x, y) || !eggFree(e) || e.get("sqPose") !== "stand" || (run && !run.ended)) return false;
+      // one tap: the small wobble as a hint. A double tap (the rule, egg-run.js): the flashback.
       const now = e.time();
-      taps = taps.filter((t) => now - t <= BUCKET_TAPS.within);
+      taps = taps.filter((t) => now - t <= EGG_DOUBLE_TAP);
       taps.push(now);
       wobbleAt = now;
-      if (taps.length < BUCKET_TAPS.count) return true; // a wobble, nothing else
+      if (eggDoubleTap(e, "bucket") !== "double") return true;
       taps = [];
       wobbleAt = null;
       setHomeBucketWiggle(0, 0);

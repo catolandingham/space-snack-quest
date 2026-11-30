@@ -17,7 +17,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { startGame, root } from "./game-page.mjs";
-import { snapshot, changed, playOut } from "./data/egg-test.mjs";
+import { snapshot, changed, playOut, doubleTap } from "./data/egg-test.mjs";
 import { CRATE_POOP, scratchClearsStrap } from "../src/modules/egg-crate-art.js";
 
 const g = await startGame({ port: 9831, name: "egg-crate" });
@@ -98,9 +98,19 @@ await page.evaluate(() => {
 });
 const before2 = await snapshot(page);
 // 1. the tap on the word
+// the double-tap rule (Brian 2026-11-29): one tap on the scratch does nothing at all; a slow second tap is still a single
 await page.evaluate((w) => window.__ss.tapAt(w.x, w.y), WORD);
+await page.evaluate(() => window.__ss.tick(0.1));
+const single = await read(page);
+g.check("1. one tap on the word does nothing: no egg, nothing up, control on", !single.playing && single.ctrl && !single.cur, single);
+await page.evaluate(() => window.__ss.tick(1));
+await page.evaluate((w) => window.__ss.tapAt(w.x, w.y), WORD);
+await page.evaluate(() => window.__ss.tick(1));
+g.check("1. two taps more than 0.4 s apart are not a double tap", !(await read(page)).playing);
+await page.evaluate(() => window.__ss.tick(1));
+await doubleTap(page, WORD.x, WORD.y);
 const started = await read(page);
-g.check("1. the tap on the word starts the egg: control is off and it is playing", started.playing && !started.ctrl, started);
+g.check("1. a double tap on the word starts the egg (a single tap does nothing): control is off and it is playing", started.playing && !started.ctrl, started);
 let mid = null;
 const zoom = [];
 const play = await playOut(page, {

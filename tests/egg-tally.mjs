@@ -2,7 +2,7 @@
  * Chapter 1 Easter egg tally and hints at the end of the chapter (src/modules/egg-found.js).
  * Brian 2026-11-29, pick A: a way to see if any Easter eggs were not found, and to ask for a hint.
  *   - No egg found shows "Easter eggs found: 0 of 4" and the first hint (the beard).
- *   - Each egg marks found: the crate scratch, the potato thought, the bucket\"s three-tap flashback
+ *   - Each egg marks found: the crate scratch, the potato thought, the bucket double-tap flashback
  *     (not one wobble). The beard call is left out of morning.js (Snack Quest Chat's); markEggFound("beard")
  *     still records it, and the tally counts four.
  *   - The chapter reset clears; ↺ keeps; Continue keeps.
@@ -183,7 +183,7 @@ g.check("the chapter reset clears the rows", u.heads.map((h) => h.text).join("|"
 const starOn = await page.evaluate(() => { window.__ss.op.starOn = false; window.SSQ.engine().resetChapter && 0; return window.__ss.op.starOn; });
 
 
-// A wobble on the bucket does not count; the three-tap flashback does. The crate tap counts.
+// A wobble on the bucket does not count; the double-tap flashback does. The crate tap counts.
 await jumpHome(page, 40);
 await page.evaluate(() => {
   const n = window.__ss.op;
@@ -211,12 +211,9 @@ await page.evaluate(() => {
   n.q = [];
   n.cur = null;
 });
-for (let i = 0; i < 3; i++) {
-  await page.evaluate(() => window.__ss.tapAt(559, 545));
-  await page.evaluate(() => { for (let k = 0; k < 2; k++) window.__ss.tick(0.05); });
-}
+await page.evaluate(() => { window.__ss.tapAt(559, 545); window.__ss.tick(0.1); window.__ss.tapAt(559, 545); });
 const threeTaps = await page.evaluate(() => window.SSQ.eggsFound().ids.slice());
-g.check("the bucket\"s three-tap flashback marks the egg found", threeTaps.includes("bucket"), threeTaps);
+g.check("the bucket double-tap flashback marks the egg found", threeTaps.includes("bucket"), threeTaps);
 
 await page.evaluate(() => {
   const n = window.__ss.op;
@@ -237,7 +234,7 @@ await page.evaluate(() => {
   n.ctrl = true;
   for (let i = 0; i < 6; i++) window.__ss.tick(0.05);
 });
-await page.evaluate(() => window.__ss.tapAt(123, 470));
+await page.evaluate(() => { window.__ss.tapAt(123, 470); window.__ss.tick(0.1); window.__ss.tapAt(123, 470); });
 await page.evaluate(() => { for (let i = 0; i < 4; i++) window.__ss.tick(0.05); });
 const afterCrate = await page.evaluate(() => window.SSQ.eggsFound().ids.slice());
 g.check("the crate scratch marks the egg found", afterCrate.includes("crate"), afterCrate);
