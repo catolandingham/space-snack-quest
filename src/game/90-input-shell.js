@@ -414,7 +414,6 @@
         ch2ChipKey: () => ch2ChipKey(),
         // The one capture rule (task T19, 25-capture.js).
         CAPTURES,
-        LOCKUP_RESTART,
         capture,
         shoo,
         lostYou,

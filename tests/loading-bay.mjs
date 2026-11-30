@@ -327,7 +327,7 @@ const slow = await page.evaluate(() => {
   });
   return { card, alarm };
 });
-g.check("36: too slow to roll, the robot sees fur: the alarm and the one capture rule (the lockup names a robot in the hallway)", slow.alarm && !!slow.card && /LOCKUP/.test(slow.card) && /A robot/.test(slow.card) && /hallway/.test(slow.card), slow);
+g.check("36: too slow to roll, the robot sees fur: the alarm and the one capture rule (the lockup says a robot saw him)", slow.alarm && !!slow.card && /LOCKUP/.test(slow.card) && /A robot saw him/.test(slow.card) && !/hallway|Security caught/.test(slow.card), slow);
 
 // ---------- 29 (round 7, r5 0:20): at the counter, standing up in someone's sight is the one capture rule ----------
 const counter = await page.evaluate(() => {
@@ -429,7 +429,7 @@ const byIsfred = await page.evaluate(() => {
   }
   return { card, alarm, step: (n.ch1Bay || {}).step };
 });
-g.check("30: seen by Isfred, the lockup card names the manager in the delivery room", !!byIsfred.card && /The manager/.test(byIsfred.card) && /in the delivery room/.test(byIsfred.card), byIsfred);
+g.check("30: seen by Isfred, the lockup card says the manager saw him", !!byIsfred.card && /The manager saw him/.test(byIsfred.card) && !/delivery room|Security caught/.test(byIsfred.card), byIsfred);
 
 // ---------- ↺ in the hallway after the hairball: the walk home through the hallway again ----------
 const afterRestart = await page.evaluate(() => {

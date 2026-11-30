@@ -129,7 +129,7 @@ export const ESCAPE_LINES = Object.freeze(
     pend("mops-goat-sized", "mops", "Goat-sized. You keep watch.", 47, "NEW"),
     kept("chip-ball", "chip", "Squatch: roll into a ball by the vent", "in-game", ES_OLD + " (beat 47); story pass 2026-11-26 (KEEP)"),
     kept("button-ball", "button", "ROLL · ball", "in-game", ES_OLD + "; approved 2026-11-26 (lunch sneak)"),
-    kept("lockup-cause", "card", "A robot saw Squatch in the delivery room. Security caught him.", "in-game", "src/game/25-capture.js CAPTURES.delivery (the LOCKUP card in the loading bay)"),
+    kept("lockup-cause", "card", "A robot saw him.", "approved", "Brian 2026-11-29, \"good, but let's reduce down number of words in jail scene\", his pick A: the LOCKUP card says only who saw him (was \"A robot saw Squatch in the delivery room. Security caught him.\")"),
     // ---- 48: Mops's secret desk (the player is Mops) ----
     r7("switch-vent", "switch", "Mops goes into the vent. Squatch keeps watch.", "r5 13:29, CHANGED from \"Mops crawls into the vent...\" (no crawl: the big vent opens straight into his room)", 125),
     fresh("chip-crawl", "chip", "Mops: crawl through the vent", 48, "round 7: only with VENT_CRAWL on (q: 125 option B)"),

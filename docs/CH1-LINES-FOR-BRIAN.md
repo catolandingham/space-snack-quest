@@ -404,7 +404,7 @@ The station's snack is Stars Cakes everywhere (Brian, 2026-11-26, question 86). 
 
 The old "STAFF MAIL — collected before departure." sign is not in the game. The mailbox talks instead. Say if you still want the sign.
 
-| 28.1 | Night, the delivery room, the LOCKUP card | A robot saw Squatch in the delivery room. Security caught him. | A bot saw Squatch by the mailbox. Security caught him. |
+| 28.1 | Night, the delivery room, the LOCKUP card | A robot saw him. | A bot saw Squatch by the mailbox. Security caught him. (approved, Brian 2026-11-29, "good, but let's reduce down number of words in jail scene", his pick A)|
 | 28.2 | Chapter 2 opening, Mops, when the ship puts them off | They put us off here. This is the gas stop. | The ship stopped. Here is the gas stop. |
 
 The old line "Gas stop. Fuel light's blinking." is gone. The ship stopped because the base called. It did not run out of fuel.
@@ -735,7 +735,7 @@ From the read-only line review of round 9. Every line below is approved; the lin
 | The loading bay, beat 33 | A robot | Left one of the copies in the office. What do I do with the other two? | Left one of the copies in the office. / What do I do with the other two? |
 | Bedtime story | Mops | You came to me in a Stars Cakes crate. You've loved Stars Cakes ever since. | You came to me in a Stars Cakes crate. / You've loved Stars Cakes ever since. |
 | Day 2 morning, the PA | The wall speaker | Good morning, Stormtop! Ganitor Mops to the party hall. The new robot janitors arrive today! | Good morning, Stormtop! / Ganitor Mops to the party hall. / The new robot janitors arrive today! |
-| Every LOCKUP card | Card | (who) saw Squatch (where). Security caught him. | The same words on two lines: who and where, then "Security caught him." |
+| Every LOCKUP card | Card | (who) saw him. | approved, Brian 2026-11-29, "good, but let's reduce down number of words in jail scene", his pick A: the card shows "LOCKUP" and this one line, then the picture and its saying; the where, "Security caught him.", "Holding pen" and "Holding pen. This part starts over." are removed (before: (who) saw Squatch (where). Security caught him. on two lines) |
 | The party, P1 banner | Banner | ROBOTICS DELEGATION! | ROBOT VISITORS! |
 | The party, P6 | Squatch | I gotta juke this fool. | I gotta dodge this guy! |
 | The party, P7 | The guard | You coming to poker night? | You coming to card night? |

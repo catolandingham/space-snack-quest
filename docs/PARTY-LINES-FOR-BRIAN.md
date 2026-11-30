@@ -3,7 +3,7 @@
 
 | Lines | Heading |
 | --- | --- |
-| 8–162 | # Party night: every line, for Brian's yes |
+| 8–164 | # Party night: every line, for Brian's yes |
 <!-- /section-index -->
 # Party night: every line, for Brian's yes
 
@@ -30,7 +30,7 @@ Half one is P1 to P5 (peek to dress-up), built first. Half two is P6 to P8. The 
 | 9 | P2 on. Action button at either plant | HIDE · plant | button | one | approved | In the game; HIDE · thing is the rule everywhere |
 | 10 | P2 on. Whoever sees Squatch shouts it, over their head, then runs to the red wall alarm | FUR! | guest | one | approved | Brian 2026-11-24: Yes to all |
 | 11 | P2 on. After the guards give up and walk out | They lost you. | note | one | approved | The one capture rule (CLAUDE.md) |
-| 12 | P2 on. The LOCKUP card when a guard reaches him (blanks filled below) | {who} saw Squatch {where}. Security caught him. | lockup | one | approved | Brian 2026-11-24: Yes to all |
+| 12 | P2 on. The LOCKUP card when a guard reaches him (blanks filled below) | {who} saw him. | lockup | one | approved | Brian 2026-11-29, "good, but let's reduce down number of words in jail scene", his pick A; the where and "Security caught him." are dropped (was "{who} saw Squatch {where}. Security caught him.", Brian 2026-11-24: Yes to all) |
 | 13 | LOCKUP card, who: a guest saw him | A tourist | lockup | one | approved | In the game (the hall's lockup card) |
 | 14 | LOCKUP card, who: the bartender saw him | The bartender | lockup | one | approved | Brian 2026-11-24: Yes to all |
 | 15 | LOCKUP card, who: a guard saw him first | A guard | lockup | one | approved | Brian 2026-11-24: Yes to all |
@@ -151,6 +151,8 @@ Half one is P1 to P5 (peek to dress-up), built first. Half two is P6 to P8. The 
 | 130 | After the talk and the TV story, at home: Mops tosses the costume onto the closet top (round 9, fix 43) | No more costumes. Ever. | mops | two | approved | Brian 2026-11-28, Snack Quest Chat, his pick 1 |
 | 131 | P3. Isfred at the mic, the second bubble right after line 22 | to our friends from Bleep-Bloop Robotics! | isfred | one | approved | Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review): the second bubble of "Let's give a big hello" |
 | 132 | P3. Isfred, the second bubble right after line 23; the banner glows | They'll do the heavy work. | isfred | one | approved | Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review): the second bubble of "Soon their helper robots will be here." |
+| 133 | The LOCKUP card, last line (removed) | Holding pen. This part starts over. | lockup | two | approved | Brian 2026-11-29, "good, but let's reduce down number of words in jail scene", his pick A; removed from the LOCKUP card |
+| 134 | The LOCKUP card, subtitle (removed) | Holding pen | lockup | two | approved | Brian 2026-11-29, "good, but let's reduce down number of words in jail scene", his pick A; removed from the LOCKUP card |
 
 Lines that need your yes: 25, 78, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120 (32 lines). Lines 91 to 119 are the story pass 28-52, section E2 (Mops cleans the hall, and truth or fib at home), new on 2026-11-26. Your "Yes to all" (2026-11-24) covered the other 31; line 25, the band's name tag "Croc Boys", was added after it; line 78 changed "under your bed" to "on your bed" (2026-11-26) after your answer that he lays the flyer on top of the bed.
 
