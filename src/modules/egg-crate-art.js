@@ -1,9 +1,11 @@
 /**
  * The crate Easter egg's scratch and its zoom (egg-crate.js). Brian said yes on 2026-11-29.
  *
- * The scratched word POOP sits on the crate bed's front, on clear wood above the FRAGILE label and left of it,
- * off both cross braces (the locked picture's straps, measured in game pixels). The strokes are thick and dark
- * so the word can be spotted on a phone. A tap opens a zoom on that scratch: Mops, drawn by the engine, looks
+ * The scratched word POOP sits small in the lower left corner of the crate bed's front, under the logo and left of
+ * the FRAGILE label, off both cross braces (the locked picture's straps, measured in game pixels). It looks cut
+ * into the wood (Brian 2026-11-30: "think about what it would look like scratched in"; he approved the small
+ * lower-left version): thin pale gouges the colour of fresh wood, a thin shadow on one edge, shaky letters.
+ * It is easy to miss on purpose. A tap opens a zoom on that scratch: Mops, drawn by the engine, looks
  * at it and raises one eyebrow (one stroke in the engine face's own coordinates, above the eye it already
  * draws). Then Squatch's existing line is said over that picture, and the zoom goes away.
  * No glow, no ring, no highlight, no extra words.
@@ -11,12 +13,12 @@
 import { drawSquatchArt } from "./squatch-art.js";
 import { EGG_LINES } from "./egg-lines.js";
 
-/** The word's place on the crate (game pixels). Left of FRAGILE, above its ink, clear of both straps. */
-export const CRATE_POOP = Object.freeze({ x0: 106, y0: 458, x1: 140, y1: 482 });
+/** The word's place on the crate (game pixels): the lower left corner, under the logo, left of FRAGILE, clear of both straps. */
+export const CRATE_POOP = Object.freeze({ x0: 103, y0: 484, x1: 123, y1: 493 });
 /** Seconds the wordless zoom plays before the line (Brian 30a: 2 to 4). */
 export const EGG_CRATE_LOOK = 2.4;
 export const EGG_CRATE_ID = "eggcrate";
-/** Brian approved the scratch (2026-11-29). */
+/** Brian approved the scratch (2026-11-29), and its small scratched-in look and place (2026-11-30). */
 export const EGG_CRATE_PENDING = false;
 
 // The locked crate's two braces, in game pixels (home-room-empty-closed-v6.png, drawn at 960 x 640).
@@ -51,36 +53,48 @@ export function scratchClearsStrap(box = CRATE_POOP) {
 }
 
 /**
- * The scratched word on `ctx`, filling `box` (the room's plank, or the zoom). A dark groove with a brown edge
- * under it. The edge is wood-coloured, not yellow.
+ * The scratched word on `ctx`, filling `box` (the room's plank, or the zoom): a pale gouge (fresh wood), a brown
+ * shadow on its lower edge and a second rough pass beside it; in the zoom, a few short skid marks too. No yellow.
  */
+const SLIPS = Object.freeze([[0.03, 0.95, 0.14, -0.5], [0.27, 0.02, 0.1, 0.3], [0.52, 0.97, 0.12, 0.15], [0.97, 0.45, 0.16, 1.9], [0.74, 0.04, 0.08, -0.2]]);
 export function drawCrateScratch(ctx, box = CRATE_POOP, dim = 1) {
   const w = box.x1 - box.x0,
-    h = box.y1 - box.y0;
+    h = box.y1 - box.y0,
+    lw = Math.max(0.9, Math.min(h * 0.1, 2 + h * 0.022));
+  // fixed wobble (the same every frame): a claw does not draw a clean line
+  let seed = 11;
+  const wob = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280 - 0.5) * Math.min(h * 0.09, 1 + h * 0.025);
+  const strokes = [];
+  "POOP".split("").forEach((ch, i) =>
+    LETTERS[ch].forEach((stroke) => strokes.push(stroke.map(([x, y]) => [(i + 0.1) * (w / 4) + (x / 5) * (w / 4) * 0.82 + wob(), (y / 8) * h * 0.9 + wob()]))),
+  );
   ctx.save();
-  ctx.translate(box.x0, box.y0 + h * 0.04);
-  ctx.rotate(-0.03);
+  ctx.translate(box.x0, box.y0);
+  ctx.rotate(-0.06);
   ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  const width = Math.max(3.2, h * 0.2);
-  for (const [dx, dy, color, a] of [
-    [width * 0.35, width * 0.28, "#5c3a22", 0.9],
-    [0, 0, "#241409", 1],
+  ctx.lineJoin = "miter";
+  // the groove's shadow (its lower edge), the pale fresh wood it cut, and a second rough pass beside it
+  for (const [dx, dy, color, a, k] of [
+    [lw * 0.35, lw * 0.6, "#7a4e26", 0.7, 0.9],
+    [0, 0, "#f7e4c0", 0.95, 1],
+    [lw * 0.55, -lw * 0.2, "#fff1d6", 0.55, 0.55],
   ]) {
     ctx.strokeStyle = color;
     ctx.globalAlpha = a * dim;
-    ctx.lineWidth = width;
-    "POOP".split("").forEach((ch, i) => {
-      for (const stroke of LETTERS[ch]) {
+    ctx.lineWidth = lw * k;
+    for (const st of strokes) {
+      ctx.beginPath();
+      st.forEach(([x, y], n) => (n ? ctx.lineTo : ctx.moveTo).call(ctx, x + dx, y + dy));
+      ctx.stroke();
+    }
+    // a few short slips where the claw skidded (only big enough to see in the zoom)
+    if (h > 40)
+      for (const [x, y, l, t] of SLIPS) {
         ctx.beginPath();
-        stroke.forEach(([x, y], j) => {
-          const px = (i + 0.15) * (w / 4) + (x / 5) * (w / 4) * 0.92 + dx,
-            py = (y / 8) * h * 0.92 + dy;
-          (j ? ctx.lineTo : ctx.moveTo).call(ctx, px, py);
-        });
+        ctx.moveTo(x * w + dx, y * h + dy);
+        ctx.lineTo(x * w + Math.cos(t) * l * h + dx, y * h + Math.sin(t) * l * h + dy);
         ctx.stroke();
       }
-    });
   }
   ctx.restore();
 }
