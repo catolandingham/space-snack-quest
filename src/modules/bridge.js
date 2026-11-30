@@ -74,7 +74,8 @@ import { setRoomEngine, roomWaypoint, walkerSolids, freeSpot, homeDepthItems, ho
 // pickup day, pickup.js, the costume, the ship, the office, the keepsake drawing)
 // ("taught": the zoom-in cards already shown this play-through, the engine's teach() set; the party's stare card,
 // Brian 2026-11-28, shows once like every teach card)
-export const BEAT_WRITES = Object.freeze(["ch1Morning", "ch1PartyNow", "ch1HomeMorning", "ch1Lunch", "ch1Bay", "ch1Evening", "ch1Sneak", "ch1Step", "cur", "q", "ch1Chip", "ctrl", "scene", "act", "sqPose", "moPose", "sqLift", "zzz", "wardrobe", "ch1Crayon", "ch1Brochure", "ch1Paw", "ch1Signed", "ch1Mailed", "ch1PinkSucked", "ch1Lights", "ch1D", "ch1Escape", "ch1Night", "ch1DidBall", "ch1Journey", "ch1Pickup", "costumeOn", "ch1Ship", "ch1Office", "ch1Keepsake", "taught", "walkTo"]);
+export const ROLL_GOALS = Object.freeze(["Squatch: roll up!", "Squatch: roll into a ball by the vent"]);
+export const BEAT_WRITES = Object.freeze(["ch1Rolled", "ch1Morning", "ch1PartyNow", "ch1HomeMorning", "ch1Lunch", "ch1Bay", "ch1Evening", "ch1Sneak", "ch1Step", "cur", "q", "ch1Chip", "ctrl", "scene", "act", "sqPose", "moPose", "sqLift", "zzz", "wardrobe", "ch1Crayon", "ch1Brochure", "ch1Paw", "ch1Signed", "ch1Mailed", "ch1PinkSucked", "ch1Lights", "ch1D", "ch1Escape", "ch1Night", "ch1DidBall", "ch1Journey", "ch1Pickup", "costumeOn", "ch1Ship", "ch1Office", "ch1Keepsake", "taught", "walkTo"]);
 // (cur and q: SKIP leaves out the steps of a stretch, skip.js dropSteps)
 // (walkTo: a tap's walk, started by the reach rule's taps, act-spot.js; fix 33, Brian 2026-11-28)
 
@@ -380,9 +381,17 @@ export function createBridge() {
      *   (j) ROLL · ball takes the big button only while a watcher's cone is near him (drawn last frame, within
      *       CONE_FADE.gone of his feet), in the beat's own order (a hiding place listed first still wins). The rest of
      *       the time, while the step has another thing to do, it is not offered, so the button names the yellow thing,
-     *       or stays plain ACTION until he reaches it (Brian 2026-11-28, "A"). A ball that is the step itself (the only
-     *       spot: "Squatch: roll up!") stays.
+     *       or stays plain ACTION until he reaches it (Brian 2026-11-28, "A").
+     *       A ball that is the step itself stays, wherever he stands in its reach, even when another spot is in the
+     *       list: the goal asks him to roll ("Squatch: roll up!", "Squatch: roll into a ball by the vent"). A ball that
+     *       is the only thing to do stays too (the hairball, the aisle). This is also the one place the game teaches
+     *       rolling: the evening's hallway robot (beat 37, "Squatch: roll up!").
+     *   (k) Until he has rolled up once (n.ch1Rolled, set here the first time he presses ROLL · ball), no OTHER ball is
+     *       offered, cone or no cone (Brian 2026-11-29, "I'm good with C": ROLL · ball never shows until the game has
+     *       taught rolling once; after that it may show anywhere it works). Cleared by the chapter reset and by a jump
+     *       to a beat before the teaching one.
      *   (f) an optional extra (`extra: true`) comes after the step's goal spots: with both in reach, the goal wins.
+     *       On a roll-up step the ball is that goal, so it is tried first.
      */
     orderSpots(list) {
       if (!Array.isArray(list) || !engine) return list;
@@ -393,10 +402,19 @@ export function createBridge() {
         sq = engine.pos("sq"),
         room = engine.room(),
         near = !!(ss && ss.conesDrawn && sq) && ss.conesDrawn().some((c) => (!c.room || c.room === room) && distToCone(sq.x, sq.y, c.ox, c.oy, c.a, c.half, c.len) <= CONE_FADE.gone),
-        goal = list.some((o) => o && o.verb && !o.extra && !isBall(o) && o.when !== false);
-      // (a ball that is the step itself, the only thing to do, "Squatch: roll up!", stays)
-      const kept = list.filter((o) => near || !goal || !isBall(o));
-      return goal ? [...kept.filter((o) => !(o && o.extra) || isBall(o)), ...kept.filter((o) => o && o.extra && !isBall(o))] : kept;
+        goal = list.some((o) => o && o.verb && !o.extra && !isBall(o) && o.when !== false),
+        // (the goal line names the step: rolling up, not "hide" or "get the form")
+        rollStep = ROLL_GOALS.includes(engine.get("ch1Chip") || ""),
+        rolled = !!engine.get("ch1Rolled"),
+        // (a ball that is the step itself stays; any other ball waits until rolling has been taught, then for a cone)
+        kept = list.filter((o) => !isBall(o) || rollStep || !goal || (rolled && near)),
+        withFlag = kept.map((o) => (isBall(o) && !rolled ? { ...o, f: (...a) => (engine.set("ch1Rolled", true), o.f && o.f(...a)) } : o));
+      if (rollStep) {
+        const balls = withFlag.filter(isBall),
+          rest = withFlag.filter((o) => !isBall(o));
+        return [...balls, ...rest.filter((o) => !(o && o.extra)), ...rest.filter((o) => o && o.extra)];
+      }
+      return goal ? [...withFlag.filter((o) => !(o && o.extra) || isBall(o)), ...withFlag.filter((o) => o && o.extra && !isBall(o))] : withFlag;
     },
     /**
      * The head box { x, y, w, h } a bubble sits over and points to (fixer 2 (b), 2026-11-28: every speaker through the

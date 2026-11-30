@@ -310,6 +310,7 @@
           signed: n.ch1Signed || 0,
           mailed: n.ch1Mailed || 0,
           didBall: !!n.ch1DidBall,
+          rolled: !!n.ch1Rolled,
           peeked: !!n.ch1Peeked,
           inCrate: !!n.ch1InCrate,
           climbed: !!n.ch1Climbed,

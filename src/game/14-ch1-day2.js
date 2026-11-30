@@ -173,6 +173,7 @@
     }
     function ch1JumpBeat(beat) {
       let b = beat | 0;
+      b <= 37 && (n.ch1Rolled = !1); // (a jump to a beat before the teaching one, the evening's hallway robot, un-teaches rolling)
       ((ch2.qCheck = null),
         (ch2.sec = null),
         (n.q = []),
