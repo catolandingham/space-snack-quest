@@ -201,6 +201,8 @@ export const ESCAPE_LINES = Object.freeze(
     esLine("button-hide-desk", "button", "HIDE · desk", "pending", SP(51, "named by the story pass")),
     pend("mops-duck", "mops", "Robot! Duck!", 51, "NEW"),
     fresh("chip-hide-desk", "chip", "Squatch: hide under the desk", 51),
+    // (Brian's own wording, the goal spec of 2026-11-29: "with \"Robot duck?\" as Squatch's thought. Those are the only words.")
+    esLine("sq-robot-duck", "sq", "Robot duck?", "approved", "Brian, goal spec for the office robot scene, 2026-11-29 (his own wording): the thought in the robot-duck cutaway, shown when Squatch, a hidden ball under the desk, is tapped"),
     esLine("button-nameplate", "button", "LOOK · nameplate", "pending", "round 9, fix 55 (Brian 2026-11-28: \"more of a nameplate on the desk that he can look at and interact with\")"),
     esLine("nameplate", "paper", "Isfred Bar Neshuman", "in-game", "the locked office picture's desk (office-room-empty-v3): his name as the game spells it"),
     esLine("hang-words", "paper", "HANG IN THERE", "in-game", "the locked office picture's poster (office-room-empty-v3)"),

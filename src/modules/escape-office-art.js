@@ -4,7 +4,7 @@
  *   sign     a small sign on the office door: "CLOSED. Back at 9." (why it is empty)
  *   things   the manager's mug on the filing cabinet; a photo frame on the desk (empty, a brass tag)
  *   spin     stars circling his head after SPIN · chair
- *   light    once, a robot's flashlight cone sliding past the open door while he hides under the desk
+ *   (the robot's visit and his cone: office-robot.js; the robot duck gag: office-robot-art.js)
  *   esmug    the mug, close: GALAXY'S OKAYEST MANAGER
  *   esdrawer the drawer, close: one snack cake, a bite out of it
  *   esframe  the frame, close: empty, its brass tag NEXT MONTH: MOPS
@@ -77,36 +77,6 @@ export function drawSpinStars(ctx, head, age, t) {
   }
   ctx.restore();
 }
-/**
- * Dust off the filing cabinet as the office robot wipes it (round 7, r6 0:37: a robot comes in and dusts one thing):
- * little cartoon dust clouds (three bumps each, pale grey, the rooms' ink round them) rising and fading, and a few specks.
- * Final art, Brian's yes 2026-11-27 (round 8).
- */
-export function drawDustPuff(ctx, x, y, t) {
-  ctx.save();
-  for (let i = 0; i < 4; i++) {
-    const u = (t * 1.3 + i / 4) % 1,
-      cx = x + (i - 1.5) * 13 + Math.sin(u * 6 + i) * 4,
-      cy = y - u * 34,
-      r = 5 + u * 5;
-    ctx.globalAlpha = 0.9 * (1 - u) * Math.min(1, u * 6);
-    ctx.beginPath();
-    for (const [dx, dy, k] of [[-0.8, 0.2, 0.75], [0, -0.25, 1], [0.85, 0.2, 0.7]]) {
-      ctx.moveTo(cx + dx * r + k * r, cy + dy * r);
-      ctx.arc(cx + dx * r, cy + dy * r, k * r, 0, TAU);
-    }
-    ctx.fillStyle = "rgb(214,214,206)";
-    ctx.lineWidth = 3.2;
-    ctx.strokeStyle = "rgb(34,36,44)";
-    // (the outline round the whole cloud, not each bump: stroke, then fill again over the inner lines)
-    ctx.stroke();
-    ctx.fill();
-    ctx.fillStyle = "rgb(150,150,142)";
-    for (const [dx, dy] of [[-r * 1.6, -r], [r * 1.7, -r * 0.6], [0, -r * 1.9]]) ctx.fillRect(cx + dx, cy + dy, 2, 2);
-  }
-  ctx.restore();
-}
-
 // ---------- the close-ups (cutaway.js PANELS; each waits for NEXT) ----------
 function mugPanel(ctx) {
   ctx.fillStyle = "#8b93a7";

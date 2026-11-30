@@ -64,7 +64,9 @@ import { drawMopBucketBack, drawMopBucketFront } from "./mop-bucket.js";
 import { doorAt, doorTo, markDoor, freshTrail, followStep } from "./escape-doors.js";
 import { drawWeek, drawStampTouch, drawPlan, drawGulpSweat } from "./escape-home-art.js";
 import { keypadNear, drawOpeningSlide } from "./office-opening.js";
-import { drawClosedSign, drawOfficeThings, drawSpinStars, drawDustPuff } from "./escape-office-art.js";
+import { drawClosedSign, drawOfficeThings, drawSpinStars } from "./escape-office-art.js";
+import { BOT, botAt, coneShows, botCone, visibleFan, fanSees, drawBotCone, botWatch, OFFICE_ROOM } from "./office-robot.js";
+import { drawOfficeBall } from "./office-robot-art.js";
 import { drawTunnel, drawDark, drawDeskThings, drawNotePad, drawEyesInset, drawNoteCloseup, drawFoldCloseup } from "./escape-vent-art.js";
 import { LUNCH_SOLIDS, LUNCH_BOUNDS } from "./lunch-sneak-place.js";
 import { createGuestArt } from "./guests.js";
@@ -248,6 +250,7 @@ export function createEscape(bridge) {
     folded: false,
     found: {},
     ducked: false,
+    officeBot: null,
     ghjkAt: -1,
     labelAt: -1,
     label: false,
@@ -1070,7 +1073,8 @@ export function createEscape(bridge) {
     ]);
   }
   // Once, as he heads for the computer, a robot rolls up to the open door: "Robot! Duck!" (round 7, r6 0:37, q: 133:
-  // the robot is seen coming in; its cone shows once it is in the room)
+  // the robot is seen coming in; its cone shows once it is in the room). Brian's goal spec of 2026-11-29: after the line
+  // he comes in on his own (office-robot.js), whether or not Squatch has hidden; hiding is the player's job.
   function duckCall() {
     const e = E();
     busy();
@@ -1078,42 +1082,108 @@ export function createEscape(bridge) {
     L().robotIn = e.time();
     go("duckcall");
     sfx("bleep");
-    e.queue([...sayParts("mops", "mops-duck"), e.run(() => (go("duck"), control("chip-hide-desk")))]);
+    e.queue([...sayParts("mops", "mops-duck"), e.run(() => (go("duck"), startVisit(), control("chip-hide-desk")))]);
   }
-  // Where the office robot is, `u` (0 to 1) through its visit: in, to the cabinet, a dust, back out; null once gone.
-  function officeRobotAt(u) {
-    const W = OFFICE.robotWay,
-      legs = [W[0], W[1], W[2], W[2], W[1], W[0]],
-      k = u * (legs.length - 1),
-      i = Math.min(legs.length - 2, Math.floor(k)),
-      f = k - i;
-    if (u >= 1) return null;
-    return { x: legs[i].x + (legs[i + 1].x - legs[i].x) * f, y: legs[i].y + (legs[i + 1].y - legs[i].y) * f, dusting: i === 2, left: legs[i + 1].x < legs[i].x };
+  // ---------- the office robot (office-robot.js; the spec of 2026-11-29) ----------
+  // His visit lives in the escape's own state (ch1Escape.officeBot), so a ↺ and the chapter reset clear all of it: his clock,
+  // what he has seen, the alarm and the guard.
+  function startVisit() {
+    L().officeBot = { t: 0, seenT: 0, mark: "", alarm: false, saw: null, guard: null, fan: null };
   }
-  function drawOfficeRobot(ctx, p, t, cone) {
+  // The robot's visit, every frame the player has control (nothing moves while a line or a cutaway is up): his clock, his
+  // cone (the fan the drawing and the sight share), the one capture rule when he sees Squatch standing, then out.
+  function officeBotTick(l, dt) {
     const e = E(),
-      k = adultPxFor("office") / 47;
-    if (cone) drawWatchCone(ctx, coneFrom("office-robot", p.x, p.y, p.dusting ? Math.PI : p.left ? Math.PI * 0.8 : Math.PI * 0.4, { half: SIGHT.half, len: SIGHT.len * 0.6 }), false);
-    e.drawRobot(ctx, p.x, p.y, false, k);
-    p.dusting && drawDustPuff(ctx, p.x - 40, p.y - 50, t);
-    return { x: Math.round(p.x), y: Math.round(p.y), cone };
+      b = l.officeBot;
+    if (!b || (l.step !== "duck" && l.step !== "hidden") || e.room() !== "office") return;
+    // rolled up in the knee-hole he cannot move (no stick, no tap takes him out; tap() below)
+    if (l.step === "hidden") {
+      e.still("sq");
+      e.stopWalk && e.stopWalk();
+      e.place("sq", OFFICE.kneeAt.x, OFFICE.kneeAt.y);
+    }
+    if (!e.get("ctrl") || e.current()) return;
+    const s = e.pos("sq"),
+      k = sqScale("office"),
+      hidden = sqHidden();
+    b.guard || (b.t += dt);
+    const p = botAt(b.t);
+    if (!p) return endVisit();
+    if (coneShows(p)) {
+      b.fan = visibleFan(botCone(p));
+      if (!b.alarm && botWatch(b, b.fan, s, k, hidden, dt) === "!") {
+        // the FUR alarm and security (bay-watch.js guard, in at the office door): the same rule as every other watcher
+        Object.assign(b, { alarm: true, saw: { x: s.x, y: s.y } });
+        bridge.alarmSound();
+        sfx("bleep");
+        b.guard = newGuard(b.saw, OFFICE_ROOM);
+      }
+    } else ((b.fan = null), (b.seenT = 0), (b.mark = ""));
+    if (b.guard) {
+      const res = guardTick(b.guard, s, k, hidden, dt);
+      if (res === "caught") {
+        b.guard = null;
+        e.catchSquatch(escapeWords("lockup-cause"));
+      } else if (res === "lost") {
+        b.guard = null;
+        b.mark = "";
+        e.lostYou(partyLine("note-lost"));
+      }
+    }
+  }
+  // He has gone out: Squatch (if he hid) stands up, and the computer is next.
+  function endVisit() {
+    const e = E(),
+      l = L();
+    l.officeBot = null;
+    l.inKnee = false;
+    if (e.get("sqPose") === "ball") (e.set("sqPose", "stand"), e.place("sq", OFFICE.hide.at.x, OFFICE.hide.at.y));
+    go("computer");
+    control("chip-computer");
+  }
+  // Where the robot is drawn this frame: at the door while Mops warns him (no cone yet), then where his visit has him.
+  function officeBotNow(l) {
+    if (l.step === "duckcall") return { p: { ...BOT.way[0], phase: "door", moving: false }, b: null };
+    const b = l.officeBot,
+      p = b && botAt(b.t);
+    return p ? { p, b } : l.step === "duck" ? { p: { ...BOT.way[0], phase: "door", moving: false }, b: null } : null;
+  }
+  function drawOfficeRobot(ctx, now, s, ks, t) {
+    const e = E(),
+      { p, b } = now,
+      k = adultPxFor("office") / 47,
+      shows = !!b && coneShows(p) && !!b.fan,
+      inside = shows && !sqHidden() && fanSees(b.fan, s, ks);
+    const out = { x: Math.round(p.x), y: Math.round(p.y), cone: shows, phase: p.phase, inside, mark: (b && b.mark) || "", seen: b ? +(b.seenT || 0).toFixed(2) : 0, t: b ? +b.t.toFixed(2) : 0 };
+    shows && ((out.fan = drawBotCone(ctx, b.fan, inside)), (out.box = null));
+    return {
+      out,
+      draw: () => {
+        e.drawRobot(ctx, p.x, p.y, false, k);
+        b && b.mark && drawWatchMark(ctx, p.x + 18, p.y - adultPxFor("office") * 1.25, b.mark, (b.seenT || 0) / SIGHT.register, t);
+      },
+    };
   }
   // (round 9, fix 55, Brian 2026-11-28: "when the robot comes into the office and Sasquatch has to duck down, his eyes
   // disappear. And that's just kind of weird. Let's just have him turn into the ball."): rolled up, never eyes alone.
-  // On the office v3 picture HIDE · desk rolls him into the open knee-hole. The robot comes in, dusts, goes; he
-  // stands up again.
+  // On the office v3 picture HIDE · desk rolls him into the open knee-hole, where he stays (no stick, no tap moves him)
+  // until the robot has gone; tapping him is the "Robot duck?" gag (duckGag).
   function hideDesk() {
     const e = E();
     busy();
     e.place("sq", OFFICE.kneeAt.x, OFFICE.kneeAt.y);
     e.still && e.still("sq");
     e.set("sqPose", "ball");
-    go("hidden", { sweepAt: e.time(), inKnee: true });
+    go("hidden", { inKnee: true });
     sfx("hide");
-    e.queue([
-      e.until(() => e.time() - L().sweepAt >= OFFICE.sweep),
-      e.run(() => (e.set("sqPose", "stand"), e.place("sq", OFFICE.hide.at.x, OFFICE.hide.at.y), go("computer"), control("chip-computer"))),
-    ]);
+    control("");
+  }
+  // The gag (the spec of 2026-11-29): tapping the hidden ball plays the robot duck's cutaway, about 2.5 seconds, wordless but
+  // for his thought, then straight back: the same step, the same ball, the robot's clock where it stood. No secret, no stars.
+  function duckGag() {
+    const e = E();
+    busy();
+    e.queue([...cutawaySteps("esduck"), e.run(() => e.set("ctrl", true))]);
   }
   // (fix 55) the nameplate and the HANG IN THERE poster: optional close-ups, wordless, NEXT to close
   function lookNameplate() {
@@ -1381,6 +1451,8 @@ export function createEscape(bridge) {
     // 48: the end of the tunnel
     if (free && l.step === "tunnel" && m.x >= VENT_TUNNEL.end) roomIn();
     if (l.robot && e.room() === "hangar" && l.robot.phase !== "asleep") robotTick(l, dt);
+    // 51: the office robot's visit (office-robot.js)
+    l.officeBot && officeBotTick(l, dt);
     // the pizza bot on the hallway part of the walk to the bay (fix 50): his cone, then the one capture rule
     if (l.step === PIZZA.step && e.room() === "passage" && !l.pizzaCaught) {
       l.pizza = l.pizza || newPizza();
@@ -1844,11 +1916,16 @@ export function createEscape(bridge) {
         who.push({ who: "mops", x: m.x, y: m.y, half: 27 * km });
         drew.mops = { x: Math.round(m.x), y: Math.round(m.y) };
       }
-      // the robot at the door from Mops's warning on (no cone yet); once he is hidden it comes in, dusts the filing
-      // cabinet and goes (its cone on while it is in the room)
-      const bot = l.step === "duckcall" || l.step === "duck" ? { p: OFFICE.robotWay[0], cone: false } : l.step === "hidden" ? officeRobotAt(Math.min(1, (t - l.sweepAt) / OFFICE.sweep)) : null;
-      const bp = bot && (bot.p || bot);
-      bp && list.push({ y: bp.y, d: () => (drew.officeRobot = drawOfficeRobot(ctx, bp, t, bot.p ? false : bp.y > OFFICE.inside)) });
+      // the robot at the door from Mops's warning on (no cone yet); a short beat after the line he rolls in on his own, round
+      // the chair (office-robot.js), his cone on the floor under everyone, and the guard if the alarm has gone
+      const now = officeBotNow(l);
+      if (now) {
+        const ro = drawOfficeRobot(ctx, now, s, ks, t);
+        drew.officeRobot = ro.out;
+        list.push({ y: now.p.y, d: ro.draw });
+        const g = now.b && now.b.guard;
+        g && list.push({ y: g.y, d: () => (drew.officeGuard = { x: Math.round(g.x), y: Math.round(g.y), phase: g.phase, inside: drawGuard(ctx, g, s, ks, sqHidden(), t).inside }) });
+      }
       const pic = pics.office && nightPicture("office", officePicture(pics.office), isNightNow(e.get));
       drew.deskOver = [];
       list.push(...cutoutDepthItems(OFFICE_BASELINES, who, pic, drew.deskOver));
@@ -1856,7 +1933,11 @@ export function createEscape(bridge) {
       list.sort((a, b) => a.y - b.y).forEach((q) => q.d(ctx));
       l.step === "spin" && drawSpinStars(ctx, headBox("sq"), t - l.spinAt, t);
       // (fix 55: rolled up, his ball, never his eyes alone)
-      e.get("sqPose") === "ball" && e.ball && ((drew.ball = { x: Math.round(s.x), y: Math.round(s.y), knee: !!l.inKnee }), e.ball.drawOn(ctx, s.x, s.y - 16 * (ks / 1.65), ks / 1.65));
+      // (in the knee-hole: bigger, with a light outline, nothing worn on it: office-robot-art.js)
+      if (e.get("sqPose") === "ball" && e.ball) {
+        if (l.inKnee) drew.ball = { ...drawOfficeBall(ctx, e.ball), knee: true };
+        else ((drew.ball = { x: Math.round(s.x), y: Math.round(s.y), knee: false }), e.ball.drawOn(ctx, s.x, s.y - 16 * (ks / 1.65), ks / 1.65));
+      }
       l.gulpAt >= 0 && t - l.gulpAt < ES_PACE.gulp && (drew.sweat = drawGulpSweat(ctx, headBox("sq"), t - l.gulpAt));
       if (e.get("ctrl") && !e.current() && !l.cu) {
         const sp = spots().filter((q) => q.thing && !q.extra)[0];
@@ -1942,6 +2023,13 @@ export function createEscape(bridge) {
   /** A tap on the picture (game positions; 14-ch1-day2.js ch1WorldTap). True when the escape used it. */
   function tap(x, y) {
     const l = live();
+    // Rolled up in the knee-hole (the spec of 2026-11-29): a tap on the ball is the "Robot duck?" gag; any other tap does
+    // nothing, because he cannot move as a ball.
+    if (l && l.step === "hidden" && l.inKnee && E().room() === "office" && E().get("ctrl") && !E().current()) {
+      const K = OFFICE.knee;
+      x >= K.x0 - 14 && x <= K.x1 + 14 && y >= K.y0 - 14 && y <= K.y1 + 14 && duckGag();
+      return true;
+    }
     // The computer (56, with 33's rule here; play check 2026-11-28): a tap on the monitor in reach acts; out of reach
     // it walks him to his place in front of the desk (round the desk), and the next tap acts.
     if (l && !l.cu && l.step === "computer" && E().room() === "office" && E().get("ctrl") && !E().current()) {
@@ -2123,7 +2211,7 @@ export function createEscape(bridge) {
       // the label taken: out to the snack bar
       if (step === "tobar") return (Object.assign(L(), { ducked: true, label: true }), e.place("sq", OFFICE.sq.x, OFFICE.sq.y), toBar());
       // the robot's light coming by: hide under the desk
-      if (step === "duck") return (Object.assign(L(), { ducked: true }), e.place("sq", OFFICE.sq.x, OFFICE.sq.y), go("duck"), control("chip-hide-desk"));
+      if (step === "duck") return (Object.assign(L(), { ducked: true }), e.place("sq", OFFICE.sq.x, OFFICE.sq.y), go("duck"), startVisit(), control("chip-hide-desk"));
       // the crate booked, the label printed
       if (step === "label") return (Object.assign(L(), { ducked: true, sitePage: 3, siteSize: "size-big", bookAt: e.time() - 5, labelAt: e.time() - 5 }), e.place("sq", OFFICE.sq.x, OFFICE.sq.y), go("label", { cu: "site" }), control("chip-label"));
       return control("chip-computer");

@@ -31,6 +31,7 @@ import { drawGanitorTag } from "./ganitor.js";
 import { ESCAPE_PANELS } from "./escape-art.js";
 import { VENT_PANELS } from "./escape-vent-art.js";
 import { OFFICE_PANELS } from "./escape-office-art.js";
+import { OFFICE_DUCK_PANELS, DUCK_SECONDS } from "./office-robot-art.js";
 import { CROC_PANELS } from "./croc-cutaway.js";
 import { TAPE_PANELS } from "./tv-tape-art.js";
 import { drawSquatchArt } from "./squatch-art.js";
@@ -71,7 +72,7 @@ export const LUNCH_EAT = Object.freeze({ length: 3.8, bites: Object.freeze([0.8,
  * to tap (31a) and the homework sheet has words to read, so they wait. The Croc Boy close-up (croc-cutaway.js, P3,
  * Brian 2026-11-26) plays 2.6 s by itself: his head bops on the band's first notes.
  */
-export const AUTO = Object.freeze({ beard: [3.6, 0], homework: [3.0, 0], lunch: [LUNCH_EAT.length], croc: [2.6], tvtape: [2.4, 0], moonpie: BEDTIME_AUTO, eggbath: EGG_BATH_AUTOS, singalong: [SING.cutaway] }); // (moonpie: the tourists peeking in, 2026-11-26)
+export const AUTO = Object.freeze({ beard: [3.6, 0], homework: [3.0, 0], lunch: [LUNCH_EAT.length], croc: [2.6], tvtape: [2.4, 0], moonpie: BEDTIME_AUTO, eggbath: EGG_BATH_AUTOS, singalong: [SING.cutaway], esduck: [DUCK_SECONDS] }); // (moonpie: the tourists peeking in, 2026-11-26)
 
 /**
  * What each picture sounds like, timed to its drawing (synth.js names): `loop` seconds a loop (0: once), and
@@ -897,6 +898,7 @@ const PANELS = {
   ...ESCAPE_PANELS,
   ...VENT_PANELS,
   ...OFFICE_PANELS,
+  ...OFFICE_DUCK_PANELS,
   // and the note tied to the gift, read as he picks it up (Brian 2026-11-26, video note 0:24)
   note: NOTE_PANELS,
   lastcake: LASTCAKE_PANELS,
