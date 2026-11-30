@@ -4,23 +4,23 @@
 | Lines | Heading |
 | --- | --- |
 | 25–37 | # Space Snack Quest |
-| 38–215 | ## Chapter 1 redesign (on main) |
-| 216–230 | ## Music credits |
-| 231–261 | ## Source and build |
-| 262–272 | ## Debug link |
-| 273–280 | ## Automatic checks |
-| 281–284 | ## Screen fit |
-| 285–308 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 309–314 | ## Scene 1 morning |
-| 315–318 | ## SKIP on the sing-along |
-| 319–322 | ## The morning's new order and lines that move on by themselves |
-| 323–326 | ## Chapter 1 kid robot |
-| 327–343 | ## Phase 1: kitchen and diner clarity |
-| 344–356 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 357–370 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 371–380 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 381–398 | ## Progression tests |
-| 399–425 | ## Left as they were |
+| 38–223 | ## Chapter 1 redesign (on main) |
+| 224–238 | ## Music credits |
+| 239–269 | ## Source and build |
+| 270–280 | ## Debug link |
+| 281–288 | ## Automatic checks |
+| 289–292 | ## Screen fit |
+| 293–316 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 317–322 | ## Scene 1 morning |
+| 323–326 | ## SKIP on the sing-along |
+| 327–330 | ## The morning's new order and lines that move on by themselves |
+| 331–334 | ## Chapter 1 kid robot |
+| 335–351 | ## Phase 1: kitchen and diner clarity |
+| 352–364 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 365–378 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 379–388 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 389–406 | ## Progression tests |
+| 407–433 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -37,11 +37,17 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 
 ## Chapter 1 redesign (on main)
 
+36b's room check no longer flips between runs (2026-11-29, branch `fix/room-physics-36b`, draft, not merged). The cleaning robots in the party hall mop on the game's own clock. The check used to wait on the real clock, so by the time Squatch walked the counter a robot had already moved for however long the page took to open, and which way it faced when it turned changed every run. One run ran out of taps; another blamed that facing. The check now starts that beat again and steps the game by a fixed amount, from four fixed points across one whole mopping round (the start, a quarter, a half and three quarters), so the turn at the end of a lane is checked and not only the robots' first place. The record of a move through a solid is cleared before that start, so the start itself is included. It still fails if Mops stands in the snack counter or in anyone. The game itself was not changed. Docs match main: yes. Not yet played by a person.
+
+Round 9 on main and live (2026-11-29, Brian: "push everything you can to live production on render"): `feat/ch1-r9-all` (PR #111, and with it every open Chapter 1 draft PR, #89 to #110) merged into main, so squatch.onrender.com plays it. Added to that branch after its PR text was written: the five late-night obstacles, one per night walk (the slow-dancing couple, the night jogger, the tiny vacuum, the midnight snacker, the pizza bot); the three Easter eggs (`src/modules/egg-*.js`); the morning sing-along (below); the midnight snacker is Lou, the alien janitor (`snacker.js`, Brian's pick H, 2026-11-29), and when he catches Squatch the card says "A worker saw Squatch..."; the song's first goat bleat moved from 39.2 to 40.9 s, just after the second chorus (`music-picks.js`, Brian's pick 1). Office v3 and hall v3 are on (Brian, 2026-11-29, "Yes to office and hall v3"; see the paragraph below). Lines and drawings marked pending are live as placeholders, by Brian's word. Known failing on this commit: `tests/party-flyer.mjs` (already failing before these merges). The room-physics 36b check was timing-dependent on this commit; it is steady now (the paragraph above). Not yet played by a person.
+Three rules from Brian's phone (2026-11-29): a yellow goal outline never draws over someone standing in front of the thing (`highlightBox` and `strokeBehindPeople`, `tests/outline-covered.mjs`), the big button never splits a word (`button-text.js`), and feet stay on the floor, with named raised floors for the stage and the ship's deck (`room-floor.js`, `tests/walk-areas.mjs`).
+
 2026-11-29 (`fix/party-flyer`): `tests/party-flyer.mjs` passes. The glow check was still looking at the third and fourth bubbles, which was the order before Brian split Isfred's lines into two bubbles each (2026-11-28, "All as suggested"). The flyer still glows only while Squatch thinks "I have to show Mops." The sneak that starts at his door was then standing half a second on a spot a cone swept over, so he was seen and GRAB · flyer never came up. That wait is only at the end of a whole sneak now. The picture of him carrying the flyer home is taken with the clock stopped, then he walks straight in. A brush on that last step must not start the alarm, the same rule as the walk to the door at the start. Docs match main: yes. Not yet played by a person.
 
 Day 2 night watchers (2026-11-29, `fix/night-obstacles`, draft PR into main, not merged): the night jogger circles the hallway in one steady oval on the walk out (follow him through; 90% of the walk pace), the tiny vacuum patrols one slanted line on the walk back with a beep and spin at each end, and the slow-dancing couple, jogger and vacuum use the shared sight cone (210 long, 0.42 wide), the shared 0.8 s catch time and are drawn whole whenever on screen (`night-jogger.js`, `night-vacuum.js`, `night-dancers.js`, `tests/night-obstacles.mjs`). Security guards keep their flashlight beams. Docs match main: yes. Not yet played by a person.
 
 Round 9 on main and live (2026-11-29, Brian: "push everything you can to live production on render"): `feat/ch1-r9-all` (PR #111, and with it every open Chapter 1 draft PR, #89 to #110) merged into main, so squatch.onrender.com plays it. Added to that branch after its PR text was written: the five late-night obstacles, one per night walk (the slow-dancing couple, the night jogger, the tiny vacuum, the midnight snacker, the pizza bot); the three Easter eggs (`src/modules/egg-*.js`); the morning sing-along (below); the midnight snacker is Lou, the alien janitor (`snacker.js`, Brian's pick H, 2026-11-29), and when he catches Squatch the card says "A worker saw Squatch..."; the song's first goat bleat moved from 39.2 to 40.9 s, just after the second chorus (`music-picks.js`, Brian's pick 1). Office v3 and hall v3 are on (Brian, 2026-11-29, "Yes to office and hall v3"; see the paragraph below). Lines and drawings marked pending are live as placeholders, by Brian's word. Known failing on the round 9 merge: `tests/room-physics.mjs` 36b (timing-dependent; a cleaner robot's facing at the moment of the rollup). `tests/party-flyer.mjs` was failing then too; it is fixed above. Not yet played by a person.
+Round 9 on main and live (2026-11-29, Brian: "push everything you can to live production on render"): `feat/ch1-r9-all` (PR #111, and with it every open Chapter 1 draft PR, #89 to #110) merged into main, so squatch.onrender.com plays it. Added to that branch after its PR text was written: the five late-night obstacles, one per night walk (the slow-dancing couple, the night jogger, the tiny vacuum, the midnight snacker, the pizza bot); the three Easter eggs (`src/modules/egg-*.js`); the morning sing-along (below); the midnight snacker is Lou, the alien janitor (`snacker.js`, Brian's pick H, 2026-11-29), and when he catches Squatch the card says "A worker saw Squatch..."; the song's first goat bleat moved from 39.2 to 40.9 s, just after the second chorus (`music-picks.js`, Brian's pick 1). Office v3 and hall v3 are on (Brian, 2026-11-29, "Yes to office and hall v3"; see the paragraph below). Lines and drawings marked pending are live as placeholders, by Brian's word. Known failing on this commit: `tests/party-flyer.mjs` (already failing before these merges) and `tests/room-physics.mjs` 36b (timing-dependent; a cleaner robot's facing at the moment of the rollup). Not yet played by a person.
 
 Rolled into a ball, Squatch keeps the ball's own eyes and wears nothing on top of them (Brian, 2026-11-29). The dark lines that read as glasses were the ball's fur-tuft outlines, stroked across his face; the ball is painted over those lines and the eyes are drawn last. Hats, shades, horns, a beard, a jacket and a whole costume stay off while he is a ball and come back when he stands (`src/modules/ball-wear.js`, `tests/ball-no-wear.mjs`). A picture of him standing (the dress-up, a photo, a tape, a reflection) still shows the clothes. Not yet played by a person.
 

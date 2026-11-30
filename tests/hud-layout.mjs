@@ -293,4 +293,55 @@ for (const [vname, viewport] of [
   g.check("faces, ↺ and stall: no page errors", errors.length === 0, errors);
   await ctx.close();
 }
+// Brian 2026-11-29 (his phone, the vent room: "PICK UP · boomerangs" showed as "PICK UP · / boomeran / gs"): the big action
+// button breaks lines only at spaces, never inside a word, and a word too wide for the circle shrinks the letters (14 px at least).
+{
+  const { page, errors, ctx } = await g.open("?beat=pickup:horns", { width: 375, height: 812, isMobile: true, hasTouch: true });
+  await page.evaluate(() => window.__ss.lockedReady);
+  await page.evaluate(() => {
+    const ss = window.__ss, n = ss.op;
+    for (let i = 0; i < 100 && !(n.ctrl && !n.cur && !n.q.length); i++) ((n.cur && ((n.bt = 1), ss.opTap())), ss.tick(0.1));
+    n.sq.x = 300;
+    n.sq.y = 468; // (at the TOYS box: PICK UP · boomerangs is offered)
+    for (let i = 0; i < 6; i++) (ss.tick(0.05), ss.drawFrame());
+  });
+  await sleep(500);
+  const r = await page.evaluate(() => {
+    const btn = [...document.querySelectorAll('[role="button"]')].find((b) => /PICK UP/.test(b.getAttribute("aria-label") || ""));
+    // does any word of the button's text sit on more than one line?
+    const split = (el) => {
+      const out = [];
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+        const re = /\S+/g;
+        let m;
+        while ((m = re.exec(t.data))) {
+          const rg = document.createRange();
+          rg.setStart(t, m.index);
+          rg.setEnd(t, m.index + m[0].length);
+          const tops = new Set([...rg.getClientRects()].map((q) => Math.round(q.top)));
+          tops.size > 1 && out.push(m[0]);
+        }
+      }
+      return out;
+    };
+    const real = btn ? { label: btn.getAttribute("aria-label"), size: Math.round(btn.getBoundingClientRect().width), font: parseFloat(getComputedStyle(btn).fontSize), split: split(btn), wide: btn.scrollWidth > btn.clientWidth } : null;
+    // the same button with the other long labels (the font the game's own rule gives each)
+    const tries = {};
+    if (btn) {
+      for (const label of ["PICK UP \u00b7 boomerangs", "STOP \u00b7 tape recorder", "PICK UP \u00b7 Infinite Nerf"]) {
+        const c = btn.cloneNode(false);
+        c.textContent = label;
+        c.style.fontSize = window.SSQ.buttonFont(label, btn.getBoundingClientRect().width) + "px";
+        btn.parentNode.appendChild(c);
+        tries[label] = { split: split(c), font: parseFloat(getComputedStyle(c).fontSize), wide: c.scrollWidth > c.clientWidth };
+        c.remove();
+      }
+    }
+    return { real, tries };
+  });
+  g.check("the big button breaks only at spaces: \"PICK UP · boomerangs\" (real, in the vent room at 375x812), \"STOP · tape recorder\" and \"PICK UP · Infinite Nerf\" split no word, 14 px or more, and fit across", !!r.real && r.real.split.length === 0 && r.real.font >= 14 && !r.real.wide && Object.values(r.tries).every((t) => t.split.length === 0 && t.font >= 14 && !t.wide), r);
+  g.check("button: no page errors", errors.length === 0, errors);
+  await ctx.close();
+}
 await g.finish("hud-layout");
