@@ -25,7 +25,7 @@ import { EGG_LINES } from "../src/modules/egg-lines.js";
 
 const g = await startGame({ port: 9833, name: "egg-bucket" });
 const BUCKET = { x: 559, y: 545 };
-const IGNORE = ["T", "log", "bt", "maxB", "tapT", "sq.walk", "mo.walk"];
+const IGNORE = ["T", "log", "bt", "maxB", "tapT", "sq.walk", "mo.walk", "ch1Eggs"];
 const setup = (beat) => async () => {
   const o = await g.open("?ch=1", { width: 960, height: 640 });
   await o.page.evaluate(() => window.__ss.lockedReady);

@@ -17,6 +17,7 @@
  * (they are only how the bucket looks for a moment, and how many taps were just made).
  */
 import { eggFree, eggOn, eggYields, startEgg, settleEgg } from "./egg-run.js";
+import { markEggFound } from "./egg-found.js";
 import { HOME_BUCKET, setHomeBucketWiggle } from "./mop-bucket.js";
 import { cutawaySteps } from "./cutaway.js";
 
@@ -75,6 +76,7 @@ export function createEggBucket(bridge) {
       taps = [];
       wobbleAt = null;
       setHomeBucketWiggle(0, 0);
+      markEggFound("bucket");
       run = startEgg(e, {}, null);
       e.set("ctrl", false);
       const r = run;

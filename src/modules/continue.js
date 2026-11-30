@@ -10,6 +10,7 @@
 import { continueWord } from "./continue-lines.js";
 import { CONTINUE_PARTS, CONTINUE_LEFT_OUT, continuePartIndex, continuePartNow } from "./continue-parts.js";
 import { VENT_ROOM } from "./escape-place.js";
+import { keepEggs, putEggs } from "./egg-found.js";
 
 const SAVE = "ch1-part";
 const VENT = "vent";
@@ -225,7 +226,10 @@ export function createCh1Continue(bridge) {
       e.startChapter();
       return;
     }
+    // Eggs found earlier in this playthrough stay found (the chapter reset would forget them).
+    const kept = keepEggs();
     fresh();
+    putEggs(kept);
     if (part.kind === "party") {
       e.set("moPose", "hidden");
       bridge.beat("ch1-party").jump(part.step);

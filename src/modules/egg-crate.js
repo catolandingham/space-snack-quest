@@ -13,6 +13,7 @@
  * TODO(Brian): approve a Mops brow-raise face, then replace `lookBeat`.
  */
 import { EGG_LINES } from "./egg-lines.js";
+import { markEggFound } from "./egg-found.js";
 import { eggHomeReady, eggOn, eggYields, startEgg, settleEgg, eggPause } from "./egg-run.js";
 
 /** The scratched word's place on the crate's front, bottom plank, left of "FRAGILE" (game positions). */
@@ -85,6 +86,7 @@ export function createEggCrate(bridge) {
       run = startEgg(e, { mf: m.f }, (r) => e.face("mops", r.saved.mf));
       e.set("ctrl", false);
       const line = EGG_LINES.crate[0];
+      markEggFound("crate");
       run.play([e.run(() => e.face("mops", e.pos("mops").x > CRATE_POOP.x1 ? -1 : 1)), lookBeat(e), e.say(line.who, line.text, line.style), e.run(() => run.end(true))]);
       return true;
     },

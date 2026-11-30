@@ -118,7 +118,7 @@ const control = async (ticks) => {
 };
 // (his walk is the egg's one change: where he stands, his facing, the walk's animation, and the party noting he walked
 // away from his door, as any walk does: party-home-early.js leftDoor)
-const WALK = ["T", "log", "bt", "maxB", "tapT", "sq.x", "sq.y", "sq.f", "sq.walk", "sq.moving", "sq.bob", "sq.step", "ch1PartyNow.leftDoor"];
+const WALK = ["T", "log", "bt", "maxB", "tapT", "sq.x", "sq.y", "sq.f", "sq.walk", "sq.moving", "sq.bob", "sq.step", "ch1PartyNow.leftDoor", "ch1Eggs"];
 // 1. the bar tap: the exchange, then she brings it out
 const btBefore = await page.evaluate(() => {
   const p = window.__ss.op.ch1PartyNow;

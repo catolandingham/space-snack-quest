@@ -10,6 +10,7 @@
  * load, the game must still run as it did.
  */
 import { createCh1Continue } from "./continue.js";
+import { markEggFound, eggsFound, resetEggs, keepEggs, putEggs, tapEggHint, syncEggTally, hookEggFound } from "./egg-found.js";
 import { drawTagStar } from "./escape-mopoff.js";
 import { outlineCanvas, OUTLINE } from "./outline.js";
 import { GOAL_TARGETS } from "./goal-targets.js";
@@ -71,7 +72,7 @@ import { setRoomEngine, roomWaypoint, walkerSolids, freeSpot, homeDepthItems, ho
 // pickup day, pickup.js, the costume, the ship, the office, the keepsake drawing)
 // ("taught": the zoom-in cards already shown this play-through, the engine's teach() set; the party's stare card,
 // Brian 2026-11-28, shows once like every teach card)
-export const BEAT_WRITES = Object.freeze(["ch1Morning", "ch1PartyNow", "ch1HomeMorning", "ch1Lunch", "ch1Bay", "ch1Evening", "ch1Sneak", "ch1Step", "ch1Chip", "ctrl", "scene", "act", "sqPose", "moPose", "sqLift", "zzz", "wardrobe", "ch1Crayon", "ch1Brochure", "ch1Paw", "ch1Signed", "ch1Mailed", "ch1PinkSucked", "ch1Lights", "ch1D", "ch1Escape", "ch1Night", "ch1DidBall", "ch1Journey", "ch1Pickup", "costumeOn", "ch1Ship", "ch1Office", "ch1Keepsake", "taught", "walkTo"]);
+export const BEAT_WRITES = Object.freeze(["ch1Morning", "ch1PartyNow", "ch1HomeMorning", "ch1Lunch", "ch1Bay", "ch1Evening", "ch1Sneak", "ch1Step", "ch1Chip", "ctrl", "scene", "act", "sqPose", "moPose", "sqLift", "zzz", "wardrobe", "ch1Crayon", "ch1Brochure", "ch1Paw", "ch1Signed", "ch1Mailed", "ch1PinkSucked", "ch1Lights", "ch1D", "ch1Escape", "ch1Night", "ch1DidBall", "ch1Journey", "ch1Pickup", "costumeOn", "ch1Ship", "ch1Office", "ch1Keepsake", "ch1Eggs", "taught", "walkTo"]);
 // (walkTo: a tap's walk, started by the reach rule's taps, act-spot.js; fix 33, Brian 2026-11-28)
 
 export function createBridge() {
@@ -140,6 +141,7 @@ export function createBridge() {
      */
     handOver(e) {
       if (!e || typeof e !== "object") throw new Error("handOver needs the engine functions");
+      e = hookEggFound(e);
       engine = Object.freeze({
         ...e,
         set(field, value) {
@@ -210,6 +212,14 @@ export function createBridge() {
       const g = eggs.find((q) => q.id === id);
       return g && typeof g[what] === "function" && !["tapAt", "running"].includes(what) ? g[what]() : null;
     },
+    /** Chapter 1 Easter egg finds (egg-found.js): the tally card and the record this playthrough. */
+    markEggFound,
+    eggsFound,
+    resetEggs,
+    keepEggs,
+    putEggs,
+    tapEggHint,
+    syncEggTally,
     /** The room model: right after a walker's own step (a pushed crate keeps out of things). */
     afterMove,
     /** The room model: a walker's own solids (grown by how much wider than a feet box his body is). */

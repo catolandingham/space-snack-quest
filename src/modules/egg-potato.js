@@ -24,6 +24,7 @@
  * PENDING BRIAN'S YES: the potato is a new small prop (flat style: a brown oval with a dark outline, little eyes).
  */
 import { EGG_LINES } from "./egg-lines.js";
+import { markEggFound } from "./egg-found.js";
 import { eggFree, eggOn, eggYields, startEgg, settleEgg, eggWalk, eggPause } from "./egg-run.js";
 import { snackRecord } from "./party-snacks.js";
 import { SNACK_SPOT, HALL_COUNTER, CAST } from "./party-hall.js";
@@ -230,6 +231,7 @@ export function createEggPotato(bridge) {
     const r = run;
     // he walks beside the potato (the engine's walk), faces it, then thinks; the engine's wordless tap wait keeps the
     // thought up until NEXT, then control comes back with him standing there
+    markEggFound("potato");
     r.play([
       eggWalk(e, "sq", POTATO_STAND.x, POTATO_STAND.y, 230),
       e.run(() => (e.still("sq"), e.face("sq", POTATO.x >= e.pos("sq").x ? 1 : -1), (r.thinking = true))),

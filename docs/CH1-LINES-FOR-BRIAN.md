@@ -3,32 +3,33 @@
 
 | Lines | Heading |
 | --- | --- |
-| 33–39 | # Chapter 1 lines for Brian |
-| 40–145 | ## Loading bay (beats 28 to 36, and 36b), 2026-11-26 rebuild (branch feat/ch1-loading-bay, not merged) |
-| 146–198 | ## Round 7: night one, the Mop-Off, the plan, the vent desk and the office (2026-11-27, branch feat/ch1-r7-bay, not merged) |
-| 199–208 | ## Home morning (beats 22 to 24), 2026-11-26 round D (branch feat/ch1-day2-morning, not merged) |
-| 209–221 | ## Bedtime story (beat 21), 2026-11-26 (branch feat/ch1-bedtime-story, not merged) |
-| 222–238 | ## Lunch sneak and Ganitor, 2026-11-26 (branch feat/ch1-lunch-sneak, not merged) |
-| 239–254 | ## Calendar revision, Nov 16 (PR 58, not live) |
-| 255–262 | ## Earlier chapter lines |
-| 263–277 | ## Goal chips |
-| 278–361 | ## What people say |
-| 362–373 | ## The snack's name (2026-11-26, question 86) |
-| 374–387 | ## Words painted on things |
-| 388–411 | ## Buttons |
-| 412–498 | ## Day 2 onward (beats 22–61), pending |
-| 499–506 | ## Ball hiding |
-| 507–514 | ## Off-screen lines, for Brian (playtest 12) |
-| 515–524 | ## Homework desk, approved Nov 16 |
-| 525–563 | ## Questions still open |
-| 564–601 | ## After the party: the cleanup and truth or fib (story pass 28-52, E2), pending |
-| 602–621 | ## Bedtime additions and the chart over his bed (story pass 28-52, E4), pending |
-| 622–647 | ## Day 1 stand-ins, pending |
-| 648–660 | ## Round 9, fixes 42 and 45 (Brian 2026-11-28, Snack Quest Chat), all approved |
-| 661–690 | ## Round 9, Group B: pickup day and the vent room (Brian 2026-11-28, Snack Quest Chat) |
-| 691–725 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
+| 34–40 | # Chapter 1 lines for Brian |
+| 41–146 | ## Loading bay (beats 28 to 36, and 36b), 2026-11-26 rebuild (branch feat/ch1-loading-bay, not merged) |
+| 147–199 | ## Round 7: night one, the Mop-Off, the plan, the vent desk and the office (2026-11-27, branch feat/ch1-r7-bay, not merged) |
+| 200–209 | ## Home morning (beats 22 to 24), 2026-11-26 round D (branch feat/ch1-day2-morning, not merged) |
+| 210–222 | ## Bedtime story (beat 21), 2026-11-26 (branch feat/ch1-bedtime-story, not merged) |
+| 223–239 | ## Lunch sneak and Ganitor, 2026-11-26 (branch feat/ch1-lunch-sneak, not merged) |
+| 240–255 | ## Calendar revision, Nov 16 (PR 58, not live) |
+| 256–263 | ## Earlier chapter lines |
+| 264–278 | ## Goal chips |
+| 279–362 | ## What people say |
+| 363–374 | ## The snack's name (2026-11-26, question 86) |
+| 375–388 | ## Words painted on things |
+| 389–412 | ## Buttons |
+| 413–499 | ## Day 2 onward (beats 22–61), pending |
+| 500–507 | ## Ball hiding |
+| 508–515 | ## Off-screen lines, for Brian (playtest 12) |
+| 516–525 | ## Homework desk, approved Nov 16 |
+| 526–564 | ## Questions still open |
+| 565–602 | ## After the party: the cleanup and truth or fib (story pass 28-52, E2), pending |
+| 603–622 | ## Bedtime additions and the chart over his bed (story pass 28-52, E4), pending |
+| 623–648 | ## Day 1 stand-ins, pending |
+| 649–661 | ## Round 9, fixes 42 and 45 (Brian 2026-11-28, Snack Quest Chat), all approved |
+| 662–691 | ## Round 9, Group B: pickup day and the vent room (Brian 2026-11-28, Snack Quest Chat) |
+| 692–725 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
 | 726–758 | ## Round 9 line review: the changes you approved (Brian 2026-11-28, Snack Quest Chat: "All as suggested") |
 | 759–777 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
+| 778–792 | ## Easter egg tally and hints (2026-11-29, branch art/egg-tally), pending Brian's yes |
 <!-- /section-index -->
 # Chapter 1 lines for Brian
 
@@ -773,3 +774,18 @@ Kept as is (you agreed): "Dog Zylan", "PROCEED.", "You're gumbling! (goat mumbli
 | Pickup day, at the scanner: goal chip while the big button reads BLEAT · robot | chip | Squatch: bleat at the robot (was "Squatch: walk to the scanner") | pending, needs your yes | second fixer (g): the chip names what the button does (an outside play check found the chip a step behind) |
 | Pickup day, in the scanner: goal chip while the big button reads PRESS · beard | chip | Squatch: press the beard back on (was "Squatch: walk through the scanner") | pending, needs your yes | second fixer (g), as above |
 | Pickup day, the cargo hold: goal chip while the big button reads BITE · cake | chip | Squatch: bite the cake (was "Squatch: open this week's box") | pending, needs your yes | second fixer (g), as above |
+
+## Easter egg tally and hints (2026-11-29, branch art/egg-tally), pending Brian's yes
+
+All NEW words. Suggested for the Chapter 1 tally card (`src/modules/egg-found.js`, `src/modules/egg-lines.js`). Needs your yes before they are final.
+
+| Where | Who | Words | Status | Source |
+| --- | --- | --- | --- | --- |
+| Chapter 1 tally card | hud | Easter eggs found: N of 4 | pending, needs your yes | Brian 2026-11-29, pick A |
+| Chapter 1 tally card | button | HINT · egg | pending, needs your yes | Brian 2026-11-29, pick A; the game's VERB · thing buttons |
+| Chapter 1 tally card, hint (beard) | hint | Mops's beard looks like it could use a squeeze. | pending, needs your yes | suggested, 2026-11-29 |
+| Chapter 1 tally card, hint (crate) | hint | Something is scratched on the crate bed. | pending, needs your yes | suggested, 2026-11-29 |
+| Chapter 1 tally card, hint (potato) | hint | One potato at the party has something to say. | pending, needs your yes | suggested, 2026-11-29 |
+| Chapter 1 tally card, hint (bucket) | hint | Mops's bucket likes to be tapped. A lot. | pending, needs your yes | suggested, 2026-11-29 |
+
+When all four eggs are found, the button is hidden and the count line says 4 of 4. The beard squeeze itself is still Snack Quest Chat's change in morning.js; this branch only holds the hint and counts four eggs.
