@@ -60,19 +60,21 @@ export const PEN = Object.freeze({
   janitor: Object.freeze({
     id: "pen-janitor",
     who: "lou",
-    x: 650,
-    y: 560,
+    x: 640,
+    y: 370,
     line: "janitor-tease",
     sayAfter: 0.8, // seconds after he is in the picture before he says it
-    aim: Object.freeze({ x: 610, y: 480 }), // where his glance goes: down the hall, along the stretch of the way back below the robot's
-    // ONE TIMED PUZZLE (Brian 2026-11-29: "timing cones in hallway so there's a small window to run thru"): his clock is the
-    // robot's. The robot's hall-facing cone covers the upper half of the way back (walk seconds 0.16 to 1.28, measured: a
-    // normal walk from the bay's door to the keypad takes 2.26 s) and his covers the lower half (1.34 to 2.16); they take
-    // turns and are never on together. The stretch takes 2.0 s to cross, so the one gap each round, with neither on, is
-    // 2.0 + 0.4 = 2.4 s, from the moment the robot's cone swings away.
-    gap: 2.4,
+    aim: Object.freeze({ x: 820, y: 320 }), // where his glance goes: east along the strip above the crates, back to the bay door
+    // ONE TIMED PUZZLE (Brian 2026-11-29: "timing cones in hallway so there's a small window to run thru"; "Lou needs to be higher
+    // up so his cone reaches other side of hallway"): his clock is the robot's. The strip above the crates (feet y 256 to 450,
+    // between the back wall and the crates) is the one way from the bay's door to the rest of the hall. His cone runs along it
+    // from the strip's west mouth, so it covers the back, middle and front lanes of it; the robot's hall-facing cone covers
+    // the same strip (the middle and front lanes; the back lane is 209 px above his light, out of reach of a 210 px cone).
+    // They take turns, never on together. A normal walk through the strip takes 1.26 s (measured), so the one gap each
+    // round, with neither on, is 1.55 s (the stretch plus about 0.3: his cone stops covering the walk at 1.12 s, so any longer and a walker 1 s late would slip through), from the moment the robot's cone swings away.
+    gap: 1.55,
     turn: 0.4, // seconds he turns before his cone comes on (his warning; no cone)
-    foot: Object.freeze({ x0: 626, x1: 674, y0: 546, y1: 568 }), // what feet cannot cross
+    foot: Object.freeze({ x0: 616, x1: 664, y0: 356, y1: 378 }), // what feet cannot cross
   }),
   round: 8, // the robot's round and the janitor's: four legs of two seconds
 });

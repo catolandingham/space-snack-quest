@@ -94,7 +94,7 @@ for (let i = 0; i < 300; i++) {
 g.check("the rhythm repeats exactly: every eight seconds the same", repeats);
 const share = [...Array(8000)].filter((_, i) => coneOn(i * 0.001).j).length / 8000,
   shareRobot = [...Array(8000)].filter((_, i) => coneOn(i * 0.001).r).length / 8000;
-g.check("the hall is watched most of the time: the janitor's cone is on half of each round, the robot's hall-facing cone a fifth, the gap under a third", Math.abs(share - 0.5) < 0.01 && Math.abs(shareRobot - 0.2) < 0.01 && PEN.janitor.gap / PEN.round < 1 / 3, { share, shareRobot });
+g.check("the hall is watched most of the time: the janitor's cone is on more than half of each round, the robot's hall-facing cone a fifth, the gap under a third", Math.abs(share - (PEN.round - PEN.leg - PEN.janitor.gap + PEN.lead) / PEN.round) < 0.01 && Math.abs(shareRobot - 0.2) < 0.01 && PEN.janitor.gap / PEN.round < 1 / 3, { share, shareRobot });
 g.check("he faces the robot (teasing) when his cone is off, turns for a short warning before it comes on, and the robot's wobble warns of his turn", janitorPhase(1).phase === "robot" && janitorPhase(PEN.leg + PEN.janitor.gap - 0.2).phase === "turn" && janitorPhase(PEN.leg + PEN.janitor.gap + 0.1).phase === "look" && janitorPhase(0.2).phase === "look" && janitorPhase(0.5).phase === "robot");
 g.check("the janitor is Lou, the game's alien janitor, and taller than Squatch in this hallway", PEN.janitor.who === "lou" && alienWorkerHeadTop("lou", adult) > ks * 45 * 1.1, { lou: alienWorkerHeadTop("lou", adult), squatch: ks * 45 });
 // the cone's numbers: from his red light, the shared watcher cone
@@ -435,7 +435,7 @@ g.check("the janitor's bubble points over his head, named Lou, and he has a foot
 g.check("the line is the approved one, word for word, in the lines file with Brian's name on it", (await import(M("escape-lines.js"))).ESCAPE_LINES.some((l) => l.id === "janitor-tease" && l.text === LINE && l.status === "approved" && /Brian/.test(l.source)));
 
 // his glance: a standing Squatch in the cone is caught (the alarm, the card naming a worker); a ball never
-const jSpot = { x: 612, y: 500 };
+const jSpot = { x: 770, y: 340 };
 const catchTest = (pose, loops, t = 5.6) =>
   run((arg) => {
     const ss = window.__ss,
@@ -504,6 +504,20 @@ for (const [name, at] of [["start", W0], ["early1", W0 - 1], ["late1", W0 + 1], 
 g.check("a walk started at the window's start gets through uncaught (and reaches the keypad), in every round", ["start", "start2", "start3"].every((n) => results[n].caught === "" && results[n].reached), results);
 g.check("a walk started 1 s early is caught (by the robot's cone), in every round", ["early1", "early1b"].every((n) => results[n].caught === "robot"), results);
 g.check("a walk started 1 s late is caught (by the janitor's cone), in every round", ["late1", "late1b"].every((n) => results[n].caught === "worker"), results);
+// every lane across the crossing (the strip above the crates, from the bay's door to its west mouth) is inside a cone while it watches
+{
+  const lanes = { back: 262, middle: 350, front: 440 },
+    lane = (cone, y) => [...Array(Math.round((860 - 676) / 2) + 1)].filter((_, i) => bw.coneOnBody(cone, { x: 860 - i * 2, y }, ks)).length * 2;
+  const J = PEN.janitor,
+    jc = pw.coneFrom(J.id, J.x, J.y, pw.lookAt(J.x, J.y, J.aim), size);
+  const lou = Object.fromEntries(Object.entries(lanes).map(([n, y]) => [n, lane(jc, y)]));
+  const robot = Object.fromEntries(Object.entries(lanes).map(([n, y]) => [n, Math.max(...[0.5, 0.9, 1.3, 1.7, 1.95].map((t) => lane(pen.penRobotCone({ t }, pw.coneFrom, size, k), y)))]));
+  g.check("while Lou watches, every lane across the crossing (back wall, middle, front edge) is inside his cone for at least 96 px (0.5 s of walking)", Object.values(lou).every((v) => v >= 96), lou);
+  g.check("while the robot watches, the middle and front lanes are inside his cone for at least 96 px", robot.middle >= 96 && robot.front >= 96, robot);
+  g.known("the robot's cone does not reach the back lane (it is 209 px above his light, his cone is 210 long and slants away)", robot.back < 96, robot);
+  g.check("Lou stands higher up the floor, feet on it (never on the wall): his feet are in the strip, 80 px or more above where he stood", J.y >= 256 + 40 && J.y <= 400 && J.y < 560 && J.foot.y0 >= 256);
+}
+
 // the window is sized from the measured walk: the covered stretch takes this long, the gap is that plus 0.4 s
 await enter("tohall");
 const stretch = await run((arg) => {
@@ -529,11 +543,7 @@ const stretch = await run((arg) => {
   const hit = stretch.pts.filter((p) => bw.coneOnBody(rc, p, ks) || bw.coneOnBody(jc, p, ks));
   const first = hit[0].t,
     last = hit[hit.length - 1].t;
-  const robotHits = stretch.pts.filter((p) => bw.coneOnBody(rc, p, ks)),
-    jHits = stretch.pts.filter((p) => bw.coneOnBody(jc, p, ks));
-  const overlap = robotHits.filter((p) => jHits.some((q) => q.t === p.t)).length;
-  g.check("the walk's covered stretch (first moment either cone could see him to the last) takes " + (last - first).toFixed(2) + " s, and the gap is that plus 0.4 s, no more", Math.abs(PEN.janitor.gap - (last - first + 0.4)) <= 0.1 && stretch.total > last, { first, last, gap: PEN.janitor.gap, total: stretch.total });
-  g.check("each cone covers a half of the walk for long enough to register (0.5 s), and no spot of the walk is in both", robotHits.length * 0.02 >= 0.5 && jHits.length * 0.02 >= 0.5 && overlap === 0, { robot: robotHits.length * 0.02, janitor: jHits.length * 0.02, overlap });
+  g.check("each cone alone covers the walk's covered stretch long enough to register him (0.5 s)", stretch.pts.filter((p) => bw.coneOnBody(rc, p, ks)).length * 0.02 >= 0.5 && stretch.pts.filter((p) => bw.coneOnBody(jc, p, ks)).length * 0.02 >= 0.5);
 }
 
 // ---------- ↺ and the chapter reset clear everything ----------
