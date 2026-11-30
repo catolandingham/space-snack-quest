@@ -197,7 +197,11 @@ export function drawMailboxEyes(ctx, x, y, k = 1, t = 0) {
  * the cut sits a hand's width under the chin (before: at -8.5, two thirds of the long beard, which read as the long
  * beard, its cut hidden behind the vent room's desk). Changed drawing, pending Brian's yes.
  */
-export const SNIP_CUT = -15;
+export const LONG_BEARD = Object.freeze({ top: -25, tip: 1.5 }); // the engine's beard: from the chin to its ragged tip's end
+/** How much of the long beard's body the tuft keeps (the ragged tip stays full size): its length is about a third of the long beard. */
+export const TUFT_SQUEEZE = 0.195;
+/** Where the tuft's ragged tip ends (his units): a third of the way down the long beard, from its top. */
+export const SNIP_CUT = -16.2;
 /**
  * Mops's beard after the snip (56 on; a Chapter 2 plant), drawn in his own units like the engine's beard (feet at
  * (x, y), facing `f`, `k` his scale; the engine leaves its own beard out while this one shows): a short tuft of the
@@ -205,55 +209,13 @@ export const SNIP_CUT = -15;
  * few short hairs sticking out of the cut, a grey cut edge. The rest of it went to Squatch.
  */
 export function drawSnippedBeard(ctx, x, y, k, f = 1) {
+  // (Brian 2026-11-29, "Re mops, A": the tuft is clearly short, about a third of the long beard, keeping its ragged zigzag tip: the engine's
+  // own beard shape, drawMopsBeardShape, squeezed between the chin and the tip)
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(k * (f < 0 ? -1 : 1), k);
   const q = Math.max(1.2, 2.2 / Math.max(0.6, k)) * 0.55; // the engine's outline, in his units
-  const cut = SNIP_CUT,
-    mid = (-23 + cut) / 2;
-  ctx.beginPath();
-  ctx.moveTo(14.7, -23);
-  ctx.quadraticCurveTo(13.2, mid, 13.6, cut + 0.5);
-  // the cut: a straight line, ragged a little (strand ends at slightly different lengths)
-  const ends = [0.6, -0.4, 0.9, -0.2, 0.7, -0.5, 0.4];
-  ends.forEach((d, i) => ctx.lineTo(13.6 + (i + 1) * 1.37, cut + d));
-  ctx.quadraticCurveTo(24.2, mid, 23.4, -23);
-  ctx.closePath();
-  ctx.fillStyle = PP_BEARD;
-  ctx.fill();
-  ctx.strokeStyle = PP_INK;
-  ctx.lineWidth = q;
-  ctx.lineJoin = "round";
-  ctx.stroke();
-  // the strand lines down to the cut, and the grey of the cut ends
-  ctx.beginPath();
-  ctx.moveTo(17, -21);
-  ctx.lineTo(17.3, cut + 1.6);
-  ctx.moveTo(20.5, -20.5);
-  ctx.lineTo(20.3, cut + 1.6);
-  ctx.strokeStyle = PP_STRAND;
-  ctx.lineWidth = 0.8;
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(14.4, cut + 0.9);
-  ctx.lineTo(23.2, cut + 0.9);
-  ctx.strokeStyle = "#a9b0bd";
-  ctx.lineWidth = 1.1;
-  ctx.stroke();
-  // a few short hairs poking out of the cut
-  ctx.beginPath();
-  for (const [hx, hl, ha] of [
-    [15.2, 2.2, -0.3],
-    [18.4, 1.6, 0.2],
-    [21.6, 2.4, 0.35],
-  ]) {
-    ctx.moveTo(hx, cut + 0.8);
-    ctx.lineTo(hx + Math.sin(ha) * hl, cut + 0.8 + Math.cos(ha) * hl);
-  }
-  ctx.strokeStyle = PP_INK;
-  ctx.lineWidth = 0.55;
-  ctx.lineCap = "round";
-  ctx.stroke();
+  drawMopsBeardShape(ctx, 19, LONG_BEARD.top, 1, TUFT_SQUEEZE, 0, q);
   ctx.restore();
   return true;
 }

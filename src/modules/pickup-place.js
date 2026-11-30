@@ -233,7 +233,8 @@ export const PK_VENT = Object.freeze({
   // in the vent room: Squatch comes in by the grille, Mops after him
   sqIn: Object.freeze({ x: 330, y: 466 }),
   mopsIn: Object.freeze({ x: 190, y: 466 }),
-  mopsTo: Object.freeze({ x: 660, y: 464 }),
+  // (Brian 2026-11-29, "Re mops, A": he stood on the desk: his feet are on the floor behind it now, the desk top cutting across his legs and body)
+  mopsTo: Object.freeze({ x: 660, y: 520 }),
   // the snip: Squatch left, Mops right, facing each other; the hug where Squatch steps in
   snipSq: Object.freeze({ x: 400, y: 466 }),
   hugSq: Object.freeze({ x: 540, y: 466 }),
@@ -251,7 +252,7 @@ export const PK_VENT = Object.freeze({
   // the shiny steel panel on the back wall, right of the TOYS box, under the IDEAS board; where they stand to see in it
   panel: Object.freeze({ x0: 352, y0: 262, x1: 470, y1: 398 }),
   panelSq: Object.freeze({ x: 580, y: 462 }),
-  panelMops: Object.freeze({ x: 790, y: 464 }),
+  panelMops: Object.freeze({ x: 790, y: 520 }),
   // the two HAVE YOU SEEN? flyers pinned on the detective wall (painted in vent-room-empty-v1): bubbles keep off them
   // (fixer 2 (b): the bleat practice's bubble sat over one)
   flyers: Object.freeze([Object.freeze({ x0: 640, y0: 58, x1: 728, y1: 160 }), Object.freeze({ x0: 785, y0: 214, x1: 871, y1: 317 })]),

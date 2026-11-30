@@ -75,12 +75,23 @@ for (const step of ["horns", "jacket", "practice", "ventout"]) {
   const re = await at(step, "ss.op.ctrl = true; ss.sectionReset(); for (let i = 0; i < 6; i++) ss.tick(0.05);");
   tuftRuns.push({ step, r, re });
 }
-const cutM = src("pickup-people-art.js").match(/export const SNIP_CUT = (-?[\d.]+);/);
+const cutM = src("pickup-people-art.js").match(/export const SNIP_CUT = (-?[\d.]+);/),
+  longM = src("pickup-people-art.js").match(/export const LONG_BEARD = Object\.freeze\(\{ top: (-?[\d.]+), tip: (-?[\d.]+) \}\)/);
+// Brian 2026-11-29, "Re mops, A": the tuft is clearly short, about a third of the long beard's length, keeping its ragged zigzag tip
+const ratio = cutM && longM ? (Number(cutM[1]) - Number(longM[1])) / (Number(longM[2]) - Number(longM[1])) : 0;
 g.check(
-  "78 and 79: after the snip Mops keeps a short tuft at his chin (SNIP_CUT within 10 of his chin at -23), not two thirds of the long beard",
-  !!cutM && Number(cutM[1]) <= -13 && Number(cutM[1]) >= -18,
-  cutM && cutM[1],
+  "78 and 79: after the snip Mops keeps a short tuft at his chin: its length (chin to the end of its ragged tip) is about a third of the long beard's (0.28 to 0.40), not two thirds",
+  ratio >= 0.28 && ratio <= 0.4,
+  { cut: cutM && cutM[1], long: longM && longM.slice(1), ratio },
 );
+g.check("78 and 79: the tuft keeps the engine beard's ragged zigzag tip (it is drawn with drawMopsBeardShape, the same shape and colours), not a blunt cut", /drawMopsBeardShape\(ctx, 19, LONG_BEARD\.top, 1, TUFT_SQUEEZE/.test(src("pickup-people-art.js")) && !/a straight, blunt cut/.test(src("pickup-people-art.js").split("export function drawSnippedBeard")[1] || ""));
+{
+  // Brian 2026-11-29, "Re mops, A": in the vent room Mops looked as if he stood ON the desk: his feet are on the floor behind it
+  const { PK_VENT } = await import(M("pickup-place.js"));
+  const { VENT_BASELINES } = await import(M("room-model.js"));
+  const D = VENT_BASELINES.desk;
+  g.check("the vent room's Mops stands with his feet on the floor behind the desk: below the desk top's line, past the floor line (470), above the desk's floor line (its back), at the desk and at the mirror", [PK_VENT.mopsTo, PK_VENT.panelMops].every((p) => p.y > D.y + 30 && p.y >= 470 && p.y < D.back && p.x > D.x && p.x < D.x + D.w) && /pictureCutout\(p, /.test(src("pickup.js")), { mopsTo: PK_VENT.mopsTo, panelMops: PK_VENT.panelMops, desk: D });
+}
 g.check(
   "78 and 79: at horns, jacket, practice and ventout (and after ↺ at each), the vent room leaves the long beard out and draws the tuft; the HUD face and switch card too",
   tuftRuns.every(({ r, re }) => r.room === "duct" && r.ssLook && r.ssLook.noBeard === true && r.drew.snipMark === true && r.face === true && r.over === true && re.ssLook && re.ssLook.noBeard === true && re.drew.snipMark === true),

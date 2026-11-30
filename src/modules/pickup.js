@@ -60,6 +60,7 @@ const pkRobotKeeps = (box) => box.id !== "walkway";
 const PK_ON_RAMP = Object.freeze(["goship", "claw", "board", "scanning", "peel", "proceed", "ramp", "climbing"]);
 import { pickupWords } from "./pickup-lines.js";
 import { PK_HOME, PK_HALL, PK_HALLWAY, PK_BAY, PK_BAY_PICKUP, PK_BAY_GONE, PK_SIGHT, PK_PACE, PK_CRATE, ROUTE_PUSH, COSTUME, PK_OFFICE, PK_HOLD, PK_VENT } from "./pickup-place.js";
+import { pictureCutout } from "./picture-cutout.js";
 import { drawDisguisedSquatch, disguiseDrawn } from "./disguise-art.js";
 import { drawToyBoomerangs, drawInfiniteNerf, drawNerfCloseup, NERF_CLOSE_BOX, drawCleaningCaddy, drawShinyPanel, drawToyRecorder } from "./pickup-vent-art.js";
 import { thingsInFrontOf, VENT_BASELINES } from "./room-model.js";
@@ -1838,7 +1839,10 @@ export function createPickup(bridge) {
         const r = q.p,
           k = p.naturalWidth / 960,
           kv = p.naturalHeight / 640;
-        ctx.drawImage(p, r.x * k, r.y * kv, r.w * k, r.h * kv, r.x, r.y, r.w, r.h);
+        // (only the desk's own pixels, cut along its edge: the gap under the top between its legs is the wall and floor, so Mops's
+        // legs show there, his feet on the floor behind the desk and its top across his body: Brian 2026-11-29, "Re mops, A")
+        const cut = pictureCutout(p, { x0: r.x, y0: r.y, x1: r.x + r.w, y1: r.y + r.h });
+        cut ? ctx.drawImage(cut, cut.at.x, cut.at.y, cut.at.w, cut.at.h) : ctx.drawImage(p, r.x * k, r.y * kv, r.w * k, r.h * kv, r.x, r.y, r.w, r.h);
         out.deskOver.push(...q.over);
       }
     // Mops's caddy on the floor in front of them
