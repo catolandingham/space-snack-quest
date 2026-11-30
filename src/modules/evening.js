@@ -2355,8 +2355,8 @@ export function createEvening(bridge) {
       extra.push({ y: CARD_NIGHT.propsY, f: () => drawCardNightProps(ctx0) });
       const people = [];
       const bobRunning = !!(a && a.w.id === "snacker-bob");
-      // the bar first (only while Bob is at his post); his upper body is then drawn on top of the far edge
-      !bobRunning && extra.push({ y: CARD_NIGHT.behind.y - 0.5, f: () => drawCardNightBar(ctx0, hallPic) });
+      // after Bob, paint the lower bar over his waist and legs only (his torso stays on top, just east of the edge)
+      !bobRunning && extra.push({ y: CARD_NIGHT.behind.y + 0.5, f: () => drawCardNightBar(ctx0, hallPic) });
       for (const q of CARD_PLAYERS) {
         const at = a && a.w.id === q.id ? a.w : { x: q.x, y: q.y };
         const running = !!(a && a.w.id === q.id);
