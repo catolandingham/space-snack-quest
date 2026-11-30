@@ -4,18 +4,18 @@
 | Lines | Heading |
 | --- | --- |
 | 20–26 | # Master backlog |
-| 27–281 | ## Where main is (Chapter 1 redesign) |
-| 282–296 | ## Register |
-| 297–318 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 319–339 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 340–352 | ## Phase 2 (plan section 4, T13 to T18) |
-| 353–375 | ## Phase 1 (plan section 3, T5 to T12) |
-| 376–389 | ## SS40–SS44 |
-| 390–407 | ## Story rows |
-| 408–426 | ## Reset section |
-| 427–437 | ## Still open |
-| 438–441 | ## Chapter 1 replot, recorded and not built |
-| 442–615 | ## Changelog |
+| 27–283 | ## Where main is (Chapter 1 redesign) |
+| 284–298 | ## Register |
+| 299–320 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 321–341 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 342–354 | ## Phase 2 (plan section 4, T13 to T18) |
+| 355–377 | ## Phase 1 (plan section 3, T5 to T12) |
+| 378–391 | ## SS40–SS44 |
+| 392–409 | ## Story rows |
+| 410–428 | ## Reset section |
+| 429–439 | ## Still open |
+| 440–443 | ## Chapter 1 replot, recorded and not built |
+| 444–618 | ## Changelog |
 <!-- /section-index -->
 # Master backlog
 
@@ -25,6 +25,8 @@
 **[`DECISIONS.md`](DECISIONS.md) is the single source of truth for decisions.** If this page disagrees with it, `DECISIONS.md` wins. Where things stand is [`STATE.md`](STATE.md). Open asks are [`OPEN-ASKS.md`](OPEN-ASKS.md).
 
 ## Where main is (Chapter 1 redesign)
+
+2026-11-29 (ball wears nothing, branch `fix/ball-no-glasses`, draft, not merged): while Squatch is a ball, the ball keeps its own eyes and nothing he wears is drawn on it. The lines that read as glasses were the fur-tuft outlines of the ball itself, stroked across his eyes (`drawL2Ball` in `60-frame-draw.js`); the ball is painted over them and the eyes are drawn last. One rule (`src/modules/ball-wear.js`) leaves off shades, a hat, horns, a beard, a jacket, a Hawaiian shirt and the party outfit until he stands. A picture of him standing still shows the clothes. Test: `tests/ball-no-wear.mjs`. Docs match main: yes. Not yet played by a person.
 
 2026-11-29 (art/skip, round 4): Brian, after a clip: "when it says skip, you would think you're just skipping the clip of him doing his beard. So maybe we don't put it up when he's rinsing his beard and we just put it up after." SKIP is now only the sing-along's "SKIP · song"; the walk-and-dunk stretch and its "SKIP · scene" line are removed (MORNING-LINES line 21, the CH1 row). A check that no SKIP shows from the first card to Mops's song line. Docs match main: yes. Not yet played by a person.
 
@@ -446,6 +448,7 @@ Live open questions are `docs/DECISIONS.md` §9 and `docs/old/OPEN-ASKS.md`. The
 2026-11-29, reviewer fixes on `art/ch1-rules`: the outline's "in front" test uses each thing's own foot line (4 px give) instead of a fixed slack, so someone just behind the bay or party plant keeps the whole line over him; Dos's hallway door and evening counter recipes are tests; `tests/standing-spots.mjs` lists exempt spot ids with a reason (none needed today); every button label checked at 375x812 (the only word wider than the circle at 14 px is "boomerangs" on the 96 px button; the 375x812 button is 104 px and it fits). The old S10d scene puts Mops at (140,430), above the vent room's new y 446: debug-only, left as is. Tests: outline-covered, walk-areas, standing-spots, hud-layout. Docs match main: yes.
 
 2026-11-29, ROLL · ball waits until rolling is taught (`art/ch1-rules`, Brian: "I'm good with C"): the first teaching spot is the evening's hallway robot (beat 37); `n.ch1Rolled` is set when he first presses ROLL · ball, cleared by the chapter reset and by a jump to beat 37 or earlier; every other ball offer waits for it. Roll-up goal steps keep their ball (PR #116's rule, folded in). Tests: ball-taught, rollup-button, ball-button. Docs match main: yes.
+2026-11-29, the ball wears nothing (`fix/ball-no-glasses`, draft): `src/modules/ball-wear.js` (one rule: nothing worn while `sqPose` is ball; `picture: true` for a tape, a reflection, the dress-up, a photo and the dance close-up), `drawL2Ball` paints the ball over the fur-tuft strokes so they no longer cross his eyes, `tests/ball-no-wear.mjs`. Docs match main: yes.
 
 2026-11-29, round 9 to main and live (Brian: "push everything you can to live production on render"): `feat/ch1-r9-all` merged, with the night obstacles, the Easter eggs, the morning sing-along, Lou as the midnight snacker (his catch card "A worker"), and the first goat bleat at 40.9. Docs match main: yes.
 

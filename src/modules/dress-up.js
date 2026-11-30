@@ -187,7 +187,7 @@ export function draw(ctx, L, st, t, tada = 0) {
   // the shirt on him, but not on his body (on his head, say): it is outlined there too
   const wrongSpot = SPOT_NAMES.find((s) => s !== MUST_WEAR.spot && st.outfit[s] === MUST_WEAR.id);
   drawSquatchArt(ctx, L.sq.x, L.sq.y - hop, L.sq.scale, { line: Math.max(2, L.sq.scale * 0.9) });
-  drawOutfit(ctx, L.sq.x, L.sq.y - hop, L.sq.scale, st.outfit, 1, pop ? { spot: pop.spot, a: Math.sin(pop.t * 30) * 0.15 } : null);
+  drawOutfit(ctx, L.sq.x, L.sq.y - hop, L.sq.scale, st.outfit, 1, pop ? { spot: pop.spot, a: Math.sin(pop.t * 30) * 0.15, picture: true } : { picture: true });
   wrongSpot && halo(spotAt(L, wrongSpot).x, spotAt(L, wrongSpot).y - hop, BODY_SPOTS[wrongSpot].w * L.sq.scale);
   if (full >= 1) {
     // sparkles round him, and the one big GO · party button below him

@@ -37,6 +37,7 @@ import { mopsBeardOver, syncMopsFace, mopsFaceSnipped } from "./mops-face.js";
 import { drawSquatchJacket } from "./squatch-jacket.js";
 import { buttonFont } from "./button-text.js";
 import { ballTaughtJump, ballTaughtReset, flagBallSpot } from "./ball-taught.js";
+import { drawBallWear, ballHidesWear, takeBallWearLog } from "./ball-wear.js";
 import { drawGanitorTag, drawHallwayCrayon, ganitorTagsDrawn, hallwayCrayonDrawn, GANITOR_TAG, CRAYON_ON_WALL } from "./ganitor.js";
 import { singingNow } from "./music-rules.js";
 import { keepInSpan, seeCue, visitNow, playSound, soundsPlayed, hushNow, hushKey, unhush } from "./music-picks.js";
@@ -270,6 +271,15 @@ export function createBridge() {
     ballTaughtReset,
     /** Tests: what the goal outlines drawn since the last call checked (drawn-bounds.js outlineChecks). */
     outlineChecks,
+    /**
+     * What he wears, drawn by the older program's Squatch (60-frame-draw.js). Nothing while he is a ball
+     * (ball-wear.js): the ball is his fur. A picture of him standing passes s.picture.
+     */
+    drawBallWear,
+    /** True while the live Squatch is a ball, so party clothes are left off too (party-art.js drawOutfit). */
+    ballHidesWear,
+    /** Tests: which worn pieces were asked for, and whether each one was drawn. */
+    takeBallWearLog,
     drawGanitorTag(ctx, scale) {
       const drew = drawGanitorTag(ctx, scale);
       // the gold star he won in the Mop-Off stays on his tag for the rest of the chapter (escape-mopoff.js)
