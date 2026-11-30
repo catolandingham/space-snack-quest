@@ -7,7 +7,7 @@
  *   outer corners; the clock ends it at 0 (ticking the last 5) or the moment his half is clean; the score adds up as
  *   written (percent, +2 a splat, +2 a second left if he finished early); the best is kept and NEW BEST! only when beaten.
  *   In the game (390 x 844 and 1100 x 800, real mouse events, the game's clock held and stepped 1/15 s): the switch
- *   opens it, off it is the old one; the hint hand shows and the clock waits for the first swipe; the clock is page
+ *   opens it, off it is the old one; the board waits for the first swipe; the clock is page
  *   text and red in the last 5; the end board names the robots' time, SCORE and BEST, with PLAY AGAIN and GO ON; PLAY
  *   AGAIN is fresh grime with the best kept (across a reload too); GO ON goes on to the buzzer lines as before; the
  *   replay (the Continue tile's) opens it straight away and returns; ↺ gives a fresh round and a chapter reset closes
@@ -344,7 +344,7 @@ for (const [name, vp, q] of [
   await swipe([[230, 100], [330, 100], [330, 160]]);
   const sIntro = await S();
   g.check(`${name}: the rules overview shows before the timer: ${wantWords.join(" / ")}`, iv0 && iv0.display === "block" && wantWords.every((x) => iv0.text.includes(x)) && c0.text === "30" && sIntro.phase === "intro", { iv0: iv0 && iv0.text, phase: sIntro.phase });
-  g.check(`${name}: the timer does not run, and a swipe does nothing, while the overview shows`, sIntro.t === 0 && (await dom("#mopoff2-clock")).text === "30" && (await page.evaluate(() => window.__mopoff2Drew.hint)) !== true);
+  g.check(`${name}: the timer does not run, and a swipe does nothing, while the overview shows`, sIntro.t === 0 && (await dom("#mopoff2-clock")).text === "30");
   // the crew sits below the board, fully outside it, with a gap, drawn (the game's own drawing)
   const crew = await page.evaluate(() => {
     const o = window.__mopoff2Drew,
@@ -369,7 +369,7 @@ for (const [name, vp, q] of [
   await page.click("#mopoff2-start");
   await step(2);
   const d0 = await page.evaluate(() => window.__mopoff2Drew);
-  g.check(`${name}: one tap on START closes the overview; the hint hand shows and the clock waits (30)`, (await dom("#mopoff2-intro")).display === "none" && d0.hint === true && (await dom("#mopoff2-clock")).text === "30" && (await S()).phase === "ready" && (await S()).t === 0, d0);
+  g.check(`${name}: one tap on START closes the overview; the board waits (30)`, (await dom("#mopoff2-intro")).display === "none" && d0.hint === undefined && (await dom("#mopoff2-clock")).text === "30" && (await S()).phase === "ready" && (await S()).t === 0, d0);
   yellow.push(await yellowIn());
   // (the check itself works: a gold square drawn on top is found, and the next frame draws over it)
   await page.evaluate(() => { const c = document.querySelector('canvas[aria-label="Mop-Off"]').getContext("2d"); c.fillStyle = "#ffcf33"; c.fillRect(0, 300, 40, 40); });

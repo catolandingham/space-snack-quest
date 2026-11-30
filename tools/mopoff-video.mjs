@@ -4,7 +4,7 @@
  * clock is stepped 1/15 s a frame (the escape's frame, the view's drawing), a finger (the real mouse) acts for that
  * frame, and the page is photographed; ffmpeg joins the frames. Nothing is generated. The clip is silent (the game's
  * sounds are synthesised live, and a frame-by-frame run has no live clock to record them against).
- * It plays like a kid: the hint hand shows, then swipes across Mops's half row by row, rubs the six slime splats back and
+ * It plays like a kid: the rules overview shows, then it swipes across Mops's half row by row, rubs the six slime splats back and
  * forth, goes over the corners twice, misses the bottom-right corner, and runs out of time there.
  *   npm run build && SSQ_PORT_OFFSET=8100 node tools/mopoff-video.mjs <out folder>
  * Writes <out>/mopoff-v2.mp4 and the stills intro.png (the rules overview), start.png, middle.png, end-board.png, tile.png (the clean half, for a Continue tile).
@@ -86,7 +86,7 @@ const R = await import("../src/modules/mopoff2-rules.js"),
 
 // frame plan: [finger event or null] per frame
 const plan = [];
-const HINT = 20; // frames of the hint hand before the first touch
+const HINT = 20; // frames of the empty board after START before the first touch
 for (let i = 0; i < HINT; i++) plan.push(null);
 for (const s of strokes) {
   const pts = s.pts,

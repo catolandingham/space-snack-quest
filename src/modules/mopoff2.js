@@ -15,7 +15,7 @@ import { buses } from "./sound-mix.js";
 import { BOARD, tone } from "./party-board-sounds.js";
 import { escapeWords } from "./escape-lines.js";
 import { WASH, newWash, washBegin, washStep, washSwipe, washLift, washPct, washStore, washBestRead, washBestPercent, washClearBest, washRestart, washBuf, washClean } from "./mopoff2-rules.js";
-import { drawWash, drawHint, washToField, washLayout } from "./mopoff2-art.js";
+import { drawWash, washToField, washLayout } from "./mopoff2-art.js";
 
 const WASH_INK_V = "#1e2430";
 const eng = () => (typeof window !== "undefined" && window.SSQ && window.SSQ.engine && window.SSQ.engine()) || null;
@@ -165,11 +165,9 @@ export function openMopOff2({ S, alive, restart, onGoOn, own }) {
   again.id = "mopoff2-again";
   goOn.id = "mopoff2-goon";
   document.body.appendChild(hud);
-  let seen = "",
-    last = null,
+  let last = null,
     down = false,
     shown = "",
-    t0 = performance.now(),
     prev = performance.now();
   const art = () => {
     const e = eng();
@@ -197,7 +195,6 @@ export function openMopOff2({ S, alive, restart, onGoOn, own }) {
     last = null;
     down = false;
     shown = "";
-    t0 = performance.now();
     board.style.display = "none";
     intro.style.display = "none";
   }
@@ -243,9 +240,7 @@ export function openMopOff2({ S, alive, restart, onGoOn, own }) {
         mopOff2Advance(S, (now - prev) / 1000);
         prev = now;
       }
-      S.phase !== seen && ((seen = S.phase), S.phase === "ready" && (t0 = performance.now())); // (the hint hand starts when the overview ends)
       const out = drawWash(ctx, S, w, h, t, art());
-      S.phase === "ready" && (out.hint = drawHint(ctx, w, h, (performance.now() - t0) / 1000));
       sync();
       window.__mopoff2Drew = out;
     },
