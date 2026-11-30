@@ -69,6 +69,7 @@ import { bandOnStageForPhoto } from "./party-photo.js";
 import { OCT, chasing } from "./party-octopus.js";
 import { createCleanup } from "./party-cleanup.js";
 import { truthLayout, truthButtonAt, drawTruthChoice } from "./party-truth.js";
+import { autoLine } from "./auto-line.js";
 
 // His home door in the right wall: the one box its outline uses too (goal-targets.js).
 const HOME_DOOR = GOAL_TARGETS["closet:peek"].rect;
@@ -309,7 +310,7 @@ export function createParty(bridge) {
           q.bandT = 0;
         }),
         ...cutawaySteps("croc"),
-        say("band", "band-song", "song"),
+        autoLine(say("band", "band-song", "song")), // (the count-in moves on by itself after about 2 s: Brian 2026-11-29, "A")
         e.run(() => ((P().pt = 0), (P().follow = true))),
         e.until(() => !P() || P().pt >= PACE.watch),
         // watching them dance, before the flyer sneak (Brian 2026-11-26: put it back where it was before the dance)

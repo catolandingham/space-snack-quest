@@ -274,7 +274,9 @@ const POINTS = [
   ["while he walks back out", "back"],
   ["in his second round, head going down at the door end", "round2"],
 ];
-const want = ["speaker:" + L["speaker-party"], "speaker:" + L["speaker-invite"], "mops:" + L["mops-morning"], "sq:" + L["sq-party"], "cutaway:beard:0", "cutaway:beard:1", "speaker:" + L["speaker-song"], "mops:" + L["mops-song"]];
+// (Brian 2026-11-29, "What if we started the song before ganitor washes his beard...", then "A": the speaker's song line and
+// the song come right after "Party?", before the beard close-up)
+const want = ["speaker:" + L["speaker-party"], "speaker:" + L["speaker-invite"], "mops:" + L["mops-morning"], "sq:" + L["sq-party"], "speaker:" + L["speaker-song"], "cutaway:beard:0", "cutaway:beard:1", "mops:" + L["mops-song"]];
 for (const [name, when] of POINTS) {
   const { page, errors, ctx } = await open(false);
   const at = await page.evaluate((point) => {
@@ -292,7 +294,7 @@ for (const [name, when] of POINTS) {
   if (!r) continue;
   g.check(`tap ${name}: Mops stops where he is, still mopping (nobody jumps: under 60 between any two frames, all the way to the song)`, Math.hypot(r.stopped.x - at.x, r.stopped.y - at.y) < 1 && r.stopped.pose === "mop" && r.jump < 60, d);
   g.check(`tap ${name}: half a second later his beard is on the floor where he stands, not on the painted bucket (drawn beard measured)`, r.held.pose === "mop" && r.held.beardOnFloor > 0 && r.held.beardOnBucket === 0, r.held);
-  g.check(`tap ${name}: the ding-dong, the speaker, "Morning, Squatch.", "Party?", the close-up and the song line come in order`, JSON.stringify(r.seen.filter((k) => k !== "until" && k !== "run" && k !== "wait").slice(0, want.length)) === JSON.stringify(want), r.seen);
+  g.check(`tap ${name}: the ding-dong, the speaker, "Morning, Squatch.", "Party?", the song, the close-up and the song line come in order`, JSON.stringify(r.seen.filter((k) => k !== "until" && k !== "run" && k !== "wait").slice(0, want.length)) === JSON.stringify(want), r.seen);
   g.check(`tap ${name}: he says "Morning, Squatch." where he stopped, head up, facing Squatch`, !!r.morning && Math.hypot(r.morning.x - at.x, r.morning.y - at.y) < 1 && r.morning.pose === "stand" && r.morning.f === Math.sign(r.morning.sq[0] - r.morning.x), d);
   // Everywhere in his loop he is at most a step to the left of the bucket spot, so he faces the bucket all the way.
   g.check(
