@@ -120,9 +120,11 @@ const oneStyle = (h, w = OUTLINE.width) => h.blur === 0 && h.gold.length > 0 && 
   const { TRACE } = await import(join(root, "src", "modules", "home-morning-art.js"));
   const near = (h, b) => h.radial.filter(([x, y]) => x >= b.x0 - 40 && x <= b.x1 + 40 && y >= b.y0 - 40 && y <= b.y1 + 40);
   for (const [step, box, x, y] of [["rocket", TRACE.rocket, 300, 470], ["toBag", TRACE.bag, 600, 470]]) {
-    const h = await frame(page, `(ss, n) => { n.q = []; n.cur = null; ss.ch1JumpBeat(22); const hm = window.SSQ.beat("ch1-home-morning"); hm.jump(${JSON.stringify(step)}); n.sq.x = ${x}; n.sq.y = ${y}; for (let i = 0; i < 6; i++) ss.tick(0.05); }`);
+    const h = await frame(page, `(ss, n) => { n.q = []; n.cur = null; ss.ch1JumpBeat(22); const hm = window.SSQ.beat("ch1-home-morning"); hm.jump(${JSON.stringify(step)}); n.sq.x = ${x}; n.sq.y = ${y}; for (let i = 0; i < 6; i++) ss.tick(0.05); n.T += (((Math.PI / 8 - n.T) % (Math.PI / 2)) + Math.PI / 2) % (Math.PI / 2); }`);
     const st = await page.evaluate(() => (window.SSQ.beat("ch1-home-morning").debug().state || {}).step);
-    // the goal line is a traced picture (outline.js) drawn as an image: count its gold on the screen round the thing
+    // the goal line is a traced picture (outline.js) drawn as an image: count its gold on the screen round the thing.
+    // (the line pulses between 0.7 and 1 opaque with the game clock, and the count wants the full colour, so the clock is moved on to the
+    // top of the pulse, sin(4T) = 1, before the frame: on GitHub's slower machine the frame fell in the dim part and counted 0, 2026-11-29)
     const gold = await page.evaluate((L) => {
       const c = document.querySelector("canvas"),
         k = c.width / 960,

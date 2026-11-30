@@ -124,6 +124,28 @@ g.check(
   dressRuns.every((r) => r.seen.length === 3 && r.seen.every((x) => /^Squatch: put on /.test(x.chip) && /^PUT ON · /.test(x.button) && thingOf(x.chip) === thingOf(x.button)) && r.seen.map((x) => thingOf(x.button)).join() === "beard,horns,jacket"),
   dressRuns.map((r) => r.seen),
 );
+// Brian 2026-11-29 (his phone, the vent room): the TOYS box's yellow goal outline was drawn over Squatch, who stands in front
+// of it. Only the real pixels of someone whose feet are below the thing's floor line cover its line (CLAUDE.md).
+{
+  const { page, errors } = await g.open("?beat=pickup:horns", PHONE);
+  await page.evaluate(() => window.__ss.lockedReady);
+  const r = await page.evaluate(() => {
+    const ss = window.__ss, e = window.SSQ.engine(), B = window.SSQ.beat("ch1-pickup");
+    for (let i = 0; i < 12; i++) ss.tick(0.05);
+    const s = e.pos("sq");
+    ss.drawFrame();
+    const c = document.querySelector("canvas"), k = c.width / 960, ctx = c.getContext("2d");
+    const yellow = (x0, y0, x1, y1) => {
+      const d = ctx.getImageData(Math.round(x0 * k), Math.round(y0 * k), Math.round((x1 - x0) * k), Math.round((y1 - y0) * k)).data;
+      let n = 0;
+      for (let i = 0; i < d.length; i += 4) d[i] > 225 && d[i + 1] > 180 && d[i + 2] < 120 && n++;
+      return n;
+    };
+    return { feet: { x: s.x, y: s.y }, mark: !!B.debug().drew.mark, onHim: yellow(s.x - 12, s.y - 56, s.x + 12, s.y - 24), edge: yellow(190, 372, 202, 470), box: B.debug().drew.mark };
+  });
+  g.check("the vent room's goal outline is covered by Squatch standing in front of the TOYS box (no yellow on his body), but is drawn round the box", r.mark && r.onHim === 0 && r.edge > 0, r);
+  errors.length && g.check("no page errors (vent outline)", false, errors);
+}
 const all = [pack, getin, held, climb, last, tape, crew, ...dressRuns, ...tuftRuns.flatMap((x) => [x.r, x.re])].flatMap((r) => r.errors);
 g.check("no page errors", all.length === 0, all.slice(0, 3));
 await g.finish("pickup-final-art");
