@@ -293,4 +293,24 @@ for (const [vname, viewport] of [
   g.check("faces, ↺ and stall: no page errors", errors.length === 0, errors);
   await ctx.close();
 }
+// Menu and result screens hide the joystick and the big ACTION/NEXT button (Brian 2026-11-29): the title, the Continue
+// screen, the end-of-chapter scoreboard. Playing screens keep them (the 2026-11-23 rule).
+{
+  const { ctx, page, errors } = await g.open("", { width: 375, height: 812, isMobile: true, hasTouch: true });
+  const padsShown = () => page.evaluate(() => [...document.querySelectorAll("[data-pad]")].filter((x) => getComputedStyle(x).display !== "none" && x.getBoundingClientRect().width > 0).length);
+  await sleep(500);
+  g.check("menu screens: the title has no joystick and no big button", (await padsShown()) === 0 && /title/.test(await page.evaluate(() => document.body.getAttribute("data-menu-screen") || "")));
+  await page.evaluate(() => { window.__ss.drawFrame(); });
+  const o = await g.open("?ch=1", { width: 375, height: 812, isMobile: true, hasTouch: true });
+  await o.page.evaluate(() => window.__ss.lockedReady);
+  await sleep(400);
+  const play = await o.page.evaluate(() => ({ pads: [...document.querySelectorAll("[data-pad]")].filter((x) => getComputedStyle(x).display !== "none" && x.getBoundingClientRect().width > 0).length, attr: document.body.getAttribute("data-menu-screen") || "" }));
+  g.check("while playing, the joystick and the big button show (no menu screen up)", play.pads === 2 && play.attr === "", play);
+  await o.page.evaluate(() => { const n = window.__ss.op; n.scene = "Q9"; n.room = "office"; n.ctrl = false; n.q = []; n.cur = { k: "panel", id: "tally" }; window.__ss.drawFrame(); window.SSQ.syncEggTally("op"); });
+  const board = await o.page.evaluate(() => ({ pads: [...document.querySelectorAll("[data-pad]")].filter((x) => getComputedStyle(x).display !== "none" && x.getBoundingClientRect().width > 0).length, attr: document.body.getAttribute("data-menu-screen") || "" }));
+  g.check("the scoreboard hides the joystick and the big button", board.pads === 0 && /scoreboard/.test(board.attr), board);
+  await o.ctx.close();
+  g.check("menu screens: no page errors", errors.length === 0 && o.errors.length === 0, [errors, o.errors]);
+  await ctx.close();
+}
 await g.finish("hud-layout");

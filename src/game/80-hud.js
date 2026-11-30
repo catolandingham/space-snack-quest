@@ -187,7 +187,7 @@
       let off = on ? (facesOnly ? "faces" : "") : "all";
       for (let z of [hud.root, hud.bar]) off ? z.setAttribute("data-off", off) : z.removeAttribute("data-off");
       hudSound();
-      if ((hudPlace(), (chipDrawn = ""), window.SSQ && window.SSQ.syncEggTally && window.SSQ.syncEggTally(), !on)) return;
+      if ((hudPlace(), (chipDrawn = ""), window.SSQ && window.SSQ.syncEggTally && window.SSQ.syncEggTally(p.state), !on)) return;
       let s = n.scene;
       // On a phone the tag is "Chapter 2" (no place name) so the where zone fits beside two faces.
       let tag = s.startsWith("M") ? "CH4 \xB7 MARS" : s.startsWith("P") ? "CH3 \xB7 PHOBOS" : s.startsWith("G") ? "CH2 \xB7 GAS STOP" : "CH1 \xB7 STORMTOP";

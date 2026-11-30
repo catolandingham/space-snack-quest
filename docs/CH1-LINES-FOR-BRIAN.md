@@ -3,33 +3,34 @@
 
 | Lines | Heading |
 | --- | --- |
-| 34–40 | # Chapter 1 lines for Brian |
-| 41–146 | ## Loading bay (beats 28 to 36, and 36b), 2026-11-26 rebuild (branch feat/ch1-loading-bay, not merged) |
-| 147–199 | ## Round 7: night one, the Mop-Off, the plan, the vent desk and the office (2026-11-27, branch feat/ch1-r7-bay, not merged) |
-| 200–209 | ## Home morning (beats 22 to 24), 2026-11-26 round D (branch feat/ch1-day2-morning, not merged) |
-| 210–222 | ## Bedtime story (beat 21), 2026-11-26 (branch feat/ch1-bedtime-story, not merged) |
-| 223–239 | ## Lunch sneak and Ganitor, 2026-11-26 (branch feat/ch1-lunch-sneak, not merged) |
-| 240–255 | ## Calendar revision, Nov 16 (PR 58, not live) |
-| 256–263 | ## Earlier chapter lines |
-| 264–278 | ## Goal chips |
-| 279–362 | ## What people say |
-| 363–374 | ## The snack's name (2026-11-26, question 86) |
-| 375–388 | ## Words painted on things |
-| 389–412 | ## Buttons |
-| 413–499 | ## Day 2 onward (beats 22–61), pending |
-| 500–507 | ## Ball hiding |
-| 508–515 | ## Off-screen lines, for Brian (playtest 12) |
-| 516–525 | ## Homework desk, approved Nov 16 |
-| 526–564 | ## Questions still open |
-| 565–602 | ## After the party: the cleanup and truth or fib (story pass 28-52, E2), pending |
-| 603–622 | ## Bedtime additions and the chart over his bed (story pass 28-52, E4), pending |
-| 623–648 | ## Day 1 stand-ins, pending |
-| 649–661 | ## Round 9, fixes 42 and 45 (Brian 2026-11-28, Snack Quest Chat), all approved |
-| 662–691 | ## Round 9, Group B: pickup day and the vent room (Brian 2026-11-28, Snack Quest Chat) |
-| 692–725 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
-| 726–758 | ## Round 9 line review: the changes you approved (Brian 2026-11-28, Snack Quest Chat: "All as suggested") |
-| 759–778 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
-| 779–808 | ## Chapter 1 scoreboard and secret finds (2026-11-29, branch art/egg-tally), pending Brian's yes |
+| 35–41 | # Chapter 1 lines for Brian |
+| 42–147 | ## Loading bay (beats 28 to 36, and 36b), 2026-11-26 rebuild (branch feat/ch1-loading-bay, not merged) |
+| 148–200 | ## Round 7: night one, the Mop-Off, the plan, the vent desk and the office (2026-11-27, branch feat/ch1-r7-bay, not merged) |
+| 201–210 | ## Home morning (beats 22 to 24), 2026-11-26 round D (branch feat/ch1-day2-morning, not merged) |
+| 211–223 | ## Bedtime story (beat 21), 2026-11-26 (branch feat/ch1-bedtime-story, not merged) |
+| 224–240 | ## Lunch sneak and Ganitor, 2026-11-26 (branch feat/ch1-lunch-sneak, not merged) |
+| 241–256 | ## Calendar revision, Nov 16 (PR 58, not live) |
+| 257–264 | ## Earlier chapter lines |
+| 265–279 | ## Goal chips |
+| 280–363 | ## What people say |
+| 364–375 | ## The snack's name (2026-11-26, question 86) |
+| 376–389 | ## Words painted on things |
+| 390–413 | ## Buttons |
+| 414–500 | ## Day 2 onward (beats 22–61), pending |
+| 501–508 | ## Ball hiding |
+| 509–516 | ## Off-screen lines, for Brian (playtest 12) |
+| 517–526 | ## Homework desk, approved Nov 16 |
+| 527–565 | ## Questions still open |
+| 566–603 | ## After the party: the cleanup and truth or fib (story pass 28-52, E2), pending |
+| 604–623 | ## Bedtime additions and the chart over his bed (story pass 28-52, E4), pending |
+| 624–649 | ## Day 1 stand-ins, pending |
+| 650–662 | ## Round 9, fixes 42 and 45 (Brian 2026-11-28, Snack Quest Chat), all approved |
+| 663–692 | ## Round 9, Group B: pickup day and the vent room (Brian 2026-11-28, Snack Quest Chat) |
+| 693–726 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
+| 727–759 | ## Round 9 line review: the changes you approved (Brian 2026-11-28, Snack Quest Chat: "All as suggested") |
+| 760–779 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
+| 780–809 | ## Chapter 1 scoreboard and secret finds (2026-11-29, branch art/egg-tally), pending Brian's yes |
+| 810–835 | ## The Continue screen (2026-11-29, branch art/egg-tally), pending Brian's yes |
 <!-- /section-index -->
 # Chapter 1 lines for Brian
 
@@ -805,3 +806,29 @@ All NEW words unless marked approved. The board is page text (`src/modules/score
 | Scoreboard button | button | NEXT | approved (unchanged) | the game's NEXT |
 
 When every secret find is found, the button is hidden. The beard squeeze is still Snack Quest Chat's change in morning.js; the tape recorder's find is one call in pickup.js where the toy tape starts playing. The hint for the tape names the vent room; if the recorder moves to Mops's desk the hint may need new words.
+
+## The Continue screen (2026-11-29, branch art/egg-tally), pending Brian's yes
+
+"Continue" and "Start over" are approved (2026-11-28). Everything else is NEW (`src/modules/continue-lines.js`).
+
+| Where | Who | Words | Status | Source |
+| --- | --- | --- | --- | --- |
+| Continue screen, big button | button | Continue: {where} (for example "Continue: Day 2, the loading bay") | pending, needs your yes | Brian 2026-11-29, pick A |
+| Continue, where: morning | button | morning at home | pending, needs your yes | same |
+| Continue, where: party | button | the party | pending, needs your yes | same |
+| Continue, where: home | button | night at home | pending, needs your yes | same |
+| Continue, where: lunch | button | Day 2, lunch | pending, needs your yes | same |
+| Continue, where: bay | button | Day 2, the loading bay | pending, needs your yes | same |
+| Continue, where: evening | button | night in the hall | pending, needs your yes | same |
+| Continue, where: escape | button | the vent room | pending, needs your yes | same |
+| Continue, where: pickup | button | pickup day | pending, needs your yes | same |
+| Tile 1 | hud | 1 · Morning at home | pending, needs your yes | Brian 2026-11-29, pick A |
+| Tile 2 | hud | 2 · The party | pending, needs your yes | same |
+| Tile 3 | hud | 3 · Night at home | pending, needs your yes | same |
+| Tile 4 | hud | 4 · Day 2 lunch | pending, needs your yes | same |
+| Tile 5 | hud | 5 · The loading bay | pending, needs your yes | same |
+| Tile 6 | hud | 6 · Night in the hall | pending, needs your yes | same |
+| Tile 7 | hud | 7 · The vent room | pending, needs your yes | same |
+| Tile 8 | hud | 8 · Pickup day | pending, needs your yes | same |
+| Start over, tapped | hud | Start over from the beginning? | pending, needs your yes | Brian 2026-11-29: Start over still asks before it clears |
+| Start over, answers | button | Yes, start over / No, keep my place | pending, needs your yes | same |

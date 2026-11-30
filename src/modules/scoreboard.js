@@ -194,7 +194,8 @@ function paint(model) {
 
 let lastKey = "";
 /** Show, update or hide the board. Called from the HUD update every frame. */
-export function syncScoreboard() {
+export function syncScoreboard(state) {
+  if (state !== undefined) menuScreen("title", state === "title"); // the title is a menu screen too (menu-screen.js)
   const el0 = build();
   if (!el0) return;
   const show = onTallyCard({ current: currentStep });
