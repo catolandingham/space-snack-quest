@@ -3,10 +3,11 @@
  *   drawOfficeBall   Squatch rolled up in the desk's knee-hole: the shared ball (the game's one Squatch ball, nothing worn
  *                    on it: no glasses, hat, horns or jacket), drawn bigger than the older rooms draw it and with a light
  *                    outline round its dark one, so it reads on a phone against the dark knee-hole.
- *   esduck           the "Robot duck?" gag: a big duck that is clearly a robot (steel body, bolts, a plate for a wing, a
- *                    jointed neck, a bill on a hinge, the same red light as the Chapter 1 robot's head), waddling across,
- *                    with Squatch's thought "Robot duck?" in a thought cloud. Wordless but for that. About 2.5 seconds, then
- *                    straight back (cutaway.js AUTO). It is a gag: no secret find, no stars.
+ *   esduck           the "Robot duck?" moment: a zoom in on Squatch (the game's own drawing of him), a thought cloud rising from
+ *                    his head with a small duck that is clearly a robot (steel body, bolts, a plate for a wing, a jointed neck,
+ *                    a bill on a hinge, the same red light as the Chapter 1 robot's head) waddling inside it, and his words
+ *                    "Robot duck?" under it. It plays by itself about a second after Mops's "Robot! Duck!", about 2.5 seconds,
+ *                    then straight back (cutaway.js AUTO). It is a gag: no secret find, no stars.
  * Drawn in the game's flat style with dark outlines. A PLACEHOLDER drawing for Brian, as every escape drawing is. Never
  * Squatch or Mops. The words come from escape-lines.js.
  */
@@ -65,11 +66,7 @@ export const DUCK = Object.freeze({
   bill: "#f2b134",
   foot: "#f08a24",
   light: "#e5533d", // the red light on the Chapter 1 robot's head (60-frame-draw.js dq)
-  from: 400,
-  to: 780,
   floorY: 560,
-  // where Squatch's thought comes from (off the picture's left edge) and the words in it
-  thinker: Object.freeze({ x: 40, y: 330 }),
 });
 const bolt = (ctx, x, y, r = 5) => {
   ctx.beginPath();
@@ -98,28 +95,9 @@ function duckFoot(ctx, x, lift) {
   bolt(ctx, -2, -44, 4.5);
   ctx.restore();
 }
-/**
- * The robot duck's picture at `t` seconds: it waddles from DUCK.from to DUCK.to (a step every half second) and stands
- * at the end. Returns what it drew (tests): the duck's middle, the words, the light's place.
- */
-export function drawRobotDuck(ctx, t) {
-  const D = DUCK,
-    go = Math.min(1, t / 2.4),
-    x = D.from + (D.to - D.from) * go,
-    phase = t * Math.PI * 4 * (go < 1 ? 1 : 0),
-    rock = Math.sin(phase) * 0.07,
-    bob = Math.abs(Math.sin(phase)) * -9;
-  // the wall and floor, flat, as the other cutaways
-  ctx.fillStyle = "#f4f1ea";
-  ctx.fillRect(0, 0, 960, 640);
-  ctx.fillStyle = "#ebe6da";
-  ctx.fillRect(0, 470, 960, 170);
-  ctx.strokeStyle = "rgba(30,36,48,.18)";
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(0, 470);
-  ctx.lineTo(960, 470);
-  ctx.stroke();
+// the duck itself, `x` along the floor at `D.floorY` (shadow, feet, body, wing, neck, head, bill, eye, red light)
+function drawDuck(ctx, x, phase, rock, bob) {
+  const D = DUCK;
   // its shadow
   ctx.beginPath();
   ctx.ellipse(x - 10, D.floorY + 4, 170, 15, 0, 0, TAU);
@@ -217,11 +195,56 @@ export function drawRobotDuck(ctx, t) {
   bolt(ctx, -18, 34, 4);
   ctx.restore();
   ctx.restore();
-  // Squatch's thought: his words in a thought cloud, its trail to where he is, off the picture's left edge
+}
+/**
+ * The "Robot duck?" moment (Brian, 2026-11-29: "Thought bubble needs to more clearly come from squatch, so maybe zoom in versus
+ * cutaway"; it plays by itself about a second after Mops's "Robot! Duck!"): the picture zooms in on Squatch standing where he is,
+ * drawn by the game's own drawing, and a thought cloud comes up from his head with the robot duck waddling inside it and his words
+ * under it. `t` seconds in; the zoom takes ZOOM.in seconds. Returns what it drew (tests): where his head is and the cloud's trail.
+ */
+export const ZOOM = Object.freeze({ in: 0.5, from: 3.2, to: 5.5, feet: Object.freeze({ x: 300, y: 650 }), cloudAt: 0.55 });
+export function drawRobotDuck(ctx, t, engine) {
+  const Z = ZOOM,
+    u = Math.min(1, t / Z.in),
+    k = Z.from + (Z.to - Z.from) * (1 - (1 - u) * (1 - u)),
+    feet = Z.feet,
+    head = { x: feet.x + 2 * k, y: feet.y - 45 * k };
+  ctx.fillStyle = "#f4f1ea";
+  ctx.fillRect(0, 0, 960, 640);
+  ctx.fillStyle = "#ebe6da";
+  ctx.fillRect(0, 560, 960, 80);
+  ctx.strokeStyle = "rgba(30,36,48,.18)";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(0, 560);
+  ctx.lineTo(960, 560);
+  ctx.stroke();
+  engine && engine.drawSquatch(ctx, feet.x, feet.y, k, { f: 1, walk: 0 });
   const words = escapeWords("sq-robot-duck");
-  const cloud = drawThoughtCloud(ctx, D.thinker, 1, { w: 330, h: 70 }, (c, cx, cy) => esWords(c, words, cx, cy, 58, ES_INK, "center", 800));
-  return { pic: "esduck", words, duck: { x: Math.round(x), steps: +(phase / Math.PI).toFixed(2) }, light: { x: Math.round(x + 102), y: Math.round(D.floorY - 150 + bob - 278) }, cloud: cloud.box };
+  let cloud = null;
+  const a = Math.max(0, Math.min(1, (t - Z.cloudAt) / 0.25));
+  if (a > 0) {
+    const c = t - Z.cloudAt;
+    cloud = drawThoughtCloud(ctx, head, a, { w: 340, h: 200 }, (g, cx, cy) => {
+      // the duck, small, waddling to and fro inside the cloud; his words under it
+      g.save();
+      g.beginPath();
+      g.rect(cx - 170, cy - 108, 340, 150);
+      g.clip();
+      const phase = c * Math.PI * 4,
+        x = Math.sin(c * 1.6) * 120;
+      g.translate(cx, cy + 15);
+      g.scale(0.26, 0.26);
+      g.translate(0, -DUCK.floorY);
+      drawDuck(g, x * 3.4, phase, Math.sin(phase) * 0.07, Math.abs(Math.sin(phase)) * -9);
+      g.restore();
+      esWords(g, words, cx, cy + 72, 44, ES_INK, "center", 800);
+    });
+  }
+  return { pic: "esduck", words, zoom: +u.toFixed(2), squatch: { x: feet.x, y: feet.y, k: +k.toFixed(2) }, head: { x: Math.round(head.x), y: Math.round(head.y) }, cloud: cloud && cloud.box, trail: cloud && cloud.trail, cloudA: +a.toFixed(2) };
 }
 export const OFFICE_DUCK_PANELS = Object.freeze({ esduck: [drawRobotDuck] });
 /** The picture's seconds (cutaway.js AUTO): about 2.5, then straight back. */
 export const DUCK_SECONDS = 2.5;
+/** Seconds after Mops's "Robot! Duck!" before the zoom starts (Brian, 2026-11-29: "a second after"). */
+export const ZOOM_DELAY = 1;

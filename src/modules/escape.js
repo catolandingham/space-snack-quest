@@ -66,7 +66,7 @@ import { drawWeek, drawStampTouch, drawPlan, drawGulpSweat } from "./escape-home
 import { keypadNear, drawOpeningSlide } from "./office-opening.js";
 import { drawClosedSign, drawOfficeThings, drawSpinStars } from "./escape-office-art.js";
 import { BOT, botAt, coneShows, botCone, visibleFan, fanSees, drawBotCone, botWatch, OFFICE_ROOM } from "./office-robot.js";
-import { drawOfficeBall } from "./office-robot-art.js";
+import { drawOfficeBall, ZOOM_DELAY as OFFICE_ZOOM_DELAY } from "./office-robot-art.js";
 import { drawTunnel, drawDark, drawDeskThings, drawNotePad, drawEyesInset, drawNoteCloseup, drawFoldCloseup } from "./escape-vent-art.js";
 import { LUNCH_SOLIDS, LUNCH_BOUNDS } from "./lunch-sneak-place.js";
 import { createGuestArt } from "./guests.js";
@@ -1082,7 +1082,16 @@ export function createEscape(bridge) {
     L().robotIn = e.time();
     go("duckcall");
     sfx("bleep");
-    e.queue([...sayParts("mops", "mops-duck"), e.run(() => (go("duck"), startVisit(), control("chip-hide-desk")))]);
+    // (Brian, 2026-11-29: "let's do a second after ganitor says robot duck, and then swatch can duck"): a second after the line the
+    // picture zooms in on Squatch for his thought (about 2.5 s, by itself); only then does the robot start, so his time to hide is
+    // what it was.
+    e.queue([
+      ...sayParts("mops", "mops-duck"),
+      e.run(() => (L().t0 = 0)),
+      wait(OFFICE_ZOOM_DELAY),
+      ...cutawaySteps("esduck"),
+      e.run(() => (go("duck"), startVisit(), control("chip-hide-desk"))),
+    ]);
   }
   // ---------- the office robot (office-robot.js; the spec of 2026-11-29) ----------
   // His visit lives in the escape's own state (ch1Escape.officeBot), so a ↺ and the chapter reset clear all of it: his clock,
@@ -1174,7 +1183,7 @@ export function createEscape(bridge) {
   // (round 9, fix 55, Brian 2026-11-28: "when the robot comes into the office and Sasquatch has to duck down, his eyes
   // disappear. And that's just kind of weird. Let's just have him turn into the ball."): rolled up, never eyes alone.
   // On the office v3 picture HIDE · desk rolls him into the open knee-hole, where he stays (no stick, no tap moves him)
-  // until the robot has gone; tapping him is the "Robot duck?" gag (duckGag).
+  // until the robot has gone.
   function hideDesk() {
     const e = E();
     busy();
@@ -1184,13 +1193,6 @@ export function createEscape(bridge) {
     go("hidden", { inKnee: true });
     sfx("hide");
     control("");
-  }
-  // The gag (the spec of 2026-11-29): tapping the hidden ball plays the robot duck's cutaway, about 2.5 seconds, wordless but
-  // for his thought, then straight back: the same step, the same ball, the robot's clock where it stood. No secret, no stars.
-  function duckGag() {
-    const e = E();
-    busy();
-    e.queue([...cutawaySteps("esduck"), e.run(() => e.set("ctrl", true))]);
   }
   // (fix 55) the nameplate and the HANG IN THERE poster: optional close-ups, wordless, NEXT to close
   function lookNameplate() {
@@ -2032,11 +2034,8 @@ export function createEscape(bridge) {
   /** A tap on the picture (game positions; 14-ch1-day2.js ch1WorldTap). True when the escape used it. */
   function tap(x, y) {
     const l = live();
-    // Rolled up in the knee-hole (the spec of 2026-11-29): a tap on the ball is the "Robot duck?" gag; any other tap does
-    // nothing, because he cannot move as a ball.
+    // Rolled up in the knee-hole (the spec of 2026-11-29): a tap does nothing, because he cannot move as a ball.
     if (l && l.step === "hidden" && l.inKnee && E().room() === "office" && E().get("ctrl") && !E().current()) {
-      const K = OFFICE.knee;
-      x >= K.x0 - 14 && x <= K.x1 + 14 && y >= K.y0 - 14 && y <= K.y1 + 14 && duckGag();
       return true;
     }
     // The computer (56, with 33's rule here; play check 2026-11-28): a tap on the monitor in reach acts; out of reach

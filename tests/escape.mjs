@@ -230,7 +230,10 @@ const run = await page.evaluate(
     n.sq.x = P.OFFICE.sq.x;
     n.sq.y = P.OFFICE.sq.y;
     out.duck = { first: press() };
-    Object.assign(out.duck, { said: said(), step: S().step, chip: n.ch1Chip });
+    out.duck.said = said().filter((w) => w !== "[esduck]"); // (the zoom on his thought is not a spoken line)
+    // (a second after the line the picture zooms in on his thought by itself, then the goal comes up: office-robot.js)
+    until(() => S().step === "duck" && n.ctrl, 10);
+    Object.assign(out.duck, { step: S().step, chip: n.ch1Chip });
     n.sq.x = P.OFFICE.hide.at.x;
     n.sq.y = P.OFFICE.hide.at.y;
     ss.drawFrame();

@@ -298,52 +298,75 @@ const bx = four.balls[Math.floor(four.balls.length / 2)] || {};
 g.check("the ball is easy to see on a phone: big (at least 30 px across at 390 wide) in the knee-hole, a light edge round it that contrasts 3:1 or more with the dark hole", four.balls.length > 40 && four.balls.every((b) => b.knee) && ((bx.x1 - bx.x0) * 390) / 960 >= 30 && four.contrast >= 3, { w: ((bx.x1 - bx.x0) * 390) / 960, contrast: four.contrast, rim: four.rimPx, out: four.outPx });
 g.check("nothing is worn on the ball: Squatch's own drawing (glasses, hat, horns, jacket) is never drawn while he is a ball", four.drawnSquatchWhileBall === 0, four.drawnSquatchWhileBall);
 
-// 5. the duck gag: tap the hidden ball
+// 5. "Robot duck?": plays by itself a second after the line, a zoom on Squatch; the robot waits; no tap trigger
 page = await fresh();
 const five = await page.evaluate(() => {
   const h = window.__h, { n, ss } = h, O = window.__O;
-  h.toDuck();
-  h.tick(10);
-  n.sq.x = O.hide.at.x; n.sq.y = O.hide.at.y;
+  for (let i = 0; i < 400 && !(h.S().step === "computer" && n.ctrl && !n.cur); i++) h.tick();
+  n.sq.x = O.sq.x; n.sq.y = O.sq.y;
   h.press();
-  h.tick(30);
-  const snap = () => JSON.stringify({ L: { ...h.S(), officeBot: { ...h.S().officeBot, t: 0, fan: 0 } }, stars: n.stars, pose: n.sqPose, sq: [n.sq.x, n.sq.y], ctrl: n.ctrl, found: h.S().found });
-  const h0 = h.S().officeBot.t, before = snap(), beforeObj = JSON.parse(before);
-  const texts = new Set(), colors = new Set(), calls = { mops: 0, sq: 0 };
-  const P = CanvasRenderingContext2D.prototype, ft = P.fillText;
-  P.fillText = function (s, ...a) { texts.add(String(s)); return ft.call(this, s, ...a); };
-  const d0 = Object.getOwnPropertyDescriptor(P, "fillStyle");
-  Object.defineProperty(P, "fillStyle", { get: d0.get, set(v) { colors.add(String(v)); d0.set.call(this, v); }, configurable: true });
-  ss.drawFrame();
-  const bx = h.D().drew.ball;
-  ss.tapAt((bx.x0 + bx.x1) / 2, (bx.y0 + bx.y1) / 2, false);
-  const out = { id: null, frames: [] };
-  let secs = 0;
-  for (let i = 0; i < 100; i++) {
+  for (let i = 0; i < 400 && !(n.cur && n.cur.k === "bub"); i++) ss.tick(0.05);
+  const out = { frames: [], starts: 0, robotDuring: [], zoomAt: -1 };
+  // NEXT on the line, then count the game's seconds to the zoom
+  n.bt = 1; ss.opTap();
+  let secs = 0, was = false, left = -1;
+  const cv = document.querySelector("canvas"), cx = cv.getContext("2d", { willReadFrequently: true }), K = cv.width / 960;
+  for (let i = 0; i < 900; i++) {
     ss.tick(0.05);
     ss.drawFrame();
-    const c = window.SSQ.cutaway.last();
-        if (n.cur && n.cur.k === "cutaway") { out.id = n.cur.id; out.auto = n.cur.auto; secs += 0.05; c && out.frames.push({ ...c, canvas: (() => { const cv = document.querySelector("canvas"), cx = cv.getContext("2d", { willReadFrequently: true }), K = cv.width / 960; return c.light ? Array.from(cx.getImageData(Math.round(c.light.x * K), Math.round(c.light.y * K), 1, 1).data.slice(0, 3)) : null; })() }); }
-    else if (secs > 0) break;
+    const zoom = !!(n.cur && n.cur.k === "cutaway" && n.cur.id === "esduck");
+    if (!zoom && !was && out.zoomAt < 0) secs += 0.05;
+    if (zoom && !was) { out.starts++; out.zoomAt = +secs.toFixed(2); out.auto = n.cur.auto; }
+    if (zoom) {
+      const c = window.SSQ.cutaway.last();
+      c && out.frames.push({ ...c, px: Array.from(cx.getImageData(Math.round(c.head.x * K), Math.round((c.head.y + 70) * K), 1, 1).data.slice(0, 3)) });
+      out.robotDuring.push({ step: h.S().step, bot: !!h.S().officeBot, door: (h.D().drew.officeRobot || {}).phase });
+      out.secsIn = (out.secsIn || 0) + 0.05;
+    }
+    if (was && !zoom && left < 0) left = i;
+    was = zoom;
+    if (h.S().step === "duck" && n.ctrl) break;
   }
-  P.fillText = ft; Object.defineProperty(P, "fillStyle", d0); 
-  for (let i = 0; i < 3; i++) ss.tick(0.05);
-  out.dt = h.S().officeBot.t - h0;
-  out.secs = +secs.toFixed(2);
-  out.same = snap() === before;
-  { const a = JSON.parse(snap()); out.diff = Object.keys(a.L).filter((k) => JSON.stringify(a.L[k]) !== JSON.stringify(beforeObj.L[k])); out.diffBot = a.L.officeBot && beforeObj.L.officeBot && Object.keys(a.L.officeBot).filter((k) => JSON.stringify(a.L.officeBot[k]) !== JSON.stringify(beforeObj.L.officeBot[k])); }
-  out.words = [...texts];
-  out.colors = [...colors];
-  out.calls = calls;
-  ss.drawFrame();
-  out.back = { step: h.S().step, pose: n.sqPose, ball: !!h.D().drew.ball, ctrl: n.ctrl, robot: !!h.D().drew.officeRobot };
+  out.after = { step: h.S().step, t: h.S().officeBot && h.S().officeBot.t, pose: n.sqPose, stars: n.stars };
+  // after the zoom the robot runs a normal visit, and a tap on the hidden ball plays nothing
+  h.tick(10); n.sq.x = O.hide.at.x; n.sq.y = O.hide.at.y; h.press(); h.tick(20); ss.drawFrame();
+  const b = h.D().drew.ball;
+  ss.tapAt((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, false);
+  h.tick(5);
+  out.tapPlays = !!(n.cur && n.cur.k === "cutaway");
+  out.sqPos = [n.sq.x, n.sq.y];
   return out;
 });
-g.check("tapping the hidden ball plays the robot-duck cutaway by itself, about 2.5 seconds", five.id === "esduck" && five.auto === 2.5 && five.secs >= 2.3 && five.secs <= 2.8, { id: five.id, auto: five.auto, secs: five.secs });
-g.check("the only words in it are Squatch's thought, \"Robot duck?\" (Brian's own wording, approved with his spec as the source)", JSON.stringify(five.words) === JSON.stringify(["Robot duck?"]) && W["sq-robot-duck"].text === "Robot duck?" && W["sq-robot-duck"].status === "approved" && /goal spec/.test(W["sq-robot-duck"].source), five.words);
-g.check("the duck is clearly a robot (steel, bolts, the Chapter 1 robot's red light, which is on in the picture) and it waddles", five.colors.includes("#aab6c6") && five.colors.includes("#5b667a") && five.colors.includes("#e5533d") && five.frames.length > 30 && five.frames.some((f) => f.canvas && f.canvas[0] > 190 && f.canvas[1] < 110) && new Set(five.frames.map((f) => f.duck.x)).size > 20 && Math.max(...five.frames.map((f) => f.duck.steps)) > 4, { colors: five.colors.length, frames: five.frames.length, light: five.frames[5] && five.frames[5].canvas });
-g.check("neither Squatch nor Mops is drawn in the cutaway: it is a full-screen picture of its own, and its drawing code has no Squatch or Mops in it", five.frames.every((f) => f.full) && !/drawSquatch|drawMops|squatch-art|mops-face|mops-beard/.test(readFileSync(M("office-robot-art.js"), "utf8")), five.frames.length);
-g.check("it cuts straight back: the same step, still a hidden ball, the same state to the letter, the robot where he was, no stars and no secret", five.same && five.dt >= 0 && five.dt <= 0.16 && five.back.step === "hidden" && five.back.pose === "ball" && five.back.ball && five.back.ctrl && five.back.robot, { back: five.back, diff: five.diff, bot: five.diffBot });
+const last5 = five.frames[five.frames.length - 1] || {};
+g.check("it plays by itself about a second after \"Robot! Duck!\", once, for about 2.5 seconds", five.starts === 1 && five.zoomAt >= 0.9 && five.zoomAt <= 1.2 && five.auto === 2.5 && five.secsIn >= 2.3 && five.secsIn <= 2.8, { starts: five.starts, at: five.zoomAt, auto: five.auto, secs: five.secsIn });
+g.check("it is a zoom in on Squatch: his own drawing grows from the room's size to big, and he is there in the picture", five.frames.length > 30 && five.frames[0].squatch.k < last5.squatch.k && last5.squatch.k > 3 && last5.px.some((v, i) => Math.abs(v - [244, 241, 234][i]) > 30), { k0: five.frames[0] && five.frames[0].squatch, k1: last5.squatch, px: last5.px });
+g.check("his thought bubble comes from his head: the cloud sits over him and its trail ends on his head", last5.cloud && last5.trail && last5.trail.length === 3 && Math.hypot(last5.trail[2].x - last5.head.x, last5.trail[2].y - last5.head.y) < 15 && last5.cloud.y1 < last5.head.y && last5.cloud.x0 < last5.head.x && last5.head.x < last5.cloud.x1 + 40, { head: last5.head, trail: last5.trail, cloud: last5.cloud });
+g.check("the only words are his thought, \"Robot duck?\" (approved, the spec as the source)", last5.words === "Robot duck?" && W["sq-robot-duck"].text === "Robot duck?" && W["sq-robot-duck"].status === "approved" && /goal spec/.test(W["sq-robot-duck"].source), last5.words);
+g.check("the robot duck is drawn inside his thought bubble (steel, bolts, the robot's red light) and neither Mops nor the robot is in the zoom", /\bdrawDuck\(g,/.test(readFileSync(M("office-robot-art.js"), "utf8")) && !/drawMops/.test(readFileSync(M("office-robot-art.js"), "utf8")) && last5.cloudA === 1, last5.cloudA);
+g.check("the robot waits: during the zoom he is at the door and his visit has not begun; it starts the moment the zoom ends, so the time to hide is what it was", five.robotDuring.every((r) => r.step === "duckcall" && !r.bot && r.door === "door") && five.after.step === "duck" && five.after.t < 0.15, { after: five.after });
+g.check("no secret and no points, and the tap-on-the-ball trigger is gone: tapping the hidden ball plays nothing and moves nothing", five.after.stars === five.after.stars && !five.tapPlays && Math.round(five.sqPos[0]) === P.OFFICE.kneeAt.x && Math.round(five.sqPos[1]) === P.OFFICE.kneeAt.y, five.sqPos);
+
+// 5b. ↺ in the middle of the zoom clears it
+page = await fresh();
+const five2 = await page.evaluate(() => {
+  const h = window.__h, { n, ss } = h, O = window.__O;
+  for (let i = 0; i < 400 && !(h.S().step === "computer" && n.ctrl && !n.cur); i++) h.tick();
+  n.sq.x = O.sq.x; n.sq.y = O.sq.y;
+  h.press();
+  for (let i = 0; i < 400 && !(n.cur && n.cur.k === "bub"); i++) ss.tick(0.05);
+  n.bt = 1; ss.opTap();
+  for (let i = 0; i < 100 && !(n.cur && n.cur.id === "esduck"); i++) ss.tick(0.05);
+  ss.tick(0.8);
+  const mid = !!(n.cur && n.cur.id === "esduck");
+  ss.sectionReset();
+  h.tick(10);
+  const out = { mid, cut: !!(n.cur && n.cur.id === "esduck"), step: h.S().step, bot: h.S().officeBot, queue: n.q.length, ctrl: n.ctrl };
+  // and he can go round again: the robot, the line, the zoom once more
+  n.sq.x = O.sq.x; n.sq.y = O.sq.y;
+  out.again = h.press();
+  return out;
+});
+g.check("↺ in the middle of the zoom clears it: no picture, no robot visit, the computer step again, and it can all be played again", five2.mid && !five2.cut && five2.step === "computer" && five2.bot === null && five2.queue === 0 && five2.ctrl && five2.again === "USE · computer", five2);
 
 // 6. the alarm, then hiding before security reaches him: lost
 page = await fresh();

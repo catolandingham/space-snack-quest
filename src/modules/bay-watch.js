@@ -69,10 +69,10 @@ export function coneOnBody(c, sq, k) {
 }
 /**
  * One watcher's sight, every frame: `w.seenT` grows while its cone is on him (and he is not hidden), and falls back to
- * 0 the moment it is not. Returns "" (nothing), "?" (registering) or "!" (seen: SIGHT.register reached).
+ * 0 the moment it is not (`on`: the test of the cone on him; a cone cut by furniture passes its own, office-robot.js). Returns "" (nothing), "?" (registering) or "!" (seen: SIGHT.register reached).
  */
-export function watchTick(w, cone, sq, k, hidden, dt) {
-  w.seenT = !hidden && coneOnBody(cone, sq, k) ? (w.seenT || 0) + dt : 0;
+export function watchTick(w, cone, sq, k, hidden, dt, on = coneOnBody) {
+  w.seenT = !hidden && on(cone, sq, k) ? (w.seenT || 0) + dt : 0;
   return w.seenT >= SIGHT.register ? "!" : w.seenT > 0 ? "?" : "";
 }
 /** The cone drawn: dashed edge, a pale fill, yellow while it is on him (the same test as sight). Returns `inside`. */

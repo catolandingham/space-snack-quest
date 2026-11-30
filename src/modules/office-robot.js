@@ -14,7 +14,7 @@
  * Game positions are the 960 x 640 picture. Furniture boxes are measured from the locked office v3 picture
  * (1280 x 830: x * 0.75, y * 0.771). Speeds and holds are PLACEHOLDERS for Brian.
  */
-import { SIGHT, coneOnBody, bodyPoints, drawWatchMark, BAY_ROOM } from "./bay-watch.js";
+import { SIGHT, coneOnBody, bodyPoints, drawWatchMark, watchTick, BAY_ROOM } from "./bay-watch.js";
 import { coneFrom, lookAt, EYE_ABOVE_FEET } from "./party-watch.js";
 import { ROOM_FRAME, clipToRoomFrame } from "./room-frame.js";
 import { findPath } from "./tap-path.js";
@@ -207,8 +207,7 @@ export { BAY_ROOM };
  * rolled up. Returns the mark: "" (nothing), "?" (the cone is on him, filling in) or "!" (SIGHT.register reached).
  */
 export function botWatch(st, fan, sq, k, hidden, dt) {
-  st.seenT = !hidden && fanSees(fan, sq, k) ? (st.seenT || 0) + dt : 0;
-  st.mark = st.seenT >= SIGHT.register ? "!" : st.seenT > 0 ? "?" : "";
+  st.mark = watchTick(st, fan, sq, k, hidden, dt, fanSees); // (the shared rule, with the fan as the cone)
   return st.mark;
 }
 /** Re-exported for tests: the shared test for a plain wedge with nothing in the way. */
