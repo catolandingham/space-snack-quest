@@ -4,18 +4,18 @@
 | Lines | Heading |
 | --- | --- |
 | 22–28 | # Master backlog |
-| 29–286 | ## Where main is (Chapter 1 redesign) |
-| 287–301 | ## Register |
-| 302–323 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 324–344 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 345–357 | ## Phase 2 (plan section 4, T13 to T18) |
-| 358–380 | ## Phase 1 (plan section 3, T5 to T12) |
-| 381–394 | ## SS40–SS44 |
-| 395–412 | ## Story rows |
-| 413–431 | ## Reset section |
-| 432–442 | ## Still open |
-| 443–446 | ## Chapter 1 replot, recorded and not built |
-| 447–622 | ## Changelog |
+| 29–288 | ## Where main is (Chapter 1 redesign) |
+| 289–303 | ## Register |
+| 304–325 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 326–346 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 347–359 | ## Phase 2 (plan section 4, T13 to T18) |
+| 360–382 | ## Phase 1 (plan section 3, T5 to T12) |
+| 383–396 | ## SS40–SS44 |
+| 397–414 | ## Story rows |
+| 415–433 | ## Reset section |
+| 434–444 | ## Still open |
+| 445–448 | ## Chapter 1 replot, recorded and not built |
+| 449–624 | ## Changelog |
 <!-- /section-index -->
 2026-11-30 (kid-play counts game time, branch `fix/kidplay-game-time`): the robot (`tests/ch1-kid-play.mjs`) kept its limits in wall seconds, so on a busy machine the game stepped less per second and the robot ran out of time at random spots ("stopped (time)"). Every limit now counts game seconds (the game's frame clock, read from the page; waits too), with the same numbers as before (780/600 s per part, 75 s stuck, 20 s hide, 12 s wait, 20 s retry, 6 s catch, 8 s cone memory). A separate wall cap (`KID_WALL_CAP_S`, default 4x the part's limit, or the game clock still for 60 s) ends a real hang as "hung"; running out of game time reads "too slow in game time". `KID_CPU_THROTTLE=N` runs the page N times slower to test. Docs match main: yes. Not yet played by a person.
 
@@ -27,6 +27,8 @@
 **[`DECISIONS.md`](DECISIONS.md) is the single source of truth for decisions.** If this page disagrees with it, `DECISIONS.md` wins. Where things stand is [`STATE.md`](STATE.md). Open asks are [`OPEN-ASKS.md`](OPEN-ASKS.md).
 
 ## Where main is (Chapter 1 redesign)
+
+2026-11-29 (`fix/night-obstacles`, draft PR into main, not merged): the Day 2 late-night obstacles follow Brian's rule (one shared cone, a steady beat, always a way through, drawn cone equals catch). The night jogger circles the hallway in one steady oval on the walk out (follow him through; 90% of the walk pace); the tiny vacuum patrols one slanted line on the walk back with a beep and spin at each end; the couple, jogger and vacuum use the shared cone numbers and the shared 0.8 s catch time and draw whole whenever on screen. `tests/night-obstacles.mjs` extended (rhythm, way through, drawn equals catch, shared numbers). Open for Brian: the hallway robot catches at 0.5 s; the party guard keeps his flashlight beam. Docs match main: yes. Not yet played by a person.
 
 2026-11-29 (36b's room check, branch `fix/room-physics-36b`, draft, not merged). The party hall's cleaning robots mop on the game's clock. `tests/room-physics.mjs` part 3 waited on the real clock, so a robot's place and facing at a turn changed between runs (one run ran out of taps, another blamed that facing). The check now starts 36b again and steps the game by a fixed amount, from four fixed points across one whole mopping round, and clears the physics record before that start. It still fails if Mops stands in the snack counter or in anyone. The game was not changed. Docs match main: yes. Not yet played by a person.
 2026-11-29 (ball wears nothing, branch `fix/ball-no-glasses`, draft, not merged): while Squatch is a ball, the ball keeps its own eyes and nothing he wears is drawn on it. The lines that read as glasses were the fur-tuft outlines of the ball itself, stroked across his eyes (`drawL2Ball` in `60-frame-draw.js`); the ball is painted over them and the eyes are drawn last. One rule (`src/modules/ball-wear.js`) leaves off shades, a hat, horns, a beard, a jacket, a Hawaiian shirt and the party outfit until he stands. A picture of him standing still shows the clothes. Test: `tests/ball-no-wear.mjs`. Docs match main: yes. Not yet played by a person.
