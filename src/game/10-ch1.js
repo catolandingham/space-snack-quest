@@ -1070,34 +1070,6 @@
           },
         }),
         spot({
-          id: "stash",
-          verb: "OPEN",
-          cap: "tin",
-          who: "sq",
-          x: 462,
-          y: 400,
-          r: 80,
-          at: [462, 380],
-          when: !n.found.has("stash") && n.lunch === "held",
-          f: () => {
-            (D.pickup(), ee("secret", "stash", 462, 300), TV([v("sq", "Mops's emergency " + (window.SSQ && window.SSQ.snack ? window.SSQ.snack("name") : "snacks") + "!")]));
-          },
-        }),
-        spot({
-          id: "crib",
-          verb: "PULL",
-          cap: "bucket",
-          who: "sq",
-          x: 560,
-          y: 560,
-          r: 80,
-          at: [560, 500],
-          when: !n.found.has("crib"),
-          f: () => {
-            (D.grab(), ee("funny", "crib", 560, 460), TV([v("sq", "My baby bed! A mop bucket. Still smells like lemons.")]));
-          },
-        }),
-        spot({
           id: "sched",
           verb: "LOOK",
           cap: "notice",
@@ -1328,13 +1300,6 @@
         (n.act = null),
         (n.sq.moving = !1),
         (n.mo.f = n.sq.x > n.mo.x ? 1 : -1),
-        aV.seen ||
-          (n.found.add("sneak-s1"),
-          (n.starOn = !0),
-          (n.stars += 100),
-          aV.sneaky++,
-          n.sparks.push({ x: 300, y: 80, t: 2.4, s: SNEAKY_LABELS["sneak-s1"] }),
-          D.pickup()),
         J([uV(1.2), C2(n.room === "hall" ? B.camX + c + 60 : c + 60, n.sq.y), B2(), N(Oh)]));
     }
     function Kp(l) {

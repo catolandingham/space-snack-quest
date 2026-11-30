@@ -123,6 +123,16 @@ g.check("after he is gone the bucket is away: three taps where it was play no bu
     // carried part-way
     const carryTo = () => { for (let i = 0; i < 400 && !(n.ch1Morning && n.ch1Morning.butt && n.ch1Morning.butt.dx > 120); i++) (beat.tick(0.05), ss.tick(0.05), ss.drawFrame()); return n.ch1Morning && n.ch1Morning.butt && n.ch1Morning.butt.dx; };
     mid({ x: 300, y: 330 }); out.carried1 = carryTo(); out.movedCarry = window.SSQ.homeBucketCarry();
+    // (the merge of main into art/egg-tally, 2026-11-30) mid-carry the bucket is not in its spot: a double tap where it stood, and one on
+    // the rolling bucket, start no flashback and mark no secret found, even with control on
+    {
+      const dx = out.movedCarry, was = { ctrl: n.ctrl, x: n.sq.x, y: n.sq.y };
+      n.ctrl = true; n.cur = null; n.q = [];
+      let on = false;
+      for (const x of [559, 559 + dx]) for (let k = 0; k < 2; k++) { ss.tapAt(x, 540, true); on = on || !!(window.SSQ.eggRunning && window.SSQ.eggRunning()) || !!(n.cur && n.cur.k === "cutaway"); }
+      out.midCarry = { on, found: window.SSQ.eggsFound().ids || window.SSQ.eggsFound(), carry: window.SSQ.homeBucketCarry() };
+      n.ctrl = was.ctrl; n.cur = null; n.q = []; n.walkTo = null; n.sq.x = was.x; n.sq.y = was.y;
+    }
     // 1. the chapter reset, mid-carry
     e.resetChapter(); n.scene = "Q1"; n.room = "closet";
     for (let i = 0; i < 4; i++) (beat.tick(0.05), ss.tick(0.05)); const a = spotNow();
@@ -154,6 +164,7 @@ g.check("after he is gone the bucket is away: three taps where it was play no bu
     return out;
   });
   g.check("the bucket was carried part-way before each reset (setup)", r.carried1 > 120 && r.carried2 > 120 && r.movedCarry > 120, { c1: r.carried1, c2: r.carried2, carry: r.movedCarry });
+  g.check("mid-carry the bucket is out of its spot: a double tap where it stood, or on it as it rolls, plays no flashback and finds no secret", r.midCarry.carry > 120 && r.midCarry.on === false && !JSON.stringify(r.midCarry.found).includes("bucket"), r.midCarry);
   g.check("after the chapter reset mid-carry the bucket is back in its spot, with its wall, and three taps start the egg", r.reset.same && r.reset.carry === 0 && !r.reset.away && r.reset.wall && r.reset.egg, r.reset);
   g.check("after ↺ mid-carry the bucket is back in its spot, with its wall, and three taps start the egg", r.restart.same && r.restart.carry === 0 && !r.restart.away && r.restart.wall && r.restart.egg, r.restart);
   g.check("on Day 2, while Mops is out the bucket is away and has no wall; once the morning is over it is back in its spot with its wall", r.day2Away === true && r.day2Wall === false && r.day2Back.same && r.day2Back.carry === 0 && !r.day2Back.away && r.day2Back.wall, { away: r.day2Away, wall: r.day2Wall, back: r.day2Back });

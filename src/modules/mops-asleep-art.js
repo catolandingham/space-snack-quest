@@ -73,9 +73,11 @@ export function mopsTurnedBox(x, floor, scale, f, turn, headDrop = 0) {
 
 /**
  * Draws Mops at (x, floor), `scale` his room scale, facing `f`, turned by `turn` (0 to 1), with options for the room's
- * drawing (eyes, headDrop). `jitter` shakes him sideways a little (going stiff). Returns his box (game positions).
+ * drawing (eyes, headDrop). `jitter` shakes him sideways a little (going stiff). `noBeard` leaves his beard out and `over(ctx)` is
+ * called right after him, still in his own units (feet at 0, 0, facing right, as the older program draws him), for a caller that
+ * draws his beard itself (the sleepy head-butt stretches it). Returns his box (game positions).
  */
-export function drawMopsTurned(ctx, engine, { x, floor, scale, f = -1, turn = 0, eyes = "", headDrop = 0, jitter = 0 }) {
+export function drawMopsTurned(ctx, engine, { x, floor, scale, f = -1, turn = 0, eyes = "", headDrop = 0, jitter = 0, noBeard = false, over = null }) {
   if (!engine || !engine.drawMopsOn) return null;
   const T = mopsTurnedBox(x, floor, scale, f, turn, headDrop),
     lying = turn >= MOPS_SLEEP.side - 0.01;
@@ -96,7 +98,12 @@ export function drawMopsTurned(ctx, engine, { x, floor, scale, f = -1, turn = 0,
     ctx.scale(1, b);
   }
   // (the room's drawing puts his feet at y 0: his middle is MIDDLE units above them)
-  engine.drawMopsOn(ctx, 0, -MIDDLE * scale, scale, { f, walk: 0, mop: false, eyes, headDrop });
+  engine.drawMopsOn(ctx, 0, -MIDDLE * scale, scale, { f, walk: 0, mop: false, eyes, headDrop, noBeard });
+  if (over) {
+    ctx.translate(0, -MIDDLE * scale);
+    ctx.scale(scale * f, scale);
+    over(ctx);
+  }
   ctx.restore();
   return { x0: Math.round(T.box.x0), x1: Math.round(T.box.x1), y0: Math.round(T.box.y0), y1: Math.round(T.box.y1), turn: +turn.toFixed(2), scale: +scale.toFixed(2) };
 }

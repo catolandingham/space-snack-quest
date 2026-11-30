@@ -13,6 +13,50 @@
  */
 import { tapGoalSpot, tapThingBox } from "./thing-tap.js";
 
+/**
+ * THE DOUBLE-TAP RULE (Brian, 2026-11-29: "do we have it always require a double tap to show the secret? I think that
+ * seems a good rule - bucket, cards, etc."): every secret that is a hidden tap with no button (the crate's POOP scratch,
+ * Mops's bucket, the card-night hand, the sleepy kick on Mops's beard) shows itself only on a double tap: two taps on
+ * the same thing within EGG_DOUBLE_TAP seconds of game time. A single tap gives at most a tiny reaction (a wobble, a
+ * twitch) or nothing. Secrets with a button (the tape recorder, LIFT · photo, the poster) and the potato (earned by
+ * stealing every snack; it plays by itself) are not hidden taps and do not use this.
+ */
+export const EGG_DOUBLE_TAP = 0.4;
+const lastTaps = new Map();
+/** The tap on secret `id` just now: "double" when it follows another on the same secret within EGG_DOUBLE_TAP, else "single". */
+export function eggDoubleTap(e, id) {
+  const now = e.time(),
+    was = lastTaps.get(id);
+  if (was != null && now - was >= 0 && now - was <= EGG_DOUBLE_TAP) {
+    lastTaps.delete(id);
+    return "double";
+  }
+  lastTaps.set(id, now);
+  return "single";
+}
+/** Forgets a secret's first tap (the chapter restarted, a play ended). */
+export function eggTapForget(id) {
+  id == null ? (lastTaps.clear(), wobbles.clear()) : (lastTaps.delete(id), wobbles.delete(id));
+}
+
+/**
+ * The single-tap reaction (the rule above: one tap gives a small wobble or twitch, as the bucket does): a secret starts its wobble
+ * with eggWobbleStart(e, id) and draws with eggWobble(e, id): { k: 1 to 0 as it dies away, w: the swing, -1 to 1 }, or null when
+ * it is still. Game time, so it holds still while the game is paused.
+ */
+export const EGG_WOBBLE = Object.freeze({ seconds: 0.45, speed: 30 });
+const wobbles = new Map();
+export function eggWobbleStart(e, id) {
+  wobbles.set(id, e.time());
+}
+export function eggWobble(e, id) {
+  const t = wobbles.get(id);
+  if (t == null) return null;
+  const k = 1 - (e.time() - t) / EGG_WOBBLE.seconds;
+  if (!(k > 0)) return (wobbles.delete(id), null);
+  return { k, w: Math.sin((e.time() - t) * EGG_WOBBLE.speed) * k };
+}
+
 /** A finger counts a little off a small thing's box. */
 export const EGG_FINGER = 12;
 

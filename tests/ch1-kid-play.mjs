@@ -140,6 +140,7 @@ const st = () =>
       chip: ss.chipNow() || "",
       btn: label,
       btnR: rr(b),
+      board: (() => { const sb = document.getElementById("ss-scoreboard"); return !!sb && getComputedStyle(sb).display !== "none"; })(),
       joyR: rr(document.querySelector('[aria-label="Move"]')),
       picR: rr(document.querySelector("canvas")),
       x: Math.round(who.x),
@@ -393,7 +394,8 @@ while (now() < MAX_S) {
     say(s, `HUNG: ${wallNow().toFixed(0)} wall s, game clock ${GT.toFixed(1)} s`);
     break;
   }
-  for (const [k, r] of [
+  // (the end-of-chapter scoreboard is a menu screen: it hides the joystick and the big button and has its own NEXT, Brian 2026-11-29, menu-screen.js; a sample there is not the game's controls)
+  if (!s.board) for (const [k, r] of [
     ["btn", s.btnR && [s.btnR[2], s.btnR[3]]],
     ["pic", s.picR && [s.picR[1]]],
     ["joy", s.joyR && [s.joyR[1]]],

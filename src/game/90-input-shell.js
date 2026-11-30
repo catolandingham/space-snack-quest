@@ -357,7 +357,7 @@
         sceneS12: Xh,
         ch: x,
         swapTo: yf,
-        chTally: jh,
+        chTally: () => (window.SSQ && window.SSQ.boardLines ? window.SSQ.boardLines() : []),
         getTrip: () => Gn,
         setTrip: (l) => {
           Gn = l;
@@ -522,6 +522,7 @@
     return (0, pe.jsx)("div", {
       ref: t,
       "aria-label": "Move",
+      "data-pad": "1",
       style: {
         position: "relative",
         width: V.size,
@@ -617,6 +618,7 @@
       ref: t,
       style: c,
       role: "button",
+      "data-pad": "1",
       "aria-label": u || "Action",
       children: [
         (0, pe.jsx)("style", {

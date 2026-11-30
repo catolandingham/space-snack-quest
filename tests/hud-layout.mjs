@@ -77,7 +77,7 @@ for (const [vname, viewport] of [
     // On a phone the HUD sits in the bar directly above the picture and covers none of it; wider, it sits on the picture.
     const home = m.bar || m.pic;
     const off = m.boxes.filter((b) => b.x0 < home.x0 - 0.5 || b.x1 > home.x1 + 0.5 || b.y0 < home.y0 - 0.5 || b.y1 > home.y1 + 0.5 || (m.bar && b.y1 > m.pic.y0 + 0.5));
-    g.check(`${vname}, ${label}: every HUD box sits ${m.bar ? "in the bar above the picture, covering none of it" : "on the picture"}`, off.length === 0 && (vname !== "375x812" || !!m.bar), off);
+    g.check(`${vname}, ${label}: every HUD box sits ${m.bar ? "in the bar above the picture, covering none of it" : "on the picture"}`, off.length === 0 && (vname !== "375x812" || !!m.bar), { off, bar: m.bar, pic: m.pic });
     if (vname === "375x812" && label.startsWith("Chapter 2 kitchen")) {
       // The order window (game pixels 500..800 by 44..254) and Gloop's face in it are under no HUD element.
       const cover = await page.evaluate(() => {
@@ -245,7 +245,7 @@ for (const [vname, viewport] of [
 
   // (e) The stall hint.
   await page.evaluate(setState, LOT);
-  await sleep(3600); // the "★ = points for finds" hint has had its 3.5 seconds
+  await sleep(3600); // (the old "★ = points for finds" note is gone, 2026-11-29; the wait is only a settle)
   const goal = await page.evaluate(() => document.getElementById("ss-chip").textContent);
   await page.evaluate(() => window.__ss.stallFor(61));
   await sleep(250);
@@ -292,6 +292,25 @@ for (const [vname, viewport] of [
   g.check("every method line starts with Squatch: or Mops:", all.every((t) => /^(Squatch|Mops): /.test(t)), all);
   g.check("faces, ↺ and stall: no page errors", errors.length === 0, errors);
   await ctx.close();
+}
+// Menu and result screens hide the joystick and the big ACTION/NEXT button (Brian 2026-11-29): the title, the Continue
+// screen, the end-of-chapter scoreboard. Playing screens keep them (the 2026-11-23 rule).
+{
+  const { ctx, page, errors } = await g.open("", { width: 375, height: 812, isMobile: true, hasTouch: true });
+  const padsShown = () => page.evaluate(() => [...document.querySelectorAll("[data-pad]")].filter((x) => getComputedStyle(x).display !== "none" && getComputedStyle(x).visibility !== "hidden" && x.getBoundingClientRect().width > 0).length);
+  await sleep(500);
+  g.check("menu screens: the title has no joystick and no big button", (await padsShown()) === 0 && /title/.test(await page.evaluate(() => document.body.getAttribute("data-menu-screen") || "")));
+  await page.evaluate(() => { window.__ss.drawFrame(); });
+  const o = await g.open("?ch=1", { width: 375, height: 812, isMobile: true, hasTouch: true });
+  await o.page.evaluate(() => window.__ss.lockedReady);
+  await sleep(400);
+  const play = await o.page.evaluate(() => ({ pads: [...document.querySelectorAll("[data-pad]")].filter((x) => getComputedStyle(x).display !== "none" && getComputedStyle(x).visibility !== "hidden" && x.getBoundingClientRect().width > 0).length, attr: document.body.getAttribute("data-menu-screen") || "" }));
+  g.check("while playing, the joystick and the big button show (no menu screen up)", play.pads === 2 && play.attr === "", play);
+  await o.page.evaluate(() => { const n = window.__ss.op; n.scene = "Q9"; n.room = "office"; n.ctrl = false; n.q = []; n.cur = { k: "panel", id: "tally" }; window.__ss.drawFrame(); window.SSQ.syncEggTally("op"); });
+  const board = await o.page.evaluate(() => ({ pads: [...document.querySelectorAll("[data-pad]")].filter((x) => getComputedStyle(x).display !== "none" && getComputedStyle(x).visibility !== "hidden" && x.getBoundingClientRect().width > 0).length, attr: document.body.getAttribute("data-menu-screen") || "" }));
+  g.check("the scoreboard hides the joystick and the big button", board.pads === 0 && /scoreboard/.test(board.attr), board);
+  await o.ctx.close();
+  g.check("menu screens: no page errors", errors.length === 0 && o.errors.length === 0, [errors, o.errors]);
 }
 // Brian 2026-11-29 (his phone, the vent room: "PICK UP · boomerangs" showed as "PICK UP · / boomeran / gs"): the big action
 // button breaks lines only at spaces, never inside a word, and a word too wide for the circle shrinks the letters (14 px at least).
@@ -343,5 +362,23 @@ for (const [vname, viewport] of [
   g.check("the big button breaks only at spaces: \"PICK UP · boomerangs\" (real, in the vent room at 375x812), \"STOP · tape recorder\" and \"PICK UP · Infinite Nerf\" split no word, 14 px or more, and fit across", !!r.real && r.real.split.length === 0 && r.real.font >= 14 && !r.real.wide && Object.values(r.tries).every((t) => t.split.length === 0 && t.font >= 14 && !t.wide), r);
   g.check("button: no page errors", errors.length === 0, errors);
   await ctx.close();
+}
+// The page is centred on a computer or an iPad (src/index.template.html), so when the scoreboard opens and hides the joystick and the
+// big button they keep their space: the picture does not move (hidden visually, not removed).
+{
+  for (const size of [{ width: 1100, height: 800 }, { width: 1024, height: 768 }]) {
+    const { page, ctx, errors } = await g.open("?ch=1", size);
+    await page.evaluate(() => window.__ss.lockedReady);
+    await sleep(400);
+    const rect = () => page.evaluate(() => { const r = document.querySelector("canvas").getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; });
+    const before = await rect();
+    await page.evaluate(() => { const n = window.__ss.op; n.scene = "Q9"; n.room = "office"; n.ctrl = false; n.q = []; n.cur = { k: "panel", id: "tally" }; window.__ss.drawFrame(); window.SSQ.syncEggTally("op"); });
+    await sleep(200);
+    const after = await rect();
+    const hidden = await page.evaluate(() => [...document.querySelectorAll("[data-pad]")].every((x) => getComputedStyle(x).visibility === "hidden") && /scoreboard/.test(document.body.getAttribute("data-menu-screen") || ""));
+    g.check(`at ${size.width}x${size.height} the picture does not move when the scoreboard opens (the controls are hidden, not removed)`, hidden && before.join() === after.join(), { before, after, hidden });
+    await ctx.close();
+    g.check(`${size.width}x${size.height}: no page errors`, errors.length === 0, errors);
+  }
 }
 await g.finish("hud-layout");

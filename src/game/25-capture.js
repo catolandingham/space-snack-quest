@@ -162,10 +162,6 @@
     }
     // What each +100 sneaky find was for (it used to say only "+100 SNEAKY!"). Amounts and rules unchanged.
     const SNEAKY_LABELS = {
-      "sneak-s1": "Unseen on the deck! +100",
-      "sneak-s6": "Unseen in the hall! +100",
-      "sneak-s9": "Unseen by the bot! +100",
-      "sneak-s11": "Unseen by the bot! +100",
       "sneak-g1": "Hidden by the pump! +100",
       "sneak-g3": "Hidden in time! +100",
       "sneak-g4": "Soup delivered unseen! +100",

@@ -4,18 +4,18 @@
 | Lines | Heading |
 | --- | --- |
 | 22–28 | # Master backlog |
-| 29–291 | ## Where main is (Chapter 1 redesign) |
-| 292–306 | ## Register |
-| 307–328 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 329–349 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 350–362 | ## Phase 2 (plan section 4, T13 to T18) |
-| 363–385 | ## Phase 1 (plan section 3, T5 to T12) |
-| 386–399 | ## SS40–SS44 |
-| 400–417 | ## Story rows |
-| 418–436 | ## Reset section |
-| 437–447 | ## Still open |
-| 448–451 | ## Chapter 1 replot, recorded and not built |
-| 452–651 | ## Changelog |
+| 29–301 | ## Where main is (Chapter 1 redesign) |
+| 302–316 | ## Register |
+| 317–338 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 339–359 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 360–372 | ## Phase 2 (plan section 4, T13 to T18) |
+| 373–395 | ## Phase 1 (plan section 3, T5 to T12) |
+| 396–409 | ## SS40–SS44 |
+| 410–427 | ## Story rows |
+| 428–446 | ## Reset section |
+| 447–457 | ## Still open |
+| 458–461 | ## Chapter 1 replot, recorded and not built |
+| 462–661 | ## Changelog |
 <!-- /section-index -->
 2026-11-30 (kid-play counts game time, branch `fix/kidplay-game-time`): the robot (`tests/ch1-kid-play.mjs`) kept its limits in wall seconds, so on a busy machine the game stepped less per second and the robot ran out of time at random spots ("stopped (time)"). Every limit now counts game seconds (the game's frame clock, read from the page; waits too), with the same numbers as before (780/600 s per part, 75 s stuck, 20 s hide, 12 s wait, 20 s retry, 6 s catch, 8 s cone memory). A separate wall cap (`KID_WALL_CAP_S`, default 4x the part's limit, or the game clock still for 60 s) ends a real hang as "hung"; running out of game time reads "too slow in game time". `KID_CPU_THROTTLE=N` runs the page N times slower to test. Docs match main: yes. Not yet played by a person.
 
@@ -27,6 +27,14 @@
 **[`DECISIONS.md`](DECISIONS.md) is the single source of truth for decisions.** If this page disagrees with it, `DECISIONS.md` wins. Where things stand is [`STATE.md`](STATE.md). Open asks are [`OPEN-ASKS.md`](OPEN-ASKS.md).
 
 ## Where main is (Chapter 1 redesign)
+
+2026-11-30 (branch `art/egg-tally`, draft PR #118, not merged): main is merged into the branch (the bucket butt, home picture v7, the game rules, the night obstacles, the music pass). The bucket secret is there only while the bucket stands in its spot: not while Mops butts it along, and not while it is at work (`src/modules/egg-bucket.js`; `tests/bucket-butt.mjs` checks a double tap mid-roll plays nothing and finds nothing). The hint pictures use the locked home picture v7 now on main.
+
+2026-11-29 (branch `art/egg-tally`, draft PR #118, not merged): the Secrets list on the Chapter 1 scoreboard shows picture hints (Brian: "Yes to all"): for each secret not found, a card with a dimmed crop of its place from the game's locked room pictures and big words (SCRATCHED IN, HUNGRY, HUNGRY, ALPHA, RUB-A-DUB, ON REPEAT, A LITTLE OFF, UNSTUCK, ALL IN); the riddle under it only from the second finish of Chapter 1 (finishes counted in saved storage, cleared by Start over); the lines "DOUBLE TAP TO FIND SECRETS WHILE PLAYING." and "PLAY AGAIN FOR BIGGER HINTS." (`src/modules/egg-hint-cards.js`, `egg-lines.js`, `scoreboard.js`). Check: `tests/egg-hint-cards.mjs`, `tests/egg-tally.mjs`. Docs match main: yes. Not yet played by a person.
+
+2026-11-29 (branch `art/egg-tally`, draft PR #118, not merged): the sleepy head-butt's close-up is retold in six beats after Brian's "I want to see squatch actually pull beard, so likely needs to come from other side, and needs to be more clear what's happening": Squatch on the beard's side (left), his paw lands on the beard and holds it, he pulls and the beard stretches long (held about half a second), Mops stirs, one clear head-butt that knocks Squatch back, Mops settles (`src/modules/egg-kick-art.js`; the stretched beard is `src/modules/egg-kick-beard.js`, the game's own beard shape scaled along its length; `drawMopsTurned` gained `noBeard` and an `over` hook). Check: `tests/egg-kick.mjs`. Clip: `scoreshots/kick2.mp4`. Docs match main: yes. Not yet played by a person.
+
+2026-11-29 (Chapter 1 scoreboard, secrets and the Continue screen, branch `art/egg-tally`, draft PR #118 into main, not merged): the end of Chapter 1 is a scoreboard in page text (`src/modules/scoreboard.js`): four rows (Party, Sneaking, Mop-Off, Secrets n / 7), each earned / possible, that open in place when tapped to their parts and how-tos (Secrets opens one riddle), and "Chapter score ★ n of 970". No joystick or big button on menu and result screens (`menu-screen.js`); the dance pays at most 250; the running ★ shows all through Chapter 1; the Continue screen is page text with named tiles (stills from `tools/continue-tiles.mjs`). The beard squeeze is dropped (Brian, 2026-11-29). New words are needs-yes in `docs/CH1-LINES-FOR-BRIAN.md`.
 
 2026-11-29 (`art/mopoff-v2`, draft PR #125 into main, not merged, waiting for Brian's yes): the Mop-Off rebuilt as a big swipe-to-clean game, behind `?mopoff=2` on localhost only (the old Mop-Off in `mopoff-game.js` stays the default). Brian after playing it: "I really hate the mop off. It's super odd to me. It reads like carpet"; he picked simple and big, swipe with the finger, and 30 seconds. One full-screen shiny grey-blue tiled floor with a painted white and blue star split by a painted line (ROBOTS left, MOPS right), under mud, purple grape soda puddles, pink bubble gum blobs (three swipes each, thinner each swipe) and corner dust. The brush is Mops's own beard under the finger; the clean path appears at once with a hard edge. A clean tile flashes and dings, a gone sticky spot pops +2. The robots (three grey mop heads) clean their half in about 6 seconds and leave streaks, messes and two dusty corners (blinking red twice); Mops and the robots stand below the board with a gap, nothing joins them to it. Before the clock a rules overview (SWIPE TO CLEAN, DIRT: 1 SWIPE, GRAPE SODA, GUM: 3 SWIPES, BONUS, FINISH EARLY: BONUS, START; all approved), no hand hint. The end board shows the robots' time, SCORE, BEST, PLAY AGAIN · Mop-Off and GO ON; the best is kept on the device and Continue's Start over forgets it. One finger at a time in every full-screen view (`fullscreen.js` follows the first pointer). New code: `src/modules/mopoff2-rules.js`, `mopoff2-art.js`, `mopoff2.js`; `escape.js` has only the smallest hook. Test: `tests/mopoff-v2.mjs` (with real-pace times to 100%). Clip tool: `tools/mopoff-video.mjs`. For the other branches after PR #118: `mopOffBestPercent()` (the scoreboard's Mop-Off row) and `startMopOffReplay({ onExit })` (the Continue tile), both in `mopoff2.js`. Every number and drawing is a placeholder; the end-board lines (`robot-time-w`, `mops-time`, `wash-score`, `wash-best`, `wash-new-best`, `wash-again`, `wash-go-on`) are pending Brian's yes. Not yet played by a person.
 2026-11-30 (music pass, branch `fix/music-pass`, draft, not merged): opening cards keep Joe's theme; the home rotation is Carefree then Rainbows; Morning is the Day 2 speaker only; Sneaky Snitch fades through the lunch hand-over instead of cutting off; bedtime snore 0.8; baby babble 2.2 (true peak -4.48 dBTP). The lockup jingle was not changed. Test: `tests/music-pass.mjs`. Docs match main: yes. Not yet played by a person.
@@ -41,6 +49,8 @@
 2026-11-29 (art/skip, second round): review fixes (a restart gives a skipped run its button again; SKIP · song moves the song to the chorus's end with its bleats; the `src/game` edits are reverted, `src/modules` only) and Brian's three picks: the song starts after "Party?" (new order, no new words), the beard squirts by itself after 3 s and "Hey, stop that!" goes on after 2 s, and the sung lines, the band count-in and the scanner's two lines move on by themselves after 2 s. `auto-line.js`, `tests/morning-flow.mjs`; morning-order, skip and hud-layout updated. Docs match main: yes. Not yet played by a person.
 
 2026-11-29 (SKIP on the long stretches, branch `art/skip` from main c7b16cb): Brian picked B ("skip always at 3 s, the first time too"), replacing K15. A white page-text SKIP button, 3 s in, on the morning sing-along ("SKIP · song", lands at the goodbye) and the walk and dunk before the wringing picture ("SKIP · scene", lands on the wringing picture); `src/modules/skip.js`, a `drop` hand-over and one frame hook in `src/game/` (no new lines), `tests/skip.mjs`, `tests/hud-layout.mjs` extended; the two labels are new lines pending his yes (MORNING-LINES lines 20, 21). Rule 14 gains the exception. Docs match main: yes. Not yet played by a person.
+
+2026-11-29 (the three eggs, branch `fix/poop-scratch-egg`, draft, not merged). Brian said yes. The crate scratch is bigger and darker, left of FRAGILE and off the straps, and a tap zooms in: Mops (the engine's drawing) raises one eyebrow, then Squatch says "I don't know... maybe the Guardians did it!" and the room returns. The bucket flashback replaces "Why are you wiggling?" and "No. No no no. OUT! Not in my bucket! Not AGAIN!" with the baby saying "I go poop in the bucket" and the janitor lifting him out to say "Oh no, not again." The last potato zooms in and Squatch thinks "Hello, me!" over himself. The potato on the bar and in the zoom is Brian's flattened picture (`docs/approved-art/potato/brian-reference.png`), not a drawing. Tests: `egg-crate`, `egg-bucket`, `egg-potato`. Docs match main: yes. Not yet played by a person. Brian, 2026-11-29: the potato only comes out if he stole every snack (a toppled pile does not count), and as soon as the bartender puts it on the bar its close-up (his flattened potato picture, "Hello, me!") plays by itself; there is no tap on the potato. After the close-up Squatch takes the potato (bar, then his paw, then tucked away: Brian, "let's have squatch grab it and it'll count as 'rescued potato' in secrets"). The potato secret (`markEggFound("potato")`) is to be called at that grab by whichever of this branch and `art/egg-tally` merges second.
 
 2026-11-29 (office v3 and hall v3 on, branch `art/v3-on` into main): Brian said "Yes to office and hall v3". Both pictures are locked as new versions (`docs/locked-rooms/*-v3.png`, manifest, README rows; v2 kept as history) and used for everyone with no URL switch; in the office HIDE · desk rolls him into the knee-hole, and the "roll up where he stands" goal words are gone. Suites updated to the approved behaviour (`office-hide`, `hall-v3`, `locked-art`, `locked-rooms`, `escape`, `ch1-kid-play`). Docs match main: yes. Not yet played by a person.
 
