@@ -3,20 +3,22 @@
 
 | Lines | Heading |
 | --- | --- |
-| 20–26 | # Master backlog |
-| 27–291 | ## Where main is (Chapter 1 redesign) |
-| 292–306 | ## Register |
-| 307–328 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 329–349 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 350–362 | ## Phase 2 (plan section 4, T13 to T18) |
-| 363–385 | ## Phase 1 (plan section 3, T5 to T12) |
-| 386–399 | ## SS40–SS44 |
-| 400–417 | ## Story rows |
-| 418–436 | ## Reset section |
-| 437–447 | ## Still open |
-| 448–451 | ## Chapter 1 replot, recorded and not built |
-| 452–635 | ## Changelog |
+| 22–28 | # Master backlog |
+| 29–296 | ## Where main is (Chapter 1 redesign) |
+| 297–311 | ## Register |
+| 312–333 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 334–354 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 355–367 | ## Phase 2 (plan section 4, T13 to T18) |
+| 368–390 | ## Phase 1 (plan section 3, T5 to T12) |
+| 391–404 | ## SS40–SS44 |
+| 405–422 | ## Story rows |
+| 423–441 | ## Reset section |
+| 442–452 | ## Still open |
+| 453–456 | ## Chapter 1 replot, recorded and not built |
+| 457–640 | ## Changelog |
 <!-- /section-index -->
+2026-11-30 (kid-play counts game time, branch `fix/kidplay-game-time`): the robot (`tests/ch1-kid-play.mjs`) kept its limits in wall seconds, so on a busy machine the game stepped less per second and the robot ran out of time at random spots ("stopped (time)"). Every limit now counts game seconds (the game's frame clock, read from the page; waits too), with the same numbers as before (780/600 s per part, 75 s stuck, 20 s hide, 12 s wait, 20 s retry, 6 s catch, 8 s cone memory). A separate wall cap (`KID_WALL_CAP_S`, default 4x the part's limit, or the game clock still for 60 s) ends a real hang as "hung"; running out of game time reads "too slow in game time". `KID_CPU_THROTTLE=N` runs the page N times slower to test. Docs match main: yes. Not yet played by a person.
+
 # Master backlog
 
 > **The snack is now Stars Cakes** (Brian, 2026-11-26, question 86). Dated entries below keep the old name as it was said then.
@@ -32,6 +34,9 @@
 
 2026-11-29 (Chapter 1 scoreboard, secrets and the Continue screen, branch `art/egg-tally`, draft PR #118 into main, not merged): the end of Chapter 1 is a scoreboard in page text (`src/modules/scoreboard.js`): four rows (Party, Sneaking, Mop-Off, Secrets n / 7), each earned / possible, that open in place when tapped to their parts and how-tos (Secrets opens one riddle), and "Chapter score ★ n of 970". No joystick or big button on menu and result screens (`menu-screen.js`); the dance pays at most 250; the running ★ shows all through Chapter 1; the Continue screen is page text with named tiles (stills from `tools/continue-tiles.mjs`). The beard squeeze is dropped (Brian, 2026-11-29). New words are needs-yes in `docs/CH1-LINES-FOR-BRIAN.md`.
 
+2026-11-29 (`fix/night-obstacles`, draft PR into main, not merged): the Day 2 late-night obstacles follow Brian's rule (one shared cone, a steady beat, always a way through, drawn cone equals catch). The night jogger circles the hallway in one steady oval on the walk out (follow him through; 90% of the walk pace); the tiny vacuum patrols one slanted line on the walk back with a beep and spin at each end; the couple, jogger and vacuum use the shared cone numbers and the shared 0.8 s catch time and draw whole whenever on screen. `tests/night-obstacles.mjs` extended (rhythm, way through, drawn equals catch, shared numbers). Open for Brian: the hallway robot catches at 0.5 s; the party guard keeps his flashlight beam. Docs match main: yes. Not yet played by a person.
+
+2026-11-29 (36b's room check, branch `fix/room-physics-36b`, draft, not merged). The party hall's cleaning robots mop on the game's clock. `tests/room-physics.mjs` part 3 waited on the real clock, so a robot's place and facing at a turn changed between runs (one run ran out of taps, another blamed that facing). The check now starts 36b again and steps the game by a fixed amount, from four fixed points across one whole mopping round, and clears the physics record before that start. It still fails if Mops stands in the snack counter or in anyone. The game was not changed. Docs match main: yes. Not yet played by a person.
 2026-11-29 (ball wears nothing, branch `fix/ball-no-glasses`, draft, not merged): while Squatch is a ball, the ball keeps its own eyes and nothing he wears is drawn on it. The lines that read as glasses were the fur-tuft outlines of the ball itself, stroked across his eyes (`drawL2Ball` in `60-frame-draw.js`); the ball is painted over them and the eyes are drawn last. One rule (`src/modules/ball-wear.js`) leaves off shades, a hat, horns, a beard, a jacket, a Hawaiian shirt and the party outfit until he stands. A picture of him standing still shows the clothes. Test: `tests/ball-no-wear.mjs`. Docs match main: yes. Not yet played by a person.
 
 2026-11-29 (art/skip, round 4): Brian, after a clip: "when it says skip, you would think you're just skipping the clip of him doing his beard. So maybe we don't put it up when he's rinsing his beard and we just put it up after." SKIP is now only the sing-along's "SKIP · song"; the walk-and-dunk stretch and its "SKIP · scene" line are removed (MORNING-LINES line 21, the CH1 row). A check that no SKIP shows from the first card to Mops's song line. Docs match main: yes. Not yet played by a person.
