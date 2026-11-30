@@ -37,7 +37,7 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 
 ## Chapter 1 redesign (on main)
 
-The morning: Squatch's paw reaches in and squeezes the glowing beard when you tap it (the water comes as it squeezes), the beard close-up no longer jumps, and Mops butts his bucket out of the door with his head when he goes to work (candidate pictures with the painted bucket painted out: `docs/picture-candidates/`, only behind `?homev7=1`). `tests/beard-paw.mjs`, `tests/beard-loop.mjs`, `tests/bucket-butt.mjs`.
+The morning: the beard close-up plays by itself (the dunk, then the wringing, 5.6 s; the beard is no longer tappable, Brian 2026-11-29: "Let's just drop it entirely, especially since it risks messing with the song"), it no longer jumps at the hand-over, and Mops butts his bucket out of the door with his head when he goes to work (the home picture is the locked v7, `docs/locked-rooms/home-room-empty-closed-v7.png`, with the painted bucket painted out). `tests/beard-loop.mjs`, `tests/bucket-butt.mjs`.
 
 The night-one sleepwalker is drawn as one (Brian, 2026-11-29): striped pajamas, a floppy striped nightcap with a pom-pom, eyes shut and arms stretched out in front while he sleeps, 1.2 times the bay's adult height, his cone starting at his drawn head. `tests/sleepwalker.mjs` checks each.
 

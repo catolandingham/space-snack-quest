@@ -1111,9 +1111,6 @@
       return n.room === "hall" && l !== "pa" && !n.fbPic ? { x: o.x - B.camX, y: o.y } : o;
     }
     function T5(l) {
-      // Over a morning close-up (Brian 31a) the speaker is where the close-up draws him.
-      let close = n.cur && n.cur.over && window.SSQ && window.SSQ.beat("ch1-morning");
-      if (close && close.closeUpSpeaker(l)) return close.closeUpSpeaker(l);
       // The rebuilt beats place their own speakers (Isfred beside him, the band, Squatch's eyes in the plant or the grille).
       let at = window.SSQ && window.SSQ.speakerAt && window.SSQ.speakerAt(l);
       if (at) return at;
@@ -1250,8 +1247,7 @@
       let spk = l.who === "speaker" && window.SSQ && window.SSQ.speakerBox ? window.SSQ.speakerBox() : null;
       spk && ((_ = w(spk.x0 - 26 - T, 10, c - T - 10)), ($ = w(spk.y0 - 6, 24, b - R - 12)));
       // At the party, Isfred's and the band's bubbles sit beside them, never over the banner.
-      let close = n.cur && n.cur.over && window.SSQ && window.SSQ.beat("ch1-morning"),
-        side = (window.SSQ && window.SSQ.bubbleBeside && window.SSQ.bubbleBeside(l.who)) || (close && close.closeUpBeside(l.who));
+      let side = window.SSQ && window.SSQ.bubbleBeside && window.SSQ.bubbleBeside(l.who);
       side && ((_ = w(side.side === "left" ? side.x0 - 26 - T : side.x1 + 26, 10, c - T - 10)), ($ = w(side.y0 - 6, 24, b - R - 12)));
       // Close above the speaker's head, off every other head, on screen (src/modules/bubble-place.js, round 9 fix 48); a
       // speaker a beat places itself (speakerAt: his paw in a close-up, eyes in a plant) keeps that place.

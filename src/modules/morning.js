@@ -6,8 +6,8 @@
  *   beard, round and round: along the floor to his bucket, a wring over it, back out (mop-loop.js); the wall
  *   speaker's ding-dong, then its party news wakes Squatch; Mops "Morning, Squatch."; Squatch "Party?"; Mops
  *   mops from where he stands along the floor to his bucket, leaving a wet streak (Brian 21a); the
- *   beard-wringing cutaway (the dunk plays by itself, Brian 30a; in the wringing picture a tap on his glowing
- *   beard makes it squirt and Mops says "Hey, stop that!", Brian 31a); the speaker announces Dog Zylan;
+ *   beard-wringing cutaway (the dunk and the wringing both play by themselves, Brian 30a; the beard is not a thing to tap any more,
+ *   Brian 2026-11-29: "Let's just drop it entirely, especially since it risks messing with the song"); the speaker announces Dog Zylan;
  *   the tap starts Brian's recording, the notes and Squatch getting out of bed; Mops "Floating in space!...";
  *   the kid sings (SING ALONG) or walks to Mops (TALK · Mops); the goodbye; Mops walks out; Squatch home alone
  *   (home-alone.js: the homework, and the closet, bed and calendar if the kid wants); "That evening…".
@@ -23,8 +23,7 @@
 import { line } from "./morning-lines.js";
 import { dropSteps } from "./skip.js";
 import { autoLine } from "./auto-line.js";
-import { cutawaySteps, drawCutaway, soundsBetween, beardTarget, closeUpSpeaker, SQUIRT, PAW } from "./cutaway.js";
-import { beardSqueezedByPlayer } from "./beard-egg.js";
+import { cutawaySteps, drawCutaway, soundsBetween } from "./cutaway.js";
 import { newButt, buttStart, tickButt } from "./bucket-butt.js";
 import { setHomeBucketCarry, setHomeBucketAway } from "./mop-bucket.js";
 import { createHomeAlone, HOME_THINGS } from "./home-alone.js";
@@ -52,10 +51,6 @@ export const MORNING_PLACES = Object.freeze({
 });
 const PACE = Object.freeze({ wake: 0.45, rise: 0.5, standUp: 150, shake: 0.7, leave: 160, notesEvery: 0.5, noteLife: 2.4, mop: 70, mopAtLeast: 1, wetDries: 12 });
 
-// Brian 31a: seconds after the beard's squirt that Mops says "Hey, stop that!" (the water has landed by then).
-const STOP_AFTER = SQUIRT.fly + 0.3;
-// Brian 2026-11-29, "A": seconds the glowing beard waits for a tap before it squirts by itself.
-export const BEARD_WAIT = 3;
 
 export function createMorning(bridge) {
   const E = () => bridge.engine();
@@ -339,40 +334,6 @@ export function createMorning(bridge) {
     soundsBetween(c.id, c.panel, cue.el, c.el).forEach((name) => sound.play(name));
     cue.el = c.el;
   }
-  // A squirt (a tap on the glowing beard, or the wait running out): the sound, and the first one starts "Hey, stop that!".
-  // A player's tap: Squatch's paw reaches in and squeezes first (PAW.lead s), and the water squirts as it squeezes (cause
-  // before effect, Brian 2026-11-29); the self-squirt after 3 s has no paw.
-  function squirt(m, c, byPlayer) {
-    const first = !m.squirt,
-      at = c.el + (byPlayer ? PAW.lead : 0);
-    m.squirt = { at, start: c.el, byPlayer: !!byPlayer, said: true, taps: ((m.squirt && m.squirt.taps) || 0) + 1, sounded: !byPlayer };
-    !byPlayer && sound.play("squirt");
-    byPlayer && beardSqueezedByPlayer();
-    first && stopThat(at);
-  }
-  // Brian 31a, the first squirt: the water flies and lands over the picture (nothing to tap meanwhile, and the
-  // wringing sounds wait), then Mops says it, once ("Hey, stop that!"), over the picture; then the picture
-  // comes back. The wait moves the picture's own time on, so the squirt is drawn flying.
-  function stopThat(at) {
-    const e = E();
-    const wait = {
-      ...e.until((dt) => {
-        const o = wait.over;
-        o.el = (o.el || 0) + (dt || 0);
-        // The wringing sounds of this stretch are skipped, not saved up for when the picture comes back.
-        cue.el = o.el;
-        // (a player's tap: the water's sound comes as the paw squeezes, when the squirt starts)
-        const sm = live();
-        sm && sm.squirt && !sm.squirt.sounded && o.el >= sm.squirt.at && ((sm.squirt.sounded = true), sound.play("squirt"));
-        return o.el - at >= STOP_AFTER;
-      }),
-      over: true,
-    };
-    // (Brian 2026-11-29, "A": the line stays up about 2 s and moves on by itself, and the scene goes on with it: the wringing
-    // picture does not wait for NEXT after a squirt)
-    e.cutIn([wait, { ...autoLine(e.say("mops", line("mops-stop"))), over: true }, e.run(() => dropSteps(e, (it) => it.k === "cutaway" && it.id === "beard" && it.panel === 1))]);
-  }
-
   return {
     /** A new Chapter 1. With { restart: true } (the ↺ hold before the song): the morning again, without the cards. */
     start(opts) {
@@ -441,12 +402,6 @@ export function createMorning(bridge) {
       // Left the morning some other way (another chapter, a debug jump): the recording fades out.
       if (!m) return void (bridge.homeMusic.stop("morning"), sound.snore(false), tookBucket && ((tookBucket = false), setHomeBucketAway(false), setHomeBucketCarry(0))); // (he is back: the bucket is where it was)
       m.t = (m.t || 0) + (dt || 0);
-      {
-        const cu = e.current();
-        cu && cu.k === "cutaway" && cu.id === "beard" && cu.panel === 1 && !m.squirt && cu.el >= BEARD_WAIT && squirt(m, cu, false);
-        // (the water's sound comes as the paw squeezes, not at the tap)
-        cu && cu.k === "cutaway" && cu.id === "beard" && cu.panel === 1 && m.squirt && !m.squirt.sounded && cu.el >= m.squirt.at && ((m.squirt.sounded = true), sound.play("squirt"));
-      }
       sound.snore(snoring(m));
       stepSounds(m, dt || 0);
       const music = bridge.homeMusic;
@@ -680,30 +635,7 @@ export function createMorning(bridge) {
     },
     /** A cutaway picture of the morning, full screen. */
     drawCutaway(ctx, cutStep) {
-      const m = M();
-      drawCutaway(ctx, E(), cutStep, { now: E().time(), squirt: m && m.squirt });
-    },
-    /**
-     * A tap on the picture (game positions). Brian 31a: on the wringing close-up, a tap on the beard makes it
-     * squirt (every tap); the first time, Mops then says "Hey, stop that!". True when the tap was used here.
-     */
-    pictureTap(x, y) {
-      const m = live(),
-        c = E().current();
-      if (!m || !c || c.k !== "cutaway" || c.id !== "beard" || c.panel !== 1) return false;
-      const b = beardTarget();
-      if (x < b.x0 || x > b.x1 || y < b.y0 || y > b.y1) return false;
-      if (m.squirt && c.el - m.squirt.at < SQUIRT.fly + 0.1) return true; // still flying (or the paw is still squeezing)
-      squirt(m, c, true);
-      return true;
-    },
-    /** Where a speaker is when its bubble is over a close-up (31a): Mops's snout in the picture. */
-    closeUpSpeaker(who) {
-      return who === "mops" ? closeUpSpeaker().at : null;
-    },
-    /** The box a bubble over a close-up sits beside: right of Mops's head, over the wall. */
-    closeUpBeside(who) {
-      return who === "mops" ? closeUpSpeaker().beside : null;
+      drawCutaway(ctx, E(), cutStep, {});
     },
     /** The anchor the speaker's bubble points at (the bubble sits to the left of it). */
     speaker() {
@@ -724,8 +656,6 @@ export function createMorning(bridge) {
         flop: m ? home.flop() : null,
         wet: w ? { x0: w.x0, x1: w.x1, y: w.y } : null,
         ...(m && E() ? loop.debug(m) : { loop: null, shine: null }),
-        squirt: m && m.squirt ? { ...m.squirt } : null,
-        beard: beardTarget(),
         // the sing-along (2026-11-29): the song clock, the lyric a tap waits for, when the sung line came up, the spin
         song: E() ? +songNow().toFixed(3) : -1,
         lyric: m && m.lyric != null ? m.lyric : null,

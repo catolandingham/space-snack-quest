@@ -106,21 +106,7 @@ const playAll = (page, lines) =>
         const lp = beat.debug().loop;
         roomWait < 4 || !(lp && lp.round >= 1 && lp.ph === "down") ? ((roomWait += dt), await tick(dt), roomWait < 4 && (await new Promise((ok) => setTimeout(ok, dt * 1000)))) : await next(0.1);
       } else if (c && c.k === "cutaway" && c.auto) await tick(dt);
-      else if (c && c.k === "cutaway" && c.id === "beard" && c.panel === 1 && !tapped) {
-        // Tap just before a loop ends, so a twist falls while the water flies (it must be skipped, not played late).
-        await tick(2.6);
-        const b = beat.debug().beard;
-        // The tap's squirt plays as the picture gives way to the water flying over it: note it as played on
-        // the picture that was tapped.
-        const on = where();
-        beat.pictureTap((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2);
-        tapped = true;
-        const from = seen.length;
-        note();
-        seen.slice(from).forEach((x) => Object.assign(x, { k: on.k, id: on.id, el: on.el }));
-        // The water lands, then Mops says his line over the picture.
-        await tick(1.2);
-      } else if (c && ["card", "bub", "wait", "cutaway"].includes(c.k)) await next(0.6);
+      else if (c && ["card", "bub", "wait", "cutaway"].includes(c.k)) await next(0.6);
       else await tick(dt);
     }
     // Sing, the goodbye, the walk out.
@@ -179,7 +165,7 @@ g.check("sound on: the morning was played to the \"That evening…\" card", R.en
 {
   // Every spoken bubble ticks (the tick plays as the bubble opens); sung bubbles do not.
   const ticks = at((x) => x.name === "tick");
-  const spoken = ["speaker-party", "speaker-invite", "mops-morning", "sq-party", "speaker-song", "mops-song", "mops-work", "mops-stay", "mops-stop"].map((id) => L[id]);
+  const spoken = ["speaker-party", "speaker-invite", "mops-morning", "sq-party", "speaker-song", "mops-song", "mops-work", "mops-stay"].map((id) => L[id]);
   const missing = spoken.filter((t) => !ticks.some((x) => x.text === t));
   g.check("a soft tick plays on every spoken bubble", missing.length === 0, missing);
   g.check("no tick on a sung line (Brian's recording plays under it)", !ticks.some((x) => x.style === "song"), ticks.filter((x) => x.style === "song"));
@@ -199,21 +185,13 @@ g.check("sound on: the morning was played to the \"That evening…\" card", R.en
   );
   const wring = at((x) => x.id === "beard:1" && x.name === "twist");
   g.check("the wring: a twisting squeak with the pour, at the start of each twist", wring.length >= 2 && inFrame(wring[0].el, 0) && inFrame(wring[1].el, 1.0), wring);
-  const sq = at((x) => x.name === "squirt");
-  // (Brian 2026-11-29: Squatch's paw squeezes first; the squirt's sound comes as it squeezes, 0.55 s after the tap, while the picture
-  // waits under the flying water: its step is the wait over the picture)
-  g.check("Brian 31a: a tap on the beard plays the squirt (pssht, splat) as the paw squeezes, once for one tap", sq.length === 1 && (sq[0].id === "beard:1" || sq[0].k === "until"), sq);
-  const gr = at((x) => x.name === "grumpy");
-  g.check('Brian 31a: the grumpy "meh-EH!" plays under "Hey, stop that!" (not the meh)', gr.length === 1 && gr[0].text === L["mops-stop"], gr);
-  const i = firstAt("squirt"),
-    j = S.findIndex((x) => x.name === "grumpy");
-  const between = S.slice(i + 1, j).filter((x) => x.id === "beard:1" && x.name !== "tick");
-  g.check("the wringing sounds are quiet from the squirt until his line", i >= 0 && j > i && between.length === 0, between);
+  // (Brian 2026-11-29: the beard squeeze is dropped: no squirt, no grumpy "meh-EH!", no "Hey, stop that!")
+  g.check("no squirt and no grumpy meh play any more (the beard is not tappable; Mops's \"Hey, stop that!\" is removed)", at((x) => x.name === "squirt").length === 0 && at((x) => x.name === "grumpy").length === 0, at((x) => x.name === "squirt" || x.name === "grumpy"));
   // Every wringing sound plays on its beat in the 2.8 s loop (within a frame), also once the picture comes back
   // after his line: none saved up from the skipped stretch.
   const BEATS = { twist: [0, 1.0], plink: [2.2], plinkSoft: [2.55] };
   const late = at((x) => x.id === "beard:1" && BEATS[x.name]).filter((x) => !BEATS[x.name].some((b) => inFrame(x.el, b + 2.8 * Math.floor((x.el - b + 0.001) / 2.8))));
-  g.check("every wringing sound plays on its beat, none late after his line", late.length === 0 && at((x) => x.id === "beard:1" && BEATS[x.name]).length >= 3, late);
+  g.check("every wringing sound plays on its beat in both loops of the 5.6 s picture (two twists, a plink, a soft plink each loop)", late.length === 0 && at((x) => x.id === "beard:1" && BEATS[x.name]).length >= 8, late);
   g.check("the beard shake plays once, back in the room", at((x) => x.name === "shake").length === 1 && at((x) => x.name === "shake")[0].step === "shake", at((x) => x.name === "shake"));
   const hooves = at((x) => x.name === "hoof");
   g.check("hooves clip clop as Mops walks out (one every quarter second)", hooves.length >= 4 && hooves.every((x) => x.step === "leave"), hooves.length);

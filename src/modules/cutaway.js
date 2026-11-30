@@ -11,8 +11,8 @@
  * think that would be a good chance to do a cutaway"). Modelled on the reference he picked (G 221, as the bot
  * described it at G 224): he bends over a plain bucket, dunks his beard, and wrings it out right above it so
  * the water pours back in, twice. G 189: Mops is bigger than the bucket and really leans in.
- * Brian 31a (2026-11-24): in the wringing picture his beard glows; a tap on it makes it squirt, the water lands
- * on the floor, and Mops says "Hey, stop that!" (morning.js), then the picture goes on.
+ * Brian 2026-11-29: "Let's just drop it entirely, especially since it risks messing with the song": the beard is not a thing to tap
+ * any more (no glow, no squirt, no paw, no "Hey, stop that!"); the wringing picture plays by itself for a short fixed time.
  *
  * Squatch's homework on the home-alone morning is the second user: its two pictures are in
  * homework-cutaway.js. The TV story (beat 20) is the third: its Wookiee pictures are in tv-story-art.js. The
@@ -26,7 +26,7 @@
 import { HOMEWORK_PANELS } from "./homework-cutaway.js";
 import { WOOKIEE_PANELS } from "./tv-story-art.js";
 import { BEDTIME_PANELS, GUARDIANS_PANELS, BEDTIME_AUTO, LASTCAKE_PANELS } from "./bedtime-story-art.js";
-import { GBOX_PANELS, NOTE_PANELS, drawLunchBag, MORNING_SIZES, furryArm } from "./home-morning-art.js";
+import { GBOX_PANELS, NOTE_PANELS, drawLunchBag, MORNING_SIZES } from "./home-morning-art.js";
 import { drawGanitorTag } from "./ganitor.js";
 import { ESCAPE_PANELS } from "./escape-art.js";
 import { VENT_PANELS } from "./escape-vent-art.js";
@@ -38,8 +38,6 @@ import { drawMorningNote, SING } from "./morning-dance.js";
 import { EGG_BATH_PANELS, EGG_BATH_AUTOS } from "./egg-bucket-art.js";
 
 const INK = "#1e2430";
-const GLOW = "#ffcf33",
-  GLOW_BEARD = "#fff3b0";
 const WALL = "#f4f1ea",
   FLOOR = "#ebe6da",
   BUCKET = "#ffcf33",
@@ -67,11 +65,11 @@ export const LUNCH_EAT = Object.freeze({ length: 3.8, bites: Object.freeze([0.8,
 /**
  * Brian 30a: seconds a wordless picture with nothing to tap plays before the game goes on by itself (0: it waits
  * for NEXT). The dunk is two whole dunks (1.8 s each), ending with Mops upright and his beard dripping; the
- * homework desk is one whole loop (3 s), ending with all three lines written. The wringing picture has a beard
- * to tap (31a) and the homework sheet has words to read, so they wait. The Croc Boy close-up (croc-cutaway.js, P3,
+ * homework desk is one whole loop (3 s), ending with all three lines written. The wringing picture plays two whole loops (5.6 s,
+ * Brian 2026-11-29: the beard is no longer a thing to tap); the homework sheet has words to read, so it waits. The Croc Boy close-up (croc-cutaway.js, P3,
  * Brian 2026-11-26) plays 2.6 s by itself: his head bops on the band's first notes.
  */
-export const AUTO = Object.freeze({ beard: [3.6, 0], homework: [3.0, 0], lunch: [LUNCH_EAT.length], croc: [2.6], tvtape: [2.4, 0], moonpie: BEDTIME_AUTO, eggbath: EGG_BATH_AUTOS, singalong: [SING.cutaway] }); // (moonpie: the tourists peeking in, 2026-11-26)
+export const AUTO = Object.freeze({ beard: [3.6, 5.6], homework: [3.0, 0], lunch: [LUNCH_EAT.length], croc: [2.6], tvtape: [2.4, 0], moonpie: BEDTIME_AUTO, eggbath: EGG_BATH_AUTOS, singalong: [SING.cutaway] }); // (moonpie: the tourists peeking in, 2026-11-26)
 
 /**
  * What each picture sounds like, timed to its drawing (synth.js names): `loop` seconds a loop (0: once), and
@@ -204,11 +202,6 @@ const SHIRT = "#3478f6",
 const PIVOT = { x: 10, y: -10 };
 // The widest outline this frame drew on Mops, in picture pixels (tests).
 let widest = 0;
-let pawNow = null;
-/** The paw's state in the last wringing frame ({ in: 0 to 1, pinch }), or null (tests). */
-export function lastPaw() {
-  return pawNow;
-}
 
 // Where a point of Mops's own drawing (his units, feet at 0, 0, facing right) lands in the picture when he
 // bends forward by `lean` radians.
@@ -438,7 +431,7 @@ function mopsHead(ctx, lean) {
 // His beard, the way the game draws it (white, narrow, grey hair lines, a ragged end), but long and big:
 // from his chin down to `bottom`. Its sides wave a little, like hair. With `twist` (the wring), the hair lines
 // run round it instead of down it.
-function beard(ctx, c, bottom, sway, twist, glow) {
+function beard(ctx, c, bottom, sway, twist) {
   const w = c.x1 - c.x0,
     len = bottom - c.y,
     tips = 7,
@@ -457,17 +450,7 @@ function beard(ctx, c, bottom, sway, twist, glow) {
     ctx.quadraticCurveTo(c.x1 + 9 + (sway * i) / waves, (y0 + y1) / 2, c.x1 + (sway * (i - 1)) / waves, y0 - (i === 1 ? 6 : 0));
   }
   ctx.closePath();
-  if (glow) {
-    // Brian 31a: the beard is the thing to tap, so it glows: a soft yellow halo round it (the game's yellow,
-    // pulsing gently) and the beard itself lit a pale yellow.
-    ctx.save();
-    ctx.lineJoin = "round";
-    ctx.lineWidth = 26;
-    ctx.strokeStyle = `rgba(255,207,51,${glow})`;
-    ctx.stroke();
-    ctx.restore();
-  }
-  ctx.fillStyle = glow ? GLOW_BEARD : BEARD;
+  ctx.fillStyle = BEARD;
   ctx.fill();
   ctx.lineWidth = 4;
   ctx.strokeStyle = INK;
@@ -496,22 +479,6 @@ function beard(ctx, c, bottom, sway, twist, glow) {
     ctx.stroke();
   }
   ctx.restore();
-}
-
-// A small four-point star (the glow's twinkle).
-function sparkle(ctx, x, y, r) {
-  ctx.beginPath();
-  for (let i = 0; i < 8; i++) {
-    const a = (i * Math.PI) / 4,
-      d = i % 2 ? r * 0.32 : r;
-    ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
-  }
-  ctx.closePath();
-  ctx.fillStyle = GLOW;
-  ctx.fill();
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = INK;
-  ctx.stroke();
 }
 
 function drop(ctx, x, y, r) {
@@ -564,97 +531,22 @@ function dunk(ctx, t) {
 // Where the beard hangs in the wringing picture (its chin, and its end above the bucket).
 const WRING_LEAN = 0.06;
 const wringBottom = () => BUCKET_AT.rim - 18;
-/**
- * Brian 31a: the beard in the wringing picture is a thing to tap. Its box (game positions), from just under his
- * chin to its end above the bucket, a little wider than the beard so a finger finds it.
- */
-export function beardTarget() {
-  const c = chin(WRING_LEAN);
-  return { x0: c.x0 - 24, x1: c.x1 + 24, y0: c.y + 20, y1: wringBottom() + 16 };
-}
-/**
- * Squatch's paw in the wringing picture (Brian 2026-11-29: "shouldn't it show ... Squatch's paw, the same one we use for other
- * scenes, reaching in and squeezing the beard if you click on it?"): the game's one close-up arm (home-morning-art.js furryArm)
- * reaches in from the right (`reach` s), squeezes the beard (`squeeze` s), and the water comes only then (the squirt starts
- * `PAW.lead` seconds after the tap); the paw stays while the water flies, then goes back (`away`). Only for a player's tap.
- */
-export const PAW = Object.freeze({ reach: 0.3, squeeze: 0.25, lead: 0.55, hold: 0.35, away: 0.3, from: Object.freeze({ x: 1180, y: 600 }) });
-// The squirt (Brian 31a): from his grip the water shoots up over the bucket and lands on the floor to its right.
-export const SQUIRT = Object.freeze({ fly: 0.38, from: { x: 520, y: 470 }, top: { x: 720, y: 290 }, land: { x: 900, y: 590 } });
-function squirt(ctx, s) {
-  if (s < 0) return null; // (a player's tap: the paw squeezes first, the water comes after)
-  const k = Math.min(1, s / SQUIRT.fly),
-    { from: a, top: b, land: c } = SQUIRT;
-  const along = (u) => ({
-    x: (1 - u) * (1 - u) * a.x + 2 * u * (1 - u) * b.x + u * u * c.x,
-    y: (1 - u) * (1 - u) * a.y + 2 * u * (1 - u) * b.y + u * u * c.y,
-  });
-  // The jet: a stream of drops along its arc, from where it is now back to his grip (fading as it lands).
-  const fade = s < SQUIRT.fly ? 1 : Math.max(0, 1 - (s - SQUIRT.fly) / 0.35);
-  if (fade > 0) {
-    ctx.save();
-    ctx.globalAlpha = fade;
-    // A thick stream of water (outlined, like the drops), and a big drop at its front.
-    ctx.beginPath();
-    for (let i = 0; i <= 20; i++) {
-      const p = along((k * i) / 20);
-      i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y);
-    }
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    ctx.lineWidth = 17;
-    ctx.strokeStyle = INK;
-    ctx.stroke();
-    ctx.lineWidth = 11;
-    ctx.strokeStyle = WATER;
-    ctx.stroke();
-    const front = along(k);
-    drop(ctx, front.x, front.y, 13);
-    ctx.restore();
-  }
-  if (s < SQUIRT.fly) return null;
-  // Splat: a puddle on the floor and a star of splashes round it, which stays.
-  ctx.save();
-  ctx.beginPath();
-  ctx.ellipse(c.x, c.y + 6, 58, 13, 0, 0, Math.PI * 2);
-  ctx.fillStyle = WATER;
-  ctx.fill();
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = INK;
-  ctx.stroke();
-  const burst = Math.min(1, (s - SQUIRT.fly) / 0.2);
-  for (let i = 0; i < 6; i++) {
-    const a2 = Math.PI * (1.05 + (i * 0.9) / 5),
-      r = 34 + 26 * burst;
-    drop(ctx, c.x + Math.cos(a2) * r, c.y - 4 + Math.sin(a2) * r * 0.8, 7);
-  }
-  ctx.restore();
-  return { x: c.x, y: c.y };
-}
-
 // Picture 2: standing on three legs, he grips his beard with his near front hoof right above the bucket and
 // wrings it: two hard twists with the water pouring back into the bucket, then a rest (2.8 s a loop). Until the
-// kid has tapped it, the beard glows (Brian 31a); after a tap, the squirt flies and lands.
-function wring(ctx, t, engine, extra) {
+// it plays by itself for a short fixed time (AUTO), Brian 2026-11-29.
+function wring(ctx, t) {
   const k = (t % 2.8) / 2.8;
   const twist = k < 0.28 ? k / 0.28 : k > 0.36 && k < 0.64 ? (k - 0.36) / 0.28 : 0;
   const twisting = twist > 0;
   const lean = WRING_LEAN;
-  const x = extra || {};
   room(ctx);
   bucketBack(ctx, twisting ? 2 * Math.sin(t * 30) : 0);
   mopsBody(ctx, lean, true);
   const c = chin(lean);
   const bottom = wringBottom();
   const squeeze = twisting ? Math.sin(twist * Math.PI) * 18 : 0;
-  // Squatch's paw (a player's tap): reaches in, squeezes (the beard narrows), stays while the water flies, goes back
-  const sq = x.squirt && x.squirt.byPlayer ? x.squirt : null,
-    ps = sq ? t - sq.start : -1,
-    pawIn = sq && ps >= 0 ? (ps < PAW.reach ? ps / PAW.reach : ps < PAW.lead + PAW.hold ? 1 : Math.max(0, 1 - (ps - PAW.lead - PAW.hold) / PAW.away)) : 0,
-    pinch = sq && ps >= PAW.reach && ps < PAW.lead ? Math.sin(((ps - PAW.reach) / PAW.squeeze) * Math.PI) * 14 : 0;
-  const narrow = { x0: c.x0 + squeeze + pinch, x1: c.x1 - squeeze - pinch, y: c.y };
-  const glow = x.squirt ? 0 : 0.6 + 0.3 * Math.sin((x.now || 0) * 4);
-  beard(ctx, narrow, bottom, 0, (twisting ? twist * 2 : 0) * 30, glow);
+  const narrow = { x0: c.x0 + squeeze, x1: c.x1 - squeeze, y: c.y };
+  beard(ctx, narrow, bottom, 0, (twisting ? twist * 2 : 0) * 30);
   mopsHead(ctx, lean);
   // His near front leg comes up from under the shirt and grips the beard; the dark grey hoof wraps round it.
   const shoulder = at(12, -13, lean),
@@ -678,22 +570,11 @@ function wring(ctx, t, engine, extra) {
       ctx.stroke();
     }
   }
-  if (pawIn > 0) {
-    const e2 = pawIn * pawIn * (3 - 2 * pawIn),
-      mid = { x: (narrow.x0 + narrow.x1) / 2 + 30, y: c.y + (bottom - c.y) * 0.42 },
-      paw = { x: mid.x + 330 * (1 - e2), y: mid.y + 40 * (1 - e2) };
-    furryArm(ctx, paw, PAW.from);
-  }
   const bucket = bucketFront(ctx);
   // The water drips back into the bucket while he wrings; a drip while he rests.
   const n = twisting ? 7 : 1;
   for (let i = 0; i < n; i++) drop(ctx, narrow.x0 + 12 + ((i * 37) % Math.max(20, narrow.x1 - narrow.x0 - 12)), bottom + 4 + ((t * 300 + i * 41) % 60), 9);
-  // While it glows, three small stars twinkle round the beard (outlined, so they show over the yellow bucket).
-  if (glow) for (let i = 0; i < 3; i++) sparkle(ctx, [narrow.x0 - 26, narrow.x1 + 22, narrow.x0 - 14][i], [c.y + 70, c.y + 120, bottom - 30][i], 14 + 8 * Math.abs(Math.sin((x.now || 0) * 3 + i * 2.1)));
-  const splat = x.squirt ? squirt(ctx, t - x.squirt.at) : null;
-  // (the paw this frame, for tests)
-  pawNow = { in: +pawIn.toFixed(3), pinch: +pinch.toFixed(2) };
-  return { bucket, lean, glow: glow > 0, splat };
+  return { bucket, lean };
 }
 
 // ---------- beat 26: Mops eats his lunch, then the bag (LUNCH_EAT) ----------
@@ -938,8 +819,7 @@ const PANELS = {
 
 /**
  * Draws the cutaway picture `step` fills the screen with, at its own time (`step.el`, seconds since it came
- * up). A picture that plays by itself stops on its last frame. `extra` is what the beat adds: `now` (the game
- * clock, for the glow's pulse) and `squirt` (Brian 31a).
+ * up). A picture that plays by itself stops on its last frame. `extra` is what the beat adds (nothing for the beard now).
  */
 export function drawCutaway(ctx, engine, step, extra) {
   const panels = PANELS[step.id];
@@ -959,20 +839,7 @@ export function drawCutaway(ctx, engine, step, extra) {
     const m = mopsBox();
     last.mops = { w: m.x1 - m.x0, h: m.y1 - m.y0, outline: widest, nose: at(26.7, -26.9, drew.lean) };
     last.bucket = { w: drew.bucket.x1 - drew.bucket.x0, h: drew.bucket.y1 - drew.bucket.y0 };
-    last.glow = !!drew.glow;
-    last.splat = drew.splat || null;
   } else Object.assign(last, drew);
-}
-
-/**
- * A bubble over the close-up (Brian 31a, "Hey, stop that!"): where its speaker is in the picture (the tail
- * points there, at his snout) and the box beside his head the bubble sits right of (over the wall, clear of
- * his face and horns).
- */
-export function closeUpSpeaker() {
-  const nose = at(26.7, -26.9, WRING_LEAN),
-    horn = at(30, -44, WRING_LEAN);
-  return { at: { x: nose.x + 14, y: nose.y - 14 }, beside: { side: "right", x0: MOPS.x, x1: horn.x + 4, y0: horn.y + 54, y1: nose.y } };
 }
 
 /** What the last cutaway frame drew (tests). */
