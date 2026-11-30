@@ -3,9 +3,9 @@
  * through the main hall (evening step backhall), three players are at the hall's own snack counter: Lou (the round
  * orange janitor, alien-workers.js) stands at the front, still eating; Bob (the tall thin blue janitor) sits on the
  * lower stool, in a seated pose built from his own parts; and the party security guard (party-art.js drawPerson,
- * LOOKS.guard, flashlight in his hand: the one who talks with Mops after the party, party-after-alarm.js) stands
- * at the counter on the room side (654, 570), away from the hide spot (EV_BAR.hidden 893, 470), so his cone never
- * catches Squatch there, including Squatch's outline. A fan of community
+ * LOOKS.guard, flashlight in his hand: the one who talks with Mops after the party, party-after-alarm.js) sits
+ * tucked against the counter's front corner (800, 618), facing the cards, so his cone never
+ * catches Squatch at the hide spot (EV_BAR.hidden 893, 470), including Squatch's outline (Brian t228u). A fan of community
  * cards and chips, plus a face-down hand in front of each player, sits on the counter top (the only new props; Brian:
  * cards and chips, three players). No new table. The guard's room-side place is a named constant, easy to move
  * if Brian wants this player somewhere else. Brian 2026-11-29 agreed to move him off the hide (t223u).
@@ -68,20 +68,20 @@ export const CARD_CLOCK = Object.freeze({
 const CLOCK = CARD_CLOCK;
 
 /**
- * Where the three stand or sit, the community cards on the counter top, and each face-down hand. `guard` is on the
- * room side of the counter, in the open floor left of Lou (654, 570), away from the aisle hide (893, 470). `stool` is the seat of the
+ * Where the three stand or sit, the community cards on the counter top, and each face-down hand. `guard` sits
+ * tucked against the counter's front corner (800, 618), facing the cards, clear of the aisle hide (893, 470). `stool` is the seat of the
  * lower stool (room-model.js stool-low back).
  */
 export const CARD_NIGHT = Object.freeze({
   step: SNACKER.step,
-  guard: Object.freeze({ x: 654, y: 570 }),
+  guard: Object.freeze({ x: 800, y: 618 }),
   stool: Object.freeze({ x: 786, y: 438 }),
   stand: Object.freeze({ x: SNACKER.x, y: SNACKER.y }),
   cards: Object.freeze({ x: 834, y: 452 }),
   hands: Object.freeze({
     lou: Object.freeze({ x: 824, y: 528 }),
     bob: Object.freeze({ x: 818, y: 444 }),
-    guard: Object.freeze({ x: 812, y: 534 }),
+    guard: Object.freeze({ x: 820, y: 536 }),
   }),
   hide: Object.freeze({ x: 893, y: 470 }),
   // a slight tip / lean toward the cards while they play; less while they look up
@@ -130,7 +130,7 @@ export const CARD_PLAYERS = Object.freeze([
     a1: 2.70,
     eye: alienWorkerEyeAbove("bob", HALL_ADULT, true),
   }),
-  // the party guard: room side of the counter, away from the hide; flashlight in hand
+  // the party guard: sits tucked against the counter's front corner, facing the cards; flashlight in hand
   Object.freeze({
     id: "snacker-guard",
     who: "guard",
@@ -138,11 +138,14 @@ export const CARD_PLAYERS = Object.freeze([
     role: "counter",
     x: CARD_NIGHT.guard.x,
     y: CARD_NIGHT.guard.y,
-    sit: false,
-    still: -0.35, // almost at the cards; Squatch's outline at the hide stays outside the whole look
-    a0: -0.55, // the warning turns a little left, toward the mid walk
-    a1: -1.40, // up-left across the mid door-to-door walk; the hide and the home door stay outside
-    eye: EYE_ABOVE_FEET,
+    sit: true,
+    still: -1.67, // at the cards, biased a little left so Squatch's outline at the hide stays outside the whole look
+    a0: -1.85, // the warning turns further left, toward the mid walk
+    a1: -2.72, // up-left across the mid door-to-door walk; the hide and the home door stay outside
+    eye: 37, // seated eyes, not a standing height
+    // a short wedge to the cards: from this tuck the usual 210-length cone would overshoot the board
+    // and cover the door-to-door line during the guaranteed gap
+    coneLen: 150,
   }),
 ]);
 
@@ -262,15 +265,20 @@ export function snackerCone(p, coneFrom, size) {
 /** All three cones, always on, each near-only. A sitting player's eyes are his seated eyes, not a standing height. */
 export function snackerCones(p, coneFrom, size) {
   return CARD_PLAYERS.map((q) => {
-    const c = coneFrom(q.id, q.x, q.y, snackerAngle(p, q.id), size);
+    const s = q.coneLen ? { ...size, len: q.coneLen } : size;
+    const c = coneFrom(q.id, q.x, q.y, snackerAngle(p, q.id), s);
     const eye = cardPlayerEyeAbove(q);
     if (Math.abs((c.oy ?? q.y - EYE_ABOVE_FEET) - (q.y - eye)) > 0.5) c.oy = q.y - eye;
+    if (q.coneLen && c.len !== q.coneLen) c.len = q.coneLen;
     return { ...c, nearOnly: true };
   });
 }
 
 /** Which way player `id` faces (defaults to Lou): toward his cone. */
 export function snackerFacing(p, id = SNACKER.id) {
+  const q = cardPlayer(id);
+  // the tucked guard faces the cards (up and a little right); the cone itself is biased left of them so the hide stays clear
+  if (q && q.who === "guard") return CARD_NIGHT.cards.x >= q.x ? 1 : -1;
   return Math.cos(snackerAngle(p, id)) < 0 ? -1 : 1;
 }
 
@@ -302,7 +310,7 @@ export function drawSnacker(ctx, at, h, p, f) {
 
 /**
  * Draws one card player. `at` is his feet (or, for Bob, the seat). `f` if given is a forced facing (he is the alarm's
- * witness and running). Bob sits and tips toward the cards; the guard leans, flashlight in hand. Lou is drawSnacker.
+ * witness and running). Bob sits and tips toward the cards; the guard sits tucked at the front corner, flashlight in hand. Lou is drawSnacker.
  */
 export function drawCardPlayer(ctx, q, at, h, p, f, t = 0) {
   const face = f || snackerFacing(p, q.id),
@@ -394,7 +402,7 @@ export function drawCardNightProps(ctx) {
 
 /**
  * True when a player's solid or the cards block the hide spot, or sit in the aisle behind the bar.
- * The guard stands on the room side of the counter, so the whole aisle should stay clear.
+ * The guard sits at the counter's front corner, so the whole aisle should stay clear.
  */
 export function cardNightBlocksAisle() {
   const hidden = CARD_NIGHT.hide,

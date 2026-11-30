@@ -907,7 +907,7 @@ const PANELS = {
   tvtape: TAPE_PANELS,
   // the bucket Easter egg's flashback: baby Squatch's bath, in the bedtime story's memory look (egg-bucket-art.js)
   eggbath: EGG_BATH_PANELS,
-  // card night at the bar (evening backhall, Brian 2026-11-29): the three playing, wordless; a tap on a hand is the egg
+  // card night at the bar (evening backhall, Brian 2026-11-29, v7b): first-person poker; a poke on Bob's peek is the egg
   poker: [drawPokerTable],
 };
 

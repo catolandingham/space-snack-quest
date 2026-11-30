@@ -1633,13 +1633,13 @@ export function createEvening(bridge) {
     // the sleepwalker shuffles while the walk to the bin is on (and stands still once someone has seen Squatch)
     r === "hangar" && s.step === "bin" && ((s.sleeper = s.sleeper || newSleeper()), s.alarm || sleeperTick(s.sleeper, dt));
     r === "hall" && s.step === SNACKER.step && ((s.snacker = s.snacker || newSnacker()), s.alarm || snackerTick(s.snacker, dt, () => sound.effect("hide")));
-    // Bob's hole cards lifting in the card-night OTS view: when they land, play the approved lines over the picture
+    // Bob plays A♥ K♥ in the card-night cutaway: when they land, play the approved lines over the picture
     if (pokerLiftTick(dt)) {
       const cur = e.current();
       if (cur && cur.k === "cutaway" && cur.id === POKER_ID) {
         // TODO(secret-finds): art/snacker-bar does not have src/modules/egg-found.js (PR #118).
         // When that module is on this branch, call markEggFound("cards") here the first time
-        // the royal flush is lifted into view. Secret finds earn no points. Do not copy the module.
+        // the royal flush is shown. Secret finds earn no points. Do not copy the module.
         const lines = pokerEggLines();
         if (cur.auto) cur.el = cur.auto;
         e.cutIn(lines.map((l) => ({ ...e.say(l.who, l.text, l.style), over: true })));
@@ -2835,26 +2835,19 @@ export function createEvening(bridge) {
     start,
     startStorm,
     /**
-     * A tap on the card-night cutaway (Brian 2026-11-29): on Bob's face-down hand, an over-the-shoulder view with
-     * his cards still low and face-down; a second tap lifts them (~0.5 s) to reveal the royal flush, then his thought
-     * and Lou's line (exact words). No yellow. Lou's and the guard's hands show only their ordinary hole cards.
+     * A poke on Bob's peeking card edges in the card-night cutaway (Brian 2026-11-29, v7b): after Lou and the
+     * guard have shoved all in, a poke shoves Bob's stack in first, then his cards flip and slide onto the felt
+     * as A♥ K♥. The guard, then Lou, say the two approved lines. No yellow, no pulse. A miss, or a poke before
+     * the shove finishes, does nothing. If nobody pokes, the picture auto-closes and the find stays unfound.
      */
     pictureTap(x, y) {
       const e = E(),
         c = e.current();
       if (!c || c.k !== "cutaway" || c.id !== POKER_ID) return false;
-      if (pokerAwaitingTap()) {
-        if (!pokerHoleAt(x, y)) return false;
-        startPokerLift();
-        if (c.auto) c.auto = (c.el || 0) + POKER_LIFT + 0.3;
-        return true;
-      }
-      if (pokerHandShown()) return false;
-      const who = pokerHandAt(x, y);
-      if (!who) return false;
-      const egg = openPokerHand(who);
-      // keep the auto cutaway up so the player can tap the face-down cards in the OTS view
-      if (egg && c.auto) c.auto = (c.el || 0) + 120;
+      if (!pokerAwaitingTap()) return false;
+      if (!pokerHoleAt(x, y)) return false;
+      startPokerLift();
+      if (c.auto) c.auto = (c.el || 0) + POKER_LIFT + 0.3;
       return true;
     },
     /** 36b (loading-bay.js): Mops's line as they walk in, and the HIDE · bar spot (its words, place and thing). */

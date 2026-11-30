@@ -778,10 +778,10 @@ Kept as is (you agreed): "Dog Zylan", "PROCEED.", "You're gumbling! (goat mumbli
 
 ## Card night Easter egg (2026-11-29, branch art/snacker-bar, not merged)
 
-On a tap of Bob's hand during the wordless poker cutaway on the night walk home. His thought is one approved line, split across two bubbles because it is longer than the bubble word limit (`line-split.js`); nothing was added. Lou answers in a speech bubble. Approved Brian 2026-11-29, his exact words. Also in `src/modules/evening-lines.js` (`bob-royal-flush`, `bob-royal-flush-2`, `lou-trusting-a-fart`) and `src/modules/egg-lines.js` (`EGG_LINES.poker`).
+On a poke of Bob's peeking cards during the wordless poker cutaway on the night walk home (after Lou and the guard shove all in). The two approved lines are spoken: the guard first (split across two bubbles because the line is longer than the bubble word limit), then Lou. Approved Brian 2026-11-29, his exact words; speakers agreed t238u/t239u. Also in `src/modules/evening-lines.js` (`bob-royal-flush`, `bob-royal-flush-2`, `lou-trusting-a-fart`) and `src/modules/egg-lines.js` (`EGG_LINES.poker`).
 
 | Who | Line | Where | Status |
 | --- | --- | --- | --- |
-| Bob (thought) | A royal flush, right after four aces? | Card-night cutaway, a tap on Bob's hand (first thought bubble) | Approved, Brian 2026-11-29 |
-| Bob (thought) | That's like getting hit by lightning while holding a winning lottery ticket. | The same egg (second thought bubble) | Approved, Brian 2026-11-29 |
-| Lou | And trusting a fart and it turning out okay. | The same egg, after Bob's thought | Approved, Brian 2026-11-29 |
+| Guard | A royal flush, right after four aces? | Card-night cutaway, after Bob plays the royal flush (first speech bubble) | Approved, Brian 2026-11-29; spoken by the guard (t238u/t239u) |
+| Guard | That's like getting hit by lightning while holding a winning lottery ticket. | The same egg (second speech bubble) | Approved, Brian 2026-11-29; spoken by the guard (t238u/t239u) |
+| Lou | And trusting a fart and it turning out okay. | The same egg, after the guard's line | Approved, Brian 2026-11-29 |
