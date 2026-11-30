@@ -82,24 +82,30 @@ async function runCapture(key) {
     const ss = window.__ss, n = ss.op;
     n.stars = 500; n.starOn = true; ss.ch2.jar = 12; ss.ch2.has = "coins"; ss.ch2.reg = 4;
     const scene = n.scene;
+    const caught0 = window.SSQ.boardAsked().filter((x) => x === "caught").length;
     ss.capture(key);
+    const jingle = window.SSQ.boardAsked().filter((x) => x === "caught").length - caught0;
     const c = n.cur && n.cur.k === "card" ? n.cur : n.q.find((r) => r.k === "card");
     const card = c ? { id: c.id, text: c.text, cause: c.cause, restart: c.restart, first: [n.cur, ...n.q].filter((r) => r).slice(0, [n.cur, ...n.q].filter((r) => r).indexOf(c)).every((r) => r.id === "catch") } : null;
     // (only the wordless catch moment comes before the card: catch-moment.js, Brian 2026-11-28)
     const jokes = n.q.filter((r) => r.k === "bub").map((r) => r.b.text);
     const ctrlDuring = n.ctrl;
     ss.drain();
-    return { scene, card, jokes, ctrlDuring, after: { scene: n.scene, ctrl: n.ctrl, cur: !!n.cur, q: n.q.length, stars: n.stars, jar: ss.ch2.jar, has: ss.ch2.has, sec: !!ss.ch2.sec } };
+    return { scene, card, jokes, ctrlDuring, jingle, after: { scene: n.scene, ctrl: n.ctrl, cur: !!n.cur, q: n.q.length, stars: n.stars, jar: ss.ch2.jar, has: ss.ch2.has, sec: !!ss.ch2.sec } };
   }, key);
 }
+const noJingle = [];
 for (const key of Object.keys(ROWS)) {
   const r = await runCapture(key);
+  r.jingle === 1 || noJingle.push([key, r.jingle]);
   const ok =
     r.card && r.card.first && r.card.id === "jail" && r.card.text === "LOCKUP" && r.card.cause === causes[key] && r.card.restart === undefined &&
     r.jokes.length > 0 && !r.ctrlDuring &&
     r.after.ctrl && !r.after.cur && r.after.q === 0 && r.after.scene === r.scene && r.after.stars === 500 && r.after.jar === 12 && r.after.has === "coins" && !r.after.sec;
   g.check(`${key}: LOCKUP with its cause, the joke, then the section restarts with stars and coins kept`, ok, r);
 }
+// the lockup jingle (Brian 2026-11-29, louder: party-board-sounds.js BOARD.caught, CAUGHT_GAIN) plays once with every LOCKUP
+g.check("every LOCKUP plays the lockup jingle once (the board sound \"caught\")", noJingle.length === 0, noJingle);
 
 // Shoo: Mops goes back, no card, no stars lost.
 {

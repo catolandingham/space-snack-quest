@@ -216,7 +216,7 @@
         slip: () => {
           (lV(700, 0.6, "sine", 0.18, 0, 140), lV(300, 0.3, "triangle", 0.1, 0.25, 900));
         },
-        caught: () => ji([67, 63, 60, 55], 0.2, "square"),
+        caught: () => window.SSQ && window.SSQ.boardSound("caught"), // the lockup jingle (and the shoo): party-board-sounds.js BOARD.caught
         bzzt: () => lV(120, 0.35, "sawtooth", 0.14),
         key: () => lV(1200, 0.05, "square", 0.08),
         open: () => ji([60, 64, 67, 72, 76, 79, 84], 0.12),
