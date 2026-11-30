@@ -579,7 +579,7 @@ const must = [
   "Mmf mmf... mm-mmf... mmf!",
   "Robots?",
   // The party plan trims the welcome to three Isfred lines (src/modules/party-lines.js), with the teach card
-  // and the band's song between.
+  // between (no count-in when the band starts: Brian 2026-11-28, 2026-11-30).
   "Stay out of their sight!",
   "Let's give a big hello",
   "to our friends from Bleep-Bloop Robotics!",
@@ -589,7 +589,6 @@ const must = [
   "Robots for the heavy work? That's Mops's job!",
   "I have to show Mops.",
   "And now... put your hands together for the Croc Boys!",
-  "Stormtop-vania 1-2-3-4-5!",
   // at home after the flyer sneak (Brian 2026-11-25, showing-5 note 2: "Phew", the flyer under the bed, two thoughts)
   "Phew, made it!",
   "That party looked so fun.",
