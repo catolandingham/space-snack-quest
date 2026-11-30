@@ -843,7 +843,8 @@ const liveLines = (page) => page.evaluate(() => (window.__ss.op.log || []).filte
 }
 {
   const { page } = await open("party:P6");
-  await place(page, hall.SNACK_SPOT.x - 50, hall.SNACK_SPOT.y + 30);
+  // beside the pile, in reach, but not already on the spot: the walk to it outlasts the last tenth of the song
+  await place(page, hall.SNACK_SPOT.x - 15, hall.SNACK_SPOT.y + 30);
   let s = await until(page, (q) => q.act === "GRAB · snacks", 3000);
   await set(page, (p, n, a) => (p.songT = a - 0.1), free.SONG_SECONDS);
   await press(page);

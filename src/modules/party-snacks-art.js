@@ -17,7 +17,7 @@
  */
 import { rr, oval, line, words, INK } from "./party-art.js";
 import { drawBartender } from "./party-bartender-art.js";
-import { PYRAMID } from "./party-hall.js";
+import { PYRAMID, HALL_SOLIDS } from "./party-hall.js";
 import { partyLine } from "./party-lines.js";
 import { SLOTS, kindOf, load, fullStack } from "./party-snacks-stack.js";
 import { CUT, BAR, slotAt, pawOut } from "./party-snacks.js";
@@ -58,6 +58,36 @@ export function drawSnack(ctx, kind, x, y, sc = 1, rot = 0, press = 0, ow = 3) {
 /** Where slot `i` is drawn on the hall's counter. */
 export function hallSlotAt(i) {
   return { x: PYRAMID.x + (SLOTS[i].col - 3) * SNACK_SIZE.hallCol, y: PYRAMID.y - 8 - SLOTS[i].row * SNACK_SIZE.hallRow };
+}
+// How far each snack's drawing reaches from its centre, in its own units (drawSnack), before the hall scale.
+const SNACK_EXTENT = Object.freeze({ pie: Object.freeze({ x: 18, y: 18 }), cup: Object.freeze({ x: 14, y: 17 }), cake: Object.freeze({ x: 20, y: 18 }) });
+/** The box of the snacks drawn on the hall counter (the pile at the bar's front end). */
+export function hallPileBox() {
+  const sc = SNACK_SIZE.hall;
+  let x0 = Infinity,
+    y0 = Infinity,
+    x1 = -Infinity,
+    y1 = -Infinity;
+  for (let i = 0; i < SLOTS.length; i++) {
+    const at = hallSlotAt(i),
+      e = SNACK_EXTENT[SLOTS[i].kind];
+    x0 = Math.min(x0, at.x - e.x * sc);
+    x1 = Math.max(x1, at.x + e.x * sc);
+    y0 = Math.min(y0, at.y - e.y * sc);
+    y1 = Math.max(y1, at.y + e.y * sc);
+  }
+  return { x0, y0, x1, y1 };
+}
+/**
+ * Where GRAB · snacks works. The pile sits in from the counter's edge, so sideways the reach runs from the pile
+ * out past that edge by one body width: any side of the end he can stand on, including a step back from the
+ * counter. Up and down it is only two snack-rows past the pile, so the rest of the bar does not offer it.
+ */
+export function snackReachBox(pile, body) {
+  const padY = SNACK_SIZE.hallRow * 2,
+    edge = HALL_SOLIDS.find((b) => b.bar).x0,
+    padX = pile.x0 - edge + body;
+  return { x0: pile.x0 - padX, x1: pile.x1 + body, y0: pile.y0 - padY, y1: pile.y1 + padY };
 }
 /**
  * The pyramid on the hall's counter: the pile as it stands now (the same pile the close-up shows), or falling

@@ -15,7 +15,9 @@ import { BAND_FADE, bandTrackNow } from "./party-band-order.js";
 import { drawDanceWords } from "./dance-words.js";
 import { drawDanceStars } from "./party-dance-stars.js";
 import { partyLine } from "./party-lines.js";
-import { MILL, DANCE_SPOT, SNACK_SPOT, PYRAMID, CAST, HALL, stepTo, stepClear, CLEAR_OF_SQUATCH, barIsNext } from "./party-hall.js";
+import { MILL, DANCE_SPOT, SNACK_SPOT, CAST, HALL, stepTo, stepClear, CLEAR_OF_SQUATCH, barIsNext } from "./party-hall.js";
+import { hallPileBox, snackReachBox } from "./party-snacks-art.js";
+import { bodyWidth } from "./act-spot.js";
 import { coneSees, lookAt, towardStage, SEEN_TOO_LONG_SECONDS } from "./party-watch.js";
 import { startAlarm, ALARM } from "./party-alarm.js";
 import { tickVent } from "./party-vent.js";
@@ -52,8 +54,6 @@ export const FREE = Object.freeze({ firstMinute: 60, mill: 38, stops: [5, 7, 6, 
 // Who mills together: the dancing pair, the robot (his partner the octopus heads for the snacks), the glancer. The
 // camera tourist stays with his camera.
 const UNITS = Object.freeze([["teal", "stilt"], ["robot"], ["backpack"]]);
-// The snack pyramid on the counter, as the thing the GRAB · snacks label names (game positions).
-export const PYRAMID_BOX = Object.freeze({ x0: PYRAMID.x - 34, x1: PYRAMID.x + 34, y0: PYRAMID.y - 44, y1: PYRAMID.y + 6 });
 const step = stepTo;
 const inSpot = (s) => ((s.x - DANCE_SPOT.x) / DANCE_SPOT.rx) ** 2 + ((s.y - DANCE_SPOT.y) / DANCE_SPOT.ry) ** 2 <= 1;
 /** Which "where-*" line names where he is (the LOCKUP card). */
@@ -353,11 +353,22 @@ export function createFreePlay(h) {
     // (the song's end waits for a push back at the hallway doorway and its line to finish, for a hug to let go, and
     // for the pyramid's crash and the stare to be over: one moment at a time)
     if (p.songT >= SONG_SECONDS && !(p.dance && p.dance.t < DANCE.least) && !p.bounce && !chasing(p.oct) && !photoActive(p) && !crashing(p)) {
-      // the first song ends: the group photo, once (the second song starts when everyone is back)
-      if (p.song === 0 && !photoDone(p)) return void (p.dance || p.snack ? (p.dance && closeDance(p), snackShut(p, h)) : beginPhoto(p));
-      if (p.song >= 2) return void (p.dance || p.snack ? (p.dance && closeDance(p), snackShut(p, h)) : h.toClosing());
-      p.song += 1;
-      p.songT = 0;
+      // the first song ends: the group photo, once (the second song starts when everyone is back).
+      // The snack close-up stays until he finishes it. The group photo waits, then begins, so "Group photo!" does not cut it off.
+      const photoWaiting = p.song === 0 && !photoDone(p);
+      if (photoWaiting && p.snack) {
+        // the close-up keeps running; hold the clock at the song's end so a long grab cannot skip the photo
+        p.songT = SONG_SECONDS;
+      } else if (photoWaiting) {
+        p.dance ? closeDance(p) : beginPhoto(p);
+        return;
+      } else if (p.song >= 2) {
+        p.dance || p.snack ? (p.dance && closeDance(p), snackShut(p, h)) : h.toClosing();
+        return;
+      } else {
+        p.song += 1;
+        p.songT = 0;
+      }
     }
     p.dance && (danceFrame(p, dt, h), p.dance.song !== p.song && p.dance.t >= DANCE.least && closeDance(p));
     // (trying the hallway doorway is not a toy: Brian 2026-11-24)
@@ -541,11 +552,13 @@ export function createFreePlay(h) {
     }
     if (!furShows(p) && !(p.conga && p.conga.joined))
       out.push({ id: "dance", verb: partyLine("button-dance").split(" · ")[0], cap: partyLine("button-dance").split(" · ")[1], who: "sq", x: DANCE_SPOT.x, y: DANCE_SPOT.y, r: DANCE_SPOT.rx, thing: { x0: DANCE_SPOT.x - DANCE_SPOT.rx, x1: DANCE_SPOT.x + DANCE_SPOT.rx, y0: DANCE_SPOT.y - DANCE_SPOT.ry, y1: DANCE_SPOT.y + DANCE_SPOT.ry }, when: inSpot(s), f: () => openDance(h.P()) });
-    // The snack bar: standing at it, the action button alone offers the snacks (no ring and no little picture over
-    // the pyramid: Brian 2026-11-24). Not once the pyramid has fallen, and not once he has taken every snack.
+    // The snack pile on the bar's front end: the action button offers GRAB · snacks only while he stands at that
+    // pile (any side of it the floor allows), not along the rest of the bar. No ring and no little picture over
+    // the pyramid (Brian 2026-11-24). Not once the pyramid has fallen, and not once he has taken every snack.
     if (!p.snacks.toppled && snackRecord(p.snacks).left > 0) {
-      const [verb, cap] = partyLine("button-grab").split(" · ");
-      out.push({ id: "snacks", verb, cap, who: "sq", x: SNACK_SPOT.x, y: SNACK_SPOT.y, r: SNACK_SPOT.r, thing: PYRAMID_BOX, f: () => grab(h.P()) });
+      const [verb, cap] = partyLine("button-grab").split(" · "),
+        pile = hallPileBox();
+      out.push({ id: "snacks", verb, cap, who: "sq", x: SNACK_SPOT.x, y: SNACK_SPOT.y, box: snackReachBox(pile, bodyWidth(E().hallSizes().squatch)), thing: pile, f: () => grab(h.P()) });
     }
     // A piece that fell lies where it fell, glowing (party-view.js): PICK UP puts it back on (Brian 2026-11-28: "we couldn't pick it back up")
     (p.fallen || []).forEach((fl, i) => {

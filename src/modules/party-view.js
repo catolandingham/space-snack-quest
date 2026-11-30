@@ -18,7 +18,8 @@ import { questions } from "./party-question.js";
 import { stareNow, STARE } from "./party-stare.js";
 import { ventTufts, ventTug } from "./party-vent.js";
 import { wornNow, flyingNow, furShows, anyWorn, nextSpot } from "./party-outfit.js";
-import { drawPyramid, drawSnackCloseUp } from "./party-snacks-art.js";
+import { drawPyramid, drawSnackCloseUp, hallPileBox } from "./party-snacks-art.js";
+import { drawnBoxKept, strokeBehindPeople } from "./drawn-bounds.js";
 import { drawSnackPaw } from "./party-snacks-paw.js";
 import { walkArms } from "./party-shirt-art.js";
 import { SONG_LIGHTS } from "./party-dance.js";
@@ -54,6 +55,14 @@ const MARK = Object.freeze({ size: 0.635, over: 0.27 });
 // this share of a grown-up's height, and it keeps at least `clear` game pixels from Squatch, his hat included
 // (`top`, his tallest in his own units: the top hat, party-dance.js DANCE_TOP). PLACEHOLDERS.
 export const QUESTION = Object.freeze({ size: 0.42, clear: 14, top: 76 });
+
+/** The yellow goal line round the snacks drawn on the bar's front end (the pile, not the whole bar). */
+function outlineSnackGoal(ctx, t) {
+  const pile = hallPileBox(),
+    near = { x0: pile.x0 - 8, y0: pile.y0 - 8, x1: pile.x1 + 8, y1: pile.y1 + 8 },
+    box = drawnBoxKept("party-snack-pile", (c) => drawPyramid(c, { snacks: { chain: -1, toppled: false } }, null, 0), near) || pile;
+  strokeBehindPeople(ctx, box, (c) => highlightBox(c, box, t, 4));
+}
 
 /**
  * `h`: { E, P, sq, picture, guests (the approved art), cones (p), glancePhase (p), personAt (p, id), spots (),
@@ -324,8 +333,8 @@ export function createView(h) {
     const cga = p.conga;
     cga && cga.on && cga.formed && !cga.joined && !p.closing && p.scene === "P6" && highlightBox(ctx, congaBox(congaTail(cga), scale), t, 3);
     photoOpen(p) && drawGapGlow(ctx, PHOTO_ROW.squatch.x, PHOTO_ROW.squatch.y, 24 * scale, t);
-    // (fix 16, Brian 2026-11-28: "I'm okay with yellow outlines during party.") the bar, when it is where he goes next
-    barIsNext(p) && highlightBox(ctx, HALL.bar, t, 4);
+    // (fix 16, Brian 2026-11-28: "I'm okay with yellow outlines during party.") the snack pile, when it is where he goes next
+    barIsNext(p) && outlineSnackGoal(ctx, t);
     // the camera's three red lights, only during the group photo's count
     p.shot && p.shot.phase === "count" && !gone.camera && drawCountdown(ctx, cam.x - 28, cam.y + 6, p.shot.n, t);
     const adult = e.hallSizes().adult;

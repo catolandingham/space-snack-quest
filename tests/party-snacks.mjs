@@ -20,8 +20,8 @@
  *   - every snack taken: the record for Day 2, GRAB · snacks no longer offered, and "Snack Bandit" on the Chapter 1 tally, with
  *     no extra points; nothing sounds with sound off;
  *   - after the merge with party round four: GRAB · snacks on the action button alone opens the close-up (no paw
- *     icon); a snack in his paw is paid when the close-up is closed from outside (the song ending, an alarm); the
- *     octopus says nothing while the pile falls and everyone stares; the try-again card's "snacks" picture fills in.
+ *     icon); a snack in his paw is paid when the close-up is closed from outside (an alarm, closing time); the
+ *     group photo waits until the close-up is finished; the octopus says nothing while the pile falls and everyone stares; the try-again card's "snacks" picture fills in.
  * The game's clock is stopped once the party is open: only the test's own ticks move it (60 a second), with the
  * shipped numbers. Stills at 375 x 812 go to tests/out/party-stills/ (snack-*.png), or to STILLS if set.
  *   node tests/party-snacks.mjs
@@ -612,28 +612,24 @@ const backTurned = (page, need = 1.2) => runUntil(page, `(c) => c && c.phase ===
   g.check("and never paid twice", stars === SNACK_STARS, stars);
 }
 {
-  // In the game: the first song ends while his paw carries a snack. The close-up closes for the group photo and
-  // the snack is paid, on that same frame.
+  // In the game: the first song ends while the close-up is up. The close-up stays; the group photo begins after he leaves.
   const { page, errors } = await open();
   await toBar(page);
-  const stars0 = (await st(page)).stars;
-  // her back is turned as the song ends (her rhythm is fixed from the moment the close-up opens)
-  await runUntil(page, `(c, s, p) => p.songT >= ${free.SONG_SECONDS} - ${BAR.reach + BAR.carry / 2}`, 80);
-  let s = await st(page);
-  g.check("(her back is turned, so this is no catch)", s.snack && s.snack.phase === "back" && s.snack.catches === 0, s.snack && [s.snack.phase, s.snack.t]);
-  await tapSlot(page, 0);
-  const shut = await page.evaluate(() => {
-    const n = window.__ss.op,
-      p = n.ch1PartyNow;
-    let held = -1,
-      i = 0;
-    for (; i < 240 && p.snack; i++) ((held = p.snack.held), window.__ss.tick(1 / 60));
-    return { held, i, stars: n.stars || 0, bag: p.snacks.bag, done: !!p.done.snacks };
+  const during = await page.evaluate((end) => {
+    const p = window.__ss.op.ch1PartyNow;
+    p.songT = end;
+    let i = 0;
+    for (; i < 180 && p.snack && !p.shot; i++) window.__ss.tick(1 / 60);
+    return { i, snack: !!p.snack, shot: !!(p.shot && p.shot.phase) };
+  }, free.SONG_SECONDS);
+  g.check("the song ending while the close-up is up leaves it up and does not start the group photo", during.snack && !during.shot && during.i >= 120, during);
+  await tap(page, CUT.close.x, CUT.close.y);
+  const after = await page.evaluate(() => {
+    const p = window.__ss.op.ch1PartyNow;
+    for (let i = 0; i < 30 && !p.shot; i++) window.__ss.tick(1 / 60);
+    return { snack: !!p.snack, shot: p.shot && p.shot.phase };
   });
-  g.check("the song ends with a snack in his paw: the close-up closes, the snack is in the bag and paid on that frame", shut.held === 0 && shut.i < 240 && shut.bag === 1 && shut.stars === stars0 + SNACK_STARS && shut.done, shut);
-  await run(page, 1);
-  s = await st(page);
-  g.check("and it is paid once (the group photo moment has begun)", s.stars === stars0 + SNACK_STARS && !!s.now.shot, [s.stars - stars0, !!s.now.shot]);
+  g.check("after LEAVE · bar the group photo begins", !after.snack && !!after.shot, after);
   g.check("no page errors", errors.length === 0, errors);
   await page.close();
 }

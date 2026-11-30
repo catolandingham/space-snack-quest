@@ -179,7 +179,9 @@ export const CONGA_ROUTE = Object.freeze([
   Object.freeze({ x: 600, y: 430 }),
   Object.freeze({ x: 470, y: 415 }),
 ]);
-// The snack bar's pyramid (on the counter's front end) and where Squatch stands to reach into it.
+// The snack bar's pyramid (on the counter's front end) and where Squatch walks to reach into it (the floor beside
+// the pile's top). GRAB · snacks is not this circle: the reach is the pile itself (party-snacks-art.js snackReachBox).
+// `r` is only how near the spot the solid test counts.
 export const PYRAMID = Object.freeze({ x: 868, y: 560 });
 export const SNACK_SPOT = Object.freeze({ x: 780, y: 497, r: 60 });
 // The hallway doorway's own floor (P6): walking in here he is in the doorway, and is bounced back a short way
@@ -290,8 +292,9 @@ export function stepClear(o, x, y, speed, dt, s, clear, above = false) {
 
 /**
  * Fix 16 (round 9, Brian 2026-11-28: "I'm okay with yellow outlines during party."): after the dance and the group
- * photo, while the snack bar is still to do, the bar is where he goes next: it gets the yellow goal outline
- * (party-view.js) and the goal chip (party-free.js). Not while a snack close-up, an alarm or closing time is on.
+ * photo, while the snack bar is still to do, the snack pile on the bar's front end is where he goes next: it gets
+ * the yellow goal outline (party-view.js) and the goal chip (party-free.js). Not while a snack close-up, an alarm
+ * or closing time is on.
  */
 export function barIsNext(p) {
   return !!(p && p.scene === "P6" && !p.closing && !p.alarm && !p.snack && p.done && p.done.dance && p.done.photo && !p.done.snacks);
