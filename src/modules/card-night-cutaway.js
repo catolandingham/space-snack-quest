@@ -444,55 +444,34 @@ function drawSideArm(ctx, shoulder, hand, sleeve, width) {
 }
 
 function drawOpponentHand(ctx, x, y, rot, k, skin, sleeve, shoulders) {
-  // Lou: two fanned backs, arms from his shoulders at the sides, his own orange discs
+  // Lou: two fanned backs, arms from his shoulders at the sides, ending at the cards (no fingertips)
   const r0 = rot - 0.22,
     r1 = rot + 0.22;
   ctx.save();
   if (shoulders && shoulders.length) {
-    for (const sh of shoulders) drawSideArm(ctx, sh, { x, y: y + 8 * k }, sleeve, 11 * k);
+    for (const sh of shoulders) drawSideArm(ctx, sh, { x, y: y + 2 * k }, sleeve, 11 * k);
   }
   drawBack(ctx, x - 8 * k, y, r0, k);
   drawBack(ctx, x + 8 * k, y + 2 * k, r1, k);
-  for (const [dx, dy] of [
-    [-10, 18],
-    [0, 20],
-    [10, 18],
-    [16, 6],
-  ])
-    awDisc(ctx, x + dx * k, y + dy * k, 4.6 * k, skin, 1.8 * k);
   ctx.restore();
 }
 
 /**
- * The guard's fanned hole cards, held in a human hand in his own skin
- * (drawPerson's oval / rounded-rect hand style, LOOKS.guard.skin #c98b62).
- * Arms come from his shoulders at the sides, not from the middle of the chest.
+ * The guard's fanned hole cards. Arms come from his shoulders at the sides and end at the cards
+ * (no fingertips; Brian t274u).
  */
 function drawGuardHand(ctx, x, y, rot, k, shoulders) {
-  const skin = LOOKS.guard.skin,
-    sleeve = LOOKS.guard.shirt,
+  const sleeve = LOOKS.guard.shirt,
     r0 = rot - 0.22,
-    r1 = rot + 0.22,
-    ow = Math.max(1.6, 1.8 * k);
+    r1 = rot + 0.22;
   ctx.save();
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   if (shoulders && shoulders.length) {
-    for (const sh of shoulders) drawSideArm(ctx, sh, { x, y: y + 6 * k }, sleeve, 11 * k);
+    for (const sh of shoulders) drawSideArm(ctx, sh, { x, y: y + 2 * k }, sleeve, 11 * k);
   }
   drawBack(ctx, x - 8 * k, y, r0, k);
   drawBack(ctx, x + 8 * k, y + 2 * k, r1, k);
-  const px = x + 2 * k,
-    py = y + 16 * k;
-  oval(ctx, px, py, 11 * k, 7 * k, skin, ow);
-  const fw = 5.4 * k,
-    fh = 9.5 * k;
-  for (let i = 0; i < 4; i++) {
-    const fx = x - 14 * k + i * 7.6 * k,
-      fy = y + 18 * k;
-    rr(ctx, fx, fy, fw, fh, fw * 0.45, skin, ow);
-  }
-  rr(ctx, x + 18 * k, y + 2 * k, 6.2 * k, 10 * k, 3 * k, skin, ow);
   ctx.restore();
 }
 
