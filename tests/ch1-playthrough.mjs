@@ -488,7 +488,8 @@ const play = await page.evaluate(() => {
       const spots = ss.spotsNow().filter((s) => s && (s.verb || s.r > 0 || s.box) && (s.r > 0 || s.box) && s.id !== "home-calendar");
       const spot = spots[0];
       // (a moment with nothing to do while a short animation plays, e.g. the vent room's bleats: wait it out)
-      if (!spot && (window.__ptNoSpot = (window.__ptNoSpot || 0) + 1) < 100) {
+      // (the office robot's visit goes on while he is rolled up in the knee-hole, a few seconds: wait it out)
+      if (!spot && (window.__ptNoSpot = (window.__ptNoSpot || 0) + 1) < (n.ch1Escape && n.ch1Escape.step === "hidden" ? 400 : 100)) {
         ss.tick(0.05);
         continue;
       }

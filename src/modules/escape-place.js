@@ -147,11 +147,7 @@ export const OFFICE = Object.freeze({
   knee: Object.freeze({ x0: 675, y0: 455, x1: 795, y1: 536 }),
   kneeAt: Object.freeze({ x: 735, y: 534 }),
   r: 45,
-  // round 7 (r6 0:37, q: 133): a robot comes in through the door, dusts the filing cabinet and goes; `sweep` seconds in
-  // all. Its cone shows once it is in the room (below `inside`); in the doorway it has none yet.
-  sweep: 5,
-  robotWay: Object.freeze([Object.freeze({ x: 480, y: 300 }), Object.freeze({ x: 470, y: 400 }), Object.freeze({ x: 250, y: 470 })]),
-  inside: 340,
+  // (the robot's visit, his route and his cone are office-robot.js: Brian's goal spec of 2026-11-29)
 });
 /**
  * Round 9, fix 55: the office v3 picture (an open knee-hole under the desk, the banner gone, a small nameplate on the

@@ -4,23 +4,23 @@
 | Lines | Heading |
 | --- | --- |
 | 25–37 | # Space Snack Quest |
-| 38–241 | ## Chapter 1 redesign (on main) |
-| 242–256 | ## Music credits |
-| 257–287 | ## Source and build |
-| 288–298 | ## Debug link |
-| 299–306 | ## Automatic checks |
-| 307–310 | ## Screen fit |
-| 311–334 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 335–340 | ## Scene 1 morning |
-| 341–344 | ## SKIP on the sing-along |
-| 345–348 | ## The morning's new order and lines that move on by themselves |
-| 349–352 | ## Chapter 1 kid robot |
-| 353–369 | ## Phase 1: kitchen and diner clarity |
-| 370–382 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 383–396 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 397–406 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 407–424 | ## Progression tests |
-| 425–451 | ## Left as they were |
+| 38–244 | ## Chapter 1 redesign (on main) |
+| 245–259 | ## Music credits |
+| 260–290 | ## Source and build |
+| 291–301 | ## Debug link |
+| 302–309 | ## Automatic checks |
+| 310–313 | ## Screen fit |
+| 314–337 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 338–343 | ## Scene 1 morning |
+| 344–347 | ## SKIP on the sing-along |
+| 348–351 | ## The morning's new order and lines that move on by themselves |
+| 352–355 | ## Chapter 1 kid robot |
+| 356–372 | ## Phase 1: kitchen and diner clarity |
+| 373–385 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 386–399 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 400–409 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 410–427 | ## Progression tests |
+| 428–454 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -68,6 +68,9 @@ Round 9 on main and live (2026-11-29, Brian: "push everything you can to live pr
 Rolled into a ball, Squatch keeps the ball's own eyes and wears nothing on top of them (Brian, 2026-11-29). The dark lines that read as glasses were the ball's fur-tuft outlines, stroked across his face; the ball is painted over those lines and the eyes are drawn last. Hats, shades, horns, a beard, a jacket and a whole costume stay off while he is a ball and come back when he stands (`src/modules/ball-wear.js`, `tests/ball-no-wear.mjs`). The goat disguise follows the same rule: the two toy boomerangs worn as horns, Mops's beard on his chin and the spare jacket are off while he is a ball and back when he stands, wherever he is drawn (`drawBallWear` draws the boomerangs and the beard through `disguise-art.js`; `drawDisguisedSquatch` asks `ballHidesWear`). A picture of him standing (the dress-up, a photo, a tape, a reflection) still shows the clothes. Not yet played by a person.
 
 
+The office robot scene (branch `art/office-robot`, draft PR, 2026-11-29), built to Brian's goal spec: after "Robot! Duck!" the robot rolls in on his own, round the chair, patrols the floor in front of the desk and leaves; his cone is the shared watcher cone, blocked by the furniture, and the drawn cone is the one that sees him (`src/modules/office-robot.js`); standing in it starts the usual alarm, HIDE · desk keeps Squatch safe as a ball that cannot move, and a second after "Robot! Duck!" a zoom on Squatch plays his "Robot duck?" thought with the robot duck in the bubble (`office-robot-art.js`, `tests/office-robot.mjs`). The mug now reads ASSISTANT TO THE GENERAL MANAGER OF THE GALAXY. Not yet played by a person.
+
+Rolled into a ball, Squatch keeps the ball's own eyes and wears nothing on top of them (Brian, 2026-11-29). The dark lines that read as glasses were the ball's fur-tuft outlines, stroked across his face; the ball is painted over those lines and the eyes are drawn last. Hats, shades, horns, a beard, a jacket and a whole costume stay off while he is a ball and come back when he stands (`src/modules/ball-wear.js`, `tests/ball-no-wear.mjs`). A picture of him standing (the dress-up, a photo, a tape, a reflection) still shows the clothes. Not yet played by a person.
 
 Office v3 and hall v3 are on for everyone (Brian, 2026-11-29: "Yes to office and hall v3"; branch `art/v3-on`). Both pictures are locked as new versions in `docs/locked-rooms/` (`office-room-empty-v3.png`, `hall-room-empty-v3.png`, with their sha256 in the manifest; v2 stays as history). In the office, HIDE · desk rolls Squatch into the open knee-hole under the desk when the robot comes ("Squatch: hide under the desk"), and the nameplate sits on the desk top; the "roll up where he stands" fallback is gone. The hall has no sound waves beside the speaker. The `?officev3=1` and `?hallv3=1` switches are removed. Tests: `office-hide`, `hall-v3`, `locked-art`, `locked-rooms`, `escape`. Not yet played by a person.
 

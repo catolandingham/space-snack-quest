@@ -3,35 +3,49 @@
 
 | Lines | Heading |
 | --- | --- |
-| 35–41 | # Chapter 1 lines for Brian |
-| 42–150 | ## Loading bay (beats 28 to 36, and 36b), 2026-11-26 rebuild (branch feat/ch1-loading-bay, not merged) |
-| 151–203 | ## Round 7: night one, the Mop-Off, the plan, the vent desk and the office (2026-11-27, branch feat/ch1-r7-bay, not merged) |
-| 204–213 | ## Home morning (beats 22 to 24), 2026-11-26 round D (branch feat/ch1-day2-morning, not merged) |
-| 214–226 | ## Bedtime story (beat 21), 2026-11-26 (branch feat/ch1-bedtime-story, not merged) |
-| 227–243 | ## Lunch sneak and Ganitor, 2026-11-26 (branch feat/ch1-lunch-sneak, not merged) |
-| 244–259 | ## Calendar revision, Nov 16 (PR 58, not live) |
-| 260–267 | ## Earlier chapter lines |
-| 268–282 | ## Goal chips |
-| 283–366 | ## What people say |
-| 367–378 | ## The snack's name (2026-11-26, question 86) |
-| 379–392 | ## Words painted on things |
-| 393–416 | ## Buttons |
-| 417–503 | ## Day 2 onward (beats 22–61), pending |
-| 504–511 | ## Ball hiding |
-| 512–519 | ## Off-screen lines, for Brian (playtest 12) |
-| 520–529 | ## Homework desk, approved Nov 16 |
-| 530–568 | ## Questions still open |
-| 569–606 | ## After the party: the cleanup and truth or fib (story pass 28-52, E2), pending |
-| 607–626 | ## Bedtime additions and the chart over his bed (story pass 28-52, E4), pending |
-| 627–652 | ## Day 1 stand-ins, pending |
-| 653–665 | ## Round 9, fixes 42 and 45 (Brian 2026-11-28, Snack Quest Chat), all approved |
-| 666–695 | ## Round 9, Group B: pickup day and the vent room (Brian 2026-11-28, Snack Quest Chat) |
-| 696–729 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
-| 730–762 | ## Round 9 line review: the changes you approved (Brian 2026-11-28, Snack Quest Chat: "All as suggested") |
-| 763–782 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
-| 783–831 | ## Chapter 1 scoreboard and secrets (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29 |
-| 832–857 | ## The Continue screen (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29: "Yes to both" |
+| 36–48 | ## Office close-ups: approved (Brian 2026-11-29, art/office-robot) |
+| 49–55 | # Chapter 1 lines for Brian |
+| 56–164 | ## Loading bay (beats 28 to 36, and 36b), 2026-11-26 rebuild (branch feat/ch1-loading-bay, not merged) |
+| 165–217 | ## Round 7: night one, the Mop-Off, the plan, the vent desk and the office (2026-11-27, branch feat/ch1-r7-bay, not merged) |
+| 218–227 | ## Home morning (beats 22 to 24), 2026-11-26 round D (branch feat/ch1-day2-morning, not merged) |
+| 228–240 | ## Bedtime story (beat 21), 2026-11-26 (branch feat/ch1-bedtime-story, not merged) |
+| 241–257 | ## Lunch sneak and Ganitor, 2026-11-26 (branch feat/ch1-lunch-sneak, not merged) |
+| 258–273 | ## Calendar revision, Nov 16 (PR 58, not live) |
+| 274–281 | ## Earlier chapter lines |
+| 282–296 | ## Goal chips |
+| 297–380 | ## What people say |
+| 381–392 | ## The snack's name (2026-11-26, question 86) |
+| 393–406 | ## Words painted on things |
+| 407–430 | ## Buttons |
+| 431–517 | ## Day 2 onward (beats 22–61), pending |
+| 518–525 | ## Ball hiding |
+| 526–533 | ## Off-screen lines, for Brian (playtest 12) |
+| 534–543 | ## Homework desk, approved Nov 16 |
+| 544–582 | ## Questions still open |
+| 583–620 | ## After the party: the cleanup and truth or fib (story pass 28-52, E2), pending |
+| 621–640 | ## Bedtime additions and the chart over his bed (story pass 28-52, E4), pending |
+| 641–666 | ## Day 1 stand-ins, pending |
+| 667–679 | ## Round 9, fixes 42 and 45 (Brian 2026-11-28, Snack Quest Chat), all approved |
+| 680–709 | ## Round 9, Group B: pickup day and the vent room (Brian 2026-11-28, Snack Quest Chat) |
+| 710–743 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
+| 744–776 | ## Round 9 line review: the changes you approved (Brian 2026-11-28, Snack Quest Chat: "All as suggested") |
+| 777–796 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
+| 797–845 | ## Chapter 1 scoreboard and secrets (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29 |
+| 846–871 | ## The Continue screen (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29: "Yes to both" |
 <!-- /section-index -->
+## Office close-ups: approved (Brian 2026-11-29, art/office-robot)
+
+Brian, 2026-11-29, on the office's LOOK close-ups: "Mug should say assistant to the general manager of the galaxy and agree with all else in a". The mug's words changed; everything else in the five close-ups is approved as it is. The nameplate's edge is silver (no yellow).
+
+| Where | Who | Words | Status |
+| --- | --- | --- | --- |
+| LOOK · mug, the mug | Painted or written | ASSISTANT TO THE GENERAL MANAGER OF THE GALAXY (was GALAXY'S OKAYEST MANAGER) | Approved (Brian 2026-11-29) |
+| LOOK · frame, the brass tag | Painted or written | NEXT MONTH: MOPS | Approved (Brian 2026-11-29) |
+| LOOK · cat poster, the poster | Painted or written | HANG IN THERE | Approved (Brian 2026-11-29) |
+| LOOK · nameplate, the plate | Painted or written | Isfred Bar Neshuman | Approved (Brian 2026-11-29) |
+| The office, by the desk | Button | LOOK · nameplate | Approved (Brian 2026-11-29) |
+| The office, the poster | Button | LOOK · cat poster | Approved (Brian 2026-11-29) |
+| The five close-up drawings | Pictures | the mug, the drawer's cake, the empty frame, the cat poster, the nameplate | Approved (Brian 2026-11-29) |
 # Chapter 1 lines for Brian
 
 > **The snack is now Stars Cakes** (Brian, 2026-11-26, question 86). Dated entries below keep the old name as it was said then.

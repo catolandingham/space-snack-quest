@@ -4,18 +4,18 @@
 | Lines | Heading |
 | --- | --- |
 | 22–28 | # Master backlog |
-| 29–301 | ## Where main is (Chapter 1 redesign) |
-| 302–316 | ## Register |
-| 317–338 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 339–359 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 360–372 | ## Phase 2 (plan section 4, T13 to T18) |
-| 373–395 | ## Phase 1 (plan section 3, T5 to T12) |
-| 396–409 | ## SS40–SS44 |
-| 410–427 | ## Story rows |
-| 428–446 | ## Reset section |
-| 447–457 | ## Still open |
-| 458–461 | ## Chapter 1 replot, recorded and not built |
-| 462–661 | ## Changelog |
+| 29–302 | ## Where main is (Chapter 1 redesign) |
+| 303–317 | ## Register |
+| 318–339 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 340–360 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 361–373 | ## Phase 2 (plan section 4, T13 to T18) |
+| 374–396 | ## Phase 1 (plan section 3, T5 to T12) |
+| 397–410 | ## SS40–SS44 |
+| 411–428 | ## Story rows |
+| 429–447 | ## Reset section |
+| 448–458 | ## Still open |
+| 459–462 | ## Chapter 1 replot, recorded and not built |
+| 463–662 | ## Changelog |
 <!-- /section-index -->
 2026-11-30 (kid-play counts game time, branch `fix/kidplay-game-time`): the robot (`tests/ch1-kid-play.mjs`) kept its limits in wall seconds, so on a busy machine the game stepped less per second and the robot ran out of time at random spots ("stopped (time)"). Every limit now counts game seconds (the game's frame clock, read from the page; waits too), with the same numbers as before (780/600 s per part, 75 s stuck, 20 s hide, 12 s wait, 20 s retry, 6 s catch, 8 s cone memory). A separate wall cap (`KID_WALL_CAP_S`, default 4x the part's limit, or the game clock still for 60 s) ends a real hang as "hung"; running out of game time reads "too slow in game time". `KID_CPU_THROTTLE=N` runs the page N times slower to test. Docs match main: yes. Not yet played by a person.
 
@@ -28,6 +28,7 @@
 
 ## Where main is (Chapter 1 redesign)
 
+2026-11-29 (office robot scene, branch `art/office-robot` from main 345df9c, draft PR, not merged): built to Brian's goal spec, not to any earlier attempt. The robot comes in on his own after "Robot! Duck!", rolls round the chair, patrols the floor in front of the desk and goes out; his sight cone is the shared watcher cone, blocked by furniture, and the drawn cone is the cone that sees him; standing in it starts the usual alarm; HIDE · desk keeps him safe as a bigger plain ball (no outline) that cannot move; a second after the line the picture zooms in on Squatch, his thought bubble rising from his head with the robot duck in it (2.5 s, by itself, then the robot starts; no points). Also: the mug reads ASSISTANT TO THE GENERAL MANAGER OF THE GALAXY and the office close-ups are approved (Brian's note, same day). `src/modules/office-robot.js`, `office-robot-art.js`, `bay-watch.js` guards work in any room; `tests/office-robot.mjs`, `tests/office-closeups.mjs`. The robot's old dusting visit is gone. Docs match main: yes. Not yet played by a person.
 2026-11-30 (branch `art/egg-tally`, draft PR #118, not merged): main is merged into the branch (the bucket butt, home picture v7, the game rules, the night obstacles, the music pass). The bucket secret is there only while the bucket stands in its spot: not while Mops butts it along, and not while it is at work (`src/modules/egg-bucket.js`; `tests/bucket-butt.mjs` checks a double tap mid-roll plays nothing and finds nothing). The hint pictures use the locked home picture v7 now on main.
 
 2026-11-29 (branch `art/egg-tally`, draft PR #118, not merged): the Secrets list on the Chapter 1 scoreboard shows picture hints (Brian: "Yes to all"): for each secret not found, a card with a dimmed crop of its place from the game's locked room pictures and big words (SCRATCHED IN, HUNGRY, HUNGRY, ALPHA, RUB-A-DUB, ON REPEAT, A LITTLE OFF, UNSTUCK, ALL IN); the riddle under it only from the second finish of Chapter 1 (finishes counted in saved storage, cleared by Start over); the lines "DOUBLE TAP TO FIND SECRETS WHILE PLAYING." and "PLAY AGAIN FOR BIGGER HINTS." (`src/modules/egg-hint-cards.js`, `egg-lines.js`, `scoreboard.js`). Check: `tests/egg-hint-cards.mjs`, `tests/egg-tally.mjs`. Docs match main: yes. Not yet played by a person.
