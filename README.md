@@ -4,23 +4,23 @@
 | Lines | Heading |
 | --- | --- |
 | 25–37 | # Space Snack Quest |
-| 38–253 | ## Chapter 1 redesign (on main) |
-| 254–268 | ## Music credits |
-| 269–299 | ## Source and build |
-| 300–310 | ## Debug link |
-| 311–318 | ## Automatic checks |
-| 319–322 | ## Screen fit |
-| 323–346 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 347–352 | ## Scene 1 morning |
-| 353–356 | ## SKIP on the sing-along |
-| 357–360 | ## The morning's new order and lines that move on by themselves |
-| 361–364 | ## Chapter 1 kid robot |
-| 365–381 | ## Phase 1: kitchen and diner clarity |
-| 382–394 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 395–408 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 409–418 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 419–436 | ## Progression tests |
-| 437–463 | ## Left as they were |
+| 38–254 | ## Chapter 1 redesign (on main) |
+| 255–269 | ## Music credits |
+| 270–300 | ## Source and build |
+| 301–311 | ## Debug link |
+| 312–319 | ## Automatic checks |
+| 320–323 | ## Screen fit |
+| 324–347 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 348–353 | ## Scene 1 morning |
+| 354–357 | ## SKIP on the sing-along |
+| 358–361 | ## The morning's new order and lines that move on by themselves |
+| 362–365 | ## Chapter 1 kid robot |
+| 366–382 | ## Phase 1: kitchen and diner clarity |
+| 383–395 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 396–409 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 410–419 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 420–437 | ## Progression tests |
+| 438–464 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -40,6 +40,7 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 2026-11-30 (`fix/disguise-no-cones`, draft, not merged): in a whole disguise at the party no cones are drawn (the "?" still shows); they come back when a piece falls off, and a fallen piece can be picked up at once, as Brian asked.
 36b's room check no longer flips between runs (2026-11-29, branch `fix/room-physics-36b`, draft, not merged). The cleaning robots in the party hall mop on the game's own clock. The check used to wait on the real clock, so by the time Squatch walked the counter a robot had already moved for however long the page took to open, and which way it faced when it turned changed every run. One run ran out of taps; another blamed that facing. The check now starts that beat again and steps the game by a fixed amount, from four fixed points across one whole mopping round (the start, a quarter, a half and three quarters), so the turn at the end of a lane is checked and not only the robots' first place. The record of a move through a solid is cleared before that start, so the start itself is included. It still fails if Mops stands in the snack counter or in anyone. The game itself was not changed. Docs match main: yes. Not yet played by a person.
 2026-11-29 (`art/hallway-pen`, draft PR, not merged): the escape night's hallway has a penned robot instead of the pizza bot. Brian's decision spec: a janitor has boxed the Chapter 1 hallway robot into the bottom-right corner with tall crates (`src/modules/hallway-pen.js`); he goes round bumping at a fixed eight-second rhythm, his shared watcher cone starts at his red light and reaches over the crates, and facing the hall it covers part of the path. On the way back (steps `tohall`, `tobar`) Lou, the alien janitor, stands by the pen and says "You can't even find your way out of a few boxes." once; he looks down the hall on the robot's own eight-second clock, never together with the robot's hall-facing cone with his own cone, and Squatch rolls up (ROLL · ball) to pass. `src/modules/pizza-bot.js` and its code in `escape.js` are gone. `tests/hallway-pen.mjs` is the new suite; `tests/night-obstacles.mjs` keeps only the snacker. Not yet played by a person.
+2026-11-30 (`fix/crate-scratch`, draft, not merged): the crate's POOP secret looks scratched into the wood (thin pale gouges, a shadow edge, shaky letters), small in the crate's lower left corner, and is not there on morning one, as Brian asked and approved on 2026-11-30.
 
 2026-11-30 (branch `art/egg-tally`, draft PR #118, not merged): main is merged into the branch (the bucket butt, home picture v7, the game rules, the night obstacles, the music pass). The bucket secret is there only while the bucket stands in its spot: not while Mops butts it along, and not while it is at work (`src/modules/egg-bucket.js`; `tests/bucket-butt.mjs` checks a double tap mid-roll plays nothing and finds nothing). The hint pictures use the locked home picture v7 now on main.
 

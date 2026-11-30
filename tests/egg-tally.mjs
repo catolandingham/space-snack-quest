@@ -15,6 +15,7 @@ import { startGame, root } from "./game-page.mjs";
 import { EGG_TALLY_LINES, EGG_ORDER, EGG_TOTAL, eggTallyCount, eggHintLine, eggName } from "../src/modules/egg-lines.js";
 import { boardRows, SKILL_ROWS, SECRET_STARS, SNEAK_WALKS, SNEAK_EACH, MOPOFF_MAX, NEVER_CAUGHT_WORDS } from "../src/modules/scoreboard.js";
 import { SNACK_COUNT } from "../src/modules/party-snacks-stack.js";
+import { CRATE_POOP } from "../src/modules/egg-crate-art.js";
 import { DANCE_CAP } from "../src/modules/party-dance.js";
 import { SNACK_STARS } from "../src/modules/party-snacks.js";
 import { PHOTO_BONUS } from "../src/modules/party-photo.js";
@@ -240,7 +241,7 @@ await page.evaluate(() => {
   n.ctrl = true;
   for (let i = 0; i < 6; i++) window.__ss.tick(0.05);
 });
-await page.evaluate(() => { window.__ss.tapAt(123, 470); window.__ss.tick(0.1); window.__ss.tapAt(123, 470); });
+await page.evaluate((b) => { const x = (b.x0 + b.x1) / 2, y = (b.y0 + b.y1) / 2; window.__ss.tapAt(x, y); window.__ss.tick(0.1); window.__ss.tapAt(x, y); }, CRATE_POOP);
 await page.evaluate(() => { for (let i = 0; i < 4; i++) window.__ss.tick(0.05); });
 const afterCrate = await page.evaluate(() => window.SSQ.eggsFound().ids.slice());
 g.check("the crate scratch marks the egg found", afterCrate.includes("crate"), afterCrate);
