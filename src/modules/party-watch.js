@@ -53,7 +53,8 @@ export const CONE_NEAR = 60;
  */
 export function coneShowFor(c, edge, all, tucked) {
   // A night obstacle marks its cone nearOnly: it shows only by how near he is, even where every other cone is drawn whole.
-  if (c.nearOnly) return coneShow(edge);
+  // (the late-night watchers, Brian 2026-11-29: `onScreen` = drawn whole, the same strength as any cone, whenever it is on screen)
+  if (c.nearOnly) return c.onScreen ? 1 : coneShow(edge);
   if (c.beam || c.guard) return 1;
   if (c.teach || all) return 1;
   if (tucked && !(c.robot || c.who === "robot")) return 0;

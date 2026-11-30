@@ -43,31 +43,49 @@ function wrapText(ctx, text, width) {
   return out;
 }
 
-/** Draws the Credits screen on a `w` x `h` page. Returns every line it drew and how far down it went (tests). */
+// How the list lays out at text scale `s` on a `w` x `h` page: each line with its font and place, and how far down it ends.
+function layoutCredits(ctx, w, h, s) {
+  const m = Math.max(16, w * 0.05),
+    width = Math.min(w - m * 2, 720),
+    parts = [];
+  let y = Math.max(40, h * 0.06) * s;
+  for (const l of CREDITS_LINES) {
+    if (l.who === "button") continue;
+    const size = (l.who === "title" ? 32 : l.who === "head" ? 22 : 16) * s,
+      weight = l.who === "credit" ? 600 : 900;
+    ctx.font = `${weight} ${size}px system-ui, -apple-system, sans-serif`;
+    l.who === "head" && (y += 8 * s);
+    for (const text of wrapText(ctx, l.text, width)) {
+      parts.push({ text, y, font: ctx.font, color: l.who === "head" ? "#3478f6" : INK });
+      y += size * 1.35;
+    }
+    y += (l.who === "title" ? 10 : 4) * s;
+  }
+  return { parts, bottom: y };
+}
+
+/**
+ * Draws the Credits screen on a `w` x `h` page. Returns every line it drew and how far down it went (tests). The text
+ * is as large as it can be while the whole list stays on the page: another phone's font draws wider (Ubuntu's Chrome
+ * wraps this list to 30 lines, not 26, and ran off a 375 x 812 screen), so the scale comes down until it fits.
+ */
 export function drawCreditsScreen(ctx, w, h) {
   ctx.fillStyle = "#eef3fb";
   ctx.fillRect(0, 0, w, h);
-  const m = Math.max(16, w * 0.05),
-    width = Math.min(w - m * 2, 720),
-    x = w / 2,
-    drew = [];
-  let y = Math.max(40, h * 0.06);
-  for (const l of CREDITS_LINES) {
-    if (l.who === "button") continue;
-    const size = l.who === "title" ? 32 : l.who === "head" ? 22 : 16,
-      weight = l.who === "credit" ? 600 : 900;
-    ctx.font = `${weight} ${size}px system-ui, -apple-system, sans-serif`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = l.who === "head" ? "#3478f6" : INK;
-    l.who === "head" && (y += 8);
-    for (const part of wrapText(ctx, l.text, width)) {
-      ctx.fillText(part, x, y);
-      drew.push(part);
-      y += size * 1.35;
-    }
-    y += l.who === "title" ? 10 : 4;
+  const m = Math.max(16, w * 0.05);
+  let s = 1,
+    laid = layoutCredits(ctx, w, h, s);
+  while (laid.bottom > h - 16 && s > 0.5) laid = layoutCredits(ctx, w, h, (s -= 0.05));
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const drew = [];
+  for (const p of laid.parts) {
+    ctx.font = p.font;
+    ctx.fillStyle = p.color;
+    ctx.fillText(p.text, w / 2, p.y);
+    drew.push(p.text);
   }
+  const y = laid.bottom;
   // a close mark in the corner: a tap anywhere closes the screen
   const r = 22,
     cx = w - m - r,

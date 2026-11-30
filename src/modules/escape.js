@@ -93,8 +93,6 @@ import { partyLine } from "./party-lines.js";
 import { adultPxFor } from "./room-sizes.js";
 import { PEN, ROBOT_UNITS, newHallPen, penTick, robotAt, penRobotCone, janitorCone, janitorPhase, janitorHead, penSolids, penCrateItems, drawPenRobot, coneOnFloor, penWatch, FLOOR_LINE } from "./hallway-pen.js";
 import { alienWorkerHeadTop, drawAlienWorker } from "./alien-workers.js";
-import { eveningWords } from "./evening-lines.js";
-import { bayWords } from "./loading-bay-lines.js";
 import { sqPawAt } from "./lunch-sneak-art.js";
 import { MORNING_THINGS } from "./home-morning-art.js";
 import { drawNamedGlow } from "./named-glow.js";
@@ -1387,11 +1385,19 @@ export function createEscape(bridge) {
     if (l.robot && e.room() === "hangar" && l.robot.phase !== "asleep") robotTick(l, dt);
     // the penned robot, and on the way back the janitor, in the hallway (hallway-pen.js): their clocks, their cones, then the one
     // capture rule (the alarm, then the LOCKUP card naming who saw him)
+    // a retry after a catch (the LOCKUP card is gone and he has control again): the pen starts over, its rhythm from its start
+    if (l.pen && l.pen.caught && free) l.pen = null;
+    if (l.pen && e.room() !== "passage") l.pen.away = true;
     if (PEN.steps.includes(l.step) && e.room() === "passage" && !(l.pen && l.pen.caught)) {
       const h = (l.pen = l.pen || newHallPen()),
         jan = PEN.backSteps.includes(l.step);
-      // each walk back begins with the clock at the gap's start (a walk straight in is the window)
-      if (jan && h.sync !== l.step) ((h.sync = l.step), (h.t = PEN.start), (h.j = 0));
+      // each walk back begins with the clock at the gap's start (a walk straight in is the window). Only when he has just come in
+      // from another room (the robot is out of sight): never a jump of the robot in front of him.
+      if (jan && h.sync !== l.step) {
+        h.away && ((h.t = PEN.start), (h.j = 0));
+        h.sync = l.step;
+        h.away = false;
+      }
       penTick(h, dt, () => sfx("bleep"), jan);
       if (jan && free && !h.said && h.j >= PEN.janitor.sayAfter) ((h.said = true), e.ambient(PEN.janitor.who, escapeWords(PEN.janitor.line), "ear"));
       const size = { half: SIGHT.half, len: SIGHT.len },
@@ -1800,8 +1806,8 @@ export function createEscape(bridge) {
     return false;
   }
   // ---------- the penned robot and the janitor (hallway-pen.js) ----------
-  // The LOCKUP card's words, put together from the lines the game already has ("A robot" / "A worker", "in the hallway").
-  const hallCause = (who) => partyLine("lockup-cause").replace("{who}", who === "worker" ? bayWords("lockup-worker") : eveningWords("who-robot")).replace("{where}", eveningWords("where-hallway"));
+  // The LOCKUP card's words: the short card, who saw him ("A robot saw him." / "A worker saw him.", escape-lines.js)
+  const hallCause = (who) => escapeWords(who === "worker" ? "lockup-hall-worker" : "lockup-hall-robot");
   // One floor-line-sorted list: the crates, the robot, the janitor, Squatch (or his ball); the cones over the crates
   // (the crates trap his body, not his eyes); then Squatch again over the cones, unless something stands in front of him.
   function drawHallPen(ctx, l, e, s, t) {
@@ -2062,6 +2068,7 @@ export function createEscape(bridge) {
     if (step !== "start" && !ESCAPE_STEPS.includes(step) && !RESTART_TO[step]) return;
     busy();
     settle();
+    e.set("ch1Rolled", true); // (ball-taught.js: the escape comes after the teaching beat, so a jump here counts as taught)
     e.set("ch1Journey", false); // (a restart in the middle of a walk between rooms: that walk is over)
     if (step === "start") return start();
     // the player is Mops in 44a to 44d (no card on a jump: he is put straight back where he was)

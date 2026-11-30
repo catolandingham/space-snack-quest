@@ -28,6 +28,23 @@ const open = await page.evaluate(() => ({ open: !!document.querySelector('canvas
 g.check("a tap on the title screen's Credits button opens the Credits screen", open.open && !!open.shown, open.open);
 const drawn = ((open.shown && open.shown.lines) || []).join(" ");
 g.check("it all fits on a phone screen (375 x 812)", !!open.shown && open.shown.bottom <= open.shown.h - 8, open.shown && [open.shown.bottom, open.shown.h]);
+// A wider font (GitHub's Ubuntu Chrome draws the system font about 20% wider, so the list wrapped to 30 lines and ended at
+// 805 of 812): the text on that page is made 20% and 30% wider here, and the list still has to fit and show every word.
+for (const wide of [1.2, 1.3]) {
+  const w = await g.open("", { width: 375, height: 812, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+  await sleep(800);
+  const r = await w.page.evaluate(async (f) => {
+    const P = CanvasRenderingContext2D.prototype,
+      m = P.measureText;
+    P.measureText = function (t) { return { width: m.call(this, t).width * f }; };
+    window.SSQ.credits.tap(30, 400);
+    await new Promise((res) => setTimeout(res, 400));
+    return window.SSQ.credits.shown();
+  }, wide);
+  const text = ((r && r.lines) || []).join(" ");
+  g.check(`with the text drawn ${Math.round((wide - 1) * 100)}% wider it still all fits on a phone screen, with every line of credits-lines.js`, !!r && r.bottom <= r.h - 8 && CREDITS_LINES.every((l) => l.who === "button" || text.includes(l.text)), r && [r.bottom, r.h]);
+  await w.page.close();
+}
 const missing = CREDITS_LINES.filter((l) => l.who !== "button" && !drawn.includes(l.text));
 g.check("it shows every line of credits-lines.js, word for word", missing.length === 0, missing.map((l) => l.id));
 await page.touchscreen.tap(180, 400);

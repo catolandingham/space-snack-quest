@@ -287,7 +287,7 @@ export function drawGroupPolaroid(ctx, w, h, art, worn, k) {
   for (const r of PHOTO_ROW.front) art.guest(ctx, r.id, L.at(r.x, r.y).x, L.at(r.x, r.y).y, tall);
   const sq = L.at(PHOTO_ROW.squatch.x, PHOTO_ROW.squatch.y);
   art.squatch(ctx, sq.x, sq.y, art.sqScale * z);
-  drawOutfit(ctx, sq.x, sq.y, art.sqScale * z, worn, 1);
+  drawOutfit(ctx, sq.x, sq.y, art.sqScale * z, worn, 1, { picture: true });
   ctx.restore();
   ctx.lineWidth = 3;
   ctx.strokeStyle = "#1e2430";

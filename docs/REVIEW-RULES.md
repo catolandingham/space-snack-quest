@@ -3,46 +3,50 @@
 
 | Lines | Heading |
 | --- | --- |
-| 41–43 | ## PROPOSED rule (mini test, pending Brian's try): reach from any side, tap to walk then act (fix 33, Brian 2026-11-28) |
-| 44–49 | ## Mistakes Brian's videos of Day 2 and the chapter's end caught: physics (2026-11-27) |
-| 50–54 | ## Mistakes caught building pickup day (2026-11-26 night) |
-| 55–61 | ## Mistakes caught building the escape rebuild (2026-11-26 night) |
-| 62–65 | # Review rules |
-| 66–117 | ## Process: review checklist (CUMULATIVE; never drop a check, only add) |
-| 118–120 | ## Techniques |
-| 121–123 | ## Mistake: locked art was redrawn |
-| 124–128 | ## Mistake: optional inspection interrupted getting out of bed |
-| 129–131 | ## Mistake: a big doc's section index went stale |
-| 132–134 | ## Mistake: a rebuilt beat forgot the step restart |
-| 135–137 | ## Mistake: pictures sent to Brian with labels and outlines on top of Squatch |
-| 138–140 | ## Mistake: a killed run was read as a failing test |
-| 141–143 | ## Mistake: a "nothing is drawn" check looked where the old drawing never was |
-| 144–146 | ## Mistake: a game wait on real audio time met a test helper that only ticks |
-| 147–153 | ## Mistakes caught building the party rebuild, half one (2026-11-24) |
-| 154–161 | ## Mistakes the independent review of PR #85 caught (2026-11-24) |
-| 162–178 | ## Mistakes caught building the party rebuild, half two (2026-11-24) |
-| 179–191 | ## Mistakes caught building party round three, Brian's video notes (2026-11-24) |
-| 192–194 | ## Standing rule: painstakingly obvious (Brian, 2026-11-24) |
-| 195–197 | ## Standing rule: nobody walks through furniture (Brian, 2026-11-26) |
-| 198–206 | ## Mistakes caught building the morning sound (2026-11-24) |
-| 207–218 | ## Mistakes caught building the quiet room's mopping loop (2026-11-24) |
-| 219–230 | ## Mistakes caught building the snacks and the dance, and merging them (2026-11-24) |
-| 231–244 | ## Mistakes caught building the lines before the TV and the flyer sneak (2026-11-24) |
-| 245–251 | ## Mistakes caught building the sleeved paw, the bartender, and the four fixes (2026-11-25) |
-| 252–262 | ## Mistakes caught building Brian's showing-4 notes (2026-11-25) |
-| 263–272 | ## Mistakes caught building Brian's showing-5 notes (2026-11-25) |
-| 273–278 | ## Mistakes caught building Brian's showing-6 notes (2026-11-26) |
-| 279–284 | ## Mistakes caught joining Day 2 (2026-11-27) |
-| 285–298 | ## Mistakes caught building the loading bay (2026-11-26) |
-| 299–312 | ## Mistakes caught building the evening and night one (2026-11-26) |
-| 313–321 | ## Mistakes caught building the escape (2026-11-26) |
-| 322–333 | ## Mistakes Brian's videos of the escape caught (2026-11-26) |
+| 42–44 | ## Mistake: the ball's fur lines were read as glasses, and a fix could have hidden his eyes (2026-11-29) |
+| 45–47 | ## PROPOSED rule (mini test, pending Brian's try): reach from any side, tap to walk then act (fix 33, Brian 2026-11-28) |
+| 48–53 | ## Mistakes Brian's videos of Day 2 and the chapter's end caught: physics (2026-11-27) |
+| 54–58 | ## Mistakes caught building pickup day (2026-11-26 night) |
+| 59–65 | ## Mistakes caught building the escape rebuild (2026-11-26 night) |
+| 66–69 | # Review rules |
+| 70–121 | ## Process: review checklist (CUMULATIVE; never drop a check, only add) |
+| 122–124 | ## Techniques |
+| 125–127 | ## Mistake: locked art was redrawn |
+| 128–132 | ## Mistake: optional inspection interrupted getting out of bed |
+| 133–135 | ## Mistake: a big doc's section index went stale |
+| 136–138 | ## Mistake: a rebuilt beat forgot the step restart |
+| 139–141 | ## Mistake: pictures sent to Brian with labels and outlines on top of Squatch |
+| 142–144 | ## Mistake: a killed run was read as a failing test |
+| 145–147 | ## Mistake: a "nothing is drawn" check looked where the old drawing never was |
+| 148–150 | ## Mistake: a game wait on real audio time met a test helper that only ticks |
+| 151–157 | ## Mistakes caught building the party rebuild, half one (2026-11-24) |
+| 158–165 | ## Mistakes the independent review of PR #85 caught (2026-11-24) |
+| 166–182 | ## Mistakes caught building the party rebuild, half two (2026-11-24) |
+| 183–195 | ## Mistakes caught building party round three, Brian's video notes (2026-11-24) |
+| 196–198 | ## Standing rule: painstakingly obvious (Brian, 2026-11-24) |
+| 199–201 | ## Standing rule: nobody walks through furniture (Brian, 2026-11-26) |
+| 202–210 | ## Mistakes caught building the morning sound (2026-11-24) |
+| 211–222 | ## Mistakes caught building the quiet room's mopping loop (2026-11-24) |
+| 223–234 | ## Mistakes caught building the snacks and the dance, and merging them (2026-11-24) |
+| 235–248 | ## Mistakes caught building the lines before the TV and the flyer sneak (2026-11-24) |
+| 249–255 | ## Mistakes caught building the sleeved paw, the bartender, and the four fixes (2026-11-25) |
+| 256–266 | ## Mistakes caught building Brian's showing-4 notes (2026-11-25) |
+| 267–276 | ## Mistakes caught building Brian's showing-5 notes (2026-11-25) |
+| 277–282 | ## Mistakes caught building Brian's showing-6 notes (2026-11-26) |
+| 283–288 | ## Mistakes caught joining Day 2 (2026-11-27) |
+| 289–302 | ## Mistakes caught building the loading bay (2026-11-26) |
+| 303–316 | ## Mistakes caught building the evening and night one (2026-11-26) |
+| 317–325 | ## Mistakes caught building the escape (2026-11-26) |
+| 326–337 | ## Mistakes Brian's videos of the escape caught (2026-11-26) |
 <!-- /section-index -->
+## Mistake: the ball's fur lines were read as glasses, and a fix could have hidden his eyes (2026-11-29)
+The dark bands across the ball were not a costume. They were the fur-tuft circles of the ball drawing itself (`drawL2Ball` in `60-frame-draw.js`), stroked as full circles so the lines crossed his eyes. The eyes (two dark dots with white shine) are part of that same drawing and must stay. Cover the tuft lines with the ball's fur and draw the eyes last. Do not invent a new ball. While he is a ball, nothing worn (glasses, hat, horns, beard, mask, jacket, a whole costume) is drawn; `src/modules/ball-wear.js` is the one rule, and a picture of him standing passes `picture: true`.
+
 ## PROPOSED rule (mini test, pending Brian's try): reach from any side, tap to walk then act (fix 33, Brian 2026-11-28)
 "You kind of have to be watching the action button." In the Day 2 lunch sneak only (until Brian says yes): an action is in reach within about one body width of its thing's box on any side; in reach the thing's yellow line brightens and pulses (no words by it); a tap on a thing out of reach walks there and stops in reach, a tap in reach acts. In danger scenes (cones) a tap walk is straight at the tapped point and slides along furniture (no route, no bounce, no stop on "?"); in safe rooms it goes round furniture. Use `src/modules/act-spot.js` (actSpot, reachTap, reachWalkTick, drawReachPulse); never a new hand-typed floor circle for a thing's action. Review check: for each outlined action, stand at each side within one body width and see the button and the pulse. Full entry: docs/DECISIONS.md.
 
 ## Mistakes Brian's videos of Day 2 and the chapter's end caught: physics (2026-11-27)
-- Only the player's own walk asked the room what is solid; scripted moves (Mops following Squatch, the alarm's runner, the pushed crate) went in straight lines through the counter, the walkway and the robot, and each beat kept its own solids. Every scripted step of Squatch and Mops now goes through the room model (`src/modules/room-model.js` `roomWaypoint`, from the engine's `step`), module movers through `stepRound`, and a pushed thing is checked with `boxFits`/`addKeeper` in the same frame as the step. A new mover goes through it, and `tests/room-physics.mjs` samples `physicsNow()` and `physicsLog()` the whole time.
+- Only the player's own walk asked the room what is solid; scripted moves (Mops following Squatch, the alarm's runner, the pushed crate) went in straight lines through the counter, the walkway and the robot, and each beat kept its own solids. Every scripted step of Squatch and Mops now goes through the room model (`src/modules/room-model.js` `roomWaypoint`, from the engine's `step`), module movers through `stepRound`, and a pushed thing is checked with `boxFits`/`addKeeper` in the same frame as the step. A new mover goes through it, and `tests/room-physics.mjs` samples `physicsNow()` and `physicsLog()` the whole time. The 36b sample (Mops along the snack counter) steps the game's own clock from four fixed points across one whole mopping round, and clears the physics record before the jump: the cleaning robots mop on that clock, so a run that waits on the real clock sees a different robot place and facing every time, including at the turn at a lane's end (2026-11-29).
 - The home room painted the crate bed again over everyone whenever Squatch alone stood behind it, so Mops in front vanished under it. A thing in a locked picture that people stand behind has a floor line (`HOME_BASELINES`) and is drawn in the same back-to-front list as the people (`homeDepthItems`); the test counts Mops's pixels over the bed, run once on the old build to see 0.
 - Feet are a point, but Mops's body is twice as wide as the feet box the solid lists allow for, so his body went over the crates and the tourist. A walker's solids grow by how much wider than a feet box he is (`bodyExtra`), and by what he pushes (`setCarry`).
 - The pushed crate was sized against home by the room rule, but home draws people at three times their scale, so the crate came out twice the size of the crates it joins. A thing that travels between rooms is sized by the room's Squatch (`crateK`), and one size rule covers it in every room.

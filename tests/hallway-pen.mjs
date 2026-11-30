@@ -346,7 +346,7 @@ const alarm = await run((arg) => {
   return out;
 }, { x: spot.x, y: spot.y });
 g.check("standing in the hall-facing cone for half a second starts the alarm (the usual register time), then the LOCKUP card", alarm.by === "robot" && alarm.jail, alarm);
-g.check("the LOCKUP card names who saw him and where, in the game's own words: A robot saw Squatch in the hallway.", /^A robot saw Squatch in the hallway\. Security caught him\.$/.test(alarm.cause), alarm);
+g.check("the LOCKUP card names who saw him and where, the short card: A robot saw him.", /^A robot saw him\.$/.test(alarm.cause), alarm);
 
 // the safe moments: standing in the path while he faces a wall for a whole leg is never seen
 await enter("sneak");
@@ -469,7 +469,7 @@ const catchTest = (pose, loops, t = 5.6) =>
     return out;
   }, { pose, loops, t, x: jSpot.x, y: jSpot.y });
 const standing = await catchTest("stand", 1);
-g.check("standing in the janitor's glance catches Squatch: the alarm, then A worker saw Squatch in the hallway.", standing.caught === "worker" && standing.jail && /^A worker saw Squatch in the hallway\. Security caught him\.$/.test(standing.cause), standing);
+g.check("standing in the janitor's glance catches Squatch: the alarm, then A worker saw him.", standing.caught === "worker" && standing.jail && /^A worker saw him\.$/.test(standing.cause), standing);
 await enter("tohall");
 const inGap = await catchTest("stand", 1, 3.2);
 g.check("the same spot in the gap (he faces the robot) is safe, for ten seconds standing", inGap.caught === "" && inGap.looks === 0 && inGap.sawWhileLooking === 0, inGap);
@@ -637,6 +637,42 @@ const stretch = await run((arg) => {
     last = hit[hit.length - 1].t;
   g.check("each cone alone covers the walk's covered stretch long enough to register him (0.5 s)", stretch.pts.filter((p) => pen.coneOnFloor(rc, p, ks)).length * 0.02 >= 0.5 && stretch.pts.filter((p) => pen.coneOnFloor(jc, p, ks)).length * 0.02 >= 0.5);
 }
+
+// a retry after a catch (the LOCKUP card, then try again) restarts the pen's rhythm from its start
+await enter("tohall");
+const retry = await run((arg) => {
+  const ss = window.__ss, n = ss.op, l = n.ch1Escape, out = {};
+  for (let i = 0; i < 40; i++) ss.tick(0.05);
+  out.before = { t: +l.pen.t.toFixed(2), said: l.pen.said };
+  // caught by the robot (held in its hall-facing cone), then the card is played out and the part restarts
+  const hold = () => { n.sq.x = arg.x; n.sq.y = arg.y; n.sqPose = "stand"; l.pose = "stand"; };
+  for (let i = 0; i < 80 && !l.pen.caught; i++) { hold(); l.pen.t = 8.9; ss.tick(0.05); }
+  out.caught = l.pen.caught;
+  for (let i = 0; i < 1500 && n.ch1Escape && n.ch1Escape.pen && n.ch1Escape.pen.caught; i++) {
+    n.cur && (n.cur.k === "card" || n.cur.k === "bub") && ((n.bt = 1), ss.opTap());
+    ss.tick(0.05);
+  }
+  const l2 = n.ch1Escape;
+  out.after = l2 && l2.pen ? { t: +l2.pen.t.toFixed(2), caught: l2.pen.caught, said: l2.pen.said } : l2 ? "no pen yet" : "no escape";
+  out.step = l2 && l2.step;
+  out.room = n.room;
+  for (let i = 0; i < 20; i++) ss.tick(0.05);
+  const l3 = n.ch1Escape;
+  out.later = l3 && l3.pen ? { t: +l3.pen.t.toFixed(2), caught: l3.pen.caught, said: l3.pen.said, room: n.room } : null;
+  return out;
+}, { x: spot.x, y: spot.y });
+g.check("a retry after a catch restarts the pen from its start: the card plays out, the part starts again, and the robot's clock and the janitor are fresh (not stopped, not mid-round)", retry.caught === "robot" && (retry.after === "no pen yet" || (retry.after.caught === "" && retry.after.t <= PEN.start + 0.2 && retry.after.said === false)) && (!retry.later || (retry.later.caught === "" && retry.later.t < PEN.start + 3)), retry);
+// the clock snap on coming in from another room never moves the robot in front of him: staying in the hallway across the step change keeps the clock
+await enter("tohall");
+const snap = await run(() => {
+  const ss = window.__ss, n = ss.op, l = n.ch1Escape;
+  for (let i = 0; i < 80; i++) { n.sq.x = 860; n.sq.y = 332; n.sqPose = "stand"; l.pose = "stand"; l.pen.caught = ""; ss.tick(0.05); }
+  const t0 = l.pen.t;
+  l.step = "tobar"; // (back to back with no other room between)
+  ss.tick(0.05);
+  return { jump: +Math.abs(l.pen.t - t0 - 0.05).toFixed(3), t0: +t0.toFixed(2), t1: +l.pen.t.toFixed(2) };
+});
+g.check("the clock does not snap while he stays in the hallway: tohall and tobar back to back leave the robot where he is", snap.jump < 0.01, snap);
 
 // ---------- ↺ and the chapter reset clear everything ----------
 await enter("tohall");

@@ -16,13 +16,14 @@
  *   KID_SHOTS=1  saves pictures while playing and joins them into chapter-1.mp4 (needs ffmpeg)
  *   KID_AVOID=HIDE,DANCE  buttons (verbs) the robot leaves alone (default: none)
  *   KID_URL=?beat=party:P7  start somewhere else (for looking into one place; the run then cannot reach the tally)
+ *   KID_CPU_THROTTLE=4  runs the page 4x slower, to prove the limits count game time (the wall cap KID_WALL_CAP_S catches a real hang)
  *   KID_START=evening:37  start from that debug link (localhost): the rest of Chapter 1 from there, to the tally
  *   KID_PART=day1|day2|escape|pickup  play one part (see PARTS below); npm test plays the four in turn
  */
 import { mkdirSync, rmSync, writeFileSync, readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
-import { root, startGame, sleep } from "./game-page.mjs";
+import { root, startGame, sleep as wallSleep } from "./game-page.mjs";
 const sneak = await import(join(root, "tests", "party-sneak.mjs"));
 
 // Problems Brian knows about. Take one off this list in the change that fixes it.
@@ -51,7 +52,13 @@ if (!PART && !process.env.KID_START && !process.env.KID_URL) {
 if (PART && !PARTS[PART]) throw new Error("KID_PART must be day1, day2, escape or pickup");
 // (day1 gets 780 s since round 9, 2026-11-28: the party's stare steps, the catch moment before each LOCKUP and the
 // fallen hat to pick up made a kid's day 1 about 560 to 620 s, so 600 s ran out in the party's cleanup)
+// Every limit below counts GAME time, not wall time (2026-11-30): the game's own clock, the seconds its frame loop has stepped
+// (it steps at most 0.25 s per frame, so a busy machine makes the game run slower than the wall clock). The same play gets the same
+// result on a slow or fast machine. On a quiet machine game seconds and wall seconds are about equal, so every number here
+// is the number it was when it counted wall seconds. A separate wall cap (WALL_CAP_S) only catches a real hang, and ends the
+// run as "hung"; running out of game time ends it as "too slow in game time".
 const MAX_S = +(process.env.KID_MAX_S || (PART === "day1" ? 780 : PART ? 600 : 900));
+const WALL_CAP_S = +(process.env.KID_WALL_CAP_S || MAX_S * 4);
 const OUT = process.env.KID_OUT || join(root, "tests", "out", "kid-play");
 const SHOTS = process.env.KID_SHOTS === "1";
 const AVOID = (process.env.KID_AVOID || "").split(",").filter(Boolean);
@@ -63,10 +70,41 @@ if (SHOTS) (rmSync(join(OUT, "fr"), { recursive: true, force: true }), mkdirSync
 
 const g = await startGame({ port: 8902, name: "ch1-kid-play" });
 // KID_START=evening:37 starts from a debug link (localhost) instead of the chapter's start: the rest of Chapter 1 from there.
-const { page, errors } = await g.open(process.env.KID_URL || (process.env.KID_START ? "?beat=" + process.env.KID_START : PART ? PARTS[PART].url : "?ch=1"), PHONE);
+// The game clock: the game's frame loop steps min(0.25, seconds since the last frame) per frame (src/game/90-input-shell.js).
+// This counts the same thing, once per animation frame, so the robot can read "game seconds so far" from the page.
+const { page, errors } = await g.open(process.env.KID_URL || (process.env.KID_START ? "?beat=" + process.env.KID_START : PART ? PARTS[PART].url : "?ch=1"), PHONE, (pg) =>
+  pg.evaluateOnNewDocument(() => {
+    window.__gameT = 0;
+    let lastTs = null,
+      lastSeen = null;
+    const raf = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (cb) =>
+      raf((ts) => {
+        if (ts !== lastSeen) {
+          lastSeen = ts;
+          if (lastTs !== null) window.__gameT += Math.min(0.25, Math.max(0, (ts - lastTs) / 1e3));
+          lastTs = ts;
+        }
+        cb(ts);
+      });
+  }),
+);
+// KID_CPU_THROTTLE=4 makes the page run 4 times slower (a busy machine, on purpose): the game then steps fewer seconds per wall second.
+if (+process.env.KID_CPU_THROTTLE > 1) await (await page.createCDPSession()).send("Emulation.setCPUThrottlingRate", { rate: +process.env.KID_CPU_THROTTLE });
+// game seconds so far, kept current by every read of the screen (st) and every wait (sleep)
+let GT = 0;
+const gameNow = async () => (GT = await page.evaluate(() => window.__gameT || 0));
+// Wait for ms of GAME time (not wall time). A wall cap of 30x (at least 3 s) only stops this wait hanging if frames stop.
+const sleep = async (ms) => {
+  const target = GT + ms / 1000;
+  try {
+    await page.waitForFunction((t) => (window.__gameT || 0) >= t, { polling: "raf", timeout: Math.max(3000, ms * 30) }, target);
+  } catch {}
+  await gameNow();
+};
 const tap = async (x, y) => {
   await page.touchscreen.touchStart(x, y);
-  await sleep(40);
+  await wallSleep(40);
   await page.touchscreen.touchEnd();
 };
 const st = () =>
@@ -89,6 +127,7 @@ const st = () =>
       : "";
     const who = ss.ch.mops ? n.mo : n.sq;
     return {
+      gt: window.__gameT || 0,
       state: ss.game.state,
       scene: n.scene || "",
       room: n.room || "",
@@ -228,7 +267,7 @@ function look(s) {
   let last = memory.get(id);
   last || memory.set(id, (last = new Float64Array(W * H).fill(-1e9)));
   const hot = new Uint8Array(W * H),
-    t = Date.now() / 1000;
+    t = GT;
   for (let j = 0; j < H; j++)
     for (let i = 0; i < W; i++) if (inDanger(s, b.x0 + i * CELL, b.y0 + j * CELL)) ((hot[j * W + i] = 1), (last[j * W + i] = t));
   const cell = (x, y) => Math.max(0, Math.min(H - 1, Math.round((y - b.y0) / CELL))) * W + Math.max(0, Math.min(W - 1, Math.round((x - b.x0) / CELL)));
@@ -302,7 +341,8 @@ const tapGame = async (s, gx, gy) => {
   await tap(r[0] + (gx * r[2]) / 960, r[1] + (gy * r[3]) / 640);
 };
 const t0 = Date.now();
-const now = () => (Date.now() - t0) / 1000;
+const wallNow = () => (Date.now() - t0) / 1000;
+const now = () => GT;
 const log = [];
 const say = (s, what) => {
   const line = `${now().toFixed(1)}s ${s.scene}/${s.room} [${s.chip}] btn="${s.btn}" at ${s.x},${s.y} :: ${what}`;
@@ -315,15 +355,15 @@ const firstChip = new Map();
 let lastChip = "",
   lastScene = "",
   loopScene = "", // the scene on the robot's previous look
-  lastCaughtAt = 0;
+  lastCaughtAt = -1e9;
 const presses = new Map(),
   done = new Set(),
   directTried = new Set();
 let lastKey = "",
-  lastChange = Date.now(),
+  lastChange = 0,
   wander = 0,
   progress = 0,
-  end = "time",
+  end = "game-time",
   shot = 0,
   shooting = SHOTS,
   jailUp = false,
@@ -337,12 +377,22 @@ let cardSeen = 0;
     try {
       await page.screenshot({ path: join(OUT, "fr", String(shot++).padStart(5, "0") + ".jpg"), type: "jpeg", quality: 60 });
     } catch {}
-    await sleep(110);
+    await wallSleep(110);
   }
 })();
 
+let lastGameAdvance = Date.now(),
+  lastGT = -1;
 while (now() < MAX_S) {
   const s = await st();
+  GT = s.gt;
+  // a real hang: the wall cap, or the game's clock not moving for 60 wall seconds
+  if (GT > lastGT) ((lastGT = GT), (lastGameAdvance = Date.now()));
+  if (wallNow() > WALL_CAP_S || Date.now() - lastGameAdvance > 60000) {
+    end = "hung";
+    say(s, `HUNG: ${wallNow().toFixed(0)} wall s, game clock ${GT.toFixed(1)} s`);
+    break;
+  }
   for (const [k, r] of [
     ["btn", s.btnR && [s.btnR[2], s.btnR[3]]],
     ["pic", s.picR && [s.picR[1]]],
@@ -365,7 +415,7 @@ while (now() < MAX_S) {
   if (s.by && !jailUp) {
     seen.caught.push(`${now().toFixed(1)}s ${s.scene} by ${s.by}`);
     say(s, "CAUGHT by " + s.by);
-    lastCaughtAt = Date.now();
+    lastCaughtAt = GT;
     // The part starts over, so everything in it is to do again.
     for (const k of [...done]) if (k.startsWith(s.scene + "|")) done.delete(k);
   }
@@ -374,7 +424,7 @@ while (now() < MAX_S) {
   // A part that starts over with no LOCKUP card on screen is its own finding.
   if (firstChip.get(s.scene) === undefined && s.chip) firstChip.set(s.scene, s.chip);
   if (s.chip && s.chip !== lastChip) {
-    if (s.chip === firstChip.get(s.scene) && lastScene === s.scene && lastChip && !s.by && Date.now() - lastCaughtAt > 6000)
+    if (s.chip === firstChip.get(s.scene) && lastScene === s.scene && lastChip && !s.by && GT - lastCaughtAt > 6)
       (seen.silent.push(`${now().toFixed(1)}s ${s.scene}: back to "${s.chip}" from "${lastChip}" with no LOCKUP card (last captor: ${s.jailBy || "none"})`), say(s, "STARTED OVER with no card"));
     lastChip = s.chip;
     lastScene = s.scene;
@@ -404,8 +454,8 @@ while (now() < MAX_S) {
   loopScene = s.scene;
   const pk = s.party ? [s.party.scene, s.party.alarm, s.party.song, s.party.done, s.party.close, s.party.bag, !!s.party.card, s.polaroid].join(":") : "";
   const key = [s.scene, s.room, s.chip, s.mops, s.zoomKey, s.pressKey, done.size, seen.caught.length, s.dress ? JSON.stringify(s.dress.outfit) : "", pk].join("|");
-  if (key !== lastKey) ((lastKey = key), (lastChange = Date.now()), progress++);
-  if (Date.now() - lastChange > 75000) {
+  if (key !== lastKey) ((lastKey = key), (lastChange = GT), progress++);
+  if (GT - lastChange > 75) {
     end = "stuck";
     say(s, "STUCK 75s. Spots: " + JSON.stringify(s.placed) + " mini=" + s.mini + " cur=" + s.cur + " ctrl=" + s.ctrl + " zoom=" + s.zoom + " step=" + s.step);
     break;
@@ -676,6 +726,19 @@ while (now() < MAX_S) {
     await sleep(300);
     continue;
   }
+  // Night one's walk home through the hallway (evening.js step backway): the tiny vacuum drives one slanted line, the
+  // same every play, beeping and spinning at each end (night-vacuum.js). Its cone sweeps the back wall, the middle and
+  // the front in turn, so a kid walks when it has just turned at the back end and is driving away toward the front: the
+  // wall is clear for about six seconds, and the walk takes under five. Walking at once (as the robot did before the
+  // vacuum had a beat) is the same retry every time, since the vacuum starts from the same place on each retry.
+  if (s.step === "ev-backway" && s.room === "passage" && s.x > 700 && s.pose === "stand") {
+    const vac = await page.evaluate(() => { const e = window.__ss.op.ch1Evening; return e && e.vacuum && !e.alarm ? { dir: e.vacuum.dir, bump: e.vacuum.bump, u: e.vacuum.u } : null; });
+    if (vac && !(vac.dir < 0 && !vac.bump && vac.u > 0.6)) {
+      say(s, "WAIT for the vacuum to turn at the back and drive away from the wall");
+      await sleep(120);
+      continue;
+    }
+  }
   // Night one's loading bay (src/modules/evening.js): the night robot's look is the same every play (down 2 s, at the
   // back wall 4 s, R64), which a kid learns by watching. Seen, he rolls up at once where he is (ROLL · ball) and holds
   // still. To cross the robot's column he waits on its far side, at the front, until it has just turned to the back
@@ -756,7 +819,7 @@ while (now() < MAX_S) {
     continue;
   }
   // Hidden (or rolled up) with a cone on screen: stay put, the way a kid holds still while someone is looking.
-  if ((s.pose === "hidden" || s.pose === "under" || s.pose === "ball") && (s.cones.length || (s.party && s.party.alarm)) && Date.now() - (hidAt || (hidAt = Date.now())) < 20000) {
+  if ((s.pose === "hidden" || s.pose === "under" || s.pose === "ball") && (s.cones.length || (s.party && s.party.alarm)) && GT - (hidAt || (hidAt = GT)) < 20) {
     await sleep(250);
     continue;
   }
@@ -855,8 +918,8 @@ while (now() < MAX_S) {
       continue;
     }
     if (step.wait) {
-      waitSince = waitSince || Date.now();
-      if (Date.now() - waitSince > 12000) {
+      waitSince = waitSince || GT || 1e-3;
+      if (GT - waitSince > 12) {
         waitSince = 0;
         done.add(pk);
         say(s, `GAVE UP on ${p.verb} · ${p.cap} for now (no safe way found)`);
@@ -883,11 +946,11 @@ while (now() < MAX_S) {
     await sleep(step.last ? 350 : 220);
     continue;
   }
-  if (s.placed.length && Date.now() - lastChange > 20000) {
+  if (s.placed.length && GT - lastChange > 20) {
     for (const k of [...done]) if (k.startsWith(s.scene + "|")) done.delete(k);
     directTried.clear();
     say(s, "RETRY everything in this scene");
-    lastChange = Date.now() - 1000;
+    lastChange = GT - 1;
     await sleep(300);
     continue;
   }
@@ -911,12 +974,12 @@ const found = {
   "ring-on-squatch": [...seen.selfRing],
   "start-over-without-card": seen.silent,
   "script-error": errors.slice(0, 10),
-  "not-finished": end === "tally" ? [] : [`stopped (${end}) in ${fin.scene}/${fin.room}: ${fin.chip}`],
+  "not-finished": end === "tally" ? [] : [`stopped (${end === "game-time" ? "too slow in game time" : end}) in ${fin.scene}/${fin.room}: ${fin.chip}`],
 };
-const out = { end, seconds: Math.round(now()), final: { scene: fin.scene, room: fin.room, chip: fin.chip }, caught: seen.caught, scenes: seen.scenes, found, shots: shot };
+const out = { end, seconds: Math.round(now()), wallSeconds: Math.round(wallNow()), final: { scene: fin.scene, room: fin.room, chip: fin.chip }, caught: seen.caught, scenes: seen.scenes, found, shots: shot };
 writeFileSync(join(OUT, "kid-play.json"), JSON.stringify(out, null, 1));
 writeFileSync(join(OUT, "kid-play-log.txt"), log.join("\n"));
-console.log(`Played ${out.seconds}s, ended: ${end}, caught ${seen.caught.length} times, last scene ${fin.scene} (${fin.chip})`);
+console.log(`Played ${out.seconds}s game time (${out.wallSeconds}s wall), ended: ${end}, caught ${seen.caught.length} times, last scene ${fin.scene} (${fin.chip})`);
 for (const [name, list] of Object.entries(found)) {
   if (!list.length) {
     g.check(`kid play: no ${name}`, true);
