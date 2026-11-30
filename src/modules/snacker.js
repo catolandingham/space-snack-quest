@@ -1,8 +1,9 @@
 /**
  * Card night at the snack bar (the midnight snacker, fix 50, plus Brian 2026-11-29, round 2). On the night walk
  * through the main hall (evening step backhall), three players are at the hall's own snack counter: Lou (the round
- * orange janitor, alien-workers.js) stands at the front, still eating; Bob (the tall thin blue janitor) sits on the
- * lower stool, in a seated pose built from his own parts; and the party security guard (party-art.js drawPerson,
+ * orange janitor, alien-workers.js) stands at the front, still eating; Bob (the tall thin blue janitor) sits behind
+ * the bar (on the counter's back/right side, 846, 418), in a seated pose built from his own parts, facing Lou and the
+ * guard across it; and the party security guard (party-art.js drawPerson,
  * LOOKS.guard, flashlight in his hand: the one who talks with Mops after the party, party-after-alarm.js) sits
  * tucked against the counter's front corner (800, 618), facing the cards, so his cone never
  * catches Squatch at the hide spot (EV_BAR.hidden 893, 470), including Squatch's outline (Brian t228u). A fan of community
@@ -69,18 +70,18 @@ const CLOCK = CARD_CLOCK;
 
 /**
  * Where the three stand or sit, the community cards on the counter top, and each face-down hand. `guard` sits
- * tucked against the counter's front corner (800, 618), facing the cards, clear of the aisle hide (893, 470). `stool` is the seat of the
- * lower stool (room-model.js stool-low back).
+ * tucked against the counter's front corner (800, 618), facing the cards, clear of the aisle hide (893, 470). `behind`
+ * is Bob's seat on the bartender side of the counter (846, 418), facing Lou and the guard across it, clear of the hide.
  */
 export const CARD_NIGHT = Object.freeze({
   step: SNACKER.step,
   guard: Object.freeze({ x: 800, y: 618 }),
-  stool: Object.freeze({ x: 786, y: 438 }),
+  behind: Object.freeze({ x: 846, y: 418 }),
   stand: Object.freeze({ x: SNACKER.x, y: SNACKER.y }),
   cards: Object.freeze({ x: 834, y: 452 }),
   hands: Object.freeze({
     lou: Object.freeze({ x: 824, y: 528 }),
-    bob: Object.freeze({ x: 818, y: 444 }),
+    bob: Object.freeze({ x: 838, y: 432 }),
     guard: Object.freeze({ x: 820, y: 536 }),
   }),
   hide: Object.freeze({ x: 893, y: 470 }),
@@ -116,19 +117,22 @@ export const CARD_PLAYERS = Object.freeze([
     a1: SNACKER.a1,
     eye: EYE_ABOVE_FEET,
   }),
-  // Bob sits on the lower stool, still aimed at the cards on the counter; a downward-left sweep into the room
+  // Bob sits behind the bar, still aimed at the cards; a downward-left sweep into the room
   Object.freeze({
     id: "snacker-bob",
     who: "bob",
     kind: "worker",
-    role: "stool",
-    x: CARD_NIGHT.stool.x,
-    y: CARD_NIGHT.stool.y,
+    role: "behind",
+    x: CARD_NIGHT.behind.x,
+    y: CARD_NIGHT.behind.y,
     sit: true,
-    still: 1.20, // at his hole cards and the near edge of the board; the hide spot stays outside this wedge
-    a0: 1.40,
-    a1: 2.70,
+    still: 2.01, // at the cards, biased a little left so Squatch's outline at the hide stays outside the whole look
+    a0: 2.19, // the warning turns further left, toward the mid walk
+    a1: 2.91, // down-left across the mid door-to-door walk; the hide and the home door stay outside
     eye: alienWorkerEyeAbove("bob", HALL_ADULT, true),
+    // a short wedge to the cards: from this seat the usual 210-length cone would overshoot the board
+    // and cover the door-to-door line during the guaranteed gap
+    coneLen: 120,
   }),
   // the party guard: sits tucked against the counter's front corner, facing the cards; flashlight in hand
   Object.freeze({
@@ -310,7 +314,7 @@ export function drawSnacker(ctx, at, h, p, f) {
 
 /**
  * Draws one card player. `at` is his feet (or, for Bob, the seat). `f` if given is a forced facing (he is the alarm's
- * witness and running). Bob sits and tips toward the cards; the guard sits tucked at the front corner, flashlight in hand. Lou is drawSnacker.
+ * witness and running). Bob sits behind the bar and tips toward the cards; the guard sits tucked at the front corner, flashlight in hand. Lou is drawSnacker.
  */
 export function drawCardPlayer(ctx, q, at, h, p, f, t = 0) {
   const face = f || snackerFacing(p, q.id),
