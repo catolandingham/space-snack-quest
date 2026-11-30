@@ -4,18 +4,18 @@
 | Lines | Heading |
 | --- | --- |
 | 22–28 | # Master backlog |
-| 29–301 | ## Where main is (Chapter 1 redesign) |
-| 302–316 | ## Register |
-| 317–338 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 339–359 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 360–372 | ## Phase 2 (plan section 4, T13 to T18) |
-| 373–395 | ## Phase 1 (plan section 3, T5 to T12) |
-| 396–409 | ## SS40–SS44 |
-| 410–427 | ## Story rows |
-| 428–446 | ## Reset section |
-| 447–457 | ## Still open |
-| 458–461 | ## Chapter 1 replot, recorded and not built |
-| 462–661 | ## Changelog |
+| 29–302 | ## Where main is (Chapter 1 redesign) |
+| 303–317 | ## Register |
+| 318–339 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 340–360 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 361–373 | ## Phase 2 (plan section 4, T13 to T18) |
+| 374–396 | ## Phase 1 (plan section 3, T5 to T12) |
+| 397–410 | ## SS40–SS44 |
+| 411–428 | ## Story rows |
+| 429–447 | ## Reset section |
+| 448–458 | ## Still open |
+| 459–462 | ## Chapter 1 replot, recorded and not built |
+| 463–662 | ## Changelog |
 <!-- /section-index -->
 2026-11-30 (kid-play counts game time, branch `fix/kidplay-game-time`): the robot (`tests/ch1-kid-play.mjs`) kept its limits in wall seconds, so on a busy machine the game stepped less per second and the robot ran out of time at random spots ("stopped (time)"). Every limit now counts game seconds (the game's frame clock, read from the page; waits too), with the same numbers as before (780/600 s per part, 75 s stuck, 20 s hide, 12 s wait, 20 s retry, 6 s catch, 8 s cone memory). A separate wall cap (`KID_WALL_CAP_S`, default 4x the part's limit, or the game clock still for 60 s) ends a real hang as "hung"; running out of game time reads "too slow in game time". `KID_CPU_THROTTLE=N` runs the page N times slower to test. Docs match main: yes. Not yet played by a person.
 
@@ -37,6 +37,7 @@
 2026-11-29 (Chapter 1 scoreboard, secrets and the Continue screen, branch `art/egg-tally`, draft PR #118 into main, not merged): the end of Chapter 1 is a scoreboard in page text (`src/modules/scoreboard.js`): four rows (Party, Sneaking, Mop-Off, Secrets n / 7), each earned / possible, that open in place when tapped to their parts and how-tos (Secrets opens one riddle), and "Chapter score ★ n of 970". No joystick or big button on menu and result screens (`menu-screen.js`); the dance pays at most 250; the running ★ shows all through Chapter 1; the Continue screen is page text with named tiles (stills from `tools/continue-tiles.mjs`). The beard squeeze is dropped (Brian, 2026-11-29). New words are needs-yes in `docs/CH1-LINES-FOR-BRIAN.md`.
 
 2026-11-29 (`art/mopoff-v2`, draft PR #125 into main, not merged, waiting for Brian's yes): the Mop-Off rebuilt as a big swipe-to-clean game, behind `?mopoff=2` on localhost only (the old Mop-Off in `mopoff-game.js` stays the default). Brian after playing it: "I really hate the mop off. It's super odd to me. It reads like carpet"; he picked simple and big, swipe with the finger, and 30 seconds. One full-screen shiny grey-blue tiled floor with a painted white and blue star split by a painted line (ROBOTS left, MOPS right), under mud, purple grape soda puddles, pink bubble gum blobs (three swipes each, thinner each swipe) and corner dust. The brush is Mops's own beard under the finger; the clean path appears at once with a hard edge. A clean tile flashes and dings, a gone sticky spot pops +2. The robots (three grey mop heads) clean their half in about 6 seconds and leave streaks, messes and two dusty corners (blinking red twice); Mops and the robots stand below the board with a gap, nothing joins them to it. Before the clock a rules overview (SWIPE TO CLEAN, DIRT: 1 SWIPE, GRAPE SODA, GUM: 3 SWIPES, BONUS, FINISH EARLY: BONUS, START; all approved), no hand hint. The end board shows the robots' time, SCORE, BEST, PLAY AGAIN · Mop-Off and GO ON; the best is kept on the device and Continue's Start over forgets it. One finger at a time in every full-screen view (`fullscreen.js` follows the first pointer). New code: `src/modules/mopoff2-rules.js`, `mopoff2-art.js`, `mopoff2.js`; `escape.js` has only the smallest hook. Test: `tests/mopoff-v2.mjs` (with real-pace times to 100%). Clip tool: `tools/mopoff-video.mjs`. For the other branches after PR #118: `mopOffBestPercent()` (the scoreboard's Mop-Off row) and `startMopOffReplay({ onExit })` (the Continue tile), both in `mopoff2.js`. Every number and drawing is a placeholder; the end-board lines (`robot-time-w`, `mops-time`, `wash-score`, `wash-best`, `wash-new-best`, `wash-again`, `wash-go-on`) are pending Brian's yes. Not yet played by a person.
+2026-11-30 (lockup jingle, branch `fix/lockup-jingle`, draft, not merged): the last of Brian's four music fixes of 2026-11-29. The lockup jingle plays at 0.46 (was 0.15), level with the catch sting; it moved from the older program's `ji` into `party-board-sounds.js` BOARD.caught, same notes and timing. Tests: `tests/lockup-jingle.mjs`, and `tests/capture-rule.mjs` checks every LOCKUP asks for it once. Docs match main: yes. Not yet played by a person.
 2026-11-30 (music pass, branch `fix/music-pass`, draft, not merged): opening cards keep Joe's theme; the home rotation is Carefree then Rainbows; Morning is the Day 2 speaker only; Sneaky Snitch fades through the lunch hand-over instead of cutting off; bedtime snore 0.8; baby babble 2.2 (true peak -4.48 dBTP). The lockup jingle was not changed. Test: `tests/music-pass.mjs`. Docs match main: yes. Not yet played by a person.
 
 2026-11-29 (`fix/night-obstacles`, draft PR into main, not merged): the Day 2 late-night obstacles follow Brian's rule (one shared cone, a steady beat, always a way through, drawn cone equals catch). The night jogger circles the hallway in one steady oval on the walk out (follow him through; 90% of the walk pace); the tiny vacuum patrols one slanted line on the walk back with a beep and spin at each end; the couple, jogger and vacuum use the shared cone numbers and the shared 0.8 s catch time and draw whole whenever on screen. `tests/night-obstacles.mjs` extended (rhythm, way through, drawn equals catch, shared numbers). Open for Brian: the hallway robot catches at 0.5 s; the party guard keeps his flashlight beam. Docs match main: yes. Not yet played by a person.

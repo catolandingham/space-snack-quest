@@ -42,6 +42,8 @@ function env(g, t, a, d, v, hold) {
 }
 /** How long each alarm whoop holds its level (seconds): its length less the attack and the last 0.04 s. */
 export const ALARM_HOLD = 0.5;
+/** The lockup jingle's level (BOARD.caught; was 0.15 in the older program's ji). */
+export const CAUGHT_GAIN = 0.46;
 export function tone(A, o) {
   const c = A.c,
     t = o.t,
@@ -268,6 +270,13 @@ export const BOARD = Object.freeze({
     g.connect(A.o);
     l.start(t);
     l.stop(t + d + 0.05);
+  },
+  // The lockup jingle (the one capture rule's catch, src/game/25-capture.js): four falling square notes, G, E flat, C,
+  // low G, 0.2 s each, a new one every 0.14 s, as the older program played them. Brian approved it louder 2026-11-29
+  // (the music fixes from Dos's review, item 4: "the lockup jingle up from 0.15 to sit level with the other stings"):
+  // at 0.15 its output peak was about 0.075; the catch sting (Der Kleber) peaks about 0.23, so CAUGHT_GAIN 0.46.
+  caught(A, t) {
+    [67, 63, 60, 55].forEach((n, i) => tone(A, { t: t + i * 0.14, f: 440 * Math.pow(2, (n - 69) / 12), d: 0.2, type: "square", v: CAUGHT_GAIN, a: 0.01 }));
   },
   lost(A, t) {
     tone(A, { t, f: 1300, f1: 600, d: 0.45, v: 0.06, a: 0.03 });
