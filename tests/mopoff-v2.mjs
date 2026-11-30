@@ -58,6 +58,20 @@ R.washStore({ read: () => mem, write: (v) => (mem = v || null) });
   g.check("a swipe that crosses the painted line cleans only his side of it", R.washDirtAt(T, 190, 400) > 0 && R.washDirtAt(T, 200, 400) === 0 && R.washDirtAt(T, 240, 400) === 0, [R.washDirtAt(T, 190, 400), R.washDirtAt(T, 200, 400)]);
 }
 {
+  // the messes: grape soda puddles and bubble gum blobs, the same places on both sides, none of it green or yellow
+  const S = R.newWash(30),
+    B = R.washBuf(S),
+    kinds = (h) => R.washSplats().filter((x) => x.half === h).map((x) => (x.gum ? "gum" : "soda")).join();
+  let soda = 0,
+    gum = 0;
+  for (let u = 0; u < B.kind.length; u++) (B.kind[u] === 2 && soda++, B.kind[u] === 3 && gum++);
+  g.check("the stubborn messes are 4 grape soda puddles and 2 bubble gum blobs on each side, in the same places", kinds(0) === kinds(1) && kinds(0).split(",").filter((k) => k === "gum").length === 2 && soda > 0 && gum > 0 && R.washSplats().every((x, i, a) => i < 6 || (x.y === a[i - 6].y && x.x - R.WASH.line === a[i - 6].x)), kinds(0));
+  const GU = R.washSplats().find((x) => x.half === 1 && x.gum),
+    gl = [];
+  for (let n = 0; n < 3; n++) (R.washSwipe(S, GU.x - 40, GU.y, GU.x - 40, GU.y, true), R.washSwipe(S, GU.x - 40, GU.y, GU.x + 40, GU.y, false), R.washLift(S), gl.push(R.washDirtAt(S, GU.x, GU.y)));
+  g.check("bubble gum is stubborn too: three swipes", gl.join() === "2,1,0", gl);
+}
+{
   // slime: three passes, thinning each time
   const S = R.newWash(3),
     sp = R.washSplats().find((s) => s.half === 1),

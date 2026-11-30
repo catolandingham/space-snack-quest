@@ -37,13 +37,13 @@ export const WASH = Object.freeze({
   chantAt: 0.9, // the robots' "DONE." comes this long after they finish
   blinkAt: Object.freeze([0.3, 1.1]), // the leftovers on the robots' side blink red twice (each for 0.5 s)
   over: Object.freeze({ board: 1.6 }), // the end board comes up this long after the buzzer: a moment to see both halves first
-  // slime splats in one half, from its own left edge (the other half has the same, shifted): each a few circles [dx, dy, r]
+  // snack messes in one half (grape soda puddles, and the ones marked `gum`: bubble gum blobs), from its own left edge (the other half has the same, shifted): each a few circles [dx, dy, r]
   splats: Object.freeze([
     Object.freeze({ x: 52, y: 92, c: Object.freeze([[0, 0, 17], [14, 7, 13], [-9, 10, 11]]) }),
-    Object.freeze({ x: 138, y: 170, c: Object.freeze([[0, 0, 18], [-12, -8, 12], [10, 12, 12]]) }),
+    Object.freeze({ gum: true, x: 138, y: 170, c: Object.freeze([[0, 0, 18], [-12, -8, 12], [10, 12, 12]]) }),
     Object.freeze({ x: 62, y: 286, c: Object.freeze([[0, 0, 16], [13, -6, 12], [-4, 14, 11]]) }),
     Object.freeze({ x: 148, y: 398, c: Object.freeze([[0, 0, 17], [-13, 4, 13], [8, -12, 10]]) }),
-    Object.freeze({ x: 58, y: 506, c: Object.freeze([[0, 0, 18], [12, 9, 12], [-10, -9, 11]]) }),
+    Object.freeze({ gum: true, x: 58, y: 506, c: Object.freeze([[0, 0, 18], [12, 9, 12], [-10, -9, 11]]) }),
     Object.freeze({ x: 136, y: 622, c: Object.freeze([[0, 0, 17], [-11, -7, 12], [9, 11, 12]]) }),
   ]),
 });
@@ -52,7 +52,8 @@ const WGR = WASH,
   HALF = WGR.W - WGR.line;
 const KIND_MUD = 0,
   KIND_DUST = 1,
-  KIND_SLIME = 2;
+  KIND_SLIME = 2, // grape soda
+  KIND_GUM = 3; // bubble gum
 const BUF = new WeakMap();
 let nextId = 1;
 
@@ -162,15 +163,13 @@ function fill(S) {
             ey = py - (S0.y + dy);
           if (ex * ex + ey * ey <= r * r) {
             sp = s;
-            // a shiny highlight up and left of the splat's middle
-            const hx = px - (S0.x - 5),
-              hy = py - (S0.y - 6);
-            hl = hx * hx + hy * hy <= 16 ? 1 : 0;
+            // light spots: fizz bubbles on the soda, one shine on the gum
+            for (const [bx, by, br] of S0.gum ? [[-5, -6, 4]] : [[-6, -6, 3.4], [7, 3, 3], [-2, 8, 2.4]]) hl = hl || (px - (S0.x + bx)) ** 2 + (py - (S0.y + by)) ** 2 <= br * br ? 1 : 0;
             break;
           }
         }
       }
-      if (sp >= 0) ((k = KIND_SLIME), (d = WGR.slimePasses), (spotOf[u] = sp));
+      if (sp >= 0) ((k = splats[sp].gum ? KIND_GUM : KIND_SLIME), (d = WGR.slimePasses), (spotOf[u] = sp));
       else {
         for (const [cx, cy] of corners(h))
           if ((px - cx) * (px - cx) + (py - cy) * (py - cy) <= WGR.dustR * WGR.dustR) {

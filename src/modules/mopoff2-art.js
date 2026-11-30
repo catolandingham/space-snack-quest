@@ -2,8 +2,8 @@
  * Drawing for the swipe-to-clean Mop-Off (mopoff2-rules.js has the rules). One big clean floor of shiny tiles in the bay
  * floor's cool grey-blue, a painted white and blue Stormtop star split by a painted line (ROBOTS left, MOPS right), and over all
  * of it the grime, drawn pixel by pixel from the rules' buffers, so the clean path has a hard edge exactly under the
- * finger. Mops and the robots are the game's own drawings (art.mops, art.robot), moved and turned, never redrawn; the
- * brush is Mops's own beard, the same shape his drawing uses (src/game/60-frame-draw.js, the beard path), enlarged.
+ * finger. The robots are three mop heads (a placeholder drawing, no robot bodies); Mops is only his beard under the finger,
+ * the same shape his drawing uses (src/game/60-frame-draw.js, the beard path), enlarged.
  * Nothing here is yellow. Every number is a PLACEHOLDER for Brian.
  */
 import { WASH, washBuf, washTakeBox, washTileBox } from "./mopoff2-rules.js";
@@ -18,8 +18,6 @@ const WASH_TAU = Math.PI * 2;
 export const WASH_ART = Object.freeze({
   top: 124, // the page's HUD (the clock and the two scores) over this much of a tall screen
   star: Object.freeze({ x: 196, y: 372, R: 168, r: 70 }),
-  mops: Object.freeze({ x: 340, y: 520, k: 1.25 }), // Mops at the right edge of his half: where he stands, his scale
-  robotK: 1.1,
   brush: Object.freeze({ s: 5.4 }), // the beard's drawing units to field units
   tile: 49,
 });
@@ -189,18 +187,19 @@ function paintGrime(S, g, x0, y0, x1, y1) {
         b = 138 + sh * 0.1;
         a = n > 1 ? 238 : 135;
       } else if (sh === 255) {
-        // slime's shiny spot
-        r = 226;
-        gg = 255;
-        b = 214;
+        // a fizz bubble on the soda, a shine on the gum
+        [r, gg, b] = kd === 3 ? [255, 226, 240] : [232, 214, 252];
         a = n > 2 ? 255 : n > 1 ? 205 : 130;
       } else {
-        // slime: bright green, thinner (lighter) with each pass
+        // grape soda (purple) or bubble gum (pink), thinner (lighter) with each pass
         const f = 0.8 + (sh / 250) * 0.3;
-        [r, gg, b, a] = n > 2 ? [58 * f, 196 * f, 52 * f, 255] : n > 1 ? [92 * f, 214 * f, 84 * f, 196] : [150 * f, 232 * f, 140 * f, 112];
+        [r, gg, b, a] =
+          kd === 3
+            ? n > 2 ? [232 * f, 84 * f, 156 * f, 255] : n > 1 ? [242 * f, 134 * f, 186 * f, 196] : [248 * f, 186 * f, 214 * f, 112]
+            : n > 2 ? [112 * f, 50 * f, 168 * f, 255] : n > 1 ? [146 * f, 88 * f, 198 * f, 196] : [190 * f, 150 * f, 226 * f, 112];
       }
       // a darker lip where the grime meets clean floor: a thick layer with a hard edge
-      if (kd !== 2 || n > 1) {
+      if (kd < 2 || n > 1) {
         const ed = (i > 0 && !B.dirt[u - 1]) || (i < WGA.W - 1 && !B.dirt[u + 1]) || (j > 0 && !B.dirt[u - WGA.W]) || (j < WGA.H - 1 && !B.dirt[u + WGA.W]);
         if (ed) ((r *= 0.74), (gg *= 0.74), (b *= 0.74));
       }
@@ -247,8 +246,7 @@ function drawBeardBrush(ctx, x, y, s, press) {
 
 // ---------- everything, one frame ----------
 /**
- * Draws the whole thing but the page's HUD. `art`: { mops(ctx, x, y, k, opts), robot(ctx, x, y, k) } (the game's own
- * drawings). `t` is the view's clock. Returns what it drew, for the tests.
+ * Draws the whole thing but the page's HUD. `t` is the view's clock. Returns what it drew, for the tests.
  */
 export function drawWash(ctx, S, w, h, t, art) {
   const L = washLayout(w, h),
@@ -294,10 +292,9 @@ export function drawWash(ctx, S, w, h, t, art) {
   }
   // sparkles along the clean edge
   for (const p of S.sparks) washTwinkle(ctx, p.x + Math.cos(p.t * 9) * 6, p.y - p.t * 22, 8 * (1 - p.t / 0.6) + 3, 1 - p.t / 0.6);
-  // Mops, and the robots, back to front
+  // the robots' three mop heads (no robot bodies; Mops is only the beard under the finger)
   const list = [];
-  S.robots.forEach((r, i) => list.push({ y: S.robotsDoneAt != null ? WGA.robotEnd : r.y, f: () => washDrawRobot(ctx, S, r, i, art) }));
-  list.push({ y: A.mops.y, f: () => art.mops && art.mops(ctx, A.mops.x, A.mops.y, A.mops.k, { f: S.mops.f, walk: 0, headDown: false, sweep: S.brush ? Math.sin(t * 14) * 3 : 0, noBeard: false }) });
+  S.robots.forEach((r, i) => list.push({ y: S.robotsDoneAt != null ? WGA.robotEnd : r.y, f: () => washDrawRobot(ctx, S, r, i) }));
   list.sort((a, b) => a.y - b.y).forEach((o) => o.f());
   // the chant, over the first robot
   out.chant = "";
@@ -305,7 +302,7 @@ export function drawWash(ctx, S, w, h, t, art) {
     const u = S.t - S.robotsDoneAt;
     if (u >= WGA.chantAt && u < WGA.chantAt + 1.7) {
       out.chant = escapeWords("robot-done");
-      washBubble(ctx, out.chant, S.robots[1].x, WGA.robotEnd - 118);
+      washBubble(ctx, out.chant, S.robots[1].x, WGA.robotEnd - 84);
     }
   }
   // the beard under the finger
@@ -344,9 +341,8 @@ function redLeftovers(ctx, S, k) {
   }
   ctx.restore();
 }
-function washDrawRobot(ctx, S, r, i, art) {
+function washDrawRobot(ctx, S, r, i) {
   const done = S.robotsDoneAt != null,
-    k = A.robotK,
     y = done ? WGA.robotEnd : r.y;
   ctx.save();
   // done: a high five's bounce
@@ -358,7 +354,35 @@ function washDrawRobot(ctx, S, r, i, art) {
     by = -Math.abs(Math.sin(S.clock * 5 + i)) * 7;
   }
   ctx.translate(x, y + by);
-  art.robot && art.robot(ctx, 0, 0, k);
+  // a mop head on a short handle (placeholder drawing): the handle leans up and back, a grey head with a fringe of strands
+  const w = WGA.robotR * 1.9,
+    sway = done ? Math.sin(S.clock * 6 + i) * 4 : 0;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  for (const [lw, c] of [[8, WASH_INK_A], [4.5, "#9aa2b4"]]) {
+    ctx.beginPath();
+    ctx.moveTo(0, -8);
+    ctx.lineTo(sway + 6, -50);
+    ctx.lineWidth = lw;
+    ctx.strokeStyle = c;
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.roundRect(-w / 2, -16, w, 16, 7);
+  ctx.fillStyle = "#b7bece";
+  ctx.fill();
+  ctx.lineWidth = 2.4;
+  ctx.strokeStyle = WASH_INK_A;
+  ctx.stroke();
+  for (let q = 0; q < 8; q++) {
+    const sx = -w / 2 + 4 + (q * (w - 8)) / 7;
+    ctx.beginPath();
+    ctx.moveTo(sx, -2);
+    ctx.lineTo(sx + (q % 2 ? 2 : -2), 9);
+    ctx.lineWidth = 3.6;
+    ctx.strokeStyle = "#c9cfdc";
+    ctx.stroke();
+  }
   ctx.restore();
 }
 function washTwinkle(ctx, x, y, s, a) {
