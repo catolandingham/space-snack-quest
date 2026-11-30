@@ -1,9 +1,10 @@
 /**
  * Easter egg 2, the potato the bartender brings out (Brian approved the idea and the lines, 2026-11-28).
  *
- *   - Before the snack bar's food is all gone (every snack taken, or the pyramid knocked down: party-snacks.js
- *     snackRecord) there is no potato, and a tap on the bar is an ordinary tap (t188u, t200u).
- *   - Once it is gone, a tap on the bar (the counter, party-hall.js HALL_COUNTER) walks Squatch to the bar's standing
+ *   - Unless he stole every snack (party-snacks.js snackRecord `all`; a toppled pile does not count; Brian 2026-11-29: "You
+ *     only get to potato if you stole all the food during the party, that's what makes it a secret") there is no potato,
+ *     and a tap on the bar is an ordinary tap (t188u, t200u).
+ *   - Once every snack is gone, a tap on the bar (the counter, party-hall.js HALL_COUNTER) walks Squatch to the bar's standing
  *     spot (SNACK_SPOT, the engine's walk) and plays the exchange in the guests' and the bartender's own bubbles:
  *     the octopus guest "Got any snacks?", the bartender "Somehow it's all gone. This is all we've got left." (each waits
  *     for NEXT, t200u). Then the bartender brings the potato out (t201u: "Bartender brings out potato, it doesn't just
@@ -13,9 +14,9 @@
  *     STUB: the hall bartender has no arm pose that reaches down to set a thing on the counter (drawPerson's `reach` is
  *     the guard's catch arm, never hers; `armUp` raises an arm), so on reaching the counter the potato goes from her
  *     hand to the counter top in one cut. Asked of Brian: a set-down (reach) pose for her.
- *   - Then a tap on the potato walks Squatch beside it and zooms in on the potato (egg-potato-art.js) so it reads as
- *     a potato. In that picture he thinks "Hello, me?" in the game's thought cloud over him (thought-bubble.js),
- *     and the picture waits for NEXT.
+ *   - As soon as she has put it on the bar, the close-up of the potato plays on its own (Brian 2026-11-29; egg-potato-art.js,
+ *     his flattened picture). In that picture Squatch thinks "Hello, me?" in the game's thought cloud over him
+ *     (thought-bubble.js), and the picture waits for NEXT; then she walks home and play goes on. Nothing is tapped.
  * Optional taps for curious players: no yellow outline, no glow, no chip; the goal's own yellow thing comes first
  * (egg-run.js eggYields). Party free play (P6) only, when nothing is up, nobody is chasing him and the close-up is shut.
  * That the potato is out is kept here, against this party's own state object (a WeakSet), so a restart or the chapter
@@ -104,11 +105,11 @@ export function createEggPotato(bridge) {
     } else if (isOut(e)) out.push({ y: POTATO.y - 12, d: () => (drawn++, drawPotato(ctx, POTATO.x, POTATO.y)) });
     return out;
   });
-  /** True once the snack bar has no food left: every snack taken, or the pyramid knocked down. */
+  /** True only when he stole every snack (Brian 2026-11-29: "You only get to potato if you stole all the food"; a toppled pile does not count). */
   const foodGone = (e) => {
     const p = partyState(e),
       r = p && p.snacks ? snackRecord(p.snacks) : null;
-    return !!r && (r.left === 0 || r.toppled);
+    return !!r && r.all && r.left === 0;
   };
   const free = (e) => {
     const now = sceneNow();
@@ -180,19 +181,11 @@ export function createEggPotato(bridge) {
       // the stub: from her hand to the counter top in one cut (she has no set-down pose)
       e.run(() => ((r.carry = false), outFor.add(p))),
       eggPause(e, FETCH.set),
-      walkBartender(e, home, false),
-      e.run(() => r.end(true)),
-    ]);
-  }
-  function playThought(e) {
-    run = startEgg(e, {}, () => ((run.thinking = false), clearPotatoZoom()));
-    e.set("ctrl", false);
-    const r = run;
-    // he walks beside the potato, then the zoom (his thought over him, waiting for NEXT), then the room is back
-    r.play([
-      eggWalk(e, "sq", POTATO_STAND.x, POTATO_STAND.y, 230),
-      e.run(() => (e.still("sq"), e.face("sq", POTATO.x >= e.pos("sq").x ? 1 : -1), (r.thinking = true))),
+      // Brian 2026-11-29: the potato's close-up plays on its own when she has put it on the bar (his flattened picture,
+      // his thought "Hello, me?" over Squatch); NEXT ends it, then play goes on as before. This is the potato secret:
+      // art/egg-tally's markEggFound("potato") is to be called here, whichever branch merges second wires it.
       ...cutawaySteps(EGG_POTATO_ID),
+      walkBartender(e, home, false),
       e.run(() => r.end(true)),
     ]);
   }
@@ -200,11 +193,8 @@ export function createEggPotato(bridge) {
     id: "potato",
     tapAt(e, x, y) {
       if ((run && !run.ended) || !free(e) || eggYields(e, x, y)) return false;
-      if (isOut(e)) {
-        if (!eggOn(POTATO.box, x, y, 10)) return false;
-        playThought(e);
-        return true;
-      }
+      // once the potato is out there is nothing to tap: its close-up played by itself
+      if (isOut(e)) return false;
       if (!BAR_TAP.some((b) => eggOn(b, x, y, 0))) return false;
       playBar(e);
       return true;

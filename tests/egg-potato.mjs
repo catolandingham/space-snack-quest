@@ -7,9 +7,9 @@
  *      snacks?", the bartender "Somehow it's all gone. This is all we've got left." (each waits for NEXT); then the
  *      bartender walks off up her aisle and comes back carrying the potato (t201u: it does not just appear), and it is on
  *      the counter top. A second tap on the bar plays nothing.
- *   2. A tap on the potato then: he walks beside it, then a zoom on the potato. In it he thinks "Hello, me?" exactly,
- *      in the game's thought cloud over him (thought-bubble.js), never a speech bubble and with no name tag. It waits
- *      for NEXT.
+ *   2. As soon as she has put it on the bar the zoom on the potato plays by itself (Brian 2026-11-29). In it he thinks
+ *      "Hello, me?" exactly, in the game's thought cloud over him (thought-bubble.js), never a speech bubble and with no
+ *      name tag. It waits for NEXT, then she walks home. Only stealing every snack gets you there.
  *   3. Neither changes anything else in the game state (the clock, the log and his walks aside; a control run says what
  *      the game changes by itself): the bartender is back in her place, the talker as it was.
  *   4. No yellow outline, hint glow or chip: no gold near the bar or the potato, nothing offered, no outline code.
@@ -23,10 +23,10 @@ import { startGame, root } from "./game-page.mjs";
 import { snapshot, changed, playOut } from "./data/egg-test.mjs";
 import { EGG_LINES } from "../src/modules/egg-lines.js";
 import { SNACK_COUNT } from "../src/modules/party-snacks-stack.js";
-import { POTATO, POTATO_STAND, FETCH } from "../src/modules/egg-potato.js";
+import { POTATO, FETCH } from "../src/modules/egg-potato.js";
 import { POTATO_SRC, POTATO_SHA256 } from "../src/modules/egg-potato-art.js";
 import { createHash } from "node:crypto";
-import { CAST } from "../src/modules/party-hall.js";
+import { CAST, SNACK_SPOT } from "../src/modules/party-hall.js";
 
 const EGG_LINES_TEXT = EGG_LINES.potato[0].text;
 
@@ -111,6 +111,18 @@ await park(page);
   const d1 = await page.evaluate(() => (window.__ss.drawFrame(), window.SSQ.eggDrawn("potato")));
   g.check("0. no potato is drawn before the food is gone", d1 === d0 && !(await page.evaluate(() => window.SSQ.eggState("potato", "out"))), { d0, d1 });
 }
+// a toppled pile is not stealing every snack: no potato (Brian 2026-11-29)
+await page.evaluate((count) => {
+  const sn = window.__ss.op.ch1PartyNow.snacks;
+  sn.slots = new Array(count).fill(-1);
+  sn.bag = count;
+  sn.toppled = true;
+  sn.all = false;
+}, SNACK_COUNT);
+await page.evaluate((p) => window.__ss.tapAt(p.x, p.y), BAR);
+g.check("0. the snacks gone only because the pile fell: a tap on the bar plays nothing (you must steal every snack)", !(await read(page)).playing);
+await park(page);
+await page.evaluate(() => { window.__ss.op.ch1PartyNow.snacks.toppled = false; });
 await clearBar(page);
 {
   const d0 = await page.evaluate(() => (window.__ss.drawFrame(), window.SSQ.eggDrawn("potato")));
@@ -132,6 +144,27 @@ const control = async (ticks) => {
 // away from his door, as any walk does: party-home-early.js leftDoor)
 const WALK = ["T", "log", "bt", "maxB", "tapT", "sq.x", "sq.y", "sq.f", "sq.walk", "sq.moving", "sq.bob", "sq.step", "ch1PartyNow.leftDoor"];
 // 1. the bar tap: the exchange, then she brings it out
+const sampleZoom = (page) =>
+  page.evaluate(() => {
+    const n = window.__ss.op;
+    window.__ss.drawFrame();
+    const c = n.cur && n.cur.k === "cutaway" ? n.cur : null;
+    const last = window.SSQ.cutaway.last();
+    let dish = null;
+    if (c && c.id === "eggpotato") {
+      const cv = document.querySelector("canvas"),
+        k = cv.width / 960,
+        d = cv.getContext("2d").getImageData(Math.round(530 * k), Math.round(180 * k), Math.round(300 * k), Math.round(250 * k)).data;
+      dish = { dark: 0, gold: 0, line: 0 };
+      for (let i = 0; i < d.length; i += 4) {
+        const r = d[i], g2 = d[i + 1], b = d[i + 2];
+        if (r < 45 && g2 < 50 && b < 60) dish.dark++;
+        else if (r > 220 && g2 > 170 && g2 < 220 && b > 50 && b < 120) dish.gold++;
+        else if (r > 40 && r < 85 && g2 > 20 && g2 < 60 && b < 40) dish.line++;
+      }
+    }
+    return { playing: window.SSQ.eggPlaying(), cut: c ? c.id + ":" + c.panel : "", bub: n.cur && n.cur.k === "bub", thought: window.SSQ.eggThought("potato"), dish, last: last && last.id === "eggpotato" ? { zoom: !!last.zoom, line: last.line, squatch: !!last.squatch, thought: last.thought } : null, sq: [n.sq.x, n.sq.y] };
+  });
 const btBefore = await page.evaluate(() => {
   const p = window.__ss.op.ch1PartyNow;
   return { has: "bartenderAt" in p, at: p.bartenderAt || null, talker: p.talker || null };
@@ -141,8 +174,15 @@ await page.evaluate((p) => window.__ss.tapAt(p.x, p.y), BAR);
 const s1 = await read(page);
 g.check("1. the tap on the bar starts the egg: control off, playing", s1.playing && !s1.ctrl, s1);
 const trip = [];
+const zoom = [];
 const play1 = await playOut(page, {
   onTick: async () => {
+    const z = await sampleZoom(page);
+    if (z.cut) {
+      zoom.length === 0 && process.env.SSQ_SHOTS && (await page.screenshot({ path: join(process.env.SSQ_SHOTS, "potato-auto.png"), type: "png" }));
+      zoom.push(z);
+      await page.evaluate(() => ((window.__ss.op.bt = 1), window.__ss.opTap()));
+    }
     trip.push(
       await page.evaluate(() => {
         const p = window.__ss.op.ch1PartyNow;
@@ -215,46 +255,8 @@ await page.evaluate((p) => window.__ss.tapAt(p.x, p.y), BAR);
   g.check("1. a second tap on the bar plays nothing", !r.playing, r);
 }
 await park(page);
-// 2. the potato tap: the thought
-const before2 = await snapshot(page);
-await page.evaluate((p) => window.__ss.tapAt(p.x, p.y), POTATO);
-const started = await read(page);
-g.check("2. the tap on the potato starts the egg: control off, playing", started.playing && !started.ctrl, started);
-const zoom = [];
-let ticks2 = 0;
-for (; ticks2 < 800; ticks2++) {
-  const s = await page.evaluate(() => {
-    const n = window.__ss.op;
-    window.__ss.drawFrame();
-    const c = n.cur && n.cur.k === "cutaway" ? n.cur : null;
-    const last = window.SSQ.cutaway.last();
-    let dish = null;
-    if (c && c.id === "eggpotato") {
-      const cv = document.querySelector("canvas"),
-        k = cv.width / 960,
-        d = cv.getContext("2d").getImageData(Math.round(530 * k), Math.round(180 * k), Math.round(300 * k), Math.round(250 * k)).data;
-      dish = { dark: 0, gold: 0, line: 0 };
-      for (let i = 0; i < d.length; i += 4) {
-        const r = d[i], g2 = d[i + 1], b = d[i + 2];
-        if (r < 45 && g2 < 50 && b < 60) dish.dark++;
-        else if (r > 220 && g2 > 170 && g2 < 220 && b > 50 && b < 120) dish.gold++;
-        else if (r > 40 && r < 85 && g2 > 20 && g2 < 60 && b < 40) dish.line++;
-      }
-    }
-    return { playing: window.SSQ.eggPlaying(), cut: c ? c.id + ":" + c.panel : "", bub: n.cur && n.cur.k === "bub", thought: window.SSQ.eggThought("potato"), dish, last: last && last.id === "eggpotato" ? { zoom: !!last.zoom, line: last.line, squatch: !!last.squatch, thought: last.thought } : null, sq: [n.sq.x, n.sq.y] };
-  });
-  if (!s.playing) break;
-  if (s.cut) {
-    zoom.push(s);
-    await page.evaluate(() => ((window.__ss.op.bt = 1), window.__ss.opTap()));
-  }
-  await page.evaluate(() => window.__ss.tick(0.05));
-}
-const end = await read(page);
-for (let i = 0; i < 3; i++) await page.evaluate(() => window.__ss.tick(0.05));
-const after = await snapshot(page);
+// 2. the potato's close-up played by itself, as soon as she put it on the bar (Brian 2026-11-29): nothing was tapped
 const shot = zoom[0];
-g.check("2. it ended", ticks2 < 800 && !end.playing, { ticks2, end });
 g.check("2. the zoom is on the potato, and Squatch (the game's drawing) is in it", !!shot && shot.cut === "eggpotato:0" && shot.last && shot.last.zoom && shot.last.squatch && !shot.bub, shot);
 g.check("2. the zoomed potato is golden with a dark brown outline and no black dish", !!shot && shot.dish && shot.dish.dark < 40 && shot.dish.gold > 200 && shot.dish.line > 80, shot && shot.dish);
 g.check("2. Squatch thinks \"Hello, me?\", word for word, and only that", !!shot && shot.last && shot.last.line === "Hello, me?" && shot.thought && shot.thought.text === "Hello, me?", shot && shot.thought);
@@ -263,17 +265,9 @@ g.check("2. Squatch thinks \"Hello, me?\", word for word, and only that", !!shot
   g.check("2. it is the game's thought cloud (smooth oval, three-circle trail), not a speech bubble", !!th && th.kind === "thought-cloud" && !!th.oval && th.trail.length === 3, th);
   g.check("2. the thought has no name tag, and the trail goes to Squatch", !!th && th.tag === false && th.head && Math.hypot(th.head.x - 250, th.head.y - 280) < 220, th && th.head);
 }
-{
-  const at = shot && shot.sq;
-  const d = at ? Math.hypot(at[0] - POTATO.x, at[1] - POTATO.y) : 1e9;
-  g.check(`2. when the zoom shows he stands right beside the potato (within ${NEAR})`, d <= NEAR, { at, d, stand: POTATO_STAND });
-}
-{
-  const drift = await control(ticks2);
-  const diff = changed(before2, after).filter((k) => !WALK.includes(k) && !drift.includes(k));
-  g.check("3. the thought changed nothing else in the game state", diff.length === 0, { diff, drift });
-}
-g.check("2. control is back, nothing up, he stands beside the potato", end.ctrl && !end.cur && end.q === 0 && end.sqPose === "stand" && Math.hypot(end.sq[0] - POTATO.x, end.sq[1] - POTATO.y) <= NEAR, end);
+g.check("2. the close-up came by itself, once, after the exchange and before she walked home, and he stood at the bar", zoom.length >= 1 && new Set(zoom.map((z) => z.cut)).size === 1 && !!shot && Math.hypot(shot.sq[0] - SNACK_SPOT.x, shot.sq[1] - SNACK_SPOT.y) <= NEAR, shot && shot.sq);
+g.check("2. a tap on the potato on the counter does nothing now", await (async () => { await page.evaluate((p) => window.__ss.tapAt(p.x, p.y), POTATO); return !(await read(page)).playing; })());
+g.check("2. control is back, nothing up", end1.ctrl && !end1.cur && end1.q === 0 && end1.sqPose === "stand", end1);
 g.check("no page errors", errors.length === 0, errors.slice(0, 3));
 await page.close();
 // a new party (the chapter's reset, a restart) has no potato
