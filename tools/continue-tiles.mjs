@@ -16,7 +16,7 @@ const g = await startGame({ port: 9871, name: "continue-tiles" });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // Seconds of game time to run after a part starts, so the picture shows the room with the characters in it.
 // A later step inside a part that shows its defining moment (the part's own jump), or "" to stay at its start.
-const MOMENT = { party: ["ch1-party", "P6"], bay: ["ch1-bay", "counter"] };
+const MOMENT = { party: ["ch1-party", "P6"], lunch: ["ch1-lunch", "give"], bay: ["ch1-bay", "robots"] };
 const SETTLE = { morning: 0.5, party: 2.5, home: 1.5, lunch: 1.5, bay: 1.5, evening: 1.5, escape: 1.5, pickup: 1.5 };
 
 for (const part of CONTINUE_PARTS) {
@@ -52,7 +52,10 @@ for (const part of CONTINUE_PARTS) {
         c = document.createElement("canvas");
       c.width = 480;
       c.height = 320;
-      c.getContext("2d").drawImage(src, 0, 0, 480, 320);
+      const cx = c.getContext("2d");
+      // The night at home is brightened for the still only, so a kid can see Squatch in bed (the game itself is unchanged).
+      if (id === "home") cx.filter = "brightness(3.4) contrast(0.9)";
+      cx.drawImage(src, 0, 0, 480, 320);
       return c.toDataURL("image/png");
     },
     [part.id, SETTLE[part.id] || 1.5, MOMENT[part.id] || null],
