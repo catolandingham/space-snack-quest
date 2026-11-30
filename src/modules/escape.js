@@ -1522,7 +1522,7 @@ export function createEscape(bridge) {
       return [spot("es-grab", "button-grab", { x: m.x + 30, y: m.y, r: 90 }, mouthBox(), grab)];
     }
     // 50: TYPE · code at the keypad by the office door
-    if (l.step === "tohall" && e.room() === "passage") return [...penBallSpot(l, e), spot("es-pad", "button-code", { x: ES_HALLWAY.sq.x, y: ES_HALLWAY.sq.y, r: 70 }, keypadNear(E().pos("sq")) ? ES_HALLWAY.keypad : ES_HALLWAY.door, openPad)];
+    if (l.step === "tohall" && e.room() === "passage") return [spot("es-pad", "button-code", { x: ES_HALLWAY.sq.x, y: ES_HALLWAY.sq.y, r: 70 }, keypadNear(E().pos("sq")) ? ES_HALLWAY.keypad : ES_HALLWAY.door, openPad), ...penBallSpot(l, e)]; // (the goal first: at the keypad the code wins over the ball, as the ball rule has it)
     // 51: the computer (the goal), and the fun things, each once
     if (l.step === "duck" && e.room() === "office") {
       return [spot("es-hide", "button-hide-desk", { x: OFFICE.hide.at.x, y: OFFICE.hide.at.y, r: 70 }, OFFICE.knee, hideDesk)];
