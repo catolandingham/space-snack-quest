@@ -136,7 +136,7 @@ function floorImage() {
   return cv;
 }
 
-// The two sides' words, drawn over the grime so nothing covers them.
+// The two sides' words, drawn over the grime, the mop heads and the beard so nothing covers them.
 function washWords(ctx) {
   ctx.save();
   ctx.textAlign = "center";
@@ -281,7 +281,6 @@ export function drawWash(ctx, S, w, h, t, art = {}) {
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(g.cv, 0, 0);
   ctx.imageSmoothingEnabled = true;
-  washWords(ctx);
   // a tile of Mops's side that has just gone fully clean flashes white once
   S.tiles.forEach((T, i) => {
     if (T.flash < 0) return;
@@ -320,6 +319,7 @@ export function drawWash(ctx, S, w, h, t, art = {}) {
   }
   // the beard under the finger
   if (S.brush && S.phase !== "over") (drawBeardBrush(ctx, S.brush.x, S.brush.y, A.brush.s, 1), (out.brush = true));
+  washWords(ctx); // (over the mop heads and the beard too)
   for (const p of S.pops) washBigWord(ctx, "+2", p.x, p.y - p.t * 38, 38, Math.min(1, 2.4 - p.t * 1.7));
   out.pops = S.pops.length;
   ctx.restore();
