@@ -2,7 +2,7 @@
  * Chapter 1 Easter egg tally and hints at the end of the chapter (src/modules/egg-found.js).
  * Brian 2026-11-29, pick A: a way to see if any Easter eggs were not found, and to ask for a hint.
  *   - No egg found shows "Easter eggs found: 0 of 4" and the first hint (the beard).
- *   - Each egg marks found: the crate scratch, the potato thought, the bucket's three-tap flashback
+ *   - Each egg marks found: the crate scratch, the potato thought, the bucket\"s three-tap flashback
  *     (not one wobble). The beard call is left out of morning.js (Snack Quest Chat's); markEggFound("beard")
  *     still records it, and the tally counts four.
  *   - The chapter reset clears; ↺ keeps; Continue keeps.
@@ -49,34 +49,30 @@ const hud = (page) =>
   page.evaluate(() => {
     window.SSQ.syncEggTally();
     const el = document.getElementById("ss-scoreboard");
-    const line = document.getElementById("ss-egg-count");
-    const btn = document.getElementById("ss-egg-hint-btn");
     const hint = document.getElementById("ss-egg-hint");
     const vis = (node) => {
       if (!node) return false;
-      if (node.style.display === "none") return false;
       const st = getComputedStyle(node);
       return st.display !== "none" && st.visibility !== "hidden";
     };
+    const heads = [...document.querySelectorAll("#ss-scoreboard [data-group]")];
     return {
       on: !!(el && vis(el)),
-      count: line ? line.children[0].textContent.trim() : "",
-      button: btn ? btn.textContent.replace(/\s+/g, " ").trim() : "",
-      buttonOn: !!(btn && vis(btn) && vis(el)),
+      heads: heads.map((h) => ({ id: h.getAttribute("data-group"), text: h.children[0].textContent + " " + h.children[1].children[0].textContent, chev: h.children[1].children[1].textContent, open: h.getAttribute("aria-expanded") === "true", h: h.getBoundingClientRect().height })),
+      parts: [...document.querySelectorAll("#ss-scoreboard [data-part]")].map((x) => [...x.children].map((c) => c.textContent).join(" ").trim()),
+      hows: [...document.querySelectorAll("#ss-scoreboard [data-how]")].map((x) => x.textContent),
       hint: hint && vis(hint) ? hint.textContent : "",
       found: window.SSQ.eggsFound(),
-      font: line ? parseFloat(getComputedStyle(line).fontSize) : 0,
       pads: [...document.querySelectorAll("[data-pad]")].filter((x) => getComputedStyle(x).display !== "none").length,
       nexts: [...document.querySelectorAll("button,[role=button]")].filter((x) => /NEXT/.test(x.textContent) && x.getBoundingClientRect().width > 0 && getComputedStyle(x).display !== "none").length,
-      rows: [...document.querySelectorAll("#ss-scoreboard [data-row]")].map((x) => [...x.children].map((c) => c.textContent).join(" ").trim()),
-      hows: [...document.querySelectorAll("#ss-scoreboard [data-how]")].map((x) => x.getAttribute("data-how")),
-      howLines: [...document.querySelectorAll("#ss-board-how")].map((x) => x.textContent),
+      extra: [...document.querySelectorAll("#ss-scoreboard button")].map((b) => b.textContent.trim()).filter((t) => t === "?" || /^HINT/.test(t)),
       score: (document.getElementById("ss-board-score") || {}).textContent || "",
+      text: el ? el.innerText : "",
       smallest: Math.min(...[...document.querySelectorAll("#ss-scoreboard div,#ss-scoreboard span,#ss-scoreboard button")].filter((x) => x.textContent.trim() && x.children.length === 0).map((x) => parseFloat(getComputedStyle(x).fontSize))),
-      btnH: btn ? btn.getBoundingClientRect().height : 0,
-      btnW: btn ? btn.getBoundingClientRect().width : 0,
+      yellow: [...document.querySelectorAll("#ss-scoreboard *")].filter((x) => { const m = getComputedStyle(x).color.match(/\d+/g) || []; return +m[0] > 200 && +m[1] > 150 && +m[2] < 120; }).length,
     };
   });
+const tapG = (page, id) => page.evaluate((i) => document.querySelector('[data-group="' + i + '"]').click(), id);
 
 const jumpHome = (page, beat = 40) =>
   page.evaluate((b) => {
@@ -111,12 +107,13 @@ g.check("the crate, potato and bucket modules mark their own egg",
 
 await showTally(page);
 let u = await hud(page);
-g.check("no egg found shows 0 secrets on the board", u.on && u.count === eggTallyCount(0) && u.count === "Secrets 0 / 7" && u.found.count === 0 && u.buttonOn && u.button === "HINT · secret", u);
-g.check("the tally line is page text of 14 px or more, and the button is a 44 px target", u.font >= 14 && u.btnH >= 44 && u.btnW >= 44, u);
+g.check("four rows, each earned / possible: Party 0 / 345, Sneaking 250 / 350, Mop-Off 0 / 100, Secrets 0 / 7 with 0 / 175", u.on && u.heads.map((h) => h.text).join("|") === "Party 0 / 345|Sneaking 250 / 350|Mop-Off 0 / 100|Secrets 0 / 7 0 / 175" && u.found.count === 0, u.heads);
+g.check("no ? buttons and no HINT button; every row is a 44 px target with a chevron at its right edge", u.extra.length === 0 && u.heads.every((h) => h.h >= 44 && h.chev === "\u25b8"), u);
 
-await page.evaluate(() => window.SSQ.tapEggHint());
 u = await hud(page);
-g.check("the first hint is the beard (story order)", u.hint === eggHintLine("beard"), u);
+await tapG(page, "secrets");
+u = await hud(page);
+g.check("opening Secrets shows one riddle, for the beard first (story order), and no giveaway button", u.hint === eggHintLine("beard") && u.heads.find((h) => h.id === "secrets").open && u.heads.find((h) => h.id === "secrets").chev === "\u25be" && u.extra.length === 0, u);
 
 await page.screenshot({ path: join(SHOTS, "tally-0-hint.png"), type: "png" });
 // The board itself (Brian 2026-11-29 4:33 PM)
@@ -124,8 +121,8 @@ await page.evaluate(() => window.SSQ.resetEggs());
 await showTally(page);
 u = await hud(page);
 g.check("the board has no joystick and no big button, and one NEXT on the board", u.on && u.pads === 0 && u.nexts === 1, u);
-g.check("the board's text is 14 px or more", u.smallest >= 14, u.smallest);
-g.check("one list called Secrets (points: 0 / 175); the old Secrets found, Funny finds, Sneaky and Secret finds rows are gone", u.rows.some((r) => /^Secrets 0 \/ 7 0 \/ 175/.test(r)) && !u.rows.some((r) => /Secrets found|Funny finds|Sneaky|Secret finds/.test(r)), u.rows);
+g.check("the board's text is 14 px or more, and nothing on it is yellow", u.smallest >= 14 && u.yellow === 0, [u.smallest, u.yellow]);
+g.check("no Times caught row, no reason line and no old rows on the closed board", !/Times caught|Squatch got through|Secrets found|Funny finds|Sneaky|Secret finds/.test(u.text) && u.parts.length === 0 && u.hows.length === 0, u.text);
 await page.screenshot({ path: join(SHOTS, "scoreboard-no-secret-finds.png"), type: "png" });
 const modelOf = (o) => boardRows({ led: {}, caught: 0, honor: "", found: { count: 0, ids: [] }, ...o });
 const none = modelOf({}), led = Object.fromEntries(SKILL_ROWS.map((r) => [r.id, 9999]));
@@ -148,14 +145,17 @@ await page.evaluate(() => {
 });
 await showTally(page);
 u = await hud(page);
-g.check("stars the chapter awards land in their rows (snacks 15, dance 40, photo 25)", u.rows.some((r) => /^Stealing snacks 15 \/ 50/.test(r)) && u.rows.some((r) => /^Dancing 40 \/ 250/.test(r)) && u.rows.some((r) => /^Group photo 25 \/ 25$/.test(r)) && /\u2605 (330) of 970/.test(u.score), u);
-g.check("a row that is not full has a ? and a full row has none", u.hows.includes("snacks") && u.hows.includes("dance") && !u.hows.includes("photo"), u.hows);
-await page.evaluate(() => document.querySelector('[data-how="snacks"]').click());
+g.check("stars the chapter awards add up in their row: Party 15 + 40 + 25 = 80 / 345, and the score", u.heads[0].text === "Party 80 / 345" && /\u2605 (330) of 970/.test(u.score), u);
+await tapG(page, "party");
+u = await hud(page);
+g.check("tapping Party opens it in place: its four parts with earned / possible, a how-to under each part that is not full, none under the full one", u.heads[0].open && u.heads[0].chev === "\u25be" && u.parts.join("|") === "Stealing snacks 15 / 50|Dancing 40 / 250|Group photo 25 / 25|Cleaning up 0 / 20" && u.hows.join("|") === "Take every snack from the party bar.|Hit every spot, then dance faster.|Clean every bit of fur off the hall.", u);
+await page.screenshot({ path: join(SHOTS, "scoreboard-party-open.png"), type: "png" });
+await tapG(page, "sneaking");
 let u2 = await hud(page);
-g.check("tapping ? shows one short line; tapping another row's ? moves it", u2.howLines.length === 1 && u2.howLines[0] === "Take every snack from the party bar.", u2.howLines);
-await page.evaluate(() => document.querySelector('[data-how="dance"]').click());
+g.check("only one row is open at a time: opening Sneaking closes Party; Sneaking shows Never seen at night and Never caught (its approved reason only when earned: not caught, so the reason)", u2.heads.filter((h) => h.open).length === 1 && u2.heads[1].open && u2.parts.join("|") === "Never seen at night 0 / 100|Never caught! 250 / 250" && u2.hows.join("|") === "Cross every night walk without a ?|Squatch got through this whole chapter without being caught.", u2);
+await tapG(page, "sneaking");
 u2 = await hud(page);
-g.check("only one how-to line is open at a time", u2.howLines.length === 1 && /dance/.test(u2.howLines[0]), u2.howLines);
+g.check("tapping the open row closes it", u2.heads.every((h) => !h.open) && u2.parts.length === 0, u2.heads);
 // the skill awards: Mop-Off best percent, unseen night walks (once each), and secrets
 await page.evaluate(() => {
   const e = window.SSQ.engine();
@@ -173,12 +173,12 @@ await page.evaluate(() => {
 await showTally(page);
 u = await hud(page);
 const stars = await page.evaluate(() => window.__ss.op.stars);
-g.check("Mop-Off pays its best percent (72), each unseen walk 20 once, a secret 25 once", u.rows.some((r) => /^Mop-Off 72 \/ 100/.test(r)) && u.rows.some((r) => /^Never seen at night 40 \/ 100/.test(r)) && u.rows.some((r) => /^Secrets 1 \/ 7 25 \/ 175/.test(r)) && stars === 72 + 40 + 25 && /\u2605 387 of 970/.test(u.score), { rows: u.rows, stars, score: u.score });
+g.check("Mop-Off pays its best percent (72), each unseen walk 20 once (Sneaking 40 + 250), a secret 25 once", u.heads.map((h) => h.text).join("|") === "Party 0 / 345|Sneaking 290 / 350|Mop-Off 72 / 100|Secrets 1 / 7 25 / 175" && stars === 72 + 40 + 25 && /\u2605 387 of 970/.test(u.score), { heads: u.heads, stars, score: u.score });
 g.check("evening.js and escape.js award each night walk and the Mop-Off through the bridge", /awardSneak\(walk\)/.test(readFileSync(join(root, "src", "modules", "evening.js"), "utf8")) && SNEAK_WALKS.length === 5 && /awardSneak\("escape"\)/.test(readFileSync(join(root, "src", "modules", "escape.js"), "utf8")) && /awardMopOff\(res\.mops\)/.test(readFileSync(join(root, "src", "modules", "escape.js"), "utf8")) && /markEggFound\("poster"\)/.test(readFileSync(join(root, "src", "modules", "escape.js"), "utf8")));
 await page.evaluate(() => window.SSQ.engine().resetChapter());
 await showTally(page);
 u = await hud(page);
-g.check("the chapter reset clears the rows", u.rows.some((r) => /^Stealing snacks 0 \/ 50/.test(r)), u.rows);
+g.check("the chapter reset clears the rows", u.heads.map((h) => h.text).join("|") === "Party 0 / 345|Sneaking 250 / 350|Mop-Off 0 / 100|Secrets 0 / 7 0 / 175", u.heads);
 const starOn = await page.evaluate(() => { window.__ss.op.starOn = false; window.SSQ.engine().resetChapter && 0; return window.__ss.op.starOn; });
 
 
@@ -215,7 +215,7 @@ for (let i = 0; i < 3; i++) {
   await page.evaluate(() => { for (let k = 0; k < 2; k++) window.__ss.tick(0.05); });
 }
 const threeTaps = await page.evaluate(() => window.SSQ.eggsFound().ids.slice());
-g.check("the bucket's three-tap flashback marks the egg found", threeTaps.includes("bucket"), threeTaps);
+g.check("the bucket\"s three-tap flashback marks the egg found", threeTaps.includes("bucket"), threeTaps);
 
 await page.evaluate(() => {
   const n = window.__ss.op;
@@ -255,7 +255,7 @@ g.check("each of the seven secrets marks found (beard via the shared call, still
 
 await showTally(page);
 u = await hud(page);
-g.check("when all are found, no button, and the line says 7 / 7", u.on && u.count === eggTallyCount(7) && !u.buttonOn && !u.hint, u);
+g.check("when all are found, Secrets says 7 / 7 with 175 / 175 and opens to no riddle", u.on && u.heads[3].text === "Secrets 7 / 7 175 / 175" && !u.hint, u.heads);
 
 // Reset, then some found, for the second screenshot and the remaining checks.
 await page.evaluate(() => window.SSQ.resetEggs());
@@ -265,12 +265,12 @@ await page.evaluate(() => {
   window.SSQ.markEggFound("tape");
 });
 await showTally(page);
-await page.evaluate(() => window.SSQ.tapEggHint());
+await tapG(page, "secrets");
 u = await hud(page);
-g.check("the hint skips found eggs: first hint after beard, crate and tape is the potato", u.count === eggTallyCount(3) && u.buttonOn && u.hint === eggHintLine("potato"), u);
-await page.evaluate(() => window.SSQ.tapEggHint());
+g.check("the riddle skips found secrets: after beard, crate and tape the first riddle is the potato\"s", u.hint === eggHintLine("potato") && u.heads[3].text.startsWith("Secrets 3 / 7"), u);
+await page.evaluate(() => document.getElementById("ss-egg-hint").click());
 u = await hud(page);
-g.check("the next hint is the bucket (still skips found eggs)", u.hint === eggHintLine("bucket"), u);
+g.check("tapping the riddle shows the next (the bucket one), still skipping found ones, and it is hard (never names the thing)", u.hint === eggHintLine("bucket") && EGG_ORDER.every((id) => !new RegExp(id === "drawing" ? "drawing" : id === "tape" ? "tape" : id, "i").test(eggHintLine(id))), u);
 await page.screenshot({ path: join(SHOTS, "tally-3-hint.png"), type: "png" });
 await page.screenshot({ path: join(SHOTS, "scoreboard-3-found-hint.png"), type: "png" });
 

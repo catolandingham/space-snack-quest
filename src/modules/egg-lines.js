@@ -49,7 +49,7 @@ export const EGG_TALLY_LINES = Object.freeze({
     bucket: Object.freeze({ id: "egg-hint-bucket", who: "hint", text: "Something at home likes attention. Lots of it.", status: "needs-yes", source: "Brian 2026-11-29: riddles, not easy hints; needs his yes" }),
     drawing: Object.freeze({ id: "egg-hint-drawing", who: "hint", text: "A crooked photo is hiding something.", status: "needs-yes", source: "Brian 2026-11-29: riddles, not easy hints; needs his yes" }),
     tape: Object.freeze({ id: "egg-hint-tape", who: "hint", text: "A toy in the vent room remembers a song.", status: "needs-yes", source: "Brian 2026-11-29: riddles, not easy hints; needs his yes" }),
-    poster: Object.freeze({ id: "egg-hint-poster", who: "hint", text: "Not every poster stays on the wall.", status: "needs-yes", source: "Brian 2026-11-29: riddles, not easy hints; needs his yes" }),
+    poster: Object.freeze({ id: "egg-hint-poster", who: "hint", text: "Not everything on the wall stays there.", status: "needs-yes", source: "Brian 2026-11-29: riddles, not easy hints; needs his yes" }),
     cards: Object.freeze({ id: "egg-hint-cards", who: "hint", text: "Late at night, a lucky hand wins big.", status: "needs-yes", source: "Brian 2026-11-29: riddles, not easy hints; needs his yes" }),
   }),
 });

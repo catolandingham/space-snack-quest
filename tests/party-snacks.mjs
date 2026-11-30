@@ -671,6 +671,7 @@ const backTurned = (page, need = 1.2) => runUntil(page, `(c) => c && c.phase ===
     n.cur = { k: "panel", id: "tally" };
     window.__ss.drawFrame();
     window.SSQ.syncEggTally();
+    document.querySelector('[data-group="party"]').click(); // the honor sits inside the open Party row
     const board = document.getElementById("ss-scoreboard"),
       br = board.getBoundingClientRect();
     const drawn = [...board.querySelectorAll("div,span")].filter((x) => x.children.length === 0 && x.textContent.trim()).map((x) => ({ text: x.textContent, y: x.getBoundingClientRect().top - br.top, inside: x.getBoundingClientRect().bottom <= br.bottom + 1 }));

@@ -774,7 +774,7 @@ const red = await page.evaluate((a) => {
   return { room: n.room, reds, all };
 }, HALL.alarm);
 g.check("the red FUR alarm shows on the party hall's back wall", red.room === "hall" && red.reds > red.all * 0.25, red);
-g.check("a clean chapter still earns the never-caught bonus", play.tally.some((line) => line.includes("Never caught")), play.tally);
+g.check("a clean chapter still earns the never-caught bonus", play.tally.some((line) => line.includes("Squatch got through this whole chapter without being caught")), play.tally);
 
 // The balloon that stayed in later hall scenes went with the old free play on purpose (party rebuild, half two),
 // and so did the snack bar cut-in: the snack close-up is checked in tests/party-free.mjs.

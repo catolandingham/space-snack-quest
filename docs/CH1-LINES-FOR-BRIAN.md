@@ -29,8 +29,8 @@
 | 693–726 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
 | 727–759 | ## Round 9 line review: the changes you approved (Brian 2026-11-28, Snack Quest Chat: "All as suggested") |
 | 760–779 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
-| 780–809 | ## Chapter 1 scoreboard and secret finds (2026-11-29, branch art/egg-tally), pending Brian's yes |
-| 810–835 | ## The Continue screen (2026-11-29, branch art/egg-tally), pending Brian's yes |
+| 780–807 | ## Chapter 1 scoreboard and secret finds (2026-11-29, branch art/egg-tally), pending Brian's yes |
+| 808–833 | ## The Continue screen (2026-11-29, branch art/egg-tally), pending Brian's yes |
 <!-- /section-index -->
 # Chapter 1 lines for Brian
 
@@ -793,9 +793,7 @@ All NEW words unless marked approved. The board is page text (`src/modules/score
 | Scoreboard row | hud | Never caught! 250 / 250 or 0 / 250 | label approved; the "n / 250" form is new, needs your yes | the old "Never caught! +250" |
 | Never caught reason | hud | Squatch got through this whole chapter without being caught. | approved (unchanged) | earlier approval |
 | Never caught, when caught | hud | Get through without a catch for +250 | approved (unchanged) | earlier approval |
-| Scoreboard row | hud | Times caught N (a count, no points) | approved (unchanged) | the old tally card |
 | Scoreboard row | hud | Secret finds N / 5 | pending, needs your yes | Brian 2026-11-29 4:33 PM: one list called Secret finds, a count, no points |
-| Scoreboard button | button | HINT · secret | pending, needs your yes | was "HINT · egg" (pick A); renamed to go with Secret finds |
 | Scoreboard hint (beard) | hint | Mops's beard looks like it could use a squeeze. | pending, needs your yes | suggested, 2026-11-29 |
 | Scoreboard hint (crate) | hint | Something is scratched on the crate bed. | pending, needs your yes | suggested, 2026-11-29 |
 | Scoreboard hint (potato) | hint | One potato at the party has something to say. | pending, needs your yes | suggested, 2026-11-29 |

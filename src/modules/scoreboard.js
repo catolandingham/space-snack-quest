@@ -3,12 +3,11 @@
  * (CLAUDE.md, HUD rules). The joystick and the big ACTION/NEXT button are hidden while it is up (menu-screen.js; a
  * one-screen exception to the 2026-11-23 "always show controls" rule), and one NEXT sits on the board itself.
  *
- * Rows (every label needs Brian's yes; see docs/CH1-LINES-FOR-BRIAN.md):
- *   Snacks, Dance, Group photo, Spotless hall, The drawing, The poster: earned / possible, from the stars the chapter
- *   really awarded (a ledger of the engine's addStars, tagged by where they came from).
- *   Never caught!: 250 / 250 or 0 / 250, with the approved reason line when earned.
- *   Times caught: a count, no points. Secret finds: a count out of EGG_TOTAL, no points, then HINT · secret and its line.
- *   Snack Bandit: the party's honor line, only when earned. Chapter score: the sum of the rows shown, and their sum.
+ * Four rows (Brian 2026-11-29, pick B), each "earned / possible", then the chapter score and NEXT: Party (snacks, dancing,
+ * group photo, cleaning up), Sneaking (never seen at night, never caught), Mop-Off, and Secrets (n / total found, their
+ * points). Tap a row to open it in place (one at a time): its parts in small grey text with how to get the rest of any part
+ * that is not full; Secrets opens one riddle for the next secret not found, and tapping the riddle shows the next.
+ * Page text, no yellow, no "?" buttons.
  */
 import { EGG_TOTAL, EGG_TALLY_LINES } from "./egg-lines.js";
 import { eggsFound, tapEggHint, currentHint, onTallyCard, setBoardSync, setOnEggFound, currentStep } from "./egg-found.js";
@@ -52,7 +51,7 @@ export const BOARD_WORDS = Object.freeze({
   title: "Chapter 1 \u00b7 Stormtop",
   next: "NEXT",
   caught: "Times caught",
-  how: "?",
+  groups: Object.freeze({ party: "Party", sneaking: "Sneaking", mopoff: "Mop-Off" }),
   score: "Chapter score \u2605 {n} of {max}",
 });
 
@@ -96,16 +95,25 @@ export function boardRows(inp) {
   const secrets = { id: "secrets", label: EGG_TALLY_LINES.count.label, found: found.count, total: EGG_TOTAL, got: found.count * SECRET_STARS, max: EGG_TOTAL * SECRET_STARS };
   const score = rows.reduce((a, r) => a + r.got, 0) + secrets.got;
   const max = rows.reduce((a, r) => a + r.max, 0) + secrets.max;
-  return { rows, secrets, score, max, caught, honor: honor || "", found, scoreLine: BOARD_WORDS.score.replace("{n}", score).replace("{max}", max) };
+  const by = (id) => rows.find((r) => r.id === id);
+  const part = (id) => ({ id, label: by(id).label, got: by(id).got, max: by(id).max, how: by(id).how, note: by(id).note || "" });
+  const sum = (ids) => ({ got: ids.reduce((n, id) => n + by(id).got, 0), max: ids.reduce((n, id) => n + by(id).max, 0) });
+  const grp = (id, label, ids) => ({ id, label, ...sum(ids), parts: ids.map(part) });
+  const groups = [
+    grp("party", BOARD_WORDS.groups.party, ["snacks", "dance", "photo", "clean"]),
+    grp("sneaking", BOARD_WORDS.groups.sneaking, ["sneak", "never"]),
+    grp("mopoff", BOARD_WORDS.groups.mopoff, ["mopoff"]),
+    { id: "secrets", label: secrets.label, got: secrets.got, max: secrets.max, found: secrets.found, total: secrets.total, parts: [] },
+  ];
+  return { rows, groups, secrets, score, max, caught, honor: honor || "", found, scoreLine: BOARD_WORDS.score.replace("{n}", score).replace("{max}", max) };
 }
 
 /** The board's lines as plain text (tests, and the old window.__ss.chTally). */
 export function boardLines() {
   const m = boardRows(inputs());
   return [
-    ...m.rows.flatMap((r) => [r.label + " " + r.got + " / " + r.max, ...(r.note ? [r.note] : [])]),
-    BOARD_WORDS.caught + " " + m.caught,
-    m.secrets.label + " " + m.secrets.found + " / " + m.secrets.total + " " + m.secrets.got + " / " + m.secrets.max,
+    ...m.groups.map((g) => g.label + " " + g.got + " / " + g.max),
+    ...m.rows.filter((r) => r.id === "never" && r.note).map((r) => r.note),
     ...(m.honor ? [m.honor] : []),
     m.scoreLine,
   ];
@@ -174,7 +182,7 @@ function build() {
 }
 
 let openRow = "";
-const BTN = "min-width:44px;min-height:44px;font-size:18px;font-weight:800;font-family:inherit;color:#1e2430;background:#fff;border:2px solid #fff;border-radius:22px;cursor:pointer;";
+const GREY = "#c9d1e0";
 
 function row(label, value, css = "") {
   const r = el("div", null, ROW + css);
@@ -182,57 +190,65 @@ function row(label, value, css = "") {
   return r;
 }
 
+/** One open part: its name and earned / possible in small grey text, and under it (when not full) how to get the rest. */
+function partLines(p, honor) {
+  const out = [];
+  const line = row(p.label, p.got + " / " + p.max, "font-size:15px;font-weight:600;color:" + GREY + ";min-height:28px;");
+  line.setAttribute("data-part", p.id);
+  out.push(line);
+  const how = p.id === "never" ? (p.got ? p.note : p.how) : p.got < p.max ? p.how : "";
+  if (how) {
+    const h = el("div", null, "font-size:14px;font-weight:600;font-style:italic;color:" + GREY + ";margin:-2px 0 4px;", how);
+    h.setAttribute("data-how", p.id);
+    out.push(h);
+  }
+  if (p.id === "snacks" && honor) out.push(el("div", null, "font-size:14px;font-weight:700;color:#ffffff;margin:0 0 4px;", honor));
+  return out;
+}
+
 function paint(model) {
   root.textContent = "";
-  root.append(el("div", "ss-board-title", "font-size:22px;font-weight:800;color:#fff;text-align:center;margin-bottom:4px;", BOARD_WORDS.title));
-  for (const r of model.rows) {
-    const full = r.got >= r.max;
-    const line = row(r.label, r.got + " / " + r.max, "min-height:" + (full ? 34 : 44) + "px;align-items:center;" + (r.id === "never" && r.got ? "color:#2bc48a;" : ""));
-    line.setAttribute("data-row", r.id);
-    if (!full) {
-      // a small "?" only on a row that is not full: it shows the one line that says how to get the rest
-      const q = el("button", null, BTN + "margin-left:8px;", BOARD_WORDS.how);
-      q.type = "button";
-      q.setAttribute("data-how", r.id);
-      q.setAttribute("aria-label", "How to get the rest of " + r.label);
-      q.addEventListener("click", (ev) => {
-        ev.preventDefault();
-        ev.stopPropagation();
-        openRow = openRow === r.id ? "" : r.id;
-        syncScoreboard();
-      });
-      line.lastChild.append(q);
-      line.lastChild.style.cssText += "display:inline-flex;align-items:center;";
-    }
-    root.append(line);
-    if (r.note) root.append(el("div", "ss-board-never", "font-size:14px;font-weight:600;color:#2bc48a;margin:-4px 0 4px;", r.note));
-    if (!full && openRow === r.id) root.append(el("div", "ss-board-how", "font-size:15px;font-weight:700;color:#e6eaf2;font-style:italic;margin:-2px 0 4px;", r.how));
+  root.append(el("div", "ss-board-title", "font-size:22px;font-weight:800;color:#fff;text-align:center;margin-bottom:6px;", BOARD_WORDS.title));
+  for (const g of model.groups) {
+    const open = openRow === g.id;
+    const secrets = g.id === "secrets";
+    const head = el("button", null, "display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:52px;padding:6px 4px;background:transparent;border:0;border-bottom:1px solid #3a4560;color:#fff;font-family:inherit;font-size:18px;font-weight:800;text-align:left;cursor:pointer;");
+    head.type = "button";
+    head.setAttribute("data-group", g.id);
+    head.setAttribute("aria-expanded", open ? "true" : "false");
+    head.append(el("span", null, null, secrets ? g.label + " " + g.found + " / " + g.total : g.label), el("span", null, "white-space:nowrap;display:inline-flex;gap:10px;align-items:center;"));
+    head.lastChild.append(el("span", null, null, g.got + " / " + g.max), el("span", null, "color:" + GREY + ";font-size:16px;", open ? "\u25be" : "\u25b8"));
+    head.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      openRow = open ? "" : g.id;
+      secrets && !open && tapEggHint();
+      syncScoreboard();
+    });
+    root.append(head);
+    if (!open) continue;
+    const body = el("div", null, "display:flex;flex-direction:column;gap:2px;padding:4px 8px 8px;");
+    body.setAttribute("data-open", g.id);
+    if (secrets) {
+      const hint = currentHint();
+      if (model.found.all) body.append(el("div", "ss-egg-hint", "font-size:14px;font-weight:600;color:" + GREY + ";", "\u2713"));
+      else {
+        // one riddle for the next secret not found; tapping it shows the next one
+        const rid = el("button", "ss-egg-hint", "min-height:44px;text-align:left;background:transparent;border:0;padding:4px 0;font-family:inherit;font-size:15px;font-weight:600;font-style:italic;color:" + GREY + ";cursor:pointer;", hint);
+        rid.type = "button";
+        rid.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          tapEggHint();
+          syncScoreboard();
+        });
+        body.append(rid);
+      }
+    } else for (const p of g.parts) body.append(...partLines(p, model.honor));
+    root.append(body);
   }
-  const c = row(BOARD_WORDS.caught, String(model.caught));
-  c.setAttribute("data-row", "caught");
-  root.append(c);
-  const sc = model.secrets;
-  const f = row(sc.label + " " + sc.found + " / " + sc.total, sc.got + " / " + sc.max, "color:#8fdcff;min-height:44px;align-items:center;");
-  f.id = "ss-egg-count";
-  f.setAttribute("data-row", "secrets");
-  const btn = el("button", "ss-egg-hint-btn", BTN + "padding:8px 14px;font-size:15px;margin-left:8px;", EGG_TALLY_LINES.button.text);
-  btn.type = "button";
-  btn.style.display = model.found.all ? "none" : "inline-flex";
-  btn.style.alignItems = "center";
-  btn.addEventListener("click", (ev) => {
-    ev.preventDefault();
-    ev.stopPropagation();
-    tapEggHint();
-    syncScoreboard();
-  });
-  f.lastChild.append(btn);
-  f.lastChild.style.cssText += "display:inline-flex;align-items:center;";
-  root.append(f);
-  const hint = currentHint();
-  root.append(el("div", "ss-egg-hint", "font-size:15px;font-weight:700;color:#e6eaf2;font-style:italic;margin:0 0 4px;display:" + (hint && !model.found.all ? "block" : "none") + ";", model.found.all ? "" : hint));
-  if (model.honor) root.append(el("div", "ss-board-honor", "font-size:17px;font-weight:800;color:#ffffff;text-align:center;", model.honor));
-  // the total and NEXT stay at the bottom of the board while the rows scroll
-  const foot = el("div", "ss-board-foot", "position:sticky;bottom:-14px;background:#1e2430;margin-top:auto;padding:8px 0 4px;display:flex;flex-direction:column;gap:6px;border-top:2px solid #3a4560;");
+  // the total and NEXT stay at the bottom of the board
+  const foot = el("div", "ss-board-foot", "position:sticky;bottom:-12px;background:#1e2430;margin-top:auto;padding:8px 0 4px;display:flex;flex-direction:column;gap:6px;border-top:2px solid #3a4560;");
   foot.append(el("div", "ss-board-score", "font-size:22px;font-weight:800;color:#ffffff;text-align:center;", model.scoreLine));
   const next = el("button", "ss-board-next", "align-self:center;min-width:140px;min-height:52px;padding:10px 28px;font-size:20px;font-weight:800;font-family:inherit;color:#fff;background:#2bc48a;border:3px solid #fff;border-radius:26px;cursor:pointer;", BOARD_WORDS.next);
   next.type = "button";
