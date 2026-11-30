@@ -8,7 +8,7 @@
  *      bartender walks off up her aisle and comes back carrying the potato (t201u: it does not just appear), and it is on
  *      the counter top. A second tap on the bar plays nothing.
  *   2. As soon as she has put it on the bar the zoom on the potato plays by itself (Brian 2026-11-29). In it he thinks
- *      "Hello, me?" exactly, in the game's thought cloud over him (thought-bubble.js), never a speech bubble and with no
+ *      "Hello, me!" exactly, in the game's thought cloud over him (thought-bubble.js), never a speech bubble and with no
  *      name tag. It waits for NEXT, then she walks home. Only stealing every snack gets you there.
  *   3. Neither changes anything else in the game state (the clock, the log and his walks aside; a control run says what
  *      the game changes by itself): the bartender is back in her place, the talker as it was.
@@ -78,7 +78,7 @@ const drawPotatoSrc = art.slice(art.indexOf("export function drawPotato"), art.i
 const code = src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
 g.check("4. the module draws no outline, glow or chip", !/drawGoalOutline|highlightBox|shadowBlur|OUTLINE|markGoal|chipNow|ch1Chip/.test(code));
 g.check("it draws no Squatch, Mops or bartender of its own (the hard rule; she is the party's own drawing)", !/drawSquatch|drawMops|drawPerson|drawBartender|squatch-art|mops-face|mops-beard|mopsTurned|drawL2Ball/.test(code));
-g.check("the lines are the approved ones", EGG_LINES.potato[0].text === "Hello, me?" && EGG_LINES.potatoBar[0].text === "Got any snacks?" && EGG_LINES.potatoBar[1].text === "Somehow it's all gone. This is all we've got left.");
+g.check("the lines are the approved ones", EGG_LINES.potato[0].text === "Hello, me!" && EGG_LINES.potatoBar[0].text === "Got any snacks?" && EGG_LINES.potatoBar[1].text === "Somehow it's all gone. This is all we've got left.");
 {
   const png = readFileSync(join(root, POTATO_SRC));
   g.check(
@@ -259,7 +259,7 @@ await park(page);
 const shot = zoom[0];
 g.check("2. the zoom is on the potato, and Squatch (the game's drawing) is in it", !!shot && shot.cut === "eggpotato:0" && shot.last && shot.last.zoom && shot.last.squatch && !shot.bub, shot);
 g.check("2. the zoomed potato is golden with a dark brown outline and no black dish", !!shot && shot.dish && shot.dish.dark < 40 && shot.dish.gold > 200 && shot.dish.line > 80, shot && shot.dish);
-g.check("2. Squatch thinks \"Hello, me?\", word for word, and only that", !!shot && shot.last && shot.last.line === "Hello, me?" && shot.thought && shot.thought.text === "Hello, me?", shot && shot.thought);
+g.check("2. Squatch thinks \"Hello, me!\", word for word, and only that", !!shot && shot.last && shot.last.line === "Hello, me!" && shot.thought && shot.thought.text === "Hello, me!", shot && shot.thought);
 {
   const th = shot && shot.thought;
   g.check("2. it is the game's thought cloud (smooth oval, three-circle trail), not a speech bubble", !!th && th.kind === "thought-cloud" && !!th.oval && th.trail.length === 3, th);

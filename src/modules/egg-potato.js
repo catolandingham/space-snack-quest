@@ -15,7 +15,7 @@
  *     the guard's catch arm, never hers; `armUp` raises an arm), so on reaching the counter the potato goes from her
  *     hand to the counter top in one cut. Asked of Brian: a set-down (reach) pose for her.
  *   - As soon as she has put it on the bar, the close-up of the potato plays on its own (Brian 2026-11-29; egg-potato-art.js,
- *     his flattened picture). In that picture Squatch thinks "Hello, me?" in the game's thought cloud over him
+ *     his flattened picture). In that picture Squatch thinks "Hello, me!" in the game's thought cloud over him
  *     (thought-bubble.js), and the picture waits for NEXT; then she walks home and play goes on. Nothing is tapped.
  * Optional taps for curious players: no yellow outline, no glow, no chip; the goal's own yellow thing comes first
  * (egg-run.js eggYields). Party free play (P6) only, when nothing is up, nobody is chasing him and the close-up is shut.
@@ -182,7 +182,7 @@ export function createEggPotato(bridge) {
       e.run(() => ((r.carry = false), outFor.add(p))),
       eggPause(e, FETCH.set),
       // Brian 2026-11-29: the potato's close-up plays on its own when she has put it on the bar (his flattened picture,
-      // his thought "Hello, me?" over Squatch); NEXT ends it, then play goes on as before. This is the potato secret:
+      // his thought "Hello, me!" over Squatch); NEXT ends it, then play goes on as before. This is the potato secret:
       // art/egg-tally's markEggFound("potato") is to be called here, whichever branch merges second wires it.
       ...cutawaySteps(EGG_POTATO_ID),
       walkBartender(e, home, false),

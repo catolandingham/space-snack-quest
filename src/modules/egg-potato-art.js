@@ -3,7 +3,7 @@
  * The potato on the counter is small. This picture is that same potato, drawn large. Brian's reference,
  * brought closer (2026-11-29): a fuller golden oval, tilted, a thinner dark brown outline, a pale highlight,
  * a darker band on the lower right, a few short dashes, and one eye dimple. No sprouts, no face, no dish.
- * with Squatch (the game's own close-up drawing) beside it. He thinks "Hello, me?" in the game's thought cloud,
+ * with Squatch (the game's own close-up drawing) beside it. He thinks "Hello, me!" in the game's thought cloud,
  * and the cloud sits over him. No glow, no ring, no extra words.
  */
 import { drawSquatchArt } from "./squatch-art.js";
