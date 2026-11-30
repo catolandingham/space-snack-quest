@@ -1,80 +1,155 @@
 /**
- * Card night at the snack bar (the midnight snacker, fix 50, plus Brian 2026-11-29). On the night walk through the
- * main hall (evening step backhall), three players stand around the hall's own snack counter: Lou (the round orange
- * janitor, alien-workers.js), Bob (the tall thin blue janitor), and the party security guard (party-art.js drawPerson,
- * LOOKS.guard, flashlight in his hand: the one who talks with Mops after the party, party-after-alarm.js). A small
- * pile of cards and chips sits on the counter (the only new props; Brian: cards and chips, three players). No new
- * table, no seated poses (workers tip, the guard leans), no new words.
+ * Card night at the snack bar (the midnight snacker, fix 50, plus Brian 2026-11-29, round 2). On the night walk
+ * through the main hall (evening step backhall), three players are at the hall's own snack counter: Lou (the round
+ * orange janitor, alien-workers.js) stands at the front, still eating; Bob (the tall thin blue janitor) sits on the
+ * lower stool, in a seated pose built from his own parts; and the party security guard (party-art.js drawPerson,
+ * LOOKS.guard, flashlight in his hand: the one who talks with Mops after the party, party-after-alarm.js) stands
+ * behind the bar at the far/top end of the aisle, above the hide spot (EV_BAR.hidden 893, 470). A fan of community
+ * cards and chips, plus a face-down hand in front of each player, sits on the counter top (the only new props; Brian:
+ * cards and chips, three players). No new table. The guard's behind-the-bar place is a named constant, easy to move
+ * if Brian wants the hide spot or this player somewhere else (the bar-hide question is still open).
  *
- * Every cone is on the whole time, aimed still at the cards. A thunk is the warning: one player at a time looks up
- * and his cone sweeps a short arc into the room, then swings back to the cards; the others stay on the cards. They
- * take turns (Lou, then Bob, then the guard). Nobody's sweep reaches the home door. The straight door-to-door walk
- * stays outside every cone in every phase; the floor just off that line (between it, the counter's front end and the
- * bottom wall) does not. Cones are drawn only when Squatch is near. Seen, the one capture rule: a worker's catch
- * card or a guard's (who-worker / who-guard, where-bar). The aisle behind the bar stays clear, so HIDE · bar still
- * works once an alarm is on.
+ * Every cone is on the whole time, aimed still at the cards. A thunk is the warning: each player looks up on his own
+ * clock and his cone sweeps a longer arc into the room, out of step with the others, so getting through takes timing.
+ * At the start of each cycle every cone is still on the cards for a guaranteed gap on the door-to-door walk. Nobody's
+ * sweep reaches the home door. The aisle below the guard, and the hide spot, stay clear. Cones are drawn only when
+ * Squatch is near. Seen, the one capture rule: a worker's catch card or a guard's (who-worker / who-guard, where-bar).
  *
  * Lou keeps his eating: while his cone is still at the cards he eats a snack from the counter (hand to mouth, chomp
- * chomp chomp). When it is his turn to look, a thunk, he stops eating, and over the warning his cone swings down to
- * the start of his sweep; then it sweeps; then it swings back as he starts eating again. No words. He is drawn at the
- * hall's adult-guest height. Brian 2026-11-28: "people out late night for a snack ... more cones that they always have
- * to hide from." Brian 2026-11-29 picked H for Lou ("it's H, go with H"). Lou was replaced that afternoon, so he is
- * the replaced janitor at cards. Brian 2026-11-29 (phone shot): no vending machine; they stand at the bar counter the
- * hall already has. Brian 2026-11-29: "His cone isn't everywhere" (cones stay on, they are only a wedge). Brian
+ * chomp chomp). When it is his turn to look, a thunk, he stops eating. No words. He is drawn at the hall's adult-guest
+ * height. Brian 2026-11-28: "people out late night for a snack ... more cones that they always have to hide from."
+ * Brian 2026-11-29 picked H for Lou. Brian 2026-11-29 (phone shot): no vending machine; they play at the bar counter
+ * the hall already has. Brian 2026-11-29: "His cone isn't everywhere" (cones stay on, they are only a wedge). Brian
  * 2026-11-29: poker at the counter, with the janitors and the guard who talks with Mops; "Cards and chips"; "Three
- * players".
+ * players". Brian 2026-11-29: "We need to spread out the players. One of them should be behind the bar. The other
+ * should maybe sitting in the stools. It should be obvious that they're playing a game of poker, and the cones should
+ * be moving more around so that you have to really time getting through."
  */
-import { drawAlienWorker } from "./alien-workers.js";
+import { drawAlienWorker, alienWorkerEyeAbove } from "./alien-workers.js";
 import { drawPerson, LOOKS } from "./party-art.js";
 import { EYE_ABOVE_FEET } from "./party-watch.js";
+import { tableAdultPx } from "./room-scale.js";
 
-/** The numbers (one table): the clock, the cards, and each player's feet, still look and sweep. */
+const HALL_ADULT = tableAdultPx("hall");
+
+/** The numbers (one table): Lou at the front of the counter, his eating, and (compat) his first warning time. */
 export const SNACKER = Object.freeze({
   id: "snacker",
   step: "backhall",
   who: "lou", // the alien janitor (alien-workers.js), drawn at the hall's adult-guest height
-  // his feet: at the bar counter's left side (party-hall.js HALL_COUNTER, from x 806), by its front end (548) and the
-  // cards on it, below its lower stool (room-model.js stool-low, drawn down to 472, so it still shows over his head)
+  // his feet: at the bar counter's left side (party-hall.js HALL_COUNTER, from x 806), by its front end (548)
   x: 780,
   y: 550,
-  quiet: 2.8, // seconds the looker's cone is still at the cards (after the previous looker's `back` swing)
-  warn: 0.7, // after the thunk: the looker stops (Lou stops eating), his cone swings from still down to a0
-  sweep: 1.6, // the looker's cone sweeps from a0 to a1
-  still: 0.3, // Lou, while not looking: to his right and a little down, at the cards (radians)
-  back: 0.5, // seconds at the start of the next cycle for the last looker's cone to swing back from a1 to still
-  a0: 1.8, // Lou: down along the counter's front end, toward the bottom wall
-  a1: 2.4, // Lou: down and to his left, along the bottom wall (the straight walk stays outside this, about 36 px clear)
+  quiet: 1.2, // seconds from the cycle start until Lou's warning (the all-still gap); also CARD_CLOCK.gap
+  warn: 0.45, // after the thunk: the looker stops (Lou stops eating), his cone swings from still to a0
+  sweep: 2.0, // the looker's cone sweeps from a0 to a1
+  still: 0.14, // Lou, while not looking: to his right, at his hole cards on the counter's front ledge
+  back: 0.7, // seconds after the sweep for the cone to swing back from a1 to still (long enough that the ease never pops)
+  a0: 1.20, // Lou: down and a little left, into the room
+  a1: 3.05, // Lou: left, across the lower door-to-door walk; the home door is farther than the cone
 });
 
-const CYCLE = SNACKER.quiet + SNACKER.warn + SNACKER.sweep;
-
-// The cards sit on the counter, on Lou's still look (0.3 rad from his eyes), so his eating cone aims at them.
-const CARDS = Object.freeze({
-  x: 830,
-  y: SNACKER.y - EYE_ABOVE_FEET + Math.tan(SNACKER.still) * (830 - SNACKER.x),
+/**
+ * The shared clock (seconds). `gap` at the start of each cycle is the guaranteed window when every cone is still on
+ * the cards and the door-to-door walk is clear. Then each player warns, sweeps and comes back on his own `start`,
+ * out of step, so two may look at once. `cycle` is one full loop (the last player's back ends as the next gap starts).
+ */
+export const CARD_CLOCK = Object.freeze({
+  gap: 1.2,
+  warn: SNACKER.warn,
+  sweep: SNACKER.sweep,
+  back: SNACKER.back,
+  start: Object.freeze({ snacker: 1.2, "snacker-bob": 1.9, "snacker-guard": 2.6 }),
+  cycle: 5.75,
 });
 
-function stillAt(x, y) {
-  return Math.atan2(CARDS.y - (y - EYE_ABOVE_FEET), CARDS.x - x);
-}
+const CLOCK = CARD_CLOCK;
 
-export const CARD_PLAYERS = Object.freeze([
-  Object.freeze({ id: SNACKER.id, who: "lou", kind: "worker", x: SNACKER.x, y: SNACKER.y, still: SNACKER.still, a0: SNACKER.a0, a1: SNACKER.a1 }),
-  // Bob: a little left of Lou, still aimed at the cards; a short downward sweep, short of the door-to-door walk
-  Object.freeze({ id: "snacker-bob", who: "bob", kind: "worker", x: 730, y: 545, still: stillAt(730, 545), a0: 1.15, a1: 1.7 }),
-  // the party guard: below the low stool, flashlight in hand, still at the cards; a short downward sweep
-  Object.freeze({ id: "snacker-guard", who: "guard", kind: "guard", x: 750, y: 500, still: stillAt(750, 500), a0: 1.2, a1: 1.8 }),
-]);
-
+/**
+ * Where the three stand or sit, the community cards on the counter top, and each face-down hand. `behind` is the
+ * player at the far/top end of the aisle: keep it easy to change (Brian has not yet closed the bar-hide question).
+ * The hide spot (893, 470) stays below him. `stool` is the seat of the lower stool (room-model.js stool-low back).
+ */
 export const CARD_NIGHT = Object.freeze({
   step: SNACKER.step,
-  cards: CARDS,
+  behind: Object.freeze({ x: 900, y: 365 }),
+  stool: Object.freeze({ x: 786, y: 438 }),
+  stand: Object.freeze({ x: SNACKER.x, y: SNACKER.y }),
+  cards: Object.freeze({ x: 834, y: 452 }),
+  hands: Object.freeze({
+    lou: Object.freeze({ x: 824, y: 528 }),
+    bob: Object.freeze({ x: 818, y: 444 }),
+    guard: Object.freeze({ x: 852, y: 378 }),
+  }),
+  hide: Object.freeze({ x: 893, y: 470 }),
   // a slight tip / lean toward the cards while they play; less while they look up
   tip: 0.1,
   tipLook: 0.04,
+  // sort the props with the counter top, not with feet on the floor
+  propsY: 520,
 });
 
+const CARDS = CARD_NIGHT.cards;
+
+function stillAt(x, y, eye) {
+  return Math.atan2(CARDS.y - (y - eye), CARDS.x - x);
+}
+
+function eyeAboveFor(q) {
+  if (q.kind === "guard") return EYE_ABOVE_FEET;
+  return alienWorkerEyeAbove(q.who, HALL_ADULT, !!q.sit);
+}
+
+export const CARD_PLAYERS = Object.freeze([
+  Object.freeze({
+    id: SNACKER.id,
+    who: "lou",
+    kind: "worker",
+    role: "stand",
+    x: CARD_NIGHT.stand.x,
+    y: CARD_NIGHT.stand.y,
+    sit: false,
+    still: SNACKER.still,
+    a0: SNACKER.a0,
+    a1: SNACKER.a1,
+    eye: EYE_ABOVE_FEET,
+  }),
+  // Bob sits on the lower stool, still aimed at the cards on the counter; a downward-left sweep into the room
+  Object.freeze({
+    id: "snacker-bob",
+    who: "bob",
+    kind: "worker",
+    role: "stool",
+    x: CARD_NIGHT.stool.x,
+    y: CARD_NIGHT.stool.y,
+    sit: true,
+    still: 1.20, // at his hole cards and the near edge of the board; the hide spot stays outside this wedge
+    a0: 1.40,
+    a1: 2.70,
+    eye: alienWorkerEyeAbove("bob", HALL_ADULT, true),
+  }),
+  // the party guard: behind the bar at the far/top end of the aisle (CARD_NIGHT.behind), flashlight in hand
+  Object.freeze({
+    id: "snacker-guard",
+    who: "guard",
+    kind: "guard",
+    role: "behind",
+    x: CARD_NIGHT.behind.x,
+    y: CARD_NIGHT.behind.y,
+    sit: false,
+    still: stillAt(CARD_NIGHT.behind.x, CARD_NIGHT.behind.y, EYE_ABOVE_FEET),
+    a0: 2.15, // a short look into the room, away from the hide spot and the hallway door
+    a1: 2.36,
+    eye: EYE_ABOVE_FEET,
+  }),
+]);
+
 const AISLE = Object.freeze({ x0: 862, x1: 924, y0: 352, y1: 548 });
+
+/** How many game pixels above this player's feet (or seat) his eyes are. */
+export function cardPlayerEyeAbove(q) {
+  return (q && q.eye) || eyeAboveFor(q);
+}
 
 /** The player record for `id`, or null. */
 export function cardPlayer(id) {
@@ -97,19 +172,33 @@ export function newSnacker() {
   return { t: 0, thunk: -1 };
 }
 
-/** Who looks up this cycle (Lou, then Bob, then the guard, repeating). */
+/** Seconds into the current cycle. */
+function cycleU(t) {
+  const c = CLOCK.cycle,
+    x = ((t % c) + c) % c;
+  return x;
+}
+
+/** Who is mid-warning or mid-sweep now (the first such player, or Lou when all are still). */
 export function snackerLooker(p) {
-  const n = Math.floor(((p && p.t) || 0) / CYCLE);
-  return CARD_PLAYERS[((n % CARD_PLAYERS.length) + CARD_PLAYERS.length) % CARD_PLAYERS.length].id;
+  const t = (p && p.t) || 0;
+  const active = CARD_PLAYERS.filter((q) => snackerPhase(p, q.id) !== "quiet");
+  return (active[0] || CARD_PLAYERS[0]).id;
+}
+
+/** Every player currently warning or sweeping (may be more than one: the clocks are out of step). */
+export function snackerLookers(p) {
+  return CARD_PLAYERS.filter((q) => snackerPhase(p, q.id) !== "quiet").map((q) => q.id);
 }
 
 /** "quiet", "warn" (the thunk has played, this player has not begun to sweep), or "sweep". Defaults to Lou. */
 export function snackerPhase(p, id = SNACKER.id) {
   if (!p) return "quiet";
-  if (snackerLooker(p) !== id) return "quiet";
-  const u = p.t % CYCLE;
-  if (u < SNACKER.quiet) return "quiet";
-  if (u < SNACKER.quiet + SNACKER.warn) return "warn";
+  const u = cycleU(p.t || 0),
+    start = CLOCK.start[id];
+  if (start == null) return "quiet";
+  if (u < start || u >= start + CLOCK.warn + CLOCK.sweep) return "quiet";
+  if (u < start + CLOCK.warn) return "warn";
   return "sweep";
 }
 
@@ -119,45 +208,63 @@ function snackerEase(k) {
   return c * c * (3 - 2 * c);
 }
 
+function lerpAng(a, b, k) {
+  return a + (b - a) * snackerEase(k);
+}
+
 /**
- * Which way player `id`'s cone points (defaults to Lou). Still at the cards while they play; the looker's cone swings
- * from still down to a0 over the warning, then from a0 to a1 in the sweep; at the start of the next cycle it swings
- * back to the cards over `back`. The swings go through "down" (pi / 2), never across the straight walk above them.
+ * Which way player `id`'s cone points (defaults to Lou). Still at the cards while they play; on their turn the cone
+ * swings from still to a0 over the warning, then from a0 to a1 in the sweep, then back to the cards over `back`.
  */
 export function snackerAngle(p, id = SNACKER.id) {
   const q = cardPlayer(id) || CARD_PLAYERS[0],
-    S = SNACKER,
     t = (p && p.t) || 0,
-    n = Math.floor(t / CYCLE),
-    u = t - n * CYCLE,
-    looker = CARD_PLAYERS[((n % CARD_PLAYERS.length) + CARD_PLAYERS.length) % CARD_PLAYERS.length].id,
-    prev = n > 0 ? CARD_PLAYERS[(((n - 1) % CARD_PLAYERS.length) + CARD_PLAYERS.length) % CARD_PLAYERS.length].id : null;
-  if (id === looker) {
-    if (u < S.quiet) return q.still;
-    if (u < S.quiet + S.warn) return q.still + (q.a0 - q.still) * snackerEase((u - S.quiet) / S.warn);
-    return q.a0 + (q.a1 - q.a0) * Math.max(0, Math.min(1, (u - S.quiet - S.warn) / S.sweep));
-  }
-  if (id === prev && u < S.back) return q.a1 + (q.still - q.a1) * snackerEase(u / S.back);
+    u = cycleU(t),
+    start = CLOCK.start[id];
+  if (start == null) return q.still;
+  const warnEnd = start + CLOCK.warn,
+    sweepEnd = warnEnd + CLOCK.sweep,
+    backEnd = sweepEnd + CLOCK.back;
+  if (u < start) return q.still;
+  if (u < warnEnd) return lerpAng(q.still, q.a0, (u - start) / CLOCK.warn);
+  if (u < sweepEnd) return q.a0 + (q.a1 - q.a0) * Math.max(0, Math.min(1, (u - warnEnd) / CLOCK.sweep));
+  if (u < backEnd) return lerpAng(q.a1, q.still, (u - sweepEnd) / CLOCK.back);
   return q.still;
 }
 
-/** One step. `onThunk` plays once each time the warning starts. The players do not move. */
+/** One step. `onThunk` plays once each time any player's warning starts. The players do not move. */
 export function snackerTick(p, dt, onThunk) {
   if (!p) return;
+  const prev = p.t;
   p.t += dt;
-  const n = Math.floor(p.t / CYCLE),
-    u = p.t - n * CYCLE;
-  if (u >= SNACKER.quiet && p.thunk !== n) ((p.thunk = n), onThunk && onThunk());
+  const c = CLOCK.cycle;
+  for (const q of CARD_PLAYERS) {
+    const start = CLOCK.start[q.id];
+    const n0 = Math.floor(prev / c),
+      n1 = Math.floor(p.t / c);
+    for (let n = n0; n <= n1; n++) {
+      const at = n * c + start;
+      if (at > prev && at <= p.t) {
+        const key = n * 10 + CARD_PLAYERS.indexOf(q);
+        if (p.thunk !== key) ((p.thunk = key), onThunk && onThunk());
+      }
+    }
+  }
 }
 
 /** Lou's cone (coneFrom's shape), in every phase. `nearOnly`: drawn only when Squatch is near. */
 export function snackerCone(p, coneFrom, size) {
-  return { ...coneFrom(SNACKER.id, SNACKER.x, SNACKER.y, snackerAngle(p), size), nearOnly: true };
+  return snackerCones(p, coneFrom, size).find((c) => c.id === SNACKER.id);
 }
 
-/** All three cones, always on, each near-only. */
+/** All three cones, always on, each near-only. A sitting player's eyes are his seated eyes, not a standing height. */
 export function snackerCones(p, coneFrom, size) {
-  return CARD_PLAYERS.map((q) => ({ ...coneFrom(q.id, q.x, q.y, snackerAngle(p, q.id), size), nearOnly: true }));
+  return CARD_PLAYERS.map((q) => {
+    const c = coneFrom(q.id, q.x, q.y, snackerAngle(p, q.id), size);
+    const eye = cardPlayerEyeAbove(q);
+    if (Math.abs((c.oy ?? q.y - EYE_ABOVE_FEET) - (q.y - eye)) > 0.5) c.oy = q.y - eye;
+    return { ...c, nearOnly: true };
+  });
 }
 
 /** Which way player `id` faces (defaults to Lou): toward his cone. */
@@ -170,13 +277,13 @@ export const SNACKER_EATING = Object.freeze({ bite: 0.8, up: 0.14, down: 0.14, c
 
 /**
  * While Lou's cone is still at the cards he eats: how far his snack hand is up, 0 (down) to 1 (at his mouth), or null
- * when he is the looker in warn or sweep (the thunk has played on his turn: arms down, he looks). Each bite: the hand
- * comes up fast, three quick chomps at his mouth, and down again. He keeps eating while Bob or the guard looks.
+ * when he is in warn or sweep (the thunk has played on his turn: arms down, he looks). Each bite: the hand comes up
+ * fast, three quick chomps at his mouth, and down again. He keeps eating while Bob or the guard looks, if he is still.
  */
 export function snackerChomp(p) {
   if (snackerPhase(p, SNACKER.id) !== "quiet") return null;
   const E = SNACKER_EATING,
-    v = (((p && p.t) || 0) % E.bite),
+    v = ((p && p.t) || 0) % E.bite,
     held = E.bite - E.up - E.down;
   if (v < E.up) return v / E.up;
   if (v < E.up + held) return 0.86 + 0.14 * Math.abs(Math.cos(((v - E.up) / held) * Math.PI * E.chomps));
@@ -192,19 +299,19 @@ export function drawSnacker(ctx, at, h, p, f) {
 }
 
 /**
- * Draws one card player. `at` is his feet; `f` if given is a forced facing (he is the alarm's witness and running).
- * Bob tips toward the cards; the guard leans, flashlight in hand. Lou is drawSnacker.
+ * Draws one card player. `at` is his feet (or, for Bob, the seat). `f` if given is a forced facing (he is the alarm's
+ * witness and running). Bob sits and tips toward the cards; the guard leans, flashlight in hand. Lou is drawSnacker.
  */
 export function drawCardPlayer(ctx, q, at, h, p, f, t = 0) {
   const face = f || snackerFacing(p, q.id),
     looking = snackerPhase(p, q.id) !== "quiet";
   if (q.kind === "guard") {
-    drawPerson(ctx, at.x, at.y, h * 1.02, { ...LOOKS.guard, lean: f ? 0 : looking ? CARD_NIGHT.tipLook : CARD_NIGHT.tip }, face, t);
+    drawPerson(ctx, at.x, at.y, h * 1.02, { ...LOOKS.guard, lean: f ? 0 : looking ? CARD_NIGHT.tipLook : CARD_NIGHT.tip, sit: !!q.sit }, face, t);
     return true;
   }
   if (q.id === SNACKER.id) return drawSnacker(ctx, at, h, p, f);
   const tip = f ? 0 : looking ? CARD_NIGHT.tipLook : CARD_NIGHT.tip;
-  drawAlienWorker(ctx, q.who, at.x, at.y, h, { f: face, tip });
+  drawAlienWorker(ctx, q.who, at.x, at.y, h, { f: face, tip, sit: !!q.sit });
   return true;
 }
 
@@ -222,36 +329,44 @@ function oval(ctx, x, y, rx, ry, fill, line) {
   if (line) ((ctx.lineWidth = line), (ctx.strokeStyle = INK), ctx.stroke());
 }
 
+function drawBack(ctx, x, y, rot) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot || 0);
+  rr(ctx, -6, -8.5, 12, 17, 1.6, "#3a5ea8", 1.3);
+  rr(ctx, -4, -6.5, 8, 13, 1, "#2a4a88", 0);
+  ctx.restore();
+}
+
 /**
- * The only new props: a small fan of playing cards and a few chips on the existing counter (no words, no numerals).
- * Drawn in the game's own way (flat fill, one dark outline).
+ * The only new props: community cards and chips clearly on the existing counter top, plus a face-down hand in front
+ * of each player (no words, no numerals). Drawn in the game's own way (flat fill, one dark outline).
  */
 export function drawCardNightProps(ctx) {
   const { x, y } = CARDS;
   ctx.save();
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
-  // chips: three short stacks (cream, blue, red), on the counter just left of the cards
+  // chips: three short stacks (cream, blue, red), on the counter just left of the community cards
   const stacks = [
-    { x: x - 16, y: y + 7, fill: "#fffdf8", n: 3 },
-    { x: x - 10, y: y + 9, fill: "#3478f6", n: 4 },
-    { x: x - 22, y: y + 10, fill: "#e5533d", n: 3 },
+    { x: x - 18, y: y + 8, fill: "#fffdf8", n: 3 },
+    { x: x - 11, y: y + 10, fill: "#3478f6", n: 4 },
+    { x: x - 25, y: y + 11, fill: "#e5533d", n: 3 },
   ];
   for (const s of stacks) {
     for (let i = 0; i < s.n; i++) oval(ctx, s.x, s.y - i * 1.6, 4.2, 2.3, s.fill, 1.2);
   }
-  // cards: three small white rectangles, fanned, a simple pip and no letters
+  // community cards: a small fan, face up with a pip and no letters, clearly on the wood
   const fan = [
-    { dx: -5, dy: -2, rot: -0.28, pip: "#e5533d" },
-    { dx: 1, dy: -3, rot: -0.04, pip: "#1d2129" },
-    { dx: 7, dy: -1, rot: 0.22, pip: "#e5533d" },
+    { dx: -7, dy: -2, rot: -0.22, pip: "#e5533d" },
+    { dx: 0, dy: -4, rot: -0.02, pip: "#1d2129" },
+    { dx: 7, dy: -2, rot: 0.2, pip: "#e5533d" },
   ];
   for (const c of fan) {
     ctx.save();
     ctx.translate(x + 4 + c.dx, y - 2 + c.dy);
     ctx.rotate(c.rot);
     rr(ctx, -6, -8.5, 12, 17, 1.6, "#fffdf8", 1.3);
-    // a small diamond pip (a shape, not a word)
     ctx.beginPath();
     ctx.moveTo(0, -3.4);
     ctx.lineTo(2.2, 0);
@@ -262,12 +377,53 @@ export function drawCardNightProps(ctx) {
     ctx.fill();
     ctx.restore();
   }
+  // face-down hole cards in front of each player, on the counter
+  const hands = [
+    { ...CARD_NIGHT.hands.lou, rot: 0.18 },
+    { ...CARD_NIGHT.hands.bob, rot: -0.08 },
+    { ...CARD_NIGHT.hands.guard, rot: 0.55 },
+  ];
+  for (const h of hands) {
+    drawBack(ctx, h.x - 5, h.y, h.rot - 0.12);
+    drawBack(ctx, h.x + 5, h.y + 1, h.rot + 0.1);
+  }
   ctx.restore();
 }
 
-/** True when a player's feet (or the cards) sit in the service aisle, which must stay clear. */
+/**
+ * True when a player's solid or the cards block the hide spot, or sit in the aisle below the behind-the-bar player.
+ * The guard is allowed at CARD_NIGHT.behind (the far/top end); that place is easy to move.
+ */
 export function cardNightBlocksAisle() {
-  const feet = (x, y) => ({ x0: x - 25, x1: x + 25, y0: y - 14, y1: y + 8 });
-  const hit = (b) => b.x0 < AISLE.x1 && b.x1 > AISLE.x0 && b.y0 < AISLE.y1 && b.y1 > AISLE.y0;
-  return CARD_PLAYERS.some((q) => hit(feet(q.x, q.y))) || (CARDS.x >= AISLE.x0 && CARDS.x <= AISLE.x1 && CARDS.y >= AISLE.y0 && CARDS.y <= AISLE.y1);
+  const hidden = CARD_NIGHT.hide,
+    behind = CARD_NIGHT.behind,
+    feet = (x, y) => ({ x0: x - 25, x1: x + 25, y0: y - 14, y1: y + 8 }),
+    hit = (b, p) => p.x > b.x0 && p.x < b.x1 && p.y > b.y0 && p.y < b.y1;
+  if (CARD_PLAYERS.some((q) => hit(feet(q.x, q.y), hidden))) return true;
+  const lower = { x0: AISLE.x0, x1: AISLE.x1, y0: behind.y + 50, y1: AISLE.y1 };
+  const inLower = (x, y) => x > lower.x0 && x < lower.x1 && y > lower.y0 && y < lower.y1;
+  if (CARD_PLAYERS.some((q) => inLower(q.x, q.y))) return true;
+  if (inLower(CARDS.x, CARDS.y)) return true;
+  return false;
+}
+
+/**
+ * True when the door-to-door walk (hallway door 905,320 to the home door 477,600) is outside every card-night cone
+ * at time `t` (a point-at-feet test, plus `pad` extra samples). Used by tests to prove the guaranteed gap.
+ */
+export function cardNightPathClear(p, size = { half: 0.42, len: 210 }, pad = 8) {
+  const cones = snackerCones(p, (id, x, y, a, s) => ({ id, x, y, ox: x, oy: y - cardPlayerEyeAbove(cardPlayer(id)), a, half: s.half, len: s.len }), size);
+  const sees = (sq) =>
+    cones.some((c) => {
+      const dx = sq.x - c.ox,
+        dy = sq.y - c.oy,
+        d = Math.hypot(dx, dy),
+        ang = Math.atan2(dy, dx),
+        da = Math.atan2(Math.sin(ang - c.a), Math.cos(ang - c.a));
+      return d <= c.len && Math.abs(da) <= c.half;
+    });
+  for (let k = 0; k <= pad; k++) {
+    if (sees({ x: 905 + ((477 - 905) * k) / pad, y: 320 + ((600 - 320) * k) / pad })) return false;
+  }
+  return true;
 }

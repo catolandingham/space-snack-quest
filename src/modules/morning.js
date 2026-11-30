@@ -599,6 +599,8 @@ export function createMorning(bridge) {
      * squirt (every tap); the first time, Mops then says "Hey, stop that!". True when the tap was used here.
      */
     pictureTap(x, y) {
+      const ev = window.SSQ && window.SSQ.beat("ch1-evening");
+      if (ev && ev.pictureTap && ev.pictureTap(x, y)) return true;
       const m = live(),
         c = E().current();
       if (!m || !c || c.k !== "cutaway" || c.id !== "beard" || c.panel !== 1) return false;

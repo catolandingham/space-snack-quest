@@ -29,6 +29,7 @@
 | 691–725 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
 | 726–758 | ## Round 9 line review: the changes you approved (Brian 2026-11-28, Snack Quest Chat: "All as suggested") |
 | 759–777 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
+| 779–787 | ## Card night Easter egg (2026-11-29, branch art/snacker-bar, not merged) |
 <!-- /section-index -->
 # Chapter 1 lines for Brian
 
@@ -774,3 +775,13 @@ Kept as is (you agreed): "Dog Zylan", "PROCEED.", "You're gumbling! (goat mumbli
 | Pickup day, at the scanner: goal chip while the big button reads BLEAT · robot | chip | Squatch: bleat at the robot (was "Squatch: walk to the scanner") | pending, needs your yes | second fixer (g): the chip names what the button does (an outside play check found the chip a step behind) |
 | Pickup day, in the scanner: goal chip while the big button reads PRESS · beard | chip | Squatch: press the beard back on (was "Squatch: walk through the scanner") | pending, needs your yes | second fixer (g), as above |
 | Pickup day, the cargo hold: goal chip while the big button reads BITE · cake | chip | Squatch: bite the cake (was "Squatch: open this week's box") | pending, needs your yes | second fixer (g), as above |
+
+## Card night Easter egg (2026-11-29, branch art/snacker-bar, not merged)
+
+On a tap of Bob's hand during the wordless poker cutaway on the night walk home. His thought is one approved line, split across two bubbles because it is longer than the bubble word limit (`line-split.js`); nothing was added. Lou answers in a speech bubble. Approved Brian 2026-11-29, his exact words. Also in `src/modules/evening-lines.js` (`bob-royal-flush`, `bob-royal-flush-2`, `lou-trusting-a-fart`) and `src/modules/egg-lines.js` (`EGG_LINES.poker`).
+
+| Who | Line | Where | Status |
+| --- | --- | --- | --- |
+| Bob (thought) | A royal flush, right after four aces? | Card-night cutaway, a tap on Bob's hand (first thought bubble) | Approved, Brian 2026-11-29 |
+| Bob (thought) | That's like getting hit by lightning while holding a winning lottery ticket. | The same egg (second thought bubble) | Approved, Brian 2026-11-29 |
+| Lou | And trusting a fart and it turning out okay. | The same egg, after Bob's thought | Approved, Brian 2026-11-29 |

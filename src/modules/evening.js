@@ -67,6 +67,8 @@ import { withCameraLayer } from "./bay-camera.js";
 import { drawBayVentPull } from "./vent-pull.js";
 import { VENT } from "./party-vent.js";
 import { eveningWords } from "./evening-lines.js";
+import { cutawaySteps } from "./cutaway.js";
+import { POKER_ID, resetPokerCutaway, pokerHandAt, openPokerHand, pokerEggLines, pokerSpeakerAt, pokerHandShown } from "./card-night-cutaway.js";
 import { bayWords } from "./loading-bay-lines.js";
 import { HALL_SNEAK, BAY_PACE } from "./loading-bay-place.js";
 import { drawRobot as drawCleaner, drawStreak } from "./loading-bay-art.js";
@@ -238,6 +240,7 @@ export function createEvening(bridge) {
     awake: false, // the bay's robots, asleep until the loud post (round 7, q: 125)
     sleeper: null, // the sleepwalker on the walk to the bin (sleepwalker.js, fix 50 with fix 2)
     snacker: null, // the midnight snacker on the hall walk home (snacker.js, fix 50)
+    pokerSeen: false, // the card-night cutaway, first walk into the hall on the way home
     wakeAt: -1,
     chase: null, // (round 9, fix 46) the bay's robots after the post: where each is, the night robot's trip to the exit
     postHide: false,
@@ -269,6 +272,7 @@ export function createEvening(bridge) {
       already = e.room() === "passage";
     ff = {};
     e.set("ch1Evening", fresh());
+    resetPokerCutaway();
     busy();
     e.set("ch1Sneak", false);
     already || e.enterRoom("passage", "QB");
@@ -1135,7 +1139,8 @@ export function createEvening(bridge) {
     e.place("sq", at.x, at.y);
     e.face("sq", stop.x >= at.x ? 1 : -1);
     setPose("stand");
-    e.queue([walkTo("sq", stop.x, stop.y, opts.speed || P.walk), e.run(() => control(next))]);
+    const after = opts.cutaway ? opts.cutaway() : [];
+    e.queue([walkTo("sq", stop.x, stop.y, opts.speed || P.walk), ...after, e.run(() => control(next))]);
   }
   function throughDoor(exit, then) {
     const e = E();
@@ -1152,7 +1157,13 @@ export function createEvening(bridge) {
     nightway: () => throughDoor({ x: 952, y: EV_HALLWAY.right.y }, () => intoRoom("hangar", "QB", EV_BAY.in, EV_BAY.stop, "chip-bin", { step: "bin" })),
     // and back: the bay -> the hallway (right end) -> the hall -> home
     back: () => throughDoor({ x: 20, y: EV_BAY.in.y }, () => intoRoom("passage", "QB", { x: 952, y: EV_HALLWAY.right.y }, { x: 850, y: EV_HALLWAY.right.y + 20 }, "chip-sneak-home", { step: "backway" })),
-    backway: () => throughDoor({ x: 8, y: EV_HALLWAY.left.y }, () => intoRoom("hall", "QB", { x: 952, y: 312 }, LUNCH_PLACES.door.stand, "chip-sneak-home", { step: "backhall", speed: P.hallWalk })),
+    backway: () => throughDoor({ x: 8, y: EV_HALLWAY.left.y }, () => intoRoom("hall", "QB", { x: 952, y: 312 }, LUNCH_PLACES.door.stand, "chip-sneak-home", { step: "backhall", speed: P.hallWalk, cutaway: () => {
+      const s = S();
+      if (s.pokerSeen) return [];
+      s.pokerSeen = true;
+      resetPokerCutaway();
+      return cutawaySteps(POKER_ID);
+    } })),
     backhall: () => throughDoor({ x: EV_BAR.home.x, y: 640 }, () => intoRoom("closet", "QB", EV_HOME.in, { x: 800, y: 470 }, "chip-bed", { step: "tobed" })),
   };
   /** GRAB · copies: the two stuck-together copies from the bin; his whispered idea; then the choice, in the close-up. */
@@ -2329,7 +2340,7 @@ export function createEvening(bridge) {
     }
     // card night at the bar counter (the witness, once he has seen Squatch, runs to the alarm; the others stay)
     if (s.step === SNACKER.step && s.snacker) {
-      extra.push({ y: CARD_NIGHT.cards.y, f: () => drawCardNightProps(ctx0) });
+      extra.push({ y: CARD_NIGHT.propsY, f: () => drawCardNightProps(ctx0) });
       const people = [];
       for (const q of CARD_PLAYERS) {
         const at = a && a.w.id === q.id ? a.w : { x: q.x, y: q.y };
@@ -2811,6 +2822,28 @@ export function createEvening(bridge) {
   return {
     start,
     startStorm,
+    /**
+     * A tap on the card-night cutaway (Brian 2026-11-29): on a player's face-down hand, the close-up of that Texas
+     * Hold'em hand. Bob's hand is the royal-flush egg, then his thought and Lou's line (exact words). No yellow.
+     */
+    pictureTap(x, y) {
+      const e = E(),
+        c = e.current();
+      if (!c || c.k !== "cutaway" || c.id !== POKER_ID) return false;
+      if (pokerHandShown()) return false;
+      const who = pokerHandAt(x, y);
+      if (!who) return false;
+      const egg = openPokerHand(who);
+      if (egg) {
+        // TODO(secret-finds): art/snacker-bar does not have src/modules/egg-found.js (PR #118).
+        // When that module is on this branch, call markEggFound("cards") here the first time
+        // this royal-flush close-up is shown. Secret finds earn no points. Do not copy the module.
+        const lines = pokerEggLines();
+        if (c.auto) c.el = c.auto;
+        e.cutIn(lines.map((l) => ({ ...e.say(l.who, l.text, l.style), over: true })));
+      }
+      return true;
+    },
     /** 36b (loading-bay.js): Mops's line as they walk in, and the HIDE · bar spot (its words, place and thing). */
     barLine: () => eveningWords("mops-behind-bar"),
     barChip: () => eveningWords("chip-hide"),
@@ -2963,6 +2996,8 @@ export function createEvening(bridge) {
       const s = live(),
         e = E();
       if (!s) return null;
+      const poker = pokerSpeakerAt(who);
+      if (poker) return poker;
       if (who === "robot" && s.robot) return { x: s.robot.x, y: s.robot.y - 80 };
       const cl = who === "robot" && room() === "hall" ? (s.cleaners || []).find((r) => r.id === s.talker) : null;
       if (cl) return { x: cl.x, y: cl.y - 70 };
@@ -3074,6 +3109,7 @@ export function createEvening(bridge) {
   function jump(step) {
     const e = E();
     if (!EVENING_STEPS.includes(step)) return;
+    resetPokerCutaway();
     closeView();
     e.set("ctrl", false);
     const i = EVENING_STEPS.indexOf(step),

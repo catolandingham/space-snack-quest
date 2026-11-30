@@ -6,8 +6,11 @@
  *   potato  (egg-potato.js) the potato the bartender brings out once the snack bar is empty; potatoBar, the octopus
  *           guest and the bartender's exchange that brings it out.
  *   bucket  (egg-bucket.js) Mops's mop bucket, and the rubber duck.
+ *   poker   (card-night-cutaway.js) a tap on Bob's hand in the card-night cutaway: a Texas Hold'em royal flush,
+ *           Bob's thought, then Lou's line (Brian 2026-11-29, exact words).
  * `who` is the speaker, `style` the engine's bubble style; the potato's "thought" is drawn in the game's thought cloud
- * (thought-bubble.js), not as a bubble, so it has no name tag (egg-potato.js).
+ * (thought-bubble.js), not as a bubble, so it has no name tag (egg-potato.js). A "thought" style on a card-night line
+ * is the engine's thought bubble (a trail of circles, no voice).
  */
 export const EGG_LINES = Object.freeze({
   crate: Object.freeze([Object.freeze({ who: "sq", text: "I don't know... maybe the Guardians did it!", style: "say" })]),
@@ -20,5 +23,11 @@ export const EGG_LINES = Object.freeze({
   bucket: Object.freeze([
     Object.freeze({ who: "mops", text: "Why are you wiggling?", style: "say" }),
     Object.freeze({ who: "mops", text: "No. No no no. OUT! Not in my bucket! Not AGAIN!", style: "say" }),
+  ]),
+  // card night, a tap on Bob's hand in the cutaway (Brian 2026-11-29, exact words)
+  poker: Object.freeze([
+    Object.freeze({ who: "bob", text: "A royal flush, right after four aces?", style: "thought" }),
+    Object.freeze({ who: "bob", text: "That's like getting hit by lightning while holding a winning lottery ticket.", style: "thought" }),
+    Object.freeze({ who: "lou", text: "And trusting a fart and it turning out okay.", style: "say" }),
   ]),
 });

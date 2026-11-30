@@ -114,7 +114,7 @@ const hash = (s) => {
  */
 export function babbleFor(b) {
   if (!b || !b.text || b.style === "song") return null;
-  if (b.style === "whisper" && b.who === "sq") return null; // a thought
+  if (b.style === "thought" || (b.style === "whisper" && b.who === "sq")) return null; // a thought
   const v = VOICES[b.who];
   if (!v || v.own) return null;
   const words = b.text.split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w)).length || 1,

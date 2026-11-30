@@ -31,6 +31,21 @@ export function alienWorkerHeadTop(who, px) {
   return px * ((ALIEN_WORKERS[who] || ALIEN_WORKERS.dot).tall || 1);
 }
 
+/** How far, in the worker's own units, the seated pose moves the hips down onto the seat (standing hips were at -30). */
+export const AW_SIT_HIP = 30;
+
+/**
+ * How many game pixels above the feet (or, when sitting, above the seat) worker `who`'s eyes are, drawn `px` tall.
+ * Used for card-night cones so a worker on a stool looks from his seated eyes, not a standing height.
+ */
+export function alienWorkerEyeAbove(who, px, sit = false) {
+  const W = ALIEN_WORKERS[who] || ALIEN_WORKERS.dot,
+    k = (px * (W.tall || 1)) / 100,
+    hy = -100 + W.head.ry,
+    eye = (W.eyes === 1 ? hy - 2 : hy - 3) + (sit ? AW_SIT_HIP : 0);
+  return -eye * k;
+}
+
 function awPath(ctx, fill, lw = 3.4) {
   ctx.fillStyle = fill;
   ctx.fill();
@@ -61,7 +76,10 @@ function awDisc(ctx, x, y, r, fill, lw = 3) {
  * own `tall`). Options: `f` (-1 faces left; the art is symmetrical apart from the eye's look), `walk` (a phase: the legs
  * step and the body bobs), `arms` ("down", or "up" cheering as in photo 07, or "eat": the arm on the side he faces
  * brings a snack to his mouth, `chomp` 0 down to 1 at the mouth; the midnight snacker, snacker.js, Brian 2026-11-29),
- * `squint` (0 to 1, the stare's narrowed eyes, party-stare.js), `tip` (radians, leaning in).
+ * `squint` (0 to 1, the stare's narrowed eyes, party-stare.js), `tip` (radians, leaning in),
+ * `sit` (a seated pose, built from the same legs, body, arms and head: the thighs bend forward and the shins go
+ * down; `(x, y)` is the seat, where the hips sit). Workers and the guard may sit (Brian 2026-11-29, card night on
+ * a stool). Never used for Squatch or Mops.
  */
 export function drawAlienWorker(ctx, who, x, y, px, o = {}) {
   const W = ALIEN_WORKERS[who] || ALIEN_WORKERS.dot,
@@ -83,15 +101,33 @@ export function drawAlienWorker(ctx, who, x, y, px, o = {}) {
   ctx.rotate(o.tip || 0);
   ctx.lineJoin = "round";
   // legs (grey trouser legs) and feet (skin coloured, as in the photos)
-  for (const s of [-1, 1]) {
-    const lx = s * (B * 0.5),
-      lift = s * step * 3;
-    awLimb(ctx, lx, -30 + bob, lx + s * 0.5, -6 - Math.max(0, lift), W.leg * 2, AW_SUIT);
-    ctx.beginPath();
-    ctx.ellipse(lx + s * 2.5, -3.5 - Math.max(0, lift), W.leg * 1.35, 4, 0, 0, Math.PI * 2);
-    awPath(ctx, W.skin, 3);
+  if (o.sit) {
+    // hips at the seat (y = 0): thighs from the existing hip line, bent forward, shins down, the same feet
+    for (const s of [-1, 1]) {
+      const hx = s * (B * 0.45),
+        kx = 18 + s * 4,
+        ky = 7,
+        fx = 16 + s * 5,
+        fy = 24;
+      awLimb(ctx, hx, -2, kx, ky, W.leg * 2, AW_SUIT);
+      awLimb(ctx, kx, ky, fx, fy - 3, W.leg * 2, AW_SUIT);
+      ctx.beginPath();
+      ctx.ellipse(fx + 2.5, fy - 2, W.leg * 1.35, 4, 0, 0, Math.PI * 2);
+      awPath(ctx, W.skin, 3);
+    }
+    // standing hips were at -30: move the body and head down so the hips sit on the seat
+    ctx.translate(0, AW_SIT_HIP);
+  } else {
+    for (const s of [-1, 1]) {
+      const lx = s * (B * 0.5),
+        lift = s * step * 3;
+      awLimb(ctx, lx, -30 + bob, lx + s * 0.5, -6 - Math.max(0, lift), W.leg * 2, AW_SUIT);
+      ctx.beginPath();
+      ctx.ellipse(lx + s * 2.5, -3.5 - Math.max(0, lift), W.leg * 1.35, 4, 0, 0, Math.PI * 2);
+      awPath(ctx, W.skin, 3);
+    }
+    ctx.translate(0, bob);
   }
-  ctx.translate(0, bob);
   // arms: down at the sides, or up cheering (eating: the arm on his facing side is drawn last, in front of his face)
   const up = o.arms === "up",
     eat = o.arms === "eat";
