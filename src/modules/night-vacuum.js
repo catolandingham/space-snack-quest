@@ -19,7 +19,7 @@ export const NIGHT_VACUUM = Object.freeze({
   id: "night-vacuum",
   xa: 300,
   xb: 660,
-  y: 490, // its line; the walk along the doors' line (y 330) stays clear of its cone
+  y: 400, // its line, mid-floor, inside the jogger's oval: the lanes along the wall are the jogger's, the middle is its own
   speed: 60,
   bump: 0.8, // the beep and spin at each end of its line
   w: 74,

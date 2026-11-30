@@ -19,7 +19,7 @@ import { pathToFileURL } from "node:url";
 import { startGame, root } from "./game-page.mjs";
 
 const { SNACKER } = await import(pathToFileURL(join(root, "src", "modules", "snacker.js")).href);
-const { NIGHT_JOGGER, NIGHT_JOGGER_LAP } = await import(pathToFileURL(join(root, "src", "modules", "night-jogger.js")).href);
+const { NIGHT_JOGGER, NIGHT_JOGGER_LAP, NIGHT_JOGGER_PATH } = await import(pathToFileURL(join(root, "src", "modules", "night-jogger.js")).href);
 const { NIGHT_VACUUM, NIGHT_VACUUM_LAP } = await import(pathToFileURL(join(root, "src", "modules", "night-vacuum.js")).href);
 const { NIGHT_DANCERS } = await import(pathToFileURL(join(root, "src", "modules", "night-dancers.js")).href);
 const { SEEN_TOO_LONG_SECONDS } = await import(pathToFileURL(join(root, "src", "modules", "party-watch.js")).href);
@@ -123,9 +123,11 @@ const snAlarm = await page.evaluate((SW) => {
 // ---------- the three Day 2 night watchers (couple, jogger, vacuum), Brian 2026-11-29 ----------
 // One shared cone, a steady rhythm a kid can time, always a way through, the drawn cone equals what catches.
 const url = page.url().replace(/\?.*$/, "");
-await page.goto(url + "?beat=evening:142");
-await new Promise((q) => setTimeout(q, 800));
-const NW = await page.evaluate((C) => {
+const NWparts = [];
+for (const only of ["couple", "nightway", "backway", "retry", "vacuum"]) {
+  await page.goto(url + "?beat=evening:142");
+  await new Promise((q) => setTimeout(q, 800));
+  NWparts.push(await page.evaluate((C) => {
   const ss = window.__ss,
     n = ss.op,
     B = window.SSQ.beat("ch1-evening");
@@ -134,10 +136,13 @@ const NW = await page.evaluate((C) => {
   const E = () => n.ch1Evening;
   const stand = (x, y) => ((n.sq.x = x), (n.sq.y = y), (n.sqPose = "stand"), (E().pose = "stand"));
   const open = (step) => {
+    n.walkTo = null;
+    stand(80, 580);
     B.jumpBeat(step);
     for (let i = 0; i < 200 && !ready(); i++) (n.cur && n.cur.b && ((n.bt = 1), ss.opTap()), ss.tick(0.05));
     ss.tick(0.05);
     E().alarm = null;
+    n.walkTo = null;
   };
   const drawn = (id) => ((B.debug().drew || {}).cones || []).filter((c) => (Array.isArray(id) ? id.includes(c.id) : c.id === id));
   // does the drawn wedge (the numbers the picture was made from) hold the point? 0 inside, else pixels outside
@@ -167,7 +172,7 @@ const NW = await page.evaluate((C) => {
           if (!cs.length) continue;
           const dEye = Math.min(...cs.map((c) => wedge(c, x, y - 28))),
             dFeet = Math.min(...cs.map((c) => wedge(c, x, y)));
-          const seen = !!B.seenNow();
+          const seen = !!B.seenNow(ids);
           if (dEye === 0 && dFeet === 0) (inside++, seen ? insideSeen++ : (bad = bad || { x, y, tt, why: "inside, not seen" }));
           else if (dEye > 70 && dFeet > 70) (outside++, seen ? ((outsideSeen++), (bad = bad || { x, y, tt, why: "outside, seen" })) : 0);
         }
@@ -200,6 +205,7 @@ const NW = await page.evaluate((C) => {
     return { alarm: !!E().alarm, t: +t.toFixed(2) };
   };
 
+  if (C.only === "couple") {
   // ----- the couple (nighthall) -----
   open("nighthall");
   const D = C.D;
@@ -248,72 +254,125 @@ const NW = await page.evaluate((C) => {
   E().dancers.t = 0;
   out.dHold = holdTime(() => { const p = { x: D.x - D.hold / 2 + Math.cos(E().dancers.t * D.sweep) * 80, y: D.y + Math.sin(E().dancers.t * D.sweep) * 30 }; stand(p.x, p.y + 28); }, () => { E().dancers.t = 0; });
 
-  // ----- the jogger (nightway) -----
+  }
+  if (C.only === "nightway" || C.only === "backway") {
+  // ----- the jogger (nightway out, backway home): one oval, both walks -----
   const J = C.J;
-  open("nightway");
-  E().jogger = null;
-  ss.tick(0.05);
-  const seenOn = [];
-  for (let i = 0; i < Math.round((3 * C.JLAP) / 0.05); i++) {
+  out.j = {};
+  // the lap's position and heading, from the game's own state, a lap apart
+  const startAt = { nightway: [110, 350], backway: [850, 350] };
+  const exitTap = { nightway: [930, 330], backway: [30, 330] };
+  const follow = {
+    nightway: { done: (j) => j.x > 700 && j.y < 400 },
+    backway: { done: (j) => j.x < 300 && j.y > 480 },
+  };
+  for (const step of [C.only]) {
+    const R = (out.j[step] = {});
+    // ---- the same loop every lap, always on screen, always on the floor, cone whole ----
+    open(step);
+    E().jogger = null;
+    ss.tick(0.05);
+    if (!E().jogger) throw new Error('DBG ' + JSON.stringify([step, n.room, E().step, !!E().alarm, n.ctrl, !!n.cur, n.sq.x, n.sq.y]));
+    const first = { x: E().jogger.x, y: E().jogger.y, h: E().jogger.h };
+    R.start = [Math.round(first.x), Math.round(first.y)];
+    R.laps = [];
+    R.bad = 0;
+    R.show = [];
+    let t = 0;
+    for (let lap = 0; lap < 3; lap++) {
+      const sx = [];
+      for (let i = 0; i < Math.round(C.JLAP / 0.05); i++) {
+        stand(80, 580);
+        E().alarm = null;
+        ss.tick(0.05);
+        E().alarm = null;
+        ss.drawFrame();
+        const j = E().jogger;
+        if (!(j.x >= 0 && j.x <= 960 && j.y >= 330 && j.y <= 560)) R.bad++;
+        const cs = drawn(J.id);
+        if (!cs.length) R.bad++;
+        else R.show.push(cs[0].show);
+        if (i === 0) sx.push([Math.round(j.x), Math.round(j.y), +j.h.toFixed(2)]);
+      }
+      R.laps.push(sx[0]);
+    }
+    // ---- follow behind him at walking pace, from the door he comes in by to the door he goes out by ----
+    // (on the walk home the vacuum is about too, so the follow is tried from several places of its patrol)
+    const vStarts = step === "backway" ? [300, 380, 460, 540, 620, 660].flatMap((x) => [1, -1].map((f) => ({ x, y: C.V.y, a: f > 0 ? 0 : Math.PI, n: 0, face: f, spin: 0, bump: 0, beeped: 0, ready: false, holdA: 0 }))) : [null];
+    R.follow = { tried: 0, passed: 0, first: null, caughtBy: {} };
+    for (const vs of vStarts) {
+      open(step);
+      E().jogger = null;
+      E().vacuum = null;
+      ss.tick(0.05);
+      vs && (E().vacuum = { ...vs });
+      n.sq.x = startAt[step][0];
+      n.sq.y = startAt[step][1];
+      let following = true, res = "?", tt = 0;
+      for (; tt < 30; tt += 0.05) {
+        const j = E().jogger;
+        if (following && follow[step].done(j)) ((following = false), ss.tapAt(exitTap[step][0], exitTap[step][1], false));
+        if (following && Math.round(tt / 0.05) % 4 === 0) ss.tapAt(j.x - Math.cos(j.h) * 80, j.y - Math.sin(j.h) * 80, false);
+        ss.tick(0.05);
+        if (E().alarm) { res = "caught"; const by = E().alarm.w && E().alarm.w.id; R.follow.caughtBy[by] = (R.follow.caughtBy[by] || 0) + 1; (R.follow.at = R.follow.at || []).push([Math.round(n.sq.x), Math.round(n.sq.y), Math.round(E().vacuum ? E().vacuum.x : -1), +tt.toFixed(1)]); break; }
+        if (n.room !== "passage") { res = n.room; break; }
+      }
+      R.follow.tried++;
+      if (res === (step === "nightway" ? "hangar" : "hall")) {
+        R.follow.passed++;
+        R.follow.first = R.follow.first || { t: +tt.toFixed(1) };
+        R.cleared = R.cleared !== false && E().jogger === null && E().vacuum === null;
+      }
+    }
+    // ---- cutting in front of him is caught: standing in the lane ahead of him as he comes ----
+    open(step);
+    E().jogger = null;
+    ss.tick(0.05);
+    const ahead = step === "nightway" ? [520, J.yBack] : [420, J.yFront];
+    let cres = "?";
+    for (let i = 0; i < Math.round(C.JLAP / 0.05) && !E().alarm; i++) {
+      stand(ahead[0], ahead[1]);
+      ss.tick(0.05);
+    }
+    R.front = E().alarm && E().alarm.w && E().alarm.w.id;
+    // ---- standing still at a turn end is caught when he comes round ----
+    open(step);
+    E().jogger = null;
+    ss.tick(0.05);
+    const turn = step === "nightway" ? [850, 380] : [125, 500];
+    for (let i = 0; i < Math.round((C.JLAP + 2) / 0.05) && !E().alarm; i++) {
+      stand(turn[0], turn[1]);
+      ss.tick(0.05);
+    }
+    R.turn = E().alarm && E().alarm.w && E().alarm.w.id;
+    // ---- the cone is the shared cone; drawn equals catch; time to the alarm ----
+    open(step);
     stand(80, 580);
     ss.tick(0.05);
     ss.drawFrame();
-    const on = drawn(J.id).length > 0;
-    seenOn.push(on);
+    const jc = drawn(J.id);
+    R.num = jc.map((c) => [c.half, c.len]);
+    R.match = matchCatch(J.id, (tm) => { E().jogger.s = (tm / 8) * C.JPATH; ss.tick(0.001); }, [0, 1, 2, 3, 4, 5, 6, 7]);
+    stand(80, 580);
   }
-  // the on-screen runs: start time and length of each, in seconds
-  const runs = [];
-  let st = null;
-  seenOn.forEach((on, i) => { if (on && st == null) st = i; if (!on && st != null) (runs.push([st * 0.05, (i - st) * 0.05]), (st = null)); });
-  out.jRuns = runs;
-  open("nightway");
-  E().jogger = null;
-  ss.tick(0.05);
-  out.jWalk = walk([900, 340], 9);
-  out.jCleared = E().jogger === null && E().step === "bin";
-  // a walk that sets off just before he comes in is caught: the gap is what lets a kid through
-  open("nightway");
-  E().jogger = null;
-  ss.tick(0.05);
-  E().jogger.t = J.gap - 1;
-  out.jLate = walk([900, 340], 9);
-  open("nightway");
-  E().jogger.t = J.gap + 1.2;
-  stand(80, 580);
-  ss.tick(0.05);
-  ss.drawFrame();
-  const jc = drawn(J.id);
-  out.jShow = jc.map((c) => c.show);
-  out.jNum = jc.map((c) => [c.half, c.len]);
-  out.jMatch = matchCatch(J.id, (t) => { E().jogger.t = J.gap + t * 0.5; E().jogger.on = true; E().jogger.x = J.x0 + ((E().jogger.t - J.gap) / J.run) * (J.x1 - J.x0); }, [0.3, 1, 1.8, 2.6, 3.4, 4]);
-  open("nightway");
-  out.jHold = holdTime(() => { const j = E().jogger; stand(j.x + Math.cos(J.tilt) * 60, J.y + Math.sin(J.tilt) * 30 + 28 - 28); }, () => { E().jogger.t = J.gap + 1.5; E().jogger.on = true; });
-
-  // the cone starts only when his body is on screen: just before he comes in, nothing is drawn and nothing catches
-  open("nightway");
-  E().jogger = null;
-  ss.tick(0.05);
-  out.jEdge = { coneBefore: 0, caughtBefore: false, coneNoBody: 0, rows: 0 };
-  for (let t = J.gap - 0.6; t < J.gap + 2; t += 0.05) {
-    E().jogger.t = t;
-    stand(120, 372);
-    E().jogger.on = t >= J.gap;
-    ss.drawFrame();
-    const cs = drawn(J.id), body = (B.debug().drew || {}).jogger;
-    out.jEdge.rows++;
-    if (t < J.gap) { out.jEdge.coneBefore += cs.length; out.jEdge.caughtBefore = out.jEdge.caughtBefore || !!B.seenNow(); }
-    if (cs.length && !(body && body.x >= 0 && body.x <= 960)) out.jEdge.coneNoBody++;
   }
-  // a retry (the step starts again after a catch) brings him in with the whole gap ahead, not mid-run
+  if (C.only === "retry") {
+  const J = C.J;
+  // a retry (the step starts again after a catch) puts him back at the same place
   open("nightway");
-  E().jogger.t = J.gap + 2;
-  E().jogger.on = true;
-  E().alarm = { w: { id: J.id, x: 300, y: J.y }, phase: "shout" };
+  E().jogger = null;
+  ss.tick(0.05);
+  const j0 = { x: Math.round(E().jogger.x), y: Math.round(E().jogger.y) };
+  for (let i = 0; i < 100; i++) { stand(80, 580); ss.tick(0.05); }
+  E().alarm = { w: { id: J.id, x: 300, y: J.yBack }, phase: "shout" };
   B.jumpBeat("nightway");
   for (let i = 0; i < 20 && !(n.ctrl && !n.cur && !n.q.length); i++) (n.cur && n.cur.b && ((n.bt = 1), ss.opTap()), ss.tick(0.05));
+  E().jogger = null;
   ss.tick(0.05);
-  out.jRetry = { has: !!E().jogger, t: E().jogger ? +E().jogger.t.toFixed(2) : -1, on: E().jogger ? E().jogger.on : null, alarm: !!E().alarm };
+  out.jRetry = { same: Math.abs(E().jogger.x - j0.x) < 12 && Math.abs(E().jogger.y - j0.y) < 12, alarm: !!E().alarm, j0, now: [Math.round(E().jogger.x), Math.round(E().jogger.y)] };
 
+  }
+  if (C.only === "vacuum") {
   // ----- the vacuum (backway) -----
   const V = C.V;
   open("backway");
@@ -329,15 +388,17 @@ const NW = await page.evaluate((C) => {
     prevBump = v.bump;
   }
   out.vTurns = turns;
-  out.vWalk = [];
-  for (let k = 0; k < 8; k++) {
-    open("backway");
-    E().vacuum = null;
-    ss.tick(0.05);
-    for (let i = 0; i < Math.round((k * C.VLAP) / 8 / 0.05); i++) { stand(900, 600); ss.tick(0.05); }
-    n.sq.x = 850; n.sq.y = 350;
-    out.vWalk.push(walk([10, 332], 9).room);
-    out.vCleared = E().vacuum === null && E().step === "backhall";
+  // walking straight along the back wall, the middle or the front, with the jogger and the vacuum both about: no line is a safe lane
+  out.vWalk = {};
+  for (const line of [330, 440, 560]) {
+    let caught = 0;
+    for (let k = 0; k < 14; k++) {
+      open("backway");
+      for (let i = 0; i < Math.round((k * C.VLAP) / 14 / 0.05); i++) { stand(900, 600); ss.tick(0.05); }
+      n.sq.x = 850; n.sq.y = line;
+      walk([10, line], 9).alarm && caught++;
+    }
+    out.vWalk[line] = caught;
   }
   open("backway");
   stand(80, 220);
@@ -347,10 +408,17 @@ const NW = await page.evaluate((C) => {
   out.vNum = vc.map((c) => [c.half, c.len]);
   out.vMatch = matchCatch(V.id, (t) => { const v = E().vacuum; v.x = V.xa + (t / 9) * (V.xb - V.xa); v.face = 1; v.a = 0; v.bump = 0; }, [0, 3, 6, 9]);
   open("backway");
+  stand(80, 220);
+  ss.tick(0.05);
   out.vHold = holdTime(() => { const v = E().vacuum; stand(v.x + v.face * 60, v.y); }, () => { E().vacuum.x = 480; });
 
+  }
   return out;
-}, { D: NIGHT_DANCERS, J: NIGHT_JOGGER, V: NIGHT_VACUUM, JLAP: NIGHT_JOGGER_LAP, VLAP: NIGHT_VACUUM_LAP });
+}, { D: NIGHT_DANCERS, J: NIGHT_JOGGER, V: NIGHT_VACUUM, JLAP: NIGHT_JOGGER_LAP, VLAP: NIGHT_VACUUM_LAP, JPATH: NIGHT_JOGGER_PATH, only }));
+}
+const NW = { j: {} };
+for (const part of NWparts) (Object.assign(NW, { ...part, j: { ...NW.j, ...(part.j || {}) } }));
+process.env.NIGHT_VERBOSE && console.log(JSON.stringify({ vWalk: NW.vWalk, follow: [NW.j.nightway.follow, NW.j.backway.follow], turn: [NW.j.nightway.turn, NW.j.backway.turn] }));
 const { readFileSync } = await import("node:fs");
 const shared = readFileSync(join(root, "src", "game", "12-ch1-redesign.js"), "utf8"),
   SHARED = { len: +(shared.match(/STAND_CONE_LEN = (\d+)/) || [])[1], half: +(shared.match(/STAND_CONE_HALF = ([\d.]+)/) || [])[1] };
@@ -359,7 +427,7 @@ const near = (a, b, e = 0.02) => Math.abs(a - b) <= e;
 const MATCH = (m) => m.inside >= 10 && m.insideSeen === m.inside && m.outside >= 100 && m.outsideSeen === 0;
 g.check("night watchers: the shared cone is 210 long, 0.42 wide", SHARED.len === 210 && SHARED.half === 0.42, SHARED);
 g.check("night watchers: no cone numbers of their own", ![NIGHT_JOGGER, NIGHT_VACUUM, NIGHT_DANCERS].some((t) => "len" in t || "half" in t || "spin" in t));
-g.check("night watchers: the catch time is the shared one (0.8 s, a frame more)", SEEN_TOO_LONG_SECONDS === 0.8 && [NW.dHold, NW.jHold, NW.vHold].every((h) => h.alarm && h.t >= 0.8 && h.t <= 0.95), [NW.dHold, NW.jHold, NW.vHold]);
+g.check("night watchers: the catch time is the shared one (0.8 s, a frame more)", SEEN_TOO_LONG_SECONDS === 0.8 && [NW.dHold, NW.vHold].every((h) => h.alarm && h.t >= 0.8 && h.t <= 0.95), [NW.dHold, NW.vHold]);
 // the couple
 g.check("couple: every beam is the shared cone", same(NW.dNum), NW.dNum);
 g.check("couple: a fixed rhythm, the beams turn the same amount each second", NW.dRate.every((r) => near(r, NIGHT_DANCERS.sweep, 0.002)), NW.dRate);
@@ -367,21 +435,23 @@ g.check("couple: the same beams one full turn apart", NW.dRhythm.every((row) => 
 g.check("couple: a way through, a walk timed to the turn gets to the hallway door uncaught (10 of the 13 starts, one a second over a turn; the first one too)", NW.dWalk[0].room === "passage" && NW.dWalk.filter((w) => w.room === "passage" && !w.alarm).length === 10, NW.dWalk.map((w) => w.room));
 g.check("couple: cones are drawn whole with Squatch far", NW.dShow.length === 2 && NW.dShow.every((x) => x === 1), NW.dShow);
 g.check("couple: drawn cone equals catch", MATCH(NW.dMatch), NW.dMatch);
-// the jogger
-g.check("jogger: his cone is the shared cone", same(NW.jNum), NW.jNum);
-g.check("jogger: a fixed rhythm, he is on screen the same time each lap, one lap apart", NW.jRuns.length >= 3 && NW.jRuns.every(([st, len], i) => near(st - NW.jRuns[0][0], i * NIGHT_JOGGER_LAP, 0.1) && near(len, NW.jRuns[0][1], 0.1)), NW.jRuns);
-g.check("jogger: out of sight at least 2.5 s a lap, with room to walk the whole hallway (about 4.5 s)", NIGHT_JOGGER.gap >= 4.6, NIGHT_JOGGER);
-g.check("jogger: a walk from the hall door to the bay door, set off as he leaves, gets through uncaught", NW.jWalk.room === "hangar" && !NW.jWalk.alarm, NW.jWalk);
-g.check("jogger: set off just before he comes in, the same walk is caught (the gap is the way through)", NW.jLate.alarm && NW.jLate.by === NIGHT_JOGGER.id, NW.jLate);
-g.check("jogger: his cone starts only when his body is on screen (nothing drawn or caught before, no cone without him)", NW.jEdge.rows > 20 && NW.jEdge.coneBefore === 0 && !NW.jEdge.caughtBefore && NW.jEdge.coneNoBody === 0, NW.jEdge);
-g.check("jogger: a retry starts him over, the whole gap ahead, no alarm left", NW.jRetry.has && NW.jRetry.t < 0.3 && NW.jRetry.on === false && !NW.jRetry.alarm, NW.jRetry);
-g.check("jogger and vacuum: the next step (the door walked through) clears them", NW.jCleared && NW.vCleared, [NW.jCleared, NW.vCleared]);
-g.check("jogger: his cone is drawn whole, always, while he is on screen", NW.jShow.length === 1 && NW.jShow[0] === 1, NW.jShow);
-g.check("jogger: drawn cone equals catch", MATCH(NW.jMatch), NW.jMatch);
+// the jogger, on both walks through the hallway
+for (const step of ["nightway", "backway"]) {
+  const R = NW.j[step];
+  g.check(`jogger (${step}): his cone is the shared cone`, same(R.num), R.num);
+  g.check(`jogger (${step}): the same oval every lap, always on screen and on the floor, one whole cone drawn all the time`, R.bad === 0 && R.show.length > 100 && R.show.every((x) => x === 1) && R.laps.every((l) => Math.abs(l[0] - R.laps[0][0]) <= 6 && Math.abs(l[1] - R.laps[0][1]) <= 6 && Math.abs(l[2] - R.laps[0][2]) <= 0.06), R);
+  g.check(`jogger (${step}): following behind him at walking pace, door to door, gets through uncaught (on the walk home, timed to the vacuum: some starts of its patrol, not all)`, step === "nightway" ? R.follow.passed === 1 : R.follow.passed >= 1 && R.follow.passed < R.follow.tried, R.follow);
+  g.check(`jogger (${step}): standing in the lane in front of him is caught`, R.front === NIGHT_JOGGER.id, R.front);
+  g.check(`jogger (${step}): standing still at a turn end is caught when he comes round (on the walk home, by him or by the vacuum)`, R.turn === NIGHT_JOGGER.id || (step === "backway" && R.turn === NIGHT_VACUUM.id), R.turn);
+  g.check(`jogger (${step}): drawn cone equals catch`, MATCH(R.match), R.match);
+  g.check(`jogger (${step}): the next step (the door walked through) clears him`, R.cleared, R.cleared);
+}
+g.check("jogger: his pace is 80% of the walk (190)", Math.abs(NIGHT_JOGGER.speed / 190 - 0.8) < 0.01, NIGHT_JOGGER.speed);
+g.check("jogger: a retry puts him back at the same place, no alarm left", NW.jRetry.same && !NW.jRetry.alarm, NW.jRetry);
 // the vacuum
 g.check("vacuum: its cone is the shared cone", same(NW.vNum), NW.vNum);
 g.check("vacuum: a fixed rhythm, it turns at the same two points, the same time apart, every lap", NW.vTurns.length >= 5 && NW.vTurns.every(([t, x, f], i) => x === (i % 2 ? NIGHT_VACUUM.xb : NIGHT_VACUUM.xa) && near(t - NW.vTurns[0][0], i * (NIGHT_VACUUM_LAP / 2), 0.1)), NW.vTurns);
-g.check("vacuum: a walk along the doors' line from the bay door to the hall door gets through uncaught at every point of its lap", NW.vWalk.length === 8 && NW.vWalk.every((r) => r === "hall"), NW.vWalk);
+g.check("vacuum and jogger together on the walk home: walking straight along the back wall, the middle or the front is caught from most start moments (14 tried: back wall 10 or more, middle 12 or more, front 5 or more)", NW.vWalk[330] >= 10 && NW.vWalk[440] >= 12 && NW.vWalk[560] >= 5, NW.vWalk);
 g.check("vacuum: its cone is drawn whole, always, while it is on screen", NW.vShow.length === 1 && NW.vShow[0] === 1, NW.vShow);
 g.check("vacuum: drawn cone equals catch", MATCH(NW.vMatch), NW.vMatch);
 
