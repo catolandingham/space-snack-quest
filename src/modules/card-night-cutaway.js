@@ -3,9 +3,10 @@
  * poker. It plays by itself (cutaway.js AUTO, Brian 30a), ends on a still last frame, and a tap does not skip it.
  * Triggered the first time Squatch walks into the hall on the way home (evening backway → backhall).
  *
- * Easter egg (no yellow, no finger margin, CLAUDE.md): a tap on a player's face-down hand shows a close-up of that
- * Texas Hold'em hand. Bob's hand is a royal flush (two hole cards plus the board). Then Bob's thought and Lou's line
- * (egg-lines.js, Brian-approved 2026-11-29, exact words). The other two hands are ordinary and have no commentary.
+ * Easter egg (no yellow, no finger margin, CLAUDE.md): a tap on Bob's face-down hand opens an over-the-shoulder
+ * view from behind him. His two hole cards start low and face-down; a tap lifts them toward the camera in about
+ * 0.5 s, revealing a Texas Hold'em royal flush with the board. Then Bob's thought and Lou's line (egg-lines.js,
+ * Brian-approved 2026-11-29, exact words). Tapping Lou's or the guard's hand shows only their ordinary hole cards.
  */
 import { drawAlienWorker } from "./alien-workers.js";
 import { drawPerson, LOOKS } from "./party-art.js";
@@ -25,19 +26,28 @@ const WOOD = "#d7c4a3",
   BACK = "#3a5ea8",
   BACK_IN = "#2a4a88";
 
-// The close-up picture: where the thinker (Bob) and the speaker (Lou) sit, for bubble tails.
+// Over-the-shoulder close-up from behind Bob (Brian 2026-11-29): his cards in the near field, the board
+// mid-table, Lou and the guard across from him. Bubbles sit in the side margins so all seven cards stay visible.
 const CLOSE = Object.freeze({
-  bob: Object.freeze({ x: 250, y: 560 }),
-  lou: Object.freeze({ x: 780, y: 280 }),
-  board: Object.freeze({ x: 480, y: 250 }),
-  hole: Object.freeze({ x: 400, y: 470 }),
+  bob: Object.freeze({ x: 210, y: 640 }),
+  lou: Object.freeze({ x: 820, y: 175 }),
+  guard: Object.freeze({ x: 200, y: 170 }),
+  board: Object.freeze({ x: 480, y: 305 }),
+  // hole cards: start low and face-down; end lifted toward the camera, face-up
+  hole0: Object.freeze({ x: 430, y: 575, rot: -0.18, k: 0.95 }),
+  hole1: Object.freeze({ x: 505, y: 582, rot: 0.14, k: 0.95 }),
+  lift0: Object.freeze({ x: 400, y: 430, rot: -0.1, k: 1.4 }),
+  lift1: Object.freeze({ x: 530, y: 442, rot: 0.08, k: 1.4 }),
 });
+export const POKER_LIFT = 0.5;
+// the face-down hole cards in the OTS view (no finger margin); kept low, off the auto-cutaway center 480,320
+const HOLE_TAP = Object.freeze({ x0: 370, x1: 570, y0: 515, y1: 635 });
 
 // Face-down hands in the table picture (game positions, no finger margin).
 const HANDS = Object.freeze({
   lou: Object.freeze({ x0: 300, x1: 390, y0: 470, y1: 535, who: "lou" }),
   bob: Object.freeze({ x0: 250, x1: 345, y0: 300, y1: 370, who: "bob" }),
-  guard: Object.freeze({ x0: 620, x1: 715, y0: 175, y1: 245, who: "guard" }),
+  guard: Object.freeze({ x0: 180, x1: 280, y0: 390, y1: 470, who: "guard" }),
 });
 
 const HOLE = Object.freeze({
@@ -47,7 +57,7 @@ const HOLE = Object.freeze({
 });
 const BOARD = Object.freeze(["QH", "JH", "TH", "4C", "9D"]); // TH = 10 of hearts
 
-let shown = null; // { who } once a hand close-up is open, or null
+let shown = null; // { who, lift, lifting, revealed } once a close-up is open, or null
 let last = null;
 
 function rr(ctx, x, y, w, h, r, fill, line) {
@@ -183,15 +193,15 @@ export function drawPokerTable(ctx, t) {
   drawFace(ctx, "JH", 545, 224, -0.02, 0.72);
   drawFace(ctx, "TH", 590, 230, 0.1, 0.72);
 
-  // the three: guard behind the bar (right), Bob on a stool (left), Lou at the front, eating
-  drawPerson(ctx, 700, 210, 130, { ...LOOKS.guard, lean: 0.08 + tip, sit: false }, -1, u);
+  // the three: Bob on a stool (left), the guard standing on the room side (left-front), Lou at the front, eating
+  drawPerson(ctx, 160, 500, 130, { ...LOOKS.guard, lean: 0.08 + tip, sit: false }, 1, u);
   drawAlienWorker(ctx, "bob", 280, 340, 150, { f: 1, tip: 0.1 + tip, sit: true });
   drawAlienWorker(ctx, "lou", 360, 560, 145, { f: 1, arms: "eat", chomp });
 
   // face-down hole cards in front of each player, on the wood
   const places = [
     { who: "bob", x: 298, y: 335, rot: -0.1 },
-    { who: "guard", x: 668, y: 210, rot: 0.5 },
+    { who: "guard", x: 250, y: 415, rot: -0.35 },
     { who: "lou", x: 345, y: 502, rot: 0.2 },
   ];
   for (const h of places) {
@@ -203,30 +213,100 @@ export function drawPokerTable(ctx, t) {
   return { poker: last };
 }
 
-/** The royal-flush (or ordinary) close-up for player `who`. */
+function lerp(a, b, u) {
+  return a + (b - a) * u;
+}
+function liftEase(u) {
+  const c = Math.max(0, Math.min(1, u));
+  return c * c * (3 - 2 * c);
+}
+
+/** One hole card at lift progress `u` (0 = low, face-down; 1 = up, face-up). */
+function drawLiftCard(ctx, id, from, to, u) {
+  const e = liftEase(u),
+    x = lerp(from.x, to.x, e),
+    y = lerp(from.y, to.y, e),
+    rot = lerp(from.rot, to.rot, e),
+    k = lerp(from.k, to.k, e),
+    // squash to an edge at mid-lift, then open as the face
+    sy = u < 0.5 ? Math.max(0.08, 1 - u * 2) : Math.max(0.08, (u - 0.5) * 2);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.scale(1, sy);
+  if (u < 0.5) drawBack(ctx, 0, 0, 0, k);
+  else drawFace(ctx, id, 0, 0, 0, k);
+  ctx.restore();
+}
+
+/** The wood table, receding from Bob's near edge (over-the-shoulder, not a flat corkboard). */
+function drawOtsTable(ctx) {
+  ctx.fillStyle = "#c8b89a";
+  ctx.fillRect(0, 0, 960, 640);
+  // far wall
+  ctx.fillStyle = "#efe8dc";
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(960, 0);
+  ctx.lineTo(960, 150);
+  ctx.lineTo(0, 170);
+  ctx.closePath();
+  ctx.fill();
+  // the table top, wider at the near edge
+  ctx.beginPath();
+  ctx.moveTo(160, 165);
+  ctx.lineTo(800, 150);
+  ctx.lineTo(980, 560);
+  ctx.lineTo(-20, 580);
+  ctx.closePath();
+  ctx.fillStyle = WOOD;
+  ctx.fill();
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+  // the near edge (the lip, closest to the camera)
+  ctx.beginPath();
+  ctx.moveTo(-20, 580);
+  ctx.lineTo(980, 560);
+  ctx.lineTo(980, 620);
+  ctx.lineTo(-20, 640);
+  ctx.closePath();
+  ctx.fillStyle = WOOD_FRONT;
+  ctx.fill();
+  ctx.stroke();
+}
+
+/** The over-the-shoulder (or ordinary) close-up for player `who`. */
 export function drawHandCloseUp(ctx, who, t) {
+  const hole = HOLE[who] || HOLE.bob,
+    royal = who === "bob",
+    u = shown && shown.who === who ? shown.lift || 0 : 1;
+  if (royal) {
+    drawOtsTable(ctx);
+    // opponents across the table, smaller, facing us
+    drawPerson(ctx, CLOSE.guard.x, CLOSE.guard.y, 120, { ...LOOKS.guard, lean: 0.06 }, -1, t || 0);
+    drawAlienWorker(ctx, "lou", CLOSE.lou.x, CLOSE.lou.y, 125, { f: 1, arms: "eat", chomp: 0.3 });
+    drawChips(ctx, 480, 200, 1.15);
+    // the board, mid-table, always face-up so the royal flush can read with the lifted hole cards
+    BOARD.forEach((id, i) => drawFace(ctx, id, CLOSE.board.x - 200 + i * 100, CLOSE.board.y, (i - 2) * 0.025, 1.05));
+    // Bob, large, in the foreground: we look past his shoulder at the table
+    drawAlienWorker(ctx, "bob", CLOSE.bob.x, CLOSE.bob.y, 230, { f: 1, sit: true, tip: 0.12 });
+    // his two hole cards: low and face-down, then they lift toward the camera
+    drawLiftCard(ctx, hole[0], CLOSE.hole0, CLOSE.lift0, u);
+    drawLiftCard(ctx, hole[1], CLOSE.hole1, CLOSE.lift1, u);
+    last = { id: POKER_ID, close: true, ots: true, who, royal, lift: +u.toFixed(3), faceDown: u < 0.5, revealed: u >= 1, hole: hole.slice(), board: BOARD.slice(), t: t || 0 };
+    return { poker: last };
+  }
+  // Lou or the guard: a simple close-up of their ordinary hole cards, no commentary
   ctx.fillStyle = WOOD_FRONT;
   ctx.fillRect(0, 0, 960, 640);
   rr(ctx, 40, 40, 880, 560, 16, WOOD, 5);
-  const hole = HOLE[who] || HOLE.bob,
-    royal = who === "bob";
-  // the board always reads as Texas Hold'em: five community cards
-  const bx = CLOSE.board.x,
-    by = CLOSE.board.y;
-  BOARD.forEach((id, i) => drawFace(ctx, id, bx - 200 + i * 100, by, (i - 2) * 0.03, 1.15));
-  // the two hole cards, closer, this player's hand
-  drawFace(ctx, hole[0], CLOSE.hole.x - 20, CLOSE.hole.y, -0.12, 1.35);
-  drawFace(ctx, hole[1], CLOSE.hole.x + 70, CLOSE.hole.y + 8, 0.1, 1.35);
-  // a bit of the holder and, for the royal flush, a bit of Lou for the speech
-  if (who === "bob") {
-    drawAlienWorker(ctx, "bob", CLOSE.bob.x, CLOSE.bob.y + 40, 180, { f: 1, sit: true, tip: 0.08 });
-    drawAlienWorker(ctx, "lou", CLOSE.lou.x, CLOSE.lou.y + 80, 130, { f: -1, arms: "eat", chomp: 0.3 });
-  } else if (who === "lou") {
-    drawAlienWorker(ctx, "lou", 260, 600, 200, { f: 1, arms: "eat", chomp: 0.3 });
-  } else {
-    drawPerson(ctx, 240, 600, 200, { ...LOOKS.guard, lean: 0.06 }, 1, t || 0);
-  }
-  last = { id: POKER_ID, close: true, who, royal, hole: hole.slice(), board: BOARD.slice(), t: t || 0 };
+  BOARD.forEach((id, i) => drawFace(ctx, id, 480 - 200 + i * 100, 240, (i - 2) * 0.03, 1.05));
+  drawFace(ctx, hole[0], 400, 470, -0.12, 1.3);
+  drawFace(ctx, hole[1], 490, 478, 0.1, 1.3);
+  if (who === "lou") drawAlienWorker(ctx, "lou", 260, 600, 200, { f: 1, arms: "eat", chomp: 0.3 });
+  else drawPerson(ctx, 240, 600, 200, { ...LOOKS.guard, lean: 0.06 }, 1, t || 0);
+  last = { id: POKER_ID, close: true, ots: false, who, royal: false, lift: 1, faceDown: false, revealed: true, hole: hole.slice(), board: BOARD.slice(), t: t || 0 };
   return { poker: last };
 }
 
@@ -239,15 +319,49 @@ export function pokerHandAt(x, y) {
   return null;
 }
 
-/** Brian's two approved lines, or null. Used when Bob's royal flush is shown. */
+/** True when Bob's face-down hole cards in the OTS view are under (x, y). */
+export function pokerHoleAt(x, y) {
+  if (!shown || shown.who !== "bob" || shown.revealed || shown.lifting) return false;
+  return x >= HOLE_TAP.x0 && x <= HOLE_TAP.x1 && y >= HOLE_TAP.y0 && y <= HOLE_TAP.y1;
+}
+
+/** True when the OTS view is up, waiting for a tap on Bob's face-down cards. */
+export function pokerAwaitingTap() {
+  return !!(shown && shown.who === "bob" && !shown.revealed && !shown.lifting);
+}
+
+/** Brian's approved lines, or null. Played after the royal flush has been lifted into view. */
 export function pokerEggLines() {
   return EGG_LINES.poker || null;
 }
 
-/** Open the close-up of `who`'s hand. Returns true when this is the royal-flush egg (Bob). */
+/** Open the close-up of `who`'s hand. Returns true when this is Bob's royal-flush egg (OTS, cards still face-down). */
 export function openPokerHand(who) {
-  shown = { who };
+  if (who === "bob") shown = { who, lift: 0, lifting: false, revealed: false };
+  else shown = { who, lift: 1, lifting: false, revealed: true };
   return who === "bob";
+}
+
+/** Start the 0.5 s lift toward the camera. */
+export function startPokerLift() {
+  if (!pokerAwaitingTap()) return false;
+  shown.lifting = true;
+  shown.lift = 0;
+  return true;
+}
+
+/**
+ * Advance the lift by `dt` seconds. Returns true on the frame the cards finish lifting (the caller should then
+ * play Bob's thought and Lou's line).
+ */
+export function pokerLiftTick(dt) {
+  if (!shown || !shown.lifting || shown.revealed) return false;
+  shown.lift = Math.min(1, (shown.lift || 0) + Math.max(0, dt) / POKER_LIFT);
+  if (shown.lift < 1) return false;
+  shown.lift = 1;
+  shown.lifting = false;
+  shown.revealed = true;
+  return true;
 }
 
 export function pokerHandShown() {
@@ -263,11 +377,11 @@ export function lastPokerCutaway() {
   return last;
 }
 
-/** Where a speaker's bubble points in the royal-flush close-up, or null. */
+/** Where a speaker's bubble points in the revealed royal-flush view, or null. Side margins, clear of every card. */
 export function pokerSpeakerAt(who) {
-  if (!shown) return null;
-  if (who === "bob") return { x: CLOSE.bob.x + 10, y: CLOSE.bob.y - 90 };
-  if (who === "lou") return { x: CLOSE.lou.x - 10, y: CLOSE.lou.y - 70 };
+  if (!shown || !shown.revealed) return null;
+  if (who === "bob") return { x: 150, y: 500 };
+  if (who === "lou") return { x: 820, y: 140 };
   return null;
 }
 

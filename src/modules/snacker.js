@@ -4,15 +4,17 @@
  * orange janitor, alien-workers.js) stands at the front, still eating; Bob (the tall thin blue janitor) sits on the
  * lower stool, in a seated pose built from his own parts; and the party security guard (party-art.js drawPerson,
  * LOOKS.guard, flashlight in his hand: the one who talks with Mops after the party, party-after-alarm.js) stands
- * behind the bar at the far/top end of the aisle, above the hide spot (EV_BAR.hidden 893, 470). A fan of community
+ * at the counter on the room side (654, 570), away from the hide spot (EV_BAR.hidden 893, 470), so his cone never
+ * catches Squatch there, including Squatch's outline. A fan of community
  * cards and chips, plus a face-down hand in front of each player, sits on the counter top (the only new props; Brian:
- * cards and chips, three players). No new table. The guard's behind-the-bar place is a named constant, easy to move
- * if Brian wants the hide spot or this player somewhere else (the bar-hide question is still open).
+ * cards and chips, three players). No new table. The guard's room-side place is a named constant, easy to move
+ * if Brian wants this player somewhere else. Brian 2026-11-29 agreed to move him off the hide (t223u).
  *
  * Every cone is on the whole time, aimed still at the cards. A thunk is the warning: each player looks up on his own
  * clock and his cone sweeps a longer arc into the room, out of step with the others, so getting through takes timing.
  * At the start of each cycle every cone is still on the cards for a guaranteed gap on the door-to-door walk. Nobody's
- * sweep reaches the home door. The aisle below the guard, and the hide spot, stay clear. Cones are drawn only when
+ * sweep reaches the home door. The aisle behind the bar, and the hide spot, stay clear of every cone (including
+ * Squatch's outline). Cones are drawn only when
  * Squatch is near. Seen, the one capture rule: a worker's catch card or a guard's (who-worker / who-guard, where-bar).
  *
  * Lou keeps his eating: while his cone is still at the cards he eats a snack from the counter (hand to mouth, chomp
@@ -66,20 +68,20 @@ export const CARD_CLOCK = Object.freeze({
 const CLOCK = CARD_CLOCK;
 
 /**
- * Where the three stand or sit, the community cards on the counter top, and each face-down hand. `behind` is the
- * player at the far/top end of the aisle: keep it easy to change (Brian has not yet closed the bar-hide question).
- * The hide spot (893, 470) stays below him. `stool` is the seat of the lower stool (room-model.js stool-low back).
+ * Where the three stand or sit, the community cards on the counter top, and each face-down hand. `guard` is on the
+ * room side of the counter, in the open floor left of Lou (654, 570), away from the aisle hide (893, 470). `stool` is the seat of the
+ * lower stool (room-model.js stool-low back).
  */
 export const CARD_NIGHT = Object.freeze({
   step: SNACKER.step,
-  behind: Object.freeze({ x: 900, y: 365 }),
+  guard: Object.freeze({ x: 654, y: 570 }),
   stool: Object.freeze({ x: 786, y: 438 }),
   stand: Object.freeze({ x: SNACKER.x, y: SNACKER.y }),
   cards: Object.freeze({ x: 834, y: 452 }),
   hands: Object.freeze({
     lou: Object.freeze({ x: 824, y: 528 }),
     bob: Object.freeze({ x: 818, y: 444 }),
-    guard: Object.freeze({ x: 852, y: 378 }),
+    guard: Object.freeze({ x: 812, y: 534 }),
   }),
   hide: Object.freeze({ x: 893, y: 470 }),
   // a slight tip / lean toward the cards while they play; less while they look up
@@ -128,18 +130,18 @@ export const CARD_PLAYERS = Object.freeze([
     a1: 2.70,
     eye: alienWorkerEyeAbove("bob", HALL_ADULT, true),
   }),
-  // the party guard: behind the bar at the far/top end of the aisle (CARD_NIGHT.behind), flashlight in hand
+  // the party guard: room side of the counter, away from the hide; flashlight in hand
   Object.freeze({
     id: "snacker-guard",
     who: "guard",
     kind: "guard",
-    role: "behind",
-    x: CARD_NIGHT.behind.x,
-    y: CARD_NIGHT.behind.y,
+    role: "counter",
+    x: CARD_NIGHT.guard.x,
+    y: CARD_NIGHT.guard.y,
     sit: false,
-    still: stillAt(CARD_NIGHT.behind.x, CARD_NIGHT.behind.y, EYE_ABOVE_FEET),
-    a0: 2.15, // a short look into the room, away from the hide spot and the hallway door
-    a1: 2.36,
+    still: -0.35, // almost at the cards; Squatch's outline at the hide stays outside the whole look
+    a0: -0.55, // the warning turns a little left, toward the mid walk
+    a1: -1.40, // up-left across the mid door-to-door walk; the hide and the home door stay outside
     eye: EYE_ABOVE_FEET,
   }),
 ]);
@@ -391,19 +393,17 @@ export function drawCardNightProps(ctx) {
 }
 
 /**
- * True when a player's solid or the cards block the hide spot, or sit in the aisle below the behind-the-bar player.
- * The guard is allowed at CARD_NIGHT.behind (the far/top end); that place is easy to move.
+ * True when a player's solid or the cards block the hide spot, or sit in the aisle behind the bar.
+ * The guard stands on the room side of the counter, so the whole aisle should stay clear.
  */
 export function cardNightBlocksAisle() {
   const hidden = CARD_NIGHT.hide,
-    behind = CARD_NIGHT.behind,
     feet = (x, y) => ({ x0: x - 25, x1: x + 25, y0: y - 14, y1: y + 8 }),
     hit = (b, p) => p.x > b.x0 && p.x < b.x1 && p.y > b.y0 && p.y < b.y1;
   if (CARD_PLAYERS.some((q) => hit(feet(q.x, q.y), hidden))) return true;
-  const lower = { x0: AISLE.x0, x1: AISLE.x1, y0: behind.y + 50, y1: AISLE.y1 };
-  const inLower = (x, y) => x > lower.x0 && x < lower.x1 && y > lower.y0 && y < lower.y1;
-  if (CARD_PLAYERS.some((q) => inLower(q.x, q.y))) return true;
-  if (inLower(CARDS.x, CARDS.y)) return true;
+  const inAisle = (x, y) => x > AISLE.x0 && x < AISLE.x1 && y > AISLE.y0 && y < AISLE.y1;
+  if (CARD_PLAYERS.some((q) => inAisle(q.x, q.y))) return true;
+  if (inAisle(CARDS.x, CARDS.y)) return true;
   return false;
 }
 

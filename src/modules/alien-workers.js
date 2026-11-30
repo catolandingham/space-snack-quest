@@ -102,13 +102,14 @@ export function drawAlienWorker(ctx, who, x, y, px, o = {}) {
   ctx.lineJoin = "round";
   // legs (grey trouser legs) and feet (skin coloured, as in the photos)
   if (o.sit) {
-    // hips at the seat (y = 0): thighs from the existing hip line, bent forward, shins down, the same feet
+    // hips at the seat (y = 0): long almost-horizontal thighs (a clear lap), shins straight down,
+    // the same feet dangling off the floor / on a stool rung. Body then sits on the seat.
     for (const s of [-1, 1]) {
       const hx = s * (B * 0.45),
-        kx = 18 + s * 4,
-        ky = 7,
-        fx = 16 + s * 5,
-        fy = 24;
+        kx = 32 + s * 3,
+        ky = 5,
+        fx = 34 + s * 4,
+        fy = 28;
       awLimb(ctx, hx, -2, kx, ky, W.leg * 2, AW_SUIT);
       awLimb(ctx, kx, ky, fx, fy - 3, W.leg * 2, AW_SUIT);
       ctx.beginPath();

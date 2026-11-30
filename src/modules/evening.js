@@ -68,7 +68,7 @@ import { drawBayVentPull } from "./vent-pull.js";
 import { VENT } from "./party-vent.js";
 import { eveningWords } from "./evening-lines.js";
 import { cutawaySteps } from "./cutaway.js";
-import { POKER_ID, resetPokerCutaway, pokerHandAt, openPokerHand, pokerEggLines, pokerSpeakerAt, pokerHandShown } from "./card-night-cutaway.js";
+import { POKER_ID, POKER_LIFT, resetPokerCutaway, pokerHandAt, pokerHoleAt, pokerAwaitingTap, openPokerHand, startPokerLift, pokerLiftTick, pokerEggLines, pokerSpeakerAt, pokerHandShown } from "./card-night-cutaway.js";
 import { bayWords } from "./loading-bay-lines.js";
 import { HALL_SNEAK, BAY_PACE } from "./loading-bay-place.js";
 import { drawRobot as drawCleaner, drawStreak } from "./loading-bay-art.js";
@@ -1633,6 +1633,18 @@ export function createEvening(bridge) {
     // the sleepwalker shuffles while the walk to the bin is on (and stands still once someone has seen Squatch)
     r === "hangar" && s.step === "bin" && ((s.sleeper = s.sleeper || newSleeper()), s.alarm || sleeperTick(s.sleeper, dt));
     r === "hall" && s.step === SNACKER.step && ((s.snacker = s.snacker || newSnacker()), s.alarm || snackerTick(s.snacker, dt, () => sound.effect("hide")));
+    // Bob's hole cards lifting in the card-night OTS view: when they land, play the approved lines over the picture
+    if (pokerLiftTick(dt)) {
+      const cur = e.current();
+      if (cur && cur.k === "cutaway" && cur.id === POKER_ID) {
+        // TODO(secret-finds): art/snacker-bar does not have src/modules/egg-found.js (PR #118).
+        // When that module is on this branch, call markEggFound("cards") here the first time
+        // the royal flush is lifted into view. Secret finds earn no points. Do not copy the module.
+        const lines = pokerEggLines();
+        if (cur.auto) cur.el = cur.auto;
+        e.cutIn(lines.map((l) => ({ ...e.say(l.who, l.text, l.style), over: true })));
+      }
+    }
     // one late-night obstacle on each of these walks (fix 50); each stands still once someone has seen Squatch
     r === "hall" && s.step === "nighthall" && ((s.dancers = s.dancers || newNightDancers()), s.alarm || nightDancersTick(s.dancers, dt));
     r === "passage" && s.step === "nightway" && ((s.jogger = s.jogger || newNightJogger()), s.alarm || nightJoggerTick(s.jogger, dt));
@@ -2823,25 +2835,26 @@ export function createEvening(bridge) {
     start,
     startStorm,
     /**
-     * A tap on the card-night cutaway (Brian 2026-11-29): on a player's face-down hand, the close-up of that Texas
-     * Hold'em hand. Bob's hand is the royal-flush egg, then his thought and Lou's line (exact words). No yellow.
+     * A tap on the card-night cutaway (Brian 2026-11-29): on Bob's face-down hand, an over-the-shoulder view with
+     * his cards still low and face-down; a second tap lifts them (~0.5 s) to reveal the royal flush, then his thought
+     * and Lou's line (exact words). No yellow. Lou's and the guard's hands show only their ordinary hole cards.
      */
     pictureTap(x, y) {
       const e = E(),
         c = e.current();
       if (!c || c.k !== "cutaway" || c.id !== POKER_ID) return false;
+      if (pokerAwaitingTap()) {
+        if (!pokerHoleAt(x, y)) return false;
+        startPokerLift();
+        if (c.auto) c.auto = (c.el || 0) + POKER_LIFT + 0.3;
+        return true;
+      }
       if (pokerHandShown()) return false;
       const who = pokerHandAt(x, y);
       if (!who) return false;
       const egg = openPokerHand(who);
-      if (egg) {
-        // TODO(secret-finds): art/snacker-bar does not have src/modules/egg-found.js (PR #118).
-        // When that module is on this branch, call markEggFound("cards") here the first time
-        // this royal-flush close-up is shown. Secret finds earn no points. Do not copy the module.
-        const lines = pokerEggLines();
-        if (c.auto) c.el = c.auto;
-        e.cutIn(lines.map((l) => ({ ...e.say(l.who, l.text, l.style), over: true })));
-      }
+      // keep the auto cutaway up so the player can tap the face-down cards in the OTS view
+      if (egg && c.auto) c.auto = (c.el || 0) + 120;
       return true;
     },
     /** 36b (loading-bay.js): Mops's line as they walk in, and the HIDE · bar spot (its words, place and thing). */
