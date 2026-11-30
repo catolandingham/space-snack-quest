@@ -139,11 +139,13 @@ export function straightIn(tl, from, t0, pts, speed = 190, standAfter = 0.6) {
 /**
  * Walks him along `plan` in the running game: its frame loop is stopped and each STEP is six ticks of 1/60, with a
  * tap on that step's point (as a kid taps his way). Returns { seen (anyone's cone held him at some tick), alarm,
- * at: { x, y }, sweepT }.
+ * at: { x, y }, sweepT }. `settle` (default): the last point a few more times so he arrives. A partial plan
+ * (sneakTo's upTo under 1) must not settle: that spot was safe only as he passed, and standing there lets a
+ * sweeping cone see him (party-flyer, the sneak from the door).
  */
-export async function walkPlan(page, plan) {
+export async function walkPlan(page, plan, { settle = true } = {}) {
   return page.evaluate(
-    (plan, step) => {
+    (plan, step, settle) => {
       // the game's own frame loop waits (its next frame is kept) while the test ticks it; resume() starts it again
       window.__rafOrig = window.__rafOrig || window.requestAnimationFrame;
       window.requestAnimationFrame = (f) => ((window.__rafPending = f), 0);
@@ -153,9 +155,10 @@ export async function walkPlan(page, plan) {
         alarm = false,
         maxStep = 0,
         was = [n.sq.x, n.sq.y];
-      // (the last point a few more times: he arrives, as a kid's last tap lands)
+      // (the last point a few more times: he arrives, as a kid's last tap lands. Not on a partial plan.)
       const last = plan[plan.length - 1];
-      for (const q of [...plan.slice(1), last, last, last, last, last]) {
+      const extra = settle ? [last, last, last, last, last] : [];
+      for (const q of [...plan.slice(1), ...extra]) {
         window.__ss.tapAt(q.x, q.y);
         for (let i = 0; i < Math.round(step * 60); i++) {
           window.__ss.tick(1 / 60);
@@ -174,6 +177,7 @@ export async function walkPlan(page, plan) {
     },
     plan,
     STEP,
+    settle,
   );
 }
 
@@ -207,5 +211,5 @@ export async function sneakTo(page, to, { hidden = false, upTo = 1 } = {}) {
     plan = planSneak(tl, from, now, to, { hidden });
   if (!plan) return { plan: null };
   const part = plan.slice(0, Math.max(2, Math.round(plan.length * upTo)));
-  return { plan, walked: await walkPlan(page, part) };
+  return { plan, walked: await walkPlan(page, part, { settle: upTo >= 1 }) };
 }

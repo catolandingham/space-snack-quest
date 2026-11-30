@@ -4,23 +4,23 @@
 | Lines | Heading |
 | --- | --- |
 | 25–37 | # Space Snack Quest |
-| 38–211 | ## Chapter 1 redesign (on main) |
-| 212–226 | ## Music credits |
-| 227–257 | ## Source and build |
-| 258–268 | ## Debug link |
-| 269–274 | ## Automatic checks |
-| 275–278 | ## Screen fit |
-| 279–302 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 303–308 | ## Scene 1 morning |
-| 309–312 | ## SKIP on the sing-along |
-| 313–316 | ## The morning's new order and lines that move on by themselves |
-| 317–320 | ## Chapter 1 kid robot |
-| 321–337 | ## Phase 1: kitchen and diner clarity |
-| 338–350 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 351–364 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 365–374 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 375–392 | ## Progression tests |
-| 393–419 | ## Left as they were |
+| 38–215 | ## Chapter 1 redesign (on main) |
+| 216–230 | ## Music credits |
+| 231–261 | ## Source and build |
+| 262–272 | ## Debug link |
+| 273–278 | ## Automatic checks |
+| 279–282 | ## Screen fit |
+| 283–306 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 307–312 | ## Scene 1 morning |
+| 313–316 | ## SKIP on the sing-along |
+| 317–320 | ## The morning's new order and lines that move on by themselves |
+| 321–324 | ## Chapter 1 kid robot |
+| 325–341 | ## Phase 1: kitchen and diner clarity |
+| 342–354 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 355–368 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 369–378 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 379–396 | ## Progression tests |
+| 397–423 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -38,6 +38,8 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 ## Chapter 1 redesign (on main)
 
 Three rules from Brian's phone (2026-11-29): a yellow goal outline never draws over someone standing in front of the thing (`highlightBox` and `strokeBehindPeople`, `tests/outline-covered.mjs`), the big button never splits a word (`button-text.js`), and feet stay on the floor, with named raised floors for the stage and the ship's deck (`room-floor.js`, `tests/walk-areas.mjs`).
+
+2026-11-29 (`fix/party-flyer`): `tests/party-flyer.mjs` passes. The glow check was still looking at the third and fourth bubbles, which was the order before Brian split Isfred's lines into two bubbles each (2026-11-28, "All as suggested"). The flyer still glows only while Squatch thinks "I have to show Mops." The sneak that starts at his door was then standing half a second on a spot a cone swept over, so he was seen and GRAB · flyer never came up. That wait is only at the end of a whole sneak now. The picture of him carrying the flyer home is taken with the clock stopped, then he walks straight in. A brush on that last step must not start the alarm, the same rule as the walk to the door at the start. Docs match main: yes. Not yet played by a person.
 
 Round 9 on main and live (2026-11-29, Brian: "push everything you can to live production on render"): `feat/ch1-r9-all` (PR #111, and with it every open Chapter 1 draft PR, #89 to #110) merged into main, so squatch.onrender.com plays it. Added to that branch after its PR text was written: the five late-night obstacles, one per night walk (the slow-dancing couple, the night jogger, the tiny vacuum, the midnight snacker, the pizza bot); the three Easter eggs (`src/modules/egg-*.js`); the morning sing-along (below); the midnight snacker is Lou, the alien janitor (`snacker.js`, Brian's pick H, 2026-11-29), and when he catches Squatch the card says "A worker saw Squatch..."; the song's first goat bleat moved from 39.2 to 40.9 s, just after the second chorus (`music-picks.js`, Brian's pick 1). Office v3 and hall v3 are on (Brian, 2026-11-29, "Yes to office and hall v3"; see the paragraph below). Lines and drawings marked pending are live as placeholders, by Brian's word. Known failing on this commit: `tests/party-flyer.mjs` (already failing before these merges) and `tests/room-physics.mjs` 36b (timing-dependent; a cleaner robot's facing at the moment of the rollup). Not yet played by a person.
 
