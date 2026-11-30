@@ -77,8 +77,8 @@ export function newHallPen() {
   return { t: PEN.start, j: 0, said: false, caught: "", rw: { seenT: 0 }, jw: { seenT: 0 }, bumps: 0 };
 }
 
-const ease = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
-const mix = (a, b, k) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k });
+const penEase = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
+const penMix = (a, b, k) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k });
 /** The spot he bounces back to after bumping at leg `i`. */
 function backTo(i) {
   const at = PEN.legs[i].at,
@@ -98,9 +98,9 @@ export function robotAt(t) {
     u = t - n * P.leg,
     prev = backTo((i + 3) % 4);
   let pos;
-  if (u < P.lead) pos = mix(prev, P.center, ease(u / P.lead));
-  else if (u < P.lead + P.roll) pos = mix(P.center, P.legs[i].at, ease((u - P.lead) / P.roll));
-  else if (u < P.lead + P.roll + P.bounce) pos = mix(P.legs[i].at, backTo(i), ease((u - P.lead - P.roll) / P.bounce));
+  if (u < P.lead) pos = penMix(prev, P.center, penEase(u / P.lead));
+  else if (u < P.lead + P.roll) pos = penMix(P.center, P.legs[i].at, penEase((u - P.lead) / P.roll));
+  else if (u < P.lead + P.roll + P.bounce) pos = penMix(P.legs[i].at, backTo(i), penEase((u - P.lead - P.roll) / P.bounce));
   else pos = backTo(i);
   const bumped = u >= P.lead + P.roll;
   return { x: pos.x, y: pos.y, leg: i, u, turning: u < P.lead, bumped, bumps: n * 1 + (bumped ? 1 : 0), a: P.legs[i].a };

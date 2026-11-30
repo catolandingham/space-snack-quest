@@ -1391,7 +1391,7 @@ export function createEscape(bridge) {
       const h = (l.pen = l.pen || newHallPen()),
         jan = PEN.backSteps.includes(l.step);
       penTick(h, dt, () => sfx("bleep"), jan);
-      if (jan && !h.said && h.j >= PEN.janitor.sayAfter) ((h.said = true), e.ambient(PEN.janitor.who, escapeWords(PEN.janitor.line), "ear"));
+      if (jan && free && !h.said && h.j >= PEN.janitor.sayAfter) ((h.said = true), e.ambient(PEN.janitor.who, escapeWords(PEN.janitor.line), "ear"));
       const size = { half: SIGHT.half, len: SIGHT.len },
         sq = e.pos("sq"),
         ks = sqScale("passage");
