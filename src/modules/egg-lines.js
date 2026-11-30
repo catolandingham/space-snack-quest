@@ -55,6 +55,30 @@ export const EGG_TALLY_LINES = Object.freeze({
 });
 
 /**
+ * The Secrets list's picture hints (Brian, 2026-11-29, "Yes to all"; egg-hint-cards.js draws them). Each secret not yet found shows a
+ * small picture of its place and these big words; its riddle (EGG_TALLY_LINES.hints) shows under them only from the second time
+ * the player finishes Chapter 1 with that secret still missing. `cards` is for when the cards secret exists (it is not in EGG_ORDER yet).
+ */
+const PIC = (id, text) => Object.freeze({ id: "egg-pic-" + id, who: "hint", text, status: "approved", source: "Brian 2026-11-29, \"Yes to all\" (picture hints for the Secret finds card)" });
+export const EGG_PICTURE_WORDS = Object.freeze({
+  crate: PIC("crate", "SCRATCHED IN"),
+  potato: PIC("potato", "HUNGRY, HUNGRY"),
+  kick: PIC("kick", "ALPHA"),
+  bucket: PIC("bucket", "RUB-A-DUB"),
+  tape: PIC("tape", "ON REPEAT"),
+  drawing: PIC("drawing", "A LITTLE OFF"),
+  poster: PIC("poster", "UNSTUCK"),
+  cards: PIC("cards", "ALL IN"),
+});
+/** The two lines on the card: the first always; the second after the first finish while the riddles are still hidden. */
+export const EGG_CARD_LINES = Object.freeze({
+  double: Object.freeze({ id: "egg-card-double", who: "hint", text: "DOUBLE TAP TO FIND SECRETS WHILE PLAYING.", status: "approved", source: "Brian 2026-11-29, \"Yes to all\", then \"To find secrets while playing\"" }),
+  again: Object.freeze({ id: "egg-card-again", who: "hint", text: "PLAY AGAIN FOR BIGGER HINTS.", status: "approved", source: "Brian 2026-11-29, \"Yes to all\"" }),
+});
+/** The riddles show from this many finishes of Chapter 1 (counted in saved storage, egg-found.js). */
+export const RIDDLES_FROM_FINISH = 2;
+
+/**
  * What each secret is called on the board once found (Secrets row, opened). "Rescued potato" is Brian's own word
  * (2026-11-29, approved); the others are short plain names, pending his yes.
  */

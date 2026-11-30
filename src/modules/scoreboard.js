@@ -9,8 +9,9 @@
  * that is not full; Secrets opens one riddle for the next secret not found, and tapping the riddle shows the next.
  * Page text, no yellow, no "?" buttons.
  */
-import { EGG_TOTAL, EGG_TALLY_LINES, EGG_ORDER, eggName } from "./egg-lines.js";
-import { eggsFound, tapEggHint, currentHint, onTallyCard, setBoardSync, setOnEggFound, currentStep } from "./egg-found.js";
+import { EGG_TOTAL, EGG_TALLY_LINES, EGG_ORDER, EGG_CARD_LINES, RIDDLES_FROM_FINISH, eggName } from "./egg-lines.js";
+import { eggsFound, onTallyCard, setBoardSync, setOnEggFound, currentStep, finishCount, noteFinish } from "./egg-found.js";
+import { hintCard } from "./egg-hint-cards.js";
 import { menuScreen } from "./menu-screen.js";
 import { DANCE_CAP } from "./party-dance.js";
 import { SNACK_STARS } from "./party-snacks.js";
@@ -222,8 +223,7 @@ function paint(model) {
       ev.preventDefault();
       ev.stopPropagation();
       openRow = open ? "" : g.id;
-      secrets && !open && tapEggHint();
-      syncScoreboard();
+            syncScoreboard();
     });
     root.append(head);
     if (!open) continue;
@@ -236,19 +236,20 @@ function paint(model) {
         f.setAttribute("data-found", id);
         body.append(f);
       }
-      const hint = currentHint();
+      // the two lines, then a picture card for each secret not found (story order); from the second finish, each with its riddle
+      const finishes = finishCount(),
+        left = EGG_ORDER.filter((q) => !model.found.ids.includes(q)),
+        line = (id, text) => {
+          const t = el("div", null, "font-size:14px;font-weight:800;letter-spacing:.3px;color:#ffffff;margin:6px 0 2px;", text);
+          t.setAttribute("data-card-line", id);
+          return t;
+        };
+      if (left.length && finishes >= 1 && finishes < RIDDLES_FROM_FINISH) body.prepend(line("again", EGG_CARD_LINES.again.text));
+      body.prepend(line("double", EGG_CARD_LINES.double.text));
       if (model.found.all) body.append(el("div", "ss-egg-hint", "font-size:14px;font-weight:600;color:" + GREY + ";", "\u2713"));
-      else {
-        // one riddle for the next secret not found; tapping it shows the next one
-        const rid = el("button", "ss-egg-hint", "min-height:44px;text-align:left;background:transparent;border:0;padding:4px 0;font-family:inherit;font-size:15px;font-weight:600;font-style:italic;color:" + GREY + ";cursor:pointer;", hint);
-        rid.type = "button";
-        rid.addEventListener("click", (ev) => {
-          ev.preventDefault();
-          ev.stopPropagation();
-          tapEggHint();
-          syncScoreboard();
-        });
-        body.append(rid);
+      else for (const id of left) {
+        const c = hintCard(id, finishes >= RIDDLES_FROM_FINISH);
+        c && body.append(c);
       }
     } else for (const p of g.parts) body.append(...partLines(p, model.honor));
     root.append(body);
@@ -268,12 +269,16 @@ function paint(model) {
 }
 
 let lastKey = "";
+let counted = false;
 /** Show, update or hide the board. Called from the HUD update every frame. */
 export function syncScoreboard(state) {
   if (state !== undefined) menuScreen("title", state === "title"); // the title is a menu screen too (menu-screen.js)
   const el0 = build();
   if (!el0) return;
   const show = onTallyCard({ current: currentStep });
+  // each time the board comes up is one finish of the chapter (saved, so replays add up)
+  if (show && !counted) ((counted = true), noteFinish());
+  else if (!show) counted = false;
   menuScreen("scoreboard", show);
   el0.style.display = show ? "flex" : "none";
   if (!show) {
@@ -282,7 +287,7 @@ export function syncScoreboard(state) {
     return;
   }
   const model = boardRows(inputs());
-  const key = JSON.stringify([model, currentHint(), openRow]);
+  const key = JSON.stringify([model, finishCount(), openRow]);
   if (key !== lastKey) {
     lastKey = key;
     paint(model);

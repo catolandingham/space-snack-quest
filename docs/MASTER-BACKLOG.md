@@ -4,18 +4,18 @@
 | Lines | Heading |
 | --- | --- |
 | 20–26 | # Master backlog |
-| 27–289 | ## Where main is (Chapter 1 redesign) |
-| 290–304 | ## Register |
-| 305–326 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 327–347 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 348–360 | ## Phase 2 (plan section 4, T13 to T18) |
-| 361–383 | ## Phase 1 (plan section 3, T5 to T12) |
-| 384–397 | ## SS40–SS44 |
-| 398–415 | ## Story rows |
-| 416–434 | ## Reset section |
-| 435–445 | ## Still open |
-| 446–449 | ## Chapter 1 replot, recorded and not built |
-| 450–619 | ## Changelog |
+| 27–291 | ## Where main is (Chapter 1 redesign) |
+| 292–306 | ## Register |
+| 307–328 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 329–349 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 350–362 | ## Phase 2 (plan section 4, T13 to T18) |
+| 363–385 | ## Phase 1 (plan section 3, T5 to T12) |
+| 386–399 | ## SS40–SS44 |
+| 400–417 | ## Story rows |
+| 418–436 | ## Reset section |
+| 437–447 | ## Still open |
+| 448–451 | ## Chapter 1 replot, recorded and not built |
+| 452–621 | ## Changelog |
 <!-- /section-index -->
 # Master backlog
 
@@ -25,6 +25,8 @@
 **[`DECISIONS.md`](DECISIONS.md) is the single source of truth for decisions.** If this page disagrees with it, `DECISIONS.md` wins. Where things stand is [`STATE.md`](STATE.md). Open asks are [`OPEN-ASKS.md`](OPEN-ASKS.md).
 
 ## Where main is (Chapter 1 redesign)
+
+2026-11-29 (branch `art/egg-tally`, draft PR #118, not merged): the Secrets list on the Chapter 1 scoreboard shows picture hints (Brian: "Yes to all"): for each secret not found, a card with a dimmed crop of its place from the game's locked room pictures and big words (SCRATCHED IN, HUNGRY, HUNGRY, ALPHA, RUB-A-DUB, ON REPEAT, A LITTLE OFF, UNSTUCK, ALL IN); the riddle under it only from the second finish of Chapter 1 (finishes counted in saved storage, cleared by Start over); the lines "DOUBLE TAP TO FIND SECRETS WHILE PLAYING." and "PLAY AGAIN FOR BIGGER HINTS." (`src/modules/egg-hint-cards.js`, `egg-lines.js`, `scoreboard.js`). Check: `tests/egg-hint-cards.mjs`, `tests/egg-tally.mjs`. Docs match main: yes. Not yet played by a person.
 
 2026-11-29 (branch `art/egg-tally`, draft PR #118, not merged): the sleepy head-butt's close-up is retold in six beats after Brian's "I want to see squatch actually pull beard, so likely needs to come from other side, and needs to be more clear what's happening": Squatch on the beard's side (left), his paw lands on the beard and holds it, he pulls and the beard stretches long (held about half a second), Mops stirs, one clear head-butt that knocks Squatch back, Mops settles (`src/modules/egg-kick-art.js`; the stretched beard is `src/modules/egg-kick-beard.js`, the game's own beard shape scaled along its length; `drawMopsTurned` gained `noBeard` and an `over` hook). Check: `tests/egg-kick.mjs`. Clip: `scoreshots/kick2.mp4`. Docs match main: yes. Not yet played by a person.
 

@@ -61,7 +61,8 @@ const hud = (page) =>
       heads: heads.map((h) => ({ id: h.getAttribute("data-group"), text: h.children[0].textContent + " " + h.children[1].children[0].textContent, chev: h.children[1].children[1].textContent, open: h.getAttribute("aria-expanded") === "true", h: h.getBoundingClientRect().height })),
       parts: [...document.querySelectorAll("#ss-scoreboard [data-part]")].map((x) => [...x.children].map((c) => c.textContent).join(" ").trim()),
       hows: [...document.querySelectorAll("#ss-scoreboard [data-how]")].map((x) => x.textContent),
-      hint: hint && vis(hint) ? hint.textContent : "",
+      hint: (document.querySelector("#ss-scoreboard [data-hint-riddle]") || hint || { textContent: "" }).textContent,
+      riddles: [...document.querySelectorAll("#ss-scoreboard [data-hint-riddle]")].map((x) => x.textContent),
       names: [...document.querySelectorAll("#ss-scoreboard [data-found]")].map((x) => x.textContent),
       found: window.SSQ.eggsFound(),
       pads: [...document.querySelectorAll("[data-pad]")].filter((x) => getComputedStyle(x).display !== "none").length,
@@ -87,6 +88,8 @@ const jumpHome = (page, beat = 40) =>
   }, beat);
 
 const { page, errors } = await setup({ width: 390, height: 844, isMobile: true, hasTouch: true });
+// the riddles show from the second finish (tests/egg-hint-cards.mjs checks the first); these checks are about them, so two finishes are on record
+await page.evaluate(() => localStorage.setItem(window.SSQ.engine().ssqKey("ch1-finishes"), "2"));
 
 // Words approved by Brian
 g.check("the count line and every riddle are marked approved (Brian, \"A\"); the potato's and the tape's riddles are his new ones",
@@ -265,10 +268,9 @@ await showTally(page);
 await tapG(page, "secrets");
 u = await hud(page);
 g.check("the riddle skips found secrets: after crate and tape the first riddle is the potato one", u.hint === eggHintLine("potato") && u.heads[3].text.startsWith("Secrets 2 / 7"), u);
-await page.evaluate(() => document.getElementById("ss-egg-hint").click());
 u = await hud(page);
-g.check("the opened Secrets row lists the secrets already found by name, then a riddle for one not found (crate and tape found)", u.names.join("|") === "The POOP scratch|The tape" && !!u.hint && !["crate", "tape"].some((id) => u.hint === eggHintLine(id)), { names: u.names, hint: u.hint });
-g.check("tapping the riddle shows the next (the bucket one), still skipping found ones, and it is hard (never names the thing)", u.hint === eggHintLine("bucket") && EGG_ORDER.every((id) => !new RegExp(id === "drawing" ? "drawing" : id === "tape" ? "tape" : id, "i").test(eggHintLine(id))), u);
+g.check("the opened Secrets row lists the secrets already found by name, then a riddle for each one not found, in story order (crate and tape found)", u.names.join("|") === "The POOP scratch|The tape" && u.riddles.join("|") === ["potato", "bucket", "kick", "drawing", "poster"].map(eggHintLine).join("|"), { names: u.names, riddles: u.riddles });
+g.check("the riddles are hard (never name the thing)", EGG_ORDER.every((id) => !new RegExp(id === "drawing" ? "drawing" : id === "tape" ? "tape" : id, "i").test(eggHintLine(id))), u);
 await page.screenshot({ path: join(SHOTS, "tally-3-hint.png"), type: "png" });
 await page.screenshot({ path: join(SHOTS, "scoreboard-3-found-hint.png"), type: "png" });
 

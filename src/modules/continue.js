@@ -8,7 +8,7 @@
  */
 import { continueWord, continueName, continueWhere, continueLabel, continueAsk } from "./continue-lines.js";
 import { CONTINUE_PARTS, CONTINUE_LEFT_OUT, continuePartIndex, continuePartNow } from "./continue-parts.js";
-import { keepEggs, putEggs } from "./egg-found.js";
+import { keepEggs, putEggs, clearFinishes } from "./egg-found.js";
 import { menuScreen } from "./menu-screen.js";
 
 const SAVE = "ch1-part";
@@ -103,6 +103,7 @@ export function createCh1Continue(bridge) {
   }
   function startOver() {
     clear();
+    clearFinishes(); // the Secrets list's bigger hints start from the first finish again
     show(false);
     eng().startChapter();
   }

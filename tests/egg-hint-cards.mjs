@@ -1,0 +1,129 @@
+/**
+ * The picture hints on the Secrets list (src/modules/egg-hint-cards.js; Brian, 2026-11-29, "Yes to all"). Each secret not yet found
+ * shows a small card: a dimmed crop of the game's own locked room picture of its place (nobody in it), and big words. The riddle
+ * shows under them only from the second finish of Chapter 1 (counted in saved storage). Two lines on the card.
+ *   1. First finish: every unfound secret has its card with its picture and words, no riddle, both lines.
+ *   2. Second finish: the riddles are added, and "PLAY AGAIN FOR BIGGER HINTS." is gone.
+ *   3. A found secret shows no card. Nothing on the card is yellow. Start over clears the count.
+ *   4. Every picture is a crop of an empty locked room (no character), inside the picture, 300 : 170, from a file that is locked.
+ *   node tests/egg-hint-cards.mjs
+ */
+import { mkdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { startGame, root } from "./game-page.mjs";
+import { EGG_ORDER, EGG_PICTURE_WORDS, EGG_CARD_LINES, EGG_TALLY_LINES, RIDDLES_FROM_FINISH } from "../src/modules/egg-lines.js";
+import { HINT_PICTURES, HINT_PICTURE_SIZE } from "../src/modules/egg-hint-cards.js";
+
+const g = await startGame({ port: 9838, name: "egg-hint-cards" });
+const SHOTS = process.env.SSQ_SHOTS || join(root, "tests", "out", "egg-hint-cards");
+mkdirSync(SHOTS, { recursive: true });
+const o = await g.open("?ch=1", { width: 390, height: 844, isMobile: true, hasTouch: true });
+const page = o.page;
+await page.evaluate(() => window.__ss.lockedReady);
+await page.evaluate(() => (window.requestAnimationFrame = () => 0));
+await new Promise((r) => setTimeout(r, 600));
+
+const key = () => page.evaluate(() => window.SSQ.engine().ssqKey("ch1-finishes"));
+const finishes = () => page.evaluate(() => localStorage.getItem(window.SSQ.engine().ssqKey("ch1-finishes")));
+const tally = (on) =>
+  page.evaluate((show) => {
+    const n = window.__ss.op;
+    if (show) {
+      n.scene = "Q9"; n.room = "office"; n.ch1Office = true; n.ch1Pickup = null; n.ctrl = false; n.q = [];
+      n.cur = { k: "panel", id: "tally" };
+    } else n.cur = null;
+    window.__ss.drawFrame();
+    window.SSQ.syncEggTally();
+  }, on);
+const read = () =>
+  page.evaluate(() => {
+    window.SSQ.syncEggTally();
+    const b = document.getElementById("ss-scoreboard");
+    return {
+      cards: [...b.querySelectorAll("[data-hint-card]")].map((c) => ({ id: c.getAttribute("data-hint-card"), words: c.children[1].textContent, riddle: (c.querySelector("[data-hint-riddle]") || { textContent: "" }).textContent, bg: c.children[0].children[0].style.backgroundImage, pos: c.children[0].children[0].style.backgroundPosition, size: c.children[0].children[0].style.backgroundSize, dim: c.children[0].children[1].style.background })),
+      lines: [...b.querySelectorAll("[data-card-line]")].map((x) => x.textContent),
+      yellow: [...b.querySelectorAll("*")].filter((x) => { const st = getComputedStyle(x); return [st.color, st.backgroundColor, st.borderTopColor].some((c) => { const m = c.match(/[\d.]+/g) || []; return +m[0] > 200 && +m[1] > 150 && +m[2] < 120 && (m[3] === undefined || +m[3] > 0); }); }).map((x) => x.tagName + ":" + getComputedStyle(x).color),
+    };
+  });
+const open = () => page.evaluate(() => document.querySelector('[data-group="secrets"]').click());
+
+const shoot = async (name) => {
+  // the whole board, however long (it scrolls on a phone): the board's own height is let go for the picture only
+  await page.setViewport({ width: 390, height: 2600, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+  await page.evaluate(() => { const b = document.getElementById("ss-scoreboard"); b.style.height = "auto"; b.style.maxHeight = "none"; b.style.overflow = "visible"; });
+  const box = await page.evaluate(() => { const r = document.getElementById("ss-scoreboard").getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; });
+  await page.screenshot({ path: join(SHOTS, name), type: "png", clip: box });
+  await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+};
+// the words
+const want = { crate: "SCRATCHED IN", potato: "HUNGRY, HUNGRY", kick: "ALPHA", bucket: "RUB-A-DUB", tape: "ON REPEAT", drawing: "A LITTLE OFF", poster: "UNSTUCK", cards: "ALL IN" };
+g.check("the picture words are Brian's approved ones, marked approved", Object.entries(want).every(([id, t]) => EGG_PICTURE_WORDS[id].text === t && EGG_PICTURE_WORDS[id].status === "approved") && EGG_CARD_LINES.double.text === "DOUBLE TAP TO FIND SECRETS WHILE PLAYING." && EGG_CARD_LINES.again.text === "PLAY AGAIN FOR BIGGER HINTS." && Object.values(EGG_CARD_LINES).every((l) => l.status === "approved"), EGG_CARD_LINES);
+
+// 1. first finish
+await page.evaluate((k) => localStorage.removeItem(k), await key());
+await tally(true);
+await open();
+let r = await read();
+g.check("1. the first finish is counted once", (await finishes()) === "1", await finishes());
+g.check("1. every secret not found has its card, in story order, with its words", r.cards.map((c) => c.id).join() === EGG_ORDER.join() && r.cards.every((c) => c.words === want[c.id]), r.cards.map((c) => [c.id, c.words]));
+g.check("1. no riddle yet", r.cards.every((c) => c.riddle === ""), r.cards.map((c) => c.riddle));
+g.check("1. both lines: DOUBLE TAP... and PLAY AGAIN FOR BIGGER HINTS.", r.lines.join("|") === EGG_CARD_LINES.double.text + "|" + EGG_CARD_LINES.again.text, r.lines);
+g.check("1. each card's picture is its place's locked picture, cropped", r.cards.every((c) => c.bg.includes("docs/locked-rooms/" + HINT_PICTURES[c.id].file)), r.cards.map((c) => c.bg));
+g.check("1. the kick's picture is the home room at night, a wide crop (not a close-up of the bucket)", HINT_PICTURES.kick.night && HINT_PICTURES.kick.file.startsWith("home-room") && HINT_PICTURES.kick.crop[2] >= HINT_PICTURE_SIZE.w * 0.9 && HINT_PICTURES.bucket.file.startsWith("home-room"), HINT_PICTURES.kick);
+g.check("1. nothing yellow", r.yellow.length === 0, r.yellow);
+await shoot("hints-finish-1.png");
+
+// 2. second finish
+await tally(false);
+await tally(true);
+await open();
+r = await read();
+g.check("2. the second finish is counted", (await finishes()) === "2" && RIDDLES_FROM_FINISH === 2, await finishes());
+g.check("2. every card now has its approved riddle under the words", r.cards.length === EGG_ORDER.length && r.cards.every((c) => c.riddle === EGG_TALLY_LINES.hints[c.id].text), r.cards.map((c) => [c.id, c.riddle]));
+g.check("2. PLAY AGAIN FOR BIGGER HINTS. is gone; DOUBLE TAP... stays", r.lines.join("|") === EGG_CARD_LINES.double.text, r.lines);
+g.check("2. nothing yellow", r.yellow.length === 0, r.yellow);
+await shoot("hints-finish-2.png");
+
+// 3. a found secret shows no hint; the count is not cleared by the chapter reset
+await page.evaluate(() => { window.SSQ.markEggFound("crate"); window.SSQ.markEggFound("kick"); });
+await tally(false);
+await tally(true);
+await open();
+r = await read();
+g.check("3. a found secret shows no card (crate and kick found)", r.cards.map((c) => c.id).join() === "potato,bucket,tape,drawing,poster", r.cards.map((c) => c.id));
+await page.evaluate(() => window.SSQ.engine().resetChapter());
+g.check("3. the chapter reset keeps the finish count (a replay adds to it)", (await finishes()) === "3", await finishes());
+const cont = readFileSync(join(root, "src", "modules", "continue.js"), "utf8");
+g.check("3. Start over clears the count", /function startOver\(\) \{[^}]*clearFinishes\(\)/.test(cont), "");
+await tally(false);
+await page.evaluate(() => { const n = window.__ss.op; n.cur = null; });
+
+// 4. the pictures: crops of empty locked rooms, nobody in them
+const manifest = JSON.parse(readFileSync(join(root, "docs", "locked-rooms", "manifest.json"), "utf8")).files;
+const crops = Object.entries(HINT_PICTURES);
+g.check("4. every picture is a locked, empty room picture (the manifest's, '-empty-' in its name)", crops.every(([, p]) => p.file in manifest && p.file.includes("-empty-")), crops.map(([id, p]) => [id, p.file]));
+g.check("4. every crop is inside its picture and 300 : 170", crops.every(([, p]) => { const [x, y, w, h] = p.crop; return x >= 0 && y >= 0 && x + w <= HINT_PICTURE_SIZE.w && y + h <= HINT_PICTURE_SIZE.h && Math.abs(w / h - 300 / 170) < 0.03; }), crops.map(([id, p]) => [id, p.crop]));
+g.check("4. every secret in the list has a picture (cards has words for when it exists)", EGG_ORDER.every((id) => HINT_PICTURES[id] && EGG_PICTURE_WORDS[id]) && !!EGG_PICTURE_WORDS.cards, EGG_ORDER);
+// no character pixels: Squatch's fur, mask and ear colours, and Mops's goat white-on-blue shirt, appear in none of the crops
+const px = await page.evaluate(async (list) => {
+  const out = {};
+  for (const [id, p] of list) {
+    const img = new Image();
+    img.src = "docs/locked-rooms/" + p.file;
+    await img.decode();
+    const [x, y, w, h] = p.crop,
+      c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    const t = c.getContext("2d");
+    t.drawImage(img, x, y, w, h, 0, 0, w, h);
+    const d = t.getImageData(0, 0, w, h).data,
+      near = (i, r, g2, b) => Math.abs(d[i] - r) < 6 && Math.abs(d[i + 1] - g2) < 6 && Math.abs(d[i + 2] - b) < 6;
+    let fur = 0;
+    for (let i = 0; i < d.length; i += 4) if (near(i, 0x6b, 0x44, 0x28) || near(i, 0x55, 0x35, 0x1f) || near(i, 0xf4, 0xc3, 0x9a)) fur++;
+    out[id] = { fur, size: [img.naturalWidth, img.naturalHeight] };
+  }
+  return out;
+}, crops);
+g.check("4. no Squatch in any crop (a few stool-leg pixels share his fur colours; his body would be thousands), and each picture is 1280 x 830", Object.values(px).every((v) => v.fur < 300 && v.size.join() === "1280,830"), px);
+g.check("no page errors", o.errors.length === 0, o.errors.slice(0, 3));
+await g.finish("egg-hint-cards");

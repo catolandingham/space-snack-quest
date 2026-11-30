@@ -97,6 +97,43 @@ export function markEggFound(id) {
   writeStorage(ids);
 }
 
+const FINISH_SAVE = "ch1-finishes";
+/**
+ * How many times the player has finished Chapter 1 (the scoreboard showing counts once each time), kept in saved storage the way
+ * the Mop-Off best is kept, so replays add up. The riddles under the Secrets list's pictures show from the second finish. It is
+ * cleared by "Start over" on the Continue screen (clearFinishes, continue.js), never by a replay's chapter reset: a replay is how
+ * the count reaches two. (Not ch1* state: ↺ and the chapter reset do not touch it.)
+ */
+export function finishCount() {
+  try {
+    const k = engineKey && engineKey(FINISH_SAVE);
+    const n = k && typeof localStorage !== "undefined" ? parseInt(localStorage.getItem(k) || "0", 10) : 0;
+    return n > 0 ? n : 0;
+  } catch {
+    return 0;
+  }
+}
+/** One more finish of Chapter 1. Returns the count. */
+export function noteFinish() {
+  const n = finishCount() + 1;
+  try {
+    const k = engineKey && engineKey(FINISH_SAVE);
+    k && typeof localStorage !== "undefined" && localStorage.setItem(k, String(n));
+  } catch {
+    /* a blocked store still lets the chapter play */
+  }
+  return n;
+}
+/** Forget the finishes ("Start over"). */
+export function clearFinishes() {
+  try {
+    const k = engineKey && engineKey(FINISH_SAVE);
+    k && typeof localStorage !== "undefined" && localStorage.removeItem(k);
+  } catch {
+    /* nothing to clear */
+  }
+}
+
 /** What Continue should keep across a fresh start of a later part (memory and the saved store). */
 export function keepEggs() {
   return unique([...merged(), ...readStorage()]);
