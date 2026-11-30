@@ -4,23 +4,23 @@
 | Lines | Heading |
 | --- | --- |
 | 25–37 | # Space Snack Quest |
-| 38–215 | ## Chapter 1 redesign (on main) |
-| 216–230 | ## Music credits |
-| 231–261 | ## Source and build |
-| 262–272 | ## Debug link |
-| 273–278 | ## Automatic checks |
-| 279–282 | ## Screen fit |
-| 283–306 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 307–312 | ## Scene 1 morning |
-| 313–316 | ## SKIP on the sing-along |
-| 317–320 | ## The morning's new order and lines that move on by themselves |
-| 321–324 | ## Chapter 1 kid robot |
-| 325–341 | ## Phase 1: kitchen and diner clarity |
-| 342–354 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 355–368 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 369–378 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 379–396 | ## Progression tests |
-| 397–423 | ## Left as they were |
+| 38–217 | ## Chapter 1 redesign (on main) |
+| 218–232 | ## Music credits |
+| 233–263 | ## Source and build |
+| 264–274 | ## Debug link |
+| 275–280 | ## Automatic checks |
+| 281–284 | ## Screen fit |
+| 285–308 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 309–314 | ## Scene 1 morning |
+| 315–318 | ## SKIP on the sing-along |
+| 319–322 | ## The morning's new order and lines that move on by themselves |
+| 323–326 | ## Chapter 1 kid robot |
+| 327–343 | ## Phase 1: kitchen and diner clarity |
+| 344–356 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 357–370 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 371–380 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 381–398 | ## Progression tests |
+| 399–425 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -36,6 +36,8 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 **Next up (Brian, 2026-11-16):** Chapter 1, one beat at a time in [`docs/CH1-STORY-WALKTHROUGH.md`](docs/CH1-STORY-WALKTHROUGH.md). Do not leave beat 1 until Brian says it is right. Squatch walks around the bed and the bucket, and the Guardian box is in the closet on day 1 (locked home room v5; Brian's yes, Nov 16, 12:50 PM PT). On day 2 he takes the box out at the closet (`tests/bedroom-walk.mjs`). The calendar is tappable. Printed copy: MOONMUNCH / FUZZUARY; Sponsored by MOON PIES; Sock hunt; family Olympics night; Wash outside windows (remember space suit!); Blanket fort night. These are decoration, not new quests. X or NEXT returns to the same scene (`tests/calendar-closeup.mjs`). Closet, bed, desk homework and the already-bitten calendar are built on branch `feat/home-alone` (draft, see below); the purple bed bar is removed there too; still to build: the bucket. The night vent step no longer finishes inside Mops: the morning hum was leaving him marked as walking. Docs match main: yes.
 
 ## Chapter 1 redesign (on main)
+
+2026-11-30 (`fix/music-pass`, draft, not merged): Brian's yes of 2026-11-29 on the sound review. The opening cards keep Joe's theme and do not spend a home-rotation turn. Home visits alternate Carefree and Rainbows; Morning plays only from the Day 2 wall speaker. Sneaky Snitch carries through the lunch hand-over and fades, instead of cutting off. The bedtime snore is 0.8 (was 2.5) and baby babble is 2.86 so it sits with the theme. The lockup jingle is unchanged (its gain is in `src/game/00-core.js`, also edited on other open branches). Docs match main: yes. Not yet played by a person.
 
 2026-11-29 (`fix/party-flyer`): `tests/party-flyer.mjs` passes. The glow check was still looking at the third and fourth bubbles, which was the order before Brian split Isfred's lines into two bubbles each (2026-11-28, "All as suggested"). The flyer still glows only while Squatch thinks "I have to show Mops." The sneak that starts at his door was then standing half a second on a spot a cone swept over, so he was seen and GRAB · flyer never came up. That wait is only at the end of a whole sneak now. The picture of him carrying the flyer home is taken with the clock stopped, then he walks straight in. A brush on that last step must not start the alarm, the same rule as the walk to the door at the start. Docs match main: yes. Not yet played by a person.
 

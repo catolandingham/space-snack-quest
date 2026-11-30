@@ -33,6 +33,7 @@
  * so the step restart (↺, 20-ch2.js) brings back the step he is on.
  */
 import { LUNCH_PLACES, DOOR_WAY, WATCHERS, WANDERERS, wandererNow, COUNTER_WATCHER, COUNTER_WATCHER_WALKOUT, RHYTHM, RHYTHM_LENGTH, watcherNow, AISLE, COUNTER_SPOTS, HALLWAY_SPOTS, LUNCH_SOLIDS, LUNCH_BOUNDS, LUNCH_PACE, LUNCH_SIZES, COUNTER_CLOSEUP } from "./lunch-sneak-place.js";
+import { createSneakCarry } from "./sneak-carry.js";
 import { setDuckHold } from "./duck-hold.js";
 import { lunchWords } from "./lunch-sneak-lines.js";
 import { drawCrates, drawPlate, drawLunchGoalLine, drawHeart, drawBagInPaw, drawReach, drawPie, sqPawAt, pieY, BAG_IN_HALL, drawCounterCloseUp, counterCloseUpBox, drawWetStreaks, drawLookCone, drawHeartsUp } from "./lunch-sneak-art.js";
@@ -70,6 +71,18 @@ const WHO = "who-tourist",
 
 export function createLunchSneak(bridge) {
   const E = () => bridge.engine();
+  // Sneaky Snitch keeps going through the hallway hand-over (give), then fades. It does not cut off at GIVE · lunch.
+  const sneakCarry = createSneakCarry(() => bridge.engine());
+  const CARRY_STEPS = new Set(["tohall", "arrive", "give", "given", "mopsBack"]);
+  let carryHushed = false;
+  function followCarry(l) {
+    if (!l) return sneakCarry.stop();
+    const on = CARRY_STEPS.has(l.step);
+    if (l.alarm && on) return ((carryHushed = true), sneakCarry.stop());
+    if (!on) carryHushed = false;
+    if (on && !carryHushed) return sneakCarry.hold();
+    if (!on && (sneakCarry.debug().playing || sneakCarry.debug().held)) sneakCarry.release();
+  }
   const picture = typeof Image !== "undefined" ? Object.assign(new Image(), { src: HALL_PICTURE }) : null;
   const sound = createHomeMorningSound(() => bridge.engine(), bridge.morningSound);
   const psound = createPartySound(() => bridge.engine());
@@ -569,8 +582,10 @@ export function createLunchSneak(bridge) {
   function tick(dt) {
     const l = live(),
       e = E();
-    if (!l) return void setDuckHold(false);
+    if (!l) return void (setDuckHold(false), sneakCarry.stop());
     dt = dt || 0;
+    followCarry(l);
+    sneakCarry.tick(dt);
     closeUpShows(l) ? l.cuAt == null && (l.cuAt = e.time()) : (l.cuAt = null);
     psound.tick(); // (loads the FUR! sting once sound is on; this beat has no band or crowd for it to play)
     const free = e.get("ctrl") && !e.current();
@@ -1096,7 +1111,7 @@ export function createLunchSneak(bridge) {
     /** Tests: the state, what the last frame drew, the cones now, what was heard. */
     debug() {
       const l = L();
-      return { state: l ? JSON.parse(JSON.stringify(l)) : null, active: !!live(), drew, wall: wallDrew, steps: record.steps.slice(), sounds: sound.asked(), partySounds: psound.debug().played, cones: l && live() && inHall() ? coneList(l) : [], firstAlarm: firstAlarm.seen };
+      return { state: l ? JSON.parse(JSON.stringify(l)) : null, active: !!live(), drew, wall: wallDrew, steps: record.steps.slice(), sounds: sound.asked(), partySounds: psound.debug().played, cones: l && live() && inHall() ? coneList(l) : [], firstAlarm: firstAlarm.seen, carry: sneakCarry.debug() };
     },
   };
 
