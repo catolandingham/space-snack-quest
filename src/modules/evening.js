@@ -241,6 +241,7 @@ export function createEvening(bridge) {
     sleeper: null, // the sleepwalker on the walk to the bin (sleepwalker.js, fix 50 with fix 2)
     snacker: null, // the midnight snacker on the hall walk home (snacker.js, fix 50)
     pokerSeen: false, // the card-night cutaway, first walk into the hall on the way home
+    pokerHold: null, // his feet when the card-night cutaway opened; he stays there until it closes (Brian t276u)
     wakeAt: -1,
     chase: null, // (round 9, fix 46) the bay's robots after the post: where each is, the night robot's trip to the exit
     postHide: false,
@@ -1624,6 +1625,19 @@ export function createEvening(bridge) {
       return;
     }
     dt = dt || 0;
+    // While the card-night cutaway is up, Squatch stays where he was when it opened (no walk, no stick).
+    const curPoker = e.current();
+    if (curPoker && curPoker.k === "cutaway" && curPoker.id === POKER_ID) {
+      if (!s.pokerHold) {
+        const at = e.pos("sq");
+        s.pokerHold = { x: at.x, y: at.y };
+        e.stopWalk && e.stopWalk();
+      }
+      e.place("sq", s.pokerHold.x, s.pokerHold.y);
+    } else if (s.pokerHold) {
+      e.place("sq", s.pokerHold.x, s.pokerHold.y);
+      s.pokerHold = null;
+    }
     psound.tick();
     const r = room(),
       sqAt = e.pos("sq"),

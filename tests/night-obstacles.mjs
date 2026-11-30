@@ -485,6 +485,34 @@ g.check("card night: the wordless cutaway opens and plays by itself, first-perso
 g.check("card night: a tap before the shove, or off the peek, does nothing; a poke on the peek starts Bob's shove, cards still unreadable", pokerCut.early === false && pokerCut.miss === false && pokerCut.hit === true && pokerCut.waited && pokerCut.waited.phase === "wait" && pokerCut.waited.awaiting === true && pokerCut.poked && pokerCut.poked.revealed === false && pokerCut.poked.faceDown === true && !pokerCut.pokedBub, pokerCut);
 g.check("card night: after the poke, Bob's cards flip mid-slide, then the royal flush is revealed on the felt", pokerCut.mid && pokerCut.mid.lift > 0 && pokerCut.mid.lift < 1 && pokerCut.after && pokerCut.after.revealed === true && pokerCut.after.royal === true && pokerCut.after.faceDown === false && Array.isArray(pokerCut.after.hole) && pokerCut.after.hole[0] === "AH" && pokerCut.after.hole[1] === "KH", pokerCut);
 g.check("card night: the guard's line, then Lou's line, Brian's exact words", pokerCut.bub && pokerCut.bub.who === "guard" && pokerCut.bub.style === "say" && pokerCut.bub.text === "A royal flush, right after four aces?" && pokerCut.nextGuard && pokerCut.nextGuard.text === "That's like getting hit by lightning while holding a winning lottery ticket." && pokerCut.second && pokerCut.second.who === "lou" && pokerCut.second.text === "And trusting a fart and it turning out okay.", pokerCut);
+const pokerHold = await page.evaluate((AUTO) => {
+  const ss = window.__ss,
+    n = ss.op,
+    B = window.SSQ.beat("ch1-evening");
+  n.q = [];
+  n.cur = null;
+  B.jump("backhall");
+  for (let i = 0; i < 8; i++) ss.tick(0.05);
+  // mid-hall, walking toward the home door, as if the cutaway opened mid-walk
+  n.sq.x = 700;
+  n.sq.y = 450;
+  n.sqPose = "stand";
+  if (n.ch1Evening) n.ch1Evening.pose = "stand";
+  n.ctrl = true;
+  n.walkTo = { x: 477, y: 600, room: "hall", lx: 700, ly: 450, lt: n.T, at: n.T };
+  n.cur = null;
+  n.q = [{ k: "cutaway", id: "poker", panel: 0, auto: AUTO }];
+  ss.tick(0.05);
+  ss.drawFrame();
+  // his feet once the cutaway is actually up (the first tick may still take a step)
+  const open = { x: +n.sq.x.toFixed(2), y: +n.sq.y.toFixed(2) };
+  for (let i = 0; i < 130; i++) {
+    ss.tick(0.05);
+    ss.drawFrame();
+  }
+  return { open, close: { x: +n.sq.x.toFixed(2), y: +n.sq.y.toFixed(2) }, cur: n.cur && n.cur.k, revealed: !!(window.SSQ.cutaway.last() && window.SSQ.cutaway.last().poker && window.SSQ.cutaway.last().poker.revealed) };
+}, POKER_AUTO);
+g.check("card night: no poke, he is still where he was when the cutaway opened", Math.abs(pokerHold.open.x - pokerHold.close.x) < 0.01 && Math.abs(pokerHold.open.y - pokerHold.close.y) < 0.01 && Math.abs(pokerHold.open.x - 700) < 20 && Math.abs(pokerHold.open.y - 450) < 20 && !pokerHold.cur && pokerHold.revealed === false, pokerHold);
 g.check("pizza bot: the escape night's hallway, on the walk to the bay", pzFar.step === "sneak" && pzFar.room === "passage", pzFar);
 g.check("pizza bot: far from him, his cone is not drawn", pzFar.farFrames > 40 && pzFar.farShows === 0, pzFar);
 g.check("pizza bot: the door-to-door walk stays outside his cone", pzFar.pathFrames > 40 && pzFar.pathSeen === 0, pzFar);
