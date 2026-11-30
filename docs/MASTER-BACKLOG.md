@@ -4,18 +4,18 @@
 | Lines | Heading |
 | --- | --- |
 | 20–26 | # Master backlog |
-| 27–281 | ## Where main is (Chapter 1 redesign) |
-| 282–296 | ## Register |
-| 297–318 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 319–339 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 340–352 | ## Phase 2 (plan section 4, T13 to T18) |
-| 353–375 | ## Phase 1 (plan section 3, T5 to T12) |
-| 376–389 | ## SS40–SS44 |
-| 390–407 | ## Story rows |
-| 408–426 | ## Reset section |
-| 427–437 | ## Still open |
-| 438–441 | ## Chapter 1 replot, recorded and not built |
-| 442–609 | ## Changelog |
+| 27–283 | ## Where main is (Chapter 1 redesign) |
+| 284–298 | ## Register |
+| 299–320 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 321–341 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 342–354 | ## Phase 2 (plan section 4, T13 to T18) |
+| 355–377 | ## Phase 1 (plan section 3, T5 to T12) |
+| 378–391 | ## SS40–SS44 |
+| 392–409 | ## Story rows |
+| 410–428 | ## Reset section |
+| 429–439 | ## Still open |
+| 440–443 | ## Chapter 1 replot, recorded and not built |
+| 444–611 | ## Changelog |
 <!-- /section-index -->
 # Master backlog
 
@@ -25,6 +25,8 @@
 **[`DECISIONS.md`](DECISIONS.md) is the single source of truth for decisions.** If this page disagrees with it, `DECISIONS.md` wins. Where things stand is [`STATE.md`](STATE.md). Open asks are [`OPEN-ASKS.md`](OPEN-ASKS.md).
 
 ## Where main is (Chapter 1 redesign)
+
+2026-11-29 (`fix/night-obstacles`, draft PR into main, not merged): the Day 2 late-night obstacles follow Brian's rule (one shared cone, a steady beat, always a way through, drawn cone equals catch). The night jogger runs one 10 s lap with a 6 s gap out of sight; the tiny vacuum patrols one line with a beep and spin at each end; the couple, jogger and vacuum use the shared cone numbers and the shared 0.8 s catch time and draw whole whenever on screen. `tests/night-obstacles.mjs` extended (rhythm, way through, drawn equals catch, shared numbers). Open for Brian: the hallway robot catches at 0.5 s; the party guard keeps his flashlight beam. Docs match main: yes. Not yet played by a person.
 
 2026-11-29 (art/skip, round 4): Brian, after a clip: "when it says skip, you would think you're just skipping the clip of him doing his beard. So maybe we don't put it up when he's rinsing his beard and we just put it up after." SKIP is now only the sing-along's "SKIP · song"; the walk-and-dunk stretch and its "SKIP · scene" line are removed (MORNING-LINES line 21, the CH1 row). A check that no SKIP shows from the first card to Mops's song line. Docs match main: yes. Not yet played by a person.
 
