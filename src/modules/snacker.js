@@ -42,15 +42,15 @@ export const SNACKER = Object.freeze({
   who: "lou", // the alien janitor (alien-workers.js), drawn at the hall's adult-guest height
   // his seat: the lower customer-side stool (room-model.js stool-low back), facing Bob across the counter
   x: 786,
-  y: 438,
+  y: 500,
   sit: true,
   quiet: 1.2, // seconds from the cycle start until Lou's warning (the all-still gap); also CARD_CLOCK.gap
   warn: 0.45, // after the thunk: the looker stops (Lou stops eating), his cone swings from still to a0
   sweep: 2.0, // the looker's cone sweeps from a0 to a1
-  still: 1.16, // Lou, while not looking: at the cards on the counter; the sneak path stays outside this wedge
+  still: -0.24, // Lou, while not looking: at the cards on the counter (from the lower stool, up-right across the bar)
   back: 0.7, // seconds after the sweep for the cone to swing back from a1 to still (long enough that the ease never pops)
-  a0: 1.31, // Lou: further down, into the room
-  a1: 2.65, // Lou: down-left across the mid door-to-door walk; the home door stays outside
+  a0: -0.09, // Lou: the warning turns a little further right, toward the mid walk
+  a1: 0.90, // Lou: further right-down across the mid door-to-door walk; the home door stays outside
   coneLen: 130, // a short wedge to the cards, so the usual 210-length cone does not cover the door-to-door gap
 });
 
@@ -72,20 +72,20 @@ const CLOCK = CARD_CLOCK;
 
 /**
  * Where the three stand or sit, the community cards on the counter top, and each face-down hand. `stoolLow` and
- * `stoolTop` are the two customer-side stools (room-model.js). Lou sits on the lower one, the guard on the upper one,
+ * `stoolTop` are the two customer-side stools (the hall picture's own stools). Lou sits on the lower one, shifted further south along the bar so the two don't stack, the guard on the upper one,
  * both facing Bob. `behind` is Bob's post on the east side of the long vertical edge, level with the cards, standing
  * and leaning slightly west toward it, with a very small gap so none of him is under the counter. HIDE · bar is not used on this step.
  */
 export const CARD_NIGHT = Object.freeze({
   step: SNACKER.step,
-  stoolLow: Object.freeze({ x: 786, y: 438 }),
+  stoolLow: Object.freeze({ x: 786, y: 500 }),
   stoolTop: Object.freeze({ x: 786, y: 384 }),
   guard: Object.freeze({ x: 786, y: 384 }),
   behind: Object.freeze({ x: 886, y: 452 }),
   stand: Object.freeze({ x: SNACKER.x, y: SNACKER.y }),
   cards: Object.freeze({ x: 834, y: 452 }),
   hands: Object.freeze({
-    lou: Object.freeze({ x: 822, y: 448 }),
+    lou: Object.freeze({ x: 822, y: 492 }),
     bob: Object.freeze({ x: 858, y: 448 }),
     guard: Object.freeze({ x: 822, y: 400 }),
   }),
@@ -151,8 +151,8 @@ export const CARD_PLAYERS = Object.freeze([
     x: CARD_NIGHT.stoolTop.x,
     y: CARD_NIGHT.stoolTop.y,
     sit: true,
-    still: 1.36, // at the cards, biased a little down toward the mid walk
-    a0: 1.51, // the warning turns further down, toward the mid walk
+    still: 1.26, // at the cards, a little down toward the mid walk; tight enough that the gap stays clear now that Lou sits further south
+    a0: 1.41, // the warning turns further down, toward the mid walk
     a1: 2.56, // down-left across the mid door-to-door walk; the home door stays outside
     eye: 37, // seated eyes, not a standing height
     // a short wedge to the cards: from this stool the usual 210-length cone would overshoot the board
@@ -420,6 +420,44 @@ export function drawCardNightProps(ctx) {
  * (Brian t261u / t264u). His body to the east of the long edge stays visible; he is not drawn on the north end.
  * `img` is the hall picture already drawn under the people.
  */
+
+/** The hall picture's lower customer stool (room-model HALL_BASELINES "stool-low"), in game pixels. */
+const STOOL_LOW_ART = Object.freeze({ x0: 764, y0: 416, x1: 808, y1: 472, back: 438 });
+let stoolLowStamp = null;
+
+/**
+ * During card night only: copies the lower stool, then covers its original place with the floor to its west,
+ * so it can be stamped further south (the two hall stools sit one above the other in the picture).
+ */
+export function cardNightHideOldLowStool(ctx) {
+  if (!ctx || typeof document === "undefined") return false;
+  const a = STOOL_LOW_ART,
+    w = a.x1 - a.x0,
+    h = a.y1 - a.y0,
+    src = ctx.canvas;
+  if (!src) return false;
+  const copy = (sx, sy) => {
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    c.getContext("2d").drawImage(src, sx, sy, w, h, 0, 0, w, h);
+    return c;
+  };
+  stoolLowStamp = copy(a.x0, a.y0);
+  // floor just west of the stool, already night-tinted on this canvas
+  ctx.drawImage(copy(a.x0 - w, a.y0), a.x0, a.y0);
+  return true;
+}
+
+/** Paints the lower customer stool at Lou's new seat, further south along the bar. */
+export function cardNightPaintLowStool(ctx) {
+  if (!ctx || !stoolLowStamp) return false;
+  const a = STOOL_LOW_ART,
+    dy = CARD_NIGHT.stoolLow.y - a.back;
+  ctx.drawImage(stoolLowStamp, a.x0, a.y0 + dy);
+  return true;
+}
+
 export function drawCardNightBar(ctx, img) {
   if (!ctx || !img || !img.naturalWidth) return false;
   const box = CARD_NIGHT.barBox,
@@ -462,7 +500,7 @@ export function cardNightPathClear(p, size = { half: 0.42, len: 210 }, pad = 8) 
     (p.x > 806 && p.x < 862 && p.y > 350 && p.y < 606) ||
     (p.x > 806 && p.x < 960 && p.y > 548 && p.y < 606) ||
     (p.x > 772 && p.x < 800 && p.y > 380 && p.y < 400) ||
-    (p.x > 772 && p.x < 800 && p.y > 438 && p.y < 458) ||
+    (p.x > 772 && p.x < 800 && p.y > 500 && p.y < 520) ||
     CARD_PLAYERS.some((q) => Math.hypot(p.x - q.x, p.y - q.y) < 52);
   for (let k = 0; k <= pad; k++) {
     const pt = { x: 905 + ((477 - 905) * k) / pad, y: 320 + ((600 - 320) * k) / pad };

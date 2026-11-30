@@ -40,7 +40,7 @@
  * last one he did (restart()).
  */
 import { SLEEPWALKER, newSleeper, sleeperTick, sleeperCone, sleeperAwake, drawSleeper } from "./sleepwalker.js";
-import { SNACKER, CARD_NIGHT, CARD_PLAYERS, newSnacker, snackerTick, snackerCones, snackerPhase, snackerChomp, snackerLooker, cardPlayer, isCardPlayer, cardPlayerWho, drawCardPlayer, drawCardNightProps, drawCardNightBar } from "./snacker.js";
+import { SNACKER, CARD_NIGHT, CARD_PLAYERS, newSnacker, snackerTick, snackerCones, snackerPhase, snackerChomp, snackerLooker, cardPlayer, isCardPlayer, cardPlayerWho, drawCardPlayer, drawCardNightProps, drawCardNightBar, cardNightHideOldLowStool, cardNightPaintLowStool } from "./snacker.js";
 import { NIGHT_DANCERS, newNightDancers, nightDancersTick, nightDancerCones, nightDancerSpot, drawNightPair } from "./night-dancers.js";
 import { NIGHT_JOGGER, newNightJogger, nightJoggerTick, nightJoggerCone, drawNightJogger } from "./night-jogger.js";
 import { NIGHT_VACUUM, newNightVacuum, nightVacuumTick, nightVacuumCone, drawNightVacuum } from "./night-vacuum.js";
@@ -2352,6 +2352,9 @@ export function createEvening(bridge) {
     }
     // card night at the bar counter (the witness, once he has seen Squatch, runs to the alarm; the others stay)
     if (s.step === SNACKER.step && s.snacker) {
+      // cover the picture's stacked lower stool, then stamp it at Lou's new seat, further south
+      extra.push({ y: 1, f: () => cardNightHideOldLowStool(ctx0) });
+      extra.push({ y: CARD_NIGHT.stoolLow.y - 0.01, f: () => cardNightPaintLowStool(ctx0) });
       extra.push({ y: CARD_NIGHT.propsY, f: () => drawCardNightProps(ctx0) });
       const people = [];
       const bobRunning = !!(a && a.w.id === "snacker-bob");
@@ -2452,6 +2455,7 @@ export function createEvening(bridge) {
     return {
       t,
       picture: hallPic,
+      skipCutouts: s.step === SNACKER.step ? ["stool-low"] : null,
       banner: false,
       lights: null,
       isfred: null,
@@ -3032,7 +3036,15 @@ export function createEvening(bridge) {
       if (!s || room() !== "hall") return [];
       const e = E(),
         feet = (x, y) => ({ x0: x - 25, x1: x + 25, y0: y - 14, y1: y + 8, person: 1 });
-      const out = [...LUNCH_SOLIDS];
+      const out = LUNCH_SOLIDS.map((b) => ({ ...b }));
+      if (s.step === SNACKER.step) {
+        for (const b of out) {
+          if (b.x0 === 772 && b.x1 === 800 && b.y0 === 438 && b.y1 === 458) {
+            b.y0 = CARD_NIGHT.stoolLow.y;
+            b.y1 = CARD_NIGHT.stoolLow.y + 20;
+          }
+        }
+      }
       e.get("moPose") !== "hidden" && e.playing() !== "mops" && out.push(feet(e.pos("mops").x, e.pos("mops").y));
       for (const r of s.cleaners || []) out.push(feet(r.x, r.y));
       // everyone standing in the hall is solid too (the two in line, the family where they stand or back away to)
