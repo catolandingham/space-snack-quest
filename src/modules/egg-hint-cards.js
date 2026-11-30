@@ -10,7 +10,8 @@
  *   tape     ON REPEAT      the vent room
  *   drawing  A LITTLE OFF   the hallway's photo wall
  *   poster   UNSTUCK        the office at night (the game's night look)
- *   cards    ALL IN         the party hall (the late-night card game)
+ *   cards    ALL IN         the main hall at night with the card game at the snack bar (Lou, the guard and Bob), the game's own capture
+ *                           (tools/hint-pictures.mjs), nobody of ours in it (Brian 2026-11-30)
  * The people are the game's own drawing code (Mops: mops-asleep-art.js, the engine's drawMopsOn; the bucket: mop-bucket.js), never
  * hand-drawn or generated; Squatch is never in a hint picture. No yellow. Page text and canvases, like the Continue screen's tiles.
  */
@@ -49,7 +50,7 @@ export const HINT_PICTURES = Object.freeze({
   tape: Object.freeze({ file: "vent-room-empty-v1.png", dir: LOCKED, crop: VENT, night: false }),
   drawing: Object.freeze({ file: "hallway-room-empty-v7.png", dir: LOCKED, crop: ROOM, night: false }),
   poster: Object.freeze({ file: "office-room-empty-v3.png", dir: LOCKED, scene: "office-night", game: OFFICE_GAME, crop: [0, 52, 1000, 566], night: true }),
-  cards: Object.freeze({ file: "hall-room-empty-v3.png", dir: LOCKED, crop: ROOM, night: false }),
+  cards: Object.freeze({ file: "hint-cards.png", dir: "docs/continue-tiles/", scene: "card-night", game: ROOM_GAME, crop: ROOM, night: true, captured: true }),
 });
 
 const INK = "#1e2430";

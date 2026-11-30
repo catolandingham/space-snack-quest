@@ -28,9 +28,9 @@ export const EGG_LINES = Object.freeze({
   ]),
   // card night, a poke on Bob's cards in the cutaway (Brian 2026-11-29, exact words; the guard, then Lou, t238u/t239u)
   poker: Object.freeze([
-    Object.freeze({ who: "guard", text: "A royal flush, right after four aces?", style: "say" }),
-    Object.freeze({ who: "guard", text: "That's like getting hit by lightning while holding a winning lottery ticket.", style: "say" }),
-    Object.freeze({ who: "lou", text: "And trusting a fart and it turning out okay.", style: "say" }),
+    Object.freeze({ who: "guard", text: "A royal flush, right after four aces?", style: "say", status: "approved", source: "Brian 2026-11-29/30: \"Keep the lines as is, don't remove four aces\"" }),
+    Object.freeze({ who: "guard", text: "That's like getting hit by lightning while holding a winning lottery ticket.", style: "say", status: "approved", source: "Brian 2026-11-29/30: \"Keep the lines as is, don't remove four aces\"" }),
+    Object.freeze({ who: "lou", text: "And trusting a fart and it turning out okay.", style: "say", status: "approved", source: "Brian 2026-11-29/30: \"Keep the lines as is, don't remove four aces\"" }),
   ]),
 });
 
@@ -56,7 +56,7 @@ export const EGG_TALLY_LINES = Object.freeze({
     drawing: Object.freeze({ id: "egg-hint-drawing", who: "hint", text: "A crooked photo is hiding something.", status: "approved", source: "Brian 2026-11-29: riddles, not easy hints; \"A\" on the secret hints" }),
     tape: Object.freeze({ id: "egg-hint-tape", who: "hint", text: "Something on a desk remembers a song.", status: "approved", source: "Brian 2026-11-29: riddles, not easy hints; \"A\" on the secret hints" }),
     poster: Object.freeze({ id: "egg-hint-poster", who: "hint", text: "Not everything on the wall stays there.", status: "approved", source: "Brian 2026-11-29: riddles, not easy hints; \"A\" on the secret hints" }),
-    cards: Object.freeze({ id: "egg-hint-cards", who: "hint", text: "Know when to hold 'em.", status: "approved", source: "Brian 2026-11-29, t278u/t279u, exact words" }),
+    cards: Object.freeze({ id: "egg-hint-cards", who: "hint", text: "Know when to hold 'em.", status: "approved", source: "Brian 2026-11-29, t278u/t279u, exact words; 2026-11-30: \"Keep the lines as is, don't remove four aces\"" }),
   }),
 });
 
@@ -96,7 +96,7 @@ export const EGG_NAMES = Object.freeze({
   drawing: Object.freeze({ text: "A little off", status: "approved", source: "Brian 2026-11-30: the names, \"1B, 2B, 3A, 4B, 5c, 6 - 'Not hats'\"" }),
   tape: Object.freeze({ text: "Baby's song", status: "approved", source: "Brian 2026-11-30: the names, \"1B, 2B, 3A, 4B, 5c, 6 - 'Not hats'\"" }),
   poster: Object.freeze({ text: "Not hats", status: "approved", source: "Brian 2026-11-30: the names, \"1B, 2B, 3A, 4B, 5c, 6 - 'Not hats'\"" }),
-  cards: Object.freeze({ text: "The royal flush", status: "approved" }),
+  cards: Object.freeze({ text: "The royal flush", status: "approved", source: "Brian 2026-11-29/30: \"Keep the lines as is, don't remove four aces\" (the found name, \"The royal flush\")" }),
 });
 
 /** The display name of a secret, or "". */

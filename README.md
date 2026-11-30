@@ -4,23 +4,23 @@
 | Lines | Heading |
 | --- | --- |
 | 25–37 | # Space Snack Quest |
-| 38–230 | ## Chapter 1 redesign (on main) |
-| 231–245 | ## Music credits |
-| 246–276 | ## Source and build |
-| 277–287 | ## Debug link |
-| 288–295 | ## Automatic checks |
-| 296–299 | ## Screen fit |
-| 300–323 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 324–329 | ## Scene 1 morning |
-| 330–333 | ## SKIP on the sing-along |
-| 334–337 | ## The morning's new order and lines that move on by themselves |
-| 338–341 | ## Chapter 1 kid robot |
-| 342–358 | ## Phase 1: kitchen and diner clarity |
-| 359–371 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 372–385 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 386–395 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 396–413 | ## Progression tests |
-| 414–440 | ## Left as they were |
+| 38–232 | ## Chapter 1 redesign (on main) |
+| 233–247 | ## Music credits |
+| 248–278 | ## Source and build |
+| 279–289 | ## Debug link |
+| 290–297 | ## Automatic checks |
+| 298–301 | ## Screen fit |
+| 302–325 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 326–331 | ## Scene 1 morning |
+| 332–335 | ## SKIP on the sing-along |
+| 336–339 | ## The morning's new order and lines that move on by themselves |
+| 340–343 | ## Chapter 1 kid robot |
+| 344–360 | ## Phase 1: kitchen and diner clarity |
+| 361–373 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 374–387 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 388–397 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 398–415 | ## Progression tests |
+| 416–442 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -52,6 +52,8 @@ Three rules from Brian's phone (2026-11-29): a yellow goal outline never draws o
 2026-11-29 (`fix/party-flyer`): `tests/party-flyer.mjs` passes. The glow check was still looking at the third and fourth bubbles, which was the order before Brian split Isfred's lines into two bubbles each (2026-11-28, "All as suggested"). The flyer still glows only while Squatch thinks "I have to show Mops." The sneak that starts at his door was then standing half a second on a spot a cone swept over, so he was seen and GRAB · flyer never came up. That wait is only at the end of a whole sneak now. The picture of him carrying the flyer home is taken with the clock stopped, then he walks straight in. A brush on that last step must not start the alarm, the same rule as the walk to the door at the start. Docs match main: yes. Not yet played by a person.
 
 Day 2 night watchers (2026-11-29, `fix/night-obstacles`, draft PR into main, not merged): the night jogger circles the hallway in one steady oval on the walk out (follow him through; 90% of the walk pace), the tiny vacuum patrols one slanted line on the walk back with a beep and spin at each end, and the slow-dancing couple, jogger and vacuum use the shared sight cone (210 long, 0.42 wide), the shared 0.8 s catch time and are drawn whole whenever on screen (`night-jogger.js`, `night-vacuum.js`, `night-dancers.js`, `tests/night-obstacles.mjs`). Security guards keep their flashlight beams. Docs match main: yes. Not yet played by a person.
+
+2026-11-30 (branch `art/card-night`, draft PR into main, not merged; depends on PR #118 merging first): card night on the walk home keeps its approved lines, has an ALL IN hint picture drawn by the game (the main hall at night with the card game, no Squatch), and the guard keeps a short flashlight beam while he plays (the shared watcher cone, `busy`: half the length, from the light in his hand, on the floor only). `tests/card-night.mjs`.
 
 Round 9 on main and live (2026-11-29, Brian: "push everything you can to live production on render"): `feat/ch1-r9-all` (PR #111, and with it every open Chapter 1 draft PR, #89 to #110) merged into main, so squatch.onrender.com plays it. Added to that branch after its PR text was written: the five late-night obstacles, one per night walk (the slow-dancing couple, the night jogger, the tiny vacuum, the midnight snacker, the pizza bot); the three Easter eggs (`src/modules/egg-*.js`); the morning sing-along (below); the midnight snacker is Lou, the alien janitor (`snacker.js`, Brian's pick H, 2026-11-29), and when he catches Squatch the card says "A worker saw Squatch..."; the song's first goat bleat moved from 39.2 to 40.9 s, just after the second chorus (`music-picks.js`, Brian's pick 1). Office v3 and hall v3 are on (Brian, 2026-11-29, "Yes to office and hall v3"; see the paragraph below). Lines and drawings marked pending are live as placeholders, by Brian's word. Known failing on the round 9 merge: `tests/room-physics.mjs` 36b (timing-dependent; a cleaner robot's facing at the moment of the rollup). `tests/party-flyer.mjs` was failing then too; it is fixed above. Not yet played by a person.
 Round 9 on main and live (2026-11-29, Brian: "push everything you can to live production on render"): `feat/ch1-r9-all` (PR #111, and with it every open Chapter 1 draft PR, #89 to #110) merged into main, so squatch.onrender.com plays it. Added to that branch after its PR text was written: the five late-night obstacles, one per night walk (the slow-dancing couple, the night jogger, the tiny vacuum, the midnight snacker, the pizza bot); the three Easter eggs (`src/modules/egg-*.js`); the morning sing-along (below); the midnight snacker is Lou, the alien janitor (`snacker.js`, Brian's pick H, 2026-11-29), and when he catches Squatch the card says "A worker saw Squatch..."; the song's first goat bleat moved from 39.2 to 40.9 s, just after the second chorus (`music-picks.js`, Brian's pick 1). Office v3 and hall v3 are on (Brian, 2026-11-29, "Yes to office and hall v3"; see the paragraph below). Lines and drawings marked pending are live as placeholders, by Brian's word. Known failing on this commit: `tests/party-flyer.mjs` (already failing before these merges) and `tests/room-physics.mjs` 36b (timing-dependent; a cleaner robot's facing at the moment of the rollup). Not yet played by a person.

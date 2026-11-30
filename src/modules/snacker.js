@@ -30,8 +30,8 @@
  */
 import { drawAlienWorker, alienWorkerEyeAbove, ALIEN_WORKERS, AW_SIT_HIP } from "./alien-workers.js";
 import { drawTrapperHat, drawLouHeadAntennae } from "./card-night-cutaway.js";
-import { drawPerson, LOOKS } from "./party-art.js";
-import { EYE_ABOVE_FEET } from "./party-watch.js";
+import { drawPerson, LOOKS, TORCH } from "./party-art.js";
+import { EYE_ABOVE_FEET, BUSY_LEN } from "./party-watch.js";
 import { tableAdultPx } from "./room-scale.js";
 
 const HALL_ADULT = tableAdultPx("hall");
@@ -156,8 +156,7 @@ export const CARD_PLAYERS = Object.freeze([
     a0: 1.41, // the warning turns further down, toward the mid walk
     a1: 2.56, // down-left across the mid door-to-door walk; the home door stays outside
     eye: 37, // seated eyes, not a standing height
-    // a short wedge to the cards: from this stool the usual 210-length cone would overshoot the board
-    coneLen: 125,
+    // his cone is the short busy beam from the flashlight in his hand (guardBeam below), half the shared length
   }),
 ]);
 
@@ -274,9 +273,28 @@ export function snackerCone(p, coneFrom, size) {
   return snackerCones(p, coneFrom, size).find((c) => c.id === SNACKER.id);
 }
 
-/** All three cones, always on, each near-only. A sitting player's eyes are his seated eyes, not a standing height. */
+/**
+ * The seated guard's flashlight beam (Brian 2026-11-30: "the guard keeps a short flashlight beam while he plays cards").
+ * He is a busy watcher (party-watch.js coneFrom's `busy`: half the shared length, the same angle and width), and the beam
+ * starts at the light in his hand (the TORCH of his drawing, seated and leaning as drawCardPlayer draws him), not at his eyes.
+ * The angles in CARD_PLAYERS all point down into the room, so the beam lies on the floor and never goes up the wall.
+ */
+export function guardBeam(p, coneFrom, size) {
+  const q = cardPlayer("snacker-guard"),
+    f = snackerFacing(p, q.id),
+    lean = snackerPhase(p, q.id) !== "quiet" ? CARD_NIGHT.tipLook : CARD_NIGHT.tip,
+    k = (HALL_ADULT * 1.02) / 100,
+    // the seat is his hip: the torch sits (TORCH.x, TORCH.y + 34) from it, tipped by his lean
+    rx = TORCH.x * Math.cos(lean) - (TORCH.y + 34) * Math.sin(lean),
+    ry = TORCH.x * Math.sin(lean) + (TORCH.y + 34) * Math.cos(lean),
+    c = coneFrom(q.id, q.x, q.y, snackerAngle(p, q.id), size, null, true);
+  return { ...c, ox: q.x + f * rx * k, oy: q.y + ry * k, beam: true, onScreen: true, nearOnly: true, busy: true, len: size.len * BUSY_LEN };
+}
+
+/** All three cones, always on, each near-only. A sitting player's eyes are his seated eyes, not a standing height. The guard's is his short beam. */
 export function snackerCones(p, coneFrom, size) {
   return CARD_PLAYERS.map((q) => {
+    if (q.kind === "guard") return guardBeam(p, coneFrom, size);
     const s = q.coneLen ? { ...size, len: q.coneLen } : size;
     const c = coneFrom(q.id, q.x, q.y, snackerAngle(p, q.id), s);
     const eye = cardPlayerEyeAbove(q);
@@ -494,7 +512,7 @@ export function cardNightBlocksAisle() {
  * at time `t` (a point-at-feet test, plus `pad` extra samples). Used by tests to prove the guaranteed gap.
  */
 export function cardNightPathClear(p, size = { half: 0.42, len: 210 }, pad = 8) {
-  const cones = snackerCones(p, (id, x, y, a, s) => ({ id, x, y, ox: x, oy: y - cardPlayerEyeAbove(cardPlayer(id)), a, half: s.half, len: s.len }), size);
+  const cones = snackerCones(p, (id, x, y, a, s, d, busy) => ({ id, x, y, ox: x, oy: y - cardPlayerEyeAbove(cardPlayer(id)), a, half: s.half, len: busy ? s.len * BUSY_LEN : s.len }), size);
   const sees = (sq) =>
     cones.some((c) => {
       const dx = sq.x - c.ox,

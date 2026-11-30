@@ -68,7 +68,7 @@ g.check("1. the first finish is counted once", (await finishes()) === "1", await
 g.check("1. every secret not found has its card, in story order, with its words", r.cards.map((c) => c.id).join() === EGG_ORDER.join() && r.cards.every((c) => c.words === want[c.id]), r.cards.map((c) => [c.id, c.words]));
 g.check("1. no riddle yet", r.cards.every((c) => c.riddle === ""), r.cards.map((c) => c.riddle));
 g.check("1. both lines: DOUBLE TAP... and PLAY AGAIN FOR BIGGER HINTS.", r.lines.join("|") === EGG_CARD_LINES.double.text + "|" + EGG_CARD_LINES.again.text, r.lines);
-const SCENES = { crate: "bucket,mops-standing", potato: "", kick: "bucket,night,mops-asleep", bucket: "bucket", poster: "night" };
+const SCENES = { crate: "bucket,mops-standing", potato: "", cards: "", kick: "bucket,night,mops-asleep", bucket: "bucket", poster: "night" };
 g.check("1. each card's picture is its place's picture (a crop of the file, or a canvas of it with what the game draws there), none blank", r.cards.every((c) => (HINT_PICTURES[c.id].scene ? c.scene === SCENES[c.id] && !c.blank : c.bg.includes(HINT_PICTURES[c.id].dir + HINT_PICTURES[c.id].file))), r.cards.map((c) => [c.id, c.scene, c.blank, c.bg.slice(0, 60)]));
 g.check("1. only Mops is ever drawn (the crate's standing, the kick's asleep), the bucket is the bucket card's whole picture, and no Squatch is in any scene list", r.cards.every((c) => !/squatch/i.test(c.scene || "")) && r.cards.find((c) => c.id === "bucket").scene === "bucket" && r.cards.find((c) => c.id === "crate").scene.includes("mops-standing") && r.cards.find((c) => c.id === "kick").scene.includes("mops-asleep"), r.cards.map((c) => [c.id, c.scene]));
 g.check("1. HUNGRY, HUNGRY is the party hall mid-party, the game's own capture (tools/hint-pictures.mjs)", HINT_PICTURES.potato.file === "hint-party.png" && HINT_PICTURES.potato.captured === true, HINT_PICTURES.potato);
@@ -153,7 +153,7 @@ const px = await page.evaluate(async (list) => {
 }, crops);
 g.check("4. no Squatch in any crop (a few stool-leg pixels share his fur colours; his face alone is thousands), and each picture is its file's size", Object.values(px).every((v) => v.fur < 1000), px);
 // (the party capture's one yellow is the guitarist crocodile's own shirt, in the band: nowhere else, and never an outline)
-g.check("4. no hint picture has a yellow pixel (the game's yellow), but the guitarist crocodile's shirt in the party capture", Object.entries(px).every(([id, v]) => (id === "potato" ? v.gold < 700 && v.bb[0] >= 300 && v.bb[2] <= 400 && v.bb[1] >= 200 && v.bb[3] <= 300 : v.gold === 0)), px);
+g.check("4. no hint picture has a yellow pixel (the game's yellow), but the guitarist crocodile's shirt in the party capture and a chip's one gold pixel on the card table", Object.entries(px).every(([id, v]) => (id === "potato" ? v.gold < 700 && v.bb[0] >= 300 && v.bb[2] <= 400 && v.bb[1] >= 200 && v.bb[3] <= 300 : id === "cards" ? v.gold <= 5 : v.gold === 0)), px);
 g.check("4. the home pictures are v7 (the painted bucket is painted out)", ["crate", "kick", "bucket"].every((id) => HINT_PICTURES[id].file === "home-room-empty-closed-v7.png"), "");
 // 5. sounds: the game's "tada" when the board comes up, "twinkle" when a secret is found (each once; none with sound off)
 await tally(false);

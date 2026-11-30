@@ -43,4 +43,33 @@ const url = await page.evaluate(() => {
 });
 writeFileSync(join(out, "hint-party.png"), Buffer.from(url.split(",")[1], "base64"));
 console.log("wrote hint-party.png");
+
+// The ALL IN picture (Brian 2026-11-30): the main hall at night with the card game at the snack bar (Lou, the guard and Bob), the whole
+// room, drawn by the game itself on the night walk home (backhall). Nobody of ours in it: no Squatch, no Mops, no bubbles or chips.
+await page.goto(page.url().replace(/\?.*$/, "") + "?beat=evening:142");
+await sleep(900);
+await page.evaluate(() => window.__ss.lockedReady);
+await page.evaluate(() => (window.requestAnimationFrame = () => 0));
+const cards = await page.evaluate(() => {
+  const ss = window.__ss,
+    n = ss.op;
+  n.q = [];
+  n.cur = null;
+  window.SSQ.beat("ch1-evening").jump("backhall");
+  for (let i = 0; i < 20; i++) ss.tick(0.05);
+  n.sqPose = "hidden";
+  n.sq.x = -400;
+  n.moPose = "hidden";
+  n.mo.x = -400;
+  n.live = [];
+  n.ctrl = false;
+  n.act = null;
+  n.cur = null;
+  n.q = [];
+  n.ch1Evening.snacker.t = 1; // everyone still at the cards: the quiet start of the clock
+  ss.drawFrame();
+  return document.querySelector("canvas").toDataURL("image/png");
+});
+writeFileSync(join(out, "hint-cards.png"), Buffer.from(cards.split(",")[1], "base64"));
+console.log("wrote hint-cards.png");
 await g.finish("hint-pictures");

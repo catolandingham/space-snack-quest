@@ -52,7 +52,8 @@ const snFar = await page.evaluate((SW, PLAYERS) => {
   const out = { farShows: 0, farFrames: 0, pathSeen: 0, pathFrames: 0, pathGap: 0, pathCovered: 0 };
   // far from the table and from both doorways (the hallway door is 905,320): the floor left of the middle plant
   const park = () => ((n.sq.x = 300), (n.sq.y = 430), (n.sqPose = "stand"), (n.ch1Evening.pose = "stand"));
-  const ids = ["snacker", "snacker-bob", "snacker-guard"];
+  // Lou's and Bob's cones are drawn only when Squatch is near; the guard's short flashlight beam is the shared watcher beam, drawn whole whenever it is on screen (Brian 2026-11-30)
+  const ids = ["snacker", "snacker-bob"];
   const show = () => ((B.debug().drew || {}).cones || []).filter((c) => ids.includes(c.id) && c.show > 0).length;
   park();
   // more than 3 full clocks, so the guaranteed gap and the covered stretch are both seen
@@ -207,7 +208,7 @@ const snEat = await page.evaluate((SW) => {
   out.by = n.ch1Evening.alarm && n.ch1Evening.alarm.w && n.ch1Evening.alarm.w.id;
   return out;
 }, SNACKER);
-// the guard's still cone, a spot only he sees (754, 416): his catch card names a guard at the snack bar
+// the guard's short beam, a spot only he sees: his catch card names a guard at the snack bar
 await page.goto(url + "?beat=evening:142");
 await new Promise((q) => setTimeout(q, 700));
 const guardAlarm = await page.evaluate(() => {
@@ -219,13 +220,38 @@ const guardAlarm = await page.evaluate(() => {
   B.jump("backhall");
   for (let i = 0; i < 20; i++) ss.tick(0.05);
   const p = n.ch1Evening.snacker;
-  const hold = () => ((n.sq.x = 754), (n.sq.y = 416), (n.sqPose = "stand"), (n.ch1Evening.pose = "stand"));
+  // a spot only his short beam covers, on the floor west of the stools (where Squatch can stand): while he swings it down and left
+  // (his turn in the clock), along the beam from the flashlight in his hand, outside Lou's and Bob's cones (read as drawn)
+  const inCone = (c, x, y) => {
+    const ang = Math.atan2(y - c.oy, x - c.ox),
+      da = Math.atan2(Math.sin(ang - c.a), Math.cos(ang - c.a));
+    return Math.hypot(x - c.ox, y - c.oy) <= c.len + 40 && Math.abs(da) <= c.half + 0.25;
+  };
+  let spot = null,
+    holdT = 1;
+  for (let tt = 3.0; tt <= 5.0 && !spot; tt += 0.1) {
+    p.t = tt;
+    ss.drawFrame();
+    const all = (B.debug().drew || {}).cones || [],
+      bc = all.find((c) => c.id === "snacker-guard");
+    if (!bc) continue;
+    for (const f of [0.35, 0.5, 0.65, 0.8]) {
+      const s = { x: bc.ox + Math.cos(bc.a) * bc.len * f, y: bc.oy + Math.sin(bc.a) * bc.len * f + 10 };
+      if (s.x < 740 && s.y > 380 && s.y < 560 && !all.some((c) => c.id !== "snacker-guard" && inCone(c, s.x, s.y - 10))) {
+        spot = s;
+        holdT = tt;
+        break;
+      }
+    }
+  }
+  spot = spot || { x: 754, y: 416 };
+  const hold = () => ((n.sq.x = spot.x), (n.sq.y = spot.y), (n.sqPose = "stand"), (n.ch1Evening.pose = "stand"));
   let seen = false,
     homeSeen = 0,
     homeFrames = 0;
   for (let i = 0; i < 40 && !n.ch1Evening.alarm; i++) {
     hold();
-    p.t = 1; // all three still, aimed at the cards
+    p.t = holdT; // the guard's turn, swinging his beam down and left over the floor west of his stool
     seen = seen || B.seenNow();
     ss.tick(0.05);
     ss.drawFrame();
@@ -246,7 +272,7 @@ const guardAlarm = await page.evaluate(() => {
       c && c.k === "bub" && ((n.bt = 1), ss.opTap());
     }
   }
-  return { seen, by, who, card };
+  return { seen, by, who, card, spot, aw: al && al.w && [Math.round(al.w.x), Math.round(al.w.y)] };
 });
 
 
