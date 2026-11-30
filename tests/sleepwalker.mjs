@@ -75,5 +75,37 @@ g.check("2. near him with his eyes open, his cone is drawn", r.drawnNear, r);
 g.check("3. in his cone with his eyes open: the alarm starts, him its witness", !!r.alarm && r.alarm.by === SLEEPWALKER.id, r.alarm);
 g.check("5. the night robots stay asleep", !r.awakeRobots, r);
 g.check("he is drawn", r.sleeperDrawn, r);
+// Brian 2026-11-29, his pick A: the sleepwalker is a sleepwalker: striped pajamas, a floppy striped nightcap with a pom-pom,
+// eyes shut and arms stretched out in front while he sleeps (eyes open when he wakes), drawn 1.2 times the bay's adult, and
+// his cone starts at his drawn head. Nothing yellow, nothing like a guard.
+{
+  const SW = await import(pathToFileURL(join(root, "src", "modules", "sleepwalker.js")).href);
+  const { drawSleeper, sleeperCone, sleeperHeight } = SW;
+  const rec = () => {
+    const log = { scale: [], rotate: [], eyeArcs: 0, fills: [], strokes: [] };
+    const st = { fillStyle: "#000", strokeStyle: "#000", lineWidth: 1, globalAlpha: 1 };
+    const ctx = new Proxy(st, {
+      get: (o, k) => (k in o ? o[k] : k === "scale" ? (...a) => log.scale.push(a) : k === "rotate" ? (a) => log.rotate.push(a) : k === "arc" ? (x, y, r, a0, a1) => r === 2.2 && Math.abs(a0 - 0.15 * Math.PI) < 1e-6 && log.eyeArcs++ : k === "fill" ? () => log.fills.push(String(o.fillStyle).toLowerCase()) : k === "stroke" ? () => log.strokes.push(String(o.strokeStyle).toLowerCase()) : () => {}),
+      set: (o, k, v) => ((o[k] = v), true),
+    });
+    return { ctx, log };
+  };
+  const ADULT = 66, at = { x: 300, y: SW.SLEEPWALKER.y };
+  const asleep = { x: 300, f: 1, t: 0.5 }, awake = { x: 300, f: 1, t: SW.SLEEPWALKER.shut + 0.3 };
+  const a = rec(), w = rec();
+  drawSleeper(a.ctx, asleep, at, ADULT, 0);
+  drawSleeper(w.ctx, awake, at, ADULT, 0);
+  g.check("asleep he has closed eyes (two curved lids); awake his eyes are open (round, no lids)", a.log.eyeArcs === 2 && w.log.eyeArcs === 0, { asleep: a.log.eyeArcs, awake: w.log.eyeArcs });
+  const out = (r) => r.log.rotate.filter((x) => Math.abs(Math.abs(x) - Math.PI / 2) < 0.06 || Math.abs(Math.abs(x) - 1.56) < 0.06).length;
+  g.check("asleep both arms are stretched straight out in front (two quarter-turn arms); awake they hang", out(a) === 2 && out(w) === 0, { asleep: out(a), awake: out(w) });
+  const k = a.log.scale.find((x) => x.length === 2 && x[0] > 0.3)[0], drawn = k * 100;
+  g.check("he is drawn 1.15 to 1.25 times the bay's adult height", drawn / ADULT >= 1.15 && drawn / ADULT <= 1.25 && Math.abs(sleeperHeight(ADULT) - drawn) < 0.01, { drawn, ratio: drawn / ADULT });
+  const cone = sleeperCone(awake, (id, x, y, ang, size) => ({ id, x, y, ox: x, oy: y - 28, a: ang, half: 1, len: 1 }), { half: 1, len: 1 });
+  const eyeY = at.y - 0.84 * drawn;
+  g.check("his cone starts at his drawn head (its origin is at his drawn eye height, not 28 px up)", !!cone && Math.abs(cone.oy - eyeY) <= 0.03 * drawn && cone.oy < at.y - 0.7 * drawn, { oy: cone && cone.oy, eyeY });
+  const colours = [...a.log.fills, ...a.log.strokes];
+  g.check("his drawing has no yellow (pajamas and cap are red and white)", !colours.some((c) => /^#(ff|f[a-f]|e[a-f])[0-9a-f]{2}[0-5][0-9a-f]$/.test(c)) && colours.includes(SW.SLEEPWALKER.look.stripe.toLowerCase()), [...new Set(colours)]);
+  g.check("he has a striped nightcap and striped pajamas (not a guard's flat cap and plain clothes)", !!SW.SLEEPWALKER.look.nightcap && !!SW.SLEEPWALKER.look.stripe && !SW.SLEEPWALKER.look.cap, SW.SLEEPWALKER.look);
+}
 g.check("no page errors", errors.length === 0, errors.slice(0, 3));
 await g.finish("sleepwalker");

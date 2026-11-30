@@ -18,6 +18,7 @@
  * Its progress lives inside the morning's game-state field (ch1Morning: step "home", `look` for the optional
  * thing being looked at), so the step restart (↺) keeps it. Words come only from home-alone-lines.js.
  */
+import { homeBucketAway } from "./mop-bucket.js";
 import { homeLine } from "./home-alone-lines.js";
 import { cutawaySteps } from "./cutaway.js";
 import { drawSquatchArt } from "./squatch-art.js";
@@ -136,7 +137,7 @@ export function createHomeAlone({ E, M, step, done, sound }) {
         const thing = HOME_THINGS[p.thing];
         // The label goes next to `thing`, clear of every home thing (drawCap); `at` is its middle, for the tests
         // and pickers that read it.
-        return { id, verb, cap, who: "sq", x: p.x, y: p.y, r: p.r, box: p.box, at: [(thing.x0 + thing.x1) / 2, thing.y0], thing, avoid: Object.values(HOME_THINGS), f };
+        return { id, verb, cap, who: "sq", x: p.x, y: p.y, r: p.r, box: p.box, at: [(thing.x0 + thing.x1) / 2, thing.y0], thing, avoid: Object.values(HOME_THINGS).filter((t) => t !== HOME_THINGS.bucket || !homeBucketAway()), f }; // (no bucket while Mops has it at work)
       };
       return [
         spot("homework", homeLine("button-homework"), homework),

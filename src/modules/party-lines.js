@@ -31,7 +31,7 @@ export const PARTY_LINES = Object.freeze([
   { id: "button-hide-plant", half: 1, who: "button", text: "HIDE · plant", status: "approved", source: "In the game; HIDE · thing is the rule everywhere" },
   { id: "guest-fur", half: 1, who: "guest", text: "FUR!", status: "approved", source: "Brian 2026-11-24: Yes to all" },
   { id: "note-lost", half: 1, who: "note", text: "They lost you.", status: "approved", source: "The one capture rule (CLAUDE.md)" },
-  { id: "lockup-cause", half: 1, who: "lockup", text: "{who} saw Squatch {where}. Security caught him.", status: "approved", source: "Brian 2026-11-24: Yes to all" },
+  { id: "lockup-cause", half: 1, who: "lockup", text: "{who} saw him.", status: "approved", source: "Brian 2026-11-29, \"good, but let's reduce down number of words in jail scene\", his pick A; the where and \"Security caught him.\" are dropped (was \"{who} saw Squatch {where}. Security caught him.\", Brian 2026-11-24: Yes to all)" },
   { id: "who-tourist", half: 1, who: "lockup", text: "A tourist", status: "approved", source: "In the game (the hall's lockup card)" },
   { id: "who-bartender", half: 1, who: "lockup", text: "The bartender", status: "approved", source: "Brian 2026-11-24: Yes to all" },
   { id: "who-guard", half: 1, who: "lockup", text: "A guard", status: "approved", source: "Brian 2026-11-24: Yes to all" },
@@ -170,12 +170,14 @@ export const PARTY_LINES = Object.freeze([
   // (round 9: the dress-up step's goal; the chip was empty while the closet glows)
   { id: "chip-dress", half: 1, who: "chip", text: "Squatch: get dressed for the party", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: \"1 and 2, what you recommend\"" },
   // (round 9, fix 26: the spotless hall's one-time bonus, flying to the star count; {n} is CLEAN.bonus, a placeholder)
-  { id: "badge-spotless-bonus", half: 2, who: "badge", text: "+{n} \u2605", status: "needs-yes", source: "round 9, fix 26, Brian 2026-11-28: \"If you clean all of it, you get points.\"" },
+  { id: "badge-spotless-bonus", half: 2, who: "badge", text: "+{n} \u2605", status: "approved", source: "round 9, fix 26, Brian 2026-11-28: \"If you clean all of it, you get points.\"; Brian 2026-11-29, \"Re 4, yes to all except make it say pink slip everywhere\"" },
   // (round 9, fix 43: after the talk and the TV story Mops puts the costume on top of the closet: costume-away.js)
   { id: "mops-no-costumes", half: 2, who: "mops", text: "No more costumes. Ever.", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat, his pick 1" },
   // (the line review, Brian 2026-11-28 "All as suggested": the second bubble of two lines split in two)
   { id: "isfred-hello-2", half: 1, who: "isfred", text: "to our friends from Bleep-Bloop Robotics!", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review): the second bubble of \"Let's give a big hello\"" },
   { id: "isfred-helpers-2", half: 1, who: "isfred", text: "They'll do the heavy work.", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review): the second bubble of \"Soon their helper robots will be here.\"" },
+  { id: "lockup-restart", half: 2, who: "lockup", text: "Holding pen. This part starts over.", status: "approved", source: "Brian 2026-11-29, \"good, but let's reduce down number of words in jail scene\", his pick A; removed from the LOCKUP card", removed: true },
+  { id: "lockup-subtitle", half: 2, who: "lockup", text: "Holding pen", status: "approved", source: "Brian 2026-11-29, \"good, but let's reduce down number of words in jail scene\", his pick A; removed from the LOCKUP card", removed: true },
 ]);
 
 /** Whether this bubble is one of Mops's gentle lines, which never get his "meh" (morning-sound.js, through the bridge). */

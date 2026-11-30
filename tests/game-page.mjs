@@ -135,12 +135,13 @@ export async function startGame({ port: asked, name }) {
   // happening, the note says so, so the change that fixes it takes it off the suite's known list.
   const known = (label, stillThere, detail) =>
     console.log(stillThere ? `KNOWN ${label}${detail === undefined ? "" : " " + JSON.stringify(detail)}` : `NOTE ${label}: this known problem did not happen. If it is fixed, take it off the known list.`);
-  async function open(query = "?ch=2", viewport = { width: 1100, height: 800 }) {
+  async function open(query = "?ch=2", viewport = { width: 1100, height: 800 }, beforeGoto = null) {
     const ctx = await browser.createBrowserContext();
     const page = await ctx.newPage();
     const errors = [];
     page.on("pageerror", (e) => errors.push(String(e && e.message ? e.message : e)));
     await page.setViewport({ ...viewport, deviceScaleFactor: 1 });
+    beforeGoto && (await beforeGoto(page));
     await page.goto(`http://127.0.0.1:${port}/index.html${query}`, { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => window.__ss && window.__ss.op, { timeout: 15000 });
     if (query.includes("ch=2")) await page.waitForFunction(() => String(window.__ss.op.scene || "").startsWith("G"), { timeout: 15000 });

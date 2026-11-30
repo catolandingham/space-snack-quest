@@ -116,8 +116,9 @@ export const SPANS = Object.freeze({
  *   morning  Day 1's morning at home, from the Dog Zylan line to "That evening..." (home-music.js): the first time
  *            Squatch is home on day one, so Floating in Space (Brian 2026-11-26: only there)
  *   home     every other daytime visit home (the "home" cue, and the talk at home after the party: party.js musicCue):
- *            the next track of the home rotation each visit, Carefree, Morning, Rainbows, then Carefree again (Brian:
- *            "so it isn't repetitive")
+ *            the next track of the home rotation each visit, Carefree, then Rainbows, then Carefree again (Brian:
+ *            "so it isn't repetitive"). Morning is not in this rotation: it plays only from the Day 2 wall speaker
+ *            (day2am). Brian approved that on 2026-11-29 (the sound review).
  *   bedtime  the bedtime story (beat 21: bedtime-story.js says when it is showing, bridge.js makes the cue "bedtime"):
  *            Joe's theme with its singing, from Squatch's ask (Brian 2026-11-26, #37; it was Reawakening)
  *   day2am   Day 2's home morning, after the station PA (home-morning.js musicCue; Brian 2026-11-26, #41: "then the
@@ -142,8 +143,8 @@ export const SPANS = Object.freeze({
 export const MUSIC_PICKS = Object.freeze({
   title: "themeTune",
   morning: "floatingOnce",
-  home: Object.freeze(["carefreeOnce", "morningOnce", "rainbowsOnce"]),
-  gift: Object.freeze(["carefreeOnce", "morningOnce", "rainbowsOnce"]),
+  home: Object.freeze(["carefreeOnce", "rainbowsOnce"]),
+  gift: Object.freeze(["carefreeOnce", "rainbowsOnce"]),
   bedtime: "themeSong",
   day2am: "morningOnce",
   heart: "themeTune",
@@ -211,10 +212,28 @@ export function nextTurn(place) {
 // new visit.
 export const HOLD = 1;
 const visit = { place: null, cue: "", n: 0, done: false, fresh: false, pend: null, hush: null };
+// The two opening cards (morning.js release, before hold): Joe's theme carries on from the title. The home
+// rotation is not started there (Brian 2026-11-29, the sound review: the cards were burning Carefree's slot).
+let opening = false;
+export function openingCards(on) {
+  opening = !!on;
+}
+/** Tests: true while the opening cards should keep Joe's theme. */
+export function openingNow() {
+  return opening;
+}
+// Where Sneaky Snitch last was in its file, so the lunch hand-over can carry on from there instead of cutting.
+let sneakHeard = 0;
+/** Seconds into Sneaky Snitch last heard on the music element (0 before it has played). */
+export function sneakPlayhead() {
+  return sneakHeard;
+}
 /** Tests: forget the visits and the rotations (as if the page were new). */
 export function newVisits() {
   Object.assign(visit, { place: null, cue: "", n: 0, done: false, fresh: false, pend: null, hush: null });
   for (const k of Object.keys(turn)) delete turn[k];
+  opening = false;
+  sneakHeard = 0;
 }
 const clock = () => (typeof performance !== "undefined" ? performance.now() : Date.now()) / 1000;
 /**
@@ -222,6 +241,8 @@ const clock = () => (typeof performance !== "undefined" ? performance.now() : Da
  * to a new visit once the cue's place has held for HOLD seconds. Returns the cue. `now` (seconds) is for tests.
  */
 export function seeCue(cue, now = clock()) {
+  // The opening cards are still the title's visit: Joe's theme carries on, and home's turn is not taken.
+  if (opening && cue === "home") cue = "title";
   const place = cue && cue in MUSIC_PICKS ? MUSIC_PLACE[cue] || cue : "";
   if (place === visit.place) return ((visit.pend = null), cue);
   if (!visit.pend || visit.pend.place !== place) return ((visit.pend = { place, cue, since: now }), cue);
@@ -303,6 +324,7 @@ export function keepInSpan(el, cue) {
     } catch {}
     return 0;
   }
+  if (s.file === "sneaky") sneakHeard = t;
   return quiet * file.match * Math.max(0, Math.min(1, (s.to - t) / SPAN_FADE.out, (t - s.from + 0.05) / SPAN_FADE.in));
 }
 

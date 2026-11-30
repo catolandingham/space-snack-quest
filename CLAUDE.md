@@ -35,7 +35,7 @@ Before sending Brian any picture, check everything visible in it against the app
 
 ## Conventions
 - Capture: one rule everywhere. Seen, alarm, security comes, time to hide, "They lost you" if hidden;
-  caught shows the lockup card naming who saw him and where, then the section restarts.
+  caught shows the lockup card ("LOCKUP", "{who} saw him.", the picture), then the section restarts.
   Do not add a new capture path. (Star rules: see docs/STORY-DECISIONS.md D1.)
 - Prompts: every action reads "VERB · thing" (for example "HIDE · crate", "BUY · soup 30"), and the thing
   is visible where the prompt sits. The chip names who acts: "Mops: walk to the diner door."

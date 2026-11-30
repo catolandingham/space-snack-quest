@@ -38,7 +38,7 @@ const HOME_STANDING = Object.freeze({ x: 700, y: 576 });
 /**
  * Where each secret is. `scene` says what the game draws on the picture (a canvas); otherwise the picture is a plain crop (CSS).
  * `game`: the crop in the game's positions (scenes); `crop`: in the picture's pixels (plain). The home room is v7 (the painted bucket
- * painted out; locked on art/ch1-polish): the game's bucket is drawn over it.
+ * painted out; locked on main since PR #123, docs/locked-rooms/manifest.json): the game's bucket is drawn over it.
  */
 export const HINT_PICTURES = Object.freeze({
   crate: Object.freeze({ file: "home-room-empty-closed-v7.png", dir: LOCKED, scene: "home-standing", game: ROOM_GAME, crop: ROOM, night: false }),

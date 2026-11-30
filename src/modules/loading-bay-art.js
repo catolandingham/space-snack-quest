@@ -6,6 +6,7 @@
  */
 import { ROBOT_SIZE } from "./loading-bay-place.js";
 import { highlightBox } from "./outline.js";
+import { drawNamedGlow } from "./named-glow.js";
 import { drawPenDigits } from "./pen-digits.js";
 import { drawStationStamp } from "./crate-stamp.js";
 import { drawArchGlow } from "./arch-glow.js";
@@ -247,13 +248,24 @@ export function drawFormCloseUp(ctx, box, { sign = 0, code = 0, codeText = "", p
   }
   // below it: ORDER MORE ROBOTS and its box (drawn, empty), outlined when it matters
   const boxAt = { x0: X(S.x0 + 40), y0: Y(300 - 10 * f), x1: X(S.x0 + 92), y1: Y(352 - 10 * f) };
+  // while the robot's "Tick the box to order more robots." is up, the box gets the soft white glow for named things, not
+  // the yellow outline: nobody can tick it in the bay (Brian 2026-11-29, his pick "A"; yellow means only "go here and
+  // act"; the player ticks it on night one with MARK · box, evening.js)
+  // (the paper is white, so a pale grey patch under the glow lets it read)
+  if (pulse > 0) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(boxAt.x0 - 14 * k, boxAt.y0 - 14 * k, boxAt.x1 - boxAt.x0 + 28 * k, boxAt.y1 - boxAt.y0 + 28 * k, 14 * k);
+    ctx.fillStyle = "#bfb9a8";
+    ctx.fill();
+    ctx.restore();
+  }
+  pulse > 0 && drawNamedGlow(ctx, { x0: boxAt.x0 - 8 * k, y0: boxAt.y0 - 8 * k, x1: boxAt.x1 + 8 * k, y1: boxAt.y1 + 8 * k }, t, 0, k);
   ctx.lineWidth = 5 * k;
   ctx.strokeStyle = BAY_INK;
   ctx.fillStyle = "#fffdf8";
   ctx.fillRect(boxAt.x0, boxAt.y0, boxAt.x1 - boxAt.x0, boxAt.y1 - boxAt.y0);
   ctx.strokeRect(boxAt.x0, boxAt.y0, boxAt.x1 - boxAt.x0, boxAt.y1 - boxAt.y0);
-  // when it matters, the game's one highlight round the box: the dashed gold outline, no glow (Brian 2026-11-26)
-  pulse > 0 && drawDashedOutline(ctx, { x0: boxAt.x0 - 8 * k, y0: boxAt.y0 - 8 * k, x1: boxAt.x1 + 8 * k, y1: boxAt.y1 + 8 * k }, t);
   const wordsAt = { x: X(S.x0 + 106), y: Y(326 - 10 * f), size: Math.round(32 * k) };
   ctx.font = `900 ${wordsAt.size}px sans-serif`;
   ctx.textAlign = "left";
@@ -504,24 +516,82 @@ export function drawTool(ctx, kind, x, y, flip = false, k = 1) {
   }
   ctx.restore();
 }
-/** Lou's fuzzy winter hat, on his head at (x, y) or on the floor. */
-export function drawFuzzyHat(ctx, x, y, k = 1) {
+/**
+ * Lou's hat: a classic trapper hat (Brian 2026-11-29, from his two reference photos: "This is what the hat on the
+ * janitor should look like"). A smooth rounded dome of dense, short, dark brown fur with a soft outline and a few short
+ * tufts at its edge, a fur brim folded up across the front above his eyes, and two solid rounded ear flaps hanging
+ * straight down beside his face to about his jaw, one thin dark strap with two small silver snaps hanging below each.
+ * About as tall as his head. Short fur on the edges is what makes it read as fur for the arch's "FUR. STOP." and Lou's
+ * "It's a HAT." On his head at (x, y) (the top of the head), `k` its size; `lying`: on the floor on its side, the dome
+ * and the one ear flap that touches the floor. No person is copied, only the hat's style.
+ * `flapBottom` and `strapEnd` are how far below (x, y) the flaps and the straps hang, in the hat's own units.
+ */
+export const FUZZY_HAT = Object.freeze({ fur: "#3b281c", furLight: "#5b4231", furDark: "#1f140d", strap: "#1b1410", snap: "#c9ced8", strands: 18, flapBottom: 22, strapEnd: 29, snaps: 2 });
+export function drawFuzzyHat(ctx, x, y, k = 1, lying = false) {
+  const H = FUZZY_HAT;
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(k, k);
-  ctx.fillStyle = "#c0504d";
-  ctx.beginPath();
-  ctx.ellipse(0, 0, 11, 7, 0, Math.PI, 0);
-  ctx.fill();
-  ctx.fillStyle = "#f3e6d0";
-  for (let i = -10; i <= 10; i += 4) {
+  if (lying) (ctx.translate(0, -14), ctx.rotate(Math.PI / 2));
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  ctx.strokeStyle = BAY_INK;
+  const tufts = [];
+  // the two solid rounded ear flaps, straight down beside his face (lying: only the one on the floor)
+  for (const s of lying ? [1] : [-1, 1]) {
+    const fx = s > 0 ? 11 : -19;
     ctx.beginPath();
-    ctx.arc(i, 0, 2.6, 0, Math.PI * 2);
+    ctx.roundRect(fx, -1, 8, H.flapBottom + 1, [2, 2, 4, 4]);
+    ctx.fillStyle = H.fur;
     ctx.fill();
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    // short fur flicks down the flap's outer edge
+    for (let j = 0; j < 3; j++) tufts.push([s * (s > 0 ? 19 : 19) , 4 + j * 6, s * 20.8, 5.6 + j * 6]);
+    // the strap: one thin dark line hanging from the flap's bottom with two small silver snaps
+    ctx.beginPath();
+    ctx.moveTo(s * 15, H.flapBottom);
+    ctx.lineTo(s * 15, H.strapEnd);
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = H.strap;
+    ctx.stroke();
+    ctx.strokeStyle = BAY_INK;
+    for (let i = 0; i < H.snaps; i++) {
+      ctx.beginPath();
+      ctx.arc(s * 15, H.flapBottom + 2.2 + i * 3, 1.25, 0, Math.PI * 2);
+      ctx.fillStyle = H.snap;
+      ctx.fill();
+      ctx.lineWidth = 0.5;
+      ctx.stroke();
+    }
   }
+  // the dome: smooth, dense short fur
   ctx.beginPath();
-  ctx.arc(0, -8, 4, 0, Math.PI * 2);
+  ctx.ellipse(0, 0, 14.5, 11.5, 0, Math.PI, 0);
+  ctx.closePath();
+  ctx.fillStyle = H.fur;
   ctx.fill();
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  // the fur brim folded up across the front: a soft lighter band, with little scallops along its top and bottom
+  ctx.beginPath();
+  ctx.roundRect(-15, -3.2, 30, 6.4, 3);
+  ctx.fillStyle = H.furLight;
+  ctx.fill();
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  // a few short tufts along the dome's edge (not long spikes)
+  for (const a of [1.15, 1.35, 1.65, 1.85]) tufts.push([Math.cos(Math.PI * a) * 13.6, Math.sin(Math.PI * a) * 10.6, Math.cos(Math.PI * a) * 15.8, Math.sin(Math.PI * a) * 12.4]);
+  for (let i = -12; i <= 12; i += 6) tufts.push([i, 3.2, i + 0.6, 4.9], [i + 3, -3.2, i + 3.4, -4.7]);
+  ctx.lineWidth = 0.8;
+  ctx.strokeStyle = H.furDark;
+  ctx.beginPath();
+  tufts.forEach(([x0, y0, x1, y1], i) => i % 2 === 0 && (ctx.moveTo(x0, y0), ctx.lineTo(x1, y1)));
+  ctx.stroke();
+  ctx.strokeStyle = H.furLight;
+  ctx.beginPath();
+  tufts.forEach(([x0, y0, x1, y1], i) => i % 2 === 1 && (ctx.moveTo(x0, y0), ctx.lineTo(x1, y1)));
+  ctx.stroke();
   ctx.restore();
 }
 /** The scanner arch refusing fur: its field flashes red and a red bar drops across it (`k` 0 to 1). */

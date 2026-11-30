@@ -178,7 +178,8 @@ g.check("caught beside the plant: back in the party, not standing in the pot", p
   // frame, 20 times and more, and he never got nearer than 110)
   // (Brian 2026-11-28: his light holding him about half a second is the catch; he need not walk up to him first)
   g.check("once the guard's light is on him it stays on him (he does not turn back to his looking place) and holding him is the catch within a second of first seeing him", r.drops <= 1 && r.secs > 0 && r.secs <= 1, [r.drops, r.secs, r.nearest]);
-  g.check("caught at home: the LOCKUP card names a guard, at home, and no \"They lost you.\" comes", r.during.text === "LOCKUP" && /guard/i.test(String(r.during.cause)) && /at home/.test(String(r.during.cause)) && !r.lost && r.during.room === "closet", r.during);
+  // (the card's who line is "{who} saw him." word for word, Brian 2026-11-29, his pick A: the where is no longer on the card; he is at home, in his room)
+  g.check("caught at home: the LOCKUP card names a guard, he is at home, and no \"They lost you.\" comes", r.during.text === "LOCKUP" && r.during.cause === "A guard saw him." && !r.lost && r.during.room === "closet", r.during);
   g.check("after the card P7 starts again in the hall, the alarm ringing", r.after.party === "P7" && r.after.room === "hall" && r.after.ctrl && !!r.after.alarm, r.after);
   g.check("no page errors in the catch at home", errors.length === 0, errors);
   await ctx.close();

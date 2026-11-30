@@ -28,12 +28,12 @@
  * * bed      SLEEP · bed: lights out, no song; Mops's fainting-goat sleep by the bucket; the idea in pictures.
  * * out, nighthall, nightway   night one: past Mops (a bump on the bucket: "Weee...?"), the hall (its floor vent on;
  *            the slow-dancing couple, night-dancers.js, their cones sweep like a lighthouse), the hallway (the night
- *            jogger, night-jogger.js, runs his loop: cross after he passes), the bay.
+ *            jogger, night-jogger.js, circles the hallway in one steady oval: follow him through), the bay.
  * * bin      GRAB · copies: his whisper; the close-up (order): MARK · box, or PUT BACK · bin (the happily-ish ending,
  *            GO BACK · to the form). MARK: his paw print, the yellow tears off.
  * * post     POST · mailbox: loud; "Shhh!"; the night robot hears: the alarm; HIDE · crate by the big wall vent; the vent
  *            takes the pink sheet; "They lost you."; "...The yellow one got mailed." "It's done."
- * * back, backway, backhall, tobed   home past the night robot (the hallway: the tiny vacuum, night-vacuum.js, wanders,
+ * * back, backway, backhall, tobed   home past the night robot (the hallway: the tiny vacuum, night-vacuum.js, patrols one slanted line,
  *            and beeps and spins before the alarm; the hall: the midnight snacker, snacker.js); SLEEP · bed; then beat 43.
  * Its progress lives in the game-state field ch1Evening, and ch1Step is "ev-<step>" at each step the player
  * controls, so the step restart (↺) brings back the step he is on; ↺ in a step he does not control goes back to the
@@ -184,7 +184,8 @@ export function createEvening(bridge) {
 
   // ---------- small helpers ----------
   const go = (step, extra) => {
-    Object.assign(S(), { step, t0: 0 }, extra || {});
+    // (the night jogger and the tiny vacuum start over with every step, so each pass starts from the same place)
+    Object.assign(S(), { step, t0: 0, jogger: null, vacuum: null }, extra || {});
     record.steps.push(step);
   };
   const chip = (id) => (E().set("ch1Chip", id ? eveningWords(id) : ""), E().chipNow());
@@ -1527,7 +1528,7 @@ export function createEvening(bridge) {
       return r ? { id, ...bayBotAt(s, r.id) } : null;
     }
     if (room() === "passage") {
-      if (id === NIGHT_JOGGER.id && s.jogger) return { id, x: s.jogger.x, y: NIGHT_JOGGER.y };
+      if (id === NIGHT_JOGGER.id && s.jogger) return { id, x: s.jogger.x, y: s.jogger.y };
       if (id === NIGHT_VACUUM.id && s.vacuum) return { id, x: s.vacuum.x, y: s.vacuum.y };
       return s.robot && id === "hallway-robot" ? { id, x: s.robot.x, y: s.robot.y } : null;
     }
@@ -1593,6 +1594,9 @@ export function createEvening(bridge) {
       },
       calmDone() {
         const s = S();
+        // a caught-and-calmed hallway starts its jogger and vacuum over, never mid-run
+        s.jogger = null;
+        s.vacuum = null;
         // the guests' moving cones follow the people who backed away and came back
         for (const f of s.guests || []) s.people[f.id] && ((f.x = s.people[f.id].x), (f.y = s.people[f.id].y));
         s.people = {};
@@ -1630,7 +1634,7 @@ export function createEvening(bridge) {
     r === "hall" && s.step === SNACKER.step && ((s.snacker = s.snacker || newSnacker()), s.alarm || snackerTick(s.snacker, dt, () => sound.effect("hide")));
     // one late-night obstacle on each of these walks (fix 50); each stands still once someone has seen Squatch
     r === "hall" && s.step === "nighthall" && ((s.dancers = s.dancers || newNightDancers()), s.alarm || nightDancersTick(s.dancers, dt));
-    r === "passage" && s.step === "nightway" && ((s.jogger = s.jogger || newNightJogger()), s.alarm || nightJoggerTick(s.jogger, dt));
+    r === "passage" && s.step === "nightway" && ((s.jogger = s.jogger || newNightJogger(s.step)), s.alarm || nightJoggerTick(s.jogger, dt));
     if (r === "passage" && s.step === "backway") {
       s.vacuum = s.vacuum || newNightVacuum();
       if (!s.alarm) {
@@ -2952,9 +2956,9 @@ export function createEvening(bridge) {
         drew.cones = [...((drew && drew.cones) || []), ...nearCones];
         if (s.step === "nightway" && s.jogger) {
           drawNightJogger(ctx, s.jogger, adult, t);
-          drew.jogger = { x: Math.round(s.jogger.x), y: NIGHT_JOGGER.y, f: s.jogger.f };
+          drew.jogger = { x: Math.round(s.jogger.x), y: Math.round(s.jogger.y), f: s.jogger.f };
           const q = questions(s).find((m) => m.id.replace(/^warn:/, "") === NIGHT_JOGGER.id);
-          q && drawMark(ctx, s.jogger.x + 16, NIGHT_JOGGER.y - adult - 4, "?", Math.round(adult * 0.42), t, q);
+          q && drawMark(ctx, s.jogger.x + 16, s.jogger.y - adult - 4, "?", Math.round(adult * 0.42), t, q);
         }
         if (s.step === "backway" && s.vacuum) {
           drawNightVacuum(ctx, s.vacuum);
@@ -3070,10 +3074,10 @@ export function createEvening(bridge) {
     },
     /** Tests: the places (evening-place.js). */
     place: Object.freeze({ HALLWAY: EV_HALLWAY, BAR: EV_BAR, STORM, HOME: EV_HOME, BAY: EV_BAY, BAY_FURNITURE, nightLook }),
-    /** Tests: true when a cone holds Squatch standing where he is now (the game's own sight test). */
-    seenNow() {
+    /** Tests: true when a cone holds Squatch standing where he is now (the game's own sight test); `id` (or a list) limits it to those watchers. */
+    seenNow(id) {
       const s = live();
-      return !!s && s.pose === "stand" && coneList(s).some((c) => c.catch !== false && seesHere(c, E().pos("sq")));
+      return !!s && s.pose === "stand" && coneList(s).some((c) => c.catch !== false && (!id || [].concat(id).includes(c.id)) && seesHere(c, E().pos("sq")));
     },
     /** Tests: the cones now (the game's own list). */
     cones() {

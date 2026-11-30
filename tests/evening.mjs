@@ -723,7 +723,7 @@ r = await ev(() => {
   window.__run(20, () => n.ctrl && !n.cur && window.__st() === "back");
   return { card, step: window.__st(), x: Math.round(n.sq.x), alarm: !!(n.ch1Evening && n.ch1Evening.alarm) };
 });
-g.check("seen and standing still: a guard catches him, the LOCKUP card names a robot in the delivery room, the step restarts", r.card === "A robot saw Squatch in the delivery room. Security caught him." && r.step === "back" && !r.alarm, r);
+g.check("seen and standing still: a guard catches him, the LOCKUP card names a robot in the delivery room, the step restarts", r.card === "A robot saw him." && r.step === "back" && !r.alarm, r);
 
 // ↺: in each step he controls the step comes back; between steps, back to the last one he controlled
 r = await ev(() => {
