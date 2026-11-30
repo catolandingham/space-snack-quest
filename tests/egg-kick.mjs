@@ -2,6 +2,9 @@
  * The sleepy head-butt (src/modules/egg-kick.js, egg-kick-art.js). Brian 2026-11-29: a secret on night one at home. With Mops asleep
  * on the floor by the bed and Squatch up, a DOUBLE tap on Mops's beard (the double-tap rule, egg-run.js) plays a short wordless
  * close-up: Mops stirs, bleats once, then head-butts Squatch, who is knocked back and lands sitting; Mops settles, eyes shut.
+ *   0. The close-up's six beats, in order, read off the picture's own drawing (a stand-in canvas records where things are): Squatch
+ *      stands on the side where Mops's beard hangs; his paw reaches and lands on the beard (never off it while he pulls); he pulls
+ *      and the beard is longer, held about half a second; Mops stirs; one head-butt that sends Squatch away; Mops settles.
  *   1. A single tap (or two taps more than 0.4 s apart) does nothing.
  *   2. A double tap plays the close-up by itself: ONE picture of about 3 s, no words, control off, a quiet bleat; and not one frame
  *      of the room or the HUD shows from its first frame to its last (Brian: "in video it cuts for a nano second to something else").
@@ -12,8 +15,44 @@
 import { startGame } from "./game-page.mjs";
 import { doubleTap } from "./data/egg-test.mjs";
 import { eggName } from "../src/modules/egg-lines.js";
+import { EGG_KICK_PANELS, EGG_KICK_AUTOS, KICK_TIMES } from "../src/modules/egg-kick-art.js";
 
 const g = await startGame({ port: 9836, name: "egg-kick" });
+// ---- 0. the six beats, from the picture's own numbers (a stand-in canvas and engine: the drawing code runs, nothing is shown)
+{
+  const noop = () => {};
+  const ctx = new Proxy({}, { get: (t, k) => (k in t ? t[k] : noop), set: (t, k, v) => ((t[k] = v), true) });
+  const engine = { drawMopsOn: noop, text: noop };
+  const at = (t) => EGG_KICK_PANELS[0](ctx, t, engine);
+  const T = KICK_TIMES,
+    frames = [];
+  for (let t = 0; t <= EGG_KICK_AUTOS[0] + 1e-9; t += 0.05) frames.push({ t: +t.toFixed(2), ...at(t) });
+  const during = (a, b) => frames.filter((f) => f.t >= a && f.t <= b);
+  const start = frames[0],
+    pulled = at(T.pulled);
+  const check = (name, ok, detail) => g.check(name, ok, detail);
+  check("0. the beats come in order", T.reach < T.grip && T.grip < T.pull && T.pull < T.pulled && T.pulled < T.stir && T.stir < T.bleat && T.bleat < T.butt && T.butt < T.hit && T.hit < T.settle && T.settle < EGG_KICK_AUTOS[0], T);
+  check("0. one picture of 4 seconds or less", EGG_KICK_AUTOS.length === 1 && EGG_KICK_AUTOS[0] <= 4 && EGG_KICK_AUTOS[0] >= 2, EGG_KICK_AUTOS);
+  check("0.1 Squatch is on the side where the beard hangs: left of Mops, the beard between them (head to the right)", frames.filter((f) => f.t <= T.butt).every((f) => f.sq < f.mops && f.sq < f.headX) && pulled.sq < pulled.mops - 150, { sq: pulled.sq, mops: pulled.mops, head: pulled.headX });
+  check("0.2 the paw starts far from the beard, then lands on it (the reach)", start.gap > 150 && at(T.grip).gap <= 4 && at(T.grip).paw.x > start.paw.x + 80, { start: start.gap, grip: at(T.grip).gap });
+  check("0.2 the paw is on the beard from the grab to the let-go (it never slips off while he pulls)", during(T.grip, T.butt - 0.05).every((f) => f.gap <= 4), during(T.grip, T.butt - 0.05).filter((f) => f.gap > 4).map((f) => [f.t, f.gap]));
+  const longest = Math.max(...frames.map((f) => f.L));
+  check("0.3 the beard is longer while he pulls than before (at least 1.5 times)", start.L === 1 && at(T.grip).L === 1 && longest >= 1.5, { longest });
+  const hold = during(T.pull, T.butt).filter((f) => f.L >= longest * 0.97);
+  check("0.3 the stretch is held about half a second", hold.length >= 10 && hold.length <= 20 && hold[0].t <= T.pulled + 0.06, hold.map((f) => f.t));
+  check("0.3 he steps back as he pulls (it is him that moves the beard)", pulled.sq < at(T.grip).sq - 80, { grip: at(T.grip).sq, pulled: pulled.sq });
+  const stirTurns = during(T.stir, T.butt - 0.05).map((f) => f.turn);
+  check("0.4 Mops stirs: a small wriggle while Squatch still holds the beard, before the butt", Math.max(...stirTurns) - Math.min(...stirTurns) > 0.02 && Math.max(...stirTurns) - Math.min(...stirTurns) < 0.12 && during(T.stir, T.butt - 0.05).every((f) => f.held), stirTurns.length);
+  at(0);
+  check("0.4 the bleat is asked for once, after the stir begins", at(T.bleat - 0.01).bleated === false && at(T.bleat + 0.01).bleated === true, T.bleat);
+  const hit = at(T.hit);
+  check("0.5 the butt: Mops's head swings to Squatch (within a head's width) and he lets go", hit.held === false && Math.abs(hit.headX - hit.sq) <= 140 && at(T.butt - 0.05).headX - at(T.butt - 0.05).sq > 150, { hit: hit.headX - hit.sq, before: at(T.butt - 0.05).headX - at(T.butt - 0.05).sq });
+  const after = at(T.hit + 0.8);
+  check("0.5 Squatch is knocked back: well away from Mops after it", after.sq <= hit.sq - 90 && after.slide >= 1, { hit: hit.sq, after: after.sq });
+  const last = frames[frames.length - 1];
+  check("0.6 Mops settles: back where he lay, turned as he slept, still asleep (eyes shut), beard hanging as at rest", Math.abs(last.mops - start.mops) <= 1 && Math.abs(last.turn - start.turn) <= 0.003 && last.eyes === "closed" && last.L === 1 && last.swing === 0, { last, start });
+}
+
 const o = await g.open("?ch=1&beat=evening:42", { width: 960, height: 640 });
 const page = o.page;
 await page.evaluate(() => window.__ss.lockedReady);
@@ -78,11 +117,11 @@ for (; k < 200; k++) {
   await tick(0.05);
 }
 const end = await read();
-g.check("2. one picture of about 3 s plays by itself with no words", [...new Set(seen)].join() === "cutaway:eggkick:0" && bubs.length === 0 && k >= 55 && k <= 70, { seen: [...new Set(seen)], k });
+g.check("2. one picture of about 4 s plays by itself with no words", [...new Set(seen)].join() === "cutaway:eggkick:0" && bubs.length === 0 && k >= 70 && k <= 85, { seen: [...new Set(seen)], k });
 // (the frame after the picture ends is the room coming back: only a frame before that would be a flash)
 const lastPic = seen.length;
 const flash = roomFrames.filter((f) => f.k < lastPic);
-g.check("2. not one frame of the room, a bubble or the HUD shows from its first frame to its last (no flash in the middle)", flash.length === 0 && lastPic >= 55, { flash: flash.slice(0, 5), lastPic, all: roomFrames.slice(0, 5) });
+g.check("2. not one frame of the room, a bubble or the HUD shows from its first frame to its last (no flash in the middle)", flash.length === 0 && lastPic >= 70, { flash: flash.slice(0, 5), lastPic, all: roomFrames.slice(0, 5) });
 g.check("2. one quiet bleat sounded", end.sounds.includes("mops-bleat"), end.sounds.length === 1 ? end.sounds : end.sounds);
 // 3. after
 g.check("3. control is back and nothing is up", end.ctrl && end.cur === "" && !end.playing, end);

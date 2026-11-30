@@ -4,18 +4,18 @@
 | Lines | Heading |
 | --- | --- |
 | 20–26 | # Master backlog |
-| 27–285 | ## Where main is (Chapter 1 redesign) |
-| 286–300 | ## Register |
-| 301–322 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 323–343 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 344–356 | ## Phase 2 (plan section 4, T13 to T18) |
-| 357–379 | ## Phase 1 (plan section 3, T5 to T12) |
-| 380–393 | ## SS40–SS44 |
-| 394–411 | ## Story rows |
-| 412–430 | ## Reset section |
-| 431–441 | ## Still open |
-| 442–445 | ## Chapter 1 replot, recorded and not built |
-| 446–613 | ## Changelog |
+| 27–287 | ## Where main is (Chapter 1 redesign) |
+| 288–302 | ## Register |
+| 303–324 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 325–345 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 346–358 | ## Phase 2 (plan section 4, T13 to T18) |
+| 359–381 | ## Phase 1 (plan section 3, T5 to T12) |
+| 382–395 | ## SS40–SS44 |
+| 396–413 | ## Story rows |
+| 414–432 | ## Reset section |
+| 433–443 | ## Still open |
+| 444–447 | ## Chapter 1 replot, recorded and not built |
+| 448–615 | ## Changelog |
 <!-- /section-index -->
 # Master backlog
 
@@ -25,6 +25,8 @@
 **[`DECISIONS.md`](DECISIONS.md) is the single source of truth for decisions.** If this page disagrees with it, `DECISIONS.md` wins. Where things stand is [`STATE.md`](STATE.md). Open asks are [`OPEN-ASKS.md`](OPEN-ASKS.md).
 
 ## Where main is (Chapter 1 redesign)
+
+2026-11-29 (branch `art/egg-tally`, draft PR #118, not merged): the sleepy head-butt's close-up is retold in six beats after Brian's "I want to see squatch actually pull beard, so likely needs to come from other side, and needs to be more clear what's happening": Squatch on the beard's side (left), his paw lands on the beard and holds it, he pulls and the beard stretches long (held about half a second), Mops stirs, one clear head-butt that knocks Squatch back, Mops settles (`src/modules/egg-kick-art.js`; the stretched beard is `src/modules/egg-kick-beard.js`, the game's own beard shape scaled along its length; `drawMopsTurned` gained `noBeard` and an `over` hook). Check: `tests/egg-kick.mjs`. Clip: `scoreshots/kick2.mp4`. Docs match main: yes. Not yet played by a person.
 
 2026-11-29 (Chapter 1 scoreboard, secrets and the Continue screen, branch `art/egg-tally`, draft PR #118 into main, not merged): the end of Chapter 1 is a scoreboard in page text (`src/modules/scoreboard.js`): four rows (Party, Sneaking, Mop-Off, Secrets n / 7), each earned / possible, that open in place when tapped to their parts and how-tos (Secrets opens one riddle), and "Chapter score ★ n of 970". No joystick or big button on menu and result screens (`menu-screen.js`); the dance pays at most 250; the running ★ shows all through Chapter 1; the Continue screen is page text with named tiles (stills from `tools/continue-tiles.mjs`). The beard squeeze is dropped (Brian, 2026-11-29). New words are needs-yes in `docs/CH1-LINES-FOR-BRIAN.md`.
 
