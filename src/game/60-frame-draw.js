@@ -194,12 +194,11 @@
         } else n.mo.moving = !1;
       }
       if (n.ctrl && n.scene === "O1") n.act = pick(ch1CalendarSpots());
-      // While the story plays on its own (an animation a tap started, such as Mops mopping to his bucket), the big
-      // button is dimmed ("~"): there is nothing to tap, and NEXT is only for a step that waits for one (Brian 18a).
+      // Whenever a press would do nothing (the story playing on its own, or nothing in reach), the big button is faded
+      // ("~"; Brian 18a, and 2026-11-30: "the action button should be faded since pressing doesn't do anything").
       let talking = n.ctrl && n.cur && n.cur.k === "bub" && !n.cutOn,
         s = Bs(),
-        playing = !n.ctrl && !!n.cur && n.cur.k === "until",
-        q = talking ? (n.bt > 3 ? "!NEXT" : "NEXT") : s ? (s.hot ? "!" : "") + s.verb + (s.cap ? " \u00b7 " + s.cap : "") : playing ? "~" : "";
+        q = talking ? (n.bt > 3 ? "!NEXT" : "NEXT") : s ? (s.hot ? "!" : "") + s.verb + (s.cap ? " \u00b7 " + s.cap : "") : "~";
       (q !== p.verb && ((p.verb = q), t.onVerb(q)), lh(l));
     }
     let qq = 0,
