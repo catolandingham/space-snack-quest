@@ -29,7 +29,7 @@ export const EGG_LINES = Object.freeze({
 });
 
 /** Story order of the Chapter 1 secrets (art/snacker-bar appends "cards": add the id here, the total follows; its hint is below) (the tally and the hints walk this list). */
-export const EGG_ORDER = Object.freeze(["crate", "potato", "bucket", "drawing", "tape", "poster"]);
+export const EGG_ORDER = Object.freeze(["crate", "potato", "bucket", "kick", "tape", "drawing", "poster"]);
 export const EGG_TOTAL = EGG_ORDER.length;
 
 /**
@@ -40,16 +40,17 @@ export const EGG_TOTAL = EGG_ORDER.length;
  *   hints      one line per egg, shown in story order for the next egg not yet found.
  */
 export const EGG_TALLY_LINES = Object.freeze({
-  count: Object.freeze({ id: "egg-tally-count", who: "hud", text: "Secrets {n} / {total}", label: "Secrets", status: "needs-yes", source: "Brian 2026-11-29 4:33 PM: one list called Secret finds, it just counts, no points" }),
-  button: Object.freeze({ id: "egg-tally-hint", who: "button", text: "HINT \u00b7 secret", status: "needs-yes", source: "Brian 2026-11-29, pick A, renamed with Secret finds; the game's VERB \u00b7 thing buttons" }),
+  count: Object.freeze({ id: "egg-tally-count", who: "hud", text: "Secrets {n} / {total}", label: "Secrets", status: "approved", source: "Brian 2026-11-29 4:33 PM: one list called Secret finds, it just counts, no points" }),
+  button: Object.freeze({ id: "egg-tally-hint", who: "button", text: "HINT \u00b7 secret", status: "retired", source: "Brian 2026-11-29, pick B removed the HINT button (renamed with Secret finds; the game's VERB \u00b7 thing buttons)" }),
   hints: Object.freeze({
-    crate: Object.freeze({ id: "egg-hint-crate", who: "hint", text: "Someone left a message where Squatch sleeps.", status: "needs-yes", source: "Brian 2026-11-29: riddles, not easy hints; needs his yes" }),
-    potato: Object.freeze({ id: "egg-hint-potato", who: "hint", text: "At the party, a snack has big thoughts.", status: "needs-yes", source: "Brian 2026-11-29: riddles, not easy hints; needs his yes" }),
-    bucket: Object.freeze({ id: "egg-hint-bucket", who: "hint", text: "Something at home likes attention. Lots of it.", status: "needs-yes", source: "Brian 2026-11-29: riddles, not easy hints; needs his yes" }),
-    drawing: Object.freeze({ id: "egg-hint-drawing", who: "hint", text: "A crooked photo is hiding something.", status: "needs-yes", source: "Brian 2026-11-29: riddles, not easy hints; needs his yes" }),
-    tape: Object.freeze({ id: "egg-hint-tape", who: "hint", text: "A toy in the vent room remembers a song.", status: "needs-yes", source: "Brian 2026-11-29: riddles, not easy hints; needs his yes" }),
-    poster: Object.freeze({ id: "egg-hint-poster", who: "hint", text: "Not everything on the wall stays there.", status: "needs-yes", source: "Brian 2026-11-29: riddles, not easy hints; needs his yes" }),
-    cards: Object.freeze({ id: "egg-hint-cards", who: "hint", text: "Late at night, a lucky hand wins big.", status: "needs-yes", source: "Brian 2026-11-29: riddles, not easy hints; needs his yes" }),
+    crate: Object.freeze({ id: "egg-hint-crate", who: "hint", text: "Someone left a message where Squatch sleeps.", status: "approved", source: "Brian 2026-11-29: riddles, not easy hints; \"A\" on the secret hints" }),
+    potato: Object.freeze({ id: "egg-hint-potato", who: "hint", text: "Leave the party bar empty and see who's left.", status: "approved", source: "Brian 2026-11-29: riddles, not easy hints; \"A\" on the secret hints" }),
+    kick: Object.freeze({ id: "egg-hint-kick", who: "hint", text: "Someone snores. Someone has a beard.", status: "approved", source: "Brian 2026-11-29, \"A\" on the secret hints" }),
+    bucket: Object.freeze({ id: "egg-hint-bucket", who: "hint", text: "Something at home likes attention. Lots of it.", status: "approved", source: "Brian 2026-11-29: riddles, not easy hints; \"A\" on the secret hints" }),
+    drawing: Object.freeze({ id: "egg-hint-drawing", who: "hint", text: "A crooked photo is hiding something.", status: "approved", source: "Brian 2026-11-29: riddles, not easy hints; \"A\" on the secret hints" }),
+    tape: Object.freeze({ id: "egg-hint-tape", who: "hint", text: "Something on a desk remembers a song.", status: "approved", source: "Brian 2026-11-29: riddles, not easy hints; \"A\" on the secret hints" }),
+    poster: Object.freeze({ id: "egg-hint-poster", who: "hint", text: "Not everything on the wall stays there.", status: "approved", source: "Brian 2026-11-29: riddles, not easy hints; \"A\" on the secret hints" }),
+    cards: Object.freeze({ id: "egg-hint-cards", who: "hint", text: "Late at night, a lucky hand wins big.", status: "approved", source: "Brian 2026-11-29: riddles, not easy hints; \"A\" on the secret hints" }),
   }),
 });
 
@@ -61,6 +62,7 @@ export const EGG_NAMES = Object.freeze({
   crate: Object.freeze({ text: "The POOP scratch", status: "needs-yes" }),
   potato: Object.freeze({ text: "Rescued potato", status: "approved" }),
   bucket: Object.freeze({ text: "Bucket bath", status: "needs-yes" }),
+  kick: Object.freeze({ text: "Sleepy kick", status: "needs-yes" }),
   drawing: Object.freeze({ text: "The drawing", status: "needs-yes" }),
   tape: Object.freeze({ text: "The tape", status: "needs-yes" }),
   poster: Object.freeze({ text: "The poster", status: "needs-yes" }),

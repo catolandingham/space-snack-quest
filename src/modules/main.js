@@ -16,6 +16,7 @@ import { createPickup, PICKUP_ID } from "./pickup.js";
 import { createEggCrate } from "./egg-crate.js";
 import { createEggPotato } from "./egg-potato.js";
 import { createEggBucket } from "./egg-bucket.js";
+import { createEggKick } from "./egg-kick.js";
 
 const bridge = createBridge();
 // The rebuilt beats. The older program asks for each by id where it used to run its own code.
@@ -34,5 +35,6 @@ bridge.registerBeat(PICKUP_ID, createPickup(bridge));
 createEggCrate(bridge);
 createEggPotato(bridge);
 createEggBucket(bridge);
+createEggKick(bridge);
 // Not writable or replaceable: the older program and every module see the same bridge.
 Object.defineProperty(window, "SSQ", { value: bridge, writable: false, configurable: false, enumerable: true });

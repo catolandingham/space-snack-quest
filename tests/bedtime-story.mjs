@@ -293,8 +293,8 @@ const MODS = Object.fromEntries(readdirSync(join(root, "src", "modules")).filter
 const askers = Object.keys(MODS).filter((f) => /"mops-bleat"/.test(MODS[f])).sort();
 // (and the escape's one bleat, escape.js: the brief of 2026-11-26; pickup day's bleats, pickup.js: Mops covering the
 // crate's "Oof!", his BLEAT · robot, and Squatch's third try at a bleat)
-g.check("the bleat is asked for only by the bedtime story, the morning song's bleat line, Floating in Space's gaps, the loading bay's Weeee-eenn-nnttt!, the escape's one bleat and pickup day's (and named in the music table)", JSON.stringify(askers) === JSON.stringify(["bedtime-story-sound.js", "escape.js", "home-music.js", "loading-bay.js", "morning-sound.js", "music-picks.js", "pickup.js"]), askers);
-g.check("window.SSQ.playSoundPick plays through music-picks.js playSound (no second sound system)", /playSoundPick\(name\)[\s\S]{0,200}playSound\(b\.ctx, b\.fx, name/.test(MODS["bridge.js"]));
+g.check("the bleat is asked for only by the bedtime story, the morning song's bleat line, Floating in Space's gaps, the loading bay's Weeee-eenn-nnttt!, the escape's one bleat, pickup day's and the sleepy kick's quiet one (and named in the music table)", JSON.stringify(askers) === JSON.stringify(["bedtime-story-sound.js", "egg-kick.js", "escape.js", "home-music.js", "loading-bay.js", "morning-sound.js", "music-picks.js", "pickup.js"]), askers);
+g.check("window.SSQ.playSoundPick plays through music-picks.js playSound (no second sound system)", /playSoundPick\(name, v = 1\)[\s\S]{0,200}playSound\(b\.ctx, b\.fx, name/.test(MODS["bridge.js"]));
 // The music (Brian's music table, 2026-11-26): bedtime plays Joe's theme with its singing (#37), nothing hard-coded.
 const PICKS = await import(join(root, "src", "modules", "music-picks.js"));
 const bedMusic = run.music.filter((m) => m.phase && m.phase !== "end"),
@@ -386,7 +386,8 @@ g.check("a yawn, the blanket's rustle and Mops's thump are heard once each (no l
 g.check("Mops's hooves sound only while he walks (footfalls.js)", run.debug && run.debug.hooves.length > 0 && run.debug.hooves.every((h) => h.moved), run.debug && run.debug.hooves);
 g.check("Squatch ends asleep, lying down, before Day 2", run.debug && run.debug.lastPoseBeforeDay2 === "asleep, lying down", run.debug && run.debug.lastPoseBeforeDay2);
 // No goal while he sleeps (2026-11-26: the old video showed "Squatch: pick up the gift" over the sleeping room).
-const chips = run.chips.filter((c) => c.chip);
+// (the star count shows all through Chapter 1 now, Brian 2026-11-29, and its first-time note "★ = points for finds" is not a goal)
+const chips = run.chips.filter((c) => c.chip && !/^\u2605 = points for finds/.test(c.chip));
 g.check("no goal chip shows at any point from the Now card until Day 2 begins", run.chips.length > 100 && chips.length === 0, chips.slice(0, 5));
 g.check("only one fade in: with the home morning here, the bedtime story does not draw its own", !run.morningHere || !run.ownFadeIn, { morning: run.morningHere, own: run.ownFadeIn });
 g.check("then Day 2 begins (the morning, scene QB) and the room fades in from black", run.day2 && run.scene === "QB" && run.fadeIn[0] > 0.8 && run.fadeIn.slice(-1)[0] < 0.01, { day2: run.day2, scene: run.scene, fadeIn: run.fadeIn.filter((_, i) => i % 5 === 0) });

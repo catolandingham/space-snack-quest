@@ -2839,6 +2839,22 @@ export function createEvening(bridge) {
       const back = { walkin: "wall", gallery: "wall", tohall: "wall", tostorm: "hide", rollup: "hide", storm: "hide", window: "greet", pet: "greet", talk: "ask", read: "ask", leaving: "ask", pass: "gohome", homein: "box", hold: "crate", mars: "crate", evening: "show", fight: "show", fightend: "choose", asleep: "bed", idea: "bed", choosing: "bin", order: "bin", posted: "post", sleep: "tobed" }[s.step];
       return back ? (jump(back), true) : false;
     },
+    /**
+     * The sleepy kick (egg-kick.js): while Squatch is up at night at home and Mops lies asleep by the bed, where his beard is
+     * ({ box, head }, game positions), else null. Mops must be fully asleep (he has settled), not mid-stir or bumped.
+     */
+    kickAt() {
+      const s = live();
+      if (!s || !s.mopsSleep || room() !== "closet" || s.bed || s.bumping || !["out", "tobed"].includes(s.step)) return null;
+      const m = s.mopsSleep;
+      if (!(m.tip >= 1 && m.roll >= 1 && m.eyes >= 1) || (m.wake || 0) > 0) return null;
+      const k = mopsScale("closet"),
+        at = mopsSleepAt(k),
+        head = mopsTurnedHead(at.x, at.y, k, -1, MOPS_SLEEP.turn, 0),
+        u = Math.max(k / 6, 0.8); // (measured at his home scale of about 6: the beard curls out beside his head on the bucket's rim)
+      // above the bucket's own tap box (egg-bucket.js starts at y 484), so a tap on the bucket stays the bucket's
+      return { head: { x: Math.round(head.x), y: Math.round(head.y) }, box: { x0: head.x - 22 * u, y0: head.y - 48 * u, x1: head.x + 62 * u, y1: Math.min(head.y + 13 * u, 482) } };
+    },
     /** True from beat 37 until beat 43 takes over. */
     active() {
       return !!live();

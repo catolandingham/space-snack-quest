@@ -341,9 +341,9 @@ export function createBridge() {
      * at the effects level under the master volume. The same player as the morning's bleat (music-picks.js
      * playSound); nothing plays while sound is off. True once asked for.
      */
-    playSoundPick(name) {
+    playSoundPick(name, v = 1) {
       const b = buses(engine);
-      return !!b && playSound(b.ctx, b.fx, name, b.ctx.currentTime + 0.05);
+      return !!b && playSound(b.ctx, b.fx, name, b.ctx.currentTime + 0.05, v);
     },
     /** Baby Squatch's recordings (baby-voice.js): "babble" or "singing", the music dipped under it; stop; which one plays; tests. */
     playBaby(name) {
