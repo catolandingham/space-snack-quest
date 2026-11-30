@@ -6,11 +6,11 @@
  * starts the one capture rule: security walks in from the door, there is time to hide, then the LOCKUP card or
  * "They lost you." A ball in the knee-hole is hidden, so the cone does not see him.
  * Brian 2026-11-29: yes to the cone from the red eye, the usual length, the cabinet stopping it, and the usual alarm.
- * Later that day (4:29 PM): the office beam is see-through. It is still this same wedge. Other watchers keep their own cone.
+ * Brian 2026-11-30: the drawn cone is the hall robot's own wedge (seenCone, 28 above his feet, 210 by 48°, the same yellow).
+ * The filing cabinet still blocks it, because that wedge stops at the room's solids. His path stays off the chair.
  */
 import { ROBOT_SIZE } from "./loading-bay-place.js";
-import { SIGHT, GUARD, bodyPoints, drawWatchMark } from "./bay-watch.js";
-import { distToCone } from "./party-watch.js";
+import { SIGHT, GUARD, drawWatchMark } from "./bay-watch.js";
 import { ROOM_FRAME } from "./room-frame.js";
 import { adultPxFor } from "./room-sizes.js";
 import { findPath } from "./tap-path.js";
@@ -63,11 +63,40 @@ export function officeAt(way, u) {
   return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f };
 }
 
-/** His cone from the red light toward the desk. The usual length and width (SIGHT). */
-export function officeCone(feet, k) {
-  const eye = officeEye(feet, k),
-    a = Math.atan2(OFFICE_AIM.y - eye.y, OFFICE_AIM.x - eye.x);
-  return { id: "office-robot", x: feet.x, y: feet.y, ox: eye.x, oy: eye.y, a, half: SIGHT.half, len: SIGHT.len };
+/**
+ * The hall robot's cone, on this robot (12-ch1-redesign.js and 25-capture.js): 28 above his feet, 210 long, 48° wide,
+ * pointing across the floor at the desk (where he faces).
+ */
+export const HALL_CONE = Object.freeze({
+  eye: 28,
+  half: 0.42,
+  len: 210,
+  feet: 70,
+  fill: "rgba(255,234,120,.62)",
+  edge: "rgba(160,100,10,.95)",
+});
+
+/** His cone from his head toward the desk. The hall robot's length and width. */
+export function officeCone(feet) {
+  const oy = feet.y - HALL_CONE.eye,
+    a = Math.atan2(OFFICE_AIM.y - oy, OFFICE_AIM.x - feet.x);
+  return { id: "office-robot", x: feet.x, y: feet.y, ox: feet.x, oy, a, half: HALL_CONE.half, len: HALL_CONE.len };
+}
+
+/**
+ * The box his drawing fills, facing the desk (the arm reaches that way). Used to keep him off the chair.
+ * `pad` grows it a little so a stroke does not sit on the chair.
+ */
+export function officeRobotBox(feet, pad = 4) {
+  const k = officeRobotK(),
+    w = ROBOT_SIZE.w,
+    h = ROBOT_SIZE.h;
+  return {
+    x0: feet.x - w * 0.5 * k - pad,
+    x1: feet.x + (w * 0.5 + 10) * k + pad,
+    y0: feet.y - h * 1.1 * k - pad,
+    y1: feet.y + pad,
+  };
 }
 
 function officePointIn(x, y, b) {
@@ -92,10 +121,14 @@ export function cabinetBlocks(x0, y0, x1, y1, box = OFFICE_CABINET) {
   return edges.some(([ax, ay, bx, by]) => officeCross(x0, y0, x1, y1, ax, ay, bx, by));
 }
 
-/** True when the cone is on Squatch and the cabinet is not between the red light and that part of him. */
-export function officeConeOnBody(cone, sq, k) {
-  if (!cone) return false;
-  return bodyPoints(sq, k).some((p) => distToCone(p.x, p.y, cone.ox, cone.oy, cone.a, cone.half, cone.len) <= 0 && !cabinetBlocks(cone.ox, cone.oy, p.x, p.y));
+/**
+ * The hall robot's catch check (ch1InCone): his feet circle, or the one point on Squatch the hall cone uses.
+ * `vt` is that check (20-ch2.js): the wedge, and it is false when a solid (the cabinet) stands in the way.
+ */
+export function officeConeOnBody(cone, sq, vt) {
+  if (!cone || !sq) return false;
+  if (Math.hypot(sq.x - cone.x, sq.y - cone.y) < HALL_CONE.feet) return true;
+  return !!(vt && vt(sq.x, sq.y - 20, cone.ox, cone.oy, cone.a, cone.half, cone.len));
 }
 
 /** Clip to the room, with a hole where the filing cabinet is, so the wedge cannot paint through it. */
@@ -108,44 +141,9 @@ export function clipOfficeCone(ctx) {
   ctx.clip("evenodd");
 }
 
-/**
- * How the office beam is painted (Brian 2026-11-29, 4:29 PM). A light see-through yellow, stronger once it is on him,
- * never solid, so the floor and the desk show through. The red light is the robot's own light, painted again on the
- * point so the beam starts exactly there.
- */
-const OFFICE_LIGHT = "#e5533d";
-const OFFICE_INK = "#1e2430";
-export const OFFICE_BEAM = Object.freeze({
-  fill: "rgba(255,230,120,0.16)",
-  edge: "rgba(150,120,40,0.38)",
-  found: "rgba(255,214,60,0.30)",
-  foundEdge: "rgba(150,100,20,0.50)",
-});
-
-/** The same wedge as his sight, from the red light, see-through. `inside` is the stronger look, still see-through. */
-export function drawOfficeCone(ctx, cone, inside) {
-  ctx.save();
-  clipOfficeCone(ctx);
-  ctx.beginPath();
-  ctx.moveTo(cone.ox, cone.oy);
-  ctx.arc(cone.ox, cone.oy, cone.len, cone.a - cone.half, cone.a + cone.half);
-  ctx.closePath();
-  ctx.fillStyle = inside ? OFFICE_BEAM.found : OFFICE_BEAM.fill;
-  ctx.fill();
-  ctx.setLineDash([8, 7]);
-  ctx.lineWidth = inside ? 2 : 1.5;
-  ctx.strokeStyle = inside ? OFFICE_BEAM.foundEdge : OFFICE_BEAM.edge;
-  ctx.stroke();
-  const k = officeRobotK();
-  ctx.setLineDash([]);
-  ctx.beginPath();
-  ctx.arc(cone.ox, cone.oy, 3.4 * k, 0, Math.PI * 2);
-  ctx.fillStyle = OFFICE_LIGHT;
-  ctx.fill();
-  ctx.lineWidth = 1.6 * k;
-  ctx.strokeStyle = OFFICE_INK;
-  ctx.stroke();
-  ctx.restore();
+/** The hall robot's cone, the same call (seenCone). `e` is the engine. The cabinet blocks it through that call. */
+export function drawOfficeCone(e, cone) {
+  e && e.seenCone && e.seenCone(cone.ox, cone.oy, cone.a, cone.half, cone.len, HALL_CONE.fill, HALL_CONE.edge);
 }
 
 export function newOfficeWatch() {
@@ -172,10 +170,10 @@ function officeRoute(from, to, solids) {
  * Returns "!" the frame the alarm starts, "caught" when security reaches him standing, "lost" when security
  * gives up, "?" while the cone is on him, else "".
  */
-export function officeWatchTick(w, dt, { cone, sq, k, hidden, solids, door }) {
+export function officeWatchTick(w, dt, { cone, sq, vt, hidden, solids, door }) {
   if (!w || w.caught || w.phase === "done") return "";
   if (!w.phase) {
-    const see = !!(cone && !hidden && officeConeOnBody(cone, sq, k));
+    const see = !!(cone && !hidden && officeConeOnBody(cone, sq, vt));
     w.seenT = see ? (w.seenT || 0) + dt : 0;
     w.mark = see ? "?" : "";
     if (w.seenT >= SIGHT.register) {

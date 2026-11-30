@@ -1,14 +1,13 @@
 /**
  * The robot duck (Brian, 2026-11-29). While Squatch is the ball in the office knee-hole, a tap on that ball
- * thinks "Robot duck?" in a cloud over the ball. A little white-and-red duck waddles in it for about 2.5 seconds,
- * then the cloud is gone. He stays the ball, still hidden, so the robot does not catch him. Nothing is drawn on
- * the ball. It is not a secret find and it has no list name.
+ * cuts to a full picture of a big white-and-red duck waddling, with "Robot duck?" as his thought above the duck.
+ * About 2.5 seconds, then the office is back. He stays the ball, still hidden. It is not a secret find.
  *   SSQ_PORT_OFFSET=2500 node tests/office-robot-duck.mjs
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { startGame, root } from "./game-page.mjs";
-import { ROBOT_DUCK_SHOW } from "../src/modules/egg-robot-duck.js";
+import { ROBOT_DUCK_SHOW, ROBOT_DUCK_SCALE } from "../src/modules/egg-robot-duck.js";
 
 const g = await startGame({ port: 9944, name: "office-robot-duck" });
 const duckSrc = readFileSync(join(root, "src", "modules", "egg-robot-duck.js"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
@@ -87,8 +86,13 @@ const play = await page.evaluate((showFor) => {
 g.check("the egg is registered, and it is not a beat", play.registered);
 g.check("HIDE · desk puts him in the knee-hole as the ball", play.press === "HIDE · desk" && play.ball && play.ball.knee && play.ball.k > 2, play.ball);
 g.check("a tap off the ball does nothing", play.miss === false && !play.off.playing && !play.off.thought, play.off);
-g.check("a tap on the ball thinks \"Robot duck?\" in a cloud over the ball", !!play.tap && play.up && play.up.text === "Robot duck?" && play.up.kind === "thought-cloud" && play.up.tag === false && play.up.box.y0 < play.up.head.y && play.up.head.y < play.ball.y, play.up && { text: play.up.text, box: play.up.box, head: play.up.head, ball: play.ball });
-g.check("the duck waddles, and he is still the hidden ball", play.mid.drew && play.drew0 && play.mid.drew.wob !== play.drew0.wob && play.mid.pose === "ball" && play.mid.step === "hidden" && play.mid.knee, play.mid);
+const clear = (a, b) => a && b && (a.y1 < b.y0 || b.y1 < a.y0 || a.x1 < b.x0 || b.x1 < a.x0);
+g.check(
+  "a tap on the ball cuts to \"Robot duck?\" as his thought, above a big duck",
+  !!play.tap && play.up && play.up.text === "Robot duck?" && play.up.kind === "cutaway" && play.up.tag === false && play.up.duck && play.up.duck.x1 - play.up.duck.x0 >= 200 && clear(play.up.box, play.up.duck) && play.up.box.y1 <= play.up.duck.y0,
+  play.up && { text: play.up.text, kind: play.up.kind, box: play.up.box, duck: play.up.duck },
+);
+g.check("the duck is the big one, it waddles, and he is still the hidden ball", play.mid.drew && play.drew0 && play.mid.drew.scale === ROBOT_DUCK_SCALE && play.mid.drew.scale >= 8 && play.mid.drew.wob !== play.drew0.wob && play.mid.pose === "ball" && play.mid.step === "hidden" && play.mid.knee, play.mid);
 g.check("a second tap does not start a new thought", play.again === true);
 g.check("when the thought ends he is still hidden, not caught, and nothing was added to his finds", !play.after.playing && !play.after.thought && play.after.pose === "ball" && play.after.step === "hidden" && !play.after.jail && play.after.found.join() === play.foundBefore.join(), play.after);
 g.check("after the visit he stands at the computer, still not caught", play.stood === "computer" && play.poseEnd === "stand" && !play.jail, { stood: play.stood, pose: play.poseEnd, jail: play.jail });

@@ -148,16 +148,18 @@ export const OFFICE = Object.freeze({
   kneeAt: Object.freeze({ x: 735, y: 534 }),
   r: 45,
   // After "Robot! Duck!" he comes in on his own (he does not wait for HIDE). He stays back for the first
-  // half of the visit, then stands on the open floor in front of the chair, his cone across that floor at the
-  // desk, then he leaves. `sweep` seconds in all. The cone is on once his feet are below `inside`.
+  // part of the visit, then comes down the open floor to the left of the chair (his body never crosses the
+  // chair), looks across that floor at the desk, and leaves the same way. `sweep` seconds in all. The cone
+  // is on once his feet are below `inside`.
   sweep: 6,
   robotWay: Object.freeze([
     Object.freeze({ x: 480, y: 300 }),
-    Object.freeze({ x: 500, y: 380 }),
-    Object.freeze({ x: 510, y: 430 }),
-    Object.freeze({ x: 520, y: 450 }),
-    Object.freeze({ x: 540, y: 575 }),
-    Object.freeze({ x: 540, y: 575 }),
+    Object.freeze({ x: 360, y: 320 }),
+    Object.freeze({ x: 360, y: 520 }),
+    Object.freeze({ x: 402, y: 588 }),
+    Object.freeze({ x: 402, y: 588 }),
+    Object.freeze({ x: 360, y: 520 }),
+    Object.freeze({ x: 360, y: 320 }),
     Object.freeze({ x: 480, y: 300 }),
   ]),
   inside: 340,

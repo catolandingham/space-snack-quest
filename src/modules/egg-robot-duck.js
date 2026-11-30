@@ -1,9 +1,8 @@
 /**
- * Easter egg: the robot duck (Brian, 2026-11-29). While Squatch is the ball in the office knee-hole, a tap on the
- * ball thinks a small cloud over that ball. Inside it, a little duck in the robot's white and red waddles, and the
- * only words are "Robot duck?". It plays by itself for a short moment, then it is gone. He stays the ball, still
- * hidden, so the robot cannot catch him while it shows. Nothing is drawn on the ball itself.
- * No yellow. It is not a secret find: no list, and no list name (the chapter's finds are a different list).
+ * Easter egg: the robot duck (Brian, 2026-11-30). While Squatch is the ball in the office knee-hole, a tap on the
+ * ball cuts to a full picture of a big white-and-red robot duck waddling. The only words are "Robot duck?", as his
+ * thought, above the duck. It stays about 2.5 seconds, then the office is back. He is still the ball, still hidden.
+ * Nothing else changes. No yellow. It is not a secret find and it has no list name.
  */
 import { EGG_LINES } from "./egg-lines.js";
 import { eggOn } from "./egg-run.js";
@@ -11,8 +10,10 @@ import { drawThoughtCloud } from "./thought-bubble.js";
 import { kneeBallBox } from "./office-robot.js";
 import { adultPxFor } from "./room-sizes.js";
 
-/** How long the thought stays up, in seconds (about 2 to 3). */
+/** How long the cutaway stays up, in seconds (about 2 to 3). */
 export const ROBOT_DUCK_SHOW = 2.5;
+/** How big the duck is drawn on the full picture, times the little duck's own size. */
+export const ROBOT_DUCK_SCALE = 8;
 
 const LINE = EGG_LINES.robotDuck[0];
 const TEXT = Object.freeze({ size: 18, weight: 800, color: "#1e2430" });
@@ -55,12 +56,13 @@ function stillShowing(e, bridge) {
   return true;
 }
 
-/** A simple duck in the robot's white and red, shifted by `wob` as it waddles. Nothing yellow. */
-function drawDuck(ctx, wob) {
+/** A simple duck in the robot's white and red, shifted by `wob` as it waddles. Nothing yellow. `scale` grows it. */
+function drawDuck(ctx, wob, scale) {
   ctx.save();
   ctx.translate(wob, 2);
   ctx.rotate(wob * 0.04);
-  ctx.lineWidth = 2;
+  ctx.scale(scale, scale);
+  ctx.lineWidth = 2 / scale;
   ctx.strokeStyle = INK;
   ctx.fillStyle = WHITE;
   ctx.beginPath();
@@ -86,29 +88,40 @@ function drawDuck(ctx, wob) {
   ctx.restore();
 }
 
+/** Where the big duck sits on the full picture, and the box it fills (the words stay above this). */
+function duckPlace(wob) {
+  const s = ROBOT_DUCK_SCALE,
+    x = 480 + wob,
+    y = 430;
+  return { x, y, box: { x0: x - 20 * s, y0: y - 14 * s, x1: x + 18 * s, y1: y + 18 * s } };
+}
+
 /**
- * The thought, over the ball, when it is up. Called from the office drawing, after the ball, so it sits on top.
+ * The cutaway, over the office, when it is up. Called after the ball is drawn, so the picture covers the room.
  * Returns what it drew, or null.
  */
 export function paintOfficeDuck(ctx, e, bridge) {
   if (!stillShowing(e, bridge) || !ctx) return null;
   const ball = hiddenNow(e, bridge);
   if (!ball) return null;
-  const wob = Math.sin((e.time() - show.t0) * 7) * 6;
+  const wob = Math.sin((e.time() - show.t0) * 7) * 6,
+    duck = duckPlace(wob);
   ctx.save();
+  ctx.fillStyle = "#f6f1e6";
+  ctx.fillRect(0, 0, 960, 640);
   ctx.font = `${TEXT.weight} ${TEXT.size}px system-ui, -apple-system, sans-serif`;
   const tw = Math.ceil(ctx.measureText(LINE.text).width);
   ctx.restore();
-  const content = { w: Math.max(44, tw), h: 36 + TEXT.size };
-  const th = drawThoughtCloud(ctx, ball.head, 1, content, (c, cx, cy) => {
-    c.save();
-    c.translate(cx, cy - 8);
-    drawDuck(c, wob);
-    c.restore();
-    e.text(LINE.text, cx, cy + 16, TEXT.size, TEXT.color, "center", TEXT.weight);
+  const content = { w: Math.max(44, tw), h: TEXT.size + 8 };
+  const th = drawThoughtCloud(ctx, { x: 480, y: duck.box.y0 }, 1, content, (c, cx, cy) => {
+    e.text(LINE.text, cx, cy, TEXT.size, TEXT.color, "center", TEXT.weight);
   });
-  lastDrawn = { wob: +wob.toFixed(2), x: Math.round(ball.x), y: Math.round(ball.y) };
-  lastThought = { text: LINE.text, kind: "thought-cloud", tag: false, box: th.box, head: th.head, trail: th.trail };
+  ctx.save();
+  ctx.translate(duck.x, duck.y);
+  drawDuck(ctx, 0, ROBOT_DUCK_SCALE);
+  ctx.restore();
+  lastDrawn = { wob: +wob.toFixed(2), x: Math.round(duck.x), y: Math.round(duck.y), scale: ROBOT_DUCK_SCALE, duck: duck.box };
+  lastThought = { text: LINE.text, kind: "cutaway", tag: false, box: th.box, head: th.head, trail: th.trail, duck: duck.box };
   return lastThought;
 }
 

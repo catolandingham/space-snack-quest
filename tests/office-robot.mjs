@@ -2,18 +2,18 @@
  * The office robot after "Robot! Duck!" (Brian 2026-11-29: yes to the four-part fix).
  *   He comes in on his own. His cone starts at the red light, is the usual 210 by 48°, and the filing cabinet
  *   blocks it. Standing in that cone is caught (security, then the LOCKUP card). HIDE · desk, the ball in the
- *   knee-hole, is not caught. The ball there is drawn bigger. The beam is see-through yellow (Brian 2026-11-29,
- *   4:29 PM): the floor shows through it, and the look on him is stronger but still see-through.
+ *   knee-hole, is not caught. The ball there is drawn bigger. The cone is the hall robot's wedge (Brian 2026-11-30).
+ *   His path stays off the chair.
  *   SSQ_PORT_OFFSET=2500 node tests/office-robot.mjs
  */
 import { mkdirSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { startGame, root } from "./game-page.mjs";
+import { OFFICE } from "../src/modules/escape-place.js";
 
 const mod = await import(pathToFileURL(join(root, "src", "modules", "office-robot.js")).href);
-const { cabinetBlocks, OFFICE_CABINET, KNEE_BALL, RED_EYE, OFFICE_AIM, OFFICE_BEAM } = mod;
-const beamAlpha = (c) => Number(c.match(/[\d.]+\)$/)[0].slice(0, -1));
+const { cabinetBlocks, OFFICE_CABINET, KNEE_BALL, OFFICE_AIM, HALL_CONE, officeAt, officeRobotBox } = mod;
 const { SIGHT } = await import(pathToFileURL(join(root, "src", "modules", "bay-watch.js")).href);
 const { ROBOT_SIZE } = await import(pathToFileURL(join(root, "src", "modules", "loading-bay-place.js")).href);
 
@@ -24,10 +24,18 @@ try { mkdirSync(shotDir, { recursive: true }); } catch { /* the test still check
 g.check("the cabinet blocks a look through it, and not a look across the open floor to the desk", cabinetBlocks(400, 400, 80, 420) && !cabinetBlocks(400, 400, OFFICE_AIM.x, OFFICE_AIM.y));
 g.check("the cone is the usual length and width", SIGHT.len === 210 && Math.abs(SIGHT.half - 0.42) < 0.001, SIGHT);
 g.check(
-  "the office beam is see-through, and stronger once it is on him",
-  beamAlpha(OFFICE_BEAM.fill) <= 0.2 && beamAlpha(OFFICE_BEAM.found) > beamAlpha(OFFICE_BEAM.fill) && beamAlpha(OFFICE_BEAM.found) <= 0.35 && beamAlpha(OFFICE_BEAM.foundEdge) <= 0.55,
-  OFFICE_BEAM,
+  "the office cone uses the hall robot's colors, length and head height",
+  HALL_CONE.len === 210 && HALL_CONE.half === 0.42 && HALL_CONE.eye === 28 && HALL_CONE.feet === 70 && HALL_CONE.fill === "rgba(255,234,120,.62)" && HALL_CONE.edge === "rgba(160,100,10,.95)",
+  HALL_CONE,
 );
+const chair = OFFICE.chair.thing;
+const overlap = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+let onChair = null;
+for (let i = 0; i < 200; i++) {
+  const p = officeAt(OFFICE.robotWay, i / 200);
+  if (p && overlap(officeRobotBox(p), chair)) onChair = { p, box: officeRobotBox(p) };
+}
+g.check("his whole visit stays off the chair", !onChair, onChair);
 
 const PHONE = { width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 1 };
 const { page } = await g.open("?beat=escape:duck", PHONE);
@@ -76,16 +84,13 @@ savePng("office-robot-caught.png", caught.yellow && caught.yellow.png);
 if (caught.first) delete caught.first.png;
 if (caught.yellow) delete caught.yellow.png;
 
-const eyeDrop = 58 * RED_EYE * ((2.6 * 45) / 0.8 / 47);
-g.check("standing where the scene puts him, the cone reaches him from the red light (the usual 210 by 48°)", !!caught.first && caught.first.len === 210 && Math.abs(caught.first.half - 0.42) < 0.001 && caught.first.inside, caught.first);
-g.check("the cone starts at the robot's red eye", !!caught.first && Math.abs(caught.first.y - caught.first.eye.y - eyeDrop) < 2, { drop: caught.first && caught.first.y - caught.first.eye.y, eyeDrop });
-const ramp = (rgb) => rgb && rgb[0] > 230 && rgb[1] > 190 && rgb[2] < 145 && rgb[0] - rgb[2] > 100;
-const showsFloor = (rgb, floor) => rgb && floor && rgb[2] >= floor[2] - 70 && rgb[0] - rgb[2] >= floor[0] - floor[2] + 18;
-const beamOnFloor = caught.first && caught.first.along.filter((s) => showsFloor(s.rgb, caught.first.floor));
+g.check("standing where the scene puts him, the cone reaches him from his head (the usual 210 by 48°)", !!caught.first && caught.first.len === 210 && Math.abs(caught.first.half - 0.42) < 0.001 && caught.first.inside, caught.first);
+g.check("the cone starts 28 above his feet, like the hall robot", !!caught.first && Math.abs(caught.first.y - caught.first.eye.y - 28) < 2, { drop: caught.first && caught.first.y - caught.first.eye.y });
+const hallYellow = (rgb) => rgb && rgb[0] > 220 && rgb[1] > 180 && rgb[2] < 190 && rgb[0] - rgb[2] > 50;
 g.check(
-  "on him, the beam is still see-through: the floor shows through, and it is not a solid yellow ramp",
-  !!caught.first && caught.first.light[0] > 180 && caught.first.light[1] < 130 && beamOnFloor.length > 0 && !caught.first.along.some((s) => ramp(s.rgb)),
-  caught.first && { light: caught.first.light, floor: caught.first.floor, onFloor: beamOnFloor, along: caught.first.along },
+  "the cone is the hall robot's pale yellow wedge",
+  !!caught.first && caught.first.along.some((s) => hallYellow(s.rgb)),
+  caught.first && { along: caught.first.along },
 );
 g.check("staying in the cone brings security, then the caught card", !!caught.jail && /caught/i.test(caught.jail) && caught.guard, caught);
 

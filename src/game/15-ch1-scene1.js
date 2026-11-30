@@ -150,8 +150,7 @@
         drawIsfred: (ctx, x, y, f) => onCtx(ctx, () => drawCh1Alien(x, y, "horns", ALIEN_ADULT, f || 1)),
         drawEyes: (ctx, x, y) => onCtx(ctx, () => ga(x, y)),
         hallSizes: () => ({ adult: ADULT_PX, squatch: SQ_ADULT }),
-        // Sight cones: the standing cone's size, and telling the tests (conesDrawn) about a cone drawn this frame.
-        coneSize: () => ({ half: STAND_CONE_HALF, len: STAND_CONE_LEN }),
+        coneSize: () => ({ half: STAND_CONE_HALF, len: STAND_CONE_LEN }), seenCone: (x, y, a, half, len, fill, stroke) => seenCone(x, y, a, half, len, fill, stroke), vt: (px, py, ox, oy, a, half, len) => vt(px, py, ox, oy, a, half, len),
         noteCone: (c) => conesDrawn.push({ ...c, room: n.room, cam: 0 }),
         // Walking through a door into the next room (the walk log is the one the room changes keep: ch1Walks, ch1Trail).
         enterRoom: (room, scene) => {

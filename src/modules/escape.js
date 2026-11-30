@@ -92,7 +92,7 @@ import { nightPicture, nightPictureFor, noteNightPicture, isNightNow } from "./n
 import { partyLine } from "./party-lines.js";
 import { adultPxFor } from "./room-sizes.js";
 import { PIZZA, newPizza, pizzaTick, pizzaCone, pizzaAt, pizzaPeek, drawPizzaBot, drawPizzaBoxes } from "./pizza-bot.js";
-import { KNEE_BALL, newOfficeWatch, officeAt, officeCone, officeConeOnBody, officeEye, officeWatchTick, drawOfficeCone, drawOfficeGuard, drawOfficeMark } from "./office-robot.js";
+import { KNEE_BALL, newOfficeWatch, officeAt, officeCone, officeConeOnBody, officeWatchTick, drawOfficeCone, drawOfficeGuard, drawOfficeMark } from "./office-robot.js";
 import { paintOfficeDuck } from "./egg-robot-duck.js";
 import { sqPawAt } from "./lunch-sneak-art.js";
 import { MORNING_THINGS } from "./home-morning-art.js";
@@ -1400,8 +1400,8 @@ export function createEscape(bridge) {
     if ((l.step === "duck" || l.step === "hidden") && e.room() === "office" && l.sweepAt >= 0 && !(l.office && l.office.caught)) {
       l.office = l.office || newOfficeWatch();
       const at = officeAt(OFFICE.robotWay, (e.time() - l.sweepAt) / OFFICE.sweep),
-        cone = at && at.y > OFFICE.inside ? officeCone(at, adultPxFor("office") / 47) : null,
-        res = officeWatchTick(l.office, dt, { cone, sq: e.pos("sq"), k: sqScale("office"), hidden: sqHidden(), solids: OFFICE.solids, door: OFFICE.door });
+        cone = at && at.y > OFFICE.inside ? officeCone(at) : null,
+        res = officeWatchTick(l.office, dt, { cone, sq: e.pos("sq"), vt: e.vt, hidden: sqHidden(), solids: OFFICE.solids, door: OFFICE.door });
       if (res === "!") bridge.alarmSound();
       if (res === "caught") ((l.office.caught = true), e.catchSquatch(escapeWords("lockup-cause")));
       else if (res === "lost") e.lostYou(partyLine("note-lost"));
@@ -1863,19 +1863,16 @@ export function createEscape(bridge) {
         bot = l.step === "duckcall" || ((l.step === "duck" || l.step === "hidden") && !visiting) ? { x: OFFICE.robotWay[0].x, y: OFFICE.robotWay[0].y } : visiting ? officeAt(OFFICE.robotWay, (t - l.sweepAt) / OFFICE.sweep) : null;
       if (bot) {
         const kRob = adultPxFor("office") / 47,
-          cone = visiting && bot.y > OFFICE.inside ? officeCone(bot, kRob) : null,
-          inside = !!(cone && !sqHidden() && officeConeOnBody(cone, s, ks));
+          cone = visiting && bot.y > OFFICE.inside ? officeCone(bot) : null,
+          inside = !!(cone && !sqHidden() && officeConeOnBody(cone, s, e.vt));
         list.push({
           y: bot.y,
           d: () => {
-            e.drawRobot(ctx, bot.x, bot.y, false, kRob);
-            if (cone) {
-              drawOfficeCone(ctx, cone, inside);
-              e.noteCone({ id: cone.id, ox: cone.ox, oy: cone.oy, a: cone.a, half: cone.half, len: cone.len });
-            }
+            if (cone) drawOfficeCone(e, cone);
+            e.drawRobot(ctx, bot.x, bot.y, 1, kRob);
             l.office && drawOfficeMark(ctx, bot.x, bot.y - adultPxFor("office") * 1.05, l.office.mark, l.office.seenT, t);
-            const eye = officeEye(bot, kRob);
-            drew.officeRobot = { x: Math.round(bot.x), y: Math.round(bot.y), cone: !!cone, inside, eye: { x: Math.round(eye.x), y: Math.round(eye.y) }, a: cone ? +cone.a.toFixed(3) : null, len: cone ? cone.len : 0, half: cone ? cone.half : 0 };
+            const head = cone ? { x: cone.ox, y: cone.oy } : { x: bot.x, y: bot.y - 28 };
+            drew.officeRobot = { x: Math.round(bot.x), y: Math.round(bot.y), cone: !!cone, inside, eye: { x: Math.round(head.x), y: Math.round(head.y) }, a: cone ? +cone.a.toFixed(3) : null, len: cone ? cone.len : 0, half: cone ? cone.half : 0 };
           },
         });
       }
