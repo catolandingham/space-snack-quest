@@ -20,6 +20,7 @@
  *     the approved size) goes back in the closet with the gift in it, the door shuts;
  *   - the lunch bag glows and is outlined; he walks over to it (Brian 2026-11-26, video note 0:30), and there he
  *     says "He forgot his lunch!";
+ *   - (the optional looks at his things, LOOK · chart and the rest, home-looks.js, are counted in tests/home-looks.mjs, not here)
  *   - the calendar is optional (Brian 2026-11-26): on the lunch goal, LOOK · calendar by the wardrobe opens today's
  *     close-up (days 1 to 13 crossed off, day 14 circled) and comes back to the lunch goal;
  *   - the lunch bag outlined; he walks to it; "He forgot his lunch!" waits for NEXT; "Squatch: take the lunch",
@@ -138,7 +139,7 @@ const run = !(registered && asleep)
         const atStep = (name) => {
           for (let i = 0; i < 6; i++) ss.tick(0.05);
           ss.drawFrame();
-          const spots = (ss.spotsNow() || []).filter((s) => s && s.verb);
+          const spots = (ss.spotsNow() || []).filter((s) => s && s.verb && !/^look-/.test(s.id || ""));
           const offer = ss.offerNow();
           const r = { name, step: step(), chip: ss.chipNow(), offer: offer ? offer.verb + " · " + offer.cap : "", spots: spots.length, outline: n.lastRing && n.T - n.lastRing.T < 0.3 ? { act: n.lastRing.act, box: n.lastRing.box } : null, sq: { x: n.sq.x, y: n.sq.y }, scale: window.SSQ.engine().squatchScale() };
           // The goal words on the phone's top bar (the HUD chip, a page element): "Outline; words if stuck" (Brian
@@ -244,7 +245,7 @@ const run = !(registered && asleep)
         out.closetShut = d().closet;
         const toBag = atStep("toBag");
         ss.drawFrame();
-        out.toBag = { outline: d().drew && d().drew.bagOutline, spots: (ss.spotsNow() || []).filter((x) => x && x.verb).length, line: !!(n.cur && n.cur.k === "bub") };
+        out.toBag = { outline: d().drew && d().drew.bagOutline, spots: (ss.spotsNow() || []).filter((x) => x && x.verb && !/^look-/.test(x.id || "")).length, line: !!(n.cur && n.cur.k === "bub") };
         walkTo(760, 505);
         tick(0.2);
         ss.drawFrame();
@@ -257,7 +258,7 @@ const run = !(registered && asleep)
         const lunchAtBag = atStep("lunch-at-bag");
         walkTo(320, 420);
         const lunchFar = atStep("lunch-far");
-        out.offers = (ss.spotsNow() || []).filter((x) => x && x.verb).map((x) => x.verb + " · " + x.cap);
+        out.offers = (ss.spotsNow() || []).filter((x) => x && x.verb && !/^look-/.test(x.id || "")).map((x) => x.verb + " · " + x.cap);
         // the words painted on the lunch bag's picture (part of its drawing, not the game's text log): what the room's
         // canvas writes in one frame with the bag on the floor
         out.bagWords = (() => {
@@ -291,7 +292,7 @@ const run = !(registered && asleep)
         tick(0.4);
         out.afterCalendar = { step: step(), ctrl: n.ctrl, chip: ss.chipNow(), cur: n.cur ? n.cur.k : "" };
         n.ctrl && (window.SSQ.engine().place("sq", 300, 398), tick(0.2));
-        out.offersAfterCal = (ss.spotsNow() || []).filter((x) => x && x.verb).map((x) => x.verb + " · " + x.cap);
+        out.offersAfterCal = (ss.spotsNow() || []).filter((x) => x && x.verb && !/^look-/.test(x.id || "")).map((x) => x.verb + " · " + x.cap);
         ss.tapAt(133, 237);
         tick(0.4);
         out.tapCalendar = !!n.ch1Calendar;

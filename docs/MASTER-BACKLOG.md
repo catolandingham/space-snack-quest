@@ -3,20 +3,21 @@
 
 | Lines | Heading |
 | --- | --- |
-| 67–73 | # Master backlog |
-| 74–349 | ## Where main is (Chapter 1 redesign) |
-| 350–364 | ## Register |
-| 365–386 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 387–407 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 408–420 | ## Phase 2 (plan section 4, T13 to T18) |
-| 421–443 | ## Phase 1 (plan section 3, T5 to T12) |
-| 444–457 | ## SS40–SS44 |
-| 458–475 | ## Story rows |
-| 476–494 | ## Reset section |
-| 495–505 | ## Still open |
-| 506–509 | ## Chapter 1 replot, recorded and not built |
-| 510–719 | ## Changelog |
+| 68–74 | # Master backlog |
+| 75–350 | ## Where main is (Chapter 1 redesign) |
+| 351–365 | ## Register |
+| 366–387 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 388–408 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 409–421 | ## Phase 2 (plan section 4, T13 to T18) |
+| 422–444 | ## Phase 1 (plan section 3, T5 to T12) |
+| 445–458 | ## SS40–SS44 |
+| 459–476 | ## Story rows |
+| 477–495 | ## Reset section |
+| 496–506 | ## Still open |
+| 507–510 | ## Chapter 1 replot, recorded and not built |
+| 511–720 | ## Changelog |
 <!-- /section-index -->
+2026-11-30 (home looks, branch `feat/home-looks`, not merged): at home Squatch says a line about his things when tapped or LOOKed at (the chart after its close-up, the poster, the TV, the speaker, Mops's bucket, the desk, the FRAGILE label), Brian's approved lines; optional, no yellow, goals and eggs first. Button words LOOK · poster/TV/speaker/bucket/desk/label need Brian's yes. Test: `tests/home-looks.mjs`. Docs match main: yes. Not yet played by a person.
 2026-11-30 (no cones in disguise, branch `fix/disguise-no-cones`, draft, not merged): no cones in a whole disguise; back when fur shows. Tests: ch1-party-cones, party-showing6, plus the party suites. Docs match main: yes. Not yet played by a person.
 | 30–302 | ## Where main is (Chapter 1 redesign) |
 | 303–317 | ## Register |

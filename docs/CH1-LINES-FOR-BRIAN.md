@@ -3,37 +3,60 @@
 
 | Lines | Heading |
 | --- | --- |
-| 37–49 | ## Office close-ups: approved (Brian 2026-11-29, art/office-robot) |
-| 50–56 | # Chapter 1 lines for Brian |
-| 57–165 | ## Loading bay (beats 28 to 36, and 36b), 2026-11-26 rebuild (branch feat/ch1-loading-bay, not merged) |
-| 166–218 | ## Round 7: night one, the Mop-Off, the plan, the vent desk and the office (2026-11-27, branch feat/ch1-r7-bay, not merged) |
-| 219–228 | ## Home morning (beats 22 to 24), 2026-11-26 round D (branch feat/ch1-day2-morning, not merged) |
-| 229–241 | ## Bedtime story (beat 21), 2026-11-26 (branch feat/ch1-bedtime-story, not merged) |
-| 242–258 | ## Lunch sneak and Ganitor, 2026-11-26 (branch feat/ch1-lunch-sneak, not merged) |
-| 259–274 | ## Calendar revision, Nov 16 (PR 58, not live) |
-| 275–282 | ## Earlier chapter lines |
-| 283–297 | ## Goal chips |
-| 298–381 | ## What people say |
-| 382–393 | ## The snack's name (2026-11-26, question 86) |
-| 394–407 | ## Words painted on things |
-| 408–431 | ## Buttons |
-| 432–518 | ## Day 2 onward (beats 22–61), pending |
-| 519–526 | ## Ball hiding |
-| 527–534 | ## Off-screen lines, for Brian (playtest 12) |
-| 535–544 | ## Homework desk, approved Nov 16 |
-| 545–583 | ## Questions still open |
-| 584–621 | ## After the party: the cleanup and truth or fib (story pass 28-52, E2), pending |
-| 622–641 | ## Bedtime additions and the chart over his bed (story pass 28-52, E4), pending |
-| 642–667 | ## Day 1 stand-ins, pending |
-| 668–680 | ## Round 9, fixes 42 and 45 (Brian 2026-11-28, Snack Quest Chat), all approved |
-| 681–710 | ## Round 9, Group B: pickup day and the vent room (Brian 2026-11-28, Snack Quest Chat) |
-| 711–744 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
-| 745–777 | ## Round 9 line review: the changes you approved (Brian 2026-11-28, Snack Quest Chat: "All as suggested") |
-| 778–797 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
-| 798–808 | ## Card night Easter egg (2026-11-29, branch art/snacker-bar, not merged) |
-| 809–857 | ## Chapter 1 scoreboard and secrets (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29 |
-| 858–883 | ## The Continue screen (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29: "Yes to both" |
+| 38–59 | ## Home looks: Squatch's things at home (2026-11-30, branch feat/home-looks, not merged) |
+| 60–72 | ## Office close-ups: approved (Brian 2026-11-29, art/office-robot) |
+| 73–79 | # Chapter 1 lines for Brian |
+| 80–188 | ## Loading bay (beats 28 to 36, and 36b), 2026-11-26 rebuild (branch feat/ch1-loading-bay, not merged) |
+| 189–241 | ## Round 7: night one, the Mop-Off, the plan, the vent desk and the office (2026-11-27, branch feat/ch1-r7-bay, not merged) |
+| 242–251 | ## Home morning (beats 22 to 24), 2026-11-26 round D (branch feat/ch1-day2-morning, not merged) |
+| 252–264 | ## Bedtime story (beat 21), 2026-11-26 (branch feat/ch1-bedtime-story, not merged) |
+| 265–281 | ## Lunch sneak and Ganitor, 2026-11-26 (branch feat/ch1-lunch-sneak, not merged) |
+| 282–297 | ## Calendar revision, Nov 16 (PR 58, not live) |
+| 298–305 | ## Earlier chapter lines |
+| 306–320 | ## Goal chips |
+| 321–404 | ## What people say |
+| 405–416 | ## The snack's name (2026-11-26, question 86) |
+| 417–430 | ## Words painted on things |
+| 431–454 | ## Buttons |
+| 455–541 | ## Day 2 onward (beats 22–61), pending |
+| 542–549 | ## Ball hiding |
+| 550–557 | ## Off-screen lines, for Brian (playtest 12) |
+| 558–567 | ## Homework desk, approved Nov 16 |
+| 568–606 | ## Questions still open |
+| 607–644 | ## After the party: the cleanup and truth or fib (story pass 28-52, E2), pending |
+| 645–664 | ## Bedtime additions and the chart over his bed (story pass 28-52, E4), pending |
+| 665–690 | ## Day 1 stand-ins, pending |
+| 691–703 | ## Round 9, fixes 42 and 45 (Brian 2026-11-28, Snack Quest Chat), all approved |
+| 704–733 | ## Round 9, Group B: pickup day and the vent room (Brian 2026-11-28, Snack Quest Chat) |
+| 734–767 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
+| 768–800 | ## Round 9 line review: the changes you approved (Brian 2026-11-28, Snack Quest Chat: "All as suggested") |
+| 801–820 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
+| 821–831 | ## Card night Easter egg (2026-11-29, branch art/snacker-bar, not merged) |
+| 832–880 | ## Chapter 1 scoreboard and secrets (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29 |
+| 881–906 | ## The Continue screen (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29: "Yes to both" |
 <!-- /section-index -->
+## Home looks: Squatch's things at home (2026-11-30, branch feat/home-looks, not merged)
+
+Brian, 2026-11-30: "if I click on stars cakes poster, it should explain briefly what it is, yeah? And maybe a funny line if I click on anything else in room or an explanation." The lines were approved the same day ("Yes, build all"); the label's line is Brian's own. The button words are new and need his yes. Optional: a tap on the thing, or the button where Squatch stands by it. Same words as `src/modules/home-looks-lines.js`.
+
+| Where | Who | Words | Status |
+| --- | --- | --- | --- |
+| The Stars Cakes chart over his bed, after its close-up (1 of 2) | Squatch | My Stars Cakes chart. Every kind I've tried. | Approved (Brian 2026-11-30) |
+| The chart (2 of 2; the crate bed glows) | Squatch | None are like the one from my crate. | Approved (Brian 2026-11-30) |
+| By the chart | Button | LOOK · chart | Approved (Brian 2026-11-28) |
+| The STAY IN HERE poster | Squatch | Mops made a sign. Like I could forget. | Approved (Brian 2026-11-30) |
+| By the poster | Button | LOOK · poster | Needs Brian's yes |
+| The TV, while it is off | Squatch | Mops says too much TV makes your fur flat. | Approved (Brian 2026-11-30) |
+| Under the TV | Button | LOOK · TV | Needs Brian's yes |
+| The wall speaker | Squatch | It talks all day. Never says hi to me. | Approved (Brian 2026-11-30) |
+| Under the speaker | Button | LOOK · speaker | Needs Brian's yes |
+| Mops's bucket, while it is in the room (Day 2's evening) | Squatch | Mops's bucket. Do NOT drink the water. | Approved (Brian 2026-11-30) |
+| By the bucket | Button | LOOK · bucket | Needs Brian's yes |
+| The desk, when the homework is not the goal | Squatch | Homework. Later. Much later. | Approved (Brian 2026-11-30) |
+| At the desk | Button | LOOK · desk | Needs Brian's yes |
+| The FRAGILE · THIS SIDE UP label on his crate bed | Squatch | Fragile. I ain't fragile! | Approved (Brian 2026-11-30, his wording) |
+| In front of the crate bed | Button | LOOK · label | Needs Brian's yes |
+
 ## Office close-ups: approved (Brian 2026-11-29, art/office-robot)
 
 Brian, 2026-11-29, on the office's LOOK close-ups: "Mug should say assistant to the general manager of the galaxy and agree with all else in a". The mug's words changed; everything else in the five close-ups is approved as it is. The nameplate's edge is silver (no yellow).

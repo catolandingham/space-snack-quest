@@ -94,6 +94,8 @@ export function createBridge() {
   const outlines = new Map();
   // The Easter eggs (egg-crate.js, egg-potato.js, egg-bucket.js): optional taps for curious players, asked before the one tap rule.
   const eggs = [];
+  // Per-frame hooks of modules that are not beats (home-looks.js): called from frame(), paused or not.
+  const frameHooks = [];
   const guests = createGuestArt();
   // The engine functions the older program hands over (see handOver), and the fields beats have written.
   let engine = null;
@@ -603,6 +605,11 @@ export function createBridge() {
     frame(dt) {
       skip.tick(dt);
       tickAutoLines(engine);
+      if (engine) for (const f of frameHooks) f(engine, dt);
+    },
+    /** A module that is not a beat asks to be called every frame: fn(engine, dt) (home-looks.js). */
+    addFrameHook(fn) {
+      typeof fn === "function" && frameHooks.push(fn);
     },
     /** SKIP (skip.js): beats register their long stretches; the older program's frame update ticks it. */
     skip,

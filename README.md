@@ -4,23 +4,23 @@
 | Lines | Heading |
 | --- | --- |
 | 25–37 | # Space Snack Quest |
-| 38–256 | ## Chapter 1 redesign (on main) |
-| 257–271 | ## Music credits |
-| 272–302 | ## Source and build |
-| 303–313 | ## Debug link |
-| 314–321 | ## Automatic checks |
-| 322–325 | ## Screen fit |
-| 326–349 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 350–355 | ## Scene 1 morning |
-| 356–359 | ## SKIP on the sing-along |
-| 360–363 | ## The morning's new order and lines that move on by themselves |
-| 364–367 | ## Chapter 1 kid robot |
-| 368–384 | ## Phase 1: kitchen and diner clarity |
-| 385–397 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 398–411 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 412–421 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 422–439 | ## Progression tests |
-| 440–466 | ## Left as they were |
+| 38–258 | ## Chapter 1 redesign (on main) |
+| 259–273 | ## Music credits |
+| 274–304 | ## Source and build |
+| 305–315 | ## Debug link |
+| 316–323 | ## Automatic checks |
+| 324–327 | ## Screen fit |
+| 328–351 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 352–357 | ## Scene 1 morning |
+| 358–361 | ## SKIP on the sing-along |
+| 362–365 | ## The morning's new order and lines that move on by themselves |
+| 366–369 | ## Chapter 1 kid robot |
+| 370–386 | ## Phase 1: kitchen and diner clarity |
+| 387–399 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 400–413 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 414–423 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 424–441 | ## Progression tests |
+| 442–468 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -36,6 +36,8 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 **Next up (Brian, 2026-11-16):** Chapter 1, one beat at a time in [`docs/CH1-STORY-WALKTHROUGH.md`](docs/CH1-STORY-WALKTHROUGH.md). Do not leave beat 1 until Brian says it is right. Squatch walks around the bed and the bucket, and the Guardian box is in the closet on day 1 (locked home room v5; Brian's yes, Nov 16, 12:50 PM PT). On day 2 he takes the box out at the closet (`tests/bedroom-walk.mjs`). The calendar is tappable. Printed copy: MOONMUNCH / FUZZUARY; Sponsored by MOON PIES; Sock hunt; family Olympics night; Wash outside windows (remember space suit!); Blanket fort night. These are decoration, not new quests. X or NEXT returns to the same scene (`tests/calendar-closeup.mjs`). Closet, bed, desk homework and the already-bitten calendar are built on branch `feat/home-alone` (draft, see below); the purple bed bar is removed there too; still to build: the bucket. The night vent step no longer finishes inside Mops: the morning hum was leaving him marked as walking. Docs match main: yes.
 
 ## Chapter 1 redesign (on main)
+
+2026-11-30 (`feat/home-looks`, not merged): Squatch's things at home talk back. A tap on the Stars Cakes chart over his bed opens it close up, then he says two lines; a tap on the STAY IN HERE poster, the TV (while off), the wall speaker, Mops's bucket (while it is home), the desk (when homework is not the goal) or the FRAGILE label gives one line each, the thing glowing soft white (`src/modules/home-looks.js`, words in `home-looks-lines.js`). Also LOOK · <thing> on the big button by each. Day 1 home alone, Day 2's home morning, Day 2's evening home alone. Test: `tests/home-looks.mjs`.
 
 2026-11-30 (`fix/disguise-no-cones`, draft, not merged): in a whole disguise at the party no cones are drawn (the "?" still shows); they come back when a piece falls off, and a fallen piece can be picked up at once, as Brian asked.
 36b's room check no longer flips between runs (2026-11-29, branch `fix/room-physics-36b`, draft, not merged). The cleaning robots in the party hall mop on the game's own clock. The check used to wait on the real clock, so by the time Squatch walked the counter a robot had already moved for however long the page took to open, and which way it faced when it turned changed every run. One run ran out of taps; another blamed that facing. The check now starts that beat again and steps the game by a fixed amount, from four fixed points across one whole mopping round (the start, a quarter, a half and three quarters), so the turn at the end of a lane is checked and not only the robots' first place. The record of a move through a solid is cleared before that start, so the start itself is included. It still fails if Mops stands in the snack counter or in anyone. The game itself was not changed. Docs match main: yes. Not yet played by a person.

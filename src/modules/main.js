@@ -17,6 +17,7 @@ import { createEggCrate } from "./egg-crate.js";
 import { createEggPotato } from "./egg-potato.js";
 import { createEggBucket } from "./egg-bucket.js";
 import { createEggKick } from "./egg-kick.js";
+import { createHomeLooks } from "./home-looks.js";
 
 const bridge = createBridge();
 // The rebuilt beats. The older program asks for each by id where it used to run its own code.
@@ -32,6 +33,10 @@ const ch1Evening = createEvening(bridge);
 bridge.registerBeat("ch1-evening", ch1Evening);
 bridge.registerBeat(ESCAPE_ID, createEscape(bridge));
 bridge.registerBeat(PICKUP_ID, createPickup(bridge));
+// The home looks (home-looks.js): optional taps on his things at home. Its bucket watch is asked before the eggs (it never
+// uses a tap); its own tap after every egg, so the eggs come first.
+const homeLooks = createHomeLooks(bridge);
+bridge.addEgg(homeLooks.watch);
 // The three Easter eggs (optional taps; not beats, so they are not in beatIds).
 createEggCrate(bridge);
 createEggPotato(bridge);
@@ -40,5 +45,6 @@ createEggKick(bridge);
 // Card night's poke on Bob's peeking cards (evening.js pictureTap). A tap on an open picture reaches the eggs first, so
 // the poke rides that hook (the morning close-up's own tap hook left src/game with the beard squeeze, PR #123).
 bridge.addEgg({ id: "cards-poke", tapAt: (e, x, y) => ch1Evening.pictureTap(x, y), running: () => false, drawn: () => null });
+bridge.addEgg(homeLooks.tap);
 // Not writable or replaceable: the older program and every module see the same bridge.
 Object.defineProperty(window, "SSQ", { value: bridge, writable: false, configurable: false, enumerable: true });
