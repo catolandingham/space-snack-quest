@@ -200,7 +200,9 @@ g.check("sound on: the morning was played to the \"That evening…\" card", R.en
   const wring = at((x) => x.id === "beard:1" && x.name === "twist");
   g.check("the wring: a twisting squeak with the pour, at the start of each twist", wring.length >= 2 && inFrame(wring[0].el, 0) && inFrame(wring[1].el, 1.0), wring);
   const sq = at((x) => x.name === "squirt");
-  g.check("Brian 31a: a tap on the beard plays the squirt (pssht, splat), once for one tap", sq.length === 1 && sq[0].id === "beard:1", sq);
+  // (Brian 2026-11-29: Squatch's paw squeezes first; the squirt's sound comes as it squeezes, 0.55 s after the tap, while the picture
+  // waits under the flying water: its step is the wait over the picture)
+  g.check("Brian 31a: a tap on the beard plays the squirt (pssht, splat) as the paw squeezes, once for one tap", sq.length === 1 && (sq[0].id === "beard:1" || sq[0].k === "until"), sq);
   const gr = at((x) => x.name === "grumpy");
   g.check('Brian 31a: the grumpy "meh-EH!" plays under "Hey, stop that!" (not the meh)', gr.length === 1 && gr[0].text === L["mops-stop"], gr);
   const i = firstAt("squirt"),

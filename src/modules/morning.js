@@ -23,7 +23,8 @@
 import { line } from "./morning-lines.js";
 import { dropSteps } from "./skip.js";
 import { autoLine } from "./auto-line.js";
-import { cutawaySteps, drawCutaway, soundsBetween, beardTarget, closeUpSpeaker, SQUIRT } from "./cutaway.js";
+import { cutawaySteps, drawCutaway, soundsBetween, beardTarget, closeUpSpeaker, SQUIRT, PAW } from "./cutaway.js";
+import { beardSqueezedByPlayer } from "./beard-egg.js";
 import { createHomeAlone, HOME_THINGS } from "./home-alone.js";
 import { MORNING_SOUND } from "./morning-sound.js";
 import { createMopLoop, drawWet } from "./mop-loop.js";
@@ -327,11 +328,15 @@ export function createMorning(bridge) {
     cue.el = c.el;
   }
   // A squirt (a tap on the glowing beard, or the wait running out): the sound, and the first one starts "Hey, stop that!".
-  function squirt(m, c) {
-    const first = !m.squirt;
-    m.squirt = { at: c.el, said: true, taps: ((m.squirt && m.squirt.taps) || 0) + 1 };
-    sound.play("squirt");
-    first && stopThat(c.el);
+  // A player's tap: Squatch's paw reaches in and squeezes first (PAW.lead s), and the water squirts as it squeezes (cause
+  // before effect, Brian 2026-11-29); the self-squirt after 3 s has no paw.
+  function squirt(m, c, byPlayer) {
+    const first = !m.squirt,
+      at = c.el + (byPlayer ? PAW.lead : 0);
+    m.squirt = { at, start: c.el, byPlayer: !!byPlayer, said: true, taps: ((m.squirt && m.squirt.taps) || 0) + 1, sounded: !byPlayer };
+    !byPlayer && sound.play("squirt");
+    byPlayer && beardSqueezedByPlayer();
+    first && stopThat(at);
   }
   // Brian 31a, the first squirt: the water flies and lands over the picture (nothing to tap meanwhile, and the
   // wringing sounds wait), then Mops says it, once ("Hey, stop that!"), over the picture; then the picture
@@ -344,6 +349,9 @@ export function createMorning(bridge) {
         o.el = (o.el || 0) + (dt || 0);
         // The wringing sounds of this stretch are skipped, not saved up for when the picture comes back.
         cue.el = o.el;
+        // (a player's tap: the water's sound comes as the paw squeezes, when the squirt starts)
+        const sm = live();
+        sm && sm.squirt && !sm.squirt.sounded && o.el >= sm.squirt.at && ((sm.squirt.sounded = true), sound.play("squirt"));
         return o.el - at >= STOP_AFTER;
       }),
       over: true,
@@ -420,7 +428,9 @@ export function createMorning(bridge) {
       m.t = (m.t || 0) + (dt || 0);
       {
         const cu = e.current();
-        cu && cu.k === "cutaway" && cu.id === "beard" && cu.panel === 1 && !m.squirt && cu.el >= BEARD_WAIT && squirt(m, cu);
+        cu && cu.k === "cutaway" && cu.id === "beard" && cu.panel === 1 && !m.squirt && cu.el >= BEARD_WAIT && squirt(m, cu, false);
+        // (the water's sound comes as the paw squeezes, not at the tap)
+        cu && cu.k === "cutaway" && cu.id === "beard" && cu.panel === 1 && m.squirt && !m.squirt.sounded && cu.el >= m.squirt.at && ((m.squirt.sounded = true), sound.play("squirt"));
       }
       sound.snore(snoring(m));
       stepSounds(m, dt || 0);
@@ -652,8 +662,8 @@ export function createMorning(bridge) {
       if (!m || !c || c.k !== "cutaway" || c.id !== "beard" || c.panel !== 1) return false;
       const b = beardTarget();
       if (x < b.x0 || x > b.x1 || y < b.y0 || y > b.y1) return false;
-      if (m.squirt && c.el - m.squirt.at < SQUIRT.fly + 0.1) return true; // still flying
-      squirt(m, c);
+      if (m.squirt && c.el - m.squirt.at < SQUIRT.fly + 0.1) return true; // still flying (or the paw is still squeezing)
+      squirt(m, c, true);
       return true;
     },
     /** Where a speaker is when its bubble is over a close-up (31a): Mops's snout in the picture. */

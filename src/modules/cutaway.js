@@ -26,7 +26,7 @@
 import { HOMEWORK_PANELS } from "./homework-cutaway.js";
 import { WOOKIEE_PANELS } from "./tv-story-art.js";
 import { BEDTIME_PANELS, GUARDIANS_PANELS, BEDTIME_AUTO, LASTCAKE_PANELS } from "./bedtime-story-art.js";
-import { GBOX_PANELS, NOTE_PANELS, drawLunchBag, MORNING_SIZES } from "./home-morning-art.js";
+import { GBOX_PANELS, NOTE_PANELS, drawLunchBag, MORNING_SIZES, furryArm } from "./home-morning-art.js";
 import { drawGanitorTag } from "./ganitor.js";
 import { ESCAPE_PANELS } from "./escape-art.js";
 import { VENT_PANELS } from "./escape-vent-art.js";
@@ -204,6 +204,11 @@ const SHIRT = "#3478f6",
 const PIVOT = { x: 10, y: -10 };
 // The widest outline this frame drew on Mops, in picture pixels (tests).
 let widest = 0;
+let pawNow = null;
+/** The paw's state in the last wringing frame ({ in: 0 to 1, pinch }), or null (tests). */
+export function lastPaw() {
+  return pawNow;
+}
 
 // Where a point of Mops's own drawing (his units, feet at 0, 0, facing right) lands in the picture when he
 // bends forward by `lean` radians.
@@ -567,9 +572,17 @@ export function beardTarget() {
   const c = chin(WRING_LEAN);
   return { x0: c.x0 - 24, x1: c.x1 + 24, y0: c.y + 20, y1: wringBottom() + 16 };
 }
+/**
+ * Squatch's paw in the wringing picture (Brian 2026-11-29: "shouldn't it show ... Squatch's paw, the same one we use for other
+ * scenes, reaching in and squeezing the beard if you click on it?"): the game's one close-up arm (home-morning-art.js furryArm)
+ * reaches in from the right (`reach` s), squeezes the beard (`squeeze` s), and the water comes only then (the squirt starts
+ * `PAW.lead` seconds after the tap); the paw stays while the water flies, then goes back (`away`). Only for a player's tap.
+ */
+export const PAW = Object.freeze({ reach: 0.3, squeeze: 0.25, lead: 0.55, hold: 0.35, away: 0.3, from: Object.freeze({ x: 1180, y: 600 }) });
 // The squirt (Brian 31a): from his grip the water shoots up over the bucket and lands on the floor to its right.
 export const SQUIRT = Object.freeze({ fly: 0.38, from: { x: 520, y: 470 }, top: { x: 720, y: 290 }, land: { x: 900, y: 590 } });
 function squirt(ctx, s) {
+  if (s < 0) return null; // (a player's tap: the paw squeezes first, the water comes after)
   const k = Math.min(1, s / SQUIRT.fly),
     { from: a, top: b, land: c } = SQUIRT;
   const along = (u) => ({
@@ -634,7 +647,12 @@ function wring(ctx, t, engine, extra) {
   const c = chin(lean);
   const bottom = wringBottom();
   const squeeze = twisting ? Math.sin(twist * Math.PI) * 18 : 0;
-  const narrow = { x0: c.x0 + squeeze, x1: c.x1 - squeeze, y: c.y };
+  // Squatch's paw (a player's tap): reaches in, squeezes (the beard narrows), stays while the water flies, goes back
+  const sq = x.squirt && x.squirt.byPlayer ? x.squirt : null,
+    ps = sq ? t - sq.start : -1,
+    pawIn = sq && ps >= 0 ? (ps < PAW.reach ? ps / PAW.reach : ps < PAW.lead + PAW.hold ? 1 : Math.max(0, 1 - (ps - PAW.lead - PAW.hold) / PAW.away)) : 0,
+    pinch = sq && ps >= PAW.reach && ps < PAW.lead ? Math.sin(((ps - PAW.reach) / PAW.squeeze) * Math.PI) * 14 : 0;
+  const narrow = { x0: c.x0 + squeeze + pinch, x1: c.x1 - squeeze - pinch, y: c.y };
   const glow = x.squirt ? 0 : 0.6 + 0.3 * Math.sin((x.now || 0) * 4);
   beard(ctx, narrow, bottom, 0, (twisting ? twist * 2 : 0) * 30, glow);
   mopsHead(ctx, lean);
@@ -660,6 +678,12 @@ function wring(ctx, t, engine, extra) {
       ctx.stroke();
     }
   }
+  if (pawIn > 0) {
+    const e2 = pawIn * pawIn * (3 - 2 * pawIn),
+      mid = { x: (narrow.x0 + narrow.x1) / 2 + 30, y: c.y + (bottom - c.y) * 0.42 },
+      paw = { x: mid.x + 330 * (1 - e2), y: mid.y + 40 * (1 - e2) };
+    furryArm(ctx, paw, PAW.from);
+  }
   const bucket = bucketFront(ctx);
   // The water drips back into the bucket while he wrings; a drip while he rests.
   const n = twisting ? 7 : 1;
@@ -667,6 +691,8 @@ function wring(ctx, t, engine, extra) {
   // While it glows, three small stars twinkle round the beard (outlined, so they show over the yellow bucket).
   if (glow) for (let i = 0; i < 3; i++) sparkle(ctx, [narrow.x0 - 26, narrow.x1 + 22, narrow.x0 - 14][i], [c.y + 70, c.y + 120, bottom - 30][i], 14 + 8 * Math.abs(Math.sin((x.now || 0) * 3 + i * 2.1)));
   const splat = x.squirt ? squirt(ctx, t - x.squirt.at) : null;
+  // (the paw this frame, for tests)
+  pawNow = { in: +pawIn.toFixed(3), pinch: +pinch.toFixed(2) };
   return { bucket, lean, glow: glow > 0, splat };
 }
 
