@@ -1390,6 +1390,8 @@ export function createEscape(bridge) {
     if (PEN.steps.includes(l.step) && e.room() === "passage" && !(l.pen && l.pen.caught)) {
       const h = (l.pen = l.pen || newHallPen()),
         jan = PEN.backSteps.includes(l.step);
+      // each walk back begins with the clock at the gap's start (a walk straight in is the window)
+      if (jan && h.sync !== l.step) ((h.sync = l.step), (h.t = PEN.start), (h.j = 0));
       penTick(h, dt, () => sfx("bleep"), jan);
       if (jan && free && !h.said && h.j >= PEN.janitor.sayAfter) ((h.said = true), e.ambient(PEN.janitor.who, escapeWords(PEN.janitor.line), "ear"));
       const size = { half: SIGHT.half, len: SIGHT.len },
@@ -1810,12 +1812,12 @@ export function createEscape(bridge) {
       jan = PEN.backSteps.includes(l.step),
       r = robotAt(h.t),
       J = PEN.janitor,
-      jp = janitorPhase(h.j),
+      jp = janitorPhase(h.t),
       size = { half: SIGHT.half, len: SIGHT.len },
       hidden = sqHidden(),
       rc = penRobotCone(h, coneFrom, size, k),
       jc = jan ? janitorCone(h, coneFrom, size, lookAt) : null,
-      glance = jp.phase === "look" || (jp.phase === "turn" && jp.u > J.look.u0 - PEN.janitor.turn / 2);
+      glance = jp.phase === "look" || (jp.phase === "turn" && jp.u > PEN.leg + J.gap - J.turn / 2);
     const squatch = () => (hidden ? e.ball && l.pose === "ball" && e.ball.drawOn(ctx, s.x, s.y - 16 * (ks / 1.65), ks / 1.65) : e.drawSquatch(ctx, s.x, s.y, ks, { f: s.f || 1, walk: e.walkPhase() }));
     const list = [...penCrateItems(ctx), { y: r.y, d: () => drawPenRobot(ctx, (c, x, y, m, q) => e.drawRobot(c, x, y, m, q), r, k, t) }];
     jan && list.push({ y: J.y, d: () => drawAlienWorker(ctx, J.who, J.x, J.y, adult, { f: glance ? -1 : 1, tip: glance ? 0 : 0.1 + Math.sin(t * 13) * 0.025 }) });

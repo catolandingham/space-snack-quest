@@ -64,17 +64,22 @@ export const PEN = Object.freeze({
     y: 560,
     line: "janitor-tease",
     sayAfter: 0.8, // seconds after he is in the picture before he says it
-    aim: Object.freeze({ x: 540, y: 574 }), // where his glance goes: down the hall, along the way to the office door
-    look: Object.freeze({ u0: 2.5, u1: 5.5 }), // his cone is on from here to here (seconds in his round)
-    round: 6.0, // a fixed six seconds: 2.0 on the robot, 0.5 turning, 3.0 looking down the hall (half the round, one block), 0.5 turning back
-    turn: 0.5,
+    aim: Object.freeze({ x: 610, y: 480 }), // where his glance goes: down the hall, along the stretch of the way back below the robot's
+    // ONE TIMED PUZZLE (Brian 2026-11-29: "timing cones in hallway so there's a small window to run thru"): his clock is the
+    // robot's. The robot's hall-facing cone covers the upper half of the way back (walk seconds 0.16 to 1.28, measured: a
+    // normal walk from the bay's door to the keypad takes 2.26 s) and his covers the lower half (1.34 to 2.16); they take
+    // turns and are never on together. The stretch takes 2.0 s to cross, so the one gap each round, with neither on, is
+    // 2.0 + 0.4 = 2.4 s, from the moment the robot's cone swings away.
+    gap: 2.4,
+    turn: 0.4, // seconds he turns before his cone comes on (his warning; no cone)
     foot: Object.freeze({ x0: 626, x1: 674, y0: 546, y1: 568 }), // what feet cannot cross
   }),
+  round: 8, // the robot's round and the janitor's: four legs of two seconds
 });
 
 /** A fresh state (kept on the escape's own state, so ↺ and the chapter reset clear it). */
 export function newHallPen() {
-  return { t: PEN.start, j: 0, said: false, caught: "", rw: { seenT: 0 }, jw: { seenT: 0 }, bumps: 0 };
+  return { t: PEN.start, j: 0, sync: "", said: false, caught: "", rw: { seenT: 0 }, jw: { seenT: 0 }, bumps: 0 };
 }
 
 const penEase = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
@@ -115,19 +120,24 @@ export function penRobotCone(h, coneFrom, size, k) {
   return { ...c, oy: r.y - ROBOT_UNITS.light * k, robot: true };
 }
 
-/** The janitor's second in his round, and what he is doing: "robot" (facing the pen), "turn", "look" (his cone is on), "back". */
-export function janitorPhase(j) {
+/**
+ * What the janitor does at the shared clock `t`: "robot" (faces the pen, teasing), "turn" (a short warning, no cone) or "look"
+ * (down the hall, his cone on). His cone is on from the end of the gap until the very moment the robot's comes on again
+ * (a round's seconds 4.4 to 8.4), so the two are never on together. `u` is the second in the round (0 to 8).
+ */
+export function janitorPhase(t) {
   const J = PEN.janitor,
-    u = ((j % J.round) + J.round) % J.round;
-  if (u < J.look.u0 - J.turn) return { u, phase: "robot" };
-  if (u < J.look.u0) return { u, phase: "turn" };
-  if (u < J.look.u1) return { u, phase: "look" };
-  return { u, phase: "back" };
+    R = PEN.round,
+    u = ((t % R) + R) % R,
+    on = PEN.leg + J.gap; // his cone comes on here (the robot's hall leg ends at PEN.leg)
+  if (u >= on || u < PEN.lead) return { u, phase: "look" };
+  if (u >= on - J.turn) return { u, phase: "turn" };
+  return { u, phase: "robot" };
 }
 
 /** The janitor's cone while he looks down the hall (a standard watcher cone, coneFrom), else null. */
 export function janitorCone(h, coneFrom, size, lookAt) {
-  if (!h || janitorPhase(h.j).phase !== "look") return null;
+  if (!h || janitorPhase(h.t).phase !== "look") return null;
   const J = PEN.janitor;
   return coneFrom(J.id, J.x, J.y, lookAt(J.x, J.y, J.aim), size);
 }
