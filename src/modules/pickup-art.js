@@ -896,13 +896,13 @@ export function drawTapeScreen(ctx, engine, { k, zoom, next, clip }, t) {
       const p = up(sk * 0.85),
         off = sk > 0.45,
         fall = Math.min(1, (sk - 0.45) * 4);
-      drawDisguisedSquatch(engine, ctx, p.x, p.y, sqK, { f: -1, walk: off ? 0 : t * 8, jacket: true, horns: true, goatBeard: !off });
+      drawDisguisedSquatch(engine, ctx, p.x, p.y, sqK, { f: -1, walk: off ? 0 : t * 8, jacket: true, horns: true, goatBeard: !off, picture: true });
       off && drawGoatBeardOnTape(ctx, p.x - 2 * sqK - fall * 5 * sqK, p.y - 44 * sqK + fall * 22 * sqK, sqK, -fall * 1.4);
     }
   } else {
     // close on the very tall goat: horns, a jacket, big furry feet, the beard in his paws, his fur showing
     const p = up(0.85 * 0.85);
-    drawDisguisedSquatch(engine, ctx, p.x, p.y, sqK, { f: -1, jacket: true, horns: true, goatBeard: false });
+    drawDisguisedSquatch(engine, ctx, p.x, p.y, sqK, { f: -1, jacket: true, horns: true, goatBeard: false, picture: true });
     drawGoatBeardOnTape(ctx, p.x - 8 * sqK, p.y - 22 * sqK, sqK, -1.4);
   }
   ctx.restore();

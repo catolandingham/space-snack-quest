@@ -306,35 +306,25 @@
       (s.singing
         ? (e.beginPath(), e.ellipse(0, P + q.head * 0.45, 1.8, 2.2 + Math.sin(n.T * 12) * 0.5, 0, 0, 7), (e.fillStyle = y), e.fill())
         : (e.beginPath(), e.arc(0, P + q.head * 0.38, 2.2, 0.2, Math.PI - 0.2), (e.strokeStyle = y), (e.lineWidth = 1.1), e.stroke()),
-        s.jacket && window.SSQ && window.SSQ.squatchJacket(e, q, T, R, _, oe, ve), // (round 9, fix 78 (c): squatch-jacket.js)
-        (s.horns || s.goatBeard) && window.SSQ && window.SSQ.squatchProps(e, s), // (two toy boomerangs and Mops's beard, disguise-art.js)
-        s.hawaiian &&
-          (m(-q.bodyW * 0.95, -T - R * 0.35, q.bodyW * 1.9, R * 0.85, 5),
-          r("#ff8a3d", 1.4),
-          F(-6, -T - R * 0.1, 2, "#2bc48a"),
-          F(5, -T + 2, 2, "#3478f6")),
+        window.SSQ && window.SSQ.drawBallWear && window.SSQ.drawBallWear(e, n.sqPose, s, q, T, R, _, P, oe, ve), // (ball-wear.js: nothing worn while he is a ball)
         s.leap && (St(-5, 0, -10, 22, 5.5, "#6b3a1c", 2), St(5, 0, 12, 24, 5.5, "#6b3a1c", 2)),
-        s.hat &&
-          (e.save(),
-          s.hatAskew && (e.translate(0, P), e.rotate(0.5), e.translate(0, -P)),
-          m(-q.head * 0.7, P - q.head * 0.85, q.head * 1.4, q.head * 0.35, 3),
-          r("#2b3a67", 1.2),
-          e.restore()),
-        s.shades && (m(-q.head * 0.55, P + q.head * 0.02, q.head * 1.1, q.head * 0.22, 2), r("#1e2430", 1)),
         e.restore());
     }
     // L2 ball (C3): a brown ball, scalloped head, ears, two dark eyes with white highlights. No face, arms, or legs.
+    // The fur tufts are stroked first and the ball is painted over them, so their outlines stay on the scallops
+    // and do not cross his eyes (those lines read as glasses). The eyes are drawn last, on the fur.
     function drawL2Ball(x, y) {
       (e.save(),
         e.translate(x, y),
         F(-16, -10, 7, "#6b3a1c"),
         F(16, -10, 7, "#6b3a1c"),
         e.beginPath(),
-        e.arc(0, 2, 20, 0, Math.PI * 2),
-        e.moveTo(-18, -2),
         e.arc(-14, -6, 8, 0, Math.PI * 2),
         e.arc(0, -12, 9, 0, Math.PI * 2),
         e.arc(14, -6, 8, 0, Math.PI * 2),
+        r("#6b3a1c", 3),
+        e.beginPath(),
+        e.arc(0, 2, 20, 0, Math.PI * 2),
         r("#6b3a1c", 3),
         F(-7, -2, 4.2, "#1e2430"),
         F(7, -2, 4.2, "#1e2430"),

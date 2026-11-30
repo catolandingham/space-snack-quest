@@ -208,7 +208,7 @@ function recordCtx() {
     return out;
   });
   g.check("every older-program draw of the disguised Squatch (horns and goatBeard options) shows the two boomerangs and Mops's beard, not the tan horns, facing either way", [1, -1].every((f) => px[f].red > 40 && px[f].blue > 40 && px[f].tan === 0 && px[f].beard > 40), px);
-  g.check("the older program's horns and goat beard code is gone from src/game (one hand-over call instead)", !/#c9ad84"\),\s*\(e\.lineWidth = 2\.8\)/.test(readFileSync(join(root, "src", "game", "60-frame-draw.js"), "utf8")) && /squatchProps/.test(readFileSync(join(root, "src", "game", "60-frame-draw.js"), "utf8")));
+  g.check("the older program's horns and goat beard code is gone from src/game (one hand-over call instead)", !/#c9ad84"\),\s*\(e\.lineWidth = 2\.8\)/.test(readFileSync(join(root, "src", "game", "60-frame-draw.js"), "utf8")) && /drawBallWear/.test(readFileSync(join(root, "src", "game", "60-frame-draw.js"), "utf8")) && /drawDisguiseProps\(ctx, \{ horns: s\.horns, goatBeard: s\.goatBeard \}\)/.test(src("ball-wear.js")) && !/#c9ad84/.test(src("ball-wear.js")));
   dressRuns.push({ errors });
 }
 const all = [pack, getin, held, climb, last, tape, crew, ...dressRuns, ...tuftRuns.flatMap((x) => [x.r, x.re])].flatMap((r) => r.errors);

@@ -35,7 +35,8 @@ import { showRoomScaleTable } from "./room-scale.js";
 import { mopsBeardLook } from "./mops-beard.js";
 import { mopsBeardOver, syncMopsFace, mopsFaceSnipped } from "./mops-face.js";
 import { drawSquatchJacket } from "./squatch-jacket.js";
-import { drawDisguisedSquatch, drawDisguiseProps } from "./disguise-art.js";
+import { drawDisguisedSquatch } from "./disguise-art.js";
+import { drawBallWear, ballHidesWear, takeBallWearLog } from "./ball-wear.js";
 import { drawGanitorTag, drawHallwayCrayon, ganitorTagsDrawn, hallwayCrayonDrawn, GANITOR_TAG, CRAYON_ON_WALL } from "./ganitor.js";
 import { singingNow } from "./music-rules.js";
 import { keepInSpan, seeCue, visitNow, playSound, soundsPlayed, hushNow, hushKey, unhush } from "./music-picks.js";
@@ -261,14 +262,19 @@ export function createBridge() {
     squatchJacket(ctx, q, T, R, shoulderY, handX, handY) {
       return drawSquatchJacket(ctx, q, T, R, shoulderY, handX, handY);
     },
-    /** The disguise's props on Squatch where the older program draws him (60-frame-draw.js): boomerangs and Mops's beard. */
-    squatchProps(ctx, opts) {
-      return drawDisguiseProps(ctx, opts || {});
-    },
     /** Squatch in the goat disguise, the boomerangs on his head and Mops's beard on his chin (disguise-art.js). */
     drawDisguisedSquatch(ctx, x, y, k, opts) {
       return drawDisguisedSquatch(engine, ctx, x, y, k, opts);
     },
+    /**
+     * What he wears, drawn by the older program's Squatch (60-frame-draw.js). Nothing while he is a ball
+     * (ball-wear.js): the ball is his fur. A picture of him standing passes s.picture.
+     */
+    drawBallWear,
+    /** True while the live Squatch is a ball, so party clothes are left off too (party-art.js drawOutfit). */
+    ballHidesWear,
+    /** Tests: which worn pieces were asked for, and whether each one was drawn. */
+    takeBallWearLog,
     drawGanitorTag(ctx, scale) {
       const drew = drawGanitorTag(ctx, scale);
       // the gold star he won in the Mop-Off stays on his tag for the rest of the chapter (escape-mopoff.js)

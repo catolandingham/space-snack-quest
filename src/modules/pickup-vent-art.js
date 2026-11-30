@@ -261,7 +261,7 @@ export function drawShinyPanel(ctx, engine, b, show, mopsSnipped) {
     const mid = (b.x0 + b.x1) / 2,
       foot = b.y1 - 8,
       k = (b.y1 - b.y0) / 120;
-    drawDisguisedSquatch(engine, ctx, mid - 16 * k, foot, 1.0 * k, { f: 1, jacket: true, goatBeard: true, horns: true });
+    drawDisguisedSquatch(engine, ctx, mid - 16 * k, foot, 1.0 * k, { f: 1, jacket: true, goatBeard: true, horns: true, picture: true });
     // (round 9, fixes 78 and 79: once snipped, his short tuft, not the long beard, in the panel too)
     engine.drawMopsOn(ctx, mid + 20 * k, foot, 0.9 * k, { f: -1, noBeard: !!mopsSnipped });
     mopsSnipped && drawSnippedBeard(ctx, mid + 20 * k, foot, 0.9 * k, -1);

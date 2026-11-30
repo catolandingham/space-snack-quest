@@ -7,6 +7,7 @@
  * at -32, chin at -24: the engine's m5 numbers). Pending Brian's yes for the drawing.
  */
 import { drawMopsBeardShape, WORN_BEARD } from "./pickup-people-art.js";
+import { ballHidesWear, noteWorn } from "./ball-wear.js";
 
 const DG_INK = "#1e2430",
   DG_RED = "#e23b3b",
@@ -66,12 +67,18 @@ export function disguiseDrawn() {
 
 /**
  * Squatch in the disguise: the engine's drawSquatch with its own horns and goat beard left out, then the two boomerangs
- * and Mops's beard drawn over him. `o` is the engine's options (`horns` and `goatBeard` mean the props).
+ * and Mops's beard drawn over him. `o` is the engine's options (`horns` and `goatBeard` mean the props). While he is a
+ * ball neither prop is drawn, like everything else he wears; `o.picture` (a tape, a reflection) keeps them.
  */
 export function drawDisguisedSquatch(engine, ctx, x, y, k, o = {}) {
   const { horns, goatBeard, ...rest } = o;
   engine.drawSquatch(ctx, x, y, k, { ...rest, horns: false, goatBeard: false });
   if (!horns && !goatBeard) return;
+  // While he is a ball, nothing he wears is drawn (ball-wear.js). A picture of him standing passes picture:true.
+  const hidden = ballHidesWear(o.picture);
+  horns && noteWorn("horns", !hidden);
+  goatBeard && noteWorn("goatBeard", !hidden);
+  if (hidden) return;
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(k * (o.f < 0 ? -1 : 1), k);
@@ -80,8 +87,9 @@ export function drawDisguisedSquatch(engine, ctx, x, y, k, o = {}) {
 }
 
 /**
- * The props alone, in his units with the context already at his feet (the older program's drawSquatch calls this through
- * window.SSQ.squatchProps wherever it draws him with `horns` or `goatBeard`: the office, the hall, the hallway).
+ * The props alone, in his units with the context already at his feet (the older program's drawSquatch reaches this
+ * through window.SSQ.drawBallWear, ball-wear.js, wherever it draws him with `horns` or `goatBeard`: the office, the
+ * hall, the hallway; never while he is a ball).
  */
 export function drawDisguiseProps(ctx, o) {
   ctx.save();
