@@ -5,7 +5,8 @@
  *   - Day 2's loading bay, the sneak step (?beat=bay:sneak, the only place he walks under the arch by himself with the
  *     ship docked): walked into the arch, it flashes its red stop, says "FUR. STOP." (ear) and the one capture rule runs
  *     with the scanner as the one who saw him: the alarm, the guards, HIDE · plant (no yellow on the arch);
- *   - hidden in the plant: "They lost you.", the calm, and the step's own hide plays on (the robots part);
+ *   - hidden in the plant: "They lost you.", the calm, and he comes back out to the sneak step (Brian 2026-11-30, "I
+ *     think come back and hide?"): no robots until a real HIDE · plant press, which plays the robots part as normal;
  *   - stood still: caught, the LOCKUP card "The scanner saw him." (Brian 2026-11-30);
  *   - ↺ during the alarm: the sneak step again, no alarm, no red stop;
  *   - walked past the arch's foot and up beside its posts: nothing;
@@ -137,13 +138,14 @@ const fired = (b) => "!!b.alarm";
 // ---------- 2: hidden in the plant, "They lost you." ----------
 {
   const { page, ctx, errors } = await openAt("?beat=bay:sneak");
+  const chipBefore = await page.evaluate(() => window.__ss.op.ch1Chip);
   await route(page, THROUGH, fired());
   // he walks to the plant (down out of the arch, left, up to it) while the alarm rings, and presses HIDE · plant
   const there = await route(page, ["y470", "x300", "y390"]);
-  const res = await page.evaluate(() => {
+  const res = await page.evaluate((before) => {
     const ss = window.__ss,
       n = ss.op,
-      out = { offer: null, lost: false, phases: [], after: null, card: null };
+      out = { offer: null, lost: false, phases: [], after: null, card: null, before };
     const o = ss.offerNow();
     out.offer = o ? o.verb + " · " + o.cap : null;
     o && o.f();
@@ -154,15 +156,48 @@ const fired = (b) => "!!b.alarm";
       n.log.some((e) => e.text === "They lost you.") && (out.lost = true);
       n.cur && n.cur.k === "card" && (out.card = n.cur.text || "card");
       if (out.lost && !b.alarm) {
-        out.after = { step: b.step, hidden: b.hidden, pose: n.sqPose, stopAt: b.stopAt };
+        out.after = { step: b.step, hidden: b.hidden, pose: n.sqPose, stopAt: b.stopAt, ctrl: n.ctrl && !n.cur, chip: n.ch1Chip, ch1Step: n.ch1Step };
         break;
       }
     }
     return out;
-  });
+  }, chipBefore);
   g.check("at the plant during the alarm, HIDE · plant hides him", res.offer === "HIDE · plant", { there, offer: res.offer });
   g.check('hidden, the guards search and give up: "They lost you."', res.lost && !res.card, res);
-  g.check("after the calm he is still in the plant, and the step's own hide plays on (the robots part); the red stop is off", !!res.after && res.after.hidden && res.after.pose === "hidden" && res.after.step === "robots" && res.after.stopAt < 0, res.after);
+  g.check("after the calm he comes back out of the plant to the sneak step, its goal as before (Squatch: hide), steering; the red stop is off", !!res.after && !res.after.hidden && res.after.pose === "stand" && res.after.step === "sneak" && res.after.ch1Step === "bay-sneak" && res.after.chip === res.before && res.after.ctrl && res.after.stopAt < 0, { before: res.before, after: res.after });
+  // he waits: nothing goes on by itself (no robots, no Isfred)
+  const waits = await page.evaluate(() => {
+    for (let i = 0; i < 150; i++) window.__sc.frame();
+    const b = window.__sc.bay();
+    return { step: b.step, robots: b.robots.filter((r) => r.show).length, isfred: !!b.isfred.show, alarm: !!b.alarm };
+  });
+  g.check("out of the plant, nothing plays on by itself: still the sneak step, no robots, no Isfred", waits.step === "sneak" && waits.robots === 0 && !waits.isfred && !waits.alarm, waits);
+  // a real press of the action key at the plant: the step's own hide, and the robots part as normal
+  const offer2 = await page.evaluate(() => {
+    const o = window.__ss.offerNow();
+    return o ? o.verb + " · " + o.cap : null;
+  });
+  await page.keyboard.down("Space");
+  await page.evaluate(() => {
+    for (let i = 0; i < 4; i++) window.__sc.frame();
+  });
+  await page.keyboard.up("Space");
+  const hid = await page.evaluate(() => {
+    const out = { steps: [] };
+    for (let i = 0; i < 600; i++) {
+      window.__sc.frame();
+      window.__sc.tap();
+      const b = window.__sc.bay();
+      out.steps[out.steps.length - 1] !== b.step && out.steps.push(b.step);
+      if (b.robots.some((r) => r.show)) {
+        out.robots = true;
+        break;
+      }
+    }
+    out.hidden = window.__sc.bay().hidden;
+    return out;
+  });
+  g.check("HIDE · plant pressed (the action key) hides him and the robots part plays as normal", offer2 === "HIDE · plant" && hid.hidden && hid.steps.includes("robots") && !!hid.robots, { offer2, hid });
   g.check("no page errors", errors.length === 0, errors);
   await ctx.close();
 }

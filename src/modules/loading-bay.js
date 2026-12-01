@@ -19,7 +19,8 @@
  *            ROLL · ball and the sneak past the robots are cut). Walked into the fur scanner arch instead (Brian
  *            2026-11-30, "If you walk thru the fur scanner it should set off the alarm."): its red stop, "FUR. STOP."
  *            (ear), and the one capture rule with the scanner as the one who saw him (scanner-alarm.js); HIDE · plant
- *            while it rings hides him, "They lost you.", and then the step's own hide plays on
+ *            while it rings hides him, "They lost you.", and he comes back out to hide again (Brian 2026-11-30, "I think
+ *            come back and hide?")
  *   robots   30: Isfred walks in; three robots roll down under the scanner arch (its field shimmers; "NO FUR. PROCEED."),
  *            new crates with the station's stamp come down with a little tagged box; last week's empty crate goes up the ramp
  *   talk     30: a robot posts a letter ("Mail scanned."); Isfred says why the robots came; Squatch's thought, a sweat
@@ -1188,9 +1189,14 @@ export function createLoadingBay(bridge) {
       calmDone() {
         b.alarm = null;
         b.stopAt = -1;
-        // (the fur scanner's alarm in the sneak step, 2026-11-30: lost in the plant, he is where the step sends him, so
-        // the step's own hide plays on, as HIDE · plant does)
-        if (b.step === "sneak" && b.hidden) return void (busy(), e.queue(partsFrom("robots")));
+        // (the fur scanner's alarm in the sneak step: lost in the plant, he comes back out to the step, and HIDE · plant
+        // goes on from there; Brian 2026-11-30, "I think come back and hide?". Out as beat 35 brings him out of it.)
+        if (b.step === "sneak" && b.hidden) {
+          b.hidden = false;
+          e.set("sqPose", "stand");
+          e.place("sq", BAY_SPOTS.sqOut.x, BAY_SPOTS.sqOut.y);
+          sound.effect("hide");
+        }
         control(b.step);
       },
     };
