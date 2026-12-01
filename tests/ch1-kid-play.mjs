@@ -19,6 +19,7 @@
  *   KID_CPU_THROTTLE=4  runs the page 4x slower, to prove the limits count game time (the wall cap KID_WALL_CAP_S catches a real hang)
  *   KID_START=evening:37  start from that debug link (localhost): the rest of Chapter 1 from there, to the tally
  *   KID_PART=day1|day2|escape|pickup  play one part (see PARTS below); npm test plays the four in turn
+ *   KID_SIZE=390x844  the phone's size (default 375x812)
  */
 import { mkdirSync, rmSync, writeFileSync, readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
@@ -64,7 +65,8 @@ const SHOTS = process.env.KID_SHOTS === "1";
 const AVOID = (process.env.KID_AVOID || "").split(",").filter(Boolean);
 // what the pink slip says: Isfred's office code, as the game has it (src/modules/office-code.js)
 const { OFFICE_CODE: SLIP_CODE } = await import(join(root, "src", "modules", "office-code.js"));
-const PHONE = { width: 375, height: 812, isMobile: true, hasTouch: true, deviceScaleFactor: 1 };
+const [PW, PH] = (process.env.KID_SIZE || "375x812").split("x").map(Number);
+const PHONE = { width: PW, height: PH, isMobile: true, hasTouch: true, deviceScaleFactor: 1 };
 mkdirSync(OUT, { recursive: true });
 if (SHOTS) (rmSync(join(OUT, "fr"), { recursive: true, force: true }), mkdirSync(join(OUT, "fr"), { recursive: true }));
 
@@ -105,6 +107,9 @@ const sleep = async (ms) => {
 const tap = async (x, y) => {
   await page.touchscreen.touchStart(x, y);
   await wallSleep(40);
+  // a finger on the big button: its size while held counts too (2026-11-30: a held button shrank to 97x97)
+  const held = await page.evaluate(([x, y]) => { const b = document.querySelector('[role="button"]'), r = b && b.getBoundingClientRect(); return r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom ? [Math.round(r.width), Math.round(r.height)].join("x") : ""; }, [x, y]).catch(() => "");
+  held && (rects.btn.has(held) || rects.btn.set(held, `${now().toFixed(1)}s held down`));
   await page.touchscreen.touchEnd();
 };
 const st = () =>

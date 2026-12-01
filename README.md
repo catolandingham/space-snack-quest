@@ -4,23 +4,23 @@
 | Lines | Heading |
 | --- | --- |
 | 25–37 | # Space Snack Quest |
-| 38–256 | ## Chapter 1 redesign (on main) |
-| 257–271 | ## Music credits |
-| 272–302 | ## Source and build |
-| 303–313 | ## Debug link |
-| 314–321 | ## Automatic checks |
-| 322–325 | ## Screen fit |
-| 326–349 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 350–355 | ## Scene 1 morning |
-| 356–359 | ## SKIP on the sing-along |
-| 360–363 | ## The morning's new order and lines that move on by themselves |
-| 364–367 | ## Chapter 1 kid robot |
-| 368–384 | ## Phase 1: kitchen and diner clarity |
-| 385–397 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 398–411 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 412–421 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 422–439 | ## Progression tests |
-| 440–466 | ## Left as they were |
+| 38–257 | ## Chapter 1 redesign (on main) |
+| 258–272 | ## Music credits |
+| 273–303 | ## Source and build |
+| 304–314 | ## Debug link |
+| 315–322 | ## Automatic checks |
+| 323–326 | ## Screen fit |
+| 327–350 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 351–356 | ## Scene 1 morning |
+| 357–360 | ## SKIP on the sing-along |
+| 361–364 | ## The morning's new order and lines that move on by themselves |
+| 365–368 | ## Chapter 1 kid robot |
+| 369–385 | ## Phase 1: kitchen and diner clarity |
+| 386–398 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 399–412 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 413–422 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 423–440 | ## Progression tests |
+| 441–467 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -43,6 +43,7 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 2026-11-30 (`fix/crate-scratch`, draft, not merged): the crate's POOP secret looks scratched into the wood (thin pale gouges, a shadow edge, shaky letters), small in the crate's lower left corner, and is not there on morning one, as Brian asked and approved on 2026-11-30.
 2026-11-30 (`fix/day1-evening`, draft, not merged): on Day 1's evening Mops's bucket stays at work with him until he walks home after the party, and the Croc Boys start with no "Stormtop-vania 1-2-3-4-5!" bubble (that line is Stormtop-Sylvania's break only), as Brian asked.
 2026-11-30 (`fix/dead-button`, draft, not merged): the big action button is faded whenever a press would do nothing (nothing in reach, no line waiting), all through the game, as Brian asked; Grok's sweep (PR #139) listed the places.
+2026-11-30 (`fix/button-size`, draft, not merged): the big action button keeps one size while it is pressed. A press used to shrink it a little; now it goes darker instead, as Brian agreed. Its words, the faded "~" and the pulsing NEXT are unchanged. Test: `tests/button-size.mjs`. Docs match main: yes.
 
 2026-11-30 (branch `art/egg-tally`, draft PR #118, not merged): main is merged into the branch (the bucket butt, home picture v7, the game rules, the night obstacles, the music pass). The bucket secret is there only while the bucket stands in its spot: not while Mops butts it along, and not while it is at work (`src/modules/egg-bucket.js`; `tests/bucket-butt.mjs` checks a double tap mid-roll plays nothing and finds nothing). The hint pictures use the locked home picture v7 now on main.
 
@@ -363,7 +364,7 @@ Brian, 2026-11-29: the Dog Zylan line comes right after "Party?" and the song st
 
 ## Chapter 1 kid robot
 
-`tests/ch1-kid-play.mjs` plays all of Chapter 1 on a phone-size screen by touch, the way a kid would, from waking up to the score card. It runs with `npm test`. `npm run kid-video` also saves a video in `tests/out/kid-play/chapter-1.mp4`. Problems it meets that are already listed in `docs/CHAPTER-1-PROBLEMS.md` print as KNOWN; anything new fails the run. That file ranks the Chapter 1 problems, each with its cause and the check that proves the fix. `docs/START-HERE.md` is the one-page handbook for whoever works on the game next.
+`tests/ch1-kid-play.mjs` plays all of Chapter 1 on a phone-size screen by touch, the way a kid would, from waking up to the score card. It runs with `npm test`. `KID_SIZE=390x844` runs it at another phone size (default 375x812); it measures the big button while its finger is on it too. `npm run kid-video` also saves a video in `tests/out/kid-play/chapter-1.mp4`. Problems it meets that are already listed in `docs/CHAPTER-1-PROBLEMS.md` print as KNOWN; anything new fails the run. That file ranks the Chapter 1 problems, each with its cause and the check that proves the fix. `docs/START-HERE.md` is the one-page handbook for whoever works on the game next.
 
 ## Phase 1: kitchen and diner clarity
 
