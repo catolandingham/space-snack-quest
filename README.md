@@ -4,23 +4,23 @@
 | Lines | Heading |
 | --- | --- |
 | 25–37 | # Space Snack Quest |
-| 38–261 | ## Chapter 1 redesign (on main) |
-| 262–276 | ## Music credits |
-| 277–307 | ## Source and build |
-| 308–318 | ## Debug link |
-| 319–326 | ## Automatic checks |
-| 327–330 | ## Screen fit |
-| 331–354 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 355–360 | ## Scene 1 morning |
-| 361–364 | ## SKIP on the sing-along |
-| 365–368 | ## The morning's new order and lines that move on by themselves |
-| 369–372 | ## Chapter 1 kid robot |
-| 373–389 | ## Phase 1: kitchen and diner clarity |
-| 390–402 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 403–416 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 417–426 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 427–444 | ## Progression tests |
-| 445–471 | ## Left as they were |
+| 38–263 | ## Chapter 1 redesign (on main) |
+| 264–278 | ## Music credits |
+| 279–309 | ## Source and build |
+| 310–320 | ## Debug link |
+| 321–328 | ## Automatic checks |
+| 329–332 | ## Screen fit |
+| 333–356 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 357–364 | ## Scene 1 morning |
+| 365–368 | ## SKIP on the sing-along |
+| 369–372 | ## The morning's new order and lines that move on by themselves |
+| 373–376 | ## Chapter 1 kid robot |
+| 377–393 | ## Phase 1: kitchen and diner clarity |
+| 394–406 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 407–420 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 421–430 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 431–448 | ## Progression tests |
+| 449–475 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -37,6 +37,7 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 
 ## Chapter 1 redesign (on main)
 
+2026-11-30 (`fix/morning-crate-sing`, not merged): Day 1's morning. Squatch is drawn in front of the crate bed while he climbs out of it (the crate's front wall used to be painted over him: Brian, "Getting out of the bed in scene one glitches"). Singing "Floating in space" on the beat pays 10 stars once, a SING ALONG tap from 1.5 s before a lyric to 0.4 s after (Brian, "we should get points for singing floating in space at the right time", then "seems like it should be 10 stars maybe??"), and the end-of-chapter board has a last row, "Other" (his word), that shows them (0 / 10; the chapter total is 1005 with eight secrets; the four approved rows are unchanged). Tests: `tests/morning-climb.mjs`, `tests/morning-sing-stars.mjs`, `tests/egg-tally.mjs`. Docs match main: yes. Not yet played by a person.
 2026-11-30 (`feat/home-looks`, not merged): Squatch's things at home talk back. A tap on the Stars Cakes chart over his bed opens it close up, then he says two lines; a tap on the STAY IN HERE poster, the TV (while off), the wall speaker, the desk (when homework is not the goal) or, on Day 2, anywhere on the crate bed (the FRAGILE label's line; one tap on POOP gives it after 0.4 s, a double tap is the egg) gives one line each; no bucket line (Brian: too confusing), the thing glowing soft white (`src/modules/home-looks.js`, words in `home-looks-lines.js`). Also LOOK · <thing> on the big button by each. Day 1 home alone, Day 2's home morning, Day 2's evening home alone. Test: `tests/home-looks.mjs`.
 
 2026-11-30 (`fix/disguise-no-cones`, draft, not merged): in a whole disguise at the party no cones are drawn (the "?" still shows); they come back when a piece falls off, and a fallen piece can be picked up at once, as Brian asked.
@@ -354,6 +355,8 @@ Four complaints Brian raised again and again now have tests that run with `npm t
 - `tests/party-scenes.mjs`: the party night's first half (P1 to P5) played at phone size: the door outline and PEEK · door, only his head in the gap, the lines in order with no wordless wait, the banner glow, the teach card; his doorway and the plant's step-in spot outside every cone through the glancer's whole rhythm, cones whole and equal to sight; the one capture rule three ways (caught: the LOCKUP card with who and where and P2 again; plant: "They lost you." and P3; home: the guard follows, HIDE · bed, the calm from the door gap); the close-up once a play; the vent's warning and alarm; P3's order, faces and bubble; the flyer on his back and on the floor; the full-screen dress-up's snap, swap, meter, GO · party and ↺; the hand-off to the free play with no arrow dance. Stills of every warning at 375 x 812 go to `tests/out/party-stills/`. `tests/party-lines.mjs` checks `src/modules/party-lines.js` against `docs/PARTY-LINES-FOR-BRIAN.md`.
 
 ## Scene 1 morning
+
+2026-11-30: `tests/morning-climb.mjs` samples real pixels as Squatch climbs out of the crate bed and walks past it (the crate's front is never over him once his feet are in front of its floor line, or while he climbs out). `tests/morning-sing-stars.mjs`: an on-time SING ALONG tap pays 10 stars once (Brian's amount; the scoreboard has his "Other" row for it), off-time, SKIP and a repeat pay none.
 
 `tests/morning-mop-loop.mjs` plays the quiet room on a phone: Mops's loop in order (head down, mopping, to the bucket, wringing, walking back, again) with the room still waiting 45 seconds later; the beard's sweep, the wet shine following and drying, the wrung beard and the drops over the painted bucket, all measured in the drawn picture; he never stands in the bed, on Squatch, the desk, the lunch bag or the bucket; a tap at seven points of the loop (nobody jumps, the lines come in order, he says "Morning, Squatch." where he stopped, mops to his bucket from there and the morning reaches the song step); ↺ during the loop; and the sound (the snore over a sleeping stroke, no squeak in a sleeping stroke, strokes at the beard's turns, the squeeze and drips only at the bucket, nothing with sound off).
 
