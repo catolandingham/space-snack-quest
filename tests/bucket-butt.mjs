@@ -42,6 +42,7 @@ async function run(query) {
     out.v7 = performance.getEntriesByType("resource").some((x) => /home-room-empty-closed-v7/.test(x.name));
     return out;
   });
+  await page.close();
   return { r, errors };
 }
 const a = await run("?ch=1");
@@ -172,19 +173,221 @@ g.check("after he is gone the bucket is away: three taps where it was play no bu
   g.check("no page errors (state checks)", errors.length === 0, errors.slice(0, 3));
 }
 // Brian 2026-11-30: "first evening the bucket is back but ganitor hasn't returned": on Day 1's evening the bucket stays at
-// work with Mops (the peek, the costume, going out) and is home again once he walks home after the party
+// work with Mops (the peek, the costume, the party, every ending until he comes home, his clean-up), and he brings it home.
 {
   const at = [];
-  for (const b of ["party:P1", "party:P5", "party:P8b", "party:P9b"]) {
+  for (const b of ["party:P1", "party:P5", "party:P8a", "party:P8b", "party:P8c", "party:P9"]) {
     const o = await g.open("?beat=" + b, { width: 960, height: 640 });
     await new Promise((r) => setTimeout(r, 1200));
     at.push(await o.page.evaluate((b) => {
       const ss = window.__ss;
       for (let i = 0; i < 6; i++) ss.tick(0.05);
-      return { b, day2: !!ss.op.ch1Day2, away: window.SSQ.homeBucketAway() };
+      return { b, day2: !!ss.op.ch1Day2, away: window.SSQ.homeBucketAway(), mops: ss.op.moPose, room: ss.op.room };
     }, b));
     await o.page.close();
   }
-  g.check("Day 1's evening: the bucket is away while Mops is at work (P1, P5) and home once he walks home (P8b, P9b)", at.every((r) => !r.day2) && at[0].away && at[1].away && !at[2].away && !at[3].away, at);
+  g.check("Day 1's evening: the bucket is away while Mops is at work: the peek and the costume (P1, P5), after the alarm (P8a: he came in to send the guard off and goes back to clean), closing time in the hall (P8b), home early before he is back (P8c), and his clean-up (P9)", at.every((r) => !r.day2 && r.away), at);
+}
+// Brian 2026-11-30: "the first night, Mops doesn't bring back in the bucket, and then it magically appears the second morning. We
+// need to fix that." He comes home for the talk butting it in through the door with his head (the morning's butt in reverse);
+// then it stays in its place through the talk, the TV story, bedtime and the night, into Day 2's morning, where he takes it
+// again at the goodbye. Played from his clean-up (P9, done at once) on, every frame, at phone size.
+const DAY1_HOME = `(() => {
+  const ss = window.__ss, n = ss.op, party = window.SSQ.beat("ch1-party"), bed = window.SSQ.beat("ch1-bedtime-story"), mb = window.SSQ.beat("ch1-morning");
+  const cv = document.querySelector("canvas"), c = cv.getContext("2d", { willReadFrequently: true }), s = cv.width / 960;
+  const out = { before: [], frames: [], rollPix: null, talk: [], tv: [], bed: {}, d2: [], d2Butt: false, d2Away: false, order: [] };
+  let up = 0, phase = "", started = false;
+  const note = (x) => out.order[out.order.length - 1] !== x && out.order.push(x);
+  // how many pixels of the bucket's left part (clear of Mops's head) change when the bucket is not drawn: the bucket is really drawn there
+  const pix = (cx) => { const x0 = Math.round((cx - 36) * s), y0 = Math.round(515 * s), w = Math.round(24 * s), h = Math.round(45 * s); return c.getImageData(x0, y0, w, h).data; };
+  for (let i = 0; i < 60 * 300; i++) {
+    const p = n.ch1PartyNow, b = p && p.bucketIn, hm = n.ch1HomeMorning, away = window.SSQ.homeBucketAway(), carry = window.SSQ.homeBucketCarry();
+    if (!n.ch1Day2 && p && p.scene === "P9b" && !b) out.before.push({ away, carry, mops: n.moPose });
+    if (b && !b.done && !b.clearing) {
+      started = true;
+      const look = window.SSQ.mopsBeardLook();
+      out.frames.push({ ph: b.phase, n: b.n, dx: carry, away, mox: n.mo.x, moy: n.mo.y, f: n.mo.f, mops: n.moPose, drop: look && look.headDrop, walking: !!n.mo.walking });
+      if (!out.rollPix && b.phase === "roll" && b.n === 1 && b.t > 0.2) {
+        ss.drawFrame();
+        const A = pix(559 + carry);
+        const keep = p.bucketIn; delete p.bucketIn; mb.tick(0); ss.drawFrame();
+        const B = pix(559 + carry), hidden = window.SSQ.homeBucketAway();
+        p.bucketIn = keep; mb.tick(0); ss.drawFrame();
+        let d = 0; for (let k = 0; k < A.length; k += 4) Math.abs(A[k] - B[k]) + Math.abs(A[k + 1] - B[k + 1]) + Math.abs(A[k + 2] - B[k + 2]) > 30 && d++;
+        out.rollPix = { changed: d, of: A.length / 4, hidden, carry, mox: n.mo.x };
+      }
+    }
+    if (!n.ch1Day2 && p && p.scene === "P9b" && b && b.done) (note("talk"), out.talk.push({ away, carry }));
+    if (!n.ch1Day2 && p && p.scene === "done" && n.tvOn) (note("tv"), out.tv.push({ away, carry }));
+    const bp = bed && bed.debug && bed.debug().phase;
+    if (!n.ch1Day2 && bp && bed.showing()) (note("bed"), ((out.bed[bp] = out.bed[bp] || []).push({ away, carry })));
+    if (n.ch1Day2 && hm) {
+      note("day2:" + hm.step);
+      ["night", "pa", "mopsUp"].includes(hm.step) && out.d2.push({ step: hm.step, away, carry });
+      hm.out === "butt" && carry > 50 && !away && (out.d2Butt = true);
+      out.d2Butt && away && (out.d2Away = true);
+      if (out.d2Away) break;
+    }
+    n.cur && ["bub", "card", "cutaway", "panel"].includes(n.cur.k) ? (up += 1 / 60) : (up = 0);
+    up > 0.6 && (ss.opTap(), (up = 0));
+    p && p.scene === "P9" && n.ctrl && !n.cur && party.finishCleanup();
+    p && p.truth && party.truthChoose("tell");
+    ss.tick(1 / 60);
+  }
+  return out;
+})()`;
+{
+  const { page, errors } = await g.open("?beat=party:P9", { width: 390, height: 844, isMobile: true, hasTouch: true });
+  await new Promise((r) => setTimeout(r, 1300));
+  const r = await page.evaluate(DAY1_HOME);
+  const f = r.frames, first = f[0] || {}, rolls = [...new Set(f.filter((x) => x.ph === "roll").map((x) => x.n))].length;
+  const rolling = f.filter((x) => x.ph === "roll" && x.dx > 20 && x.dx < 300);
+  g.check("until Mops comes in for the talk the bucket is away (not back before him)", r.before.length > 0 && r.before.every((x) => x.away), r.before.slice(-3));
+  g.check("it comes in with him: on the first frame he stands behind it at the door (the bucket where the morning's last butt sent it out, he on its door side)", f.length > 30 && first.dx > 320 && !first.away && first.mops === "stand" && first.mox > 559 + first.dx + 30 && first.mox > 900, first);
+  g.check("he butts it in to its place: four rolls (the morning's count), each about the morning's length, his head dropped for them", rolls === 4 && Math.abs(r.frames[0].dx / rolls - 76) < 12 && Math.max(...f.map((x) => x.drop || 0)) >= 8, { rolls, each: r.frames[0].dx / rolls, maxDrop: Math.max(...f.map((x) => x.drop || 0)) });
+  g.check("caught mid-roll: the bucket is out on the floor between the door and its place, and Mops is behind it (on the door side, facing it, his head on it, walking after it)", rolling.length > 10 && rolling.every((x) => !x.away && x.f === -1 && Math.abs(x.mox - (559 + x.dx) - 52) < 2 && Math.abs(x.moy - 566) < 1) && rolling.some((x) => x.walking), rolling.slice(0, 2));
+  g.check("caught mid-roll, the bucket is really drawn there (its left part, clear of his head, changes when it is not drawn)", r.rollPix && r.rollPix.hidden === true && r.rollPix.changed > r.rollPix.of * 0.3, r.rollPix);
+  g.check("it only ever rolls toward its place, never back out", f.every((x, i) => i === 0 || x.dx <= f[i - 1].dx + 0.001), f.length);
+  g.check("then it is in its place for the talk", r.talk.length > 30 && r.talk.every((x) => !x.away && x.carry === 0), r.talk.slice(0, 2));
+  g.check("in its place through the TV story", r.tv.length > 30 && r.tv.every((x) => !x.away && x.carry === 0), r.tv.length);
+  const bedAll = Object.values(r.bed).flat();
+  g.check("in its place at bedtime, every part of it, to Mops asleep with his head on its rim and the room dark (the first night)", bedAll.length > 60 && bedAll.every((x) => !x.away && x.carry === 0) && Object.keys(r.bed).length >= 4, Object.keys(r.bed));
+  g.check("still in its place on Day 2's morning, from the dark on (no jump from away to home between the nights)", r.d2.length > 30 && r.d2.every((x) => !x.away && x.carry === 0), r.d2.slice(0, 2));
+  g.check("Day 2 as before: at the goodbye Mops butts it out again, and it is away", r.d2Butt && r.d2Away, { butt: r.d2Butt, away: r.d2Away });
+  g.check("the order of it all: the talk, the TV story, bedtime, then Day 2", ["talk", "tv", "bed"].every((k, i, a) => r.order.indexOf(k) >= 0 && (i === 0 || r.order.indexOf(k) > r.order.indexOf(a[i - 1]))) && r.order.findIndex((x) => x.startsWith("day2")) > r.order.indexOf("bed"), r.order);
+  g.check("no page errors (bringing it home)", errors.length === 0, errors.slice(0, 3));
+  await page.close();
+}
+// Brian walks home with Mops at closing time (P8b, no clean-up): Mops brings the bucket in the same way.
+{
+  const { page, errors } = await g.open("?beat=party:P8b", { width: 960, height: 640 });
+  await new Promise((r) => setTimeout(r, 1300));
+  const r = await page.evaluate(() => {
+    const ss = window.__ss, n = ss.op;
+    let up = 0;
+    const out = { hall: [], frames: [], after: [] };
+    for (let i = 0; i < 60 * 150; i++) {
+      const p = n.ch1PartyNow, b = p && p.bucketIn, away = window.SSQ.homeBucketAway(), carry = window.SSQ.homeBucketCarry();
+      p && p.scene === "P8b" && n.room === "hall" && out.hall.push(away);
+      b && !b.done && !b.clearing && out.frames.push({ dx: carry, away, mox: n.mo.x, f: n.mo.f });
+      b && b.done && out.after.push({ away, carry });
+      if (out.after.length > 60) break;
+      n.cur && ["bub", "card", "cutaway", "panel"].includes(n.cur.k) ? (up += 1 / 60) : (up = 0);
+      up > 0.6 && (ss.opTap(), (up = 0));
+      if (p && p.scene === "P8b" && n.ctrl && !n.cur && p.mops && p.close && p.close.phase === "mops") n.walkTo = { x: p.mops.x - 40, y: p.mops.y };
+      ss.tick(1 / 60);
+    }
+    return out;
+  });
+  g.check("closing time, walking home together: away in the hall, then Mops butts it in behind Squatch and it stands in its place", r.hall.length > 30 && r.hall.every(Boolean) && r.frames.length > 30 && r.frames[0].dx > 320 && r.frames.every((x) => !x.away && x.f === -1 && x.mox > 559 + x.dx + 30) && r.after.length > 30 && r.after.every((x) => !x.away && x.carry === 0), { hall: r.hall.length, first: r.frames[0], after: r.after.slice(0, 1) });
+  g.check("no page errors (closing time)", errors.length === 0, errors.slice(0, 3));
+  await page.close();
+}
+// ↺ and the chapter reset put it right at each point: mid-roll (↺ starts his coming home over, from the door; the chapter reset
+// puts it home with nothing rolling and his head up), at bedtime, on Day 2's first dark, and on night one (Day 2's evening).
+{
+  const { page, errors } = await g.open("?beat=party:P9", { width: 960, height: 640 });
+  await new Promise((r) => setTimeout(r, 1300));
+  const r = await page.evaluate(() => {
+    const ss = window.__ss, n = ss.op, party = window.SSQ.beat("ch1-party"), bed = window.SSQ.beat("ch1-bedtime-story"), e = window.SSQ.engine();
+    let up = 0;
+    const play = (until, max = 60 * 200) => {
+      for (let i = 0; i < max; i++) {
+        if (until()) return true;
+        const p = n.ch1PartyNow;
+        n.cur && ["bub", "card", "cutaway", "panel"].includes(n.cur.k) ? (up += 1 / 60) : (up = 0);
+        up > 0.6 && (ss.opTap(), (up = 0));
+        p && p.scene === "P9" && n.ctrl && !n.cur && party.finishCleanup();
+        p && p.truth && party.truthChoose("tell");
+        ss.tick(1 / 60);
+      }
+      return false;
+    };
+    const now = () => ({ away: window.SSQ.homeBucketAway(), carry: Math.round(window.SSQ.homeBucketCarry()), look: window.SSQ.mopsBeardLook(), scene: n.ch1PartyNow && n.ch1PartyNow.scene, mops: n.moPose, mox: Math.round(n.mo.x) });
+    const midRoll = () => { const b = n.ch1PartyNow && n.ch1PartyNow.bucketIn; return !!b && b.phase === "roll" && b.n === 2 && b.t > 0.2; };
+    const out = {};
+    // 1. ↺ mid-roll
+    out.mid1 = play(midRoll) && now();
+    ss.sectionReset();
+    for (let i = 0; i < 3; i++) ss.tick(1 / 60);
+    out.restart = now();
+    out.restartHome = play(() => { const b = n.ch1PartyNow && n.ch1PartyNow.bucketIn; return !!b && b.done; }) && now();
+    // 2. the chapter reset mid-roll
+    ss.sectionReset();
+    out.mid2 = play(midRoll) && now();
+    e.resetChapter(); n.scene = "Q1"; n.room = "closet";
+    for (let i = 0; i < 4; i++) ss.tick(0.05);
+    ss.drawFrame();
+    out.reset = { ...now(), drawn: window.SSQ.homeBucketDrawn() };
+    return out;
+  });
+  g.check("↺ mid-roll starts his coming home over: the bucket is not left mid-floor (away, or back at the door with him), and he brings it in again to its place", r.mid1 && r.mid1.carry > 50 && (r.restart.away || r.restart.carry > 300) && r.restartHome && !r.restartHome.away && r.restartHome.carry === 0, r);
+  g.check("the chapter reset mid-roll: the bucket is in its place, nothing rolling, his head up", r.mid2 && r.mid2.carry > 50 && !r.reset.away && r.reset.carry === 0 && !r.reset.look && r.reset.drawn && r.reset.drawn.x0 === 521, r.reset);
+  g.check("no page errors (↺ and reset mid-roll)", errors.length === 0, errors.slice(0, 3));
+  await page.close();
+}
+const resetAt = async (where) => {
+  const { page, errors } = await g.open("?beat=party:P9", { width: 960, height: 640 });
+  await new Promise((r) => setTimeout(r, 1300));
+  await page.evaluate((w) => (window.__resetAt = w), where);
+  const r = await page.evaluate(() => {
+    const ss = window.__ss, n = ss.op, party = window.SSQ.beat("ch1-party"), bed = window.SSQ.beat("ch1-bedtime-story");
+    let up = 0;
+    const play = (until, max = 60 * 300) => {
+      for (let i = 0; i < max; i++) {
+        if (until()) return true;
+        const p = n.ch1PartyNow;
+        n.cur && ["bub", "card", "cutaway", "panel"].includes(n.cur.k) ? (up += 1 / 60) : (up = 0);
+        up > 0.6 && (ss.opTap(), (up = 0));
+        p && p.scene === "P9" && n.ctrl && !n.cur && party.finishCleanup();
+        p && p.truth && party.truthChoose("tell");
+        ss.tick(1 / 60);
+      }
+      return false;
+    };
+    const now = () => ({ away: window.SSQ.homeBucketAway(), carry: Math.round(window.SSQ.homeBucketCarry()), day2: !!n.ch1Day2, hm: n.ch1HomeMorning && n.ch1HomeMorning.step, scene: n.ch1PartyNow && n.ch1PartyNow.scene });
+    const out = {};
+    if (window.__resetAt === "bed") {
+      out.bed = play(() => bed.showing() && bed.debug().phase && /sleep|snore|asleep|tuck/.test(bed.debug().phase)) && { ...now(), phase: bed.debug().phase };
+      ss.sectionReset();
+      for (let i = 0; i < 6; i++) ss.tick(1 / 60);
+      out.bedReset = now();
+      return out;
+    }
+    out.night = play(() => n.ch1Day2 && n.ch1HomeMorning && n.ch1HomeMorning.step === "night") && now();
+    ss.sectionReset();
+    for (let i = 0; i < 6; i++) ss.tick(1 / 60);
+    out.nightReset = now();
+    return out;
+  });
+  await page.close();
+  return { r, errors };
+};
+{
+  const { r } = await resetAt("bed");
+  g.check("↺ at bedtime: the bucket stays in its place", r.bed && !r.bed.away && r.bed.carry === 0 && !r.bedReset.away && r.bedReset.carry === 0, r);
+}
+{
+  const { r, errors } = await resetAt("night");
+  g.check("↺ on Day 2's first dark: the bucket stays in its place", r.night && r.night.day2 && !r.night.away && !r.nightReset.away && r.nightReset.carry === 0, { night: r.night, reset: r.nightReset });
+  g.check("no page errors (↺ at bedtime and Day 2)", errors.length === 0, errors.slice(0, 3));
+}
+{
+  const { page, errors } = await g.open("?beat=evening:42", { width: 960, height: 640 });
+  await new Promise((r) => setTimeout(r, 1300));
+  const r = await page.evaluate(() => {
+    const ss = window.__ss, n = ss.op;
+    for (let i = 0; i < 6; i++) ss.tick(0.05);
+    ss.drawFrame();
+    const a = { step: n.ch1Evening && n.ch1Evening.step, room: n.room, away: window.SSQ.homeBucketAway(), carry: window.SSQ.homeBucketCarry(), drawn: window.SSQ.homeBucketDrawn() };
+    ss.sectionReset();
+    for (let i = 0; i < 6; i++) ss.tick(0.05);
+    ss.drawFrame();
+    const b = { step: n.ch1Evening && n.ch1Evening.step, away: window.SSQ.homeBucketAway(), carry: window.SSQ.homeBucketCarry(), drawn: window.SSQ.homeBucketDrawn() };
+    return { a, b };
+  });
+  g.check("night one (Day 2's evening, past Mops asleep by the bucket): the bucket is in its place, and after ↺ too", r.a.room === "closet" && !r.a.away && r.a.carry === 0 && r.a.drawn && !r.a.drawn.away && !r.b.away && r.b.carry === 0, r);
+  g.check("no page errors (night one)", errors.length === 0, errors.slice(0, 3));
+  await page.close();
 }
 await g.finish("bucket-butt");

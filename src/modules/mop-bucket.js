@@ -176,7 +176,7 @@ export function drawHomeMopBucket(ctx, front = false, night = false) {
       const box = drawMopBucketFront(ctx, H.cx, H.floor, H.k, { water: true });
       ctx.restore();
       return box;
-    }, { x0: C.x0 - 12, x1: C.x1 + 12, y0: C.y0 - 40, y1: C.y1 + 12 });
+    }, { x0: C.x0 - 12 + wiggle.dx + carry, x1: C.x1 + 12 + wiggle.dx + carry, y0: C.y0 - 40, y1: C.y1 + 12 }); // (the box goes where it is rolled: Mops butts it home at night, bucket-butt.js)
   return (lastHome = { x0: Math.round(b.x0), x1: Math.round(b.x1), y0: Math.round(b.y0), y1: Math.round(b.floor) });
 }
 /** Tests: the box the last home bucket was drawn in, or null. */

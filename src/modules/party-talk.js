@@ -22,6 +22,8 @@
 import { HOME_ROOM } from "./party-hall.js";
 import { wornNow } from "./party-outfit.js";
 import { liftTo } from "./party-free-art.js";
+import { BUTT, BUTT_CLEAR_Y, newButtIn, tickButtIn, squatchInButtPath, syncHomeBucket } from "./bucket-butt.js";
+import { setMopsHeadDrop } from "./mops-beard.js";
 
 // How fast they walk at home, how far apart they stand to talk and for the hat, how long Mops looks, how long the
 // hat's lift (or the pat) and setting it down take, where the hat is set down (up and out from his foot), and how
@@ -59,9 +61,18 @@ export const TV = Object.freeze({
   hold: 1.6,
 });
 
+// His head dropped while he butts his bucket home (the engine's headDrop, his own drawing), read from the game state each frame:
+// nothing once the butt is over or the state no longer has it (↺, the chapter reset).
+let talkEngine = null;
+function talkButtLook() {
+  const p = talkEngine && talkEngine.get("ch1PartyNow"),
+    b = p && p.bucketIn;
+  return b && !b.done ? { headDrop: b.drop || 0 } : null;
+}
+
 /** `h`: { E, P, sq, say, sound, finish () (beat 20) }. */
 export function createTalk(h) {
-  const E = () => h.E();
+  const E = () => (talkEngine = h.E());
   const P = () => h.P();
   /**
    * The talk's steps, for the game's queue, from wherever the two of them are now (Squatch standing, Mops in the
@@ -91,6 +102,44 @@ export function createTalk(h) {
       };
     // (Mops already in the room steps over to his place beside the middle first, so Squatch never walks into him)
     const mopsIn = () => E().get("moPose") !== "hidden";
+    // Mops comes in through the door if he is not in the room yet, then walks to his place beside the middle. On Day 1 he
+    // brings his bucket home (Brian 2026-11-30: "the first night, Mops doesn't bring back in the bucket"): he comes in behind
+    // it and butts it in to its place with his head, the morning's butt in reverse (bucket-butt.js). Squatch steps up out of
+    // its way first if he stands in it.
+    const comeIn = () => [
+      e.run(() => {
+        if (mopsIn()) return;
+        const q = P(),
+          bring = !E().get("ch1Day2") && !q.bucketIn;
+        e.set("moPose", "stand");
+        bring && (q.bucketIn = newButtIn(squatchInButtPath(h.sq())));
+        bring ? e.place("mops", q.bucketIn.mopsX, BUTT.y) : e.place("mops", HOME_ROOM.mopsDoor.x, HOME_ROOM.mopsDoor.y);
+        e.face("mops", -1);
+        // (his door was heard a moment ago already, going home early or at closing time)
+        q.doorHeard || h.sound.one("door");
+      }),
+      e.until((dt) => {
+        const q = P(),
+          b = q && q.bucketIn;
+        if (!b || b.done) return true;
+        setMopsHeadDrop(talkButtLook);
+        e.face("mops", -1);
+        if (b.clearing) {
+          const s = h.sq();
+          b.clearing = !e.step("sq", s.x, BUTT_CLEAR_Y, TALK.walk, dt);
+          b.clearing || e.still("sq");
+          e.moWalking(false);
+          return false;
+        }
+        tickButtIn(b, dt);
+        e.place("mops", b.mopsX, BUTT.y);
+        e.moWalking(!!b.walking);
+        syncHomeBucket(E()); // (the bucket moves with this frame's butt)
+        b.done && e.moWalking(false);
+        return b.done;
+      }),
+      e.until((dt) => e.step("mops", S.x + TALK.beside, S.y + 6, TALK.walk * 0.7, dt)),
+    ];
     return [
       e.run(() => {
         const q = P();
@@ -98,16 +147,8 @@ export function createTalk(h) {
         e.walkOff();
       }),
       // Mops comes in through the door now if he is not in the room yet (Brian 2026-11-26, #42: he sees the flyer on
-      // the bed when he comes home)
-      e.run(() => {
-        if (mopsIn()) return;
-        e.set("moPose", "stand");
-        e.place("mops", HOME_ROOM.mopsDoor.x, HOME_ROOM.mopsDoor.y);
-        e.face("mops", -1);
-        // (his door was heard a moment ago already, going home early or at closing time)
-        P().doorHeard || h.sound.one("door");
-      }),
-      e.until((dt) => e.step("mops", S.x + TALK.beside, S.y + 6, TALK.walk * 0.7, dt)),
+      // the bed when he comes home), butting his bucket home in front of him
+      ...comeIn(),
       e.run(() => (e.still("mops"), e.face("mops", -1), (P().mopsSaw = P().flyer === "bed"))),
       // he notices the flyer lying on the bed (it glows)
       ...wait(TALK.notice),
@@ -142,15 +183,9 @@ export function createTalk(h) {
       e.run(() => {
         e.still("sq");
         e.face("sq", 1);
-        // Mops not in the room yet (he comes home now, or comes in after Squatch): in through the door
-        if (E().get("moPose") !== "hidden") return;
-        e.set("moPose", "stand");
-        e.place("mops", HOME_ROOM.mopsDoor.x, HOME_ROOM.mopsDoor.y);
-        e.face("mops", -1);
-        // (going home early, his door was heard a moment ago already: party-home-early.js)
-        P().doorHeard || h.sound.one("door");
       }),
-      e.until((dt) => e.step("mops", S.x + TALK.beside, S.y + 6, TALK.walk * 0.7, dt)),
+      // Mops not in the room yet (he comes home now, or comes in after Squatch): in through the door
+      ...comeIn(),
       // Mops turns to him and sees him: hearts float up from Mops (Brian 2026-11-26, #48: "when he sees Squatch, it
       // always sends up hearts rather than question marks or exclamation points"; no yellow glow on Squatch)
       e.run(() => (e.still("mops"), e.face("mops", -1), (P().mopsHeartsAt = E().time()))),

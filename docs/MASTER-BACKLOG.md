@@ -4,18 +4,18 @@
 | Lines | Heading |
 | --- | --- |
 | 69–75 | # Master backlog |
-| 76–351 | ## Where main is (Chapter 1 redesign) |
-| 352–366 | ## Register |
-| 367–388 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 389–409 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 410–422 | ## Phase 2 (plan section 4, T13 to T18) |
-| 423–445 | ## Phase 1 (plan section 3, T5 to T12) |
-| 446–459 | ## SS40–SS44 |
-| 460–477 | ## Story rows |
-| 478–496 | ## Reset section |
-| 497–507 | ## Still open |
-| 508–511 | ## Chapter 1 replot, recorded and not built |
-| 512–721 | ## Changelog |
+| 76–353 | ## Where main is (Chapter 1 redesign) |
+| 354–368 | ## Register |
+| 369–390 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 391–411 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 412–424 | ## Phase 2 (plan section 4, T13 to T18) |
+| 425–447 | ## Phase 1 (plan section 3, T5 to T12) |
+| 448–461 | ## SS40–SS44 |
+| 462–479 | ## Story rows |
+| 480–498 | ## Reset section |
+| 499–509 | ## Still open |
+| 510–513 | ## Chapter 1 replot, recorded and not built |
+| 514–723 | ## Changelog |
 <!-- /section-index -->
 2026-11-30 (home looks, branch `feat/home-looks`, not merged): at home Squatch says a line about his things when tapped or LOOKed at (the chart after its close-up, the poster, the TV, the speaker, the desk, and on Day 2 the FRAGILE label anywhere on the crate bed), Brian's approved lines; the bucket line dropped (Brian: too confusing); optional, no yellow, goals and eggs first. Button words LOOK · poster/TV/speaker/desk/label need Brian's yes. Test: `tests/home-looks.mjs`. Docs match main: yes. Not yet played by a person.
 2026-11-30 (button size, branch `fix/button-size`, merged in PR #143): a press darkens the big action button instead of shrinking it, so it keeps one size (the kid robot saw 104x104 and 97x97 at 390x844). Tests: `tests/button-size.mjs`, `tests/ch1-kid-play.mjs` (now measures the button while held; `KID_SIZE`). Docs match main: yes. Not yet played by a person.
@@ -74,6 +74,8 @@
 **[`DECISIONS.md`](DECISIONS.md) is the single source of truth for decisions.** If this page disagrees with it, `DECISIONS.md` wins. Where things stand is [`STATE.md`](STATE.md). Open asks are [`OPEN-ASKS.md`](OPEN-ASKS.md).
 
 ## Where main is (Chapter 1 redesign)
+
+2026-11-30 (`fix/bucket-home`, not merged): Day 1's bucket comes home with Mops (Brian, playtest 2026-11-30: "the first night, Mops doesn't bring back in the bucket, and then it magically appears the second morning"). It is away from the morning's goodbye until he butts it in through the door for the talk at home (P9b after his clean-up, P8b walking home together), the morning's butt in reverse; then in its place through the TV story, bedtime and the night into Day 2. State: `ch1PartyNow.bucketIn` (↺ and the chapter reset put it right). DECISIONS "Mops brings his bucket home on Day 1". Test: `tests/bucket-butt.mjs`. His other seven asks from that playtest are in docs/BRIAN-ASKS-OPEN.md ("Playthrough 2026-11-30"). Docs match main: yes. Not yet played by a person.
 
 2026-11-29 (art/hallway-pen, draft PR): Brian's decision spec "the cornered hallway robot and the teasing janitor" replaces the escape night's pizza bot. The robot is penned in the hallway's bottom-right corner by crates, circling and bumping at a fixed eight-second rhythm; his watcher cone starts at his red light and reaches over the crates. On the way back Lou, the alien janitor, stands by the pen and says the approved "You can't even find your way out of a few boxes." once, and looks down the hall on the robot's own eight-second clock, never together with the robot's hall-facing cone; Squatch rolls into a ball to pass. The pizza bot (`pizza-bot.js`, its code in `escape.js`, its checks in `tests/night-obstacles.mjs`) is removed. New `tests/hallway-pen.mjs`. Open: the capture goes straight from the alarm sound to the LOCKUP card (as the pizza bot did), not through a walking guard; the LOCKUP card is the short card, "A robot saw him." / "A worker saw him.". Docs match main: yes. Not yet played by a person.
 2026-11-29 (office robot scene, branch `art/office-robot` from main 345df9c, draft PR, not merged): built to Brian's goal spec, not to any earlier attempt. The robot comes in on his own after "Robot! Duck!", rolls round the chair, patrols the floor in front of the desk and goes out; his sight cone is the shared watcher cone, blocked by furniture, and the drawn cone is the cone that sees him; standing in it starts the usual alarm; HIDE · desk keeps him safe as a bigger plain ball (no outline) that cannot move; a second after the line the picture zooms in on Squatch, his thought bubble rising from his head with the robot duck in it (2.5 s, by itself, then the robot starts; no points). Also: the mug reads ASSISTANT TO THE GENERAL MANAGER OF THE GALAXY and the office close-ups are approved (Brian's note, same day). `src/modules/office-robot.js`, `office-robot-art.js`, `bay-watch.js` guards work in any room; `tests/office-robot.mjs`, `tests/office-closeups.mjs`. The robot's old dusting visit is gone. Docs match main: yes. Not yet played by a person.
