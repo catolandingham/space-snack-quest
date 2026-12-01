@@ -73,7 +73,7 @@ async function run(query) {
     n.ch1Morning = { step: "butt", t: 0, butt: JSON.parse(fresh) };
     n.moPose = "stand"; n.sqPose = "stand"; n.mo.x = 690; n.mo.y = 560; n.sq.x = 300; n.sq.y = 560;
     ss.drawFrame();
-    window.__out = { before: window.SSQ.homeBucketDrawn(), frames: [], contacts: [], doorway: [], steps: [], last: "" };
+    window.__out = { before: window.SSQ.homeBucketDrawn(), frames: [], contacts: [], doorway: [], steps: [], last: "", inSolid: [] };
   }, FRESH);
   const r = await page.evaluate(`(() => {
     const ss = window.__ss, n = ss.op, beat = window.SSQ.beat("ch1-morning"), out = window.__out, measure = ${MEASURE};
@@ -84,6 +84,8 @@ async function run(query) {
       beat.tick(1 / 60); ss.tick(1 / 60); ss.drawFrame();
       const m = n.ch1Morning, b = m && m.butt, d = window.SSQ.homeBucketDrawn();
       m && m.step !== out.last && (out.steps.push(m.step), (out.last = m.step));
+      // Mops's feet never more than 6 px inside anything solid (the bucket's spot it has left included: ch1-kid-play's rule)
+      for (const q of (window.SSQ.physicsNow() || []).filter((q) => q.who !== "sq")) Math.min(q.x - q.solid.x0, q.solid.x1 - q.x, q.y - q.solid.y0, q.solid.y1 - q.y) > 6 && out.inSolid.length < 5 && out.inSolid.push(q);
       if (b && m.step === "butt") {
         out.frames.push({ ph: b.phase, n: b.n, t: +b.t.toFixed(3), s: b.s, dx: b.dx, dy: b.dy, rot: b.rot, drop: b.drop, mx: n.mo.x, my: n.mo.y, f: n.mo.f, hits: b.hits, backs: b.backs, at: d && d.at, away: !!(d && d.away), big: !!b.big });
         if (b.hits > hits) { hits = b.hits; out.contacts.push({ n: b.n, big: !!b.big, ...measure(1, hide, show) }); }
@@ -121,6 +123,7 @@ g.check("each hit is heard: one clonk (the game's clang, sounds/impactMetal_ligh
 g.check("each butt has a wind-up first: he steps back (20 px or more) and lowers his head before the lunge", last.backs === 4 && backs.every((d) => d != null && d >= 20) && [0, 1, 2, 3].every((k) => { const w = butt(k).filter((f) => f.ph === "windup"); return w.length && w[w.length - 1].drop > 18 && w[0].drop < 12; }), { backs, counted: last.backs });
 g.check("at each hit his head touches the bucket's side (pixels: his head's front meets its near side, never more than a little over it)", a.r.contacts.length === 4 && a.r.contacts.every((c) => c.gap != null && c.gap <= 1.5 && c.gap >= -16), a.r.contacts);
 g.check("the hit shows: the bucket tips forward a little, then rolls", [0, 1, 2, 3].every((k) => Math.max(...butt(k).filter((f) => f.ph === "roll" && f.t < 0.3).map((f) => f.rot)) > 0.1), [0, 1, 2, 3].map((k) => Math.max(...butt(k).filter((f) => f.ph === "roll").map((f) => f.rot)).toFixed(2)));
+g.check("Mops never stands in anything solid while he butts it out (he follows it through the spot it has left: its wall goes with it)", a.r.inSolid.length === 0, a.r.inSolid);
 g.check("his head stays on the bucket while it rolls (the small butts): his feet a head's reach behind it, on its floor line, head down", F.filter((f) => f.ph === "roll" && !f.big).every((f) => Math.abs(f.at.x - BUTT.reach - f.mx) < 1.5 && Math.abs(f.at.floor - 1.5 - f.my) < 1 && f.drop >= 19), F.filter((f) => f.ph === "roll" && !f.big).slice(0, 2));
 g.check("the bucket only ever rolls ahead (toward the door), never back", F.every((f, i) => i === 0 || f.s >= F[i - 1].s - 0.001), F.length);
 g.check("it goes out through the door: drawn in the opening (its left part in the room, nothing of it right of the wall's edge), then not drawn in the room", a.r.doorway.length > 0 && a.r.doorway.every((d) => d.bucket && d.bucket.x0 < BUTT_WAY.clip - 10 && d.bucket.x1 <= BUTT_WAY.clip + 1 && d.at.floor < a.door.bottom) && last.at && last.at.inRoom === false && a.r.leave && a.r.leave.away === true, { doorway: a.r.doorway, last: last.at, leave: a.r.leave });
@@ -272,7 +275,7 @@ g.check("after he is gone the bucket is away: three taps where it was play no bu
 const DAY1_HOME = `(() => {
   const ss = window.__ss, n = ss.op, party = window.SSQ.beat("ch1-party"), bed = window.SSQ.beat("ch1-bedtime-story"), mb = window.SSQ.beat("ch1-morning");
   const measure = ${MEASURE};
-  const out = { before: [], frames: [], contacts: [], doorway: [], rolling: null, talk: [], tv: [], bed: {}, d2: [], d2Butt: false, d2Away: false, order: [] };
+  const out = { inSolid: [], before: [], frames: [], contacts: [], doorway: [], rolling: null, talk: [], tv: [], bed: {}, d2: [], d2Butt: false, d2Away: false, order: [] };
   let up = 0, hits = 0;
   const note = (x) => out.order[out.order.length - 1] !== x && out.order.push(x);
   // the bucket away for a moment (as if he had not brought it yet), and back
@@ -280,6 +283,7 @@ const DAY1_HOME = `(() => {
   for (let i = 0; i < 60 * 300; i++) {
     const p = n.ch1PartyNow, b = p && p.bucketIn, hm = n.ch1HomeMorning, away = window.SSQ.homeBucketAway(), carry = window.SSQ.homeBucketCarry();
     if (!n.ch1Day2 && p && p.scene === "P9b" && !b) out.before.push({ away, carry, mops: n.moPose });
+    for (const q of (window.SSQ.physicsNow() || []).filter((q) => q.who !== "sq")) b && !b.done && Math.min(q.x - q.solid.x0, q.solid.x1 - q.x, q.y - q.solid.y0, q.solid.y1 - q.y) > 6 && out.inSolid.length < 5 && out.inSolid.push(q);
     if (b && !b.done && !b.clearing) {
       ss.drawFrame();
       const look = window.SSQ.mopsBeardLook(), d = window.SSQ.homeBucketDrawn();
@@ -324,6 +328,7 @@ const DAY1_HOME = `(() => {
   g.check("at each of his three hits his head touches the bucket's side (pixels)", r.contacts.filter((c) => c.mops === "stand").length === 3 && r.contacts.filter((c) => c.mops === "stand").every((c) => c.gap != null && c.gap <= 1.5 && c.gap >= -16), r.contacts);
   g.check("each hit shows: the bucket tips toward its place, then rolls", [0, 1, 2].every((k) => Math.min(...f.filter((x) => x.n === k && x.ph === "roll" && x.t < 0.3).map((x) => x.rot)) < -0.1), [0, 1, 2].map((k) => Math.min(...f.filter((x) => x.n === k && x.ph === "roll").map((x) => x.rot)).toFixed(2)));
   g.check("caught mid-roll: the bucket is out on the floor between the door and its place, really drawn, and Mops is behind it (door side, facing it, his head on it: a head's reach behind, on its floor line, head down, walking after it)", rolling.length > 20 && rolling.every((x) => !x.away && x.f === -1 && Math.abs(x.mox - x.at.x - BUTT.reach) < 1.5 && Math.abs(x.moy - (x.at.floor - 1.5)) < 1 && x.drop >= 19) && rolling.some((x) => x.walking) && r.rolling && r.rolling.bucket && r.rolling.gap <= 1.5 && r.rolling.bucket.x0 < r.rolling.at.x - 20, { first: rolling[0], caught: r.rolling });
+  g.check("Mops never stands in anything solid while he butts it home", r.inSolid.length === 0, r.inSolid);
   g.check("rolls of the morning's length, toward its place, never back out", f.every((x, i) => i === 0 || x.s <= f[i - 1].s + 0.001) && Math.abs(BUTT.step - 76) < 1, f.length);
   g.check("then it is in its place for the talk", r.talk.length > 30 && r.talk.every((x) => !x.away && x.carry === 0), r.talk.slice(0, 2));
   g.check("in its place through the TV story", r.tv.length > 30 && r.tv.every((x) => !x.away && x.carry === 0), r.tv.length);

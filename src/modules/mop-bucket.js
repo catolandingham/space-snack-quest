@@ -139,9 +139,12 @@ export function homeBucketAway() {
 }
 /** The bucket's solid box in the home room (00-core.js): a wall for walkers while the bucket stands there. */
 const HOME_BUCKET_SOLID = Object.freeze({ x0: 536, x1: 596, y0: 500, y1: 571 });
-/** The room's solids without the bucket's wall while Mops has the bucket at work (a walker passes straight through its spot). */
+/**
+ * The room's solids without the bucket's wall while it is not in its spot: Mops has it at work, or is butting it along the
+ * floor (bucket-butt.js: he follows it through the spot it has left). A walker passes straight through its spot then.
+ */
 export function dropAwayBucket(list) {
-  return away && Array.isArray(list) ? list.filter((b) => !(b && b.x0 === HOME_BUCKET_SOLID.x0 && b.x1 === HOME_BUCKET_SOLID.x1 && b.y0 === HOME_BUCKET_SOLID.y0 && b.y1 === HOME_BUCKET_SOLID.y1)) : list;
+  return (away || carry || carryY) && Array.isArray(list) ? list.filter((b) => !(b && b.x0 === HOME_BUCKET_SOLID.x0 && b.x1 === HOME_BUCKET_SOLID.x1 && b.y0 === HOME_BUCKET_SOLID.y0 && b.y1 === HOME_BUCKET_SOLID.y1)) : list;
 }
 let lastHome = null;
 // The bucket's wobble (egg-bucket.js, an Easter egg: a tap on it): how far it is shifted and tipped about its feet. None by default.
