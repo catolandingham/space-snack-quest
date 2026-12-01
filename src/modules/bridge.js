@@ -95,6 +95,9 @@ export function createBridge() {
   const outlines = new Map();
   // The Easter eggs (egg-crate.js, egg-potato.js, egg-bucket.js): optional taps for curious players, asked before the one tap rule.
   const eggs = [];
+  // Where the speakers' heads are in a full-screen picture a line is said over (cutaway id: { heads: { who: box },
+  // clear: [boxes the bubble keeps off] }): the bubble sits over the speaker drawn in the picture, not the room's.
+  const overPlaces = new Map();
   // Per-frame hooks of modules that are not beats (home-looks.js): called from frame(), paused or not.
   const frameHooks = [];
   const guests = createGuestArt();
@@ -202,6 +205,10 @@ export function createBridge() {
     /** A tap at world position (x, y) on a Chapter 1 thing with a yellow line: in reach it acts, else he walks there (thing-tap.js, fix 33). */
     thingTap(x, y) {
       return !!engine && (eggs.some((g) => g.tapAt(engine, x, y)) || thingTapAt(engine, x, y));
+    },
+    /** A full-screen picture a line is said over: where its speakers' heads are, and what the bubble keeps off (egg-crate.js). */
+    addOverPlace(id, place) {
+      overPlaces.set(id, place);
     },
     /** An Easter egg (egg-run.js): { id, tapAt(engine, x, y), running() }. Its tap is asked first, and takes only a tap on its own small thing. */
     addEgg(egg) {
@@ -495,7 +502,13 @@ export function createBridge() {
     bubbleHead(who, own) {
       if (!engine) return own || null;
       const cu = engine.current && engine.current();
-      if (cu && cu.over) return own || null;
+      if (cu && cu.over) {
+        // (current() says only that a picture is behind; the story step itself names it)
+        const raw = engine.get && engine.get("cur"),
+          op = raw && raw.over && overPlaces.get(raw.over.id),
+          b = op && op.heads[who];
+        return b ? { x: b.x0, y: b.y0, w: b.x1 - b.x0, h: b.y1 - b.y0 } : own || null;
+      }
       for (const b of beats.values()) {
         const q = b.speakerBox && (!b.active || b.active()) ? b.speakerBox(who) : null;
         if (q) return { x: q.x0, y: q.y0, w: q.x1 - q.x0, h: q.y1 - q.y0 };
@@ -512,6 +525,9 @@ export function createBridge() {
         ring = engine.get("lastRing");
       ring && ring.box && Math.abs((engine.time() || 0) - (ring.T || 0)) < 0.25 && out.push(ring.box);
       for (const b of beats.values()) if (b.bubbleThings && (!b.active || b.active())) out.push(...(b.bubbleThings() || []));
+      const cu = engine.get && engine.get("cur"),
+        op = cu && cu.over && overPlaces.get(cu.over.id);
+      op && out.push(...op.clear);
       return out.filter(Boolean);
     },
     /** The wall speaker in the home room, for placing its bubble. See morning.js. */
