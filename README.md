@@ -37,6 +37,7 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 
 ## Chapter 1 redesign (on main)
 
+2026-11-30 (`fix/plant-eyes`, not merged): Squatch's eyes show in the Day 2 loading bay plant again (since 2026-11-28 the bay's plant was painted over them). Same eyes drawing, no new art; the party's eyes were not affected. Test: `tests/plant-eyes-show.mjs`.
 2026-11-30 (`feat/home-looks`, not merged): Squatch's things at home talk back. A tap on the Stars Cakes chart over his bed opens it close up, then he says two lines; a tap on the STAY IN HERE poster, the TV (while off), the wall speaker, the desk (when homework is not the goal) or, on Day 2, anywhere on the crate bed (the FRAGILE label's line; one tap on POOP gives it after 0.4 s, a double tap is the egg) gives one line each; no bucket line (Brian: too confusing), the thing glowing soft white (`src/modules/home-looks.js`, words in `home-looks-lines.js`). Also LOOK · <thing> on the big button by each. Day 1 home alone, Day 2's home morning, Day 2's evening home alone. Test: `tests/home-looks.mjs`.
 
 2026-11-30 (`fix/disguise-no-cones`, draft, not merged): in a whole disguise at the party no cones are drawn (the "?" still shows); they come back when a piece falls off, and a fallen piece can be picked up at once, as Brian asked.
@@ -340,6 +341,8 @@ Four complaints Brian raised again and again now have tests that run with `npm t
 - `tests/ch1-tap-path.mjs`: a tap behind the bed, the bin or a standing Mops walks Squatch around them to it (problem 2); a tap on furniture walks him to the floor next to it; standing flush against furniture, a tap away still walks; open floor is a straight walk. Path finder: `src/modules/tap-path.js`.
 
 - `tests/ch1-plant-eyes.mjs`: hiding in a plant shows two eyes in that plant's leaves (C21), at the loading bay plant and the hall's middle plant.
+
+- `tests/plant-eyes-show.mjs`: reads real canvas pixels (the eyes' white ovals and pupil colour) at every moment he is hidden in a plant: the party (stepping in, watching, the band, P4, the back plant) and the Day 2 bay (HIDE · plant through the robots' talk). Added 2026-11-30 when the bay's plant was painting over his eyes.
 
 - `tests/party-flyer.mjs`: the flyer sneak at phone size: no toss and no floor flyers; one flyer in Isfred's hand, set down on the stage's right end as he walks off (he stops and bends); the new thought with the flyer glowing; in P4 the outline and the chip, every cone drawn whole, a way to the flyer and home that is 40 or more clear of every cone (mapped from the game's own cones and walked), the strip at least 100 wide with the floor either side of it watched, GRAB · flyer only within reach, his door doing nothing before the grab, the flyer in his paw travelling with him without a jump and ending on the home floor, his two thoughts once and in order before the closet is outlined, ↺ in P5 not replaying them; caught: P4 restarts with the flyer back on the stage; hidden in a plant: he keeps it.
 - `tests/party-snack-stack.mjs`: the pyramid's rule on its own, no browser: every possible order of pulls (1,276 piles, 793,488 orders) ends with every snack taken or exactly one crash, and no snack ever floats.

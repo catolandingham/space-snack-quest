@@ -3,20 +3,21 @@
 
 | Lines | Heading |
 | --- | --- |
-| 71–77 | # Master backlog |
-| 78–353 | ## Where main is (Chapter 1 redesign) |
-| 354–368 | ## Register |
-| 369–390 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 391–411 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 412–424 | ## Phase 2 (plan section 4, T13 to T18) |
-| 425–447 | ## Phase 1 (plan section 3, T5 to T12) |
-| 448–461 | ## SS40–SS44 |
-| 462–479 | ## Story rows |
-| 480–498 | ## Reset section |
-| 499–509 | ## Still open |
-| 510–513 | ## Chapter 1 replot, recorded and not built |
-| 514–723 | ## Changelog |
+| 72–78 | # Master backlog |
+| 79–354 | ## Where main is (Chapter 1 redesign) |
+| 355–369 | ## Register |
+| 370–391 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 392–412 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 413–425 | ## Phase 2 (plan section 4, T13 to T18) |
+| 426–448 | ## Phase 1 (plan section 3, T5 to T12) |
+| 449–462 | ## SS40–SS44 |
+| 463–480 | ## Story rows |
+| 481–499 | ## Reset section |
+| 500–510 | ## Still open |
+| 511–514 | ## Chapter 1 replot, recorded and not built |
+| 515–724 | ## Changelog |
 <!-- /section-index -->
+2026-11-30 (plant eyes, branch `fix/plant-eyes`, draft, not merged): Brian's report "His eyes disappeared from plant during party (or maybe during robot arrival??)". The Day 2 loading bay's plant cutout (2026-11-28, bay-depth.js, commit 2bcc1605) was painted over his eyes; the eyes are now a list item just after the cutout. The party hall's eyes were never lost. Test: `tests/plant-eyes-show.mjs` (real pixels, fails on the old bay). Docs match main: yes. Not yet played by a person.
 2026-11-30 (TV volume, branch `fix/tv-volume`, draft, not merged, do not merge until Brian has heard it on the TV): the game's output was about 11 to 17 dB quieter than normal media, so over AirPlay to a TV it could barely be heard. The master level is 1.0 (was 0.5) in all three places in `src/game/00-core.js`, and everything now passes through a limiter (`src/modules/sound-out.js`, `window.SSQ.soundOut`), so loud moments are squeezed, not cracked. `audioSession.type = "playback"` is set before the AudioContext is made. The mix of music, effects and voices is unchanged. Tests: `tests/sound-out.mjs` (new), `tests/music-pass.mjs`. Docs match main: yes. Not yet played by a person, and not heard on a TV.
 2026-11-30 (button size, branch `fix/button-size`, draft, not merged): a press darkens the big action button instead of shrinking it, so it keeps one size (the kid robot saw 104x104 and 97x97 at 390x844). Tests: `tests/button-size.mjs`, `tests/ch1-kid-play.mjs` (now measures the button while held; `KID_SIZE`). Docs match main: yes. Not yet played by a person.
 2026-11-30 (home looks, branch `feat/home-looks`, not merged): at home Squatch says a line about his things when tapped or LOOKed at (the chart after its close-up, the poster, the TV, the speaker, the desk, and on Day 2 the FRAGILE label anywhere on the crate bed), Brian's approved lines; the bucket line dropped (Brian: too confusing); optional, no yellow, goals and eggs first. Button words LOOK · poster/TV/speaker/desk/label need Brian's yes. Test: `tests/home-looks.mjs`. Docs match main: yes. Not yet played by a person.
