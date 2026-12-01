@@ -423,8 +423,28 @@ const play = await page.evaluate(() => {
     // The escape's close-ups (src/modules/escape.js): a tap on the keypad's keys, the site's button, the snacks.
     const eb = window.SSQ.beat("ch1-escape"),
       es = eb && eb.active() ? eb.debug().state : null;
-    // The Mop-Off is a full-screen cutaway (round 9, fix 51, mopoff-game.js): tap Mops to start, a finger on the next
-    // dirt, then the result card away (as tests/mopoff-cutaway.mjs and the kid robot play it)
+    // The retired old Mop-Off (?mopoff=1 only, mopoff-game.js): tap Mops to start, a finger on the next dirt, then the
+    // result card away (as tests/mopoff-cutaway.mjs plays it)
+    // The swipe-to-clean Mop-Off (the default since 2026-11-30): START on its rules card, a finger swiped along his half
+    // row by row (pointer events on its canvas), then GO ON once the end board is up
+    const mw = eb && eb.mopoffWash ? eb.mopoffWash() : null;
+    if (mw) {
+      if (mw.canStart) (document.getElementById("mopoff2-start").click(), acts.push("MOP-OFF · start"));
+      else if (mw.canGoOn) (document.getElementById("mopoff2-goon").click(), acts.push("MOP-OFF · done"));
+      else if ((mw.phase === "ready" || mw.phase === "play") && mw.field) {
+        const cv = document.querySelector('canvas[aria-label="Mop-Off"]'),
+          F = mw.field,
+          row = (window.__mopRow = ((window.__mopRow || 0) + 1) % 18),
+          y = 30 + row * 38,
+          pt = (type, x) => cv.dispatchEvent(new PointerEvent(type, { pointerId: 1, pointerType: "touch", isPrimary: true, bubbles: true, cancelable: true, clientX: F.x + x * F.k, clientY: F.y + y * F.k }));
+        pt("pointerdown", 205);
+        for (let x = 205; x <= 385; x += 15) (pt("pointermove", x), ss.tick(1 / 60));
+        pt("pointerup", 385);
+      }
+      for (let k = 0; k < 6; k++) ss.tick(1 / 30);
+      still = 0;
+      continue;
+    }
     const mo = eb && eb.mopoff ? eb.mopoff() : null;
     if (mo) {
       if (mo.phase === "ready") (eb.mopoffTap("down", mo.mops.x, mo.mops.y), eb.mopoffTap("up", mo.mops.x, mo.mops.y), acts.push("MOP-OFF · start"));
