@@ -5,7 +5,6 @@
  *            each bobbing as he crawls past; the vent's swirls at the far end
  *   dark     the room before LIGHT · lamp: dark, only the grille's dim light
  *   desk     his things on the desk: the tag stack, the spike of pay stubs, his own chart
- *   eyes     twice, a small round picture of Squatch's two eyes at the grille (he sees Mops's back and the lamp only)
  *   estoys   the toy bin close: the twin of the toy rocket Squatch got, under the IDEAS FOR GUARDIANS board
  *   esstubs  the stubs close: blank tags, pay stubs, his chart with every kind crossed off; then his pen crosses out the
  *            ST at its top and writes M
