@@ -14,7 +14,8 @@
  *   - Day 2: the desk and the chart (on the gift step too); the calendar still opens.
  *   - Day 2: a tap anywhere on the crate bed is the label's look (Brian 2026-11-30: "fragile label should be anywhere on
  *     the bed, and poop is what requires specfiic double tap"); one tap on POOP gives the label's line after the
- *     double-tap time, a double tap on POOP the egg alone; a POOP tap is dropped by a tap elsewhere or a ↺ inside it.
+ *     double-tap time, a double tap on POOP the egg alone; a POOP tap is dropped by a tap elsewhere, by walking with
+ *     the keys, by a ↺ inside it, or if the clock goes back.
  *   - The crate's POOP egg still plays on a double tap; the label is not offered while the crate is the goal.
  *   - No finger margin (a tap 8 px off the poster is no look); no yellow-hued pixel over the poster while it glows.
  *   node tests/home-looks.mjs
@@ -286,26 +287,81 @@ g.check("Day 2's evening at home is a look stretch, with the label and no bucket
   }
   await page.evaluate(() => { const n = window.__ss.op; n.mo.x = -400; n.moPose = "hidden"; window.__ss.tick(1); });
 }
+const pending = () => page.evaluate(() => window.SSQ.eggState("home-looks", "pending"));
+const stand = () => page.evaluate(() => { const n = window.__ss.op; n.walkTo = null; n.sq.moving = false; window.__ss.tick(1); });
 // one POOP tap, then a tap to walk elsewhere inside the double-tap time: no label line, he walks
-await page.evaluate(() => window.__ss.tick(1));
+await stand();
 {
   await realTap(...mid(CRATE_POOP));
   await page.evaluate(() => window.__ss.tick(0.1));
+  const waiting = await pending();
   const from = (await state()).sq;
   await realTap(720, 520);
+  const cleared = await pending();
   await tick(12);
   const w = await state();
-  g.check("one POOP tap then a tap on the floor inside 0.4 s: he walks, and the label's line does not come", !w.look && w.cur !== homeLookLine("sq-label") && !w.glow && (w.walk || w.sq[0] !== from[0] || w.sq[1] !== from[1]), { from, w });
-  await page.evaluate(() => { const n = window.__ss.op; n.walkTo = null; n.sq.moving = false; window.__ss.tick(1); });
+  g.check("one POOP tap then a tap on the floor inside 0.4 s: the wait is cleared, he walks, and the label's line does not come", !!waiting && waiting.look === "label" && cleared === null && !w.look && w.cur !== homeLookLine("sq-label") && !w.glow && (w.walk || w.sq[0] !== from[0] || w.sq[1] !== from[1]), { waiting, cleared, from, w });
+  await stand();
 }
-// one POOP tap, then ↺ inside the double-tap time: nothing comes after
+// one POOP tap, then a tap that starts neither a walk nor a look (the page's tap hook, SSQ.thingTap, on the floor: the eggs,
+// the watch and the goal's tap say no, and the floor walk is the older program's, not asked here): the watch clears the wait
 {
   await realTap(...mid(CRATE_POOP));
-  await page.evaluate(() => { window.__ss.tick(0.1); window.__ss.sectionReset(); });
+  await page.evaluate(() => window.__ss.tick(0.1));
+  const waiting = await pending();
+  const used = await page.evaluate(() => window.SSQ.thingTap(720, 520));
+  const cleared = await pending();
+  await tick(12);
+  const n0 = await state();
+  g.check("one POOP tap then a tap that starts nothing: the watch clears the wait, and no line comes", !!waiting && !used && cleared === null && !n0.walk && !n0.look && n0.cur === null, { waiting, used, cleared, n0 });
+  await stand();
+}
+// one POOP tap, then the keys move him inside the double-tap time: no label line, he keeps walking
+{
+  await realTap(...mid(CRATE_POOP));
+  await page.evaluate(() => window.__ss.tick(0.1));
+  const waiting = await pending();
+  const from = (await state()).sq;
+  await page.keyboard.down("ArrowLeft");
+  await tick(12);
+  const k = await state();
+  await page.keyboard.up("ArrowLeft");
+  await tick(12);
+  const after = await state();
+  g.check("one POOP tap then the keys walk him inside 0.4 s: he keeps walking, and the label's line never comes", !!waiting && k.sq[0] < from[0] && !k.look && k.cur !== homeLookLine("sq-label") && !after.look && after.cur === null, { waiting, from, k, after });
+  await stand();
+}
+// one POOP tap, then ↺ inside the double-tap time: nothing comes after; ↺ leaves the evening at home with control back
+{
+  // (the same tap with no ↺ gives the line: the wait is live here)
+  await realTap(...mid(CRATE_POOP));
+  await page.evaluate(() => window.__ss.tick(0.1));
+  await tick(12);
+  const live = await state();
+  await next();
+  await tick();
+  await stand();
+  await realTap(...mid(CRATE_POOP));
+  await page.evaluate(() => window.__ss.tick(0.1));
+  const waiting = await pending();
+  await page.evaluate(() => window.__ss.sectionReset());
   await tick(12);
   const r = await state();
-  g.check("one POOP tap then ↺ inside 0.4 s: no look, no bubble of it, no glow", !r.look && r.cur !== homeLookLine("sq-label") && !r.glow, r);
-  await page.evaluate(() => { const n = window.__ss.op; n.walkTo = null; n.sq.moving = false; window.__ss.tick(1); });
+  g.check("one POOP tap then ↺ inside 0.4 s: no look, no bubble of it, no glow; still the evening at home with control back (without ↺ the same tap gives the line)", live.cur === homeLookLine("sq-label") && !!waiting && !r.look && r.cur !== homeLookLine("sq-label") && !r.glow && r.stretch === "day2-evening" && r.ctrl && (await pending()) === null, { live: live.cur, waiting, r });
+  await stand();
+}
+// one POOP tap, then the game clock goes back (as a reload of an earlier moment would): the wait is dropped. Set by hand: the
+// clock is moved back one frame's worth past the tap, ticked once, then put forward again past the double-tap time.
+{
+  await realTap(...mid(CRATE_POOP));
+  const waiting = await pending();
+  await page.evaluate(() => { const n = window.__ss.op; n.T -= 1; window.__ss.tick(0.05); });
+  const dropped = await pending();
+  await page.evaluate(() => { const n = window.__ss.op; n.T += 2; });
+  await tick(4);
+  const c = await state();
+  g.check("one POOP tap, then the clock goes back: the wait is dropped and no line comes even once the time is past", !!waiting && dropped === null && !c.look && c.cur === null, { waiting, dropped, c });
+  await stand();
 }
 await realTap(...mid(BUCKET_TAP));
 await realTap(...mid(BUCKET_TAP));

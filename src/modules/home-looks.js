@@ -136,13 +136,13 @@ function hlGoalBox(e, list) {
   return s ? tapThingBox(e.room(), s) : null;
 }
 
-/** True while look `id` is there to use: in a home stretch, the thing in the room, and not on the goal's thing. */
 /** Where a tap starts look `id`: its thing's box; the label's is the whole crate bed (Brian 2026-11-30, above). */
 function hlTapBox(id) {
   const L = homeLookTable()[id];
   return L.area || L.box;
 }
 
+/** True while look `id` is there to use: in a home stretch, the thing in the room, and not on the goal's thing. */
 function hlOn(e, id, stretch, goalBox) {
   const L = homeLookTable()[id];
   if (!L || !stretch) return false;
@@ -150,6 +150,12 @@ function hlOn(e, id, stretch, goalBox) {
   if (id === "label" && stretch === "day1-home") return false; // (the bed there is FLOP · bed's: Brian, "Agreed")
   if (id === "desk" && stretch === "day1-home") return false; // (the homework is the goal there: the desk is its spot)
   return !hlOverlap(hlTapBox(id), goalBox);
+}
+
+/** True while the kid is moving him: the stick, the keys or a tap's walk (the engine's steering), or his feet still moving. */
+function hlMoving(e) {
+  const sq = e.get("sq");
+  return !!(e.steering && e.steering()) || !!e.get("walkTo") || !!(sq && sq.moving);
 }
 
 /** Nothing is up, he stands, and the kid has him: a look may start. */
@@ -277,7 +283,8 @@ export function createHomeLooks(bridge) {
     if (hlPending && e.time() - hlPending.t > EGG_DOUBLE_TAP) {
       const p = hlPending;
       hlPending = null;
-      !bridge.eggPlaying() && !e.get("walkTo") && hlAt(e, p.x, p.y) === p.look && homeLookStart(p.look, "egg-wait");
+      // (not while he walks, by stick, keys or a tap: a look that waited must not stop a walk the kid started since)
+      !bridge.eggPlaying() && !hlMoving(e) && hlAt(e, p.x, p.y) === p.look && homeLookStart(p.look, "egg-wait");
     }
   });
   bridge.addDepthSource((room, ctx) => {
@@ -332,6 +339,8 @@ export function createHomeLooks(bridge) {
       return Object.keys(homeLookTable()).filter((id) => !!e && hlOn(e, id, stretch, goalBox));
     },
     last: () => hlLast,
+    /** Tests: the waiting tap on an egg's spot ({ t, look }), or null. */
+    pending: () => (hlPending ? { t: hlPending.t, look: hlPending.look } : null),
   };
   return { watch, tap };
 }

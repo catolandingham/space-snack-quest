@@ -33,8 +33,9 @@ const ch1Evening = createEvening(bridge);
 bridge.registerBeat("ch1-evening", ch1Evening);
 bridge.registerBeat(ESCAPE_ID, createEscape(bridge));
 bridge.registerBeat(PICKUP_ID, createPickup(bridge));
-// The home looks (home-looks.js): optional taps on his things at home. Its bucket watch is asked before the eggs (it never
-// uses a tap); its own tap after every egg, so the eggs come first.
+// The home looks (home-looks.js): optional taps on his things at home. Its watch (a tap on the crate's POOP scratch, which
+// waits out the double-tap time) is asked before the eggs and never uses a tap; its own tap after every egg, so the eggs
+// come first.
 const homeLooks = createHomeLooks(bridge);
 bridge.addEgg(homeLooks.watch);
 // The three Easter eggs (optional taps; not beats, so they are not in beatIds).
