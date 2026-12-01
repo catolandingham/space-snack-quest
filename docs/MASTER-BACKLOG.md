@@ -3,20 +3,21 @@
 
 | Lines | Heading |
 | --- | --- |
-| 71–77 | # Master backlog |
-| 78–354 | ## Where main is (Chapter 1 redesign) |
-| 355–369 | ## Register |
-| 370–391 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 392–412 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 413–425 | ## Phase 2 (plan section 4, T13 to T18) |
-| 426–448 | ## Phase 1 (plan section 3, T5 to T12) |
-| 449–462 | ## SS40–SS44 |
-| 463–480 | ## Story rows |
-| 481–499 | ## Reset section |
-| 500–510 | ## Still open |
-| 511–514 | ## Chapter 1 replot, recorded and not built |
-| 515–724 | ## Changelog |
+| 73–79 | # Master backlog |
+| 80–356 | ## Where main is (Chapter 1 redesign) |
+| 357–371 | ## Register |
+| 372–393 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 394–414 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 415–427 | ## Phase 2 (plan section 4, T13 to T18) |
+| 428–450 | ## Phase 1 (plan section 3, T5 to T12) |
+| 451–464 | ## SS40–SS44 |
+| 465–482 | ## Story rows |
+| 483–501 | ## Reset section |
+| 502–512 | ## Still open |
+| 513–516 | ## Chapter 1 replot, recorded and not built |
+| 517–726 | ## Changelog |
 <!-- /section-index -->
+2026-11-30 (playtest fixes, branch `fix/playtest-1130`, not pushed, not merged): six fixes from Brian's playtest. (1) As the dance opens, the band's line "Stormtop-vania 1-2-3-4-5!" shows over them in the dance view (`dance-band-line.js`). (2) While he dances the crowd is quieter (0.3, was 0.5) and the band louder (0.8, was 0.6): the song sits about 10 dB over the crowd, where it was about 3; pinned (`dance-band-level`, `dance-crowd-level`). (3) The swipe-to-clean Mop-Off is the default everywhere; the old one opens only with `?mopoff=1` on a local page. (4) Once every snack is stolen the potato's exchange and close-up start by themselves at the next free moment. (5) The POOP zoom is one picture with no room frame between the look and the line, and the bubble keeps off the word. (6) The sleepy head-butt works all through night one's sneak-out, from the start in bed to the walk back. Tests: party-band-shout, party-dance, sound-out, mopoff-v2, mopoff-cutaway and mopoff-fixes (old, ?mopoff=1), escape-mops, ch1-playthrough, ch1-kid-play, egg-potato, egg-crate (frame by frame), home-looks, egg-kick (real double taps). Docs match main: yes. Not yet played by a person.
 2026-11-30 (TV volume, branch `fix/tv-volume`, draft, not merged, do not merge until Brian has heard it on the TV): the game's output was about 11 to 17 dB quieter than normal media, so over AirPlay to a TV it could barely be heard. The master level is 1.0 (was 0.5) in all three places in `src/game/00-core.js`, and everything now passes through a limiter (`src/modules/sound-out.js`, `window.SSQ.soundOut`), so loud moments are squeezed, not cracked. `audioSession.type = "playback"` is set before the AudioContext is made. The mix of music, effects and voices is unchanged. Tests: `tests/sound-out.mjs` (new), `tests/music-pass.mjs`. Docs match main: yes. Not yet played by a person, and not heard on a TV.
 2026-11-30 (`fix/music-pass-steady`, test only, not merged): `tests/music-pass.mjs` failed about 1 run in 6 on the snore level check. The snore is made from random noise, and the test measured the 2.5 and 0.8 levels in two separate renders with different noise, so their peaks differed by up to about 20% beyond the level change (a failing run showed a ratio of 0.47 against a limit of 0.4). Both renders now use the same seeded noise. The limits are unchanged and the game's sound code is unchanged. Docs match main: yes.
 2026-11-30 (button size, branch `fix/button-size`, draft, not merged): a press darkens the big action button instead of shrinking it, so it keeps one size (the kid robot saw 104x104 and 97x97 at 390x844). Tests: `tests/button-size.mjs`, `tests/ch1-kid-play.mjs` (now measures the button while held; `KID_SIZE`). Docs match main: yes. Not yet played by a person.
