@@ -26,6 +26,7 @@ import { autoLine } from "./auto-line.js";
 import { cutawaySteps, drawCutaway, soundsBetween } from "./cutaway.js";
 import { newButt, buttStart, tickButt, syncHomeBucket, squatchInButtPath, BUTT_CLEAR_Y } from "./bucket-butt.js";
 import { createHomeAlone, HOME_THINGS } from "./home-alone.js";
+import { homeLookSpots } from "./home-looks.js";
 import { MORNING_SOUND } from "./morning-sound.js";
 import { createMopLoop, drawWet } from "./mop-loop.js";
 import { mopsBeardLook } from "./mops-beard.js";
@@ -534,7 +535,11 @@ export function createMorning(bridge) {
     spots() {
       const m = live(),
         e = E();
-      if (m && m.step === "home") return home.spots();
+      // (home alone: the homework first, then the closet and the bed, then the looks: home-looks.js)
+      if (m && m.step === "home") {
+        const own = home.spots();
+        return own ? [...own, ...homeLookSpots(own)] : own;
+      }
       if (!m || m.step !== "song" || !e.get("ctrl")) return null;
       const mo = e.pos("mops"),
         sq = e.pos("sq"),

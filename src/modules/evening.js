@@ -100,6 +100,7 @@ import { eggWobble, eggDoubleTap } from "./egg-run.js";
 import { firstSightHearts } from "./mops-hearts.js";
 import { adultPxFor } from "./room-sizes.js";
 import { findPath } from "./tap-path.js";
+import { homeLookSpots } from "./home-looks.js";
 
 export const EVENING_ID = "ch1-evening";
 /** The steps the player controls (ch1Step "ev-<step>"), in order. */
@@ -1849,6 +1850,8 @@ export function createEvening(bridge) {
   const doorSpot = (id, p) => spot(id, "", { x: p.x, y: p.y, r: p.r }, null, null);
   // the crate by the floor vent (round 7, q: 125)
   const crateSpot = () => spot("ev-bay-crate", "button-crate", { x: EV_BAY.crate.stand.x, y: EV_BAY.crate.stand.y, r: 56 }, BAY_CRATE, hideCrate);
+  // home alone (the box, the bite, the crate): the step's own spot first, then the looks at his things (home-looks.js)
+  const evLooks = (own) => [...own, ...homeLookSpots(own)];
   function spots() {
     const s = live(),
       e = E();
@@ -1901,11 +1904,11 @@ export function createEvening(bridge) {
         return [doorSpot("ev-home", EV_BAR.home)];
       // 39b: the Guardians' box in his paw, the bite, the crate
       case "box":
-        return [spot("ev-box", "button-open-box", { x: e.pos("sq").x, y: e.pos("sq").y, r: 60 }, null, openBox)];
+        return evLooks([spot("ev-box", "button-open-box", { x: e.pos("sq").x, y: e.pos("sq").y, r: 60 }, null, openBox)]);
       case "bite":
-        return [spot("ev-bite", "button-bite", { x: e.pos("sq").x, y: e.pos("sq").y, r: 60 }, null, biteCake)];
+        return evLooks([spot("ev-bite", "button-bite", { x: e.pos("sq").x, y: e.pos("sq").y, r: 60 }, null, biteCake)]);
       case "crate":
-        return [spot("ev-crate", "button-hold-up", HOME_ALONE.crateSpot, HOME_ALONE.crate, holdUpBrochure)];
+        return evLooks([spot("ev-crate", "button-hold-up", HOME_ALONE.crateSpot, HOME_ALONE.crate, holdUpBrochure)]);
       // 40: ASK · again where he stands, or STOMP · to bed at the bed (both reach the same lines)
       case "choose":
         return [spot("ev-ask", "button-ask", { x: EV_HOME.stop.x, y: EV_HOME.stop.y, r: 70 }, null, () => fightEnds(false)), spot("ev-stomp", "button-stomp", EV_HOME.bed, null, () => fightEnds(true))];
