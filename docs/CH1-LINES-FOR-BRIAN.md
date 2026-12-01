@@ -3,38 +3,48 @@
 
 | Lines | Heading |
 | --- | --- |
-| 38–59 | ## Home looks: Squatch's things at home (2026-11-30, branch feat/home-looks, not merged) |
-| 60–72 | ## Office close-ups: approved (Brian 2026-11-29, art/office-robot) |
-| 73–79 | # Chapter 1 lines for Brian |
-| 80–188 | ## Loading bay (beats 28 to 36, and 36b), 2026-11-26 rebuild (branch feat/ch1-loading-bay, not merged) |
-| 189–241 | ## Round 7: night one, the Mop-Off, the plan, the vent desk and the office (2026-11-27, branch feat/ch1-r7-bay, not merged) |
-| 242–251 | ## Home morning (beats 22 to 24), 2026-11-26 round D (branch feat/ch1-day2-morning, not merged) |
-| 252–264 | ## Bedtime story (beat 21), 2026-11-26 (branch feat/ch1-bedtime-story, not merged) |
-| 265–281 | ## Lunch sneak and Ganitor, 2026-11-26 (branch feat/ch1-lunch-sneak, not merged) |
-| 282–297 | ## Calendar revision, Nov 16 (PR 58, not live) |
-| 298–305 | ## Earlier chapter lines |
-| 306–320 | ## Goal chips |
-| 321–404 | ## What people say |
-| 405–416 | ## The snack's name (2026-11-26, question 86) |
-| 417–430 | ## Words painted on things |
-| 431–454 | ## Buttons |
-| 455–541 | ## Day 2 onward (beats 22–61), pending |
-| 542–549 | ## Ball hiding |
-| 550–557 | ## Off-screen lines, for Brian (playtest 12) |
-| 558–567 | ## Homework desk, approved Nov 16 |
-| 568–606 | ## Questions still open |
-| 607–644 | ## After the party: the cleanup and truth or fib (story pass 28-52, E2), pending |
-| 645–664 | ## Bedtime additions and the chart over his bed (story pass 28-52, E4), pending |
-| 665–690 | ## Day 1 stand-ins, pending |
-| 691–703 | ## Round 9, fixes 42 and 45 (Brian 2026-11-28, Snack Quest Chat), all approved |
-| 704–733 | ## Round 9, Group B: pickup day and the vent room (Brian 2026-11-28, Snack Quest Chat) |
-| 734–767 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
-| 768–800 | ## Round 9 line review: the changes you approved (Brian 2026-11-28, Snack Quest Chat: "All as suggested") |
-| 801–820 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
-| 821–831 | ## Card night Easter egg (2026-11-29, branch art/snacker-bar, not merged) |
-| 832–880 | ## Chapter 1 scoreboard and secrets (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29 |
-| 881–906 | ## The Continue screen (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29: "Yes to both" |
+| 39–47 | ## Retired: the LIFT · photo button (2026-11-30, branch fix/photo-secret-tap) |
+| 48–69 | ## Home looks: Squatch's things at home (2026-11-30, branch feat/home-looks, not merged) |
+| 70–82 | ## Office close-ups: approved (Brian 2026-11-29, art/office-robot) |
+| 83–89 | # Chapter 1 lines for Brian |
+| 90–198 | ## Loading bay (beats 28 to 36, and 36b), 2026-11-26 rebuild (branch feat/ch1-loading-bay, not merged) |
+| 199–251 | ## Round 7: night one, the Mop-Off, the plan, the vent desk and the office (2026-11-27, branch feat/ch1-r7-bay, not merged) |
+| 252–261 | ## Home morning (beats 22 to 24), 2026-11-26 round D (branch feat/ch1-day2-morning, not merged) |
+| 262–274 | ## Bedtime story (beat 21), 2026-11-26 (branch feat/ch1-bedtime-story, not merged) |
+| 275–291 | ## Lunch sneak and Ganitor, 2026-11-26 (branch feat/ch1-lunch-sneak, not merged) |
+| 292–307 | ## Calendar revision, Nov 16 (PR 58, not live) |
+| 308–315 | ## Earlier chapter lines |
+| 316–330 | ## Goal chips |
+| 331–414 | ## What people say |
+| 415–426 | ## The snack's name (2026-11-26, question 86) |
+| 427–440 | ## Words painted on things |
+| 441–464 | ## Buttons |
+| 465–551 | ## Day 2 onward (beats 22–61), pending |
+| 552–559 | ## Ball hiding |
+| 560–567 | ## Off-screen lines, for Brian (playtest 12) |
+| 568–577 | ## Homework desk, approved Nov 16 |
+| 578–616 | ## Questions still open |
+| 617–654 | ## After the party: the cleanup and truth or fib (story pass 28-52, E2), pending |
+| 655–674 | ## Bedtime additions and the chart over his bed (story pass 28-52, E4), pending |
+| 675–700 | ## Day 1 stand-ins, pending |
+| 701–713 | ## Round 9, fixes 42 and 45 (Brian 2026-11-28, Snack Quest Chat), all approved |
+| 714–743 | ## Round 9, Group B: pickup day and the vent room (Brian 2026-11-28, Snack Quest Chat) |
+| 744–777 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
+| 778–810 | ## Round 9 line review: the changes you approved (Brian 2026-11-28, Snack Quest Chat: "All as suggested") |
+| 811–830 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
+| 831–841 | ## Card night Easter egg (2026-11-29, branch art/snacker-bar, not merged) |
+| 842–890 | ## Chapter 1 scoreboard and secrets (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29 |
+| 891–916 | ## The Continue screen (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29: "Yes to both" |
 <!-- /section-index -->
+## Retired: the LIFT · photo button (2026-11-30, branch fix/photo-secret-tap)
+
+Brian, 2026-11-30: "The hidden photo is too easy to find - has the big button to click on". The drawing behind the crooked photo is now found only by a double tap on the photo. Both buttons are retired and never shown; the lines stay listed here and in the lines files marked removed.
+
+| Where | Kind | Words | Status |
+| --- | --- | --- | --- |
+| The photo wall, photo 4 (beat 37; `button-lift` in `evening-lines.js`) | Button | LIFT · photo | Retired (Brian, 2026-11-30: "The hidden photo is too easy to find - has the big button to click on"); the big button reads NEXT on every photo |
+| Pickup day's push through the hallway (beat 53; `button-lift-photo` in `pickup-lines.js`) | Button | LIFT · photo | Retired (Brian, 2026-11-30: "The hidden photo is too easy to find - has the big button to click on"); a double tap on the photo shows the drawing, then TAKE · drawing as before |
+
 ## Home looks: Squatch's things at home (2026-11-30, branch feat/home-looks, not merged)
 
 Brian, 2026-11-30: "if I click on stars cakes poster, it should explain briefly what it is, yeah? And maybe a funny line if I click on anything else in room or an explanation." The lines were approved the same day ("Yes, build all"); the label's line is Brian's own. The button words are new and need his yes. Optional: a tap on the thing, or the button where Squatch stands by it. Same words as `src/modules/home-looks-lines.js`.

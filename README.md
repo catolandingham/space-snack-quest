@@ -4,23 +4,23 @@
 | Lines | Heading |
 | --- | --- |
 | 25–37 | # Space Snack Quest |
-| 38–260 | ## Chapter 1 redesign (on main) |
-| 261–275 | ## Music credits |
-| 276–306 | ## Source and build |
-| 307–317 | ## Debug link |
-| 318–325 | ## Automatic checks |
-| 326–329 | ## Screen fit |
-| 330–353 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 354–359 | ## Scene 1 morning |
-| 360–363 | ## SKIP on the sing-along |
-| 364–367 | ## The morning's new order and lines that move on by themselves |
-| 368–371 | ## Chapter 1 kid robot |
-| 372–388 | ## Phase 1: kitchen and diner clarity |
-| 389–401 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 402–415 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 416–425 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 426–443 | ## Progression tests |
-| 444–470 | ## Left as they were |
+| 38–261 | ## Chapter 1 redesign (on main) |
+| 262–276 | ## Music credits |
+| 277–307 | ## Source and build |
+| 308–318 | ## Debug link |
+| 319–326 | ## Automatic checks |
+| 327–330 | ## Screen fit |
+| 331–354 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 355–360 | ## Scene 1 morning |
+| 361–364 | ## SKIP on the sing-along |
+| 365–368 | ## The morning's new order and lines that move on by themselves |
+| 369–372 | ## Chapter 1 kid robot |
+| 373–389 | ## Phase 1: kitchen and diner clarity |
+| 390–402 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 403–416 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 417–426 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 427–444 | ## Progression tests |
+| 445–471 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -37,6 +37,7 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 
 ## Chapter 1 redesign (on main)
 
+2026-11-30 (`fix/photo-secret-tap`, draft, not merged): the drawing behind the crooked photo has no big button now (Brian: "The hidden photo is too easy to find - has the big button to click on"). It is found only by a double tap on the crooked photo itself, in the photo wall close-up and on pickup day's push through the hallway, inside its drawn edges with no margin; one tap does nothing, or a small wobble of the frame in the wall close-up. The big button reads NEXT on every photo; the gold outlines and the soft white glow are gone. `LIFT · photo` is marked removed in the lines files and the sheet. The payoff, TAKE · drawing and the tally are unchanged. Tests: `tests/egg-drawing.mjs` (new), `tests/evening.mjs`, `tests/pickup.mjs`, `tests/eotm-photos.mjs`, `tests/ch1-kid-play.mjs`. Docs match main: yes. Not yet played by a person.
 2026-11-30 (`feat/home-looks`, not merged): Squatch's things at home talk back. A tap on the Stars Cakes chart over his bed opens it close up, then he says two lines; a tap on the STAY IN HERE poster, the TV (while off), the wall speaker, the desk (when homework is not the goal) or, on Day 2, anywhere on the crate bed (the FRAGILE label's line; one tap on POOP gives it after 0.4 s, a double tap is the egg) gives one line each; no bucket line (Brian: too confusing), the thing glowing soft white (`src/modules/home-looks.js`, words in `home-looks-lines.js`). Also LOOK · <thing> on the big button by each. Day 1 home alone, Day 2's home morning, Day 2's evening home alone. Test: `tests/home-looks.mjs`.
 
 2026-11-30 (`fix/disguise-no-cones`, draft, not merged): in a whole disguise at the party no cones are drawn (the "?" still shows); they come back when a piece falls off, and a fallen piece can be picked up at once, as Brian asked.
