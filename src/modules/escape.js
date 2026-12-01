@@ -20,7 +20,7 @@
  *        "Goat-sized. You keep watch."; ROLL · ball at the vent.
  *   48   the player is Mops in the vent (escape-vent-art.js; the room is the locked picture vent-room-empty-v1.png): the
  *        big vent opens straight into his room (round 7, q 125: no crawl), LIGHT · lamp, LOOK · wall, LOOK · toy bin,
- *        LOOK · stubs (ST crossed out for M), WRITE · note one line a tap, Squatch's eyes at the grille twice, TAKE · pink
+ *        LOOK · stubs (ST crossed out for M), WRITE · note one line a tap (no Squatch eyes at the grille: Brian 2026-11-28 and 2026-11-30), TAKE · pink
  *        slip; every close-up waits for NEXT.
  *   49   out in the bay, Squatch again: "I hope he didn't read the order form." (a thought), "Mmf! Mmf mmf!", "You're gumbling again!", GRAB · pink slip, the fold, the plan's
  *        tick.
@@ -68,7 +68,7 @@ import { keypadNear, drawOpeningSlide } from "./office-opening.js";
 import { drawClosedSign, drawOfficeThings, drawSpinStars } from "./escape-office-art.js";
 import { BOT, botAt, coneShows, botCone, visibleFan, fanSees, drawBotCone, botWatch, OFFICE_ROOM } from "./office-robot.js";
 import { drawOfficeBall, ZOOM_DELAY as OFFICE_ZOOM_DELAY } from "./office-robot-art.js";
-import { drawTunnel, drawDark, drawDeskThings, drawNotePad, drawEyesInset, drawNoteCloseup, drawFoldCloseup } from "./escape-vent-art.js";
+import { drawTunnel, drawDark, drawDeskThings, drawNotePad, drawNoteCloseup, drawFoldCloseup } from "./escape-vent-art.js";
 import { LUNCH_SOLIDS, LUNCH_BOUNDS } from "./lunch-sneak-place.js";
 import { createGuestArt } from "./guests.js";
 import {
@@ -247,7 +247,6 @@ export function createEscape(bridge) {
     planAt: -1,
     vent: "",
     lamp: true,
-    eyesAt: -1,
     noteLines: 0,
     foldAt: -1,
     folded: false,
@@ -843,15 +842,13 @@ export function createEscape(bridge) {
     go("lamp", { vent: "room" });
     control("chip-lamp");
   }
-  // Squatch's eyes at the grille, in their small round picture, for a moment (no words)
-  const eyesPop = () => [E().run(() => (L().eyesAt = E().time())), E().until(() => E().time() - L().eyesAt >= ES_PACE.eyes)];
   function lightLamp() {
     const e = E();
     busy();
     go("lit", { lamp: true });
     sfx("key");
     // the room lit, held still a breath before anything can be tapped
-    e.queue([wait(ES_PACE.lampHold), ...eyesPop(), e.run(() => (go("wall"), control("chip-wall")))]);
+    e.queue([wait(ES_PACE.lampHold), e.run(() => (go("wall"), control("chip-wall")))]);
   }
   const DESK_HOLD = 0.5;
   const BITE = 0.35; // (fix 54) seconds his head is down for the bite
@@ -889,7 +886,6 @@ export function createEscape(bridge) {
     e.queue([
       e.until(() => e.time() - L().noteAt >= 0.9),
       e.run(() => (L().cu = "")),
-      ...eyesPop(),
       e.run(() => (go("slip"), control("chip-slip-take"))),
     ]);
   }
@@ -1887,7 +1883,6 @@ export function createEscape(bridge) {
       sp && sp.thing && (out.mark = markBox(ctx, sp.thing, t, 6, e.get("moPose") !== "hidden" ? [personBox("mops", m.x, m.y, VENT_ROOM.scale)] : []));
       out.next = sp ? sp.id : "";
     }
-    if (l.eyesAt >= 0 && t - l.eyesAt < ES_PACE.eyes) out.eyes = drawEyesInset(ctx, t - l.eyesAt);
     if (l.cu === "note") (blurBehind(ctx), (out.note = drawNoteCloseup(ctx, l.noteLines, t)));
     return { ...out, sheet: d.sheet, mopsBack: (m.f || 1) > 0 };
   }

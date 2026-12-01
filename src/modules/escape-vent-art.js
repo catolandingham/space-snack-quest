@@ -128,37 +128,6 @@ export function drawNotePad(ctx) {
   esPaint(ctx, CREAM, 3);
   ctx.restore();
 }
-/** Squatch's two eyes at the grille, in a small round picture (twice, 2 seconds each). */
-export function drawEyesInset(ctx, age) {
-  const k = Math.min(1, age / 0.25, Math.max(0, (2 - age) / 0.25)),
-    x = 120,
-    y = 120,
-    r = 86 * k;
-  if (r <= 2) return null;
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, TAU);
-  ctx.fillStyle = "#1b1f29";
-  ctx.fill();
-  ctx.lineWidth = 6;
-  ctx.strokeStyle = "#ffffff";
-  ctx.stroke();
-  ctx.clip();
-  // the grille's slats, his eyes between them
-  for (const d of [-26, 26]) {
-    ctx.beginPath();
-    ctx.ellipse(x + d * k, y, 18 * k, 22 * k, 0, 0, TAU);
-    esPaint(ctx, "#ffffff", 3);
-    ctx.beginPath();
-    ctx.arc(x + d * k + 6 * k, y + 4 * k, 9 * k, 0, TAU);
-    esPaint(ctx, ES_INK);
-  }
-  ctx.fillStyle = "#8a93a3";
-  for (const dy of [-46, 34]) ctx.fillRect(x - r, y + dy * k, r * 2, 14 * k);
-  ctx.restore();
-  return { x, y, r };
-}
-
 // ---------- the close-ups (cutaway.js PANELS; each waits for NEXT: they have words) ----------
 // The toy bin, close: the twin rocket, the board above it.
 function toysPanel(ctx) {

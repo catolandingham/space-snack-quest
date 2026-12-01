@@ -61,7 +61,7 @@ export const ROBOT_SIGHT = Object.freeze({ run: 170 }); // (its cone: bay-watch.
 
 // Inside the vent (its locked picture since 2026-11-26: docs/locked-rooms/vent-room-empty-v1.png, drawn by escape-art.js
 // drawVentRoomPicture). The grille is on the left (Squatch
-// outside it, rolled up, his eyes between the slats); Mops's desk on the right, his back to the grille.
+// outside it, rolled up, hidden: no eyes shown, Brian 2026-11-28 and 2026-11-30); Mops's desk on the right, his back to the grille.
 export const VENT_ROOM = Object.freeze({
   grille: Object.freeze({ x0: 24, y0: 250, x1: 150, y1: 470 }),
   eyes: Object.freeze({ x: 86, y: 384 }),
@@ -238,7 +238,6 @@ export const ES_PACE = Object.freeze({
   touch: 1.0, // 45a: Mops's hoof on the crate's worn letter before "...Mars."
   brochureUp: 2.6, // 45a: the brochure held up, big
   lampHold: 1.4, // 48: the room lit, held still before anything can be tapped
-  eyes: 2.0, // 48: Squatch's eyes at the grille, in their small round picture
   fold: 1.0, // 49: the slip folded, the paw print inside
   planPop: 2.4, // the crayon plan pops up with a tick
   ghjk: 1.4, // 51: Mops's hooves on the keys before "Hooves. You do it."
