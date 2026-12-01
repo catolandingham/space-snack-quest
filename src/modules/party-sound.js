@@ -505,6 +505,7 @@ export function createPartySound(getEngine) {
     },
     /** Stops the band, the ambience and the humming (the party is over, or a restart). */
     stop() {
+      dancing = false; // (a restart or the party's end: the next party starts in the hall's own mix)
       bandStop();
       crowdWant = false;
       crowdGain && crowdGain.gain.setTargetAtTime(0, crowdGain.context.currentTime, 0.2);
