@@ -402,6 +402,15 @@ const still = (page, name) => page.screenshot({ path: join(OUT, name + ".png") }
 {
   // "Tried" is his first three spots: two hits do not count, the third does. Sound is off here.
   const { page, errors } = await open(false);
+  // Brian 2026-11-30: "when you start the dance, it should say Storm Stop Slovenia": the band's approved line is drawn in the
+  // dance view at its start (sound off too), and gone a few seconds in
+  {
+    await draw(page);
+    const t0 = await page.evaluate(() => window.__texts.filter((t) => t.text === "Stormtop-vania 1-2-3-4-5!").map((t) => ({ y: Math.round(t.y), a: t.alpha })));
+    await run(page, 3);
+    const t3 = await page.evaluate(() => window.__texts.filter((t) => t.text === "Stormtop-vania 1-2-3-4-5!").length);
+    g.check("the dance opens with the band's line \"Stormtop-vania 1-2-3-4-5!\" over them (one bubble), gone 3 s in", t0.length === 1 && t0[0].y < 341 && t3 === 0, { t0, t3 });
+  }
   for (let i = 0; i < 2; i++) (await live(page), await tapGlow(page));
   await page.touchscreen.tap(W - 36, 36);
   let s = await st(page);
