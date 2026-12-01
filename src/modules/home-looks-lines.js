@@ -15,21 +15,21 @@ import { SNACK } from "./snack-name.js";
 import { morningWords } from "./home-morning-lines.js";
 
 const LOOK_YES = "Brian 2026-11-30, Snack Quest Chat: \"Yes, build all\"";
-const LOOK_ASKED = "new with the home looks (2026-11-30); needs Brian's yes";
+const LOOK_ASKED = "Brian 2026-11-30, Snack Quest Chat: \"Yes to both\" (the five LOOK button names and the merge, PR #142)";
 
 export const HOME_LOOK_LINES = Object.freeze([
   { id: "button-chart", who: "button", text: morningWords("button-chart"), status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: \"good with making star cakes tappable\" (home-morning-lines.js button-chart)" },
   { id: "sq-chart-1", who: "sq", text: `My ${SNACK.name} chart. Every kind I've tried.`, status: "approved", source: LOOK_YES },
   { id: "sq-chart-2", who: "sq", text: "None are like the one from my crate.", status: "approved", source: LOOK_YES },
-  { id: "button-poster", who: "button", text: "LOOK · poster", status: "needs-yes", source: LOOK_ASKED },
+  { id: "button-poster", who: "button", text: "LOOK · poster", status: "approved", source: LOOK_ASKED },
   { id: "sq-poster", who: "sq", text: "Mops made a sign. Like I could forget.", status: "approved", source: LOOK_YES },
-  { id: "button-tv", who: "button", text: "LOOK · TV", status: "needs-yes", source: LOOK_ASKED },
+  { id: "button-tv", who: "button", text: "LOOK · TV", status: "approved", source: LOOK_ASKED },
   { id: "sq-tv", who: "sq", text: "Mops says too much TV makes your fur flat.", status: "approved", source: LOOK_YES },
-  { id: "button-speaker", who: "button", text: "LOOK · speaker", status: "needs-yes", source: LOOK_ASKED },
+  { id: "button-speaker", who: "button", text: "LOOK · speaker", status: "approved", source: LOOK_ASKED },
   { id: "sq-speaker", who: "sq", text: "It talks all day. Never says hi to me.", status: "approved", source: LOOK_YES },
-  { id: "button-desk", who: "button", text: "LOOK · desk", status: "needs-yes", source: LOOK_ASKED },
+  { id: "button-desk", who: "button", text: "LOOK · desk", status: "approved", source: LOOK_ASKED },
   { id: "sq-desk", who: "sq", text: "Homework. Later. Much later.", status: "approved", source: LOOK_YES },
-  { id: "button-label", who: "button", text: "LOOK · label", status: "needs-yes", source: LOOK_ASKED },
+  { id: "button-label", who: "button", text: "LOOK · label", status: "approved", source: LOOK_ASKED },
   { id: "sq-label", who: "sq", text: "Fragile. I ain't fragile!", status: "approved", source: "Brian 2026-11-30, Snack Quest Chat: his own wording (\"Yes, build all\")" },
 ]);
 

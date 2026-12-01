@@ -45,17 +45,17 @@ Brian, 2026-11-30: "if I click on stars cakes poster, it should explain briefly 
 | The chart (2 of 2; the crate bed glows) | Squatch | None are like the one from my crate. | Approved (Brian 2026-11-30) |
 | By the chart | Button | LOOK · chart | Approved (Brian 2026-11-28) |
 | The STAY IN HERE poster | Squatch | Mops made a sign. Like I could forget. | Approved (Brian 2026-11-30) |
-| By the poster | Button | LOOK · poster | Needs Brian's yes |
+| By the poster | Button | LOOK · poster | Approved (Brian 2026-11-30, "Yes to both") |
 | The TV, while it is off | Squatch | Mops says too much TV makes your fur flat. | Approved (Brian 2026-11-30) |
-| Under the TV | Button | LOOK · TV | Needs Brian's yes |
+| Under the TV | Button | LOOK · TV | Approved (Brian 2026-11-30, "Yes to both") |
 | The wall speaker | Squatch | It talks all day. Never says hi to me. | Approved (Brian 2026-11-30) |
-| Under the speaker | Button | LOOK · speaker | Needs Brian's yes |
+| Under the speaker | Button | LOOK · speaker | Approved (Brian 2026-11-30, "Yes to both") |
 | Mops's bucket | Squatch | Mops's bucket. Do NOT drink the water. | Dropped (Brian 2026-11-30: "let's drop the bucket line then - too confusing"); the bucket is the egg's alone |
 | By the bucket | Button | LOOK · bucket | Dropped with the line (Brian 2026-11-30) |
 | The desk, when the homework is not the goal | Squatch | Homework. Later. Much later. | Approved (Brian 2026-11-30) |
-| At the desk | Button | LOOK · desk | Needs Brian's yes |
+| At the desk | Button | LOOK · desk | Approved (Brian 2026-11-30, "Yes to both") |
 | The FRAGILE · THIS SIDE UP label: on Day 2 a tap anywhere on the crate bed, or one tap on POOP (Brian 2026-11-30: "fragile label should be anywhere on the bed, and poop is what requires specfiic double tap"); not on Day 1, where the bed is FLOP · bed's ("Agreed") | Squatch | Fragile. I ain't fragile! | Approved (Brian 2026-11-30, his wording) |
-| In front of the crate bed (Day 2) | Button | LOOK · label | Needs Brian's yes |
+| In front of the crate bed (Day 2) | Button | LOOK · label | Approved (Brian 2026-11-30, "Yes to both") |
 
 ## Office close-ups: approved (Brian 2026-11-29, art/office-robot)
 
