@@ -17,7 +17,8 @@ const LABELS = [
 ];
 
 const g = await startGame({ port: 9891, name: "button-size" });
-for (const size of [{ width: 390, height: 844, isMobile: true, hasTouch: true }, { width: 1100, height: 800 }]) {
+// A phone upright, a phone on its side (the button is 96 px there, not 104), and a computer.
+for (const size of [{ width: 390, height: 844, isMobile: true, hasTouch: true }, { width: 844, height: 390, isMobile: true, hasTouch: true }, { width: 1100, height: 800 }]) {
   const vname = `${size.width}x${size.height}`;
   const { page, errors, ctx } = await g.open("?ch=1", size);
   await page.evaluate(() => window.__ss.lockedReady);
@@ -96,7 +97,7 @@ for (const size of [{ width: 390, height: 844, isMobile: true, hasTouch: true },
   }
   const boxes = new Set(r.seen.flatMap((q) => [q.box, q.pressed]));
   g.check(`${vname}: the big button has one size for every label, pressed or not (${[...boxes].join(", ")})`, boxes.size === 1, r.seen.map((q) => `${q.label}: ${q.box} / pressed ${q.pressed}`));
-  g.check(`${vname}: a press still shows (the button goes darker while held)`, r.seen.every((q) => /brightness/.test(q.pressedLook)), r.seen.map((q) => `${q.label}: ${q.pressedLook}`));
+  g.check(`${vname}: a press still shows (the button goes darker while held)`, r.seen.every((q) => /brightness\(0\.[0-8]/.test(q.pressedLook)), r.seen.map((q) => `${q.label}: ${q.pressedLook}`));
   g.check(`${vname}: no label splits a word across two lines`, r.seen.every((q) => q.split.length === 0), r.seen.filter((q) => q.split.length).map((q) => `${q.label}: ${q.split.join(", ")}`));
   g.check(`${vname}: every label is 14 px or more and fits inside the button`, r.seen.every((q) => q.font >= 14 && !q.wide), r.seen.filter((q) => q.font < 14 || q.wide).map((q) => `${q.label}: ${q.font}px wide=${q.wide}`));
   const shown = (l) => r.seen.find((q) => q.label === l);
