@@ -4,23 +4,23 @@
 | Lines | Heading |
 | --- | --- |
 | 25–37 | # Space Snack Quest |
-| 38–261 | ## Chapter 1 redesign (on main) |
-| 262–276 | ## Music credits |
-| 277–307 | ## Source and build |
-| 308–318 | ## Debug link |
-| 319–326 | ## Automatic checks |
-| 327–330 | ## Screen fit |
-| 331–354 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 355–360 | ## Scene 1 morning |
-| 361–364 | ## SKIP on the sing-along |
-| 365–368 | ## The morning's new order and lines that move on by themselves |
-| 369–372 | ## Chapter 1 kid robot |
-| 373–389 | ## Phase 1: kitchen and diner clarity |
-| 390–402 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 403–416 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 417–426 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 427–444 | ## Progression tests |
-| 445–471 | ## Left as they were |
+| 38–262 | ## Chapter 1 redesign (on main) |
+| 263–277 | ## Music credits |
+| 278–308 | ## Source and build |
+| 309–319 | ## Debug link |
+| 320–327 | ## Automatic checks |
+| 328–331 | ## Screen fit |
+| 332–355 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 356–363 | ## Scene 1 morning |
+| 364–367 | ## SKIP on the sing-along |
+| 368–371 | ## The morning's new order and lines that move on by themselves |
+| 372–375 | ## Chapter 1 kid robot |
+| 376–392 | ## Phase 1: kitchen and diner clarity |
+| 393–405 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 406–419 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 420–429 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 430–447 | ## Progression tests |
+| 448–474 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -354,6 +354,8 @@ Four complaints Brian raised again and again now have tests that run with `npm t
 - `tests/party-scenes.mjs`: the party night's first half (P1 to P5) played at phone size: the door outline and PEEK · door, only his head in the gap, the lines in order with no wordless wait, the banner glow, the teach card; his doorway and the plant's step-in spot outside every cone through the glancer's whole rhythm, cones whole and equal to sight; the one capture rule three ways (caught: the LOCKUP card with who and where and P2 again; plant: "They lost you." and P3; home: the guard follows, HIDE · bed, the calm from the door gap); the close-up once a play; the vent's warning and alarm; P3's order, faces and bubble; the flyer on his back and on the floor; the full-screen dress-up's snap, swap, meter, GO · party and ↺; the hand-off to the free play with no arrow dance. Stills of every warning at 375 x 812 go to `tests/out/party-stills/`. `tests/party-lines.mjs` checks `src/modules/party-lines.js` against `docs/PARTY-LINES-FOR-BRIAN.md`.
 
 ## Scene 1 morning
+
+2026-11-30: `tests/morning-climb.mjs` samples real pixels as Squatch climbs out of the crate bed and walks past it (the crate's front is never over him once his feet are in front of its floor line, or while he climbs out). `tests/morning-sing-stars.mjs`: an on-time SING ALONG tap pays 25 stars once (needs Brian's yes), off-time, SKIP and a repeat pay none.
 
 `tests/morning-mop-loop.mjs` plays the quiet room on a phone: Mops's loop in order (head down, mopping, to the bucket, wringing, walking back, again) with the room still waiting 45 seconds later; the beard's sweep, the wet shine following and drying, the wrung beard and the drops over the painted bucket, all measured in the drawn picture; he never stands in the bed, on Squatch, the desk, the lunch bag or the bucket; a tap at seven points of the loop (nobody jumps, the lines come in order, he says "Morning, Squatch." where he stopped, mops to his bucket from there and the morning reaches the song step); ↺ during the loop; and the sound (the snore over a sleeping stroke, no squeak in a sleeping stroke, strokes at the beard's turns, the squeeze and drips only at the bucket, nothing with sound off).
 

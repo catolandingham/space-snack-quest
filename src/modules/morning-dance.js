@@ -49,11 +49,21 @@ export const SING = Object.freeze({
   walk: 150, // Squatch's pace to his dancing spot (game pixels a second)
   turnBeats: 4, // one turn of the spin is a bar
   cutaway: 4, // the cutaway's length (seconds; Brian 30a: 2 to 4)
+  // "the right time" (Brian 2026-11-30: "we should get points for singing floating in space at the right time"): a SING ALONG
+  // tap from this long before a lyric to this long after it is on time.
+  onTimeBefore: 1.5,
+  onTimeAfter: 0.4,
+  stars: 25, // what an on-time tap pays, once (like the group photo; NEEDS BRIAN'S YES, docs/DECISIONS.md "Morning one")
 });
 
 /** The first lyric time at or after song time `s` (less the lead), or null when none is near enough (SING.waitMost). */
 export function nextLyric(s) {
   for (const at of SING_TIMES.sung) if (at - SING.lead >= s - 1e-6) return at - s <= SING.waitMost ? at : null;
+  return null;
+}
+/** The lyric time a tap at song time `s` is on time for (SING.onTimeBefore before it to SING.onTimeAfter after), or null. */
+export function onBeat(s) {
+  for (const at of SING_TIMES.sung) if (s >= at - SING.onTimeBefore && s <= at + SING.onTimeAfter) return at;
   return null;
 }
 /** Song time when SING ALONG is offered. */
