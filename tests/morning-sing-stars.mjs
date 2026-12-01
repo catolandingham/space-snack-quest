@@ -2,7 +2,9 @@
  * Stars for singing "Floating in space" at the right time (Brian, 2026-11-30, playtest: "we should get points for singing
  * floating in space at the right time"). The player taps SING ALONG once; the tap is on time when it comes from
  * SING.onTimeBefore before a lyric to SING.onTimeAfter after it (morning-dance.js onBeat). An on-time tap pays SING.stars
- * once (a "+N" flies to the star count, no words, then the ledger's "sing" entry holds them). An off-time tap pays nothing, SKIP pays nothing, and neither SKIP nor a second flight pays twice.
+ * once (a "+10" flies to the star count, no words, then the ledger's "sing" entry holds them, and the end-of-chapter board's "Other" row
+ * shows 10 / 10: Brian, 2026-11-30, "Can't there just be a row of other? And seems like it should be 10 stars maybe??"). An off-time tap pays
+ * nothing, SKIP pays nothing, and neither SKIP, a second flight, nor a real ↺ then a second on-time tap pays twice; the chapter reset ends a flight.
  *   SSQ_PORT_OFFSET=5100 node tests/morning-sing-stars.mjs
  */
 import { join, dirname } from "node:path";
@@ -19,22 +21,38 @@ const VIEW = { width: 390, height: 844, deviceScaleFactor: 1 };
 
 g.check("the window: on time from 1.5 s before a lyric to 0.4 s after, off time outside it", onBeat(SUNG[0] - 1.4) === SUNG[0] && onBeat(SUNG[0] + 0.3) === SUNG[0] && onBeat(SUNG[0] - 1.9) === null && onBeat(SUNG[0] + 0.6) === null, SUNG);
 
-async function open() {
-  const { page, errors } = await g.open("?ch=1", VIEW);
+async function open(real = false) {
+  const { page, errors } = await g.open("?ch=1", real ? { ...VIEW, isMobile: true, hasTouch: true } : VIEW);
+  real && (await page.evaluate(() => (window.requestAnimationFrame = () => 0))); // (the test's ticks are the only clock)
   const tick = (sec, step = 0.05) => page.evaluate((sec, step) => { for (let t = 0; t < sec - 1e-9; t += step) window.__ss.tick(step); }, sec, step);
   const st = () => page.evaluate(() => ({ song: window.SSQ.homeMusic.songTime(), stars: window.__ss.op.stars || 0, ctrl: !!window.__ss.op.ctrl, d: window.SSQ.beat("ch1-morning").debug(), led: window.__ss.boardLedger ? window.__ss.boardLedger() : null }));
   // to the offer of SING ALONG
-  await page.evaluate(() => {
+  const toOffer = () => page.evaluate(() => {
     const ss = window.__ss, n = ss.op;
     for (let i = 0; i < 4000 && !(n.ctrl && n.ch1Chip); i++) {
       if (n.cur && ["card", "bub", "wait", "cutaway"].includes(n.cur.k)) ((n.bt = 1), ss.opTap());
       ss.tick(0.05);
     }
   });
+  await toOffer();
   const until = async (song) => { let s = await st(); for (let i = 0; i < 2000 && s.song < song; i++) { await tick(0.02, 0.02); s = await st(); } return s; };
   const sing = () => page.evaluate(() => (window.__ss.spotsNow() || []).find((x) => x && x.id === "sing").f());
   const settle = async (sec) => page.evaluate((sec) => { const ss = window.__ss, n = ss.op; for (let t = 0; t < sec; t += 0.05) { if (n.cur && ["card", "bub", "wait"].includes(n.cur.k)) ((n.bt = 1), ss.opTap()); ss.tick(0.05); } return n.stars || 0; }, sec);
-  return { page, errors, tick, st, until, sing, settle };
+  // A finger tap on the big button (it reads SING ALONG here): real input, not the spot's own function.
+  const tapButton = async () => {
+    const at = await page.evaluate(() => { const b = document.querySelector('[role="button"]'), r = b.getBoundingClientRect(); return { text: b.textContent.trim(), x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+    await page.touchscreen.touchStart(at.x, at.y);
+    await new Promise((ok) => setTimeout(ok, 40));
+    await page.touchscreen.touchEnd();
+    return at.text;
+  };
+  const showBoard = () => page.evaluate(() => {
+    const n = window.__ss.op;
+    n.scene = "Q9"; n.room = "office"; n.ch1Office = true; n.ch1Pickup = null; n.ctrl = false; n.q = []; n.cur = { k: "panel", id: "tally" };
+    window.__ss.drawFrame(); window.SSQ.syncEggTally();
+    return document.getElementById("ss-scoreboard").innerText.replace(/\s+/g, " ");
+  });
+  return { page, errors, tick, st, until, sing, settle, toOffer, tapButton, showBoard };
 }
 
 // A: on time (0.4 s before the first lyric): +SING.stars once, the "+N" flying first.
@@ -50,8 +68,8 @@ async function open() {
   // a second flight (a ↺ back to the song, or any repeat) does not pay again: the ledger holds the entry
   const again = await r.page.evaluate(() => { const ss = window.__ss, n = ss.op; n.ch1Morning = { ...n.ch1Morning, starFly: { at: window.SSQ.engine().time() - 5 } }; for (let i = 0; i < 20; i++) ss.tick(0.05); return n.stars; });
   g.check("a second flight pays nothing more", again === SING.stars, again);
-  const led = await r.page.evaluate(() => window.__ss.boardLedger ? window.__ss.boardLedger() : null);
-  g.check("the chapter's ledger holds the stars under \"sing\" (the scoreboard's rows are not changed until Brian says yes)", !led || led.sing === SING.stars, led);
+  const lines = await r.page.evaluate(() => window.SSQ.boardLines());
+  g.check("the real board model lists the sing-along's stars under Other (10 / 10)", lines.includes("Other 10 / 10"), lines);
   g.check("no page errors (on time)", r.errors.length === 0, r.errors);
 }
 // B: off time, early (just after the offer: 1.9 s before the first lyric) and late (1 s after it): no stars.
@@ -79,5 +97,54 @@ for (const [name, at] of [["early", SUNG[0] - 1.9], ["late", SUNG[0] + 0.6]]) {
   await r.page.evaluate(() => window.SSQ.skip.press());
   const stars = await r.settle(8);
   g.check("SKIP right after an on-time tap pays once, not twice", stars === SING.stars, stars);
+}
+// D: end to end with real input: a finger tap on the button on time, then the end-of-chapter board shows Other 10 / 10.
+// Then a real ↺ (the section restart), the morning played again, a second on-time tap: still 10, not 20.
+{
+  const r = await open(true);
+  await r.until(SUNG[0] - 0.4);
+  const label = await r.tapButton();
+  // tick until the stars have landed, still inside the sing step (the sung bubbles and the cutaway)
+  let paid = null;
+  for (let i = 0; i < 120 && !paid; i++) {
+    paid = await r.page.evaluate(() => {
+      const ss = window.__ss, n = ss.op;
+      if (n.cur && n.cur.k === "bub") ((n.bt = 1), ss.opTap());
+      ss.tick(0.05);
+      return (n.stars || 0) >= 10 ? { stars: n.stars, step: window.SSQ.beat("ch1-morning").debug().step } : null;
+    });
+  }
+  const board = await r.showBoard();
+  g.check("a finger tap on the SING ALONG button, on time, pays 10 and the board lists Other at 10 / 10", /SING ALONG/.test(label) && paid && paid.stars === SING.stars && /Other 10 \/ 10/.test(board), { label, paid, board });
+  // a real ↺ now, with the stars already paid and the beat still in its sing step: it goes back to the offer of SING ALONG
+  await r.page.evaluate(() => { const n = window.__ss.op; n.cur = null; n.q = []; n.scene = "Q1"; n.room = "closet"; n.ch1Office = false; });
+  await r.page.evaluate(() => window.SSQ.engine().restartPart());
+  await r.tick(0.1);
+  await r.page.evaluate(() => window.SSQ.syncEggTally()); // (the board is shut: the big button is back)
+  const back = await r.page.evaluate(() => ({ step: window.SSQ.beat("ch1-morning").debug().step, chip: window.__ss.op.ch1Chip, stars: window.__ss.op.stars || 0 }));
+  await r.toOffer();
+  const now = (await r.st()).song,
+    next = SUNG.find((t) => t - 0.4 > now + 0.1);
+  await r.until(next - 0.4);
+  const label2 = await r.tapButton();
+  await r.tick(0.1);
+  const stars2 = await r.settle(6);
+  const lines = await r.page.evaluate(() => window.SSQ.boardLines());
+  g.check("after a real ↺ (back at the offer, stars already paid) and a second on-time tap the stars are still 10, not 20, and the board says Other 10 / 10", back.step === "song" && /SING ALONG/.test(label2) && stars2 === SING.stars && lines.includes("Other 10 / 10"), { back, label2, stars2, lines });
+  g.check("no page errors (end to end)", r.errors.length === 0, r.errors);
+}
+// E: the chapter reset ends a flight: no stars land afterwards and the board's Other is back to 0 / 10.
+{
+  const r = await open();
+  await r.until(SUNG[0] - 0.4);
+  await r.sing();
+  await r.tick(0.9);
+  const flying = await r.page.evaluate(() => !!(window.__ss.op.ch1Morning && window.__ss.op.ch1Morning.starFly));
+  await r.page.evaluate(() => window.SSQ.engine().resetChapter());
+  const gone = await r.page.evaluate(() => !(window.__ss.op.ch1Morning && window.__ss.op.ch1Morning.starFly));
+  await r.tick(3);
+  const stars = await r.page.evaluate(() => window.__ss.op.stars || 0);
+  const lines = await r.page.evaluate(() => window.SSQ.boardLines());
+  g.check("the chapter reset ends the flight (it was flying), pays nothing after, and Other is 0 / 10", flying && gone && stars === 0 && lines.includes("Other 0 / 10"), { flying, gone, stars, lines });
 }
 await g.finish("morning-sing-stars");
