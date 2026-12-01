@@ -429,6 +429,7 @@ async function keepGoing(name, outfit, lost) {
 {
   const o = await keepGoing("tophat", { head: "tophat", face: "shades", body: "shirt", legs: "boots" }, []);
   g.check("before the card, Mops comes in and sends the guard off while Squatch is under the bed: the six lines, word for word, in order, each from its speaker", o.guardFirst && JSON.stringify(o.talk.map((l) => [l[0], l[1]])) === JSON.stringify(GUARD_TALK), o.talk);
+  g.check("played bubbles, literal words (rule 9, Brian's own words): the Wookiee line, the poker night invitation and the thumbs line were each shown, in order", JSON.stringify(o.talk.map((l) => l[1]).slice(2).filter((t, k) => k !== 1)) === JSON.stringify(["Sure. I'm hiding a Wookiee in here.", "You coming to poker night?", "You know I don't have opposable thumbs."]), o.talk);
   g.check("over the guard's bubble, a name (\"A guard\"), never blank; over Mops's, \"Mops\"", o.talk.filter((l) => l[0] === "mops").every((l) => l[2] === "Mops") && o.talk.filter((l) => l[0] === "guard").every((l) => l[2] === "A guard"), o.talk.map((l) => l[2]));
   g.check("a tap on \"Keep going\" closes the card: the ending (P8a), and no \"They lost you.\" was said", o.closed && o.noNote);
   g.check("Squatch comes out still in costume and takes the flyer from his bed; Mops turns to him and hearts float up (no glow; Brian 2026-11-26, #48), before any line", o.fetch && o.cameOut && o.look, [o.fetch, o.cameOut, o.look]);
