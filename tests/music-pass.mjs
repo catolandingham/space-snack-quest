@@ -18,7 +18,7 @@ const db = (gain) => 20 * Math.log10(gain);
 const THEME_LUFS = -17.12;
 const BABBLE_LUFS = -28.18;
 const BABBLE_TP = -5.31; // ffmpeg true peak of sounds/baby-babble.mp3
-const MASTER = 0.5;
+const MASTER = 1; // the master level since 2026-11-30 (it was 0.5; the limiter in sound-out.js sits after it)
 const themePlayed = THEME_LUFS + db(1 * MIX.music * MASTER);
 const babbleChain = BABY_SOUNDS.babble.level * MIX.effects * MASTER;
 const babblePlayed = BABBLE_LUFS + db(babbleChain);
@@ -27,7 +27,7 @@ const babblePeak = BABBLE_TP + db(babbleChain);
 g.check("the home rotation is Carefree then Rainbows, and the gift uses the same list", JSON.stringify(P.listFor("home")) === JSON.stringify(["carefreeOnce", "rainbowsOnce"]) && JSON.stringify(P.listFor("gift")) === JSON.stringify(P.listFor("home")) && !P.listFor("home").includes("morningOnce"));
 g.check('Morning plays from the Day 2 speaker only (the "day2am" row)', P.fileFor("day2am") === "music/morning.mp3" && P.listFor("day2am").length === 1);
 g.check("the bedtime snore gain is 0.8 (it was 2.5)", BEDTIME_SOUND.snore === 0.8);
-g.check("baby babble gain is 2.2: played a little under the theme, true peak at least 4 dB under full scale; singing stays 0.9", BABY_SOUNDS.babble.level === 2.2 && babblePeak <= -4 && babblePlayed < themePlayed && BABY_SOUNDS.singing.level === 0.9, { themePlayed, babblePlayed, babblePeak, level: BABY_SOUNDS.babble.level });
+g.check("baby babble gain is 2.2: played a little under the theme (its peak after the limiter, under -1 dBFS, is measured on the real file in tests/sound-out.mjs); singing stays 0.9", BABY_SOUNDS.babble.level === 2.2 && babblePeak < 3 && babblePlayed < themePlayed && BABY_SOUNDS.singing.level === 0.9, { themePlayed, babblePlayed, babblePeak, level: BABY_SOUNDS.babble.level });
 
 // The opening cards keep the title's visit, so Joe's theme carries on and home's turn is not taken.
 {
@@ -63,9 +63,29 @@ await sleep(400);
 
 const snore = await page.evaluate(async (level) => {
   const m = window.SSQ.morningSound;
-  const loud = await m.measure("snore", { level: 2.5 });
-  const now = await m.measure("snore", { level });
-  return { loud, now };
+  // The snore is made from random noise (synth.js: the noise buffer and the start offset use Math.random), and each
+  // measure() builds a fresh offline context. Two measures with different noise differ by about +-20% in peak, so
+  // the ratio check failed about 1 run in 6. Both measures now get the same seeded noise, so the only thing that
+  // differs between them is the level, which is what the check is about.
+  const real = Math.random;
+  const seeded = () => {
+    let a = 0x9e3779b9;
+    Math.random = () => {
+      a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  };
+  try {
+    seeded();
+    const loud = await m.measure("snore", { level: 2.5 });
+    seeded();
+    const now = await m.measure("snore", { level });
+    return { loud, now };
+  } finally {
+    Math.random = real;
+  }
 }, BEDTIME_SOUND.snore);
 g.check("the bedtime snore at 0.8 peaks well under the old 2.5 level, and it is still a real sound", snore.now && snore.loud && snore.now.peak < snore.loud.peak * 0.4 && snore.now.peak > 0.15, snore);
 
