@@ -2920,12 +2920,16 @@ export function createEvening(bridge) {
       return back ? (jump(back), true) : false;
     },
     /**
-     * The sleepy kick (egg-kick.js): while Squatch is up at night at home and Mops lies asleep by the bed, where his beard is
-     * ({ box, head }, game positions), else null. Mops must be fully asleep (he has settled), not mid-stir or bumped.
+     * The sleepy kick (egg-kick.js): all through night one's sneak-out at home while Mops lies asleep by the bed (step "out",
+     * from its very start with Squatch still in bed, and "tobed", on his way back), where his beard is ({ box, head, bed },
+     * game positions), else null. Mops must be fully asleep (he has settled), not mid-stir or bumped. Brian 2026-11-30: "When
+     * sneaking out when mops is sleeping is when I was hoping for head butt". (Squatch's own pose, not the engine's: at home
+     * in the dark the engine's pose is always "lie", since this file draws him.)
      */
     kickAt() {
       const s = live();
-      if (!s || !s.mopsSleep || room() !== "closet" || s.bed || s.bumping || !["out", "tobed"].includes(s.step)) return null;
+      if (!s || !s.mopsSleep || room() !== "closet" || s.bumping || !["out", "tobed"].includes(s.step)) return null;
+      if (!(s.bed ? s.pose === "lie" : s.pose === "stand")) return null;
       const m = s.mopsSleep;
       if (!(m.tip >= 1 && m.roll >= 1 && m.eyes >= 1) || (m.wake || 0) > 0) return null;
       const k = mopsScale("closet"),
@@ -2933,7 +2937,12 @@ export function createEvening(bridge) {
         head = mopsTurnedHead(at.x, at.y, k, -1, MOPS_SLEEP.turn, 0),
         u = Math.max(k / 6, 0.8); // (measured at his home scale of about 6: the beard curls out beside his head on the bucket's rim)
       // above the bucket's own tap box (egg-bucket.js starts at y 484), so a tap on the bucket stays the bucket's
-      return { head: { x: Math.round(head.x), y: Math.round(head.y) }, box: { x0: head.x - 22 * u, y0: head.y - 48 * u, x1: head.x + 62 * u, y1: Math.min(head.y + 13 * u, 482) } };
+      return { bed: !!s.bed, head: { x: Math.round(head.x), y: Math.round(head.y) }, box: { x0: head.x - 22 * u, y0: head.y - 48 * u, x1: head.x + 62 * u, y1: Math.min(head.y + 13 * u, 482) } };
+    },
+    /** The sleepy kick played while he was still in bed: he is out of it now, standing (as getUp leaves him). */
+    kickUp() {
+      const s = live();
+      s && s.bed && ((s.bed = null), setPose("stand"), control("chip-out"));
     },
     /** True from beat 37 until beat 43 takes over. */
     active() {
