@@ -606,7 +606,7 @@
         touchAction: "none",
         userSelect: "none",
         WebkitUserSelect: "none",
-        transform: a ? "scale(0.93)" : "none",
+        filter: a ? "brightness(0.8)" : "none", // pressed: darker, never smaller (one size, Brian 2026-11-30)
         opacity: dim ? 0.4 : 1,
         animation: f && !a ? "ssPulse 0.9s ease-in-out infinite" : "none",
         flex: "0 0 auto",
