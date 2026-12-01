@@ -3,21 +3,22 @@
 
 | Lines | Heading |
 | --- | --- |
-| 68–74 | # Master backlog |
-| 75–350 | ## Where main is (Chapter 1 redesign) |
-| 351–365 | ## Register |
-| 366–387 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 388–408 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 409–421 | ## Phase 2 (plan section 4, T13 to T18) |
-| 422–444 | ## Phase 1 (plan section 3, T5 to T12) |
-| 445–458 | ## SS40–SS44 |
-| 459–476 | ## Story rows |
-| 477–495 | ## Reset section |
-| 496–506 | ## Still open |
-| 507–510 | ## Chapter 1 replot, recorded and not built |
-| 511–720 | ## Changelog |
+| 69–75 | # Master backlog |
+| 76–351 | ## Where main is (Chapter 1 redesign) |
+| 352–366 | ## Register |
+| 367–388 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 389–409 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 410–422 | ## Phase 2 (plan section 4, T13 to T18) |
+| 423–445 | ## Phase 1 (plan section 3, T5 to T12) |
+| 446–459 | ## SS40–SS44 |
+| 460–477 | ## Story rows |
+| 478–496 | ## Reset section |
+| 497–507 | ## Still open |
+| 508–511 | ## Chapter 1 replot, recorded and not built |
+| 512–721 | ## Changelog |
 <!-- /section-index -->
 2026-11-30 (home looks, branch `feat/home-looks`, not merged): at home Squatch says a line about his things when tapped or LOOKed at (the chart after its close-up, the poster, the TV, the speaker, the desk, and on Day 2 the FRAGILE label anywhere on the crate bed), Brian's approved lines; the bucket line dropped (Brian: too confusing); optional, no yellow, goals and eggs first. Button words LOOK · poster/TV/speaker/desk/label need Brian's yes. Test: `tests/home-looks.mjs`. Docs match main: yes. Not yet played by a person.
+2026-11-30 (button size, branch `fix/button-size`, merged in PR #143): a press darkens the big action button instead of shrinking it, so it keeps one size (the kid robot saw 104x104 and 97x97 at 390x844). Tests: `tests/button-size.mjs`, `tests/ch1-kid-play.mjs` (now measures the button while held; `KID_SIZE`). Docs match main: yes. Not yet played by a person.
 2026-11-30 (no cones in disguise, branch `fix/disguise-no-cones`, draft, not merged): no cones in a whole disguise; back when fur shows. Tests: ch1-party-cones, party-showing6, plus the party suites. Docs match main: yes. Not yet played by a person.
 | 30–302 | ## Where main is (Chapter 1 redesign) |
 | 303–317 | ## Register |
