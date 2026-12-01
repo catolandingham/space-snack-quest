@@ -1075,7 +1075,7 @@ export function createLoadingBay(bridge) {
     if (!sqStanding(b) || e.get("moPose") === "hidden" || b.asMops) return false;
     return outlineSees(mopsCone(), e.pos("sq"), outlineK());
   }
-  // Where sight runs: the bay's sneak, the hallway walks (29 with Dot and Bob at work, 36), the hall's robots (the
+  // Where sight runs: the bay's sneak, the hallway walks (29 and 36: robots only; Dot and Bob left 29 on 2026-11-30), the hall's robots (the
   // player controls him there). (No "cargo": round 9 fix 30 cut the cargo sneak.)
   const SIGHT_STEPS = new Set(["sneak", "home", "walkby", "hall", "hallway"]);
   function sightTick(b, dt) {
