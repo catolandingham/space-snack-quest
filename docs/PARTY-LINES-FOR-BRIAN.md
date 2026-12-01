@@ -21,7 +21,7 @@ Half one is P1 to P5 (peek to dress-up), built first. Half two is P6 to P8. The 
 |---|---|---|---|---|---|---|
 | 1 | P1. Goal chip at home, only if he has not gone to the door after a while (the door's outline leads first) | Squatch: peek out the door | chip | one | approved | Brian 2026-11-24: Yes to all |
 | 2 | P1. Action button at his home door, where music notes drift in under it | PEEK · door | button | one | approved | Brian 2026-11-24: Yes to all |
-| 3 | P1 on. The cloth banner over the stage, top line | ROBOT VISITORS! | banner | one | approved | Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review) (was "ROBOTICS DELEGATION!") |
+| 3 | P1 on. The cloth banner over the stage, top line | ROBOTICS DELEGATION! | banner | one | approved | Brian's own words (walkthrough beat 3, kept 2026-11-07), restored 2026-11-30 |
 | 4 | P1 on. The same banner, second line | COMING SOON! | banner | one | approved | Brian 2026-11-24: Yes to all |
 | 5 | P1. Isfred on the stage, heard through the door gap while Squatch peeks | Mmf mmf... mm-mmf... mmf! | isfred | one | approved | walkthrough beat 3, Nov 14 |
 | 6 | P1. Squatch thinks it, looking at the banner | Robots? | sq | one | approved | walkthrough beat 3, Nov 14 |
@@ -55,7 +55,7 @@ Half one is P1 to P5 (peek to dress-up), built first. Half two is P6 to P8. The 
 | 34 | P6. The bartender, the first time she glances at his paw in the snacks | ...Nice gloves. | bartender | two | approved | Brian 2026-11-24: Yes to all |
 | 35 | P6. The bartender, the second time; then she runs to the alarm | Wait a second... fur! | bartender | two | approved | Brian 2026-11-24: Yes to all |
 | 36 | P6. The octopus, after Squatch's first minute in the hall; then he lunges and gives a first, harmless hug | *hic* Fellow tourist! | octopus | two | approved | Brian 2026-11-24: Yes to all |
-| 37 | P6. Squatch thinks it after line 44, after the first hug; then the real chase | I gotta dodge this guy! | sq | two | approved | Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review) (was "I gotta juke this fool.") |
+| 37 | P6. Squatch thinks it after line 44, after the first hug; then the real chase | I gotta juke this fool. | sq | two | approved | Brian's own words (2026-11-24, Yes to all), restored 2026-11-30 |
 | 38 | REMOVED 2026-11-24 (not in the game; line 43 replaced it). It was Squatch's thought at the hallway doorway | Mops! | sq | two | approved | Removed 2026-11-24: replaced by line 43 (it had Brian's yes of 2026-11-24) |
 | 39 | P2 on. Goal chip while the alarm rings (and in P7) | Squatch: run home and hide! | chip | one | approved | Brian 2026-11-24: Yes to all |
 | 40 | P8b. The wall speaker at closing time | The party's over. Good night, Stormtop! | speaker | two | approved | Brian 2026-11-24: Yes to all |
@@ -71,10 +71,10 @@ Half one is P1 to P5 (peek to dress-up), built first. Half two is P6 to P8. The 
 | 50 | P7. The card's other big button: Squatch comes out, and the talk at home | Keep going | button | two | approved | Brian 2026-11-24, Snack Quest Chat |
 | 51 | P7. The guard to Mops, in the home room (Squatch is under the bed; before the card) | Someone pulled the fur alarm. | guard | two | approved | Brian 2026-11-24, Snack Quest Chat |
 | 52 | P7. The guard | They saw someone run in here. | guard | two | approved | Brian 2026-11-24, Snack Quest Chat |
-| 53 | P7. Mops answers | Sure. I'm hiding a big hairy guy in here. | mops | two | approved | Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review) (was "Sure. I'm hiding a Wookiee in here.") |
+| 53 | P7. Mops answers | Sure. I'm hiding a Wookiee in here. | mops | two | approved | Brian's own words (2026-11-24), restored 2026-11-30 |
 | 54 | P7. The guard | Ha! You're right. That's ridiculous. | guard | two | approved | Brian 2026-11-24, Snack Quest Chat |
-| 55 | P7. The guard | You coming to card night? | guard | two | approved | Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review) (was "You coming to poker night?") |
-| 56 | P7. Mops; then the guard leaves, and the card (line 47) | I can't hold the cards. | mops | two | approved | Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review) (was "You know I don't have opposable thumbs.") |
+| 55 | P7. The guard | You coming to poker night? | guard | two | approved | Brian's own words (2026-11-24), restored 2026-11-30 |
+| 56 | P7. Mops; then the guard leaves, and the card (line 47) | You know I don't have opposable thumbs. | mops | two | approved | Brian's own words (2026-11-24), restored 2026-11-30 |
 | 57 | P8. The talk at home, both endings: Mops, once Squatch has fetched the flyer and Mops has looked at him (the costume and the flyer glow) | You went to the party. | mops | two | approved | Brian 2026-11-24, Snack Quest Chat |
 | 58 | P8. Squatch, right after "Everyone out there has someone." (line 41) | Everyone except me. | sq | two | approved | Brian 2026-11-24, Snack Quest Chat |
 | 59 | P8. Squatch, after "Nobody is replacing me. They need me here." (line 76) | But why do I have to hide from everyone but you? | sq | two | approved | Brian 2026-11-24, Snack Quest Chat |

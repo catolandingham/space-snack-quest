@@ -4,23 +4,23 @@
 | Lines | Heading |
 | --- | --- |
 | 25–37 | # Space Snack Quest |
-| 38–261 | ## Chapter 1 redesign (on main) |
-| 262–276 | ## Music credits |
-| 277–307 | ## Source and build |
-| 308–318 | ## Debug link |
-| 319–326 | ## Automatic checks |
-| 327–330 | ## Screen fit |
-| 331–354 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 355–360 | ## Scene 1 morning |
-| 361–364 | ## SKIP on the sing-along |
-| 365–368 | ## The morning's new order and lines that move on by themselves |
-| 369–372 | ## Chapter 1 kid robot |
-| 373–389 | ## Phase 1: kitchen and diner clarity |
-| 390–402 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 403–416 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 417–426 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 427–444 | ## Progression tests |
-| 445–471 | ## Left as they were |
+| 38–264 | ## Chapter 1 redesign (on main) |
+| 265–279 | ## Music credits |
+| 280–310 | ## Source and build |
+| 311–321 | ## Debug link |
+| 322–329 | ## Automatic checks |
+| 330–333 | ## Screen fit |
+| 334–357 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 358–363 | ## Scene 1 morning |
+| 364–367 | ## SKIP on the sing-along |
+| 368–371 | ## The morning's new order and lines that move on by themselves |
+| 372–375 | ## Chapter 1 kid robot |
+| 376–392 | ## Phase 1: kitchen and diner clarity |
+| 393–405 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 406–419 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 420–429 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 430–447 | ## Progression tests |
+| 448–474 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -36,6 +36,8 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 **Next up (Brian, 2026-11-16):** Chapter 1, one beat at a time in [`docs/CH1-STORY-WALKTHROUGH.md`](docs/CH1-STORY-WALKTHROUGH.md). Do not leave beat 1 until Brian says it is right. Squatch walks around the bed and the bucket, and the Guardian box is in the closet on day 1 (locked home room v5; Brian's yes, Nov 16, 12:50 PM PT). On day 2 he takes the box out at the closet (`tests/bedroom-walk.mjs`). The calendar is tappable. Printed copy: MOONMUNCH / FUZZUARY; Sponsored by MOON PIES; Sock hunt; family Olympics night; Wash outside windows (remember space suit!); Blanket fort night. These are decoration, not new quests. X or NEXT returns to the same scene (`tests/calendar-closeup.mjs`). Closet, bed, desk homework and the already-bitten calendar are built on branch `feat/home-alone` (draft, see below); the purple bed bar is removed there too; still to build: the bucket. The night vent step no longer finishes inside Mops: the morning hum was leaving him marked as walking. Docs match main: yes.
 
 ## Chapter 1 redesign (on main)
+
+2026-11-30 (`fix/restore-lines`, not merged): six lines the 2026-11-28 batch had rewritten are back to Brian's own words (`mops-thumbs` "You know I don't have opposable thumbs.", `mops-wookiee`, `guard-poker` "poker night", `sq-juke` "juke this fool", the banner ROBOTICS DELEGATION!, `mops-one-snack`); CLAUDE.md rule 6 now says a line in his own words is never rewritten in a batch. "The royal flush" and the three LOCKUP sayings are listed as needing his yes. Tests: `tests/line-review-fixes.mjs` and the party and lunch suites. Docs match main: yes. Not yet played by a person.
 
 2026-11-30 (`feat/home-looks`, not merged): Squatch's things at home talk back. A tap on the Stars Cakes chart over his bed opens it close up, then he says two lines; a tap on the STAY IN HERE poster, the TV (while off), the wall speaker, the desk (when homework is not the goal) or, on Day 2, anywhere on the crate bed (the FRAGILE label's line; one tap on POOP gives it after 0.4 s, a double tap is the egg) gives one line each; no bucket line (Brian: too confusing), the thing glowing soft white (`src/modules/home-looks.js`, words in `home-looks-lines.js`). Also LOOK · <thing> on the big button by each. Day 1 home alone, Day 2's home morning, Day 2's evening home alone. Test: `tests/home-looks.mjs`.
 

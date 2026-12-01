@@ -24,6 +24,7 @@ Before sending Brian any picture, check everything visible in it against the app
 4. Nothing is named before it is shown; what a line mentions is visible and glows soft white while the line is on screen (named-glow.js). Yellow means only "go here and act" (Brian, 2026-11-28).
 5. Draw it, don't describe it. No narration in parentheses.
 6. Script lines are word for word from the spine. New or changed lines need Brian's yes.
+   A line approved in Brian's own words is never rewritten in a batch review. Any proposed line change is shown to him old words next to new words, one by one (2026-11-30: 'You know I don't have opposable thumbs.' became 'I can't hold the cards.' in an 'All as suggested' batch).
 7. Squatch talks to no stranger until Chapter 4.4. Singing only at lure spots and scripted bond moments.
 8. Everyone who can see Squatch reacts every time, and shows a cone or an eye.
 9. Every sighting has a felt consequence. Audits judge meaning; a string match is never a pass.
