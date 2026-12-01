@@ -26,6 +26,7 @@ import { bayDepthDrawn } from "./bay-depth.js";
 import { createHomeMusic } from "./home-music.js";
 import { createMorningSound } from "./morning-sound.js";
 import { MIX, buses } from "./sound-mix.js";
+import { soundOut } from "./sound-out.js";
 import { playBabyVoice, stopBabyVoice, babyVoiceNow, babyVoicesAsked } from "./baby-voice.js";
 import { BOARD } from "./party-board-sounds.js";
 import { lastCutaway } from "./cutaway.js";
@@ -412,6 +413,8 @@ export function createBridge() {
     morningSound,
     /** How loud music and sound effects are under the master volume; the engine reads it. See sound-mix.js. */
     mix: MIX,
+    /** The limiter between the engine's master volume and the speaker (one per audio context). See sound-out.js. */
+    soundOut,
     /**
      * A speech bubble opens: its tick, and Mops's meh on his first line in a scene. His gentle lines
      * ("You have me.", party-lines.js `quiet`; his bedtime line, bedtime-story-lines.js) never get the meh. See

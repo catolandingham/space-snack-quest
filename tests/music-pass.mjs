@@ -18,11 +18,12 @@ const db = (gain) => 20 * Math.log10(gain);
 const THEME_LUFS = -17.12;
 const BABBLE_LUFS = -28.18;
 const BABBLE_TP = -5.31; // ffmpeg true peak of sounds/baby-babble.mp3
-const MASTER = 0.5;
+const MASTER = 1; // the master level since 2026-11-30 (it was 0.5; the limiter in sound-out.js sits after it)
+const OLD_MASTER = 0.5; // the peak check keeps the old reference: the mix is unchanged, the limiter takes the extra 6 dB
 const themePlayed = THEME_LUFS + db(1 * MIX.music * MASTER);
 const babbleChain = BABY_SOUNDS.babble.level * MIX.effects * MASTER;
 const babblePlayed = BABBLE_LUFS + db(babbleChain);
-const babblePeak = BABBLE_TP + db(babbleChain);
+const babblePeak = BABBLE_TP + db(babbleChain * OLD_MASTER / MASTER);
 
 g.check("the home rotation is Carefree then Rainbows, and the gift uses the same list", JSON.stringify(P.listFor("home")) === JSON.stringify(["carefreeOnce", "rainbowsOnce"]) && JSON.stringify(P.listFor("gift")) === JSON.stringify(P.listFor("home")) && !P.listFor("home").includes("morningOnce"));
 g.check('Morning plays from the Day 2 speaker only (the "day2am" row)', P.fileFor("day2am") === "music/morning.mp3" && P.listFor("day2am").length === 1);
