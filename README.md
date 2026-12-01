@@ -4,23 +4,23 @@
 | Lines | Heading |
 | --- | --- |
 | 25–37 | # Space Snack Quest |
-| 38–259 | ## Chapter 1 redesign (on main) |
-| 260–274 | ## Music credits |
-| 275–305 | ## Source and build |
-| 306–316 | ## Debug link |
-| 317–324 | ## Automatic checks |
-| 325–328 | ## Screen fit |
-| 329–352 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 353–358 | ## Scene 1 morning |
-| 359–362 | ## SKIP on the sing-along |
-| 363–366 | ## The morning's new order and lines that move on by themselves |
-| 367–370 | ## Chapter 1 kid robot |
-| 371–387 | ## Phase 1: kitchen and diner clarity |
-| 388–400 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 401–414 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 415–424 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 425–442 | ## Progression tests |
-| 443–469 | ## Left as they were |
+| 38–260 | ## Chapter 1 redesign (on main) |
+| 261–275 | ## Music credits |
+| 276–306 | ## Source and build |
+| 307–317 | ## Debug link |
+| 318–325 | ## Automatic checks |
+| 326–329 | ## Screen fit |
+| 330–353 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 354–359 | ## Scene 1 morning |
+| 360–363 | ## SKIP on the sing-along |
+| 364–367 | ## The morning's new order and lines that move on by themselves |
+| 368–371 | ## Chapter 1 kid robot |
+| 372–388 | ## Phase 1: kitchen and diner clarity |
+| 389–401 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 402–415 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 416–425 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 426–443 | ## Progression tests |
+| 444–470 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -57,6 +57,7 @@ Brian said yes on 2026-11-29 to the three home and party eggs as they play on `f
 Round 9 on main and live (2026-11-29, Brian: "push everything you can to live production on render"): `feat/ch1-r9-all` (PR #111, and with it every open Chapter 1 draft PR, #89 to #110) merged into main, so squatch.onrender.com plays it. Added to that branch after its PR text was written: the five late-night obstacles, one per night walk (the slow-dancing couple, the night jogger, the tiny vacuum, the midnight snacker, the pizza bot); the three Easter eggs (`src/modules/egg-*.js`); the morning sing-along (below); the midnight snacker is Lou, the alien janitor (`snacker.js`, Brian's pick H, 2026-11-29), and when he catches Squatch the card says "A worker saw Squatch..."; the song's first goat bleat moved from 39.2 to 40.9 s, just after the second chorus (`music-picks.js`, Brian's pick 1). Office v3 and hall v3 are on (Brian, 2026-11-29, "Yes to office and hall v3"; see the paragraph below). Lines and drawings marked pending are live as placeholders, by Brian's word. Known failing on the round 9 merge: `tests/room-physics.mjs` 36b (timing-dependent; a cleaner robot's facing at the moment of the rollup). `tests/party-flyer.mjs` was failing then too; it is fixed above. Not yet played by a person.
 2026-11-30 (`fix/lockup-jingle`, draft, not merged): the lockup jingle with every LOCKUP card is louder, 0.46 (was 0.15), level with the catch sting, as Brian approved on 2026-11-29. It now lives in `src/modules/party-board-sounds.js` (BOARD.caught); `src/game/00-core.js` asks the bridge for it, one line for one line.
 
+2026-11-30 (TV volume, branch `fix/tv-volume`, draft, not merged, do not merge until Brian has heard it on the TV): the game's output was about 11 to 17 dB quieter than normal media, so over AirPlay to a TV it could barely be heard. The master level is 1.0 (was 0.5) in all three places in `src/game/00-core.js`, and everything now passes through a limiter (`src/modules/sound-out.js`, `window.SSQ.soundOut`), so loud moments are squeezed, not cracked. `audioSession.type = "playback"` is set before the AudioContext is made. The mix of music, effects and voices is unchanged. Tests: `tests/sound-out.mjs` (new), `tests/music-pass.mjs`. Docs match main: yes. Not yet played by a person, and not heard on a TV.
 2026-11-30 (`fix/music-pass`, draft, not merged): Brian's yes of 2026-11-29 on the sound review. The opening cards keep Joe's theme and do not spend a home-rotation turn. Home visits alternate Carefree and Rainbows; Morning plays only from the Day 2 wall speaker. Sneaky Snitch carries through the lunch hand-over and fades, instead of cutting off. The bedtime snore is 0.8 (was 2.5) and baby babble is 2.2 (true peak -4.48 dBTP, about 4 dB of headroom). The lockup jingle is unchanged (its gain is in `src/game/00-core.js`, also edited on other open branches). Docs match main: yes. Not yet played by a person.
 36b's room check no longer flips between runs (2026-11-29, branch `fix/room-physics-36b`, draft, not merged). The cleaning robots in the party hall mop on the game's own clock. The check used to wait on the real clock, so by the time Squatch walked the counter a robot had already moved for however long the page took to open, and which way it faced when it turned changed every run. One run ran out of taps; another blamed that facing. The check now starts that beat again and steps the game by a fixed amount, from four fixed points across one whole mopping round (the start, a quarter, a half and three quarters), so the turn at the end of a lane is checked and not only the robots' first place. The record of a move through a solid is cleared before that start, so the start itself is included. It still fails if Mops stands in the snack counter or in anyone. The game itself was not changed. Docs match main: yes. Not yet played by a person.
 

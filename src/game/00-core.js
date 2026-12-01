@@ -111,7 +111,7 @@
     function Z(l) {
       ((z = l), (G = l === 0));
       try {
-        M && S && M.gain.setValueAtTime(0.5 * l, S.currentTime);
+        M && S && M.gain.setValueAtTime(1 * l, S.currentTime);
       } catch {}
       try {
         window.localStorage.setItem(ssqKey("sound"), l > 0 ? "on" : "off");
@@ -141,13 +141,12 @@
           let i = window,
             s = i.AudioContext || i.webkitAudioContext;
           if (!s) return;
-          ((S = new s()), (M = S.createGain()), (M.gain.value = 0.5 * z), M.connect(S.destination));
+          try {
+            navigator.audioSession && (navigator.audioSession.type = "playback"); // read when the context is made (iOS)
+          } catch {}
+          ((S = new s()), (M = S.createGain()), (M.gain.value = 1 * z), M.connect((() => { try { return window.SSQ && SSQ.soundOut && SSQ.soundOut(S); } catch {} })() || S.destination));
           let mix = (window.SSQ && window.SSQ.mix) || {};
           ((MU = S.createGain()), (MU.gain.value = mix.music || 1), MU.connect(M), (FX = S.createGain()), (FX.gain.value = mix.effects || 1), FX.connect(M));
-          // On an iPhone, play through the ring/silent switch like a video does.
-          try {
-            navigator.audioSession && (navigator.audioSession.type = "playback");
-          } catch {}
         }
         if (S.state !== "running" && S.state !== "closed") {
           soundTry < 0 && (soundTry = performance.now());
