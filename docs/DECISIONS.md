@@ -99,8 +99,8 @@
 - Brian, playing Day 2 ("Squatch: follow Mops to the ship", the hallway to the bay): "If you walk thru the fur scanner it should set off the alarm."
 - Where he can walk under the arch by himself with the ship docked: only Day 2's loading bay, the sneak step (`?beat=bay:sneak`, "Squatch: hide"). Walked in with the arrow keys, the scanner did nothing there before. The night bay (`?beat=evening:142` to `144`), the escape's bay and pickup day's bay (`?beat=pickup:tovent`) keep the walkway under the arch solid (`bay-watch.js` BAY_SOLIDS "walkway"), so he stops at its foot; nothing changes there. By day in the escape and in Day 2's walk home the ship is gone, and the arch with it.
 - Now, in that step: the arch flashes its red stop (`drawScannerStop`), says its approved ear line "FUR. STOP." (it moves on by itself, he keeps steering), and the one capture rule runs with the scanner as the one who saw him: the alarm, two guards, HIDE · plant while it rings, "They lost you." if hidden, the LOCKUP card if caught. No new capture path (`src/modules/scanner-alarm.js`, wired in `loading-bay.js`).
-- The LOCKUP card reads "Fur Scanner saw him.": the arch's own name over its bubbles, so no new words. Open question for Brian: keep it, or "The fur scanner saw him." (new words).
-- Lost in the plant, the step's own hide plays on after the calm (the robots part), since hiding in the plant is that step's goal. Open question for Brian.
+- The LOCKUP card reads "The scanner saw him." Brian, 2026-11-30, asked whether to keep "Fur Scanner saw him." (the arch's name tag): "Let's change it to the scanner saw him. That's fine." **Decided.**
+- Lost in the plant, the step's own hide plays on after the calm (the robots part), since hiding in the plant is that step's goal. Still needs Brian's yes.
 - Unchanged, scripted: the robots under the arch ("NO FUR. PROCEED."), Lou's hat ("FUR. STOP.", "It's made of hair.", "HAIR. PROCEED."), and pickup day's walk through as two goats ("HAIR..." "...PROBABLY." "PROCEED."). Test: `tests/scanner-alarm.mjs`.
 
 ## The big action button keeps one size, pressed or not (Brian, 2026-11-30, "This is fine" to the fix)

@@ -3,8 +3,8 @@
  * alarm."). When the player walks Squatch himself into the arch's field (between its posts, under its bar), the arch
  * flashes its red stop (loading-bay-art.js drawScannerStop), says its approved ear line "FUR. STOP."
  * (loading-bay-lines.js "scanner-stop") and is the one who saw him in the one capture rule (party-alarm.js): the alarm,
- * security comes, time to hide, "They lost you" if hidden, the LOCKUP card if caught ("Fur Scanner saw him.", the arch's
- * own name over its bubbles). No new capture path: the beat raises the alarm with the scanner as its witness.
+ * security comes, time to hide, "They lost you" if hidden, the LOCKUP card if caught ("The scanner saw him.", Brian's
+ * words of 2026-11-30). No new capture path: the beat raises the alarm with the scanner as its witness.
  *
  * Only where he walks there freely with the ship docked: the Day 2 loading bay's sneak step (loading-bay.js). The night
  * bay, the escape and pickup day keep the walkway under the arch solid (bay-watch.js BAY_SOLIDS "walkway"), so he cannot

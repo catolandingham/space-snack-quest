@@ -6,7 +6,7 @@
  *     ship docked): walked into the arch, it flashes its red stop, says "FUR. STOP." (ear) and the one capture rule runs
  *     with the scanner as the one who saw him: the alarm, the guards, HIDE · plant (no yellow on the arch);
  *   - hidden in the plant: "They lost you.", the calm, and the step's own hide plays on (the robots part);
- *   - stood still: caught, the LOCKUP card "Fur Scanner saw him.";
+ *   - stood still: caught, the LOCKUP card "The scanner saw him." (Brian 2026-11-30);
  *   - ↺ during the alarm: the sneak step again, no alarm, no red stop;
  *   - walked past the arch's foot and up beside its posts: nothing;
  *   - the scripted passes are unchanged: the robots under the arch and Lou's hat (no alarm), pickup day's goat walk
@@ -179,7 +179,7 @@ const fired = (b) => "!!b.alarm";
     }
     return null;
   });
-  g.check('stood in the open, a guard catches him: the LOCKUP card says "Fur Scanner saw him."', !!caught && /LOCKUP/.test(caught) && /Fur Scanner saw him\./.test(caught), caught);
+  g.check('stood in the open, a guard catches him: the LOCKUP card says "The scanner saw him." (Brian\'s words, 2026-11-30)', !!caught && /LOCKUP/.test(caught) && /The scanner saw him\./.test(caught) && !/Fur Scanner/.test(caught), caught);
   // the card tapped away, the section starts again: the sneak step, no alarm, no red stop
   const after = await page.evaluate(() => {
     const n = window.__ss.op;

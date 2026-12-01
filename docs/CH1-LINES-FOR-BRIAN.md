@@ -178,7 +178,7 @@ Every word is in `src/modules/loading-bay-lines.js`, word for word from the stor
 | The lockup card | A robot | builder's words for the lockup card (NEW) | Pending |
 | The lockup card | The manager | builder's words for the lockup card (NEW) | Pending |
 | The lockup card | A worker | builder's words for the lockup card (NEW); Brian 2026-11-29: "Re 4, yes to all except make it say pink slip everywhere" | Approved |
-| The lockup card | Fur Scanner | the arch's own name over its bubbles, reused for the lockup card when the scanner sees him (Brian 2026-11-30: "If you walk thru the fur scanner it should set off the alarm."); no new words, Brian to confirm | In the game already |
+| The lockup card | The scanner | the lockup card when the fur scanner sees him (Brian 2026-11-30: "If you walk thru the fur scanner it should set off the alarm."); Brian 2026-11-30: "Let's change it to the scanner saw him. That's fine." | Approved |
 | The lockup card | in the delivery room | builder's words for the lockup card (NEW) | Pending |
 | The lockup card | in the hallway | builder's words for the lockup card (NEW) | Pending |
 | Goal words | Squatch: get past the robots | Beat 36b (goal words, NEW) | Pending |

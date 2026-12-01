@@ -131,7 +131,7 @@ export const BAY_LINES = Object.freeze(
     { id: "lockup-robot", who: "lockup", text: "A robot", status: "pending", source: "builder's words for the lockup card (NEW)" },
     { id: "lockup-manager", who: "lockup", text: "The manager", status: "pending", source: "builder's words for the lockup card (NEW)" },
     { id: "lockup-worker", who: "lockup", text: "A worker", status: "approved", source: "builder's words for the lockup card (NEW); approved: Brian 2026-11-29, \"Re 4, yes to all except make it say pink slip everywhere\"" },
-    { id: "lockup-scanner", who: "lockup", text: "Fur Scanner", status: "in-game", source: "the arch's own name over its bubbles (00-core.js speaker names), reused for the lockup card when the scanner sees him (Brian 2026-11-30: \"If you walk thru the fur scanner it should set off the alarm.\"); no new words, Brian to confirm" },
+    { id: "lockup-scanner", who: "lockup", text: "The scanner", status: "approved", source: "the lockup card when the fur scanner sees him (Brian 2026-11-30: \"If you walk thru the fur scanner it should set off the alarm.\"); approved: Brian 2026-11-30: \"Let's change it to the scanner saw him. That's fine.\"" },
     { id: "lockup-bay", who: "lockup", text: "in the delivery room", status: "pending", source: "builder's words for the lockup card (NEW)" },
     { id: "lockup-hallway", who: "lockup", text: "in the hallway", status: "pending", source: "builder's words for the lockup card (NEW)" },
     { id: "chip-hall", who: "chip", text: "Squatch: get past the robots", status: "pending", source: PASS + "36b (goal words, NEW)" },
