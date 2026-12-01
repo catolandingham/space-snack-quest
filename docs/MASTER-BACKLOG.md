@@ -17,7 +17,7 @@
 | 507–510 | ## Chapter 1 replot, recorded and not built |
 | 511–720 | ## Changelog |
 <!-- /section-index -->
-2026-11-30 (home looks, branch `feat/home-looks`, not merged): at home Squatch says a line about his things when tapped or LOOKed at (the chart after its close-up, the poster, the TV, the speaker, Mops's bucket, the desk, the FRAGILE label), Brian's approved lines; optional, no yellow, goals and eggs first. Button words LOOK · poster/TV/speaker/bucket/desk/label need Brian's yes. Test: `tests/home-looks.mjs`. Docs match main: yes. Not yet played by a person.
+2026-11-30 (home looks, branch `feat/home-looks`, not merged): at home Squatch says a line about his things when tapped or LOOKed at (the chart after its close-up, the poster, the TV, the speaker, the desk, and on Day 2 the FRAGILE label anywhere on the crate bed), Brian's approved lines; the bucket line dropped (Brian: too confusing); optional, no yellow, goals and eggs first. Button words LOOK · poster/TV/speaker/desk/label need Brian's yes. Test: `tests/home-looks.mjs`. Docs match main: yes. Not yet played by a person.
 2026-11-30 (no cones in disguise, branch `fix/disguise-no-cones`, draft, not merged): no cones in a whole disguise; back when fur shows. Tests: ch1-party-cones, party-showing6, plus the party suites. Docs match main: yes. Not yet played by a person.
 | 30–302 | ## Where main is (Chapter 1 redesign) |
 | 303–317 | ## Register |

@@ -13,25 +13,29 @@
  *     Mops, not in the morning song (Mops sings; a tap there walks up to him, tests/morning-order.mjs), not in the
  *     fight or at bedtime, not on the party night, not in the escape (its home scenes have their own LOOKs,
  *     escape-lines.js).
- *   - Only what is there: the TV while it is off, Mops's bucket while it stands in the room (mop-bucket.js
- *     homeBucketAway), the desk while the homework is not the goal.
+ *   - Only what is there: the TV while it is off, the desk while the homework is not the goal.
  *   - Goals first: a look whose thing overlaps the goal's thing is not offered; its button comes after the goal's in the
  *     list (the first spot in reach wins the button); a tap on the goal's thing is the goal's. Easter eggs (egg-*.js)
- *     are asked first: this module's tap is added after them (main.js). Mops's bucket is also the bucket egg's: one tap
- *     there wobbles the bucket (the egg) and, if no second tap follows within the double-tap time (egg-run.js), Squatch
- *     says the bucket's line; a double tap is the egg's flashback alone.
+ *     are asked first: this module's tap is added after them (main.js).
+ *   - The FRAGILE label (Brian 2026-11-30: "fragile label should be anywhere on the bed, and poop is what requires
+ *     specfiic double tap"): on Day 2 a tap anywhere on the crate bed is the label's look, the glow on the label. The
+ *     crate's POOP scratch is on the bed and is the crate egg's (HL_EGG_SPOTS): one tap there waits out the double-tap
+ *     time (egg-run.js) and then gives the label's line; a double tap that plays the egg is the egg's alone. Day 1 home
+ *     alone has no label look (Brian, "Agreed": the bed there is FLOP · bed's, as on main).
+ *   - No bucket look (Brian 2026-11-30: "let's drop the bucket line then - too confusing"): a tap on Mops's bucket is
+ *     the bucket egg's alone, as on main.
  *   - It plays as story steps (the engine's queue, egg-run.js startEgg): one bubble at a time over Squatch, NEXT moves
  *     on; then control is back with the same goal and step. ↺ or the chapter reset clears the steps; settleEgg then ends
  *     the look (the close-up shuts, the glow goes), as CLAUDE.md asks of anything a module keeps outside the game state.
  * Words come only from home-looks-lines.js.
  */
 import { HOME_THINGS, HOME_SPOTS } from "./home-alone.js";
-import { homeBucketAway, homeBucketCarry } from "./mop-bucket.js";
-import { BUCKET_TAP } from "./egg-bucket.js";
+import { homeBucketAway } from "./mop-bucket.js";
 import { CAKE_CHART, drawCakeChart } from "./cake-chart.js";
-import { openFullScreen } from "./fullscreen.js";
+import { openFullScreen, fullScreenOpen } from "./fullscreen.js";
 import { drawNamedGlow } from "./named-glow.js";
-import { startEgg, settleEgg, eggFree, EGG_DOUBLE_TAP } from "./egg-run.js";
+import { startEgg, settleEgg, eggFree, eggOn, EGG_DOUBLE_TAP } from "./egg-run.js";
+import { CRATE_POOP } from "./egg-crate-art.js";
 import { tapThingBox, TAP_FINGER } from "./thing-tap.js";
 import { homeLookLine } from "./home-looks-lines.js";
 
@@ -52,6 +56,10 @@ function hlChartBox() {
 // The FRAGILE · THIS SIDE UP label on the crate bed's front, traced from the locked picture
 // (docs/locked-rooms/home-room-empty-closed-v7.png: its lettering and arrow, x 176 to 318, y 659 to 672).
 const HL_LABEL_PICTURE = Object.freeze({ x0: 176, x1: 318, y0: 659, y1: 672 });
+// The whole crate bed, traced from the same picture's pixels (everything not floor: posts, mattress, crate, feet), x 111 to
+// 383, y 517 to 707. Brian, 2026-11-30: "fragile label should be anywhere on the bed, and poop is what requires specfiic
+// double tap": on Day 2 a tap anywhere on the bed is the label's look (Day 1 keeps the label alone, until he decides).
+const HL_BED_PICTURE = Object.freeze({ x0: 111, x1: 383, y0: 517, y1: 707 });
 // The crate bed's floor line (room-model.js HOME_BASELINES.bed.back): who stands in front of the crate covers its glow.
 const HL_CRATE_FLOOR = 526.02;
 
@@ -67,15 +75,15 @@ export function homeLookTable() {
   const T = HOME_THINGS,
     chart = hlChartBox(),
     label = hlFromPicture(HL_LABEL_PICTURE),
+    bed = hlFromPicture(HL_BED_PICTURE),
     g = (box, floor) => Object.freeze({ box, floor });
   hlTable = Object.freeze({
     chart: { box: chart, stand: { x: 340, y: 385, r: 45 }, lines: ["sq-chart-1", "sq-chart-2"], glow: [g(chart, chart.y1), g(T.bed, HL_CRATE_FLOOR)], button: "button-chart", closeUp: true },
     poster: { box: T.poster, stand: { x: 840, y: 420, r: 35 }, lines: ["sq-poster"], glow: [g(T.poster, T.poster.y1)], button: "button-poster" },
     tv: { box: T.tv, stand: { x: 665, y: 385, r: 45 }, lines: ["sq-tv"], glow: [g(T.tv, T.tv.y1)], button: "button-tv" },
     speaker: { box: T.speaker, stand: { x: 770, y: 385, r: 30 }, lines: ["sq-speaker"], glow: [g(T.speaker, T.speaker.y1)], button: "button-speaker" },
-    bucket: { box: BUCKET_TAP, stand: { x: 640, y: 560, r: 40 }, lines: ["sq-bucket"], glow: [g(BUCKET_TAP, BUCKET_TAP.y1)], button: "button-bucket" },
     desk: { box: T.desk, stand: { x: HOME_SPOTS.homework.x, y: HOME_SPOTS.homework.y, box: HOME_SPOTS.homework.box }, lines: ["sq-desk"], glow: [g(T.desk, T.desk.y1)], button: "button-desk" },
-    label: { box: label, stand: { x: 185, y: 565, r: 35 }, lines: ["sq-label"], glow: [g(label, HL_CRATE_FLOOR)], button: "button-label" },
+    label: { box: label, area: bed, stand: { x: 185, y: 565, r: 35 }, lines: ["sq-label"], glow: [g(label, HL_CRATE_FLOOR)], button: "button-label" },
   });
   return hlTable;
 }
@@ -87,7 +95,7 @@ const HL_DAY2_EVENING = Object.freeze(["box", "bite", "crate"]);
 let hlBridge = null;
 let hlRun = null; // the look playing now (egg-run.js startEgg), or null
 let hlChartView = null; // the chart's close-up while it is open
-let hlPending = null; // a single tap on Mops's bucket, waiting out the double-tap time: { t }
+let hlPending = null; // a single tap on an egg's spot, waiting out the double-tap time: { t, state, look, x, y }
 let hlGlowDrawn = null; // tests: the glow drawn last frame ({ id, box }), or null
 let hlLast = null; // tests: the look last started ({ id, how })
 const hlSaid = new WeakMap(); // each of its bubbles (story steps) -> { id, glow }
@@ -108,6 +116,15 @@ export function homeLookStretch(e = hlE()) {
   return "";
 }
 
+/**
+ * The game-state field of the stretch on now (ch1Morning, ch1HomeMorning or ch1Evening), or null. ↺ brings back an
+ * earlier copy of it (a new object), so a pending egg-spot tap made before a ↺ can tell it is stale.
+ */
+function hlStretchState(e) {
+  const k = { "day1-home": "ch1Morning", "day2-morning": "ch1HomeMorning", "day2-evening": "ch1Evening" }[homeLookStretch(e)];
+  return k ? e.get(k) || null : null;
+}
+
 const hlIsLook = (o) => !!o && typeof o.id === "string" && o.id.startsWith("look-");
 const hlOverlap = (a, b) => !!a && !!b && a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 const hlInside = (b, x, y, pad = 0) => !!b && x >= b.x0 - pad && x <= b.x1 + pad && y >= b.y0 - pad && y <= b.y1 + pad;
@@ -120,13 +137,19 @@ function hlGoalBox(e, list) {
 }
 
 /** True while look `id` is there to use: in a home stretch, the thing in the room, and not on the goal's thing. */
+/** Where a tap starts look `id`: its thing's box; the label's is the whole crate bed (Brian 2026-11-30, above). */
+function hlTapBox(id) {
+  const L = homeLookTable()[id];
+  return L.area || L.box;
+}
+
 function hlOn(e, id, stretch, goalBox) {
   const L = homeLookTable()[id];
   if (!L || !stretch) return false;
   if (id === "tv" && e.get("tvOn")) return false;
-  if (id === "bucket" && (homeBucketAway() || homeBucketCarry())) return false;
+  if (id === "label" && stretch === "day1-home") return false; // (the bed there is FLOP · bed's: Brian, "Agreed")
   if (id === "desk" && stretch === "day1-home") return false; // (the homework is the goal there: the desk is its spot)
-  return !hlOverlap(L.box, goalBox);
+  return !hlOverlap(hlTapBox(id), goalBox);
 }
 
 /** Nothing is up, he stands, and the kid has him: a look may start. */
@@ -180,7 +203,7 @@ function hlCloseChart() {
   v && v.close();
 }
 
-/** Starts look `id` (how: "tap", "button" or "bucket" for the bucket's late single tap). True when it started. */
+/** Starts look `id` (how: "tap", "button" or "egg-wait" for a late single tap on an egg's spot). True when it started. */
 export function homeLookStart(id, how = "tap") {
   const e = hlE(),
     L = homeLookTable()[id];
@@ -197,7 +220,15 @@ export function homeLookStart(id, how = "tap") {
   hlRun = startEgg(e, { id }, () => hlCloseChart());
   const run = hlRun,
     steps = [];
-  if (L.closeUp) steps.push(e.run(hlOpenChart), e.until(() => !hlChartView));
+  // (the wait ends when the chart is closed, or when another full-screen view took its place: nothing is left stuck)
+  if (L.closeUp)
+    steps.push(
+      e.run(hlOpenChart),
+      e.until(() => {
+        hlChartView && fullScreenOpen() !== hlChartView && (hlChartView = null);
+        return !hlChartView;
+      }),
+    );
   L.lines.forEach((lineId, i) => {
     const said = e.say("sq", homeLookLine(lineId));
     hlSaid.set(said, { id, glow: L.glow[i] || L.glow[0] });
@@ -215,12 +246,24 @@ function hlAt(e, x, y) {
   const goalBox = hlGoalBox(e);
   if (hlInside(goalBox, x, y, TAP_FINGER)) return "";
   const T = homeLookTable();
-  return Object.keys(T).find((id) => hlInside(T[id].box, x, y) && hlOn(e, id, stretch, goalBox)) || "";
+  return Object.keys(T).find((id) => hlInside(hlTapBox(id), x, y) && hlOn(e, id, stretch, goalBox)) || "";
+}
+
+/**
+ * The places an Easter egg also answers, inside a look's tap area: the POOP scratch on the crate bed (the crate egg's word, with the egg's own finger allowance, egg-run.js eggOn). One tap there
+ * waits out the double-tap time and then gives the look's line; if an egg plays instead (a double tap), the line never comes.
+ */
+const HL_EGG_SPOTS = Object.freeze([
+  { look: "label", on: (x, y) => eggOn(CRATE_POOP, x, y) },
+]);
+function hlEggSpot(e, x, y) {
+  const id = hlAt(e, x, y);
+  return (id && HL_EGG_SPOTS.find((q) => q.look === id && q.on(x, y))) || null;
 }
 
 /**
  * Sets the module up: its glow in the room's back-to-front list, its per-frame check, and two tap hooks for main.js
- * to add: `watch` before the Easter eggs (it only notes a tap on Mops's bucket and never uses a tap), `tap` after them.
+ * to add: `watch` before the Easter eggs (it only notes a tap on an egg's spot and never uses a tap), `tap` after them.
  */
 export function createHomeLooks(bridge) {
   hlBridge = bridge;
@@ -228,10 +271,13 @@ export function createHomeLooks(bridge) {
     // ↺ or the chapter reset cleared its steps: it ends (the close-up shuts)
     settleEgg(e, hlRun);
     hlRun && hlRun.ended && hlChartView && hlCloseChart();
-    // a single tap on the bucket, once the double-tap time is over (a double tap was the egg's): the bucket's line
+    // a tap on an egg's spot, once the double-tap time is over and no egg is playing (a double tap was the egg's): the look's line
+    // (a stale one goes: the clock went back, or ↺ or the reset brought back another copy of the stretch's state)
+    hlPending && (e.time() < hlPending.t || hlStretchState(e) !== hlPending.state) && (hlPending = null);
     if (hlPending && e.time() - hlPending.t > EGG_DOUBLE_TAP) {
+      const p = hlPending;
       hlPending = null;
-      !bridge.eggPlaying() && hlAt(e, (BUCKET_TAP.x0 + BUCKET_TAP.x1) / 2, (BUCKET_TAP.y0 + BUCKET_TAP.y1) / 2) === "bucket" && homeLookStart("bucket", "bucket");
+      !bridge.eggPlaying() && !e.get("walkTo") && hlAt(e, p.x, p.y) === p.look && homeLookStart(p.look, "egg-wait");
     }
   });
   bridge.addDepthSource((room, ctx) => {
@@ -246,9 +292,13 @@ export function createHomeLooks(bridge) {
   const watch = {
     id: "home-looks-watch",
     tapAt(e, x, y) {
-      if (hlAt(e, x, y) !== "bucket") return false;
-      const now = e.time();
-      hlPending = hlPending && now - hlPending.t <= EGG_DOUBLE_TAP ? null : { t: now };
+      // (a tap anywhere else, a walk say, ends a waiting tap: the walk is not taken over by the look's line)
+      const spot = hlEggSpot(e, x, y),
+        now = e.time();
+      if (!spot) return ((hlPending = null), false);
+      // (the second tap of a double tap keeps the first's wait: the egg, if it plays, is what stops the line)
+      const same = hlPending && hlPending.look === spot.look && now - hlPending.t <= EGG_DOUBLE_TAP;
+      same || (hlPending = { t: now, state: hlStretchState(e), look: spot.look, x, y });
       return false;
     },
     running: () => false,
@@ -256,11 +306,11 @@ export function createHomeLooks(bridge) {
   };
   const tap = {
     id: "home-looks",
-    /** A tap on one of his things (the eggs said no): he says its line(s). The bucket's waits out the double-tap time. */
+    /** A tap on one of his things (the eggs said no): he says its line(s). On an egg's spot it waits out the double-tap time. */
     tapAt(e, x, y) {
       const id = hlAt(e, x, y);
       if (!id) return false;
-      if (id === "bucket") return !!hlPending;
+      if (hlEggSpot(e, x, y)) return !!hlPending; // (an egg's spot: the line waits out the double-tap time)
       return homeLookStart(id, "tap");
     },
     running: () => false,

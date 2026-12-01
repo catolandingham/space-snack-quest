@@ -50,12 +50,12 @@ Brian, 2026-11-30: "if I click on stars cakes poster, it should explain briefly 
 | Under the TV | Button | LOOK · TV | Needs Brian's yes |
 | The wall speaker | Squatch | It talks all day. Never says hi to me. | Approved (Brian 2026-11-30) |
 | Under the speaker | Button | LOOK · speaker | Needs Brian's yes |
-| Mops's bucket, while it is in the room (Day 2's evening) | Squatch | Mops's bucket. Do NOT drink the water. | Approved (Brian 2026-11-30) |
-| By the bucket | Button | LOOK · bucket | Needs Brian's yes |
+| Mops's bucket | Squatch | Mops's bucket. Do NOT drink the water. | Dropped (Brian 2026-11-30: "let's drop the bucket line then - too confusing"); the bucket is the egg's alone |
+| By the bucket | Button | LOOK · bucket | Dropped with the line (Brian 2026-11-30) |
 | The desk, when the homework is not the goal | Squatch | Homework. Later. Much later. | Approved (Brian 2026-11-30) |
 | At the desk | Button | LOOK · desk | Needs Brian's yes |
-| The FRAGILE · THIS SIDE UP label on his crate bed | Squatch | Fragile. I ain't fragile! | Approved (Brian 2026-11-30, his wording) |
-| In front of the crate bed | Button | LOOK · label | Needs Brian's yes |
+| The FRAGILE · THIS SIDE UP label: on Day 2 a tap anywhere on the crate bed, or one tap on POOP (Brian 2026-11-30: "fragile label should be anywhere on the bed, and poop is what requires specfiic double tap"); not on Day 1, where the bed is FLOP · bed's ("Agreed") | Squatch | Fragile. I ain't fragile! | Approved (Brian 2026-11-30, his wording) |
+| In front of the crate bed (Day 2) | Button | LOOK · label | Needs Brian's yes |
 
 ## Office close-ups: approved (Brian 2026-11-29, art/office-robot)
 
