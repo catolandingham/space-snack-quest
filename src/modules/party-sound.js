@@ -11,6 +11,8 @@
  *                 picks which); -1 stops, fading out over about `fade` seconds (0.4 if not given). A track that
  *                 comes back carries on where it stopped, never from the top (Brian 2026-11-26). Until a recording
  *                 has loaded, SONGS[i] plays in its place
+ *   dance(on)     while he dances: the crowd down and the band up (Brian 2026-11-30), PARTY_SOUND.band.dance and
+ *                 music-picks.js SOUND_PICKS.crowd.dance
  *   chase(on)     the octopus chase's music (music-picks.js "chase", Run Amok), looping while on
  *   sting()       the FUR! moment's sting, once
  *   muffle(on)    the band heard through his door when he is at home
@@ -52,7 +54,12 @@ export const PARTY_SOUND = Object.freeze({
   // its place. `shouts`: seconds into Stormtop-Sylvania where the band sings out "Stormtop-Sylvania! One, two, three,
   // four, five!" (from a speech-to-text pass, to about a second): the band's line shows over them then, as in the
   // made-up songs' breaks. (Funky Chunk has no words: no line.)
-  band: Object.freeze({ level: 0.6, shouts: Object.freeze({ bandSong: Object.freeze([5, 29, 39, 96, 105]) }) }),
+  // `dance`: the band's level while he dances (Brian 2026-11-30: "we need to bring down the noise of the crowd and bring up
+  // the volume of the song there"): 0.8 instead of 0.6, about 2.5 dB up, with the crowd at its own `dance` level
+  // (music-picks.js), so Stormtop-Sylvania sits about 9.5 to 10 dB over the crowd during the dance (it was about 3;
+  // tests/sound-out.mjs measures it). Only the dance: the hall's mix and the chase's Run Amok (which reads `level`) are
+  // unchanged.
+  band: Object.freeze({ level: 0.6, dance: 0.8, shouts: Object.freeze({ bandSong: Object.freeze([5, 29, 39, 96, 105]) }) }),
   // (the file and where it starts: the closing hum's pick in music-picks.js; null, silence, until Brian picks one:
   // the hum was Floating in Space, which is sung)
   hum: Object.freeze({ url: fileFor("closing-hum"), skip: spanFor("closing-hum") ? spanFor("closing-hum").from : 0, level: 0.18, muffle: 520 }),
@@ -64,6 +71,9 @@ export const PARTY_SOUND = Object.freeze({
 });
 
 export function createPartySound(getEngine) {
+  let dancing = false;
+  // the band's gain now: its level (the dance's while he dances) times the file's loudness match
+  const bandLevel = (n) => (dancing ? PARTY_SOUND.band.dance : PARTY_SOUND.band.level) * matchFor("band", n);
   let song = -1,
     nextBeat = 0,
     beatNo = 0,
@@ -168,7 +178,7 @@ export function createPartySound(getEngine) {
     bandSrc.loopStart = sp.from;
     bandSrc.loopEnd = Math.min(sp.to, buf.duration);
     bandGain = A.c.createGain();
-    bandGain.gain.value = PARTY_SOUND.band.level * matchFor("band", n);
+    bandGain.gain.value = bandLevel(n);
     bandSrc.connect(bandGain);
     bandGain.connect(out.o);
     bandOff = resumeAt[n] != null && resumeAt[n] >= sp.from && resumeAt[n] < bandSrc.loopEnd ? resumeAt[n] : sp.from;
@@ -249,7 +259,7 @@ export function createPartySound(getEngine) {
       note("crowd-recording:" + SOUND_PICKS.crowd.url);
     }
     crowdLow.frequency.setTargetAtTime(crowdMuffled ? 420 : 12000, A.c.currentTime, 0.1);
-    crowdGain.gain.setTargetAtTime(crowdWant ? SOUND_PICKS.crowd.level * (crowdMuffled ? PARTY_SOUND.crowdHome : 1) : 0.0001, A.c.currentTime, 0.25);
+    crowdGain.gain.setTargetAtTime(crowdWant ? (dancing ? SOUND_PICKS.crowd.dance : SOUND_PICKS.crowd.level) * (crowdMuffled ? PARTY_SOUND.crowdHome : 1) : 0.0001, A.c.currentTime, 0.25);
     return true;
   }
   // The chase music: loaded once sound is on, started (from its top) while the chase is on.
@@ -346,6 +356,19 @@ export function createPartySound(getEngine) {
     /** The band: `i` plays the ith track of the band's list; -1 stops, fading over `fade` seconds. */
     song(i, fade) {
       i !== song && (bandStop(fade), (song = i), (beatNo = 0), (nextBeat = 0), i >= 0 && note("song" + i), i < 0 && fade != null && note("fade"));
+    },
+    /**
+     * While he dances (Brian 2026-11-30): the crowd goes down to its dance level and the band up to its own (the playing
+     * track's gain glides there; the crowd's every frame does).
+     */
+    dance(on) {
+      on = !!on;
+      if (on === dancing) return;
+      dancing = on;
+      note(on ? "dance-mix" : "dance-mix-off");
+      try {
+        bandGain && bandGain.gain.setTargetAtTime(bandLevel(bandTrack), bandGain.context.currentTime, 0.15);
+      } catch {}
     },
     /** The octopus chase's music, Run Amok (music-picks.js "chase"): on starts it, off stops it with a short fade. */
     chase(on) {
@@ -494,7 +517,7 @@ export function createPartySound(getEngine) {
     },
     /** Tests: every sound asked for, in order, the song now, and which recordings have loaded. */
     debug() {
-      return { played: played.slice(), song, ambience: amb, recordings: Object.keys(recs), band: { loaded: Object.keys(bandBufs), playing: bandSrc ? fileFor("band", bandTrack) : "", at: bandSrc ? Math.round(bandWhere() * 10) / 10 : null, resumeAt: { ...resumeAt }, level: PARTY_SOUND.band.level }, chase: { on: chaseOn, playing: !!chaseSrc }, crowd: { want: crowdWant, muffled: crowdMuffled, playing: !!crowdSrc && crowdWant, loaded: !!crowdBuf }, sting: !!stingBuf };
+      return { played: played.slice(), song, ambience: amb, recordings: Object.keys(recs), band: { loaded: Object.keys(bandBufs), playing: bandSrc ? fileFor("band", bandTrack) : "", at: bandSrc ? Math.round(bandWhere() * 10) / 10 : null, resumeAt: { ...resumeAt }, level: PARTY_SOUND.band.level, gain: bandGain ? bandLevel(bandTrack) : null }, dancing, chase: { on: chaseOn, playing: !!chaseSrc }, crowd: { want: crowdWant, muffled: crowdMuffled, playing: !!crowdSrc && crowdWant, loaded: !!crowdBuf }, sting: !!stingBuf };
     },
   };
 }

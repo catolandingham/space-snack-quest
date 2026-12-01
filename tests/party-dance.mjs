@@ -231,6 +231,12 @@ const still = (page, name) => page.screenshot({ path: join(OUT, name + ".png") }
   const stars0 = s.stars,
     routine = ROUTINES[s.song % 3];
   g.check("the dance opens with him standing ready and no spot glowing yet", s.full && s.d && !s.d.live && s.d.moves === 0);
+  // Brian 2026-11-30: "bring down the noise of the crowd and bring up the volume of the song there": the dance's mix is on
+  {
+    await run(page, 0.1);
+    const snd = await page.evaluate(() => window.SSQ.beat("ch1-party").now().sound);
+    g.check("while he dances the party's sound is in its dance mix (crowd down, band up)", snd.dancing === true && snd.played.includes("dance-mix"), { dancing: snd.dancing });
+  }
   await draw(page);
   const before = await colour(page, D.spotOnScreen(W, H, s.d, routine[0]).x, D.spotOnScreen(W, H, s.d, routine[0]).y);
   const wait = await live(page);
@@ -376,6 +382,8 @@ const still = (page, name) => page.screenshot({ path: join(OUT, name + ".png") }
   await page.touchscreen.tap(s.d.seen.end.back.x, s.d.seen.end.back.y);
   s = await st(page);
   g.check("\"Back to the party\" closes it; having hit three spots or more, the dance counts", !s.full && s.ctrl && s.done.dance === true && s.clap > 0, [s.full, s.done]);
+  await run(page, 0.1);
+  g.check("back at the party the dance mix is off (the hall's own mix)", (await page.evaluate(() => window.SSQ.beat("ch1-party").now().sound.dancing)) === false);
   g.check("no page errors in the dance", errors.length === 0, errors);
   // he comes back: the dance opens at the speed he reached
   // (the game's clock is still the test's: it ticks until the DANCE button is offered again, then presses it)

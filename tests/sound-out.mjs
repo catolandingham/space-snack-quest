@@ -292,4 +292,72 @@ const level = await page.evaluate(async () => {
 console.log("INFO quiet tone rms before (master 0.5, no limiter) and after (master 1.0, limiter)", JSON.stringify(level), "gain dB", (20 * Math.log10(level.after / level.before)).toFixed(1));
 console.log("INFO loud-moment peaks", JSON.stringify(loud));
 g.check("no page errors", errors.length === 0, errors);
+
+// The party dance's mix (Brian, 2026-11-30: "we need to bring down the noise of the crowd and bring up the volume of the
+// song there"). Offline, the real files at their in-game gains (the band: its level x its file match x the music level; the
+// crowd: its level x the effects level), first in the hall's mix, then in the dance's: how far the song sits over the crowd
+// (each part's own K-weighted loudness over the same 60 s, in dB), and the whole mix's peak through the limiter.
+{
+  const { PARTY_SOUND } = await import("../src/modules/party-sound.js");
+  const { SOUND_PICKS, MUSIC_FILES } = await import("../src/modules/music-picks.js");
+  const { MIX } = await import("../src/modules/sound-mix.js");
+  const mixes = {
+    hall: { band: PARTY_SOUND.band.level * MUSIC_FILES.band.match * MIX.music, crowd: SOUND_PICKS.crowd.level * MIX.effects },
+    dance: { band: PARTY_SOUND.band.dance * MUSIC_FILES.band.match * MIX.music, crowd: SOUND_PICKS.crowd.dance * MIX.effects },
+  };
+  const m = await page.evaluate(async (mixes) => {
+    const get = async (url) => new OfflineAudioContext(2, 44100, 44100).decodeAudioData(await (await fetch(url)).arrayBuffer());
+    const band = await get("music/stormtop-sylvania.mp3"),
+      crowd = await get("sounds/party-crowd.mp3");
+    // 60 s in stereo. `k`: K-weighted as loudness meters weigh it (ITU BS.1770's two filters, as Web Audio biquads), so the
+    // gap reads like the LUFS ffmpeg gives (the files: -15.1 and -20.7 LUFS), not like a plain RMS that bass inflates.
+    const render = async (parts, limited, k) => {
+      const c = new OfflineAudioContext(2, 44100 * 60, 44100),
+        mst = c.createGain();
+      let out = limited ? window.SSQ.soundOut(c) : c.destination;
+      if (k) {
+        const hp = c.createBiquadFilter(),
+          sh = c.createBiquadFilter();
+        hp.type = "highpass";
+        hp.frequency.value = 38;
+        hp.Q.value = 0.5;
+        sh.type = "highshelf";
+        sh.frequency.value = 1681;
+        sh.gain.value = 4;
+        sh.connect(hp).connect(out);
+        out = sh;
+      }
+      mst.connect(out);
+      for (const [buf, level] of parts) {
+        const src = c.createBufferSource(),
+          lv = c.createGain();
+        src.buffer = buf;
+        src.loop = true;
+        lv.gain.value = level;
+        src.connect(lv).connect(mst);
+        src.start(0);
+      }
+      const r = await c.startRendering();
+      let p = 0,
+        sq = 0;
+      for (let ch = 0; ch < r.numberOfChannels; ch++) {
+        const d = r.getChannelData(ch);
+        for (let i = 0; i < d.length; i++) ((p = Math.max(p, Math.abs(d[i]))), (sq += d[i] * d[i]));
+      }
+      return { peak: p, ms: sq / r.length };
+    };
+    const out = {};
+    for (const [k, v] of Object.entries(mixes)) {
+      const b = await render([[band, v.band]], false, true),
+        cr = await render([[crowd, v.crowd]], false, true),
+        all = await render([[band, v.band], [crowd, v.crowd]], true, false);
+      out[k] = { gap: 10 * Math.log10(b.ms / cr.ms), peak: 20 * Math.log10(all.peak), band: v.band, crowd: v.crowd };
+    }
+    return out;
+  }, mixes);
+  for (const [k, v] of Object.entries(m)) console.log("INFO", k, "mix: band gain", v.band.toFixed(3), "crowd gain", v.crowd.toFixed(3), "song over crowd", v.gap.toFixed(1), "dB (K-weighted, 60 s), peak through the limiter", v.peak.toFixed(2), "dBFS");
+  g.check("the dance's mix: the song about 9 to 10 dB over the crowd (loudness), where the hall's mix is about 3", m.dance.gap >= 8.5 && m.dance.gap <= 10.5 && m.hall.gap < 5, m);
+  g.check("the dance's mix stays under -1 dBFS through the limiter", m.dance.peak < -1, m.dance);
+  g.check("only the dance moves: the hall's band level (also the chase's) is 0.6 and the crowd's 0.5, as on main", PARTY_SOUND.band.level === 0.6 && SOUND_PICKS.crowd.level === 0.5);
+}
 await g.finish("sound-out");
