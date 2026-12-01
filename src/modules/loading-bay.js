@@ -51,7 +51,7 @@
  * restart (↺) brings back the step he is on; ↺ in a part he does not control starts that part again (restart()).
  */
 import { bayDepthItems, bayPicture } from "./bay-depth.js";
-import { BAY, BAY_SPOTS, HALLWAY, AT_WORK, HALL_SNEAK, BAY_PACE as P, BAY_PICTURES, BAY_CLOSEUPS, BAY_PARTS, BAY_STEPS, ROBOT_SIZE } from "./loading-bay-place.js";
+import { BAY, BAY_SPOTS, HALLWAY, HALL_SNEAK, BAY_PACE as P, BAY_PICTURES, BAY_CLOSEUPS, BAY_PARTS, BAY_STEPS, ROBOT_SIZE } from "./loading-bay-place.js";
 import { bayWords, bayLine, BAY_SPEAKER_NAMES } from "./loading-bay-lines.js";
 import { OFFICE_CODE } from "./office-code.js";
 import { CAMERA_INSTALL_SCENE, BAY_CAMERA, drawCameraInstall } from "./bay-camera.js";
@@ -100,25 +100,6 @@ const ISFRED_K = () => adultPxFor("hangar") / adultPxFor("hall");
 const ROBOT_K = (room) => adultPxFor(room) / adultPxFor("hangar");
 // where each worker stood last frame, so the drawing knows when he is walking (kept out of the game state)
 const workerWas = new WeakMap();
-// Dot and Bob at work in beat 29's hallway (AT_WORK): there while he walks it himself, gone from beat 30 on
-const atWorkNow = (b) => b.step === "hallway";
-// where one of them looks now: at the work, swinging with it
-const atWorkLook = (w, t) => w.look + w.sway * Math.sin(t * 1.6 + w.x * 0.01);
-/** Draws Dot and Bob at work: Bob sweeping with his broom, Dot holding a box in front of her. */
-function drawAtWork(ctx, t) {
-  const px = adultPxFor("passage");
-  for (const w of AT_WORK) {
-    const top = alienWorkerHeadTop(w.who, px);
-    drawAlienWorker(ctx, w.who, w.x, w.y, px, { f: Math.cos(atWorkLook(w, t)) < 0 ? -1 : 1 });
-    if (w.tool === "broom") {
-      ctx.save();
-      ctx.translate(w.x + 12, w.y - top * 0.36);
-      ctx.rotate(0.5 + 0.35 * Math.sin(t * 3.2));
-      drawTool(ctx, "broom", 0, 0, true, 1.4);
-      ctx.restore();
-    } else drawBayCrate(ctx, w.x, w.y - top * 0.3, 30);
-  }
-}
 const CONE = { half: 0.42, len: 210 };
 // A cone holds him this long ("?" filling) before anyone has seen him (the shared rule, 2026-11-26).
 const BAY_HOLD = 0.5;
@@ -1079,8 +1060,6 @@ export function createLoadingBay(bridge) {
       return out;
     }
     for (const [i, q] of b.robots.entries()) if (q.show && q.room === r) out.push({ ...coneFrom("robot" + i, q.x, q.y, angleOf(q.f), CONE), who: "robot", always: true });
-    // beat 29's hallway: Dot and Bob at work, looking at their work as it swings (loading-bay-place.js AT_WORK)
-    if (r === "passage" && atWorkNow(b)) AT_WORK.forEach((w, i) => out.push({ ...coneFrom("atwork" + i, w.x, w.y, atWorkLook(w, E().time()), CONE), who: "worker" }));
     if (r === "hangar") {
       b.isfred.show && out.push({ ...coneFrom("isfred", b.isfred.x, b.isfred.y, b.isfred.look ? -1.2 : angleOf(b.isfred.f), CONE), who: "official" });
       b.workers.forEach((w, i) => w.show && w.a > 0.5 && out.push({ ...coneFrom("worker" + i, w.x, w.y, angleOf(w.f), CONE), who: "worker" }));
@@ -1123,7 +1102,7 @@ export function createLoadingBay(bridge) {
   }
   function raise(b, c) {
     const e = E(),
-      at = c.id.startsWith("cleaner") ? b.hall.robots.find((r) => r.id === c.id) : c.id === "isfred" ? b.isfred : c.id.startsWith("worker") ? b.workers[+c.id.slice(6)] : c.id.startsWith("atwork") ? AT_WORK[+c.id.slice(6)] : robot(+c.id.slice(5));
+      at = c.id.startsWith("cleaner") ? b.hall.robots.find((r) => r.id === c.id) : c.id === "isfred" ? b.isfred : c.id.startsWith("worker") ? b.workers[+c.id.slice(6)] : robot(+c.id.slice(5));
     b.people[c.id] = b.people[c.id] || { x: at.x, y: at.y, hx: at.x, hy: at.y, ax: 0, ay: 0 };
     startAlarm(b, { id: c.id, x: at.x, y: at.y }, room() === "hall" ? "where-hall" : room() === "passage" ? "lockup-hallway" : "lockup-bay", c.who === "robot" ? "lockup-robot" : c.who === "official" ? "lockup-manager" : "lockup-worker", placeId());
     e.sfx("bleep");
@@ -1752,13 +1731,12 @@ function crowdAt(c, t) {
       const k = ROBOT_K("passage"),
         robots = b.robots.filter((r) => r.show && r.room === "passage");
       const cones = drawAllCones(ctx, b, t);
-      atWorkNow(b) && drawAtWork(ctx, t);
       robots.forEach((r) => drawRobot(ctx, r.x, r.y, r.f, k, r.moving ? Math.abs(Math.sin(t * 14)) * 2 * k : 0, 0));
       b.ball && e.ball && drawBallAt(ctx, e, "passage");
       if (b.alarm) for (const g of b.alarm.guards.filter((q) => q.room === "passage")) drawPerson(ctx, g.x, g.y, adultPxFor("passage") * 1.02, LOOKS.guard, Math.cos(g.a) < 0 ? -1 : 1, t);
       drawMarks(ctx, b, t);
       const closeUp = drawHairballCloseUp(ctx, b, t);
-      drew = { step: b.step, room: "passage", atWork: atWorkNow(b), office: b.office, officeDrawn: b.officeShut < 1 ? b.office * (1 - b.officeShut) : 0, rollBy: b.rollBy, closeUp, outline: hl, cones: cones.map((c) => ({ id: c.id, inside: c.inside, show: c.show, hearts: !!c.hearts })), robots: robots.map((r) => ({ x: r.x, y: r.y, f: r.f, k })) };
+      drew = { step: b.step, room: "passage", office: b.office, officeDrawn: b.officeShut < 1 ? b.office * (1 - b.officeShut) : 0, rollBy: b.rollBy, closeUp, outline: hl, cones: cones.map((c) => ({ id: c.id, inside: c.inside, show: c.show, hearts: !!c.hearts })), robots: robots.map((r) => ({ x: r.x, y: r.y, f: r.f, k })) };
     }
   }
   function drawBallAt(ctx, e, r) {
@@ -1880,7 +1858,7 @@ function crowdAt(c, t) {
       if (!b) return [];
       const feet = (x, y) => ({ x0: x - 22, x1: x + 22, y0: y - 12, y1: y + 8, person: 1 });
       if (room() === "hall" && (b.step === "hall" || b.step === "hallout")) return [...LUNCH_SOLIDS, ...b.hall.robots.map((r) => feet(r.x, r.y))];
-      if (room() === "passage") return atWorkNow(b) ? AT_WORK.map((w) => feet(w.x, w.y)) : [];
+      if (room() === "passage") return [];
       if (room() !== "hangar") return [];
       return [...(b.isfred.show ? [feet(b.isfred.x, b.isfred.y)] : []), ...b.workers.filter((w) => w.show).map((w) => feet(w.x, w.y)), ...b.robots.filter((r) => r.show && r.room === "hangar").map((r) => feet(r.x, r.y))];
     },
