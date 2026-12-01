@@ -144,7 +144,7 @@
           try {
             navigator.audioSession && (navigator.audioSession.type = "playback"); // read when the context is made (iOS)
           } catch {}
-          ((S = new s()), (M = S.createGain()), (M.gain.value = 1 * z), M.connect(window.SSQ && SSQ.soundOut ? SSQ.soundOut(S) : S.destination));
+          ((S = new s()), (M = S.createGain()), (M.gain.value = 1 * z), M.connect((() => { try { return window.SSQ && SSQ.soundOut && SSQ.soundOut(S); } catch {} })() || S.destination));
           let mix = (window.SSQ && window.SSQ.mix) || {};
           ((MU = S.createGain()), (MU.gain.value = mix.music || 1), MU.connect(M), (FX = S.createGain()), (FX.gain.value = mix.effects || 1), FX.connect(M));
         }
@@ -510,7 +510,7 @@
         } catch {
           warmGain.gain.value = v;
         }
-      } else warmEl.volume = Math.max(0, Math.min(1, 1 * z * v));
+      } else warmEl.volume = Math.max(0, Math.min(1, 0.5 * z * v));
     }
     // The music element: which file plays for each cue (title, home, gift, heart, hall, sneak, and the party's
     // musicCue) is src/modules/music-picks.js (Brian 2026-11-26); the journey stays generated. The file is made and first started inside a tap (warmPrime), since iPhones refuse to

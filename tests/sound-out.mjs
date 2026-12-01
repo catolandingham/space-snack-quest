@@ -57,6 +57,44 @@ const spy = async (page) =>
   g.check("sound off: no page errors", errors.length === 0, errors);
 }
 
+// soundOut throws: the master still reaches the destination and a sound plays.
+{
+  const { page, errors } = await g.open("?ch=1", PHONE, spy);
+  await sleep(500);
+  await page.evaluate(() => {
+    // window.SSQ cannot be replaced, so make the limiter's own node fail: SSQ.soundOut then throws.
+    AudioContext.prototype.createDynamicsCompressor = () => {
+      throw new Error("sound-out broken on purpose");
+    };
+  });
+  const p = await page.evaluate(() => {
+    const el = document.getElementById("ss-sound");
+    el.scrollIntoView({ block: "center" });
+    const r = el.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  });
+  await page.touchscreen.touchStart(p.x, p.y);
+  await sleep(60);
+  await page.touchscreen.touchEnd();
+  await sleep(800);
+  const f = await page.evaluate(() => {
+    const e = window.SSQ.engine(),
+      so = window.__so,
+      kind = (n) => n && n.constructor && n.constructor.name;
+    const master = e.masterGain(),
+      dest = e.audioCtx().destination;
+    return {
+      state: e.soundState(),
+      masterToDest: so.edges.some((x) => x[0] === master && x[1] === dest),
+      masterOut: so.edges.filter((x) => x[0] === master).map((x) => kind(x[1])),
+      oscillators: so.edges.filter((x) => kind(x[0]) === "OscillatorNode").length,
+      running: e.audioCtx().state,
+    };
+  });
+  g.check("soundOut throws: the master connects straight to the destination and the tap's beep plays", f.state === "on" && f.masterToDest && f.oscillators > 0 && f.running === "running", f);
+  g.check("soundOut throws: no page errors", errors.length === 0, errors);
+}
+
 const { page, errors } = await g.open("?ch=1", PHONE, spy);
 await sleep(500);
 const tapSpeaker = async () => {
@@ -165,6 +203,72 @@ const loud = await page.evaluate(async () => {
   return { raw: await peakOf(false), limited: await peakOf(true) };
 });
 g.check("a very loud moment (raw peak well over full scale) stays under 0 dBFS through the limiter", loud.raw > 1.3 && loud.limited < 1, loud);
+// Real recordings through the limiter at master 1.0 (each at its in-game level under the effects level): the whole
+// render's peak, first milliseconds included, stays under -1 dBFS. Burst: silence, then a loud step mid-render.
+const FILES = [
+  ["sounds/baby-babble.mp3", 2.2],
+  ["sounds/baby-singing.mp3", 0.9],
+  ["sounds/goat-bleat.mp3", 0.7],
+  ["sounds/wookiee-roar.mp3", 0.55],
+  ["sounds/impactMetal_light_000.mp3", 0.8],
+  ["sounds/impactPlate_light_000.mp3", 1],
+  ["sounds/impactGlass_light_001.mp3", 1],
+  ["sounds/footstep_concrete_000.mp3", 1],
+  ["sounds/party-crowd.mp3", 0.5],
+  ["music/main-theme-from-brian.mp3", 0.8],
+];
+const real = await page.evaluate(async (files) => {
+  const out = [];
+  for (const [url, level] of files) {
+    const buf = await (await fetch(url)).arrayBuffer();
+    const dec = await new OfflineAudioContext(1, 44100, 44100).decodeAudioData(buf);
+    const run = async (limited) => {
+      const c = new OfflineAudioContext(1, Math.min(dec.length, 44100 * 12), dec.sampleRate),
+        m = c.createGain();
+      m.gain.value = 1;
+      m.connect(limited ? window.SSQ.soundOut(c) : c.destination);
+      const lv = c.createGain();
+      lv.gain.value = level;
+      const src = c.createBufferSource();
+      src.buffer = dec;
+      src.connect(lv).connect(m);
+      src.start(0);
+      const d = (await c.startRendering()).getChannelData(0);
+      let p = 0;
+      for (let i = 0; i < d.length; i++) p = Math.max(p, Math.abs(d[i]));
+      return p;
+    };
+    out.push({ url, raw: await run(false), limited: await run(true) });
+  }
+  return out;
+}, FILES);
+for (const f of real) console.log("INFO", f.url, "raw peak", (20 * Math.log10(f.raw)).toFixed(2), "dBFS, limited", (20 * Math.log10(f.limited)).toFixed(2), "dBFS");
+g.check("real recordings at master 1.0 through the limiter: whole-render peak under -1 dBFS", real.every((f) => f.limited < 0.891), real.map((f) => [f.url, +(20 * Math.log10(f.limited)).toFixed(2)]));
+const burst = await page.evaluate(async () => {
+  const rate = 44100,
+    run = async (amp) => {
+      const c = new OfflineAudioContext(1, rate, rate),
+        m = c.createGain();
+      m.gain.value = 1;
+      m.connect(window.SSQ.soundOut(c));
+      const o = c.createOscillator(),
+        a = c.createGain();
+      o.frequency.value = 200;
+      a.gain.setValueAtTime(0, 0);
+      a.gain.setValueAtTime(amp, 0.5);
+      o.connect(a).connect(m);
+      o.start(0);
+      const d = (await c.startRendering()).getChannelData(0);
+      let p = 0;
+      for (let i = rate * 0.5; i < rate * 0.52; i++) p = Math.max(p, Math.abs(d[Math.floor(i)]));
+      let all = 0;
+      for (let i = 0; i < d.length; i++) all = Math.max(all, Math.abs(d[i]));
+      return { first20ms: p, all };
+    };
+  return { loud: await run(1.6), veryLoud: await run(3) };
+});
+console.log("INFO burst (0 to loud mid-render), peaks in dBFS", JSON.stringify({ loud: 20 * Math.log10(burst.loud.first20ms), veryLoud: 20 * Math.log10(burst.veryLoud.first20ms) }));
+g.check("a burst from silence to loud: the first 20 ms after it stay under 0 dBFS", burst.loud.first20ms < 1 && burst.veryLoud.first20ms < 1, burst);
 const level = await page.evaluate(async () => {
   const rate = 44100,
     rms = async (master, limited) => {
