@@ -11,46 +11,122 @@ import { join } from "node:path";
 import { startGame, root } from "./game-page.mjs";
 
 const g = await startGame({ port: 9797, name: "bucket-butt" });
+const BB = await import(join(root, "src", "modules", "bucket-butt.js"));
+const { BUTT, BUTT_WAY, WAY_END } = BB;
+const FRESH = JSON.stringify(BB.newButt());
+// In the page: how his head and the bucket meet now. Draws the frame three times (as it is; Mops hidden; Mops hidden and the
+// bucket away, by `hide()`/`show()`), so Mops's pixels and the bucket's are each known, and for each row of the bucket's body
+// gives the gap from his head's front to the bucket's near side (`dir` 1: he is on its left). `gap` is the smallest: 0 or less
+// means they touch (he is drawn over its edge by that much). Also where the bucket's pixels are, across.
+const MEASURE = `(dir, hide, show) => {
+  const ss = window.__ss, n = ss.op, cv = document.querySelector("canvas"), c = cv.getContext("2d", { willReadFrequently: true }), s = cv.width / 960;
+  const X0 = 380, Y0 = 330, W = 580, H = 280, grab = () => (ss.drawFrame(), c.getImageData(Math.round(X0 * s), Math.round(Y0 * s), Math.round(W * s), Math.round(H * s)));
+  const A = grab(), pose = n.moPose; n.moPose = "hidden"; const B = grab(); hide(); const C = grab(); show(); n.moPose = pose; ss.drawFrame();
+  const w = A.width, h = A.height, diff = (P, Q, k) => Math.abs(P.data[k] - Q.data[k]) + Math.abs(P.data[k + 1] - Q.data[k + 1]) + Math.abs(P.data[k + 2] - Q.data[k + 2]) > 40;
+  const rows = [];
+  let bx0 = 1e9, bx1 = -1;
+  for (let y = 0; y < h; y++) {
+    let m0 = 1e9, m1 = -1, b0 = 1e9, b1 = -1;
+    for (let x = 0; x < w; x++) {
+      const k = (y * w + x) * 4;
+      diff(A, B, k) && ((m0 = Math.min(m0, x)), (m1 = Math.max(m1, x)));
+      diff(B, C, k) && ((b0 = Math.min(b0, x)), (b1 = Math.max(b1, x)));
+    }
+    b1 >= 0 && ((bx0 = Math.min(bx0, b0)), (bx1 = Math.max(bx1, b1)));
+    if (b1 >= 0 && m1 >= 0) rows.push(dir === 1 ? b0 - m1 : m0 - b1);
+  }
+  const gap = rows.length ? Math.min(...rows) / s : null;
+  return { gap, rows: rows.length, bucket: bx1 >= 0 ? { x0: +(X0 + bx0 / s).toFixed(1), x1: +(X0 + bx1 / s).toFixed(1) } : null };
+}`;
+// The locked home picture's door out (docs/locked-rooms/home-room-empty-closed-v7.png, 1280 x 830, drawn over the 960 x 640 game):
+// the right wall's line, read from its pixels on a wall row, and the opening's rows, read where the line is cut away.
+async function doorFromPicture(page) {
+  return page.evaluate(async () => {
+    const img = new Image();
+    img.src = "docs/locked-rooms/home-room-empty-closed-v7.png";
+    await img.decode();
+    const c = document.createElement("canvas");
+    (c.width = img.width), (c.height = img.height);
+    const x = c.getContext("2d");
+    x.drawImage(img, 0, 0);
+    const dark = (px, py) => x.getImageData(px, py, 1, 1).data[0] < 80;
+    let wall0 = -1;
+    for (let px = 1150; px < img.width; px++) if (dark(px, 300)) { wall0 = px; break; }
+    let y0 = -1, y1 = -1;
+    for (let py = 380; py < 760; py++) { const cut = !dark(wall0 + 2, py); cut && y0 < 0 && (y0 = py); cut && (y1 = py); }
+    const sx = 960 / img.width, sy = 640 / img.height;
+    return { wallX: +(wall0 * sx).toFixed(1), top: +(y0 * sy).toFixed(1), bottom: +(y1 * sy).toFixed(1) };
+  });
+}
 async function run(query) {
   const { page, errors } = await g.open(query, { width: 390, height: 844, isMobile: true, hasTouch: true });
   await page.evaluate(() => window.__ss.lockedReady);
-  const r = await page.evaluate(() => {
-    const ss = window.__ss, n = ss.op, beat = window.SSQ.beat("ch1-morning"), out = { phases: [], dx: [], drops: [], away: [], steps: [] };
+  const door = await doorFromPicture(page);
+  // sound on, as a player taps it (the clonk is heard)
+  await new Promise((r) => setTimeout(r, 1200));
+  await page.click("#ss-sound");
+  await new Promise((r) => setTimeout(r, 600));
+  await page.evaluate((fresh) => {
+    const ss = window.__ss, n = ss.op;
     for (let i = 0; i < 600 && !(n.ch1Morning && n.room === "closet" && n.scene && n.scene[0] === "Q"); i++) ((n.cur && ((n.bt = 1), ss.opTap())), ss.tick(0.1));
     n.q = []; n.cur = null; n.ctrl = false;
-    n.ch1Morning = { step: "butt", t: 0, butt: { phase: "to", n: 0, t: 0, dx: 0, from: 0, drop: 0, mopsX: 485, done: false } };
+    n.ch1Morning = { step: "butt", t: 0, butt: JSON.parse(fresh) };
     n.moPose = "stand"; n.sqPose = "stand"; n.mo.x = 690; n.mo.y = 560; n.sq.x = 300; n.sq.y = 560;
     ss.drawFrame();
-    out.before = window.SSQ.homeBucketDrawn();
-    let last = "";
-    for (let i = 0; i < 500; i++) {
-      beat.tick(0.05); ss.tick(0.05); ss.drawFrame();
-      const m = n.ch1Morning, b = m && m.butt;
-      m && m.step !== last && (out.steps.push(m.step), (last = m.step));
-      if (b) { b.phase !== out.phases[out.phases.length - 1] && out.phases.push(b.phase); out.dx.push(b.dx); out.drops.push(b.drop); }
-      const d = window.SSQ.homeBucketDrawn();
-      out.away.push(!!(d && d.away));
-      if (m && m.step === "home") break;
+    window.__out = { before: window.SSQ.homeBucketDrawn(), frames: [], contacts: [], doorway: [], steps: [], last: "" };
+  }, FRESH);
+  const r = await page.evaluate(`(() => {
+    const ss = window.__ss, n = ss.op, beat = window.SSQ.beat("ch1-morning"), out = window.__out, measure = ${MEASURE};
+    // the bucket away for a moment (the morning's leave step), and back
+    const hide = () => { window.__keep = n.ch1Morning; n.ch1Morning = { step: "leave", t: 0 }; beat.tick(0); n.ch1Morning = window.__keep; }, show = () => beat.tick(0);
+    let hits = 0;
+    for (let i = 0; i < 60 * 30; i++) {
+      beat.tick(1 / 60); ss.tick(1 / 60); ss.drawFrame();
+      const m = n.ch1Morning, b = m && m.butt, d = window.SSQ.homeBucketDrawn();
+      m && m.step !== out.last && (out.steps.push(m.step), (out.last = m.step));
+      if (b && m.step === "butt") {
+        out.frames.push({ ph: b.phase, n: b.n, t: +b.t.toFixed(3), s: b.s, dx: b.dx, dy: b.dy, rot: b.rot, drop: b.drop, mx: n.mo.x, my: n.mo.y, f: n.mo.f, hits: b.hits, backs: b.backs, at: d && d.at, away: !!(d && d.away), big: !!b.big });
+        if (b.hits > hits) { hits = b.hits; out.contacts.push({ n: b.n, big: !!b.big, ...measure(1, hide, show) }); }
+        // the bucket in the doorway: part of it left of the wall's edge, part right of it
+        d && d.at && d.at.x0 < ${BUTT_WAY.clip} && d.at.x1 > ${BUTT_WAY.clip} + 6 && out.doorway.length < 3 && out.doorway.push({ at: d.at, ...measure(1, hide, show) });
+      }
+      if (m && m.step === "leave") out.leave = out.leave || { away: window.SSQ.homeBucketAway(), drawn: d };
+      if (m && m.step === "home") { out.gone = { away: window.SSQ.homeBucketAway(), mo: [n.mo.x, n.mo.y], pose: n.moPose }; break; }
     }
-    // the look the engine asks for while he butts
-    n.ch1Morning = { step: "butt", t: 0, butt: { phase: "dip", n: 1, t: 0.2, dx: 70, from: 0, drop: 9, mopsX: 600, done: false } };
+    n.ch1Morning = { step: "butt", t: 0, butt: { ...out.frames[0], phase: "roll", drop: 20, n: 1 } };
     out.look = beat.mopsLook();
-    // he is back (the morning is over): the bucket is where it was
     n.ch1Morning = null;
     beat.tick(0.05); ss.drawFrame();
     out.after = window.SSQ.homeBucketDrawn();
     out.v7 = performance.getEntriesByType("resource").some((x) => /home-room-empty-closed-v7/.test(x.name));
+    out.sound = window.SSQ.engine().soundState();
+    out.clangs = window.SSQ.soundPicksPlayed().filter((p) => p.name === "clang").length;
     return out;
-  });
+  })()`);
   await page.close();
-  return { r, errors };
+  return { r, errors, door };
 }
 const a = await run("?ch=1");
-const butts = a.r.phases.filter((p) => p === "roll").length;
-g.check("he butts the bucket along, again and again (four rolls), head down for each, then it is out of the room", butts >= 3 && a.r.phases.includes("out") && a.r.steps.includes("leave") && Math.max(...a.r.drops) >= 8 && Math.min(...a.r.dx.slice(5)) >= 0 && Math.max(...a.r.dx) > 280, { phases: a.r.phases, steps: a.r.steps, maxdx: Math.max(...a.r.dx), maxdrop: Math.max(...a.r.drops) });
-g.check("the bucket only ever rolls ahead (toward the door), never back", a.r.dx.every((x, i) => i === 0 || x >= a.r.dx[i - 1] - 0.001), a.r.dx.length);
-g.check("his head is dropped while he butts (the engine's headDrop, his own drawing: no new pose)", a.r.look && a.r.look.headDrop === 9, a.r.look);
-g.check("while he is out the bucket is not in the room (the painted one is covered), and it was in the room before", !(a.r.before && a.r.before.away) && a.r.away.slice(-1)[0] === true, { before: a.r.before });
+const F = a.r.frames, last = F[F.length - 1] || {};
+// each butt's wind-up: how far he steps back from where his head meets the bucket before the lunge
+const butt = (k) => F.filter((f) => f.n === k && f.ph !== "to");
+const backs = [0, 1, 2, 3].map((k) => {
+  const w = butt(k).filter((f) => f.ph === "windup" || f.ph === "lunge"),
+    c = BB.buttContact(butt(k).find((f) => f.ph === "windup") ? butt(k).find((f) => f.ph === "windup").s : 0, 1);
+  return w.length ? +(c.x - Math.min(...w.map((f) => f.mx))).toFixed(1) : null;
+});
+g.check("the door is where the locked picture has it: the bucket's way ends at the right wall's inner edge, its wheels inside the opening's bottom line and its top below the opening's top", Math.abs(a.door.wallX - BUTT_WAY.clip) < 1.5 && BUTT_WAY.door.y < a.door.bottom && BUTT_WAY.door.y - 62 > a.door.top, { door: a.door, way: BUTT_WAY });
+g.check("four head-butts: three small ones and a big last one, each with a clonk (the hit), and he walks out after it", last.hits === 4 && F.filter((f) => f.big).length > 10 && a.r.steps.join(",") === "butt,leave,home", { hits: last.hits, steps: a.r.steps });
+g.check("each hit is heard: one clonk (the game's clang, sounds/impactMetal_light_000.mp3) per hit, with sound on", a.r.sound === "on" && a.r.clangs === 4, { sound: a.r.sound, clangs: a.r.clangs });
+g.check("each butt has a wind-up first: he steps back (20 px or more) and lowers his head before the lunge", last.backs === 4 && backs.every((d) => d != null && d >= 20) && [0, 1, 2, 3].every((k) => { const w = butt(k).filter((f) => f.ph === "windup"); return w.length && w[w.length - 1].drop > 18 && w[0].drop < 12; }), { backs, counted: last.backs });
+g.check("at each hit his head touches the bucket's side (pixels: his head's front meets its near side, never more than a little over it)", a.r.contacts.length === 4 && a.r.contacts.every((c) => c.gap != null && c.gap <= 1.5 && c.gap >= -16), a.r.contacts);
+g.check("the hit shows: the bucket tips forward a little, then rolls", [0, 1, 2, 3].every((k) => Math.max(...butt(k).filter((f) => f.ph === "roll" && f.t < 0.3).map((f) => f.rot)) > 0.1), [0, 1, 2, 3].map((k) => Math.max(...butt(k).filter((f) => f.ph === "roll").map((f) => f.rot)).toFixed(2)));
+g.check("his head stays on the bucket while it rolls (the small butts): his feet a head's reach behind it, on its floor line, head down", F.filter((f) => f.ph === "roll" && !f.big).every((f) => Math.abs(f.at.x - BUTT.reach - f.mx) < 1.5 && Math.abs(f.at.floor - 1.5 - f.my) < 1 && f.drop >= 19), F.filter((f) => f.ph === "roll" && !f.big).slice(0, 2));
+g.check("the bucket only ever rolls ahead (toward the door), never back", F.every((f, i) => i === 0 || f.s >= F[i - 1].s - 0.001), F.length);
+g.check("it goes out through the door: drawn in the opening (its left part in the room, nothing of it right of the wall's edge), then not drawn in the room", a.r.doorway.length > 0 && a.r.doorway.every((d) => d.bucket && d.bucket.x0 < BUTT_WAY.clip - 10 && d.bucket.x1 <= BUTT_WAY.clip + 1 && d.at.floor < a.door.bottom) && last.at && last.at.inRoom === false && a.r.leave && a.r.leave.away === true, { doorway: a.r.doorway, last: last.at, leave: a.r.leave });
+g.check("he walks out after it (at the door, then gone)", a.r.gone && a.r.gone.pose === "hidden" || (a.r.gone && a.r.gone.mo[0] >= 870), a.r.gone);
+g.check("his head is dropped while he butts (the engine's headDrop, his own drawing: no new pose)", a.r.look && a.r.look.headDrop === 20, a.r.look);
+g.check("while he is out the bucket is not in the room (the painted one is covered), and it was in the room before", !(a.r.before && a.r.before.away) && a.r.leave && a.r.leave.away === true, { before: a.r.before });
 g.check("back home the bucket is where it was (not away)", a.r.after && !a.r.after.away, a.r.after);
 g.check("no page errors", a.errors.length === 0, a.errors.slice(0, 3));
 g.check("the home picture is the locked v7 (the painted bucket painted out, Brian 2026-11-29): the loader points at it, and there is no ?homev7 switch or covered floor strip", /home-room-empty-closed-v7\.png/.test(readFileSync(join(root, "src", "game", "12-ch1-redesign.js"), "utf8")) && !/homev7|picture-candidates|\.cover\b|cover:/.test(readFileSync(join(root, "src", "modules", "mop-bucket.js"), "utf8")));
@@ -61,19 +137,19 @@ g.check("the home picture is the locked v7 (the painted bucket painted out, Bria
 {
   const { page, errors } = await g.open("?ch=1", { width: 390, height: 844, isMobile: true, hasTouch: true });
   await page.evaluate(() => window.__ss.lockedReady);
-  const r = await page.evaluate(() => {
+  const r = await page.evaluate((fresh) => {
     const ss = window.__ss, n = ss.op, beat = window.SSQ.beat("ch1-morning"), e = window.SSQ.engine(), cv = document.querySelector("canvas"), c = cv.getContext("2d", { willReadFrequently: true });
     for (let i = 0; i < 600 && !(n.ch1Morning && n.room === "closet" && n.scene && n.scene[0] === "Q"); i++) ((n.cur && ((n.bt = 1), ss.opTap())), ss.tick(0.1));
     n.q = []; n.cur = null; n.ctrl = false;
-    n.ch1Morning = { step: "butt", t: 0, butt: { phase: "to", n: 0, t: 0, dx: 0, from: 0, drop: 0, mopsX: 485, done: false } };
+    n.ch1Morning = { step: "butt", t: 0, butt: JSON.parse(fresh) };
     n.moPose = "stand"; n.sqPose = "stand"; n.mo.x = 690; n.mo.y = 560; n.sq.x = 300; n.sq.y = 330;
     const s = cv.width / 960, frames = [];
     for (let i = 0; i < 400; i++) {
       beat.tick(0.05); ss.tick(0.05); ss.drawFrame();
       const m = n.ch1Morning, b = m && m.butt;
       if (!b || b.done || m.step !== "butt") break;
-      // the bucket's yellow (#ffcf33) in the floor band where it rolls, as columns
-      const x0 = Math.round(430 * s), y0 = Math.round(500 * s), w = Math.round(500 * s), h = Math.round(70 * s);
+      // the bucket's yellow (#ffcf33) on the floor from its place up to the door, as columns
+      const x0 = Math.round(430 * s), y0 = Math.round(380 * s), w = Math.round(530 * s), h = Math.round(200 * s);
       const d = c.getImageData(x0, y0, w, h).data, cols = new Array(w).fill(0);
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = (y * w + x) * 4; d[k] > 240 && Math.abs(d[k + 1] - 0xcf) < 12 && d[k + 2] < 80 && cols[x]++; }
       const xs = cols.map((v, x) => (v > 3 ? x : -1)).filter((x) => x >= 0);
@@ -95,10 +171,10 @@ g.check("the home picture is the locked v7 (the painted bucket painted out, Bria
     let through = false;
     for (let i = 0; i < 80; i++) (ss.tick(0.05), (through = through || (n.sq.x > 540 && n.sq.x < 592 && n.sq.y > 504 && n.sq.y < 568)));
     return { frames, away, bareFloor, flashback, through, ended: n.sq.x, spots: (ss.spotsNow() || []).map((q) => q.id) };
-  });
+  }, FRESH);
   const ok = r.frames.filter((f) => !f.none);
-  g.check("while he butts, exactly one bucket is drawn every frame: one block of bucket yellow no wider than a bucket", ok.length > 40 && ok.every((f) => f.width < 90), { n: ok.length, widest: Math.max(...ok.map((f) => f.width)) });
-  g.check("the drawn bucket follows the butt every frame (its right edge is the butt's offset from its place, within 12 px; Mops's head hides a little of its left), and nothing is left at the old spot", ok.filter((f) => f.dx > 100).every((f) => Math.abs(f.hi - (559 + f.dx + 36)) < 12), ok.filter((f) => f.dx > 100).slice(0, 4));
+  g.check("while he butts, exactly one bucket is drawn every frame: one block of bucket yellow no wider than a bucket (tipped a little at a hit)", ok.length > 40 && ok.every((f) => f.width < 96), { n: ok.length, widest: Math.max(...ok.map((f) => f.width)) });
+  g.check("the drawn bucket follows the butt every frame (its right edge is the butt's offset from its place, within 12 px, or the wall's edge once it is in the doorway), and nothing is left at the old spot", ok.filter((f) => f.dx > 100).every((f) => Math.abs(f.hi - Math.min(559 + f.dx + 36, BUTT_WAY.clip)) < 12), ok.filter((f) => f.dx > 100).slice(0, 4));
   g.check("while he is out the bucket's place is bare floor (no yellow there: the picture has no painted bucket)", r.bareFloor === 0, { bareFloor: r.bareFloor });
 g.check("after he is gone the bucket is away: three taps where it was play no bucket-bath flashback", r.away === true && r.flashback === false, { away: r.away, flashback: r.flashback });
   g.check("after he is gone Squatch walks straight through where the bucket stood (no invisible wall at x 536 to 596)", r.ended > 600 && r.through, { ended: r.ended, through: r.through });
@@ -110,11 +186,11 @@ g.check("after he is gone the bucket is away: three taps where it was play no bu
 {
   const { page, errors } = await g.open("?ch=1", { width: 390, height: 844, isMobile: true, hasTouch: true });
   await page.evaluate(() => window.__ss.lockedReady);
-  const r = await page.evaluate(() => {
+  const r = await page.evaluate((fresh) => {
     const ss = window.__ss, n = ss.op, beat = window.SSQ.beat("ch1-morning"), e = window.SSQ.engine();
     const wall = () => e.roomSolids().some((b) => b.x0 === 536 && b.x1 === 596 && b.y0 === 500 && b.y1 === 571);
     const toMorning = () => { for (let i = 0; i < 600 && !(n.ch1Morning && n.room === "closet" && n.scene && n.scene[0] === "Q"); i++) ((n.cur && ((n.bt = 1), ss.opTap())), ss.tick(0.1)); n.q = []; n.cur = null; n.ctrl = false; };
-    const mid = (sq) => { n.ch1Morning = { step: "butt", t: 0, butt: { phase: "to", n: 0, t: 0, dx: 0, from: 0, drop: 0, mopsX: 485, done: false } }; n.moPose = "stand"; n.sqPose = "stand"; n.mo.x = 690; n.mo.y = 560; n.sq.x = sq.x; n.sq.y = sq.y; };
+    const mid = (sq) => { n.ch1Morning = { step: "butt", t: 0, butt: JSON.parse(fresh) }; n.moPose = "stand"; n.sqPose = "stand"; n.mo.x = 690; n.mo.y = 560; n.sq.x = sq.x; n.sq.y = sq.y; };
     const spotNow = () => { ss.drawFrame(); return window.SSQ.homeBucketDrawn(); };
     const egg = () => { n.cur = null; n.q = []; n.ctrl = true; n.sqPose = "stand"; n.sq.x = 300; n.sq.y = 330; let on = false; for (let k = 0; k < 3; k++) { ss.tapAt(559, 540, true); ss.tick(0.05); on = on || !!(window.SSQ.eggRunning && window.SSQ.eggRunning()) || !!(n.cur && n.cur.k === "cutaway"); } return on; };
     const out = {};
@@ -156,20 +232,21 @@ g.check("after he is gone the bucket is away: three taps where it was play no bu
       beat.tick(0.05); ss.tick(0.05); ss.drawFrame();
       const b = n.ch1Morning && n.ch1Morning.butt;
       if (!b) break;
-      trail.push({ ph: b.phase, dx: b.dx, sqx: n.sq.x, sqy: n.sq.y, mox: n.mo.x, moy: n.mo.y });
+      trail.push({ ph: b.phase, big: !!b.big, dx: b.dx, dy: b.dy, sqx: n.sq.x, sqy: n.sq.y, mox: n.mo.x, moy: n.mo.y });
       start = start || (b.dx > 0 ? { sqy: n.sq.y } : null);
       if (b.done) break;
     }
     const rolling = trail.filter((f) => f.dx > 0);
-    out.path = { startSqY: start && start.sqy, n: rolling.length, endX: n.sq.x, minGap: Math.min(...rolling.map((f) => (f.sqy > 500 ? Math.abs(f.sqx - (559 + f.dx)) : 999))), moveX: Math.max(...trail.map((f) => Math.abs(f.sqx - 700))), moDrift: Math.max(...trail.filter((f) => f.ph !== "to").map((f) => Math.abs(f.moy - 566))) };
+    // (the bucket's wheels at 559 + dx, 568 + dy; Squatch's feet near its floor line count as in its way; Mops's feet stay on its line)
+    out.path = { startSqY: start && start.sqy, n: rolling.length, endX: n.sq.x, minGap: Math.min(...rolling.map((f) => (Math.abs(f.sqy - (568 + f.dy)) < 40 ? Math.abs(f.sqx - (559 + f.dx)) : 999))), moveX: Math.max(...trail.map((f) => Math.abs(f.sqx - 700))), moDrift: Math.max(...trail.filter((f) => f.ph !== "to" && !f.big).map((f) => Math.abs(f.moy - (566.5 + f.dy)))) };
     return out;
-  });
+  }, FRESH);
   g.check("the bucket was carried part-way before each reset (setup)", r.carried1 > 120 && r.carried2 > 120 && r.movedCarry > 120, { c1: r.carried1, c2: r.carried2, carry: r.movedCarry });
   g.check("mid-carry the bucket is out of its spot: a double tap where it stood, or on it as it rolls, plays no flashback and finds no secret", r.midCarry.carry > 120 && r.midCarry.on === false && !JSON.stringify(r.midCarry.found).includes("bucket"), r.midCarry);
   g.check("after the chapter reset mid-carry the bucket is back in its spot, with its wall, and three taps start the egg", r.reset.same && r.reset.carry === 0 && !r.reset.away && r.reset.wall && r.reset.egg, r.reset);
   g.check("after ↺ mid-carry the bucket is back in its spot, with its wall, and three taps start the egg", r.restart.same && r.restart.carry === 0 && !r.restart.away && r.restart.wall && r.restart.egg, r.restart);
   g.check("on Day 2, while Mops is out the bucket is away and has no wall; once the morning is over it is back in its spot with its wall", r.day2Away === true && r.day2Wall === false && r.day2Back.same && r.day2Back.carry === 0 && !r.day2Back.away && r.day2Back.wall, { away: r.day2Away, wall: r.day2Wall, back: r.day2Back });
-  g.check("Squatch standing in the bucket's path steps up out of it before the first butt (the way is clear), sideways he never moves, and the bucket never rolls through him", r.path.n > 20 && r.path.startSqY <= 470 && r.path.moveX < 3 && r.path.minGap > 50 && r.path.moDrift < 6, r.path);
+  g.check("Squatch standing in the bucket's path steps up out of it before the first butt (the way is clear), sideways he never moves, the bucket never rolls through him, and Mops stays on its floor line behind it", r.path.n > 20 && r.path.startSqY <= 470 && r.path.moveX < 3 && r.path.minGap > 50 && r.path.moDrift < 3, r.path);
   g.check("no page errors (state checks)", errors.length === 0, errors.slice(0, 3));
 }
 // Brian 2026-11-30: "first evening the bucket is back but ganitor hasn't returned": on Day 1's evening the bucket stays at
@@ -194,28 +271,22 @@ g.check("after he is gone the bucket is away: three taps where it was play no bu
 // again at the goodbye. Played from his clean-up (P9, done at once) on, every frame, at phone size.
 const DAY1_HOME = `(() => {
   const ss = window.__ss, n = ss.op, party = window.SSQ.beat("ch1-party"), bed = window.SSQ.beat("ch1-bedtime-story"), mb = window.SSQ.beat("ch1-morning");
-  const cv = document.querySelector("canvas"), c = cv.getContext("2d", { willReadFrequently: true }), s = cv.width / 960;
-  const out = { before: [], frames: [], rollPix: null, talk: [], tv: [], bed: {}, d2: [], d2Butt: false, d2Away: false, order: [] };
-  let up = 0, phase = "", started = false;
+  const measure = ${MEASURE};
+  const out = { before: [], frames: [], contacts: [], doorway: [], rolling: null, talk: [], tv: [], bed: {}, d2: [], d2Butt: false, d2Away: false, order: [] };
+  let up = 0, hits = 0;
   const note = (x) => out.order[out.order.length - 1] !== x && out.order.push(x);
-  // how many pixels of the bucket's left part (clear of Mops's head) change when the bucket is not drawn: the bucket is really drawn there
-  const pix = (cx) => { const x0 = Math.round((cx - 36) * s), y0 = Math.round(515 * s), w = Math.round(24 * s), h = Math.round(45 * s); return c.getImageData(x0, y0, w, h).data; };
+  // the bucket away for a moment (as if he had not brought it yet), and back
+  const hide = () => { window.__keep = n.ch1PartyNow.bucketIn; delete n.ch1PartyNow.bucketIn; mb.tick(0); }, show = () => { n.ch1PartyNow.bucketIn = window.__keep; mb.tick(0); };
   for (let i = 0; i < 60 * 300; i++) {
     const p = n.ch1PartyNow, b = p && p.bucketIn, hm = n.ch1HomeMorning, away = window.SSQ.homeBucketAway(), carry = window.SSQ.homeBucketCarry();
     if (!n.ch1Day2 && p && p.scene === "P9b" && !b) out.before.push({ away, carry, mops: n.moPose });
     if (b && !b.done && !b.clearing) {
-      started = true;
-      const look = window.SSQ.mopsBeardLook();
-      out.frames.push({ ph: b.phase, n: b.n, dx: carry, away, mox: n.mo.x, moy: n.mo.y, f: n.mo.f, mops: n.moPose, drop: look && look.headDrop, walking: !!n.mo.walking });
-      if (!out.rollPix && b.phase === "roll" && b.n === 1 && b.t > 0.2) {
-        ss.drawFrame();
-        const A = pix(559 + carry);
-        const keep = p.bucketIn; delete p.bucketIn; mb.tick(0); ss.drawFrame();
-        const B = pix(559 + carry), hidden = window.SSQ.homeBucketAway();
-        p.bucketIn = keep; mb.tick(0); ss.drawFrame();
-        let d = 0; for (let k = 0; k < A.length; k += 4) Math.abs(A[k] - B[k]) + Math.abs(A[k + 1] - B[k + 1]) + Math.abs(A[k + 2] - B[k + 2]) > 30 && d++;
-        out.rollPix = { changed: d, of: A.length / 4, hidden, carry, mox: n.mo.x };
-      }
+      ss.drawFrame();
+      const look = window.SSQ.mopsBeardLook(), d = window.SSQ.homeBucketDrawn();
+      out.frames.push({ ph: b.phase, n: b.n, t: +b.t.toFixed(3), s: b.s, dx: carry, away, rot: b.rot, mox: n.mo.x, moy: n.mo.y, f: n.mo.f, mops: n.moPose, drop: look && look.headDrop, walking: !!n.mo.walking, hits: b.hits, backs: b.backs, at: d && d.at });
+      if (b.hits > hits) { hits = b.hits; out.contacts.push({ ph: b.phase, n: b.n, mops: n.moPose, ...(n.moPose === "stand" ? measure(-1, hide, show) : {}) }); }
+      d && d.at && d.at.x0 < ${BUTT_WAY.clip} && d.at.x1 > ${BUTT_WAY.clip} + 6 && out.doorway.length < 3 && out.doorway.push({ at: d.at, ...measure(-1, hide, show) });
+      !out.rolling && b.phase === "roll" && b.n === 1 && b.t > 0.25 && (out.rolling = { at: d.at, mox: n.mo.x, ...measure(-1, hide, show) });
     }
     if (!n.ch1Day2 && p && p.scene === "P9b" && b && b.done) (note("talk"), out.talk.push({ away, carry }));
     if (!n.ch1Day2 && p && p.scene === "done" && n.tvOn) (note("tv"), out.tv.push({ away, carry }));
@@ -240,14 +311,20 @@ const DAY1_HOME = `(() => {
   const { page, errors } = await g.open("?beat=party:P9", { width: 390, height: 844, isMobile: true, hasTouch: true });
   await new Promise((r) => setTimeout(r, 1300));
   const r = await page.evaluate(DAY1_HOME);
-  const f = r.frames, first = f[0] || {}, rolls = [...new Set(f.filter((x) => x.ph === "roll").map((x) => x.n))].length;
-  const rolling = f.filter((x) => x.ph === "roll" && x.dx > 20 && x.dx < 300);
+  const f = r.frames, first = f[0] || {}, last = f[f.length - 1] || {};
+  const enter = f.filter((x) => x.ph === "enter"), to = f.filter((x) => x.ph === "to"), rolling = f.filter((x) => x.ph === "roll");
+  const backs = [0, 1, 2].map((k) => {
+    const w = f.filter((x) => x.n === k && (x.ph === "windup" || x.ph === "lunge"));
+    return w.length ? +(Math.max(...w.map((x) => x.mox)) - BB.buttContact(w[0].s, -1).x).toFixed(1) : null;
+  });
   g.check("until Mops comes in for the talk the bucket is away (not back before him)", r.before.length > 0 && r.before.every((x) => x.away), r.before.slice(-3));
-  g.check("it comes in with him: on the first frame he stands behind it at the door (the bucket where the morning's last butt sent it out, he on its door side)", f.length > 30 && first.dx > 320 && !first.away && first.mops === "stand" && first.mox > 559 + first.dx + 30 && first.mox > 900, first);
-  g.check("he butts it in to its place: four rolls (the morning's count), each about the morning's length, his head dropped for them", rolls === 4 && Math.abs(r.frames[0].dx / rolls - 76) < 12 && Math.max(...f.map((x) => x.drop || 0)) >= 8, { rolls, each: r.frames[0].dx / rolls, maxDrop: Math.max(...f.map((x) => x.drop || 0)) });
-  g.check("caught mid-roll: the bucket is out on the floor between the door and its place, and Mops is behind it (on the door side, facing it, his head on it, walking after it)", rolling.length > 10 && rolling.every((x) => !x.away && x.f === -1 && Math.abs(x.mox - (559 + x.dx) - 52) < 2 && Math.abs(x.moy - 566) < 1) && rolling.some((x) => x.walking), rolling.slice(0, 2));
-  g.check("caught mid-roll, the bucket is really drawn there (its left part, clear of his head, changes when it is not drawn)", r.rollPix && r.rollPix.hidden === true && r.rollPix.changed > r.rollPix.of * 0.3, r.rollPix);
-  g.check("it only ever rolls toward its place, never back out", f.every((x, i) => i === 0 || x.dx <= f[i - 1].dx + 0.001), f.length);
+  g.check("it comes in through the door: a butt outside (the clonk, Mops not in yet) rolls it in from behind the wall; drawn in the opening (only left of the wall's edge, its wheels inside the opening), it rolls on in and stops", first.ph === "enter" && enter.length > 10 && enter[1].hits === 1 && enter[1].at && enter[1].at.inRoom === false && enter.every((x) => x.mops === "hidden") && r.doorway.length > 0 && r.doorway.every((d) => d.bucket && d.bucket.x1 <= BUTT_WAY.clip + 1 && d.bucket.x0 < BUTT_WAY.clip - 2 && d.at.floor <= BUTT_WAY.door.y + 1) && enter.every((x, i) => i === 0 || x.s <= enter[i - 1].s) && Math.abs(enter[enter.length - 1].s - BUTT.butts * BUTT.step) < 3, { first, doorway: r.doorway, endS: enter.length && enter[enter.length - 1].s });
+  g.check("then he comes in through the door behind it, to his place with his head on it", to.length > 3 && to.slice(1).every((x) => x.mops === "stand" && x.f === -1) && to[1].mox > 880 && Math.abs(to[to.length - 1].mox - BB.buttContact(BUTT.butts * BUTT.step, -1).x) < 4, { from: to[0], to: to[to.length - 1] });
+  g.check("three head-butts take it home, each with a wind-up first (a step back, 20 px or more, and his head going down) and a clonk at the hit", last.hits === 4 && last.backs === 3 && backs.every((d) => d != null && d >= 20) && [0, 1, 2].every((k) => { const w = f.filter((x) => x.n === k && x.ph === "windup"); return w.length && w[w.length - 1].drop > 18; }), { hits: last.hits, backs, counted: last.backs });
+  g.check("at each of his three hits his head touches the bucket's side (pixels)", r.contacts.filter((c) => c.mops === "stand").length === 3 && r.contacts.filter((c) => c.mops === "stand").every((c) => c.gap != null && c.gap <= 1.5 && c.gap >= -16), r.contacts);
+  g.check("each hit shows: the bucket tips toward its place, then rolls", [0, 1, 2].every((k) => Math.min(...f.filter((x) => x.n === k && x.ph === "roll" && x.t < 0.3).map((x) => x.rot)) < -0.1), [0, 1, 2].map((k) => Math.min(...f.filter((x) => x.n === k && x.ph === "roll").map((x) => x.rot)).toFixed(2)));
+  g.check("caught mid-roll: the bucket is out on the floor between the door and its place, really drawn, and Mops is behind it (door side, facing it, his head on it: a head's reach behind, on its floor line, head down, walking after it)", rolling.length > 20 && rolling.every((x) => !x.away && x.f === -1 && Math.abs(x.mox - x.at.x - BUTT.reach) < 1.5 && Math.abs(x.moy - (x.at.floor - 1.5)) < 1 && x.drop >= 19) && rolling.some((x) => x.walking) && r.rolling && r.rolling.bucket && r.rolling.gap <= 1.5 && r.rolling.bucket.x0 < r.rolling.at.x - 20, { first: rolling[0], caught: r.rolling });
+  g.check("rolls of the morning's length, toward its place, never back out", f.every((x, i) => i === 0 || x.s <= f[i - 1].s + 0.001) && Math.abs(BUTT.step - 76) < 1, f.length);
   g.check("then it is in its place for the talk", r.talk.length > 30 && r.talk.every((x) => !x.away && x.carry === 0), r.talk.slice(0, 2));
   g.check("in its place through the TV story", r.tv.length > 30 && r.tv.every((x) => !x.away && x.carry === 0), r.tv.length);
   const bedAll = Object.values(r.bed).flat();
@@ -269,7 +346,7 @@ const DAY1_HOME = `(() => {
     for (let i = 0; i < 60 * 150; i++) {
       const p = n.ch1PartyNow, b = p && p.bucketIn, away = window.SSQ.homeBucketAway(), carry = window.SSQ.homeBucketCarry();
       p && p.scene === "P8b" && n.room === "hall" && out.hall.push(away);
-      b && !b.done && !b.clearing && out.frames.push({ dx: carry, away, mox: n.mo.x, f: n.mo.f });
+      b && !b.done && !b.clearing && out.frames.push({ ph: b.phase, dx: carry, away, mox: n.mo.x, f: n.mo.f, x: 559 + carry });
       b && b.done && out.after.push({ away, carry });
       if (out.after.length > 60) break;
       n.cur && ["bub", "card", "cutaway", "panel"].includes(n.cur.k) ? (up += 1 / 60) : (up = 0);
@@ -279,7 +356,7 @@ const DAY1_HOME = `(() => {
     }
     return out;
   });
-  g.check("closing time, walking home together: away in the hall, then Mops butts it in behind Squatch and it stands in its place", r.hall.length > 30 && r.hall.every(Boolean) && r.frames.length > 30 && r.frames[0].dx > 320 && r.frames.every((x) => !x.away && x.f === -1 && x.mox > 559 + x.dx + 30) && r.after.length > 30 && r.after.every((x) => !x.away && x.carry === 0), { hall: r.hall.length, first: r.frames[0], after: r.after.slice(0, 1) });
+  g.check("closing time, walking home together: away in the hall, then Mops butts it in behind Squatch and it stands in its place", r.hall.length > 30 && r.hall.every(Boolean) && r.frames.length > 30 && r.frames[0].ph === "enter" && r.frames[0].dx > 320 && r.frames.filter((x) => x.ph === "roll").length > 20 && r.frames.filter((x) => x.ph === "roll").every((x) => !x.away && x.f === -1 && Math.abs(x.mox - x.x - BUTT.reach) < 1.5) && r.after.length > 30 && r.after.every((x) => !x.away && x.carry === 0), { hall: r.hall.length, first: r.frames[0], after: r.after.slice(0, 1) });
   g.check("no page errors (closing time)", errors.length === 0, errors.slice(0, 3));
   await page.close();
 }
@@ -304,7 +381,7 @@ const DAY1_HOME = `(() => {
       return false;
     };
     const now = () => ({ away: window.SSQ.homeBucketAway(), carry: Math.round(window.SSQ.homeBucketCarry()), look: window.SSQ.mopsBeardLook(), scene: n.ch1PartyNow && n.ch1PartyNow.scene, mops: n.moPose, mox: Math.round(n.mo.x) });
-    const midRoll = () => { const b = n.ch1PartyNow && n.ch1PartyNow.bucketIn; return !!b && b.phase === "roll" && b.n === 2 && b.t > 0.2; };
+    const midRoll = () => { const b = n.ch1PartyNow && n.ch1PartyNow.bucketIn; return !!b && b.phase === "roll" && b.n === 1 && b.t > 0.2; };
     const out = {};
     // 1. ↺ mid-roll
     out.mid1 = play(midRoll) && now();

@@ -121,6 +121,10 @@ export const HOME_BUCKET = Object.freeze({
   // (the home picture is v7 since Brian 2026-11-29: the painted bucket is painted out of it, so nothing is covered first)
   box: Object.freeze({ x0: 524, x1: 601, y0: 492, y1: 577 }),
   picture: "docs/locked-rooms/home-room-empty-closed-v7.png",
+  // The right wall's inner edge at the door out (the locked picture's opening: its wall line, x 1233 to 1241 of 1280, is cut
+  // away from y 470 to 599 of 830): nothing of the bucket is drawn right of it, so going out it slips behind the wall's edge
+  // (bucket-butt.js rolls it there).
+  doorClip: 925,
 });
 const homeImg = typeof Image !== "undefined" ? Object.assign(new Image(), { src: HOME_BUCKET.picture }) : null;
 // Mops took his bucket to work (bucket-butt.js): until he is back it is not in the room, and the painted one is covered.
@@ -144,14 +148,22 @@ let lastHome = null;
 let wiggle = { dx: 0, rot: 0 };
 // How far Mops has butted it along the floor (bucket-butt.js): its own offset, so the egg's wobble (which resets the wiggle
 // every frame) never puts a second bucket back at the old spot while the first rolls.
-let carry = 0;
+let carry = 0,
+  carryY = 0,
+  carryRot = 0;
 /** Tests: how far the home bucket is rolled from its place now (0: in its place). */
 export function homeBucketCarry() {
   return carry;
 }
-/** Sets how far the home bucket has been rolled along the floor (game pixels). */
-export function setHomeBucketCarry(dx) {
+/** Tests: where the home bucket is rolled to now: `dx`, `dy` from its place and its tip `rot` (radians). */
+export function homeBucketCarryAt() {
+  return { dx: carry, dy: carryY, rot: carryRot };
+}
+/** Sets how far the home bucket has been rolled along the floor (game pixels, across and up or down) and how far it is tipped. */
+export function setHomeBucketCarry(dx, dy = 0, rot = 0) {
   carry = dx || 0;
+  carryY = dy || 0;
+  carryRot = rot || 0;
 }
 /** Sets the home bucket's wiggle (game pixels across, radians about its foot); 0, 0 puts it still. */
 export function setHomeBucketWiggle(dx, rot) {
@@ -171,13 +183,20 @@ export function drawHomeMopBucket(ctx, front = false, night = false) {
   if (away) return (lastHome = { x0: C.x0, x1: C.x1, y0: C.y0, y1: C.y1, away: true }); // (the front pass must still answer, or the painted bucket is drawn back)
   const b = drawUnderNightTint(ctx, night, (ctx) => {
       ctx.save();
-      wiggle.dx || wiggle.rot || carry ? (ctx.translate(H.cx + wiggle.dx + carry, H.floor), ctx.rotate(wiggle.rot), ctx.translate(-H.cx, -H.floor)) : 0;
+      // (never right of the wall's edge at the door: going out it slips behind the wall)
+      ctx.beginPath();
+      ctx.rect(-1000, -1000, H.doorClip + 1000, 3000);
+      ctx.clip();
+      wiggle.dx || wiggle.rot || carry || carryY || carryRot ? (ctx.translate(H.cx + wiggle.dx + carry, H.floor + carryY), ctx.rotate(wiggle.rot + carryRot), ctx.translate(-H.cx, -H.floor)) : 0;
       drawMopBucketBack(ctx, H.cx, H.floor, H.k);
       const box = drawMopBucketFront(ctx, H.cx, H.floor, H.k, { water: true });
       ctx.restore();
       return box;
-    }, { x0: C.x0 - 12 + wiggle.dx + carry, x1: C.x1 + 12 + wiggle.dx + carry, y0: C.y0 - 40, y1: C.y1 + 12 }); // (the box goes where it is rolled: Mops butts it home at night, bucket-butt.js)
-  return (lastHome = { x0: Math.round(b.x0), x1: Math.round(b.x1), y0: Math.round(b.y0), y1: Math.round(b.floor) });
+    }, { x0: C.x0 - 12 + wiggle.dx + carry, x1: C.x1 + 12 + wiggle.dx + carry, y0: C.y0 - 40 + carryY, y1: C.y1 + 12 + carryY }); // (the box goes where it is rolled: Mops butts it home at night, bucket-butt.js)
+  // (`at`: where it is drawn now, rolled: its middle, its wheels' floor, its left and right rim edges, and whether any of it is left of the wall's edge)
+  const ax = H.cx + wiggle.dx + carry,
+    half = (b.x1 - b.x0) / 2;
+  return (lastHome = { x0: Math.round(b.x0), x1: Math.round(b.x1), y0: Math.round(b.y0), y1: Math.round(b.floor), at: { x: +ax.toFixed(1), floor: +(H.floor + carryY).toFixed(1), x0: +(ax - half).toFixed(1), x1: +(ax + half).toFixed(1), rot: +(wiggle.rot + carryRot).toFixed(3), inRoom: ax - half < H.doorClip } });
 }
 /** Tests: the box the last home bucket was drawn in, or null. */
 export function lastHomeMopBucket() {

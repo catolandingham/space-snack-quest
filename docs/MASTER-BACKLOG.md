@@ -4,18 +4,18 @@
 | Lines | Heading |
 | --- | --- |
 | 69–75 | # Master backlog |
-| 76–353 | ## Where main is (Chapter 1 redesign) |
-| 354–368 | ## Register |
-| 369–390 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 391–411 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 412–424 | ## Phase 2 (plan section 4, T13 to T18) |
-| 425–447 | ## Phase 1 (plan section 3, T5 to T12) |
-| 448–461 | ## SS40–SS44 |
-| 462–479 | ## Story rows |
-| 480–498 | ## Reset section |
-| 499–509 | ## Still open |
-| 510–513 | ## Chapter 1 replot, recorded and not built |
-| 514–723 | ## Changelog |
+| 76–355 | ## Where main is (Chapter 1 redesign) |
+| 356–370 | ## Register |
+| 371–392 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 393–413 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 414–426 | ## Phase 2 (plan section 4, T13 to T18) |
+| 427–449 | ## Phase 1 (plan section 3, T5 to T12) |
+| 450–463 | ## SS40–SS44 |
+| 464–481 | ## Story rows |
+| 482–500 | ## Reset section |
+| 501–511 | ## Still open |
+| 512–515 | ## Chapter 1 replot, recorded and not built |
+| 516–725 | ## Changelog |
 <!-- /section-index -->
 2026-11-30 (home looks, branch `feat/home-looks`, not merged): at home Squatch says a line about his things when tapped or LOOKed at (the chart after its close-up, the poster, the TV, the speaker, the desk, and on Day 2 the FRAGILE label anywhere on the crate bed), Brian's approved lines; the bucket line dropped (Brian: too confusing); optional, no yellow, goals and eggs first. Button words LOOK · poster/TV/speaker/desk/label need Brian's yes. Test: `tests/home-looks.mjs`. Docs match main: yes. Not yet played by a person.
 2026-11-30 (button size, branch `fix/button-size`, merged in PR #143): a press darkens the big action button instead of shrinking it, so it keeps one size (the kid robot saw 104x104 and 97x97 at 390x844). Tests: `tests/button-size.mjs`, `tests/ch1-kid-play.mjs` (now measures the button while held; `KID_SIZE`). Docs match main: yes. Not yet played by a person.
@@ -74,6 +74,8 @@
 **[`DECISIONS.md`](DECISIONS.md) is the single source of truth for decisions.** If this page disagrees with it, `DECISIONS.md` wins. Where things stand is [`STATE.md`](STATE.md). Open asks are [`OPEN-ASKS.md`](OPEN-ASKS.md).
 
 ## Where main is (Chapter 1 redesign)
+
+2026-11-30 (`fix/bucket-home`, not merged), second part (Brian, 2026-11-30: "when he butted the bucket out the door, it didn't actually go out the door. And maybe we can have it read more of him actually head butting the bucket"): the bucket's way goes up to the locked picture's door opening and through it, hidden by the wall's edge (`mop-bucket.js` doorClip 925); each butt is a wind-up, a lunge to contact, a clonk (the existing "clang" pick) and a tip, then the roll with his head on it, both ways. DECISIONS "The bucket goes out through the door". Docs match main: yes. Not yet played by a person.
 
 2026-11-30 (`fix/bucket-home`, not merged): Day 1's bucket comes home with Mops (Brian, playtest 2026-11-30: "the first night, Mops doesn't bring back in the bucket, and then it magically appears the second morning"). It is away from the morning's goodbye until he butts it in through the door for the talk at home (P9b after his clean-up, P8b walking home together), the morning's butt in reverse; then in its place through the TV story, bedtime and the night into Day 2. State: `ch1PartyNow.bucketIn` (↺ and the chapter reset put it right). DECISIONS "Mops brings his bucket home on Day 1". Test: `tests/bucket-butt.mjs`. His other seven asks from that playtest are in docs/BRIAN-ASKS-OPEN.md ("Playthrough 2026-11-30"). Docs match main: yes. Not yet played by a person.
 

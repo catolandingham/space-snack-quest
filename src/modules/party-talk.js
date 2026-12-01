@@ -22,7 +22,7 @@
 import { HOME_ROOM } from "./party-hall.js";
 import { wornNow } from "./party-outfit.js";
 import { liftTo } from "./party-free-art.js";
-import { BUTT, BUTT_CLEAR_Y, newButtIn, tickButtIn, squatchInButtPath, syncHomeBucket } from "./bucket-butt.js";
+import { newButtIn, tickButtIn, squatchInButtPath, buttClearSpot, syncHomeBucket } from "./bucket-butt.js";
 import { setMopsHeadDrop } from "./mops-beard.js";
 
 // How fast they walk at home, how far apart they stand to talk and for the hat, how long Mops looks, how long the
@@ -103,17 +103,16 @@ export function createTalk(h) {
     // (Mops already in the room steps over to his place beside the middle first, so Squatch never walks into him)
     const mopsIn = () => E().get("moPose") !== "hidden";
     // Mops comes in through the door if he is not in the room yet, then walks to his place beside the middle. On Day 1 he
-    // brings his bucket home (Brian 2026-11-30: "the first night, Mops doesn't bring back in the bucket"): he comes in behind
-    // it and butts it in to its place with his head, the morning's butt in reverse (bucket-butt.js). Squatch steps up out of
-    // its way first if he stands in it.
+    // brings his bucket home (Brian 2026-11-30: "the first night, Mops doesn't bring back in the bucket"): a butt outside (its
+    // clonk heard) rolls it in through the doorway, he comes in behind it and head-butts it to its place, the morning's butts
+    // in reverse (bucket-butt.js). Squatch steps out of its way first if he stands in it.
     const comeIn = () => [
       e.run(() => {
         if (mopsIn()) return;
         const q = P(),
           bring = !E().get("ch1Day2") && !q.bucketIn;
-        e.set("moPose", "stand");
-        bring && (q.bucketIn = newButtIn(squatchInButtPath(h.sq())));
-        bring ? e.place("mops", q.bucketIn.mopsX, BUTT.y) : e.place("mops", HOME_ROOM.mopsDoor.x, HOME_ROOM.mopsDoor.y);
+        bring ? (q.bucketIn = newButtIn(squatchInButtPath(h.sq()))) : e.set("moPose", "stand");
+        e.place("mops", HOME_ROOM.mopsDoor.x, HOME_ROOM.mopsDoor.y);
         e.face("mops", -1);
         // (his door was heard a moment ago already, going home early or at closing time)
         q.doorHeard || h.sound.one("door");
@@ -123,16 +122,23 @@ export function createTalk(h) {
           b = q && q.bucketIn;
         if (!b || b.done) return true;
         setMopsHeadDrop(talkButtLook);
-        e.face("mops", -1);
         if (b.clearing) {
           const s = h.sq();
-          b.clearing = !e.step("sq", s.x, BUTT_CLEAR_Y, TALK.walk, dt);
+          b.clearTo = b.clearTo || buttClearSpot(s);
+          b.clearing = !e.step("sq", b.clearTo.x, b.clearTo.y, TALK.walk, dt);
           b.clearing || e.still("sq");
           e.moWalking(false);
           return false;
         }
-        tickButtIn(b, dt);
-        e.place("mops", b.mopsX, BUTT.y);
+        let arrived = false;
+        if (b.phase === "to") {
+          // the bucket has rolled in: he comes in through the door behind it, to his place with his head on it
+          E().get("moPose") === "hidden" && (e.set("moPose", "stand"), e.place("mops", HOME_ROOM.mopsDoor.x, HOME_ROOM.mopsDoor.y));
+          arrived = e.step("mops", b.mopsX, b.mopsY, TALK.walk * 0.8, dt);
+        }
+        tickButtIn(b, dt, arrived);
+        e.face("mops", -1);
+        b.phase !== "enter" && b.phase !== "to" && E().get("moPose") !== "hidden" && e.place("mops", b.mopsX, b.mopsY);
         e.moWalking(!!b.walking);
         syncHomeBucket(E()); // (the bucket moves with this frame's butt)
         b.done && e.moWalking(false);

@@ -4,23 +4,23 @@
 | Lines | Heading |
 | --- | --- |
 | 25–37 | # Space Snack Quest |
-| 38–261 | ## Chapter 1 redesign (on main) |
-| 262–276 | ## Music credits |
-| 277–307 | ## Source and build |
-| 308–318 | ## Debug link |
-| 319–326 | ## Automatic checks |
-| 327–330 | ## Screen fit |
-| 331–354 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 355–360 | ## Scene 1 morning |
-| 361–364 | ## SKIP on the sing-along |
-| 365–368 | ## The morning's new order and lines that move on by themselves |
-| 369–372 | ## Chapter 1 kid robot |
-| 373–389 | ## Phase 1: kitchen and diner clarity |
-| 390–402 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 403–416 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 417–426 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 427–444 | ## Progression tests |
-| 445–471 | ## Left as they were |
+| 38–263 | ## Chapter 1 redesign (on main) |
+| 264–278 | ## Music credits |
+| 279–309 | ## Source and build |
+| 310–320 | ## Debug link |
+| 321–328 | ## Automatic checks |
+| 329–332 | ## Screen fit |
+| 333–356 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 357–362 | ## Scene 1 morning |
+| 363–366 | ## SKIP on the sing-along |
+| 367–370 | ## The morning's new order and lines that move on by themselves |
+| 371–374 | ## Chapter 1 kid robot |
+| 375–391 | ## Phase 1: kitchen and diner clarity |
+| 392–404 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 405–418 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 419–428 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 429–446 | ## Progression tests |
+| 447–473 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -36,6 +36,8 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 **Next up (Brian, 2026-11-16):** Chapter 1, one beat at a time in [`docs/CH1-STORY-WALKTHROUGH.md`](docs/CH1-STORY-WALKTHROUGH.md). Do not leave beat 1 until Brian says it is right. Squatch walks around the bed and the bucket, and the Guardian box is in the closet on day 1 (locked home room v5; Brian's yes, Nov 16, 12:50 PM PT). On day 2 he takes the box out at the closet (`tests/bedroom-walk.mjs`). The calendar is tappable. Printed copy: MOONMUNCH / FUZZUARY; Sponsored by MOON PIES; Sock hunt; family Olympics night; Wash outside windows (remember space suit!); Blanket fort night. These are decoration, not new quests. X or NEXT returns to the same scene (`tests/calendar-closeup.mjs`). Closet, bed, desk homework and the already-bitten calendar are built on branch `feat/home-alone` (draft, see below); the purple bed bar is removed there too; still to build: the bucket. The night vent step no longer finishes inside Mops: the morning hum was leaving him marked as walking. Docs match main: yes.
 
 ## Chapter 1 redesign (on main)
+
+2026-11-30 (`fix/bucket-home`, not merged), second part: the bucket really goes out through the door in the right wall (it rolls up to the doorway and the wall's edge hides it as it leaves), and every butt reads as a head-butt: a step back with his head going down, a quick lunge until his head is on the bucket, a clonk (the game's existing clang), the bucket tips a little and rolls with his head on it. Both ways: out in the morning (Day 1 and Day 2), in at the homecoming (a butt outside rolls it in through the doorway, then he comes in behind it). Test: `tests/bucket-butt.mjs`. Docs match main: yes. Not yet played by a person.
 
 2026-11-30 (`fix/bucket-home`, not merged): Mops brings his bucket home on Day 1. Brian: "the first night, Mops doesn't bring back in the bucket, and then it magically appears the second morning." The bucket stays at work with Mops through the party and his clean-up (it was showing early when he went home early, and after the alarm), and when he comes home for the talk he comes in behind it at the door and butts it in to its place with his head, the morning's butt in reverse (four rolls, no lines). It then stays in its place through the TV story, bedtime and the first night into Day 2's morning, where he takes it again at the goodbye (`src/modules/bucket-butt.js`, `party-talk.js`; at night the rolling bucket is drawn under the night tint wherever it is, `mop-bucket.js`). Test: `tests/bucket-butt.mjs`. Docs match main: yes. Not yet played by a person.
 
