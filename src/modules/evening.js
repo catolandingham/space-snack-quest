@@ -6,9 +6,9 @@
  * ch1SixDays). Every word comes from evening-lines.js, every place and number from evening-place.js, the new drawings
  * from evening-pictures.js and evening-art.js. Steps the player controls are marked *:
  *   walkin   the hallway, wordless: they walk in from the loading bay's end; Mops waits at the hall's end.
- * * wall     LOOK · photos (optional, no outline); the hall's doorway outlined. The gallery (full screen): holding LIFT ·
- *            photo swings the crooked photo 4 up like a flap over his crayon drawing (ME and MOPS, each with an arrow),
- *            his thought. Past photo 5:
+ * * wall     LOOK · photos (optional, no outline); the hall's doorway outlined. The gallery (full screen): a double tap on the
+ *            crooked photo 4 swings it up like a flap over his crayon drawing (ME and MOPS, each with an arrow),
+ *            his thought (no button offers it). Past photo 5:
  * * dodge    a robot comes in through the hall's doorway with its cone: ROLL · ball (a ball fools a quick look) or back
  *            through the doorway; seen, the one capture rule in the hallway. BEEP BEEP as it passes.
  *   (36b, loading-bay.js: the hall's three cleaning robots; Mops: "Behind the bar. Quick."; HIDE · bar hands over here)
@@ -343,20 +343,20 @@ export function createEvening(bridge) {
     const s = S();
     if (s.photoStart == null) s.photoStart = eotmStartRead();
     busy();
-    s.gallery = { i: 0, lift: 0, holding: false, lifted: false, thoughtAt: -1, at: E().time() };
+    s.gallery = { i: 0, lift: 0, lifted: false, thoughtAt: -1, at: E().time() };
     eotm.preload(photos(s));
     s.looked = true;
     go("gallery");
     sound.effect("grab");
     openView("gallery");
   }
-  // Photo 4: holding LIFT · photo (or the photo) swings the frame up on its nail like a flap, about a second; letting go
-  // swings it back (story pass beat 37). The first time it is all the way up, his thought.
+  // Photo 4: a double tap on the frame swings it up on its nail like a flap, about a second, and it stays up (story pass beat 37).
+  // The first time it is all the way up, his thought.
   function galleryTick(dt) {
     const g = S().gallery;
     if (!g) return;
     const was = g.lift;
-    g.lift = Math.max(0, Math.min(1, g.lift + (((g.holding || g.auto) && g.i === 3 ? 1 : -1) * dt) / P.lift));
+    g.lift = Math.max(0, Math.min(1, g.lift + ((g.auto && g.i === 3 ? 1 : -1) * dt) / P.lift));
     if (was < 1 && g.lift >= 1 && !g.lifted) {
       g.lifted = true;
       g.thoughtAt = E().time();
@@ -2035,6 +2035,12 @@ export function createEvening(bridge) {
         return { x: dx * c + dy * sn, y: (-dx * sn + dy * c) / sy };
       },
       center: { x: cx - ((Ph.h + 20) * sy * sn) / 2, y: py + ((Ph.h + 20) * sy * c) / 2 },
+      // the frame's four corners, in design positions (tests: where its edges are)
+      corners: [[-1, 0], [1, 0], [1, 1], [-1, 1]].map(([u, v]) => {
+        const lx = u * (Ph.w / 2 + 10),
+          ly = v * (Ph.h + 20) * sy;
+        return { x: cx + lx * c - ly * sn, y: py + lx * sn + ly * c };
+      }),
       half: Ph.w / 2 + 10,
       h: Ph.h + 20,
     };
@@ -2070,7 +2076,6 @@ export function createEvening(bridge) {
     if (view.kind === "gallery" && s.gallery) {
       const g = s.gallery;
       if (kind !== "up") return;
-      g.holding = false;
       const d = view.down || p,
         swipe = p.x - d.x;
       if (hit(p, GALLERY.close)) return galleryEnd(false);
@@ -2186,7 +2191,7 @@ export function createEvening(bridge) {
       g.i > 0 && drawArrow(ctx, GALLERY.left.x, GALLERY.left.y, GALLERY.left.r, -1);
       drawCloseX(ctx, GALLERY.close.x, GALLERY.close.y, GALLERY.close.r);
       // the big button is NEXT on every photo, never LIFT · photo, and no yellow anywhere (a hidden secret: Brian, 2026-11-30)
-      viewButton(ctx, GALLERY.lift, eveningWords("button-next"), g.holding);
+      viewButton(ctx, GALLERY.lift, eveningWords("button-next"), false);
       // his thought, the first time it is all the way up
       if (crooked && g.thoughtAt >= 0 && now - g.thoughtAt < 4) viewThought(ctx, GALLERY.thought, eveningWords("sq-hid-it"), Math.min(1, (now - g.thoughtAt) / 0.25));
       Object.assign(out, { photo: g.i + 1, id, shown, crooked, lift: +q.toFixed(2), lifted: g.lifted, crayon: crooked, thought: crooked && g.thoughtAt >= 0 && now - g.thoughtAt < 4 });
@@ -2319,7 +2324,7 @@ export function createEvening(bridge) {
     ctx.restore();
     return words;
   }
-  /** A big button inside a close-up (LIFT · photo): a white pill, the words, pressed in while held. */
+  /** A big button inside a close-up (NEXT): a white pill, the words, pressed in while held. */
   function viewButton(ctx, B, label, down) {
     ctx.save();
     ctx.beginPath();
@@ -2373,7 +2378,7 @@ export function createEvening(bridge) {
       f = fitDesign(view.w, view.h, D.W, D.H),
       at = (p) => ({ x: f.x + p.x * f.k, y: f.y + p.y * f.k });
     if (view.kind === "gallery" && s.gallery)
-      return { kind: "gallery", i: s.gallery.i, next: at({ x: GALLERY.lift.x + GALLERY.lift.w / 2, y: GALLERY.lift.y + GALLERY.lift.h / 2 }), back: at(GALLERY.left), close: at(GALLERY.close), photo: at(frameMap(s.gallery).center), hidden: galleryHidden(s.gallery), bigButtonWords: eveningWords("button-next"), lift: at({ x: GALLERY.lift.x + GALLERY.lift.w / 2, y: GALLERY.lift.y + GALLERY.lift.h / 2 }), lifted: s.gallery.lifted, ready: E().time() - view.at > P.zoomIn,
+      return { kind: "gallery", i: s.gallery.i, next: at({ x: GALLERY.lift.x + GALLERY.lift.w / 2, y: GALLERY.lift.y + GALLERY.lift.h / 2 }), back: at(GALLERY.left), close: at(GALLERY.close), photo: at(frameMap(s.gallery).center), frame: frameMap(s.gallery).corners.map(at), hidden: galleryHidden(s.gallery), bigButtonWords: eveningWords("button-next"), lift: at({ x: GALLERY.lift.x + GALLERY.lift.w / 2, y: GALLERY.lift.y + GALLERY.lift.h / 2 }), lifted: s.gallery.lifted, ready: E().time() - view.at > P.zoomIn,
         // (tests: the card's bottom and the round buttons' tops and bottoms, on screen, so ▶ and ✕ sit clear under the card)
         cardBottom: at({ x: 0, y: GALLERY.card.y + GALLERY.card.h }).y, buttons: [GALLERY.left, GALLERY.close].map((c) => ({ top: at({ x: c.x, y: c.y - c.r }).y, bottom: at({ x: c.x, y: c.y + c.r }).y, left: at({ x: c.x - c.r, y: c.y }).x, right: at({ x: c.x + c.r, y: c.y }).x })), bigButton: { top: at({ x: 0, y: GALLERY.lift.y }).y, bottom: at({ x: 0, y: GALLERY.lift.y + GALLERY.lift.h }).y, left: at({ x: GALLERY.lift.x, y: 0 }).x, right: at({ x: GALLERY.lift.x + GALLERY.lift.w, y: 0 }).x }, thoughtBox: { top: at({ x: 0, y: GALLERY.thought.y - GALLERY.thought.h / 2 }).y, bottom: at({ x: 0, y: GALLERY.thought.y + GALLERY.thought.h / 2 }).y, left: at({ x: GALLERY.thought.x - GALLERY.thought.w / 2, y: 0 }).x, right: at({ x: GALLERY.thought.x + GALLERY.thought.w / 2, y: 0 }).x } };
     if (view.kind === "brochure" || view.kind === "crate") return { kind: view.kind, close: at(designOf(view.kind).close), ready: E().time() - view.at > P.zoomIn };

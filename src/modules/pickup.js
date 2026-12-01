@@ -1043,11 +1043,10 @@ export function createPickup(bridge) {
     go("ventout");
     control("chip-vent-out");
   }
-  // LIFT · photo (optional; round 7, #128 pick A): the crayon drawing hidden behind the crooked photo, close; then
-  // TAKE · drawing takes it off the wall
-  // (round 9, fixes 75 and 77: on the push through the hallway, as Mops, an optional bonus: it glows soft white, he stops,
-  // LIFT · photo, TAKE · drawing, stars, and he carries on pushing. Brian: "So when the janitor is pushing the box
-  // through, then is when you get a chance to get the drawing.")
+  // The crayon drawing hidden behind the crooked photo, close (optional; round 7, #128 pick A); then TAKE · drawing takes it off the wall
+  // (round 9, fixes 75 and 77: on the push through the hallway, as Mops, an optional bonus: he stops, the drawing shows, TAKE · drawing,
+  // stars, and he carries on pushing. Brian: "So when the janitor is pushing the box through, then is when you get a chance to get the
+  // drawing." Since 2026-11-30 a double tap on the photo starts it, egg-drawing.js; no button, no glow.)
   function liftPhoto() {
     const e = E();
     busy();
@@ -2293,7 +2292,7 @@ export function createPickup(bridge) {
     photoBox() {
       const l = live(),
         e = E();
-      return l && l.step === "push" && e.room() === "passage" && !l.kept && !l.cu && !e.get("ch1Keepsake") ? PK_HALLWAY.crayon : null;
+      return l && l.step === "push" && e.room() === "passage" && !l.kept && !l.cu && !e.get("ch1Keepsake") ? PK_HALLWAY.photo : null;
     },
     /** A double tap on the crooked photo: the close-up of the drawing behind it (TAKE · drawing is in it). */
     liftPhoto() {

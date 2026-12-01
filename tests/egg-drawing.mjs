@@ -14,6 +14,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { startGame, root } from "./game-page.mjs";
+import { traceHallwayPhoto } from "./data/hallway-photo-trace.mjs";
 
 const M = (f) => join(root, "src", "modules", f);
 const g = await startGame({ port: 9852, name: "egg-drawing" });
@@ -93,13 +94,26 @@ const isYellow = "(r, g, b) => r >= 250 && g >= 195 && g <= 222 && b <= 80";
     run(0.7);
     await nap(150);
     out.afterOne = { lifted: b.viewTargets().lifted, lift: b.debug().view.drew.lift, found: window.SSQ.eggsFound().ids };
-    // a double tap just off the frame (above the nail, on the wall): nothing
-    const off = { x: T.photo.x, y: T.photo.y - 175 };
-    tap(off);
-    tap(off);
-    run(1.2);
-    await nap(150);
-    out.afterOff = { lifted: b.viewTargets().lifted, lift: b.debug().view.drew.lift };
+    // a double tap 3 px outside each of the frame's four edges (at each edge's middle, along its outward normal): nothing
+    const C = T.frame,
+      mid4 = C.map((p, i) => ({ a: p, b: C[(i + 1) % 4] })),
+      cx = C.reduce((t, p) => t + p.x, 0) / 4,
+      cy = C.reduce((t, p) => t + p.y, 0) / 4;
+    out.edges = [];
+    for (const { a, b: e } of mid4) {
+      const m = { x: (a.x + e.x) / 2, y: (a.y + e.y) / 2 },
+        len = Math.hypot(e.x - a.x, e.y - a.y);
+      let nx = -(e.y - a.y) / len,
+        ny = (e.x - a.x) / len;
+      (m.x + nx - cx) * nx + (m.y + ny - cy) * ny < 0 && ((nx = -nx), (ny = -ny));
+      const outside = { x: m.x + nx * 3, y: m.y + ny * 3 };
+      tap(outside);
+      tap(outside);
+      run(1.2);
+      await nap(100);
+      out.edges.push({ lifted: b.viewTargets().lifted, lift: b.debug().view.drew.lift });
+    }
+    out.afterOff = { lifted: out.edges.some((q) => q.lifted), lift: Math.max(...out.edges.map((q) => q.lift)) };
     // a double tap on the frame
     tap(T.photo);
     tap(T.photo);
@@ -115,7 +129,7 @@ const isYellow = "(r, g, b) => r >= 250 && g >= 195 && g <= 222 && b <= 80";
   g.check("1. the big button reads NEXT on the crooked photo (it never reads LIFT · photo)", r.words === "NEXT", r.words);
   g.check("1. no yellow is near the crooked photo or the big button, in any of six frames", r.gold.length === 6 && r.gold.every((n) => n === 0), r.gold);
   g.check("1. one tap on the frame does not lift it", !r.afterOne.lifted && r.afterOne.lift === 0, r.afterOne);
-  g.check("1. a double tap just off the frame does nothing (no finger margin)", !r.afterOff.lifted && r.afterOff.lift === 0, r.afterOff);
+  g.check("1. a double tap 3 px outside any of the frame's four edges does nothing (no finger margin)", !r.afterOff.lifted && r.afterOff.lift === 0, r.afterOff);
   g.check("1. a double tap on the frame swings it up by itself (about a second) and it stays up, with his thought", r.half > 0 && r.half < 1 && r.afterDouble.lifted && r.afterDouble.lift === 1 && r.afterDouble.thought, { half: r.half, ...r.afterDouble });
   g.check("1. no page errors", errors.length === 0, errors);
   await page.close().catch(() => {});
@@ -125,26 +139,34 @@ const isYellow = "(r, g, b) => r >= 250 && g >= 195 && g <= 222 && b <= 80";
 {
   const { page, errors } = await g.open("?beat=pickup", { width: 375, height: 812, isMobile: true, hasTouch: true });
   await new Promise((r) => setTimeout(r, 900));
-  const r = await page.evaluate(async (yellowSrc) => {
+  // the crooked photo's box, traced here from the locked picture's own pixels (not read from the code's constant)
+  const trace = await traceHallwayPhoto(page);
+  const box = trace.game;
+  const { PK_HALLWAY } = await import(M("pickup-place.js"));
+  g.check("2. the traced photo is one small frame (about 44 x 37 picture pixels), not the old 108 x 84 card", trace.picture.x1 - trace.picture.x0 >= 40 && trace.picture.x1 - trace.picture.x0 <= 48 && trace.picture.y1 - trace.picture.y0 >= 33 && trace.picture.y1 - trace.picture.y0 <= 41, trace.picture);
+  const K = PK_HALLWAY.photo;
+  g.check("2. the code's box (PK_HALLWAY.photo) matches the traced pixels within 1.5 px on every side", !!K && ["x0", "y0", "x1", "y1"].every((k) => Math.abs(K[k] - box[k]) <= 1.5), { code: K, traced: box });
+  const r = await page.evaluate(async (box, yellowSrc) => {
     const isY = eval(yellowSrc),
       ss = window.__ss,
       n = ss.op,
       B = window.SSQ.beat("ch1-pickup"),
       S = () => B.debug().state,
       tick = (s = 0.05) => ss.tick(s),
-      H = B.place.PK_HALLWAY,
-      box = H.crayon,
       mid = { x: (box.x0 + box.x1) / 2, y: (box.y0 + box.y1) / 2 },
       out = {};
     ((n.q = []), (n.cur = null), B.jump("push"));
     for (let i = 0; i < 4; i++) tick();
     window.SSQ.engine().enterRoom("passage", "QB");
-    n.mo.x = H.crayonAt.x;
-    n.mo.y = H.crayonAt.y;
-    tick();
+    for (let i = 0; i < 4; i++) tick();
+    // Mops walks to the wall by a real tap on the floor under the photo
+    const floor = { x: mid.x, y: 350 };
+    ss.tapAt(floor.x, floor.y);
+    for (let i = 0; i < 200 && Math.hypot(n.mo.x - floor.x, n.mo.y - floor.y) > 30; i++) tick(0.05);
     ss.drawFrame();
+    out.walked = { mo: [Math.round(n.mo.x), Math.round(n.mo.y)], step: S().step, near: Math.hypot(n.mo.x - floor.x, n.mo.y - floor.y) <= 30 };
     const stars0 = n.stars || 0;
-    // gold near the photo on the game's canvas (game pixels 960 x 640)
+    // gold near the real photo box on the game's canvas (game pixels 960 x 640)
     const gold = () => {
       const cv = document.querySelector("canvas[width='960']") || document.querySelector("canvas"),
         k = cv.width / 960,
@@ -155,23 +177,31 @@ const isYellow = "(r, g, b) => r >= 250 && g >= 195 && g <= 222 && b <= 80";
     };
     out.gold = [];
     for (let i = 0; i < 6; i++) (tick(0.2), ss.drawFrame(), out.gold.push(gold()));
-    out.standing = Math.hypot(n.mo.x - H.crayonAt.x, n.mo.y - H.crayonAt.y) < 40 && S().step === "push";
     const offer = ss.offerNow();
     out.offer = offer ? offer.verb + " · " + offer.cap : "";
     out.spots = ss.spotsNow().map((q) => q.verb + " · " + q.cap);
     out.glow = !!B.debug().drew.photoGlow;
-    // one tap on the photo: nothing
+    const dbl = (p) => {
+      const a = window.SSQ.thingTap(p.x, p.y);
+      tick(0.1);
+      const b = window.SSQ.thingTap(p.x, p.y);
+      tick(0.6);
+      return a || b;
+    };
+    // one tap on the photo: nothing shows
     ss.tapAt(mid.x, mid.y);
     tick(0.6);
     out.afterOne = { cu: S().cu, found: window.SSQ.eggsFound().ids.slice() };
-    // a double tap 3 px outside the box: nothing (no margin)
-    for (const p of [{ x: box.x0 - 3, y: mid.y }, { x: box.x1 + 3, y: mid.y }, { x: mid.x, y: box.y0 - 3 }, { x: mid.x, y: box.y1 + 3 }]) {
-      ss.tapAt(p.x, p.y);
-      tick(0.1);
-      ss.tapAt(p.x, p.y);
-      tick(0.6);
+    // a double tap 3 px outside each edge of the real box: nothing, and the tap is not swallowed
+    out.off = [{ x: box.x0 - 3, y: mid.y }, { x: box.x1 + 3, y: mid.y }, { x: mid.x, y: box.y0 - 3 }, { x: mid.x, y: box.y1 + 3 }].map((p) => ({ swallowed: dbl(p), cu: S().cu }));
+    // a double tap on each neighbouring photo (the wall's grid: 46 picture px across, 36 down): nothing, not swallowed
+    const dx = 46 * 0.75,
+      dy = (36 * 640) / 830;
+    out.neigh = [];
+    for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1], [-2, 0], [2, 0]]) {
+      const p = { x: mid.x + i * dx, y: mid.y + j * dy };
+      out.neigh.push({ at: [Math.round(p.x), Math.round(p.y)], swallowed: dbl(p), cu: S().cu, found: window.SSQ.eggsFound().count });
     }
-    out.afterOff = { cu: S().cu };
     // a double tap on the photo: the drawing close, TAKE · drawing
     ss.tapAt(mid.x, mid.y);
     tick(0.1);
@@ -182,25 +212,24 @@ const isYellow = "(r, g, b) => r >= 250 && g >= 195 && g <= 222 && b <= 80";
     take && take.f();
     for (let i = 0; i < 60; i++) ((n.cur && ((n.bt = 1), ss.opTap())), tick(0.1));
     out.tally = window.SSQ.eggsFound();
-    window.SSQ.markEggFound("drawing");
-    out.tallyAgain = window.SSQ.eggsFound().count;
     out.after = { kept: S().kept, step: S().step, cu: S().cu, stars: (n.stars || 0) - stars0 };
-    // the photo is gone from the push once taken: a double tap on it does nothing more
-    ss.tapAt(mid.x, mid.y);
-    tick(0.1);
-    ss.tapAt(mid.x, mid.y);
-    tick();
-    out.again = S().cu;
+    // a second visit to the hallway on the push (a ↺, a replay of the step): the photo answers no more, and the count stays 1
+    ((n.q = []), (n.cur = null), B.jump("push"));
+    for (let i = 0; i < 4; i++) tick();
+    window.SSQ.engine().enterRoom("passage", "QB");
+    for (let i = 0; i < 4; i++) tick();
+    out.again = { swallowed: dbl(mid), cu: S().cu, count: window.SSQ.eggsFound().count, stars: (n.stars || 0) - stars0 };
     return out;
-  }, isYellow);
-  g.check("2. Mops stands at the crooked photo on the push", r.standing, r);
+  }, box, isYellow);
+  g.check("2. Mops walked to the wall by a real tap on the floor, on the push", r.walked.near && r.walked.step === "push", r.walked);
   g.check("2. the big button never offers LIFT · photo there, and no spot does", !/LIFT/.test(r.offer) && !r.spots.some((s) => /LIFT/.test(s)), { offer: r.offer, spots: r.spots });
-  g.check("2. no glow and no yellow near the photo, in any of six frames", !r.glow && r.gold.length === 6 && r.gold.every((c) => c === 0), { glow: r.glow, gold: r.gold });
+  g.check("2. no glow and no yellow within 40 px of the real photo, in any of six frames", !r.glow && r.gold.length === 6 && r.gold.every((c) => c === 0), { glow: r.glow, gold: r.gold });
   g.check("2. one tap on the photo does not show the drawing", r.afterOne.cu === "" && !r.afterOne.found.includes("drawing"), r.afterOne);
-  g.check("2. a double tap 3 px outside the photo's box, on any side, does nothing (no margin)", r.afterOff.cu === "", r.afterOff);
+  g.check("2. a double tap 3 px outside any edge of the real photo does nothing, and the taps are not taken", r.off.every((o) => o.cu === "" && !o.swallowed), r.off);
+  g.check("2. a double tap on any of ten neighbouring photos does nothing, and the taps are not taken", r.neigh.every((o) => o.cu === "" && !o.swallowed && o.found === 0), r.neigh);
   g.check("2. a double tap on the photo shows the drawing, with TAKE · drawing in it", r.afterDouble.cu === "crayon" && r.afterDouble.take === "TAKE · drawing", r.afterDouble);
-  g.check("2. TAKE · drawing counts the secret once (the tally says 1, and marking it again keeps it at 1), pays the stars, and he carries on pushing", r.tally.count === 1 && r.tally.ids.join() === "drawing" && r.tallyAgain === 1 && r.after.kept === true && r.after.step === "push" && r.after.cu === "" && r.after.stars > 0, { tally: r.tally, again: r.tallyAgain, after: r.after });
-  g.check("2. once taken, the photo no longer answers", r.again === "", r.again);
+  g.check("2. TAKE · drawing counts the secret once, pays the stars, and he carries on pushing", r.tally.count === 1 && r.tally.ids.join() === "drawing" && r.after.kept === true && r.after.step === "push" && r.after.cu === "" && r.after.stars > 0, { tally: r.tally, after: r.after });
+  g.check("2. coming back to the hallway, the photo no longer answers: the count is still 1 and no stars are paid twice", r.again.cu === "" && !r.again.swallowed && r.again.count === 1 && r.again.stars === r.after.stars, { again: r.again, after: r.after });
   g.check("2. no page errors", errors.length === 0, errors);
 }
 

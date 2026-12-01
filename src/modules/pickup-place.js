@@ -85,16 +85,15 @@ export const PK_HALL = Object.freeze({
 // (58's peel at the arch uses it; beat 57's hall walk, where guests' cones used it, is cut: round 9, fix 76.)
 export const COSTUME = Object.freeze({ slipAfter: 3.0, furCatch: 2.5, popFor: 2.0 });
 
-// The hallway by day (hallway-room-empty-v7, the office opening): the office door, the crayon
-// drawing on the photo wall (ganitor.js HALLWAY_CRAYON) and where he stands to take it.
+// The hallway by day (hallway-room-empty-v7, the office opening): the office door and the crooked photo on the photo wall.
 export const PK_HALLWAY = Object.freeze({
   // (hallway v7, round 9 fix 59: the opening; the sign hangs on its closing line, the flash comes through the gap)
   door: Object.freeze({ x0: 431, y0: 552, x1: 529, y1: 600 }),
   sign: Object.freeze({ x0: 448, y0: 548, x1: 514, y1: 582 }),
   under: Object.freeze({ x0: 440, y0: 588, x1: 522, y1: 598 }),
-  crayon: Object.freeze({ x0: 586, y0: 110, x1: 694, y1: 194 }),
-  crayonAt: Object.freeze({ x: 640, y: 340 }),
-  crayonR: 70,
+  // The crooked photo, one small tilted frame (2nd row, 11th column of the wall): the box of its dark frame line traced from the locked
+  // picture's pixels (picture x 825 to 869, y 173 to 210, times 0.75 across and 640 / 830 down). tests/egg-drawing.mjs traces it again.
+  photo: Object.freeze({ x0: 618.75, y0: 133.4, x1: 651.75, y1: 161.9 }),
   robot: Object.freeze({ x: 560, y: 360 }), // 53: the robot that reads the label as the crate rolls by
 });
 
