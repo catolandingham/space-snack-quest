@@ -53,7 +53,7 @@ export const SING = Object.freeze({
   // tap from this long before a lyric to this long after it is on time.
   onTimeBefore: 1.5,
   onTimeAfter: 0.4,
-  stars: 25, // what an on-time tap pays, once (like the group photo; NEEDS BRIAN'S YES, docs/DECISIONS.md "Morning one")
+  stars: 10, // what an on-time tap pays, once (Brian, 2026-11-30: "seems like it should be 10 stars maybe??")
 });
 
 /** The first lyric time at or after song time `s` (less the lead), or null when none is near enough (SING.waitMost). */

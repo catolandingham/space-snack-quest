@@ -355,7 +355,7 @@ Four complaints Brian raised again and again now have tests that run with `npm t
 
 ## Scene 1 morning
 
-2026-11-30: `tests/morning-climb.mjs` samples real pixels as Squatch climbs out of the crate bed and walks past it (the crate's front is never over him once his feet are in front of its floor line, or while he climbs out). `tests/morning-sing-stars.mjs`: an on-time SING ALONG tap pays 25 stars once (needs Brian's yes), off-time, SKIP and a repeat pay none.
+2026-11-30: `tests/morning-climb.mjs` samples real pixels as Squatch climbs out of the crate bed and walks past it (the crate's front is never over him once his feet are in front of its floor line, or while he climbs out). `tests/morning-sing-stars.mjs`: an on-time SING ALONG tap pays 10 stars once (Brian's amount; the scoreboard has his "Other" row for it), off-time, SKIP and a repeat pay none.
 
 `tests/morning-mop-loop.mjs` plays the quiet room on a phone: Mops's loop in order (head down, mopping, to the bucket, wringing, walking back, again) with the room still waiting 45 seconds later; the beard's sweep, the wet shine following and drying, the wrung beard and the drops over the painted bucket, all measured in the drawn picture; he never stands in the bed, on Squatch, the desk, the lunch bag or the bucket; a tap at seven points of the loop (nobody jumps, the lines come in order, he says "Morning, Squatch." where he stopped, mops to his bucket from there and the morning reaches the song step); ↺ during the loop; and the sound (the snore over a sleeping stroke, no squeak in a sleeping stroke, strokes at the beard's turns, the squeeze and drips only at the bucket, nothing with sound off).
 
