@@ -29,8 +29,8 @@ const lines = () => page.evaluate(() => window.SSQ.boardLines());
 // earn points in this sitting: the party (snacks, dancing), a night walk, the Mop-Off best, and one real catch (a guard reaches him in the FUR alarm)
 await page.evaluate(() => {
   const e = window.SSQ.engine();
-  e.addStars(60, "snacks");
-  e.addStars(40, "dance");
+  e.addStars(2, "snacks");
+  e.addStars(3, "dance");
   window.SSQ.awardSneak("nighthall");
   window.SSQ.awardMopOff(72);
   const ss = window.__ss,
@@ -46,7 +46,7 @@ await page.evaluate(() => {
 });
 await tally(true);
 const before = await lines();
-g.check("earned points show on the board (party, sneaking, Mop-Off), and the catch costs the never-caught bonus", before[0].startsWith("Party 90 /") && before[1].startsWith("Sneaking 20 /") && before[2].startsWith("Mop-Off 72 /") && !before.some((l) => /got through this whole chapter/.test(l)), before);
+g.check("earned points show on the board (party, sneaking, Mop-Off), and the catch costs the never-caught bonus", before[0].startsWith("Party 5 /") && before[1].startsWith("Sneaking 1 /") && before[2].startsWith("Mop-Off 3 /") && !before.some((l) => /got through this whole chapter/.test(l)), before);
 await tally(false);
 
 // reload (the game's own memory is gone), then Continue into a later part: the same board
@@ -72,7 +72,7 @@ await page.evaluate(() => window.SSQ.engine().startChapter());
 await new Promise((r) => setTimeout(r, 500));
 await tally(true);
 const cleared = await lines();
-g.check("starting Chapter 1 from its first part is a new playthrough: the points, the catch and the Mop-Off best start over", cleared[0].startsWith("Party 0 /") && cleared[1].startsWith("Sneaking 250 /") && cleared[2].startsWith("Mop-Off 0 /"), cleared);
+g.check("starting Chapter 1 from its first part is a new playthrough: the points, the catch and the Mop-Off best start over", cleared[0].startsWith("Party 0 /") && cleared[1].startsWith("Sneaking 5 /") && cleared[2].startsWith("Mop-Off 0 /"), cleared);
 await page.goto(page.url().split("?")[0]);
 await ready();
 await page.evaluate(() => window.SSQ.ch1Continue.begin("evening"));

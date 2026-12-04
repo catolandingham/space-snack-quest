@@ -10,7 +10,7 @@
  *   1. A single tap (or two taps more than 0.4 s apart) does nothing.
  *   2. A double tap plays the close-up by itself: ONE picture of about 3 s, no words, control off, a quiet bleat; and not one frame
  *      of the room or the HUD shows from its first frame to its last (Brian: "in video it cuts for a nano second to something else").
- *   3. Then control is back, Mops still asleep (eyes shut), Squatch a step further from Mops; it is found, once (25 stars).
+ *   3. Then control is back, Mops still asleep (eyes shut), Squatch a step further from Mops; it is found, once (2 stars).
  *   4. Not offered away from the sleeping Mops (the hall), and the chapter reset forgets the find.
  *   node tests/egg-kick.mjs
  */
@@ -156,7 +156,7 @@ g.check("3. control is back and nothing is up", end.ctrl && end.cur === "" && !e
 g.check("3. Mops is still asleep: lying, eyes shut, not woken, still where he was", end.sleep && end.sleep.tip >= 1 && end.sleep.roll >= 1 && end.sleep.eyes >= 1 && end.sleep.wake === 0 && end.moPose === s0.moPose, end.sleep);
 const d = (p) => Math.abs(p[0] - kick.head.x);
 g.check("3. Squatch is a step further from Mops than he was", d(end.sq) > d(st.sq) + 40, { before: st.sq, after: end.sq });
-g.check("3. it is found as the secret \"Sleepy head-butt\", once, for 25 stars", end.eggs.includes("kick") && eggName("kick") === "Sleepy head-butt" && end.stars === s0.stars + 25, { eggs: end.eggs, stars: end.stars, s0: s0.stars });
+g.check("3. it is found as the secret \"Sleepy head-butt\", once, for 2 stars", end.eggs.includes("kick") && eggName("kick") === "Sleepy head-butt" && end.stars === s0.stars + 2, { eggs: end.eggs, stars: end.stars, s0: s0.stars });
 // a second kick is the same gag: no second find, no second pay
 await page.evaluate(() => { const n = window.__ss.op; n.ctrl = true; });
 await tick(0.6);
@@ -224,7 +224,7 @@ g.check("no page errors", o.errors.length === 0, o.errors.slice(0, 3));
   // the very start: still in bed
   await kickNow("the very start, still in bed");
   const found1 = await st2();
-  g.check("5. found once, 25 stars", found1.eggs === 1 && found1.stars === stars0 + 25, found1);
+  g.check("5. found once, 2 stars", found1.eggs === 1 && found1.stars === stars0 + 2, found1);
   // just up: back in bed (↺ to night one's start, as the game's own restart does), a tap on the floor gets him up first
   await p2.evaluate((b) => { const n = window.__ss.op, s = n.ch1Evening; s.bed = b.bed; s.pose = "lie"; n.sq.x = b.x; n.sq.y = b.y; }, bedSnap);
   x = await settle();
@@ -252,7 +252,7 @@ g.check("no page errors", o.errors.length === 0, o.errors.slice(0, 3));
   g.check("5. on the way back to bed (\"tobed\") Mops still sleeps and the beard can be tugged", x.step === "tobed" && !!x.kick, x);
   await kickNow("on the way back to bed");
   const fin = await st2();
-  g.check("5. all through the sneak-out it was found once and paid once", fin.eggs === 1 && fin.stars === stars0 + 25, { eggs: fin.eggs, stars: fin.stars, stars0 });
+  g.check("5. all through the sneak-out it was found once and paid once", fin.eggs === 1 && fin.stars === stars0 + 2, { eggs: fin.eggs, stars: fin.stars, stars0 });
   g.check("5. no page errors", o2.errors.length === 0, o2.errors.slice(0, 3));
 }
 await g.finish("egg-kick");
