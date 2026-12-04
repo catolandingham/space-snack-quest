@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { root } from "./game-page.mjs";
 import { STAR_SPLIT, ROW_MAX, CHAPTER_MAX, wholeStars } from "../src/modules/star-split.js";
-import { boardRows, SKILL_ROWS, SECRET_STARS, SNEAK_WALKS, SNEAK_EACH, MOPOFF_MAX, NEVER_CAUGHT_STARS, NEVER_CAUGHT_WORDS, OTHER_MAX } from "../src/modules/scoreboard.js";
+import { migrateLedger, boardRows, SKILL_ROWS, SECRET_STARS, SNEAK_WALKS, SNEAK_EACH, MOPOFF_MAX, NEVER_CAUGHT_STARS, NEVER_CAUGHT_WORDS, OTHER_MAX } from "../src/modules/scoreboard.js";
 import { EGG_ORDER, EGG_TOTAL } from "../src/modules/egg-lines.js";
 import { SING } from "../src/modules/morning-dance.js";
 import { CLEAN } from "../src/modules/party-cleanup.js";
@@ -51,6 +51,10 @@ const e = boardRows({ led: {}, caught: 1, honor: "", found: { count: 0, ids: [],
 check("an empty chapter that was caught reads 0 of 42", e.score === 0 && e.max === 42, e.scoreLine);
 check("no part of a row can pay past its max", boardRows({ ...full, led: { snacks: 99, dance: 99, photo: 99, clean: 99, mopoff: 99, sneak: 99, sing: 99 } }).score === 42);
 check("the skill rows add to Party 10, Sneaking 5 walks, Mop-Off 5", SKILL_ROWS.reduce((a, r) => a + r.max, 0) === 10 + 5 + 5, SKILL_ROWS.map((r) => [r.id, r.max]));
+
+const mig = migrateLedger({ snacks: 60, dance: 250, mopoff: 72, sneak: 100, photo: 25, clean: 20, sing: 10 }, { nighthall: true });
+check("an old save's ledger is scaled to the new split (snacks 60 is 2, dance 250 is 3, Mop-Off 72 is 3, sneak is the walks done, photo 2, clean 3, sing 1)", mig.snacks === 2 && mig.dance === 3 && mig.mopoff === 3 && mig.sneak === 1 && mig.photo === 2 && mig.clean === 3 && mig.sing === 1, mig);
+check("a half-done old row stays half done: dance 125 of 250 is 1 of 3", migrateLedger({ dance: 125 }, {}).dance === 1);
 
 console.log(fails ? `\n${fails} FAILED` : "\nall passed");
 process.exit(fails ? 1 : 0);

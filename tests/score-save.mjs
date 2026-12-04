@@ -79,5 +79,17 @@ await page.evaluate(() => window.SSQ.ch1Continue.begin("evening"));
 await new Promise((r) => setTimeout(r, 500));
 await tally(true);
 g.check("and the cleared points stay cleared after a reload and Continue", (await lines())[0].startsWith("Party 0 /"), await lines());
+// an old save (written before the 42-star split: no version, old-size numbers) is scaled to the new split, not shown as full rows
+await page.evaluate(() => {
+  const k = window.SSQ.engine().ssqKey("ch1-score");
+  localStorage.setItem(k, JSON.stringify({ led: { snacks: 60, dance: 250, mopoff: 72, sneak: 100, photo: 25, sing: 10 }, sneaks: { nighthall: true, nightway: true }, caught: 0 }));
+});
+await page.goto(page.url().split("?")[0]);
+await ready();
+await page.evaluate(() => window.SSQ.ch1Continue.begin("evening"));
+await new Promise((r) => setTimeout(r, 500));
+await tally(true);
+const old = await lines();
+g.check("an old save is scaled to the new split: snacks 2, dance 3, photo 2, Mop-Off 3 of 5, two walks (not the old 100), never caught kept", old[0].startsWith("Party 7 / 10") && old[1].startsWith("Sneaking 7 / 10") && old[2].startsWith("Mop-Off 3 / 5") && old.some((l) => /Other 1 \/ 1/.test(l)), old);
 g.check("no page errors", o.errors.length === 0, o.errors.slice(0, 3));
 await g.finish("score-save");

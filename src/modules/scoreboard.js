@@ -67,6 +67,23 @@ let engine = null;
 let caughtBase = 0;
 let savedTotal = -1;
 const SAVE = "ch1-score";
+/** Saves written before the 42-star split (no `v`) hold the old numbers (snacks 50, dance 250, photo 25, clean 20, Mop-Off percent, sneak 20 a walk, sing 10). */
+const SAVE_VERSION = 2;
+/** An old save's ledger, scaled to the new split: each part keeps the same share of its row (rounded down). Pure. */
+export function migrateLedger(led, sneaks) {
+  const o = led || {};
+  const share = (v, was, now) => Math.min(now, Math.floor(((v || 0) / was) * now + 1e-9));
+  const out = { ...o };
+  out.snacks = share(o.snacks, 50, STAR_SPLIT.party.snacks);
+  out.dance = share(o.dance, 250, STAR_SPLIT.party.dance);
+  out.photo = share(o.photo, 25, STAR_SPLIT.party.photo);
+  out.clean = share(o.clean, 20, STAR_SPLIT.party.clean);
+  out.mopoff = share(o.mopoff, 100, MOPOFF_MAX);
+  out.sneak = Math.min(SNEAK_WALKS.length * SNEAK_EACH, SNEAK_WALKS.filter((w) => (sneaks || {})[w]).length * SNEAK_EACH);
+  out.sing = share(o.sing, 10, STAR_SPLIT.other.sing);
+  delete out.secret;
+  return out;
+}
 
 const key = () => (engine && engine.ssqKey ? engine.ssqKey(SAVE) : null);
 const caughtNow = () => caughtBase + (engine && engine.caught ? engine.caught() : 0);
@@ -76,7 +93,7 @@ function store() {
     const k = key();
     if (!k || typeof localStorage === "undefined") return;
     savedTotal = caughtNow();
-    localStorage.setItem(k, JSON.stringify({ led: ledger, sneaks, caught: savedTotal }));
+    localStorage.setItem(k, JSON.stringify({ v: SAVE_VERSION, led: ledger, sneaks, caught: savedTotal }));
   } catch {
     /* a blocked store still lets the chapter play */
   }
@@ -86,7 +103,9 @@ function readStore() {
     const k = key();
     const raw = k && typeof localStorage !== "undefined" ? localStorage.getItem(k) : null;
     const v = raw ? JSON.parse(raw) : null;
-    return v && typeof v === "object" ? { led: v.led || {}, sneaks: v.sneaks || {}, caught: v.caught | 0 } : null;
+    if (!v || typeof v !== "object") return null;
+    const sn = v.sneaks || {};
+    return { led: v.v === SAVE_VERSION ? v.led || {} : migrateLedger(v.led, sn), sneaks: sn, caught: v.caught | 0 };
   } catch {
     return null;
   }
