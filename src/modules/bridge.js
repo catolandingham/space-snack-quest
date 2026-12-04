@@ -68,7 +68,7 @@ import { duckHolds } from "./duck-hold.js";
 import { catchMomentSteps, drawCatchMoment, catchMomentNow } from "./catch-moment.js";
 import { setPeopleDrawers, strokeBehindPeople, outlineChecks, drawnBoxKept, pictureThingBox } from "./drawn-bounds.js";
 import { drawLockupPicture } from "./lockup-pictures.js";
-import { peopleDrawersNow, pushOut, depthItems, addDepthSource, outOfBed } from "./room-model.js";
+import { peopleDrawersNow, pushOut, depthItems, addDepthSource, addInFront, outOfBed } from "./room-model.js";
 import { setRoomEngine, roomWaypoint, walkerSolids, freeSpot, homeDepthItems, homeDepthDrawn, physicsNow, physicsLog, clearPhysicsLog, HOME_BASELINES, afterMove } from "./room-model.js";
 
 /**
@@ -261,6 +261,8 @@ export function createBridge() {
     /** The room's back-to-front list's extra things: the home room's (with `paint`) and every module's (room-model.js). */
     depthItems,
     addDepthSource,
+    /** The room model: who is drawn in front of a home thing while climbing over it (the morning's climb out of the crate bed). */
+    addInFront,
     homeBaselines: HOME_BASELINES,
     /** Tests: the room model's record (moves through solids), where everyone stands now, the home things drawn over whom. */
     physicsNow,

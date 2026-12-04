@@ -22,6 +22,9 @@
  */
 import { line } from "./morning-lines.js";
 import { dropSteps } from "./skip.js";
+import { FLY_SECONDS, starCountAt } from "./party-dance-stars.js";
+import { plus } from "./party-dance-art.js";
+import { ledgerNow } from "./scoreboard.js";
 import { autoLine } from "./auto-line.js";
 import { cutawaySteps, drawCutaway, soundsBetween } from "./cutaway.js";
 import { newButt, buttStart, tickButt, syncHomeBucket, squatchInButtPath, BUTT_CLEAR_Y } from "./bucket-butt.js";
@@ -30,7 +33,7 @@ import { homeLookSpots } from "./home-looks.js";
 import { MORNING_SOUND } from "./morning-sound.js";
 import { createMopLoop, drawWet } from "./mop-loop.js";
 import { mopsBeardLook } from "./mops-beard.js";
-import { SING, SING_TIMES, nextLyric, offerAt, squatchBop, mopsBop, spinAt, spinTurn, spinPlan, drawMorningNote } from "./morning-dance.js";
+import { SING, SING_TIMES, onBeat, nextLyric, offerAt, squatchBop, mopsBop, spinAt, spinTurn, spinPlan, drawMorningNote } from "./morning-dance.js";
 
 // The wooden speaker in the locked home picture v6 (x 1141 to 1191, y 210 to 263 of 1280 x 830), in game
 // positions. Nothing else types these numbers: the bubble placement asks for them through the bridge.
@@ -143,7 +146,8 @@ export function createMorning(bridge) {
   function sing() {
     const e = E(),
       m = M() || {},
-      at = nextLyric(songNow());
+      hit = onBeat(songNow()), // on time: the line comes up on that lyric and pays its stars
+      at = hit != null ? hit : nextLyric(songNow());
     e.set("ctrl", false);
     e.set("act", null);
     e.still("sq");
@@ -151,7 +155,7 @@ export function createMorning(bridge) {
     step("sing", { notes: true, lyric: at, early: at != null && at < SING_TIMES.sung[2], spot: m.spot || { x: e.pos("sq").x, y: e.pos("sq").y }, moSpot: m.moSpot || { x: e.pos("mops").x, y: e.pos("mops").y } });
     e.queue([
       e.until(() => !M() || at == null || songNow() >= at - SING.lead),
-      e.run(() => (faceEachOther(), e.set("sqPose", "sing"), M() && (M().sungAt = songNow()))),
+      e.run(() => (faceEachOther(), e.set("sqPose", "sing"), M() && (M().sungAt = songNow()), hit != null && M() && !ledgerNow().sing && (M().starFly = { at: e.time() }))),
       autoLine(e.say("sq", line("sq-sing"), "song")),
       e.run(() => (e.set("sqPose", "stand"), e.set("moPose", "sing"))),
       autoLine(e.say("mops", line("mops-sing"), "song")),
@@ -307,6 +311,12 @@ export function createMorning(bridge) {
   }
   let danced = null; // what the last frame drew of Squatch dancing (tests)
   bridge.addDepthSource && bridge.addDepthSource(squatchDance);
+  // Climbing out of the crate bed (his feet are in it, above its floor line): he is in front of its front wall, never behind it
+  // (Brian 2026-11-30: "getting out of the bed in scene one glitches - like crate is still drawn on").
+  bridge.addInFront && bridge.addInFront(() => {
+    const m = live();
+    return m && m.step === "standup" && m.phase === "out" ? [{ who: "sq", thing: "bed" }] : [];
+  });
   const home = createHomeAlone({ E, M, step, done: evening, sound });
   const loop = createMopLoop({ E, places: MORNING_PLACES, sound });
 
@@ -403,6 +413,8 @@ export function createMorning(bridge) {
       music.dip(!!c && c.k === "bub" && c.style === "song");
       music.load();
       loop.settle(m, dt || 0);
+      // the on-time sing-along's stars land on the count, paid once (the ledger remembers, so ↺ cannot pay twice)
+      if (m.starFly && e.time() - m.starFly.at >= FLY_SECONDS) ((m.starFly = null), ledgerNow().sing || e.addStars(SING.stars, "sing"));
       // Squatch is drawn by this file only while he dances (and by home alone while he flops on the bed): anywhere else
       // (a ↺ back to another step) the room draws him again.
       // (only when this file set it: bedtime and home alone use "lie" for their own drawings)
@@ -609,6 +621,17 @@ export function createMorning(bridge) {
         ctx.restore();
       }
       loop.drawWring(ctx, m);
+      if (m.starFly) {
+        // the "+25" flies from Squatch to the star count, no words (as the keepsake's does, pickup.js)
+        const k = Math.min(1, (t - m.starFly.at) / FLY_SECONDS),
+          cv = typeof document !== "undefined" && (document.querySelector("canvas[width='960']") || document.querySelector("canvas")),
+          r = cv && cv.getBoundingClientRect(),
+          c = starCountAt(0, 0),
+          to = r && r.width ? { x: ((c.x + c.w / 2 - r.left) * 960) / r.width, y: ((c.y + c.h / 2 - r.top) * 640) / r.height } : { x: 100, y: 20 },
+          sq = e.pos("sq"),
+          u = k * k * (3 - 2 * k);
+        plus(ctx, sq.x + (to.x - sq.x) * u, sq.y - 170 + (to.y - sq.y + 170) * u, SING.stars, 56 + (20 - 56) * u, 1);
+      }
       const cx = (SPEAKER.x0 + SPEAKER.x1) / 2,
         cy = (SPEAKER.y0 + SPEAKER.y1) / 2;
       if (speakerTalking() || ringing(m)) {

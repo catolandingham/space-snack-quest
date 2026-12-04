@@ -18,6 +18,7 @@ import { SNACK_STARS } from "./party-snacks.js";
 import { PHOTO_BONUS } from "./party-photo.js";
 import { SNACK_COUNT } from "./party-snacks-stack.js";
 import { CLEAN } from "./party-cleanup.js";
+import { SING } from "./morning-dance.js";
 
 /** Each secret pays this (a placeholder number, Brian 2026-11-29). The drawing's 25 is paid by pickup.js itself. */
 export const SECRET_STARS = 25;
@@ -46,6 +47,10 @@ export const SKILL_ROWS = Object.freeze([
   Object.freeze({ id: "mopoff", label: "Mop-Off", max: MOPOFF_MAX, how: "Mop more of the floor than the robots." }),
   Object.freeze({ id: "sneak", label: "Never seen at night", max: SNEAK_WALKS.length * SNEAK_EACH, how: "Cross every night walk without a ?" }),
 ]);
+
+/** The "Other" row (Brian, 2026-11-30: "Can't there just be a row of other?"): for now only the on-time sing-along's stars (ledger "sing"). */
+export const OTHER_LABEL = "Other";
+export const OTHER_MAX = SING.stars;
 
 export const BOARD_WORDS = Object.freeze({
   title: "Chapter 1 \u00b7 Stormtop",
@@ -170,8 +175,9 @@ export function boardRows(inp) {
   const rows = SKILL_ROWS.map((r) => ({ id: r.id, label: r.label, got: Math.min(led[r.id] || 0, r.max), max: r.max, how: r.how }));
   rows.push({ id: "never", label: NEVER_CAUGHT_WORDS.label, got: caught === 0 ? NEVER_CAUGHT_STARS : 0, max: NEVER_CAUGHT_STARS, how: NEVER_CAUGHT_WORDS.todo, note: caught === 0 ? NEVER_CAUGHT_WORDS.why : "" });
   const secrets = { id: "secrets", label: EGG_TALLY_LINES.count.label, found: found.count, total: EGG_TOTAL, got: found.count * SECRET_STARS, max: EGG_TOTAL * SECRET_STARS };
-  const score = rows.reduce((a, r) => a + r.got, 0) + secrets.got;
-  const max = rows.reduce((a, r) => a + r.max, 0) + secrets.max;
+  const other = { id: "other", label: OTHER_LABEL, got: Math.min(led.sing || 0, OTHER_MAX), max: OTHER_MAX };
+  const score = rows.reduce((a, r) => a + r.got, 0) + secrets.got + other.got;
+  const max = rows.reduce((a, r) => a + r.max, 0) + secrets.max + other.max;
   const by = (id) => rows.find((r) => r.id === id);
   const part = (id) => ({ id, label: by(id).label, got: by(id).got, max: by(id).max, how: by(id).how, note: by(id).note || "" });
   const sum = (ids) => ({ got: ids.reduce((n, id) => n + by(id).got, 0), max: ids.reduce((n, id) => n + by(id).max, 0) });
@@ -181,6 +187,7 @@ export function boardRows(inp) {
     grp("sneaking", BOARD_WORDS.groups.sneaking, ["sneak", "never"]),
     grp("mopoff", BOARD_WORDS.groups.mopoff, ["mopoff"]),
     { id: "secrets", label: secrets.label, got: secrets.got, max: secrets.max, found: secrets.found, total: secrets.total, parts: [] },
+    { ...other, parts: [] },
   ];
   return { rows, groups, secrets, score, max, caught, honor: honor || "", found, scoreLine: BOARD_WORDS.score.replace("{n}", score).replace("{max}", max) };
 }
