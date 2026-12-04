@@ -63,9 +63,29 @@ await sleep(400);
 
 const snore = await page.evaluate(async (level) => {
   const m = window.SSQ.morningSound;
-  const loud = await m.measure("snore", { level: 2.5 });
-  const now = await m.measure("snore", { level });
-  return { loud, now };
+  // The snore is made from random noise (synth.js: the noise buffer and the start offset use Math.random), and each
+  // measure() builds a fresh offline context. Two measures with different noise differ by about +-20% in peak, so
+  // the ratio check failed about 1 run in 6. Both measures now get the same seeded noise, so the only thing that
+  // differs between them is the level, which is what the check is about.
+  const real = Math.random;
+  const seeded = () => {
+    let a = 0x9e3779b9;
+    Math.random = () => {
+      a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  };
+  try {
+    seeded();
+    const loud = await m.measure("snore", { level: 2.5 });
+    seeded();
+    const now = await m.measure("snore", { level });
+    return { loud, now };
+  } finally {
+    Math.random = real;
+  }
 }, BEDTIME_SOUND.snore);
 g.check("the bedtime snore at 0.8 peaks well under the old 2.5 level, and it is still a real sound", snore.now && snore.loud && snore.now.peak < snore.loud.peak * 0.4 && snore.now.peak > 0.15, snore);
 
