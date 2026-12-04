@@ -13,26 +13,25 @@ import { EGG_TOTAL, EGG_TALLY_LINES, EGG_ORDER, EGG_CARD_LINES, RIDDLES_FROM_FIN
 import { eggsFound, onTallyCard, setBoardSync, setOnEggFound, currentStep, finishCount, noteFinish, finishCounted, markFinishCounted, clearFinishFlag, resetEggs } from "./egg-found.js";
 import { hintCard } from "./egg-hint-cards.js";
 import { menuScreen } from "./menu-screen.js";
-import { DANCE_CAP } from "./party-dance.js";
 import { SNACK_STARS } from "./party-snacks.js";
 import { PHOTO_BONUS } from "./party-photo.js";
-import { SNACK_COUNT } from "./party-snacks-stack.js";
 import { CLEAN } from "./party-cleanup.js";
+import { STAR_SPLIT, ROW_MAX, CHAPTER_MAX } from "./star-split.js";
 import { SING } from "./morning-dance.js";
 
-/** Each secret pays this (a placeholder number, Brian 2026-11-29). The drawing's 25 is paid by pickup.js itself. */
-export const SECRET_STARS = 25;
-/** The Mop-Off pays its best MOPS percent, one star for each percent. */
-export const MOPOFF_MAX = 100;
-/** The five late-night walks, 20 each when crossed with no "?" and no alarm: four in evening.js and the escape-week sneak (escape.js). */
+/** Each secret pays this (2 of the 42, Brian 2026-12-01). The drawing's stars are paid by pickup.js itself. */
+export const SECRET_STARS = STAR_SPLIT.secrets.each;
+/** The Mop-Off pays 1 star for each fifth of a perfect mop (5 in all, Brian 2026-12-01), from its best MOPS percent. */
+export const MOPOFF_MAX = STAR_SPLIT.mopoff.fifths;
+/** The five late-night walks, 1 each when crossed with no "?" and no alarm: four in evening.js and the escape-week sneak (escape.js). */
 export const SNEAK_WALKS = Object.freeze(["nighthall", "nightway", "backway", "backhall", "escape"]);
-export const SNEAK_EACH = 20;
+export const SNEAK_EACH = STAR_SPLIT.sneaking.each;
 /** The never-caught bonus (ch1ChapterEnd in 14-ch1-day2.js). */
-export const NEVER_CAUGHT_STARS = 250;
+export const NEVER_CAUGHT_STARS = STAR_SPLIT.sneaking.never;
 export const NEVER_CAUGHT_WORDS = Object.freeze({
   label: "Never caught!",
   why: "Squatch got through this whole chapter without being caught.",
-  todo: "Get through without a catch for +250",
+  todo: "Get through without a catch for +" + NEVER_CAUGHT_STARS,
 });
 
 /**
@@ -40,8 +39,8 @@ export const NEVER_CAUGHT_WORDS = Object.freeze({
  * The labels and lines are Brian's approved ones (2026-11-29; docs/CH1-LINES-FOR-BRIAN.md, the scoreboard section).
  */
 export const SKILL_ROWS = Object.freeze([
-  Object.freeze({ id: "snacks", label: "Stealing snacks", max: SNACK_STARS * SNACK_COUNT, how: "Take every snack from the party bar." }),
-  Object.freeze({ id: "dance", label: "Dancing", max: DANCE_CAP, how: "Hit every spot, then dance faster." }),
+  Object.freeze({ id: "snacks", label: "Stealing snacks", max: SNACK_STARS, how: "Take every snack from the party bar." }),
+  Object.freeze({ id: "dance", label: "Dancing", max: STAR_SPLIT.party.dance, how: "Hit every spot, then dance faster." }),
   Object.freeze({ id: "photo", label: "Group photo", max: PHOTO_BONUS, how: "Get everyone into the party photo." }),
   Object.freeze({ id: "clean", label: "Cleaning up", max: CLEAN.bonus, how: "Clean every bit of fur off the hall." }),
   Object.freeze({ id: "mopoff", label: "Mop-Off", max: MOPOFF_MAX, how: "Mop more of the floor than the robots." }),
@@ -159,7 +158,7 @@ function raise(why, total, cap) {
 }
 /** The Mop-Off's best MOPS percent so far this playthrough (the new Mop-Off feeds its own score in through here too). */
 export function awardMopOff(pct) {
-  raise("mopoff", pct, MOPOFF_MAX);
+  raise("mopoff", Math.floor(Math.max(0, pct) / (100 / MOPOFF_MAX) + 1e-9), MOPOFF_MAX);
 }
 /** One night walk crossed unseen (once per walk, however often a section restarts). */
 export function awardSneak(walk) {

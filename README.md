@@ -4,40 +4,23 @@
 | Lines | Heading |
 | --- | --- |
 | 25–37 | # Space Snack Quest |
-| 38–264 | ## Chapter 1 redesign (on main) |
-| 265–279 | ## Music credits |
-| 280–310 | ## Source and build |
-| 311–321 | ## Debug link |
-| 322–329 | ## Automatic checks |
-| 330–333 | ## Screen fit |
-| 334–357 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 358–363 | ## Scene 1 morning |
-| 364–367 | ## SKIP on the sing-along |
-| 368–371 | ## The morning's new order and lines that move on by themselves |
-| 372–375 | ## Chapter 1 kid robot |
-| 376–392 | ## Phase 1: kitchen and diner clarity |
-| 393–405 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 406–419 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 420–429 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 430–447 | ## Progression tests |
-| 448–474 | ## Left as they were |
-| 38–263 | ## Chapter 1 redesign (on main) |
-| 264–278 | ## Music credits |
-| 279–309 | ## Source and build |
-| 310–320 | ## Debug link |
-| 321–328 | ## Automatic checks |
-| 329–332 | ## Screen fit |
-| 333–356 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 357–364 | ## Scene 1 morning |
-| 365–368 | ## SKIP on the sing-along |
-| 369–372 | ## The morning's new order and lines that move on by themselves |
-| 373–376 | ## Chapter 1 kid robot |
-| 377–393 | ## Phase 1: kitchen and diner clarity |
-| 394–406 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 407–420 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 421–430 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 431–448 | ## Progression tests |
-| 449–475 | ## Left as they were |
+| 38–267 | ## Chapter 1 redesign (on main) |
+| 268–282 | ## Music credits |
+| 283–313 | ## Source and build |
+| 314–324 | ## Debug link |
+| 325–332 | ## Automatic checks |
+| 333–336 | ## Screen fit |
+| 337–360 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 361–368 | ## Scene 1 morning |
+| 369–372 | ## SKIP on the sing-along |
+| 373–376 | ## The morning's new order and lines that move on by themselves |
+| 377–380 | ## Chapter 1 kid robot |
+| 381–397 | ## Phase 1: kitchen and diner clarity |
+| 398–410 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 411–424 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 425–434 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 435–452 | ## Progression tests |
+| 453–479 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -53,6 +36,8 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 **Next up (Brian, 2026-11-16):** Chapter 1, one beat at a time in [`docs/CH1-STORY-WALKTHROUGH.md`](docs/CH1-STORY-WALKTHROUGH.md). Do not leave beat 1 until Brian says it is right. Squatch walks around the bed and the bucket, and the Guardian box is in the closet on day 1 (locked home room v5; Brian's yes, Nov 16, 12:50 PM PT). On day 2 he takes the box out at the closet (`tests/bedroom-walk.mjs`). The calendar is tappable. Printed copy: MOONMUNCH / FUZZUARY; Sponsored by MOON PIES; Sock hunt; family Olympics night; Wash outside windows (remember space suit!); Blanket fort night. These are decoration, not new quests. X or NEXT returns to the same scene (`tests/calendar-closeup.mjs`). Closet, bed, desk homework and the already-bitten calendar are built on branch `feat/home-alone` (draft, see below); the purple bed bar is removed there too; still to build: the bucket. The night vent step no longer finishes inside Mops: the morning hum was leaving him marked as walking. Docs match main: yes.
 
 ## Chapter 1 redesign (on main)
+
+2026-12-04 (42-star scoreboard, branch `feat/42-stars`, worktree `ssq-stars`, not pushed, not merged; STACKED on `fix/playtest-1130`, PR #153, because that branch adds the new Mop-Off scoring, and it also merges main so #154's Other row is under it): Chapter 1 now pays 42 stars, the split Brian approved on 2026-12-01 ("Yeah, I'm good with the 42-star split you suggested.", and "Remember that the janitor wants to be able to clean up the whole party afterward to maximize points."). One data table, `src/modules/star-split.js`: Party 10 (snacks 2, dancing 3, group photo 2, cleaning up the whole party 3, the Spotless! bonus), Sneaking 10 (each of the 5 night walks 1, never caught 5), Mop-Off 5 (1 for each fifth of a perfect mop), Secrets 16 (2 for each of the 8 secrets), Other 1 (singing on time, was 10). The board reads "of 42". The snacks and the dance still count in small pieces inside, and pay whole stars as each share is complete. The chapter-end number in the old game code (`ghost1`) is now 5. Chapters 2 to 4 are unchanged. `docs/TUNING-PINS.json` photo-bonus now reads the table (25 to 2), on Brian's 2026-12-01 yes to the split; the Chapter 2 to 4 "Never caught! +250" pin is untouched. New test `tests/star-split.mjs`; the tests that used the old numbers were updated. Not yet played by a person.
 
 2026-11-30 (playtest fixes, branch `fix/playtest-1130`, not pushed, not merged): six fixes from Brian's playtest. (1) As the dance opens, the band's line "Stormtop-vania 1-2-3-4-5!" shows over them in the dance view (`dance-band-line.js`). (2) While he dances the crowd is quieter (0.3, was 0.5) and the band louder (0.8, was 0.6): the song sits about 10 dB over the crowd, where it was about 3; pinned (`dance-band-level`, `dance-crowd-level`). (3) The swipe-to-clean Mop-Off is the default everywhere; the old one opens only with `?mopoff=1` on a local page. (4) Once every snack is stolen the potato's exchange and close-up start by themselves at the next free moment. (5) The POOP zoom is one picture with no room frame between the look and the line, and the bubble keeps off the word. (6) The sleepy head-butt works all through night one's sneak-out, from the start in bed to the walk back. Tests: party-band-shout, party-dance, sound-out, mopoff-v2, mopoff-cutaway and mopoff-fixes (old, ?mopoff=1), escape-mops, ch1-playthrough, ch1-kid-play, egg-potato, egg-crate (frame by frame), home-looks, egg-kick (real double taps). Docs match main: yes. Not yet played by a person.
 

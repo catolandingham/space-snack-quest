@@ -3,20 +3,22 @@
 
 | Lines | Heading |
 | --- | --- |
-| 73–79 | # Master backlog |
-| 80–356 | ## Where main is (Chapter 1 redesign) |
-| 357–371 | ## Register |
-| 372–393 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 394–414 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 415–427 | ## Phase 2 (plan section 4, T13 to T18) |
-| 428–450 | ## Phase 1 (plan section 3, T5 to T12) |
-| 451–464 | ## SS40–SS44 |
-| 465–482 | ## Story rows |
-| 483–501 | ## Reset section |
-| 502–512 | ## Still open |
-| 513–516 | ## Chapter 1 replot, recorded and not built |
-| 517–726 | ## Changelog |
+| 76–82 | # Master backlog |
+| 83–359 | ## Where main is (Chapter 1 redesign) |
+| 360–374 | ## Register |
+| 375–396 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 397–417 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 418–430 | ## Phase 2 (plan section 4, T13 to T18) |
+| 431–453 | ## Phase 1 (plan section 3, T5 to T12) |
+| 454–467 | ## SS40–SS44 |
+| 468–485 | ## Story rows |
+| 486–504 | ## Reset section |
+| 505–515 | ## Still open |
+| 516–519 | ## Chapter 1 replot, recorded and not built |
+| 520–729 | ## Changelog |
 <!-- /section-index -->
+2026-12-04 (42-star scoreboard, branch `feat/42-stars`, worktree `ssq-stars`, not pushed, not merged; STACKED on `fix/playtest-1130`, PR #153, because that branch adds the new Mop-Off scoring, and it also merges main so #154's Other row is under it): Chapter 1 now pays 42 stars, the split Brian approved on 2026-12-01 ("Yeah, I'm good with the 42-star split you suggested.", and "Remember that the janitor wants to be able to clean up the whole party afterward to maximize points."). One data table, `src/modules/star-split.js`: Party 10 (snacks 2, dancing 3, group photo 2, cleaning up the whole party 3, the Spotless! bonus), Sneaking 10 (each of the 5 night walks 1, never caught 5), Mop-Off 5 (1 for each fifth of a perfect mop), Secrets 16 (2 for each of the 8 secrets), Other 1 (singing on time, was 10). The board reads "of 42". The snacks and the dance still count in small pieces inside, and pay whole stars as each share is complete. The chapter-end number in the old game code (`ghost1`) is now 5. Chapters 2 to 4 are unchanged. `docs/TUNING-PINS.json` photo-bonus now reads the table (25 to 2), on Brian's 2026-12-01 yes to the split; the Chapter 2 to 4 "Never caught! +250" pin is untouched. New test `tests/star-split.mjs`; the tests that used the old numbers were updated. Not yet played by a person.
+
 2026-11-30 (playtest fixes, branch `fix/playtest-1130`, not pushed, not merged): six fixes from Brian's playtest. (1) As the dance opens, the band's line "Stormtop-vania 1-2-3-4-5!" shows over them in the dance view (`dance-band-line.js`). (2) While he dances the crowd is quieter (0.3, was 0.5) and the band louder (0.8, was 0.6): the song sits about 10 dB over the crowd, where it was about 3; pinned (`dance-band-level`, `dance-crowd-level`). (3) The swipe-to-clean Mop-Off is the default everywhere; the old one opens only with `?mopoff=1` on a local page. (4) Once every snack is stolen the potato's exchange and close-up start by themselves at the next free moment. (5) The POOP zoom is one picture with no room frame between the look and the line, and the bubble keeps off the word. (6) The sleepy head-butt works all through night one's sneak-out, from the start in bed to the walk back. Tests: party-band-shout, party-dance, sound-out, mopoff-v2, mopoff-cutaway and mopoff-fixes (old, ?mopoff=1), escape-mops, ch1-playthrough, ch1-kid-play, egg-potato, egg-crate (frame by frame), home-looks, egg-kick (real double taps). Docs match main: yes. Not yet played by a person.
 2026-11-30 (branch `fix/morning-crate-sing`, not merged): Day 1 morning, Squatch is drawn in front of the crate bed while he climbs out (it was drawn over him); an on-time SING ALONG tap earns 10 stars once and the scoreboard has one more row, "Other" (0 / 10), for it (both Brian's, 2026-11-30; the four approved rows, Party 345 included, are unchanged). Tests: `tests/morning-climb.mjs`, `tests/morning-sing-stars.mjs`. Docs match main: yes. Not yet played by a person.
 2026-11-30 (TV volume, branch `fix/tv-volume`, draft, not merged, do not merge until Brian has heard it on the TV): the game's output was about 11 to 17 dB quieter than normal media, so over AirPlay to a TV it could barely be heard. The master level is 1.0 (was 0.5) in all three places in `src/game/00-core.js`, and everything now passes through a limiter (`src/modules/sound-out.js`, `window.SSQ.soundOut`), so loud moments are squeezed, not cracked. `audioSession.type = "playback"` is set before the AudioContext is made. The mix of music, effects and voices is unchanged. Tests: `tests/sound-out.mjs` (new), `tests/music-pass.mjs`. Docs match main: yes. Not yet played by a person, and not heard on a TV.

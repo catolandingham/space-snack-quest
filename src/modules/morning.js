@@ -622,7 +622,7 @@ export function createMorning(bridge) {
       }
       loop.drawWring(ctx, m);
       if (m.starFly) {
-        // the "+25" flies from Squatch to the star count, no words (as the keepsake's does, pickup.js)
+        // the "+1" flies from Squatch to the star count, no words (as the keepsake's does, pickup.js)
         const k = Math.min(1, (t - m.starFly.at) / FLY_SECONDS),
           cv = typeof document !== "undefined" && (document.querySelector("canvas[width='960']") || document.querySelector("canvas")),
           r = cv && cv.getBoundingClientRect(),
