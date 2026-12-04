@@ -45,6 +45,7 @@
  * number is a PLACEHOLDER for Brian.
  */
 import { bayDepthItems } from "./bay-depth.js";
+import { goodbyeBubbles } from "./goodbyes.js";
 import { boxHit, addMovers, setCarry, addKeeper, robotStep, addRobots, followGap, followSpot, freeFollow } from "./room-model.js";
 // a pickup-day robot's straight roll toward (x, y): true there (pickup.js roll goes round things with it)
 function pkRollStraight(b, x, y, speed, dt) {
@@ -451,6 +452,8 @@ export function createPickup(bridge) {
       e.until((dt) => (L().climbIn.k = Math.min(1, L().climbIn.k + (dt || 0) / PK_PACE.climbIn)) >= 1),
       // (inside the crate: off the picture, so no room draws him; his bubbles point at the crate: speakerAt)
       e.run(() => (L().climbIn = null)),
+      // (Brian 2026-11-30: the day's goodbye saying, goodbyes.js, the first half fits him just out of sight)
+      ...goodbyeBubbles("pickup").map(([who, text]) => e.say(who, text)),
       ...sayP("mops", "mops-sound"),
       e.run(() => ((L().packed.top = true), sfx("grab"))),
       e.run(() => asMops("switch-push", startPush)),

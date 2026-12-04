@@ -15,7 +15,7 @@
 | 483–501 | ## Reset section |
 | 502–512 | ## Still open |
 | 513–516 | ## Chapter 1 replot, recorded and not built |
-| 517–726 | ## Changelog |
+| 517–728 | ## Changelog |
 <!-- /section-index -->
 2026-11-30 (branch `fix/morning-crate-sing`, not merged): Day 1 morning, Squatch is drawn in front of the crate bed while he climbs out (it was drawn over him); an on-time SING ALONG tap earns 10 stars once and the scoreboard has one more row, "Other" (0 / 10), for it (both Brian's, 2026-11-30; the four approved rows, Party 345 included, are unchanged). Tests: `tests/morning-climb.mjs`, `tests/morning-sing-stars.mjs`. Docs match main: yes. Not yet played by a person.
 2026-11-30 (TV volume, branch `fix/tv-volume`, draft, not merged, do not merge until Brian has heard it on the TV): the game's output was about 11 to 17 dB quieter than normal media, so over AirPlay to a TV it could barely be heard. The master level is 1.0 (was 0.5) in all three places in `src/game/00-core.js`, and everything now passes through a limiter (`src/modules/sound-out.js`, `window.SSQ.soundOut`), so loud moments are squeezed, not cracked. `audioSession.type = "playback"` is set before the AudioContext is made. The mix of music, effects and voices is unchanged. Tests: `tests/sound-out.mjs` (new), `tests/music-pass.mjs`. Docs match main: yes. Not yet played by a person, and not heard on a TV.
@@ -541,6 +541,8 @@ Live open questions are `docs/DECISIONS.md` §9 and `docs/old/OPEN-ASKS.md`. The
 2026-11-29, Mops's tuft and the desk (`art/ch1-polish`): the snipped tuft is about a third of the long beard with its ragged tip; in the vent room Mops stands on the floor behind the desk (the desk's own pixels over him). Tests: pickup-final-art. Docs match main: yes.
 
 2026-11-29, Mops butts his bucket to work (`art/ch1-polish`): at the Day 1 morning goodbye he butts the bucket out of the door with his head, four butts; the room has no bucket until he is back; the home pictures are v7 (painted bucket painted out, `docs/locked-rooms/`). `tests/bucket-butt.mjs`. Docs match main: yes.
+
+2026-12-04 (the goodbye sayings, `feat/goodbye-sayings` from main 329196b9, Brian's yes 2026-11-30/12-01): Mops says the first half of a saying at the door each time he leaves for work and Squatch the second: Day 1 "Stay hidden..." / "...stay well."; Day 2 "Be a good sir..." / "...hide your fur!" (Squatch asleep, answers in his sleep) after the catch/Squatch joke ("Be smart, Squatch, don't let him catch." / "Wait, hey, that doesn't rhyme.", NEEDS BRIAN'S YES on its wording and who says it); pickup day "Out of sight..." / "...till you're home tonight." (after "In you go.", before "Not a sound."). One table, `src/modules/goodbyes.js`; `tests/goodbyes.mjs` plus each day's suite. The secret handshake is still not built. Not yet played by a person.
 
 2026-11-29, **Superseded** by the beard squeeze being dropped (see above): Squatch's paw on the beard (`art/ch1-polish`): a player's tap on the glowing beard brings the one close-up arm in from the right to squeeze it, the water after it; `beardSqueezedByPlayer()` is the egg-count hook (no-op until egg-found.js lands). `tests/beard-paw.mjs`. Docs match main: yes.
 
