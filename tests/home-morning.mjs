@@ -112,6 +112,12 @@ const run = !(registered && asleep)
             next();
             continue;
           }
+          // the goodbye at the door (goodbyes.js): Mops's half, then Squatch's (asleep), each waits for NEXT
+          if (n.cur && n.cur.k === "bub" && ["mops", "sq"].includes(n.cur.b.who) && step() === "mopsOut") {
+            (out.goodbye = out.goodbye || []).push([n.cur.b.who, n.cur.b.text]);
+            next();
+            continue;
+          }
           (n.cur && ["bub", "card", "cutaway"].includes(n.cur.k)) && taps++;
           n.ctrl && taps++;
           ss.drawFrame();
@@ -341,6 +347,12 @@ g.check("night to morning plays by itself: the room goes dark and comes back (2 
 g.check("Day 2: Mops takes his bucket to work: he butts it out of the door with his head down (he reaches the right of the room with it), and the room has no bucket once he is gone", R.buttDx > 700 && R.headDrop >= 8 && R.awayAtWake === true, { buttDx: R.buttDx, headDrop: R.headDrop, awayAtWake: R.awayAtWake });
 g.check("Mops gets up and walks out by himself (getting up 2 to 4 s; walking out, butting his bucket along, 2 to 9 s)", mopsUpPart && mopsUpPart.secs >= 2 && mopsUpPart.secs <= 4 && mopsOutPart && mopsOutPart.secs >= 2 && mopsOutPart.secs <= 9, { mopsUpPart, mopsOutPart });
 g.check("he wakes, stretches, hops out over the crate's side and walks to the rocket by himself (2 to 4 s)", wake && wake.secs >= 2 && wake.secs <= 4 && R.stretched && R.hop > 2, { wake, stretched: R.stretched, hop: R.hop });
+{
+  // (Brian 2026-11-30: the Day 2 goodbye saying, goodbyes.js: at the door, before he goes; the catch/Squatch joke first)
+  const { goodbyeBubbles } = await import(join(root, "src", "modules", "goodbyes.js"));
+  const want = goodbyeBubbles("day2");
+  g.check("Day 2 (goodbye sayings): at the door Mops says the joke (\"...doesn't rhyme\"), then \"Be a good sir...\" and Squatch answers \"...hide your fur!\", one bubble at a time, in that order", JSON.stringify(R.goodbye) === JSON.stringify(want) && want.map((w) => w[1]).slice(-2).join("|") === "Be a good sir...|...hide your fur!" && want[2][0] === "mops" && want[3][0] === "sq", { got: R.goodbye, want });
+}
 g.check("the wordless parts have nothing to tap and no line (no control, no bubble but the PA's)", R.tapsDuringWordless === 0, R.tapsDuringWordless);
 // One night: the morning starts where the bedtime story ended (dark, Squatch asleep in the crate under the blanket,
 // Mops asleep on his back beside it, drawn by the morning, Brian 2026-11-26 #33).
@@ -562,6 +574,9 @@ const mid = await page.evaluate(() => {
   // (the PA is three bubbles since the line review, 2026-11-28)
   for (let i = 0; i < 3; i++) (next(), tick(0.3));
   tick(18); // (12 s before Mops butted his bucket out of the door, bucket-butt.js)
+  // (at the door the goodbye saying waits for NEXT, goodbyes.js: Mops's half, Squatch's, with a joke before them on Day 2)
+  for (let i = 0; i < 6 && n.cur && n.cur.k === "bub"; i++) (next(), tick(0.3));
+  tick(8);
   out.nightThen = after();
   open(22);
   hm.start();

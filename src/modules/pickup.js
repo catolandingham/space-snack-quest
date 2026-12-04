@@ -58,6 +58,7 @@ function pkRollStraight(b, x, y, speed, dt) {
 const pkRobotKeeps = (box) => box.id !== "walkway";
 // the steps from GO · ship to the top of the ramp: Squatch and Mops are on the walkway, under the scanner
 const PK_ON_RAMP = Object.freeze(["goship", "claw", "board", "scanning", "peel", "proceed", "ramp", "climbing"]);
+import { goodbyeBubbles } from "./goodbyes.js";
 import { pickupWords } from "./pickup-lines.js";
 import { PK_HOME, PK_HALL, PK_HALLWAY, PK_BAY, PK_BAY_PICKUP, PK_BAY_GONE, PK_SIGHT, PK_PACE, PK_CRATE, ROUTE_PUSH, COSTUME, PK_OFFICE, PK_HOLD, PK_VENT } from "./pickup-place.js";
 import { pictureCutout } from "./picture-cutout.js";
@@ -451,6 +452,8 @@ export function createPickup(bridge) {
       e.until((dt) => (L().climbIn.k = Math.min(1, L().climbIn.k + (dt || 0) / PK_PACE.climbIn)) >= 1),
       // (inside the crate: off the picture, so no room draws him; his bubbles point at the crate: speakerAt)
       e.run(() => (L().climbIn = null)),
+      // (Brian 2026-11-30: the day's goodbye saying, goodbyes.js, the first half fits him just out of sight)
+      ...goodbyeBubbles("pickup").map(([who, text]) => e.say(who, text)),
       ...sayP("mops", "mops-sound"),
       e.run(() => ((L().packed.top = true), sfx("grab"))),
       e.run(() => asMops("switch-push", startPush)),

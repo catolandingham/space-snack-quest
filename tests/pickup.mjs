@@ -293,6 +293,13 @@ g.check("53: \"Safe.\", then the player is Mops (fix 73: no \"The scanner stops 
 g.check("combine fix 6 (Brian 2026-11-28, \"A\"): after the note goes in the box, the switch to Mops goes straight to the poster step: no wipe step, no MOP · crate, its lines marked removed", !run.stepsSeen.includes("mop") && run.stepsSeen[run.stepsSeen.length - 1] === "poster" && !run.acts.some((a) => /pk-tuft|MOP · crate/.test(a)) && !/PICKUP_STEPS = Object\.freeze\(\[[^\]]*"mop"/.test(readFileSync(M("pickup.js"), "utf8")) && ["switch-mop", "chip-mop", "button-mop"].every((id) => PICKUP_LINES.find((l) => l.id === id).status === "removed") && run.hairCu === "", { steps: run.stepsSeen, cu: run.hairCu });
 g.check("53 (r6 2:21): as Mops, EAT · poster on the outlined STAY IN HERE poster; his line, Squatch's, \"Tastes like a rule.\"; a pale square where it hung", run.poster0.step === "poster" && run.poster0.driving === "mops" && run.poster0.chip === W["chip-poster"] && run.poster0.mark === "pk-poster" && run.poster0.poster === true && run.acts.includes("EAT · poster") && [W["mops-dont-need"], W["sq-you-ate"], W["mops-delicious"]].every((w) => run.said.includes(w)) && run.posterGone, run.poster0);
 g.check("53 (fix 73): no hair over the crate: Mops does not lay his beard hair over him, no \"So today you're a pile of hair.\"", !run.pile && !run.pileDrawn && !run.said.includes(W["mops-pile"]) && run.said.includes(W["mops-in"]), { pile: run.pile, drawn: run.pileDrawn });
+{
+  // (Brian 2026-11-30: the pickup-day goodbye saying, goodbyes.js: after "In you go." and the climb in, before "Not a sound.", one bubble at a time)
+  const { goodbyeBubbles } = await import(join(root, "src", "modules", "goodbyes.js"));
+  const pair = goodbyeBubbles("pickup").map(([, t]) => t),
+    at = pair.map((t) => run.said.indexOf(t));
+  g.check("53 (goodbye sayings): the pickup day's pair, \"Out of sight...\" then \"...till you're home tonight.\", comes in that order between \"In you go.\" and \"Not a sound.\"", pair.length === 2 && pair[0] === "Out of sight..." && pair[1] === "...till you're home tonight." && at[0] > run.said.indexOf(W["mops-in"]) && at[1] === at[0] + 1 && run.said.indexOf(W["mops-sound"]) === at[1] + 1, { pair, said: run.said });
+}
 g.check("53 (fix 69): PACK · box, PACK · bucket, PACK · snacks, PUT ON · label, GET IN · crate; the things on the walls stay up (no TAKE)", ["PACK · box", "PACK · bucket", "PACK · snacks", "PUT ON · label", "GET IN · crate"].every((a) => run.acts.includes(a)) && !run.acts.some((a) => a.startsWith("TAKE")) && run.wallsLeft.join() === "chart,brochure" && !run.said.includes(W["sq-empty"]), run.acts);
 g.check("53 (fix 69): the label is shown being pressed on (it is on only after), then the climb-in is shown over a second before he is gone; \"In you go.\" over Mops; the PA, \"Not a sound.\"", run.label.step === "labeling" && !run.label.packed && run.label.drawn && run.label.after && run.climb.drawn.length >= 6 && run.climb.drawn[run.climb.drawn.length - 1] >= 0.9 && run.climb.inBy === "mops" && [W["pa-ship"], W["mops-in"], W["mops-sound"]].every((w) => run.said.includes(w)), { label: run.label, climb: run.climb });
 g.check("53: the push: the player is Mops, Squatch hidden in the crate", run.push0.driving === "mops" && run.push0.sqPose === "hidden" && run.push0.crate === "push", run.push0);
@@ -331,7 +338,8 @@ g.check("the end of Chapter 1: the tally card", run.tally === true, run.end);
 // (escape-lines.js), a switch card, or the chapter's own end; nothing else is said
 {
   const { ESCAPE_LINES } = await import(M("escape-lines.js"));
-  const known = [...PICKUP_LINES.filter((l) => l.status !== "removed"), ...ESCAPE_LINES].map((l) => l.text);
+  const { GOODBYES } = await import(M("goodbyes.js"));
+  const known = [...PICKUP_LINES.filter((l) => l.status !== "removed"), ...ESCAPE_LINES].map((l) => l.text).concat(GOODBYES.flatMap((x) => [x.mops, x.sq])); // (the goodbye sayings, goodbyes.js)
   const stray = run.allSaid.filter((s) => !known.some((t) => t === s || t.includes(s)) && !/^You are (MOPS|SQUATCH) now/.test(s) && !/^LOCKUP|Chapter|Never caught/.test(s));
   g.check("every line shown comes from the lines files (no words made up in the code)", stray.length === 0, stray);
 }
