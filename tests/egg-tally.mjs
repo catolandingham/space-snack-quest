@@ -17,6 +17,7 @@ import { boardRows, SKILL_ROWS, SECRET_STARS, SNEAK_WALKS, SNEAK_EACH, MOPOFF_MA
 import { SNACK_COUNT } from "../src/modules/party-snacks-stack.js";
 import { CRATE_POOP } from "../src/modules/egg-crate-art.js";
 import { DANCE_CAP } from "../src/modules/party-dance.js";
+import { STAR_SPLIT } from "../src/modules/star-split.js";
 import { SNACK_STARS } from "../src/modules/party-snacks.js";
 import { PHOTO_BONUS } from "../src/modules/party-photo.js";
 import { CLEAN } from "../src/modules/party-cleanup.js";
@@ -105,7 +106,7 @@ g.check("the count line and every riddle are marked approved (Brian, \"A\"); the
 const morning = readFileSync(join(root, "src", "modules", "morning.js"), "utf8");
 g.check("story order is crate, potato, bucket, kick, tape, drawing, poster, cards (one constant; the beard is dropped)", EGG_ORDER.join() === "crate,potato,bucket,kick,tape,drawing,poster,cards" && EGG_TOTAL === 8 && Object.keys(EGG_TALLY_LINES.hints).length === 8 && !("beard" in EGG_TALLY_LINES.hints) && eggName("potato") === "Rescued potato" && eggHintLine("cards") === "Know when to hold 'em." && EGG_ORDER.every((id) => eggName(id)));
 g.check("pickup.js marks the tape once when the toy recorder starts, and nothing else of the egg work is in it", (readFileSync(join(root, "src", "modules", "pickup.js"), "utf8").match(/markEggFound\("tape"\)/g) || []).length === 1 && !/egg-found/.test(readFileSync(join(root, "src", "modules", "pickup.js"), "utf8")) && /bridge\.markEggFound\("tape"\)/.test(readFileSync(join(root, "src", "modules", "pickup.js"), "utf8")));
-g.check("the drawing secret is worth what pickup.js already pays for it (PK_KEEPSAKE_STARS)", new RegExp("PK_KEEPSAKE_STARS = " + SECRET_STARS + ";").test(readFileSync(join(root, "src", "modules", "pickup.js"), "utf8")));
+g.check("the drawing secret is worth what pickup.js already pays for it (PK_KEEPSAKE_STARS)", /PK_KEEPSAKE_STARS = STAR_SPLIT\.secrets\.each;/.test(readFileSync(join(root, "src", "modules", "pickup.js"), "utf8")));
 g.check("morning.js is not edited and marks no secret (the beard squeeze is dropped)", !/markEggFound/.test(morning));
 g.check("the crate, potato and bucket modules mark their own egg",
   /markEggFound\("crate"\)/.test(readFileSync(join(root, "src", "modules", "egg-crate.js"), "utf8"))
@@ -115,7 +116,7 @@ g.check("the crate, potato and bucket modules mark their own egg",
 
 await showTally(page);
 let u = await hud(page);
-g.check("four rows, each earned / possible: Party 0 / 345, Sneaking 250 / 350, Mop-Off 0 / 100, Secrets 0 / 8 with 0 / 200", u.on && u.heads.map((h) => h.text).join("|") === "Party 0 / 345|Sneaking 250 / 350|Mop-Off 0 / 100|Secrets 0 / 8 0 / 200" && u.found.count === 0, u.heads);
+g.check("the four approved rows, each earned / possible (Party 0 / 10, Sneaking 5 / 10, Mop-Off 0 / 5, Secrets 0 / 8 with 0 / 16), then Brian's \"Other\" row (0 / 1, the sing-along's star)", u.on && u.heads.map((h) => h.text).join("|") === "Party 0 / 10|Sneaking 5 / 10|Mop-Off 0 / 5|Secrets 0 / 8 0 / 16|Other 0 / 1" && u.found.count === 0, u.heads);
 g.check("no ? buttons and no HINT button; every row is a 44 px target with a chevron at its right edge", u.extra.length === 0 && u.heads.every((h) => h.h >= 44 && h.chev === "\u25b8"), u);
 
 u = await hud(page);
@@ -136,31 +137,37 @@ const modelOf = (o) => boardRows({ led: {}, caught: 0, honor: "", found: { count
 const none = modelOf({}), led = Object.fromEntries(SKILL_ROWS.map((r) => [r.id, 9999]));
 const full = modelOf({ led, found: { count: EGG_TOTAL, ids: EGG_ORDER } });
 g.check("the rows in order: snacks, dancing, group photo, cleaning up, Mop-Off, never seen at night, never caught", none.rows.map((r) => r.label).join("|") === "Stealing snacks|Dancing|Group photo|Cleaning up|Mop-Off|Never seen at night|Never caught!");
-g.check("the max is the rows' sum: 50 + 250 + 25 + 20 + 100 + 100 + 250 + 25 each secret (995 with 8)", none.max === 995 && full.max === 995 && full.score === 995 && SKILL_ROWS.find((r) => r.id === "mopoff").max === 100 && SKILL_ROWS.find((r) => r.id === "sneak").max === 5 * 20 && modelOf({ found: { count: 8 } }).secrets.total === 8, { max: none.max, full: full.score });
-g.check("secrets pay 25 each, no more", modelOf({ found: { count: 3, ids: [] } }).secrets.got === 75 && SECRET_STARS === 25);
-g.check("the dance row is capped at 250", full.rows.find((r) => r.id === "dance").got === 250);
+g.check("the max is the rows' sum: 2 + 3 + 2 + 3 + 5 + 5 + 5 + 2 each secret (41 with 8, 16 of it secrets) plus Other 1 (42)", none.max === 42 && full.max === 42 && full.score === 41 && SKILL_ROWS.find((r) => r.id === "mopoff").max === 5 && SKILL_ROWS.find((r) => r.id === "sneak").max === 5 * 1 && modelOf({ found: { count: 8 } }).secrets.total === 8, { max: none.max, full: full.score });
+{
+  const sang = modelOf({ led: { sing: 1 }, caught: 1 }),
+    over = modelOf({ led: { sing: 99 }, caught: 1 });
+  const o = sang.groups.find((x) => x.id === "other");
+  g.check("the Other row lists the on-time sing-along's 1 star (never more than 1), is the last row, and the Party row stays 0 / 10", o && o.label === "Other" && o.got === 1 && o.max === 1 && over.groups.find((x) => x.id === "other").got === 1 && sang.groups.at(-1).id === "other" && sang.groups[0].max === 10 && sang.score === 1, sang.groups.map((x) => [x.id, x.got, x.max]));
+}
+g.check("secrets pay 2 each, no more", modelOf({ found: { count: 3, ids: [] } }).secrets.got === 6 && SECRET_STARS === 2);
+g.check("the dance row is capped at 3", full.rows.find((r) => r.id === "dance").got === 3);
 const missed = modelOf({ caught: 2 });
-g.check("never caught shows 0 / 250 when caught and 250 / 250 when not, and the score is the rows' sum so +250 next to ★ 0 cannot appear", none.rows.find((r) => r.id === "never").got === 250 && none.score === 250 && none.scoreLine === "Chapter score \u2605 250 of 995" && missed.rows.find((r) => r.id === "never").got === 0 && missed.score === 0 && none.rows.find((r) => r.id === "never").note === NEVER_CAUGHT_WORDS.why);
+g.check("never caught shows 0 / 5 when caught and 5 / 5 when not, and the score is the rows' sum so +5 next to ★ 0 cannot appear", none.rows.find((r) => r.id === "never").got === 5 && none.score === 5 && none.scoreLine === "Chapter score \u2605 5 of 42" && missed.rows.find((r) => r.id === "never").got === 0 && missed.score === 0 && none.rows.find((r) => r.id === "never").note === NEVER_CAUGHT_WORDS.why);
 g.check("every how-to line is under 10 words", SKILL_ROWS.every((r) => r.how.split(/\s+/).length < 10), SKILL_ROWS.map((r) => r.how));
 // the ledger: tagged stars go to their row, and the chapter reset clears it
 await page.evaluate(() => {
   const e = window.SSQ.engine();
   window.__ss.op.stars = 0;
   e.resetChapter();
-  e.addStars(15, "snacks");
-  e.addStars(40, "dance");
-  e.addStars(25, "photo");
+  e.addStars(1, "snacks");
+  e.addStars(1, "dance");
+  e.addStars(2, "photo");
 });
 await showTally(page);
 u = await hud(page);
-g.check("stars the chapter awards add up in their row: Party 15 + 40 + 25 = 80 / 345, and the score", u.heads[0].text === "Party 80 / 345" && /\u2605 (330) of 995/.test(u.score), u);
+g.check("stars the chapter awards add up in their row: Party 1 + 1 + 2 = 4 / 10, and the score", u.heads[0].text === "Party 4 / 10" && /\u2605 (9) of 42/.test(u.score), u);
 await tapG(page, "party");
 u = await hud(page);
-g.check("tapping Party opens it in place: its four parts with earned / possible, a how-to under each part that is not full, none under the full one", u.heads[0].open && u.heads[0].chev === "\u25be" && u.parts.join("|") === "Stealing snacks 15 / 50|Dancing 40 / 250|Group photo 25 / 25|Cleaning up 0 / 20" && u.hows.join("|") === "Take every snack from the party bar.|Hit every spot, then dance faster.|Clean every bit of fur off the hall.", u);
+g.check("tapping Party opens it in place: its four parts with earned / possible, a how-to under each part that is not full, none under the full one", u.heads[0].open && u.heads[0].chev === "\u25be" && u.parts.join("|") === "Stealing snacks 1 / 2|Dancing 1 / 3|Group photo 2 / 2|Cleaning up 0 / 3" && u.hows.join("|") === "Take every snack from the party bar.|Hit every spot, then dance faster.|Clean every bit of fur off the hall.", u);
 await page.screenshot({ path: join(SHOTS, "scoreboard-party-open.png"), type: "png" });
 await tapG(page, "sneaking");
 let u2 = await hud(page);
-g.check("only one row is open at a time: opening Sneaking closes Party; Sneaking shows Never seen at night and Never caught (its approved reason only when earned: not caught, so the reason)", u2.heads.filter((h) => h.open).length === 1 && u2.heads[1].open && u2.parts.join("|") === "Never seen at night 0 / 100|Never caught! 250 / 250" && u2.hows.join("|") === "Cross every night walk without a ?|Squatch got through this whole chapter without being caught.", u2);
+g.check("only one row is open at a time: opening Sneaking closes Party; Sneaking shows Never seen at night and Never caught (its approved reason only when earned: not caught, so the reason)", u2.heads.filter((h) => h.open).length === 1 && u2.heads[1].open && u2.parts.join("|") === "Never seen at night 0 / 5|Never caught! 5 / 5" && u2.hows.join("|") === "Cross every night walk without a ?|Squatch got through this whole chapter without being caught.", u2);
 await tapG(page, "sneaking");
 u2 = await hud(page);
 g.check("tapping the open row closes it", u2.heads.every((h) => !h.open) && u2.parts.length === 0, u2.heads);
@@ -181,12 +188,12 @@ await page.evaluate(() => {
 await showTally(page);
 u = await hud(page);
 const stars = await page.evaluate(() => window.__ss.op.stars);
-g.check("Mop-Off pays its best percent (72), each unseen walk 20 once (Sneaking 40 + 250), a secret 25 once", u.heads.map((h) => h.text).join("|") === "Party 0 / 345|Sneaking 290 / 350|Mop-Off 72 / 100|Secrets 1 / 8 25 / 200" && stars === 72 + 40 + 25 && /\u2605 387 of 995/.test(u.score), { heads: u.heads, stars, score: u.score });
+g.check("Mop-Off pays 1 star for each fifth of its best percent (72 is 3), each unseen walk 1 once (Sneaking 2 + 5), a secret 2 once", u.heads.map((h) => h.text).join("|") === "Party 0 / 10|Sneaking 7 / 10|Mop-Off 3 / 5|Secrets 1 / 8 2 / 16|Other 0 / 1" && stars === 3 + 2 + 2 && /\u2605 12 of 42/.test(u.score), { heads: u.heads, stars, score: u.score });
 g.check("evening.js and escape.js award each night walk and the Mop-Off through the bridge", /awardSneak\(walk\)/.test(readFileSync(join(root, "src", "modules", "evening.js"), "utf8")) && SNEAK_WALKS.length === 5 && /awardSneak\("escape"\)/.test(readFileSync(join(root, "src", "modules", "escape.js"), "utf8")) && /awardMopOff\(res\.mops\)/.test(readFileSync(join(root, "src", "modules", "escape.js"), "utf8")) && /markEggFound\("poster"\)/.test(readFileSync(join(root, "src", "modules", "escape.js"), "utf8")));
 await page.evaluate(() => window.SSQ.engine().resetChapter());
 await showTally(page);
 u = await hud(page);
-g.check("the chapter reset clears the rows", u.heads.map((h) => h.text).join("|") === "Party 0 / 345|Sneaking 250 / 350|Mop-Off 0 / 100|Secrets 0 / 8 0 / 200", u.heads);
+g.check("the chapter reset clears the rows", u.heads.map((h) => h.text).join("|") === "Party 0 / 10|Sneaking 5 / 10|Mop-Off 0 / 5|Secrets 0 / 8 0 / 16|Other 0 / 1", u.heads);
 const starOn = await page.evaluate(() => { window.__ss.op.starOn = false; window.SSQ.engine().resetChapter && 0; return window.__ss.op.starOn; });
 
 
@@ -259,7 +266,7 @@ g.check("each of the eight secrets marks found ", four.count === EGG_TOTAL && fo
 
 await showTally(page);
 u = await hud(page);
-g.check("when all are found, Secrets says 8 / 8 with 200 / 200 and opens to no riddle", u.on && u.heads[3].text === "Secrets 8 / 8 200 / 200" && !u.hint, u.heads);
+g.check("when all are found, Secrets says 8 / 8 with 16 / 16 and opens to no riddle", u.on && u.heads[3].text === "Secrets 8 / 8 16 / 16" && !u.hint, u.heads);
 
 // Reset, then some found, for the second screenshot and the remaining checks.
 await page.evaluate(() => window.SSQ.resetEggs());
