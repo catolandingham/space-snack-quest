@@ -113,6 +113,8 @@ g.check("caught beside the plant: back in the party, not standing in the pot", p
   // Twice: he taps a snack while the bartender faces him, so his paw is out in her sight (Brian 2026-11-24: a
   // tap takes a snack, no dragging; before, the test held a snack while she turned round).
   for (let k = 0; k < 2; k++) {
+    // (the second catch is an alarm only with fur showing: a piece is gone; in a whole costume it is not, tests/party-costume-safe.mjs)
+    k === 1 && (await page.evaluate(() => (window.__ss.op.ch1PartyNow.lostPieces = ["head"])));
     await until((q) => q.p.snack && q.p.snack.phase === "face", 15000);
     const [, x, y] = L.cut.snacks[k];
     await page.evaluate((a) => window.__ss.ch1Pointer("down", a[0], a[1]), [x, y]);
