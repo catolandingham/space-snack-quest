@@ -15,9 +15,9 @@ import { HALL } from "./party-hall.js";
 // stay that close before the fur goes in.
 export const VENT = Object.freeze({ near: 78, stay: 1.6, drift: 0.9 });
 
-/** Distance from Squatch's feet to the vent. */
-export function ventDistance(sq) {
-  return Math.hypot(sq.x - HALL.vent.x, (sq.y - HALL.vent.y) * 1.4);
+/** Distance from Squatch's feet to the vent (`at`: the grille's spot; the party hall's by default, the Day 2 bay passes its own floor vent). */
+export function ventDistance(sq, at = HALL.vent) {
+  return Math.hypot(sq.x - at.x, (sq.y - at.y) * 1.4);
 }
 
 /**
@@ -35,11 +35,11 @@ export function moveTufts(P, dt) {
 /**
  * One frame of the rule. `P.vent` keeps { t (seconds near), tufts: [{ k, x0, y0 }] }. Returns "warn" the frame he
  * first comes too close, "fur" the frame the fur goes in, "piece" (in `costume`) the frame a piece is sucked off,
- * else "".
+ * else "". `at` is the grille (the Day 2 bay's floor vent uses the same rule, loading-bay.js).
  */
-export function tickVent(P, dt, sq, active, costume = false) {
+export function tickVent(P, dt, sq, active, costume = false, at = HALL.vent) {
   const v = P.vent || (P.vent = { t: 0, tufts: [], shake: 0 });
-  if (!active || ventDistance(sq) > VENT.near) {
+  if (!active || ventDistance(sq, at) > VENT.near) {
     v.t = 0;
     return "";
   }
@@ -72,7 +72,7 @@ export function ventTug(P, sq, spot, t) {
 }
 
 /** Where the drifting tufts are now (for drawing): each slides and spins into the grille. */
-export function ventTufts(P) {
+export function ventTufts(P, at = HALL.vent) {
   const v = P.vent;
   if (!v) return [];
   return v.tufts
@@ -80,6 +80,6 @@ export function ventTufts(P) {
     .map((tf) => {
       const k = tf.k * tf.k,
         sw = Math.sin(tf.k * 8) * 10 * (1 - tf.k);
-      return { x: tf.x0 + (HALL.vent.x - tf.x0) * k + sw, y: tf.y0 + (HALL.vent.y - tf.y0) * k, s: 11 * (1 - tf.k * 0.6), rot: tf.k * 6 };
+      return { x: tf.x0 + (at.x - tf.x0) * k + sw, y: tf.y0 + (at.y - tf.y0) * k, s: 11 * (1 - tf.k * 0.6), rot: tf.k * 6 };
     });
 }
