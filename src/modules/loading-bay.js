@@ -70,7 +70,9 @@ import { COUNTER_SPOTS, LUNCH_SOLIDS, LUNCH_BOUNDS, LUNCH_PLACES, AISLE } from "
 import { coneFrom, drawCones, distToCone, SQUATCH_OUTLINE, SEEN_TOO_LONG_SECONDS } from "./party-watch.js";
 import { startAlarm, tickAlarm, guardCones, alarmCatcher, addAlarmPlace, ALARM, GUARD_FEET, HALL_FROM_LUNCH } from "./party-alarm.js";
 import { drawHall } from "./party-draw.js";
-import { drawMark, drawPerson, LOOKS } from "./party-art.js";
+import { drawMark, drawPerson, drawTuft, LOOKS } from "./party-art.js";
+import { tickVent, moveTufts, ventTufts } from "./party-vent.js";
+import { BAY_VENT } from "./evening-place.js";
 import { drawHeart, drawCrates } from "./lunch-sneak-art.js";
 import { partyLine } from "./party-lines.js";
 import { tickQuestions, questions } from "./party-question.js";
@@ -1107,9 +1109,9 @@ export function createLoadingBay(bridge) {
   }
   function raise(b, c) {
     const e = E(),
-      at = c.id === SCANNER_ID ? c : c.id.startsWith("cleaner") ? b.hall.robots.find((r) => r.id === c.id) : c.id === "isfred" ? b.isfred : c.id.startsWith("worker") ? b.workers[+c.id.slice(6)] : robot(+c.id.slice(5));
+      at = c.id === SCANNER_ID || c.id === "fur-alarm" ? c : c.id.startsWith("cleaner") ? b.hall.robots.find((r) => r.id === c.id) : c.id === "isfred" ? b.isfred : c.id.startsWith("worker") ? b.workers[+c.id.slice(6)] : robot(+c.id.slice(5));
     b.people[c.id] = b.people[c.id] || { x: at.x, y: at.y, hx: at.x, hy: at.y, ax: 0, ay: 0 };
-    startAlarm(b, { id: c.id, x: at.x, y: at.y }, room() === "hall" ? "where-hall" : room() === "passage" ? "lockup-hallway" : "lockup-bay", c.who === "robot" ? "lockup-robot" : c.who === "official" ? "lockup-manager" : c.who === SCANNER_ID ? "lockup-scanner" : "lockup-worker", placeId());
+    startAlarm(b, { id: c.id, x: at.x, y: at.y }, room() === "hall" ? "where-hall" : room() === "passage" ? "lockup-hallway" : c.id === "fur-alarm" ? "where-vent" : "lockup-bay", c.who === "robot" ? "lockup-robot" : c.who === "official" ? "lockup-manager" : c.who === SCANNER_ID ? "lockup-scanner" : c.who === "guard" ? "who-guard" : "lockup-worker", placeId());
     e.sfx("bleep");
     psound.sting();
     b.seenBy = "";
@@ -1126,6 +1128,10 @@ export function createLoadingBay(bridge) {
     const live = e.get("live");
     live && live.length && live[live.length - 1].text === bayWords("scanner-stop") && (live[live.length - 1].ear = true);
     raise(b, { ...scannerWitness(BAY.arch), who: SCANNER_ID });
+  }
+  // Fur in the floor vent rings the bay's FUR alarm, the one capture rule (night bay: who-guard, where-vent; evening.js)
+  function ventSees(b) {
+    raise(b, { id: "fur-alarm", x: 110, y: 340, who: "guard" });
   }
   // HIDE · plant while the alarm rings in the sneak step (the rule's time to hide): into the plant, the story waits
   function hideFromAlarm() {
@@ -1215,6 +1221,15 @@ export function createLoadingBay(bridge) {
     if (b.step === "hallout" && room() === "hall") hallOutTick(b, dt);
     // the fur scanner sees fur: walked into the arch's field himself, with the ship docked (scanner-alarm.js)
     if (free && b.step === "sneak" && room() === "hangar" && b.ramp > 0.5 && !b.alarm && sqStanding(b) && inScannerField(BAY.arch, s)) scannerSees(b);
+      // the bay's floor vent (its swirl is in every bay picture): the party's vent rule, party-vent.js. Too close, a tuft of
+    // fur lifts off him and drifts in; staying, the fur goes in and the room's FUR alarm rings ("A guard saw him by the
+    // vent", the night bay's words). Hidden or rolled up the vent takes nothing; Mops steered, nothing to take.
+    {
+      moveTufts(b, dt);
+      const v = tickVent(b, dt, s, free && room() === "hangar" && !b.alarm && !b.asMops && sqStanding(b), false, BAY_VENT.floor);
+      v === "warn" && psound.one("suction");
+      v === "fur" && (psound.one("suckIn"), ventSees(b));
+    }
     // (its red stop shows while its alarm rings, and goes with it: the alarm's calm, ↺, a catch)
     b.stopAt >= 0 && !b.alarm && b.step === "sneak" && (b.stopAt = -1);
     // sight and the one capture rule
@@ -1613,6 +1628,9 @@ function crowdAt(c, t) {
     list.sort((a, c) => a.y - c.y).forEach((p) => p.f());
     b.slotAt >= 0 && t - b.slotAt < 1.2 && drawSlotLight(ctx, BAY.mailbox.slot.x, BAY.mailbox.slot.y, 1 - (t - b.slotAt) / 1.2);
     b.sweatAt >= 0 && t - b.sweatAt < 2 && b.hidden && drawSweat(ctx, BAY.plant.eyes.x + 18, BAY.plant.eyes.y - 6, Math.min(1, (t - b.sweatAt) / 2));
+    // his fur drifting into the floor vent (party-vent.js ventTufts; drawn tufts are read by the tests)
+    b.tuftsDrawn = ventTufts(b, BAY_VENT.floor);
+    for (const tf of b.tuftsDrawn) drawTuft(ctx, tf.x, tf.y, tf.s, tf.rot);
     b.stopAt >= 0 && drawScannerStop(ctx, BAY.arch.field, Math.min(1, (t - b.stopAt) / P.flash), t);
     b.passAt >= 0 && drawScannerPass(ctx, BAY.arch.field, Math.min(1, (t - b.passAt) / P.flash), t);
   }
@@ -1895,7 +1913,7 @@ function crowdAt(c, t) {
       // the camera Isfred talks about gets the soft white glow, not the yellow of where to act (Brian 2026-11-28, two kinds of light: "a soft white glow for things")
       hl && (b.camGlow ? drawNamedGlow(ctx, hl, t, 0) : drawDashedOutline(ctx, hl, t));
       const closeUp = drawCloseUp(ctx, b, t);
-      drew = { step: b.step, room: "hangar", crowd: b.crowdDrawn || [], shimmer: !!b.shimmer, outline: hl, cones: cones.map((c) => ({ id: c.id, inside: c.inside, show: c.show, hearts: !!c.hearts, heartsUp: !!c.heartsUp })), closeUp, papers: b.papers.where, box: b.box, formStage: b.formStage, mail: mailDrawn, passing: b.passAt >= 0, tourist: b.touristDrawn || null };
+      drew = { step: b.step, room: "hangar", crowd: b.crowdDrawn || [], shimmer: !!b.shimmer, outline: hl, cones: cones.map((c) => ({ id: c.id, inside: c.inside, show: c.show, hearts: !!c.hearts, heartsUp: !!c.heartsUp })), closeUp, papers: b.papers.where, box: b.box, formStage: b.formStage, mail: mailDrawn, passing: b.passAt >= 0, tourist: b.touristDrawn || null, tufts: (b.tuftsDrawn || []).map((q) => ({ x: Math.round(q.x), y: Math.round(q.y), s: q.s })) };
       return true;
     },
     draw: drawOver,
