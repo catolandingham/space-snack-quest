@@ -1225,8 +1225,10 @@ export function createLoadingBay(bridge) {
     // fur lifts off him and drifts in; staying, the fur goes in and the room's FUR alarm rings ("A guard saw him by the
     // vent", the night bay's words). Hidden or rolled up the vent takes nothing; Mops steered, nothing to take.
     {
+      // (the sneak step only, like the scanner's alarm: the home step has no time to hide; the tufts go when he leaves the hangar)
+      room() !== "hangar" && b.vent && ((b.vent.tufts = []), (b.vent.t = 0));
       moveTufts(b, dt);
-      const v = tickVent(b, dt, s, free && room() === "hangar" && !b.alarm && !b.asMops && sqStanding(b), false, BAY_VENT.floor);
+      const v = tickVent(b, dt, s, free && b.step === "sneak" && room() === "hangar" && !b.alarm && !b.asMops && sqStanding(b), false, BAY_VENT.floor);
       v === "warn" && psound.one("suction");
       v === "fur" && (psound.one("suckIn"), ventSees(b));
     }
@@ -1629,7 +1631,7 @@ function crowdAt(c, t) {
     b.slotAt >= 0 && t - b.slotAt < 1.2 && drawSlotLight(ctx, BAY.mailbox.slot.x, BAY.mailbox.slot.y, 1 - (t - b.slotAt) / 1.2);
     b.sweatAt >= 0 && t - b.sweatAt < 2 && b.hidden && drawSweat(ctx, BAY.plant.eyes.x + 18, BAY.plant.eyes.y - 6, Math.min(1, (t - b.sweatAt) / 2));
     // his fur drifting into the floor vent (party-vent.js ventTufts; drawn tufts are read by the tests)
-    b.tuftsDrawn = ventTufts(b, BAY_VENT.floor);
+    b.tuftsDrawn = room() === "hangar" ? ventTufts(b, BAY_VENT.floor) : [];
     for (const tf of b.tuftsDrawn) drawTuft(ctx, tf.x, tf.y, tf.s, tf.rot);
     b.stopAt >= 0 && drawScannerStop(ctx, BAY.arch.field, Math.min(1, (t - b.stopAt) / P.flash), t);
     b.passAt >= 0 && drawScannerPass(ctx, BAY.arch.field, Math.min(1, (t - b.passAt) / P.flash), t);
