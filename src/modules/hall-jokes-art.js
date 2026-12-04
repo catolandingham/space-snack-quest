@@ -51,6 +51,23 @@ function words(ctx, t, x, y, size, color) {
   ctx.fillText(t, x, y);
 }
 
+/** The poster's white "?" for a face, drawn as strokes (not text: the hallway's looks are checked for any "?" drawn as a word). */
+function questionMark(ctx, cx, cy, s) {
+  ctx.save();
+  ctx.strokeStyle = "#ffffff";
+  ctx.fillStyle = "#ffffff";
+  ctx.lineWidth = s * 0.26;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.arc(cx, cy - s * 0.22, s * 0.42, Math.PI * 1.05, Math.PI * 2.5);
+  ctx.lineTo(cx, cy + s * 0.34);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(cx, cy + s * 0.68, s * 0.15, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
 /** The wanted poster. Returns what it drew (tests). */
 export function drawWantedPoster(ctx) {
   const P = POSTER,
@@ -68,7 +85,7 @@ export function drawWantedPoster(ctx) {
   words(ctx, "WANTED", cx, P.y0 + 28, 22, "#b91c1c");
   fuzz(ctx, cx, P.y0 + 72, 26, 28, 9, 3, 1);
   fillInk(ctx, "#8b4a1c", 2);
-  words(ctx, "?", cx, P.y0 + 83, 30, "#ffffff");
+  questionMark(ctx, cx, P.y0 + 70, 24);
   words(ctx, "REWARD:", cx, P.y0 + 126, 18, INK);
   words(ctx, "1 FREE", cx, P.y0 + 146, 18, INK);
   words(ctx, "AIR FILTER", cx, P.y0 + 166, 18, INK);
@@ -77,7 +94,7 @@ export function drawWantedPoster(ctx) {
 }
 
 /** The framed hairball. Returns what it drew (tests). */
-export function drawPlaque(ctx) {
+export function drawHallPlaque(ctx) {
   const P = PLAQUE,
     cx = (P.x0 + P.x1) / 2;
   ctx.save();

@@ -25,7 +25,7 @@ import { GANITOR_TAG } from "./ganitor.js";
 import { adultPxFor } from "./room-sizes.js";
 import { FLOOR } from "./room-model.js";
 import { hallJoke } from "./hall-jokes-lines.js";
-import { POSTER, PLAQUE, drawWantedPoster, drawPlaque } from "./hall-jokes-art.js";
+import { POSTER, PLAQUE, drawWantedPoster, drawHallPlaque } from "./hall-jokes-art.js";
 
 /** The lunch steps that are in the hallway (lunch-sneak.js). */
 export const HALLWAY_STEPS = Object.freeze(["arrive", "give", "back"]);
@@ -129,7 +129,7 @@ export function createHallJokes(bridge) {
       out.push({
         y: FLOOR,
         d: () => {
-          drawPlaque(ctx);
+          drawHallPlaque(ctx);
           drawWantedPoster(ctx);
           (thing === "poster" || thing === "plaque") && ((glowDrawn = { thing, box: boxes[thing] }), drawNamedGlow(ctx, boxes[thing], e.time(), 5));
         },

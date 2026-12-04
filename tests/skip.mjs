@@ -261,7 +261,8 @@ const holdReset = async (r, secs = 1) => {
 {
   const r = await open(PHONE);
   await r.page.click("#ss-sound");
-  await r.toLine(L["mops-song"]);
+  // (with sound on, the shake waits on real seconds, so the tap-through may need more than one go; Ganitor's two bubbles come after it)
+  for (let i = 0; i < 80 && ((await r.st()).cur || {}).text !== L["mops-song"]; i++) (await r.toLine(L["mops-song"]), await sleep(250));
   // (Mops's line waits for the recording to be heard: real seconds, not game ones)
   for (let i = 0; i < 60 && !((await r.st()).cur || {}).text; i++) (await sleep(250), await r.tick(0.1));
   const before = await r.page.evaluate(() => window.SSQ.homeMusic.debug());
@@ -285,7 +286,7 @@ async function laterOn(hold) {
     r.page.on("request", (q) => (/\/music\//.test(q.url()) ? held.push(q) : q.continue()));
   }
   hold && (await r.page.click("#ss-sound"));
-  await r.toLine(L["mops-song"]);
+  for (let i = 0; i < 80 && ((await r.st()).cur || {}).text !== L["mops-song"]; i++) (await r.toLine(L["mops-song"]), await sleep(250));
   for (let i = 0; i < 60 && !((await r.st()).cur || {}).text; i++) (await sleep(250), await r.tick(0.1));
   await r.until((s) => s.skip.shown, 6, 0.02);
   const pre = await r.page.evaluate(() => window.SSQ.homeMusic.debug());
@@ -314,7 +315,7 @@ for (const [label, hold] of [["sound off at SKIP, turned on after", false], ["re
 if (SHOTS) {
   {
     const r = await open(PHONE);
-    await r.toLine(L["mops-song"]);
+    for (let i = 0; i < 80 && ((await r.st()).cur || {}).text !== L["mops-song"]; i++) (await r.toLine(L["mops-song"]), await sleep(250));
     await r.tapNext();
     const s = await r.until((x) => x.ctrl && x.spots.includes("sing") && x.skip.shown, 60);
     await r.shot("skip-sing-along-390x844.png");
