@@ -7,7 +7,7 @@
  *   48  the switch to Mops is announced; he steps straight into his room from the big vent (round 7: no crawl); the room is dark
  *       until LIGHT · lamp; then one thing at a time, each outlined: LOOK · wall (the wall, the letter), his lines,
  *       LOOK · toy bin, LOOK · stubs (the pen strokes ST out for M), his lines, WRITE · note one line per tap and signed
- *       by the fourth; Squatch's eyes at the grille twice; (round 7: "I hope he didn't read the order form." moves to beat 49); TAKE · pink slip, close;
+ *       by the fourth; no Squatch eyes at the grille (Brian 2026-11-28 and 2026-11-30); (round 7: "I hope he didn't read the order form." moves to beat 49); TAKE · pink slip, close;
  *       his lines; the room is the locked picture.
  *   49  Mops crawls out with the slip in his mouth; the switch to Squatch is announced; "Mmf! Mmf mmf!", "You're
  *       gumbling again!", the thought; GRAB · pink slip; the fold (paw print inside); his lines; the crayon plan's tick.
@@ -128,10 +128,43 @@ const run = await page.evaluate(
     const at = B.place.VENT_ROOM.at;
     const thing = (x) => (walk(x, at.y, 8), press());
     out.room.lampPress = thing(at.lamp);
-    let eyes = 0;
-    watch = () => d().drew && d().drew.eyes && (eyes = 1);
+    // 2026-11-30 (Brian: "You still show eyes in the vent"): across the whole vent scene, from the lamp to the slip, no
+    // eyes picture opens (no drew.eyes, no cutaway panel) and none is painted: the old inset's round disc (dark fill, white
+    // ring and eyes) and the grille's slats are read from the canvas pixels every few ticks.
+    const cv = document.querySelector("canvas"),
+      px = cv.getContext("2d"),
+      kx = cv.width / 960,
+      ky = cv.height / 640;
+    const region = (x, y, w, h) => px.getImageData(Math.round(x * kx), Math.round(y * ky), Math.round(w * kx), Math.round(h * ky)).data;
+    const count = (data, f) => {
+      let c = 0;
+      for (let i = 0; i < data.length; i += 4) f(data[i], data[i + 1], data[i + 2]) && c++;
+      return c;
+    };
+    const isWhite = (r, gg, b) => r > 250 && gg > 250 && b > 250;
+    const eyeSpot = B.place.VENT_ROOM.grille;
+    out.noEyes = { frames: 0, drewEyes: 0, panels: [], insetWhite: 0, grilleWhite: 0, room: 0 };
+    const lastPanel = () => (window.SSQ.cutaway.last && window.SSQ.cutaway.last()) || null;
+    const sample = () => {
+      const o = out.noEyes;
+      o.frames++;
+      d().drew && d().drew.eyes && o.drewEyes++;
+      const pn = n.cur && n.cur.id ? n.cur.id : "";
+      /eye/i.test(pn) && o.panels.push(pn);
+      const lp = lastPanel();
+      lp && /eye/i.test(JSON.stringify(lp)) && o.panels.push("last:" + JSON.stringify(lp).slice(0, 60));
+      // where the old round picture sat: centre (120, 120), radius 86. Frames inside a close-up (a full-screen picture of
+      // its own, white or dark all over) are skipped: the room itself is what is read.
+      if ((n.cur && n.cur.id) || S().cu) return;
+      o.room++;
+      const white = count(region(40, 40, 160, 160), isWhite),
+        gw = count(region(eyeSpot.x0, eyeSpot.y0, eyeSpot.x1 - eyeSpot.x0, eyeSpot.y1 - eyeSpot.y0), isWhite);
+      o.insetWhite = Math.max(o.insetWhite, white);
+      o.grilleWhite = Math.max(o.grilleWhite, gw);
+    };
+    watch = sample;
     until(() => S().step === "wall" && n.ctrl, 8);
-    out.room.eyes1 = eyes;
+    out.room.eyes1 = out.noEyes.drewEyes;
     ss.drawFrame();
     out.room.lit = d().drew.lamp;
     out.wall = { press: thing(at.wall), said: lines() };
@@ -159,10 +192,8 @@ const run = await page.evaluate(
       out.note.lines.push(d().drew.note ? d().drew.note.shown.length : -1);
     }
     out.note.shown = d().drew.note && d().drew.note.shown;
-    eyes = 0;
     out.note.after = lines();
-    out.note.eyes2 = eyes;
-    watch = null;
+    out.note.eyes2 = out.noEyes.drewEyes;
     out.slip = { step: S().step, chip: n.ch1Chip };
     // (round 9, fix 54) the bite: his head dips, a chomp, the slip in his mouth before his first line; no close-up
     const panels0 = window.SSQ.cutaway.last && window.SSQ.cutaway.last();
@@ -173,6 +204,7 @@ const run = await page.evaluate(
     out.slip.mouthAtLine = S().slip === "mops" && S().room !== "hangar" && n.room === "duct";
     out.slip.noPanel = (window.SSQ.cutaway.last && window.SSQ.cutaway.last()) === panels0;
     out.slip.said = lines();
+    watch = null;
     out.slip.quietAtBite = out.slip.said[0] === "You are SQUATCH now.";
     // 49
     until(() => n.room === "hangar", 10);
@@ -214,7 +246,7 @@ g.check("47: at the vent, \"Goat-sized. You keep watch.\"; Mops goes in; ROLL ·
 g.check("48: the switch to Mops is announced, with why", o.inside.card === "You are MOPS now." && o.inside.by === W["switch-vent"], o.inside);
 g.check("48 (round 7, r5 13:29, q: 125): no crawl: as Mops he steps straight from the big vent into his dark room (LIGHT · lamp next)", o.tunnel.step === "lamp" && o.tunnel.vent === "room" && o.tunnel.chip === W["chip-lamp"] && o.tunnel.playing === "mops", o.tunnel);
 g.check("48: the room is the locked picture, dark until LIGHT · lamp (the lamp outlined)", o.room.picture && o.room.lamp === false && o.room.next === "es-lamp" && o.room.mark && o.room.chip === W["chip-lamp"] && o.room.lampPress === W["button-lamp"] && o.room.lit, o.room);
-g.check("48: Squatch's eyes at the grille, in their small round picture, after the lamp and after the note", o.room.eyes1 && o.note.eyes2, { a: o.room.eyes1, b: o.note.eyes2 });
+g.check("48 (Brian 2026-11-28, 2026-11-30): no Squatch eyes in the vent scene, no round eyes picture after the lamp or after the note, none in a cutaway, none painted at the grille or where the picture sat (state and pixels, over the whole scene)", o.noEyes.room > 40 && o.noEyes.drewEyes === 0 && o.noEyes.panels.length === 0 && o.noEyes.insetWhite < 50 && o.noEyes.grilleWhite < 200, o.noEyes);
 g.check("48: LOOK · wall: the wall, the letter, then his lines", o.wall.press === W["button-wall"] && JSON.stringify(o.wall.said) === JSON.stringify(["[eswall]", "[esletter]", ...w("mops-asked", "mops-cooks")]), o.wall);
 g.check("48: LOOK · toy bin: the twin rocket under the board", o.toys.press === W["button-toys"] && JSON.stringify(o.toys.said) === JSON.stringify(["[estoys]"]), o.toys);
 g.check("48: LOOK · stubs: the tags, the stubs, his chart; the pen strokes ST out and writes M; then his lines", o.stubs.press === W["button-stubs"] && o.stubs.panel && o.stubs.panel.crossed && o.stubs.panel.m && JSON.stringify(o.stubs.said) === JSON.stringify(["[esstubs]", ...w("mops-wrong", "mops-one-kind")]), o.stubs);
