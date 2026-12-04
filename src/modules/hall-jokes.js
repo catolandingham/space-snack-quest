@@ -1,5 +1,5 @@
 /**
- * The three old hall jokes, back (Brian 2026-12-01, "Let's try them all"; removed 2026-11-29 in commit 29e72eb5, with the
+ * The three old hall jokes, back (Brian 2026-11-30, "Let's try them all"; removed 2026-11-29 in commit 29e72eb5, with the
  * old Chapter 1 scoring). Every word is in hall-jokes-lines.js, the originals with their speakers.
  *   1. "What's a GANITOR?" / "Goat janitor. First and only. They had to invent a word." Early on Day 1: in the first
  *      morning (morning.js), right after the beard wash, with Mops standing in front of Squatch and his GANITOR name tag
@@ -9,11 +9,9 @@
  *      evening (tv-story.js), in the room, before the bedtime story. Mops, whose hair it is, glows soft white while the
  *      lines are up. (The later "What's the difference between fur and hair?" / "Paperwork." on the walk home from the bay
  *      stays where it is: loading-bay.js.)
- *   3. The wanted poster and the plaque on the Day 2 hallway's back wall (hall-jokes-art.js: layers over the locked
+ *   3. The wanted poster on the Day 2 hallway's back wall (hall-jokes-art.js: layers over the locked
  *      hallway picture, which does not change). Optional taps, as the old ones were optional: a tap on the poster, then
- *      "That's not even a good drawing."; every later tap "REWARD: 1 free air filter. Rude."; a tap on the plaque, then
- *      '"The Great Wookie Clog. Never forget."' and "It's a framed hairball. The size of a beanbag."; later "Still a
- *      framed hairball." The Easter egg rules (CLAUDE.md): no yellow anywhere, no finger margin round the thing, the goal's
+ *      "That's not even a good drawing."; every later tap "REWARD: 1 free air filter. Rude."; The Easter egg rules (CLAUDE.md): no yellow anywhere, no finger margin round the thing, the goal's
  *      yellow thing is asked first (egg-run.js eggYields). The thing glows soft white while its line is up. They are only
  *      there, and only tappable, while Squatch and Mops are in the hallway for the lunch (beat 26: he arrives, gives the
  *      lunch, goes back), and only when he has control and nothing is up.
@@ -25,16 +23,16 @@ import { GANITOR_TAG } from "./ganitor.js";
 import { adultPxFor } from "./room-sizes.js";
 import { FLOOR } from "./room-model.js";
 import { hallJoke } from "./hall-jokes-lines.js";
-import { POSTER, PLAQUE, drawWantedPoster, drawHallPlaque } from "./hall-jokes-art.js";
+import { POSTER, drawWantedPoster } from "./hall-jokes-art.js";
 
 /** The lunch steps that are in the hallway (lunch-sneak.js). */
 export const HALLWAY_STEPS = Object.freeze(["arrive", "give", "back"]);
-/** The steps in which a tap on the poster or the plaque is taken: he has control in the hallway. */
+/** The steps in which a tap on the poster is taken: he has control in the hallway. */
 export const LOOK_STEPS = Object.freeze(["give", "back"]);
 
-// Which of Mops's things a line's bubble names (the glow while it is up): the step object each bubble is -> "tag" | "body" | "poster" | "plaque".
+// Which of Mops's things a line's bubble names (the glow while it is up): the step object each bubble is -> "tag" | "body" | "poster".
 const named = new WeakMap();
-function bubble(e, who, id, thing) {
+function hjBubble(e, who, id, thing) {
   const step = e.say(who, hallJoke(id));
   named.set(step, thing);
   return step;
@@ -42,11 +40,11 @@ function bubble(e, who, id, thing) {
 
 /** 1. The Ganitor question, the answer: the two bubbles (Mops's name tag glows while they are up). */
 export function ganitorSteps(e) {
-  return [bubble(e, "sq", "sq-whats-ganitor", "tag"), bubble(e, "mops", "mops-goat-janitor", "tag")];
+  return [hjBubble(e, "sq", "sq-whats-ganitor", "tag"), hjBubble(e, "mops", "mops-goat-janitor", "tag")];
 }
 /** 2. The hair question, the answer: the two bubbles (Mops glows while they are up). */
 export function hypoSteps(e) {
-  return [bubble(e, "sq", "sq-why-hair", "body"), bubble(e, "mops", "mops-hypo", "body")];
+  return [hjBubble(e, "sq", "sq-why-hair", "body"), hjBubble(e, "mops", "mops-hypo", "body")];
 }
 
 // ---------- where Mops's things are (home room) ----------
@@ -74,10 +72,10 @@ export function createHallJokes(bridge) {
   let run = null,
     glowDrawn = null; // tests: the glow drawn last frame ({ thing, box }), or null
   // what he has looked at, for this lunch (a new lunch state, a ↺ or the chapter reset, starts again)
-  let seen = { owner: null, poster: 0, plaque: 0 };
+  let seen = { owner: null, poster: 0 };
   const seenNow = (e) => {
     const owner = e.get("ch1Lunch");
-    if (seen.owner !== owner) seen = { owner, poster: 0, plaque: 0 };
+    if (seen.owner !== owner) seen = { owner, poster: 0 };
     return seen;
   };
   const lunchStep = (e) => {
@@ -87,7 +85,7 @@ export function createHallJokes(bridge) {
   /** The hallway of the lunch (the props are on its wall). */
   const hallwayOn = (e) => e.room() === "passage" && !e.get("ch1Office") && HALLWAY_STEPS.includes(lunchStep(e));
   const free = (e) => hallwayOn(e) && LOOK_STEPS.includes(lunchStep(e)) && eggFree(e) && !run;
-  const boxes = { poster: POSTER, plaque: PLAQUE };
+  const boxes = { poster: POSTER };
   function look(e, which) {
     const s = seenNow(e),
       first = s[which] === 0;
@@ -100,13 +98,8 @@ export function createHallJokes(bridge) {
       at = e.pos("sq");
     (b.x0 + b.x1) / 2 !== at.x && e.face("sq", (b.x0 + b.x1) / 2 < at.x ? -1 : 1);
     run = startEgg(e, { which }, () => (run = null));
-    const ids =
-      which === "poster"
-        ? [first ? "sq-poster-drawing" : "sq-poster-reward"]
-        : first
-          ? ["sq-plaque-1", "sq-plaque-2"]
-          : ["sq-plaque-again"];
-    const steps = ids.map((id) => bubble(e, "sq", id, which));
+    const ids = [first ? "sq-poster-drawing" : "sq-poster-reward"];
+    const steps = ids.map((id) => hjBubble(e, "sq", id, which));
     steps.push(e.run(() => (run && run.end(true), e.chipNow && e.chipNow())));
     run.play(steps);
     return true;
@@ -124,14 +117,13 @@ export function createHallJokes(bridge) {
         box = thing === "tag" ? tagBox(mo, k) : bodyBox(e, mo, k);
       out.push({ y: mo.y + 0.5, d: () => ((glowDrawn = { thing, box }), drawNamedGlow(ctx, box, e.time(), 4)) });
     }
-    // 3: the poster and the plaque on the hallway's wall (before anyone in the room), their glow while their line is up
+    // 3: the poster on the hallway's wall (before anyone in the room), its glow while its line is up
     if (room === "passage" && hallwayOn(e)) {
       out.push({
         y: FLOOR,
         d: () => {
-          drawHallPlaque(ctx);
           drawWantedPoster(ctx);
-          (thing === "poster" || thing === "plaque") && ((glowDrawn = { thing, box: boxes[thing] }), drawNamedGlow(ctx, boxes[thing], e.time(), 5));
+          thing === "poster" && ((glowDrawn = { thing, box: boxes[thing] }), drawNamedGlow(ctx, boxes[thing], e.time(), 5));
         },
       });
     }
@@ -146,17 +138,17 @@ export function createHallJokes(bridge) {
     id: "hall-jokes",
     tapAt(e, x, y) {
       if (!free(e)) return false;
-      const which = eggOn(POSTER, x, y, 0) ? "poster" : eggOn(PLAQUE, x, y, 0) ? "plaque" : "";
+      const which = eggOn(POSTER, x, y, 0) ? "poster" : "";
       // (the goal's yellow thing comes first: egg-run.js)
       if (!which || eggYields(e, x, y)) return false;
       return look(e, which);
     },
     running: () => !!run && !run.ended,
     drawn: () => glowDrawn,
-    /** Tests: how many times each prop was looked at this lunch. */
+    /** Tests: how many times the poster was looked at this lunch. */
     looks() {
       const e = E();
-      return e ? { poster: seenNow(e).poster, plaque: seenNow(e).plaque } : null;
+      return e ? { poster: seenNow(e).poster } : null;
     },
   });
   return { glowDrawn: () => glowDrawn };

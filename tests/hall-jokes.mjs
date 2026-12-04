@@ -1,5 +1,5 @@
 /**
- * The three old hall jokes, back (src/modules/hall-jokes.js; Brian 2026-12-01, "Let's try them all"; the words are the
+ * The three old hall jokes, back (src/modules/hall-jokes.js; Brian 2026-11-30, r9-approvals-2026-11-28.md, "Let's try them all"; the words are the
  * originals in src/modules/hall-jokes-lines.js, from commit 29e72eb5^). Checks, at phone size:
  *   1. "What's a GANITOR?" / "Goat janitor. First and only. They had to invent a word." play in the first morning, in
  *      that order and speakers, after the beard wash and before Mops's song line; Mops's GANITOR name tag glows soft
@@ -7,18 +7,17 @@
  *   2. "Why can YOUR hair be here?" / "Goat hair. Hypo-Alien-Genic." play right after the TV story's "Now" card, before
  *      the bedtime story, Squatch then Mops; Mops glows while they are up. The later "What's the difference between fur
  *      and hair?" / "Paperwork." (the walk home from the bay) is still in the bay's lines, once.
- *   3. The wanted poster and the plaque are on the Day 2 hallway's wall while Squatch gives the lunch; a tap on the poster
- *      says "That's not even a good drawing.", the next "REWARD: 1 free air filter. Rude."; a tap on the plaque says the
- *      two plaque lines, the next "Still a framed hairball."; each glows white while its line is up; no yellow; no finger
- *      margin; not offered in the hall, not while a bubble is up, not as the goal; the picture of the room is unchanged.
- *   4. The words are exactly the originals, every line approved, and no other line was added.
+ *   3. The wanted poster is on the Day 2 hallway's wall while Squatch gives the lunch; a tap on it says "That's not even
+ *      a good drawing.", the next "REWARD: 1 free air filter. Rude."; it glows white while its line is up; no yellow; no
+ *      finger margin; not offered in the hall, not while a bubble is up, not as the goal; the picture of the room is unchanged.
+ *   4. The words are exactly the originals, every line cites Brian's 2026-11-30 yes; the plaque is not in the game (held for his yes), and no other line was added.
  *   SSQ_PORT_OFFSET=4000 node tests/hall-jokes.mjs
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { startGame, sleep, root } from "./game-page.mjs";
 import { HALL_JOKE_LINES } from "../src/modules/hall-jokes-lines.js";
-import { POSTER, PLAQUE } from "../src/modules/hall-jokes-art.js";
+import { POSTER } from "../src/modules/hall-jokes-art.js";
 
 const W = Object.fromEntries(HALL_JOKE_LINES.map((l) => [l.id, l.text]));
 const g = await startGame({ port: 9930, name: "hall-jokes" });
@@ -31,13 +30,10 @@ const ORIGINAL = {
   "mops-hypo": "Goat hair. Hypo-Alien-Genic.",
   "sq-poster-drawing": "That's not even a good drawing.",
   "sq-poster-reward": "REWARD: 1 free air filter. Rude.",
-  "sq-plaque-1": '"The Great Wookie Clog. Never forget."',
-  "sq-plaque-2": "It's a framed hairball. The size of a beanbag.",
-  "sq-plaque-again": "Still a framed hairball.",
 };
 g.check("4. the words are the originals, character for character, and no other line is in the file", Object.keys(ORIGINAL).length === HALL_JOKE_LINES.length && Object.entries(ORIGINAL).every(([k, v]) => W[k] === v), W);
-g.check("4. every line is approved and names Brian's yes", HALL_JOKE_LINES.every((l) => l.status === "approved" && /Brian 2026-12-01/.test(l.source)));
-g.check("4. the speakers are the originals (Squatch asks, Mops answers; Squatch reads the poster and the plaque)", HALL_JOKE_LINES.every((l) => l.who === (["mops-goat-janitor", "mops-hypo"].includes(l.id) ? "mops" : "sq")));
+g.check("4. every line is approved and names Brian's yes", HALL_JOKE_LINES.every((l) => l.status === "approved" && /Brian 2026-11-30/.test(l.source) && /r9-approvals-2026-11-28\.md/.test(l.source)));
+g.check("4. the speakers are the originals (Squatch asks, Mops answers; Squatch reads the poster)", HALL_JOKE_LINES.every((l) => l.who === (["mops-goat-janitor", "mops-hypo"].includes(l.id) ? "mops" : "sq")));
 const art = readFileSync(join(root, "src", "modules", "hall-jokes.js"), "utf8");
 g.check("the module draws no yellow: no goal outline, no goal mark, only the soft white glow", !/drawGoalOutline|OUTLINE|markGoal|ch1Chip|#ffcf3a|#ffd/i.test(art) && /drawNamedGlow/.test(art));
 
@@ -151,7 +147,7 @@ await tick1(6);
 let s0 = await state();
 g.check("3. in the hallway at the lunch's give step, with control, nothing up", s0.room === "passage" && s0.step === "give" && s0.ctrl && s0.bub === null, s0);
 
-// pixels: the poster's and the plaque's boxes are painted (cream sheet, gold frame); the glow is white, no yellow
+// pixels: the poster's box is painted (cream sheet, red WANTED); the glow is white, no yellow
 const px = (box) => hall.evaluate((box) => {
   const cv = [...document.querySelectorAll("canvas")].filter((c) => c.style.zIndex !== "2147483000").sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width)[0];
   const c = cv.getContext("2d"),
@@ -166,10 +162,8 @@ const px = (box) => hall.evaluate((box) => {
   }
   return { cream: cream / n, gold: gold / n, red: red / n };
 }, box);
-const pp = await px(POSTER),
-  pl = await px(PLAQUE);
+const pp = await px(POSTER);
 g.check("3. the wanted poster is drawn on the wall (cream sheet, red WANTED)", pp.cream > 0.2 && pp.red > 0.002, pp);
-g.check("3. the plaque is drawn on the wall (gold frame round a cream card)", pl.gold > 0.08, pl);
 
 // a tap 8 px off the poster is no look (no finger margin)
 await realTap(POSTER.x0 - 8, (POSTER.y0 + POSTER.y1) / 2);
@@ -207,31 +201,14 @@ g.check("3. the next tap on the poster: \"REWARD: 1 free air filter. Rude.\"", s
 await hall.evaluate(() => { window.__ss.op.bt = 1; window.__ss.opTap(); });
 await tick1(6);
 
-// the plaque
-await realTap((PLAQUE.x0 + PLAQUE.x1) / 2, (PLAQUE.y0 + PLAQUE.y1) / 2);
-await tick1(4);
-let p1 = await state();
-await hall.evaluate(() => { window.__ss.op.bt = 1; window.__ss.opTap(); });
-await tick1(4);
-let p2 = await state();
-g.check("3. a tap on the plaque: the two plaque lines, one bubble each, the plaque glowing", p1.bub === W["sq-plaque-1"] && p2.bub === W["sq-plaque-2"] && p1.glow && p1.glow.thing === "plaque" && p2.glow && p2.glow.thing === "plaque", { p1, p2 });
-await hall.evaluate(() => { window.__ss.op.bt = 1; window.__ss.opTap(); });
-await tick1(6);
-await realTap((PLAQUE.x0 + PLAQUE.x1) / 2, (PLAQUE.y0 + PLAQUE.y1) / 2);
-await tick1(4);
-let p3 = await state();
-g.check("3. the next tap on the plaque: \"Still a framed hairball.\"", p3.bub === W["sq-plaque-again"], p3);
-await hall.evaluate(() => { window.__ss.op.bt = 1; window.__ss.opTap(); });
-await tick1(6);
-
-// not while a bubble is up: tap the poster during the plaque's line
-await realTap((PLAQUE.x0 + PLAQUE.x1) / 2, (PLAQUE.y0 + PLAQUE.y1) / 2);
+// not while a bubble is up: tap the poster during the poster's line
+await realTap((POSTER.x0 + POSTER.x1) / 2, (POSTER.y0 + POSTER.y1) / 2);
 await tick1(4);
 const before = await state();
 await realTap((POSTER.x0 + POSTER.x1) / 2, (POSTER.y0 + POSTER.y1) / 2);
 await tick1(4);
 const during = await state();
-g.check("3. not while a bubble is up: a tap on the poster during the plaque's line starts no poster look (a tap on a bubble is NEXT)", during.looks.poster === before.looks.poster && during.bub !== W["sq-poster-reward"], { before, during });
+g.check("3. not while a bubble is up: a tap on the poster during its own line starts no poster look (a tap on a bubble is NEXT)", during.looks.poster === before.looks.poster && during.bub === null, { before, during });
 await hall.evaluate(() => { window.__ss.op.bt = 1; window.__ss.opTap(); });
 await tick1(6);
 
