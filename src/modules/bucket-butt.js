@@ -45,7 +45,7 @@ export function syncHomeBucket(e) {
     b && !b.done ? (carry = b.dx || 0) : (away = m.step === "butt" || m.step === "leave" || m.step === "home");
   } else if (hm && e.get("ch1Day2") && hm.step !== "done" && hm.step !== "night") {
     const b = hm.out === "butt" && hm.butt;
-    b && !b.done ? (carry = b.dx || 0) : (away = hm.out === "butt" || hm.out === "after" || hm.out === "gone");
+    b && !b.done ? (carry = b.dx || 0) : (away = hm.out === "butt" || hm.out === "bye" || hm.out === "after" || hm.out === "gone");
   } else if (!e.get("ch1Day2") && e.get("ch1PartyNow")) {
     // Day 1's evening (Brian 2026-11-30: "first evening the bucket is back but ganitor hasn't returned"): Mops is still at
     // work with it through the party, and it comes home with him on the walk home (party.js P8a to P8c, and P9b after his clean-up)

@@ -115,6 +115,7 @@ const run = !(registered && asleep)
           // the goodbye at the door (goodbyes.js): Mops's half, then Squatch's (asleep), each waits for NEXT
           if (n.cur && n.cur.k === "bub" && ["mops", "sq"].includes(n.cur.b.who) && step() === "mopsOut") {
             (out.goodbye = out.goodbye || []).push([n.cur.b.who, n.cur.b.text]);
+            (ss.tick(0.05), (out.byeAway = out.byeAway || []).push(window.SSQ.homeBucketAway())); // (the bucket is out of the room through every goodbye bubble)
             next();
             continue;
           }
@@ -351,6 +352,7 @@ g.check("he wakes, stretches, hops out over the crate's side and walks to the ro
   // (Brian 2026-11-30: the Day 2 goodbye saying, goodbyes.js: at the door, before he goes; the catch/Squatch joke first)
   const { goodbyeBubbles } = await import(join(root, "src", "modules", "goodbyes.js"));
   const want = goodbyeBubbles("day2");
+  g.check("Day 2 (goodbye sayings): the bucket stays out of the room through every goodbye bubble (it does not pop back while Mops stands at the door)", (R.byeAway || []).length === want.length && R.byeAway.every((a) => a === true), R.byeAway);
   g.check("Day 2 (goodbye sayings): at the door Mops says the joke (\"...doesn't rhyme\"), then \"Be a good sir...\" and Squatch answers \"...hide your fur!\", one bubble at a time, in that order", JSON.stringify(R.goodbye) === JSON.stringify(want) && want.map((w) => w[1]).slice(-2).join("|") === "Be a good sir...|...hide your fur!" && want[2][0] === "mops" && want[3][0] === "sq", { got: R.goodbye, want });
 }
 g.check("the wordless parts have nothing to tap and no line (no control, no bubble but the PA's)", R.tapsDuringWordless === 0, R.tapsDuringWordless);

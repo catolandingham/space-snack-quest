@@ -45,6 +45,7 @@
  * number is a PLACEHOLDER for Brian.
  */
 import { bayDepthItems } from "./bay-depth.js";
+import { goodbyeBubbles } from "./goodbyes.js";
 import { boxHit, addMovers, setCarry, addKeeper, robotStep, addRobots, followGap, followSpot, freeFollow } from "./room-model.js";
 // a pickup-day robot's straight roll toward (x, y): true there (pickup.js roll goes round things with it)
 function pkRollStraight(b, x, y, speed, dt) {
@@ -58,7 +59,6 @@ function pkRollStraight(b, x, y, speed, dt) {
 const pkRobotKeeps = (box) => box.id !== "walkway";
 // the steps from GO · ship to the top of the ramp: Squatch and Mops are on the walkway, under the scanner
 const PK_ON_RAMP = Object.freeze(["goship", "claw", "board", "scanning", "peel", "proceed", "ramp", "climbing"]);
-import { goodbyeBubbles } from "./goodbyes.js";
 import { pickupWords } from "./pickup-lines.js";
 import { PK_HOME, PK_HALL, PK_HALLWAY, PK_BAY, PK_BAY_PICKUP, PK_BAY_GONE, PK_SIGHT, PK_PACE, PK_CRATE, ROUTE_PUSH, COSTUME, PK_OFFICE, PK_HOLD, PK_VENT } from "./pickup-place.js";
 import { pictureCutout } from "./picture-cutout.js";
