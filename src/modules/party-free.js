@@ -178,7 +178,9 @@ export function createFreePlay(h) {
 
   // ---------- sight ----------
   // In a whole disguise nobody knows him: a cone that holds him shows "?" over that guest and nothing more, however
-  // long he stays (Brian 2026-11-24: "No yellow in disguise"; "Lose it all"). Once fur shows it is P2's rule again:
+  // long he stays, and nothing else in the party catches him either: not the group photo's row (below), not the
+  // bartender's second catch (party-snacks-play.js) (Brian 2026-11-24: "No yellow in disguise"; "Lose it all"; 2026-12-01:
+  // "you're not going to get captured"). Once fur shows it is P2's rule again:
   // "?" and, if he stays in that cone too long, "FUR!".
   function sight(p, dt, s, can) {
     const all = can ? h.cones(p).filter((c) => coneSees(c, s)) : [];
@@ -397,8 +399,9 @@ export function createFreePlay(h) {
     barNext && !E().get("ch1Chip") ? h.chip("chip-bar-snack") : !barNext && E().get("ch1Chip") === barChip && h.chip("");
     // everyone is back and the band is on the stage: the second song
     ph === "done" && ((p.band = true), (p.song = 1), (p.songT = 0), h.sound.song(bandTrackNow(p)));
-    // standing in his place in the row before the 3-2-1, or still there 2 s after the click: they see him (#46)
-    if (!p.alarm && p.pose === "stand" && photoSeen(p, s, dt, free)) {
+    // standing in his place in the row before the 3-2-1, or still there 2 s after the click: they see him (#46), but only
+    // with fur showing: in a whole costume the group photo is safe to stand in (Brian 2026-12-01)
+    if (!p.alarm && p.pose === "stand" && photoSeen(p, s, dt, free) && furShows(p)) {
       const row = ["teal", "backpack", "octopus-guest", "robot", "stilt"].map((id) => [id, p.people[id]]).filter(([, g]) => g);
       row.sort((a, b) => Math.hypot(a[1].x - s.x, a[1].y - s.y) - Math.hypot(b[1].x - s.x, b[1].y - s.y));
       goBack(p);

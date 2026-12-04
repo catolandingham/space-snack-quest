@@ -580,6 +580,8 @@ const backTurned = (page, need = 1.2) => runUntil(page, `(c) => c && c.phase ===
   await next(page);
   await runUntil(page, '(c) => c.phase === "back"', 6);
   g.check("after a catch she turns back to her shelf", (await st(page)).snack.phase === "back");
+  // (a piece is gone, so fur shows: in a whole costume there is no second catch, tests/party-costume-safe.mjs)
+  await page.evaluate(() => (window.__ss.op.ch1PartyNow.lostPieces = ["head"]));
   await runUntil(page, '(c) => c.phase === "face" && c.t > 0.3', 14);
   await tapSlot(page, 1);
   await run(page, BAR.seen + 0.1);

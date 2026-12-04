@@ -571,6 +571,8 @@ const warningDiscs = (page, ms) =>
   g.check("his paw out while she faces him: \"...Nice gloves.\"", !!s && s.text === "...Nice gloves.", s && s.text);
   await next(page);
   await until(page, (q) => q.cur !== "bub", 3000);
+  // (a piece is gone, so fur shows: in a whole costume there is no second catch, tests/party-costume-safe.mjs)
+  await set(page, (p) => (p.lostPieces = ["head"]));
   s = await holdUntilCaught();
   g.check("the second time: \"Wait a second... fur!\"", !!s && s.text === "Wait a second... fur!", s && s.text);
   await sleep(200);

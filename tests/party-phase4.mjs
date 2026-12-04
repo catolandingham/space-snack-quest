@@ -170,7 +170,9 @@ async function open(beat, frozen = true) {
       n.cur && n.cur.k === "bub" && ((n.bt = 1), ss.opTap());
     }
     const played = b.now().sound.played.slice();
-    // standing in his place before the 3-2-1: seen
+    // standing in his place before the 3-2-1: seen (with a piece gone, so fur shows; in a whole costume the row is safe,
+    // tests/party-costume-safe.mjs)
+    p.lostPieces = ["head"];
     n.sq.x = 602;
     n.sq.y = 356;
     for (let i = 0; i < 10; i++) ss.tick(1 / 60);
