@@ -18,6 +18,7 @@ import { createEggPotato } from "./egg-potato.js";
 import { createEggBucket } from "./egg-bucket.js";
 import { createEggKick } from "./egg-kick.js";
 import { createHomeLooks } from "./home-looks.js";
+import { createHallJokes } from "./hall-jokes.js";
 
 const bridge = createBridge();
 // The rebuilt beats. The older program asks for each by id where it used to run its own code.
@@ -47,5 +48,7 @@ createEggKick(bridge);
 // the poke rides that hook (the morning close-up's own tap hook left src/game with the beard squeeze, PR #123).
 bridge.addEgg({ id: "cards-poke", tapAt: (e, x, y) => ch1Evening.pictureTap(x, y), running: () => false, drawn: () => null });
 bridge.addEgg(homeLooks.tap);
+// The old hall jokes, back (Brian 2026-12-01): the wanted poster and the plaque on the Day 2 hallway's wall, optional taps (hall-jokes.js).
+createHallJokes(bridge);
 // Not writable or replaceable: the older program and every module see the same bridge.
 Object.defineProperty(window, "SSQ", { value: bridge, writable: false, configurable: false, enumerable: true });

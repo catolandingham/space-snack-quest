@@ -14,6 +14,7 @@
  */
 import { tvLine } from "./tv-story-lines.js";
 import { cutawaySteps } from "./cutaway.js";
+import { hypoSteps } from "./hall-jokes.js";
 
 export const TV_STORY_ID = "wookiee";
 export const WOOKIEE_SOUND = Object.freeze({ url: "sounds/wookiee-roar.mp3", level: 0.9, rate: Object.freeze({ tour: 1, shed: 1.06, banish: 0.9 }) });
@@ -103,6 +104,8 @@ export function createTvStory(bridge) {
         e.run(stop),
         e.card("fb", tvLine("card-now")),
         e.run(() => (on = false)),
+        // Brian 2026-12-01 ("Hypo-Alien-Genic after the TV story"): back in the room, before the bedtime story (hall-jokes.js)
+        ...hypoSteps(e),
       ];
     },
     /** True while the story is on the screen: a step of it is up (its cards or its pictures). */
