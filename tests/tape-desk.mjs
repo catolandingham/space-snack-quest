@@ -31,7 +31,7 @@ const r = await page.evaluate(() => {
   const rec = B.debug().drew.recorder,
     box = rec && rec.tapBox;
   out.box = box;
-  out.place = { rec: V.recorder, toys: window.SSQ.beat("ch1-pickup") && null };
+  out.place = { rec: V.recorder };
   out.spots = ss.spotsNow().map((q) => q.id + "|" + (q.verb || "") + "|" + (q.cap || ""));
   out.btn = [...document.querySelectorAll("button, [role=button]")].map((b) => (b.getAttribute("aria-label") || b.textContent || "").trim()).filter(Boolean);
   const found = () => window.SSQ.eggsFound().ids.filter((x) => x === "tape").length;
