@@ -2,8 +2,8 @@
  * Baby Squatch's own voice (Brian 2026-11-28, Snack Quest Chat: "Let's do both recommended placements"): two short
  * recordings, sounds/baby-babble.mp3 (little-kid grunts and babbling, about 9 s) and sounds/baby-singing.mp3
  * (singing, about 12 s); credits in sounds/CREDITS.txt. The babble plays in the bedtime story's flashback as the crate
- * opens on baby Squatch (bedtime-story.js); the singing plays from the old toy tape recorder in the vent room's TOYS
- * box (pickup.js, fix 76). Through the effects level, so nothing plays while the sound button is off; the music dips
+ * opens on baby Squatch (bedtime-story.js); the singing plays from the old toy tape recorder on Mops's desk in the vent room (moved from the TOYS box, 2026-12-04;
+ * pickup.js, fix 76). Through the effects level, so nothing plays while the sound button is off; the music dips
  * under it (BABY_DUCK) and comes back when it ends or is stopped. One at a time.
  */
 import { buses, MIX } from "./sound-mix.js";

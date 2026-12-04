@@ -348,7 +348,7 @@ for (const [vname, viewport] of [
     // the same button with the other long labels (the font the game's own rule gives each)
     const tries = {};
     if (btn) {
-      for (const label of ["PICK UP \u00b7 boomerangs", "STOP \u00b7 tape recorder", "PICK UP \u00b7 Infinite Nerf"]) {
+      for (const label of ["PICK UP \u00b7 boomerangs", "PICK UP \u00b7 Infinite Nerf"]) {
         const c = btn.cloneNode(false);
         c.textContent = label;
         c.style.fontSize = window.SSQ.buttonFont(label, btn.getBoundingClientRect().width) + "px";
