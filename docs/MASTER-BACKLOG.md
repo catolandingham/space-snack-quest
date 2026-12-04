@@ -3,19 +3,19 @@
 
 | Lines | Heading |
 | --- | --- |
-| 73–79 | # Master backlog |
-| 80–356 | ## Where main is (Chapter 1 redesign) |
-| 357–371 | ## Register |
-| 372–393 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 394–414 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 415–427 | ## Phase 2 (plan section 4, T13 to T18) |
-| 428–450 | ## Phase 1 (plan section 3, T5 to T12) |
-| 451–464 | ## SS40–SS44 |
-| 465–482 | ## Story rows |
-| 483–501 | ## Reset section |
-| 502–512 | ## Still open |
-| 513–516 | ## Chapter 1 replot, recorded and not built |
-| 517–726 | ## Changelog |
+| 74–80 | # Master backlog |
+| 81–357 | ## Where main is (Chapter 1 redesign) |
+| 358–372 | ## Register |
+| 373–394 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 395–415 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 416–428 | ## Phase 2 (plan section 4, T13 to T18) |
+| 429–451 | ## Phase 1 (plan section 3, T5 to T12) |
+| 452–465 | ## SS40–SS44 |
+| 466–483 | ## Story rows |
+| 484–502 | ## Reset section |
+| 503–513 | ## Still open |
+| 514–517 | ## Chapter 1 replot, recorded and not built |
+| 518–727 | ## Changelog |
 <!-- /section-index -->
 2026-11-30 (branch `fix/morning-crate-sing`, not merged): Day 1 morning, Squatch is drawn in front of the crate bed while he climbs out (it was drawn over him); an on-time SING ALONG tap earns 10 stars once and the scoreboard has one more row, "Other" (0 / 10), for it (both Brian's, 2026-11-30; the four approved rows, Party 345 included, are unchanged). Tests: `tests/morning-climb.mjs`, `tests/morning-sing-stars.mjs`. Docs match main: yes. Not yet played by a person.
 2026-11-30 (TV volume, branch `fix/tv-volume`, draft, not merged, do not merge until Brian has heard it on the TV): the game's output was about 11 to 17 dB quieter than normal media, so over AirPlay to a TV it could barely be heard. The master level is 1.0 (was 0.5) in all three places in `src/game/00-core.js`, and everything now passes through a limiter (`src/modules/sound-out.js`, `window.SSQ.soundOut`), so loud moments are squeezed, not cracked. `audioSession.type = "playback"` is set before the AudioContext is made. The mix of music, effects and voices is unchanged. Tests: `tests/sound-out.mjs` (new), `tests/music-pass.mjs`. Docs match main: yes. Not yet played by a person, and not heard on a TV.
@@ -24,6 +24,7 @@
 2026-11-30 (home looks, branch `feat/home-looks`, not merged): at home Squatch says a line about his things when tapped or LOOKed at (the chart after its close-up, the poster, the TV, the speaker, the desk, and on Day 2 the FRAGILE label anywhere on the crate bed), Brian's approved lines; the bucket line dropped (Brian: too confusing); optional, no yellow, goals and eggs first. Button words LOOK · poster/TV/speaker/desk/label need Brian's yes. Test: `tests/home-looks.mjs`. Docs match main: yes. Not yet played by a person.
 2026-11-30 (button size, branch `fix/button-size`, merged in PR #143): a press darkens the big action button instead of shrinking it, so it keeps one size (the kid robot saw 104x104 and 97x97 at 390x844). Tests: `tests/button-size.mjs`, `tests/ch1-kid-play.mjs` (now measures the button while held; `KID_SIZE`). Docs match main: yes. Not yet played by a person.
 2026-11-30 (no cones in disguise, branch `fix/disguise-no-cones`, draft, not merged): no cones in a whole disguise; back when fur shows. Tests: ch1-party-cones, party-showing6, plus the party suites. Docs match main: yes. Not yet played by a person.
+2026-12-04 (tape recorder to the desk, branch `feat/tape-recorder-desk`, not merged): the old toy tape recorder moves from the vent room's TOYS box to the right end of Mops's desk top (right of the lamp) and is a tap-only secret: no PLAY / STOP button or chip, no yellow, no finger margin (its tap box is the box of what is drawn, `drawnBoxKept`). A tap on it plays baby Squatch singing and counts the secret once (`markEggFound("tape")`); a tap again stops it. The two button lines ("PLAY · tape recorder", "STOP · tape recorder") are gone. The riddle is unchanged: "Something on a desk remembers a song." Brian: "Move to desk". Tests: new `tests/tape-desk.mjs`; `tests/pickup.mjs`, `hud-layout.mjs`, `button-size.mjs` updated. Open question for Brian: it plays on a single tap; the double-tap rule (egg-run.js) covers hidden taps with no button, so he may want a double tap here.
 | 30–302 | ## Where main is (Chapter 1 redesign) |
 | 303–317 | ## Register |
 | 318–339 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |

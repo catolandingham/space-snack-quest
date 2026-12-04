@@ -242,8 +242,9 @@ export const PK_VENT = Object.freeze({
   toysAt: Object.freeze({ x: 300, y: 468 }),
   toysR: 56,
   nerf: Object.freeze({ x: 292, y: 404, k: 0.5 }), // its grip's bottom, its size: toy-sized, sitting on the box's rim
-  // an old toy tape recorder on the TOYS box's rim, left end (Brian 2026-11-28: baby Squatch singing on it)
-  recorder: Object.freeze({ x0: 204, y0: 384, x1: 240, y1: 406 }),
+  // an old toy tape recorder resting on the desk top's right end, right of the lamp (Mops stands mid-desk and would hide it anywhere to the left) (Brian 2026-12-04, "Move to desk": a tap-only secret;
+  // the locked picture's desk top is the bar at y 418 to 439, so its feet are at y 419; baby Squatch singing on it)
+  recorder: Object.freeze({ x0: 868, y0: 396, x1: 908, y1: 419 }),
   recorderSeconds: 12.5, // sounds/baby-singing.mp3
   // Mops's cleaning caddy on the floor in front, the spare jacket folded on top
   caddy: Object.freeze({ x0: 448, y0: 476, x1: 524, y1: 512 }),
