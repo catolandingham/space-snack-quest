@@ -83,7 +83,7 @@ import { MORNING_THINGS } from "./home-morning-art.js";
 import { LUNCH_SOLIDS, LUNCH_BOUNDS } from "./lunch-sneak-place.js";
 import { createGuestArt } from "./guests.js";
 import { coneFrom } from "./party-watch.js";
-import { BAY_SOLIDS, coneOnBody, watchTick, drawWatchCone, drawWatchMark, newGuard, guardTick, drawGuard } from "./bay-watch.js";
+import { BAY_SOLIDS, coneOnBody, robotConeShow, watchTick, drawWatchCone, drawWatchMark, newGuard, guardTick, drawGuard } from "./bay-watch.js";
 import { splitLine } from "./line-split.js";
 import { partyLine } from "./party-lines.js";
 import { adultPxFor, doorAdultPx } from "./room-sizes.js";
@@ -1670,15 +1670,24 @@ export function createPickup(bridge) {
     list.push(...bayDepthItems(ctx, l.place === "gone" ? pics.gone : pics.pickup)); // the picture's plant and bin over whoever is behind them
     list.sort((a, b) => a.y - b.y).forEach((p) => p.f());
   }
+  // the goat costume on whole (no fur showing: not slipping, not loose at the peel): the robots draw no cone then
+  function costumeWhole(l) {
+    const e = E();
+    return !!e.get("costumeOn") && e.get("sqPose") === "stand" && !(l.slipAt >= 0 && l.slipAt != null) && !(l.step === "peel" && !l.pressed && e.room() === "hangar");
+  }
   function drawBot(ctx, b, t) {
     const e = E(),
       k = botK();
-    // robots always show their cones
-    // (yellow while it is on him, wherever he stands in the open: the same test as sight)
+    // a robot's cone shows only when Squatch is close enough to be caught and not in a whole costume (bay-watch.js
+    // robotConeShow; Brian 2026-12-04, DECISIONS Cones), yellow while it is on him: the same test as sight
     const c = botCone(b),
-      inside = !!(e.get("sqPose") === "stand" && coneOnBody(c, e.pos("sq"), sqScale("hangar")));
-    drawWatchCone(ctx, c, inside);
-    e.noteCone({ id: c.id, ox: c.ox, oy: c.oy, a: c.a, half: c.half, len: c.len });
+      sq = e.pos("sq"),
+      show = robotConeShow(c, sq, sqScale("hangar"), costumeWhole(L())),
+      inside = !!(e.get("sqPose") === "stand" && coneOnBody(c, sq, sqScale("hangar")));
+    if (show > 0) {
+      drawWatchCone(ctx, c, inside, false, show);
+      e.noteCone({ id: c.id, ox: c.ox, oy: c.oy, a: c.a, half: c.half, len: c.len });
+    }
     e.drawRobot(ctx, b.x, b.y, false, k);
     b.kind === "new" && drawNewRobotBits(ctx, b.x, b.y, k, b.f, t);
     const mark = b.mark || (b.look ? "?" : "");
