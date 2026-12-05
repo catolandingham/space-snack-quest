@@ -484,18 +484,24 @@ function startHitBalloon(canvas, options) {
     S.ended = false;
     serve(0);
   }
-  function serve(who) {   // a new balloon drops next to the server; the server must hit it over the line
+  function serve(who) {   // the server hits the balloon over the line
     S.screen = 'play'; S.turn = who; S.lastHitter = -1; S.checking = false; S.crossed = false;
     S.rallyHits = 0; S.rallyMul = 1; S.reason = ''; S.serveFlash = T.serveAnnounce || 0; S.smash = false; S.pointSmash = false;
     const p = players[who];
-    ball.x = clamp(p.x + (who === 0 ? 40 : -40), T.balloonRadius + 10, W - T.balloonRadius - 10);
-    ball.y = T.serveHeight; ball.vx = 0; ball.vy = 0; ball.live = true;
-    // The player's serve waits until he presses a move control once. The robot's serve drops on its own.
-    S.serveWait = who === 0;
+    if (who === 0) {
+      // Squatch is already under it. It waits in reach until he aims and hits. He cannot walk yet.
+      ball.x = 280;
+      p.x = ball.x;
+      p.walkTarget = null;
+      ball.y = PAW_Y - 115;
+      S.serveWait = true;
+    } else {
+      ball.x = clamp(p.x - 40, T.balloonRadius + 10, W - T.balloonRadius - 10);
+      ball.y = T.serveHeight;
+      S.serveWait = false;
+    }
+    ball.vx = 0; ball.vy = 0; ball.live = true;
     robotPlan = null; acc = 0;
-  }
-  function releaseServe() {
-    if (S.serveWait && S.screen === 'play' && S.turn === 0) S.serveWait = false;
   }
   function scorePoint(winner) {
     const reason = S.reason || '';
@@ -549,6 +555,7 @@ function startHitBalloon(canvas, options) {
     const power = hitPower(frac, p);
     const a = (p.tilt - 90) * Math.PI / 180;
     ball.vx = Math.cos(a) * power; ball.vy = Math.sin(a) * power;
+    if (i === 0) S.serveWait = false;   // the serve hit unlocks walking
     S.lastHit = { i, frac, tilt: p.tilt, power, x: ball.x, y: ball.y, mul: S.rallyMul };
     if (S.smash) { S.smashRet[S.smashBy] += 1; S.smash = false; }      // the smash was returned
     S.lastHitter = i; S.turn = 1 - i; S.checking = true; S.crossed = ball.y < lineYNow();
@@ -905,9 +912,10 @@ function startHitBalloon(canvas, options) {
   // --- Squatch (the player) ---
   function updateSquatch(dt) {
     const p = players[0];
+    if (S.serveWait) p.walkTarget = null;   // locked in place until the serve is hit
     let dir = 0, limit = Infinity;
-    if (p.walkTarget != null && Math.abs(p.walkTarget - p.x) > 4) { dir = Math.sign(p.walkTarget - p.x); limit = Math.abs(p.walkTarget - p.x); }
-    if (!keys.space) { if (keys.left) { dir = -1; limit = Infinity; } if (keys.right) { dir = 1; limit = Infinity; } }
+    if (!S.serveWait && p.walkTarget != null && Math.abs(p.walkTarget - p.x) > 4) { dir = Math.sign(p.walkTarget - p.x); limit = Math.abs(p.walkTarget - p.x); }
+    if (!S.serveWait && !keys.space) { if (keys.left) { dir = -1; limit = Infinity; } if (keys.right) { dir = 1; limit = Infinity; } }
     if (dir) { p.x += dir * Math.min(T.walkSpeed * dt, limit); p.step += dt; }
     p.x = clamp(p.x, T.bodyRadius, W - T.bodyRadius);
     if (keys.space && p.charging) {                       // keyboard aiming while charging
@@ -1818,7 +1826,7 @@ function startHitBalloon(canvas, options) {
     if (S.screen === 'title' || S.screen === 'help') { if (inButton(pt)) pressButton(); return; }
     if (S.screen !== 'play' && S.screen !== 'point') return;
     try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* fine */ }
-    if (pt.y >= WALK_ZONE_Y) { pointerRole.set(e.pointerId, 'walk'); players[0].walkTarget = pt.x; releaseServe(); }
+    if (!S.serveWait && pt.y >= WALK_ZONE_Y) { pointerRole.set(e.pointerId, 'walk'); players[0].walkTarget = pt.x; }
     else if (S.screen === 'play') { pointerRole.set(e.pointerId, 'aim'); aimAt(pt); startCharge(0); }
   }
   function onPointerMove(e) {
@@ -1847,10 +1855,7 @@ function startHitBalloon(canvas, options) {
       if (e.key !== 'Enter' && S.screen === 'play' && !keys.space) { keys.space = true; startCharge(0); }
       return;
     }
-    if (ARROWS[e.key]) {
-      keys[ARROWS[e.key]] = true; e.preventDefault();
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') releaseServe();
-    }
+    if (ARROWS[e.key]) { keys[ARROWS[e.key]] = true; e.preventDefault(); }
   }
   function onKeyUp(e) {
     if (e.key === ' ' || e.key === 'Spacebar') {
@@ -1877,7 +1882,7 @@ function startHitBalloon(canvas, options) {
   if (typeof window !== 'undefined' && /(?:\?|&)shot=1(?:&|$)/.test(window.location && window.location.search || '')) {
     window.__HB = {
       S, ball, players, T, keys, pops,
-      serve, scorePoint, spawnPop, startMatch, pressButton, passGame, startCharge, releaseHit, aimAt, releaseServe,
+      serve, scorePoint, spawnPop, startMatch, pressButton, passGame, startCharge, releaseHit, aimAt,
       LOSS_AGAIN, LOSS_GIVEUP, END_BUTTON,
       sweetFraction, dangerFraction, hitPower, gravityNow, powerMul, lineYNow,
       sweetApexY, dangerApexY, hazardBandY, hazardCircles, ceilingGaps,

@@ -90,6 +90,36 @@ try {
   check("PLAY AGAIN starts a new match", afterAgain.screen === "play" && afterAgain.score[0] === 0 && afterAgain.score[1] === 0, afterAgain);
   check("PLAY AGAIN does not end the game", ended.length === 0, ended);
 
+  const beforeServe = await page.evaluate(() => {
+    const hb = window.__HB;
+    hb.players[0].walkTarget = 700;
+    hb.keys.right = true;
+    return { x: hb.players[0].x, y: hb.ball.y, wait: hb.S.serveWait };
+  });
+  await new Promise((r) => setTimeout(r, 500));
+  const heldServe = await page.evaluate(() => {
+    const hb = window.__HB;
+    hb.keys.right = false;
+    return { x: hb.players[0].x, y: hb.ball.y, wait: hb.S.serveWait, vy: hb.ball.vy };
+  });
+  check(
+    "the serve waits in place and walking is locked",
+    beforeServe.wait === true && heldServe.wait === true && heldServe.y === beforeServe.y && heldServe.x === beforeServe.x && heldServe.vy === 0,
+    { beforeServe, heldServe },
+  );
+  await page.evaluate(() => {
+    const hb = window.__HB;
+    hb.players[0].tilt = 8;
+    hb.startCharge(0);
+  });
+  await new Promise((r) => setTimeout(r, 400));
+  const served = await page.evaluate(() => {
+    const hb = window.__HB;
+    hb.releaseHit(0);
+    return { wait: hb.S.serveWait, vy: hb.ball.vy, screen: hb.S.screen };
+  });
+  check("releasing the aim hits the serve and unlocks walking", served.wait === false && served.vy < 0 && served.screen === "play", served);
+
   await page.evaluate(() => {
     const hb = window.__HB;
     hb.S.score = [0, 5];
