@@ -6,13 +6,12 @@
 <title>Spacesuit Parkour</title>
 <style>
   html, body { margin: 0; height: 100%; background: #1b2430; overflow: hidden; }
-  body { display: flex; flex-direction: column; font-family: "Trebuchet MS", Arial, sans-serif; color: #22242c; }
-  #bar {
-    padding: 8px 12px; background: #f4f1ea; border-bottom: 3px solid #22242c;
-    font-size: 16px;
-  }
-  #stage { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; }
   canvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
     display: block;
     touch-action: none;
     user-select: none;
@@ -23,8 +22,7 @@
 </style>
 </head>
 <body>
-<div id="bar">Test page only. Not in the story. Press START.</div>
-<div id="stage"><canvas id="game"></canvas></div>
+<canvas id="game"></canvas>
 <script>
   // Repo root, so the pictures load on this test server and on a link that is not at the site root.
   var base = document.createElement("base");
@@ -37,14 +35,6 @@ import { startSpacesuitParkour } from "./src/modules/spacesuit-parkour.js";
 var canvas = document.getElementById("game");
 var game = null;
 
-function fit() {
-  var stage = document.getElementById("stage");
-  var s = Math.min(stage.clientWidth / 960, stage.clientHeight / 640);
-  if (!s || s <= 0) return;
-  canvas.style.width = Math.floor(960 * s) + "px";
-  canvas.style.height = Math.floor(640 * s) + "px";
-}
-
 function boot() {
   if (game) game.stop();
   game = startSpacesuitParkour(canvas, {
@@ -55,10 +45,6 @@ function boot() {
   });
   window.__game = game;
 }
-
-fit();
-window.addEventListener("resize", fit);
-if (window.ResizeObserver) new ResizeObserver(fit).observe(document.getElementById("stage"));
 
 window.startSpacesuitParkour = startSpacesuitParkour;
 window.bootParkour = boot;

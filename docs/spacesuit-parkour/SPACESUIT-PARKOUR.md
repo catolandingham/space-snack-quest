@@ -247,6 +247,8 @@ The cabinet is drawn on top of the locked hall for now. Picture pixels of that l
 - He takes the suit off when he is back in the hall.
 - The buttons show only during the run.
 - No new sounds.
+- A win reports `{ won: true, passed: true, points }`. A clean win is 100 points. Each bump costs 15, and a tipped hat costs 25. A loss is `{ won: false, passed: false, points: 0 }`. The time still shows on the card. The word "points" is not on screen.
+- The page fills the phone, edge to edge, the way the dance does. The stick, JUMP, and SLIDE sit in the bottom band.
 
 ## For the next builder
 

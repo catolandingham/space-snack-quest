@@ -112,7 +112,7 @@ async function tapCard(page) {
   const pt = await page.evaluate(() => {
     const s = window.__state;
     const c = document.getElementById("game").getBoundingClientRect();
-    return { x: c.left + (s.targets.cardX / 960) * c.width, y: c.top + (s.targets.cardY / 640) * c.height };
+    return { x: c.left + s.targets.cardX, y: c.top + s.targets.cardY };
   });
   await page.touchscreen.tap(pt.x, pt.y);
 }
@@ -120,7 +120,7 @@ async function tapCard(page) {
 async function tapLogical(page, x, y) {
   const pt = await page.evaluate((lx, ly) => {
     const c = document.getElementById("game").getBoundingClientRect();
-    return { x: c.left + (lx / 960) * c.width, y: c.top + (ly / 640) * c.height };
+    return { x: c.left + lx, y: c.top + ly };
   }, x, y);
   await page.touchscreen.tap(pt.x, pt.y);
 }
@@ -199,12 +199,13 @@ async function runDrive(page, drive, speed, skipOpen) {
     const c = document.getElementById("game");
     const g = c.getContext("2d");
     const s = window.__state;
+    const dpr = s.dpr || 1;
     const px = (x, y) => {
-      const d = g.getImageData(Math.max(0, Math.min(959, x | 0)), Math.max(0, Math.min(639, y | 0)), 1, 1).data;
+      const d = g.getImageData(Math.max(0, Math.min(c.width - 1, (x * dpr) | 0)), Math.max(0, Math.min(c.height - 1, (y * dpr) | 0)), 1, 1).data;
       return { r: d[0], g: d[1], b: d[2] };
     };
     const hx = s.hero.x;
-    return { boot: px(hx, s.hero.y - 8), body: px(hx, s.hero.y - 58), jump: px(s.targets.jumpX, s.targets.jumpY), hero: s.hero };
+    return { boot: px(hx, s.hero.y - 8), body: px(hx, s.hero.y - s.hero.scale * 12), jump: px(s.targets.jumpX, s.targets.jumpY), hero: s.hero };
   });
   const isYellow = (p) => p.r > 220 && p.g > 180 && p.b < 90;
   check("the suit covers the yellow boots and the shirt, and JUMP is not yellow", !isYellow(yellow.boot) && !isYellow(yellow.body) && !isYellow(yellow.jump), yellow);
@@ -258,7 +259,7 @@ async function runDrive(page, drive, speed, skipOpen) {
     await tapCard(page);
     await sleep(200);
     const back = await page.evaluate(() => ({ phase: window.__state.phase, result: window.__result }));
-    check("NEXT on a loss returns to the start card and reports the loss", back.phase === "title" && back.result && back.result.won === false, back);
+    check("NEXT on a loss returns to the start card and reports the loss", back.phase === "title" && back.result && back.result.won === false && back.result.passed === false && back.result.points === 0, back);
   }
 
   await page.evaluate(() => window.__game.stop());
@@ -275,12 +276,12 @@ async function runDrive(page, drive, speed, skipOpen) {
   await tapCard(page);
   await sleep(200);
   const won = await page.evaluate(() => window.__result);
-  check("NEXT on the win card reports the win and the time", !!won && won.won === true && won.seconds > 45 && won.seconds < 55, won);
+  check("NEXT on the win card reports the win, a pass, and the points", !!won && won.won === true && won.passed === true && won.points === 100 && won.seconds > 45 && won.seconds < 55, won);
   await ctx.close();
 }
 
 if (!quick) {
-  const phone = { width: 390, height: 844, touch: true };
+  const phone = { width: 375, height: 812, touch: true };
   {
     const { ctx, page, errors } = await open(phone);
     await boot(page, { speed: 1, skipOpen: false });
@@ -296,25 +297,22 @@ if (!quick) {
     const sizes = await page.evaluate(() => {
       const c = document.getElementById("game").getBoundingClientRect();
       const s = window.__state.targets;
-      return { jump: (s.jumpW / 960) * c.width, slide: (s.slideW / 960) * c.width, card: (s.cardH / 640) * c.height, css: c.width / 960 };
+      return { jump: s.jumpW, slide: s.slideW, card: s.cardH, canvas: { w: c.width, h: c.height }, view: { w: window.innerWidth, h: window.innerHeight } };
     });
+    check("the picture fills the phone", Math.abs(sizes.canvas.w - 375) < 8 && Math.abs(sizes.canvas.h - 812) < 12, sizes);
     check("phone buttons are at least 44 pixels", sizes.card >= 44, sizes);
     await page.waitForFunction(() => window.__state.phase === "play", { timeout: 25000 });
     await shot(page, "parkour-phone-play");
     const playSizes = await page.evaluate(() => {
       const c = document.getElementById("game").getBoundingClientRect();
       const s = window.__state.targets;
-      return { jump: (s.jumpW / 960) * c.width, slide: (s.slideW / 960) * c.width };
+      return { jump: s.jumpW, slide: s.slideW };
     });
     check("JUMP and SLIDE are at least 44 pixels on the phone", playSizes.jump >= 44 && playSizes.slide >= 44, playSizes);
 
-    const stick = await page.evaluate(() => {
-      const s = window.__state;
-      const c = document.getElementById("game").getBoundingClientRect();
-      return { x: c.left + (s.targets.joyX / 960) * c.width, y: c.top + (s.targets.joyY / 640) * c.height };
-    });
-    await page.touchscreen.touchStart(stick.x, stick.y);
-    await page.touchscreen.touchMove(stick.x + 42, stick.y);
+    // Arrow key holds the run. JUMP and SLIDE are real taps. Two fingers at once
+    // is checked on its own, because a second tap was ending the stick.
+    await page.keyboard.down("ArrowRight");
     const end = Date.now() + 110000;
     let jumped = false;
     let slid = false;
@@ -355,10 +353,11 @@ if (!quick) {
       }
       await sleep(30);
     }
-    await page.touchscreen.touchEnd().catch(() => {});
+    await page.keyboard.up("ArrowRight");
     const after = await page.evaluate(() => ({ phase: window.__state.phase, line: window.__state.line, hits: window.__state.hits, seconds: window.__state.seconds }));
     check("a real touch run on the phone reaches the goodbye", after.phase === "goodbye", after);
     check("the touch run used JUMP and SLIDE", jumped && slid, { jumped, slid });
+    if (after.phase === "goodbye") {
     await shot(page, "parkour-phone-goodbye");
     await sleep(400);
     await tapCard(page);
@@ -368,7 +367,8 @@ if (!quick) {
     await tapCard(page);
     await sleep(300);
     const result = await page.evaluate(() => window.__result);
-    check("the phone win reports a win", !!result && result.won === true, result);
+    check("the phone win reports a pass and points", !!result && result.won === true && result.passed === true && result.points >= 10, result);
+    }
     check("no page errors on the phone play", errors.length === 0, errors);
     await ctx.close();
   }
@@ -414,7 +414,7 @@ if (!quick) {
     const joy = await page.evaluate(() => {
       const s = window.__state;
       const c = document.getElementById("game").getBoundingClientRect();
-      return { x: c.left + (s.targets.joyX / 960) * c.width, y: c.top + (s.targets.joyY / 640) * c.height };
+      return { x: c.left + s.targets.joyX, y: c.top + s.targets.joyY };
     });
     await page.touchscreen.touchStart(joy.x, joy.y);
     await page.touchscreen.touchMove(joy.x + 40, joy.y);
@@ -425,7 +425,7 @@ if (!quick) {
     const jumpAt = await page.evaluate(() => {
       const s = window.__state;
       const c = document.getElementById("game").getBoundingClientRect();
-      return { x: c.left + (s.targets.jumpX / 960) * c.width, y: c.top + (s.targets.jumpY / 640) * c.height };
+      return { x: c.left + s.targets.jumpX, y: c.top + s.targets.jumpY };
     });
     await page.touchscreen.tap(jumpAt.x, jumpAt.y);
     await sleep(40);
@@ -435,7 +435,7 @@ if (!quick) {
     const slideAt = await page.evaluate(() => {
       const s = window.__state;
       const c = document.getElementById("game").getBoundingClientRect();
-      return { x: c.left + (s.targets.slideX / 960) * c.width, y: c.top + (s.targets.slideY / 640) * c.height };
+      return { x: c.left + s.targets.slideX, y: c.top + s.targets.slideY };
     });
     await page.touchscreen.tap(slideAt.x, slideAt.y);
     await sleep(80);
@@ -452,7 +452,7 @@ if (!quick) {
     const joy = await page.evaluate(() => {
       const st = window.__state;
       const c = document.getElementById("game").getBoundingClientRect();
-      return { x: c.left + (st.targets.joyX / 960) * c.width, y: c.top + (st.targets.joyY / 640) * c.height };
+      return { x: c.left + st.targets.joyX, y: c.top + st.targets.joyY };
     });
     await page.touchscreen.touchStart(joy.x, joy.y);
     await page.touchscreen.touchMove(joy.x + 36, joy.y);
@@ -475,8 +475,46 @@ if (!quick) {
       await tapCard(page);
       await sleep(300);
       const back = await page.evaluate(() => ({ phase: window.__state.phase, result: window.__result }));
-      check("the phone loss goes back to the start card", back.phase === "title" && back.result && back.result.won === false, back);
+      check("the phone loss goes back to the start card", back.phase === "title" && back.result && back.result.won === false && back.result.passed === false && back.result.points === 0, back);
     }
+    await ctx.close();
+  }
+
+  {
+    const { ctx, page, errors } = await open({ width: 1280, height: 800 });
+    await boot(page, { speed: 1, skipOpen: true });
+    await sleep(700);
+    const box = await page.evaluate(() => {
+      const c = document.getElementById("game").getBoundingClientRect();
+      return { w: c.width, h: c.height };
+    });
+    check("the picture fills the desktop window", Math.abs(box.w - 1280) < 8 && Math.abs(box.h - 800) < 12, box);
+    await page.keyboard.press("Space");
+    await page.waitForFunction(() => window.__state.phase === "play", { timeout: 4000 });
+    await page.keyboard.down("ArrowRight");
+    const end = Date.now() + 100000;
+    while (Date.now() < end) {
+      const s = await page.evaluate(() => window.__state);
+      if (s.phase === "goodbye" || s.phase === "lose") break;
+      if (s.act) {
+        const fresh = await page.evaluate((id) => {
+          const hit = window.__state.hits.indexOf(id) >= 0;
+          if (window.__ddid === id && !hit) return false;
+          window.__ddid = id;
+          return true;
+        }, s.act.id);
+        if (fresh) {
+          if (s.act.kind === "bar") await page.keyboard.press("ArrowDown");
+          else await page.keyboard.press("Space");
+        }
+      }
+      await sleep(25);
+    }
+    await page.keyboard.up("ArrowRight");
+    const after = await page.evaluate(() => ({ phase: window.__state.phase, hits: window.__state.hits, seconds: window.__state.seconds }));
+    check("a desktop keyboard run reaches the goodbye", after.phase === "goodbye", after);
+    await shot(page, "parkour-desktop-goodbye");
+    check("no page errors on the desktop play", errors.length === 0, errors);
     await ctx.close();
   }
 }
