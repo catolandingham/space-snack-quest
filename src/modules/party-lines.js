@@ -21,7 +21,7 @@ export const PARTY_LINES = Object.freeze([
   // P1, the peek
   { id: "chip-peek", half: 1, who: "chip", text: "Squatch: peek out the door", status: "approved", source: "Brian 2026-11-24: Yes to all" },
   { id: "button-peek", half: 1, who: "button", text: "PEEK · door", status: "approved", source: "Brian 2026-11-24: Yes to all" },
-  { id: "banner-1", half: 1, who: "banner", text: "ROBOT VISITORS!", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review) (was \"ROBOTICS DELEGATION!\")" },
+  { id: "banner-1", half: 1, who: "banner", text: "ROBOTICS DELEGATION!", status: "approved", source: "Brian's own words (walkthrough beat 3; kept 2026-11-07), restored 2026-11-30" },
   { id: "banner-2", half: 1, who: "banner", text: "COMING SOON!", status: "approved", source: "Brian 2026-11-24: Yes to all" },
   { id: "isfred-muffled", half: 1, who: "isfred", text: "Mmf mmf... mm-mmf... mmf!", status: "approved", source: "walkthrough beat 3, Nov 14" },
   { id: "sq-robots", half: 1, who: "sq", text: "Robots?", status: "approved", source: "walkthrough beat 3, Nov 14" },
@@ -59,7 +59,7 @@ export const PARTY_LINES = Object.freeze([
   { id: "bartender-gloves", half: 2, who: "bartender", text: "...Nice gloves.", status: "approved", source: "Brian 2026-11-24: Yes to all" },
   { id: "bartender-fur", half: 2, who: "bartender", text: "Wait a second... fur!", status: "approved", source: "Brian 2026-11-24: Yes to all" },
   { id: "octopus-hic", half: 2, who: "octopus", text: "*hic* Fellow tourist!", status: "approved", source: "Brian 2026-11-24: Yes to all" },
-  { id: "sq-juke", half: 2, who: "sq", text: "I gotta dodge this guy!", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review) (was \"I gotta juke this fool.\")" },
+  { id: "sq-juke", half: 2, who: "sq", text: "I gotta juke this fool.", status: "approved", source: "Brian's own words (2026-11-24: Yes to all), restored 2026-11-30" },
   // Removed 2026-11-24 (the row is kept so the sheet's numbers do not shift): "sq-hallway" below replaced it.
   { id: "sq-mops", half: 2, who: "sq", text: "Mops!", status: "approved", source: "Removed 2026-11-24: replaced by line 43 (it had Brian's yes of 2026-11-24)", removed: true },
   // P7, the FUR alarm and the run home
@@ -80,10 +80,10 @@ export const PARTY_LINES = Object.freeze([
   { id: "button-keep", half: 2, who: "button", text: "Keep going", status: "approved", source: "Brian 2026-11-24, Snack Quest Chat" },
   { id: "guard-alarm", half: 2, who: "guard", text: "Someone pulled the fur alarm.", status: "approved", source: "Brian 2026-11-24, Snack Quest Chat" },
   { id: "guard-ran", half: 2, who: "guard", text: "They saw someone run in here.", status: "approved", source: "Brian 2026-11-24, Snack Quest Chat" },
-  { id: "mops-wookiee", half: 2, who: "mops", text: "Sure. I'm hiding a big hairy guy in here.", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review) (was \"Sure. I'm hiding a Wookiee in here.\")" },
+  { id: "mops-wookiee", half: 2, who: "mops", text: "Sure. I'm hiding a Wookiee in here.", status: "approved", source: "Brian's own words (2026-11-24), restored 2026-11-30" },
   { id: "guard-ridiculous", half: 2, who: "guard", text: "Ha! You're right. That's ridiculous.", status: "approved", source: "Brian 2026-11-24, Snack Quest Chat" },
-  { id: "guard-poker", half: 2, who: "guard", text: "You coming to card night?", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review) (was \"You coming to poker night?\")" },
-  { id: "mops-thumbs", half: 2, who: "mops", text: "I can't hold the cards.", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review) (was \"You know I don't have opposable thumbs.\")" },
+  { id: "guard-poker", half: 2, who: "guard", text: "You coming to poker night?", status: "approved", source: "Brian's own words (2026-11-24), restored 2026-11-30" },
+  { id: "mops-thumbs", half: 2, who: "mops", text: "You know I don't have opposable thumbs.", status: "approved", source: "Brian's own words (2026-11-24), restored 2026-11-30" },
   { id: "mops-went", half: 2, who: "mops", text: "You went to the party.", status: "approved", source: "Brian 2026-11-24, Snack Quest Chat", quiet: true },
   { id: "sq-except", half: 2, who: "sq", text: "Everyone except me.", status: "approved", source: "Brian 2026-11-24, Snack Quest Chat" },
   // After the hat, before the TV (Brian 2026-11-24, night: his own words, then his click "Shorter second Mops line").

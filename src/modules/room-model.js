@@ -24,7 +24,7 @@
  */
 import { findPath } from "./tap-path.js";
 import { adultPxFor } from "./room-sizes.js";
-import { dropAwayBucket } from "./mop-bucket.js";
+import { dropAwayBucket, homeBucketCarryAt } from "./mop-bucket.js";
 
 // How far a body reaches past the feet box the solid lists already count (25 either side), in game pixels, per room.
 // Squatch's body (19 x his scale either side) fits the lists everywhere; Mops's (24 x his scale, 1.15 Squatch's) is
@@ -360,6 +360,16 @@ export function thingsInFrontOf(baselines, people) {
   return out;
 }
 let depthNow = [];
+const inFronts = [];
+/**
+ * A module names who is drawn in front of a home thing although his feet are above its floor line, because he is
+ * climbing over it (the morning: out of the crate bed over its front wall, Brian 2026-11-30: "getting out of the bed in
+ * scene one glitches"). fn() returns [{ who, thing }]; a thing's id is a key of HOME_BASELINES.
+ */
+export function addInFront(fn) {
+  typeof fn === "function" && inFronts.push(fn);
+}
+const climbingNow = () => inFronts.flatMap((fn) => fn() || []);
 /**
  * The depth items for the home room's things (for the people's back-to-front list): each is drawn at its floor line,
  * by `paint(id)`, but only when someone drawn before it (behind it) overlaps it; `people` are { who, x, y, half }.
@@ -368,16 +378,20 @@ let depthNow = [];
 export function homeDepthItems(people, paint, skip) {
   const out = [];
   depthNow = [];
-  for (const [id, p] of Object.entries(HOME_BASELINES)) {
+  for (const [id, p0] of Object.entries(HOME_BASELINES)) {
     if (skip && skip(id)) continue;
+    // (the bucket where Mops has rolled it, bucket-butt.js: its floor line goes with it, so whoever butts it from behind is not "behind" its old place)
+    const c = id === "bucket" ? homeBucketCarryAt() : null,
+      p = c && (c.dx || c.dy) ? { ...p0, x: p0.x + c.dx, y: p0.y + c.dy, back: p0.back + c.dy } : p0;
     out.push({
       // (just before anyone standing on the line itself: feet pushed out of the bed stop exactly on it, in front)
       y: p.back - 0.01,
       d: () => {
-        const behind = people.filter((q) => q.y < p.back && q.x + q.half > p.x && q.x - q.half < p.x + p.w);
+        const over = climbingNow().filter((c) => c.thing === id).map((c) => c.who);
+        const behind = people.filter((q) => q.y < p.back && !over.includes(q.who) && q.x + q.half > p.x && q.x - q.half < p.x + p.w);
         if (!behind.length) return;
         paint(id, p);
-        depthNow.push({ id, over: behind.map((q) => q.who), front: people.filter((q) => q.y >= p.back).map((q) => q.who) });
+        depthNow.push({ id, over: behind.map((q) => q.who), front: people.filter((q) => q.y >= p.back || over.includes(q.who)).map((q) => q.who) });
       },
     });
   }

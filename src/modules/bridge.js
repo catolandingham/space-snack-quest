@@ -34,7 +34,7 @@ import { SPEAKER } from "./morning.js";
 import { placeLabel, THING_WORDS } from "./cap-place.js";
 import { quietLine } from "./party-lines.js";
 import { quietBedtimeLine } from "./bedtime-story-lines.js";
-import { drawHomeMopBucket, lastHomeMopBucket, homeBucketAway, homeBucketCarry, dropAwayBucket } from "./mop-bucket.js"; // (bedtime branch, 2026-11-26: Mops's mop bucket)
+import { drawHomeMopBucket, lastHomeMopBucket, homeBucketAway, homeBucketCarry, homeBucketCarryAt, dropAwayBucket } from "./mop-bucket.js"; // (bedtime branch, 2026-11-26: Mops's mop bucket)
 import { adultPxFor, doorAdultPx } from "./room-sizes.js";
 import { showRoomScaleTable } from "./room-scale.js";
 import { mopsBeardLook } from "./mops-beard.js";
@@ -68,7 +68,7 @@ import { duckHolds } from "./duck-hold.js";
 import { catchMomentSteps, drawCatchMoment, catchMomentNow } from "./catch-moment.js";
 import { setPeopleDrawers, strokeBehindPeople, outlineChecks, drawnBoxKept, pictureThingBox } from "./drawn-bounds.js";
 import { drawLockupPicture } from "./lockup-pictures.js";
-import { peopleDrawersNow, pushOut, depthItems, addDepthSource, outOfBed } from "./room-model.js";
+import { peopleDrawersNow, pushOut, depthItems, addDepthSource, addInFront, outOfBed } from "./room-model.js";
 import { setRoomEngine, roomWaypoint, walkerSolids, freeSpot, homeDepthItems, homeDepthDrawn, physicsNow, physicsLog, clearPhysicsLog, HOME_BASELINES, afterMove } from "./room-model.js";
 
 /**
@@ -268,6 +268,8 @@ export function createBridge() {
     /** The room's back-to-front list's extra things: the home room's (with `paint`) and every module's (room-model.js). */
     depthItems,
     addDepthSource,
+    /** The room model: who is drawn in front of a home thing while climbing over it (the morning's climb out of the crate bed). */
+    addInFront,
     homeBaselines: HOME_BASELINES,
     /** Tests: the room model's record (moves through solids), where everyone stands now, the home things drawn over whom. */
     physicsNow,
@@ -545,6 +547,8 @@ export function createBridge() {
     /** True while Mops has the home bucket at work: it is not in the room (no tap, no wall, no avoid box). */
     homeBucketAway,
     homeBucketCarry,
+    /** Tests: where the home bucket is rolled to now ({ dx, dy, rot }). */
+    homeBucketCarryAt,
     /** Tests: where the home bucket was last drawn. */
     homeBucketDrawn: lastHomeMopBucket,
     /** The full-screen cutaway (tests read what its last frame drew). See cutaway.js. */
