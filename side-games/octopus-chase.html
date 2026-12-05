@@ -3,666 +3,96 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<base href="/">
 <title>Octopus Chase</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #140f2a; overflow: hidden; }
-  body { display: flex; align-items: center; justify-content: center; }
+  html, body { margin: 0; height: 100%; background: #eae5da; overflow: hidden; }
+  body { display: flex; flex-direction: column; font-family: "Trebuchet MS", Arial, sans-serif; color: #22242c; }
+  #looks {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    padding: 8px; background: #f4f1ea; border-bottom: 3px solid #22242c;
+  }
+  #looks p { margin: 0 8px 0 0; font-size: 16px; }
+  #looks button {
+    min-height: 44px; min-width: 44px; padding: 8px 14px;
+    font: bold 16px "Trebuchet MS", Arial, sans-serif;
+    color: #22242c; background: #f4f1ea; border: 3px solid #22242c; border-radius: 10px;
+  }
+  #looks button[aria-pressed="true"] { background: #d6cec0; }
+  #stage { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; }
   canvas {
     display: block;
-    touch-action: none;            /* no page scrolling or zooming while playing */
+    touch-action: none;
     user-select: none;
     -webkit-user-select: none;
     -webkit-tap-highlight-color: transparent;
+    background: #eae5da;
   }
 </style>
 </head>
 <body>
-<canvas id="game"></canvas>
+<div id="looks">
+  <p>Test page only. Pick a costume, then press START.</p>
+</div>
+<div id="stage"><canvas id="game"></canvas></div>
+<script type="module">
+import { startOctopusChase } from "/src/modules/octopus-chase.js";
 
-<script>
-/*
-  OCTOPUS CHASE - a side game for Space Snack Quest.
-  Squatch runs up a party hall to the yellow exit door while a giant pink octopus follows.
-  Call startOctopusChase(canvas, { onEnd }) to play. It returns { stop }.
-  When the player presses NEXT on the end card, onEnd({ won, seconds }) is called.
-*/
-function startOctopusChase(canvas, options) {
-  'use strict';
+// Costumes from the real game, so this page can show each one. Not part of the chase itself.
+var LOOKS = [
+  { id: "plain", name: "Plain", outfit: {} },
+  { id: "disguise", name: "Party disguise", outfit: { jacket: true, horns: true, beard: true } },
+  { id: "glasses", name: "Glasses", outfit: { face: "shades" } },
+  { id: "hat", name: "Top hat", outfit: { head: "tophat" } },
+  { id: "clothes", name: "Party clothes", outfit: { head: "tophat", face: "shades", body: "shirt", legs: "boots" } },
+];
 
-  // ---------------------------------------------------------------
-  // TUNING: every number that changes how the game feels lives here.
-  // ---------------------------------------------------------------
-  const TUNING = {
-    // The three main difficulty knobs
-    guestSpeed: 1.0,       // 1 = normal. Lower = guests walk slower (easier). Higher = faster (harder).
-    octopusSpeed: 40,      // How fast the octopus creeps up the hall (pixels per second).
-    bumpCost: 70,          // How much ground the octopus gains when Squatch bumps a guest or trips.
+var canvas = document.getElementById("game");
+var bar = document.getElementById("looks");
+var game = null;
+var picked = LOOKS[1];
 
-    // Squatch
-    runSpeed: 150,         // Walking speed (pixels per second).
-    jumpTime: 0.5,         // How long a jump lasts (seconds).
-    jumpHop: 110,          // How far forward one jump carries him (a little more than one row).
-    jumpRest: 0.2,         // Short rest after landing before he can jump again (stops jump-spamming).
-    bumpKnockback: 46,     // How far a guest bump pushes him back.
-    stunTime: 0.35,        // How long he is dizzy after a bump (seconds).
-    safeTime: 1.1,         // How long he blinks and can't be bumped again (seconds).
-
-    // Octopus
-    octopusStartGap: 230,  // How far behind the octopus starts.
-    octopusMaxGap: 300,    // The octopus never falls further behind than this, so the chase stays tense.
-    catchGap: 46,          // If the octopus gets this close, it grabs the hat.
-
-    // The hall, from bottom to top. R = rug (safe), G = walking guests, O = still stuff to jump over.
-    rowHeight: 64,
-    layout: 'RGGORGOGGROGGGROGOGRGGOGRGGGORGOGGRGGOGR' +
-            'GOGGRGGOGRGGGORGOGGRGOGGROGGGRGGOGROGGGR' +
-            'GGOGRGGOGR'
-  };
-
-  const onEnd = (options && options.onEnd) || function () {};
-
-  // ---------------------------------------------------------------
-  // Basic setup: logical size, drawing context, colors.
-  // ---------------------------------------------------------------
-  const W = 960, H = 640;
-  const ctx = canvas.getContext('2d');
-  const RH = TUNING.rowHeight;
-  const INK = '#1a1030';                    // dark outline color
-  const DOOR_YELLOW = '#ffd43b';            // yellow is used ONLY for the exit door
-  const GUEST_BODIES = ['#4f8cff', '#38c785', '#a46bff', '#ff6b8b', '#2ec4d6', '#ff8a3d'];
-  const GUEST_HEADS = ['#f2c6a0', '#c98b5e', '#8d5a3b', '#8fe3a1', '#9ec9ff'];
-  const PARTY_HATS = ['#ff5fa2', '#3ec7d6', '#9b5cff', '#4ade80'];
-  const OBSTACLE_KINDS = ['chair', 'tray', 'puddle', 'cake'];
-
-  // If the page did not size the canvas, give it the logical size.
-  if (!canvas.style.width) { canvas.style.width = W + 'px'; canvas.style.height = H + 'px'; }
-
-  // ---------------------------------------------------------------
-  // Build the hall: one entry per row, bottom (row 0) to top.
-  // ---------------------------------------------------------------
-  const rows = [];
-  for (let i = 0; i < TUNING.layout.length; i++) {
-    const type = TUNING.layout[i];
-    const row = { type: type, y: i * RH, guests: [], obstacles: [], dir: 1, speed: 0, span: 0 };
-
-    if (type === 'G') {
-      // Guests walk left or right at different speeds and loop around.
-      row.dir = (i % 2 === 0) ? 1 : -1;
-      row.speed = 55 + ((i * 37) % 5) * 18;
-      row.span = W + 240;
-      const count = 3 + (i % 2);
-      for (let k = 0; k < count; k++) {
-        row.guests.push({
-          x: -120 + k * row.span / count + (i * 53) % 90,
-          body: GUEST_BODIES[(i + k) % GUEST_BODIES.length],
-          head: GUEST_HEADS[(i * 2 + k) % GUEST_HEADS.length],
-          hat: PARTY_HATS[(i * 3 + k) % PARTY_HATS.length],
-          step: k * 1.7
-        });
-      }
-    }
-
-    if (type === 'O') {
-      // Still stuff fills the row. The gaps are too narrow to squeeze through, so he must jump.
-      let x = 0, kind = i % 4;
-      while (x < W) {
-        let w = 80 + ((x * 7 + i * 13) % 40);
-        if (W - (x + w) < 100) w = W - x;   // last piece reaches the wall
-        row.obstacles.push({ kind: OBSTACLE_KINDS[kind % 4], x: x, w: w });
-        kind++;
-        x += w + 28;
-      }
-    }
-    rows.push(row);
-  }
-  const DOOR_ROW_Y = rows.length * RH;      // the wall with the door sits just above the last row
-  const DOOR_HALF = 90;                     // half the door's width
-
-  // ---------------------------------------------------------------
-  // Game state.
-  // ---------------------------------------------------------------
-  const player = { x: W / 2, y: 32, jumpT: 0, restT: 0, stunT: 0, safeT: 0, hatOff: false };
-  const octo = { x: W / 2, y: 32 - TUNING.octopusStartGap };
-  let phase = 'title';          // title -> play -> (caught) -> win / lose
-  let playTime = 0;             // seconds spent playing
-  let cardTime = 0;             // seconds the current card has been showing
-  let caughtT = 0;              // timer for the hat-grab moment
-  let cam = 0;                  // camera position along the hall
-  let clock = 0;                // always-running time, for wiggles
-  let result = null;
-  let running = true;
-  let rafId = 0;
-  let lastNow = 0;
-
-  // ---------------------------------------------------------------
-  // Input: keyboard, joystick (touch or mouse drag), JUMP button.
-  // ---------------------------------------------------------------
-  const keys = {};
-  let joy = null;               // { id, ox, oy, x, y } while a finger or mouse is dragging
-  let jumpHeld = false;
-  const JOY_HOME = { x: 130, y: 515 };
-  const JOY_RADIUS = 70;
-  const JUMP_BTN = { x: 845, y: 520, r: 74 };
-  const CARD_BTN = { x: W / 2 - 150, y: 400, w: 300, h: 110 };
-
-  function toLogical(e) {
-    const r = canvas.getBoundingClientRect();
-    return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H };
-  }
-  function inCardButton(p) {
-    return p.x >= CARD_BTN.x && p.x <= CARD_BTN.x + CARD_BTN.w && p.y >= CARD_BTN.y && p.y <= CARD_BTN.y + CARD_BTN.h;
-  }
-  function onPointerDown(e) {
-    e.preventDefault();
-    const p = toLogical(e);
-    if (phase === 'title' || phase === 'win' || phase === 'lose') {
-      if (inCardButton(p)) pressCardButton();
-      return;
-    }
-    if (phase !== 'play') return;
-    if (Math.hypot(p.x - JUMP_BTN.x, p.y - JUMP_BTN.y) < JUMP_BTN.r + 16) {
-      jumpHeld = true;
-      tryJump();
-    } else if (p.x < W / 2 && !joy) {
-      joy = { id: e.pointerId, ox: p.x, oy: p.y, x: p.x, y: p.y };
-      try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* older browsers */ }
-    }
-  }
-  function onPointerMove(e) {
-    if (joy && e.pointerId === joy.id) {
-      const p = toLogical(e);
-      joy.x = p.x; joy.y = p.y;
-    }
-  }
-  function onPointerUp(e) {
-    if (joy && e.pointerId === joy.id) joy = null;
-    jumpHeld = false;
-  }
-  const MOVE_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'Enter'];
-  function onKeyDown(e) {
-    if (MOVE_KEYS.indexOf(e.code) >= 0) e.preventDefault();
-    keys[e.code] = true;
-    if (e.repeat) return;
-    if (phase === 'play' && e.code === 'Space') tryJump();
-    if ((phase === 'title' || phase === 'win' || phase === 'lose') && (e.code === 'Space' || e.code === 'Enter')) pressCardButton();
-  }
-  function onKeyUp(e) { keys[e.code] = false; }
-  function onBlur() { for (const k in keys) keys[k] = false; joy = null; }
-
-  canvas.addEventListener('pointerdown', onPointerDown);
-  canvas.addEventListener('pointermove', onPointerMove);
-  canvas.addEventListener('pointerup', onPointerUp);
-  canvas.addEventListener('pointercancel', onPointerUp);
-  window.addEventListener('keydown', onKeyDown);
-  window.addEventListener('keyup', onKeyUp);
-  window.addEventListener('blur', onBlur);
-
-  // Which way is the player pushing? Returns x (right +) and y (up +), length up to 1.
-  function readMove() {
-    let x = 0, y = 0;
-    if (keys.ArrowLeft || keys.KeyA) x -= 1;
-    if (keys.ArrowRight || keys.KeyD) x += 1;
-    if (keys.ArrowUp || keys.KeyW) y += 1;
-    if (keys.ArrowDown || keys.KeyS) y -= 1;
-    if (joy) {
-      let dx = (joy.x - joy.ox) / 60, dy = -(joy.y - joy.oy) / 60;
-      const len = Math.hypot(dx, dy);
-      if (len < 0.2) { dx = 0; dy = 0; }
-      x = dx; y = dy;
-    }
-    const len = Math.hypot(x, y);
-    if (len > 1) { x /= len; y /= len; }
-    return { x: x, y: y };
-  }
-
-  // START and NEXT buttons. Cards wait a moment so a held key can't skip them.
-  function pressCardButton() {
-    if (cardTime < 0.5) return;
-    if (phase === 'title') {
-      phase = 'play';
-      cardTime = 0;
-    } else if (phase === 'win' || phase === 'lose') {
-      const r = result;
-      stop();
-      onEnd(r);
-    }
-  }
-
-  // ---------------------------------------------------------------
-  // Rules: movement, jumping, bumping, the octopus.
-  // ---------------------------------------------------------------
-  function tryJump() {
-    if (phase === 'play' && player.jumpT <= 0 && player.restT <= 0 && player.stunT <= 0) player.jumpT = TUNING.jumpTime;
-  }
-
-  // Is there still stuff under Squatch's feet at (x, y)? Returns that row, or null.
-  function obstacleAt(x, y) {
-    const r = 15;
-    const idx = Math.floor(y / RH);
-    for (let i = idx - 1; i <= idx + 1; i++) {
-      const row = rows[i];
-      if (!row || row.type !== 'O') continue;
-      const top = row.y + 12, bottom = row.y + 52;
-      for (const o of row.obstacles) {
-        const cx = Math.max(o.x, Math.min(x, o.x + o.w));
-        const cy = Math.max(top, Math.min(y, bottom));
-        if (Math.hypot(x - cx, y - cy) < r) return row;
-      }
-    }
-    return null;
-  }
-
-  // Octopus gains ground. If that is close enough, it grabs the hat.
-  function octopusGains() {
-    octo.y += TUNING.bumpCost;
-  }
-
-  function bump() {
-    const ny = Math.max(20, player.y - TUNING.bumpKnockback);
-    if (!obstacleAt(player.x, ny)) player.y = ny;
-    player.stunT = TUNING.stunTime;
-    player.safeT = TUNING.safeTime;
-    octopusGains();
-  }
-
-  function trip(row) {
-    player.y = row.y + 12 - 17;       // land just before the stuff he tripped on
-    player.stunT = TUNING.stunTime;
-    player.safeT = TUNING.safeTime;
-    octopusGains();
-  }
-
-  function updatePlay(dt) {
-    playTime += dt;
-    const airborne = player.jumpT > 0;
-    let mv = readMove();
-    if (player.stunT > 0) { mv = { x: 0, y: 0 }; player.stunT -= dt; }
-    if (player.safeT > 0) player.safeT -= dt;
-
-    // Move sideways, then forward. On the ground, still stuff blocks him.
-    let vx = mv.x * TUNING.runSpeed;
-    let vy = mv.y * TUNING.runSpeed;
-    // In the air he always moves forward at jump speed (jumping is not a speed boost on top of running).
-    if (airborne) vy = Math.max(vy, TUNING.jumpHop / TUNING.jumpTime);
-    if (player.restT > 0) player.restT -= dt;
-    let nx = Math.max(30, Math.min(W - 30, player.x + vx * dt));
-    if (!airborne && obstacleAt(nx, player.y)) nx = player.x;
-    player.x = nx;
-    let ny = Math.max(20, player.y + vy * dt);
-    if (!airborne && obstacleAt(player.x, ny)) ny = player.y;
-
-    // The top wall: only the door lets him out.
-    if (ny >= DOOR_ROW_Y - 6) {
-      if (Math.abs(player.x - W / 2) <= DOOR_HALF - 18) {
-        player.y = ny;
-        result = { won: true, seconds: Math.round(playTime * 10) / 10 };
-        phase = 'win';
-        cardTime = 0;
-        return;
-      }
-      ny = DOOR_ROW_Y - 6;
-    }
-    player.y = ny;
-
-    // Jump timer. Landing on stuff means the jump fell short: he trips.
-    if (player.jumpT > 0) {
-      player.jumpT -= dt;
-      if (player.jumpT <= 0) {
-        player.jumpT = 0;
-        player.restT = TUNING.jumpRest;
-        const row = obstacleAt(player.x, player.y);
-        if (row) trip(row);
-      }
-    }
-
-    // Guests walk and loop around.
-    for (const row of rows) {
-      if (row.type !== 'G') continue;
-      for (const g of row.guests) {
-        g.x += row.dir * row.speed * TUNING.guestSpeed * dt;
-        g.step += dt * 8;
-        if (row.dir > 0 && g.x > W + 120) g.x -= row.span;
-        if (row.dir < 0 && g.x < -120) g.x += row.span;
-      }
-    }
-
-    // Bumping a guest (jumping does not get over guests, they are too tall).
-    if (player.safeT <= 0) {
-      const idx = Math.floor(player.y / RH);
-      for (let i = idx - 1; i <= idx + 1 && player.safeT <= 0; i++) {
-        const row = rows[i];
-        if (!row || row.type !== 'G') continue;
-        for (const g of row.guests) {
-          if (Math.hypot(g.x - player.x, row.y + 32 - player.y) < 38) { bump(); break; }
-        }
-      }
-    }
-
-    // The octopus creeps forward, and never falls too far behind.
-    octo.y += TUNING.octopusSpeed * dt;
-    octo.y = Math.max(octo.y, player.y - TUNING.octopusMaxGap);
-    octo.x += (player.x - octo.x) * Math.min(1, dt * 1.5);
-    if (player.y - octo.y < TUNING.catchGap) {
-      phase = 'caught';
-      caughtT = 0;
-      player.jumpT = 0;
-      result = { won: false, seconds: Math.round(playTime * 10) / 10 };
-    }
-  }
-
-  // The hat-grab moment, then the lose card.
-  function updateCaught(dt) {
-    caughtT += dt;
-    octo.y += (player.y - 30 - octo.y) * Math.min(1, dt * 4);
-    if (caughtT > 0.35) player.hatOff = true;
-    if (caughtT > 1.4) { phase = 'lose'; cardTime = 0; }
-  }
-
-  // ---------------------------------------------------------------
-  // Drawing helpers.
-  // ---------------------------------------------------------------
-  function roundRect(x, y, w, h, r) {
-    r = Math.min(r, w / 2, h / 2);
-    ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.arcTo(x + w, y, x + w, y + h, r);
-    ctx.arcTo(x + w, y + h, x, y + h, r);
-    ctx.arcTo(x, y + h, x, y, r);
-    ctx.arcTo(x, y, x + w, y, r);
-    ctx.closePath();
-  }
-  function circle(x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); }
-  function ellipse(x, y, rx, ry) { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); }
-  function paint(fill, line) {
-    ctx.fillStyle = fill; ctx.fill();
-    if (line !== false) { ctx.lineWidth = line || 3; ctx.strokeStyle = INK; ctx.stroke(); }
-  }
-  function screenY(worldY) { return H - (worldY - cam); }
-
-  // ---------------------------------------------------------------
-  // Drawing the hall floor, rugs and the door wall.
-  // ---------------------------------------------------------------
-  function drawFloor() {
-    ctx.fillStyle = '#2c2452';
-    ctx.fillRect(0, 0, W, H);
-    // checker tiles
-    ctx.fillStyle = '#342b61';
-    const startRow = Math.floor((cam - 64) / RH), endRow = Math.ceil((cam + H) / RH);
-    for (let r = startRow; r <= endRow; r++) {
-      const sy = screenY((r + 1) * RH);
-      for (let c = 0; c < 15; c++) if ((r + c) % 2 === 0) ctx.fillRect(c * 64, sy, 64, RH);
-    }
-    // rugs
-    for (const row of rows) {
-      if (row.type !== 'R') continue;
-      const sy = screenY(row.y + RH);
-      if (sy > H || sy + RH < 0) continue;
-      roundRect(8, sy + 4, W - 16, RH - 8, 10); paint('#d9488f');
-      roundRect(18, sy + 12, W - 36, RH - 24, 6); paint('#e86aa6', 2);
-      ctx.fillStyle = '#3ec7d6';
-      for (let x = 60; x < W - 40; x += 80) {
-        ctx.beginPath();
-        ctx.moveTo(x, sy + RH / 2 - 10); ctx.lineTo(x + 10, sy + RH / 2);
-        ctx.lineTo(x, sy + RH / 2 + 10); ctx.lineTo(x - 10, sy + RH / 2);
-        ctx.closePath(); ctx.fill();
-      }
-    }
-    // the wall and the yellow exit door
-    const wy = screenY(DOOR_ROW_Y);
-    if (wy > -200) {
-      ctx.fillStyle = '#3a2f66';
-      ctx.fillRect(0, wy - 400, W, 400);
-      ctx.fillStyle = INK; ctx.fillRect(0, wy - 6, W, 6);
-      roundRect(W / 2 - DOOR_HALF, wy - 130, DOOR_HALF * 2, 130, 14); paint(DOOR_YELLOW, 4);
-      ctx.beginPath(); ctx.moveTo(W / 2, wy - 124); ctx.lineTo(W / 2, wy - 4);
-      ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
-      circle(W / 2 - 16, wy - 62, 6); paint(INK, false);
-      circle(W / 2 + 16, wy - 62, 6); paint(INK, false);
-    }
-  }
-
-  // ---------------------------------------------------------------
-  // Drawing the still stuff to jump over.
-  // ---------------------------------------------------------------
-  function drawObstacle(o, rowY) {
-    const top = screenY(rowY + 52), h = 40, x = o.x, w = o.w;
-    if (o.kind === 'chair') {
-      roundRect(x + 6, top + 2, w - 12, 12, 5); paint('#8a5a3c');           // chair back
-      roundRect(x + 10, top + 14, w - 20, h - 16, 6); paint('#b07850');     // seat
-      roundRect(x + 14, top + h - 6, 8, 8, 3); paint('#6e4630', 2);
-      roundRect(x + w - 22, top + h - 6, 8, 8, 3); paint('#6e4630', 2);
-    } else if (o.kind === 'tray') {
-      ellipse(x + w / 2, top + h / 2, w / 2 - 6, h / 2); paint('#b9c2d6');   // tray on the floor
-      ellipse(x + w / 2, top + h / 2, w / 2 - 16, h / 2 - 7); paint('#d6dcea', 2);
-      circle(x + w * 0.35, top + h / 2 - 2, 7); paint('#ffffff', 2);         // tipped cups
-      circle(x + w * 0.6, top + h / 2 + 3, 7); paint('#ff6b8b', 2);
-    } else if (o.kind === 'puddle') {
-      ellipse(x + w / 2, top + h / 2 + 2, w / 2 - 4, h / 2 - 2); paint('#7b3fc4'); // grape soda
-      ellipse(x + w * 0.3, top + h / 2 - 4, w * 0.16, 7); paint('#9a5ce0', false);
-      ellipse(x + w * 0.62, top + h / 2 + 6, w * 0.08, 4); paint('#c9a4ff', false);
-    } else {
-      roundRect(x + 6, top, w - 12, h, 6); paint('#ffb3d1');                 // cake box
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(x + w / 2 - 5, top + 2, 10, h - 4);                      // ribbon
-      ctx.fillRect(x + 8, top + h / 2 - 4, w - 16, 8);
-      roundRect(x + 6, top, w - 12, h, 6); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
-    }
-  }
-
-  // ---------------------------------------------------------------
-  // Drawing a party guest (round body, head, party hat).
-  // ---------------------------------------------------------------
-  function drawGuest(g, rowY) {
-    const sx = g.x, sy = screenY(rowY + 32), bob = Math.sin(g.step) * 2;
-    ellipse(sx, sy + 10, 24, 8); paint('rgba(0,0,0,0.25)', false);          // shadow
-    circle(sx, sy - 12 + bob, 24); paint(g.body);                            // body
-    circle(sx, sy - 40 + bob, 15); paint(g.head);                            // head
-    circle(sx - 5, sy - 41 + bob, 2.5); paint(INK, false);
-    circle(sx + 5, sy - 41 + bob, 2.5); paint(INK, false);
-    ctx.beginPath();                                                         // party hat
-    ctx.moveTo(sx - 9, sy - 52 + bob); ctx.lineTo(sx + 9, sy - 52 + bob); ctx.lineTo(sx, sy - 72 + bob);
-    ctx.closePath(); paint(g.hat);
-  }
-
-  // ---------------------------------------------------------------
-  // Drawing Squatch: round brown fur, sunglasses, top hat.
-  // ---------------------------------------------------------------
-  function drawHat(x, y, tilt) {
-    ctx.save(); ctx.translate(x, y); ctx.rotate(tilt || 0);
-    roundRect(-20, -4, 40, 8, 4); paint('#22202a');                         // brim
-    roundRect(-13, -30, 26, 28, 4); paint('#22202a');                       // tall part
-    ctx.fillStyle = '#e8467c'; ctx.fillRect(-12, -10, 24, 6);               // band
-    ctx.restore();
-  }
-  function drawSquatch() {
-    const sx = player.x, sy = screenY(player.y);
-    const t = player.jumpT > 0 ? 1 - player.jumpT / TUNING.jumpTime : 0;
-    const lift = Math.sin(Math.PI * t) * 28;
-    if (player.safeT > 0 && Math.floor(clock * 12) % 2 === 0 && phase === 'play') return; // blink after a bump
-    ellipse(sx, sy + 6, 20 - lift * 0.2, 7 - lift * 0.08); paint('rgba(0,0,0,0.3)', false);
-    const cy = sy - 20 - lift;
-    const wob = player.stunT > 0 ? Math.sin(clock * 40) * 0.15 : 0;
-    ctx.save(); ctx.translate(sx, cy); ctx.rotate(wob);
-    ellipse(-8, 18, 7, 5); paint('#5a3520', 2);                              // feet
-    ellipse(8, 18, 7, 5); paint('#5a3520', 2);
-    for (let a = 0; a < 10; a++) {                                           // fur tufts
-      const ang = a / 10 * Math.PI * 2;
-      circle(Math.cos(ang) * 18, Math.sin(ang) * 18, 6); paint('#7a4a2a', false);
-    }
-    circle(0, 0, 20); paint('#7a4a2a');                                      // body
-    ellipse(0, 3, 12, 10); paint('#c99572', 2);                              // face
-    roundRect(-12, -4, 11, 7, 3); paint('#15121c', 2);                       // sunglasses
-    roundRect(1, -4, 11, 7, 3); paint('#15121c', 2);
-    ctx.beginPath(); ctx.arc(0, 6, 4, 0.2, Math.PI - 0.2);                   // smile
-    ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
-    if (!player.hatOff) drawHat(0, -18, -0.08);
-    ctx.restore();
-  }
-
-  // ---------------------------------------------------------------
-  // Drawing the octopus: big pink head with wiggly arms reaching up.
-  // ---------------------------------------------------------------
-  function drawOctopus() {
-    const realY = screenY(octo.y);
-    const sy = Math.min(realY, H + 70);           // when far behind, only the arm tips peek in
-    const sx = octo.x;
-    for (let i = 0; i < 8; i++) {
-      const side = i < 4 ? -1 : 1, k = i % 4;
-      const baseX = sx + side * (20 + k * 14);
-      const wig = Math.sin(clock * 5 + i) * 10;
-      ctx.beginPath();
-      ctx.moveTo(baseX, sy - 20);
-      ctx.quadraticCurveTo(baseX + side * (30 + k * 10) + wig, sy - 70 - k * 8, baseX + side * (10 + k * 22) - wig, sy - 110 + k * 12);
-      ctx.lineCap = 'round';
-      ctx.lineWidth = 20; ctx.strokeStyle = INK; ctx.stroke();
-      ctx.lineWidth = 14; ctx.strokeStyle = '#ff7fc0'; ctx.stroke();
-    }
-    ellipse(sx, sy + 10, 78, 64); paint('#ff7fc0', 4);                      // head
-    ellipse(sx - 26, sy - 6, 15, 18); paint('#ffffff');                     // eyes
-    ellipse(sx + 26, sy - 6, 15, 18); paint('#ffffff');
-    const look = Math.max(-5, Math.min(5, (player.x - sx) / 40));
-    circle(sx - 26 + look, sy - 10, 7); paint(INK, false);
-    circle(sx + 26 + look, sy - 10, 7); paint(INK, false);
-    ellipse(sx - 50, sy + 20, 10, 6); paint('#ff5fa2', false);              // cheeks
-    ellipse(sx + 50, sy + 20, 10, 6); paint('#ff5fa2', false);
-    if (player.hatOff) drawHat(sx + 40, sy - 70, 0.4);                      // the stolen hat
-  }
-
-  // ---------------------------------------------------------------
-  // Drawing the small bars at the top (no words) and the controls.
-  // ---------------------------------------------------------------
-  function drawHud() {
-    // How close to the door: a bar with a little yellow door at the end.
-    const prog = Math.max(0, Math.min(1, player.y / DOOR_ROW_Y));
-    roundRect(340, 16, 280, 22, 11); paint('#241c46');
-    if (prog > 0) { roundRect(340, 16, Math.max(22, 280 * prog), 22, 11); paint('#3ec7d6'); }
-    roundRect(628, 10, 24, 34, 4); paint(DOOR_YELLOW);
-    // How far behind the octopus is: a pink face and a bar that shrinks as it gets close.
-    const gap = Math.max(0, Math.min(1, (player.y - octo.y) / TUNING.octopusMaxGap));
-    circle(34, 27, 16); paint('#ff7fc0');
-    circle(29, 25, 3); paint(INK, false); circle(39, 25, 3); paint(INK, false);
-    roundRect(58, 16, 170, 22, 11); paint('#241c46');
-    if (gap > 0) { roundRect(58, 16, Math.max(22, 170 * gap), 22, 11); paint(gap < 0.35 ? '#ff5f6d' : '#4ade80'); }
-  }
-  function drawControls() {
-    const base = joy ? { x: joy.ox, y: joy.oy } : JOY_HOME;
-    circle(base.x, base.y, JOY_RADIUS); paint('rgba(255,255,255,0.12)', 3);
-    let kx = base.x, ky = base.y;
-    if (joy) {
-      const dx = joy.x - joy.ox, dy = joy.y - joy.oy, d = Math.hypot(dx, dy), m = Math.min(d, 60);
-      if (d > 0) { kx += dx / d * m; ky += dy / d * m; }
-    }
-    circle(kx, ky, 32); paint('rgba(255,255,255,0.55)', 3);
-    circle(JUMP_BTN.x, JUMP_BTN.y, JUMP_BTN.r); paint(jumpHeld || keys.Space ? '#2a9fb0' : '#3ec7d6', 4);
-    ctx.fillStyle = INK; ctx.font = 'bold 34px "Trebuchet MS", Arial, sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('JUMP', JUMP_BTN.x, JUMP_BTN.y + 2);
-  }
-
-  // A card with a title, an optional line, and one button.
-  function drawCard(title, line, button) {
-    ctx.fillStyle = 'rgba(20,15,42,0.72)'; ctx.fillRect(0, 0, W, H);
-    roundRect(170, 110, 620, 430, 28); paint('#4b3c8a', 5);
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold ' + (title.length > 16 ? 44 : 64) + 'px "Trebuchet MS", Arial, sans-serif';
-    ctx.fillText(title, W / 2, 210);
-    if (line) { ctx.font = 'bold 32px "Trebuchet MS", Arial, sans-serif'; ctx.fillText(line, W / 2, 300); }
-    const ready = cardTime >= 0.5;
-    roundRect(CARD_BTN.x, CARD_BTN.y, CARD_BTN.w, CARD_BTN.h, 24); paint(ready ? '#4ade80' : '#3a8f5c', 5);
-    ctx.fillStyle = INK; ctx.font = 'bold 46px "Trebuchet MS", Arial, sans-serif';
-    ctx.fillText(button, W / 2, CARD_BTN.y + CARD_BTN.h / 2 + 2);
-  }
-
-  // Draw everything, back to front.
-  function draw() {
-    drawFloor();
-    // Things further up the hall are drawn first so nearer ones overlap them.
-    const things = [];
-    for (const row of rows) {
-      const sy = screenY(row.y);
-      if (sy < -100 || sy > H + 120) continue;
-      for (const o of row.obstacles) things.push({ y: row.y + 32, draw: drawObstacle.bind(null, o, row.y) });
-      for (const g of row.guests) things.push({ y: row.y + 32, draw: drawGuest.bind(null, g, row.y) });
-    }
-    things.push({ y: player.y, draw: drawSquatch });
-    things.sort(function (a, b) { return b.y - a.y; });
-    for (const t of things) t.draw();
-    drawOctopus();
-    if (phase === 'play' || phase === 'caught') { drawHud(); drawControls(); }
-    if (phase === 'title') drawCard('OCTOPUS CHASE', 'Run for the door. JUMP over stuff.', 'START');
-    if (phase === 'win') drawCard('Made it out!', result.seconds.toFixed(1) + ' seconds', 'NEXT');
-    if (phase === 'lose') drawCard('The octopus got your hat!', '', 'NEXT');
-  }
-
-  // ---------------------------------------------------------------
-  // Main loop: keep the canvas sharp, update, draw.
-  // ---------------------------------------------------------------
-  function fitCanvas() {
-    const dpr = window.devicePixelRatio || 1;
-    const cw = Math.max(1, Math.round((canvas.clientWidth || W) * dpr));
-    const ch = Math.max(1, Math.round((canvas.clientHeight || H) * dpr));
-    if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
-    ctx.setTransform(cw / W, 0, 0, ch / H, 0, 0);
-  }
-
-  function frame(now) {
-    if (!running) return;
-    const dt = lastNow ? Math.min(0.05, (now - lastNow) / 1000) : 0;
-    lastNow = now;
-    clock += dt;
-    cardTime += dt;
-    if (phase === 'play') updatePlay(dt);
-    else if (phase === 'caught') updateCaught(dt);
-    // The camera keeps Squatch in the lower middle and shows the door at the end.
-    const target = Math.max(-200, Math.min(DOOR_ROW_Y + 40 - H + 110, player.y - 210));
-    cam += (target - cam) * Math.min(1, dt * 6 || 1);
-    fitCanvas();
-    draw();
-    rafId = requestAnimationFrame(frame);
-  }
-  cam = Math.max(-200, player.y - 210);
-  rafId = requestAnimationFrame(frame);
-
-  // Stop the game and remove all listeners. Safe to call more than once.
-  function stop() {
-    if (!running) return;
-    running = false;
-    cancelAnimationFrame(rafId);
-    canvas.removeEventListener('pointerdown', onPointerDown);
-    canvas.removeEventListener('pointermove', onPointerMove);
-    canvas.removeEventListener('pointerup', onPointerUp);
-    canvas.removeEventListener('pointercancel', onPointerUp);
-    window.removeEventListener('keydown', onKeyDown);
-    window.removeEventListener('keyup', onKeyUp);
-    window.removeEventListener('blur', onBlur);
-  }
-
-  return { stop: stop };
+function fit() {
+  var stage = document.getElementById("stage");
+  var s = Math.min(stage.clientWidth / 960, stage.clientHeight / 640);
+  if (!s || s < 0) s = 1;
+  canvas.style.width = Math.floor(960 * s) + "px";
+  canvas.style.height = Math.floor(640 * s) + "px";
 }
-</script>
+window.addEventListener("resize", fit);
+fit();
 
-<script>
-// A tiny test page: size the canvas to fit the screen, then play. NEXT starts a fresh game.
-(function () {
-  var canvas = document.getElementById('game');
-  function fit() {
-    var s = Math.min(window.innerWidth / 960, window.innerHeight / 640);
-    canvas.style.width = Math.floor(960 * s) + 'px';
-    canvas.style.height = Math.floor(640 * s) + 'px';
-  }
-  window.addEventListener('resize', fit);
-  fit();
-  function play() {
-    startOctopusChase(canvas, {
-      onEnd: function (result) {
-        console.log('Octopus Chase ended:', result);
-        play();
-      }
-    });
-  }
-  play();
-})();
+function mark() {
+  var buttons = bar.querySelectorAll("button");
+  for (var i = 0; i < buttons.length; i++) buttons[i].setAttribute("aria-pressed", buttons[i].dataset.id === picked.id ? "true" : "false");
+}
+
+function boot(look) {
+  picked = look;
+  mark();
+  if (game) game.stop();
+  game = startOctopusChase(canvas, {
+    outfit: look.outfit,
+    onEnd: function () { boot(look); },
+  });
+  window.__game = game;
+}
+
+LOOKS.forEach(function (look) {
+  var b = document.createElement("button");
+  b.type = "button";
+  b.dataset.id = look.id;
+  b.textContent = look.name;
+  b.addEventListener("click", function () { boot(look); });
+  bar.appendChild(b);
+});
+mark();
+
+window.startOctopusChase = startOctopusChase;
+window.bootChase = boot;
+
+// The checker opens this page with ?test=1 and starts the game itself.
+if (location.search.indexOf("test=1") < 0) boot(picked);
 </script>
 </body>
 </html>
