@@ -3,25 +3,26 @@
 
 | Lines | Heading |
 | --- | --- |
-| 25–37 | # Space Snack Quest |
-| 38–263 | ## Chapter 1 redesign (on main) |
-| 264–278 | ## Music credits |
-| 279–309 | ## Source and build |
-| 310–320 | ## Debug link |
-| 321–328 | ## Automatic checks |
-| 329–332 | ## Screen fit |
-| 333–356 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 357–364 | ## Scene 1 morning |
-| 365–368 | ## SKIP on the sing-along |
-| 369–372 | ## The morning's new order and lines that move on by themselves |
-| 373–376 | ## Chapter 1 kid robot |
-| 377–393 | ## Phase 1: kitchen and diner clarity |
-| 394–406 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 407–420 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 421–430 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 431–448 | ## Progression tests |
-| 449–475 | ## Left as they were |
+| 26–38 | # Space Snack Quest |
+| 39–264 | ## Chapter 1 redesign (on main) |
+| 265–279 | ## Music credits |
+| 280–310 | ## Source and build |
+| 311–321 | ## Debug link |
+| 322–329 | ## Automatic checks |
+| 330–333 | ## Screen fit |
+| 334–357 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 358–365 | ## Scene 1 morning |
+| 366–369 | ## SKIP on the sing-along |
+| 370–373 | ## The morning's new order and lines that move on by themselves |
+| 374–377 | ## Chapter 1 kid robot |
+| 378–394 | ## Phase 1: kitchen and diner clarity |
+| 395–407 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 408–421 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 422–431 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 432–449 | ## Progression tests |
+| 450–476 | ## Left as they were |
 <!-- /section-index -->
+2026-12-04 (hall jokes, branch `feat/hall-jokes-back`, not merged, not pushed): three jokes Brian approved on 2026-11-30 ("We need what's a ganitor, early on..." and "Let's try them all", r9-approvals-2026-11-28.md) and a cleanup took out on 2026-11-29 (commit 29e72eb5) are back, with their original words and speakers (`src/modules/hall-jokes-lines.js`, the three approved spots only; no new line). (1) Day 1 morning, right after the beard wash and before Mops's song line: Squatch "What's a GANITOR?", Mops "Goat janitor. First and only. They had to invent a word."; Mops's GANITOR name tag glows soft white while either is up (`hall-jokes.js` ganitorSteps, played by `morning.js`). (2) Day 1 evening, right after the TV story's "Now" card and before the bedtime story: Squatch "Why can YOUR hair be here?", Mops "Goat hair. Hypo-Alien-Genic." (Mops glows soft white; `tv-story.js`). The later "What's the difference between fur and hair?" / "Paperwork." on the walk home from the bay stays where it is and now follows the hair question as a second step of the same joke. (3) The Day 2 hallway (the lunch, beat 26) has the wanted poster on the back wall right of the photo grid (`hall-jokes-art.js`, the old drawing's shape and colours, bigger so the words read; layers over the locked hallway picture, which is unchanged). Optional taps, as before: the poster says "That's not even a good drawing." then "REWARD: 1 free air filter. Rude."; the poster glows soft white while its line is up; no yellow, no finger margin, the goal's yellow thing first (Easter egg rules). The plaque ("The Great Wookie Clog. Never forget." / "It's a framed hairball. The size of a beanbag." / "Still a framed hairball.") is held for Brian's yes: his 2026-11-30 "try them all" covered the three spots only; it can be restored from commit 57617a4e. Tests: new `tests/hall-jokes.mjs`; `tests/morning-order.mjs` and `tests/bedtime-story.mjs` know the new bubbles. Docs match main: yes. Not yet played by a person.
 # Space Snack Quest
 
 > **The snack is now Stars Cakes** (Brian, 2026-11-26, question 86). Dated entries below keep the old name as it was said then.
