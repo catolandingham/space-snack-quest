@@ -207,8 +207,8 @@ export function openMopOff2({ S, alive, restart, onGoOn, own }) {
     board.style.display = "none";
     intro.style.display = "none";
   }
-  again.addEventListener("click", () => S.phase === "over" && S.overAt >= 0.3 && reset());
-  goOn.addEventListener("click", () => S.phase === "over" && S.overAt >= 0.3 && onGoOn && onGoOn());
+  again.addEventListener("click", () => S.phase === "over" && S.result && reset());
+  goOn.addEventListener("click", () => S.phase === "over" && S.result && onGoOn && onGoOn());
   const sync = () => {
     const left = Math.max(0, WASH.time - S.t),
       n = String(Math.ceil(left)),
@@ -222,7 +222,7 @@ export function openMopOff2({ S, alive, restart, onGoOn, own }) {
       b = `${escapeWords("score-mops")} ${washPct(S, 1)}%`;
     pr.textContent !== a && (pr.textContent = a);
     pm.textContent !== b && (pm.textContent = b);
-    // the end board, a moment after the buzzer
+    // the end board, the instant the round ends (a clock at 0 never sits there alone)
     const R = S.result,
       key = S.phase === "over" && S.overAt >= WASH.over.board && R ? "over" + S.id : "";
     if (key !== shown) {
