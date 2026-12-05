@@ -59,7 +59,7 @@ import { escapeWords } from "./escape-lines.js";
 import { OFFICE_CODE, BAY_DAY, BAY_NIGHT, ES_HOME, ES_BAY, ROBOT_SIGHT, VENT_ROOM, VENT_TUNNEL, ES_HALLWAY, KEYPAD, keyAt, OFFICE, officePicture, OFFICE_V3_PICTURE, SITE, ES_BAR, SNACKS, ES_PACE, WEEK, MOP_CALM, MOPOFF, NEWS, ROUTE_HOME, ROUTE_VENT, ROUTE_OFFICE, ROUTE_BAR, ROUTE_HOME_NIGHT, HALL_GUEST, PLAQUE, FOLLOW, ES_DOORS } from "./escape-place.js";
 import { freshFloor, goatCells, beardAt, mopCalm, goatClean, starFor, robotsAt, drawCalmFloor, drawMopFloor, robotsExit, drawStarCloseup, markPatch, drawScrub, drawBucketSuds } from "./escape-mopoff.js";
 import { MOPOFF_GAME, newContest, contestStep, contestOverStep, contestStart, contestAim, contestToField, contestLayout, drawContest } from "./mopoff-game.js";
-import { mopOff2On, newMopOff2, openMopOff2, mopOff2Advance, mopOff2Clean, mopOffBestPercent, startMopOffReplay } from "./mopoff2.js"; // (the swipe-to-clean Mop-Off, behind ?mopoff=2)
+import { mopOff2On, newMopOff2, openMopOff2, mopOff2Advance, mopOff2Clean, mopOffBestPercent, startMopOffReplay } from "./mopoff2.js"; // (the swipe-to-clean Mop-Off, the one that runs since 2026-11-30; ?mopoff=1 on a local page opens the retired old one)
 import { openFullScreen, fullScreenOpen } from "./fullscreen.js";
 import { drawMopBucketBack, drawMopBucketFront } from "./mop-bucket.js";
 import { doorAt, doorTo, markDoor, freshTrail, followStep } from "./escape-doors.js";
@@ -2460,6 +2460,24 @@ export function createEscape(bridge) {
         d < bd && ((bd = d), (best = { x, y }));
       }
       return { phase: G.phase, t: +G.t.toFixed(2), mops: scr(G.mops.x, G.mops.y), dirty: best && scr(best.x, best.y), closes: G.phase === "over" && G.overAt >= W.over.tapAfter, result: G.result, view: { w: sz.w, h: sz.h } };
+    },
+    /**
+     * The swipe-to-clean Mop-Off now (tests and the kid robot): its phase, where on the screen its field is (mopoff2-art.js
+     * layout: x, y, k, fw, fh; field units to screen), its START and GO ON buttons when they show (screen boxes), and the
+     * result. Null when it is not open.
+     */
+    mopoffWash() {
+      const l = live(),
+        G = l && l.step === "mopoff" && l.game;
+      if (!G || !G.wash || !mopView) return null;
+      const box = (id) => {
+        const el = document.getElementById(id),
+          r = el && getComputedStyle(el).display !== "none" && el.offsetParent !== null ? el.getBoundingClientRect() : null;
+        return r && r.width > 0 ? { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height } : null;
+      };
+      const lay = window.__mopoff2Drew && window.__mopoff2Drew.layout;
+      // (canStart, canGoOn: what a tap on START or GO ON would do now, by the game's own state; the boxes are where they show)
+      return { wash: true, phase: G.phase, t: +G.t.toFixed(2), overAt: G.overAt, result: G.result, field: lay ? { x: lay.x, y: lay.y, k: lay.k } : null, canStart: G.phase === "intro", canGoOn: G.phase === "over" && G.overAt >= 0.3, start: box("mopoff2-start"), goOn: box("mopoff2-goon"), again: box("mopoff2-again") };
     },
     /** The swipe-to-clean Mop-Off's hooks for other branches and the tests (mopoff2.js): his best percent, and the Continue tile's replay. */
     mopoff2: () => ({ bestPercent: mopOffBestPercent, replay: startMopOffReplay }),

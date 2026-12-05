@@ -4,23 +4,23 @@
 | Lines | Heading |
 | --- | --- |
 | 25–37 | # Space Snack Quest |
-| 38–271 | ## Chapter 1 redesign (on main) |
-| 272–286 | ## Music credits |
-| 287–317 | ## Source and build |
-| 318–328 | ## Debug link |
-| 329–336 | ## Automatic checks |
-| 337–340 | ## Screen fit |
-| 341–364 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 365–372 | ## Scene 1 morning |
-| 373–376 | ## SKIP on the sing-along |
-| 377–380 | ## The morning's new order and lines that move on by themselves |
-| 381–384 | ## Chapter 1 kid robot |
-| 385–401 | ## Phase 1: kitchen and diner clarity |
-| 402–414 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 415–428 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 429–438 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 439–456 | ## Progression tests |
-| 457–483 | ## Left as they were |
+| 38–278 | ## Chapter 1 redesign (on main) |
+| 279–293 | ## Music credits |
+| 294–324 | ## Source and build |
+| 325–335 | ## Debug link |
+| 336–343 | ## Automatic checks |
+| 344–347 | ## Screen fit |
+| 348–373 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 374–381 | ## Scene 1 morning |
+| 382–385 | ## SKIP on the sing-along |
+| 386–389 | ## The morning's new order and lines that move on by themselves |
+| 390–393 | ## Chapter 1 kid robot |
+| 394–410 | ## Phase 1: kitchen and diner clarity |
+| 411–423 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 424–437 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 438–447 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 448–465 | ## Progression tests |
+| 466–492 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -37,6 +37,10 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 
 ## Chapter 1 redesign (on main)
 
+2026-12-04 (42-star scoreboard, branch `feat/42-stars`, worktree `ssq-stars`, not pushed, not merged; STACKED on `fix/playtest-1130`, PR #153, because that branch adds the new Mop-Off scoring, and it also merges main so #154's Other row is under it): Chapter 1 now pays 42 stars, the split Brian approved on 2026-12-01 ("Yeah, I'm good with the 42-star split you suggested.", and "Remember that the janitor wants to be able to clean up the whole party afterward to maximize points."). One data table, `src/modules/star-split.js`: Party 10 (snacks 2, dancing 3, group photo 2, cleaning up the whole party 3, the Spotless! bonus), Sneaking 10 (each of the 5 night walks 1, never caught 5), Mop-Off 5 (1 for each fifth of a perfect mop), Secrets 16 (2 for each of the 8 secrets), Other 1 (singing on time, was 10). The board reads "of 42". The snacks and the dance still count in small pieces inside, and pay whole stars as each share is complete. The chapter-end number in the old game code (`ghost1`) is now 5. Chapters 2 to 4 are unchanged. `docs/TUNING-PINS.json` photo-bonus now reads the table (25 to 2), on Brian's 2026-12-01 yes to the split; the Chapter 2 to 4 "Never caught! +250" pin is untouched. An older save (written before the split) is scaled to the new split when it is read, not shown as full rows. The goat airlock secret (+50, `ee("secret","goatspace")`) sits in the old S8/S9 scenes, which only a debug link reaches (the old opening `Sp` is never called), so it is left alone. New test `tests/star-split.mjs`; the tests that used the old numbers were updated. Not yet played by a person.
+2026-11-30 (playtest fixes, branch `fix/playtest-1130`, not pushed, not merged): six fixes from Brian's playtest. (1) As the dance opens, the band's line "Stormtop-vania 1-2-3-4-5!" shows over them in the dance view (`dance-band-line.js`). (2) While he dances the crowd is quieter (0.3, was 0.5) and the band louder (0.8, was 0.6): the song sits about 10 dB over the crowd, where it was about 3; pinned (`dance-band-level`, `dance-crowd-level`). (3) The swipe-to-clean Mop-Off is the default everywhere; the old one opens only with `?mopoff=1` on a local page. (4) Once every snack is stolen the potato's exchange and close-up start by themselves at the next free moment. (5) The POOP zoom is one picture with no room frame between the look and the line, and the bubble keeps off the word. (6) The sleepy head-butt works all through night one's sneak-out, from the start in bed to the walk back. Tests: party-band-shout, party-dance, sound-out, mopoff-v2, mopoff-cutaway and mopoff-fixes (old, ?mopoff=1), escape-mops, ch1-playthrough, ch1-kid-play, egg-potato, egg-crate (frame by frame), home-looks, egg-kick (real double taps). Docs match main: yes. Not yet played by a person.
+
+2026-11-30 (`fix/photo-secret-tap`, draft, not merged): the drawing behind the crooked photo has no big button now (Brian: "The hidden photo is too easy to find - has the big button to click on"). It is found only by a double tap on the crooked photo itself, in the photo wall close-up and on pickup day's push through the hallway, inside its drawn edges with no margin; one tap does nothing, or a small wobble of the frame in the wall close-up. The big button reads NEXT on every photo; the gold outlines and the soft white glow are gone. `LIFT · photo` is marked removed in the lines files and the sheet. The payoff, TAKE · drawing and the tally are unchanged. Tests: `tests/egg-drawing.mjs` (new), `tests/evening.mjs`, `tests/pickup.mjs`, `tests/eotm-photos.mjs`, `tests/ch1-kid-play.mjs`. Docs match main: yes. Not yet played by a person.
 2026-11-30 (`fix/plant-eyes`, not merged): Squatch's eyes show in the Day 2 loading bay plant again (since 2026-11-28 the bay's plant was painted over them). Same eyes drawing, no new art; the party's eyes were not affected. Test: `tests/plant-eyes-show.mjs`.
 2026-11-30 (`fix/restore-lines`, not merged): six lines the 2026-11-28 batch had rewritten are back to Brian's own words (`mops-thumbs` "You know I don't have opposable thumbs.", `mops-wookiee`, `guard-poker` "poker night", `sq-juke` "juke this fool", the banner ROBOTICS DELEGATION!, `mops-one-snack`); CLAUDE.md rule 6 now says a line in his own words is never rewritten in a batch. "The royal flush" and the three LOCKUP sayings are listed as needing his yes. Tests: `tests/line-review-fixes.mjs` and the party and lunch suites. Docs match main: yes. Not yet played by a person. 2026-12-04 (same branch): the counter close-up in the lunch sneak is gone (Brian, review page card 3: "Yeah, I don't think th ecounter closeup is needed."); "...you know the rule, grab one snack." plays in the normal hall view in one bubble over Mops, words unchanged. `tests/lunch-sneak.mjs` checks no close-up or cutaway is open and the bubble sits over Mops; `tests/lunch-ganitor.mjs` checks a tap on the plate is TAKE · snack.
 2026-11-30 (`fix/bucket-home`, not merged), second part: the bucket really goes out through the door in the right wall (it rolls up to the doorway and the wall's edge hides it as it leaves), and every butt reads as a head-butt: a step back with his head going down, a quick lunge until his head is on the bucket, a clonk (the game's existing clang), the bucket tips a little and rolls with his head on it. Both ways: out in the morning (Day 1 and Day 2), in at the homecoming (a butt outside rolls it in through the doorway, then he comes in behind it). Test: `tests/bucket-butt.mjs`. Docs match main: yes. Not yet played by a person.
@@ -102,6 +106,8 @@ Rolled into a ball, Squatch keeps the ball's own eyes and wears nothing on top o
 Office v3 and hall v3 are on for everyone (Brian, 2026-11-29: "Yes to office and hall v3"; branch `art/v3-on`). Both pictures are locked as new versions in `docs/locked-rooms/` (`office-room-empty-v3.png`, `hall-room-empty-v3.png`, with their sha256 in the manifest; v2 stays as history). In the office, HIDE · desk rolls Squatch into the open knee-hole under the desk when the robot comes ("Squatch: hide under the desk"), and the nameplate sits on the desk top; the "roll up where he stands" fallback is gone. The hall has no sound waves beside the speaker. The `?officev3=1` and `?hallv3=1` switches are removed. Tests: `office-hide`, `hall-v3`, `locked-art`, `locked-rooms`, `escape`. Not yet played by a person.
 
 The morning sing-along (2026-11-29, Brian's spec, built on `art/morning-sing`, merged in round 9): `home-music.js` keeps a song clock (`window.SSQ.homeMusic.songTime()`, seconds into Floating in Space; the recording's own time when it is heard, game time when sound is off or blocked). The sung lines' times are one table beside the bleats in `music-picks.js` (`floatingOnce.sung` 22.4, 24.55, 37.05, 39.0, `chorusEnd` 40.8, measured from the recording). After Mops's "Floating in space! It's our favorite song!" Squatch walks beside him and both bop; the sing-along chip and SING ALONG come 2 s before the first lyric; the sung bubble lands on the next lyric (a late tap waits for 37.05); after Mops's answer a 4 s close-up with no words (`cutaway.js` singalong, built from the beard close-up's Mops and the close-up Squatch, swaying, with the morning speaker's notes); back in the room they twirl on their spots (`src/modules/morning-dance.js`) till the chorus ends, Squatch sings again on the last lyric if he took the first, then the goodbye as before. TALK · Mops still skips to the goodbye. Placeholder: no paw-and-hoof hold (no lifted Mops hoof or reaching Squatch arm in the game's drawing code), so they twirl apart. Test: `tests/morning-sing.mjs`. Not yet played by a person.
+
+The goodbye sayings (2026-11-30 approved, built 2026-12-04 on `feat/goodbye-sayings`): each time Mops leaves for work he says the first half of a saying at the door and Squatch answers with the second, a different pair each time, so hiding is something they share, not a rule. Day 1 (after "Stay in here.", before he butts the bucket out): "Stay hidden..." / "...stay well." Day 2 (the home morning, at the door with the bucket out ahead of him; Squatch is still asleep and answers in his sleep): first the catch/Squatch joke, "Be smart, Squatch, don't let him catch." then "Wait, hey, that doesn't rhyme." (both Mops's; NEEDS BRIAN'S YES on the wording and who says it), then "Be a good sir..." / "...hide your fur!". Pickup day (after "In you go." and the climb in, before "Not a sound."): "Out of sight..." / "...till you're home tonight." The pairs are one table, `src/modules/goodbyes.js` (`goodbyeBubbles(day)`); the three places read it. One bubble at a time, each waits for NEXT. Tests: `tests/goodbyes.mjs` (the table, no other module types the words) and each day's own suite (`morning-order.mjs`, `home-morning.mjs`, `pickup.mjs`) checks its pair in order. The secret handshake (not built) may later sit right after the goodbye.
 
 Round 9 combined, second fixer (2026-11-28, same draft PR, not merged): the outside play check's items (a) to (m), each with a test: ↺ on Day 2 keeps Day 2; one bubble rule for every speaker (`bridge.js` bubbleHead); cones by nearness in the lunch and the evening; pickup's costume robots show "?"; one big-button rule (`bridge.js` orderSpots: ROLL · ball only near a cone, the goal before an extra); pickup's chips follow the step; walk spots are their triggers' areas; GRAB · flyer from every side; the evening's floor box in the depth list. New tests: ball-button, bubble-rule-all, cones-nearness, counter-solid, evening-floor-box, flyer-sides, walk-areas. Docs match main: yes. Not yet played by a person.
 
