@@ -391,7 +391,7 @@ export function createMorning(bridge) {
         // Back in the room: Mops shakes his beard fluffy, then stands still facing Squatch.
         e.run(() => (e.set("moPose", "shake"), step("shake"))),
         e.until(() => !M() || M().step !== "shake"),
-        // Brian 2026-12-01 ("We need what's a ganitor, early on."): his GANITOR tag was just seen big in the wash; Squatch asks (hall-jokes.js)
+        // Brian 2026-11-30 ("We need what's a ganitor, early on."): his GANITOR tag was just seen big in the wash; Squatch asks (hall-jokes.js)
         ...ganitorSteps(e),
         e.run(() => M() && (M().singAt = e.time())), // (the sing-along's SKIP run starts with Mops's song line: skipSong)
         e.say("mops", line("mops-song")),

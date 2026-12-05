@@ -104,7 +104,7 @@ export function createTvStory(bridge) {
         e.run(stop),
         e.card("fb", tvLine("card-now")),
         e.run(() => (on = false)),
-        // Brian 2026-12-01 ("Hypo-Alien-Genic after the TV story"): back in the room, before the bedtime story (hall-jokes.js)
+        // Brian 2026-11-30 ("we need hypo alien geni back!!"; this spot approved with "Let's try them all"): back in the room, before the bedtime story (hall-jokes.js)
         ...hypoSteps(e),
       ];
     },

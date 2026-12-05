@@ -321,7 +321,7 @@ const want = [
   "speaker:" + L["speaker-song"].text,
   "cutaway:beard:0",
   "cutaway:beard:1",
-  // (2026-12-04, Brian 2026-12-01 "We need what's a ganitor, early on.": src/modules/hall-jokes.js, tests/hall-jokes.mjs)
+  // (2026-12-04, Brian 2026-11-30 "We need what's a ganitor, early on.": src/modules/hall-jokes.js, tests/hall-jokes.mjs)
   "sq:What's a GANITOR?",
   "mops:Goat janitor. First and only. They had to invent a word.",
   "mops:" + L["mops-song"].text,
