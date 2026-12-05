@@ -2,9 +2,9 @@
  * The dance circle goes away after one dance (Brian, 2026-12-04, N7: "After you dance once, the circle should go away.
  * but you can go back and keep goin gif you want. Agreed?" "Yes"). The outline of the dance spot (party-view.js,
  * danceRingShown in party-hall.js):
- *   - shown before the first dance, while DANCE · circle is on offer;
+ *   - shown before the first dance, while DANCE is on offer;
  *   - gone once he has danced (p.done.dance), and still gone after ↺ (the restart keeps `done`);
- *   - the spot itself still works: standing in it offers DANCE · circle again, and a second dance opens;
+ *   - the spot itself still works: standing in it offers DANCE again, and a second dance opens;
  *   - a close that counts no dance (no moves) leaves the circle.
  *   node tests/party-dance-once.mjs
  */
@@ -60,8 +60,8 @@ const press = () => page.evaluate(() => (window.__ss.actionDown(), window.__ss.a
 const rule = () => page.evaluate(() => window.__ss.op.ch1PartyNow && window.__ss.op.ch1PartyNow.done);
 
 await walkToSpot();
-let s = await until((q) => q.act === "DANCE · circle");
-g.check("walking to the spot offers DANCE · circle", !!s);
+let s = await until((q) => q.act === "DANCE");
+g.check("walking to the spot offers DANCE", !!s);
 g.check("before the first dance the circle is drawn", (await ringDrawn()) > 0);
 g.check("before the first dance, the ring rule says shown", hall.danceRingShown(await page.evaluate(() => JSON.parse(JSON.stringify(window.__ss.op.ch1PartyNow))), true));
 await press();
@@ -82,8 +82,8 @@ const re = await page.evaluate(() => JSON.parse(JSON.stringify(window.__ss.op.ch
 g.check("↺ keeps the dance done, so the circle stays gone", re.done.dance && !hall.danceRingShown(re, true) && (await ringDrawn()) === 0, re.done);
 // walking back: the spot still works, and a second dance opens
 await walkToSpot();
-s = await until((q) => q.act === "DANCE · circle");
-g.check("he can go back: the spot still offers DANCE · circle", !!s);
+s = await until((q) => q.act === "DANCE");
+g.check("he can go back: the spot still offers DANCE", !!s);
 await press();
 s = await until((q) => q.full, 3000);
 g.check("and a second dance opens", !!s);

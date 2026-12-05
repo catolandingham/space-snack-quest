@@ -17,7 +17,7 @@
 | 536–539 | ## Chapter 1 replot, recorded and not built |
 | 540–756 | ## Changelog |
 <!-- /section-index -->
-2026-12-05 (branch `fix/dance-circle-once`, not merged): the dance spot's gold outline shows only until he has danced once; after that it is gone, also after ↺, and standing in the spot still offers DANCE · circle so he can dance again (Brian, 2026-12-04, N7: "After you dance once, the circle should go away. but you can go back and keep goin gif you want. Agreed?" "Yes"). The button's caption "circle" is unchanged (see the pull request). `danceRingShown` in `src/modules/party-hall.js`, used by `party-view.js`; test `tests/party-dance-once.mjs`; `tests/party-bar-goal.mjs` updated. Docs match main: yes. Not yet played by a person.
+2026-12-05 (branch `fix/dance-circle-once`, not merged): the dance spot's gold outline shows only until he has danced once; after that it is gone, also after ↺, and standing in the spot still offers DANCE so he can dance again (Brian, 2026-12-04, N7: "After you dance once, the circle should go away. but you can go back and keep goin gif you want. Agreed?" "Yes"). The party dance button reads just "DANCE" (Brian, 2026-12-05: "DANCE · circle" is gone; the line is `button-dance` in `src/modules/party-lines.js`, row 32 of `docs/PARTY-LINES-FOR-BRIAN.md`). `danceRingShown` in `src/modules/party-hall.js`, used by `party-view.js`; test `tests/party-dance-once.mjs`; `tests/party-bar-goal.mjs` updated. Docs match main: yes. Not yet played by a person.
 | 76–82 | # Master backlog |
 | 83–363 | ## Where main is (Chapter 1 redesign) |
 | 364–378 | ## Register |

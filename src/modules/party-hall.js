@@ -298,7 +298,7 @@ export function barIsNext(p) {
 }
 
 /**
- * The dance spot's outline (party-view.js). It shows while DANCE · circle is on offer and he has not danced yet; once
+ * The dance spot's outline (party-view.js). It shows while DANCE is on offer and he has not danced yet; once
  * he has (p.done.dance, kept by ↺) it is gone, and the spot still works when he walks back (Brian, 2026-12-04, N7:
  * "After you dance once, the circle should go away. but you can go back and keep goin gif you want." "Yes"). `offered`:
  * the hall offers the dance spot now.

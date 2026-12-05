@@ -152,7 +152,7 @@ export function createView(h) {
       // the party is at night: the hall's night look (night-look.js), its window onto space and FUR alarm kept bright
       picture: nightPicture("hall", h.picture),
       banner: { glow: p.glow || 0 },
-      // the dance spot's outline, while DANCE · circle is on offer (hidden while he dances: Brian 2026-11-25), and not
+      // the dance spot's outline, while DANCE is on offer (hidden while he dances: Brian 2026-11-25), and not
       // once the bar is the goal (fix 16): yellow is where to act, so only the bar is outlined then (rule 9)
       danceRing: LATE.has(p.scene) && danceRingShown(p, h.spots().some((q) => q.id === "dance")),
       lights: p.lights ? { dim: p.lightK == null ? 1 : p.lightK, color: SONG_LIGHTS[(p.song || 0) % 3] } : null,
