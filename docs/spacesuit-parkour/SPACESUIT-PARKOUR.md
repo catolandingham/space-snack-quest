@@ -16,6 +16,7 @@ He picked the recommended choice on every question, and he said yes to the word 
 8. The octopus wears the clear ball, with the white band at his neck. His little hat stays.
 9. Once the suits are on, the space suit covers the yellow rain boots and the yellow spot on the shirt. The exit door is the only yellow added for the run. Before the suits go on, the party clothes show as they are.
 10. The opening plays itself for about 3 seconds. No tap.
+11. The line shows during those 3 seconds. It does not wait for a tap. His wording now is "I gotta juke this foo". The earlier wording in these notes, "I better juke this foo", is dropped.
 
 There is no one named Mike. The opening is not about someone leaving. It starts with the hug the game already plays.
 
@@ -56,11 +57,22 @@ The run pictures use the round helmet and the party-night clothes. The goat horn
 | `octopus-suit-bubble.png` | Octopus in a clear ball. His little hat stays out |
 | `octopus-suit-vest.png` | Octopus with a white neck piece only |
 | `open-hug.png` | The hug the game already plays, on the locked hall |
-| `open-line.png` | Squatch says "I better juke this foo" |
+| `open-line.png` | Squatch says "I gotta juke this foo" |
 | `open-run.png` | He starts running, still in the hall |
 | `cut-catwalk.png` | Outside, suits on. The run starts |
-| `exit-hall-doors.png` | The locked hall, with the three ways out marked |
-| `exit-bay-outside.png` | The locked loading bay. Box 1 is the outside it already opens onto |
+| `arc-chase.png` | The octopus follows, arms out, still friendly |
+| `arc-suits.png` | The suit-up chamber. He puts a suit on too |
+| `arc-climb.png` | Squatch climbs back in through the window quarter |
+| `arc-close.png` | Back at the snack bar. The thirsty line is proposed |
+| `exit-a-1.png` | Window quarter, still shut |
+| `exit-a-2.png` | That quarter slid open |
+| `exit-a-3.png` | He drops into the chamber |
+| `exit-b-1.png` | At the left plant, the one by the window |
+| `exit-b-2.png` | Plant shoved aside, grate in the floor |
+| `exit-b-3.png` | He drops through the grate |
+| `exit-c-no-boxes.png` | The locked hall unchanged. There are no boxes |
+| `exit-chamber.png` | The suit-up chamber |
+| `exit-airlock.png` | The airlock, opening onto the outside |
 
 No arrows. No sparkles. No extra props. Once the suits are on, the yellow on Squatch is covered. The big yellow shape in the run is the exit door. The octopus's own little hat is still in his picture, because Brian said to keep it. Before the suits go on, the yellow boots and the shirt spot still show.
 
@@ -87,25 +99,40 @@ It starts the same way the party does now. The octopus comes in for the hug. Tha
 The pictures are on the locked hall. The hall picture was not changed.
 
 1. `open-hug.png`. The hug, as the game already plays it. Party clothes. No suits yet.
-2. `open-line.png`. The line, in a bubble over Squatch.
-3. `open-run.png`. He runs. The octopus follows. Still in the hall, still in the party clothes.
-4. `cut-catwalk.png`. Outside, suits on. The yellow boots and the shirt spot are covered. The yellow door is the goal.
+2. `open-line.png`. Squatch says "I gotta juke this foo". That line shows during the 3 seconds. It does not wait.
+3. `open-run.png` and `arc-chase.png`. He runs. The octopus comes after him with his arms out, reaching, still smiling. He is a friendly, tipsy-feeling party guest. He is not trying to hurt Squatch. No bottles and no drunk cues.
+4. `arc-suits.png`. In the suit-up chamber, the octopus puts a suit on too.
+5. `exit-airlock.png` then `cut-catwalk.png`. They go out the airlock onto the catwalk. The parkour run is the catwalk. Suits are on, so Squatch's yellow boots and shirt spot are covered. The yellow door is the goal.
+6. `arc-climb.png`. The run comes back around. He climbs in through the same opening.
+7. `arc-close.png`. Back in the hall, at the snack bar. The octopus's line there is proposed, not approved: "That was such a fun game. I'm thirsty!"
 
-The game today says "I gotta dodge this guy!" at this moment. Brian's new words for this design are "I better juke this foo".
+The game today says "I gotta dodge this guy!" at the hug. Brian's words for this design are "I gotta juke this foo".
 
-He already said the opening plays itself for about 3 seconds, with no tap. The line is part of that opening. One question below asks whether the line still waits, the way other lines do.
+A win plays the climb and the closing, then goes back to the story. A loss goes to the start card and skips the closing. He did not finish the loop, so the party does not get the goodbye. That is the recommendation. It keeps "a win goes to the story" and "a loss goes to the start card."
 
-## How he gets out of the hall
+## Which room each frame uses
 
-The great hall does not have a door that opens onto the catwalk. It has two openings that are already doors, and one window. The marks are on a copy of the locked picture. The locked file was not changed. No new door was drawn into the wall.
+| Frame | Room art |
+| --- | --- |
+| Hug, line, run, chase, climb, closing | The locked party hall, `docs/locked-rooms/hall-room-empty-v3.png`. Not changed. People are drawn on a copy. |
+| Suit-up chamber and airlock | Not a locked room. A simple new space, drawn for this design only. |
+| Catwalk run | Not a locked room. The outside run. The yellow door is the goal. |
 
-`exit-hall-doors.png` is the locked hall with three boxes:
+## Hidden ways out
 
-1. The opening at the back of the right wall. That is the hallway door. The game already walks people through it. The hallway already leads to the loading bay. The bay already opens outside, at the ship and the ramp (`exit-bay-outside.png`, box 1, also a copy of the locked bay). The catwalk is that outside. Code: small. It is a walk through doors the game already has, then the run starts. He can use this way again, because he already does.
-2. The opening in the bottom wall. That is his door home. It already works, every day. It goes into the apartment, not outside. Using it for the catwalk would make the home door open onto space once. Code would be small, and the passage would be a lie. Not this one.
-3. The big window. It is not a door. Nothing in the game walks through it. A cutscene that sends him through the glass is a new way out of a wall. If the window-washing chore later uses that same way, it is not a one-off. If it does not, he walked through a wall once and cannot do it again. Code: medium. The window would have to become a real opening.
+Brian wants a hidden way near the big window, not a plain door. These are overlays on a copy of the locked hall. The locked file was not changed.
 
-Recommended: box 1. Hallway door, then the bay, then outside. No new door. No wall he can walk through only once.
+The hall has two planters. The one by the window is the left plant. The other is in the middle of the floor. There are no boxes or crates to push. The snack bar has stools and snacks, not boxes. The floor vent is already there, and it is a different thing. It is not under either plant. Option C is not drawn with invented boxes.
+
+After any of these, the next rooms are the same: the suit-up chamber (`exit-chamber.png`, `arc-suits.png`), the airlock (`exit-airlock.png`), then the catwalk (`cut-catwalk.png`).
+
+**A. A quarter of the big window.** `exit-a-1.png` the right-hand quarter, still shut, marked with a plain dark line. `exit-a-2.png` that quarter has slid aside and the gap is open. `exit-a-3.png` he drops into the chamber. Code: medium. The window is painted into the locked picture, so the moving quarter is a layer on top, not a new room file. It slides shut after they are through, so the hall looks the same again. The "wash outside windows" chore can use that same quarter later. Then it is not a wall he can use only once.
+
+**B. Shove the planter.** `exit-b-1.png` he is at the left plant, the one by the window. `exit-b-2.png` the plant is shoved aside and a grate is in the floor where it stood. `exit-b-3.png` he drops in. Code: medium. The plant is painted into the locked picture, so the game covers those pixels, draws the plant to one side, then slides it back. The grate closes. The hall matches the locked picture again. The same hatch can be the way out for the window chore later.
+
+**C. Push the boxes.** There are no boxes in the locked hall. Drawing some would invent a prop the room does not have. Code: large, and it would change the locked look. Not this one. `exit-c-no-boxes.png` is the locked hall with nothing added.
+
+Recommended: A. He named the window first. The quarter closes, and the window chore can use it again.
 
 ## How a run goes
 
@@ -172,24 +199,24 @@ The 0:52 on the win picture is an example, for a run that took 52 seconds.
 
 ## Questions still open
 
-**1. Which way out of the hall?**
+**1. Which hidden way out?**
 
-- A. The hallway door that is already there, then the hallway, then the loading bay, then outside. Small change. He can use that way again.
-- B. His door home. It already works, and it goes the wrong way.
-- C. Through the big window. That wall is not a door today.
+- A. A quarter of the big window slides open, then shuts again. The window chore can use it later.
+- B. He shoves the left planter aside, drops through a grate, and the planter slides back.
+- C. He pushes boxes aside. The locked hall has no boxes.
 - D. None of these.
 
 Recommended: A.
 
-**2. The line "I better juke this foo" is part of an opening that plays itself.**
+**2. When does the closing play?**
 
-Other lines in the game wait until he taps NEXT. This opening was set to play for about 3 seconds with no tap.
+The line at the snack bar is proposed: "That was such a fun game. I'm thirsty!"
 
-- A. The line shows during those 3 seconds. It does not wait.
-- B. The line waits for NEXT, like other lines. The opening is then longer, and it needs a tap.
+- A. Only after a win. Then the story. A loss goes to the start card and skips the closing.
+- B. After a win and after a loss.
 - C. None of these.
 
-Recommended: A. He already said the opening does not wait.
+Recommended: A.
 
 ## For the next builder
 
@@ -221,7 +248,7 @@ These stills were drawn with the game's own Squatch and the real octopus. The pa
 - The party outfit used here is the one the game puts on when the dress-up was skipped: top hat, sunglasses, orange shirt, yellow boots. A kid who picked different clothes would wear those instead. That is not drawn.
 - The octopus's clear ball is the suit used in the run, until Brian picks.
 - A clean run of about 50 seconds, an 8 second quiet start, a one second tentacle reach, a 5 second rest, and a 3 second opening are a feel, not locked numbers.
-- The way out of the hall is the hallway door, until Brian picks.
-- The line shows during the 3 second opening and does not wait, until Brian picks.
+- The hidden way out is the window quarter, until Brian picks.
+- The closing plays only after a win, until Brian picks.
 
 Not yet played by a person

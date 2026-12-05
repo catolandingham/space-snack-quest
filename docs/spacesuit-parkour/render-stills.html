@@ -823,14 +823,13 @@ function openLine(ctx) {
   const feet = 500;
   drawOctopus(ctx, 300, feet, ADULT, null, "");
   drawHero(ctx, 560, feet, { bare: true, arms: ARMS.run });
-  sayLine(ctx, 560, feet - 250, "I better juke this foo");
+  sayLine(ctx, 560, feet - 250, "I gotta juke this foo");
 }
 
 function openRun(ctx) {
   hallBackdrop(ctx);
-  // Toward the hallway opening already in the right wall. No new door.
-  drawOctopus(ctx, 480, 470, ADULT, null, "");
-  drawHero(ctx, 820, 330, { bare: true, arms: ARMS.run });
+  drawOctopus(ctx, 300, 480, ADULT, null, "");
+  drawHero(ctx, 520, 420, { bare: true, arms: ARMS.run });
 }
 
 function cutSuited(ctx) {
@@ -931,7 +930,170 @@ async function main() {
     fn(canvas.getContext("2d"));
   }
   octopusOptions();
-  const cuts = { "open-hug": openHug, "open-line": openLine, "open-run": openRun, "cut-catwalk": cutCatwalk };
+  const SX = 960 / 1280;
+const SY = 640 / 830;
+const WIN = { x0: 47 * SX, y0: 92 * SY, x1: 830 * SX, y1: 300 * SY };
+const PLANT = { sx: 90, sy: 350, sw: 90, sh: 120 };
+
+function hallCopy(ctx) {
+  hallBackdrop(ctx);
+}
+
+function windowQuarterBox() {
+  const span = WIN.x1 - WIN.x0;
+  return { x: WIN.x0 + span * 0.75, y: WIN.y0 + 8, w: span * 0.25 - 6, h: WIN.y1 - WIN.y0 - 16 };
+}
+
+function drawWindowShut(ctx) {
+  hallCopy(ctx);
+  const q = windowQuarterBox();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = INK;
+  ctx.strokeRect(q.x, q.y, q.w, q.h);
+  drawHero(ctx, q.x - 80, WIN.y1 + 90, { bare: true, arms: ARMS.run });
+}
+
+function drawWindowOpen(ctx) {
+  hallCopy(ctx);
+  const q = windowQuarterBox();
+  ctx.fillStyle = "#1a2030";
+  ctx.fillRect(q.x, q.y, q.w, q.h);
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = INK;
+  ctx.strokeRect(q.x, q.y, q.w, q.h);
+  if (hallImg) {
+    ctx.drawImage(hallImg, q.x / SX, q.y / SY, q.w / SX, q.h / SY, q.x - q.w, q.y, q.w, q.h);
+  }
+  drawHero(ctx, q.x + q.w / 2, WIN.y1 + 80, { bare: true, arms: [{ a: -2.2 }, { a: 2.2 }] });
+}
+
+function drawDrop(ctx, hole) {
+  ctx.fillStyle = "#2c3548";
+  ctx.fillRect(0, 0, 960, 640);
+  ctx.fillStyle = "#3e4b5e";
+  ctx.fillRect(0, 430, 960, 210);
+  ctx.fillStyle = "#1a2030";
+  ctx.fillRect(hole.x, 0, hole.w, 120);
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = INK;
+  ctx.strokeRect(hole.x, 0, hole.w, 120);
+  drawHero(ctx, hole.x + hole.w / 2, 250, { bare: true, arms: [{ a: -2.4 }, { a: 2.4 }] });
+  ctx.beginPath();
+  ctx.arc(180, 360, 46, 0, Math.PI * 2);
+  ctx.fillStyle = "#c5e6f6";
+  ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.roundRect(140, 420, 80, 28, 8);
+  ctx.fillStyle = WHITE;
+  ctx.fill();
+  ctx.stroke();
+}
+
+function plantAt() {
+  return { x: PLANT.sx * SX, y: PLANT.sy * SY, w: PLANT.sw * SX, h: PLANT.sh * SY };
+}
+
+function drawPlantShut(ctx) {
+  hallCopy(ctx);
+  const p = plantAt();
+  drawHero(ctx, p.x + p.w + 90, p.y + p.h, { bare: true, arms: [{ a: 0.9 }, { a: -0.4 }] });
+}
+
+function drawPlantOpen(ctx) {
+  hallCopy(ctx);
+  const p = plantAt();
+  ctx.fillStyle = "#eae5da";
+  ctx.fillRect(p.x - 6, p.y - 6, p.w + 16, p.h + 16);
+  const gx = p.x + 8;
+  const gy = p.y + 16;
+  ctx.fillStyle = "#2a3038";
+  ctx.fillRect(gx, gy, 64, 44);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 4;
+  ctx.strokeRect(gx, gy, 64, 44);
+  ctx.beginPath();
+  for (let i = 1; i <= 3; i++) {
+    ctx.moveTo(gx + i * 16, gy + 4);
+    ctx.lineTo(gx + i * 16, gy + 40);
+  }
+  ctx.stroke();
+  if (hallImg) ctx.drawImage(hallImg, PLANT.sx, PLANT.sy, PLANT.sw, PLANT.sh, p.x + 120, p.y, p.w, p.h);
+  drawHero(ctx, p.x + 200, p.y + p.h, { bare: true, arms: [{ a: 1.1 }, { a: 0.4 }] });
+}
+
+function drawPlantDrop(ctx) {
+  drawDrop(ctx, { x: 420, w: 120 });
+}
+
+function drawWindowDrop(ctx) {
+  drawDrop(ctx, { x: 400, w: 160 });
+}
+
+function drawAirlockOpen(ctx) {
+  airlockRoom(ctx);
+  ctx.fillStyle = "#161b2e";
+  ctx.fillRect(760, 180, 200, 320);
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = INK;
+  ctx.strokeRect(760, 180, 200, 320);
+  drawOctopus(ctx, 280, 500, ADULT, null, "bubble");
+  drawHero(ctx, 560, 500, { suit: "bubble", arms: ARMS.run });
+}
+
+function chaseReach(ctx) {
+  hallCopy(ctx);
+  const q = windowQuarterBox();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = INK;
+  ctx.strokeRect(q.x, q.y, q.w, q.h);
+  const g = { id: "octopus-guest", x: 280, y: 470, arms: { k: 0.85, toward: 1, hug: false } };
+  drawOctopusArmsOut(ctx, guestArt, g, ADULT, 0.2);
+  drawHero(ctx, 500, 430, { bare: true, arms: ARMS.run });
+}
+
+function bothSuitUp(ctx) {
+  drawDrop(ctx, { x: 400, w: 160 });
+  drawOctopus(ctx, 250, 500, ADULT, null, "bubble");
+}
+
+function climbBack(ctx) {
+  hallCopy(ctx);
+  const q = windowQuarterBox();
+  ctx.fillStyle = "#1a2030";
+  ctx.fillRect(q.x, q.y, q.w, q.h);
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = INK;
+  ctx.strokeRect(q.x, q.y, q.w, q.h);
+  drawHero(ctx, q.x + q.w / 2, WIN.y1 + 70, { suit: "bubble", arms: [{ a: -2.3 }, { a: 2.3 }] });
+}
+
+function closingBar(ctx) {
+  hallCopy(ctx);
+  drawOctopus(ctx, 760, 470, ADULT, null, "bubble");
+  drawHero(ctx, 560, 500, { suit: "bubble", arms: ARMS.rest });
+  sayLine(ctx, 760, 250, "That was such a fun game. I'm thirsty!");
+}
+
+const cuts = {
+  "open-hug": openHug,
+  "open-line": openLine,
+  "open-run": openRun,
+  "cut-catwalk": cutCatwalk,
+  "exit-a-1": drawWindowShut,
+  "exit-a-2": drawWindowOpen,
+  "exit-a-3": drawWindowDrop,
+  "exit-b-1": drawPlantShut,
+  "exit-b-2": drawPlantOpen,
+  "exit-b-3": drawPlantDrop,
+  "exit-chamber": function (ctx) { drawDrop(ctx, { x: 400, w: 160 }); },
+  "exit-airlock": drawAirlockOpen,
+  "arc-chase": chaseReach,
+  "arc-suits": bothSuitUp,
+  "arc-climb": climbBack,
+  "arc-close": closingBar,
+};
   for (const [id, fn] of Object.entries(cuts)) {
     const canvas = makeCanvas(id, 960, 640);
     fn(canvas.getContext("2d"));
