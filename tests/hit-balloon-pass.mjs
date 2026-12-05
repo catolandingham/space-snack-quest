@@ -1,5 +1,5 @@
 /**
- * On Robot wins, GO ON tells the story the player passed with no points.
+ * On Robot wins, GIVE UP tells the story the player passed with no points.
  * PLAY AGAIN starts another match and does not call onEnd.
  *   SSQ_PORT_OFFSET=4300 node tests/hit-balloon-pass.mjs
  */
@@ -60,7 +60,7 @@ try {
   });
   await page.setViewport({ width: 1100, height: 800, deviceScaleFactor: 1 });
   await page.goto(`http://127.0.0.1:${port}/hit-balloon-v4-wip.html?shot=1`, { waitUntil: "networkidle0" });
-  await page.waitForFunction(() => window.__HB && window.__HB.LOSS_GOON);
+  await page.waitForFunction(() => window.__HB && window.__HB.LOSS_GIVEUP);
 
   const click = async (box) => {
     const at = await page.evaluate((b) => {
@@ -98,12 +98,12 @@ try {
     hb.S.pointWinner = 1;
   });
   await new Promise((r) => setTimeout(r, 200));
-  const go = await page.evaluate(() => window.__HB.LOSS_GOON);
+  const go = await page.evaluate(() => window.__HB.LOSS_GIVEUP);
   await click(go);
   await new Promise((r) => setTimeout(r, 300));
   const result = ended[0];
   check(
-    "GO ON passes with no points",
+    "GIVE UP passes with no points",
     !!result && result.won === false && result.passed === true && result.points === 0,
     result,
   );

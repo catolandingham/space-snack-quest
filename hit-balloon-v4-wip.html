@@ -409,9 +409,9 @@ function startHitBalloon(canvas, options) {
   const CARD = { x: 48, y: 48, w: 864, h: 544 };
   const BUTTON = { x: W / 2 - 140, y: 450, w: 280, h: 110 };
   const END_BUTTON = { x: W / 2 - 140, y: 390, w: 280, h: 100 };
-  // Robot wins: two choices, same idea as the swipe Mop-Off end board. Words are PROPOSED.
+  // Robot wins: PLAY AGAIN is PROPOSED. GIVE UP is approved. It passes with no points.
   const LOSS_AGAIN = { x: W / 2 - 290, y: 360, w: 270, h: 110 };
-  const LOSS_GOON = { x: W / 2 + 20, y: 360, w: 270, h: 110 };
+  const LOSS_GIVEUP = { x: W / 2 + 20, y: 360, w: 270, h: 110 };
   const HELP_BTN = { x: W - 16 - 110, y: 16, r: 55 }; // 110 logical px: 44 px on a narrow phone
   const STEP = 1 / 120;                            // physics step size
   const GREEN = '#2bc48a';
@@ -1730,7 +1730,7 @@ function startHitBalloon(canvas, options) {
       if (kind === 'end' && won) drawCardButton(END_BUTTON, 'NEXT');
       if (kind === 'end' && !won) {
         drawCardButton(LOSS_AGAIN, 'PLAY AGAIN');
-        drawPlainButton(LOSS_GOON, 'GO ON');
+        drawPlainButton(LOSS_GIVEUP, 'GIVE UP');
       }
     }
   }
@@ -1812,7 +1812,7 @@ function startHitBalloon(canvas, options) {
       if (S.ended) return;
       if (S.score[0] > S.score[1]) { if (inBox(pt, END_BUTTON)) pressButton(); }
       else if (inBox(pt, LOSS_AGAIN)) startMatch();
-      else if (inBox(pt, LOSS_GOON)) passGame();
+      else if (inBox(pt, LOSS_GIVEUP)) passGame();
       return;
     }
     if (S.screen === 'title' || S.screen === 'help') { if (inButton(pt)) pressButton(); return; }
@@ -1878,7 +1878,7 @@ function startHitBalloon(canvas, options) {
     window.__HB = {
       S, ball, players, T, keys, pops,
       serve, scorePoint, spawnPop, startMatch, pressButton, passGame, startCharge, releaseHit, aimAt, releaseServe,
-      LOSS_AGAIN, LOSS_GOON, END_BUTTON,
+      LOSS_AGAIN, LOSS_GIVEUP, END_BUTTON,
       sweetFraction, dangerFraction, hitPower, gravityNow, powerMul, lineYNow,
       sweetApexY, dangerApexY, hazardBandY, hazardCircles, ceilingGaps,
       predict, timeUntil, reachOf, update,
