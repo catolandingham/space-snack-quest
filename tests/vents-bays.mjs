@@ -121,6 +121,7 @@ for (const b of BEATS) {
       { b, V },
     );
     g.check(b.name + ": standing on the vent until security finds him ends on the LOCKUP card", !!card && /LOCKUP/.test(card), card);
+    g.check(b.name + ': the card after a vent capture reads "A guard saw him." (the approved who-guard id, like the Day 2 bay), not a robot', !!card && /A guard saw him\./.test(card) && !/robot/i.test(card), card);
     await ctx.close();
   }
   // ---------- 3: rolled up (the way to hide): nothing ----------

@@ -90,7 +90,7 @@ import { createGuestArt } from "./guests.js";
 import { coneFrom } from "./party-watch.js";
 import { BAY_SOLIDS, coneOnBody, watchTick, drawWatchCone, drawWatchMark, newGuard, guardTick, drawGuard } from "./bay-watch.js";
 import { splitLine } from "./line-split.js";
-import { partyLine } from "./party-lines.js";
+import { partyLine, lockupCause } from "./party-lines.js";
 import { adultPxFor, doorAdultPx } from "./room-sizes.js";
 
 export const PICKUP_ID = "ch1-pickup";
@@ -789,6 +789,7 @@ export function createPickup(bridge) {
       bridge.alarmSound();
       sfx("bleep");
       l.guard = newGuard(s);
+      l.furCaught = true; // (the card names the vent, not a robot: "A guard saw him by the vent." from the party's approved ids)
     }
   }
   // The one capture rule: a robot sees him; the FUR alarm; a guard comes in from the hallway toward where he was seen.
@@ -805,9 +806,11 @@ export function createPickup(bridge) {
       res = guardTick(l.guard, e.pos("sq"), sqScale("hangar"), e.get("sqPose") !== "stand", dt);
     if (res === "caught") {
       l.guard = null;
-      e.catchSquatch(pickupWords("lockup-cause"));
+      e.catchSquatch(l.furCaught ? lockupCause("who-guard", "where-vent") : pickupWords("lockup-cause"));
+      l.furCaught = false;
     } else if (res === "lost") {
       l.guard = null;
+      l.furCaught = false;
       L().bots.forEach((b) => ((b.mark = ""), (b.seenT = 0)));
       e.lostYou(partyLine("note-lost"));
     }

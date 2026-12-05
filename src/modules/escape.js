@@ -96,7 +96,7 @@ import { coneFrom, lookAt, drawCones } from "./party-watch.js";
 import { BAY_SOLIDS, SIGHT, bayPath, coneOnBody, watchTick, drawWatchCone, drawWatchMark, newGuard, guardTick, drawGuard } from "./bay-watch.js";
 import { splitLine } from "./line-split.js";
 import { nightPicture, nightPictureFor, noteNightPicture, isNightNow } from "./night-look.js";
-import { partyLine } from "./party-lines.js";
+import { partyLine, lockupCause } from "./party-lines.js";
 import { adultPxFor } from "./room-sizes.js";
 import { PEN, ROBOT_UNITS, newHallPen, penTick, robotAt, penRobotCone, janitorCone, janitorPhase, janitorHead, penSolids, penCrateItems, drawPenRobot, coneOnFloor, penWatch, FLOOR_LINE } from "./hallway-pen.js";
 import { alienWorkerHeadTop, drawAlienWorker } from "./alien-workers.js";
@@ -820,6 +820,7 @@ export function createEscape(bridge) {
       sfx("bleep");
       Object.assign(l.robot, { phase: "pull", t: 0, mark: "" });
       l.guard = newGuard(s);
+      l.furCaught = true; // (the card names the vent, not a robot: "A guard saw him by the vent." from the party's approved ids)
     }
   }
   // The guard, every frame while he is out (bay-watch.js guardTick): caught, the LOCKUP card; lost, "They lost you.".
@@ -828,9 +829,11 @@ export function createEscape(bridge) {
       res = guardTick(l.guard, e.pos("sq"), sqScale("hangar"), sqHidden(), dt);
     if (res === "caught") {
       l.guard = null;
-      e.catchSquatch(escapeWords("lockup-cause"));
+      e.catchSquatch(l.furCaught ? lockupCause("who-guard", "where-vent") : escapeWords("lockup-cause"));
+      l.furCaught = false;
     } else if (res === "lost") {
       l.guard = null;
+      l.furCaught = false;
       e.lostYou(partyLine("note-lost"));
     }
   }
