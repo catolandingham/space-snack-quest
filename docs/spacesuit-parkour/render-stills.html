@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Spacesuit Parkour stills</title>
+  <base href="/" />
+</head>
+<body>
+<script type="module">
+import { drawSquatchArt, armEnds, SQUATCH_LOOK } from "/src/modules/squatch-art.js";
+import { drawPiece, drawOutfit } from "/src/modules/party-art.js";
+import { drawBoomerangHorns } from "/src/modules/disguise-art.js";
+import { createGuestArt, TEAL_PX } from "/src/modules/guests.js";
+import { armAt, drawOctopusArmsOut, drawHug } from "/src/modules/party-octopus-art.js";
+
+const INK = "#1e2430";
+const SKY = "#161b2e";
+const VOID = "#10141f";
+const HULL = "#2a3344";
+const WINDOW = "#4d6278";
+const WALK = "#d5dbe3";
+const WALK_UNDER = "#7e8c9a";
+const DOOR = "#ffd43b";
+const WHITE = "#f7f8f4";
+const NAVY = "#2b3a67";
+const BLUE = "#3478f6";
+const BLUE_DARK = "#2456b0";
+const TEAL = "#1f7a72";
+const PINK = "#dc7896";
+const PAW = "#f4c39a";
+
+const SCALE = 3.15;
+const PLAY = { w: 960, h: 640, feet: 508 };
+
+// Party night, when the octopus chase happens. The kid picks this in the dress-up.
+// If a picture is opened with no dress-up first, the game uses this same set.
+// The goat horns are a later disguise. They are not on him at the party.
+const PARTY = Object.freeze({ head: "", face: "shades", body: "shirt", legs: "boots" });
+const PARTY_WITH_HAT = Object.freeze({ head: "tophat", face: "shades", body: "shirt", legs: "boots" });
+
+const ARMS = {
+  rest: null,
+  run: [{ a: -0.55 }, { a: 0.95 }],
+  jump: [{ a: -2.45 }, { a: 2.45 }],
+  slide: [{ a: 0.35, bend: 0.95 }, { a: 1.15, bend: 0.75 }],
+  climb: [{ a: -2.6 }, { a: 2.6 }],
+};
+
+function paint(ctx, fill, lw) {
+  if (fill) {
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+  if (lw) {
+    ctx.lineWidth = lw;
+    ctx.strokeStyle = INK;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.stroke();
+  }
+}
+
+function sleeve(ctx, a, color) {
+  const dx = a.hand.x - a.shoulder.x;
+  const dy = a.hand.y - a.shoulder.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const keep = 3.1;
+  const x1 = a.hand.x - (dx / len) * keep;
+  const y1 = a.hand.y - (dy / len) * keep;
+  const midX = a.elbow.x === a.hand.x && a.elbow.y === a.hand.y ? x1 : a.elbow.x;
+  const midY = a.elbow.x === a.hand.x && a.elbow.y === a.hand.y ? y1 : a.elbow.y;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(a.shoulder.x, a.shoulder.y);
+  ctx.lineTo(midX, midY);
+  ctx.lineTo(x1, y1);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 6.4;
+  ctx.stroke();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 4.6;
+  ctx.stroke();
+}
+
+function bootsAndLegs(ctx, color, boot) {
+  for (const x of [-3.1, 3.1]) {
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(x, -7.2);
+    ctx.lineTo(x, -1.5);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 7.4;
+    ctx.stroke();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 5.4;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.roundRect(x - 3.4, -2.6, 7.2, 4.2, 1.3);
+    paint(ctx, boot, 1.1);
+  }
+}
+
+function torso(ctx, color, panel) {
+  ctx.beginPath();
+  ctx.roundRect(-13.2, -22.5, 26.4, 16.2, 4);
+  paint(ctx, color, 1.3);
+  if (panel) {
+    ctx.beginPath();
+    ctx.roundRect(-4.6, -13.4, 9.2, 4.6, 1.2);
+    paint(ctx, panel, 1);
+  }
+  ctx.beginPath();
+  ctx.moveTo(-10, -11.2);
+  ctx.lineTo(10, -11.2);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+}
+
+function paws(ctx, arms) {
+  for (const a of armEnds(arms)) {
+    ctx.beginPath();
+    ctx.arc(a.hand.x, a.hand.y, 2.2, 0, Math.PI * 2);
+    ctx.fillStyle = PAW;
+    ctx.fill();
+  }
+}
+
+// Where the hat's brim sits, in his units. The real hat is drawn above that.
+function brimY(suit) {
+  if (suit === "bubble") return -54;
+  if (suit === "cap") return -48.6;
+  return -49.2;
+}
+
+function drawHat(ctx, suit) {
+  const h = 26 * 0.95;
+  const y = brimY(suit) - h * 0.48;
+  drawPiece(ctx, "tophat", 0, y, 26, 0);
+}
+
+function helmet(ctx, suit) {
+  if (suit === "bubble") {
+    ctx.beginPath();
+    ctx.arc(0, -33.5, 19.5, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(143, 220, 255, 0.16)";
+    ctx.fill();
+    ctx.lineWidth = 1.7;
+    ctx.strokeStyle = INK;
+    ctx.stroke();
+    return;
+  }
+  if (suit === "cap") {
+    // The top half only. In this canvas, angle 0 is right and the clockwise
+    // sweep from left to right passes above his eyes.
+    ctx.beginPath();
+    ctx.arc(0, -34.2, 14.2, Math.PI, 0, false);
+    ctx.closePath();
+    paint(ctx, NAVY, 1.4);
+    ctx.beginPath();
+    ctx.roundRect(-14.2, -35.6, 28.4, 3.1, 1);
+    paint(ctx, BLUE_DARK, 1);
+    return;
+  }
+  ctx.beginPath();
+  ctx.ellipse(0, -18.6, 12.4, 4.2, 0, 0, Math.PI * 2);
+  paint(ctx, BLUE_DARK, 1.3);
+  ctx.beginPath();
+  ctx.roundRect(-12.5, -41.5, 25, 5.2, 1.6);
+  paint(ctx, NAVY, 1.2);
+  ctx.beginPath();
+  ctx.roundRect(-12.2, -37, 24.4, 16.5, 5);
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+}
+
+function paintSuit(ctx, suit, arms) {
+  const body = suit === "collar" ? "#e4eaf0" : WHITE;
+  // Over the shirt and the boots, so the yellow spot and the yellow boots are covered.
+  torso(ctx, body, suit === "bubble" ? BLUE : suit === "cap" ? null : null);
+  if (suit === "cap") {
+    ctx.beginPath();
+    ctx.roundRect(5.6, -21.2, 3.6, 12.4, 1);
+    paint(ctx, BLUE, 0.8);
+  }
+  if (suit === "collar") {
+    ctx.beginPath();
+    ctx.roundRect(-8, -12.4, 16, 3.2, 1);
+    paint(ctx, TEAL, 1);
+  }
+  bootsAndLegs(ctx, body, NAVY);
+  // Wider and lower than the party boots, so the yellow soles do not peek out.
+  for (const s of [-1, 1]) {
+    ctx.beginPath();
+    ctx.roundRect(s * 7.2 - 6.2, -12, 12.4, 16, 2.4);
+    paint(ctx, NAVY, 1.3);
+  }
+  for (const a of armEnds(arms)) sleeve(ctx, a, body);
+  paws(ctx, arms);
+}
+
+function drawHero(ctx, x, feetY, opt) {
+  const o = opt || {};
+  const arms = o.arms || null;
+  const suit = o.suit || "bubble";
+  if (o.shadow !== false) {
+    const q = SQUATCH_LOOK;
+    const shrink = o.lift ? 0.7 : 1;
+    const sy = o.lift ? feetY + 16 : feetY + SCALE;
+    ctx.beginPath();
+    ctx.ellipse(x, sy, (q.bodyW + 6) * SCALE * shrink, 3.2 * SCALE * shrink, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(30,36,48,0.38)";
+    ctx.fill();
+  }
+  ctx.save();
+  ctx.translate(x, feetY - (o.lift || 0));
+  ctx.rotate(o.rot || 0);
+  drawSquatchArt(ctx, 0, 0, SCALE, {
+    line: 2 * SCALE,
+    arms,
+    shadow: false,
+    feet: o.feet !== false,
+  });
+  const clothes = o.bare ? PARTY_WITH_HAT : PARTY;
+  if (o.party !== false) drawOutfit(ctx, 0, 0, SCALE, clothes, 1, { arms, picture: true });
+  if (!o.bare) {
+    ctx.save();
+    ctx.scale(SCALE, SCALE);
+    paintSuit(ctx, suit, arms);
+    helmet(ctx, suit);
+    if (o.horns) drawBoomerangHorns(ctx);
+    if (o.hat !== false) drawHat(ctx, suit);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function sky(ctx, w, h) {
+  ctx.fillStyle = SKY;
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = VOID;
+  ctx.fillRect(0, 560, w, h - 560);
+  ctx.fillStyle = HULL;
+  ctx.fillRect(0, 36, w, 78);
+  ctx.fillStyle = WINDOW;
+  for (const x of [48, 132, 720, 804]) {
+    ctx.fillRect(x, 54, 34, 26);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = INK;
+    ctx.strokeRect(x + 1.5, 54 + 1.5, 31, 23);
+  }
+}
+
+function platform(ctx, x, y, w, h = 34) {
+  ctx.fillStyle = WALK_UNDER;
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = WALK;
+  ctx.fillRect(x, y, w, 12);
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = INK;
+  ctx.strokeRect(x + 1.5, y + 1.5, w - 3, h - 3);
+}
+
+function door(ctx, x, top, w, h) {
+  ctx.beginPath();
+  ctx.roundRect(x, top, w, h, 8);
+  ctx.fillStyle = DOOR;
+  ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(x + w - 18, top + h * 0.55, 5, 0, Math.PI * 2);
+  ctx.fillStyle = INK;
+  ctx.fill();
+}
+
+function stationDoor(ctx, x, feet) {
+  ctx.fillStyle = HULL;
+  ctx.fillRect(x - 16, feet - 300, 150, 300);
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = INK;
+  ctx.strokeRect(x - 16, feet - 300, 150, 300);
+  door(ctx, x, feet - 268, 96, 268);
+}
+
+function crate(ctx, x, feet, w, h) {
+  ctx.beginPath();
+  ctx.roundRect(x, feet - h, w, h, 4);
+  ctx.fillStyle = "#b08968";
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x + 8, feet - h + 14);
+  ctx.lineTo(x + w - 8, feet - h + 14);
+  ctx.stroke();
+}
+
+function overheadBar(ctx, x, y, w) {
+  const hangTop = 114;
+  ctx.fillStyle = "#5c6b7a";
+  ctx.fillRect(x + w - 18, hangTop, 18, y - hangTop);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(x + w - 18, hangTop, 18, y - hangTop);
+  ctx.fillStyle = "#5c6b7a";
+  ctx.fillRect(x, y, w, 30);
+  ctx.strokeRect(x + 1.5, y + 1.5, w - 3, 27);
+}
+
+function gate(ctx, x, feet) {
+  const top = 114;
+  const w = 48;
+  const h = feet - top;
+  ctx.fillStyle = "#5c6b7a";
+  ctx.fillRect(x, top, w, h);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(x + 1.5, top + 1.5, w - 3, h - 3);
+  ctx.beginPath();
+  ctx.moveTo(x + 8, top + 16);
+  ctx.lineTo(x + w - 8, top + 16);
+  ctx.moveTo(x + 8, feet - 16);
+  ctx.lineTo(x + w - 8, feet - 16);
+  ctx.stroke();
+}
+
+function bars(ctx, dist, close) {
+  roundBar(ctx, 24, 16, 190, 18, PINK, close);
+  roundBar(ctx, 330, 16, 300, 18, TEAL, dist);
+}
+
+function roundBar(ctx, x, y, w, h, color, amount) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, h / 2);
+  ctx.fillStyle = "#2a2824";
+  ctx.fill();
+  const fill = Math.max(0, Math.min(1, amount));
+  if (fill > 0.04) {
+    ctx.beginPath();
+    ctx.roundRect(x, y, Math.max(h, w * fill), h, h / 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+}
+
+function joystick(ctx, cx, cy, size) {
+  const r = size / 2;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fillStyle = "#f1f3f6";
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+  const knob = Math.round(size * 0.4);
+  ctx.beginPath();
+  ctx.arc(cx, cy, knob / 2, 0, Math.PI * 2);
+  ctx.fillStyle = "#8fdcff";
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+}
+
+function actionButton(ctx, cx, cy, size, label) {
+  ctx.beginPath();
+  ctx.arc(cx, cy, size / 2, 0, Math.PI * 2);
+  ctx.fillStyle = "#2bc48a";
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "800 " + Math.round(size * 0.22) + "px Trebuchet MS, Arial, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.letterSpacing = "1px";
+  ctx.fillText(label, cx, cy + 1);
+  ctx.letterSpacing = "0px";
+}
+
+function tentacle(ctx, x0, y0, x1, y1, bend, adult) {
+  const k = adult / TEAL_PX;
+  const mx = (x0 + x1) / 2;
+  const my = (y0 + y1) / 2;
+  const len = Math.hypot(x1 - x0, y1 - y0) || 1;
+  const cx = mx - ((y1 - y0) / len) * bend;
+  const cy = my + ((x1 - x0) / len) * bend;
+  ctx.lineCap = "round";
+  for (const [color, w] of [[ "#22242c", 30 + 18 ], [ PINK, 30 ]]) {
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.quadraticCurveTo(cx, cy, x1, y1);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = Math.max(color === "#22242c" ? 3 : 1.6, w * k);
+    ctx.stroke();
+  }
+  for (const u of [0.45, 0.8]) {
+    const v = 1 - u;
+    const px = v * v * x0 + 2 * v * u * cx + u * u * x1;
+    const py = v * v * y0 + 2 * v * u * cy + u * u * y1;
+    ctx.beginPath();
+    ctx.arc(px, py, Math.max(1, 5 * k), 0, Math.PI * 2);
+    ctx.fillStyle = "#ffb4be";
+    ctx.fill();
+  }
+}
+
+function octopusSuit(ctx, x, feet, adult, kind) {
+  if (!kind) return;
+  const h = guestArt.height("octopus-guest", adult);
+  const top = feet - h;
+  const k = h / 583;
+  ctx.save();
+  if (kind === "bubble") {
+    // Outside the pink head, so it reads as a clear ball. The little hat stays above it.
+    const cy = top + 172 * k;
+    const r = 122 * k;
+    ctx.beginPath();
+    ctx.arc(x, cy, r, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(143, 220, 255, 0.16)";
+    ctx.fill();
+    ctx.lineWidth = Math.max(3, 5 * k);
+    ctx.strokeStyle = INK;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(x, cy + r * 0.78, r * 0.78, Math.max(6, r * 0.16), 0, 0, Math.PI * 2);
+    ctx.fillStyle = WHITE;
+    ctx.fill();
+    ctx.stroke();
+  } else {
+    const y0 = top + 268 * k;
+    const w = 120 * k;
+    const band = 42 * k;
+    ctx.beginPath();
+    ctx.roundRect(x - w / 2, y0, w, band, 8);
+    ctx.fillStyle = WHITE;
+    ctx.fill();
+    ctx.lineWidth = Math.max(3, 5 * k);
+    ctx.strokeStyle = INK;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.roundRect(x - 18 * k, y0 + 8 * k, 36 * k, 22 * k, 4);
+    ctx.fillStyle = BLUE;
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawOctopus(ctx, x, y, adult, reach, suit) {
+  const kind = suit === undefined ? "bubble" : suit;
+  if (!reach) {
+    guestArt.drawId(ctx, "octopus-guest", x, y, adult, 0);
+    octopusSuit(ctx, x, y, adult, kind);
+    return null;
+  }
+  guestArt.drawTop(ctx, "octopus-guest", x, y, adult, 0, 300);
+  for (let i = 0; i < 6; i++) {
+    if (i === 5) continue;
+    const p = armAt(i, x, y, adult, 0.22, 0, 1);
+    tentacle(ctx, p.x0, p.y0, p.x1, p.y1, p.bend, adult);
+  }
+  octopusSuit(ctx, x, y, adult, kind);
+  const root = armAt(5, x, y, adult, 0.2, 0, 1);
+  tentacle(ctx, root.x0, root.y0, reach.x, reach.y, reach.bend, adult);
+  return { x: reach.x, y: reach.y };
+}
+
+function hatAt(ctx, x, y, rot) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.scale(SCALE, SCALE);
+  drawPiece(ctx, "tophat", 0, 0, 26, 0);
+  ctx.restore();
+}
+
+function makeCanvas(id, w, h) {
+  const canvas = document.createElement("canvas");
+  canvas.id = id;
+  canvas.width = w;
+  canvas.height = h;
+  canvas.style.display = "block";
+  document.body.appendChild(canvas);
+  return canvas;
+}
+
+function tightBox(canvas) {
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  const { data, width, height } = ctx.getImageData(0, 0, widthSafe(canvas), canvas.height);
+  let minX = width, minY = height, maxX = 0, maxY = 0, n = 0;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const a = data[(y * width + x) * 4 + 3];
+      if (a < 24) continue;
+      n++;
+      if (x < minX) minX = x;
+      if (y < minY) minY = y;
+      if (x > maxX) maxX = x;
+      if (y > maxY) maxY = y;
+    }
+  }
+  return n ? { minX, minY, maxX, maxY, h: maxY - minY, w: maxX - minX } : null;
+}
+
+function widthSafe(canvas) {
+  return canvas.width;
+}
+
+function heroBounds(opt, x, feetY) {
+  const c = document.createElement("canvas");
+  c.width = PLAY.w;
+  c.height = PLAY.h;
+  drawHero(c.getContext("2d"), x, feetY, opt);
+  return tightBox(c);
+}
+
+let guestArt;
+let ADULT = (SCALE * 45) / 0.8;
+
+function measurePair() {
+  const c = document.createElement("canvas");
+  c.width = 700;
+  c.height = 700;
+  const ctx = c.getContext("2d");
+  drawHero(ctx, 350, 660, { suit: "bubble", arms: ARMS.rest, shadow: false });
+  const squatch = tightBox(c);
+  if (!squatch) {
+    const px = ctx.getImageData(350, 400, 1, 1).data;
+    throw new Error("squatch blank px=" + [...px].join(","));
+  }
+  ctx.clearRect(0, 0, 700, 700);
+  const drew = guestArt.drawId(ctx, "octopus-guest", 350, 660, ADULT, 0);
+  octopusSuit(ctx, 350, 660, ADULT, "bubble");
+  const octopus = tightBox(c);
+  if (!octopus) throw new Error("octopus blank drew=" + drew + " h=" + guestArt.height("octopus-guest", ADULT));
+  return {
+    squatch: squatch.h,
+    octopus: octopus.h,
+    squatchW: squatch.w,
+    octopusW: octopus.w,
+  };
+}
+
+function fitAdult() {
+  for (let i = 0; i < 8; i++) {
+    const m = measurePair();
+    if (m.octopus >= m.squatch * 1.08) return m;
+    ADULT *= (m.squatch * 1.12) / Math.max(1, m.octopus);
+  }
+  return measurePair();
+}
+
+function suitSheet() {
+  const panelW = 440;
+  const h = 760;
+  const canvas = makeCanvas("suits", panelW * 3, h);
+  const ctx = canvas.getContext("2d");
+  ["bubble", "cap", "collar"].forEach((suit, i) => {
+    const x0 = i * panelW;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x0, 0, panelW, h);
+    ctx.clip();
+    ctx.fillStyle = SKY;
+    ctx.fillRect(x0, 0, panelW, h);
+    platform(ctx, x0 + 40, 640, panelW - 80, 40);
+    ctx.save();
+    ctx.translate(x0, 0);
+    drawHero(ctx, panelW / 2, 640, { suit, arms: ARMS.rest });
+    ctx.restore();
+    ctx.restore();
+  });
+  for (const [i, suit] of ["bubble", "cap", "collar"].entries()) {
+    const one = makeCanvas("suit-" + suit, panelW, h);
+    const octx = one.getContext("2d");
+    octx.drawImage(canvas, i * panelW, 0, panelW, h, 0, 0, panelW, h);
+  }
+}
+
+function playBase(ctx, w, h) {
+  sky(ctx, w, h);
+}
+
+function sceneStart(ctx) {
+  const feet = PLAY.feet;
+  playBase(ctx, PLAY.w, PLAY.h);
+  platform(ctx, 0, feet, 820);
+  stationDoor(ctx, 830, feet);
+  crate(ctx, 560, feet, 78, 64);
+  drawOctopus(ctx, 150, feet, ADULT, null);
+  drawHero(ctx, 390, feet, { suit: "bubble", arms: ARMS.run });
+  bars(ctx, 0.18, 0.28);
+}
+
+function scenePhone(ctx, w, h) {
+  const feet = 470;
+  ctx.fillStyle = SKY;
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = HULL;
+  ctx.fillRect(0, 28, w, 52);
+  ctx.fillStyle = WINDOW;
+  ctx.fillRect(24, 40, 28, 20);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(24, 40, 28, 20);
+  platform(ctx, 0, feet, w);
+  door(ctx, w - 78, feet - 168, 70, 168);
+  drawOctopus(ctx, 68, feet, ADULT, null);
+  drawHero(ctx, 188, feet, { suit: "bubble", arms: ARMS.run });
+  bars(ctx, 0.18, 0.28);
+}
+
+function sceneJump(ctx) {
+  const feet = PLAY.feet;
+  playBase(ctx, PLAY.w, PLAY.h);
+  platform(ctx, 0, feet, 820);
+  stationDoor(ctx, 830, feet);
+  crate(ctx, 430, feet, 86, 72);
+  drawOctopus(ctx, 140, feet, ADULT, null);
+  drawHero(ctx, 468, feet, { suit: "bubble", arms: ARMS.jump, lift: 108 });
+  bars(ctx, 0.42, 0.22);
+}
+
+function sceneSlide(ctx) {
+  const feet = PLAY.feet;
+  playBase(ctx, PLAY.w, PLAY.h);
+  platform(ctx, 0, feet, 820);
+  stationDoor(ctx, 830, feet);
+  drawOctopus(ctx, 120, feet, ADULT, null);
+  const slide = { suit: "bubble", arms: ARMS.slide, rot: -0.8 };
+  const box = heroBounds(slide, 400, feet);
+  drawHero(ctx, 400, feet, slide);
+  if (box) overheadBar(ctx, box.minX - 16, box.minY - 46, box.w + 36);
+  bars(ctx, 0.55, 0.24);
+}
+
+function sceneBridge(ctx) {
+  const feet = PLAY.feet;
+  playBase(ctx, PLAY.w, PLAY.h);
+  platform(ctx, 0, feet, 250);
+  platform(ctx, 360, feet, 200);
+  platform(ctx, 680, feet, 280);
+  stationDoor(ctx, 830, feet);
+  drawOctopus(ctx, 120, feet, ADULT, null);
+  drawHero(ctx, 460, feet, { suit: "bubble", arms: ARMS.run });
+  bars(ctx, 0.5, 0.3);
+}
+
+function sceneGain(ctx) {
+  const feet = PLAY.feet;
+  playBase(ctx, PLAY.w, PLAY.h);
+  platform(ctx, 0, feet, 340);
+  platform(ctx, 520, feet, 150);
+  platform(ctx, 760, feet, 200);
+  stationDoor(ctx, 830, feet);
+  drawOctopus(ctx, 230, feet, ADULT, null);
+  drawHero(ctx, 390, feet + 70, { suit: "bubble", arms: ARMS.climb, shadow: false });
+  bars(ctx, 0.48, 0.62);
+}
+
+function sceneWind(ctx) {
+  const feet = PLAY.feet;
+  playBase(ctx, PLAY.w, PLAY.h);
+  platform(ctx, 0, feet, 820);
+  stationDoor(ctx, 830, feet);
+  const sx = 630;
+  drawHero(ctx, sx, feet, { suit: "bubble", arms: ARMS.run });
+  const tip = { x: sx - 108, y: feet - 175, bend: 64 };
+  drawOctopus(ctx, 230, feet, ADULT, tip);
+  bars(ctx, 0.7, 0.82);
+}
+
+function sceneCaught(ctx) {
+  const feet = PLAY.feet;
+  playBase(ctx, PLAY.w, PLAY.h);
+  platform(ctx, 0, feet, 820);
+  stationDoor(ctx, 830, feet);
+  const sx = 680;
+  drawHero(ctx, sx, feet, { suit: "bubble", arms: ARMS.run, hat: false });
+  const tip = { x: 500, y: feet - 188, bend: 18 };
+  drawOctopus(ctx, 240, feet, ADULT, tip);
+  hatAt(ctx, tip.x + 6, tip.y + 8, 0.65);
+  bars(ctx, 0.72, 0.9);
+}
+
+function sceneExit(ctx) {
+  const feet = PLAY.feet;
+  playBase(ctx, PLAY.w, PLAY.h);
+  platform(ctx, 0, feet, 820);
+  stationDoor(ctx, 830, feet);
+  drawOctopus(ctx, 120, feet, ADULT, null);
+  drawHero(ctx, 760, feet, { suit: "bubble", arms: ARMS.run });
+  bars(ctx, 1, 0.16);
+}
+
+function sceneGate(ctx) {
+  const feet = PLAY.feet;
+  playBase(ctx, PLAY.w, PLAY.h);
+  platform(ctx, 0, feet, 820);
+  stationDoor(ctx, 830, feet);
+  drawOctopus(ctx, 180, feet, ADULT, null);
+  drawHero(ctx, 430, feet, { suit: "bubble", arms: ARMS.rest });
+  gate(ctx, 560, feet);
+  bars(ctx, 0.46, 0.48);
+}
+
+function controlStrip(canvas, picture, joy, button, labels) {
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#f4f1ea";
+  ctx.fillRect(0, picture.height, canvas.width, canvas.height - picture.height);
+  ctx.drawImage(picture, 0, 0);
+  const cy = picture.height + (canvas.height - picture.height) / 2;
+  joystick(ctx, joy.x, cy, joy.size);
+  actionButton(ctx, labels.slide.x, cy, button, "SLIDE");
+  actionButton(ctx, labels.jump.x, cy, button, "JUMP");
+}
+
+function card(id, title, line, button) {
+  const canvas = makeCanvas(id, 960, 640);
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#f4f1ea";
+  ctx.fillRect(0, 0, 960, 640);
+  ctx.fillStyle = INK;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = "800 " + (title.length > 18 ? 40 : 54) + "px Trebuchet MS, Arial, sans-serif";
+  ctx.fillText(title, 480, line ? 220 : 250);
+  if (line) {
+    ctx.font = "700 32px Trebuchet MS, Arial, sans-serif";
+    ctx.fillText(line, 480, 300);
+  }
+  actionButton(ctx, 480, 460, 120, button);
+}
+
+function partyRoom(ctx) {
+  ctx.fillStyle = "#f4f1ea";
+  ctx.fillRect(0, 0, 960, 640);
+  ctx.fillStyle = "#eae5da";
+  ctx.fillRect(0, 500, 960, 140);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(1.5, 501.5, 957, 137);
+  ctx.fillStyle = "#3a4254";
+  ctx.fillRect(850, 290, 80, 210);
+  ctx.strokeRect(850, 290, 80, 210);
+  ctx.beginPath();
+  ctx.arc(912, 400, 5, 0, Math.PI * 2);
+  ctx.fillStyle = "#f4f1ea";
+  ctx.fill();
+}
+
+function airlockRoom(ctx) {
+  ctx.fillStyle = "#2c3548";
+  ctx.fillRect(0, 0, 960, 640);
+  ctx.fillStyle = "#3e4b5e";
+  ctx.fillRect(0, 500, 960, 140);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(1.5, 501.5, 957, 137);
+}
+
+function waitingSuits(ctx) {
+  ctx.beginPath();
+  ctx.arc(110, 400, 46, 0, Math.PI * 2);
+  ctx.fillStyle = "#c5e6f6";
+  ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.roundRect(70, 455, 80, 28, 8);
+  ctx.fillStyle = WHITE;
+  ctx.fill();
+  ctx.stroke();
+}
+
+let hallImg = null;
+
+function hallBackdrop(ctx) {
+  if (hallImg) ctx.drawImage(hallImg, 0, 0, 960, 640);
+  else partyRoom(ctx);
+}
+
+function sayLine(ctx, x, y, text) {
+  ctx.font = "700 28px Trebuchet MS, Arial, sans-serif";
+  const w = Math.ceil(ctx.measureText(text).width) + 36;
+  const h = 54;
+  const left = Math.max(16, Math.min(960 - w - 16, x - w / 2));
+  const top = Math.max(16, y - h - 18);
+  ctx.beginPath();
+  ctx.roundRect(left, top, w, h, 16);
+  ctx.fillStyle = "#f4f1ea";
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+  ctx.fillStyle = INK;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, left + w / 2, top + h / 2);
+}
+
+function openHug(ctx) {
+  hallBackdrop(ctx);
+  const ocx = 360;
+  const sqx = 520;
+  const feet = 500;
+  const g = { id: "octopus-guest", x: ocx, y: feet, arms: { k: 1, toward: 1, hug: true } };
+  drawOctopusArmsOut(ctx, guestArt, g, ADULT, 0.4);
+  drawHero(ctx, sqx, feet, { bare: true, arms: [{ a: 0.4 }, { a: -0.2 }] });
+  drawHug(ctx, g, { x: sqx, y: feet }, SCALE, ADULT, 0.4, 1);
+}
+
+function openLine(ctx) {
+  hallBackdrop(ctx);
+  const feet = 500;
+  drawOctopus(ctx, 300, feet, ADULT, null, "");
+  drawHero(ctx, 560, feet, { bare: true, arms: ARMS.run });
+  sayLine(ctx, 560, feet - 250, "I gotta juke this foo");
+}
+
+function openRun(ctx) {
+  hallBackdrop(ctx);
+  drawOctopus(ctx, 300, 480, ADULT, null, "");
+  drawHero(ctx, 520, 420, { bare: true, arms: ARMS.run });
+}
+
+function cutSuited(ctx) {
+  airlockRoom(ctx);
+  drawOctopus(ctx, 300, 500, ADULT, null, "bubble");
+  drawHero(ctx, 620, 500, { suit: "bubble", arms: ARMS.rest });
+}
+
+function cutCatwalk(ctx) {
+  sky(ctx, 960, 640);
+  platform(ctx, 0, 500, 820);
+  stationDoor(ctx, 830, 500);
+  drawOctopus(ctx, 180, 500, ADULT, null, "bubble");
+  drawHero(ctx, 460, 500, { suit: "bubble", arms: ARMS.run });
+}
+
+function octopusOptions() {
+  const w = 420;
+  const h = 720;
+  const sheet = makeCanvas("octopus-suits", w * 2, h);
+  const ctx = sheet.getContext("2d");
+  ["bubble", "vest"].forEach((kind, i) => {
+    const x0 = i * w;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x0, 0, w, h);
+    ctx.clip();
+    ctx.fillStyle = SKY;
+    ctx.fillRect(x0, 0, w, h);
+    platform(ctx, x0 + 30, 620, w - 60, 40);
+    drawOctopus(ctx, x0 + w / 2, 620, ADULT, null, kind);
+    ctx.restore();
+    const one = makeCanvas("octopus-suit-" + kind, w, h);
+    one.getContext("2d").drawImage(sheet, x0, 0, w, h, 0, 0, w, h);
+  });
+}
+
+function countYellow(canvas) {
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  let n = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    const r = data[i], g = data[i + 1], b = data[i + 2], a = data[i + 3];
+    if (a < 20) continue;
+    if (r > 230 && g > 180 && g < 240 && b < 100) n++;
+  }
+  return n;
+}
+
+let guestArtReady = false;
+
+async function main() {
+  guestArt = createGuestArt();
+  const probe = document.createElement("canvas");
+  const pctx = probe.getContext("2d");
+  const start = Date.now();
+  let drew = false;
+  while (!(drew = guestArt.drawId(pctx, "octopus-guest", 0, 0, 100, 0))) {
+    if (Date.now() - start > 8000) throw new Error("The octopus picture did not load");
+    await new Promise((r) => setTimeout(r, 40));
+  }
+  guestArtReady = drew;
+  hallImg = new Image();
+  hallImg.src = "/docs/locked-rooms/hall-room-empty-v3.png";
+  const hallStart = Date.now();
+  while (!(hallImg.complete && hallImg.naturalWidth)) {
+    if (Date.now() - hallStart > 8000) throw new Error("The hall picture did not load");
+    await new Promise((r) => setTimeout(r, 40));
+  }
+  const sizes = fitAdult();
+  suitSheet();
+  const desktopPic = document.createElement("canvas");
+  desktopPic.width = PLAY.w;
+  desktopPic.height = PLAY.h;
+  sceneStart(desktopPic.getContext("2d"));
+  const desk = makeCanvas("moment-start", 960, 800);
+  controlStrip(desk, desktopPic, { x: 96, size: 128 }, 104, { slide: { x: 742 }, jump: { x: 868 } });
+
+  const phonePic = document.createElement("canvas");
+  phonePic.width = 390;
+  phonePic.height = 560;
+  scenePhone(phonePic.getContext("2d"), 390, 560);
+  const phone = makeCanvas("moment-start-phone", 390, 744);
+  controlStrip(phone, phonePic, { x: 76, size: 120 }, 96, { slide: { x: 204 }, jump: { x: 320 } });
+
+  const moments = {
+    "moment-jump": sceneJump,
+    "moment-slide": sceneSlide,
+    "moment-bridge": sceneBridge,
+    "moment-gaining": sceneGain,
+    "moment-windup": sceneWind,
+    "moment-caught": sceneCaught,
+    "moment-exit": sceneExit,
+    "moment-gate": sceneGate,
+  };
+  for (const [id, fn] of Object.entries(moments)) {
+    const canvas = makeCanvas(id, PLAY.w, PLAY.h);
+    fn(canvas.getContext("2d"));
+  }
+  octopusOptions();
+  const SX = 960 / 1280;
+const SY = 640 / 830;
+const WIN = { x0: 47 * SX, y0: 92 * SY, x1: 830 * SX, y1: 300 * SY };
+const PLANT = { sx: 90, sy: 350, sw: 90, sh: 120 };
+
+function hallCopy(ctx) {
+  hallBackdrop(ctx);
+}
+
+function windowQuarterBox() {
+  const span = WIN.x1 - WIN.x0;
+  return { x: WIN.x0 + span * 0.75, y: WIN.y0 + 8, w: span * 0.25 - 6, h: WIN.y1 - WIN.y0 - 16 };
+}
+
+function drawWindowShut(ctx) {
+  hallCopy(ctx);
+  const q = windowQuarterBox();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = INK;
+  ctx.strokeRect(q.x, q.y, q.w, q.h);
+  drawHero(ctx, q.x - 80, WIN.y1 + 90, { bare: true, arms: ARMS.run });
+}
+
+function drawWindowOpen(ctx) {
+  hallCopy(ctx);
+  const q = windowQuarterBox();
+  ctx.fillStyle = "#1a2030";
+  ctx.fillRect(q.x, q.y, q.w, q.h);
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = INK;
+  ctx.strokeRect(q.x, q.y, q.w, q.h);
+  if (hallImg) {
+    ctx.drawImage(hallImg, q.x / SX, q.y / SY, q.w / SX, q.h / SY, q.x - q.w, q.y, q.w, q.h);
+  }
+  drawHero(ctx, q.x + q.w / 2, WIN.y1 + 80, { bare: true, arms: [{ a: -2.2 }, { a: 2.2 }] });
+}
+
+function drawDrop(ctx, hole) {
+  ctx.fillStyle = "#2c3548";
+  ctx.fillRect(0, 0, 960, 640);
+  ctx.fillStyle = "#3e4b5e";
+  ctx.fillRect(0, 430, 960, 210);
+  ctx.fillStyle = "#1a2030";
+  ctx.fillRect(hole.x, 0, hole.w, 120);
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = INK;
+  ctx.strokeRect(hole.x, 0, hole.w, 120);
+  drawHero(ctx, hole.x + hole.w / 2, 250, { bare: true, arms: [{ a: -2.4 }, { a: 2.4 }] });
+  ctx.beginPath();
+  ctx.arc(180, 360, 46, 0, Math.PI * 2);
+  ctx.fillStyle = "#c5e6f6";
+  ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.roundRect(140, 420, 80, 28, 8);
+  ctx.fillStyle = WHITE;
+  ctx.fill();
+  ctx.stroke();
+}
+
+function plantAt() {
+  return { x: PLANT.sx * SX, y: PLANT.sy * SY, w: PLANT.sw * SX, h: PLANT.sh * SY };
+}
+
+function drawPlantShut(ctx) {
+  hallCopy(ctx);
+  const p = plantAt();
+  drawHero(ctx, p.x + p.w + 90, p.y + p.h, { bare: true, arms: [{ a: 0.9 }, { a: -0.4 }] });
+}
+
+function drawPlantOpen(ctx) {
+  hallCopy(ctx);
+  const p = plantAt();
+  ctx.fillStyle = "#eae5da";
+  ctx.fillRect(p.x - 6, p.y - 6, p.w + 16, p.h + 16);
+  const gx = p.x + 8;
+  const gy = p.y + 16;
+  ctx.fillStyle = "#2a3038";
+  ctx.fillRect(gx, gy, 64, 44);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 4;
+  ctx.strokeRect(gx, gy, 64, 44);
+  ctx.beginPath();
+  for (let i = 1; i <= 3; i++) {
+    ctx.moveTo(gx + i * 16, gy + 4);
+    ctx.lineTo(gx + i * 16, gy + 40);
+  }
+  ctx.stroke();
+  if (hallImg) ctx.drawImage(hallImg, PLANT.sx, PLANT.sy, PLANT.sw, PLANT.sh, p.x + 120, p.y, p.w, p.h);
+  drawHero(ctx, p.x + 200, p.y + p.h, { bare: true, arms: [{ a: 1.1 }, { a: 0.4 }] });
+}
+
+function drawPlantDrop(ctx) {
+  drawDrop(ctx, { x: 420, w: 120 });
+}
+
+function drawWindowDrop(ctx) {
+  drawDrop(ctx, { x: 400, w: 160 });
+}
+
+const CAB = { x: 1087 * SX, y: 718 * SY, w: (1230 - 1087) * SX, h: (754 - 718) * SY };
+
+function cabinetMark(ctx, open) {
+  if (open) {
+    ctx.fillStyle = "#1a2030";
+    ctx.fillRect(CAB.x, CAB.y, CAB.w * 0.72, CAB.h);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(CAB.x, CAB.y, CAB.w * 0.72, CAB.h);
+    ctx.fillStyle = "#ececf0";
+    ctx.fillRect(CAB.x + CAB.w * 0.62, CAB.y - 4, CAB.w * 0.4, CAB.h + 8);
+    ctx.strokeRect(CAB.x + CAB.w * 0.62, CAB.y - 4, CAB.w * 0.4, CAB.h + 8);
+  } else {
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(CAB.x + 4, CAB.y + 2, CAB.w - 8, CAB.h - 4);
+    ctx.beginPath();
+    ctx.arc(CAB.x + CAB.w - 18, CAB.y + CAB.h / 2, 5, 0, Math.PI * 2);
+    ctx.fillStyle = INK;
+    ctx.fill();
+  }
+}
+
+function tunnelRoom(ctx) {
+  ctx.fillStyle = "#1c2430";
+  ctx.fillRect(0, 0, 960, 640);
+  ctx.fillStyle = "#2a3340";
+  ctx.fillRect(0, 430, 960, 210);
+  ctx.strokeStyle = "#8a93a3";
+  ctx.lineWidth = 8;
+  for (let x = 80; x < 960; x += 140) {
+    ctx.beginPath();
+    ctx.moveTo(x, 80);
+    ctx.lineTo(x, 430);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = "#5c6b7a";
+  ctx.lineWidth = 14;
+  ctx.beginPath();
+  ctx.moveTo(0, 120);
+  ctx.lineTo(960, 120);
+  ctx.stroke();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 4;
+  ctx.strokeRect(0, 430, 960, 34);
+}
+
+function roundDoor(ctx, x, y, r) {
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = "#3a4454";
+  ctx.fill();
+  ctx.lineWidth = 8;
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(x, y, 18, 0, Math.PI * 2);
+  ctx.lineWidth = 6;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x - 28, y);
+  ctx.lineTo(x + 28, y);
+  ctx.moveTo(x, y - 22);
+  ctx.lineTo(x, y + 22);
+  ctx.stroke();
+}
+
+function barRun(ctx) {
+  hallCopy(ctx);
+  cabinetMark(ctx, false);
+  drawHero(ctx, CAB.x - 40, CAB.y + 20, { bare: true, arms: ARMS.run });
+}
+
+function barDuck(ctx) {
+  hallCopy(ctx);
+  cabinetMark(ctx, true);
+  drawHero(ctx, CAB.x + 30, CAB.y + 36, { bare: true, arms: [{ a: 1.2 }, { a: 0.5 }] });
+}
+
+function tunnelRun(ctx) {
+  tunnelRoom(ctx);
+  drawHero(ctx, 520, 430, { bare: true, arms: ARMS.run });
+}
+
+function airlockSlam(ctx) {
+  airlockRoom(ctx);
+  roundDoor(ctx, 700, 340, 120);
+  drawHero(ctx, 520, 500, { bare: true, arms: [{ a: -1.6 }, { a: 1.2 }] });
+}
+
+function suitInLock(ctx) {
+  airlockRoom(ctx);
+  roundDoor(ctx, 180, 340, 110);
+  drawHero(ctx, 480, 500, { suit: "bubble", arms: ARMS.rest });
+}
+
+function closeOuter(ctx) {
+  sky(ctx, 960, 640);
+  platform(ctx, 0, 500, 960);
+  roundDoor(ctx, 160, 360, 100);
+  drawHero(ctx, 340, 500, { suit: "bubble", arms: [{ a: -1.4 }, { a: 0.8 }] });
+  stationDoor(ctx, 830, 500);
+}
+
+function octoTunnel(ctx) {
+  tunnelRoom(ctx);
+  const g = { id: "octopus-guest", x: 420, y: 430, arms: { k: 0.7, toward: 1, hug: false } };
+  drawOctopusArmsOut(ctx, guestArt, g, ADULT * 0.72, 0.3);
+}
+
+function octoClose(ctx) {
+  sky(ctx, 960, 640);
+  platform(ctx, 0, 500, 960);
+  roundDoor(ctx, 160, 360, 100);
+  drawOctopus(ctx, 360, 500, ADULT, null, "bubble");
+  stationDoor(ctx, 830, 500);
+}
+
+function returnOut(ctx) {
+  hallCopy(ctx);
+  cabinetMark(ctx, true);
+  drawHero(ctx, CAB.x + 20, CAB.y + 10, { suit: "bubble", arms: [{ a: -2.2 }, { a: 2.2 }] });
+}
+
+function drawAirlockOpen(ctx) {
+  airlockRoom(ctx);
+  ctx.fillStyle = "#161b2e";
+  ctx.fillRect(760, 180, 200, 320);
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = INK;
+  ctx.strokeRect(760, 180, 200, 320);
+  drawOctopus(ctx, 280, 500, ADULT, null, "bubble");
+  drawHero(ctx, 560, 500, { suit: "bubble", arms: ARMS.run });
+}
+
+function chaseReach(ctx) {
+  hallCopy(ctx);
+  const q = windowQuarterBox();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = INK;
+  ctx.strokeRect(q.x, q.y, q.w, q.h);
+  const g = { id: "octopus-guest", x: 280, y: 470, arms: { k: 0.85, toward: 1, hug: false } };
+  drawOctopusArmsOut(ctx, guestArt, g, ADULT, 0.2);
+  drawHero(ctx, 500, 430, { bare: true, arms: ARMS.run });
+}
+
+function bothSuitUp(ctx) {
+  drawDrop(ctx, { x: 400, w: 160 });
+  drawOctopus(ctx, 250, 500, ADULT, null, "bubble");
+}
+
+function climbBack(ctx) {
+  hallCopy(ctx);
+  const q = windowQuarterBox();
+  ctx.fillStyle = "#1a2030";
+  ctx.fillRect(q.x, q.y, q.w, q.h);
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = INK;
+  ctx.strokeRect(q.x, q.y, q.w, q.h);
+  drawHero(ctx, q.x + q.w / 2, WIN.y1 + 70, { suit: "bubble", arms: [{ a: -2.3 }, { a: 2.3 }] });
+}
+
+function closingBar(ctx) {
+  hallCopy(ctx);
+  drawOctopus(ctx, 760, 470, ADULT, null, "bubble");
+  drawHero(ctx, 560, 500, { suit: "bubble", arms: ARMS.rest });
+  sayLine(ctx, 760, 250, "That was such a fun game. I'm thirsty!");
+}
+
+const cuts = {
+  "open-hug": openHug,
+  "open-line": openLine,
+  "open-run": openRun,
+  "cut-catwalk": cutCatwalk,
+  "exit-a-1": drawWindowShut,
+  "exit-a-2": drawWindowOpen,
+  "exit-a-3": drawWindowDrop,
+  "exit-b-1": drawPlantShut,
+  "exit-b-2": drawPlantOpen,
+  "exit-b-3": drawPlantDrop,
+  "exit-chamber": function (ctx) { drawDrop(ctx, { x: 400, w: 160 }); },
+  "exit-airlock": drawAirlockOpen,
+  "arc-chase": chaseReach,
+  "arc-suits": bothSuitUp,
+  "arc-climb": climbBack,
+  "arc-close": closingBar,
+  "bar-run": barRun,
+  "bar-duck": barDuck,
+  "tunnel-run": tunnelRun,
+  "airlock-slam": airlockSlam,
+  "suit-in-lock": suitInLock,
+  "close-outer": closeOuter,
+  "octo-tunnel": octoTunnel,
+  "octo-close": octoClose,
+  "return-cabinet": returnOut,
+};
+  for (const [id, fn] of Object.entries(cuts)) {
+    const canvas = makeCanvas(id, 960, 640);
+    fn(canvas.getContext("2d"));
+  }
+  card("card-start", "OCTOPUS CHASE", "Run for the door. JUMP over stuff.", "START");
+  card("card-win", "Made it out!", "0:52", "NEXT");
+  card("card-lose", "The octopus got your hat!", "", "NEXT");
+
+  const yellow = {};
+  for (const id of ["suits", "suit-bubble", "suit-cap", "suit-collar"]) {
+    yellow[id] = countYellow(document.getElementById(id));
+  }
+  window.__report = { sizes, adult: ADULT, scale: SCALE, yellow };
+  window.__ready = true;
+}
+
+main().catch((err) => {
+  window.__error = String(err && err.stack || err);
+  window.__ready = true;
+});
+</script>
+</body>
+</html>

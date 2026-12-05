@@ -1,0 +1,272 @@
+# Spacesuit Parkour
+
+Pictures for Brian to look at. This is not in the game. No game code was added. Do not build it until Brian says build. Do not merge until Brian says yes in the pull request.
+
+## Brian's answers
+
+He picked the recommended choice on every question, and he said yes to the word SLIDE.
+
+1. Suit: the round helmet.
+2. The top hat sits on the outside of the helmet. That is the hat the octopus grabs.
+3. Squatch faces us, the way the game already draws him. No new side-on Squatch.
+4. Controls: the main-game stick, plus JUMP and SLIDE. SLIDE on the button is approved.
+5. Keep the octopus's own little hat. Do not redraw him.
+6. NEXT on a win goes back to the story. NEXT on a loss goes back to the start card.
+7. This replaces the top-down octopus chase. Chapter 1 stays as it is. The calendar line is why he owns a suit. It is still not built.
+8. The octopus wears the clear ball, with the white band at his neck. His little hat stays.
+9. Once the suits are on, the space suit covers the yellow rain boots and the yellow spot on the shirt. The exit door is the only yellow added for the run. Before the suits go on, the party clothes show as they are.
+10. The opening plays itself for about 3 seconds. No tap.
+11. The line shows during those 3 seconds. It does not wait for a tap. His wording now is "I gotta juke this foo". The earlier wording in these notes, "I better juke this foo", is dropped.
+12. The snack-bar goodbye plays only after a win. A loss skips it and goes to the start card.
+13. The way out is the bottom of the snack bar. It opens like a cabinet. He drops into maintenance tunnels under the ship. Those tunnels are a short picture, a few seconds, not a new game to play. The window and the planter are not the way out.
+
+There is no one named Mike. The opening is not about someone leaving. It starts with the hug the game already plays.
+
+## Why change the chase
+
+The top-down try did not feel like a chase. Bumping into things did not matter. The jump looked like floating. It was hard to see what to hop, and hard to see why he got pushed back. The stick did not feel like the main game. An early bump led straight to a grab, and the tentacle came too often.
+
+New idea: Squatch puts on a space suit and is outside the station. He runs along a walkway to a yellow door. He jumps some things and slides under others. The octopus stays behind him and tries to grab the hat.
+
+The home calendar already says "Wash outside windows (remember space suit!)." That is why he owns a suit. These pictures add no new words for that story.
+
+## The pictures
+
+All of these are in this folder. Squatch is the game's own Squatch. Nobody drew a new Squatch. The octopus is the real approved picture, with a suit drawn on top. His little hat is still the one in that picture.
+
+The run pictures use the round helmet and the party-night clothes. The goat horns are not on him. See "What he wears" below.
+
+| Picture | What you are looking at |
+| --- | --- |
+| `suits.png` | All three suits, left to right |
+| `suit-bubble.png` | Round helmet |
+| `suit-cap.png` | Soft cap |
+| `suit-collar.png` | Collar and short visor |
+| `moment-start.png` | The run starts, on a computer (also how an iPad on its side would sit) |
+| `moment-start-phone.png` | The same start on a phone |
+| `moment-jump.png` | Jump over a box |
+| `moment-slide.png` | Slide under a bar |
+| `moment-gate.png` | A shut gate. He waits. |
+| `moment-bridge.png` | A narrow bridge over open space |
+| `moment-gaining.png` | He stepped off. The octopus got closer. He is climbing back. |
+| `moment-windup.png` | The tentacle is reaching, and has not got the hat |
+| `moment-caught.png` | The tentacle has the hat. The hat is off his head. |
+| `moment-exit.png` | He reached the yellow door. The octopus is far behind. |
+| `card-start.png` | The start card |
+| `card-win.png` | The win card. 0:52 is an example time. |
+| `card-lose.png` | The lose card |
+| `octopus-suits.png` | Both octopus suits, left then right |
+| `octopus-suit-bubble.png` | Octopus in a clear ball. His little hat stays out |
+| `octopus-suit-vest.png` | Octopus with a white neck piece only |
+| `open-hug.png` | The hug the game already plays, on the locked hall |
+| `open-line.png` | Squatch says "I gotta juke this foo" |
+| `open-run.png` | He starts running, still in the hall |
+| `cut-catwalk.png` | Outside, suits on. The run starts |
+| `arc-chase.png` | The octopus follows, arms out, still friendly |
+| `arc-suits.png` | The suit-up chamber. He puts a suit on too |
+| `arc-climb.png` | An older climb picture. The way back is now the cabinet |
+| `arc-close.png` | Back at the snack bar. The thirsty line is proposed |
+| `bar-run.png` | He runs to the snack bar. The cabinet is marked shut |
+| `bar-duck.png` | The cabinet panel swings open. He ducks in |
+| `tunnel-run.png` | The short tunnel under the ship. No yellow |
+| `airlock-slam.png` | He slams the round door and twists the wheel |
+| `suit-in-lock.png` | He puts the suit on in the airlock |
+| `close-outer.png` | Outside. He shuts the door behind him |
+| `octo-tunnel.png` | The octopus follows through the tunnel, still friendly |
+| `octo-close.png` | The octopus shuts the outer door too |
+| `return-cabinet.png` | He climbs back out of the cabinet |
+| `exit-a-1.png` | Window quarter, still shut |
+| `exit-a-2.png` | That quarter slid open |
+| `exit-a-3.png` | He drops into the chamber |
+| `exit-b-1.png` | At the left plant, the one by the window |
+| `exit-b-2.png` | Plant shoved aside, grate in the floor |
+| `exit-b-3.png` | He drops through the grate |
+| `exit-c-no-boxes.png` | The locked hall unchanged. There are no boxes |
+| `exit-chamber.png` | The suit-up chamber |
+| `exit-airlock.png` | The airlock, opening onto the outside |
+
+No arrows. No sparkles. No extra props. Once the suits are on, the yellow on Squatch is covered. The big yellow shape in the run is the exit door. The octopus's own little hat is still in his picture, because Brian said to keep it. Before the suits go on, the yellow boots and the shirt spot still show.
+
+## What he wears
+
+This happens on party night, while the octopus is chasing him. The goat horns are a later disguise. He is not wearing them here.
+
+At the party he wears whatever he put on in the dress-up. If that screen was skipped, the game puts on a whole outfit: top hat, sunglasses, the orange party shirt, and the yellow rain boots. These pictures use that outfit, because it is the one the game uses for the party when no other clothes were chosen. The pieces are the game's own clothes, drawn on the game's own Squatch.
+
+Before the suits go on, the shirt, the sunglasses, and the yellow boots all show. Once the suits are on, the white suit and the dark boots cover the shirt and the yellow boots, so those yellows are gone. The sunglasses stay inside the round helmet. The top hat sits on the helmet. The run pictures are drawn that way.
+
+The other two helmets (soft cap, collar) are still in the suit pictures, now with these same party clothes and no horns. He already picked the round helmet. Those two are only there so the old choice is not showing the goat outfit.
+
+## The octopus's suit
+
+He puts a suit on too. It is drawn over his real picture. His little hat stays. His tentacles stay bare, so the grab still reads. Nothing yellow was added to his suit.
+
+He picked the clear ball, with the white band at his neck. The little hat sticks out of the top. His tentacles stay bare. The white neck piece is the one he did not pick. It stays in the folder so the choice is on record.
+
+## The opening
+
+It starts the same way the party does now. The octopus comes in for the hug. That hug is the one the game already draws: his arms around Squatch, in the real party hall. Then Squatch says Brian's line, word for word: "I gotta juke this foo". Then he runs to the snack bar, ducks into the cabinet, and the short tunnels take him to the airlock.
+
+The pictures are on the locked hall. The hall picture was not changed.
+
+1. `open-hug.png`. The hug, as the game already plays it. Party clothes. No suits yet.
+2. `open-line.png`. Squatch says "I gotta juke this foo". That line shows during the 3 seconds. It does not wait.
+3. `open-run.png` and `arc-chase.png`. He runs. The octopus comes after him with his arms out, reaching, still smiling. He is a friendly, tipsy-feeling party guest. He is not trying to hurt Squatch. No bottles and no drunk cues.
+4. `arc-suits.png`. In the suit-up chamber, the octopus puts a suit on too.
+5. `exit-airlock.png` then `cut-catwalk.png`. They go out the airlock onto the catwalk. The parkour run is the catwalk. Suits are on, so Squatch's yellow boots and shirt spot are covered. The yellow door is the goal.
+6. `return-cabinet.png`. The run comes back around. He climbs out of the same cabinet. `arc-climb.png` is an older picture and is not the way back.
+7. `arc-close.png`. Back in the hall, at the snack bar. The octopus's line there is proposed, not approved: "That was such a fun game. I'm thirsty!"
+
+The game today says "I gotta dodge this guy!" at the hug. Brian's words for this design are "I gotta juke this foo".
+
+A win plays the climb out of the cabinet and the closing, then goes back to the story. A loss goes to the start card and skips the closing. He did not finish the loop, so the party does not get the goodbye. That is decided.
+
+## Which room each frame uses
+
+| Frame | Room art |
+| --- | --- |
+| Hug, line, run, chase, climb, closing | The locked party hall, `docs/locked-rooms/hall-room-empty-v3.png`. Not changed. People are drawn on a copy. |
+| Suit-up chamber and airlock | Not a locked room. A simple new space, drawn for this design only. |
+| Catwalk run | Not a locked room. The outside run. The yellow door is the goal. |
+
+## The snack-bar cabinet
+
+Brian replaced the window and the planter. The way out is the bottom of the snack bar. On the locked picture that bottom is a white panel on a gray base. It already looks like a cabinet. The locked file is not changed. The door is a small layer on a copy: a dark line and a handle while it is shut, and the white panel swung aside with a dark opening when he ducks in.
+
+1. `bar-run.png`. He runs to the bar. The cabinet is shut. Locked hall.
+2. `bar-duck.png`. The panel swings open. He ducks in. Locked hall. Party clothes, because the suit is not on yet.
+3. `tunnel-run.png`. A short run through maintenance tunnels under the ship. Ribs and a pipe. No yellow. This is a new space, a few seconds of pictures, not a level he steers through.
+4. `airlock-slam.png`. He hits the round airlock door and twists the wheel. Still in party clothes. The door is not yellow.
+5. `suit-in-lock.png`. He puts the suit on in the airlock. The yellow boots and the shirt spot are covered.
+6. `close-outer.png`. He steps outside and shuts that door behind him. The yellow door down the catwalk is the goal of the run.
+7. `octo-tunnel.png` and `octo-close.png`. The octopus does the same thing, a bit clumsily, still friendly. No bottles. He puts his suit on and shuts the outer door too.
+8. `cut-catwalk.png`. The parkour run.
+
+Code for all of this is medium. The cabinet door is a small layer. The tunnels are a short cutscene, which is what keeps this from being a large new game. The airlock and the octopus copying him are more pictures in that same cutscene.
+
+The cabinet shuts after they are through. Later it can open again as a maintenance way, including the window-washing chore. It is not a wall he walks through once and never again.
+
+## Coming back
+
+Recommended: he comes back the same way, kept short. Two pictures, not the whole tunnel again. `return-cabinet.png` is him climbing out of the open cabinet in his suit. Then `arc-close.png` is the snack bar. The cabinet shuts. A loss does not play this. He goes to the start card instead.
+
+## How a run goes
+
+He is outside, on a walkway, with open space under it. The yellow door is at the end. The octopus starts behind him, on the same walkway, with a clear gap. The octopus is a grown-up, so he is taller than Squatch even with the hat on.
+
+### What he uses
+
+The stick is the main game's stick. Same light pad, same blue knob, same black line. It is 128 pixels on a computer and 120 on a phone.
+
+Two round green buttons sit where the main game's action button sits. Same green, same black line, same white letters. JUMP is on the right. SLIDE is just to its left. They are 104 pixels on a computer and 96 on a phone. A fingertip target is 44. Both are bigger than that.
+
+Holding the stick to the right is as fast as he can go. A jump does not move him forward any faster than running, and he has to land before he can jump again. A slide is the same speed as running. Mashing JUMP on an open walkway does not beat just running.
+
+Brian said yes to the word SLIDE on the button. It is still not in the game. Nothing has been built.
+
+During the run the picture shows only two bars. No words, no faces, no stars.
+
+- The short pink bar on the left is the octopus. More pink means he is closer. It is pink because he is pink.
+- The longer teal bar fills up as Squatch gets nearer the door.
+
+### What he jumps, slides, or waits for
+
+Each one should be obvious at a glance.
+
+- **A box on the walkway, with empty space above it.** Jump. The hop is about half a second, up and then straight down. His shadow stays on the walkway under him, so the hop does not look like floating.
+- **A low bar, with a clear gap under it.** Slide. Standing up, he would hit the bar. In the slide he is low, one arm forward, and he fits under it with the hat still on. The slide is about as quick as the jump.
+- **A solid panel from the walkway up to the station, no gap over it and no gap under it.** Wait. It slides aside. He is not shoved and he is not frozen. Waiting costs time, so the octopus gets closer.
+- **A narrow bridge over open space.** Stay on it. If he steps off, he drifts down and climbs back. That takes about two seconds. It is not a loss. The octopus gains while he climbs. In the picture, the octopus is still on the last solid bit, behind him, not in the hole with him.
+
+### The octopus
+
+He wears the clear ball from the opening onward. His little hat stays. He starts behind, far enough that you can see the gap. He is slower than a clean run, so good running makes the gap grow. He only gets closer when Squatch loses time: a late jump, a wait at the gate, a step off the bridge, or standing still.
+
+He never runs up beside Squatch. His body stays behind. The only thing that comes forward is one tentacle.
+
+One mistake is not a grab. It closes some of the gap. It takes a few lost seconds, or standing still, before he is close enough to reach.
+
+The grab is meant to be fair:
+
+- No grab in the first 8 seconds.
+- You see the tentacle pull back, then reach for the hat. That reach takes about a second. If he jumps while it is reaching, it misses.
+- The first time it touches the hat, the hat only tips. He keeps it. The octopus drops back a step. That one is a startle, not a loss.
+- Then there is a rest of about 5 seconds before he can try again.
+- A later grab that reaches the hat takes it. The run ends.
+
+### How long, and how it ends
+
+A clean run is about 50 seconds. The path is short: a box, a bar, a bridge, a gate, a box, a bar, then the door. A miss or two still gets him there. It should be winnable on the first or second try.
+
+The bars are the only thing on the picture during the run. There is no clock until the end.
+
+- He touches the door. The win card comes up and waits.
+- A later grab takes the hat. The lose card comes up and waits.
+
+Nothing moves on by itself. Space and Enter do not skip either card. He taps the button.
+
+The cards use these words and no others:
+
+- Start: OCTOPUS CHASE / Run for the door. JUMP over stuff. / START
+- Win: Made it out! / the time / NEXT
+- Lose: The octopus got your hat! / NEXT
+
+The 0:52 on the win picture is an example, for a run that took 52 seconds.
+
+## Questions still open
+
+The goodbye only after a win is decided. The cabinet and the short tunnels are decided.
+
+**1. How does he get back inside?**
+
+- A. The same way, kept short. In the outer door, out of the cabinet. The cabinet shuts. Two pictures, not the whole tunnel again.
+- B. He comes back through the airlock only. The tunnels are not shown on the way home.
+- C. None of these.
+
+Recommended: A.
+
+**2. The snack-bar line is still a proposal.** "That was such a fun game. I'm thirsty!"
+
+- A. Use those words.
+- B. He wants different words. Say them.
+- C. None of these.
+
+Recommended: A.
+
+The run, the suits, the buttons, the win and the loss, and the way out of the hall are decided. It is ready for Brian to say build once he answers these two. If he picks A and A, building can start. The goodbye words should not go in until he says those words are right.
+
+## For the next builder
+
+These stills were drawn with the game's own Squatch and the real octopus. The party clothes are the dress-up pieces (top hat, sunglasses, orange shirt, yellow boots). The goat horns are not drawn. Both suits are layers on top. `render-stills.mjs` in this folder draws them again. It is not part of the game. Run it with `SSQ_PORT_OFFSET` set. Do not build this until Brian says build.
+
+## Handover note
+
+### PASSED
+
+- Every picture in the table above was drawn and looked at in this session.
+- Squatch is the game's own drawing. The party clothes are the dress-up pieces. The goat horns are not on him. The octopus is the approved picture, with a suit layer. His little hat is still his.
+- The octopus measures taller than Squatch with the hat on (288 pixels against 261 in the same drawing).
+- The computer buttons measure about 104 pixels, the phone buttons about 96, the stick about 128 on the computer picture and 120 on the phone picture. All are over 44.
+- The big yellow shape is the door. The yellow boots and one shirt spot are the party clothes. The octopus hat was already in his picture.
+- No arrows and no sparkles. SLIDE is a word Brian approved. It is not in the game yet.
+
+### FAILED
+
+- none
+
+### NOT ASSESSED
+
+- Not played. No game was built, so there is no run to time, no grab to try, and no phone tap to feel.
+- The full test suite was not run. No game file was changed.
+- A person has not looked at these pictures.
+
+### GUESSED
+
+- The party outfit used here is the one the game puts on when the dress-up was skipped: top hat, sunglasses, orange shirt, yellow boots. A kid who picked different clothes would wear those instead. That is not drawn.
+- The octopus's clear ball is the suit used in the run, until Brian picks.
+- A clean run of about 50 seconds, an 8 second quiet start, a one second tentacle reach, a 5 second rest, and a 3 second opening are a feel, not locked numbers.
+- He comes back out through the cabinet, until Brian picks.
+- The snack-bar line uses the proposed words, until Brian picks.
+- The closing plays only after a win, until Brian picks.
+
+Not yet played by a person
