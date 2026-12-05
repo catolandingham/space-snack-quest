@@ -2,8 +2,8 @@
  * Round C (Brian's decisions of 2026-11-26, chat): the lunch sneak's new pieces and "Ganitor".
  *   - ROLL · ball is offered in the lunch sneak (the ball rule, DECISIONS C20 and R43: a balled-up Squatch is noticed
  *     only by someone within 70 px of him for 2 s, looking his way); not behind the counter or in the hallway.
- *   - The snack counter close-up: the plate, the pies and the ducked Squatch, bigger, on a phone; a tap on it is a tap
- *     on what it shows (the plate is TAKE · snack), never a walk into the hall it covers.
+ *   - No snack counter close-up (Brian 2026-12-04, review page card 3: "I don't think the counter closeup is needed"):
+ *     the counter is played in the room view; a tap on the plate is TAKE · snack.
  *   - Mops's lunch is a hay sandwich, then the bag; MOPS on the bag is big enough to read (canvas-text.mjs checks it on
  *     an iPad; here, a phone).
  *   - Ganitor: A the GANITOR name tag on Mops in every scene (the word where he is drawn big enough), C the Employee
@@ -188,7 +188,7 @@ g.check("standing by the hallway doorway it is his way, with no button (walk-thr
 g.check("HIDE · plant pressed while a tap's walk is still taking him there: he hides and stays hidden", ball.hideWhileWalking.offer === "HIDE · plant" && ball.hideWhileWalking.walking && ball.hideWhileWalking.after.pose === "hidden" && ball.hideWhileWalking.after.sqPose === "hidden", ball.hideWhileWalking);
 g.check("ROLL · ball is not offered in the hallway or behind the counter", !ball.hallwayOffers.includes("ROLL · ball") && !ball.counterOffers.includes("ROLL · ball"), { hallway: ball.hallwayOffers, counter: ball.counterOffers });
 
-// ---------- the snack counter close-up ----------
+// ---------- the snack counter, played in the room view (no close-up) ----------
 const cu = await page.evaluate(() => {
   const ss = window.__ss,
     n = ss.op,
@@ -196,71 +196,31 @@ const cu = await page.evaluate(() => {
     tick = (s) => {
       for (let i = 0; i < Math.round(s / 0.05); i++) ss.tick(0.05);
     },
-    st = () => n.ch1Lunch,
     out = {};
   n.q = [];
   n.cur = null;
   ss.ch1JumpBeat(27);
   tick(0.6);
   ss.drawFrame();
-  out.drew = beat.debug().drew.closeUp || null;
-  out.step = st().step;
-  out.sq0 = { x: n.sq.x, y: n.sq.y };
+  out.drew = beat.debug().drew || {};
+  out.hasCloseUp = "closeUp" in out.drew;
+  out.step = n.ch1Lunch.step;
   out.offer = ((o) => (o ? o.verb + " · " + o.cap : ""))(ss.offerNow());
   const r = document.querySelector("canvas").getBoundingClientRect();
   out.rect = { x: r.x, y: r.y, w: r.width, h: r.height };
   return out;
 });
-// A finger on the picture, at game position (x, y).
 const touch = async (x, y) => page.touchscreen.tap(cu.rect.x + (x * cu.rect.w) / 960, cu.rect.y + (y * cu.rect.h) / 640);
-const after = () =>
-  page.evaluate(() => {
-    const ss = window.__ss,
-      n = ss.op;
-    for (let i = 0; i < 10; i++) ss.tick(0.05);
-    return { x: n.sq.x, y: n.sq.y, step: n.ch1Lunch.step, pose: n.ch1Lunch.pose };
-  });
-// a tap on open hall floor that the close-up covers (game 100, 560; in the close-up, not the plate): at the counter it does nothing...
-await touch(100, 560);
-cu.afterTapOff = await after();
-cu.afterTapOff.moved = Math.hypot(cu.afterTapOff.x - cu.sq0.x, cu.afterTapOff.y - cu.sq0.y) > 1;
-// ...while in the sneak (no close-up) the same tap walks him there
-const sq1 = await page.evaluate(() => {
+await touch(P.COUNTER_SPOTS.plate.x, P.COUNTER_SPOTS.plate.y - 10);
+const afterTapPlate = await page.evaluate(() => {
   const ss = window.__ss,
     n = ss.op;
-  n.q = [];
-  n.cur = null;
-  ss.ch1JumpBeat(25);
-  for (let i = 0; i < 6; i++) ss.tick(0.05);
-  return { x: n.sq.x, y: n.sq.y };
+  for (let i = 0; i < 10; i++) ss.tick(0.05);
+  return { step: n.ch1Lunch.step, pose: n.ch1Lunch.pose };
 });
-await touch(100, 560);
-const walked = await after();
-cu.sameTapInSneak = Math.hypot(walked.x - sq1.x, walked.y - sq1.y) > 5;
-await page.evaluate(() => {
-  const ss = window.__ss,
-    n = ss.op;
-  n.q = [];
-  n.cur = null;
-  ss.ch1JumpBeat(27);
-  for (let i = 0; i < 12; i++) ss.tick(0.05);
-  ss.drawFrame();
-});
-// a tap on the plate in the close-up: TAKE · snack
-const plateIn = { x: (cu.drew ? cu.drew.x0 : 0) + (P.COUNTER_SPOTS.plate.x - P.COUNTER_CLOSEUP.src.x0) * P.COUNTER_CLOSEUP.k, y: (cu.drew ? cu.drew.y0 : 0) + (P.COUNTER_SPOTS.plate.y - 10 - P.COUNTER_CLOSEUP.src.y0) * P.COUNTER_CLOSEUP.k };
-await touch(plateIn.x, plateIn.y);
-cu.afterTapPlate = await after();
-const C = P.COUNTER_CLOSEUP,
-  box = cu.drew,
-  inSrc = (p) => p.x > C.src.x0 && p.x < C.src.x1 && p.y > C.src.y0 && p.y < C.src.y1;
-g.check("at the snack counter a framed close-up shows the counter's corner bigger, on the left of the picture", !!box && box.u === 1 && box.x0 < 60 && box.x1 < 480 && Math.abs((box.x1 - box.x0) / (C.src.x1 - C.src.x0) - C.k) < 0.01, box);
-g.check("the close-up holds the plate, Squatch ducked, Mops and the counter guest", inSrc(P.COUNTER_SPOTS.plate) && inSrc(P.COUNTER_SPOTS.sq) && inSrc(P.COUNTER_SPOTS.mops) && inSrc(P.COUNTER_WATCHER), C.src);
-// (ducked he is his L2 ball, BALL_UNITS_TALL at the hall's own scale)
-const duckPx = ART.BALL_UNITS_TALL * C.k * PHONE_K,
-  platePx = P.LUNCH_SIZES.plate.w * C.k * PHONE_K;
-g.check("on a 375-wide phone, in the close-up the ducked Squatch (his ball) is at least 28 px tall and the plate at least 50 px wide", duckPx >= 28 && platePx >= 50, { duckPx, platePx });
-g.check("a tap on the hall floor the close-up covers does nothing at the counter (he stays behind it), though the same tap in the sneak walks him there", cu.offer === "TAKE · snack" && !cu.afterTapOff.moved && cu.afterTapOff.step === "snack" && cu.sameTapInSneak, cu);
-g.check("a tap on the plate in the close-up is TAKE · snack: he stands up and reaches for one pie", ["grab", "chew"].includes(cu.afterTapPlate.step) && cu.afterTapPlate.pose !== "ducked", cu.afterTapPlate);
+g.check("at the snack counter nothing is drawn over the hall (no close-up), and TAKE · snack is offered", !cu.hasCloseUp && cu.offer === "TAKE · snack", cu);
+g.check("the close-up's code is gone from the lunch sneak's place and art files", !("COUNTER_CLOSEUP" in P) && !("drawCounterCloseUp" in ART) && !("counterCloseUpBox" in ART));
+g.check("a tap on the plate in the room view is TAKE · snack: he stands up and reaches for one pie", ["grab", "chew"].includes(afterTapPlate.step) && afterTapPlate.pose !== "ducked", afterTapPlate);
 
 // ---------- the bag and the hay sandwich ----------
 const word = HM.BAG_WORD,

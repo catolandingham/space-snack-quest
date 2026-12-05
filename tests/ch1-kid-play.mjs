@@ -533,8 +533,8 @@ while (now() < MAX_S) {
     await sleep(400);
     continue;
   }
-  // The evening's close-ups fill the screen: a kid looks, then taps what it shows. In the gallery he lifts the crooked
-  // photo #4 and taps on through the photos; on the brochure he taps its X; on the order papers he puts his paw on
+  // The evening's close-ups fill the screen: a kid looks, then taps what it shows. In the gallery he taps on through the
+  // photos (the crooked photo's drawing is a secret); on the brochure he taps its X; on the order papers he puts his paw on
   // the box.
   if (s.evening) {
     const v = s.evening;
@@ -544,10 +544,9 @@ while (now() < MAX_S) {
     }
     await sleep(900);
     if (v.kind === "gallery") {
-      const lift = v.i === 3 && !v.lifted;
-      say(s, lift ? "TAP LIFT · photo" : "TAP next photo");
-      if (lift) (await tap(v.lift.x, v.lift.y), await sleep(1400));
-      else await tap(v.next.x, v.next.y);
+      // (Brian 2026-11-30: the drawing behind the crooked photo has no button; a kid taps NEXT on every photo)
+      say(s, "TAP next photo");
+      await tap(v.next.x, v.next.y);
     } else if (v.kind === "brochure" || v.kind === "crate") {
       // (round 7: the brochure in Mops's keeping, and the brochure beside the crate's stamp: each waits for a tap)
       say(s, "TAP the close-up's X");

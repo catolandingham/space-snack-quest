@@ -46,6 +46,7 @@
  */
 import { bayDepthItems } from "./bay-depth.js";
 import { STAR_SPLIT } from "./star-split.js";
+import { goodbyeBubbles } from "./goodbyes.js";
 import { boxHit, addMovers, setCarry, addKeeper, robotStep, addRobots, followGap, followSpot, freeFollow } from "./room-model.js";
 // a pickup-day robot's straight roll toward (x, y): true there (pickup.js roll goes round things with it)
 function pkRollStraight(b, x, y, speed, dt) {
@@ -75,7 +76,6 @@ import { pkHomePicture, drawFloorPatch, drawPkCrate, drawBucket, drawPuddle, dra
 import { OFFICE_PANELS } from "./escape-office-art.js";
 import { drawPassengerCase, drawMailboxEyes, drawSnippedBeard, drawGoatBeard, drawCrew } from "./pickup-people-art.js";
 import { setMopsBeardLook } from "./mops-beard.js";
-import { drawNamedGlow } from "./named-glow.js";
 import { drawBedtimeSquatch, drawBedBlanket, drawCrateFront, BED_POSES } from "./bedtime-story.js";
 import { ES_HOME, ES_DOORS, FOLLOW, ES_BAY, VENT_ROOM } from "./escape-place.js";
 import { doorAt, doorTo, markDoor, freshTrail, followStep } from "./escape-doors.js";
@@ -452,6 +452,8 @@ export function createPickup(bridge) {
       e.until((dt) => (L().climbIn.k = Math.min(1, L().climbIn.k + (dt || 0) / PK_PACE.climbIn)) >= 1),
       // (inside the crate: off the picture, so no room draws him; his bubbles point at the crate: speakerAt)
       e.run(() => (L().climbIn = null)),
+      // (Brian 2026-11-30: the day's goodbye saying, goodbyes.js, the first half fits him just out of sight)
+      ...goodbyeBubbles("pickup").map(([who, text]) => e.say(who, text)),
       ...sayP("mops", "mops-sound"),
       e.run(() => ((L().packed.top = true), sfx("grab"))),
       e.run(() => asMops("switch-push", startPush)),
@@ -1045,11 +1047,10 @@ export function createPickup(bridge) {
     go("ventout");
     control("chip-vent-out");
   }
-  // LIFT · photo (optional; round 7, #128 pick A): the crayon drawing hidden behind the crooked photo, close; then
-  // TAKE · drawing takes it off the wall
-  // (round 9, fixes 75 and 77: on the push through the hallway, as Mops, an optional bonus: it glows soft white, he stops,
-  // LIFT · photo, TAKE · drawing, stars, and he carries on pushing. Brian: "So when the janitor is pushing the box
-  // through, then is when you get a chance to get the drawing.")
+  // The crayon drawing hidden behind the crooked photo, close (optional; round 7, #128 pick A); then TAKE · drawing takes it off the wall
+  // (round 9, fixes 75 and 77: on the push through the hallway, as Mops, an optional bonus: he stops, the drawing shows, TAKE · drawing,
+  // stars, and he carries on pushing. Brian: "So when the janitor is pushing the box through, then is when you get a chance to get the
+  // drawing." Since 2026-11-30 a double tap on the photo starts it, egg-drawing.js; no button, no glow.)
   function liftPhoto() {
     const e = E();
     busy();
@@ -1569,10 +1570,9 @@ export function createPickup(bridge) {
       return out;
     }
     const door = walking(l) && doorTo(e.room(), routeOf(l)[e.room()]);
-    // (fix 77: the optional drawing behind the crooked photo, on the push through the hallway)
-    const photo = l.step === "push" && e.room() === "passage" && !l.kept && !e.get("ch1Keepsake") ? [{ ...spot("pk-lift-photo", "button-lift-photo", { x: PK_HALLWAY.crayonAt.x, y: PK_HALLWAY.crayonAt.y, r: PK_HALLWAY.crayonR }, PK_HALLWAY.crayon, liftPhoto, "mo"), extra: true }] : [];
+    // (the crooked photo's drawing has no button: a double tap on the photo finds it, egg-drawing.js; Brian 2026-11-30)
     // (fixer 2 (h): the doorway's box, as doorAt triggers the walk through it, not a 20 px circle)
-    if (door) return [{ ...walkSpot("pk-door", driving === "mops" ? "mo" : "sq", { x: (door.box.x0 + door.box.x1) / 2, y: (door.box.y0 + door.box.y1) / 2 }, 20), box: door.box }, ...photo];
+    if (door) return [{ ...walkSpot("pk-door", driving === "mops" ? "mo" : "sq", { x: (door.box.x0 + door.box.x1) / 2, y: (door.box.y0 + door.box.y1) / 2 }, 20), box: door.box }];
     return [];
   }
 
@@ -1896,8 +1896,6 @@ export function createPickup(bridge) {
     if (crateNow) (drew.crate = drawPkCrate(ctx, crateNow.x, crateNow.y, crateNow.k, PK_PUSHED_LOOK)), (drew.crateLook = { k: +crateNow.k.toFixed(3), room, ...PK_PUSHED_LOOK });
     hallwayBot && crateNow && crateNow.y <= PK_HALLWAY.robot.y && hallwayBot();
     hallPush && drew.guests.push(...PK_HALL.guests.filter(inFront).map(hallGuest));
-    // fix 75: the optional bonus glows soft white (white: something to notice; yellow only for what he must do)
-    if (room === "passage" && l.step === "push" && !l.kept && !e.get("ch1Keepsake") && !l.cu) (drawNamedGlow(ctx, PK_HALLWAY.crayon, t, 6), (drew.photoGlow = true));
     // the walks: the next doorway's outline
     if (walking(l) && e.get("ctrl")) {
       const d = doorTo(room, routeOf(l)[room]);
@@ -2290,6 +2288,19 @@ export function createPickup(bridge) {
       if (!to) return false;
       jump(to);
       return true;
+    },
+    /**
+     * The crooked photo's box on the push through the hallway (game positions), while the drawing behind it can still be found, else
+     * null. Nothing points to it: egg-drawing.js finds it by a double tap on this box.
+     */
+    photoBox() {
+      const l = live(),
+        e = E();
+      return l && l.step === "push" && e.room() === "passage" && !l.kept && !l.cu && !e.get("ch1Keepsake") ? PK_HALLWAY.photo : null;
+    },
+    /** A double tap on the crooked photo: the close-up of the drawing behind it (TAKE · drawing is in it). */
+    liftPhoto() {
+      return !!this.photoBox() && (liftPhoto(), true);
     },
     /** True from the morning of pickup day until it hands over. */
     active() {
