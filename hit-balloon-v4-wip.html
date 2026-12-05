@@ -60,7 +60,7 @@ const HIT_BALLOON_TUNING = {
   // --- Robot learns. Set robotSkillPerPoint to 0 to turn off. ---
   robotSkillPerPoint: 0,    // added to the robot's skill each time Squatch wins a point, up to 0.95. 0 = the robot never learns.
   robotCatchUpLead: 2,      // when the robot leads by this many points or more, it gets a little sloppier. 0 = off.
-  robotCatchUpSkill: 0.18,  // how much skill it loses while it leads (a gentle catch-up so a trailing player can come back)
+  robotCatchUpSkill: 0.28,  // how much skill it loses while it leads (a gentle catch-up so a trailing player can come back)
 
   // --- Late game. Set lateGameAt to 0, or lineRiseLate to 0 and driftLate to 1, to turn off. ---
   lateGameAt: 3,        // once either player has this many points, late-game rules start. 0 = off.
@@ -72,7 +72,7 @@ const HIT_BALLOON_TUNING = {
   // x, y are the centre; r is the pop radius. The lights are a row of pointy bulbs from x to x+w.
   hazards: [
     { type: 'fan',    x: 168, y: 46, r: 34 },             // ceiling fan: mount, rod, hub, 4 blades. r is the blade-tip pop radius.
-    { type: 'disco',  x: 378, y: 56, r: 24 },             // disco ball on a chain. r is the spike-tip pop radius.
+    { type: 'disco',  x: 378, y: 48, r: 32 },             // disco ball on a chain. r is the spike-tip pop radius.
     { type: 'lights', x: 530, y: 24, w: 220, r: 20, count: 4, sag: 26 }, // party lights. r is each bulb's pop radius. Clear of the "?" button.
   ],
 
@@ -84,8 +84,8 @@ const HIT_BALLOON_TUNING = {
   smashSideMax: 430,        // the most sideways speed a smash can have (it is sent toward the other player)
   smashAimSpread: 80,       // how far (pixels) from the other player's spot the smash may land. Bigger = more random.
   smashBonus: 0,            // extra points when a smash is not returned. 0 = a smash point counts as a normal point.
-  smashReturnChance: 0.22,  // how often the robot reads a smash in time to try to return it (it can still miss). Lower = Squatch smashes win more.
-  robotSmashChance: 0.01,   // how often the robot tries a ceiling smash on its own. Keep this very low: the smash is Squatch's edge.
+  smashReturnChance: 0.32,  // how often the robot reads a smash in time to try to return it (it can still miss). About a third of bonks come back.
+  robotSmashChance: 0.015,  // how often the robot tries a ceiling smash on its own. About 1 in 100 hits. The smash is Squatch's edge.
   hazardPad: 12,            // extra radius the robot uses when checking a path, so a little wobble will not pop a careful shot
 
   // --- Helpful cues. Turn any of these off with false. ---
@@ -1024,41 +1024,51 @@ function startHitBalloon(canvas, options) {
     ctx.restore();
   }
   function drawDiscoBall(x, y, r, spin) {
-    // Short spikes out to the pop circle, then a ball of big mirror tiles and white glints.
-    const Rb = r * 0.58;
+    // A classic mirror ball: big silver facets, a chain is drawn by the caller, keep-away spikes out to the pop circle.
+    const Rb = r * 0.66;
     const nSp = 8;
     ctx.save();
     ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.clip();
     for (let i = 0; i < nSp; i++) {
-      const a = spin * 0.45 + (i / nSp) * TAU;
+      const a = spin * 0.25 + (i / nSp) * TAU;
       ctx.beginPath();
-      ctx.moveTo(x + Math.cos(a - 0.26) * Rb * 0.9, y + Math.sin(a - 0.26) * Rb * 0.9);
-      ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
-      ctx.lineTo(x + Math.cos(a + 0.26) * Rb * 0.9, y + Math.sin(a + 0.26) * Rb * 0.9);
+      ctx.moveTo(x + Math.cos(a - 0.22) * Rb * 0.88, y + Math.sin(a - 0.22) * Rb * 0.88);
+      ctx.lineTo(x + Math.cos(a) * (r - 0.5), y + Math.sin(a) * (r - 0.5));
+      ctx.lineTo(x + Math.cos(a + 0.22) * Rb * 0.88, y + Math.sin(a + 0.22) * Rb * 0.88);
       ctx.closePath();
-      paint(i % 2 ? '#2f353d' : '#59616e', 3);
+      paint(i % 2 ? '#2a3038' : '#4e5662', 3);
     }
     ctx.restore();
     ctx.save();
     ctx.beginPath(); ctx.arc(x, y, Rb, 0, TAU); ctx.clip();
-    const cols = ['#f7f9fc', '#9aa8be', '#d8e0ec', '#6d7d96'];
-    const N = 4;
-    const shift = Math.floor(spin * 2);
-    for (let j = 0; j < N; j++) {
-      for (let i = 0; i < N; i++) {
-        ctx.fillStyle = cols[(i + j + shift) % cols.length];
-        ctx.fillRect(x - Rb + (i / N) * Rb * 2, y - Rb + (j / N) * Rb * 2, Rb * 2 / N + 0.6, Rb * 2 / N + 0.6);
+    const g = ctx.createRadialGradient(x - Rb * 0.35, y - Rb * 0.4, Rb * 0.1, x, y, Rb);
+    g.addColorStop(0, '#f7f9fc');
+    g.addColorStop(0.45, '#c5cedc');
+    g.addColorStop(1, '#6d788a');
+    ctx.fillStyle = g;
+    ctx.fillRect(x - Rb, y - Rb, Rb * 2, Rb * 2);
+    const mirrors = ['#f4f7fb', '#d5dce8', '#9aa6ba', '#eef2f8'];
+    const bands = 4, around = 6;
+    for (let j = 0; j < bands; j++) {
+      const fy0 = y - Rb + (j / bands) * Rb * 2;
+      const fh = Rb * 2 / bands;
+      for (let i = 0; i < around; i++) {
+        const ang = spin * 0.8 + (i / around) * Math.PI;
+        const face = Math.cos(ang);
+        if (face < 0.05) continue;
+        const fx = x + Math.sin(ang) * Rb * 0.78;
+        const fw = Math.max(4, Rb * 0.42 * face);
+        ctx.fillStyle = mirrors[(i + j + Math.floor(spin)) % mirrors.length];
+        ctx.fillRect(fx - fw / 2, fy0 + 1, fw, fh - 2);
+        ctx.strokeStyle = '#1e2430';
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(fx - fw / 2, fy0 + 1, fw, fh - 2);
       }
     }
     ctx.restore();
     ctx.beginPath(); ctx.arc(x, y, Rb, 0, TAU);
     ctx.lineWidth = Math.max(4, r * 0.12); ctx.strokeStyle = INK; ctx.stroke();
-    for (let s = 0; s < 3; s++) {
-      const ang = spin * 1.7 + s * 2.1;
-      const dist = Rb * (0.15 + 0.22 * s);
-      const sz = Math.max(4, Rb * 0.34) * (0.75 + 0.25 * Math.abs(Math.sin(S.time * 4 + s)));
-      starGlint(x + Math.cos(ang) * dist, y + Math.sin(ang) * dist * 0.8, sz);
-    }
+    starGlint(x - Rb * 0.32, y - Rb * 0.28, Math.max(5, Rb * 0.32));
   }
   const BULB_COLS = ['#e5533d', '#4a7bd6', '#2bc48a', '#ec7fb0'];   // red, blue, green, pink. Never yellow.
   function drawBulb(bx, by, r, col) {
@@ -1083,18 +1093,18 @@ function startHitBalloon(canvas, options) {
     (T.hazards || []).forEach((h) => {
       const top = T.ceilingY + 2;
       if (h.type === 'disco') {
-        const Rb = h.r * 0.58;
-        const y0 = top, y1 = h.y - Rb + 2, n = 3;
-        const span = Math.max(12, y1 - y0);
-        rr(ctx, h.x - 9, top - 4, 18, 8, 3, '#59616e', 3);   // ceiling hook
-        for (let i = 0; i < n; i++) {
-          const cy = y0 + (i + 0.55) * span / n;
-          ctx.beginPath();
-          ctx.ellipse(h.x, cy, 7, Math.max(4, span / n * 0.46), 0, 0, TAU);
-          ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.stroke();
-          ctx.lineWidth = 2; ctx.strokeStyle = '#d5dbe6'; ctx.stroke();
-        }
+        const Rb = h.r * 0.66;
+        const y0 = top, y1 = h.y - Rb + 6, n = 3;
+        const span = Math.max(16, y1 - y0);
+        rr(ctx, h.x - 10, top - 4, 20, 9, 3, '#59616e', 3);
         drawDiscoBall(h.x, h.y, h.r, S.time * 0.8);
+        for (let i = 0; i < n; i++) {
+          const cy = y0 + (i + 0.45) * span / n;
+          ctx.beginPath();
+          ctx.ellipse(h.x, cy, 8, Math.max(5, span / n * 0.42), 0, 0, TAU);
+          ctx.lineWidth = 5.5; ctx.strokeStyle = INK; ctx.stroke();
+          ctx.lineWidth = 2.2; ctx.strokeStyle = '#e8edf5'; ctx.stroke();
+        }
       } else if (h.type === 'fan') {
         rr(ctx, h.x - 16, top - 4, 32, 10, 3, '#59616e', 3);          // mount plate
         ctx.beginPath(); ctx.moveTo(h.x, top + 4); ctx.lineTo(h.x, h.y - h.r * 0.22);   // rod
@@ -1115,8 +1125,7 @@ function startHitBalloon(canvas, options) {
       }
     });
   }
-  // The plain ceiling strip, with bouncy blue pads over the bare stretches where a hard hit BONKS.
-  let gapCache = null;
+  // Plain ceiling. The gaps between the hazards are just this ceiling: a hard hit there still bonks.
   function drawCeiling() {
     const cy = T.ceilingY;
     ctx.fillStyle = '#aeb6c8'; ctx.fillRect(0, 0, W, cy + 2);
@@ -1124,19 +1133,6 @@ function startHitBalloon(canvas, options) {
     for (let x = 30; x < W; x += 60) ctx.fillRect(x, 0, 3, cy + 2);
     ctx.beginPath(); ctx.moveTo(0, cy + 2); ctx.lineTo(W, cy + 2);
     ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
-    if (!gapCache) gapCache = ceilingGaps();
-    gapCache.forEach((g) => {
-      const w = g.x1 - g.x0 - 8;
-      if (w < 20) return;
-      rr(ctx, g.x0 + 4, -6, w, cy + 22, 8, '#5b6abf', 3);
-      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      const n = Math.max(1, Math.min(4, Math.floor(w / 36)));
-      for (let k = 0; k < n; k++) {
-        const cx = g.x0 + 4 + w * (k + 0.5) / n, y = cy + 2;
-        ctx.beginPath(); ctx.moveTo(cx - 7, y - 3); ctx.lineTo(cx, y + 5); ctx.lineTo(cx + 7, y - 3);
-        ctx.lineWidth = 3.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
-      }
-    });
   }
   // BONK burst on the ceiling, plus whoosh streaks behind a smashed balloon.
   function drawSmashFx() {
@@ -1660,20 +1656,19 @@ function startHitBalloon(canvas, options) {
   }
 
   function drawHazardHint(y) {
-    const boxW = 700, boxH = 56;
+    const boxW = 820, boxH = 78;
     rr(ctx, W / 2 - boxW / 2, y, boxW, boxH, 14, '#f4f1ea', 3);
-    const text = 'Spikes pop it! Bare ceiling = SMASH!';
     const items = (T.hazards || []).slice(0, 3);
-    const icon = 24, gap = 14, textW = 380, block = items.length * (icon * 2 + gap) + 12 + textW;
-    let x = W / 2 - block / 2 + icon;
-    const cy = y + boxH / 2;
+    let x = W / 2 - 52;
     items.forEach((h) => {
-      if (h.type === 'disco') drawDiscoBall(x, cy, 20, S.time * 0.8);
-      else if (h.type === 'fan') drawFanBlades(x, cy, 22, S.time * 9);
-      else drawBulb(x, cy + 2, 14, '#e5533d');
-      x += icon * 2 + gap;
+      if (h.type === 'disco') drawDiscoBall(x, y + 16, 13, S.time * 0.8);
+      else if (h.type === 'fan') drawFanBlades(x, y + 16, 13, S.time * 9);
+      else drawBulb(x, y + 16, 10, '#e5533d');
+      x += 52;
     });
-    cardLabel(text, x + textW / 2 - 6, cy + 1, 20, INK);
+    // PROPOSED words (Brian approved the gist). On the start screen and the help screen.
+    cardLabel("Don't hit the stuff on the ceiling.", W / 2, y + 42, 16, INK);
+    cardLabel('Hit the plain ceiling to slam it down fast.', W / 2, y + 62, 16, INK);
   }
 
   function drawCardButton(b, text) {
@@ -1683,20 +1678,20 @@ function startHitBalloon(canvas, options) {
 
   function drawCard(kind) {
     ctx.fillStyle = 'rgba(30,36,48,0.35)'; ctx.fillRect(0, 0, W, H);
-    const panelW = 252, panelH = 236, gap = 20;
+    const panelW = 252, panelH = 204, gap = 20;
     const stepsY = 138;
     if (kind === 'title') {
       rr(ctx, CARD.x, CARD.y, CARD.w, CARD.h, 16, '#ffffff', 4);
       cardLabel('HIT BALLOON', W / 2, 84, 44, INK);
       cardLabel('Keep it above the line. First to 5.', W / 2, 120, 20, INK);
       drawSteps(stepsY, panelW, panelH, gap);
-      drawHazardHint(386);
+      drawHazardHint(348);
       drawCardButton(BUTTON, 'START');
     } else if (kind === 'help') {
       rr(ctx, CARD.x, CARD.y, CARD.w, CARD.h, 16, '#ffffff', 4);
       cardLabel('How to play', W / 2, 84, 40, INK);
       drawSteps(stepsY, panelW, panelH, gap);
-      drawHazardHint(386);
+      drawHazardHint(348);
       drawCardButton(BUTTON, 'BACK');
     } else if (kind === 'end' || kind === 'done') {
       rr(ctx, W / 2 - 300, 140, 600, 380, 16, '#ffffff', 4);
