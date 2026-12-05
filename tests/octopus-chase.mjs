@@ -62,7 +62,7 @@ const DRIVE_CLEAN = `function (s) {
   var blocker = false;
   for (var k = 0; k < s.blocks.length; k++) {
     var by = s.blocks[k];
-    if (by > s.y - 10 && by < s.y + 46) blocker = true;
+    if (by > s.y - 6 && by < s.y + 12) blocker = true;
   }
   if (blocker) return { x: 0, y: 1, jump: true };
   if (s.reach) {
@@ -203,7 +203,7 @@ check("a bump does not flash or wobble him", !src.includes("Math.floor(clock * 1
           window.__jump.tripped = s.stunned;
           var first = Math.min.apply(null, s.blocks);
           window.__jump.first = first;
-          window.__jump.cleared = s.y > first + 64 && !s.stunned;
+          window.__jump.cleared = s.y > first + 52 && !s.stunned;
         }
         was = s.jumping;
       },
@@ -213,7 +213,7 @@ check("a bump does not flash or wobble him", !src.includes("Math.floor(clock * 1
         var blocker = false;
         for (var k = 0; k < s.blocks.length; k++) {
           var by = s.blocks[k];
-          if (by > s.y - 10 && by < s.y + 46) blocker = true;
+          if (by > s.y - 6 && by < s.y + 12) blocker = true;
         }
         if (blocker) return { x: 0, y: 1, jump: true };
         var x = 0, threat = null, best = 999;

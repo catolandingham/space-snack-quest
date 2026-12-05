@@ -42,7 +42,7 @@ const WORDS = Object.freeze({
 
 const FLOOR = "#eae5da"; // party hall floor (docs/locked-rooms/hall_room.py)
 const WALL = "#f4f1ea"; // party hall wall
-const RUG = "#d6cec0"; // the hall's window sill, a plain rug band
+const RUG = "#e3dcd0"; // a flat rug, close to the floor, not a counter
 const INK = "#22242c"; // the hall's dark line
 const DOOR_YELLOW = "#ffd43b"; // yellow means the door, and nothing else
 const GRAPE = "#8e5bd0"; // sticky grape soda (party-cleanup.js SPILLS)
@@ -107,8 +107,8 @@ export function startOctopusChase(canvas, options) {
     bumpCost: 70, // Ground he gains when Squatch bumps a guest, trips, or walks into a blocker.
     // Squatch
     runSpeed: 124, // Walking speed. A clean run up the hall takes the better part of a minute.
-    jumpTime: 1.1, // How long a jump lasts. The hop stays no faster than running.
-    jumpHop: 150, // How far one jump carries him (clear of one blocker row), at running speed.
+    jumpTime: 0.58, // Up and down. A short hop, not a float.
+    jumpHop: 80, // Forward reach of one hop. Capped at a run, so mashing is not faster.
     jumpRest: 0.2, // Short rest after landing before he can jump again.
     bumpKnockback: 46, // How far a bump or a blocker pushes him back, so the octopus visibly gains.
     stunTime: 0.35, // How long he is stopped after a bump or a blocker (seconds).
@@ -379,17 +379,19 @@ export function startOctopusChase(canvas, options) {
   }
 
   function obstacleAt(x, y) {
-    const r = 15;
+    // Wide enough that the gaps stay shut. Short enough that a brief hop lands past the chair.
     const idx = Math.floor(y / RH);
     for (let i = idx - 1; i <= idx + 1; i++) {
       const row = rows[i];
       if (!row || row.type !== "O") continue;
-      const top = row.y + 12;
-      const bottom = row.y + 52;
+      const top = row.y + 18;
+      const bottom = row.y + 46;
       for (const o of row.obstacles) {
         const cx = Math.max(o.x, Math.min(x, o.x + o.w));
         const cy = Math.max(top, Math.min(y, bottom));
-        if (Math.hypot(x - cx, y - cy) < r) return row;
+        const dx = (x - cx) / 16;
+        const dy = (y - cy) / 6;
+        if (dx * dx + dy * dy <= 1) return row;
       }
     }
     return null;
@@ -651,8 +653,12 @@ export function startOctopusChase(canvas, options) {
       if (row.type !== "R") continue;
       const sy = screenY(row.y + RH);
       if (sy > H + 8 || sy + RH < -8) continue;
-      roundRect(22, sy + 6, W - 44, RH - 12, 8);
-      paint(RUG, 3);
+      // A flat mat on the floor. No dark outline, so it does not read as a counter to jump.
+      ctx.fillStyle = RUG;
+      ctx.fillRect(36, sy + 16, W - 72, RH - 32);
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = "rgba(120,108,90,0.35)";
+      ctx.strokeRect(36.5, sy + 16.5, W - 73, RH - 33);
     }
     for (const row of rows) {
       if (row.type !== "S") continue;
@@ -725,7 +731,7 @@ export function startOctopusChase(canvas, options) {
     }
   }
 
-  function drawSquatchAt(sx, sy) {
+  function drawSquatchAt(sx, sy, floorShadow) {
     const arms = walkArms(player.walk);
     const dress = {
       head: player.pieceOff && headpiece && headpiece.kind === "piece" ? "" : outfit.head,
@@ -736,7 +742,7 @@ export function startOctopusChase(canvas, options) {
     ctx.save();
     ctx.translate(sx, sy);
     ctx.scale(player.f < 0 ? -1 : 1, 1);
-    drawSquatchArt(ctx, 0, 0, sqScale, { line: Math.max(2, 2 * sqScale), arms: arms, shadow: true });
+    drawSquatchArt(ctx, 0, 0, sqScale, { line: Math.max(2, 2 * sqScale), arms: arms, shadow: !floorShadow });
     ctx.save();
     ctx.scale(sqScale, sqScale);
     if (outfit.jacket) {
@@ -769,9 +775,25 @@ export function startOctopusChase(canvas, options) {
         });
       }
     }
-    const t = player.jumpT > 0 ? 1 - player.jumpT / TUNING.jumpTime : 0;
-    const lift = Math.sin(Math.PI * t) * 36;
-    things.push({ y: player.y, draw: function () { drawSquatchAt(player.x, screenY(player.y) - lift); } });
+    const airborne = player.jumpT > 0;
+    const t = airborne ? 1 - player.jumpT / TUNING.jumpTime : 0;
+    const arc = airborne ? Math.sin(Math.PI * t) : 0;
+    const lift = arc * 62;
+    things.push({
+      y: player.y,
+      draw: function () {
+        const floorY = screenY(player.y);
+        if (airborne) {
+          // Stays on the floor under him and shrinks a little as he rises.
+          const shrink = 1 - 0.32 * arc;
+          ctx.beginPath();
+          ctx.ellipse(player.x, floorY + 1, 17 * shrink, 5.5 * shrink, 0, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(34,36,44,0.2)";
+          ctx.fill();
+        }
+        drawSquatchAt(player.x, floorY - lift, airborne);
+      },
+    });
     things.sort(function (a, b) {
       return b.y - a.y;
     });
