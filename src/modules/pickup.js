@@ -89,6 +89,7 @@ import { BAY_SOLIDS, coneOnBody, watchTick, drawWatchCone, drawWatchMark, newGua
 import { splitLine } from "./line-split.js";
 import { partyLine } from "./party-lines.js";
 import { adultPxFor, doorAdultPx } from "./room-sizes.js";
+import { ballRuleOf, withinBallRadius, ballCount } from "./ball-rule.js";
 
 export const PICKUP_ID = "ch1-pickup";
 // The steps the player controls (ch1Step "pk-<step>"), in order. (jump() takes these, and "start".)
@@ -740,9 +741,9 @@ export function createPickup(bridge) {
       k = sqScale("hangar"),
       l = L();
     if (l.pose === "ball") {
-      const B = e.ball || { radius: 70, seconds: 2 };
+      const B = ballRuleOf(e);
       b.seenT = 0;
-      b.near = coneOnBody(botCone(b), s, k) && Math.hypot(s.x - b.x, s.y - b.y) <= B.radius ? (b.near || 0) + dt : 0;
+      b.near = ballCount(b.near || 0, coneOnBody(botCone(b), s, k) && withinBallRadius(s.x, s.y, b.x, b.y, B.radius), dt);
       b.mark = b.near > 0 ? "?" : "";
       return b.near >= B.seconds;
     }

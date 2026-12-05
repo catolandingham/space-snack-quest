@@ -58,6 +58,7 @@ import { drawGanitorWall, GANITOR_POSTER } from "./ganitor.js";
 import { drawnBoxKept, strokeBehindPeople } from "./drawn-bounds.js";
 import { HELD, FLOOR } from "./room-model.js";
 import { actSpot, bodyWidth, inReach, nearestFirst, drawReachPulse, reachTap, reachWalkTick } from "./act-spot.js";
+import { ballRuleOf, withinBallRadius, ballTimes, ballTimeReached } from "./ball-rule.js";
 
 export const LUNCH_ID = "ch1-lunch";
 // The eating cutaway (cutaway.js PANELS "lunch") and its sounds: [seconds into it, synth.js sound].
@@ -237,18 +238,16 @@ export function createLunchSneak(bridge) {
   const hiddenNow = (l) => l.pose === "hidden" || (l.pose === "ducked" && inAisle(E().pos("sq"))) || (l.pose === "ball" && !ballNoticed(l));
   // The ball rule (DECISIONS C20, R43; the older program's numbers, engine().ball): a balled-up Squatch is noticed only
   // by someone who stays within `radius` of him for `seconds`, looking his way (his cone would see him standing).
-  const BALL = () => E().ball || { radius: 70, seconds: 2 };
-  const ballNoticed = (l) => Object.values(l.ballNear || {}).some((t) => t >= BALL().seconds);
+  const BALL = () => ballRuleOf(E());
+  const ballNoticed = (l) => ballTimeReached(l.ballNear, BALL().seconds);
   // (Time counts while someone is within reach AND looking his way: R43 reads "within 70 px for 2 s, whose cone would
   // see him"; the older program's night check only asks the cone at the end. Brian's "same ball rule" read this way.)
   function ballWatch(l, dt) {
     const s = sqPoint(),
       B = BALL(),
       near = {};
-    for (const c of l.pose === "ball" ? coneList(l) : []) Math.hypot(s.x - c.x, s.y - c.y) <= B.radius && coneSees(c, s) && (near[c.id] = true);
-    const was = l.ballNear || {};
-    l.ballNear = {};
-    for (const id of Object.keys(near)) l.ballNear[id] = (was[id] || 0) + dt;
+    for (const c of l.pose === "ball" ? coneList(l) : []) withinBallRadius(s.x, s.y, c.x, c.y, B.radius) && coneSees(c, s) && (near[c.id] = true);
+    l.ballNear = ballTimes(l.ballNear, near, dt);
   }
   /** ROLL · ball (C20, "ball anytime"; Brian 2026-11-26: offered in the lunch sneak): he rolls up where he stands. */
   function rollUp() {
