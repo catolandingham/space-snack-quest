@@ -1,6 +1,6 @@
 /**
  * The party hall stage (Chapter 1, walkthrough beats 3 and 5; party plan V1 and V3).
- * Isfred stands on the stage at the mic, one cloth banner (ROBOT VISITORS! over COMING SOON!) hangs above
+ * Isfred stands on the stage at the mic, one cloth banner (ROBOTICS DELEGATION! over COMING SOON!) hangs above
  * it, the separate poster is gone (Brian 2026-11-23, comments 11 and 14), and the Croc Boys stand on the stage.
  * Checked by the pixels drawn, at computer size, during the sneak (party P2). Clear space under the banner: Isfred
  * (P2) and the Croc Boys playing (P6) stay 6 or more below its bottom edge (Brian 2026-11-25).
@@ -19,6 +19,13 @@ const state = await page.evaluate(() => ({ room: window.__ss.op.room, now: windo
 g.check("the sneak is in the party hall", state.room === "hall" && state.now && state.now.scene === "P2", state);
 g.check("the banner hangs above the stage (blue near its left end)", near(await px(BANNER.x0 + 40, BANNER.y0 + 8), "#3478f6"), await px(BANNER.x0 + 40, BANNER.y0 + 8));
 g.check("the banner's second line is on the same cloth (white strip under the first line)", near(await px((BANNER.x0 + BANNER.x1) / 2 - 90, BANNER.y0 + (BANNER.y1 - BANNER.y0) * 0.72), "#fffdf8", 20), await px((BANNER.x0 + BANNER.x1) / 2 - 90, BANNER.y0 + 46));
+// rule 9: what is drawn, not the data table. Spy on fillText for a moment of the played hall; the banner's first line is Brian's own words.
+{
+  await page.evaluate(() => { window.__drawn = []; const f = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (t, ...r) { window.__drawn.push(String(t)); return f.call(this, t, ...r); }; });
+  await sleep(700);
+  const drawn = await page.evaluate(() => window.__drawn);
+  g.check("the banner's first line drawn on screen reads \"ROBOTICS DELEGATION!\" (Brian's own words), and ROBOT VISITORS! is not drawn", drawn.includes("ROBOTICS DELEGATION!") && !drawn.includes("ROBOT VISITORS!"), drawn.slice(0, 12));
+}
 g.check("no separate poster beside the stage (the window shows at 535, 205)", !near(await px(535, 205), "#fffaf0", 12), await px(535, 205));
 const col = [];
 for (let y = CAST.isfred.y - 60; y <= CAST.isfred.y - 20; y += 3) col.push(await px(CAST.isfred.x, y));

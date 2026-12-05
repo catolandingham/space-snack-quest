@@ -236,7 +236,7 @@ const cones = (page) => page.evaluate(() => window.SSQ.beat("ch1-party").cones()
     iArms = keys.findIndex((k) => k.endsWith(L("sq-arms"))),
     iJuke = keys.findIndex((k) => k.endsWith(L("sq-juke"))),
     iChase = keys.indexOf("chase");
-  g.check("7: \"*hic* Fellow tourist!\", then the lunge, then a first hug, then \"Those arms...\" and \"I gotta dodge this guy!\", then the chase", t >= 0 && iHic >= 0 && iHic < iLunge && iLunge < iHug && iHug < iArms && iArms < iJuke && iJuke < iChase, keys);
+  g.check("7: \"*hic* Fellow tourist!\", then the lunge, then a first hug, then \"Those arms...\" and \"I gotta juke this fool.\", then the chase", t >= 0 && iHic >= 0 && iHic < iLunge && iLunge < iHug && iHug < iArms && iArms < iJuke && iJuke < iChase, keys);
   g.check("7: the first hug knocks nothing off", seen.every((x) => x.lost === 0), seen.map((x) => [x.key, x.lost]));
   const chase = seen[iChase];
   g.check("7: during the chase the chip reads \"Squatch: get away until he gives up!\" and there is no bar, snack, dance or photo button", !!chase && chase.chip === L("chip-octopus-escape") && !chase.spots.some((id) => ["snacks", "dance", "photo"].includes(id)), chase);
@@ -285,7 +285,7 @@ const cones = (page) => page.evaluate(() => window.SSQ.beat("ch1-party").cones()
   const { page, errors } = await open("party:P7");
   await run(page, "(p, n) => n.room === 'closet' && n.ctrl && n.act && n.act.verb === 'HIDE'", 15, `(n) => window.__ss.tapAt(${hall.SPOTS.doorway.x}, ${hall.SPOTS.doorway.y + 15})`);
   await page.evaluate(() => (window.__ss.actionDown(), window.__ss.actionUp()));
-  // the last line of their talk, "I can't hold the cards."
+  // the last line of their talk, "You know I don't have opposable thumbs."
   let t = await run(page, `(p, n) => n.cur && n.cur.k === "bub" && n.cur.b.text === ${JSON.stringify(L("mops-thumbs"))}`, 40);
   g.check("(Mops comes in and they talk)", t >= 0, t);
   await page.evaluate(() => (window.__bells = 0));
