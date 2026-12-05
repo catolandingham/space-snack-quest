@@ -105,7 +105,7 @@ He picked the clear ball, with the white band at his neck. The little hat sticks
 
 ## The opening
 
-It starts the same way the party does now. The octopus comes in for the hug. That hug is the one the game already draws: his arms around Squatch, in the real party hall. Then Squatch says Brian's line, word for word: "I better juke this foo". Then he starts running, toward the way out of the hall. Then he is outside on the catwalk and the obstacle run starts.
+It starts the same way the party does now. The octopus comes in for the hug. That hug is the one the game already draws: his arms around Squatch, in the real party hall. Then Squatch says Brian's line, word for word: "I gotta juke this foo". Then he runs to the snack bar, ducks into the cabinet, and the short tunnels take him to the airlock.
 
 The pictures are on the locked hall. The hall picture was not changed.
 
@@ -114,12 +114,12 @@ The pictures are on the locked hall. The hall picture was not changed.
 3. `open-run.png` and `arc-chase.png`. He runs. The octopus comes after him with his arms out, reaching, still smiling. He is a friendly, tipsy-feeling party guest. He is not trying to hurt Squatch. No bottles and no drunk cues.
 4. `arc-suits.png`. In the suit-up chamber, the octopus puts a suit on too.
 5. `exit-airlock.png` then `cut-catwalk.png`. They go out the airlock onto the catwalk. The parkour run is the catwalk. Suits are on, so Squatch's yellow boots and shirt spot are covered. The yellow door is the goal.
-6. `arc-climb.png`. The run comes back around. He climbs in through the same opening.
+6. `return-cabinet.png`. The run comes back around. He climbs out of the same cabinet. `arc-climb.png` is an older picture and is not the way back.
 7. `arc-close.png`. Back in the hall, at the snack bar. The octopus's line there is proposed, not approved: "That was such a fun game. I'm thirsty!"
 
 The game today says "I gotta dodge this guy!" at the hug. Brian's words for this design are "I gotta juke this foo".
 
-A win plays the climb and the closing, then goes back to the story. A loss goes to the start card and skips the closing. He did not finish the loop, so the party does not get the goodbye. That is the recommendation. It keeps "a win goes to the story" and "a loss goes to the start card."
+A win plays the climb out of the cabinet and the closing, then goes back to the story. A loss goes to the start card and skips the closing. He did not finish the loop, so the party does not get the goodbye. That is decided.
 
 ## Which room each frame uses
 
