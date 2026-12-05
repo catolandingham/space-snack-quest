@@ -83,52 +83,55 @@ const grew = (k) => bay.after[k] - bay.before[k];
 g.check("30: in the bay, Dot, Bob and Lou are the green, blue and orange workers", bay.room === "hangar" && grew("dot") > 40 && grew("bob") > 40 && grew("lou") > 40, bay);
 g.check("30: the older program's grey worker with the yellow bucket is gone from the bay", grew("bucket") < 20, bay);
 
-// ---------- at work in beat 29's hallway, before the robots replace them (Brian 2026-11-28: "But they can be in hallways
-// etc during other parts of the game") ----------
-const { AT_WORK } = await import(M("loading-bay-place.js"));
-const hallwayAt = async (step, walk) => {
-  const { page: wp, errors: wErr } = await g.open("?beat=bay:" + step, { width: 1280, height: 800, deviceScaleFactor: 1 });
-  await wp.evaluate(() => window.__ss.lockedReady);
-  await wp.evaluate(() => new Promise((r) => setTimeout(r, 600)));
-  await wp.evaluate(() => (window.requestAnimationFrame = () => 0));
-  const out = await wp.evaluate(
-    ({ walk, AT }) => {
-      const ss = window.__ss,
-        n = ss.op,
-        beat = window.SSQ.beat("ch1-bay");
-      ss.tick(0.05);
+// ---------- not in beat 29's hallway walk (Brian 2026-11-30, after "Why are they in the hallway?": "yes, let's take them
+// from the hallway"). The bay (beat 30) keeps them (checked above). ----------
+const { page: hp0, errors: hErr0 } = await g.open("?beat=bay:hallway", { width: 1280, height: 800, deviceScaleFactor: 1 });
+await hp0.evaluate(() => window.__ss.lockedReady);
+await hp0.evaluate(() => new Promise((r) => setTimeout(r, 600)));
+await hp0.evaluate(() => (window.requestAnimationFrame = () => 0));
+const at29 = await hp0.evaluate(() => {
+  const ss = window.__ss,
+    n = ss.op,
+    beat = window.SSQ.beat("ch1-bay"),
+    cv = document.querySelector("canvas"),
+    ctx = cv.getContext("2d");
+  ss.tick(0.05);
+  ss.drawFrame();
+  const d = beat.debug(),
+    res = { step: d.state.step, room: n.room, drawnWorkers: !!(d.drew && "atWork" in d.drew), cones: [], seen: false };
+  // Dot's green and Bob's blue where they used to stand (Bob 250,540; Dot 690,548), head to feet
+  const count = (x, y, c) => {
+    const im = ctx.getImageData(Math.max(0, x - 50), Math.max(0, y - 150), 100, 160).data;
+    let k = 0;
+    for (let i = 0; i < im.length; i += 4) Math.abs(im[i] - c[0]) <= 6 && Math.abs(im[i + 1] - c[1]) <= 6 && Math.abs(im[i + 2] - c[2]) <= 6 && k++;
+    return k;
+  };
+  const scale = cv.width / 1024;
+  res.bobPx = count(250 * scale, 540 * scale, [83, 165, 223]);
+  res.dotPx = count(690 * scale, 548 * scale, [124, 203, 181]);
+  // walk along the back and the front of the hallway: nobody's cone, nobody sees him, no alarm
+  for (const y of [345, 540]) {
+    for (let x = 90; x <= 860; x += 40) {
+      n.sq.x = x;
+      n.sq.y = y;
+      for (let k = 0; k < 3; k++) ss.tick(0.05);
       ss.drawFrame();
-      const d = beat.debug(),
-        res = { step: d.state.step, room: n.room, ctrl: n.ctrl, atWork: !!(d.drew && d.drew.atWork) };
-      if (walk) {
-        // along the back of the hallway, doorway to doorway, as the way goes: nobody sees him
-        res.back = [];
-        for (let x = 90; x <= 860; x += 30) {
-          n.sq.x = x;
-          n.sq.y = 345;
-          for (let k = 0; k < 4; k++) ss.tick(0.05);
-          beat.seenNow() && res.back.push(x);
-        }
-        // straight in front of Bob at his sweeping: seen, and the one capture rule starts
-        n.sq.x = AT[0].x + 4;
-        n.sq.y = AT[0].y + 40;
-        let seen = false;
-        for (let k = 0; k < 80; k++) (ss.tick(0.05), (seen = seen || beat.seenNow()));
-        res.front = { seen, alarm: !!beat.debug().state.alarm };
-      }
-      return res;
-    },
-    { walk, AT: AT_WORK },
-  );
-  return { ...out, errors: wErr };
-};
-const at29 = await hallwayAt("hallway", true),
-  at36 = await hallwayAt("walkby", false);
-g.check("29: in the hallway walk he does himself, Dot and Bob are at work (Bob sweeping, Dot with a box), not Lou", AT_WORK.length === 2 && AT_WORK.map((w) => w.who).join() === "bob,dot" && at29.step === "hallway" && at29.room === "passage" && at29.atWork, at29);
-g.check("29: the way along the back of the hallway, doorway to doorway, is out of their sight", at29.back && at29.back.length === 0, at29.back);
-g.check("29: walking in front of them is seen (a cone, as everyone's) and starts the one capture rule", at29.front && at29.front.seen && at29.front.alarm, at29.front);
-g.check("36: after beat 30 they have left: nobody at work (the walk home, from the bay)", at36.step !== "hallway" && !at36.atWork, at36);
-errors.push(...at29.errors, ...at36.errors);
+      res.seen = res.seen || beat.seenNow();
+      res.cones.push(...(beat.debug().drew.cones || []).filter((c) => /^(worker|atwork)/.test(c.id)).map((c) => c.id));
+    }
+  }
+  res.alarm = !!beat.debug().state.alarm;
+  res.solids = beat.solids().length;
+  res.size = [cv.width, cv.height];
+  return res;
+});
+g.check("29: in the hallway walk he does himself, no alien worker is drawn (no green or blue where Dot and Bob stood), none watches (no cone, nobody sees him, no alarm) and none is solid", at29.step === "hallway" && at29.room === "passage" && !at29.drawnWorkers && at29.bobPx < 20 && at29.dotPx < 20 && at29.cones.length === 0 && !at29.seen && !at29.alarm && at29.solids === 0, at29);
+{
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(M("loading-bay.js"), "utf8") + readFileSync(M("loading-bay-place.js"), "utf8");
+  g.check("29: nothing in the bay's code places or watches an alien worker in the hallway (no AT_WORK, atWork or atwork)", !/AT_WORK|atWork|atwork/.test(src));
+}
+errors.push(...hErr0);
 
 // ---------- not at the party (Brian 2026-11-28: "I think new janitors should stay out of party entirely") ----------
 const partyAt = async (scene) => {
