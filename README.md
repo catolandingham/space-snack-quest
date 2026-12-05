@@ -37,7 +37,7 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 
 ## Spacesuit Parkour (side game, not in Chapter 1)
 
-2026-12-05 (`side/spacesuit-parkour`, draft, do not merge until Brian says yes): a playable side-scroller on its own page, `side-games/spacesuit-parkour.html`. It is not in the story and it does not replace the top-down chase. Squatch suits up and runs a catwalk with the main-game stick, plus round green JUMP and SLIDE buttons, while the octopus follows. A clean run is about 50 seconds. The new rooms and both suits are placeholder art in `src/modules/spacesuit-parkour-art.js`. Test: `tests/spacesuit-parkour.mjs`. Docs match main: no, this branch is not on main.
+2026-12-05 (`side/spacesuit-parkour`, draft, do not merge until Brian says yes): a playable side-scroller on its own page, `side-games/spacesuit-parkour.html`. It is not in the story and it does not replace the top-down chase. Squatch suits up and runs a catwalk outside the station, left to right, with JUMP and SLIDE. The octopus stays on screen behind him. A clean run is about 50 seconds. The new rooms and both suits are placeholder art in `src/modules/spacesuit-parkour-art.js`. Test: `tests/spacesuit-parkour.mjs`. Docs match main: no, this branch is not on main.
 
 ## Octopus Chase (side game, not in Chapter 1)
 

@@ -58,49 +58,48 @@ const WORDS = Object.freeze({
 
 const W = 960;
 const H = 640;
-const GROUND = 400;
+const GROUND = 430;
 
-// Feel numbers. PROPOSED: a short hop, a slide that is one press, a gate
-// you wait at, and a clean run of about 50 seconds. Not a tuning pin.
-// A hop covers enough ground that a chunky box still has a wide press window.
-const RUN = 186;
-const JUMP_TIME = 0.78;
-const JUMP_H = 148;
-const SLIDE_TIME = 0.72;
-const GATE_WAIT = 2.4;
-const START_X = 200;
-const DOOR_X = 9050;
-const OCTO_SPEED = 170;
-const START_GAP = 223;
-const GRAB_GAP = 120;
-const QUIET = 8;
-const WIND = 0.9;
-const STRIKE = 0.24;
-const CLIMB = 0.85;
+// Feel numbers. PROPOSED, not a tuning pin. He runs on his own, left to right.
+// A hop is short. A slide is one press. A clean run is about 50 seconds.
+const RUN = 210;
+const JUMP_TIME = 0.74;
+const JUMP_H = 160;
+const SLIDE_TIME = 0.7;
+const START_X = 280;
+const DOOR_X = 10480;
+const START_GAP = 190;
+const GRAB_GAP = 130;
+const QUIET = 5;
+const WIND = 0.75;
+const STRIKE = 0.22;
+const CLIMB = 0.48;
+const GAP_FAR = 205;
+const GAP_NEAR = 96;
 
 // lo / hi: press while the front of the thing is this many pixels ahead.
-// The white pulse uses the same range. A press at hi still clears; a press
-// well before hi (a mash) does not.
+// The white pulse uses the same range. A press at hi still clears.
 const COURSE = Object.freeze([
-  Object.freeze({ id: "box1", kind: "crate", x: 1100, w: 52, h: 56, clear: 44, lo: 20, hi: 78 }),
-  Object.freeze({ id: "bar1", kind: "bar", x: 2400, w: 36, h: 64, lo: 18, hi: 90 }),
-  Object.freeze({ id: "gap1", kind: "gap", x: 3900, w: 44, lo: 14, hi: 64 }),
-  Object.freeze({ id: "gate1", kind: "gate", x: 5300, w: 28 }),
-  Object.freeze({ id: "box2", kind: "crate", x: 6800, w: 56, h: 60, clear: 48, lo: 22, hi: 74 }),
-  Object.freeze({ id: "bar2", kind: "bar", x: 8000, w: 36, h: 64, lo: 18, hi: 84 }),
-  Object.freeze({ id: "door", kind: "door", x: DOOR_X, w: 64, h: 150 }),
+  Object.freeze({ id: "box1", kind: "crate", x: 980, w: 56, h: 62, clear: 48, lo: 20, hi: 70 }),
+  Object.freeze({ id: "pipe1", kind: "bar", x: 1900, w: 48, h: 54, lo: 18, hi: 86 }),
+  Object.freeze({ id: "gap1", kind: "gap", x: 3000, w: 68, lo: 18, hi: 62 }),
+  Object.freeze({ id: "ledge1", kind: "ledge", x: 4300, w: 40, h: 72, clear: 42, lo: 18, hi: 68 }),
+  Object.freeze({ id: "box2", kind: "crate", x: 5600, w: 60, h: 66, clear: 50, lo: 20, hi: 68 }),
+  Object.freeze({ id: "pipe2", kind: "bar", x: 7000, w: 50, h: 54, lo: 18, hi: 84 }),
+  Object.freeze({ id: "gap2", kind: "gap", x: 8400, w: 64, lo: 16, hi: 60 }),
+  Object.freeze({ id: "door", kind: "door", x: DOOR_X, w: 70, h: 168 }),
 ]);
 
 const OPEN = Object.freeze([
   ["hug", 2],
   ["line", 3],
-  ["run", 1.8],
-  ["cabinet", 1.5],
-  ["tunnel", 2.4],
-  ["airlock", 2.1],
-  ["suit", 2],
-  ["outside", 1.7],
-  ["octopus", 2.8],
+  ["run", 1.6],
+  ["cabinet", 1.4],
+  ["tunnel", 2],
+  ["airlock", 2.6],
+  ["suit", 1.8],
+  ["outside", 2.2],
+  ["octopus", 2.2],
 ]);
 const BACK = Object.freeze([
   ["outside-in", 1.6],
@@ -161,13 +160,13 @@ export function startSpacesuitParkour(canvas, options) {
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const phone = h > w * 1.05;
-    // Same pixels across, then scaled evenly, so a tall phone does not squash the run.
-    const vis = phone ? 400 : W;
+    // Wide enough to see the station, the catwalk, him, and the octopus behind.
+    // Same scale on x and y, so a tall phone does not squash the run.
+    const vis = phone ? 640 : 1500;
     const zoom = w / vis;
-    const stick = phone ? 120 : 128;
-    const lip = Math.min(36, 30 * zoom);
-    const controls = stick + 32;
-    V = { w, h, dpr, zoom, vis, ground: h - controls - lip, phone, lip, stick };
+    const controls = (phone ? 96 : 104) + 36;
+    const below = Math.min(78, h * 0.1);
+    V = { w, h, dpr, zoom, vis, ground: h - controls - below, phone, lip: below };
     return V;
   }
 
@@ -210,7 +209,7 @@ export function startSpacesuitParkour(canvas, options) {
   const keys = {};
   let joy = null;
 
-  const player = { x: START_X, y: 0, jumpT: 0, slideT: 0, restT: 0, walk: 0, hatTip: 0 };
+  const player = { x: START_X, y: 0, jumpT: 0, slideT: 0, restT: 0, walk: 0, hatTip: 0, stun: 0 };
   const octo = { x: START_X - START_GAP };
 
   function resetRun() {
@@ -221,6 +220,7 @@ export function startSpacesuitParkour(canvas, options) {
     player.restT = 0;
     player.walk = 0;
     player.hatTip = 0;
+    player.stun = 0;
     player.bad = false;
     octo.x = START_X - START_GAP;
     cam = START_X - 360;
@@ -242,29 +242,21 @@ export function startSpacesuitParkour(canvas, options) {
 
   function layout() {
     const v = V;
-    // The main game's sizes: stick 120 on a phone and 128 on a computer,
-    // round buttons 96 and 104. JUMP on the right, SLIDE just to its left.
+    // He runs on his own. SLIDE is the left thumb, JUMP the right. Same green as the game.
     let btn = v.phone ? 96 : 104;
-    let joyD = v.stick || (v.phone ? 120 : 128);
-    const gap = 14;
     const margin = 16;
-    const need = margin * 2 + joyD + gap + btn + gap + btn;
-    if (need > v.w) {
-      const scale = (v.w - margin * 2 - gap * 2) / (joyD + btn + btn);
-      btn = Math.max(44, Math.floor(btn * scale));
-      joyD = Math.max(72, Math.floor(joyD * scale));
-    }
-    const joyR = joyD / 2;
-    const joyY = v.h - margin - joyR;
-    const jump = { x: v.w - margin - btn, y: joyY - btn / 2, w: btn, h: btn };
-    const slide = { x: jump.x - gap - btn, y: jump.y, w: btn, h: btn };
+    if (margin * 2 + btn * 2 + 20 > v.w) btn = Math.max(44, Math.floor((v.w - margin * 2 - 20) / 2));
+    const y = v.h - margin - btn;
+    const slide = { x: margin, y, w: btn, h: btn };
+    const jump = { x: v.w - margin - btn, y, w: btn, h: btn };
+    const joyR = 0;
     const card = Math.max(96, Math.min(v.phone ? 112 : 120, v.w * 0.34));
     const panelH = Math.min(v.h * 0.62, 440);
     const panelTop = Math.max(24, (v.h - panelH) / 2 - 10);
     return {
       btn,
       joyR,
-      joy: { x: margin + joyR, y: joyY },
+      joy: { x: 0, y: 0 },
       jump,
       slide,
       button: {
@@ -307,8 +299,8 @@ export function startSpacesuitParkour(canvas, options) {
       player.y = 0;
       jumpBuf = 0;
       const act = actNow();
-      // A hop while something is coming, but before the white pulse, is a whiff.
-      player.bad = !!(soonNow() && !(act && act.kind !== "bar"));
+      const soon = soonNow();
+      player.bad = !!(soon && (!act || act.kind === "bar"));
     } else if (!fromBuffer && player.jumpT <= 0 && jumpBuf <= 0) jumpBuf = 0.16;
   }
 
@@ -318,7 +310,8 @@ export function startSpacesuitParkour(canvas, options) {
       player.slideT = SLIDE_TIME;
       slideBuf = 0;
       const act = actNow();
-      player.bad = !!(soonNow() && !(act && act.kind === "bar"));
+      const soon = soonNow();
+      player.bad = !!(soon && (!act || act.kind !== "bar"));
     } else if (!fromBuffer && player.slideT <= 0 && slideBuf <= 0) slideBuf = 0.16;
   }
 
@@ -377,11 +370,7 @@ export function startSpacesuitParkour(canvas, options) {
       jumpQueued = true;
       return;
     }
-    if (hitRect(p, m.slide)) {
-      slideQueued = true;
-      return;
-    }
-    if (!joy && Math.hypot(p.x - m.joy.x, p.y - m.joy.y) <= m.joyR + 6) joy = { id, x: p.x, y: p.y };
+    if (hitRect(p, m.slide)) slideQueued = true;
   }
 
   function moveAt(id, p) {
@@ -467,25 +456,18 @@ export function startSpacesuitParkour(canvas, options) {
   window.addEventListener("blur", onBlur);
 
   function readX() {
-    if (usingDrive) return Math.max(-1, Math.min(1, driveX || 0));
-    let x = 0;
-    if (keys.ArrowLeft || keys.KeyA) x -= 1;
-    if (keys.ArrowRight || keys.KeyD) x += 1;
-    if (joy) {
-      const m = layout();
-      let dx = (joy.x - m.joy.x) / (m.joyR * 0.72);
-      if (Math.abs(dx) < 0.18) dx = 0;
-      x = dx;
-    }
-    return Math.max(-1, Math.min(1, x));
+    // The run moves him. A practice player can pass x: 0 to stand still.
+    if (usingDrive) return Math.max(0, Math.min(1, driveX));
+    return 1;
   }
 
   function knock(o) {
-    // Bounce him back into the white-pulse zone, so a missed jump can be tried again.
-    const back = o.lo && o.hi ? Math.min(o.hi - 8, Math.max(o.lo + 10, 36)) : 40;
+    const back = o.lo && o.hi ? Math.min(o.hi - 8, Math.max(o.lo + 12, 42)) : 48;
     player.x = o.x - back;
     player.jumpT = 0;
     player.y = 0;
+    player.slideT = 0;
+    player.stun = Math.max(player.stun, 0.32);
     if (hits[hits.length - 1] !== o.id) hits.push(o.id);
   }
 
@@ -500,12 +482,16 @@ export function startSpacesuitParkour(canvas, options) {
     if (jumpBuf > 0) tryJump(true);
     if (slideBuf > 0) trySlide(true);
 
+    player.stun = Math.max(0, player.stun - dt);
+
     if (climbT > 0) {
       climbT -= dt;
-      player.y = 0;
+      const u = 1 - Math.max(0, climbT) / CLIMB;
+      player.y = Math.sin(Math.min(1, u) * Math.PI) * 86;
+      player.x += RUN * 0.55 * dt;
+      player.walk += dt * 8;
       moveOcto(dt);
-      const want = player.x - V.vis * 0.38;
-      cam += (want - cam) * (1 - Math.exp(-10 * dt));
+      follow(dt);
       return;
     }
 
@@ -515,7 +501,7 @@ export function startSpacesuitParkour(canvas, options) {
       player.y = Math.sin(Math.min(1, u) * Math.PI) * JUMP_H;
       if (player.jumpT <= 0) {
         player.y = 0;
-        player.restT = player.bad ? 0.7 : 0.1;
+        player.restT = player.bad ? 0.55 : 0.08;
         player.bad = false;
         if (player.restT > 0.2) {
           jumpBuf = 0;
@@ -528,46 +514,44 @@ export function startSpacesuitParkour(canvas, options) {
     if (player.slideT > 0) {
       player.slideT -= dt;
       if (player.slideT <= 0 && player.bad) {
-        player.restT = 0.7;
+        player.restT = 0.55;
         player.bad = false;
         jumpBuf = 0;
         slideBuf = 0;
       }
     }
 
-    let ix = readX();
-    let spd = RUN * (ix < 0 ? ix * 0.7 : ix);
-    if (player.slideT > 0 && ix >= 0) spd = RUN;
+    const ix = readX();
+    let spd = player.stun > 0 ? 0 : RUN * ix;
+    if (player.slideT > 0 && ix > 0 && player.stun <= 0) spd = RUN;
     player.x += spd * dt;
-    if (spd > 8) player.walk += dt * 11;
+    if (spd > 8) player.walk += dt * 14;
 
     for (const o of COURSE) {
       if (o.kind === "door") continue;
-      const over = o.kind === "gap" ? player.x > o.x && player.x < o.x + o.w : o.kind === "gate" ? player.x > o.x - 140 && player.x < o.x + o.w + 8 : player.x > o.x - 8 && player.x < o.x + o.w;
+      const over = o.kind === "gap" ? player.x > o.x && player.x < o.x + o.w : player.x > o.x - 6 && player.x < o.x + o.w;
       if (!over) continue;
-      if (o.kind === "crate" && player.y < (o.clear || 44)) knock(o);
+      if (o.kind === "crate" && player.y < (o.clear || 48)) knock(o);
       else if (o.kind === "bar" && player.slideT <= 0) knock(o);
-      else if (o.kind === "gap" && player.y < 8 && player.jumpT <= 0) {
-        climbT = CLIMB;
+      else if (o.kind === "ledge") {
+        if (player.y >= (o.clear || 42) || (player.jumpT > 0 && player.y > 24)) {
+          climbT = CLIMB;
+          player.jumpT = 0;
+          player.slideT = 0;
+          player.y = 40;
+        } else knock(o);
+      } else if (o.kind === "gap" && player.y < 12 && player.jumpT <= 0) {
         player.x = o.x - 36;
         player.y = 0;
         player.jumpT = 0;
+        player.stun = Math.max(player.stun, 0.5);
         if (hits[hits.length - 1] !== o.id) hits.push(o.id);
-      } else if (o.kind === "gate" && !gateOpen) {
-        // Stop short of the panel so it stays in front of him, not hidden behind his body.
-        player.x = Math.min(player.x, o.x - 110);
-        gateWait += dt;
-        if (gateWait >= GATE_WAIT) gateOpen = true;
       }
     }
-    const gate = COURSE[3];
-    if (player.x < gate.x - 90) gateWait = Math.max(0, gateWait - dt * 0.25);
-    gateLift += ((gateOpen ? 1 : 0) - gateLift) * Math.min(1, dt * 8);
 
     moveOcto(dt);
     tickGrab(dt);
-    const want = player.x - V.vis * 0.38;
-    cam += (want - cam) * (1 - Math.exp(-10 * dt));
+    follow(dt);
     if (player.x >= DOOR_X) {
       finishTime = playTime;
       phase = "back";
@@ -576,8 +560,19 @@ export function startSpacesuitParkour(canvas, options) {
     }
   }
 
+  function follow(dt) {
+    const want = player.x - V.vis * 0.5;
+    cam += (want - cam) * (1 - Math.exp(-8 * dt));
+  }
+
   function moveOcto(dt) {
-    octo.x = Math.min(player.x - 46, octo.x + OCTO_SPEED * dt);
+    const running = readX() > 0.2 && player.stun <= 0 && player.restT < 0.2 && climbT <= 0;
+    const want = running ? GAP_FAR : GAP_NEAR;
+    const gap = player.x - octo.x;
+    // He keeps the player's pace, so the gap stays on screen. It closes when
+    // Squatch stumbles and opens back up when the run is clean.
+    const next = running ? Math.min(want, gap + 180 * dt) : Math.max(want, gap - 160 * dt);
+    octo.x = player.x - Math.max(84, next);
   }
 
   function tickGrab(dt) {
@@ -594,7 +589,7 @@ export function startSpacesuitParkour(canvas, options) {
         else if (grabs === 0) {
           grabs = 1;
           player.hatTip = 1;
-          octo.x = player.x - 200;
+          octo.x = player.x - 250;
           grabCool = 5;
         } else {
           hatTaken = true;
@@ -639,7 +634,7 @@ export function startSpacesuitParkour(canvas, options) {
     usingDrive = !!drive;
     if (!drive || phase !== "play") return;
     const d = drive(snapshot()) || {};
-    driveX = d.x || 0;
+    driveX = d.x == null ? 1 : d.x;
     if (d.jump && !wasJ) jumpQueued = true;
     if (d.slide && !wasS) slideQueued = true;
     wasJ = !!d.jump;
@@ -698,7 +693,7 @@ export function startSpacesuitParkour(canvas, options) {
       sliding: player.slideT > 0,
       gap: player.x - octo.x,
       gateOpen,
-      waiting: phase === "play" && !gateOpen && player.x > COURSE[3].x - 140 && player.x < COURSE[3].x - 40,
+      waiting: false,
       act: actNow(),
       soon: soonNow(),
       hits: hits.slice(),
@@ -710,7 +705,8 @@ export function startSpacesuitParkour(canvas, options) {
       nearDoor: phase === "play" && DOOR_X - player.x < 220,
       door,
       dpr: V.dpr,
-      hero: phase === "play" || phase === "caught" ? { x: (player.x - cam) * V.zoom, y: V.ground - player.y * V.zoom, scale: 4.2 * V.zoom } : null,
+      hero: phase === "play" || phase === "caught" ? { x: (player.x - cam) * V.zoom, y: V.ground - player.y * V.zoom, scale: 4.8 * V.zoom } : null,
+      octoX: (octo.x - cam) * V.zoom,
       targets: {
         cardX: m.button.x + m.button.w / 2,
         cardY: m.button.y + m.button.h / 2,
@@ -740,11 +736,13 @@ export function startSpacesuitParkour(canvas, options) {
   function paintSquatch(x, y, scale, o) {
     const suited = !!(o && o.suited);
     const sliding = !!(o && o.slide);
+    const jumping = !!(o && o.jump);
     const arms = walkArms((o && o.walk) || 0);
     ctx.save();
     ctx.translate(x, y);
-    if (sliding) ctx.rotate(0.95);
-    if (landT > 0 && !sliding) ctx.scale(1.04, 0.94);
+    if (sliding) ctx.rotate(0.72);
+    else if (jumping) ctx.scale(0.94, 1.06);
+    else if (landT > 0) ctx.scale(1.06, 0.9);
     ctx.translate(-x, -y);
     drawSquatchArt(ctx, x, y, scale, { line: Math.max(2.4, scale * 0.7), arms, shadow: false });
     drawOutfit(ctx, x, y, scale, suited ? PARTY : { ...PARTY, face: outfit.face, body: outfit.body, legs: outfit.legs }, 1, { arms });
@@ -831,29 +829,6 @@ export function startSpacesuitParkour(canvas, options) {
   function paintControls() {
     const m = layout();
     ctx.save();
-    ctx.beginPath();
-    ctx.arc(m.joy.x, m.joy.y, m.joyR, 0, Math.PI * 2);
-    ctx.fillStyle = "#f1f3f6";
-    ctx.fill();
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = "#1e2430";
-    ctx.stroke();
-    const max = m.joyR * 0.55;
-    let kx = m.joy.x;
-    let ky = m.joy.y;
-    if (joy) {
-      const dx = joy.x - m.joy.x;
-      const dy = joy.y - m.joy.y;
-      const len = Math.hypot(dx, dy) || 1;
-      const reach = Math.min(max, len);
-      kx += (dx / len) * reach;
-      ky += (dy / len) * reach;
-    }
-    ctx.beginPath();
-    ctx.arc(kx, ky, m.joyR * 0.4, 0, Math.PI * 2);
-    ctx.fillStyle = "#8fdcff";
-    ctx.fill();
-    ctx.stroke();
     roundButton(m.slide, WORDS.slide);
     roundButton(m.jump, WORDS.jump);
     ctx.restore();
@@ -967,57 +942,59 @@ export function startSpacesuitParkour(canvas, options) {
   }
 
   function paintCourse() {
-    ctx.fillStyle = "#1b2430";
-    ctx.fillRect(0, 0, V.w, V.h);
-    const bandTop = V.ground + (V.lip || 0);
+    const bandTop = V.h - ((V.phone ? 96 : 104) + 28);
+    drawParkourPlace(ctx, "backdrop", { w: V.w, h: V.h, cam, ground: V.ground, t: playTime });
     ctx.save();
     ctx.beginPath();
     ctx.rect(0, 0, V.w, bandTop);
     ctx.clip();
     ctx.save();
-    ctx.translate(0, V.ground - GROUND * V.zoom);
+    ctx.translate(-cam * V.zoom, V.ground - GROUND * V.zoom);
     ctx.scale(V.zoom, V.zoom);
-    drawParkourPlace(ctx, "catwalk", { t: playTime, cam });
+    const gaps = COURSE.filter((o) => o.kind === "gap");
+    drawParkourPlace(ctx, "catwalk", { t: playTime, cam, vis: V.vis, ground: GROUND, gaps });
     const act = actNow();
     for (const o of COURSE) {
-      const sx = o.x - cam;
-      if (sx < -120 || sx > W + 120) continue;
-      const piece = {
+      if (o.x < cam - 180 || o.x > cam + V.vis + 180) continue;
+      drawParkourPiece(ctx, {
         kind: o.kind,
-        x: sx,
+        x: o.x,
         y: GROUND,
         w: o.w,
-        h: o.h || 120,
-        lift: o.kind === "gate" ? gateLift : 0,
-        lamp: o.kind === "gate" && gateWait > 0.2,
-      };
-      drawParkourPiece(ctx, piece);
+        h: o.h || 150,
+      });
       if (act && act.id === o.id) {
         ctx.save();
-        ctx.globalAlpha = 0.5 + 0.35 * Math.sin(playTime * 10);
+        ctx.globalAlpha = 0.45 + 0.35 * Math.sin(playTime * 9);
         ctx.strokeStyle = "#f7f8fb";
         ctx.lineWidth = 5;
         const pulse = o.kind === "bar"
-          ? [sx - 6, GROUND - 66, o.w + 12, 26]
+          ? [o.x - 6, GROUND - 62, Math.max(36, o.w) + 12, 24]
           : o.kind === "gap"
-            ? [sx - 4, GROUND - 8, o.w + 8, 36]
-            : [sx - 6, GROUND - (o.h || 80) - 6, o.w + 12, (o.h || 80) + 10];
+            ? [o.x - 4, GROUND - 16, o.w + 8, 28]
+            : [o.x - 6, GROUND - (o.h || 70) - 6, o.w + 12, (o.h || 70) + 12];
         ctx.strokeRect(pulse[0], pulse[1], pulse[2], pulse[3]);
         ctx.restore();
       }
     }
-    const osc = octo.x - cam;
-    const hx = player.x - cam;
+    const reach = Math.max(0, Math.min(1, (220 - (player.x - octo.x)) / 140));
+    drawParkourTentacle(ctx, octo.x + 10, GROUND - 70, player.x - 36, GROUND - 40 - player.y * 0.2, 0.35 + reach * 0.4);
+    drawParkourTentacle(ctx, octo.x - 6, GROUND - 36, player.x - 50, GROUND - 8, 0.25 + reach * 0.25);
     if (grab) {
-      const pull = grab.phase === "wind" ? 0.22 : Math.min(1, grab.t / STRIKE);
-      drawParkourTentacle(ctx, osc + 20, GROUND - 150, hx, GROUND - player.y - 150, pull);
+      const pull = grab.phase === "wind" ? 0.35 : Math.min(1, grab.t / STRIKE);
+      drawParkourTentacle(ctx, octo.x + 16, GROUND - 120, player.x, GROUND - player.y - 150, pull);
     }
-    paintOcto(osc, GROUND, 250, { suit: true, holdHat: true });
+    paintOcto(octo.x, GROUND, 210, { suit: true, holdHat: true });
     ctx.beginPath();
-    ctx.ellipse(hx, GROUND + 4, 28 - player.y * 0.08, 8, 0, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(20,24,32,0.28)";
+    ctx.ellipse(player.x, GROUND + 6, 34 - player.y * 0.06, 8, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(20,24,32,0.35)";
     ctx.fill();
-    paintSquatch(hx, GROUND - player.y, 4.2, { suited: true, slide: player.slideT > 0, walk: player.walk });
+    paintSquatch(player.x, GROUND - player.y, 4.8, {
+      suited: true,
+      slide: player.slideT > 0,
+      jump: player.jumpT > 0 || climbT > 0,
+      walk: player.walk,
+    });
     ctx.restore();
     ctx.restore();
     ctx.fillStyle = "#f1f3f6";
@@ -1061,35 +1038,28 @@ export function startSpacesuitParkour(canvas, options) {
       return;
     }
     if (b.id === "airlock") {
-      withCover(400, () => {
-        drawParkourPlace(ctx, "airlock", { t: openT, slam: b.u < 0.45 ? b.u / 0.45 : 1, wheel: b.u });
-        paintSquatch(280, 500, 3.3, { suited: false, walk: 0 });
-      });
+      const walk = Math.min(1, b.u / 0.55);
+      const shut = b.u < 0.45 ? 0 : (b.u - 0.45) / 0.55;
+      drawParkourPlace(ctx, "airlock", { w: V.w, h: V.h, t: openT, inner: shut, outer: 0, air: 0, wheel: shut });
+      paintSquatch(V.w * (0.18 + walk * 0.28), V.h * 0.72, V.phone ? 3.2 : 4.2, { suited: false, walk: openT * 10 });
       return;
     }
     if (b.id === "suit") {
-      withCover(480, () => {
-        drawParkourPlace(ctx, "suitroom", { t: openT });
-        paintSquatch(480, 520, 3.6, { suited: b.u > 0.35, walk: 0 });
-      });
+      drawParkourPlace(ctx, "airlock", { w: V.w, h: V.h, t: openT, inner: 1, outer: 0, air: b.u, wheel: 1 });
+      paintSquatch(V.w * 0.48, V.h * 0.72, V.phone ? 3.3 : 4.4, { suited: b.u > 0.25, walk: 0 });
       return;
     }
     if (b.id === "outside") {
-      withCover(500, () => {
-        drawParkourPlace(ctx, "outside", { t: openT, cam: 0 });
-        drawParkourPiece(ctx, { kind: "door", x: 640, y: GROUND, w: 50, h: 140 });
-        paintSquatch(360 + b.u * 220, GROUND, 4, { suited: true, walk: openT * 8 });
-      });
+      const openK = Math.min(1, b.u * 1.3);
+      drawParkourPlace(ctx, "airlock", { w: V.w, h: V.h, t: openT, inner: 1, outer: openK, air: 1, wheel: 1 });
+      paintSquatch(V.w * (0.42 + b.u * 0.28), V.h * 0.72, V.phone ? 3.2 : 4.2, { suited: true, walk: openT * 10 });
       return;
     }
     if (b.id === "octopus") {
-      const step = b.u < 0.25 ? "tunnel" : b.u < 0.5 ? "airlock" : b.u < 0.75 ? "suitroom" : "outside";
-      withCover(480, () => {
-        if (step === "outside") {
-          drawParkourPlace(ctx, "outside", { t: openT, cam: 0 });
-          drawParkourPiece(ctx, { kind: "door", x: 700, y: GROUND, w: 50, h: 140 });
-        } else drawParkourPlace(ctx, step, { t: openT, slam: 1, wheel: b.u });
-        paintOcto(420, step === "outside" ? GROUND : 520, 200, { suit: b.u > 0.55 });
+      withCover(520, () => {
+        drawParkourPlace(ctx, "backdrop", { w: 960, h: 640, cam: 40, ground: 430, t: openT });
+        drawParkourPlace(ctx, "catwalk", { cam: 40, vis: 960, ground: GROUND, gaps: [] });
+        paintOcto(300 + b.u * 180, GROUND, 200, { suit: true });
       });
     }
   }

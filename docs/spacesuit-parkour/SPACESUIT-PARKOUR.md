@@ -219,7 +219,7 @@ The 0:52 on the win picture is an example, for a run that took 52 seconds.
 
 Brian said build. The page is `side-games/spacesuit-parkour.html`. It is not wired into the party, and it does not replace the top-down chase.
 
-Press START. The hug plays, then "I gotta juke this foo" for about 3 seconds with no tap, then the cabinet, a short tunnel, the airlock (the door shuts and the wheel turns), the suit goes on, he steps out, and the octopus does the same thing. Then the run: stick, JUMP, and SLIDE. A white pulse on a thing means do it now. Yellow is only the exit door. Touch the door and he comes back in: outer door, out of the cabinet, the cabinet shuts, then the octopus says "That was such a fun game. I'm thirsty!" NEXT, then "Made it out!" and the time. NEXT on a win reports a win. A loss says "The octopus got your hat!" and NEXT goes back to the start card.
+Press START. The hug plays, then "I gotta juke this foo" for about 3 seconds with no tap, then the cabinet, a short tunnel, the airlock (the door shuts and the wheel turns), the suit goes on, he steps out, and the octopus does the same thing. Then the run: he runs on his own, left to right, along a catwalk outside the station. JUMP and SLIDE. The octopus stays behind him. A white pulse on a thing means do it now. Yellow is only the exit door. Touch the door and he comes back in: outer door, out of the cabinet, the cabinet shuts, then the octopus says "That was such a fun game. I'm thirsty!" NEXT, then "Made it out!" and the time. NEXT on a win reports a win. A loss says "The octopus got your hat!" and NEXT goes back to the start card.
 
 ### How it would hook into the story
 
@@ -248,7 +248,7 @@ The cabinet is drawn on top of the locked hall for now. Picture pixels of that l
 - The buttons show only during the run.
 - No new sounds.
 - A win reports `{ won: true, passed: true, points }`. A clean win is 100 points. Each bump costs 15, and a tipped hat costs 25. A loss is `{ won: false, passed: false, points: 0 }`. The time still shows on the card. The word "points" is not on screen.
-- The page fills the phone, edge to edge, the way the dance does. The stick, JUMP, and SLIDE sit in the bottom band.
+- The page fills the phone, edge to edge, the way the dance does. JUMP is on the right. SLIDE is on the left. He runs on his own, so the stick is not on this page.
 
 ## For the next builder
 

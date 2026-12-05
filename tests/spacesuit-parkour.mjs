@@ -78,18 +78,15 @@ const MASH_EARLY = `function (s) {
 
 const IDLE = `function () { return { x: 0, jump: false, slide: false }; }`;
 
-// A medium player is a bit late, and presses the wrong button once on two obstacles.
+// A medium player is a little late on every obstacle, and still uses the right move.
+// He is not scripted to bump the first box.
 const MEDIUM = `function (s) {
-  // He slides too early at the first box, bumps it, then jumps it and plays the rest a little late.
-  if (s.soon && s.soon.id === "box1" && window.__medAt == null) window.__medAt = s.playTime;
-  var fixing = window.__medAt != null && s.playTime - window.__medAt < 1.85 && (!s.act || s.act.id === "box1");
-  if (fixing) {
-    var w = s.playTime - window.__medAt;
-    return { x: 1, jump: w > 1.55 && w < 1.62, slide: w > 0.02 && w < 0.08 };
-  }
-  if (!s.act) return { x: 1, jump: false, slide: false };
+  if (!s.act) { window.__actId = ""; return { x: 1, jump: false, slide: false }; }
   if (window.__actId !== s.act.id) { window.__actAt = s.playTime; window.__actId = s.act.id; }
-  if (s.playTime - window.__actAt < 0.06) return { x: 1, jump: false, slide: false };
+  var n = 0;
+  for (var i = 0; i < s.act.id.length; i++) n += s.act.id.charCodeAt(i);
+  var late = 0.05 + (n % 4) * 0.02;
+  if (s.playTime - window.__actAt < late) return { x: 1, jump: false, slide: false };
   if (s.act.kind === "bar") return { x: 1, jump: false, slide: true };
   return { x: 1, jump: true, slide: false };
 }`;
@@ -246,20 +243,26 @@ async function runDrive(page, drive, speed, skipOpen) {
   const isYellow = (p) => p.r > 220 && p.g > 180 && p.b < 90;
   check("the suit covers the yellow boots and the shirt, and JUMP is not yellow", !isYellow(yellow.boot) && !isYellow(yellow.body) && !isYellow(yellow.jump), yellow);
   const controls = await page.evaluate(() => {
-    const s = window.__state.targets;
+    const st = window.__state;
+    const s = st.targets;
     const c = document.getElementById("game");
     const g = c.getContext("2d");
-    const dpr = window.__state.dpr || 1;
+    const dpr = st.dpr || 1;
     const px = (x, y) => {
       const d = g.getImageData(Math.max(0, Math.min(c.width - 1, (x * dpr) | 0)), Math.max(0, Math.min(c.height - 1, (y * dpr) | 0)), 1, 1).data;
       return { r: d[0], g: d[1], b: d[2] };
     };
-    return { slideX: s.slideX, jumpX: s.jumpX, slideY: s.slideY, jumpY: s.jumpY, jumpW: s.jumpW, slideW: s.slideW, joyR: s.joyR, jump: px(s.jumpX, s.jumpY + Math.min(30, s.jumpW * 0.28)), knob: px(s.joyX, s.joyY) };
+    const face = px(st.hero.x, st.hero.y - st.hero.scale * 36);
+    return { slideX: s.slideX, jumpX: s.jumpX, slideY: s.slideY, jumpY: s.jumpY, jumpW: s.jumpW, slideW: s.slideW, joyR: s.joyR, jump: px(s.jumpX, s.jumpY + Math.min(30, s.jumpW * 0.28)), face };
   });
   const isGreen = (p) => p.g > 140 && p.g > p.r + 40 && p.b < p.g;
-  const isBlue = (p) => p.b > 180 && p.b > p.r && p.g > 140;
-  check("SLIDE sits just left of JUMP, both the computer size", controls.slideX < controls.jumpX - 40 && Math.abs(controls.slideY - controls.jumpY) < 6 && controls.jumpW === 104 && controls.slideW === 104 && controls.joyR === 64, controls);
-  check("JUMP is the green action button and the stick knob is blue", isGreen(controls.jump) && isBlue(controls.knob), controls);
+  const faceReads = (p) => (p.r > 70 && p.r > p.b && p.g > 40) || (p.r < 50 && p.g < 50 && p.b < 50);
+  check("SLIDE is on the left and JUMP on the right, with no stick", controls.slideX < 180 && controls.jumpX > 800 && Math.abs(controls.slideY - controls.jumpY) < 8 && controls.jumpW === 104 && controls.slideW === 104 && controls.joyR === 0, controls);
+  check("JUMP is the green action button", isGreen(controls.jump), controls);
+  check("his face shows through the helmet", faceReads(controls.face), controls.face);
+  await sleep(500);
+  const chase = await page.evaluate(() => ({ gap: window.__state.gap, octoX: window.__state.octoX, heroX: window.__state.hero && window.__state.hero.x, x: window.__state.x }));
+  check("he runs on his own and the octopus stays behind him on screen", chase.x > 40 && chase.gap > 120 && chase.gap < 240 && chase.octoX > 8 && chase.octoX < chase.heroX - 10, chase);
   await page.evaluate(() => window.__game.stop());
 
   const clean = await runDrive(page, CAREFUL, 20, true);
@@ -336,6 +339,7 @@ async function runDrive(page, drive, speed, skipOpen) {
   async function tally(label, driveFor) {
     let wins = 0;
     let bumps = 0;
+    let firstBumps = 0;
     const phases = [];
     for (let i = 0; i < 15; i++) {
       await page.evaluate(() => { if (window.__game) window.__game.stop(); });
@@ -350,14 +354,15 @@ async function runDrive(page, drive, speed, skipOpen) {
       } catch {
         phase = "hang";
       }
-      const hits = phase === "hang" ? 0 : await page.evaluate(() => window.__state.hits.length);
+      const endState = phase === "hang" ? { hits: [], n: 0 } : await page.evaluate(() => ({ hits: window.__state.hits, n: window.__state.hits.length }));
       phases.push(phase);
+      if (endState.hits[0] === "box1") firstBumps += 1;
       if (phase === "goodbye" || phase === "win") {
         wins += 1;
-        bumps += hits;
+        bumps += endState.n;
       }
     }
-    const out = { wins, bumps, hangs: phases.filter((p) => p === "hang").length, phases };
+    const out = { wins, bumps, firstBumps, hangs: phases.filter((p) => p === "hang").length, phases };
     console.log(label + " " + JSON.stringify(out));
     return out;
   }
@@ -367,7 +372,7 @@ async function runDrive(page, drive, speed, skipOpen) {
   const masherRuns = await tally("masher", (i) => ({ drive: masherSource(1000 + i * 17), late: 0 }));
   check("a careful player wins most of 15 runs", carefulRuns.wins >= 12 && carefulRuns.hangs === 0, carefulRuns);
   check("a masher rarely wins, and never gets stuck", masherRuns.wins <= 3 && masherRuns.hangs === 0, masherRuns);
-  check("a medium player lands between them and does not get stuck", mediumRuns.hangs === 0 && mediumRuns.wins >= 8 && mediumRuns.wins >= masherRuns.wins && mediumRuns.wins <= carefulRuns.wins && mediumRuns.bumps > carefulRuns.bumps, mediumRuns);
+  check("a medium player wins most runs and does not always bump the first box", mediumRuns.hangs === 0 && mediumRuns.wins >= 12 && mediumRuns.firstBumps < 8 && mediumRuns.wins >= masherRuns.wins, mediumRuns);
   await ctx.close();
 }
 
@@ -385,6 +390,15 @@ if (!quick) {
     await shot(page, "parkour-phone-hug");
     await page.waitForFunction(() => window.__state.line === "I gotta juke this foo", { timeout: 5000 });
     await shot(page, "parkour-phone-line");
+    await page.waitForFunction(() => window.__state.beat === "airlock", { timeout: 12000 });
+    await sleep(500);
+    await shot(page, "parkour-phone-airlock");
+    await page.waitForFunction(() => window.__state.beat === "suit", { timeout: 8000 });
+    await sleep(300);
+    await shot(page, "parkour-phone-airlock-shut");
+    await page.waitForFunction(() => window.__state.beat === "outside", { timeout: 8000 });
+    await sleep(400);
+    await shot(page, "parkour-phone-airlock-out");
     const sizes = await page.evaluate(() => {
       const c = document.getElementById("game").getBoundingClientRect();
       const s = window.__state.targets;
@@ -392,13 +406,15 @@ if (!quick) {
     });
     check("the picture fills the phone", Math.abs(sizes.canvas.w - 375) < 8 && Math.abs(sizes.canvas.h - 812) < 12, sizes);
     check("phone buttons are at least 44 pixels", sizes.card >= 44, sizes);
-    await page.waitForFunction(() => window.__state.phase === "play", { timeout: 25000 });
+    await page.waitForFunction(() => window.__state.phase === "play", { timeout: 32000 });
+    await sleep(700);
+    await shot(page, "parkour-phone-chase");
     await shot(page, "parkour-phone-play");
     const playSizes = await page.evaluate(() => {
       const s = window.__state.targets;
       return { jump: s.jumpW, slide: s.slideW, slideX: s.slideX, jumpX: s.jumpX, slideY: s.slideY, jumpY: s.jumpY, joyR: s.joyR };
     });
-    check("JUMP and SLIDE are the phone size, side by side, with the phone stick", playSizes.jump === 96 && playSizes.slide === 96 && playSizes.slideX < playSizes.jumpX - 40 && Math.abs(playSizes.slideY - playSizes.jumpY) < 6 && playSizes.joyR === 60, playSizes);
+    check("JUMP and SLIDE are the phone size, one on each side, and the stick is gone", playSizes.jump === 96 && playSizes.slide === 96 && playSizes.slideX < 120 && playSizes.jumpX > 250 && Math.abs(playSizes.slideY - playSizes.jumpY) < 6 && playSizes.joyR === 0, playSizes);
 
     // Arrow key holds the run. JUMP and SLIDE are real taps. Two fingers at once
     // is checked on its own, because a second tap was ending the stick.
@@ -501,17 +517,9 @@ if (!quick) {
     await tapCard(page);
     await page.waitForFunction(() => window.__state.phase === "play", { timeout: 4000 });
     const before = await page.evaluate(() => window.__state.x);
-    const joy = await page.evaluate(() => {
-      const s = window.__state;
-      const c = document.getElementById("game").getBoundingClientRect();
-      return { x: c.left + s.targets.joyX, y: c.top + s.targets.joyY };
-    });
-    await page.touchscreen.touchStart(joy.x, joy.y);
-    await page.touchscreen.touchMove(joy.x + 40, joy.y);
-    await sleep(350);
-    await page.touchscreen.touchEnd();
+    await sleep(400);
     const moved = await page.evaluate((x0) => window.__state.x - x0, before);
-    check("dragging the stick with a real touch moves him", moved > 12, { moved });
+    check("he runs forward on his own, with no stick", moved > 40, { moved });
     const jumpAt = await page.evaluate(() => {
       const s = window.__state;
       const c = document.getElementById("game").getBoundingClientRect();
@@ -539,13 +547,6 @@ if (!quick) {
     await sleep(400);
     await tapCard(page);
     await page.waitForFunction(() => window.__state.phase === "play", { timeout: 4000 });
-    const joy = await page.evaluate(() => {
-      const st = window.__state;
-      const c = document.getElementById("game").getBoundingClientRect();
-      return { x: c.left + st.targets.joyX, y: c.top + st.targets.joyY };
-    });
-    await page.touchscreen.touchStart(joy.x, joy.y);
-    await page.touchscreen.touchMove(joy.x + 36, joy.y);
     const end = Date.now() + 55000;
     while (Date.now() < end) {
       const s = await page.evaluate(() => window.__state);
@@ -556,7 +557,6 @@ if (!quick) {
       }
       await sleep(50);
     }
-    await page.touchscreen.touchEnd().catch(() => {});
     const mash = await page.evaluate(() => window.__state.phase);
     check("mashing the real buttons loses", mash === "lose", { phase: mash });
     if (mash === "lose") {
@@ -581,6 +581,8 @@ if (!quick) {
     check("the picture fills the desktop window", Math.abs(box.w - 1280) < 8 && Math.abs(box.h - 800) < 12, box);
     await page.keyboard.press("Space");
     await page.waitForFunction(() => window.__state.phase === "play", { timeout: 4000 });
+    await sleep(500);
+    await shot(page, "parkour-desktop-catwalk");
     await page.keyboard.down("ArrowRight");
     const end = Date.now() + 100000;
     while (Date.now() < end) {
