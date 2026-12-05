@@ -23,7 +23,7 @@ if (!existsSync(chrome)) {
   process.exit(1);
 }
 
-const pagePath = join(root, "hit-balloon-v4-wip.html");
+const pagePath = join(root, "hit-balloon.html");
 const fails = [];
 const check = (name, ok, detail) => {
   console.log(`${ok ? "PASS" : "FAIL"} ${name}${ok ? "" : " " + JSON.stringify(detail)}`);
@@ -33,7 +33,7 @@ const check = (name, ok, detail) => {
 const port = 8794 + PORT_OFFSET;
 const server = createServer((req, res) => {
   const path = new URL(req.url || "/", "http://127.0.0.1").pathname;
-  if (path === "/hit-balloon-v4-wip.html") {
+  if (path === "/hit-balloon.html") {
     res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
     res.end(readFileSync(pagePath));
     return;
@@ -59,7 +59,7 @@ try {
     if (args[0] === "Hit Balloon ended:") ended.push(args[1]);
   });
   await page.setViewport({ width: 1100, height: 800, deviceScaleFactor: 1 });
-  await page.goto(`http://127.0.0.1:${port}/hit-balloon-v4-wip.html?shot=1`, { waitUntil: "networkidle0" });
+  await page.goto(`http://127.0.0.1:${port}/hit-balloon.html?shot=1`, { waitUntil: "networkidle0" });
   await page.waitForFunction(() => window.__HB && window.__HB.LOSS_GIVEUP);
 
   const click = async (box) => {

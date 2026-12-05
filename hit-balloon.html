@@ -37,8 +37,9 @@ const HIT_BALLOON_TUNING = {
   maxPower: 800,        // hit speed from a full charge (a "very hard" hit, into the spikes)
   chargeTime: 1.7,      // seconds of holding to reach full power. A smash needs a long, deliberate hold.
   chargeSweetHold: 0.48,  // hold this long (as a fraction of chargeTime) to reach the sweet-spot notch
-  chargeDangerHold: 0.82, // hold this long and the ring turns red: you are in the too-hard zone
-  reach: 110,           // how far the paws reach from the body (balloon must be this close)
+  chargeDangerHold: 0.86, // hold this long and the ring turns red: the too-hard zone (spikes pop it, but a bare ceiling bonks it into a smash)
+  reach: 110,           // how far the robot's paws reach from its body (the balloon must be this close)
+  squatchReach: 124,    // Squatch reaches a little further than the robot, so timing is more forgiving for the player
   maxTilt: 70,          // the most the aim can lean away from straight up, in degrees
 
   // --- Players ---
@@ -46,18 +47,20 @@ const HIT_BALLOON_TUNING = {
   walkSpeed: 320,       // walking speed, pixels per second
 
   // --- Robot opponent ---
-  robotSkill: 0.68,     // starting skill, 0 = very easy, 1 = very hard. Pretty good; leaves a fair match against a player aiming for the notch.
+  robotSkill: 0.50,     // starting skill, 0 = very easy, 1 = very hard. About even with a player who aims for the green notch.
   robotAimAbove: 25,    // how far over the line the robot tries to send the balloon
 
   // --- Rally speed-up (like Pong). Set rallySpeedUp to 0 to turn off. ---
-  rallySpeedUp: 0.09,   // each hit in a rally multiplies gravity (and, in part, hit power) by (1 + this)
+  rallySpeedUp: 0.07,   // each hit in a rally multiplies gravity (and, in part, hit power) by (1 + this)
   maxRallySpeed: 3.5,   // the biggest the gravity multiplier can get. Long rallies should fade by about 20 hits.
   rallyPowerScale: 0.48, // hit power grows slower than gravity (1 + (rallyMul-1)*this), so late hits tend to fall short, not overshoot the spikes
   rallyFatigueAfter: 9,  // after this many hits, gravity keeps climbing even if rallyMul is at the cap
   rallyFatigue: 0.24,    // extra gravity per hit past rallyFatigueAfter. Ends a long rally by about 20 hits.
 
   // --- Robot learns. Set robotSkillPerPoint to 0 to turn off. ---
-  robotSkillPerPoint: 0.04, // added to the robot's skill each time Squatch wins a point, up to 0.95
+  robotSkillPerPoint: 0,    // added to the robot's skill each time Squatch wins a point, up to 0.95. 0 = the robot never learns.
+  robotCatchUpLead: 2,      // when the robot leads by this many points or more, it gets a little sloppier. 0 = off.
+  robotCatchUpSkill: 0.28,  // how much skill it loses while it leads (a gentle catch-up so a trailing player can come back)
 
   // --- Late game. Set lateGameAt to 0, or lineRiseLate to 0 and driftLate to 1, to turn off. ---
   lateGameAt: 3,        // once either player has this many points, late-game rules start. 0 = off.
@@ -68,12 +71,21 @@ const HIT_BALLOON_TUNING = {
   // --- Ceiling hazards. A too-hard hit that touches one pops. Set hazards to [] to turn off. ---
   // x, y are the centre; r is the pop radius. The lights are a row of pointy bulbs from x to x+w.
   hazards: [
-    { type: 'fan',    x: 200, y: 38, r: 28 },             // spinning ceiling fan, left side, tight to the ceiling
-    { type: 'disco',  x: 485, y: 40, r: 26 },             // spiky disco ball, near the middle
-    { type: 'lights', x: 680, y: 26, w: 100, r: 10, count: 3 }, // pointy party lights, right side, clear of the "?" button
+    { type: 'fan',    x: 168, y: 46, r: 34 },             // classic fan with a white light. r is still the blade-tip pop radius.
+    { type: 'disco',  x: 378, y: 48, r: 32 },             // disco ball on a chain. r is the spike-tip pop radius.
+    { type: 'lights', x: 530, y: 24, w: 220, r: 20, count: 4, sag: 26 }, // party lights. r is each bulb's pop radius. Clear of the "?" button.
   ],
+
   popPoints: 2,             // points the other player gets when the balloon pops. The score never goes past winScore.
-  robotPopChance: 0.032,    // per robot hit at skill 0 (falls as skill goes up). Kept rare so pops stay a small share of points.
+  robotPopChance: 0.03,     // per robot hit at skill 0 (falls as skill goes up). Rare: the robot sometimes smashes into a spike and Squatch gets 2 points.
+
+  // --- Ceiling smash: a hard hit that touches BARE ceiling (between the hazards) slams the balloon back down. ---
+  smashDownSpeed: 640,      // how fast the balloon comes back down after a bonk. Bigger = harder to return.
+  smashSideMax: 430,        // the most sideways speed a smash can have (it is sent toward the other player)
+  smashAimSpread: 80,       // how far (pixels) from the other player's spot the smash may land. Bigger = more random.
+  smashBonus: 0,            // extra points when a smash is not returned. 0 = a smash point counts as a normal point.
+  smashReturnChance: 0.32,  // how often the robot reads a smash in time to try to return it (it can still miss). About a third of bonks come back.
+  robotSmashChance: 0.015,  // how often the robot tries a ceiling smash on its own. About 1 in 100 hits. The smash is Squatch's edge.
   hazardPad: 12,            // extra radius the robot uses when checking a path, so a little wobble will not pop a careful shot
 
   // --- Helpful cues. Turn any of these off with false. ---
@@ -397,6 +409,9 @@ function startHitBalloon(canvas, options) {
   const CARD = { x: 48, y: 48, w: 864, h: 544 };
   const BUTTON = { x: W / 2 - 140, y: 450, w: 280, h: 110 };
   const END_BUTTON = { x: W / 2 - 140, y: 390, w: 280, h: 100 };
+  // Robot wins: PLAY AGAIN and GIVE UP are approved. GIVE UP passes with no points.
+  const LOSS_AGAIN = { x: W / 2 - 290, y: 360, w: 270, h: 110 };
+  const LOSS_GIVEUP = { x: W / 2 + 20, y: 360, w: 270, h: 110 };
   const HELP_BTN = { x: W - 16 - 110, y: 16, r: 55 }; // 110 logical px: 44 px on a narrow phone
   const STEP = 1 / 120;                            // physics step size
   const GREEN = '#2bc48a';
@@ -419,8 +434,9 @@ function startHitBalloon(canvas, options) {
   // --- Game state ---
   const S = { screen: 'title', score: [0, 0], turn: 0, lastHitter: -1, checking: false, crossed: false,
               pause: 0, pointWinner: -1, time: 0, ended: false,
-              rallyHits: 0, rallyMul: 1, serveFlash: 0, reason: '', scorePop: 0, lineFlash: 0,
-              helpFrom: 'play' };
+              rallyHits: 0, rallyMul: 1, serveFlash: 0, serveWait: false, reason: '', scorePop: 0, lineFlash: 0,
+              helpFrom: 'play', smash: false, smashBy: -1, smashN: [0, 0], smashRet: [0, 0], smashWin: [0, 0],
+              smashPts: [0, 0], robotReads: true, pointSmash: false, fx: [] };
   function makePlayer(x, tilt) { return { x, tilt, charging: false, charge: 0, swing: 0, walkTarget: null, step: 0 }; }
   const players = [makePlayer(240, 20), makePlayer(720, -20)];   // 0 = Squatch, 1 = Robot
   const ball = { x: W / 2, y: 330, vx: 0, vy: 0, live: false, phase: Math.random() * 6.28 };
@@ -453,8 +469,12 @@ function startHitBalloon(canvas, options) {
     return T.drift * k * r;
   }
   function skillNow() {
-    return clamp(T.robotSkill + S.score[0] * (T.robotSkillPerPoint || 0), 0, 0.95);
+    let s = T.robotSkill + S.score[0] * (T.robotSkillPerPoint || 0);
+    // Gentle catch-up: when the robot is ahead it gets a little sloppier.
+    if (T.robotCatchUpLead > 0 && S.score[1] - S.score[0] >= T.robotCatchUpLead) s -= (T.robotCatchUpSkill || 0);
+    return clamp(s, 0.05, 0.95);
   }
+  function reachOf(i) { return i === 0 ? (T.squatchReach || T.reach) : T.reach; }
 
   // --- Match flow ---
   function startMatch() {
@@ -466,15 +486,22 @@ function startHitBalloon(canvas, options) {
   }
   function serve(who) {   // a new balloon drops next to the server; the server must hit it over the line
     S.screen = 'play'; S.turn = who; S.lastHitter = -1; S.checking = false; S.crossed = false;
-    S.rallyHits = 0; S.rallyMul = 1; S.reason = ''; S.serveFlash = T.serveAnnounce || 0;
+    S.rallyHits = 0; S.rallyMul = 1; S.reason = ''; S.serveFlash = T.serveAnnounce || 0; S.smash = false; S.pointSmash = false;
     const p = players[who];
     ball.x = clamp(p.x + (who === 0 ? 40 : -40), T.balloonRadius + 10, W - T.balloonRadius - 10);
     ball.y = T.serveHeight; ball.vx = 0; ball.vy = 0; ball.live = true;
+    // The player's serve waits until he presses a move control once. The robot's serve drops on its own.
+    S.serveWait = who === 0;
     robotPlan = null; acc = 0;
+  }
+  function releaseServe() {
+    if (S.serveWait && S.screen === 'play' && S.turn === 0) S.serveWait = false;
   }
   function scorePoint(winner) {
     const reason = S.reason || '';
-    const add = reason === 'pop' ? (T.popPoints || 2) : 1;
+    S.pointSmash = reason === 'floor' && S.smash && S.smashBy === winner;     // a smash nobody returned
+    let add = reason === 'pop' ? (T.popPoints || 2) : 1;
+    if (S.pointSmash) { add += (T.smashBonus || 0); S.smashWin[winner] += 1; }
     S.score[winner] = Math.min(T.winScore, S.score[winner] + add);
     S.pointWinner = winner; S.screen = 'point'; S.pause = T.pointPause;
     S.scorePop = 1; S.lineFlash = reason === 'low' ? 1 : 0;
@@ -492,10 +519,15 @@ function startHitBalloon(canvas, options) {
   function pressButton() {
     if (S.screen === 'title') startMatch();
     else if (S.screen === 'help') { S.screen = S.helpFrom || 'play'; }
-    else if (S.screen === 'end' && !S.ended) {
+    else if (S.screen === 'end' && !S.ended && S.score[0] > S.score[1]) {
       S.ended = true; S.screen = 'done';
-      if (opts.onEnd) opts.onEnd({ won: S.score[0] > S.score[1], score: S.score.slice() });
+      if (opts.onEnd) opts.onEnd({ won: true, score: S.score.slice() });
     }
+  }
+  function passGame() {
+    if (S.screen !== 'end' || S.ended || S.score[0] > S.score[1]) return;
+    S.ended = true; S.screen = 'done';
+    if (opts.onEnd) opts.onEnd({ won: false, passed: true, points: 0 });
   }
   function openHelp() {
     if (S.screen !== 'play' && S.screen !== 'point') return;
@@ -513,11 +545,12 @@ function startHitBalloon(canvas, options) {
     const frac = clamp(p.charge / T.chargeTime, 0, 1);
     p.charging = false; p.charge = 0; p.swing = 0.25;
     if (S.screen !== 'play' || !ball.live || S.turn !== i) return;          // not your turn: just a swing
-    if (Math.hypot(ball.x - p.x, ball.y - PAW_Y) > T.reach) return;          // out of reach: a miss
+    if (Math.hypot(ball.x - p.x, ball.y - PAW_Y) > reachOf(i)) return;       // out of reach: a miss
     const power = hitPower(frac, p);
     const a = (p.tilt - 90) * Math.PI / 180;
     ball.vx = Math.cos(a) * power; ball.vy = Math.sin(a) * power;
     S.lastHit = { i, frac, tilt: p.tilt, power, x: ball.x, y: ball.y, mul: S.rallyMul };
+    if (S.smash) { S.smashRet[S.smashBy] += 1; S.smash = false; }      // the smash was returned
     S.lastHitter = i; S.turn = 1 - i; S.checking = true; S.crossed = ball.y < lineYNow();
     S.rallyHits += 1;
     S.rallyMul = Math.min(T.maxRallySpeed || 1, S.rallyMul * (1 + (T.rallySpeedUp || 0)));
@@ -525,17 +558,41 @@ function startHitBalloon(canvas, options) {
   }
 
   // --- Ceiling hazards ---
+  // A droopy wire's height at fraction u (0..1) along it: tied to the ceiling at both ends, lowest in the middle.
+  function lightsWireY(h, u) { return T.ceilingY + 2 + (h.sag || 18) * 4 * u * (1 - u); }
+  function lightBulbs(h) {
+    const n = Math.max(2, h.count || 4), out = [];
+    const rad = h.r || 11;
+    for (let i = 0; i < n; i++) {
+      const u = (i + 1) / (n + 1), wy = lightsWireY(h, u);
+      // The glass circle hangs just under the wire. Its centre is the pop centre.
+      out.push({ x: h.x + u * (h.w || 0), wy: wy, y: wy + rad * 0.85, r: rad, u: u });
+    }
+    return out;
+  }
+  function hazardCircles() {
+    const out = [];
+    eachHazard((h) => out.push({ type: h.type, x: h.x, y: h.y, r: h.r }));
+    return out;
+  }
   function eachHazard(fn) {
     (T.hazards || []).forEach((h) => {
       if (h.type === 'lights') {
-        const n = Math.max(2, h.count || 5);
-        const br = Math.max(14, (h.r || 10) + 6);
-        for (let i = 0; i < n; i++) {
-          // Collide with the lower half of the hanging spike, matching the drawing.
-          fn({ type: 'light-bulb', x: h.x + (i / (n - 1)) * (h.w || 0), y: h.y + 22 + br * 0.45, r: br * 0.55, parent: h });
-        }
+        // Each pointy bulb is a small pop circle at the middle of the drawn glass.
+        lightBulbs(h).forEach((bb) => fn({ type: 'light-bulb', x: bb.x, y: bb.y, r: bb.r, parent: h }));
       } else fn(h);
     });
+  }
+  // Bare stretches of ceiling (between the hazards) where a hard hit bonks and smashes down.
+  function ceilingGaps() {
+    const out = [], y = T.ceilingY + T.balloonRadius;
+    let start = null;
+    for (let x = 0; x <= W; x += 4) {
+      const free = x < W && !hitHazard(x, y, T.balloonRadius);
+      if (free && start === null) start = x;
+      if (!free && start !== null) { if (x - start >= 24) out.push({ x0: start, x1: x, cx: (start + x) / 2 }); start = null; }
+    }
+    return out;
   }
   function hitHazard(x, y, r) {
     let found = null;
@@ -555,9 +612,43 @@ function startHitBalloon(canvas, options) {
     b.x += b.vx * dt; b.y += b.vy * dt;
     if (b.x < r) { b.x = r; b.vx = Math.abs(b.vx) * 0.6; }
     if (b.x > W - r) { b.x = W - r; b.vx = -Math.abs(b.vx) * 0.6; }
-    if (b.y - r < T.ceilingY) { b.y = T.ceilingY + r; b.vy = Math.max(40, Math.abs(b.vy) * 0.3); }
+    if (b.y - r < T.ceilingY) {
+      if (wobble && b.vy < -60) b.bonk = true;                        // a hard hit reached the ceiling (the live balloon only)
+      b.y = T.ceilingY + r; b.vy = Math.max(40, Math.abs(b.vy) * 0.3);
+    }
+  }
+  // Seconds until the balloon falls to yTarget, ignoring wobble. Used by the practice sim only.
+  function timeUntil(yTarget) {
+    const b = { x: ball.x, y: ball.y, vx: ball.vx, vy: ball.vy, phase: ball.phase };
+    let t = 0;
+    for (let i = 0; i < 2000; i++) {
+      if (b.vy > 0 && b.y >= yTarget) return t;
+      moveBalloon(b, STEP, false);
+      t += STEP;
+      if (b.y > T.floorY + 40) return t;
+    }
+    return t;
+  }
+  // The balloon hit bare ceiling (no hazard): it comes back DOWN FAST toward the other player.
+  function doSmash() {
+    const h = S.lastHitter;
+    if (h < 0) return;
+    const rcv = players[1 - h];
+    const V = T.smashDownSpeed, g = gravityNow();
+    const dy = Math.max(60, (PAW_Y - T.reach * 0.35) - ball.y);
+    const tFall = (-V + Math.sqrt(V * V + 2 * g * dy)) / g;
+    const tx = clamp(rcv.x + rand(-1, 1) * T.smashAimSpread, 40, W - 40);
+    const k = T.airDrag || 0.8;
+    const vx = (tx - ball.x) * k / Math.max(0.15, 1 - Math.exp(-k * tFall));
+    ball.vx = clamp(vx, -T.smashSideMax, T.smashSideMax);
+    ball.vy = V;
+    S.smash = true; S.smashBy = h; S.smashN[h] += 1;
+    S.robotReads = Math.random() < (T.smashReturnChance == null ? 1 : T.smashReturnChance);
+    S.fx.push({ x: ball.x, y: T.ceilingY, life: 1 });
+    robotPlan = null;                                               // the robot has to re-plan for the new, fast path
   }
   function stepBall(dt) {
+    ball.bonk = false;
     moveBalloon(ball, dt, true);
     if (!Number.isFinite(ball.x + ball.y + ball.vx + ball.vy)) {
       ball.x = clamp(ball.x, T.balloonRadius, W - T.balloonRadius);
@@ -574,6 +665,7 @@ function startHitBalloon(canvas, options) {
       scorePoint(1 - hitter);
       return;
     }
+    if (ball.bonk) { ball.bonk = false; doSmash(); }
     if (S.checking && ball.vy >= 0) {            // the hit reached its highest point
       S.checking = false;
       if (!S.crossed) { S.reason = 'low'; scorePoint(1 - S.lastHitter); return; }   // did not reach the line
@@ -588,9 +680,11 @@ function startHitBalloon(canvas, options) {
   function predict(x, y, vx, vy, untilY, wantPath) {
     const b = { x, y, vx, vy }; let apex = y;
     const pts = wantPath ? [{ x, y }] : null;
-    let pastApex = 0, hazard = null;
+    let pastApex = 0, hazard = null, bonk = false;
     for (let i = 0; i < 1500; i++) {
+      const vyBefore = b.vy;
       moveBalloon(b, STEP, false);
+      if (!bonk && b.y <= T.ceilingY + T.balloonRadius + 0.01 && vyBefore < -60) bonk = true;   // it would hit the ceiling hard
       apex = Math.min(apex, b.y);
       if (pts) pts.push({ x: b.x, y: b.y });
       if (!hazard && hitHazard(b.x, b.y, T.balloonRadius + (T.hazardPad || 0))) {
@@ -604,7 +698,7 @@ function startHitBalloon(canvas, options) {
         }
       } else if (b.vy > 0 && b.y >= untilY) break;
     }
-    return { x: b.x, apex, pts, hazard: !!hazard };
+    return { x: b.x, apex, pts, hazard: !!hazard, bonk };
   }
   function linearPower(powerFrac) {
     return (T.minPower + (T.maxPower - T.minPower) * clamp(powerFrac, 0, 1)) * powerMul();
@@ -683,6 +777,9 @@ function startHitBalloon(canvas, options) {
     let offset = rand(-1, 1) * 25 * (1 - skill);                                  // small footwork error
     // Wrong-spot and too-soft mistakes are rare at 0.75 skill; most difficulty comes from the ramps.
     if (Math.random() < (1 - skill) * 0.22) offset = (Math.random() < 0.5 ? -1 : 1) * rand(80, 160);
+    // A ceiling smash from Squatch comes down fast: the robot often does not read it in time.
+    const smashIn = S.smash && S.smashBy === 0;
+    if (smashIn) offset = S.robotReads ? rand(-1, 1) * 18 : (Math.random() < 0.5 ? -1 : 1) * rand(190, 300);
     const dir = players[0].x < W / 2 ? 1 : -1;                                   // prefer the side Squatch is not on
     // Aim through a safe ceiling gap (between the spikes), not into the lights or the fan.
     const gapX = dir > 0 ? 590 : 342;
@@ -704,13 +801,33 @@ function startHitBalloon(canvas, options) {
     if (Math.random() < (1 - skill) * 0.28) power *= rand(0.55, 0.82); // too-soft: more common at mid skill, so a medium player can score
     // Avoid a path that would pop, unless this is a rare skill-based over-hit.
     const popChance = (T.robotPopChance || 0) * Math.max(0, 1.05 - skill);
-    const overHit = Math.random() < popChance;
+    let overHit = !smashIn && Math.random() < popChance;
+    let robotSmash = false;
     const pathFrom = (pow, tlt) => {
       const a = (tlt - 90) * Math.PI / 180;
       return predict(fromX, hitY, Math.cos(a) * pow, Math.sin(a) * pow, null);
     };
     const clears = (pth) => pth && !pth.hazard && pth.apex < lineYNow();
-    if (overHit) {
+    const ceilY = T.ceilingY + T.balloonRadius;
+    if (!smashIn && !overHit && Math.random() < (T.robotSmashChance || 0)) {
+      // Very rare: the robot tries its own ceiling smash through a bare gap. It aims with some error, so it can miss.
+      const gs = ceilingGaps().filter((g) => g.x1 - g.x0 >= 60);
+      const gap = gs.length ? gs[Math.floor(Math.random() * gs.length)] : null;
+      if (gap) {
+        const pw = T.maxPower * powerMul() * rand(0.94, 1);
+        let bestT = null, bestD = 1e9;
+        for (let tl = -T.maxTilt; tl <= T.maxTilt; tl += 3) {
+          const pth = pathFrom(pw, tl);
+          if (pth.hazard || !pth.bonk) continue;
+          const d = Math.abs(tl - (Math.atan2(ceilY - hitY, gap.cx - fromX) * 180 / Math.PI + 90));
+          if (d < bestD) { bestD = d; bestT = tl; }
+        }
+        if (bestT != null) { robotSmash = true; tilt = clamp(bestT + rand(-6, 6), -T.maxTilt, T.maxTilt); power = pw; }
+      }
+    }
+    if (robotSmash) {
+      // planned above: aim and power are set
+    } else if (overHit) {
       // Smash toward a hazard so pops can happen on both sides of the match.
       const aims = [];
       eachHazard((h) => aims.push(h.x));
@@ -721,7 +838,9 @@ function startHitBalloon(canvas, options) {
         tilt = clamp(deg, -T.maxTilt, T.maxTilt);
       }
       power = T.maxPower * powerMul() * rand(0.85, 1);
-    } else {
+      if (!pathFrom(power, tilt).hazard) overHit = false;      // an over-hit that would only bonk the ceiling is not wanted
+    }
+    if (!robotSmash && !overHit) {
       // Try this aim, then flatter ones, until the shot both clears the line and misses the spikes.
       const tries = [tilt, tilt * 0.55, tilt * 0.25, dir * 8, 0];
       let best = null;
@@ -743,8 +862,9 @@ function startHitBalloon(canvas, options) {
     const dummy = { tilt: tilt };
     // A smash only needs to pass the red mark. A full 1.7s hold often cannot finish
     // before the balloon arrives, so a planned over-hit would have turned into a mid-band swing.
-    const holdFrac = overHit ? rand(0.88, 0.96) : holdFromPowerFrac(pf, dummy, fromX, hitY);
-    return { offset, tilt, holdTime: holdFrac * T.chargeTime, react: rand(0.08, 0.35) * (1.15 - skill), hitY, overHit };
+    const holdFrac = robotSmash ? rand(0.97, 1) : (overHit ? rand(0.88, 0.96) : holdFromPowerFrac(pf, dummy, fromX, hitY));
+    const react = smashIn ? (S.robotReads ? rand(0.04, 0.1) : rand(0.5, 0.8)) : rand(0.08, 0.35) * (1.15 - skill);
+    return { offset, tilt, holdTime: holdFrac * T.chargeTime, react, hitY, overHit: overHit || robotSmash, wrong: smashIn && !S.robotReads };
   }
   function updateRobot(dt) {
     const rb = players[1];
@@ -760,6 +880,8 @@ function startHitBalloon(canvas, options) {
         const land = (ball.vy > 0 && ball.y >= plan.hitY) ? ball.x : predict(ball.x, ball.y, ball.vx, ball.vy, plan.hitY).x;
         goal = land + plan.offset;
       }
+      // Caught off guard by a smash: the robot runs the wrong way for a moment.
+      if (plan.wrong) goal = rb.x + (rb.x < ball.x ? -1 : 1) * 400;
       if (!rb.charging) {
         // Time to fall to hitY, including gravity. (y-vy)/vy alone is too late on a serve, where vy starts at 0.
         const dy = plan.hitY - ball.y;
@@ -768,7 +890,8 @@ function startHitBalloon(canvas, options) {
         const lead = plan.overHit ? 0.4 : 0.05;
         if (tLeft <= plan.holdTime + lead || (ball.y >= plan.hitY && ball.vy > 0)) startCharge(1);
       } else {
-        const inReach = Math.hypot(ball.x - rb.x, ball.y - PAW_Y) <= T.reach;
+        if (rb.charge > plan.holdTime) rb.charge = plan.holdTime;   // the robot holds steady: it never over-charges by waiting
+        const inReach = Math.hypot(ball.x - rb.x, ball.y - PAW_Y) <= reachOf(1);
         const late = ball.y + T.balloonRadius > T.floorY - 30;
         if (inReach && (rb.charge >= plan.holdTime || late)) releaseHit(1);
       }
@@ -810,6 +933,7 @@ function startHitBalloon(canvas, options) {
     if (S.serveFlash > 0) S.serveFlash -= dt;
     if (S.scorePop > 0) S.scorePop = Math.max(0, S.scorePop - dt / 0.9);
     if (S.lineFlash > 0) S.lineFlash = Math.max(0, S.lineFlash - dt / 0.8);
+    for (let i = S.fx.length - 1; i >= 0; i--) { S.fx[i].life -= dt / 0.9; if (S.fx[i].life <= 0) S.fx.splice(i, 1); }
     players.forEach(p => { if (p.charging) p.charge += dt; if (p.swing > 0) p.swing -= dt; });
     for (let i = pops.length - 1; i >= 0; i--) {
       const q = pops[i];
@@ -817,7 +941,7 @@ function startHitBalloon(canvas, options) {
       if (q.life <= 0) pops.splice(i, 1);
     }
     if (S.screen === 'play' || S.screen === 'point') { updateSquatch(dt); updateRobot(dt); }
-    if (S.screen === 'play' && ball.live) {
+    if (S.screen === 'play' && ball.live && !S.serveWait) {
       acc += dt;
       while (acc >= STEP && S.screen === 'play') { stepBall(STEP); acc -= STEP; }
     }
@@ -871,69 +995,199 @@ function startHitBalloon(canvas, options) {
     label(text, x, y, size, '#ffffff', 'center', { stroke: INK, lineWidth: 2 });
   }
 
+  // ---- Hazard art. The dangerous part of each piece fills its pop circle, so what you see is what pops. ----
+  function starGlint(sx, sy, sz) {
+    ctx.beginPath();
+    ctx.moveTo(sx, sy - sz);
+    ctx.lineTo(sx + sz * 0.28, sy - sz * 0.28);
+    ctx.lineTo(sx + sz, sy);
+    ctx.lineTo(sx + sz * 0.28, sy + sz * 0.28);
+    ctx.lineTo(sx, sy + sz);
+    ctx.lineTo(sx - sz * 0.28, sy + sz * 0.28);
+    ctx.lineTo(sx - sz, sy);
+    ctx.lineTo(sx - sz * 0.28, sy - sz * 0.28);
+    ctx.closePath();
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+  }
+  function drawFanBlades(x, y, r, spin) {
+    // Classic ceiling fan Brian picked: four wood blades, a motor, and a white light.
+    // Clipped to the same pop circle, so the hitbox does not change.
+    ctx.save();
+    ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.clip();
+    ctx.beginPath(); ctx.ellipse(x, y, r * 0.22, r * 0.15, 0, 0, TAU);
+    ctx.fillStyle = '#3e4654'; ctx.fill();
+    ctx.lineWidth = Math.max(3, r * 0.07); ctx.strokeStyle = INK; ctx.stroke();
+    for (let i = 0; i < 4; i++) {
+      const a = spin + i * Math.PI / 2;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(a);
+      ctx.beginPath();
+      ctx.moveTo(r * 0.12, -r * 0.2);
+      ctx.lineTo(r * 0.9, -r * 0.28);
+      ctx.lineTo(r * 0.98, 0);
+      ctx.lineTo(r * 0.9, r * 0.26);
+      ctx.lineTo(r * 0.12, r * 0.16);
+      ctx.closePath();
+      ctx.fillStyle = i % 2 ? '#c4845a' : '#8d5a34';
+      ctx.fill();
+      ctx.lineWidth = Math.max(3, r * 0.07);
+      ctx.strokeStyle = INK;
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.beginPath(); ctx.arc(x, y, r * 0.11, 0, TAU);
+    ctx.fillStyle = '#2f353d'; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+    const ly = y + r * 0.34, lr = r * 0.26;
+    ctx.beginPath(); ctx.arc(x, ly, lr, 0, TAU);
+    ctx.fillStyle = '#f7f9fc'; ctx.fill();
+    ctx.lineWidth = Math.max(3, r * 0.07); ctx.strokeStyle = INK; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x - lr * 0.3, ly - lr * 0.28, lr * 0.28, 0, TAU);
+    ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fill();
+    ctx.restore();
+  }
+  function drawDiscoBall(x, y, r, spin) {
+    // A classic mirror ball: big silver facets, a chain is drawn by the caller, keep-away spikes out to the pop circle.
+    const Rb = r * 0.66;
+    const nSp = 8;
+    ctx.save();
+    ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.clip();
+    for (let i = 0; i < nSp; i++) {
+      const a = spin * 0.25 + (i / nSp) * TAU;
+      ctx.beginPath();
+      ctx.moveTo(x + Math.cos(a - 0.22) * Rb * 0.88, y + Math.sin(a - 0.22) * Rb * 0.88);
+      ctx.lineTo(x + Math.cos(a) * (r - 0.5), y + Math.sin(a) * (r - 0.5));
+      ctx.lineTo(x + Math.cos(a + 0.22) * Rb * 0.88, y + Math.sin(a + 0.22) * Rb * 0.88);
+      ctx.closePath();
+      paint(i % 2 ? '#2a3038' : '#4e5662', 3);
+    }
+    ctx.restore();
+    ctx.save();
+    ctx.beginPath(); ctx.arc(x, y, Rb, 0, TAU); ctx.clip();
+    const g = ctx.createRadialGradient(x - Rb * 0.35, y - Rb * 0.4, Rb * 0.1, x, y, Rb);
+    g.addColorStop(0, '#f7f9fc');
+    g.addColorStop(0.45, '#c5cedc');
+    g.addColorStop(1, '#6d788a');
+    ctx.fillStyle = g;
+    ctx.fillRect(x - Rb, y - Rb, Rb * 2, Rb * 2);
+    const mirrors = ['#f4f7fb', '#d5dce8', '#9aa6ba', '#eef2f8'];
+    const bands = 4, around = 6;
+    for (let j = 0; j < bands; j++) {
+      const fy0 = y - Rb + (j / bands) * Rb * 2;
+      const fh = Rb * 2 / bands;
+      for (let i = 0; i < around; i++) {
+        const ang = spin * 0.8 + (i / around) * Math.PI;
+        const face = Math.cos(ang);
+        if (face < 0.05) continue;
+        const fx = x + Math.sin(ang) * Rb * 0.78;
+        const fw = Math.max(4, Rb * 0.42 * face);
+        ctx.fillStyle = mirrors[(i + j + Math.floor(spin)) % mirrors.length];
+        ctx.fillRect(fx - fw / 2, fy0 + 1, fw, fh - 2);
+        ctx.strokeStyle = '#1e2430';
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(fx - fw / 2, fy0 + 1, fw, fh - 2);
+      }
+    }
+    ctx.restore();
+    ctx.beginPath(); ctx.arc(x, y, Rb, 0, TAU);
+    ctx.lineWidth = Math.max(4, r * 0.12); ctx.strokeStyle = INK; ctx.stroke();
+    starGlint(x - Rb * 0.32, y - Rb * 0.28, Math.max(5, Rb * 0.32));
+  }
+  const BULB_COLS = ['#e5533d', '#4a7bd6', '#2bc48a', '#ec7fb0'];   // red, blue, green, pink. Never yellow.
+  function drawBulb(bx, by, r, col) {
+    // by is the pop centre. Socket on top, round glass, one point on the bottom of the pop circle.
+    ctx.save();
+    ctx.beginPath(); ctx.arc(bx, by, r, 0, TAU); ctx.clip();
+    ctx.beginPath();
+    ctx.moveTo(bx, by + r);
+    ctx.arc(bx, by - r * 0.06, r * 0.94, 0.62, Math.PI - 0.62, true);
+    ctx.closePath();
+    paint(col, Math.max(4, r * 0.16));
+    ctx.beginPath();
+    ctx.rect(bx - r * 0.32, by - r, r * 0.64, r * 0.42);
+    paint('#3e4650', 3);
+    ctx.beginPath();
+    ctx.ellipse(bx - r * 0.28, by - r * 0.2, r * 0.16, r * 0.28, 0.35, 0, TAU);
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    ctx.fill();
+    ctx.restore();
+  }
   function drawHazards() {
     (T.hazards || []).forEach((h) => {
+      const top = T.ceilingY + 2;
       if (h.type === 'disco') {
-        ctx.beginPath(); ctx.moveTo(h.x, T.ceilingY); ctx.lineTo(h.x, h.y - h.r + 4);
-        ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.stroke();
-        const spin = S.time * 0.7;
-        const spikes = 14;
-        const vis = h.r + 10; // drawn longer than the pop radius so the spikes read from across the room
-        for (let i = 0; i < spikes; i++) {
-          const a = spin + (i / spikes) * TAU;
-          const inner = h.r * 0.42, outer = vis;
+        const Rb = h.r * 0.66;
+        const y0 = top, y1 = h.y - Rb + 6, n = 3;
+        const span = Math.max(16, y1 - y0);
+        rr(ctx, h.x - 10, top - 4, 20, 9, 3, '#59616e', 3);
+        drawDiscoBall(h.x, h.y, h.r, S.time * 0.8);
+        for (let i = 0; i < n; i++) {
+          const cy = y0 + (i + 0.45) * span / n;
           ctx.beginPath();
-          ctx.moveTo(h.x + Math.cos(a - 0.18) * inner, h.y + Math.sin(a - 0.18) * inner);
-          ctx.lineTo(h.x + Math.cos(a) * outer, h.y + Math.sin(a) * outer);
-          ctx.lineTo(h.x + Math.cos(a + 0.18) * inner, h.y + Math.sin(a + 0.18) * inner);
-          ctx.closePath();
-          paint(i % 2 ? '#2f353d' : '#5c6570', 4);
+          ctx.ellipse(h.x, cy, 8, Math.max(5, span / n * 0.42), 0, 0, TAU);
+          ctx.lineWidth = 5.5; ctx.strokeStyle = INK; ctx.stroke();
+          ctx.lineWidth = 2.2; ctx.strokeStyle = '#e8edf5'; ctx.stroke();
         }
-        oval(h.x, h.y, h.r * 0.62, h.r * 0.62, '#c8ccd4', 4);
-        oval(h.x - 6, h.y - 6, 7, 5, 'rgba(255,255,255,0.55)', 0);
       } else if (h.type === 'fan') {
-        ctx.beginPath(); ctx.moveTo(h.x, T.ceilingY); ctx.lineTo(h.x, h.y);
-        ctx.lineWidth = 7; ctx.strokeStyle = INK; ctx.stroke();
-        ctx.lineWidth = 3; ctx.strokeStyle = '#3e4650'; ctx.stroke();
-        const spin = S.time * 3.2;
-        const fanR = h.r + 8; // blades drawn longer than the pop radius so they read from across the room
-        for (let i = 0; i < 3; i++) {
-          const a = spin + (i / 3) * TAU;
-          ctx.beginPath();
-          ctx.moveTo(h.x + Math.cos(a - 0.62) * 7, h.y + Math.sin(a - 0.62) * 7);
-          ctx.lineTo(h.x + Math.cos(a - 0.22) * fanR * 0.45, h.y + Math.sin(a - 0.22) * fanR * 0.45);
-          ctx.lineTo(h.x + Math.cos(a) * fanR, h.y + Math.sin(a) * fanR);
-          ctx.lineTo(h.x + Math.cos(a + 0.22) * fanR * 0.45, h.y + Math.sin(a + 0.22) * fanR * 0.45);
-          ctx.lineTo(h.x + Math.cos(a + 0.62) * 7, h.y + Math.sin(a + 0.62) * 7);
-          ctx.closePath();
-          paint('#2f353d', 4);
-        }
-        oval(h.x, h.y, 12, 12, '#2f353d', 4);
-        oval(h.x, h.y, 5, 5, '#8b929c', 2);
+        rr(ctx, h.x - 16, top - 4, 32, 10, 3, '#59616e', 3);          // mount plate
+        ctx.beginPath(); ctx.moveTo(h.x, top + 4); ctx.lineTo(h.x, h.y - h.r * 0.22);   // rod
+        ctx.lineCap = 'round';
+        ctx.lineWidth = 11; ctx.strokeStyle = INK; ctx.stroke();
+        ctx.lineWidth = 5; ctx.strokeStyle = '#c5cad3'; ctx.stroke();
+        drawFanBlades(h.x, h.y, h.r, S.time * 9);
       } else if (h.type === 'lights') {
-        const n = Math.max(2, h.count || 5);
+        const x0 = h.x, x1 = h.x + (h.w || 0), sag = h.sag || 18;
         ctx.beginPath();
-        ctx.moveTo(h.x, T.ceilingY + 4);
-        for (let i = 0; i < n; i++) {
-          const bx = h.x + (i / (n - 1)) * (h.w || 0);
-          ctx.lineTo(bx, h.y);
-        }
-        ctx.lineTo(h.x + (h.w || 0), T.ceilingY + 4);
-        ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.stroke();
-        const cols = ['#e5533d', '#6b8fc3', '#3e8f7c', '#c07aa8'];
-        for (let i = 0; i < n; i++) {
-          const bx = h.x + (i / (n - 1)) * (h.w || 0), by = h.y + 22, br = Math.max(14, (h.r || 10) + 6);
-          // A long pointy spike hanging from the cord.
-          ctx.beginPath();
-          ctx.moveTo(bx - 8, h.y);
-          ctx.lineTo(bx + 8, h.y);
-          ctx.lineTo(bx, by + br + 6);
-          ctx.closePath();
-          paint(cols[i % cols.length], 4);
-          oval(bx, h.y + 3, 4, 4, '#2f353d', 2);
-        }
+        ctx.moveTo(x0, top); ctx.quadraticCurveTo((x0 + x1) / 2, top + 2 * sag, x1, top);
+        ctx.lineCap = 'round';
+        ctx.lineWidth = 8; ctx.strokeStyle = INK; ctx.stroke();
+        ctx.lineWidth = 3.5; ctx.strokeStyle = '#6a7382'; ctx.stroke();
+        rr(ctx, x0 - 7, top - 4, 14, 9, 3, '#59616e', 3);
+        rr(ctx, x1 - 7, top - 4, 14, 9, 3, '#59616e', 3);
+        lightBulbs(h).forEach((bb, i) => drawBulb(bb.x, bb.y, bb.r, BULB_COLS[i % BULB_COLS.length]));
       }
     });
+  }
+  // Plain ceiling. The gaps between the hazards are just this ceiling: a hard hit there still bonks.
+  function drawCeiling() {
+    const cy = T.ceilingY;
+    ctx.fillStyle = '#aeb6c8'; ctx.fillRect(0, 0, W, cy + 2);
+    ctx.fillStyle = '#9aa3b8';
+    for (let x = 30; x < W; x += 60) ctx.fillRect(x, 0, 3, cy + 2);
+    ctx.beginPath(); ctx.moveTo(0, cy + 2); ctx.lineTo(W, cy + 2);
+    ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
+  }
+  // BONK burst on the ceiling, plus whoosh streaks behind a smashed balloon.
+  function drawSmashFx() {
+    S.fx.forEach((f) => {
+      const k = clamp(f.life, 0, 1), sc = 0.6 + 0.6 * (1 - k);
+      const x = clamp(f.x, 90, W - 90), y = T.ceilingY + 34;
+      ctx.save(); ctx.globalAlpha = Math.min(1, k * 1.6);
+      ctx.beginPath();
+      for (let i = 0; i < 20; i++) {
+        const a = (i / 20) * TAU, r = (i % 2 ? 24 : 54) * sc;
+        ctx.lineTo(x + Math.cos(a) * r * 1.35, y + Math.sin(a) * r * 0.9);
+      }
+      ctx.closePath(); paint('#ffffff', 4);
+      ctx.restore();
+      ctx.save(); ctx.globalAlpha = Math.min(1, k * 1.6);
+      label('BONK!', x, y + 2, 34 * sc, '#5b6abf');
+      ctx.restore();
+    });
+    if (S.smash && ball.live && ball.vy > 120) {
+      const sp = Math.hypot(ball.vx, ball.vy) || 1, dx = -ball.vx / sp, dy = -ball.vy / sp, nx = -dy, ny = dx;
+      ctx.save(); ctx.lineCap = 'round';
+      for (let i = -2; i <= 2; i++) {
+        const len = 70 + 36 * (2 - Math.abs(i)) + 12 * Math.sin(S.time * 30 + i);
+        const ox = ball.x + nx * i * 14, oy = ball.y + ny * i * 14 + dy * T.balloonRadius * 0.5;
+        ctx.beginPath(); ctx.moveTo(ox + dx * 10, oy + dy * 10); ctx.lineTo(ox + dx * len, oy + dy * len);
+        ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(30,36,48,0.35)'; ctx.stroke();
+        ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.stroke();
+      }
+      ctx.restore();
+    }
   }
 
   function drawRoom() {
@@ -942,6 +1196,7 @@ function startHitBalloon(canvas, options) {
     ctx.beginPath(); ctx.moveTo(0, T.floorY); ctx.lineTo(W, T.floorY);
     ctx.lineWidth = 4; ctx.strokeStyle = '#c8c5be'; ctx.stroke();
 
+    drawCeiling();
     drawHazards();
 
     // The dashed white height line, with a dark outline so it reads on the light wall.
@@ -1068,7 +1323,7 @@ function startHitBalloon(canvas, options) {
     if (!ball.live && (S.reason === 'floor' || S.reason === 'pop')) return;
     drawBalloonAt(ball.x, ball.y, T.balloonRadius, true);
     if (T.showHitCue && S.screen === 'play' && S.turn === 0 && ball.live &&
-        Math.hypot(ball.x - players[0].x, ball.y - PAW_Y) <= T.reach) {
+        Math.hypot(ball.x - players[0].x, ball.y - PAW_Y) <= reachOf(0)) {
       const pulse = 0.55 + 0.45 * Math.sin(S.time * 12);
       ctx.beginPath();
       ctx.ellipse(ball.x, ball.y, T.balloonRadius * 0.95 + 5, T.balloonRadius * 1.1 + 5, 0, 0, TAU);
@@ -1095,7 +1350,7 @@ function startHitBalloon(canvas, options) {
 
   function drawHitBang() {
     if (!T.showHitCue || S.screen !== 'play' || S.turn !== 0 || !ball.live) return;
-    if (Math.hypot(ball.x - players[0].x, ball.y - PAW_Y) > T.reach) return;
+    if (Math.hypot(ball.x - players[0].x, ball.y - PAW_Y) > reachOf(0)) return;
     const hop = (players[0].step > 0 && !players[0].charging) ? Math.abs(Math.sin(players[0].step * 12)) * 4 : 0;
     const x = players[0].x;
     const y = T.floorY - hop - SQ_SCALE * 72 - 28 + Math.sin(S.time * 10) * 3;
@@ -1122,7 +1377,7 @@ function startHitBalloon(canvas, options) {
     if (!T.showReachCircle) return;
     if (S.screen !== 'play' || S.turn !== 0 || !ball.live) return;
     const p = players[0];
-    const inReach = Math.hypot(ball.x - p.x, ball.y - PAW_Y) <= T.reach;
+    const inReach = Math.hypot(ball.x - p.x, ball.y - PAW_Y) <= reachOf(0);
     ctx.beginPath(); ctx.arc(p.x, PAW_Y, T.reach, 0, TAU);
     ctx.fillStyle = inReach ? 'rgba(43,196,138,0.18)' : 'rgba(30,36,48,0.06)';
     ctx.fill();
@@ -1191,7 +1446,7 @@ function startHitBalloon(canvas, options) {
     // Ghost path: where the balloon would go if you let go now.
     if (T.showGhostPath) {
       const pow = hitPower(frac);
-      const inReach = Math.hypot(ball.x - p.x, ball.y - PAW_Y) <= T.reach;
+      const inReach = Math.hypot(ball.x - p.x, ball.y - PAW_Y) <= reachOf(0);
       const sx = inReach ? ball.x : p.x, sy = inReach ? ball.y : PAW_Y;
       const g = predict(sx, sy, Math.cos(a) * pow, Math.sin(a) * pow, null, true);
       const line = lineYNow();
@@ -1209,7 +1464,7 @@ function startHitBalloon(canvas, options) {
   function drawTurnMarker(i) {
     if (S.screen !== 'play' || S.turn !== i) return;
     // Hide Squatch's pointer while the "!" hit cue is up, so the two signs don't stack on his hat.
-    if (i === 0 && T.showHitCue && ball.live && Math.hypot(ball.x - players[0].x, ball.y - PAW_Y) <= T.reach) return;
+    if (i === 0 && T.showHitCue && ball.live && Math.hypot(ball.x - players[0].x, ball.y - PAW_Y) <= reachOf(0)) return;
     const p = players[i];
     const top = T.floorY - (i === 0 ? SQ_SCALE * 70 : ROBOT_H) - 18;
     const bob = Math.sin(S.time * 6) * 4;
@@ -1426,74 +1681,57 @@ function startHitBalloon(canvas, options) {
   }
 
   function drawHazardHint(y) {
-    const boxW = 640, boxH = 56;
+    const boxW = 820, boxH = 78;
     rr(ctx, W / 2 - boxW / 2, y, boxW, boxH, 14, '#f4f1ea', 3);
-    const text = 'Too hard? Spikes pop it!';
     const items = (T.hazards || []).slice(0, 3);
-    const icon = 24, gap = 16, textW = 280, block = items.length * (icon * 2 + gap) + 16 + textW;
-    let x = W / 2 - block / 2 + icon;
-    const cy = y + boxH / 2;
+    let x = W / 2 - 52;
     items.forEach((h) => {
-      if (h.type === 'disco') {
-        for (let k = 0; k < 12; k++) {
-          const a = (k / 12) * TAU;
-          ctx.beginPath();
-          ctx.moveTo(x + Math.cos(a - 0.16) * 9, cy + Math.sin(a - 0.16) * 9);
-          ctx.lineTo(x + Math.cos(a) * 23, cy + Math.sin(a) * 23);
-          ctx.lineTo(x + Math.cos(a + 0.16) * 9, cy + Math.sin(a + 0.16) * 9);
-          ctx.closePath();
-          paint(k % 2 ? '#2f353d' : '#5c6570', 3);
-        }
-        oval(x, cy, 11, 11, '#c8ccd4', 3);
-      } else if (h.type === 'fan') {
-        for (let k = 0; k < 3; k++) {
-          const a = S.time * 3 + (k / 3) * TAU;
-          ctx.beginPath();
-          ctx.moveTo(x + Math.cos(a - 0.5) * 4, cy + Math.sin(a - 0.5) * 4);
-          ctx.lineTo(x + Math.cos(a) * 23, cy + Math.sin(a) * 23);
-          ctx.lineTo(x + Math.cos(a + 0.5) * 4, cy + Math.sin(a + 0.5) * 4);
-          ctx.closePath();
-          paint('#2f353d', 3);
-        }
-        oval(x, cy, 6, 6, '#2f353d', 2);
-      } else {
-        ctx.beginPath();
-        ctx.moveTo(x - 11, cy - 16); ctx.lineTo(x + 11, cy - 16); ctx.lineTo(x, cy + 22); ctx.closePath();
-        paint('#e5533d', 3);
-      }
-      x += icon * 2 + gap;
+      if (h.type === 'disco') drawDiscoBall(x, y + 16, 13, S.time * 0.8);
+      else if (h.type === 'fan') drawFanBlades(x, y + 16, 13, S.time * 9);
+      else drawBulb(x, y + 16, 10, '#e5533d');
+      x += 52;
     });
-    cardLabel(text, x + textW / 2, cy + 1, 20, INK);
+    // Brian approved these words. On the start screen.
+    cardLabel("Don't hit the stuff on the ceiling.", W / 2, y + 42, 16, INK);
+    cardLabel('Hit the plain ceiling to slam it down fast.', W / 2, y + 62, 16, INK);
   }
 
   function drawCardButton(b, text) {
     rr(ctx, b.x, b.y, b.w, b.h, 14, GREEN, 4);
     buttonLabel(text, b.x + b.w / 2, b.y + b.h / 2 + 1, 36);
   }
+  function drawPlainButton(b, text) {
+    rr(ctx, b.x, b.y, b.w, b.h, 14, '#ffffff', 4);
+    cardLabel(text, b.x + b.w / 2, b.y + b.h / 2 + 1, 36, INK);
+  }
 
   function drawCard(kind) {
     ctx.fillStyle = 'rgba(30,36,48,0.35)'; ctx.fillRect(0, 0, W, H);
-    const panelW = 252, panelH = 236, gap = 20;
+    const panelW = 252, panelH = 204, gap = 20;
     const stepsY = 138;
     if (kind === 'title') {
       rr(ctx, CARD.x, CARD.y, CARD.w, CARD.h, 16, '#ffffff', 4);
       cardLabel('HIT BALLOON', W / 2, 84, 44, INK);
       cardLabel('Keep it above the line. First to 5.', W / 2, 120, 20, INK);
       drawSteps(stepsY, panelW, panelH, gap);
-      drawHazardHint(386);
+      drawHazardHint(348);
       drawCardButton(BUTTON, 'START');
     } else if (kind === 'help') {
       rr(ctx, CARD.x, CARD.y, CARD.w, CARD.h, 16, '#ffffff', 4);
       cardLabel('How to play', W / 2, 84, 40, INK);
       drawSteps(stepsY, panelW, panelH, gap);
-      drawHazardHint(386);
+      drawHazardHint(348);
       drawCardButton(BUTTON, 'BACK');
     } else if (kind === 'end' || kind === 'done') {
       rr(ctx, W / 2 - 300, 140, 600, 380, 16, '#ffffff', 4);
       const won = S.score[0] > S.score[1];
       cardLabel(won ? 'You win!' : 'Robot wins!', W / 2, 220, 56, INK);
       cardLabel('Squatch ' + S.score[0] + '  \u00b7  Robot ' + S.score[1], W / 2, 300, 28, INK);
-      if (kind === 'end') drawCardButton(END_BUTTON, 'NEXT');
+      if (kind === 'end' && won) drawCardButton(END_BUTTON, 'NEXT');
+      if (kind === 'end' && !won) {
+        drawCardButton(LOSS_AGAIN, 'PLAY AGAIN');
+        drawPlainButton(LOSS_GIVEUP, 'GIVE UP');
+      }
     }
   }
 
@@ -1502,7 +1740,7 @@ function startHitBalloon(canvas, options) {
     const mid = T.pointPause > 0 ? 1 - S.pause / T.pointPause : 1;
     // First the reason, then who scored. Both stay visible after they appear.
     if (S.reason === 'low') label('Too low!', W / 2, 250, 56, '#e5533d');
-    if (S.reason === 'floor') label('Dropped!', W / 2, 250, 56, '#e5533d');
+    if (S.reason === 'floor') label(S.pointSmash ? 'Smash!' : 'Dropped!', W / 2, 250, 56, S.pointSmash ? '#5b6abf' : '#e5533d');
     if (S.reason === 'pop') label('Popped!', W / 2, 250, 56, '#e5533d');
     if (mid > 0.28 || T.pointPause < 1) {
       rr(ctx, W / 2 - 170, 448, 340, 52, 14, 'rgba(255,255,255,0.94)', 3);
@@ -1532,9 +1770,9 @@ function startHitBalloon(canvas, options) {
         drawGhostAndAim(players[0]);
         drawBalloon();
         drawPops();
+        drawSmashFx();
         if (S.screen !== 'help') {
           drawScore();
-          drawHelpButton();
           drawPointBanner();
           drawServeBanner();
         }
@@ -1561,18 +1799,26 @@ function startHitBalloon(canvas, options) {
     const r = canvas.getBoundingClientRect();
     return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
   }
-  function inButton(pt) {
-    const b = buttonBox();
+  function inBox(pt, b) {
     return pt.x >= b.x && pt.x <= b.x + b.w && pt.y >= b.y && pt.y <= b.y + b.h;
+  }
+  function inButton(pt) {
+    return inBox(pt, buttonBox());
   }
   function onPointerDown(e) {
     e.preventDefault();
     const pt = toRoom(e);
-    if (S.screen === 'title' || S.screen === 'end' || S.screen === 'help') { if (inButton(pt)) pressButton(); return; }
+    if (S.screen === 'end') {
+      if (S.ended) return;
+      if (S.score[0] > S.score[1]) { if (inBox(pt, END_BUTTON)) pressButton(); }
+      else if (inBox(pt, LOSS_AGAIN)) startMatch();
+      else if (inBox(pt, LOSS_GIVEUP)) passGame();
+      return;
+    }
+    if (S.screen === 'title' || S.screen === 'help') { if (inButton(pt)) pressButton(); return; }
     if (S.screen !== 'play' && S.screen !== 'point') return;
-    if (inHelpBtn(pt)) { openHelp(); return; }
     try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* fine */ }
-    if (pt.y >= WALK_ZONE_Y) { pointerRole.set(e.pointerId, 'walk'); players[0].walkTarget = pt.x; }
+    if (pt.y >= WALK_ZONE_Y) { pointerRole.set(e.pointerId, 'walk'); players[0].walkTarget = pt.x; releaseServe(); }
     else if (S.screen === 'play') { pointerRole.set(e.pointerId, 'aim'); aimAt(pt); startCharge(0); }
   }
   function onPointerMove(e) {
@@ -1593,15 +1839,18 @@ function startHitBalloon(canvas, options) {
   // --- Input: keyboard ---
   const ARROWS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
   function onKeyDown(e) {
-    if (e.key === '?' || e.key === '/') { if (S.screen === 'play' || S.screen === 'point') { e.preventDefault(); openHelp(); } return; }
     if (e.key === 'Escape' && S.screen === 'help') { e.preventDefault(); pressButton(); return; }
     if (e.key === ' ' || e.key === 'Spacebar' || e.key === 'Enter') {
       e.preventDefault();
-      if (S.screen === 'title' || S.screen === 'end' || S.screen === 'help') { if (!e.repeat) pressButton(); return; }
+      if (S.screen === 'title' || S.screen === 'help') { if (!e.repeat) pressButton(); return; }
+      if (S.screen === 'end') { if (!e.repeat && S.score[0] > S.score[1]) pressButton(); return; }
       if (e.key !== 'Enter' && S.screen === 'play' && !keys.space) { keys.space = true; startCharge(0); }
       return;
     }
-    if (ARROWS[e.key]) { keys[ARROWS[e.key]] = true; e.preventDefault(); }
+    if (ARROWS[e.key]) {
+      keys[ARROWS[e.key]] = true; e.preventDefault();
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') releaseServe();
+    }
   }
   function onKeyUp(e) {
     if (e.key === ' ' || e.key === 'Spacebar') {
@@ -1626,7 +1875,16 @@ function startHitBalloon(canvas, options) {
   raf = requestAnimationFrame(frame);
 
   if (typeof window !== 'undefined' && /(?:\?|&)shot=1(?:&|$)/.test(window.location && window.location.search || '')) {
-    window.__HB = { S, ball, players, T, serve, scorePoint, spawnPop, sweetFraction, dangerFraction, hitPower, gravityNow, powerMul, lineYNow, pops, sweetApexY, dangerApexY, hazardBandY };
+    window.__HB = {
+      S, ball, players, T, keys, pops,
+      serve, scorePoint, spawnPop, startMatch, pressButton, passGame, startCharge, releaseHit, aimAt, releaseServe,
+      LOSS_AGAIN, LOSS_GIVEUP, END_BUTTON,
+      sweetFraction, dangerFraction, hitPower, gravityNow, powerMul, lineYNow,
+      sweetApexY, dangerApexY, hazardBandY, hazardCircles, ceilingGaps,
+      predict, timeUntil, reachOf, update,
+      pause() { stopped = true; cancelAnimationFrame(raf); },
+      PAW_Y,
+    };
   }
 
   return {
