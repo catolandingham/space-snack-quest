@@ -95,7 +95,7 @@
     }
     function ch1WorldTap(x, y) {
       if (!n.ch1Day2 || !n.ctrl || n.ch1Zoom) return !1;
-      for (let b of [hmBeat(), luBeat(), evBeat(), esBeat(), pkBeat()]) if (b && b.active() && b.tap && b.tap(x, y)) return !0; // a tap on the glowing thing (or the lunch's close-up)
+      for (let b of [hmBeat(), luBeat(), evBeat(), esBeat(), pkBeat()]) if (b && b.active() && b.tap && b.tap(x, y)) return !0; // a tap on the glowing thing
       return !1;
     }
     function ch1ZoomHit(x, y) {

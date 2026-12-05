@@ -17,6 +17,7 @@ import { createEggCrate } from "./egg-crate.js";
 import { createEggPotato } from "./egg-potato.js";
 import { createEggBucket } from "./egg-bucket.js";
 import { createEggKick } from "./egg-kick.js";
+import { createEggDrawing } from "./egg-drawing.js";
 import { createHomeLooks } from "./home-looks.js";
 import { createHallJokes } from "./hall-jokes.js";
 
@@ -44,6 +45,7 @@ createEggCrate(bridge);
 createEggPotato(bridge);
 createEggBucket(bridge);
 createEggKick(bridge);
+createEggDrawing(bridge);
 // Card night's poke on Bob's peeking cards (evening.js pictureTap). A tap on an open picture reaches the eggs first, so
 // the poke rides that hook (the morning close-up's own tap hook left src/game with the beard squeeze, PR #123).
 bridge.addEgg({ id: "cards-poke", tapAt: (e, x, y) => ch1Evening.pictureTap(x, y), running: () => false, drawn: () => null });
