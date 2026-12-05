@@ -4,23 +4,23 @@
 | Lines | Heading |
 | --- | --- |
 | 25–37 | # Space Snack Quest |
-| 38–270 | ## Chapter 1 redesign (on main) |
-| 271–285 | ## Music credits |
-| 286–316 | ## Source and build |
-| 317–327 | ## Debug link |
-| 328–335 | ## Automatic checks |
-| 336–339 | ## Screen fit |
-| 340–363 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 364–371 | ## Scene 1 morning |
-| 372–375 | ## SKIP on the sing-along |
-| 376–379 | ## The morning's new order and lines that move on by themselves |
-| 380–383 | ## Chapter 1 kid robot |
-| 384–400 | ## Phase 1: kitchen and diner clarity |
-| 401–413 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 414–427 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 428–437 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 438–455 | ## Progression tests |
-| 456–482 | ## Left as they were |
+| 38–273 | ## Chapter 1 redesign (on main) |
+| 274–288 | ## Music credits |
+| 289–319 | ## Source and build |
+| 320–330 | ## Debug link |
+| 331–338 | ## Automatic checks |
+| 339–342 | ## Screen fit |
+| 343–368 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 369–376 | ## Scene 1 morning |
+| 377–380 | ## SKIP on the sing-along |
+| 381–384 | ## The morning's new order and lines that move on by themselves |
+| 385–388 | ## Chapter 1 kid robot |
+| 389–405 | ## Phase 1: kitchen and diner clarity |
+| 406–418 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 419–432 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 433–442 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 443–460 | ## Progression tests |
+| 461–487 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -37,6 +37,7 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 
 ## Chapter 1 redesign (on main)
 
+2026-12-05 (`fix/dance-circle-once`, not merged): the dance spot's gold outline shows only until he has danced once; after that it is gone, also after ↺, and standing in the spot still offers DANCE · circle so he can dance again (Brian, 2026-12-04, N7: "After you dance once, the circle should go away. but you can go back and keep goin gif you want. Agreed?" "Yes"). The button's caption "circle" is unchanged (see the pull request). `danceRingShown` in `src/modules/party-hall.js`, used by `party-view.js`; test `tests/party-dance-once.mjs`; `tests/party-bar-goal.mjs` updated. Docs match main: yes. Not yet played by a person.
 2026-11-30 (`fix/photo-secret-tap`, draft, not merged): the drawing behind the crooked photo has no big button now (Brian: "The hidden photo is too easy to find - has the big button to click on"). It is found only by a double tap on the crooked photo itself, in the photo wall close-up and on pickup day's push through the hallway, inside its drawn edges with no margin; one tap does nothing, or a small wobble of the frame in the wall close-up. The big button reads NEXT on every photo; the gold outlines and the soft white glow are gone. `LIFT · photo` is marked removed in the lines files and the sheet. The payoff, TAKE · drawing and the tally are unchanged. Tests: `tests/egg-drawing.mjs` (new), `tests/evening.mjs`, `tests/pickup.mjs`, `tests/eotm-photos.mjs`, `tests/ch1-kid-play.mjs`. Docs match main: yes. Not yet played by a person.
 2026-11-30 (`fix/plant-eyes`, not merged): Squatch's eyes show in the Day 2 loading bay plant again (since 2026-11-28 the bay's plant was painted over them). Same eyes drawing, no new art; the party's eyes were not affected. Test: `tests/plant-eyes-show.mjs`.
 2026-11-30 (`fix/restore-lines`, not merged): six lines the 2026-11-28 batch had rewritten are back to Brian's own words (`mops-thumbs` "You know I don't have opposable thumbs.", `mops-wookiee`, `guard-poker` "poker night", `sq-juke` "juke this fool", the banner ROBOTICS DELEGATION!, `mops-one-snack`); CLAUDE.md rule 6 now says a line in his own words is never rewritten in a batch. "The royal flush" and the three LOCKUP sayings are listed as needing his yes. Tests: `tests/line-review-fixes.mjs` and the party and lunch suites. Docs match main: yes. Not yet played by a person. 2026-12-04 (same branch): the counter close-up in the lunch sneak is gone (Brian, review page card 3: "Yeah, I don't think th ecounter closeup is needed."); "...you know the rule, grab one snack." plays in the normal hall view in one bubble over Mops, words unchanged. `tests/lunch-sneak.mjs` checks no close-up or cutaway is open and the bubble sits over Mops; `tests/lunch-ganitor.mjs` checks a tap on the plate is TAKE · snack.
