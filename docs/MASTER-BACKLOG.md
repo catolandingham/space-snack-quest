@@ -3,23 +3,24 @@
 
 | Lines | Heading |
 | --- | --- |
-| 74–80 | # Master backlog |
-| 81–361 | ## Where main is (Chapter 1 redesign) |
-| 362–376 | ## Register |
-| 377–398 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 399–419 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 420–432 | ## Phase 2 (plan section 4, T13 to T18) |
-| 433–455 | ## Phase 1 (plan section 3, T5 to T12) |
-| 456–469 | ## SS40–SS44 |
-| 470–487 | ## Story rows |
-| 488–506 | ## Reset section |
-| 507–518 | ## Still open |
-| 519–522 | ## Chapter 1 replot, recorded and not built |
-| 523–735 | ## Changelog |
+| 75–81 | # Master backlog |
+| 82–362 | ## Where main is (Chapter 1 redesign) |
+| 363–377 | ## Register |
+| 378–399 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 400–420 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 421–433 | ## Phase 2 (plan section 4, T13 to T18) |
+| 434–456 | ## Phase 1 (plan section 3, T5 to T12) |
+| 457–470 | ## SS40–SS44 |
+| 471–488 | ## Story rows |
+| 489–507 | ## Reset section |
+| 508–519 | ## Still open |
+| 520–523 | ## Chapter 1 replot, recorded and not built |
+| 524–736 | ## Changelog |
 <!-- /section-index -->
 2026-11-30 (restore Brian's own lines, branch `fix/restore-lines`, not merged): six lines the 2026-11-28 "All as suggested" batch rewrote are back to his own words (thumbs, Wookiee, poker night, juke this fool, ROBOTICS DELEGATION!, one snack). Needs Brian's yes: "The royal flush", the three LOCKUP sayings. Hall jokes from 29e72eb5 not restored (scenes gone), listed for him. Docs match main: yes. Not yet played by a person. 2026-12-04: the lunch sneak's counter close-up is removed (Brian, card 3: "Yeah, I don't think th ecounter closeup is needed."); the one-snack line plays in the room view, words unchanged. Not assessed: not yet played by a person.
 2026-11-30 (branch `fix/morning-crate-sing`, not merged): Day 1 morning, Squatch is drawn in front of the crate bed while he climbs out (it was drawn over him); an on-time SING ALONG tap earns 10 stars once and the scoreboard has one more row, "Other" (0 / 10), for it (both Brian's, 2026-11-30; the four approved rows, Party 345 included, are unchanged). Tests: `tests/morning-climb.mjs`, `tests/morning-sing-stars.mjs`. Docs match main: yes. Not yet played by a person.
 2026-11-30 (TV volume, branch `fix/tv-volume`, draft, not merged, do not merge until Brian has heard it on the TV): the game's output was about 11 to 17 dB quieter than normal media, so over AirPlay to a TV it could barely be heard. The master level is 1.0 (was 0.5) in all three places in `src/game/00-core.js`, and everything now passes through a limiter (`src/modules/sound-out.js`, `window.SSQ.soundOut`), so loud moments are squeezed, not cracked. `audioSession.type = "playback"` is set before the AudioContext is made. The mix of music, effects and voices is unchanged. Tests: `tests/sound-out.mjs` (new), `tests/music-pass.mjs`. Docs match main: yes. Not yet played by a person, and not heard on a TV.
+2026-12-05 (`fix/footsteps-flake`, test only, not merged): `tests/footsteps.mjs` failed about half the time in GitHub's check and passed on the Mac: "the alarm and the guard at home: every footstep came while someone in the room walked", with one bad footstep at the loop's first frame (`i` 0, nobody moved, the guards moving now). A footstep is judged against who moved in the frame before it, and the first frame of the loop had no frame before it to read, so a footstep that landed on it (the guards were already walking while the page started, and where in their step they are depends on start-up timing) counted as one made while everyone stood. Reproduced on the Mac by ticking 7 or 8 frames unread before the loop. Fix: the test reads one frame first and judges its own footsteps from the next frame on; nothing it checks is looser, and the game is unchanged. Only `tests/footsteps.mjs`. Not yet played by a person.
 2026-11-30 (`fix/music-pass-steady`, test only, not merged): `tests/music-pass.mjs` failed about 1 run in 6 on the snore level check. The snore is made from random noise, and the test measured the 2.5 and 0.8 levels in two separate renders with different noise, so their peaks differed by up to about 20% beyond the level change (a failing run showed a ratio of 0.47 against a limit of 0.4). Both renders now use the same seeded noise. The limits are unchanged and the game's sound code is unchanged. Docs match main: yes.
 2026-11-30 (button size, branch `fix/button-size`, draft, not merged): a press darkens the big action button instead of shrinking it, so it keeps one size (the kid robot saw 104x104 and 97x97 at 390x844). Tests: `tests/button-size.mjs`, `tests/ch1-kid-play.mjs` (now measures the button while held; `KID_SIZE`). Docs match main: yes. Not yet played by a person.
 2026-11-30 (home looks, branch `feat/home-looks`, not merged): at home Squatch says a line about his things when tapped or LOOKed at (the chart after its close-up, the poster, the TV, the speaker, the desk, and on Day 2 the FRAGILE label anywhere on the crate bed), Brian's approved lines; the bucket line dropped (Brian: too confusing); optional, no yellow, goals and eggs first. Button words LOOK · poster/TV/speaker/desk/label need Brian's yes. Test: `tests/home-looks.mjs`. Docs match main: yes. Not yet played by a person.
