@@ -4,23 +4,23 @@
 | Lines | Heading |
 | --- | --- |
 | 25–37 | # Space Snack Quest |
-| 38–270 | ## Chapter 1 redesign (on main) |
-| 271–285 | ## Music credits |
-| 286–316 | ## Source and build |
-| 317–327 | ## Debug link |
-| 328–335 | ## Automatic checks |
-| 336–339 | ## Screen fit |
-| 340–363 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 364–371 | ## Scene 1 morning |
-| 372–375 | ## SKIP on the sing-along |
-| 376–379 | ## The morning's new order and lines that move on by themselves |
-| 380–383 | ## Chapter 1 kid robot |
-| 384–400 | ## Phase 1: kitchen and diner clarity |
-| 401–413 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 414–427 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 428–437 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 438–455 | ## Progression tests |
-| 456–482 | ## Left as they were |
+| 38–271 | ## Chapter 1 redesign (on main) |
+| 272–286 | ## Music credits |
+| 287–317 | ## Source and build |
+| 318–328 | ## Debug link |
+| 329–336 | ## Automatic checks |
+| 337–340 | ## Screen fit |
+| 341–364 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 365–372 | ## Scene 1 morning |
+| 373–376 | ## SKIP on the sing-along |
+| 377–380 | ## The morning's new order and lines that move on by themselves |
+| 381–384 | ## Chapter 1 kid robot |
+| 385–401 | ## Phase 1: kitchen and diner clarity |
+| 402–414 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 415–428 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 429–438 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 439–456 | ## Progression tests |
+| 457–483 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -37,6 +37,7 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 
 ## Chapter 1 redesign (on main)
 
+2026-12-05 (`side/overnight-playtest-fixes`, draft, do not merge until Brian says yes): the swipe Mop-Off's score card shows the instant the clock hits 0, so it no longer sits on 0 with nothing on screen. The words are unchanged, including "THE BOSSES ONLY COUNT FAST." Proposal, not built: say plainly whether he beat the robots. Test: `tests/mopoff-v2.mjs`. Docs match main: yes. Not yet played by a person.
 2026-11-30 (`fix/restore-lines`, not merged): six lines the 2026-11-28 batch had rewritten are back to Brian's own words (`mops-thumbs` "You know I don't have opposable thumbs.", `mops-wookiee`, `guard-poker` "poker night", `sq-juke` "juke this fool", the banner ROBOTICS DELEGATION!, `mops-one-snack`); CLAUDE.md rule 6 now says a line in his own words is never rewritten in a batch. "The royal flush" and the three LOCKUP sayings are listed as needing his yes. Tests: `tests/line-review-fixes.mjs` and the party and lunch suites. Docs match main: yes. Not yet played by a person. 2026-12-04 (same branch): the counter close-up in the lunch sneak is gone (Brian, review page card 3: "Yeah, I don't think th ecounter closeup is needed."); "...you know the rule, grab one snack." plays in the normal hall view in one bubble over Mops, words unchanged. `tests/lunch-sneak.mjs` checks no close-up or cutaway is open and the bubble sits over Mops; `tests/lunch-ganitor.mjs` checks a tap on the plate is TAKE · snack.
 2026-11-30 (`fix/bucket-home`, not merged), second part: the bucket really goes out through the door in the right wall (it rolls up to the doorway and the wall's edge hides it as it leaves), and every butt reads as a head-butt: a step back with his head going down, a quick lunge until his head is on the bucket, a clonk (the game's existing clang), the bucket tips a little and rolls with his head on it. Both ways: out in the morning (Day 1 and Day 2), in at the homecoming (a butt outside rolls it in through the doorway, then he comes in behind it). Test: `tests/bucket-butt.mjs`. Docs match main: yes. Not yet played by a person.
 

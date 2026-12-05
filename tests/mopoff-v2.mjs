@@ -446,11 +446,15 @@ for (const [name, vp, q] of [
     sl = await S();
   g.check(`${name}: the clock is red in the last 5 seconds`, sl.t >= 24 && sl.t < 30 && +late.text <= 6 && /255,\s*74,\s*61/.test(late.color), { late, t: sl.t });
   yellow.push(await yellowIn(), await yellowShot());
-  await step(15 * 6);
+  // one frame at a time until the clock runs out, then one paint: the score card is already up
+  let frames = 0;
+  while (frames++ < 200 && (await S()).phase !== "over") await step(1);
+  await step(1);
   const over = await S();
-  g.check(`${name}: the end buzzer is the game's own low bzzt`, (await page.evaluate(() => window.__sfx)).includes("bzzt"), await page.evaluate(() => window.__sfx));
-  await step(25);
   const board = await dom("#mopoff2-board");
+  const clock0 = await dom("#mopoff2-clock");
+  g.check(`${name}: the end buzzer is the game's own low bzzt`, (await page.evaluate(() => window.__sfx)).includes("bzzt"), await page.evaluate(() => window.__sfx));
+  g.check(`${name}: the score card is up the moment the clock shows 0`, over.phase === "over" && clock0 && clock0.text === "0" && board && board.display === "block" && over.overAt < 0.3, { overAt: over.overAt, clock: clock0 && clock0.text, display: board && board.display });
   const res = over.res;
   g.check(`${name}: at 0 the end board names ROBOTS: 6 SECONDS., MOPS: <n>% CLEAN., THE BOSSES ONLY COUNT FAST., SCORE and BEST`, over.phase === "over" && board && board.display === "block" && board.text.includes(W["robot-time-w"]) && board.text.includes(W["mops-clean"].replace("{n}", String(res.mops))) && board.text.includes(W["robot-hq"]) && board.text.includes(`${W["wash-score"]} ${res.score}`) && board.text.includes(`${W["wash-best"]} ${res.best}`) && !board.text.includes(W["wash-new-best"]), { text: board && board.text, res });
   g.check(`${name}: PLAY AGAIN · Mop-Off and GO ON are two buttons`, (await dom("#mopoff2-again")).text === W["wash-again"] && (await dom("#mopoff2-goon")).text === "GO ON");
