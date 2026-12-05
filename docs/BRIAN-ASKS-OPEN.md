@@ -4,26 +4,26 @@
 | Lines | Heading |
 | --- | --- |
 | 28–37 | # Brian's asks that are not in the game yet |
-| 38–110 | ## 1. Build next |
-| 111–147 | ## 2. Needs your eyes |
-| 148–151 | ## 3. Your instructions disagree |
-| 152–153 | ## 4. Everything else not built |
-| 154–167 | ### Morning and home |
-| 168–177 | ### Party |
-| 178–189 | ### Playthrough 2026-11-23 (party, for the party rebuild) |
-| 190–200 | ### Playthrough 2026-11-30 (party and dress-up) |
-| 201–204 | ### Party video notes and answers, 2026-11-24 (not built yet) |
-| 205–209 | ### Snacks and dress-up |
-| 210–218 | ### Day 2 and night |
-| 219–223 | ### Escape and later chapters |
-| 224–227 | ### Looks and lines |
-| 228–235 | ### Sound |
-| 236–239 | ### Words and rules |
-| 240–252 | ### How the bots work |
-| 253–260 | ### Ideas kept from closed pull requests (Brian's "10a", 2026-11-23) |
-| 261–265 | ### Added 2026-12-04 (audit of 2026-11-30 and the open pull requests) |
-| 266–298 | ## 5. Merged, in a pull request, and being built |
-| 299–311 | ## 6. Corrections to the checkers |
+| 38–109 | ## 1. Build next |
+| 110–146 | ## 2. Needs your eyes |
+| 147–150 | ## 3. Your instructions disagree |
+| 151–152 | ## 4. Everything else not built |
+| 153–166 | ### Morning and home |
+| 167–176 | ### Party |
+| 177–188 | ### Playthrough 2026-11-23 (party, for the party rebuild) |
+| 189–199 | ### Playthrough 2026-11-30 (party and dress-up) |
+| 200–203 | ### Party video notes and answers, 2026-11-24 (not built yet) |
+| 204–208 | ### Snacks and dress-up |
+| 209–217 | ### Day 2 and night |
+| 218–222 | ### Escape and later chapters |
+| 223–226 | ### Looks and lines |
+| 227–234 | ### Sound |
+| 235–238 | ### Words and rules |
+| 239–251 | ### How the bots work |
+| 252–259 | ### Ideas kept from closed pull requests (Brian's "10a", 2026-11-23) |
+| 260–264 | ### Added 2026-12-04 (audit of 2026-11-30 and the open pull requests) |
+| 265–292 | ## 5. Merged, in a pull request, and being built |
+| 293–305 | ## 6. Corrections to the checkers |
 <!-- /section-index -->
 # Brian's asks that are not in the game yet
 
@@ -103,7 +103,7 @@ The rest:
 26. **The toy space ranger secret.** "Love 1,2,3,4" (2026-11-28); number 2 was the upside-down astronaut and "Hey there stranger, are you in danger?". See N13.
 27. **No outline unless required.** Answered 2026-12-04: "agreed with all but should we save old chapter 1 code somwhere just in case?" (rows 27 to 29). "I don't think we should have yellow outlines in Squatch when it's not actually requiring you to do the thing." (G 567). Outline of props the game draws itself, dashed and outside: "For the bush outline, I'd still like it to be outside of the object and dashed." (G 438). The glowing circle and bouncing arrow are still drawn by `ringZone` in `60-frame-draw.js:531`: "it doesn't need an arrow!!" (S 1153). Rule 4 of CLAUDE.md now says yellow means only "go here and act" (Brian, 2026-11-28).
 28. **A check that catches drift.** "I think we basically need to have a recurring built-in check to make sure we're not drifting." (G 433). Agreed 2026-12-04 (see row 27). PR #34 was closed; nothing compares the game to DECISIONS.md.
-29. **Delete the old Chapter 1.** "we didn't get rid of the wrong ideas as we went" (G 433); "deleting bad code" (G 516). Agreed 2026-12-04 (see row 27), with one step first: git keeps the old code, so before deleting, tag the last commit that still has `10-ch1.js` and `11-ch1-hall.js` (for example `old-chapter-1`), push the tag, and name it in the PR. `10-ch1.js` (1503 lines) and `11-ch1-hall.js` (1715 lines) are still in `src/game/`.
+29. **Delete the old Chapter 1.** "we didn't get rid of the wrong ideas as we went" (G 433); "deleting bad code" (G 516). Agreed 2026-12-04 (see row 27), with one step first: git keeps the old code, so before deleting, tag the last commit that still has `10-ch1.js` and `11-ch1-hall.js` (for example `old-chapter-1`), push the tag, and name it in the PR. `10-ch1.js` (1503 lines) and `11-ch1-hall.js` (1715 lines) are still in `src/game/`. Checked 2026-12-05: the two files cannot simply be deleted. They are slices of one big function the build joins together, and 128 names in them (for example `B`, the Chapter 1 state, and `switchTo`) are used by later chapters. Only 2 names are unused. Removing the dead parts is a separate hand job; not started.
 30. **Last, if time allows: karaoke.** Brian, 2026-11-23: "For karaoke, let's actually do a different song." (S 1013); "I'm good with the Moon Pie's song." (S 1019). Today it is tap-to-howl only. The audit's pick is drop, since the party was rebuilt without it (section 2, older asks).
 31. **His 2026-11-30 playtest asks.** Eight asks in his words: "Playthrough 2026-11-30 (party and dress-up)" in section 4 below. Rows 8 to 12 above and N11 carry the same asks in his 2026-12-04 order.
 
@@ -270,14 +270,10 @@ Open pull requests (each says what it builds; the question for him, if any, is i
 - **#122, snacks are grabbed only at the snack end of the bar.** "in order to grab a snacks, he should have to walk to the end of the bar where the snacks actually are." (Squatchbot, 2026-11-29). Branch `fix/party-snack-grab`; the game code still merges with main (two notes files and the built page clash). Same message: "He also seems to be standing in the cone for a really long time without being caught"; no fix was ever named for that half. The group photo also holds until the close-up ends.
 - **#148, walking through the fur scanner sets off the alarm.** "If you walk thru the fur scanner it should set off the alarm." (2026-11-30). Day 2 bay sneak step only. Answered: "Let's change it to the scanner saw him. That's fine." and "I think come back and hide?". Today's ask (2026-12-04, Squatch Pickup Chat): "it seems like he can walk over vent without having it suck in his fur? Also, when he gets back in plant, eyes aren't there". The vent fur rule at the Day 2 bay is being built on this branch (`fix/scanner-alarm`); the plant eyes are #157.
 - **#149, Mops brings his bucket home on Day 1.** "the first night, Mops doesn't bring back in the bucket, and then it magically appears the second morning. We need to fix that." (2026-11-30). Then: "when he butted the bucket out the door, it didn't actually go out the door. And maybe we can have it read more of him actually head butting the bucket". Reworked: it goes out through the door, each butt is a wind-up, a clonk, a tip and a roll.
-- **#153, six playtest fixes:** the Stormtop line as the dance starts, the song over the crowd, the new Mop-Off for every player ("We redid the whole mopping game but you still show the old one"), the potato close-up starting by itself once every snack is gone, the POOP scene without the glitch (as quoted in PR #153: "super glitchy and overlapping"), the sleepy head-butt all through the sneak-out ("When sneaking out when mops is sleeping is when I was hoping for head butt"). Holds for his look at the POOP scene. Open: if the snack pile topples, does an empty bar still count for the potato? A (audit pick) yes, B no.
 - **#155, six of his lines back word for word:** "Wookiee", "poker night", "opposable thumbs", the "ROBOTICS DELEGATION!" banner, "I gotta juke this fool.", "...you know the rule, grab one snack." His words (2026-11-30): "you went back on language that was really important without checking with me ... I don't have opposable thumbs would be one example". Adds the rule: no batch rewrites of his words.
 - **#156, no Squatch eyes in the vent room.** "You still show eyes in the vent, which we've told you to get rid of numerous times." (2026-11-30); "didn't we take the eyes out of the grate when Mops is in the event?" (2026-11-28). Plants, crates, the mailbox slot and windows keep theirs.
-- **#158, the crooked photo is a real secret.** "The hidden photo is too easy to find - has the big button to click on" (2026-11-30). One tap wobbles it, a double tap shows the drawing, no button. Open: the drawing's corner still pokes out below the frame as a hint; keep it?
 - **#159, the tape recorder on Mops's desk.** Today's ask (2026-12-04, Squatch Pickup Chat): "Move to desk" (answering "Tape recorder: move it to Mops's desk as a tap-only secret, or leave it on the toy box?"); earlier "let's move the tape recorder to the desk" (2026-11-29). Built as a tap-only secret, no button. Open: it plays on one tap; the 2026-11-29 rule says hidden-tap secrets use a double tap. One tap or double tap?
 - **#160, no capture at the party in a whole costume.** "when you join the party in costume, you can still get captured. So let's just drop that unless your costume gets sucked by the vent or taken off by the octopus. You can go stand in the picture and not have to worry about getting captured. You might have question marks, but you're not going to get captured." (2026-11-30). In the photo row a whole costume now gets no reaction unless a guest's cone also holds him.
-- **#161, Chapter 1 pays exactly 42 stars.** "let's actually make it so that if you get all the stars possible it's exactly 42." and "Yeah, I'm good with the 42-star split you suggested." (2026-11-30). Party 10, Sneaking 10, Mop-Off 5, Secrets 16, Other 1. Needs his written yes on `PHOTO_BONUS` 25 to 2 and one label ("+250" becomes "+5"). Stacked on #153. His 2026-11-30 note: "the janitor wants to be able to clean up the whole party afterward to maximize points" stays weighted (3 of the party's 10).
-- **#162, goodbye sayings at the door.** "Yes, use them - and the catch/squatch joke at some point (hey that doesn't rhyme!)" (2026-11-30). Day 1 "Stay hidden..." / "...stay well."; Day 2 "Be a good sir..." / "...hide your fur!"; pickup day "Out of sight..." / "...till you're home tonight." Open: the joke's wording (A: Squatch says "Hey, that doesn't rhyme!"; B, built now: Mops says "Wait, hey, that doesn't rhyme.") and where it sits (the Day 2 sleep-talk; the crate).
 - **#152, audit: where Squatch's eyes show when hidden** (look only). Failures: the Day 2 bay plant (#157), the lunch sneak's crate stack, the mailbox once Mops leads the robots away. The last two are being built on `fix/eyes-everywhere` (no PR yet).
 - **#163, audit: rules that hold in some rooms but not others** (look only). Today's ask (2026-12-04, Squatch Pickup Chat): "can / should we audit for similar ones?" Failures, all the floor-vent rule: the pickup-day bay vent (swirl drawn, no fur, no costume tug); the escape-night bay vent (no fur); the hall vent in the escape bar trip and on pickup day (not drawn, no rule); the hall vent in the Day 2 lunch sneak and in 36b. The PR asks Brian whether the hall vent is on by day (it guessed); the vent rule R2 in "Build next" settles it. Not assessed: scripted walks round furniture outside the home, doorways in the party's walk home and home alone, solidity between people outside home.
 - **Reports, not code:** #131 (cones always on; cones are missing on the band, the sleepwalker, sleeping bay robots, Lou at the machine, the office robot, two pickup-day guests, the hallway robot, the pizza bot's eye and the ramp worker, and come back only when he walks up: see R1), #132 (sound and music review: its two problems without an ask are in `docs/CHAPTER-1-PROBLEMS.md`, problem 20), #145 (Grok's audit, folded into items 13 and 19), #146 (Squatchbot Dos: the phone layout, item 18, and the Chapter 2 rooms, section 4), #147 (Squatchbot: items 13 and 21, and section 2's two questions).

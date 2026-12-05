@@ -3,38 +3,28 @@
 
 | Lines | Heading |
 | --- | --- |
-| 89–95 | # Master backlog |
-| 96–376 | ## Where main is (Chapter 1 redesign) |
-| 377–391 | ## Register |
-| 392–413 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 414–434 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 435–447 | ## Phase 2 (plan section 4, T13 to T18) |
-| 448–470 | ## Phase 1 (plan section 3, T5 to T12) |
-| 471–484 | ## SS40–SS44 |
-| 485–502 | ## Story rows |
-| 503–521 | ## Reset section |
-| 522–533 | ## Still open |
-| 534–537 | ## Chapter 1 replot, recorded and not built |
-| 538–752 | ## Changelog |
+| 76–82 | # Master backlog |
+| 83–363 | ## Where main is (Chapter 1 redesign) |
+| 364–378 | ## Register |
+| 379–400 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 401–421 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 422–434 | ## Phase 2 (plan section 4, T13 to T18) |
+| 435–457 | ## Phase 1 (plan section 3, T5 to T12) |
+| 458–471 | ## SS40–SS44 |
+| 472–489 | ## Story rows |
+| 490–508 | ## Reset section |
+| 509–520 | ## Still open |
+| 521–524 | ## Chapter 1 replot, recorded and not built |
+| 525–742 | ## Changelog |
 <!-- /section-index -->
+2026-12-04 (42-star scoreboard, branch `feat/42-stars`, worktree `ssq-stars`, not pushed, not merged; STACKED on `fix/playtest-1130`, PR #153, because that branch adds the new Mop-Off scoring, and it also merges main so #154's Other row is under it): Chapter 1 now pays 42 stars, the split Brian approved on 2026-12-01 ("Yeah, I'm good with the 42-star split you suggested.", and "Remember that the janitor wants to be able to clean up the whole party afterward to maximize points."). One data table, `src/modules/star-split.js`: Party 10 (snacks 2, dancing 3, group photo 2, cleaning up the whole party 3, the Spotless! bonus), Sneaking 10 (each of the 5 night walks 1, never caught 5), Mop-Off 5 (1 for each fifth of a perfect mop), Secrets 16 (2 for each of the 8 secrets), Other 1 (singing on time, was 10). The board reads "of 42". The snacks and the dance still count in small pieces inside, and pay whole stars as each share is complete. The chapter-end number in the old game code (`ghost1`) is now 5. Chapters 2 to 4 are unchanged. `docs/TUNING-PINS.json` photo-bonus now reads the table (25 to 2), on Brian's 2026-12-01 yes to the split; the Chapter 2 to 4 "Never caught! +250" pin is untouched. An older save (written before the split) is scaled to the new split when it is read, not shown as full rows. The goat airlock secret (+50, `ee("secret","goatspace")`) sits in the old S8/S9 scenes, which only a debug link reaches (the old opening `Sp` is never called), so it is left alone. New test `tests/star-split.mjs`; the tests that used the old numbers were updated. Not yet played by a person.
+2026-11-30 (playtest fixes, branch `fix/playtest-1130`, not pushed, not merged): six fixes from Brian's playtest. (1) As the dance opens, the band's line "Stormtop-vania 1-2-3-4-5!" shows over them in the dance view (`dance-band-line.js`). (2) While he dances the crowd is quieter (0.3, was 0.5) and the band louder (0.8, was 0.6): the song sits about 10 dB over the crowd, where it was about 3; pinned (`dance-band-level`, `dance-crowd-level`). (3) The swipe-to-clean Mop-Off is the default everywhere; the old one opens only with `?mopoff=1` on a local page. (4) Once every snack is stolen the potato's exchange and close-up start by themselves at the next free moment. (5) The POOP zoom is one picture with no room frame between the look and the line, and the bubble keeps off the word. (6) The sleepy head-butt works all through night one's sneak-out, from the start in bed to the walk back. Tests: party-band-shout, party-dance, sound-out, mopoff-v2, mopoff-cutaway and mopoff-fixes (old, ?mopoff=1), escape-mops, ch1-playthrough, ch1-kid-play, egg-potato, egg-crate (frame by frame), home-looks, egg-kick (real double taps). Docs match main: yes. Not yet played by a person.
+2026-11-30 (photo secret, branch `fix/photo-secret-tap`, draft, not merged): the crooked photo's drawing is found only by a double tap on the photo itself (`src/modules/egg-drawing.js` for pickup day's hallway; the wall close-up's own pointer in `evening.js`), no margin, no yellow, no glow. The `LIFT · photo` button is retired (Brian's quote in the lines files and the sheet); the big button reads NEXT on every photo. Test: `tests/egg-drawing.mjs`. Docs match main: yes. Not yet played by a person.
 2026-11-30 (plant eyes, branch `fix/plant-eyes`, draft, not merged): Brian's report "His eyes disappeared from plant during party (or maybe during robot arrival??)". The Day 2 loading bay's plant cutout (2026-11-28, bay-depth.js, commit 2bcc1605) was painted over his eyes; the eyes are now a list item just after the cutout. The party hall's eyes were never lost. Test: `tests/plant-eyes-show.mjs` (real pixels, fails on the old bay). Docs match main: yes. Not yet played by a person.
-| 73–79 | # Master backlog |
-| 80–356 | ## Where main is (Chapter 1 redesign) |
-| 357–371 | ## Register |
-| 372–393 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 394–414 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 415–427 | ## Phase 2 (plan section 4, T13 to T18) |
-| 428–450 | ## Phase 1 (plan section 3, T5 to T12) |
-| 451–464 | ## SS40–SS44 |
-| 465–482 | ## Story rows |
-| 483–501 | ## Reset section |
-| 502–512 | ## Still open |
-| 513–516 | ## Chapter 1 replot, recorded and not built |
-| 517–726 | ## Changelog |
-<!-- /section-index -->
 2026-11-30 (restore Brian's own lines, branch `fix/restore-lines`, not merged): six lines the 2026-11-28 "All as suggested" batch rewrote are back to his own words (thumbs, Wookiee, poker night, juke this fool, ROBOTICS DELEGATION!, one snack). Needs Brian's yes: "The royal flush", the three LOCKUP sayings. Hall jokes from 29e72eb5 not restored (scenes gone), listed for him. Docs match main: yes. Not yet played by a person. 2026-12-04: the lunch sneak's counter close-up is removed (Brian, card 3: "Yeah, I don't think th ecounter closeup is needed."); the one-snack line plays in the room view, words unchanged. Not assessed: not yet played by a person.
 2026-11-30 (branch `fix/morning-crate-sing`, not merged): Day 1 morning, Squatch is drawn in front of the crate bed while he climbs out (it was drawn over him); an on-time SING ALONG tap earns 10 stars once and the scoreboard has one more row, "Other" (0 / 10), for it (both Brian's, 2026-11-30; the four approved rows, Party 345 included, are unchanged). Tests: `tests/morning-climb.mjs`, `tests/morning-sing-stars.mjs`. Docs match main: yes. Not yet played by a person.
 2026-11-30 (TV volume, branch `fix/tv-volume`, draft, not merged, do not merge until Brian has heard it on the TV): the game's output was about 11 to 17 dB quieter than normal media, so over AirPlay to a TV it could barely be heard. The master level is 1.0 (was 0.5) in all three places in `src/game/00-core.js`, and everything now passes through a limiter (`src/modules/sound-out.js`, `window.SSQ.soundOut`), so loud moments are squeezed, not cracked. `audioSession.type = "playback"` is set before the AudioContext is made. The mix of music, effects and voices is unchanged. Tests: `tests/sound-out.mjs` (new), `tests/music-pass.mjs`. Docs match main: yes. Not yet played by a person, and not heard on a TV.
+2026-12-05 (`fix/footsteps-flake`, test only, not merged): `tests/footsteps.mjs` failed about half the time in GitHub's check and passed on the Mac: "the alarm and the guard at home: every footstep came while someone in the room walked", with one bad footstep at the loop's first frame (`i` 0, nobody moved, the guards moving now). A footstep is judged against who moved in the frame before it, and the first frame of the loop had no frame before it to read, so a footstep that landed on it (the guards were already walking while the page started, and where in their step they are depends on start-up timing) counted as one made while everyone stood. Reproduced on the Mac by ticking 7 or 8 frames unread before the loop. Fix: the test reads one frame first and judges its own footsteps from the next frame on; nothing it checks is looser, and the game is unchanged. Only `tests/footsteps.mjs`. Not yet played by a person.
 2026-11-30 (`fix/music-pass-steady`, test only, not merged): `tests/music-pass.mjs` failed about 1 run in 6 on the snore level check. The snore is made from random noise, and the test measured the 2.5 and 0.8 levels in two separate renders with different noise, so their peaks differed by up to about 20% beyond the level change (a failing run showed a ratio of 0.47 against a limit of 0.4). Both renders now use the same seeded noise. The limits are unchanged and the game's sound code is unchanged. Docs match main: yes.
 2026-11-30 (button size, branch `fix/button-size`, draft, not merged): a press darkens the big action button instead of shrinking it, so it keeps one size (the kid robot saw 104x104 and 97x97 at 390x844). Tests: `tests/button-size.mjs`, `tests/ch1-kid-play.mjs` (now measures the button while held; `KID_SIZE`). Docs match main: yes. Not yet played by a person.
 2026-11-30 (home looks, branch `feat/home-looks`, not merged): at home Squatch says a line about his things when tapped or LOOKed at (the chart after its close-up, the poster, the TV, the speaker, the desk, and on Day 2 the FRAGILE label anywhere on the crate bed), Brian's approved lines; the bucket line dropped (Brian: too confusing); optional, no yellow, goals and eggs first. Button words LOOK · poster/TV/speaker/desk/label need Brian's yes. Test: `tests/home-looks.mjs`. Docs match main: yes. Not yet played by a person.
@@ -52,7 +42,6 @@
 | 448–458 | ## Still open |
 | 459–462 | ## Chapter 1 replot, recorded and not built |
 | 463–662 | ## Changelog |
-<!-- /section-index -->
 2026-11-30 (crate scratch, branch `fix/crate-scratch`, draft, not merged): POOP is small, scratched in (pale gouges), in the crate's lower left corner, hidden during the Day 1 morning (Brian 2026-11-30, approved picture "crate 4 - left"). Tests: `tests/egg-crate.mjs`, `tests/egg-tally.mjs`. Docs match main: yes. Not yet played by a person.
 | 23–29 | # Master backlog |
 | 30–302 | ## Where main is (Chapter 1 redesign) |
@@ -67,7 +56,6 @@
 | 448–458 | ## Still open |
 | 459–462 | ## Chapter 1 replot, recorded and not built |
 | 463–662 | ## Changelog |
-<!-- /section-index -->
 2026-11-30 (Day 1 evening, branch `fix/day1-evening`, draft, not merged): the bucket waits for Mops on Day 1's evening; no count-in bubble when the band first starts. Tests: bucket-butt, party-stage, party-scenes, party-flyer, party-showing6, ch1-playthrough. Docs match main: yes. Not yet played by a person.
 | 23–29 | # Master backlog |
 | 30–303 | ## Where main is (Chapter 1 redesign) |
@@ -82,7 +70,6 @@
 | 449–459 | ## Still open |
 | 460–463 | ## Chapter 1 replot, recorded and not built |
 | 464–663 | ## Changelog |
-<!-- /section-index -->
 2026-11-30 (dead button, branch `fix/dead-button`, draft, not merged): the action button fades whenever a press would do nothing. Test: `tests/dead-button.mjs`. Docs match main: yes. Not yet played by a person.
 2026-11-30 (kid-play counts game time, branch `fix/kidplay-game-time`): the robot (`tests/ch1-kid-play.mjs`) kept its limits in wall seconds, so on a busy machine the game stepped less per second and the robot ran out of time at random spots ("stopped (time)"). Every limit now counts game seconds (the game's frame clock, read from the page; waits too), with the same numbers as before (780/600 s per part, 75 s stuck, 20 s hide, 12 s wait, 20 s retry, 6 s catch, 8 s cone memory). A separate wall cap (`KID_WALL_CAP_S`, default 4x the part's limit, or the game clock still for 60 s) ends a real hang as "hung"; running out of game time reads "too slow in game time". `KID_CPU_THROTTLE=N` runs the page N times slower to test. Docs match main: yes. Not yet played by a person.
 
@@ -538,6 +525,7 @@ Live open questions are `docs/DECISIONS.md` §9 and `docs/old/OPEN-ASKS.md`. The
 ## Changelog
 
 2026-12-04, play as Mops (branch `feat/play-as-mops`, unmerged, row N1 built and removed from `docs/BRIAN-ASKS-OPEN.md`): the end of Day 1 now switches the player to Mops, who leaves the rocket (PUT · rocket) and stamps its note (STAMP · note), then sleeps; Day 2 starts as Squatch. New module `src/modules/mops-gift.js` (with `mops-gift-art.js`, `mops-gift-lines.js`), test `tests/play-as-mops.mjs`. The stamp and the held rocket are placeholder drawings pending Brian's look.
+2026-12-05, code cleanup (`chore/code-cleanup`). The ball rule (R43) now lives in one module, `src/modules/ball-rule.js`, called from lunch-sneak, evening, escape, pickup and loading-bay. Each room keeps its old behavior: loading-bay still uses a strict `<` radius and its own fixed 70 px and 2 s; escape and pickup keep one counter per robot; lunch and evening keep a per-watcher time map. No player-visible change (compare-builds). The old Chapter 1 files (`10-ch1.js`, `11-ch1-hall.js`) were NOT deleted: 128 names in them are still used by later chapters, so removing them is a hand job of its own (see `docs/BRIAN-ASKS-OPEN.md` row 29).
 
 2026-12-04. Recorded Brian's answers of 2026-12-04 in `docs/DECISIONS.md` (new section after the index) and `docs/BRIAN-ASKS-OPEN.md` (new rows N1 to N19, R1 corrected to his cone rule, rows answered or dropped), and added the GANITOR robots-and-Mops conversation to "Still open". No game change. Docs match main: yes.
 
@@ -566,6 +554,8 @@ Live open questions are `docs/DECISIONS.md` §9 and `docs/old/OPEN-ASKS.md`. The
 2026-11-29, Mops's tuft and the desk (`art/ch1-polish`): the snipped tuft is about a third of the long beard with its ragged tip; in the vent room Mops stands on the floor behind the desk (the desk's own pixels over him). Tests: pickup-final-art. Docs match main: yes.
 
 2026-11-29, Mops butts his bucket to work (`art/ch1-polish`): at the Day 1 morning goodbye he butts the bucket out of the door with his head, four butts; the room has no bucket until he is back; the home pictures are v7 (painted bucket painted out, `docs/locked-rooms/`). `tests/bucket-butt.mjs`. Docs match main: yes.
+
+2026-12-04 (the goodbye sayings, `feat/goodbye-sayings` from main 329196b9, Brian's yes 2026-11-30/12-01): Mops says the first half of a saying at the door each time he leaves for work and Squatch the second: Day 1 "Stay hidden..." / "...stay well."; Day 2 "Be a good sir..." / "...hide your fur!" (Squatch asleep, answers in his sleep) after the catch/Squatch joke ("Be smart, Squatch, don't let him catch." / "Wait, hey, that doesn't rhyme.", NEEDS BRIAN'S YES on its wording and who says it); pickup day "Out of sight..." / "...till you're home tonight." (after "In you go.", before "Not a sound."). One table, `src/modules/goodbyes.js`; `tests/goodbyes.mjs` plus each day's suite. The secret handshake is still not built. Not yet played by a person.
 
 2026-11-29, **Superseded** by the beard squeeze being dropped (see above): Squatch's paw on the beard (`art/ch1-polish`): a player's tap on the glowing beard brings the one close-up arm in from the right to squeeze it, the water after it; `beardSqueezedByPlayer()` is the egg-count hook (no-op until egg-found.js lands). `tests/beard-paw.mjs`. Docs match main: yes.
 

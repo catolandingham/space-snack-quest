@@ -173,7 +173,7 @@ pkLine("sq-came", "sq", "They came!", "removed", "Brian 2026-11-28, round 9 fix 
 pkLine("sq-ate", "sq", "They ate it all.", "removed", "Brian 2026-11-28, round 9 fix 76: \"let's move it to the vent\" (the dress-up in the vent room; beat 57, the last walk out the front way, goes)"),
 pkLine("sign-photo", "paper", "PHOTO DAY", "removed", "Brian 2026-11-28, round 9 fix 76: \"let's move it to the vent\" (the dress-up in the vent room; beat 57, the last walk out the front way, goes)"),
 pkLine("mops-good-wall", "mops", "Good wall.", "removed", "Brian 2026-11-28, round 9 fix 76: \"let's move it to the vent\" (the dress-up in the vent room; beat 57, the last walk out the front way, goes)"),
-    pkR7("button-lift-photo", "button", "LIFT · photo", "G", 128, "the drawing is hidden behind the crooked photo"),
+    pkLine("button-lift-photo", "button", "LIFT · photo", "removed", "Brian 2026-11-30: \"The hidden photo is too easy to find - has the big button to click on\" (the drawing behind the crooked photo is now found only by a double tap on the photo; no button)"),
     pkLine("button-take-keepsake", "button", "TAKE · drawing", "pending", PK_WALK + "57; story pass 53-61 (KEEP, pending)"),
     pkPend("sq-comes-with", "sq", "This one comes with us.", 57, "NEW"),
     pkPend("mops-tied", "mops", "Tied together.", 57, "NEW"),
