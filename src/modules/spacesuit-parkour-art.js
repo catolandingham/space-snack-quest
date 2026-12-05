@@ -356,6 +356,482 @@ export function drawParkourPiece(ctx, p) {
   }
 }
 
+const SUIT = "#f4f6f8";
+const SEAM = "#7f93a6";
+const PACK = "#e4edf3";
+
+function limb(ctx, x0, y0, x1, y1, w, color) {
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = w + 7;
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.lineTo(x1, y1);
+  ctx.stroke();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = w;
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.lineTo(x1, y1);
+  ctx.stroke();
+}
+
+function miniFace(ctx, cx, cy) {
+  const spots = [[-22, -6], [-16, -22], [-2, -28], [14, -22], [22, -4], [16, 12], [-18, 10]];
+  for (const [dx, dy] of spots) {
+    ctx.beginPath();
+    ctx.arc(cx + dx, cy + dy, 12, 0, Math.PI * 2);
+    parkourFill(ctx, "#6b4428", 3);
+  }
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + 4, 22, 24, 0, 0, Math.PI * 2);
+  parkourFill(ctx, "#f4c39a", 3);
+  ctx.beginPath();
+  ctx.ellipse(cx, cy - 2, 20, 8, 0, 0, Math.PI * 2);
+  parkourFill(ctx, "#1a1c22", 2);
+  ctx.fillStyle = "rgba(255,255,255,0.6)";
+  ctx.beginPath();
+  ctx.ellipse(cx - 8, cy - 4, 3, 2, -0.4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(cx, cy + 12, 6, 0.25, Math.PI - 0.25);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+}
+
+/**
+ * Mini-game Squatch in the spacesuit, feet at (0, 0), facing right.
+ * `pose` is run, jump, or duck. `stride` is 0 to 1 for the run cycle.
+ */
+export function drawMiniSquatch(ctx, pose, stride) {
+  const raw = pose === "run" ? Math.sin((stride || 0) * Math.PI * 2) : 0;
+  const swing = pose === "run" ? Math.sign(raw || 1) * (0.55 + 0.45 * Math.abs(raw)) : pose === "stand" ? 0.2 : 0;
+  const duck = pose === "duck";
+  const hop = pose === "jump" ? -18 : 0;
+  const bodyY = (duck ? -36 : -58) + hop;
+  const headY = (duck ? -78 : -112) + hop;
+  ctx.save();
+  if (duck) ctx.rotate(-0.42);
+  else if (pose === "run") ctx.rotate(-0.08);
+  // Air pack, behind the body.
+  parkourBox(ctx, -46, bodyY - 8, 28, 40, PACK, 4);
+  ctx.beginPath();
+  ctx.moveTo(-20, bodyY + 6);
+  ctx.quadraticCurveTo(-8, bodyY - 20, 0, headY + 28);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 7;
+  ctx.stroke();
+  ctx.strokeStyle = "#5c6b7a";
+  ctx.lineWidth = 3.5;
+  ctx.stroke();
+  // Legs. A wide stride so a still reads as running, not gliding.
+  const hip = bodyY + 28;
+  const a = duck ? 0.15 : swing;
+  const legs = duck
+    ? [[8, hip, 26, -8, 34, 6], [-6, hip, 10, 4, 22, 8]]
+    : [[0, hip, 16 + 30 * a, hip + 18, 20 + 40 * a, 1], [0, hip, -14 - 28 * a, hip + 20, -16 - 36 * a, 1]];
+  for (const [x0, y0, x1, y1, x2, y2] of legs) {
+    limb(ctx, x0, y0, x1, y1, 13, SUIT);
+    limb(ctx, x1, y1, x2, y2, 12, SUIT);
+    ctx.beginPath();
+    ctx.ellipse(x2 + 6, y2, 12, 7, 0.15, 0, Math.PI * 2);
+    parkourFill(ctx, WHITE, 3);
+  }
+  parkourBox(ctx, -18, bodyY, 36, duck ? 40 : 52, SUIT, 4);
+  ctx.strokeStyle = SEAM;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, bodyY + 6);
+  ctx.lineTo(0, bodyY + (duck ? 32 : 44));
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(0, bodyY + 18, 4, 0, Math.PI * 2);
+  ctx.fillStyle = "#8fd0ea";
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+  const sh = bodyY + 8;
+  const arms = pose === "jump"
+    ? [[-28, -26], [30, -18]]
+    : duck
+      ? [[22, 8], [30, 16]]
+      : [[-24 * swing, 16], [22 * swing, 14]];
+  for (const [dx, dy] of arms) {
+    limb(ctx, 0, sh, dx, sh + dy, 11, SUIT);
+    ctx.beginPath();
+    ctx.arc(dx, sh + dy, 7, 0, Math.PI * 2);
+    parkourFill(ctx, WHITE, 3);
+  }
+  miniFace(ctx, 4, headY);
+  ctx.beginPath();
+  ctx.arc(4, headY, 40, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(186, 220, 242, 0.14)";
+  ctx.fill();
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(-8, headY - 12, 16, Math.PI * 1.2, Math.PI * 1.75);
+  ctx.strokeStyle = "rgba(255,255,255,0.9)";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(4, headY + 30, 22, 6, 0, 0, Math.PI * 2);
+  parkourFill(ctx, WHITE, 3);
+  parkourBox(ctx, -12, headY - 58, 32, 8, "#111318", 3);
+  parkourBox(ctx, -9, headY - 92, 26, 38, "#1a1c22", 3);
+  ctx.fillStyle = "#e23b32";
+  ctx.fillRect(-9, headY - 60, 26, 7);
+  ctx.restore();
+}
+
+/** Suited octopus, feet around (0, 0), facing right. `reach` 0 to 1 stretches a tentacle forward. */
+export function drawMiniOctopus(ctx, reach, stride) {
+  const pink = "#ee8aa0";
+  const k = Math.max(0, Math.min(1, reach == null ? 0.6 : reach));
+  const step = Math.sin((stride || 0) * Math.PI * 2);
+  const arms = [
+    [14, 4, 36 + k * 70, 12 + step * 4, 1],
+    [10, -8, 22 + k * 46, -2 - step * 3, 1],
+    [2, -2, 20, 14, 0.7],
+    [-10, -8, -28, 8 + step * 5, 0.55],
+    [-16, -18, -40, 2, 0.4],
+  ];
+  for (const [x0, y0, x1, y1, pull] of arms) {
+    const x = x0 + (x1 - x0) * pull;
+    const y = y0 + (y1 - y0) * pull;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.quadraticCurveTo((x0 + x) / 2, y0 - 16, x, y);
+    ctx.lineCap = "round";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 14;
+    ctx.stroke();
+    ctx.strokeStyle = pink;
+    ctx.lineWidth = 8;
+    ctx.stroke();
+  }
+  parkourBox(ctx, -22, -28, 40, 22, WHITE, 4);
+  ctx.beginPath();
+  ctx.arc(0, -58, 32, 0, Math.PI * 2);
+  parkourFill(ctx, pink, 4);
+  ctx.beginPath();
+  ctx.arc(-10, -62, 5, 0, Math.PI * 2);
+  ctx.arc(8, -63, 5, 0, Math.PI * 2);
+  ctx.fillStyle = "#1a1c22";
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(0, -50, 7, 0.2, Math.PI - 0.2);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(0, -58, 40, 0, Math.PI * 2);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 4;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(0, -24, 28, 7, 0, 0, Math.PI * 2);
+  parkourFill(ctx, WHITE, 3);
+  parkourBox(ctx, -7, -112, 14, 8, "#111318", 3);
+  parkourBox(ctx, -5, -132, 12, 24, "#1a1c22", 3);
+  ctx.fillStyle = "#f4f7fb";
+  ctx.fillRect(-5, -112, 12, 5);
+}
+
+/** Shared with the run so the hills on screen are the hills he feels. */
+export const SPIRAL = Object.freeze({
+  dip: (Math.PI * 2) / 860,
+  heroTh: 0.2,
+  trackPerRad: 470,
+  charPerRad: 190,
+});
+
+function towerOf(w, band) {
+  const cx = w * 0.5;
+  const rx = Math.min(w * 0.3, band * 0.34);
+  const cap = Math.max(32, rx * 0.3);
+  const bodyTop = Math.max(36, band * 0.045) + cap;
+  const bodyBot = band - 10;
+  const frontY = bodyTop + (bodyBot - bodyTop) * 0.62;
+  const backY = bodyTop - cap * 0.35;
+  return { cx, rx, cap, bodyTop, bodyBot, frontY, backY };
+}
+
+function ringOf(st) {
+  return {
+    ry: Math.max(18, st.rx * 0.2),
+    rx: st.rx * 1.28,
+    y: st.bodyTop + (st.bodyBot - st.bodyTop) * 0.58,
+    pitch: Math.min(st.bodyBot - st.bodyTop, Math.max(230, (st.bodyBot - st.bodyTop) * 0.42)),
+  };
+}
+
+function helixPoint(st, theta, spin) {
+  const ring = ringOf(st);
+  const t = Math.max(-1.4, Math.min(1.4, theta));
+  const x = st.cx + Math.sin(t) * ring.rx;
+  const hill = Math.sin((spin + (t - SPIRAL.heroTh) * 900) * SPIRAL.dip) * 18;
+  const y = ring.y + Math.cos(t) * ring.ry - hill;
+  return { x, y, depth: Math.cos(t), ring };
+}
+
+function strokeRingHalf(ctx, cx, y, rx, ry, start, end, color, width) {
+  ctx.beginPath();
+  ctx.ellipse(cx, y, rx, ry, 0, start, end);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.lineCap = "butt";
+  ctx.stroke();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 4;
+  ctx.stroke();
+}
+
+function drawBackRings(ctx, st) {
+  const ring = ringOf(st);
+  for (let i = 0; i < 2; i++) {
+    const y = ring.y - i * ring.pitch;
+    if (y - ring.ry < st.bodyTop - st.cap * 0.2) continue;
+    strokeRingHalf(ctx, st.cx, y, ring.rx, ring.ry, Math.PI, Math.PI * 2, i === 0 ? "#c5ced6" : "#8b97a3", i === 0 ? 26 : 18);
+  }
+}
+
+/**
+ * Where Squatch, his face, and the octopus sit on the spiral.
+ * `v` is { w, band, spin, sep, lift, pose, heroSc }.
+ */
+export function spiralAnchors(v) {
+  const st = towerOf(v.w, v.band);
+  const hero = helixPoint(st, SPIRAL.heroTh, v.spin || 0);
+  const octoTh = Math.max(-1.25, SPIRAL.heroTh - (v.sep || 80) / SPIRAL.charPerRad);
+  const octo = helixPoint(st, octoTh, v.spin || 0);
+  const sc = v.heroSc || 1;
+  const duck = v.pose === "duck";
+  const cheek = duck ? -70 : -104;
+  return {
+    heroX: hero.x,
+    heroY: hero.y - (v.lift || 0),
+    faceX: hero.x + 4 * sc,
+    faceY: hero.y - (v.lift || 0) + cheek * sc,
+    octoX: octo.x,
+    octoY: octo.y,
+    hero,
+    octo,
+    stage: st,
+  };
+}
+
+/**
+ * The spiral run. The tower is a round cylinder. The walkway wraps it:
+ * the far side is drawn first so the cylinder hides the middle, and the
+ * near side, with the dips, is drawn in front. Rods are { kind, ahead }.
+ */
+function traceDeck(ctx, st, spin) {
+  const from = -1.35;
+  const to = 1.35;
+  const step = 0.03;
+  ctx.beginPath();
+  let first = true;
+  for (let t = from; t <= to; t += step) {
+    const p = helixPoint(st, t, spin);
+    if (first) ctx.moveTo(p.x, p.y);
+    else ctx.lineTo(p.x, p.y);
+    first = false;
+  }
+  for (let t = to; t >= from; t -= step) {
+    const p = helixPoint(st, t, spin);
+    ctx.lineTo(p.x, p.y + 20);
+  }
+  ctx.closePath();
+}
+
+function drawFrontRings(ctx, st) {
+  const ring = ringOf(st);
+  const y = ring.y - ring.pitch;
+  if (y - ring.ry < st.bodyTop + 8) return;
+  if (y + ring.ry > ring.y - 200) return;
+  strokeRingHalf(ctx, st.cx, y, ring.rx, ring.ry, 0, Math.PI, "#b7c0c9", 18);
+}
+
+function drawRod(ctx, kind, sc) {
+  ctx.save();
+  ctx.scale(sc, sc);
+  if (kind === "high") {
+    const stripes = 7;
+    const rw = 86;
+    const rh = 16;
+    ctx.fillStyle = "#5c6b7a";
+    ctx.fillRect(-5, -150, 10, 70);
+    for (let i = 0; i < stripes; i++) {
+      ctx.fillStyle = i % 2 ? "#f7f8fb" : "#d64545";
+      ctx.fillRect(-rw / 2 + (rw / stripes) * i, -86, rw / stripes + 1, rh);
+    }
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(-rw / 2, -86, rw, rh);
+  } else if (kind === "low") {
+    ctx.fillStyle = "#5c6b7a";
+    ctx.fillRect(-4, -120, 8, 112);
+    parkourBox(ctx, -30, -8, 60, 14, "#8d97a1", 3);
+  } else if (kind === "door") {
+    ctx.fillStyle = "#5c6b7a";
+    ctx.fillRect(-4, -78, 8, 30);
+    parkourBox(ctx, -18, -70, 36, 64, DOOR, 3);
+  }
+  ctx.restore();
+}
+
+export function drawSpiralFrame(ctx, v) {
+  const w = v.w;
+  const h = v.h;
+  const band = v.band;
+  const st = towerOf(w, band);
+  const spin = v.spin || 0;
+  const sky = ctx.createLinearGradient(0, 0, 0, band);
+  sky.addColorStop(0, "#141c33");
+  sky.addColorStop(0.45, "#243e5c");
+  sky.addColorStop(1, "#4e86a0");
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = "#f7f8fb";
+  for (let i = 0; i < 80; i++) {
+    const y = (i * 37) % Math.max(40, st.bodyTop + st.cap);
+    ctx.globalAlpha = 0.9;
+    ctx.fillRect((i * 97 + spin * 0.015) % w, y, i % 6 === 0 ? 2.4 : 1.3, i % 6 === 0 ? 2.4 : 1.3);
+  }
+  ctx.globalAlpha = 1;
+  const planetR = Math.min(w, band) * 0.42;
+  ctx.beginPath();
+  ctx.arc(-planetR * 0.15, band * 0.72, planetR, 0, Math.PI * 2);
+  ctx.fillStyle = "#2a6d86";
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(planetR * 0.05, band * 0.78, planetR * 0.72, 0, Math.PI * 2);
+  ctx.fillStyle = "#3d8f78";
+  ctx.fill();
+
+  drawBackRings(ctx, st);
+
+  const { cx, rx, cap, bodyTop, bodyBot } = st;
+  const shade = ctx.createLinearGradient(cx - rx, 0, cx + rx, 0);
+  shade.addColorStop(0, "#0c1218");
+  shade.addColorStop(0.16, "#1a3148");
+  shade.addColorStop(0.38, "#9ebbd0");
+  shade.addColorStop(0.5, "#6e8da6");
+  shade.addColorStop(0.72, "#24384c");
+  shade.addColorStop(1, "#070b10");
+  ctx.fillStyle = shade;
+  ctx.beginPath();
+  ctx.ellipse(cx, bodyTop, rx, cap, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillRect(cx - rx, bodyTop, rx * 2, bodyBot - bodyTop);
+  const roof = ctx.createLinearGradient(cx, bodyTop - cap, cx, bodyTop + cap * 0.4);
+  roof.addColorStop(0, "#c5d5e2");
+  roof.addColorStop(0.55, "#7f9bb3");
+  roof.addColorStop(1, "#3e5670");
+  ctx.fillStyle = roof;
+  ctx.beginPath();
+  ctx.ellipse(cx, bodyTop, rx, cap, 0, Math.PI, 0);
+  ctx.fill();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.ellipse(cx, bodyTop, rx, cap, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(cx - rx, bodyTop);
+  ctx.lineTo(cx - rx, bodyBot);
+  ctx.moveTo(cx + rx, bodyTop);
+  ctx.lineTo(cx + rx, bodyBot);
+  ctx.stroke();
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(cx - rx + 4, bodyTop, rx * 2 - 8, bodyBot - bodyTop);
+  ctx.clip();
+  const scroll = spin * 0.35;
+  for (let col = -2; col < 10; col++) {
+    const x = cx - rx + ((col * 70 - scroll) % (rx * 2 + 80));
+    const depth = Math.max(0.15, 1 - Math.abs(x - cx) / rx);
+    const ww = 18 + depth * 36;
+    ctx.globalAlpha = 0.25 + depth * 0.6;
+    parkourBox(ctx, x, bodyTop + 36, ww, 18, "#b7dff0", 2);
+    parkourBox(ctx, x, bodyTop + cap + 90, ww + 6, 28, "#101820", 2);
+  }
+  ctx.restore();
+  ctx.globalAlpha = 1;
+
+  ctx.strokeStyle = "#d5dde4";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(cx - rx * 0.2, bodyTop - cap * 0.2);
+  ctx.lineTo(cx - rx * 0.05, bodyTop - cap - 28);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(cx - rx * 0.05, bodyTop - cap - 34, 7, 0, Math.PI * 2);
+  ctx.fillStyle = "#e7eef3";
+  ctx.fill();
+  ctx.stroke();
+
+  drawFrontRings(ctx, st);
+  traceDeck(ctx, st, spin);
+  ctx.fillStyle = "#d5dde6";
+  ctx.fill();
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+
+  const plank = (Math.floor(spin / 70) * 70);
+  for (let s = plank; s < spin + 1500; s += 70) {
+    const ahead = s - spin;
+    const theta = SPIRAL.heroTh + ahead / SPIRAL.trackPerRad;
+    if (theta < -1.05 || theta > 1.15) continue;
+    const p = helixPoint(st, theta, spin);
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(Math.cos(theta) * 0.15);
+    ctx.fillStyle = "rgba(30,36,48,0.35)";
+    ctx.fillRect(-3, 2, 6, 18);
+    ctx.restore();
+  }
+
+  const placed = [];
+  for (const rod of v.rods || []) {
+    const ahead = rod.ahead;
+    if (ahead < -40 || ahead > 720) continue;
+    const theta = SPIRAL.heroTh + ahead / SPIRAL.trackPerRad;
+    if (theta > 1.28) continue;
+    const p = helixPoint(st, theta, spin);
+    const sc = Math.max(0.45, Math.min(1, 0.5 + 0.5 * Math.max(0, p.depth)));
+    placed.push({ kind: rod.kind, x: p.x, y: p.y, sc });
+  }
+  placed.sort((a, b) => a.sc - b.sc);
+  for (const rod of placed) {
+    ctx.save();
+    ctx.translate(rod.x, rod.y);
+    drawRod(ctx, rod.kind, rod.sc);
+    ctx.restore();
+  }
+
+  const anchors = spiralAnchors(v);
+  const octoSc = (v.octoSc || 1.6) * (0.82 + 0.18 * Math.max(0.4, anchors.octo.depth));
+  ctx.save();
+  ctx.translate(anchors.octoX, anchors.octoY);
+  ctx.scale(octoSc, octoSc);
+  drawMiniOctopus(ctx, v.reach, v.stride || 0);
+  ctx.restore();
+  ctx.save();
+  ctx.translate(anchors.heroX, anchors.heroY);
+  ctx.scale(v.heroSc || 1, v.heroSc || 1);
+  drawMiniSquatch(ctx, v.pose || "run", v.stride || 0);
+  ctx.restore();
+
+}
+
 /** A tentacle from (x0, y0) toward (x1, y1). `pull` is 0 (held back) to 1 (reached). */
 export function drawParkourTentacle(ctx, x0, y0, x1, y1, pull) {
   const k = Math.max(0, Math.min(1, pull));

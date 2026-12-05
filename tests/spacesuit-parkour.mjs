@@ -59,36 +59,48 @@ function startServer() {
 
 const CAREFUL = `function (s) {
   var late = window.__late || 0;
-  if (!s.act) { window.__actAt = 0; window.__actId = ""; return { x: 1, jump: false, slide: false }; }
-  if (window.__actId !== s.act.id) { window.__actAt = s.playTime; window.__actId = s.act.id; }
-  if (s.playTime - window.__actAt < late) return { x: 1, jump: false, slide: false };
-  if (s.act.kind === "bar") return { x: 1, jump: false, slide: true };
-  return { x: 1, jump: true, slide: false };
+  var duck = s.slope < -0.12;
+  var jump = false;
+  if (!s.act) window.__actId = "";
+  else {
+    if (window.__actId !== s.act.id) { window.__actAt = s.playTime; window.__actId = s.act.id; }
+    if (s.playTime - window.__actAt >= late) {
+      if (s.act.kind === "high") duck = true;
+      if (s.act.kind === "low") jump = true;
+    }
+  }
+  if (s.slope > 0.2 && !(s.act && s.act.kind === "high")) duck = false;
+  return { jump: jump, duck: duck };
 }`;
 
-const MASH_HOLD = `function () { return { x: 1, jump: true, slide: true }; }`;
+const MASH_HOLD = `function () { return { jump: true, duck: true }; }`;
 
 const MASH_EARLY = `function (s) {
   if (s.soon) {
-    if (s.soon.kind === "bar") return { x: 1, jump: false, slide: true };
-    return { x: 1, jump: true, slide: false };
+    if (s.soon.kind === "high") return { jump: false, duck: true };
+    return { jump: true, duck: false };
   }
-  return { x: 1, jump: false, slide: false };
+  return { jump: false, duck: s.slope < -0.4 };
 }`;
 
-const IDLE = `function () { return { x: 0, jump: false, slide: false }; }`;
+const IDLE = `function () { return { jump: false, duck: false }; }`;
 
-// A medium player is a little late on every obstacle, and still uses the right move.
-// He is not scripted to bump the first box.
 const MEDIUM = `function (s) {
-  if (!s.act) { window.__actId = ""; return { x: 1, jump: false, slide: false }; }
-  if (window.__actId !== s.act.id) { window.__actAt = s.playTime; window.__actId = s.act.id; }
-  var n = 0;
-  for (var i = 0; i < s.act.id.length; i++) n += s.act.id.charCodeAt(i);
-  var late = 0.05 + (n % 4) * 0.02;
-  if (s.playTime - window.__actAt < late) return { x: 1, jump: false, slide: false };
-  if (s.act.kind === "bar") return { x: 1, jump: false, slide: true };
-  return { x: 1, jump: true, slide: false };
+  var duck = s.slope < -0.05;
+  var jump = false;
+  if (!s.act) window.__actId = "";
+  else {
+    if (window.__actId !== s.act.id) { window.__actAt = s.playTime; window.__actId = s.act.id; }
+    var n = 0;
+    for (var i = 0; i < s.act.id.length; i++) n += s.act.id.charCodeAt(i);
+    var late = 0.06 + (n % 3) * 0.03;
+    if (s.playTime - window.__actAt >= late) {
+      if (s.act.kind === "high") duck = true;
+      if (s.act.kind === "low") jump = true;
+    }
+  }
+  if (s.slope > 0.28 && !(s.act && s.act.kind === "high")) duck = false;
+  return { jump: jump, duck: duck };
 }`;
 
 function masherSource(seed) {
@@ -102,10 +114,10 @@ function masherSource(seed) {
         return ((t ^ t >>> 14) >>> 0) / 4294967296;
       };
     }
-    var jump = false, slide = false;
-    if (window.__rng() < 0.09) jump = true;
-    else if (window.__rng() < 0.1) slide = true;
-    return { x: 1, jump: jump, slide: slide };
+    var jump = false, duck = false;
+    if (window.__rng() < 0.07) jump = true;
+    else if (window.__rng() < 0.08) duck = true;
+    return { jump: jump, duck: duck };
   }`;
 }
 
@@ -162,7 +174,7 @@ const src = readFileSync(join(root, "src/modules/spacesuit-parkour.js"), "utf8")
 const art = readFileSync(join(root, "src/modules/spacesuit-parkour-art.js"), "utf8");
 const main = readFileSync(join(root, "src/modules/main.js"), "utf8");
 const party = readFileSync(join(root, "src/modules/party.js"), "utf8");
-check("card words and the two approved lines are the ones on screen", src.includes('"OCTOPUS CHASE"') && src.includes('"Run for the door. JUMP over stuff."') && src.includes('"Made it out!"') && src.includes('"The octopus got your hat!"') && src.includes('"I gotta juke this foo"') && src.includes('"That was such a fun game. I\'m thirsty!"') && src.includes('"JUMP"') && src.includes('"SLIDE"'));
+check("card words and the two approved lines are the ones on screen", src.includes('"OCTOPUS CHASE"') && src.includes('"Run for the door. JUMP over stuff."') && src.includes('"Made it out!"') && src.includes('"The octopus got your hat!"') && src.includes('"I gotta juke this foo"') && src.includes('"That was such a fun game. I\'m thirsty!"') && src.includes('"JUMP"') && src.includes('"DUCK"'));
 check("the story is not wired to this game", !main.includes("spacesuit-parkour") && !party.includes("startSpacesuitParkour"));
 check("new-space art is marked placeholder and names the rooms to match", art.includes('pass: "placeholder"') && art.includes("vent-room-empty-v1.png") && art.includes("hallway-room-empty-v7.png") && art.includes("delivery-room-empty-night-v3.png") && art.includes("PAINTED_CABINET = false"));
 
@@ -212,8 +224,8 @@ async function runDrive(page, drive, speed, skipOpen) {
     window.__tapped = true;
   });
   await page.mouse.click(400, 400);
-  await page.waitForFunction(() => window.__beats.indexOf("tunnel") >= 0 && window.__beats.indexOf("airlock") >= 0 && window.__beats.indexOf("suit") >= 0 && window.__beats.indexOf("outside") >= 0 && window.__beats.indexOf("octopus") >= 0, { timeout: 8000 });
-  check("the opening plays the tunnel, the airlock, the suit, the door, and the octopus, without a tap", true);
+  await page.waitForFunction(() => window.__beats.indexOf("locker") >= 0 && window.__beats.indexOf("seal") >= 0 && window.__beats.indexOf("vent") >= 0 && window.__beats.indexOf("open") >= 0, { timeout: 8000 });
+  check("the opening plays the locker, the sealed door, the vent, and the outer door, without a tap", true);
   await page.waitForFunction(() => window.__state.phase === "play", { timeout: 8000 });
   check("the opening ends on the run", await page.evaluate(() => window.__state.phase === "play"));
   check("no page errors in the opening", errors.length === 0, errors);
@@ -252,17 +264,17 @@ async function runDrive(page, drive, speed, skipOpen) {
       const d = g.getImageData(Math.max(0, Math.min(c.width - 1, (x * dpr) | 0)), Math.max(0, Math.min(c.height - 1, (y * dpr) | 0)), 1, 1).data;
       return { r: d[0], g: d[1], b: d[2] };
     };
-    const face = px(st.hero.x, st.hero.y - st.hero.scale * 36);
+    const face = px(st.face.x, st.face.y);
     return { slideX: s.slideX, jumpX: s.jumpX, slideY: s.slideY, jumpY: s.jumpY, jumpW: s.jumpW, slideW: s.slideW, joyR: s.joyR, jump: px(s.jumpX, s.jumpY + Math.min(30, s.jumpW * 0.28)), face };
   });
   const isGreen = (p) => p.g > 140 && p.g > p.r + 40 && p.b < p.g;
   const faceReads = (p) => (p.r > 70 && p.r > p.b && p.g > 40) || (p.r < 50 && p.g < 50 && p.b < 50);
-  check("SLIDE is on the left and JUMP on the right, with no stick", controls.slideX < 180 && controls.jumpX > 800 && Math.abs(controls.slideY - controls.jumpY) < 8 && controls.jumpW === 104 && controls.slideW === 104 && controls.joyR === 0, controls);
+  check("DUCK is on the left and JUMP on the right", controls.slideX < 180 && controls.jumpX > 800 && Math.abs(controls.slideY - controls.jumpY) < 8 && controls.jumpW === 104 && controls.slideW === 104 && controls.joyR === 0, controls);
   check("JUMP is the green action button", isGreen(controls.jump), controls);
   check("his face shows through the helmet", faceReads(controls.face), controls.face);
   await sleep(500);
   const chase = await page.evaluate(() => ({ gap: window.__state.gap, octoX: window.__state.octoX, heroX: window.__state.hero && window.__state.hero.x, x: window.__state.x }));
-  check("he runs on his own and the octopus stays behind him on screen", chase.x > 40 && chase.gap > 120 && chase.gap < 240 && chase.octoX > 8 && chase.octoX < chase.heroX - 10, chase);
+  check("he runs on his own and the octopus stays behind him on screen", chase.x > 40 && chase.gap > 60 && chase.gap < 220 && chase.octoX > 8 && chase.octoX < chase.heroX - 20, chase);
   await page.evaluate(() => window.__game.stop());
 
   const clean = await runDrive(page, CAREFUL, 20, true);
@@ -289,7 +301,7 @@ async function runDrive(page, drive, speed, skipOpen) {
   await sleep(150);
   await page.keyboard.press("Space");
   await page.waitForFunction(() => window.__state && window.__state.phase === "lose", { timeout: 20000 });
-  check("holding JUMP and SLIDE loses", await page.evaluate(() => window.__state.phase === "lose" && window.__state.card === "The octopus got your hat!"));
+  check("holding JUMP and DUCK loses", await page.evaluate(() => window.__state.phase === "lose" && window.__state.card === "The octopus got your hat!"));
 
   await page.evaluate(() => window.__game.stop());
   await boot(page, { drive: MASH_EARLY, speed: 20, skipOpen: true });
@@ -390,13 +402,13 @@ if (!quick) {
     await shot(page, "parkour-phone-hug");
     await page.waitForFunction(() => window.__state.line === "I gotta juke this foo", { timeout: 5000 });
     await shot(page, "parkour-phone-line");
-    await page.waitForFunction(() => window.__state.beat === "airlock", { timeout: 12000 });
-    await sleep(500);
-    await shot(page, "parkour-phone-airlock");
-    await page.waitForFunction(() => window.__state.beat === "suit", { timeout: 8000 });
+    await page.waitForFunction(() => window.__state.beat === "seal", { timeout: 12000 });
     await sleep(300);
+    await shot(page, "parkour-phone-airlock");
+    await page.waitForFunction(() => window.__state.beat === "vent", { timeout: 8000 });
+    await sleep(200);
     await shot(page, "parkour-phone-airlock-shut");
-    await page.waitForFunction(() => window.__state.beat === "outside", { timeout: 8000 });
+    await page.waitForFunction(() => window.__state.beat === "open", { timeout: 8000 });
     await sleep(400);
     await shot(page, "parkour-phone-airlock-out");
     const sizes = await page.evaluate(() => {
@@ -414,55 +426,52 @@ if (!quick) {
       const s = window.__state.targets;
       return { jump: s.jumpW, slide: s.slideW, slideX: s.slideX, jumpX: s.jumpX, slideY: s.slideY, jumpY: s.jumpY, joyR: s.joyR };
     });
-    check("JUMP and SLIDE are the phone size, one on each side, and the stick is gone", playSizes.jump === 96 && playSizes.slide === 96 && playSizes.slideX < 120 && playSizes.jumpX > 250 && Math.abs(playSizes.slideY - playSizes.jumpY) < 6 && playSizes.joyR === 0, playSizes);
+    check("JUMP and DUCK are the phone size, one on each side", playSizes.jump === 96 && playSizes.slide === 96 && playSizes.slideX < 120 && playSizes.jumpX > 250 && Math.abs(playSizes.slideY - playSizes.jumpY) < 6 && playSizes.joyR === 0, playSizes);
 
-    // Arrow key holds the run. JUMP and SLIDE are real taps. Two fingers at once
-    // is checked on its own, because a second tap was ending the stick.
-    await page.keyboard.down("ArrowRight");
     const end = Date.now() + 110000;
     let jumped = false;
     let slid = false;
-    let shotJump = false;
-    let shotGate = false;
+    let shotDip = false;
+    let held = false;
     while (Date.now() < end) {
       const s = await page.evaluate(() => window.__state);
       if (s.phase === "goodbye" || s.phase === "lose" || s.phase === "win") break;
-      if (s.phase === "play" && s.act) {
-        const key = s.act.id;
+      const hold = s.slope < -0.12 || (s.act && s.act.kind === "high");
+      const release = s.slope > 0.2 && !(s.act && s.act.kind === "high");
+      if (hold && !held) {
+        const pt = await page.evaluate(() => {
+          const t = window.__state.targets;
+          const c = document.getElementById("game").getBoundingClientRect();
+          return { x: c.left + t.slideX, y: c.top + t.slideY };
+        });
+        await page.touchscreen.touchStart(pt.x, pt.y);
+        held = true;
+        slid = true;
+      } else if (release && held) {
+        await page.touchscreen.touchEnd();
+        held = false;
+      }
+      if (s.phase === "play" && s.act && s.act.kind === "low") {
         const again = await page.evaluate((id) => {
-          const hit = window.__state.hits.indexOf(id) >= 0;
-          if (window.__did === id && !hit) return false;
+          if (window.__did === id) return false;
           window.__did = id;
           return true;
-        }, key);
+        }, s.act.id);
         if (again) {
-          const which = s.act.kind === "bar" ? "slide" : "jump";
-          const pt = which === "slide" ? { x: s.targets.slideX, y: s.targets.slideY } : { x: s.targets.jumpX, y: s.targets.jumpY };
-          await tapLogical(page, pt.x, pt.y);
-          if (which === "jump") jumped = true;
-          else slid = true;
+          await tapLogical(page, s.targets.jumpX, s.targets.jumpY);
+          jumped = true;
         }
       }
-      if (!shotJump && jumped) {
-        const up = await page.evaluate(() => window.__state.jumping);
-        if (up) {
-          await shot(page, "parkour-phone-jump");
-          shotJump = true;
-        }
+      if (!shotDip && s.launching) {
+        await shot(page, "parkour-phone-dip");
+        shotDip = true;
       }
-      if (!shotGate) {
-        const waiting = await page.evaluate(() => window.__state.waiting);
-        if (waiting) {
-          await shot(page, "parkour-phone-gate");
-          shotGate = true;
-        }
-      }
-      await sleep(30);
+      await sleep(40);
     }
-    await page.keyboard.up("ArrowRight");
+    if (held) await page.touchscreen.touchEnd().catch(() => {});
     const after = await page.evaluate(() => ({ phase: window.__state.phase, line: window.__state.line, hits: window.__state.hits, seconds: window.__state.seconds }));
     check("a real touch run on the phone reaches the goodbye", after.phase === "goodbye", after);
-    check("the touch run used JUMP and SLIDE", jumped && slid, { jumped, slid });
+    check("the touch run used JUMP and DUCK", jumped && slid, { jumped, slid });
     if (after.phase === "goodbye") {
     await shot(page, "parkour-phone-goodbye");
     await sleep(400);
@@ -490,20 +499,20 @@ if (!quick) {
     while (Date.now() < end) {
       const s = await page.evaluate(() => window.__state);
       if (s.phase === "goodbye" || s.phase === "lose") break;
-      if (s.act) {
+      const wantDuck = s.slope < -0.12 || (s.act && s.act.kind === "high");
+      if (wantDuck) await page.keyboard.down("ArrowDown");
+      else await page.keyboard.up("ArrowDown");
+      if (s.act && s.act.kind === "low") {
         const fresh = await page.evaluate((id) => {
-          const hit = window.__state.hits.indexOf(id) >= 0;
-          if (window.__kdid === id && !hit) return false;
+          if (window.__kdid === id) return false;
           window.__kdid = id;
           return true;
         }, s.act.id);
-        if (fresh) {
-          if (s.act.kind === "bar") await page.keyboard.press("ArrowDown");
-          else await page.keyboard.press("Space");
-        }
+        if (fresh) await page.keyboard.press("Space");
       }
       await sleep(25);
     }
+    await page.keyboard.up("ArrowDown");
     await page.keyboard.up("ArrowRight");
     const after = await page.evaluate(() => ({ phase: window.__state.phase, hits: window.__state.hits, seconds: window.__state.seconds }));
     check("a real keyboard run reaches the goodbye", after.phase === "goodbye", after);
@@ -535,9 +544,10 @@ if (!quick) {
       const c = document.getElementById("game").getBoundingClientRect();
       return { x: c.left + s.targets.slideX, y: c.top + s.targets.slideY };
     });
-    await page.touchscreen.tap(slideAt.x, slideAt.y);
+    await page.touchscreen.touchStart(slideAt.x, slideAt.y);
     await sleep(80);
-    check("tapping SLIDE with a real touch slides", await page.evaluate(() => window.__state.sliding));
+    check("holding DUCK with a real touch ducks", await page.evaluate(() => window.__state.ducking));
+    await page.touchscreen.touchEnd();
     await ctx.close();
   }
 
@@ -552,7 +562,7 @@ if (!quick) {
       const s = await page.evaluate(() => window.__state);
       if (s.phase === "lose" || s.phase === "goodbye" || s.phase === "win") break;
       if (s.soon) {
-        const pt = s.soon.kind === "bar" ? { x: s.targets.slideX, y: s.targets.slideY } : { x: s.targets.jumpX, y: s.targets.jumpY };
+        const pt = s.soon.kind === "high" ? { x: s.targets.slideX, y: s.targets.slideY } : { x: s.targets.jumpX, y: s.targets.jumpY };
         await tapLogical(page, pt.x, pt.y);
       }
       await sleep(50);
@@ -588,20 +598,20 @@ if (!quick) {
     while (Date.now() < end) {
       const s = await page.evaluate(() => window.__state);
       if (s.phase === "goodbye" || s.phase === "lose") break;
-      if (s.act) {
+      const wantDuck = s.slope < -0.12 || (s.act && s.act.kind === "high");
+      if (wantDuck) await page.keyboard.down("ArrowDown");
+      else await page.keyboard.up("ArrowDown");
+      if (s.act && s.act.kind === "low") {
         const fresh = await page.evaluate((id) => {
-          const hit = window.__state.hits.indexOf(id) >= 0;
-          if (window.__ddid === id && !hit) return false;
+          if (window.__ddid === id) return false;
           window.__ddid = id;
           return true;
         }, s.act.id);
-        if (fresh) {
-          if (s.act.kind === "bar") await page.keyboard.press("ArrowDown");
-          else await page.keyboard.press("Space");
-        }
+        if (fresh) await page.keyboard.press("Space");
       }
       await sleep(25);
     }
+    await page.keyboard.up("ArrowDown");
     await page.keyboard.up("ArrowRight");
     const after = await page.evaluate(() => ({ phase: window.__state.phase, hits: window.__state.hits, seconds: window.__state.seconds }));
     check("a desktop keyboard run reaches the goodbye", after.phase === "goodbye", after);
