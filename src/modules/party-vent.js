@@ -2,9 +2,9 @@
  * The vent's no-disguise fur rule (docs/BRIAN-ASKS-OPEN.md Build next 1a; Brian 2026-11-23: "make sure we still
  * have the rule about vents swirling and that if squatch gets too close at any time, it sucks in fur and sets off
  * alarm"; R12, R108, S 485, G 474). The swirls always turn slowly inward (party-art.js drawVentSwirl). Without his
- * disguise, too close: a tuft of fur lifts off him and drifts in (the warning: a "fwip" sound, a short shake and a
- * big fur sign over him); if he stays, a cloud of fur goes in, the nearest guest sees it, and the one capture rule
- * starts ("by the vent"). No button and no teaching card (Brian 2026-11-07). In disguise the vent sucks in a
+ * disguise, too close: a tuft of fur lifts off him, drifts slowly to the grate and sticks on its outside (the warning:
+ * a "fwip" sound, a short shake and a big fur sign over him); once it has landed, if he stays, more fur is pulled to the
+ * grate, the nearest guest sees it, and the one capture rule starts ("by the vent"). No button and no teaching card (Brian 2026-11-07). In disguise the vent sucks in a
  * piece of the costume instead and never takes fur (R108, "With the disguise on, the vent tugs the disguise"; Brian
  * 2026-11-25, showing-5 note 3: "the vent sucking in his costume"): the same warning, and if he stays, his next piece
  * flies off him into the grille and is gone; with fur showing, the guests' sight rule does the rest.
@@ -70,7 +70,7 @@ function liftOff(P, sq, at, scale, i = 0, delay = 0) {
   return {
     k: delay,
     dir,
-    x0: (dir > 0 ? body.x1 : body.x0) + dir * TUFT_SIZE * 0.5,
+    x0: (dir > 0 ? body.x1 : body.x0) + dir * TUFT_SIZE * 0.7, // its drawn half-width is 0.62 of its size: the first frame clears his body
     y0: sq.y - 17 * scale - i * 5,
     vx: at.x,
     vy: at.y,
@@ -81,8 +81,8 @@ function liftOff(P, sq, at, scale, i = 0, delay = 0) {
 }
 
 /**
- * One frame of the rule. `P.vent` keeps { t (seconds near), tufts: [{ k, x0, y0 }] }. Returns "warn" the frame he
- * first comes too close, "fur" the frame the fur goes in, "piece" (in `costume`) the frame a piece is sucked off,
+ * One frame of the rule. `P.vent` keeps { t (seconds near), tufts: [{ k (0 to 1 along the trip), dir, x0, y0 (where it lifts off him), vx, vy (the grate), lx, ly, lr (where it lands) }], stuck: [{ vx, vy, x, y, rot }] }.
+ * Returns "warn" the frame he first comes too close, "fur" the frame the fur alarm starts (the more fur is pulled to the grate), "piece" (in `costume`) the frame a piece is sucked off,
  * else "". `at` is the grille (the Day 2 bay's floor vent uses the same rule, loading-bay.js).
  */
 export function tickVent(P, dt, sq, active, costume = false, at = HALL.vent, scale = 2.2) {

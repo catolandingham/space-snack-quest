@@ -4,9 +4,9 @@
  * behave the same everywhere": Brian 2026-11-23, "if squatch gets too close at any time, it sucks in fur and sets off
  * alarm"). The rule is party-vent.js (the party hall and the night bay use it too); loading-bay.js runs it in the
  * sneak step. Squatch is walked with the arrow keys, frame by frame, as a kid steers him.
- *   - walked onto the floor vent (?beat=bay:sneak): a tuft of fur is DRAWN drifting to the grille (the bay's drawing
- *     state, not a string: the tufts it drew this frame, nearer the grille each frame);
- *   - he stays: a cloud of fur goes in and the bay's FUR alarm rings, the one capture rule ("by the vent"); HIDE · plant
+ *   - walked onto the floor vent (?beat=bay:sneak): a tuft of fur is DRAWN lifting off him and drifting to the grille
+ *     (the bay's drawing state, not a string: the tufts it drew this frame, nearer the grille each frame) and ends stuck on it;
+ *   - he stays: once the tuft has landed on the grate (it sticks on its outside) the bay's FUR alarm rings, the one capture rule ("by the vent"); HIDE · plant
  *     is offered; caught, the LOCKUP card reads "A guard saw him." (the night bay's approved words);
  *   - hidden in the plant, or rolled up: the vent takes nothing.
  *   SSQ_PORT_OFFSET=3600 node tests/bay-vent.mjs
@@ -230,7 +230,7 @@ g.check("the plant's hiding spot is out of the vent's reach (hiding beside it is
     for (let i = 0; i < 120 && !best; i++) {
       window.__sc.frame();
       const t = (window.__sc.drew().tufts || [])[0];
-      if (!t || t.s < 22) continue; // measure it while it is still fresh (it shrinks on its way in)
+      if (!t || t.s < 22) continue; // measure it while it is drawn at full size
       const b = window.__sc.bay(),
         k = cv.width / 960,
         R = Math.round(60 * k),
@@ -268,7 +268,7 @@ g.check("the plant's hiding spot is out of the vent's reach (hiding beside it is
   const sq0 = await page.evaluate(() => ({ x: window.__ss.op.sq.x, y: window.__ss.op.sq.y }));
   const box = squatchBody(sq0, (adultPxFor("hangar") * 0.8) / 45);
   const r = await page.evaluate(
-    ({ V, box }) => {
+    ({ V, box, lift: LIFT }) => {
       const ss = window.__ss,
         cv = document.querySelector("canvas"),
         c = cv.getContext("2d"),
@@ -291,7 +291,7 @@ g.check("the plant's hiding spot is out of the vent's reach (hiding beside it is
         for (let p = 0; p < a.length; p += 4) Math.abs(a[p] - z[p]) + Math.abs(a[p + 1] - z[p + 1]) + Math.abs(a[p + 2] - z[p + 2]) >= 30 && px.push([x0 + ((p / 4) % w), y0 + Math.floor(p / 4 / w)]);
         return px;
       };
-      const out = { lift: [], flight: 0, landed: false, stuckPx: [], alarmBeforeLanding: false };
+      const out = { rise: [], lift: [], flight: 0, landed: false, stuckPx: [], alarmBeforeLanding: false };
       let started = null, landedAt = null;
       for (let i = 0; i < 400 && landedAt == null; i++) {
         window.__sc.frame();
@@ -300,6 +300,7 @@ g.check("the plant's hiding spot is out of the vent's reach (hiding beside it is
         window.__sc.bay().alarm && air.length && (out.alarmBeforeLanding = true);
         if (air.length && started == null) started = i;
         if (!air.length && d.some((t) => t.stuck)) landedAt = i;
+        started != null && air.length && i - started <= Math.round(LIFT * 30) && out.rise.push({ y: air[0].y, s: air[0].s });
         if (started != null && air.length && i - started < 8) {
           const px = diff({ x0: 0, y0: 0, x1: 960, y1: 640 }, "tufts"),
             inside = px.filter(([x, y]) => x >= box.x0 * k && x <= box.x1 * k && y >= box.y0 * k && y <= box.y1 * k).length,
@@ -321,11 +322,13 @@ g.check("the plant's hiding spot is out of the vent's reach (hiding beside it is
       out.stuckCount = ((window.__sc.bay().vent || {}).stuck || []).length;
       return out;
     },
-    { V, box },
+    { V, box, lift: VENT.lift * VENT.drift },
   );
   const frac = r.lift.length ? r.lift.reduce((a, q) => a + q.inside, 0) / Math.max(1, r.lift.reduce((a, q) => a + q.px, 0)) : 1;
-  g.check("lift-off: the first frames the tuft is drawn mostly outside Squatch's body box (pixels and drawn rectangle)", r.lift.length >= 5 && frac < 0.5 && r.lift.every((q) => q.rect < 0.4) && r.lift.every((q) => q.px > 60), { frac, lift: r.lift });
-  g.check("from lift to landing takes at least 1.4 s", r.landed && r.flight >= 1.4, { flight: r.flight });
+  g.check("lift-off: the first frames the tuft is drawn clear of Squatch's body box (pixels and drawn rectangle), the very first frame not touching it at all", r.lift.length >= 5 && frac < 0.2 && r.lift.every((q) => q.rect < 0.2) && r.lift.every((q) => q.px > 60) && r.lift[0].rect === 0 && r.lift[0].inside === 0, { frac, lift: r.lift });
+  const ys = r.rise.map((q) => q.y), ss = r.rise.map((q) => q.s);
+  g.check("it visibly lifts: within the lift's first " + Math.round(VENT.lift * VENT.drift * 100) / 100 + " s the drawn tuft rises 20 world px or more and its size pops (at least 10% bigger than 24)", r.rise.length >= 10 && ys[0] - Math.min(...ys) >= 20 && Math.max(...ss) >= 24 * 1.1, { first: ys[0], min: Math.min(...ys), maxSize: Math.max(...ss), frames: r.rise.length });
+  g.check("from lift to landing takes at least 1.8 s (it is set to " + VENT.drift + " s)", r.landed && r.flight >= 1.8, { flight: r.flight });
   g.check("the alarm waits until the tuft has landed", !r.alarmBeforeLanding, r);
   g.check("after landing the tuft's pixels stay on the grate for 3 s (every sample, on a 390x844 phone)", r.stuckPx.length >= 18 && r.stuckPx.every((n) => n >= 80), r.stuckPx);
   // the pictures' stills (when SSQ_SHOTS is set): lifting off, and stuck on the grate

@@ -1222,7 +1222,7 @@ export function createLoadingBay(bridge) {
     // the fur scanner sees fur: walked into the arch's field himself, with the ship docked (scanner-alarm.js)
     if (free && b.step === "sneak" && room() === "hangar" && b.ramp > 0.5 && !b.alarm && sqStanding(b) && inScannerField(BAY.arch, s)) scannerSees(b);
       // the bay's floor vent (its swirl is in every bay picture): the party's vent rule, party-vent.js. Too close, a tuft of
-    // fur lifts off him and drifts in; staying, the fur goes in and the room's FUR alarm rings ("A guard saw him by the
+    // fur lifts off him, drifts to the grate and sticks on it; staying, the FUR alarm rings ("A guard saw him by the
     // vent", the night bay's words). Hidden or rolled up the vent takes nothing; Mops steered, nothing to take.
     {
       // (the sneak step only, like the scanner's alarm: the home step has no time to hide; the tufts go when he leaves the hangar)
@@ -1627,12 +1627,14 @@ function crowdAt(c, t) {
     // (and what other modules put in this room's back-to-front list: room-model.js depthItems, round 9)
     list.push(...depthItems([], null, null, ctx).map((q) => ({ y: q.y, f: () => q.d() })));
     list.push(...bayDepthItems(ctx, bayPicture(BAY_PICTURES.noship))); // the picture's plant and bin over whoever is behind them
+    // his fur drifting into the floor vent (party-vent.js ventTufts; drawn tufts are read by the tests): the ones stuck on the
+    // grate lie on the floor, so feet, guards and cones draw over them; the ones in the air are drawn over everything
+    b.tuftsDrawn = room() === "hangar" ? ventTufts(b, BAY_VENT.floor) : [];
+    for (const tf of b.tuftsDrawn) tf.stuck && list.push({ y: tf.y - 12, f: () => drawTuft(ctx, tf.x, tf.y, tf.s, tf.rot) });
     list.sort((a, c) => a.y - c.y).forEach((p) => p.f());
     b.slotAt >= 0 && t - b.slotAt < 1.2 && drawSlotLight(ctx, BAY.mailbox.slot.x, BAY.mailbox.slot.y, 1 - (t - b.slotAt) / 1.2);
     b.sweatAt >= 0 && t - b.sweatAt < 2 && b.hidden && drawSweat(ctx, BAY.plant.eyes.x + 18, BAY.plant.eyes.y - 6, Math.min(1, (t - b.sweatAt) / 2));
-    // his fur drifting into the floor vent (party-vent.js ventTufts; drawn tufts are read by the tests)
-    b.tuftsDrawn = room() === "hangar" ? ventTufts(b, BAY_VENT.floor) : [];
-    for (const tf of b.tuftsDrawn) drawTuft(ctx, tf.x, tf.y, tf.s, tf.rot);
+    for (const tf of b.tuftsDrawn) tf.stuck || drawTuft(ctx, tf.x, tf.y, tf.s, tf.rot);
     b.stopAt >= 0 && drawScannerStop(ctx, BAY.arch.field, Math.min(1, (t - b.stopAt) / P.flash), t);
     b.passAt >= 0 && drawScannerPass(ctx, BAY.arch.field, Math.min(1, (t - b.passAt) / P.flash), t);
   }

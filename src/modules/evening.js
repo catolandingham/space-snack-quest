@@ -2590,6 +2590,9 @@ export function createEvening(bridge) {
       const sw = robotAt(SLEEPWALKER.id, s.sleeper.x, SLEEPWALKER.y);
       people.push({ y: sw.y, f: () => (bayDrew.sleeper = { x: Math.round(sw.x), y: Math.round(sw.y), awake: sleeperAwake(s.sleeper) }, drawSleeper(ctx, s.sleeper, sw, adultPxFor("hangar"), t)) });
     }
+    // (the tufts stuck on the vent's grate lie on the floor: everyone draws over them; the ones in the air go over everything, below)
+    const ventTuftsNow = ventTufts(s, BAY_VENT.floor);
+    for (const tf of ventTuftsNow) tf.stuck && people.push({ y: tf.y - 12, f: () => drawTuft(ctx, tf.x, tf.y, tf.s, tf.rot) });
     drawOrder(people).forEach((p) => p.f());
     s.pose === "hidden" && s.hideAt === "plant" && e.drawEyes(ctx, EV_BAY.plant.eyes.x, EV_BAY.plant.eyes.y);
     s.pose === "hidden" && s.hideAt === "crate" && e.drawEyes(ctx, (BAY_CRATE.x0 + BAY_CRATE.x1) / 2, BAY_CRATE.y0 + 6);
@@ -2621,8 +2624,8 @@ export function createEvening(bridge) {
       paper(ctx, 0, 0, "#ff9ec4", 30 * (1 - u * 0.5));
       ctx.restore();
     }
-    // his fur drifting into the floor vent, and stuck on its grate
-    for (const tf of ventTufts(s, BAY_VENT.floor)) drawTuft(ctx, tf.x, tf.y, tf.s, tf.rot);
+    // his fur drifting to the floor vent (stuck ones were drawn with the people)
+    for (const tf of ventTuftsNow) tf.stuck || drawTuft(ctx, tf.x, tf.y, tf.s, tf.rot);
     const adult = adultPxFor("hangar");
     // "?" over a robot (or a guard) while its cone is on him and it is registering him
     for (const q of questions(s)) {

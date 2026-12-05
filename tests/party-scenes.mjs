@@ -431,6 +431,24 @@ async function getSeen(page) {
   g.check("no script errors at the vent", errors.length === 0, errors.slice(0, 3));
 }
 
+// ---------- ↺ clears the tuft stuck on the vent's grate ----------
+{
+  const { page, errors } = await open("party:P2");
+  await place(page, hall.HALL.vent.x + 40, hall.HALL.vent.y + 20);
+  await until(page, () => true);
+  const landed = await until(page, (q) => q.now && q.now.tufts.some((t) => t.stuck), 5000);
+  const rs = await page.evaluate(() => {
+    const vv = () => window.__ss.op.ch1PartyNow && window.__ss.op.ch1PartyNow.vent;
+    const before = ((vv() || {}).stuck || []).length;
+    window.__ss.sectionReset();
+    for (let i = 0; i < 6; i++) window.__ss.tick(0.05);
+    const v = vv() || {};
+    return { before, stuck: (v.stuck || []).length, air: (v.tufts || []).length };
+  });
+  g.check("the party hall: a tuft stuck on the vent's grate is gone after ↺", !!landed && rs.before > 0 && rs.stuck === 0 && rs.air === 0, rs);
+  g.check("no script errors with ↺ at the vent", errors.length === 0, errors.slice(0, 3));
+}
+
 // ---------- ↺ during P3 (the long step with no control) ----------
 {
   const { page, errors } = await open("party:P3");

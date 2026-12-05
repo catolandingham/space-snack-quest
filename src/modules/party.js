@@ -680,8 +680,8 @@ export function createParty(bridge) {
     p.pt = (p.pt || 0) + dt;
     p.grab != null && (p.grab = Math.min(1, p.grab + dt / FLYER.grab));
     p.put != null && (p.put = Math.min(1, p.put + dt / FLYER.put));
-    // (the vent's tufts stuck on the grate end with the scene)
-    p.vent && p.vent.sc !== p.scene && ((p.vent.sc = p.scene), (p.vent.stuck = []));
+    // (the vent's tufts, in the air and stuck on the grate, end with the scene)
+    p.vent && p.vent.sc !== p.scene && ((p.vent.sc = p.scene), (p.vent.stuck = []), (p.vent.tufts = []));
     moveTufts(p, dt);
     const s = sq(),
       inHallNow = e.room() === "hall";
