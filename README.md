@@ -4,23 +4,23 @@
 | Lines | Heading |
 | --- | --- |
 | 25–37 | # Space Snack Quest |
-| 38–270 | ## Chapter 1 redesign (on main) |
-| 271–285 | ## Music credits |
-| 286–316 | ## Source and build |
-| 317–327 | ## Debug link |
-| 328–335 | ## Automatic checks |
-| 336–339 | ## Screen fit |
-| 340–363 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 364–371 | ## Scene 1 morning |
-| 372–375 | ## SKIP on the sing-along |
-| 376–379 | ## The morning's new order and lines that move on by themselves |
-| 380–383 | ## Chapter 1 kid robot |
-| 384–400 | ## Phase 1: kitchen and diner clarity |
-| 401–413 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 414–427 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 428–437 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 438–455 | ## Progression tests |
-| 456–482 | ## Left as they were |
+| 38–271 | ## Chapter 1 redesign (on main) |
+| 272–286 | ## Music credits |
+| 287–317 | ## Source and build |
+| 318–328 | ## Debug link |
+| 329–336 | ## Automatic checks |
+| 337–340 | ## Screen fit |
+| 341–364 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 365–372 | ## Scene 1 morning |
+| 373–376 | ## SKIP on the sing-along |
+| 377–380 | ## The morning's new order and lines that move on by themselves |
+| 381–384 | ## Chapter 1 kid robot |
+| 385–401 | ## Phase 1: kitchen and diner clarity |
+| 402–414 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 415–428 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 429–438 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 439–456 | ## Progression tests |
+| 457–483 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -67,6 +67,7 @@ Round 9 on main and live (2026-11-29, Brian: "push everything you can to live pr
 2026-11-30 (`fix/lockup-jingle`, draft, not merged): the lockup jingle with every LOCKUP card is louder, 0.46 (was 0.15), level with the catch sting, as Brian approved on 2026-11-29. It now lives in `src/modules/party-board-sounds.js` (BOARD.caught); `src/game/00-core.js` asks the bridge for it, one line for one line.
 
 2026-11-30 (TV volume, branch `fix/tv-volume`, draft, not merged, do not merge until Brian has heard it on the TV): the game's output was about 11 to 17 dB quieter than normal media, so over AirPlay to a TV it could barely be heard. The master level is 1.0 (was 0.5) in all three places in `src/game/00-core.js`, and everything now passes through a limiter (`src/modules/sound-out.js`, `window.SSQ.soundOut`), so loud moments are squeezed, not cracked. `audioSession.type = "playback"` is set before the AudioContext is made. The mix of music, effects and voices is unchanged. Tests: `tests/sound-out.mjs` (new), `tests/music-pass.mjs`. Docs match main: yes. Not yet played by a person, and not heard on a TV.
+2026-12-05 (`fix/footsteps-flake`, test only, not merged): `tests/footsteps.mjs` failed about half the time in GitHub's check and passed on the Mac: "the alarm and the guard at home: every footstep came while someone in the room walked", with one bad footstep at the loop's first frame (`i` 0, nobody moved, the guards moving now). A footstep is judged against who moved in the frame before it, and the first frame of the loop had no frame before it to read, so a footstep that landed on it (the guards were already walking while the page started, and where in their step they are depends on start-up timing) counted as one made while everyone stood. Reproduced on the Mac by ticking 7 or 8 frames unread before the loop. Fix: the test reads one frame first and judges its own footsteps from the next frame on; nothing it checks is looser, and the game is unchanged. Only `tests/footsteps.mjs`. Not yet played by a person.
 2026-11-30 (`fix/music-pass-steady`, test only, not merged): `tests/music-pass.mjs` failed about 1 run in 6 on the snore level check. The snore is made from random noise, and the test measured the 2.5 and 0.8 levels in two separate renders with different noise, so their peaks differed by up to about 20% beyond the level change (a failing run showed a ratio of 0.47 against a limit of 0.4). Both renders now use the same seeded noise. The limits are unchanged and the game's sound code is unchanged. Docs match main: yes.
 2026-11-30 (`fix/music-pass`, draft, not merged): Brian's yes of 2026-11-29 on the sound review. The opening cards keep Joe's theme and do not spend a home-rotation turn. Home visits alternate Carefree and Rainbows; Morning plays only from the Day 2 wall speaker. Sneaky Snitch carries through the lunch hand-over and fades, instead of cutting off. The bedtime snore is 0.8 (was 2.5) and baby babble is 2.2 (true peak -4.48 dBTP, about 4 dB of headroom). The lockup jingle is unchanged (its gain is in `src/game/00-core.js`, also edited on other open branches). Docs match main: yes. Not yet played by a person.
 36b's room check no longer flips between runs (2026-11-29, branch `fix/room-physics-36b`, draft, not merged). The cleaning robots in the party hall mop on the game's own clock. The check used to wait on the real clock, so by the time Squatch walked the counter a robot had already moved for however long the page took to open, and which way it faced when it turned changed every run. One run ran out of taps; another blamed that facing. The check now starts that beat again and steps the game by a fixed amount, from four fixed points across one whole mopping round (the start, a quarter, a half and three quarters), so the turn at the end of a lane is checked and not only the robots' first place. The record of a move through a solid is cleared before that start, so the start itself is included. It still fails if Mops stands in the snack counter or in anyone. The game itself was not changed. Docs match main: yes. Not yet played by a person.
