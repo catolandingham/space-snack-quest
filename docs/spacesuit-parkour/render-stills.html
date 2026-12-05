@@ -1031,6 +1031,130 @@ function drawWindowDrop(ctx) {
   drawDrop(ctx, { x: 400, w: 160 });
 }
 
+const CAB = { x: 1087 * SX, y: 718 * SY, w: (1230 - 1087) * SX, h: (754 - 718) * SY };
+
+function cabinetMark(ctx, open) {
+  if (open) {
+    ctx.fillStyle = "#1a2030";
+    ctx.fillRect(CAB.x, CAB.y, CAB.w * 0.72, CAB.h);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(CAB.x, CAB.y, CAB.w * 0.72, CAB.h);
+    ctx.fillStyle = "#ececf0";
+    ctx.fillRect(CAB.x + CAB.w * 0.62, CAB.y - 4, CAB.w * 0.4, CAB.h + 8);
+    ctx.strokeRect(CAB.x + CAB.w * 0.62, CAB.y - 4, CAB.w * 0.4, CAB.h + 8);
+  } else {
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(CAB.x + 4, CAB.y + 2, CAB.w - 8, CAB.h - 4);
+    ctx.beginPath();
+    ctx.arc(CAB.x + CAB.w - 18, CAB.y + CAB.h / 2, 5, 0, Math.PI * 2);
+    ctx.fillStyle = INK;
+    ctx.fill();
+  }
+}
+
+function tunnelRoom(ctx) {
+  ctx.fillStyle = "#1c2430";
+  ctx.fillRect(0, 0, 960, 640);
+  ctx.fillStyle = "#2a3340";
+  ctx.fillRect(0, 430, 960, 210);
+  ctx.strokeStyle = "#8a93a3";
+  ctx.lineWidth = 8;
+  for (let x = 80; x < 960; x += 140) {
+    ctx.beginPath();
+    ctx.moveTo(x, 80);
+    ctx.lineTo(x, 430);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = "#5c6b7a";
+  ctx.lineWidth = 14;
+  ctx.beginPath();
+  ctx.moveTo(0, 120);
+  ctx.lineTo(960, 120);
+  ctx.stroke();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 4;
+  ctx.strokeRect(0, 430, 960, 34);
+}
+
+function roundDoor(ctx, x, y, r) {
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = "#3a4454";
+  ctx.fill();
+  ctx.lineWidth = 8;
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(x, y, 18, 0, Math.PI * 2);
+  ctx.lineWidth = 6;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x - 28, y);
+  ctx.lineTo(x + 28, y);
+  ctx.moveTo(x, y - 22);
+  ctx.lineTo(x, y + 22);
+  ctx.stroke();
+}
+
+function barRun(ctx) {
+  hallCopy(ctx);
+  cabinetMark(ctx, false);
+  drawHero(ctx, CAB.x - 40, CAB.y + 20, { bare: true, arms: ARMS.run });
+}
+
+function barDuck(ctx) {
+  hallCopy(ctx);
+  cabinetMark(ctx, true);
+  drawHero(ctx, CAB.x + 30, CAB.y + 36, { bare: true, arms: [{ a: 1.2 }, { a: 0.5 }] });
+}
+
+function tunnelRun(ctx) {
+  tunnelRoom(ctx);
+  drawHero(ctx, 520, 430, { bare: true, arms: ARMS.run });
+}
+
+function airlockSlam(ctx) {
+  airlockRoom(ctx);
+  roundDoor(ctx, 700, 340, 120);
+  drawHero(ctx, 520, 500, { bare: true, arms: [{ a: -1.6 }, { a: 1.2 }] });
+}
+
+function suitInLock(ctx) {
+  airlockRoom(ctx);
+  roundDoor(ctx, 180, 340, 110);
+  drawHero(ctx, 480, 500, { suit: "bubble", arms: ARMS.rest });
+}
+
+function closeOuter(ctx) {
+  sky(ctx, 960, 640);
+  platform(ctx, 0, 500, 960);
+  roundDoor(ctx, 160, 360, 100);
+  drawHero(ctx, 340, 500, { suit: "bubble", arms: [{ a: -1.4 }, { a: 0.8 }] });
+  stationDoor(ctx, 830, 500);
+}
+
+function octoTunnel(ctx) {
+  tunnelRoom(ctx);
+  const g = { id: "octopus-guest", x: 420, y: 430, arms: { k: 0.7, toward: 1, hug: false } };
+  drawOctopusArmsOut(ctx, guestArt, g, ADULT * 0.72, 0.3);
+}
+
+function octoClose(ctx) {
+  sky(ctx, 960, 640);
+  platform(ctx, 0, 500, 960);
+  roundDoor(ctx, 160, 360, 100);
+  drawOctopus(ctx, 360, 500, ADULT, null, "bubble");
+  stationDoor(ctx, 830, 500);
+}
+
+function returnOut(ctx) {
+  hallCopy(ctx);
+  cabinetMark(ctx, true);
+  drawHero(ctx, CAB.x + 20, CAB.y + 10, { suit: "bubble", arms: [{ a: -2.2 }, { a: 2.2 }] });
+}
+
 function drawAirlockOpen(ctx) {
   airlockRoom(ctx);
   ctx.fillStyle = "#161b2e";
@@ -1093,6 +1217,15 @@ const cuts = {
   "arc-suits": bothSuitUp,
   "arc-climb": climbBack,
   "arc-close": closingBar,
+  "bar-run": barRun,
+  "bar-duck": barDuck,
+  "tunnel-run": tunnelRun,
+  "airlock-slam": airlockSlam,
+  "suit-in-lock": suitInLock,
+  "close-outer": closeOuter,
+  "octo-tunnel": octoTunnel,
+  "octo-close": octoClose,
+  "return-cabinet": returnOut,
 };
   for (const [id, fn] of Object.entries(cuts)) {
     const canvas = makeCanvas(id, 960, 640);

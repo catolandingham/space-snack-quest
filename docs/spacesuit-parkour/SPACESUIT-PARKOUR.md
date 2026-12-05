@@ -17,6 +17,8 @@ He picked the recommended choice on every question, and he said yes to the word 
 9. Once the suits are on, the space suit covers the yellow rain boots and the yellow spot on the shirt. The exit door is the only yellow added for the run. Before the suits go on, the party clothes show as they are.
 10. The opening plays itself for about 3 seconds. No tap.
 11. The line shows during those 3 seconds. It does not wait for a tap. His wording now is "I gotta juke this foo". The earlier wording in these notes, "I better juke this foo", is dropped.
+12. The snack-bar goodbye plays only after a win. A loss skips it and goes to the start card.
+13. The way out is the bottom of the snack bar. It opens like a cabinet. He drops into maintenance tunnels under the ship. Those tunnels are a short picture, a few seconds, not a new game to play. The window and the planter are not the way out.
 
 There is no one named Mike. The opening is not about someone leaving. It starts with the hug the game already plays.
 
@@ -62,8 +64,17 @@ The run pictures use the round helmet and the party-night clothes. The goat horn
 | `cut-catwalk.png` | Outside, suits on. The run starts |
 | `arc-chase.png` | The octopus follows, arms out, still friendly |
 | `arc-suits.png` | The suit-up chamber. He puts a suit on too |
-| `arc-climb.png` | Squatch climbs back in through the window quarter |
+| `arc-climb.png` | An older climb picture. The way back is now the cabinet |
 | `arc-close.png` | Back at the snack bar. The thirsty line is proposed |
+| `bar-run.png` | He runs to the snack bar. The cabinet is marked shut |
+| `bar-duck.png` | The cabinet panel swings open. He ducks in |
+| `tunnel-run.png` | The short tunnel under the ship. No yellow |
+| `airlock-slam.png` | He slams the round door and twists the wheel |
+| `suit-in-lock.png` | He puts the suit on in the airlock |
+| `close-outer.png` | Outside. He shuts the door behind him |
+| `octo-tunnel.png` | The octopus follows through the tunnel, still friendly |
+| `octo-close.png` | The octopus shuts the outer door too |
+| `return-cabinet.png` | He climbs back out of the cabinet |
 | `exit-a-1.png` | Window quarter, still shut |
 | `exit-a-2.png` | That quarter slid open |
 | `exit-a-3.png` | He drops into the chamber |
@@ -118,21 +129,26 @@ A win plays the climb and the closing, then goes back to the story. A loss goes 
 | Suit-up chamber and airlock | Not a locked room. A simple new space, drawn for this design only. |
 | Catwalk run | Not a locked room. The outside run. The yellow door is the goal. |
 
-## Hidden ways out
+## The snack-bar cabinet
 
-Brian wants a hidden way near the big window, not a plain door. These are overlays on a copy of the locked hall. The locked file was not changed.
+Brian replaced the window and the planter. The way out is the bottom of the snack bar. On the locked picture that bottom is a white panel on a gray base. It already looks like a cabinet. The locked file is not changed. The door is a small layer on a copy: a dark line and a handle while it is shut, and the white panel swung aside with a dark opening when he ducks in.
 
-The hall has two planters. The one by the window is the left plant. The other is in the middle of the floor. There are no boxes or crates to push. The snack bar has stools and snacks, not boxes. The floor vent is already there, and it is a different thing. It is not under either plant. Option C is not drawn with invented boxes.
+1. `bar-run.png`. He runs to the bar. The cabinet is shut. Locked hall.
+2. `bar-duck.png`. The panel swings open. He ducks in. Locked hall. Party clothes, because the suit is not on yet.
+3. `tunnel-run.png`. A short run through maintenance tunnels under the ship. Ribs and a pipe. No yellow. This is a new space, a few seconds of pictures, not a level he steers through.
+4. `airlock-slam.png`. He hits the round airlock door and twists the wheel. Still in party clothes. The door is not yellow.
+5. `suit-in-lock.png`. He puts the suit on in the airlock. The yellow boots and the shirt spot are covered.
+6. `close-outer.png`. He steps outside and shuts that door behind him. The yellow door down the catwalk is the goal of the run.
+7. `octo-tunnel.png` and `octo-close.png`. The octopus does the same thing, a bit clumsily, still friendly. No bottles. He puts his suit on and shuts the outer door too.
+8. `cut-catwalk.png`. The parkour run.
 
-After any of these, the next rooms are the same: the suit-up chamber (`exit-chamber.png`, `arc-suits.png`), the airlock (`exit-airlock.png`), then the catwalk (`cut-catwalk.png`).
+Code for all of this is medium. The cabinet door is a small layer. The tunnels are a short cutscene, which is what keeps this from being a large new game. The airlock and the octopus copying him are more pictures in that same cutscene.
 
-**A. A quarter of the big window.** `exit-a-1.png` the right-hand quarter, still shut, marked with a plain dark line. `exit-a-2.png` that quarter has slid aside and the gap is open. `exit-a-3.png` he drops into the chamber. Code: medium. The window is painted into the locked picture, so the moving quarter is a layer on top, not a new room file. It slides shut after they are through, so the hall looks the same again. The "wash outside windows" chore can use that same quarter later. Then it is not a wall he can use only once.
+The cabinet shuts after they are through. Later it can open again as a maintenance way, including the window-washing chore. It is not a wall he walks through once and never again.
 
-**B. Shove the planter.** `exit-b-1.png` he is at the left plant, the one by the window. `exit-b-2.png` the plant is shoved aside and a grate is in the floor where it stood. `exit-b-3.png` he drops in. Code: medium. The plant is painted into the locked picture, so the game covers those pixels, draws the plant to one side, then slides it back. The grate closes. The hall matches the locked picture again. The same hatch can be the way out for the window chore later.
+## Coming back
 
-**C. Push the boxes.** There are no boxes in the locked hall. Drawing some would invent a prop the room does not have. Code: large, and it would change the locked look. Not this one. `exit-c-no-boxes.png` is the locked hall with nothing added.
-
-Recommended: A. He named the window first. The quarter closes, and the window chore can use it again.
+Recommended: he comes back the same way, kept short. Two pictures, not the whole tunnel again. `return-cabinet.png` is him climbing out of the open cabinet in his suit. Then `arc-close.png` is the snack bar. The cabinet shuts. A loss does not play this. He goes to the start card instead.
 
 ## How a run goes
 
@@ -199,24 +215,25 @@ The 0:52 on the win picture is an example, for a run that took 52 seconds.
 
 ## Questions still open
 
-**1. Which hidden way out?**
+The goodbye only after a win is decided. The cabinet and the short tunnels are decided.
 
-- A. A quarter of the big window slides open, then shuts again. The window chore can use it later.
-- B. He shoves the left planter aside, drops through a grate, and the planter slides back.
-- C. He pushes boxes aside. The locked hall has no boxes.
-- D. None of these.
+**1. How does he get back inside?**
 
-Recommended: A.
-
-**2. When does the closing play?**
-
-The line at the snack bar is proposed: "That was such a fun game. I'm thirsty!"
-
-- A. Only after a win. Then the story. A loss goes to the start card and skips the closing.
-- B. After a win and after a loss.
+- A. The same way, kept short. In the outer door, out of the cabinet. The cabinet shuts. Two pictures, not the whole tunnel again.
+- B. He comes back through the airlock only. The tunnels are not shown on the way home.
 - C. None of these.
 
 Recommended: A.
+
+**2. The snack-bar line is still a proposal.** "That was such a fun game. I'm thirsty!"
+
+- A. Use those words.
+- B. He wants different words. Say them.
+- C. None of these.
+
+Recommended: A.
+
+The run, the suits, the buttons, the win and the loss, and the way out of the hall are decided. It is ready for Brian to say build once he answers these two. If he picks A and A, building can start. The goodbye words should not go in until he says those words are right.
 
 ## For the next builder
 
@@ -248,7 +265,8 @@ These stills were drawn with the game's own Squatch and the real octopus. The pa
 - The party outfit used here is the one the game puts on when the dress-up was skipped: top hat, sunglasses, orange shirt, yellow boots. A kid who picked different clothes would wear those instead. That is not drawn.
 - The octopus's clear ball is the suit used in the run, until Brian picks.
 - A clean run of about 50 seconds, an 8 second quiet start, a one second tentacle reach, a 5 second rest, and a 3 second opening are a feel, not locked numbers.
-- The hidden way out is the window quarter, until Brian picks.
+- He comes back out through the cabinet, until Brian picks.
+- The snack-bar line uses the proposed words, until Brian picks.
 - The closing plays only after a win, until Brian picks.
 
 Not yet played by a person
