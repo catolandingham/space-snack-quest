@@ -11,7 +11,7 @@ import { drawSquatchArt, armEnds, SQUATCH_LOOK } from "/src/modules/squatch-art.
 import { drawPiece, drawOutfit } from "/src/modules/party-art.js";
 import { drawBoomerangHorns } from "/src/modules/disguise-art.js";
 import { createGuestArt, TEAL_PX } from "/src/modules/guests.js";
-import { armAt } from "/src/modules/party-octopus-art.js";
+import { armAt, drawOctopusArmsOut, drawHug } from "/src/modules/party-octopus-art.js";
 
 const INK = "#1e2430";
 const SKY = "#161b2e";
@@ -176,10 +176,9 @@ function helmet(ctx, suit) {
   ctx.stroke();
 }
 
-function paintSuit(ctx, suit) {
+function paintSuit(ctx, suit, arms) {
   const body = suit === "collar" ? "#e4eaf0" : WHITE;
-  // The shell covers the shirt's body. The shirt's sleeves and the yellow boots stay,
-  // because those are the party clothes under the suit.
+  // Over the shirt and the boots, so the yellow spot and the yellow boots are covered.
   torso(ctx, body, suit === "bubble" ? BLUE : suit === "cap" ? null : null);
   if (suit === "cap") {
     ctx.beginPath();
@@ -191,6 +190,15 @@ function paintSuit(ctx, suit) {
     ctx.roundRect(-8, -12.4, 16, 3.2, 1);
     paint(ctx, TEAL, 1);
   }
+  bootsAndLegs(ctx, body, NAVY);
+  // Wider and lower than the party boots, so the yellow soles do not peek out.
+  for (const s of [-1, 1]) {
+    ctx.beginPath();
+    ctx.roundRect(s * 7.2 - 6.2, -12, 12.4, 16, 2.4);
+    paint(ctx, NAVY, 1.3);
+  }
+  for (const a of armEnds(arms)) sleeve(ctx, a, body);
+  paws(ctx, arms);
 }
 
 function drawHero(ctx, x, feetY, opt) {
@@ -220,7 +228,7 @@ function drawHero(ctx, x, feetY, opt) {
   if (!o.bare) {
     ctx.save();
     ctx.scale(SCALE, SCALE);
-    paintSuit(ctx, suit);
+    paintSuit(ctx, suit, arms);
     helmet(ctx, suit);
     if (o.horns) drawBoomerangHorns(ctx);
     if (o.hat !== false) drawHat(ctx, suit);
@@ -773,17 +781,56 @@ function waitingSuits(ctx) {
   ctx.stroke();
 }
 
-function cutParty(ctx) {
-  partyRoom(ctx);
-  drawOctopus(ctx, 200, 500, ADULT, null, "");
-  drawHero(ctx, 520, 500, { bare: true, arms: ARMS.run });
+let hallImg = null;
+
+function hallBackdrop(ctx) {
+  if (hallImg) ctx.drawImage(hallImg, 0, 0, 960, 640);
+  else partyRoom(ctx);
 }
 
-function cutAirlock(ctx) {
-  airlockRoom(ctx);
-  waitingSuits(ctx);
-  drawOctopus(ctx, 430, 500, ADULT, null, "");
-  drawHero(ctx, 700, 500, { bare: true, arms: ARMS.rest });
+function sayLine(ctx, x, y, text) {
+  ctx.font = "700 28px Trebuchet MS, Arial, sans-serif";
+  const w = Math.ceil(ctx.measureText(text).width) + 36;
+  const h = 54;
+  const left = Math.max(16, Math.min(960 - w - 16, x - w / 2));
+  const top = Math.max(16, y - h - 18);
+  ctx.beginPath();
+  ctx.roundRect(left, top, w, h, 16);
+  ctx.fillStyle = "#f4f1ea";
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+  ctx.fillStyle = INK;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, left + w / 2, top + h / 2);
+}
+
+function openHug(ctx) {
+  hallBackdrop(ctx);
+  const ocx = 360;
+  const sqx = 520;
+  const feet = 500;
+  const g = { id: "octopus-guest", x: ocx, y: feet, arms: { k: 1, toward: 1, hug: true } };
+  drawOctopusArmsOut(ctx, guestArt, g, ADULT, 0.4);
+  drawHero(ctx, sqx, feet, { bare: true, arms: [{ a: 0.4 }, { a: -0.2 }] });
+  drawHug(ctx, g, { x: sqx, y: feet }, SCALE, ADULT, 0.4, 1);
+}
+
+function openLine(ctx) {
+  hallBackdrop(ctx);
+  const feet = 500;
+  drawOctopus(ctx, 300, feet, ADULT, null, "");
+  drawHero(ctx, 560, feet, { bare: true, arms: ARMS.run });
+  sayLine(ctx, 560, feet - 250, "I better juke this foo");
+}
+
+function openRun(ctx) {
+  hallBackdrop(ctx);
+  // Toward the hallway opening already in the right wall. No new door.
+  drawOctopus(ctx, 480, 470, ADULT, null, "");
+  drawHero(ctx, 820, 330, { bare: true, arms: ARMS.run });
 }
 
 function cutSuited(ctx) {
@@ -846,6 +893,13 @@ async function main() {
     await new Promise((r) => setTimeout(r, 40));
   }
   guestArtReady = drew;
+  hallImg = new Image();
+  hallImg.src = "/docs/locked-rooms/hall-room-empty-v3.png";
+  const hallStart = Date.now();
+  while (!(hallImg.complete && hallImg.naturalWidth)) {
+    if (Date.now() - hallStart > 8000) throw new Error("The hall picture did not load");
+    await new Promise((r) => setTimeout(r, 40));
+  }
   const sizes = fitAdult();
   suitSheet();
   const desktopPic = document.createElement("canvas");
@@ -877,7 +931,7 @@ async function main() {
     fn(canvas.getContext("2d"));
   }
   octopusOptions();
-  const cuts = { "cut-party": cutParty, "cut-airlock": cutAirlock, "cut-suited": cutSuited, "cut-catwalk": cutCatwalk };
+  const cuts = { "open-hug": openHug, "open-line": openLine, "open-run": openRun, "cut-catwalk": cutCatwalk };
   for (const [id, fn] of Object.entries(cuts)) {
     const canvas = makeCanvas(id, 960, 640);
     fn(canvas.getContext("2d"));

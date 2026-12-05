@@ -13,6 +13,11 @@ He picked the recommended choice on every question, and he said yes to the word 
 5. Keep the octopus's own little hat. Do not redraw him.
 6. NEXT on a win goes back to the story. NEXT on a loss goes back to the start card.
 7. This replaces the top-down octopus chase. Chapter 1 stays as it is. The calendar line is why he owns a suit. It is still not built.
+8. The octopus wears the clear ball, with the white band at his neck. His little hat stays.
+9. Once the suits are on, the space suit covers the yellow rain boots and the yellow spot on the shirt. The exit door is the only yellow added for the run. Before the suits go on, the party clothes show as they are.
+10. The opening plays itself for about 3 seconds. No tap.
+
+There is no one named Mike. The opening is not about someone leaving. It starts with the hug the game already plays.
 
 ## Why change the chase
 
@@ -50,12 +55,14 @@ The run pictures use the round helmet and the party-night clothes. The goat horn
 | `octopus-suits.png` | Both octopus suits, left then right |
 | `octopus-suit-bubble.png` | Octopus in a clear ball. His little hat stays out |
 | `octopus-suit-vest.png` | Octopus with a white neck piece only |
-| `cut-party.png` | Opening, frame 1. They leave the party. No suits yet |
-| `cut-airlock.png` | Opening, frame 2. The airlock. The suits are waiting |
-| `cut-suited.png` | Opening, frame 3. Both suits are on |
-| `cut-catwalk.png` | Opening, frame 4. Outside on the catwalk. Then the run starts |
+| `open-hug.png` | The hug the game already plays, on the locked hall |
+| `open-line.png` | Squatch says "I better juke this foo" |
+| `open-run.png` | He starts running, still in the hall |
+| `cut-catwalk.png` | Outside, suits on. The run starts |
+| `exit-hall-doors.png` | The locked hall, with the three ways out marked |
+| `exit-bay-outside.png` | The locked loading bay. Box 1 is the outside it already opens onto |
 
-No arrows. No sparkles. No extra props. The big yellow shape is the door at the end of the run. Two yellows were already his clothes: the rain boots, and one spot on the party shirt. The octopus's little hat was already in his picture. None of those were added as a "go here" mark.
+No arrows. No sparkles. No extra props. Once the suits are on, the yellow on Squatch is covered. The big yellow shape in the run is the exit door. The octopus's own little hat is still in his picture, because Brian said to keep it. Before the suits go on, the yellow boots and the shirt spot still show.
 
 ## What he wears
 
@@ -63,7 +70,7 @@ This happens on party night, while the octopus is chasing him. The goat horns ar
 
 At the party he wears whatever he put on in the dress-up. If that screen was skipped, the game puts on a whole outfit: top hat, sunglasses, the orange party shirt, and the yellow rain boots. These pictures use that outfit, because it is the one the game uses for the party when no other clothes were chosen. The pieces are the game's own clothes, drawn on the game's own Squatch.
 
-The white suit covers the body of the shirt. The orange sleeves, the sunglasses, and the yellow boots stay visible, so it still reads as his party clothes. The round helmet goes over his head. The sunglasses sit inside it. The top hat sits on the helmet.
+Before the suits go on, the shirt, the sunglasses, and the yellow boots all show. Once the suits are on, the white suit and the dark boots cover the shirt and the yellow boots, so those yellows are gone. The sunglasses stay inside the round helmet. The top hat sits on the helmet. The run pictures are drawn that way.
 
 The other two helmets (soft cap, collar) are still in the suit pictures, now with these same party clothes and no horns. He already picked the round helmet. Those two are only there so the old choice is not showing the goat outfit.
 
@@ -71,20 +78,34 @@ The other two helmets (soft cap, collar) are still in the suit pictures, now wit
 
 He puts a suit on too. It is drawn over his real picture. His little hat stays. His tentacles stay bare, so the grab still reads. Nothing yellow was added to his suit.
 
-**Left: a clear ball**, like Squatch's helmet, with a white band at his neck. The little hat sticks out of the top. The run pictures and the opening use this one.
-
-**Right: a white neck piece** with a blue patch. No ball. His face stays exactly his picture.
+He picked the clear ball, with the white band at his neck. The little hat sticks out of the top. His tentacles stay bare. The white neck piece is the one he did not pick. It stays in the folder so the choice is on record.
 
 ## The opening
 
-Four frames, no words, no arrows. Nothing to tap.
+It starts the same way the party does now. The octopus comes in for the hug. That hug is the one the game already draws: his arms around Squatch, in the real party hall. Then Squatch says Brian's line, word for word: "I better juke this foo". Then he starts running, toward the way out of the hall. Then he is outside on the catwalk and the obstacle run starts.
 
-1. They run out of the party. Squatch is in the party clothes. The octopus is behind him. Neither has a suit on yet. The dark door is the way out of the party. It is not the yellow goal.
-2. They are in the airlock. A helmet and a white suit piece are waiting.
-3. Both suits are on. The hat is on Squatch's helmet. The octopus still has his little hat.
-4. They are outside on the catwalk. The yellow door is ahead. The octopus is still behind him.
+The pictures are on the locked hall. The hall picture was not changed.
 
-This is a wordless cutscene with nothing to tap, so it plays by itself. The four frames take about 3 seconds, inside the 2 to 4 seconds already used for a wordless picture. It ends on the catwalk frame. Then the obstacle run starts, and the stick and the buttons are there. Space and Enter do not skip it, because there is no card. It simply finishes.
+1. `open-hug.png`. The hug, as the game already plays it. Party clothes. No suits yet.
+2. `open-line.png`. The line, in a bubble over Squatch.
+3. `open-run.png`. He runs. The octopus follows. Still in the hall, still in the party clothes.
+4. `cut-catwalk.png`. Outside, suits on. The yellow boots and the shirt spot are covered. The yellow door is the goal.
+
+The game today says "I gotta dodge this guy!" at this moment. Brian's new words for this design are "I better juke this foo".
+
+He already said the opening plays itself for about 3 seconds, with no tap. The line is part of that opening. One question below asks whether the line still waits, the way other lines do.
+
+## How he gets out of the hall
+
+The great hall does not have a door that opens onto the catwalk. It has two openings that are already doors, and one window. The marks are on a copy of the locked picture. The locked file was not changed. No new door was drawn into the wall.
+
+`exit-hall-doors.png` is the locked hall with three boxes:
+
+1. The opening at the back of the right wall. That is the hallway door. The game already walks people through it. The hallway already leads to the loading bay. The bay already opens outside, at the ship and the ramp (`exit-bay-outside.png`, box 1, also a copy of the locked bay). The catwalk is that outside. Code: small. It is a walk through doors the game already has, then the run starts. He can use this way again, because he already does.
+2. The opening in the bottom wall. That is his door home. It already works, every day. It goes into the apartment, not outside. Using it for the catwalk would make the home door open onto space once. Code would be small, and the passage would be a lie. Not this one.
+3. The big window. It is not a door. Nothing in the game walks through it. A cutscene that sends him through the glass is a new way out of a wall. If the window-washing chore later uses that same way, it is not a one-off. If it does not, he walked through a wall once and cannot do it again. Code: medium. The window would have to become a real opening.
+
+Recommended: box 1. Hallway door, then the bay, then outside. No new door. No wall he can walk through only once.
 
 ## How a run goes
 
@@ -151,33 +172,24 @@ The 0:52 on the win picture is an example, for a run that took 52 seconds.
 
 ## Questions still open
 
-The seven answers above are decided. These are new.
+**1. Which way out of the hall?**
 
-**1. Which suit does the octopus wear?**
-
-- A. The clear ball, with his little hat sticking out. Same idea as Squatch.
-- B. The white neck piece only. No ball.
-- C. None of these.
-
-Recommended: A. The run pictures use A.
-
-**2. The party boots and one shirt spot are yellow.**
-
-They are his real party clothes. The door is still the big yellow shape that means go.
-
-- A. Leave the boots and the shirt spots showing, so the party clothes read.
-- B. Let the space suit cover the boots and the shirt, so the door is the only yellow.
-- C. None of these.
+- A. The hallway door that is already there, then the hallway, then the loading bay, then outside. Small change. He can use that way again.
+- B. His door home. It already works, and it goes the wrong way.
+- C. Through the big window. That wall is not a door today.
+- D. None of these.
 
 Recommended: A.
 
-**3. The opening has no words and nothing to tap, so it plays itself for about 3 seconds.**
+**2. The line "I better juke this foo" is part of an opening that plays itself.**
 
-- A. Keep that. It plays, ends on the catwalk, and the run starts.
-- B. Hold the last frame until he taps. No new word on the picture.
+Other lines in the game wait until he taps NEXT. This opening was set to play for about 3 seconds with no tap.
+
+- A. The line shows during those 3 seconds. It does not wait.
+- B. The line waits for NEXT, like other lines. The opening is then longer, and it needs a tap.
 - C. None of these.
 
-Recommended: A.
+Recommended: A. He already said the opening does not wait.
 
 ## For the next builder
 
@@ -209,6 +221,7 @@ These stills were drawn with the game's own Squatch and the real octopus. The pa
 - The party outfit used here is the one the game puts on when the dress-up was skipped: top hat, sunglasses, orange shirt, yellow boots. A kid who picked different clothes would wear those instead. That is not drawn.
 - The octopus's clear ball is the suit used in the run, until Brian picks.
 - A clean run of about 50 seconds, an 8 second quiet start, a one second tentacle reach, a 5 second rest, and a 3 second opening are a feel, not locked numbers.
-- The opening plays itself because it has no words and nothing to tap. That is the question still open.
+- The way out of the hall is the hallway door, until Brian picks.
+- The line shows during the 3 second opening and does not wait, until Brian picks.
 
 Not yet played by a person
