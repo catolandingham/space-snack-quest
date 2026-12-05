@@ -4,23 +4,23 @@
 | Lines | Heading |
 | --- | --- |
 | 25–37 | # Space Snack Quest |
-| 38–276 | ## Chapter 1 redesign (on main) |
-| 277–291 | ## Music credits |
-| 292–322 | ## Source and build |
-| 323–333 | ## Debug link |
-| 334–341 | ## Automatic checks |
-| 342–345 | ## Screen fit |
-| 346–371 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 372–379 | ## Scene 1 morning |
-| 380–383 | ## SKIP on the sing-along |
-| 384–387 | ## The morning's new order and lines that move on by themselves |
-| 388–391 | ## Chapter 1 kid robot |
-| 392–408 | ## Phase 1: kitchen and diner clarity |
-| 409–421 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 422–435 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 436–445 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 446–463 | ## Progression tests |
-| 464–490 | ## Left as they were |
+| 38–277 | ## Chapter 1 redesign (on main) |
+| 278–292 | ## Music credits |
+| 293–323 | ## Source and build |
+| 324–334 | ## Debug link |
+| 335–342 | ## Automatic checks |
+| 343–346 | ## Screen fit |
+| 347–372 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 373–380 | ## Scene 1 morning |
+| 381–384 | ## SKIP on the sing-along |
+| 385–388 | ## The morning's new order and lines that move on by themselves |
+| 389–392 | ## Chapter 1 kid robot |
+| 393–409 | ## Phase 1: kitchen and diner clarity |
+| 410–422 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 423–436 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 437–446 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 447–464 | ## Progression tests |
+| 465–491 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -37,6 +37,7 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 
 ## Chapter 1 redesign (on main)
 
+2026-12-04 (42-star scoreboard, branch `feat/42-stars`, worktree `ssq-stars`, not pushed, not merged; STACKED on `fix/playtest-1130`, PR #153, because that branch adds the new Mop-Off scoring, and it also merges main so #154's Other row is under it): Chapter 1 now pays 42 stars, the split Brian approved on 2026-12-01 ("Yeah, I'm good with the 42-star split you suggested.", and "Remember that the janitor wants to be able to clean up the whole party afterward to maximize points."). One data table, `src/modules/star-split.js`: Party 10 (snacks 2, dancing 3, group photo 2, cleaning up the whole party 3, the Spotless! bonus), Sneaking 10 (each of the 5 night walks 1, never caught 5), Mop-Off 5 (1 for each fifth of a perfect mop), Secrets 16 (2 for each of the 8 secrets), Other 1 (singing on time, was 10). The board reads "of 42". The snacks and the dance still count in small pieces inside, and pay whole stars as each share is complete. The chapter-end number in the old game code (`ghost1`) is now 5. Chapters 2 to 4 are unchanged. `docs/TUNING-PINS.json` photo-bonus now reads the table (25 to 2), on Brian's 2026-12-01 yes to the split; the Chapter 2 to 4 "Never caught! +250" pin is untouched. An older save (written before the split) is scaled to the new split when it is read, not shown as full rows. The goat airlock secret (+50, `ee("secret","goatspace")`) sits in the old S8/S9 scenes, which only a debug link reaches (the old opening `Sp` is never called), so it is left alone. New test `tests/star-split.mjs`; the tests that used the old numbers were updated. Not yet played by a person.
 2026-11-30 (playtest fixes, branch `fix/playtest-1130`, not pushed, not merged): six fixes from Brian's playtest. (1) As the dance opens, the band's line "Stormtop-vania 1-2-3-4-5!" shows over them in the dance view (`dance-band-line.js`). (2) While he dances the crowd is quieter (0.3, was 0.5) and the band louder (0.8, was 0.6): the song sits about 10 dB over the crowd, where it was about 3; pinned (`dance-band-level`, `dance-crowd-level`). (3) The swipe-to-clean Mop-Off is the default everywhere; the old one opens only with `?mopoff=1` on a local page. (4) Once every snack is stolen the potato's exchange and close-up start by themselves at the next free moment. (5) The POOP zoom is one picture with no room frame between the look and the line, and the bubble keeps off the word. (6) The sleepy head-butt works all through night one's sneak-out, from the start in bed to the walk back. Tests: party-band-shout, party-dance, sound-out, mopoff-v2, mopoff-cutaway and mopoff-fixes (old, ?mopoff=1), escape-mops, ch1-playthrough, ch1-kid-play, egg-potato, egg-crate (frame by frame), home-looks, egg-kick (real double taps). Docs match main: yes. Not yet played by a person.
 
 2026-11-30 (`fix/photo-secret-tap`, draft, not merged): the drawing behind the crooked photo has no big button now (Brian: "The hidden photo is too easy to find - has the big button to click on"). It is found only by a double tap on the crooked photo itself, in the photo wall close-up and on pickup day's push through the hallway, inside its drawn edges with no margin; one tap does nothing, or a small wobble of the frame in the wall close-up. The big button reads NEXT on every photo; the gold outlines and the soft white glow are gone. `LIFT · photo` is marked removed in the lines files and the sheet. The payoff, TAKE · drawing and the tally are unchanged. Tests: `tests/egg-drawing.mjs` (new), `tests/evening.mjs`, `tests/pickup.mjs`, `tests/eotm-photos.mjs`, `tests/ch1-kid-play.mjs`. Docs match main: yes. Not yet played by a person.

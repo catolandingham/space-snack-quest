@@ -3,20 +3,21 @@
 
 | Lines | Heading |
 | --- | --- |
-| 74–80 | # Master backlog |
-| 81–361 | ## Where main is (Chapter 1 redesign) |
-| 362–376 | ## Register |
-| 377–398 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 399–419 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 420–432 | ## Phase 2 (plan section 4, T13 to T18) |
-| 433–455 | ## Phase 1 (plan section 3, T5 to T12) |
-| 456–469 | ## SS40–SS44 |
-| 470–487 | ## Story rows |
-| 488–506 | ## Reset section |
-| 507–518 | ## Still open |
-| 519–522 | ## Chapter 1 replot, recorded and not built |
-| 523–737 | ## Changelog |
+| 75–81 | # Master backlog |
+| 82–362 | ## Where main is (Chapter 1 redesign) |
+| 363–377 | ## Register |
+| 378–399 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 400–420 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 421–433 | ## Phase 2 (plan section 4, T13 to T18) |
+| 434–456 | ## Phase 1 (plan section 3, T5 to T12) |
+| 457–470 | ## SS40–SS44 |
+| 471–488 | ## Story rows |
+| 489–507 | ## Reset section |
+| 508–519 | ## Still open |
+| 520–523 | ## Chapter 1 replot, recorded and not built |
+| 524–738 | ## Changelog |
 <!-- /section-index -->
+2026-12-04 (42-star scoreboard, branch `feat/42-stars`, worktree `ssq-stars`, not pushed, not merged; STACKED on `fix/playtest-1130`, PR #153, because that branch adds the new Mop-Off scoring, and it also merges main so #154's Other row is under it): Chapter 1 now pays 42 stars, the split Brian approved on 2026-12-01 ("Yeah, I'm good with the 42-star split you suggested.", and "Remember that the janitor wants to be able to clean up the whole party afterward to maximize points."). One data table, `src/modules/star-split.js`: Party 10 (snacks 2, dancing 3, group photo 2, cleaning up the whole party 3, the Spotless! bonus), Sneaking 10 (each of the 5 night walks 1, never caught 5), Mop-Off 5 (1 for each fifth of a perfect mop), Secrets 16 (2 for each of the 8 secrets), Other 1 (singing on time, was 10). The board reads "of 42". The snacks and the dance still count in small pieces inside, and pay whole stars as each share is complete. The chapter-end number in the old game code (`ghost1`) is now 5. Chapters 2 to 4 are unchanged. `docs/TUNING-PINS.json` photo-bonus now reads the table (25 to 2), on Brian's 2026-12-01 yes to the split; the Chapter 2 to 4 "Never caught! +250" pin is untouched. An older save (written before the split) is scaled to the new split when it is read, not shown as full rows. The goat airlock secret (+50, `ee("secret","goatspace")`) sits in the old S8/S9 scenes, which only a debug link reaches (the old opening `Sp` is never called), so it is left alone. New test `tests/star-split.mjs`; the tests that used the old numbers were updated. Not yet played by a person.
 2026-11-30 (playtest fixes, branch `fix/playtest-1130`, not pushed, not merged): six fixes from Brian's playtest. (1) As the dance opens, the band's line "Stormtop-vania 1-2-3-4-5!" shows over them in the dance view (`dance-band-line.js`). (2) While he dances the crowd is quieter (0.3, was 0.5) and the band louder (0.8, was 0.6): the song sits about 10 dB over the crowd, where it was about 3; pinned (`dance-band-level`, `dance-crowd-level`). (3) The swipe-to-clean Mop-Off is the default everywhere; the old one opens only with `?mopoff=1` on a local page. (4) Once every snack is stolen the potato's exchange and close-up start by themselves at the next free moment. (5) The POOP zoom is one picture with no room frame between the look and the line, and the bubble keeps off the word. (6) The sleepy head-butt works all through night one's sneak-out, from the start in bed to the walk back. Tests: party-band-shout, party-dance, sound-out, mopoff-v2, mopoff-cutaway and mopoff-fixes (old, ?mopoff=1), escape-mops, ch1-playthrough, ch1-kid-play, egg-potato, egg-crate (frame by frame), home-looks, egg-kick (real double taps). Docs match main: yes. Not yet played by a person.
 2026-11-30 (photo secret, branch `fix/photo-secret-tap`, draft, not merged): the crooked photo's drawing is found only by a double tap on the photo itself (`src/modules/egg-drawing.js` for pickup day's hallway; the wall close-up's own pointer in `evening.js`), no margin, no yellow, no glow. The `LIFT · photo` button is retired (Brian's quote in the lines files and the sheet); the big button reads NEXT on every photo. Test: `tests/egg-drawing.mjs`. Docs match main: yes. Not yet played by a person.
 2026-11-30 (plant eyes, branch `fix/plant-eyes`, draft, not merged): Brian's report "His eyes disappeared from plant during party (or maybe during robot arrival??)". The Day 2 loading bay's plant cutout (2026-11-28, bay-depth.js, commit 2bcc1605) was painted over his eyes; the eyes are now a list item just after the cutout. The party hall's eyes were never lost. Test: `tests/plant-eyes-show.mjs` (real pixels, fails on the old bay). Docs match main: yes. Not yet played by a person.

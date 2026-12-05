@@ -271,12 +271,13 @@ const still = (page, name) => page.screenshot({ path: join(OUT, name + ".png") }
   // ---------- in time ----------
   await tapGlow(page);
   s = await st(page);
-  g.check("a tap on the glowing spot in time: his first spot, 5 stars", s.d.moves === 1 && s.stars === stars0 + DANCE.spotStars && s.d.marks.join() === "1", [s.d.moves, s.stars - stars0]);
+  g.check("a tap on the glowing spot in time: his first spot (5 of the dance's 250 points, no whole star yet)", s.d.moves === 1 && s.stars === stars0 + 0 && s.d.marks.join() === "1", [s.d.moves, s.stars - stars0]);
   g.check("he strikes that spot's pose", s.d.pose === D.poseIndex(routine[0]) && !s.d.live, s.d.pose);
   await run(page, 0.15);
   s = await st(page);
   const plus = s.texts.find((t) => t.text === "+5");
-  g.check("\"+5\" is drawn by the spot he hit", !!plus && Math.hypot(plus.x - glow.x, plus.y - glow.y) < glow.r * 3.2, plus || s.texts);
+  // (Brian 2026-12-01, the 42-star split: the dance pays 3 whole stars in all, so a hit that does not finish a star shows no "+N")
+  g.check("a hit that does not finish a whole star draws no \"+5\"", !plus, plus);
   // where the pose puts his paw (the end of that arm), which is inside the spot's glow
   const hand = look.armEnds(POSES[s.d.pose].arms).map((a) => a.hand).sort((a, b) => Math.hypot(a.x - SPOTS[routine[0]].x, a.y - SPOTS[routine[0]].y) - Math.hypot(b.x - SPOTS[routine[0]].x, b.y - SPOTS[routine[0]].y))[0],
     handAt = D.onScreen(D.danceSquatch(W, H, s.d), hand.x, hand.y),
@@ -331,7 +332,7 @@ const still = (page, name) => page.screenshot({ path: join(OUT, name + ".png") }
   }
   s = await st(page);
   g.check("each spot he hits is its own pose", new Set(poses).size >= 4, poses);
-  g.check("a routine with misses ends with the smaller cheer, no bonus", s.d.round === 1 && s.d.party > 0 && !s.d.big && s.stars === stars0 + 6 * DANCE.spotStars, [s.d.round, s.d.big, s.stars - stars0]);
+  g.check("a routine with misses ends with the smaller cheer, no bonus", s.d.round === 1 && s.d.party > 0 && !s.d.big && s.stars === stars0 + 0, [s.d.round, s.d.big, s.stars - stars0]);
   g.check("the smaller cheer is heard (\"clap\"), not the big one", s.played.includes("clap") && !s.played.includes("sparkle"));
   await run(page, 0.5);
   await still(page, "dance-10-smaller-cheer-after-a-miss");
@@ -349,7 +350,7 @@ const still = (page, name) => page.screenshot({ path: join(OUT, name + ".png") }
   await still(page, "dance-14-one-routine-then-two-buttons");
   await run(page, 8);
   s = await st(page);
-  g.check("they wait: 8 seconds later still over, nothing lost, the dance still open", s.d.over && s.full && s.d.marks.length === 8 && s.stars === stars0 + 6 * DANCE.spotStars);
+  g.check("they wait: 8 seconds later still over, nothing lost, the dance still open", s.d.over && s.full && s.d.marks.length === 8 && s.stars === stars0 + 0);
 
   // ---------- "Dance again": faster, and a whole routine in time pays the faster bonus ----------
   await page.touchscreen.tap(endB.again.x, endB.again.y);
@@ -359,11 +360,11 @@ const still = (page, name) => page.screenshot({ path: join(OUT, name + ".png") }
   const starsB = s.stars;
   for (let i = 0; i < 8; i++) (await live(page), await tapGlow(page), await run(page, 0.05));
   s = await st(page);
-  g.check("every spot hit at the second speed: 6 a spot and the bonus of 30, the big cheer", s.d.big && s.stars === starsB + 8 * D.DANCE_SPEEDS[1].spot + D.DANCE_SPEEDS[1].bonus, s.stars - starsB);
+  g.check("every spot hit at the second speed: 6 a spot and the bonus of 30 points (30 + 78 = 108 of 250) pays the dance's first whole star, the big cheer", s.d.big && s.stars === starsB + 1 && 6 * 5 + 8 * D.DANCE_SPEEDS[1].spot + D.DANCE_SPEEDS[1].bonus === 108, s.stars - starsB);
   g.check("the big cheer is heard", s.played.includes("cheer") && s.played.includes("sparkle"));
   await run(page, 0.5);
   s = await st(page);
-  g.check("the bonus is shown over his head: \"+30\"", s.texts.some((t) => t.text === "+30"), s.texts.map((t) => t.text));
+  g.check("the star it paid is shown over his head: \"+1\"", s.texts.some((t) => t.text === "+1"), s.texts.map((t) => t.text));
   await still(page, "dance-15-the-big-cheer-faster");
   await runUntil(page, "(d) => d.over", 4);
   s = await st(page);
