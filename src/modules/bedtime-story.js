@@ -658,11 +658,13 @@ export function createBedtimeStory(bridge) {
       const e = E();
       // (over once the fade has ended, whatever else happened)
       if (!on || !e || !S || S.phase === "end") return (on = false);
+      const gift = bridge.beat && bridge.beat("ch1-mops-gift"),
+        giftOn = !!(gift && gift.active());
+      // (the gift step, its switch card, the player's PUT and STAMP and the walks between are part of the night: Squatch stays drawn in bed, the music stays "bedtime")
       const c = e.current(),
-        mine = !c || c.k === "do" || c.k === "until" || (c.k === "bub" && (c.who === "sq" || c.who === "mops")) || (c.k === "cutaway" && (c.id === BEDTIME_STORY_ID || c.id === GUARDIANS_ID || c.id === LASTCAKE_ID));
+        mine = giftOn || !c || c.k === "do" || c.k === "until" || (c.k === "bub" && (c.who === "sq" || c.who === "mops")) || (c.k === "cutaway" && (c.id === BEDTIME_STORY_ID || c.id === GUARDIANS_ID || c.id === LASTCAKE_ID));
       // (something else up, or the player has control, or he is out of the room: cut short by a restart; it is over)
-      const gift = bridge.beat && bridge.beat("ch1-mops-gift");
-      if (!mine || (e.get("ctrl") && !(gift && gift.active())) || e.room() !== "closet") on = false;
+      if (!mine || (e.get("ctrl") && !giftOn) || e.room() !== "closet") on = false;
       return on;
     },
     /**

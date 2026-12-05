@@ -158,12 +158,12 @@ export function drawRocket(ctx, x, y, { k = 1, a = 0, tag = true, lw = 2.5, stam
 }
 
 /** Just the note (in the box close-up, where it hangs over the rim). (x, y) its middle, `k` the rocket's scale. */
-export function drawGiftNote(ctx, x, y, k, lw = 2.5) {
+export function drawGiftNote(ctx, x, y, k, lw = 2.5, stamped = false) {
   ctx.save();
   const u = k * ROCKET_UNIT;
   ctx.translate(x, y);
   ctx.scale(u, u);
-  giftNote(ctx, lw / u);
+  giftNote(ctx, lw / u, stamped);
   ctx.restore();
 }
 
@@ -228,11 +228,11 @@ export function drawGuardianBox(ctx, x0, y0, k = DAY2_BOX) {
  * leaning, its nose sticking out over the front, the note hanging over the rim. `box` is the box's place (game
  * positions).
  */
-export function drawBoxWithGift(ctx, box) {
+export function drawBoxWithGift(ctx, box, stamped = false) {
   const cx = (box.x0 + box.x1) / 2;
   drawRocket(ctx, cx - 6, box.y1 - 30, { a: -0.18, tag: false });
   drawGuardianBox(ctx, box.x0, box.y0);
-  drawGiftNote(ctx, box.x1 - 9, box.y0 + 3, 1);
+  drawGiftNote(ctx, box.x1 - 9, box.y0 + 3, 1, 2.5, stamped);
 }
 
 /**
@@ -476,7 +476,8 @@ function gboxCloseUp(ctx, t, engine) {
     a = 0.14 * Math.min(1, fallK * 1.4),
     rx = cx - 30;
   // (the folded note stays tied on as it drops in: he read it when he picked the gift up, Brian 2026-11-26, 0:24)
-  const rocket = drawRocket(ctx, rx, by, { k: K, a, tag: true, lw: 5 });
+  const gs = engine && engine.get && engine.get("ch1MopsGift");
+  const rocket = drawRocket(ctx, rx, by, { k: K, a, tag: true, lw: 5, stamped: !!(gs && gs.stamped) });
   // the box's front over the notes and the gift's lower part: the approved look (the white G), made big
   hmRound(ctx, B.x0, B.y0, w, h, 14);
   hmPaint(ctx, GUARDIAN_BOX.fill, 6);

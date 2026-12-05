@@ -232,6 +232,18 @@ export function createMopsGift(bridge) {
     steps() {
       return [E().run(begin)];
     },
+    /**
+     * ↺ while the switch card is up or waiting (no step start is saved before the player has control): the card and the first step
+     * start again, so he is never left in control with no chip and no button. True when it did (home-morning.js restart, from 20-ch2.js reSec).
+     */
+    restart() {
+      const g = live(),
+        e = E();
+      if (!g || g.step !== "card") return false;
+      e.set("ctrl", false);
+      begin();
+      return true;
+    },
     /** True from the switch card until he has stamped the note and walked back (game-state ch1MopsGift, not "done"). */
     active() {
       return !!live();

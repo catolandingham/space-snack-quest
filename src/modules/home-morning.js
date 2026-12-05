@@ -231,6 +231,8 @@ export function createHomeMorning(bridge) {
     const e = E();
     ff = {};
     mff = {};
+    // (Day 2 reached without playing the gift, the Continue tile or the ?beat=day2 link: the note counts as stamped)
+    e.get("ch1MopsGift") || e.set("ch1MopsGift", { step: "done", stamped: true, gift: "floor", t: 0 });
     e.set("ch1HomeMorning", { step: "", t: 0, phase: "", gift: "floor", bag: "floor", boxOut: false, door: false, heart: -1, leg: 0, mo: null, music: false });
     e.set("wardrobe", "closed");
     e.set("ctrl", false);
@@ -551,6 +553,9 @@ export function createHomeMorning(bridge) {
      * reSec).
      */
     restart() {
+      // (↺ at the gift's switch card on Day 1 comes here too: the card and the first step start again, mops-gift.js)
+      const gift = bridge.beat("ch1-mops-gift");
+      if (gift && gift.restart()) return true;
       const h = live();
       if (!h || !["night", "pa", "mopsUp", "mopsOut", "wake"].includes(h.step)) return false;
       const e = E();
@@ -689,12 +694,12 @@ export function createHomeMorning(bridge) {
       const gift = !on || h.gift === "box";
       if (on && (h.boxOut || h.step === "lift" || h.step === "putBack")) {
         const b = boxPlace(h);
-        gift ? drawBoxWithGift(ctx, b) : drawGuardianBox(ctx, b.x0, b.y0);
+        gift ? drawBoxWithGift(ctx, b, stamped()) : drawGuardianBox(ctx, b.x0, b.y0);
         boxDrawn = { where: h.step === "lift" || h.step === "putBack" ? "moving" : "floor", x0: Math.round(b.x0), y0: Math.round(b.y0), gift };
       } else if (e.get("wardrobe") === "open") {
         // in the closet (seen only with the door open), on its floor under the clothes: before the gift, and back in
         // with it after
-        gift ? drawBoxWithGift(ctx, MORNING_THINGS.boxIn) : drawGuardianBox(ctx, MORNING_THINGS.boxIn.x0, MORNING_THINGS.boxIn.y0);
+        gift ? drawBoxWithGift(ctx, MORNING_THINGS.boxIn, stamped()) : drawGuardianBox(ctx, MORNING_THINGS.boxIn.x0, MORNING_THINGS.boxIn.y0);
         boxDrawn = { where: "closet", gift };
       }
     },

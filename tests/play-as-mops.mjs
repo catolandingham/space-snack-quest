@@ -160,7 +160,7 @@ const rs1 = await page.evaluate(() => {
   const o = ss.offerNow();
   return { before, after: { x: Math.round(n.mo.x), y: Math.round(n.mo.y) }, step: n.ch1Step, state: beat.debug().state, who: S.engine().playing(), ctrl: !!n.ctrl, chip: ss.chipNow() };
 });
-g.check("↺ at the put step brings back the put step: Mops where the step began, still the player, the rocket in his hoof, the chip", rs1.step === "mg-put" && rs1.state.step === "put" && rs1.state.gift === "hoof" && rs1.who === "mops" && rs1.ctrl && rs1.chip === CHIP && rs1.after.x !== 700, rs1);
+g.check("↺ at the put step brings back the put step: Mops where the step began, still the player, the rocket in his hoof, the chip", rs1.step === "mg-put" && rs1.state.step === "put" && rs1.state.gift === "hoof" && rs1.who === "mops" && rs1.ctrl && rs1.chip === CHIP && Math.abs(rs1.after.x - r.after.mo.x) <= 1 && Math.abs(rs1.after.y - r.after.mo.y) <= 1, { rs1, began: r.after.mo });
 
 // PUT · rocket
 const p2 = await page.evaluate(() => {
@@ -216,16 +216,17 @@ const rs2 = await page.evaluate(() => {
   const ss = window.__ss,
     n = ss.op,
     S = window.SSQ,
-    beat = S.beat("ch1-mops-gift");
+    beat = S.beat("ch1-mops-gift"),
+    stand = beat.debug().places.stand;
   n.mo.x = 700;
   n.mo.y = 450;
   ss.sectionReset();
   for (let k = 0; k < 10; k++) ss.tick(0.05);
   ss.drawFrame();
   const o = ss.offerNow();
-  return { step: n.ch1Step, state: beat.debug().state, who: S.engine().playing(), ctrl: !!n.ctrl, mo: { x: Math.round(n.mo.x), y: Math.round(n.mo.y) }, button: o ? o.verb + " · " + o.cap : "" };
+  return { stand, step: n.ch1Step, state: beat.debug().state, who: S.engine().playing(), ctrl: !!n.ctrl, mo: { x: Math.round(n.mo.x), y: Math.round(n.mo.y) }, button: o ? o.verb + " · " + o.cap : "" };
 });
-g.check("↺ at the stamp step brings back the stamp step (the rocket stays on the floor, Mops where it began, still the player)", rs2.step === "mg-stamp" && rs2.state.step === "stamp" && rs2.state.gift === "floor" && rs2.who === "mops" && rs2.ctrl && rs2.mo.x !== 700, rs2);
+g.check("↺ at the stamp step brings back the stamp step (the rocket stays on the floor, Mops where it began, still the player)", rs2.step === "mg-stamp" && rs2.state.step === "stamp" && rs2.state.gift === "floor" && rs2.who === "mops" && rs2.ctrl && Math.abs(rs2.mo.x - rs2.stand.x) <= 1 && Math.abs(rs2.mo.y - rs2.stand.y) <= 1, rs2);
 
 // STAMP · note, then the sleep, the card back to Squatch, Day 2
 const p3 = await page.evaluate(() => {
@@ -309,6 +310,91 @@ const src = readFileSync(join(root, "src", "modules", "mops-gift.js"), "utf8")
   .filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l))
   .join("\n");
 g.check("no word is typed in the beat's code (every word comes from mops-gift-lines.js)", !/"[A-Z][a-z]+: /.test(src) && !/"(PUT|STAMP)/.test(src));
+
+// Every frame from the switch card to Day 2 (the card, PUT, the walk, STAMP, the sleep): Squatch is drawn in bed and the music
+// cue is the bedtime one all the way (the card is not "mine" to the bedtime story, the music asks every frame), and ↺ on the card
+// brings back a playable step.
+{
+  const { page: pg, errors: pe } = await g.open("?ch=1", { width: 375, height: 812, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
+  await pg.evaluate(() => window.__ss.lockedReady);
+  await pg.evaluate(() => (window.requestAnimationFrame = () => 0));
+  const f = await pg.evaluate(() => {
+    const ss = window.__ss, n = ss.op, S = window.SSQ, E = S.engine(), gift = S.beat("ch1-mops-gift"), bed = S.beat("ch1-bedtime-story");
+    n.q = [];
+    n.cur = null;
+    n.ch1Morning = null;
+    E.tvStory();
+    const out = { frames: 0, cardFrames: 0, putFrames: 0, walkFrames: 0, stampFrames: 0, sleepFrames: 0, noSquatch: [], badCue: [], restart: null };
+    const frame = (where) => {
+      ss.tick(0.05);
+      ss.drawFrame();
+      const d = bed.debug(), cue = S.refinedCue("home"), now = S.musicNow().cue;
+      if (!d.phase || d.phase === "end") return;
+      out.frames++;
+      out[where + "Frames"]++;
+      // (a card covers the whole screen and the room is not drawn under it, 60-frame-draw.js: the cue is still checked)
+      if (!(n.cur && n.cur.k === "card") && !(d.drew && d.drew.squatch) && !(d.drew && d.drew.black > 0.5)) out.noSquatch.push({ where, phase: d.phase, drew: d.drew && Object.keys(d.drew) });
+      if (cue !== "bedtime" || (now !== "bedtime" && now !== "")) out.badCue.push({ where, phase: d.phase, cue, now });
+    };
+    const tapCards = () => { const c = n.cur; if (c && ["card", "cutaway", "bub", "panel", "wait"].includes(c.k) && !(c.k === "cutaway" && c.auto)) ((n.bt = 1), ss.opTap()); };
+    // to the switch card
+    for (let i = 0; i < 9000 && !(n.cur && n.cur.k === "card" && n.cur.id === "switch"); i++) { tapCards(); ss.tick(0.05); }
+    for (let i = 0; i < 40; i++) frame("card");
+    out.cardUp = !!(n.cur && n.cur.k === "card");
+    // ↺ on the card (the shortcut leaves no saved step): the card comes again, playable
+    ss.sectionReset();
+    for (let k = 0; k < 10; k++) ss.tick(0.05);
+    out.restart = { cur: n.cur && n.cur.k + ":" + n.cur.id, who: E.playing(), step: n.ch1Step };
+    for (let i = 0; i < 40; i++) frame("card");
+    for (let i = 0; i < 9000 && n.cur && n.cur.k === "card"; i++) { (n.bt = 1), ss.opTap(); frame("card"); }
+    for (let i = 0; i < 400 && !(n.ctrl && !n.cur && gift.debug().state.step === "put"); i++) frame("card");
+    out.afterCard = { ctrl: !!n.ctrl, chip: ss.chipNow(), step: gift.debug().state.step };
+    // PUT
+    for (let i = 0; i < 40; i++) frame("put");
+    const P = gift.debug().places;
+    for (let k = 0; k < 600; k++) { const o = ss.offerNow(); if (o && o.spot.id === "mg-put") break; E.step("mops", P.reach.x + 90, P.reach.y + 30, 200, 0.05); frame("walk"); }
+    ss.actionDown(); ss.actionUp();
+    for (let i = 0; i < 600 && gift.debug().state.step !== "stamp"; i++) frame("walk");
+    for (let i = 0; i < 40; i++) frame("put");
+    // STAMP
+    ss.actionDown(); ss.actionUp();
+    for (let i = 0; i < 400 && gift.debug().state.step !== "done"; i++) frame("stamp");
+    // the sleep, to the card back to Squatch
+    for (let i = 0; i < 3000 && !(n.cur && n.cur.k === "card"); i++) frame("sleep");
+    out.end = { who: E.playing(), cur: n.cur && n.cur.id };
+    return out;
+  });
+  g.check("↺ on the switch card brings back a playable first step (Mops the player, the chip, PUT waiting)", f.cardUp && f.restart && f.restart.who === "mops" && f.restart.step === "mg-put" && f.afterCard.ctrl && f.afterCard.chip === CHIP && f.afterCard.step === "put", f);
+  g.check("every frame from the card to the sleep was checked (card, PUT, the walks, STAMP, the sleep)", f.cardFrames >= 80 && f.putFrames > 60 && f.walkFrames > 0 && f.stampFrames > 5 && f.sleepFrames > 40, { card: f.cardFrames, put: f.putFrames, walk: f.walkFrames, stamp: f.stampFrames, sleep: f.sleepFrames });
+  g.check("Squatch stays drawn in his bed on every one of those frames (while PUT and STAMP wait, in the walks and the sleep)", f.noSquatch.length === 0, f.noSquatch.slice(0, 5));
+  g.check("the music cue stays \"bedtime\" on every one of those frames", f.badCue.length === 0, f.badCue.slice(0, 5));
+  g.check("the sleep ends on the card back to Squatch", f.end.who === "mops" || !!f.end.cur, f.end);
+  g.check("no page errors (every-frame run)", pe.length === 0, pe.slice(0, 3));
+  await pg.close();
+}
+
+// Day 2 reached any other way (the ?beat=day2 link, the Continue tile's Day 2 parts): no gift was played, the note counts as stamped,
+// and the morning's later pictures (the box with the gift in it, the close-up, the floor rocket) are given the stamp.
+{
+  const { page: p2d, errors: e2d } = await g.open("?beat=day2", { width: 375, height: 812, isMobile: true, hasTouch: true });
+  await p2d.evaluate(() => window.__ss.lockedReady);
+  await p2d.evaluate(() => (window.requestAnimationFrame = () => 0));
+  const d2 = await p2d.evaluate(() => {
+    const ss = window.__ss, n = ss.op, E = window.SSQ.engine();
+    for (let i = 0; i < 20; i++) ss.tick(0.05);
+    const viaLink = n.ch1MopsGift ? { ...n.ch1MopsGift } : null;
+    E.resetChapter();
+    E.day2Begin(false);
+    for (let i = 0; i < 4; i++) ss.tick(0.05);
+    return { viaLink, viaTile: n.ch1MopsGift ? { ...n.ch1MopsGift } : null };
+  });
+  g.check("Day 2 by the ?beat=day2 link or the Continue tile starts with the gift done and the note stamped", !!d2.viaLink && d2.viaLink.step === "done" && d2.viaLink.stamped === true && !!d2.viaTile && d2.viaTile.step === "done" && d2.viaTile.stamped === true, d2);
+  g.check("no page errors (Day 2 by the link)", e2d.length === 0, e2d.slice(0, 3));
+  await p2d.close();
+}
+const hmSrc = readFileSync(join(root, "src", "modules", "home-morning.js"), "utf8"),
+  artSrc = readFileSync(join(root, "src", "modules", "home-morning-art.js"), "utf8");
+g.check("the stamp is passed to every drawing of the note after Day 1 (floor, held up, carried, the box with the gift, the close-up)", (hmSrc.match(/drawBoxWithGift\([^)]*stamped\(\)\)/g) || []).length === 2 && (hmSrc.match(/drawRocket\([^;]*stamped: stamped\(\)/g) || []).length === 3 && /ch1MopsGift/.test(artSrc) && /drawGiftNote\(ctx, box\.x1 - 9, box\.y0 \+ 3, 1, 2\.5, stamped\)/.test(artSrc));
 
 g.check("no page errors", errors.length === 0, errors);
 await g.finish("play-as-mops");
