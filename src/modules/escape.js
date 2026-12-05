@@ -54,6 +54,10 @@ function esRollStraight(r, x, y, speed, dt) {
 }
 import { withCameraLayer } from "./bay-camera.js";
 import { drawBayVentPull } from "./vent-pull.js";
+import { tickVent, moveTufts, ventTufts } from "./party-vent.js";
+import { createPartySound } from "./party-sound.js";
+import { drawTuft } from "./party-art.js";
+import { BAY_VENT } from "./evening-place.js";
 import { storyHeart } from "./mops-hearts.js";
 import { escapeWords } from "./escape-lines.js";
 import { OFFICE_CODE, BAY_DAY, BAY_NIGHT, ES_HOME, ES_BAY, ROBOT_SIGHT, VENT_ROOM, VENT_TUNNEL, ES_HALLWAY, KEYPAD, keyAt, OFFICE, officePicture, OFFICE_V3_PICTURE, SITE, ES_BAR, SNACKS, ES_PACE, WEEK, MOP_CALM, MOPOFF, NEWS, ROUTE_HOME, ROUTE_VENT, ROUTE_OFFICE, ROUTE_BAR, ROUTE_HOME_NIGHT, HALL_GUEST, PLAQUE, FOLLOW, ES_DOORS } from "./escape-place.js";
@@ -160,6 +164,7 @@ export const RESTART_TO = Object.freeze({
 
 export function createEscape(bridge) {
   const E = () => bridge.engine();
+  const psound = createPartySound(() => bridge.engine());
   watchCameraFeeds(E); // the office's video feeds close themselves when the office is gone (camera-feeds.js)
   const pic = (src) => (typeof Image !== "undefined" ? Object.assign(new Image(), { src }) : null);
   const pics = { day: pic(BAY_DAY), night: pic(BAY_NIGHT), vent: pic(VENT_ROOM.picture), office: pic(OFFICE_V3_PICTURE) };
@@ -246,6 +251,7 @@ export function createEscape(bridge) {
     plan: null,
     planAt: -1,
     vent: "",
+    furVent: {}, // the floor vent's fur rule (party-vent.js keeps its state here: cleared by ↺ and the chapter reset with the rest of ch1Escape)
     lamp: true,
     eyesAt: -1,
     noteLines: 0,
@@ -794,6 +800,26 @@ export function createEscape(bridge) {
     } else if (r.phase === "dock") {
       // once he is rolled up by the vent, the robot ends its rounds: into the mail room, where it docks and powers down
       roll(r, P.speed * 1.5, dt) && Object.assign(r, { phase: "asleep", t: 0, mark: "" });
+    }
+  }
+  // The bay's floor vent (its swirl is drawn in this picture): the party's vent rule, party-vent.js. Too close, a tuft of
+  // fur lifts off him and drifts in; staying, the fur goes in and the FUR alarm rings: the night robot goes to pull it and
+  // a guard comes in toward where he stands, the one capture rule ("by the vent"). The sneak step only: it is the step where
+  // he walks free and can roll up into a ball to hide.
+  function ventTick(l, dt) {
+    const e = E(),
+      s = e.pos("sq"),
+      F = l.furVent || (l.furVent = {});
+    e.room() !== "hangar" && F.vent && ((F.vent.tufts = []), (F.vent.t = 0));
+    moveTufts(F, dt);
+    const v = tickVent(F, dt, s, l.step === "sneak" && e.room() === "hangar" && !!e.get("ctrl") && !e.current() && !l.guard && l.pose === "stand" && e.get("sqPose") === "stand" && !!l.robot && l.robot.phase === "patrol", false, BAY_VENT.floor);
+    v === "warn" && psound.one("suction");
+    if (v === "fur") {
+      psound.one("suckIn");
+      bridge.alarmSound();
+      sfx("bleep");
+      Object.assign(l.robot, { phase: "pull", t: 0, mark: "" });
+      l.guard = newGuard(s);
     }
   }
   // The guard, every frame while he is out (bay-watch.js guardTick): caught, the LOCKUP card; lost, "They lost you.".
@@ -1465,6 +1491,7 @@ export function createEscape(bridge) {
     else if (mopView) mopoffClose();
     if (free && walking(l)) walkTick(l, dt);
 
+    ventTick(l, dt);
     // 47: at the vent, with nothing after him, Mops comes over and goes in
     if (free && l.step === "sneak" && e.room() === "hangar" && l.pose === "stand" && atVent() && l.robot && l.robot.phase === "patrol" && !l.guard) toVent();
     // 52: behind the snack counter
@@ -1752,6 +1779,9 @@ export function createEscape(bridge) {
     night && noteNightPicture("hangar"); // (the bay's night look is its locked night picture)
     drawBayVentPull(ctx, t); // the floor vent pulls air in; the big wall vent shows no swirl (Brian 2026-11-28; vent-pull.js)
     const out = { room: "hangar", night };
+    // his fur drifting into the floor vent (party-vent.js ventTufts; the drawn tufts are read by the tests)
+    out.tufts = ventTufts(l.furVent || {}, BAY_VENT.floor);
+    for (const tf of out.tufts) drawTuft(ctx, tf.x, tf.y, tf.s, tf.rot);
     // the grille swung open while Mops goes in or comes out; him, half in the dark hole
     if (l.crawl) {
       drawOpenVent(ctx, ES_BAY.vent);
