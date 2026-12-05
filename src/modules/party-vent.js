@@ -71,6 +71,9 @@ export function ventTug(P, sq, spot, t) {
   return { spot, k: Math.min(1, 0.35 + (0.65 * v.t) / VENT.stay), ux: dx / d, uy: dy / d, t };
 }
 
+/** How big a drifting tuft is drawn when it leaves him, in world pixels (Brian, 2026-12-04, the Day 2 bay vent clip: "Tuft needs to be bigger"; it was 11, now 24, a bit over twice that). It shrinks to 40% as it goes into the grille. */
+export const TUFT_SIZE = 24;
+
 /** Where the drifting tufts are now (for drawing): each slides and spins into the grille. */
 export function ventTufts(P, at = HALL.vent) {
   const v = P.vent;
@@ -80,6 +83,6 @@ export function ventTufts(P, at = HALL.vent) {
     .map((tf) => {
       const k = tf.k * tf.k,
         sw = Math.sin(tf.k * 8) * 10 * (1 - tf.k);
-      return { x: tf.x0 + (at.x - tf.x0) * k + sw, y: tf.y0 + (at.y - tf.y0) * k, s: 11 * (1 - tf.k * 0.6), rot: tf.k * 6 };
+      return { x: tf.x0 + (at.x - tf.x0) * k + sw, y: tf.y0 + (at.y - tf.y0) * k, s: TUFT_SIZE * (1 - tf.k * 0.6), rot: tf.k * 6 };
     });
 }

@@ -20,8 +20,8 @@ const { BAY } = await import(join(root, "src", "modules", "loading-bay-place.js"
 const g = await startGame({ port: 9864, name: "bay vent" });
 const V = BAY_VENT.floor;
 
-async function openAt(link) {
-  const o = await g.open(link, { width: 1100, height: 800 });
+async function openAt(link, size = { width: 1100, height: 800 }) {
+  const o = await g.open(link, size);
   await o.page.evaluate(() => window.__ss.lockedReady);
   await o.page.evaluate(() => (window.requestAnimationFrame = () => 0));
   await o.page.evaluate(() => {
@@ -198,6 +198,50 @@ g.check("the plant's hiding spot is out of the vent's reach (hiding beside it is
     return { step: nb.step, ctrl: !!n.ctrl, tufts, alarm: !!nb.alarm };
   }, V);
   g.check("the home step: standing on the vent takes no fur and rings nothing", res.step === "home" && res.tufts === 0 && !res.alarm, res);
+  g.check("no page errors", errors.length === 0, errors);
+  await ctx.close();
+}
+// ---------- 5: the tuft is big enough to read on a phone (Brian, 2026-12-04, review page card 1: "Tuft needs to be bigger") ----------
+// Its real drawn size: the same frame drawn with the tuft and without it (the bay's own fur list emptied), the pixels
+// that differ near the tuft, measured on the 390x844 phone screen (canvas pixels times the canvas's shown width).
+// Before the change the tuft drew 11 world pixels across and measured 5 by 5 on the phone; now 12 by 8 (the whole game is 960 wide, shown 390 wide).
+{
+  const { page, ctx, errors } = await openAt("?beat=bay:sneak", { width: 390, height: 844 });
+  await route(page, toVent, "(window.__sc.drew().tufts || []).length > 0");
+  const m = await page.evaluate(() => {
+    const ss = window.__ss,
+      cv = document.querySelector("canvas"),
+      c = cv.getContext("2d"),
+      shown = cv.getBoundingClientRect().width / cv.width;
+    let best = null;
+    for (let i = 0; i < 120 && !best; i++) {
+      window.__sc.frame();
+      const t = (window.__sc.drew().tufts || [])[0];
+      if (!t || t.s < 22) continue; // measure it while it is still fresh (it shrinks on its way in)
+      const b = window.__sc.bay(),
+        k = cv.width / 960,
+        R = Math.round(60 * k),
+        x0 = Math.max(0, Math.round(t.x * k) - R),
+        y0 = Math.max(0, Math.round(t.y * k) - R);
+      ss.drawFrame();
+      const withT = c.getImageData(x0, y0, 2 * R, 2 * R).data;
+      const keep = b.vent.tufts;
+      b.vent.tufts = [];
+      ss.drawFrame();
+      const without = c.getImageData(x0, y0, 2 * R, 2 * R).data;
+      b.vent.tufts = keep;
+      let minX = 1e9, maxX = -1, minY = 1e9, maxY = -1;
+      for (let p = 0; p < withT.length; p += 4) {
+        if (Math.abs(withT[p] - without[p]) + Math.abs(withT[p + 1] - without[p + 1]) + Math.abs(withT[p + 2] - without[p + 2]) < 30) continue;
+        const px = (p / 4) % (2 * R),
+          py = Math.floor(p / 4 / (2 * R));
+        minX = Math.min(minX, px); maxX = Math.max(maxX, px); minY = Math.min(minY, py); maxY = Math.max(maxY, py);
+      }
+      best = { s: t.s, w: Math.round((maxX - minX + 1) * shown), h: Math.round((maxY - minY + 1) * shown), shown: Math.round(shown * 100) / 100 };
+    }
+    return best;
+  });
+  g.check("the drawn tuft measures at least 10 px wide and 7 px tall on a 390x844 phone (before: 5 by 5)", !!m && m.w >= 10 && m.h >= 7, m);
   g.check("no page errors", errors.length === 0, errors);
   await ctx.close();
 }
