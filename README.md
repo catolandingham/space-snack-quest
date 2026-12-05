@@ -4,23 +4,23 @@
 | Lines | Heading |
 | --- | --- |
 | 25–37 | # Space Snack Quest |
-| 38–280 | ## Chapter 1 redesign (on main) |
-| 281–295 | ## Music credits |
-| 296–326 | ## Source and build |
-| 327–337 | ## Debug link |
-| 338–345 | ## Automatic checks |
-| 346–349 | ## Screen fit |
-| 350–375 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 376–383 | ## Scene 1 morning |
-| 384–387 | ## SKIP on the sing-along |
-| 388–391 | ## The morning's new order and lines that move on by themselves |
-| 392–395 | ## Chapter 1 kid robot |
-| 396–412 | ## Phase 1: kitchen and diner clarity |
-| 413–425 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 426–439 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 440–449 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 450–467 | ## Progression tests |
-| 468–494 | ## Left as they were |
+| 38–281 | ## Chapter 1 redesign (on main) |
+| 282–296 | ## Music credits |
+| 297–327 | ## Source and build |
+| 328–338 | ## Debug link |
+| 339–346 | ## Automatic checks |
+| 347–350 | ## Screen fit |
+| 351–376 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 377–384 | ## Scene 1 morning |
+| 385–388 | ## SKIP on the sing-along |
+| 389–392 | ## The morning's new order and lines that move on by themselves |
+| 393–396 | ## Chapter 1 kid robot |
+| 397–413 | ## Phase 1: kitchen and diner clarity |
+| 414–426 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 427–440 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 441–450 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 451–468 | ## Progression tests |
+| 469–495 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -177,6 +177,7 @@ Round 9, group D (2026-11-28, draft PR `feat/ch1-r9-d` into `feat/ch1-r9-fixes`,
 2026-11-26, draft pull request on branch `feat/ch1-escape` (from `feat/ch1-lunch-sneak`), not merged. Beats 43 to 52, the escape, are a module (`src/modules/escape.js`, registered as `ch1-escape`; places, routes and timing in `escape-place.js`, drawings in `escape-art.js`, words in `escape-lines.js`) in place of the old steps, which are deleted from `src/game/14-ch1-day2.js` (`ch1SixDays` is the hand-over in, `ch1PackStart`, beat 53, the hand-over out). "Six days later" (a card, NEXT). The robots tease Mops in the loading bay by day (Squatch is not there; three robots circle him, one mimics his beard-mopping): both walkthrough lines, then Mops's bleat (`mops-bleat`). Home that night: the pancake brochure is pinned on the wall and outlined while Mops says his line; two wordless thought pictures over him (the Moon Pie crate going into the ship with two pairs of eyes in it; the office door with its keypad and a red padlock); Squatch's slip; his thought picture of the pink sheet flying into the vent; "Didn't a copy get sucked into the vent?". The night walk to the bay's big wall vent; Mops swings the grille open and crawls in. ROLL · ball by the vent (outlined; goal words after 20 s); a night robot patrols the bay with its cone; seen standing it shows "!", rolls round the plant to the FUR alarm and pulls it, a guard comes (the older program's one capture rule); rolled up he is lost, caught it is the LOCKUP card and the ball step again; rolled up by the vent the robot docks in the mail room and powers down. Inside the vent (no locked picture: a placeholder room): the grille on the left with his eyes between the slats, Mops at his desk with his back to it, the IDEAS FOR GUARDIANS board, the detective wall, the TOYS bin; close-ups of the detective wall (Mars crossed off, HAVE YOU SEEN? flyers) and of the Mars letter stamped NO (NEXT each); the pink sheet is outlined for "I hope Mops doesn't notice..."; a close-up of Mops writing the new Guardian note, signed "— The Guardians" with a white hair on it; he takes the sheet in his mouth without looking. In the bay: "Hurry, hurry, pink slip, got it!", "Get it before he sees it.", GRAB · pink slip. The hallway: Mops looks at the photo wall; a close-up of the sheet in Squatch's paw (the paw print in the ORDER MORE ROBOTS box, the code 169556 outlined, Brian's code from chat 2026-11-26); the keypad over the blurred hallway: a wrong key buzzes red and clears (no penalty), the keyboard's digits work too; 169556 opens the door. The office (the locked office picture, Mops drawn in it): RETURN · empty crate at the desk opens the Moon Pie site: MOON PIES, a small grey "Order new box", a big outlined "Return empty crate"; the crate rides into the ship, a green tick. The snack counter: "This time, take all the snacks you want."; four snacks into his bag (a count), "I'm worried about the Guardians. I'll leave them some food.", a plate with a little G card shows and the last two go on it; hearts over Mops, no words. Home: OPEN · closet, PUT IN · box, the Day 2 box close-up (MY GARDIAN BOX, MY GUARDIANS) with the slip tucked under the notes; the door shuts; asleep in bed; beat 53. The bridge gained `speakerAt` (the party's and the escape's speakers) and lets a beat draw the loading bay and the vent (`hallOwner`); the hand-over gained `goTo`, `packStart`, `callSecurity`, `secOn`, `drawRobot`. Localhost link: `?beat=escape` (or `escape:ball|grab|pad|computer|snacks|closet`). Brian's video notes of 2026-11-26 (story, lines and order unchanged; a writer is reworking 37 to 52): the bay's walkway, plant, bin and mail room and the office's desk, chair and cabinet are solid, and every walk goes round them (`bay-watch.js`); the ball by the vent sits on the floor with a shadow; the first view inside the vent is held still; thought bubbles sit above the head with a clear gap (`thought-place.js`); a robot or guard reacts only after its drawn cone has been on him for half a second, a "?" filling in first, and security is the party's blue guard with its flashlight cone shown the whole time (`bay-watch.js`); lines longer than about 12 words come in two bubbles (`line-split.js`); the office code is written in pen (`pen-digits.js`); every night room has the night look (`night-look.js`). Check: `tests/escape.mjs`. Showing tool: `node tools/escape-showing.mjs escape|seen <out.mp4>`. Docs match main: yes. Not yet played by a person.
 
 
+2026-12-05, PR #178 (`feat/play-as-mops`), not merged: the yellow PUT target is now the floor at the foot of the bed where the rocket is set down, not the whole crate bed (Brian, 2026-12-05). Also recorded: "You are MOPS now.", "You are SQUATCH now." and "Squatch: pick up the gift" are OK; three placeholder drawings are redrawn later (backlog). Docs match main: yes.
 2026-12-04, branch `feat/play-as-mops` (from `main`), not merged. Play as Mops at the end of Day 1 (`src/modules/mops-gift.js`, `mops-gift-art.js`, `mops-gift-lines.js`; test `tests/play-as-mops.mjs`): after the bedtime story's tuck-in the player switches to Mops, presses PUT · rocket and STAMP · note, Mops sleeps, and Day 2 starts as Squatch. Suites that tap through the evening call `window.__playGift()` (`GIFT_HELPER` in `tests/game-page.mjs`).
 
 2026-11-26 (round D, merge), draft pull request #91, not merged. The home morning's merge of the party's round D is merged in (the one highlight style, the crowd and voices, Floating in Space as the title, the walk-tap ring gone, walk-through doorways). The lunch sneak follows the one highlight style (Brian 2026-11-26: "So E, but thicker, but not quite as thick as A"): no pulsing yellow glow anywhere in it; the hallway doorway has its dashed goal line, Mops has the line round him at GIVE · lunch, the plate its traced line (also while Mops says his line), and during an alarm the plant its traced line and the crates a line, drawn just after each thing so nothing covers it (`lunch-sneak-art.js` `drawLunchGoalLine`; `tests/highlight-style.mjs` covers the lunch). The kid-play robot gets through the lunch sneak again: it had marked the walk-through hallway doorway (a place with no button) as done whenever it pressed HIDE or ROLL, so it hid in the plant over and over until its 900 s ran out; the game was right (`tests/ch1-kid-play.mjs`). The lunch sneak's alarm now sounds the red alert whoops while it rings and they search, as at the party (Brian #52); it rang the old bell (`lunch-sneak.js` alarm `bell`; `tests/lunch-sneak.mjs` checks). The showing tool's morning video follows the round D morning (the PA, the note close-up, the walk to the bag) by what is on screen (`tools/party-showing.mjs morning`). Docs match main: yes. Not yet played by a person.

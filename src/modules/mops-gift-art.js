@@ -20,6 +20,9 @@ export const GIFT_PLACES = Object.freeze({
   rocket: MORNING_THINGS.rocket,
   stand: Object.freeze({ x: 440, y: 590 }),
   bed: Object.freeze({ x0: 76, x1: 294, y0: 390, y1: 552 }),
+  // The floor at the foot of the bed where the rocket is set down (PUT's yellow target, Brian 2026-12-05): a patch of floor round the
+  // middle of the rocket's base, about the width of the rocket and a little deeper.
+  floor: Object.freeze({ x0: MORNING_THINGS.rocket.x - 34, x1: MORNING_THINGS.rocket.x + 34, y0: MORNING_THINGS.rocket.y - 18, y1: MORNING_THINGS.rocket.y + 16 }),
   reach: Object.freeze({ x: 350, y: 520, r: 150 }),
 });
 

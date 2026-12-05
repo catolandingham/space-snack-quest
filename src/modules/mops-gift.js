@@ -5,8 +5,8 @@
  * learns that Mops is the Guardians. What the player sees, step by step (every word is from mops-gift-lines.js):
  *   card    "You are MOPS now." (the switch, announced: the one switch rule, switchTo), NEXT.
  *   put     goal chip "Mops: leave a gift for Squatch". Mops stands by the sleeping Squatch with the toy rocket in his hoof (its
- *           note tied on). The crate bed is outlined (the one dashed line, from the locked picture); walk him up to it and
- *           PUT · rocket.
+ *           note tied on). The floor at the foot of the bed, where the rocket will be set down, is outlined (the one dashed line); walk him up
+ *           to it and PUT · rocket.
  *   down    wordless: he walks round to the foot of the bed, to where the morning finds the rocket, and sets it down.
  *   stamp   the same chip; the note tied to the rocket is outlined (the one dashed line, from its own drawing). STAMP · note.
  *   stamped wordless: the stamp comes out of his hoof, presses the note (a red mark stays on it, no words) and goes away;
@@ -261,7 +261,7 @@ export function createMopsGift(bridge) {
       const g = live(),
         e = E();
       if (!g || !e.get("ctrl")) return [];
-      if (g.step === "put") return [spotFor("mg-put", "button-put", GIFT_PLACES.reach, GIFT_PLACES.bed, put)];
+      if (g.step === "put") return [spotFor("mg-put", "button-put", GIFT_PLACES.reach, GIFT_PLACES.floor, put)];
       if (g.step === "stamp") return [spotFor("mg-stamp", "button-stamp", { x: GIFT_PLACES.rocket.x, y: GIFT_PLACES.rocket.y, r: 160 }, noteBox(), stamp)];
       return [];
     },

@@ -4,8 +4,8 @@
  * "PUT · rocket" and "STAMP · note"; Day 2 starts after. Checked at phone size, from the TV story, tapped through:
  *   - the switch to Mops is announced (the card "You are MOPS now.", with a reason line), waits for NEXT, goes through switchTo;
  *   - the chip reads exactly "Mops: leave a gift for Squatch"; the button reads exactly "PUT · rocket" once he is by the bed and
- *     not before; the rocket is drawn in his hoof then, and the crate bed is what the yellow line goes round (its place is the
- *     locked picture's, not typed here);
+ *     not before; the rocket is drawn in his hoof then, and the floor at the foot of the bed, where the rocket will be set down, is what the yellow
+ *     line goes round (Brian 2026-12-05; its place is GIFT_PLACES.floor, not typed here);
  *   - nothing moves on by itself: with the player doing nothing the step waits (a minute of game time), the rocket is not on the
  *     floor, the room has no stamp;
  *   - PUT · rocket: he walks to the foot of the bed and sets the rocket down where the morning finds it; the button then reads
@@ -143,7 +143,7 @@ g.check("the rocket is drawn in his hoof while he carries it (visible where the 
 g.check("nothing moves on by itself: a minute with no touch, he is still, the step and the rocket are as they were, no stamp", p1.waited.step === "put" && p1.waited.gift === "hoof" && p1.waited.still && !p1.waited.drew.stamp && !p1.waited.drew.floor, p1.waited);
 g.check('by the bed the big button reads exactly "PUT · rocket"', p1.near.button === PUT, p1.near);
 g.check("its spot is the one entry mg-put (the ring and the trigger come from the same entry)", p1.near.spot === "mg-put", p1.near.spot);
-g.check("the yellow line goes round the crate bed (the locked picture's bed box, from goal-targets.js), nothing hand-typed here", !!p1.near.goalMark && p1.near.goalMark.id === "mg-put" && p1.near.goalMark.box.x0 > 50 && p1.near.goalMark.box.x1 < 320 && p1.near.goalMark.box.y0 > 370 && p1.near.goalMark.box.y1 < 580, p1.near.goalMark);
+g.check("the yellow line goes round the floor at the foot of the bed, where the rocket is set down (Brian 2026-12-05), not round the whole crate bed", !!p1.near.goalMark && p1.near.goalMark.id === "mg-put" && p1.near.goalMark.box.x0 > 290 && p1.near.goalMark.box.x1 < 420 && p1.near.goalMark.box.y0 > 550 && p1.near.goalMark.box.y1 < 640 && p1.near.goalMark.box.x1 - p1.near.goalMark.box.x0 < 130, p1.near.goalMark);
 
 // ↺ at the put step brings back the put step (checkpoint saved when control came)
 const rs1 = await page.evaluate(() => {
