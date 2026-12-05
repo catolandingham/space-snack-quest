@@ -4,23 +4,23 @@
 | Lines | Heading |
 | --- | --- |
 | 25–37 | # Space Snack Quest |
-| 38–268 | ## Chapter 1 redesign (on main) |
-| 269–283 | ## Music credits |
-| 284–314 | ## Source and build |
-| 315–325 | ## Debug link |
-| 326–333 | ## Automatic checks |
-| 334–337 | ## Screen fit |
-| 338–361 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 362–369 | ## Scene 1 morning |
-| 370–373 | ## SKIP on the sing-along |
-| 374–377 | ## The morning's new order and lines that move on by themselves |
-| 378–381 | ## Chapter 1 kid robot |
-| 382–398 | ## Phase 1: kitchen and diner clarity |
-| 399–411 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 412–425 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 426–435 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 436–453 | ## Progression tests |
-| 454–480 | ## Left as they were |
+| 38–269 | ## Chapter 1 redesign (on main) |
+| 270–284 | ## Music credits |
+| 285–315 | ## Source and build |
+| 316–326 | ## Debug link |
+| 327–334 | ## Automatic checks |
+| 335–338 | ## Screen fit |
+| 339–362 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 363–370 | ## Scene 1 morning |
+| 371–374 | ## SKIP on the sing-along |
+| 375–378 | ## The morning's new order and lines that move on by themselves |
+| 379–382 | ## Chapter 1 kid robot |
+| 383–399 | ## Phase 1: kitchen and diner clarity |
+| 400–412 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 413–426 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 427–436 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 437–454 | ## Progression tests |
+| 455–481 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -232,6 +232,7 @@ The dance is touch the glowing spots: one spot on him glows with a ring closing 
 
 2026-11-13. Brian said yes, merge (without the beard gag). Pull requests #21 and #23 are on main. The rooms are Brian's locked pictures in `docs/locked-rooms/`. Walks stop at the doors on those pictures. After the opening walk, control stays on and the chip says to sing along. In the locked bedroom the bed and the mop bucket stop you (the G box is in the closet on day 1; locked picture v5). Mops's beard hangs to the floor. There is no mop prop and no cut-in at the bucket. The title screen no longer logs "Va is not defined" every frame. The rule there, word for word: "Do not redraw a room freehand, and do not change these files, without Brian's yes and a new locked version." Mops's beard is his mop; no separate mop prop. A new game takes the lunch, sneaks the hallway, and hands it to Mops. The Nov 8 docs pulls were checked. Anything still missing is section G of `docs/OPEN-ASKS.md`. On 2026-11-13 Brian approved the gallery words "TIED TOGETHER FOREVER", "ME" / "MOPS", and "BEEP BEEP", and the gameplay in R92–R95. At 4:10 AM ET he approved Mops's gate lines: "He's with me." and "No thanks. We're getting my goat." At 6:12 AM ET he said to build the home song with the old lines, point the bedroom arrows away from the bucket, and remove the keyboard instructions under the game. The title picture stays. Docs match main: yes. Do not merge.
 2026-11-23. The joystick and the ACTION button are always on screen, on every device (Brian: "touch doesn't work at all for singing with mops, so I think controls (joystick, etc.) should just always be shown"). The "Show touch controls" button is gone. `tests/controls-always.mjs`.
+2026-12-04. Brought the two trackers current: `docs/BRIAN-ASKS-OPEN.md` now holds every ask not yet in the game from 2026-11-23 to 2026-12-04 (ranked by the 2026-11-30 audit), what each open pull request builds, the two contradictions in his words, and what merged since; `docs/CHAPTER-1-PROBLEMS.md` gains problem 20 (silent stretches, the 17.5 s title loop). Docs only, no code. Docs match main: yes. Not yet played by a person.
 2026-11-23. What to build next lives in `docs/BRIAN-ASKS-OPEN.md`: everything Brian asked for that is not in the game yet, in his own words, from all three threads, checked against main and by an independent review. The full lists are in his private archive. `docs/OPEN-ASKS.md` (Nov 9) moved to `docs/old/`.
 
 2026-11-23. One sound button for music and sound effects (Brian: "Let's just have one button to turn on music and sound effects", the Battle Ostriches plan). Sound is off until the player taps the speaker under the picture; it shows a slash while off. One tap turns music and sound effects on, started inside that tap so iPhones allow it (the music file is started then too); another tap turns them off. The choice is saved on the device; if it was left on, the next tap after a locked phone or a reload brings it back. Taps on the game never turn sound on. The volume steps are gone. The ♪ sing-along button is gone (the morning's SING ALONG action button replaces it). `tests/sound-button.mjs`.
