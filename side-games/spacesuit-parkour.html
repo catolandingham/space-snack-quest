@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Spacesuit Parkour</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b2430; overflow: hidden; }
+  body { display: flex; flex-direction: column; font-family: "Trebuchet MS", Arial, sans-serif; color: #22242c; }
+  #bar {
+    padding: 8px 12px; background: #f4f1ea; border-bottom: 3px solid #22242c;
+    font-size: 16px;
+  }
+  #stage { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; }
+  canvas {
+    display: block;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    background: #1b2430;
+  }
+</style>
+</head>
+<body>
+<div id="bar">Test page only. Not in the story. Press START.</div>
+<div id="stage"><canvas id="game"></canvas></div>
+<script>
+  // Repo root, so the pictures load on this test server and on a link that is not at the site root.
+  var base = document.createElement("base");
+  base.href = new URL("../", location.href).href;
+  document.head.appendChild(base);
+</script>
+<script type="module">
+import { startSpacesuitParkour } from "./src/modules/spacesuit-parkour.js";
+
+var canvas = document.getElementById("game");
+var game = null;
+
+function fit() {
+  var stage = document.getElementById("stage");
+  var s = Math.min(stage.clientWidth / 960, stage.clientHeight / 640);
+  if (!s || s <= 0) return;
+  canvas.style.width = Math.floor(960 * s) + "px";
+  canvas.style.height = Math.floor(640 * s) + "px";
+}
+
+function boot() {
+  if (game) game.stop();
+  game = startSpacesuitParkour(canvas, {
+    onEnd: function (r) {
+      window.__result = r;
+      if (r.won) boot();
+    },
+  });
+  window.__game = game;
+}
+
+fit();
+window.addEventListener("resize", fit);
+if (window.ResizeObserver) new ResizeObserver(fit).observe(document.getElementById("stage"));
+
+window.startSpacesuitParkour = startSpacesuitParkour;
+window.bootParkour = boot;
+
+if (location.search.indexOf("test=1") < 0) boot();
+</script>
+</body>
+</html>

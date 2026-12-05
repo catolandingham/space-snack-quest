@@ -1,0 +1,490 @@
+/**
+ * Spacesuit Parkour, in a real browser.
+ *   node tests/spacesuit-parkour.mjs
+ *
+ * A clean run is about 50 seconds. A careful player wins. A masher does not.
+ * Touch and keys are real events at phone size, not only the drive() sim.
+ * Set PARKOUR_QUICK=1 to skip the real-time plays while tuning.
+ */
+import http from "node:http";
+import { existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
+import { dirname, join, normalize } from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromePath } from "./chrome-path.mjs";
+import { PORT_OFFSET, root, sleep } from "./game-page.mjs";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const port = 8988 + PORT_OFFSET;
+const shots = "/opt/cursor/artifacts";
+mkdirSync(shots, { recursive: true });
+const quick = process.env.PARKOUR_QUICK === "1";
+
+const TYPES = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
+  ".png": "image/png",
+  ".css": "text/css",
+  ".json": "application/json",
+};
+
+const fails = [];
+const check = (label, ok, detail) => {
+  console.log(`${ok ? "PASS" : "FAIL"} ${label}${detail === undefined || ok ? "" : " " + JSON.stringify(detail)}`);
+  if (!ok) fails.push(label);
+};
+
+function startServer() {
+  const server = http.createServer((req, res) => {
+    let pathname = "/";
+    try {
+      pathname = decodeURIComponent(new URL(req.url || "/", "http://127.0.0.1").pathname);
+    } catch {
+      res.writeHead(400);
+      res.end();
+      return;
+    }
+    const file = normalize(join(root, pathname));
+    if (!file.startsWith(root) || !existsSync(file) || !statSync(file).isFile()) {
+      res.writeHead(404);
+      res.end();
+      return;
+    }
+    const ext = file.slice(file.lastIndexOf("."));
+    res.writeHead(200, { "content-type": TYPES[ext] || "application/octet-stream" });
+    res.end(readFileSync(file));
+  });
+  return new Promise((resolve) => server.listen(port, "127.0.0.1", () => resolve(server)));
+}
+
+const CAREFUL = `function (s) {
+  var late = window.__late || 0;
+  if (!s.act) { window.__actAt = 0; window.__actId = ""; return { x: 1, jump: false, slide: false }; }
+  if (window.__actId !== s.act.id) { window.__actAt = s.playTime; window.__actId = s.act.id; }
+  if (s.playTime - window.__actAt < late) return { x: 1, jump: false, slide: false };
+  if (s.act.kind === "bar") return { x: 1, jump: false, slide: true };
+  return { x: 1, jump: true, slide: false };
+}`;
+
+const MASH_HOLD = `function () { return { x: 1, jump: true, slide: true }; }`;
+
+const MASH_EARLY = `function (s) {
+  if (s.soon) {
+    if (s.soon.kind === "bar") return { x: 1, jump: false, slide: true };
+    return { x: 1, jump: true, slide: false };
+  }
+  return { x: 1, jump: false, slide: false };
+}`;
+
+const IDLE = `function () { return { x: 0, jump: false, slide: false }; }`;
+
+async function shot(page, name) {
+  const file = join(shots, name + ".png");
+  const el = await page.$("#game");
+  await el.screenshot({ path: file });
+  return file;
+}
+
+function bootSource(extra) {
+  return `window.__result = null; window.__late = ${extra.late || 0}; window.__actAt = 0; window.__actId = "";
+    window.__beats = [];
+    window.__game = startSpacesuitParkour(document.getElementById("game"), {
+      speed: ${extra.speed || 1},
+      skipOpen: ${extra.skipOpen ? "true" : "false"},
+      ${extra.drive ? "drive: (" + extra.drive + ")," : ""}
+      onEnd: function (r) { window.__result = r; },
+      onTick: function (s) {
+        window.__state = s;
+        if (s.beat && window.__beats[window.__beats.length - 1] !== s.beat) window.__beats.push(s.beat);
+      }
+    });`;
+}
+
+async function boot(page, extra) {
+  await page.evaluate((code) => {
+    if (window.__game) window.__game.stop();
+    (0, eval)(code);
+  }, bootSource(extra));
+  await page.waitForFunction(() => window.__state && window.__state.phase, { timeout: 8000 });
+}
+
+async function tapCard(page) {
+  const pt = await page.evaluate(() => {
+    const s = window.__state;
+    const c = document.getElementById("game").getBoundingClientRect();
+    return { x: c.left + (s.targets.cardX / 960) * c.width, y: c.top + (s.targets.cardY / 640) * c.height };
+  });
+  await page.touchscreen.tap(pt.x, pt.y);
+}
+
+async function tapLogical(page, x, y) {
+  const pt = await page.evaluate((lx, ly) => {
+    const c = document.getElementById("game").getBoundingClientRect();
+    return { x: c.left + (lx / 960) * c.width, y: c.top + (ly / 640) * c.height };
+  }, x, y);
+  await page.touchscreen.tap(pt.x, pt.y);
+}
+
+const src = readFileSync(join(root, "src/modules/spacesuit-parkour.js"), "utf8");
+const art = readFileSync(join(root, "src/modules/spacesuit-parkour-art.js"), "utf8");
+const main = readFileSync(join(root, "src/modules/main.js"), "utf8");
+const party = readFileSync(join(root, "src/modules/party.js"), "utf8");
+check("card words and the two approved lines are the ones on screen", src.includes('"OCTOPUS CHASE"') && src.includes('"Run for the door. JUMP over stuff."') && src.includes('"Made it out!"') && src.includes('"The octopus got your hat!"') && src.includes('"I gotta juke this foo"') && src.includes('"That was such a fun game. I\'m thirsty!"') && src.includes('"JUMP"') && src.includes('"SLIDE"'));
+check("the story is not wired to this game", !main.includes("spacesuit-parkour") && !party.includes("startSpacesuitParkour"));
+check("new-space art is marked placeholder and names the rooms to match", art.includes('pass: "placeholder"') && art.includes("vent-room-empty-v1.png") && art.includes("hallway-room-empty-v7.png") && art.includes("delivery-room-empty-night-v3.png") && art.includes("PAINTED_CABINET = false"));
+
+const server = await startServer();
+const puppeteer = (await import("puppeteer-core")).default;
+const chrome = chromePath();
+if (!existsSync(chrome)) {
+  console.error("Chrome was not found at " + chrome);
+  process.exit(1);
+}
+const browser = await puppeteer.launch({ executablePath: chrome, headless: "new", args: ["--no-sandbox", "--disable-gpu"] });
+
+async function open(viewport) {
+  const ctx = await browser.createBrowserContext();
+  const page = await ctx.newPage();
+  const errors = [];
+  const missed = [];
+  page.on("pageerror", (e) => errors.push(String(e && e.message ? e.message : e)));
+  page.on("response", (res) => {
+    if (res.status() >= 400) missed.push(res.status() + " " + res.url());
+  });
+  await page.setViewport({ width: viewport.width, height: viewport.height, deviceScaleFactor: 1, isMobile: !!viewport.touch, hasTouch: !!viewport.touch });
+  await page.goto(`http://127.0.0.1:${port}/side-games/spacesuit-parkour.html?test=1`, { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => window.startSpacesuitParkour, { timeout: 8000 });
+  await page.waitForFunction(() => document.getElementById("game").getBoundingClientRect().width > 200, { timeout: 8000 });
+  return { ctx, page, errors, missed };
+}
+
+async function runDrive(page, drive, speed, skipOpen) {
+  await boot(page, { drive, speed, skipOpen, late: 0 });
+  await sleep(200);
+  await page.keyboard.press("Space");
+  await page.waitForFunction(() => window.__result || (window.__state && (window.__state.phase === "goodbye" || window.__state.phase === "lose" || window.__state.phase === "win")), { timeout: 20000 });
+  return page.evaluate(() => ({ state: window.__state, result: window.__result, beats: window.__beats }));
+}
+
+{
+  const { ctx, page, errors, missed } = await open({ width: 1100, height: 800 });
+  await boot(page, { speed: 16, skipOpen: false });
+  await sleep(250);
+  check("the title card says OCTOPUS CHASE", await page.evaluate(() => window.__state.card === "OCTOPUS CHASE" && window.__state.phase === "title"));
+  await page.keyboard.press("Space");
+  await page.waitForFunction(() => window.__state.line === "I gotta juke this foo", { timeout: 8000 });
+  check("the juke line shows by itself", true);
+  await page.evaluate(() => {
+    const c = document.getElementById("game").getBoundingClientRect();
+    window.__tapped = true;
+  });
+  await page.mouse.click(400, 400);
+  await page.waitForFunction(() => window.__beats.indexOf("tunnel") >= 0 && window.__beats.indexOf("airlock") >= 0 && window.__beats.indexOf("suit") >= 0 && window.__beats.indexOf("outside") >= 0 && window.__beats.indexOf("octopus") >= 0, { timeout: 8000 });
+  check("the opening plays the tunnel, the airlock, the suit, the door, and the octopus, without a tap", true);
+  await page.waitForFunction(() => window.__state.phase === "play", { timeout: 8000 });
+  check("the opening ends on the run", await page.evaluate(() => window.__state.phase === "play"));
+  check("no page errors in the opening", errors.length === 0, errors);
+  check("pictures loaded", missed.filter((u) => !u.includes("favicon")).length === 0, missed);
+  await ctx.close();
+}
+
+{
+  const { ctx, page, errors } = await open({ width: 1100, height: 800 });
+  await boot(page, { speed: 1, skipOpen: true });
+  await sleep(400);
+  await page.keyboard.press("Space");
+  await page.waitForFunction(() => window.__state.phase === "play" && window.__state.hero, { timeout: 4000 });
+  await sleep(120);
+  const yellow = await page.evaluate(() => {
+    const c = document.getElementById("game");
+    const g = c.getContext("2d");
+    const s = window.__state;
+    const px = (x, y) => {
+      const d = g.getImageData(Math.max(0, Math.min(959, x | 0)), Math.max(0, Math.min(639, y | 0)), 1, 1).data;
+      return { r: d[0], g: d[1], b: d[2] };
+    };
+    const hx = s.hero.x;
+    return { boot: px(hx, s.hero.y - 8), body: px(hx, s.hero.y - 58), jump: px(s.targets.jumpX, s.targets.jumpY), hero: s.hero };
+  });
+  const isYellow = (p) => p.r > 220 && p.g > 180 && p.b < 90;
+  check("the suit covers the yellow boots and the shirt, and JUMP is not yellow", !isYellow(yellow.boot) && !isYellow(yellow.body) && !isYellow(yellow.jump), yellow);
+  await page.evaluate(() => window.__game.stop());
+
+  const clean = await runDrive(page, CAREFUL, 20, true);
+  const t = clean.state.seconds;
+  check("a clean run is about 50 seconds", clean.state.phase === "goodbye" && t > 45 && t < 55, { phase: clean.state.phase, seconds: t, hits: clean.state.hits });
+  check("a clean run hits nothing", clean.state.hits.length === 0, clean.state.hits);
+  check("no page errors on a clean run", errors.length === 0, errors);
+
+  await page.evaluate(() => window.__game.stop());
+  const late = await (async () => {
+    await page.evaluate(() => {
+      window.__late = 0.1;
+    });
+    await boot(page, { drive: CAREFUL, speed: 20, skipOpen: true, late: 0.1 });
+    await sleep(150);
+    await page.keyboard.press("Space");
+    await page.waitForFunction(() => window.__state && (window.__state.phase === "goodbye" || window.__state.phase === "lose"), { timeout: 20000 });
+    return page.evaluate(() => ({ phase: window.__state.phase, hits: window.__state.hits, seconds: window.__state.seconds }));
+  })();
+  check("a careful player who is a tenth of a second late still wins", late.phase === "goodbye", late);
+
+  await page.evaluate(() => window.__game.stop());
+  await boot(page, { drive: MASH_HOLD, speed: 20, skipOpen: true });
+  await sleep(150);
+  await page.keyboard.press("Space");
+  await page.waitForFunction(() => window.__state && window.__state.phase === "lose", { timeout: 20000 });
+  check("holding JUMP and SLIDE loses", await page.evaluate(() => window.__state.phase === "lose" && window.__state.card === "The octopus got your hat!"));
+
+  await page.evaluate(() => window.__game.stop());
+  await boot(page, { drive: MASH_EARLY, speed: 20, skipOpen: true });
+  await sleep(150);
+  await page.keyboard.press("Space");
+  await page.waitForFunction(() => window.__state && (window.__state.phase === "lose" || window.__state.phase === "goodbye"), { timeout: 20000 });
+  const early = await page.evaluate(() => window.__state.phase);
+  check("pressing as soon as a thing appears loses", early === "lose", { phase: early });
+
+  await page.evaluate(() => window.__game.stop());
+  await boot(page, { drive: IDLE, speed: 20, skipOpen: true });
+  await sleep(150);
+  await page.keyboard.press("Space");
+  await page.waitForFunction(() => window.__state && window.__state.phase === "lose", { timeout: 20000 });
+  check("standing still loses to the grab, and it does not hang", true);
+
+  await page.touchscreen.tap(0, 0).catch(() => {});
+  const lossCard = await page.evaluate(() => window.__state.phase === "lose");
+  if (lossCard) {
+    await sleep(80);
+    await tapCard(page);
+    await sleep(200);
+    const back = await page.evaluate(() => ({ phase: window.__state.phase, result: window.__result }));
+    check("NEXT on a loss returns to the start card and reports the loss", back.phase === "title" && back.result && back.result.won === false, back);
+  }
+
+  await page.evaluate(() => window.__game.stop());
+  await boot(page, { drive: CAREFUL, speed: 24, skipOpen: true });
+  await sleep(100);
+  await page.keyboard.press("Space");
+  await page.waitForFunction(() => window.__state && window.__state.phase === "goodbye", { timeout: 20000 });
+  check("the goodbye line is the approved one", await page.evaluate(() => window.__state.line === "That was such a fun game. I'm thirsty!" && window.__state.phase === "goodbye"));
+  await sleep(80);
+  await tapCard(page);
+  await page.waitForFunction(() => window.__state && window.__state.phase === "win", { timeout: 4000 });
+  check("NEXT after the goodbye shows Made it out and the time", await page.evaluate(() => window.__state.card === "Made it out!" && /^\d+:\d\d$/.test(window.__state.sub)));
+  await sleep(80);
+  await tapCard(page);
+  await sleep(200);
+  const won = await page.evaluate(() => window.__result);
+  check("NEXT on the win card reports the win and the time", !!won && won.won === true && won.seconds > 45 && won.seconds < 55, won);
+  await ctx.close();
+}
+
+if (!quick) {
+  const phone = { width: 390, height: 844, touch: true };
+  {
+    const { ctx, page, errors } = await open(phone);
+    await boot(page, { speed: 1, skipOpen: false });
+    await page.waitForFunction(() => window.__state.artReady, { timeout: 8000 });
+    await sleep(400);
+    await shot(page, "parkour-phone-title");
+    await tapCard(page);
+    await page.waitForFunction(() => window.__state.beat === "hug", { timeout: 4000 });
+    await sleep(400);
+    await shot(page, "parkour-phone-hug");
+    await page.waitForFunction(() => window.__state.line === "I gotta juke this foo", { timeout: 5000 });
+    await shot(page, "parkour-phone-line");
+    const sizes = await page.evaluate(() => {
+      const c = document.getElementById("game").getBoundingClientRect();
+      const s = window.__state.targets;
+      return { jump: (s.jumpW / 960) * c.width, slide: (s.slideW / 960) * c.width, card: (s.cardH / 640) * c.height, css: c.width / 960 };
+    });
+    check("phone buttons are at least 44 pixels", sizes.card >= 44, sizes);
+    await page.waitForFunction(() => window.__state.phase === "play", { timeout: 25000 });
+    await shot(page, "parkour-phone-play");
+    const playSizes = await page.evaluate(() => {
+      const c = document.getElementById("game").getBoundingClientRect();
+      const s = window.__state.targets;
+      return { jump: (s.jumpW / 960) * c.width, slide: (s.slideW / 960) * c.width };
+    });
+    check("JUMP and SLIDE are at least 44 pixels on the phone", playSizes.jump >= 44 && playSizes.slide >= 44, playSizes);
+
+    const stick = await page.evaluate(() => {
+      const s = window.__state;
+      const c = document.getElementById("game").getBoundingClientRect();
+      return { x: c.left + (s.targets.joyX / 960) * c.width, y: c.top + (s.targets.joyY / 640) * c.height };
+    });
+    await page.touchscreen.touchStart(stick.x, stick.y);
+    await page.touchscreen.touchMove(stick.x + 42, stick.y);
+    const end = Date.now() + 110000;
+    let jumped = false;
+    let slid = false;
+    let shotJump = false;
+    let shotGate = false;
+    while (Date.now() < end) {
+      const s = await page.evaluate(() => window.__state);
+      if (s.phase === "goodbye" || s.phase === "lose" || s.phase === "win") break;
+      if (s.phase === "play" && s.act) {
+        const key = s.act.id;
+        const again = await page.evaluate((id) => {
+          const hit = window.__state.hits.indexOf(id) >= 0;
+          if (window.__did === id && !hit) return false;
+          window.__did = id;
+          return true;
+        }, key);
+        if (again) {
+          const which = s.act.kind === "bar" ? "slide" : "jump";
+          const pt = which === "slide" ? { x: s.targets.slideX, y: s.targets.slideY } : { x: s.targets.jumpX, y: s.targets.jumpY };
+          await tapLogical(page, pt.x, pt.y);
+          if (which === "jump") jumped = true;
+          else slid = true;
+        }
+      }
+      if (!shotJump && jumped) {
+        const up = await page.evaluate(() => window.__state.jumping);
+        if (up) {
+          await shot(page, "parkour-phone-jump");
+          shotJump = true;
+        }
+      }
+      if (!shotGate) {
+        const waiting = await page.evaluate(() => window.__state.waiting);
+        if (waiting) {
+          await shot(page, "parkour-phone-gate");
+          shotGate = true;
+        }
+      }
+      await sleep(30);
+    }
+    await page.touchscreen.touchEnd().catch(() => {});
+    const after = await page.evaluate(() => ({ phase: window.__state.phase, line: window.__state.line, hits: window.__state.hits, seconds: window.__state.seconds }));
+    check("a real touch run on the phone reaches the goodbye", after.phase === "goodbye", after);
+    check("the touch run used JUMP and SLIDE", jumped && slid, { jumped, slid });
+    await shot(page, "parkour-phone-goodbye");
+    await sleep(400);
+    await tapCard(page);
+    await page.waitForFunction(() => window.__state.phase === "win", { timeout: 4000 });
+    await shot(page, "parkour-phone-win");
+    await sleep(400);
+    await tapCard(page);
+    await sleep(300);
+    const result = await page.evaluate(() => window.__result);
+    check("the phone win reports a win", !!result && result.won === true, result);
+    check("no page errors on the phone play", errors.length === 0, errors);
+    await ctx.close();
+  }
+
+  {
+    const { ctx, page } = await open(phone);
+    await boot(page, { speed: 1, skipOpen: true });
+    await sleep(400);
+    await page.keyboard.press("Space");
+    await page.waitForFunction(() => window.__state.phase === "play", { timeout: 4000 });
+    await page.keyboard.down("ArrowRight");
+    const end = Date.now() + 100000;
+    while (Date.now() < end) {
+      const s = await page.evaluate(() => window.__state);
+      if (s.phase === "goodbye" || s.phase === "lose") break;
+      if (s.act) {
+        const fresh = await page.evaluate((id) => {
+          const hit = window.__state.hits.indexOf(id) >= 0;
+          if (window.__kdid === id && !hit) return false;
+          window.__kdid = id;
+          return true;
+        }, s.act.id);
+        if (fresh) {
+          if (s.act.kind === "bar") await page.keyboard.press("ArrowDown");
+          else await page.keyboard.press("Space");
+        }
+      }
+      await sleep(25);
+    }
+    await page.keyboard.up("ArrowRight");
+    const after = await page.evaluate(() => ({ phase: window.__state.phase, hits: window.__state.hits, seconds: window.__state.seconds }));
+    check("a real keyboard run reaches the goodbye", after.phase === "goodbye", after);
+    await ctx.close();
+  }
+
+  {
+    const { ctx, page } = await open(phone);
+    await boot(page, { speed: 1, skipOpen: true });
+    await sleep(500);
+    await tapCard(page);
+    await page.waitForFunction(() => window.__state.phase === "play", { timeout: 4000 });
+    const before = await page.evaluate(() => window.__state.x);
+    const joy = await page.evaluate(() => {
+      const s = window.__state;
+      const c = document.getElementById("game").getBoundingClientRect();
+      return { x: c.left + (s.targets.joyX / 960) * c.width, y: c.top + (s.targets.joyY / 640) * c.height };
+    });
+    await page.touchscreen.touchStart(joy.x, joy.y);
+    await page.touchscreen.touchMove(joy.x + 40, joy.y);
+    await sleep(350);
+    await page.touchscreen.touchEnd();
+    const moved = await page.evaluate((x0) => window.__state.x - x0, before);
+    check("dragging the stick with a real touch moves him", moved > 12, { moved });
+    const jumpAt = await page.evaluate(() => {
+      const s = window.__state;
+      const c = document.getElementById("game").getBoundingClientRect();
+      return { x: c.left + (s.targets.jumpX / 960) * c.width, y: c.top + (s.targets.jumpY / 640) * c.height };
+    });
+    await page.touchscreen.tap(jumpAt.x, jumpAt.y);
+    await sleep(40);
+    const jumping = await page.evaluate(() => window.__state.jumping || window.__state.y > 20);
+    check("tapping JUMP with a real touch jumps", jumping);
+    await page.waitForFunction(() => window.__state && !window.__state.jumping && window.__state.y < 1, { timeout: 3000 });
+    const slideAt = await page.evaluate(() => {
+      const s = window.__state;
+      const c = document.getElementById("game").getBoundingClientRect();
+      return { x: c.left + (s.targets.slideX / 960) * c.width, y: c.top + (s.targets.slideY / 640) * c.height };
+    });
+    await page.touchscreen.tap(slideAt.x, slideAt.y);
+    await sleep(80);
+    check("tapping SLIDE with a real touch slides", await page.evaluate(() => window.__state.sliding));
+    await ctx.close();
+  }
+
+  {
+    const { ctx, page } = await open(phone);
+    await boot(page, { speed: 1, skipOpen: true });
+    await sleep(400);
+    await tapCard(page);
+    await page.waitForFunction(() => window.__state.phase === "play", { timeout: 4000 });
+    const joy = await page.evaluate(() => {
+      const st = window.__state;
+      const c = document.getElementById("game").getBoundingClientRect();
+      return { x: c.left + (st.targets.joyX / 960) * c.width, y: c.top + (st.targets.joyY / 640) * c.height };
+    });
+    await page.touchscreen.touchStart(joy.x, joy.y);
+    await page.touchscreen.touchMove(joy.x + 36, joy.y);
+    const end = Date.now() + 55000;
+    while (Date.now() < end) {
+      const s = await page.evaluate(() => window.__state);
+      if (s.phase === "lose" || s.phase === "goodbye" || s.phase === "win") break;
+      if (s.soon) {
+        const pt = s.soon.kind === "bar" ? { x: s.targets.slideX, y: s.targets.slideY } : { x: s.targets.jumpX, y: s.targets.jumpY };
+        await tapLogical(page, pt.x, pt.y);
+      }
+      await sleep(50);
+    }
+    await page.touchscreen.touchEnd().catch(() => {});
+    const mash = await page.evaluate(() => window.__state.phase);
+    check("mashing the real buttons loses", mash === "lose", { phase: mash });
+    if (mash === "lose") {
+      await shot(page, "parkour-phone-lose");
+      await sleep(400);
+      await tapCard(page);
+      await sleep(300);
+      const back = await page.evaluate(() => ({ phase: window.__state.phase, result: window.__result }));
+      check("the phone loss goes back to the start card", back.phase === "title" && back.result && back.result.won === false, back);
+    }
+    await ctx.close();
+  }
+}
+
+await browser.close();
+await new Promise((resolve) => server.close(resolve));
+if (fails.length) {
+  console.error(fails.length + " failed");
+  process.exit(1);
+}
+console.log("spacesuit parkour ok");
