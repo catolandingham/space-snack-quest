@@ -1,6 +1,6 @@
 /**
  * His eyes show wherever he hides in a crate or the mailbox slot, for as long as he is hidden (audit PR 152,
- * 2026-12-04; Brian's rule: DECISIONS C8 and C21, "Crate eyes where the plant's are", #118 B "his eyes in its slot").
+ * 2026-12-04; Brian's rule: DECISIONS C8 and C21, the crate-eyes decision (lunch note 0:13, as logged in DECISIONS.md), #118 B "his eyes in its slot").
  * Reads REAL PIXELS of the canvas where the eyes should be. Blink-tolerant (a few misses in a row are a blink).
  *   1. Lunch sneak (Day 2 hall): hidden in the stack of crates: eyes at the seam, no ball behind it.
  *   2. Pickup day: hidden in the mailbox: eyes in the slot through the watch AND while Mops leads the robots away.
