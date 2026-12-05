@@ -8,7 +8,7 @@
 <body>
 <script type="module">
 import { drawSquatchArt, armEnds, SQUATCH_LOOK } from "/src/modules/squatch-art.js";
-import { drawPiece } from "/src/modules/party-art.js";
+import { drawPiece, drawOutfit } from "/src/modules/party-art.js";
 import { drawBoomerangHorns } from "/src/modules/disguise-art.js";
 import { createGuestArt, TEAL_PX } from "/src/modules/guests.js";
 import { armAt } from "/src/modules/party-octopus-art.js";
@@ -31,6 +31,12 @@ const PAW = "#f4c39a";
 
 const SCALE = 3.15;
 const PLAY = { w: 960, h: 640, feet: 508 };
+
+// Party night, when the octopus chase happens. The kid picks this in the dress-up.
+// If a picture is opened with no dress-up first, the game uses this same set.
+// The goat horns are a later disguise. They are not on him at the party.
+const PARTY = Object.freeze({ head: "", face: "shades", body: "shirt", legs: "boots" });
+const PARTY_WITH_HAT = Object.freeze({ head: "tophat", face: "shades", body: "shirt", legs: "boots" });
 
 const ARMS = {
   rest: null,
@@ -170,9 +176,10 @@ function helmet(ctx, suit) {
   ctx.stroke();
 }
 
-function paintSuit(ctx, suit, arms) {
+function paintSuit(ctx, suit) {
   const body = suit === "collar" ? "#e4eaf0" : WHITE;
-  const leg = body;
+  // The shell covers the shirt's body. The shirt's sleeves and the yellow boots stay,
+  // because those are the party clothes under the suit.
   torso(ctx, body, suit === "bubble" ? BLUE : suit === "cap" ? null : null);
   if (suit === "cap") {
     ctx.beginPath();
@@ -184,10 +191,6 @@ function paintSuit(ctx, suit, arms) {
     ctx.roundRect(-8, -12.4, 16, 3.2, 1);
     paint(ctx, TEAL, 1);
   }
-  bootsAndLegs(ctx, leg, NAVY);
-  const ends = armEnds(arms);
-  for (const a of ends) sleeve(ctx, a, body);
-  paws(ctx, arms);
 }
 
 function drawHero(ctx, x, feetY, opt) {
@@ -210,16 +213,19 @@ function drawHero(ctx, x, feetY, opt) {
     line: 2 * SCALE,
     arms,
     shadow: false,
-    feet: true,
+    feet: o.feet !== false,
   });
-  ctx.save();
-  ctx.scale(SCALE, SCALE);
-  paintSuit(ctx, suit, arms);
-  helmet(ctx, suit);
-  if (o.glasses !== false) drawPiece(ctx, "shades", 0, -29, 21, 0);
-  if (o.horns !== false) drawBoomerangHorns(ctx);
-  if (o.hat !== false) drawHat(ctx, suit);
-  ctx.restore();
+  const clothes = o.bare ? PARTY_WITH_HAT : PARTY;
+  if (o.party !== false) drawOutfit(ctx, 0, 0, SCALE, clothes, 1, { arms, picture: true });
+  if (!o.bare) {
+    ctx.save();
+    ctx.scale(SCALE, SCALE);
+    paintSuit(ctx, suit);
+    helmet(ctx, suit);
+    if (o.horns) drawBoomerangHorns(ctx);
+    if (o.hat !== false) drawHat(ctx, suit);
+    ctx.restore();
+  }
   ctx.restore();
 }
 
@@ -397,9 +403,53 @@ function tentacle(ctx, x0, y0, x1, y1, bend, adult) {
   }
 }
 
-function drawOctopus(ctx, x, y, adult, reach) {
+function octopusSuit(ctx, x, feet, adult, kind) {
+  if (!kind) return;
+  const h = guestArt.height("octopus-guest", adult);
+  const top = feet - h;
+  const k = h / 583;
+  ctx.save();
+  if (kind === "bubble") {
+    // Outside the pink head, so it reads as a clear ball. The little hat stays above it.
+    const cy = top + 172 * k;
+    const r = 122 * k;
+    ctx.beginPath();
+    ctx.arc(x, cy, r, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(143, 220, 255, 0.16)";
+    ctx.fill();
+    ctx.lineWidth = Math.max(3, 5 * k);
+    ctx.strokeStyle = INK;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(x, cy + r * 0.78, r * 0.78, Math.max(6, r * 0.16), 0, 0, Math.PI * 2);
+    ctx.fillStyle = WHITE;
+    ctx.fill();
+    ctx.stroke();
+  } else {
+    const y0 = top + 268 * k;
+    const w = 120 * k;
+    const band = 42 * k;
+    ctx.beginPath();
+    ctx.roundRect(x - w / 2, y0, w, band, 8);
+    ctx.fillStyle = WHITE;
+    ctx.fill();
+    ctx.lineWidth = Math.max(3, 5 * k);
+    ctx.strokeStyle = INK;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.roundRect(x - 18 * k, y0 + 8 * k, 36 * k, 22 * k, 4);
+    ctx.fillStyle = BLUE;
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawOctopus(ctx, x, y, adult, reach, suit) {
+  const kind = suit === undefined ? "bubble" : suit;
   if (!reach) {
     guestArt.drawId(ctx, "octopus-guest", x, y, adult, 0);
+    octopusSuit(ctx, x, y, adult, kind);
     return null;
   }
   guestArt.drawTop(ctx, "octopus-guest", x, y, adult, 0, 300);
@@ -408,6 +458,7 @@ function drawOctopus(ctx, x, y, adult, reach) {
     const p = armAt(i, x, y, adult, 0.22, 0, 1);
     tentacle(ctx, p.x0, p.y0, p.x1, p.y1, p.bend, adult);
   }
+  octopusSuit(ctx, x, y, adult, kind);
   const root = armAt(5, x, y, adult, 0.2, 0, 1);
   tentacle(ctx, root.x0, root.y0, reach.x, reach.y, reach.bend, adult);
   return { x: reach.x, y: reach.y };
@@ -478,6 +529,7 @@ function measurePair() {
   }
   ctx.clearRect(0, 0, 700, 700);
   const drew = guestArt.drawId(ctx, "octopus-guest", 350, 660, ADULT, 0);
+  octopusSuit(ctx, 350, 660, ADULT, "bubble");
   const octopus = tightBox(c);
   if (!octopus) throw new Error("octopus blank drew=" + drew + " h=" + guestArt.height("octopus-guest", ADULT));
   return {
@@ -679,6 +731,96 @@ function card(id, title, line, button) {
   actionButton(ctx, 480, 460, 120, button);
 }
 
+function partyRoom(ctx) {
+  ctx.fillStyle = "#f4f1ea";
+  ctx.fillRect(0, 0, 960, 640);
+  ctx.fillStyle = "#eae5da";
+  ctx.fillRect(0, 500, 960, 140);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(1.5, 501.5, 957, 137);
+  ctx.fillStyle = "#3a4254";
+  ctx.fillRect(850, 290, 80, 210);
+  ctx.strokeRect(850, 290, 80, 210);
+  ctx.beginPath();
+  ctx.arc(912, 400, 5, 0, Math.PI * 2);
+  ctx.fillStyle = "#f4f1ea";
+  ctx.fill();
+}
+
+function airlockRoom(ctx) {
+  ctx.fillStyle = "#2c3548";
+  ctx.fillRect(0, 0, 960, 640);
+  ctx.fillStyle = "#3e4b5e";
+  ctx.fillRect(0, 500, 960, 140);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(1.5, 501.5, 957, 137);
+}
+
+function waitingSuits(ctx) {
+  ctx.beginPath();
+  ctx.arc(110, 400, 46, 0, Math.PI * 2);
+  ctx.fillStyle = "#c5e6f6";
+  ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.roundRect(70, 455, 80, 28, 8);
+  ctx.fillStyle = WHITE;
+  ctx.fill();
+  ctx.stroke();
+}
+
+function cutParty(ctx) {
+  partyRoom(ctx);
+  drawOctopus(ctx, 200, 500, ADULT, null, "");
+  drawHero(ctx, 520, 500, { bare: true, arms: ARMS.run });
+}
+
+function cutAirlock(ctx) {
+  airlockRoom(ctx);
+  waitingSuits(ctx);
+  drawOctopus(ctx, 430, 500, ADULT, null, "");
+  drawHero(ctx, 700, 500, { bare: true, arms: ARMS.rest });
+}
+
+function cutSuited(ctx) {
+  airlockRoom(ctx);
+  drawOctopus(ctx, 300, 500, ADULT, null, "bubble");
+  drawHero(ctx, 620, 500, { suit: "bubble", arms: ARMS.rest });
+}
+
+function cutCatwalk(ctx) {
+  sky(ctx, 960, 640);
+  platform(ctx, 0, 500, 820);
+  stationDoor(ctx, 830, 500);
+  drawOctopus(ctx, 180, 500, ADULT, null, "bubble");
+  drawHero(ctx, 460, 500, { suit: "bubble", arms: ARMS.run });
+}
+
+function octopusOptions() {
+  const w = 420;
+  const h = 720;
+  const sheet = makeCanvas("octopus-suits", w * 2, h);
+  const ctx = sheet.getContext("2d");
+  ["bubble", "vest"].forEach((kind, i) => {
+    const x0 = i * w;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x0, 0, w, h);
+    ctx.clip();
+    ctx.fillStyle = SKY;
+    ctx.fillRect(x0, 0, w, h);
+    platform(ctx, x0 + 30, 620, w - 60, 40);
+    drawOctopus(ctx, x0 + w / 2, 620, ADULT, null, kind);
+    ctx.restore();
+    const one = makeCanvas("octopus-suit-" + kind, w, h);
+    one.getContext("2d").drawImage(sheet, x0, 0, w, h, 0, 0, w, h);
+  });
+}
+
 function countYellow(canvas) {
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height);
@@ -732,6 +874,12 @@ async function main() {
   };
   for (const [id, fn] of Object.entries(moments)) {
     const canvas = makeCanvas(id, PLAY.w, PLAY.h);
+    fn(canvas.getContext("2d"));
+  }
+  octopusOptions();
+  const cuts = { "cut-party": cutParty, "cut-airlock": cutAirlock, "cut-suited": cutSuited, "cut-catwalk": cutCatwalk };
+  for (const [id, fn] of Object.entries(cuts)) {
+    const canvas = makeCanvas(id, 960, 640);
     fn(canvas.getContext("2d"));
   }
   card("card-start", "OCTOPUS CHASE", "Run for the door. JUMP over stuff.", "START");

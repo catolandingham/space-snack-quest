@@ -1,8 +1,18 @@
 # Spacesuit Parkour
 
-Pictures for Brian to look at. This is not in the game. No game code was added. Do not merge until Brian says yes in the pull request.
+Pictures for Brian to look at. This is not in the game. No game code was added. Do not build it until Brian says build. Do not merge until Brian says yes in the pull request.
 
-The top-down octopus chase stays where it is, as a reference. These pictures are a different idea.
+## Brian's answers
+
+He picked the recommended choice on every question, and he said yes to the word SLIDE.
+
+1. Suit: the round helmet.
+2. The top hat sits on the outside of the helmet. That is the hat the octopus grabs.
+3. Squatch faces us, the way the game already draws him. No new side-on Squatch.
+4. Controls: the main-game stick, plus JUMP and SLIDE. SLIDE on the button is approved.
+5. Keep the octopus's own little hat. Do not redraw him.
+6. NEXT on a win goes back to the story. NEXT on a loss goes back to the start card.
+7. This replaces the top-down octopus chase. Chapter 1 stays as it is. The calendar line is why he owns a suit. It is still not built.
 
 ## Why change the chase
 
@@ -14,9 +24,9 @@ The home calendar already says "Wash outside windows (remember space suit!)." Th
 
 ## The pictures
 
-All of these are in this folder. Squatch is the game's own Squatch. The hat, the glasses, and the horns are the ones he already wears. The octopus is the real approved picture. The suit is drawn on top of him. Nobody drew a new Squatch.
+All of these are in this folder. Squatch is the game's own Squatch. Nobody drew a new Squatch. The octopus is the real approved picture, with a suit drawn on top. His little hat is still the one in that picture.
 
-The run pictures use the round helmet (the left one). The other two helmets are choices, on the suit pictures only.
+The run pictures use the round helmet and the party-night clothes. The goat horns are not on him. See "What he wears" below.
 
 | Picture | What you are looking at |
 | --- | --- |
@@ -37,22 +47,44 @@ The run pictures use the round helmet (the left one). The other two helmets are 
 | `card-start.png` | The start card |
 | `card-win.png` | The win card. 0:52 is an example time. |
 | `card-lose.png` | The lose card |
+| `octopus-suits.png` | Both octopus suits, left then right |
+| `octopus-suit-bubble.png` | Octopus in a clear ball. His little hat stays out |
+| `octopus-suit-vest.png` | Octopus with a white neck piece only |
+| `cut-party.png` | Opening, frame 1. They leave the party. No suits yet |
+| `cut-airlock.png` | Opening, frame 2. The airlock. The suits are waiting |
+| `cut-suited.png` | Opening, frame 3. Both suits are on |
+| `cut-catwalk.png` | Opening, frame 4. Outside on the catwalk. Then the run starts |
 
-No arrows. No sparkles. No extra props. The only bright yellow is the door. The octopus's own picture has a small pale hat on his head. That hat was already his. It was not added here.
+No arrows. No sparkles. No extra props. The big yellow shape is the door at the end of the run. Two yellows were already his clothes: the rain boots, and one spot on the party shirt. The octopus's little hat was already in his picture. None of those were added as a "go here" mark.
 
-## The three suits
+## What he wears
 
-Same Squatch in each one. Same hat, same glasses, same red and blue horns. The pictures put all three costume pieces on at once so you can see where each one sits. In a real run he wears whatever he already has on in the main game. If he has no hat that day, there is no hat. If he has no horns, there are no horns. The suit does not add any of them.
+This happens on party night, while the octopus is chasing him. The goat horns are a later disguise. He is not wearing them here.
 
-The suit covers his body, arms, and feet. His paws stay out. His face stays out.
+At the party he wears whatever he put on in the dress-up. If that screen was skipped, the game puts on a whole outfit: top hat, sunglasses, the orange party shirt, and the yellow rain boots. These pictures use that outfit, because it is the one the game uses for the party when no other clothes were chosen. The pieces are the game's own clothes, drawn on the game's own Squatch.
 
-**Left: round helmet.** A clear ball over his head. His face, smile, and glasses show inside it. The hat sits on top of the ball, outside. The horns stick out of the sides. A small blue patch sits on the chest. This is the one the run pictures use.
+The white suit covers the body of the shirt. The orange sleeves, the sunglasses, and the yellow boots stay visible, so it still reads as his party clothes. The round helmet goes over his head. The sunglasses sit inside it. The top hat sits on the helmet.
 
-**Middle: soft cap.** A cap on the top of his head, like a swim cap, with his whole face open. Glasses sit on the face, under the cap's edge. The hat sits on the cap. The horns stick up out of the cap. A blue stripe runs down one side of the suit.
+The other two helmets (soft cap, collar) are still in the suit pictures, now with these same party clothes and no horns. He already picked the round helmet. Those two are only there so the old choice is not showing the goat outfit.
 
-**Right: collar.** The lightest one. A thick collar at the neck, and a short band across the forehead. The whole face is open. Glasses, hat, and horns sit where they always do. A green belt shows at the waist.
+## The octopus's suit
 
-Recommended: the round helmet. It is the one that reads as a space suit at a glance, and you can still see his face, his glasses, and the hat the octopus wants.
+He puts a suit on too. It is drawn over his real picture. His little hat stays. His tentacles stay bare, so the grab still reads. Nothing yellow was added to his suit.
+
+**Left: a clear ball**, like Squatch's helmet, with a white band at his neck. The little hat sticks out of the top. The run pictures and the opening use this one.
+
+**Right: a white neck piece** with a blue patch. No ball. His face stays exactly his picture.
+
+## The opening
+
+Four frames, no words, no arrows. Nothing to tap.
+
+1. They run out of the party. Squatch is in the party clothes. The octopus is behind him. Neither has a suit on yet. The dark door is the way out of the party. It is not the yellow goal.
+2. They are in the airlock. A helmet and a white suit piece are waiting.
+3. Both suits are on. The hat is on Squatch's helmet. The octopus still has his little hat.
+4. They are outside on the catwalk. The yellow door is ahead. The octopus is still behind him.
+
+This is a wordless cutscene with nothing to tap, so it plays by itself. The four frames take about 3 seconds, inside the 2 to 4 seconds already used for a wordless picture. It ends on the catwalk frame. Then the obstacle run starts, and the stick and the buttons are there. Space and Enter do not skip it, because there is no card. It simply finishes.
 
 ## How a run goes
 
@@ -66,7 +98,7 @@ Two round green buttons sit where the main game's action button sits. Same green
 
 Holding the stick to the right is as fast as he can go. A jump does not move him forward any faster than running, and he has to land before he can jump again. A slide is the same speed as running. Mashing JUMP on an open walkway does not beat just running.
 
-The word SLIDE is not on the start card. It needs your yes. See the questions.
+Brian said yes to the word SLIDE on the button. It is still not in the game. Nothing has been built.
 
 During the run the picture shows only two bars. No words, no faces, no stars.
 
@@ -84,7 +116,7 @@ Each one should be obvious at a glance.
 
 ### The octopus
 
-He starts behind, far enough that you can see the gap. He is slower than a clean run, so good running makes the gap grow. He only gets closer when Squatch loses time: a late jump, a wait at the gate, a step off the bridge, or standing still.
+He wears the clear ball from the opening onward. His little hat stays. He starts behind, far enough that you can see the gap. He is slower than a clean run, so good running makes the gap grow. He only gets closer when Squatch loses time: a late jump, a wait at the gate, a step off the bridge, or standing still.
 
 He never runs up beside Squatch. His body stays behind. The only thing that comes forward is one tentacle.
 
@@ -117,85 +149,50 @@ The cards use these words and no others:
 
 The 0:52 on the win picture is an example, for a run that took 52 seconds.
 
-## Questions
+## Questions still open
 
-Answer any way you like. "None of these" is always fine. The pick marked here is the one these pictures were drawn for.
+The seven answers above are decided. These are new.
 
-**1. Which suit?**
+**1. Which suit does the octopus wear?**
 
-- A. The round helmet (left).
-- B. The soft cap (middle).
-- C. The collar (right).
-- D. None of these.
-
-Recommended: A.
-
-**2. Where does the hat go?**
-
-- A. On the outside of the helmet. That is the hat the octopus grabs.
-- B. Inside the helmet. He would be grabbing at the helmet, not a hat he can see.
+- A. The clear ball, with his little hat sticking out. Same idea as Squatch.
+- B. The white neck piece only. No ball.
 - C. None of these.
 
-Recommended: A. The lose line is "The octopus got your hat!"
+Recommended: A. The run pictures use A.
 
-**3. Which way does he face?**
+**2. The party boots and one shirt spot are yellow.**
 
-The game only knows how to draw Squatch facing us. These pictures use that drawing. The walkway runs sideways, toward the door, and he stays facing us.
+They are his real party clothes. The door is still the big yellow shape that means go.
 
-- A. Keep him facing us. Do not draw a new side-on Squatch.
-- B. Stop. You want a real side view, and no one draws it until you say yes to new art.
+- A. Leave the boots and the shirt spots showing, so the party clothes read.
+- B. Let the space suit cover the boots and the shirt, so the door is the only yellow.
 - C. None of these.
 
 Recommended: A.
 
-**4. The buttons**
+**3. The opening has no words and nothing to tap, so it plays itself for about 3 seconds.**
 
-- A. The main-game stick, plus JUMP and SLIDE as two round buttons. SLIDE is a new word. It is not on the card yet.
-- B. The main-game stick, and one JUMP button. Pull the stick down to slide. No new word.
-- C. None of these.
-
-Recommended: A. Jump and slide stay two different taps, and both are big enough to see. It needs your yes for the word SLIDE.
-
-**5. The octopus's little hat**
-
-His real picture has a small pale hat. The door is the only bright yellow added here. We did not redraw him.
-
-- A. Keep his real picture, little hat and all.
-- B. You want that little hat changed. We still will not change the picture until you approve a new one.
+- A. Keep that. It plays, ends on the catwalk, and the run starts.
+- B. Hold the last frame until he taps. No new word on the picture.
 - C. None of these.
 
 Recommended: A.
-
-**6. What NEXT does**
-
-- A. On a win, back to the story. On a loss, back to the start card, so he can try again.
-- B. Both go back to the start card.
-- C. None of these.
-
-Recommended: A. The NEXT button does not glow. If you want the same soft pulse the main game uses after a button has been sitting, say so.
-
-**7. Where this lives**
-
-- A. It replaces the top-down octopus chase. Chapter 1 stays as it is. The calendar line is only the reason he owns a suit.
-- B. It becomes the "wash the outside windows" moment inside Chapter 1.
-- C. None of these.
-
-Recommended: A. Chapter 1 is the thing that matters. This stays a side game until you say otherwise.
 
 ## For the next builder
 
-These stills were drawn with the game's own Squatch, his hat, his glasses, his horns, and the real octopus. The suit is a layer on top. `render-stills.mjs` in this folder draws them again. It is not part of the game. Run it with `SSQ_PORT_OFFSET` set. Do not build this into the game until Brian says yes in the pull request.
+These stills were drawn with the game's own Squatch and the real octopus. The party clothes are the dress-up pieces (top hat, sunglasses, orange shirt, yellow boots). The goat horns are not drawn. Both suits are layers on top. `render-stills.mjs` in this folder draws them again. It is not part of the game. Run it with `SSQ_PORT_OFFSET` set. Do not build this until Brian says build.
 
 ## Handover note
 
 ### PASSED
 
 - Every picture in the table above was drawn and looked at in this session.
-- Squatch is the game's own drawing. The hat, glasses, and horns are the game's own pieces. The octopus is the approved picture. The suit is a layer on top.
+- Squatch is the game's own drawing. The party clothes are the dress-up pieces. The goat horns are not on him. The octopus is the approved picture, with a suit layer. His little hat is still his.
 - The octopus measures taller than Squatch with the hat on (288 pixels against 261 in the same drawing).
 - The computer buttons measure about 104 pixels, the phone buttons about 96, the stick about 128 on the computer picture and 120 on the phone picture. All are over 44.
-- The bright yellow in the run pictures is the door. The suit pictures have none.
-- No arrows, no sparkles, and no new words except JUMP, SLIDE, and the card words. SLIDE is called out above as needing a yes.
+- The big yellow shape is the door. The yellow boots and one shirt spot are the party clothes. The octopus hat was already in his picture.
+- No arrows and no sparkles. SLIDE is a word Brian approved. It is not in the game yet.
 
 ### FAILED
 
@@ -209,8 +206,9 @@ These stills were drawn with the game's own Squatch, his hat, his glasses, his h
 
 ### GUESSED
 
-- The round helmet is the one to draw the run with, until Brian picks.
-- A clean run of about 50 seconds, an 8 second quiet start, a one second tentacle reach, and a 5 second rest are a feel, not locked numbers.
-- NEXT on a win returns to the story, and NEXT on a loss returns to the start card.
+- The party outfit used here is the one the game puts on when the dress-up was skipped: top hat, sunglasses, orange shirt, yellow boots. A kid who picked different clothes would wear those instead. That is not drawn.
+- The octopus's clear ball is the suit used in the run, until Brian picks.
+- A clean run of about 50 seconds, an 8 second quiet start, a one second tentacle reach, a 5 second rest, and a 3 second opening are a feel, not locked numbers.
+- The opening plays itself because it has no words and nothing to tap. That is the question still open.
 
 Not yet played by a person
