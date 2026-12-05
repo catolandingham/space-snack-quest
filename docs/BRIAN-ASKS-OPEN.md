@@ -4,26 +4,26 @@
 | Lines | Heading |
 | --- | --- |
 | 28–37 | # Brian's asks that are not in the game yet |
-| 38–111 | ## 1. Build next |
-| 112–148 | ## 2. Needs your eyes |
-| 149–152 | ## 3. Your instructions disagree |
-| 153–154 | ## 4. Everything else not built |
-| 155–168 | ### Morning and home |
-| 169–178 | ### Party |
-| 179–190 | ### Playthrough 2026-11-23 (party, for the party rebuild) |
-| 191–201 | ### Playthrough 2026-11-30 (party and dress-up) |
-| 202–205 | ### Party video notes and answers, 2026-11-24 (not built yet) |
-| 206–210 | ### Snacks and dress-up |
-| 211–219 | ### Day 2 and night |
-| 220–224 | ### Escape and later chapters |
-| 225–228 | ### Looks and lines |
-| 229–236 | ### Sound |
-| 237–240 | ### Words and rules |
-| 241–253 | ### How the bots work |
-| 254–261 | ### Ideas kept from closed pull requests (Brian's "10a", 2026-11-23) |
-| 262–266 | ### Added 2026-12-04 (audit of 2026-11-30 and the open pull requests) |
-| 267–299 | ## 5. Merged, in a pull request, and being built |
-| 300–312 | ## 6. Corrections to the checkers |
+| 38–110 | ## 1. Build next |
+| 111–147 | ## 2. Needs your eyes |
+| 148–151 | ## 3. Your instructions disagree |
+| 152–153 | ## 4. Everything else not built |
+| 154–167 | ### Morning and home |
+| 168–177 | ### Party |
+| 178–189 | ### Playthrough 2026-11-23 (party, for the party rebuild) |
+| 190–200 | ### Playthrough 2026-11-30 (party and dress-up) |
+| 201–204 | ### Party video notes and answers, 2026-11-24 (not built yet) |
+| 205–209 | ### Snacks and dress-up |
+| 210–218 | ### Day 2 and night |
+| 219–223 | ### Escape and later chapters |
+| 224–227 | ### Looks and lines |
+| 228–235 | ### Sound |
+| 236–239 | ### Words and rules |
+| 240–252 | ### How the bots work |
+| 253–260 | ### Ideas kept from closed pull requests (Brian's "10a", 2026-11-23) |
+| 261–265 | ### Added 2026-12-04 (audit of 2026-11-30 and the open pull requests) |
+| 266–298 | ## 5. Merged, in a pull request, and being built |
+| 299–311 | ## 6. Corrections to the checkers |
 <!-- /section-index -->
 # Brian's asks that are not in the game yet
 
@@ -45,7 +45,6 @@ Approved on 2026-12-04, built in this order (Brian's answers in chat that day; e
 N1. **Play as Mops at the end of Day 1: leave the rocket, stamp the note. Needed asap.** Brian, 2026-12-04, on the goal chip "Mops: leave a gift for Squatch" and the buttons "PUT · rocket" and "STAMP · note": "Great, yes". Question 1 (when the player learns Mops is the Guardians): A, "Decided" (end of Day 1, playing Mops). Source of the idea (2A, 2026-11-30): "I really like mops. You having to play mops to leave the rocket and stamp it." Also: "I thought we decided that a key build was switching to mops and puttin gout the rocket and that needs to be built asap, right?" Not built anywhere. This is the first story build after the fix branches.
 N2. **Bigger fur tuft (#148).** "Tuft needs to be bigger" (review card 1). Do it in the shared drawing in `src/modules/party-vent.js`, so every vent gets it.
 N3. **Hall jokes rework (#165): GANITOR off Day 1, the wanted poster out, Hypo-Alien-Genic kept, the memorial plaque in.** "I don't like ganitor reveal on day 1 - let's keep the current flow. Instead, why don't we move it to a conversation between robots and ganitor but that can be lower priority fo rnow unless you push bck. Drop the wnated poster idea" (card 8). Hypo-Alien-Genic stays; asked if row 24 still stands, he said "yes" to the change. The plaque comes back as a memorial built exactly like mockup 4 (`shots/feat-hall-jokes-back/plaque-memorial-mockup.png` in the private pickup folder): "Yes, build it". It is not a secret: "i don't think this counts as a secret, right? it's just more like looking around in the main room". So no star and not in the secrets count: an ordinary look in the Day 2 hallway, prompt "LOOK · plaque" (approved, "Yes"). The picture reuses `scrubber()` from `src/modules/tv-story-art.js`. No spoken line with it unless he approves one. Show him a still of the built plaque before pushing. Replaces row 24.
-N4. **Counter close-up out (#155).** "Yeah, I don't think th ecounter closeup is needed." (card 3).
 N5. **Crate eyes off the seam (#166).** "Move eyes off the seam so it can be seen more easily." (card 13): centred on a crate face, plant-eye size.
 N6. **Mars letter out, the note slipped into the box with no writing scene.** Story answers of 2026-11-30: 3C ("take it out of the vent and it can just be slipped into the box, but it should say the same thing it currently does. We don't need to see him writing it.") and "Yeah, I agree with just dropping the Mars letter entirely." The letter is still in `src/modules/escape-art.js` and `cutaway.js`. Replaces the Mars part of row 23.
 N7. **The party dance circle goes away after one dance.** "After you dance once, the circle should go away. but you can go back and keep goin gif you want. Agreed?" Answer: "Yes". He can walk back and dance again.
