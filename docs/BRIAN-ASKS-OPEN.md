@@ -4,25 +4,25 @@
 | Lines | Heading |
 | --- | --- |
 | 27–36 | # Brian's asks that are not in the game yet |
-| 37–107 | ## 1. Build next |
-| 108–144 | ## 2. Needs your eyes |
-| 145–148 | ## 3. Your instructions disagree |
-| 149–150 | ## 4. Everything else not built |
-| 151–164 | ### Morning and home |
-| 165–174 | ### Party |
-| 175–186 | ### Playthrough 2026-11-23 (party, for the party rebuild) |
-| 187–190 | ### Party video notes and answers, 2026-11-24 (not built yet) |
-| 191–195 | ### Snacks and dress-up |
-| 196–204 | ### Day 2 and night |
-| 205–209 | ### Escape and later chapters |
-| 210–213 | ### Looks and lines |
-| 214–221 | ### Sound |
-| 222–225 | ### Words and rules |
-| 226–238 | ### How the bots work |
-| 239–246 | ### Ideas kept from closed pull requests (Brian's "10a", 2026-11-23) |
-| 247–251 | ### Added 2026-12-04 (audit of 2026-11-30 and the open pull requests) |
-| 252–284 | ## 5. Merged, in a pull request, and being built |
-| 285–297 | ## 6. Corrections to the checkers |
+| 37–109 | ## 1. Build next |
+| 110–146 | ## 2. Needs your eyes |
+| 147–150 | ## 3. Your instructions disagree |
+| 151–152 | ## 4. Everything else not built |
+| 153–166 | ### Morning and home |
+| 167–176 | ### Party |
+| 177–188 | ### Playthrough 2026-11-23 (party, for the party rebuild) |
+| 189–192 | ### Party video notes and answers, 2026-11-24 (not built yet) |
+| 193–197 | ### Snacks and dress-up |
+| 198–206 | ### Day 2 and night |
+| 207–211 | ### Escape and later chapters |
+| 212–215 | ### Looks and lines |
+| 216–223 | ### Sound |
+| 224–227 | ### Words and rules |
+| 228–240 | ### How the bots work |
+| 241–248 | ### Ideas kept from closed pull requests (Brian's "10a", 2026-11-23) |
+| 249–253 | ### Added 2026-12-04 (audit of 2026-11-30 and the open pull requests) |
+| 254–286 | ## 5. Merged, in a pull request, and being built |
+| 287–299 | ## 6. Corrections to the checkers |
 <!-- /section-index -->
 # Brian's asks that are not in the game yet
 
@@ -59,7 +59,7 @@ N15. **Find which recording the tape plays.** "Good, did we use the second recor
 N16. **Four lines on screen that he never approved.** The Dec 1 morning note asked: keep "The royal flush" (the cards secret's name) and the three LOCKUP sayings "Nice try, fuzzy." / "Smile for the camera!" / "Lost and found. Again."? No answer recorded. They are live in the game.
 N17. **The other hall jokes removed by accident.** Beyond GANITOR and Hypo-Alien-Genic (row 24 and N3), 17 lines were removed in 29e72eb5, such as "Goats peak early." and "My baby bed! A mop bucket. Still smells like lemons." Which others come back, and where, is unasked. Ask him once.
 N18. **About 200 Chapter 1 lines still marked "pending".** The 2026-11-30 audit (X4) proposed one yes-or-no sitting after the story is decided. The story is decided; hold the sitting.
-N19. **The Mop-Off robots still skip their corners.** Brian, Nov 28 (Snack Quest Chat record, row 152): "during the game itself, I don't think you should force them from not cleaning the corners ... artificially having them not clean the corners doesn't totally make sense". Not in #153. Check on replay.
+N19. **The Mop-Off robots still skip their corners.** Brian, 2026-11-28 (source: `space-snack-quest-private/audit-2026-11-30/asks-snack-quest-chat.md`, row 152): "during the game itself, I don't think you should force them from not cleaning the corners ... artificially having them not clean the corners doesn't totally make sense". Not in #153. Check on replay.
 
 Rule fixes first (the same rule, built in some places and not others):
 
@@ -79,15 +79,16 @@ The small sure wins (all seven answered "Yes" on 2026-12-04: go ahead with all s
 The medium ones (each needs one answer from him):
 
 8. **After he loses clothes and hides under the bed, he cannot stay home and re-dress.** "it forces him to go back to the party" (2026-11-28); "if you lost clothes, you immediately get caught. So you need to be able to stay in the room and go to the closet and put on more clothes" (2026-11-30, Snack Quest Chat). The card offers "Back to the party" or "Keep going"; "Back" walks him out in what he has on (`party-after-alarm.js` `back`). Fix: after the guard leaves he gets control at home, OPEN · closet works, his door takes him back when he chooses. Answered 2026-12-04, closet B (only what he did not lose): "only what he didn't lose, also confirm that new clothes are in closet and that it will draw him correct whether or not he wears shirt (and shirt isn't required -but percent done is decided based on some other factor)". The lost pieces stay on the hall floor. See N10 and N11.
-9. **After the photo and the bar, nothing tells him what to do next.** Answered: see N12 ("Squatch: keep partying!").
-11. **The octopus chase does not read.** Answered: see N14 (its own game).
+9. **After the photo and the bar, nothing tells him what to do next.** "it's unclear after you take your picture and get the food from the bar, what else are you supposed to do at the party?" (2026-11-30). Answered: see N12 ("Squatch: keep partying!").
+10. **The conga line does not make sense.** "The conga line doesn't make sense." and "maybe drop Conga" (2026-11-30). Answered 2026-12-04: "drop for now".
+11. **The octopus chase does not read.** "The way you're supposed to run from the octopus guy still doesn't read cleanly, so we need to come up with a different test for that." (2026-11-30). Answered: see N14 (its own game).
 12. **Mops acts surprised by the fur although he was in the room with security.** "it seems that he probably knew Mops had snuck out. So then it's confusing that he's so surprised when he finds fur when he's cleaning up later." (2026-11-30). Answered 2026-12-04: "A": if the guard came to the room that night, Mops's line at the fur is a knowing one. The new line needs his yes.
 13. **The vent room beard scene (pickup day).** "I think we should do a close end, and then we actually click the scissors to cut across the beard as the janitor." (Snack Quest Chat, 2026-11-29, approved "A"); "the thing going over Mop's face is what I'm confused by"; "It doesn't actually show you picking up things". Main has no close-up, a dark charcoal ellipse strokes down Mops's face (`pickup.js:2014-2021`), pickups are a sound and the piece vanishing, "Take it. You need it more." follows a cut nobody sees, and the dress-up takes pieces in any order. The tape recorder part is in PR #159 (section 5). The rest exists on `fix/vent-beard-scene`, which is 203 changes behind main and says "Do not merge this branch": rebuild on main, copying the scissors close-up, the hoof stroke, the pickups in hand. (Audit K1; Grok PR #145 agrees.)
 
 The big four:
 
 15. **The secret handshake is not in the game at all.** "I actually want them to be secret handshake style things between the players." and "Love this" (2026-11-28); "And what about the secret handshake moments??" (2026-11-30). The plan (12 pairs, one or two new each morning, the goodbye at the ship) is in the private folder; the sketches are on `art/handshake-eggs`, to be used only as a sketch. Step one is a motion sheet, drawn from the game's own code, for his yes. Brian, 2026-12-04: waiting on a picture, not a question.
-16. **Dress-up.** Answered: see N10 and N11 (percent of fur, "1A"; everything he asked for, dragged onto the right parts).
+16. **Dress-up.** "bow tie bow-tie sized at the neck, mustache over the lips, add pants or shorts, dress and pants with boots, disguised enough without the shirt" (2026-11-30, as logged). At the playtest: "It feels like you just ignored all of that." Answered: see N10 and N11 (percent of fur, "1A"; everything he asked for, dragged onto the right parts).
 17. **SKIP on every long wait.** "maybe we have a skip button come up 3 seconds in? Should this be the case for all other long cutaways?" (2026-11-29; he picked B, first viewing too). Only the morning song has it (`morning.js:233`; its SKIP · song is the model). Answered 2026-12-04: "A", a SKIP button on every stretch where the player only watches for more than 8 s. Each button's words need his yes.
 18. **The phone layout.** Brian, 2026-11-28, "A1": controls at thumb height, the bar below the notch, the sound button stays in the top bar. Only mock-ups exist (`art/phone-layout`, never to be merged). At 390 by 844 the picture is 374 by 249 and the HUD bar starts 8 px from the top, in the notch (Squatchbot Dos report, PR #146).
 
@@ -97,9 +98,10 @@ The rest:
 20. **The flyer sneak still draws every cone whole.** "When he walks out to sneak at the party, it shows everyone's cones, and that's probably not needed." (2026-11-28). Answered 2026-12-04: "Agree": cones only when Squatch is close enough to be caught (the cone rule, R1).
 21. **The potato jumps from the bartender's hand to the counter.** "Bartender brings out potato, it doesn't just appear" (Grok Bot, 2026-11-29). She carries it, then it cuts to the counter; she has no set-down pose. One reach-down pose for her.
 22. **Nobody remarks on the empty snack bar the next day.** Answered: see N9 (dropped on Day 2).
-23. **The rest of the story simplification, approved 2026-11-30.** His words: "make it clearer upfront why squatch needs to hide"; the Guardians "as made-up protectors like Santa" confuse; "I don't even know how to ask for help other than simplifying concepts and pulling thru theme." Answers (Snack Quest Chat record): 4A, the vent room cut to one idea (the wall look and the pink slip); 5 A and B, "I think it can be A and B. I like the idea of mops secretly paying, and then it fits into the soup in chapter 2." (an open hunt for the cake, Mops secretly paying). Play-as-Mops is N1 and the letter is N6. The goodbye sayings that show why he hides are in PR #162.
-24. **GANITOR, Hypo-Alien-Genic and the wanted poster.** Answered 2026-12-04: "yes" to the change in N3 (GANITOR off Day 1, poster out, Hypo in, memorial plaque in). GANITOR as a later conversation between the robots and Mops is low priority and sits in `docs/MASTER-BACKLOG.md` "Still open".
-26. **The toy space ranger secret.** See N13.
+23. **The rest of the story simplification, approved 2026-11-30.** His words: "make it clearer upfront why squatch needs to hide"; the Guardians "as made-up protectors like Santa" confuse; "I don't even know how to ask for help other than simplifying concepts and pulling thru theme." Then "I think the fact that they've been searching for the star pies isn't quite clear. Or why that matters." And on the Mars letter: "why is it that he's so confident they're not there?" Answers (Snack Quest Chat record): 4A, the vent room cut to one idea (the wall look and the pink slip); 5 A and B, "I think it can be A and B. I like the idea of mops secretly paying, and then it fits into the soup in chapter 2." (an open hunt for the cake, Mops secretly paying). Play-as-Mops is N1 and the letter is N6. The goodbye sayings that show why he hides are in PR #162.
+24. **GANITOR, Hypo-Alien-Genic and the wanted poster.** "We need what's a ganitor, early on. And we need hypo alien geni back!! The wanted poster is fun, where can we add that" and "Let's try them all" (2026-11-30). The wanted poster text was REWARD: 1 free air filter. Rude. / That's not even a good drawing. Answered 2026-12-04: "yes" to the change in N3 (GANITOR off Day 1, poster out, Hypo in, memorial plaque in). GANITOR as a later conversation between the robots and Mops is low priority and sits in `docs/MASTER-BACKLOG.md` "Still open".
+25. **Verse 3: already done as four secrets on 2026-11-28 (crate POOP, toy astronaut, potato, bucket bath); three built, the astronaut is N13. Brian said "Need more context" on 2026-12-04; tell him this and close it on his yes.**
+26. **The toy space ranger secret.** "Love 1,2,3,4" (2026-11-28); number 2 was the upside-down astronaut and "Hey there stranger, are you in danger?". See N13.
 27. **No outline unless required.** Answered 2026-12-04: "agreed with all but should we save old chapter 1 code somwhere just in case?" (rows 27 to 29). "I don't think we should have yellow outlines in Squatch when it's not actually requiring you to do the thing." (G 567). Outline of props the game draws itself, dashed and outside: "For the bush outline, I'd still like it to be outside of the object and dashed." (G 438). The glowing circle and bouncing arrow are still drawn by `ringZone` in `60-frame-draw.js:531`: "it doesn't need an arrow!!" (S 1153). Rule 4 of CLAUDE.md now says yellow means only "go here and act" (Brian, 2026-11-28).
 28. **A check that catches drift.** "I think we basically need to have a recurring built-in check to make sure we're not drifting." (G 433). Agreed 2026-12-04 (see row 27). PR #34 was closed; nothing compares the game to DECISIONS.md.
 29. **Delete the old Chapter 1.** "we didn't get rid of the wrong ideas as we went" (G 433); "deleting bad code" (G 516). Agreed 2026-12-04 (see row 27), with one step first: git keeps the old code, so before deleting, tag the last commit that still has `10-ch1.js` and `11-ch1-hall.js` (for example `old-chapter-1`), push the tag, and name it in the PR. `10-ch1.js` (1503 lines) and `11-ch1-hall.js` (1715 lines) are still in `src/game/`.
