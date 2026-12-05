@@ -32,11 +32,11 @@
  * Its progress lives in the game-state field ch1Lunch, and ch1Step is "lu-<step>" at each step the player controls,
  * so the step restart (↺, 20-ch2.js) brings back the step he is on.
  */
-import { LUNCH_PLACES, DOOR_WAY, WATCHERS, WANDERERS, wandererNow, COUNTER_WATCHER, COUNTER_WATCHER_WALKOUT, RHYTHM, RHYTHM_LENGTH, watcherNow, AISLE, COUNTER_SPOTS, HALLWAY_SPOTS, LUNCH_SOLIDS, LUNCH_BOUNDS, LUNCH_PACE, LUNCH_SIZES, COUNTER_CLOSEUP } from "./lunch-sneak-place.js";
+import { LUNCH_PLACES, DOOR_WAY, WATCHERS, WANDERERS, wandererNow, COUNTER_WATCHER, COUNTER_WATCHER_WALKOUT, RHYTHM, RHYTHM_LENGTH, watcherNow, AISLE, COUNTER_SPOTS, HALLWAY_SPOTS, LUNCH_SOLIDS, LUNCH_BOUNDS, LUNCH_PACE, LUNCH_SIZES } from "./lunch-sneak-place.js";
 import { createSneakCarry, setSneakCarryMind, notePlayScreen } from "./sneak-carry.js";
 import { setDuckHold } from "./duck-hold.js";
 import { lunchWords } from "./lunch-sneak-lines.js";
-import { drawCrates, drawPlate, drawLunchGoalLine, drawHeart, drawBagInPaw, drawReach, drawPie, sqPawAt, pieY, BAG_IN_HALL, drawCounterCloseUp, counterCloseUpBox, drawWetStreaks, drawLookCone, drawHeartsUp } from "./lunch-sneak-art.js";
+import { drawCrates, drawPlate, drawLunchGoalLine, drawHeart, drawBagInPaw, drawReach, drawPie, sqPawAt, pieY, BAG_IN_HALL, drawWetStreaks, drawLookCone, drawHeartsUp } from "./lunch-sneak-art.js";
 import { drawMopBucketBack, drawMopBucketFront } from "./mop-bucket.js";
 import { drawHeartCone } from "./party-free-art.js";
 import { drawLunchBag } from "./home-morning-art.js";
@@ -595,9 +595,6 @@ export function createLunchSneak(bridge) {
     };
   }
 
-  // The snack counter close-up shows from Mops's line to the chew (lunch-sneak-place.js COUNTER_CLOSEUP).
-  const closeUpShows = (l) => !!l && l.counter && COUNTER_CLOSEUP.steps.includes(l.step) && inHall();
-
   // ---------- every frame ----------
   function tick(dt) {
     // This frame is the play screen, so the music tick (not only this beat) may finish the hand-over's track.
@@ -606,7 +603,6 @@ export function createLunchSneak(bridge) {
       e = E();
     if (!l) return void (setDuckHold(false), sneakCarry.stop());
     dt = dt || 0;
-    closeUpShows(l) ? l.cuAt == null && (l.cuAt = e.time()) : (l.cuAt = null);
     psound.tick(); // (loads the FUR! sting once sound is on; this beat has no band or crowd for it to play)
     const free = e.get("ctrl") && !e.current();
     // the watchers keep their rhythm whenever the hall is on screen
@@ -991,25 +987,11 @@ export function createLunchSneak(bridge) {
     },
     tick,
     spots,
-    /**
-     * A tap on the picture (game positions; 14-ch1-day2.js ch1WorldTap). On the counter close-up a tap is a tap on
-     * what it shows: on the plate it is TAKE · snack when that is offered; anywhere else on it, nothing (he must not
-     * walk off into the hall the close-up covers). True when it was used.
-     */
+    /** A tap on the picture (game positions; 14-ch1-day2.js ch1WorldTap): the reach rule's taps (act-spot.js). True when it was used. */
     tap(x, y) {
       const l = live();
-      // Off the close-up: the reach rule's taps (act-spot.js; fix 33, Brian 2026-11-28). The hall is a danger place
-      // (watchers look): a tap walks him straight there, and he steers step by step; the hallway is safe (round furniture).
-      if (!closeUpShows(l)) return !!l && reachTap(E(), spots(), x, y, inHall());
-      const b = counterCloseUpBox(1),
-        C = COUNTER_CLOSEUP;
-      if (x < b.x0 || x > b.x1 || y < b.y0 || y > b.y1) return false;
-      const gx = C.src.x0 + (x - b.x0) / C.k,
-        gy = C.src.y0 + (y - b.y0) / C.k,
-        p = plateBox(),
-        snack = spots().find((q) => q.id === "lu-snack");
-      snack && gx >= p.x0 - 24 && gx <= p.x1 + 24 && gy >= p.y0 - 24 && gy <= p.y1 + 24 && snack.f();
-      return true;
+      // The hall is a danger place (watchers look): a tap walks him straight there, and he steers step by step; the hallway is safe (round furniture).
+      return !!l && reachTap(E(), spots(), x, y, inHall());
     },
     drawRoom(ctx) {
       const l = live();
@@ -1017,11 +999,6 @@ export function createLunchSneak(bridge) {
       const e = E();
       const v = view(l, ctx);
       drew = { step: l.step, cones: drawHall(ctx, e, bridge.guests, v), glow: glowing(l), low: v.low, reach: pulsed };
-      // at the snack counter: the close-up of the counter's corner, so a kid on a phone sees the plate, the pie and him
-      if (closeUpShows(l)) {
-        const u = Math.min(1, Math.max(0, (e.time() - (l.cuAt == null ? e.time() : l.cuAt)) / COUNTER_CLOSEUP.grow));
-        drew.closeUp = { ...drawCounterCloseUp(ctx, u), u: +u.toFixed(2) };
-      }
       // The hallway doorway's outline, the one goal (walk-through: it has no button, so the older program, which
       // outlines a goal with a button, would not). markGoal keeps it as the goal mark, so the goal words wait 20 s.
       const door = !l.counter && !l.alarm && e.get("ctrl") && !e.current() ? spots().find((q) => q.id === "lu-door") : null;

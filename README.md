@@ -4,23 +4,23 @@
 | Lines | Heading |
 | --- | --- |
 | 25–37 | # Space Snack Quest |
-| 38–263 | ## Chapter 1 redesign (on main) |
-| 264–278 | ## Music credits |
-| 279–309 | ## Source and build |
-| 310–320 | ## Debug link |
-| 321–328 | ## Automatic checks |
-| 329–332 | ## Screen fit |
-| 333–356 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 357–364 | ## Scene 1 morning |
-| 365–368 | ## SKIP on the sing-along |
-| 369–372 | ## The morning's new order and lines that move on by themselves |
-| 373–376 | ## Chapter 1 kid robot |
-| 377–393 | ## Phase 1: kitchen and diner clarity |
-| 394–406 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 407–420 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 421–430 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 431–448 | ## Progression tests |
-| 449–475 | ## Left as they were |
+| 38–270 | ## Chapter 1 redesign (on main) |
+| 271–285 | ## Music credits |
+| 286–316 | ## Source and build |
+| 317–327 | ## Debug link |
+| 328–335 | ## Automatic checks |
+| 336–339 | ## Screen fit |
+| 340–363 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 364–371 | ## Scene 1 morning |
+| 372–375 | ## SKIP on the sing-along |
+| 376–379 | ## The morning's new order and lines that move on by themselves |
+| 380–383 | ## Chapter 1 kid robot |
+| 384–400 | ## Phase 1: kitchen and diner clarity |
+| 401–413 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 414–427 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 428–437 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 438–455 | ## Progression tests |
+| 456–482 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -38,6 +38,13 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 ## Chapter 1 redesign (on main)
 
 2026-11-30 (`fix/photo-secret-tap`, draft, not merged): the drawing behind the crooked photo has no big button now (Brian: "The hidden photo is too easy to find - has the big button to click on"). It is found only by a double tap on the crooked photo itself, in the photo wall close-up and on pickup day's push through the hallway, inside its drawn edges with no margin; one tap does nothing, or a small wobble of the frame in the wall close-up. The big button reads NEXT on every photo; the gold outlines and the soft white glow are gone. `LIFT · photo` is marked removed in the lines files and the sheet. The payoff, TAKE · drawing and the tally are unchanged. Tests: `tests/egg-drawing.mjs` (new), `tests/evening.mjs`, `tests/pickup.mjs`, `tests/eotm-photos.mjs`, `tests/ch1-kid-play.mjs`. Docs match main: yes. Not yet played by a person.
+2026-11-30 (`fix/plant-eyes`, not merged): Squatch's eyes show in the Day 2 loading bay plant again (since 2026-11-28 the bay's plant was painted over them). Same eyes drawing, no new art; the party's eyes were not affected. Test: `tests/plant-eyes-show.mjs`.
+2026-11-30 (`fix/restore-lines`, not merged): six lines the 2026-11-28 batch had rewritten are back to Brian's own words (`mops-thumbs` "You know I don't have opposable thumbs.", `mops-wookiee`, `guard-poker` "poker night", `sq-juke` "juke this fool", the banner ROBOTICS DELEGATION!, `mops-one-snack`); CLAUDE.md rule 6 now says a line in his own words is never rewritten in a batch. "The royal flush" and the three LOCKUP sayings are listed as needing his yes. Tests: `tests/line-review-fixes.mjs` and the party and lunch suites. Docs match main: yes. Not yet played by a person. 2026-12-04 (same branch): the counter close-up in the lunch sneak is gone (Brian, review page card 3: "Yeah, I don't think th ecounter closeup is needed."); "...you know the rule, grab one snack." plays in the normal hall view in one bubble over Mops, words unchanged. `tests/lunch-sneak.mjs` checks no close-up or cutaway is open and the bubble sits over Mops; `tests/lunch-ganitor.mjs` checks a tap on the plate is TAKE · snack.
+2026-11-30 (`fix/bucket-home`, not merged), second part: the bucket really goes out through the door in the right wall (it rolls up to the doorway and the wall's edge hides it as it leaves), and every butt reads as a head-butt: a step back with his head going down, a quick lunge until his head is on the bucket, a clonk (the game's existing clang), the bucket tips a little and rolls with his head on it. Both ways: out in the morning (Day 1 and Day 2), in at the homecoming (a butt outside rolls it in through the doorway, then he comes in behind it). Test: `tests/bucket-butt.mjs`. Docs match main: yes. Not yet played by a person.
+
+2026-11-30 (`fix/bucket-home`, not merged): Mops brings his bucket home on Day 1. Brian: "the first night, Mops doesn't bring back in the bucket, and then it magically appears the second morning." The bucket stays at work with Mops through the party and his clean-up (it was showing early when he went home early, and after the alarm), and when he comes home for the talk he comes in behind it at the door and butts it in to its place with his head, the morning's butt in reverse (four rolls, no lines). It then stays in its place through the TV story, bedtime and the first night into Day 2's morning, where he takes it again at the goodbye (`src/modules/bucket-butt.js`, `party-talk.js`; at night the rolling bucket is drawn under the night tint wherever it is, `mop-bucket.js`). Test: `tests/bucket-butt.mjs`. Docs match main: yes. Not yet played by a person.
+
+
 2026-11-30 (`fix/morning-crate-sing`, not merged): Day 1's morning. Squatch is drawn in front of the crate bed while he climbs out of it (the crate's front wall used to be painted over him: Brian, "Getting out of the bed in scene one glitches"). Singing "Floating in space" on the beat pays 10 stars once, a SING ALONG tap from 1.5 s before a lyric to 0.4 s after (Brian, "we should get points for singing floating in space at the right time", then "seems like it should be 10 stars maybe??"), and the end-of-chapter board has a last row, "Other" (his word), that shows them (0 / 10; the chapter total is 1005 with eight secrets; the four approved rows are unchanged). Tests: `tests/morning-climb.mjs`, `tests/morning-sing-stars.mjs`, `tests/egg-tally.mjs`. Docs match main: yes. Not yet played by a person.
 2026-11-30 (`feat/home-looks`, not merged): Squatch's things at home talk back. A tap on the Stars Cakes chart over his bed opens it close up, then he says two lines; a tap on the STAY IN HERE poster, the TV (while off), the wall speaker, the desk (when homework is not the goal) or, on Day 2, anywhere on the crate bed (the FRAGILE label's line; one tap on POOP gives it after 0.4 s, a double tap is the egg) gives one line each; no bucket line (Brian: too confusing), the thing glowing soft white (`src/modules/home-looks.js`, words in `home-looks-lines.js`). Also LOOK · <thing> on the big button by each. Day 1 home alone, Day 2's home morning, Day 2's evening home alone. Test: `tests/home-looks.mjs`.
 
@@ -228,6 +235,7 @@ The dance is touch the glowing spots: one spot on him glows with a ring closing 
 
 2026-11-13. Brian said yes, merge (without the beard gag). Pull requests #21 and #23 are on main. The rooms are Brian's locked pictures in `docs/locked-rooms/`. Walks stop at the doors on those pictures. After the opening walk, control stays on and the chip says to sing along. In the locked bedroom the bed and the mop bucket stop you (the G box is in the closet on day 1; locked picture v5). Mops's beard hangs to the floor. There is no mop prop and no cut-in at the bucket. The title screen no longer logs "Va is not defined" every frame. The rule there, word for word: "Do not redraw a room freehand, and do not change these files, without Brian's yes and a new locked version." Mops's beard is his mop; no separate mop prop. A new game takes the lunch, sneaks the hallway, and hands it to Mops. The Nov 8 docs pulls were checked. Anything still missing is section G of `docs/OPEN-ASKS.md`. On 2026-11-13 Brian approved the gallery words "TIED TOGETHER FOREVER", "ME" / "MOPS", and "BEEP BEEP", and the gameplay in R92–R95. At 4:10 AM ET he approved Mops's gate lines: "He's with me." and "No thanks. We're getting my goat." At 6:12 AM ET he said to build the home song with the old lines, point the bedroom arrows away from the bucket, and remove the keyboard instructions under the game. The title picture stays. Docs match main: yes. Do not merge.
 2026-11-23. The joystick and the ACTION button are always on screen, on every device (Brian: "touch doesn't work at all for singing with mops, so I think controls (joystick, etc.) should just always be shown"). The "Show touch controls" button is gone. `tests/controls-always.mjs`.
+2026-12-04. Brought the two trackers current: `docs/BRIAN-ASKS-OPEN.md` now holds every ask not yet in the game from 2026-11-23 to 2026-12-04 (ranked by the 2026-11-30 audit), what each open pull request builds, the two contradictions in his words, and what merged since; `docs/CHAPTER-1-PROBLEMS.md` gains problem 20 (silent stretches, the 17.5 s title loop). Docs only, no code. Docs match main: yes. Not yet played by a person.
 2026-11-23. What to build next lives in `docs/BRIAN-ASKS-OPEN.md`: everything Brian asked for that is not in the game yet, in his own words, from all three threads, checked against main and by an independent review. The full lists are in his private archive. `docs/OPEN-ASKS.md` (Nov 9) moved to `docs/old/`.
 
 2026-11-23. One sound button for music and sound effects (Brian: "Let's just have one button to turn on music and sound effects", the Battle Ostriches plan). Sound is off until the player taps the speaker under the picture; it shows a slash while off. One tap turns music and sound effects on, started inside that tap so iPhones allow it (the music file is started then too); another tap turns them off. The choice is saved on the device; if it was left on, the next tap after a locked phone or a reload brings it back. Taps on the game never turn sound on. The volume steps are gone. The ♪ sing-along button is gone (the morning's SING ALONG action button replaces it). `tests/sound-button.mjs`.
@@ -344,6 +352,8 @@ Four complaints Brian raised again and again now have tests that run with `npm t
 - `tests/ch1-tap-path.mjs`: a tap behind the bed, the bin or a standing Mops walks Squatch around them to it (problem 2); a tap on furniture walks him to the floor next to it; standing flush against furniture, a tap away still walks; open floor is a straight walk. Path finder: `src/modules/tap-path.js`.
 
 - `tests/ch1-plant-eyes.mjs`: hiding in a plant shows two eyes in that plant's leaves (C21), at the loading bay plant and the hall's middle plant.
+
+- `tests/plant-eyes-show.mjs`: reads real canvas pixels (the eyes' white ovals and pupil colour) at every moment he is hidden in a plant: the party (stepping in, watching, the band, P4, the back plant) and the Day 2 bay (HIDE · plant through the robots' talk). Added 2026-11-30 when the bay's plant was painting over his eyes.
 
 - `tests/party-flyer.mjs`: the flyer sneak at phone size: no toss and no floor flyers; one flyer in Isfred's hand, set down on the stage's right end as he walks off (he stops and bends); the new thought with the flyer glowing; in P4 the outline and the chip, every cone drawn whole, a way to the flyer and home that is 40 or more clear of every cone (mapped from the game's own cones and walked), the strip at least 100 wide with the floor either side of it watched, GRAB · flyer only within reach, his door doing nothing before the grab, the flyer in his paw travelling with him without a jump and ending on the home floor, his two thoughts once and in order before the closet is outlined, ↺ in P5 not replaying them; caught: P4 restarts with the flyer back on the stage; hidden in a plant: he keeps it.
 - `tests/party-snack-stack.mjs`: the pyramid's rule on its own, no browser: every possible order of pulls (1,276 piles, 793,488 orders) ends with every snack taken or exactly one crash, and no snack ever floats.
