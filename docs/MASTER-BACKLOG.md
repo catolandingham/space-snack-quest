@@ -3,20 +3,21 @@
 
 | Lines | Heading |
 | --- | --- |
-| 89–95 | # Master backlog |
-| 96–376 | ## Where main is (Chapter 1 redesign) |
-| 377–391 | ## Register |
-| 392–413 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 414–434 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 435–447 | ## Phase 2 (plan section 4, T13 to T18) |
-| 448–470 | ## Phase 1 (plan section 3, T5 to T12) |
-| 471–484 | ## SS40–SS44 |
-| 485–502 | ## Story rows |
-| 503–521 | ## Reset section |
-| 522–533 | ## Still open |
-| 534–537 | ## Chapter 1 replot, recorded and not built |
-| 538–750 | ## Changelog |
+| 90–96 | # Master backlog |
+| 97–377 | ## Where main is (Chapter 1 redesign) |
+| 378–392 | ## Register |
+| 393–414 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 415–435 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 436–448 | ## Phase 2 (plan section 4, T13 to T18) |
+| 449–471 | ## Phase 1 (plan section 3, T5 to T12) |
+| 472–485 | ## SS40–SS44 |
+| 486–503 | ## Story rows |
+| 504–522 | ## Reset section |
+| 523–534 | ## Still open |
+| 535–538 | ## Chapter 1 replot, recorded and not built |
+| 539–751 | ## Changelog |
 <!-- /section-index -->
+2026-11-30 (photo secret, branch `fix/photo-secret-tap`, draft, not merged): the crooked photo's drawing is found only by a double tap on the photo itself (`src/modules/egg-drawing.js` for pickup day's hallway; the wall close-up's own pointer in `evening.js`), no margin, no yellow, no glow. The `LIFT · photo` button is retired (Brian's quote in the lines files and the sheet); the big button reads NEXT on every photo. Test: `tests/egg-drawing.mjs`. Docs match main: yes. Not yet played by a person.
 2026-11-30 (plant eyes, branch `fix/plant-eyes`, draft, not merged): Brian's report "His eyes disappeared from plant during party (or maybe during robot arrival??)". The Day 2 loading bay's plant cutout (2026-11-28, bay-depth.js, commit 2bcc1605) was painted over his eyes; the eyes are now a list item just after the cutout. The party hall's eyes were never lost. Test: `tests/plant-eyes-show.mjs` (real pixels, fails on the old bay). Docs match main: yes. Not yet played by a person.
 | 73–79 | # Master backlog |
 | 80–356 | ## Where main is (Chapter 1 redesign) |

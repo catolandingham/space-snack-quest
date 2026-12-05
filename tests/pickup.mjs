@@ -544,20 +544,27 @@ const more = await page2.evaluate(() => {
     for (let i = 0; i < 40 && (n.cur || S().cu); i++) ((n.bt = 1), ss.opTap(), tick(0.1));
     Object.assign(out.nerf, { after: S().step, cuAfter: S().cu, ctrl: n.ctrl });
   }
-  // 53 (fixes 75, 77): on the push through the hallway, as Mops: the photo glows soft white; LIFT · photo shows the
-  // drawing hidden behind it; TAKE · drawing takes it (bonus stars); he carries on pushing
+  // 53 (fixes 75, 77; Brian 2026-11-30: no button, no glow): on the push through the hallway, as Mops, nothing points to the
+  // crooked photo. A single tap on it does nothing; a double tap shows the drawing behind it; TAKE · drawing takes it
+  // (bonus stars); he carries on pushing
   ((n.q = []), (n.cur = null), B.jump("push"));
   for (let i = 0; i < 4; i++) tick();
   window.SSQ.engine().enterRoom("passage", "QB");
   const H = B.place.PK_HALLWAY;
-  n.mo.x = H.crayonAt.x;
-  n.mo.y = H.crayonAt.y;
+  n.mo.x = 635;
+  n.mo.y = 345;
   tick();
   ss.drawFrame();
   const stars0 = n.stars || 0;
-  const lift = ss.spotsNow().find((q) => q.verb === "LIFT");
-  out.photo = { glow: !!B.debug().drew.photoGlow, lift: lift ? lift.verb + " · " + lift.cap : "", who: lift && lift.who, takeFirst: ss.spotsNow().some((q) => q.verb === "TAKE") };
-  lift && lift.f();
+  const liftSpot = ss.spotsNow().find((q) => q.verb === "LIFT");
+  out.photo = { glow: !!B.debug().drew.photoGlow, lift: liftSpot ? liftSpot.verb + " · " + liftSpot.cap : "", offer: (ss.offerNow() || {}).verb || "", takeFirst: ss.spotsNow().some((q) => q.verb === "TAKE") };
+  const pc = { x: (H.photo.x0 + H.photo.x1) / 2, y: (H.photo.y0 + H.photo.y1) / 2 };
+  ss.tapAt(pc.x, pc.y);
+  tick(0.6);
+  out.photo.cuAfterOne = S().cu;
+  ss.tapAt(pc.x, pc.y);
+  tick(0.1);
+  ss.tapAt(pc.x, pc.y);
   tick();
   const take = ss.spotsNow().find((q) => q.verb === "TAKE");
   Object.assign(out.photo, { cu: S().cu, take: take ? take.verb + " · " + take.cap : "" });
@@ -648,7 +655,7 @@ g.check("80: the Infinite Nerf in the TOYS box: optional (PICK UP · Infinite Ne
 }
 g.check("(d) the bay's robots watch under one rule: at the knock and the climb he is in his crate and no robot's cone is on it; in the goat costume (the last walk) every robot's cone on him puts \"?\" over it and the costume holds (no guard); out of its cone the \"?\" goes", ["knock", "climb"].every((k) => more.botWatch[k].pose === "hidden" && more.botWatch[k].onCrate.length === 0) && ["pickbox", "toscan", "botbleat", "board", "ramp"].every((k) => Object.values(more.botWatch[k]).every((r) => r.on && r.look && !r.guard && !r.after)), more.botWatch);
 g.check("55: a robot that sees him shows \"?\" first, then the FUR alarm and a guard (no music: the alarm is on)", more.alarm.registered === "?" && more.alarm.guard && more.alarm.alarmOn, more.alarm);
-g.check("53 (fixes 75, 77): on the push through the hallway, as Mops: the photo glows soft white, LIFT · photo first (no TAKE before it), the drawing close, TAKE · drawing, bonus stars, then he carries on pushing", more.photo.glow && more.photo.lift === "LIFT · photo" && more.photo.who === "mo" && !more.photo.takeFirst && more.photo.cu === "crayon" && more.photo.take === "TAKE · drawing" && more.photo.kept === true && more.photo.after === "push" && more.photo.cuAfter === "" && more.photo.stars > 0 && more.photo.crate === "push", more.photo);
+g.check("53 (fixes 75, 77; Brian 2026-11-30): on the push through the hallway, as Mops: no glow and no LIFT · photo button; one tap on the photo does nothing, a double tap shows the drawing close, TAKE · drawing, bonus stars, then he carries on pushing", !more.photo.glow && more.photo.lift === "" && more.photo.offer !== "LIFT" && more.photo.cuAfterOne === "" && !more.photo.takeFirst && more.photo.cu === "crayon" && more.photo.take === "TAKE · drawing" && more.photo.kept === true && more.photo.after === "push" && more.photo.cuAfter === "" && more.photo.stars > 0 && more.photo.crate === "push", more.photo);
 g.check("53 (keepsake stars, as fix 14): the drawing's bonus stars fly up to the star count and are added only as they land", !!more.photo.fly && more.photo.fly.k < 1 && more.photo.starsMid === 0 && more.photo.stars > 0, { fly: more.photo.fly, mid: more.photo.starsMid, stars: more.photo.stars });
 g.check("53 (fix 77): skipping the drawing still finishes the push (the main run walks past it)", !run.acts.includes("LIFT · photo") && run.watch0 && run.watch0.bots.length > 0);
 g.check("58 (fix 81): at the arch as Mops no button shows; nothing happens until his feet are inside it, then the scan starts", more.walkIn.stepBefore === "goship" && !more.walkIn.button && more.walkIn.still === "goship" && more.walkIn.after === "claw", more.walkIn);

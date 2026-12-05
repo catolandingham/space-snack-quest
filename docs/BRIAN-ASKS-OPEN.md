@@ -22,8 +22,8 @@
 | 240–252 | ### How the bots work |
 | 253–260 | ### Ideas kept from closed pull requests (Brian's "10a", 2026-11-23) |
 | 261–265 | ### Added 2026-12-04 (audit of 2026-11-30 and the open pull requests) |
-| 266–298 | ## 5. Merged, in a pull request, and being built |
-| 299–311 | ## 6. Corrections to the checkers |
+| 266–296 | ## 5. Merged, in a pull request, and being built |
+| 297–309 | ## 6. Corrections to the checkers |
 <!-- /section-index -->
 # Brian's asks that are not in the game yet
 
@@ -274,7 +274,6 @@ Open pull requests (each says what it builds; the question for him, if any, is i
 - **#153, six playtest fixes:** the Stormtop line as the dance starts, the song over the crowd, the new Mop-Off for every player ("We redid the whole mopping game but you still show the old one"), the potato close-up starting by itself once every snack is gone, the POOP scene without the glitch (as quoted in PR #153: "super glitchy and overlapping"), the sleepy head-butt all through the sneak-out ("When sneaking out when mops is sleeping is when I was hoping for head butt"). Holds for his look at the POOP scene. Open: if the snack pile topples, does an empty bar still count for the potato? A (audit pick) yes, B no.
 - **#155, six of his lines back word for word:** "Wookiee", "poker night", "opposable thumbs", the "ROBOTICS DELEGATION!" banner, "I gotta juke this fool.", "...you know the rule, grab one snack." His words (2026-11-30): "you went back on language that was really important without checking with me ... I don't have opposable thumbs would be one example". Adds the rule: no batch rewrites of his words.
 - **#156, no Squatch eyes in the vent room.** "You still show eyes in the vent, which we've told you to get rid of numerous times." (2026-11-30); "didn't we take the eyes out of the grate when Mops is in the event?" (2026-11-28). Plants, crates, the mailbox slot and windows keep theirs.
-- **#158, the crooked photo is a real secret.** "The hidden photo is too easy to find - has the big button to click on" (2026-11-30). One tap wobbles it, a double tap shows the drawing, no button. Open: the drawing's corner still pokes out below the frame as a hint; keep it?
 - **#159, the tape recorder on Mops's desk.** Today's ask (2026-12-04, Squatch Pickup Chat): "Move to desk" (answering "Tape recorder: move it to Mops's desk as a tap-only secret, or leave it on the toy box?"); earlier "let's move the tape recorder to the desk" (2026-11-29). Built as a tap-only secret, no button. Open: it plays on one tap; the 2026-11-29 rule says hidden-tap secrets use a double tap. One tap or double tap?
 - **#160, no capture at the party in a whole costume.** "when you join the party in costume, you can still get captured. So let's just drop that unless your costume gets sucked by the vent or taken off by the octopus. You can go stand in the picture and not have to worry about getting captured. You might have question marks, but you're not going to get captured." (2026-11-30). In the photo row a whole costume now gets no reaction unless a guest's cone also holds him.
 - **#161, Chapter 1 pays exactly 42 stars.** "let's actually make it so that if you get all the stars possible it's exactly 42." and "Yeah, I'm good with the 42-star split you suggested." (2026-11-30). Party 10, Sneaking 10, Mop-Off 5, Secrets 16, Other 1. Needs his written yes on `PHOTO_BONUS` 25 to 2 and one label ("+250" becomes "+5"). Stacked on #153. His 2026-11-30 note: "the janitor wants to be able to clean up the whole party afterward to maximize points" stays weighted (3 of the party's 10).
