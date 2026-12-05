@@ -4,23 +4,23 @@
 | Lines | Heading |
 | --- | --- |
 | 25–37 | # Space Snack Quest |
-| 38–263 | ## Chapter 1 redesign (on main) |
-| 264–278 | ## Music credits |
-| 279–309 | ## Source and build |
-| 310–320 | ## Debug link |
-| 321–328 | ## Automatic checks |
-| 329–332 | ## Screen fit |
-| 333–356 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 357–364 | ## Scene 1 morning |
-| 365–368 | ## SKIP on the sing-along |
-| 369–372 | ## The morning's new order and lines that move on by themselves |
-| 373–376 | ## Chapter 1 kid robot |
-| 377–393 | ## Phase 1: kitchen and diner clarity |
-| 394–406 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 407–420 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 421–430 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 431–448 | ## Progression tests |
-| 449–475 | ## Left as they were |
+| 38–264 | ## Chapter 1 redesign (on main) |
+| 265–279 | ## Music credits |
+| 280–310 | ## Source and build |
+| 311–321 | ## Debug link |
+| 322–329 | ## Automatic checks |
+| 330–333 | ## Screen fit |
+| 334–357 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 358–365 | ## Scene 1 morning |
+| 366–369 | ## SKIP on the sing-along |
+| 370–373 | ## The morning's new order and lines that move on by themselves |
+| 374–377 | ## Chapter 1 kid robot |
+| 378–394 | ## Phase 1: kitchen and diner clarity |
+| 395–407 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 408–421 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 422–431 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 432–449 | ## Progression tests |
+| 450–476 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -47,7 +47,7 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 2026-11-30 (`fix/hall-no-workers`, draft, not merged): Dot and Bob are no longer in Day 2's hallway walk (the step "Squatch: follow Mops to the ship"), as Brian asked ("yes, let's take them from the hallway"). Nobody is drawn or watching there now; Dot, Bob and Lou stay in the loading bay (beat 30). `tests/alien-workers.mjs` checks both. Docs match main: yes.
 2026-11-30 (`fix/day1-evening`, draft, not merged): on Day 1's evening Mops's bucket stays at work with him until he walks home after the party, and the Croc Boys start with no "Stormtop-vania 1-2-3-4-5!" bubble (that line is Stormtop-Sylvania's break only), as Brian asked.
 2026-11-30 (`fix/dead-button`, draft, not merged): the big action button is faded whenever a press would do nothing (nothing in reach, no line waiting), all through the game, as Brian asked; Grok's sweep (PR #139) listed the places.
-2026-11-30 (`fix/scanner-alarm`, not merged): walking Squatch through the fur scanner arch sets off the alarm, as Brian asked ("If you walk thru the fur scanner it should set off the alarm."). This happens in Day 2's loading bay while he is told to hide, the only time he can walk under the arch himself with the ship in. The arch flashes red and says "FUR. STOP."; then the usual alarm: guards come, he can hide in the plant ("They lost you."), or the LOCKUP card reads "The scanner saw him." (Brian's words, 2026-11-30). At night and on pickup day the walkway under the arch is still solid, and the story's own trips through the arch (the robots, Lou's hat, the two goats) are unchanged. Test: `tests/scanner-alarm.mjs`. Docs match main: yes. Not yet played by a person. Added 2026-12-04: Brian, watching a clip of this branch: "it seems like he can walk over vent without having it suck in his fur?" The Day 2 loading bay's floor vent (it swirls in every bay picture) took nothing; now, in the bay's sneak step (not the `home` step), the party's vent rule runs there too (`party-vent.js`, shared, with the vent's spot passed in): too close, a tuft of fur lifts off him and drifts into the grille; staying, the fur goes in and rings the bay's FUR alarm, the one capture rule (card "A guard saw him.", the night bay's approved words). Hidden or rolled up, the vent takes nothing. Test: `tests/bay-vent.mjs`.
+2026-11-30 (`fix/scanner-alarm`, not merged): walking Squatch through the fur scanner arch sets off the alarm, as Brian asked ("If you walk thru the fur scanner it should set off the alarm."). This happens in Day 2's loading bay while he is told to hide, the only time he can walk under the arch himself with the ship in. The arch flashes red and says "FUR. STOP."; then the usual alarm: guards come, he can hide in the plant ("They lost you."), or the LOCKUP card reads "The scanner saw him." (Brian's words, 2026-11-30). At night and on pickup day the walkway under the arch is still solid, and the story's own trips through the arch (the robots, Lou's hat, the two goats) are unchanged. Test: `tests/scanner-alarm.mjs`. Docs match main: yes. Not yet played by a person. Added 2026-12-04: Brian, watching a clip of this branch: "it seems like he can walk over vent without having it suck in his fur?" The Day 2 loading bay's floor vent (it swirls in every bay picture) took nothing; now, in the bay's sneak step (not the `home` step), the party's vent rule runs there too (`party-vent.js`, shared, with the vent's spot passed in): too close, a tuft of fur lifts off him and drifts into the grille; staying, the fur goes in and rings the bay's FUR alarm, the one capture rule (card "A guard saw him.", the night bay's approved words). Hidden or rolled up, the vent takes nothing. Test: `tests/bay-vent.mjs`. Added 2026-12-04 (`fix/vents-everywhere`, from the audit `docs/audits/same-rule-everywhere.md`, failures 3 and 4): the same rule now runs on pickup day's bay and the escape night's bay, in each one's `sneak` step (the step where he walks free and has the mailbox or a ball to hide in): a tuft lifts off him and drifts into the grille, and staying rings the FUR alarm (the night robot goes to pull it on the escape; a guard comes in toward him; the existing LOCKUP cause line, no new words). Rolled up or hidden, nothing. Pickup day's last walk in the goat costume has no place to hide, so no vent rule and no costume tug is on there. The night bay's own copy of the rule in `evening.js` is folded into `party-vent.js` (same behavior, `tests/evening-physics.mjs`). The halls' floor vents with no swirl drawn (Day 2 lunch sneak, beat 36b, the escape's bar trip, pickup day's hall) are left alone: new art needs Brian's yes. Test: `tests/vents-bays.mjs`. Docs match main: yes. Not yet played by a person.
 2026-11-30 (`fix/button-size`, merged in PR #143): the big action button keeps one size while it is pressed. A press used to shrink it a little; now it goes darker instead, as Brian agreed. Its words, the faded "~" and the pulsing NEXT are unchanged. Test: `tests/button-size.mjs`. Docs match main: yes.
 
 2026-11-30 (branch `art/egg-tally`, draft PR #118, not merged): main is merged into the branch (the bucket butt, home picture v7, the game rules, the night obstacles, the music pass). The bucket secret is there only while the bucket stands in its spot: not while Mops butts it along, and not while it is at work (`src/modules/egg-bucket.js`; `tests/bucket-butt.mjs` checks a double tap mid-roll plays nothing and finds nothing). The hint pictures use the locked home picture v7 now on main.

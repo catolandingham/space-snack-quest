@@ -66,7 +66,7 @@ import { HALLWAY_CRAYON, CRAYON_ON_WALL } from "./ganitor.js";
 import { drawNightTint, noteNightPicture, nightDrawn, nightPictureFor } from "./night-look.js";
 import { withCameraLayer } from "./bay-camera.js";
 import { drawBayVentPull } from "./vent-pull.js";
-import { VENT } from "./party-vent.js";
+import { tickVent, moveTufts } from "./party-vent.js";
 import { eveningWords } from "./evening-lines.js";
 import { cutawaySteps } from "./cutaway.js";
 import { POKER_ID, POKER_LIFT, resetPokerCutaway, pokerHandAt, pokerHoleAt, pokerAwaitingTap, openPokerHand, startPokerLift, pokerLiftTick, pokerEggLines, pokerSpeakerAt, pokerHandShown } from "./card-night-cutaway.js";
@@ -1737,23 +1737,13 @@ export function createEvening(bridge) {
     // The bay's floor vent is on (its swirl is in the locked night picture): the party's vent rule (party-vent.js VENT).
     // Standing too close, a tuft of his fur lifts off him and drifts in; staying, the fur goes in and the night robot
     // sounds the alarm ("by the vent"). Rolled up or hidden, the vent takes nothing.
-    const v = s.vent || (s.vent = { t: 0, tufts: [] });
-    for (const tf of v.tufts) tf.k += dt / VENT.drift;
-    v.tufts = v.tufts.filter((tf) => tf.k < 1);
+    moveTufts(s, dt);
     // (the party hall's floor vent is on at night one too: one vent rule everywhere, PLACEHOLDER, coordinator 2026-11-26)
     const fv = r === "hangar" ? BAY_VENT.floor : r === "hall" && NIGHT_STEPS.includes(s.step) ? HALL.vent : null;
-    if (fv && on && s.pose === "stand" && !s.alarm && Math.hypot(sqAt.x - fv.x, (sqAt.y - fv.y) * 1.4) <= VENT.near) {
-      const first = v.t === 0;
-      v.t += dt;
-      (first || !v.tufts.length) && v.tufts.push({ k: 0, x0: sqAt.x, y0: sqAt.y - 30 });
-      first && sound.effect("slip");
-      if (v.t >= VENT.stay) {
-        v.t = 0;
-        for (let i = 0; i < 6; i++) v.tufts.push({ k: -i * 0.08, x0: sqAt.x + (i % 3) * 6 - 6, y0: sqAt.y - 20 - i * 4 });
-        // fur in a vent always rings the alarm (round 7, r5 9:57, q: 125): the room's own FUR alarm, robots awake or not
-        raise("fur-alarm", "where-vent");
-      }
-    } else v.t = 0;
+    const vr = tickVent(s, dt, sqAt, !!fv && on && s.pose === "stand" && !s.alarm, false, fv || BAY_VENT.floor);
+    vr === "warn" && sound.effect("slip");
+    // fur in a vent always rings the alarm (round 7, r5 9:57, q: 125): the room's own FUR alarm, robots awake or not
+    vr === "fur" && raise("fur-alarm", "where-vent");
     // Rolled up: the ball rule (R43, the lunch's own reading of it): someone looking his way within reach for 2 s
     // notices the ball, the guards of an alarm too (then they see him, and the search goes on). Noticed with no alarm on:
     // the one capture rule, as for being seen standing.
