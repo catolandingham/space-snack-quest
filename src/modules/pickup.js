@@ -45,6 +45,8 @@
  * number is a PLACEHOLDER for Brian.
  */
 import { bayDepthItems } from "./bay-depth.js";
+import { STAR_SPLIT } from "./star-split.js";
+import { goodbyeBubbles } from "./goodbyes.js";
 import { boxHit, addMovers, setCarry, addKeeper, robotStep, addRobots, followGap, followSpot, freeFollow } from "./room-model.js";
 // a pickup-day robot's straight roll toward (x, y): true there (pickup.js roll goes round things with it)
 function pkRollStraight(b, x, y, speed, dt) {
@@ -87,6 +89,7 @@ import { BAY_SOLIDS, coneOnBody, watchTick, drawWatchCone, drawWatchMark, newGua
 import { splitLine } from "./line-split.js";
 import { partyLine } from "./party-lines.js";
 import { adultPxFor, doorAdultPx } from "./room-sizes.js";
+import { ballRuleOf, withinBallRadius, ballCount } from "./ball-rule.js";
 
 export const PICKUP_ID = "ch1-pickup";
 // The steps the player controls (ch1Step "pk-<step>"), in order. (jump() takes these, and "start".)
@@ -145,7 +148,7 @@ const PK_DRESS_CHIP = Object.freeze({ beard: "chip-wear-beard", horns: "chip-wea
 // His crate as it is drawn on the push (round 9, fix 70: the crate bed's look, the same in every room).
 const PK_PUSHED_LOOK = Object.freeze({ bed: true, label: true, bucket: true });
 // The optional drawing behind the crooked photo: its bonus stars (round 9, fix 75; PLACEHOLDER, as the party photo's 25).
-const PK_KEEPSAKE_STARS = 25;
+const PK_KEEPSAKE_STARS = STAR_SPLIT.secrets.each; // the drawing is one of the 8 secrets
 // His eye, in his units from his feet, facing right: the middle of the closed eye's arc the older program draws
 // (60-frame-draw.js, from (17.5, -29) to (21, -29), its top at -30.4). The tear and the soft-eyes glisten start here.
 const PK_MOPS_EYE = Object.freeze({ x: 19.3, y: -29.6 });
@@ -450,6 +453,8 @@ export function createPickup(bridge) {
       e.until((dt) => (L().climbIn.k = Math.min(1, L().climbIn.k + (dt || 0) / PK_PACE.climbIn)) >= 1),
       // (inside the crate: off the picture, so no room draws him; his bubbles point at the crate: speakerAt)
       e.run(() => (L().climbIn = null)),
+      // (Brian 2026-11-30: the day's goodbye saying, goodbyes.js, the first half fits him just out of sight)
+      ...goodbyeBubbles("pickup").map(([who, text]) => e.say(who, text)),
       ...sayP("mops", "mops-sound"),
       e.run(() => ((L().packed.top = true), sfx("grab"))),
       e.run(() => asMops("switch-push", startPush)),
@@ -736,9 +741,9 @@ export function createPickup(bridge) {
       k = sqScale("hangar"),
       l = L();
     if (l.pose === "ball") {
-      const B = e.ball || { radius: 70, seconds: 2 };
+      const B = ballRuleOf(e);
       b.seenT = 0;
-      b.near = coneOnBody(botCone(b), s, k) && Math.hypot(s.x - b.x, s.y - b.y) <= B.radius ? (b.near || 0) + dt : 0;
+      b.near = ballCount(b.near || 0, coneOnBody(botCone(b), s, k) && withinBallRadius(s.x, s.y, b.x, b.y, B.radius), dt);
       b.mark = b.near > 0 ? "?" : "";
       return b.near >= B.seconds;
     }
@@ -1056,14 +1061,14 @@ export function createPickup(bridge) {
     control("chip-push");
   }
   const l0 = () => L();
-  // the keepsake's "+25" lands on the star count: paid once (ch1Keepsake), whatever happens after
+  // the keepsake's "+2" lands on the star count: paid once (ch1Keepsake), whatever happens after
   function pickupStarsLand(l) {
     const e = E();
     if (!l.keepFly || e.time() - l.keepFly.at < FLY_SECONDS) return;
     e.get("ch1Keepsake") || (e.addStars(l.keepFly.stars), e.set("ch1Keepsake", true));
     l.keepFly = null;
   }
-  // the "+25" on its way from the drawing to the star count (top left: the page's own count, in game pixels)
+  // the "+2" on its way from the drawing to the star count (top left: the page's own count, in game pixels)
   function drawKeepFly(ctx, l) {
     const e = E(),
       k = Math.min(1, (e.time() - l.keepFly.at) / FLY_SECONDS),

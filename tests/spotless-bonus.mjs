@@ -2,7 +2,7 @@
  * Fix 26 (round 9; Brian 2026-11-28: "he should have the option of cleaning the whole hall in order to get points ...
  * If you clean all of it, you get points."). After the party, as Mops in the hall: the fur trail is the only needed
  * part; after it his doorway is the goal and the rest of the mess stays. Cleaning everything pays a one-time bonus
- * (party-cleanup.js CLEAN.bonus, a placeholder): "+N" flies from the Spotless! badge to the star count and is added as it
+ * (party-cleanup.js CLEAN.bonus: 3 of the 42 stars, Brian 2026-12-01): "+N" flies from the Spotless! badge to the star count and is added as it
  * lands, once. Leaving early pays nothing.
  *   node tests/spotless-bonus.mjs
  */
@@ -57,7 +57,7 @@ async function openFound() {
     return out;
   }, CLEAN);
   g.check("the whole hall clean: Spotless! and the bonus starts its flight", r.spotless && r.flying && !!r.drawnAt, r);
-  g.check("the stars are added as the flight lands, not before", r.midway === r.before && r.landed === r.before + CLEAN.bonus, r);
+  g.check("the stars are added as the flight lands, not before", r.midway === r.before && r.landed === r.before + CLEAN.bonus && CLEAN.bonus === 3, r);
   g.check("the bonus pays once", r.later === r.landed, r);
 }
 // 2. Leaving early (the find is his, the mess is not all clean): his doorway takes him home; no bonus.

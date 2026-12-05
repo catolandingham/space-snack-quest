@@ -13,6 +13,7 @@
  */
 import { BAND_FADE, bandTrackNow } from "./party-band-order.js";
 import { drawDanceWords } from "./dance-words.js";
+import { drawDanceBandLine } from "./dance-band-line.js";
 import { drawDanceStars } from "./party-dance-stars.js";
 import { partyLine } from "./party-lines.js";
 import { MILL, DANCE_SPOT, SNACK_SPOT, PYRAMID, CAST, HALL, stepTo, stepClear, CLEAR_OF_SQUATCH, barIsNext } from "./party-hall.js";
@@ -240,6 +241,8 @@ export function createFreePlay(h) {
         const q = h.P();
         if (!q || !q.dance) return;
         drawDanceCloseUp(ctx, w, hgt, h.guests, wornNow(q), t, q.dance, q.song);
+        // the band's Stormtop line as the dance starts (Brian 2026-11-30; dance-band-line.js)
+        drawDanceBandLine(ctx, w, hgt, q.dance);
         drawDanceWords(ctx, w, hgt, q.dance);
         drawDanceStars(ctx, w, hgt, q.dance);
         q.dance.over && drawDanceEnd(ctx, w, hgt, "", q.dance.level);
