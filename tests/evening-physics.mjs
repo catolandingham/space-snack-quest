@@ -318,10 +318,10 @@ const vents = await ev(() => {
   out.hall = { tufts: hallTufts, alarm: n.ch1Evening.alarm && { by: n.ch1Evening.alarm.w.id, where: n.ch1Evening.alarm.where } };
   return out;
 });
-g.check("the bay's floor vent pulls his fur in (tufts drift in), and staying there sets off the alarm, \"by the vent\"", vents.tufts > 0 && vents.alarm && vents.where === "where-vent" && vents.by === "fur-alarm", vents); // (round 7, r5 9:57, q: 125: fur in a vent always rings the room's own FUR alarm)
+g.check("the bay's floor vent pulls his fur to the grate (tufts drift to it), and staying there sets off the alarm, \"by the vent\"", vents.tufts > 0 && vents.alarm && vents.where === "where-vent" && vents.by === "fur-alarm", vents); // (round 7, r5 9:57, q: 125: fur in a vent always rings the room's own FUR alarm)
 // (Brian 2026-11-28: "the vents were never turned on to suck in air"; then "The big vent does not need to swirl.")
 g.check("the floor vent shows its swirl and the big wall vent none (before and while the floor vent takes the pink sheet)", vents.swirlBefore && vents.swirlSucking, vents);
-g.check("the party hall's floor vent is on at night: his fur drifts in, and staying sets off the hall's FUR alarm, \"by the vent\"", vents.hall.tufts > 0 && vents.hall.alarm && vents.hall.alarm.by === "fur-alarm" && vents.hall.alarm.where === "where-vent", vents.hall);
+g.check("the party hall's floor vent is on at night: his fur drifts to the grate, and staying sets off the hall's FUR alarm, \"by the vent\"", vents.hall.tufts > 0 && vents.hall.alarm && vents.hall.alarm.by === "fur-alarm" && vents.hall.alarm.where === "where-vent", vents.hall);
 
 // ↺ clears the tufts stuck on the vent's grate (and any in the air): the bay's floor vent at night one, and the hall's
 const vr = await ev(() => {

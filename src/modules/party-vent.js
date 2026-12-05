@@ -13,7 +13,7 @@ import { HALL } from "./party-hall.js";
 import { SQUATCH_LOOK } from "./squatch-art.js";
 
 // PLACEHOLDERS for Brian to tune: how close is too close (feet to the grille's middle), and how long he may
-// stay that close before the fur goes in.
+// stay that close before the fur alarm starts.
 // `drift` is the tuft's whole trip, from lifting off him to being stuck on the grate (Brian, 2026-12-04, "it should
 // probably move a little bit slow so that we can see what's happening"; it was 0.9 s): the first part is the lift
 // (`lift`, a share of the trip). The fur-in alarm waits until the first tuft has landed, so the cause shows first.
@@ -32,8 +32,8 @@ export function ventDistance(sq, at = HALL.vent) {
 }
 
 /**
- * Every frame, alarm or not: the tufts already lifted off him keep drifting until they go into the grille (the fur
- * going in is the alarm's cause, so it is always seen: rule 13).
+ * Every frame, alarm or not: the tufts already lifted off him keep drifting until they land on the grate (the tuft on the
+ * grate is the alarm's cause, so it is always seen: rule 13).
  */
 export function moveTufts(P, dt) {
   const v = P.vent;
@@ -97,7 +97,7 @@ export function tickVent(P, dt, sq, active, costume = false, at = HALL.vent, sca
   costume || (first && v.tufts.push(liftOff(P, sq, at, scale)));
   if (first) return ((v.shake = 0.4), "warn");
   if (costume && v.t >= VENT.stay) return ((v.t = 0), (v.shake = 0.4), "piece");
-  // the fur goes in only once the first tuft has landed on the grate: the player sees the cause before the alarm
+  // the fur alarm starts only once the first tuft has landed on the grate: the player sees the cause before the alarm
   if (v.t >= VENT.stay && !v.tufts.some((tf) => tf.k >= 0)) {
     v.t = 0;
     for (let i = 0; i < 3; i++) v.tufts.push(liftOff(P, sq, at, scale, i, -(i + 1) * 0.08));

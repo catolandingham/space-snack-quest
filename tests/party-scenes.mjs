@@ -420,7 +420,9 @@ async function getSeen(page) {
   g.check("too close to the vent: the warning (a tuft drifting, the big fur sign)", warn);
   await still(page, "p2-vent-warning");
   s = await until(page, (q) => q.now && q.now.alarm === "shout", 4000);
-  g.check("staying, the fur goes in and the alarm starts", !!s, s);
+  g.check("staying, the alarm starts (once the tuft has landed on the grate)", !!s, s);
+  const atAlarm = await page.evaluate(() => ((window.__ss.op.ch1PartyNow.vent || {}).stuck || []).length);
+  g.check("when the alarm starts the first tuft is already stuck on the grate (the scene-change clear did not wipe it)", atAlarm >= 1, atAlarm);
   // The tuft lifts off, drifts slowly and lands stuck on the outside of the grille (it is on the grate by the time the alarm starts).
   let closest = 999;
   const landed = await until(page, (q) => q.now && q.now.tufts.some((t) => t.stuck), 4000);
@@ -429,6 +431,23 @@ async function getSeen(page) {
   s = await until(page, (q) => q.cur === "card" && q.curId === "jail", 25000);
   g.check("the LOCKUP card says who saw him (the where is dropped: Brian 2026-11-29, his pick A)", !!s && /saw him\.$/.test(s.cause) && !/ by the vent\./.test(s.cause), s && s.cause);
   g.check("no script errors at the vent", errors.length === 0, errors.slice(0, 3));
+}
+
+// ---------- a scene change (P2 to P3) clears the tufts, in the air and stuck ----------
+for (const [label, want] of [["in the air", "air"], ["stuck on the grate", "stuck"]]) {
+  const { page, errors } = await open("party:P2");
+  await place(page, hall.HALL.vent.x + 40, hall.HALL.vent.y + 20);
+  await until(page, () => true);
+  const seen = await until(page, (q) => q.now && (want === "air" ? q.now.tufts.some((t) => !t.stuck) : q.now.tufts.some((t) => t.stuck)), 5000);
+  const r = await page.evaluate(() => {
+    const p = window.__ss.op.ch1PartyNow,
+      before = { air: (p.vent.tufts || []).length, stuck: (p.vent.stuck || []).length };
+    p.scene = "P3";
+    for (let i = 0; i < 3; i++) window.__ss.tick(0.05);
+    return { before, after: { air: (p.vent.tufts || []).length, stuck: (p.vent.stuck || []).length } };
+  });
+  g.check("a scene change P2 to P3 clears a tuft " + label, !!seen && (want === "air" ? r.before.air > 0 : r.before.stuck > 0) && r.after.air === 0 && r.after.stuck === 0, r);
+  g.check("no script errors (scene change at the vent)", errors.length === 0, errors.slice(0, 3));
 }
 
 // ---------- ↺ clears the tuft stuck on the vent's grate ----------

@@ -1627,7 +1627,7 @@ function crowdAt(c, t) {
     // (and what other modules put in this room's back-to-front list: room-model.js depthItems, round 9)
     list.push(...depthItems([], null, null, ctx).map((q) => ({ y: q.y, f: () => q.d() })));
     list.push(...bayDepthItems(ctx, bayPicture(BAY_PICTURES.noship))); // the picture's plant and bin over whoever is behind them
-    // his fur drifting into the floor vent (party-vent.js ventTufts; drawn tufts are read by the tests): the ones stuck on the
+    // his fur drifting to the floor vent (party-vent.js ventTufts; drawn tufts are read by the tests): the ones stuck on the
     // grate lie on the floor, so feet, guards and cones draw over them; the ones in the air are drawn over everything
     b.tuftsDrawn = room() === "hangar" ? ventTufts(b, BAY_VENT.floor) : [];
     for (const tf of b.tuftsDrawn) tf.stuck && list.push({ y: tf.y - 12, f: () => drawTuft(ctx, tf.x, tf.y, tf.s, tf.rot) });

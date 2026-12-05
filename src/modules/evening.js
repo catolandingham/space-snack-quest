@@ -1735,7 +1735,7 @@ export function createEvening(bridge) {
       }
     } else ((s.seenBy = ""), (s.seenT = 0));
     // The bay's floor vent is on (its swirl is in the locked night picture): the party's vent rule (party-vent.js VENT).
-    // Standing too close, a tuft of his fur lifts off him and drifts in; staying, the fur goes in and the night robot
+    // Standing too close, a tuft of his fur lifts off him and drifts to the grate and sticks on it; staying, the night robot
     // sounds the alarm ("by the vent"). Rolled up or hidden, the vent takes nothing.
     s.vent || (s.vent = { t: 0, tufts: [], shake: 0, stuck: [] });
     moveTufts(s, dt);
