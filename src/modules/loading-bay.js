@@ -1228,7 +1228,7 @@ export function createLoadingBay(bridge) {
       // (the sneak step only, like the scanner's alarm: the home step has no time to hide; the tufts go when he leaves the hangar)
       room() !== "hangar" && b.vent && ((b.vent.tufts = []), (b.vent.t = 0));
       moveTufts(b, dt);
-      const v = tickVent(b, dt, s, free && b.step === "sneak" && room() === "hangar" && !b.alarm && !b.asMops && sqStanding(b), false, BAY_VENT.floor);
+      const v = tickVent(b, dt, s, free && b.step === "sneak" && room() === "hangar" && !b.alarm && !b.asMops && sqStanding(b), false, BAY_VENT.floor, SQ_K("hangar"));
       v === "warn" && psound.one("suction");
       v === "fur" && (psound.one("suckIn"), ventSees(b));
     }
@@ -1915,7 +1915,7 @@ function crowdAt(c, t) {
       // the camera Isfred talks about gets the soft white glow, not the yellow of where to act (Brian 2026-11-28, two kinds of light: "a soft white glow for things")
       hl && (b.camGlow ? drawNamedGlow(ctx, hl, t, 0) : drawDashedOutline(ctx, hl, t));
       const closeUp = drawCloseUp(ctx, b, t);
-      drew = { step: b.step, room: "hangar", crowd: b.crowdDrawn || [], shimmer: !!b.shimmer, outline: hl, cones: cones.map((c) => ({ id: c.id, inside: c.inside, show: c.show, hearts: !!c.hearts, heartsUp: !!c.heartsUp })), closeUp, papers: b.papers.where, box: b.box, formStage: b.formStage, mail: mailDrawn, passing: b.passAt >= 0, tourist: b.touristDrawn || null, tufts: (b.tuftsDrawn || []).map((q) => ({ x: Math.round(q.x), y: Math.round(q.y), s: q.s })) };
+      drew = { step: b.step, room: "hangar", crowd: b.crowdDrawn || [], shimmer: !!b.shimmer, outline: hl, cones: cones.map((c) => ({ id: c.id, inside: c.inside, show: c.show, hearts: !!c.hearts, heartsUp: !!c.heartsUp })), closeUp, papers: b.papers.where, box: b.box, formStage: b.formStage, mail: mailDrawn, passing: b.passAt >= 0, tourist: b.touristDrawn || null, tufts: (b.tuftsDrawn || []).map((q) => ({ x: Math.round(q.x), y: Math.round(q.y), s: q.s, stuck: !!q.stuck })) };
       return true;
     },
     draw: drawOver,

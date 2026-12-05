@@ -457,7 +457,7 @@ export function createFreePlay(h) {
     {
       // (the vent works from his first minute too: standing at it is his own choice; Brian 2026-11-28, "the vent
       // doesn't suck at the clothes either". The first-minute grace was a review's, not his, and stays for the rest)
-      const v = tickVent(p, dt, s, stand, anyWorn(p));
+      const v = tickVent(p, dt, s, stand, anyWorn(p), HALL.vent, scale);
       v === "warn" && (h.sound.one("suction"), h.sound.one("fwip"));
       if (v === "piece") {
         const spot = nextSpot(p);

@@ -16,6 +16,8 @@ import { startGame, root } from "./game-page.mjs";
 
 const { BAY_VENT } = await import(join(root, "src", "modules", "evening-place.js"));
 const { VENT, ventDistance } = await import(join(root, "src", "modules", "party-vent.js"));
+const { squatchBody } = await import(join(root, "src", "modules", "party-vent.js"));
+const { adultPxFor } = await import(join(root, "src", "modules", "room-sizes.js"));
 const { BAY } = await import(join(root, "src", "modules", "loading-bay-place.js"));
 const g = await startGame({ port: 9864, name: "bay vent" });
 const V = BAY_VENT.floor;
@@ -79,12 +81,15 @@ g.check("the plant's hiding spot is out of the vent's reach (hiding beside it is
   const out = await page.evaluate(
     ({ V, near }) => {
       const n = window.__ss.op,
-        r = { tufts: [], warn: false, alarm: null, phases: [], offer: null, sq: null };
+        r = { tufts: [], landedAt: null, alarmAt: null, warn: false, alarm: null, phases: [], offer: null, sq: null };
       for (let i = 0; i < 300; i++) {
         window.__sc.frame();
         const d = window.__sc.drew(),
           b = window.__sc.bay();
-        d.tufts && d.tufts.length && r.tufts.push(d.tufts.map((t) => Math.hypot(t.x - V.x, t.y - V.y)));
+        const air = (d.tufts || []).filter((t) => !t.stuck);
+        air.length && r.tufts.push(air.map((t) => Math.hypot(t.x - V.x, t.y - V.y)));
+        (d.tufts || []).some((t) => t.stuck) && r.landedAt == null && (r.landedAt = i);
+        b.alarm && r.alarmAt == null && (r.alarmAt = i);
         if (b.alarm) {
           r.alarm = r.alarm || { w: b.alarm.w.id, who: b.alarm.who, where: b.alarm.where, place: b.alarm.place };
           r.phases[r.phases.length - 1] !== b.alarm.phase && r.phases.push(b.alarm.phase);
@@ -106,6 +111,7 @@ g.check("the plant's hiding spot is out of the vent's reach (hiding beside it is
     first.push(t[0]);
   }
   g.check("the tuft drifts to the grille (its drawn spot gets nearer the vent every frame, ending at its mouth)", first.length >= 3 && first[first.length - 1] < first[0] - 5 && first[first.length - 1] < 20, first);
+  g.check("the tuft has landed on the grate before the alarm rings (the cause shows first)", out.landedAt != null && out.alarmAt != null && out.landedAt <= out.alarmAt, { landedAt: out.landedAt, alarmAt: out.alarmAt });
   g.check("staying too close, the fur goes in and rings the bay's FUR alarm: the one capture rule, 'by the vent'", !!out.alarm && out.alarm.w === "fur-alarm" && out.alarm.who === "who-guard" && out.alarm.where === "where-vent" && out.alarm.place === "bay-day", out.alarm);
   g.check("the alarm rings, security comes and searches; HIDE · plant is the offer", out.phases.includes("ring") && out.phases.includes("search") && out.offer === "HIDE · plant", { phases: out.phases, offer: out.offer });
   g.check("no page errors", errors.length === 0, errors);
@@ -168,15 +174,22 @@ g.check("the plant's hiding spot is out of the vent's reach (hiding beside it is
 {
   const { page, ctx, errors } = await openAt("?beat=bay:sneak");
   await route(page, toVent, "!!b.alarm");
+  // (the alarm waits for the tuft to land, so keep standing there until it rings)
+  await page.evaluate(() => {
+    for (let i = 0; i < 400 && !window.__sc.bay().alarm; i++) window.__sc.frame();
+  });
+  const before = await page.evaluate(() => ((window.__sc.bay().vent || {}).stuck || []).length);
+  g.check("before ↺ a tuft is stuck on the grate", before > 0, before);
   const res = await page.evaluate(() => {
     const n = window.__ss.op,
       b = window.__sc.bay();
     // a fresh walk: ↺ clears the alarm, then roll up on the vent
     window.__ss.sectionReset();
     for (let i = 0; i < 5; i++) window.__sc.frame();
-    return { alarm: !!window.__sc.bay().alarm, step: window.__sc.bay().step, tufts: ((window.__sc.bay().vent || {}).tufts || []).length };
+    const vv = window.__sc.bay().vent || {};
+    return { alarm: !!window.__sc.bay().alarm, step: window.__sc.bay().step, tufts: (vv.tufts || []).length, stuck: (vv.stuck || []).length, drawn: (window.__sc.drew().tufts || []).length };
   });
-  g.check("↺ clears the vent's tufts and the alarm (the beat's own state)", !res.alarm && res.step === "sneak" && res.tufts === 0, res);
+  g.check("↺ clears the vent's tufts (in the air and stuck) and the alarm (the beat's own state)", !res.alarm && res.step === "sneak" && res.tufts === 0 && res.stuck === 0 && res.drawn === 0, res);
   g.check("no page errors", errors.length === 0, errors);
   await ctx.close();
 }
@@ -242,6 +255,80 @@ g.check("the plant's hiding spot is out of the vent's reach (hiding beside it is
     return best;
   });
   g.check("the drawn tuft measures at least 10 px wide and 7 px tall on a 390x844 phone (before: 5 by 5)", !!m && m.w >= 10 && m.h >= 7, m);
+  g.check("no page errors", errors.length === 0, errors);
+  await ctx.close();
+}
+// ---------- 6: the tuft lifts off him, flies slowly, and stays stuck on the grate (Brian, 2026-12-04, seeing the bigger tuft) ----------
+// "it should get stuck on the outside of the vent rather than going in ... is it obvious when it comes off from the
+// body? It should like lift up and really be clear ... it should probably move a little bit slow". Real pixels on a
+// 390x844 phone: the same frame drawn with the tuft and with the bay's lists emptied; the differing pixels are the tuft's.
+{
+  const { page, ctx, errors } = await openAt("?beat=bay:sneak", { width: 390, height: 844 });
+  await route(page, toVent, "(window.__sc.drew().tufts || []).length > 0");
+  const sq0 = await page.evaluate(() => ({ x: window.__ss.op.sq.x, y: window.__ss.op.sq.y }));
+  const box = squatchBody(sq0, (adultPxFor("hangar") * 0.8) / 45);
+  const r = await page.evaluate(
+    ({ V, box }) => {
+      const ss = window.__ss,
+        cv = document.querySelector("canvas"),
+        c = cv.getContext("2d"),
+        k = cv.width / 960;
+      // the pixels the tuft(s) add inside a clip box (world px): drawn as the game does, and with a list emptied
+      const diff = (clip, which) => {
+        const b = window.__sc.bay(),
+          x0 = Math.max(0, Math.round(clip.x0 * k)),
+          y0 = Math.max(0, Math.round(clip.y0 * k)),
+          w = Math.round((clip.x1 - clip.x0) * k),
+          h = Math.round((clip.y1 - clip.y0) * k);
+        ss.drawFrame();
+        const a = c.getImageData(x0, y0, w, h).data,
+          keep = b.vent[which];
+        b.vent[which] = [];
+        ss.drawFrame();
+        const z = c.getImageData(x0, y0, w, h).data;
+        b.vent[which] = keep;
+        const px = [];
+        for (let p = 0; p < a.length; p += 4) Math.abs(a[p] - z[p]) + Math.abs(a[p + 1] - z[p + 1]) + Math.abs(a[p + 2] - z[p + 2]) >= 30 && px.push([x0 + ((p / 4) % w), y0 + Math.floor(p / 4 / w)]);
+        return px;
+      };
+      const out = { lift: [], flight: 0, landed: false, stuckPx: [], alarmBeforeLanding: false };
+      let started = null, landedAt = null;
+      for (let i = 0; i < 400 && landedAt == null; i++) {
+        window.__sc.frame();
+        const d = window.__sc.drew().tufts || [],
+          air = d.filter((t) => !t.stuck);
+        window.__sc.bay().alarm && air.length && (out.alarmBeforeLanding = true);
+        if (air.length && started == null) started = i;
+        if (!air.length && d.some((t) => t.stuck)) landedAt = i;
+        if (started != null && air.length && i - started < 8) {
+          const px = diff({ x0: 0, y0: 0, x1: 960, y1: 640 }, "tufts"),
+            inside = px.filter(([x, y]) => x >= box.x0 * k && x <= box.x1 * k && y >= box.y0 * k && y <= box.y1 * k).length,
+            t = air[0],
+            // the tuft's own drawn rectangle (0.62 s either side, 0.66 s up, 0.3 s down) against Squatch's body box
+            rx0 = t.x - 0.62 * t.s, rx1 = t.x + 0.62 * t.s, ry0 = t.y - 0.66 * t.s, ry1 = t.y + 0.3 * t.s,
+            ox = Math.max(0, Math.min(rx1, box.x1) - Math.max(rx0, box.x0)),
+            oy = Math.max(0, Math.min(ry1, box.y1) - Math.max(ry0, box.y0));
+          out.lift.push({ px: px.length, inside, rect: Math.round(((ox * oy) / ((rx1 - rx0) * (ry1 - ry0))) * 100) / 100, x: t.x, y: t.y });
+        }
+      }
+      out.flight = landedAt != null && started != null ? (landedAt - started) / 30 : 0;
+      out.landed = landedAt != null;
+      // after landing: 3.2 s with the alarm ringing, the tuft's pixels are still on the grate (sampled every 5th frame)
+      for (let j = 0; j < 96; j++) {
+        window.__sc.frame();
+        j % 5 === 0 && out.stuckPx.push(diff({ x0: V.x - 40, y0: V.y - 40, x1: V.x + 40, y1: V.y + 30 }, "stuck").length);
+      }
+      out.stuckCount = ((window.__sc.bay().vent || {}).stuck || []).length;
+      return out;
+    },
+    { V, box },
+  );
+  const frac = r.lift.length ? r.lift.reduce((a, q) => a + q.inside, 0) / Math.max(1, r.lift.reduce((a, q) => a + q.px, 0)) : 1;
+  g.check("lift-off: the first frames the tuft is drawn mostly outside Squatch's body box (pixels and drawn rectangle)", r.lift.length >= 5 && frac < 0.5 && r.lift.every((q) => q.rect < 0.4) && r.lift.every((q) => q.px > 60), { frac, lift: r.lift });
+  g.check("from lift to landing takes at least 1.4 s", r.landed && r.flight >= 1.4, { flight: r.flight });
+  g.check("the alarm waits until the tuft has landed", !r.alarmBeforeLanding, r);
+  g.check("after landing the tuft's pixels stay on the grate for 3 s (every sample, on a 390x844 phone)", r.stuckPx.length >= 18 && r.stuckPx.every((n) => n >= 80), r.stuckPx);
+  // the pictures' stills (when SSQ_SHOTS is set): lifting off, and stuck on the grate
   g.check("no page errors", errors.length === 0, errors);
   await ctx.close();
 }

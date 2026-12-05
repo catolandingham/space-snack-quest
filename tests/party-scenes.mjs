@@ -421,11 +421,10 @@ async function getSeen(page) {
   await still(page, "p2-vent-warning");
   s = await until(page, (q) => q.now && q.now.alarm === "shout", 4000);
   g.check("staying, the fur goes in and the alarm starts", !!s, s);
-  // The fur is seen going in, alarm or not: the tufts keep drifting until they reach the grille.
+  // The tuft lifts off, drifts slowly and lands stuck on the outside of the grille (it is on the grate by the time the alarm starts).
   let closest = 999;
-  await until(page, (q) => q.now && q.now.tufts.length === 0, 4000, async (q) => {
-    for (const tf of (q.now && q.now.tufts) || []) closest = Math.min(closest, Math.hypot(tf.x - hall.HALL.vent.x, tf.y - hall.HALL.vent.y));
-  });
+  const landed = await until(page, (q) => q.now && q.now.tufts.some((t) => t.stuck), 4000);
+  for (const tf of (landed && landed.now && landed.now.tufts) || []) closest = Math.min(closest, Math.hypot(tf.x - hall.HALL.vent.x, tf.y - hall.HALL.vent.y));
   g.check("a tuft of fur reaches the vent's grille", closest < 14, closest);
   s = await until(page, (q) => q.cur === "card" && q.curId === "jail", 25000);
   g.check("the LOCKUP card says who saw him (the where is dropped: Brian 2026-11-29, his pick A)", !!s && /saw him\.$/.test(s.cause) && !/ by the vent\./.test(s.cause), s && s.cause);
