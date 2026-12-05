@@ -78,6 +78,40 @@ const MASH_EARLY = `function (s) {
 
 const IDLE = `function () { return { x: 0, jump: false, slide: false }; }`;
 
+// A medium player is a bit late, and presses the wrong button once on two obstacles.
+const MEDIUM = `function (s) {
+  // He slides too early at the first box, bumps it, then jumps it and plays the rest a little late.
+  if (s.soon && s.soon.id === "box1" && window.__medAt == null) window.__medAt = s.playTime;
+  var fixing = window.__medAt != null && s.playTime - window.__medAt < 1.85 && (!s.act || s.act.id === "box1");
+  if (fixing) {
+    var w = s.playTime - window.__medAt;
+    return { x: 1, jump: w > 1.55 && w < 1.62, slide: w > 0.02 && w < 0.08 };
+  }
+  if (!s.act) return { x: 1, jump: false, slide: false };
+  if (window.__actId !== s.act.id) { window.__actAt = s.playTime; window.__actId = s.act.id; }
+  if (s.playTime - window.__actAt < 0.06) return { x: 1, jump: false, slide: false };
+  if (s.act.kind === "bar") return { x: 1, jump: false, slide: true };
+  return { x: 1, jump: true, slide: false };
+}`;
+
+function masherSource(seed) {
+  return `function () {
+    if (!window.__rng) {
+      var seed = ${seed >>> 0};
+      window.__rng = function () {
+        seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+        var t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+    var jump = false, slide = false;
+    if (window.__rng() < 0.09) jump = true;
+    else if (window.__rng() < 0.1) slide = true;
+    return { x: 1, jump: jump, slide: slide };
+  }`;
+}
+
 async function shot(page, name) {
   const file = join(shots, name + ".png");
   const el = await page.$("#game");
@@ -88,6 +122,8 @@ async function shot(page, name) {
 function bootSource(extra) {
   return `window.__result = null; window.__late = ${extra.late || 0}; window.__actAt = 0; window.__actId = "";
     window.__beats = [];
+    window.__rng = null;
+    window.__medAt = null;
     window.__game = startSpacesuitParkour(document.getElementById("game"), {
       speed: ${extra.speed || 1},
       skipOpen: ${extra.skipOpen ? "true" : "false"},
@@ -209,6 +245,21 @@ async function runDrive(page, drive, speed, skipOpen) {
   });
   const isYellow = (p) => p.r > 220 && p.g > 180 && p.b < 90;
   check("the suit covers the yellow boots and the shirt, and JUMP is not yellow", !isYellow(yellow.boot) && !isYellow(yellow.body) && !isYellow(yellow.jump), yellow);
+  const controls = await page.evaluate(() => {
+    const s = window.__state.targets;
+    const c = document.getElementById("game");
+    const g = c.getContext("2d");
+    const dpr = window.__state.dpr || 1;
+    const px = (x, y) => {
+      const d = g.getImageData(Math.max(0, Math.min(c.width - 1, (x * dpr) | 0)), Math.max(0, Math.min(c.height - 1, (y * dpr) | 0)), 1, 1).data;
+      return { r: d[0], g: d[1], b: d[2] };
+    };
+    return { slideX: s.slideX, jumpX: s.jumpX, slideY: s.slideY, jumpY: s.jumpY, jumpW: s.jumpW, slideW: s.slideW, joyR: s.joyR, jump: px(s.jumpX, s.jumpY + Math.min(30, s.jumpW * 0.28)), knob: px(s.joyX, s.joyY) };
+  });
+  const isGreen = (p) => p.g > 140 && p.g > p.r + 40 && p.b < p.g;
+  const isBlue = (p) => p.b > 180 && p.b > p.r && p.g > 140;
+  check("SLIDE sits just left of JUMP, both the computer size", controls.slideX < controls.jumpX - 40 && Math.abs(controls.slideY - controls.jumpY) < 6 && controls.jumpW === 104 && controls.slideW === 104 && controls.joyR === 64, controls);
+  check("JUMP is the green action button and the stick knob is blue", isGreen(controls.jump) && isBlue(controls.knob), controls);
   await page.evaluate(() => window.__game.stop());
 
   const clean = await runDrive(page, CAREFUL, 20, true);
@@ -272,11 +323,51 @@ async function runDrive(page, drive, speed, skipOpen) {
   await tapCard(page);
   await page.waitForFunction(() => window.__state && window.__state.phase === "win", { timeout: 4000 });
   check("NEXT after the goodbye shows Made it out and the time", await page.evaluate(() => window.__state.card === "Made it out!" && /^\d+:\d\d$/.test(window.__state.sub)));
+  await page.keyboard.press("Space");
+  await page.keyboard.press("Enter");
+  await sleep(150);
+  check("Space and Enter do not skip the win card", await page.evaluate(() => window.__state.phase === "win" && !window.__result));
   await sleep(80);
   await tapCard(page);
   await sleep(200);
   const won = await page.evaluate(() => window.__result);
   check("NEXT on the win card reports the win, a pass, and the points", !!won && won.won === true && won.passed === true && won.points === 100 && won.seconds > 45 && won.seconds < 55, won);
+
+  async function tally(label, driveFor) {
+    let wins = 0;
+    let bumps = 0;
+    const phases = [];
+    for (let i = 0; i < 15; i++) {
+      await page.evaluate(() => { if (window.__game) window.__game.stop(); });
+      const spec = driveFor(i);
+      await boot(page, { drive: spec.drive, speed: 40, skipOpen: true, late: spec.late || 0 });
+      await sleep(80);
+      await page.keyboard.press("Space");
+      let phase = "hang";
+      try {
+        await page.waitForFunction(() => window.__state && (window.__state.phase === "goodbye" || window.__state.phase === "lose" || window.__state.phase === "win"), { timeout: 15000 });
+        phase = await page.evaluate(() => window.__state.phase);
+      } catch {
+        phase = "hang";
+      }
+      const hits = phase === "hang" ? 0 : await page.evaluate(() => window.__state.hits.length);
+      phases.push(phase);
+      if (phase === "goodbye" || phase === "win") {
+        wins += 1;
+        bumps += hits;
+      }
+    }
+    const out = { wins, bumps, hangs: phases.filter((p) => p === "hang").length, phases };
+    console.log(label + " " + JSON.stringify(out));
+    return out;
+  }
+
+  const carefulRuns = await tally("careful", (i) => ({ drive: CAREFUL, late: (i % 5) * 0.03 }));
+  const mediumRuns = await tally("medium", () => ({ drive: MEDIUM, late: 0 }));
+  const masherRuns = await tally("masher", (i) => ({ drive: masherSource(1000 + i * 17), late: 0 }));
+  check("a careful player wins most of 15 runs", carefulRuns.wins >= 12 && carefulRuns.hangs === 0, carefulRuns);
+  check("a masher rarely wins, and never gets stuck", masherRuns.wins <= 3 && masherRuns.hangs === 0, masherRuns);
+  check("a medium player lands between them and does not get stuck", mediumRuns.hangs === 0 && mediumRuns.wins >= 8 && mediumRuns.wins >= masherRuns.wins && mediumRuns.wins <= carefulRuns.wins && mediumRuns.bumps > carefulRuns.bumps, mediumRuns);
   await ctx.close();
 }
 
@@ -304,11 +395,10 @@ if (!quick) {
     await page.waitForFunction(() => window.__state.phase === "play", { timeout: 25000 });
     await shot(page, "parkour-phone-play");
     const playSizes = await page.evaluate(() => {
-      const c = document.getElementById("game").getBoundingClientRect();
       const s = window.__state.targets;
-      return { jump: s.jumpW, slide: s.slideW };
+      return { jump: s.jumpW, slide: s.slideW, slideX: s.slideX, jumpX: s.jumpX, slideY: s.slideY, jumpY: s.jumpY, joyR: s.joyR };
     });
-    check("JUMP and SLIDE are at least 44 pixels on the phone", playSizes.jump >= 44 && playSizes.slide >= 44, playSizes);
+    check("JUMP and SLIDE are the phone size, side by side, with the phone stick", playSizes.jump === 96 && playSizes.slide === 96 && playSizes.slideX < playSizes.jumpX - 40 && Math.abs(playSizes.slideY - playSizes.jumpY) < 6 && playSizes.joyR === 60, playSizes);
 
     // Arrow key holds the run. JUMP and SLIDE are real taps. Two fingers at once
     // is checked on its own, because a second tap was ending the stick.

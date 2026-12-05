@@ -51,9 +51,6 @@ export const CABINET = Object.freeze({
   h: 36 * PY,
 });
 
-const STARS = [];
-for (let i = 0; i < 36; i++) STARS.push([(i * 97) % 960, (i * 53) % 250, i % 3 === 0 ? 2 : 1]);
-
 function parkourFill(ctx, color, line) {
   ctx.fillStyle = color;
   ctx.fill();
@@ -117,12 +114,6 @@ export function drawParkourPlace(ctx, place, view) {
   // catwalk and outside: night, a hull, a walkway. The door is a piece, not the sky.
   ctx.fillStyle = "#1b2430";
   ctx.fillRect(0, 0, 960, 640);
-  const cam = v.cam || 0;
-  for (const s of STARS) {
-    const x = (s[0] - cam * 0.12) % 960;
-    ctx.fillStyle = WHITE;
-    ctx.fillRect(x < 0 ? x + 960 : x, s[1], s[2], s[2]);
-  }
   ctx.fillStyle = "#2c3a4c";
   ctx.fillRect(0, 250, 960, 160);
   ctx.fillStyle = TAN;
@@ -140,10 +131,10 @@ export function drawParkourPlace(ctx, place, view) {
  */
 export function drawParkourSuit(ctx, arms) {
   ctx.beginPath();
-  ctx.roundRect(-15, -12, 30, 16, 4);
+  ctx.roundRect(-18, -14, 36, 18, 4);
   parkourFill(ctx, NAVY, 1.1);
   ctx.beginPath();
-  ctx.roundRect(-16, -30, 32, 22, 6);
+  ctx.roundRect(-18, -32, 36, 24, 6);
   parkourFill(ctx, WHITE, 1.1);
   ctx.lineCap = "round";
   for (const a of arms || []) {
@@ -158,7 +149,7 @@ export function drawParkourSuit(ctx, arms) {
     ctx.stroke();
   }
   ctx.beginPath();
-  ctx.arc(0, -34, 14, 0, Math.PI * 2);
+  ctx.arc(0, -34, 18, 0, Math.PI * 2);
   ctx.fillStyle = "rgba(190, 225, 245, 0.42)";
   ctx.fill();
   ctx.lineWidth = 1.4;
@@ -223,7 +214,10 @@ export function drawParkourPiece(ctx, p) {
     return;
   }
   if (p.kind === "bar") {
-    parkourBox(ctx, p.x, p.y - 118, p.w, 78, "#5c6b7a", 4);
+    // A low arm, with a gap under it, and a post at the far end.
+    const armY = p.y - 58;
+    parkourBox(ctx, p.x, armY, Math.max(8, p.w), 16, "#5c6b7a", 4);
+    parkourBox(ctx, p.x + Math.max(8, p.w) - 12, armY, 12, p.y - armY, "#5c6b7a", 4);
     return;
   }
   if (p.kind === "gap") {
@@ -233,11 +227,11 @@ export function drawParkourPiece(ctx, p) {
   }
   if (p.kind === "gate") {
     const lift = Math.max(0, Math.min(1, p.lift || 0));
-    parkourBox(ctx, p.x, p.y - 150, 14, 150, "#3e4a44", 3);
-    parkourBox(ctx, p.x + p.w, p.y - 150, 14, 150, "#3e4a44", 3);
-    parkourBox(ctx, p.x, p.y - 150 - lift * 70, p.w + 14, 22, "#6d7c74", 3);
+    const panelH = 160;
+    const up = lift * (panelH + 20);
+    parkourBox(ctx, p.x, p.y - panelH - up, Math.max(48, p.w), panelH, "#3e4a44", 4);
     ctx.beginPath();
-    ctx.arc(p.x + p.w * 0.5, p.y - 160, 8, 0, Math.PI * 2);
+    ctx.arc(p.x + 24, p.y - panelH - 18 - up, 8, 0, Math.PI * 2);
     ctx.fillStyle = p.lamp ? WHITE : "#8a938c";
     ctx.fill();
     return;

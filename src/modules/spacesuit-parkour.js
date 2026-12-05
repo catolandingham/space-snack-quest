@@ -62,33 +62,33 @@ const GROUND = 400;
 
 // Feel numbers. PROPOSED: a short hop, a slide that is one press, a gate
 // you wait at, and a clean run of about 50 seconds. Not a tuning pin.
-const RUN = 172;
-const JUMP_TIME = 0.72;
-const JUMP_H = 120;
-const SLIDE_TIME = 0.75;
+// A hop covers enough ground that a chunky box still has a wide press window.
+const RUN = 186;
+const JUMP_TIME = 0.78;
+const JUMP_H = 148;
+const SLIDE_TIME = 0.72;
 const GATE_WAIT = 2.4;
 const START_X = 200;
-const DOOR_X = 8284;
-const OCTO_SPEED = 158;
+const DOOR_X = 9050;
+const OCTO_SPEED = 170;
 const START_GAP = 223;
 const GRAB_GAP = 120;
 const QUIET = 8;
 const WIND = 0.9;
 const STRIKE = 0.24;
 const CLIMB = 0.85;
-const CLEAR = 26;
 
 // lo / hi: press while the front of the thing is this many pixels ahead.
 // The white pulse uses the same range. A press at hi still clears; a press
 // well before hi (a mash) does not.
 const COURSE = Object.freeze([
-  Object.freeze({ id: "box1", kind: "crate", x: 980, w: 16, h: 48, clear: CLEAR, lo: 18, hi: 88 }),
-  Object.freeze({ id: "bar1", kind: "bar", x: 2100, w: 18, h: 78, lo: 16, hi: 90 }),
-  Object.freeze({ id: "gap1", kind: "gap", x: 3400, w: 40, lo: 14, hi: 70 }),
-  Object.freeze({ id: "gate1", kind: "gate", x: 4700, w: 22 }),
-  Object.freeze({ id: "box2", kind: "crate", x: 6100, w: 18, h: 56, clear: 30, lo: 20, hi: 80 }),
-  Object.freeze({ id: "bar2", kind: "bar", x: 7300, w: 18, h: 78, lo: 16, hi: 78 }),
-  Object.freeze({ id: "door", kind: "door", x: DOOR_X, w: 46, h: 132 }),
+  Object.freeze({ id: "box1", kind: "crate", x: 1100, w: 52, h: 56, clear: 44, lo: 20, hi: 78 }),
+  Object.freeze({ id: "bar1", kind: "bar", x: 2400, w: 36, h: 64, lo: 18, hi: 90 }),
+  Object.freeze({ id: "gap1", kind: "gap", x: 3900, w: 44, lo: 14, hi: 64 }),
+  Object.freeze({ id: "gate1", kind: "gate", x: 5300, w: 28 }),
+  Object.freeze({ id: "box2", kind: "crate", x: 6800, w: 56, h: 60, clear: 48, lo: 22, hi: 74 }),
+  Object.freeze({ id: "bar2", kind: "bar", x: 8000, w: 36, h: 64, lo: 18, hi: 84 }),
+  Object.freeze({ id: "door", kind: "door", x: DOOR_X, w: 64, h: 150 }),
 ]);
 
 const OPEN = Object.freeze([
@@ -161,10 +161,13 @@ export function startSpacesuitParkour(canvas, options) {
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const phone = h > w * 1.05;
-    const vis = phone ? 480 : W;
+    // Same pixels across, then scaled evenly, so a tall phone does not squash the run.
+    const vis = phone ? 400 : W;
     const zoom = w / vis;
-    const band = phone ? Math.max(188, Math.min(h * 0.34, 300)) : Math.max(160, Math.min(h * 0.28, 240));
-    V = { w, h, dpr, zoom, vis, ground: h - band + 6, phone, band };
+    const stick = phone ? 120 : 128;
+    const lip = Math.min(36, 30 * zoom);
+    const controls = stick + 32;
+    V = { w, h, dpr, zoom, vis, ground: h - controls - lip, phone, lip, stick };
     return V;
   }
 
@@ -239,21 +242,36 @@ export function startSpacesuitParkour(canvas, options) {
 
   function layout() {
     const v = V;
-    const btn = Math.max(44, Math.min(v.phone ? 108 : 124, v.w * 0.28));
-    const joyR = Math.max(48, Math.min(v.phone ? 84 : 100, v.w * 0.24));
-    const bw = Math.min(v.w - 28, Math.max(200, v.w * 0.78));
-    const bh = Math.max(56, Math.min(84, v.h * 0.11));
+    // The main game's sizes: stick 120 on a phone and 128 on a computer,
+    // round buttons 96 and 104. JUMP on the right, SLIDE just to its left.
+    let btn = v.phone ? 96 : 104;
+    let joyD = v.stick || (v.phone ? 120 : 128);
+    const gap = 14;
+    const margin = 16;
+    const need = margin * 2 + joyD + gap + btn + gap + btn;
+    if (need > v.w) {
+      const scale = (v.w - margin * 2 - gap * 2) / (joyD + btn + btn);
+      btn = Math.max(44, Math.floor(btn * scale));
+      joyD = Math.max(72, Math.floor(joyD * scale));
+    }
+    const joyR = joyD / 2;
+    const joyY = v.h - margin - joyR;
+    const jump = { x: v.w - margin - btn, y: joyY - btn / 2, w: btn, h: btn };
+    const slide = { x: jump.x - gap - btn, y: jump.y, w: btn, h: btn };
+    const card = Math.max(96, Math.min(v.phone ? 112 : 120, v.w * 0.34));
+    const panelH = Math.min(v.h * 0.62, 440);
+    const panelTop = Math.max(24, (v.h - panelH) / 2 - 10);
     return {
       btn,
       joyR,
-      joy: { x: 18 + joyR, y: v.h - 18 - joyR },
-      jump: { x: v.w - 16 - btn, y: v.h - 26 - btn * 2 - 12, w: btn, h: btn },
-      slide: { x: v.w - 16 - btn, y: v.h - 14 - btn, w: btn, h: btn },
+      joy: { x: margin + joyR, y: joyY },
+      jump,
+      slide,
       button: {
-        x: (v.w - bw) / 2,
-        y: phase === "goodbye" ? v.h - bh - 16 : Math.min(v.h * 0.62, v.h - bh - 28),
-        w: bw,
-        h: bh,
+        x: (v.w - card) / 2,
+        y: phase === "goodbye" ? v.h - card - 24 : panelTop + panelH * 0.58,
+        w: card,
+        h: card,
       },
     };
   }
@@ -363,7 +381,7 @@ export function startSpacesuitParkour(canvas, options) {
       slideQueued = true;
       return;
     }
-    if (p.x < V.w * 0.62 && !joy) joy = { id, ox: p.x, oy: p.y, x: p.x, y: p.y };
+    if (!joy && Math.hypot(p.x - m.joy.x, p.y - m.joy.y) <= m.joyR + 6) joy = { id, x: p.x, y: p.y };
   }
 
   function moveAt(id, p) {
@@ -376,11 +394,9 @@ export function startSpacesuitParkour(canvas, options) {
       slideQueued = true;
       return;
     }
-    if (!joy) return;
-    if (id === joy.id || p.x < V.w * 0.72) {
-      joy.x = p.x;
-      joy.y = p.y;
-    }
+    if (!joy || id !== joy.id) return;
+    joy.x = p.x;
+    joy.y = p.y;
   }
 
   function upAt(id) {
@@ -456,9 +472,9 @@ export function startSpacesuitParkour(canvas, options) {
     if (keys.ArrowLeft || keys.KeyA) x -= 1;
     if (keys.ArrowRight || keys.KeyD) x += 1;
     if (joy) {
-      let dx = (joy.x - joy.ox) / 56;
-      const len = Math.abs(dx);
-      if (len < 0.18) dx = 0;
+      const m = layout();
+      let dx = (joy.x - m.joy.x) / (m.joyR * 0.72);
+      if (Math.abs(dx) < 0.18) dx = 0;
       x = dx;
     }
     return Math.max(-1, Math.min(1, x));
@@ -527,10 +543,10 @@ export function startSpacesuitParkour(canvas, options) {
 
     for (const o of COURSE) {
       if (o.kind === "door") continue;
-      const over = o.kind === "gap" ? player.x > o.x && player.x < o.x + o.w : o.kind === "gate" ? player.x > o.x - 48 && player.x < o.x + o.w + 8 : player.x > o.x - 8 && player.x < o.x + o.w;
+      const over = o.kind === "gap" ? player.x > o.x && player.x < o.x + o.w : o.kind === "gate" ? player.x > o.x - 140 && player.x < o.x + o.w + 8 : player.x > o.x - 8 && player.x < o.x + o.w;
       if (!over) continue;
-      if (o.kind === "crate" && player.y < (o.clear || CLEAR)) knock(o);
-      else if (o.kind === "bar" && player.slideT <= 0 && player.y < 90) knock(o);
+      if (o.kind === "crate" && player.y < (o.clear || 44)) knock(o);
+      else if (o.kind === "bar" && player.slideT <= 0) knock(o);
       else if (o.kind === "gap" && player.y < 8 && player.jumpT <= 0) {
         climbT = CLIMB;
         player.x = o.x - 36;
@@ -538,7 +554,8 @@ export function startSpacesuitParkour(canvas, options) {
         player.jumpT = 0;
         if (hits[hits.length - 1] !== o.id) hits.push(o.id);
       } else if (o.kind === "gate" && !gateOpen) {
-        player.x = Math.min(player.x, o.x - 18);
+        // Stop short of the panel so it stays in front of him, not hidden behind his body.
+        player.x = Math.min(player.x, o.x - 110);
         gateWait += dt;
         if (gateWait >= GATE_WAIT) gateOpen = true;
       }
@@ -681,7 +698,7 @@ export function startSpacesuitParkour(canvas, options) {
       sliding: player.slideT > 0,
       gap: player.x - octo.x,
       gateOpen,
-      waiting: phase === "play" && !gateOpen && player.x > COURSE[3].x - 40 && player.x < COURSE[3].x + 30,
+      waiting: phase === "play" && !gateOpen && player.x > COURSE[3].x - 140 && player.x < COURSE[3].x - 40,
       act: actNow(),
       soon: soonNow(),
       hits: hits.slice(),
@@ -726,7 +743,7 @@ export function startSpacesuitParkour(canvas, options) {
     const arms = walkArms((o && o.walk) || 0);
     ctx.save();
     ctx.translate(x, y);
-    if (sliding) ctx.scale(1.04, 0.6);
+    if (sliding) ctx.rotate(0.95);
     if (landT > 0 && !sliding) ctx.scale(1.04, 0.94);
     ctx.translate(-x, -y);
     drawSquatchArt(ctx, x, y, scale, { line: Math.max(2.4, scale * 0.7), arms, shadow: false });
@@ -814,47 +831,58 @@ export function startSpacesuitParkour(canvas, options) {
   function paintControls() {
     const m = layout();
     ctx.save();
-    const jx = joy ? m.joy.x + Math.max(-m.joyR * 0.55, Math.min(m.joyR * 0.55, joy.x - joy.ox)) : m.joy.x;
-    const jy = joy ? m.joy.y + Math.max(-m.joyR * 0.55, Math.min(m.joyR * 0.55, joy.y - joy.oy)) : m.joy.y;
     ctx.beginPath();
     ctx.arc(m.joy.x, m.joy.y, m.joyR, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(244, 241, 234, 0.92)";
+    ctx.fillStyle = "#f1f3f6";
     ctx.fill();
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = "#22242c";
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "#1e2430";
     ctx.stroke();
+    const max = m.joyR * 0.55;
+    let kx = m.joy.x;
+    let ky = m.joy.y;
+    if (joy) {
+      const dx = joy.x - m.joy.x;
+      const dy = joy.y - m.joy.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const reach = Math.min(max, len);
+      kx += (dx / len) * reach;
+      ky += (dy / len) * reach;
+    }
     ctx.beginPath();
-    ctx.arc(jx, jy, Math.max(28, m.joyR * 0.42), 0, Math.PI * 2);
-    ctx.fillStyle = "#d9d0c4";
+    ctx.arc(kx, ky, m.joyR * 0.4, 0, Math.PI * 2);
+    ctx.fillStyle = "#8fdcff";
     ctx.fill();
     ctx.stroke();
-    button(m.jump, WORDS.jump);
-    button(m.slide, WORDS.slide);
+    roundButton(m.slide, WORDS.slide);
+    roundButton(m.jump, WORDS.jump);
     ctx.restore();
   }
 
-  function button(b, label) {
+  function roundButton(b, label) {
+    const r = b.w / 2;
     ctx.beginPath();
-    ctx.roundRect(b.x, b.y, b.w, b.h, 16);
-    ctx.fillStyle = "#efe8dc";
+    ctx.arc(b.x + r, b.y + r, r - 1.5, 0, Math.PI * 2);
+    ctx.fillStyle = "#2bc48a";
     ctx.fill();
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = "#22242c";
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "#1e2430";
     ctx.stroke();
-    ctx.fillStyle = "#22242c";
-    ctx.font = 'bold 20px "Trebuchet MS", Arial, sans-serif';
+    ctx.fillStyle = "#ffffff";
+    ctx.font = 'bold ' + Math.max(14, Math.round(b.w * (label.length > 5 ? 0.16 : 0.2))) + 'px "Trebuchet MS", Arial, sans-serif';
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(label, b.x + b.w / 2, b.y + b.h / 2 + 1);
+    ctx.fillText(label, b.x + r, b.y + r + 1);
   }
 
   function paintBars() {
     const gap = Math.max(0, player.x - octo.x);
     const close = 1 - Math.max(0, Math.min(1, (gap - 46) / 520));
     const far = Math.max(0, Math.min(1, (player.x - START_X) / (DOOR_X - START_X)));
-    const bw = Math.min(160, (V.w - 36) / 2);
-    bar(12, 12, bw, close, "#dc7896");
-    bar(V.w - 12 - bw, 12, bw, far, "#f7f8fb");
+    const pinkW = Math.min(96, V.w * 0.24);
+    const tealW = Math.min(176, V.w * 0.44);
+    bar(12, 14, pinkW, close, "#e56b8a");
+    bar(V.w - 12 - tealW, 14, tealW, far, "#2bb8a0");
   }
 
   function bar(x, y, w, k, color) {
@@ -865,6 +893,22 @@ export function startSpacesuitParkour(canvas, options) {
     ctx.strokeStyle = "#22242c";
     ctx.lineWidth = 2;
     ctx.strokeRect(x, y, w, 12);
+  }
+
+  function fitLines(text, maxW, size) {
+    ctx.font = 'bold ' + size + 'px "Trebuchet MS", Arial, sans-serif';
+    const words = String(text).split(" ");
+    const lines = [];
+    let line = "";
+    for (const word of words) {
+      const next = line ? line + " " + word : word;
+      if (line && ctx.measureText(next).width > maxW) {
+        lines.push(line);
+        line = word;
+      } else line = next;
+    }
+    if (line) lines.push(line);
+    return lines;
   }
 
   function paintCard(title, sub, label) {
@@ -881,17 +925,28 @@ export function startSpacesuitParkour(canvas, options) {
     ctx.lineWidth = 5;
     ctx.strokeStyle = "#22242c";
     ctx.stroke();
+    const maxW = cw - 48;
+    const titleSize = V.phone ? 24 : 32;
+    const subSize = V.phone ? 18 : 24;
+    const titleLines = fitLines(title, maxW, titleSize);
+    const subLines = sub ? fitLines(sub, maxW, subSize) : [];
     ctx.fillStyle = "#22242c";
     ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.font = 'bold 32px "Trebuchet MS", Arial, sans-serif';
-    ctx.fillText(title, V.w / 2, y + ch * 0.32);
-    if (sub) {
-      ctx.font = 'bold 24px "Trebuchet MS", Arial, sans-serif';
-      ctx.fillText(sub, V.w / 2, y + ch * 0.5);
+    ctx.textBaseline = "top";
+    let ty = y + 36;
+    ctx.font = 'bold ' + titleSize + 'px "Trebuchet MS", Arial, sans-serif';
+    for (const line of titleLines) {
+      ctx.fillText(line, V.w / 2, ty);
+      ty += titleSize + 6;
+    }
+    ty += 10;
+    ctx.font = 'bold ' + subSize + 'px "Trebuchet MS", Arial, sans-serif';
+    for (const line of subLines) {
+      ctx.fillText(line, V.w / 2, ty);
+      ty += subSize + 6;
     }
     const b = layout().button;
-    button(b, label);
+    roundButton(b, label);
   }
 
   // Puts a 960x640 picture on the whole screen, kept on `focusX` so the person stays in view.
@@ -914,8 +969,11 @@ export function startSpacesuitParkour(canvas, options) {
   function paintCourse() {
     ctx.fillStyle = "#1b2430";
     ctx.fillRect(0, 0, V.w, V.h);
-    ctx.fillStyle = "#b7aea2";
-    ctx.fillRect(0, V.ground, V.w, V.h - V.ground);
+    const bandTop = V.ground + (V.lip || 0);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, V.w, bandTop);
+    ctx.clip();
     ctx.save();
     ctx.translate(0, V.ground - GROUND * V.zoom);
     ctx.scale(V.zoom, V.zoom);
@@ -923,7 +981,7 @@ export function startSpacesuitParkour(canvas, options) {
     const act = actNow();
     for (const o of COURSE) {
       const sx = o.x - cam;
-      if (sx < -80 || sx > W + 80) continue;
+      if (sx < -120 || sx > W + 120) continue;
       const piece = {
         kind: o.kind,
         x: sx,
@@ -936,10 +994,15 @@ export function startSpacesuitParkour(canvas, options) {
       drawParkourPiece(ctx, piece);
       if (act && act.id === o.id) {
         ctx.save();
-        ctx.globalAlpha = 0.45 + 0.35 * Math.sin(playTime * 10);
+        ctx.globalAlpha = 0.5 + 0.35 * Math.sin(playTime * 10);
         ctx.strokeStyle = "#f7f8fb";
         ctx.lineWidth = 5;
-        ctx.strokeRect(sx - 6, GROUND - (o.h || 80) - 6, o.w + 12, (o.h || 80) + 12);
+        const pulse = o.kind === "bar"
+          ? [sx - 6, GROUND - 66, o.w + 12, 26]
+          : o.kind === "gap"
+            ? [sx - 4, GROUND - 8, o.w + 8, 36]
+            : [sx - 6, GROUND - (o.h || 80) - 6, o.w + 12, (o.h || 80) + 10];
+        ctx.strokeRect(pulse[0], pulse[1], pulse[2], pulse[3]);
         ctx.restore();
       }
     }
@@ -956,8 +1019,11 @@ export function startSpacesuitParkour(canvas, options) {
     ctx.fill();
     paintSquatch(hx, GROUND - player.y, 4.2, { suited: true, slide: player.slideT > 0, walk: player.walk });
     ctx.restore();
+    ctx.restore();
+    ctx.fillStyle = "#f1f3f6";
+    ctx.fillRect(0, bandTop, V.w, V.h - bandTop);
     paintBars();
-    paintControls();
+    if (phase === "play") paintControls();
   }
 
   function paintOpen() {
@@ -1066,7 +1132,7 @@ export function startSpacesuitParkour(canvas, options) {
         paintOcto(760, 530, 176, { suit: false });
       });
       sayScreen(WORDS.bye);
-      button(layout().button, WORDS.next);
+      roundButton(layout().button, WORDS.next);
     } else if (phase === "win") {
       paintHall();
       paintCard(WORDS.win, clock(finishTime), WORDS.next);

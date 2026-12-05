@@ -239,7 +239,7 @@ The cabinet is drawn on top of the locked hall for now. Picture pixels of that l
 
 ### Taste calls (PROPOSED)
 
-- The hop is about six tenths of a second, with a small shadow.
+- The hop is about three quarters of a second, with a small shadow. A clean run is still about 50 seconds.
 - SLIDE is one press. A press a moment early still counts. Pressing before the white pulse is a miss, and he has to wait a moment before the next try.
 - The gate stays shut for about 2 seconds while he stands at it. A lamp on it lights while he waits.
 - The first grab only tips the hat. The octopus drops back. The next grab takes the hat.
