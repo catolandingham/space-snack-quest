@@ -58,7 +58,7 @@ import { drawGanitorWall, GANITOR_POSTER } from "./ganitor.js";
 import { drawnBoxKept, strokeBehindPeople } from "./drawn-bounds.js";
 import { HELD, FLOOR } from "./room-model.js";
 import { actSpot, bodyWidth, inReach, nearestFirst, drawReachPulse, reachTap, reachWalkTick } from "./act-spot.js";
-import { ballRuleOf, withinBallRadius, ballTimes, ballTimeReached } from "./ball-rule.js";
+import { ballRuleOf, withinBallRadius, ballTimes, ballTimeReached, ballFirstReached } from "./ball-rule.js";
 
 export const LUNCH_ID = "ch1-lunch";
 // The eating cutaway (cutaway.js PANELS "lunch") and its sounds: [seconds into it, synth.js sound].
@@ -648,7 +648,7 @@ export function createLunchSneak(bridge) {
     // Rolled up: the ball rule. Noticed (and no alarm yet): the one capture rule, as for being seen standing.
     inHall() && l.pose === "ball" ? ballWatch(l, dt) : (l.ballNear = {});
     if (inHall() && l.pose === "ball" && free && !l.alarm && ballNoticed(l)) {
-      const id = Object.keys(l.ballNear).find((k) => l.ballNear[k] >= BALL().seconds),
+      const id = ballFirstReached(l.ballNear, BALL().seconds),
         w = watchers(l).find((q) => q.id === id);
       // (noticed where he lies: staying rolled up there does not count as hidden through the search)
       w && (raise(w), (l.alarm.spotted = true));
