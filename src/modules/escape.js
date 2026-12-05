@@ -101,6 +101,7 @@ import { MORNING_THINGS } from "./home-morning-art.js";
 import { drawNamedGlow } from "./named-glow.js";
 import { drawBedtimeSquatch, drawBedBlanket, drawCrateFront, BED_POSES, BEDTIME_SPOTS } from "./bedtime-story.js";
 import { drawOfficeFeedGlow, openOfficeFeeds, watchCameraFeeds } from "./camera-feeds.js";
+import { ballRuleOf, withinBallRadius, ballCount } from "./ball-rule.js";
 
 export const ESCAPE_ID = "ch1-escape";
 // The steps the player controls (ch1Step "es-<step>"), in order. (jump() takes these, and "start".)
@@ -741,9 +742,9 @@ export function createEscape(bridge) {
       s = e.pos("sq"),
       k = sqScale("hangar");
     if (L().pose === "ball") {
-      const B = e.ball || { radius: 70, seconds: 2 };
+      const B = ballRuleOf(e);
       r.seenT = 0; // (a count from before he rolled up never carries over)
-      r.near = coneOnBody(robotCone(r), s, k) && Math.hypot(s.x - r.x, s.y - r.y) <= B.radius ? r.near + dt : 0;
+      r.near = ballCount(r.near, coneOnBody(robotCone(r), s, k) && withinBallRadius(s.x, s.y, r.x, r.y, B.radius), dt);
       r.mark = r.near > 0 ? "?" : "";
       r.mark && (L().sneakQ = true); // a "?" on this sneak: no unseen-walk points (scoreboard.js)
       r.markK = r.near / B.seconds;

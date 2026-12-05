@@ -101,6 +101,7 @@ import { firstSightHearts } from "./mops-hearts.js";
 import { adultPxFor } from "./room-sizes.js";
 import { findPath } from "./tap-path.js";
 import { homeLookSpots } from "./home-looks.js";
+import { ballRuleOf, withinBallRadius, ballTimes, ballTimeReached, ballFirstReached } from "./ball-rule.js";
 
 export const EVENING_ID = "ch1-evening";
 /** The steps the player controls (ch1Step "ev-<step>"), in order. */
@@ -1466,8 +1467,8 @@ export function createEvening(bridge) {
     return coneSees({ ...c, ox: sq.x + (c.ox - sq.x) / k, oy: sq.y + (c.oy - sq.y) / k, len: c.len / k }, sq);
   };
   const free = () => E().get("ctrl") && !E().current();
-  const BALL = () => E().ball || { radius: 70, seconds: 2 };
-  const ballNoticed = (s) => Object.values(s.ballNear || {}).some((t) => t >= BALL().seconds);
+  const BALL = () => ballRuleOf(E());
+  const ballNoticed = (s) => ballTimeReached(s.ballNear, BALL().seconds);
   const hiddenNow = (s) => s.pose === "hidden" || (s.pose === "ball" && !ballNoticed(s));
   /** Every cone that can see him now (and is drawn): the watchers of this room, and the guards during an alarm. */
   function coneList(s) {
@@ -1759,12 +1760,10 @@ export function createEvening(bridge) {
     // the one capture rule, as for being seen standing.
     if ((r === "hangar" || r === "hall" || r === "passage") && s.pose === "ball") {
       const near = {};
-      for (const c of coneList(s)) c.catch !== false && Math.hypot(sqAt.x - c.x, sqAt.y - c.y) <= BALL().radius && seesHere(c, sqAt) && (near[c.id] = true);
-      const was = s.ballNear || {};
-      s.ballNear = {};
-      for (const id of Object.keys(near)) s.ballNear[id] = (was[id] || 0) + dt;
+      for (const c of coneList(s)) c.catch !== false && withinBallRadius(sqAt.x, sqAt.y, c.x, c.y, BALL().radius) && seesHere(c, sqAt) && (near[c.id] = true);
+      s.ballNear = ballTimes(s.ballNear, near, dt);
       if (on && !s.alarm && ballNoticed(s)) {
-        const id = Object.keys(s.ballNear).find((k) => s.ballNear[k] >= BALL().seconds);
+        const id = ballFirstReached(s.ballNear, BALL().seconds);
         raise(id);
         s.alarm && (s.alarm.spotted = true);
       }
