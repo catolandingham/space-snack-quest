@@ -52,6 +52,7 @@ Before sending Brian any picture, check everything visible in it against the app
   It does not check text drawn in the canvas.
 - Menu and result screens (the title, the Continue screen, the end-of-chapter scoreboard) hide the joystick and the big ACTION/NEXT button (Brian, 2026-11-29; the one exception to 2026-11-23 "always show controls"). A screen calls `menuScreen(name, on)` from `src/modules/menu-screen.js`; do not hide them any other way.
 - Easter eggs (optional taps, `src/modules/egg-*.js`) have no yellow anywhere and no finger margin round their thing: a pale-yellow stroke on the crate's POOP scratch read as a yellow arrow on every home goal (tests/every-goal-has-target.mjs), and a 12 px margin round the bucket stole the morning's walk up to Mops (tests/morning-order.mjs), 2026-11-28.
+- His eyes peek out of hiding places (plants, crates, the mailbox slot); keep them (Brian, 2026-11-30). Draw them after the thing they peek out of is painted, and check with real pixels (`tests/plant-eyes-show.mjs`): a test that only sees the drawing called passed while a cutout covered them.
 - A new key idea is taught once with a zoom-in card (spotlight on the thing, one line): teach(id, at).
 
 ## How work gets done

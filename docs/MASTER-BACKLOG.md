@@ -3,19 +3,34 @@
 
 | Lines | Heading |
 | --- | --- |
-| 74–80 | # Master backlog |
-| 81–361 | ## Where main is (Chapter 1 redesign) |
-| 362–376 | ## Register |
-| 377–398 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 399–419 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 420–432 | ## Phase 2 (plan section 4, T13 to T18) |
-| 433–455 | ## Phase 1 (plan section 3, T5 to T12) |
-| 456–469 | ## SS40–SS44 |
-| 470–487 | ## Story rows |
-| 488–506 | ## Reset section |
-| 507–518 | ## Still open |
-| 519–522 | ## Chapter 1 replot, recorded and not built |
-| 523–735 | ## Changelog |
+| 89–95 | # Master backlog |
+| 96–376 | ## Where main is (Chapter 1 redesign) |
+| 377–391 | ## Register |
+| 392–413 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 414–434 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 435–447 | ## Phase 2 (plan section 4, T13 to T18) |
+| 448–470 | ## Phase 1 (plan section 3, T5 to T12) |
+| 471–484 | ## SS40–SS44 |
+| 485–502 | ## Story rows |
+| 503–521 | ## Reset section |
+| 522–533 | ## Still open |
+| 534–537 | ## Chapter 1 replot, recorded and not built |
+| 538–750 | ## Changelog |
+<!-- /section-index -->
+2026-11-30 (plant eyes, branch `fix/plant-eyes`, draft, not merged): Brian's report "His eyes disappeared from plant during party (or maybe during robot arrival??)". The Day 2 loading bay's plant cutout (2026-11-28, bay-depth.js, commit 2bcc1605) was painted over his eyes; the eyes are now a list item just after the cutout. The party hall's eyes were never lost. Test: `tests/plant-eyes-show.mjs` (real pixels, fails on the old bay). Docs match main: yes. Not yet played by a person.
+| 73–79 | # Master backlog |
+| 80–356 | ## Where main is (Chapter 1 redesign) |
+| 357–371 | ## Register |
+| 372–393 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 394–414 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 415–427 | ## Phase 2 (plan section 4, T13 to T18) |
+| 428–450 | ## Phase 1 (plan section 3, T5 to T12) |
+| 451–464 | ## SS40–SS44 |
+| 465–482 | ## Story rows |
+| 483–501 | ## Reset section |
+| 502–512 | ## Still open |
+| 513–516 | ## Chapter 1 replot, recorded and not built |
+| 517–726 | ## Changelog |
 <!-- /section-index -->
 2026-11-30 (restore Brian's own lines, branch `fix/restore-lines`, not merged): six lines the 2026-11-28 "All as suggested" batch rewrote are back to his own words (thumbs, Wookiee, poker night, juke this fool, ROBOTICS DELEGATION!, one snack). Needs Brian's yes: "The royal flush", the three LOCKUP sayings. Hall jokes from 29e72eb5 not restored (scenes gone), listed for him. Docs match main: yes. Not yet played by a person. 2026-12-04: the lunch sneak's counter close-up is removed (Brian, card 3: "Yeah, I don't think th ecounter closeup is needed."); the one-snack line plays in the room view, words unchanged. Not assessed: not yet played by a person.
 2026-11-30 (branch `fix/morning-crate-sing`, not merged): Day 1 morning, Squatch is drawn in front of the crate bed while he climbs out (it was drawn over him); an on-time SING ALONG tap earns 10 stars once and the scoreboard has one more row, "Other" (0 / 10), for it (both Brian's, 2026-11-30; the four approved rows, Party 345 included, are unchanged). Tests: `tests/morning-climb.mjs`, `tests/morning-sing-stars.mjs`. Docs match main: yes. Not yet played by a person.
