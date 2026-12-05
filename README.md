@@ -4,23 +4,23 @@
 | Lines | Heading |
 | --- | --- |
 | 25–37 | # Space Snack Quest |
-| 38–270 | ## Chapter 1 redesign (on main) |
-| 271–285 | ## Music credits |
-| 286–316 | ## Source and build |
-| 317–327 | ## Debug link |
-| 328–335 | ## Automatic checks |
-| 336–339 | ## Screen fit |
-| 340–363 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 364–371 | ## Scene 1 morning |
-| 372–375 | ## SKIP on the sing-along |
-| 376–379 | ## The morning's new order and lines that move on by themselves |
-| 380–383 | ## Chapter 1 kid robot |
-| 384–400 | ## Phase 1: kitchen and diner clarity |
-| 401–413 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 414–427 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 428–437 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 438–455 | ## Progression tests |
-| 456–482 | ## Left as they were |
+| 38–272 | ## Chapter 1 redesign (on main) |
+| 273–287 | ## Music credits |
+| 288–318 | ## Source and build |
+| 319–329 | ## Debug link |
+| 330–337 | ## Automatic checks |
+| 338–341 | ## Screen fit |
+| 342–365 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 366–373 | ## Scene 1 morning |
+| 374–377 | ## SKIP on the sing-along |
+| 378–381 | ## The morning's new order and lines that move on by themselves |
+| 382–385 | ## Chapter 1 kid robot |
+| 386–402 | ## Phase 1: kitchen and diner clarity |
+| 403–415 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 416–429 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 430–439 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 440–457 | ## Progression tests |
+| 458–484 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -36,6 +36,8 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 **Next up (Brian, 2026-11-16):** Chapter 1, one beat at a time in [`docs/CH1-STORY-WALKTHROUGH.md`](docs/CH1-STORY-WALKTHROUGH.md). Do not leave beat 1 until Brian says it is right. Squatch walks around the bed and the bucket, and the Guardian box is in the closet on day 1 (locked home room v5; Brian's yes, Nov 16, 12:50 PM PT). On day 2 he takes the box out at the closet (`tests/bedroom-walk.mjs`). The calendar is tappable. Printed copy: MOONMUNCH / FUZZUARY; Sponsored by MOON PIES; Sock hunt; family Olympics night; Wash outside windows (remember space suit!); Blanket fort night. These are decoration, not new quests. X or NEXT returns to the same scene (`tests/calendar-closeup.mjs`). Closet, bed, desk homework and the already-bitten calendar are built on branch `feat/home-alone` (draft, see below); the purple bed bar is removed there too; still to build: the bucket. The night vent step no longer finishes inside Mops: the morning hum was leaving him marked as walking. Docs match main: yes.
 
 ## Chapter 1 redesign (on main)
+
+2026-12-05 (`art/snack-bar-cabinet`, draft, do not merge until Brian says yes in the pull request): the party hall has a cabinet door on the lower front of the snack bar. It is a new locked picture (`hall-room-empty-v4.png`); the rest of the room is the previous picture. Every scene that uses the hall shows it. No new words. Tests: `hall-cabinet`, `hall-v3`, `locked-art`, `locked-rooms`. Docs match main: yes. Not yet played by a person.
 
 2026-11-30 (`fix/restore-lines`, not merged): six lines the 2026-11-28 batch had rewritten are back to Brian's own words (`mops-thumbs` "You know I don't have opposable thumbs.", `mops-wookiee`, `guard-poker` "poker night", `sq-juke` "juke this fool", the banner ROBOTICS DELEGATION!, `mops-one-snack`); CLAUDE.md rule 6 now says a line in his own words is never rewritten in a batch. "The royal flush" and the three LOCKUP sayings are listed as needing his yes. Tests: `tests/line-review-fixes.mjs` and the party and lunch suites. Docs match main: yes. Not yet played by a person. 2026-12-04 (same branch): the counter close-up in the lunch sneak is gone (Brian, review page card 3: "Yeah, I don't think th ecounter closeup is needed."); "...you know the rule, grab one snack." plays in the normal hall view in one bubble over Mops, words unchanged. `tests/lunch-sneak.mjs` checks no close-up or cutaway is open and the bubble sits over Mops; `tests/lunch-ganitor.mjs` checks a tap on the plate is TAKE · snack.
 2026-11-30 (`fix/bucket-home`, not merged), second part: the bucket really goes out through the door in the right wall (it rolls up to the doorway and the wall's edge hides it as it leaves), and every butt reads as a head-butt: a step back with his head going down, a quick lunge until his head is on the bucket, a clonk (the game's existing clang), the bucket tips a little and rolls with his head on it. Both ways: out in the morning (Day 1 and Day 2), in at the homecoming (a butt outside rolls it in through the doorway, then he comes in behind it). Test: `tests/bucket-butt.mjs`. Docs match main: yes. Not yet played by a person.
