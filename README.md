@@ -4,23 +4,23 @@
 | Lines | Heading |
 | --- | --- |
 | 25–37 | # Space Snack Quest |
-| 38–263 | ## Chapter 1 redesign (on main) |
-| 264–278 | ## Music credits |
-| 279–309 | ## Source and build |
-| 310–320 | ## Debug link |
-| 321–328 | ## Automatic checks |
-| 329–332 | ## Screen fit |
-| 333–356 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 357–364 | ## Scene 1 morning |
-| 365–368 | ## SKIP on the sing-along |
-| 369–372 | ## The morning's new order and lines that move on by themselves |
-| 373–376 | ## Chapter 1 kid robot |
-| 377–393 | ## Phase 1: kitchen and diner clarity |
-| 394–406 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 407–420 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 421–430 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 431–448 | ## Progression tests |
-| 449–475 | ## Left as they were |
+| 38–265 | ## Chapter 1 redesign (on main) |
+| 266–280 | ## Music credits |
+| 281–311 | ## Source and build |
+| 312–322 | ## Debug link |
+| 323–330 | ## Automatic checks |
+| 331–334 | ## Screen fit |
+| 335–358 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 359–366 | ## Scene 1 morning |
+| 367–370 | ## SKIP on the sing-along |
+| 371–374 | ## The morning's new order and lines that move on by themselves |
+| 375–378 | ## Chapter 1 kid robot |
+| 379–395 | ## Phase 1: kitchen and diner clarity |
+| 396–408 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 409–422 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 423–432 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 433–450 | ## Progression tests |
+| 451–477 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -37,7 +37,7 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 
 ## Chapter 1 redesign (on main)
 
-2026-11-30 (`fix/restore-lines`, not merged): six lines the 2026-11-28 batch had rewritten are back to Brian's own words (`mops-thumbs` "You know I don't have opposable thumbs.", `mops-wookiee`, `guard-poker` "poker night", `sq-juke` "juke this fool", the banner ROBOTICS DELEGATION!, `mops-one-snack`); CLAUDE.md rule 6 now says a line in his own words is never rewritten in a batch. "The royal flush" and the three LOCKUP sayings are listed as needing his yes. Tests: `tests/line-review-fixes.mjs` and the party and lunch suites. Docs match main: yes. Not yet played by a person.
+2026-11-30 (`fix/restore-lines`, not merged): six lines the 2026-11-28 batch had rewritten are back to Brian's own words (`mops-thumbs` "You know I don't have opposable thumbs.", `mops-wookiee`, `guard-poker` "poker night", `sq-juke` "juke this fool", the banner ROBOTICS DELEGATION!, `mops-one-snack`); CLAUDE.md rule 6 now says a line in his own words is never rewritten in a batch. "The royal flush" and the three LOCKUP sayings are listed as needing his yes. Tests: `tests/line-review-fixes.mjs` and the party and lunch suites. Docs match main: yes. Not yet played by a person. 2026-12-04 (same branch): the counter close-up in the lunch sneak is gone (Brian, review page card 3: "Yeah, I don't think th ecounter closeup is needed."); "...you know the rule, grab one snack." plays in the normal hall view in one bubble over Mops, words unchanged. `tests/lunch-sneak.mjs` checks no close-up or cutaway is open and the bubble sits over Mops; `tests/lunch-ganitor.mjs` checks a tap on the plate is TAKE · snack.
 
 2026-11-30 (`fix/morning-crate-sing`, not merged): Day 1's morning. Squatch is drawn in front of the crate bed while he climbs out of it (the crate's front wall used to be painted over him: Brian, "Getting out of the bed in scene one glitches"). Singing "Floating in space" on the beat pays 10 stars once, a SING ALONG tap from 1.5 s before a lyric to 0.4 s after (Brian, "we should get points for singing floating in space at the right time", then "seems like it should be 10 stars maybe??"), and the end-of-chapter board has a last row, "Other" (his word), that shows them (0 / 10; the chapter total is 1005 with eight secrets; the four approved rows are unchanged). Tests: `tests/morning-climb.mjs`, `tests/morning-sing-stars.mjs`, `tests/egg-tally.mjs`. Docs match main: yes. Not yet played by a person.
 2026-11-30 (`feat/home-looks`, not merged): Squatch's things at home talk back. A tap on the Stars Cakes chart over his bed opens it close up, then he says two lines; a tap on the STAY IN HERE poster, the TV (while off), the wall speaker, the desk (when homework is not the goal) or, on Day 2, anywhere on the crate bed (the FRAGILE label's line; one tap on POOP gives it after 0.4 s, a double tap is the egg) gives one line each; no bucket line (Brian: too confusing), the thing glowing soft white (`src/modules/home-looks.js`, words in `home-looks-lines.js`). Also LOOK · <thing> on the big button by each. Day 1 home alone, Day 2's home morning, Day 2's evening home alone. Test: `tests/home-looks.mjs`.
