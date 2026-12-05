@@ -489,11 +489,11 @@ function startHitBalloon(canvas, options) {
     S.rallyHits = 0; S.rallyMul = 1; S.reason = ''; S.serveFlash = T.serveAnnounce || 0; S.smash = false; S.pointSmash = false;
     const p = players[who];
     if (who === 0) {
-      // Squatch is already under it. It waits in reach until he aims and hits. He cannot walk yet.
+      // Squatch is already under it, at paw height, so a first try can reach it. He cannot walk yet.
       ball.x = 280;
       p.x = ball.x;
       p.walkTarget = null;
-      ball.y = PAW_Y - 115;
+      ball.y = PAW_Y - 36;
       S.serveWait = true;
     } else {
       ball.x = clamp(p.x - 40, T.balloonRadius + 10, W - T.balloonRadius - 10);
@@ -554,7 +554,13 @@ function startHitBalloon(canvas, options) {
     if (Math.hypot(ball.x - p.x, ball.y - PAW_Y) > reachOf(i)) return;       // out of reach: a miss
     const power = hitPower(frac, p);
     const a = (p.tilt - 90) * Math.PI / 180;
-    ball.vx = Math.cos(a) * power; ball.vy = Math.sin(a) * power;
+    let vx = Math.cos(a) * power, vy = Math.sin(a) * power;
+    // A short let-go only hops. The serve still has to get over the line, or the same serve comes straight back.
+    if (i === 0 && S.serveWait) {
+      const launched = serveVelocity(ball.x, ball.y, p.tilt, power);
+      vx = launched.vx; vy = launched.vy;
+    }
+    ball.vx = vx; ball.vy = vy;
     if (i === 0) S.serveWait = false;   // the serve hit unlocks walking
     S.lastHit = { i, frac, tilt: p.tilt, power, x: ball.x, y: ball.y, mul: S.rallyMul };
     if (S.smash) { S.smashRet[S.smashBy] += 1; S.smash = false; }      // the smash was returned
@@ -766,6 +772,34 @@ function startHitBalloon(canvas, options) {
   }
   function hitPower(holdFrac, p) {
     return linearPower(holdToPowerFrac(holdFrac, p || players[0]));
+  }
+  // A serve that would die as "Too low" is lifted just over the height line. A hold that already clears is left alone.
+  function serveVelocity(x, y, tilt, power) {
+    const a = (tilt - 90) * Math.PI / 180;
+    const aimed = { vx: Math.cos(a) * power, vy: Math.sin(a) * power };
+    const target = lineYNow() - 16;
+    const clears = (vx, vy) => predict(x, y, vx, vy, null, false).apex < target;
+    if (clears(aimed.vx, aimed.vy)) return aimed;
+    const side = Math.cos(a);
+    const up = Math.max(0.25, Math.abs(Math.sin(a)));
+    let lo = power, hi = T.maxPower * 1.6, best = null;
+    for (let k = 0; k < 16; k++) {
+      const mid = (lo + hi) / 2;
+      const shot = { vx: side * mid, vy: -up * mid };
+      if (clears(shot.vx, shot.vy)) { best = shot; hi = mid; }
+      else lo = mid;
+    }
+    if (best) return best;
+    // A very flat aim cannot climb. Keep a little of that lean and put the speed upward.
+    const lean = Math.sign(side || 1);
+    lo = T.minPower; hi = T.maxPower * 1.6; best = { vx: lean * 30, vy: -hi };
+    for (let k = 0; k < 16; k++) {
+      const mid = (lo + hi) / 2;
+      const shot = { vx: lean * mid * 0.35, vy: -mid };
+      if (clears(shot.vx, shot.vy)) { best = shot; hi = mid; }
+      else lo = mid;
+    }
+    return best;
   }
   // Hold fraction where the ring hits the sweet-spot notch (enough to clear, under the spikes).
   function sweetFraction(p) {
@@ -1871,6 +1905,9 @@ function startHitBalloon(canvas, options) {
   canvas.addEventListener('pointermove', onPointerMove);
   canvas.addEventListener('pointerup', onPointerUp);
   canvas.addEventListener('pointercancel', onPointerUp);
+  // A phone picture is a short strip. A finger that slides off it still has to let go of the serve.
+  window.addEventListener('pointerup', onPointerUp);
+  window.addEventListener('pointercancel', onPointerUp);
   canvas.addEventListener('contextmenu', noMenu);
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
@@ -1901,6 +1938,8 @@ function startHitBalloon(canvas, options) {
       canvas.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('pointerup', onPointerUp);
       canvas.removeEventListener('pointercancel', onPointerUp);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
       canvas.removeEventListener('contextmenu', noMenu);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
