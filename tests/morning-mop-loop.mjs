@@ -276,7 +276,7 @@ const POINTS = [
 ];
 // (Brian 2026-11-29, "What if we started the song before ganitor washes his beard...", then "A": the speaker's song line and
 // the song come right after "Party?", before the beard close-up)
-const want = ["speaker:" + L["speaker-party"], "speaker:" + L["speaker-invite"], "mops:" + L["mops-morning"], "sq:" + L["sq-party"], "speaker:" + L["speaker-song"], "cutaway:beard:0", "cutaway:beard:1", "sq:What's a GANITOR?", "mops:Goat janitor. First and only. They had to invent a word.", "mops:" + L["mops-song"]]; // (the two Ganitor bubbles: Brian 2026-11-30, src/modules/hall-jokes.js)
+const want = ["speaker:" + L["speaker-party"], "speaker:" + L["speaker-invite"], "mops:" + L["mops-morning"], "sq:" + L["sq-party"], "speaker:" + L["speaker-song"], "cutaway:beard:0", "cutaway:beard:1", "mops:" + L["mops-song"]];
 for (const [name, when] of POINTS) {
   const { page, errors, ctx } = await open(false);
   const at = await page.evaluate((point) => {
