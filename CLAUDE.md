@@ -24,6 +24,7 @@ Before sending Brian any picture, check everything visible in it against the app
 4. Nothing is named before it is shown; what a line mentions is visible and glows soft white while the line is on screen (named-glow.js). Yellow means only "go here and act" (Brian, 2026-11-28).
 5. Draw it, don't describe it. No narration in parentheses.
 6. Script lines are word for word from the spine. New or changed lines need Brian's yes.
+   A line approved in Brian's own words is never rewritten in a batch review. Any proposed line change is shown to him old words next to new words, one by one (2026-11-30: 'You know I don't have opposable thumbs.' became 'I can't hold the cards.' in an 'All as suggested' batch).
 7. Squatch talks to no stranger until Chapter 4.4. Singing only at lure spots and scripted bond moments.
 8. Everyone who can see Squatch reacts every time, and shows a cone or an eye.
 9. Every sighting has a felt consequence. Audits judge meaning; a string match is never a pass.
@@ -51,6 +52,7 @@ Before sending Brian any picture, check everything visible in it against the app
   It does not check text drawn in the canvas.
 - Menu and result screens (the title, the Continue screen, the end-of-chapter scoreboard) hide the joystick and the big ACTION/NEXT button (Brian, 2026-11-29; the one exception to 2026-11-23 "always show controls"). A screen calls `menuScreen(name, on)` from `src/modules/menu-screen.js`; do not hide them any other way.
 - Easter eggs (optional taps, `src/modules/egg-*.js`) have no yellow anywhere and no finger margin round their thing: a pale-yellow stroke on the crate's POOP scratch read as a yellow arrow on every home goal (tests/every-goal-has-target.mjs), and a 12 px margin round the bucket stole the morning's walk up to Mops (tests/morning-order.mjs), 2026-11-28.
+- His eyes peek out of hiding places (plants, crates, the mailbox slot); keep them (Brian, 2026-11-30). Draw them after the thing they peek out of is painted, and check with real pixels (`tests/plant-eyes-show.mjs`): a test that only sees the drawing called passed while a cutout covered them.
 - A new key idea is taught once with a zoom-in card (spotlight on the thing, one line): teach(id, at).
 
 ## How work gets done

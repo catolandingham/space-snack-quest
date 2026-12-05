@@ -2,7 +2,7 @@
  * His eyes show wherever he hides in a crate or the mailbox slot, for as long as he is hidden (audit PR 152,
  * 2026-12-04; Brian's rule: DECISIONS C8 and C21, the crate-eyes decision (lunch note 0:13, as logged in DECISIONS.md), #118 B "his eyes in its slot").
  * Reads REAL PIXELS of the canvas where the eyes should be. Blink-tolerant (a few misses in a row are a blink).
- *   1. Lunch sneak (Day 2 hall): hidden in the stack of crates: eyes at the seam, no ball behind it.
+ *   1. Lunch sneak (Day 2 hall): hidden in the stack of crates: eyes on the big crate's plain front, off the seam and the lid line, no ball behind it.
  *   2. Pickup day: hidden in the mailbox: eyes in the slot through the watch AND while Mops leads the robots away.
  *   3. Night bay plant (an alarm going): checked by drawing order (evening.js draws the eyes after the plant's cutout).
  *   4. Pickup day, walking in the big vent: no eyes picture at the grille.
@@ -42,6 +42,12 @@ const blinkOnly = (s) => {
   await page.evaluate(() => (window.requestAnimationFrame = () => 0));
   await page.evaluate(READ);
   const eyes = lunch.LUNCH_PLACES.crate.eyes;
+  {
+    // off the seam (Brian 2026-12-04, card 13): drawCrates puts the seam at 44% of the stack and the big crate's lid line
+    // min(10, 22% of its height) under that; the eyes (about 5 px tall each side of their middle) clear both and the floor
+    const b = lunch.LUNCH_PLACES.crate.box, h = b.y1 - b.y0, seam = b.y0 + h * 0.44, lid = seam + Math.min(10, h * 0.56 * 0.22);
+    g.check("lunch crates: eyes sit clear of the seam and the lid line, inside the big crate's front", eyes.y - 6 > lid && eyes.y + 6 < b.y1 && eyes.x > b.x0 && eyes.x < b.x1, { eyes, seam, lid, bottom: b.y1 });
+  }
   const out = await page.evaluate(({ eyes }) => {
     const ss = window.__ss, n = ss.op, B = window.SSQ.beat("ch1-lunch");
     window.SSQ.beat("ch1-home-morning").jump("lunch");
@@ -59,7 +65,7 @@ const blinkOnly = (s) => {
     return res;
   }, { eyes });
   const bl = blinkOnly(out.samples);
-  g.check(`lunch crates: eyes at the seam in ${out.samples.length} frames while hidden`, out.hideAt === "crate" && out.samples.length >= 60 && bl.ok, { n: out.samples.length, worst: bl.worst, miss: bl.miss, first: out.samples[0] });
+  g.check(`lunch crates: eyes off the seam, showing in ${out.samples.length} frames while hidden`, out.hideAt === "crate" && out.samples.length >= 60 && bl.ok, { n: out.samples.length, worst: bl.worst, miss: bl.miss, first: out.samples[0] });
   g.check("lunch crates: no page errors", errors.length === 0, errors.slice(0, 3));
   await page.close();
 }
