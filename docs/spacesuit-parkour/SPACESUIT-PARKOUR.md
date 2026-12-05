@@ -1,6 +1,6 @@
 # Spacesuit Parkour
 
-Pictures for Brian to look at. This is not in the game. No game code was added. Do not build it until Brian says build. Do not merge until Brian says yes in the pull request.
+Pictures for Brian to look at, and the first playable try. The playable page is `side-games/spacesuit-parkour.html`. It is not in the story. Do not merge until Brian says yes in the pull request.
 
 ## Brian's answers
 
@@ -19,6 +19,8 @@ He picked the recommended choice on every question, and he said yes to the word 
 11. The line shows during those 3 seconds. It does not wait for a tap. His wording now is "I gotta juke this foo". The earlier wording in these notes, "I better juke this foo", is dropped.
 12. The snack-bar goodbye plays only after a win. A loss skips it and goes to the start card.
 13. The way out is the bottom of the snack bar. It opens like a cabinet. He drops into maintenance tunnels under the ship. Those tunnels are a short picture, a few seconds, not a new game to play. The window and the planter are not the way out.
+14. He comes back the same way, kept short. In the outer door, out of the cabinet, and the cabinet shuts. (He picked A.)
+15. The goodbye words are approved: "That was such a fun game. I'm thirsty!" (He picked A.) The line plays only after a win.
 
 There is no one named Mike. The opening is not about someone leaving. It starts with the hug the game already plays.
 
@@ -213,31 +215,44 @@ The cards use these words and no others:
 
 The 0:52 on the win picture is an example, for a run that took 52 seconds.
 
-## Questions still open
+## The first playable try
 
-The goodbye only after a win is decided. The cabinet and the short tunnels are decided.
+Brian said build. The page is `side-games/spacesuit-parkour.html`. It is not wired into the party, and it does not replace the top-down chase.
 
-**1. How does he get back inside?**
+Press START. The hug plays, then "I gotta juke this foo" for about 3 seconds with no tap, then the cabinet, a short tunnel, the airlock (the door shuts and the wheel turns), the suit goes on, he steps out, and the octopus does the same thing. Then the run: stick, JUMP, and SLIDE. A white pulse on a thing means do it now. Yellow is only the exit door. Touch the door and he comes back in: outer door, out of the cabinet, the cabinet shuts, then the octopus says "That was such a fun game. I'm thirsty!" NEXT, then "Made it out!" and the time. NEXT on a win reports a win. A loss says "The octopus got your hat!" and NEXT goes back to the start card.
 
-- A. The same way, kept short. In the outer door, out of the cabinet. The cabinet shuts. Two pictures, not the whole tunnel again.
-- B. He comes back through the airlock only. The tunnels are not shown on the way home.
-- C. None of these.
+### How it would hook into the story
 
-Recommended: A.
+Not done. When the party hug lets go (`party-octopus.js`, the hug that returns "letgo"), the story would call `startSpacesuitParkour(canvas, { outfit, onEnd })`. Pass the clothes he has on. `onEnd({ won: true, seconds })` means go back to the party at the snack bar. The goodbye already played, so the story should not say it again. `onEnd({ won: false, seconds })` means he lost. The start card is already up again inside this game, so the story can leave it for another try, or call `stop()` to quit. Do not remove the top-down chase until Brian says this replaces it.
 
-**2. The snack-bar line is still a proposal.** "That was such a fun game. I'm thirsty!"
+### Placeholder art
 
-- A. Use those words.
-- B. He wants different words. Say them.
-- C. None of these.
+The tunnel, the airlock, the suit-up room, the catwalk, the outside, both suits, the cabinet flap, the boxes, the bars, the gate, and the tentacle are placeholder. They all live in `src/modules/spacesuit-parkour-art.js`. A later art pass replaces that file and does not touch the run. The locked hall, Squatch, his party clothes, the octopus picture, and the hug arms are the real ones.
 
-Recommended: A.
+When the real new-space pictures are drawn, match these locked rooms, and show Brian 2 or 3 looks in one round:
 
-The run, the suits, the buttons, the win and the loss, and the way out of the hall are decided. It is ready for Brian to say build once he answers these two. If he picks A and A, building can start. The goodbye words should not go in until he says those words are right.
+- The tunnel should match the vent room (`docs/locked-rooms/vent-room-empty-v1.png`).
+- The airlock and the suit room should match the hallway (`docs/locked-rooms/hallway-room-empty-v7.png`).
+- The catwalk should match the loading bay at night (`docs/locked-rooms/delivery-room-empty-night-v3.png`).
+
+The cabinet is drawn on top of the locked hall for now. Picture pixels of that lower panel: x 1087, y 718, w 143, h 36. When branch `art/snack-bar-cabinet` is the locked hall, set `PAINTED_CABINET` to true in the art file. The closed panel stops being drawn. The open hole and the flap stay.
+
+### Taste calls (PROPOSED)
+
+- The hop is about three quarters of a second, with a small shadow. A clean run is still about 50 seconds.
+- SLIDE is one press. A press a moment early still counts. Pressing before the white pulse is a miss, and he has to wait a moment before the next try.
+- The gate stays shut for about 2 seconds while he stands at it. A lamp on it lights while he waits.
+- The first grab only tips the hat. The octopus drops back. The next grab takes the hat.
+- The goodbye waits for NEXT, because it has words. The opening line does not.
+- He takes the suit off when he is back in the hall.
+- The buttons show only during the run.
+- No new sounds.
+- A win reports `{ won: true, passed: true, points }`. A clean win is 100 points. Each bump costs 15, and a tipped hat costs 25. A loss is `{ won: false, passed: false, points: 0 }`. The time still shows on the card. The word "points" is not on screen.
+- The page fills the phone, edge to edge, the way the dance does. The stick, JUMP, and SLIDE sit in the bottom band.
 
 ## For the next builder
 
-These stills were drawn with the game's own Squatch and the real octopus. The party clothes are the dress-up pieces (top hat, sunglasses, orange shirt, yellow boots). The goat horns are not drawn. Both suits are layers on top. `render-stills.mjs` in this folder draws them again. It is not part of the game. Run it with `SSQ_PORT_OFFSET` set. Do not build this until Brian says build.
+These stills were drawn with the game's own Squatch and the real octopus. The party clothes are the dress-up pieces (top hat, sunglasses, orange shirt, yellow boots). The goat horns are not drawn. Both suits are layers on top. `render-stills.mjs` in this folder draws the stills again. It is not the game. The game is `src/modules/spacesuit-parkour.js`. Test: `node tests/spacesuit-parkour.mjs` with `SSQ_PORT_OFFSET` set.
 
 ## Handover note
 
@@ -248,7 +263,8 @@ These stills were drawn with the game's own Squatch and the real octopus. The pa
 - The octopus measures taller than Squatch with the hat on (288 pixels against 261 in the same drawing).
 - The computer buttons measure about 104 pixels, the phone buttons about 96, the stick about 128 on the computer picture and 120 on the phone picture. All are over 44.
 - The big yellow shape is the door. The yellow boots and one shirt spot are the party clothes. The octopus hat was already in his picture.
-- No arrows and no sparkles. SLIDE is a word Brian approved. It is not in the game yet.
+- No arrows and no sparkles. SLIDE is on the button.
+- The playable page runs. A clean run landed on 0:50. A careful phone touch run and a keyboard run both reached the goodbye. Mashing the real buttons lost. NEXT on a loss returned to the start card.
 
 ### FAILED
 
@@ -256,17 +272,12 @@ These stills were drawn with the game's own Squatch and the real octopus. The pa
 
 ### NOT ASSESSED
 
-- Not played. No game was built, so there is no run to time, no grab to try, and no phone tap to feel.
-- The full test suite was not run. No game file was changed.
-- A person has not looked at these pictures.
+- The full `npm test` suite was not run. This change does not touch `src/game/` or the story.
+- A person has not played this page.
 
 ### GUESSED
 
-- The party outfit used here is the one the game puts on when the dress-up was skipped: top hat, sunglasses, orange shirt, yellow boots. A kid who picked different clothes would wear those instead. That is not drawn.
-- The octopus's clear ball is the suit used in the run, until Brian picks.
-- A clean run of about 50 seconds, an 8 second quiet start, a one second tentacle reach, a 5 second rest, and a 3 second opening are a feel, not locked numbers.
-- He comes back out through the cabinet, until Brian picks.
-- The snack-bar line uses the proposed words, until Brian picks.
-- The closing plays only after a win, until Brian picks.
+- The party outfit used here is the one the game puts on when the dress-up was skipped: top hat, sunglasses, orange shirt, yellow boots. The hook can pass whatever he is wearing.
+- The hop length, the gate wait, the white pulse, and the whiff pause are feel. They are marked PROPOSED above. They are not tuning pins.
 
 Not yet played by a person
