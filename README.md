@@ -4,23 +4,23 @@
 | Lines | Heading |
 | --- | --- |
 | 25–37 | # Space Snack Quest |
-| 38–264 | ## Chapter 1 redesign (on main) |
-| 265–279 | ## Music credits |
-| 280–310 | ## Source and build |
-| 311–321 | ## Debug link |
-| 322–329 | ## Automatic checks |
-| 330–333 | ## Screen fit |
-| 334–357 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 358–365 | ## Scene 1 morning |
-| 366–369 | ## SKIP on the sing-along |
-| 370–373 | ## The morning's new order and lines that move on by themselves |
-| 374–377 | ## Chapter 1 kid robot |
-| 378–394 | ## Phase 1: kitchen and diner clarity |
-| 395–407 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 408–421 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 422–431 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 432–449 | ## Progression tests |
-| 450–476 | ## Left as they were |
+| 38–269 | ## Chapter 1 redesign (on main) |
+| 270–284 | ## Music credits |
+| 285–315 | ## Source and build |
+| 316–326 | ## Debug link |
+| 327–334 | ## Automatic checks |
+| 335–338 | ## Screen fit |
+| 339–362 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 363–370 | ## Scene 1 morning |
+| 371–374 | ## SKIP on the sing-along |
+| 375–378 | ## The morning's new order and lines that move on by themselves |
+| 379–382 | ## Chapter 1 kid robot |
+| 383–399 | ## Phase 1: kitchen and diner clarity |
+| 400–412 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 413–426 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 427–436 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 437–454 | ## Progression tests |
+| 455–481 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -36,6 +36,11 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 **Next up (Brian, 2026-11-16):** Chapter 1, one beat at a time in [`docs/CH1-STORY-WALKTHROUGH.md`](docs/CH1-STORY-WALKTHROUGH.md). Do not leave beat 1 until Brian says it is right. Squatch walks around the bed and the bucket, and the Guardian box is in the closet on day 1 (locked home room v5; Brian's yes, Nov 16, 12:50 PM PT). On day 2 he takes the box out at the closet (`tests/bedroom-walk.mjs`). The calendar is tappable. Printed copy: MOONMUNCH / FUZZUARY; Sponsored by MOON PIES; Sock hunt; family Olympics night; Wash outside windows (remember space suit!); Blanket fort night. These are decoration, not new quests. X or NEXT returns to the same scene (`tests/calendar-closeup.mjs`). Closet, bed, desk homework and the already-bitten calendar are built on branch `feat/home-alone` (draft, see below); the purple bed bar is removed there too; still to build: the bucket. The night vent step no longer finishes inside Mops: the morning hum was leaving him marked as walking. Docs match main: yes.
 
 ## Chapter 1 redesign (on main)
+
+2026-11-30 (`fix/bucket-home`, not merged), second part: the bucket really goes out through the door in the right wall (it rolls up to the doorway and the wall's edge hides it as it leaves), and every butt reads as a head-butt: a step back with his head going down, a quick lunge until his head is on the bucket, a clonk (the game's existing clang), the bucket tips a little and rolls with his head on it. Both ways: out in the morning (Day 1 and Day 2), in at the homecoming (a butt outside rolls it in through the doorway, then he comes in behind it). Test: `tests/bucket-butt.mjs`. Docs match main: yes. Not yet played by a person.
+
+2026-11-30 (`fix/bucket-home`, not merged): Mops brings his bucket home on Day 1. Brian: "the first night, Mops doesn't bring back in the bucket, and then it magically appears the second morning." The bucket stays at work with Mops through the party and his clean-up (it was showing early when he went home early, and after the alarm), and when he comes home for the talk he comes in behind it at the door and butts it in to its place with his head, the morning's butt in reverse (four rolls, no lines). It then stays in its place through the TV story, bedtime and the first night into Day 2's morning, where he takes it again at the goodbye (`src/modules/bucket-butt.js`, `party-talk.js`; at night the rolling bucket is drawn under the night tint wherever it is, `mop-bucket.js`). Test: `tests/bucket-butt.mjs`. Docs match main: yes. Not yet played by a person.
+
 
 2026-11-30 (`fix/morning-crate-sing`, not merged): Day 1's morning. Squatch is drawn in front of the crate bed while he climbs out of it (the crate's front wall used to be painted over him: Brian, "Getting out of the bed in scene one glitches"). Singing "Floating in space" on the beat pays 10 stars once, a SING ALONG tap from 1.5 s before a lyric to 0.4 s after (Brian, "we should get points for singing floating in space at the right time", then "seems like it should be 10 stars maybe??"), and the end-of-chapter board has a last row, "Other" (his word), that shows them (0 / 10; the chapter total is 1005 with eight secrets; the four approved rows are unchanged). Tests: `tests/morning-climb.mjs`, `tests/morning-sing-stars.mjs`, `tests/egg-tally.mjs`. Docs match main: yes. Not yet played by a person.
 2026-11-30 (`feat/home-looks`, not merged): Squatch's things at home talk back. A tap on the Stars Cakes chart over his bed opens it close up, then he says two lines; a tap on the STAY IN HERE poster, the TV (while off), the wall speaker, the desk (when homework is not the goal) or, on Day 2, anywhere on the crate bed (the FRAGILE label's line; one tap on POOP gives it after 0.4 s, a double tap is the egg) gives one line each; no bucket line (Brian: too confusing), the thing glowing soft white (`src/modules/home-looks.js`, words in `home-looks-lines.js`). Also LOOK · <thing> on the big button by each. Day 1 home alone, Day 2's home morning, Day 2's evening home alone. Test: `tests/home-looks.mjs`.

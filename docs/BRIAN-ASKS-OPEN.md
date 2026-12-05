@@ -3,26 +3,27 @@
 
 | Lines | Heading |
 | --- | --- |
-| 27–36 | # Brian's asks that are not in the game yet |
-| 37–109 | ## 1. Build next |
-| 110–146 | ## 2. Needs your eyes |
-| 147–150 | ## 3. Your instructions disagree |
-| 151–152 | ## 4. Everything else not built |
-| 153–166 | ### Morning and home |
-| 167–176 | ### Party |
-| 177–188 | ### Playthrough 2026-11-23 (party, for the party rebuild) |
-| 189–192 | ### Party video notes and answers, 2026-11-24 (not built yet) |
-| 193–197 | ### Snacks and dress-up |
-| 198–206 | ### Day 2 and night |
-| 207–211 | ### Escape and later chapters |
-| 212–215 | ### Looks and lines |
-| 216–223 | ### Sound |
-| 224–227 | ### Words and rules |
-| 228–240 | ### How the bots work |
-| 241–248 | ### Ideas kept from closed pull requests (Brian's "10a", 2026-11-23) |
-| 249–253 | ### Added 2026-12-04 (audit of 2026-11-30 and the open pull requests) |
-| 254–286 | ## 5. Merged, in a pull request, and being built |
-| 287–299 | ## 6. Corrections to the checkers |
+| 28–37 | # Brian's asks that are not in the game yet |
+| 38–111 | ## 1. Build next |
+| 112–148 | ## 2. Needs your eyes |
+| 149–152 | ## 3. Your instructions disagree |
+| 153–154 | ## 4. Everything else not built |
+| 155–168 | ### Morning and home |
+| 169–178 | ### Party |
+| 179–190 | ### Playthrough 2026-11-23 (party, for the party rebuild) |
+| 191–201 | ### Playthrough 2026-11-30 (party and dress-up) |
+| 202–205 | ### Party video notes and answers, 2026-11-24 (not built yet) |
+| 206–210 | ### Snacks and dress-up |
+| 211–219 | ### Day 2 and night |
+| 220–224 | ### Escape and later chapters |
+| 225–228 | ### Looks and lines |
+| 229–236 | ### Sound |
+| 237–240 | ### Words and rules |
+| 241–253 | ### How the bots work |
+| 254–261 | ### Ideas kept from closed pull requests (Brian's "10a", 2026-11-23) |
+| 262–266 | ### Added 2026-12-04 (audit of 2026-11-30 and the open pull requests) |
+| 267–299 | ## 5. Merged, in a pull request, and being built |
+| 300–312 | ## 6. Corrections to the checkers |
 <!-- /section-index -->
 # Brian's asks that are not in the game yet
 
@@ -106,6 +107,7 @@ The rest:
 28. **A check that catches drift.** "I think we basically need to have a recurring built-in check to make sure we're not drifting." (G 433). Agreed 2026-12-04 (see row 27). PR #34 was closed; nothing compares the game to DECISIONS.md.
 29. **Delete the old Chapter 1.** "we didn't get rid of the wrong ideas as we went" (G 433); "deleting bad code" (G 516). Agreed 2026-12-04 (see row 27), with one step first: git keeps the old code, so before deleting, tag the last commit that still has `10-ch1.js` and `11-ch1-hall.js` (for example `old-chapter-1`), push the tag, and name it in the PR. `10-ch1.js` (1503 lines) and `11-ch1-hall.js` (1715 lines) are still in `src/game/`.
 30. **Last, if time allows: karaoke.** Brian, 2026-11-23: "For karaoke, let's actually do a different song." (S 1013); "I'm good with the Moon Pie's song." (S 1019). Today it is tap-to-howl only. The audit's pick is drop, since the party was rebuilt without it (section 2, older asks).
+31. **His 2026-11-30 playtest asks.** Eight asks in his words: "Playthrough 2026-11-30 (party and dress-up)" in section 4 below. Rows 8 to 12 above and N11 carry the same asks in his 2026-12-04 order.
 
 ## 2. Needs your eyes
 
@@ -185,6 +187,17 @@ Brian played the live game on his iPhone on 2026-11-23. His party comments, in h
 - The host's welcome speech: "Just think about the order of this too. And then, again, coming from the exact wrong place. Now the eyeballs. And then just magically back in there. I shouldn't have to talk you through this. They should make sense. This is just random now."
 - The disguise screen: "Come on. You should be able to audit all these things, like what is this?"
 - Brian in Snack Quest Chat, 2026-11-23: "line of sights are cut off": the drawn sight cones are cut short.
+
+### Playthrough 2026-11-30 (party and dress-up)
+Brian's playtest of 2026-11-30, in his words. None of these is built.
+- The janitor's surprise at the fur. "If the janitor went into the room and security was in there during the party, it seems that he probably knew Mops had snuck out. So then it's confusing that he's so surprised when he finds fur when he's cleaning up later."
+- The beard squeeze at the bucket in the clean-up. "when he squeezes his beard into the bucket after starting to clean the party the first time, it just takes a little too long to do so. Maybe we can shorten that."
+- What to do after the photo and the food. "it's unclear after you take your picture and get the food from the bar, what else are you supposed to do at the party?"
+- Running from the octopus guy. "The way you're supposed to run from the octopus guy still doesn't read cleanly, so we need to come up with a different test for that."
+- The conga line. "The conga line doesn't make sense."
+- Getting dressed again at home after losing clothes. "if you lose some clothes in the party, and then you hide underneath the bed, then when Squatch and security leaves, then you're forced back out to the party if you want to keep going. And if you lost clothes, you immediately get caught. So you need to be able to stay in the room and go to the closet and put on more clothes if you lost some out there."
+- Dress-up (his asks of 2026-11-30): the bow tie bow-tie sized at the neck; the mustache over the lips; add pants or shorts; a dress, and pants with boots; disguised enough without the shirt. He added at the playtest: "did you ever take my instructions on what to do about getting dressed and how we need to be able to get dressed without the shirt, and the mustache needs to actually go on the lips ... It feels like you just ignored all of that."
+- "HIDE · bush" any time, not only when lit (2026-11-30).
 
 ### Party video notes and answers, 2026-11-24 (not built yet)
 Brian watched the party video and answered every question the same evening (his clicks and words; the builder's copy is the private ANSWERS file of 2026-11-24). Built already and left off this list: the dance drawn once, the small camera flash, no walk ring on an outlined place, the hallway bounce and its line, the guard's flashlight beam and searching look, no yellow cones in a whole disguise. Still to build, in his words:

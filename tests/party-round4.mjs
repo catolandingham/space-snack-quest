@@ -484,7 +484,9 @@ async function keepGoing(name, outfit, lost) {
   await page.evaluate(() => window.__ss.sectionReset());
   await sleep(600);
   s = await st(page);
-  g.check("↺ once the TV is on: the talk after the cleanup (P9b) starts over at home, the TV off again", s.now.scene === "P9b" && !s.lit && !s.now.tv && !s.now.lift && s.mo.pose === "stand" && (await tvDark(page)), [s.now.scene, s.lit, s.now.tv]);
+  // (Mops is in the room, or still outside while his bucket rolls in ahead of him: bucket-butt.js, Brian 2026-11-30)
+  const coming = await page.evaluate(() => { const b = window.__ss.op.ch1PartyNow && window.__ss.op.ch1PartyNow.bucketIn; return !!b && (b.phase === "enter" || b.phase === "to"); });
+  g.check("↺ once the TV is on: the talk after the cleanup (P9b) starts over at home, the TV off again", s.now.scene === "P9b" && !s.lit && !s.now.tv && !s.now.lift && (s.mo.pose === "stand" || coming) && (await tvDark(page)), [s.now.scene, s.lit, s.now.tv, s.mo.pose, coming]);
   await page.close();
 }
 {

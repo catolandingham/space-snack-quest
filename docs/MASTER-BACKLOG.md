@@ -4,18 +4,18 @@
 | Lines | Heading |
 | --- | --- |
 | 73–79 | # Master backlog |
-| 80–356 | ## Where main is (Chapter 1 redesign) |
-| 357–371 | ## Register |
-| 372–393 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 394–414 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 415–427 | ## Phase 2 (plan section 4, T13 to T18) |
-| 428–450 | ## Phase 1 (plan section 3, T5 to T12) |
-| 451–464 | ## SS40–SS44 |
-| 465–482 | ## Story rows |
-| 483–501 | ## Reset section |
-| 502–513 | ## Still open |
-| 514–517 | ## Chapter 1 replot, recorded and not built |
-| 518–730 | ## Changelog |
+| 80–360 | ## Where main is (Chapter 1 redesign) |
+| 361–375 | ## Register |
+| 376–397 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 398–418 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 419–431 | ## Phase 2 (plan section 4, T13 to T18) |
+| 432–454 | ## Phase 1 (plan section 3, T5 to T12) |
+| 455–468 | ## SS40–SS44 |
+| 469–486 | ## Story rows |
+| 487–505 | ## Reset section |
+| 506–517 | ## Still open |
+| 518–521 | ## Chapter 1 replot, recorded and not built |
+| 522–734 | ## Changelog |
 <!-- /section-index -->
 2026-11-30 (branch `fix/morning-crate-sing`, not merged): Day 1 morning, Squatch is drawn in front of the crate bed while he climbs out (it was drawn over him); an on-time SING ALONG tap earns 10 stars once and the scoreboard has one more row, "Other" (0 / 10), for it (both Brian's, 2026-11-30; the four approved rows, Party 345 included, are unchanged). Tests: `tests/morning-climb.mjs`, `tests/morning-sing-stars.mjs`. Docs match main: yes. Not yet played by a person.
 2026-11-30 (TV volume, branch `fix/tv-volume`, draft, not merged, do not merge until Brian has heard it on the TV): the game's output was about 11 to 17 dB quieter than normal media, so over AirPlay to a TV it could barely be heard. The master level is 1.0 (was 0.5) in all three places in `src/game/00-core.js`, and everything now passes through a limiter (`src/modules/sound-out.js`, `window.SSQ.soundOut`), so loud moments are squeezed, not cracked. `audioSession.type = "playback"` is set before the AudioContext is made. The mix of music, effects and voices is unchanged. Tests: `tests/sound-out.mjs` (new), `tests/music-pass.mjs`. Docs match main: yes. Not yet played by a person, and not heard on a TV.
@@ -78,6 +78,10 @@
 **[`DECISIONS.md`](DECISIONS.md) is the single source of truth for decisions.** If this page disagrees with it, `DECISIONS.md` wins. Where things stand is [`STATE.md`](STATE.md). Open asks are [`OPEN-ASKS.md`](OPEN-ASKS.md).
 
 ## Where main is (Chapter 1 redesign)
+
+2026-11-30 (`fix/bucket-home`, not merged), second part (Brian, 2026-11-30: "when he butted the bucket out the door, it didn't actually go out the door. And maybe we can have it read more of him actually head butting the bucket"): the bucket's way goes up to the locked picture's door opening and through it, hidden by the wall's edge (`mop-bucket.js` doorClip 925); each butt is a wind-up, a lunge to contact, a clonk (the existing "clang" pick) and a tip, then the roll with his head on it, both ways. DECISIONS "The bucket goes out through the door". Docs match main: yes. Not yet played by a person.
+
+2026-11-30 (`fix/bucket-home`, not merged): Day 1's bucket comes home with Mops (Brian, playtest 2026-11-30: "the first night, Mops doesn't bring back in the bucket, and then it magically appears the second morning"). It is away from the morning's goodbye until he butts it in through the door for the talk at home (P9b after his clean-up, P8b walking home together), the morning's butt in reverse; then in its place through the TV story, bedtime and the night into Day 2. State: `ch1PartyNow.bucketIn` (↺ and the chapter reset put it right). DECISIONS "Mops brings his bucket home on Day 1". Test: `tests/bucket-butt.mjs`. His other seven asks from that playtest are in docs/BRIAN-ASKS-OPEN.md ("Playthrough 2026-11-30"). Docs match main: yes. Not yet played by a person.
 
 2026-11-29 (art/hallway-pen, draft PR): Brian's decision spec "the cornered hallway robot and the teasing janitor" replaces the escape night's pizza bot. The robot is penned in the hallway's bottom-right corner by crates, circling and bumping at a fixed eight-second rhythm; his watcher cone starts at his red light and reaches over the crates. On the way back Lou, the alien janitor, stands by the pen and says the approved "You can't even find your way out of a few boxes." once, and looks down the hall on the robot's own eight-second clock, never together with the robot's hall-facing cone; Squatch rolls into a ball to pass. The pizza bot (`pizza-bot.js`, its code in `escape.js`, its checks in `tests/night-obstacles.mjs`) is removed. New `tests/hallway-pen.mjs`. Open: the capture goes straight from the alarm sound to the LOCKUP card (as the pizza bot did), not through a walking guard; the LOCKUP card is the short card, "A robot saw him." / "A worker saw him.". Docs match main: yes. Not yet played by a person.
 2026-11-29 (office robot scene, branch `art/office-robot` from main 345df9c, draft PR, not merged): built to Brian's goal spec, not to any earlier attempt. The robot comes in on his own after "Robot! Duck!", rolls round the chair, patrols the floor in front of the desk and goes out; his sight cone is the shared watcher cone, blocked by furniture, and the drawn cone is the cone that sees him; standing in it starts the usual alarm; HIDE · desk keeps him safe as a bigger plain ball (no outline) that cannot move; a second after the line the picture zooms in on Squatch, his thought bubble rising from his head with the robot duck in it (2.5 s, by itself, then the robot starts; no points). Also: the mug reads ASSISTANT TO THE GENERAL MANAGER OF THE GALAXY and the office close-ups are approved (Brian's note, same day). `src/modules/office-robot.js`, `office-robot-art.js`, `bay-watch.js` guards work in any room; `tests/office-robot.mjs`, `tests/office-closeups.mjs`. The robot's old dusting visit is gone. Docs match main: yes. Not yet played by a person.
