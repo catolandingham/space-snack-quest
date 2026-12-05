@@ -28,7 +28,7 @@ import { plus } from "./party-dance-art.js";
 import { ledgerNow } from "./scoreboard.js";
 import { autoLine } from "./auto-line.js";
 import { cutawaySteps, drawCutaway, soundsBetween } from "./cutaway.js";
-import { newButt, buttStart, tickButt, syncHomeBucket, squatchInButtPath, BUTT_CLEAR_Y } from "./bucket-butt.js";
+import { newButt, buttStart, tickButt, syncHomeBucket, squatchInButtPath, buttClearSpot } from "./bucket-butt.js";
 import { createHomeAlone, HOME_THINGS } from "./home-alone.js";
 import { homeLookSpots } from "./home-looks.js";
 import { MORNING_SOUND } from "./morning-sound.js";
@@ -518,16 +518,17 @@ export function createMorning(bridge) {
             mp = e.pos("mops");
           e.face("mops", 1);
           const to = buttStart();
-          // Squatch in the bucket's way steps up out of it first (the bucket and Mops wait): the way is clear before the butt starts.
+          // Squatch in the bucket's way steps out of it first (the bucket and Mops wait): the way is clear before the butt starts.
           if (b.phase === "to" && (b.clearing || squatchInButtPath(e.pos("sq")))) {
             e.moWalking(false);
-            b.clearing = !e.step("sq", e.pos("sq").x, BUTT_CLEAR_Y, PACE.leave, dt || 0);
+            b.clearTo = b.clearTo || buttClearSpot(e.pos("sq"));
+            b.clearing = !e.step("sq", b.clearTo.x, b.clearTo.y, PACE.leave, dt || 0);
             break;
           }
           let arrived = b.phase !== "to";
           if (b.phase === "to") arrived = e.step("mops", to.x, to.y, PACE.leave, dt || 0);
-          else e.place("mops", b.mopsX, to.y);
           tickButt(b, dt || 0, arrived);
+          b.phase !== "to" && e.place("mops", b.mopsX, b.mopsY);
           e.moWalking(!!b.walking);
           syncHomeBucket(e); // (the bucket moves with this frame's butt)
           b.done && buttDone();

@@ -53,7 +53,7 @@ import { drawBedtimeSquatch, drawBedBlanket, drawCrateFront, BED_POSES, BEDTIME_
 import { MOPS_ASLEEP, MOPS_SLEEP, drawMopsTurned } from "./mops-asleep-art.js";
 import { drawTallCloset } from "./tall-closet.js";
 import { HOME_THINGS } from "./home-alone.js";
-import { newButt, buttStart, tickButt, BUTT } from "./bucket-butt.js";
+import { newButt, buttStart, buttEndSpot, tickButt } from "./bucket-butt.js";
 import { setMopsHeadDrop } from "./mops-beard.js";
 import { homeLookSpots } from "./home-looks.js";
 import { cutawaySteps } from "./cutaway.js";
@@ -96,7 +96,8 @@ export const HOME_MORNING_WALKS = Object.freeze({
   // (Brian 2026-11-29: he takes his bucket to work: from his bed to the bucket's left, where he butts it out of the door, bucket-butt.js)
   mopsToBucket: Object.freeze({ who: "mops", from: HOME_MORNING_SPOTS.mopsBed, via: Object.freeze([{ x: 470, y: 470 }, buttStart()]) }),
   // and out of the door after it
-  mopsAfter: Object.freeze({ who: "mops", from: { x: 800, y: 566 }, via: Object.freeze([{ x: 905, y: 566 }, { x: 930, y: 470 }, HOME_MORNING_SPOTS.mopsOut]) }),
+  // (after the big butt, from where he stood for it, up past the lunch bag to the door the bucket went out of: bucket-butt.js)
+  mopsAfter: Object.freeze({ who: "mops", from: buttEndSpot(), via: Object.freeze([{ x: 880, y: 456 }, { x: 930, y: 452 }, HOME_MORNING_SPOTS.mopsOut]) }),
 });
 // Where the room draws him sitting in the crate bed (the bedtime story's SIT).
 const BED_SIT = BED_POSES.sit;
@@ -324,7 +325,7 @@ export function createHomeMorning(bridge) {
       const b = h.butt;
       e.face("mops", 1);
       tickButt(b, dt || 0, true);
-      if (b.phase !== "to") e.place("mops", b.mopsX, BUTT.y);
+      if (b.phase !== "to") e.place("mops", b.mopsX, b.mopsY);
       walking = !!b.walking;
       if (b.done) {
         h.out = "bye"; // (waits at the door for the goodbye; the queue then sets "after")

@@ -298,6 +298,12 @@ const run = !registered
         until(() => n.cur && n.cur.k === "bub", 3);
         snap("one");
         out.oneLine = n.cur && n.cur.b ? { who: n.cur.b.who, text: n.cur.b.text } : null;
+        // Brian 2026-12-04 (review page, card 3): no counter close-up and no cutaway while Mops says it; one bubble over Mops in the room
+        ss.drawFrame();
+        out.oneView = (() => {
+          const b = ss.lastBubble, d = beat.debug().drew;
+          return { cur: n.cur ? n.cur.k : "", cutaway: !!n.cur && n.cur.k === "cutaway", closeUp: !!(d && d.closeUp), room: n.room, text: b ? b.text : "", box: b ? { x: b.x, y: b.y, w: b.w, h: b.h } : null, head: b ? b.head : null, extra: document.querySelectorAll("canvas").length };
+        })();
         out.oneWaits = (() => {
           tick(3);
           return !!(n.cur && n.cur.k === "bub");
@@ -306,6 +312,7 @@ const run = !registered
         until(() => n.ctrl && st().step === "snack", 8);
         snap("snack");
         out.closeUp = beat.debug().drew && beat.debug().drew.closeUp;
+        out.snackView = { closeUp: !!out.closeUp, hasKey: "closeUp" in (beat.debug().drew || {}) };
         out.snackWatcher = window.__lu.watcherNow(window.__lu.COUNTER_WATCHER, st().counterT).phase;
         press();
         tick(0.9);
@@ -351,7 +358,8 @@ if (run) {
   g.check("the eating cutaway plays by itself in 2 to 4 s: the sandwich eaten bite by bite, then the bag, both gone on screen", run.cutSecs >= 2 && run.cutSecs <= 4.0 && cut.length > 10 && cut[0].sandwich === 1 && cut[0].bag === 1 && sandwichGone && bagGone && sandwichGone.t < bagGone.t && cut.some((c) => c.bag > 0 && c.bag < 1), { secs: run.cutSecs, first: cut[0], sandwichGone, bagGone });
   g.check("chomps and crunches are heard with the bites", (run.sounds.chomp || 0) >= 3 && (run.sounds.crunch || 0) >= 3, run.sounds);
   g.check("after lunch: \"Squatch: go on\", the left doorway outlined, the bag eaten", A.back.chip === L["chip-back"] && A.back.drew && !!A.back.drew.outline && A.back.bag === "eaten", A.back);
-  g.check("behind the counter: ducked into his ball (the L2 ball), the plate glows, no chip; Mops says \"Grab one snack. That's the rule.\" (the line review, Brian 2026-11-28) in place of the thought bubble, waiting for NEXT", A.one.room === "hall" && A.one.pose === "ducked" && A.one.drew.low === "ball" && !A.one.ctrl && A.one.chip === "" && A.one.drew && A.one.drew.glow.length === 1 && !A.one.drew.thought && run.oneLine && run.oneLine.who === "mops" && run.oneLine.text === "Grab one snack. That's the rule." && L["mops-one-snack"] === run.oneLine.text && run.oneWaits, { one: A.one, line: run.oneLine, waits: run.oneWaits });
+  g.check("behind the counter: ducked into his ball (the L2 ball), the plate glows, no chip; Mops says \"...you know the rule, grab one snack.\" (Brian's own words, chat 2026-11-26) in place of the thought bubble, waiting for NEXT", A.one.room === "hall" && A.one.pose === "ducked" && A.one.drew.low === "ball" && !A.one.ctrl && A.one.chip === "" && A.one.drew && A.one.drew.glow.length === 1 && !A.one.drew.thought && run.oneLine && run.oneLine.who === "mops" && run.oneLine.text === "...you know the rule, grab one snack." && L["mops-one-snack"] === run.oneLine.text && run.oneWaits, { one: A.one, line: run.oneLine, waits: run.oneWaits });
+  g.check("when Mops says \"...you know the rule, grab one snack.\" no counter close-up and no cutaway is open: it plays in the room view, one bubble over Mops, the words exact", run.oneView && run.oneView.cur === "bub" && !run.oneView.cutaway && !run.oneView.closeUp && run.oneView.room === "hall" && run.oneView.text === "...you know the rule, grab one snack." && !!run.oneView.head && !!run.oneView.box && run.oneView.box.y + run.oneView.box.h <= run.oneView.head.y + run.oneView.head.h && Math.max(0, run.oneView.head.y - (run.oneView.box.y + run.oneView.box.h), run.oneView.box.y - (run.oneView.head.y + run.oneView.head.h)) <= 80 && !run.snackView.hasKey, { oneView: run.oneView, snackView: run.snackView });
   g.check("\"Squatch: grab one snack\" and TAKE · snack come up as the counter guest turns away", A.snack.chip === L["chip-snack"] && A.snack.offer === L["button-snack"] && run.snackWatcher === "away", { snack: A.snack, watcher: run.snackWatcher });
   g.check("TAKE · snack: he stands up and takes ONE pie into his paw (two stay), then ducks and eats it", A.grab.pose === "up" && A.grab.pie === "paw" && A.grab.pies === 2 && A.chew.step === "chew" && run.after.pie === "eaten" && run.after.pies === 2, { grab: A.grab, chew: A.chew, after: run.after });
   g.check("then beat 28, unchanged: \"Universal Postal Service ship arriving!\"", run.ship, A.handoff);
