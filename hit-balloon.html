@@ -516,10 +516,11 @@ function startHitBalloon(canvas, options) {
     S.rallyHits = 0; S.rallyMul = 1; S.reason = ''; S.serveFlash = T.serveAnnounce || 0; S.smash = false; S.pointSmash = false;
     const p = players[who];
     if (who === 0) {
-      // Squatch is already under it, at paw height, so a first try can reach it. He cannot walk yet.
-      ball.x = 280;
-      p.x = ball.x;
+      // Squatch is already in place. The balloon waits at paw height, on his aim side
+      // (the default aim leans right), clear of his face and still easy to hit. He cannot walk yet.
+      p.x = 280;
       p.walkTarget = null;
+      ball.x = p.x + 78;
       ball.y = PAW_Y - 36;
       S.serveWait = true;
     } else {
