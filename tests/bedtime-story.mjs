@@ -28,7 +28,7 @@
  */
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
-import { startGame, root } from "./game-page.mjs";
+import { startGame, root, GIFT_HELPER } from "./game-page.mjs";
 import { SNACK, FAMILY } from "../src/modules/snack-name.js";
 
 // The captions as commit 71ec66e had them (its crate story array), word for word.
@@ -52,6 +52,7 @@ const g = await startGame({ port: 9741, name: "bedtime-story" });
 const SLEEP_TURN = (await import(new URL("../src/modules/mops-asleep-art.js", import.meta.url))).MOPS_SLEEP.turn;
 const { page, errors } = await g.open("?ch=1", { width: 375, height: 812, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
 await page.evaluate(() => window.__ss.lockedReady);
+await page.evaluate(GIFT_HELPER);
 // Sound on (the music and the bleat are heard): the sound button, as a player taps it.
 await new Promise((r) => setTimeout(r, 1200));
 await page.click("#ss-sound");
@@ -103,6 +104,7 @@ const run = !(started && tvDone)
       const note = (s) => out.steps[out.steps.length - 1] !== s && out.steps.push(s);
       const wordless = ["walk", "bed", "heart", "yawn", "lie", "tuck", "droop", "tip", "roll", "snore1", "snore2", "snore3", "fade"];
       for (let i = 0; i < 6000 && !n.ch1Day2; i++) {
+        window.__playGift && window.__playGift();
         const c = n.cur;
         const d = beat.debug();
         if (d.phase && d.phase !== phase) {
@@ -208,7 +210,7 @@ const run = !(started && tvDone)
 const order = run.steps.filter((s) => !s.startsWith("phase:end"));
 // (round 9, fix 43: first Mops puts the costume on the closet top, "No more costumes. Ever.": tests/costume-away.mjs)
 const AWAY = "No more costumes. Ever.";
-const want = ["bub:mops", "phase:walk", "phase:bed", "phase:ask", "bub:sq", "phase:story", "pic:crate", "pic:baby", "pic:beard", "pic:weent", "pic:bucket", "pic:peek", "pic:hide", "phase:line", "bub:mops", "bub:sq", "phase:lastcake", "pic:lastcake", "phase:line", "bub:sq", "phase:heart", "phase:guardians", "pic:guardians", "phase:yawn", "phase:lie", "phase:tuck", "phase:droop", "phase:tip", "phase:roll", "phase:snore1", "phase:snore2", "phase:snore3", "phase:fade"];
+const want = ["bub:mops", "phase:walk", "phase:bed", "phase:ask", "bub:sq", "phase:story", "pic:crate", "pic:baby", "pic:beard", "pic:weent", "pic:bucket", "pic:peek", "pic:hide", "phase:line", "bub:mops", "bub:sq", "phase:lastcake", "pic:lastcake", "phase:line", "bub:sq", "phase:heart", "phase:guardians", "pic:guardians", "phase:yawn", "phase:lie", "phase:tuck", "card:switch", "phase:droop", "phase:tip", "phase:roll", "phase:snore1", "phase:snore2", "phase:snore3", "phase:fade", "card:switch"];
 g.check("the bedtime story plays in order: to bed (Mops comes), the ask, crate, baby, beard, ...Weeee-eenn-nnttt?, the mop bucket, the tourists peek in, \"Nothing to see here!\", Mops's line, the Guardians picture, yawn, lie down, tuck in, Mops nods off, tips over, rolls onto his back, three snores, fade", JSON.stringify(order) === JSON.stringify(want), order);
 g.check("no words show from the Now card until Squatch asks", run.newWords.filter((w) => w !== ASK && w !== "Squatch" && w !== AWAY && w !== "Mops").length === 0, run.newWords);
 const wl = run.wordless;
@@ -251,7 +253,7 @@ const fromStory = (run.shownStory || []).filter((w) => !run.shownBefore.includes
 // A caption or bubble wrapped on a phone is drawn a line at a time: a drawn piece counts when it is a whole line of
 // the lines file, or a run of whole words of one (a wrapped bubble's middle line is a run from neither end). (The
 // TV story's last card, "Now", and the bubbles' name tags come from before this beat.)
-const before = new Set(["Now", "Mops", "Squatch", AWAY]);
+const before = new Set(["Now", "Mops", "Squatch", AWAY, "You are SQUATCH now.", "Squatch: pick up the gift", "You are MOPS now.", "Mops: leave a gift for Squatch"]);
 const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const piece = (w) => !!w.trim() && [...known].some((k) => new RegExp("(^|\\s)" + esc(w.trim()) + "(\\s|$)").test(k));
 const stray = fromStory.filter((w) => !(known.has(w) || before.has(w) || piece(w)));

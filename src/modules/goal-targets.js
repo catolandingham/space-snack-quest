@@ -15,6 +15,7 @@ import { LUNCH_TRACE, lunchOutlineSource } from "./lunch-sneak-art.js";
 import { ES_BAY, OFFICE, ES_HOME } from "./escape-place.js";
 import { TALL_BOX, tallClosetSource } from "./tall-closet.js";
 import { WRING_BOX } from "./party-cleanup.js";
+import { GIFT_PLACES, NOTE_TRACE, giftOutlineSource } from "./mops-gift-art.js";
 
 // Doorways more than one goal outlines: each typed once.
 const HOME_DOOR = { rect: { x0: 912, x1: 940, y0: 358, y1: 468 } }, // home: the doorway in the right wall
@@ -32,6 +33,9 @@ export const GOAL_TARGETS = {
   "closet:dress": { trace: { x0: 30, x1: 172, y0: 188, y1: 352 } }, // the closet (party P5: dress up)
   "closet:go-party": HOME_DOOR, // party P5, dressed: out through it
   "closet:undress": { trace: { x0: 30, x1: 172, y0: 188, y1: 352 } }, // the closet (party P8c, home early: costume off)
+  // The end of Day 1, played as Mops (mops-gift.js): the crate bed first (PUT · rocket), then the note tied to the rocket (STAMP · note)
+  "closet:mg-put": { trace: GIFT_PLACES.bed },
+  "closet:mg-stamp": { trace: NOTE_TRACE, source: () => giftOutlineSource(), line: DRAWN_OUTLINE },
   // The home morning, Day 2 (home-morning.js): one thing at a time
   "closet:hm-rocket": { trace: TRACE.rocket, source: () => outlineSource("rocket"), line: DRAWN_OUTLINE }, // the Guardians' toy rocket
   // the wardrobe (the box is in it), taller on Day 2 (tall-closet.js): traced from the home picture with it drawn on

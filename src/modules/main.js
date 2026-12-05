@@ -7,6 +7,7 @@ import { createParty } from "./party.js";
 import { createTvStory } from "./tv-story.js";
 import { createBedtimeStory } from "./bedtime-story.js";
 import { createCostumeAway } from "./costume-away.js";
+import { createMopsGift, MOPS_GIFT_ID } from "./mops-gift.js";
 import { createHomeMorning } from "./home-morning.js";
 import { createLunchSneak } from "./lunch-sneak.js";
 import { createLoadingBay } from "./loading-bay.js";
@@ -26,6 +27,7 @@ bridge.registerBeat("ch1-party", createParty(bridge));
 bridge.registerBeat("ch1-tv-story", createTvStory(bridge));
 bridge.registerBeat("ch1-bedtime-story", createBedtimeStory(bridge));
 bridge.registerBeat("ch1-costume-away", createCostumeAway(bridge));
+bridge.registerBeat(MOPS_GIFT_ID, createMopsGift(bridge)); // the end of Day 1, played as Mops (N1)
 bridge.registerBeat("ch1-home-morning", createHomeMorning(bridge));
 bridge.registerBeat("ch1-lunch", createLunchSneak(bridge));
 bridge.registerBeat("ch1-bay", createLoadingBay(bridge));

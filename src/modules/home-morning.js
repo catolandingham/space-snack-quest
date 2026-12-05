@@ -169,6 +169,12 @@ export function createHomeMorning(bridge) {
     pads = 0,
     hooves = 0,
     record = { steps: [], heart: 0, walks: [] };
+  // The Guardians' stamp is on the rocket's note (Mops stamped it at the end of Day 1, mops-gift.js)
+  const stamped = () => {
+    const e = E(),
+      g = e && e.get("ch1MopsGift");
+    return !!(g && g.stamped);
+  };
   const live = () => {
     const h = H(),
       e = E();
@@ -500,7 +506,7 @@ export function createHomeMorning(bridge) {
   };
   const floorThings = (h) => {
     const out = [];
-    h.gift === "floor" && out.push({ id: "rocket", y: MORNING_THINGS.rocket.y, draw: (ctx) => drawRocket(ctx, MORNING_THINGS.rocket.x, MORNING_THINGS.rocket.y) });
+    h.gift === "floor" && out.push({ id: "rocket", y: MORNING_THINGS.rocket.y, draw: (ctx) => drawRocket(ctx, MORNING_THINGS.rocket.x, MORNING_THINGS.rocket.y, { stamped: stamped() }) });
     h.bag === "floor" && out.push({ id: "bag", y: MORNING_THINGS.bag.y, draw: (ctx) => drawLunchBag(ctx, MORNING_THINGS.bag.x, MORNING_THINGS.bag.y) });
     return out;
   };
@@ -767,14 +773,14 @@ export function createHomeMorning(bridge) {
         drawSquatchArt(ctx, p.x, p.y, k, { line: 2 * k, arms: HOLD_UP });
         const hand = armEnds(HOLD_UP)[1].hand;
         const at = { x: p.x + hand.x * k, y: p.y + hand.y * k };
-        const r = drawRocket(ctx, at.x, at.y + 4, {});
+        const r = drawRocket(ctx, at.x, at.y + 4, { stamped: stamped() });
         drew.pose = "holdUp";
         drew.heldUp = { rocket: r, paw: at, head: p.y - 48.5 * k };
       }
       // carried at his side while he walks to the wardrobe and opens it
       if (h.gift === "held" && e.get("sqPose") === "stand") {
         const at = pawNow();
-        drew.carried = drawRocket(ctx, at.x, at.y + 16, {});
+        drew.carried = drawRocket(ctx, at.x, at.y + 16, { stamped: stamped() });
       }
       // (gone once he speaks: one bubble at a time)
       const now = e.current();

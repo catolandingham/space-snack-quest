@@ -80,7 +80,7 @@ function hmPaint(ctx, fill, line) {
 }
 
 /** The folded note: a cream paper folded once, no words and no marks. Its middle at (0, 0), in rocket units. */
-function giftNote(ctx, lw) {
+function giftNote(ctx, lw, stamped = false) {
   ctx.save();
   ctx.rotate(0.18);
   hmRound(ctx, -7, -5, 14, 10, 1.2);
@@ -91,15 +91,27 @@ function giftNote(ctx, lw) {
   ctx.strokeStyle = "rgba(30,36,48,.45)";
   ctx.lineWidth = lw * 0.6;
   ctx.stroke();
+  // the Guardians' stamp, pressed on it by Mops (mops-gift.js): a red ring round a red dot, no words
+  if (stamped) {
+    ctx.beginPath();
+    ctx.arc(1, 0.8, 3.1, 0, Math.PI * 2);
+    ctx.strokeStyle = ROCKET_RED;
+    ctx.lineWidth = lw * 0.9;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(1, 0.8, 1.1, 0, Math.PI * 2);
+    ctx.fillStyle = ROCKET_RED;
+    ctx.fill();
+  }
   ctx.restore();
 }
 
 /**
  * The toy rocket with the note tied on as a gift tag, the middle of its base at (x, y), `k` times its room size,
- * turned by `a`. `tag`: the note hangs from it on a string (false: drawn by the caller elsewhere). `lw`: outline width
+ * turned by `a`. `tag`: the note hangs from it on a string (false: drawn by the caller elsewhere). `stamped`: the Guardians' stamp is on the note (mops-gift.js). `lw`: outline width
  * in game pixels. Returns its box (game positions, unturned).
  */
-export function drawRocket(ctx, x, y, { k = 1, a = 0, tag = true, lw = 2.5 } = {}) {
+export function drawRocket(ctx, x, y, { k = 1, a = 0, tag = true, lw = 2.5, stamped = false } = {}) {
   const u = k * ROCKET_UNIT,
     w = lw / u;
   ctx.save();
@@ -139,7 +151,7 @@ export function drawRocket(ctx, x, y, { k = 1, a = 0, tag = true, lw = 2.5 } = {
     ctx.lineWidth = w * 0.5;
     ctx.stroke();
     ctx.translate(17, -6);
-    giftNote(ctx, w);
+    giftNote(ctx, w, stamped);
   }
   ctx.restore();
   return { x0: x - 12 * u, x1: x + (tag ? 25 : 12) * u, y0: y - 46 * u, y1: y };

@@ -8,7 +8,7 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { startGame, root } from "./game-page.mjs";
+import { startGame, root, GIFT_HELPER } from "./game-page.mjs";
 
 const g = await startGame({ port: 9797, name: "bucket-butt" });
 const BB = await import(join(root, "src", "modules", "bucket-butt.js"));
@@ -61,6 +61,7 @@ async function doorFromPicture(page) {
 async function run(query) {
   const { page, errors } = await g.open(query, { width: 390, height: 844, isMobile: true, hasTouch: true });
   await page.evaluate(() => window.__ss.lockedReady);
+  await page.evaluate(GIFT_HELPER);
   const door = await doorFromPicture(page);
   // sound on, as a player taps it (the clonk is heard)
   await new Promise((r) => setTimeout(r, 1200));
@@ -140,6 +141,7 @@ g.check("the home picture is the locked v7 (the painted bucket painted out, Bria
 {
   const { page, errors } = await g.open("?ch=1", { width: 390, height: 844, isMobile: true, hasTouch: true });
   await page.evaluate(() => window.__ss.lockedReady);
+  await page.evaluate(GIFT_HELPER);
   const r = await page.evaluate((fresh) => {
     const ss = window.__ss, n = ss.op, beat = window.SSQ.beat("ch1-morning"), e = window.SSQ.engine(), cv = document.querySelector("canvas"), c = cv.getContext("2d", { willReadFrequently: true });
     for (let i = 0; i < 600 && !(n.ch1Morning && n.room === "closet" && n.scene && n.scene[0] === "Q"); i++) ((n.cur && ((n.bt = 1), ss.opTap())), ss.tick(0.1));
@@ -189,6 +191,7 @@ g.check("after he is gone the bucket is away: three taps where it was play no bu
 {
   const { page, errors } = await g.open("?ch=1", { width: 390, height: 844, isMobile: true, hasTouch: true });
   await page.evaluate(() => window.__ss.lockedReady);
+  await page.evaluate(GIFT_HELPER);
   const r = await page.evaluate((fresh) => {
     const ss = window.__ss, n = ss.op, beat = window.SSQ.beat("ch1-morning"), e = window.SSQ.engine();
     const wall = () => e.roomSolids().some((b) => b.x0 === 536 && b.x1 === 596 && b.y0 === 500 && b.y1 === 571);
@@ -281,6 +284,7 @@ const DAY1_HOME = `(() => {
   // the bucket away for a moment (as if he had not brought it yet), and back
   const hide = () => { window.__keep = n.ch1PartyNow.bucketIn; delete n.ch1PartyNow.bucketIn; mb.tick(0); }, show = () => { n.ch1PartyNow.bucketIn = window.__keep; mb.tick(0); };
   for (let i = 0; i < 60 * 300; i++) {
+    window.__playGift && window.__playGift();
     const p = n.ch1PartyNow, b = p && p.bucketIn, hm = n.ch1HomeMorning, away = window.SSQ.homeBucketAway(), carry = window.SSQ.homeBucketCarry();
     if (!n.ch1Day2 && p && p.scene === "P9b" && !b) out.before.push({ away, carry, mops: n.moPose });
     for (const q of (window.SSQ.physicsNow() || []).filter((q) => q.who !== "sq")) b && !b.done && Math.min(q.x - q.solid.x0, q.solid.x1 - q.x, q.y - q.solid.y0, q.solid.y1 - q.y) > 6 && out.inSolid.length < 5 && out.inSolid.push(q);
@@ -314,6 +318,7 @@ const DAY1_HOME = `(() => {
 {
   const { page, errors } = await g.open("?beat=party:P9", { width: 390, height: 844, isMobile: true, hasTouch: true });
   await new Promise((r) => setTimeout(r, 1300));
+  await page.evaluate(GIFT_HELPER);
   const r = await page.evaluate(DAY1_HOME);
   const f = r.frames, first = f[0] || {}, last = f[f.length - 1] || {};
   const enter = f.filter((x) => x.ph === "enter"), to = f.filter((x) => x.ph === "to"), rolling = f.filter((x) => x.ph === "roll");
@@ -411,12 +416,14 @@ const DAY1_HOME = `(() => {
 const resetAt = async (where) => {
   const { page, errors } = await g.open("?beat=party:P9", { width: 960, height: 640 });
   await new Promise((r) => setTimeout(r, 1300));
+  await page.evaluate(GIFT_HELPER);
   await page.evaluate((w) => (window.__resetAt = w), where);
   const r = await page.evaluate(() => {
     const ss = window.__ss, n = ss.op, party = window.SSQ.beat("ch1-party"), bed = window.SSQ.beat("ch1-bedtime-story");
     let up = 0;
     const play = (until, max = 60 * 300) => {
       for (let i = 0; i < max; i++) {
+        window.__playGift && window.__playGift();
         if (until()) return true;
         const p = n.ch1PartyNow;
         n.cur && ["bub", "card", "cutaway", "panel"].includes(n.cur.k) ? (up += 1 / 60) : (up = 0);
@@ -436,10 +443,12 @@ const resetAt = async (where) => {
       out.bedReset = now();
       return out;
     }
+    out.dbg = () => ({ day2: !!n.ch1Day2, hm: n.ch1HomeMorning && n.ch1HomeMorning.step, gift: n.ch1MopsGift && n.ch1MopsGift.step, cur: n.cur && n.cur.k, ctrl: n.ctrl, q: n.q.length, scene: n.ch1PartyNow && n.ch1PartyNow.scene, tv: n.tvOn });
     out.night = play(() => n.ch1Day2 && n.ch1HomeMorning && n.ch1HomeMorning.step === "night") && now();
     ss.sectionReset();
     for (let i = 0; i < 6; i++) ss.tick(1 / 60);
     out.nightReset = now();
+    out.d = out.dbg();
     return out;
   });
   await page.close();
@@ -451,7 +460,7 @@ const resetAt = async (where) => {
 }
 {
   const { r, errors } = await resetAt("night");
-  g.check("↺ on Day 2's first dark: the bucket stays in its place", r.night && r.night.day2 && !r.night.away && !r.nightReset.away && r.nightReset.carry === 0, { night: r.night, reset: r.nightReset });
+  g.check("↺ on Day 2's first dark: the bucket stays in its place", r.night && r.night.day2 && !r.night.away && !r.nightReset.away && r.nightReset.carry === 0, { night: r.night, reset: r.nightReset, d: r.d });
   g.check("no page errors (↺ at bedtime and Day 2)", errors.length === 0, errors.slice(0, 3));
 }
 {

@@ -52,7 +52,7 @@
     // The morning module's spots (SING ALONG, TALK · Mops) while its song step has control, and home alone's
     // (DO · homework first, the goal; then OPEN · closet, FLOP · bed) with the calendar after them; else null.
     function ch1MorningSpots() {
-      let beat = window.SSQ && window.SSQ.beat("ch1-morning"),
+      let beat = window.SSQ && (window.SSQ.beat("ch1-mops-gift") && window.SSQ.beat("ch1-mops-gift").active() ? window.SSQ.beat("ch1-mops-gift") : window.SSQ.beat("ch1-morning")),
         s = beat && n.room === "closet" ? beat.spots() : null;
       return s && beat.homeAlone && beat.homeAlone() ? [...s, ...ch1CalendarSpots()] : s;
     }
