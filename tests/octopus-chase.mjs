@@ -56,34 +56,46 @@ function startServer() {
   return new Promise((resolve) => server.listen(port, "127.0.0.1", () => resolve(server)));
 }
 
+// A careful run: hop blockers straight, step off guests and middle spills, jump a tentacle.
 const DRIVE_CLEAN = `function (s) {
-  var x = 0, jump = false, threat = null;
-  for (var i = 0; i < s.guests.length; i++) {
-    var g = s.guests[i], dy = g.y - s.y, dx = g.x - s.x;
-    if (dy > -30 && dy < 90 && Math.abs(dx) < 110) {
-      if (!threat || Math.abs(dx) < Math.abs(threat)) threat = dx;
-    }
-  }
-  if (threat != null) x = threat > 0 ? -1 : 1;
-  else {
-    for (var j = 0; j < s.spills.length; j++) {
-      var sp = s.spills[j];
-      if (sp.y > s.y - 30 && sp.y < s.y + 120 && Math.abs(s.x - sp.x) < sp.r + 16) {
-        x = s.x < sp.x ? -1 : 1;
-        break;
-      }
-    }
-  }
-  if (!x) {
-    if (s.doorY - s.y < 240) x = s.x < 470 ? 1 : s.x > 490 ? -1 : 0;
-    else if (s.x < 420) x = 0.7;
-    else if (s.x > 540) x = -0.7;
-  }
+  var x = 0, jump = false;
+  var blocker = false;
   for (var k = 0; k < s.blocks.length; k++) {
     var by = s.blocks[k];
-    if (by > s.y - 8 && by < s.y + 42) jump = true;
+    if (by > s.y - 10 && by < s.y + 46) blocker = true;
   }
-  return { x: x, y: s.y > s.doorY - 30 ? 0.2 : 1, jump: jump };
+  if (blocker) return { x: 0, y: 1, jump: true };
+  if (s.reach) {
+    jump = true;
+    if (!s.jumpReady) x = s.x < 480 ? 1 : -1;
+    return { x: x, y: 1, jump: jump };
+  }
+  var spillX = 0;
+  for (var i = 0; i < s.spills.length; i++) {
+    var sp = s.spills[i], dy = sp.y - s.y;
+    if (dy < -40 || dy > 220) continue;
+    if (Math.abs(s.x - sp.x) < sp.r - 16) spillX = s.x < sp.x ? -1 : 1;
+  }
+  var threat = null, best = 999;
+  for (var g = 0; g < s.guests.length; g++) {
+    var p = s.guests[g], dy2 = p.y - s.y;
+    if (dy2 < -20 || dy2 > 120) continue;
+    var ahead = Math.max(0, dy2) / 110;
+    var future = p.x + p.vx * ahead - s.x;
+    var ad = Math.abs(future);
+    if (ad > 52) continue;
+    var score = ad + Math.max(0, dy2) * 0.05;
+    if (score < best) { best = score; threat = future; }
+  }
+  if (threat != null) {
+    var away = threat >= 0 ? -1 : 1;
+    if (Math.abs(threat) < 28) return { x: away, y: 0.3, jump: false };
+    x = away * (Math.abs(threat) < 44 ? 0.85 : 0.4);
+  } else if (spillX) x = spillX;
+  else if (s.doorY - s.y < 240) x = s.x < 450 ? 0.65 : s.x > 510 ? -0.65 : 0;
+  else if (s.x < 400) x = 0.4;
+  else if (s.x > 560) x = -0.4;
+  return { x: x, y: 1, jump: false };
 }`;
 
 async function shot(page, name) {
@@ -197,16 +209,29 @@ check("a bump does not flash or wobble him", !src.includes("Math.floor(clock * 1
       },
       drive: function (s) {
         var first = Math.min.apply(null, s.blocks);
-        if (s.y > first + 90) return { x: 0, y: 0, jump: false };
-        var x = 0, threat = null;
-        for (var i = 0; i < s.guests.length; i++) {
-          var g = s.guests[i], dx = g.x - s.x, dy = g.y - s.y;
-          if (dy > -20 && dy < 70 && Math.abs(dx) < 100 && (!threat || Math.abs(dx) < Math.abs(threat))) threat = dx;
+        if (s.y > first + 80) return { x: 0, y: 0, jump: false };
+        var blocker = false;
+        for (var k = 0; k < s.blocks.length; k++) {
+          var by = s.blocks[k];
+          if (by > s.y - 10 && by < s.y + 46) blocker = true;
         }
-        if (threat != null) x = threat > 0 ? -1 : 1;
-        var jump = false;
-        for (var k = 0; k < s.blocks.length; k++) if (s.blocks[k] > s.y - 8 && s.blocks[k] < s.y + 42) jump = true;
-        return { x: x, y: 1, jump: jump };
+        if (blocker) return { x: 0, y: 1, jump: true };
+        var x = 0, threat = null, best = 999;
+        for (var g = 0; g < s.guests.length; g++) {
+          var p = s.guests[g], dy2 = p.y - s.y;
+          if (dy2 < -20 || dy2 > 120) continue;
+          var future = p.x + p.vx * Math.max(0, dy2) / 110 - s.x;
+          var ad = Math.abs(future);
+          if (ad > 52) continue;
+          var score = ad + Math.max(0, dy2) * 0.05;
+          if (score < best) { best = score; threat = future; }
+        }
+        if (threat != null) {
+          var away = threat >= 0 ? -1 : 1;
+          if (Math.abs(threat) < 28) return { x: away, y: 0.3, jump: false };
+          x = away * (Math.abs(threat) < 44 ? 0.85 : 0.4);
+        }
+        return { x: x, y: 1, jump: false };
       }
     });`);
   await sleep(600);
@@ -227,11 +252,11 @@ check("a bump does not flash or wobble him", !src.includes("Math.floor(clock * 1
   const spill = await page.evaluate(() => window.__state.spills.find((s) => Math.abs(s.x - 480) < 30));
   await page.evaluate(() => window.__game.stop());
 
-  async function sample(place) {
+  async function sample(place, jump) {
     await boot(page, `window.__game = startOctopusChase(document.getElementById("game"), {
       place: ${JSON.stringify(place)},
       onTick: function (s) { window.__state = s; },
-      drive: function () { return { x: 0, y: 1, jump: false }; }
+      drive: function () { return { x: 0, y: 1, jump: ${jump ? "true" : "false"} }; }
     });`);
     await sleep(600);
     await clickCard(page);
@@ -244,8 +269,10 @@ check("a bump does not flash or wobble him", !src.includes("Math.floor(clock * 1
   }
   const openRun = await sample({ x: 480, y: 22 });
   const slowRun = await sample({ x: spill.x, y: spill.y });
+  const mashRun = await sample({ x: 480, y: 22 }, true);
   check("open floor is about his normal run", openRun.speed > 120 && openRun.speed < 180, openRun);
   check("a sticky spill slows him", slowRun.slow === 0.5 && slowRun.speed < openRun.speed * 0.7, { open: openRun, spill: slowRun });
+  check("mashing jump is no faster than running", mashRun.speed <= openRun.speed * 1.05, { open: openRun, mash: mashRun });
   await boot(page, `window.__game = startOctopusChase(document.getElementById("game"), {
     place: ${JSON.stringify({ x: spill.x, y: spill.y })},
     outfit: { jacket: true, horns: true, beard: true },
@@ -316,21 +343,31 @@ check("a bump does not flash or wobble him", !src.includes("Math.floor(clock * 1
 {
   const { ctx, page } = await open({ width: 1100, height: 800 });
   await boot(page, `window.__result = null;
+    window.__phases = [];
     window.__game = startOctopusChase(document.getElementById("game"), {
       onEnd: function (r) { window.__result = r; },
-      onTick: function (s) { window.__state = s; },
+      onTick: function (s) {
+        window.__state = s;
+        var p = window.__phases;
+        if (p[p.length - 1] !== s.phase) p.push(s.phase);
+      },
       drive: ${DRIVE_CLEAN}
     });`);
   await sleep(600);
   await clickCard(page);
   const won = await page.waitForFunction(() => window.__state.phase === "win" || window.__state.phase === "lose", { timeout: 90000 }).then(() => true).catch(() => false);
-  const end = await page.evaluate(() => ({ phase: window.__state.phase, y: window.__state.y, door: window.__state.doorY, t: window.__state.playTime, card: window.__state.card }));
+  const end = await page.evaluate(() => ({ phase: window.__state.phase, y: window.__state.y, door: window.__state.doorY, t: window.__state.playTime, card: window.__state.card, phases: window.__phases }));
   check("a clean run reaches the door", won && end.phase === "win" && end.card === "Made it out!", end);
-  check("that run takes about a minute", end.phase === "win" && end.t >= 40 && end.t <= 70, end);
+  check("that run takes about a minute", end.phase === "win" && end.t >= 45 && end.t <= 60, end);
+  check("he goes into the door before the win card", end.phases && end.phases.indexOf("door") >= 0 && end.phases.indexOf("door") < end.phases.indexOf("win"), end.phases);
   if (end.phase === "win") {
-    await sleep(200);
+    await sleep(700);
+    await page.keyboard.press("Space");
+    await page.keyboard.press("Enter");
+    await sleep(250);
+    const skipped = await page.evaluate(() => window.__result);
+    check("Space and Enter do not skip the end card", skipped == null);
     await shot(page, "octopus-win");
-    await sleep(500);
     await clickCard(page);
     await page.waitForFunction(() => window.__result, { timeout: 4000 });
     const result = await page.evaluate(() => window.__result);
@@ -375,9 +412,10 @@ check("a bump does not flash or wobble him", !src.includes("Math.floor(clock * 1
 
 async function touchPass(viewport, label) {
   const { ctx, page, errors } = await open(viewport);
-  await boot(page, `window.__game = startOctopusChase(document.getElementById("game"), {
+  await boot(page, `window.__jumped = false;
+    window.__game = startOctopusChase(document.getElementById("game"), {
     outfit: { head: "tophat", face: "shades" },
-    onTick: function (s) { window.__state = s; }
+    onTick: function (s) { window.__state = s; if (s.jumping) window.__jumped = true; }
   });`);
   await sleep(700);
   const targets = await page.evaluate(() => window.__state.targets);
@@ -397,8 +435,7 @@ async function touchPass(viewport, label) {
   check(label + " the joystick moves him", y1 > y0 + 8, { y0: y0, y1: y1 });
   await sleep(80);
   await page.touchscreen.tap(box.x + targets.jumpX, box.y + targets.jumpY);
-  await sleep(180);
-  const jumping = await page.evaluate((from) => window.__state.jumping || window.__state.y > from + 8, y1);
+  const jumping = await page.waitForFunction(() => window.__jumped, { timeout: 2000 }).then(() => true).catch(() => false);
   check(label + " JUMP works with touch", jumping);
   check(label + " no page errors", errors.length === 0, errors);
   await ctx.close();

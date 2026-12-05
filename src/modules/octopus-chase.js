@@ -103,23 +103,27 @@ export function startOctopusChase(canvas, options) {
   const TUNING = {
     // The three main difficulty knobs
     guestSpeed: 1.0, // 1 = normal. Lower = guests walk slower (easier). Higher = faster (harder).
-    octopusSpeed: 40, // How fast the octopus creeps up the hall (pixels per second).
-    bumpCost: 70, // How much ground the octopus gains when Squatch bumps a guest or trips.
-
+    octopusSpeed: 96, // A little slower than a run, so a clean run pulls ahead. Faster than a spill, so a slip lets him close. Nothing snaps him forward.
+    bumpCost: 70, // Ground he gains when Squatch bumps a guest, trips, or walks into a blocker.
     // Squatch
-    runSpeed: 150, // Walking speed (pixels per second).
-    jumpTime: 0.5, // How long a jump lasts (seconds).
-    jumpHop: 110, // How far forward one jump carries him (a little more than one row).
-    jumpRest: 0.2, // Short rest after landing before he can jump again (stops jump-spamming).
-    bumpKnockback: 46, // How far a guest bump pushes him back.
-    stunTime: 0.35, // How long he is dizzy after a bump (seconds).
-    safeTime: 1.1, // How long after a bump he can't be bumped again (seconds).
-    spillSlow: 0.5, // How fast he walks through a sticky spill. 0.5 = half speed. 1 = no slowdown.
+    runSpeed: 124, // Walking speed. A clean run up the hall takes the better part of a minute.
+    jumpTime: 1.1, // How long a jump lasts. The hop stays no faster than running.
+    jumpHop: 150, // How far one jump carries him (clear of one blocker row), at running speed.
+    jumpRest: 0.2, // Short rest after landing before he can jump again.
+    bumpKnockback: 46, // How far a bump or a blocker pushes him back, so the octopus visibly gains.
+    stunTime: 0.35, // How long he is stopped after a bump or a blocker (seconds).
+    safeTime: 1.1, // How long after that he can't be bumped again (seconds).
+    spillSlow: 0.5, // Speed in a sticky spill. Half speed, slower than the octopus, so the gap closes while he slips.
 
-    // Octopus
-    octopusStartGap: 230, // How far behind the octopus starts.
-    octopusMaxGap: 300, // The octopus never falls further behind than this, so the chase stays tense.
-    catchGap: 46, // If the octopus's head gets this close to his feet, it grabs him.
+    // Octopus. No max-gap clamp: he is not pegged beside Squatch. He only creeps at octopusSpeed.
+    octopusStartGap: 250, // How far behind he starts. A visible stretch of hall, on screen.
+    catchGap: 40, // A bump can bring him up to Squatch's heels. It cannot push him through, so the tentacle is still the catch.
+    grabReach: 150, // Inside this gap he can reach a tentacle.
+    grabWind: 0.7, // Wind-up before the tentacle arrives, so a dodge is fair.
+    grabStrike: 0.22, // How long the reach is checked.
+    grabWidth: 56, // Sidestep this far off the tentacle and it misses.
+    grabRest: 0.85, // Pause after a miss before he reaches again.
+    doorBeat: 0.85, // How long he is shown going into the door before the end card.
 
     // The hall, from bottom to top.
     // R = rug (safe), G = walking guests, O = chairs, trays and cake boxes (jump these),
@@ -219,10 +223,11 @@ export function startOctopusChase(canvas, options) {
     octo.y = player.y - TUNING.octopusStartGap;
   }
 
-  let phase = "title"; // title -> play -> caught -> win / lose
+  let phase = "title"; // title -> play -> caught -> lose, or play -> door -> win
   let playTime = 0;
   let cardTime = 0;
   let caughtT = 0;
+  let doorT = 0;
   let cam = 0;
   let clock = 0;
   let result = null;
@@ -231,6 +236,9 @@ export function startOctopusChase(canvas, options) {
   let lastNow = 0;
   let slowNow = 1;
   let taken = null; // the headpiece the octopus has, once the grab happens
+  let grab = null; // { t, aimX, phase: "wind" | "strike" } a tentacle reach
+  let grabCool = 0;
+  let grabTries = 0;
 
   const keys = {};
   let joy = null;
@@ -309,7 +317,8 @@ export function startOctopusChase(canvas, options) {
     keys[e.code] = true;
     if (e.repeat) return;
     if (phase === "play" && e.code === "Space") tryJump();
-    if ((phase === "title" || phase === "win" || phase === "lose") && (e.code === "Space" || e.code === "Enter")) pressCardButton();
+    // The end cards wait for the NEXT button. Space and Enter do not skip them.
+    if (phase === "title" && (e.code === "Space" || e.code === "Enter")) pressCardButton();
   }
   function onKeyUp(e) {
     keys[e.code] = false;
@@ -406,24 +415,30 @@ export function startOctopusChase(canvas, options) {
 
   function octopusGains() {
     octo.y += TUNING.bumpCost;
+    // He can surge up to Squatch's heels. He does not pass through him, so a jump or a sidestep can still beat the tentacle.
+    if (player.y - octo.y < TUNING.catchGap) octo.y = player.y - TUNING.catchGap;
+  }
+  function stopShort() {
+    player.jumpT = 0;
+    player.stunT = TUNING.stunTime;
+    player.safeT = TUNING.safeTime;
+    octopusGains();
   }
   function bump() {
     const ny = Math.max(20, player.y - TUNING.bumpKnockback);
     if (!obstacleAt(player.x, ny)) player.y = ny;
-    player.stunT = TUNING.stunTime;
-    player.safeT = TUNING.safeTime;
-    octopusGains();
+    stopShort();
   }
   function trip(row) {
-    player.y = row.y + 12 - 17;
-    player.stunT = TUNING.stunTime;
-    player.safeT = TUNING.safeTime;
-    octopusGains();
+    // Bounce him off the blocker, back down the hall, so the octopus's gain is on screen.
+    const back = Math.max(20, row.y + 12 - 17 - TUNING.bumpKnockback);
+    if (!obstacleAt(player.x, back)) player.y = back;
+    else player.y = row.y + 12 - 17;
+    stopShort();
   }
 
   function updatePlay(dt) {
     playTime += dt;
-    const airborne = player.jumpT > 0;
     let mv = readMove();
     if (drive) {
       const cmd = drive(snapshot()) || {};
@@ -432,6 +447,8 @@ export function startOctopusChase(canvas, options) {
       mv = { x: ((cmd.x || 0) / len) * cap, y: ((cmd.y || 0) / len) * cap };
       if (cmd.jump) tryJump();
     }
+    // A jump pressed this frame is already in the air. Checking before tryJump made a hop trip on the chair.
+    const airborne = player.jumpT > 0;
     if (player.stunT > 0) {
       mv = { x: 0, y: 0 };
       player.stunT -= dt;
@@ -444,21 +461,35 @@ export function startOctopusChase(canvas, options) {
     slowNow = !airborne && spillAt(player.x, player.y) ? TUNING.spillSlow : 1;
     let vx = mv.x * TUNING.runSpeed * slowNow;
     let vy = mv.y * TUNING.runSpeed * slowNow;
-    if (airborne) vy = Math.max(vy, TUNING.jumpHop / TUNING.jumpTime);
+    // A jump carries him over the row, but his total speed never beats running. A stun stops the hop.
+    if (airborne && player.stunT <= 0) {
+      const carry = Math.min(TUNING.runSpeed, TUNING.jumpHop / TUNING.jumpTime);
+      vy = Math.max(vy, carry);
+      const sp = Math.hypot(vx, vy);
+      if (sp > TUNING.runSpeed) {
+        vx *= TUNING.runSpeed / sp;
+        vy *= TUNING.runSpeed / sp;
+      }
+    }
     if (player.restT > 0) player.restT -= dt;
 
     let nx = Math.max(36, Math.min(W - 36, player.x + vx * dt));
     if (!airborne && obstacleAt(nx, player.y)) nx = player.x;
     player.x = nx;
     let ny = Math.max(20, player.y + vy * dt);
-    if (!airborne && obstacleAt(player.x, ny)) ny = player.y;
+    const walkedInto = !airborne ? obstacleAt(player.x, ny) : null;
+    if (walkedInto) {
+      // Touching a blocker costs time and ground, the same as a trip. Once per bump.
+      if (player.stunT <= 0 && player.safeT <= 0) trip(walkedInto);
+      ny = player.y;
+    }
 
     if (ny >= DOOR_ROW_Y - 6) {
       if (Math.abs(player.x - W / 2) <= DOOR_HALF - 18) {
-        player.y = ny;
+        player.y = DOOR_ROW_Y - 6;
         result = { won: true, seconds: Math.round(playTime * 10) / 10 };
-        phase = "win";
-        cardTime = 0;
+        phase = "door";
+        doorT = 0;
         return;
       }
       ny = DOOR_ROW_Y - 6;
@@ -499,14 +530,55 @@ export function startOctopusChase(canvas, options) {
       }
     }
 
+    // He only creeps at his own speed. A clean run pulls ahead. Nothing snaps him up to a fixed gap.
     octo.y += TUNING.octopusSpeed * dt;
-    octo.y = Math.max(octo.y, player.y - TUNING.octopusMaxGap);
-    octo.x += (player.x - octo.x) * Math.min(1, dt * 1.5);
-    if (player.y - octo.y < TUNING.catchGap) {
-      phase = "caught";
-      caughtT = 0;
-      player.jumpT = 0;
-      result = { won: false, seconds: Math.round(playTime * 10) / 10 };
+    octo.x += (player.x - octo.x) * Math.min(1, dt * 1.2);
+    updateGrab(dt);
+  }
+
+  function loseGrab() {
+    phase = "caught";
+    caughtT = 0;
+    player.jumpT = 0;
+    grab = null;
+    result = { won: false, seconds: Math.round(playTime * 10) / 10 };
+  }
+
+  function updateGrab(dt) {
+    if (phase !== "play") return;
+    if (player.jumpT > 0 && grab) grab.jumped = true;
+    // The wind-up waits while he is stunned, so a bump costs ground but the reach is still fair.
+    if (player.stunT > 0) return;
+    if (grabCool > 0) grabCool -= dt;
+    const gap = player.y - octo.y;
+    if (!grab) {
+      if (grabCool <= 0 && gap < TUNING.grabReach) {
+        grabTries += 1;
+        grab = { t: 0, aimX: player.x, phase: "wind", jumped: false };
+      }
+      return;
+    }
+    grab.t += dt;
+    const aside = Math.abs(player.x - grab.aimX) > TUNING.grabWidth;
+    if (grab.phase === "wind" && grab.t >= TUNING.grabWind) {
+      grab.phase = "strike";
+      grab.t = 0;
+      return;
+    }
+    if (grab.phase === "strike" && (grab.jumped || aside)) {
+      grab = null;
+      grabCool = TUNING.grabRest;
+      return;
+    }
+    if (grab.phase === "strike" && grab.t >= TUNING.grabStrike) loseGrab();
+  }
+
+  function updateDoor(dt) {
+    doorT += dt;
+    player.y += TUNING.runSpeed * dt;
+    if (doorT >= TUNING.doorBeat) {
+      phase = "win";
+      cardTime = 0;
     }
   }
 
@@ -558,7 +630,8 @@ export function startOctopusChase(canvas, options) {
 
   // Follow Squatch, and once the exit is in view drop the camera enough that the whole door sits under the bar.
   function cameraTarget() {
-    const follow = Math.max(-200, Math.min(DOOR_ROW_Y + 40 - H + 110, player.y - 210));
+    // Squatch sits up the picture so the hall behind him, and the octopus standing in it, stay on screen.
+    const follow = Math.min(DOOR_ROW_Y + 40 - H + 110, player.y - 380);
     const dh = 176 * doorScaleNow();
     const hudClear = 72;
     const wall = H - (DOOR_ROW_Y - follow);
@@ -710,22 +783,46 @@ export function startOctopusChase(canvas, options) {
     return h > 0 ? h : adult;
   }
 
-  // The top of the joystick and the JUMP button, so the chaser can sit above them.
-  function controlsTop() {
-    const m = metrics();
-    const j = jumpCenter();
-    return Math.min(JOY_HOME.y - m.joyR, j.y - m.jumpR);
+  function octopusFeet(height) {
+    let feet = screenY(octo.y - height);
+    const head = feet - height;
+    // Far behind: only the top of his head peeks at the bottom. Do not pull his whole body up next to Squatch.
+    if ((phase === "play" || phase === "door") && head > H - 16) feet -= head - (H - 52);
+    return feet;
+  }
+
+  function drawReach(feet, height) {
+    if (!grab || phase !== "play") return;
+    const k = grab.phase === "wind" ? Math.max(0.18, Math.min(0.68, grab.t / TUNING.grabWind)) : 1;
+    const x0 = octo.x + 8;
+    const y0 = feet - height * 0.55;
+    const x1 = x0 + (grab.aimX - x0) * k;
+    const y1 = y0 + (screenY(player.y) - y0) * k;
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "#22242c";
+    ctx.lineWidth = 18;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.quadraticCurveTo((x0 + x1) / 2 + 16, (y0 + y1) / 2, x1, y1);
+    ctx.stroke();
+    ctx.strokeStyle = "#dc7896";
+    ctx.lineWidth = 11;
+    ctx.stroke();
+    ctx.fillStyle = "#ffb4be";
+    for (const u of [0.45, 0.78]) {
+      ctx.beginPath();
+      ctx.arc(x0 + (x1 - x0) * u, y0 + (y1 - y0) * u, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
   }
 
   function drawOctopus() {
     const height = octopusHeight();
-    let feet = screenY(octo.y - height);
-    // When he is still behind the view, keep his whole body above the controls.
-    if (phase === "play" || phase === "caught") {
-      const limit = controlsTop() - 8;
-      if (feet > limit) feet = limit;
-    }
+    const feet = octopusFeet(height);
     guestArt.drawId(ctx, "octopus-guest", octo.x, feet, adult, clock);
+    drawReach(feet, height);
     if (!taken) return;
     // The headpiece sits in a tentacle, under the collar, so it has left Squatch.
     const headScreen = feet - height;
@@ -766,7 +863,7 @@ export function startOctopusChase(canvas, options) {
     ctx.fillStyle = INK;
     ctx.fill();
 
-    const gap = Math.max(0, Math.min(1, (player.y - octo.y) / TUNING.octopusMaxGap));
+    const gap = Math.max(0, Math.min(1, (player.y - octo.y) / TUNING.octopusStartGap));
     guestArt.drawId(ctx, "octopus-guest", 34, 48, 36, clock);
     roundRect(58, 16, 160, 18, 9);
     paint("#2a2824");
@@ -839,10 +936,9 @@ export function startOctopusChase(canvas, options) {
     drawFloor();
     drawPeople();
     drawOctopus();
-    if (phase === "play" || phase === "caught") {
-      drawHud();
-      drawControls();
-    }
+    if (phase === "play" || phase === "caught" || phase === "door") drawHud();
+    // The door moment and the grab play themselves. The joystick and JUMP are not drawn, so nothing looks tappable.
+    if (phase === "play") drawControls();
     if (phase === "title") drawCard(WORDS.title, WORDS.sub, WORDS.start);
     if (phase === "win") drawCard(WORDS.win, result.seconds.toFixed(1) + " seconds", WORDS.next);
     if (phase === "lose") drawCard(WORDS.lose, "", WORDS.next);
@@ -861,7 +957,10 @@ export function startOctopusChase(canvas, options) {
     for (const row of rows) {
       if (row.type === "O") blocks.push(row.y);
       if (row.type === "S") for (const s of row.spills) spills.push({ x: s.x, y: row.y + RH / 2, r: s.r });
-      if (row.type === "G") for (const g of row.guests) guests.push({ id: g.id, x: g.x, y: row.y + RH / 2 });
+      if (row.type === "G") {
+        const vx = row.dir * row.speed * TUNING.guestSpeed;
+        for (const g of row.guests) guests.push({ id: g.id, x: g.x, y: row.y + RH / 2, vx: vx });
+      }
     }
     const guestH = {};
     for (const id of WALKERS) guestH[id] = guestArt.height(id, adult);
@@ -878,8 +977,12 @@ export function startOctopusChase(canvas, options) {
       octoY: octo.y,
       playTime: playTime,
       jumping: player.jumpT > 0,
+      jumpReady: player.jumpT <= 0 && player.restT <= 0 && player.stunT <= 0,
       stunned: player.stunT > 0,
       slow: slowNow,
+      gap: player.y - octo.y,
+      reach: grab ? grab.phase : "",
+      grabTries: grabTries,
       pieceOff: player.pieceOff,
       headpiece: headpiece ? headpiece.kind : "",
       result: result,
@@ -927,6 +1030,7 @@ export function startOctopusChase(canvas, options) {
     cardTime += dt;
     if (phase === "play") updatePlay(dt);
     else if (phase === "caught") updateCaught(dt);
+    else if (phase === "door") updateDoor(dt);
     const target = cameraTarget();
     cam += (target - cam) * Math.min(1, dt * 6 || 1);
     fitCanvas();
