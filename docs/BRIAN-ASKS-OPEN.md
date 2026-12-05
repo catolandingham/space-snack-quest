@@ -5,23 +5,23 @@
 | --- | --- |
 | 26–35 | # Brian's asks that are not in the game yet |
 | 36–45 | ## 1. Build next |
-| 46–65 | ## 2. Needs your eyes |
-| 66–69 | ## 3. Your instructions disagree |
-| 70–71 | ## 4. Everything else not built |
-| 72–85 | ### Morning and home |
-| 86–95 | ### Party |
-| 96–107 | ### Playthrough 2026-11-23 (party, for the party rebuild) |
-| 108–111 | ### Party video notes and answers, 2026-11-24 (not built yet) |
-| 112–116 | ### Snacks and dress-up |
-| 117–125 | ### Day 2 and night |
-| 126–130 | ### Escape and later chapters |
-| 131–134 | ### Looks and lines |
-| 135–142 | ### Sound |
-| 143–146 | ### Words and rules |
-| 147–159 | ### How the bots work |
-| 160–167 | ### Ideas kept from closed pull requests (Brian's "10a", 2026-11-23) |
-| 168–185 | ## 5. Merged, in a pull request, and being built |
-| 186–196 | ## 6. Corrections to the checkers |
+| 46–66 | ## 2. Needs your eyes |
+| 67–70 | ## 3. Your instructions disagree |
+| 71–72 | ## 4. Everything else not built |
+| 73–86 | ### Morning and home |
+| 87–96 | ### Party |
+| 97–108 | ### Playthrough 2026-11-23 (party, for the party rebuild) |
+| 109–112 | ### Party video notes and answers, 2026-11-24 (not built yet) |
+| 113–117 | ### Snacks and dress-up |
+| 118–126 | ### Day 2 and night |
+| 127–131 | ### Escape and later chapters |
+| 132–135 | ### Looks and lines |
+| 136–143 | ### Sound |
+| 144–147 | ### Words and rules |
+| 148–160 | ### How the bots work |
+| 161–168 | ### Ideas kept from closed pull requests (Brian's "10a", 2026-11-23) |
+| 169–186 | ## 5. Merged, in a pull request, and being built |
+| 187–197 | ## 6. Corrections to the checkers |
 <!-- /section-index -->
 # Brian's asks that are not in the game yet
 
@@ -45,6 +45,7 @@ Brian's answers of 2026-11-23 (Snack Quest Chat) are in the rows below and win o
 
 ## 2. Needs your eyes
 
+- **Evening window (beat 38): Squatch shows as a ball, not eyes. A code comment says "no peeking eyes", but no note of yours says so. Should his eyes peek over the snack bar like the plant's?** Found by the 2026-12-04 hiding-eyes audit (PR 152). Not built.
 - **The morning sing-along** (Brian, 2026-11-29). Built and live with round 9 (2026-11-29): the bop, SING ALONG 2 s before the first lyric, the sung line on the lyric, a 4 s close-up swaying with notes, a twirl on their spots till the chorus ends, then the goodbye. Two of your asks have no drawing in the game, so they are placeholders: the paw-and-hoof hold (they twirl apart) and open singing mouths in the close-up. The lyric times measured from the recording are 22.4, 24.55, 37.05 and 39.0 (you gave 22.8, 24.9, 37.5, 40.3); the 39.2 bleat stays and lands on the fourth line's "floating". Not yet played by a person.
 - **The bedtime crate story (beat 21).** Brian 2026-11-25: the old crate story "is the bedtime story (beat 21) and gets the same sizing fix". Built on branch `feat/ch1-bedtime-story` (PR #89, draft, not merged) with the old captions (approved 2026-11-26, "keep the old crate story words") and his bedtime line (approved as written, #36); the mop bucket picture is on (his answer of 2026-11-26). His 2026-11-26 notes are built there too: Squatch asks "Tell me about when we first met?" (approved), Mops's "...Weeee-eenn-nnttt?", Joe's theme sung from his ask (#37), the Guardians picture with his approved line, the crate story's memory look (#38), the baby a furry ball in his mop bucket and two tourists peeking in before "Nothing to see here!" (video note 0:39), and falling asleep with a yawn, the tuck, Mops falling asleep beside the bed like a fainting goat (#33), the light going down and three snores. Waiting for his eyes. Open: the "?" over the tourists (suggested); the light goes down by itself as Mops settles (nobody turns it off); the new bucket is also drawn over the home room's painted bucket (his yes was said about the bedtime picture's bucket: confirm the room); the morning's beard-wringing close-up keeps its own bucket, not his new mop bucket (he approved that close-up separately): change it too?
 - **The home morning (beats 22 to 24).** Built on branch `feat/ch1-day2-morning` (draft, not merged), including "Make the first gift obvious" ("that needs to be more obvious.", S 92): the rocket is the only thing outlined and glowing when he wakes. His 2026-11-26 notes are built there too: the box clearly bigger than the rocket (0:21), the first build's box view with the older notes and the crayon drawing (0:21), and his crayon Guardians in a thought bubble as he holds up the gift (0:30, the story hole; with Mops's Guardians line at bedtime). His answers of 2026-11-26 are built: the calendar optional, the box back in the closet, the note's words, MOPS on the bag, the two prompts approved. Placeholder drawings. Round D (his notes and answers of 2026-11-26) built there too: the PA wakes Mops, asleep by the bed since bedtime (#41, #33; the PA words are suggested, pick them), the note read when he picks up the rocket (0:24), bigger thought bubbles with a trail (0:11), no walking through the crate (0:18), the taller closet (0:20), walking to the bag first (0:30; the chip "Squatch: go to the bag by the door" needs your yes). Pick: the goal outline (options sheet A to E) and whether labels on the picture go (0:18, 0:20).
