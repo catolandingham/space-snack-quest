@@ -139,6 +139,7 @@ const src = readFileSync(join(root, "src/modules/octopus-chase.js"), "utf8");
 check("the card words are the current ones", src.includes('"OCTOPUS CHASE"') && src.includes('"Run for the door. JUMP over stuff."') && src.includes('"Made it out!"') && src.includes('"The octopus got your hat!"') && src.includes('"START"') && src.includes('"NEXT"'));
 check("the robot guest is not given another name", !/pizza bot/i.test(src) && src.includes('"robot"'));
 check("spills slow him by the tuning number, and gum is not in this game", src.includes("spillSlow: 0.5") && !/gum/i.test(src));
+check("a bump does not flash or wobble him", !src.includes("Math.floor(clock * 12)") && !/rotate\(wob\)/.test(src));
 
 {
   const { ctx, page, errors, missed } = await open({ width: 1100, height: 800 });
@@ -405,6 +406,52 @@ async function touchPass(viewport, label) {
 
 await touchPass({ width: 390, height: 844, touch: true, dpr: 2 }, "portrait 390x844");
 await touchPass({ width: 844, height: 390, touch: true, dpr: 2 }, "landscape 844x390");
+
+{
+  const { ctx, page } = await open({ width: 960, height: 640 });
+  await boot(page, `window.__game = startOctopusChase(document.getElementById("game"), {
+    place: { x: 480, y: 5600 },
+    onTick: function (s) { window.__state = s; }
+  });`);
+  await sleep(700);
+  await clickCard(page);
+  await page.waitForFunction(() => window.__state.phase === "play", { timeout: 4000 });
+  await sleep(900);
+  const door = await page.evaluate(() => {
+    const c = document.getElementById("game");
+    const g = c.getContext("2d");
+    const sx = c.width / 960, sy = c.height / 640;
+    let minY = 9999, maxY = -1;
+    const x = Math.floor(480 * sx);
+    for (let ly = 0; ly < 640; ly += 2) {
+      const d = g.getImageData(x, Math.floor(ly * sy), 1, 1).data;
+      if (d[0] > 200 && d[1] > 160 && d[2] < 130) {
+        if (ly < minY) minY = ly;
+        if (ly > maxY) maxY = ly;
+      }
+    }
+    return { minY, span: maxY - minY };
+  });
+  check("close up, the whole door sits below the bar", door.minY >= 64 && door.span > 120, door);
+  await ctx.close();
+}
+
+{
+  const { ctx, page } = await open({ width: 844, height: 390, touch: true });
+  const fit = await page.evaluate(() => {
+    const bar = document.getElementById("looks").getBoundingClientRect();
+    const stage = document.getElementById("stage").getBoundingClientRect();
+    const canvas = document.getElementById("game").getBoundingClientRect();
+    const buttons = [...document.querySelectorAll("#looks button")];
+    const covered = buttons.some((b) => {
+      const r = b.getBoundingClientRect();
+      return r.bottom > canvas.top + 2 && r.top < canvas.bottom;
+    });
+    return { covered, canvasTop: canvas.top, barBottom: bar.bottom, canvasBottom: canvas.bottom, stageBottom: stage.bottom, names: buttons.map((b) => b.textContent) };
+  });
+  check("the landscape test page fits the canvas under every costume button", !fit.covered && fit.canvasTop >= fit.barBottom - 2 && fit.canvasBottom <= fit.stageBottom + 2 && fit.names.includes("Party clothes"), fit);
+  await ctx.close();
+}
 
 await browser.close();
 server.close();

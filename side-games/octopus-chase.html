@@ -55,12 +55,10 @@ var picked = LOOKS[1];
 function fit() {
   var stage = document.getElementById("stage");
   var s = Math.min(stage.clientWidth / 960, stage.clientHeight / 640);
-  if (!s || s < 0) s = 1;
+  if (!s || s <= 0) return;
   canvas.style.width = Math.floor(960 * s) + "px";
   canvas.style.height = Math.floor(640 * s) + "px";
 }
-window.addEventListener("resize", fit);
-fit();
 
 function mark() {
   var buttons = bar.querySelectorAll("button");
@@ -87,6 +85,14 @@ LOOKS.forEach(function (look) {
   bar.appendChild(b);
 });
 mark();
+// Measure after the costume buttons are in the bar, so the canvas uses the space they leave.
+fit();
+window.addEventListener("resize", fit);
+if (window.ResizeObserver) {
+  var watch = new ResizeObserver(fit);
+  watch.observe(bar);
+  watch.observe(document.getElementById("stage"));
+}
 
 window.startOctopusChase = startOctopusChase;
 window.bootChase = boot;

@@ -113,7 +113,7 @@ export function startOctopusChase(canvas, options) {
     jumpRest: 0.2, // Short rest after landing before he can jump again (stops jump-spamming).
     bumpKnockback: 46, // How far a guest bump pushes him back.
     stunTime: 0.35, // How long he is dizzy after a bump (seconds).
-    safeTime: 1.1, // How long he blinks and can't be bumped again (seconds).
+    safeTime: 1.1, // How long after a bump he can't be bumped again (seconds).
     spillSlow: 0.5, // How fast he walks through a sticky spill. 0.5 = half speed. 1 = no slowdown.
 
     // Octopus
@@ -556,6 +556,17 @@ export function startOctopusChase(canvas, options) {
     return 0.38 + 0.9 * t;
   }
 
+  // Follow Squatch, and once the exit is in view drop the camera enough that the whole door sits under the bar.
+  function cameraTarget() {
+    const follow = Math.max(-200, Math.min(DOOR_ROW_Y + 40 - H + 110, player.y - 210));
+    const dh = 176 * doorScaleNow();
+    const hudClear = 72;
+    const wall = H - (DOOR_ROW_Y - follow);
+    const doorTop = wall - dh;
+    if (wall > -20 && wall < H && doorTop < hudClear) return follow + (hudClear - doorTop);
+    return follow;
+  }
+
   function drawFloor() {
     ctx.fillStyle = FLOOR;
     ctx.fillRect(0, 0, W, H);
@@ -643,7 +654,6 @@ export function startOctopusChase(canvas, options) {
 
   function drawSquatchAt(sx, sy) {
     const arms = walkArms(player.walk);
-    const wob = player.stunT > 0 ? Math.sin(clock * 40) * 0.12 : 0;
     const dress = {
       head: player.pieceOff && headpiece && headpiece.kind === "piece" ? "" : outfit.head,
       face: outfit.face,
@@ -653,7 +663,6 @@ export function startOctopusChase(canvas, options) {
     ctx.save();
     ctx.translate(sx, sy);
     ctx.scale(player.f < 0 ? -1 : 1, 1);
-    ctx.rotate(wob);
     drawSquatchArt(ctx, 0, 0, sqScale, { line: Math.max(2, 2 * sqScale), arms: arms, shadow: true });
     ctx.save();
     ctx.scale(sqScale, sqScale);
@@ -689,8 +698,7 @@ export function startOctopusChase(canvas, options) {
     }
     const t = player.jumpT > 0 ? 1 - player.jumpT / TUNING.jumpTime : 0;
     const lift = Math.sin(Math.PI * t) * 36;
-    const blink = phase === "play" && player.safeT > 0 && Math.floor(clock * 12) % 2 === 0;
-    if (!blink) things.push({ y: player.y, draw: function () { drawSquatchAt(player.x, screenY(player.y) - lift); } });
+    things.push({ y: player.y, draw: function () { drawSquatchAt(player.x, screenY(player.y) - lift); } });
     things.sort(function (a, b) {
       return b.y - a.y;
     });
@@ -702,23 +710,35 @@ export function startOctopusChase(canvas, options) {
     return h > 0 ? h : adult;
   }
 
+  // The top of the joystick and the JUMP button, so the chaser can sit above them.
+  function controlsTop() {
+    const m = metrics();
+    const j = jumpCenter();
+    return Math.min(JOY_HOME.y - m.joyR, j.y - m.jumpR);
+  }
+
   function drawOctopus() {
     const height = octopusHeight();
     let feet = screenY(octo.y - height);
-    if (phase === "play") {
-      // When he is still below the screen, keep his face in view at the bottom.
-      const head = feet - height;
-      if (head > H - 72) feet -= head - (H - 72);
+    // When he is still behind the view, keep his whole body above the controls.
+    if (phase === "play" || phase === "caught") {
+      const limit = controlsTop() - 8;
+      if (feet > limit) feet = limit;
     }
     guestArt.drawId(ctx, "octopus-guest", octo.x, feet, adult, clock);
     if (!taken) return;
-    const hx = octo.x + 42;
-    const hy = screenY(octo.y) + 6;
-    if (taken.kind === "piece") drawPiece(ctx, taken.id, hx, hy, 42, 0.7);
+    // The headpiece sits in a tentacle, under the collar, so it has left Squatch.
+    const headScreen = feet - height;
+    const hx = octo.x + Math.min(26, height * 0.2);
+    const hy = headScreen + height * 0.72;
+    if (taken.kind === "piece") drawPiece(ctx, taken.id, hx, hy, 34, 0.55);
     else {
       ctx.save();
       ctx.translate(hx, hy);
-      ctx.scale(sqScale * 1.15, sqScale * 1.15);
+      ctx.rotate(0.35);
+      ctx.scale(sqScale, sqScale);
+      // The horns are drawn about 45 units above the origin. Drop them onto the tentacle.
+      ctx.translate(0, 47);
       drawBoomerangHorns(ctx);
       ctx.restore();
     }
@@ -907,14 +927,14 @@ export function startOctopusChase(canvas, options) {
     cardTime += dt;
     if (phase === "play") updatePlay(dt);
     else if (phase === "caught") updateCaught(dt);
-    const target = Math.max(-200, Math.min(DOOR_ROW_Y + 40 - H + 110, player.y - 210));
+    const target = cameraTarget();
     cam += (target - cam) * Math.min(1, dt * 6 || 1);
     fitCanvas();
     draw();
     if (onTick) onTick(snapshot());
     rafId = requestAnimationFrame(chaseFrame);
   }
-  cam = Math.max(-200, Math.min(DOOR_ROW_Y + 40 - H + 110, player.y - 210));
+  cam = cameraTarget();
   rafId = requestAnimationFrame(chaseFrame);
 
   function stop() {
