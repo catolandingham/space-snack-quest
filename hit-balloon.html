@@ -375,9 +375,67 @@ function walkArms(walk = 0) {
   return [{ a: -0.35 - A * 0.4 }, { a: 0.35 + A * 0.4 }];
 }
 
+// On a tall phone the court fills the screen: the same room, drawn bigger, with the floor at the bottom.
+function layoutForScreen(canvas) {
+  const t = HIT_BALLOON_TUNING;
+  if (!t._snap) {
+    t._snap = {
+      height: t.height, floorY: t.floorY, lineY: t.lineY, ceilingY: t.ceilingY,
+      lineRiseLate: t.lineRiseLate, balloonRadius: t.balloonRadius, bodyRadius: t.bodyRadius,
+      reach: t.reach, squatchReach: t.squatchReach, walkSpeed: t.walkSpeed, gravity: t.gravity,
+      smashDownSpeed: t.smashDownSpeed, minPower: t.minPower, maxPower: t.maxPower,
+      hazards: t.hazards.map((h) => ({ ...h })),
+    };
+  }
+  const b = t._snap;
+  t.height = b.height; t.floorY = b.floorY; t.lineY = b.lineY; t.ceilingY = b.ceilingY;
+  t.lineRiseLate = b.lineRiseLate; t.balloonRadius = b.balloonRadius; t.bodyRadius = b.bodyRadius;
+  t.reach = b.reach; t.squatchReach = b.squatchReach; t.walkSpeed = b.walkSpeed;
+  t.gravity = b.gravity; t.smashDownSpeed = b.smashDownSpeed;
+  t.minPower = b.minPower; t.maxPower = b.maxPower;
+  t.hazards = b.hazards.map((h) => ({ ...h }));
+  t.phoneZ = 1;
+  const r = canvas.getBoundingClientRect();
+  const cssW = r.width || window.innerWidth;
+  const cssH = r.height || window.innerHeight;
+  if (!(cssH > cssW * 1.05)) return;
+  // Art grows a bit so the balloon and the ! read on a phone. The court itself
+  // stretches down to the bottom of the screen, so the page is the room.
+  const Z = 1.75;
+  const H = Math.max(b.height, Math.round(t.width * cssH / cssW));
+  const span0 = b.floorY - b.ceilingY;
+  const margin = 28;
+  let v = (H - margin - 8) / span0;
+  let y0 = 8;
+  if (v < 1) { v = 1; y0 = H - margin - span0; }
+  t.phoneZ = Z;
+  t.phoneV = v;
+  t.height = H;
+  t.ceilingY = y0;
+  t.floorY = y0 + span0 * v;
+  t.lineY = y0 + (b.lineY - b.ceilingY) * v;
+  t.lineRiseLate = b.lineRiseLate * v;
+  t.balloonRadius = b.balloonRadius * Z;
+  t.bodyRadius = b.bodyRadius * Z;
+  t.reach = b.reach * Z;
+  t.squatchReach = b.squatchReach * Z;
+  t.walkSpeed = b.walkSpeed * Z;
+  t.gravity = b.gravity * v;
+  t.smashDownSpeed = b.smashDownSpeed * v;
+  t.hazards = b.hazards.map((h) => {
+    const n = { ...h };
+    n.y = y0 + (h.y - b.ceilingY) * v;
+    n.r = h.r * Z;
+    if (h.sag) n.sag = h.sag * Z;
+    if (h.w) n.w = Math.min(h.w * Z, t.width - h.x - 20);
+    return n;
+  });
+}
+
 // startHitBalloon(canvas, { onEnd }) -> { stop() }
 // onEnd is called with { won: true/false, score: [squatch, robot] } when NEXT is pressed.
 function startHitBalloon(canvas, options) {
+  layoutForScreen(canvas);
   const T = HIT_BALLOON_TUNING;
   const opts = options || {};
   const W = T.width, H = T.height;
@@ -407,14 +465,22 @@ function startHitBalloon(canvas, options) {
   function onWinResize() { syncCanvasSize(); }
 
   const PAW_Y = T.floorY - T.bodyRadius * 1.25;   // height of the paws (where hits are measured from)
-  const WALK_ZONE_Y = T.floorY - 80;               // touches below this line walk; above it they charge
+  const WALK_ZONE_Y = T.floorY - 80 * (T.phoneZ || 1); // touches below this line walk; above it they charge
+  // On a tall phone the card sits in the middle of the screen. On a computer it stays where it was.
+  const cardShift = (T.phoneZ || 1) === 1 ? 0 : Math.max(0, Math.round((H - 640) / 2 - 20));
   // Card and buttons: even 48 px margins; button is 110 px tall so it stays a 44 px target on a 390 px phone.
-  const CARD = { x: 48, y: 48, w: 864, h: 544 };
-  const BUTTON = { x: W / 2 - 140, y: 450, w: 280, h: 110 };
-  const END_BUTTON = { x: W / 2 - 140, y: 390, w: 280, h: 100 };
+  const CARD = { x: 48, y: 48 + cardShift, w: 864, h: 544 };
+  const BUTTON = { x: W / 2 - 140, y: 450 + cardShift, w: 280, h: 110 };
+  const END_BUTTON = { x: W / 2 - 140, y: 390 + cardShift, w: 280, h: 100 };
   // Robot wins: PLAY AGAIN and GIVE UP are approved. GIVE UP passes with no points.
-  const LOSS_AGAIN = { x: W / 2 - 290, y: 360, w: 270, h: 110 };
-  const LOSS_GIVEUP = { x: W / 2 + 20, y: 360, w: 270, h: 110 };
+  const LOSS_AGAIN = { x: W / 2 - 290, y: 360 + cardShift, w: 270, h: 110 };
+  const LOSS_GIVEUP = { x: W / 2 + 20, y: 360 + cardShift, w: 270, h: 110 };
+  // An old room y (ceiling at 16) moved into the phone's taller court.
+  function yFrom(oldY) {
+    const z = T.phoneZ || 1;
+    const v = T.phoneV || 1;
+    return v === 1 ? oldY : T.ceilingY + (oldY - 16) * v;
+  }
   const HELP_BTN = { x: W - 16 - 110, y: 16, r: 55 }; // 110 logical px: 44 px on a narrow phone
   const STEP = 1 / 120;                            // physics step size
   const GREEN = '#2bc48a';
@@ -507,8 +573,9 @@ function startHitBalloon(canvas, options) {
       // (the default aim leans right), clear of his face and still easy to hit. He cannot walk yet.
       p.x = 280;
       p.walkTarget = null;
-      ball.x = p.x + 78;
-      ball.y = PAW_Y - 36;
+      const z = T.phoneZ || 1;
+      ball.x = p.x + 78 * z;
+      ball.y = PAW_Y - 36 * z;
       S.serveWait = true;
     } else {
       ball.x = clamp(p.x - 40, T.balloonRadius + 10, W - T.balloonRadius - 10);
@@ -569,7 +636,8 @@ function startHitBalloon(canvas, options) {
     if (Math.hypot(ball.x - p.x, ball.y - PAW_Y) > reachOf(i)) return;       // out of reach: a miss
     const power = hitPower(frac, p);
     const a = (p.tilt - 90) * Math.PI / 180;
-    let vx = Math.cos(a) * power, vy = Math.sin(a) * power;
+    const vLift = T.phoneV || 1;
+    let vx = Math.cos(a) * power, vy = Math.sin(a) * power * vLift;
     // A short let-go only hops. The serve still has to get over the line, or the same serve comes straight back.
     if (i === 0 && S.serveWait) {
       const launched = serveVelocity(ball.x, ball.y, p.tilt, power);
@@ -754,7 +822,7 @@ function startHitBalloon(canvas, options) {
     const sy = fromY != null ? fromY : (ball.live ? ball.y : (PAW_Y - T.reach * 0.35));
     const apexOf = (pf) => {
       const pow = linearPower(pf);
-      return predict(sx, sy, Math.cos(rad) * pow, Math.sin(rad) * pow, null).apex;
+      return predict(sx, sy, Math.cos(rad) * pow, Math.sin(rad) * pow * (T.phoneV || 1), null).apex;
     };
     if (apexOf(0) < targetY) return 0;
     if (apexOf(1) >= targetY) return 1;
@@ -791,8 +859,9 @@ function startHitBalloon(canvas, options) {
   // A serve that would die as "Too low" is lifted just over the height line. A hold that already clears is left alone.
   function serveVelocity(x, y, tilt, power) {
     const a = (tilt - 90) * Math.PI / 180;
-    const aimed = { vx: Math.cos(a) * power, vy: Math.sin(a) * power };
-    const target = lineYNow() - 16;
+    const vLift = T.phoneV || 1;
+    const aimed = { vx: Math.cos(a) * power, vy: Math.sin(a) * power * vLift };
+    const target = lineYNow() - 16 * (T.phoneV || 1);
     const clears = (vx, vy) => predict(x, y, vx, vy, null, false).apex < target;
     if (clears(aimed.vx, aimed.vy)) return aimed;
     const side = Math.cos(a);
@@ -800,17 +869,17 @@ function startHitBalloon(canvas, options) {
     let lo = power, hi = T.maxPower * 1.6, best = null;
     for (let k = 0; k < 16; k++) {
       const mid = (lo + hi) / 2;
-      const shot = { vx: side * mid, vy: -up * mid };
+      const shot = { vx: side * mid, vy: -up * mid * (T.phoneV || 1) };
       if (clears(shot.vx, shot.vy)) { best = shot; hi = mid; }
       else lo = mid;
     }
     if (best) return best;
     // A very flat aim cannot climb. Keep a little of that lean and put the speed upward.
     const lean = Math.sign(side || 1);
-    lo = T.minPower; hi = T.maxPower * 1.6; best = { vx: lean * 30, vy: -hi };
+    lo = T.minPower; hi = T.maxPower * 1.6; best = { vx: lean * 30, vy: -hi * (T.phoneV || 1) };
     for (let k = 0; k < 16; k++) {
       const mid = (lo + hi) / 2;
-      const shot = { vx: lean * mid * 0.35, vy: -mid };
+      const shot = { vx: lean * mid * 0.35, vy: -mid * (T.phoneV || 1) };
       if (clears(shot.vx, shot.vy)) { best = shot; hi = mid; }
       else lo = mid;
     }
@@ -851,7 +920,7 @@ function startHitBalloon(canvas, options) {
     let lo = 0, hi = T.maxPower * powerMul();                                     // find the speed that just clears the line
     for (let k = 0; k < 18; k++) {
       const mid = (lo + hi) / 2;
-      if (predict(fromX, hitY, 0, -mid, null).apex < sweetApexY()) hi = mid; else lo = mid;
+      if (predict(fromX, hitY, 0, -mid * (T.phoneV || 1), null).apex < sweetApexY()) hi = mid; else lo = mid;
     }
     let power = hi / Math.max(0.2, Math.cos(tilt * Math.PI / 180)) + rand(-40, 40) * (1 - skill);
     if (Math.random() < (1 - skill) * 0.28) power *= rand(0.55, 0.82); // too-soft: more common at mid skill, so a medium player can score
@@ -861,7 +930,7 @@ function startHitBalloon(canvas, options) {
     let robotSmash = false;
     const pathFrom = (pow, tlt) => {
       const a = (tlt - 90) * Math.PI / 180;
-      return predict(fromX, hitY, Math.cos(a) * pow, Math.sin(a) * pow, null);
+      return predict(fromX, hitY, Math.cos(a) * pow, Math.sin(a) * pow * (T.phoneV || 1), null);
     };
     const clears = (pth) => pth && !pth.hazard && pth.apex < lineYNow();
     const ceilY = T.ceilingY + T.balloonRadius;
@@ -1210,9 +1279,11 @@ function startHitBalloon(canvas, options) {
   // Plain ceiling. The gaps between the hazards are just this ceiling: a hard hit there still bonks.
   function drawCeiling() {
     const cy = T.ceilingY;
-    ctx.fillStyle = '#aeb6c8'; ctx.fillRect(0, 0, W, cy + 2);
+    const band = 18 * (T.phoneZ || 1);
+    const top = Math.max(0, cy - band);
+    ctx.fillStyle = '#aeb6c8'; ctx.fillRect(0, top, W, cy + 2 - top);
     ctx.fillStyle = '#9aa3b8';
-    for (let x = 30; x < W; x += 60) ctx.fillRect(x, 0, 3, cy + 2);
+    for (let x = 30; x < W; x += 60) ctx.fillRect(x, top, 3, cy + 2 - top);
     ctx.beginPath(); ctx.moveTo(0, cy + 2); ctx.lineTo(W, cy + 2);
     ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
   }
@@ -1254,7 +1325,8 @@ function startHitBalloon(canvas, options) {
     ctx.lineWidth = 4; ctx.strokeStyle = '#c8c5be'; ctx.stroke();
     // The locked stage deck. Its standing line (where the light top meets the front) sits on the floor, and it runs off both sides.
     if (stageReady && stageImg) {
-      const dw = 1040, dh = 208, surface = 0.36;
+      const z = T.phoneZ || 1;
+      const dw = 1040 * z, dh = 208 * z, surface = 0.36;
       ctx.drawImage(stageImg, (W - dw) / 2, T.floorY - surface * dh, dw, dh);
     }
     drawCeiling();
@@ -1415,7 +1487,7 @@ function startHitBalloon(canvas, options) {
     const hop = (players[0].step > 0 && !players[0].charging) ? Math.abs(Math.sin(players[0].step * 12)) * 4 : 0;
     const x = players[0].x;
     const y = T.floorY - hop - SQ_SCALE * 72 - 28 + Math.sin(S.time * 10) * 3;
-    const s = 42 + Math.sin(S.time * 12) * 3;
+    const s = (42 + Math.sin(S.time * 12) * 3) * (T.phoneZ || 1);
     ctx.font = '800 ' + s + 'px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
@@ -1509,7 +1581,7 @@ function startHitBalloon(canvas, options) {
       const pow = hitPower(frac);
       const inReach = Math.hypot(ball.x - p.x, ball.y - PAW_Y) <= reachOf(0);
       const sx = inReach ? ball.x : p.x, sy = inReach ? ball.y : PAW_Y;
-      const g = predict(sx, sy, Math.cos(a) * pow, Math.sin(a) * pow, null, true);
+      const g = predict(sx, sy, Math.cos(a) * pow, Math.sin(a) * pow * (T.phoneV || 1), null, true);
       const line = lineYNow();
       const clears = g.apex < line;
       (g.pts || []).forEach((pt, i) => {
@@ -1539,18 +1611,22 @@ function startHitBalloon(canvas, options) {
 
   function drawScore() {
     if (S.screen !== 'play' && S.screen !== 'point' && S.screen !== 'help') return;
-    const y = 130;
     const pop = S.scorePop;
     const bounce = (who) => (S.pointWinner === who && pop > 0) ? 1 + 0.5 * Math.sin(Math.min(1, (1 - pop) * Math.PI) * Math.PI) * pop * 2 : 1;
     // Sit this pill under the ceiling spikes so the disco ball stays visible.
-    rr(ctx, W / 2 - 230, 104, 460, 52, 14, 'rgba(255,255,255,0.94)', 3);
-    const s0 = 32 * bounce(0), s1 = 32 * bounce(1);
+    const phone = (T.phoneZ || 1) > 1;
+    const y = phone ? yFrom(150) : 130;
+    const pillW = phone ? Math.min(820, W - 80) : 460;
+    const pillH = phone ? 70 : 52;
+    rr(ctx, W / 2 - pillW / 2, y - pillH / 2, pillW, pillH, 14, 'rgba(255,255,255,0.94)', 3);
+    const fs = phone ? 30 : 32;
+    const s0 = fs * bounce(0), s1 = fs * bounce(1);
     // "Squatch 2 · Robot 1" — the scorer's number grows and bounces.
-    label('Squatch', W / 2 - 136, y, 24, INK);
-    label(String(S.score[0]), W / 2 - 64, y, s0, S.pointWinner === 0 && pop > 0 ? GREEN : INK);
-    label('\u00b7', W / 2, y, 26, INK);
-    label('Robot', W / 2 + 64, y, 24, INK);
-    label(String(S.score[1]), W / 2 + 136, y, s1, S.pointWinner === 1 && pop > 0 ? GREEN : INK);
+    label('Squatch', W / 2 - (phone ? 200 : 136), y, phone ? 26 : 24, INK);
+    label(String(S.score[0]), W / 2 - (phone ? 90 : 64), y, s0, S.pointWinner === 0 && pop > 0 ? GREEN : INK);
+    label('\u00b7', W / 2, y, phone ? 26 : 26, INK);
+    label('Robot', W / 2 + (phone ? 150 : 64), y, phone ? 26 : 24, INK);
+    label(String(S.score[1]), W / 2 + (phone ? 250 : 136), y, s1, S.pointWinner === 1 && pop > 0 ? GREEN : INK);
   }
 
   function drawHelpButton() {
@@ -1769,25 +1845,25 @@ function startHitBalloon(canvas, options) {
   function drawCard(kind) {
     ctx.fillStyle = 'rgba(30,36,48,0.35)'; ctx.fillRect(0, 0, W, H);
     const panelW = 252, panelH = 204, gap = 20;
-    const stepsY = 138;
+    const stepsY = 138 + cardShift;
     if (kind === 'title') {
       rr(ctx, CARD.x, CARD.y, CARD.w, CARD.h, 16, '#ffffff', 4);
-      cardLabel('HIT BALLOON', W / 2, 84, 44, INK);
-      cardLabel('Keep it above the line. First to 5.', W / 2, 120, 20, INK);
+      cardLabel('HIT BALLOON', W / 2, 84 + cardShift, 44, INK);
+      cardLabel('Keep it above the line. First to 5.', W / 2, 120 + cardShift, 20, INK);
       drawSteps(stepsY, panelW, panelH, gap);
-      drawHazardHint(348);
+      drawHazardHint(348 + cardShift);
       drawCardButton(BUTTON, 'START');
     } else if (kind === 'help') {
       rr(ctx, CARD.x, CARD.y, CARD.w, CARD.h, 16, '#ffffff', 4);
-      cardLabel('How to play', W / 2, 84, 40, INK);
+      cardLabel('How to play', W / 2, 84 + cardShift, 40, INK);
       drawSteps(stepsY, panelW, panelH, gap);
-      drawHazardHint(348);
+      drawHazardHint(348 + cardShift);
       drawCardButton(BUTTON, 'BACK');
     } else if (kind === 'end' || kind === 'done') {
-      rr(ctx, W / 2 - 300, 140, 600, 380, 16, '#ffffff', 4);
+      rr(ctx, W / 2 - 300, 140 + cardShift, 600, 380, 16, '#ffffff', 4);
       const won = S.score[0] > S.score[1];
-      cardLabel(won ? 'You win!' : 'Robot wins!', W / 2, 220, 56, INK);
-      cardLabel('Squatch ' + S.score[0] + '  \u00b7  Robot ' + S.score[1], W / 2, 300, 28, INK);
+      cardLabel(won ? 'You win!' : 'Robot wins!', W / 2, 220 + cardShift, 56, INK);
+      cardLabel('Squatch ' + S.score[0] + '  \u00b7  Robot ' + S.score[1], W / 2, 300 + cardShift, 28, INK);
       if (kind === 'end' && won) drawCardButton(END_BUTTON, 'NEXT');
       if (kind === 'end' && !won) {
         drawCardButton(LOSS_AGAIN, 'PLAY AGAIN');
@@ -1800,20 +1876,21 @@ function startHitBalloon(canvas, options) {
     if (S.screen !== 'point') return;
     const mid = T.pointPause > 0 ? 1 - S.pause / T.pointPause : 1;
     // First the reason, then who scored. Both stay visible after they appear.
-    if (S.reason === 'low') label('Too low!', W / 2, 250, 56, '#e5533d');
-    if (S.reason === 'floor') label(S.pointSmash ? 'Smash!' : 'Dropped!', W / 2, 250, 56, S.pointSmash ? '#5b6abf' : '#e5533d');
-    if (S.reason === 'pop') label('Popped!', W / 2, 250, 56, '#e5533d');
+    const pz = T.phoneZ || 1;
+    if (S.reason === 'low') label('Too low!', W / 2, yFrom(250), 56 * pz, '#e5533d');
+    if (S.reason === 'floor') label(S.pointSmash ? 'Smash!' : 'Dropped!', W / 2, yFrom(250), 56 * pz, S.pointSmash ? '#5b6abf' : '#e5533d');
+    if (S.reason === 'pop') label('Popped!', W / 2, yFrom(250), 56 * pz, '#e5533d');
     if (mid > 0.28 || T.pointPause < 1) {
-      rr(ctx, W / 2 - 170, 448, 340, 52, 14, 'rgba(255,255,255,0.94)', 3);
-      label(S.pointWinner === 0 ? 'Squatch scores!' : 'Robot scores!', W / 2, 476, 32, INK);
+      rr(ctx, W / 2 - 170, yFrom(448), 340, 52 * pz, 14, 'rgba(255,255,255,0.94)', 3);
+      label(S.pointWinner === 0 ? 'Squatch scores!' : 'Robot scores!', W / 2, yFrom(476), 32 * pz, INK);
     }
   }
 
   function drawServeBanner() {
     if (S.screen !== 'play' || S.serveFlash <= 0) return;
     const t = S.turn === 0 ? 'Your serve!' : 'Robot serves';
-    rr(ctx, W / 2 - 180, 162, 360, 40, 14, 'rgba(255,255,255,0.94)', 3);
-    label(t, W / 2, 184, 26, INK);
+    rr(ctx, W / 2 - 180, yFrom(162), 360, 40 * (T.phoneZ || 1), 14, 'rgba(255,255,255,0.94)', 3);
+    label(t, W / 2, yFrom(184), 26 * (T.phoneZ || 1), INK);
   }
 
   function draw() {
@@ -1944,7 +2021,7 @@ function startHitBalloon(canvas, options) {
       sweetApexY, dangerApexY, hazardBandY, hazardCircles, ceilingGaps,
       predict, timeUntil, reachOf, update,
       pause() { stopped = true; cancelAnimationFrame(raf); },
-      PAW_Y,
+      PAW_Y, BUTTON,
     };
   }
 
@@ -1981,11 +2058,21 @@ function startHitBalloon(canvas, options) {
   }
   function fit() {
     const { w, h } = viewportSize();
+    // A tall phone: the court fills the screen, the way the dance-off does.
+    if (h > w * 1.05) {
+      canvas.style.position = 'fixed';
+      canvas.style.left = '0';
+      canvas.style.top = '0';
+      canvas.style.width = Math.max(1, Math.floor(w)) + 'px';
+      canvas.style.height = Math.max(1, Math.floor(h)) + 'px';
+      return;
+    }
+    canvas.style.position = '';
+    canvas.style.left = '';
+    canvas.style.top = '';
     const s = Math.min(w / 960, h / 640);
-    const cssW = Math.max(1, Math.floor(960 * s));
-    const cssH = Math.max(1, Math.floor(640 * s));
-    canvas.style.width = cssW + 'px';
-    canvas.style.height = cssH + 'px';
+    canvas.style.width = Math.max(1, Math.floor(960 * s)) + 'px';
+    canvas.style.height = Math.max(1, Math.floor(640 * s)) + 'px';
   }
   window.addEventListener('resize', fit);
   if (window.visualViewport) window.visualViewport.addEventListener('resize', fit);

@@ -61,8 +61,12 @@ try {
   await page.waitForFunction(() => window.__HB && window.__HB.PAW_Y);
 
   const cssOf = (lx, ly) => page.evaluate((x, y) => {
+    const hb = window.__HB;
     const c = document.querySelector("canvas").getBoundingClientRect();
-    return { x: c.left + (x * c.width) / 960, y: c.top + (y * c.height) / 640 };
+    return {
+      x: c.left + (x * c.width) / hb.T.width,
+      y: c.top + (y * c.height) / hb.T.height,
+    };
   }, lx, ly);
 
   const snap = () => page.evaluate(() => {
@@ -85,7 +89,15 @@ try {
   });
 
   // A real tap on PLAY, not a direct startMatch call.
-  const play = await cssOf(480, 505);
+  const play = await page.evaluate(() => {
+    const hb = window.__HB;
+    const b = hb.BUTTON;
+    const c = document.querySelector("canvas").getBoundingClientRect();
+    return {
+      x: c.left + ((b.x + b.w / 2) * c.width) / hb.T.width,
+      y: c.top + ((b.y + b.h / 2) * c.height) / hb.T.height,
+    };
+  });
   await page.touchscreen.tap(play.x, play.y);
   await sleep(250);
   const started = await snap();
