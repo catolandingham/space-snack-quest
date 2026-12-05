@@ -231,6 +231,12 @@ const still = (page, name) => page.screenshot({ path: join(OUT, name + ".png") }
   const stars0 = s.stars,
     routine = ROUTINES[s.song % 3];
   g.check("the dance opens with him standing ready and no spot glowing yet", s.full && s.d && !s.d.live && s.d.moves === 0);
+  // Brian 2026-11-30: "bring down the noise of the crowd and bring up the volume of the song there": the dance's mix is on
+  {
+    await run(page, 0.1);
+    const snd = await page.evaluate(() => window.SSQ.beat("ch1-party").now().sound);
+    g.check("while he dances the party's sound is in its dance mix (crowd down, band up)", snd.dancing === true && snd.played.includes("dance-mix"), { dancing: snd.dancing });
+  }
   await draw(page);
   const before = await colour(page, D.spotOnScreen(W, H, s.d, routine[0]).x, D.spotOnScreen(W, H, s.d, routine[0]).y);
   const wait = await live(page);
@@ -376,6 +382,8 @@ const still = (page, name) => page.screenshot({ path: join(OUT, name + ".png") }
   await page.touchscreen.tap(s.d.seen.end.back.x, s.d.seen.end.back.y);
   s = await st(page);
   g.check("\"Back to the party\" closes it; having hit three spots or more, the dance counts", !s.full && s.ctrl && s.done.dance === true && s.clap > 0, [s.full, s.done]);
+  await run(page, 0.1);
+  g.check("back at the party the dance mix is off (the hall's own mix)", (await page.evaluate(() => window.SSQ.beat("ch1-party").now().sound.dancing)) === false);
   g.check("no page errors in the dance", errors.length === 0, errors);
   // he comes back: the dance opens at the speed he reached
   // (the game's clock is still the test's: it ticks until the DANCE button is offered again, then presses it)
@@ -402,6 +410,15 @@ const still = (page, name) => page.screenshot({ path: join(OUT, name + ".png") }
 {
   // "Tried" is his first three spots: two hits do not count, the third does. Sound is off here.
   const { page, errors } = await open(false);
+  // Brian 2026-11-30: "when you start the dance, it should say Storm Stop Slovenia": the band's approved line is drawn in the
+  // dance view at its start (sound off too), and gone a few seconds in
+  {
+    await draw(page);
+    const t0 = await page.evaluate(() => window.__texts.filter((t) => t.text === "Stormtop-vania 1-2-3-4-5!").map((t) => ({ y: Math.round(t.y), a: t.alpha })));
+    await run(page, 3);
+    const t3 = await page.evaluate(() => window.__texts.filter((t) => t.text === "Stormtop-vania 1-2-3-4-5!").length);
+    g.check("the dance opens with the band's line \"Stormtop-vania 1-2-3-4-5!\" over them (one bubble), gone 3 s in", t0.length === 1 && t0[0].y < 341 && t3 === 0, { t0, t3 });
+  }
   for (let i = 0; i < 2; i++) (await live(page), await tapGlow(page));
   await page.touchscreen.tap(W - 36, 36);
   let s = await st(page);

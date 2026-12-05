@@ -4,23 +4,23 @@
 | Lines | Heading |
 | --- | --- |
 | 25–37 | # Space Snack Quest |
-| 38–270 | ## Chapter 1 redesign (on main) |
-| 271–285 | ## Music credits |
-| 286–316 | ## Source and build |
-| 317–327 | ## Debug link |
-| 328–335 | ## Automatic checks |
-| 336–339 | ## Screen fit |
-| 340–363 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 364–371 | ## Scene 1 morning |
-| 372–375 | ## SKIP on the sing-along |
-| 376–379 | ## The morning's new order and lines that move on by themselves |
-| 380–383 | ## Chapter 1 kid robot |
-| 384–400 | ## Phase 1: kitchen and diner clarity |
-| 401–413 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 414–427 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 428–437 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 438–455 | ## Progression tests |
-| 456–482 | ## Left as they were |
+| 38–274 | ## Chapter 1 redesign (on main) |
+| 275–289 | ## Music credits |
+| 290–320 | ## Source and build |
+| 321–331 | ## Debug link |
+| 332–339 | ## Automatic checks |
+| 340–343 | ## Screen fit |
+| 344–369 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 370–377 | ## Scene 1 morning |
+| 378–381 | ## SKIP on the sing-along |
+| 382–385 | ## The morning's new order and lines that move on by themselves |
+| 386–389 | ## Chapter 1 kid robot |
+| 390–406 | ## Phase 1: kitchen and diner clarity |
+| 407–419 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 420–433 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 434–443 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 444–461 | ## Progression tests |
+| 462–488 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -36,6 +36,8 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 **Next up (Brian, 2026-11-16):** Chapter 1, one beat at a time in [`docs/CH1-STORY-WALKTHROUGH.md`](docs/CH1-STORY-WALKTHROUGH.md). Do not leave beat 1 until Brian says it is right. Squatch walks around the bed and the bucket, and the Guardian box is in the closet on day 1 (locked home room v5; Brian's yes, Nov 16, 12:50 PM PT). On day 2 he takes the box out at the closet (`tests/bedroom-walk.mjs`). The calendar is tappable. Printed copy: MOONMUNCH / FUZZUARY; Sponsored by MOON PIES; Sock hunt; family Olympics night; Wash outside windows (remember space suit!); Blanket fort night. These are decoration, not new quests. X or NEXT returns to the same scene (`tests/calendar-closeup.mjs`). Closet, bed, desk homework and the already-bitten calendar are built on branch `feat/home-alone` (draft, see below); the purple bed bar is removed there too; still to build: the bucket. The night vent step no longer finishes inside Mops: the morning hum was leaving him marked as walking. Docs match main: yes.
 
 ## Chapter 1 redesign (on main)
+
+2026-11-30 (playtest fixes, branch `fix/playtest-1130`, not pushed, not merged): six fixes from Brian's playtest. (1) As the dance opens, the band's line "Stormtop-vania 1-2-3-4-5!" shows over them in the dance view (`dance-band-line.js`). (2) While he dances the crowd is quieter (0.3, was 0.5) and the band louder (0.8, was 0.6): the song sits about 10 dB over the crowd, where it was about 3; pinned (`dance-band-level`, `dance-crowd-level`). (3) The swipe-to-clean Mop-Off is the default everywhere; the old one opens only with `?mopoff=1` on a local page. (4) Once every snack is stolen the potato's exchange and close-up start by themselves at the next free moment. (5) The POOP zoom is one picture with no room frame between the look and the line, and the bubble keeps off the word. (6) The sleepy head-butt works all through night one's sneak-out, from the start in bed to the walk back. Tests: party-band-shout, party-dance, sound-out, mopoff-v2, mopoff-cutaway and mopoff-fixes (old, ?mopoff=1), escape-mops, ch1-playthrough, ch1-kid-play, egg-potato, egg-crate (frame by frame), home-looks, egg-kick (real double taps). Docs match main: yes. Not yet played by a person.
 
 2026-11-30 (`fix/photo-secret-tap`, draft, not merged): the drawing behind the crooked photo has no big button now (Brian: "The hidden photo is too easy to find - has the big button to click on"). It is found only by a double tap on the crooked photo itself, in the photo wall close-up and on pickup day's push through the hallway, inside its drawn edges with no margin; one tap does nothing, or a small wobble of the frame in the wall close-up. The big button reads NEXT on every photo; the gold outlines and the soft white glow are gone. `LIFT · photo` is marked removed in the lines files and the sheet. The payoff, TAKE · drawing and the tally are unchanged. Tests: `tests/egg-drawing.mjs` (new), `tests/evening.mjs`, `tests/pickup.mjs`, `tests/eotm-photos.mjs`, `tests/ch1-kid-play.mjs`. Docs match main: yes. Not yet played by a person.
 2026-11-30 (`fix/plant-eyes`, not merged): Squatch's eyes show in the Day 2 loading bay plant again (since 2026-11-28 the bay's plant was painted over them). Same eyes drawing, no new art; the party's eyes were not affected. Test: `tests/plant-eyes-show.mjs`.
