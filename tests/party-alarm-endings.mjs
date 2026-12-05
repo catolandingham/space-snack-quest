@@ -103,7 +103,7 @@ const place = (page, x, y) => page.evaluate((p) => ((window.__ss.op.sq.x = p[0])
 // ---------- 17: Mops's talk with the guard plays in full only the first time ----------
 {
   const { page, errors } = await open("party:P7");
-  const TALK = ["Someone pulled the fur alarm.", "Sure. I'm hiding a big hairy guy in here.", "I can't hold the cards."];
+  const TALK = ["Someone pulled the fur alarm.", "Sure. I'm hiding a Wookiee in here.", "You know I don't have opposable thumbs."];
   const home = async () => {
     await run(page, (s) => s.scene === "P7" && (s.alarm === "ring" || s.alarm === "search") && s.ctrl, 5);
     await place(page, hall.SPOTS.doorway.x, hall.SPOTS.doorway.y + 4);

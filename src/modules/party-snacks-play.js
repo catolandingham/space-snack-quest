@@ -3,13 +3,18 @@
  * drawings). party-free.js calls these two each frame and for each finger; they were its own lines before.
  * `h` is the party's helpers (see party-free.js createFreePlay); `alarm` is the free play's own alarm starter.
  */
-import { tickSnacks, snackPointer, closeSnacks, startTopple, stock, takeOwed, SNACK_STARS } from "./party-snacks.js";
+import { tickSnacks, snackPointer, closeSnacks, startTopple, stock, takeOwed, snackStarsFor } from "./party-snacks.js";
 
 // Stars for every snack in the bag that has not been paid for (one that landed this frame, or one he was still
 // carrying when the close-up closed). Returns how many were paid.
 function payOwed(p, h) {
   const n = takeOwed(p);
-  if (n) ((p.done.snacks = true), h.E().addStars(n * SNACK_STARS, "snacks"));
+  if (n) {
+    p.done.snacks = true;
+    p.snackBagged = (p.snackBagged || 0) + n;
+    const add = snackStarsFor(p.snackBagged) - (p.snackStarsPaid || 0);
+    add > 0 && ((p.snackStarsPaid = (p.snackStarsPaid || 0) + add), h.E().addStars(add, "snacks"));
+  }
   return n;
 }
 

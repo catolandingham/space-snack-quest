@@ -50,7 +50,7 @@
  * Its progress lives in the game-state field ch1Bay; ch1Step is "bay-<step>" at each step the player controls, so the step
  * restart (↺) brings back the step he is on; ↺ in a part he does not control starts that part again (restart()).
  */
-import { bayDepthItems, bayPicture } from "./bay-depth.js";
+import { bayDepthItems, bayPicture, BAY_BASELINES } from "./bay-depth.js";
 import { BAY, BAY_SPOTS, HALLWAY, HALL_SNEAK, BAY_PACE as P, BAY_PICTURES, BAY_CLOSEUPS, BAY_PARTS, BAY_STEPS, ROBOT_SIZE } from "./loading-bay-place.js";
 import { bayWords, bayLine, BAY_SPEAKER_NAMES } from "./loading-bay-lines.js";
 import { OFFICE_CODE } from "./office-code.js";
@@ -78,6 +78,7 @@ import { drawAlienWorker, alienWorkerHeadTop, ALIEN_WORKER_IDS, ALIEN_WORKERS } 
 import { robotStep, addRobots, depthItems } from "./room-model.js";
 import { drawNamedGlow } from "./named-glow.js";
 import { autoLine } from "./auto-line.js";
+import { BALL_FALLBACK, withinBallRadius } from "./ball-rule.js";
 // someone of the bay's own (Isfred, a worker, a robot) one straight step toward (x, y); true there
 function bayStepStraight(o, x, y, speed, dt) {
   const dx = x - o.x,
@@ -1086,14 +1087,14 @@ export function createLoadingBay(bridge) {
       showing = {};
     const seen = sqStanding(b) ? watcherCones(b).find((c) => outlineSees(c, s, outlineK())) : null;
     // the ball fools a quick look, never a stare (R43: within 70 for 2 s)
-    const ballSeen = b.ball ? watcherCones(b).find((c) => Math.hypot(c.x - s.x, c.y - s.y) < 70 && outlineSees(c, s, outlineK())) : null;
+    const ballSeen = b.ball ? watcherCones(b).find((c) => withinBallRadius(c.x, c.y, s.x, s.y, BALL_FALLBACK.radius, true) && outlineSees(c, s, outlineK())) : null;
     const who = seen || ballSeen;
     if (!who) ((b.seenBy = ""), (b.seenT = 0));
     else {
       b.seenT = b.seenBy === who.id ? b.seenT + dt : 0;
       b.seenBy = who.id;
-      showing[who.id] = b.seenT / (ballSeen && !seen ? 2 : BAY_HOLD);
-      if (b.seenT >= (ballSeen && !seen ? 2 : BAY_HOLD)) raise(b, who);
+      showing[who.id] = b.seenT / (ballSeen && !seen ? BALL_FALLBACK.seconds : BAY_HOLD);
+      if (b.seenT >= (ballSeen && !seen ? BALL_FALLBACK.seconds : BAY_HOLD)) raise(b, who);
     }
     return showing;
   }
@@ -1564,6 +1565,8 @@ function crowdAt(c, t) {
     // (and what other modules put in this room's back-to-front list: room-model.js depthItems, round 9)
     list.push(...depthItems([], null, null, ctx).map((q) => ({ y: q.y, f: () => q.d() })));
     list.push(...bayDepthItems(ctx, bayPicture(BAY_PICTURES.noship))); // the picture's plant and bin over whoever is behind them
+    // his eyes in the plant: after the picture's plant is painted back over whoever is behind it, before whoever stands in front of it (Brian, 2026-11-30: the plant's cutout of 2026-11-28 painted over them)
+    b.hidden && list.push({ y: BAY_BASELINES.plant.back - 0.005, f: () => e.drawEyes(ctx, BAY.plant.eyes.x, BAY.plant.eyes.y) });
     list.sort((a, c) => a.y - c.y).forEach((p) => p.f());
     b.slotAt >= 0 && t - b.slotAt < 1.2 && drawSlotLight(ctx, BAY.mailbox.slot.x, BAY.mailbox.slot.y, 1 - (t - b.slotAt) / 1.2);
     b.sweatAt >= 0 && t - b.sweatAt < 2 && b.hidden && drawSweat(ctx, BAY.plant.eyes.x + 18, BAY.plant.eyes.y - 6, Math.min(1, (t - b.sweatAt) / 2));
@@ -1632,7 +1635,6 @@ function crowdAt(c, t) {
     const e = E();
     drawPicture(ctx, b);
     const cones = drawAllCones(ctx, b, t, again);
-    b.hidden && e.drawEyes(ctx, BAY.plant.eyes.x, BAY.plant.eyes.y);
     drawPeople(ctx, b, t);
     if (b.alarm) for (const g of b.alarm.guards.filter((q) => q.room === "hangar")) drawPerson(ctx, g.x, g.y, adultPxFor("hangar") * 1.02, LOOKS.guard, Math.cos(g.a) < 0 ? -1 : 1, t);
     drawMarks(ctx, b, t);

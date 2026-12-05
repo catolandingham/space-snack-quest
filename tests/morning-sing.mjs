@@ -25,6 +25,7 @@ const { MORNING_LINES } = await mod("morning-lines.js");
 const { spanFor } = await mod("music-picks.js");
 const { SING, offerAt } = await mod("morning-dance.js");
 const L = Object.fromEntries(MORNING_LINES.map((l) => [l.id, l.text]));
+const BYE = (await mod("goodbyes.js")).goodbyeBubbles("day1").map(([, t]) => t); // (Brian 2026-11-30: the day's goodbye saying after "Stay in here.")
 const SPAN = spanFor("morning");
 const SUNG = SPAN.sung,
   END = SPAN.chorusEnd;
@@ -187,6 +188,11 @@ const sing = (r) => r.page.evaluate(() => (window.__ss.spotsNow() || []).find((x
   b = await r.until((x) => x.k === "bub", 5);
   g.check("then his goodbye line, as before", b.text === L["mops-stay"], b.text);
   await r.tapNext();
+  for (const t of BYE) {
+    b = await r.until((x) => x.k === "bub", 5);
+    g.check(`then the goodbye saying, one bubble at a time: "${t}"`, b.text === t, b.text);
+    await r.tapNext();
+  }
   const out = await r.until((x) => x.moPose === "hidden", 15);
   g.check("Mops walks out", out.moPose === "hidden", out.moPose);
   g.check("no page errors (early tap)", r.errors.length === 0, r.errors);
@@ -232,12 +238,12 @@ const sing = (r) => r.page.evaluate(() => (window.__ss.spotsNow() || []).find((x
   });
   const said = [];
   let s = await r.st();
-  for (let i = 0; i < 200 && said.length < 2; i++) {
+  for (let i = 0; i < 200 && said.length < 2 + BYE.length; i++) {
     s.k === "bub" && said[said.length - 1] !== s.text && (said.push(s.text), await r.tapNext());
     await r.tick(0.1);
     s = await r.st();
   }
-  g.check("TALK · Mops goes straight to the goodbye (no singing, no cutaway)", talk && JSON.stringify(said) === JSON.stringify([L["mops-work"], L["mops-stay"]]), said);
+  g.check("TALK · Mops goes straight to the goodbye (no singing, no cutaway)", talk && JSON.stringify(said) === JSON.stringify([L["mops-work"], L["mops-stay"], ...BYE]), said);
   g.check("no page errors (talk)", r.errors.length === 0, r.errors);
   await r.ctx.close();
 }
