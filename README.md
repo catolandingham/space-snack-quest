@@ -4,23 +4,23 @@
 | Lines | Heading |
 | --- | --- |
 | 25–37 | # Space Snack Quest |
-| 38–274 | ## Chapter 1 redesign (on main) |
-| 275–289 | ## Music credits |
-| 290–320 | ## Source and build |
-| 321–331 | ## Debug link |
-| 332–339 | ## Automatic checks |
-| 340–343 | ## Screen fit |
-| 344–369 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 370–377 | ## Scene 1 morning |
-| 378–381 | ## SKIP on the sing-along |
-| 382–385 | ## The morning's new order and lines that move on by themselves |
-| 386–389 | ## Chapter 1 kid robot |
-| 390–406 | ## Phase 1: kitchen and diner clarity |
-| 407–419 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 420–433 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 434–443 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 444–461 | ## Progression tests |
-| 462–488 | ## Left as they were |
+| 38–276 | ## Chapter 1 redesign (on main) |
+| 277–291 | ## Music credits |
+| 292–322 | ## Source and build |
+| 323–333 | ## Debug link |
+| 334–341 | ## Automatic checks |
+| 342–345 | ## Screen fit |
+| 346–371 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 372–379 | ## Scene 1 morning |
+| 380–383 | ## SKIP on the sing-along |
+| 384–387 | ## The morning's new order and lines that move on by themselves |
+| 388–391 | ## Chapter 1 kid robot |
+| 392–408 | ## Phase 1: kitchen and diner clarity |
+| 409–421 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 422–435 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 436–445 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 446–463 | ## Progression tests |
+| 464–490 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -104,6 +104,8 @@ Rolled into a ball, Squatch keeps the ball's own eyes and wears nothing on top o
 Office v3 and hall v3 are on for everyone (Brian, 2026-11-29: "Yes to office and hall v3"; branch `art/v3-on`). Both pictures are locked as new versions in `docs/locked-rooms/` (`office-room-empty-v3.png`, `hall-room-empty-v3.png`, with their sha256 in the manifest; v2 stays as history). In the office, HIDE · desk rolls Squatch into the open knee-hole under the desk when the robot comes ("Squatch: hide under the desk"), and the nameplate sits on the desk top; the "roll up where he stands" fallback is gone. The hall has no sound waves beside the speaker. The `?officev3=1` and `?hallv3=1` switches are removed. Tests: `office-hide`, `hall-v3`, `locked-art`, `locked-rooms`, `escape`. Not yet played by a person.
 
 The morning sing-along (2026-11-29, Brian's spec, built on `art/morning-sing`, merged in round 9): `home-music.js` keeps a song clock (`window.SSQ.homeMusic.songTime()`, seconds into Floating in Space; the recording's own time when it is heard, game time when sound is off or blocked). The sung lines' times are one table beside the bleats in `music-picks.js` (`floatingOnce.sung` 22.4, 24.55, 37.05, 39.0, `chorusEnd` 40.8, measured from the recording). After Mops's "Floating in space! It's our favorite song!" Squatch walks beside him and both bop; the sing-along chip and SING ALONG come 2 s before the first lyric; the sung bubble lands on the next lyric (a late tap waits for 37.05); after Mops's answer a 4 s close-up with no words (`cutaway.js` singalong, built from the beard close-up's Mops and the close-up Squatch, swaying, with the morning speaker's notes); back in the room they twirl on their spots (`src/modules/morning-dance.js`) till the chorus ends, Squatch sings again on the last lyric if he took the first, then the goodbye as before. TALK · Mops still skips to the goodbye. Placeholder: no paw-and-hoof hold (no lifted Mops hoof or reaching Squatch arm in the game's drawing code), so they twirl apart. Test: `tests/morning-sing.mjs`. Not yet played by a person.
+
+The goodbye sayings (2026-11-30 approved, built 2026-12-04 on `feat/goodbye-sayings`): each time Mops leaves for work he says the first half of a saying at the door and Squatch answers with the second, a different pair each time, so hiding is something they share, not a rule. Day 1 (after "Stay in here.", before he butts the bucket out): "Stay hidden..." / "...stay well." Day 2 (the home morning, at the door with the bucket out ahead of him; Squatch is still asleep and answers in his sleep): first the catch/Squatch joke, "Be smart, Squatch, don't let him catch." then "Wait, hey, that doesn't rhyme." (both Mops's; NEEDS BRIAN'S YES on the wording and who says it), then "Be a good sir..." / "...hide your fur!". Pickup day (after "In you go." and the climb in, before "Not a sound."): "Out of sight..." / "...till you're home tonight." The pairs are one table, `src/modules/goodbyes.js` (`goodbyeBubbles(day)`); the three places read it. One bubble at a time, each waits for NEXT. Tests: `tests/goodbyes.mjs` (the table, no other module types the words) and each day's own suite (`morning-order.mjs`, `home-morning.mjs`, `pickup.mjs`) checks its pair in order. The secret handshake (not built) may later sit right after the goodbye.
 
 Round 9 combined, second fixer (2026-11-28, same draft PR, not merged): the outside play check's items (a) to (m), each with a test: ↺ on Day 2 keeps Day 2; one bubble rule for every speaker (`bridge.js` bubbleHead); cones by nearness in the lunch and the evening; pickup's costume robots show "?"; one big-button rule (`bridge.js` orderSpots: ROLL · ball only near a cone, the goal before an extra); pickup's chips follow the step; walk spots are their triggers' areas; GRAB · flyer from every side; the evening's floor box in the depth list. New tests: ball-button, bubble-rule-all, cones-nearness, counter-solid, evening-floor-box, flyer-sides, walk-areas. Docs match main: yes. Not yet played by a person.
 
