@@ -3,20 +3,21 @@
 
 | Lines | Heading |
 | --- | --- |
-| 75–81 | # Master backlog |
-| 82–362 | ## Where main is (Chapter 1 redesign) |
-| 363–377 | ## Register |
-| 378–399 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 400–420 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 421–433 | ## Phase 2 (plan section 4, T13 to T18) |
-| 434–456 | ## Phase 1 (plan section 3, T5 to T12) |
-| 457–470 | ## SS40–SS44 |
-| 471–488 | ## Story rows |
-| 489–507 | ## Reset section |
-| 508–519 | ## Still open |
-| 520–523 | ## Chapter 1 replot, recorded and not built |
-| 524–736 | ## Changelog |
+| 76–82 | # Master backlog |
+| 83–363 | ## Where main is (Chapter 1 redesign) |
+| 364–378 | ## Register |
+| 379–400 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 401–421 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 422–434 | ## Phase 2 (plan section 4, T13 to T18) |
+| 435–457 | ## Phase 1 (plan section 3, T5 to T12) |
+| 458–471 | ## SS40–SS44 |
+| 472–489 | ## Story rows |
+| 490–508 | ## Reset section |
+| 509–520 | ## Still open |
+| 521–524 | ## Chapter 1 replot, recorded and not built |
+| 525–737 | ## Changelog |
 <!-- /section-index -->
+2026-11-30 (plant eyes, branch `fix/plant-eyes`, draft, not merged): Brian's report "His eyes disappeared from plant during party (or maybe during robot arrival??)". The Day 2 loading bay's plant cutout (2026-11-28, bay-depth.js, commit 2bcc1605) was painted over his eyes; the eyes are now a list item just after the cutout. The party hall's eyes were never lost. Test: `tests/plant-eyes-show.mjs` (real pixels, fails on the old bay). Docs match main: yes. Not yet played by a person.
 2026-11-30 (restore Brian's own lines, branch `fix/restore-lines`, not merged): six lines the 2026-11-28 "All as suggested" batch rewrote are back to his own words (thumbs, Wookiee, poker night, juke this fool, ROBOTICS DELEGATION!, one snack). Needs Brian's yes: "The royal flush", the three LOCKUP sayings. Hall jokes from 29e72eb5 not restored (scenes gone), listed for him. Docs match main: yes. Not yet played by a person. 2026-12-04: the lunch sneak's counter close-up is removed (Brian, card 3: "Yeah, I don't think th ecounter closeup is needed."); the one-snack line plays in the room view, words unchanged. Not assessed: not yet played by a person.
 2026-11-30 (branch `fix/morning-crate-sing`, not merged): Day 1 morning, Squatch is drawn in front of the crate bed while he climbs out (it was drawn over him); an on-time SING ALONG tap earns 10 stars once and the scoreboard has one more row, "Other" (0 / 10), for it (both Brian's, 2026-11-30; the four approved rows, Party 345 included, are unchanged). Tests: `tests/morning-climb.mjs`, `tests/morning-sing-stars.mjs`. Docs match main: yes. Not yet played by a person.
 2026-11-30 (TV volume, branch `fix/tv-volume`, draft, not merged, do not merge until Brian has heard it on the TV): the game's output was about 11 to 17 dB quieter than normal media, so over AirPlay to a TV it could barely be heard. The master level is 1.0 (was 0.5) in all three places in `src/game/00-core.js`, and everything now passes through a limiter (`src/modules/sound-out.js`, `window.SSQ.soundOut`), so loud moments are squeezed, not cracked. `audioSession.type = "playback"` is set before the AudioContext is made. The mix of music, effects and voices is unchanged. Tests: `tests/sound-out.mjs` (new), `tests/music-pass.mjs`. Docs match main: yes. Not yet played by a person, and not heard on a TV.
