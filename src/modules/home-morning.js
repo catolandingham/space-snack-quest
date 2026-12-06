@@ -47,6 +47,7 @@
  */
 import { drawSquatchArt, armEnds } from "./squatch-art.js";
 import { morningWords } from "./home-morning-lines.js";
+import { goodbyeBubbles } from "./goodbyes.js";
 import { MORNING_THINGS, MORNING_SIZES, TRACE, drawRocket, drawLunchBag, drawGuardianBox, drawBoxWithGift, drawBoxThought, drawCrayonThought, drawCalendarToday, BOX_CLOSEUP, GBOX_ID, NOTE_ID } from "./home-morning-art.js";
 import { drawBedtimeSquatch, drawBedBlanket, drawCrateFront, BED_POSES, BEDTIME_SPOTS, CRATE_FRONT } from "./bedtime-story.js";
 import { MOPS_ASLEEP, MOPS_SLEEP, drawMopsTurned } from "./mops-asleep-art.js";
@@ -259,6 +260,10 @@ export function createHomeMorning(bridge) {
       e.run(() => (H().music = true, H().musicAt = e.time(), go("mopsUp"))),
       e.until(mopsUp),
       e.until(mopsOut),
+      // at the door, the bucket out ahead of him: the goodbye (Squatch answers in his sleep), then he goes
+      ...goodbyeBubbles("day2").map(([who, text]) => e.say(who, text)),
+      e.run(() => (H().out = "after")),
+      e.until(mopsOut),
       e.until(wake),
       e.run(() => (go("rocket"), control("chip-gift"))),
     ]);
@@ -323,9 +328,11 @@ export function createHomeMorning(bridge) {
       if (b.phase !== "to") e.place("mops", b.mopsX, b.mopsY);
       walking = !!b.walking;
       if (b.done) {
-        h.out = "after";
+        h.out = "bye"; // (waits at the door for the goodbye; the queue then sets "after")
         h.leg = 0;
         setMopsHeadDrop(null);
+        e.moWalking && e.moWalking(false);
+        return true;
       }
     } else if (walkAlong("mopsAfter", HOME_MORNING_PACE.mopsWalk, dt)) {
       e.moWalking && e.moWalking(false);

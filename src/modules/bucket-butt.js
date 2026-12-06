@@ -90,7 +90,7 @@ export function syncHomeBucket(e) {
     b && !b.done ? (carry = b) : (away = m.step === "butt" || m.step === "leave" || m.step === "home");
   } else if (hm && e.get("ch1Day2") && hm.step !== "done" && hm.step !== "night") {
     const b = hm.out === "butt" && hm.butt;
-    b && !b.done ? (carry = b) : (away = hm.out === "butt" || hm.out === "after" || hm.out === "gone");
+    b && !b.done ? (carry = b) : (away = hm.out === "butt" || hm.out === "bye" || hm.out === "after" || hm.out === "gone");
   } else if (!e.get("ch1Day2") && pn) {
     // Day 1's evening (Brian 2026-11-30: "first evening the bucket is back but ganitor hasn't returned", then "the first night,
     // Mops doesn't bring back in the bucket, and then it magically appears the second morning"): Mops has it at work through the

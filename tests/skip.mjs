@@ -20,6 +20,7 @@ const mod = (f) => import(pathToFileURL(join(root, "src", "modules", f)).href);
 const { MORNING_LINES } = await mod("morning-lines.js");
 const { SKIP } = await mod("skip.js");
 const L = Object.fromEntries(MORNING_LINES.map((l) => [l.id, l.text]));
+const BYE = (await mod("goodbyes.js")).goodbyeBubbles("day1");
 const { SING_TIMES } = await mod("morning-dance.js");
 const SHOTS = process.env.SHOTS || "";
 const g = await startGame({ port: 8993, name: "skip" });
@@ -162,6 +163,11 @@ for (const [label, drive] of WHEN) {
   await r.tapNext();
   await r.until((s) => s.cur && s.cur.text === L["mops-stay"], 4);
   await r.tapNext();
+  for (const [, text] of BYE) {
+    // (Brian 2026-11-30: the day's goodbye saying, goodbyes.js, after "Stay in here.")
+    await r.until((s) => s.cur && s.cur.text === text, 4);
+    await r.tapNext();
+  }
   const out = await r.until((s) => s.moPose === "hidden", 15);
   const later = await r.until((s) => s.skip.el > 4 || s.step === "home", 6);
   g.check(`${label}: Mops walks out, and the skip does not carry into what follows (no button, no run)`, out.moPose === "hidden" && !later.btn && !later.skip.shown, { later: later.skip, btn: later.btn });
