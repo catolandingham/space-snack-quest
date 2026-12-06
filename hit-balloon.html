@@ -958,7 +958,7 @@ function startHitBalloon(canvas, options) {
   }
   function serve(who) {   // the server hits the balloon over the line
     S.screen = 'play'; S.turn = who; S.lastHitter = -1; S.checking = false; S.crossed = false;
-    S.rallyHits = 0; S.rallyMul = 1; S.reason = ''; S.serveFlash = T.serveAnnounce || 0; S.smash = false; S.pointSmash = false;
+    S.rallyHits = 0; S.serveHit = false; S.rallyMul = 1; S.reason = ''; S.serveFlash = T.serveAnnounce || 0; S.smash = false; S.pointSmash = false;
     const p = players[who];
     if (who === 0) {
       // Squatch is already in place. The balloon waits at paw height, on his aim side
@@ -1043,6 +1043,7 @@ function startHitBalloon(canvas, options) {
     S.lastHit = { i, frac, tilt: p.tilt, power, x: ball.x, y: ball.y, mul: S.rallyMul };
     if (S.smash) { S.smashRet[S.smashBy] += 1; S.smash = false; }      // the smash was returned
     S.lastHitter = i; S.turn = 1 - i; S.checking = true; S.crossed = ball.y < lineYNow();
+    S.serveHit = S.rallyHits === 0;                                          // the first hit of the point is the serve: no slam off it
     S.rallyHits += 1;
     S.rallyMul = Math.min(T.maxRallySpeed || 1, S.rallyMul * (1 + (T.rallySpeedUp || 0)));
     robotPlan = null;
@@ -1200,7 +1201,12 @@ function startHitBalloon(canvas, options) {
       scorePoint(1 - hitter);
       return;
     }
-    if (ball.bonk) { ball.bonk = false; doSmash(); }
+    if (ball.bonk) {
+      ball.bonk = false;
+      // No slam on the serve (Brian, 2026-12-05): the serve, the first hit of a point, that bonks the bare truss hard loses the point.
+      if (S.serveHit && S.lastHitter >= 0) { S.reason = 'serveslam'; scorePoint(1 - S.lastHitter); return; }
+      doSmash();
+    }
     if (S.checking && ball.vy >= 0) {            // the hit reached its highest point
       S.checking = false;
       if (!S.crossed) { S.reason = 'low'; scorePoint(1 - S.lastHitter); return; }   // did not reach the line
@@ -1373,7 +1379,7 @@ function startHitBalloon(canvas, options) {
     };
     const clears = (pth) => pth && !pth.hazard && pth.apex < lineYNow();
     const ceilY = T.ceilingY + T.balloonRadius;
-    if (!smashIn && !overHit && Math.random() < (T.robotSmashChance || 0)) {
+    if (!smashIn && !overHit && S.rallyHits > 0 && Math.random() < (T.robotSmashChance || 0)) {   // never on its own serve (the first hit of a point: a slam there loses it)
       // Very rare: the robot tries its own ceiling smash through a bare gap. It aims with some error, so it can miss.
       const gs = ceilingGaps().filter((g) => g.x1 - g.x0 >= 60);
       const gap = gs.length ? gs[Math.floor(Math.random() * gs.length)] : null;
@@ -2007,18 +2013,35 @@ function startHitBalloon(canvas, options) {
     const power = hitPower(frac, p);
     let vx = Math.cos(a) * power, vy = Math.sin(a) * power * (T.phoneV || 1);
     if (S.serveWait) { const l = serveVelocity(ball.x, ball.y, p.tilt, power); vx = l.vx; vy = l.vy; }
-    let m = Math.hypot(vx, vy) || 1, dx = vx / m, dy = vy / m;
-    // Gravity and air bend a slanted shot a little (about 15 px at the truss at 20 degrees), so when the hit would get up to the
-    // truss the line points at the spot the game's own predictor says it reaches, instead of along the bare launch angle.
+    // The line follows what the hit would really do with the CURRENT hold (the same power the hit uses; for a serve, the serve's own
+    // lifted launch), so it grows as the player holds. It runs from the balloon to the highest point the balloon reaches (its apex), or,
+    // if the hit would get up to the truss or out to a side wall first, to that spot (the truss end is carried on to the truss's
+    // underside). One straight line from the balloon to that end point: a few px off the true curve for an angled hit, and it reads
+    // cleanly on a phone.
+    // (releaseHit speeds the rally up by one notch the moment the balloon leaves, so the flight is predicted at that next speed)
+    const mulNow = S.rallyMul;
+    S.rallyMul = Math.min(T.maxRallySpeed || 1, mulNow * (1 + (T.rallySpeedUp || 0)));
     const pts = predict(ball.x, ball.y, vx, vy, null, true).pts || [];
-    const hitPt = pts.find((q) => q.y <= T.ceilingY + T.balloonRadius + 0.5);
-    if (hitPt && hitPt.y < ball.y - 40) { const cx2 = hitPt.x - ball.x, cy2 = hitPt.y - ball.y; m = Math.hypot(cx2, cy2); dx = cx2 / m; dy = cy2 / m; }
-    out.ang = Math.atan2(dy, dx);
-    let t = 1e9;
-    if (dy < -1e-6) t = Math.min(t, (T.ceilingY - ball.y) / dy);
-    if (dx > 1e-6) t = Math.min(t, (W - ball.x) / dx); else if (dx < -1e-6) t = Math.min(t, (0 - ball.x) / dx);
-    t = clamp(t, 40, 3000);
-    out.x1 = ball.x + dx * t; out.y1 = ball.y + dy * t; out.dx = dx; out.dy = dy;
+    S.rallyMul = mulNow;
+    const r = T.balloonRadius;
+    let end = pts[0] || { x: ball.x, y: ball.y }, cap = 'apex';
+    for (let i = 1; i < pts.length; i++) {
+      const q = pts[i];
+      if (q.x <= r + 0.5 || q.x >= W - r - 0.5) { end = q; cap = 'wall'; break; }
+      if (q.y <= T.ceilingY + r + 0.5) { end = q; cap = 'truss'; break; }
+      if (q.y < end.y) end = q; else if (q.y > end.y + 1 && i > 3 && q.y > pts[i - 1].y) break;   // past the top: it is coming down
+    }
+    let ex = end.x - ball.x, ey = end.y - ball.y, len = Math.hypot(ex, ey);
+    if (len < 1e-3) { ex = vx; ey = vy; len = Math.hypot(ex, ey) || 1; }
+    const dx = ex / len, dy = ey / len;
+    out.ang = Math.atan2(dy, dx); out.cap = cap; out.dx = dx; out.dy = dy;
+    if (cap === 'truss' && dy < -1e-6) {
+      const tt = (T.ceilingY - ball.y) / dy;            // carried on to the truss's underside
+      out.x1 = ball.x + dx * tt; out.y1 = ball.y + dy * tt;
+    } else {
+      const L = Math.max(len, 40);                       // a tap still shows a short line
+      out.x1 = ball.x + dx * L; out.y1 = ball.y + dy * L;
+    }
     return out;
   }
 
@@ -2056,7 +2079,10 @@ function startHitBalloon(canvas, options) {
     const aim = aimLine(p, frac);
     const a = aim.a;
     let ax, ay, bx, by;
-    if (aim.inReach) { ax = aim.x0; ay = aim.y0; bx = aim.x1; by = aim.y1; }
+    if (aim.inReach) {
+      ax = aim.x0; ay = aim.y0; bx = aim.x1; by = aim.y1;
+      if (aim.cap !== 'truss') { bx -= Math.cos(aim.ang) * 26; by -= Math.sin(aim.ang) * 26; }   // the arrowhead's point lands on the apex
+    }
     else {
       ax = cx + Math.cos(a) * (rad + 8); ay = cy + Math.sin(a) * (rad + 8);
       bx = cx + Math.cos(a) * (rad + 210); by = cy + Math.sin(a) * (rad + 210);
@@ -2322,7 +2348,7 @@ function startHitBalloon(canvas, options) {
   }
 
   function drawHazardHint(y) {
-    const boxW = 820, boxH = 78;
+    const boxW = 820, boxH = 96;
     rr(ctx, W / 2 - boxW / 2, y, boxW, boxH, 14, '#f4f1ea', 3);
     const items = (T.hazards || []).slice(0, 3);
     let x = W / 2 - 52;
@@ -2333,8 +2359,9 @@ function startHitBalloon(canvas, options) {
       x += 52;
     });
     // Brian approved these words. On the start screen.
-    cardLabel("Don't hit the stuff on the ceiling.", W / 2, y + 42, 16, INK);
-    cardLabel('Hit the plain ceiling to slam it down fast.', W / 2, y + 62, 16, INK);
+    cardLabel("Don't hit the stuff on the ceiling.", W / 2, y + 40, 16, INK);
+    cardLabel('Hit the plain ceiling to slam it down fast.', W / 2, y + 58, 16, INK);
+    cardLabel('No slam on serve!', W / 2, y + 77, 16, INK);   // Brian's words, 2026-12-05
   }
 
   // A size that keeps the words inside the button.
@@ -2361,13 +2388,13 @@ function startHitBalloon(canvas, options) {
       cardLabel('HIT BALLOON', W / 2, 84 + cardShift, 44, INK);
       cardLabel('Keep it above the line. First to 5.', W / 2, 120 + cardShift, 20, INK);
       drawSteps(stepsY, panelW, panelH, gap);
-      drawHazardHint(348 + cardShift);
+      drawHazardHint(346 + cardShift);
       drawCardButton(BUTTON, 'START \u00b7 Hit Balloon', START_BLUE);   // the Mop-Off start button's blue (src/modules/mopoff2.js)
     } else if (kind === 'help') {
       rr(ctx, CARD.x, CARD.y, CARD.w, CARD.h, 16, '#ffffff', 4);
       cardLabel('How to play', W / 2, 84 + cardShift, 40, INK);
       drawSteps(stepsY, panelW, panelH, gap);
-      drawHazardHint(348 + cardShift);
+      drawHazardHint(346 + cardShift);
       drawCardButton(BUTTON, 'BACK');
     } else if (kind === 'end' || kind === 'done') {
       rr(ctx, END_CARD.x, END_CARD.y, END_CARD.w, END_CARD.h, 16, '#ffffff', 4);
@@ -2389,6 +2416,7 @@ function startHitBalloon(canvas, options) {
     const pz = T.phoneZ || 1;
     if (S.reason === 'low') label('Too low!', W / 2, yFrom(250), 56 * pz, '#e5533d');
     if (S.reason === 'floor') label(S.pointSmash ? 'Smash!' : 'Dropped!', W / 2, yFrom(250), 56 * pz, S.pointSmash ? '#5b6abf' : '#e5533d');
+    if (S.reason === 'serveslam') label('No slam on serve!', W / 2, yFrom(250), 52 * pz, '#e5533d');
     if (S.reason === 'pop') label('Popped!', W / 2, yFrom(250), 56 * pz, '#e5533d');
     if (mid > 0.28 || T.pointPause < 1) {
       const big = portrait() ? 1.4 : 1;   // held upright the court is small, so this line is bigger
@@ -2472,7 +2500,7 @@ function startHitBalloon(canvas, options) {
   // the rig is hauled up, cable and all. A tap, a key or the SKIP button skips it. No other words are spoken.
   // It only moves a picture around: update() does nothing else while it plays, so hits, serves and scores never change.
   const CUT_ON = opts.cutscene !== false && !/(?:\?|&)cut=0(?:&|$)/.test((typeof window !== 'undefined' && window.location && window.location.search) || '');
-  const CUT = { talk: 3.4, walk: 1.0, lower: 2.0, zoom: 0.8, back: 0.6, haul: 1.5 };   // seconds (intro: talk, walk, lower, zoom = 7.2)
+  const CUT = { talk: 3.4, walk: 1.0, lower: 2.0, zoom: 0.8, back: 0.6, haul: 1.5, hop: 0.9 };   // seconds (intro: talk, walk, lower, zoom = 7.2)
   // The invite line: Brian's exact words, approved 2026-12-05 (Snack Quest Chat). The bubble shows from BUBBLE.from to BUBBLE.to
   // seconds into the intro (about 3 s: long enough for a child to read it, and it is still up when the SKIP button comes up at 3 s).
   // Who stands beside Squatch on the floor and says the line: 'robot' (the default; Brian, 2026-12-05: "Robot challenges to a duel")
@@ -2499,8 +2527,10 @@ function startHitBalloon(canvas, options) {
   // Isfred stays on the floor; the party's own alien scale for the hall is its adult height (about 120 px here) / 84.
   const HALL_ADULT = 101 * 0.85 * 1.4;                            // the party's hall adult, in hall picture pixels (src/modules/room-sizes.js)
   const ISFRED_HALL = { x: 505, y: 505, sc: HALL_ADULT / 84, f: -1 };
-  const SQUATCH_FROM = { x: 385, y: 505, sc: 1.55 }, SQUATCH_HALL = { x: 395, y: 350, sc: 1.3 };
-  const ROBOT_FROM = CUT_INVITER === 'robot' ? { x: 505, y: 505, h: 140 } : { x: 800, y: 505, h: 150 }, ROBOT_TO = { x: 515, y: 352, h: 128 };
+  const SQUATCH_FROM = { x: 385, y: 505, sc: 1.55 }, SQUATCH_HALL = { x: 395, y: 336, sc: 1.3 };   // feet ON the stage top (the light band of the wooden stage in the hall picture, y about 320 to 340)
+  const ROBOT_FROM = CUT_INVITER === 'robot' ? { x: 505, y: 505, h: 140 } : { x: 800, y: 505, h: 150 }, ROBOT_TO = { x: 515, y: 334, h: 128 };
+  // The outro: both hop down off the front of the stage onto the floor, in the first 0.9 s of the haul.
+  const LAND_SQ = { x: 372, y: 470, sc: 1.49 }, LAND_ROBOT = { x: 536, y: 470, h: 146 }, HOP_ARC = 46;
   const ease = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
   const easeOut3 = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
   const easeIn2 = (t) => { t = clamp(t, 0, 1); return t * t; };
@@ -2518,7 +2548,7 @@ function startHitBalloon(canvas, options) {
     const t = c.kind === 'in' ? c.t - CUT_PRE : c.t;                  // the intro's rig beats count from the end of the talk and walk
     const hallCam = { z: H / HALL_H, x: HALL_W / 2, y: HALL_H / 2 };
     const courtCam = { z: 1 / R.K, x: R.CX, y: R.restY + R.K * H / 2 };   // the court fills the screen
-    const st = { ty: R.restY, ang: 0, cam: hallCam, courtA: 0, castA: 1, marks: 0, look: false, phase: '', walk: 1, bubble: 0 };
+    const st = { ty: R.restY, ang: 0, cam: hallCam, courtA: 0, castA: 1, marks: 0, look: false, phase: '', walk: 1, bubble: 0, down: 0 };
     if (c.kind === 'in') {
       if (t < 0) {                                                  // before the rig: Isfred talks, then they walk onto the stage
         st.ty = hideYNow();
@@ -2542,9 +2572,11 @@ function startHitBalloon(canvas, options) {
     } else if (t < CUT.back) {
       const q = t / CUT.back;
       st.phase = 'back'; st.cam = camBlend(hallCam, courtCam, 1 - ease(q)); st.courtA = 1 - ease(q / 0.75); st.castA = ease((q - 0.25) / 0.6);
+      st.down = 0;
     } else {
       const p = (t - CUT.back) / CUT.haul;
       st.phase = 'haul'; st.ty = lerp(R.restY, hideYNow(), easeIn2(p));
+      st.down = clamp((t - CUT.back) / CUT.hop, 0, 1);               // both hop down off the stage while the rig goes up
       st.ang = 0.03 * Math.sin(p * 11) * Math.min(1, p * 3);
     }
     return st;
@@ -2606,7 +2638,14 @@ function startHitBalloon(canvas, options) {
     ctx.restore();
   }
   // Where the two walkers are at walk fraction w (0 to 1): a straight walk from the floor up to the stage, with a little hop.
-  function castPlace(w) {
+  function castPlace(w, down) {
+    if (down > 0) {      // the outro: a hop from the stage top down to the floor, in one arc each
+      const d = clamp(down, 0, 1), e = ease(d), arc = Math.sin(d * Math.PI) * HOP_ARC, moving = d < 1;
+      return {
+        sq: { x: lerp(SQUATCH_HALL.x, LAND_SQ.x, e), y: lerp(SQUATCH_HALL.y, LAND_SQ.y, e) - arc, sc: lerp(SQUATCH_HALL.sc, LAND_SQ.sc, e), moving, w: d, down: d },
+        robot: { x: lerp(ROBOT_TO.x, LAND_ROBOT.x, e), y: lerp(ROBOT_TO.y, LAND_ROBOT.y, e), h: lerp(ROBOT_TO.h, LAND_ROBOT.h, e), hop: arc, moving, down: d },
+      };
+    }
     const e = ease(w), moving = w > 0 && w < 1;
     const hop = moving ? Math.abs(Math.sin(w * Math.PI * 5)) * 5 : 0;
     return {
@@ -2615,7 +2654,7 @@ function startHitBalloon(canvas, options) {
     };
   }
   function drawCast(st) {
-    const pl = castPlace(st.walk), items = [];
+    const pl = castPlace(st.walk, st.down), items = [];
     // Squatch walks up to the inviter on the floor in the first moments of the talk
     if (st.phase === 'talk') { const u = ease(S.cut ? S.cut.t / 0.7 : 1); pl.sq.x = lerp(SQUATCH_FROM.x - 110, SQUATCH_FROM.x, u); pl.sq.moving = u < 1; pl.sq.w = u; }
     const mark = (g) => {
@@ -2900,7 +2939,7 @@ function startHitBalloon(canvas, options) {
       pause() { stopped = true; cancelAnimationFrame(raf); },
       PAW_Y, BUTTON, pagePoint, viewOf, portrait, scorePlace,
       WALK_TOP_Y, WALK_BOTTOM_Y, DECK,
-      aimLine, skipPill, SKIP_AFTER, START_BLUE, OUTFIT, CUT, CUT_PRE, INVITE_LINE, BUBBLE, ISFRED_HALL, castPlace, CUT_INVITER, RIG, SPEAKER, startCut, skipCut, cutState, cutLength, rigBounds, CUT_ON,
+      aimLine, skipPill, SKIP_AFTER, START_BLUE, OUTFIT, CUT, CUT_PRE, INVITE_LINE, BUBBLE, ISFRED_HALL, castPlace, LAND_SQ, LAND_ROBOT, CUT_INVITER, RIG, SPEAKER, startCut, skipCut, cutState, cutLength, rigBounds, CUT_ON,
     };
   }
 

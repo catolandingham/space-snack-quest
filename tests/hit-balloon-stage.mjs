@@ -127,7 +127,7 @@ try {
       const hb = window.__HB, T = hb.T, out = { gaps: hb.ceilingGaps().map((g) => [g.x0, g.x1]), slams: [] };
       for (const g of hb.ceilingGaps()) {
         const gx = Math.round(g.cx);
-        hb.startMatch(); hb.S.serveWait = false; hb.S.turn = 0; hb.S.lastHitter = 1; hb.S.screen = "play";
+        hb.startMatch(); hb.S.serveWait = false; hb.S.turn = 0; hb.S.lastHitter = 1; hb.S.screen = "play"; hb.S.rallyHits = 1;   // a hit later in the rally, not the serve
         const pl = hb.players[0]; pl.x = gx - 20; pl.tilt = 0;
         hb.ball.x = gx; hb.ball.y = hb.PAW_Y - 20; hb.ball.vx = 0; hb.ball.vy = 0; hb.ball.live = true;
         pl.charging = true; pl.charge = T.chargeTime; hb.releaseHit(0);
@@ -152,7 +152,7 @@ try {
     const pops = await page.evaluate(() => {
       const hb = window.__HB, T = hb.T, out = [];
       for (const h of T.hazards.filter((q) => q.type !== "lights")) {
-        hb.startMatch(); hb.S.serveWait = false; hb.S.turn = 0; hb.S.lastHitter = 1; hb.S.screen = "play";
+        hb.startMatch(); hb.S.serveWait = false; hb.S.turn = 0; hb.S.lastHitter = 1; hb.S.screen = "play"; hb.S.rallyHits = 1;   // a hit later in the rally, not the serve
         const pl = hb.players[0]; pl.x = h.x - 20; pl.tilt = 0;
         hb.ball.x = h.x; hb.ball.y = hb.PAW_Y - 20; hb.ball.vx = 0; hb.ball.vy = 0; hb.ball.live = true;
         pl.charging = true; pl.charge = T.chargeTime; hb.releaseHit(0);
@@ -170,7 +170,7 @@ try {
     const r = await page.evaluate(() => {
       const hb = window.__HB, T = hb.T, out = { rows: [] };
       const setup = (px, bx, tilt) => {
-        hb.startMatch(); hb.S.serveWait = false; hb.S.turn = 0; hb.S.lastHitter = 1; hb.S.screen = "play";
+        hb.startMatch(); hb.S.serveWait = false; hb.S.turn = 0; hb.S.lastHitter = 1; hb.S.screen = "play"; hb.S.rallyHits = 1;   // a hit later in the rally, not the serve
         const pl = hb.players[0]; pl.x = px; pl.tilt = tilt;
         hb.ball.phase = 0; hb.ball.x = bx; hb.ball.y = hb.PAW_Y - 20; hb.ball.vx = 0; hb.ball.vy = 0; hb.ball.live = true;
         pl.charging = true; pl.charge = T.chargeTime;
@@ -207,13 +207,120 @@ try {
     check("out of reach there is no aim line from the balloon", r.far === false, r);
     await page.close();
   }
+  // ---- the aim line grows with the hold: it ends at the apex of the hit's real path, or at the truss ----
+  {
+    const { page } = await open("&cut=0");
+    const r = await page.evaluate(() => {
+      const hb = window.__HB, T = hb.T, out = {};
+      const setup = (serve) => {
+        hb.startMatch(); hb.S.serveWait = !!serve; hb.S.turn = 0; hb.S.lastHitter = 1; hb.S.screen = "play"; hb.S.rallyHits = 1;   // a hit later in the rally, not the serve
+        const pl = hb.players[0]; pl.x = 380; pl.tilt = 0;
+        hb.ball.phase = 0; hb.ball.x = 480; hb.ball.y = hb.PAW_Y - 20; hb.ball.vx = 0; hb.ball.vy = 0; hb.ball.live = true;
+        pl.charging = true; return pl;
+      };
+      const fr = []; for (let i = 1; i <= 20; i++) fr.push(i / 20);
+      for (const serve of [false, true]) {
+        const pl = setup(serve);
+        const lens = fr.map((f) => { pl.charge = f * T.chargeTime; const l = hb.aimLine(pl, f); return Math.hypot(l.x1 - l.x0, l.y1 - l.y0); });
+        let mono = true, grows = 0;
+        for (let i = 1; i < lens.length; i++) { if (lens[i] < lens[i - 1] - 0.5) mono = false; if (lens[i] > lens[i - 1] + 3) grows++; }
+        // mid hold: the end y against the apex of what the hit then really does
+        const f = 0.55; pl.charge = f * T.chargeTime; const l = hb.aimLine(pl, f);
+        hb.releaseHit(0);
+        const apex = Math.min(...hb.predict(hb.ball.x, hb.ball.y, hb.ball.vx, hb.ball.vy, null, true).pts.map((q) => q.y));
+        const full = hb.aimLine(setup(serve), 1);
+        out[serve ? "serve" : "rally"] = { mono, grows, first: lens[0], last: lens[lens.length - 1], midEndY: l.y1, apex, cap: l.cap, fullCap: full.cap, fullEndY: full.y1, ceilingY: T.ceilingY, lens: lens.map((q) => Math.round(q)) };
+      }
+      return out;
+    });
+    for (const k of ["rally", "serve"]) {
+      const q = r[k];
+      // (on the serve the game lifts a weak serve just over the height line, so its line starts long: it must still never shrink)
+      check(`${k}: the aim line grows (never shrinks) as the hold goes from a tap to full${k === "rally" ? ", and a tap is short" : ""}`, q.mono && q.grows >= 3 && (k === "serve" || q.first < q.last / 2), q);
+      check(`${k}: at a mid hold the line's end is the apex of the hit's real path (within 5 px)`, q.cap === "apex" && Math.abs(q.midEndY - q.apex) <= 5, q);
+    }
+    check("a full hold straight up reaches the truss", r.rally.fullCap === "truss" && Math.abs(r.rally.fullEndY - r.rally.ceilingY) <= 2, r.rally);
+    await page.close();
+  }
+  // ---- No slam on serve (Brian, 2026-12-05): a serve that bonks the bare truss loses the point; later hits still slam ----
+  {
+    const { page } = await open("&cut=0");
+    const r = await page.evaluate(() => {
+      const hb = window.__HB, T = hb.T, out = { serve: [], robot: { n: 0, faults: 0, smashes: 0 }, later: null, banner: /No slam on serve!/.test(document.documentElement.outerHTML) };
+      for (const tilt of [-14, -10, -6, 8, 12, 16]) {
+        hb.startMatch(); let k = 0; while (!hb.S.serveWait && k++ < 600) hb.update(1 / 60);
+        const p0 = hb.players[0]; p0.tilt = tilt; hb.startCharge(0); p0.charge = T.chargeTime; hb.releaseHit(0);
+        let smash = false;
+        for (let j = 0; j < 900 && hb.S.screen === "play"; j++) { hb.update(1 / 60); if (hb.S.smash) smash = true; }
+        out.serve.push({ tilt, smash, reason: hb.S.reason, score: hb.S.score.slice() });
+      }
+      // the same kind of hit later in the rally still slams (this one is hit from the same spot as the first rally test)
+      hb.startMatch(); hb.S.serveWait = false; hb.S.turn = 0; hb.S.lastHitter = 1; hb.S.screen = "play"; hb.S.rallyHits = 1;
+      const g = hb.ceilingGaps()[1], pl = hb.players[0]; pl.x = g.cx - 20; pl.tilt = 0;
+      hb.ball.phase = 0; hb.ball.x = g.cx; hb.ball.y = hb.PAW_Y - 20; hb.ball.vx = 0; hb.ball.vy = 0; hb.ball.live = true; pl.charging = true; pl.charge = T.chargeTime; hb.releaseHit(0);
+      let sm = false; for (let j = 0; j < 900 && hb.S.screen === "play"; j++) { hb.update(1 / 60); if (hb.S.smash) { sm = true; break; } }
+      out.later = { smash: sm, reason: hb.S.reason };
+      // the robot's own serves: it serves 30 times and never loses a point to the rule
+      for (let n = 0; n < 30; n++) {
+        hb.startMatch(); hb.S.score = [0, 0]; hb.serve(1);
+        for (let j = 0; j < 60 * 12 && hb.S.rallyHits === 0 && hb.S.screen === "play"; j++) hb.update(1 / 60);
+        const firstHit = hb.S.rallyHits > 0;
+        for (let j = 0; j < 60 * 6 && hb.S.screen === "play"; j++) { hb.update(1 / 60); if (hb.S.reason === "serveslam") break; }
+        out.robot.n++; if (hb.S.reason === "serveslam") out.robot.faults++; if (firstHit && hb.S.smash && hb.S.rallyHits === 1) out.robot.smashes++;
+      }
+      return out;
+    });
+    const slams = r.serve.filter((q) => q.reason === "serveslam");
+    check("a full-hold serve into a gap ends the point at once: the robot scores, the reason is the new one, nothing smashes", slams.length >= 2 && slams.every((q) => q.score[1] === 1 && q.score[0] === 0 && !q.smash) && r.serve.every((q) => !q.smash), r.serve);
+    check("a full-hold hit later in the rally still smashes", r.later.smash === true && r.later.reason !== "serveslam", r.later);
+    check("the robot never loses a point to the no-slam-on-serve rule on its own serves (30 serves)", r.robot.n === 30 && r.robot.faults === 0, r.robot);
+    // the same rule against the robot: its serve (the first hit of a point) that bonks the bare truss loses the point to Squatch
+    const rb = await page.evaluate(() => {
+      const hb = window.__HB, T = hb.T, out = [];
+      for (const g of hb.ceilingGaps()) {
+        hb.startMatch(); hb.S.score = [0, 0]; hb.S.serveWait = false; hb.S.turn = 1; hb.S.lastHitter = 0; hb.S.screen = "play"; hb.S.rallyHits = 0; hb.S.serveHit = false;
+        const pl = hb.players[1]; pl.x = g.cx - 20; pl.tilt = 0;
+        hb.ball.phase = 0; hb.ball.x = g.cx; hb.ball.y = hb.PAW_Y - 20; hb.ball.vx = 0; hb.ball.vy = 0; hb.ball.live = true; pl.charging = true; pl.charge = T.chargeTime; hb.releaseHit(1);
+        let smash = false; for (let j = 0; j < 900 && hb.S.screen === "play"; j++) { hb.update(1 / 60); if (hb.S.smash) smash = true; }
+        out.push({ reason: hb.S.reason, score: hb.S.score.slice(), smash });
+      }
+      return out;
+    });
+    check("a robot serve into a bare gap loses the point to Squatch too, with no smash", rb.some((q) => q.reason === "serveslam") && rb.filter((q) => q.reason === "serveslam").every((q) => q.score[0] === 1 && q.score[1] === 0 && !q.smash), rb);
+    check("the page has the banner and the How to play line", /No slam on serve!/.test(readFileSync(pagePath, "utf8")));
+    await page.close();
+  }
+  // ---- the cutscene's feet and the outro's hop down (Brian, 2026-12-06) ----
+  {
+    const { page, ended } = await open("");
+    const info = await page.evaluate(() => {
+      const hb = window.__HB, top0 = 320, top1 = 340;   // the stage top in the hall picture: the light band above the stage's front face
+      const walk = []; for (let i = 0; i <= 20; i++) walk.push(hb.castPlace(i / 20, 0));
+      const end = hb.castPlace(1, 0);
+      return { endSq: end.sq.y, endRobot: end.robot.y, top0, top1, startSq: walk[0].sq.y, midOk: walk.slice(10).every((w) => w.sq.y <= 372), land: [hb.LAND_SQ.y, hb.LAND_ROBOT.y] };
+    });
+    check("at the end of the intro walk both players' feet are on the stage top, not on its front face", info.endSq >= info.top0 && info.endSq <= info.top1 && info.endRobot >= info.top0 && info.endRobot <= info.top1 && info.startSq > 450, info);
+    await page.evaluate(() => { const hb = window.__HB; hb.startMatch(); hb.S.score = [5, 2]; hb.S.screen = "end"; hb.pressButton(); });
+    // play the outro frame by frame: record each frame's feet, and whether onEnd has come yet
+    const run = await page.evaluate(() => {
+      const hb = window.__HB, frames = [];
+      for (let i = 0; i < 400 && hb.S.cut; i++) { const st = hb.cutState(hb.S.cut), pl = hb.castPlace(st.walk, st.down); frames.push({ t: hb.S.cut.t, down: st.down, sq: pl.sq.y, rb: pl.robot.y - (pl.robot.hop || 0), sqx: pl.sq.x }); hb.update(1 / 60); }
+      return { frames, cutAfter: hb.S.cut, screen: hb.S.screen };
+    });
+    await sleep(100);
+    const f = run.frames, hopFrames = f.filter((q) => q.down > 0 && q.down < 1), first = f[0], last = f[f.length - 1];
+    const lifted = hopFrames.some((q) => q.sq < Math.min(first.sq, ...f.filter((r) => r.down >= 1).map((r) => r.sq)) - 10);   // the arc goes higher than the stage top
+    check("the outro shows both players on the stage top first, then hop frames (at least 20), then on the floor, all before onEnd", first.sq <= 340 && first.rb <= 340 && hopFrames.length >= 20 && last.sq > 450 && last.rb > 450 && lifted && run.cutAfter === null && ended.length === 1 && ended[0].won === true, { n: f.length, hop: hopFrames.length, first, last, ended: ended.length });
+    check("the feet come down over the hop (the players end lower than they start)", hopFrames.length > 0 && hopFrames[hopFrames.length - 1].sq > hopFrames[0].sq - 5 && last.sq - first.sq > 100, { a: hopFrames[0], b: hopFrames[hopFrames.length - 1] });
+    await page.close();
+  }
   // ---- Brian, 2026-12-05: "Plain bar slams everywhere". A hit just beside a drawn hazard slams; squarely on it pops. ----
   {
     const { page } = await open("&cut=0");
     const hit = (xs) => page.evaluate((xs) => {
       const hb = window.__HB, T = hb.T, out = [];
       for (const x of xs) {
-        hb.startMatch(); hb.S.serveWait = false; hb.S.turn = 0; hb.S.lastHitter = 1; hb.S.screen = "play";
+        hb.startMatch(); hb.S.serveWait = false; hb.S.turn = 0; hb.S.lastHitter = 1; hb.S.screen = "play"; hb.S.rallyHits = 1;   // a hit later in the rally, not the serve
         const pl = hb.players[0]; pl.x = x - 20; pl.tilt = 0;
         hb.ball.phase = 0; hb.ball.x = x; hb.ball.y = hb.PAW_Y - 20; hb.ball.vx = 0; hb.ball.vy = 0; hb.ball.live = true;
         pl.charging = true; pl.charge = T.chargeTime; hb.releaseHit(0);
@@ -262,18 +369,19 @@ try {
       await page.waitForFunction(() => window.__HB && window.__HB.PAW_Y);
       await page.evaluate(() => {
         window.__HB.startMatch(); window.__seen = { slam: null, pop: false };
-        setInterval(() => { const h = window.__HB; if (!h) return; if (h.S.smash && !window.__seen.slam) window.__seen.slam = { x: Math.round(h.ball.x), y: Math.round(h.ball.y), vy: 0 }; if (h.S.smash && window.__seen.slam) window.__seen.slam.vy = Math.max(window.__seen.slam.vy, Math.round(h.ball.vy)); if (h.S.reason === "pop") window.__seen.pop = true; }, 4);
+        setInterval(() => { const h = window.__HB; if (!h) return; if (h.S.reason) window.__seen.reason = h.S.reason; if (h.S.smash && !window.__seen.slam) window.__seen.slam = { x: Math.round(h.ball.x), y: Math.round(h.ball.y), vy: 0 }; if (h.S.smash && window.__seen.slam) window.__seen.slam.vy = Math.max(window.__seen.slam.vy, Math.round(h.ball.vy)); if (h.S.reason === "pop") window.__seen.pop = true; }, 4);
       });
       const pt = await page.evaluate((x) => window.__HB.pagePoint(x, 130), ax);
       await page.mouse.move(pt.x, pt.y); await page.mouse.down(); await sleep(1800); await page.mouse.up(); await sleep(1400);
       return page.evaluate(() => window.__seen);
     };
     // His serve starts at x 358. Aiming a little left sends it up the stretch between the fan and the mirror ball; aiming right of the lights' end, the one between the mirror ball and the lights.
+    // (since Brian's \"no slam on the serve\" rule these serves end the point instead of slamming; later hits still slam, see the checks above)
     let left = null, mid = null;
-    for (const ax of [190, 210, 230]) { const r = await tryAim(ax); if (r.slam && !r.pop) { left = r; break; } }
-    for (const ax of [380, 370, 390]) { const r = await tryAim(ax); if (r.slam && !r.pop) { mid = r; break; } }
-    check("a real press-hold-release up the stretch between the fan and the mirror ball slams the balloon down", !!left && left.slam.x > 236 && left.slam.x < 316 && left.slam.vy >= 400, left);
-    check("a real press-hold-release up the stretch between the mirror ball and the lights slams it down", !!mid && mid.slam.x > 444 && mid.slam.x < 524 && mid.slam.vy >= 400, mid);
+    for (const ax of [190, 210, 230]) { const r = await tryAim(ax); if (r.reason === "serveslam") { left = r; break; } }
+    for (const ax of [380, 370, 390]) { const r = await tryAim(ax); if (r.reason === "serveslam") { mid = r; break; } }
+    check("a real press-hold-release serve up the stretch between the fan and the mirror ball ends the point (No slam on serve!), no smash", !!left && !left.slam && !left.pop, left);
+    check("a real press-hold-release serve up the stretch between the mirror ball and the lights ends the point the same way", !!mid && !mid.slam && !mid.pop, mid);
     await page.close();
   }
 

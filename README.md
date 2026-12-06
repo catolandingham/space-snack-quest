@@ -4,24 +4,24 @@
 | Lines | Heading |
 | --- | --- |
 | 26–36 | # Space Snack Quest |
-| 37–44 | ## Hit Balloon (side game, not in Chapter 1) |
-| 45–285 | ## Chapter 1 redesign (on main) |
-| 286–300 | ## Music credits |
-| 301–331 | ## Source and build |
-| 332–342 | ## Debug link |
-| 343–350 | ## Automatic checks |
-| 351–354 | ## Screen fit |
-| 355–380 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 381–388 | ## Scene 1 morning |
-| 389–392 | ## SKIP on the sing-along |
-| 393–396 | ## The morning's new order and lines that move on by themselves |
-| 397–400 | ## Chapter 1 kid robot |
-| 401–417 | ## Phase 1: kitchen and diner clarity |
-| 418–430 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 431–444 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 445–454 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 455–472 | ## Progression tests |
-| 473–499 | ## Left as they were |
+| 37–46 | ## Hit Balloon (side game, not in Chapter 1) |
+| 47–287 | ## Chapter 1 redesign (on main) |
+| 288–302 | ## Music credits |
+| 303–333 | ## Source and build |
+| 334–344 | ## Debug link |
+| 345–352 | ## Automatic checks |
+| 353–356 | ## Screen fit |
+| 357–382 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 383–390 | ## Scene 1 morning |
+| 391–394 | ## SKIP on the sing-along |
+| 395–398 | ## The morning's new order and lines that move on by themselves |
+| 399–402 | ## Chapter 1 kid robot |
+| 403–419 | ## Phase 1: kitchen and diner clarity |
+| 420–432 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 433–446 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 447–456 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 457–474 | ## Progression tests |
+| 475–501 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -35,6 +35,8 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 **New here?** Read [`docs/START-HERE.md`](docs/START-HERE.md). It names the four files that say what Chapter 1 should be, the ranked problem list, and the loop to follow. Brian's own messages are in [`docs/grok-archive/squatchbot-brian-words.md`](docs/grok-archive/squatchbot-brian-words.md).
 
 ## Hit Balloon (side game, not in Chapter 1)
+
+2026-12-06 (`side/hit-balloon`, PR #170, draft): Brian's three asks. (a) No slam on the serve: the first hit of a point that bonks the bare truss hard loses the point, for Squatch and for the robot (the robot never tries it); the banner reads "No slam on serve!" and the How to play card has the same line; later hits still slam. (b) The aim line starts at the balloon, grows as the player holds, and ends at the apex of the hit or at the truss if it would reach it; no marker on it. (c) The intro walk-up puts both players' feet on the stage top, and the outro has both hop down off the stage while the rig is hauled up, before onEnd. Tests: `tests/hit-balloon-stage.mjs`. Not yet played by a person.
 
 2026-12-05 (`side/hit-balloon`, draft, do not merge until Brian says yes): a standalone page beside the game, so Brian can open it on his iPhone. Brian said yes to this version: `hit-balloon.html` is v4 (classic fan with a light, silver disco ball, party lights). The floor they stand on is the locked Great Hall stage deck, cropped and scaled so it runs off both sides. A loss offers PLAY AGAIN or GIVE UP. On a phone the same court is as wide as the screen and sits on the bottom; the space above is the wall color. On his serve he starts beside the balloon, at paw height on his aim side, and cannot walk. He holds to aim then lets go, and even a short let-go sends it over the line. The robot's serve still drops. Test: `tests/hit-balloon.mjs`, `tests/hit-balloon-pass.mjs`, and `tests/hit-balloon-serve.mjs`. Docs match main: yes. Not yet played by a person.
 
