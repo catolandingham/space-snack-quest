@@ -410,3 +410,6 @@ export const WOOKIEE_PANELS = Object.freeze([
     return { pic: "banish", ...sizes(), door: { w: SHIP.door.w * STORY.unit, h: SHIP.door.h * STORY.unit }, outside: walkers.filter((w) => !w.inside).length, bubble: b, head };
   },
 ]);
+
+/** The AIR SCRUBBER as the TV story draws it (units around the picture's middle), for the hall's memorial plaque (hall-jokes-art.js). */
+export { scrubber as drawScrubber };

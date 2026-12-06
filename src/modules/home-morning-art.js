@@ -65,8 +65,6 @@ export const TRACE = Object.freeze({
   rocket: Object.freeze({ x0: 322, x1: 400, y0: 520, y1: 610 }),
   bag: Object.freeze({ x0: 805, x1: 887, y0: 427, y1: 514 }),
 });
-/** The dashed outline round the things the game draws: thicker than a room thing's, so it shows on a phone. */
-export const DRAWN_OUTLINE = Object.freeze({ width: 7, dash: 14, gap: 3 });
 // The rocket is drawn in 46 units (base to nose); this many game pixels to a unit at its room size.
 const ROCKET_UNIT = MORNING_SIZES.rocket / 46;
 
