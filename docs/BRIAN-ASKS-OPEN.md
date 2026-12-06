@@ -4,26 +4,26 @@
 | Lines | Heading |
 | --- | --- |
 | 28–37 | # Brian's asks that are not in the game yet |
-| 38–109 | ## 1. Build next |
-| 110–147 | ## 2. Needs your eyes |
-| 148–151 | ## 3. Your instructions disagree |
-| 152–153 | ## 4. Everything else not built |
-| 154–167 | ### Morning and home |
-| 168–177 | ### Party |
-| 178–189 | ### Playthrough 2026-11-23 (party, for the party rebuild) |
-| 190–200 | ### Playthrough 2026-11-30 (party and dress-up) |
-| 201–204 | ### Party video notes and answers, 2026-11-24 (not built yet) |
-| 205–209 | ### Snacks and dress-up |
-| 210–218 | ### Day 2 and night |
-| 219–223 | ### Escape and later chapters |
-| 224–227 | ### Looks and lines |
-| 228–235 | ### Sound |
-| 236–239 | ### Words and rules |
-| 240–252 | ### How the bots work |
-| 253–260 | ### Ideas kept from closed pull requests (Brian's "10a", 2026-11-23) |
-| 261–265 | ### Added 2026-12-04 (audit of 2026-11-30 and the open pull requests) |
-| 266–293 | ## 5. Merged, in a pull request, and being built |
-| 294–306 | ## 6. Corrections to the checkers |
+| 38–108 | ## 1. Build next |
+| 109–146 | ## 2. Needs your eyes |
+| 147–150 | ## 3. Your instructions disagree |
+| 151–152 | ## 4. Everything else not built |
+| 153–166 | ### Morning and home |
+| 167–176 | ### Party |
+| 177–188 | ### Playthrough 2026-11-23 (party, for the party rebuild) |
+| 189–199 | ### Playthrough 2026-11-30 (party and dress-up) |
+| 200–203 | ### Party video notes and answers, 2026-11-24 (not built yet) |
+| 204–208 | ### Snacks and dress-up |
+| 209–217 | ### Day 2 and night |
+| 218–222 | ### Escape and later chapters |
+| 223–226 | ### Looks and lines |
+| 227–234 | ### Sound |
+| 235–238 | ### Words and rules |
+| 239–251 | ### How the bots work |
+| 252–259 | ### Ideas kept from closed pull requests (Brian's "10a", 2026-11-23) |
+| 260–264 | ### Added 2026-12-04 (audit of 2026-11-30 and the open pull requests) |
+| 265–292 | ## 5. Merged, in a pull request, and being built |
+| 293–305 | ## 6. Corrections to the checkers |
 <!-- /section-index -->
 # Brian's asks that are not in the game yet
 
@@ -46,7 +46,6 @@ N1. **Play as Mops at the end of Day 1: leave the rocket, stamp the note. Needed
 N2. **Bigger fur tuft (#148).** "Tuft needs to be bigger" (review card 1). Do it in the shared drawing in `src/modules/party-vent.js`, so every vent gets it.
 N3. **Hall jokes rework (#165): GANITOR off Day 1, the wanted poster out, Hypo-Alien-Genic kept, the memorial plaque in.** "I don't like ganitor reveal on day 1 - let's keep the current flow. Instead, why don't we move it to a conversation between robots and ganitor but that can be lower priority fo rnow unless you push bck. Drop the wnated poster idea" (card 8). Hypo-Alien-Genic stays; asked if row 24 still stands, he said "yes" to the change. The plaque comes back as a memorial built exactly like mockup 4 (`shots/feat-hall-jokes-back/plaque-memorial-mockup.png` in the private pickup folder): "Yes, build it". It is not a secret: "i don't think this counts as a secret, right? it's just more like looking around in the main room". So no star and not in the secrets count: an ordinary look in the Day 2 hallway, prompt "LOOK · plaque" (approved, "Yes"). The picture reuses `scrubber()` from `src/modules/tv-story-art.js`. No spoken line with it unless he approves one. Show him a still of the built plaque before pushing. Replaces row 24.
 N6. **Mars letter out, the note slipped into the box with no writing scene.** Story answers of 2026-11-30: 3C ("take it out of the vent and it can just be slipped into the box, but it should say the same thing it currently does. We don't need to see him writing it.") and "Yeah, I agree with just dropping the Mars letter entirely." The letter is still in `src/modules/escape-art.js` and `cutaway.js`. Replaces the Mars part of row 23.
-N7. **The party dance circle goes away after one dance.** "After you dance once, the circle should go away. but you can go back and keep goin gif you want. Agreed?" Answer: "Yes". He can walk back and dance again.
 N8. **The ball fools everyone except guards, and a card teaches it.** Brian: "I think it's already that only guards see it...that's why mop can explain it with \"big hairball\" etc." The code today lets any watcher whose cone is on a ball within about 70 px for 2 s find him (R43; `lunch-sneak.js` ballWatch, evening, escape and pickup copies). Change it so guests and robots never find a ball; guards keep today's rule. Teach it at beat 37, right after the robot rolls past and the ball works, with one `teach(id, at)` card: "This is when we teach him that hiding in a ball doesn't work with guards - shoud just be a popup that says this appears to work with other characters but won't work with guards - improve langauge - maybe show a visual and indicatee he'll need to hide in objects or run if a guard comes?" The line, "Guards can spot a ball up close.": "Good, but let's maybe do a visual?" So that line with a picture made from the game's own drawings (the robot rolling past the ball, a guard looking straight at it, a plant or crate to hide in). Show him the still before building the rest.
 N9. **Snacks leave the counter; no Day 2 snack.** "What if we just dropped getting snack on day 2 enitrely? I think it reads dumb. Also, food should actually disappear from counter on day 1 and be gone on day 2 if player took it all". Build: each snack he takes vanishes from the counter that night; on Day 2 the counter still shows them gone if he took them all; no one remarks on it. Check what the counter draws today first. Replaces row 22.
 N10. **BUG: the shirt shows in close-ups when he is not wearing it.** "It's just that shirt shouldn't show up in bar close up when he's stealing food or other scenes if he isn't wearing it." Every picture draws only what he wears. Also check and report that the new clothes are in the closet and Squatch draws right with and without the shirt (make a still of both).
@@ -62,7 +61,7 @@ N19. **The Mop-Off robots still skip their corners.** Brian, 2026-11-28 (source:
 
 Rule fixes first (the same rule, built in some places and not others):
 
-R1. **A cone shows only when Squatch is close enough to be caught and he is not in disguise.** Brian, 2026-12-04: "I thought all cones just came up when someone was close enough to squatch to trigger it and he's not in a disguise. So, yes, drop that". Busy watchers use a short cone under the same rule (Brian, 2026-11-29: "A and it should be universal"; and "Short cones for all, but only if squatch is so close they'd be triggered", r9 log lines 77 and 78). Not wanted: cones always on while a watcher is on screen; the branch for it was dropped. To do: on pickup day the robots showed cones while far from Squatch (Brian, 2026-12-04, review card 13: "On pickup day, why do all of the robots have cones? If they're not close to squatch they shouldn't, right?"). Check and fix them under this rule. Answered 2026-11-30: "Sleepwalker and Sleeping Bay robots don't need cones." (closed, no change).
+R1. **A cone shows only when Squatch is close enough to be caught and he is not in disguise.** Brian, 2026-12-04: "I thought all cones just came up when someone was close enough to squatch to trigger it and he's not in a disguise. So, yes, drop that". Busy watchers use a short cone under the same rule (Brian, 2026-11-29: "A and it should be universal"; and "Short cones for all, but only if squatch is so close they'd be triggered", r9 log lines 77 and 78). Not wanted: cones always on while a watcher is on screen; the branch for it was dropped. Pickup day's bay robots are built to this rule (`fix/pickup-cones`, 2026-12-05; Brian, 2026-12-04, review card 13: "On pickup day, why do all of the robots have cones? If they're not close to squatch they shouldn't, right?"). Still to check under this rule: the other days' robots and guests (the escape night's bay robots, the office robot, the hallway pen). Answered 2026-11-30: "Sleepwalker and Sleeping Bay robots don't need cones." (closed, no change).
 R2. **Every vent whose swirl is drawn takes fur (or a costume piece, in disguise).** Brian, Squatchbot thread (`docs/grok-archive/squatchbot-brian-words.md` [26]): "I'm okay with the idea of a fur alert. Happening if there's a reason why, like if Squatch gets too close to the vent. That would make sense. And he learns early on, if he gets too close to the vent, that's one way to set off the alert." and "maybe we should show hair, like, getting to the vent." Today, 2026-12-04 (Squatch Pickup Chat), about the daytime Day 2 bay: "it seems like he can walk over vent without having it suck in his fur?" (the Day 2 bay is in PR #148). PR #163 lists where the rule is missing: the hall vent in the Day 2 lunch sneak and in 36b (not drawn, no pull), the pickup-day bay vent (swirl drawn, no fur, no costume tug), the escape-night bay vent (no fur), the hall vent in the escape bar trip and on pickup day. DECISIONS.md summarises an earlier ruling as the fur rule applying at night unless the vent is off; that is a summary, not his words, and the vent rule above settles it. Answered 2026-12-04: draw a swirl on the hall floor vents so they take fur too ("A"); show him a still of the swirl first.
 
 The small sure wins (all seven answered "Yes" on 2026-12-04: go ahead with all seven):

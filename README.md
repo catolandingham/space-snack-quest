@@ -4,23 +4,23 @@
 | Lines | Heading |
 | --- | --- |
 | 25–37 | # Space Snack Quest |
-| 38–279 | ## Chapter 1 redesign (on main) |
-| 280–294 | ## Music credits |
-| 295–325 | ## Source and build |
-| 326–336 | ## Debug link |
-| 337–344 | ## Automatic checks |
-| 345–348 | ## Screen fit |
-| 349–374 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 375–382 | ## Scene 1 morning |
-| 383–386 | ## SKIP on the sing-along |
-| 387–390 | ## The morning's new order and lines that move on by themselves |
-| 391–394 | ## Chapter 1 kid robot |
-| 395–411 | ## Phase 1: kitchen and diner clarity |
-| 412–424 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 425–438 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 439–448 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 449–466 | ## Progression tests |
-| 467–493 | ## Left as they were |
+| 38–282 | ## Chapter 1 redesign (on main) |
+| 283–297 | ## Music credits |
+| 298–328 | ## Source and build |
+| 329–339 | ## Debug link |
+| 340–347 | ## Automatic checks |
+| 348–351 | ## Screen fit |
+| 352–377 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 378–389 | ## Scene 1 morning |
+| 390–393 | ## SKIP on the sing-along |
+| 394–397 | ## The morning's new order and lines that move on by themselves |
+| 398–401 | ## Chapter 1 kid robot |
+| 402–418 | ## Phase 1: kitchen and diner clarity |
+| 419–431 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 432–445 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 446–455 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 456–473 | ## Progression tests |
+| 474–500 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -37,6 +37,7 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 
 ## Chapter 1 redesign (on main)
 
+2026-12-05 (`fix/dance-circle-once`, not merged): the dance spot's gold outline shows only until he has danced once; after that it is gone, also after ↺, and standing in the spot still offers DANCE so he can dance again (Brian, 2026-12-04, N7: "After you dance once, the circle should go away. but you can go back and keep goin gif you want. Agreed?" "Yes"). The party dance button reads just "DANCE" (Brian, 2026-12-05: "DANCE · circle" is gone; the line is `button-dance` in `src/modules/party-lines.js`, row 32 of `docs/PARTY-LINES-FOR-BRIAN.md`). `danceRingShown` in `src/modules/party-hall.js`, used by `party-view.js`; test `tests/party-dance-once.mjs`; `tests/party-bar-goal.mjs` updated. Docs match main: yes. Not yet played by a person.
 2026-12-04 (42-star scoreboard, branch `feat/42-stars`, worktree `ssq-stars`, not pushed, not merged; STACKED on `fix/playtest-1130`, PR #153, because that branch adds the new Mop-Off scoring, and it also merges main so #154's Other row is under it): Chapter 1 now pays 42 stars, the split Brian approved on 2026-12-01 ("Yeah, I'm good with the 42-star split you suggested.", and "Remember that the janitor wants to be able to clean up the whole party afterward to maximize points."). One data table, `src/modules/star-split.js`: Party 10 (snacks 2, dancing 3, group photo 2, cleaning up the whole party 3, the Spotless! bonus), Sneaking 10 (each of the 5 night walks 1, never caught 5), Mop-Off 5 (1 for each fifth of a perfect mop), Secrets 16 (2 for each of the 8 secrets), Other 1 (singing on time, was 10). The board reads "of 42". The snacks and the dance still count in small pieces inside, and pay whole stars as each share is complete. The chapter-end number in the old game code (`ghost1`) is now 5. Chapters 2 to 4 are unchanged. `docs/TUNING-PINS.json` photo-bonus now reads the table (25 to 2), on Brian's 2026-12-01 yes to the split; the Chapter 2 to 4 "Never caught! +250" pin is untouched. An older save (written before the split) is scaled to the new split when it is read, not shown as full rows. The goat airlock secret (+50, `ee("secret","goatspace")`) sits in the old S8/S9 scenes, which only a debug link reaches (the old opening `Sp` is never called), so it is left alone. New test `tests/star-split.mjs`; the tests that used the old numbers were updated. Not yet played by a person.
 2026-11-30 (playtest fixes, branch `fix/playtest-1130`, not pushed, not merged): six fixes from Brian's playtest. (1) As the dance opens, the band's line "Stormtop-vania 1-2-3-4-5!" shows over them in the dance view (`dance-band-line.js`). (2) While he dances the crowd is quieter (0.3, was 0.5) and the band louder (0.8, was 0.6): the song sits about 10 dB over the crowd, where it was about 3; pinned (`dance-band-level`, `dance-crowd-level`). (3) The swipe-to-clean Mop-Off is the default everywhere; the old one opens only with `?mopoff=1` on a local page. (4) Once every snack is stolen the potato's exchange and close-up start by themselves at the next free moment. (5) The POOP zoom is one picture with no room frame between the look and the line, and the bubble keeps off the word. (6) The sleepy head-butt works all through night one's sneak-out, from the start in bed to the walk back. Tests: party-band-shout, party-dance, sound-out, mopoff-v2, mopoff-cutaway and mopoff-fixes (old, ?mopoff=1), escape-mops, ch1-playthrough, ch1-kid-play, egg-potato, egg-crate (frame by frame), home-looks, egg-kick (real double taps). Docs match main: yes. Not yet played by a person.
 
@@ -50,6 +51,8 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 
 2026-11-30 (`fix/morning-crate-sing`, not merged): Day 1's morning. Squatch is drawn in front of the crate bed while he climbs out of it (the crate's front wall used to be painted over him: Brian, "Getting out of the bed in scene one glitches"). Singing "Floating in space" on the beat pays 10 stars once, a SING ALONG tap from 1.5 s before a lyric to 0.4 s after (Brian, "we should get points for singing floating in space at the right time", then "seems like it should be 10 stars maybe??"), and the end-of-chapter board has a last row, "Other" (his word), that shows them (0 / 10; the chapter total is 1005 with eight secrets; the four approved rows are unchanged). Tests: `tests/morning-climb.mjs`, `tests/morning-sing-stars.mjs`, `tests/egg-tally.mjs`. Docs match main: yes. Not yet played by a person.
 2026-11-30 (`feat/home-looks`, not merged): Squatch's things at home talk back. A tap on the Stars Cakes chart over his bed opens it close up, then he says two lines; a tap on the STAY IN HERE poster, the TV (while off), the wall speaker, the desk (when homework is not the goal) or, on Day 2, anywhere on the crate bed (the FRAGILE label's line; one tap on POOP gives it after 0.4 s, a double tap is the egg) gives one line each; no bucket line (Brian: too confusing), the thing glowing soft white (`src/modules/home-looks.js`, words in `home-looks-lines.js`). Also LOOK · <thing> on the big button by each. Day 1 home alone, Day 2's home morning, Day 2's evening home alone. Test: `tests/home-looks.mjs`.
+
+2026-12-05 (`fix/pickup-cones`, not merged): on pickup day a bay robot's cone now shows only when Squatch is close enough to be caught and he is not in a whole goat costume (Brian, 2026-12-04, DECISIONS "Brian's answers of 2026-12-04", Cones); before, every bay robot drew its cone whole wherever he stood. It uses the shared nearness fade (`robotConeShow` in `src/modules/bay-watch.js`, from `coneShowFor`); the "?" and the alarm are unchanged. `tests/pickup-cones.mjs` walks every step with robots. Docs match main: yes. Not yet played by a person.
 
 2026-11-30 (`fix/disguise-no-cones`, draft, not merged): in a whole disguise at the party no cones are drawn (the "?" still shows); they come back when a piece falls off, and a fallen piece can be picked up at once, as Brian asked.
 36b's room check no longer flips between runs (2026-11-29, branch `fix/room-physics-36b`, draft, not merged). The cleaning robots in the party hall mop on the game's own clock. The check used to wait on the real clock, so by the time Squatch walked the counter a robot had already moved for however long the page took to open, and which way it faced when it turned changed every run. One run ran out of taps; another blamed that facing. The check now starts that beat again and steps the game by a fixed amount, from four fixed points across one whole mopping round (the start, a quarter, a half and three quarters), so the turn at the end of a lane is checked and not only the robots' first place. The record of a move through a solid is cleared before that start, so the start itself is included. It still fails if Mops stands in the snack counter or in anyone. The game itself was not changed. Docs match main: yes. Not yet played by a person.

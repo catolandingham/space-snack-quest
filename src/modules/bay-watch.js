@@ -11,7 +11,7 @@
  * PLACEHOLDERS for Brian, except what the locked picture fixes.
  */
 import { clipToRoomFrame } from "./room-frame.js";
-import { distToCone, coneFrom, SQUATCH_OUTLINE } from "./party-watch.js";
+import { distToCone, coneFrom, coneShowFor, SQUATCH_OUTLINE } from "./party-watch.js";
 import { findPath } from "./tap-path.js";
 import { drawPerson, LOOKS, drawMark, TORCH } from "./party-art.js";
 import { adultPxFor } from "./room-sizes.js";
@@ -67,6 +67,21 @@ export function bodyPoints(sq, k) {
 export function coneOnBody(c, sq, k) {
   return bodyPoints(sq, k).some((p) => distToCone(p.x, p.y, c.ox, c.oy, c.a, c.half, c.len) <= 0);
 }
+/** How far cone `c` is from the nearest point of him as drawn at scale `k` (0 when it is on him). */
+export function coneEdgeOnBody(c, sq, k) {
+  let d = Infinity;
+  for (const p of bodyPoints(sq, k)) d = Math.min(d, distToCone(p.x, p.y, c.ox, c.oy, c.a, c.half, c.len));
+  return d;
+}
+/**
+ * How strongly a robot's cone shows (0 to 1), by Brian's one rule (2026-12-04, DECISIONS "Brian's answers of
+ * 2026-12-04", Cones): a cone shows only when Squatch is close enough to be caught and he is not in a whole disguise.
+ * Close is the shared nearness fade (party-watch.js coneShowFor: whole within 40 of the cone, gone past 120).
+ * `disguised`: the whole costume is on (no cone, as in the party, DECISIONS "No cones in a whole disguise").
+ */
+export function robotConeShow(c, sq, k, disguised) {
+  return disguised ? 0 : coneShowFor({ robot: true }, coneEdgeOnBody(c, sq, k), false, false);
+}
 /**
  * One watcher's sight, every frame: `w.seenT` grows while its cone is on him (and he is not hidden), and falls back to
  * 0 the moment it is not (`on`: the test of the cone on him; a cone cut by furniture passes its own, office-robot.js). Returns "" (nothing), "?" (registering) or "!" (seen: SIGHT.register reached).
@@ -76,8 +91,9 @@ export function watchTick(w, cone, sq, k, hidden, dt, on = coneOnBody) {
   return w.seenT >= SIGHT.register ? "!" : w.seenT > 0 ? "?" : "";
 }
 /** The cone drawn: dashed edge, a pale fill, yellow while it is on him (the same test as sight). Returns `inside`. */
-export function drawWatchCone(ctx, c, inside, beam = false) {
+export function drawWatchCone(ctx, c, inside, beam = false, show = 1) {
   ctx.save();
+  ctx.globalAlpha *= show;
   clipToRoomFrame(ctx); // (stops at the room's wall, R9)
   ctx.beginPath();
   ctx.moveTo(c.ox, c.oy);

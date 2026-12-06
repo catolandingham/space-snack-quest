@@ -795,7 +795,7 @@ const liveLines = (page) => page.evaluate(() => (window.__ss.op.log || []).filte
   s = await st(page);
   g.check("the Croc Boys walk back onto the stage (nobody jumps), and the second song starts", wb.phase === "done" && wb.max <= 12.5 && s.now.band.every((b, i) => Math.hypot(b.x - hall.CAST.band[i].x, b.y - hall.CAST.band[i].y) < 2) && s.now.song === 1 && s.now.sound.song === 1, [wb, s.now.band, s.now.song]);
   await place(page, hall.DANCE_SPOT.x, hall.DANCE_SPOT.y + 4);
-  s = await until(page, (q) => q.act === "DANCE · circle", 3000);
+  s = await until(page, (q) => q.act === "DANCE", 3000);
   g.check("after the photo the DANCE button is back in the spotlight", !!s, s && s.act);
   // no second photo: the second song ends and the third starts, with no countdown
   await place(page, 150, 585);
