@@ -16,7 +16,7 @@ import { ventDistance, VENT } from "./party-vent.js";
 /** The numbers (seconds, world pixels). `hold`: how long the vent stays stuck with fur after the alarm, so the player sees what is left. */
 export const VAC = Object.freeze({ hold: 1, rollIn: 0.8, perTuft: 0.35, suckMax: 1, bump: 0.4, rollOut: 0.7, scale: 0.8, off: 60, floorDrop: 14, intakeIn: 26, intakeUp: 9, gap: 14 });
 
-const ease = (u) => u * u * (3 - 2 * u);
+const vacEase = (u) => u * u * (3 - 2 * u);
 
 /** How long the sucking lasts for `n` tufts: each takes `perTuft`, the whole is never longer than `suckMax`. */
 export function suckTime(n) {
@@ -27,8 +27,8 @@ function place(vac, at) {
   const V = VAC,
     edge = vac.dir > 0 ? -V.off : 960 + V.off,
     stop = at.x - vac.dir * (V.intakeIn + V.gap); // its front edge (the intake) stops at the near edge of the pile, so the fur is in front of it, not under it
-  if (vac.ph === "in") vac.x = edge + (stop - edge) * ease(Math.min(1, vac.t / V.rollIn));
-  else if (vac.ph === "out") vac.x = stop + (edge - stop) * ease(Math.min(1, vac.t / V.rollOut));
+  if (vac.ph === "in") vac.x = edge + (stop - edge) * vacEase(Math.min(1, vac.t / V.rollIn));
+  else if (vac.ph === "out") vac.x = stop + (edge - stop) * vacEase(Math.min(1, vac.t / V.rollOut));
   else vac.x = stop;
   vac.y = at.y + V.floorDrop;
   vac.face = vac.ph === "out" ? -vac.dir : vac.dir;
