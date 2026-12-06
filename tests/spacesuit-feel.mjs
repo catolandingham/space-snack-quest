@@ -190,6 +190,7 @@ if (!quick) {
   const el = await phone.page.$("#game");
   await el.screenshot({ path: join(shots, "feel-phone-start.png") });
   const seen = { chase: false, star: false, jump: false, gap: false, duck: false, stand: false };
+  const near = { low: false, high: false, gap: false, block: false, crate: false };
   const end = Date.now() + 60000;
   let ducked = false;
   while (Date.now() < end) {
@@ -243,6 +244,10 @@ if (!quick) {
       await el.screenshot({ path: join(shots, "feel-phone-gap.png") });
       seen.gap = true;
     }
+    if (live.act && live.act.ahead > 45 && near[live.act.kind] === false) {
+      near[live.act.kind] = true;
+      await el.screenshot({ path: join(shots, "feel-phone-near-" + live.act.kind + ".png") });
+    }
     await sleep(30);
   }
   await phone.page.keyboard.up("ArrowDown");
@@ -250,6 +255,7 @@ if (!quick) {
   check("a real phone run reaches the door", after.phase === "win", after);
   await el.screenshot({ path: join(shots, "feel-phone-win.png") });
   check("the phone shots caught the chase, the tick, the duck, the jump, and the gap", seen.chase && seen.star && seen.duck && seen.stand && seen.jump && seen.gap && ducked, seen);
+  check("each obstacle was shot while it was still ahead", near.low && near.high && near.gap && near.block && near.crate, near);
   check("no page errors on the phone", phone.errors.length === 0, phone.errors);
   await phone.ctx.close();
 

@@ -254,7 +254,7 @@ export function startSpacesuitFeel(canvas, options) {
   }
 
   function inGapAt(s) {
-    return PIECES.some((p) => p.kind === "gap" && s > p.s - 4 && s < p.s + 26);
+    return PIECES.some((p) => p.kind === "gap" && s > p.s - 22 && s < p.s + 58);
   }
 
   function stumble(id) {
@@ -753,10 +753,10 @@ export function startSpacesuitFeel(canvas, options) {
         ctx.rotate(Math.sin(wob * 40) * 0.08);
         ctx.translate(-c.x, -c.y);
       }
-      if (p.kind === "low") paintBar(z, 22, false);
-      else if (p.kind === "crate") paintCrate(z, null);
-      else if (p.kind === "block") paintCrate(z, p.lane);
-      else if (p.kind === "high") paintBeam(z);
+      if (p.kind === "low") paintFloorPipe(z);
+      else if (p.kind === "crate") paintCargo(z);
+      else if (p.kind === "block") paintColumn(z, p.lane);
+      else if (p.kind === "high") paintOverhead(z);
       ctx.restore();
     }
     const dz = PLAYER_Z + (LENGTH - progress);
@@ -772,83 +772,104 @@ export function startSpacesuitFeel(canvas, options) {
     }
   }
 
-  function paintBar(z, top, striped) {
-    const left = project(-HALF + 6, top, z);
-    const right = project(HALF - 6, top, z);
-    const leftF = project(-HALF + 6, 0, z);
-    const rightF = project(HALF - 6, 0, z);
-    ctx.strokeStyle = "#1e2430";
-    ctx.lineWidth = Math.max(4, left.s * 4);
+  function deckSpan(z) {
+    const left = project(-HALF + 2, 0, z);
+    const right = project(HALF - 2, 0, z);
+    return { left, right, span: Math.max(8, right.x - left.x), y: (left.y + right.y) / 2 };
+  }
+
+  function paintFloorPipe(z) {
+    const d = deckSpan(z);
+    const thick = Math.max(22, d.span * 0.28);
     ctx.beginPath();
-    ctx.moveTo(leftF.x, leftF.y);
-    ctx.lineTo(left.x, left.y);
-    ctx.moveTo(rightF.x, rightF.y);
-    ctx.lineTo(right.x, right.y);
-    ctx.stroke();
-    ctx.lineWidth = Math.max(8, left.s * 11);
-    ctx.strokeStyle = striped ? "#d64545" : "#9aa7b3";
-    ctx.beginPath();
-    ctx.moveTo(left.x, left.y);
-    ctx.lineTo(right.x, right.y);
-    ctx.stroke();
-    ctx.lineWidth = Math.max(2, left.s * 1.6);
+    ctx.roundRect(d.left.x, d.y - thick, d.span, thick, thick * 0.5);
+    ctx.fillStyle = "#8ea0b0";
+    ctx.fill();
+    ctx.lineWidth = 4;
     ctx.strokeStyle = "#1e2430";
+    ctx.stroke();
+    ctx.strokeStyle = "#e7eef5";
+    ctx.lineWidth = Math.max(3, thick * 0.16);
+    ctx.beginPath();
+    ctx.moveTo(d.left.x + thick * 0.4, d.y - thick * 0.68);
+    ctx.lineTo(d.right.x - thick * 0.4, d.y - thick * 0.68);
+    ctx.stroke();
+    ctx.fillStyle = "#6e8294";
+    ctx.beginPath();
+    ctx.ellipse(d.left.x, d.y - thick * 0.5, thick * 0.22, thick * 0.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#1e2430";
+    ctx.lineWidth = 3;
     ctx.stroke();
   }
 
-  function paintCrate(z, lane) {
-    const span = lane == null ? HALF - 8 : 16;
-    const x = lane == null ? 0 : lane * LANE;
-    const a = project(x - span, 34, z);
-    const b = project(x + span, 34, z);
-    const c = project(x + span, 0, z);
-    const d = project(x - span, 0, z);
-    quad(a, b, c, d, lane == null ? "#c4b29a" : "#a89880");
+  function paintCargo(z) {
+    const left = project(-HALF + 10, 0, z);
+    const right = project(HALF - 10, 0, z);
+    const span = Math.max(8, right.x - left.x);
+    const h = Math.max(18, span * 0.2);
+    const y = (left.y + right.y) / 2;
+    ctx.fillStyle = "#c4b29a";
     ctx.beginPath();
-    ctx.moveTo(a.x, a.y);
-    ctx.lineTo(b.x, b.y);
-    ctx.lineTo(c.x, c.y);
-    ctx.lineTo(d.x, d.y);
-    ctx.closePath();
-    ctx.lineWidth = Math.max(2, a.s * 1.4);
+    ctx.roundRect(left.x, y - h, span, h, 4);
+    ctx.fill();
+    ctx.lineWidth = 4;
     ctx.strokeStyle = "#1e2430";
+    ctx.stroke();
+    ctx.strokeStyle = "#8d7b66";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(left.x, y - h * 0.45);
+    ctx.lineTo(right.x, y - h * 0.45);
     ctx.stroke();
   }
 
-  function paintBeam(z) {
-    const top = project(0, 78, z);
-    const bar = project(0, 40, z);
-    const foot = project(0, 0, z);
-    ctx.strokeStyle = "#5c6b7a";
-    ctx.lineWidth = Math.max(4, top.s * 3);
-    ctx.beginPath();
-    ctx.moveTo(top.x, top.y);
-    ctx.lineTo(bar.x, bar.y);
-    ctx.stroke();
+  function paintOverhead(z) {
+    const left = project(-HALF, 0, z);
+    const right = project(HALF, 0, z);
+    const span = Math.max(10, right.x - left.x);
+    const lift = Math.max(78, span * 0.9);
+    const thick = Math.max(16, span * 0.16);
+    const y = (left.y + right.y) / 2;
+    const yBar = y - lift;
+    ctx.fillStyle = "#5c6b7a";
+    ctx.fillRect(left.x - 2, yBar, 8, lift);
+    ctx.fillRect(right.x - 6, yBar, 8, lift);
+    ctx.lineWidth = 3;
     ctx.strokeStyle = "#1e2430";
-    ctx.lineWidth = Math.max(2, top.s);
-    ctx.stroke();
-    const left = project(-HALF + 4, 46, z);
-    const right = project(HALF - 4, 46, z);
-    const thick = Math.max(8, left.s * 8);
-    const stripes = 8;
-    for (let i = 0; i < stripes; i++) {
-      const u0 = i / stripes;
-      const u1 = (i + 1) / stripes;
-      ctx.strokeStyle = i % 2 ? "#f7f8fb" : "#d64545";
-      ctx.lineWidth = thick;
-      ctx.beginPath();
-      ctx.moveTo(left.x + (right.x - left.x) * u0, left.y + (right.y - left.y) * u0);
-      ctx.lineTo(left.x + (right.x - left.x) * u1, left.y + (right.y - left.y) * u1);
-      ctx.stroke();
-    }
-    ctx.strokeStyle = "#1e2430";
-    ctx.lineWidth = Math.max(2, left.s);
+    ctx.strokeRect(left.x - 2, yBar, 8, lift);
+    ctx.strokeRect(right.x - 6, yBar, 8, lift);
     ctx.beginPath();
-    ctx.moveTo(left.x, left.y);
-    ctx.lineTo(right.x, right.y);
+    ctx.roundRect(left.x - 4, yBar - thick, span + 8, thick, thick * 0.45);
+    ctx.fillStyle = "#9aa7b3";
+    ctx.fill();
+    ctx.lineWidth = 4;
     ctx.stroke();
-    void foot;
+    ctx.strokeStyle = "#e7eef5";
+    ctx.lineWidth = Math.max(2, thick * 0.18);
+    ctx.beginPath();
+    ctx.moveTo(left.x + 6, yBar - thick * 0.62);
+    ctx.lineTo(right.x - 6, yBar - thick * 0.62);
+    ctx.stroke();
+  }
+
+  function paintColumn(z, lane) {
+    const base = project(lane * LANE, 0, z);
+    const laneW = Math.abs(project(lane * LANE + 14, 0, z).x - project(lane * LANE - 14, 0, z).x);
+    const span = Math.max(18, laneW);
+    const h = Math.max(86, span * 3.4);
+    ctx.beginPath();
+    ctx.roundRect(base.x - span / 2, base.y - h, span, h, span * 0.45);
+    ctx.fillStyle = "#7f93a6";
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = "#1e2430";
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(base.x, base.y - h, span / 2, Math.max(4, span * 0.22), 0, 0, Math.PI * 2);
+    ctx.fillStyle = "#c5d4e2";
+    ctx.fill();
+    ctx.stroke();
   }
 
   function paintStarsWorld() {
@@ -862,80 +883,112 @@ export function startSpacesuitFeel(canvas, options) {
     }
   }
 
-  function paintSquatch() {
-    const feet = project(laneX * LANE, jumpH(), PLAYER_Z);
-    const sc = feet.s * 1.15;
-    const duck = duckingNow() && jumpT <= 0;
-    const swing = Math.sin(stride);
-    ctx.save();
-    ctx.translate(feet.x, feet.y + (shake > 0 ? Math.sin(shake * 70) * 3 : 0));
-    ctx.scale(sc, sc * (duck ? 0.6 : 1));
-    ctx.transform(1, 0, -0.12, 1, 0, 0);
-    const leg = (x, a) => {
-      ctx.lineCap = "round";
-      ctx.strokeStyle = "#1e2430";
-      ctx.lineWidth = 8;
-      ctx.beginPath();
-      ctx.moveTo(x, -8);
-      ctx.lineTo(x + a, -2);
-      ctx.lineTo(x + a * 0.35, 0);
-      ctx.stroke();
-      ctx.strokeStyle = "#f4f6f8";
-      ctx.lineWidth = 5;
-      ctx.stroke();
-    };
-    leg(-6, 11 * swing);
-    leg(6, -11 * swing);
-    ctx.fillStyle = "#f4f6f8";
-    ctx.beginPath();
-    ctx.ellipse(0, -30, 13, 16, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = "#1e2430";
-    ctx.stroke();
-    ctx.fillStyle = "#d5e2ee";
-    ctx.fillRect(-7, -38, 9, 14);
-    ctx.strokeRect(-7, -38, 9, 14);
+  function suitLimb(x0, y0, x1, y1, x2, y2, w) {
     ctx.lineCap = "round";
+    ctx.lineJoin = "round";
     ctx.strokeStyle = "#1e2430";
-    ctx.lineWidth = 6;
+    ctx.lineWidth = w + 3.2;
     ctx.beginPath();
-    ctx.moveTo(-11, -36);
-    ctx.lineTo(-18, -16 + swing * 12);
-    ctx.moveTo(11, -36);
-    ctx.lineTo(18, -14 - swing * 12);
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1, y1);
+    ctx.lineTo(x2, y2);
     ctx.stroke();
     ctx.strokeStyle = "#f4f6f8";
-    ctx.lineWidth = 3.5;
+    ctx.lineWidth = w;
+    ctx.stroke();
+  }
+
+  function paintSquatch() {
+    const feet = project(laneX * LANE, jumpH(), PLAYER_Z);
+    const sc = feet.s * 0.69;
+    const duck = duckingNow() && jumpT <= 0;
+    const swing = Math.sin(stride);
+    const glance = lastHit > 0 && playTime - lastHit < 0.55;
+    ctx.save();
+    ctx.translate(feet.x, feet.y + 34);
+    ctx.scale(sc, sc * (duck ? 0.62 : 1));
+    const step = (side, phase) => {
+      const hipX = side * 5.5;
+      const hipY = -16;
+      const kneeX = hipX + side * 1.5;
+      const kneeY = -9 + phase * 2;
+      const footX = hipX + side * 0.5;
+      const footY = phase > 0 ? -2 - phase * 7 : 4 - phase * 2;
+      suitLimb(hipX, hipY, kneeX, kneeY, footX, footY, 4.6);
+      ctx.beginPath();
+      ctx.ellipse(footX, footY, 3.2, 1.8, 0, 0, Math.PI * 2);
+      ctx.fillStyle = "#f4f6f8";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#1e2430";
+      ctx.stroke();
+    };
+    step(-1, swing);
+    step(1, -swing);
+    ctx.beginPath();
+    ctx.ellipse(0, -32, 12, 14, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "#f4f6f8";
+    ctx.fill();
+    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = "#1e2430";
     ctx.stroke();
     ctx.beginPath();
-    ctx.arc(4, -58, 18, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(186, 220, 242, 0.35)";
+    ctx.moveTo(0, -44);
+    ctx.lineTo(0, -20);
+    ctx.strokeStyle = "#c5d0da";
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.fillStyle = "#d5e2ee";
+    ctx.fillRect(-5, -40, 10, 12);
+    ctx.strokeStyle = "#1e2430";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-5, -40, 10, 12);
+    const pump = (side, phase) => {
+      const sx = side * 11;
+      const sy = -44;
+      const handX = sx + side * 4;
+      const handY = phase > 0 ? -46 - phase * 4 : -24;
+      suitLimb(sx, sy, sx + side * 2, (sy + handY) / 2, handX, handY, 3.6);
+    };
+    pump(-1, swing);
+    pump(1, -swing);
+    ctx.beginPath();
+    ctx.arc(0, -60, 14, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(186, 220, 242, 0.4)";
     ctx.fill();
     ctx.lineWidth = 2;
     ctx.strokeStyle = "#1e2430";
     ctx.stroke();
-    const glance = -0.62 + (Math.sin(playTime * 1.7) > 0.86 ? -0.28 : 0);
+    ctx.beginPath();
+    ctx.arc(1, -60, 8, 0, Math.PI * 2);
+    ctx.fillStyle = "#6b4428";
+    ctx.fill();
     ctx.save();
-    ctx.translate(7, -58);
-    ctx.rotate(glance);
-    drawSquatchHead(ctx, 0, 0, 15);
-    ctx.scale(15 / 13.8, 15 / 13.8);
-    drawPiece(ctx, "shades", 0, 3.2, 21);
-    drawPiece(ctx, "tophat", 0, -15.5, 26);
+    ctx.beginPath();
+    ctx.rect(glance ? -14 : -14, -76, glance ? 16 : 11, 32);
+    ctx.clip();
+    ctx.translate(glance ? -4 : -2, -60);
+    ctx.rotate(glance ? -0.7 : -0.2);
+    drawSquatchHead(ctx, glance ? 2 : 8, 0, 13);
+    ctx.scale(13 / 13.8, 13 / 13.8);
+    drawPiece(ctx, "shades", 0, 3.1, 20);
     ctx.restore();
+    drawPiece(ctx, "tophat", 0, -78, 16);
     ctx.restore();
   }
 
   function paintOctopus() {
     const hero = project(laneX * LANE, jumpH(), PLAYER_Z);
-    const burst = Math.max(0, Math.min(1, playTime / 0.7));
-    const lunge = Math.max(0, Math.min(1, (108 - chase) / 72));
-    const bob = Math.sin(stride * 2.6) * (7 + lunge * 5);
-    const weave = Math.sin(stride * 1.4) * (10 + lunge * 8);
-    const gap = 72 - lunge * 38;
-    const top = hero.y + gap + (1 - burst) * 240 + bob;
-    const cx = hero.x + (octoX - laneX) * 42 + weave;
+    const dist = Math.max(34, chase);
+    const near = Math.max(0, Math.min(1, (168 - dist) / 120));
+    const burst = Math.max(0, Math.min(1, playTime / 0.6));
+    const sc = (0.72 + near * 1.15) * Math.max(0.35, burst);
+    const ground = V.ground;
+    const headTopFar = ground - 34;
+    const headTopNear = hero.y + 26;
+    let headTop = headTopFar + (headTopNear - headTopFar) * near + (1 - burst) * 150;
+    headTop += Math.sin(stride * 2.5) * (3 + near * 6);
+    let headY = headTop + 48 * sc;
     const beam = PIECES.some((p) => {
       const at = p.s - (progress - Math.min(chase, 90));
       return p.kind === "high" && at < 26 && at > -30;
@@ -944,60 +997,69 @@ export function startSpacesuitFeel(canvas, options) {
       const at = p.s - (progress - Math.min(chase, 90));
       return at < 34 && at > -30 && (p.kind === "low" || p.kind === "crate" || p.kind === "gap");
     });
-    let hop = 0;
     if (hopPiece) {
       const at = hopPiece.s - (progress - Math.min(chase, 90));
-      hop = Math.sin(Math.max(0, 1 - Math.abs(at) / 34) * Math.PI) * 34;
+      headY -= Math.sin(Math.max(0, 1 - Math.abs(at) / 34) * Math.PI) * (16 + near * 10);
     }
-    const squish = beam ? 0.36 : 1;
-    const sc = 2.05 + lunge * 0.25;
-    const headY = top + 28 * sc - hop;
-    const tipY = hero.y + (lunge > 0.45 ? 14 : 36);
-    const arms = [
-      [-54, 0.15],
-      [50, 0.2],
-      [-30, 0.72],
-      [26, 0.9],
-      [0, 1],
-      [-14, 0.5],
-    ];
-    for (const [dx, along] of arms) {
-      const endY = headY + (tipY - headY) * along * squish;
-      const sway = Math.sin(stride * 3 + dx) * 8;
+    if (headY - 48 * sc < hero.y + 20) headY = hero.y + 20 + 48 * sc;
+    const squish = beam ? 0.4 : 1;
+    const cx = hero.x + (octoX - laneX) * 36 + Math.sin(stride * 1.5) * (6 + near * 10);
+    const tipY = near > 0.78 ? hero.y + 8 : hero.y + 58;
+    const arms = [-70, -36, -12, 8, 34, 68];
+    arms.forEach((dx, i) => {
+      const wave = Math.sin(stride * 3.1 + i * 1.2) * (10 + near * 8);
+      const reach = i === 2 || i === 3 || i === 4 ? 1 : 0.35 + (i % 2) * 0.2;
+      const endY = headY + (tipY - headY) * reach * squish;
+      const endX = cx + dx * (0.55 + near * 0.25) + wave;
       ctx.beginPath();
-      ctx.moveTo(cx, headY + 10);
-      ctx.quadraticCurveTo(cx + dx * 0.4 + sway, (headY + endY) / 2, cx + dx * 0.75, endY);
+      ctx.moveTo(cx + dx * 0.15, headY + 8);
+      ctx.quadraticCurveTo(cx + dx * 0.55 + wave, (headY + endY) / 2 + 16, endX, endY);
       ctx.strokeStyle = "#1e2430";
-      ctx.lineWidth = 14;
+      ctx.lineWidth = 8 + near * 8;
       ctx.lineCap = "round";
       ctx.stroke();
       ctx.strokeStyle = "#ee8aa0";
-      ctx.lineWidth = 9;
+      ctx.lineWidth = 5 + near * 5;
       ctx.stroke();
-    }
+    });
+    if (sc < 0.08) return;
     ctx.save();
     ctx.translate(cx, headY);
     ctx.scale(sc, sc * squish);
     ctx.beginPath();
-    ctx.ellipse(0, 6, 26, 10, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 8, 28, 11, 0, 0, Math.PI * 2);
     ctx.fillStyle = "#f7f8fb";
     ctx.fill();
     ctx.lineWidth = 3;
     ctx.strokeStyle = "#1e2430";
     ctx.stroke();
     ctx.beginPath();
-    ctx.arc(0, -16, 24, 0, Math.PI * 2);
+    ctx.arc(0, -18, 24, 0, Math.PI * 2);
     ctx.fillStyle = "#ee8aa0";
     ctx.fill();
     ctx.lineWidth = 3;
     ctx.stroke();
     ctx.beginPath();
-    ctx.arc(0, -16, 30, 0, Math.PI * 2);
-    ctx.lineWidth = 3;
+    ctx.arc(0, -18, 30, 0, Math.PI * 2);
     ctx.stroke();
     ctx.fillStyle = "#1a1c22";
-    ctx.fillRect(-9, -46, 18, 14);
-    ctx.fillRect(-13, -34, 26, 6);
+    ctx.beginPath();
+    ctx.arc(-8, -24, 5, 0, Math.PI * 2);
+    ctx.arc(8, -26, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#f7f8fb";
+    ctx.beginPath();
+    ctx.arc(-9, -26, 1.6, 0, Math.PI * 2);
+    ctx.arc(7, -28, 1.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#1e2430";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, -12, 6, 0.2, Math.PI - 0.2);
+    ctx.stroke();
+    ctx.fillStyle = "#1a1c22";
+    ctx.fillRect(-8, -50, 16, 12);
+    ctx.fillRect(-11, -40, 22, 5);
     ctx.restore();
   }
 
