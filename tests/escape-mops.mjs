@@ -121,18 +121,30 @@ const run = await page.evaluate(
     ss.drawFrame();
     out.sides = { line: say(), robots: d().drew.robots, paint: S().paint };
     next();
-    // (round 9, fix 51: the contest is a full-screen cutaway; tests/mopoff-cutaway.mjs plays it)
-    until(() => B.mopoff(), 5);
-    out.contest = { chip: n.ch1Chip, playing: E.playing(), phase: B.mopoff() && B.mopoff().phase };
-    const m0 = B.mopoff();
-    B.mopoffTap("down", m0.mops.x, m0.mops.y);
+    // (the swipe-to-clean Mop-Off, the one that runs since 2026-11-30: tests/mopoff-v2.mjs plays it in full; the retired
+    // old one is tests/mopoff-cutaway.mjs with ?mopoff=1)
+    until(() => B.mopoffWash(), 5);
+    out.contest = { chip: n.ch1Chip, playing: E.playing(), phase: B.mopoffWash() && B.mopoffWash().phase };
+    document.getElementById("mopoff2-start").click();
+    tick();
+    out.contest.afterStart = B.mopoffWash().phase;
+    // a finger swiped along his half, row by row (pointer events on the Mop-Off's canvas, as a finger gives)
+    {
+      const cv = document.querySelector('canvas[aria-label="Mop-Off"]'),
+        L = window.__mopoff2Drew.layout,
+        pt = (type, x, y) => cv.dispatchEvent(new PointerEvent(type, { pointerId: 1, pointerType: "touch", isPrimary: true, bubbles: true, cancelable: true, clientX: L.x + x * L.k, clientY: L.y + y * L.k }));
+      for (let y = 30; y < 700; y += 40) {
+        pt("pointerdown", 205, y);
+        for (let x = 205; x <= 385; x += 15) (pt("pointermove", x, y), tick(1 / 60));
+        pt("pointerup", 385, y);
+      }
+    }
     until(() => S().game.robotsDoneAt != null, 20);
     out.contest.robotsDone = S().game.robotsDoneAt;
-    // he gets all of it: it ends at once
-    S().game.d.forEach((v, k) => (k % 80) * 10 >= 400 && (S().game.d[k] = 0));
-    until(() => B.mopoff() && B.mopoff().closes, 5);
-    out.contest.result = B.mopoff().result;
-    B.mopoffTap("down", 20, 20);
+    // the clock runs out (or his half is clean), then the end board and GO ON
+    until(() => B.mopoffWash() && B.mopoffWash().canGoOn, 40);
+    out.contest.result = B.mopoffWash().result;
+    document.getElementById("mopoff2-goon").click();
     tick();
     out.contest.endStep = S().step;
     out.buzz = lines(2);
@@ -189,10 +201,10 @@ g.check("44a: the switch to Mops is announced, with why", o.switch1.text === "Yo
 g.check("44a: the stick drives Mops; the goal is to mop; he hums", o.mop.step === "mop" && o.mop.playing === "mops" && o.mop.chip === W["chip-mop"] && o.mop.hum, o.mop);
 g.check("44a: walking over the patches cleans them (his head down as he walks), and then the robots come", o.mop.down && o.mop.after === "sides", o.mop);
 g.check("44b: three robots; the line painted; ROBOT SIDE. GOAT SIDE.", o.sides.line === W["robot-sides"] && o.sides.robots === 3, o.sides);
-g.check("44b: the cutaway opens, waiting for a tap; still Mops", o.contest.phase === "ready" && o.contest.playing === "mops", o.contest);
+g.check("44b: the new Mop-Off opens on its rules card (START), then waits for the first swipe; still Mops", o.contest.phase === "intro" && o.contest.afterStart === "ready" && o.contest.playing === "mops", o.contest);
 g.check("44a (round 7, r5 10:24): his bucket stands by his side of the floor, and scrubbing shows soap swishes under his beard", o.mop.bucket && o.scrub, { mop: o.mop, scrub: o.scrub });
-g.check("44b: the robots finish early; all of his side clean ends it at once (MOPS WINS!) and a tap goes back to the room", o.contest.robotsDone < 16 && o.contest.result.win && o.contest.endStep === "buzzer", o.contest);
-g.check("44b: the buzzer lines, word for word, in order (all of his side clean: no \"GOAT: STILL NOT DONE.\")", JSON.stringify(o.buzz) === JSON.stringify([W["robot-time"], W["robot-hq"]]), o.buzz);
+g.check("44b: the robots finish in about 6 s; his swipes cleaned some of his half; GO ON goes back to the room", o.contest.robotsDone < 8 && o.contest.result && o.contest.result.wash && o.contest.result.mops > 20 && o.contest.endStep === "buzzer", o.contest);
+g.check("44b: the buzzer lines, word for word, in order (the new Mop-Off's: ROBOTS: 6 SECONDS., then the bosses)", JSON.stringify(o.buzz) === JSON.stringify([W["robot-time-w"], W["robot-hq"]]), o.buzz);
 g.check("44b (round 7, r5 10:47, q: 130): no Star Ganitor card and no star on his tag", !o.starCard && !o.tagStar, { card: o.starCard, tag: o.tagStar });
 const newsWant = ["robot-enjoy", "robot-order", "robot-more", "robot-no-ganitor", "mops-who", "mops-isfred", "robot-is-fred", "mops-no-isfred", "robot-said", "mops-form", "mops-replace", "mops-sent", "mops-lied", "mops-right", "mops-tell"].map((k) => W[k]);
 g.check("44c, 44d (round 7, r5 10:49 and 10:54, q: 131): the robots' news, \"Must be Isfred. The manager.\" and the HE IS FRED mix-up, Mops's answer, then \"Squatch was right.\", word for word, in order", JSON.stringify(o.news) === JSON.stringify(newsWant), o.news);

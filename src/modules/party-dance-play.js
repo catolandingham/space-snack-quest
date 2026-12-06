@@ -5,10 +5,11 @@
  * party-dance.js (dancePays); what the dance has paid in each song is kept on the party's state as p.dancePay.
  * Every sound goes through the party's sounds (the master volume; silent with sound off).
  */
-import { tickDance, danceTap, dancePays, danceAgain, spotNow, spotOnScreen, ringLeft, ringRadius } from "./party-dance.js";
+import { tickDance, danceTap, dancePays, DANCE_CAP, danceAgain, spotNow, spotOnScreen, ringLeft, ringRadius } from "./party-dance.js";
 import { danceEndAt, danceEndButtons } from "./party-dance-end.js";
 import { fullScreenOpen } from "./fullscreen.js";
 import { flyStars, startShown, tickStars } from "./party-dance-stars.js";
+import { STAR_SPLIT, wholeStars } from "./star-split.js";
 
 // What each thing that can happen sounds like.
 const SOUNDS = Object.freeze({ hit: ["robot"], wrong: ["uhoh"], slow: ["uhoh"], perfect: ["cheer", "sparkle"], round: ["clap"], over: ["pop"] });
@@ -19,8 +20,11 @@ function settle(p, ev, h) {
   for (const what of ev) {
     for (const name of SOUNDS[what] || []) h.sound.one(name);
     if (what !== "hit" && what !== "perfect") continue;
-    const stars = dancePays(pay, d.song || 0, what, d.level || 0);
-    if (!stars) continue;
+    dancePays(pay, d.song || 0, what, d.level || 0);
+    // the dance keeps its own points under DANCE_CAP; the player is paid whole stars (3 of the 42) as the share completes
+    const stars = wholeStars(pay.paid || 0, DANCE_CAP, STAR_SPLIT.party.dance) - (pay.starsPaid || 0);
+    if (stars <= 0) continue;
+    pay.starsPaid = (pay.starsPaid || 0) + stars;
     h.E().addStars(stars, "dance");
     // shown where it happens: "+5" by the spot he just hit, the bonus over his head
     // Brian 2026-11-28 (B1): each "+N" flies up into the star count and the count ticks up as it lands

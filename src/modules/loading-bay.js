@@ -78,6 +78,7 @@ import { drawAlienWorker, alienWorkerHeadTop, ALIEN_WORKER_IDS, ALIEN_WORKERS } 
 import { robotStep, addRobots, depthItems } from "./room-model.js";
 import { drawNamedGlow } from "./named-glow.js";
 import { autoLine } from "./auto-line.js";
+import { BALL_FALLBACK, withinBallRadius } from "./ball-rule.js";
 // someone of the bay's own (Isfred, a worker, a robot) one straight step toward (x, y); true there
 function bayStepStraight(o, x, y, speed, dt) {
   const dx = x - o.x,
@@ -1086,14 +1087,14 @@ export function createLoadingBay(bridge) {
       showing = {};
     const seen = sqStanding(b) ? watcherCones(b).find((c) => outlineSees(c, s, outlineK())) : null;
     // the ball fools a quick look, never a stare (R43: within 70 for 2 s)
-    const ballSeen = b.ball ? watcherCones(b).find((c) => Math.hypot(c.x - s.x, c.y - s.y) < 70 && outlineSees(c, s, outlineK())) : null;
+    const ballSeen = b.ball ? watcherCones(b).find((c) => withinBallRadius(c.x, c.y, s.x, s.y, BALL_FALLBACK.radius, true) && outlineSees(c, s, outlineK())) : null;
     const who = seen || ballSeen;
     if (!who) ((b.seenBy = ""), (b.seenT = 0));
     else {
       b.seenT = b.seenBy === who.id ? b.seenT + dt : 0;
       b.seenBy = who.id;
-      showing[who.id] = b.seenT / (ballSeen && !seen ? 2 : BAY_HOLD);
-      if (b.seenT >= (ballSeen && !seen ? 2 : BAY_HOLD)) raise(b, who);
+      showing[who.id] = b.seenT / (ballSeen && !seen ? BALL_FALLBACK.seconds : BAY_HOLD);
+      if (b.seenT >= (ballSeen && !seen ? BALL_FALLBACK.seconds : BAY_HOLD)) raise(b, who);
     }
     return showing;
   }

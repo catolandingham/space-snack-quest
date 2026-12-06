@@ -21,6 +21,7 @@
  * The beat's own progress lives in the game state as ch1Morning, so the step restart (↺) keeps it.
  */
 import { line } from "./morning-lines.js";
+import { goodbyeBubbles } from "./goodbyes.js";
 import { dropSteps } from "./skip.js";
 import { FLY_SECONDS, starCountAt } from "./party-dance-stars.js";
 import { plus } from "./party-dance-art.js";
@@ -126,7 +127,8 @@ export function createMorning(bridge) {
   }
   function goodbye() {
     const e = E();
-    return [e.say("mops", line("mops-work")), e.say("mops", line("mops-stay")), e.run(leave)];
+    // (Brian 2026-11-30: the day's goodbye saying at the door, goodbyes.js, then he goes)
+    return [e.say("mops", line("mops-work")), e.say("mops", line("mops-stay")), ...goodbyeBubbles("day1").map(([who, text]) => e.say(who, text)), e.run(leave)];
   }
   // The song clock (home-music.js): seconds since the song started; game time when sound is off.
   const songNow = () => bridge.homeMusic.songTime();
@@ -623,7 +625,7 @@ export function createMorning(bridge) {
       }
       loop.drawWring(ctx, m);
       if (m.starFly) {
-        // the "+25" flies from Squatch to the star count, no words (as the keepsake's does, pickup.js)
+        // the "+1" flies from Squatch to the star count, no words (as the keepsake's does, pickup.js)
         const k = Math.min(1, (t - m.starFly.at) / FLY_SECONDS),
           cv = typeof document !== "undefined" && (document.querySelector("canvas[width='960']") || document.querySelector("canvas")),
           r = cv && cv.getBoundingClientRect(),
