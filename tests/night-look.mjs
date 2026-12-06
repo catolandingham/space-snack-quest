@@ -16,7 +16,7 @@
  */
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { startGame, sleep, root } from "./game-page.mjs";
+import { startGame, sleep, root, GIFT_HELPER } from "./game-page.mjs";
 
 const OUT = join(root, "tests", "out", "night-stills");
 mkdirSync(OUT, { recursive: true });
@@ -62,6 +62,7 @@ const still = async (page, name) => {
 async function open(q) {
   const o = await g.open(q, PHONE);
   await o.page.evaluate(() => window.__ss.lockedReady);
+  await o.page.evaluate(GIFT_HELPER);
   await sleep(900);
   await o.page.evaluate(() => (window.requestAnimationFrame = () => 0));
   return o;
@@ -198,6 +199,7 @@ for (const [beat, room, name, pts] of [
         n = ss.op,
         beat = window.SSQ.beat("ch1-bedtime-story");
       for (let i = 0; i < 8000 && !n.ch1Day2; i++) {
+        window.__playGift && window.__playGift();
         const d = beat.debug();
         if (phases.includes(d.phase) && !(n.cur && n.cur.k === "cutaway")) return d.phase;
         const c = n.cur;
