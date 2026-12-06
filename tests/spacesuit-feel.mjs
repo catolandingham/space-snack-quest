@@ -109,12 +109,12 @@ check("bests are saved on the device", src.includes('"ssq_parkour_best_time"') &
   const blocked = [];
   for (const st of STARS) {
     for (const p of PIECES) {
-      if (p.kind === "boost" || Math.abs(st.s - p.s) > 920) continue;
+      if (Math.abs(st.s - p.s) > 920) continue;
       const span = starBlockedSpan(p, st.lane, st.h, (st.n || 1) > 1);
       if (span && st.s - p.s >= span[0] && st.s - p.s <= span[1]) blocked.push({ star: st.s, lane: st.lane, piece: p.id, d: st.s - p.s });
     }
   }
-  check("no star ever overlaps an obstacle, a hole or a bar on screen, at any distance, from a 360 px phone to a 1440 px screen", blocked.length === 0, blocked);
+  check("no star ever overlaps an obstacle, a hole, a bar or a boost arrow on screen, at any distance, from a 360 px phone to a 1440 px screen", blocked.length === 0, blocked);
   // Round 5: the lane carries through a turn, so the stars just before a corner and just after it share a lane:
   // where the turn puts him is where the next stars are.
   const landings = CORNERS.map((c) => {
@@ -131,7 +131,7 @@ check("bests are saved on the device", src.includes('"ssq_parkour_best_time"') &
     const fBlocked = [];
     for (const st of fc.stars) {
       for (const p of fc.pieces) {
-        if (p.kind === "boost" || Math.abs(st.s - p.s) > 920) continue;
+        if (Math.abs(st.s - p.s) > 920) continue;
         const span = starBlockedSpan(p, st.lane, st.h, (st.n || 1) > 1);
         if (span && st.s - p.s >= span[0] && st.s - p.s <= span[1]) fBlocked.push({ star: st.s, piece: p.id });
       }
@@ -497,15 +497,17 @@ const BOOST_SHOT = FEEL_COURSE.PIECES.find((p) => p.kind === "boost").s - 40;
   const fRun = await P.evaluate(() => { const s = window.__state; const a = window.__audios[window.__audios.length - 1]; return { phase: s.phase, forever: s.forever, bar: s.bar, speed: s.speed, music: a ? { playing: !a.paused, volume: a.volume, src: a.src.split("/").pop() } : null }; });
   check("FOREVER starts an endless run with no progress bar, and Run Amok plays in it", fRun.phase === "play" && fRun.forever && fRun.bar === false && fRun.music && fRun.music.playing && fRun.music.volume > 0 && fRun.music.src === "run-amok.mp3", fRun);
   const fLog = await P.evaluate(() => new Promise((resolve) => {
-    const out = { speeds: [], turned: 0 };
+    const out = { speeds: [], turned: 0, washer: 0 };
     const tick = setInterval(() => {
       const s = window.__state;
       out.speeds.push(Math.round(s.speed));
       out.turned = s.turned;
+      if (s.washer) out.washer++;
       if (s.seconds > 75 || s.phase !== "play") { clearInterval(tick); out.seconds = s.seconds; out.phase = s.phase; resolve(out); }
     }, 250);
   }));
   check("FOREVER keeps adding corners and slowly gets faster", fLog.turned >= 3 && Math.max(...fLog.speeds) > 220, { turned: fLog.turned, max: Math.max(...fLog.speeds), seconds: fLog.seconds, phase: fLog.phase });
+  check("Bob's rig, placed for the regular course's straight, never shows in FOREVER", fLog.washer === 0, { washer: fLog.washer });
   await P.evaluate(() => { window.__quit = true; });
   await P.waitForFunction(() => window.__state && window.__state.phase === "forever", { timeout: 30000 });
   await sleep(400);
@@ -522,6 +524,13 @@ const BOOST_SHOT = FEEL_COURSE.PIECES.find((p) => p.kind === "boost").s - 40;
   await sleep(150);
   const fGive = await P.evaluate(() => window.__result);
   check("GIVE UP on the FOREVER card passes with no points", fGive && fGive.won === false && fGive.passed === true && fGive.points === 0, fGive);
+  // A phone held sideways (the page lays out no shorter than 480): the FOREVER card's lowest row, the bests at 206 below the panel top, clears its buttons.
+  await P.setViewport({ width: 812, height: 375 });
+  await sleep(300);
+  const side = await P.evaluate(() => window.__state);
+  await P.setViewport({ width: 1100, height: 800 });
+  await sleep(300);
+  check("on a phone held sideways the FOREVER card's rows sit above its buttons, inside the screen", side.panel.y >= 0 && side.panel.y + 206 + 11 < side.targets.againY - 28 && side.targets.againY + 28 <= 480, { panel: side.panel, againY: side.targets.againY });
 
   // The opening plays by itself, then the run starts; PLAY AGAIN goes straight to the run.
   await boot(P, { intro: true, speed: 1, drive: "function () { return {}; }" });

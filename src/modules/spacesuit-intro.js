@@ -43,14 +43,14 @@ const CAB = { x: 1087 * SX, y: 718 * SY, w: (1230 - 1087) * SX, h: (754 - 718) *
 
 // The beats and how long each lasts, in seconds.
 export const INTRO_BEATS = Object.freeze([
-  ["hug", 0.5],
-  ["line", 1.1],
-  ["bar", 0.5],
-  ["duck", 0.3],
-  ["tunnel", 0.55],
-  ["wheel", 0.4],
-  ["suit", 0.35],
-  ["outer", 0.6],
+  ["hug", 0.4],
+  ["line", 1.0],
+  ["bar", 0.4],
+  ["duck", 0.25],
+  ["tunnel", 0.45],
+  ["wheel", 0.35],
+  ["suit", 0.3],
+  ["outer", 0.5],
 ]);
 export const INTRO_LEN = INTRO_BEATS.reduce((n, b) => n + b[1], 0);
 export const INTRO_LINE = "I gotta juke this foo";
@@ -64,7 +64,7 @@ export function introBeatAt(t) {
   return { id: "done", u: 1 };
 }
 
-function paint(ctx, fill, lw) {
+function introInk(ctx, fill, lw) {
   if (fill) {
     ctx.fillStyle = fill;
     ctx.fill();
@@ -103,10 +103,10 @@ function sleeve(ctx, a, color) {
 function bubbleSuit(ctx, arms) {
   ctx.beginPath();
   ctx.roundRect(-13.2, -22.5, 26.4, 16.2, 4);
-  paint(ctx, WHITE, 1.3);
+  introInk(ctx, WHITE, 1.3);
   ctx.beginPath();
   ctx.roundRect(-4.6, -13.4, 9.2, 4.6, 1.2);
-  paint(ctx, BLUE, 1);
+  introInk(ctx, BLUE, 1);
   ctx.beginPath();
   ctx.moveTo(-10, -11.2);
   ctx.lineTo(10, -11.2);
@@ -127,7 +127,7 @@ function bubbleSuit(ctx, arms) {
   for (const s of [-1, 1]) {
     ctx.beginPath();
     ctx.roundRect(s * 7.2 - 6.2, -12, 12.4, 16, 2.4);
-    paint(ctx, NAVY, 1.3);
+    introInk(ctx, NAVY, 1.3);
   }
   for (const a of armEnds(arms)) sleeve(ctx, a, WHITE);
   for (const a of armEnds(arms)) {
@@ -363,15 +363,15 @@ function sayLine(ctx, x, y, text) {
   ctx.fillText(text, left + w / 2, top + h / 2);
 }
 
-const ease = (u) => u * u * (3 - 2 * u);
-const mix = (a, b, u) => a + (b - a) * u;
+const introEase = (u) => u * u * (3 - 2 * u);
+const introMix = (a, b, u) => a + (b - a) * u;
 
 // Where the camera looks (stage x) and what fills the screen around the stage, per beat.
 function focusOf(b) {
   if (b.id === "hug") return { x: 440, back: "#1b2140" };
   if (b.id === "line") return { x: 530, back: "#1b2140" };
-  if (b.id === "bar" || b.id === "duck") return { x: mix(560, CAB.x, ease(Math.min(1, b.id === "duck" ? 1 : b.u))), back: "#1b2140" };
-  if (b.id === "tunnel") return { x: mix(260, 700, b.u), back: "#1c2430" };
+  if (b.id === "bar" || b.id === "duck") return { x: introMix(560, CAB.x, introEase(Math.min(1, b.id === "duck" ? 1 : b.u))), back: "#1b2140" };
+  if (b.id === "tunnel") return { x: introMix(260, 700, b.u), back: "#1c2430" };
   if (b.id === "outer") return { x: 380, back: SKY };
   return { x: 520, back: "#2c3548" };
 }
@@ -393,11 +393,10 @@ function paintBeat(ctx, b, t, art) {
     hallBackdrop(ctx, art.hall);
     const duck = b.id === "duck";
     cabinetMark(ctx, duck);
-    const u = ease(b.u);
-    const chase = { id: "octopus-guest", x: duck ? mix(520, 600, u) : mix(300, 520, u), y: duck ? mix(530, 545, u) : mix(500, 530, u), arms: { k: 0.85, toward: 1, hug: false } };
+    const u = introEase(b.u);
+    const chase = { id: "octopus-guest", x: duck ? introMix(520, 600, u) : introMix(300, 520, u), y: duck ? introMix(530, 545, u) : introMix(500, 530, u), arms: { k: 0.85, toward: 1, hug: false } };
     drawOctopusArmsOut(ctx, g, chase, ADULT, t);
     if (duck) {
-      // He folds down into the open cabinet, so only what is above its bottom edge shows.
       ctx.save();
       ctx.beginPath();
       ctx.rect(0, 0, STAGE_W, CAB.y + CAB.h);
@@ -405,16 +404,16 @@ function paintBeat(ctx, b, t, art) {
       drawHero(ctx, CAB.x + 30, CAB.y + 36 + u * 150, { arms: [{ a: 1.2 }, { a: 0.5 }] });
       ctx.restore();
       cabinetMark(ctx, true);
-    } else drawHero(ctx, mix(560, CAB.x - 40, u), mix(500, CAB.y + 20, u), { arms: RUN, lift: Math.abs(Math.sin(b.u * Math.PI * 3)) * 10 });
+    } else drawHero(ctx, introMix(560, CAB.x - 40, u), introMix(500, CAB.y + 20, u), { arms: RUN, lift: Math.abs(Math.sin(b.u * Math.PI * 3)) * 10 });
   } else if (b.id === "tunnel") {
     tunnelRoom(ctx);
-    const x = mix(140, 860, b.u);
+    const x = introMix(140, 860, b.u);
     const og = { id: "octopus-guest", x: x - 330, y: 430, arms: { k: 0.7, toward: 1, hug: false } };
     drawOctopusArmsOut(ctx, g, og, ADULT * 0.72, t);
     drawHero(ctx, x, 430, { arms: RUN, lift: Math.abs(Math.sin(b.u * Math.PI * 4)) * 10 });
   } else if (b.id === "wheel") {
     airlockRoom(ctx);
-    roundDoor(ctx, 700, 340, 120, ease(b.u) * Math.PI, 1);
+    roundDoor(ctx, 700, 340, 120, introEase(b.u) * Math.PI, 1);
     drawHero(ctx, 520, 500, { arms: [{ a: -1.6 + Math.sin(b.u * Math.PI) * 0.5 }, { a: 1.2 }] });
   } else if (b.id === "suit") {
     airlockRoom(ctx);
@@ -423,10 +422,10 @@ function paintBeat(ctx, b, t, art) {
   } else if (b.id === "outer") {
     sky(ctx);
     platform(ctx, 0, 500, STAGE_W);
-    const out = ease(Math.min(1, b.u / 0.55));
-    const shut = ease(Math.max(0, (b.u - 0.55) / 0.45));
+    const out = introEase(Math.min(1, b.u / 0.55));
+    const shut = introEase(Math.max(0, (b.u - 0.55) / 0.45));
     roundDoor(ctx, 160, 360, 100, Math.PI, shut);
-    drawOctopus(ctx, g, mix(170, 330, out), 500, true);
+    drawOctopus(ctx, g, introMix(170, 330, out), 500, true);
     drawHero(ctx, 560, 500, { suit: true, arms: [{ a: -1.4 }, { a: 0.8 }] });
   }
 }

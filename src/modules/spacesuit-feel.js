@@ -137,6 +137,13 @@ function pieceBoxes(p) {
   return [];
 }
 
+// The boost arrow is drawn at a size of its own (paintBoost: never under 16 px), so its box is worked out on screen,
+// round the arrow's centre (cx, cy) at scale s, its outline included.
+function boostScreenBox(cx, cy, s) {
+  const k = Math.max(16, s * 22);
+  return [cx - k * 0.38 - 2, cy - k * 0.7 - 2, cx + k * 0.38 + 2, cy + k * 0.85 + 2];
+}
+
 // A star's radius on screen at scale s (screen px per track unit); far stars shrink with the track.
 function starRadius(s, big) {
   return big ? Math.max(8, s * 16) + Math.max(2, 7 * Math.min(1, s)) : Math.max(4, s * 9);
@@ -180,7 +187,9 @@ export function starBlockedSpan(p, lane, h, big) {
   const boxes = pieceBoxes(p);
   const views = CLEAR_VIEWS.map(([w, hh]) => {
     const c = viewCam(w, hh);
-    const piece = zs.map((z) => boxes.map((b) => straightBox(c, [[b[0], b[2], z + b[4]], [b[1], b[3], z + b[4]], [b[0], b[2], z + b[5]], [b[1], b[3], z + b[5]]])));
+    const piece = p.kind === "boost"
+      ? zs.map((z) => { const s = c.focal / Math.max(NEAR, z); return [boostScreenBox(c.w * 0.5 + p.lane * LANE * s, c.horizon + (c.camH - 16) * s, s)]; })
+      : zs.map((z) => boxes.map((b) => straightBox(c, [[b[0], b[2], z + b[4]], [b[1], b[3], z + b[4]], [b[0], b[2], z + b[5]], [b[1], b[3], z + b[5]]])));
     const star = zs.map((z) => {
       const s = c.focal / Math.max(NEAR, z);
       const r = starRadius(s, big) + STAR_GAP_PX;
@@ -216,7 +225,7 @@ export function starBlockedSpan(p, lane, h, big) {
 
 function starClear(pieces, s, lane, h, big) {
   for (const p of pieces) {
-    if (p.kind === "boost" || Math.abs(s - p.s) > 920) continue;
+    if (Math.abs(s - p.s) > 920) continue;
     const span = starBlockedSpan(p, lane, h, big);
     if (span && s - p.s >= span[0] && s - p.s <= span[1]) return false;
   }
@@ -289,7 +298,7 @@ function placeCorner(course, item, o) {
   const tail = !prevP ? 0 : prevP.kind === "drop" ? 140 : prevP.kind === "block" ? 60 : 50;
   for (let s = Math.max(from + 350, item.min || 0), n = 0; n < 600; n++, s += 10) {
     const win = o.win(s);
-    if (prevP && (prevP.s + tail > s - 300 || (isDodge(prevP) && prevP.s + tail > s - win))) continue;
+    if (prevP && (prevP.s + tail > s - o.clearBefore(win) || (isDodge(prevP) && prevP.s + tail > s - win))) continue;
     const c = { id: item.id, s, dir: item.dir, win };
     if (starsIn(course, null, c, from, s) < o.cornerNeed) continue;
     course.corners.push(c);
@@ -329,7 +338,7 @@ function laneOfStarsAt(pieces, s) {
 
 function buildCourse(plan = COURSE_PLAN, boosts = BOOST_PLAN) {
   const course = { pieces: [], corners: [], segs: buildSegments([]) };
-  const o = { need: 2, cornerNeed: 3, gap: () => Math.round(SPEED_FAST * 1.6), win: () => TURN_WINDOW };
+  const o = { need: 2, cornerNeed: 3, gap: () => Math.round(SPEED_FAST * 1.6), win: () => TURN_WINDOW, clearBefore: () => 300 };
   for (const item of plan) {
     if (item.dir) placeCorner(course, item, o);
     else placePiece(course, item, o);
@@ -383,6 +392,7 @@ function growForever(course, upTo) {
       first: 600,
       gap: (s) => Math.round(foreverSpeed(s) * Math.max(1.2, 2 - k * 0.025)),
       win: (s) => Math.round(1.7 * Math.max(SPEED_FAST, foreverSpeed(s))),
+      clearBefore: (win) => Math.max(300, win),
     };
     if (course.pieces.length && course.sinceCorner >= Math.max(2, 4 - Math.floor(k / 10))) {
       placeCorner(course, { id: "fturn" + course.corners.length, dir: foreverRand(course) < 0.5 ? -1 : 1 }, o);
@@ -578,7 +588,8 @@ export function startSpacesuitFeel(canvas, options) {
     if (margin * 2 + btn * 2 + 24 > v.w) btn = Math.max(44, Math.floor((v.w - margin * 2 - 24) / 2));
     const y = v.h - margin - btn;
     const cw = Math.min(v.w - 28, 520);
-    const ch = Math.min(v.h * 0.52, 400);
+    // Tall enough for the card's rows above its buttons, also on a phone held sideways.
+    const ch = Math.min(v.h - 40, Math.max(v.h * 0.52, 300), 400);
     const panelY = Math.max(24, (v.h - ch) / 2 - 16);
     const gapB = 12;
     const bw = Math.max(44, Math.floor((cw - 36 - gapB) / 2));
@@ -763,7 +774,6 @@ export function startSpacesuitFeel(canvas, options) {
     hasCleared = true;
   }
 
-  // FOREVER ends when the octopus gets him: the time he lasted is the score, longest is best.
   function endForever() {
     for (const fly of flies) shownStars += fly.n || 1;
     flies.length = 0;
@@ -1070,6 +1080,7 @@ export function startSpacesuitFeel(canvas, options) {
       boosting: boostT > 0,
       washerOnDome,
       washer: washerFit(),
+      panel: { y: m.panelY, h: m.panelH },
       windowView,
       hallGuests,
       music: music ? { playing: !music.paused, volume: music.volume } : null,
@@ -1878,7 +1889,10 @@ export function startSpacesuitFeel(canvas, options) {
         const p = project(o.st.lane * LANE, o.st.h, o.z);
         const r = starRadius(p.s, (o.st.n || 1) > 1);
         stars.push({ id: o.st.s + ":" + o.st.lane, b: [p.x - r, p.y - r, p.x + r, p.y + r] });
-      } else if (o.p.kind !== "boost") {
+      } else if (o.p.kind === "boost") {
+        const p = project(o.p.lane * LANE, 16, o.z);
+        if (p.cz >= NEAR) pieces.push({ id: o.p.id, b: boostScreenBox(p.x, p.y, p.s) });
+      } else {
         for (const b of pieceBoxes(o.p)) {
           const pts = [];
           for (const x of [b[0], b[1]]) for (const y of [b[2], b[3]]) for (const dz of [b[4], b[5]]) pts.push(project(x, y, o.z + dz));
@@ -3031,7 +3045,6 @@ export function startSpacesuitFeel(canvas, options) {
     if (squeeze > 0.45) paintVent(zW);
   }
 
-  // A small vent grate low in the hatch wall, beside the door.
   function paintVent(zW) {
     const a = project(VENT.x, VENT.y, zW - 1);
     const b = project(VENT.x + VENT.w, VENT.y, zW - 1);
@@ -3060,6 +3073,8 @@ export function startSpacesuitFeel(canvas, options) {
 
   // Bob the janitor, once, washing the hall's big window on the dome. No words.
   function washerSpot() {
+    // Bob's rig is placed for the regular course's straight; FOREVER's corners can fall anywhere, so it is not there.
+    if (forever) return null;
     const z = PLAYER_Z + (WASHER_S - progress);
     if (z < 110 || z > PLAYER_Z + SEE) return null;
     const seat = project(-HALF - washerOut(), -30, z);
@@ -3530,9 +3545,9 @@ export function startSpacesuitFeel(canvas, options) {
     window.removeEventListener("keyup", onKeyUp);
   }
 
-  resetRun(opts.forever ? "forever" : "");
   // The opening plays once, by itself, when the page starts; PLAY AGAIN and FOREVER go straight to the run.
   let introT = 0;
+  resetRun(opts.forever ? "forever" : "");
   if (opts.intro) phase = "intro";
   syncView();
   raf = requestAnimationFrame(frame);
