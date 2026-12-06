@@ -2651,7 +2651,7 @@ export function createEvening(bridge) {
       paper(ctx, 0, 0, "#ff9ec4", 30 * (1 - u * 0.5));
       ctx.restore();
     }
-    // his fur drifting to the floor vent (stuck ones were drawn with the people)
+    // his fur drifting to the floor vent (stuck ones and the ones in the air, over everyone)
     for (const tf of ventTuftsNow) drawTuft(ctx, tf.x, tf.y, tf.s, tf.rot);
     const adult = adultPxFor("hangar");
     // "?" over a robot (or a guard) while its cone is on him and it is registering him

@@ -350,7 +350,8 @@ g.check("the plant's hiding spot is out of the vent's reach (hiding beside it is
   });
   g.check("the soft puff (swish) plays as the first tuft lifts off him", r.atLift.includes("swish"), r.atLift);
   g.check("when the fur alarm starts no suck-in plays (the alarm did ring)", r.alarmAt != null && !r.atAlarm.includes("suckIn"), r);
-  g.check("the alarm delay is unchanged (Brian's answer 1): the alarm rings no sooner than 2.0 s after the tuft lifts (VENT.drift)", VENT.drift === 2 && r.alarmAt != null && r.alarmAt >= 2 * 30 - 6, { drift: VENT.drift, alarmAt: r.alarmAt });
+  g.check("the alarm delay is unchanged (Brian's answer 1): the alarm rings no sooner than 2.0 s after the tuft lifts (VENT.drift)", VENT.drift === 2 && r.alarmAt != null && r.alarmAt >= 2 * 30 - 6 && r.alarmAt <= 2.3 * 30, { drift: VENT.drift, alarmAt: r.alarmAt });
+  g.check("the puff plays only as tufts lift: once for the first tuft and once for the three more when the alarm starts (2 in all, none repeated)", r.atAlarm.filter((x) => x === "swish").length === 2, r.atAlarm);
   g.check("no page errors", errors.length === 0, errors);
   await ctx.close();
 }
@@ -398,6 +399,43 @@ g.check("the plant's hiding spot is out of the vent's reach (hiding beside it is
   );
   g.check("a tuft is stuck on the grate to look at", r.stuck > 0 && r.alone >= 80, r);
   g.check("Squatch standing on the grate: the stuck tuft's pixels are all still drawn over him (at least 90% of what it shows with him away)", r.onVent >= r.alone * 0.9, r);
+  g.check("no page errors", errors.length === 0, errors);
+  await ctx.close();
+}
+// ---------- 9: a guard walking over the grate does not hide the stuck tuft (Brian, 2026-12-05, answer 3) ----------
+{
+  const { page, ctx, errors } = await openAt("?beat=bay:sneak", { width: 390, height: 844 });
+  await route(page, toVent, "(window.__sc.drew().tufts || []).length > 0");
+  const r = await page.evaluate(
+    ({ V }) => {
+      const ss = window.__ss, n = ss.op, cv = document.querySelector("canvas"), c = cv.getContext("2d"), k = cv.width / 960;
+      for (let i = 0; i < 400 && !(window.__sc.drew().tufts || []).some((t) => t.stuck); i++) window.__sc.frame();
+      for (let i = 0; i < 400 && !(window.__sc.bay().alarm && window.__sc.bay().alarm.guards.some((q) => q.room === "hangar")); i++) window.__sc.frame();
+      const b = window.__sc.bay(), gd = b.alarm && b.alarm.guards.find((q) => q.room === "hangar");
+      if (!gd) return { noGuard: true };
+      const x0 = Math.round((V.x - 50) * k), y0 = Math.round((V.y - 50) * k), w = Math.round(100 * k), h = Math.round(90 * k);
+      const added = () => {
+        ss.drawFrame();
+        const a = c.getImageData(x0, y0, w, h).data, keep = b.vent.stuck;
+        b.vent.stuck = [];
+        ss.drawFrame();
+        const z = c.getImageData(x0, y0, w, h).data;
+        b.vent.stuck = keep;
+        let m = 0;
+        for (let p = 0; p < a.length; p += 4) Math.abs(a[p] - z[p]) + Math.abs(a[p + 1] - z[p + 1]) + Math.abs(a[p + 2] - z[p + 2]) >= 30 && m++;
+        return m;
+      };
+      const was = { x: gd.x, y: gd.y };
+      gd.x = 40; gd.y = 600;
+      const alone = added();
+      gd.x = V.x - 4; gd.y = V.y + 4;
+      const over = added();
+      gd.x = was.x; gd.y = was.y;
+      return { alone, over };
+    },
+    { V },
+  );
+  g.check("a guard standing on the grate does not hide the stuck tuft (at least 90% of its pixels show)", !r.noGuard && r.over >= r.alone * 0.9 && r.alone >= 80, r);
   g.check("no page errors", errors.length === 0, errors);
   await ctx.close();
 }

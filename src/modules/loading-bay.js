@@ -71,9 +71,7 @@ import { coneFrom, drawCones, distToCone, SQUATCH_OUTLINE, SEEN_TOO_LONG_SECONDS
 import { startAlarm, tickAlarm, guardCones, alarmCatcher, addAlarmPlace, ALARM, GUARD_FEET, HALL_FROM_LUNCH } from "./party-alarm.js";
 import { drawHall } from "./party-draw.js";
 import { drawMark, drawPerson, drawTuft, LOOKS } from "./party-art.js";
-import { tickVent, moveTufts, ventTufts } from "./party-vent.js";
-// the soft puff as a tuft lifts off him: the game's own `swish` (party-board-sounds.js): 0.32 s of soft-edged air, the quietest short whoosh there
-const TUFT_PUFF = "swish";
+import { tickVent, moveTufts, ventTufts, TUFT_PUFF } from "./party-vent.js";
 import { BAY_VENT } from "./evening-place.js";
 import { drawHeart, drawCrates } from "./lunch-sneak-art.js";
 import { partyLine } from "./party-lines.js";
@@ -1640,7 +1638,6 @@ function crowdAt(c, t) {
     list.sort((a, c) => a.y - c.y).forEach((p) => p.f());
     b.slotAt >= 0 && t - b.slotAt < 1.2 && drawSlotLight(ctx, BAY.mailbox.slot.x, BAY.mailbox.slot.y, 1 - (t - b.slotAt) / 1.2);
     b.sweatAt >= 0 && t - b.sweatAt < 2 && b.hidden && drawSweat(ctx, BAY.plant.eyes.x + 18, BAY.plant.eyes.y - 6, Math.min(1, (t - b.sweatAt) / 2));
-    for (const tf of b.tuftsDrawn) drawTuft(ctx, tf.x, tf.y, tf.s, tf.rot);
     b.stopAt >= 0 && drawScannerStop(ctx, BAY.arch.field, Math.min(1, (t - b.stopAt) / P.flash), t);
     b.passAt >= 0 && drawScannerPass(ctx, BAY.arch.field, Math.min(1, (t - b.passAt) / P.flash), t);
   }
@@ -1708,6 +1705,8 @@ function crowdAt(c, t) {
     const cones = drawAllCones(ctx, b, t, again);
     drawPeople(ctx, b, t);
     if (b.alarm) for (const g of b.alarm.guards.filter((q) => q.room === "hangar")) drawPerson(ctx, g.x, g.y, adultPxFor("hangar") * 1.02, LOOKS.guard, Math.cos(g.a) < 0 ? -1 : 1, t);
+    // his fur on the grate and in the air: over everyone, the alarm's guards too (Brian, 2026-12-05, answer 3; the night bay and the hall do the same)
+    for (const tf of b.tuftsDrawn || []) drawTuft(ctx, tf.x, tf.y, tf.s, tf.rot);
     drawMarks(ctx, b, t);
     // one heart over Mops after he gives the box (hearts are for Squatch)
     if (b.heartAt != null && t - b.heartAt < 1.5) {

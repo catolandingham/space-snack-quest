@@ -17,6 +17,9 @@ import { SQUATCH_LOOK } from "./squatch-art.js";
 // `drift` is the tuft's whole trip, from lifting off him to being stuck on the grate (Brian, 2026-12-04, "it should
 // probably move a little bit slow so that we can see what's happening"; it was 0.9 s): the first part is the lift
 // (`lift`, a share of the trip). The fur-in alarm waits until the first tuft has landed, so the cause shows first.
+// The soft puff as fur (or a costume piece) lifts off him: the game's own `swish` (party-board-sounds.js), the softest short whoosh in its list
+// (Brian, 2026-12-05, "Puff everywhere": it replaces the suck-in in the bay, the party hall and the costume vent)
+export const TUFT_PUFF = "swish";
 export const VENT = Object.freeze({ near: 78, stay: 1.6, drift: 2, lift: 0.22 });
 
 /** Squatch's body box in world pixels for a drawing scale (his units: arms out to 17 wide, 45 tall; squatch-art.js), feet at (sq.x, sq.y). */
