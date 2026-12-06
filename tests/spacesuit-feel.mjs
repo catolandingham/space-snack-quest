@@ -1,7 +1,7 @@
 /**
- * Spiral timing feel test.
- *   SSQ_PORT_OFFSET=7800 node tests/spacesuit-feel.mjs
- *   FEEL_QUICK=1 skips the phone screenshots.
+ * Temple Run feel test.
+ *   SSQ_PORT_OFFSET=7200 node tests/spacesuit-feel.mjs
+ *   FEEL_QUICK=1 skips the real-time screenshots.
  */
 import http from "node:http";
 import { existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
@@ -42,12 +42,18 @@ function startServer() {
 
 const CAREFUL = `function (s) {
   if (s.phase !== "play") return {};
+  var duck = false, jump = false, left = false, right = false;
   var a = s.act;
-  if (!a) return { jump: false, duck: false };
-  if (a.kind === "high") return { jump: false, duck: a.ahead > -0.2 };
-  var aim = s.speed * 0.21 + 0.02;
-  var go = a.ahead < aim + 0.05 && a.ahead > aim - 0.1;
-  return { jump: go, duck: false };
+  if (a) {
+    if (a.kind === "high") duck = true;
+    else if (a.kind === "block") {
+      if (Math.abs(s.laneX - a.lane) < 0.7) {
+        if (a.lane >= 0) left = true;
+        else right = true;
+      }
+    } else jump = true;
+  }
+  return { jump: jump, duck: duck, left: left, right: right };
 }`;
 
 function masherSource(seed) {
@@ -62,29 +68,31 @@ function masherSource(seed) {
         return ((t ^ t >>> 14) >>> 0) / 4294967296;
       };
     }
-    return { jump: window.__rng() < 0.04, duck: window.__rng() < 0.04 };
+    return { jump: window.__rng() < 0.05, duck: window.__rng() < 0.05, left: window.__rng() < 0.01, right: window.__rng() < 0.01 };
   }`;
 }
 
-const src = readFileSync(join(root, "src/modules/spacesuit-twist.js"), "utf8");
+const src = readFileSync(join(root, "src/modules/spacesuit-feel.js"), "utf8");
 const pageSrc = readFileSync(join(root, "side-games/spacesuit-parkour-feel.html"), "utf8");
-check("the feel page starts the spiral", pageSrc.includes("startSpacesuitTwist") && pageSrc.includes("still=1"));
-check("the buttons use the approved words", src.includes('"JUMP"') && src.includes('"DUCK"') && src.includes('"GIVE UP"') && src.includes('"PLAY AGAIN"') && src.includes('"The octopus got your hat!"'));
-check("the go-here yellow is not used on the rods", !src.includes('"#ffd43b"') && src.includes('"#8fdcff"') && src.includes('"#ffcf33"'));
-check("a rod stays visible at least 1.2 seconds", src.includes("VISIBLE = 2.7") && src.includes("2.05"));
+const oldPage = readFileSync(join(root, "side-games/spacesuit-parkour.html"), "utf8");
+check("the feel page is its own page", pageSrc.includes("startSpacesuitFeel") && pageSrc.includes("Spacesuit Parkour Feel"));
+check("the older parkour page is unchanged in what it starts", oldPage.includes("startSpacesuitParkour") && !oldPage.includes("startSpacesuitFeel"));
+check("the cards use the approved words", src.includes('"JUMP"') && src.includes('"DUCK"') && src.includes('"GIVE UP"') && src.includes('"PLAY AGAIN"') && src.includes('"NEXT"') && src.includes('"Made it out!"') && src.includes('"The octopus got your hat!"'));
+check("the exit door is the only yellow", src.split('"#ffd43b"').length - 1 === 1 && !src.includes('"#ffcf33"') && src.includes('"#e7f2fb"') && src.includes('"#8fdcff"'));
+check("bests are saved on the device", src.includes('"ssq_parkour_best_time"') && src.includes('"ssq_parkour_best_stars"'));
 
 const server = await startServer();
 const puppeteer = (await import("puppeteer-core")).default;
 const browser = await puppeteer.launch({ executablePath: chromePath(), headless: "new", args: ["--no-sandbox", "--disable-gpu"] });
 
-async function open(width, height, query) {
+async function open(width, height) {
   const ctx = await browser.createBrowserContext();
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.setViewport({ width, height, deviceScaleFactor: 1, isMobile: width < 500, hasTouch: width < 500 });
-  await page.goto(`http://127.0.0.1:${port}/side-games/spacesuit-parkour-feel.html?test=1${query || ""}`, { waitUntil: "domcontentloaded" });
-  await page.waitForFunction(() => window.startSpacesuitTwist);
+  await page.goto(`http://127.0.0.1:${port}/side-games/spacesuit-parkour-feel.html?test=1`, { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => window.startSpacesuitFeel);
   return { ctx, page, errors };
 }
 
@@ -93,7 +101,7 @@ function bootSource(extra) {
     window.__boot = (window.__boot || 0) + 1;
     var bootId = window.__boot;
     window.__state = null;
-    window.__game = startSpacesuitTwist(document.getElementById("game"), {
+    window.__game = startSpacesuitFeel(document.getElementById("game"), {
       speed: ${extra.speed || 1},
       ${extra.drive ? "drive: (" + extra.drive + ")," : ""}
       onTick: function (s) { s.boot = bootId; window.__state = s; },
@@ -107,62 +115,70 @@ async function boot(page, extra) {
   await page.waitForFunction(() => window.__state && window.__state.boot === window.__bootId && window.__state.phase, { timeout: 8000 });
 }
 
+async function runDrive(page, drive, speed) {
+  await boot(page, { drive, speed });
+  const bootId = await page.evaluate(() => window.__bootId);
+  await page.waitForFunction((id) => window.__state && window.__state.boot === id && (window.__state.phase === "win" || window.__state.phase === "lose"), { timeout: 25000 }, bootId);
+  return page.evaluate(() => ({ phase: window.__state.phase, seconds: window.__state.seconds, hits: window.__state.hits, stars: window.__state.stars }));
+}
+
 async function click(page, keyX, keyY) {
   const pt = await page.evaluate((x, y) => ({ x: window.__state.targets[x], y: window.__state.targets[y] }), keyX, keyY);
   await page.mouse.click(pt.x, pt.y);
 }
 
 {
-  const { ctx, page, errors } = await open(375, 812);
-  await boot(page, { drive: CAREFUL, speed: 20 });
-  await page.waitForFunction(() => window.__state && window.__state.seconds > 8, { timeout: 15000 });
-  const early = await page.evaluate(() => ({ phase: window.__state.phase, speed: window.__state.speed, warn: window.__state.warn, hits: window.__state.hits }));
-  check("a careful player is still up after 8 seconds", early.phase === "play" && early.hits === 0, early);
-  check("every rod gives at least 1.2 seconds of warning", early.warn >= 1.2, early);
-  await page.waitForFunction(() => window.__state && (window.__state.seconds > 28 || window.__state.phase !== "play"), { timeout: 20000 });
-  const later = await page.evaluate(() => ({ phase: window.__state.phase, seconds: window.__state.seconds, speed: window.__state.speed, warn: window.__state.warn, hits: window.__state.hits, stars: window.__state.stars }));
-  console.log("careful " + JSON.stringify(later));
-  check("a careful player lasts while the rods speed up", later.phase === "play" && later.seconds > 26 && later.speed > early.speed + 0.4 && later.warn >= 1.2 && later.hits === 0 && later.stars > 0, later);
-  check("no page errors on a careful run", errors.length === 0, errors);
+  const { ctx, page, errors } = await open(1100, 800);
+  const clean = await runDrive(page, CAREFUL, 36);
+  check("a careful run wins in about half a minute and is not caught", clean.phase === "win" && clean.seconds > 28 && clean.seconds < 48 && clean.hits.length === 0, clean);
+  check("no page errors on a clean run", errors.length === 0, errors);
+  await page.evaluate(() => { localStorage.removeItem("ssq_parkour_best_time"); localStorage.removeItem("ssq_parkour_best_stars"); });
+  const won = await runDrive(page, CAREFUL, 36);
+  const before = await page.evaluate(() => ({ stars: window.__state.stars, total: window.__state.starTotal }));
+  check("the win collected some stars", won.phase === "win" && before.stars > 0, before);
+  await sleep(200);
+  await page.keyboard.press("Space");
+  await page.keyboard.press("Enter");
+  await sleep(120);
+  const skipped = await page.evaluate(() => window.__result);
+  check("Space and Enter leave the win card up", skipped == null, skipped);
+  await click(page, "nextX", "nextY");
+  await sleep(150);
+  const result = await page.evaluate(() => window.__result);
+  const saved = await page.evaluate(() => ({
+    time: localStorage.getItem("ssq_parkour_best_time"),
+    stars: localStorage.getItem("ssq_parkour_best_stars"),
+  }));
+  check("NEXT reports a win whose points are the stars", result && result.won === true && result.passed === true && result.points === before.stars, result);
+  check("the device remembers the best time and the best star count", saved.time != null && Number(saved.stars) === before.stars, saved);
 
-  const times = [];
-  for (let i = 0; i < 8; i++) {
-    await boot(page, { drive: masherSource(4100 + i * 13), speed: 16 });
-    await page.waitForFunction(() => window.__state && window.__state.phase === "lose", { timeout: 20000 });
-    times.push(await page.evaluate(() => window.__state.seconds));
+  let wins = 0;
+  const carefulPhases = [];
+  for (let i = 0; i < 15; i++) {
+    const end = await runDrive(page, CAREFUL, 36);
+    carefulPhases.push(end.phase);
+    if (end.phase === "win") wins += 1;
   }
-  const avg = times.reduce((a, b) => a + b, 0) / times.length;
-  console.log("masher " + JSON.stringify({ times, avg, careful: later.seconds }));
-  check("a masher is caught much sooner", avg + 8 < later.seconds, { avg, times });
+  console.log("careful " + JSON.stringify({ wins, carefulPhases }));
+  check("a careful player wins most of 15 runs", wins >= 12, { wins });
+
+  let masherWins = 0;
+  const masherPhases = [];
+  for (let i = 0; i < 15; i++) {
+    const end = await runDrive(page, masherSource(3000 + i * 17), 36);
+    masherPhases.push(end.phase);
+    if (end.phase === "win") masherWins += 1;
+  }
+  console.log("masher " + JSON.stringify({ wins: masherWins, masherPhases }));
+  check("a masher rarely wins", masherWins <= 3, { masherWins });
 
   await boot(page, { speed: 1 });
   await sleep(80);
-  await page.keyboard.down("ArrowDown");
-  await sleep(80);
-  const held = await page.evaluate(() => window.__state.ducking);
-  await page.keyboard.up("ArrowDown");
-  await sleep(60);
-  const up = await page.evaluate(() => window.__state.ducking);
-  check("holding DUCK ducks, and letting go stands", held === true && up === false, { held, up });
-
   const giveAt = await page.evaluate(() => window.__state.targets);
   await page.mouse.click(giveAt.giveX, giveAt.giveY);
-  await sleep(120);
+  await sleep(150);
   const gave = await page.evaluate(() => window.__result);
-  check("GIVE UP passes with no points", gave && gave.won === false && gave.passed === true && gave.points === 0, gave);
-
-  await boot(page, { drive: "function () { return {}; }", speed: 12 });
-  await page.waitForFunction(() => window.__state && window.__state.phase === "lose", { timeout: 20000 });
-  await sleep(80);
-  await page.keyboard.press("Space");
-  await page.keyboard.press("Enter");
-  await sleep(80);
-  const skipped = await page.evaluate(() => window.__result);
-  check("Space and Enter leave the end card up", skipped == null, skipped);
-  await click(page, "againX", "againY");
-  await sleep(200);
-  const again = await page.evaluate(() => window.__state.phase);
-  check("PLAY AGAIN starts another run", again === "play", again);
+  check("GIVE UP during the run passes with no points", gave && gave.won === false && gave.passed === true && gave.points === 0, gave);
 
   await ctx.close();
 }
@@ -170,31 +186,116 @@ async function click(page, keyX, keyY) {
 if (!quick) {
   const phone = await open(375, 812);
   await boot(phone.page, { speed: 1 });
-  await sleep(500);
+  await sleep(420);
   const el = await phone.page.$("#game");
-  await el.screenshot({ path: join(shots, "feel-twist-play.png") });
-  await phone.page.keyboard.down("ArrowDown");
-  await sleep(120);
-  await el.screenshot({ path: join(shots, "feel-twist-duck.png") });
-  await phone.page.keyboard.up("ArrowDown");
-  await phone.page.keyboard.press("Space");
-  await sleep(80);
-  await el.screenshot({ path: join(shots, "feel-twist-jump.png") });
-  const end = Date.now() + 20000;
-  let lost = false;
+  await el.screenshot({ path: join(shots, "feel-phone-start.png") });
+  const seen = { chase: false, star: false, jump: false, duck: false, stand: false, hatch: false, under: false };
+  const near = { low: false, high: false };
+  const end = Date.now() + 75000;
+  let ducked = false;
   while (Date.now() < end) {
     const s = await phone.page.evaluate(() => window.__state);
-    if (s && s.phase === "lose") { lost = true; break; }
+    if (!s || s.phase === "win" || s.phase === "lose") break;
+    if (!seen.chase && s.seconds > 1.05 && s.chase < 120) {
+      await el.screenshot({ path: join(shots, "feel-phone-chase.png") });
+      seen.chase = true;
+      await phone.page.keyboard.down("ArrowDown");
+      await sleep(140);
+      await el.screenshot({ path: join(shots, "feel-phone-duck.png") });
+      const held = await phone.page.evaluate(() => window.__state.ducking);
+      seen.duck = !!held;
+      await phone.page.keyboard.up("ArrowDown");
+      await sleep(60);
+      await el.screenshot({ path: join(shots, "feel-phone-stand.png") });
+      const up = await phone.page.evaluate(() => window.__state.ducking);
+      seen.stand = up === false;
+      ducked = true;
+    }
+    const live = await phone.page.evaluate(() => window.__state);
+    if (!live || live.phase === "win" || live.phase === "lose") break;
+    const wantDuck = live.act && live.act.kind === "high";
+    if (wantDuck) await phone.page.keyboard.down("ArrowDown");
+    else await phone.page.keyboard.up("ArrowDown");
+    if (live.act && live.act.kind === "block" && Math.abs(live.laneX - live.act.lane) < 0.7) {
+      const fresh = await phone.page.evaluate((id) => {
+        if (window.__block === id) return false;
+        window.__block = id;
+        return true;
+      }, live.act.id);
+      if (fresh) await phone.page.keyboard.press(live.act.lane >= 0 ? "ArrowLeft" : "ArrowRight");
+    }
+    if (live.act && live.act.kind !== "high" && live.act.kind !== "block") {
+      const fresh = await phone.page.evaluate((id) => {
+        if (window.__kid === id) return false;
+        window.__kid = id;
+        return true;
+      }, live.act.id);
+      if (fresh) await phone.page.keyboard.press("Space");
+    }
+    if (!seen.star && live.stars >= 1) {
+      await el.screenshot({ path: join(shots, "feel-phone-star.png") });
+      seen.star = true;
+    }
+    if (live.ducking && live.act && live.act.kind === "high" && live.act.ahead < 40 && !seen.under) {
+      await el.screenshot({ path: join(shots, "feel-phone-under.png") });
+      seen.under = true;
+    }
+    if (!seen.jump && live.jumping && live.act && live.act.kind === "low") {
+      await el.screenshot({ path: join(shots, "feel-phone-jump.png") });
+      seen.jump = true;
+    }
+    if (live.phase === "ending" && !seen.hatch && live.ending > 0.35 && live.ending < 1.0) {
+      await el.screenshot({ path: join(shots, "feel-phone-hatch.png") });
+      seen.hatch = true;
+    }
+    if (live.act && live.act.ahead > 45 && near[live.act.kind] === false) {
+      near[live.act.kind] = true;
+      await el.screenshot({ path: join(shots, "feel-phone-near-" + live.act.kind + ".png") });
+    }
+    await sleep(30);
+  }
+  await phone.page.keyboard.up("ArrowDown");
+  const after = await phone.page.evaluate(() => ({ phase: window.__state.phase, hits: window.__state.hits, stars: window.__state.stars }));
+  check("a real phone run reaches the door", after.phase === "win", after);
+  await el.screenshot({ path: join(shots, "feel-phone-win.png") });
+  check("the phone shots caught the chase, the duck, and the jump", seen.chase && seen.star && seen.duck && seen.stand && seen.jump && seen.hatch && ducked, seen);
+  check("each obstacle was shot while it was still ahead", near.low && near.high, near);
+  check("no page errors on the phone", phone.errors.length === 0, phone.errors);
+  await phone.ctx.close();
+
+  const lost = await open(375, 812);
+  await boot(lost.page, { drive: "function () { return {}; }", speed: 1 });
+  let lunged = false;
+  const loseEnd = Date.now() + 20000;
+  while (Date.now() < loseEnd) {
+    const s = await lost.page.evaluate(() => window.__state);
+    if (!s) break;
+    if (!lunged && s.hits && s.hits.length >= 1 && s.chase < 110 && s.phase === "play") {
+      const elLose = await lost.page.$("#game");
+      await elLose.screenshot({ path: join(shots, "feel-phone-lunge.png") });
+      lunged = true;
+    }
+    if (s.phase === "lose") break;
     await sleep(40);
   }
-  await el.screenshot({ path: join(shots, "feel-twist-end.png") });
-  check("standing still gets him caught", lost);
-  const still = await open(375, 812, "&still=1");
-  await still.page.goto(`http://127.0.0.1:${port}/side-games/spacesuit-parkour-feel.html?still=1`, { waitUntil: "networkidle0" });
-  await sleep(300);
-  await (await still.page.$("#game")).screenshot({ path: join(shots, "feel-twist-still.png") });
-  await still.ctx.close();
-  await phone.ctx.close();
+  const loseEl = await lost.page.$("#game");
+  await loseEl.screenshot({ path: join(shots, "feel-phone-lose.png") });
+  const lostState = await lost.page.evaluate(() => window.__state.phase);
+  check("missing the obstacles gets him caught", lostState === "lose" && lunged, { lostState, lunged });
+  await sleep(400);
+  await click(lost.page, "giveX", "giveY");
+  await sleep(150);
+  const loseGive = await lost.page.evaluate(() => window.__result);
+  check("GIVE UP on the lose card passes with no points", loseGive && loseGive.won === false && loseGive.passed === true && loseGive.points === 0, loseGive);
+  await lost.ctx.close();
+
+  const desk = await open(1100, 800);
+  await boot(desk.page, { speed: 1 });
+  await sleep(1200);
+  const deskEl = await desk.page.$("#game");
+  await deskEl.screenshot({ path: join(shots, "feel-desktop-run.png") });
+  check("no page errors on the desktop", desk.errors.length === 0, desk.errors);
+  await desk.ctx.close();
 }
 
 await browser.close();

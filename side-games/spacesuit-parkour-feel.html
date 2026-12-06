@@ -29,25 +29,23 @@
   document.head.appendChild(base);
 </script>
 <script type="module">
-import { startSpacesuitTwist, paintTwistStill } from "./src/modules/spacesuit-twist.js";
+import { startSpacesuitFeel } from "./src/modules/spacesuit-feel.js";
 
 var canvas = document.getElementById("game");
 var game = null;
 
 function boot() {
   if (game) game.stop();
-  game = startSpacesuitTwist(canvas, {
+  game = startSpacesuitFeel(canvas, {
     onEnd: function (r) { window.__result = r; },
   });
   window.__game = game;
 }
 
-window.startSpacesuitTwist = startSpacesuitTwist;
-window.paintTwistStill = paintTwistStill;
+window.startSpacesuitFeel = startSpacesuitFeel;
 window.bootFeel = boot;
 
-if (location.search.indexOf("still=1") >= 0) paintTwistStill(canvas);
-else if (location.search.indexOf("test=1") < 0) boot();
+if (location.search.indexOf("test=1") < 0) boot();
 </script>
 </body>
 </html>

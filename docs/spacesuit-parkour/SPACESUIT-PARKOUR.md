@@ -256,9 +256,7 @@ Cutscene skip timing is open. Brian recalls a rule where tap-to-skip only become
 
 ## Reference
 
-The feel page is a timing game, not a course (Brian, Dec 6 2026). It copies the shape of Twisted System: a stair wraps the opening-scene station, Squatch stays on the front step, and rods sweep around the tower. Low rods are jumped. High rods are ducked. The clock is the score. The octopus stands behind him and catches him when the hits come close together. `?still=1` draws one still of that scene. The 40-second course, with the airlock dive at the end, is not in this pass.
-
-The earlier ring try (outside rim and inside rim) is still in git history. It is not the page now.
+The feel page is the Temple Run course again (Brian, Dec 6 2026). The camera sits behind him on the catwalk. He faces down the walkway. A low pipe is a jump. A beam on two posts, at head height, is a duck. Stars run along the path and arc over each pipe. A bar at the top shows the way to the exit. At the end he dives through the yellow hatch and the octopus bonks the shut door. The ring and the tower are not on this page. They stay in git history.
 
 After the airlock, the octopus gets back in through a vent and both end at the snack bar for the goodbye (Brian, Dec 5 2026). The snack-bar goodbye stays on hold with the full story. The feel page shows the dive, the hatch slamming, the bonk, and the vent, then the win card.
 
