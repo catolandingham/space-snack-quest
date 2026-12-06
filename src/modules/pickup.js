@@ -4,8 +4,9 @@
  * is built as a placeholder: pickup-lines.js marks the lines that hang on one with `q`). It follows the escape (beat 52:
  * escape.js hands over here with Squatch asleep the night before) and hands over to Chapter 2 (the older program's
  * chapter end: the tally card, then the Gas Stop).
- *   53   READ · note: the Guardian note on his pillow (the one the player wrote in the vent), close; "They know!";
- *        OPEN · box: the Guardian Box close, a pink corner under the old notes; PACK · note covers it ("Safe.");
+ *   53   OPEN · box: the Guardian Box close, the note Mops wrote in the vent already inside (he laid it there at the end of
+ *        the night, escape.js) with a pink corner still showing under the old notes; READ · note, close; "They know!";
+ *        PACK · note covers the pink ("Safe.");
  *        "The scanner stops fur." / "It lets hair through."; the player is Mops (announced): EAT · poster (combine fix 6:
  *        no shed fur on the crate and no wipe step): the STAY IN HERE poster ("We don't need this
  *        anymore.", a pale square left; "You ATE it." / "Delicious."); Squatch again: PACK · box, PACK · bucket, the
@@ -72,7 +73,7 @@ import { storyHeart } from "./mops-hearts.js";
 import { FLY_SECONDS, starCountAt } from "./party-dance-stars.js";
 import { plus } from "./party-dance-art.js";
 import { pictureThingBox, drawnBoxKept } from "./drawn-bounds.js";
-import { pkHomePicture, drawFloorPatch, drawPkCrate, drawBucket, drawPuddle, drawSnackBag, drawNewRobotBits, drawScanLine, drawArchLight, drawPaleSquare, drawWallPatch, drawFoldedNote, drawBoxCloseup, drawDressCloseup, drawCostumePiece, drawBrochureCorner, COSTUME_PIECES, DRESS, costumeSpotAt, drawCrayonCloseup, drawTagBox, drawShipAway, drawPhotoCorner, drawTapeScreen, drawHold, drawBiteCloseup, drawLidView } from "./pickup-art.js";
+import { pkHomePicture, drawFloorPatch, drawPkCrate, drawBucket, drawPuddle, drawSnackBag, drawNewRobotBits, drawScanLine, drawArchLight, drawPaleSquare, drawWallPatch, drawDressCloseup, drawCostumePiece, drawBrochureCorner, COSTUME_PIECES, DRESS, costumeSpotAt, drawCrayonCloseup, drawTagBox, drawShipAway, drawPhotoCorner, drawTapeScreen, drawHold, drawBiteCloseup, drawLidView } from "./pickup-art.js";
 import { OFFICE_PANELS } from "./escape-office-art.js";
 import { drawPassengerCase, drawMailboxEyes, drawSnippedBeard, drawGoatBeard, drawCrew } from "./pickup-people-art.js";
 import { setMopsBeardLook } from "./mops-beard.js";
@@ -81,11 +82,12 @@ import { ES_HOME, ES_DOORS, FOLLOW, ES_BAY, VENT_ROOM } from "./escape-place.js"
 import { doorAt, doorTo, markDoor, freshTrail, followStep } from "./escape-doors.js";
 import { markBox, blurBehind, drawHearts, drawPinnedBrochure, esWords } from "./escape-art.js";
 import { drawNoteCloseup, drawDeskThings } from "./escape-vent-art.js";
+import { drawBoxCloseup, NOTE_BOX, BOX_INNER } from "./guardian-box-art.js";
 import { MORNING_THINGS } from "./home-morning-art.js";
 import { LUNCH_SOLIDS, LUNCH_BOUNDS } from "./lunch-sneak-place.js";
 import { createGuestArt } from "./guests.js";
 import { coneFrom } from "./party-watch.js";
-import { BAY_SOLIDS, coneOnBody, watchTick, drawWatchCone, drawWatchMark, newGuard, guardTick, drawGuard } from "./bay-watch.js";
+import { BAY_SOLIDS, coneOnBody, robotConeShow, watchTick, drawWatchCone, drawWatchMark, newGuard, guardTick, drawGuard } from "./bay-watch.js";
 import { splitLine } from "./line-split.js";
 import { partyLine } from "./party-lines.js";
 import { adultPxFor, doorAdultPx } from "./room-sizes.js";
@@ -93,12 +95,12 @@ import { ballRuleOf, withinBallRadius, ballCount } from "./ball-rule.js";
 
 export const PICKUP_ID = "ch1-pickup";
 // The steps the player controls (ch1Step "pk-<step>"), in order. (jump() takes these, and "start".)
-export const PICKUP_STEPS = Object.freeze(["note", "box", "packnote", "poster", "pack", "bucket", "snacks", "label", "getin", "push", "spill", "knock", "climb", "sneak", "tovent", "snip", "horns", "jacket", "dress", "practice", "ventout", "pickbox", "toscan", "botbleat", "goship", "board", "peel", "ramp", "tape", "cake", "bite", "hide", "crewbleat"]);
+export const PICKUP_STEPS = Object.freeze(["box", "note", "packnote", "poster", "pack", "bucket", "snacks", "label", "getin", "push", "spill", "knock", "climb", "sneak", "tovent", "snip", "horns", "jacket", "dress", "practice", "ventout", "pickbox", "toscan", "botbleat", "goship", "board", "peel", "ramp", "tape", "cake", "bite", "hide", "crewbleat"]);
 // The steps where the stick drives Mops (the rest drive Squatch).
 const PK_MOPS_STEPS = Object.freeze(["poster", "push", "spill", "knock", "goship", "crewbleat"]);
 // Where a step the player does not control goes back to on ↺.
 export const PK_RESTART_TO = Object.freeze({
-  wake: "note",
+  wake: "box",
   noted: "note",
   boxed: "packnote",
   ate: "poster",
@@ -310,12 +312,21 @@ export function createPickup(bridge) {
         e.set("sqPose", "stand");
         e.place("sq", PK_HOME.wake.x, PK_HOME.wake.y);
         e.face("sq", -1);
-        go("note");
-        control("chip-note");
+        // (the closet stands open to the Guardian Box: the note is already in it, put there at the end of the night, escape.js)
+        e.set("wardrobe", "open");
+        go("box");
+        control("chip-box");
       }),
     ]);
   }
-  // READ · note: the note, close (the one the player wrote in the vent, in the same hand); his two lines; Mops's heart
+  // OPEN · box: the Guardian Box, close; the new note already lies on top of the old ones, one pink corner still showing
+  function openBox() {
+    busy();
+    sfx("open");
+    go("note", { cu: "box", cover: 0 });
+    control("chip-note");
+  }
+  // READ · note: the note, close (the one the player saw Mops write in the vent, in the same hand); his two lines; Mops's heart
   function readNote() {
     const e = E();
     busy();
@@ -330,18 +341,10 @@ export function createPickup(bridge) {
       wait(PK_PACE.hold + 0.6),
       e.run(() => {
         L().heartsAt = -1;
-        e.set("wardrobe", "open");
-        go("box");
-        control("chip-box");
+        go("packnote", { cu: "box", cover: 0 });
+        control("chip-pack-note");
       }),
     ]);
-  }
-  // OPEN · box: the Guardian Box, close; one pink corner under the old notes
-  function openBox() {
-    busy();
-    sfx("open");
-    go("packnote", { cu: "box", cover: 0 });
-    control("chip-box");
   }
   // PACK · note: the new note comes down on top and the pink is gone ("Safe."); Mops's two lines; the switch to Mops
   function packNote() {
@@ -1512,7 +1515,8 @@ export function createPickup(bridge) {
     const l = live(),
       e = E();
     if (!l || !e.get("ctrl")) return [];
-    if (l.step === "packnote" && l.cu === "box") return [hot("pk-pack-note", "button-pack-note", packNote)];
+    if (l.step === "note" && l.cu === "box") return [{ ...hot("pk-note", "button-note", readNote), thing: NOTE_BOX }];
+    if (l.step === "packnote" && l.cu === "box") return [{ ...hot("pk-pack-note", "button-pack-note", packNote), thing: BOX_INNER }];
     if (l.step === "dress" && l.cu === "dress") {
       const p = dressNext(l.dress);
       return p ? [hot("pk-wear", "button-wear-" + p.id, wearNext)] : [];
@@ -1549,7 +1553,6 @@ export function createPickup(bridge) {
     if (l.step === "cake") return [spot("pk-cake", "button-open-cake", { x: PK_HOLD.sq.x, y: PK_HOLD.sq.y, r: 80 }, { x0: PK_HOLD.crate.x - 30, y0: PK_HOLD.crate.y - 184, x1: PK_HOLD.crate.x + 70, y1: PK_HOLD.crate.y - 132 }, openCake)];
     if (l.step === "crewbleat") return [hot("pk-bleat-crew", "button-bleat-crew", bleatCrew, "mo")];
     if (l.step === "hide") return [spot("pk-hide", "button-hide-crate", { x: PK_HOLD.sq.x, y: PK_HOLD.sq.y, r: 80 }, holdCrate, hideCrate)];
-    if (l.step === "note") return [spot("pk-note", "button-note", { x: PK_HOME.noteAt.x, y: PK_HOME.noteAt.y, r: 90 }, PK_HOME.note, readNote)];
     if (l.step === "box") return [spot("pk-box", "button-open-box", { x: PK_HOME.closet.x, y: PK_HOME.closet.y, r: 90 }, MORNING_THINGS.boxIn, openBox)];
     if (l.step === "poster") return [spot("pk-poster", "button-poster", { x: PK_HOME.posterAt.x, y: PK_HOME.posterAt.y, r: PK_HOME.posterR }, painted("poster", grow(PK_HOME.poster, 5), PK_HOME.poster), eatPoster, "mo")];
     if (l.step === "pack") return [spot("pk-pack-box", "button-pack-box", { x: PK_HOME.crateAt.x, y: PK_HOME.crateAt.y, r: 90 }, PK_HOME.crate, packBox)];
@@ -1675,15 +1678,24 @@ export function createPickup(bridge) {
     list.push(...bayDepthItems(ctx, l.place === "gone" ? pics.gone : pics.pickup)); // the picture's plant and bin over whoever is behind them
     list.sort((a, b) => a.y - b.y).forEach((p) => p.f());
   }
+  // the goat costume on whole (no fur showing: not slipping, not loose at the peel): the robots draw no cone then
+  function costumeWhole(l) {
+    const e = E();
+    return !!e.get("costumeOn") && e.get("sqPose") === "stand" && !(l.slipAt >= 0 && l.slipAt != null) && !(l.step === "peel" && !l.pressed && e.room() === "hangar");
+  }
   function drawBot(ctx, b, t) {
     const e = E(),
       k = botK();
-    // robots always show their cones
-    // (yellow while it is on him, wherever he stands in the open: the same test as sight)
+    // a robot's cone shows only when Squatch is close enough to be caught and not in a whole costume (bay-watch.js
+    // robotConeShow; Brian 2026-12-04, DECISIONS Cones), yellow while it is on him: the same test as sight
     const c = botCone(b),
-      inside = !!(e.get("sqPose") === "stand" && coneOnBody(c, e.pos("sq"), sqScale("hangar")));
-    drawWatchCone(ctx, c, inside);
-    e.noteCone({ id: c.id, ox: c.ox, oy: c.oy, a: c.a, half: c.half, len: c.len });
+      sq = e.pos("sq"),
+      show = robotConeShow(c, sq, sqScale("hangar"), costumeWhole(L())),
+      inside = !!(e.get("sqPose") === "stand" && coneOnBody(c, sq, sqScale("hangar")));
+    if (show > 0) {
+      drawWatchCone(ctx, c, inside, false, show);
+      e.noteCone({ id: c.id, ox: c.ox, oy: c.oy, a: c.a, half: c.half, len: c.len });
+    }
     e.drawRobot(ctx, b.x, b.y, false, k);
     b.kind === "new" && drawNewRobotBits(ctx, b.x, b.y, k, b.f, t);
     const mark = b.mark || (b.look ? "?" : "");
@@ -1718,8 +1730,8 @@ export function createPickup(bridge) {
       th && drawScanLine(ctx, { x0: th.x - 44, y0: th.y - 70, x1: th.x + 44, y1: th.y }, l.scan.k);
       out.scan = +l.scan.k.toFixed(2);
     }
-    // 55: he hides in the mailbox: his eyes in its slot
-    if (e.get("sqPose") === "hidden" && l.step === "held") (drawMailboxEyes(ctx, PK_BAY.slotEyes.x, PK_BAY.slotEyes.y, 1, t), (out.eyes = "mailbox"));
+    // 55: he hides in the mailbox: his eyes in its slot, for as long as he is in it: the watch ("held") and while Mops leads the robots away ("led"; toVent steps him out). The audit of 2026-12-04 found them gone from "led".
+    if (e.get("sqPose") === "hidden" && (l.step === "held" || l.step === "led")) (drawMailboxEyes(ctx, PK_BAY.slotEyes.x, PK_BAY.slotEyes.y, 1, t), (out.eyes = "mailbox"));
     if (l.guard) out.guard = drawGuard(ctx, l.guard, e.pos("sq"), sqScale("hangar"), e.get("sqPose") !== "stand", t).inside;
     // the goal's outline
     if (e.get("ctrl") && !e.current() && !l.cu) {
@@ -1923,7 +1935,10 @@ export function createPickup(bridge) {
     }
     // close-ups over the blurred room
     if (l.cu === "note") (blurBehind(ctx), (drew.note = drawNoteCloseup(ctx, 4, t, false)));
-    if (l.cu === "box") (blurBehind(ctx), (drew.box = drawBoxCloseup(ctx, l.cover, t)));
+    if (l.cu === "box") (blurBehind(ctx), (drew.box = drawBoxCloseup(ctx, l.cover, t, l.step === "note")));
+    // the goal's outline round the note lying in the box (yellow: go here and act)
+    l.cu === "box" && l.step === "note" && (drew.mark = markBox(ctx, NOTE_BOX, t));
+    l.cu === "box" && l.step === "packnote" && !(l.cover > 0) && (drew.mark = markBox(ctx, BOX_INNER, t));
     // fix 79: the snip in the room: stroking his beard (eyes wet), turned away, the long beard held out, the hug
     if (room === "closet" && ["stroke", "tosnip", "snipped"].includes(l.step)) drew.snipMoment = snipMoment(ctx, l, m, moScale(room), t);
     if (l.cu === "dress") drew.dress = drawDressCloseup(ctx, e, l.dress, t);
@@ -1944,10 +1959,9 @@ export function createPickup(bridge) {
     // blank papers show; fix 69: the chart and the brochure stay up)
     PK_HOME.walls.forEach((w) => w.id === "brochure" && drawPinnedBrochure(ctx, w.box));
     d.walls = PK_HOME.walls.map((w) => w.id);
-    // the crate bed: the note on the pillow, the fur, the white hair; once it is pushed out, the floor where it stood
+    // the crate bed: the fur, the white hair (the note is in the Guardian Box now); once it is pushed out, the floor where it stood
     if (l.crate !== "bed") drawFloorPatch(ctx, PK_HOME.bedBox, PK_HOME.floorAt);
     else {
-      ["wake", "note"].includes(l.step) && drawFoldedNote(ctx, PK_HOME.note);
       // fix 61: asleep under the blanket, sitting up as it slides off (the bedtime story's look, home-morning.js's wake)
       if (l.bed && e.get("sqPose") === "lie") {
         const q = l.bed.up * l.bed.up * (3 - 2 * l.bed.up),
@@ -2122,6 +2136,7 @@ export function createPickup(bridge) {
   function tap(x, y) {
     const l = live();
     if (!l || !l.cu) return false;
+    if (l.cu === "box" && l.step === "note") return (readNote(), true);
     if (l.cu === "box" && l.step === "packnote") return (packNote(), true);
     if (l.cu === "tape" && l.step === "tape") {
       const b = PK_OFFICE.buttons.find((q) => x >= q.x0 && x <= q.x1 && y >= q.y0 && y <= q.y1);
@@ -2174,7 +2189,7 @@ export function createPickup(bridge) {
     e.set("ch1D", false);
     e.set("ch1Night", false);
     e.set("costumeOn", false);
-    e.set("wardrobe", step === "box" || step === "packnote" ? "open" : "closed");
+    e.set("wardrobe", step === "box" || step === "note" || step === "packnote" ? "open" : "closed");
     e.set("sqPose", "stand");
     e.set("moPose", "stand");
     driving = PK_MOPS_STEPS.includes(step) ? "mops" : "";
@@ -2182,11 +2197,11 @@ export function createPickup(bridge) {
     if (step === "isfred") return (Object.assign(L(), { crate: "ship" }), toOffice(true)); // (59 from Isfred's first line)
     if (i <= PICKUP_STEPS.indexOf("getin")) {
       e.enterRoom("closet", "QB");
-      e.place("sq", step === "box" || step === "packnote" ? PK_HOME.closet.x : step === "note" ? PK_HOME.wake.x : PK_HOME.crateAt.x, step === "box" || step === "packnote" ? PK_HOME.closet.y : step === "note" ? PK_HOME.wake.y : PK_HOME.crateAt.y);
+      e.place("sq", step === "note" || step === "packnote" ? PK_HOME.closet.x : step === "box" ? PK_HOME.wake.x : PK_HOME.crateAt.x, step === "note" || step === "packnote" ? PK_HOME.closet.y : step === "box" ? PK_HOME.wake.y : PK_HOME.crateAt.y);
       e.place("mops", step === "poster" ? PK_HOME.posterAt.x - 120 : PK_HOME.mops.x, step === "poster" ? PK_HOME.posterAt.y + 40 : PK_HOME.mops.y);
       e.face("mops", -1);
-      go(step, step === "packnote" ? { cu: "box" } : {});
-      return control({ note: "chip-note", box: "chip-box", packnote: "chip-box", poster: "chip-poster", pack: "chip-pack", bucket: "chip-pack", snacks: "chip-pack", label: "chip-label", getin: "chip-get-in" }[step]);
+      go(step, step === "packnote" || step === "note" ? { cu: "box" } : {});
+      return control({ note: "chip-note", box: "chip-box", packnote: "chip-pack-note", poster: "chip-poster", pack: "chip-pack", bucket: "chip-pack", snacks: "chip-pack", label: "chip-label", getin: "chip-get-in" }[step]);
     }
     if (step === "tape") return (Object.assign(L(), { crate: "ship" }), toOffice());
     if (step === "cake" || step === "bite" || step === "hide" || step === "crewbleat") {
@@ -2372,7 +2387,7 @@ export function createPickup(bridge) {
       if (!l) return null;
       const room = e.room();
       if (who === "sq" && e.get("sqPose") === "hidden") {
-        if (room === "hangar" && l.step === "held") return { x: PK_BAY.slotEyes.x, y: PK_BAY.slotEyes.y - 20 };
+        if (room === "hangar" && (l.step === "held" || l.step === "led")) return { x: PK_BAY.slotEyes.x, y: PK_BAY.slotEyes.y - 20 };
         if (l.crate === "push") {
           const c = pushedCrate();
           return { x: c.x, y: c.y - 100 * c.k };

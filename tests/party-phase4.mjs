@@ -230,8 +230,15 @@ async function open(beat, frozen = true) {
       ss.tick(1 / 60);
       if (window.SSQ.beat("ch1-party").now().sound.played.includes("suction")) break;
     }
+    // staying on: the fur alarm rings; no suck-in, the soft puff (swish) instead (Brian, 2026-12-05, "Puff everywhere")
+    for (let i = 0; i < 60 * 6 && !window.SSQ.beat("ch1-party").now().alarm; i++) {
+      n.sq.x = V.x + 30;
+      n.sq.y = V.y - 10;
+      ss.tick(1 / 60);
+    }
     return window.SSQ.beat("ch1-party").now().sound.played;
   }, hall.HALL.vent);
+  g.check("Puff everywhere: the hall's fur alarm plays the soft puff (swish) and no suck-in", r.includes("swish") && !r.includes("suckIn") && r.filter((x) => x === "swish").length === 2, r.slice(-8));
   g.check("phase 4 item 8: the vent's pull is a rush of air (suction), never the squeaky slurp", r.includes("suction") && !r.includes("slurp"), r.slice(-6));
   g.check("no page errors (vent)", errors.length === 0, errors);
 }

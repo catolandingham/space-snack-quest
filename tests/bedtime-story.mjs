@@ -98,6 +98,11 @@ const run = !(started && tvDone)
         return el && el.style.display !== "none" ? el.textContent : "";
       };
       (n.bt = 1), ss.opTap();
+      // (2026-12-04, src/modules/hall-jokes.js: the TV story's two Hypo-Alien-Genic bubbles come right after the Now card, before this beat's own steps; they are the TV story's, tapped through here and checked in tests/hall-jokes.mjs)
+      for (let k = 0, gone = 0; k < 400 && gone < 2; k++) {
+        ss.tick(0.05);
+        if (n.cur && n.cur.k === "bub" && /^(Why can YOUR hair be here\?|Goat hair\. Hypo-Alien-Genic\.)$/.test(n.cur.b.text)) (gone++, (n.bt = 1), ss.opTap());
+      }
       out.shownBefore = ss.shown();
       let since = 0,
         phase = "";

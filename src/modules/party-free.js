@@ -19,7 +19,7 @@ import { partyLine } from "./party-lines.js";
 import { MILL, DANCE_SPOT, SNACK_SPOT, PYRAMID, CAST, HALL, stepTo, stepClear, CLEAR_OF_SQUATCH, barIsNext } from "./party-hall.js";
 import { coneSees, lookAt, towardStage, SEEN_TOO_LONG_SECONDS } from "./party-watch.js";
 import { startAlarm, ALARM } from "./party-alarm.js";
-import { tickVent } from "./party-vent.js";
+import { tickVent, TUFT_PUFF } from "./party-vent.js";
 import { furShows, anyWorn, wornNow, tickPieces, knockNext, knockOff, nextSpot, pickUpPiece } from "./party-outfit.js";
 import { tickConga, congaTail, congaBox } from "./party-toys.js";
 import { tickPhoto, startPhoto, goBack, photoActive, photoOpen, photoDone, photoSeen, drawGroupPolaroid, PHOTO, PHOTO_BONUS, PHOTO_ROW, POLAROID_LABEL } from "./party-photo.js";
@@ -460,13 +460,13 @@ export function createFreePlay(h) {
     {
       // (the vent works from his first minute too: standing at it is his own choice; Brian 2026-11-28, "the vent
       // doesn't suck at the clothes either". The first-minute grace was a review's, not his, and stays for the rest)
-      const v = tickVent(p, dt, s, stand, anyWorn(p));
-      v === "warn" && (h.sound.one("suction"), h.sound.one("fwip"));
+      const v = tickVent(p, dt, s, stand, anyWorn(p), HALL.vent, scale);
+      v === "warn" && (h.sound.one("suction"), h.sound.one("fwip"), anyWorn(p) || h.sound.one(TUFT_PUFF));
       if (v === "piece") {
         const spot = nextSpot(p);
-        spot && (knockOff(p, spot, s, scale, "vent", { x: HALL.vent.x, y: HALL.vent.y }), (p.shake = FREE.shake), h.sound.one("suckIn"), h.sound.one("pieceOff"));
+        spot && (knockOff(p, spot, s, scale, "vent", { x: HALL.vent.x, y: HALL.vent.y }), (p.shake = FREE.shake), h.sound.one(TUFT_PUFF), h.sound.one("pieceOff"));
       }
-      if (v === "fur") return void (h.sound.one("suckIn"), alarm(p, h.nearestGuest(p, s).id, s, "where-vent"));
+      if (v === "fur") return void (h.sound.one(TUFT_PUFF), alarm(p, h.nearestGuest(p, s).id, s, "where-vent"));
     }
     // the snack bar: the close-up (party-snacks-play.js), and the pyramid's chain
     snackFrame(p, dt, h, alarm);

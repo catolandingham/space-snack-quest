@@ -7,7 +7,6 @@
       ((n.room = "closet"),
         (n.wardrobe = "closed"),
         (n.ch1D = !1),
-        (n.ch1Duct = !1),
         (n.ch1Night = !1),
         (n.ch1Ship = !1),
         (n.ch1Crew = ""),
@@ -160,7 +159,7 @@
         // Walking through a door into the next room (the walk log is the one the room changes keep: ch1Walks, ch1Trail).
         enterRoom: (room, scene) => {
           n.ch1Walks.push({ phase: "edge", room: n.room, x: Math.round(n.sq.x), y: Math.round(n.sq.y) });
-          ((n.room = room), (n.scene = scene), (n.ch1D = !1), (n.ch1Duct = !1), (n.ch1Night = !1), (n.ch1Ship = !1), (B.camX = 0));
+          ((n.room = room), (n.scene = scene), (n.ch1D = !1), (n.ch1Night = !1), (n.ch1Ship = !1), (B.camX = 0));
           room === "closet" && (n.tvOn = !1);
           n.ch1Walks.push({ phase: "in", room: n.room, x: Math.round(n.sq.x), y: Math.round(n.sq.y) });
         },

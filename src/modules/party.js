@@ -46,7 +46,7 @@ import { HOME_THINGS, HOME_SPOTS } from "./home-alone.js";
 import { GOAL_TARGETS } from "./goal-targets.js";
 import { coneFrom, towardStage, lookAt, coneSees, SEEN_TOO_LONG_SECONDS } from "./party-watch.js";
 import { startAlarm, tickAlarm, guardCones, alarmCatcher, ALARM } from "./party-alarm.js";
-import { tickVent, moveTufts, ventTufts } from "./party-vent.js";
+import { tickVent, moveTufts, ventTufts, TUFT_PUFF } from "./party-vent.js";
 import { openFullScreen, closeFullScreen, fullScreenOpen } from "./fullscreen.js";
 import * as dress from "./dress-up.js";
 import { createCapture } from "./party-capture.js";
@@ -680,6 +680,9 @@ export function createParty(bridge) {
     p.pt = (p.pt || 0) + dt;
     p.grab != null && (p.grab = Math.min(1, p.grab + dt / FLYER.grab));
     p.put != null && (p.put = Math.min(1, p.put + dt / FLYER.put));
+    // (the vent's tufts, in the air and stuck on the grate, end with the scene)
+    // (a vent made by tickVent last frame has no scene yet: it takes this one, so its first tuft is not wiped)
+    p.vent && (p.vent.sc === undefined ? (p.vent.sc = p.scene) : p.vent.sc !== p.scene && ((p.vent.sc = p.scene), (p.vent.stuck = []), (p.vent.tufts = [])));
     moveTufts(p, dt);
     const s = sq(),
       inHallNow = e.room() === "hall";
@@ -722,12 +725,12 @@ export function createParty(bridge) {
           raise(p);
         }
       }
-      // The vent: too close without a disguise, fur goes in and the nearest guest sees it.
-      const v = tickVent(p, dt, s, free && p.pose === "stand");
+      // The vent: too close without a disguise, the fur alarm starts and the nearest guest sees it.
+      const v = tickVent(p, dt, s, free && p.pose === "stand", false, HALL.vent, e.hallSizes().squatch);
       // the vent's pull: a rising rush of air, never a squeak (party-board-sounds.js suction)
-      v === "warn" && sound.one("suction");
+      v === "warn" && (sound.one("suction"), sound.one(TUFT_PUFF));
       if (v === "fur") {
-        sound.one("suckIn");
+        sound.one(TUFT_PUFF);
         startAlarm(p, nearestGuest(p, s), "where-vent");
         raise(p);
       }
