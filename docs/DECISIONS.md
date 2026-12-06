@@ -106,7 +106,7 @@
 <!-- /section-index -->
 ## The Day 2 hallway plaque's look is approved (Brian, 2026-12-05, #165, feat/hall-jokes-back)
 - Brian, on the first still: "Right words but plaque is sized badly and overlapping photos." Fixed (a7ab78ee): smaller (0.8), on clear wall right of the Employee of the Month photos, words one per line, no full stop after "Never forget".
-- On the new still he clicked "Yes, this is right" (2026-12-05): the plaque's size, place and words are approved. Still not built: the "LOOK · plaque" prompt and tap (approved 2026-12-04).
+- On the new still he clicked "Yes, this is right" (2026-12-05): the plaque's size, place and words are approved. Then: "I'll go ahead and build the look ... tap as well" (voice-typed, 2026-12-05): LOOK · plaque and its tap are built (`hall-plaque-look.js`); the card shows the plaque big with its four words and no other text.
 
 ## The goodbye sayings: a different call-and-response each time Mops leaves for work (Brian, 2026-11-30; built 2026-12-04, feat/goodbye-sayings)
 - Brian: "Maybe we need one, like, saying of, like, hidden hiding is living, or something that they say together when Mops goes off to work ... Maybe we have a few different sayings like that come up." Then, to the offered pairs: "Yes, use them - and the catch/squatch joke at some point (hey that doesn't rhyme!)"

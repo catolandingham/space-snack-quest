@@ -119,6 +119,37 @@ const seen = await hall.evaluate((P, Wl) => {
   return out;
 }, PLAQUE, HALL_WALL);
 g.check("3. outside the plaque the wall shows only the photos and their title, where HALL_PHOTOS says", seen.n > 1000 && Math.abs(seen.x0 - HALL_PHOTOS.x0) <= 3 && Math.abs(seen.x1 - HALL_PHOTOS.x1) <= 3 && Math.abs(seen.y0 - HALL_PHOTOS.y0) <= 3 && Math.abs(seen.y1 - HALL_PHOTOS.y1) <= 3, seen);
+// ---- 4. LOOK · plaque: the prompt, the card, closing it, a tap on the plaque, ↺
+const look = await hall.evaluate((P) => {
+  const ss = window.__ss, n = ss.op, lu = window.SSQ.beat("ch1-lunch");
+  const tick = (s) => { for (let i = 0; i < Math.round(s / 0.05); i++) ss.tick(0.05); };
+  const offer = () => { const o = ss.offerNow(); return o ? o.verb + " · " + o.cap : null; };
+  const card = () => document.querySelector('canvas[aria-label="plaque"]');
+  const out = {};
+  const wall = (x, y) => { n.sq.x = x; n.sq.y = y; tick(0.1); };
+  wall(806, 320); out.near = offer(); out.spots = lu.spots().map((q) => q.id + (q.extra ? "+extra" : ""));
+  wall(590, 440); out.goalWins = offer();
+  wall(120, 420); out.far = offer();
+  wall(806, 320);
+  const first = ss.offerNow(); first && first.f(); tick(0.3); ss.drawFrame();
+  out.cardOpen = !!card(); out.ctrlDuring = n.ctrl; out.stepDuring = n.ch1Lunch.step; out.bubble = !!(n.cur && n.cur.k === "bub");
+  card() && card().dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: 20, clientY: 300 }));
+  tick(0.3); out.cardAfterTap = !!card(); out.ctrlAfter = n.ctrl; out.stepAfter = n.ch1Lunch.step; out.room = n.room;
+  // a tap on the plaque itself, in reach, opens the same card
+  ss.tapAt((P.x0 + P.x1) / 2, (P.y0 + P.y1) / 2); tick(0.3); out.tapOpens = !!card();
+  // ↺ (the steps cleared) shuts it and gives control back
+  n.q = []; n.cur = null; tick(0.2); ss.drawFrame(); out.afterReset = !!card(); out.ctrlReset = n.ctrl;
+  wall(120, 420); out.farAgain = offer();
+  return out;
+}, PLAQUE);
+g.check("4. near the plaque the big button reads LOOK · plaque, an optional extra after the goal's own spot", look.near === "LOOK · plaque" && look.spots[0] === "lu-give" && look.spots[1] === "lu-plaque+extra", look);
+g.check("4. the goal wins the button at Mops (GIVE · lunch), and far from both nothing is offered", look.goalWins === "GIVE · lunch" && look.far === null && look.farAgain === null, look);
+g.check("4. pressing it opens the plaque card, no bubble, the lunch step unchanged", look.cardOpen && !look.ctrlDuring && look.stepDuring === "give" && !look.bubble, look);
+g.check("4. a tap closes the card; control is back, the same step, still in the hallway", !look.cardAfterTap && look.ctrlAfter && look.stepAfter === "give" && look.room === "passage", look);
+g.check("4. a tap on the plaque itself, in reach, opens it too", look.tapOpens, look);
+g.check("4. ↺ (steps cleared) shuts the card and gives control back", !look.afterReset && look.ctrlReset, look);
+const lookSrc = readFileSync(join(root, "src", "modules", "hall-plaque-look.js"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+g.check("4. the card draws the plaque's own drawing and adds no words of its own", /drawPlaqueAt/.test(lookSrc) && !/fillText|\.say\(|bubble/.test(lookSrc));
 const git = (await import("node:child_process")).execFileSync("git", ["-C", root, "status", "--porcelain", "docs/locked-rooms"]).toString();
 g.check("the locked room pictures are untouched", git.trim() === "", git);
 g.check("no page errors", errors.length === 0 && tvPage.errors.length === 0 && hp.errors.length === 0, [...errors, ...tvPage.errors, ...hp.errors]);

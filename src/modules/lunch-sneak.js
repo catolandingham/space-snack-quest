@@ -36,6 +36,7 @@ import { LUNCH_PLACES, DOOR_WAY, WATCHERS, WANDERERS, wandererNow, COUNTER_WATCH
 import { createSneakCarry, setSneakCarryMind, notePlayScreen } from "./sneak-carry.js";
 import { setDuckHold } from "./duck-hold.js";
 import { lunchWords } from "./lunch-sneak-lines.js";
+import { plaqueLookSpots } from "./hall-plaque-look.js";
 import { drawCrates, drawPlate, drawLunchGoalLine, drawHeart, drawBagInPaw, drawReach, drawPie, sqPawAt, pieY, BAG_IN_HALL, drawWetStreaks, drawLookCone, drawHeartsUp } from "./lunch-sneak-art.js";
 import { drawMopBucketBack, drawMopBucketFront } from "./mop-bucket.js";
 import { drawHeartCone } from "./party-free-art.js";
@@ -762,8 +763,9 @@ export function createLunchSneak(bridge) {
       standing && out.push(...hidePlaces(), ballSpot());
       return out;
     }
-    if (e.room() === "passage" && l.step === "give") return [reachSpot("lu-give", "button-give", mopsBox(), give)];
-    if (e.room() === "passage" && l.step === "back") return [spot("lu-back", "", { x: HALLWAY_SPOTS.back.x, y: HALLWAY_SPOTS.back.y, r: HALLWAY_SPOTS.back.r }, null, null)];
+    // (the plaque's LOOK comes after the goal's own spot, so the goal wins the big button; hall-plaque-look.js)
+    if (e.room() === "passage" && l.step === "give") return [reachSpot("lu-give", "button-give", mopsBox(), give), ...(standing ? plaqueLookSpots(bodyWidth(sqScale())) : [])];
+    if (e.room() === "passage" && l.step === "back") return [spot("lu-back", "", { x: HALLWAY_SPOTS.back.x, y: HALLWAY_SPOTS.back.y, r: HALLWAY_SPOTS.back.r }, null, null), ...(standing ? plaqueLookSpots(bodyWidth(sqScale())) : [])];
     if (inHall() && l.step === "snack" && !l.alarm && l.pies === 3) return [reachSpot("lu-snack", "button-snack", plateBox(), takeSnack)];
     return [];
   }

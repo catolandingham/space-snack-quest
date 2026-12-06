@@ -22,6 +22,7 @@ export const HALL_PHOTOS = Object.freeze({ x0: 275, y0: 91, x1: 684, y1: 215 });
 /** The hallway's wall (inside the room's frame, above the floor line), tests check the plaque sits inside it. */
 export const HALL_WALL = Object.freeze({ x0: 48, y0: 50, x1: 920, y1: 252 });
 /** The words on it, as Brian approved them (2026-12-05: "words are right"), one per line. */
+export const PLAQUE_DESIGN = DESIGN;
 export const PLAQUE_WORDS = Object.freeze(["IN LOVING MEMORY", "FUR IS MURDER", "Air Scrubber 4", "Never forget"]);
 
 const INK = "#222222";
@@ -52,8 +53,14 @@ function flower(ctx, x, y, petal) {
   ctx.fill();
 }
 
-/** The memorial plaque. Returns what it drew (tests). */
+/** The memorial plaque on the wall. Returns what it drew (tests). */
 export function drawHallPlaque(ctx) {
+  drawPlaqueAt(ctx, PLAQUE.x0, PLAQUE.y0, PLAQUE_SCALE);
+  return { box: PLAQUE, words: [...PLAQUE_WORDS] };
+}
+
+/** The same drawing with its top left at (x, y), `scale` times its design size (220 x 218): the wall's, or the close-up card's (hall-plaque-look.js). */
+export function drawPlaqueAt(ctx, x, y, scale) {
   const P = { x0: 0, y0: 0, x1: DESIGN.w, y1: DESIGN.h },
     cx = (P.x0 + P.x1) / 2,
     fx = P.x0 + 8,
@@ -61,8 +68,8 @@ export function drawHallPlaque(ctx) {
     top = P.y0,
     fh = 184;
   ctx.save();
-  ctx.translate(PLAQUE.x0, PLAQUE.y0);
-  ctx.scale(PLAQUE_SCALE, PLAQUE_SCALE);
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
   ctx.fillStyle = "rgba(30,36,48,.16)";

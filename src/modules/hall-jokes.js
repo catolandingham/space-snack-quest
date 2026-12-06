@@ -6,7 +6,7 @@
  *   - "Why can YOUR hair be here?" / "Goat hair. Hypo-Alien-Genic." stays, right after the TV story's "Now" card on
  *     Day 1's evening (tv-story.js); Mops, whose hair it is, glows soft white while the lines are up.
  *   - The memorial plaque is on the Day 2 hallway's back wall, drawn while Squatch and Mops are in the hallway for the
- *     lunch (beat 26). Not a secret: no star. No spoken line. Its LOOK · plaque and tap are NOT BUILT yet.
+ *     lunch (beat 26). Not a secret: no star. No spoken line. Its LOOK · plaque and tap are hall-plaque-look.js.
  */
 import { drawNamedGlow } from "./named-glow.js";
 import { drawnBoxKept } from "./drawn-bounds.js";
@@ -14,6 +14,7 @@ import { adultPxFor } from "./room-sizes.js";
 import { FLOOR } from "./room-model.js";
 import { hallJoke } from "./hall-jokes-lines.js";
 import { PLAQUE, drawHallPlaque } from "./hall-jokes-art.js";
+import { createPlaqueLook } from "./hall-plaque-look.js";
 
 /** The lunch steps that are in the hallway (lunch-sneak.js). */
 export const HALLWAY_STEPS = Object.freeze(["arrive", "give", "back"]);
@@ -67,7 +68,8 @@ export function createHallJokes(bridge) {
     room === "passage" && hallwayOn(e) && out.push({ y: FLOOR, d: () => drawHallPlaque(ctx) });
     return out;
   });
-  // (no tap: the plaque's LOOK is not built yet; the egg entry only reports the glow)
+  // LOOK · plaque and its tap: hall-plaque-look.js (the lunch beat offers its spot)
+  const look = createPlaqueLook(bridge);
   bridge.addEgg({ id: "hall-jokes", tapAt: () => false, running: () => false, drawn: () => glowDrawn });
-  return { glowDrawn: () => glowDrawn, plaque: PLAQUE };
+  return { glowDrawn: () => glowDrawn, plaque: PLAQUE, look };
 }

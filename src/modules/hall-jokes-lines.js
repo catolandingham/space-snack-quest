@@ -25,3 +25,6 @@ export function hallJoke(id) {
   if (!l) throw new Error(`no hall joke line ${id}`);
   return l.text;
 }
+
+/** The one prompt of the plaque's look (Brian 2026-12-04, "LOOK · plaque" approved; 2026-12-05 "I'll go ahead and build the look ... tap as well"). No spoken line goes with it. */
+export const PLAQUE_BUTTON = Object.freeze({ id: "button-plaque", who: "button", text: "LOOK · plaque", status: "approved", source: "Brian 2026-12-04 (card 8 answers, N3 in docs/BRIAN-ASKS-OPEN.md: prompt \"LOOK · plaque\", \"Yes\"); build asked 2026-12-05" });
