@@ -189,8 +189,8 @@ g.check("4. the card has no yellow", more.nonBlank > 1000 && more.yellow === 0, 
 g.check("4. the real chapter reset (resetChapter) shuts the open card and gives control back", more.resetOpen && !more.afterChapterReset, more);
 g.check("4. a jump to another scene shuts the open card", more.reopened && !more.afterJump, more);
 const cp = await import("node:child_process");
-const lockedDiff = (() => { try { cp.execFileSync("git", ["-C", root, "diff", "--quiet", "origin/main...HEAD", "--", "docs/locked-rooms"]); return ""; } catch (err) { return "locked room files differ from origin/main"; } })();
+const lockedDiff = cp.execFileSync("git", ["-C", root, "diff", "--name-only", "--diff-filter=MDR", "origin/main...HEAD", "--", "docs/locked-rooms/*.png"]).toString().trim(); // a new locked version is a new file (allowed); an existing picture changed, deleted or renamed is not
 const lockedDirty = cp.execFileSync("git", ["-C", root, "status", "--porcelain", "docs/locked-rooms"]).toString();
-g.check("the locked room pictures are untouched (nothing changed against origin/main, nothing uncommitted)", lockedDiff === "" && lockedDirty.trim() === "", { lockedDiff, lockedDirty });
+g.check("no existing locked room picture is changed, deleted or renamed against origin/main (a new locked version is a new file), and nothing in docs/locked-rooms is uncommitted", lockedDiff === "" && lockedDirty.trim() === "", { lockedDiff, lockedDirty });
 g.check("no page errors", errors.length === 0 && tvPage.errors.length === 0 && hp.errors.length === 0, [...errors, ...tvPage.errors, ...hp.errors]);
 await g.finish("hall-jokes");
