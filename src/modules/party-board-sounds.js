@@ -379,7 +379,8 @@ export const BOARD = Object.freeze({
   },
   // The vent's suction (Brian 2026-11-26, the fur video at 0:15: the old sound was "kind of squeaky... like wet
   // shoes"): air rushing in, rising in pitch and level as it pulls, no tone in it. `suction` as it starts to pull,
-  // `suckIn` as the fur (or a piece) goes in.
+  // `suckIn` only where fur really goes in (Mops's cleanup tuft, party-cleanup.js); a tuft that lifts off Squatch and
+  // sticks on the grate's outside gets the soft puff instead (TUFT_PUFF, party-vent.js; Brian 2026-12-05 "Puff everywhere").
   suction: (A, t) => (nz(A, { t, d: 0.9, v: 0.3, ft: "lowpass", f: 280, f1: 2200, q: 0.8, a: 0.6, kind: "white" }), nz(A, { t, d: 0.9, v: 0.12, f: 500, f1: 1800, q: 1.5, a: 0.55 })),
   suckIn: (A, t) => (nz(A, { t, d: 1.3, v: 0.38, ft: "lowpass", f: 240, f1: 3200, q: 0.9, a: 0.95, kind: "white" }), nz(A, { t, d: 1.3, v: 0.15, f: 400, f1: 2600, q: 1.5, a: 0.9 })),
   whoosh: (A, t) => nz(A, { t, d: 1.2, v: 0.16, ft: "lowpass", f: 500, f1: 250, q: 2, a: 0.3, hold: 0.4 }),

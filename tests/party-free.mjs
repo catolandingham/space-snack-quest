@@ -414,8 +414,8 @@ const warningDiscs = (page, ms) =>
   await place(page, hall.HALL.vent.x + 30, hall.HALL.vent.y + 10);
   // (Brian 2026-11-25, showing-5 note 3, and R108: in disguise the vent sucks in his costume, a piece at a time)
   let s = await until(page, (q) => q.now.gone.length >= 1, 4000);
-  const heard = (await played(page)).slice(before).filter((x) => ["fwip", "pieceOff", "suction", "suckIn"].includes(x));
-  g.check("after his first minute, staying at the vent in a whole disguise: it sucks his hat in (the warning, then the piece flies into the grille), and no alarm", !!s && s.now.gone[0] === "head" && !s.now.alarm && heard.includes("suction") && heard.includes("pieceOff"), s && [s.now.gone, s.now.alarm, heard]);
+  const heard = (await played(page)).slice(before).filter((x) => ["fwip", "pieceOff", "suction", "suckIn", "swish"].includes(x));
+  g.check("after his first minute, staying at the vent in a whole disguise: it sucks his hat in (the warning, then the piece flies into the grille), and no alarm", !!s && s.now.gone[0] === "head" && !s.now.alarm && heard.includes("suction") && heard.includes("pieceOff") && heard.includes("swish") && !heard.includes("suckIn"), s && [s.now.gone, s.now.alarm, heard]);
   await sleep(250);
   await still(page, "p6-vent-costume");
   // stepping away, it takes nothing more

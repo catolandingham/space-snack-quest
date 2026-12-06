@@ -3,18 +3,22 @@
 
 | Lines | Heading |
 | --- | --- |
-| 91–97 | # Master backlog |
-| 98–378 | ## Where main is (Chapter 1 redesign) |
-| 379–393 | ## Register |
-| 394–415 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 416–436 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 437–449 | ## Phase 2 (plan section 4, T13 to T18) |
-| 450–472 | ## Phase 1 (plan section 3, T5 to T12) |
-| 473–486 | ## SS40–SS44 |
-| 487–504 | ## Story rows |
-| 505–523 | ## Reset section |
-| 524–535 | ## Still open |
-| 536–539 | ## Chapter 1 replot, recorded and not built |
+| 95–101 | # Master backlog |
+| 102–382 | ## Where main is (Chapter 1 redesign) |
+| 383–397 | ## Register |
+| 398–419 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 420–440 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 441–453 | ## Phase 2 (plan section 4, T13 to T18) |
+| 454–476 | ## Phase 1 (plan section 3, T5 to T12) |
+| 477–490 | ## SS40–SS44 |
+| 491–508 | ## Story rows |
+| 509–527 | ## Reset section |
+| 528–539 | ## Still open |
+| 540–543 | ## Chapter 1 replot, recorded and not built |
+| 544–770 | ## Changelog |
+<!-- /section-index -->
+2026-11-30 (fur scanner alarm, branch `fix/scanner-alarm`, not merged): Brian's "If you walk thru the fur scanner it should set off the alarm." In Day 2's loading bay (the sneak step, the one place he walks under the arch himself with the ship docked) the arch flashes red, says "FUR. STOP." and the one capture rule runs with the scanner as who saw him (LOCKUP: "The scanner saw him.", Brian's words). The night bay, the escape and pickup day keep the walkway solid; the scripted passes are unchanged. Test: `tests/scanner-alarm.mjs`. Docs match main: yes. Not yet played by a person. Added 2026-12-04: Brian, watching a clip of this branch: "it seems like he can walk over vent without having it suck in his fur?" The Day 2 loading bay's floor vent (it swirls in every bay picture) took nothing; now, in the bay's sneak step (not the `home` step), the party's vent rule runs there too (`party-vent.js`, shared, with the vent's spot passed in): too close, a tuft of fur lifts off him and drifts into the grille; staying, the fur goes in and rings the bay's FUR alarm, the one capture rule (card "A guard saw him.", the night bay's approved words). Hidden or rolled up, the vent takes nothing. Test: `tests/bay-vent.mjs`. Added 2026-12-04 (Brian, review page card 1, the Day 2 bay vent clip: "Tuft needs to be bigger"): the fur tuft the vent pulls off him is drawn about twice as big, in the one shared drawing, so the party hall, night one and the Day 2 bay all get it (`TUFT_SIZE` 11 to 24 in `party-vent.js`; same shape and colours; how close sets it off is unchanged). On a 390x844 phone it measures about 12 by 8 pixels, up from 5 by 5; `tests/bay-vent.mjs` measures the drawn pixels. Not yet played by a person. Added 2026-12-04 (Brian, late, after seeing the bigger tuft: "it should get stuck on the outside of the vent rather than going in, so that it's obvious what happens. And is it obvious when it comes off from the body? It should like lift up and really be clear. And so it should probably move a little bit slow so that we can see what's happening."; he chose to keep the size): the tuft now starts at his fur edge on the vent's side (not over his face, brown on brown), pops up and out from him with a wiggle, then drifts slowly to the grate (2 seconds in all, `VENT.drift` in `party-vent.js`) and stays stuck on the outside of the grille, full size, instead of vanishing into it. The alarm waits until the first tuft has landed, so the cause shows first: alarm at 2.0 s after he steps on, was 1.6 s; Brian kept the 2.0 s. Brian's answers (clicked options, 2026-12-05): the soft puff (the game's own `swish`, no new audio file) replaces "suckIn" when fur lifts off him, and Brian then said "Puff everywhere" (clicked option, 2026-12-05): the Day 2 bay, the party hall's fur alarm and the costume vent (piece sucked off) all play it as a tuft lifts off him (the hall too, on the first lift and again on the alarm), `TUFT_PUFF` in `party-vent.js`; stuck tufts, like the ones in the air, are drawn ON TOP of Squatch where he stands on the grate and over the alarm's guards (the HUD and cards are page text, so they stay over the tufts); tufts stay all night on night one (no change). It stays until the section restarts (the party hall: until the scene ends). Same shared rule, so the hall, night one and the Day 2 bay all do it. No new words. Test: `tests/bay-vent.mjs`. Not yet played by a person.
+
 | 540–766 | ## Changelog |
 <!-- /section-index -->
 2026-12-05 (branch `fix/dance-circle-once`, not merged): the dance spot's gold outline shows only until he has danced once; after that it is gone, also after ↺, and standing in the spot still offers DANCE so he can dance again (Brian, 2026-12-04, N7: "After you dance once, the circle should go away. but you can go back and keep goin gif you want. Agreed?" "Yes"). The party dance button reads just "DANCE" (Brian, 2026-12-05: "DANCE · circle" is gone; the line is `button-dance` in `src/modules/party-lines.js`, row 32 of `docs/PARTY-LINES-FOR-BRIAN.md`). `danceRingShown` in `src/modules/party-hall.js`, used by `party-view.js`; test `tests/party-dance-once.mjs`; `tests/party-bar-goal.mjs` updated. Docs match main: yes. Not yet played by a person.

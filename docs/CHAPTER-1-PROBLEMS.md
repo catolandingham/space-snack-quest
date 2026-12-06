@@ -115,6 +115,7 @@ Snack bar (Brian, 2026-11-15, R107)
 - Snacks on it are the picture's own (snack box, red snack bag, Stars Cakes tin). Do not draw extra snacks on top.
 
 Floor vent (Brian, 2026-11-15, R108; also D15, S61, A22)
+- Status 2026-12-04: the Day 2 bay's sneak step now has this rule (`tests/bay-vent.mjs`, branch `fix/scanner-alarm`). Still open: the bay's `home` step and any other free-walk place that has the vent.
 - Soft swirls, always moving inward (A22). In the picture today they are still drawn and never move.
 - If Squatch goes too close without his disguise, his fur drifts into the vent: first a tuft of fur lifts off him and drifts toward it (the warning), and staying in the pull sends fur in and sets off the FUR alarm (D15, S61). The old lobby night scene already does this: `lobbyTuft` in `src/game/10-ch1.js`. Reuse it.
 - With the disguise on, the vent tugs the disguise instead (beat 16). No "SUCK · vent" button (problem 9).
