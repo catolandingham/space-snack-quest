@@ -219,16 +219,18 @@ async function runDrive(page, drive, speed, skipOpen) {
   await page.keyboard.press("Space");
   await page.waitForFunction(() => window.__state.line === "I gotta juke this foo", { timeout: 8000 });
   check("the juke line shows by itself", true);
-  await page.evaluate(() => {
-    const c = document.getElementById("game").getBoundingClientRect();
-    window.__tapped = true;
-  });
-  await page.mouse.click(400, 400);
-  await page.waitForFunction(() => window.__beats.indexOf("locker") >= 0 && window.__beats.indexOf("seal") >= 0 && window.__beats.indexOf("vent") >= 0 && window.__beats.indexOf("open") >= 0, { timeout: 8000 });
-  check("the opening plays the locker, the sealed door, the vent, and the outer door, without a tap", true);
+  await page.waitForFunction(() => window.__beats.indexOf("chamber") >= 0 && window.__beats.indexOf("seal") >= 0 && window.__beats.indexOf("vent") >= 0 && window.__beats.indexOf("hatch") >= 0 && window.__beats.indexOf("float") >= 0, { timeout: 8000 });
+  check("the airlock plays the chamber, the red door, the venting, the hatch, and the float, without a tap", true);
   await page.waitForFunction(() => window.__state.phase === "play", { timeout: 8000 });
   check("the opening ends on the run", await page.evaluate(() => window.__state.phase === "play"));
   check("no page errors in the opening", errors.length === 0, errors);
+  await boot(page, { speed: 8, skipOpen: false });
+  await sleep(400);
+  await page.keyboard.press("Space");
+  await page.waitForFunction(() => window.__state.beat === "chamber", { timeout: 8000 });
+  await page.mouse.click(500, 400);
+  await page.waitForFunction(() => window.__state.phase === "play", { timeout: 4000 });
+  check("a tap during the airlock skips to the run", true);
   check("pictures loaded", missed.filter((u) => !u.includes("favicon")).length === 0, missed);
   await ctx.close();
 }
@@ -402,14 +404,20 @@ if (!quick) {
     await shot(page, "parkour-phone-hug");
     await page.waitForFunction(() => window.__state.line === "I gotta juke this foo", { timeout: 5000 });
     await shot(page, "parkour-phone-line");
-    await page.waitForFunction(() => window.__state.beat === "seal", { timeout: 12000 });
-    await sleep(300);
+    await page.waitForFunction(() => window.__state.beat === "chamber", { timeout: 12000 });
+    await sleep(200);
+    await shot(page, "parkour-phone-airlock-chamber");
+    await page.waitForFunction(() => window.__state.beat === "seal", { timeout: 8000 });
+    await sleep(500);
     await shot(page, "parkour-phone-airlock");
     await page.waitForFunction(() => window.__state.beat === "vent", { timeout: 8000 });
-    await sleep(200);
-    await shot(page, "parkour-phone-airlock-shut");
-    await page.waitForFunction(() => window.__state.beat === "open", { timeout: 8000 });
     await sleep(400);
+    await shot(page, "parkour-phone-airlock-vent");
+    await page.waitForFunction(() => window.__state.beat === "hatch", { timeout: 8000 });
+    await sleep(450);
+    await shot(page, "parkour-phone-airlock-hatch");
+    await page.waitForFunction(() => window.__state.beat === "float", { timeout: 8000 });
+    await sleep(700);
     await shot(page, "parkour-phone-airlock-out");
     const sizes = await page.evaluate(() => {
       const c = document.getElementById("game").getBoundingClientRect();

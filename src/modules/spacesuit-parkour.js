@@ -60,11 +60,12 @@ const LENGTH = phaseS(11800, 1);
 
 const OPEN = Object.freeze([
   ["hug", 2],
-  ["line", 2.8],
-  ["locker", 2.1],
-  ["seal", 1.7],
-  ["vent", 1.6],
-  ["open", 2.1],
+  ["line", 2.6],
+  ["chamber", 0.9],
+  ["seal", 0.9],
+  ["vent", 1.1],
+  ["hatch", 0.9],
+  ["float", 1.2],
 ]);
 
 function beatAt(list, t) {
@@ -236,6 +237,14 @@ export function startSpacesuitParkour(canvas, options) {
     syncView();
     if (showButton()) {
       if (hitRect(p, layout().button)) pressCard();
+      return;
+    }
+    if (phase === "open") {
+      const b = beatAt(OPEN, openT);
+      if (b.id !== "hug" && b.id !== "line" && b.id !== "done") {
+        resetRun();
+        phase = "play";
+      }
       return;
     }
     if (phase !== "play") return;
@@ -583,83 +592,119 @@ export function startSpacesuitParkour(canvas, options) {
   }
 
   function paintAirlock(step, u) {
-    ctx.fillStyle = step === "vent" || step === "open" ? "#d5dde6" : "#efe8dc";
-    ctx.fillRect(0, 0, V.w, V.h);
-    const floor = V.h * 0.78;
-    ctx.fillStyle = "#d7cec2";
-    ctx.fillRect(0, floor, V.w, V.h - floor);
+    const shake = step === "seal" && u > 0.62 && u < 0.88 ? Math.sin(u * 80) * 3 : 0;
+    ctx.save();
+    ctx.translate(shake, 0);
+    ctx.fillStyle = "#1b2140";
+    ctx.fillRect(-8, 0, V.w + 16, V.h);
+    ctx.fillStyle = "#f7f8fb";
+    for (let i = 0; i < 40; i++) ctx.fillRect((i * 83) % V.w, (i * 47) % (V.h * 0.9), i % 5 === 0 ? 2 : 1.2, i % 5 === 0 ? 2 : 1.2);
+    const hullL = V.w * 0.04;
+    const hullR = V.w * 0.7;
+    const hullT = V.h * 0.18;
+    const hullB = V.h * 0.74;
     ctx.beginPath();
-    ctx.roundRect(V.w * 0.06, V.h * 0.08, V.w * 0.88, floor - V.h * 0.1, 16);
-    ctx.fillStyle = step === "vent" || step === "open" ? "#e7eef4" : "#f7f4ee";
+    ctx.roundRect(hullL, hullT, hullR - hullL, hullB - hullT, 18);
+    ctx.fillStyle = "#eaf2ff";
     ctx.fill();
     ctx.lineWidth = 5;
     ctx.strokeStyle = "#1e2430";
     ctx.stroke();
-    if (step === "locker") {
-      for (let i = 0; i < 3; i++) {
+    ctx.beginPath();
+    ctx.moveTo(hullL + 28, hullT);
+    ctx.lineTo(hullL + 28, hullT - V.h * 0.05);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(hullL + 28, hullT - V.h * 0.05);
+    ctx.lineTo(hullL + 52, hullT - V.h * 0.035);
+    ctx.lineTo(hullL + 28, hullT - V.h * 0.02);
+    ctx.closePath();
+    ctx.fillStyle = "#e5533d";
+    ctx.fill();
+    ctx.stroke();
+    const roomL = V.w * 0.22;
+    const roomR = V.w * 0.58;
+    const roomT = V.h * 0.3;
+    const roomB = hullB - 16;
+    ctx.beginPath();
+    ctx.roundRect(roomL, roomT, roomR - roomL, roomB - roomT, 8);
+    ctx.fillStyle = "#141820";
+    ctx.fill();
+    ctx.stroke();
+    const doorH = roomB - roomT;
+    const shut = step === "chamber" ? 0 : step === "seal" ? Math.min(1, u / 0.45) : 1;
+    const doorY = roomT - doorH * (1 - shut);
+    ctx.beginPath();
+    ctx.roundRect(roomL - 4, doorY, Math.max(28, V.w * 0.11), doorH, 4);
+    ctx.fillStyle = "#e23b32";
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    const hatchW = Math.max(26, V.w * 0.09);
+    const hingeX = roomR;
+    const hingeY = roomT;
+    const swing = step === "hatch" ? Math.min(1, u / 0.55) : step === "float" ? 1 : 0;
+    ctx.save();
+    ctx.translate(hingeX, hingeY);
+    ctx.rotate(-swing * 1.35);
+    ctx.beginPath();
+    ctx.roundRect(-hatchW, 0, hatchW, doorH, 4);
+    ctx.fillStyle = "#9aa3b2";
+    ctx.fill();
+    ctx.strokeStyle = "#1e2430";
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.roundRect(-hatchW * 0.7, doorH * 0.45, hatchW * 0.28, doorH * 0.08, 3);
+    ctx.fillStyle = "#d5dbe3";
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+    if (step === "vent" || step === "hatch" || step === "float") {
+      const fade = step === "vent" ? (u < 0.75 ? 1 : 1 - (u - 0.75) / 0.25) : step === "hatch" ? Math.max(0, 0.4 * (1 - u)) : 0;
+      ctx.save();
+      ctx.strokeStyle = "rgba(247,248,251," + Math.max(0, fade).toFixed(3) + ")";
+      ctx.lineWidth = 4;
+      ctx.setLineDash([10, 8]);
+      ctx.lineCap = "butt";
+      for (let i = 0; i < 10; i++) {
+        const up = i < 5;
+        const x = hullL + 18 + (i % 5) * ((hullR - hullL - 36) / 4);
+        const y0 = up ? hullT : hullB;
+        const len = (36 + (i % 3) * 16) * Math.min(1, u * 2.2);
         ctx.beginPath();
-        ctx.roundRect(V.w * 0.12 + i * V.w * 0.26, V.h * 0.16, V.w * 0.2, V.h * 0.28, 8);
-        ctx.fillStyle = "#d9d0c4";
-        ctx.fill();
+        ctx.moveTo(x, y0);
+        ctx.lineTo(x, y0 + (up ? -len : len));
         ctx.stroke();
       }
-    } else {
-      const doorY = V.h * 0.2;
-      const doorH = floor - doorY - 20;
-      const shut = step === "locker" ? 0.2 : 1;
+      ctx.restore();
+    }
+    let sx = (roomL + roomR) / 2;
+    let sy = roomB - 4;
+    let pose = "stand";
+    if (step === "float") {
+      sx = roomR + (V.w * 0.9 - roomR) * Math.min(1, u * 1.15);
+      sy = roomB - 8 - Math.sin(Math.min(1, u) * Math.PI) * V.h * 0.12;
+      pose = u > 0.55 ? "rail" : "jump";
+    }
+    const sc = V.phone ? 0.72 : 0.85;
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.scale(sc, sc);
+    drawMiniSquatch(ctx, pose, 0);
+    ctx.restore();
+    if (step === "float" && u > 0.45) {
       ctx.beginPath();
-      ctx.roundRect(V.w * 0.1, doorY, 18 + V.w * 0.16 * shut, doorH, 8);
-      ctx.fillStyle = "#d5dbe3";
-      ctx.fill();
+      ctx.moveTo(V.w * 0.78, roomB);
+      ctx.lineTo(V.w * 0.96, roomB + 10);
+      ctx.strokeStyle = "#c5ced6";
+      ctx.lineWidth = 8;
+      ctx.lineCap = "round";
       ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(V.w * 0.18, doorY + doorH * 0.5, 16, 0, Math.PI * 2);
-      ctx.stroke();
-      const open = step === "open" ? Math.min(1, u * 1.4) : 0;
-      const ox = V.w * 0.68;
-      const dw = V.w * 0.2;
-      if (open > 0.05) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(ox, doorY, dw, doorH);
-        ctx.clip();
-        ctx.fillStyle = "#121826";
-        ctx.fillRect(ox, doorY, dw, doorH);
-        ctx.fillStyle = "#f7f8fb";
-        for (let i = 0; i < 14; i++) ctx.fillRect(ox + 10 + (i * 17) % (dw - 20), doorY + 16 + (i * 23) % (doorH * 0.45), 2, 2);
-        ctx.fillStyle = "#2f7c90";
-        ctx.beginPath();
-        ctx.arc(ox + dw * 0.8, doorY + doorH, dw, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-      const leaf = dw * (1 - open);
-      ctx.beginPath();
-      ctx.roundRect(ox + dw - Math.max(14, leaf), doorY, Math.max(14, leaf), doorH, 8);
-      ctx.fillStyle = "#c5ced8";
-      ctx.fill();
-      ctx.stroke();
-      if (step === "vent") {
-        ctx.fillStyle = "rgba(247,248,251,0.9)";
-        for (let i = 0; i < 5; i++) {
-          ctx.beginPath();
-          ctx.arc(V.w * (0.3 + i * 0.1), floor - 10 - (i % 2) * 18, 10 + (i % 3) * 4, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-      const light = step === "seal" ? "#e23b32" : step === "vent" || step === "open" ? "#3cb371" : "#8a938c";
-      ctx.beginPath();
-      ctx.arc(V.w * 0.5, V.h * 0.14, 12, 0, Math.PI * 2);
-      ctx.fillStyle = light;
-      ctx.fill();
+      ctx.strokeStyle = "#1e2430";
+      ctx.lineWidth = 3;
       ctx.stroke();
     }
-    const sx = step === "open" ? V.w * (0.42 + u * 0.16) : V.w * 0.48;
-    const pose = step === "open" ? "run" : "stand";
-    ctx.save();
-    ctx.translate(sx, floor - 6);
-    ctx.scale(V.phone ? 1.05 : 1.25, V.phone ? 1.05 : 1.25);
-    drawMiniSquatch(ctx, pose, step === "open" ? openT * 1.4 : 0);
     ctx.restore();
   }
 
@@ -707,8 +752,7 @@ export function startSpacesuitParkour(canvas, options) {
       });
       return;
     }
-    const step = b.id === "seal" ? "seal" : b.id === "vent" ? "vent" : b.id === "open" ? "open" : "locker";
-    paintAirlock(step, b.u);
+    paintAirlock(b.id, b.u);
   }
 
   function paintGoodbye() {

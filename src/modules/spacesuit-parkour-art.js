@@ -6,8 +6,9 @@
  * drawParkourPiece, and drawParkourTentacle. Locked rooms and the approved
  * sprites are not drawn here.
  *
- * Cheap on purpose: flat shapes, thick ink. The catwalk still has to read as
- * a walkway outside the station, and the glass has to leave the face clear.
+ * The suited Squatch uses the real head, sunglasses and hat (squatch-art.js, party-art.js).
+ * The suit, the helmet and the run poses are drawn here, on his real proportions.
+ * The station is the opening card's Stormtop dome (60-frame-draw.js, the jupiter card).
  *
  * When the real pictures are drawn, match these locked rooms:
  *   tunnel          docs/locked-rooms/vent-room-empty-v1.png
@@ -18,6 +19,8 @@
  * (hall-room-empty-v3.png). Picture pixels of the lower panel: x 1087, y 718,
  * w 143, h 36. When that picture is the locked one, set PAINTED_CABINET to true.
  */
+import { drawSquatchHead, SQUATCH_LOOK } from "./squatch-art.js";
+import { drawPiece, BODY_SPOTS } from "./party-art.js";
 export const PARKOUR_ART = Object.freeze({
   pass: "placeholder",
   places: Object.freeze(["tunnel", "airlock", "suitroom", "catwalk", "outside", "backdrop"]),
@@ -401,90 +404,99 @@ function miniFace(ctx, cx, cy) {
   ctx.stroke();
 }
 
+/** Pixels per Squatch unit inside the suit drawing, so his head stays his real size. */
+export const SUIT_UNIT = 3.15;
+const Q = SQUATCH_LOOK;
+const HEAD_Y = -Q.leg - Q.bodyH - Q.head * 0.75;
+
+function suitLimb(ctx, x0, y0, x1, y1, w) {
+  ctx.lineCap = "round";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = w + 1.4;
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.lineTo(x1, y1);
+  ctx.stroke();
+  ctx.strokeStyle = SUIT;
+  ctx.lineWidth = w;
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.lineTo(x1, y1);
+  ctx.stroke();
+}
+
 /**
- * Mini-game Squatch in the spacesuit, feet at (0, 0), facing right.
- * `pose` is run, jump, or duck. `stride` is 0 to 1 for the run cycle.
+ * Suited Squatch, feet at (0, 0). The head, the sunglasses and the hat are the
+ * party's own drawings, at his real size. The suit and the helmet are new.
+ * `pose` is run, jump, duck, stand, or rail.
  */
 export function drawMiniSquatch(ctx, pose, stride) {
   const raw = pose === "run" ? Math.sin((stride || 0) * Math.PI * 2) : 0;
-  const swing = pose === "run" ? Math.sign(raw || 1) * (0.55 + 0.45 * Math.abs(raw)) : pose === "stand" ? 0.2 : 0;
+  const swing = pose === "run" ? Math.sign(raw || 1) * (0.65 + 0.35 * Math.abs(raw)) : 0;
   const duck = pose === "duck";
-  const hop = pose === "jump" ? -18 : 0;
-  const bodyY = (duck ? -36 : -58) + hop;
-  const headY = (duck ? -78 : -112) + hop;
+  const hop = pose === "jump" ? -8 : 0;
+  const drop = duck ? 8 : 0;
   ctx.save();
-  if (duck) ctx.rotate(-0.42);
-  else if (pose === "run") ctx.rotate(-0.08);
-  // Air pack, behind the body.
-  parkourBox(ctx, -46, bodyY - 8, 28, 40, PACK, 4);
-  ctx.beginPath();
-  ctx.moveTo(-20, bodyY + 6);
-  ctx.quadraticCurveTo(-8, bodyY - 20, 0, headY + 28);
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 7;
-  ctx.stroke();
-  ctx.strokeStyle = "#5c6b7a";
-  ctx.lineWidth = 3.5;
-  ctx.stroke();
-  // Legs. A wide stride so a still reads as running, not gliding.
-  const hip = bodyY + 28;
-  const a = duck ? 0.15 : swing;
+  ctx.scale(SUIT_UNIT, SUIT_UNIT);
+  ctx.translate(0, hop);
+  const hip = -Q.leg + drop;
+  const bodyCy = -Q.leg - Q.bodyH / 2 + drop;
+  const headY = HEAD_Y + drop * 0.45;
+  const shoulderY = -Q.leg - Q.bodyH + 3 + drop;
+  // A small pack on his back, inside his own width.
+  parkourBox(ctx, -Q.bodyW - 1, bodyCy - 4, 6, 8, PACK, 0.6);
+  const a = duck ? 0.35 : swing;
   const legs = duck
-    ? [[8, hip, 26, -8, 34, 6], [-6, hip, 10, 4, 22, 8]]
-    : [[0, hip, 16 + 30 * a, hip + 18, 20 + 40 * a, 1], [0, hip, -14 - 28 * a, hip + 20, -16 - 36 * a, 1]];
+    ? [[-4, hip, -7, hip + 4, -8, -1], [4, hip, 8, hip + 3, 9, -1]]
+    : [[-3, hip, -3 + 6 * a, hip + 4, -2 + 8 * a, 0], [3, hip, 3 - 6 * a, hip + 4, 2 - 8 * a, 0]];
   for (const [x0, y0, x1, y1, x2, y2] of legs) {
-    limb(ctx, x0, y0, x1, y1, 13, SUIT);
-    limb(ctx, x1, y1, x2, y2, 12, SUIT);
+    suitLimb(ctx, x0, y0, x1, y1, 4.2);
+    suitLimb(ctx, x1, y1, x2, y2, 3.6);
     ctx.beginPath();
-    ctx.ellipse(x2 + 6, y2, 12, 7, 0.15, 0, Math.PI * 2);
-    parkourFill(ctx, WHITE, 3);
+    ctx.ellipse(x2, y2, 2.6, 1.5, 0, 0, Math.PI * 2);
+    parkourFill(ctx, WHITE, 0.7);
   }
-  parkourBox(ctx, -18, bodyY, 36, duck ? 40 : 52, SUIT, 4);
+  ctx.beginPath();
+  ctx.ellipse(0, bodyCy, Q.bodyW, Q.bodyH / 2 + 1, 0, 0, Math.PI * 2);
+  parkourFill(ctx, SUIT, 0.9);
+  ctx.beginPath();
+  ctx.moveTo(0, bodyCy - 4);
+  ctx.lineTo(0, bodyCy + 5);
   ctx.strokeStyle = SEAM;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(0, bodyY + 6);
-  ctx.lineTo(0, bodyY + (duck ? 32 : 44));
+  ctx.lineWidth = 0.6;
   ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(0, bodyY + 18, 4, 0, Math.PI * 2);
-  ctx.fillStyle = "#8fd0ea";
-  ctx.fill();
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = INK;
-  ctx.stroke();
-  const sh = bodyY + 8;
+  const reach = pose === "rail" ? [Q.arm * 0.2, -Q.arm * 0.85] : null;
   const arms = pose === "jump"
-    ? [[-28, -26], [30, -18]]
-    : duck
-      ? [[22, 8], [30, 16]]
-      : [[-24 * swing, 16], [22 * swing, 14]];
-  for (const [dx, dy] of arms) {
-    limb(ctx, 0, sh, dx, sh + dy, 11, SUIT);
+    ? [[-6, -Q.arm * 0.8], [6, -Q.arm * 0.75]]
+    : pose === "rail"
+      ? [[-5, 4], reach]
+      : duck
+        ? [[8, 2], [10, 5]]
+        : [[-8 * a, 5], [8 * a, 4]];
+  const sx = [-Q.bodyW + 1, Q.bodyW - 1];
+  arms.forEach((arm, i) => {
+    suitLimb(ctx, sx[i], shoulderY, sx[i] + arm[0], shoulderY + arm[1], 3.6);
     ctx.beginPath();
-    ctx.arc(dx, sh + dy, 7, 0, Math.PI * 2);
-    parkourFill(ctx, WHITE, 3);
-  }
-  miniFace(ctx, 4, headY);
+    ctx.arc(sx[i] + arm[0], shoulderY + arm[1], 2.2, 0, Math.PI * 2);
+    parkourFill(ctx, WHITE, 0.6);
+  });
+  drawSquatchHead(ctx, 0, headY, Q.head * 0.92);
+  drawPiece(ctx, "shades", BODY_SPOTS.face.x, BODY_SPOTS.face.y + drop * 0.45, BODY_SPOTS.face.w);
   ctx.beginPath();
-  ctx.arc(4, headY, 40, 0, Math.PI * 2);
-  ctx.fillStyle = "rgba(186, 220, 242, 0.14)";
+  ctx.arc(0, headY, Q.head * 1.2, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(186, 220, 242, 0.16)";
   ctx.fill();
-  ctx.lineWidth = 5;
+  ctx.lineWidth = 0.7;
   ctx.strokeStyle = INK;
   ctx.stroke();
   ctx.beginPath();
-  ctx.arc(-8, headY - 12, 16, Math.PI * 1.2, Math.PI * 1.75);
+  ctx.arc(-Q.head * 0.35, headY - Q.head * 0.35, Q.head * 0.35, Math.PI * 1.15, Math.PI * 1.7);
   ctx.strokeStyle = "rgba(255,255,255,0.9)";
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 0.55;
   ctx.stroke();
-  ctx.beginPath();
-  ctx.ellipse(4, headY + 30, 22, 6, 0, 0, Math.PI * 2);
-  parkourFill(ctx, WHITE, 3);
-  parkourBox(ctx, -12, headY - 58, 32, 8, "#111318", 3);
-  parkourBox(ctx, -9, headY - 92, 26, 38, "#1a1c22", 3);
-  ctx.fillStyle = "#e23b32";
-  ctx.fillRect(-9, headY - 60, 26, 7);
+  const hs = BODY_SPOTS.head;
+  const hh = hs.w * 0.95;
+  drawPiece(ctx, "tophat", hs.x, hs.y - hh / 2 + 3 + drop * 0.45, hs.w);
   ctx.restore();
 }
 
@@ -552,7 +564,7 @@ export const SPIRAL = Object.freeze({
 
 function towerOf(w, band) {
   const cx = w * 0.5;
-  const rx = Math.min(w * 0.3, band * 0.34);
+  const rx = Math.min(w * 0.5, band * 0.42);
   const cap = Math.max(32, rx * 0.3);
   const bodyTop = Math.max(36, band * 0.045) + cap;
   const bodyBot = band - 10;
@@ -611,11 +623,11 @@ export function spiralAnchors(v) {
   const octo = helixPoint(st, octoTh, v.spin || 0);
   const sc = v.heroSc || 1;
   const duck = v.pose === "duck";
-  const cheek = duck ? -70 : -104;
+  const cheek = (duck ? -28 : -35.5) * SUIT_UNIT;
   return {
     heroX: hero.x,
     heroY: hero.y - (v.lift || 0),
-    faceX: hero.x + 4 * sc,
+    faceX: hero.x,
     faceY: hero.y - (v.lift || 0) + cheek * sc,
     octoX: octo.x,
     octoY: octo.y,
@@ -685,97 +697,129 @@ function drawRod(ctx, kind, sc) {
   ctx.restore();
 }
 
+const JUPITER = ["#ffe9c9", "#f2a65a", "#ffd9a8", "#e98a4a", "#ffe9c9", "#f2a65a"];
+
+/** The opening card's Jupiter: banded, with the red spot. Center (cx, cy), radius r. */
+function drawJupiter(ctx, cx, cy, r) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.clip();
+  const band = (2 * r) / JUPITER.length;
+  JUPITER.forEach((color, i) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(cx - r, cy - r + i * band, r * 2, band + 1);
+  });
+  ctx.beginPath();
+  ctx.ellipse(cx + r * 0.35, cy + r * 0.25, r * 0.2, r * 0.1, 0, 0, Math.PI * 2);
+  ctx.fillStyle = "#e5533d";
+  ctx.fill();
+  ctx.restore();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+}
+
+/**
+ * Stormtop, the white dome from the opening card (60-frame-draw.js, the jupiter card).
+ * Same dome, white base, yellow windows, and red flag. `equatorY` is the bottom of the dome.
+ */
+export function drawStormtop(ctx, cx, equatorY, r, spin) {
+  const shade = ctx.createLinearGradient(cx - r, 0, cx + r, 0);
+  shade.addColorStop(0, "#c5d4e8");
+  shade.addColorStop(0.42, "#f4f8ff");
+  shade.addColorStop(1, "#d5e2f2");
+  ctx.fillStyle = shade;
+  ctx.beginPath();
+  ctx.arc(cx, equatorY, r, Math.PI, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+  const baseW = r * (152 / 66);
+  const baseH = Math.max(10, r * (20 / 66));
+  parkourBox(ctx, cx - baseW / 2, equatorY - baseH * 0.35, baseW, baseH, "#ffffff", 3);
+  const winY = equatorY - r * (32 / 66);
+  const winW = r * (12 / 66);
+  const winH = r * (14 / 66);
+  const scroll = (spin || 0) * 0.45;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, equatorY, r - 2, Math.PI, 0);
+  ctx.clip();
+  for (let i = -1; i < 8; i++) {
+    const x = cx - r * 0.7 + ((i * r * 0.42 - scroll) % (r * 1.8));
+    if (x < cx - r * 0.72 || x > cx + r * 0.62) continue;
+    parkourBox(ctx, x, winY, winW, winH, "#ffcf33", 2);
+  }
+  ctx.restore();
+  const top = equatorY - r;
+  ctx.beginPath();
+  ctx.moveTo(cx, top + 2);
+  ctx.lineTo(cx, top - r * 0.42);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(cx, top - r * 0.42);
+  ctx.lineTo(cx + r * 0.32, top - r * 0.3);
+  ctx.lineTo(cx, top - r * 0.18);
+  ctx.closePath();
+  ctx.fillStyle = "#e5533d";
+  ctx.fill();
+  ctx.stroke();
+}
+
+/** The opening card's picture of the station, without its words. For the side-by-side check. */
+export function drawOpeningStation(ctx, w, h) {
+  ctx.fillStyle = "#1b2140";
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = "#ffffff";
+  for (let i = 0; i < 46; i++) ctx.fillRect((i * 97) % w, (i * 61) % (h * 0.65), 1.6, 1.6);
+  const s = Math.min(w / 960, h / 640);
+  ctx.save();
+  ctx.scale(s, s);
+  drawJupiter(ctx, 480, 1000, 560);
+  for (const [x, y, r] of [[370, 440, 50], [440, 420, 62], [530, 422, 58], [600, 446, 44], [480, 456, 70]]) {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+  }
+  drawStormtop(ctx, 480, 384, 66, 0);
+  ctx.restore();
+}
+
 export function drawSpiralFrame(ctx, v) {
   const w = v.w;
   const h = v.h;
   const band = v.band;
   const st = towerOf(w, band);
   const spin = v.spin || 0;
-  const sky = ctx.createLinearGradient(0, 0, 0, band);
-  sky.addColorStop(0, "#141c33");
-  sky.addColorStop(0.45, "#243e5c");
-  sky.addColorStop(1, "#4e86a0");
-  ctx.fillStyle = sky;
+  ctx.fillStyle = "#1b2140";
   ctx.fillRect(0, 0, w, h);
   ctx.fillStyle = "#f7f8fb";
-  for (let i = 0; i < 80; i++) {
-    const y = (i * 37) % Math.max(40, st.bodyTop + st.cap);
+  for (let i = 0; i < 70; i++) {
     ctx.globalAlpha = 0.9;
-    ctx.fillRect((i * 97 + spin * 0.015) % w, y, i % 6 === 0 ? 2.4 : 1.3, i % 6 === 0 ? 2.4 : 1.3);
+    ctx.fillRect((i * 97 + spin * 0.02) % w, (i * 41) % Math.max(40, band * 0.42), i % 6 === 0 ? 2.2 : 1.3, i % 6 === 0 ? 2.2 : 1.3);
   }
   ctx.globalAlpha = 1;
-  const planetR = Math.min(w, band) * 0.42;
-  ctx.beginPath();
-  ctx.arc(-planetR * 0.15, band * 0.72, planetR, 0, Math.PI * 2);
-  ctx.fillStyle = "#2a6d86";
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(planetR * 0.05, band * 0.78, planetR * 0.72, 0, Math.PI * 2);
-  ctx.fillStyle = "#3d8f78";
-  ctx.fill();
+  const jR = Math.min(w, band) * 0.55;
+  drawJupiter(ctx, w * 0.62, band * 1.05, jR);
+  ctx.fillStyle = "#ffffff";
+  const clouds = [[0.28, 0.62, 0.08], [0.4, 0.58, 0.1], [0.55, 0.6, 0.09], [0.68, 0.66, 0.07], [0.48, 0.7, 0.11]];
+  for (const [fx, fy, fr] of clouds) {
+    ctx.beginPath();
+    ctx.arc(w * fx, band * fy, Math.min(w, band) * fr, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   drawBackRings(ctx, st);
-
-  const { cx, rx, cap, bodyTop, bodyBot } = st;
-  const shade = ctx.createLinearGradient(cx - rx, 0, cx + rx, 0);
-  shade.addColorStop(0, "#0c1218");
-  shade.addColorStop(0.16, "#1a3148");
-  shade.addColorStop(0.38, "#9ebbd0");
-  shade.addColorStop(0.5, "#6e8da6");
-  shade.addColorStop(0.72, "#24384c");
-  shade.addColorStop(1, "#070b10");
-  ctx.fillStyle = shade;
-  ctx.beginPath();
-  ctx.ellipse(cx, bodyTop, rx, cap, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillRect(cx - rx, bodyTop, rx * 2, bodyBot - bodyTop);
-  const roof = ctx.createLinearGradient(cx, bodyTop - cap, cx, bodyTop + cap * 0.4);
-  roof.addColorStop(0, "#c5d5e2");
-  roof.addColorStop(0.55, "#7f9bb3");
-  roof.addColorStop(1, "#3e5670");
-  ctx.fillStyle = roof;
-  ctx.beginPath();
-  ctx.ellipse(cx, bodyTop, rx, cap, 0, Math.PI, 0);
-  ctx.fill();
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.ellipse(cx, bodyTop, rx, cap, 0, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(cx - rx, bodyTop);
-  ctx.lineTo(cx - rx, bodyBot);
-  ctx.moveTo(cx + rx, bodyTop);
-  ctx.lineTo(cx + rx, bodyBot);
-  ctx.stroke();
-
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(cx - rx + 4, bodyTop, rx * 2 - 8, bodyBot - bodyTop);
-  ctx.clip();
-  const scroll = spin * 0.35;
-  for (let col = -2; col < 10; col++) {
-    const x = cx - rx + ((col * 70 - scroll) % (rx * 2 + 80));
-    const depth = Math.max(0.15, 1 - Math.abs(x - cx) / rx);
-    const ww = 18 + depth * 36;
-    ctx.globalAlpha = 0.25 + depth * 0.6;
-    parkourBox(ctx, x, bodyTop + 36, ww, 18, "#b7dff0", 2);
-    parkourBox(ctx, x, bodyTop + cap + 90, ww + 6, 28, "#101820", 2);
-  }
-  ctx.restore();
-  ctx.globalAlpha = 1;
-
-  ctx.strokeStyle = "#d5dde4";
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(cx - rx * 0.2, bodyTop - cap * 0.2);
-  ctx.lineTo(cx - rx * 0.05, bodyTop - cap - 28);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(cx - rx * 0.05, bodyTop - cap - 34, 7, 0, Math.PI * 2);
-  ctx.fillStyle = "#e7eef3";
-  ctx.fill();
-  ctx.stroke();
+  const ring = ringOf(st);
+  drawStormtop(ctx, st.cx, ring.y, st.rx, spin);
 
   drawFrontRings(ctx, st);
   traceDeck(ctx, st, spin);
