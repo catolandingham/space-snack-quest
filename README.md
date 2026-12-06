@@ -3,25 +3,26 @@
 
 | Lines | Heading |
 | --- | --- |
-| 26–36 | # Space Snack Quest |
-| 37–42 | ## Octopus Chase (side game, not in Chapter 1) |
-| 43–268 | ## Chapter 1 redesign (on main) |
-| 269–283 | ## Music credits |
-| 284–314 | ## Source and build |
-| 315–325 | ## Debug link |
-| 326–333 | ## Automatic checks |
-| 334–337 | ## Screen fit |
-| 338–361 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 362–369 | ## Scene 1 morning |
-| 370–373 | ## SKIP on the sing-along |
-| 374–377 | ## The morning's new order and lines that move on by themselves |
-| 378–381 | ## Chapter 1 kid robot |
-| 382–398 | ## Phase 1: kitchen and diner clarity |
-| 399–411 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 412–425 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 426–435 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 436–453 | ## Progression tests |
-| 454–480 | ## Left as they were |
+| 27–37 | # Space Snack Quest |
+| 38–41 | ## Spacesuit Parkour (side game, not in Chapter 1) |
+| 42–47 | ## Octopus Chase (side game, not in Chapter 1) |
+| 48–273 | ## Chapter 1 redesign (on main) |
+| 274–288 | ## Music credits |
+| 289–319 | ## Source and build |
+| 320–330 | ## Debug link |
+| 331–338 | ## Automatic checks |
+| 339–342 | ## Screen fit |
+| 343–366 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 367–374 | ## Scene 1 morning |
+| 375–378 | ## SKIP on the sing-along |
+| 379–382 | ## The morning's new order and lines that move on by themselves |
+| 383–386 | ## Chapter 1 kid robot |
+| 387–403 | ## Phase 1: kitchen and diner clarity |
+| 404–416 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 417–430 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 431–440 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 441–458 | ## Progression tests |
+| 459–485 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -33,6 +34,10 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 **Decisions:** [`docs/DECISIONS.md`](docs/DECISIONS.md) is the single source of truth. If this README or any other doc disagrees with it, `docs/DECISIONS.md` wins. Where things stand is [`docs/STATE.md`](docs/STATE.md). Open asks are [`docs/old/OPEN-ASKS.md`](docs/old/OPEN-ASKS.md).
 
 **New here?** Read [`docs/START-HERE.md`](docs/START-HERE.md). It names the four files that say what Chapter 1 should be, the ranked problem list, and the loop to follow. Brian's own messages are in [`docs/grok-archive/squatchbot-brian-words.md`](docs/grok-archive/squatchbot-brian-words.md).
+
+## Spacesuit Parkour (side game, not in Chapter 1)
+
+2026-12-05 (`side/spacesuit-parkour`, draft, do not merge until Brian says yes): a playable side page, `side-games/spacesuit-parkour.html`. It is not in the story and it does not replace the top-down chase. The party starts at normal size. An airlock plays by itself (locker, inner door, red light, vents, green light, outer door). The airlock is a side cutaway of the opening-scene station: the red inner door slides shut, air streaks out, the gray hatch swings open, and he floats out. Then he runs on the walkway wrapped around that same white dome, above Jupiter. Hold DUCK on the way down, let go on the way up. His suited head is the real party Squatch. JUMP clears a low rod. High rods are red and white. The exit door is the only yellow. A stopwatch counts up. Speed rises. The octopus, about his size, runs behind him; a hit lets it lunge, a clean dip pulls away, and a catch loses. A clean run is about 50 seconds. Win: the snack-bar goodbye, then the time. Loss: back to the start card. The run uses new suited drawings in `src/modules/spacesuit-parkour-art.js`. Test: `tests/spacesuit-parkour.mjs`. The feel page, `side-games/spacesuit-parkour-feel.html`, is a straight catwalk on the dome (Brian, Dec 6 2026). The camera stays behind him. The path does not bend. The dome beside him is round, and both edges of the walkway have rails. Swipe left or right to change lanes. Jump a low pipe, a gray cargo crate, or a full-width gap. Duck a head-high beam, a hanging duct, or a swinging arm. Sometimes half the walkway is gone, and sometimes a wall blocks a lane. Stars lead into the safe lane. A big star is worth five. A small rocket speeds him up for a moment. On a hit his hat pops off and he catches it. About halfway, Mops sits once on a wooden plank hung on the dome and wipes a window. He is beside the path, not on it. At the hatch he does a short dance, dives through, and the octopus bonks the shut yellow door. The win card waits. The ring and the tower stay in git history only. Test: `tests/spacesuit-feel.mjs`. Docs match main: no, this branch is not on main.
 
 ## Octopus Chase (side game, not in Chapter 1)
 

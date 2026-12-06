@@ -1,0 +1,336 @@
+/**
+ * Temple Run feel test.
+ *   SSQ_PORT_OFFSET=7200 node tests/spacesuit-feel.mjs
+ *   FEEL_QUICK=1 skips the real-time screenshots.
+ */
+import http from "node:http";
+import { existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
+import { join, normalize } from "node:path";
+import { chromePath } from "./chrome-path.mjs";
+import { PORT_OFFSET, root, sleep } from "./game-page.mjs";
+
+const port = 8976 + PORT_OFFSET;
+const shots = "/opt/cursor/artifacts";
+mkdirSync(shots, { recursive: true });
+const quick = process.env.FEEL_QUICK === "1";
+
+const TYPES = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
+  ".png": "image/png",
+};
+
+const fails = [];
+const check = (label, ok, detail) => {
+  console.log(`${ok ? "PASS" : "FAIL"} ${label}${detail === undefined || ok ? "" : " " + JSON.stringify(detail)}`);
+  if (!ok) fails.push(label);
+};
+
+function startServer() {
+  const server = http.createServer((req, res) => {
+    let pathname = "/";
+    try { pathname = decodeURIComponent(new URL(req.url || "/", "http://127.0.0.1").pathname); } catch { res.writeHead(400); res.end(); return; }
+    const file = normalize(join(root, pathname));
+    if (!file.startsWith(root) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
+    const ext = file.slice(file.lastIndexOf("."));
+    res.writeHead(200, { "content-type": TYPES[ext] || "application/octet-stream" });
+    res.end(readFileSync(file));
+  });
+  return new Promise((resolve) => server.listen(port, "127.0.0.1", () => resolve(server)));
+}
+
+const CAREFUL = `function (s) {
+  if (s.phase !== "play") return {};
+  var duck = false, jump = false, left = false, right = false;
+  var a = s.act;
+  if (a) {
+    if (a.kind === "high" || a.kind === "duct" || a.kind === "swing") duck = true;
+    else if (a.kind === "drop" || a.kind === "block") {
+      if (!window.__pulse) window.__pulse = 0;
+      window.__pulse = (window.__pulse + 1) % 16;
+      if (window.__pulse === 1) {
+        if (s.lane < a.lane) right = true;
+        else if (s.lane > a.lane) left = true;
+      }
+    } else jump = true;
+  }
+  return { jump: jump, duck: duck, left: left, right: right };
+}`;
+
+function masherSource(seed) {
+  return `function (s) {
+    if (s.phase !== "play") return {};
+    if (!window.__rng) {
+      var seed = ${seed >>> 0};
+      window.__rng = function () {
+        seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+        var t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+    return { jump: window.__rng() < 0.05, duck: window.__rng() < 0.05, left: window.__rng() < 0.01, right: window.__rng() < 0.01 };
+  }`;
+}
+
+const src = readFileSync(join(root, "src/modules/spacesuit-feel.js"), "utf8");
+const pageSrc = readFileSync(join(root, "side-games/spacesuit-parkour-feel.html"), "utf8");
+const oldPage = readFileSync(join(root, "side-games/spacesuit-parkour.html"), "utf8");
+check("the feel page is its own page", pageSrc.includes("startSpacesuitFeel") && pageSrc.includes("Spacesuit Parkour Feel"));
+check("the older parkour page is unchanged in what it starts", oldPage.includes("startSpacesuitParkour") && !oldPage.includes("startSpacesuitFeel"));
+check("the cards use the approved words", src.includes('"JUMP"') && src.includes('"DUCK"') && src.includes('"GIVE UP"') && src.includes('"PLAY AGAIN"') && src.includes('"NEXT"') && src.includes('"Made it out!"') && src.includes('"The octopus got your hat!"'));
+check("the exit door is the only yellow", src.split('"#ffd43b"').length - 1 === 1 && !src.includes('"#ffcf33"') && src.includes('"#e7f2fb"') && src.includes('"#8fdcff"'));
+check("bests are saved on the device", src.includes('"ssq_parkour_best_time"') && src.includes('"ssq_parkour_best_stars"'));
+
+const server = await startServer();
+const puppeteer = (await import("puppeteer-core")).default;
+const browser = await puppeteer.launch({ executablePath: chromePath(), headless: "new", args: ["--no-sandbox", "--disable-gpu"] });
+
+async function open(width, height) {
+  const ctx = await browser.createBrowserContext();
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await page.setViewport({ width, height, deviceScaleFactor: 1, isMobile: width < 500, hasTouch: width < 500 });
+  await page.goto(`http://127.0.0.1:${port}/side-games/spacesuit-parkour-feel.html?test=1`, { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => window.startSpacesuitFeel);
+  return { ctx, page, errors };
+}
+
+function bootSource(extra) {
+  return `window.__result = null; window.__rng = null;
+    window.__boot = (window.__boot || 0) + 1;
+    var bootId = window.__boot;
+    window.__state = null;
+    window.__game = startSpacesuitFeel(document.getElementById("game"), {
+      speed: ${extra.speed || 1},
+      ${extra.drive ? "drive: (" + extra.drive + ")," : ""}
+      onTick: function (s) { s.boot = bootId; window.__state = s; },
+      onEnd: function (r) { window.__result = r; }
+    });
+    window.__bootId = bootId;`;
+}
+
+async function boot(page, extra) {
+  await page.evaluate((code) => { if (window.__game) window.__game.stop(); (0, eval)(code); }, bootSource(extra || {}));
+  await page.waitForFunction(() => window.__state && window.__state.boot === window.__bootId && window.__state.phase, { timeout: 8000 });
+}
+
+async function runDrive(page, drive, speed) {
+  await boot(page, { drive, speed });
+  const bootId = await page.evaluate(() => window.__bootId);
+  await page.waitForFunction((id) => window.__state && window.__state.boot === id && (window.__state.phase === "win" || window.__state.phase === "lose"), { timeout: 25000 }, bootId);
+  return page.evaluate(() => ({ phase: window.__state.phase, seconds: window.__state.seconds, hits: window.__state.hits, stars: window.__state.stars }));
+}
+
+async function click(page, keyX, keyY) {
+  const pt = await page.evaluate((x, y) => ({ x: window.__state.targets[x], y: window.__state.targets[y] }), keyX, keyY);
+  await page.mouse.click(pt.x, pt.y);
+}
+
+{
+  const { ctx, page, errors } = await open(1100, 800);
+  const clean = await runDrive(page, CAREFUL, 36);
+  check("a careful run wins in about half a minute and is not caught", clean.phase === "win" && clean.seconds > 28 && clean.seconds < 48 && clean.hits.length === 0, clean);
+  check("no page errors on a clean run", errors.length === 0, errors);
+  await page.evaluate(() => { localStorage.removeItem("ssq_parkour_best_time"); localStorage.removeItem("ssq_parkour_best_stars"); });
+  const won = await runDrive(page, CAREFUL, 36);
+  const before = await page.evaluate(() => ({ stars: window.__state.stars, total: window.__state.starTotal }));
+  check("the win collected some stars", won.phase === "win" && before.stars > 0, before);
+  await sleep(200);
+  await page.keyboard.press("Space");
+  await page.keyboard.press("Enter");
+  await sleep(120);
+  const skipped = await page.evaluate(() => window.__result);
+  check("Space and Enter leave the win card up", skipped == null, skipped);
+  await click(page, "nextX", "nextY");
+  await sleep(150);
+  const result = await page.evaluate(() => window.__result);
+  const saved = await page.evaluate(() => ({
+    time: localStorage.getItem("ssq_parkour_best_time"),
+    stars: localStorage.getItem("ssq_parkour_best_stars"),
+  }));
+  check("NEXT reports a win whose points are the stars", result && result.won === true && result.passed === true && result.points === before.stars, result);
+  check("the device remembers the best time and the best star count", saved.time != null && Number(saved.stars) === before.stars, saved);
+
+  let wins = 0;
+  const carefulPhases = [];
+  for (let i = 0; i < 15; i++) {
+    const end = await runDrive(page, CAREFUL, 36);
+    carefulPhases.push(end.phase);
+    if (end.phase === "win") wins += 1;
+  }
+  console.log("careful " + JSON.stringify({ wins, carefulPhases }));
+  check("a careful player wins most of 15 runs", wins >= 12, { wins });
+
+  let masherWins = 0;
+  const masherPhases = [];
+  for (let i = 0; i < 15; i++) {
+    const end = await runDrive(page, masherSource(3000 + i * 17), 36);
+    masherPhases.push(end.phase);
+    if (end.phase === "win") masherWins += 1;
+  }
+  console.log("masher " + JSON.stringify({ wins: masherWins, masherPhases }));
+  check("a masher rarely wins", masherWins <= 3, { masherWins });
+
+  await boot(page, { speed: 1 });
+  await sleep(80);
+  const giveAt = await page.evaluate(() => window.__state.targets);
+  await page.mouse.click(giveAt.giveX, giveAt.giveY);
+  await sleep(150);
+  const gave = await page.evaluate(() => window.__result);
+  check("GIVE UP during the run passes with no points", gave && gave.won === false && gave.passed === true && gave.points === 0, gave);
+
+  await ctx.close();
+}
+
+if (!quick) {
+  const phone = await open(375, 812);
+  await boot(phone.page, { speed: 1 });
+  await sleep(420);
+  const el = await phone.page.$("#game");
+  await el.screenshot({ path: join(shots, "straight-start.png") });
+  const seen = { chase: false, star: false, jump: false, duck: false, stand: false, hatch: false, under: false, dance: false };
+  const shot = {};
+  const end = Date.now() + 90000;
+  let ducked = false;
+  while (Date.now() < end) {
+    const s = await phone.page.evaluate(() => window.__state);
+    if (!s || s.phase === "win" || s.phase === "lose") break;
+    if (!seen.chase && s.seconds > 1.05 && s.chase < 120) {
+      await el.screenshot({ path: join(shots, "feel-phone-chase.png") });
+      seen.chase = true;
+      await phone.page.keyboard.down("ArrowDown");
+      await sleep(140);
+      await el.screenshot({ path: join(shots, "feel-phone-duck.png") });
+      const held = await phone.page.evaluate(() => window.__state.ducking);
+      seen.duck = !!held;
+      await phone.page.keyboard.up("ArrowDown");
+      await sleep(60);
+      await el.screenshot({ path: join(shots, "feel-phone-stand.png") });
+      const up = await phone.page.evaluate(() => window.__state.ducking);
+      seen.stand = up === false;
+      ducked = true;
+    }
+    const live = await phone.page.evaluate(() => window.__state);
+    if (!live || live.phase === "win" || live.phase === "lose") break;
+    const wantDuck = live.act && (live.act.kind === "high" || live.act.kind === "duct" || live.act.kind === "swing");
+    if (wantDuck) await phone.page.keyboard.down("ArrowDown");
+    else await phone.page.keyboard.up("ArrowDown");
+    if (live.act && (live.act.kind === "drop" || live.act.kind === "block") && live.lane !== live.act.lane) {
+      const fresh = await phone.page.evaluate((id) => {
+        if (window.__block === id) return false;
+        window.__block = id;
+        return true;
+      }, live.act.id + ":" + live.lane);
+      if (fresh) await phone.page.keyboard.press(live.lane < live.act.lane ? "ArrowRight" : "ArrowLeft");
+    }
+    if (live.act && live.act.kind !== "high" && live.act.kind !== "duct" && live.act.kind !== "swing" && live.act.kind !== "drop" && live.act.kind !== "block") {
+      const fresh = await phone.page.evaluate((id) => {
+        if (window.__kid === id) return false;
+        window.__kid = id;
+        return true;
+      }, live.act.id);
+      if (fresh) await phone.page.keyboard.press("Space");
+    }
+    if (!seen.star && live.stars >= 1) {
+      await el.screenshot({ path: join(shots, "feel-phone-star.png") });
+      seen.star = true;
+    }
+    if (live.ducking && live.act && (live.act.kind === "high" || live.act.kind === "duct" || live.act.kind === "swing") && live.act.ahead < 50 && !seen.under) {
+      await el.screenshot({ path: join(shots, "straight-under-beam.png") });
+      seen.under = true;
+    }
+    if (!seen.jump && live.jumping && live.act && live.act.kind === "low") {
+      await el.screenshot({ path: join(shots, "straight-near-pipe.png") });
+      await el.screenshot({ path: join(shots, "fix-near-pipe.png") });
+      seen.jump = true;
+    }
+    if (live.phase === "ending" && !seen.dance && live.ending > 0.25 && live.ending < 1.15) {
+      await el.screenshot({ path: join(shots, "straight-dance.png") });
+      seen.dance = true;
+    }
+    if (live.phase === "ending" && !seen.hatch && live.ending > 1.6 && live.ending < 2.2) {
+      await el.screenshot({ path: join(shots, "straight-hatch.png") });
+      seen.hatch = true;
+    }
+    const names = { crate: "straight-crate.png", gap: "straight-gap.png", duct: "straight-duct.png", swing: "straight-swing.png", drop: "straight-drop.png", block: "straight-block.png" };
+    const fixes = { gap: "fix-gap.png", drop: "fix-drop.png" };
+    if (live.act && names[live.act.kind] && !shot[live.act.kind] && live.act.ahead > 40 && live.act.ahead < 160) {
+      shot[live.act.kind] = true;
+      await el.screenshot({ path: join(shots, names[live.act.kind]) });
+      if (fixes[live.act.kind]) await el.screenshot({ path: join(shots, fixes[live.act.kind]) });
+    }
+    if (!shot.big && live.x > 620 && live.x < 780) {
+      shot.big = true;
+      await el.screenshot({ path: join(shots, "straight-big.png") });
+    }
+    if (!shot.boost && live.x > 1980 && live.x < 2140) {
+      shot.boost = true;
+      await el.screenshot({ path: join(shots, "straight-boost.png") });
+    }
+    if (!shot.mops && live.x > 3840 && live.x < 4000) {
+      shot.mops = true;
+      await el.screenshot({ path: join(shots, "straight-mops.png") });
+      await el.screenshot({ path: join(shots, "fix-mops.png") });
+    }
+    await sleep(30);
+  }
+  await phone.page.keyboard.up("ArrowDown");
+  const after = await phone.page.evaluate(() => ({ phase: window.__state.phase, hits: window.__state.hits, stars: window.__state.stars }));
+  check("a real phone run reaches the door", after.phase === "win", after);
+  await el.screenshot({ path: join(shots, "feel-phone-win.png") });
+  check("the phone shots caught the chase, the duck, the jump, and the dance", seen.chase && seen.star && seen.duck && seen.stand && seen.jump && seen.hatch && seen.dance && ducked, seen);
+  check("the new obstacles were on screen", shot.crate && shot.gap && shot.duct && shot.swing && shot.drop && shot.block && shot.big && shot.boost && shot.mops, shot);
+  check("no page errors on the phone", phone.errors.length === 0, phone.errors);
+  await phone.ctx.close();
+
+  const lost = await open(375, 812);
+  await boot(lost.page, { drive: "function () { return {}; }", speed: 1 });
+  let lunged = false;
+  let hatted = false;
+  const loseEnd = Date.now() + 20000;
+  while (Date.now() < loseEnd) {
+    const s = await lost.page.evaluate(() => window.__state);
+    if (!s) break;
+    const elLose = await lost.page.$("#game");
+    if (!hatted && s.hat > 0.2 && s.hat < 0.7 && s.phase === "play") {
+      await elLose.screenshot({ path: join(shots, "straight-hat.png") });
+      hatted = true;
+    }
+    if (!lunged && s.hits && s.hits.length >= 1 && s.phase === "play") {
+      await elLose.screenshot({ path: join(shots, "straight-lunge.png") });
+      await elLose.screenshot({ path: join(shots, "fix-lunge.png") });
+      lunged = true;
+    }
+    if (s.phase === "lose") break;
+    await sleep(40);
+  }
+  const loseEl = await lost.page.$("#game");
+  await loseEl.screenshot({ path: join(shots, "straight-caught.png") });
+  const lostState = await lost.page.evaluate(() => window.__state.phase);
+  check("missing the obstacles gets him caught", lostState === "lose" && lunged && hatted, { lostState, lunged, hatted });
+  await sleep(400);
+  await click(lost.page, "giveX", "giveY");
+  await sleep(150);
+  const loseGive = await lost.page.evaluate(() => window.__result);
+  check("GIVE UP on the lose card passes with no points", loseGive && loseGive.won === false && loseGive.passed === true && loseGive.points === 0, loseGive);
+  await lost.ctx.close();
+
+  const desk = await open(1100, 800);
+  await boot(desk.page, { speed: 1 });
+  await sleep(1200);
+  const deskEl = await desk.page.$("#game");
+  await deskEl.screenshot({ path: join(shots, "feel-desktop-run.png") });
+  check("no page errors on the desktop", desk.errors.length === 0, desk.errors);
+  await desk.ctx.close();
+}
+
+await browser.close();
+server.close();
+if (fails.length) {
+  console.error(fails.length + " failed");
+  process.exit(1);
+}
+console.log("spacesuit feel ok");
