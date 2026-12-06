@@ -283,8 +283,8 @@ export const BEARD_SECONDS = Object.freeze({
 });
 const BEARD_WHITE = "#f4f5f8",
   BEARD_GREY = "#c9ced8";
-const lerp = (a, b, k) => a + (b - a) * k;
-const ease = (k) => k * k * (3 - 2 * k);
+const quillLerp = (a, b, k) => a + (b - a) * k;
+const quillEase = (k) => k * k * (3 - 2 * k);
 const wavy = (i, x) => ({ x, y: NOTE_LINES[i].y + Math.sin(x * 0.35 + i) * 5 + Math.sin(x * 0.11) * 4 });
 /** Where the beard's tip is at time `t`, and how inked it is (0 to 1). */
 function beardTip(t) {
@@ -311,8 +311,8 @@ function beardTip(t) {
     b = K[Math.min(i + 1, K.length - 1)],
     k = b.t === a.t ? 1 : Math.max(0, Math.min(1, (t - a.t) / (b.t - a.t)));
   const writing = a.line !== undefined && a.line === b.line && a.k === 0 && b.k === 1;
-  const e = writing ? k : ease(k);
-  return { x: lerp(a.x, b.x, e), y: lerp(a.y, b.y, e), ink: lerp(a.ink, b.ink, k), writing: writing && t > a.t && t < b.t };
+  const e = writing ? k : quillEase(k);
+  return { x: quillLerp(a.x, b.x, e), y: quillLerp(a.y, b.y, e), ink: quillLerp(a.ink, b.ink, k), writing: writing && t > a.t && t < b.t };
 }
 function inkPot(ctx, front) {
   const P = INK_POT,
@@ -334,14 +334,14 @@ function inkPot(ctx, front) {
 }
 /** His chin at the top edge and the beard hanging to `tip`, inked at its end by `ink`. */
 function quillBeard(ctx, tip, ink, up) {
-  const chin = { x: lerp(480, tip.x, 0.5), y: -8 - up * 150 },
+  const chin = { x: quillLerp(480, tip.x, 0.5), y: -8 - up * 150 },
     c1 = { x: chin.x, y: Math.max(40, tip.y * 0.55) };
   const at = (u) => ({
     x: (1 - u) * (1 - u) * chin.x + 2 * (1 - u) * u * c1.x + u * u * tip.x,
     y: (1 - u) * (1 - u) * chin.y + 2 * (1 - u) * u * c1.y + u * u * tip.y,
   });
   const N = 36,
-    rad = (u) => lerp(46, 12, Math.pow(u, 0.8));
+    rad = (u) => quillLerp(46, 12, Math.pow(u, 0.8));
   ctx.save();
   // the chin: a fluffy white bump at the top edge
   ctx.beginPath();
@@ -388,7 +388,7 @@ function quillBeard(ctx, tip, ink, up) {
   }
   // the inked end: the last stretch of the beard and its points take the ink's colour, as far as `ink` is full
   if (ink > 0.02) {
-    const mix = (a, b) => Math.round(lerp(a, b, Math.min(1, ink))),
+    const mix = (a, b) => Math.round(quillLerp(a, b, Math.min(1, ink))),
       col = `rgb(${mix(244, 43)},${mix(245, 58)},${mix(248, 103)})`;
     ctx.strokeStyle = col;
     ctx.fillStyle = col;
