@@ -29,6 +29,7 @@ const HALF = 50;
 const LANE = 28;
 const JUMP_T = 1;
 const LENGTH = 8200;
+const MOPS_S = 4100;
 const SEE = 420;
 const ENDING_LEN = 4.6;
 const DANCE = 1.3;
@@ -1481,6 +1482,203 @@ export function startSpacesuitFeel(canvas, options) {
     }
   }
 
+  // Mops, once, on the dome. The body is the locked drawing (60-frame-draw.js Fe,
+  // mops-approved-nov8): white goat, blue shirt, beard that is his mop. No words.
+  function paintMops() {
+    const z = PLAYER_Z + (MOPS_S - progress);
+    if (z < 110 || z > PLAYER_Z + SEE) return;
+    const seat = project(-HALF - 46, 58, z);
+    const sc = seat.s * 1.15;
+    ctx.save();
+    ctx.translate(seat.x, seat.y);
+    ctx.scale(-sc, sc);
+    drawMopsOnPlank(Math.sin(playTime * 3.2));
+    ctx.restore();
+  }
+
+  function drawMopsOnPlank(wipe) {
+    const ink = "#1e2430";
+    const fluff = (x, y, rx, ry, n, bump, rot) => {
+      ctx.beginPath();
+      for (let i = 0; i <= n; i++) {
+        const a = rot + (i / n) * Math.PI * 2;
+        const px = x + Math.cos(a) * rx;
+        const py = y + Math.sin(a) * ry;
+        if (i === 0) {
+          ctx.moveTo(px, py);
+          continue;
+        }
+        const m = rot + ((i - 0.5) / n) * Math.PI * 2;
+        ctx.quadraticCurveTo(x + Math.cos(m) * (rx + bump * 1.6), y + Math.sin(m) * (ry + bump * 1.6), px, py);
+      }
+      ctx.closePath();
+    };
+    const paint = (color, line) => {
+      if (color) {
+        ctx.fillStyle = color;
+        ctx.fill();
+      }
+      if (line) {
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = line;
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+        ctx.stroke();
+      }
+    };
+    const limb = (x0, y0, x1, y1, w, color) => {
+      ctx.lineCap = "round";
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = w + 4;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = w;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+    };
+    ctx.strokeStyle = "#6a645c";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-16, -12);
+    ctx.lineTo(-8, -62);
+    ctx.moveTo(18, -12);
+    ctx.lineTo(10, -62);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.roundRect(26, -46, 22, 24, 2);
+    ctx.fillStyle = "#e7f2fb";
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = ink;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(0, 1, 22, 3.5, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(30,36,48,.15)";
+    ctx.fill();
+    [[-12, 1, "#dfe3e8"], [-6, -1, "#ffffff"], [6, 1, "#dfe3e8"], [12, -1, "#ffffff"]].forEach(([x, step, color]) => {
+      limb(x, -10, x + step, 0, 3.4, color);
+      limb(x + step * 0.75, -2.5, x + step, 0, 3.4, "#4a505c");
+    });
+    ctx.beginPath();
+    ctx.roundRect(-18, -14, 48, 6, 1.4);
+    ctx.fillStyle = "#7a4e2d";
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = ink;
+    ctx.stroke();
+    ctx.strokeStyle = "#5c3a22";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(-16, -11);
+    ctx.lineTo(28, -11);
+    ctx.stroke();
+    fluff(-19, -24, 3, 4.5, 6, 1, 0);
+    paint("#ffffff", 2);
+    fluff(0, -17, 17, 9, 14, 2, 0);
+    paint("#ffffff", 2);
+    ctx.beginPath();
+    ctx.ellipse(0, -17, 18, 10, 0, Math.PI * 1.09, Math.PI * 1.91);
+    ctx.lineTo(16, -12);
+    ctx.quadraticCurveTo(0, -10, -16, -12);
+    ctx.closePath();
+    paint("#3478f6", 1.2);
+    [[4, -24.6, 8, -18.6, 10.5, -23.8], [9.5, -24.2, 12.5, -18.8, 14.5, -24.6]].forEach(([a, b, c2, d2, f2, g2]) => {
+      ctx.beginPath();
+      ctx.moveTo(a, b);
+      ctx.lineTo(c2, d2);
+      ctx.lineTo(f2, g2);
+      ctx.closePath();
+      paint("#3478f6", 1);
+    });
+    ctx.beginPath();
+    ctx.roundRect(3, -19, 6, 6, 1.5);
+    paint("#3478f6", 1);
+    ctx.beginPath();
+    ctx.ellipse(6, -19, 2.2, 1.1, 0, 0, Math.PI * 2);
+    paint("#ffffff", 0.8);
+    ctx.beginPath();
+    ctx.moveTo(14.5, -25);
+    ctx.quadraticCurveTo(12.5, -12, 14, -2);
+    ctx.lineTo(15, 1);
+    ctx.lineTo(16.5, -2.5);
+    ctx.lineTo(18, 1.5);
+    ctx.lineTo(19.5, -2);
+    ctx.lineTo(21, 1);
+    ctx.lineTo(22.5, -3);
+    ctx.quadraticCurveTo(25, -13, 23.5, -25);
+    ctx.closePath();
+    paint("#f4f5f8", 2);
+    ctx.beginPath();
+    ctx.moveTo(17, -18);
+    ctx.lineTo(17.5, -5);
+    ctx.moveTo(20.5, -16);
+    ctx.lineTo(20, -5);
+    ctx.strokeStyle = "#c9ced8";
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+    [[8.5, -0.35, -1], [25.5, 0.35, 1]].forEach(([x0, rot, k]) => {
+      ctx.beginPath();
+      ctx.ellipse(x0, -31, 5, 2.4, rot, 0, Math.PI * 2);
+      paint("#ffffff", 1.6);
+      ctx.beginPath();
+      ctx.ellipse(x0 + k * 0.8, -30.8, 3, 1.1, rot, 0, Math.PI * 2);
+      ctx.fillStyle = "#f6b3c2";
+      ctx.fill();
+    });
+    fluff(17, -29, 7, 7, 10, 1.6, 0);
+    paint("#ffffff", 2);
+    ctx.beginPath();
+    ctx.moveTo(13, -34);
+    ctx.quadraticCurveTo(10, -44, 5, -44);
+    ctx.quadraticCurveTo(2, -43, 3, -40);
+    ctx.moveTo(20, -35);
+    ctx.quadraticCurveTo(22, -45, 27, -45);
+    ctx.quadraticCurveTo(30, -44, 29, -41);
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 4.6;
+    ctx.lineCap = "round";
+    ctx.stroke();
+    ctx.strokeStyle = "#c9ad84";
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(17.5, -29);
+    ctx.quadraticCurveTo(19.25, -30.4, 21, -29);
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(23.5, -26.5, 1.1, 0, Math.PI * 2);
+    ctx.fillStyle = "#f2a7b6";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(19.5, -25);
+    ctx.quadraticCurveTo(21.3, -23.4, 23.2, -24.8);
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    const hx = 36 + wipe * 7;
+    const hy = -34;
+    limb(14, -22, hx, hy, 4.2, "#ffffff");
+    ctx.beginPath();
+    ctx.arc(hx, hy, 2.1, 0, Math.PI * 2);
+    ctx.fillStyle = "#4a505c";
+    ctx.fill();
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = ink;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.roundRect(hx - 2.6, hy - 10, 5.2, 20, 1.2);
+    ctx.fillStyle = "#5c6770";
+    ctx.fill();
+    ctx.stroke();
+  }
+
   function paintWorld() {
     const w = V.w;
     const h = V.h;
@@ -1501,6 +1699,7 @@ export function startSpacesuitFeel(canvas, options) {
     const jR = Math.min(w, h) * (V.phone ? 0.34 : 0.28);
     paintJupiter(w * (V.phone ? 0.78 : 0.72), horizon * 0.72, jR);
     paintHull(horizon);
+    paintMops();
     paintRoad();
     paintStarsWorld();
     paintPieces();

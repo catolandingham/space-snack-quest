@@ -267,6 +267,10 @@ if (!quick) {
       shot.boost = true;
       await el.screenshot({ path: join(shots, "straight-boost.png") });
     }
+    if (!shot.mops && live.x > 3840 && live.x < 4000) {
+      shot.mops = true;
+      await el.screenshot({ path: join(shots, "straight-mops.png") });
+    }
     await sleep(30);
   }
   await phone.page.keyboard.up("ArrowDown");
@@ -274,7 +278,7 @@ if (!quick) {
   check("a real phone run reaches the door", after.phase === "win", after);
   await el.screenshot({ path: join(shots, "feel-phone-win.png") });
   check("the phone shots caught the chase, the duck, the jump, and the dance", seen.chase && seen.star && seen.duck && seen.stand && seen.jump && seen.hatch && seen.dance && ducked, seen);
-  check("the new obstacles were on screen", shot.crate && shot.gap && shot.duct && shot.swing && shot.drop && shot.block && shot.big && shot.boost, shot);
+  check("the new obstacles were on screen", shot.crate && shot.gap && shot.duct && shot.swing && shot.drop && shot.block && shot.big && shot.boost && shot.mops, shot);
   check("no page errors on the phone", phone.errors.length === 0, phone.errors);
   await phone.ctx.close();
 
