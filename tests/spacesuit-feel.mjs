@@ -79,8 +79,11 @@ const pageSrc = readFileSync(join(root, "side-games/spacesuit-parkour-feel.html"
 const oldPage = readFileSync(join(root, "side-games/spacesuit-parkour.html"), "utf8");
 check("the feel page is its own page", pageSrc.includes("startSpacesuitFeel") && pageSrc.includes("Spacesuit Parkour Feel"));
 check("the older parkour page is unchanged in what it starts", oldPage.includes("startSpacesuitParkour") && !oldPage.includes("startSpacesuitFeel"));
-check("the buttons are JUMP and DUCK, and the cards use the approved words plus PLAY AGAIN", src.includes('"JUMP"') && src.includes('"DUCK"') && src.includes('"Made it out!"') && src.includes('"The octopus got your hat!"') && src.includes('"NEXT"') && src.includes('"PLAY AGAIN"'));
-check("the exit door is the only yellow", src.includes('"#ffd43b"') && !src.includes('"#ffcf33"') && src.includes('"#e7f2fb"'));
+check("the buttons are JUMP and DUCK, and the cards use the approved words plus PLAY AGAIN and GIVE UP", src.includes('"JUMP"') && src.includes('"DUCK"') && src.includes('"Made it out!"') && src.includes('"The octopus got your hat!"') && src.includes('"NEXT"') && src.includes('"PLAY AGAIN"') && src.includes('"GIVE UP"'));
+check("the exit door is the only yellow", src.split('"#ffd43b"').length - 1 === 1 && !src.includes('"#ffcf33"') && src.includes('"#e7f2fb"'));
+check("the first-obstacle glow is not yellow", src.includes('"#8fdcff"') && !src.includes("arrow"));
+check("stars and the device bests are stored by the approved keys", src.includes('"#ffffff"') && src.includes('"ssq_parkour_best_time"') && src.includes('"ssq_parkour_best_stars"'));
+check("Space and Enter do not press an end card", !src.includes('phase === "win" || phase === "lose"') );
 
 const server = await startServer();
 const puppeteer = (await import("puppeteer-core")).default;
@@ -142,20 +145,63 @@ async function tally(page, label, make) {
   const masher = await tally(page, "masher", (i) => ({ drive: masherSource(2000 + i * 13) }));
   check("a careful player wins most of 15 runs", careful.wins >= 12, careful);
   check("a masher rarely wins", masher.wins <= 3, masher);
+
+  await page.evaluate(() => { localStorage.removeItem("ssq_parkour_best_time"); localStorage.removeItem("ssq_parkour_best_stars"); });
+  const won = await runDrive(page, CAREFUL, 40, 0);
+  const beforeClick = await page.evaluate(() => ({ stars: window.__state.stars, total: window.__state.starTotal, phase: window.__state.phase }));
+  check("a clean run shows a star count", won.phase === "win" && beforeClick.stars > 0 && beforeClick.stars <= beforeClick.total, beforeClick);
+  await sleep(200);
+  await page.keyboard.press("Space");
+  await page.keyboard.press("Enter");
+  await sleep(150);
+  const skipped = await page.evaluate(() => window.__result);
+  check("Space and Enter leave the win card up", skipped == null, skipped);
+  const card = await page.evaluate(() => window.__state.targets);
+  await page.mouse.click(card.cardX, card.cardY);
+  await sleep(200);
+  const result = await page.evaluate(() => window.__result);
+  const saved = await page.evaluate(() => ({
+    time: localStorage.getItem("ssq_parkour_best_time"),
+    stars: localStorage.getItem("ssq_parkour_best_stars"),
+  }));
+  check("NEXT reports a win whose points are the stars", result && result.won === true && result.passed === true && result.points === beforeClick.stars && result.points > 0, result);
+  check("the device remembers the best time and the best star count", saved.time != null && Number(saved.stars) === beforeClick.stars, saved);
+
+  await boot(page, { speed: 1 });
+  await sleep(100);
+  const giveAt = await page.evaluate(() => window.__state.targets);
+  await page.mouse.click(giveAt.giveX, giveAt.giveY);
+  await sleep(200);
+  const gave = await page.evaluate(() => window.__result);
+  check("GIVE UP during the run passes with no points", gave && gave.won === false && gave.passed === true && gave.points === 0 && typeof gave.seconds === "number", gave);
+
+  await boot(page, { drive: "function () { return {}; }", speed: 30 });
+  await page.evaluate(() => { window.__result = null; });
+  await page.waitForFunction(() => window.__state && window.__state.phase === "lose", { timeout: 15000 });
+  await sleep(200);
+  const loseGive = await page.evaluate(() => window.__state.targets);
+  await page.mouse.click(loseGive.giveX, loseGive.giveY);
+  await sleep(150);
+  const loseResult = await page.evaluate(() => window.__result);
+  check("GIVE UP on the lose card passes with no points", loseResult && loseResult.won === false && loseResult.passed === true && loseResult.points === 0, loseResult);
+
   await ctx.close();
 }
 
 if (!quick) {
   const { ctx, page, errors } = await open(375, 812);
   await boot(page, { speed: 1 });
-  await sleep(300);
+  await sleep(250);
   const el = await page.$("#game");
   await el.screenshot({ path: join(shots, "feel-phone-start.png") });
-  await page.keyboard.press("Space");
-  let shotJump = false;
-  let shotDuck = false;
-  let shotVault = false;
-  let shotChase = false;
+  const shot = {
+    jumpStar: false,
+    dip: false,
+    duck: false,
+    octo: false,
+    glow: false,
+    gap: false,
+  };
   const end = Date.now() + 50000;
   while (Date.now() < end) {
     const s = await page.evaluate(() => window.__state);
@@ -171,41 +217,53 @@ if (!quick) {
       }, s.act.id);
       if (fresh) await page.keyboard.press("Space");
     }
-    if (!shotChase && s.x > 40 && s.x < 500) {
-      await el.screenshot({ path: join(shots, "feel-phone-chase.png") });
-      shotChase = true;
+    if (!shot.glow && s.glow === "jump" && !s.jumping) {
+      await el.screenshot({ path: join(shots, "feel-phone-hint-glow.png") });
+      shot.glow = true;
     }
-    if (!shotJump && s.jumping) {
-      await el.screenshot({ path: join(shots, "feel-phone-jump.png") });
-      shotJump = true;
+    if (!shot.jumpStar && s.jumping && s.lift > 36 && s.x > 470 && s.x < 560) {
+      await el.screenshot({ path: join(shots, "feel-phone-jump-star.png") });
+      shot.jumpStar = true;
     }
-    if (!shotDuck && s.ducking && s.act && s.act.kind === "high") {
+    if (!shot.dip && s.x > 2040 && s.x < 2160) {
+      await el.screenshot({ path: join(shots, "feel-phone-dip-stars.png") });
+      shot.dip = true;
+    }
+    if (!shot.duck && s.ducking && s.act && s.act.kind === "high") {
       await el.screenshot({ path: join(shots, "feel-phone-duck.png") });
-      shotDuck = true;
+      shot.duck = true;
     }
-    if (!shotVault && s.jumping && s.act && s.act.kind === "vault") {
-      await el.screenshot({ path: join(shots, "feel-phone-vault.png") });
-      shotVault = true;
+    if (!shot.octo && s.octo === "hop" && s.octoHop > 46) {
+      await el.screenshot({ path: join(shots, "feel-phone-octo-jump.png") });
+      shot.octo = true;
+    }
+    if (!shot.gap && s.x > 1680 && s.x < 1780) {
+      await el.screenshot({ path: join(shots, "feel-phone-gap.png") });
+      shot.gap = true;
     }
     await sleep(30);
   }
   await page.keyboard.up("ArrowDown");
-  const after = await page.evaluate(() => ({ phase: window.__state.phase, seconds: window.__state.seconds, hits: window.__state.hits }));
+  const after = await page.evaluate(() => ({ phase: window.__state.phase, seconds: window.__state.seconds, hits: window.__state.hits, stars: window.__state.stars }));
   check("a real phone key run reaches the door", after.phase === "win", after);
   await el.screenshot({ path: join(shots, "feel-phone-win.png") });
+  check("the phone shots caught the glow, the jump star, the dip, the duck, and the octopus hop", shot.glow && shot.jumpStar && shot.dip && shot.duck && shot.octo, shot);
   check("no page errors on the phone", errors.length === 0, errors);
   await ctx.close();
 
+  const lost = await open(375, 812);
+  await boot(lost.page, { drive: "function () { return {}; }", speed: 12 });
+  await lost.page.waitForFunction(() => window.__state && window.__state.phase === "lose", { timeout: 20000 });
+  await sleep(200);
+  const loseEl = await lost.page.$("#game");
+  await loseEl.screenshot({ path: join(shots, "feel-phone-lose.png") });
+  await lost.ctx.close();
+
   const desk = await open(1100, 800);
   await boot(desk.page, { speed: 1 });
-  await sleep(200);
-  await desk.page.keyboard.press("Space");
-  await sleep(400);
+  await sleep(700);
   const deskEl = await desk.page.$("#game");
   await deskEl.screenshot({ path: join(shots, "feel-desktop-run.png") });
-  await desk.page.keyboard.press("Space");
-  await sleep(200);
-  await deskEl.screenshot({ path: join(shots, "feel-desktop-jump.png") });
   await desk.ctx.close();
 }
 

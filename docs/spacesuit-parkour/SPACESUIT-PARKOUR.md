@@ -250,6 +250,10 @@ The cabinet is drawn on top of the locked hall for now. Picture pixels of that l
 - A win reports `{ won: true, passed: true, points }`. A clean win is 100 points. Each bump costs 15, and a tipped hat costs 25. A loss is `{ won: false, passed: false, points: 0 }`. The time still shows on the card. The word "points" is not on screen.
 - The page fills the phone, edge to edge, the way the dance does. JUMP is on the right. DUCK is on the left. He runs on his own, so the stick is not on this page. DUCK is a hold.
 
+## Open question
+
+Cutscene skip timing is open. Brian recalls a rule where tap-to-skip only becomes available after some time. Options: skip anytime, skip only after a couple of seconds, or skip only after the cutscene has been seen once. Match whatever rule the main game uses when merging.
+
 ## For the next builder
 
 These stills were drawn with the game's own Squatch and the real octopus. The party clothes are the dress-up pieces (top hat, sunglasses, orange shirt, yellow boots). The goat horns are not drawn. Both suits are layers on top. `render-stills.mjs` in this folder draws the stills again. It is not the game. The game is `src/modules/spacesuit-parkour.js`. Test: `node tests/spacesuit-parkour.mjs` with `SSQ_PORT_OFFSET` set.
