@@ -162,6 +162,49 @@ try {
     check("a hard hit straight up into the fan or the mirror ball still pops it (2 points to the other side)", pops.length === 2 && pops.every((q) => q.reason === "pop" && q.score[1] === 2 && !q.smash), pops);
     await page.close();
   }
+  // ---- the aim line starts at the balloon and shows where the hit really reaches the truss (Brian, 2026-12-05) ----
+  {
+    const { page } = await open("&cut=0");
+    const r = await page.evaluate(() => {
+      const hb = window.__HB, T = hb.T, out = { rows: [] };
+      const setup = (px, bx, tilt) => {
+        hb.startMatch(); hb.S.serveWait = false; hb.S.turn = 0; hb.S.lastHitter = 1; hb.S.screen = "play";
+        const pl = hb.players[0]; pl.x = px; pl.tilt = tilt;
+        hb.ball.phase = 0; hb.ball.x = bx; hb.ball.y = hb.PAW_Y - 20; hb.ball.vx = 0; hb.ball.vy = 0; hb.ball.live = true;
+        pl.charging = true; pl.charge = T.chargeTime;
+        return pl;
+      };
+      const gap = hb.ceilingGaps()[1], mirror = T.hazards.find((q) => q.type === "mirror" || q.type === "ball" || /mirror|disco/.test(q.type)) || T.hazards.filter((q) => q.type !== "lights")[1];
+      for (const [name, bx, tilt, off] of [["straight up under a gap", gap.cx, 0, 100], ["20 degrees", 480, 20, 90], ["-20 degrees", 520, -20, -90], ["straight up under the mirror ball", mirror.x, 0, 100]]) {
+        const pl = setup(bx - off, bx, tilt);
+        const frac = 1, line = hb.aimLine(pl, frac);
+        const before = { x0: line.x0, y0: line.y0, x1: line.x1, y1: line.y1, inReach: line.inReach, plx: pl.x, bx: hb.ball.x };
+        hb.releaseHit(0);
+        // where the hit really reaches the truss, from the game's own predictor (the live balloon also drifts a few px in the air)
+        const path = hb.predict(hb.ball.x, hb.ball.y, hb.ball.vx, hb.ball.vy, null, true).pts;
+        const at = path.find((q) => q.y <= T.ceilingY + T.balloonRadius + 0.5);
+        let reachX = at ? at.x : null, slam = false, reason = "";
+        for (let i = 0; i < 900; i++) {
+          hb.update(1 / 120);
+          if (hb.S.smash) slam = true;
+          if (hb.S.screen !== "play") { reason = hb.S.reason; break; }
+          if (slam && hb.ball.vy > 300) break;
+        }
+        // where the straight line is at the height the balloon's middle reaches the truss
+        const yc = T.ceilingY + T.balloonRadius, k = (yc - line.y0) / (line.y1 - line.y0), lineX = line.x0 + k * (line.x1 - line.x0);
+        out.rows.push({ name, ...before, reachX, lineX, slam, reason });
+      }
+      // out of reach: no line from the balloon
+      const pl = setup(200, 700, 0);
+      out.far = hb.aimLine(pl, 1).inReach;
+      return out;
+    });
+    check("the aim line starts at the balloon, not at Squatch, when the balloon is to his side", r.rows.every((q) => q.inReach && q.x0 === q.bx && Math.abs(q.plx - q.bx) >= 85), r.rows);
+    check("the aim line's top end is where the hit reaches the truss (straight up and 20 degrees, within 6 px)", r.rows.every((q) => q.reachX !== null && Math.abs(q.reachX - q.lineX) <= 6), r.rows);
+    check("a straight-up hit from a balloon under a bare gap slams; under the mirror ball it pops", r.rows[0].slam && r.rows[0].reason !== "pop" && r.rows[3].reason === "pop", r.rows);
+    check("out of reach there is no aim line from the balloon", r.far === false, r);
+    await page.close();
+  }
   // ---- Brian, 2026-12-05: "Plain bar slams everywhere". A hit just beside a drawn hazard slams; squarely on it pops. ----
   {
     const { page } = await open("&cut=0");

@@ -1994,6 +1994,32 @@ function startHitBalloon(canvas, options) {
     ctx.lineWidth = 7; ctx.strokeStyle = '#5b6abf'; ctx.stroke();
   }
 
+  // The aim line for Squatch's charging hit (also used by the test). When a hit would connect it starts at the balloon and runs
+  // straight along the direction the balloon will really leave in (the hit's own angle and the phone's vertical factor; for a hit that reaches the truss, toward the spot it reaches), up to
+  // the underside of the truss (T.ceilingY) or the side wall, whichever comes first.
+  function aimLine(p, frac) {
+    const a = (p.tilt - 90) * Math.PI / 180;
+    const inReach = S.screen === 'play' && ball.live && S.turn === 0 && Math.hypot(ball.x - p.x, ball.y - PAW_Y) <= reachOf(0);
+    const out = { a, inReach, x0: ball.x, y0: ball.y, x1: ball.x, y1: ball.y, ang: a };
+    if (!inReach) return out;
+    const power = hitPower(frac, p);
+    let vx = Math.cos(a) * power, vy = Math.sin(a) * power * (T.phoneV || 1);
+    if (S.serveWait) { const l = serveVelocity(ball.x, ball.y, p.tilt, power); vx = l.vx; vy = l.vy; }
+    let m = Math.hypot(vx, vy) || 1, dx = vx / m, dy = vy / m;
+    // Gravity and air bend a slanted shot a little (about 15 px at the truss at 20 degrees), so when the hit would get up to the
+    // truss the line points at the spot the game's own predictor says it reaches, instead of along the bare launch angle.
+    const pts = predict(ball.x, ball.y, vx, vy, null, true).pts || [];
+    const hitPt = pts.find((q) => q.y <= T.ceilingY + T.balloonRadius + 0.5);
+    if (hitPt && hitPt.y < ball.y - 40) { const cx2 = hitPt.x - ball.x, cy2 = hitPt.y - ball.y; m = Math.hypot(cx2, cy2); dx = cx2 / m; dy = cy2 / m; }
+    out.ang = Math.atan2(dy, dx);
+    let t = 1e9;
+    if (dy < -1e-6) t = Math.min(t, (T.ceilingY - ball.y) / dy);
+    if (dx > 1e-6) t = Math.min(t, (W - ball.x) / dx); else if (dx < -1e-6) t = Math.min(t, (0 - ball.x) / dx);
+    t = clamp(t, 40, 3000);
+    out.x1 = ball.x + dx * t; out.y1 = ball.y + dy * t; out.dx = dx; out.dy = dy;
+    return out;
+  }
+
   function drawGhostAndAim(p) {
     if (!p.charging) return;
     const cx = p.x, cy = T.floorY - T.bodyRadius;
@@ -2022,24 +2048,33 @@ function startHitBalloon(canvas, options) {
     tick(sweet, INK, ready ? GREEN : '#ffffff', 16);
     tick(danger, INK, tooHard ? RED : RED, 13);
 
-    // Clear aim line toward the pointer / keyboard tilt, longer and bolder than a small arrow.
-    const a = (p.tilt - 90) * Math.PI / 180;
-    const len = 210;
-    const ax = cx + Math.cos(a) * (rad + 8), ay = cy + Math.sin(a) * (rad + 8);
-    const bx = cx + Math.cos(a) * (rad + len), by = cy + Math.sin(a) * (rad + len);
+    // Aim line. A hit launches the balloon from where the balloon IS (up to a reach to Squatch's side), so while a hit would
+    // connect the dashed line starts at the balloon and runs straight along the real launch direction to the truss or the side wall.
+    // When no hit would connect (out of reach, or not his turn) the old short line is drawn from Squatch, faded.
+    const aim = aimLine(p, frac);
+    const a = aim.a;
+    let ax, ay, bx, by;
+    if (aim.inReach) { ax = aim.x0; ay = aim.y0; bx = aim.x1; by = aim.y1; }
+    else {
+      ax = cx + Math.cos(a) * (rad + 8); ay = cy + Math.sin(a) * (rad + 8);
+      bx = cx + Math.cos(a) * (rad + 210); by = cy + Math.sin(a) * (rad + 210);
+    }
+    const ang = aim.inReach ? aim.ang : a;
     ctx.save();
+    ctx.globalAlpha = aim.inReach ? 1 : 0.4;
     ctx.setLineDash([12, 10]);
     ctx.lineWidth = 8; ctx.strokeStyle = INK;
     ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
     ctx.lineWidth = 4; ctx.strokeStyle = color;
     ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
-    ctx.restore();
-    const px = -Math.sin(a) * 16, py = Math.cos(a) * 16;
+    ctx.setLineDash([]);
+    const px = -Math.sin(ang) * 16, py = Math.cos(ang) * 16;
     const tip = 26;
     ctx.beginPath();
-    ctx.moveTo(bx + Math.cos(a) * tip, by + Math.sin(a) * tip);
+    ctx.moveTo(bx + Math.cos(ang) * tip, by + Math.sin(ang) * tip);
     ctx.lineTo(bx + px, by + py); ctx.lineTo(bx - px, by - py); ctx.closePath();
     paint(color, 3);
+    ctx.restore();
 
     // Ghost path: where the balloon would go if you let go now.
     if (T.showGhostPath) {
@@ -2835,7 +2870,7 @@ function startHitBalloon(canvas, options) {
       pause() { stopped = true; cancelAnimationFrame(raf); },
       PAW_Y, BUTTON, pagePoint, viewOf, portrait, scorePlace,
       WALK_TOP_Y, WALK_BOTTOM_Y, DECK,
-      OUTFIT, CUT, CUT_PRE, ISFRED_LINE, BUBBLE, ISFRED_HALL, castPlace, CUT_INVITER, RIG, SPEAKER, startCut, skipCut, cutState, cutLength, rigBounds, CUT_ON,
+      aimLine, OUTFIT, CUT, CUT_PRE, ISFRED_LINE, BUBBLE, ISFRED_HALL, castPlace, CUT_INVITER, RIG, SPEAKER, startCut, skipCut, cutState, cutLength, rigBounds, CUT_ON,
     };
   }
 
