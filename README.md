@@ -3,25 +3,26 @@
 
 | Lines | Heading |
 | --- | --- |
-| 26–38 | # Space Snack Quest |
-| 39–279 | ## Chapter 1 redesign (on main) |
-| 280–294 | ## Music credits |
-| 295–325 | ## Source and build |
-| 326–336 | ## Debug link |
-| 337–344 | ## Automatic checks |
-| 345–348 | ## Screen fit |
-| 349–374 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 375–382 | ## Scene 1 morning |
-| 383–386 | ## SKIP on the sing-along |
-| 387–390 | ## The morning's new order and lines that move on by themselves |
-| 391–394 | ## Chapter 1 kid robot |
-| 395–411 | ## Phase 1: kitchen and diner clarity |
-| 412–424 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 425–438 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 439–448 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 449–466 | ## Progression tests |
-| 467–493 | ## Left as they were |
+| 27–39 | # Space Snack Quest |
+| 40–280 | ## Chapter 1 redesign (on main) |
+| 281–295 | ## Music credits |
+| 296–326 | ## Source and build |
+| 327–337 | ## Debug link |
+| 338–345 | ## Automatic checks |
+| 346–349 | ## Screen fit |
+| 350–375 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 376–383 | ## Scene 1 morning |
+| 384–387 | ## SKIP on the sing-along |
+| 388–391 | ## The morning's new order and lines that move on by themselves |
+| 392–395 | ## Chapter 1 kid robot |
+| 396–412 | ## Phase 1: kitchen and diner clarity |
+| 413–425 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 426–439 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 440–449 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 450–467 | ## Progression tests |
+| 468–494 | ## Left as they were |
 <!-- /section-index -->
+2026-12-05 (hall jokes plaque, branch `feat/hall-jokes-back`, not merged, not pushed): Brian's note on the first still, "Right words but plaque is sized badly and overlapping photos." The Day 2 hallway's memorial plaque (`src/modules/hall-jokes-art.js`) is now drawn at 0.8 of its first size (176 x 174 game px, was 220 x 218) in the clear patch of wall right of the Employee of the Month photos (x 718 to 894, y 64 to 238), 34 px from the photos and inside the wall (the wall runs x 48 to 920, y 50 to 252, read from the locked picture's pixels; the picture is not changed). Its four lines are Brian's words, one per line: IN LOVING MEMORY / FUR IS MURDER / Air Scrubber 4 / Never forget (the first build had a full stop after "forget"; it is gone). `tests/hall-jokes.mjs` checks the plaque box is inside the wall and clear of the photos, and that the photos sit where `HALL_PHOTOS` says. NOT BUILT: the "LOOK · plaque" tap (approved 2026-12-04) is still to do, so the plaque has no prompt and no tap yet. Docs match main: yes. Not yet played by a person.
 2026-12-04 (hall jokes, branch `feat/hall-jokes-back`, not merged, not pushed): three jokes Brian approved on 2026-11-30 ("We need what's a ganitor, early on..." and "Let's try them all", r9-approvals-2026-11-28.md) and a cleanup took out on 2026-11-29 (commit 29e72eb5) are back, with their original words and speakers (`src/modules/hall-jokes-lines.js`, the three approved spots only; no new line). (1) Day 1 morning, right after the beard wash and before Mops's song line: Squatch "What's a GANITOR?", Mops "Goat janitor. First and only. They had to invent a word."; Mops's GANITOR name tag glows soft white while either is up (`hall-jokes.js` ganitorSteps, played by `morning.js`). (2) Day 1 evening, right after the TV story's "Now" card and before the bedtime story: Squatch "Why can YOUR hair be here?", Mops "Goat hair. Hypo-Alien-Genic." (Mops glows soft white; `tv-story.js`). The later "What's the difference between fur and hair?" / "Paperwork." on the walk home from the bay stays where it is and now follows the hair question as a second step of the same joke. (3) The Day 2 hallway (the lunch, beat 26) has the wanted poster on the back wall right of the photo grid (`hall-jokes-art.js`, the old drawing's shape and colours, bigger so the words read; layers over the locked hallway picture, which is unchanged). Optional taps, as before: the poster says "That's not even a good drawing." then "REWARD: 1 free air filter. Rude."; the poster glows soft white while its line is up; no yellow, no finger margin, the goal's yellow thing first (Easter egg rules). The plaque ("The Great Wookie Clog. Never forget." / "It's a framed hairball. The size of a beanbag." / "Still a framed hairball.") is held for Brian's yes: his 2026-11-30 "try them all" covered the three spots only; it can be restored from commit 57617a4e. Tests: new `tests/hall-jokes.mjs`; `tests/morning-order.mjs` and `tests/bedtime-story.mjs` know the new bubbles. Docs match main: yes. Not yet played by a person.
 # Space Snack Quest
 

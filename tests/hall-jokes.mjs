@@ -10,14 +10,14 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { startGame, sleep, root } from "./game-page.mjs";
 import { HALL_JOKE_LINES } from "../src/modules/hall-jokes-lines.js";
-import { PLAQUE, PLAQUE_WORDS } from "../src/modules/hall-jokes-art.js";
+import { PLAQUE, PLAQUE_WORDS, HALL_PHOTOS, HALL_WALL } from "../src/modules/hall-jokes-art.js";
 
 const W = Object.fromEntries(HALL_JOKE_LINES.map((l) => [l.id, l.text]));
 const g = await startGame({ port: 9930, name: "hall-jokes" });
 g.check("only the two Hypo-Alien-Genic lines are left, in Brian's words", HALL_JOKE_LINES.length === 2 && W["sq-why-hair"] === "Why can YOUR hair be here?" && W["mops-hypo"] === "Goat hair. Hypo-Alien-Genic.");
 const src = readFileSync(join(root, "src", "modules", "hall-jokes.js"), "utf8");
 g.check("no poster and no Ganitor steps in the module", !/POSTER|ganitorSteps|drawWantedPoster/.test(src.replace(/\/\*[\s\S]*?\*\//g, "")));
-g.check("the plaque's words are the mockup's four lines", PLAQUE_WORDS.join("|") === "IN LOVING MEMORY|FUR IS MURDER|Air Scrubber 4|Never forget.");
+g.check("the plaque's words are Brian's four lines, one per line, no full stop", PLAQUE_WORDS.join("|") === "IN LOVING MEMORY|FUR IS MURDER|Air Scrubber 4|Never forget");
 
 // ---- 1. the first morning has no GANITOR lines
 const { page, errors } = await g.open("?ch=1", { width: 375, height: 812, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
@@ -102,6 +102,23 @@ const px = await hall.evaluate((P) => {
   return { brown: brown / n, pink: pink / n };
 }, PLAQUE);
 g.check("3. the plaque is drawn on the wall (brown frame, pink FUR IS MURDER)", px.brown > 0.1 && px.pink > 0.005, px);
+// the plaque is inside the wall and clear of the Employee of the Month photos (boxes), and the photos really sit where HALL_PHOTOS says
+const hit = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+g.check("3. the plaque box is inside the wall (below its top edge, above the floor line)", PLAQUE.x0 >= HALL_WALL.x0 + 8 && PLAQUE.x1 <= HALL_WALL.x1 - 8 && PLAQUE.y0 >= HALL_WALL.y0 + 8 && PLAQUE.y1 <= HALL_WALL.y1 - 8, { PLAQUE, HALL_WALL });
+g.check("3. the plaque box does not touch the photos' box (30 px or more apart)", !hit({ x0: PLAQUE.x0 - 30, y0: PLAQUE.y0 - 30, x1: PLAQUE.x1 + 30, y1: PLAQUE.y1 + 30 }, HALL_PHOTOS), { PLAQUE, HALL_PHOTOS });
+const seen = await hall.evaluate((P, Wl) => {
+  const cv = [...document.querySelectorAll("canvas")].filter((c) => c.style.zIndex !== "2147483000").sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width)[0];
+  const k = cv.width / 960, d = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data;
+  const at = (x, y) => { const i = (Math.round(y * k) * cv.width + Math.round(x * k)) * 4; return [d[i], d[i + 1], d[i + 2]]; };
+  const w = at(100, 100), out = { x0: 999, y0: 999, x1: 0, y1: 0, n: 0 };
+  for (let y = Wl.y0 + 8; y < Wl.y1 - 4; y++) for (let x = Wl.x0 + 12; x < Wl.x1 - 12; x++) {
+    if (x >= P.x0 - 6 && x <= P.x1 + 6 && y >= P.y0 - 6 && y <= P.y1 + 6) continue;
+    const p = at(x, y);
+    if (Math.abs(p[0] - w[0]) + Math.abs(p[1] - w[1]) + Math.abs(p[2] - w[2]) > 24) { out.n++; out.x0 = Math.min(out.x0, x); out.y0 = Math.min(out.y0, y); out.x1 = Math.max(out.x1, x); out.y1 = Math.max(out.y1, y); }
+  }
+  return out;
+}, PLAQUE, HALL_WALL);
+g.check("3. outside the plaque the wall shows only the photos and their title, where HALL_PHOTOS says", seen.n > 1000 && Math.abs(seen.x0 - HALL_PHOTOS.x0) <= 3 && Math.abs(seen.x1 - HALL_PHOTOS.x1) <= 3 && Math.abs(seen.y0 - HALL_PHOTOS.y0) <= 3 && Math.abs(seen.y1 - HALL_PHOTOS.y1) <= 3, seen);
 const git = (await import("node:child_process")).execFileSync("git", ["-C", root, "status", "--porcelain", "docs/locked-rooms"]).toString();
 g.check("the locked room pictures are untouched", git.trim() === "", git);
 g.check("no page errors", errors.length === 0 && tvPage.errors.length === 0 && hp.errors.length === 0, [...errors, ...tvPage.errors, ...hp.errors]);

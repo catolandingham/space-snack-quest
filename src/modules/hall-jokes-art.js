@@ -1,18 +1,28 @@
 /**
  * The memorial plaque on the Day 2 hallway's back wall (Brian 2026-12-04, "Yes, build it": built exactly like mockup 4,
- * plaque-memorial-mockup.png in the private pickup folder). A drawn prop over the locked hallway picture
+ * plaque-memorial-mockup.png in the private pickup folder; moved and made smaller 2026-12-05). A drawn prop over the locked hallway picture
  * (docs/locked-rooms/hallway-room-empty-v7.png), which does not change. It is not a secret: no star, not in the secrets
  * count. The picture is the TV story's air scrubber with its ball of fur (tv-story-art.js drawScrubber) in a brown frame
  * with a dark panel, a black ribbon in the corner and a small bunch of flowers on a shelf below.
- * Its box (PLAQUE) is the frame as drawn, flowers included.
- * NEEDS BRIAN'S YES: the four lines on it are the mockup's words, read from the mockup; no spoken line goes with it.
+ * Its box (PLAQUE) is the frame as drawn, flowers included. The four lines are Brian's approved words; no spoken line goes with it.
  */
 import { drawScrubber } from "./tv-story-art.js";
 
-/** The frame and the shelf as drawn, in game positions (the 960 x 640 canvas). The hallway's back wall ends at about y 228. */
-export const PLAQUE = Object.freeze({ x0: 660, y0: 8, x1: 880, y1: 226 });
-/** The words on it, as the mockup shows them. */
-export const PLAQUE_WORDS = Object.freeze(["IN LOVING MEMORY", "FUR IS MURDER", "Air Scrubber 4", "Never forget."]);
+/** The plaque is drawn at this fraction of its design size (220 x 218), so it is smaller than the first try (Brian 2026-12-05: "sized badly"). */
+export const PLAQUE_SCALE = 0.8;
+const DESIGN = Object.freeze({ w: 220, h: 218 });
+/**
+ * The frame and the shelf as drawn, in game positions (the 960 x 640 canvas). The hallway's back wall runs x 48 to 920 and
+ * y 50 to 252 (read from the locked picture's pixels); the Employee of the Month photos and their title fill x 275 to 684,
+ * y 91 to 215. The plaque sits in the clear patch of wall to the right of the photos, centred in it, 34 px from them.
+ */
+export const PLAQUE = Object.freeze({ x0: 718, y0: 64, x1: 718 + Math.round(DESIGN.w * PLAQUE_SCALE), y1: 64 + Math.round(DESIGN.h * PLAQUE_SCALE) });
+/** The photos and their title as drawn in the locked picture (pixel extents, tests check them against the canvas). */
+export const HALL_PHOTOS = Object.freeze({ x0: 275, y0: 91, x1: 684, y1: 215 });
+/** The hallway's wall (inside the room's frame, above the floor line), tests check the plaque sits inside it. */
+export const HALL_WALL = Object.freeze({ x0: 48, y0: 50, x1: 920, y1: 252 });
+/** The words on it, as Brian approved them (2026-12-05: "words are right"), one per line. */
+export const PLAQUE_WORDS = Object.freeze(["IN LOVING MEMORY", "FUR IS MURDER", "Air Scrubber 4", "Never forget"]);
 
 const INK = "#222222";
 const SERIF = "Georgia, serif";
@@ -44,13 +54,15 @@ function flower(ctx, x, y, petal) {
 
 /** The memorial plaque. Returns what it drew (tests). */
 export function drawHallPlaque(ctx) {
-  const P = PLAQUE,
+  const P = { x0: 0, y0: 0, x1: DESIGN.w, y1: DESIGN.h },
     cx = (P.x0 + P.x1) / 2,
     fx = P.x0 + 8,
     fw = P.x1 - P.x0 - 16,
     top = P.y0,
     fh = 184;
   ctx.save();
+  ctx.translate(PLAQUE.x0, PLAQUE.y0);
+  ctx.scale(PLAQUE_SCALE, PLAQUE_SCALE);
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
   ctx.fillStyle = "rgba(30,36,48,.16)";
@@ -105,5 +117,5 @@ export function drawHallPlaque(ctx) {
   }
   [["#d9415a", -30], ["#f4f1ea", -20], ["#9a5fd1", -10], ["#d9415a", 0], ["#f4f1ea", 10], ["#9a5fd1", 20], ["#d9415a", 30]].forEach(([c, dx]) => flower(ctx, cx + dx, sy - 20 + (dx % 20 ? 4 : 0), c));
   ctx.restore();
-  return { box: P, words: [...PLAQUE_WORDS] };
+  return { box: PLAQUE, words: [...PLAQUE_WORDS] };
 }
