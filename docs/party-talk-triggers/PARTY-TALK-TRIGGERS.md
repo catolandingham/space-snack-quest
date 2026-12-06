@@ -2,7 +2,7 @@
 
 This is a design note for Brian. It is not in the game. No game code was added. Do not build it until Brian says build. Do not merge until Brian says yes in the pull request.
 
-Brian decided the talk-to-start on December 5, 2026. At 1:20 AM the same night he added the loop: every game is a trip out, and Squatch comes back to the party floor. At 1:33 AM he picked the clock, the five games, what a loss does, and who starts each dance.
+Brian decided the talk-to-start on December 5, 2026. At 1:20 AM the same night he added the loop: every game is a trip out, and Squatch comes back to the party floor. At 1:33 AM he picked the clock, the five games, what a loss does, and who starts each dance. On December 6 he answered the last three questions: the clock stops during a game, the five TALK buttons are yes, and there is no glow. The design is answered. The build waits on its own branch until he says build. This pull request stays a draft.
 
 On this page:
 
@@ -12,7 +12,7 @@ On this page:
 4. How the night ends
 5. What the game does today
 6. New words
-7. Still open
+7. Answered on December 6
 8. What a builder would wire, later
 9. Handover
 
@@ -69,7 +69,7 @@ These are not part of the five:
 
 He is on the party floor again. He can walk. He sways.
 
-A loss counts as done. That person's glow, if the glow is in, goes away. He can talk to them again and play for fun. The night does not wait on a second try. The dance already has "Dance again" and "Back to the party". Those words stay. Stars stay under the caps the game already has (the dance pays at most 250 stars for the whole night).
+A loss counts as done. There is no glow to turn off. He can walk up and talk to them again and play for fun. The night does not wait on a second try. The dance already has "Dance again" and "Back to the party". Those words stay. Stars stay under the caps the game already has (the dance pays at most 250 stars for the whole night).
 
 Once the snack pile has fallen, or every snack is gone, that trip stays done. There is nothing left to steal.
 
@@ -79,9 +79,9 @@ The band can keep playing while he walks. The songs are music. They are not the 
 
 The clock is the 3 minutes the game already uses (`COOL_HAT_SECONDS`, 180). Brian kept that number on December 5, 2026, at 1:33 AM. No new number.
 
-The clock runs only while Squatch is on the party floor. It pauses for the whole of each mini game: the friend dance, the octopus trip (hug through parkour), the snack close-up, the official dance, and Hit Balloon. Three minutes here means three minutes of floor time. Walking, swaying, and talking use the clock. A dance or a run does not.
+The clock runs only while Squatch is on the party floor. It stops for the whole of each mini game: the friend dance, the octopus trip (hug through parkour), the snack close-up, the official dance, and Hit Balloon. Three minutes here means three minutes of floor time. Walking, swaying, and standing close enough to talk use the clock. A dance or a run does not.
 
-Pending Brian's confirmation: this reading, that the pause makes the 3 minutes into floor time only. The number 3 is his pick. The pause is written here so a game is not cut in half. He has not yet said in his own words that the 3 minutes skip the games.
+Brian confirmed this on December 6, 2026, in Snack Quest Chat. His words: "Clock stops in games."
 
 Nothing new is drawn for the clock. No countdown. No new sentence. When the floor time is up, the ending the game already has plays. The speaker says "The party's over. Good night, Stormtop!"
 
@@ -115,17 +115,15 @@ Mops is Squatch's friend, and Mops is not in the hall. Squatch stays out of the 
 
 ## New words
 
-The TALK buttons are PROPOSED. Brian says yes to each one before it is built. The person is standing where the button sits.
+Brian said yes to all five TALK buttons on December 6, 2026, in Snack Quest Chat. His words: "Yes, all five." The person is standing where the button sits. The button shows only when Squatch stands close. It does not show from across the room.
 
-- PROPOSED: `TALK · dancer` for the teal guest
-- PROPOSED: `TALK · octopus`
-- PROPOSED: `TALK · bartender`
-- PROPOSED: `TALK · Isfred`
-- PROPOSED: `TALK · robot` for Hit Balloon
+- `TALK · dancer` for the teal guest. Approved.
+- `TALK · octopus` Approved.
+- `TALK · bartender` Approved.
+- `TALK · Isfred` Approved.
+- `TALK · robot` for Hit Balloon. Approved.
 
-No goal-bar sentence is proposed.
-
-The yellow glow is still open. See below. If it is in, yellow means only "go here and act". It sits on a person whose game is not done yet. A win or a loss counts as done, and that glow goes away. Playing again for fun does not turn it back on.
+No goal-bar sentence. No yellow glow. He finds each person by walking up to them.
 
 Words already his, used again, not rewritten:
 
@@ -138,47 +136,41 @@ Words already his, used again, not rewritten:
 - "Wait a second... fur!"
 - "That was such a fun game. I'm thirsty!" Approved by Brian, December 5, 2026. It plays after a parkour win, then he is back on the floor.
 
-## Still open
+## Answered on December 6
 
-Two things. Brian has not said yes to either.
+Brian clicked these in Snack Quest Chat. Nothing here is still open.
 
-### 1. The TALK button words
+- The clock stops during each mini game. His words: "Clock stops in games." The 3 minutes are party-floor time.
+- The five TALK buttons are yes. His words: "Yes, all five."
+- No glow. His pick: "B: no glow." The TALK button shows only when Squatch stands close to that person. A game that is already done can still be talked to again, for fun.
 
-The five buttons above are PROPOSED. The game's own rule is that an action reads "VERB · thing", and the thing is visible where the button sits. These words are the proposal. He can keep them, change them, or give his own. Nothing is built until he says yes to each one.
-
-### 2. The yellow glow
-
-- A. A soft yellow glow on each person whose game is not done yet. When that game counts as done, win or loss, the glow goes away. No other yellow. Recommended.
-- B. No glow. The button appears only when he stands close.
-- C. He will say another way to show who is left. A goal-bar sentence would be new words, and those would be PROPOSED.
-
-Pending his confirmation, written in "How the night ends": the 3-minute clock pauses during each mini game, so the 3 minutes are party-floor time.
+The design questions on this note are answered. Building it is a later branch, and that branch waits until he says build. This pull request is not that build.
 
 ## What a builder would wire
 
 Not built. Sizes are a rough feel for the next pull request. Small is a short change. Medium is one file's behavior. Large is the free-play loop rewritten.
 
-New code would live in `src/modules/`. Nothing new goes in `src/game/`. The locked hall picture is not touched. No TALK button goes in until Brian has said yes to that button's words. `tests/party-lines.mjs` fails if a party line is shown without a matching row in `src/modules/party-lines.js` and `docs/PARTY-LINES-FOR-BRIAN.md`.
+New code would live in `src/modules/`. Nothing new goes in `src/game/`. The locked hall picture is not touched. The five TALK words are approved. They still have to be copied into `src/modules/party-lines.js` and `docs/PARTY-LINES-FOR-BRIAN.md` in the build, because `tests/party-lines.mjs` fails if a party line is shown without a matching row. There is no yellow glow to draw.
 
 Which games are done lives on the party's own saved state (`ch1PartyNow`), so a step restart and the chapter reset clear it the way they already clear the party. A loss is stored as done, the same as a win.
 
 | File | What would change | Size |
 | --- | --- | --- |
-| `src/modules/party-free.js` | The floor loop. The dance circle, the snack button, the octopus-after-one-minute, the photo-at-the-end-of-song, and the "danced plus two toys" early close stop being how games start. Add the sway, the talk buttons, the done list (a loss counts), the 3-minute floor clock that pauses during a trip, and the return to the floor. | Large |
+| `src/modules/party-free.js` | The floor loop. The dance circle, the snack button, the octopus-after-one-minute, the photo-at-the-end-of-song, and the "danced plus two toys" early close stop being how games start. Add the sway, the five TALK buttons (only when he stands close), the done list (a loss counts), the 3-minute floor clock that stops during a trip, and the return to the floor. No glow. | Large |
 | `src/modules/party-octopus.js` | He no longer starts on his own after a minute. The hug starts only after the talk. The floor chase is replaced by the parkour trip. The hug drawing stays. | Medium |
 | New `src/modules/party-game-starts.js` | The list of who starts which game, any order, and what counts as done. Five games. A loss counts. A new file so `party-talk.js` (the talk at home) keeps its job. | Medium |
 | `src/modules/party-dance.js`, `party-dance-play.js`, `party-dance-end.js` | The dance screen stays. It opens from a talk, twice (teal guest, and Isfred). "Back to the party" already returns. | Small |
 | `src/modules/party-snacks.js`, `party-snacks-play.js` | The close-up stays. It opens from the bartender talk instead of from standing at the bar. "LEAVE · bar" already comes back. | Small |
 | `src/modules/party-endings.js` | Closing starts when all five are done, or when 3 minutes of floor time are up, instead of when the third song ends. The speaker line stays. | Small |
-| `src/modules/party-hall.js` | The talk places, taken from where those people already stand. The button uses that same place. The glow, if he says yes, uses it too. | Small |
-| `src/modules/party-view.js` | The slow sway while he walks the floor. The yellow glow only if he says yes to it, and only while that game is not done. The glow is the go-here line, not the white "this word is about them" glow. | Small |
+| `src/modules/party-hall.js` | The talk places, taken from where those people already stand. The button uses that same place, and only when he stands close. No glow. | Small |
+| `src/modules/party-view.js` | The slow sway while he walks the floor. No yellow glow. | Small |
 | `src/modules/party-band-order.js` | The band keeps playing. The songs no longer end the night. | Small |
 | `src/modules/party-photo.js` | The group photo does not start by itself. | Small |
 | `src/modules/party.js` | Passes "all five done, or floor time up" to the ending. The capture rule stays. | Small |
-| `src/modules/party-lines.js` and `docs/PARTY-LINES-FOR-BRIAN.md` | The TALK buttons, and only after he says yes to each word. The thirsty line is already approved and belongs with the parkour return. | Small, and the buttons are blocked until that yes |
+| `src/modules/party-lines.js` and `docs/PARTY-LINES-FOR-BRIAN.md` | The five approved TALK lines, copied in word for word. The thirsty line is already approved and belongs with the parkour return. | Small |
 | `tests/party-free.mjs`, `tests/party-showing5.mjs` | They check the old starts (the circle, the first minute, the early close). They would be rewritten with the build. | Medium |
-| New `tests/party-talk-triggers.mjs` | Nothing starts until a talk. Any order. Coming back does not end the night. A loss counts. The clock pauses during a trip. The night ends when all five are done, or when 3 minutes of floor time are up. | Small new test |
-| `docs/TUNING-PINS.json` | The number stays 180. The build would say, in that pull request, that those 180 seconds are floor time and pause during a trip. Pending his confirmation of that reading. | None in this note |
+| New `tests/party-talk-triggers.mjs` | Nothing starts until a talk. The button is absent until he stands close. Any order. Coming back does not end the night. A loss counts. No glow is drawn. The clock stops during a trip. The night ends when all five are done, or when 3 minutes of floor time are up. | Small new test |
+| `docs/TUNING-PINS.json` | The number stays 180. The build would say, in that pull request, that those 180 seconds are floor time and stop during a trip. He confirmed that on December 6: "Clock stops in games." | None in this note |
 | Spacesuit Parkour, when that other branch is built | A win and a loss both return to this floor and both count. The approved thirsty line plays only after a win, then the floor. | Medium, in that other work |
 | Hit Balloon | No file yet. It counts. When it is built, a new module: talk to the robot, play on the Great Hall stage, then back to the floor. A loss counts. | Medium new module, not in this note |
 | `src/game/` | No new code. | None |
@@ -190,6 +182,7 @@ Which games are done lives on the party's own saved state (`ch1PartyNow`), so a 
 
 - The party flow, the guest list, the dance, the snacks, the octopus, the endings, and the parkour design on pull request 171 were read before this note was written.
 - Brian's picks of December 5, 2026, 1:33 AM, are written in above: the 3-minute clock, five games, a loss counts, the teal guest, Isfred, and the thirsty line as approved words.
+- His answers of December 6, 2026, are written in above: "Clock stops in games", "Yes, all five" on the TALK buttons, and "B: no glow."
 - No game file was edited. The locked hall picture was not edited.
 
 ### FAILED
@@ -204,10 +197,8 @@ Which games are done lives on the party's own saved state (`ch1PartyNow`), so a 
 
 ### GUESSED
 
-- The 3 minutes are floor time because the clock pauses during each game. That reading is pending his confirmation.
 - The party night still leads into the home scenes the game already plays. He has not asked to cut the later days.
 - The two dances stay the same dance the game already has.
-- The TALK button words above are the ones to show him. They are PROPOSED.
-- The yellow glow is still the way he would see who is left. He has not said yes to it.
+- The line in the game stays "I gotta juke this fool." The parkour pictures wrote "foo". This note does not pick a spelling.
 
 Not yet played by a person.
