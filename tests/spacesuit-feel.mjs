@@ -244,6 +244,7 @@ if (!quick) {
     }
     if (!seen.jump && live.jumping && live.act && live.act.kind === "low") {
       await el.screenshot({ path: join(shots, "straight-near-pipe.png") });
+      await el.screenshot({ path: join(shots, "fix-near-pipe.png") });
       seen.jump = true;
     }
     if (live.phase === "ending" && !seen.dance && live.ending > 0.25 && live.ending < 1.15) {
@@ -255,9 +256,11 @@ if (!quick) {
       seen.hatch = true;
     }
     const names = { crate: "straight-crate.png", gap: "straight-gap.png", duct: "straight-duct.png", swing: "straight-swing.png", drop: "straight-drop.png", block: "straight-block.png" };
+    const fixes = { gap: "fix-gap.png", drop: "fix-drop.png" };
     if (live.act && names[live.act.kind] && !shot[live.act.kind] && live.act.ahead > 40 && live.act.ahead < 160) {
       shot[live.act.kind] = true;
       await el.screenshot({ path: join(shots, names[live.act.kind]) });
+      if (fixes[live.act.kind]) await el.screenshot({ path: join(shots, fixes[live.act.kind]) });
     }
     if (!shot.big && live.x > 620 && live.x < 780) {
       shot.big = true;
@@ -270,6 +273,7 @@ if (!quick) {
     if (!shot.mops && live.x > 3840 && live.x < 4000) {
       shot.mops = true;
       await el.screenshot({ path: join(shots, "straight-mops.png") });
+      await el.screenshot({ path: join(shots, "fix-mops.png") });
     }
     await sleep(30);
   }
@@ -297,6 +301,7 @@ if (!quick) {
     }
     if (!lunged && s.hits && s.hits.length >= 1 && s.phase === "play") {
       await elLose.screenshot({ path: join(shots, "straight-lunge.png") });
+      await elLose.screenshot({ path: join(shots, "fix-lunge.png") });
       lunged = true;
     }
     if (s.phase === "lose") break;
