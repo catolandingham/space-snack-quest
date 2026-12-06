@@ -184,3 +184,31 @@ export function pictureThingBox(key, picture, near) {
   kept.set(key, box);
   return box;
 }
+
+/**
+ * The thing's own pixels inside `near` (game positions) of `source` (a locked picture of any size, or a canvas the size of the game picture),
+ * as { m, w, h, x, y } for outline.js bandPoints, kept under `key`. Null when the picture cannot be read.
+ */
+export function thingPixels(key, source, near) {
+  if (kept.has(key)) return kept.get(key);
+  if (typeof document === "undefined" || !source || (source.complete === false) || !(source.naturalWidth || source.width)) return null;
+  const x = Math.floor(near.x0),
+    y = Math.floor(near.y0),
+    w = Math.ceil(near.x1 - near.x0),
+    h = Math.ceil(near.y1 - near.y0),
+    sw = source.naturalWidth || source.width,
+    sh = source.naturalHeight || source.height;
+  let out = null;
+  try {
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    const g = c.getContext("2d", { willReadFrequently: true });
+    g.drawImage(source, (x * sw) / 960, (y * sh) / 640, (w * sw) / 960, (h * sh) / 640, 0, 0, w, h);
+    out = { m: thingMask(g.getImageData(0, 0, w, h).data, w, h), w, h, x, y };
+  } catch (e) {
+    out = null; // (a picture the browser will not let us read: no line)
+  }
+  kept.set(key, out);
+  return out;
+}

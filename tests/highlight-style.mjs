@@ -13,8 +13,8 @@
  *   - the lunch sneak (Day 2): the hallway doorway, Mops at GIVE · lunch, the plate behind the counter, and during an
  *     alarm the plant and the crates have the one dashed line and no glow (lunch-sneak-art.js drawNextGlow drew a
  *     pulsing radial glow behind each until 2026-11-26).
- *   - the shape (Brian 2026-12-05, "normal dashes - not swirls, but around the shape of the thing"): every gold stroke is a plain
- *     rect or one rounded rect (no lines, curves or arcs in its path), and no traced picture of a figure's outline is drawn;
+ *   - the shape (Brian 2026-12-05, "normal dashes - not swirls", then "Band"): every gold stroke is a rect, one rounded rect, or the
+ *     band (at most 12 straight sides, a small curve at each corner; no arcs or beziers), and no traced picture of a figure's outline is drawn;
  *   node tests/highlight-style.mjs
  */
 import { join } from "node:path";
@@ -39,17 +39,21 @@ const HOOK = () => {
     sr = P.strokeRect;
   // (a rounded box's place, for the gold line that strokes it: outline.js highlightBox)
   const rr = P.roundRect;
-  let lastBox = null, ops = 0;
-  // (a plain shape is a rect or one rounded rect: any line, curve, arc or move in a gold stroke's path counts as a drawn-in shape)
-  for (const k of ["moveTo", "lineTo", "bezierCurveTo", "quadraticCurveTo", "arc", "arcTo", "ellipse"]) P[k] = ((f) => function () { ops++; return f.apply(this, arguments); })(P[k]);
-  P.beginPath = ((bp) => function () { lastBox = null; ops = 0; return bp.apply(this, arguments); })(P.beginPath);
+  let lastBox = null, ops = 0, quad = 0, pts = [];
+  // (the shape of a gold stroke: a rect, one rounded rect, or the band, at most 12 straight sides with a small curve at each corner:
+  // any bezier, arc or ellipse in its path counts as a drawn-in shape (ops), a corner curve counts toward the band's 12 (quad))
+  for (const k of ["bezierCurveTo", "arc", "arcTo", "ellipse"]) P[k] = ((f) => function () { ops++; return f.apply(this, arguments); })(P[k]);
+  P.moveTo = ((f) => function (x, y) { pts.push([x, y]); return f.apply(this, arguments); })(P.moveTo);
+  P.lineTo = ((f) => function (x, y) { pts.push([x, y]); return f.apply(this, arguments); })(P.lineTo);
+  P.quadraticCurveTo = ((f) => function (cx, cy) { quad++; pts.push([cx, cy]); return f.apply(this, arguments); })(P.quadraticCurveTo);
+  P.beginPath = ((bp) => function () { lastBox = null; ops = 0; quad = 0; pts = []; return bp.apply(this, arguments); })(P.beginPath);
   P.roundRect = function (x, y, w, h) { lastBox = [Math.round(x), Math.round(y), Math.round(x + w), Math.round(y + h)]; return rr.apply(this, arguments); };
-  const note = (ctx) => String(ctx.strokeStyle).toLowerCase() === "#ffcf33" && log.gold.push({ w: ctx.lineWidth, dashed: ctx.getLineDash().length > 0, box: lastBox, ops });
+  const note = (ctx) => String(ctx.strokeStyle).toLowerCase() === "#ffcf33" && log.gold.push({ w: ctx.lineWidth, dashed: ctx.getLineDash().length > 0, box: lastBox || (pts.length ? [Math.round(Math.min(...pts.map((q) => q[0]))), Math.round(Math.min(...pts.map((q) => q[1]))), Math.round(Math.max(...pts.map((q) => q[0]))), Math.round(Math.max(...pts.map((q) => q[1])))] : null), ops, quad });
   P.stroke = function () { note(this); return st.apply(this, arguments); };
   // (since 2026-12-05 no highlight is a traced picture: any small canvas drawn as an image would be one, and the tests below fail on it)
   const di = P.drawImage;
   P.drawImage = function (src, x, y) { src instanceof HTMLCanvasElement && arguments.length === 3 && log.traced.push([Math.round(x), Math.round(y), src.width, src.height]); return di.apply(this, arguments); };
-  P.strokeRect = function () { ops = 0; note(this); return sr.apply(this, arguments); };
+  P.strokeRect = function () { ops = 0; quad = 0; pts = []; note(this); return sr.apply(this, arguments); };
 };
 async function frame(page, setup) {
   await page.evaluate(`window.__hooked || ((window.__hooked = true), (${HOOK})())`);
@@ -61,8 +65,8 @@ async function open(beat) {
   await o.page.evaluate(() => (window.requestAnimationFrame = () => 0));
   return o;
 }
-// (and every gold stroke is a plain shape: a rect or one rounded rect, no lines or curves following a figure: 2026-12-05)
-const oneStyle = (h, w = OUTLINE.width) => h.blur === 0 && h.gold.length > 0 && h.gold.every((s) => s.dashed && Math.abs(s.w - w) < 0.01 && s.ops === 0);
+// (and every gold stroke is a simple shape: a rect, one rounded rect, or the band of at most 12 straight sides: 2026-12-05)
+const oneStyle = (h, w = OUTLINE.width) => h.blur === 0 && h.gold.length > 0 && h.gold.every((s) => s.dashed && Math.abs(s.w - w) < 0.01 && s.ops === 0 && s.quad <= 12);
 
 {
   const { page, errors } = await open("party:P3");
@@ -127,7 +131,7 @@ const oneStyle = (h, w = OUTLINE.width) => h.blur === 0 && h.gold.length > 0 && 
   for (const [step, box, x, y] of [["rocket", TRACE.rocket, 300, 470], ["toBag", TRACE.bag, 600, 470]]) {
     const h = await frame(page, `(ss, n) => { n.q = []; n.cur = null; ss.ch1JumpBeat(22); const hm = window.SSQ.beat("ch1-home-morning"); hm.jump(${JSON.stringify(step)}); n.sq.x = ${x}; n.sq.y = ${y}; for (let i = 0; i < 6; i++) ss.tick(0.05); n.T += (((Math.PI / 8 - n.T) % (Math.PI / 2)) + Math.PI / 2) % (Math.PI / 2); }`);
     const st = await page.evaluate(() => (window.SSQ.beat("ch1-home-morning").debug().state || {}).step);
-    // the goal line is a plain dashed box (outline.js plainOutline): count its gold on the screen round the thing.
+    // the goal line is the dashed band (outline.js bandOutline): count its gold on the screen round the thing.
     // (the line pulses between 0.7 and 1 opaque with the game clock, and the count wants the full colour, so the clock is moved on to the
     // top of the pulse, sin(4T) = 1, before the frame: on GitHub's slower machine the frame fell in the dim part and counted 0, 2026-11-29)
     const gold = await page.evaluate((L) => {
@@ -138,7 +142,8 @@ const oneStyle = (h, w = OUTLINE.width) => h.blur === 0 && h.gold.length > 0 && 
       for (let i = 0; i < d.length; i += 4) d[i] > 240 && d[i + 1] > 190 && d[i + 1] < 220 && d[i + 2] < 90 && n++;
       return Math.round(n / (k * k));
     }, box);
-    g.check(`home morning (${step}): the goal thing has the one dashed line and no glow behind it (no radial glow, no blur)`, st === step && near(h, box).length === 0 && h.blur === 0 && gold > 60 && h.gold.every((s) => s.dashed && Math.abs(s.w - OUTLINE.width) < 0.01 && s.ops === 0), { st, radial: near(h, box), blur: h.blur, gold, strokes: h.gold.slice(0, 4) });
+    g.check(`home morning (${step}): the line is the band (one closed path of 3 to 12 corners, not a box)`, h.gold.some((q) => q.quad >= 3 && q.quad <= 12), h.gold.slice(0, 4));
+    g.check(`home morning (${step}): the goal thing has the one dashed line and no glow behind it (no radial glow, no blur)`, st === step && near(h, box).length === 0 && h.blur === 0 && gold > 60 && h.gold.every((s) => s.dashed && Math.abs(s.w - OUTLINE.width) < 0.01 && s.ops === 0 && s.quad <= 12), { st, radial: near(h, box), blur: h.blur, gold, strokes: h.gold.slice(0, 4) });
   }
   g.check("no page errors (home morning)", errors.length === 0, errors);
 }
@@ -158,7 +163,7 @@ const oneStyle = (h, w = OUTLINE.width) => h.blur === 0 && h.gold.length > 0 && 
       return Math.round(n / (k * k));
     }, L);
   const jump = (step, more = "") => `(ss, n) => { n.q = []; n.cur = null; ss.ch1JumpBeat(22); window.SSQ.beat("ch1-lunch").jump(${JSON.stringify(step)}); for (let i = 0; i < 6; i++) ss.tick(0.05); ${more} }`;
-  const same = (h) => h.blur === 0 && h.gold.every((q) => q.dashed && Math.abs(q.w - OUTLINE.width) < 0.01 && q.ops === 0);
+  const same = (h) => h.blur === 0 && h.gold.every((q) => q.dashed && Math.abs(q.w - OUTLINE.width) < 0.01 && q.ops === 0 && q.quad <= 12);
   const door = P.LUNCH_PLACES.door.box;
   const a = await frame(page, jump("plant", "n.sq.x = 300; n.sq.y = 560; ss.tick(0.05);"));
   const aGold = await goldAt(door);
@@ -172,7 +177,7 @@ const oneStyle = (h, w = OUTLINE.width) => h.blur === 0 && h.gold.length > 0 && 
   const plate = { x0: P.COUNTER_SPOTS.plate.x - 50, x1: P.COUNTER_SPOTS.plate.x + 50, y0: P.COUNTER_SPOTS.plate.y - 50, y1: P.COUNTER_SPOTS.plate.y + 20 };
   const px = P.COUNTER_SPOTS.plate.x,
     py = P.COUNTER_SPOTS.plate.y;
-  // (the plate's line is the plain dashed box round it: a rounded rectangle stroked on the page, round the plate's own spot)
+  // (the plate's line is the band round it: its corners' box is round the plate's own spot)
   const plateLine = (h) => h.traced.every((t) => t[2] >= 960) && h.gold.some((q) => q.box && q.box[0] < px && q.box[2] > px && q.box[1] < py && q.box[3] > py - 10 && q.box[2] - q.box[0] < 220);
   const c1 = await frame(page, jump("snack", 'n.ch1Lunch.step = "one"; n.ctrl = false;'));
   g.check("lunch sneak: the plate behind the counter, while Mops says his line, has the one dashed line and no glow", same(c1) && near(c1, plate).length === 0 && plateLine(c1), { radial: near(c1, plate), traced: c1.traced, blur: c1.blur });
@@ -194,7 +199,7 @@ const oneStyle = (h, w = OUTLINE.width) => h.blur === 0 && h.gold.length > 0 && 
   const phase = await page.evaluate(() => window.__alarmPhase);
   const plant = P.LUNCH_PLACES.plant.thing,
     crate = P.LUNCH_PLACES.crate.box;
-  // (the plant's line and the crates' are each a plain dashed box: a rounded rectangle round the plant's drawn bounds)
+  // (the plant's line is the band round its drawn pixels, the crates' a plain box)
   const plantLine = d.traced.every((t) => t[2] >= 960) && d.gold.some((q) => q.box && q.box[0] <= plant.x0 && q.box[1] <= plant.y0 && q.box[2] >= plant.x1 && q.box[3] >= plant.y1 && q.box[2] - q.box[0] < plant.x1 - plant.x0 + 60);
   g.check("lunch sneak alarm: the plant and the crates, where he can hide, have the one dashed line and no glow", !!phase && same(d) && near(d, plant).length === 0 && near(d, crate).length === 0 && plantLine && round(d, crate.x0, crate.y0, crate.x1, crate.y1), { phase, plantLine, traced: d.traced, radial: d.radial, strokes: d.gold.slice(0, 3), blur: d.blur });
   g.check("no page errors (lunch sneak)", errors.length === 0, errors);

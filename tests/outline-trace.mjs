@@ -1,11 +1,11 @@
 /**
  * The highlight's shape (src/modules/outline.js) on a made-up picture, without a browser: a dark-edged square with a gap in its
  * edge and a bump on one side (a figure's bump), on a two-colour wall and floor. thingMask finds the thing (gap closed), and the
- * yellow highlight (plainOutline) is a SIMPLE shape round it: one rounded rectangle that encloses every pixel of the thing, a little
- * outside it, the one gold dashed look, no path that follows the bump (Brian 2026-12-05: "normal dashes - not swirls").
+ * yellow highlight is the band (Brian 2026-12-05, picked from stills): the convex hull of the thing's pixels, padded, at most 12
+ * corners, straight dashed sides with slightly rounded corners, enclosing every pixel, in the one gold dashed look.
  *   node tests/outline-trace.mjs
  */
-import { plainOutline, highlightLine, thingMask, OUTLINE } from "../src/modules/outline.js";
+import { plainOutline, bandPoints, bandOutline, highlightLine, thingMask, OUTLINE } from "../src/modules/outline.js";
 
 let failed = 0;
 const check = (label, ok, detail) => {
@@ -43,18 +43,34 @@ const box = { x0: bx0, y0: by0, x1: bx1 + 1, y1: by1 + 1 };
 // (thingMask closes gaps by growing the thing 4 px, so its box is 4 px outside the drawn square and bump)
 check("the thing's box takes in the bump", box.x0 <= 40 && box.y0 <= 30 && box.x1 >= 92 && box.y1 >= 70 && box.x0 >= 30 && box.x1 <= 100, box);
 
+// The band: the convex hull of the thing's pixels, padded 4 px, at most 12 corners.
+const M = { m: thing, w, h, x: 0, y: 0 };
+const P = bandPoints(M, 4);
+check("the band has at most 12 corners (and at least 3)", P.length >= 3 && P.length <= 12, P.length);
+const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+const signs = P.map((p, i) => Math.sign(cr(p, P[(i + 1) % P.length], P[(i + 2) % P.length])));
+check("the band is one convex polygon (every turn goes the same way)", signs.every((v) => v === signs[0] && v !== 0), signs);
+const sg = signs[0];
+const inside = (x, y) => P.every((p, i) => sg * cr(p, P[(i + 1) % P.length], [x, y]) >= -1e-6);
+let out = 0, bump = true;
+for (let k = 0; k < w * h; k++) if (thing[k] && !inside((k % w) + 0.5, Math.floor(k / w) + 0.5)) out++;
+check("it encloses every pixel of the thing, the bump included", out === 0 && inside(91, 50), out);
+let far = 0;
+for (const [x, y] of P) if (Math.max(box.x0 - x, x - box.x1, box.y0 - y, y - box.y1) > 8) far++;
+check("it stays close to the thing (no corner more than 8 px outside its box)", far === 0, far);
 // A recording canvas context: what the highlight asks it to draw.
 const calls = [];
 const ctx = new Proxy({}, { get: (t, k) => (k in t ? t[k] : (...a) => calls.push([k, ...a])), set: (t, k, v) => ((t[k] = v), calls.push(["set", k, v]), true) });
 highlightLine(ctx, 0);
-plainOutline(ctx, box, 4);
+bandOutline(ctx, P);
 const names = calls.filter((c) => c[0] !== "set").map((c) => c[0]);
-const rr = calls.find((c) => c[0] === "roundRect");
-check("the highlight is one simple shape: one rounded rectangle, stroked, no other path", names.join() === "setLineDash,beginPath,roundRect,stroke" && !names.some((n) => /lineTo|bezier|quadratic|arc|moveTo/.test(n)), names);
-check("it encloses the whole thing, bump included, a little outside it", rr && rr[1] < box.x0 && rr[2] < box.y0 && rr[1] + rr[3] > box.x1 && rr[2] + rr[4] > box.y1, rr);
-check("it stays close to the thing (no more than 8 px outside its box on any side)", rr && box.x0 - rr[1] <= 8 && box.y0 - rr[2] <= 8 && rr[1] + rr[3] - box.x1 <= 8 && rr[2] + rr[4] - box.y1 <= 8, rr);
+check("it is drawn as straight sides with slightly rounded corners: one closed path, only lines and corner curves, stroked", names[1] === "beginPath" && names.at(-1) === "stroke" && names.includes("closePath") && names.every((n) => /setLineDash|beginPath|moveTo|lineTo|quadraticCurveTo|closePath|stroke/.test(n)) && names.filter((n) => n === "quadraticCurveTo").length === P.length, names);
 const set = (k) => (calls.filter((c) => c[0] === "set" && c[1] === k).pop() || [])[2];
 check("it is the one gold dashed line of the game (7.5 wide, dashed)", set("strokeStyle") === OUTLINE.color && set("lineWidth") === OUTLINE.width && calls.some((c) => c[0] === "setLineDash" && c[1][0] === OUTLINE.dash), calls);
+// the rounded box stays for a flat rect and a person (highlightBox)
+calls.length = 0;
+plainOutline(ctx, box, 4);
+check("plainOutline (a doorway, a wall, a person) is one rounded rectangle", calls.some((c) => c[0] === "roundRect") && !calls.some((c) => c[0] === "lineTo"), calls.map((c) => c[0]));
 
 if (failed) {
   console.error(`Failed: ${failed} checks`);

@@ -15,7 +15,7 @@ import { markEggFound, eggsFound, resetEggs, keepEggs, putEggs, tapEggHint, hook
 import { syncScoreboard, hookScoreboard, boardLines, awardMopOff, awardSneak, chapterScoreStart, keepScore, putScore, clearScore, holdPlaythrough } from "./scoreboard.js";
 import { menuScreen } from "./menu-screen.js";
 import { drawTagStar } from "./escape-mopoff.js";
-import { plainOutline, OUTLINE } from "./outline.js";
+import { bandPoints, bandOutline, OUTLINE } from "./outline.js";
 import { GOAL_TARGETS } from "./goal-targets.js";
 import { SEEN_TOO_LONG_SECONDS, CONE_FADE, distToCone } from "./party-watch.js";
 import { createGuestArt } from "./guests.js";
@@ -66,7 +66,7 @@ import { tickAutoLines } from "./auto-line.js";
 import { ventPullForPicture, ventPullDrawn } from "./vent-pull.js";
 import { duckHolds } from "./duck-hold.js";
 import { catchMomentSteps, drawCatchMoment, catchMomentNow } from "./catch-moment.js";
-import { setPeopleDrawers, strokeBehindPeople, outlineChecks, drawnBoxKept, pictureThingBox } from "./drawn-bounds.js";
+import { setPeopleDrawers, strokeBehindPeople, outlineChecks, drawnBoxKept, pictureThingBox, thingPixels } from "./drawn-bounds.js";
 import { drawLockupPicture } from "./lockup-pictures.js";
 import { peopleDrawersNow, pushOut, depthItems, addDepthSource, addInFront, outOfBed } from "./room-model.js";
 import { setRoomEngine, roomWaypoint, walkerSolids, freeSpot, homeDepthItems, homeDepthDrawn, physicsNow, physicsLog, clearPhysicsLog, HOME_BASELINES, afterMove } from "./room-model.js";
@@ -725,8 +725,8 @@ export function createBridge() {
       // (`avoid` is no longer used: only someone really drawn in front of the thing covers its line, round 9 fix 67;
       // a box round a person cut half the poster's line away as Mops walked up to it)
       // the thing's real drawn bounds this frame (the game's own drawing, or the locked picture's pixels inside the typed search box):
-      // the plain dashed box goes round these, padded a little (Brian 2026-12-05: a simple shape, not the figure's every bump). Its
-      // bottom is also the thing's foot line (where it meets the floor), for who stands in front of it. A flat rect's foot is its bottom.
+      // the dashed rubber band goes round the hull of these pixels (Brian 2026-12-05, "Band"). The bottom of
+      // their box is also the thing's foot line (where it meets the floor), for who stands in front of it. A flat rect's foot is its bottom.
       let drawn = null;
       if (target.rect) drawn = target.rect;
       else if (target.source) {
@@ -741,7 +741,10 @@ export function createBridge() {
         c.lineWidth = OUTLINE.width;
         c.strokeStyle = OUTLINE.color;
         if (target.rect) c.strokeRect(drawn.x0, drawn.y0, drawn.x1 - drawn.x0, drawn.y1 - drawn.y0);
-        else plainOutline(c, drawn, 4);
+        else {
+          const M = thingPixels(room + ":" + spotId + ":px:" + (target.source ? "drawn" : picture.src), target.source ? target.source() : picture, target.trace);
+          M && bandOutline(c, bandPoints(M, 4));
+        }
         c.restore();
       });
       return target.rect || target.trace;
