@@ -32,6 +32,8 @@ const check = (name, ok, detail) => {
   console.log(`${ok ? "PASS" : "FAIL"} ${name}${ok ? "" : " " + JSON.stringify(detail)}`);
   if (!ok) fails.push(name);
 };
+// the name Brian ruled out (2026-12-05); built from pieces so the phrase itself appears nowhere in the repo
+const OLD_NAME = new RegExp("fi" + "ght bal" + "loon", "i");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const port = 8797 + PORT_OFFSET;
@@ -348,13 +350,13 @@ try {
     });
     check("the rig never covers the wall speaker, even swinging", sweep.maxRight < sweep.speaker.x, sweep);
     check("during the zoom the hall rig lines up with the court's truss (one bar)", sweep.zoomPhases > 0 && sweep.double === 0, sweep);
-    await sleep(5800);
+    await sleep(6700);
     const after = await page.evaluate(() => {
       const hb = window.__HB;
       return { cut: hb.S.cut, screen: hb.S.screen, wait: hb.S.serveWait, by: hb.ball.y, score: hb.S.score.slice() };
     });
     check("the match starts after the cutscene, waiting at the serve", after.cut === null && after.screen === "play" && after.wait === true, after);
-    check("the intro stays under 7 seconds and the lowering is still about 2", await page.evaluate(() => { const hb = window.__HB; return hb.CUT.lower === 2 && hb.cutLength({ kind: "in" }) < 7; }));
+    check("the intro stays under 7.5 seconds and the lowering is still about 2", await page.evaluate(() => { const hb = window.__HB; return hb.CUT.lower === 2 && hb.cutLength({ kind: "in" }) < 7.5; }));
     await page.close();
   }
 
@@ -369,13 +371,14 @@ try {
       for (let i = 0; i <= 400; i++) { const ph = hb.cutState({ kind: "in", t: (len * i) / 400 }).phase; if (phases[phases.length - 1] !== ph) phases.push(ph); }
       const at = (t) => hb.cutState({ kind: "in", t });
       const a = hb.castPlace(0), b = hb.castPlace(1);
-      return { phases, inviter: hb.CUT_INVITER, line: hb.ISFRED_LINE, bubble: hb.BUBBLE, len, talkBubble: at(1.4).bubble, walkBubble: at(hb.CUT.talk + 0.3).bubble, a, b, stageTop: 318, sq: hb.castPlace(0.5).sq };
+      return { phases, inviter: hb.CUT_INVITER, line: hb.INVITE_LINE, bubble: hb.BUBBLE, len, talkBubble: at(1.4).bubble, walkBubble: at(hb.CUT.talk + 0.3).bubble, a, b, stageTop: 318, sq: hb.castPlace(0.5).sq };
     });
     check("the intro's beats come in order: talk, walk onto the stage, rig lowering, zoom", info.phases.join(",") === "talk,walk,lower,zoom", info.phases);
-    check("the invite line is Brian's exact words, \"fight balloon\" included", info.line === "Hey, you look like you'd be good at fight balloon! Get on that stage" && html.includes("Hey, you look like you'd be good at fight balloon! Get on that stage"), info.line);
-    check("the line shows for about 2.5 seconds before anyone walks", info.bubble.to - info.bubble.from >= 2.4 && info.bubble.to <= 2.8 && info.talkBubble === 1 && info.walkBubble === 0, info);
-    check("the intro is under 7 seconds", info.len < 7, info.len);
-    check("nobody else speaks: the page has no other bubble text and no new line", (html.match(/ISFRED_LINE/g) || []).length >= 3 && !/fillText\((?:'|")(?:Hey|Come|Let)/.test(html));
+    const LINE = "Beep! You wouldn't dance with me. How about Hit Balloon?";
+    check("the invite line is Brian's exact approved words, and the game is never called by the old name", info.line === LINE && html.includes(LINE) && !OLD_NAME.test(html), info.line);
+    check("the line shows for about 3 seconds before anyone walks", info.bubble.to - info.bubble.from >= 2.4 && info.bubble.to <= 3.5 && info.talkBubble === 1 && info.walkBubble === 0, info);
+    check("the intro is under 7.5 seconds", info.len < 7.5, info.len);
+    check("nobody else speaks: the page has no other bubble text and no new line", (html.match(/INVITE_LINE/g) || []).length >= 3 && !/fillText\((?:'|")(?:Hey|Come|Let)/.test(html));
     check("Squatch and the robot start on the hall floor and end on the stage deck", info.a.sq.y > 450 && info.b.sq.y < 380 && info.a.robot.y > 450 && info.b.robot.y < 380, info);
     check("the inviter defaults to the robot guest (Brian: the robot challenges him), with 'isfred' as the other setting", info.inviter === "robot" && /CUT_INVITER === 'isfred'/.test(html), info.inviter);
     const pixels = await page.evaluate(() => { const hb = window.__HB; hb.S.cut.t = 1.4; return true; });
@@ -395,6 +398,66 @@ try {
     const guest = readFileSync(join(root, "docs/approved-art/guests/robot.png"));
     check("the court robot's picture is the party robot guest's approved picture, byte for byte", !!m && Buffer.from(m[1], "base64").equals(guest));
     check("the court draws that picture (drawRobot) and the cut uses the same one; no janitor art", /robotImg\.src = ROBOT_SPRITE/.test(html) && /ctx\.drawImage\(robotImg/.test(html) && !/ganitor|janitor/i.test(html));
+  }
+
+  // ---- transitions, like the other mini-games (Brian, 2026-12-05): start button, SKIP button, end-card buttons, skippable outro ----
+  {
+    const html = readFileSync(pagePath, "utf8");
+    check("the page never uses the old name (the title stays HIT BALLOON)", !OLD_NAME.test(html) && /HIT BALLOON/.test(html));
+    check("the title button reads \"START \u00b7 Hit Balloon\" in the Mop-Off blue", /'START \\u00b7 Hit Balloon', START_BLUE/.test(html) && /START_BLUE = '#2f6fd8'/.test(html));
+    check("the end cards say \"Back to the party\" and no longer NEXT or GIVE UP", (html.match(/'Back to the party'/g) || []).length === 2 && !/'NEXT'|'GIVE UP'/.test(html));
+    for (const [vw, vh] of [[390, 844], [960, 640]]) {
+      const page = await browser.newPage();
+      await page.setViewport({ width: vw, height: vh, deviceScaleFactor: 1, isMobile: vw < 500, hasTouch: vw < 500 });
+      await page.goto(url(""), { waitUntil: "networkidle0" });
+      await page.waitForFunction(() => window.__HB && window.__HB.PAW_Y);
+      const sizes = await page.evaluate(() => { const hb = window.__HB, s = hb.viewOf().s; return { s, btn: hb.BUTTON.h * s, end: hb.END_BUTTON.h * s, again: hb.LOSS_AGAIN.h * s, give: hb.LOSS_GIVEUP.h * s, endW: hb.END_BUTTON.w * s }; });
+      check(`${vw}: the title, win and loss buttons are at least 44 px tall`, Math.min(sizes.btn, sizes.end, sizes.again, sizes.give) >= 43.5, sizes);
+      // the intro: no skip button for 3 s, then "SKIP \u00b7 intro", at least 44 px tall, on screen; a tap on it skips
+      await page.evaluate(() => window.__HB.pressButton());
+      const early = await page.evaluate(() => { window.__HB.S.cut.t = 2.5; return window.__HB.skipPill(); });
+      check(`${vw}: no skip button in the first 3 seconds`, early === null, early);
+      const late = await page.evaluate(() => { window.__HB.S.cut.t = 3.2; const b = window.__HB.skipPill(), v = window.__HB.viewOf(); return { b, s: v.s, oy: v.oy, ox: v.ox }; });
+      const hcss = late.b && late.b.h * late.s;
+      check(`${vw}: after 3 s a "SKIP \u00b7 intro" pill shows, 44 px tall, inside the screen`, !!late.b && late.b.text === "SKIP \u00b7 intro" && hcss >= 43.5 && late.b.x + late.b.w <= 960.5 && late.b.x >= 0, late);
+      const at = await page.evaluate((b) => { const hb = window.__HB; return hb.pagePoint(b.x + b.w / 2, b.y + b.h / 2); }, late.b);
+      await page.mouse.click(at.x, at.y);
+      await sleep(100);
+      const sk = await page.evaluate(() => ({ cut: window.__HB.S.cut, screen: window.__HB.S.screen, wait: window.__HB.S.serveWait }));
+      check(`${vw}: tapping the skip button ends the intro and the serve is ready`, sk.cut === null && sk.screen === "play" && sk.wait === true, sk);
+      await page.close();
+    }
+    // the outro: a "SKIP" pill from its first moment; a tap and a key both go straight to onEnd, with the same payload
+    for (const how of ["tap", "key"]) {
+      const { page, ended } = await open("");
+      await page.evaluate(() => { const hb = window.__HB; hb.startMatch(); hb.S.score = [5, 2]; hb.S.screen = "end"; hb.pressButton(); });
+      const o = await page.evaluate(() => { const hb = window.__HB; return { kind: hb.S.cut && hb.S.cut.kind, pill: hb.skipPill() }; });
+      check(`outro (${how}): a skip button shows at once, labelled SKIP`, o.kind === "out" && !!o.pill && o.pill.text === "SKIP", o);
+      if (how === "tap") { const pt = await page.evaluate((b) => window.__HB.pagePoint(b.x + b.w / 2, b.y + b.h / 2), o.pill); await page.mouse.click(pt.x, pt.y); }
+      else await page.keyboard.press("Enter");
+      await sleep(150);
+      check(`outro (${how}): skipping goes straight to onEnd with the win payload`, ended.length === 1 && ended[0].won === true && ended[0].score.join() === "5,2", ended);
+      await page.close();
+    }
+    // the end cards call the right paths: win -> onEnd (through the outro), loss: PLAY AGAIN restarts, Back to the party passes with no points
+    {
+      const { page, ended } = await open("&cut=0");
+      const win = await page.evaluate(() => { const hb = window.__HB; hb.startMatch(); hb.S.score = [5, 1]; hb.S.screen = "end"; return hb.pagePoint(hb.END_BUTTON.x + hb.END_BUTTON.w / 2, hb.END_BUTTON.y + hb.END_BUTTON.h / 2); });
+      await page.mouse.click(win.x, win.y); await sleep(150);
+      check("win card: \"Back to the party\" ends with the win payload", ended.length === 1 && ended[0].won === true, ended);
+      await page.close();
+    }
+    {
+      const { page, ended } = await open("&cut=0");
+      const again = await page.evaluate(() => { const hb = window.__HB; hb.startMatch(); hb.S.score = [1, 5]; hb.S.screen = "end"; return hb.pagePoint(hb.LOSS_AGAIN.x + hb.LOSS_AGAIN.w / 2, hb.LOSS_AGAIN.y + hb.LOSS_AGAIN.h / 2); });
+      await page.mouse.click(again.x, again.y); await sleep(150);
+      const st = await page.evaluate(() => ({ screen: window.__HB.S.screen, score: window.__HB.S.score.slice() }));
+      check("loss card: PLAY AGAIN starts a new match and does not end", st.screen === "play" && st.score.join() === "0,0" && ended.length === 0, { st, ended });
+      const back = await page.evaluate(() => { const hb = window.__HB; hb.S.score = [1, 5]; hb.S.screen = "end"; hb.S.ended = false; return hb.pagePoint(hb.LOSS_GIVEUP.x + hb.LOSS_GIVEUP.w / 2, hb.LOSS_GIVEUP.y + hb.LOSS_GIVEUP.h / 2); });
+      await page.mouse.click(back.x, back.y); await sleep(150);
+      check("loss card: \"Back to the party\" passes with no points", ended.length === 1 && ended[0].won === false && ended[0].passed === true && ended[0].points === 0, ended);
+      await page.close();
+    }
   }
 
   // ---- a tap skips the intro ----
@@ -426,14 +489,14 @@ try {
     await page.evaluate(() => { const hb = window.__HB; hb.startMatch(); hb.S.score = [5, 2]; hb.S.screen = "end"; hb.S.ended = false; });
     const noCut = await page.evaluate(() => { const hb = window.__HB; const S = hb.S; hb.pressButton(); return { cut: S.cut, screen: S.screen }; });
     await sleep(200);
-    check("with ?cut=0 NEXT ends at once, no outro", noCut.cut === null && noCut.screen === "done" && ended.length === 1, { noCut, ended });
+    check("with ?cut=0 Back to the party ends at once, no outro", noCut.cut === null && noCut.screen === "done" && ended.length === 1, { noCut, ended });
     await page.close();
   }
   {
     const { page, ended } = await open("");
     await page.evaluate(() => { const hb = window.__HB; hb.startMatch(); hb.S.score = [5, 2]; hb.S.screen = "end"; hb.S.ended = false; hb.pressButton(); });
     const o = await page.evaluate(() => ({ kind: window.__HB.S.cut && window.__HB.S.cut.kind, len: window.__HB.cutLength({ kind: "out" }) }));
-    check("NEXT after a win opens the outro and waits before onEnd", o.kind === "out" && ended.length === 0, { o, ended });
+    check("Back to the party after a win opens the outro and waits before onEnd", o.kind === "out" && ended.length === 0, { o, ended });
     const haul = await page.evaluate(() => {
       const hb = window.__HB, c = { kind: "out", t: 0 };
       const ys = [];

@@ -1,5 +1,5 @@
 /**
- * On Robot wins, GIVE UP tells the story the player passed with no points.
+ * On Robot wins, Back to the party tells the story the player passed with no points.
  * PLAY AGAIN starts another match and does not call onEnd.
  *   SSQ_PORT_OFFSET=4300 node tests/hit-balloon-pass.mjs
  */
@@ -130,13 +130,13 @@ try {
   await new Promise((r) => setTimeout(r, 200));
   const go = await page.evaluate(() => window.__HB.LOSS_GIVEUP);
   await click(go);
-  // GIVE UP hauls the rig up first (about 2 seconds, tests/hit-balloon-stage.mjs); onEnd comes when that is done.
+  // Back to the party hauls the rig up first (about 2 seconds, tests/hit-balloon-stage.mjs); onEnd comes when that is done.
   await new Promise((r) => setTimeout(r, 300));
   check("onEnd waits for the rig to go up", ended.length === 0, ended);
   for (let i = 0; i < 40 && !ended.length; i++) await new Promise((r) => setTimeout(r, 100));
   const result = ended[0];
   check(
-    "GIVE UP passes with no points",
+    "Back to the party passes with no points",
     !!result && result.won === false && result.passed === true && result.points === 0,
     result,
   );

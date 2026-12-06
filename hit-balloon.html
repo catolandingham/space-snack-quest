@@ -859,11 +859,11 @@ function startHitBalloon(canvas, options) {
   const cardShift = (T.phoneZ || 1) === 1 ? 0 : Math.max(0, Math.round((H - 640) / 2 - 20));
   // Card and buttons: even 48 px margins; button is 110 px tall so it stays a 44 px target on a 390 px phone.
   const CARD = { x: 48, y: 48 + cardShift, w: 864, h: 544 };
-  const BUTTON = { x: W / 2 - 140, y: 450 + cardShift, w: 280, h: 110 };
-  const END_BUTTON = { x: W / 2 - 140, y: 390 + cardShift, w: 280, h: 100 };
-  // Robot wins: PLAY AGAIN and GIVE UP are approved. GIVE UP passes with no points.
-  const LOSS_AGAIN = { x: W / 2 - 290, y: 360 + cardShift, w: 270, h: 110 };
-  const LOSS_GIVEUP = { x: W / 2 + 20, y: 360 + cardShift, w: 270, h: 110 };
+  const BUTTON = { x: W / 2 - 230, y: 450 + cardShift, w: 460, h: 110 };
+  const END_BUTTON = { x: W / 2 - 230, y: 385 + cardShift, w: 460, h: 110 };
+  // Robot wins: PLAY AGAIN and "Back to the party" (was GIVE UP). Back to the party passes with no points (a loss counts as done).
+  const LOSS_AGAIN = { x: W / 2 - 290, y: 360 + cardShift, w: 230, h: 110 };
+  const LOSS_GIVEUP = { x: W / 2 - 40, y: 360 + cardShift, w: 330, h: 110 };
   // An old room y (ceiling at 16) moved into the phone's taller court.
   function yFrom(oldY) {
     const z = T.phoneZ || 1;
@@ -874,6 +874,7 @@ function startHitBalloon(canvas, options) {
   const SCORE_CX = 430;                            // the score box sits left of the wall speaker
   const STEP = 1 / 120;                            // physics step size
   const GREEN = '#2bc48a';
+  const START_BLUE = '#2f6fd8';
   const SQ_SCALE = T.bodyRadius / SQUATCH_LOOK.bodyW; // scale the game's Squatch to the body size
   const ROBOT_H = SQ_SCALE * 90;                   // taller than Squatch with his hat, as adults are in the game
 
@@ -2335,13 +2336,19 @@ function startHitBalloon(canvas, options) {
     cardLabel('Hit the plain ceiling to slam it down fast.', W / 2, y + 62, 16, INK);
   }
 
-  function drawCardButton(b, text) {
-    rr(ctx, b.x, b.y, b.w, b.h, 14, GREEN, 4);
-    buttonLabel(text, b.x + b.w / 2, b.y + b.h / 2 + 1, 36);
+  // A size that keeps the words inside the button.
+  function fitSize(text, maxW, size) {
+    ctx.font = '800 ' + size + 'px system-ui, -apple-system, sans-serif';
+    const w = ctx.measureText(text).width;
+    return w > maxW ? Math.floor(size * maxW / w) : size;
+  }
+  function drawCardButton(b, text, fill) {
+    rr(ctx, b.x, b.y, b.w, b.h, 14, fill || GREEN, 4);
+    buttonLabel(text, b.x + b.w / 2, b.y + b.h / 2 + 1, fitSize(text, b.w - 30, 36));
   }
   function drawPlainButton(b, text) {
     rr(ctx, b.x, b.y, b.w, b.h, 14, '#ffffff', 4);
-    cardLabel(text, b.x + b.w / 2, b.y + b.h / 2 + 1, 36, INK);
+    cardLabel(text, b.x + b.w / 2, b.y + b.h / 2 + 1, fitSize(text, b.w - 30, 36), INK);
   }
 
   function drawCard(kind) {
@@ -2354,7 +2361,7 @@ function startHitBalloon(canvas, options) {
       cardLabel('Keep it above the line. First to 5.', W / 2, 120 + cardShift, 20, INK);
       drawSteps(stepsY, panelW, panelH, gap);
       drawHazardHint(348 + cardShift);
-      drawCardButton(BUTTON, 'START');
+      drawCardButton(BUTTON, 'START \u00b7 Hit Balloon', START_BLUE);   // the Mop-Off start button's blue (src/modules/mopoff2.js)
     } else if (kind === 'help') {
       rr(ctx, CARD.x, CARD.y, CARD.w, CARD.h, 16, '#ffffff', 4);
       cardLabel('How to play', W / 2, 84 + cardShift, 40, INK);
@@ -2366,10 +2373,10 @@ function startHitBalloon(canvas, options) {
       const won = S.score[0] > S.score[1];
       cardLabel(won ? 'You win!' : 'Robot wins!', W / 2, 220 + cardShift, 56, INK);
       cardLabel('Squatch ' + S.score[0] + '  \u00b7  Robot ' + S.score[1], W / 2, 300 + cardShift, 28, INK);
-      if (kind === 'end' && won) drawCardButton(END_BUTTON, 'NEXT');
+      if (kind === 'end' && won) drawPlainButton(END_BUTTON, 'Back to the party');
       if (kind === 'end' && !won) {
         drawCardButton(LOSS_AGAIN, 'PLAY AGAIN');
-        drawPlainButton(LOSS_GIVEUP, 'GIVE UP');
+        drawPlainButton(LOSS_GIVEUP, 'Back to the party');
       }
     }
   }
@@ -2459,19 +2466,19 @@ function startHitBalloon(canvas, options) {
     for (let y = fy + 160; y < bottom; y += 170) ctx.fillRect(-4, y, W + 8, 4);
   }
   // --- Cutscene (2026-12-05, Brian's picks). The intro opens at the party: Squatch (in his outfit) stands on the hall floor
-  // beside Isfred, the manager, who says Brian's own words (ISFRED_LINE below, approved by Brian 2026-12-05, "fight balloon"
-  // included on purpose). Then Squatch and the robot guest from the party walk up onto the stage, the lighting rig comes
-  // down on four cables (the guests show "!"), and we zoom into the court and play. After the match we zoom back out and the
-  // rig is hauled up, cable and all. A tap skips it. No other words are spoken.
+  // beside the robot guest, who says INVITE_LINE (below). Then Squatch and the robot walk up onto the stage, the lighting rig
+  // comes down on four cables (the guests show "!"), and we zoom into the court and play. After the match we zoom back out and
+  // the rig is hauled up, cable and all. A tap, a key or the SKIP button skips it. No other words are spoken.
   // It only moves a picture around: update() does nothing else while it plays, so hits, serves and scores never change.
   const CUT_ON = opts.cutscene !== false && !/(?:\?|&)cut=0(?:&|$)/.test((typeof window !== 'undefined' && window.location && window.location.search) || '');
-  const CUT = { talk: 2.7, walk: 1.2, lower: 2.0, zoom: 0.8, back: 0.6, haul: 1.5 };   // seconds (intro: talk, walk, lower, zoom = 6.7)
-  // Brian's exact words, typed by him on 2026-12-05 ("fight balloon" is his; do not change it to "Hit Balloon"). Isfred's bubble
-  // shows from BUBBLE.from to BUBBLE.to seconds into the intro (about 2.5 s, long enough for a child to read it).
-  // Who stands beside Squatch on the floor and says the line: 'isfred' or 'robot' (the default; Brian, 2026-12-05: "Robot challenges to a fight balloon duel"). Either way Squatch and the robot then walk onto the stage; with 'robot', Isfred is not in the cut.
+  const CUT = { talk: 3.4, walk: 1.0, lower: 2.0, zoom: 0.8, back: 0.6, haul: 1.5 };   // seconds (intro: talk, walk, lower, zoom = 7.2)
+  // The invite line: Brian's exact words, approved 2026-12-05 (Snack Quest Chat). The bubble shows from BUBBLE.from to BUBBLE.to
+  // seconds into the intro (about 3 s: long enough for a child to read it, and it is still up when the SKIP button comes up at 3 s).
+  // Who stands beside Squatch on the floor and says the line: 'robot' (the default; Brian, 2026-12-05: "Robot challenges to a duel")
+  // or 'isfred' (the manager). Either way Squatch and the robot then walk onto the stage; with 'robot', Isfred is not in the cut.
   const CUT_INVITER = ((typeof window !== 'undefined' && /(?:\?|&)inviter=isfred(?:&|$)/.test((window.location && window.location.search) || '')) || opts.inviter === 'isfred') ? 'isfred' : 'robot';
-  const ISFRED_LINE = "Hey, you look like you'd be good at fight balloon! Get on that stage";
-  const BUBBLE = { from: 0.2, to: 2.7 };
+  const INVITE_LINE = "Beep! You wouldn't dance with me. How about Hit Balloon?";
+  const BUBBLE = { from: 0.2, to: 3.4 };
   const CUT_PRE = CUT.talk + CUT.walk;                            // the intro's time before the rig starts to lower
   const HALL_W = 1280, HALL_H = 830;                              // the hall picture
   // The rig is the court's own truss and hazards, drawn at scale K with the court's top-left at (CX - K*W/2, restY) in the hall.
@@ -2641,7 +2648,7 @@ function startHitBalloon(canvas, options) {
     const size = 38, lh = 46, maxW = 800;
     ctx.save();
     ctx.font = `800 ${size}px system-ui, -apple-system, sans-serif`;
-    const lines = [], parts = ISFRED_LINE.split(' ');
+    const lines = [], parts = INVITE_LINE.split(' ');
     let cur = '';
     parts.forEach((w) => { const t = cur ? cur + ' ' + w : w; if (cur && ctx.measureText(t).width > maxW) { lines.push(cur); cur = w; } else cur = t; });
     lines.push(cur);
@@ -2717,6 +2724,28 @@ function startHitBalloon(canvas, options) {
     drawIsfredBubble(st, st.cam);
   }
 
+  // The SKIP button (src/modules/skip.js look: white pill, ink border, 14 px bold, 44 px tall), drawn on the canvas. The intro shows it
+  // 3 s in; the outro, which is only about 2 s long, from its first moment. A tap anywhere on the cutscene skips it, the button included.
+  const SKIP_AFTER = 3;
+  function skipPill() {
+    const c = S.cut;
+    if (!c) return null;
+    const text = c.kind === 'in' ? 'SKIP \u00b7 intro' : 'SKIP';
+    if (c.kind === 'in' && c.t < SKIP_AFTER) return null;
+    const v = viewOf(), k = 1 / v.s, h = 44 * k;
+    ctx.font = '800 ' + 14 * k + 'px system-ui, -apple-system, sans-serif';
+    const w = ctx.measureText(text).width + 28 * k;
+    return { text, x: W - w - 8 * k, y: -v.oy / v.s + 8 * k, w, h, k };
+  }
+  function drawSkipPill() {
+    const b = skipPill();
+    if (!b) return;
+    rr(ctx, b.x, b.y, b.w, b.h, 14 * b.k, '#ffffff', 2 * b.k);
+    ctx.font = '800 ' + 14 * b.k + 'px system-ui, -apple-system, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = INK;
+    ctx.fillText(b.text, b.x + b.w / 2, b.y + b.h / 2 + 1 * b.k);
+  }
+
   function draw() {
     const v = viewOf();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -2726,7 +2755,7 @@ function startHitBalloon(canvas, options) {
     ctx.scale(v.s, v.s);
     // Held upright there is spare screen above and below the court: it is never cropped or stretched.
     if (v.spare > 0) drawPortraitSurround(v, !S.cut);
-    if (S.cut) { drawCut(); return; }
+    if (S.cut) { drawCut(); drawSkipPill(); return; }
     drawCourtLayer();
   }
   // The court itself: room, players, balloon, score and cards. The cutscene draws this too while it zooms in and out.
@@ -2870,7 +2899,7 @@ function startHitBalloon(canvas, options) {
       pause() { stopped = true; cancelAnimationFrame(raf); },
       PAW_Y, BUTTON, pagePoint, viewOf, portrait, scorePlace,
       WALK_TOP_Y, WALK_BOTTOM_Y, DECK,
-      aimLine, OUTFIT, CUT, CUT_PRE, ISFRED_LINE, BUBBLE, ISFRED_HALL, castPlace, CUT_INVITER, RIG, SPEAKER, startCut, skipCut, cutState, cutLength, rigBounds, CUT_ON,
+      aimLine, skipPill, SKIP_AFTER, START_BLUE, OUTFIT, CUT, CUT_PRE, INVITE_LINE, BUBBLE, ISFRED_HALL, castPlace, CUT_INVITER, RIG, SPEAKER, startCut, skipCut, cutState, cutLength, rigBounds, CUT_ON,
     };
   }
 
