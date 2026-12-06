@@ -7,10 +7,13 @@
  *   c  at the end of the night a wordless picture shows Mops laying the note in the Guardian Box; on pickup morning there is no
  *      note on the pillow: OPEN · box shows the note already inside (a pink corner still showing), then READ · note
  *   d  in the fight, "I looked. For years. Everywhere." follows "Squatch. There are no other Sasquatches."
+ *   e  the vent room picture is locked as v2 (Brian 2026-12-05, "B: remove NO letter"): no letter, no string, the game paints
+ *      v2, v1 stays unchanged in the folder, and v2 differs from v1 only in the letter's box
  *   node tests/mars-letter-out.mjs
  */
 import { join } from "node:path";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync, existsSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { startGame, root } from "./game-page.mjs";
 
 const M = (f) => join(root, "src", "modules", f);
@@ -182,6 +185,27 @@ const W = Object.fromEntries(ESCAPE_LINES.map((l) => [l.id, l.text]));
   const i = o.said.indexOf("Squatch. There are no other Sasquatches.");
   g.check("d: played, the fight reads: no other Sasquatches, then \"I looked. For years. Everywhere.\", then the Guardians", i >= 0 && o.said[i + 1] === "I looked. For years. Everywhere." && o.said[i + 2] === "What about the Guardians?", o);
   g.check("d: no page errors in the fight", errors.length === 0, errors);
+  await page.close();
+}
+// e: the locked vent room picture, v2
+{
+  const D = join(root, "docs", "locked-rooms"), sha = (f) => createHash("sha256").update(readFileSync(join(D, f))).digest("hex");
+  const man = JSON.parse(readFileSync(join(D, "manifest.json"), "utf8")).files, readme = readFileSync(join(D, "README.md"), "utf8");
+  g.check("e: v2 is locked (hash in manifest.json, its row in README.md with Brian's words); v1 stays, with its first hash", existsSync(join(D, "vent-room-empty-v2.png")) && man["vent-room-empty-v2.png"] === sha("vent-room-empty-v2.png") && man["vent-room-empty-v1.png"] === sha("vent-room-empty-v1.png") && /vent-room-empty-v2\.png` \| Inside the big vent, v2 \(Brian, 2026-12-05, picked "B: remove NO letter"/.test(readme));
+  const place = readFileSync(M("escape-place.js"), "utf8");
+  g.check("e: the game paints v2, and no module still names v1 as the picture it loads", /picture: "docs\/locked-rooms\/vent-room-empty-v2\.png"/.test(place) && !readdirSync(join(root, "src", "modules")).some((f) => f.endsWith(".js") && readFileSync(M(f), "utf8").includes("vent-room-empty-v1")));
+  const { page } = await g.open("?beat=escape:start", PHONE);
+  const d = await page.evaluate(async (a, b) => {
+    const ld = async (u) => { const im = new Image(); im.src = u; await im.decode(); const c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = im.naturalHeight; const x = c.getContext("2d"); x.drawImage(im, 0, 0); return x.getImageData(0, 0, c.width, c.height); };
+    const A = await ld(a), B = await ld(b);
+    let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1, n = 0;
+    for (let y = 0; y < A.height; y++) for (let x = 0; x < A.width; x++) { const i = (y * A.width + x) * 4; if (A.data[i] !== B.data[i] || A.data[i + 1] !== B.data[i + 1] || A.data[i + 2] !== B.data[i + 2]) { n++; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); } }
+    // the cork where the letter was: no red or white pixel left in the box
+    let odd = 0;
+    for (let y = 85; y < 195; y++) for (let x = 1245 - 1; x >= 1140; x--) { const i = (y * B.width + x) * 4, r = B.data[i], gg = B.data[i + 1], bl = B.data[i + 2]; const cork = Math.abs(r - 185) < 4 && Math.abs(gg - 138) < 4 && Math.abs(bl - 84) < 4; const planet = x < 1175 && y > 130; if (!cork && !planet && x < 1236) odd++; }
+    return { size: [A.width, A.height, B.width, B.height], n, box: [x0, y0, x1, y1], odd };
+  }, "/docs/locked-rooms/vent-room-empty-v1.png", "/docs/locked-rooms/vent-room-empty-v2.png");
+  g.check("e: v2 is v1 with only the letter's box changed (1280 x 830; every changed pixel inside x 1130 to 1245, y 85 to 195), and plain cork is all that is left there", d.size.join() === "1280,830,1280,830" && d.n > 1000 && d.box[0] >= 1130 && d.box[2] <= 1245 && d.box[1] >= 85 && d.box[3] <= 195 && d.odd === 0, d);
   await page.close();
 }
 await g.finish("mars-letter-out");

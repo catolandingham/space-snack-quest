@@ -320,7 +320,7 @@ export const HOME_BASELINES = Object.freeze({
   gbox: Object.freeze({ x: 188, y: 356, w: 48, h: 40, back: 390 }),
 });
 /**
- * The vent room's desk (the locked vent-room-empty-v1 picture, in game positions): its top to the feet of its legs,
+ * The vent room's desk (the locked vent-room-empty-v2 picture, in game positions): its top to the feet of its legs,
  * and its floor line at the feet of its front legs. Mops's walk along the back wall (y 400 to 470) is behind that line,
  * so the desk is in front of him: before 2026-11-27 he was drawn over it, standing on it (Brian's video notes, beat 48).
  */

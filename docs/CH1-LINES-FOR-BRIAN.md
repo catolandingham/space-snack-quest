@@ -49,7 +49,7 @@
 | chip-note, button-note | Vent desk | Mops: write a Guardian note / WRITE · note | Removed: the writing is a wordless picture that plays by itself |
 | flyer | The vent wall look | HAVE YOU SEEN? | Approved earlier, unchanged; the only word on the flyers |
 | note-1, note-2, note-3, note-sign | The note, read on pickup morning | We know you're thinking about going to Mars. / Don't worry. / We'll always be with you. / The Guardians | Approved earlier, unchanged; now found in the Guardian Box |
-| chip-pack-note | Pickup morning, after READ · note | Squatch: put the note back | NEW, NEEDS BRIAN'S YES (the goal chip for PACK · note; before, the chip read "open the Guardian Box" twice, a step back) |
+| chip-pack-note | Pickup morning, after READ · note | Squatch: put the note back | APPROVED (Brian 2026-12-05, Snack Quest Chat: "New goal chip makes sense"; the goal chip for PACK · note; before, the chip read "open the Guardian Box" twice, a step back) |
 | mops-looked | The fight, after "Squatch. There are no other Sasquatches." | I looked. For years. Everywhere. | Approved, Brian 2026-12-05 (his click) |
 
 ## Retired: the LIFT · photo button (2026-11-30, branch fix/photo-secret-tap)
@@ -449,7 +449,7 @@ The station's snack is Stars Cakes everywhere (Brian, 2026-11-26, question 86). 
 | 46 | The vent desk | IDEAS FOR GUARDIANS | |
 | 47 | A flyer in the vent | HAVE YOU SEEN? | |
 | 48 | A planet label (painted in the locked vent room picture; no close-up of it any more) | MARS | |
-| 49 | The stamp on the small letter (painted in the locked vent room picture; the letter close-up and its words are gone, 2026-12-05) | NO | |
+| 49 | The stamp on the small letter (the letter is gone from the vent room picture too, v2 locked 2026-12-05; the letter close-up and its words are gone) | NO | |
 | 50 | The bin in the vent | TOYS | |
 | 51 | The manager's computer, the Stars Cakes page | Order new box | |
 | 52 | The Stars Cakes page, the one Squatch presses | Return empty crate | |

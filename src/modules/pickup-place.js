@@ -249,7 +249,7 @@ export const PK_VENT = Object.freeze({
   panel: Object.freeze({ x0: 352, y0: 262, x1: 470, y1: 398 }),
   panelSq: Object.freeze({ x: 580, y: 462 }),
   panelMops: Object.freeze({ x: 790, y: 520 }),
-  // the two HAVE YOU SEEN? flyers pinned on the detective wall (painted in vent-room-empty-v1): bubbles keep off them
+  // the two HAVE YOU SEEN? flyers pinned on the detective wall (painted in vent-room-empty-v2): bubbles keep off them
   // (fixer 2 (b): the bleat practice's bubble sat over one)
   flyers: Object.freeze([Object.freeze({ x0: 640, y0: 58, x1: 728, y1: 160 }), Object.freeze({ x0: 785, y0: 214, x1: 871, y1: 317 })]),
   // out by the big vent's grille (left wall)

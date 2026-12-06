@@ -18,7 +18,7 @@
  *   46   the almost-slip.
  *   47   Squatch walks to the bay himself, Mops behind him; the night robot on its rounds (the one capture rule);
  *        "Goat-sized. You keep watch."; ROLL · ball at the vent.
- *   48   the player is Mops in the vent (escape-vent-art.js; the room is the locked picture vent-room-empty-v1.png): the
+ *   48   the player is Mops in the vent (escape-vent-art.js; the room is the locked picture vent-room-empty-v2.png): the
  *        big vent opens straight into his room (round 7, q 125: no crawl), LIGHT · lamp, LOOK · wall (a wall of old HAVE YOU
  *        SEEN? flyers, then by itself only his hoof writing the note, 2026-12-05: no Mars letter), LOOK · toy bin, LOOK · stubs
  *        (ST crossed out for M), Squatch's eyes at the grille twice, TAKE · pink slip; every close-up with words waits for

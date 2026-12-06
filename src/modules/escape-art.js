@@ -304,27 +304,6 @@ function babyPhoto(ctx, x, y, w) {
   esPaint(ctx, ES_FUR, 2);
   pin(ctx, x + w / 2, y + 4);
 }
-/** The reply letter, small on the wall, with its huge red NO stamp. */
-function letterSmall(ctx, x, y, w) {
-  esRect(ctx, x, y, w, w * 1.25, 3);
-  esPaint(ctx, ES_PAPER, 2.5);
-  ctx.strokeStyle = "rgba(30,36,48,.4)";
-  ctx.lineWidth = 2;
-  for (let i = 0; i < 6; i++) (ctx.beginPath(), ctx.moveTo(x + 8, y + 16 + i * 12), ctx.lineTo(x + w - 8, y + 16 + i * 12), ctx.stroke());
-  stampNo(ctx, x + w / 2, y + w * 0.78, w * 0.42);
-  pin(ctx, x + w / 2, y + 4);
-}
-function stampNo(ctx, x, y, size) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(-0.28);
-  ctx.strokeStyle = "rgba(214,40,40,.9)";
-  ctx.lineWidth = Math.max(3, size * 0.1);
-  esRect(ctx, -size * 0.95, -size * 0.55, size * 1.9, size * 1.1, size * 0.12);
-  ctx.stroke();
-  esWords(ctx, escapeWords("label-no"), 0, size * 0.04, size * 0.9, "rgba(214,40,40,.95)", "center", 900);
-  ctx.restore();
-}
 /** The IDEAS FOR GUARDIANS board: its title over small notes nobody can read (S#586). */
 export function ideasBoard(ctx, b, size = 22) {
   esRect(ctx, b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0, 6);
@@ -344,8 +323,8 @@ export function ideasBoard(ctx, b, size = 22) {
 }
 /**
  * The detective wall, inside box `b`: red strings between pinned planets (crossed off), the HAVE YOU SEEN? flyers,
- * the baby photo in the middle, and Mars crossed off with the reply letter stamped NO pinned beside it. `big` draws
- * its words for the close-up. Returns where Mars and the letter are.
+ * the baby photo in the middle, and Mars crossed off. No letter hangs beside Mars (v2, Brian 2026-12-05). `big` draws
+ * its words for the close-up. Returns where Mars is.
  */
 function detectiveWall(ctx, b, big) {
   const w = b.x1 - b.x0,
@@ -372,10 +351,10 @@ function detectiveWall(ctx, b, big) {
   babyPhoto(ctx, photo.x, photo.y, 60 * s);
   flyer(ctx, X(0.22), Y(0.04), 80 * s, 9 * s);
   flyer(ctx, X(0.6), Y(0.6), 80 * s, 9 * s);
-  const letter = { x: X(0.82), y: Y(0.08), w: 56 * s };
-  letterSmall(ctx, letter.x, letter.y, letter.w);
-  string(ctx, [[mars.x + mars.r, mars.y], [letter.x, letter.y + 20 * s]]);
-  return { mars, letter };
+  // The pen settings the pinned letter used to leave behind: drawings after the wall (the lamp, the desk) rely on them,
+  // so v2 keeps them and nothing but the letter and its string changes.
+  ((ctx.fillStyle = ES_RED), (ctx.strokeStyle = ES_INK), (ctx.lineWidth = 1.5), (ctx.lineJoin = "round"));
+  return { mars };
 }
 /** The TOYS bin: a box of old baby toys (a rattle, a ball, a block) with its label. */
 export function toysBin(ctx, b, size = 22) {
@@ -446,7 +425,7 @@ export function drawLampBeam(ctx) {
   ctx.restore();
 }
 /**
- * The vent room's locked picture (docs/locked-rooms/vent-room-empty-v1.png, Brian 2026-11-26, notes page question 56:
+ * The vent room's locked picture (docs/locked-rooms/vent-room-empty-v2.png, Brian 2026-11-26, notes page question 56:
  * a locked, cleaned-up vent room), drawn once by tools/vent-room-picture.mjs: the room with no one in it, the lamp off,
  * nothing on the desk, the grille empty. The game paints the picture and draws what changes on top.
  */

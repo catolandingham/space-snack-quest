@@ -1,6 +1,6 @@
 /**
  * Beat 48, inside the big vent, the player as Mops (story pass 2026-11-26): drawings over the locked vent room picture
- * (docs/locked-rooms/vent-room-empty-v1.png; the picture itself is never changed) and the close-ups.
+ * (docs/locked-rooms/vent-room-empty-v2.png; the picture itself is never changed) and the close-ups.
  *   tunnel   a short tunnel, side view, before the room: lost things stuck along it (a party hat, a sock, a fork),
  *            each bobbing as he crawls past; the vent's swirls at the far end
  *   dark     the room before LIGHT · lamp: dark, only the grille's dim light
