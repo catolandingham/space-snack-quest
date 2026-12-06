@@ -4,18 +4,18 @@
 | Lines | Heading |
 | --- | --- |
 | 97–103 | # Master backlog |
-| 104–384 | ## Where main is (Chapter 1 redesign) |
-| 385–399 | ## Register |
-| 400–421 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 422–442 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 443–455 | ## Phase 2 (plan section 4, T13 to T18) |
-| 456–478 | ## Phase 1 (plan section 3, T5 to T12) |
-| 479–492 | ## SS40–SS44 |
-| 493–510 | ## Story rows |
-| 511–529 | ## Reset section |
-| 530–541 | ## Still open |
-| 542–545 | ## Chapter 1 replot, recorded and not built |
-| 546–772 | ## Changelog |
+| 104–386 | ## Where main is (Chapter 1 redesign) |
+| 387–401 | ## Register |
+| 402–423 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 424–444 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 445–457 | ## Phase 2 (plan section 4, T13 to T18) |
+| 458–480 | ## Phase 1 (plan section 3, T5 to T12) |
+| 481–494 | ## SS40–SS44 |
+| 495–512 | ## Story rows |
+| 513–531 | ## Reset section |
+| 532–543 | ## Still open |
+| 544–547 | ## Chapter 1 replot, recorded and not built |
+| 548–774 | ## Changelog |
 <!-- /section-index -->
 2026-11-30 (fur scanner alarm, branch `fix/scanner-alarm`, not merged): Brian's "If you walk thru the fur scanner it should set off the alarm." In Day 2's loading bay (the sneak step, the one place he walks under the arch himself with the ship docked) the arch flashes red, says "FUR. STOP." and the one capture rule runs with the scanner as who saw him (LOCKUP: "The scanner saw him.", Brian's words). The night bay, the escape and pickup day keep the walkway solid; the scripted passes are unchanged. Test: `tests/scanner-alarm.mjs`. Docs match main: yes. Not yet played by a person. Added 2026-12-04: Brian, watching a clip of this branch: "it seems like he can walk over vent without having it suck in his fur?" The Day 2 loading bay's floor vent (it swirls in every bay picture) took nothing; now, in the bay's sneak step (not the `home` step), the party's vent rule runs there too (`party-vent.js`, shared, with the vent's spot passed in): too close, a tuft of fur lifts off him and drifts into the grille; staying, the fur goes in and rings the bay's FUR alarm, the one capture rule (card "A guard saw him.", the night bay's approved words). Hidden or rolled up, the vent takes nothing. Test: `tests/bay-vent.mjs`. Added 2026-12-04 (Brian, review page card 1, the Day 2 bay vent clip: "Tuft needs to be bigger"): the fur tuft the vent pulls off him is drawn about twice as big, in the one shared drawing, so the party hall, night one and the Day 2 bay all get it (`TUFT_SIZE` 11 to 24 in `party-vent.js`; same shape and colours; how close sets it off is unchanged). On a 390x844 phone it measures about 12 by 8 pixels, up from 5 by 5; `tests/bay-vent.mjs` measures the drawn pixels. Not yet played by a person. Added 2026-12-04 (Brian, late, after seeing the bigger tuft: "it should get stuck on the outside of the vent rather than going in, so that it's obvious what happens. And is it obvious when it comes off from the body? It should like lift up and really be clear. And so it should probably move a little bit slow so that we can see what's happening."; he chose to keep the size): the tuft now starts at his fur edge on the vent's side (not over his face, brown on brown), pops up and out from him with a wiggle, then drifts slowly to the grate (2 seconds in all, `VENT.drift` in `party-vent.js`) and stays stuck on the outside of the grille, full size, instead of vanishing into it. The alarm waits until the first tuft has landed, so the cause shows first: alarm at 2.0 s after he steps on, was 1.6 s; Brian kept the 2.0 s. Brian's answers (clicked options, 2026-12-05): the soft puff (the game's own `swish`, no new audio file) replaces "suckIn" when fur lifts off him, and Brian then said "Puff everywhere" (clicked option, 2026-12-05): the Day 2 bay, the party hall's fur alarm and the costume vent (piece sucked off) all play it as a tuft lifts off him (the hall too, on the first lift and again on the alarm), `TUFT_PUFF` in `party-vent.js`; stuck tufts, like the ones in the air, are drawn ON TOP of Squatch where he stands on the grate and over the alarm's guards (the HUD and cards are page text, so they stay over the tufts); tufts stay all night on night one (no change). It stays until the section restarts (the party hall: until the scene ends). Same shared rule, so the hall, night one and the Day 2 bay all do it. No new words. Test: `tests/bay-vent.mjs`. Not yet played by a person.
 
@@ -102,6 +102,8 @@
 **[`DECISIONS.md`](DECISIONS.md) is the single source of truth for decisions.** If this page disagrees with it, `DECISIONS.md` wins. Where things stand is [`STATE.md`](STATE.md). Open asks are [`OPEN-ASKS.md`](OPEN-ASKS.md).
 
 ## Where main is (Chapter 1 redesign)
+
+2026-12-05 (plain dashes, then the band, branch `fix/plain-dash-highlight`, worktree `ssq-dashes`, not pushed, not merged): the yellow "go here and act" highlight no longer follows every bump of the thing (Brian, 2026-12-05: "I just want normal dashes - not swirls, but around the shape of the thing. I'm okay with not perfectly following shape of figure (like think ganitor looks okay)"). Shown a plain box he asked "Is there no in between where it hugs tight like in the previous version, but doesn't look all wavy?" and picked Band from stills. The line is now a rubber band: the convex hull of the thing's drawn pixels, padded 4 px, at most 12 straight dashed sides with slightly rounded corners; same gold, same 7.5 px dashes, same pulse. The pixels are read from the picture or the game's own drawing as before (`drawn-bounds.js thingPixels`; never a typed box), and only the real pixels of someone standing in front of the thing still cover the line. The shape lives in `src/modules/outline.js` (`bandPoints`, `bandOutline`), used by `bridge.js drawGoalOutline` for every thing in a picture or drawn by the game (plant, bed, desk, closet, rocket, bag, plate, bin, mailbox, vent). Doorways, flat rectangles (Ganitor's hallway photo wall) and the boxes round Mops or things the game draws with `highlightBox` stay plain rounded boxes (`plainOutline`), as they were. The old traced-outline code, `DRAWN_OUTLINE` and `tools/outline-options.mjs` are deleted. The soft white named glow (`named-glow.js`) is a separate path and does not change. Tests: `tests/outline-trace.mjs` (one convex polygon of at most 12 corners enclosing a thing with a bump, rounded corners, gold, dashed) and `tests/highlight-style.mjs` (every gold stroke in the game's frames is a rect, one rounded rect, or the band; no traced picture).
 
 2026-11-30 (`fix/bucket-home`, not merged), second part (Brian, 2026-11-30: "when he butted the bucket out the door, it didn't actually go out the door. And maybe we can have it read more of him actually head butting the bucket"): the bucket's way goes up to the locked picture's door opening and through it, hidden by the wall's edge (`mop-bucket.js` doorClip 925); each butt is a wind-up, a lunge to contact, a clonk (the existing "clang" pick) and a tip, then the roll with his head on it, both ways. DECISIONS "The bucket goes out through the door". Docs match main: yes. Not yet played by a person.
 
