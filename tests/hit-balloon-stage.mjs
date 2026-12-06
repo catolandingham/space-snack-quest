@@ -162,6 +162,51 @@ try {
     check("a hard hit straight up into the fan or the mirror ball still pops it (2 points to the other side)", pops.length === 2 && pops.every((q) => q.reason === "pop" && q.score[1] === 2 && !q.smash), pops);
     await page.close();
   }
+  // ---- Brian, 2026-12-05: "Plain bar slams everywhere". A hit just beside a drawn hazard slams; squarely on it pops. ----
+  {
+    const { page } = await open("&cut=0");
+    const hit = (xs) => page.evaluate((xs) => {
+      const hb = window.__HB, T = hb.T, out = [];
+      for (const x of xs) {
+        hb.startMatch(); hb.S.serveWait = false; hb.S.turn = 0; hb.S.lastHitter = 1; hb.S.screen = "play";
+        const pl = hb.players[0]; pl.x = x - 20; pl.tilt = 0;
+        hb.ball.phase = 0; hb.ball.x = x; hb.ball.y = hb.PAW_Y - 20; hb.ball.vx = 0; hb.ball.vy = 0; hb.ball.live = true;
+        pl.charging = true; pl.charge = T.chargeTime; hb.releaseHit(0);
+        let slam = false;
+        for (let i = 0; i < 900 && hb.S.screen === "play"; i++) { hb.update(1 / 60); if (hb.S.smash) slam = true; }
+        out.push({ x, reason: hb.S.reason, slam, score: hb.S.score.slice() });
+      }
+      return out;
+    }, xs);
+    // Where the balloon, resting against the truss, first clears each drawn hazard (found with the game's own hit test).
+    const edges = await page.evaluate(() => {
+      const hb = window.__HB, y = hb.T.ceilingY + hb.T.balloonRadius, rb = hb.popReach(), out = [];
+      const free = (x) => !hb.hitHazard(x, y, rb);
+      for (const h of hb.T.hazards) {
+        if (h.type === "lights") continue;
+        let l = h.x, r = h.x;
+        while (!free(l) && l > 0) l -= 1;
+        while (!free(r) && r < 960) r += 1;
+        out.push({ type: h.type, left: l, right: r, x: h.x });
+      }
+      const bulbs = hb.T.hazards.filter((q) => q.type === "lights").map((q) => ({ x0: q.x, w: q.w }));
+      return { out, bulbs, firstBulb: (() => { const q = hb.T.hazards.find((z) => z.type === "lights"); const u = 1 / (Math.max(2, q.count || 4) + 1); return q.x + u * q.w; })() };
+    });
+    const hbReach = 17;   // popTouch 0.5 of the balloon radius 34
+    const beside = [];
+    for (const e of edges.out) { beside.push(Math.round(e.left - 20), Math.round(e.right + 20)); }
+    const sides = await hit(beside);
+    check("a hard hit just beside the fan or the mirror ball (clear of the drawing) slams down instead of popping", sides.every((q) => q.slam), { edges, sides });
+    const centres = await hit(edges.out.map((e) => e.x).concat([Math.round(edges.firstBulb)]));
+    check("a hard hit squarely on the fan, the mirror ball or a light bulb still pops", centres.every((q) => q.reason === "pop" && q.score[1] === 2), centres);
+    const wire = await page.evaluate(() => {
+      const hb = window.__HB, q = hb.T.hazards.find((z) => z.type === "lights"), rb = hb.popReach(), y = hb.T.ceilingY + hb.T.balloonRadius;
+      // The string wire itself is plain truss: no hit-shape of its own, only the bulbs hanging from it pop.
+      return { wireOnly: !hb.hitHazard(q.x - rb - 30, y, rb), beyondEnd: !hb.hitHazard(q.x + q.w + rb + 20, y, rb) };
+    });
+    check("the string's wire and its mounts are plain bar: no pop shape outside the bulbs", wire.wireOnly && wire.beyondEnd, wire);
+    await page.close();
+  }
   // The same with real fingers: press, hold about 1.8 seconds, let go (balloon wobble fixed so this repeats).
   {
     const page = await browser.newPage();

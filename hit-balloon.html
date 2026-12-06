@@ -433,6 +433,7 @@ const HIT_BALLOON_TUNING = {
   smashBonus: 0,            // extra points when a smash is not returned. 0 = a smash point counts as a normal point.
   smashReturnChance: 0.32,  // how often the robot reads a smash in time to try to return it (it can still miss). About a third of bonks come back.
   robotSmashChance: 0.015,  // how often the robot tries a ceiling smash on its own. About 1 in 100 hits. The smash is Squatch's edge.
+  popTouch: 0.5,            // a pop needs a drawn hazard to reach the middle part of the balloon: this share of its radius (1 = any touch of its edge). 2026-12-05: Brian picked "plain bar slams everywhere", so the plain bar beside a hazard slams.
   hazardPad: 12,            // extra radius the robot uses when checking a path, so a little wobble will not pop a careful shot
 
   // --- Helpful cues. Turn any of these off with false. ---
@@ -1026,20 +1027,64 @@ function startHitBalloon(canvas, options) {
     });
   }
   // Bare stretches of ceiling (between the hazards) where a hard hit bonks and smashes down.
+  function popReach() { return T.balloonRadius * (T.popTouch == null ? 1 : T.popTouch); }
   function ceilingGaps() {
     const out = [], y = T.ceilingY + T.balloonRadius;
     let start = null;
     for (let x = 0; x <= W; x += 4) {
-      const free = x < W && !hitHazard(x, y, T.balloonRadius);
+      const free = x < W && !hitHazard(x, y, popReach());
       if (free && start === null) start = x;
       if (!free && start !== null) { if (x - start >= 24) out.push({ x0: start, x1: x, cx: (start + x) / 2 }); start = null; }
     }
     return out;
   }
+  // A pop needs the balloon to touch what is drawn (Brian, 2026-12-05: "Plain bar slams everywhere"). The hazard circles above
+  // stay as the outer bounds (they set the power bands), but a hit is tested against the drawn shapes inside them:
+  // the fan's blade disc, the mirror ball with its spikes, each bulb's glass, point and socket. Mounts, chains and the
+  // string wire between bulbs are plain truss: they never pop.
+  function circleTouchesPoly(cx, cy, rb, pts) {
+    let inside = false;
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      const a = pts[i], b = pts[j];
+      if (((a.y > cy) !== (b.y > cy)) && cx < (b.x - a.x) * (cy - a.y) / (b.y - a.y) + a.x) inside = !inside;
+      const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
+      const t = l2 ? clamp(((cx - a.x) * dx + (cy - a.y) * dy) / l2, 0, 1) : 0;
+      if (Math.hypot(cx - (a.x + t * dx), cy - (a.y + t * dy)) < rb) return true;
+    }
+    return inside;
+  }
+  function discoSpikes(h) {
+    const Rb = h.r * 0.66, out = [];
+    for (let i = 0; i < 8; i++) {
+      const a = S.time * 0.8 * 0.25 + (i / 8) * TAU;
+      out.push([
+        { x: h.x + Math.cos(a - 0.22) * Rb * 0.88, y: h.y + Math.sin(a - 0.22) * Rb * 0.88 },
+        { x: h.x + Math.cos(a) * (h.r - 0.5), y: h.y + Math.sin(a) * (h.r - 0.5) },
+        { x: h.x + Math.cos(a + 0.22) * Rb * 0.88, y: h.y + Math.sin(a + 0.22) * Rb * 0.88 },
+      ]);
+    }
+    return out;
+  }
+  function bulbTouches(bb, x, y, rb) {
+    const r = bb.r, gy = bb.y - r * 0.06;
+    if (Math.hypot(x - bb.x, y - gy) < rb + r * 0.94) return true;                                   // the round glass
+    const c = Math.cos(0.62) * r * 0.94, sn = Math.sin(0.62) * r * 0.94;
+    if (circleTouchesPoly(x, y, rb, [{ x: bb.x + c, y: gy + sn }, { x: bb.x - c, y: gy + sn }, { x: bb.x, y: bb.y + r }])) return true;   // the point
+    return circleTouchesPoly(x, y, rb, [{ x: bb.x - r * 0.32, y: bb.y - r }, { x: bb.x + r * 0.32, y: bb.y - r }, { x: bb.x + r * 0.32, y: bb.y - r * 0.58 }, { x: bb.x - r * 0.32, y: bb.y - r * 0.58 }]);   // the socket
+  }
   function hitHazard(x, y, r) {
     let found = null;
-    eachHazard((h) => {
-      if (!found && Math.hypot(x - h.x, y - h.y) < r + h.r) found = h;
+    (T.hazards || []).forEach((h) => {
+      if (found) return;
+      if (h.type === 'lights') {
+        lightBulbs(h).forEach((bb) => {
+          if (!found && Math.hypot(x - bb.x, y - bb.y) < r + bb.r + 2 && bulbTouches(bb, x, y, r)) found = { type: 'light-bulb', x: bb.x, y: bb.y, r: bb.r, parent: h };
+        });
+      } else if (h.type === 'disco') {
+        if (Math.hypot(x - h.x, y - h.y) < r + h.r) {
+          if (Math.hypot(x - h.x, y - h.y) < r + h.r * 0.66 + 2 || discoSpikes(h).some((sp) => circleTouchesPoly(x, y, r, sp))) found = h;
+        }
+      } else if (Math.hypot(x - h.x, y - h.y) < r + h.r) found = h;           // the fan: its blades sweep the whole disc
     });
     return found;
   }
@@ -1099,7 +1144,7 @@ function startHitBalloon(canvas, options) {
       return;
     }
     if (ball.y < lineYNow()) S.crossed = true;
-    const hz = hitHazard(ball.x, ball.y, T.balloonRadius);
+    const hz = hitHazard(ball.x, ball.y, popReach());
     if (hz) {
       // The other player (not the one who last hit it) gets the pop points.
       const hitter = S.lastHitter >= 0 ? S.lastHitter : S.turn;
@@ -2664,7 +2709,7 @@ function startHitBalloon(canvas, options) {
       serve, scorePoint, spawnPop, startMatch, pressButton, passGame, startCharge, releaseHit, aimAt,
       LOSS_AGAIN, LOSS_GIVEUP, END_BUTTON,
       sweetFraction, dangerFraction, hitPower, gravityNow, powerMul, lineYNow,
-      sweetApexY, dangerApexY, hazardBandY, hazardCircles, ceilingGaps,
+      sweetApexY, dangerApexY, hazardBandY, hazardCircles, ceilingGaps, hitHazard, popReach,
       predict, timeUntil, reachOf, update,
       pause() { stopped = true; cancelAnimationFrame(raf); },
       PAW_Y, BUTTON, pagePoint, viewOf, portrait, scorePlace,
