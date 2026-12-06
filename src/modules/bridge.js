@@ -66,7 +66,7 @@ import { tickAutoLines } from "./auto-line.js";
 import { ventPullForPicture, ventPullDrawn } from "./vent-pull.js";
 import { duckHolds } from "./duck-hold.js";
 import { catchMomentSteps, drawCatchMoment, catchMomentNow } from "./catch-moment.js";
-import { setPeopleDrawers, strokeBehindPeople, outlineChecks, drawnBoxKept, pictureThingBox, thingPixels } from "./drawn-bounds.js";
+import { setPeopleDrawers, strokeBehindPeople, outlineChecks, pictureThingBox, thingPixels } from "./drawn-bounds.js";
 import { drawLockupPicture } from "./lockup-pictures.js";
 import { peopleDrawersNow, pushOut, depthItems, addDepthSource, addInFront, outOfBed } from "./room-model.js";
 import { setRoomEngine, roomWaypoint, walkerSolids, freeSpot, homeDepthItems, homeDepthDrawn, physicsNow, physicsLog, clearPhysicsLog, HOME_BASELINES, afterMove } from "./room-model.js";
@@ -728,10 +728,13 @@ export function createBridge() {
       // the dashed rubber band goes round the hull of these pixels (Brian 2026-12-05, "Band"). The bottom of
       // their box is also the thing's foot line (where it meets the floor), for who stands in front of it. A flat rect's foot is its bottom.
       let drawn = null;
+      let M = null;
       if (target.rect) drawn = target.rect;
       else if (target.source) {
+        // a thing the game draws: its own set pixels give the box, so its foot line is its lowest real pixel, not the search box's bottom
         const src = target.source();
-        drawn = src ? drawnBoxKept(room + ":" + spotId + ":foot", (g) => g.drawImage(src, 0, 0, 960, 640), target.trace) : null;
+        M = src ? thingPixels(room + ":" + spotId + ":px:drawn", src, target.trace) : null;
+        drawn = M && M.box;
       } else if (picture && picture.complete && picture.naturalWidth) drawn = pictureThingBox(room + ":" + spotId + ":foot:" + picture.src, picture, target.trace);
       if (!drawn) return target.rect || target.trace; // (nothing readable yet: no line, never a typed box round a drawn thing)
       strokeBehindPeople(ctx, { x0: drawn.x0, y0: drawn.y0, x1: drawn.x1, y1: drawn.y1, foot: drawn.y1 }, (c) => {
@@ -742,7 +745,7 @@ export function createBridge() {
         c.strokeStyle = OUTLINE.color;
         if (target.rect) c.strokeRect(drawn.x0, drawn.y0, drawn.x1 - drawn.x0, drawn.y1 - drawn.y0);
         else {
-          const M = thingPixels(room + ":" + spotId + ":px:" + (target.source ? "drawn" : picture.src), target.source ? target.source() : picture, target.trace);
+          M = M || thingPixels(room + ":" + spotId + ":px:" + picture.src, picture, target.trace);
           M && bandOutline(c, bandPoints(M, 4));
         }
         c.restore();

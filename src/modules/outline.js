@@ -67,16 +67,27 @@ function hull(p) {
   for (const q of [...p].reverse()) { while (up.length > 1 && cross(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
   return lo.slice(0, -1).concat(up.slice(0, -1));
 }
+// Cuts a convex polygon down to `n` corners without ever moving inside it: drop the edge whose two neighbouring sides, extended, meet
+// soonest outside it (the new corner), so the polygon only grows and every pixel it enclosed stays enclosed.
 function shrink(p, n) {
   p = [...p];
   while (p.length > n) {
-    let bi = 0, ba = 1e9;
-    for (let i = 0; i < p.length; i++) {
-      const a = p[(i + p.length - 1) % p.length], b = p[i], c = p[(i + 1) % p.length];
-      const ar = Math.abs(cross(a, b, c));
-      if (ar < ba) { ba = ar; bi = i; }
+    const L = p.length;
+    let best = -1, bq = null, ba = Infinity;
+    for (let i = 0; i < L; i++) {
+      const a = p[(i + L - 1) % L], b = p[i], c = p[(i + 1) % L], d = p[(i + 2) % L];
+      // lines a->b and d->c meet at q, beyond the edge b->c
+      const r = [b[0] - a[0], b[1] - a[1]], t = [c[0] - d[0], c[1] - d[1]], den = r[0] * t[1] - r[1] * t[0];
+      if (Math.abs(den) < 1e-9) continue;
+      const u = ((d[0] - a[0]) * t[1] - (d[1] - a[1]) * t[0]) / den, v = ((d[0] - a[0]) * r[1] - (d[1] - a[1]) * r[0]) / den;
+      if (u < 1 || v < 1) continue; // (the sides diverge: no corner beyond the edge)
+      const q = [a[0] + r[0] * u, a[1] + r[1] * u], area = Math.abs(cross(b, q, c)) / 2;
+      if (area < ba) { ba = area; best = i; bq = q; }
     }
-    p.splice(bi, 1);
+    if (best < 0) break;
+    const j = (best + 1) % L;
+    p[best] = bq;
+    p.splice(j, 1);
   }
   return p;
 }
@@ -85,17 +96,20 @@ function shrink(p, n) {
  * thingMask, placed at game position x, y), padded `pad` outside, cut down to at most 12 corners. Straight sides, nothing wavy.
  */
 export function bandPoints(M, pad = 4) {
+  if (M.band) return M.band; // (kept with the mask: the thing's pixels do not change)
   const { m, w, h } = M, pts = [];
   const on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && m[y * w + x];
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (m[y * w + x] && !(on(x + 1, y) && on(x - 1, y) && on(x, y + 1) && on(x, y - 1)))
     pts.push([x + M.x, y + M.y], [x + 1 + M.x, y + M.y], [x + M.x, y + 1 + M.y], [x + 1 + M.x, y + 1 + M.y]);
+  if (!pts.length) return (M.band = []);
   let H = hull(pts);
   const pp = [];
   for (const [x, y] of H) for (let k = 0; k < 16; k++) pp.push([x + pad * Math.cos((k * Math.PI) / 8), y + pad * Math.sin((k * Math.PI) / 8)]);
-  return shrink(hull(pp), 12);
+  return (M.band = shrink(hull(pp), 12));
 }
 /** Strokes the band round `P` (bandPoints) on `c` as it is set up (highlightLine): straight dashed sides, slightly rounded corners (radius `r`). */
 export function bandOutline(c, P, r = 7) {
+  if (P.length < 3) return;
   c.beginPath();
   const n = P.length;
   for (let i = 0; i < n; i++) {

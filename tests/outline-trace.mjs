@@ -58,6 +58,31 @@ check("it encloses every pixel of the thing, the bump included", out === 0 && in
 let far = 0;
 for (const [x, y] of P) if (Math.max(box.x0 - x, x - box.x1, box.y0 - y, y - box.y1) > 8) far++;
 check("it stays close to the thing (no corner more than 8 px outside its box)", far === 0, far);
+// Shapes that used to cut inside: a circle and a star mask, every set pixel inside the band (also after the cut down to 12 corners); and the empty and one-pixel masks do not throw.
+function shapeCheck(name, f) {
+  const W = 160, H = 160, m = new Uint8Array(W * H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) f(x - 80, y - 80) && (m[y * W + x] = 1);
+  const B = bandPoints({ m, w: W, h: H, x: 0, y: 0 }, 4), s2 = Math.sign(cr(B[0], B[1], B[2]));
+  const inB = (x, y) => B.every((p, i) => s2 * cr(p, B[(i + 1) % B.length], [x, y]) >= -1e-6);
+  let miss = 0;
+  for (let k = 0; k < W * H; k++) if (m[k] && !(inB((k % W) + 0.5, Math.floor(k / W) + 0.5) && inB(k % W, Math.floor(k / W)) && inB((k % W) + 1, Math.floor(k / W) + 1))) miss++;
+  check(`${name}: at most 12 corners and every set pixel inside the band`, B.length <= 12 && B.length >= 3 && miss === 0, { corners: B.length, miss });
+}
+shapeCheck("a circle", (x, y) => x * x + y * y <= 60 * 60);
+shapeCheck("a star", (x, y) => { const r = Math.hypot(x, y), a = Math.atan2(y, x); return r <= 35 + 40 * Math.max(0, Math.cos(5 * a)) ** 2; });
+let threw = false;
+try {
+  const e = bandPoints({ m: new Uint8Array(100), w: 10, h: 10, x: 0, y: 0 }, 4), one = new Uint8Array(100);
+  one[55] = 1;
+  const o = bandPoints({ m: one, w: 10, h: 10, x: 0, y: 0 }, 4);
+  bandOutline(new Proxy({}, { get: () => () => {} }), e);
+  bandOutline(new Proxy({}, { get: () => () => {} }), o);
+  check("an empty mask has no band and a one-pixel mask has one", e.length === 0 && o.length >= 3, [e.length, o.length]);
+} catch (err) { threw = String(err); }
+check("an empty or one-pixel mask does not throw", !threw, threw);
+const Mk = { m: thing, w, h, x: 0, y: 0 };
+check("the band is kept with the mask (the same points the second time)", bandPoints(Mk, 4) === bandPoints(Mk, 4));
+
 // A recording canvas context: what the highlight asks it to draw.
 const calls = [];
 const ctx = new Proxy({}, { get: (t, k) => (k in t ? t[k] : (...a) => calls.push([k, ...a])), set: (t, k, v) => ((t[k] = v), calls.push(["set", k, v]), true) });

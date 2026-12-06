@@ -205,7 +205,15 @@ export function thingPixels(key, source, near) {
     c.height = h;
     const g = c.getContext("2d", { willReadFrequently: true });
     g.drawImage(source, (x * sw) / 960, (y * sh) / 640, (w * sw) / 960, (h * sh) / 640, 0, 0, w, h);
-    out = { m: thingMask(g.getImageData(0, 0, w, h).data, w, h), w, h, x, y };
+    const m = thingMask(g.getImageData(0, 0, w, h).data, w, h);
+    let bx0 = w, by0 = h, bx1 = -1, by1 = -1;
+    for (let k = 0; k < w * h; k++)
+      if (m[k]) {
+        const px = k % w, py = (k - px) / w;
+        px < bx0 && (bx0 = px), px > bx1 && (bx1 = px), py < by0 && (by0 = py), py > by1 && (by1 = py);
+      }
+    // (`box`: the box of the thing's own set pixels, whose bottom row is its foot line)
+    out = { m, w, h, x, y, box: bx1 < 0 ? null : { x0: x + bx0, y0: y + by0, x1: x + bx1 + 1, y1: y + by1 + 1 } };
   } catch (e) {
     out = null; // (a picture the browser will not let us read: no line)
   }
