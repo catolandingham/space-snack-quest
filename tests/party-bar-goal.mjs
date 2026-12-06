@@ -26,6 +26,7 @@ const view = readFileSync(join(root, "src", "modules", "party-view.js"), "utf8")
   free = readFileSync(join(root, "src", "modules", "party-free.js"), "utf8");
 check("the view outlines the bar (HALL.bar) with the goal outline when it is next", /barIsNext\(p\) && highlightBox\(ctx, HALL\.bar/.test(view));
 check("free play sets the chip while it is next and clears it after", /barNext && !E\(\)\.get\("ch1Chip"\) \? h\.chip\("chip-bar-snack"\)/.test(free));
-check("the dance ring is not drawn while the bar is next, so only the bar is yellow (every-goal-has-target found a yellow circle at the dance spot)", /danceRing: [^\n]*!barIsNext\(p\)/.test(view));
+const hallSrc = readFileSync(join(root, "src", "modules", "party-hall.js"), "utf8");
+check("the dance ring is not drawn while the bar is next, so only the bar is yellow (every-goal-has-target found a yellow circle at the dance spot)", /danceRing: [^\n]*danceRingShown\(p/.test(view) && /export function danceRingShown[^]*?!barIsNext\(p\)/.test(hallSrc) && !hall.danceRingShown(P({}), true));
 if (fails.length) (console.log("Failed: " + fails.join(", ")), process.exit(1));
 console.log("party-bar-goal checks passed");

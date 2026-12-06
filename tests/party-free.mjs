@@ -12,7 +12,7 @@
  *     the plants and the vent do nothing to a disguise; a piece comes off only when the pyramid crashes and on the
  *     octopus's second hug, and it flies (it is seen landing, never just gone); with nothing left on, the vent's fur
  *     rule is back;
- *   - the dance: DANCE · circle in the spotlight opens the whole screen with the stick and button hidden and its
+ *   - the dance: DANCE in the spotlight opens the whole screen with the stick and button hidden and its
  *     own ↺; every tap is a move and the crowd cheers louder; it ends with the song; the guests clap;
  *   - the snacks: GRAB · snacks on the action button at the
  *     bar opens the close-up, each tapped snack is stars, pulling a snack two others stand on topples the pyramid
@@ -414,8 +414,8 @@ const warningDiscs = (page, ms) =>
   await place(page, hall.HALL.vent.x + 30, hall.HALL.vent.y + 10);
   // (Brian 2026-11-25, showing-5 note 3, and R108: in disguise the vent sucks in his costume, a piece at a time)
   let s = await until(page, (q) => q.now.gone.length >= 1, 4000);
-  const heard = (await played(page)).slice(before).filter((x) => ["fwip", "pieceOff", "suction", "suckIn"].includes(x));
-  g.check("after his first minute, staying at the vent in a whole disguise: it sucks his hat in (the warning, then the piece flies into the grille), and no alarm", !!s && s.now.gone[0] === "head" && !s.now.alarm && heard.includes("suction") && heard.includes("pieceOff"), s && [s.now.gone, s.now.alarm, heard]);
+  const heard = (await played(page)).slice(before).filter((x) => ["fwip", "pieceOff", "suction", "suckIn", "swish"].includes(x));
+  g.check("after his first minute, staying at the vent in a whole disguise: it sucks his hat in (the warning, then the piece flies into the grille), and no alarm", !!s && s.now.gone[0] === "head" && !s.now.alarm && heard.includes("suction") && heard.includes("pieceOff") && heard.includes("swish") && !heard.includes("suckIn"), s && [s.now.gone, s.now.alarm, heard]);
   await sleep(250);
   await still(page, "p6-vent-costume");
   // stepping away, it takes nothing more
@@ -436,11 +436,11 @@ const warningDiscs = (page, ms) =>
   const { page, errors } = await open("party:P6");
   const stars0 = (await st(page)).stars;
   await walk(page, hall.DANCE_SPOT.x, hall.DANCE_SPOT.y + 4);
-  let s = await until(page, (q) => q.act === "DANCE · circle", 8000);
-  g.check("in the spotlight the button is DANCE · circle", !!s, s && s.act);
+  let s = await until(page, (q) => q.act === "DANCE", 8000);
+  g.check("in the spotlight the button is DANCE", !!s, s && s.act);
   await sleep(300);
   const lab = await overSquatch(page);
-  g.check("DANCE · circle: no words are drawn beside the thing (the gold line alone, #110)", !lab.label_ && !lab.label, lab);
+  g.check("DANCE: no words are drawn beside the thing (the gold line alone, #110)", !lab.label_ && !lab.label, lab);
   await press(page);
   s = await until(page, (q) => q.full, 3000);
   g.check("the dance fills the screen", !!s);
@@ -807,7 +807,7 @@ const runAway = (page, secs, stopAt) =>
 {
   const { page } = await open("party:P6");
   await walk(page, hall.DANCE_SPOT.x, hall.DANCE_SPOT.y + 4);
-  await until(page, (q) => q.act === "DANCE · circle", 8000);
+  await until(page, (q) => q.act === "DANCE", 8000);
   await press(page);
   await until(page, (q) => q.full, 3000);
   await page.touchscreen.tap(375 - 36, 36);
@@ -832,7 +832,7 @@ const runAway = (page, secs, stopAt) =>
 {
   const { page } = await open("party:P6");
   await walk(page, hall.DANCE_SPOT.x, hall.DANCE_SPOT.y + 4);
-  await until(page, (q) => q.act === "DANCE · circle", 8000);
+  await until(page, (q) => q.act === "DANCE", 8000);
   await press(page);
   await until(page, (q) => q.full, 3000);
   await page.touchscreen.touchStart(34, 34);
