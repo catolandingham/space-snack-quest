@@ -427,6 +427,12 @@ try {
       check(`${vw}: tapping the skip button ends the intro and the serve is ready`, sk.cut === null && sk.screen === "play" && sk.wait === true, sk);
       await page.close();
     }
+    {
+      const { page } = await open("&cut=0");
+      const r = await page.evaluate(() => { const hb = window.__HB, c = hb.END_CARD; const inside = (b) => b.x - c.x >= 30 && c.x + c.w - (b.x + b.w) >= 30 && b.y - c.y >= 10 && c.y + c.h - (b.y + b.h) >= 10; return { c, win: inside(hb.END_BUTTON), again: inside(hb.LOSS_AGAIN), give: inside(hb.LOSS_GIVEUP), lm: hb.LOSS_AGAIN.x - c.x, rm: c.x + c.w - hb.LOSS_GIVEUP.x - hb.LOSS_GIVEUP.w, gap: hb.LOSS_GIVEUP.x - hb.LOSS_AGAIN.x - hb.LOSS_AGAIN.w }; });
+      check("every end-card button sits inside its card with even margins (at least 30 px) and the two loss buttons do not touch", r.win && r.again && r.give && r.lm === r.rm && r.gap >= 10, r);
+      await page.close();
+    }
     // the outro: a "SKIP" pill from its first moment; a tap and a key both go straight to onEnd, with the same payload
     for (const how of ["tap", "key"]) {
       const { page, ended } = await open("");

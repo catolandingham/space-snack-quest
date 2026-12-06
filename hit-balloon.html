@@ -862,8 +862,9 @@ function startHitBalloon(canvas, options) {
   const BUTTON = { x: W / 2 - 230, y: 450 + cardShift, w: 460, h: 110 };
   const END_BUTTON = { x: W / 2 - 230, y: 385 + cardShift, w: 460, h: 110 };
   // Robot wins: PLAY AGAIN and "Back to the party" (was GIVE UP). Back to the party passes with no points (a loss counts as done).
-  const LOSS_AGAIN = { x: W / 2 - 290, y: 360 + cardShift, w: 230, h: 110 };
-  const LOSS_GIVEUP = { x: W / 2 - 40, y: 360 + cardShift, w: 330, h: 110 };
+  const END_CARD = { x: W / 2 - 380, y: 140 + cardShift, w: 760, h: 380 };   // the win / loss card; its buttons sit 40 px inside it
+  const LOSS_AGAIN = { x: W / 2 - 340, y: 360 + cardShift, w: 260, h: 110 };
+  const LOSS_GIVEUP = { x: W / 2 - 60, y: 360 + cardShift, w: 400, h: 110 };
   // An old room y (ceiling at 16) moved into the phone's taller court.
   function yFrom(oldY) {
     const z = T.phoneZ || 1;
@@ -2369,7 +2370,7 @@ function startHitBalloon(canvas, options) {
       drawHazardHint(348 + cardShift);
       drawCardButton(BUTTON, 'BACK');
     } else if (kind === 'end' || kind === 'done') {
-      rr(ctx, W / 2 - 300, 140 + cardShift, 600, 380, 16, '#ffffff', 4);
+      rr(ctx, END_CARD.x, END_CARD.y, END_CARD.w, END_CARD.h, 16, '#ffffff', 4);
       const won = S.score[0] > S.score[1];
       cardLabel(won ? 'You win!' : 'Robot wins!', W / 2, 220 + cardShift, 56, INK);
       cardLabel('Squatch ' + S.score[0] + '  \u00b7  Robot ' + S.score[1], W / 2, 300 + cardShift, 28, INK);
@@ -2892,7 +2893,7 @@ function startHitBalloon(canvas, options) {
     window.__HB = {
       S, ball, players, T, keys, pops,
       serve, scorePoint, spawnPop, startMatch, pressButton, passGame, startCharge, releaseHit, aimAt,
-      LOSS_AGAIN, LOSS_GIVEUP, END_BUTTON,
+      LOSS_AGAIN, LOSS_GIVEUP, END_BUTTON, END_CARD,
       sweetFraction, dangerFraction, hitPower, gravityNow, powerMul, lineYNow,
       sweetApexY, dangerApexY, hazardBandY, hazardCircles, ceilingGaps, hitHazard, popReach,
       predict, timeUntil, reachOf, update,
