@@ -134,12 +134,22 @@ const W = Object.fromEntries(ESCAPE_LINES.map((l) => [l.id, l.text]));
     ss.drawFrame();
     out.box = d().drew.box;
     out.step1 = d().state.step;
+    out.chipNote = n.ch1Chip;
     out.read = press();
     ss.drawFrame();
     out.note = d().drew.note;
+    out.chips = [out.chip0, out.chipNote];
+    for (let i = 0; i < 400 && !(d().state.step === "packnote" && n.ctrl && !n.cur); i++) {
+      n.cur && ((n.bt = 1), ss.opTap());
+      ss.tick(0.1);
+    }
+    ss.drawFrame();
+    out.chips.push(n.ch1Chip);
+    out.packMark = !!d().drew.mark;
     return out;
   });
   g.check("c: pickup morning: no note on the pillow; OPEN · box, and the note is already inside (a pink corner still showing); then READ · note, the signed note", o.step0 === "box" && o.open === "OPEN · box" && o.box && o.box.noteInside && o.box.pinkShows && o.step1 === "note" && o.read === "READ · note" && o.note && o.note.signed, o);
+  g.check("c: the goal moves forward each step (open the Guardian Box, read the note, put the note back: NEEDS BRIAN'S YES for the last chip), each outlined", JSON.stringify(o.chips) === JSON.stringify(["Squatch: open the Guardian Box", "Squatch: read the note", "Squatch: put the note back"]) && o.packMark, o.chips);
   g.check("c: no folded note is drawn on the pillow any more (the old way is gone from the code)", !/drawFoldedNote/.test(readFileSync(M("pickup.js"), "utf8") + readFileSync(M("pickup-art.js"), "utf8")) && !/noteAt|note: Object\.freeze/.test(readFileSync(M("pickup-place.js"), "utf8")));
   g.check("c: no page errors on pickup morning", errors.length === 0, errors);
   await page.close();

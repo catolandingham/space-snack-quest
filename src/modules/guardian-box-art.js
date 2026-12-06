@@ -20,6 +20,8 @@ const clamp01 = (k) => Math.max(0, Math.min(1, k));
 export const NOTE_REST = Object.freeze({ x: 430, y: 345, a: 0.06, w: 200, h: 120 });
 /** The box round the note lying there, for the goal's outline (READ · note). */
 export const NOTE_BOX = Object.freeze({ x0: 326, y0: 278, x1: 534, y1: 412 });
+/** The open box's inside, for the goal's outline (PACK · note). */
+export const BOX_INNER = Object.freeze({ x0: 250, y0: 226, x1: 710, y1: 516 });
 /** Seconds the night's picture plays: the hoof comes down with the note (0 to 1.6), lets go and lifts away (to 2.6), a still last frame. */
 export const NOTE_BOX_SECONDS = 3;
 

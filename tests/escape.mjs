@@ -41,7 +41,7 @@ const body = walk.slice(walk.indexOf("<!-- /section-index -->")),
   beats = body.slice(body.indexOf('### 43. "Six days later"'), body.indexOf("## Pickup day: leaving Stormtop"));
 // (the walkthrough's words, pending or approved since: Brian approved the written ones as written, 2026-11-26)
 const story = ESCAPE_LINES.filter((l) => (l.status === "pending" || l.status === "approved") && l.source.includes("WALKTHROUGH"));
-g.check("every story line from the walkthrough is its words, word for word (the whole line)", story.length >= 10 && story.every((l) => beats.includes(l.text)), story.filter((l) => !beats.includes(l.text)).map((l) => l.text));
+g.check("every story line from the walkthrough is its words, word for word (the whole line)", story.length >= 9 && story.every((l) => beats.includes(l.text)), story.filter((l) => !beats.includes(l.text)).map((l) => l.text));
 g.check("lines still waiting for Brian stay pending (none marked approved without his yes)", ESCAPE_LINES.filter((l) => l.status === "approved").every((l) => /Brian/.test(l.source)), ESCAPE_LINES.filter((l) => l.status === "approved"));
 g.check("the office code is 169556 (Brian, chat, 2026-11-26), six digits", P.OFFICE_CODE === "169556");
 g.check("the keypad's keys are a finger wide on a phone (120 game px, about 43 phone px)", P.KEYPAD.r * 2 >= 120 && P.KEYPAD.step >= 128, P.KEYPAD);

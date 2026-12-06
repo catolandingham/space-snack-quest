@@ -82,7 +82,7 @@ import { ES_HOME, ES_DOORS, FOLLOW, ES_BAY, VENT_ROOM } from "./escape-place.js"
 import { doorAt, doorTo, markDoor, freshTrail, followStep } from "./escape-doors.js";
 import { markBox, blurBehind, drawHearts, drawPinnedBrochure, esWords } from "./escape-art.js";
 import { drawNoteCloseup, drawDeskThings } from "./escape-vent-art.js";
-import { drawBoxCloseup, NOTE_BOX } from "./guardian-box-art.js";
+import { drawBoxCloseup, NOTE_BOX, BOX_INNER } from "./guardian-box-art.js";
 import { MORNING_THINGS } from "./home-morning-art.js";
 import { LUNCH_SOLIDS, LUNCH_BOUNDS } from "./lunch-sneak-place.js";
 import { createGuestArt } from "./guests.js";
@@ -342,7 +342,7 @@ export function createPickup(bridge) {
       e.run(() => {
         L().heartsAt = -1;
         go("packnote", { cu: "box", cover: 0 });
-        control("chip-box");
+        control("chip-pack-note");
       }),
     ]);
   }
@@ -1516,7 +1516,7 @@ export function createPickup(bridge) {
       e = E();
     if (!l || !e.get("ctrl")) return [];
     if (l.step === "note" && l.cu === "box") return [{ ...hot("pk-note", "button-note", readNote), thing: NOTE_BOX }];
-    if (l.step === "packnote" && l.cu === "box") return [hot("pk-pack-note", "button-pack-note", packNote)];
+    if (l.step === "packnote" && l.cu === "box") return [{ ...hot("pk-pack-note", "button-pack-note", packNote), thing: BOX_INNER }];
     if (l.step === "dress" && l.cu === "dress") {
       const p = dressNext(l.dress);
       return p ? [hot("pk-wear", "button-wear-" + p.id, wearNext)] : [];
@@ -1929,6 +1929,7 @@ export function createPickup(bridge) {
     if (l.cu === "box") (blurBehind(ctx), (drew.box = drawBoxCloseup(ctx, l.cover, t, l.step === "note")));
     // the goal's outline round the note lying in the box (yellow: go here and act)
     l.cu === "box" && l.step === "note" && (drew.mark = markBox(ctx, NOTE_BOX, t));
+    l.cu === "box" && l.step === "packnote" && !(l.cover > 0) && (drew.mark = markBox(ctx, BOX_INNER, t));
     // fix 79: the snip in the room: stroking his beard (eyes wet), turned away, the long beard held out, the hug
     if (room === "closet" && ["stroke", "tosnip", "snipped"].includes(l.step)) drew.snipMoment = snipMoment(ctx, l, m, moScale(room), t);
     if (l.cu === "dress") drew.dress = drawDressCloseup(ctx, e, l.dress, t);
@@ -2191,7 +2192,7 @@ export function createPickup(bridge) {
       e.place("mops", step === "poster" ? PK_HOME.posterAt.x - 120 : PK_HOME.mops.x, step === "poster" ? PK_HOME.posterAt.y + 40 : PK_HOME.mops.y);
       e.face("mops", -1);
       go(step, step === "packnote" || step === "note" ? { cu: "box" } : {});
-      return control({ note: "chip-note", box: "chip-box", packnote: "chip-box", poster: "chip-poster", pack: "chip-pack", bucket: "chip-pack", snacks: "chip-pack", label: "chip-label", getin: "chip-get-in" }[step]);
+      return control({ note: "chip-note", box: "chip-box", packnote: "chip-pack-note", poster: "chip-poster", pack: "chip-pack", bucket: "chip-pack", snacks: "chip-pack", label: "chip-label", getin: "chip-get-in" }[step]);
     }
     if (step === "tape") return (Object.assign(L(), { crate: "ship" }), toOffice());
     if (step === "cake" || step === "bite" || step === "hide" || step === "crewbleat") {

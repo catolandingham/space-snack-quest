@@ -39,6 +39,7 @@ export const PICKUP_LINES = Object.freeze(
     pkPend("sq-know", "sq", "They know!", 53, "NEW"),
     pkPend("sq-not-mad", "sq", "They're not mad.", 53, "NEW"),
     pkNew("chip-box", "chip", "Squatch: open the Guardian Box", 53),
+    pkNew("chip-pack-note", "chip", "Squatch: put the note back", 53, "2026-12-05: the note is now read in the box, so the goal for PACK · note needs its own line (the chip was \"open the Guardian Box\" twice, a step back); NEEDS BRIAN'S YES"),
     pkPend("button-open-box", "button", "OPEN · box", 53, "the button the pass names"),
     pkPend("button-pack-note", "button", "PACK · note", 53, "the button the pass names"),
     pkPend("sq-safe", "sq", "Safe.", 53, "NEW, a thought as the note covers the pink", 8),
