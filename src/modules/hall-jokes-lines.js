@@ -1,5 +1,5 @@
 /**
- * Every word of the three old hall jokes Brian approved on 2026-11-30 ("We need what's a ganitor, early on..." and "Let's try them all", r9-approvals-2026-11-28.md), which a code cleanup
+ * Every spoken word of the hall jokes that are in (Hypo-Alien-Genic; Brian 2026-11-30, "Let's try them all", r9-approvals-2026-11-28.md, and his 2026-12-04 answers: GANITOR off Day 1, the wanted poster out; the plaque has no spoken line), which a code cleanup
  * took out on 2026-11-29 (commit 29e72eb5, with the old Chapter 1 scoring). The words and the speakers are the
  * originals, copied from src/game/11-ch1-hall.js as it was before that commit (git show 29e72eb5^:src/game/11-ch1-hall.js).
  *   id      the line's name in the code and in tests/hall-jokes.mjs

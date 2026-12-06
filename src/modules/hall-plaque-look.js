@@ -83,6 +83,8 @@ export function createPlaqueLook(bridge) {
     // ↺ or the chapter reset cleared its steps: it ends (the card shuts)
     settleEgg(e, plRun);
     plRun && plRun.ended && plView && plCloseCard();
+    // the room or scene changed under an open card (the chapter reset, a jump): it ends and the card shuts
+    plView && !(e.room() === "passage" && e.get("ch1Lunch")) && (plRun && plRun.end(!e.get("ctrl") && !e.get("cur")), plCloseCard());
   });
   return {
     /** Tests: whether the card is open, and the run. */

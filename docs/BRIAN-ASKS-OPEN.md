@@ -153,7 +153,7 @@ Added 2026-12-04 (from the 2026-11-30 audit, PRs #145 to #147, and Brian's answe
 
 ### Morning and home
 - Thought bubbles for animals. "Thought bubble is fine just was pointing out it was not in the version you showed" (S 593).
-- Mops goat body and tail. "Full beard to floor, remember!! And more goat body" (S 522). He is called "Janitor, goat janitor is what mops is called." (G 565); Old unused scenes hold some of these words. (The first-goat-janitor humor is built: "What's a GANITOR?" in the first morning, `feat/hall-jokes-back`.)
+- Mops goat body and tail. "Full beard to floor, remember!! And more goat body" (S 522). He is called "Janitor, goat janitor is what mops is called." (G 565); Old unused scenes hold some of these words. (The GANITOR reveal is NOT on Day 1: Brian, 2026-12-04, "I don't like ganitor reveal on day 1"; see N3.)
 - Things to touch on the walk to the room. "maybe look around, maybe there's another thing or two he can interact with on the way." (S 405).
 - Bedtime story flashback: Mops at his desk, Guardians, big furry Sasquatches. "I agree with A, that works really well." (S 429).
 - Sasquatch family visits and is sent back. "We Should Show Sasquatch Family Coming To Visit" (P L120).
@@ -279,7 +279,7 @@ Open pull requests (each says what it builds; the question for him, if any, is i
 - **#163, audit: rules that hold in some rooms but not others** (look only). Today's ask (2026-12-04, Squatch Pickup Chat): "can / should we audit for similar ones?" Failures, all the floor-vent rule: the pickup-day bay vent (swirl drawn, no fur, no costume tug); the escape-night bay vent (no fur); the hall vent in the escape bar trip and on pickup day (not drawn, no rule); the hall vent in the Day 2 lunch sneak and in 36b. The PR asks Brian whether the hall vent is on by day (it guessed); the vent rule R2 in "Build next" settles it. Not assessed: scripted walks round furniture outside the home, doorways in the party's walk home and home alone, solidity between people outside home.
 - **Reports, not code:** #131 (cones always on; cones are missing on the band, the sleepwalker, sleeping bay robots, Lou at the machine, the office robot, two pickup-day guests, the hallway robot, the pizza bot's eye and the ramp worker, and come back only when he walks up: see R1), #132 (sound and music review: its two problems without an ask are in `docs/CHAPTER-1-PROBLEMS.md`, problem 20), #145 (Grok's audit, folded into items 13 and 19), #146 (Squatchbot Dos: the phone layout, item 18, and the Chapter 2 rooms, section 4), #147 (Squatchbot: items 13 and 21, and section 2's two questions).
 
-Being built, no pull request yet: `fix/eyes-everywhere` (the lunch crate stack and the mailbox eyes, above) and `feat/hall-jokes-back` (the Ganitor hall jokes removed in 29e72eb5, back; see item 24).
+Being built, no pull request yet: `fix/eyes-everywhere` (the lunch crate stack and the mailbox eyes, above) and `feat/hall-jokes-back` (Hypo-Alien-Genic kept, the memorial plaque and LOOK · plaque in, GANITOR off Day 1; see N3 and item 24).
 
 Merges #68 to #79 and the earlier "merged today" notes are in git history and `docs/MASTER-BACKLOG.md`.
 

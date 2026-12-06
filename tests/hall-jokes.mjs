@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { startGame, sleep, root } from "./game-page.mjs";
 import { HALL_JOKE_LINES } from "../src/modules/hall-jokes-lines.js";
-import { PLAQUE, PLAQUE_WORDS, HALL_PHOTOS, HALL_WALL } from "../src/modules/hall-jokes-art.js";
+import { PLAQUE, PLAQUE_WORDS, HALL_PHOTOS, HALL_WALL, drawPlaqueAt } from "../src/modules/hall-jokes-art.js";
 
 const W = Object.fromEntries(HALL_JOKE_LINES.map((l) => [l.id, l.text]));
 const g = await startGame({ port: 9930, name: "hall-jokes" });
@@ -148,9 +148,49 @@ g.check("4. pressing it opens the plaque card, no bubble, the lunch step unchang
 g.check("4. a tap closes the card; control is back, the same step, still in the hallway", !look.cardAfterTap && look.ctrlAfter && look.stepAfter === "give" && look.room === "passage", look);
 g.check("4. a tap on the plaque itself, in reach, opens it too", look.tapOpens, look);
 g.check("4. ↺ (steps cleared) shuts the card and gives control back", !look.afterReset && look.ctrlReset, look);
-const lookSrc = readFileSync(join(root, "src", "modules", "hall-plaque-look.js"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-g.check("4. the card draws the plaque's own drawing and adds no words of its own", /drawPlaqueAt/.test(lookSrc) && !/fillText|\.say\(|bubble/.test(lookSrc));
-const git = (await import("node:child_process")).execFileSync("git", ["-C", root, "status", "--porcelain", "docs/locked-rooms"]).toString();
-g.check("the locked room pictures are untouched", git.trim() === "", git);
+// the card's words: draw the card's drawing on a recording context; the text it writes is the plaque's four lines, exactly
+const said = [];
+const rec = new Proxy({}, { get: (t, k) => (k === "fillText" ? (txt) => said.push(txt) : k in t ? t[k] : () => {}), set: (t, k, v) => ((t[k] = v), true) });
+drawPlaqueAt(rec, 100, 100, 3);
+g.check("4. the card writes exactly the four words, nothing else", said.join("|") === PLAQUE_WORDS.join("|"), said);
+// each way of closing it, the real chapter reset, a scene change, and no yellow on the card
+const more = await hall.evaluate(() => {
+  const ss = window.__ss, n = ss.op, lu = window.SSQ.beat("ch1-lunch"), E = window.SSQ.engine();
+  const tick = (s) => { for (let i = 0; i < Math.round(s / 0.05); i++) ss.tick(0.05); };
+  const card = () => document.querySelector('canvas[aria-label="plaque"]');
+  const reset = () => { E.resetChapter(); tick(0.2); ss.ch1JumpBeat(22); window.SSQ.beat("ch1-home-morning").jump("lunch"); tick(0.3); lu.jump("give"); tick(0.6); n.sq.x = 806; n.sq.y = 320; tick(0.2); };
+  const open = () => { n.sq.x = 806; n.sq.y = 320; tick(0.1); const o = ss.offerNow(); o && o.f(); tick(0.2); return !!card(); };
+  const out = { keys: {} };
+  reset();
+  for (const code of ["Enter", "Space", "Escape"]) {
+    const was = open();
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { code, bubbles: true, cancelable: true })); // (a real key starts at the page body, so the card's window capture hears it first)
+    tick(0.3);
+    out.keys[code] = { was, closed: !card(), ctrl: n.ctrl, step: n.ch1Lunch && n.ch1Lunch.step };
+  }
+  // yellow on the card (pale or strong): none
+  open();
+  const cv = card(), d = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data;
+  let yellow = 0, nonBlank = 0;
+  for (let i = 0; i < d.length; i += 4) { if (d[i] > 225 && d[i + 1] > 180 && d[i + 2] < 120 && d[i] - d[i + 2] > 110) yellow++; if (d[i + 3] > 0) nonBlank++; }
+  out.yellow = yellow; out.nonBlank = nonBlank;
+  // the real chapter reset with the card open
+  out.resetOpen = !!card();
+  E.resetChapter(); tick(0.3); ss.drawFrame();
+  out.afterChapterReset = !!card(); out.ctrlAfterChapterReset = n.ctrl;
+  // a scene change with the card open
+  reset(); out.reopened = open();
+  ss.ch1JumpBeat(5); tick(0.3); ss.drawFrame();
+  out.afterJump = !!card(); out.ctrlAfterJump = n.ctrl;
+  return out;
+});
+g.check("4. Enter, Space and Escape each close the card, control back, same step", ["Enter", "Space", "Escape"].every((k) => more.keys[k].was && more.keys[k].closed && more.keys[k].ctrl && more.keys[k].step === "give"), more.keys);
+g.check("4. the card has no yellow", more.nonBlank > 1000 && more.yellow === 0, { yellow: more.yellow, nonBlank: more.nonBlank });
+g.check("4. the real chapter reset (resetChapter) shuts the open card and gives control back", more.resetOpen && !more.afterChapterReset, more);
+g.check("4. a jump to another scene shuts the open card", more.reopened && !more.afterJump, more);
+const cp = await import("node:child_process");
+const lockedDiff = (() => { try { cp.execFileSync("git", ["-C", root, "diff", "--quiet", "origin/main...HEAD", "--", "docs/locked-rooms"]); return ""; } catch (err) { return "locked room files differ from origin/main"; } })();
+const lockedDirty = cp.execFileSync("git", ["-C", root, "status", "--porcelain", "docs/locked-rooms"]).toString();
+g.check("the locked room pictures are untouched (nothing changed against origin/main, nothing uncommitted)", lockedDiff === "" && lockedDirty.trim() === "", { lockedDiff, lockedDirty });
 g.check("no page errors", errors.length === 0 && tvPage.errors.length === 0 && hp.errors.length === 0, [...errors, ...tvPage.errors, ...hp.errors]);
 await g.finish("hall-jokes");
