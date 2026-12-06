@@ -4,18 +4,18 @@
 | Lines | Heading |
 | --- | --- |
 | 76–82 | # Master backlog |
-| 83–363 | ## Where main is (Chapter 1 redesign) |
-| 364–378 | ## Register |
-| 379–400 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 401–421 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 422–434 | ## Phase 2 (plan section 4, T13 to T18) |
-| 435–457 | ## Phase 1 (plan section 3, T5 to T12) |
-| 458–471 | ## SS40–SS44 |
-| 472–489 | ## Story rows |
-| 490–508 | ## Reset section |
-| 509–520 | ## Still open |
-| 521–524 | ## Chapter 1 replot, recorded and not built |
-| 525–741 | ## Changelog |
+| 83–365 | ## Where main is (Chapter 1 redesign) |
+| 366–380 | ## Register |
+| 381–402 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 403–423 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 424–436 | ## Phase 2 (plan section 4, T13 to T18) |
+| 437–459 | ## Phase 1 (plan section 3, T5 to T12) |
+| 460–473 | ## SS40–SS44 |
+| 474–491 | ## Story rows |
+| 492–510 | ## Reset section |
+| 511–522 | ## Still open |
+| 523–526 | ## Chapter 1 replot, recorded and not built |
+| 527–743 | ## Changelog |
 <!-- /section-index -->
 2026-12-04 (42-star scoreboard, branch `feat/42-stars`, worktree `ssq-stars`, not pushed, not merged; STACKED on `fix/playtest-1130`, PR #153, because that branch adds the new Mop-Off scoring, and it also merges main so #154's Other row is under it): Chapter 1 now pays 42 stars, the split Brian approved on 2026-12-01 ("Yeah, I'm good with the 42-star split you suggested.", and "Remember that the janitor wants to be able to clean up the whole party afterward to maximize points."). One data table, `src/modules/star-split.js`: Party 10 (snacks 2, dancing 3, group photo 2, cleaning up the whole party 3, the Spotless! bonus), Sneaking 10 (each of the 5 night walks 1, never caught 5), Mop-Off 5 (1 for each fifth of a perfect mop), Secrets 16 (2 for each of the 8 secrets), Other 1 (singing on time, was 10). The board reads "of 42". The snacks and the dance still count in small pieces inside, and pay whole stars as each share is complete. The chapter-end number in the old game code (`ghost1`) is now 5. Chapters 2 to 4 are unchanged. `docs/TUNING-PINS.json` photo-bonus now reads the table (25 to 2), on Brian's 2026-12-01 yes to the split; the Chapter 2 to 4 "Never caught! +250" pin is untouched. An older save (written before the split) is scaled to the new split when it is read, not shown as full rows. The goat airlock secret (+50, `ee("secret","goatspace")`) sits in the old S8/S9 scenes, which only a debug link reaches (the old opening `Sp` is never called), so it is left alone. New test `tests/star-split.mjs`; the tests that used the old numbers were updated. Not yet played by a person.
 2026-11-30 (playtest fixes, branch `fix/playtest-1130`, not pushed, not merged): six fixes from Brian's playtest. (1) As the dance opens, the band's line "Stormtop-vania 1-2-3-4-5!" shows over them in the dance view (`dance-band-line.js`). (2) While he dances the crowd is quieter (0.3, was 0.5) and the band louder (0.8, was 0.6): the song sits about 10 dB over the crowd, where it was about 3; pinned (`dance-band-level`, `dance-crowd-level`). (3) The swipe-to-clean Mop-Off is the default everywhere; the old one opens only with `?mopoff=1` on a local page. (4) Once every snack is stolen the potato's exchange and close-up start by themselves at the next free moment. (5) The POOP zoom is one picture with no room frame between the look and the line, and the bubble keeps off the word. (6) The sleepy head-butt works all through night one's sneak-out, from the start in bed to the walk back. Tests: party-band-shout, party-dance, sound-out, mopoff-v2, mopoff-cutaway and mopoff-fixes (old, ?mopoff=1), escape-mops, ch1-playthrough, ch1-kid-play, egg-potato, egg-crate (frame by frame), home-looks, egg-kick (real double taps). Docs match main: yes. Not yet played by a person.
@@ -81,6 +81,8 @@
 **[`DECISIONS.md`](DECISIONS.md) is the single source of truth for decisions.** If this page disagrees with it, `DECISIONS.md` wins. Where things stand is [`STATE.md`](STATE.md). Open asks are [`OPEN-ASKS.md`](OPEN-ASKS.md).
 
 ## Where main is (Chapter 1 redesign)
+
+2026-12-05 (plain dashes, branch `fix/plain-dash-highlight`, worktree `ssq-dashes`, not pushed, not merged): the yellow "go here and act" highlight is a plain dashed box now, not a line that follows every bump of the thing (Brian, 2026-12-05: "I just want normal dashes - not swirls, but around the shape of the thing. I'm okay with not perfectly following shape of figure (like think ganitor looks okay)"). Same gold, same 7.5 px dashes, same pulse. The box is a rounded rectangle 4 px outside the thing's drawn bounds, read from the pixels each frame as before (`drawn-bounds.js`; never a typed box), and only the real pixels of someone standing in front of the thing still cover it. One place makes the shape: `plainOutline` in `src/modules/outline.js`, used by `highlightBox` and by `bridge.js drawGoalOutline` (every goal outline). The doorways and flat rectangles (Ganitor's hallway photo wall) were already plain boxes and are untouched. The traced-outline code (`traceOutline`, `outlineCanvas`, `bridge.outline`, `DRAWN_OUTLINE`, and `tools/outline-options.mjs`, the old look-comparison tool) is deleted. No ellipses were needed: every thing here sits well in a rectangle. The soft white named glow (`named-glow.js`) is a separate path and does not change. Tests: `tests/outline-trace.mjs` (the shape is one rounded rectangle round a thing with a bump, gold, dashed) and `tests/highlight-style.mjs` (every gold stroke in the game's frames is a rect or one rounded rect, no traced picture drawn).
 
 2026-11-30 (`fix/bucket-home`, not merged), second part (Brian, 2026-11-30: "when he butted the bucket out the door, it didn't actually go out the door. And maybe we can have it read more of him actually head butting the bucket"): the bucket's way goes up to the locked picture's door opening and through it, hidden by the wall's edge (`mop-bucket.js` doorClip 925); each butt is a wind-up, a lunge to contact, a clonk (the existing "clang" pick) and a tip, then the roll with his head on it, both ways. DECISIONS "The bucket goes out through the door". Docs match main: yes. Not yet played by a person.
 

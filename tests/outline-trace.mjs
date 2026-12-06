@@ -1,10 +1,11 @@
 /**
- * The outline tracer (src/modules/outline.js) on a made-up picture, without a browser: a dark-edged square
- * with a gap in its edge, on a two-colour wall and floor. The dashed line must sit just outside the square
- * (never on it or inside it), go all the way round (the gap is closed), and be dashed (not solid).
+ * The highlight's shape (src/modules/outline.js) on a made-up picture, without a browser: a dark-edged square with a gap in its
+ * edge and a bump on one side (a figure's bump), on a two-colour wall and floor. thingMask finds the thing (gap closed), and the
+ * yellow highlight (plainOutline) is a SIMPLE shape round it: one rounded rectangle that encloses every pixel of the thing, a little
+ * outside it, the one gold dashed look, no path that follows the bump (Brian 2026-12-05: "normal dashes - not swirls").
  *   node tests/outline-trace.mjs
  */
-import { traceOutline, thingMask, OUTLINE } from "../src/modules/outline.js";
+import { plainOutline, highlightLine, thingMask, OUTLINE } from "../src/modules/outline.js";
 
 let failed = 0;
 const check = (label, ok, detail) => {
@@ -24,41 +25,36 @@ for (let y = 30; y < 70; y++)
     if (edge && !gap) put(x, y, [30, 36, 48]);
   }
 
+// a bump on the right side, 12 px wide and 10 tall (like an arm sticking out of a figure)
+for (let y = 45; y < 55; y++) for (let x = 80; x < 92; x++) put(x, y, [30, 36, 48]);
+
 const thing = thingMask(rgba, w, h);
-const inside = (x, y) => x >= 40 && x < 80 && y >= 30 && y < 70;
 check("the whole square counts as the thing, its middle included (the gap is closed)", thing[50 * w + 60] === 1 && thing[31 * w + 59] === 1);
 check("the wall and floor around it are not the thing", thing[5 * w + 5] === 0 && thing[95 * w + 115] === 0);
 
-const line = traceOutline(rgba, w, h);
-let onOrIn = 0, total = 0, far = 0;
-const sides = { top: 0, bottom: 0, left: 0, right: 0 };
-for (let y = 0; y < h; y++)
-  for (let x = 0; x < w; x++) {
-    if (!line[y * w + x]) continue;
-    total++;
-    if (inside(x, y)) onOrIn++;
-    const d = Math.max(40 - x, x - 79, 30 - y, y - 69);
-    if (d > OUTLINE.gap + OUTLINE.width + 6) far++;
-    if (y < 30) sides.top++;
-    if (y >= 70) sides.bottom++;
-    if (x < 40) sides.left++;
-    if (x >= 80) sides.right++;
+// the box of the thing's own pixels (what the game reads from the drawing: drawn-bounds.js)
+let bx0 = w, by0 = h, bx1 = -1, by1 = -1;
+for (let k = 0; k < w * h; k++)
+  if (thing[k]) {
+    const x = k % w, y = (k - x) / w;
+    x < bx0 && (bx0 = x), x > bx1 && (bx1 = x), y < by0 && (by0 = y), y > by1 && (by1 = y);
   }
-check("the line is drawn", total > 100, total);
-check("no part of the line is on or inside the square", onOrIn === 0, onOrIn);
-check("the line stays close to the square (just outside it)", far === 0, far);
-check("the line goes round all four sides", Object.values(sides).every((v) => v > 10), sides);
-// Dashed: along the top side, the row through the line has both drawn and empty runs.
-let row = 0;
-for (let y = 0, best = -1; y < 30; y++) {
-  let c = 0;
-  for (let x = 40; x < 80; x++) c += line[y * w + x];
-  c > best && ((best = c), (row = y));
-}
-let runs = 0;
-// (along the whole top side, corners included: the line is 7.5 wide since 2026-11-26, so its rows run further)
-for (let x = 31; x < 90; x++) if (!!line[row * w + x] !== !!line[row * w + x - 1]) runs++;
-check("the line is dashed, not solid", runs >= 4, runs);
+const box = { x0: bx0, y0: by0, x1: bx1 + 1, y1: by1 + 1 };
+// (thingMask closes gaps by growing the thing 4 px, so its box is 4 px outside the drawn square and bump)
+check("the thing's box takes in the bump", box.x0 <= 40 && box.y0 <= 30 && box.x1 >= 92 && box.y1 >= 70 && box.x0 >= 30 && box.x1 <= 100, box);
+
+// A recording canvas context: what the highlight asks it to draw.
+const calls = [];
+const ctx = new Proxy({}, { get: (t, k) => (k in t ? t[k] : (...a) => calls.push([k, ...a])), set: (t, k, v) => ((t[k] = v), calls.push(["set", k, v]), true) });
+highlightLine(ctx, 0);
+plainOutline(ctx, box, 4);
+const names = calls.filter((c) => c[0] !== "set").map((c) => c[0]);
+const rr = calls.find((c) => c[0] === "roundRect");
+check("the highlight is one simple shape: one rounded rectangle, stroked, no other path", names.join() === "setLineDash,beginPath,roundRect,stroke" && !names.some((n) => /lineTo|bezier|quadratic|arc|moveTo/.test(n)), names);
+check("it encloses the whole thing, bump included, a little outside it", rr && rr[1] < box.x0 && rr[2] < box.y0 && rr[1] + rr[3] > box.x1 && rr[2] + rr[4] > box.y1, rr);
+check("it stays close to the thing (no more than 8 px outside its box on any side)", rr && box.x0 - rr[1] <= 8 && box.y0 - rr[2] <= 8 && rr[1] + rr[3] - box.x1 <= 8 && rr[2] + rr[4] - box.y1 <= 8, rr);
+const set = (k) => (calls.filter((c) => c[0] === "set" && c[1] === k).pop() || [])[2];
+check("it is the one gold dashed line of the game (7.5 wide, dashed)", set("strokeStyle") === OUTLINE.color && set("lineWidth") === OUTLINE.width && calls.some((c) => c[0] === "setLineDash" && c[1][0] === OUTLINE.dash), calls);
 
 if (failed) {
   console.error(`Failed: ${failed} checks`);

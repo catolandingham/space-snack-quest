@@ -15,7 +15,7 @@ import { markEggFound, eggsFound, resetEggs, keepEggs, putEggs, tapEggHint, hook
 import { syncScoreboard, hookScoreboard, boardLines, awardMopOff, awardSneak, chapterScoreStart, keepScore, putScore, clearScore, holdPlaythrough } from "./scoreboard.js";
 import { menuScreen } from "./menu-screen.js";
 import { drawTagStar } from "./escape-mopoff.js";
-import { outlineCanvas, OUTLINE } from "./outline.js";
+import { plainOutline, OUTLINE } from "./outline.js";
 import { GOAL_TARGETS } from "./goal-targets.js";
 import { SEEN_TOO_LONG_SECONDS, CONE_FADE, distToCone } from "./party-watch.js";
 import { createGuestArt } from "./guests.js";
@@ -92,7 +92,6 @@ export function createBridge() {
   // His crayon in the crate bed's stamp is there until a rebuilt beat says he has rubbed it out (the evening's 39b, and
   // every beat after it: crayonGone()).
   setCrayonSource(() => ![...beats.values()].some((b) => b.crayonGone && b.crayonGone()));
-  const outlines = new Map();
   // The Easter eggs (egg-crate.js, egg-potato.js, egg-bucket.js): optional taps for curious players, asked before the one tap rule.
   const eggs = [];
   // Where the speakers' heads are in a full-screen picture a line is said over (cutaway id: { heads: { who: box },
@@ -708,25 +707,6 @@ export function createBridge() {
       return [...beats.keys()];
     },
     /**
-     * The dashed outline of the thing inside `box` (game positions) of `source` (a locked room picture or a
-     * canvas the size of the game picture), traced once and kept under `key`, with `opts` (outline.js OUTLINE:
-     * width, dash, gap). Returns { canvas, x, y } to draw at (x, y), or null. See outline.js.
-     */
-    outline(key, source, box, opts) {
-      // A picture the browser will not let us read (a page opened straight from disk) gets no outline
-      // rather than stopping the game's drawing.
-      if (!outlines.has(key)) {
-        let o = null;
-        try {
-          o = outlineCanvas(source, box, opts);
-        } catch (e) {
-          o = null;
-        }
-        outlines.set(key, o);
-      }
-      return outlines.get(key);
-    },
-    /**
      * Draws the one highlight (outline.js: the dashed gold line) round the real thing a Chapter 1 goal needs (GOAL_TARGETS), pulsing
      * gently. `picture` is the locked room picture on screen (traced things come from it). `avoid` is a list of
      * boxes (the people standing there): the outline is not drawn inside them, so it never draws over Squatch
@@ -744,37 +724,24 @@ export function createBridge() {
       const alpha = 0.85 + 0.15 * Math.sin((time || 0) * 4); // always clearly visible (Brian G#430: "I can't really see it")
       // (`avoid` is no longer used: only someone really drawn in front of the thing covers its line, round 9 fix 67;
       // a box round a person cut half the poster's line away as Mops walked up to it)
-      const box = target.rect || target.trace;
-      // the thing's own foot line (where it meets the floor), for who stands in front of it: a flat rect's bottom, or the lowest row of the
-      // thing's own pixels (the game's own drawing, or the locked picture's): the traced box is a little bigger, so not its bottom
-      let foot = null;
-      if (target.rect) foot = target.rect.y1;
+      // the thing's real drawn bounds this frame (the game's own drawing, or the locked picture's pixels inside the typed search box):
+      // the plain dashed box goes round these, padded a little (Brian 2026-12-05: a simple shape, not the figure's every bump). Its
+      // bottom is also the thing's foot line (where it meets the floor), for who stands in front of it. A flat rect's foot is its bottom.
+      let drawn = null;
+      if (target.rect) drawn = target.rect;
       else if (target.source) {
-        const src = target.source(),
-          fb = src && drawnBoxKept(room + ":" + spotId + ":foot", (g) => g.drawImage(src, 0, 0, 960, 640), target.trace);
-        foot = fb ? fb.y1 : null;
-      } else if (picture && picture.complete && picture.naturalWidth) {
-        const fb = pictureThingBox(room + ":" + spotId + ":foot:" + picture.src, picture, target.trace);
-        foot = fb ? fb.y1 : null;
-      }
-      strokeBehindPeople(ctx, { x0: box.x0, y0: box.y0, x1: box.x1, y1: box.y1, foot: foot != null ? foot : box.y1 }, (c) => {
+        const src = target.source();
+        drawn = src ? drawnBoxKept(room + ":" + spotId + ":foot", (g) => g.drawImage(src, 0, 0, 960, 640), target.trace) : null;
+      } else if (picture && picture.complete && picture.naturalWidth) drawn = pictureThingBox(room + ":" + spotId + ":foot:" + picture.src, picture, target.trace);
+      if (!drawn) return target.rect || target.trace; // (nothing readable yet: no line, never a typed box round a drawn thing)
+      strokeBehindPeople(ctx, { x0: drawn.x0, y0: drawn.y0, x1: drawn.x1, y1: drawn.y1, foot: drawn.y1 }, (c) => {
         c.save();
         c.globalAlpha = alpha;
-        if (target.rect) {
-          const b = target.rect;
-          c.setLineDash([OUTLINE.dash, OUTLINE.dash * 0.7]);
-          c.lineWidth = OUTLINE.width;
-          c.strokeStyle = OUTLINE.color;
-          c.strokeRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
-        } else if (target.source) {
-          // a thing the game draws itself (the home morning's rocket and lunch bag): traced from its own drawing
-          const src = target.source();
-          const o = src ? this.outline(room + ":" + spotId + ":drawn", src, target.trace, target.line) : null;
-          o && c.drawImage(o.canvas, o.x, o.y);
-        } else if (picture && picture.complete && picture.naturalWidth) {
-          const o = this.outline(room + ":" + spotId + ":" + picture.src, picture, target.trace);
-          o && c.drawImage(o.canvas, o.x, o.y);
-        }
+        c.setLineDash([OUTLINE.dash, OUTLINE.dash * 0.7]);
+        c.lineWidth = OUTLINE.width;
+        c.strokeStyle = OUTLINE.color;
+        if (target.rect) c.strokeRect(drawn.x0, drawn.y0, drawn.x1 - drawn.x0, drawn.y1 - drawn.y0);
+        else plainOutline(c, drawn, 4);
         c.restore();
       });
       return target.rect || target.trace;

@@ -6,11 +6,12 @@ import { strokeBehindPeople } from "./drawn-bounds.js";
  * the floor, never an arrow ("It's just supposed to be the outline of the actual place we're supposed to
  * go" G#292; "outside of the object and dashed" G#438; "important it's in yellow" G#430).
  *
- * The shape is traced from the pixels of the thing as it is drawn (a locked room picture, or the game's
- * own drawing), so it follows the real outline of whatever is there: a pot and its leaves, a bin, a door.
+ * The shape is a plain one (Brian 2026-12-05: "I just want normal dashes - not swirls, but around the shape of the thing.
+ * I'm okay with not perfectly following shape of figure"): the same dashed gold line, round a rounded box a little bigger
+ * than the thing's real drawn bounds (drawn-bounds.js reads them from the pixels), never a line that follows every bump.
  *
- *   traceOutline(rgba, w, h, opts) -> Uint8Array mask of the dashed line (1 = yellow, 0 = nothing)
- *   outlineCanvas(source, box, opts) -> { canvas, x, y } ready to draw at (x, y) in game positions
+ *   plainOutline(ctx, box, pad) strokes that box (the one shape every goal outline and highlightBox uses)
+ *   thingMask(rgba, w, h)       the thing's own pixels (what the box is read from)
  */
 
 // How far outside the thing the line sits, how thick it is, and how long the dashes are (game pixels).
@@ -34,6 +35,15 @@ export function highlightLine(ctx, t = 0, screen = null) {
   ctx.lineCap = "butt";
   ctx.shadowBlur = 0;
 }
+/**
+ * The one shape of the yellow highlight: the gold dashed line (highlightLine, set up by the caller or here) round the
+ * box `b` (x0, y0, x1, y1), `pad` outside it, with rounded corners. Strokes on `ctx` as it is; nothing is hidden here.
+ */
+export function plainOutline(ctx, b, pad = 4) {
+  ctx.beginPath();
+  ctx.roundRect(b.x0 - pad, b.y0 - pad, b.x1 - b.x0 + pad * 2, b.y1 - b.y0 + pad * 2, 8);
+  ctx.stroke();
+}
 /** The one highlight round a box (x0, y0, x1, y1) with rounded corners, `pad` outside it. */
 export function highlightBox(ctx, b, t = 0, pad = 4, screen = null) {
   // (Brian 2026-11-29: the line is covered by the real pixels of anyone standing in front of the thing, in every room: drawn-bounds.js;
@@ -41,9 +51,7 @@ export function highlightBox(ctx, b, t = 0, pad = 4, screen = null) {
   const stroke = (c) => {
     c.save();
     highlightLine(c, t, screen);
-    c.beginPath();
-    c.roundRect(b.x0 - pad, b.y0 - pad, b.x1 - b.x0 + pad * 2, b.y1 - b.y0 + pad * 2, 8);
-    c.stroke();
+    plainOutline(c, b, pad);
     c.restore();
   };
   screen ? stroke(ctx) : strokeBehindPeople(ctx, b, stroke);
@@ -134,78 +142,4 @@ function grow(mask, w, h, r) {
       }
     }
   return out;
-}
-
-/**
- * The dashed line: a band `width` thick, `gap` outside the thing, cut into dashes by the angle around the
- * thing's middle so each dash is about `dash` long along the line.
- */
-export function traceOutline(rgba, w, h, opts = {}) {
-  const { gap, width, dash, tolerance } = { ...OUTLINE, ...opts };
-  const thing = thingMask(rgba, w, h, tolerance);
-  let sx = 0,
-    sy = 0,
-    count = 0;
-  for (let k = 0; k < w * h; k++)
-    if (thing[k]) {
-      sx += k % w;
-      sy += Math.floor(k / w);
-      count++;
-    }
-  const line = new Uint8Array(w * h);
-  if (!count) return line;
-  const cx = sx / count,
-    cy = sy / count;
-  const inner = grow(thing, w, h, gap),
-    outer = grow(thing, w, h, gap + width);
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) {
-      const k = y * w + x;
-      if (!outer[k] || inner[k]) continue;
-      const r = Math.hypot(x - cx, y - cy) || 1,
-        along = Math.atan2(y - cy, x - cx) * r;
-      if (Math.floor((along + 1e4 * dash) / dash) % 2 === 0) line[k] = 1;
-    }
-  return line;
-}
-
-/**
- * Traces the thing inside `box` (game positions: { x0, x1, y0, y1 }) of `source`, an image or canvas drawn
- * over the whole 960 x 640 game picture (a locked room picture of any size is scaled to that). The box is
- * padded so the line fits outside the thing. Returns a canvas to draw at (x, y), or null without a document.
- */
-export function outlineCanvas(source, box, opts = {}) {
-  if (typeof document === "undefined") return null;
-  const { gap, width, color } = { ...OUTLINE, ...opts };
-  const pad = Math.ceil(gap + width) + 2;
-  const x = Math.floor(box.x0) - pad,
-    y = Math.floor(box.y0) - pad,
-    w = Math.ceil(box.x1 - box.x0) + 2 * pad,
-    h = Math.ceil(box.y1 - box.y0) + 2 * pad;
-  const sw = source.naturalWidth || source.width,
-    sh = source.naturalHeight || source.height;
-  const cut = document.createElement("canvas");
-  cut.width = w;
-  cut.height = h;
-  const cx = cut.getContext("2d", { willReadFrequently: true });
-  // Copy the box (in game positions) out of the source at game scale.
-  cx.drawImage(source, (x * sw) / 960, (y * sh) / 640, (w * sw) / 960, (h * sh) / 640, 0, 0, w, h);
-  // The edge of the padded copy must be background; the padding is filled from the box's own edge row.
-  const rgba = cx.getImageData(0, 0, w, h).data;
-  const line = traceOutline(rgba, w, h, opts);
-  const out = document.createElement("canvas");
-  out.width = w;
-  out.height = h;
-  const ox = out.getContext("2d");
-  const img = ox.createImageData(w, h);
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
-  for (let k = 0; k < w * h; k++)
-    if (line[k]) {
-      img.data[k * 4] = r;
-      img.data[k * 4 + 1] = g;
-      img.data[k * 4 + 2] = b;
-      img.data[k * 4 + 3] = 255;
-    }
-  ox.putImageData(img, 0, 0);
-  return { canvas: out, x, y };
 }

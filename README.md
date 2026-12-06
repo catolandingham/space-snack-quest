@@ -4,23 +4,23 @@
 | Lines | Heading |
 | --- | --- |
 | 25–37 | # Space Snack Quest |
-| 38–278 | ## Chapter 1 redesign (on main) |
-| 279–293 | ## Music credits |
-| 294–324 | ## Source and build |
-| 325–335 | ## Debug link |
-| 336–343 | ## Automatic checks |
-| 344–347 | ## Screen fit |
-| 348–373 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 374–381 | ## Scene 1 morning |
-| 382–385 | ## SKIP on the sing-along |
-| 386–389 | ## The morning's new order and lines that move on by themselves |
-| 390–393 | ## Chapter 1 kid robot |
-| 394–410 | ## Phase 1: kitchen and diner clarity |
-| 411–423 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 424–437 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 438–447 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 448–465 | ## Progression tests |
-| 466–492 | ## Left as they were |
+| 38–280 | ## Chapter 1 redesign (on main) |
+| 281–295 | ## Music credits |
+| 296–326 | ## Source and build |
+| 327–337 | ## Debug link |
+| 338–345 | ## Automatic checks |
+| 346–349 | ## Screen fit |
+| 350–375 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 376–383 | ## Scene 1 morning |
+| 384–387 | ## SKIP on the sing-along |
+| 388–391 | ## The morning's new order and lines that move on by themselves |
+| 392–395 | ## Chapter 1 kid robot |
+| 396–412 | ## Phase 1: kitchen and diner clarity |
+| 413–425 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 426–439 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 440–449 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 450–467 | ## Progression tests |
+| 468–494 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -36,6 +36,8 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 **Next up (Brian, 2026-11-16):** Chapter 1, one beat at a time in [`docs/CH1-STORY-WALKTHROUGH.md`](docs/CH1-STORY-WALKTHROUGH.md). Do not leave beat 1 until Brian says it is right. Squatch walks around the bed and the bucket, and the Guardian box is in the closet on day 1 (locked home room v5; Brian's yes, Nov 16, 12:50 PM PT). On day 2 he takes the box out at the closet (`tests/bedroom-walk.mjs`). The calendar is tappable. Printed copy: MOONMUNCH / FUZZUARY; Sponsored by MOON PIES; Sock hunt; family Olympics night; Wash outside windows (remember space suit!); Blanket fort night. These are decoration, not new quests. X or NEXT returns to the same scene (`tests/calendar-closeup.mjs`). Closet, bed, desk homework and the already-bitten calendar are built on branch `feat/home-alone` (draft, see below); the purple bed bar is removed there too; still to build: the bucket. The night vent step no longer finishes inside Mops: the morning hum was leaving him marked as walking. Docs match main: yes.
 
 ## Chapter 1 redesign (on main)
+
+2026-12-05 (plain dashes, branch `fix/plain-dash-highlight`, worktree `ssq-dashes`, not pushed, not merged): the yellow "go here and act" highlight is a plain dashed box now, not a line that follows every bump of the thing (Brian, 2026-12-05: "I just want normal dashes - not swirls, but around the shape of the thing. I'm okay with not perfectly following shape of figure (like think ganitor looks okay)"). Same gold, same 7.5 px dashes, same pulse. The box is a rounded rectangle 4 px outside the thing's drawn bounds, read from the pixels each frame as before (`drawn-bounds.js`; never a typed box), and only the real pixels of someone standing in front of the thing still cover it. One place makes the shape: `plainOutline` in `src/modules/outline.js`, used by `highlightBox` and by `bridge.js drawGoalOutline` (every goal outline). The doorways and flat rectangles (Ganitor's hallway photo wall) were already plain boxes and are untouched. The traced-outline code (`traceOutline`, `outlineCanvas`, `bridge.outline`, `DRAWN_OUTLINE`, and `tools/outline-options.mjs`, the old look-comparison tool) is deleted. No ellipses were needed: every thing here sits well in a rectangle. The soft white named glow (`named-glow.js`) is a separate path and does not change. Tests: `tests/outline-trace.mjs` (the shape is one rounded rectangle round a thing with a bump, gold, dashed) and `tests/highlight-style.mjs` (every gold stroke in the game's frames is a rect or one rounded rect, no traced picture drawn).
 
 2026-12-04 (42-star scoreboard, branch `feat/42-stars`, worktree `ssq-stars`, not pushed, not merged; STACKED on `fix/playtest-1130`, PR #153, because that branch adds the new Mop-Off scoring, and it also merges main so #154's Other row is under it): Chapter 1 now pays 42 stars, the split Brian approved on 2026-12-01 ("Yeah, I'm good with the 42-star split you suggested.", and "Remember that the janitor wants to be able to clean up the whole party afterward to maximize points."). One data table, `src/modules/star-split.js`: Party 10 (snacks 2, dancing 3, group photo 2, cleaning up the whole party 3, the Spotless! bonus), Sneaking 10 (each of the 5 night walks 1, never caught 5), Mop-Off 5 (1 for each fifth of a perfect mop), Secrets 16 (2 for each of the 8 secrets), Other 1 (singing on time, was 10). The board reads "of 42". The snacks and the dance still count in small pieces inside, and pay whole stars as each share is complete. The chapter-end number in the old game code (`ghost1`) is now 5. Chapters 2 to 4 are unchanged. `docs/TUNING-PINS.json` photo-bonus now reads the table (25 to 2), on Brian's 2026-12-01 yes to the split; the Chapter 2 to 4 "Never caught! +250" pin is untouched. An older save (written before the split) is scaled to the new split when it is read, not shown as full rows. The goat airlock secret (+50, `ee("secret","goatspace")`) sits in the old S8/S9 scenes, which only a debug link reaches (the old opening `Sp` is never called), so it is left alone. New test `tests/star-split.mjs`; the tests that used the old numbers were updated. Not yet played by a person.
 2026-11-30 (playtest fixes, branch `fix/playtest-1130`, not pushed, not merged): six fixes from Brian's playtest. (1) As the dance opens, the band's line "Stormtop-vania 1-2-3-4-5!" shows over them in the dance view (`dance-band-line.js`). (2) While he dances the crowd is quieter (0.3, was 0.5) and the band louder (0.8, was 0.6): the song sits about 10 dB over the crowd, where it was about 3; pinned (`dance-band-level`, `dance-crowd-level`). (3) The swipe-to-clean Mop-Off is the default everywhere; the old one opens only with `?mopoff=1` on a local page. (4) Once every snack is stolen the potato's exchange and close-up start by themselves at the next free moment. (5) The POOP zoom is one picture with no room frame between the look and the line, and the bubble keeps off the word. (6) The sleepy head-butt works all through night one's sneak-out, from the start in bed to the walk back. Tests: party-band-shout, party-dance, sound-out, mopoff-v2, mopoff-cutaway and mopoff-fixes (old, ?mopoff=1), escape-mops, ch1-playthrough, ch1-kid-play, egg-potato, egg-crate (frame by frame), home-looks, egg-kick (real double taps). Docs match main: yes. Not yet played by a person.
@@ -350,7 +352,7 @@ GitHub runs `npm run build`, `npm run check-build`, and `npm test` on every pull
 Four complaints Brian raised again and again now have tests that run with `npm test`. Each problem still in the game prints as KNOWN (it does not fail the run) until the change that fixes it takes it off the list; `g.known` in `tests/game-page.mjs` does this.
 - `tests/ch1-rooms-solid.mjs`: Squatch cannot walk up the walls (feet stop at the floor line, y 256, in the hallway, the office and the redesigned Chapter 1 hall scenes) or into the office desk and filing cabinet or the loading bay plant, bin, scanner posts, mail room wall and robot mailbox. Fixed in this change; all pass.
 - `tests/ch1-security.mjs`: at the party the alarm sounds and a guard walks in within 1.5 seconds, a second follows, a guard who sees him catches him, and hiding sends the guards to search his home. At the Day 2 lunch the guest who saw him runs to the FUR alarm and pulls it; at lunch and in the loading bay at night the alarm then sounds and a guard (the party guard, with his sight cone) walks in through a door; rolling into a ball gets "They lost you.", standing still gets the LOCKUP card. While the lunch guard is coming, ROLL works anywhere.
-- `tests/every-goal-has-target.mjs`: no Chapter 1 goal is marked with a yellow circle, a floor ring or an arrow. The thing to go to gets a soft yellow dashed outline that follows its shape, traced from the locked picture (`src/modules/outline.js`, targets in `src/modules/goal-targets.js`); doorways get a dashed line round the opening. KNOWN: 17 of 34 goals have no outline yet (props the game draws, Mops, close-ups, Squatch's own spot).
+- `tests/every-goal-has-target.mjs`: no Chapter 1 goal is marked with a yellow circle, a floor ring or an arrow. The thing to go to gets a plain yellow dashed box round its drawn bounds (`src/modules/outline.js plainOutline`, since 2026-12-05; targets in `src/modules/goal-targets.js`); doorways get a dashed line round the opening. KNOWN: 17 of 34 goals have no outline yet (props the game draws, Mops, close-ups, Squatch's own spot).
 - `tests/ch1-restart.mjs`: ↺ never sends him to the opening, keeps him in the same part with a goal, and puts him back where the step he is on began (the game saves each Chapter 1 step the moment it hands the player control). The party and the night keep their own restarts. Each beat runs in a fresh page.
 
 - `tests/ch1-words-if-stuck.mjs`: while a goal's thing is outlined, no goal words for the first 20 seconds of that step; then the words appear. A goal with no outline yet shows its words at once.
