@@ -3,7 +3,7 @@
  * have the rule about vents swirling and that if squatch gets too close at any time, it sucks in fur and sets off
  * alarm"; R12, R108, S 485, G 474). The swirls always turn slowly inward (party-art.js drawVentSwirl). Without his
  * disguise, too close: a tuft of fur lifts off him, drifts slowly to the grate and sticks on its outside (the warning:
- * a "fwip" sound, a short shake and a big fur sign over him); once it has landed, if he stays, more fur is pulled to the
+ * the soft puff TUFT_PUFF as the tuft lifts, a short shake and a big fur sign over him); once it has landed, if he stays, more fur is pulled to the
  * grate, the nearest guest sees it, and the one capture rule starts ("by the vent"). No button and no teaching card (Brian 2026-11-07). In disguise the vent sucks in a
  * piece of the costume instead and never takes fur (R108, "With the disguise on, the vent tugs the disguise"; Brian
  * 2026-11-25, showing-5 note 3: "the vent sucking in his costume"): the same warning, and if he stays, his next piece

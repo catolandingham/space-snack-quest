@@ -1222,7 +1222,7 @@ export function createLoadingBay(bridge) {
     if (b.step === "hallout" && room() === "hall") hallOutTick(b, dt);
     // the fur scanner sees fur: walked into the arch's field himself, with the ship docked (scanner-alarm.js)
     if (free && b.step === "sneak" && room() === "hangar" && b.ramp > 0.5 && !b.alarm && sqStanding(b) && inScannerField(BAY.arch, s)) scannerSees(b);
-      // the bay's floor vent (its swirl is in every bay picture): the party's vent rule, party-vent.js. Too close, a tuft of
+    // the bay's floor vent (its swirl is in every bay picture): the party's vent rule, party-vent.js. Too close, a tuft of
     // fur lifts off him, drifts to the grate and sticks on it; staying, the FUR alarm rings ("A guard saw him by the
     // vent", the night bay's words). Hidden or rolled up the vent takes nothing; Mops steered, nothing to take.
     {
