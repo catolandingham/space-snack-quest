@@ -130,7 +130,10 @@ try {
   await new Promise((r) => setTimeout(r, 200));
   const go = await page.evaluate(() => window.__HB.LOSS_GIVEUP);
   await click(go);
+  // GIVE UP hauls the rig up first (about 2 seconds, tests/hit-balloon-stage.mjs); onEnd comes when that is done.
   await new Promise((r) => setTimeout(r, 300));
+  check("onEnd waits for the rig to go up", ended.length === 0, ended);
+  for (let i = 0; i < 40 && !ended.length; i++) await new Promise((r) => setTimeout(r, 100));
   const result = ended[0];
   check(
     "GIVE UP passes with no points",

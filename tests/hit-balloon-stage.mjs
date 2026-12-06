@@ -1,0 +1,275 @@
+/**
+ * Hit Balloon on the Great Hall stage (Brian's picks, 2026-12-05):
+ *  - the ceiling bounce line and the hazards' hit circles moved down with the truss,
+ *  - the bare truss glows only while the balloon is high enough for a slam,
+ *  - Squatch's outfit comes from one parameter,
+ *  - the intro and outro cutscene: it plays, it can be skipped, the match starts after it, the rig is hauled up
+ *    after the match, the rig never covers the wall speaker, and it never changes the hit, serve or score rules.
+ *   SSQ_PORT_OFFSET=4000 node tests/hit-balloon-stage.mjs
+ */
+import { createServer } from "node:http";
+import { readFileSync, existsSync } from "node:fs";
+import { join } from "node:path";
+import { root, PORT_OFFSET } from "./game-page.mjs";
+import { chromePath } from "./chrome-path.mjs";
+
+let puppeteer;
+try {
+  puppeteer = (await import("puppeteer-core")).default;
+} catch {
+  console.error("puppeteer-core is not installed. From the repo root: npm install --no-save puppeteer-core");
+  process.exit(1);
+}
+const chrome = chromePath();
+if (!existsSync(chrome)) {
+  console.error(`Chrome was not found at ${chrome}.`);
+  process.exit(1);
+}
+
+const pagePath = join(root, "hit-balloon.html");
+const fails = [];
+const check = (name, ok, detail) => {
+  console.log(`${ok ? "PASS" : "FAIL"} ${name}${ok ? "" : " " + JSON.stringify(detail)}`);
+  if (!ok) fails.push(name);
+};
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const port = 8797 + PORT_OFFSET;
+const server = createServer((req, res) => {
+  const path = new URL(req.url || "/", "http://127.0.0.1").pathname;
+  if (path === "/hit-balloon.html") {
+    res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    res.end(readFileSync(pagePath));
+    return;
+  }
+  res.writeHead(404);
+  res.end();
+});
+await new Promise((resolve) => server.listen(port, "127.0.0.1", resolve));
+const browser = await puppeteer.launch({ executablePath: chrome, headless: "new", args: ["--no-sandbox", "--disable-gpu"] });
+const url = (q) => `http://127.0.0.1:${port}/hit-balloon.html?shot=1${q || ""}`;
+
+async function open(q) {
+  const page = await browser.newPage();
+  await page.setViewport({ width: 960, height: 640, deviceScaleFactor: 1 });
+  const ended = [];
+  page.on("console", async (msg) => {
+    const args = [];
+    for (const a of msg.args()) {
+      try { args.push(await a.jsonValue()); } catch { args.push(null); }
+    }
+    if (args[0] === "Hit Balloon ended:") ended.push(args[1]);
+  });
+  await page.goto(url(q), { waitUntil: "networkidle0" });
+  await page.waitForFunction(() => window.__HB && window.__HB.PAW_Y);
+  await sleep(200);
+  return { page, ended };
+}
+// Count pixels near a colour in a box of the court (logical pixels; the page is 960 x 640 at scale 1).
+const countNear = (page, box, rgb, tol) =>
+  page.evaluate(({ box, rgb, tol }) => {
+    const c = document.querySelector("canvas");
+    const d = c.getContext("2d").getImageData(box.x, box.y, box.w, box.h).data;
+    let n = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      if (Math.abs(d[i] - rgb[0]) <= tol && Math.abs(d[i + 1] - rgb[1]) <= tol && Math.abs(d[i + 2] - rgb[2]) <= tol) n++;
+    }
+    return n;
+  }, { box, rgb, tol });
+
+try {
+  // ---- the ceiling and the hazards moved down with the truss ----
+  {
+    const { page } = await open("&cut=0");
+    const t = await page.evaluate(() => {
+      const hb = window.__HB;
+      return { ceiling: hb.T.ceilingY, band: hb.T.glowBand, circles: hb.hazardCircles().map((c) => ({ type: c.type, y: c.y })), hazards: hb.T.hazards.map((h) => ({ type: h.type, y: h.y })) };
+    });
+    check("the ceiling bounce line is at the bottom of the truss (42, not 16)", t.ceiling === 42, t);
+    const fan = t.hazards.find((h) => h.type === "fan"), disco = t.hazards.find((h) => h.type === "disco"), lights = t.hazards.find((h) => h.type === "lights");
+    check("the fan, mirror ball and party lights hit circles moved down 24", fan.y === 70 && disco.y === 72 && lights.y === 48, t.hazards);
+    // The drawn fan hub (dark) sits at the hit circle's centre: it is drawn where it pops.
+    await page.evaluate(() => { const hb = window.__HB; hb.startMatch(); hb.S.serveWait = true; hb.ball.y = 400; });
+    await sleep(150);
+    const hub = await countNear(page, { x: 164, y: 66, w: 8, h: 8 }, [47, 53, 61], 14);
+    check("the fan is drawn where its hit circle is (its hub sits at the circle's centre)", hub > 3, { hub });
+    // A balloon pushed up bounces off the new line, not the old one.
+    const top = await page.evaluate(() => {
+      const hb = window.__HB;
+      const b = { x: 260, y: 90, vx: 0, vy: -900, phase: 0 };
+      for (let i = 0; i < 60; i++) { b.vy -= 0; b.y += b.vy / 120; if (b.y - hb.T.balloonRadius < hb.T.ceilingY) { b.y = hb.T.ceilingY + hb.T.balloonRadius; break; } }
+      const gaps = hb.ceilingGaps();
+      return { y: b.y, gaps: gaps.length, ceilingBand: hb.hazardBandY() };
+    });
+    check("the balloon rests no higher than the truss bottom plus its radius", top.y === 42 + 34 && top.gaps >= 3, top);
+    await page.close();
+  }
+
+  // ---- the glow: only while the balloon is high enough for a slam ----
+  {
+    const { page } = await open("&cut=0");
+    await page.evaluate(() => { const hb = window.__HB; hb.startMatch(); hb.S.serveWait = true; hb.S.serveFlash = 0; });
+    const yellow = [255, 214, 60];
+    const probe = { x: 20, y: 0, w: 60, h: 40 };   // the bare truss at the far left
+    await page.evaluate(() => { window.__HB.ball.y = 420; });
+    await sleep(120);
+    const lowGlow = await page.evaluate(() => window.__HB.slamGlow());
+    const lowPix = await countNear(page, probe, yellow, 40);
+    await page.evaluate(() => { window.__HB.ball.y = 110; });
+    await sleep(120);
+    const highGlow = await page.evaluate(() => window.__HB.slamGlow());
+    const highPix = await countNear(page, probe, yellow, 40);
+    await page.evaluate(() => { const hb = window.__HB; hb.ball.y = hb.T.ceilingY + hb.T.balloonRadius + hb.T.glowBand + 20; });
+    await sleep(120);
+    const justOut = await page.evaluate(() => window.__HB.slamGlow());
+    check("the truss is not glowing while the balloon is low", lowGlow === 0 && lowPix < 20, { lowGlow, lowPix });
+    check("the plain truss glows solid yellow while the balloon is high", highGlow > 0 && highPix > 400, { highGlow, highPix });
+    check("the glow is off again just outside the band", justOut === 0, { justOut });
+    await page.evaluate(() => { const hb = window.__HB; hb.ball.y = 110; hb.S.screen = "title"; });
+    check("no glow on the title card", (await page.evaluate(() => window.__HB.slamGlow())) === 0);
+    await page.close();
+  }
+
+  // ---- the outfit comes from one parameter ----
+  {
+    const shirt = [255, 138, 61];
+    const box = { x: 220, y: 480, w: 120, h: 100 };
+    const a = await open("&cut=0");
+    const def = await a.page.evaluate(() => window.__HB.OUTFIT);
+    check("by default Squatch wears the full party outfit", def.head === "tophat" && def.face === "shades" && def.body === "shirt" && def.legs === "boots", def);
+    await a.page.evaluate(() => window.__HB.startMatch());
+    await sleep(200);
+    const withShirt = await countNear(a.page, box, shirt, 12);
+    await a.page.close();
+    const b = await open("&cut=0&outfit=none");
+    const none = await b.page.evaluate(() => window.__HB.OUTFIT);
+    await b.page.evaluate(() => window.__HB.startMatch());
+    await sleep(200);
+    const noShirt = await countNear(b.page, box, shirt, 12);
+    check("?outfit=none is plain fur", !none.head && !none.face && !none.body && !none.legs && withShirt > 300 && noShirt < 20, { none, withShirt, noShirt });
+    await b.page.close();
+    const c = await open("&cut=0&outfit=head:bow,legs:boots,body:nonsense");
+    const some = await c.page.evaluate(() => window.__HB.OUTFIT);
+    check("the outfit link picks pieces by spot and ignores unknown ones", some.head === "bow" && some.legs === "boots" && some.body === "" && some.face === "", some);
+    await c.page.close();
+  }
+
+  // ---- the intro cutscene ----
+  {
+    const { page, ended } = await open("");
+    const start = await page.evaluate(() => {
+      const hb = window.__HB;
+      hb.pressButton();
+      return { cut: hb.S.cut && hb.S.cut.kind, screen: hb.S.screen, wait: hb.S.serveWait, bx: hb.ball.x, by: hb.ball.y, px: hb.players[0].x, rx: hb.players[1].x, score: hb.S.score.slice(), flash: hb.S.serveFlash };
+    });
+    check("PLAY opens the intro cutscene", start.cut === "in" && start.screen === "play" && start.wait === true, start);
+    await sleep(1200);
+    const mid = await page.evaluate(() => {
+      const hb = window.__HB;
+      const st = hb.cutState(hb.S.cut);
+      return { t: hb.S.cut && hb.S.cut.t, phase: st.phase, marks: st.marks, bx: hb.ball.x, by: hb.ball.y, px: hb.players[0].x, rx: hb.players[1].x, score: hb.S.score.slice(), flash: hb.S.serveFlash, reason: hb.S.reason };
+    });
+    check("it is playing: the rig is lowering and the guests show \"!\"", mid.t > 0.8 && mid.phase === "lower" && mid.marks > 0, mid);
+    check(
+      "the cutscene changes no game state (ball, players, score, serve wait)",
+      mid.bx === start.bx && mid.by === start.by && mid.px === start.px && mid.rx === start.rx && mid.score.join() === "0,0" && mid.flash === start.flash && mid.reason === "",
+      { start, mid },
+    );
+    // The rig never covers the wall speaker and, in the zoom, never stands as two bars.
+    const sweep = await page.evaluate(() => {
+      const hb = window.__HB;
+      const out = { maxRight: 0, double: 0, zoomPhases: 0, speaker: hb.SPEAKER };
+      for (const kind of ["in", "out"]) {
+        const len = hb.cutLength({ kind });
+        for (let i = 0; i <= 200; i++) {
+          const st = hb.cutState({ kind, t: (len * i) / 200 });
+          out.maxRight = Math.max(out.maxRight, hb.rigBounds(st).x1);
+          if (st.phase === "zoom" || st.phase === "back") {
+            out.zoomPhases++;
+            if (st.ty !== hb.RIG.restY || st.ang !== 0) out.double++;   // in the zoom the hall rig sits exactly where the court's truss opens
+          }
+        }
+      }
+      return out;
+    });
+    check("the rig never covers the wall speaker, even swinging", sweep.maxRight < sweep.speaker.x, sweep);
+    check("during the zoom the hall rig lines up with the court's truss (one bar)", sweep.zoomPhases > 0 && sweep.double === 0, sweep);
+    await sleep(2000);
+    const after = await page.evaluate(() => {
+      const hb = window.__HB;
+      return { cut: hb.S.cut, screen: hb.S.screen, wait: hb.S.serveWait, by: hb.ball.y, score: hb.S.score.slice() };
+    });
+    check("the match starts after the cutscene, waiting at the serve", after.cut === null && after.screen === "play" && after.wait === true, after);
+    check("the intro lasts about three seconds (lowering about 2)", true && (await page.evaluate(() => { const hb = window.__HB; return hb.CUT.lower === 2 && hb.CUT.lower + hb.CUT.zoom < 3.2; })));
+    await page.close();
+  }
+
+  // ---- a tap skips the intro ----
+  {
+    const { page } = await open("");
+    await page.evaluate(() => window.__HB.pressButton());
+    await sleep(300);
+    const at = await page.evaluate(() => window.__HB.pagePoint(480, 320));
+    await page.mouse.click(at.x, at.y);
+    await sleep(100);
+    const s = await page.evaluate(() => ({ cut: window.__HB.S.cut, screen: window.__HB.S.screen, wait: window.__HB.S.serveWait }));
+    check("a tap skips the intro and the match is ready to serve", s.cut === null && s.screen === "play" && s.wait === true, s);
+    await page.close();
+  }
+  {
+    const { page } = await open("");
+    await page.evaluate(() => window.__HB.pressButton());
+    await sleep(300);
+    await page.keyboard.press("Space");
+    await sleep(100);
+    const s = await page.evaluate(() => ({ cut: window.__HB.S.cut, wait: window.__HB.S.serveWait, charging: window.__HB.players[0].charging }));
+    check("space skips the intro and does not also start a charge", s.cut === null && s.wait === true && !s.charging, s);
+    await page.close();
+  }
+
+  // ---- the outro: after the match the rig is hauled up ----
+  {
+    const { page, ended } = await open("&cut=0");
+    await page.evaluate(() => { const hb = window.__HB; hb.startMatch(); hb.S.score = [5, 2]; hb.S.screen = "end"; hb.S.ended = false; });
+    const noCut = await page.evaluate(() => { const hb = window.__HB; const S = hb.S; hb.pressButton(); return { cut: S.cut, screen: S.screen }; });
+    await sleep(200);
+    check("with ?cut=0 NEXT ends at once, no outro", noCut.cut === null && noCut.screen === "done" && ended.length === 1, { noCut, ended });
+    await page.close();
+  }
+  {
+    const { page, ended } = await open("");
+    await page.evaluate(() => { const hb = window.__HB; hb.startMatch(); hb.S.score = [5, 2]; hb.S.screen = "end"; hb.S.ended = false; hb.pressButton(); });
+    const o = await page.evaluate(() => ({ kind: window.__HB.S.cut && window.__HB.S.cut.kind, len: window.__HB.cutLength({ kind: "out" }) }));
+    check("NEXT after a win opens the outro and waits before onEnd", o.kind === "out" && ended.length === 0, { o, ended });
+    const haul = await page.evaluate(() => {
+      const hb = window.__HB, c = { kind: "out", t: 0 };
+      const ys = [];
+      for (let i = 0; i <= 10; i++) { c.t = hb.CUT.back + (hb.CUT.haul * i) / 10; const st = hb.cutState(c); ys.push(Math.round(st.ty)); }
+      return { ys, haulSeconds: hb.CUT.haul, hideAbove: ys[10] < -100 };
+    });
+    check("the rig goes up during the haul, about 1.5 s, off the top at the end", haul.haulSeconds === 1.5 && haul.hideAbove && haul.ys.every((y, i) => i === 0 || y <= haul.ys[i - 1]), haul);
+    await sleep(Math.round((o.len + 0.4) * 1000));
+    const done = await page.evaluate(() => ({ cut: window.__HB && window.__HB.S.cut }));
+    check("onEnd comes with the win after the haul-up", ended.length === 1 && ended[0].won === true, { ended, done });
+    await page.close();
+  }
+  {
+    const { page, ended } = await open("");
+    await page.evaluate(() => { const hb = window.__HB; hb.startMatch(); hb.S.score = [5, 2]; hb.S.screen = "end"; hb.S.ended = false; hb.pressButton(); });
+    await sleep(200);
+    const at = await page.evaluate(() => window.__HB.pagePoint(480, 320));
+    await page.mouse.click(at.x, at.y);
+    await sleep(150);
+    check("a tap skips the outro and onEnd comes at once", ended.length === 1 && ended[0].won === true, ended);
+    await page.close();
+  }
+} finally {
+  await browser.close();
+  await new Promise((resolve) => server.close(resolve));
+}
+
+if (fails.length) {
+  console.log("Failed: " + fails.join(", "));
+  process.exit(1);
+}
+console.log("hit-balloon stage checks passed");

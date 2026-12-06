@@ -88,6 +88,9 @@ try {
   });
   await page.touchscreen.tap(play.x, play.y);
   await sleep(250);
+  // PLAY now opens the intro cutscene (tests/hit-balloon-stage.mjs covers it). A tap skips it, and the serve is waiting.
+  await page.touchscreen.tap(play.x, play.y);
+  await sleep(150);
   const started = await snap();
   check(
     "a touch on PLAY starts his serve with the balloon in reach",

@@ -4,24 +4,24 @@
 | Lines | Heading |
 | --- | --- |
 | 26–36 | # Space Snack Quest |
-| 37–42 | ## Hit Balloon (side game, not in Chapter 1) |
-| 43–283 | ## Chapter 1 redesign (on main) |
-| 284–298 | ## Music credits |
-| 299–329 | ## Source and build |
-| 330–340 | ## Debug link |
-| 341–348 | ## Automatic checks |
-| 349–352 | ## Screen fit |
-| 353–378 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 379–386 | ## Scene 1 morning |
-| 387–390 | ## SKIP on the sing-along |
-| 391–394 | ## The morning's new order and lines that move on by themselves |
-| 395–398 | ## Chapter 1 kid robot |
-| 399–415 | ## Phase 1: kitchen and diner clarity |
-| 416–428 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 429–442 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 443–452 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 453–470 | ## Progression tests |
-| 471–497 | ## Left as they were |
+| 37–44 | ## Hit Balloon (side game, not in Chapter 1) |
+| 45–285 | ## Chapter 1 redesign (on main) |
+| 286–300 | ## Music credits |
+| 301–331 | ## Source and build |
+| 332–342 | ## Debug link |
+| 343–350 | ## Automatic checks |
+| 351–354 | ## Screen fit |
+| 355–380 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 381–388 | ## Scene 1 morning |
+| 389–392 | ## SKIP on the sing-along |
+| 393–396 | ## The morning's new order and lines that move on by themselves |
+| 397–400 | ## Chapter 1 kid robot |
+| 401–417 | ## Phase 1: kitchen and diner clarity |
+| 418–430 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 431–444 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 445–454 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 455–472 | ## Progression tests |
+| 473–499 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -37,6 +37,8 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 ## Hit Balloon (side game, not in Chapter 1)
 
 2026-12-05 (`side/hit-balloon`, draft, do not merge until Brian says yes): a standalone page beside the game, so Brian can open it on his iPhone. Brian said yes to this version: `hit-balloon.html` is v4 (classic fan with a light, silver disco ball, party lights). The floor they stand on is the locked Great Hall stage deck, cropped and scaled so it runs off both sides. A loss offers PLAY AGAIN or GIVE UP. On a phone the same court is as wide as the screen and sits on the bottom; the space above is the wall color. On his serve he starts beside the balloon, at paw height on his aim side, and cannot walk. He holds to aim then lets go, and even a short let-go sends it over the line. The robot's serve still drops. Test: `tests/hit-balloon.mjs`, `tests/hit-balloon-pass.mjs`, and `tests/hit-balloon-serve.mjs`. Docs match main: yes. Not yet played by a person.
+
+2026-12-05, PR #170, Brian's picks from the mockups he saw (`hit-balloon.html`, same branch, not merged): the court is now the Great Hall stage. The back wall is cut from the locked hall picture (`docs/locked-rooms/hall-room-empty-v3.png`, unchanged; the window is washed cream so the balloon reads), a lighting truss runs across the top in place of the ceiling, and the fan, mirror ball and party lights hang from it. The score box moved off the wall speaker and the fire alarm sits clear of the dashed line. The balloon's ceiling bounce line moved from y 16 to 42 and the hazards' hit circles moved down 24 to match what is drawn. The plain stretches of truss glow solid yellow only while the balloon is high enough for a slam (`glowBand` in `HIT_BALLOON_TUNING`). Squatch wears his party disguise (top hat, sunglasses, orange spotted shirt, yellow boots, drawn by the game's own outfit drawing); the outfit is one object, `startHitBalloon(canvas, { outfit })`, or `hit-balloon.html?outfit=head:tophat,face:shades,body:shirt,legs:boots` (`?outfit=none` is plain fur), so the party can pass what the player wore. The robot is unchanged. No new spoken words: PLAY plays a short cutscene (the Great Hall with the robot on the stage block, Squatch and approved guests; the truss comes down on four cables with a slight swing and dust, about 2 seconds, the guests show the game's "!"; then a zoom into the court, where the hall's truss and the court's truss are the same bar). After the match NEXT or GIVE UP zooms back out and the truss is hauled up on its cables (about 1.5 seconds). A tap or Space skips either one, `?cut=0` turns both off, and the rig never covers the wall speaker. The cutscene only moves a picture: no hit, serve or score rule runs while it plays. Test: `tests/hit-balloon-stage.mjs` (plus the three above). Docs match main: yes. Not yet played by a person.
 
 **Next up (Brian, 2026-11-16):** Chapter 1, one beat at a time in [`docs/CH1-STORY-WALKTHROUGH.md`](docs/CH1-STORY-WALKTHROUGH.md). Do not leave beat 1 until Brian says it is right. Squatch walks around the bed and the bucket, and the Guardian box is in the closet on day 1 (locked home room v5; Brian's yes, Nov 16, 12:50 PM PT). On day 2 he takes the box out at the closet (`tests/bedroom-walk.mjs`). The calendar is tappable. Printed copy: MOONMUNCH / FUZZUARY; Sponsored by MOON PIES; Sock hunt; family Olympics night; Wash outside windows (remember space suit!); Blanket fort night. These are decoration, not new quests. X or NEXT returns to the same scene (`tests/calendar-closeup.mjs`). Closet, bed, desk homework and the already-bitten calendar are built on branch `feat/home-alone` (draft, see below); the purple bed bar is removed there too; still to build: the bucket. The night vent step no longer finishes inside Mops: the morning hum was leaving him marked as walking. Docs match main: yes.
 
