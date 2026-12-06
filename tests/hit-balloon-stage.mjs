@@ -1,7 +1,7 @@
 /**
  * Hit Balloon on the Great Hall stage (Brian's picks, 2026-12-05):
  *  - the ceiling bounce line and the hazards' hit circles moved down with the truss,
- *  - the bare truss glows only while the balloon is high enough for a slam,
+ *  - no glow on the truss, and the plain stretches still slam while the hazards still pop,
  *  - Squatch's outfit comes from one parameter,
  *  - the intro and outro cutscene: it plays, it can be skipped, the match starts after it, the rig is hauled up
  *    after the match, the rig never covers the wall speaker, and it never changes the hit, serve or score rules.
@@ -83,7 +83,7 @@ try {
     const { page } = await open("&cut=0");
     const t = await page.evaluate(() => {
       const hb = window.__HB;
-      return { ceiling: hb.T.ceilingY, band: hb.T.glowBand, circles: hb.hazardCircles().map((c) => ({ type: c.type, y: c.y })), hazards: hb.T.hazards.map((h) => ({ type: h.type, y: h.y })) };
+      return { ceiling: hb.T.ceilingY, circles: hb.hazardCircles().map((c) => ({ type: c.type, y: c.y })), hazards: hb.T.hazards.map((h) => ({ type: h.type, y: h.y })) };
     });
     check("the ceiling bounce line is at the bottom of the truss (42, not 16)", t.ceiling === 42, t);
     const fan = t.hazards.find((h) => h.type === "fan"), disco = t.hazards.find((h) => h.type === "disco"), lights = t.hazards.find((h) => h.type === "lights");
@@ -105,28 +105,85 @@ try {
     await page.close();
   }
 
-  // ---- the glow: only while the balloon is high enough for a slam ----
+  // ---- no glow on the truss, ever (Brian, 2026-12-05: "I never asked for the yellow light up areas") ----
+  {
+    const text = readFileSync(pagePath, "utf8");
+    check("the page has no truss glow code", !/slamGlow|glowBand|__GLOW/.test(text));
+    const { page } = await open("&cut=0");
+    await page.evaluate(() => { const hb = window.__HB; hb.startMatch(); hb.S.serveWait = true; hb.S.serveFlash = 0; hb.ball.y = 110; });
+    await sleep(150);
+    const yellow = await countNear(page, { x: 20, y: 0, w: 60, h: 40 }, [255, 214, 60], 40);
+    check("the truss stays plain with the balloon right up against it", yellow < 20, { yellow });
+    await page.close();
+  }
+
+  // ---- the plain stretches of truss still slam the balloon down fast; the hazards still pop it ----
   {
     const { page } = await open("&cut=0");
-    await page.evaluate(() => { const hb = window.__HB; hb.startMatch(); hb.S.serveWait = true; hb.S.serveFlash = 0; });
-    const yellow = [255, 214, 60];
-    const probe = { x: 20, y: 0, w: 60, h: 40 };   // the bare truss at the far left
-    await page.evaluate(() => { window.__HB.ball.y = 420; });
-    await sleep(120);
-    const lowGlow = await page.evaluate(() => window.__HB.slamGlow());
-    const lowPix = await countNear(page, probe, yellow, 40);
-    await page.evaluate(() => { window.__HB.ball.y = 110; });
-    await sleep(120);
-    const highGlow = await page.evaluate(() => window.__HB.slamGlow());
-    const highPix = await countNear(page, probe, yellow, 40);
-    await page.evaluate(() => { const hb = window.__HB; hb.ball.y = hb.T.ceilingY + hb.T.balloonRadius + hb.T.glowBand + 20; });
-    await sleep(120);
-    const justOut = await page.evaluate(() => window.__HB.slamGlow());
-    check("the truss is not glowing while the balloon is low", lowGlow === 0 && lowPix < 20, { lowGlow, lowPix });
-    check("the plain truss glows solid yellow while the balloon is high", highGlow > 0 && highPix > 400, { highGlow, highPix });
-    check("the glow is off again just outside the band", justOut === 0, { justOut });
-    await page.evaluate(() => { const hb = window.__HB; hb.ball.y = 110; hb.S.screen = "title"; });
-    check("no glow on the title card", (await page.evaluate(() => window.__HB.slamGlow())) === 0);
+    // A real hit: the game's own hit path (a long hold, let go), straight up from under each bare stretch.
+    const r = await page.evaluate(() => {
+      const hb = window.__HB, T = hb.T, out = { gaps: hb.ceilingGaps().map((g) => [g.x0, g.x1]), slams: [] };
+      for (const g of hb.ceilingGaps()) {
+        const gx = Math.round(g.cx);
+        hb.startMatch(); hb.S.serveWait = false; hb.S.turn = 0; hb.S.lastHitter = 1; hb.S.screen = "play";
+        const pl = hb.players[0]; pl.x = gx - 20; pl.tilt = 0;
+        hb.ball.x = gx; hb.ball.y = hb.PAW_Y - 20; hb.ball.vx = 0; hb.ball.vy = 0; hb.ball.live = true;
+        pl.charging = true; pl.charge = T.chargeTime; hb.releaseHit(0);
+        let slamAt = null, fastest = 0, reason = "";
+        for (let i = 0; i < 900; i++) {
+          hb.update(1 / 60);
+          if (hb.S.smash && !slamAt) slamAt = { x: Math.round(hb.ball.x), y: Math.round(hb.ball.y) };
+          if (hb.S.smash) fastest = Math.max(fastest, hb.ball.vy);
+          if (hb.S.screen !== "play") { reason = hb.S.reason; break; }
+          if (slamAt && hb.ball.vy > 300) break;
+        }
+        out.slams.push({ gap: gx, slamAt, fastest: Math.round(fastest), reason });
+      }
+      return out;
+    });
+    check(
+      "a full hold straight up under each plain stretch bonks the truss and sends the balloon down at slam speed",
+      r.slams.length >= 4 && r.slams.every((s) => s.slamAt && s.slamAt.y <= 42 + 34 + 2 && s.fastest >= 400 && s.reason !== "pop"),
+      r,
+    );
+    // Under a hazard the same hit pops (the other player gets the 2 points), as before.
+    const pops = await page.evaluate(() => {
+      const hb = window.__HB, T = hb.T, out = [];
+      for (const h of T.hazards.filter((q) => q.type !== "lights")) {
+        hb.startMatch(); hb.S.serveWait = false; hb.S.turn = 0; hb.S.lastHitter = 1; hb.S.screen = "play";
+        const pl = hb.players[0]; pl.x = h.x - 20; pl.tilt = 0;
+        hb.ball.x = h.x; hb.ball.y = hb.PAW_Y - 20; hb.ball.vx = 0; hb.ball.vy = 0; hb.ball.live = true;
+        pl.charging = true; pl.charge = T.chargeTime; hb.releaseHit(0);
+        for (let i = 0; i < 900 && hb.S.screen === "play"; i++) hb.update(1 / 60);
+        out.push({ type: h.type, reason: hb.S.reason, score: hb.S.score.slice(), smash: hb.S.smash });
+      }
+      return out;
+    });
+    check("a hard hit straight up into the fan or the mirror ball still pops it (2 points to the other side)", pops.length === 2 && pops.every((q) => q.reason === "pop" && q.score[1] === 2 && !q.smash), pops);
+    await page.close();
+  }
+  // The same with real fingers: press, hold about 1.8 seconds, let go (balloon wobble fixed so this repeats).
+  {
+    const page = await browser.newPage();
+    await page.setViewport({ width: 960, height: 640, deviceScaleFactor: 1 });
+    await page.evaluateOnNewDocument(() => { Math.random = () => 0.5; });
+    const tryAim = async (ax) => {
+      await page.goto(url("&cut=0"), { waitUntil: "networkidle0" });
+      await page.waitForFunction(() => window.__HB && window.__HB.PAW_Y);
+      await page.evaluate(() => {
+        window.__HB.startMatch(); window.__seen = { slam: null, pop: false };
+        setInterval(() => { const h = window.__HB; if (!h) return; if (h.S.smash && !window.__seen.slam) window.__seen.slam = { x: Math.round(h.ball.x), y: Math.round(h.ball.y), vy: 0 }; if (h.S.smash && window.__seen.slam) window.__seen.slam.vy = Math.max(window.__seen.slam.vy, Math.round(h.ball.vy)); if (h.S.reason === "pop") window.__seen.pop = true; }, 4);
+      });
+      const pt = await page.evaluate((x) => window.__HB.pagePoint(x, 130), ax);
+      await page.mouse.move(pt.x, pt.y); await page.mouse.down(); await sleep(1800); await page.mouse.up(); await sleep(1400);
+      return page.evaluate(() => window.__seen);
+    };
+    // His serve starts at x 358. Aiming a little left sends it up the stretch between the fan and the mirror ball; aiming right of the lights' end, the one between the mirror ball and the lights.
+    let left = null, mid = null;
+    for (const ax of [190, 210, 230]) { const r = await tryAim(ax); if (r.slam && !r.pop) { left = r; break; } }
+    for (const ax of [380, 370, 390]) { const r = await tryAim(ax); if (r.slam && !r.pop) { mid = r; break; } }
+    check("a real press-hold-release up the stretch between the fan and the mirror ball slams the balloon down", !!left && left.slam.x > 236 && left.slam.x < 316 && left.slam.vy >= 400, left);
+    check("a real press-hold-release up the stretch between the mirror ball and the lights slams it down", !!mid && mid.slam.x > 444 && mid.slam.x < 524 && mid.slam.vy >= 400, mid);
     await page.close();
   }
 
