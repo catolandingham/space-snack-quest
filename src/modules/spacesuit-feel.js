@@ -1,31 +1,75 @@
 /**
- * Feel-test checkpoint. Temple Run camera: behind Squatch, looking down
- * the catwalk on the outside rim of the station. One short loop, so the
- * look can be judged before the rest of the run is built.
- *
- * The old side-view try stays in git history. This file replaces it.
+ * Feel test. Temple Run camera: behind Squatch, down the catwalk on the
+ * outside rim of the station. A short fixed course, the same every run.
  */
 import { drawPiece } from "./party-art.js";
+import { drawSquatchHead } from "./squatch-art.js";
 
 const WORDS = Object.freeze({
+  win: "Made it out!",
+  lose: "The octopus got your hat!",
+  next: "NEXT",
+  again: "PLAY AGAIN",
+  giveUp: "GIVE UP",
   jump: "JUMP",
   duck: "DUCK",
-  giveUp: "GIVE UP",
 });
+
+const BEST_TIME = "ssq_parkour_best_time";
+const BEST_STARS = "ssq_parkour_best_stars";
 
 const FOCAL = 520;
 const CAM_H = 148;
-const PLAYER_Z = 205;
-const OCTO_Z = 176;
-const SPEED = 230;
-const LOOP = 2300;
+const PLAYER_Z = 280;
+const SPEED_SLOW = 180;
+const SPEED_FAST = 215;
+const SLOW_UNTIL = 2100;
 const HALF = 50;
 const LANE = 28;
-const PIPE_S = 980;
-const STAR_S = Object.freeze([320, 410, 500, 590, 680]);
-const JUMP_T = 0.62;
+const JUMP_T = 0.7;
+const LENGTH = 8050;
 
-function clock(t) {
+const PIECES = Object.freeze([
+  { id: "low0", kind: "low", s: 820, lane: null },
+  { id: "high1", kind: "high", s: 1780, lane: null },
+  { id: "gap2", kind: "gap", s: 2680, lane: null },
+  { id: "block3", kind: "block", s: 3400, lane: 0 },
+  { id: "crate4", kind: "crate", s: 4180, lane: null },
+  { id: "high5", kind: "high", s: 4980, lane: null },
+  { id: "gap6", kind: "gap", s: 5780, lane: null },
+  { id: "block7", kind: "block", s: 6480, lane: 1 },
+  { id: "low8", kind: "low", s: 7240, lane: null },
+]);
+
+const STARS = Object.freeze([
+  { s: 340, lane: 0, h: 14 },
+  { s: 430, lane: 0, h: 14 },
+  { s: 520, lane: 0, h: 14 },
+  { s: 740, lane: 0, h: 34 },
+  { s: 1120, lane: -1, h: 14 },
+  { s: 1210, lane: -1, h: 14 },
+  { s: 1300, lane: -1, h: 14 },
+  { s: 1660, lane: 0, h: 14 },
+  { s: 2140, lane: 1, h: 14 },
+  { s: 2230, lane: 1, h: 14 },
+  { s: 2320, lane: 1, h: 14 },
+  { s: 2580, lane: 0, h: 34 },
+  { s: 3050, lane: -1, h: 14 },
+  { s: 3140, lane: -1, h: 14 },
+  { s: 3980, lane: 0, h: 14 },
+  { s: 4080, lane: 0, h: 32 },
+  { s: 4700, lane: 1, h: 14 },
+  { s: 4790, lane: 1, h: 14 },
+  { s: 5600, lane: 0, h: 34 },
+  { s: 6200, lane: -1, h: 14 },
+  { s: 6290, lane: -1, h: 14 },
+  { s: 7050, lane: 0, h: 14 },
+]);
+
+const TEACH_JUMP = "low0";
+const TEACH_DUCK = "high1";
+
+function feelClock(t) {
   const s = Math.max(0, Math.round(t));
   return Math.floor(s / 60) + ":" + (s % 60 < 10 ? "0" : "") + (s % 60);
 }
@@ -37,9 +81,25 @@ function bend(z) {
   return -150 * u * u;
 }
 
+function readStore(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw == null || raw === "") return null;
+    const n = Number(raw);
+    return Number.isFinite(n) ? n : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function writeStore(key, value) {
+  try { localStorage.setItem(key, String(value)); } catch (e) { /* private mode */ }
+}
+
 export function startSpacesuitFeel(canvas, options) {
   "use strict";
   const opts = options || {};
+  const onEnd = opts.onEnd || function () {};
   const onTick = opts.onTick || null;
   const drive = opts.drive || null;
   const speedMul = opts.speed > 0 ? opts.speed : 1;
@@ -51,22 +111,39 @@ export function startSpacesuitFeel(canvas, options) {
   let raf = 0;
   let last = 0;
   let bank = 0;
+  let phase = "play";
+  let card = "";
+  let reported = false;
+  let cardTime = 0;
   let progress = 0;
   let playTime = 0;
+  let finishTime = 0;
   let lane = 0;
   let laneX = 0;
+  let octoX = 0;
   let jumpT = 0;
   let jumpQueued = false;
-  let duckHeld = false;
   let pointerDuck = false;
+  let slideT = 0;
   let stride = 0;
   let shownStars = 0;
-  let glowOn = false;
+  let chase = 210;
+  let chaseGoal = 100;
+  let lastHit = -10;
+  let hitCount = 0;
+  let shake = 0;
   let usingDrive = false;
   let driveDuck = false;
   let wasJ = false;
+  let wasL = false;
+  let wasR = false;
+  let bestTime = null;
+  let bestStars = null;
   const got = new Set();
+  const cleared = new Set();
   const flies = [];
+  const hits = [];
+  const wobble = {};
   const keys = {};
   let swipe = null;
   let audioCtx = null;
@@ -95,10 +172,23 @@ export function startSpacesuitFeel(canvas, options) {
     const margin = 16;
     if (margin * 2 + btn * 2 + 24 > v.w) btn = Math.max(44, Math.floor((v.w - margin * 2 - 24) / 2));
     const y = v.h - margin - btn;
+    const cw = Math.min(v.w - 28, 520);
+    const ch = Math.min(v.h * 0.52, 400);
+    const panelY = Math.max(24, (v.h - ch) / 2 - 16);
+    const gapB = 12;
+    const bw = Math.max(44, Math.floor((cw - 36 - gapB) / 2));
+    const by = panelY + ch - 72;
+    const bx = (v.w - cw) / 2 + 18;
     return {
       duck: { x: margin, y, w: btn, h: btn },
       jump: { x: v.w - margin - btn, y, w: btn, h: btn },
-      give: { x: margin, y: 8, w: 118, h: 48 },
+      give: card === "lose"
+        ? { x: bx + bw + gapB, y: by, w: bw, h: 56 }
+        : { x: margin, y: 8, w: 118, h: 48 },
+      again: { x: bx, y: by, w: bw, h: 56 },
+      next: { x: bx + bw + gapB, y: by, w: bw, h: 56 },
+      panelY,
+      panelH: ch,
     };
   }
 
@@ -115,14 +205,8 @@ export function startSpacesuitFeel(canvas, options) {
     };
   }
 
-  function aheadOf(s) {
-    let d = s - (progress % LOOP);
-    if (d < -280) d += LOOP;
-    return d;
-  }
-
   function project(localX, y, z) {
-    const zz = Math.max(40, z);
+    const zz = Math.max(42, z);
     const s = FOCAL / zz;
     const horizon = V.ground * 0.34;
     return {
@@ -132,9 +216,21 @@ export function startSpacesuitFeel(canvas, options) {
     };
   }
 
+  function runSpeed() {
+    if (progress < SLOW_UNTIL) return SPEED_SLOW;
+    const u = Math.min(1, (progress - SLOW_UNTIL) / 480);
+    return SPEED_SLOW + (SPEED_FAST - SPEED_SLOW) * u;
+  }
+
   function jumpH() {
     if (jumpT <= 0) return 0;
-    return Math.sin((1 - jumpT / JUMP_T) * Math.PI) * 36;
+    return Math.sin((1 - jumpT / JUMP_T) * Math.PI) * 38;
+  }
+
+  function duckingNow() {
+    if (usingDrive) return driveDuck || slideT > 0;
+    if (pointerDuck || keys.ArrowDown || keys.KeyS) return true;
+    return slideT > 0;
   }
 
   function blip() {
@@ -147,34 +243,147 @@ export function startSpacesuitFeel(canvas, options) {
       const g = audioCtx.createGain();
       o.type = "sine";
       o.frequency.value = 720;
-      g.gain.setValueAtTime(0.045, audioCtx.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.09);
+      const now = audioCtx.currentTime;
+      g.gain.setValueAtTime(0.045, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
       o.connect(g);
       g.connect(audioCtx.destination);
       o.start();
-      o.stop(audioCtx.currentTime + 0.1);
-    } catch (e) { /* a blocked sound still lets the star fly */ }
+      o.stop(now + 0.1);
+    } catch (e) { /* the star still flies */ }
+  }
+
+  function inGapAt(s) {
+    return PIECES.some((p) => p.kind === "gap" && s > p.s - 4 && s < p.s + 26);
+  }
+
+  function stumble(id) {
+    if (hits[hits.length - 1] === id) return;
+    hits.push(id);
+    shake = 0.22;
+    wobble[id] = 0.4;
+    jumpT = 0;
+    chaseGoal = Math.max(28, chase - 46);
+    chase = chaseGoal;
+    hitCount += 1;
+    const close = lastHit > 0 && playTime - lastHit < 8;
+    lastHit = playTime;
+    if (close || hitCount >= 3 || chase < 30) lose();
+  }
+
+  function lose() {
+    if (phase !== "play") return;
+    finishTime = playTime;
+    phase = "lose";
+    card = "lose";
+    cardTime = 0;
+  }
+
+  function win() {
+    if (phase !== "play") return;
+    shownStars += flies.length;
+    flies.length = 0;
+    finishTime = playTime;
+    phase = "win";
+    card = "win";
+    cardTime = 0;
+    const time = Math.round(finishTime * 10) / 10;
+    const prevT = readStore(BEST_TIME);
+    const prevS = readStore(BEST_STARS);
+    bestTime = prevT == null ? time : Math.min(prevT, time);
+    bestStars = prevS == null ? shownStars : Math.max(prevS, shownStars);
+    writeStore(BEST_TIME, bestTime);
+    writeStore(BEST_STARS, bestStars);
+  }
+
+  function endGiveUp() {
+    if (reported) return;
+    finishTime = card ? finishTime : playTime;
+    reported = true;
+    phase = "ended";
+    card = "";
+    onEnd({ won: false, passed: true, points: 0, seconds: Math.round(finishTime * 10) / 10 });
+  }
+
+  function endWin() {
+    if (reported) return;
+    reported = true;
+    phase = "ended";
+    onEnd({ won: true, passed: true, points: shownStars, seconds: Math.round(finishTime * 10) / 10 });
+  }
+
+  function resetRun() {
+    progress = 0;
+    playTime = 0;
+    finishTime = 0;
+    lane = 0;
+    laneX = 0;
+    octoX = 0;
+    jumpT = 0;
+    jumpQueued = false;
+    pointerDuck = false;
+    slideT = 0;
+    stride = 0;
+    shownStars = 0;
+    chase = 210;
+    chaseGoal = 100;
+    lastHit = -10;
+    hitCount = 0;
+    shake = 0;
+    card = "";
+    cardTime = 0;
+    reported = false;
+    phase = "play";
+    hits.length = 0;
+    got.clear();
+    cleared.clear();
+    flies.length = 0;
+    for (const k in wobble) delete wobble[k];
+  }
+
+  function occupied(p, ahead) {
+    if (p.kind === "gap") return ahead <= 6 && ahead >= -24;
+    return ahead <= 18 && ahead >= -18;
+  }
+
+  function bad(p) {
+    const h = jumpH();
+    if (p.kind === "gap") return h < 16;
+    if (p.kind === "block") return Math.abs(laneX - p.lane) < 0.58;
+    if (p.kind === "high") return !duckingNow() || h > 12;
+    return h < 18;
   }
 
   function tickPlay(dt) {
     playTime += dt;
-    progress += SPEED * dt;
-    stride += dt * 8;
+    const spd = runSpeed();
+    progress += spd * dt;
+    stride += dt * 14;
+    slideT = Math.max(0, slideT - dt);
+    shake = Math.max(0, shake - dt);
     if (jumpT > 0) jumpT -= dt;
-    laneX += (lane - laneX) * Math.min(1, dt * 9);
-    const pipeAhead = aheadOf(PIPE_S);
-    glowOn = pipeAhead > 30 && pipeAhead < 520;
+    for (const id in wobble) {
+      wobble[id] -= dt;
+      if (wobble[id] <= 0) delete wobble[id];
+    }
+    laneX += (lane - laneX) * Math.min(1, dt * 8);
+    octoX += (laneX - octoX) * Math.min(1, dt * 5);
+    if (playTime < 0.85) chaseGoal = 100;
+    else if (playTime - lastHit > 0.35) chaseGoal = Math.min(108, chaseGoal + 24 * dt);
+    const pull = playTime < 0.9 ? 3.4 : 2.4;
+    chase += (chaseGoal - chase) * Math.min(1, dt * pull);
     if (jumpQueued && jumpT <= 0) jumpT = JUMP_T;
     jumpQueued = false;
+
     const h = jumpH();
-    for (let i = 0; i < STAR_S.length; i++) {
-      const id = (Math.floor(progress / LOOP) * STAR_S.length) + i;
-      if (got.has(id)) continue;
-      const ahead = aheadOf(STAR_S[i]);
-      if (Math.abs(ahead) < 28 && Math.abs(laneX) < 0.45 && Math.abs(h - 16) < 24) {
-        got.add(id);
-        const p = project(0, 16, PLAYER_Z + ahead);
-        flies.push({ x: p.x, y: p.y, t: 0, life: 0.42 });
+    for (let i = 0; i < STARS.length; i++) {
+      if (got.has(i)) continue;
+      const star = STARS[i];
+      const ahead = star.s - progress;
+      if (Math.abs(ahead) < 26 && Math.abs(laneX - star.lane) < 0.55 && Math.abs(h - star.h) < 22) {
+        got.add(i);
+        const p = project(star.lane * LANE, star.h, PLAYER_Z + ahead);
+        flies.push({ x: p.x, y: p.y, t: 0, life: 0.36 });
         blip();
       }
     }
@@ -183,27 +392,74 @@ export function startSpacesuitFeel(canvas, options) {
       flies.shift();
       shownStars += 1;
     }
+
+    for (const p of PIECES) {
+      if (cleared.has(p.id)) continue;
+      const ahead = p.s - progress;
+      if (ahead < -40) {
+        cleared.add(p.id);
+        continue;
+      }
+      if (!occupied(p, ahead)) continue;
+      if (bad(p)) stumble(p.id);
+      cleared.add(p.id);
+      if (phase !== "play") return;
+    }
+
+    if (progress >= LENGTH) win();
   }
 
-  function duckDown() {
-    if (usingDrive) return driveDuck;
-    return pointerDuck || !!(keys.ArrowDown || keys.KeyS);
+  function glowFor() {
+    if (phase !== "play") return "";
+    for (const p of PIECES) {
+      if (p.id !== TEACH_JUMP && p.id !== TEACH_DUCK) continue;
+      if (cleared.has(p.id)) continue;
+      const ahead = p.s - progress;
+      if (ahead < 24 || ahead > 520) continue;
+      return p.id === TEACH_JUMP ? "jump" : "duck";
+    }
+    return "";
+  }
+
+  function nearest() {
+    const spd = phase === "play" ? runSpeed() : SPEED_SLOW;
+    let best = null;
+    for (const p of PIECES) {
+      if (cleared.has(p.id)) continue;
+      const ahead = p.s - progress;
+      if (ahead < -36 || ahead > spd * 1.15) continue;
+      if (!best || ahead < best.ahead) best = { id: p.id, kind: p.kind, ahead, lane: p.lane };
+    }
+    return best;
   }
 
   function snapshot() {
     const m = layout();
+    const near = nearest();
+    const spd = phase === "play" ? runSpeed() : SPEED_SLOW;
+    let act = null;
+    if (near) {
+      const lim = near.kind === "high" ? 150 : near.kind === "block" ? 240 : spd * 0.55;
+      if (near.ahead < lim) act = near;
+    }
+    const glow = glowFor();
     return {
-      phase: "play",
+      phase: card === "win" ? "win" : card === "lose" ? "lose" : phase,
       x: progress,
-      seconds: playTime,
-      clock: clock(playTime),
+      seconds: phase === "play" ? playTime : finishTime,
+      clock: feelClock(phase === "play" ? playTime : finishTime),
       lane,
       laneX,
       stars: shownStars,
+      starTotal: STARS.length,
       flying: flies.length,
-      glow: glowOn ? "jump" : "",
+      glow,
       jumping: jumpT > 0,
-      pipeAhead: aheadOf(PIPE_S),
+      ducking: duckingNow(),
+      chase,
+      hits: hits.slice(),
+      act,
+      speed: spd,
       targets: {
         jumpX: m.jump.x + m.jump.w / 2,
         jumpY: m.jump.y + m.jump.h / 2,
@@ -211,17 +467,25 @@ export function startSpacesuitFeel(canvas, options) {
         duckY: m.duck.y + m.duck.h / 2,
         giveX: m.give.x + m.give.w / 2,
         giveY: m.give.y + m.give.h / 2,
+        againX: m.again.x + m.again.w / 2,
+        againY: m.again.y + m.again.h / 2,
+        nextX: m.next.x + m.next.w / 2,
+        nextY: m.next.y + m.next.h / 2,
+        cardX: m.next.x + m.next.w / 2,
+        cardY: m.next.y + m.next.h / 2,
       },
     };
   }
 
   function sampleDrive() {
     usingDrive = !!drive;
-    if (!drive) return;
+    if (!drive || phase !== "play") return;
     const d = drive(snapshot()) || {};
     driveDuck = !!(d.duck || d.slide);
-    if (d.left) lane = Math.max(-1, lane - 1);
-    if (d.right) lane = Math.min(1, lane + 1);
+    if (d.left && !wasL) lane = Math.max(-1, lane - 1);
+    if (d.right && !wasR) lane = Math.min(1, lane + 1);
+    wasL = !!d.left;
+    wasR = !!d.right;
     if (d.jump && !wasJ) jumpQueued = true;
     wasJ = !!d.jump;
   }
@@ -231,10 +495,10 @@ export function startSpacesuitFeel(canvas, options) {
   }
 
   function onKeyDown(e) {
-    const move = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "KeyW", "KeyA", "KeyS", "KeyD", "Space"];
+    const move = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "KeyW", "KeyA", "KeyS", "KeyD", "Space", "Enter"];
     if (move.indexOf(e.code) >= 0) e.preventDefault();
     keys[e.code] = true;
-    if (e.repeat) return;
+    if (e.repeat || phase !== "play") return;
     if (e.code === "ArrowLeft" || e.code === "KeyA") nudgeLane(-1);
     if (e.code === "ArrowRight" || e.code === "KeyD") nudgeLane(1);
     if (e.code === "ArrowUp" || e.code === "KeyW" || e.code === "Space") jumpQueued = true;
@@ -245,22 +509,40 @@ export function startSpacesuitFeel(canvas, options) {
 
   function onPointerDown(e) {
     if (e.cancelable) e.preventDefault();
+    syncView();
     const p = toLogical(e);
     const m = layout();
-    swipe = { x: p.x, y: p.y, jump: hitRect(p, m.jump), duck: hitRect(p, m.duck) };
+    if (card === "win") {
+      if (cardTime >= 0.25 && hitRect(p, m.next)) endWin();
+      else if (cardTime >= 0.25 && hitRect(p, m.again)) resetRun();
+      return;
+    }
+    if (card === "lose") {
+      if (cardTime < 0.25) return;
+      if (hitRect(p, m.again)) resetRun();
+      else if (hitRect(p, m.give)) endGiveUp();
+      return;
+    }
+    if (phase !== "play") return;
+    if (hitRect(p, m.give)) {
+      endGiveUp();
+      return;
+    }
+    swipe = { x: p.x, y: p.y, t: playTime, jump: hitRect(p, m.jump), duck: hitRect(p, m.duck) };
     if (swipe.jump) jumpQueued = true;
     if (swipe.duck) pointerDuck = true;
   }
   function onPointerUp(e) {
     const p = toLogical(e);
-    if (swipe && !swipe.jump && !swipe.duck) {
+    if (phase === "play" && swipe && !swipe.jump && !swipe.duck) {
       const dx = p.x - swipe.x;
       const dy = p.y - swipe.y;
+      const held = playTime - swipe.t;
       if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy)) nudgeLane(dx > 0 ? 1 : -1);
       else if (dy < -42) jumpQueued = true;
-      else if (dy > 42) pointerDuck = false;
+      else if (dy > 42 && held < 0.28) slideT = 0.22;
     }
-    if (!p || !swipe || !swipe.duck || !hitRect(p, layout().duck)) pointerDuck = false;
+    pointerDuck = false;
     swipe = null;
   }
 
@@ -285,7 +567,7 @@ export function startSpacesuitFeel(canvas, options) {
     ctx.closePath();
     ctx.fillStyle = "#ffffff";
     ctx.fill();
-    ctx.lineWidth = 2;
+    ctx.lineWidth = Math.max(1.5, r * 0.16);
     ctx.strokeStyle = "#1e2430";
     ctx.stroke();
   }
@@ -362,8 +644,8 @@ export function startSpacesuitFeel(canvas, options) {
 
   function paintHull(horizon) {
     paintDome(horizon);
-    const lip = project(-HALF, 0, PLAYER_Z + 30);
-    const far = project(-HALF, 64, 820);
+    const lip = project(-HALF, 0, PLAYER_Z + 40);
+    const far = project(-HALF, 64, 900);
     ctx.beginPath();
     ctx.moveTo(0, horizon * 0.55);
     ctx.lineTo(far.x, far.y);
@@ -389,212 +671,333 @@ export function startSpacesuitFeel(canvas, options) {
   }
 
   function paintRoad() {
-    for (let z = 1500; z > 78; z -= 36) {
-      const z2 = Math.max(48, z - 36);
-      const slab = Math.floor(z / 36) % 2 === 0 ? "#d5dde6" : "#c3ced8";
-      const edge = "#8b97a3";
+    for (let z = 1550; z > 70; z -= 34) {
+      const z2 = Math.max(46, z - 34);
+      const sA = progress + (z - PLAYER_Z);
+      const sB = progress + (z2 - PLAYER_Z);
+      const holeA = inGapAt(sA);
+      const holeB = inGapAt(sB);
       const a = project(-HALF, 0, z);
       const b = project(HALF, 0, z);
       const c = project(HALF, 0, z2);
       const d = project(-HALF, 0, z2);
-      const aL = project(-HALF, -18, z);
-      const bL = project(HALF, -18, z);
-      const cL = project(HALF, -18, z2);
-      const dL = project(-HALF, -18, z2);
-      quad(d, c, cL, dL, edge);
-      quad(a, b, c, d, slab);
-      ctx.beginPath();
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(d.x, d.y);
-      ctx.moveTo(b.x, b.y);
-      ctx.lineTo(c.x, c.y);
-      ctx.strokeStyle = "#1e2430";
-      ctx.lineWidth = 3;
-      ctx.stroke();
-      if (z > PLAYER_Z + 20 && z < 1100 && Math.floor(z / 36) % 3 === 0) {
+      if (!(holeA && holeB)) {
+        const lip = holeA !== holeB;
+        const slab = lip ? (Math.floor(z / 34) % 2 ? "#f7f8fb" : "#d64545") : (Math.floor(z / 34) % 2 === 0 ? "#d5dde6" : "#c3ced8");
+        if (!lip) {
+          const aL = project(-HALF, -16, z);
+          const cL = project(HALF, -16, z2);
+          const dL = project(-HALF, -16, z2);
+          const bL = project(HALF, -16, z);
+          quad(d, c, cL, dL, "#8b97a3");
+          quad(a, b, bL, aL, "#8b97a3");
+        }
+        quad(a, b, c, d, slab);
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(d.x, d.y);
+        ctx.moveTo(b.x, b.y);
+        ctx.lineTo(c.x, c.y);
+        ctx.strokeStyle = "#1e2430";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+      if (!holeA && !holeB && z > PLAYER_Z + 30 && z < 1100 && Math.floor(z / 34) % 4 === 0) {
         const w0 = project(-HALF - 2, 0, z);
-        const w1 = project(-HALF - 2, 86, z);
-        const w2 = project(-HALF - 2, 86, z2);
+        const w1 = project(-HALF - 2, 80, z);
+        const w2 = project(-HALF - 2, 80, z2);
         const w3 = project(-HALF - 2, 0, z2);
-        quad(w0, w1, w2, w3, Math.floor(z / 108) % 2 ? "#f4f8ff" : "#dbe7f4");
+        quad(w0, w1, w2, w3, "#f4f8ff");
         ctx.beginPath();
         ctx.moveTo(w1.x, w1.y);
         ctx.lineTo(w2.x, w2.y);
         ctx.strokeStyle = "#1e2430";
         ctx.lineWidth = 2;
         ctx.stroke();
-        const win = project(-HALF - 2, 48, (z + z2) / 2);
-        const ws = Math.max(3, win.s * 6);
+        const win = project(-HALF - 2, 44, (z + z2) / 2);
+        const ws = Math.max(3, win.s * 5);
         ctx.fillStyle = "#e7f2fb";
-        ctx.fillRect(win.x - ws, win.y - ws * 0.7, ws * 1.3, ws);
+        ctx.fillRect(win.x - ws, win.y - ws * 0.7, ws * 1.2, ws);
         ctx.strokeStyle = "#1e2430";
-        ctx.strokeRect(win.x - ws, win.y - ws * 0.7, ws * 1.3, ws);
+        ctx.strokeRect(win.x - ws, win.y - ws * 0.7, ws * 1.2, ws);
       }
     }
     ctx.strokeStyle = "#5c6b7a";
     ctx.lineWidth = 2;
     for (const side of [-LANE * 0.5, LANE * 0.5]) {
       ctx.beginPath();
-      for (let z = 1400; z > 90; z -= 40) {
+      let moved = false;
+      for (let z = 1400; z > 90; z -= 28) {
+        const s = progress + (z - PLAYER_Z);
+        if (inGapAt(s)) { moved = false; continue; }
         const p = project(side, 1, z);
-        if (z === 1400) ctx.moveTo(p.x, p.y);
+        if (!moved) { ctx.moveTo(p.x, p.y); moved = true; }
         else ctx.lineTo(p.x, p.y);
       }
       ctx.stroke();
     }
   }
 
-  function paintPipe() {
-    const ahead = aheadOf(PIPE_S);
-    const z = PLAYER_Z + ahead;
-    if (z < 70 || z > 1500) return;
-    const y0 = 0;
-    const y1 = 24;
-    const left = project(-HALF + 8, y1, z);
-    const right = project(HALF - 8, y1, z);
-    const leftF = project(-HALF + 8, y0, z);
-    const rightF = project(HALF - 8, y0, z);
+  function paintPieces() {
+    const list = PIECES.map((p) => ({ p, z: PLAYER_Z + (p.s - progress) }))
+      .filter((o) => o.z > 60 && o.z < 1500)
+      .sort((a, b) => b.z - a.z);
+    for (const o of list) {
+      const p = o.p;
+      const z = o.z;
+      const wob = wobble[p.id] || 0;
+      ctx.save();
+      if (wob > 0) {
+        const c = project(0, 12, z);
+        ctx.translate(c.x, c.y);
+        ctx.rotate(Math.sin(wob * 40) * 0.08);
+        ctx.translate(-c.x, -c.y);
+      }
+      if (p.kind === "low") paintBar(z, 22, false);
+      else if (p.kind === "crate") paintCrate(z, null);
+      else if (p.kind === "block") paintCrate(z, p.lane);
+      else if (p.kind === "high") paintBeam(z);
+      ctx.restore();
+    }
+    const dz = PLAYER_Z + (LENGTH - progress);
+    if (dz > 50 && dz < 1500) {
+      const y1 = project(-18, 52, dz);
+      const y0 = project(-18, 0, dz);
+      const x1 = project(18, 52, dz);
+      ctx.fillStyle = "#ffd43b";
+      ctx.fillRect(y1.x, y1.y, Math.max(8, x1.x - y1.x), Math.max(8, y0.y - y1.y));
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#1e2430";
+      ctx.strokeRect(y1.x, y1.y, Math.max(8, x1.x - y1.x), Math.max(8, y0.y - y1.y));
+    }
+  }
+
+  function paintBar(z, top, striped) {
+    const left = project(-HALF + 6, top, z);
+    const right = project(HALF - 6, top, z);
+    const leftF = project(-HALF + 6, 0, z);
+    const rightF = project(HALF - 6, 0, z);
     ctx.strokeStyle = "#1e2430";
-    ctx.lineWidth = Math.max(4, left.s * 5);
+    ctx.lineWidth = Math.max(4, left.s * 4);
     ctx.beginPath();
     ctx.moveTo(leftF.x, leftF.y);
     ctx.lineTo(left.x, left.y);
     ctx.moveTo(rightF.x, rightF.y);
     ctx.lineTo(right.x, right.y);
     ctx.stroke();
-    ctx.lineWidth = Math.max(10, left.s * 14);
-    ctx.strokeStyle = "#9aa7b3";
+    ctx.lineWidth = Math.max(8, left.s * 11);
+    ctx.strokeStyle = striped ? "#d64545" : "#9aa7b3";
     ctx.beginPath();
     ctx.moveTo(left.x, left.y);
     ctx.lineTo(right.x, right.y);
     ctx.stroke();
-    ctx.lineWidth = Math.max(2, left.s * 2);
+    ctx.lineWidth = Math.max(2, left.s * 1.6);
     ctx.strokeStyle = "#1e2430";
     ctx.stroke();
   }
 
-  function paintStars() {
-    const lap = Math.floor(progress / LOOP);
-    for (let i = 0; i < STAR_S.length; i++) {
-      if (got.has(lap * STAR_S.length + i)) continue;
-      const z = PLAYER_Z + aheadOf(STAR_S[i]);
-      if (z < 80 || z > 1400) continue;
-      const p = project(0, 16, z);
-      paintStar(p.x, p.y, Math.max(5, p.s * 5.5));
+  function paintCrate(z, lane) {
+    const span = lane == null ? HALF - 8 : 16;
+    const x = lane == null ? 0 : lane * LANE;
+    const a = project(x - span, 34, z);
+    const b = project(x + span, 34, z);
+    const c = project(x + span, 0, z);
+    const d = project(x - span, 0, z);
+    quad(a, b, c, d, lane == null ? "#c4b29a" : "#a89880");
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.lineTo(c.x, c.y);
+    ctx.lineTo(d.x, d.y);
+    ctx.closePath();
+    ctx.lineWidth = Math.max(2, a.s * 1.4);
+    ctx.strokeStyle = "#1e2430";
+    ctx.stroke();
+  }
+
+  function paintBeam(z) {
+    const top = project(0, 78, z);
+    const bar = project(0, 40, z);
+    const foot = project(0, 0, z);
+    ctx.strokeStyle = "#5c6b7a";
+    ctx.lineWidth = Math.max(4, top.s * 3);
+    ctx.beginPath();
+    ctx.moveTo(top.x, top.y);
+    ctx.lineTo(bar.x, bar.y);
+    ctx.stroke();
+    ctx.strokeStyle = "#1e2430";
+    ctx.lineWidth = Math.max(2, top.s);
+    ctx.stroke();
+    const left = project(-HALF + 4, 46, z);
+    const right = project(HALF - 4, 46, z);
+    const thick = Math.max(8, left.s * 8);
+    const stripes = 8;
+    for (let i = 0; i < stripes; i++) {
+      const u0 = i / stripes;
+      const u1 = (i + 1) / stripes;
+      ctx.strokeStyle = i % 2 ? "#f7f8fb" : "#d64545";
+      ctx.lineWidth = thick;
+      ctx.beginPath();
+      ctx.moveTo(left.x + (right.x - left.x) * u0, left.y + (right.y - left.y) * u0);
+      ctx.lineTo(left.x + (right.x - left.x) * u1, left.y + (right.y - left.y) * u1);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = "#1e2430";
+    ctx.lineWidth = Math.max(2, left.s);
+    ctx.beginPath();
+    ctx.moveTo(left.x, left.y);
+    ctx.lineTo(right.x, right.y);
+    ctx.stroke();
+    void foot;
+  }
+
+  function paintStarsWorld() {
+    for (let i = 0; i < STARS.length; i++) {
+      if (got.has(i)) continue;
+      const star = STARS[i];
+      const z = PLAYER_Z + (star.s - progress);
+      if (z < 80 || z > 1450) continue;
+      const p = project(star.lane * LANE, star.h, z);
+      paintStar(p.x, p.y, Math.max(5, p.s * 5.2));
     }
   }
 
-  function paintBackSquatch(jumping, ducking) {
-    const swing = Math.sin(stride);
+  function paintSquatch() {
     const feet = project(laneX * LANE, jumpH(), PLAYER_Z);
+    const sc = feet.s * 1.15;
+    const duck = duckingNow() && jumpT <= 0;
+    const swing = Math.sin(stride);
     ctx.save();
-    ctx.translate(feet.x, feet.y);
-    const sc = feet.s * 0.58;
-    ctx.scale(sc, sc * (ducking ? 0.72 : 1));
+    ctx.translate(feet.x, feet.y + (shake > 0 ? Math.sin(shake * 70) * 3 : 0));
+    ctx.scale(sc, sc * (duck ? 0.6 : 1));
+    ctx.transform(1, 0, -0.12, 1, 0, 0);
     const leg = (x, a) => {
+      ctx.lineCap = "round";
       ctx.strokeStyle = "#1e2430";
-      ctx.lineWidth = 7;
+      ctx.lineWidth = 8;
       ctx.beginPath();
-      ctx.moveTo(x, -6);
+      ctx.moveTo(x, -8);
       ctx.lineTo(x + a, -2);
-      ctx.lineTo(x + a * 0.4, 0);
+      ctx.lineTo(x + a * 0.35, 0);
       ctx.stroke();
       ctx.strokeStyle = "#f4f6f8";
-      ctx.lineWidth = 4.5;
+      ctx.lineWidth = 5;
       ctx.stroke();
     };
-    leg(-5, 7 * swing);
-    leg(5, -7 * swing);
+    leg(-6, 11 * swing);
+    leg(6, -11 * swing);
     ctx.fillStyle = "#f4f6f8";
     ctx.beginPath();
-    ctx.ellipse(0, -28, 12, 16, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, -30, 13, 16, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.lineWidth = 2;
     ctx.strokeStyle = "#1e2430";
     ctx.stroke();
     ctx.fillStyle = "#d5e2ee";
-    ctx.fillRect(-6, -36, 8, 12);
-    ctx.strokeRect(-6, -36, 8, 12);
+    ctx.fillRect(-7, -38, 9, 14);
+    ctx.strokeRect(-7, -38, 9, 14);
+    ctx.lineCap = "round";
     ctx.strokeStyle = "#1e2430";
-    ctx.lineWidth = 5;
+    ctx.lineWidth = 6;
     ctx.beginPath();
-    ctx.moveTo(-10, -34);
-    ctx.lineTo(-16, -20 + swing * 4);
-    ctx.moveTo(10, -34);
-    ctx.lineTo(16, -18 - swing * 4);
+    ctx.moveTo(-11, -36);
+    ctx.lineTo(-18, -16 + swing * 12);
+    ctx.moveTo(11, -36);
+    ctx.lineTo(18, -14 - swing * 12);
+    ctx.stroke();
+    ctx.strokeStyle = "#f4f6f8";
+    ctx.lineWidth = 3.5;
     ctx.stroke();
     ctx.beginPath();
-    ctx.arc(0, -48, 12, 0, Math.PI * 2);
+    ctx.arc(4, -58, 18, 0, Math.PI * 2);
     ctx.fillStyle = "rgba(186, 220, 242, 0.35)";
     ctx.fill();
     ctx.lineWidth = 2;
     ctx.strokeStyle = "#1e2430";
     ctx.stroke();
-    ctx.fillStyle = "#6b4428";
-    ctx.beginPath();
-    ctx.arc(0, -46, 6, 0, Math.PI * 2);
-    ctx.fill();
-    drawPiece(ctx, "tophat", 0, -64, 16);
-    if (jumping) {
-      ctx.strokeStyle = "#1e2430";
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(-10, -34);
-      ctx.lineTo(-8, -48);
-      ctx.moveTo(10, -34);
-      ctx.lineTo(8, -48);
-      ctx.stroke();
-    }
+    const glance = -0.62 + (Math.sin(playTime * 1.7) > 0.86 ? -0.28 : 0);
+    ctx.save();
+    ctx.translate(7, -58);
+    ctx.rotate(glance);
+    drawSquatchHead(ctx, 0, 0, 15);
+    ctx.scale(15 / 13.8, 15 / 13.8);
+    drawPiece(ctx, "shades", 0, 3.2, 21);
+    drawPiece(ctx, "tophat", 0, -15.5, 26);
+    ctx.restore();
     ctx.restore();
   }
 
-  function paintBackOctopus(hop) {
-    const z = OCTO_Z;
-    const lx = laneX * LANE * 0.15;
-    const origin = project(lx, hop + 6, z);
-    const tips = [
-      [lx - 42, z - 8],
-      [lx + 40, z - 4],
-      [lx - 22, z + 36],
-      [lx + 18, z + 42],
-      [lx + 6, z + 18],
+  function paintOctopus() {
+    const hero = project(laneX * LANE, jumpH(), PLAYER_Z);
+    const burst = Math.max(0, Math.min(1, playTime / 0.7));
+    const lunge = Math.max(0, Math.min(1, (108 - chase) / 72));
+    const bob = Math.sin(stride * 2.6) * (7 + lunge * 5);
+    const weave = Math.sin(stride * 1.4) * (10 + lunge * 8);
+    const gap = 72 - lunge * 38;
+    const top = hero.y + gap + (1 - burst) * 240 + bob;
+    const cx = hero.x + (octoX - laneX) * 42 + weave;
+    const beam = PIECES.some((p) => {
+      const at = p.s - (progress - Math.min(chase, 90));
+      return p.kind === "high" && at < 26 && at > -30;
+    });
+    const hopPiece = PIECES.find((p) => {
+      const at = p.s - (progress - Math.min(chase, 90));
+      return at < 34 && at > -30 && (p.kind === "low" || p.kind === "crate" || p.kind === "gap");
+    });
+    let hop = 0;
+    if (hopPiece) {
+      const at = hopPiece.s - (progress - Math.min(chase, 90));
+      hop = Math.sin(Math.max(0, 1 - Math.abs(at) / 34) * Math.PI) * 34;
+    }
+    const squish = beam ? 0.36 : 1;
+    const sc = 2.05 + lunge * 0.25;
+    const headY = top + 28 * sc - hop;
+    const tipY = hero.y + (lunge > 0.45 ? 14 : 36);
+    const arms = [
+      [-54, 0.15],
+      [50, 0.2],
+      [-30, 0.72],
+      [26, 0.9],
+      [0, 1],
+      [-14, 0.5],
     ];
-    for (const [tx, tz] of tips) {
-      const tip = project(tx, 3, tz);
+    for (const [dx, along] of arms) {
+      const endY = headY + (tipY - headY) * along * squish;
+      const sway = Math.sin(stride * 3 + dx) * 8;
       ctx.beginPath();
-      ctx.moveTo(origin.x, origin.y);
-      ctx.quadraticCurveTo((origin.x + tip.x) / 2, (origin.y + tip.y) / 2 + 8, tip.x, tip.y);
+      ctx.moveTo(cx, headY + 10);
+      ctx.quadraticCurveTo(cx + dx * 0.4 + sway, (headY + endY) / 2, cx + dx * 0.75, endY);
       ctx.strokeStyle = "#1e2430";
-      ctx.lineWidth = Math.max(7, origin.s * 2.4);
+      ctx.lineWidth = 14;
       ctx.lineCap = "round";
       ctx.stroke();
       ctx.strokeStyle = "#ee8aa0";
-      ctx.lineWidth = Math.max(4, origin.s * 1.5);
+      ctx.lineWidth = 9;
       ctx.stroke();
     }
     ctx.save();
-    ctx.translate(origin.x, origin.y);
-    ctx.scale(origin.s * 0.42, origin.s * 0.42);
+    ctx.translate(cx, headY);
+    ctx.scale(sc, sc * squish);
     ctx.beginPath();
-    ctx.ellipse(0, -16, 16, 6, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 6, 26, 10, 0, 0, Math.PI * 2);
     ctx.fillStyle = "#f7f8fb";
     ctx.fill();
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 3;
     ctx.strokeStyle = "#1e2430";
     ctx.stroke();
     ctx.beginPath();
-    ctx.arc(0, -34, 16, 0, Math.PI * 2);
+    ctx.arc(0, -16, 24, 0, Math.PI * 2);
     ctx.fillStyle = "#ee8aa0";
     ctx.fill();
     ctx.lineWidth = 3;
     ctx.stroke();
     ctx.beginPath();
-    ctx.arc(0, -34, 20, 0, Math.PI * 2);
-    ctx.lineWidth = 2.5;
+    ctx.arc(0, -16, 30, 0, Math.PI * 2);
+    ctx.lineWidth = 3;
     ctx.stroke();
     ctx.fillStyle = "#1a1c22";
-    ctx.fillRect(-8, -50, 16, 8);
-    ctx.fillRect(-5, -58, 10, 10);
+    ctx.fillRect(-9, -46, 18, 14);
+    ctx.fillRect(-13, -34, 26, 6);
     ctx.restore();
   }
 
@@ -603,11 +1006,12 @@ export function startSpacesuitFeel(canvas, options) {
     const cx = b.x + r;
     const cy = b.y + r;
     if (glow) {
+      const pulse = 0.55 + 0.45 * Math.sin(playTime * 7);
       ctx.beginPath();
       ctx.arc(cx, cy, r + 8, 0, Math.PI * 2);
       ctx.lineWidth = 7;
       ctx.strokeStyle = "#8fdcff";
-      ctx.globalAlpha = 0.55 + 0.45 * Math.sin(playTime * 7);
+      ctx.globalAlpha = 0.45 + 0.55 * pulse;
       ctx.stroke();
       ctx.globalAlpha = 1;
     }
@@ -619,42 +1023,30 @@ export function startSpacesuitFeel(canvas, options) {
     ctx.strokeStyle = "#1e2430";
     ctx.stroke();
     ctx.fillStyle = "#ffffff";
-    ctx.font = "bold " + Math.max(14, Math.round(b.w * 0.2)) + 'px "Trebuchet MS", Arial, sans-serif';
+    ctx.font = "bold " + Math.max(14, Math.round(b.w * (label.length > 6 ? 0.15 : 0.2))) + 'px "Trebuchet MS", Arial, sans-serif';
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(label, cx, cy + 1);
   }
 
-  function paint() {
-    syncView();
-    const w = V.w;
-    const h = V.h;
-    const horizon = V.ground * 0.34;
-    ctx.fillStyle = "#1b2140";
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = "#f7f8fb";
-    for (let i = 0; i < 70; i++) {
-      const x = ((i * 97 - progress * 0.02) % (w + 20) + w + 20) % (w + 20);
-      const y = (i * 53) % Math.max(40, horizon + 30);
-      ctx.globalAlpha = 0.85;
-      ctx.fillRect(x, y, i % 5 === 0 ? 2.2 : 1.2, i % 5 === 0 ? 2.2 : 1.2);
-    }
-    ctx.globalAlpha = 1;
-    const jR = Math.min(w, h) * (V.phone ? 0.34 : 0.28);
-    paintJupiter(w * (V.phone ? 0.78 : 0.72), horizon * 0.72, jR);
-    paintHull(horizon);
-    paintRoad();
-    paintStars();
-    paintPipe();
-    const pipeAhead = aheadOf(PIPE_S);
-    const octoHop = pipeAhead < 16 && pipeAhead > -110
-      ? Math.sin(Math.max(0, 1 - Math.abs(pipeAhead + 46) / 60) * Math.PI) * 28
-      : 0;
-    paintBackSquatch(jumpT > 0, duckDown());
-    paintBackOctopus(octoHop);
+  function cardButton(b, label) {
+    ctx.beginPath();
+    ctx.roundRect(b.x, b.y, b.w, b.h, 28);
+    ctx.fillStyle = "#2bc48a";
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "#1e2430";
+    ctx.stroke();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 16px \"Trebuchet MS\", Arial, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, b.x + b.w / 2, b.y + b.h / 2);
+  }
 
-    const m = layout();
-    const timeLabel = clock(playTime);
+  function paintHud(starHud) {
+    const w = V.w;
+    const timeLabel = feelClock(phase === "play" ? playTime : finishTime);
     ctx.font = "bold " + (V.phone ? 28 : 34) + 'px "Trebuchet MS", Arial, sans-serif';
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
@@ -668,30 +1060,109 @@ export function startSpacesuitFeel(canvas, options) {
     ctx.fillStyle = "#ffffff";
     ctx.font = "bold " + (V.phone ? 22 : 26) + 'px "Trebuchet MS", Arial, sans-serif';
     ctx.fillText(String(shownStars), starHudX + 16, hudY);
+    starHud.x = starHudX;
+    starHud.y = hudY;
+  }
 
+  function paintWorld() {
+    const w = V.w;
+    const h = V.h;
+    const horizon = V.ground * 0.34;
+    const jx = shake > 0 ? Math.sin(shake * 80) * 6 : 0;
+    ctx.save();
+    ctx.translate(jx, 0);
+    ctx.fillStyle = "#1b2140";
+    ctx.fillRect(-8, 0, w + 16, h);
+    ctx.fillStyle = "#f7f8fb";
+    for (let i = 0; i < 70; i++) {
+      const x = ((i * 97 - progress * 0.02) % (w + 20) + w + 20) % (w + 20);
+      const y = (i * 53) % Math.max(40, horizon + 30);
+      ctx.globalAlpha = 0.85;
+      ctx.fillRect(x, y, i % 5 === 0 ? 2.2 : 1.2, i % 5 === 0 ? 2.2 : 1.2);
+    }
+    ctx.globalAlpha = 1;
+    const jR = Math.min(w, h) * (V.phone ? 0.34 : 0.28);
+    paintJupiter(w * (V.phone ? 0.78 : 0.72), horizon * 0.72, jR);
+    paintHull(horizon);
+    paintRoad();
+    paintStarsWorld();
+    paintPieces();
+    paintOctopus();
+    paintSquatch();
+    ctx.restore();
+    const starHud = { x: w / 2, y: 28 };
+    paintHud(starHud);
     for (const fly of flies) {
       const u = Math.max(0, Math.min(1, fly.t / fly.life));
-      const x = fly.x + (starHudX - fly.x) * u;
-      const y = fly.y + (hudY - fly.y) * u - Math.sin(u * Math.PI) * 36;
-      paintStar(x, y, 16 - u * 5);
+      const x = fly.x + (starHud.x - fly.x) * u;
+      const y = fly.y + (starHud.y - fly.y) * u - Math.sin(u * Math.PI) * 28;
+      paintStar(x, y, 16 - u * 6);
     }
-
-    ctx.beginPath();
-    ctx.roundRect(m.give.x, m.give.y, m.give.w, m.give.h, 16);
-    ctx.fillStyle = "#243044";
-    ctx.fill();
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = "#f7f8fb";
-    ctx.stroke();
-    ctx.fillStyle = "#ffffff";
-    ctx.font = 'bold 16px "Trebuchet MS", Arial, sans-serif';
-    ctx.textAlign = "center";
-    ctx.fillText(WORDS.giveUp, m.give.x + m.give.w / 2, m.give.y + m.give.h / 2);
-
+    if (phase === "play") {
+      const g = layout().give;
+      ctx.beginPath();
+      ctx.roundRect(g.x, g.y, g.w, g.h, 16);
+      ctx.fillStyle = "#243044";
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#f7f8fb";
+      ctx.stroke();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = 'bold 16px "Trebuchet MS", Arial, sans-serif';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(WORDS.giveUp, g.x + g.w / 2, g.y + g.h / 2);
+    }
     ctx.fillStyle = "#f1f3f6";
     ctx.fillRect(0, V.ground, w, h - V.ground);
-    roundButton(m.duck, WORDS.duck, duckDown(), false);
-    roundButton(m.jump, WORDS.jump, false, glowOn);
+    const m = layout();
+    const glow = glowFor();
+    roundButton(m.duck, WORDS.duck, duckingNow(), glow === "duck");
+    roundButton(m.jump, WORDS.jump, false, glow === "jump");
+  }
+
+  function paintCard() {
+    paintWorld();
+    ctx.fillStyle = "rgba(27, 30, 38, 0.45)";
+    ctx.fillRect(0, 0, V.w, V.h);
+    const m = layout();
+    const cw = Math.min(V.w - 28, 520);
+    const ch = m.panelH;
+    const x = (V.w - cw) / 2;
+    const y = m.panelY;
+    ctx.fillStyle = "#fffdf8";
+    ctx.beginPath();
+    ctx.roundRect(x, y, cw, ch, 22);
+    ctx.fill();
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = "#1e2430";
+    ctx.stroke();
+    ctx.fillStyle = "#1e2430";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "bold " + (V.phone ? 26 : 32) + 'px "Trebuchet MS", Arial, sans-serif';
+    ctx.fillText(card === "win" ? WORDS.win : WORDS.lose, V.w / 2, y + 58);
+    if (card === "win") {
+      ctx.font = "bold " + (V.phone ? 28 : 34) + 'px "Trebuchet MS", Arial, sans-serif';
+      ctx.fillText(feelClock(finishTime), V.w / 2, y + 108);
+      ctx.font = "bold " + (V.phone ? 22 : 26) + 'px "Trebuchet MS", Arial, sans-serif';
+      ctx.fillText("★ " + shownStars + "/" + STARS.length, V.w / 2, y + 150);
+      const bt = bestTime == null ? finishTime : bestTime;
+      const bs = bestStars == null ? shownStars : bestStars;
+      ctx.font = "bold 18px \"Trebuchet MS\", Arial, sans-serif";
+      ctx.fillText(feelClock(bt) + "   ★ " + bs, V.w / 2, y + 188);
+      cardButton(m.again, WORDS.again);
+      cardButton(m.next, WORDS.next);
+    } else {
+      cardButton(m.again, WORDS.again);
+      cardButton(m.give, WORDS.giveUp);
+    }
+  }
+
+  function paint() {
+    syncView();
+    if (card === "win" || card === "lose") paintCard();
+    else paintWorld();
   }
 
   function frame(now) {
@@ -699,16 +1170,21 @@ export function startSpacesuitFeel(canvas, options) {
     const t = now || performance.now();
     const dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016);
     last = t;
-    bank += dt * speedMul;
-    let steps = 0;
-    while (bank >= 1 / 60 && steps < 8) {
-      bank -= 1 / 60;
-      steps += 1;
-      sampleDrive();
-      tickPlay(1 / 60);
-      if (onTick) onTick(snapshot());
+    syncView();
+    if (card === "win" || card === "lose") cardTime += dt * speedMul;
+    else if (phase === "play") {
+      bank += dt * speedMul;
+      if (bank > 0.45) bank = 0.45;
+      let steps = 0;
+      while (bank >= 1 / 60 && steps < 48) {
+        bank -= 1 / 60;
+        steps += 1;
+        sampleDrive();
+        tickPlay(1 / 60);
+        if (onTick) onTick(snapshot());
+      }
     }
-    if (steps === 0 && onTick) onTick(snapshot());
+    if (phase !== "play" && onTick) onTick(snapshot());
     paint();
     raf = requestAnimationFrame(frame);
   }

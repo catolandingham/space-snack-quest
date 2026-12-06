@@ -256,7 +256,7 @@ Cutscene skip timing is open. Brian recalls a rule where tap-to-skip only become
 
 ## Reference
 
-The feel of the run follows Temple Run (Brian, Dec 5 2026). The camera sits behind him, looking down the catwalk on the outside of the station. The page `side-games/spacesuit-parkour-feel.html` is only a short look at that view. The rest of the run is not built yet.
+The feel of the run follows Temple Run (Brian, Dec 5 2026). The camera sits behind him, looking down the catwalk on the outside of the station. The page `side-games/spacesuit-parkour-feel.html` is that short run: jump, duck, gaps, a blocked lane, and white stars. It is not in the story.
 
 ## For the next builder
 
