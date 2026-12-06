@@ -6,6 +6,8 @@ import { drawPiece, drawPartyLights } from "./party-art.js";
 import { HALL_PICTURE, CAST, DANCE_SPOT } from "./party-hall.js";
 import { createGuestArt } from "./guests.js";
 import { adultPxFor } from "./room-sizes.js";
+import { MUSIC_FILES, SPAN_FADE, spanFor, matchFor } from "./music-picks.js";
+import { MIX } from "./sound-mix.js";
 import { drawAlienWorker, ALIEN_WORKERS } from "./alien-workers.js";
 import { drawSquatchHead, SQUATCH_LOOK } from "./squatch-art.js";
 const WORDS = Object.freeze({
@@ -31,7 +33,7 @@ const JUMP_T = 0.7;
 const JUMP_H = 48;
 const LENGTH = 8500;
 const WASHER_S = 4100;
-const WASHER_OUT = 74;
+const WASHER_OUT = 110;
 const SEE = 920;
 const ENDING_LEN = 5.2;
 const DANCE = 2;
@@ -195,9 +197,11 @@ export const FEEL_COURSE = Object.freeze({ PIECES, STARS, CORNERS, PIPE_TOP, HAL
 // (x 37 to 662, y 75 to 238) with its far end rounded, so here it keeps that shape and 625:163, in the rig's units.
 // Through it the party goes on: the locked hall in its 960 by 640 game space with the party's lights and the
 // approved guests at their CAST spots, and this crop of it (game x, y, w, h: the dance floor in front of the window).
-export const HALL_VIEW = Object.freeze({ crop: Object.freeze([200, 290, 540, 142]) });
-const HALL_WINDOW = Object.freeze({ x: -44, y: -54, w: 140, h: Math.round((140 * 163) / 625 * 10) / 10, round: 4.5 });
-const DAVIT_PLATE = Object.freeze({ x: 1, y: -74, w: 22, h: 12 });
+export const HALL_VIEW = Object.freeze({ crop: Object.freeze([540, 302, 364, 95]) });
+const HALL_WINDOW = Object.freeze({ x: -12, y: -17.5 - Math.round((170 * 163) / 625 * 10) / 10, w: 170, h: Math.round((170 * 163) / 625 * 10) / 10, round: 5.5 });
+const DAVIT_PLATE = Object.freeze({ x: 1, y: HALL_WINDOW.y - 20, w: 22, h: 12 });
+// Everything the rig draws, in its own units (x is mirrored on screen: its smallest x is its right edge there).
+const RIG_BOX = Object.freeze({ x0: -19, x1: HALL_WINDOW.x + HALL_WINDOW.w + 6, y0: DAVIT_PLATE.y - 14, y1: Math.max(HALL_WINDOW.y + HALL_WINDOW.h + 9.5, -1) });
 const BOB_PX = 30;
 export const FEEL_HERO = Object.freeze({ HERO_K, HEAD_Y, SLIDE_HEAD_Y, HELMET_R, HEAD_R, HAT_W, HAT_UP, BEAM_BOTTOM });
 
@@ -254,6 +258,13 @@ export function startSpacesuitFeel(canvas, options) {
   let washerOnDome = true;
   let windowView = "";
   let hallGuests = 0;
+  // Run Amok, the octopus chase's track (music-picks.js "parkour"), at the game's music level and its loudness match.
+  // Browsers only let sound start from a tap or key, so it waits for the player's first one.
+  const musicSpan = spanFor("parkour");
+  const musicLevel = MIX.music * matchFor("parkour");
+  let music = null;
+  let musicFade = 0;
+  let musicArmed = false;
   const hallView = Object.assign(new Image(), { src: HALL_PICTURE });
   const guestArt = createGuestArt();
   // Its lunges come at uneven times and strengths, from a seed that starts the same on the first run (so a recording can be replayed) and changes on each retry.
@@ -754,8 +765,10 @@ export function startSpacesuitFeel(canvas, options) {
       octoClear,
       boosting: boostT > 0,
       washerOnDome,
+      washer: washerFit(),
       windowView,
       hallGuests,
+      music: music ? { playing: !music.paused, volume: music.volume } : null,
       lunge: octoLunge(),
       lunges: lungeLog.slice(),
       stars: shownStars,
@@ -829,7 +842,47 @@ export function startSpacesuitFeel(canvas, options) {
     if (!made) stumble(c.id);
   }
 
+  function wakeRunMusic() {
+    if (!musicSpan) return;
+    musicArmed = true;
+    if (!music) {
+      music = new Audio(MUSIC_FILES[musicSpan.file].url);
+      music.preload = "auto";
+      music.volume = 0;
+    }
+    if (music.paused && !card && phase !== "ended") {
+      const p = music.play();
+      if (p && p.catch) p.catch(() => {});
+    }
+  }
+
+  // The track loops over its span with the span's short fades, and fades out over SPAN_FADE.quiet once a card is up.
+  function tickRunMusic(dt) {
+    if (!music) return;
+    const t = music.currentTime || 0;
+    if (t >= musicSpan.to || t < musicSpan.from - 0.25) {
+      try {
+        music.currentTime = musicSpan.from;
+      } catch (e) { /* not loaded yet */ }
+    }
+    const quiet = card || phase === "ended";
+    musicFade = quiet ? Math.max(0, musicFade - dt / SPAN_FADE.quiet) : Math.min(1, musicFade + dt / SPAN_FADE.in);
+    const edge = Math.max(0, Math.min(1, (musicSpan.to - t) / SPAN_FADE.out, (t - musicSpan.from + 0.05) / SPAN_FADE.in));
+    music.volume = Math.max(0, Math.min(1, musicLevel * musicFade * edge));
+    if (!quiet && musicArmed && music.paused) {
+      const p = music.play();
+      if (p && p.catch) p.catch(() => {});
+    }
+    if (quiet && musicFade === 0 && !music.paused) {
+      music.pause();
+      try {
+        music.currentTime = musicSpan.from;
+      } catch (e) { /* not loaded yet */ }
+    }
+  }
+
   function onKeyDown(e) {
+    wakeRunMusic();
     const move = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "KeyW", "KeyA", "KeyS", "KeyD", "Space", "Enter"];
     if (move.indexOf(e.code) >= 0) e.preventDefault();
     keys[e.code] = true;
@@ -844,6 +897,7 @@ export function startSpacesuitFeel(canvas, options) {
 
   function onPointerDown(e) {
     if (e.cancelable) e.preventDefault();
+    wakeRunMusic();
     syncView();
     const p = toLogical(e);
     const m = layout();
@@ -2497,11 +2551,56 @@ export function startSpacesuitFeel(canvas, options) {
   }
 
   // Bob the janitor, once, washing the hall's big window on the dome. No words.
-  function paintWasher() {
+  function washerSpot() {
     const z = PLAYER_Z + (WASHER_S - progress);
-    if (z < 110 || z > PLAYER_Z + SEE) return;
-    const seat = project(-HALF - WASHER_OUT, -62, z);
-    const sc = Math.min(2.6, seat.s * 1.8);
+    if (z < 110 || z > PLAYER_Z + SEE) return null;
+    const seat = project(-HALF - WASHER_OUT, -30, z);
+    return { seat, sc: Math.min(1.8, seat.s * 1.8) };
+  }
+
+  // No part of the rig may sit behind the walkway (Brian, round 4): the walkway's silhouette here is its rail tops, the
+  // deck's edge face and the braces under it, on the rows the rig covers.
+  function washerFit() {
+    const w = washerSpot();
+    if (!w) return null;
+    const { seat, sc } = w;
+    const right = seat.x - RIG_BOX.x0 * sc;
+    const left = seat.x - RIG_BOX.x1 * sc;
+    const top = seat.y + RIG_BOX.y0 * sc;
+    const bottom = seat.y + RIG_BOX.y1 * sc;
+    let gap = Infinity;
+    let prev = null;
+    const edge = (a, b) => {
+      const lo = Math.min(a.y, b.y);
+      const hi = Math.max(a.y, b.y);
+      if (hi < top || lo > bottom) return;
+      let xs = [a, b].filter((p) => p.y >= top && p.y <= bottom).map((p) => p.x);
+      for (const row of [top, bottom]) if (row > lo && row < hi) xs.push(a.x + ((row - a.y) / (b.y - a.y)) * (b.x - a.x));
+      if (xs.length) gap = Math.min(gap, Math.min(...xs) - right);
+    };
+    for (let s = progress - PLAYER_Z + NEAR; s < progress + SEE; s += 12) {
+      const zz = PLAYER_Z + (s - progress);
+      const pts = [project(-HALF, 30, zz), project(-HALF, -12, zz), project(-HALF - 24, -24, zz)];
+      edge(pts[0], pts[1]);
+      edge(pts[1], pts[2]);
+      if (prev) for (let k = 0; k < 3; k++) edge(prev[k], pts[k]);
+      prev = pts;
+    }
+    const [cx0, , cw] = HALL_VIEW.crop;
+    const far = Math.max(...CAST.guests.filter((g) => g.x > cx0 && g.x < cx0 + cw).map((g) => g.x));
+    const farX = seat.x - (HALL_WINDOW.x + ((far - cx0) * HALL_WINDOW.w) / cw + 12) * sc;
+    return {
+      gap,
+      whole: left >= 0 && right <= V.w && top >= 0 && bottom <= V.h,
+      guestsOn: farX >= 0 && top >= 0 && bottom <= V.h,
+      guestPx: adultPxFor("hall") * (HALL_WINDOW.w / HALL_VIEW.crop[2]) * sc,
+    };
+  }
+
+  function paintWasher() {
+    const w = washerSpot();
+    if (!w) return;
+    const { seat, sc } = w;
     // The davit's bolted plate sits on the dome wherever it is on screen; the window and the plate are cut by the
     // dome's outline, since they are part of its surface.
     const d = dome();
@@ -2877,6 +2976,7 @@ export function startSpacesuitFeel(canvas, options) {
     const dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016);
     last = t;
     syncView();
+    tickRunMusic(dt);
     if (card === "win" || card === "lose") cardTime += dt * speedMul;
     else if (phase === "grab") {
       grabT += dt * speedMul;
@@ -2910,6 +3010,7 @@ export function startSpacesuitFeel(canvas, options) {
 
   function stop() {
     running = false;
+    if (music) music.pause();
     cancelAnimationFrame(raf);
     canvas.removeEventListener("pointerdown", onPointerDown);
     canvas.removeEventListener("pointerup", onPointerUp);

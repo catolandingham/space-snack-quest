@@ -137,6 +137,8 @@ export const SPANS = Object.freeze({
  *            from the top (party-band-order.js chooses, party-sound.js plays)
  *   chase    the octopus chase (Brian 2026-11-26, sample A): the band fades out and Run Amok plays until the chase
  *            ends (party-sound.js chase)
+ *   parkour  Spacesuit Parkour, the side game (Brian 2026-12-06): Run Amok, the chase's track, round and round during
+ *            the run, from his first tap or key; it fades out when the end card comes up (spacesuit-feel.js)
  *   closing-hum  Mops humming at the party's closing time: his hum recording, the whole file round and round, quiet
  *            and muffled (Brian 2026-11-26)
  */
@@ -154,6 +156,7 @@ export const MUSIC_PICKS = Object.freeze({
   caught: "stingOnce",
   band: Object.freeze(["bandSong", "funkySong"]),
   chase: "runAmokLoop",
+  parkour: "runAmokLoop",
   "closing-hum": "mopsHumLoop",
 });
 // Sounds that are not music. Mops's bleat (Brian 2026-11-26, "Bleat 2": sounds/goat-bleat.mp3, 1.2 s, cut from

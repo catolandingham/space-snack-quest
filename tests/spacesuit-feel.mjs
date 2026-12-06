@@ -124,11 +124,11 @@ function bootSource(extra) {
   return `window.__result = null; window.__rng = null;
     window.__boot = (window.__boot || 0) + 1;
     var bootId = window.__boot;
-    window.__state = null;
+    window.__state = null; window.__washerGap = Infinity; window.__guestPx = 0;
     window.__game = startSpacesuitFeel(document.getElementById("game"), {
       speed: ${extra.speed || 1},
       ${extra.drive ? "drive: (" + extra.drive + ")," : ""}
-      onTick: function (s) { s.boot = bootId; if (s.phase === "play" && s.hat > 0.02 && s.hat < 1) window.__hatPopped = true; if (s.octoClear === false && (s.phase === "play" || s.phase === "grab")) window.__octoTouched = true; if (s.washerOnDome === false) window.__washerOff = true; if (s.windowView === "hall") window.__hallSeen = Math.max(window.__hallSeen || 0, s.hallGuests); window.__state = s; },
+      onTick: function (s) { s.boot = bootId; if (s.phase === "play" && s.hat > 0.02 && s.hat < 1) window.__hatPopped = true; if (s.octoClear === false && (s.phase === "play" || s.phase === "grab")) window.__octoTouched = true; if (s.washerOnDome === false) window.__washerOff = true; if (s.windowView === "hall") window.__hallSeen = Math.max(window.__hallSeen || 0, s.hallGuests); if (s.washer) { window.__washerGap = Math.min(window.__washerGap, s.washer.gap); if (s.washer.guestsOn) window.__guestPx = Math.max(window.__guestPx, s.washer.guestPx); } window.__state = s; },
       onEnd: function (r) { window.__result = r; }
     });
     window.__bootId = bootId;`;
@@ -160,6 +160,8 @@ async function click(page, keyX, keyY) {
   const hallSeen = await page.evaluate(() => window.__hallSeen || 0);
   check("the party shows through the window Bob washes: the locked hall picture with the approved guests dancing in it", hallSeen >= 4, { hallSeen });
   check("the window washer is Bob from the approved janitors, and the party inside uses the locked hall and the approved guests and lights", src.includes('drawAlienWorker(ctx, "bob"') && src.includes("HALL_PICTURE") && src.includes("createGuestArt()") && src.includes("drawPartyLights(ctx") && !src.includes("drawMopsOnPlank"));
+  const fitDesk = await page.evaluate(() => ({ gap: window.__washerGap, guestPx: window.__guestPx }));
+  check("on the computer no part of the washer's rig sits behind the walkway", fitDesk.gap > 4 && fitDesk.gap < 1e9, fitDesk);
   check("on the computer the washer's window and davit sit on the dome the whole time he is on screen", !washerOffDesk, { washerOffDesk });
   const lunges = await page.evaluate(() => window.__state.lunges || []);
   const gaps = lunges.slice(1).map((l, i) => l.at - lunges[i].at);
@@ -331,7 +333,18 @@ async function click(page, keyX, keyY) {
 
 if (!quick) {
   const phone = await open(375, 812);
+  await phone.page.evaluate(() => {
+    const Real = window.Audio;
+    window.__audios = [];
+    window.Audio = function (url) {
+      const a = new Real(url);
+      a.addEventListener("playing", () => { a.__played = true; });
+      window.__audios.push(a);
+      return a;
+    };
+  });
   await boot(phone.page, { speed: 1 });
+  const musicBefore = await phone.page.evaluate(() => window.__audios.length);
   await sleep(420);
   const el = await phone.page.$("#game");
   await el.screenshot({ path: join(shots, "straight-start.png") });
@@ -439,8 +452,22 @@ if (!quick) {
   check("the new obstacles were on screen", shot.crate && shot.gap && shot.duct && shot.swing && shot.drop && shot.block && shot.big && shot.boost && shot.washer, shot);
   seen.octoTouched = await phone.page.evaluate(() => !!window.__octoTouched);
   seen.washerOff = await phone.page.evaluate(() => !!window.__washerOff);
+  await sleep(1300);
+  const music = await phone.page.evaluate(() => window.__audios.map((a) => ({ src: a.src.split("/").pop(), played: !!a.__played, paused: a.paused, volume: a.volume })));
+  check("Run Amok waits for the first key, plays during the run, and has faded out and stopped once the end card is up", musicBefore === 0 && music.length === 1 && music[0].src === "run-amok.mp3" && music[0].played && music[0].paused && music[0].volume === 0, { musicBefore, music });
+  check("the run's music is picked in music-picks.js, Run Amok like the octopus chase, at the game's music level", /parkour: "runAmokLoop"/.test(readFileSync(join(root, "src/modules/music-picks.js"), "utf8")) && src.includes('spanFor("parkour")') && src.includes('MIX.music * matchFor("parkour")'));
+  const fitPhone = await phone.page.evaluate(() => ({ gap: window.__washerGap, guestPx: window.__guestPx }));
+  check("on a 375 px phone no part of the washer's rig sits behind the walkway, and the guests in the hall read 30 px tall or more", fitPhone.gap > 4 && fitPhone.guestPx >= 30, fitPhone);
   check("on the phone the washer's window and davit sit on the dome the whole time he is on screen", !seen.washerOff && shot.washer === true, { seen, washer: shot.washer });
   check("the octopus, tentacles included, never touches a button", !seen.octoOnButton && !seen.octoTouched && seen.turn, seen);
+  await click(phone.page, "againX", "againY");
+  await sleep(900);
+  const replay = await phone.page.evaluate(() => { const a = window.__audios[0]; return { count: window.__audios.length, playing: !a.paused, volume: a.volume }; });
+  check("PLAY AGAIN brings the same music back without another tap", replay.count === 1 && replay.playing && replay.volume > 0, replay);
+  await click(phone.page, "giveX", "giveY");
+  await sleep(1300);
+  const gaveUp = await phone.page.evaluate(() => { const a = window.__audios[0]; return { paused: a.paused, volume: a.volume, result: window.__result }; });
+  check("GIVE UP fades the music out and stops it", gaveUp.paused && gaveUp.volume === 0, gaveUp);
   check("no page errors on the phone", phone.errors.length === 0, phone.errors);
   await phone.ctx.close();
 
@@ -472,6 +499,9 @@ if (!quick) {
   check("missing the obstacles gets him caught", lostState === "lose" && lunged && hatted, { lostState, lunged, hatted });
   const touched375 = await lost.page.evaluate(() => !!window.__octoTouched);
   const narrow = await open(360, 780);
+  await runDrive(narrow.page, CAREFUL, 36);
+  const fitNarrow = await narrow.page.evaluate(() => ({ gap: window.__washerGap, guestPx: window.__guestPx }));
+  check("on a 360 px phone no part of the washer's rig sits behind the walkway, and the guests in the hall read 30 px tall or more", fitNarrow.gap > 4 && fitNarrow.guestPx >= 30, fitNarrow);
   const narrowEnd = await runDrive(narrow.page, "function () { return {}; }", 1);
   const touched360 = await narrow.page.evaluate(() => !!window.__octoTouched);
   check("on 375 and 360 px phones the octopus stays clear of the buttons through lunges, surges and the grab", !touched375 && !touched360 && narrowEnd.phase === "lose", { touched375, touched360, narrowEnd });
