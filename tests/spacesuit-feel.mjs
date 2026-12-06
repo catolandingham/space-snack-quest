@@ -98,6 +98,10 @@ check("bests are saved on the device", src.includes('"ssq_parkour_best_time"') &
   check("no star sits inside an obstacle or over a hole", inside.length === 0, inside);
   const crowded = PIECES.filter((p) => CORNERS.some((c) => p.s + 50 > c.s - 300 && p.s - 30 < c.s + 350));
   check("nothing sits within 300 before or 350 after a corner, so nothing pops round it", crowded.length === 0, crowded.map((p) => p.id));
+  const { TURN_WINDOW, SPEED_FAST } = FEEL_COURSE;
+  check("the corner swipe window is 1.6 to 1.8 seconds at full speed", TURN_WINDOW / SPEED_FAST >= 1.6 && TURN_WINDOW / SPEED_FAST <= 1.8, { seconds: TURN_WINDOW / SPEED_FAST });
+  const dodges = PIECES.filter((p) => p.kind === "drop" || p.kind === "block").filter((p) => CORNERS.some((c) => p.s + (p.kind === "drop" ? 140 : 60) > c.s - TURN_WINDOW && p.s < c.s));
+  check("no lane dodge is needed inside a corner's swipe window, so a dodge is never taken as a turn", dodges.length === 0, dodges.map((p) => p.id));
   check("two or three corners, the first a gentle left after a long straight", CORNERS.length >= 2 && CORNERS.length <= 3 && CORNERS[0].s > 2500 && CORNERS[0].dir === -1, CORNERS);
 }
 
@@ -124,7 +128,7 @@ function bootSource(extra) {
     window.__game = startSpacesuitFeel(document.getElementById("game"), {
       speed: ${extra.speed || 1},
       ${extra.drive ? "drive: (" + extra.drive + ")," : ""}
-      onTick: function (s) { s.boot = bootId; if (s.phase === "play" && s.hat > 0.02 && s.hat < 1) window.__hatPopped = true; window.__state = s; },
+      onTick: function (s) { s.boot = bootId; if (s.phase === "play" && s.hat > 0.02 && s.hat < 1) window.__hatPopped = true; if (s.octoClear === false && (s.phase === "play" || s.phase === "grab")) window.__octoTouched = true; if (s.washerOnDome === false) window.__washerOff = true; if (s.windowView === "hall") window.__hallSeen = Math.max(window.__hallSeen || 0, s.hallGuests); window.__state = s; },
       onEnd: function (r) { window.__result = r; }
     });
     window.__bootId = bootId;`;
@@ -152,6 +156,17 @@ async function click(page, keyX, keyY) {
   const clean = await runDrive(page, CAREFUL, 36);
   check("a careful run wins in about half a minute and is not caught", clean.phase === "win" && clean.seconds > 28 && clean.seconds < 52 && clean.hits.length === 0, clean);
   check("no page errors on a clean run", errors.length === 0, errors);
+  const washerOffDesk = await page.evaluate(() => !!window.__washerOff);
+  const hallSeen = await page.evaluate(() => window.__hallSeen || 0);
+  check("the party shows through the window Bob washes: the locked hall picture with the approved guests dancing in it", hallSeen >= 4, { hallSeen });
+  check("the window washer is Bob from the approved janitors, and the party inside uses the locked hall and the approved guests and lights", src.includes('drawAlienWorker(ctx, "bob"') && src.includes("HALL_PICTURE") && src.includes("createGuestArt()") && src.includes("drawPartyLights(ctx") && !src.includes("drawMopsOnPlank"));
+  check("on the computer the washer's window and davit sit on the dome the whole time he is on screen", !washerOffDesk, { washerOffDesk });
+  const lunges = await page.evaluate(() => window.__state.lunges || []);
+  const gaps = lunges.slice(1).map((l, i) => l.at - lunges[i].at);
+  const amps = lunges.map((l) => l.amp);
+  check("the octopus lunges every 2.5 to 5 seconds, unevenly and with uneven strength",
+    lunges.length >= 6 && gaps.every((g) => g >= 2.5 && g <= 5.05) && Math.max(...gaps) - Math.min(...gaps) > 0.8 && Math.max(...amps) - Math.min(...amps) > 0.15,
+    { gaps: gaps.map((g) => +g.toFixed(2)), amps: amps.map((a) => +a.toFixed(2)) });
   await page.evaluate(() => { localStorage.removeItem("ssq_parkour_best_time"); localStorage.removeItem("ssq_parkour_best_stars"); });
   const won = await runDrive(page, CAREFUL, 36);
   const before = await page.evaluate(() => ({ stars: window.__state.stars, total: window.__state.starTotal }));
@@ -233,6 +248,7 @@ async function click(page, keyX, keyY) {
   check("a hit slows him by about a fifth for a moment", drag > 0.78 && drag < 0.86, { drag });
   check("the octopus grabs the hat for about a second before the lose card", (feel.loseAt - feel.grabAt) * 2 > 1000, feel);
 
+  await page.evaluate((lim) => { window.__boostLimit = lim; }, (await import("../src/modules/spacesuit-feel.js")).FEEL_COURSE.CORNERS[1].s - (await import("../src/modules/spacesuit-feel.js")).FEEL_COURSE.TURN_WINDOW);
   const turns = await page.evaluate(() => {
     if (window.__game) window.__game.stop();
     const run = (from, drive, until) => new Promise((resolve) => {
@@ -244,12 +260,13 @@ async function click(page, keyX, keyY) {
         onTick: (s) => {
           if (s.swinging) out.swingTicks += 1;
           if (s.boosting) out.boosted = true;
-          if (s.boosting && s.turned < 2 && s.x > 5450 - 350) out.boostNearCorner = true;
+          if (s.boosting && s.turned < 2 && s.x > window.__boostLimit) out.boostNearCorner = true;
           if (until(s) || s.phase !== "play") { g.stop(); resolve(Object.assign(out, { hits: s.hits, turned: s.turned, lane: s.lane, queued: s.turnQueued, phase: s.phase, glow: out.glow || "" })); }
           if (s.glow === "turn") out.glow = "turn";
         },
       });
     });
+    const out1 = {};
     return (async () => {
       const missed = await run(2700, () => ({}), (s) => s.x > 3200);
       let sent = false;
@@ -262,8 +279,14 @@ async function click(page, keyX, keyY) {
         if (!farSent) { farSent = true; return { left: true }; }
         return {};
       }, (s) => s.x > 2640);
+      let earlySent = false;
+      const early = await run(2560, (s) => {
+        if (!earlySent && s.act && s.act.kind === "turn" && s.act.ahead < 325) { earlySent = true; out1.ahead = s.act.ahead; return { left: true }; }
+        return {};
+      }, (s) => s.x > 3200);
+      early.ahead = out1.ahead;
       const boost = await run(4500, () => ({}), (s) => s.x > 5300);
-      return { missed, made, far, boost };
+      return { missed, made, far, boost, early };
     })();
   });
   console.log("turns " + JSON.stringify(turns));
@@ -271,6 +294,7 @@ async function click(page, keyX, keyY) {
   check("a swipe toward a corner just ahead turns him with no hit and no lane change", turns.made.hits.length === 0 && turns.made.turned === 1 && turns.made.lane === 0, turns.made);
   check("the camera swings round a corner in about a third of a second, not a long curve", turns.made.swingTicks >= 15 && turns.made.swingTicks <= 25, turns.made);
   check("the first corner glows the way to swipe", turns.made.glow === "turn", turns.made);
+  check("a swipe about 1.6 seconds before a corner still turns him cleanly", turns.early.ahead > 300 && turns.early.turned === 1 && turns.early.hits.length === 0 && turns.early.lane === 0, turns.early);
   check("a rocket boost runs out before the next corner, so the swipe window stays fair", turns.boost.boosted && !turns.boost.boostNearCorner, turns.boost);
   check("a side swipe far from a corner changes lane", turns.far.lane === -1 && turns.far.queued === -1 && turns.far.turned === 0, turns.far);
 
@@ -288,9 +312,10 @@ async function click(page, keyX, keyY) {
   }));
   check("a side swipe acts while the finger is still moving, not only when it lifts", early.lane === -1, early);
 
-  const num = (name) => Number((src.match(new RegExp("const " + name + " = (-?[\\d.]+);")) || [])[1]);
-  const K = num("HERO_K");
-  const bars = { helmetTop: K * (-num("HEAD_Y") + 14), slideHatTop: K * (-num("SLIDE_HEAD_Y") + 25.6), underside: num("BEAM_BOTTOM") };
+  const { FEEL_HERO: H } = await import("../src/modules/spacesuit-feel.js");
+  const bars = { helmetTop: H.HERO_K * (-H.HEAD_Y + H.HELMET_R), slideHatTop: H.HERO_K * (-H.SLIDE_HEAD_Y + H.HAT_UP), underside: H.BEAM_BOTTOM };
+  const brimAbove = H.HAT_UP - 0.98 * H.HAT_W * 0.95;
+  check("his hat keeps the locked party size (26 across a head 13.8 round) and its brim sits on the helmet", Math.abs(H.HAT_W / H.HEAD_R - 26 / 13.8) < 0.08 && brimAbove <= H.HELMET_R && brimAbove > H.HELMET_R - 5, { ...H, brimAbove });
   check("a bar's underside cuts through a standing helmet and clears a sliding hat", bars.helmetTop > bars.underside + 2 && bars.slideHatTop < bars.underside, bars);
 
   await boot(page, { speed: 1 });
@@ -399,10 +424,10 @@ if (!quick) {
       shot.boost = true;
       await el.screenshot({ path: join(shots, "straight-boost.png") });
     }
-    if (!shot.mops && live.x > 3840 && live.x < 4000) {
-      shot.mops = true;
-      await el.screenshot({ path: join(shots, "straight-mops.png") });
-      await el.screenshot({ path: join(shots, "fix-mops.png") });
+    if (!shot.washer && live.x > 3840 && live.x < 4000) {
+      shot.washer = true;
+      await el.screenshot({ path: join(shots, "straight-washer.png") });
+      await el.screenshot({ path: join(shots, "fix-washer.png") });
     }
     await sleep(30);
   }
@@ -411,8 +436,11 @@ if (!quick) {
   check("a real phone run reaches the door", after.phase === "win", after);
   await el.screenshot({ path: join(shots, "feel-phone-win.png") });
   check("the phone shots caught the chase, the duck, the jump, and the dance", seen.chase && seen.star && seen.duck && seen.stand && seen.jump && seen.hatch && seen.dance && ducked, seen);
-  check("the new obstacles were on screen", shot.crate && shot.gap && shot.duct && shot.swing && shot.drop && shot.block && shot.big && shot.boost && shot.mops, shot);
-  check("the octopus, tentacles included, never touches a button", !seen.octoOnButton && seen.turn, seen);
+  check("the new obstacles were on screen", shot.crate && shot.gap && shot.duct && shot.swing && shot.drop && shot.block && shot.big && shot.boost && shot.washer, shot);
+  seen.octoTouched = await phone.page.evaluate(() => !!window.__octoTouched);
+  seen.washerOff = await phone.page.evaluate(() => !!window.__washerOff);
+  check("on the phone the washer's window and davit sit on the dome the whole time he is on screen", !seen.washerOff && shot.washer === true, { seen, washer: shot.washer });
+  check("the octopus, tentacles included, never touches a button", !seen.octoOnButton && !seen.octoTouched && seen.turn, seen);
   check("no page errors on the phone", phone.errors.length === 0, phone.errors);
   await phone.ctx.close();
 
@@ -442,12 +470,18 @@ if (!quick) {
   const lostState = await lost.page.evaluate(() => window.__state.phase);
   hatted = hatted || (await lost.page.evaluate(() => !!window.__hatPopped));
   check("missing the obstacles gets him caught", lostState === "lose" && lunged && hatted, { lostState, lunged, hatted });
+  const touched375 = await lost.page.evaluate(() => !!window.__octoTouched);
+  const narrow = await open(360, 780);
+  const narrowEnd = await runDrive(narrow.page, "function () { return {}; }", 1);
+  const touched360 = await narrow.page.evaluate(() => !!window.__octoTouched);
+  check("on 375 and 360 px phones the octopus stays clear of the buttons through lunges, surges and the grab", !touched375 && !touched360 && narrowEnd.phase === "lose", { touched375, touched360, narrowEnd });
   await sleep(400);
   await click(lost.page, "giveX", "giveY");
   await sleep(150);
   const loseGive = await lost.page.evaluate(() => window.__result);
   check("GIVE UP on the lose card passes with no points", loseGive && loseGive.won === false && loseGive.passed === true && loseGive.points === 0, loseGive);
   await lost.ctx.close();
+  await narrow.ctx.close();
 
   const desk = await open(1100, 800);
   await boot(desk.page, { speed: 1 });

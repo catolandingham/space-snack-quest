@@ -2,7 +2,11 @@
  * Feel test. Temple Run camera: behind Squatch, down the catwalk on the
  * outside rim of the station. A short fixed course, the same every run.
  */
-import { drawPiece } from "./party-art.js";
+import { drawPiece, drawPartyLights } from "./party-art.js";
+import { HALL_PICTURE, CAST, DANCE_SPOT } from "./party-hall.js";
+import { createGuestArt } from "./guests.js";
+import { adultPxFor } from "./room-sizes.js";
+import { drawAlienWorker, ALIEN_WORKERS } from "./alien-workers.js";
 import { drawSquatchHead, SQUATCH_LOOK } from "./squatch-art.js";
 const WORDS = Object.freeze({
   win: "Made it out!",
@@ -26,8 +30,8 @@ const LANE = 28;
 const JUMP_T = 0.7;
 const JUMP_H = 48;
 const LENGTH = 8500;
-const MOPS_S = 4100;
-const MOPS_OUT = 60;
+const WASHER_S = 4100;
+const WASHER_OUT = 74;
 const SEE = 920;
 const ENDING_LEN = 5.2;
 const DANCE = 2;
@@ -38,17 +42,23 @@ const HOLE = "#0B132B";
 const GRATE = "#1E293B";
 const RAIL = "#475569";
 const PIPE_TOP = 15;
-// Squatch is HERO_K world units per drawing unit; his helmet is 14 round its middle, his hat's top 25.6 above it.
-// Standing, the helmet's top is at 30 world; sliding, the hat's top is at 25.3. The bars' underside at 26.5
-// cuts through a standing helmet and clears a slide.
+// Squatch is HERO_K world units per drawing unit; his helmet is HELMET_R round its middle, his hat's top HAT_UP
+// above it. Standing, the helmet's top is at 30.3 world; sliding, the hat's top is at 25.0. The bars' underside
+// at 26.5 cuts through a standing helmet and clears a slide.
+// His head and hat keep the locked party proportions: the hat is 26 across a head 13.8 round (BODY_SPOTS.head).
 const HERO_K = 0.41;
 const HEAD_Y = -59;
-const SLIDE_HEAD_Y = -36;
+const SLIDE_HEAD_Y = -30;
+const HELMET_R = 15;
+const HEAD_R = 11;
+const HAT_W = Math.round((26 / 13.8) * HEAD_R);
+const HAT_UP = 31;
 const BEAM_BOTTOM = 26.5;
 const BEAM_TOP = 37;
 const SLIDE = 0.15;
-const TURN_WINDOW = 190;
-const BOOST_CLEAR = 400;
+// The last 1.7 seconds before a corner, at the speed every corner is taken.
+const TURN_WINDOW = Math.round(1.7 * SPEED_FAST);
+const BOOST_CLEAR = TURN_WINDOW + 60;
 const SWING = 0.34;
 const NEAR = 16;
 const HATCH_S = LENGTH + 160;
@@ -180,7 +190,16 @@ function writeStore(key, value) {
   try { localStorage.setItem(key, String(value)); } catch (e) { /* private mode */ }
 }
 
-export const FEEL_COURSE = Object.freeze({ PIECES, STARS, CORNERS, PIPE_TOP, HALF });
+export const FEEL_COURSE = Object.freeze({ PIECES, STARS, CORNERS, PIPE_TOP, HALF, TURN_WINDOW, SPEED_FAST });
+// The window Bob washes is the party hall's big window from outside: in the locked hall picture it is 625 by 163
+// (x 37 to 662, y 75 to 238) with its far end rounded, so here it keeps that shape and 625:163, in the rig's units.
+// Through it the party goes on: the locked hall in its 960 by 640 game space with the party's lights and the
+// approved guests at their CAST spots, and this crop of it (game x, y, w, h: the dance floor in front of the window).
+export const HALL_VIEW = Object.freeze({ crop: Object.freeze([200, 290, 540, 142]) });
+const HALL_WINDOW = Object.freeze({ x: -44, y: -54, w: 140, h: Math.round((140 * 163) / 625 * 10) / 10, round: 4.5 });
+const DAVIT_PLATE = Object.freeze({ x: 1, y: -74, w: 22, h: 12 });
+const BOB_PX = 30;
+export const FEEL_HERO = Object.freeze({ HERO_K, HEAD_Y, SLIDE_HEAD_Y, HELMET_R, HEAD_R, HAT_W, HAT_UP, BEAM_BOTTOM });
 
 export function startSpacesuitFeel(canvas, options) {
   "use strict";
@@ -232,6 +251,19 @@ export function startSpacesuitFeel(canvas, options) {
   let swingDir = 0;
   let segLock = -1;
   let octoClear = true;
+  let washerOnDome = true;
+  let windowView = "";
+  let hallGuests = 0;
+  const hallView = Object.assign(new Image(), { src: HALL_PICTURE });
+  const guestArt = createGuestArt();
+  // Its lunges come at uneven times and strengths, from a seed that starts the same on the first run (so a recording can be replayed) and changes on each retry.
+  let lungeSeed = 1;
+  let lungeRun = 0;
+  let lungeAt = 3;
+  let lungeLen = 0.85;
+  let lungeAmp = 1;
+  let lungeNext = 3;
+  const lungeLog = [];
   let wasJ = false;
   let wasL = false;
   let wasR = false;
@@ -491,6 +523,13 @@ export function startSpacesuitFeel(canvas, options) {
     turnQueued = -1;
     swingT = 0;
     swingDir = 0;
+    lungeSeed = 1 + 7919 * lungeRun++;
+    washerOnDome = true;
+    windowView = "";
+    hallGuests = 0;
+    lungeAt = -10;
+    lungeNext = 2.6 + lungeRand() * 1.2;
+    lungeLog.length = 0;
     card = "";
     cardTime = 0;
     reported = false;
@@ -508,6 +547,20 @@ export function startSpacesuitFeel(canvas, options) {
       for (const p of PIECES) if (p.s < progress) cleared.add(p.id);
       STARS.forEach((s, i) => { if (s.s < progress) got.add(i); });
     }
+  }
+
+  function lungeRand() {
+    lungeSeed = (lungeSeed * 16807) % 2147483647;
+    return (lungeSeed - 1) / 2147483646;
+  }
+
+  function tickLunge() {
+    if (phase !== "play" || playTime < lungeNext) return;
+    lungeAt = playTime;
+    lungeLen = 0.7 + lungeRand() * 0.4;
+    lungeAmp = 0.55 + lungeRand() * 0.45;
+    lungeNext = playTime + 2.5 + lungeRand() * 2.5;
+    lungeLog.push({ at: lungeAt, amp: lungeAmp });
   }
 
   function hereLane() {
@@ -556,6 +609,7 @@ export function startSpacesuitFeel(canvas, options) {
     tickTurn(dt);
     if (phase !== "play") return;
     stride += dt * 14;
+    tickLunge();
     slideT = Math.max(0, slideT - dt);
     shake = Math.max(0, shake - dt);
     boostT = Math.max(0, boostT - dt);
@@ -682,7 +736,7 @@ export function startSpacesuitFeel(canvas, options) {
       if (near.ahead < lim) act = near;
     }
     const corner = phase === "play" ? CORNERS[turned] : null;
-    if (corner && turnQueued !== turned && corner.s - progress < 170 && corner.s - progress >= 0) {
+    if (corner && turnQueued !== turned && corner.s - progress < TURN_WINDOW && corner.s - progress >= 0) {
       act = { id: corner.id, kind: "turn", ahead: corner.s - progress, lane: corner.dir };
     }
     const glow = glowFor();
@@ -699,6 +753,11 @@ export function startSpacesuitFeel(canvas, options) {
       swinging: swingT > 0,
       octoClear,
       boosting: boostT > 0,
+      washerOnDome,
+      windowView,
+      hallGuests,
+      lunge: octoLunge(),
+      lunges: lungeLog.slice(),
       stars: shownStars,
       starTotal: starBank(),
       flying: flies.length,
@@ -893,10 +952,10 @@ export function startSpacesuitFeel(canvas, options) {
   function dome() {
     const horizon = cam().horizon;
     const r = V.phone ? V.w * 0.62 : V.h * 0.42;
-    // Placed from where Mops hangs, so his window is on the dome at every screen size.
+    // Placed from where the window washer hangs, so his window is on the dome at every screen size.
     const c = cam();
-    const mopsX = V.w / 2 - (HALF + MOPS_OUT) * (c.focal / 400);
-    return { r, cx: Math.min(mopsX - r * 0.3, V.w * 0.25), cy: horizon + r * 0.62 };
+    const washerX = V.w / 2 - (HALF + WASHER_OUT) * (c.focal / 400);
+    return { r, cx: Math.min(washerX - r * 0.3, V.w * 0.25), cy: horizon + r * 0.62 };
   }
 
   function paintDome() {
@@ -931,7 +990,8 @@ export function startSpacesuitFeel(canvas, options) {
     }
     const band = -0.3;
     const bandR = r * Math.sqrt(1 - band * band);
-    for (const a of [0.35, 0.75, 1.15]) {
+    // None nearer the washer: his rig's window is the only one on that side of the dome.
+    for (const a of [0.75, 1.15]) {
       const x = cx + Math.sin(a) * bandR;
       const y = cy + r * band + Math.cos(a) * r * 0.16;
       const ww = r * 0.08 * Math.cos(a) + 2;
@@ -1694,7 +1754,7 @@ export function startSpacesuitFeel(canvas, options) {
     const q = side < 0 ? -k : k;
     const back = Math.max(0, q);
     const fwd = Math.max(0, -q);
-    const shY = mix(-40, -22, crouch);
+    const shY = mix(-40, -16, crouch);
     const run = {
       sh: { x: side * 12, y: -40 },
       el: { x: side * (15.5 + back), y: -32 + fwd * -5 },
@@ -1702,7 +1762,7 @@ export function startSpacesuitFeel(canvas, options) {
     };
     const tuck = { sh: { x: side * 12, y: -40 }, el: { x: side * 18, y: -45 }, hand: { x: side * 20, y: -55 } };
     const slide = side < 0
-      ? { sh: { x: -12, y: shY }, el: { x: -20, y: -24 }, hand: { x: -27, y: -21 } }
+      ? { sh: { x: -12, y: shY }, el: { x: -20, y: -17 }, hand: { x: -27, y: -14 } }
       : { sh: { x: 12, y: shY }, el: { x: 17, y: -13 }, hand: { x: 18, y: -2.5 } };
     const cheer = { sh: { x: side * 12, y: -40 }, el: { x: side * 17, y: -58 }, hand: { x: side * 18, y: -84 } };
     const out = {};
@@ -1726,6 +1786,98 @@ export function startSpacesuitFeel(canvas, options) {
       ctx.fillStyle = BOOT_SOLE;
       ctx.fill();
     }
+  }
+
+  // The back of his locked head (squatch-art.js): the same fuzzy brown outline, the ears where the front view has
+  // them, shaggy tufts and darker strands of fur, and his sunglasses' arms running back over his ears.
+  function drawSquatchBackHead(cx, cy, r) {
+    const u = r / 13.8;
+    ctx.save();
+    ctx.translate(cx, cy);
+    const n = 17;
+    const ry = r * 0.93;
+    const lump = [1, 0.55, 1.25, 0.7, 1.1, 0.5, 1.3, 0.8, 1.0, 0.6, 1.35, 0.75, 1.15, 0.55, 1.4, 0.85, 1.2];
+    ctx.beginPath();
+    for (let i = 0; i <= n; i++) {
+      const a = -Math.PI / 2 + (i / n) * Math.PI * 2;
+      const px = Math.cos(a) * r * 0.94;
+      const py = Math.sin(a) * ry * 0.94;
+      if (i === 0) {
+        ctx.moveTo(px, py);
+        continue;
+      }
+      const m = -Math.PI / 2 + ((i - 0.5) / n) * Math.PI * 2;
+      const out = 1 + 0.2 * lump[(i - 1) % n];
+      ctx.quadraticCurveTo(Math.cos(m) * r * out, Math.sin(m) * ry * out, px, py);
+    }
+    ctx.closePath();
+    ctx.fillStyle = SQUATCH_FUR;
+    ctx.fill();
+    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = INK;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.25, -r * 0.4, r * 0.45, r * 0.28, -0.4, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255, 236, 214, 0.16)";
+    ctx.fill();
+    // Layers of shaggy fur: rows of small scallops, each row a little wider lower down.
+    ctx.beginPath();
+    for (const [fx, fy] of [[-0.38, -0.42], [0.18, -0.5], [-0.62, 0.04], [-0.08, -0.04], [0.48, -0.06], [-0.34, 0.44], [0.24, 0.4]]) {
+      const x0 = fx * r;
+      const y0 = fy * r;
+      const w = r * 0.3;
+      ctx.moveTo(x0, y0);
+      ctx.quadraticCurveTo(x0 + w * 0.5, y0 + w * 0.6, x0 + w, y0);
+    }
+    ctx.strokeStyle = SQUATCH_LOOK.dark;
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 1.2;
+    ctx.lineCap = "round";
+    ctx.stroke();
+    ctx.beginPath();
+    for (const [tx, ty, dx, dy] of [[-0.18, -0.9, -0.12, -0.32], [0.1, -0.93, 0.14, -0.34], [-0.98, 0.42, -0.28, 0.12], [0.98, 0.42, 0.28, 0.12], [-0.3, 0.86, -0.08, 0.3], [0.22, 0.88, 0.1, 0.3]]) {
+      const bx = tx * r;
+      const by = ty * r;
+      const w = r * 0.12;
+      const ax = Math.abs(dy) > Math.abs(dx) ? w : 0;
+      const ay = ax ? 0 : w;
+      ctx.moveTo(bx - ax, by - ay);
+      ctx.lineTo(bx + dx * r, by + dy * r);
+      ctx.lineTo(bx + ax, by + ay);
+    }
+    ctx.fillStyle = SQUATCH_FUR;
+    ctx.fill();
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = INK;
+    ctx.lineJoin = "round";
+    ctx.stroke();
+    // His ears as the locked front has them (radius 3.4 on a head 13.8 round, the locked ear colour), seen from
+    // behind: tipped back a little, coming out of the fur, and kept inside the helmet glass.
+    for (const side of [-1, 1]) {
+      const ex = side * r * 0.95;
+      const ey = r * 0.02;
+      ctx.beginPath();
+      ctx.ellipse(ex, ey, 3.4 * u, 3.9 * u, side * 0.35, 0, Math.PI * 2);
+      ctx.fillStyle = SQUATCH_EAR;
+      ctx.fill();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = INK;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(ex, ey, 3.4 * u, 3.9 * u, side * 0.35, side > 0 ? Math.PI * 0.55 : -Math.PI * 0.45, side > 0 ? Math.PI * 1.45 : Math.PI * 0.45);
+      ctx.strokeStyle = SQUATCH_FUR;
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+      // The sunglasses' arm: a thin dark line from the front, over the top of the ear, tucking in behind it.
+      ctx.beginPath();
+      ctx.moveTo(side * r * 1.2, -r * 0.2);
+      ctx.quadraticCurveTo(side * r * 1.02, -r * 0.36, side * r * 0.78, -r * 0.06);
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.1;
+      ctx.lineCap = "round";
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   // Squatch in his suit from behind: white suit with a waist ring and backpack, the round glass helmet with the back
@@ -1760,8 +1912,8 @@ export function startSpacesuitFeel(canvas, options) {
       suitLimb(l.hip.x, l.hip.y, l.knee.x, l.knee.y, l.foot.x, l.foot.y, 5);
       paintBoot(l.foot.x, l.foot.y, l.lift, l.lying);
     }
-    const hipY = mix(-15, -5, crouch);
-    const shY = mix(-44, -25, crouch);
+    const hipY = mix(-15, -4, crouch);
+    const shY = mix(-44, -18, crouch);
     const arms = [-1, 1].map((side) => armPose(side, k, air, crouch, side < 0 ? o.armL || 0 : o.armR || 0));
     for (const a of arms) if (a.hand.y < a.sh.y - 2) suitLimb(a.sh.x, a.sh.y, a.el.x, a.el.y, a.hand.x, a.hand.y, 4);
     ctx.beginPath();
@@ -1807,83 +1959,51 @@ export function startSpacesuitFeel(canvas, options) {
     }
     const headY = mix(HEAD_Y, SLIDE_HEAD_Y, crouch) + air * -1;
     ctx.beginPath();
-    ctx.ellipse(0, headY + 13.5, 10.5, 3.2, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, headY + HELMET_R - 0.5, 11.5, 3.4, 0, 0, Math.PI * 2);
     ctx.fillStyle = SUIT_SHADE;
     ctx.fill();
     ctx.lineWidth = 2;
     ctx.strokeStyle = INK;
     ctx.stroke();
     ctx.beginPath();
-    ctx.arc(0, headY, 14, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(186, 220, 242, 0.45)";
+    ctx.arc(0, headY, HELMET_R, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(186, 220, 242, 0.28)";
     ctx.fill();
     ctx.save();
     ctx.clip();
-    const glance = !!o.glance;
-    if (glance) {
+    if (o.glance) {
       ctx.translate(-4, headY);
       ctx.rotate(-0.7);
-      drawSquatchHead(ctx, 2, 0, 13);
+      drawSquatchHead(ctx, 2, 0, HEAD_R + 2);
       ctx.scale(13 / 13.8, 13 / 13.8);
       drawPiece(ctx, "shades", 0, 3.1, 20);
-    } else {
-      for (const side of [-1, 1]) {
-        ctx.beginPath();
-        ctx.ellipse(side * 10.2, headY + 1, 2.4, 3.2, 0, 0, Math.PI * 2);
-        ctx.fillStyle = SQUATCH_EAR;
-        ctx.fill();
-        ctx.lineWidth = 1.2;
-        ctx.strokeStyle = INK;
-        ctx.stroke();
-      }
-      ctx.beginPath();
-      const tufts = 11;
-      for (let i = 0; i <= tufts; i++) {
-        const a = (i / tufts) * Math.PI * 2;
-        const px = Math.cos(a) * 10;
-        const py = headY + 0.5 + Math.sin(a) * 10;
-        if (i === 0) ctx.moveTo(px, py);
-        else {
-          const m = ((i - 0.5) / tufts) * Math.PI * 2;
-          ctx.quadraticCurveTo(Math.cos(m) * 12, headY + 0.5 + Math.sin(m) * 12, px, py);
-        }
-      }
-      ctx.closePath();
-      ctx.fillStyle = SQUATCH_FUR;
-      ctx.fill();
-      ctx.lineWidth = 1.4;
-      ctx.strokeStyle = INK;
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.ellipse(-2.5, headY - 4, 5, 3.2, -0.4, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(255, 236, 214, 0.16)";
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(-11.5, headY + 0.5);
-      ctx.lineTo(-7, headY - 0.5);
-      ctx.moveTo(11.5, headY + 0.5);
-      ctx.lineTo(7, headY - 0.5);
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-    }
+    } else drawSquatchBackHead(0, headY, HEAD_R);
     ctx.restore();
+    // The glass: a soft rim of light just inside the ring and a bright glare top left, so the head reads inside.
     ctx.beginPath();
-    ctx.arc(0, headY, 14, 0, Math.PI * 2);
+    ctx.arc(0, headY, HELMET_R - 1.4, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, headY, HELMET_R, 0, Math.PI * 2);
     ctx.lineWidth = 2.2;
     ctx.strokeStyle = INK;
     ctx.stroke();
     ctx.beginPath();
-    ctx.arc(0, headY, 11, -1.25, -0.45);
-    ctx.strokeStyle = "rgba(255,255,255,0.85)";
-    ctx.lineWidth = 2;
+    ctx.arc(0, headY, HELMET_R - 3.2, -2.55, -1.75);
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
+    ctx.lineWidth = 2.4;
     ctx.lineCap = "round";
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, headY, HELMET_R - 3.2, -1.5, -1.3);
     ctx.stroke();
     if (o.hat !== false) {
       ctx.save();
-      ctx.translate(o.hatX || 0, headY - 18 + (o.hatY || 0));
+      ctx.translate(o.hatX || 0, headY - HAT_UP + (HAT_W * 0.95) / 2 + (o.hatY || 0));
       ctx.rotate(o.hatSpin || 0);
-      drawPiece(ctx, "tophat", 0, 0, 16);
+      drawPiece(ctx, "tophat", 0, 0, HAT_W);
       ctx.restore();
     }
     ctx.restore();
@@ -2009,11 +2129,11 @@ export function startSpacesuitFeel(canvas, options) {
     return Math.max(0, Math.min(1, (165 - Math.max(24, chase)) / 115));
   }
 
-  // Every few seconds of clean running it lunges for him, then drops back.
+  // Every 2.5 to 5 seconds it lunges for him, some lunges harder than others, then drops back.
   function octoLunge() {
-    if (phase !== "play" || playTime < 3) return 0;
-    const u = ((playTime - 3) % 3.6) / 0.85;
-    return u < 1 ? Math.sin(u * Math.PI) : 0;
+    if (phase !== "play") return 0;
+    const u = (playTime - lungeAt) / lungeLen;
+    return u >= 0 && u < 1 ? lungeAmp * Math.sin(u * Math.PI) : 0;
   }
 
   function octoTips(x, y, sc, reach, aim, ph) {
@@ -2056,7 +2176,8 @@ export function startSpacesuitFeel(canvas, options) {
     const pose = heroPose();
     const hero = heroAt(pose.h);
     const deckY = heroAt(0).y;
-    let surge = Math.min(1, octoSurge() + octoLunge() * 0.7);
+    const lunge = octoLunge();
+    let surge = Math.min(1, octoSurge() + lunge * 0.85);
     let take = 0;
     let back = 0;
     if (caught()) {
@@ -2064,27 +2185,29 @@ export function startSpacesuitFeel(canvas, options) {
       take = Math.min(1, grabT / GRAB_TAKE);
       back = Math.max(0, Math.min(1, (grabT - GRAB_TAKE) / (GRAB_LEN - GRAB_TAKE - 0.2)));
     }
-    const sc = sq * (0.56 + surge * 0.12 + take * 0.04);
+    // Big enough to loom, and never wider than the gap between the buttons on this screen.
+    const gap = m.jump.x - (m.duck.x + m.duck.w);
+    const sc = Math.min(sq * (0.66 + surge * 0.14 + take * 0.04), Math.max(1, gap) / 124);
     const lo = m.duck.x + m.duck.w + sc * 60;
     const hi = m.jump.x - sc * 60;
     const want = V.w / 2 + (hero.x - V.w / 2) * 0.7;
     const x = lo < hi ? Math.max(lo, Math.min(hi, want)) : V.w / 2;
     const clean = deckY + 8 + 132 * sc;
-    const y = Math.min(V.h - 16 * sc, clean - surge * 22 * sq);
+    const y = Math.min(V.h - 16 * sc, clean - surge * 26 * sq);
     const body = { x: x - 56 * sc, y: y - 140 * sc, w: 112 * sc, h: 164 * sc };
     const meets = (b) => body.x < b.x + b.w && body.x + body.w > b.x && body.y < b.y + b.h && body.y + body.h > b.y;
     octoClear = !meets(m.duck) && !meets(m.jump);
     const boots = hero.y - 6 * sq;
     let aim = { l: { x: hero.x - 12 * sq, y: boots }, r: { x: hero.x + 12 * sq, y: boots } };
-    let reach = 0.25 + surge * 0.6;
+    let reach = Math.min(1, 0.25 + surge * 0.6 + lunge * 0.3);
     let held = null;
     if (caught()) {
-      const hat = { x: hero.x, y: hero.y + (HEAD_Y - 18) * sq };
+      const hat = { x: hero.x, y: hero.y + (HEAD_Y - HAT_UP + (HAT_W * 0.95) / 2) * sq };
       const hold = { x: x + 40 * sc, y: y - 150 * sc };
       const tipR = grabT < GRAB_TAKE
         ? { x: hold.x + (hat.x - hold.x) * take, y: hold.y + (hat.y - hold.y) * take }
         : { x: hat.x + (hold.x - hat.x) * back, y: hat.y + (hold.y - hat.y) * back };
-      if (grabT >= GRAB_TAKE) held = { size: (16 * sq) / sc, spin: back * 0.5 };
+      if (grabT >= GRAB_TAKE) held = { size: (HAT_W * sq) / sc, spin: back * 0.5 };
       const ph = playTime * 9 + grabT * 6;
       const tips = octoTips(x, y, sc, 1, aim, ph);
       tips[1] = { x: (tipR.x - x) / sc, y: (tipR.y - y) / sc };
@@ -2342,8 +2465,11 @@ export function startSpacesuitFeel(canvas, options) {
   function paintEndingOcto() {
     const t = endingT;
     const sq = heroScale();
-    const scBand = sq * 0.56;
-    const band = { x: V.w / 2 + (heroAt(0).x - V.w / 2) * 0.7, y: Math.min(V.h - 16 * scBand, heroAt(0).y + 8 + 132 * scBand) };
+    const m = layout();
+    const scBand = Math.min(sq * 0.66, Math.max(1, m.jump.x - (m.duck.x + m.duck.w)) / 124);
+    const lo = m.duck.x + m.duck.w + scBand * 60;
+    const hi = m.jump.x - scBand * 60;
+    const band = { x: Math.max(lo, Math.min(hi, V.w / 2 + (heroAt(0).x - V.w / 2) * 0.7)), y: Math.min(V.h - 16 * scBand, heroAt(0).y + 8 + 132 * scBand) };
     const go = Math.max(0, Math.min(1, (t - DANCE - 1.2) / 0.8));
     const zW = hatchZ();
     const stop = project(0, 0, zW - 14);
@@ -2370,117 +2496,204 @@ export function startSpacesuitFeel(canvas, options) {
     paintWorld();
   }
 
-  // Mops, once, on the dome. The body is the locked drawing (60-frame-draw.js Fe,
-  // mops-approved-nov8): white goat, blue shirt, beard that is his mop. No words.
-  function paintMops() {
-    const z = PLAYER_Z + (MOPS_S - progress);
+  // Bob the janitor, once, washing the hall's big window on the dome. No words.
+  function paintWasher() {
+    const z = PLAYER_Z + (WASHER_S - progress);
     if (z < 110 || z > PLAYER_Z + SEE) return;
-    const seat = project(-HALF - MOPS_OUT, 26, z);
+    const seat = project(-HALF - WASHER_OUT, -62, z);
     const sc = Math.min(2.6, seat.s * 1.8);
-    // Each rope runs up to the dome's outline above it, so the plank hangs from the dome.
+    // The davit's bolted plate sits on the dome wherever it is on screen; the window and the plate are cut by the
+    // dome's outline, since they are part of its surface.
     const d = dome();
-    const ropeTop = (rx) => {
-      const dx = seat.x - rx * sc - d.cx;
-      if (Math.abs(dx) >= d.r) return -128;
-      const edge = d.cy - Math.sqrt(d.r * d.r - dx * dx);
-      return Math.max(-420, Math.min(-90, (edge - seat.y) / sc));
-    };
+    washerOnDome = [[DAVIT_PLATE.x, DAVIT_PLATE.y], [DAVIT_PLATE.x + DAVIT_PLATE.w, DAVIT_PLATE.y], [DAVIT_PLATE.x, DAVIT_PLATE.y + DAVIT_PLATE.h], [DAVIT_PLATE.x + DAVIT_PLATE.w, DAVIT_PLATE.y + DAVIT_PLATE.h]].every(([lx, ly]) => {
+      const px = seat.x - lx * sc;
+      const py = seat.y + ly * sc;
+      return px < 0 || py < 0 || Math.hypot(px - d.cx, py - d.cy) < d.r;
+    });
     ctx.save();
     ctx.translate(seat.x, seat.y);
     ctx.scale(-sc, sc);
-    drawMopsOnPlank(Math.sin(playTime * 3.2), ropeTop);
+    drawWasherRig(Math.sin(playTime * 3.2), { x: (d.cx - seat.x) / -sc, y: (d.cy - seat.y) / sc, r: d.r / sc });
     ctx.restore();
   }
 
-  function drawMopsOnPlank(wipe, ropeTop) {
+  function paintHallParty(x, y, w, h) {
+    windowView = hallView.complete && hallView.naturalWidth > 0 ? "hall" : "glow";
+    if (windowView !== "hall") {
+      ctx.fillStyle = "#f3e6c8";
+      ctx.fillRect(x, y, w, h);
+      return;
+    }
+    const [cx, cy, cw, ch] = HALL_VIEW.crop;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(w / cw, h / ch);
+    ctx.translate(-cx, -cy);
+    ctx.drawImage(hallView, 0, 0, 960, 640);
+    const adult = adultPxFor("hall");
+    const people = CAST.guests.slice().sort((a, b) => a.y - b.y);
+    hallGuests = 0;
+    for (const g of people) {
+      const mate = g.pair && CAST.guests.find((q) => q.id === g.pair);
+      if (guestArt.drawId(ctx, g.id, g.x, g.y, adult, playTime, mate ? 1 : 0, mate ? Math.sign(mate.x - g.x) : 0) !== false) hallGuests += 1;
+    }
+    drawPartyLights(ctx, DANCE_SPOT, playTime, 0.4);
+    ctx.restore();
+  }
+
+  function drawWasherRig(wipe, hull) {
     const ink = "#1e2430";
-    const fluff = (x, y, rx, ry, n, bump, rot) => {
-      ctx.beginPath();
-      for (let i = 0; i <= n; i++) {
-        const a = rot + (i / n) * Math.PI * 2;
-        const px = x + Math.cos(a) * rx;
-        const py = y + Math.sin(a) * ry;
-        if (i === 0) {
-          ctx.moveTo(px, py);
-          continue;
-        }
-        const m = rot + ((i - 0.5) / n) * Math.PI * 2;
-        ctx.quadraticCurveTo(x + Math.cos(m) * (rx + bump * 1.6), y + Math.sin(m) * (ry + bump * 1.6), px, py);
-      }
-      ctx.closePath();
-    };
-    const paint = (color, line) => {
-      if (color) {
-        ctx.fillStyle = color;
-        ctx.fill();
-      }
-      if (line) {
-        ctx.strokeStyle = ink;
-        ctx.lineWidth = line;
-        ctx.lineJoin = "round";
-        ctx.lineCap = "round";
-        ctx.stroke();
-      }
-    };
-    const limb = (x0, y0, x1, y1, w, color) => {
-      ctx.lineCap = "round";
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = w + 4;
-      ctx.beginPath();
-      ctx.moveTo(x0, y0);
-      ctx.lineTo(x1, y1);
-      ctx.stroke();
-      ctx.strokeStyle = color;
-      ctx.lineWidth = w;
-      ctx.beginPath();
-      ctx.moveTo(x0, y0);
-      ctx.lineTo(x1, y1);
-      ctx.stroke();
-    };
+    const G = HALL_WINDOW;
+    // The rig is one piece of the dome: the party hall's big window seen from outside (its shape mirrored, its
+    // proportions kept), a davit bolted to the hull above it, two ropes from the davit's beam, and the plank hanging
+    // against the glass. Light comes from the dome's lit side (screen right, which is -x here: the rig is mirrored).
+    const lit = ctx.createLinearGradient(G.x - 8, 0, G.x + G.w + 8, 0);
+    lit.addColorStop(0, "#eef3f8");
+    lit.addColorStop(1, "#b4c2d0");
+    const corners = [0, G.round, G.round, 0];
+    ctx.save();
     ctx.beginPath();
-    ctx.roundRect(-10, -82, 72, 64, 8);
-    ctx.fillStyle = "#dfe7ef";
+    ctx.arc(hull.x, hull.y, hull.r, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.beginPath();
+    ctx.roundRect(G.x - 6, G.y - 6, G.w + 12, G.h + 12, [0, G.round + 6, G.round + 6, 0]);
+    ctx.fillStyle = lit;
     ctx.fill();
     ctx.lineWidth = 2;
     ctx.strokeStyle = ink;
     ctx.stroke();
+    for (let i = 0; i <= 8; i++) {
+      for (const by of [G.y - 3, G.y + G.h + 3]) {
+        ctx.beginPath();
+        ctx.arc(G.x + 4 + (i * (G.w - 14)) / 8, by, 1.1, 0, Math.PI * 2);
+        ctx.fillStyle = "#6b7785";
+        ctx.fill();
+      }
+    }
+    ctx.save();
     ctx.beginPath();
-    ctx.roundRect(-5, -77, 62, 54, 5);
-    ctx.fillStyle = "#e7f2fb";
+    ctx.roundRect(G.x, G.y, G.w, G.h, corners);
+    ctx.clip();
+    paintHallParty(G.x, G.y, G.w, G.h);
+    ctx.fillStyle = "rgba(150, 196, 230, 0.18)";
+    ctx.fillRect(G.x, G.y, G.w, G.h);
+    ctx.fillStyle = "rgba(40, 60, 85, 0.22)";
+    ctx.fillRect(G.x, G.y, G.w, 4);
+    ctx.beginPath();
+    for (const [gx, gw] of [[G.x + 18, 9], [G.x + 32, 3], [G.x + 92, 7]]) {
+      ctx.moveTo(gx, G.y);
+      ctx.lineTo(gx + gw, G.y);
+      ctx.lineTo(gx + gw - G.h * 0.6, G.y + G.h);
+      ctx.lineTo(gx - G.h * 0.6, G.y + G.h);
+      ctx.closePath();
+    }
+    ctx.fillStyle = "rgba(255, 255, 255, 0.4)";
     ctx.fill();
-    ctx.lineWidth = 1.5;
+    ctx.restore();
+    ctx.beginPath();
+    ctx.roundRect(G.x, G.y, G.w, G.h, corners);
+    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = ink;
+    ctx.stroke();
+    // The hall window's sill, under the glass, and the plank's shadow on it.
+    ctx.beginPath();
+    ctx.roundRect(G.x - 4, G.y + G.h + 6, G.w + 10, 3.5, 1);
+    ctx.fillStyle = "#c9d3dd";
+    ctx.fill();
+    ctx.lineWidth = 1.2;
     ctx.stroke();
     ctx.beginPath();
-    ctx.moveTo(26, -77);
-    ctx.lineTo(26, -23);
-    ctx.strokeStyle = "#c5d4e4";
+    ctx.roundRect(-12, -7, 52, 6, 2.5);
+    ctx.fillStyle = "rgba(20, 30, 45, 0.3)";
+    ctx.fill();
+    // The davit: a bolted plate on the hull, a post, and a beam out over the plank.
+    ctx.beginPath();
+    ctx.roundRect(DAVIT_PLATE.x, DAVIT_PLATE.y, DAVIT_PLATE.w, DAVIT_PLATE.h, 2);
+    ctx.fillStyle = lit;
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = ink;
+    ctx.stroke();
+    for (const bx of [5, 19]) {
+      ctx.beginPath();
+      ctx.arc(bx, DAVIT_PLATE.y + 6, 1.5, 0, Math.PI * 2);
+      ctx.fillStyle = "#6b7785";
+      ctx.fill();
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+    }
+    ctx.restore();
+    const top = DAVIT_PLATE.y;
+    ctx.beginPath();
+    ctx.moveTo(12, top);
+    ctx.lineTo(12, top - 10);
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = ink;
+    ctx.lineCap = "butt";
+    ctx.stroke();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "#8a97a6";
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.roundRect(-19, top - 14, 50, 5, 1.5);
+    ctx.fillStyle = "#8a97a6";
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = ink;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(3, top + 1);
+    ctx.lineTo(-10, top - 9);
+    ctx.moveTo(21, top + 1);
+    ctx.lineTo(26, top - 9);
     ctx.lineWidth = 2;
+    ctx.strokeStyle = "#6b7785";
     ctx.stroke();
     ctx.strokeStyle = "#6a645c";
     ctx.lineWidth = 1.6;
+    ctx.lineCap = "round";
     ctx.beginPath();
     for (const rx of [-16, 28]) {
-      ctx.moveTo(rx, -12);
-      ctx.lineTo(rx, ropeTop(rx));
+      ctx.moveTo(rx, -13);
+      ctx.lineTo(rx, top - 9);
     }
     ctx.stroke();
     for (const rx of [-16, 28]) {
       ctx.beginPath();
-      ctx.arc(rx, ropeTop(rx) - 2, 2.6, 0, Math.PI * 2);
+      ctx.arc(rx, top - 7.5, 2.2, 0, Math.PI * 2);
       ctx.fillStyle = "#94a3b8";
       ctx.fill();
-      ctx.lineWidth = 1.2;
+      ctx.lineWidth = 1.1;
       ctx.strokeStyle = ink;
       ctx.stroke();
     }
+    // Bob (the approved janitor, alien-workers.js) stands on the plank and wipes the glass behind him.
+    const tip = wipe * 0.1;
+    const px = BOB_PX;
+    const k = (px * ALIEN_WORKERS.bob.tall) / 100;
+    ctx.save();
+    ctx.translate(8 + wipe * 3, -14);
+    ctx.rotate(tip);
+    drawAlienWorker(ctx, "bob", 0, 0, px, { arms: "up" });
+    const hx = (ALIEN_WORKERS.bob.body + 10) * k;
+    const hy = -98 * k;
     ctx.beginPath();
-    ctx.ellipse(0, 1, 22, 3.5, 0, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(30,36,48,.15)";
+    ctx.moveTo(hx, hy);
+    ctx.lineTo(hx + 1, hy - 6);
+    ctx.lineWidth = 2.6;
+    ctx.strokeStyle = ink;
+    ctx.stroke();
+    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = "#94a3b8";
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.roundRect(hx - 6, hy - 8.5, 14, 3, 1);
+    ctx.fillStyle = "#5c6770";
     ctx.fill();
-    [[-12, 1, "#dfe3e8"], [-6, -1, "#ffffff"], [6, 1, "#dfe3e8"], [12, -1, "#ffffff"]].forEach(([x, step, color]) => {
-      limb(x, -10, x + step, 0, 3.4, color);
-      limb(x + step * 0.75, -2.5, x + step, 0, 3.4, "#4a505c");
-    });
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = ink;
+    ctx.stroke();
+    ctx.restore();
     ctx.beginPath();
     ctx.roundRect(-18, -14, 48, 6, 1.4);
     ctx.fillStyle = "#7a4e2d";
@@ -2514,106 +2727,6 @@ export function startSpacesuitFeel(canvas, options) {
     ctx.arc(-12, -24, 5, Math.PI * 1.05, Math.PI * 1.95);
     ctx.lineWidth = 1;
     ctx.stroke();
-    fluff(-19, -24, 3, 4.5, 6, 1, 0);
-    paint("#ffffff", 2);
-    fluff(0, -17, 17, 9, 14, 2, 0);
-    paint("#ffffff", 2);
-    ctx.beginPath();
-    ctx.ellipse(0, -17, 18, 10, 0, Math.PI * 1.09, Math.PI * 1.91);
-    ctx.lineTo(16, -12);
-    ctx.quadraticCurveTo(0, -10, -16, -12);
-    ctx.closePath();
-    paint("#3478f6", 1.2);
-    [[4, -24.6, 8, -18.6, 10.5, -23.8], [9.5, -24.2, 12.5, -18.8, 14.5, -24.6]].forEach(([a, b, c2, d2, f2, g2]) => {
-      ctx.beginPath();
-      ctx.moveTo(a, b);
-      ctx.lineTo(c2, d2);
-      ctx.lineTo(f2, g2);
-      ctx.closePath();
-      paint("#3478f6", 1);
-    });
-    ctx.beginPath();
-    ctx.roundRect(3, -19, 6, 6, 1.5);
-    paint("#3478f6", 1);
-    ctx.beginPath();
-    ctx.ellipse(6, -19, 2.2, 1.1, 0, 0, Math.PI * 2);
-    paint("#ffffff", 0.8);
-    ctx.beginPath();
-    ctx.moveTo(14.5, -25);
-    ctx.quadraticCurveTo(12.5, -12, 14, -2);
-    ctx.lineTo(15, 1);
-    ctx.lineTo(16.5, -2.5);
-    ctx.lineTo(18, 1.5);
-    ctx.lineTo(19.5, -2);
-    ctx.lineTo(21, 1);
-    ctx.lineTo(22.5, -3);
-    ctx.quadraticCurveTo(25, -13, 23.5, -25);
-    ctx.closePath();
-    paint("#f4f5f8", 2);
-    ctx.beginPath();
-    ctx.moveTo(17, -18);
-    ctx.lineTo(17.5, -5);
-    ctx.moveTo(20.5, -16);
-    ctx.lineTo(20, -5);
-    ctx.strokeStyle = "#c9ced8";
-    ctx.lineWidth = 0.8;
-    ctx.stroke();
-    [[8.5, -0.35, -1], [25.5, 0.35, 1]].forEach(([x0, rot, k]) => {
-      ctx.beginPath();
-      ctx.ellipse(x0, -31, 5, 2.4, rot, 0, Math.PI * 2);
-      paint("#ffffff", 1.6);
-      ctx.beginPath();
-      ctx.ellipse(x0 + k * 0.8, -30.8, 3, 1.1, rot, 0, Math.PI * 2);
-      ctx.fillStyle = "#f6b3c2";
-      ctx.fill();
-    });
-    fluff(17, -29, 7, 7, 10, 1.6, 0);
-    paint("#ffffff", 2);
-    ctx.beginPath();
-    ctx.moveTo(13, -34);
-    ctx.quadraticCurveTo(10, -44, 5, -44);
-    ctx.quadraticCurveTo(2, -43, 3, -40);
-    ctx.moveTo(20, -35);
-    ctx.quadraticCurveTo(22, -45, 27, -45);
-    ctx.quadraticCurveTo(30, -44, 29, -41);
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 4.6;
-    ctx.lineCap = "round";
-    ctx.stroke();
-    ctx.strokeStyle = "#c9ad84";
-    ctx.lineWidth = 2.6;
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(17.5, -29);
-    ctx.quadraticCurveTo(19.25, -30.4, 21, -29);
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(23.5, -26.5, 1.1, 0, Math.PI * 2);
-    ctx.fillStyle = "#f2a7b6";
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(19.5, -25);
-    ctx.quadraticCurveTo(21.3, -23.4, 23.2, -24.8);
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    const hx = 34 + wipe * 17;
-    const hy = -48 + Math.cos(wipe * Math.PI) * 3;
-    limb(14, -22, hx, hy, 4.2, "#ffffff");
-    ctx.beginPath();
-    ctx.arc(hx, hy, 2.1, 0, Math.PI * 2);
-    ctx.fillStyle = "#4a505c";
-    ctx.fill();
-    ctx.lineWidth = 1.2;
-    ctx.strokeStyle = ink;
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.roundRect(hx - 2.6, hy - 10, 5.2, 20, 1.2);
-    ctx.fillStyle = "#5c6770";
-    ctx.fill();
-    ctx.stroke();
   }
 
   function paintWorld() {
@@ -2637,7 +2750,7 @@ export function startSpacesuitFeel(canvas, options) {
     const jR = Math.min(w, h) * (V.phone ? 1.02 : 0.84);
     paintJupiter(w + jR * 0.12, -jR * 0.22, jR);
     paintDome();
-    paintMops();
+    paintWasher();
     paintRoad();
     paintStarsWorld(false);
     paintPieces(false);
