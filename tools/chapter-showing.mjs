@@ -1357,7 +1357,6 @@ if (FROM <= 3) {
         await press();
         await sleep(700);
       } else if (es.step === "label") (await sleep(800), await at(480, 600), await sleep(600));
-      else if (es.step === "note") (await sleep(900), await at(480, 320), await sleep(500));
       else if (es.step === "snacks" || es.step === "food") {
         const SN = await page.evaluate(() => window.SSQ.beat("ch1-escape").place.SNACKS);
         const i = SN.kinds.findIndex((kk, j) => !es.snacks.gone[j] && !(es.step === "snacks" && j === SN.kinds.lastIndexOf("cake")));

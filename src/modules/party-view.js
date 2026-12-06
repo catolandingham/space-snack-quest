@@ -8,7 +8,7 @@ import { spanFor } from "./music-picks.js";
 import { drawNamedGlow } from "./named-glow.js";
 import { micNow } from "./party-stage-walks.js";
 import { partyOnNow, bandTrackNow } from "./party-band-order.js";
-import { HALL, CAST, CAMERA_AIM, BAND_AIM, HALL_SPEAKER, FLYER, P4_SWEEP, sweepAngle, barIsNext } from "./party-hall.js";
+import { HALL, CAST, CAMERA_AIM, BAND_AIM, HALL_SPEAKER, FLYER, P4_SWEEP, sweepAngle, barIsNext, danceRingShown } from "./party-hall.js";
 import { drawCones } from "./party-watch.js";
 import { guardLook, guardMark, torchShift } from "./party-guard-look.js";
 import { drawHall, flyerInPaw } from "./party-draw.js";
@@ -17,6 +17,7 @@ import { homeGuardCone } from "./party-alarm.js";
 import { questions } from "./party-question.js";
 import { stareNow, STARE } from "./party-stare.js";
 import { ventTufts, ventTug } from "./party-vent.js";
+import { ventVacuum } from "./vent-vacuum.js";
 import { wornNow, flyingNow, furShows, anyWorn, nextSpot } from "./party-outfit.js";
 import { drawPyramid, drawSnackCloseUp } from "./party-snacks-art.js";
 import { drawSnackPaw } from "./party-snacks-paw.js";
@@ -152,9 +153,9 @@ export function createView(h) {
       // the party is at night: the hall's night look (night-look.js), its window onto space and FUR alarm kept bright
       picture: nightPicture("hall", h.picture),
       banner: { glow: p.glow || 0 },
-      // the dance spot's outline, while DANCE · circle is on offer (hidden while he dances: Brian 2026-11-25), and not
+      // the dance spot's outline, while DANCE is on offer (hidden while he dances: Brian 2026-11-25), and not
       // once the bar is the goal (fix 16): yellow is where to act, so only the bar is outlined then (rule 9)
-      danceRing: LATE.has(p.scene) && !p.dance && !barIsNext(p) && h.spots().some((q) => q.id === "dance"),
+      danceRing: LATE.has(p.scene) && danceRingShown(p, h.spots().some((q) => q.id === "dance")),
       lights: p.lights ? { dim: p.lightK == null ? 1 : p.lightK, color: SONG_LIGHTS[(p.song || 0) % 3] } : null,
       isfred: gone.isfred ? null : p.isfred,
       // (before the band line the stage is Isfred's alone: Brian 2026-11-25)
@@ -190,6 +191,7 @@ export function createView(h) {
       shout,
       alarm: !!a && a.phase !== "shout" && a.phase !== "run" && a.phase !== "calm",
       tufts: ventTufts(p),
+      vacuum: ventVacuum(p, HALL.vent),
       // (the fur sign only when fur would go in: in costume the vent tugs a piece, and no fur is named before it shows)
       warning: p.vent && p.vent.t > 0 && p.pose === "stand" && !(LATE.has(p.scene) && anyWorn(p)) ? { k: Math.min(1, p.vent.t * 4) } : null,
       floor: (ctx) => floor(ctx, p, t),

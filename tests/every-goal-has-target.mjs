@@ -124,6 +124,7 @@ const report = await page.evaluate(async (chips) => {
     // pickup day (src/modules/pickup.js): each opens its step; `thing` looks for the outline round the spot's thing
     "Squatch: read the note": { pk: "note", thing: true },
     "Squatch: open the Guardian Box": { pk: "box", thing: true },
+    "Squatch: put the note back": { pk: "packnote", thing: true },
     "Squatch: pack the crate": { pk: "pack", thing: true },
     "Squatch: take the things off the walls": { pk: "walls", thing: true },
     "Squatch: put the label on the crate": { pk: "label", thing: true },
@@ -292,7 +293,6 @@ const report = await page.evaluate(async (chips) => {
     n.scene = spec.scene || "QB";
     n.room = spec.room;
     n.ch1D = !!spec.bay;
-    n.ch1Duct = false;
     n.ch1Office = false;
     n.ch1Step = spec.step || "";
     n.ch1Chip = chip;

@@ -12,10 +12,7 @@ export const PK_BAY_GONE = "docs/locked-rooms/delivery-room-empty-day-noship-v3.
 
 // Home on pickup morning (home-room-empty-open-v7).
 export const PK_HOME = Object.freeze({
-  // the note the player wrote in the vent, folded on his pillow (the crate bed's purple pad: picture x 128-368, y 518-565)
-  note: Object.freeze({ x0: 112, y0: 400, x1: 160, y1: 428 }),
   wake: Object.freeze({ x: 330, y: 556 }), // where he stands up, by the bed's foot
-  noteAt: Object.freeze({ x: 330, y: 556 }),
   // the wardrobe (open) and the Guardian Box in it (home-morning-art.js MORNING_THINGS.boxIn), where he stands for it
   closet: ES_HOME.closet,
   // the crate bed (the locked picture's crate, its posts included), and the one long white hair left on the wood
@@ -252,7 +249,7 @@ export const PK_VENT = Object.freeze({
   panel: Object.freeze({ x0: 352, y0: 262, x1: 470, y1: 398 }),
   panelSq: Object.freeze({ x: 580, y: 462 }),
   panelMops: Object.freeze({ x: 790, y: 520 }),
-  // the two HAVE YOU SEEN? flyers pinned on the detective wall (painted in vent-room-empty-v1): bubbles keep off them
+  // the two HAVE YOU SEEN? flyers pinned on the detective wall (painted in vent-room-empty-v2): bubbles keep off them
   // (fixer 2 (b): the bleat practice's bubble sat over one)
   flyers: Object.freeze([Object.freeze({ x0: 640, y0: 58, x1: 728, y1: 160 }), Object.freeze({ x0: 785, y0: 214, x1: 871, y1: 317 })]),
   // out by the big vent's grille (left wall)

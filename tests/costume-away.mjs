@@ -38,6 +38,11 @@ const run = await page.evaluate(() => {
     bed = window.SSQ.beat("ch1-bedtime-story"),
     out = { phases: [], line: "", lineWho: "", held: false, top: null, mopsBack: null, bedPhase: "", awayAfter: false, toppedBeforeLine: false };
   (n.bt = 1), ss.opTap();
+  // (2026-12-04, src/modules/hall-jokes.js: the TV story's two Hypo-Alien-Genic bubbles come right after the Now card, before Mops's costume line; tapped through here, checked in tests/hall-jokes.mjs)
+  for (let k = 0, gone = 0; k < 400 && gone < 2; k++) {
+    ss.tick(0.05);
+    if (n.cur && n.cur.k === "bub" && /^(Why can YOUR hair be here\?|Goat hair\. Hypo-Alien-Genic\.)$/.test(n.cur.b.text)) (gone++, (n.bt = 1), ss.opTap());
+  }
   for (let i = 0; i < 1200; i++) {
     ss.tick(0.05);
     i % 4 === 0 && ss.drawFrame();

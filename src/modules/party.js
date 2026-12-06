@@ -46,7 +46,8 @@ import { HOME_THINGS, HOME_SPOTS } from "./home-alone.js";
 import { GOAL_TARGETS } from "./goal-targets.js";
 import { coneFrom, towardStage, lookAt, coneSees, SEEN_TOO_LONG_SECONDS } from "./party-watch.js";
 import { startAlarm, tickAlarm, guardCones, alarmCatcher, ALARM } from "./party-alarm.js";
-import { tickVent, moveTufts, ventTufts } from "./party-vent.js";
+import { tickVent, moveTufts, ventTufts, TUFT_PUFF } from "./party-vent.js";
+import { tickVentVacuum, ventVacuum } from "./vent-vacuum.js";
 import { openFullScreen, closeFullScreen, fullScreenOpen } from "./fullscreen.js";
 import * as dress from "./dress-up.js";
 import { createCapture } from "./party-capture.js";
@@ -680,9 +681,18 @@ export function createParty(bridge) {
     p.pt = (p.pt || 0) + dt;
     p.grab != null && (p.grab = Math.min(1, p.grab + dt / FLYER.grab));
     p.put != null && (p.put = Math.min(1, p.put + dt / FLYER.put));
+    // (the vent's tufts, in the air and stuck on the grate, end with the scene)
+    // (a vent made by tickVent last frame has no scene yet: it takes this one, so its first tuft is not wiped)
+    p.vent && (p.vent.sc === undefined ? (p.vent.sc = p.scene) : p.vent.sc !== p.scene && ((p.vent.sc = p.scene), (p.vent.stuck = []), (p.vent.tufts = []), (p.vent.vac = null)));
     moveTufts(p, dt);
     const s = sq(),
       inHallNow = e.room() === "hall";
+    // once the alarm is over the little robot vacuum cleans the tufts off the grate (vent-vacuum.js; no words, nobody has to react)
+    {
+      const vv = tickVentVacuum(p, dt, { at: HALL.vent, here: inHallNow && (p.scene === "P2" || p.scene === "P4"), calm: !p.alarm, sq: s });
+      vv === "in" && sound.one("suction");
+      vv === "suck" && sound.one(TUFT_PUFF);
+    }
     // Isfred's walk to the bar, the Croc Boys walking on, P4's clock (party-stage-walks.js)
     tickStageWalks(p, dt, sound);
     if (p.scene === "P2" && !p.alarm) {
@@ -722,12 +732,12 @@ export function createParty(bridge) {
           raise(p);
         }
       }
-      // The vent: too close without a disguise, fur goes in and the nearest guest sees it.
-      const v = tickVent(p, dt, s, free && p.pose === "stand");
+      // The vent: too close without a disguise, the fur alarm starts and the nearest guest sees it.
+      const v = tickVent(p, dt, s, free && p.pose === "stand", false, HALL.vent, e.hallSizes().squatch);
       // the vent's pull: a rising rush of air, never a squeak (party-board-sounds.js suction)
-      v === "warn" && sound.one("suction");
+      v === "warn" && (sound.one("suction"), sound.one(TUFT_PUFF));
       if (v === "fur") {
-        sound.one("suckIn");
+        sound.one(TUFT_PUFF);
         startAlarm(p, nearestGuest(p, s), "where-vent");
         raise(p);
       }
@@ -1081,7 +1091,7 @@ export function createParty(bridge) {
     now() {
       const p = live();
       if (!p) return null;
-      const out = { isfred: { x: Math.round(p.isfred.x), y: Math.round(p.isfred.y), walking: !!p.isfred.walking, bend: p.isfred.bend || 0 }, flyerGlow: !!p.flyerGlow, bannerGlow: p.glow || 0, bandState: p.bandOff ? "off" : p.bandAt && p.bandAt.some((b) => b.walk) ? "walking" : "on", bandPlaying: !!p.band, bandAt: p.bandAt ? p.bandAt.map((b) => ({ x: Math.round(b.x), y: Math.round(b.y) })) : null, grab: p.grab == null ? null : p.grab, put: p.put == null ? null : p.put, scene: p.scene, phase: p.phase, pose: p.pose, alarm: p.alarm ? p.alarm.phase : "", seenBy: seenByNow(p), glance: p.scene === "P2" ? glancePhase(p).phase : "", outfit: { ...p.outfit }, flyer: p.flyer, tufts: ventTufts(p), tug: hallTugDrawn(), stareTuft: hallStareTuft(), hallDepth: hallDepthNow(), eyes: p.pose === "hidden" ? eyesAt(p, 0) : null, lost: !!p.lost, sound: sound.debug() };
+      const out = { isfred: { x: Math.round(p.isfred.x), y: Math.round(p.isfred.y), walking: !!p.isfred.walking, bend: p.isfred.bend || 0 }, flyerGlow: !!p.flyerGlow, bannerGlow: p.glow || 0, bandState: p.bandOff ? "off" : p.bandAt && p.bandAt.some((b) => b.walk) ? "walking" : "on", bandPlaying: !!p.band, bandAt: p.bandAt ? p.bandAt.map((b) => ({ x: Math.round(b.x), y: Math.round(b.y) })) : null, grab: p.grab == null ? null : p.grab, put: p.put == null ? null : p.put, scene: p.scene, phase: p.phase, pose: p.pose, alarm: p.alarm ? p.alarm.phase : "", seenBy: seenByNow(p), glance: p.scene === "P2" ? glancePhase(p).phase : "", outfit: { ...p.outfit }, flyer: p.flyer, tufts: ventTufts(p), vacuum: ventVacuum(p, HALL.vent), tug: hallTugDrawn(), stareTuft: hallStareTuft(), hallDepth: hallDepthNow(), eyes: p.pose === "hidden" ? eyesAt(p, 0) : null, lost: !!p.lost, sound: sound.debug() };
       const cl = p.clean || p.truthPick ? { clean: cleanup.state(p), truthPick: p.truthPick || "", truthOpen: !!p.truth, holdUp: p.holdUp ? p.holdUp.kind : "", keptPhoto: p.keptPhoto || "", player: E().player() } : {};
       return late(p) ? { ...out, ...lateState(p, { scale: E().hallSizes().squatch, guardTall: views.homeGuardHeight() }), ...cl } : out;
     },
