@@ -25,6 +25,7 @@ const { MORNING_PLACES } = await mod("morning.js");
 const { HOME_SPOTS } = await mod("home-alone.js");
 const { PHOTO_ROW } = await mod("party-photo.js");
 const { BEDTIME_SPOTS } = await mod("bedtime-story.js");
+const { GIFT_PLACES } = await mod("mops-gift-art.js");
 const { HOME_MORNING_SPOTS } = await mod("home-morning.js");
 const EVP = await mod("evening-place.js");
 const { LUNCH_SOLIDS } = await mod("lunch-sneak-place.js");
@@ -57,6 +58,7 @@ const homeSpots = {
   "morning: Squatch steps back (talk floor, left of Mops)": { x: MORNING_PLACES.mops.x - MORNING_PLACES.talkGap, y: MORNING_PLACES.talkFloor },
   ...Object.fromEntries(Object.entries(HOME_SPOTS).map(([k, v]) => ["home alone " + k, v])),
   // the bedtime story (beat 21): Squatch in bed is on the bed on purpose (not listed)
+  "gift Mops stands over the rocket": GIFT_PLACES.stand,
   ...Object.fromEntries(Object.entries(BEDTIME_SPOTS).filter(([k]) => k !== "inBed").map(([k, v]) => ["bedtime " + k, v])),
   // the home morning (beats 22 to 24): getting out of bed starts on the bed on purpose (not listed)
   ...Object.fromEntries(Object.entries(HOME_MORNING_SPOTS).filter(([k]) => k !== "bed").map(([k, v]) => ["home morning " + k, v])),

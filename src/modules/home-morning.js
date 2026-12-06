@@ -170,6 +170,12 @@ export function createHomeMorning(bridge) {
     pads = 0,
     hooves = 0,
     record = { steps: [], heart: 0, walks: [] };
+  // The Guardians' stamp is on the rocket's note (Mops stamped it at the end of Day 1, mops-gift.js)
+  const stamped = () => {
+    const e = E(),
+      g = e && e.get("ch1MopsGift");
+    return !!(g && g.stamped);
+  };
   const live = () => {
     const h = H(),
       e = E();
@@ -226,6 +232,8 @@ export function createHomeMorning(bridge) {
     const e = E();
     ff = {};
     mff = {};
+    // (Day 2 reached without playing the gift, the Continue tile or the ?beat=day2 link: the note counts as stamped)
+    e.get("ch1MopsGift") || e.set("ch1MopsGift", { step: "done", stamped: true, gift: "floor", t: 0 });
     e.set("ch1HomeMorning", { step: "", t: 0, phase: "", gift: "floor", bag: "floor", boxOut: false, door: false, heart: -1, leg: 0, mo: null, music: false });
     e.set("wardrobe", "closed");
     e.set("ctrl", false);
@@ -507,7 +515,7 @@ export function createHomeMorning(bridge) {
   };
   const floorThings = (h) => {
     const out = [];
-    h.gift === "floor" && out.push({ id: "rocket", y: MORNING_THINGS.rocket.y, draw: (ctx) => drawRocket(ctx, MORNING_THINGS.rocket.x, MORNING_THINGS.rocket.y) });
+    h.gift === "floor" && out.push({ id: "rocket", y: MORNING_THINGS.rocket.y, draw: (ctx) => drawRocket(ctx, MORNING_THINGS.rocket.x, MORNING_THINGS.rocket.y, { stamped: stamped() }) });
     h.bag === "floor" && out.push({ id: "bag", y: MORNING_THINGS.bag.y, draw: (ctx) => drawLunchBag(ctx, MORNING_THINGS.bag.x, MORNING_THINGS.bag.y) });
     return out;
   };
@@ -552,6 +560,9 @@ export function createHomeMorning(bridge) {
      * reSec).
      */
     restart() {
+      // (↺ at the gift's switch card on Day 1 comes here too: the card and the first step start again, mops-gift.js)
+      const gift = bridge.beat("ch1-mops-gift");
+      if (gift && gift.restart()) return true;
       const h = live();
       if (!h || !["night", "pa", "mopsUp", "mopsOut", "wake"].includes(h.step)) return false;
       const e = E();
@@ -690,12 +701,12 @@ export function createHomeMorning(bridge) {
       const gift = !on || h.gift === "box";
       if (on && (h.boxOut || h.step === "lift" || h.step === "putBack")) {
         const b = boxPlace(h);
-        gift ? drawBoxWithGift(ctx, b) : drawGuardianBox(ctx, b.x0, b.y0);
+        gift ? drawBoxWithGift(ctx, b, stamped()) : drawGuardianBox(ctx, b.x0, b.y0);
         boxDrawn = { where: h.step === "lift" || h.step === "putBack" ? "moving" : "floor", x0: Math.round(b.x0), y0: Math.round(b.y0), gift };
       } else if (e.get("wardrobe") === "open") {
         // in the closet (seen only with the door open), on its floor under the clothes: before the gift, and back in
         // with it after
-        gift ? drawBoxWithGift(ctx, MORNING_THINGS.boxIn) : drawGuardianBox(ctx, MORNING_THINGS.boxIn.x0, MORNING_THINGS.boxIn.y0);
+        gift ? drawBoxWithGift(ctx, MORNING_THINGS.boxIn, stamped()) : drawGuardianBox(ctx, MORNING_THINGS.boxIn.x0, MORNING_THINGS.boxIn.y0);
         boxDrawn = { where: "closet", gift };
       }
     },
@@ -774,14 +785,14 @@ export function createHomeMorning(bridge) {
         drawSquatchArt(ctx, p.x, p.y, k, { line: 2 * k, arms: HOLD_UP });
         const hand = armEnds(HOLD_UP)[1].hand;
         const at = { x: p.x + hand.x * k, y: p.y + hand.y * k };
-        const r = drawRocket(ctx, at.x, at.y + 4, {});
+        const r = drawRocket(ctx, at.x, at.y + 4, { stamped: stamped() });
         drew.pose = "holdUp";
         drew.heldUp = { rocket: r, paw: at, head: p.y - 48.5 * k };
       }
       // carried at his side while he walks to the wardrobe and opens it
       if (h.gift === "held" && e.get("sqPose") === "stand") {
         const at = pawNow();
-        drew.carried = drawRocket(ctx, at.x, at.y + 16, {});
+        drew.carried = drawRocket(ctx, at.x, at.y + 16, { stamped: stamped() });
       }
       // (gone once he speaks: one bubble at a time)
       const now = e.current();
