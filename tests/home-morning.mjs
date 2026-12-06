@@ -679,7 +679,8 @@ const slip = await page.evaluate(() => {
     box = hm.debug().box;
   const put = ss.offerNow();
   put && put.f();
-  for (let i = 0; i < 400 && n.sqPose !== "sleep"; i++) ((n.cur && ((n.bt = 1), ss.opTap())), ss.tick(0.05));
+  // (until he lies down for the night; the run on into pickup morning, where the closet stands open again, is not "bedtime")
+  for (let i = 0; i < 400 && n.sqPose !== "sleep" && n.sqPose !== "lie"; i++) ((n.cur && ((n.bt = 1), ss.opTap())), ss.tick(0.05));
   return { offer, open, box, put: put ? put.verb + " · " + put.cap : "", slip: n.ch1Escape && n.ch1Escape.slip, after: n.wardrobe };
 });
 g.check("hiding the pink slip later: the closet opens on the Guardian Box (with the gift) and the slip goes in, then the door shuts at bedtime", slip.offer === "OPEN · closet" && slip.open === "open" && slip.box && slip.box.where === "closet" && slip.box.gift && slip.put === "PUT IN · box" && slip.slip === "box" && slip.after === "closed", slip);
