@@ -2,7 +2,7 @@
  * Pickup day (src/modules/pickup.js), Chapter 1 beats 53 to 61, at phone size, played the way the playthrough robot
  * plays: NEXT on every bubble and card, and at each step the player controls, the walker stands on the step's spot and
  * presses its button. Checked as the player meets them:
- *   53: the note on the pillow (READ · note), its close-up; OPEN · box and the pink corner, PACK · note covers it; the
+ *   53: OPEN · box (the note already lies in it, a pink corner showing), READ · note, its close-up; PACK · note covers the pink; the
  *       switch to Mops, straight to the poster (combine fix 6: no shed fur on the crate, no wipe step); EAT · poster (a pale square where the
  *       STAY IN HERE poster hung); PACK · box, PACK · bucket, four things off the walls (pale squares); the PA;
  *       PUT ON · label (FOR PICKUP.); GET IN · crate and Mops's hair laid over him on purpose; the push as Mops through
@@ -101,17 +101,22 @@ const run = await page.evaluate(
     // ---- 53 ----
     // (fix 61: asleep under the blanket Mops tucked round him; he sits up and it slides off)
     out.wake = [];
-    for (let i = 0; i < 40 && !(n.ctrl && S().step === "note"); i++) (ss.drawFrame(), out.wake.push(d().drew ? d().drew.blanket : null), tick(0.1));
+    for (let i = 0; i < 40 && !(n.ctrl && S().step === "box"); i++) (ss.drawFrame(), out.wake.push(d().drew ? d().drew.blanket : null), tick(0.1));
     ss.drawFrame();
     ss.drawFrame();
     out.note0 = { step: S().step, room: n.room, chip: n.ch1Chip, mark: !!d().drew.mark, walls: d().drew.walls };
-    play("note");
-    ss.drawFrame();
-    out.cu.note = d().drew.note;
-    nextAll("box");
+    // (Brian 2026-12-05: the note is already in the Guardian Box when he opens it: no note on the pillow)
+    out.pillowNote = d().drew.next === "pk-note";
     play("box");
     ss.drawFrame();
     out.cu.box = d().drew.box;
+    out.noteStep = { step: S().step, chip: n.ch1Chip };
+    play("note");
+    ss.drawFrame();
+    out.cu.note = d().drew.note;
+    nextAll("packnote");
+    ss.drawFrame();
+    out.cu.pack = d().drew.box;
     play("packnote");
     out.stepsSeen = [];
     for (let i = 0; i < 400; i++) {
@@ -285,10 +290,10 @@ const out_ok = (r) => r.spill0.driving === "mops" && r.spill0.step === "spill" &
 g.check("53 (fix 61): he wakes under the blanket (all of it over him), it slides off as he sits up; the two small framed drawings that came from nowhere are gone", run.wake.filter((c) => c != null)[0] === 1 && run.wake.some((c) => c > 0 && c < 1) && !readFileSync(M("pickup-art.js"), "utf8").includes("drawKidDrawing"), run.wake);
 g.check("combine fix 6 (Brian 2026-11-28, \"B remove\"): no shed fur on the crate (a source check: its drawing, its places and its draw call are gone); the snack bag shows what is in it", !B_HOME.tufts && !/drawPkTuft/.test(readFileSync(M("pickup-art.js"), "utf8") + readFileSync(M("pickup.js"), "utf8")) && /what is in it, poking out of the top/.test(readFileSync(M("pickup-art.js"), "utf8")));
 g.check("(g) the chip follows the step with the big button: BLEAT · robot with \"Squatch: bleat at the robot\", PRESS · beard with \"Squatch: press the beard back on\", BITE · cake with \"Squatch: bite the cake\" (pending words)", ["BLEAT · robot", "PRESS · beard", "BITE · cake"].every((a) => run.acts.includes(a)) && run.seen.botbleat && run.seen.botbleat.chip === W["chip-bleat-robot"] && run.seen.peel && run.seen.peel.chip === W["chip-press-beard"] && run.seen.bite && run.seen.bite.chip === W["chip-bite"], { botbleat: run.seen.botbleat && run.seen.botbleat.chip, peel: run.seen.peel && run.seen.peel.chip, bite: run.seen.bite && run.seen.bite.chip });
-g.check("53: home in the morning, the note's outline, READ · note", run.note0.room === "closet" && run.note0.chip === W["chip-note"] && run.note0.mark && run.acts[0] === "READ · note", run.note0);
-g.check("53 (fix 64): the note close-up shows the Guardian note, signed, with nothing over its words (no hoof and pencil left over the signature)", run.cu.note && run.cu.note.signed && run.cu.note.hoof === false, run.cu.note);
+g.check("53 (Brian 2026-12-05): home in the morning, the Guardian Box's outline and OPEN · box (no note on his pillow); opened, the note is already inside, on top of the old ones, a pink corner still showing; then READ · note", run.note0.room === "closet" && run.note0.chip === W["chip-box"] && run.note0.mark && !run.pillowNote && run.acts[0] === "OPEN · box" && run.cu.box && run.cu.box.noteInside && run.cu.box.pinkShows && run.noteStep.step === "note" && run.noteStep.chip === W["chip-note"] && run.acts[1] === "READ · note", { n: run.note0, b: run.cu.box, s: run.noteStep, a: run.acts.slice(0, 3) });
+g.check("53 (fix 64): the note close-up shows the Guardian note, signed, with nothing over its words (no hoof and pencil left over the signature)", run.cu.note && run.cu.note.signed && !("hoof" in run.cu.note), run.cu.note);
 g.check("53: \"They know!\" and \"They're not mad.\"", run.said.includes(W["sq-know"]) && run.said.includes(W["sq-not-mad"]));
-g.check("53: the box close-up shows the pink corner, then PACK · note", run.cu.box && run.cu.box.pinkShows && run.acts.includes("PACK · note"), run.cu.box);
+g.check("53: after reading, the box shows the pink corner again, then PACK · note covers it", run.cu.pack && run.cu.pack.pinkShows && run.acts.includes("PACK · note"), run.cu.pack);
 g.check("53: \"Safe.\", then the player is Mops (fix 73: no \"The scanner stops fur.\" / \"It lets hair through.\")", run.said.includes(W["sq-safe"]) && !run.said.includes(W["mops-scanner"]) && !run.said.includes(W["mops-hair-ok"]) && run.mopDriving === "mops");
 g.check("combine fix 6 (Brian 2026-11-28, \"A\"): after the note goes in the box, the switch to Mops goes straight to the poster step: no wipe step, no MOP · crate, its lines marked removed", !run.stepsSeen.includes("mop") && run.stepsSeen[run.stepsSeen.length - 1] === "poster" && !run.acts.some((a) => /pk-tuft|MOP · crate/.test(a)) && !/PICKUP_STEPS = Object\.freeze\(\[[^\]]*"mop"/.test(readFileSync(M("pickup.js"), "utf8")) && ["switch-mop", "chip-mop", "button-mop"].every((id) => PICKUP_LINES.find((l) => l.id === id).status === "removed") && run.hairCu === "", { steps: run.stepsSeen, cu: run.hairCu });
 g.check("53 (r6 2:21): as Mops, EAT · poster on the outlined STAY IN HERE poster; his line, Squatch's, \"Tastes like a rule.\"; a pale square where it hung", run.poster0.step === "poster" && run.poster0.driving === "mops" && run.poster0.chip === W["chip-poster"] && run.poster0.mark === "pk-poster" && run.poster0.poster === true && run.acts.includes("EAT · poster") && [W["mops-dont-need"], W["sq-you-ate"], W["mops-delicious"]].every((w) => run.said.includes(w)) && run.posterGone, run.poster0);

@@ -4,26 +4,26 @@
 | Lines | Heading |
 | --- | --- |
 | 28–37 | # Brian's asks that are not in the game yet |
-| 38–108 | ## 1. Build next |
-| 109–146 | ## 2. Needs your eyes |
-| 147–150 | ## 3. Your instructions disagree |
-| 151–152 | ## 4. Everything else not built |
-| 153–166 | ### Morning and home |
-| 167–176 | ### Party |
-| 177–188 | ### Playthrough 2026-11-23 (party, for the party rebuild) |
-| 189–199 | ### Playthrough 2026-11-30 (party and dress-up) |
-| 200–203 | ### Party video notes and answers, 2026-11-24 (not built yet) |
-| 204–208 | ### Snacks and dress-up |
-| 209–217 | ### Day 2 and night |
-| 218–222 | ### Escape and later chapters |
-| 223–226 | ### Looks and lines |
-| 227–234 | ### Sound |
-| 235–238 | ### Words and rules |
-| 239–251 | ### How the bots work |
-| 252–259 | ### Ideas kept from closed pull requests (Brian's "10a", 2026-11-23) |
-| 260–264 | ### Added 2026-12-04 (audit of 2026-11-30 and the open pull requests) |
-| 265–292 | ## 5. Merged, in a pull request, and being built |
-| 293–305 | ## 6. Corrections to the checkers |
+| 38–107 | ## 1. Build next |
+| 108–145 | ## 2. Needs your eyes |
+| 146–149 | ## 3. Your instructions disagree |
+| 150–151 | ## 4. Everything else not built |
+| 152–165 | ### Morning and home |
+| 166–175 | ### Party |
+| 176–187 | ### Playthrough 2026-11-23 (party, for the party rebuild) |
+| 188–198 | ### Playthrough 2026-11-30 (party and dress-up) |
+| 199–202 | ### Party video notes and answers, 2026-11-24 (not built yet) |
+| 203–207 | ### Snacks and dress-up |
+| 208–216 | ### Day 2 and night |
+| 217–221 | ### Escape and later chapters |
+| 222–225 | ### Looks and lines |
+| 226–233 | ### Sound |
+| 234–237 | ### Words and rules |
+| 238–250 | ### How the bots work |
+| 251–258 | ### Ideas kept from closed pull requests (Brian's "10a", 2026-11-23) |
+| 259–263 | ### Added 2026-12-04 (audit of 2026-11-30 and the open pull requests) |
+| 264–291 | ## 5. Merged, in a pull request, and being built |
+| 292–304 | ## 6. Corrections to the checkers |
 <!-- /section-index -->
 # Brian's asks that are not in the game yet
 
@@ -45,7 +45,6 @@ Approved on 2026-12-04, built in this order (Brian's answers in chat that day; e
 N1. **Play as Mops at the end of Day 1: leave the rocket, stamp the note. Needed asap.** Brian, 2026-12-04, on the goal chip "Mops: leave a gift for Squatch" and the buttons "PUT · rocket" and "STAMP · note": "Great, yes". Question 1 (when the player learns Mops is the Guardians): A, "Decided" (end of Day 1, playing Mops). Source of the idea (2A, 2026-11-30): "I really like mops. You having to play mops to leave the rocket and stamp it." Also: "I thought we decided that a key build was switching to mops and puttin gout the rocket and that needs to be built asap, right?" Not built anywhere. This is the first story build after the fix branches.
 N2. **Bigger fur tuft (#148).** "Tuft needs to be bigger" (review card 1). Do it in the shared drawing in `src/modules/party-vent.js`, so every vent gets it.
 N3. **Hall jokes rework (#165): GANITOR off Day 1, the wanted poster out, Hypo-Alien-Genic kept, the memorial plaque in.** "I don't like ganitor reveal on day 1 - let's keep the current flow. Instead, why don't we move it to a conversation between robots and ganitor but that can be lower priority fo rnow unless you push bck. Drop the wnated poster idea" (card 8). Hypo-Alien-Genic stays; asked if row 24 still stands, he said "yes" to the change. The plaque comes back as a memorial built exactly like mockup 4 (`shots/feat-hall-jokes-back/plaque-memorial-mockup.png` in the private pickup folder): "Yes, build it". It is not a secret: "i don't think this counts as a secret, right? it's just more like looking around in the main room". So no star and not in the secrets count: an ordinary look in the Day 2 hallway, prompt "LOOK · plaque" (approved, "Yes"). The picture reuses `scrubber()` from `src/modules/tv-story-art.js`. No spoken line with it unless he approves one. Show him a still of the built plaque before pushing. Replaces row 24. Built 2026-12-05 (picture only, smaller, beside the photos, his words, no full stop); the "LOOK · plaque" prompt and tap built 2026-12-05 (`hall-plaque-look.js`, he asked for it: "I'll go ahead and build the look ... tap as well"). Ready for his playtest; remove this line when he has played it.
-N6. **Mars letter out, the note slipped into the box with no writing scene.** Story answers of 2026-11-30: 3C ("take it out of the vent and it can just be slipped into the box, but it should say the same thing it currently does. We don't need to see him writing it.") and "Yeah, I agree with just dropping the Mars letter entirely." The letter is still in `src/modules/escape-art.js` and `cutaway.js`. Replaces the Mars part of row 23.
 N8. **The ball fools everyone except guards, and a card teaches it.** Brian: "I think it's already that only guards see it...that's why mop can explain it with \"big hairball\" etc." The code today lets any watcher whose cone is on a ball within about 70 px for 2 s find him (R43; `lunch-sneak.js` ballWatch, evening, escape and pickup copies). Change it so guests and robots never find a ball; guards keep today's rule. Teach it at beat 37, right after the robot rolls past and the ball works, with one `teach(id, at)` card: "This is when we teach him that hiding in a ball doesn't work with guards - shoud just be a popup that says this appears to work with other characters but won't work with guards - improve langauge - maybe show a visual and indicatee he'll need to hide in objects or run if a guard comes?" The line, "Guards can spot a ball up close.": "Good, but let's maybe do a visual?" So that line with a picture made from the game's own drawings (the robot rolling past the ball, a guard looking straight at it, a plant or crate to hide in). Show him the still before building the rest.
 N9. **Snacks leave the counter; no Day 2 snack.** "What if we just dropped getting snack on day 2 enitrely? I think it reads dumb. Also, food should actually disappear from counter on day 1 and be gone on day 2 if player took it all". Build: each snack he takes vanishes from the counter that night; on Day 2 the counter still shows them gone if he took them all; no one remarks on it. Check what the counter draws today first. Replaces row 22.
 N10. **BUG: the shirt shows in close-ups when he is not wearing it.** "It's just that shirt shouldn't show up in bar close up when he's stealing food or other scenes if he isn't wearing it." Every picture draws only what he wears. Also check and report that the new clothes are in the closet and Squatch draws right with and without the shirt (make a still of both).
@@ -96,7 +95,7 @@ The rest:
 20. **The flyer sneak still draws every cone whole.** "When he walks out to sneak at the party, it shows everyone's cones, and that's probably not needed." (2026-11-28). Answered 2026-12-04: "Agree": cones only when Squatch is close enough to be caught (the cone rule, R1).
 21. **The potato jumps from the bartender's hand to the counter.** "Bartender brings out potato, it doesn't just appear" (Grok Bot, 2026-11-29). She carries it, then it cuts to the counter; she has no set-down pose. One reach-down pose for her.
 22. **Nobody remarks on the empty snack bar the next day.** Answered: see N9 (dropped on Day 2).
-23. **The rest of the story simplification, approved 2026-11-30.** His words: "make it clearer upfront why squatch needs to hide"; the Guardians "as made-up protectors like Santa" confuse; "I don't even know how to ask for help other than simplifying concepts and pulling thru theme." Then "I think the fact that they've been searching for the star pies isn't quite clear. Or why that matters." And on the Mars letter: "why is it that he's so confident they're not there?" Answers (Snack Quest Chat record): 4A, the vent room cut to one idea (the wall look and the pink slip); 5 A and B, "I think it can be A and B. I like the idea of mops secretly paying, and then it fits into the soup in chapter 2." (an open hunt for the cake, Mops secretly paying). Play-as-Mops is N1 and the letter is N6. The goodbye sayings that show why he hides are in PR #162.
+23. **The rest of the story simplification, approved 2026-11-30.** His words: "make it clearer upfront why squatch needs to hide"; the Guardians "as made-up protectors like Santa" confuse; "I don't even know how to ask for help other than simplifying concepts and pulling thru theme." Then "I think the fact that they've been searching for the star pies isn't quite clear. Or why that matters." And on the Mars letter: "why is it that he's so confident they're not there?" Answers (Snack Quest Chat record): 4A, the vent room cut to one idea (the wall look and the pink slip); 5 A and B, "I think it can be A and B. I like the idea of mops secretly paying, and then it fits into the soup in chapter 2." (an open hunt for the cake, Mops secretly paying). Play-as-Mops is N1. The Mars letter is out (built 2026-12-05, branch fix/mars-letter-out; see DECISIONS 2026-12-05). The goodbye sayings that show why he hides are in PR #162.
 24. **GANITOR, Hypo-Alien-Genic and the wanted poster.** "We need what's a ganitor, early on. And we need hypo alien geni back!! The wanted poster is fun, where can we add that" and "Let's try them all" (2026-11-30). The wanted poster text was REWARD: 1 free air filter. Rude. / That's not even a good drawing. Answered 2026-12-04: "yes" to the change in N3 (GANITOR off Day 1, poster out, Hypo in, memorial plaque in). GANITOR as a later conversation between the robots and Mops is low priority and sits in `docs/MASTER-BACKLOG.md` "Still open".
 25. **Verse 3: already done as four secrets on 2026-11-28 (crate POOP, toy astronaut, potato, bucket bath); three built, the astronaut is N13. Brian said "Need more context" on 2026-12-04; tell him this and close it on his yes.**
 26. **The toy space ranger secret.** "Love 1,2,3,4" (2026-11-28); number 2 was the upside-down astronaut and "Hey there stranger, are you in danger?". See N13.

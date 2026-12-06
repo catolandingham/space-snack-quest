@@ -947,6 +947,7 @@ export function createEvening(bridge) {
       e.say("mops", eveningWords("mops-wookiees")),
       e.say("sq", eveningWords("sq-you-thought")),
       e.say("mops", eveningWords("mops-no-others")),
+      e.say("mops", eveningWords("mops-looked")),
       // Brian 2026-11-28, "I like option 1": Squatch pictures the Guardians as Sasquatches; Mops glances away, and his
       // bubble waits a beat (the pause is the bubble waiting, rule 3)
       e.say("sq", eveningWords("sq-guardians")),

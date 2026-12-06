@@ -3,40 +3,55 @@
 
 | Lines | Heading |
 | --- | --- |
-| 40–48 | ## Retired: the LIFT · photo button (2026-11-30, branch fix/photo-secret-tap) |
-| 49–70 | ## Home looks: Squatch's things at home (2026-11-30, branch feat/home-looks, not merged) |
-| 71–83 | ## Office close-ups: approved (Brian 2026-11-29, art/office-robot) |
-| 84–90 | # Chapter 1 lines for Brian |
-| 91–200 | ## Loading bay (beats 28 to 36, and 36b), 2026-11-26 rebuild (branch feat/ch1-loading-bay, not merged) |
-| 201–253 | ## Round 7: night one, the Mop-Off, the plan, the vent desk and the office (2026-11-27, branch feat/ch1-r7-bay, not merged) |
-| 254–263 | ## Home morning (beats 22 to 24), 2026-11-26 round D (branch feat/ch1-day2-morning, not merged) |
-| 264–276 | ## Bedtime story (beat 21), 2026-11-26 (branch feat/ch1-bedtime-story, not merged) |
-| 277–293 | ## Lunch sneak and Ganitor, 2026-11-26 (branch feat/ch1-lunch-sneak, not merged) |
-| 294–309 | ## Calendar revision, Nov 16 (PR 58, not live) |
-| 310–317 | ## Earlier chapter lines |
-| 318–332 | ## Goal chips |
-| 333–416 | ## What people say |
-| 417–428 | ## The snack's name (2026-11-26, question 86) |
-| 429–442 | ## Words painted on things |
-| 443–466 | ## Buttons |
-| 467–553 | ## Day 2 onward (beats 22–61), pending |
-| 554–561 | ## Ball hiding |
-| 562–569 | ## Off-screen lines, for Brian (playtest 12) |
-| 570–579 | ## Homework desk, approved Nov 16 |
-| 580–618 | ## Questions still open |
-| 619–656 | ## After the party: the cleanup and truth or fib (story pass 28-52, E2), pending |
-| 657–676 | ## Bedtime additions and the chart over his bed (story pass 28-52, E4), pending |
-| 677–702 | ## Day 1 stand-ins, pending |
-| 703–715 | ## Round 9, fixes 42 and 45 (Brian 2026-11-28, Snack Quest Chat), all approved |
-| 716–745 | ## Round 9, Group B: pickup day and the vent room (Brian 2026-11-28, Snack Quest Chat) |
-| 746–779 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
-| 780–812 | ## Round 9 line review: the changes you approved (Brian 2026-11-28, Snack Quest Chat: "All as suggested") |
-| 813–832 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
-| 833–843 | ## Card night Easter egg (2026-11-29, branch art/snacker-bar, not merged) |
-| 844–892 | ## Chapter 1 scoreboard and secrets (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29 |
-| 893–918 | ## The Continue screen (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29: "Yes to both" |
-| 919–935 | ## Lines put back to Brian's own words, and lines that need his yes (2026-11-30, branch fix/restore-lines) |
+| 41–54 | ## The Mars letter is out (Brian 2026-12-05, branch fix/mars-letter-out) |
+| 55–63 | ## Retired: the LIFT · photo button (2026-11-30, branch fix/photo-secret-tap) |
+| 64–85 | ## Home looks: Squatch's things at home (2026-11-30, branch feat/home-looks, not merged) |
+| 86–98 | ## Office close-ups: approved (Brian 2026-11-29, art/office-robot) |
+| 99–105 | # Chapter 1 lines for Brian |
+| 106–215 | ## Loading bay (beats 28 to 36, and 36b), 2026-11-26 rebuild (branch feat/ch1-loading-bay, not merged) |
+| 216–268 | ## Round 7: night one, the Mop-Off, the plan, the vent desk and the office (2026-11-27, branch feat/ch1-r7-bay, not merged) |
+| 269–278 | ## Home morning (beats 22 to 24), 2026-11-26 round D (branch feat/ch1-day2-morning, not merged) |
+| 279–291 | ## Bedtime story (beat 21), 2026-11-26 (branch feat/ch1-bedtime-story, not merged) |
+| 292–308 | ## Lunch sneak and Ganitor, 2026-11-26 (branch feat/ch1-lunch-sneak, not merged) |
+| 309–324 | ## Calendar revision, Nov 16 (PR 58, not live) |
+| 325–332 | ## Earlier chapter lines |
+| 333–347 | ## Goal chips |
+| 348–431 | ## What people say |
+| 432–443 | ## The snack's name (2026-11-26, question 86) |
+| 444–457 | ## Words painted on things |
+| 458–481 | ## Buttons |
+| 482–568 | ## Day 2 onward (beats 22–61), pending |
+| 569–576 | ## Ball hiding |
+| 577–584 | ## Off-screen lines, for Brian (playtest 12) |
+| 585–594 | ## Homework desk, approved Nov 16 |
+| 595–633 | ## Questions still open |
+| 634–671 | ## After the party: the cleanup and truth or fib (story pass 28-52, E2), pending |
+| 672–691 | ## Bedtime additions and the chart over his bed (story pass 28-52, E4), pending |
+| 692–717 | ## Day 1 stand-ins, pending |
+| 718–730 | ## Round 9, fixes 42 and 45 (Brian 2026-11-28, Snack Quest Chat), all approved |
+| 731–760 | ## Round 9, Group B: pickup day and the vent room (Brian 2026-11-28, Snack Quest Chat) |
+| 761–794 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
+| 795–827 | ## Round 9 line review: the changes you approved (Brian 2026-11-28, Snack Quest Chat: "All as suggested") |
+| 828–847 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
+| 848–858 | ## Card night Easter egg (2026-11-29, branch art/snacker-bar, not merged) |
+| 859–907 | ## Chapter 1 scoreboard and secrets (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29 |
+| 908–933 | ## The Continue screen (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29: "Yes to both" |
+| 934–950 | ## Lines put back to Brian's own words, and lines that need his yes (2026-11-30, branch fix/restore-lines) |
 <!-- /section-index -->
+## The Mars letter is out (Brian 2026-12-05, branch fix/mars-letter-out)
+
+| Id | Where | Words | Status |
+| --- | --- | --- | --- |
+| mops-asked | Vent room, after the wall | I asked Mars. Mars said no. | Removed (Brian's click) |
+| mops-wrong | Vent room, after the chart | Maybe Mars was wrong. | Removed (Brian's click) |
+| mops-cooks | Vent room, after the wall | But those cakes... | Removed (Brian's click) |
+| letter | The Mars reply letter close-up | MARS LOST & FOUND. Re: a lost baby Sasquatch. We have NO record of any lost baby. There are NO Sasquatches on Mars. | Removed with the letter's picture |
+| chip-note, button-note | Vent desk | Mops: write a Guardian note / WRITE · note | Removed: the writing is a wordless picture that plays by itself |
+| flyer | The vent wall look | HAVE YOU SEEN? | Approved earlier, unchanged; the only word on the flyers |
+| note-1, note-2, note-3, note-sign | The note, read on pickup morning | We know you're thinking about going to Mars. / Don't worry. / We'll always be with you. / The Guardians | Approved earlier, unchanged; now found in the Guardian Box |
+| chip-pack-note | Pickup morning, after READ · note | Squatch: put the note back | APPROVED (Brian 2026-12-05, Snack Quest Chat: "New goal chip makes sense"; the goal chip for PACK · note; before, the chip read "open the Guardian Box" twice, a step back) |
+| mops-looked | The fight, after "Squatch. There are no other Sasquatches." | I looked. For years. Everywhere. | Approved, Brian 2026-12-05 (his click) |
+
 ## Retired: the LIFT · photo button (2026-11-30, branch fix/photo-secret-tap)
 
 Brian, 2026-11-30: "The hidden photo is too easy to find - has the big button to click on". The drawing behind the crooked photo is now found only by a double tap on the photo. Both buttons are retired and never shown; the lines stay listed here and in the lines files marked removed.
@@ -434,8 +449,8 @@ The station's snack is Stars Cakes everywhere (Brian, 2026-11-26, question 86). 
 | 45 | The red alarm in the delivery room | FUR / PULL DOWN | |
 | 46 | The vent desk | IDEAS FOR GUARDIANS | |
 | 47 | A flyer in the vent | HAVE YOU SEEN? | |
-| 48 | A planet label | MARS | |
-| 49 | The stamp on the Mars letter | NO | |
+| 48 | A planet label (painted in the locked vent room picture; no close-up of it any more) | MARS | |
+| 49 | The stamp on the small letter (the letter is gone from the vent room picture too, v2 locked 2026-12-05; the letter close-up and its words are gone) | NO | |
 | 50 | The bin in the vent | TOYS | |
 | 51 | The manager's computer, the Stars Cakes page | Order new box | |
 | 52 | The Stars Cakes page, the one Squatch presses | Return empty crate | |

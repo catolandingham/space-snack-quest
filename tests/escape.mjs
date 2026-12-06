@@ -8,8 +8,9 @@
  *     going into the vent;
  *   - the bay at night: ROLL · ball at the vent, the vent glows; a robot patrols with its cone; rolled up at the vent,
  *     the picture goes inside;
- *   - the vent: Mops's back to the grille; the detective wall and the Mars letter (each waits for NEXT, readable sizes);
- *     the pink sheet glows during "I hope Mops doesn't notice..."; the new Guardian note is written and signed;
+ *   - the vent: Mops's back to the grille; the board close-up (waits for NEXT, readable size), then by itself his beard
+ *     writing the note with ink from a pot;
+ *     the pink sheet glows during "I hope Mops doesn't notice...";
  *   - Mops comes out with the sheet in his mouth; GRAB · pink slip; it goes to Squatch's paw;
  *   - the hallway: Mops faces away; the sheet's close-up shows the code 169556; the keypad: a wrong key buzzes and the
  *     screen clears (no stars lost), the keyboard's digits work too, 169556 opens the door;
@@ -41,7 +42,7 @@ const body = walk.slice(walk.indexOf("<!-- /section-index -->")),
   beats = body.slice(body.indexOf('### 43. "Six days later"'), body.indexOf("## Pickup day: leaving Stormtop"));
 // (the walkthrough's words, pending or approved since: Brian approved the written ones as written, 2026-11-26)
 const story = ESCAPE_LINES.filter((l) => (l.status === "pending" || l.status === "approved") && l.source.includes("WALKTHROUGH"));
-g.check("every story line from the walkthrough is its words, word for word (the whole line)", story.length >= 10 && story.every((l) => beats.includes(l.text)), story.filter((l) => !beats.includes(l.text)).map((l) => l.text));
+g.check("every story line from the walkthrough is its words, word for word (the whole line)", story.length >= 9 && story.every((l) => beats.includes(l.text)), story.filter((l) => !beats.includes(l.text)).map((l) => l.text));
 g.check("lines still waiting for Brian stay pending (none marked approved without his yes)", ESCAPE_LINES.filter((l) => l.status === "approved").every((l) => /Brian/.test(l.source)), ESCAPE_LINES.filter((l) => l.status === "approved"));
 g.check("the office code is 169556 (Brian, chat, 2026-11-26), six digits", P.OFFICE_CODE === "169556");
 g.check("the keypad's keys are a finger wide on a phone (120 game px, about 43 phone px)", P.KEYPAD.r * 2 >= 120 && P.KEYPAD.step >= 128, P.KEYPAD);
@@ -327,11 +328,11 @@ const run = await page.evaluate(
     out.home2.sleep = n.sqPose === "lie";
     // (round 9, fix 61: Mops tucks the blanket up, as on the other nights)
     const covers = [];
-    for (let i = 0; i < 80 && n.ch1Step !== "pk-note"; i++) (ss.drawFrame(), covers.push(d().drew ? d().drew.blanket : undefined), ss.tick(0.1));
+    for (let i = 0; i < 80 && n.ch1Step !== "pk-box"; i++) (ss.drawFrame(), covers.push(d().drew ? d().drew.blanket : undefined), ss.tick(0.1));
     out.home2.covers = covers.filter((c) => c != null);
     out.home2.shut = n.wardrobe === "closed";
     out.home2.slip = S().slip;
-    until(() => n.ch1Step === "pk-note", 20);
+    until(() => n.ch1Step === "pk-box", 20);
     out.end = { step: n.ch1Step, active: B.active() };
     out.words = d().words;
     return out;
@@ -362,7 +363,7 @@ g.check("52: four into the bag; then \"What about the Guardians?\" / \"I'll leav
 g.check("52: his last snack cake on the plate, \"Their favorite. I think.\"; Mops says nothing, a heart; then he walks home", JSON.stringify(run.bar.onPlate) === JSON.stringify(["cake"]) && JSON.stringify(run.bar.favorite) === JSON.stringify([W["sq-favorite"]]) && run.bar.hearts && !run.bar.mopsSaid && run.bar.home.chip === W["chip-home-night"], run.bar);
 g.check("52: home, OPEN · closet, PUT IN · box", run.home2.room === "closet" && run.home2.chip === W["chip-slip"] && run.home2.open === W["button-closet"] && run.home2.wardrobe === "open" && run.home2.put === W["button-box"], run.home2);
 g.check("52: the box close-up (MY GARDIAN BOX, MY GUARDIANS): the slip goes under the notes", run.home2.box.id === "esbox" && run.home2.box.drew.tucked && run.home2.box.drew.label === "MY GARDIAN BOX" && run.home2.box.drew.title === "MY GUARDIANS", run.home2.box);
-g.check("52: the slip is in the box, the closet shut, Squatch asleep, then beat 53 (pickup day: read the note)", run.home2.slip === "box" && run.home2.shut && run.home2.sleep && run.end.step === "pk-note" && !run.end.active, { home: run.home2, end: run.end });
+g.check("52: the slip is in the box, the closet shut, Squatch asleep, then beat 53 (pickup day: open the box)", run.home2.slip === "box" && run.home2.shut && run.home2.sleep && run.end.step === "pk-box" && !run.end.active, { home: run.home2, end: run.end });
 g.check("52 (round 9, fix 61): the last night tucks him in: he lies down, the blanket comes up over him (drawn, from nothing to all of it)", run.home2.covers.length > 3 && run.home2.covers.some((c) => c > 0 && c < 1) && run.home2.covers.includes(1), run.home2.covers);
 g.check("52: \"Mops can never see this.\" (a thought), \"Big day tomorrow.\", and their song", JSON.stringify(run.home2.after) === JSON.stringify([W["sq-never"] + " (whisper)", W["mops-big-day"], W["sq-sing"], W["mops-sing"]]), run.home2.after);
 g.check("the drawings show the walkthrough's words", ["UNIVERSAL POSTAL SERVICE", "SCHEDULE A PICKUP", "How big?", "BIG", "What's inside?", "GOAT STUFF", "ONE SASQUATCH", "OPEN", "CLOSED.", "FOR PICKUP.", "Pickup booked."].every((w) => run.words.includes(w)), run.words);

@@ -59,7 +59,7 @@ export const ES_BAY = Object.freeze({
 // The night robot's sight (the older program's standing cone: 210 long, 0.42 each side; party-watch.js coneFrom).
 export const ROBOT_SIGHT = Object.freeze({ run: 170 }); // (its cone: bay-watch.js SIGHT)
 
-// Inside the vent (its locked picture since 2026-11-26: docs/locked-rooms/vent-room-empty-v1.png, drawn by escape-art.js
+// Inside the vent (its locked picture since 2026-11-26: docs/locked-rooms/vent-room-empty-v2.png, drawn by escape-art.js
 // drawVentRoomPicture). The grille is on the left (Squatch
 // outside it, rolled up, his eyes between the slats); Mops's desk on the right, his back to the grille.
 export const VENT_ROOM = Object.freeze({
@@ -74,9 +74,8 @@ export const VENT_ROOM = Object.freeze({
   // in turn; each has its outline and its place to stand
   lamp: Object.freeze({ x0: 800, y0: 338, x1: 870, y1: 432 }),
   stubs: Object.freeze({ x0: 690, y0: 386, x1: 800, y1: 430 }),
-  note: Object.freeze({ x: 655, y: 430 }),
-  at: Object.freeze({ lamp: 800, wall: 720, toys: 380, stubs: 700, note: 630, slip: 540, y: 462, r: 64 }),
-  picture: "docs/locked-rooms/vent-room-empty-v1.png",
+  at: Object.freeze({ lamp: 800, wall: 720, toys: 380, stubs: 700, slip: 540, y: 462, r: 64 }),
+  picture: "docs/locked-rooms/vent-room-empty-v2.png",
   wall: Object.freeze({ x0: 560, y0: 50, x1: 940, y1: 330 }),
   board: Object.freeze({ x0: 210, y0: 50, x1: 520, y1: 250 }),
   toys: Object.freeze({ x0: 200, y0: 380, x1: 320, y1: 466 }), // on the floor at the back, under the board
