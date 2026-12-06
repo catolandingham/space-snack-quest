@@ -2,7 +2,7 @@
  * Pickup day (src/modules/pickup.js), Chapter 1 beats 53 to 61, at phone size, played the way the playthrough robot
  * plays: NEXT on every bubble and card, and at each step the player controls, the walker stands on the step's spot and
  * presses its button. Checked as the player meets them:
- *   53: the note on the pillow (READ · note), its close-up; OPEN · box and the pink corner, PACK · note covers it; the
+ *   53: OPEN · box (the note already lies in it, a pink corner showing), READ · note, its close-up; PACK · note covers the pink; the
  *       switch to Mops, straight to the poster (combine fix 6: no shed fur on the crate, no wipe step); EAT · poster (a pale square where the
  *       STAY IN HERE poster hung); PACK · box, PACK · bucket, four things off the walls (pale squares); the PA;
  *       PUT ON · label (FOR PICKUP.); GET IN · crate and Mops's hair laid over him on purpose; the push as Mops through

@@ -756,13 +756,13 @@ g.check(
   { paper, vent: play.vent, paw: play.paw, bayPapers: play.bayPapers, sucked: play.sucked, one: play.one, lights: play.lights, code: play.code, officeCode: play.officeCode, brochure: play.brochure, escape: play.escape, boxed: play.boxed, pickup: play.pickup },
 );
 g.check(
-  "the paw-order close-up opened (its words are measured in tests/evening.mjs), and the flyer wall and the Guardian box are drawn",
+  "the paw-order close-up opened (its words are measured in tests/evening.mjs), and the Guardian box is drawn (the vent board is the locked picture's own pixels: tests/mars-letter-out.mjs)",
   // (ORDER MORE ROBOTS is on the pink sheet in the evening's paw-order close-up, src/modules/evening.js; the Guardian
   // Box: its close-up on pickup day, opened with OPEN · box, src/modules/pickup.js)
-  play.order && play.shown.some((s) => /^HAVE YOU SEEN\??$/.test(s)) && play.acts.includes("OPEN · box") && !!play.pickup && play.pickup.packed.box,
+  play.order && play.acts.includes("OPEN · box") && !!play.pickup && play.pickup.packed.box,
   { shown: play.shown, order: play.order },
 );
-g.check("the vent board and the snack site's buttons are drawn", play.shown.includes("IDEAS FOR GUARDIANS") && play.shown.includes("SCHEDULE A PICKUP"), play.shown);
+g.check("the snack site's buttons are drawn", play.shown.includes("SCHEDULE A PICKUP"), play.shown);
 // The red FUR alarm is part of the locked party hall picture now (its words are in the picture, not drawn text):
 // it shows on the back wall, by the hallway doorway, during the party.
 const { HALL } = await import(new URL("../src/modules/party-hall.js", import.meta.url).href);

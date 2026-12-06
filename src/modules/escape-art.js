@@ -2,8 +2,8 @@
  * The escape's drawings (Chapter 1, beats 43 to 52). Everything here is a PLACEHOLDER drawing in the game's style (dark
  * outlines, flat colours) until Brian approves a look: the stand's brochure on the home wall, the big pink order sheet
  * (the paw print in the ORDER MORE ROBOTS box, the office code written in its corner), the open vent grille, the inside
- * of the vent (no locked picture exists: Mops's secret desk, the IDEAS FOR GUARDIANS board, the detective wall, the
- * TOYS bin), the close-ups (the detective wall, the Mars letter, the new Guardian note, the slip in his paw, the
+ * of the vent (drawn only until its locked picture loads: Mops's secret desk, the IDEAS FOR GUARDIANS board, the
+ * detective wall, the TOYS bin), the close-ups (the board, cropped from the locked picture; the slip in his paw, the
  * keypad, the snack site, the snack counter, the Guardian Box) and the wordless thought pictures. Locked room
  * pictures are never redrawn: these are layers on top of them, or whole pictures of their own.
  * Every word comes from escape-lines.js; every place from escape-place.js.
@@ -458,42 +458,23 @@ export function drawVentDesk(ctx, t, { slip = "desk", glowSlip = false } = {}) {
 }
 
 // ---------- the close-ups that fill the screen (cutaway.js PANELS; each waits for NEXT: they have words) ----------
-// The wall of "HAVE YOU SEEN?" flyers, big (Brian 2026-12-05: the wall is old flyers with no answers: Mops searched for
-// years; drawn, not narrated). Every flyer says only HAVE YOU SEEN? over a Sasquatch face, with tear-off tabs along its
-// bottom, most of them still there; the old ones are yellowed and some have curled. No answers, no other words.
-const WALL_FLYERS = Object.freeze([
-  // [x, y, tilt, age 0..1, tabs torn]
-  [70, 60, -0.05, 0.9, 5], [250, 40, 0.03, 0.2, 0], [430, 70, -0.02, 0.7, 3], [610, 50, 0.06, 0.95, 5], [780, 80, -0.04, 0.4, 1],
-  [40, 250, 0.04, 0.5, 2], [220, 270, -0.06, 1, 5], [400, 240, 0.02, 0.3, 0], [580, 275, -0.03, 0.8, 4], [760, 250, 0.05, 0.6, 2],
-  [90, 440, -0.03, 0.4, 1], [270, 450, 0.05, 0.9, 5], [450, 430, -0.05, 0.6, 3], [630, 455, 0.02, 1, 5], [800, 435, -0.02, 0.2, 0],
-]);
-function bigFlyer(ctx, x, y, rot, age, torn) {
-  const w = 130,
-    h = 170;
-  ctx.save();
-  ctx.translate(x + w / 2, y + h / 2);
-  ctx.rotate(rot);
-  ctx.translate(-w / 2, -h / 2);
-  esRect(ctx, 0, 0, w, h - 26, 3);
-  esPaint(ctx, age > 0.75 ? "#e6d49c" : age > 0.45 ? "#f0e4bc" : ES_PAPER, 2.5);
-  esWords(ctx, escapeWords("flyer"), w / 2, 24, 13, ES_RED, "center", 900);
-  sasquatchShape(ctx, w / 2, 66, 2.1);
-  // the tear-off tabs along the bottom: some are torn off (a bare gap)
-  for (let i = 0; i < 5; i++) {
-    if (i < torn) continue;
-    esRect(ctx, 4 + i * 25, h - 26, 22, 26, 1);
-    esPaint(ctx, age > 0.75 ? "#e6d49c" : ES_PAPER, 2);
-  }
-  pin(ctx, w / 2, 5);
-  ctx.restore();
-}
+// The board on the vent wall, big (Brian 2026-12-05, "Use the board": LOOK · wall is a close-up of the board already in
+// the locked vent room picture, not a new drawing): the part of docs/locked-rooms/vent-room-empty-v2.png round the
+// detective board, the two HAVE YOU SEEN? flyers and the crossed-out planets, Mars among them. Its only words are the
+// flyers' HAVE YOU SEEN? and MARS (the picture's own), so it waits for NEXT.
+const BOARD_CROP = Object.freeze({ sx: 740, sy: 55, sw: 520, sh: 390 }); // picture pixels (1280 x 830)
+let ventPic = null;
+const ventPicture = () => (ventPic ||= typeof Image !== "undefined" ? Object.assign(new Image(), { src: VENT_ROOM.picture }) : null);
 function wallPanel(ctx) {
   ctx.fillStyle = "#c3c9d4";
   ctx.fillRect(0, 0, 960, 640);
-  esRect(ctx, 20, 20, 920, 600, 8);
-  esPaint(ctx, "#b98a54", 5);
-  for (const [x, y, rot, age, torn] of WALL_FLYERS) bigFlyer(ctx, x, y, rot, age, torn);
-  return { pic: "eswall", words: [escapeWords("flyer")], flyers: WALL_FLYERS.length };
+  const p = ventPicture(),
+    c = BOARD_CROP,
+    h = 600,
+    w = (h * c.sw) / c.sh;
+  if (p && p.complete && p.naturalWidth) ctx.drawImage(p, c.sx, c.sy, c.sw, c.sh, (960 - w) / 2, 20, w, h);
+  else detectiveWall(ctx, { x0: 60, y0: 20, x1: 900, y1: 620 }, true); // (until the picture has loaded)
+  return { pic: "eswall", words: [escapeWords("flyer")], fromPicture: !!(p && p.complete && p.naturalWidth) };
 }
 // The Guardian Box close-up (the home morning's box view: the lid with MY GARDIAN BOX, the older notes, the rocket,
 // the crayon drawing MY GUARDIANS): his paw slides the pink slip in under the notes, and it is gone from sight.

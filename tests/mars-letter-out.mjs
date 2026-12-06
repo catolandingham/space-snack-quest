@@ -2,8 +2,9 @@
  * The Mars letter is out, the vent wall is flyers, and the note goes into the Guardian Box (Brian, 2026-12-05, Snack Quest
  * Chat; branch fix/mars-letter-out):
  *   a  "I asked Mars. Mars said no.", "Maybe Mars was wrong." and "But those cakes..." and the letter's picture are gone
- *   b  on escape night LOOK · wall shows a wall of "HAVE YOU SEEN?" flyers (no other words), then, by itself (no words, nothing
- *      to tap, 2 to 4 seconds, rule 3), only his hoof writing the note; the picture ends on the written sheet
+ *   b  on escape night LOOK · wall is a close-up of the board in the locked vent room picture (v2: the HAVE YOU SEEN? flyers, the
+ *      crossed-out planets), then, by itself (no words, nothing to tap, 2 to 4 seconds, rule 3), his beard writing the note like a
+ *      quill, dipped in an ink pot twice; the picture ends on the written sheet with the pot
  *   c  at the end of the night a wordless picture shows Mops laying the note in the Guardian Box; on pickup morning there is no
  *      note on the pillow: OPEN · box shows the note already inside (a pink corner still showing), then READ · note
  *   d  in the fight, "I looked. For years. Everywhere." follows "Squatch. There are no other Sasquatches."
@@ -35,48 +36,80 @@ const W = Object.fromEntries(ESCAPE_LINES.map((l) => [l.id, l.text]));
   g.check("a: nothing is left in src/game about it", !readFileSync(join(root, "src", "game", "12-ch1-redesign.js"), "utf8").includes("Mars said no"));
 }
 
-// b: the vent wall look, then the hoof writing
+// b: the board close-up, then his beard writing the note (behaviour: pixels drawn, text calls counted)
 {
-  const VA = readFileSync(M("escape-vent-art.js"), "utf8");
-  var hoofSrc = VA.slice(VA.indexOf("function hoofWriting"), VA.indexOf("/** Beat 49"));
   const { page, errors } = await g.open("?beat=escape:wall", PHONE);
   await page.evaluate(() => window.__ss.lockedReady);
   await page.evaluate(() => new Promise((r) => setTimeout(r, 400)));
-  const o = await page.evaluate(() => {
-    const ss = window.__ss, n = ss.op, B = window.SSQ.beat("ch1-escape"), S = () => n.ch1Escape;
-    const seen = [], out = { first: null, last: null, tappedHoof: false };
+  const o = await page.evaluate(async () => {
+    const ss = window.__ss, n = ss.op, S = () => n.ch1Escape;
+    const cv = document.querySelector("canvas"), k = cv.width / 960, ctx = cv.getContext("2d");
+    const px = (x0, y0, x1, y1) => ctx.getImageData(Math.round(x0 * k), Math.round(y0 * k), Math.round((x1 - x0) * k), Math.round((y1 - y0) * k)).data;
+    const near = (d, r, g, b, tol = 10) => { let c = 0; for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - r) <= tol && Math.abs(d[i + 1] - g) <= tol && Math.abs(d[i + 2] - b) <= tol) c++; return c; };
+    let texts = 0;
+    const ft = CanvasRenderingContext2D.prototype.fillText, st = CanvasRenderingContext2D.prototype.strokeText;
+    CanvasRenderingContext2D.prototype.fillText = function (...a) { texts++; return ft.apply(this, a); };
+    CanvasRenderingContext2D.prototype.strokeText = function (...a) { texts++; return st.apply(this, a); };
     const press = () => { ss.tick(0.05); const a = ss.offerNow(); a && a.f && a.f(); ss.tick(0.05); return a ? a.verb + " · " + a.cap : ""; };
-    out.press = press();
-    let hoofT = 0;
-    for (let i = 0; i < 400; i++) {
+    const out = { press: press(), seen: [], frames: [], wallHeld: 0 };
+    // the board: the cutaway's pixels against the locked picture's own crop (the same crop, drawn here)
+    const im = new Image(); im.src = "/docs/locked-rooms/vent-room-empty-v2.png"; await im.decode();
+    const ref = document.createElement("canvas"); ref.width = 960; ref.height = 640;
+    const rc = ref.getContext("2d");
+    let wallT = 0, tapped = false;
+    for (let i = 0; i < 500; i++) {
       const c = n.cur;
       if (c && c.k === "cutaway") {
-        if (!seen.length || seen[seen.length - 1] !== c.id) seen.push(c.id);
-        ss.drawFrame();
-        const last = window.SSQ.cutaway.last();
-        if (c.id === "eswall" && !out.wall) out.wall = { ...last };
-        if (c.id === "eshoof") {
+        if (!out.seen.length || out.seen[out.seen.length - 1] !== c.id) out.seen.push(c.id);
+        if (c.id === "eswall") {
+          const before = texts;
+          ss.drawFrame();
+          out.wallTexts = Math.max(out.wallTexts || 0, texts - before);
+          wallT += 0.05;
+          if (!out.board) {
+            // the crop the game takes: picture pixels 740,55 520 x 390, 600 tall, centred
+            const w = (600 * 520) / 390; rc.fillStyle = "#c3c9d4"; rc.fillRect(0, 0, 960, 640); rc.drawImage(im, 740, 55, 520, 390, (960 - w) / 2, 20, w, 600);
+            // compare at the game canvas's own scale: sample the same points
+            let diff = 0, cnt = 0;
+            for (let y = 40; y < 600; y += 7) for (let x = 150; x < 810; x += 7) {
+              const G = ctx.getImageData(Math.round(x * k), Math.round(y * k), 1, 1).data, R = rc.getImageData(x, y, 1, 1).data;
+              diff += Math.abs(G[0] - R[0]) + Math.abs(G[1] - R[1]) + Math.abs(G[2] - R[2]); cnt++;
+            }
+            out.board = { meanDiff: +(diff / cnt / 3).toFixed(2), flyerRed: near(px(150, 40, 810, 600), 229, 83, 61, 14), texts };
+          }
+          // nobody taps for 4 seconds of game time: it waits for NEXT
+          if (wallT >= 4 && !tapped) { tapped = true; out.wallHeld = wallT; ((n.bt = 1), ss.opTap()); }
+        } else if (c.id === "esbeard") {
+          const before = texts;
+          ss.drawFrame();
+          out.beardTexts = (out.beardTexts || 0) + (texts - before);
+          const f = {
+            white: near(px(300, 0, 820, 330), 244, 245, 248, 6),
+            potHole: near(px(850, 400, 930, 476), 244, 245, 248, 6),
+            blueSheet: near(px(190, 150, 780, 480), 43, 58, 103, 12),
+            pot: near(px(844, 476, 932, 560), 43, 58, 103, 12),
+          };
+          out.frames.push(f);
           out.auto = c.auto;
-          hoofT += 0.05;
-          !out.first && (out.first = { ...last });
-          out.last = { ...last };
+          out.texts = texts;
         }
-        // a person taps NEXT on the wall; nobody taps the hoof
-        if (c.id === "eswall") ((n.bt = 1), ss.opTap());
       } else if (c && c.k === "bub") out.bubble = c.b.text;
       ss.tick(0.05);
       if (S().step === "toys" && n.ctrl && !n.cur) break;
     }
-    out.hoofSeconds = +hoofT.toFixed(2);
-    out.seen = seen;
     out.after = { step: S().step, ctrl: n.ctrl, cur: !!n.cur };
     return out;
   });
-  g.check("b: LOOK · wall, the wall of flyers (waits for NEXT), then by itself the hoof writing, then the toy bin is next", o.press === W["button-wall"] && JSON.stringify(o.seen) === JSON.stringify(["eswall", "eshoof"]) && o.after.step === "toys" && o.after.ctrl && !o.bubble, o);
-  g.check("b: the wall shows only the words HAVE YOU SEEN? (many flyers, no answers, no Mars)", o.wall && JSON.stringify(o.wall.words) === JSON.stringify(["HAVE YOU SEEN?"]) && o.wall.flyers >= 10, o.wall);
-  g.check("b: the hoof picture plays by itself for 2 to 4 seconds (rule 3) and nobody taps it", o.auto >= 2 && o.auto <= 4 && o.hoofSeconds >= 2 && o.hoofSeconds <= 4.1, { auto: o.auto, played: o.hoofSeconds });
-  g.check("b: it opens on a blank sheet with only his hoof and ends on the four written lines with the hoof gone (a clear last frame)", o.first && o.first.linesDone === 0 && o.last && o.last.linesDone === 4 && o.last.hoofAway === true, { first: o.first, last: o.last });
-  g.check("b: the hoof picture has no words and nothing to tap", CA.cutawaySteps("eshoof").length === 1 && CA.cutawaySteps("eshoof")[0].auto > 0 && !/esWords/.test(hoofSrc));
+  const F = o.frames, first = F[0], last = F[F.length - 1];
+  const dips = F.reduce((c, f, i) => c + (f.potHole > 40 && !(F[i - 1] && F[i - 1].potHole > 40) ? 1 : 0), 0);
+  g.check("b: LOOK · wall, the board close-up (waits for NEXT), then by itself his beard writing, then the toy bin is next", o.press === W["button-wall"] && JSON.stringify(o.seen) === JSON.stringify(["eswall", "esbeard"]) && o.after.step === "toys" && o.after.ctrl && !o.bubble, o);
+  g.check("b: the close-up is the locked v2 picture's own pixels (the same crop drawn beside it differs by under 3 levels on average), with the flyers' red in it, and it is still there after 4 seconds with nobody tapping", o.board && o.board.meanDiff < 3 && o.board.flyerRed > 200 && o.wallHeld >= 4, o.board);
+  g.check("b: the beard picture draws no text at all (wordless), and the board close-up draws only the one NEXT label (its own words are the picture's pixels)", o.beardTexts === 0 && o.wallTexts <= 1, { beard: o.beardTexts, wall: o.wallTexts });
+  g.check("b: the beard picture plays by itself for 2 to 4 seconds (rule 3): about 0.05 s a frame, nobody taps it", o.auto >= 2 && o.auto <= 4 && F.length >= 40 && F.length <= 82, { auto: o.auto, frames: F.length });
+  g.check("b: it opens with his beard already in (white pixels at the top), a blank sheet (no ink on it) and the ink pot", first && first.white > 500 && first.blueSheet === 0 && first.pot > 500, first);
+  g.check("b: the beard reaches the pot's mouth twice (a dip, then a dip again midway) and the ink lines build up on the sheet", dips === 2 && F.some((f) => f.blueSheet > 400) && F[Math.floor(F.length / 2)].blueSheet > first.blueSheet, { dips });
+  g.check("b: it ends on the written sheet: the ink lines are all there, the pot is still there, and the beard is gone (a clear last frame)", last && last.blueSheet >= Math.max(...F.map((f) => f.blueSheet)) * 0.98 && last.blueSheet > 800 && last.white === 0 && last.pot > 500, last);
+  g.check("b: nothing to tap and no words step in the beard picture", CA.cutawaySteps("esbeard").length === 1 && CA.cutawaySteps("esbeard")[0].auto > 0);
   g.check("b: no page errors", errors.length === 0, errors);
   await page.close();
 }

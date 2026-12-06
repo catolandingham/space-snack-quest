@@ -29,7 +29,7 @@ import { BEDTIME_PANELS, GUARDIANS_PANELS, BEDTIME_AUTO, LASTCAKE_PANELS } from 
 import { GBOX_PANELS, NOTE_PANELS, drawLunchBag, MORNING_SIZES } from "./home-morning-art.js";
 import { drawGanitorTag } from "./ganitor.js";
 import { ESCAPE_PANELS } from "./escape-art.js";
-import { VENT_PANELS, HOOF_SECONDS } from "./escape-vent-art.js";
+import { VENT_PANELS, BEARD_SECONDS } from "./escape-vent-art.js";
 import { NOTEBOX_PANELS, NOTE_BOX_SECONDS } from "./guardian-box-art.js";
 import { OFFICE_PANELS } from "./escape-office-art.js";
 import { OFFICE_DUCK_PANELS, DUCK_SECONDS } from "./office-robot-art.js";
@@ -75,7 +75,7 @@ export const LUNCH_EAT = Object.freeze({ length: 3.8, bites: Object.freeze([0.8,
  * Brian 2026-11-29: the beard is no longer a thing to tap); the homework sheet has words to read, so it waits. The Croc Boy close-up (croc-cutaway.js, P3,
  * Brian 2026-11-26) plays 2.6 s by itself: his head bops on the band's first notes.
  */
-export const AUTO = Object.freeze({ beard: [3.6, 5.6], homework: [3.0, 0], lunch: [LUNCH_EAT.length], croc: [2.6], tvtape: [2.4, 0], moonpie: BEDTIME_AUTO, eggbath: EGG_BATH_AUTOS, eggcrate: EGG_CRATE_AUTOS, eggpotato: [0], eggkick: EGG_KICK_AUTOS, singalong: [SING.cutaway], esduck: [DUCK_SECONDS], poker: [POKER_AUTO], eshoof: [HOOF_SECONDS.total], esnotebox: [NOTE_BOX_SECONDS] }); // (moonpie: the tourists peeking in, 2026-11-26)
+export const AUTO = Object.freeze({ beard: [3.6, 5.6], homework: [3.0, 0], lunch: [LUNCH_EAT.length], croc: [2.6], tvtape: [2.4, 0], moonpie: BEDTIME_AUTO, eggbath: EGG_BATH_AUTOS, eggcrate: EGG_CRATE_AUTOS, eggpotato: [0], eggkick: EGG_KICK_AUTOS, singalong: [SING.cutaway], esduck: [DUCK_SECONDS], poker: [POKER_AUTO], esbeard: [BEARD_SECONDS.total], esnotebox: [NOTE_BOX_SECONDS] }); // (moonpie: the tourists peeking in, 2026-11-26)
 
 /**
  * What each picture sounds like, timed to its drawing (synth.js names): `loop` seconds a loop (0: once), and
@@ -89,8 +89,8 @@ export const SOUNDS = Object.freeze({
     { loop: 2.8, at: [[0, "twist"], [1.0, "twist"], [2.2, "plink"], [2.55, "plinkSoft"]] },
   ],
   homework: [{ loop: 3, at: [[0, "scribble"], [1, "scribble"], [2, "scribble"]] }, { loop: 0, at: [[0, "rustle"]] }],
-  // the hoof writing the note: one scribble a line (escape-vent-art.js HOOF_SECONDS)
-  eshoof: [{ loop: 0, at: [[0, "scribble"], [0.6, "scribble"], [1.2, "scribble"], [1.8, "scribble"]] }],
+  // his beard writing the note: a bloop at each dip in the ink, one scribble a line (escape-vent-art.js BEARD_SECONDS)
+  esbeard: [{ loop: 0, at: [[0.62, "bloop"], [1.05, "scribble"], [1.55, "scribble"], [2.37, "bloop"], [2.75, "scribble"], [3.23, "scribble"]] }],
 });
 
 /** The queue steps for one cutaway: one per picture, in order. A picture that plays by itself says so (`auto`). */
@@ -809,7 +809,7 @@ const PANELS = {
   guardians: GUARDIANS_PANELS,
   // beats 22 to 24, the home morning (home-morning.js): the gift drops into the Guardian Box
   gbox: GBOX_PANELS,
-  // beats 48, 50 and 52, the escape (escape.js): the wall of flyers, the hoof writing the note, the note into the box, the pink
+  // beats 48, 50 and 52, the escape (escape.js): the board close up, his beard writing the note, the note into the box, the pink
   // slip in his paw, the Guardian Box (the flyer wall has words: it waits for NEXT; the hoof and the note into the box have
   // none and play by themselves, AUTO above)
   ...ESCAPE_PANELS,

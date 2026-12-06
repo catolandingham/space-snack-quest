@@ -19,8 +19,8 @@
  *   47   Squatch walks to the bay himself, Mops behind him; the night robot on its rounds (the one capture rule);
  *        "Goat-sized. You keep watch."; ROLL · ball at the vent.
  *   48   the player is Mops in the vent (escape-vent-art.js; the room is the locked picture vent-room-empty-v2.png): the
- *        big vent opens straight into his room (round 7, q 125: no crawl), LIGHT · lamp, LOOK · wall (a wall of old HAVE YOU
- *        SEEN? flyers, then by itself only his hoof writing the note, 2026-12-05: no Mars letter), LOOK · toy bin, LOOK · stubs
+ *        big vent opens straight into his room (round 7, q 125: no crawl), LIGHT · lamp, LOOK · wall (the board close up, cropped
+ *        from the locked picture, then by itself his beard writing the note with ink from a pot, 2026-12-05: no Mars letter), LOOK · toy bin, LOOK · stubs
  *        (ST crossed out for M), Squatch's eyes at the grille twice, TAKE · pink slip; every close-up with words waits for
  *        NEXT. At the end of the night (52) a wordless picture shows the note laid in the Guardian Box.
  *   49   out in the bay, Squatch again: "I hope he didn't read the order form." (a thought), "Mmf! Mmf mmf!", "You're gumbling again!", GRAB · pink slip, the fold, the plan's
@@ -861,7 +861,7 @@ export function createEscape(bridge) {
     go("walled");
     // (round 7, r5 13:44, q: 133: every close-up here waits for NEXT; a short hold first swallows a second quick tap on
     // the button, so the close-up cannot be passed before it is seen)
-    e.queue([wait(DESK_HOLD), ...cutawaySteps("eswall"), ...cutawaySteps("eshoof"), e.run(() => (go("toys"), control("chip-toys")))]);
+    e.queue([wait(DESK_HOLD), ...cutawaySteps("eswall"), ...cutawaySteps("esbeard"), e.run(() => (go("toys"), control("chip-toys")))]);
   }
   function lookToys() {
     const e = E();

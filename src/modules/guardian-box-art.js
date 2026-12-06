@@ -29,10 +29,9 @@ export const NOTE_BOX_SECONDS = 3;
 
 /**
  * Mops's own foreleg in the game's style (the white leg with the ink outline and the dark grey hoof, as cutaway.js draws it),
- * coming in from `from` (off the picture's edge) and ending in his hoof at `hoof`; `pencil` adds a small yellow pencil whose
- * point is at `point`. Shared by the hoof-writing picture and the note going into the box.
+ * coming in from `from` (off the picture's edge) and ending in his hoof at `hoof`. Used by the note going into the box.
  */
-export function drawMopsForeleg(ctx, from, hoof, { pencil = null } = {}) {
+export function drawMopsForeleg(ctx, from, hoof) {
   ctx.save();
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
@@ -49,17 +48,6 @@ export function drawMopsForeleg(ctx, from, hoof, { pencil = null } = {}) {
   ctx.lineWidth = 44;
   ctx.strokeStyle = FUR_WHITE;
   ctx.stroke();
-  if (pencil) {
-    ctx.beginPath();
-    ctx.moveTo(hoof.x, hoof.y);
-    ctx.lineTo(pencil.x, pencil.y);
-    ctx.lineWidth = 16;
-    ctx.strokeStyle = INK;
-    ctx.stroke();
-    ctx.lineWidth = 9;
-    ctx.strokeStyle = "#ffcf33";
-    ctx.stroke();
-  }
   ctx.beginPath();
   ctx.ellipse(hoof.x, hoof.y, 32, 26, 0.5, 0, Math.PI * 2);
   ctx.fillStyle = HOOF;

@@ -8,8 +8,9 @@
  *     going into the vent;
  *   - the bay at night: ROLL · ball at the vent, the vent glows; a robot patrols with its cone; rolled up at the vent,
  *     the picture goes inside;
- *   - the vent: Mops's back to the grille; the detective wall and the Mars letter (each waits for NEXT, readable sizes);
- *     the pink sheet glows during "I hope Mops doesn't notice..."; the new Guardian note is written and signed;
+ *   - the vent: Mops's back to the grille; the board close-up (waits for NEXT, readable size), then by itself his beard
+ *     writing the note with ink from a pot;
+ *     the pink sheet glows during "I hope Mops doesn't notice...";
  *   - Mops comes out with the sheet in his mouth; GRAB · pink slip; it goes to Squatch's paw;
  *   - the hallway: Mops faces away; the sheet's close-up shows the code 169556; the keypad: a wrong key buzzes and the
  *     screen clears (no stars lost), the keyboard's digits work too, 169556 opens the door;

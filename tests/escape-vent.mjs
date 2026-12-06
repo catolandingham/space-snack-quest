@@ -5,8 +5,8 @@
  *       next one outlined; the night robot patrols the bay (seen: "!", the guard, caught: the LOCKUP card and the bay
  *       again); at the vent: "Goat-sized. You keep watch.", Mops goes in, ROLL · ball.
  *   48  the switch to Mops is announced; he steps straight into his room from the big vent (round 7: no crawl); the room is dark
- *       until LIGHT · lamp; then one thing at a time, each outlined: LOOK · wall (a wall of old HAVE YOU SEEN? flyers,
- *       then, by itself, only his hoof writing the note: Brian 2026-12-05), LOOK · toy bin, LOOK · stubs (the pen strokes
+ *       until LIGHT · lamp; then one thing at a time, each outlined: LOOK · wall (the board close up, cropped from the locked picture,
+ *       then, by itself, his beard writing the note with ink from a pot: Brian 2026-12-05), LOOK · toy bin, LOOK · stubs (the pen strokes
  *       ST out for M), his line; Squatch's eyes at the grille twice; (round 7: "I hope he didn't read the order form." moves to beat 49); TAKE · pink slip, close;
  *       his lines; the room is the locked picture.
  *   49  Mops crawls out with the slip in his mouth; the switch to Squatch is announced; "Mmf! Mmf mmf!", "You're
@@ -206,14 +206,14 @@ g.check("48: the switch to Mops is announced, with why", o.inside.card === "You 
 g.check("48 (round 7, r5 13:29, q: 125): no crawl: as Mops he steps straight from the big vent into his dark room (LIGHT · lamp next)", o.tunnel.step === "lamp" && o.tunnel.vent === "room" && o.tunnel.chip === W["chip-lamp"] && o.tunnel.playing === "mops", o.tunnel);
 g.check("48: the room is the locked picture, dark until LIGHT · lamp (the lamp outlined)", o.room.picture && o.room.lamp === false && o.room.next === "es-lamp" && o.room.mark && o.room.chip === W["chip-lamp"] && o.room.lampPress === W["button-lamp"] && o.room.lit, o.room);
 g.check("48: Squatch's eyes at the grille, in their small round picture, after the lamp and after the stubs", o.room.eyes1 && o.eyes2, { a: o.room.eyes1, b: o.eyes2 });
-g.check("48 (Brian 2026-12-05): LOOK · wall: the wall of flyers, then by itself his hoof writing the note; none of his Mars lines", o.wall.press === W["button-wall"] && JSON.stringify(o.wall.said) === JSON.stringify(["[eswall]", "[eshoof]"]), o.wall);
+g.check("48 (Brian 2026-12-05): LOOK · wall: the board close-up, then by itself his beard writing the note; none of his Mars lines", o.wall.press === W["button-wall"] && JSON.stringify(o.wall.said) === JSON.stringify(["[eswall]", "[esbeard]"]), o.wall);
 g.check("48: LOOK · toy bin: the twin rocket under the board", o.toys.press === W["button-toys"] && JSON.stringify(o.toys.said) === JSON.stringify(["[estoys]"]), o.toys);
 g.check("48: LOOK · stubs: the tags, the stubs, his chart; the pen strokes ST out and writes M; then his lines", o.stubs.press === W["button-stubs"] && o.stubs.panel && o.stubs.panel.crossed && o.stubs.panel.m && JSON.stringify(o.stubs.said) === JSON.stringify(["[esstubs]", ...w("mops-one-kind")]), o.stubs);
 {
   // (round 7, r5 13:44, 13:57 and 14:17, q: 133)
   const CA = await import(M("cutaway.js"));
   const VA = readFileSync(M("escape-vent-art.js"), "utf8");
-  g.check("48 (round 7, r5 13:44): every close-up with words at the vent desk waits for NEXT (the hoof writing, with no words, plays by itself: see tests/mars-letter-out.mjs)", ["eswall", "estoys", "esstubs"].every((id) => CA.cutawaySteps(id).length > 0 && CA.cutawaySteps(id).every((st) => !st.auto)));
+  g.check("48 (round 7, r5 13:44): every close-up with words at the vent desk waits for NEXT (his beard writing, with no words, plays by itself: see tests/mars-letter-out.mjs)", ["eswall", "estoys", "esstubs"].every((id) => CA.cutawaySteps(id).length > 0 && CA.cutawaySteps(id).every((st) => !st.auto)));
   g.check("48 (round 7, r5 13:57): the pay stub just says the kind and who paid", W["stub"] === SNACK.NAME + ". A NEW KIND." && W["stub-paid"] === "Paid by: MOPS", [W["stub"], W["stub-paid"]]);
   g.check("48 (round 9, fix 54): no close-up of the pink slip in the vent", !/function slipDeskPanel/.test(VA) && CA.cutawaySteps("esslipdesk").length === 0);
 }
@@ -237,7 +237,7 @@ g.check("49: GRAB · pink slip; the fold (paw print inside); \"Got it! The code 
     pairs,
   );
 }
-g.check("the close-ups show their words (the board, the flyers, TOYS, the stubs; MARS and NO are in the locked picture)", ["IDEAS FOR GUARDIANS", "HAVE YOU SEEN?", "TOYS", ...tagLines(W["blank-tag"])].every((x) => (o.words || []).includes(x)), o.words);
+g.check("the close-ups show their words (TOYS, the stubs; the board close-up is the locked picture's own pixels: tests/mars-letter-out.mjs)", ["TOYS", ...tagLines(W["blank-tag"])].every((x) => (o.words || []).includes(x)), o.words);
 g.check("50: out of the bay, a tap on the floor finds a way round (Mops behind him is not in the way)", o.walkOut && o.walkOut.step === "tohall" && o.walkOut.path, o.walkOut);
 // 48: at his desk Mops stands behind it (his feet on the back wall's floor, above the desk's front legs): the desk is
 // painted over him, by the room model's depth-by-feet rule (Brian's notes: Mops was drawn on top of the desk)

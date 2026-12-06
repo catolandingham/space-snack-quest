@@ -1950,7 +1950,7 @@ export function createPickup(bridge) {
     // blank papers show; fix 69: the chart and the brochure stay up)
     PK_HOME.walls.forEach((w) => w.id === "brochure" && drawPinnedBrochure(ctx, w.box));
     d.walls = PK_HOME.walls.map((w) => w.id);
-    // the crate bed: the note on the pillow, the fur, the white hair; once it is pushed out, the floor where it stood
+    // the crate bed: the fur, the white hair (the note is in the Guardian Box now); once it is pushed out, the floor where it stood
     if (l.crate !== "bed") drawFloorPatch(ctx, PK_HOME.bedBox, PK_HOME.floorAt);
     else {
       // fix 61: asleep under the blanket, sitting up as it slides off (the bedtime story's look, home-morning.js's wake)
