@@ -391,6 +391,50 @@ try {
     const mid = await page.evaluate(() => { const p = window.__HB.players[0]; return { charging: p.charging, walkTarget: p.walkTarget, tilt: p.tilt, x: p.x }; });
     await page.touchscreen.touchEnd();
     check(`${vw}: a touch below the court starts the hold-and-aim and does not walk`, mid.charging === true && mid.walkTarget == null && Math.abs(mid.x - wasBefore.x) < 2, { wasBefore, mid });
+    // 2026-12-05 touch rules: walk area = the drawn stage (deck top to the bottom of the stage front); anything else hits.
+    const probe = async (room, ms) => {
+      await page.evaluate(() => { const hb = window.__HB; hb.startMatch(); hb.S.serveWait = false; const p = hb.players[0]; p.x = 480; p.walkTarget = null; p.charging = false; p.charge = 0; });
+      await sleep(60);
+      const pt = await page.evaluate((r) => window.__HB.pagePoint(r.x, r.y), room);
+      await page.touchscreen.touchStart(pt.x, pt.y);
+      await sleep(ms);
+      const during = await page.evaluate(() => { const p = window.__HB.players[0]; return { charging: p.charging, walkTarget: p.walkTarget, x: p.x, tilt: p.tilt }; });
+      return { pt, during };
+    };
+    const zone = await page.evaluate(() => ({ top: window.__HB.WALK_TOP_Y, bottom: window.__HB.WALK_BOTTOM_Y, H: window.__HB.T.height, fl: window.__HB.T.floorY }));
+    check(`${vw}: the walk area runs from the deck top down past the stage front`, zone.top < zone.fl && zone.top > zone.fl - 100 && zone.bottom > zone.H + 50, zone);
+    {
+      const a = await probe({ x: 800, y: zone.H + 25 }, 60);   // on the orange stage front
+      await page.touchscreen.touchEnd();
+      await sleep(1500);
+      const end = await page.evaluate(() => { const p = window.__HB.players[0]; return { x: p.x, walkTarget: p.walkTarget, charging: p.charging }; });
+      check(`${vw}: a tap on the stage front keeps walking after the finger lifts, and arrives`, a.during.walkTarget != null && !a.during.charging && Math.abs(end.x - 800) < 6, { a, end });
+    }
+    {
+      const a = await probe({ x: 300, y: zone.fl - 20 }, 60);
+      const p2 = await page.evaluate(() => window.__HB.pagePoint(700, 600));
+      await page.touchscreen.touchMove(p2.x, p2.y);
+      await sleep(200);
+      const mid = await page.evaluate(() => window.__HB.players[0].walkTarget);
+      await page.touchscreen.touchEnd();
+      await sleep(1800);
+      const end = await page.evaluate(() => window.__HB.players[0].x);
+      check(`${vw}: a drag on the stage follows the finger and finishes at the last x`, mid != null && Math.abs(mid - 700) < 8 && Math.abs(end - 700) < 6, { a, mid, end });
+    }
+    {
+      const a = await probe({ x: 700, y: zone.bottom + 40 }, 250);   // hall floor below the deck
+      await page.touchscreen.touchEnd();
+      check(`${vw}: a touch in the thumb area below the deck charges and does not walk`, a.during.charging === true && a.during.walkTarget == null, a);
+      const b = await probe({ x: 700, y: zone.top - 40 }, 250);       // air above the stage
+      await page.touchscreen.touchEnd();
+      check(`${vw}: a touch above the stage aims and charges and does not walk`, b.during.charging === true && b.during.walkTarget == null, b);
+      await page.evaluate(() => { const hb = window.__HB; hb.startMatch(); hb.S.serveWait = true; });
+      const pt = await page.evaluate((y) => window.__HB.pagePoint(300, y), zone.fl - 20);
+      await page.touchscreen.touchStart(pt.x, pt.y); await sleep(150);
+      const d = await page.evaluate(() => { const p = window.__HB.players[0]; return { charging: p.charging, walkTarget: p.walkTarget }; });
+      await page.touchscreen.touchEnd();
+      check(`${vw}: while the serve waits, a touch on the stage still aims and hits`, d.charging === true && d.walkTarget == null, d);
+    }
     await page.close();
   }
   {

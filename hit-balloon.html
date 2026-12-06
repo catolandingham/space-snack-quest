@@ -808,7 +808,15 @@ function startHitBalloon(canvas, options) {
   function onWinResize() { syncCanvasSize(); }
 
   const PAW_Y = T.floorY - T.bodyRadius * 1.25;   // height of the paws (where hits are measured from)
-  const WALK_ZONE_Y = T.floorY - 80 * (T.phoneZ || 1); // touches below this line walk; above it they charge
+  // The stage deck, one set of numbers for the drawing and for the touch zones. The deck picture is DECK.w by DECK.h (times phoneZ),
+  // its top edge sits DECK.surface of its height above the standing line (floorY). Under the court the orange front runs
+  // DECK.front px below H, then a DECK.ink px dark edge (drawPortraitSurround).
+  const DECK = { w: 1040, h: 208, surface: 0.36, front: 54, ink: 5 };
+  // The walk area is exactly what is drawn as stage: from the top edge of the deck picture down to the bottom of the dark edge under
+  // the orange front. A touch there walks him (tap or drag). Rafters, the air above and the hall floor below the deck aim, charge
+  // and hit. On a computer nothing is drawn below H, so the band there ends at the court's bottom edge.
+  const WALK_TOP_Y = T.floorY - DECK.surface * DECK.h * (T.phoneZ || 1);
+  const WALK_BOTTOM_Y = T.height + DECK.front + DECK.ink;
   // On a tall phone the card sits in the middle of the screen. On a computer it stays where it was.
   const cardShift = (T.phoneZ || 1) === 1 ? 0 : Math.max(0, Math.round((H - 640) / 2 - 20));
   // Card and buttons: even 48 px margins; button is 110 px tall so it stays a 44 px target on a 390 px phone.
@@ -1745,7 +1753,7 @@ function startHitBalloon(canvas, options) {
     // The locked stage deck. Its standing line (where the light top meets the front) sits on the floor, and it runs off both sides.
     if (stageReady && stageImg) {
       const z = T.phoneZ || 1;
-      const dw = 1040 * z, dh = 208 * z, surface = 0.36;
+      const dw = DECK.w * z, dh = DECK.h * z, surface = DECK.surface;
       ctx.drawImage(stageImg, (W - dw) / 2, T.floorY - surface * dh, dw, dh);
     }
     drawCeiling();
@@ -2369,11 +2377,11 @@ function startHitBalloon(canvas, options) {
     // Below: the front of the stage deck, then the hall floor (the thumb area).
     const fy = H;
     ctx.fillStyle = '#e8e4da'; ctx.fillRect(-4, fy, W + 8, bottom - fy);
-    ctx.fillStyle = '#9a6a45'; ctx.fillRect(-4, fy, W + 8, 54);
+    ctx.fillStyle = '#9a6a45'; ctx.fillRect(-4, fy, W + 8, DECK.front);
     ctx.fillStyle = '#b88458'; ctx.fillRect(-4, fy, W + 8, 10);
-    ctx.fillStyle = '#7e5436'; ctx.fillRect(-4, fy + 40, W + 8, 14);
-    ctx.fillStyle = INK; ctx.fillRect(-4, fy + 54, W + 8, 5);
-    ctx.fillStyle = 'rgba(30,36,48,0.16)'; ctx.fillRect(-4, fy + 59, W + 8, 22);
+    ctx.fillStyle = '#7e5436'; ctx.fillRect(-4, fy + DECK.front - 14, W + 8, 14);
+    ctx.fillStyle = INK; ctx.fillRect(-4, fy + DECK.front, W + 8, DECK.ink);
+    ctx.fillStyle = 'rgba(30,36,48,0.16)'; ctx.fillRect(-4, fy + DECK.front + DECK.ink, W + 8, 22);
     ctx.fillStyle = '#d9d4c8';
     for (let y = fy + 160; y < bottom; y += 170) ctx.fillRect(-4, y, W + 8, 4);
   }
@@ -2643,7 +2651,7 @@ function startHitBalloon(canvas, options) {
     if (S.screen === 'title' || S.screen === 'help') { if (inButton(pt)) pressButton(); return; }
     if (S.screen !== 'play' && S.screen !== 'point') return;
     try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* fine */ }
-    if (!S.serveWait && pt.y >= WALK_ZONE_Y && pt.y <= H) { pointerRole.set(e.pointerId, 'walk'); players[0].walkTarget = pt.x; }
+    if (!S.serveWait && pt.y >= WALK_TOP_Y && pt.y <= WALK_BOTTOM_Y) { pointerRole.set(e.pointerId, 'walk'); players[0].walkTarget = pt.x; }
     else if (S.screen === 'play') { pointerRole.set(e.pointerId, 'aim'); aimAt(pt); startCharge(0); }
   }
   function onPointerMove(e) {
@@ -2656,8 +2664,8 @@ function startHitBalloon(canvas, options) {
     const role = pointerRole.get(e.pointerId);
     if (!role) return;
     pointerRole.delete(e.pointerId);
-    if (role === 'walk') { if (![...pointerRole.values()].includes('walk')) players[0].walkTarget = null; }
-    else releaseHit(0);
+    // A walk touch ends here but walkTarget stays: he keeps walking to the last finger x. A hit release does not cancel it either.
+    if (role !== 'walk') releaseHit(0);
   }
   function noMenu(e) { e.preventDefault(); }
 
@@ -2713,6 +2721,7 @@ function startHitBalloon(canvas, options) {
       predict, timeUntil, reachOf, update,
       pause() { stopped = true; cancelAnimationFrame(raf); },
       PAW_Y, BUTTON, pagePoint, viewOf, portrait, scorePlace,
+      WALK_TOP_Y, WALK_BOTTOM_Y, DECK,
       OUTFIT, CUT, RIG, SPEAKER, startCut, skipCut, cutState, cutLength, rigBounds, CUT_ON,
     };
   }
