@@ -10,6 +10,7 @@ import { MUSIC_FILES, SPAN_FADE, spanFor, matchFor } from "./music-picks.js";
 import { MIX } from "./sound-mix.js";
 import { drawAlienWorker, ALIEN_WORKERS } from "./alien-workers.js";
 import { drawSquatchHead, SQUATCH_LOOK } from "./squatch-art.js";
+import { paintSpacesuitIntro, introBeatAt, INTRO_LEN } from "./spacesuit-intro.js";
 const WORDS = Object.freeze({
   win: "Made it out!",
   lose: "The octopus got your hat!",
@@ -18,10 +19,14 @@ const WORDS = Object.freeze({
   giveUp: "GIVE UP",
   jump: "JUMP",
   duck: "DUCK",
+  forever: "FOREVER",
 });
 
 const BEST_TIME = "ssq_parkour_best_time";
 const BEST_STARS = "ssq_parkour_best_stars";
+const CLEARED = "ssq_parkour_cleared";
+const FOREVER_TIME = "ssq_parkour_forever_best_time";
+const FOREVER_STARS = "ssq_parkour_forever_best_stars";
 
 const PLAYER_Z = 100;
 const SPEED_SLOW = 170;
@@ -31,11 +36,16 @@ const HALF = 50;
 const LANE = 28;
 const JUMP_T = 0.7;
 const JUMP_H = 48;
-const LENGTH = 8500;
 const WASHER_S = 4100;
 const WASHER_OUT = 110;
+const WASHER_OUT_PHONE = 100;
+const WASHER_PHONE = 0.75;
 const SEE = 920;
-const ENDING_LEN = 5.2;
+const ENDING_LEN = 6;
+// After the bonk the octopus squeezes back in through a vent in the hatch wall (Brian, Dec 5).
+const SQUEEZE_AT = 2.55;
+const SQUEEZE_LEN = 0.9;
+const VENT = Object.freeze({ x: -48, y: 6, w: 20, h: 16 });
 const DANCE = 2;
 const GRAB_LEN = 1.2;
 const PAIR = 8;
@@ -61,9 +71,12 @@ const SLIDE = 0.15;
 // The last 1.7 seconds before a corner, at the speed every corner is taken.
 const TURN_WINDOW = Math.round(1.7 * SPEED_FAST);
 const BOOST_CLEAR = TURN_WINDOW + 60;
+const LEAN_OPEN = 0.1;
+const LEAN_LOCK = 0.24;
+const CUE_LEN = 0.45;
+const RING = 0.45;
 const SWING = 0.34;
 const NEAR = 16;
-const HATCH_S = LENGTH + 160;
 const GRAB_TAKE = 0.45;
 const LAND = 0.14;
 const INK = "#1e2430";
@@ -77,98 +90,336 @@ const SQUATCH_FUR = SQUATCH_LOOK.fur;
 const SQUATCH_EAR = SQUATCH_LOOK.ear;
 const PINK = "#ee8aa0";
 
-const PIECES = Object.freeze([
-  { id: "low0", kind: "low", s: 800, lane: 0 },
-  { id: "high1", kind: "high", s: 1680, lane: 0 },
-  { id: "drop2", kind: "drop", s: 2500, lane: 1 },
-  { id: "crate3", kind: "crate", s: 3480, lane: 0 },
-  { id: "duct4", kind: "duct", s: 4280, lane: 0 },
-  { id: "swing5", kind: "swing", s: 4880, lane: 0 },
-  { id: "low6", kind: "low", s: 5860, lane: 0 },
-  { id: "high7", kind: "high", s: 6340, lane: 0 },
-  { id: "block8", kind: "block", s: 7130, lane: 0, span: 2 },
-  { id: "gap9", kind: "gap", s: 7960, lane: 0 },
-  { id: "boostA", kind: "boost", s: 2080, lane: -1 },
-  { id: "boostB", kind: "boost", s: 4600, lane: 0 },
-  { id: "boostC", kind: "boost", s: 6660, lane: 1 },
-]);
-
-// Square corners round the dome: dir -1 turns left, 1 right. Nothing sits within 300 before or 350 after one,
-// so whatever waits round a corner is out of sight until the camera swings.
-const CORNERS = Object.freeze([
-  { id: "turn1", s: 3000, dir: -1 },
-  { id: "turn2", s: 5450, dir: 1 },
-  { id: "turn3", s: 7550, dir: -1 },
-]);
-
-function buildSegments() {
-  const segs = [{ from: 0, ox: 0, oz: 0, a: 0 }];
-  for (const c of CORNERS) {
-    const p = segs[segs.length - 1];
-    const len = c.s - p.from;
-    segs.push({ from: c.s, ox: p.ox + Math.sin(p.a) * len, oz: p.oz + Math.cos(p.a) * len, a: p.a + c.dir * Math.PI / 2, dir: c.dir });
-  }
-  for (const g of segs) {
-    g.hx = Math.round(Math.sin(g.a));
-    g.hz = Math.round(Math.cos(g.a));
-    g.rx = g.hz;
-    g.rz = -g.hx;
-  }
-  return Object.freeze(segs);
+// The course is built from COURSE_PLAN below: each piece and corner at the first spot that leaves room for its stars.
+function addSegment(segs, c) {
+  const p = segs[segs.length - 1];
+  const len = c.s - p.from;
+  const g = { from: c.s, ox: p.ox + Math.sin(p.a) * len, oz: p.oz + Math.cos(p.a) * len, a: p.a + c.dir * Math.PI / 2, dir: c.dir };
+  g.hx = Math.round(Math.sin(g.a));
+  g.hz = Math.round(Math.cos(g.a));
+  g.rx = g.hz;
+  g.rz = -g.hx;
+  segs.push(g);
 }
 
-const SEGS = buildSegments();
+function buildSegments(corners) {
+  const segs = [{ from: 0, ox: 0, oz: 0, a: 0, hx: 0, hz: 1, rx: 1, rz: 0 }];
+  for (const c of corners) addSegment(segs, c);
+  return segs;
+}
 
-function segIndex(s) {
+
+function segIndexIn(corners, s) {
   let i = 0;
-  while (i < CORNERS.length && s >= CORNERS[i].s) i++;
+  while (i < corners.length && s >= corners[i].s) i++;
   return i;
 }
 
-function trail() {
-  const out = [];
-  const blocked = (s, lane) => PIECES.some((p) => {
-    if (p.kind === "boost" || p.kind === "duct" || p.kind === "swing" || p.kind === "high") return false;
-    if (p.kind === "drop") return lane !== p.lane && s > p.s - 40 && s < p.s + 140;
-    if (p.kind === "block") return Math.abs(lane - p.lane) <= (p.span || 1) - 1 && Math.abs(s - p.s) < 60;
-    return Math.abs(s - p.s) < 70;
-  });
-  const line = (from, to, lane) => {
-    for (let s = from; s <= to; s += 150) if (!blocked(s, lane)) out.push({ s, lane, h: 16 });
-  };
-  line(200, 1500, 0);
-  line(1800, 2400, 1);
-  line(2550, 2950, 1);
-  line(3100, 3350, 0);
-  line(3620, 5400, 0);
-  line(5560, 6200, 1);
-  line(6460, 6960, 1);
-  line(7220, 7500, -1);
-  line(7640, 7860, -1);
-  const jumps = [
-    { s: 800, lane: 0 },
-    { s: 3480, lane: 0 },
-    { s: 5860, lane: 1 },
-    { s: 7960, lane: -1 },
-  ];
-  for (const j of jumps) {
-    out.push({ s: j.s - 100, lane: j.lane, h: 18 });
-    out.push({ s: j.s, lane: j.lane, h: 52, n: j.s === 800 ? 5 : 1 });
-    out.push({ s: j.s + 100, lane: j.lane, h: 18 });
-  }
-  out.push({ s: 7100, lane: -1, h: 20, n: 5 });
-  out.push({ s: 8080, lane: -1, h: 16, n: 5 });
-  return Object.freeze(out);
+function openLaneOf(p, from) {
+  if (p.kind === "drop") return p.lane;
+  const span = p.span || 1;
+  const open = [-1, 0, 1].filter((n) => n < p.lane || n >= p.lane + span);
+  let best = open[0];
+  for (const n of open) if (Math.abs(n - from) < Math.abs(best - from)) best = n;
+  return best;
 }
 
-const STARS = trail();
+// What each obstacle draws, as boxes in track units round its spot: [x0, x1, y0, y1, z0, z1], z along the track.
+function pieceBoxes(p) {
+  if (p.kind === "low") return [[-53, 53, 0, PIPE_TOP + 1, 0, 0]];
+  if (p.kind === "crate") return [[-41, 41, 0, PIPE_TOP + 1, 0, 26]];
+  if (p.kind === "block") return [[p.lane * LANE - LANE * 0.46 - 2, (p.lane + (p.span || 1) - 1) * LANE + LANE * 0.46 + 2, 0, 99, 0, 0]];
+  if (p.kind === "high") return [[-58, 58, BEAM_BOTTOM - 1, BEAM_TOP + 1, 0, 0], [-57, -49, 0, BEAM_TOP, 0, 0], [49, 57, 0, BEAM_TOP, 0, 0]];
+  if (p.kind === "duct") return [[-59, 59, BEAM_BOTTOM - 1, BEAM_TOP, 0, 0], [-57, -49, 0, BEAM_TOP - 2, 0, 0], [49, 57, 0, BEAM_TOP - 2, 0, 0]];
+  if (p.kind === "swing") return [[-57, 52, BEAM_BOTTOM - 1, BEAM_TOP + 1, 0, 24], [-57, -49, 0, BEAM_TOP + 14, -4, 4]];
+  if (p.kind === "gap") return [[-HALF - 2, HALF + 2, -13, 1, -15, 37]];
+  if (p.kind === "drop") return p.lane > 0 ? [[-HALF - 2, 6, -13, 1, -21, 43]] : [[-6, HALF + 2, -13, 1, -21, 43]];
+  return [];
+}
+
+// A star's radius on screen at scale s (screen px per track unit); far stars shrink with the track.
+function starRadius(s, big) {
+  return big ? Math.max(8, s * 16) + Math.max(2, 7 * Math.min(1, s)) : Math.max(4, s * 9);
+}
+
+// The screens the clear gap is measured on: two phones, a tablet, two computers.
+const CLEAR_VIEWS = [[360, 780], [375, 812], [768, 1024], [1100, 800], [1440, 900]];
+const STAR_GAP_PX = 3;
+const CLEAR_Z = 5;
+const clearMemo = new Map();
+
+function viewCam(w, h) {
+  const sNear = Math.min(w * 0.96, h * 0.6) / (HALF * 2);
+  return { w, horizon: h * 0.3, focal: PLAYER_Z * sNear, camH: (h * 0.78 - h * 0.3) / sNear };
+}
+
+function straightBox(c, pts) {
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  for (const [x, y, z] of pts) {
+    const s = c.focal / Math.max(NEAR, z);
+    const px = c.w * 0.5 + x * s;
+    const py = c.horizon + (c.camH - y) * s;
+    x0 = Math.min(x0, px);
+    x1 = Math.max(x1, px);
+    y0 = Math.min(y0, py);
+    y1 = Math.max(y1, py);
+  }
+  return [x0, y0, x1, y1];
+}
+
+// The stretch of track (star's spot minus the piece's spot) where a star in this lane at this height would touch
+// the piece's picture, at some distance on some screen, with STAR_GAP_PX to spare. null when it never does.
+export function starBlockedSpan(p, lane, h, big) {
+  const key = [p.kind, p.lane, p.span || 1, lane, h, big ? 1 : 0].join(":");
+  if (clearMemo.has(key)) return clearMemo.get(key);
+  const zs = [];
+  for (let z = 55; z <= PLAYER_Z + SEE; z += CLEAR_Z) zs.push(z);
+  const boxes = pieceBoxes(p);
+  const views = CLEAR_VIEWS.map(([w, hh]) => {
+    const c = viewCam(w, hh);
+    const piece = zs.map((z) => boxes.map((b) => straightBox(c, [[b[0], b[2], z + b[4]], [b[1], b[3], z + b[4]], [b[0], b[2], z + b[5]], [b[1], b[3], z + b[5]]])));
+    const star = zs.map((z) => {
+      const s = c.focal / Math.max(NEAR, z);
+      const r = starRadius(s, big) + STAR_GAP_PX;
+      const x = c.w * 0.5 + lane * LANE * s;
+      const y = c.horizon + (c.camH - h) * s;
+      return [x - r, y - r, x + r, y + r];
+    });
+    return { piece, star };
+  });
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (let d = -900; d <= 900; d += CLEAR_Z * 2) {
+    const k = d / CLEAR_Z;
+    let touch = false;
+    for (const v of views) {
+      for (let i = 0; i < zs.length && !touch; i++) {
+        const j = i + k;
+        if (j < 0 || j >= zs.length || zs[j] < 70) continue;
+        const a = v.star[j];
+        for (const b of v.piece[i]) if (a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]) touch = true;
+      }
+      if (touch) break;
+    }
+    if (touch) {
+      lo = Math.min(lo, d - CLEAR_Z * 2);
+      hi = Math.max(hi, d + CLEAR_Z * 2);
+    }
+  }
+  const span = lo <= hi ? [lo, hi] : null;
+  clearMemo.set(key, span);
+  return span;
+}
+
+function starClear(pieces, s, lane, h, big) {
+  for (const p of pieces) {
+    if (p.kind === "boost" || Math.abs(s - p.s) > 920) continue;
+    const span = starBlockedSpan(p, lane, h, big);
+    if (span && s - p.s >= span[0] && s - p.s <= span[1]) return false;
+  }
+  return true;
+}
+
+const STAR_STEP = 140;
+const STAR_LEAD = 520;
+const STAR_H = 16;
+
+function isDodge(p) {
+  return p.kind === "drop" || p.kind === "block";
+}
+
+// Stars between from and to, on a grid STAR_STEP apart: a line in the lane he will be in (from STAR_LEAD before a
+// dodge, its open lane), only where a star keeps clear of every piece. A line never changes lane round a corner
+// (the course keeps dodges away from corners), and no star sits on a corner's square or in the camera's swing.
+function layStars(pieces, corners, from, to) {
+  const out = [];
+  const dodges = pieces.filter(isDodge).sort((a, b) => a.s - b.s);
+  for (let s = Math.ceil(from / STAR_STEP) * STAR_STEP; s <= to; s += STAR_STEP) {
+    let lane = 0;
+    let switching = false;
+    for (const d of dodges) {
+      const at = d.s - STAR_LEAD;
+      if (Math.abs(s - at) < 90) switching = true;
+      if (s >= at) lane = openLaneOf(d, lane);
+    }
+    if (switching || corners.some((c) => s > c.s - 40 && s < c.s + 150)) continue;
+    if (starClear(pieces, s, lane, STAR_H, false)) out.push({ s, lane, h: STAR_H });
+  }
+  return out;
+}
+
+function lastS(course) {
+  const p = course.pieces[course.pieces.length - 1];
+  const c = course.corners[course.corners.length - 1];
+  return Math.max(p ? p.s : 0, c ? c.s : 0);
+}
+
+function starsIn(course, piece, corner, from, to) {
+  const pieces = piece ? course.pieces.concat([piece]) : course.pieces;
+  const corners = corner ? course.corners.concat([corner]) : course.corners;
+  return layStars(pieces, corners, from + 1, to - 1).length;
+}
+
+// The first spot after the last thing where the stretch before a piece holds o.need stars (o.cornerNeed right after a corner), at least o.gap(s) of run
+// after the last piece and 380 after a corner. A dodge right after a corner also leaves o.need stars in the lane
+// the turn kept him in before its stars lead off to the open lane.
+function placePiece(course, item, o) {
+  const prevP = course.pieces[course.pieces.length - 1];
+  const prevC = course.corners[course.corners.length - 1];
+  const from = lastS(course);
+  const afterCorner = prevC && prevC.s === from;
+  let s = Math.max(o.first || 0, afterCorner ? from + 380 : prevP ? from + o.gap(from) : 0);
+  for (let n = 0; n < 600; n++, s += 10) {
+    const p = Object.assign({}, item, { s });
+    if (starsIn(course, p, null, from, s) < (afterCorner ? o.cornerNeed : o.need)) continue;
+    if (isDodge(p) && afterCorner && starsIn(course, p, null, from, s - STAR_LEAD - 90) < o.cornerNeed) continue;
+    course.pieces.push(p);
+    return p;
+  }
+  throw new Error("no room for " + item.id);
+}
+
+// A corner: nothing within 300 before it, a dodge done before its swipe window opens, and o.cornerNeed stars before it.
+function placeCorner(course, item, o) {
+  const prevP = course.pieces[course.pieces.length - 1];
+  const from = lastS(course);
+  const tail = !prevP ? 0 : prevP.kind === "drop" ? 140 : prevP.kind === "block" ? 60 : 50;
+  for (let s = Math.max(from + 350, item.min || 0), n = 0; n < 600; n++, s += 10) {
+    const win = o.win(s);
+    if (prevP && (prevP.s + tail > s - 300 || (isDodge(prevP) && prevP.s + tail > s - win))) continue;
+    const c = { id: item.id, s, dir: item.dir, win };
+    if (starsIn(course, null, c, from, s) < o.cornerNeed) continue;
+    course.corners.push(c);
+    addSegment(course.segs, c);
+    return c;
+  }
+  throw new Error("no room for " + item.id);
+}
+
+const COURSE_PLAN = [
+  { id: "low0", kind: "low", lane: 0 },
+  { id: "high1", kind: "high", lane: 0 },
+  { id: "drop2", kind: "drop", lane: 1 },
+  { id: "turn1", dir: -1, min: 2560 },
+  { id: "duct3", kind: "duct", lane: 0 },
+  { id: "crate4", kind: "crate", lane: 0 },
+  { id: "swing5", kind: "swing", lane: 0 },
+  { id: "turn2", dir: 1 },
+  { id: "low6", kind: "low", lane: 0 },
+  { id: "high7", kind: "high", lane: 0 },
+  { id: "turn3", dir: -1 },
+  { id: "gap8", kind: "gap", lane: 0 },
+  { id: "block9", kind: "block", lane: 0, span: 2 },
+];
+// Rocket boosts, each halfway along the stretch after a piece; lane null puts it in the stars' lane.
+const BOOST_PLAN = [
+  { id: "boostA", after: "high1", lane: -1 },
+  { id: "boostB", after: "duct3", lane: null },
+  { id: "boostC", after: "low6", lane: -1 },
+];
+
+function laneOfStarsAt(pieces, s) {
+  let lane = 0;
+  for (const d of pieces.filter(isDodge).sort((a, b) => a.s - b.s)) if (s >= d.s - STAR_LEAD) lane = openLaneOf(d, lane);
+  return lane;
+}
+
+function buildCourse(plan = COURSE_PLAN, boosts = BOOST_PLAN) {
+  const course = { pieces: [], corners: [], segs: buildSegments([]) };
+  const o = { need: 2, cornerNeed: 3, gap: () => Math.round(SPEED_FAST * 1.6), win: () => TURN_WINDOW };
+  for (const item of plan) {
+    if (item.dir) placeCorner(course, item, o);
+    else placePiece(course, item, o);
+  }
+  const things = course.pieces.map((p) => p.s).concat(course.corners.map((c) => c.s)).sort((a, b) => a - b);
+  const length = lastS(course) + 520;
+  for (const b of boosts) {
+    const after = course.pieces.find((p) => p.id === b.after);
+    const next = things.find((s) => s > after.s);
+    const s = Math.round((after.s + next) / 2);
+    course.pieces.push({ id: b.id, kind: "boost", s, lane: b.lane == null ? laneOfStarsAt(course.pieces, s) : b.lane });
+  }
+  course.pieces.sort((a, b) => a.s - b.s);
+  const stars = layStars(course.pieces, course.corners, 100, length - 120);
+  // Two big stars: the first one after the first jump, and the last one before the hatch.
+  const firstJump = course.pieces.find((p) => p.kind === "low");
+  for (const pick of [stars.find((st) => st.s > firstJump.s && starClear(course.pieces, st.s, st.lane, st.h, true)), stars.slice().reverse().find((st) => starClear(course.pieces, st.s, st.lane, st.h, true))]) {
+    if (pick) pick.n = 5;
+  }
+  return { pieces: course.pieces, corners: course.corners, segs: course.segs, stars, length };
+}
+
+// FOREVER's speed along the run: the course's slow start, then a slow climb to FOREVER_TOP.
+const FOREVER_TOP = 330;
+const FOREVER_CLIMB = 0.0045;
+function foreverSpeed(s) {
+  if (s < SLOW_UNTIL) return SPEED_SLOW;
+  const u = Math.min(1, (s - SLOW_UNTIL) / 480);
+  return Math.min(FOREVER_TOP, SPEED_SLOW + (SPEED_FAST - SPEED_SLOW) * u + Math.max(0, s - SLOW_UNTIL - 480) * FOREVER_CLIMB);
+}
+
+const FOREVER_KINDS = ["low", "high", "crate", "duct", "drop", "swing", "low", "block", "high", "gap"];
+
+function foreverCourse(seed) {
+  return { pieces: [], corners: [], segs: buildSegments([]), stars: [], length: Infinity, seed, made: 0, sinceCorner: 0, starTo: 100 };
+}
+
+function foreverRand(course) {
+  course.seed = (course.seed * 16807) % 2147483647;
+  return (course.seed - 1) / 2147483646;
+}
+
+// FOREVER builds ahead of him with the course's own rules: pieces come closer as it goes (less run between them,
+// fewer stars), and a corner every few pieces, more often as it goes. The 1.7 second swipe window stays 1.7 seconds.
+function growForever(course, upTo) {
+  while (lastS(course) < upTo) {
+    const k = course.made;
+    const o = {
+      need: k < 8 ? 2 : 1,
+      cornerNeed: 3,
+      first: 600,
+      gap: (s) => Math.round(foreverSpeed(s) * Math.max(1.2, 2 - k * 0.025)),
+      win: (s) => Math.round(1.7 * Math.max(SPEED_FAST, foreverSpeed(s))),
+    };
+    if (course.pieces.length && course.sinceCorner >= Math.max(2, 4 - Math.floor(k / 10))) {
+      placeCorner(course, { id: "fturn" + course.corners.length, dir: foreverRand(course) < 0.5 ? -1 : 1 }, o);
+      course.sinceCorner = 0;
+    } else {
+      const kind = FOREVER_KINDS[Math.floor(foreverRand(course) * FOREVER_KINDS.length)];
+      const item = { id: "f" + k, kind, lane: 0 };
+      if (kind === "drop") item.lane = foreverRand(course) < 0.5 ? -1 : 1;
+      if (kind === "block") Object.assign(item, { lane: foreverRand(course) < 0.5 ? -1 : 0, span: 2 });
+      placePiece(course, item, o);
+      course.made += 1;
+      course.sinceCorner += 1;
+    }
+    // Stars are settled two things back, where nothing still to come can crowd them.
+    const marks = course.pieces.map((p) => p.s).concat(course.corners.map((c) => c.s)).sort((a, b) => a - b);
+    const settle = marks.length > 2 ? marks[marks.length - 3] : 0;
+    if (settle > course.starTo) {
+      for (const st of layStars(course.pieces, course.corners, course.starTo + 1, settle)) course.stars.push(st);
+      course.starTo = settle;
+    }
+  }
+}
+
+const COURSE = buildCourse();
+const PIECES = Object.freeze(COURSE.pieces.map((p) => Object.freeze(p)));
+const CORNERS = Object.freeze(COURSE.corners.map((c) => Object.freeze(c)));
+const SEGS = Object.freeze(COURSE.segs);
+const STARS = Object.freeze(COURSE.stars.map((st) => Object.freeze(st)));
+const LENGTH = COURSE.length;
+const HATCH_S = LENGTH + 160;
 
 const TEACH_JUMP = "low0";
 const TEACH_DUCK = "high1";
 
-function starBank() {
+function starBank(stars) {
   let n = 0;
-  for (const s of STARS) n += s.n || 1;
+  for (const s of stars) n += s.n || 1;
   return n;
 }
 
@@ -192,7 +443,8 @@ function writeStore(key, value) {
   try { localStorage.setItem(key, String(value)); } catch (e) { /* private mode */ }
 }
 
-export const FEEL_COURSE = Object.freeze({ PIECES, STARS, CORNERS, PIPE_TOP, HALF, TURN_WINDOW, SPEED_FAST });
+export const FEEL_COURSE = Object.freeze({ PIECES, STARS, CORNERS, PIPE_TOP, HALF, TURN_WINDOW, SPEED_FAST, LENGTH, STAR_STEP, STAR_LEAD, starBank });
+export const FEEL_FOREVER = Object.freeze({ foreverCourse, growForever, foreverSpeed });
 // The window Bob washes is the party hall's big window from outside: in the locked hall picture it is 625 by 163
 // (x 37 to 662, y 75 to 238) with its far end rounded, so here it keeps that shape and 625:163, in the rig's units.
 // Through it the party goes on: the locked hall in its 960 by 640 game space with the party's lights and the
@@ -213,6 +465,11 @@ export function startSpacesuitFeel(canvas, options) {
   const drive = opts.drive || null;
   const speedMul = opts.speed > 0 ? opts.speed : 1;
   const ctx = canvas.getContext("2d");
+  const REGULAR = { pieces: PIECES, corners: CORNERS, segs: SEGS, stars: STARS, length: LENGTH };
+  let C = REGULAR;
+  let forever = false;
+  let hasCleared = readStore(CLEARED) != null;
+  const segAt = (s) => segIndexIn(C.corners, s);
   canvas.style.touchAction = "none";
 
   let V = { w: 960, h: 640, ground: 520, phone: false };
@@ -253,6 +510,13 @@ export function startSpacesuitFeel(canvas, options) {
   let turnQueued = -1;
   let swingT = 0;
   let swingDir = 0;
+  // Corner timing cues: the camera leans toward a bend while its window is open, and snaps further on a good swipe.
+  let leanNow = 0;
+  let swingLean = 0;
+  let cue = "";
+  let cueT = 9;
+  let ringT = 0;
+  let lateCorner = null;
   let segLock = -1;
   let octoClear = true;
   let washerOnDome = true;
@@ -320,14 +584,19 @@ export function startSpacesuitFeel(canvas, options) {
     const bw = Math.max(44, Math.floor((cw - 36 - gapB) / 2));
     const by = panelY + ch - 72;
     const bx = (v.w - cw) / 2 + 18;
+    // Once the course has been won on this device, the win card has FOREVER between PLAY AGAIN and NEXT.
+    const offer = card === "win" && hasCleared;
+    const bw3 = Math.max(44, Math.floor((cw - 24 - gapB * 2) / 3));
+    const bx3 = (v.w - cw) / 2 + 12;
     return {
       duck: { x: margin, y, w: btn, h: btn },
       jump: { x: v.w - margin - btn, y, w: btn, h: btn },
-      give: card === "lose"
+      give: card === "lose" || card === "forever"
         ? { x: bx + bw + gapB, y: by, w: bw, h: 56 }
         : { x: margin, y: 8, w: 118, h: 48 },
-      again: { x: bx, y: by, w: bw, h: 56 },
-      next: { x: bx + bw + gapB, y: by, w: bw, h: 56 },
+      again: offer ? { x: bx3, y: by, w: bw3, h: 56 } : { x: bx, y: by, w: bw, h: 56 },
+      forever: offer ? { x: bx3 + bw3 + gapB, y: by, w: bw3, h: 56 } : { x: -1000, y: -1000, w: 0, h: 0 },
+      next: offer ? { x: bx3 + (bw3 + gapB) * 2, y: by, w: bw3, h: 56 } : { x: bx + bw + gapB, y: by, w: bw, h: 56 },
       panelY,
       panelH: ch,
     };
@@ -355,24 +624,24 @@ export function startSpacesuitFeel(canvas, options) {
   }
 
   function worldOf(s, x, i) {
-    const g = SEGS[i == null ? segIndex(s) : i];
+    const g = C.segs[i == null ? segAt(s) : i];
     const d = s - g.from;
     return { x: g.ox + g.hx * d + g.rx * x, z: g.oz + g.hz * d + g.rz * x };
   }
 
   function camYaw() {
-    const a = SEGS[Math.min(turned, SEGS.length - 1)].a;
-    if (swingT <= 0) return a;
+    const a = C.segs[Math.min(turned, C.segs.length - 1)].a;
+    if (swingT <= 0) return a + leanNow;
     const u = 1 - swingT / SWING;
     const e = u * u * (3 - 2 * u);
-    return a - swingDir * (Math.PI / 2) * (1 - e);
+    return a - swingDir * (Math.PI / 2 - swingDir * swingLean) * (1 - e);
   }
 
   function view() {
     const yaw = camYaw();
     const hx = Math.sin(yaw);
     const hz = Math.cos(yaw);
-    const p = worldOf(progress, 0, Math.min(turned, SEGS.length - 1));
+    const p = worldOf(progress, 0, Math.min(turned, C.segs.length - 1));
     return { px: p.x - hx * PLAYER_Z, pz: p.z - hz * PLAYER_Z, hx, hz, rx: hz, rz: -hx, yaw };
   }
 
@@ -401,7 +670,8 @@ export function startSpacesuitFeel(canvas, options) {
 
   function runSpeed() {
     let v = SPEED_SLOW;
-    if (progress >= SLOW_UNTIL) {
+    if (forever) v = foreverSpeed(progress);
+    else if (progress >= SLOW_UNTIL) {
       const u = Math.min(1, (progress - SLOW_UNTIL) / 480);
       v = SPEED_SLOW + (SPEED_FAST - SPEED_SLOW) * u;
     }
@@ -443,11 +713,11 @@ export function startSpacesuitFeel(canvas, options) {
   }
 
   function inGapAt(s) {
-    return PIECES.some((p) => p.kind === "gap" && s > p.s - 14 && s < p.s + 36);
+    return C.pieces.some((p) => p.kind === "gap" && s > p.s - 14 && s < p.s + 36);
   }
 
   function dropAt(s) {
-    return PIECES.find((p) => p.kind === "drop" && s > p.s - 20 && s < p.s + 42) || null;
+    return C.pieces.find((p) => p.kind === "drop" && s > p.s - 20 && s < p.s + 42) || null;
   }
 
   function stumble(id) {
@@ -489,6 +759,23 @@ export function startSpacesuitFeel(canvas, options) {
     bestStars = prevS == null ? shownStars : Math.max(prevS, shownStars);
     writeStore(BEST_TIME, bestTime);
     writeStore(BEST_STARS, bestStars);
+    writeStore(CLEARED, 1);
+    hasCleared = true;
+  }
+
+  // FOREVER ends when the octopus gets him: the time he lasted is the score, longest is best.
+  function endForever() {
+    for (const fly of flies) shownStars += fly.n || 1;
+    flies.length = 0;
+    card = "forever";
+    cardTime = 0;
+    const time = Math.round(finishTime * 10) / 10;
+    const prevT = readStore(FOREVER_TIME);
+    const prevS = readStore(FOREVER_STARS);
+    bestTime = prevT == null ? time : Math.max(prevT, time);
+    bestStars = prevS == null ? shownStars : Math.max(prevS, shownStars);
+    writeStore(FOREVER_TIME, bestTime);
+    writeStore(FOREVER_STARS, bestStars);
   }
 
   function endGiveUp() {
@@ -507,7 +794,10 @@ export function startSpacesuitFeel(canvas, options) {
     onEnd({ won: true, passed: true, points: shownStars, seconds: Math.round(finishTime * 10) / 10 });
   }
 
-  function resetRun() {
+  function resetRun(mode) {
+    forever = mode === "forever";
+    C = forever ? foreverCourse(1 + 104729 * (lungeRun + 1)) : REGULAR;
+    if (forever) growForever(C, SEE + 1600);
     progress = 0;
     playTime = 0;
     finishTime = 0;
@@ -534,6 +824,12 @@ export function startSpacesuitFeel(canvas, options) {
     turnQueued = -1;
     swingT = 0;
     swingDir = 0;
+    leanNow = 0;
+    swingLean = 0;
+    cue = "";
+    cueT = 9;
+    ringT = 0;
+    lateCorner = null;
     lungeSeed = 1 + 7919 * lungeRun++;
     washerOnDome = true;
     windowView = "";
@@ -551,12 +847,12 @@ export function startSpacesuitFeel(canvas, options) {
     cleared.clear();
     flies.length = 0;
     for (const k in wobble) delete wobble[k];
-    if (opts.from > 0) {
-      progress = Math.min(LENGTH - 10, opts.from);
-      turned = segIndex(progress);
+    if (opts.from > 0 && !forever) {
+      progress = Math.min(C.length - 10, opts.from);
+      turned = segAt(progress);
       playTime = 1.5;
-      for (const p of PIECES) if (p.s < progress) cleared.add(p.id);
-      STARS.forEach((s, i) => { if (s.s < progress) got.add(i); });
+      for (const p of C.pieces) if (p.s < progress) cleared.add(p.id);
+      C.stars.forEach((s) => { if (s.s < progress) got.add(s); });
     }
   }
 
@@ -614,6 +910,7 @@ export function startSpacesuitFeel(canvas, options) {
   }
 
   function tickPlay(dt) {
+    if (forever) growForever(C, progress + SEE + 1400);
     playTime += dt;
     const spd = runSpeed();
     progress += spd * dt;
@@ -647,12 +944,11 @@ export function startSpacesuitFeel(canvas, options) {
     jumpQueued = false;
 
     const h = jumpH();
-    for (let i = 0; i < STARS.length; i++) {
-      if (got.has(i)) continue;
-      const star = STARS[i];
+    for (const star of C.stars) {
+      if (got.has(star)) continue;
       const ahead = star.s - progress;
       if (Math.abs(ahead) < 26 && Math.abs(laneX - star.lane) < 0.55 && Math.abs(h - star.h) < 22) {
-        got.add(i);
+        got.add(star);
         const p = project(star.lane * LANE, star.h, PLAYER_Z + ahead);
         flies.push({ x: p.x, y: p.y, t: 0, life: 0.36, n: star.n || 1 });
         blip();
@@ -664,7 +960,7 @@ export function startSpacesuitFeel(canvas, options) {
       flies.shift();
     }
 
-    for (const p of PIECES) {
+    for (const p of C.pieces) {
       if (cleared.has(p.id)) continue;
       const ahead = p.s - progress;
       if (ahead < -40) {
@@ -675,7 +971,7 @@ export function startSpacesuitFeel(canvas, options) {
         if (ahead > 16) continue;
         if (Math.abs(laneX - p.lane) < 0.6) {
           boostT = 0;
-          const c = CORNERS[turned];
+          const c = C.corners[turned];
           const room = c ? (c.s - BOOST_CLEAR - progress) / (runSpeed() * 1.45) : 3;
           boostT = Math.max(0, Math.min(3, room));
           chaseGoal = Math.min(170, chase + 55);
@@ -693,7 +989,7 @@ export function startSpacesuitFeel(canvas, options) {
       if (phase !== "play") return;
     }
 
-    if (progress >= LENGTH) beginEnding();
+    if (progress >= C.length) beginEnding();
   }
 
   function beginEnding() {
@@ -705,11 +1001,9 @@ export function startSpacesuitFeel(canvas, options) {
 
   function glowFor() {
     if (phase !== "play") return "";
-    const first = CORNERS[0];
-    if (turned === 0 && turnQueued !== 0 && first.s - progress <= TURN_WINDOW && first.s - progress > 0) {
-      return "turn";
-    }
-    for (const p of PIECES) {
+    const c = C.corners[turned];
+    if (c && turnQueued !== turned && c.s - progress <= c.win && c.s - progress > 0) return "turn";
+    for (const p of C.pieces) {
       if (p.id !== TEACH_JUMP && p.id !== TEACH_DUCK && p.id !== "drop2") continue;
       if (cleared.has(p.id)) continue;
       const ahead = p.s - progress;
@@ -724,7 +1018,7 @@ export function startSpacesuitFeel(canvas, options) {
   function nearest() {
     const spd = phase === "play" ? runSpeed() : SPEED_SLOW;
     let best = null;
-    for (const p of PIECES) {
+    for (const p of C.pieces) {
       if (p.kind === "boost") continue;
       if (cleared.has(p.id)) continue;
       const ahead = p.s - progress;
@@ -746,13 +1040,23 @@ export function startSpacesuitFeel(canvas, options) {
       const lim = duck ? 180 : move ? 520 : spd * 0.36;
       if (near.ahead < lim) act = near;
     }
-    const corner = phase === "play" ? CORNERS[turned] : null;
-    if (corner && turnQueued !== turned && corner.s - progress < TURN_WINDOW && corner.s - progress >= 0) {
+    const corner = phase === "play" ? C.corners[turned] : null;
+    if (corner && turnQueued !== turned && corner.s - progress < corner.win && corner.s - progress >= 0) {
       act = { id: corner.id, kind: "turn", ahead: corner.s - progress, lane: corner.dir };
     }
     const glow = glowFor();
     return {
-      phase: card === "win" ? "win" : card === "lose" ? "lose" : phase,
+      phase: card || phase,
+      forever,
+      cleared: hasCleared,
+      turnCue: turnCueNow(glow),
+      nextStarLane: nextStarLane(),
+      intro: phase === "intro" ? introBeatAt(introT).id : "",
+      lean: leanNow,
+      ring: ringT > 0,
+      starGap: opts.measure && phase === "play" ? starGapNow() : null,
+      best: { time: bestTime, stars: bestStars },
+      bar: phase === "play" && !forever,
       ending: endingT,
       x: progress,
       seconds: phase === "play" ? playTime : finishTime,
@@ -772,7 +1076,7 @@ export function startSpacesuitFeel(canvas, options) {
       lunge: octoLunge(),
       lunges: lungeLog.slice(),
       stars: shownStars,
-      starTotal: starBank(),
+      starTotal: starBank(C.stars),
       flying: flies.length,
       glow,
       jumping: jumpT > 0,
@@ -791,6 +1095,8 @@ export function startSpacesuitFeel(canvas, options) {
         giveY: m.give.y + m.give.h / 2,
         againX: m.again.x + m.again.w / 2,
         againY: m.again.y + m.again.h / 2,
+        foreverX: m.forever.x + m.forever.w / 2,
+        foreverY: m.forever.y + m.forever.h / 2,
         nextX: m.next.x + m.next.w / 2,
         nextY: m.next.y + m.next.h / 2,
         cardX: m.next.x + m.next.w / 2,
@@ -814,32 +1120,61 @@ export function startSpacesuitFeel(canvas, options) {
 
   // Temple Run's rule: a swipe toward a corner just ahead turns; any other side swipe changes lane.
   function cornerAhead() {
-    const c = CORNERS[turned];
+    const c = C.corners[turned];
     if (!c) return null;
     const ahead = c.s - progress;
-    return ahead <= TURN_WINDOW ? { c, ahead } : null;
+    return ahead <= c.win ? { c, ahead } : null;
+  }
+
+  // A swipe toward the bend this far before its window is "too early": it still changes lane.
+  const EARLY = 200;
+  function cueFlash(kind) {
+    cue = kind;
+    cueT = 0;
+  }
+
+  function leanTarget() {
+    const c = phase === "play" ? C.corners[turned] : null;
+    if (!c) return 0;
+    const ahead = c.s - progress;
+    if (ahead > c.win || ahead < 0) return 0;
+    return c.dir * (turnQueued === turned ? LEAN_LOCK : LEAN_OPEN * (1 - ahead / c.win));
   }
 
   function nudgeLane(dir) {
     if (phase !== "play") return;
     const near = cornerAhead();
     if (near && dir === near.c.dir) {
+      if (turnQueued !== turned) cueFlash("good");
       turnQueued = turned;
       return;
     }
+    const c = C.corners[turned];
+    if (c && dir === c.dir && c.s - progress > c.win && c.s - progress <= c.win + EARLY) cueFlash("early");
     lane = Math.max(-1, Math.min(1, lane + dir));
   }
 
   function tickTurn(dt) {
     swingT = Math.max(0, swingT - dt);
-    const c = CORNERS[turned];
+    cueT += dt;
+    ringT = Math.max(0, ringT - dt);
+    const want = leanTarget();
+    leanNow += (want - leanNow) * Math.min(1, dt * (turnQueued === turned ? 16 : 5));
+    const c = C.corners[turned];
     if (!c || progress < c.s) return;
     const made = turnQueued === turned;
     turned += 1;
     turnQueued = -1;
     swingT = SWING;
     swingDir = c.dir;
-    if (!made) stumble(c.id);
+    swingLean = leanNow;
+    leanNow = 0;
+    if (made) ringT = RING;
+    else {
+      stumble(c.id);
+      cueFlash("late");
+      lateCorner = c;
+    }
   }
 
   function wakeRunMusic() {
@@ -902,13 +1237,15 @@ export function startSpacesuitFeel(canvas, options) {
     const p = toLogical(e);
     const m = layout();
     if (card === "win") {
-      if (cardTime >= 0.25 && hitRect(p, m.next)) endWin();
-      else if (cardTime >= 0.25 && hitRect(p, m.again)) resetRun();
+      if (cardTime < 0.25) return;
+      if (hitRect(p, m.next)) endWin();
+      else if (hitRect(p, m.again)) resetRun();
+      else if (hasCleared && hitRect(p, m.forever)) resetRun("forever");
       return;
     }
-    if (card === "lose") {
+    if (card === "lose" || card === "forever") {
       if (cardTime < 0.25) return;
-      if (hitRect(p, m.again)) resetRun();
+      if (hitRect(p, m.again)) resetRun(card === "forever" ? "forever" : "");
       else if (hitRect(p, m.give)) endGiveUp();
       return;
     }
@@ -1008,7 +1345,7 @@ export function startSpacesuitFeel(canvas, options) {
     const r = V.phone ? V.w * 0.62 : V.h * 0.42;
     // Placed from where the window washer hangs, so his window is on the dome at every screen size.
     const c = cam();
-    const washerX = V.w / 2 - (HALF + WASHER_OUT) * (c.focal / 400);
+    const washerX = V.w / 2 - (HALF + washerOut()) * (c.focal / 400);
     return { r, cx: Math.min(washerX - r * 0.3, V.w * 0.25), cy: horizon + r * 0.62 };
   }
 
@@ -1157,8 +1494,8 @@ export function startSpacesuitFeel(canvas, options) {
   // Each straight's rail on one side runs from where the last corner's square ends to where the next one begins:
   // the inside rail stops short of the corner (the opening), the outside rail wraps round it.
   function railRange(i, side) {
-    const g = SEGS[i];
-    const next = CORNERS[i];
+    const g = C.segs[i];
+    const next = C.corners[i];
     const start = i === 0 ? -1e9 : g.from + (side === g.dir ? HALF : -HALF);
     const end = next ? next.s + (side === next.dir ? -HALF : HALF) : 1e9;
     return [start, end];
@@ -1277,7 +1614,7 @@ export function startSpacesuitFeel(canvas, options) {
 
   // The outside quarter of a corner's square, past where the straight ends: the walkway's far end and its turn.
   function paintCornerCap(k) {
-    const c = CORNERS[k];
+    const c = C.corners[k];
     const i = k;
     const x0 = c.dir < 0 ? 0 : -HALF;
     const x1 = c.dir < 0 ? HALF : 0;
@@ -1306,13 +1643,13 @@ export function startSpacesuitFeel(canvas, options) {
   }
 
   function paintRoad() {
-    const holes = PIECES.filter((p) => p.kind === "gap" || p.kind === "drop").map(holeOf);
+    const holes = C.pieces.filter((p) => p.kind === "gap" || p.kind === "drop").map(holeOf);
     paintBraces();
     const { lo, hi } = roadSpan();
     const marks = [lo, hi];
     for (let s = Math.ceil(lo / 28) * 28; s < hi; s += 28) marks.push(s);
     for (const hole of holes) marks.push(hole.start, hole.end);
-    for (const c of CORNERS) marks.push(c.s, c.s - HALF, c.s + HALF);
+    for (const c of C.corners) marks.push(c.s, c.s - HALF, c.s + HALF);
     const cuts = marks.filter((s) => s >= lo && s <= hi).sort((a, b) => a - b);
     const items = [];
     const v = view();
@@ -1321,10 +1658,10 @@ export function startSpacesuitFeel(canvas, options) {
       const a = cuts[k];
       const b = cuts[k + 1];
       if (b - a < 0.5) continue;
-      const i = segIndex((a + b) / 2);
+      const i = segAt((a + b) / 2);
       items.push({ a, b, i, d: depth(i, (a + b) / 2) });
     }
-    CORNERS.forEach((c, k) => {
+    C.corners.forEach((c, k) => {
       if (c.s + HALF < lo || c.s > hi) return;
       items.push({ cap: k, d: depth(k, c.s + HALF / 2) + 0.01 });
     });
@@ -1356,7 +1693,7 @@ export function startSpacesuitFeel(canvas, options) {
     for (const hole of holes) {
       const zStart = PLAYER_Z + (hole.start - progress);
       if (hole.end > lo && hole.start < hi) {
-        segLock = segIndex(hole.start);
+        segLock = segAt(hole.start);
         paintEdgeLip(zStart, hole.x0, hole.x1);
         segLock = -1;
       }
@@ -1368,14 +1705,14 @@ export function startSpacesuitFeel(canvas, options) {
     if (inGapAt(s)) return false;
     const drop = dropAt(s);
     if (drop && ((drop.lane > 0 && side < 0) || (drop.lane < 0 && side > 0))) return false;
-    return s < HATCH_S;
+    return s < (C.length + 160);
   }
 
   // The stretches of one side's rail in sight, each on its own straight.
   function railRuns(side) {
     const { lo, hi } = roadSpan();
     const out = [];
-    for (let i = 0; i < SEGS.length; i++) {
+    for (let i = 0; i < C.segs.length; i++) {
       const r = railRange(i, side);
       const a = Math.max(r[0], lo);
       const b = Math.min(r[1], hi);
@@ -1479,37 +1816,92 @@ export function startSpacesuitFeel(canvas, options) {
 
   const OVERHEAD = { high: 1, duct: 1, swing: 1 };
 
-  // Pieces beyond Squatch draw before him, pieces he has reached draw after him, so a bar he ducks under passes
-  // in front of him.
-  function paintPieces(near) {
-    const list = PIECES.map((p) => ({ p, z: PLAYER_Z + (p.s - progress) }))
-      .filter((o) => o.z > 55 && o.z < PLAYER_Z + SEE && (near ? o.z < PLAYER_Z : o.z >= PLAYER_Z))
-      .sort((a, b) => b.z - a.z);
-    for (const o of list) {
-      const p = o.p;
-      const z = o.z;
-      const wob = wobble[p.id] || 0;
-      ctx.save();
-      if (wob > 0) {
-        const c = project(0, 12, z);
-        ctx.translate(c.x, c.y);
-        ctx.rotate(Math.sin(wob * 40) * 0.08);
-        ctx.translate(-c.x, -c.y);
-      }
-      if (OVERHEAD[p.kind]) paintBarShadow(z);
-      else if (p.kind !== "gap" && p.kind !== "drop") {
-        const deck = project(p.lane ? p.lane * LANE : 0, 0, z);
-        dropShadow(deck.x, deck.y, Math.max(10, deck.s * 16), Math.max(4, deck.s * 5));
-      }
-      if (p.kind === "low") paintFloorPipe(z);
-      else if (p.kind === "crate") paintCargo(z);
-      else if (p.kind === "block") paintBlock(z, p.lane, p.span || 1);
-      else if (p.kind === "high") paintOverhead(z);
-      else if (p.kind === "duct") paintDuct(z);
-      else if (p.kind === "swing") paintSwing(z);
-      else if (p.kind === "boost") paintBoost(z, p.lane);
-      ctx.restore();
+  // Pieces and stars beyond Squatch draw before him, those he has reached draw after him (so a bar he ducks under
+  // passes in front of him), each list far to near, so nothing is ever painted over a thing in front of it.
+  function thingsInView(near) {
+    const list = [];
+    for (const p of C.pieces) {
+      const z = PLAYER_Z + (p.s - progress);
+      if (z > 55 && z < PLAYER_Z + SEE && (near ? z < PLAYER_Z : z >= PLAYER_Z)) list.push({ p, z });
     }
+    for (const st of C.stars) {
+      if (got.has(st)) continue;
+      const z = PLAYER_Z + (st.s - progress);
+      if (z >= 70 && z <= PLAYER_Z + SEE && (near ? z < PLAYER_Z : z >= PLAYER_Z)) list.push({ st, z });
+    }
+    return list.sort((a, b) => b.z - a.z);
+  }
+
+  function paintThings(near) {
+    for (const o of thingsInView(near)) {
+      if (o.st) paintWorldStar(o.st, o.z);
+      else paintPiece(o.p, o.z);
+    }
+  }
+
+  function paintPiece(p, z) {
+    const wob = wobble[p.id] || 0;
+    ctx.save();
+    if (wob > 0) {
+      const c = project(0, 12, z);
+      ctx.translate(c.x, c.y);
+      ctx.rotate(Math.sin(wob * 40) * 0.08);
+      ctx.translate(-c.x, -c.y);
+    }
+    if (OVERHEAD[p.kind]) paintBarShadow(z);
+    else if (p.kind !== "gap" && p.kind !== "drop") {
+      const deck = project(p.lane ? p.lane * LANE : 0, 0, z);
+      dropShadow(deck.x, deck.y, Math.max(10, deck.s * 16), Math.max(4, deck.s * 5));
+    }
+    if (p.kind === "low") paintFloorPipe(z);
+    else if (p.kind === "crate") paintCargo(z);
+    else if (p.kind === "block") paintBlock(z, p.lane, p.span || 1);
+    else if (p.kind === "high") paintOverhead(z);
+    else if (p.kind === "duct") paintDuct(z);
+    else if (p.kind === "swing") paintSwing(z);
+    else if (p.kind === "boost") paintBoost(z, p.lane);
+    ctx.restore();
+  }
+
+  // How close (screen px) the nearest star comes to the picture of any piece in view; below 0 they overlap.
+  function starGapNow() {
+    const box = (pts) => {
+      const q = pts.filter((p) => p.cz >= NEAR);
+      if (!q.length) return null;
+      return [Math.min(...q.map((p) => p.x)), Math.min(...q.map((p) => p.y)), Math.max(...q.map((p) => p.x)), Math.max(...q.map((p) => p.y))];
+    };
+    const things = thingsInView(false).concat(thingsInView(true));
+    const pieces = [];
+    const stars = [];
+    for (const o of things) {
+      if (o.st) {
+        const p = project(o.st.lane * LANE, o.st.h, o.z);
+        const r = starRadius(p.s, (o.st.n || 1) > 1);
+        stars.push({ id: o.st.s + ":" + o.st.lane, b: [p.x - r, p.y - r, p.x + r, p.y + r] });
+      } else if (o.p.kind !== "boost") {
+        for (const b of pieceBoxes(o.p)) {
+          const pts = [];
+          for (const x of [b[0], b[1]]) for (const y of [b[2], b[3]]) for (const dz of [b[4], b[5]]) pts.push(project(x, y, o.z + dz));
+          const bb = box(pts);
+          if (bb) pieces.push({ id: o.p.id, b: bb });
+        }
+      }
+    }
+    let gap = Infinity;
+    let pair = null;
+    const onScreen = (b) => b[2] > 0 && b[0] < V.w && b[3] > 0 && b[1] < V.h;
+    for (const s of stars) {
+      if (!onScreen(s.b)) continue;
+      for (const p of pieces) {
+        if (!onScreen(p.b)) continue;
+        const d = Math.max(s.b[0] - p.b[2], p.b[0] - s.b[2], s.b[1] - p.b[3], p.b[1] - s.b[3]);
+        if (d < gap) {
+          gap = d;
+          pair = s.id + "/" + p.id;
+        }
+      }
+    }
+    return { gap, pair };
   }
 
   // The dark band on the floor right under a bar: the bar's own shadow, so its depth reads.
@@ -1729,25 +2121,18 @@ export function startSpacesuitFeel(canvas, options) {
     ctx.strokeRect(left.x, top.y, w, h);
   }
 
-  const STAR_ORDER = STARS.map((s, i) => i).sort((a, b) => STARS[b].s - STARS[a].s);
-
-  function paintStarsWorld(near) {
-    for (const i of STAR_ORDER) {
-      if (got.has(i)) continue;
-      const star = STARS[i];
-      const z = PLAYER_Z + (star.s - progress);
-      if (z < 70 || z > PLAYER_Z + SEE || (near ? z >= PLAYER_Z : z < PLAYER_Z)) continue;
-      const p = project(star.lane * LANE, star.h, z);
-      const big = (star.n || 1) > 1;
-      const r = big ? Math.max(18, p.s * 16) : Math.max(10, p.s * 9);
-      if (big) {
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, r + 7, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(143, 220, 255, 0.4)";
-        ctx.fill();
-      }
-      paintStar(p.x, p.y, r);
-    }
+  function paintWorldStar(star, z) {
+    const p = project(star.lane * LANE, star.h, z);
+    const big = (star.n || 1) > 1;
+    const r = starRadius(p.s, big);
+    if (big) {
+      const core = Math.max(8, p.s * 16);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(143, 220, 255, 0.4)";
+      ctx.fill();
+      paintStar(p.x, p.y, core);
+    } else paintStar(p.x, p.y, r);
   }
 
   function suitLimb(x0, y0, x1, y1, x2, y2, w) {
@@ -2095,6 +2480,80 @@ export function startSpacesuitFeel(canvas, options) {
     return projCam(laneX * LANE, h, PLAYER_Z);
   }
 
+  function cornerPath(c, i0) {
+    ctx.beginPath();
+    let on = false;
+    for (let s = Math.max(c.s - 40, progress + 30); s <= c.s + 260; s += 20) {
+      const p = projWorld(worldOf(s, 0, s < c.s ? i0 : i0 + 1), 1);
+      if (p.cz < NEAR) {
+        on = false;
+        continue;
+      }
+      if (on) ctx.lineTo(p.x, p.y);
+      else ctx.moveTo(p.x, p.y);
+      on = true;
+    }
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+  }
+
+  // The bend glows pale blue while its swipe window is open (pulsing: now is the time). A good swipe makes it
+  // solid with a quick flash, and a pale-blue ring pulses at his feet as he snaps round. Too early or too late
+  // flashes the bend red.
+  function nextStarLane() {
+    for (const st of C.stars) if (!got.has(st) && st.s > progress + 10 && st.s < progress + 700) return st.lane;
+    return null;
+  }
+
+  function turnCueNow(glow) {
+    if (cueT < CUE_LEN && cue) return cue;
+    const c = C.corners[turned];
+    if (phase === "play" && c && turnQueued === turned && c.s - progress > 0) return "locked";
+    return glow === "turn" ? "open" : "";
+  }
+
+  function paintCornerCue(glow) {
+    if (phase !== "play") return;
+    const c = C.corners[turned];
+    const fade = Math.max(0, 1 - cueT / CUE_LEN);
+    ctx.save();
+    if (c && turnQueued === turned && c.s - progress > 0) {
+      cornerPath(c, turned);
+      ctx.strokeStyle = "#8fdcff";
+      ctx.globalAlpha = 0.95;
+      ctx.lineWidth = 11 + (cue === "good" ? 12 * fade : 0);
+      ctx.stroke();
+    } else if (glow === "turn") {
+      cornerPath(c, turned);
+      ctx.strokeStyle = "#8fdcff";
+      ctx.globalAlpha = 0.45 + 0.4 * Math.sin(playTime * 7);
+      ctx.lineWidth = 9;
+      ctx.stroke();
+    }
+    if (fade > 0 && (cue === "early" || cue === "late")) {
+      const at = cue === "late" ? lateCorner : c;
+      if (at) {
+        cornerPath(at, cue === "late" ? turned - 1 : turned);
+        ctx.strokeStyle = DANGER;
+        ctx.globalAlpha = fade;
+        ctx.lineWidth = 12;
+        ctx.stroke();
+      }
+    }
+    if (ringT > 0) {
+      const u = 1 - ringT / RING;
+      const deck = heroAt(0);
+      const sc = heroScale();
+      ctx.beginPath();
+      ctx.ellipse(deck.x, deck.y - 2, sc * (24 + 46 * u), sc * (7 + 13 * u), 0, 0, Math.PI * 2);
+      ctx.strokeStyle = "#8fdcff";
+      ctx.globalAlpha = 1 - u;
+      ctx.lineWidth = 6;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function paintSquatch() {
     if (phase === "ending" || phase === "win") return;
     const pose = heroPose();
@@ -2333,7 +2792,12 @@ export function startSpacesuitFeel(canvas, options) {
     ctx.strokeStyle = "#1e2430";
     ctx.stroke();
     ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 16px \"Trebuchet MS\", Arial, sans-serif";
+    let size = 16;
+    ctx.font = "bold " + size + 'px "Trebuchet MS", Arial, sans-serif';
+    while (size > 14 && ctx.measureText(label).width > b.w - 12) {
+      size -= 1;
+      ctx.font = "bold " + size + 'px "Trebuchet MS", Arial, sans-serif';
+    }
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(label, b.x + b.w / 2, b.y + b.h / 2);
@@ -2342,7 +2806,8 @@ export function startSpacesuitFeel(canvas, options) {
   function paintHud(starHud) {
     const w = V.w;
     const timeLabel = feelClock(phase === "play" ? playTime : finishTime);
-    ctx.font = "bold " + (V.phone ? 28 : 34) + 'px "Trebuchet MS", Arial, sans-serif';
+    // In FOREVER the time is the score, so the stopwatch is bigger.
+    ctx.font = "bold " + (forever ? (V.phone ? 44 : 52) : V.phone ? 28 : 34) + 'px "Trebuchet MS", Arial, sans-serif';
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     ctx.lineWidth = 7;
@@ -2378,7 +2843,7 @@ export function startSpacesuitFeel(canvas, options) {
   }
 
   function paintProgress() {
-    if (phase !== "play") return;
+    if (phase !== "play" || forever) return;
     const g = layout().give;
     const x = g.x + g.w + 10;
     const y = 14;
@@ -2392,7 +2857,7 @@ export function startSpacesuitFeel(canvas, options) {
     ctx.lineWidth = 2;
     ctx.strokeStyle = "#f7f8fb";
     ctx.stroke();
-    const u = Math.max(0, Math.min(1, progress / LENGTH));
+    const u = Math.max(0, Math.min(1, progress / C.length));
     const span = w - 22;
     const hx = x + w - 8;
     ctx.fillStyle = "#c5ced6";
@@ -2400,7 +2865,7 @@ export function startSpacesuitFeel(canvas, options) {
     ctx.strokeStyle = "#1e2430";
     ctx.strokeRect(hx, y - 5, 8, h + 10);
     drawSquatchHead(ctx, x + 8 + u * span, y + h / 2, 6);
-    const behind = Math.max(0, Math.min(1, (progress - chase) / LENGTH));
+    const behind = Math.max(0, Math.min(1, (progress - chase) / C.length));
     ctx.beginPath();
     ctx.arc(x + 8 + behind * span, y + h / 2 + 1, 5, 0, Math.PI * 2);
     ctx.fillStyle = "#dc7896";
@@ -2411,7 +2876,7 @@ export function startSpacesuitFeel(canvas, options) {
   }
 
   function hatchZ() {
-    return PLAYER_Z + (HATCH_S - progress);
+    return PLAYER_Z + ((C.length + 160) - progress);
   }
 
   function hatchOpen() {
@@ -2499,6 +2964,7 @@ export function startSpacesuitFeel(canvas, options) {
     const dt = project(22, 84, zW);
     const dtl = project(-22, 84, zW);
     quad(dl, dr, dt, dtl, "#141820");
+    paintVent(zW);
     const hero = phase === "ending" ? finaleHero() : null;
     const heroNear = hero && hero.z > zW - 40;
     if (heroNear) paintFinaleHero(hero, zW);
@@ -2540,10 +3006,52 @@ export function startSpacesuitFeel(canvas, options) {
       ctx.scale(1 + Math.sin(bonk * Math.PI) * 0.18, 1 - Math.sin(bonk * Math.PI) * 0.16);
       ctx.translate(-x, -y);
     }
+    const squeeze = Math.max(0, Math.min(1, (t - DANCE - SQUEEZE_AT) / SQUEEZE_LEN));
+    if (squeeze >= 1) {
+      ctx.restore();
+      return;
+    }
+    let ox = x;
+    let oy = y;
+    let osc = sc;
+    if (squeeze > 0) {
+      const v = project(VENT.x + VENT.w / 2, VENT.y, zW - 4);
+      const e2 = squeeze * squeeze * (3 - 2 * squeeze);
+      ox = x + (v.x - x) * e2;
+      oy = y + (v.y - y) * e2;
+      osc = sc * (1 - 0.85 * e2);
+      ctx.translate(ox, oy);
+      ctx.scale(1 - 0.45 * Math.sin(squeeze * Math.PI), 1 + 0.25 * Math.sin(squeeze * Math.PI));
+      ctx.translate(-ox, -oy);
+    }
     const reach = go <= 0 ? 0.2 : go < 1 ? 0.7 : 0.5;
-    const aim = { l: { x: x - 34 * sc, y: y - 150 * sc }, r: { x: x + 34 * sc, y: y - 150 * sc } };
-    paintOctoAt(x, y, sc, reach, aim, null, lift);
+    const aim = { l: { x: ox - 34 * osc, y: oy - 150 * osc }, r: { x: ox + 34 * osc, y: oy - 150 * osc } };
+    paintOctoAt(ox, oy, osc, reach, aim, null, lift);
     ctx.restore();
+    if (squeeze > 0.45) paintVent(zW);
+  }
+
+  // A small vent grate low in the hatch wall, beside the door.
+  function paintVent(zW) {
+    const a = project(VENT.x, VENT.y, zW - 1);
+    const b = project(VENT.x + VENT.w, VENT.y, zW - 1);
+    const c = project(VENT.x + VENT.w, VENT.y + VENT.h, zW - 1);
+    const d = project(VENT.x, VENT.y + VENT.h, zW - 1);
+    quad(a, b, c, d, "#3a4454");
+    ctx.beginPath();
+    [a, b, c, d].forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+    ctx.closePath();
+    ctx.lineWidth = Math.max(1.5, a.s * 1.2);
+    ctx.strokeStyle = INK;
+    ctx.stroke();
+    ctx.beginPath();
+    for (let k = 1; k < 4; k++) {
+      const p = project(VENT.x + 2, VENT.y + (VENT.h * k) / 4, zW - 1);
+      const q = project(VENT.x + VENT.w - 2, VENT.y + (VENT.h * k) / 4, zW - 1);
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(q.x, q.y);
+    }
+    ctx.stroke();
   }
 
   function paintEnding() {
@@ -2554,8 +3062,15 @@ export function startSpacesuitFeel(canvas, options) {
   function washerSpot() {
     const z = PLAYER_Z + (WASHER_S - progress);
     if (z < 110 || z > PLAYER_Z + SEE) return null;
-    const seat = project(-HALF - WASHER_OUT, -30, z);
-    return { seat, sc: Math.min(1.8, seat.s * 1.8) };
+    const seat = project(-HALF - washerOut(), -30, z);
+    const k = V.phone ? WASHER_PHONE : 1;
+    return { seat, sc: Math.min(1.8 * k, seat.s * 1.8 * k) };
+  }
+
+  // On a phone the rig is drawn smaller and hangs a little nearer, so less of the long window runs off the left
+  // edge (Brian, round 5); the guests through the glass still read about 30 px tall.
+  function washerOut() {
+    return V.phone ? WASHER_OUT_PHONE : WASHER_OUT;
   }
 
   // No part of the rig may sit behind the walkway (Brian, round 4): the walkway's silhouette here is its rail tops, the
@@ -2592,6 +3107,7 @@ export function startSpacesuitFeel(canvas, options) {
     return {
       gap,
       whole: left >= 0 && right <= V.w && top >= 0 && bottom <= V.h,
+      offLeft: Math.max(0, Math.min(1, -left / (right - left))),
       guestsOn: farX >= 0 && top >= 0 && bottom <= V.h,
       guestPx: adultPxFor("hall") * (HALL_WINDOW.w / HALL_VIEW.crop[2]) * sc,
     };
@@ -2851,12 +3367,10 @@ export function startSpacesuitFeel(canvas, options) {
     paintDome();
     paintWasher();
     paintRoad();
-    paintStarsWorld(false);
-    paintPieces(false);
+    paintThings(false);
     paintHatch();
     paintSquatch();
-    paintPieces(true);
-    paintStarsWorld(true);
+    paintThings(true);
     if (phase === "ending" || phase === "win") paintEndingOcto();
     else paintOctopus();
     ctx.restore();
@@ -2898,25 +3412,7 @@ export function startSpacesuitFeel(canvas, options) {
       ctx.stroke();
       ctx.globalAlpha = 1;
     }
-    if (glow === "turn") {
-      const c = CORNERS[0];
-      ctx.beginPath();
-      let on = false;
-      for (let s = c.s - 40; s <= c.s + 260; s += 20) {
-        const i = s < c.s ? 0 : 1;
-        const p = projWorld(worldOf(s, 0, i), 1);
-        if (p.cz < NEAR) continue;
-        if (on) ctx.lineTo(p.x, p.y);
-        else ctx.moveTo(p.x, p.y);
-        on = true;
-      }
-      ctx.strokeStyle = "#8fdcff";
-      ctx.globalAlpha = 0.45 + 0.4 * Math.sin(playTime * 7);
-      ctx.lineWidth = 9;
-      ctx.lineJoin = "round";
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-    }
+    paintCornerCue(glow);
     roundButton(m.duck, WORDS.duck, duckingNow(), glow === "duck");
     roundButton(m.jump, WORDS.jump, false, glow === "jump");
   }
@@ -2942,16 +3438,26 @@ export function startSpacesuitFeel(canvas, options) {
     ctx.textBaseline = "middle";
     ctx.font = "bold " + (V.phone ? 26 : 32) + 'px "Trebuchet MS", Arial, sans-serif';
     ctx.fillText(card === "win" ? WORDS.win : WORDS.lose, V.w / 2, y + 58);
-    if (card === "win") {
+    if (card === "forever") {
+      ctx.font = "bold " + (V.phone ? 40 : 46) + 'px "Trebuchet MS", Arial, sans-serif';
+      ctx.fillText(feelClock(finishTime), V.w / 2, y + 116);
+      ctx.font = "bold " + (V.phone ? 24 : 28) + 'px "Trebuchet MS", Arial, sans-serif';
+      ctx.fillText("★ " + shownStars, V.w / 2, y + 166);
+      ctx.font = "bold 18px \"Trebuchet MS\", Arial, sans-serif";
+      ctx.fillText(feelClock(bestTime == null ? finishTime : bestTime) + "   ★ " + (bestStars == null ? shownStars : bestStars), V.w / 2, y + 206);
+      cardButton(m.again, WORDS.again);
+      cardButton(m.give, WORDS.giveUp);
+    } else if (card === "win") {
       ctx.font = "bold " + (V.phone ? 28 : 34) + 'px "Trebuchet MS", Arial, sans-serif';
       ctx.fillText(feelClock(finishTime), V.w / 2, y + 108);
       ctx.font = "bold " + (V.phone ? 22 : 26) + 'px "Trebuchet MS", Arial, sans-serif';
-      ctx.fillText("★ " + shownStars + "/" + starBank(), V.w / 2, y + 150);
+      ctx.fillText("★ " + shownStars + "/" + starBank(C.stars), V.w / 2, y + 150);
       const bt = bestTime == null ? finishTime : bestTime;
       const bs = bestStars == null ? shownStars : bestStars;
       ctx.font = "bold 18px \"Trebuchet MS\", Arial, sans-serif";
       ctx.fillText(feelClock(bt) + "   ★ " + bs, V.w / 2, y + 188);
       cardButton(m.again, WORDS.again);
+      if (hasCleared) cardButton(m.forever, WORDS.forever);
       cardButton(m.next, WORDS.next);
     } else {
       ctx.font = "bold " + (V.phone ? 28 : 34) + 'px "Trebuchet MS", Arial, sans-serif';
@@ -2965,8 +3471,9 @@ export function startSpacesuitFeel(canvas, options) {
 
   function paint() {
     syncView();
-    if (card === "win" || card === "lose") paintCard();
+    if (card) paintCard();
     else if (phase === "ending") paintEnding();
+    else if (phase === "intro") paintSpacesuitIntro(ctx, V.w, V.h, introT, { hall: hallView, guests: guestArt });
     else paintWorld();
   }
 
@@ -2977,13 +3484,17 @@ export function startSpacesuitFeel(canvas, options) {
     last = t;
     syncView();
     tickRunMusic(dt);
-    if (card === "win" || card === "lose") cardTime += dt * speedMul;
-    else if (phase === "grab") {
+    if (card) cardTime += dt * speedMul;
+    else if (phase === "intro") {
+      introT += dt * speedMul;
+      if (introT >= INTRO_LEN) phase = "play";
+    } else if (phase === "grab") {
       grabT += dt * speedMul;
       swingT = Math.max(0, swingT - dt * speedMul);
       if (grabT >= GRAB_LEN) {
         phase = "lose";
-        card = "lose";
+        if (forever) endForever();
+        else card = "lose";
         cardTime = 0;
       }
     } else if (phase === "play" || phase === "ending") {
@@ -3019,7 +3530,10 @@ export function startSpacesuitFeel(canvas, options) {
     window.removeEventListener("keyup", onKeyUp);
   }
 
-  resetRun();
+  resetRun(opts.forever ? "forever" : "");
+  // The opening plays once, by itself, when the page starts; PLAY AGAIN and FOREVER go straight to the run.
+  let introT = 0;
+  if (opts.intro) phase = "intro";
   syncView();
   raf = requestAnimationFrame(frame);
   return { stop, snapshot };

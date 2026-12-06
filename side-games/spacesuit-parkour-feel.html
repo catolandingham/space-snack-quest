@@ -38,6 +38,7 @@ function boot() {
   if (game) game.stop();
   game = startSpacesuitFeel(canvas, {
     onEnd: function (r) { window.__result = r; },
+    intro: true,
   });
   window.__game = game;
 }
