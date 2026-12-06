@@ -261,6 +261,8 @@ try {
       let sm = false; for (let j = 0; j < 900 && hb.S.screen === "play"; j++) { hb.update(1 / 60); if (hb.S.smash) { sm = true; break; } }
       out.later = { smash: sm, reason: hb.S.reason };
       // the robot's own serves: it serves 30 times and never loses a point to the rule
+      // (forced: the robot's smash and pop-on-purpose chances are 1, so every serve goes through those branches if they were allowed; no luck involved)
+      const keep = [T.robotSmashChance, T.robotPopChance]; T.robotSmashChance = 1; T.robotPopChance = 1;
       for (let n = 0; n < 30; n++) {
         hb.startMatch(); hb.S.score = [0, 0]; hb.serve(1);
         for (let j = 0; j < 60 * 12 && hb.S.rallyHits === 0 && hb.S.screen === "play"; j++) hb.update(1 / 60);
@@ -268,12 +270,13 @@ try {
         for (let j = 0; j < 60 * 6 && hb.S.screen === "play"; j++) { hb.update(1 / 60); if (hb.S.reason === "serveslam") break; }
         out.robot.n++; if (hb.S.reason === "serveslam") out.robot.faults++; if (firstHit && hb.S.smash && hb.S.rallyHits === 1) out.robot.smashes++;
       }
+      T.robotSmashChance = keep[0]; T.robotPopChance = keep[1];
       return out;
     });
     const slams = r.serve.filter((q) => q.reason === "serveslam");
     check("a full-hold serve into a gap ends the point at once: the robot scores, the reason is the new one, nothing smashes", slams.length >= 2 && slams.every((q) => q.score[1] === 1 && q.score[0] === 0 && !q.smash) && r.serve.every((q) => !q.smash), r.serve);
     check("a full-hold hit later in the rally still smashes", r.later.smash === true && r.later.reason !== "serveslam", r.later);
-    check("the robot never loses a point to the no-slam-on-serve rule on its own serves (30 serves)", r.robot.n === 30 && r.robot.faults === 0, r.robot);
+    check("the robot never loses a point to the no-slam-on-serve rule on its own serves (30 serves, with its smash and pop chances forced to 1)", r.robot.n === 30 && r.robot.faults === 0 && r.robot.smashes === 0, r.robot);
     // the same rule against the robot: its serve (the first hit of a point) that bonks the bare truss loses the point to Squatch
     const rb = await page.evaluate(() => {
       const hb = window.__HB, T = hb.T, out = [];
@@ -310,7 +313,7 @@ try {
     await sleep(100);
     const f = run.frames, hopFrames = f.filter((q) => q.down > 0 && q.down < 1), first = f[0], last = f[f.length - 1];
     const lifted = hopFrames.some((q) => q.sq < Math.min(first.sq, ...f.filter((r) => r.down >= 1).map((r) => r.sq)) - 10);   // the arc goes higher than the stage top
-    check("the outro shows both players on the stage top first, then hop frames (at least 20), then on the floor, all before onEnd", first.sq <= 340 && first.rb <= 340 && hopFrames.length >= 20 && last.sq > 450 && last.rb > 450 && lifted && run.cutAfter === null && ended.length === 1 && ended[0].won === true, { n: f.length, hop: hopFrames.length, first, last, ended: ended.length });
+    check("the outro shows both players on the stage top first, then hop frames (at least 20), then on the floor, all before onEnd", first.sq <= 340 && first.rb <= 340 && hopFrames.length >= 20 && Math.abs(last.sq - 470) <= 3 && Math.abs(last.rb - 470) <= 3 && lifted && run.cutAfter === null && ended.length === 1 && ended[0].won === true, { n: f.length, hop: hopFrames.length, first, last, ended: ended.length });
     check("the feet come down over the hop (the players end lower than they start)", hopFrames.length > 0 && hopFrames[hopFrames.length - 1].sq > hopFrames[0].sq - 5 && last.sq - first.sq > 100, { a: hopFrames[0], b: hopFrames[hopFrames.length - 1] });
     await page.close();
   }

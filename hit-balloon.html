@@ -1371,7 +1371,7 @@ function startHitBalloon(canvas, options) {
     if (Math.random() < (1 - skill) * 0.28) power *= rand(0.55, 0.82); // too-soft: more common at mid skill, so a medium player can score
     // Avoid a path that would pop, unless this is a rare skill-based over-hit.
     const popChance = (T.robotPopChance || 0) * Math.max(0, 1.05 - skill);
-    let overHit = !smashIn && Math.random() < popChance;
+    let overHit = !smashIn && S.rallyHits > 0 && Math.random() < popChance;   // not on its own serve either: a slam on the serve loses the point
     let robotSmash = false;
     const pathFrom = (pow, tlt) => {
       const a = (tlt - 90) * Math.PI / 180;
@@ -2416,7 +2416,11 @@ function startHitBalloon(canvas, options) {
     const pz = T.phoneZ || 1;
     if (S.reason === 'low') label('Too low!', W / 2, yFrom(250), 56 * pz, '#e5533d');
     if (S.reason === 'floor') label(S.pointSmash ? 'Smash!' : 'Dropped!', W / 2, yFrom(250), 56 * pz, S.pointSmash ? '#5b6abf' : '#e5533d');
-    if (S.reason === 'serveslam') label('No slam on serve!', W / 2, yFrom(250), 52 * pz, '#e5533d');
+    if (S.reason === 'serveslam') {   // up in the clear space by the score, where the serve banner sits, so it covers no one
+      const by = portrait() ? scorePlace().bannerY : yFrom(208), cx = portrait() ? W / 2 : SCORE_CX, fs = portrait() ? 40 : 26 * pz;
+      rr(ctx, cx - (portrait() ? 250 : 150), by - (portrait() ? 36 : 22), portrait() ? 500 : 300, portrait() ? 72 : 44 * pz, 16, 'rgba(255,255,255,0.94)', 4);
+      label('No slam on serve!', cx, by, fs, '#e5533d');
+    }
     if (S.reason === 'pop') label('Popped!', W / 2, yFrom(250), 56 * pz, '#e5533d');
     if (mid > 0.28 || T.pointPause < 1) {
       const big = portrait() ? 1.4 : 1;   // held upright the court is small, so this line is bigger
@@ -2669,7 +2673,7 @@ function startHitBalloon(canvas, options) {
     const rg = { name: 'robot', x: pl.robot.x, y: pl.robot.y - pl.robot.hop, h: pl.robot.h, f: (CUT_INVITER === 'robot' && st.walk <= 0) ? -1 : (pl.robot.moving ? 1 : 1) };
     items.push({ y: pl.robot.y, f: () => { drawGuest(rg); mark(rg); } });
     if (CUT_INVITER === 'isfred') items.push({ y: ISFRED_HALL.y, f: () => window.__drawIsfred(ctx, ISFRED_HALL.x, ISFRED_HALL.y, ISFRED_HALL.sc, ISFRED_HALL.f, S.time) });
-    items.push({ y: pl.sq.y, f: () => {
+    items.push({ y: st.down > 0 ? 9999 : pl.sq.y, f: () => {   // while hopping down he is drawn in front of the stage edge
       const arms = st.look ? [{ a: -0.35 }, { a: 2.6 }] : (pl.sq.moving ? walkArms(pl.sq.w * 30) : null);     // he points up at the rig
       ctx.save();
       ctx.translate(pl.sq.x, pl.sq.y);
