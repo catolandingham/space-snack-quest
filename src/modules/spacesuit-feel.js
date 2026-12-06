@@ -138,10 +138,10 @@ function pieceBoxes(p) {
 }
 
 // The boost arrow is drawn at a size of its own (paintBoost: never under 16 px), so its box is worked out on screen,
-// round the arrow's centre (cx, cy) at scale s, its outline included.
+// round the arrow's centre (cx, cy) at scale s, its outline included (the sharp tip's outline reaches about 4 px past it).
 function boostScreenBox(cx, cy, s) {
   const k = Math.max(16, s * 22);
-  return [cx - k * 0.38 - 2, cy - k * 0.7 - 2, cx + k * 0.38 + 2, cy + k * 0.85 + 2];
+  return [cx - k * 0.38 - 2, cy - k * 0.7 - 4, cx + k * 0.38 + 2, cy + k * 0.85 + 2];
 }
 
 // A star's radius on screen at scale s (screen px per track unit); far stars shrink with the track.

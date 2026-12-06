@@ -149,6 +149,10 @@ check("bests are saved on the device", src.includes('"ssq_parkour_best_time"') &
     const late = +every(45000, 60000).toFixed(2);
     check("FOREVER keeps going with corners and every kind of obstacle, and no star overlaps one", fc.corners.length >= 12 && kinds.size >= 8 && fBlocked.length === 0, { corners: fc.corners.length, kinds: [...kinds], fBlocked: fBlocked.slice(0, 5) });
     check("FOREVER speeds up slowly and packs obstacles closer as it goes", sp[0] < sp[1] && sp[1] < sp[2] && sp[2] <= sp[3] && late < early, { sp, early, late });
+    const tight = fc.corners.map((c) => { const p = fc.pieces.filter((q) => q.kind !== "boost" && q.s < c.s).pop(); return { id: c.id, room: p ? c.s - p.s : Infinity, win: c.win }; }).filter((x) => x.room < Math.max(300, x.win));
+    check("in FOREVER no obstacle sits inside a corner's swipe window, however wide it gets with speed", tight.length === 0, tight.slice(0, 5));
+    const regular = FEEL_COURSE.CORNERS.map((c) => { const p = FEEL_COURSE.PIECES.filter((q) => q.kind !== "boost" && q.s < c.s).pop(); return c.s - p.s; });
+    check("on the regular course nothing sits in the 300 steps before a corner", regular.every((d) => d >= 300), regular);
     check("in FOREVER too, the stars before and after each corner share one lane", fLand.length > 8 && fLand.every(Boolean), { n: fLand.length, bad: fLand.filter((x) => !x).length });
   }
   check("stars sit on the deck, never up in the air where a bar or a hole could cover them", STARS.every((st) => st.h <= PIPE_TOP + 4), [...new Set(STARS.map((st) => st.h))]);
