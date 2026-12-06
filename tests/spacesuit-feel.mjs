@@ -45,11 +45,13 @@ const CAREFUL = `function (s) {
   var duck = false, jump = false, left = false, right = false;
   var a = s.act;
   if (a) {
-    if (a.kind === "high") duck = true;
-    else if (a.kind === "block") {
-      if (Math.abs(s.laneX - a.lane) < 0.7) {
-        if (a.lane >= 0) left = true;
-        else right = true;
+    if (a.kind === "high" || a.kind === "duct" || a.kind === "swing") duck = true;
+    else if (a.kind === "drop" || a.kind === "block") {
+      if (!window.__pulse) window.__pulse = 0;
+      window.__pulse = (window.__pulse + 1) % 16;
+      if (window.__pulse === 1) {
+        if (s.lane < a.lane) right = true;
+        else if (s.lane > a.lane) left = true;
       }
     } else jump = true;
   }
@@ -188,10 +190,10 @@ if (!quick) {
   await boot(phone.page, { speed: 1 });
   await sleep(420);
   const el = await phone.page.$("#game");
-  await el.screenshot({ path: join(shots, "feel-phone-start.png") });
-  const seen = { chase: false, star: false, jump: false, duck: false, stand: false, hatch: false, under: false };
-  const near = { low: false, high: false };
-  const end = Date.now() + 75000;
+  await el.screenshot({ path: join(shots, "straight-start.png") });
+  const seen = { chase: false, star: false, jump: false, duck: false, stand: false, hatch: false, under: false, dance: false };
+  const shot = {};
+  const end = Date.now() + 90000;
   let ducked = false;
   while (Date.now() < end) {
     const s = await phone.page.evaluate(() => window.__state);
@@ -213,18 +215,18 @@ if (!quick) {
     }
     const live = await phone.page.evaluate(() => window.__state);
     if (!live || live.phase === "win" || live.phase === "lose") break;
-    const wantDuck = live.act && live.act.kind === "high";
+    const wantDuck = live.act && (live.act.kind === "high" || live.act.kind === "duct" || live.act.kind === "swing");
     if (wantDuck) await phone.page.keyboard.down("ArrowDown");
     else await phone.page.keyboard.up("ArrowDown");
-    if (live.act && live.act.kind === "block" && Math.abs(live.laneX - live.act.lane) < 0.7) {
+    if (live.act && (live.act.kind === "drop" || live.act.kind === "block") && live.lane !== live.act.lane) {
       const fresh = await phone.page.evaluate((id) => {
         if (window.__block === id) return false;
         window.__block = id;
         return true;
-      }, live.act.id);
-      if (fresh) await phone.page.keyboard.press(live.act.lane >= 0 ? "ArrowLeft" : "ArrowRight");
+      }, live.act.id + ":" + live.lane);
+      if (fresh) await phone.page.keyboard.press(live.lane < live.act.lane ? "ArrowRight" : "ArrowLeft");
     }
-    if (live.act && live.act.kind !== "high" && live.act.kind !== "block") {
+    if (live.act && live.act.kind !== "high" && live.act.kind !== "duct" && live.act.kind !== "swing" && live.act.kind !== "drop" && live.act.kind !== "block") {
       const fresh = await phone.page.evaluate((id) => {
         if (window.__kid === id) return false;
         window.__kid = id;
@@ -236,21 +238,34 @@ if (!quick) {
       await el.screenshot({ path: join(shots, "feel-phone-star.png") });
       seen.star = true;
     }
-    if (live.ducking && live.act && live.act.kind === "high" && live.act.ahead < 40 && !seen.under) {
-      await el.screenshot({ path: join(shots, "feel-phone-under.png") });
+    if (live.ducking && live.act && (live.act.kind === "high" || live.act.kind === "duct" || live.act.kind === "swing") && live.act.ahead < 50 && !seen.under) {
+      await el.screenshot({ path: join(shots, "straight-under-beam.png") });
       seen.under = true;
     }
     if (!seen.jump && live.jumping && live.act && live.act.kind === "low") {
-      await el.screenshot({ path: join(shots, "feel-phone-jump.png") });
+      await el.screenshot({ path: join(shots, "straight-near-pipe.png") });
       seen.jump = true;
     }
-    if (live.phase === "ending" && !seen.hatch && live.ending > 0.35 && live.ending < 1.0) {
-      await el.screenshot({ path: join(shots, "feel-phone-hatch.png") });
+    if (live.phase === "ending" && !seen.dance && live.ending > 0.25 && live.ending < 1.15) {
+      await el.screenshot({ path: join(shots, "straight-dance.png") });
+      seen.dance = true;
+    }
+    if (live.phase === "ending" && !seen.hatch && live.ending > 1.6 && live.ending < 2.2) {
+      await el.screenshot({ path: join(shots, "straight-hatch.png") });
       seen.hatch = true;
     }
-    if (live.act && live.act.ahead > 45 && near[live.act.kind] === false) {
-      near[live.act.kind] = true;
-      await el.screenshot({ path: join(shots, "feel-phone-near-" + live.act.kind + ".png") });
+    const names = { crate: "straight-crate.png", gap: "straight-gap.png", duct: "straight-duct.png", swing: "straight-swing.png", drop: "straight-drop.png", block: "straight-block.png" };
+    if (live.act && names[live.act.kind] && !shot[live.act.kind] && live.act.ahead > 40 && live.act.ahead < 160) {
+      shot[live.act.kind] = true;
+      await el.screenshot({ path: join(shots, names[live.act.kind]) });
+    }
+    if (!shot.big && live.x > 620 && live.x < 780) {
+      shot.big = true;
+      await el.screenshot({ path: join(shots, "straight-big.png") });
+    }
+    if (!shot.boost && live.x > 1980 && live.x < 2140) {
+      shot.boost = true;
+      await el.screenshot({ path: join(shots, "straight-boost.png") });
     }
     await sleep(30);
   }
@@ -258,30 +273,35 @@ if (!quick) {
   const after = await phone.page.evaluate(() => ({ phase: window.__state.phase, hits: window.__state.hits, stars: window.__state.stars }));
   check("a real phone run reaches the door", after.phase === "win", after);
   await el.screenshot({ path: join(shots, "feel-phone-win.png") });
-  check("the phone shots caught the chase, the duck, and the jump", seen.chase && seen.star && seen.duck && seen.stand && seen.jump && seen.hatch && ducked, seen);
-  check("each obstacle was shot while it was still ahead", near.low && near.high, near);
+  check("the phone shots caught the chase, the duck, the jump, and the dance", seen.chase && seen.star && seen.duck && seen.stand && seen.jump && seen.hatch && seen.dance && ducked, seen);
+  check("the new obstacles were on screen", shot.crate && shot.gap && shot.duct && shot.swing && shot.drop && shot.block && shot.big && shot.boost, shot);
   check("no page errors on the phone", phone.errors.length === 0, phone.errors);
   await phone.ctx.close();
 
   const lost = await open(375, 812);
   await boot(lost.page, { drive: "function () { return {}; }", speed: 1 });
   let lunged = false;
+  let hatted = false;
   const loseEnd = Date.now() + 20000;
   while (Date.now() < loseEnd) {
     const s = await lost.page.evaluate(() => window.__state);
     if (!s) break;
-    if (!lunged && s.hits && s.hits.length >= 1 && s.chase < 110 && s.phase === "play") {
-      const elLose = await lost.page.$("#game");
-      await elLose.screenshot({ path: join(shots, "feel-phone-lunge.png") });
+    const elLose = await lost.page.$("#game");
+    if (!hatted && s.hat > 0.2 && s.hat < 0.7 && s.phase === "play") {
+      await elLose.screenshot({ path: join(shots, "straight-hat.png") });
+      hatted = true;
+    }
+    if (!lunged && s.hits && s.hits.length >= 1 && s.phase === "play") {
+      await elLose.screenshot({ path: join(shots, "straight-lunge.png") });
       lunged = true;
     }
     if (s.phase === "lose") break;
     await sleep(40);
   }
   const loseEl = await lost.page.$("#game");
-  await loseEl.screenshot({ path: join(shots, "feel-phone-lose.png") });
+  await loseEl.screenshot({ path: join(shots, "straight-caught.png") });
   const lostState = await lost.page.evaluate(() => window.__state.phase);
-  check("missing the obstacles gets him caught", lostState === "lose" && lunged, { lostState, lunged });
+  check("missing the obstacles gets him caught", lostState === "lose" && lunged && hatted, { lostState, lunged, hatted });
   await sleep(400);
   await click(lost.page, "giveX", "giveY");
   await sleep(150);

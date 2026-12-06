@@ -256,9 +256,9 @@ Cutscene skip timing is open. Brian recalls a rule where tap-to-skip only become
 
 ## Reference
 
-The feel page is the Temple Run course again (Brian, Dec 6 2026). The camera sits behind him on the catwalk. He faces down the walkway. A low pipe is a jump. A beam on two posts, at head height, is a duck. Stars run along the path and arc over each pipe. A bar at the top shows the way to the exit. At the end he dives through the yellow hatch and the octopus bonks the shut door. The ring and the tower are not on this page. They stay in git history.
+The feel page is a straight catwalk on the dome (Brian, Dec 6 2026). The camera stays behind him and the path does not bend. Swipe moves him one lane. A low pipe, a gray cargo crate, and a full-width gap are jumps. A beam, a hanging duct, and a swinging arm are ducks, all at the same head height. Half the walkway can drop away, and a wall can block one or two lanes. Stars lead into the open lane. A big star counts as five. A small rocket speeds him up for three seconds. When he is hit, his hat pops up and he catches it. At the hatch he dances for about a second, then dives through. The door slams and the octopus bonks it. The win card stays up until he taps NEXT. The ring and the tower are not on this page. They stay in git history.
 
-After the airlock, the octopus gets back in through a vent and both end at the snack bar for the goodbye (Brian, Dec 5 2026). The snack-bar goodbye stays on hold with the full story. The feel page shows the dive, the hatch slamming, the bonk, and the vent, then the win card.
+After the airlock, the octopus gets back in through a vent and both end at the snack bar for the goodbye (Brian, Dec 5 2026). The snack-bar goodbye stays on hold with the full story. The feel page shows the dance, the dive, the hatch slamming, and the bonk, then the win card.
 
 ## For the next builder
 

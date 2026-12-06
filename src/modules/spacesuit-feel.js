@@ -27,39 +27,56 @@ const SPEED_FAST = 196;
 const SLOW_UNTIL = 2200;
 const HALF = 50;
 const LANE = 28;
-const JUMP_T = 0.62;
-const LENGTH = 7300;
-const SEE = 460;
-const ENDING_LEN = 3.2;
+const JUMP_T = 1;
+const LENGTH = 8200;
+const SEE = 420;
+const ENDING_LEN = 4.6;
+const DANCE = 1.3;
 const SUIT_K = 0.86;
 const PIPE_TOP = 15;
 const BEAM_BOTTOM = 56;
 const BEAM_TOP = 74;
+const SLIDE = 0.2;
 
 const PIECES = Object.freeze([
-  { id: "low0", kind: "low", s: 820, lane: null },
-  { id: "high1", kind: "high", s: 1720, lane: null },
-  { id: "low2", kind: "low", s: 2580, lane: null },
-  { id: "high3", kind: "high", s: 3380, lane: null },
-  { id: "low4", kind: "low", s: 4080, lane: null },
-  { id: "high5", kind: "high", s: 4540, lane: null },
-  { id: "low6", kind: "low", s: 5280, lane: null },
-  { id: "high7", kind: "high", s: 5840, lane: null },
-  { id: "low8", kind: "low", s: 6480, lane: null },
+  { id: "low0", kind: "low", s: 800, lane: 0 },
+  { id: "high1", kind: "high", s: 1680, lane: 0 },
+  { id: "drop2", kind: "drop", s: 2580, lane: 1 },
+  { id: "crate3", kind: "crate", s: 3480, lane: 0 },
+  { id: "duct4", kind: "duct", s: 4280, lane: 0 },
+  { id: "swing5", kind: "swing", s: 4880, lane: 0 },
+  { id: "low6", kind: "low", s: 5580, lane: 0 },
+  { id: "high7", kind: "high", s: 6060, lane: 0 },
+  { id: "block8", kind: "block", s: 6880, lane: 0, span: 2 },
+  { id: "gap9", kind: "gap", s: 7620, lane: 0 },
+  { id: "boostA", kind: "boost", s: 2140, lane: -1 },
+  { id: "boostB", kind: "boost", s: 5120, lane: 0 },
+  { id: "boostC", kind: "boost", s: 6400, lane: 1 },
 ]);
 
 function trail() {
-  const lows = [820, 2580, 4080, 5280, 6480];
-  const marks = [0, 820, 1720, 2580, 3380, 4080, 4540, 5280, 5840, 6480, 7300];
   const out = [];
-  for (let i = 0; i < marks.length - 1; i++) {
-    for (let s = marks[i] + 180; s <= marks[i + 1] - 170; s += 160) out.push({ s, lane: 0, h: 16 });
+  const line = (from, to, lane) => {
+    for (let s = from; s <= to; s += 150) out.push({ s, lane, h: 16 });
+  };
+  line(200, 1500, 0);
+  line(1880, 2480, 1);
+  line(2780, 5400, 1);
+  line(6200, 6760, -1);
+  line(7100, 7480, -1);
+  const jumps = [
+    { s: 800, lane: 0 },
+    { s: 3480, lane: 1 },
+    { s: 5580, lane: 1 },
+    { s: 7620, lane: -1 },
+  ];
+  for (const j of jumps) {
+    out.push({ s: j.s - 100, lane: j.lane, h: 18 });
+    out.push({ s: j.s, lane: j.lane, h: 52, n: j.s === 800 ? 5 : 1 });
+    out.push({ s: j.s + 100, lane: j.lane, h: 18 });
   }
-  for (const s of lows) {
-    out.push({ s: s - 110, lane: 0, h: 18 });
-    out.push({ s, lane: 0, h: 52 });
-    out.push({ s: s + 110, lane: 0, h: 18 });
-  }
+  out.push({ s: 6840, lane: -1, h: 20, n: 5 });
+  out.push({ s: 7740, lane: -1, h: 16, n: 5 });
   return Object.freeze(out);
 }
 
@@ -73,11 +90,8 @@ function feelClock(t) {
   return Math.floor(s / 60) + ":" + (s % 60 < 10 ? "0" : "") + (s % 60);
 }
 
-function bend(z) {
-  const ahead = z - PLAYER_Z;
-  if (ahead <= 0) return 0;
-  const u = ahead / 980;
-  return -150 * u * u;
+function bend() {
+  return 0;
 }
 
 function readStore(key) {
@@ -132,6 +146,7 @@ export function startSpacesuitFeel(canvas, options) {
   let hitCount = 0;
   let endingT = 0;
   let shake = 0;
+  let boostT = 0;
   let usingDrive = false;
   let driveDuck = false;
   let wasJ = false;
@@ -210,16 +225,20 @@ export function startSpacesuitFeel(canvas, options) {
     const s = FOCAL / zz;
     const horizon = V.ground * 0.34;
     return {
-      x: V.w * 0.5 + (bend(z) + localX) * s,
+      x: V.w * 0.5 + localX * s - laneX * 8,
       y: horizon + (CAM_H - y) * s,
       s,
     };
   }
 
   function runSpeed() {
-    if (progress < SLOW_UNTIL) return SPEED_SLOW;
-    const u = Math.min(1, (progress - SLOW_UNTIL) / 480);
-    return SPEED_SLOW + (SPEED_FAST - SPEED_SLOW) * u;
+    let v = SPEED_SLOW;
+    if (progress >= SLOW_UNTIL) {
+      const u = Math.min(1, (progress - SLOW_UNTIL) / 480);
+      v = SPEED_SLOW + (SPEED_FAST - SPEED_SLOW) * u;
+    }
+    if (boostT > 0) v *= 1.45;
+    return v;
   }
 
   function jumpH() {
@@ -254,7 +273,11 @@ export function startSpacesuitFeel(canvas, options) {
   }
 
   function inGapAt(s) {
-    return PIECES.some((p) => p.kind === "gap" && s > p.s - 22 && s < p.s + 58);
+    return PIECES.some((p) => p.kind === "gap" && s > p.s - 14 && s < p.s + 36);
+  }
+
+  function dropAt(s) {
+    return PIECES.find((p) => p.kind === "drop" && s > p.s - 20 && s < p.s + 42) || null;
   }
 
   function stumble(id) {
@@ -330,6 +353,7 @@ export function startSpacesuitFeel(canvas, options) {
     lastHit = -10;
     hitCount = 0;
     shake = 0;
+    boostT = 0;
     card = "";
     cardTime = 0;
     reported = false;
@@ -342,17 +366,43 @@ export function startSpacesuitFeel(canvas, options) {
     for (const k in wobble) delete wobble[k];
   }
 
+  function hereLane() {
+    return Math.max(-1, Math.min(1, Math.round(laneX)));
+  }
+
+  function openLane(p) {
+    if (p.kind === "drop") return p.lane;
+    const span = p.span || 1;
+    const blocked = [];
+    for (let i = 0; i < span; i++) blocked.push(p.lane + i);
+    const open = [-1, 0, 1].filter((n) => blocked.indexOf(n) < 0);
+    let best = open[0];
+    for (const n of open) if (Math.abs(n - lane) < Math.abs(best - lane)) best = n;
+    return best;
+  }
+
+  function hitsLane(p) {
+    const here = hereLane();
+    if (p.kind === "drop") return here !== p.lane;
+    if (p.kind === "block") {
+      const span = p.span || 1;
+      for (let i = 0; i < span; i++) if (here === p.lane + i) return true;
+      return false;
+    }
+    return true;
+  }
+
   function occupied(p, ahead) {
-    if (p.kind === "gap") return ahead <= 6 && ahead >= -24;
-    return ahead <= 18 && ahead >= -18;
+    if (p.kind === "gap" || p.kind === "drop") return ahead <= 10 && ahead >= -30;
+    return ahead <= 16 && ahead >= -16;
   }
 
   function bad(p) {
     const h = jumpH();
-    if (p.kind === "gap") return h < 16;
-    if (p.kind === "block") return Math.abs(laneX - p.lane) < 0.58;
-    if (p.kind === "high") return !duckingNow() || h > 12;
-    return h < 18;
+    if (p.kind === "gap" || p.kind === "drop") return p.kind === "gap" ? h < PIPE_TOP + 4 : hitsLane(p);
+    if (p.kind === "block") return hitsLane(p);
+    if (p.kind === "high" || p.kind === "duct" || p.kind === "swing") return !duckingNow() || h > 10;
+    return h < PIPE_TOP + 3;
   }
 
   function tickPlay(dt) {
@@ -362,12 +412,14 @@ export function startSpacesuitFeel(canvas, options) {
     stride += dt * 14;
     slideT = Math.max(0, slideT - dt);
     shake = Math.max(0, shake - dt);
+    boostT = Math.max(0, boostT - dt);
     if (jumpT > 0) jumpT -= dt;
     for (const id in wobble) {
       wobble[id] -= dt;
       if (wobble[id] <= 0) delete wobble[id];
     }
-    laneX += (lane - laneX) * Math.min(1, dt * 8);
+    const step = Math.min(Math.abs(lane - laneX), dt / SLIDE);
+    laneX += Math.sign(lane - laneX) * step;
     octoX += (laneX - octoX) * Math.min(1, dt * 5);
     if (playTime < 0.7) chaseGoal = 96;
     else if (playTime - lastHit > 0.35) chaseGoal = Math.min(128, chaseGoal + 18 * dt);
@@ -384,14 +436,14 @@ export function startSpacesuitFeel(canvas, options) {
       if (Math.abs(ahead) < 26 && Math.abs(laneX - star.lane) < 0.55 && Math.abs(h - star.h) < 22) {
         got.add(i);
         const p = project(star.lane * LANE, star.h, PLAYER_Z + ahead);
-        flies.push({ x: p.x, y: p.y, t: 0, life: 0.36 });
+        flies.push({ x: p.x, y: p.y, t: 0, life: 0.36, n: star.n || 1 });
         blip();
       }
     }
     for (const fly of flies) fly.t += dt;
     while (flies.length && flies[0].t >= flies[0].life) {
+      shownStars += flies[0].n || 1;
       flies.shift();
-      shownStars += 1;
     }
 
     for (const p of PIECES) {
@@ -401,8 +453,21 @@ export function startSpacesuitFeel(canvas, options) {
         cleared.add(p.id);
         continue;
       }
+      if (p.kind === "boost") {
+        if (ahead > 16) continue;
+        if (Math.abs(laneX - p.lane) < 0.6) {
+          boostT = 3;
+          chaseGoal = Math.min(170, chase + 55);
+          chase = chaseGoal;
+        }
+        cleared.add(p.id);
+        continue;
+      }
       if (!occupied(p, ahead)) continue;
-      if (bad(p)) stumble(p.id);
+      if (bad(p)) {
+        if (p.kind === "gap" || p.kind === "drop") lose();
+        else stumble(p.id);
+      }
       cleared.add(p.id);
       if (phase !== "play") return;
     }
@@ -420,11 +485,13 @@ export function startSpacesuitFeel(canvas, options) {
   function glowFor() {
     if (phase !== "play") return "";
     for (const p of PIECES) {
-      if (p.id !== TEACH_JUMP && p.id !== TEACH_DUCK) continue;
+      if (p.id !== TEACH_JUMP && p.id !== TEACH_DUCK && p.id !== "drop2") continue;
       if (cleared.has(p.id)) continue;
       const ahead = p.s - progress;
       if (ahead < 24 || ahead > 520) continue;
-      return p.id === TEACH_JUMP ? "jump" : "duck";
+      if (p.id === TEACH_JUMP) return "jump";
+      if (p.id === TEACH_DUCK) return "duck";
+      if (p.id === "drop2") return p.lane > 0 ? "right" : "left";
     }
     return "";
   }
@@ -433,10 +500,12 @@ export function startSpacesuitFeel(canvas, options) {
     const spd = phase === "play" ? runSpeed() : SPEED_SLOW;
     let best = null;
     for (const p of PIECES) {
+      if (p.kind === "boost") continue;
       if (cleared.has(p.id)) continue;
       const ahead = p.s - progress;
       if (ahead < -36 || ahead > spd * 1.15) continue;
-      if (!best || ahead < best.ahead) best = { id: p.id, kind: p.kind, ahead, lane: p.lane };
+      const lane = p.kind === "drop" || p.kind === "block" ? openLane(p) : p.lane;
+      if (!best || ahead < best.ahead) best = { id: p.id, kind: p.kind, ahead, lane };
     }
     return best;
   }
@@ -447,7 +516,9 @@ export function startSpacesuitFeel(canvas, options) {
     const spd = phase === "play" ? runSpeed() : SPEED_SLOW;
     let act = null;
     if (near) {
-      const lim = near.kind === "high" ? 150 : near.kind === "block" ? 240 : spd * 0.55;
+      const duck = near.kind === "high" || near.kind === "duct" || near.kind === "swing";
+      const move = near.kind === "drop" || near.kind === "block";
+      const lim = duck ? 180 : move ? 520 : spd * 0.5;
       if (near.ahead < lim) act = near;
     }
     const glow = glowFor();
@@ -467,6 +538,7 @@ export function startSpacesuitFeel(canvas, options) {
       ducking: duckingNow(),
       chase,
       hits: hits.slice(),
+      hat: lastHit > 0 ? Math.max(0, (playTime - lastHit) / 0.6) : 0,
       act,
       speed: spd,
       targets: {
@@ -605,16 +677,17 @@ export function startSpacesuitFeel(canvas, options) {
   }
 
   function paintDome(horizon) {
-    const r = Math.min(V.w, V.h) * (V.phone ? 0.62 : 0.46);
-    const cx = V.w * 0.02;
-    const base = horizon + r * 0.15;
-    const shade = ctx.createLinearGradient(cx - r, 0, cx + r, 0);
-    shade.addColorStop(0, "#c5d4e8");
-    shade.addColorStop(0.55, "#f7fbff");
-    shade.addColorStop(1, "#d5e2f2");
+    const r = Math.min(V.w, V.h) * (V.phone ? 0.95 : 0.72);
+    const cx = -r * 0.42;
+    const base = horizon + r * 0.42;
+    const shade = ctx.createLinearGradient(cx, 0, cx + r, 0);
+    shade.addColorStop(0, "#d5dee8");
+    shade.addColorStop(0.55, "#f7f8fb");
+    shade.addColorStop(1, "#c5ced6");
     ctx.fillStyle = shade;
     ctx.beginPath();
-    ctx.arc(cx, base, r, Math.PI, 0);
+    ctx.arc(cx, base, r, Math.PI * 1.05, Math.PI * 1.72);
+    ctx.lineTo(cx, base);
     ctx.closePath();
     ctx.fill();
     ctx.lineWidth = 4;
@@ -622,44 +695,32 @@ export function startSpacesuitFeel(canvas, options) {
     ctx.stroke();
     ctx.save();
     ctx.beginPath();
-    ctx.arc(cx, base, r - 3, Math.PI, 0);
+    ctx.arc(cx, base, r - 4, Math.PI * 1.08, Math.PI * 1.68);
+    ctx.lineTo(cx, base);
     ctx.clip();
-    for (let i = 0; i < 4; i++) {
-      const x = cx + r * 0.15 + i * r * 0.22;
-      ctx.fillStyle = "#e7f2fb";
-      ctx.fillRect(x, base - r * 0.46, r * 0.12, r * 0.16);
-      ctx.lineWidth = 2;
-      ctx.strokeRect(x, base - r * 0.46, r * 0.12, r * 0.16);
+    for (let row = 0; row < 3; row++) {
+      for (let i = 0; i < 4; i++) {
+        const x = cx + r * 0.28 + i * r * 0.16;
+        const y = base - r * 0.55 + row * r * 0.16;
+        ctx.fillStyle = "#e7f2fb";
+        ctx.fillRect(x, y, r * 0.08, r * 0.1);
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#1e2430";
+        ctx.strokeRect(x, y, r * 0.08, r * 0.1);
+      }
     }
     ctx.restore();
-    const poleX = V.w * 0.34;
-    const dx = poleX - cx;
-    const domeY = dx * dx < r * r ? base - Math.sqrt(r * r - dx * dx) : base - r;
-    ctx.beginPath();
-    ctx.moveTo(poleX, domeY + 4);
-    ctx.lineTo(poleX, domeY - r * 0.18);
-    ctx.strokeStyle = "#1e2430";
-    ctx.lineWidth = 3;
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(poleX, domeY - r * 0.18);
-    ctx.lineTo(poleX + r * 0.14, domeY - r * 0.08);
-    ctx.lineTo(poleX, domeY - r * 0.02);
-    ctx.closePath();
-    ctx.fillStyle = "#e5533d";
-    ctx.fill();
-    ctx.stroke();
   }
 
   function paintHull(horizon) {
     paintDome(horizon);
-    const lip = project(-HALF, 0, PLAYER_Z + 40);
-    const far = project(-HALF, 64, 900);
+    const far = project(-HALF - 28, -36, PLAYER_Z + SEE);
+    const near = project(-HALF - 6, -8, PLAYER_Z + 20);
     ctx.beginPath();
-    ctx.moveTo(0, horizon * 0.55);
+    ctx.moveTo(0, horizon * 0.85);
     ctx.lineTo(far.x, far.y);
-    ctx.lineTo(lip.x, lip.y);
-    ctx.lineTo(0, lip.y);
+    ctx.lineTo(near.x, near.y);
+    ctx.lineTo(0, near.y + 20);
     ctx.closePath();
     ctx.fillStyle = "#e7eef8";
     ctx.fill();
@@ -680,69 +741,92 @@ export function startSpacesuitFeel(canvas, options) {
   }
 
   function paintRoad() {
-    for (let z = 1550; z > 70; z -= 34) {
-      const z2 = Math.max(46, z - 34);
+    for (let z = PLAYER_Z + SEE + 40; z > 70; z -= 28) {
+      const z2 = Math.max(46, z - 28);
       const sA = progress + (z - PLAYER_Z);
       const sB = progress + (z2 - PLAYER_Z);
       const holeA = inGapAt(sA);
       const holeB = inGapAt(sB);
-      const a = project(-HALF, 0, z);
-      const b = project(HALF, 0, z);
-      const c = project(HALF, 0, z2);
-      const d = project(-HALF, 0, z2);
-      if (!(holeA && holeB)) {
-        const lip = holeA !== holeB;
-        const slab = lip ? (Math.floor(z / 34) % 2 ? "#f7f8fb" : "#d64545") : (Math.floor(z / 34) % 2 === 0 ? "#d5dde6" : "#c3ced8");
-        if (!lip) {
-          const aL = project(-HALF, -16, z);
-          const cL = project(HALF, -16, z2);
-          const dL = project(-HALF, -16, z2);
-          const bL = project(HALF, -16, z);
-          quad(d, c, cL, dL, "#8b97a3");
-          quad(a, b, bL, aL, "#8b97a3");
-        }
-        quad(a, b, c, d, slab);
-        ctx.beginPath();
-        ctx.moveTo(a.x, a.y);
-        ctx.lineTo(d.x, d.y);
-        ctx.moveTo(b.x, b.y);
-        ctx.lineTo(c.x, c.y);
-        ctx.strokeStyle = "#1e2430";
-        ctx.lineWidth = 3;
-        ctx.stroke();
+      const drop = dropAt(sA) || dropAt(sB);
+      let x0 = -HALF;
+      let x1 = HALF;
+      if (drop) {
+        x0 = drop.lane > 0 ? 2 : -HALF;
+        x1 = drop.lane > 0 ? HALF : -2;
       }
-      if (!holeA && !holeB && z > PLAYER_Z + 30 && z < 1100 && Math.floor(z / 34) % 4 === 0) {
-        const w0 = project(-HALF - 2, 0, z);
-        const w1 = project(-HALF - 2, 80, z);
-        const w2 = project(-HALF - 2, 80, z2);
-        const w3 = project(-HALF - 2, 0, z2);
-        quad(w0, w1, w2, w3, "#f4f8ff");
-        ctx.beginPath();
-        ctx.moveTo(w1.x, w1.y);
-        ctx.lineTo(w2.x, w2.y);
-        ctx.strokeStyle = "#1e2430";
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        const win = project(-HALF - 2, 44, (z + z2) / 2);
-        const ws = Math.max(3, win.s * 5);
-        ctx.fillStyle = "#e7f2fb";
-        ctx.fillRect(win.x - ws, win.y - ws * 0.7, ws * 1.2, ws);
-        ctx.strokeStyle = "#1e2430";
-        ctx.strokeRect(win.x - ws, win.y - ws * 0.7, ws * 1.2, ws);
+      const a = project(x0, 0, z);
+      const b = project(x1, 0, z);
+      const c = project(x1, 0, z2);
+      const d = project(x0, 0, z2);
+      if (holeA && holeB) continue;
+      const lip = holeA !== holeB || !!drop;
+      const slab = lip ? (Math.floor(z / 28) % 2 ? "#f7f8fb" : "#d64545") : (Math.floor(z / 28) % 2 === 0 ? "#d5dde6" : "#c3ced8");
+      if (!holeA && !holeB) {
+        const aL = project(x0, -14, z);
+        const bL = project(x1, -14, z);
+        const cL = project(x1, -14, z2);
+        const dL = project(x0, -14, z2);
+        quad(d, c, cL, dL, "#8b97a3");
+        quad(a, b, bL, aL, "#8b97a3");
       }
+      quad(a, b, c, d, slab);
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(d.x, d.y);
+      ctx.moveTo(b.x, b.y);
+      ctx.lineTo(c.x, c.y);
+      ctx.strokeStyle = "#1e2430";
+      ctx.lineWidth = 3;
+      ctx.stroke();
     }
-    ctx.strokeStyle = "#5c6b7a";
-    ctx.lineWidth = 2;
-    for (const side of [-LANE * 0.5, LANE * 0.5]) {
+    paintRails();
+  }
+
+  function paintRails() {
+    for (const side of [-1, 1]) {
       ctx.beginPath();
       let moved = false;
-      for (let z = 1400; z > 90; z -= 28) {
+      for (let z = PLAYER_Z + SEE; z > 80; z -= 22) {
         const s = progress + (z - PLAYER_Z);
         if (inGapAt(s)) { moved = false; continue; }
-        const p = project(side, 1, z);
+        const drop = dropAt(s);
+        if (drop && ((drop.lane > 0 && side < 0) || (drop.lane < 0 && side > 0))) { moved = false; continue; }
+        const p = project(side * HALF, 16, z);
         if (!moved) { ctx.moveTo(p.x, p.y); moved = true; }
         else ctx.lineTo(p.x, p.y);
       }
+      ctx.strokeStyle = "#1e2430";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+    const step = 78;
+    const first = Math.floor((progress - 40) / step) * step;
+    for (let s = first; s < progress + SEE; s += step) {
+      const z = PLAYER_Z + (s - progress);
+      if (z < 80 || z > PLAYER_Z + SEE) continue;
+      if (inGapAt(s)) continue;
+      for (const side of [-1, 1]) {
+        const drop = dropAt(s);
+        if (drop && ((drop.lane > 0 && side < 0) || (drop.lane < 0 && side > 0))) continue;
+        const foot = project(side * HALF, 0, z);
+        const top = project(side * HALF, 16, z);
+        ctx.beginPath();
+        ctx.moveTo(foot.x, foot.y);
+        ctx.lineTo(top.x, top.y);
+        ctx.strokeStyle = "#1e2430";
+        ctx.lineWidth = Math.max(2, foot.s * 1.8);
+        ctx.stroke();
+      }
+      const a = project(-HALF, 0, z);
+      const b = project(-HALF - 34, -26, z);
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.strokeStyle = "#8b97a3";
+      ctx.lineWidth = Math.max(2, a.s * 2.4);
+      ctx.stroke();
+      ctx.strokeStyle = "#1e2430";
+      ctx.lineWidth = 1.4;
       ctx.stroke();
     }
   }
@@ -764,8 +848,11 @@ export function startSpacesuitFeel(canvas, options) {
       }
       if (p.kind === "low") paintFloorPipe(z);
       else if (p.kind === "crate") paintCargo(z);
-      else if (p.kind === "block") paintColumn(z, p.lane);
+      else if (p.kind === "block") paintBlock(z, p.lane, p.span || 1);
       else if (p.kind === "high") paintOverhead(z);
+      else if (p.kind === "duct") paintDuct(z);
+      else if (p.kind === "swing") paintSwing(z);
+      else if (p.kind === "boost") paintBoost(z, p.lane);
       ctx.restore();
     }
   }
@@ -835,24 +922,149 @@ export function startSpacesuitFeel(canvas, options) {
   }
 
   function paintCargo(z) {
-    const left = project(-HALF + 10, 0, z);
-    const right = project(HALF - 10, 0, z);
-    const span = Math.max(8, right.x - left.x);
-    const h = Math.max(18, span * 0.2);
-    const y = (left.y + right.y) / 2;
-    ctx.fillStyle = "#c4b29a";
+    const frontL = project(-HALF + 10, PIPE_TOP, z);
+    const frontR = project(HALF - 10, PIPE_TOP, z);
+    const backL = project(-HALF + 16, PIPE_TOP, z + 26);
+    const backR = project(HALF - 16, PIPE_TOP, z + 26);
+    const deckL = project(-HALF + 10, 0, z);
+    const deckR = project(HALF - 10, 0, z);
     ctx.beginPath();
-    ctx.roundRect(left.x, y - h, span, h, 4);
+    ctx.moveTo(backL.x, backL.y);
+    ctx.lineTo(backR.x, backR.y);
+    ctx.lineTo(frontR.x, frontR.y);
+    ctx.lineTo(frontL.x, frontL.y);
+    ctx.closePath();
+    ctx.fillStyle = "#d5dde4";
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "#1e2430";
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(frontL.x, frontL.y);
+    ctx.lineTo(frontR.x, frontR.y);
+    ctx.lineTo(deckR.x, deckR.y);
+    ctx.lineTo(deckL.x, deckL.y);
+    ctx.closePath();
+    ctx.fillStyle = "#f7f8fb";
+    ctx.fill();
+    ctx.stroke();
+    const band = (frontL.y + deckL.y) / 2;
+    ctx.beginPath();
+    ctx.moveTo(frontL.x, band);
+    ctx.lineTo(frontR.x, band + (frontR.y - frontL.y));
+    ctx.strokeStyle = "#8b97a3";
+    ctx.lineWidth = 4;
+    ctx.stroke();
+  }
+
+  function paintDuct(z) {
+    const topL = project(-HALF - 4, BEAM_TOP, z);
+    const botL = project(-HALF - 4, BEAM_BOTTOM, z);
+    const topR = project(HALF + 4, BEAM_TOP, z);
+    const h = Math.max(6, botL.y - topL.y);
+    const x = topL.x;
+    const w = Math.max(10, topR.x - topL.x);
+    const hang = project(-HALF - 4, BEAM_TOP + 28, z);
+    ctx.beginPath();
+    ctx.moveTo(x + 8, botL.y);
+    ctx.lineTo(hang.x, hang.y);
+    ctx.strokeStyle = "#1e2430";
+    ctx.lineWidth = Math.max(3, h * 0.35);
+    ctx.stroke();
+    ctx.strokeStyle = "#9aa7b4";
+    ctx.lineWidth = Math.max(2, h * 0.2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.roundRect(x, topL.y, w, h, h * 0.45);
+    ctx.fillStyle = "#8b97a3";
     ctx.fill();
     ctx.lineWidth = 4;
     ctx.strokeStyle = "#1e2430";
     ctx.stroke();
-    ctx.strokeStyle = "#8d7b66";
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#f7f8fb";
+    ctx.lineWidth = Math.max(2, h * 0.16);
     ctx.beginPath();
-    ctx.moveTo(left.x, y - h * 0.45);
-    ctx.lineTo(right.x, y - h * 0.45);
+    ctx.moveTo(x + 8, topL.y + h * 0.32);
+    ctx.lineTo(x + w - 8, topL.y + h * 0.32);
     ctx.stroke();
+  }
+
+  function paintSwing(z) {
+    const pivot = project(-HALF + 4, BEAM_BOTTOM, z);
+    const reach = project(HALF - 6, BEAM_BOTTOM, z);
+    const len = Math.max(12, reach.x - pivot.x);
+    const ang = Math.sin(playTime * 2.6) * 0.2;
+    ctx.save();
+    ctx.translate(pivot.x, pivot.y);
+    ctx.rotate(ang);
+    ctx.beginPath();
+    ctx.roundRect(0, -7, len, 14, 7);
+    ctx.fillStyle = "#9aa7b4";
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "#1e2430";
+    ctx.stroke();
+    ctx.fillStyle = "#d64545";
+    ctx.fillRect(8, -7, 10, 14);
+    ctx.fillStyle = "#f7f8fb";
+    ctx.fillRect(26, -7, 10, 14);
+    ctx.restore();
+    ctx.beginPath();
+    ctx.arc(pivot.x, pivot.y, 5, 0, Math.PI * 2);
+    ctx.fillStyle = "#1e2430";
+    ctx.fill();
+  }
+
+  function paintBoost(z, lane) {
+    const p = project(lane * LANE, 16, z);
+    const s = Math.max(16, p.s * 22);
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(-Math.PI / 2);
+    ctx.beginPath();
+    ctx.moveTo(s * 0.7, 0);
+    ctx.lineTo(-s * 0.2, s * 0.38);
+    ctx.lineTo(-s * 0.2, -s * 0.38);
+    ctx.closePath();
+    ctx.fillStyle = "#f7f8fb";
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "#1e2430";
+    ctx.stroke();
+    ctx.fillStyle = "#d64545";
+    ctx.fillRect(-s * 0.55, -s * 0.16, s * 0.34, s * 0.32);
+    ctx.strokeRect(-s * 0.55, -s * 0.16, s * 0.34, s * 0.32);
+    ctx.fillStyle = "#8b97a3";
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.55, s * 0.16);
+    ctx.lineTo(-s * 0.85, s * 0.34);
+    ctx.lineTo(-s * 0.85, -s * 0.34);
+    ctx.lineTo(-s * 0.55, -s * 0.16);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function paintBlock(z, lane, span) {
+    const x0 = lane * LANE - LANE * 0.46;
+    const x1 = (lane + span - 1) * LANE + LANE * 0.46;
+    const left = project(x0, 0, z);
+    const right = project(x1, 0, z);
+    const top = project(x0, 98, z);
+    const w = Math.max(8, right.x - left.x);
+    const h = Math.max(8, left.y - top.y);
+    ctx.beginPath();
+    ctx.roundRect(left.x, top.y, w, h, 4);
+    ctx.fillStyle = "#f7f8fb";
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = "#1e2430";
+    ctx.stroke();
+    ctx.fillStyle = "#8b97a3";
+    ctx.fillRect(left.x, top.y + h * 0.33, w, h * 0.16);
+    ctx.fillRect(left.x, top.y + h * 0.66, w, h * 0.16);
+    ctx.strokeRect(left.x, top.y, w, h);
   }
 
   function paintColumn(z, lane) {
@@ -881,7 +1093,15 @@ export function startSpacesuitFeel(canvas, options) {
       const z = PLAYER_Z + (star.s - progress);
       if (z < 70 || z > PLAYER_Z + SEE) continue;
       const p = project(star.lane * LANE, star.h, z);
-      paintStar(p.x, p.y, Math.max(10, p.s * 9));
+      const big = (star.n || 1) > 1;
+      const r = big ? Math.max(18, p.s * 16) : Math.max(10, p.s * 9);
+      if (big) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r + 7, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(143, 220, 255, 0.4)";
+        ctx.fill();
+      }
+      paintStar(p.x, p.y, r);
     }
   }
 
@@ -908,7 +1128,20 @@ export function startSpacesuitFeel(canvas, options) {
     const glance = (playTime % 8 > 7.4) || (lastHit > 0 && playTime - lastHit < 0.6);
     ctx.save();
     ctx.translate(feet.x, feet.y + 6);
+    ctx.rotate((lane - laneX) * 0.45);
     ctx.scale(sc, sc * (duck ? 0.5 : 1));
+    if (boostT > 0) {
+      ctx.strokeStyle = "#f7f8fb";
+      ctx.globalAlpha = 0.75;
+      for (let i = 0; i < 5; i++) {
+        ctx.beginPath();
+        ctx.moveTo(-8, 8 + i * 7);
+        ctx.lineTo(-28 - i * 6, 10 + i * 7);
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
     const step = (side, phase) => {
       const hipX = side * 5.5;
       const hipY = -16;
@@ -975,25 +1208,38 @@ export function startSpacesuitFeel(canvas, options) {
     ctx.scale(13 / 13.8, 13 / 13.8);
     drawPiece(ctx, "shades", 0, 3.1, 20);
     ctx.restore();
-    drawPiece(ctx, "tophat", 0, -78, 16);
+    let hatX = 0;
+    let hatY = -78;
+    let hatSpin = 0;
+    if (lastHit > 0) {
+      const u = (playTime - lastHit) / 0.6;
+      if (u > 0 && u < 1) {
+        const pop = Math.sin(Math.min(1, u) * Math.PI);
+        hatY = -78 - pop * 32;
+        hatX = Math.sin(u * Math.PI * 2) * 12;
+        hatSpin = u < 0.72 ? u * Math.PI * 5 : (1 - u) * Math.PI;
+      }
+    }
+    ctx.save();
+    ctx.translate(hatX, hatY);
+    ctx.rotate(hatSpin);
+    drawPiece(ctx, "tophat", 0, 0, 16);
+    ctx.restore();
     ctx.restore();
   }
 
   function paintOctopus() {
-    const hero = project(laneX * LANE, jumpH(), PLAYER_Z);
+    const deck = project(laneX * LANE, 0, PLAYER_Z);
     const dist = Math.max(28, chase);
     const near = Math.max(0, Math.min(1, (140 - dist) / 100));
-    const burst = Math.max(0, Math.min(1, playTime / 0.35));
-    const sc = (0.95 + near * 1.05) * Math.max(0.55, burst);
-    const ground = V.ground;
-    const headTopFar = ground - 90;
-    const headTopNear = hero.y + 18;
-    let headTop = headTopFar + (headTopNear - headTopFar) * near + (1 - burst) * 36;
-    headTop += Math.sin(stride * 2.5) * (3 + near * 6);
-    let headY = headTop + 48 * sc;
+    const lowest = V.ground - 8;
+    const gap = Math.max(20, lowest - deck.y);
+    const sc = Math.min(0.5 + near * 0.16, (gap - 4) / 74);
+    let headY = deck.y + 50 * sc + 2;
+    if (headY + 20 * sc > lowest) headY = lowest - 20 * sc;
     const beam = PIECES.some((p) => {
       const at = p.s - (progress - Math.min(chase, 90));
-      return p.kind === "high" && at < 26 && at > -30;
+      return (p.kind === "high" || p.kind === "duct" || p.kind === "swing") && at < 26 && at > -30;
     });
     const hopPiece = PIECES.find((p) => {
       const at = p.s - (progress - Math.min(chase, 90));
@@ -1003,10 +1249,11 @@ export function startSpacesuitFeel(canvas, options) {
       const at = hopPiece.s - (progress - Math.min(chase, 90));
       headY -= Math.sin(Math.max(0, 1 - Math.abs(at) / 34) * Math.PI) * (16 + near * 10);
     }
-    if (headY - 48 * sc < hero.y + 20) headY = hero.y + 20 + 48 * sc;
-    const squish = beam ? 0.4 : 1;
-    const cx = hero.x + (octoX - laneX) * 36 + Math.sin(stride * 1.5) * (6 + near * 10);
-    const tipY = near > 0.78 ? hero.y + 8 : hero.y + 58;
+    if (headY + 20 * sc > lowest) headY = lowest - 20 * sc;
+    if (headY - 50 * sc < deck.y) headY = deck.y + 50 * sc;
+    const squish = beam ? 0.45 : 1;
+    const cx = deck.x + (octoX - laneX) * 22 + Math.sin(stride * 1.5) * 3;
+    const tipY = deck.y + 4;
     const arms = [-70, -36, -12, 8, 34, 68];
     arms.forEach((dx, i) => {
       const wave = Math.sin(stride * 3.1 + i * 1.2) * (10 + near * 8);
@@ -1186,8 +1433,9 @@ export function startSpacesuitFeel(canvas, options) {
     const doorH = roomB - roomT;
     const hingeX = hullR - 10;
     const hatchW = Math.min(w * 0.28, doorH * 0.42);
-    const slam = t < 1.05 ? 0 : Math.min(1, (t - 1.05) / 0.5);
-    const swing = t < 1.05 ? 1 : 1 - slam;
+    const after = t - DANCE;
+    const slam = after < 1.05 ? 0 : Math.min(1, (after - 1.05) / 0.5);
+    const swing = t < DANCE + 1.05 ? 1 : 1 - slam;
     ctx.fillStyle = "#141820";
     ctx.fillRect(hullL + 70, roomT, hingeX - hullL - 70, doorH);
     ctx.save();
@@ -1203,8 +1451,18 @@ export function startSpacesuitFeel(canvas, options) {
     ctx.restore();
     const sc = V.phone ? 0.72 : 0.9;
     const midY = roomT + doorH * 0.7;
-    if (t < 1.15) {
-      const u = Math.min(1, t / 1.0);
+    if (t < DANCE) {
+      const beat = Math.sin(t * 14);
+      const wiggle = beat * 0.62;
+      const bob = Math.abs(beat) * 16;
+      ctx.save();
+      ctx.translate(hingeX - hatchW * 0.55 + beat * 26, midY - 10 - bob);
+      ctx.rotate(wiggle);
+      ctx.scale(sc * 1.45, sc * (1.28 + beat * 0.14));
+      drawMiniSquatch(ctx, "stand", 0);
+      ctx.restore();
+    } else if (t < DANCE + 1.15) {
+      const u = Math.min(1, (t - DANCE) / 1.0);
       ctx.save();
       ctx.translate(hingeX + 40 - u * (hatchW * 0.8 + 30), midY);
       ctx.rotate(-1.05);
@@ -1212,9 +1470,9 @@ export function startSpacesuitFeel(canvas, options) {
       drawMiniSquatch(ctx, "jump", 0);
       ctx.restore();
     }
-    if (t >= 1.45) {
-      const u = Math.min(1, (t - 1.45) / 0.5);
-      const hit = Math.max(0, Math.min(1, (t - 1.9) / 0.7));
+    if (t >= DANCE + 1.45) {
+      const u = Math.min(1, (t - DANCE - 1.45) / 0.5);
+      const hit = Math.max(0, Math.min(1, (t - DANCE - 1.9) / 0.7));
       ctx.save();
       ctx.translate(hingeX + 100 - u * 96, midY + hit * 80);
       ctx.scale(-(sc * (1 - hit * 0.5)), sc * (0.95 + hit * 0.25));
@@ -1276,6 +1534,19 @@ export function startSpacesuitFeel(canvas, options) {
     ctx.fillRect(0, V.ground, w, h - V.ground);
     const m = layout();
     const glow = glowFor();
+    if (glow === "left" || glow === "right") {
+      const side = glow === "right" ? 1 : -1;
+      const a = project(side * HALF, 10, PLAYER_Z + 30);
+      const b = project(side * HALF, 10, PLAYER_Z + 240);
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.strokeStyle = "#8fdcff";
+      ctx.globalAlpha = 0.45 + 0.4 * Math.sin(playTime * 7);
+      ctx.lineWidth = 8;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
     roundButton(m.duck, WORDS.duck, duckingNow(), glow === "duck");
     roundButton(m.jump, WORDS.jump, false, glow === "jump");
   }
