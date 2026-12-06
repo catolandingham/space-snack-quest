@@ -13,12 +13,12 @@ const RED = "#e5533d";
 /**
  * Where the gift goes and where Mops stands for it. The rocket stands where the morning finds it (MORNING_THINGS.rocket,
  * the floor in front of the bed's right end). He stands to its right with his hoof over it, clear of the crate bed, the
- * bucket and the rocket (tests/standing-spots.mjs). `bed` is the locked crate bed (the box the PUT goal outlines, the
+ * bucket and the rocket (tests/standing-spots.mjs), and far enough right that no part of him covers the note ring (tests/mops-stamp-stand.mjs, Brian 2026-12-06). `bed` is the locked crate bed (the box the PUT goal outlines, the
  * same as "closet:hidebed"); `reach` the circle round it where PUT · rocket works.
  */
 export const GIFT_PLACES = Object.freeze({
   rocket: MORNING_THINGS.rocket,
-  stand: Object.freeze({ x: 440, y: 590 }),
+  stand: Object.freeze({ x: 496, y: 590 }),
   bed: Object.freeze({ x0: 76, x1: 294, y0: 390, y1: 552 }),
   // The floor at the foot of the bed where the rocket is set down (PUT's yellow target, Brian 2026-12-05): a patch of floor round the
   // middle of the rocket's base, about the width of the rocket and a little deeper.
