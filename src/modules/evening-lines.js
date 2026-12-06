@@ -94,6 +94,8 @@ export const EVENING_LINES = Object.freeze(
     { id: "mops-wookiees", who: "mops", text: "The man said Wookiees. You're not a Wookiee.", status: "pending", source: "review 2026-11-27 topic C (NEW; Brian r5 6:08 and 7:34)" },
     { id: "sq-you-thought", who: "sq", text: "YOU thought I was a Wookiee!", status: "pending", source: "review 2026-11-27 topic C (NEW: Mops's own bedtime-story line turned on him)" },
     { id: "mops-no-others", who: "mops", text: "Squatch. There are no other Sasquatches.", status: "pending", source: "story pass 2026-11-26 beat 40 (NEW)" },
+    // Brian 2026-12-05, Snack Quest Chat (the Mars letter is out; the vent wall is flyers with no answers: why Mops shut down Mars)
+    { id: "mops-looked", who: "mops", text: "I looked. For years. Everywhere.", status: "approved", source: "Brian 2026-12-05, Snack Quest Chat: picked \"I looked. For years. Everywhere.\" (why Mops shut down Mars)" },
     // Brian 2026-11-28, Snack Quest Chat: "I like option 1" (Squatch pictures the Guardians as Sasquatches; plants the Chapter 4 reveal)
     { id: "sq-guardians", who: "sq", text: "What about the Guardians?", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: \"I like option 1\" (Squatch pictures the Guardians as Sasquatches; plants the Chapter 4 reveal)" },
     { id: "mops-guardians-different", who: "mops", text: "...The Guardians are different.", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: \"I like option 1\" (he glances away; the bubble waits one beat)" },

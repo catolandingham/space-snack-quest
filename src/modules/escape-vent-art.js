@@ -118,16 +118,6 @@ export function drawDeskThings(ctx) {
   esRect(ctx, D.x1 - 38, D.y0 - 6, 38, 46, 2);
   esPaint(ctx, PAPER, 2);
 }
-/** The Guardian note on the desk while he writes it (48), and its lines so far. */
-export function drawNotePad(ctx) {
-  const N = VENT_ROOM.note;
-  ctx.save();
-  ctx.translate(N.x, N.y);
-  ctx.scale(1, 0.45);
-  esRect(ctx, -44, -60, 88, 70, 3);
-  esPaint(ctx, CREAM, 3);
-  ctx.restore();
-}
 /** Squatch's two eyes at the grille, in a small round picture (twice, 2 seconds each). */
 export function drawEyesInset(ctx, age) {
   const k = Math.min(1, age / 0.25, Math.max(0, (2 - age) / 0.25)),
@@ -246,15 +236,13 @@ function stubsPanel(ctx, t) {
 // (round 9, fix 54, Brian 2026-11-28: "I don't think we should zoom in on the pink slip because that makes it look like
 // Mops clearly sees it. He should just do a quick bite at it and then carry it out of the vent." The desk close-up of
 // the slip is cut: escape.js takeSlip.)
-export const VENT_PANELS = Object.freeze({ estoys: [toysPanel], esstubs: [stubsPanel] });
+export const VENT_PANELS = Object.freeze({ estoys: [toysPanel], esstubs: [stubsPanel], eshoof: [hoofWriting] });
 
 /**
- * The Guardian note, close, while he writes it: `lines` of the four written so far (the fourth is the signature).
- * `writing`: Mops's hoof and pencil at the next line, only while a line is still to come (round 9, fix 64: on pickup
- * day the note is read, not written, and the hoof left over covered "The G" of the signature; Brian: "it's not clear
- * what the thing over the Guardians is.").
+ * The Guardian note, close, as Squatch reads it on pickup morning (pickup.js): the four lines in the same blue handwriting
+ * as the gift note, the fourth the signature. (The writing of it is the wordless picture `eshoof` below: no words there.)
  */
-export function drawNoteCloseup(ctx, lines, t, writing = true) {
+export function drawNoteCloseup(ctx, lines = 4) {
   ctx.save();
   ctx.fillStyle = "rgba(12,16,28,.55)";
   ctx.fillRect(0, 0, 960, 640);
@@ -265,21 +253,74 @@ export function drawNoteCloseup(ctx, lines, t, writing = true) {
   // (the first line is the long one: on two rows)
   const rows = shown.flatMap((s, i) => (i === 0 ? esWrap(ctx, s, 600, 38) : [s]).map((r) => ({ r, sign: i === 3 })));
   rows.forEach(({ r, sign }, i) => esWords(ctx, r, sign ? 780 : 180, 150 + i * 92, 38, BLUE_PEN, sign ? "right" : "left", 700));
-  // his hoof with the pencil, at the next line (never over the words: gone once the note is signed)
-  if (!writing || lines >= 4) return (ctx.restore(), { shown, signed: lines >= 4, hoof: false });
-  const hx = 560 + (lines % 2) * 60,
-    hy = 150 + Math.min(lines + 1, 4) * 92 + 20;
-  ctx.save();
-  ctx.translate(hx, hy);
-  ctx.rotate(0.5);
-  esRect(ctx, -6, -70, 12, 80, 3);
-  esPaint(ctx, "#ffcf33", 3);
   ctx.restore();
-  ctx.beginPath();
-  ctx.ellipse(hx + 34, hy - 34, 30, 26, 0.4, 0, TAU);
-  esPaint(ctx, "#4a505c", 4);
-  ctx.restore();
-  return { shown, signed: lines >= 4, hoof: true };
+  return { shown, signed: lines >= 4 };
+}
+
+// ---------- the night: his hoof writing the note (Brian 2026-12-05) ----------
+/**
+ * Beat 48's quiet beat (cutaway.js AUTO, escape.js lookWall): the desk's top, a sheet, and only Mops's hoof with the pencil
+ * writing four lines (the last short, at the right: the signature). No words, no one else, nothing to tap: it plays by
+ * itself and ends on the written sheet with the hoof gone. Brian: "showing him writing it might still make snese if we can
+ * not have so many things the perosn needs to understand at once stack up."
+ */
+export const HOOF_LINES = Object.freeze([
+  Object.freeze({ y: 190, x0: 200, x1: 740 }),
+  Object.freeze({ y: 280, x0: 200, x1: 640 }),
+  Object.freeze({ y: 370, x0: 200, x1: 700 }),
+  Object.freeze({ y: 460, x0: 520, x1: 760 }),
+]);
+export const HOOF_SECONDS = Object.freeze({ perLine: 0.6, writeEnd: 2.4, liftEnd: 3, total: 3.4 });
+function hoofWriting(ctx, t) {
+  const H = HOOF_SECONDS;
+  ctx.fillStyle = "#c4a574";
+  ctx.fillRect(0, 0, 960, 640);
+  ctx.strokeStyle = "rgba(30,36,48,.18)";
+  ctx.lineWidth = 3;
+  for (let y = 60; y < 640; y += 110) (ctx.beginPath(), ctx.moveTo(0, y), ctx.lineTo(960, y), ctx.stroke());
+  esRect(ctx, 140, 60, 680, 520, 8);
+  esPaint(ctx, CREAM, 5);
+  let tip = null,
+    done = 0;
+  HOOF_LINES.forEach((L, i) => {
+    const k = Math.max(0, Math.min(1, (t - i * H.perLine) / (H.perLine - 0.05)));
+    if (k <= 0) return;
+    k >= 1 && done++;
+    const x1 = L.x0 + (L.x1 - L.x0) * k;
+    ctx.save();
+    ctx.beginPath();
+    for (let x = L.x0; x <= x1; x += 4) {
+      const y = L.y + Math.sin(x * 0.35 + i) * 5 + Math.sin(x * 0.11) * 4;
+      x === L.x0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.setLineDash([62, 14, 38, 14, 80, 14, 46, 14]); // word-shaped runs, no letters
+    ctx.strokeStyle = BLUE_PEN;
+    ctx.lineWidth = 6;
+    ctx.lineCap = "round";
+    ctx.stroke();
+    ctx.restore();
+    k < 1 && (tip = { x: x1, y: L.y + Math.sin(x1 * 0.35 + i) * 5 });
+  });
+  // his hoof with the pencil at the tip of the line (it lifts away to the top right once the last line is done)
+  const lift = Math.max(0, Math.min(1, (t - H.writeEnd) / (H.liftEnd - H.writeEnd)));
+  const last = HOOF_LINES[3],
+    at = tip || { x: last.x1, y: last.y };
+  if (lift < 1 && t > 0) {
+    const px = at.x + lift * 260,
+      py = at.y - lift * 420;
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(0.5);
+    esRect(ctx, -6, -80, 12, 90, 3);
+    esPaint(ctx, "#ffcf33", 3);
+    ctx.restore();
+    ctx.beginPath();
+    ctx.ellipse(px + 40, py - 40, 36, 30, 0.4, 0, TAU);
+    esPaint(ctx, "#4a505c", 5);
+    esRect(ctx, px + 52, py - 400, 56, 400 - 22, 10);
+    esPaint(ctx, "#4a505c", 5);
+  }
+  return { pic: "eshoof", linesDone: done, hoofAway: lift >= 1 };
 }
 
 /** Beat 49: the slip folded in his paw, close: the paw print goes inside, the pen corner stays out (`age` 0 to 1 s). */

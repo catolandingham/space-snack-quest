@@ -479,27 +479,42 @@ export function drawVentDesk(ctx, t, { slip = "desk", glowSlip = false } = {}) {
 }
 
 // ---------- the close-ups that fill the screen (cutaway.js PANELS; each waits for NEXT: they have words) ----------
-// The detective wall, big: Mars crossed off, the reply letter stamped NO beside it, the flyers, the strings.
+// The wall of "HAVE YOU SEEN?" flyers, big (Brian 2026-12-05: the wall is old flyers with no answers: Mops searched for
+// years; drawn, not narrated). Every flyer says only HAVE YOU SEEN? over a Sasquatch face, with tear-off tabs along its
+// bottom, most of them still there; the old ones are yellowed and some have curled. No answers, no other words.
+const WALL_FLYERS = Object.freeze([
+  // [x, y, tilt, age 0..1, tabs torn]
+  [70, 60, -0.05, 0.9, 5], [250, 40, 0.03, 0.2, 0], [430, 70, -0.02, 0.7, 3], [610, 50, 0.06, 0.95, 5], [780, 80, -0.04, 0.4, 1],
+  [40, 250, 0.04, 0.5, 2], [220, 270, -0.06, 1, 5], [400, 240, 0.02, 0.3, 0], [580, 275, -0.03, 0.8, 4], [760, 250, 0.05, 0.6, 2],
+  [90, 440, -0.03, 0.4, 1], [270, 450, 0.05, 0.9, 5], [450, 430, -0.05, 0.6, 3], [630, 455, 0.02, 1, 5], [800, 435, -0.02, 0.2, 0],
+]);
+function bigFlyer(ctx, x, y, rot, age, torn) {
+  const w = 130,
+    h = 170;
+  ctx.save();
+  ctx.translate(x + w / 2, y + h / 2);
+  ctx.rotate(rot);
+  ctx.translate(-w / 2, -h / 2);
+  esRect(ctx, 0, 0, w, h - 26, 3);
+  esPaint(ctx, age > 0.75 ? "#e6d49c" : age > 0.45 ? "#f0e4bc" : ES_PAPER, 2.5);
+  esWords(ctx, escapeWords("flyer"), w / 2, 24, 13, ES_RED, "center", 900);
+  sasquatchShape(ctx, w / 2, 66, 2.1);
+  // the tear-off tabs along the bottom: some are torn off (a bare gap)
+  for (let i = 0; i < 5; i++) {
+    if (i < torn) continue;
+    esRect(ctx, 4 + i * 25, h - 26, 22, 26, 1);
+    esPaint(ctx, age > 0.75 ? "#e6d49c" : ES_PAPER, 2);
+  }
+  pin(ctx, w / 2, 5);
+  ctx.restore();
+}
 function wallPanel(ctx) {
   ctx.fillStyle = "#c3c9d4";
   ctx.fillRect(0, 0, 960, 640);
-  const drew = detectiveWall(ctx, { x0: 30, y0: 30, x1: 930, y1: 610 }, true);
-  return { pic: "eswall", words: [escapeWords("label-mars"), escapeWords("flyer"), escapeWords("label-no")], mars: drew.mars };
-}
-// The reply letter from Mars, big enough to read on a phone, with its huge red NO stamp.
-function letterPanel(ctx) {
-  ctx.fillStyle = "#b98a54";
-  ctx.fillRect(0, 0, 960, 640);
-  esRect(ctx, 110, 30, 740, 580, 8);
-  esPaint(ctx, ES_PAPER, 5);
-  pin(ctx, 480, 44);
-  const [head, ...rest] = escapeWords("letter").split(". ");
-  esWords(ctx, head + ".", 480, 110, 50, ES_INK, "center", 900);
-  let y = 200;
-  const lines = [];
-  for (const s of rest) for (const l of esWrap(ctx, s.endsWith(".") ? s : s + ".", 660, 38)) (lines.push(l), esWords(ctx, l, 160, y, 38, ES_INK, "left", 700), (y += 56));
-  stampNo(ctx, 700, 520, 120);
-  return { pic: "esletter", head, lines, size: 38 };
+  esRect(ctx, 20, 20, 920, 600, 8);
+  esPaint(ctx, "#b98a54", 5);
+  for (const [x, y, rot, age, torn] of WALL_FLYERS) bigFlyer(ctx, x, y, rot, age, torn);
+  return { pic: "eswall", words: [escapeWords("flyer")], flyers: WALL_FLYERS.length };
 }
 // The Guardian Box close-up (the home morning's box view: the lid with MY GARDIAN BOX, the older notes, the rocket,
 // the crayon drawing MY GUARDIANS): his paw slides the pink slip in under the notes, and it is gone from sight.
@@ -562,7 +577,7 @@ function boxPanel(ctx, t) {
   furryArm(ctx, paw, { x: paw.x + 140, y: -80 });
   return { pic: "esbox", tucked: k >= 1, label: sign.join(" "), title };
 }
-export const ESCAPE_PANELS = Object.freeze({ eswall: [wallPanel], esletter: [letterPanel], esbox: [boxPanel] });
+export const ESCAPE_PANELS = Object.freeze({ eswall: [wallPanel], esbox: [boxPanel] });
 
 // ---------- close-ups drawn over the room (the keypad, the snack site, the snack counter) ----------
 /** The room behind a close-up: blurred and darkened, as in the cut-in recipe (docs/CUT-IN-SPEC.md). */

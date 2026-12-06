@@ -475,10 +475,6 @@ const play = await page.evaluate(() => {
         // the printed label (51): his paw takes it
         ss.tapAt(480, 600, false);
         acts.push("TAKE · label");
-      } else if (es.step === "note") {
-        // the Guardian note (48): a tap writes the next line
-        ss.tapAt(480, 320, false);
-        acts.push("TAP · note");
       } else if (es.step === "snacks" || es.step === "food") {
         const i = P.SNACKS.kinds.findIndex((_, k) => !es.snacks.gone[k]);
         if (i >= 0 && !es.snacks.carry) (ss.tapAt(P.SNACKS.at[i].x, P.SNACKS.at[i].y, false), acts.push(es.step === "food" ? "LEAVE · food" : "TAKE · snack"));

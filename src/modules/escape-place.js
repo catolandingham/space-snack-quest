@@ -74,8 +74,7 @@ export const VENT_ROOM = Object.freeze({
   // in turn; each has its outline and its place to stand
   lamp: Object.freeze({ x0: 800, y0: 338, x1: 870, y1: 432 }),
   stubs: Object.freeze({ x0: 690, y0: 386, x1: 800, y1: 430 }),
-  note: Object.freeze({ x: 655, y: 430 }),
-  at: Object.freeze({ lamp: 800, wall: 720, toys: 380, stubs: 700, note: 630, slip: 540, y: 462, r: 64 }),
+  at: Object.freeze({ lamp: 800, wall: 720, toys: 380, stubs: 700, slip: 540, y: 462, r: 64 }),
   picture: "docs/locked-rooms/vent-room-empty-v1.png",
   wall: Object.freeze({ x0: 560, y0: 50, x1: 940, y1: 330 }),
   board: Object.freeze({ x0: 210, y0: 50, x1: 520, y1: 250 }),
