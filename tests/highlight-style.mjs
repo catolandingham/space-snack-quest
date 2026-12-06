@@ -204,4 +204,47 @@ const oneStyle = (h, w = OUTLINE.width) => h.blur === 0 && h.gold.length > 0 && 
   g.check("lunch sneak alarm: the plant and the crates, where he can hide, have the one dashed line and no glow", !!phase && same(d) && near(d, plant).length === 0 && near(d, crate).length === 0 && plantLine && round(d, crate.x0, crate.y0, crate.x1, crate.y1), { phase, plantLine, traced: d.traced, radial: d.radial, strokes: d.gold.slice(0, 3), blur: d.blur });
   g.check("no page errors (lunch sneak)", errors.length === 0, errors);
 }
+{
+  // the band is a closed loop: with no one standing in front of the bed (Squatch behind its foot line), dashes are found along every
+  // stretch of the whole outline, the closing side from the last corner back to the first included (2026-12-05: a still showed the bottom
+  // missing; it was Squatch standing in front, covering it with his real pixels, but the loop itself is checked here)
+  const { page, errors } = await open("day2");
+  const r = await page.evaluate(async () => {
+    const ss = window.__ss, n = ss.op;
+    n.sq.x = 700; n.sq.y = 420; ss.tick(0.05);
+    const img = new Image();
+    img.src = "docs/locked-rooms/home-room-empty-closed-v7.png";
+    await new Promise((res) => ((img.onload = res), (img.onerror = res)));
+    const cv = document.createElement("canvas");
+    cv.width = 960;
+    cv.height = 640;
+    const c = cv.getContext("2d", { willReadFrequently: true });
+    c.fillStyle = "#fff";
+    c.fillRect(0, 0, 960, 640);
+    const P = CanvasRenderingContext2D.prototype, pts = [], keep = {};
+    for (const k of ["moveTo", "lineTo", "quadraticCurveTo"]) { keep[k] = P[k]; P[k] = function (...a) { this === c && k === "quadraticCurveTo" && pts.push([a[0], a[1]]); return keep[k].apply(this, a); }; }
+    window.SSQ.outlineChecks();
+    window.SSQ.drawGoalOutline(c, "closet", "hidebed", img, 0, []);
+    const who = window.SSQ.outlineChecks()[0];
+    Object.assign(P, keep);
+    const d = c.getImageData(0, 0, 960, 640).data;
+    const gold = (x, y) => { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= 960 || y >= 640) return false; const i = (y * 960 + x) * 4; return d[i] > 200 && d[i + 2] < 190 && d[i + 1] > 140; };
+    // walk the corners (the control points are the hull's corners), every 24 px of the perimeter a window; a dash is 12 px, a gap 8.4
+    let worst = 0, windows = 0, empty = 0, perim = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], b = pts[(i + 1) % pts.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (L < 30) continue;
+      perim += L;
+      for (let t = 6; t + 24 < L - 6; t += 24) {
+        windows++;
+        let hit = false;
+        for (let u = 0; u < 24 && !hit; u += 2) hit = gold(a[0] + ((b[0] - a[0]) * (t + u)) / L, a[1] + ((b[1] - a[1]) * (t + u)) / L) || gold(a[0] + ((b[0] - a[0]) * (t + u)) / L, a[1] + ((b[1] - a[1]) * (t + u)) / L + 0);
+        hit || empty++;
+      }
+    }
+    return { corners: pts.length, windows, empty, perim: Math.round(perim), front: who && who.who };
+  });
+  g.check("the band round the bed, with no one in front of it, is a closed loop: dashes along every stretch of every side, the closing one included", r.corners >= 3 && r.corners <= 12 && r.windows >= 8 && r.empty === 0 && r.front.length === 0, r);
+  g.check("no page errors (band loop)", errors.length === 0, errors);
+}
 await g.finish("highlight-style");
