@@ -45,7 +45,7 @@ export function moveTufts(P, dt) {
   const stuck = v.stuck || (v.stuck = []);
   for (const tf of v.tufts) {
     tf.k += dt / VENT.drift;
-    // landed: it stays stuck on the outside of the grate until the section restarts (the state is the beat's own)
+    // landed: it stays stuck on the outside of the grate until the alarm is over and the robot vacuum cleans it (vent-vacuum.js), or the section restarts (the state is the beat's own)
     tf.k >= 1 && stuck.push({ vx: tf.vx, vy: tf.vy, x: tf.lx, y: tf.ly, rot: tf.lr });
   }
   v.tufts = v.tufts.filter((tf) => tf.k < 1);
@@ -151,6 +151,13 @@ export function ventTufts(P, at = HALL.vent) {
         ay = tf.y0 - S * 1.1;
       return { x: ax + (tf.lx - ax) * m + Math.sin(u * 7) * 8 * (1 - u), y: ay + (tf.ly - ay) * m - Math.sin(Math.PI * u) * 10, s: S, rot: tf.lr * m + Math.sin(u * 7) * 0.3 * (1 - u) };
     });
-  const stuck = (v.stuck || []).filter(here).map((q) => ({ x: q.x, y: q.y, s: S, rot: q.rot, stuck: true }));
+  // (the little vacuum sucking one up, vent-vacuum.js: `sk` 0 to 1 moves it to the vacuum's intake `ex, ey`, shrinking and spinning)
+  const stuck = (v.stuck || [])
+    .filter(here)
+    .map((q) => {
+      const k = q.sk || 0;
+      return { x: q.x + ((q.ex ?? q.x) - q.x) * k, y: q.y + ((q.ey ?? q.y) - q.y) * k, s: S * (1 - k), rot: q.rot + k * 6, stuck: true };
+    })
+    .filter((q) => q.s > 0.5);
   return [...stuck, ...air];
 }

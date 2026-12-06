@@ -72,6 +72,7 @@ import { startAlarm, tickAlarm, guardCones, alarmCatcher, addAlarmPlace, ALARM, 
 import { drawHall } from "./party-draw.js";
 import { drawMark, drawPerson, drawTuft, LOOKS } from "./party-art.js";
 import { tickVent, moveTufts, ventTufts, TUFT_PUFF } from "./party-vent.js";
+import { tickVentVacuum, ventVacuum, drawVentVacuum } from "./vent-vacuum.js";
 import { BAY_VENT } from "./evening-place.js";
 import { drawHeart, drawCrates } from "./lunch-sneak-art.js";
 import { partyLine } from "./party-lines.js";
@@ -1233,6 +1234,10 @@ export function createLoadingBay(bridge) {
       v === "warn" && (psound.one("suction"), psound.one(TUFT_PUFF));
       // (Brian, 2026-12-05, answer 2: no suck-in when the alarm starts; the soft puff plays as the tufts lift off him)
       v === "fur" && (psound.one(TUFT_PUFF), ventSees(b));
+      // the alarm over, the little robot vacuum cleans the tufts off the grate (vent-vacuum.js)
+      const vv = tickVentVacuum(b, dt, { at: BAY_VENT.floor, here: room() === "hangar" && b.step === "sneak", calm: !b.alarm, sq: s });
+      vv === "in" && psound.one("suction");
+      vv === "suck" && psound.one(TUFT_PUFF);
     }
     // (its red stop shows while its alarm rings, and goes with it: the alarm's calm, ↺, a catch)
     b.stopAt >= 0 && !b.alarm && b.step === "sneak" && (b.stopAt = -1);
@@ -1633,6 +1638,7 @@ function crowdAt(c, t) {
     // grate and the ones in the air are all drawn after the people, so a tuft shows on top of Squatch where he stands on the grate
     // (Brian, 2026-12-05, answer 3; the HUD and cards are page text above the canvas, so they stay over the tufts)
     b.tuftsDrawn = room() === "hangar" ? ventTufts(b, BAY_VENT.floor) : [];
+    b.vacuumDrawn = room() === "hangar" ? ventVacuum(b, BAY_VENT.floor) : null;
     // his eyes in the plant: after the picture's plant is painted back over whoever is behind it, before whoever stands in front of it (Brian, 2026-11-30: the plant's cutout of 2026-11-28 painted over them)
     b.hidden && list.push({ y: BAY_BASELINES.plant.back - 0.005, f: () => e.drawEyes(ctx, BAY.plant.eyes.x, BAY.plant.eyes.y) });
     list.sort((a, c) => a.y - c.y).forEach((p) => p.f());
@@ -1706,6 +1712,7 @@ function crowdAt(c, t) {
     drawPeople(ctx, b, t);
     if (b.alarm) for (const g of b.alarm.guards.filter((q) => q.room === "hangar")) drawPerson(ctx, g.x, g.y, adultPxFor("hangar") * 1.02, LOOKS.guard, Math.cos(g.a) < 0 ? -1 : 1, t);
     // his fur on the grate and in the air: over everyone, the alarm's guards too (Brian, 2026-12-05, answer 3; the night bay and the hall do the same)
+    drawVentVacuum(ctx, b.vacuumDrawn);
     for (const tf of b.tuftsDrawn || []) drawTuft(ctx, tf.x, tf.y, tf.s, tf.rot);
     drawMarks(ctx, b, t);
     // one heart over Mops after he gives the box (hearts are for Squatch)
@@ -1921,7 +1928,7 @@ function crowdAt(c, t) {
       // the camera Isfred talks about gets the soft white glow, not the yellow of where to act (Brian 2026-11-28, two kinds of light: "a soft white glow for things")
       hl && (b.camGlow ? drawNamedGlow(ctx, hl, t, 0) : drawDashedOutline(ctx, hl, t));
       const closeUp = drawCloseUp(ctx, b, t);
-      drew = { step: b.step, room: "hangar", crowd: b.crowdDrawn || [], shimmer: !!b.shimmer, outline: hl, cones: cones.map((c) => ({ id: c.id, inside: c.inside, show: c.show, hearts: !!c.hearts, heartsUp: !!c.heartsUp })), closeUp, papers: b.papers.where, box: b.box, formStage: b.formStage, mail: mailDrawn, passing: b.passAt >= 0, tourist: b.touristDrawn || null, tufts: (b.tuftsDrawn || []).map((q) => ({ x: Math.round(q.x), y: Math.round(q.y), s: q.s, stuck: !!q.stuck })) };
+      drew = { step: b.step, room: "hangar", crowd: b.crowdDrawn || [], shimmer: !!b.shimmer, outline: hl, cones: cones.map((c) => ({ id: c.id, inside: c.inside, show: c.show, hearts: !!c.hearts, heartsUp: !!c.heartsUp })), closeUp, papers: b.papers.where, box: b.box, formStage: b.formStage, mail: mailDrawn, passing: b.passAt >= 0, tourist: b.touristDrawn || null, vacuum: !!b.vacuumDrawn, tufts: (b.tuftsDrawn || []).map((q) => ({ x: Math.round(q.x), y: Math.round(q.y), s: q.s, stuck: !!q.stuck })) };
       return true;
     },
     draw: drawOver,

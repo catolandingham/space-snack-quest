@@ -17,6 +17,7 @@ import { homeGuardCone } from "./party-alarm.js";
 import { questions } from "./party-question.js";
 import { stareNow, STARE } from "./party-stare.js";
 import { ventTufts, ventTug } from "./party-vent.js";
+import { ventVacuum } from "./vent-vacuum.js";
 import { wornNow, flyingNow, furShows, anyWorn, nextSpot } from "./party-outfit.js";
 import { drawPyramid, drawSnackCloseUp } from "./party-snacks-art.js";
 import { drawSnackPaw } from "./party-snacks-paw.js";
@@ -190,6 +191,7 @@ export function createView(h) {
       shout,
       alarm: !!a && a.phase !== "shout" && a.phase !== "run" && a.phase !== "calm",
       tufts: ventTufts(p),
+      vacuum: ventVacuum(p, HALL.vent),
       // (the fur sign only when fur would go in: in costume the vent tugs a piece, and no fur is named before it shows)
       warning: p.vent && p.vent.t > 0 && p.pose === "stand" && !(LATE.has(p.scene) && anyWorn(p)) ? { k: Math.min(1, p.vent.t * 4) } : null,
       floor: (ctx) => floor(ctx, p, t),

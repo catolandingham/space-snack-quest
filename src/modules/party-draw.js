@@ -21,6 +21,7 @@ import { STARE } from "./party-stare.js";
 import { armEnds } from "./squatch-art.js";
 import { drawOctopusArmsOut, drawHug } from "./party-octopus-art.js";
 import { walkArms } from "./party-shirt-art.js";
+import { drawVentVacuum } from "./vent-vacuum.js";
 import { drawBanner, drawBand, drawPerson, LOOKS, drawTripod, drawAlarmFlash, drawPartyLights, drawOutfit, drawFlyer, drawTuft, drawMark, drawShout, drawWarning, drawMicStand } from "./party-art.js";
 import { ballHidesWear } from "./ball-wear.js";
 
@@ -155,6 +156,7 @@ export function drawHall(ctx, E, guestArt, view) {
   sq && sq.pose === "peek" && drawPeek(ctx, E, sq, sqScale);
   view.eyes && E.drawEyes(ctx, view.eyes.x, view.eyes.y);
   // (tufts, stuck on the vent's grate or in the air, go over everyone, Squatch too: Brian, 2026-12-05, answer 3)
+  drawVentVacuum(ctx, view.vacuum);
   for (const tf of view.tufts || []) drawTuft(ctx, tf.x, tf.y, tf.s || 10, tf.rot || 0);
   // Over everything: the "?" and "!" over watchers, the shout, and the warning sign over Squatch.
   for (const m of view.marks || []) drawMark(ctx, m.x, m.y, m.mark, m.size || 30, t, m.q || null);
