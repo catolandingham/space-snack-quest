@@ -337,7 +337,7 @@ const frameDiff = (page, change, undo, from) =>
 {
   const { page, errors } = await open("party:P6");
   await walk(page, hall.DANCE_SPOT.x, hall.DANCE_SPOT.y + 4);
-  let s = await until(page, (q) => q.act === "DANCE · circle", 8000);
+  let s = await until(page, (q) => q.act === "DANCE", 8000);
   await press(page);
   s = await until(page, (q) => q.full, 3000);
   g.check("the dance opens", !!s);
