@@ -466,8 +466,8 @@ export function drawFlyer(ctx, x, y, s, rot) {
 /** The colours of a tuft: a dark Squatch-brown puff (soft, see-through edge) and its stray hairs. Brian picked this one (C3), 2026-12-06. */
 export const TUFT_LOOK = Object.freeze({ core: [112, 82, 56], edge: [96, 66, 42], hairs: ["#4e3220", "#5e3d26"], hair2: "#3f281a" });
 // A tuft's stray hairs: fixed shapes (no randomness), so a tuft holds still frame to frame.
-const hair = (i, a) => Math.sin(i * 12.9898 + a * 78.233) * 0.5 + 0.5;
-function curl(ctx, x0, y0, x1, y1, bend, color, w) {
+const tuftNoise = (i, a) => Math.sin(i * 12.9898 + a * 78.233) * 0.5 + 0.5;
+function tuftHair(ctx, x0, y0, x1, y1, bend, color, w) {
   const mx = (x0 + x1) / 2 - (y1 - y0) * bend,
     my = (y0 + y1) / 2 + (x1 - x0) * bend;
   ctx.beginPath();
@@ -501,10 +501,10 @@ export function drawTuft(ctx, x, y, s, rot) {
   for (let i = 0; i < 7; i++) {
     const a = (i / 7) * Math.PI * 2 + 0.3,
       r0 = s * 0.18,
-      r1 = s * (0.46 + hair(i, 8) * 0.2);
-    curl(ctx, Math.cos(a) * r0, Math.sin(a) * r0, Math.cos(a) * r1, Math.sin(a) * r1, (hair(i, 9) - 0.5) * 0.9, L.hairs[i % 2], Math.max(0.8, s * 0.03));
+      r1 = s * (0.46 + tuftNoise(i, 8) * 0.2);
+    tuftHair(ctx, Math.cos(a) * r0, Math.sin(a) * r0, Math.cos(a) * r1, Math.sin(a) * r1, (tuftNoise(i, 9) - 0.5) * 0.9, L.hairs[i % 2], Math.max(0.8, s * 0.03));
   }
-  curl(ctx, -s * 0.1, -s * 0.05, s * 0.12, -s * 0.12, 0.4, L.hair2, Math.max(0.8, s * 0.028));
+  tuftHair(ctx, -s * 0.1, -s * 0.05, s * 0.12, -s * 0.12, 0.4, L.hair2, Math.max(0.8, s * 0.028));
   ctx.restore();
 }
 
