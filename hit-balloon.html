@@ -355,8 +355,46 @@
     words(ctx, mark, 0, s * 0.04, s * 0.85, mark === "!" ? "#e5533d" : "#d99a00");
     ctx.restore();
   }
+  // Isfred, the manager, as the party draws him: src/game/12-ch1-redesign.js drawCh1Alien(x, y, "horns", scale, face),
+  // ported line for line with its helpers (m = rounded box path, L = circle path, r = fill then outline, C = line, F = dot).
+  // (x, y) is his feet, `sc` the party's alien scale (the hall adult height / 84), `f` the way he faces, `t` the time.
+  function drawIsfred(ctx, ax, ay, sc, f, t = 0) {
+    f = f < 0 ? -1 : 1;
+    const bob = Math.sin(t * 2 + ax * 0.01) * 1.5;
+    const m = (l, o, i, s, q) => {
+      const d = Math.max(0, Math.min(q, i / 2, s / 2));
+      ctx.beginPath(); ctx.moveTo(l + d, o); ctx.arcTo(l + i, o, l + i, o + s, d); ctx.arcTo(l + i, o + s, l, o + s, d);
+      ctx.arcTo(l, o + s, l, o, d); ctx.arcTo(l, o, l + i, o, d); ctx.closePath();
+    };
+    const L = (l, o, i) => { ctx.beginPath(); ctx.arc(l, o, Math.abs(i), 0, Math.PI * 2); };
+    const r = (l, o = 2) => {
+      if (l) { ctx.fillStyle = l; ctx.fill(); }
+      if (o) { ctx.strokeStyle = INK; ctx.lineWidth = o; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.stroke(); }
+    };
+    const C = (l, o, i) => {
+      ctx.beginPath(); ctx.moveTo(l[0], l[1]);
+      for (let s = 2; s < l.length; s += 2) ctx.lineTo(l[s], l[s + 1]);
+      ctx.strokeStyle = o; ctx.lineWidth = i; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.stroke();
+    };
+    const F = (l, o, i, s) => { ctx.beginPath(); ctx.arc(l, o, i, 0, 7); ctx.fillStyle = s; ctx.fill(); };
+    const body = "#c9b6f2", skin = "#efe8ff";
+    ctx.save();
+    ctx.translate(ax, ay + bob); ctx.scale(sc * f, sc);
+    ctx.beginPath(); ctx.ellipse(0, 2, 16, 4, 0, 0, 7); ctx.fillStyle = "rgba(30,36,48,.16)"; ctx.fill();
+    m(-6, -20, 7, 20, 2); r("#3d4454", 2);
+    m(2, -20, 7, 20, 2); r("#3d4454", 2);
+    m(-16, -54, 32, 36, 10); r(body, 3);
+    m(-22, -48, 8, 22, 3); r(body, 2);
+    m(14, -48, 8, 22, 2); r(body, 2);
+    L(0, -70, 14); r(skin, 3);
+    F(-5, -72, 1.8, INK); F(5, -72, 1.8, INK);
+    C([-3, -64, 0, -62, 3, -64], INK, 1.2);
+    C([-4, -78, -12, -94], INK, 3); C([4, -78, 12, -94], INK, 3);
+    ctx.restore();
+  }
   window.__drawOutfit = drawOutfit;
   window.__drawMark = drawMark;
+  window.__drawIsfred = drawIsfred;
 })();
 </script>
 <script>
@@ -2385,12 +2423,21 @@ function startHitBalloon(canvas, options) {
     ctx.fillStyle = '#d9d4c8';
     for (let y = fy + 160; y < bottom; y += 170) ctx.fillRect(-4, y, W + 8, 4);
   }
-  // --- Cutscene (2026-12-05, Brian's picks): no words. The Great Hall, with the robot on the stage block, Squatch
-  // in his outfit and a few guests. The lighting rig comes down on four cables (the guests show "!"), we zoom into the
-  // court and play; after the match we zoom back out and the rig is hauled up, cable and all. A tap skips it.
+  // --- Cutscene (2026-12-05, Brian's picks). The intro opens at the party: Squatch (in his outfit) stands on the hall floor
+  // beside Isfred, the manager, who says Brian's own words (ISFRED_LINE below, approved by Brian 2026-12-05, "fight balloon"
+  // included on purpose). Then Squatch and the robot guest from the party walk up onto the stage, the lighting rig comes
+  // down on four cables (the guests show "!"), and we zoom into the court and play. After the match we zoom back out and the
+  // rig is hauled up, cable and all. A tap skips it. No other words are spoken.
   // It only moves a picture around: update() does nothing else while it plays, so hits, serves and scores never change.
   const CUT_ON = opts.cutscene !== false && !/(?:\?|&)cut=0(?:&|$)/.test((typeof window !== 'undefined' && window.location && window.location.search) || '');
-  const CUT = { lower: 2.0, zoom: 0.8, back: 0.6, haul: 1.5 };   // seconds
+  const CUT = { talk: 2.7, walk: 1.2, lower: 2.0, zoom: 0.8, back: 0.6, haul: 1.5 };   // seconds (intro: talk, walk, lower, zoom = 6.7)
+  // Brian's exact words, typed by him on 2026-12-05 ("fight balloon" is his; do not change it to "Hit Balloon"). Isfred's bubble
+  // shows from BUBBLE.from to BUBBLE.to seconds into the intro (about 2.5 s, long enough for a child to read it).
+  // Who stands beside Squatch on the floor and says the line: 'isfred' or 'robot' (the default; Brian, 2026-12-05: "Robot challenges to a fight balloon duel"). Either way Squatch and the robot then walk onto the stage; with 'robot', Isfred is not in the cut.
+  const CUT_INVITER = ((typeof window !== 'undefined' && /(?:\?|&)inviter=isfred(?:&|$)/.test((window.location && window.location.search) || '')) || opts.inviter === 'isfred') ? 'isfred' : 'robot';
+  const ISFRED_LINE = "Hey, you look like you'd be good at fight balloon! Get on that stage";
+  const BUBBLE = { from: 0.2, to: 2.7 };
+  const CUT_PRE = CUT.talk + CUT.walk;                            // the intro's time before the rig starts to lower
   const HALL_W = 1280, HALL_H = 830;                              // the hall picture
   // The rig is the court's own truss and hazards, drawn at scale K with the court's top-left at (CX - K*W/2, restY) in the hall.
   // It sits left of the wall speaker (SPEAKER, in hall picture pixels) so it never covers it, even swinging.
@@ -2399,14 +2446,18 @@ function startHitBalloon(canvas, options) {
   const SPEAKER = { x: 885, y: 135, w: 50, h: 50 };
   const GUESTS = [   // back to front: sprite, x, feet y, height, facing
     { name: 'stilt', x: 160, y: 470, h: 175, f: 1 },
-    { name: 'robot', x: 487, y: 352, h: 128, f: 1 },        // on the stage block
     { name: 'backpack', x: 250, y: 560, h: 112, f: 1 },
     { name: 'teal', x: 735, y: 520, h: 150, f: -1 },
     { name: 'camera', x: 880, y: 470, h: 128, f: -1 },
   ];
   const guestImgs = {};
   Object.keys(GUEST_SPRITES).forEach((n) => loadSprite(GUEST_SPRITES[n], (img) => { guestImgs[n] = img; }));
-  const SQUATCH_HALL = { x: 395, y: 500, sc: 1.55 };
+  // Where they stand (hall picture pixels, feet): Squatch and the robot guest walk from the floor up onto the stage deck.
+  // Isfred stays on the floor; the party's own alien scale for the hall is its adult height (about 120 px here) / 84.
+  const HALL_ADULT = 101 * 0.85 * 1.4;                            // the party's hall adult, in hall picture pixels (src/modules/room-sizes.js)
+  const ISFRED_HALL = { x: 505, y: 505, sc: HALL_ADULT / 84, f: -1 };
+  const SQUATCH_FROM = { x: 385, y: 505, sc: 1.55 }, SQUATCH_HALL = { x: 395, y: 350, sc: 1.3 };
+  const ROBOT_FROM = CUT_INVITER === 'robot' ? { x: 505, y: 505, h: 140 } : { x: 800, y: 505, h: 150 }, ROBOT_TO = { x: 515, y: 352, h: 128 };
   const ease = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
   const easeOut3 = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
   const easeIn2 = (t) => { t = clamp(t, 0, 1); return t * t; };
@@ -2416,16 +2467,26 @@ function startHitBalloon(canvas, options) {
     const v = viewOf();
     return ((-(v.oy / v.s)) - H / 2) / (H / HALL_H) + HALL_H / 2 - 180;
   }
-  function cutLength(c) { return c.kind === 'in' ? CUT.lower + CUT.zoom : CUT.back + CUT.haul; }
+  function cutLength(c) { return c.kind === 'in' ? CUT_PRE + CUT.lower + CUT.zoom : CUT.back + CUT.haul; }
   function camBlend(a, b, e) { return { z: a.z * Math.pow(b.z / a.z, e), x: lerp(a.x, b.x, e), y: lerp(a.y, b.y, e) }; }
   // Everything the picture needs at time c.t: where the rig is, the camera, how much court shows, the "!" marks.
   function cutState(c) {
-    const t = c.t, R = RIG;
+    const R = RIG;
+    const t = c.kind === 'in' ? c.t - CUT_PRE : c.t;                  // the intro's rig beats count from the end of the talk and walk
     const hallCam = { z: H / HALL_H, x: HALL_W / 2, y: HALL_H / 2 };
     const courtCam = { z: 1 / R.K, x: R.CX, y: R.restY + R.K * H / 2 };   // the court fills the screen
-    const st = { ty: R.restY, ang: 0, cam: hallCam, courtA: 0, castA: 1, marks: 0, look: false, phase: '' };
+    const st = { ty: R.restY, ang: 0, cam: hallCam, courtA: 0, castA: 1, marks: 0, look: false, phase: '', walk: 1, bubble: 0 };
     if (c.kind === 'in') {
-      if (t < CUT.lower) {
+      if (t < 0) {                                                  // before the rig: Isfred talks, then they walk onto the stage
+        st.ty = hideYNow();
+        if (c.t < CUT.talk) {
+          st.phase = 'talk'; st.walk = 0;
+          const a = clamp((c.t - BUBBLE.from) / 0.15, 0, 1), b = clamp((BUBBLE.to - c.t) / 0.15, 0, 1);
+          st.bubble = Math.min(a, b);
+        } else {
+          st.phase = 'walk'; st.walk = (c.t - CUT.talk) / CUT.walk;
+        }
+      } else if (t < CUT.lower) {
         const p = t / CUT.lower;
         st.phase = 'lower'; st.ty = lerp(hideYNow(), R.restY, easeOut3(p));
         st.ang = 0.04 * (1 - p) * Math.sin(p * 15 + 0.6);           // a slight swing that settles
@@ -2501,20 +2562,70 @@ function startHitBalloon(canvas, options) {
     ctx.drawImage(img, -w / 2, -g.h, w, g.h);
     ctx.restore();
   }
+  // Where the two walkers are at walk fraction w (0 to 1): a straight walk from the floor up to the stage, with a little hop.
+  function castPlace(w) {
+    const e = ease(w), moving = w > 0 && w < 1;
+    const hop = moving ? Math.abs(Math.sin(w * Math.PI * 5)) * 5 : 0;
+    return {
+      sq: { x: lerp(SQUATCH_FROM.x, SQUATCH_HALL.x, e), y: lerp(SQUATCH_FROM.y, SQUATCH_HALL.y, e) - hop, sc: lerp(SQUATCH_FROM.sc, SQUATCH_HALL.sc, e), moving, w },
+      robot: { x: lerp(ROBOT_FROM.x, ROBOT_TO.x, e), y: lerp(ROBOT_FROM.y, ROBOT_TO.y, e), h: lerp(ROBOT_FROM.h, ROBOT_TO.h, e), hop, moving },
+    };
+  }
   function drawCast(st) {
-    GUESTS.forEach((g) => {
-      drawGuest(g);
+    const pl = castPlace(st.walk), items = [];
+    // Squatch walks up to the inviter on the floor in the first moments of the talk
+    if (st.phase === 'talk') { const u = ease(S.cut ? S.cut.t / 0.7 : 1); pl.sq.x = lerp(SQUATCH_FROM.x - 110, SQUATCH_FROM.x, u); pl.sq.moving = u < 1; pl.sq.w = u; }
+    const mark = (g) => {
       if (st.marks > 0) {   // the game's "!" over each head as the rig comes down
         ctx.save(); ctx.globalAlpha = st.marks;
         window.__drawMark(ctx, g.x, g.y - g.h - 26, '!', 34, S.time);
         ctx.restore();
       }
-    });
-    const arms = st.look ? [{ a: -0.35 }, { a: 2.6 }] : null;     // he points up at it
+    };
+    GUESTS.forEach((g) => items.push({ y: g.y, f: () => { drawGuest(g); mark(g); } }));
+    // the party's robot guest, walking onto the stage with Squatch
+    const rg = { name: 'robot', x: pl.robot.x, y: pl.robot.y - pl.robot.hop, h: pl.robot.h, f: (CUT_INVITER === 'robot' && st.walk <= 0) ? -1 : (pl.robot.moving ? 1 : 1) };
+    items.push({ y: pl.robot.y, f: () => { drawGuest(rg); mark(rg); } });
+    if (CUT_INVITER === 'isfred') items.push({ y: ISFRED_HALL.y, f: () => window.__drawIsfred(ctx, ISFRED_HALL.x, ISFRED_HALL.y, ISFRED_HALL.sc, ISFRED_HALL.f, S.time) });
+    items.push({ y: pl.sq.y, f: () => {
+      const arms = st.look ? [{ a: -0.35 }, { a: 2.6 }] : (pl.sq.moving ? walkArms(pl.sq.w * 30) : null);     // he points up at the rig
+      ctx.save();
+      ctx.translate(pl.sq.x, pl.sq.y);
+      drawSquatchArt(ctx, 0, 0, pl.sq.sc, { line: 2 * pl.sq.sc, shadow: true, arms });
+      window.__drawOutfit(ctx, 0, 0, pl.sq.sc, OUTFIT, 1, { arms });
+      ctx.restore();
+    } });
+    items.sort((a, b) => a.y - b.y).forEach((it) => it.f());
+  }
+  // Isfred's speech bubble, drawn in court pixels (not hall pixels) so the words stay large on a phone held upright.
+  // The tail points at his head, wherever the camera has it.
+  function drawIsfredBubble(st, cam) {
+    if (st.bubble <= 0) return;
+    const hx0 = CUT_INVITER === 'robot' ? ROBOT_FROM.x : ISFRED_HALL.x, hy0 = CUT_INVITER === 'robot' ? ROBOT_FROM.y - ROBOT_FROM.h : ISFRED_HALL.y - 134 * ISFRED_HALL.sc / 1.43 * 0.99;
+    const hx = (hx0 - cam.x) * cam.z + W / 2, hy = (hy0 - cam.y) * cam.z + H / 2;
+    const size = 38, lh = 46, maxW = 800;
     ctx.save();
-    ctx.translate(SQUATCH_HALL.x, SQUATCH_HALL.y);
-    drawSquatchArt(ctx, 0, 0, SQUATCH_HALL.sc, { line: 2 * SQUATCH_HALL.sc, shadow: true, arms });
-    window.__drawOutfit(ctx, 0, 0, SQUATCH_HALL.sc, OUTFIT, 1, { arms });
+    ctx.font = `800 ${size}px system-ui, -apple-system, sans-serif`;
+    const lines = [], parts = ISFRED_LINE.split(' ');
+    let cur = '';
+    parts.forEach((w) => { const t = cur ? cur + ' ' + w : w; if (cur && ctx.measureText(t).width > maxW) { lines.push(cur); cur = w; } else cur = t; });
+    lines.push(cur);
+    const tw = Math.max(...lines.map((l) => ctx.measureText(l).width));
+    const bw = tw + 56, bh = lines.length * lh + 36;
+    const bx = clamp(hx + 70 - bw / 2, 14, W - bw - 14), by = clamp(hy - 64 - bh, 14, H);
+    const k = 0.7 + 0.3 * st.bubble;
+    ctx.globalAlpha = st.bubble;
+    ctx.translate(hx, hy - 20); ctx.scale(k, k); ctx.translate(-hx, -(hy - 20));
+    ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 22);
+    ctx.fillStyle = '#fffdf8'; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.stroke();
+    const tx = clamp(hx, bx + 40, bx + bw - 40);
+    ctx.beginPath(); ctx.moveTo(tx - 22, by + bh - 1); ctx.lineTo(hx, hy - 14); ctx.lineTo(tx + 22, by + bh - 1);
+    ctx.fillStyle = '#fffdf8'; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(tx - 22, by + bh); ctx.lineTo(hx, hy - 14); ctx.lineTo(tx + 22, by + bh); ctx.lineWidth = 5; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(tx - 20, by + bh + 1); ctx.lineTo(tx + 20, by + bh + 1); ctx.lineWidth = 7; ctx.strokeStyle = '#fffdf8'; ctx.stroke();
+    ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    lines.forEach((l, i) => ctx.fillText(l, bx + bw / 2, by + 18 + lh * (i + 0.5)));
     ctx.restore();
   }
   function drawPuff(x, y, r, a) {
@@ -2527,6 +2638,7 @@ function startHitBalloon(canvas, options) {
   // Dust shaken loose where the cables meet the ceiling: a few puffs and falling specks.
   function drawDust(c) {
     const xs = RIG.anchors.map((a) => RIG.CX + (a - W / 2) * RIG.K);
+    c = c.kind === 'in' ? { kind: 'in', t: c.t - CUT_PRE } : c;       // the intro's rig beats count from the end of the walk
     const spawn = c.kind === 'in' ? [0.45, 0.8, 1.1, 1.4] : [CUT.back + 0.05, CUT.back + 0.3, CUT.back + 0.55, CUT.back + 0.8];
     spawn.forEach((ts, i) => {
       const age = (c.t - ts) / 0.9;
@@ -2567,6 +2679,7 @@ function startHitBalloon(canvas, options) {
       ctx.restore();
     }
     ctx.restore();
+    drawIsfredBubble(st, st.cam);
   }
 
   function draw() {
@@ -2722,7 +2835,7 @@ function startHitBalloon(canvas, options) {
       pause() { stopped = true; cancelAnimationFrame(raf); },
       PAW_Y, BUTTON, pagePoint, viewOf, portrait, scorePlace,
       WALK_TOP_Y, WALK_BOTTOM_Y, DECK,
-      OUTFIT, CUT, RIG, SPEAKER, startCut, skipCut, cutState, cutLength, rigBounds, CUT_ON,
+      OUTFIT, CUT, CUT_PRE, ISFRED_LINE, BUBBLE, ISFRED_HALL, castPlace, CUT_INVITER, RIG, SPEAKER, startCut, skipCut, cutState, cutLength, rigBounds, CUT_ON,
     };
   }
 

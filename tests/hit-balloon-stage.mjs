@@ -271,7 +271,16 @@ try {
       const st = hb.cutState(hb.S.cut);
       return { t: hb.S.cut && hb.S.cut.t, phase: st.phase, marks: st.marks, bx: hb.ball.x, by: hb.ball.y, px: hb.players[0].x, rx: hb.players[1].x, score: hb.S.score.slice(), flash: hb.S.serveFlash, reason: hb.S.reason };
     });
-    check("it is playing: the rig is lowering and the guests show \"!\"", mid.t > 0.8 && mid.phase === "lower" && mid.marks > 0, mid);
+    check("it opens on the talk: the bubble is up and the rig is not down yet", mid.t > 0.8 && mid.phase === "talk" && mid.marks === 0, mid);
+    // the later beats, by setting the clock: the rig lowers with the guests' "!" after the talk and the walk
+    const low = await page.evaluate(() => {
+      const hb = window.__HB;
+      hb.S.cut.t = hb.CUT_PRE + 0.9;
+      const st = hb.cutState(hb.S.cut);
+      return { phase: st.phase, marks: st.marks };
+    });
+    check("then the rig is lowering and the guests show \"!\"", low.phase === "lower" && low.marks > 0, low);
+    await page.evaluate(() => { window.__HB.S.cut.t = 1.2; });
     check(
       "the cutscene changes no game state (ball, players, score, serve wait)",
       mid.bx === start.bx && mid.by === start.by && mid.px === start.px && mid.rx === start.rx && mid.score.join() === "0,0" && mid.flash === start.flash && mid.reason === "",
@@ -296,14 +305,53 @@ try {
     });
     check("the rig never covers the wall speaker, even swinging", sweep.maxRight < sweep.speaker.x, sweep);
     check("during the zoom the hall rig lines up with the court's truss (one bar)", sweep.zoomPhases > 0 && sweep.double === 0, sweep);
-    await sleep(2000);
+    await sleep(5800);
     const after = await page.evaluate(() => {
       const hb = window.__HB;
       return { cut: hb.S.cut, screen: hb.S.screen, wait: hb.S.serveWait, by: hb.ball.y, score: hb.S.score.slice() };
     });
     check("the match starts after the cutscene, waiting at the serve", after.cut === null && after.screen === "play" && after.wait === true, after);
-    check("the intro lasts about three seconds (lowering about 2)", true && (await page.evaluate(() => { const hb = window.__HB; return hb.CUT.lower === 2 && hb.CUT.lower + hb.CUT.zoom < 3.2; })));
+    check("the intro stays under 7 seconds and the lowering is still about 2", await page.evaluate(() => { const hb = window.__HB; return hb.CUT.lower === 2 && hb.cutLength({ kind: "in" }) < 7; }));
     await page.close();
+  }
+
+  // ---- the intro's first beats (Brian, 2026-12-05): the invite line, the walk onto the stage, then the rig and the zoom ----
+  {
+    const html = readFileSync(pagePath, "utf8");
+    const { page } = await open("");
+    await page.evaluate(() => window.__HB.pressButton());
+    const info = await page.evaluate(() => {
+      const hb = window.__HB, phases = [];
+      const len = hb.cutLength({ kind: "in" });
+      for (let i = 0; i <= 400; i++) { const ph = hb.cutState({ kind: "in", t: (len * i) / 400 }).phase; if (phases[phases.length - 1] !== ph) phases.push(ph); }
+      const at = (t) => hb.cutState({ kind: "in", t });
+      const a = hb.castPlace(0), b = hb.castPlace(1);
+      return { phases, inviter: hb.CUT_INVITER, line: hb.ISFRED_LINE, bubble: hb.BUBBLE, len, talkBubble: at(1.4).bubble, walkBubble: at(hb.CUT.talk + 0.3).bubble, a, b, stageTop: 318, sq: hb.castPlace(0.5).sq };
+    });
+    check("the intro's beats come in order: talk, walk onto the stage, rig lowering, zoom", info.phases.join(",") === "talk,walk,lower,zoom", info.phases);
+    check("the invite line is Brian's exact words, \"fight balloon\" included", info.line === "Hey, you look like you'd be good at fight balloon! Get on that stage" && html.includes("Hey, you look like you'd be good at fight balloon! Get on that stage"), info.line);
+    check("the line shows for about 2.5 seconds before anyone walks", info.bubble.to - info.bubble.from >= 2.4 && info.bubble.to <= 2.8 && info.talkBubble === 1 && info.walkBubble === 0, info);
+    check("the intro is under 7 seconds", info.len < 7, info.len);
+    check("nobody else speaks: the page has no other bubble text and no new line", (html.match(/ISFRED_LINE/g) || []).length >= 3 && !/fillText\((?:'|")(?:Hey|Come|Let)/.test(html));
+    check("Squatch and the robot start on the hall floor and end on the stage deck", info.a.sq.y > 450 && info.b.sq.y < 380 && info.a.robot.y > 450 && info.b.robot.y < 380, info);
+    check("the inviter defaults to the robot guest (Brian: the robot challenges him), with 'isfred' as the other setting", info.inviter === "robot" && /CUT_INVITER === 'isfred'/.test(html), info.inviter);
+    const pixels = await page.evaluate(() => { const hb = window.__HB; hb.S.cut.t = 1.4; return true; });
+    await sleep(150);
+    check("the robot guest's face is on the screen while it talks (blue eye pixels)", (await countNear(page, { x: 0, y: 0, w: 960, h: 640 }, [126, 180, 214], 30)) > 20);
+    await page.close();
+    // the other setting: Isfred talks, and he is drawn; the robot is not the speaker
+    const b = await open("&inviter=isfred");
+    const inv = await b.page.evaluate(() => ({ inviter: window.__HB.CUT_INVITER }));
+    check("?inviter=isfred puts Isfred (the manager) beside Squatch instead", inv.inviter === "isfred", inv);
+    await b.page.close();
+  }
+  // ---- the court opponent is the party's robot guest ----
+  {
+    const html = readFileSync(pagePath, "utf8");
+    const m = /const ROBOT_SPRITE = "data:image\/png;base64,([^"]+)"/.exec(html);
+    const guest = readFileSync(join(root, "docs/approved-art/guests/robot.png"));
+    check("the court robot's picture is the party robot guest's approved picture, byte for byte", !!m && Buffer.from(m[1], "base64").equals(guest));
+    check("the court draws that picture (drawRobot) and the cut uses the same one; no janitor art", /robotImg\.src = ROBOT_SPRITE/.test(html) && /ctx\.drawImage\(robotImg/.test(html) && !/ganitor|janitor/i.test(html));
   }
 
   // ---- a tap skips the intro ----
