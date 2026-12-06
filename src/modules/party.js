@@ -67,7 +67,7 @@ import { tickQuestions } from "./party-question.js";
 import { tickStare } from "./party-stare.js";
 import { footfall } from "./footfalls.js";
 import { bandOnStageForPhoto } from "./party-photo.js";
-import { OCT, chasing } from "./party-octopus.js";
+import { chasing } from "./party-octopus.js";
 import { createCleanup } from "./party-cleanup.js";
 import { truthLayout, truthButtonAt, drawTruthChoice } from "./party-truth.js";
 
@@ -787,7 +787,6 @@ export function createParty(bridge) {
     const showing = {};
     p.seenBy && (showing[p.seenBy] = p.seenT / SEEN_TOO_LONG_SECONDS);
     p.scene === "P2" && !p.alarm && glancePhase(p).phase === "warn" && (showing.glance = glancePhase(p).k);
-    p.oct && p.oct.mode === "snacks" && p.oct.qT > 0 && (showing["octopus-guest"] = p.oct.qT / OCT.notice);
     tickQuestions(p, dt, showing);
     // the stare's step 2 in costume (party-stare.js): the first time ever, the zoom-in card teaches it
     tickStare(p, dt) && teachStare(p);

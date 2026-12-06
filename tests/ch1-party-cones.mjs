@@ -185,10 +185,10 @@ await page.evaluate(() => (window.__ss.op.ch1PartyNow.lostPieces = []));
 // he takes", not a count of five): everyone turns to look at him.
 {
   const L = await page.evaluate(() => window.SSQ.beat("ch1-party").snackLayout());
-  // at the bar the action button offers GRAB · snacks; pressing it opens the close-up
+  // at the bar the action button offers TALK · bartender; pressing it opens the close-up
   await page.evaluate((p) => ((window.__ss.op.sq.x = p.x - 10), (window.__ss.op.sq.y = p.y + 10)), L.spot);
   const t0 = Date.now();
-  while (Date.now() - t0 < 3000 && !(await page.evaluate(() => !!window.__ss.op.act && window.__ss.op.act.verb === "GRAB"))) await sleep(100);
+  while (Date.now() - t0 < 3000 && !(await page.evaluate(() => !!window.__ss.op.act && window.__ss.op.act.verb === "TALK"))) await sleep(100);
   await page.evaluate(() => (window.__ss.actionDown(), window.__ss.actionUp()));
   let last = null;
   const open2 = async (f, ms) => {
@@ -200,7 +200,7 @@ await page.evaluate(() => (window.__ss.op.ch1PartyNow.lostPieces = []));
     }
     return null;
   };
-  g.check("GRAB · snacks opens the snack close-up", !!(await open2((v) => v && v.snack, 6000)));
+  g.check("TALK · bartender opens the snack close-up", !!(await open2((v) => v && v.snack, 6000)));
   await sleep(800); // the close-up zooms in before it takes a finger
   {
     // a middle cup of the counter row (two pies stand on it), tapped while her back is turned

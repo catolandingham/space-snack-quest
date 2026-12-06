@@ -1,16 +1,13 @@
 /**
  * Brian's decisions on party showing 5 (2026-11-25), at phone size with the game's clock stopped (only these ticks
  * move it). Each check names its note:
- *   1  the camera's tripod is out of sight until the group photo; the Croc Boys show no cones while they play on the
- *      stage, and their cones come back when they step down for the photo
+ *   1  the Croc Boys show no cones while they play on the stage
  *   2  home with the flyer: "Phew, made it!", the bed glows (it is the goal), the chip, SAVE · flyer lays it on top of
  *      the bed (since 2026-11-26, #42), then his two new thoughts (the two dropped ones are not said); the party's
  *      music keeps coming through his door the whole time; in the talk he takes it from his bed
  *   3  the crowd's murmur is off while the band plays; the vent sucks a piece of his costume in (from his first
  *      minute, Brian 2026-11-28), and still takes fur with nothing on
- *   4  the dance spot's outline shows whenever he can dance, and not while he dances
- *   5  the group photo one thing at a time: settle, pose (the crowd claps), the call (nothing else moving), the
- *      camera carried over, the rows, then the glowing gap, the chip and JOIN · photo, and not before
+ *   4  no dance spot is outlined (since 2026-12-06 he talks to the dancer; the group photo moment is gone too)
  *   6  a "?" starts small and pale, fills while he stays in sight, and fades once he is out of sight
  *   7  the octopus: his line, a lunge and a first hug (hat tipped, nothing off), only then Squatch's two thoughts, then
  *      the chase at OCT_SPEED with the chip and no bar, snack, dance or photo button
@@ -28,7 +25,6 @@ const g = await startGame({ port: 9472, name: "party-showing5" });
 const hall = await import(join(root, "src", "modules", "party-hall.js"));
 const lines = await import(join(root, "src", "modules", "party-lines.js"));
 const oct = await import(join(root, "src", "modules", "party-octopus.js"));
-const photo = await import(join(root, "src", "modules", "party-photo.js"));
 const L = (id) => lines.partyLine(id);
 
 async function open(beat) {
@@ -119,62 +115,17 @@ const cones = (page) => page.evaluate(() => window.SSQ.beat("ch1-party").cones()
   await page.close();
 }
 
-// ---------- 1, 3 (murmur), 4, 5: the party in disguise and the group photo ----------
+// ---------- 1, 3 (murmur): the party in disguise ----------
+// (4, the dance spot's outline, and 5, the group photo's steps, are gone: no outline, no photo moment; the games start
+// when Squatch talks to someone, tests/party-talk-start.mjs.)
 {
   const { page, errors } = await open("party:P6");
   let s = await st(page);
   g.check("1: in the party the band plays and the Croc Boys show no cones (the stage lights are in their eyes)", s.now.bandPlaying && !(await cones(page)).some((id) => id.startsWith("band")), await cones(page));
-  g.check("1: the camera's tripod is out of sight before the group photo (it comes out with the photo's camera step)", !s.now.shot && !photo.tripodOut({ shot: null }) && !photo.tripodOut({ shot: { phase: "call" } }) && photo.tripodOut({ shot: { phase: "camera" } }), s.now.shot);
   // (since Brian's pick of 2026-11-26 the crowd's recording plays under the band, "crowd 1 with the band on top")
   g.check("3: the crowd is heard under the band (the crowd's recording, quietly)", s.now.sound.crowd.want && !s.now.sound.crowd.muffled, s.now.sound.crowd);
-  g.check("4: the dance spot is outlined (he can dance)", await page.evaluate(() => !!window.SSQ.beat("ch1-party").now() && window.SSQ.beat("ch1-party").spots().some((q) => q.id === "dance")), null);
-  // to the song's end: the photo moment, step by step
-  await page.evaluate(() => {
-    const p = window.__ss.op.ch1PartyNow;
-    p.songT = 1e4;
-    window.__ss.op.sq.x = 300;
-    window.__ss.op.sq.y = 545;
-  });
-  const steps = [];
-  await run(page, "(p) => p.shot && p.shot.phase === 'join'", 30, `(n, p) => {
-    const sh = p.shot, ph = sh ? sh.phase : "";
-    const cam = p.people.camera;
-    const last = window.__steps = window.__steps || [];
-    ph === "call" && p.bandAt && (window.__callStep = Math.max(window.__callStep || 0, p.bandAt[1].y - ${hall.CAST.band[1].y}));
-    (!last.length || last[last.length - 1].ph !== ph) && last.push({ ph, chip: n.ch1Chip || "", join: window.SSQ.beat("ch1-party").spots().some((q) => q.id === "photo"), cam: [Math.round(cam.x), Math.round(cam.y)], band: p.bandAt ? p.bandAt.map((b) => Math.round(b.y)) : null, guests: Object.fromEntries(Object.entries(p.people).map(([id, q]) => [id, Math.round(q.x) + "," + Math.round(q.y)])), cones: window.SSQ.beat("ch1-party").cones().filter((c) => c.id.startsWith("band")).length, ambience: window.SSQ.beat("ch1-party").now().sound.ambience });
-  }`);
-  steps.push(...(await page.evaluate(() => window.__steps)));
-  s = await st(page);
-  const phases = steps.map((x) => x.ph).filter(Boolean);
-  g.check("5: one thing at a time: settle, pose, call, camera, gather, then join", JSON.stringify(phases) === JSON.stringify(["settle", "pose", "call", "camera", "gather", "join"]), phases);
-  const byPh = Object.fromEntries(steps.map((x) => [x.ph, x]));
-  g.check("5: no chip and no JOIN · photo until everyone is in place", steps.filter((x) => x.ph !== "join").every((x) => !x.join && x.chip !== L("chip-join-photo")), steps.map((x) => [x.ph, x.join, x.chip]));
-  // (since 2026-11-26, #46: the chip and JOIN · photo come with the 3-2-1; before it, stepping in gets him seen)
-  g.check("5: everyone in place: still no chip and no JOIN · photo until the 3-2-1", s.chip !== L("chip-join-photo") && !s.spots.includes("photo"), [s.chip, s.spots]);
-  await run(page, "(p) => p.shot && p.shot.phase === 'count'", 5);
-  s = await st(page);
-  g.check("5: then, with the 3-2-1, the gap glows, the chip reads \"Squatch: join the group photo\" and JOIN · photo is offered", s.chip === L("chip-join-photo") && s.spots.includes("photo"), [s.chip, s.spots]);
-  g.check("5: nobody moves while the Croc Boy calls \"Group photo!\" and the camera tourist carries the tripod over alone", !!byPh.call && !!byPh.camera && JSON.stringify(byPh.call.guests) === JSON.stringify(byPh.camera.guests), [byPh.call && byPh.call.guests, byPh.camera && byPh.camera.guests]);
-  g.check("1: the Croc Boys show no cones on the stage until they step down for the photo, then their cones come back", ["settle", "pose", "call", "camera"].every((ph) => byPh[ph] && byPh[ph].cones === 0) && !!byPh.gather && byPh.gather.cones === 3, steps.map((x) => [x.ph, x.cones]));
-  g.check("5: one Croc Boy steps forward for the call (the middle one, toward the edge of the stage)", !!byPh.call && !!byPh.camera && (await page.evaluate(() => window.__callStep || 0)) > 8, await page.evaluate(() => window.__callStep));
-  g.check("5: the walk to the rows is a little slower than before (125, was 150)", photo.PHOTO.walk === 125, photo.PHOTO.walk);
-  // the step's own sounds: the clap at the pose
-  const played = s.now.sound.played;
-  g.check("5: the crowd claps when the band poses", played.includes("clap"), played.slice(-12));
-  g.check("no page errors (1, 3, 4, 5)", errors.length === 0, errors);
-  await page.close();
-}
-// ---------- 4: the dance spot's outline hides while he dances ----------
-{
-  const { page } = await open("party:P6");
-  const ring = () => page.evaluate(() => window.SSQ.beat("ch1-party").now() && !!window.__ss.op.ch1PartyNow && !window.__ss.op.ch1PartyNow.dance && window.SSQ.beat("ch1-party").spots().some((q) => q.id === "dance"));
-  const before = await ring();
-  await page.evaluate((d) => ((window.__ss.op.sq.x = d.x), (window.__ss.op.sq.y = d.y + 4)), hall.DANCE_SPOT);
-  await run(page, "(p, n) => n.act && n.act.verb === 'DANCE'", 3);
-  await page.evaluate(() => (window.__ss.actionDown(), window.__ss.actionUp()));
-  await run(page, "(p) => !!p.dance", 3);
-  const during = await ring();
-  g.check("4: the dance spot's outline shows when he can dance, and not while he dances", before && !during, [before, during]);
+  g.check("4: no dance spot is outlined (no glow, no goal: he talks to the dancer)", await page.evaluate(() => !window.SSQ.beat("ch1-party").spots().some((q) => q.id === "dance")), null);
+  g.check("no page errors (1, 3, 4)", errors.length === 0, errors);
   await page.close();
 }
 
@@ -217,9 +168,15 @@ const cones = (page) => page.evaluate(() => window.SSQ.beat("ch1-party").cones()
     g.x = o.x;
     g.y = o.y;
     p.oct = { mode: "snacks", t: 0, hugs: 0, rest: 0, said: false, arms: 0, wait: 0, ht: 0 };
-    n.sq.x = o.x - 90;
-    n.sq.y = o.y - 20;
+    g.task = "octopus";
+    Object.values(p.people).forEach((q) => (q.wait = 9999));
+    n.sq.x = o.x - 66;
+    n.sq.y = o.y + 4;
   }, hall.OCTOPUS_SNACKS);
+  // he starts only when Squatch talks to him
+  const gotButton = await run(page, "(p, n) => n.act && n.act.verb === 'TALK' && n.act.cap === 'octopus'", 5);
+  g.check("7: beside the octopus the button reads TALK · octopus", gotButton >= 0, gotButton);
+  await page.evaluate(() => (window.__ss.actionDown(), window.__ss.actionUp()));
   const order = [];
   const each = `(n, p) => {
     const o = p.oct; if (!o) return;

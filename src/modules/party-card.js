@@ -11,6 +11,8 @@ import { heart, drawPuffs } from "./party-free-art.js";
 import { drawNamedGlow } from "./named-glow.js";
 
 // The party's things, in the order shown. Each id is the name the party keeps in `p.done`.
+// OPEN (2026-12-06, feat/party-talk-start): the photo and the conga no longer start by themselves, so those two tiles stay "?"
+// until Brian picks pictures for the official dance and Hit Balloon (the games that replace them; docs/BRIAN-ASKS-OPEN.md).
 export const CARD_THINGS = Object.freeze(["dance", "photo", "snacks", "conga", "octopus"]);
 
 /** Which things he has found: { dance: true, ... }, and whether that is all of them. */

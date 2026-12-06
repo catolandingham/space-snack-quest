@@ -3,25 +3,26 @@
 
 | Lines | Heading |
 | --- | --- |
-| 27–39 | # Space Snack Quest |
-| 40–289 | ## Chapter 1 redesign (on main) |
-| 290–304 | ## Music credits |
-| 305–335 | ## Source and build |
-| 336–346 | ## Debug link |
-| 347–354 | ## Automatic checks |
-| 355–358 | ## Screen fit |
-| 359–384 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 385–396 | ## Scene 1 morning |
-| 397–400 | ## SKIP on the sing-along |
-| 401–404 | ## The morning's new order and lines that move on by themselves |
-| 405–408 | ## Chapter 1 kid robot |
-| 409–425 | ## Phase 1: kitchen and diner clarity |
-| 426–438 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 439–452 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 453–462 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 463–480 | ## Progression tests |
-| 481–507 | ## Left as they were |
+| 28–40 | # Space Snack Quest |
+| 41–290 | ## Chapter 1 redesign (on main) |
+| 291–305 | ## Music credits |
+| 306–336 | ## Source and build |
+| 337–347 | ## Debug link |
+| 348–355 | ## Automatic checks |
+| 356–359 | ## Screen fit |
+| 360–385 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 386–397 | ## Scene 1 morning |
+| 398–401 | ## SKIP on the sing-along |
+| 402–405 | ## The morning's new order and lines that move on by themselves |
+| 406–409 | ## Chapter 1 kid robot |
+| 410–426 | ## Phase 1: kitchen and diner clarity |
+| 427–439 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 440–453 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 454–463 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 464–481 | ## Progression tests |
+| 482–508 | ## Left as they were |
 <!-- /section-index -->
+2026-12-06 (party talk-to-start, branch `feat/party-talk-start`, worktree `ssq-talk`, not pushed, not merged): nothing at the party starts by itself any more. Squatch sways a few pixels on the floor, and a game starts only when he walks up to someone and presses TALK. The button shows only while he stands close to that person, and no yellow glow or goal chip shows who is left (Brian, clicked: "no glow"). Five games count: TALK · dancer (the teal guest, the friend dance), TALK · octopus (the hug, then the chase), TALK · bartender (the snack close-up), TALK · Isfred (the official dance) and TALK · robot (Hit Balloon; the robot says "Hey, you look like you'd be good at fight balloon! Get on that stage" first). A loss counts as done, and after each game he is back on the floor; replaying for fun is allowed. The night ends when every game is done, or when the 3 minutes run out. The 3 minutes count floor time only: the clock stands still during a game (`tripOn`). Hit Balloon is not in this build (PR #170 is a separate page), so the robot has no button yet and "all done" means the four games that are in; when the game becomes a module it calls `registerHitBalloon({ start(onEnd) })` (`src/modules/party-game-starts.js`, also on the bridge). Gone with the change: the group photo moment, the conga, the early close after the dance and two toys, the dance spot's gold ring and the bar goal chip, the octopus's own timer (first minute, rest between chases) and the "?" start. Seven lines are marked removed in `party-lines.js`; six new rows (the five TALK buttons and `robot-invite`) are Brian's own words. New: `src/modules/party-game-starts.js`; tests `tests/party-talk-start.mjs` and the shared steps in `tests/party-talk-helpers.mjs`; `tests/party-free.mjs`, `party-dance.mjs`, `party-round3.mjs`, `party-round4.mjs`, `party-showing5.mjs`, `party-showing6.mjs`, `party-phase4.mjs` and others were rewritten for the new starts (the group photo, bar goal and conga checks are gone). Left over and flagged: `party-photo.js` and `party-toys.js` are no longer reached by the party's floor but are still imported by the clean-up, the scoreboard and `tools/party-sheet-page.js`; the "more to find" card still has photo and conga tiles that can no longer be found (it needs pictures for the official dance and Hit Balloon); the Parkour octopus game (N14) will replace the chase when it arrives. Docs match main: yes. Not yet played by a person.
 2026-12-05 (hall jokes plaque, branch `feat/hall-jokes-back`, not merged, not pushed): Brian's note on the first still, "Right words but plaque is sized badly and overlapping photos." The Day 2 hallway's memorial plaque (`src/modules/hall-jokes-art.js`) is now drawn at 0.8 of its first size (176 x 174 game px, was 220 x 218) in the clear patch of wall right of the Employee of the Month photos (x 718 to 894, y 64 to 238), 34 px from the photos and inside the wall (the wall runs x 48 to 920, y 50 to 252, read from the locked picture's pixels; the picture is not changed). Its four lines are Brian's words, one per line: IN LOVING MEMORY / FUR IS MURDER / Air Scrubber 4 / Never forget (the first build had a full stop after "forget"; it is gone). `tests/hall-jokes.mjs` checks the plaque box is inside the wall and clear of the photos, and that the photos sit where `HALL_PHOTOS` says. LOOK · plaque is built (Brian 2026-12-05, "I'll go ahead and build the look ... tap as well"; `src/modules/hall-plaque-look.js`): in the Day 2 hallway at the lunch (the give and back steps), near the plaque the big button reads LOOK · plaque, and a tap on the plaque in reach does the same; it opens the plaque big on a full-screen card (the same drawing scaled up, the same four words, no other text, no spoken line); a tap, Enter, Space or Escape closes it and play goes on with the same goal. Optional like the home looks: no yellow, no glow, the goal's GIVE · lunch wins the button where both are in reach, and ↺ ends it. Tests in `tests/hall-jokes.mjs` (section 4). Docs match main: yes. Not yet played by a person.
 2026-12-04 (hall jokes, branch `feat/hall-jokes-back`, not merged, not pushed; reworked 2026-12-05 to Brian's answers): (1) GANITOR is off Day 1: the first morning has no GANITOR lines ("I don't like ganitor reveal on day 1"); the robots-and-Ganitor conversation sits in `docs/MASTER-BACKLOG.md` "Still open". (2) The wanted poster is out ("Drop the wnated poster idea"). (3) Hypo-Alien-Genic stays, as on Day 1's evening right after the TV story's "Now" card: Squatch "Why can YOUR hair be here?", Mops "Goat hair. Hypo-Alien-Genic." (Mops glows soft white while either is up; `src/modules/hall-jokes-lines.js`, `tv-story.js`); the later "What's the difference between fur and hair?" / "Paperwork." on the walk home from the bay stays where it is. (4) A memorial plaque is on the Day 2 hallway's wall at the lunch, right of the Employee of the Month photos (`src/modules/hall-jokes-art.js`; drawn over the locked hallway picture, which is unchanged). Its words, one per line: IN LOVING MEMORY / FUR IS MURDER / Air Scrubber 4 / Never forget. Not a secret: no star. (5) LOOK · plaque (`src/modules/hall-plaque-look.js`): near the plaque the big button reads LOOK · plaque, and a tap on the plaque does the same; it opens the plaque big on a full-screen card with the same four words and nothing else; a tap or Enter, Space or Escape closes it. Optional: no yellow, the goal's button wins, ↺ ends it. Tests: `tests/hall-jokes.mjs`. Docs match main: yes. Not yet played by a person.
 # Space Snack Quest

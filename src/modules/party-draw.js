@@ -15,7 +15,6 @@ import { HALL, BANNER, CAST, DANCE_SPOT } from "./party-hall.js";
 import { drawVentPull, VENTS } from "./vent-pull.js";
 import { HALL_BASELINES, depthItems } from "./room-model.js";
 import { cutoutDepthItems } from "./picture-cutout.js";
-import { OUTLINE, highlightLine } from "./outline.js";
 import { drawCones } from "./party-watch.js";
 import { STARE } from "./party-stare.js";
 import { armEnds } from "./squatch-art.js";
@@ -108,8 +107,6 @@ export function drawHall(ctx, E, guestArt, view) {
   view.banner !== false && drawBanner(ctx, BANNER, view.banner ? view.banner.glow || 0 : 0, t);
   view.alarm && drawAlarmFlash(ctx, HALL.alarm, t);
   view.lights && drawPartyLights(ctx, DANCE_SPOT, t, view.lights.dim, view.lights.color);
-  // the dance spot's gold dashed outline, pulsing gently like every usable thing's, whenever he can dance there
-  view.danceRing && drawDanceRing(ctx, t);
   const sq = view.squatch;
   // (round 9, fix 39: "tucked", no ordinary person's cone, only while he is hidden or rolled up)
   const drawn = drawCones(ctx, view.cones || [], sq || { x: -999, y: -999 }, !sq || sq.pose !== "stand" || !!view.unseen, !!view.allCones, view.noteCone, !!view.fooled, !!sq && ["hidden", "ball", "under"].includes(sq.pose));
@@ -171,17 +168,4 @@ export function drawHall(ctx, E, guestArt, view) {
  */
 export function drawOrder(people) {
   return people.map((p, i) => ({ p, i })).sort((a, b) => a.p.y - b.p.y || a.i - b.i).map((x) => x.p);
-}
-
-/**
- * The dance spot on the floor outlined the way the game outlines every usable thing (outline.js OUTLINE: gold,
- * dashed, outside the spot, pulsing gently as bridge.js drawGoalOutline does). Brian 2026-11-25, showing-5 note 4.
- */
-export function drawDanceRing(ctx, t) {
-  ctx.save();
-  highlightLine(ctx, t);
-  ctx.beginPath();
-  ctx.ellipse(DANCE_SPOT.x, DANCE_SPOT.y, DANCE_SPOT.rx + OUTLINE.width, DANCE_SPOT.ry + OUTLINE.width, 0, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.restore();
 }
