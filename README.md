@@ -4,23 +4,23 @@
 | Lines | Heading |
 | --- | --- |
 | 25–37 | # Space Snack Quest |
-| 38–278 | ## Chapter 1 redesign (on main) |
-| 279–293 | ## Music credits |
-| 294–324 | ## Source and build |
-| 325–335 | ## Debug link |
-| 336–343 | ## Automatic checks |
-| 344–347 | ## Screen fit |
-| 348–373 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 374–381 | ## Scene 1 morning |
-| 382–385 | ## SKIP on the sing-along |
-| 386–389 | ## The morning's new order and lines that move on by themselves |
-| 390–393 | ## Chapter 1 kid robot |
-| 394–410 | ## Phase 1: kitchen and diner clarity |
-| 411–423 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 424–437 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 438–447 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 448–465 | ## Progression tests |
-| 466–492 | ## Left as they were |
+| 38–280 | ## Chapter 1 redesign (on main) |
+| 281–295 | ## Music credits |
+| 296–326 | ## Source and build |
+| 327–337 | ## Debug link |
+| 338–345 | ## Automatic checks |
+| 346–349 | ## Screen fit |
+| 350–375 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 376–383 | ## Scene 1 morning |
+| 384–387 | ## SKIP on the sing-along |
+| 388–391 | ## The morning's new order and lines that move on by themselves |
+| 392–395 | ## Chapter 1 kid robot |
+| 396–412 | ## Phase 1: kitchen and diner clarity |
+| 413–425 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 426–439 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 440–449 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 450–467 | ## Progression tests |
+| 468–494 | ## Left as they were |
 <!-- /section-index -->
 # Space Snack Quest
 
@@ -50,6 +50,8 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 
 2026-11-30 (`fix/morning-crate-sing`, not merged): Day 1's morning. Squatch is drawn in front of the crate bed while he climbs out of it (the crate's front wall used to be painted over him: Brian, "Getting out of the bed in scene one glitches"). Singing "Floating in space" on the beat pays 10 stars once, a SING ALONG tap from 1.5 s before a lyric to 0.4 s after (Brian, "we should get points for singing floating in space at the right time", then "seems like it should be 10 stars maybe??"), and the end-of-chapter board has a last row, "Other" (his word), that shows them (0 / 10; the chapter total is 1005 with eight secrets; the four approved rows are unchanged). Tests: `tests/morning-climb.mjs`, `tests/morning-sing-stars.mjs`, `tests/egg-tally.mjs`. Docs match main: yes. Not yet played by a person.
 2026-11-30 (`feat/home-looks`, not merged): Squatch's things at home talk back. A tap on the Stars Cakes chart over his bed opens it close up, then he says two lines; a tap on the STAY IN HERE poster, the TV (while off), the wall speaker, the desk (when homework is not the goal) or, on Day 2, anywhere on the crate bed (the FRAGILE label's line; one tap on POOP gives it after 0.4 s, a double tap is the egg) gives one line each; no bucket line (Brian: too confusing), the thing glowing soft white (`src/modules/home-looks.js`, words in `home-looks-lines.js`). Also LOOK · <thing> on the big button by each. Day 1 home alone, Day 2's home morning, Day 2's evening home alone. Test: `tests/home-looks.mjs`.
+
+2026-12-05 (`fix/pickup-cones`, not merged): on pickup day a bay robot's cone now shows only when Squatch is close enough to be caught and he is not in a whole goat costume (Brian, 2026-12-04, DECISIONS "Brian's answers of 2026-12-04", Cones); before, every bay robot drew its cone whole wherever he stood. It uses the shared nearness fade (`robotConeShow` in `src/modules/bay-watch.js`, from `coneShowFor`); the "?" and the alarm are unchanged. `tests/pickup-cones.mjs` walks every step with robots. Docs match main: yes. Not yet played by a person.
 
 2026-11-30 (`fix/disguise-no-cones`, draft, not merged): in a whole disguise at the party no cones are drawn (the "?" still shows); they come back when a piece falls off, and a fallen piece can be picked up at once, as Brian asked.
 36b's room check no longer flips between runs (2026-11-29, branch `fix/room-physics-36b`, draft, not merged). The cleaning robots in the party hall mop on the game's own clock. The check used to wait on the real clock, so by the time Squatch walked the counter a robot had already moved for however long the page took to open, and which way it faced when it turned changed every run. One run ran out of taps; another blamed that facing. The check now starts that beat again and steps the game by a fixed amount, from four fixed points across one whole mopping round (the start, a quarter, a half and three quarters), so the turn at the end of a lane is checked and not only the robots' first place. The record of a move through a solid is cleared before that start, so the start itself is included. It still fails if Mops stands in the snack counter or in anyone. The game itself was not changed. Docs match main: yes. Not yet played by a person.
