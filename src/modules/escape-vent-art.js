@@ -17,6 +17,7 @@ import { escapeWords } from "./escape-lines.js";
 import { VENT_ROOM, VENT_TUNNEL } from "./escape-place.js";
 import { esRect, esPaint, esWords, esWrap, ES_INK, ideasBoard, toysBin, drawPinkSheet } from "./escape-art.js";
 import { drawRocket } from "./home-morning-art.js";
+import { drawMopsForeleg } from "./guardian-box-art.js";
 import { SNACK } from "./snack-name.js";
 import { OFFICE_CODE } from "./escape-place.js";
 
@@ -301,24 +302,16 @@ function hoofWriting(ctx, t) {
     ctx.restore();
     k < 1 && (tip = { x: x1, y: L.y + Math.sin(x1 * 0.35 + i) * 5 });
   });
-  // his hoof with the pencil at the tip of the line (it lifts away to the top right once the last line is done)
+  // his white foreleg comes in from the right and the hoof writes with a small pencil at the tip of the line (it lifts away
+  // to the top right once the last line is done)
   const lift = Math.max(0, Math.min(1, (t - H.writeEnd) / (H.liftEnd - H.writeEnd)));
   const last = HOOF_LINES[3],
     at = tip || { x: last.x1, y: last.y };
   if (lift < 1 && t > 0) {
-    const px = at.x + lift * 260,
-      py = at.y - lift * 420;
-    ctx.save();
-    ctx.translate(px, py);
-    ctx.rotate(0.5);
-    esRect(ctx, -6, -80, 12, 90, 3);
-    esPaint(ctx, "#ffcf33", 3);
-    ctx.restore();
-    ctx.beginPath();
-    ctx.ellipse(px + 40, py - 40, 36, 30, 0.4, 0, TAU);
-    esPaint(ctx, "#4a505c", 5);
-    esRect(ctx, px + 52, py - 400, 56, 400 - 22, 10);
-    esPaint(ctx, "#4a505c", 5);
+    const px = at.x + lift * 300,
+      py = at.y - lift * 420,
+      hoof = { x: px + 34, y: py - 30 };
+    drawMopsForeleg(ctx, { x: 1010, y: hoof.y - 150 }, hoof, { pencil: { x: px, y: py } });
   }
   return { pic: "eshoof", linesDone: done, hoofAway: lift >= 1 };
 }
