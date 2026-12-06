@@ -293,7 +293,6 @@ const report = await page.evaluate(async (chips) => {
     n.scene = spec.scene || "QB";
     n.room = spec.room;
     n.ch1D = !!spec.bay;
-    n.ch1Duct = false;
     n.ch1Office = false;
     n.ch1Step = spec.step || "";
     n.ch1Chip = chip;

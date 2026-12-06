@@ -258,7 +258,6 @@
           (n.ch1Walks.push({ phase: "edge", room: n.room, x: Math.round(n.sq.x), y: Math.round(n.sq.y) }),
             (n.room = spec.to),
             (n.ch1D = !!spec.delivery),
-            (n.ch1Duct = !!spec.duct),
             spec.scene && (n.scene = spec.scene),
             spec.night != null && (n.ch1Night = spec.night),
             spec.ship != null && (n.ch1Ship = spec.ship),
@@ -286,7 +285,7 @@
     function ch1Go(dest, flags, next) {
       let f = flags || {},
         who = f.who || "both",
-        from = n.ch1Duct ? "duct" : n.ch1D ? "delivery" : n.room === "passage" ? "passage" : n.room === "hall" ? "hall" : "closet",
+        from = n.ch1D ? "delivery" : n.room === "passage" ? "passage" : n.room === "hall" ? "hall" : "closet",
         homeDoor = [880, 458],
         hallHomeDoor = [476, 610],
         hallSideDoor = [870, 336], // just inside the right-wall doorway (v2: picture y 338 to 443, game 261 to 342)
@@ -300,7 +299,6 @@
           stand: at || [480, 500],
           scene: f.scene,
           delivery: !1,
-          duct: !1,
           night: !1,
           ship: !1,
           crew: "",
@@ -315,7 +313,6 @@
           stand: at || [240, 520],
           scene: f.scene,
           delivery: !0,
-          duct: !1,
           night: !!f.night,
           ship: !!f.ship,
           crew: f.crew || "",
@@ -330,7 +327,6 @@
           stand: at || [700, 500],
           scene: f.scene,
           delivery: !1,
-          duct: !1,
           night: !1,
           ship: !1,
           crew: "",
@@ -345,41 +341,10 @@
           stand: at || [760, 520],
           scene: f.scene,
           delivery: !1,
-          duct: !1,
           night: !1,
           ship: !1,
           crew: "",
           mail: "",
-        }),
-        delDuct = () => ({
-          who,
-          exit: [820, 470],
-          off: [920, 470],
-          to: "duct",
-          entry: [130, 440],
-          stand: [240, 440],
-          scene: f.scene,
-          delivery: !1,
-          duct: !0,
-          night: !0,
-          ship: !1,
-          crew: "",
-          mail: "",
-        }),
-        ductDel = () => ({
-          who,
-          exit: [150, 440],
-          off: [20, 440],
-          to: "hangar",
-          entry: [840, 490],
-          stand: [700, 500],
-          scene: f.scene,
-          delivery: !0,
-          duct: !1,
-          night: f.night !== !1,
-          ship: !!f.ship,
-          crew: f.crew || "",
-          mail: f.mail || "",
         });
       if (from === "closet" && dest === "delivery") return ch1Hop(homeHall(), () => ch1Hop(hallDel(f.stand), next));
       if (from === "delivery" && dest === "closet") return ch1Hop(delHall(), () => ch1Hop(hallHome(f.stand), next));
@@ -387,14 +352,11 @@
       if (from === "hall" && dest === "closet") return ch1Hop(hallHome(f.stand), next);
       if (from === "hall" && dest === "delivery") return ch1Hop(hallDel(f.stand), next);
       if (from === "closet" && dest === "hall") return ch1Hop(homeHall(f.stand), next);
-      if (from === "delivery" && dest === "duct") return ch1Hop(delDuct(), next);
-      if (from === "duct" && dest === "delivery") return ch1Hop(ductDel(), next);
       // The hallway (R51) sits between the party hall and the loading bay. Day 2 walks use it.
       let pass = {
           who,
           scene: f.scene,
           delivery: !1,
-          duct: !1,
           night: !!f.night,
           ship: !!f.ship,
           crew: f.crew || "",
@@ -518,18 +480,6 @@
           }),
         ]));
     }
-    function ch1BallThere() {
-      ((n.sqPose = "ball"),
-        (n.ch1DidBall = !0),
-        (n.ctrl = !1),
-        (n.act = null),
-        J([
-          uV(0.4),
-          N(() => {
-            ((n.sqPose = "hidden"), ch1Go("duct", { scene: "Q6", night: !0 }, ch1Workstation));
-          }),
-        ]));
-    }
     function ch1Workstation() {
       ((n.scene = "Q6"),
         (n.sqPose = "stand"),
@@ -603,21 +553,6 @@
           n.ch1Signed &&
           !n.ch1Mailed &&
           out.push(spot({ id: "mail", verb: "POST", cap: "mailbox", who: "sq", x: CH1_MAIL.x, y: CH1_MAIL.y, r: 90, hot: !0, f: ch1PostMail })),
-        s === "Q5" &&
-          out.push(
-            spot({
-              id: "ventball",
-              verb: "ROLL",
-              cap: "ball",
-              who: "sq",
-              x: CH1_VENT.x,
-              y: CH1_VENT.y,
-              r: 120,
-              at: [CH1_VENT.x, CH1_VENT.y - 70],
-              hot: !0,
-              f: ch1BallThere,
-            }),
-          ),
         s === "Q6" &&
           out.push(
             spot({
@@ -690,7 +625,6 @@
       ((n.scene = "Q4"),
         (n.room = "hangar"),
         (n.ch1D = !0),
-        (n.ch1Duct = !1),
         (n.ch1Night = !0),
         (n.ch1Ship = !1),
         (n.ch1Crew = ""),

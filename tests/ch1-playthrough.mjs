@@ -120,7 +120,6 @@ const spare = await page.evaluate(() => {
   n.room = "closet";
   n.scene = "Q8";
   n.ch1D = false;
-  n.ch1Duct = false;
   n.wardrobe = "open";
   n.costumeOn = false;
   n.moPose = "stand";
@@ -203,7 +202,6 @@ const bubbles = await page.evaluate(() => {
     n.scene = extra.scene;
     n.room = extra.room;
     n.ch1D = !!extra.ch1D;
-    n.ch1Duct = false;
     n.ch1Ship = !!extra.ch1Ship;
     n.ch1Night = !!extra.ch1Night;
     n.ch1Office = !!extra.ch1Office;

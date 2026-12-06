@@ -810,7 +810,7 @@ const PANELS = {
   // beats 22 to 24, the home morning (home-morning.js): the gift drops into the Guardian Box
   gbox: GBOX_PANELS,
   // beats 48, 50 and 52, the escape (escape.js): the board close up, his beard writing the note, the note into the box, the pink
-  // slip in his paw, the Guardian Box (the flyer wall has words: it waits for NEXT; the hoof and the note into the box have
+  // slip in his paw, the Guardian Box (the flyer wall has words: it waits for NEXT; the beard writing and the note into the box have
   // none and play by themselves, AUTO above)
   ...ESCAPE_PANELS,
   ...VENT_PANELS,

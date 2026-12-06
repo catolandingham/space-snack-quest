@@ -240,7 +240,7 @@ export const VENT_PANELS = Object.freeze({ estoys: [toysPanel], esstubs: [stubsP
 
 /**
  * The Guardian note, close, as Squatch reads it on pickup morning (pickup.js): the four lines in the same blue handwriting
- * as the gift note, the fourth the signature. (The writing of it is the wordless picture `eshoof` below: no words there.)
+ * as the gift note, the fourth the signature. (The writing of it is the wordless picture `esbeard` below: no words there.)
  */
 export function drawNoteCloseup(ctx, lines = 4) {
   ctx.save();
