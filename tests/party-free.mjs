@@ -467,7 +467,8 @@ const warningDiscs = (page, ms) =>
   await still(page, "p6-after-dance-clap");
   // Brian 2026-11-24: "can we have it that you can get a certain number of points for doing macarena correctly?"
   // (before: the dance gave no points). Five stars for each spot tapped in time; six were.
-  g.check("the dance's stars: 5 for each spot he tapped in time", s && s.stars === stars0 + 6 * 5, s && s.stars - stars0);
+  // (Brian 2026-12-01, the 42-star split: the dance pays 3 whole stars in all; six spots at 5 points are 30 of its 250.)
+  g.check("the dance's stars: six spots tapped in time are 30 of the 250 points, which is 0 whole stars of its 3", s && s.stars === stars0 + 0, s && s.stars - stars0);
   g.check("no errors in the dance", errors.length === 0, errors);
   await page.close();
 }
@@ -521,7 +522,7 @@ const warningDiscs = (page, ms) =>
   };
   await tapSnack(0); // the cake on top: nothing is on it
   s = await until(page, (q) => q.now.snacks.bag === 1, 3000);
-  g.check("a tapped snack goes in the bag and is stars", !!s && s.stars === stars0 + snacks.SNACK_STARS && !s.now.snacks.toppled, s && [s.now.snacks, s.stars - stars0]);
+  g.check("a tapped snack goes in the bag and is stars", !!s && s.stars === stars0 + snacks.snackStarsFor(1) && !s.now.snacks.toppled, s && [s.now.snacks, s.stars - stars0]);
   s = await until(page, (q) => q.cur === "bub", 2000);
   g.check("after his first snack: \"Got one!\"", !!s && s.text === "Got one!", s && s.text);
   await sleep(500);
@@ -529,7 +530,7 @@ const warningDiscs = (page, ms) =>
   await until(page, (q) => q.cur !== "bub", 3000);
   await tapSnack(7); // a middle cup of the counter row: two pies stand on it
   s = await until(page, (q) => q.now.snacks.toppled && !q.now.snack, 4000);
-  g.check("pulling a snack two others stand on topples the pyramid and the zoom pulls back, with no stars for it", !!s && s.stars === stars0 + snacks.SNACK_STARS, s && [s.now.snacks, s.stars - stars0]);
+  g.check("pulling a snack two others stand on topples the pyramid and the zoom pulls back, with no stars for it", !!s && s.stars === stars0 + snacks.snackStarsFor(1), s && [s.now.snacks, s.stars - stars0]);
   await sleep(500);
   await still(page, "p6-pyramid-topples");
   // (if another guest's line comes up meanwhile, the octopus's hiccup for one, he taps it away as a kid would)
@@ -672,7 +673,7 @@ const runAway = (page, secs, stopAt) =>
   g.check("that thought sits clear of Squatch", !ob.bubble, ob);
   await next(page);
   s = await until(page, (q) => q.cur === "bub" && q.text !== "Those arms will pull off my disguise!", 3000);
-  g.check("then \"I gotta dodge this guy!\"", !!s && s.text === "I gotta dodge this guy!", s && s.text);
+  g.check("then \"I gotta juke this fool.\"", !!s && s.text === "I gotta juke this fool.", s && s.text);
   await next(page);
   s = await until(page, (q) => q.ctrl && q.now.oct.mode === "chase", 3000);
   g.check("then the real chase: he has control, the octopus is after him, the chip says \"Squatch: get away until he gives up!\"", !!s && s.chip === "Squatch: get away until he gives up!" && s.now.scene === "P6", s && [s.ctrl, s.now.oct, s.chip]);

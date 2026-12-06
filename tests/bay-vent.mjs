@@ -335,4 +335,70 @@ g.check("the plant's hiding spot is out of the vent's reach (hiding beside it is
   g.check("no page errors", errors.length === 0, errors);
   await ctx.close();
 }
+// ---------- 7: the sound (Brian, 2026-12-05, answer 2, clicked option) ----------
+// "Replace the suck-in sound that plays when the alarm starts with a soft puff as the tuft lifts off." The puff is the
+// game's own `swish` (party-board-sounds.js; no new audio file). It plays when the first tuft lifts, and no `suckIn` plays.
+{
+  const { page, ctx, errors } = await openAt("?beat=bay:sneak");
+  await route(page, toVent, "(window.__sc.drew().tufts || []).length > 0");
+  const r = await page.evaluate(() => {
+    const heard = () => (window.SSQ.beat("ch1-bay").debug().vsounds || []).slice();
+    const atLift = heard();
+    let alarmAt = null;
+    for (let i = 0; i < 400 && alarmAt == null; i++) (window.__sc.frame(), window.__sc.bay().alarm && (alarmAt = i));
+    return { atLift, atAlarm: heard(), alarmAt };
+  });
+  g.check("the soft puff (swish) plays as the first tuft lifts off him", r.atLift.includes("swish"), r.atLift);
+  g.check("when the fur alarm starts no suck-in plays (the alarm did ring)", r.alarmAt != null && !r.atAlarm.includes("suckIn"), r);
+  g.check("the alarm delay is unchanged (Brian's answer 1): the alarm rings no sooner than 2.0 s after the tuft lifts (VENT.drift)", VENT.drift === 2 && r.alarmAt != null && r.alarmAt >= 2 * 30 - 6, { drift: VENT.drift, alarmAt: r.alarmAt });
+  g.check("no page errors", errors.length === 0, errors);
+  await ctx.close();
+}
+
+// ---------- 8: a stuck tuft is drawn ON TOP of Squatch standing on the grate (Brian, 2026-12-05, answer 3) ----------
+// Real pixels: Squatch placed on the vent with a stuck tuft on the grate. The pixels the stuck tuft adds over him must
+// match what it adds with him far away (if his feet drew over it, it would add far fewer). The HUD is page text over the canvas.
+{
+  const { page, ctx, errors } = await openAt("?beat=bay:sneak", { width: 390, height: 844 });
+  await route(page, toVent, "(window.__sc.drew().tufts || []).length > 0");
+  await page.evaluate(() => {
+    for (let i = 0; i < 400 && !(window.__sc.drew().tufts || []).some((t) => t.stuck); i++) window.__sc.frame();
+  });
+  const r = await page.evaluate(
+    ({ V }) => {
+      const ss = window.__ss,
+        n = ss.op,
+        cv = document.querySelector("canvas"),
+        c = cv.getContext("2d"),
+        k = cv.width / 960;
+      const stuck = (window.__sc.drew().tufts || []).filter((t) => t.stuck);
+      const x0 = Math.round((V.x - 50) * k), y0 = Math.round((V.y - 50) * k), w = Math.round(100 * k), h = Math.round(90 * k);
+      const added = () => {
+        const b = window.__sc.bay();
+        ss.drawFrame();
+        const a = c.getImageData(x0, y0, w, h).data,
+          keep = b.vent.stuck;
+        b.vent.stuck = [];
+        ss.drawFrame();
+        const z = c.getImageData(x0, y0, w, h).data;
+        b.vent.stuck = keep;
+        let m = 0;
+        for (let p = 0; p < a.length; p += 4) Math.abs(a[p] - z[p]) + Math.abs(a[p + 1] - z[p + 1]) + Math.abs(a[p + 2] - z[p + 2]) >= 30 && m++;
+        return m;
+      };
+      const at = { x: n.sq.x, y: n.sq.y };
+      n.sq.x = 40; n.sq.y = 560; // far from the grate: the tuft alone
+      const alone = added();
+      n.sq.x = V.x; n.sq.y = V.y; // his feet on the grate
+      const onVent = added();
+      n.sq.x = at.x; n.sq.y = at.y;
+      return { stuck: stuck.length, alone, onVent };
+    },
+    { V },
+  );
+  g.check("a tuft is stuck on the grate to look at", r.stuck > 0 && r.alone >= 80, r);
+  g.check("Squatch standing on the grate: the stuck tuft's pixels are all still drawn over him (at least 90% of what it shows with him away)", r.onVent >= r.alone * 0.9, r);
+  g.check("no page errors", errors.length === 0, errors);
+  await ctx.close();
+}
 await g.finish("bay vent");

@@ -151,12 +151,11 @@ export function drawHall(ctx, E, guestArt, view) {
     : HALL_BASELINES;
   for (const q of cutoutDepthItems(bases, feet, pic, hallDepthDrawn, tint)) people.push({ y: q.y, f: () => q.d(ctx) });
   for (const q of depthItems([], null, null, ctx)) people.push({ y: q.y, f: () => q.d() });
-  // (tufts stuck on the vent's grate lie on the floor: everyone draws over them; the ones in the air go over everything, below)
-  for (const tf of view.tufts || []) tf.stuck && people.push({ y: tf.y - 12, f: () => drawTuft(ctx, tf.x, tf.y, tf.s || 10, tf.rot || 0) });
   drawOrder(people).forEach((p) => p.f());
   sq && sq.pose === "peek" && drawPeek(ctx, E, sq, sqScale);
   view.eyes && E.drawEyes(ctx, view.eyes.x, view.eyes.y);
-  for (const tf of view.tufts || []) tf.stuck || drawTuft(ctx, tf.x, tf.y, tf.s || 10, tf.rot || 0);
+  // (tufts, stuck on the vent's grate or in the air, go over everyone, Squatch too: Brian, 2026-12-05, answer 3)
+  for (const tf of view.tufts || []) drawTuft(ctx, tf.x, tf.y, tf.s || 10, tf.rot || 0);
   // Over everything: the "?" and "!" over watchers, the shout, and the warning sign over Squatch.
   for (const m of view.marks || []) drawMark(ctx, m.x, m.y, m.mark, m.size || 30, t, m.q || null);
   view.shout && drawShout(ctx, view.shout.x, view.shout.y, t);

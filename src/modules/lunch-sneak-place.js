@@ -141,21 +141,6 @@ export const COUNTER_SPOTS = Object.freeze({
   top: Object.freeze({ x: 893, y: 336 }),
 });
 
-/**
- * The snack counter close-up (Brian 2026-11-26: "the plate of pies and the ducked Squatch are too small" on a phone):
- * from Mops's line to the chew, the counter's corner of the hall (`src`: the counter guest, Mops, the aisle, Squatch
- * ducked and the plate) is shown again `k` times bigger in a framed close-up on the left of the picture (`dst`, which
- * covers only the hall's left part: nothing there matters at the counter). It grows out of its corner over `grow`
- * seconds, so a kid sees where it is. PLACEHOLDER framing and look.
- */
-export const COUNTER_CLOSEUP = Object.freeze({
-  src: Object.freeze({ x0: 716, y0: 262, x1: 956, y1: 616 }),
-  k: 1.7, // (1.65 until 2026-11-26: a little bigger so his ball, smaller than the old squashed Squatch, is 28 px on a phone)
-  dst: Object.freeze({ x0: 24, y0: 34 }),
-  grow: 0.4,
-  steps: Object.freeze(["one", "snack", "grab", "chew"]),
-});
-
 // ---------- beat 26: the hallway ----------
 export const HALLWAY_SPOTS = Object.freeze({
   in: Object.freeze({ x: 10, y: 330 }),

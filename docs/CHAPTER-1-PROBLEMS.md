@@ -3,34 +3,35 @@
 
 | Lines | Heading |
 | --- | --- |
-| 35–49 | # Chapter 1 problems, ranked |
-| 50–53 | ## Recommendation: do not rebuild Chapter 1 |
-| 54–55 | ## Do first: scene 1 (beats 1–3), Brian 2026-11-14 |
-| 56–64 | ### Current priority: finish beat 1 before moving on |
-| 65–72 | ### Home room sheet for this calendar change |
-| 73–85 | ### Earlier scene work |
-| 86–125 | ## Party hall: room sheet (every decision about how it looks, in one place) |
-| 126–157 | ## Party hall picture check, graded 2026-11-15 |
-| 158–167 | ## 1. A catch at the party leaves the game stuck in the bedroom |
-| 168–178 | ## 2. Tapping a spot behind furniture walks Squatch into the furniture and stops (fixed 2026-11-23) |
-| 179–190 | ## 3. The hangar robot catches Squatch with no warning when he is close |
-| 191–199 | ## 4. The big button changes width with every label (fixed 2026-11-14) |
-| 200–207 | ## 5. The whole page jumps down once at the start (fixed 2026-11-14) |
-| 208–218 | ## 6. A yellow ring is drawn around Squatch himself |
-| 219–229 | ## 7. Squatch walks through the bed when he gets up |
-| 230–235 | ## 8. Mops's sight cone lights up too soon (pull request 35, parked) |
-| 236–242 | ## 9. Party extras are buttons, and the dance circle plays itself |
-| 243–246 | ## 10. A start-over with no card (seen once) |
-| 247–250 | ## Day 1 does not yet play the way the walkthrough says (added 2026-11-14) |
-| 251–263 | ## 11. Sight cones: a dashed outline that lights up, on everyone, in every scene |
-| 264–268 | ## 12. The peek is not a peek (beat 3) — fixed Nov 14 (see "Do first" step 4) |
-| 269–272 | ## 13. Sneaking to the plant plays itself (beat 4) — fixed Nov 14 (see "Do first" step 5) |
-| 273–276 | ## 14. The octopus and the photo have buttons that do the moment (beats 12, 13) |
-| 277–280 | ## 15. Running home happens by itself (beat 18) |
-| 281–286 | ## 16. The TV story is a small TV in the room (beat 20) (fixed 2026-11-25, draft PR #87) |
-| 287–290 | ## 17. Mops finds the flyer and fur at the wrong time (beat 19) |
-| 291–295 | ## 18. The bedtime story has no pictures (beat 21) |
-| 296–299 | ## 19. The Croc Boys are barely there (beat 6) |
+| 36–52 | # Chapter 1 problems, ranked |
+| 53–56 | ## Recommendation: do not rebuild Chapter 1 |
+| 57–58 | ## Do first: scene 1 (beats 1–3), Brian 2026-11-14 |
+| 59–67 | ### Current priority: finish beat 1 before moving on |
+| 68–75 | ### Home room sheet for this calendar change |
+| 76–88 | ### Earlier scene work |
+| 89–128 | ## Party hall: room sheet (every decision about how it looks, in one place) |
+| 129–160 | ## Party hall picture check, graded 2026-11-15 |
+| 161–170 | ## 1. A catch at the party leaves the game stuck in the bedroom |
+| 171–181 | ## 2. Tapping a spot behind furniture walks Squatch into the furniture and stops (fixed 2026-11-23) |
+| 182–193 | ## 3. The hangar robot catches Squatch with no warning when he is close |
+| 194–202 | ## 4. The big button changes width with every label (fixed 2026-11-14) |
+| 203–210 | ## 5. The whole page jumps down once at the start (fixed 2026-11-14) |
+| 211–221 | ## 6. A yellow ring is drawn around Squatch himself |
+| 222–232 | ## 7. Squatch walks through the bed when he gets up |
+| 233–238 | ## 8. Mops's sight cone lights up too soon (pull request 35, parked) |
+| 239–245 | ## 9. Party extras are buttons, and the dance circle plays itself |
+| 246–249 | ## 10. A start-over with no card (seen once) |
+| 250–253 | ## Day 1 does not yet play the way the walkthrough says (added 2026-11-14) |
+| 254–266 | ## 11. Sight cones: a dashed outline that lights up, on everyone, in every scene |
+| 267–271 | ## 12. The peek is not a peek (beat 3) — fixed Nov 14 (see "Do first" step 4) |
+| 272–275 | ## 13. Sneaking to the plant plays itself (beat 4) — fixed Nov 14 (see "Do first" step 5) |
+| 276–279 | ## 14. The octopus and the photo have buttons that do the moment (beats 12, 13) |
+| 280–283 | ## 15. Running home happens by itself (beat 18) |
+| 284–289 | ## 16. The TV story is a small TV in the room (beat 20) (fixed 2026-11-25, draft PR #87) |
+| 290–293 | ## 17. Mops finds the flyer and fur at the wrong time (beat 19) |
+| 294–298 | ## 18. The bedtime story has no pictures (beat 21) |
+| 299–302 | ## 19. The Croc Boys are barely there (beat 6) |
+| 303–309 | ## 20. Long stretches of Chapter 1 are silent, and the title tune loops every 17.5 seconds (found 2026-11-30, PR #132; no direct ask from Brian) |
 <!-- /section-index -->
 # Chapter 1 problems, ranked
 
@@ -40,6 +41,8 @@
 Written 2026-11-13 from robot playthroughs of Chapter 1 on a phone-size screen (375 by 812, touch only). The robot is `tests/ch1-kid-play.mjs`. It taps like a kid: taps through speech, presses the big button, taps the spot it wants to reach. It reached the score card in 344, 367 and 482 seconds.
 
 This list is ranked by how much each problem hurts a kid playing. Each one has what the kid sees, the cause in the code, the fix, and the check that proves the fix. Fix one problem per pull request, in this order, unless Brian says otherwise.
+
+Updated 2026-12-04: Brian's own asks since 2026-11-23, including the 2026-11-30 playtest and the ranked audit of that day, are in `docs/BRIAN-ASKS-OPEN.md` ("Build next" is the work order). This file keeps problems he did not ask about directly; the newest is problem 20.
 
 How to run the robot:
 
@@ -292,8 +295,15 @@ Found by reading the Day 1 code against beats 1 to 21 of `docs/CH1-STORY-WALKTHR
 ## 18. The bedtime story has no pictures (beat 21)
 
 - Walkthrough: tap through story pictures of Mops finding the baby in a Stars Cakes crate. Game: one text box.
-- Built, not merged (2026-11-25, branch `feat/ch1-bedtime-story`): the wordless ask, the old crate story's pictures from 71ec66e, Mops's line, asleep, Day 2 (`src/modules/bedtime-story.js`). Check: `tests/bedtime-story.mjs`. Waiting for Brian's yes on the words and drawings.
+- Built 2026-11-25 on branch `feat/ch1-bedtime-story`; on main since the stacked rounds (PR #106, round 9 PR #111): the wordless ask, the old crate story's pictures from 71ec66e, Mops's line, asleep, Day 2 (`src/modules/bedtime-story.js`). Check: `tests/bedtime-story.mjs`. Waiting for Brian's yes on the words and drawings.
 
 ## 19. The Croc Boys are barely there (beat 6)
 
 - Walkthrough: the band plays in Crocs and every guest does the robot dance. Game: the lights dim for 2 seconds and three figures bob.
+
+## 20. Long stretches of Chapter 1 are silent, and the title tune loops every 17.5 seconds (found 2026-11-30, PR #132; no direct ask from Brian)
+
+- Found by the sound and music review (draft PR #132, measured with sound on; write-up in that PR). Brian's own sound asks are in `docs/BRIAN-ASKS-OPEN.md` ("More music and laughing", "Short stings on heart moments"); this problem is what the review measured and he has not asked about.
+- What a kid hears: the walk from the hallway to the bay, hiding in the bay plant, the bay itself, the photo wall, the vent, the keypad hallway, the office, both Mop-Offs (START included), the cargo hold and the tape scene are silent. A beep or a whoop comes only if a robot sees him. The scoreboard and "a secret found" have no sound. At the lunch hand-over Sneaky Snitch stops dead and the hallway where he gives Mops the bag is silent. The title tune is a short phrase that loops every 17.5 seconds (0:01 to 0:18.5): fine for a moment, tiring if the title sits there.
+- The review's fix, for Brian's yes: keep one sneak bed and do not drop it at the lunch hand-over (the Sneaky Snitch cue already exists and can run in the bay hide and the hallway); give the office, the vent and the keypad a bed of their own (a new track, so it needs his pick and a licence check); a longer or varied title loop. Music choices are his, so none is built.
+- Size: medium (several scenes, one rule: no silent stretch longer than a set time). Check: a test that plays each listed step with sound on and fails on a silent stretch longer than the set time, once he has said how long.

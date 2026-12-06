@@ -104,6 +104,7 @@ const sleep = async (ms) => {
   } catch {}
   await gameNow();
 };
+let kidMopRow = 0; // (the Mop-Off: which row of his half the robot swipes next)
 const tap = async (x, y) => {
   await page.touchscreen.touchStart(x, y);
   await wallSleep(40);
@@ -201,6 +202,8 @@ const st = () =>
       pickupOn: !!(window.SSQ && window.SSQ.beat("ch1-pickup") && window.SSQ.beat("ch1-pickup").active()),
       // The Mop-Off's full-screen cutaway (round 9, fix 51: src/modules/mopoff-game.js): where Mops is, the next dirt.
       mopoff: window.SSQ && window.SSQ.beat("ch1-escape") && window.SSQ.beat("ch1-escape").mopoff ? window.SSQ.beat("ch1-escape").mopoff() : null,
+      // the swipe-to-clean Mop-Off (the default since 2026-11-30): its phase, field, START and GO ON
+      mopoffWash: window.SSQ && window.SSQ.beat("ch1-escape") && window.SSQ.beat("ch1-escape").mopoffWash ? window.SSQ.beat("ch1-escape").mopoffWash() : null,
       // The party's full-screen dress-up (src/modules/party.js): the pieces in the closet and the body spots.
       dress: window.SSQ && window.SSQ.beat("ch1-party") ? window.SSQ.beat("ch1-party").dressTargets() : null,
       placed: ss.placedSpots().map((s) => ({ id: s.id || "", verb: s.verb || "", cap: s.cap || "", x: Math.round(s.x || 0), y: Math.round(s.y || 0), r: s.r || 0 })),
@@ -467,7 +470,24 @@ while (now() < MAX_S) {
     say(s, "STUCK 75s. Spots: " + JSON.stringify(s.placed) + " mini=" + s.mini + " cur=" + s.cur + " ctrl=" + s.ctrl + " zoom=" + s.zoom + " step=" + s.step);
     break;
   }
-  // The Mop-Off fills the phone: tap Mops to start, then keep a finger on the next dirt; tap the result card away.
+  // The Mop-Off fills the phone: START on its rules card, then a finger swiped along Mops's half, row by row, as a kid
+  // would; GO ON once the end board is up.
+  if (s.mopoffWash) {
+    const m = s.mopoffWash;
+    if (m.canStart && m.start) (say(s, "MOP-OFF: START"), await tap(m.start.x, m.start.y));
+    else if (m.canGoOn && m.goOn) (say(s, `MOP-OFF: MOPS ${m.result.mops}% to the robots' ${m.result.robots}%`), await tap(m.goOn.x, m.goOn.y));
+    else if ((m.phase === "ready" || m.phase === "play") && m.field) {
+      const F = m.field,
+        row = (kidMopRow = (kidMopRow + 1) % 18),
+        y = F.y + (30 + row * 38) * F.k;
+      await page.touchscreen.touchStart(F.x + 205 * F.k, y);
+      for (let x = 205; x <= 385; x += 30) (await page.touchscreen.touchMove(F.x + x * F.k, y), await sleep(25));
+      await page.touchscreen.touchEnd();
+    }
+    await sleep(150);
+    continue;
+  }
+  // The retired old Mop-Off (?mopoff=1 only): tap Mops to start, then keep a finger on the next dirt; tap the result card away.
   if (s.mopoff) {
     const m = s.mopoff;
     if (m.phase === "ready") (say(s, "MOP-OFF: tap to start"), await tap(m.mops.x, m.mops.y));
@@ -513,8 +533,8 @@ while (now() < MAX_S) {
     await sleep(400);
     continue;
   }
-  // The evening's close-ups fill the screen: a kid looks, then taps what it shows. In the gallery he lifts the crooked
-  // photo #4 and taps on through the photos; on the brochure he taps its X; on the order papers he puts his paw on
+  // The evening's close-ups fill the screen: a kid looks, then taps what it shows. In the gallery he taps on through the
+  // photos (the crooked photo's drawing is a secret); on the brochure he taps its X; on the order papers he puts his paw on
   // the box.
   if (s.evening) {
     const v = s.evening;
@@ -524,10 +544,9 @@ while (now() < MAX_S) {
     }
     await sleep(900);
     if (v.kind === "gallery") {
-      const lift = v.i === 3 && !v.lifted;
-      say(s, lift ? "TAP LIFT · photo" : "TAP next photo");
-      if (lift) (await tap(v.lift.x, v.lift.y), await sleep(1400));
-      else await tap(v.next.x, v.next.y);
+      // (Brian 2026-11-30: the drawing behind the crooked photo has no button; a kid taps NEXT on every photo)
+      say(s, "TAP next photo");
+      await tap(v.next.x, v.next.y);
     } else if (v.kind === "brochure" || v.kind === "crate") {
       // (round 7: the brochure in Mops's keeping, and the brochure beside the crate's stamp: each waits for a tap)
       say(s, "TAP the close-up's X");

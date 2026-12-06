@@ -742,6 +742,8 @@ export function createParty(bridge) {
     const chaseNow = p.scene === "P6" && !p.alarm && e.room() === "hall" && chasing(p.oct);
     sound.song(!chaseNow && partyOnNow(p) ? bandTrackNow(p) : -1);
     sound.chase(chaseNow);
+    // while he dances: the crowd down, the band's song up (Brian 2026-11-30)
+    sound.dance && sound.dance(!!p.dance && !chaseNow);
     sound.muffle(e.room() === "closet");
     // before the band plays: the party heard through his door at home, the crowd's murmur in the hall. The murmur is
     // off whenever the band plays (Brian 2026-11-25, showing-5 note 3: the swishing under the music).
@@ -1032,7 +1034,7 @@ export function createParty(bridge) {
     bubbleThings() {
       const g = E().room() === "closet" ? views.guardThought() : null,
         p = live();
-      // (fixer 2 (b): at closing time the station's goodnight covered the ROBOT VISITORS banner's edge and his hat)
+      // (fixer 2 (b): at closing time the station's goodnight covered the ROBOTICS DELEGATION banner's edge and his hat)
       return [...(g ? [g.box] : []), ...(p && /^P8/.test(p.scene) && E().room() === "hall" ? [BANNER] : [])];
     },
     /** Whoever caught him, for the catch moment before the LOCKUP card (catch-moment.js, Brian 2026-11-28). */
