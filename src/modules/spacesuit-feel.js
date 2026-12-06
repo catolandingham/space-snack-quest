@@ -4,8 +4,6 @@
  */
 import { drawPiece } from "./party-art.js";
 import { drawSquatchHead } from "./squatch-art.js";
-import { drawMiniOctopus, drawMiniSquatch } from "./spacesuit-parkour-art.js";
-
 const WORDS = Object.freeze({
   win: "Made it out!",
   lose: "The octopus got your hat!",
@@ -19,25 +17,34 @@ const WORDS = Object.freeze({
 const BEST_TIME = "ssq_parkour_best_time";
 const BEST_STARS = "ssq_parkour_best_stars";
 
-const FOCAL = 520;
-const CAM_H = 206;
-const PLAYER_Z = 280;
+const PLAYER_Z = 100;
 const SPEED_SLOW = 170;
 const SPEED_FAST = 196;
 const SLOW_UNTIL = 2200;
 const HALF = 50;
 const LANE = 28;
-const JUMP_T = 1;
+const JUMP_T = 0.7;
+const JUMP_H = 48;
 const LENGTH = 8200;
 const MOPS_S = 4100;
-const SEE = 420;
-const ENDING_LEN = 4.6;
-const DANCE = 1.3;
-const SUIT_K = 0.86;
+const SEE = 920;
+const ENDING_LEN = 5.2;
+const DANCE = 2;
+const GRAB_LEN = 1.2;
+const PAIR = 8;
+const DANGER = "#DC2626";
+const HOLE = "#0B132B";
+const GRATE = "#1E293B";
+const RAIL = "#475569";
 const PIPE_TOP = 15;
 const BEAM_BOTTOM = 56;
 const BEAM_TOP = 74;
-const SLIDE = 0.2;
+const SLIDE = 0.15;
+const HATCH_S = LENGTH + 160;
+const GRAB_TAKE = 0.45;
+const LAND = 0.14;
+const INK = "#1e2430";
+const PINK = "#ee8aa0";
 
 const PIECES = Object.freeze([
   { id: "low0", kind: "low", s: 800, lane: 0 },
@@ -85,6 +92,12 @@ const STARS = trail();
 
 const TEACH_JUMP = "low0";
 const TEACH_DUCK = "high1";
+
+function starBank() {
+  let n = 0;
+  for (const s of STARS) n += s.n || 1;
+  return n;
+}
 
 function feelClock(t) {
   const s = Math.max(0, Math.round(t));
@@ -141,13 +154,17 @@ export function startSpacesuitFeel(canvas, options) {
   let slideT = 0;
   let stride = 0;
   let shownStars = 0;
-  let chase = 118;
-  let chaseGoal = 96;
+  let chase = 160;
+  let chaseGoal = 150;
   let lastHit = -10;
   let hitCount = 0;
   let endingT = 0;
   let shake = 0;
   let boostT = 0;
+  let dragT = 0;
+  let duckVis = 0;
+  let landT = 0;
+  let grabT = 0;
   let usingDrive = false;
   let driveDuck = false;
   let wasJ = false;
@@ -221,13 +238,21 @@ export function startSpacesuitFeel(canvas, options) {
     };
   }
 
+  function cam() {
+    const horizon = V.h * 0.3;
+    const sNear = (V.w * 0.96) / (HALF * 2);
+    const focal = PLAYER_Z * sNear;
+    const feetY = V.h * 0.78;
+    return { horizon, focal, camH: (feetY - horizon) / sNear, sNear };
+  }
+
   function project(localX, y, z) {
-    const zz = Math.max(42, z);
-    const s = FOCAL / zz;
-    const horizon = V.ground * 0.34;
+    const c = cam();
+    const zz = Math.max(28, z);
+    const s = c.focal / zz;
     return {
       x: V.w * 0.5 + localX * s - laneX * 8,
-      y: horizon + (CAM_H - y) * s,
+      y: c.horizon + (c.camH - y) * s,
       s,
     };
   }
@@ -239,12 +264,14 @@ export function startSpacesuitFeel(canvas, options) {
       v = SPEED_SLOW + (SPEED_FAST - SPEED_SLOW) * u;
     }
     if (boostT > 0) v *= 1.45;
+    if (dragT > 0) v *= 0.82;
     return v;
   }
 
   function jumpH() {
     if (jumpT <= 0) return 0;
-    return Math.sin((1 - jumpT / JUMP_T) * Math.PI) * 38;
+    const u = 1 - jumpT / JUMP_T;
+    return 4 * JUMP_H * u * (1 - u);
   }
 
   function duckingNow() {
@@ -287,10 +314,11 @@ export function startSpacesuitFeel(canvas, options) {
     shake = 0.22;
     wobble[id] = 0.4;
     jumpT = 0;
-    chaseGoal = Math.max(28, chase - 46);
+    chaseGoal = Math.max(34, chase - 90);
     chase = chaseGoal;
+    dragT = 1.15;
     hitCount += 1;
-    const close = lastHit > 0 && playTime - lastHit < 5;
+    const close = lastHit > 0 && playTime - lastHit < PAIR;
     lastHit = playTime;
     if (close || hitCount >= 3 || chase < 30) lose();
   }
@@ -298,9 +326,10 @@ export function startSpacesuitFeel(canvas, options) {
   function lose() {
     if (phase !== "play") return;
     finishTime = playTime;
-    phase = "lose";
-    card = "lose";
-    cardTime = 0;
+    phase = "grab";
+    grabT = 0;
+    chase = 30;
+    chaseGoal = 30;
   }
 
   function win() {
@@ -342,19 +371,23 @@ export function startSpacesuitFeel(canvas, options) {
     finishTime = 0;
     lane = 0;
     laneX = 0;
-    octoX = 0.5;
+    octoX = 0;
     jumpT = 0;
     jumpQueued = false;
     pointerDuck = false;
     slideT = 0;
     stride = 0;
     shownStars = 0;
-    chase = 118;
-    chaseGoal = 96;
+    chase = 160;
+    chaseGoal = 150;
     lastHit = -10;
     hitCount = 0;
     shake = 0;
     boostT = 0;
+    dragT = 0;
+    duckVis = 0;
+    landT = 0;
+    grabT = 0;
     card = "";
     cardTime = 0;
     reported = false;
@@ -414,18 +447,23 @@ export function startSpacesuitFeel(canvas, options) {
     slideT = Math.max(0, slideT - dt);
     shake = Math.max(0, shake - dt);
     boostT = Math.max(0, boostT - dt);
-    if (jumpT > 0) jumpT -= dt;
+    dragT = Math.max(0, dragT - dt);
+    const wantDuck = duckingNow() ? 1 : 0;
+    duckVis += (wantDuck - duckVis) * Math.min(1, dt * (wantDuck ? 16 : 9));
+    landT = Math.max(0, landT - dt);
+    if (jumpT > 0) {
+      jumpT -= dt * (wantDuck ? 3 : 1);
+      if (jumpT <= 0) landT = LAND;
+    }
     for (const id in wobble) {
       wobble[id] -= dt;
       if (wobble[id] <= 0) delete wobble[id];
     }
     const step = Math.min(Math.abs(lane - laneX), dt / SLIDE);
     laneX += Math.sign(lane - laneX) * step;
-    const away = Math.abs(laneX) < 0.25 ? 1 : -Math.sign(laneX);
-    const wantX = Math.max(-1.6, Math.min(1.6, laneX + away * 0.85));
-    octoX += (wantX - octoX) * Math.min(1, dt * 2.6);
-    if (playTime < 0.7) chaseGoal = 96;
-    else if (playTime - lastHit > 0.35) chaseGoal = Math.min(128, chaseGoal + 18 * dt);
+    octoX += (laneX - octoX) * Math.min(1, dt * 3);
+    if (playTime < 0.7) chaseGoal = 150;
+    else if (playTime - lastHit > 6.5) chaseGoal = Math.min(190, chaseGoal + 16 * dt);
     const pull = playTime < 0.9 ? 3.4 : 2.4;
     chase += (chaseGoal - chase) * Math.min(1, dt * pull);
     if (jumpQueued && jumpT <= 0) jumpT = JUMP_T;
@@ -521,7 +559,7 @@ export function startSpacesuitFeel(canvas, options) {
     if (near) {
       const duck = near.kind === "high" || near.kind === "duct" || near.kind === "swing";
       const move = near.kind === "drop" || near.kind === "block";
-      const lim = duck ? 180 : move ? 520 : spd * 0.5;
+      const lim = duck ? 180 : move ? 520 : spd * 0.36;
       if (near.ahead < lim) act = near;
     }
     const glow = glowFor();
@@ -534,7 +572,7 @@ export function startSpacesuitFeel(canvas, options) {
       lane,
       laneX,
       stars: shownStars,
-      starTotal: STARS.length,
+      starTotal: starBank(),
       flying: flies.length,
       glow,
       jumping: jumpT > 0,
@@ -661,73 +699,82 @@ export function startSpacesuitFeel(canvas, options) {
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.clip();
-    const bands = ["#ffe9c9", "#f2a65a", "#ffd9a8", "#e98a4a", "#ffe9c9", "#f2a65a"];
+    const bands = ["#ffe9c9", "#f2a65a", "#ffd9a8", "#e98a4a", "#ffe9c9", "#f2a65a", "#ffd9a8", "#e98a4a", "#ffe9c9"];
     const bh = (2 * r) / bands.length;
     for (let i = 0; i < bands.length; i++) {
       ctx.fillStyle = bands[i];
       ctx.fillRect(cx - r, cy - r + i * bh, r * 2, bh + 1);
     }
     ctx.beginPath();
-    ctx.ellipse(cx + r * 0.28, cy + r * 0.16, r * 0.16, r * 0.08, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx - r * 0.42, cy + r * 0.6, r * 0.13, r * 0.06, -0.15, 0, Math.PI * 2);
     ctx.fillStyle = "#e5533d";
     ctx.fill();
+    const shade = ctx.createRadialGradient(cx + r * 0.25, cy - r * 0.25, r * 0.1, cx, cy, r);
+    shade.addColorStop(0, "rgba(255,255,255,0.12)");
+    shade.addColorStop(0.62, "rgba(0,0,0,0)");
+    shade.addColorStop(0.86, "rgba(18,14,30,0.42)");
+    shade.addColorStop(1, "rgba(18,14,30,0.78)");
+    ctx.fillStyle = shade;
+    ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
     ctx.restore();
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.lineWidth = 3;
-    ctx.strokeStyle = "#1e2430";
+    ctx.strokeStyle = INK;
     ctx.stroke();
   }
 
-  function paintDome(horizon) {
-    const r = V.phone ? V.w * 0.58 : V.h * 0.38;
-    const cx = -r * 0.62;
-    const cy = V.ground * 0.7;
-    const shade = ctx.createRadialGradient(cx + r * 0.65, cy - r * 0.35, r * 0.1, cx, cy, r);
-    shade.addColorStop(0, "#f7fbff");
-    shade.addColorStop(0.55, "#c5d4e4");
-    shade.addColorStop(1, "#7f93a8");
+  function dome() {
+    const horizon = cam().horizon;
+    const r = V.phone ? V.w * 0.62 : V.h * 0.42;
+    return { r, cx: -r * (V.phone ? 0.3 : 0.2), cy: horizon + r * 0.75 };
+  }
+
+  function paintDome() {
+    const { r, cx, cy } = dome();
+    const shade = ctx.createRadialGradient(cx + r * 0.42, cy - r * 0.45, r * 0.06, cx, cy, r);
+    shade.addColorStop(0, "#ffffff");
+    shade.addColorStop(0.45, "#d9e4ef");
+    shade.addColorStop(0.85, "#97aabd");
+    shade.addColorStop(1, "#6f849a");
     ctx.fillStyle = shade;
     ctx.beginPath();
-    ctx.arc(cx, cy, r, -1.35, -0.15);
-    ctx.lineTo(cx, cy);
-    ctx.closePath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.fill();
     ctx.lineWidth = 4;
-    ctx.strokeStyle = "#1e2430";
+    ctx.strokeStyle = INK;
     ctx.stroke();
     ctx.save();
     ctx.beginPath();
-    ctx.arc(cx, cy, r - 2, -1.28, -0.22);
-    ctx.lineTo(cx, cy);
+    ctx.arc(cx, cy, r - 2, 0, Math.PI * 2);
     ctx.clip();
-    ctx.strokeStyle = "rgba(30,36,48,0.4)";
+    ctx.strokeStyle = "rgba(30,36,48,0.32)";
     ctx.lineWidth = 2;
-    for (const k of [0.62, 0.82]) {
+    for (const k of [-0.5, -0.1, 0.3]) {
       ctx.beginPath();
-      ctx.arc(cx, cy, r * k, -1.25, -0.25);
+      ctx.ellipse(cx, cy + r * k, r * Math.sqrt(1 - k * k), r * 0.16, 0, 0, Math.PI);
       ctx.stroke();
     }
-    for (let i = 0; i < 3; i++) {
-      const ang = -1.15 + i * 0.38;
-      const rr = r * 0.72;
-      ctx.save();
-      ctx.translate(cx + Math.cos(ang) * rr, cy + Math.sin(ang) * rr);
-      ctx.rotate(ang + Math.PI / 2);
+    for (const k of [0.35, 0.7]) {
       ctx.beginPath();
-      ctx.roundRect(-r * 0.045, -r * 0.06, r * 0.09, r * 0.12, 3);
+      ctx.ellipse(cx, cy, r * k, r, 0, -Math.PI / 2, Math.PI / 2);
+      ctx.stroke();
+    }
+    const band = -0.3;
+    const bandR = r * Math.sqrt(1 - band * band);
+    for (const a of [0.35, 0.75, 1.15]) {
+      const x = cx + Math.sin(a) * bandR;
+      const y = cy + r * band + Math.cos(a) * r * 0.16;
+      const ww = r * 0.08 * Math.cos(a) + 2;
+      ctx.beginPath();
+      ctx.roundRect(x - ww / 2, y - r * 0.05, ww, r * 0.1, 3);
       ctx.fillStyle = "#e7f2fb";
       ctx.fill();
       ctx.lineWidth = 2;
-      ctx.strokeStyle = "#1e2430";
+      ctx.strokeStyle = INK;
       ctx.stroke();
-      ctx.restore();
     }
     ctx.restore();
-  }
-
-  function paintHull(horizon) {
-    paintDome(horizon);
   }
 
   function quad(p0, p1, p2, p3, color) {
@@ -755,7 +802,7 @@ export function startSpacesuitFeel(canvas, options) {
     const b = project(x1, 0, zFar);
     const c = project(x1, 0, zNear);
     const d = project(x0, 0, zNear);
-    quad(a, b, c, d, "#14182e");
+    quad(a, b, c, d, HOLE);
     ctx.fillStyle = "#f7f8fb";
     const sNear = progress + (zNear - PLAYER_Z);
     const sFar = progress + (zFar - PLAYER_Z);
@@ -780,93 +827,122 @@ export function startSpacesuitFeel(canvas, options) {
     const b = project(x1, 0, zFar);
     const c = project(x1, 0, zNear);
     const d = project(x0, 0, zNear);
-    const aL = project(x0, -14, zFar);
-    const bL = project(x1, -14, zFar);
-    const cL = project(x1, -14, zNear);
-    const dL = project(x0, -14, zNear);
-    quad(d, c, cL, dL, "#8b97a3");
-    quad(a, b, bL, aL, "#6e7c8a");
-    const slab = Math.floor((zFar + zNear) / 56) % 2 === 0 ? "#d5dde6" : "#c3ced8";
-    quad(a, b, c, d, slab);
+    quad(a, b, c, d, GRATE);
     ctx.beginPath();
+    for (let x = -HALF + 100 / 6; x < HALF - 1; x += 100 / 6) {
+      if (x <= x0 + 1 || x >= x1 - 1) continue;
+      const f = project(x, 0, zFar);
+      const n = project(x, 0, zNear);
+      ctx.moveTo(f.x, f.y);
+      ctx.lineTo(n.x, n.y);
+    }
     ctx.moveTo(a.x, a.y);
-    ctx.lineTo(d.x, d.y);
-    ctx.moveTo(b.x, b.y);
-    ctx.lineTo(c.x, c.y);
-    ctx.strokeStyle = "#1e2430";
-    ctx.lineWidth = 2;
+    ctx.lineTo(b.x, b.y);
+    ctx.strokeStyle = "#2b3a50";
+    ctx.lineWidth = 1.2;
     ctx.stroke();
+    for (const side of [-1, 1]) {
+      const x = side * HALF;
+      if (x < x0 - 0.5 || x > x1 + 0.5) continue;
+      const inner = x - side * 4;
+      const f0 = project(x, 0, zFar);
+      const n0 = project(x, 0, zNear);
+      const f1 = project(inner, 0, zFar);
+      const n1 = project(inner, 0, zNear);
+      quad(f0, n0, n1, f1, RAIL);
+      ctx.beginPath();
+      ctx.moveTo(f0.x, f0.y);
+      ctx.lineTo(n0.x, n0.y);
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
   }
 
   function paintCutZ(x, zFar, zNear) {
-    const steps = 12;
+    const steps = 8;
     for (let i = 0; i < steps; i++) {
       const z0 = zFar + (zNear - zFar) * (i / steps);
       const z1 = zFar + (zNear - zFar) * ((i + 1) / steps);
       const a = project(x, 0, z0);
       const b = project(x, 0, z1);
-      const t0 = Math.max(8, a.s * 16);
-      const t1 = Math.max(8, b.s * 16);
-      quad(a, b, { x: b.x, y: b.y + t1 }, { x: a.x, y: a.y + t0 }, "#4e5c6a");
-      ctx.beginPath();
-      ctx.moveTo(a.x, a.y + t0);
-      ctx.lineTo(b.x, b.y + t1);
-      ctx.strokeStyle = "#1e2430";
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      const stripe = i % 2 === 0 ? "#d64545" : "#f7f8fb";
-      const inward = (x >= 0 ? 1 : -1) * Math.max(5, a.s * 6);
-      quad(
-        { x: a.x, y: a.y - 1 },
-        { x: a.x + inward, y: a.y - 1 },
-        { x: b.x + inward, y: b.y - 1 },
-        { x: b.x, y: b.y - 1 },
-        stripe,
-      );
+      const aL = project(x, -12, z0);
+      const bL = project(x, -12, z1);
+      quad(a, b, bL, aL, "#334155");
     }
-  }
-
-  function paintCutX(z, x0, x1) {
-    const topL = project(x0, 0, z);
-    const botL = project(x0, -32, z);
-    const topR = project(x1, 0, z);
-    const botR = project(x1, -32, z);
-    quad(topL, topR, botR, botL, "#5c6b78");
+    const a = project(x, 0, zFar);
+    const b = project(x, 0, zNear);
+    const aL = project(x, -12, zFar);
+    const bL = project(x, -12, zNear);
     ctx.beginPath();
-    ctx.moveTo(topL.x, topL.y);
-    ctx.lineTo(topR.x, topR.y);
-    ctx.lineTo(botR.x, botR.y);
-    ctx.lineTo(botL.x, botL.y);
-    ctx.closePath();
-    ctx.strokeStyle = "#1e2430";
+    ctx.moveTo(aL.x, aL.y);
+    ctx.lineTo(bL.x, bL.y);
+    ctx.strokeStyle = INK;
     ctx.lineWidth = 2;
     ctx.stroke();
-    const step = 12;
-    for (let x = x0; x < x1 - 1; x += step) {
-      const xB = Math.min(x1, x + step);
-      const stripe = Math.floor(x / step) % 2 === 0 ? "#d64545" : "#f7f8fb";
-      const p0 = project(x, 1.2, z);
-      const p1 = project(xB, 1.2, z);
-      const p2 = project(xB, 1.2, z - 6);
-      const p3 = project(x, 1.2, z - 6);
-      quad(p0, p1, p2, p3, stripe);
-    }
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.strokeStyle = "#64748b";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  function paintEdgeFace(z, x0, x1) {
+    const tl = project(x0, 0, z);
+    const tr = project(x1, 0, z);
+    const br = project(x1, -12, z);
+    const bl = project(x0, -12, z);
+    quad(tl, tr, br, bl, "#334155");
+    ctx.beginPath();
+    ctx.moveTo(tl.x, tl.y);
+    ctx.lineTo(tr.x, tr.y);
+    ctx.lineTo(br.x, br.y);
+    ctx.lineTo(bl.x, bl.y);
+    ctx.closePath();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(tl.x, tl.y);
+    ctx.lineTo(tr.x, tr.y);
+    ctx.strokeStyle = "#64748b";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  function paintEdgeLip(z, x0, x1) {
+    const l = project(x0, 0, z);
+    const r = project(x1, 0, z);
+    ctx.beginPath();
+    ctx.moveTo(l.x, l.y);
+    ctx.lineTo(r.x, r.y);
+    ctx.strokeStyle = "#64748b";
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+  }
+
+  function holeOf(p) {
+    const start = p.kind === "gap" ? p.s - 14 : p.s - 20;
+    const end = p.kind === "gap" ? p.s + 36 : p.s + 42;
+    if (p.kind === "gap") return { start, end, x0: -HALF, x1: HALF };
+    return p.lane > 0 ? { start, end, x0: -HALF, x1: 4 } : { start, end, x0: -4, x1: HALF };
   }
 
   function paintRoad() {
-    const holes = [];
-    for (const p of PIECES) {
-      if (p.kind === "gap") holes.push(p.s - 14, p.s + 36);
-      else if (p.kind === "drop") holes.push(p.s - 20, p.s + 42);
-    }
-    for (let z = PLAYER_Z + SEE + 40; z > 70; z -= 28) {
-      const z2 = Math.max(46, z - 28);
+    const holes = PIECES.filter((p) => p.kind === "gap" || p.kind === "drop").map(holeOf);
+    paintBraces();
+    for (let z = PLAYER_Z + SEE + 40; z > 50; z -= 28) {
+      const z2 = Math.max(30, z - 28);
       const sFar = progress + (z - PLAYER_Z);
       const sNear = progress + (z2 - PLAYER_Z);
       const marks = [sNear, sFar];
-      for (const s of holes) if (s > sNear + 0.5 && s < sFar - 0.5) marks.push(s);
+      for (const hole of holes) {
+        if (hole.start > sNear + 0.5 && hole.start < sFar - 0.5) marks.push(hole.start);
+        if (hole.end > sNear + 0.5 && hole.end < sFar - 0.5) marks.push(hole.end);
+      }
       marks.sort((a, b) => a - b);
-      for (let i = 0; i < marks.length - 1; i++) {
+      for (let i = marks.length - 2; i >= 0; i--) {
         const a = marks[i];
         const b = marks[i + 1];
         if (b - a < 1) continue;
@@ -881,24 +957,16 @@ export function startSpacesuitFeel(canvas, options) {
           paintDeck(deck.x0, deck.x1, zA, zB);
           if (deck.cut != null) paintCutZ(deck.cut, zA, zB);
         }
+        for (const hole of holes) {
+          if (Math.abs(a - hole.start) > 0.5) continue;
+          const zEnd = PLAYER_Z + (hole.end - progress);
+          if (zEnd < PLAYER_Z + SEE + 40) paintEdgeFace(zEnd, hole.x0, hole.x1);
+        }
       }
     }
-    for (const p of PIECES) {
-      if (p.kind !== "gap" && p.kind !== "drop") continue;
-      const start = p.kind === "gap" ? p.s - 14 : p.s - 20;
-      const end = p.kind === "gap" ? p.s + 36 : p.s + 42;
-      const zStart = PLAYER_Z + (start - progress);
-      const zEnd = PLAYER_Z + (end - progress);
-      if (zEnd < 60 || zStart > PLAYER_Z + SEE) continue;
-      if (p.kind === "gap") {
-        if (zStart > 50 && zStart < PLAYER_Z + SEE) paintCutX(zStart, -HALF, HALF);
-        if (zEnd > 50 && zEnd < PLAYER_Z + SEE) paintCutX(zEnd, -HALF, HALF);
-      } else {
-        const x0 = p.lane > 0 ? -HALF : 4;
-        const x1 = p.lane > 0 ? 4 : HALF;
-        if (zStart > 50 && zStart < PLAYER_Z + SEE) paintCutX(zStart, x0, x1);
-        if (zEnd > 50 && zEnd < PLAYER_Z + SEE) paintCutX(zEnd, x0, x1);
-      }
+    for (const hole of holes) {
+      const zStart = PLAYER_Z + (hole.start - progress);
+      if (zStart > 40 && zStart < PLAYER_Z + SEE) paintEdgeLip(zStart, hole.x0, hole.x1);
     }
     paintRails();
   }
@@ -907,80 +975,105 @@ export function startSpacesuitFeel(canvas, options) {
     if (inGapAt(s)) return false;
     const drop = dropAt(s);
     if (drop && ((drop.lane > 0 && side < 0) || (drop.lane < 0 && side > 0))) return false;
-    return true;
+    return s < HATCH_S;
   }
 
   function paintRailLine(side, y, width) {
     ctx.beginPath();
     let moved = false;
-    for (let z = PLAYER_Z + SEE; z > 80; z -= 18) {
+    for (let z = PLAYER_Z + SEE; z > 40; z -= 14) {
       const s = progress + (z - PLAYER_Z);
       if (!railOpen(side, s)) { moved = false; continue; }
       const p = project(side * HALF, y, z);
       if (!moved) { ctx.moveTo(p.x, p.y); moved = true; }
       else ctx.lineTo(p.x, p.y);
     }
-    ctx.strokeStyle = "#1e2430";
-    ctx.lineWidth = width;
+    ctx.lineCap = "round";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = width + 2.5;
     ctx.stroke();
-    ctx.strokeStyle = "#f7f8fb";
-    ctx.lineWidth = Math.max(1, width * 0.35);
+    ctx.strokeStyle = RAIL;
+    ctx.lineWidth = width;
     ctx.stroke();
   }
 
-  function paintRails() {
-    paintRailLine(1, 36, 4.5);
-    paintRailLine(1, 14, 3.4);
-    paintRailLine(-1, 18, 2.4);
+  function braceSpots() {
     const step = 78;
-    const first = Math.floor((progress - 40) / step) * step;
+    const out = [];
+    const first = Math.floor((progress - 80) / step) * step;
     for (let s = first; s < progress + SEE; s += step) {
       const z = PLAYER_Z + (s - progress);
-      if (z < 80 || z > PLAYER_Z + SEE) continue;
-      if (railOpen(1, s)) {
-        const foot = project(HALF, 0, z);
-        const top = project(HALF, 36, z);
-        ctx.beginPath();
-        ctx.moveTo(foot.x, foot.y);
-        ctx.lineTo(top.x, top.y);
-        ctx.strokeStyle = "#1e2430";
-        ctx.lineWidth = Math.max(2.4, foot.s * 2);
-        ctx.stroke();
-        const hull = project(HALF + 18, -32, z);
-        ctx.beginPath();
-        ctx.moveTo(foot.x, foot.y);
-        ctx.lineTo(hull.x, hull.y);
-        ctx.strokeStyle = "#8b97a3";
-        ctx.lineWidth = Math.max(2, foot.s * 2.2);
-        ctx.stroke();
-        ctx.strokeStyle = "#1e2430";
-        ctx.lineWidth = 1.3;
-        ctx.stroke();
-      }
-      if (railOpen(-1, s)) {
-        const foot = project(-HALF, 0, z);
-        const top = project(-HALF, 18, z);
-        ctx.beginPath();
-        ctx.moveTo(foot.x, foot.y);
-        ctx.lineTo(top.x, top.y);
-        ctx.strokeStyle = "#1e2430";
-        ctx.lineWidth = Math.max(1.6, foot.s * 1.3);
-        ctx.stroke();
-        const domeR = V.phone ? V.w * 0.58 : V.h * 0.38;
-        const domeX = -domeR * 0.62;
-        const domeY = V.ground * 0.7;
-        const grip = { x: foot.x + (domeX - foot.x) * 0.72, y: foot.y + (domeY - foot.y) * 0.42 };
-        ctx.beginPath();
-        ctx.moveTo(foot.x, foot.y);
-        ctx.lineTo(grip.x, grip.y);
-        ctx.strokeStyle = "#8b97a3";
-        ctx.lineWidth = Math.max(2.4, foot.s * 2.6);
-        ctx.stroke();
-        ctx.strokeStyle = "#1e2430";
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-      }
+      if (z < 40 || z > PLAYER_Z + SEE) continue;
+      out.push({ s, z });
     }
+    return out;
+  }
+
+  function paintBraces() {
+    ctx.lineCap = "round";
+    for (const side of [-1, 1]) {
+      const chord = [];
+      for (const { s, z } of braceSpots().reverse()) {
+        if (!railOpen(side, s)) { chord.push(null); continue; }
+        const low = project(side * (HALF + 24), -24, z);
+        const edgeA = project(side * HALF, -2, z + 30);
+        const edgeB = project(side * HALF, -2, z - 30);
+        chord.push(low);
+        ctx.beginPath();
+        ctx.moveTo(edgeA.x, edgeA.y);
+        ctx.lineTo(low.x, low.y);
+        ctx.lineTo(edgeB.x, edgeB.y);
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = Math.max(3, low.s * 2.6);
+        ctx.stroke();
+        ctx.strokeStyle = RAIL;
+        ctx.lineWidth = Math.max(1.6, low.s * 1.6);
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      let moved = false;
+      for (const p of chord) {
+        if (!p) { moved = false; continue; }
+        if (!moved) { ctx.moveTo(p.x, p.y); moved = true; }
+        else ctx.lineTo(p.x, p.y);
+      }
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 4.5;
+      ctx.stroke();
+      ctx.strokeStyle = RAIL;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    }
+  }
+
+  function paintRails() {
+    for (const side of [-1, 1]) {
+      paintRailLine(side, 14, 2.6);
+      for (const { s, z } of braceSpots()) {
+        if (!railOpen(side, s)) continue;
+        const foot = project(side * HALF, 0, z);
+        const top = project(side * HALF, 30, z);
+        ctx.beginPath();
+        ctx.moveTo(foot.x, foot.y);
+        ctx.lineTo(top.x, top.y);
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = Math.max(3, foot.s * 2.4);
+        ctx.stroke();
+        ctx.strokeStyle = RAIL;
+        ctx.lineWidth = Math.max(1.6, foot.s * 1.4);
+        ctx.stroke();
+      }
+      paintRailLine(side, 30, 4);
+    }
+  }
+
+  function dropShadow(x, y, rx, ry) {
+    ctx.save();
+    ctx.fillStyle = "rgba(0,0,0,0.4)";
+    ctx.beginPath();
+    ctx.ellipse(x, y + 3, Math.max(4, rx), Math.max(2, ry), 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   }
 
   function paintPieces() {
@@ -997,6 +1090,10 @@ export function startSpacesuitFeel(canvas, options) {
         ctx.translate(c.x, c.y);
         ctx.rotate(Math.sin(wob * 40) * 0.08);
         ctx.translate(-c.x, -c.y);
+      }
+      if (p.kind !== "gap" && p.kind !== "drop") {
+        const deck = project(p.lane ? p.lane * LANE : 0, 0, z);
+        dropShadow(deck.x, deck.y, Math.max(10, deck.s * 16), Math.max(4, deck.s * 5));
       }
       if (p.kind === "low") paintFloorPipe(z);
       else if (p.kind === "crate") paintCargo(z);
@@ -1024,18 +1121,14 @@ export function startSpacesuitFeel(canvas, options) {
     const w = Math.max(8, topR.x - topL.x);
     ctx.beginPath();
     ctx.roundRect(x, topL.y, w, h, h * 0.5);
-    const g = ctx.createLinearGradient(x, topL.y, x, botL.y);
-    g.addColorStop(0, "#f7f8fb");
-    g.addColorStop(0.45, "#8b97a3");
-    g.addColorStop(1, "#5c6b7a");
-    ctx.fillStyle = g;
+    ctx.fillStyle = DANGER;
     ctx.fill();
     ctx.lineWidth = 4;
     ctx.strokeStyle = "#1e2430";
     ctx.stroke();
     ctx.beginPath();
     ctx.ellipse(x, topL.y + h * 0.5, h * 0.34, h * 0.5, 0, 0, Math.PI * 2);
-    ctx.fillStyle = "#9aa7b4";
+    ctx.fillStyle = "#991b1b";
     ctx.fill();
     ctx.stroke();
     ctx.beginPath();
@@ -1054,7 +1147,7 @@ export function startSpacesuitFeel(canvas, options) {
     const post = Math.max(5, h * 0.55);
     const deckL = project(-HALF, 0, z);
     const deckR = project(HALF, 0, z);
-    ctx.fillStyle = "#6e7c8a";
+    ctx.fillStyle = DANGER;
     ctx.fillRect(x, botL.y, post, deckL.y - botL.y);
     ctx.fillRect(x + w - post, botL.y, post, deckR.y - botL.y);
     ctx.lineWidth = 3;
@@ -1063,11 +1156,7 @@ export function startSpacesuitFeel(canvas, options) {
     ctx.strokeRect(x + w - post, botL.y, post, deckR.y - botL.y);
     ctx.beginPath();
     ctx.roundRect(x - 4, topL.y, w + 8, h, h * 0.4);
-    const g = ctx.createLinearGradient(x, topL.y, x, botL.y);
-    g.addColorStop(0, "#f7f8fb");
-    g.addColorStop(0.4, "#9aa7b4");
-    g.addColorStop(1, "#5c6b7a");
-    ctx.fillStyle = g;
+    ctx.fillStyle = DANGER;
     ctx.fill();
     ctx.lineWidth = 4;
     ctx.stroke();
@@ -1086,7 +1175,7 @@ export function startSpacesuitFeel(canvas, options) {
     ctx.lineTo(frontR.x, frontR.y);
     ctx.lineTo(frontL.x, frontL.y);
     ctx.closePath();
-    ctx.fillStyle = "#d5dde4";
+    ctx.fillStyle = "#991b1b";
     ctx.fill();
     ctx.lineWidth = 3;
     ctx.strokeStyle = "#1e2430";
@@ -1097,14 +1186,14 @@ export function startSpacesuitFeel(canvas, options) {
     ctx.lineTo(deckR.x, deckR.y);
     ctx.lineTo(deckL.x, deckL.y);
     ctx.closePath();
-    ctx.fillStyle = "#f7f8fb";
+    ctx.fillStyle = DANGER;
     ctx.fill();
     ctx.stroke();
     const band = (frontL.y + deckL.y) / 2;
     ctx.beginPath();
     ctx.moveTo(frontL.x, band);
     ctx.lineTo(frontR.x, band + (frontR.y - frontL.y));
-    ctx.strokeStyle = "#8b97a3";
+    ctx.strokeStyle = "#7f1d1d";
     ctx.lineWidth = 4;
     ctx.stroke();
   }
@@ -1128,12 +1217,12 @@ export function startSpacesuitFeel(canvas, options) {
     ctx.stroke();
     ctx.beginPath();
     ctx.roundRect(x, topL.y, w, h, h * 0.45);
-    ctx.fillStyle = "#8b97a3";
+    ctx.fillStyle = DANGER;
     ctx.fill();
     ctx.lineWidth = 4;
     ctx.strokeStyle = "#1e2430";
     ctx.stroke();
-    ctx.strokeStyle = "#f7f8fb";
+    ctx.strokeStyle = "#7f1d1d";
     ctx.lineWidth = Math.max(2, h * 0.16);
     ctx.beginPath();
     ctx.moveTo(x + 8, topL.y + h * 0.32);
@@ -1151,15 +1240,11 @@ export function startSpacesuitFeel(canvas, options) {
     ctx.rotate(ang);
     ctx.beginPath();
     ctx.roundRect(0, -7, len, 14, 7);
-    ctx.fillStyle = "#9aa7b4";
+    ctx.fillStyle = DANGER;
     ctx.fill();
     ctx.lineWidth = 3;
     ctx.strokeStyle = "#1e2430";
     ctx.stroke();
-    ctx.fillStyle = "#d64545";
-    ctx.fillRect(8, -7, 10, 14);
-    ctx.fillStyle = "#f7f8fb";
-    ctx.fillRect(26, -7, 10, 14);
     ctx.restore();
     ctx.beginPath();
     ctx.arc(pivot.x, pivot.y, 5, 0, Math.PI * 2);
@@ -1183,7 +1268,7 @@ export function startSpacesuitFeel(canvas, options) {
     ctx.lineWidth = 3;
     ctx.strokeStyle = "#1e2430";
     ctx.stroke();
-    ctx.fillStyle = "#d64545";
+    ctx.fillStyle = "#94a3b8";
     ctx.fillRect(-s * 0.55, -s * 0.16, s * 0.34, s * 0.32);
     ctx.strokeRect(-s * 0.55, -s * 0.16, s * 0.34, s * 0.32);
     ctx.fillStyle = "#8b97a3";
@@ -1208,34 +1293,15 @@ export function startSpacesuitFeel(canvas, options) {
     const h = Math.max(8, left.y - top.y);
     ctx.beginPath();
     ctx.roundRect(left.x, top.y, w, h, 4);
-    ctx.fillStyle = "#f7f8fb";
+    ctx.fillStyle = DANGER;
     ctx.fill();
     ctx.lineWidth = 4;
     ctx.strokeStyle = "#1e2430";
     ctx.stroke();
-    ctx.fillStyle = "#8b97a3";
+    ctx.fillStyle = "#7f1d1d";
     ctx.fillRect(left.x, top.y + h * 0.33, w, h * 0.16);
     ctx.fillRect(left.x, top.y + h * 0.66, w, h * 0.16);
     ctx.strokeRect(left.x, top.y, w, h);
-  }
-
-  function paintColumn(z, lane) {
-    const base = project(lane * LANE, 0, z);
-    const laneW = Math.abs(project(lane * LANE + 14, 0, z).x - project(lane * LANE - 14, 0, z).x);
-    const span = Math.max(18, laneW);
-    const h = Math.max(86, span * 3.4);
-    ctx.beginPath();
-    ctx.roundRect(base.x - span / 2, base.y - h, span, h, span * 0.45);
-    ctx.fillStyle = "#7f93a6";
-    ctx.fill();
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = "#1e2430";
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.ellipse(base.x, base.y - h, span / 2, Math.max(4, span * 0.22), 0, 0, Math.PI * 2);
-    ctx.fillStyle = "#c5d4e2";
-    ctx.fill();
-    ctx.stroke();
   }
 
   function paintStarsWorld() {
@@ -1272,17 +1338,30 @@ export function startSpacesuitFeel(canvas, options) {
     ctx.stroke();
   }
 
-  function paintSquatch() {
-    const feet = project(laneX * LANE, jumpH(), PLAYER_Z);
-    const sc = feet.s * SUIT_K;
-    const duck = duckingNow() && jumpT <= 0;
-    const swing = Math.sin(stride);
-    const glance = (playTime % 8 > 7.4) || (lastHit > 0 && playTime - lastHit < 0.6);
+  function heroScale() {
+    return V.h / 6 / 92;
+  }
+
+  function hatPop() {
+    if (phase !== "play" || lastHit <= 0) return { x: 0, y: -78, spin: 0 };
+    const u = (playTime - lastHit) / 0.6;
+    if (u <= 0 || u >= 1) return { x: 0, y: -78, spin: 0 };
+    return {
+      x: Math.sin(u * Math.PI * 2) * 12,
+      y: -78 - Math.sin(u * Math.PI) * 32,
+      spin: u < 0.72 ? u * Math.PI * 5 : (1 - u) * Math.PI,
+    };
+  }
+
+  function drawSuitBack(x, y, sc, o) {
+    const swing = o.swing || 0;
     ctx.save();
-    ctx.translate(feet.x, feet.y + 6);
-    ctx.rotate((lane - laneX) * 0.45);
-    ctx.scale(sc, sc * (duck ? 0.5 : 1));
-    if (boostT > 0) {
+    ctx.translate(x, y);
+    ctx.rotate(o.lean || 0);
+    const flip = o.flip == null ? 1 : o.flip;
+    const sq = o.squash || 0;
+    ctx.scale(sc * flip * (1 + sq * 0.6), sc * (1 - (o.crouch || 0) * 0.5 - sq + (o.stretch || 0)));
+    if (o.boost) {
       ctx.strokeStyle = "#f7f8fb";
       ctx.globalAlpha = 0.75;
       for (let i = 0; i < 5; i++) {
@@ -1294,20 +1373,20 @@ export function startSpacesuitFeel(canvas, options) {
       }
       ctx.globalAlpha = 1;
     }
-    const step = (side, phase) => {
+    const step = (side, ph) => {
       const hipX = side * 5.5;
       const hipY = -16;
       const kneeX = hipX + side * 1.5;
-      const kneeY = -9 + phase * 2;
+      const kneeY = -9 + ph * 2;
       const footX = hipX + side * 0.5;
-      const footY = phase > 0 ? -2 - phase * 7 : 4 - phase * 2;
+      const footY = ph > 0 ? -2 - ph * 7 : 4 - ph * 2;
       suitLimb(hipX, hipY, kneeX, kneeY, footX, footY, 4.6);
       ctx.beginPath();
       ctx.ellipse(footX, footY, 3.2, 1.8, 0, 0, Math.PI * 2);
       ctx.fillStyle = "#f4f6f8";
       ctx.fill();
       ctx.lineWidth = 2;
-      ctx.strokeStyle = "#1e2430";
+      ctx.strokeStyle = INK;
       ctx.stroke();
     };
     step(-1, swing);
@@ -1317,7 +1396,7 @@ export function startSpacesuitFeel(canvas, options) {
     ctx.fillStyle = "#f4f6f8";
     ctx.fill();
     ctx.lineWidth = 2.4;
-    ctx.strokeStyle = "#1e2430";
+    ctx.strokeStyle = INK;
     ctx.stroke();
     ctx.beginPath();
     ctx.moveTo(0, -44);
@@ -1327,24 +1406,27 @@ export function startSpacesuitFeel(canvas, options) {
     ctx.stroke();
     ctx.fillStyle = "#d5e2ee";
     ctx.fillRect(-5, -40, 10, 12);
-    ctx.strokeStyle = "#1e2430";
+    ctx.strokeStyle = INK;
     ctx.lineWidth = 2;
     ctx.strokeRect(-5, -40, 10, 12);
-    const pump = (side, phase) => {
+    const pump = (side, ph, up) => {
       const sx = side * 11;
       const sy = -44;
-      const handX = sx + side * 4;
-      const handY = phase > 0 ? -46 - phase * 4 : -24;
-      suitLimb(sx, sy, sx + side * 2, (sy + handY) / 2, handX, handY, 3.6);
+      const runX = sx + side * 4;
+      const runY = ph > 0 ? -46 - ph * 4 : -24;
+      const handX = runX + side * 6 * up;
+      const handY = runY + (-86 - runY) * up;
+      suitLimb(sx, sy, sx + side * (2 + up * 6), (sy + handY) / 2, handX, handY, 3.6);
     };
-    pump(-1, swing);
-    pump(1, -swing);
+    pump(-1, swing, o.armL || 0);
+    pump(1, -swing, o.armR || 0);
+    const glance = !!o.glance;
     ctx.beginPath();
     ctx.arc(0, -60, 14, 0, Math.PI * 2);
     ctx.fillStyle = "rgba(186, 220, 242, 0.4)";
     ctx.fill();
     ctx.lineWidth = 2;
-    ctx.strokeStyle = "#1e2430";
+    ctx.strokeStyle = INK;
     ctx.stroke();
     ctx.beginPath();
     ctx.arc(1, -60, 8, 0, Math.PI * 2);
@@ -1352,7 +1434,7 @@ export function startSpacesuitFeel(canvas, options) {
     ctx.fill();
     ctx.save();
     ctx.beginPath();
-    ctx.rect(glance ? -14 : -14, -76, glance ? 16 : 11, 32);
+    ctx.rect(-14, -76, glance ? 16 : 11, 32);
     ctx.clip();
     ctx.translate(glance ? -4 : -2, -60);
     ctx.rotate(glance ? -0.7 : -0.2);
@@ -1360,109 +1442,178 @@ export function startSpacesuitFeel(canvas, options) {
     ctx.scale(13 / 13.8, 13 / 13.8);
     drawPiece(ctx, "shades", 0, 3.1, 20);
     ctx.restore();
-    let hatX = 0;
-    let hatY = -78;
-    let hatSpin = 0;
-    if (lastHit > 0) {
-      const u = (playTime - lastHit) / 0.6;
-      if (u > 0 && u < 1) {
-        const pop = Math.sin(Math.min(1, u) * Math.PI);
-        hatY = -78 - pop * 32;
-        hatX = Math.sin(u * Math.PI * 2) * 12;
-        hatSpin = u < 0.72 ? u * Math.PI * 5 : (1 - u) * Math.PI;
-      }
+    if (o.hat !== false) {
+      ctx.save();
+      ctx.translate(o.hatX || 0, o.hatY == null ? -78 : o.hatY);
+      ctx.rotate(o.hatSpin || 0);
+      drawPiece(ctx, "tophat", 0, 0, 16);
+      ctx.restore();
     }
-    ctx.save();
-    ctx.translate(hatX, hatY);
-    ctx.rotate(hatSpin);
-    drawPiece(ctx, "tophat", 0, 0, 16);
     ctx.restore();
+  }
+
+  function caught() {
+    return phase === "grab" || phase === "lose";
+  }
+
+  function heroPose() {
+    const h = jumpH();
+    const since = playTime - lastHit;
+    const stum = phase === "play" && lastHit > 0 && since < 0.45 ? 1 - since / 0.45 : 0;
+    const pop = hatPop();
+    return {
+      h,
+      stum,
+      swing: caught() ? 0.4 : Math.sin(stride),
+      crouch: jumpT <= 0 ? duckVis : 0,
+      lean: (lane - laneX) * 0.45 + Math.sin(stum * Math.PI * 3) * 0.26 * stum,
+      squash: (landT / LAND) * 0.16 + stum * 0.14,
+      stretch: jumpT > JUMP_T - 0.12 ? 0.12 : 0,
+      glance: caught() || playTime % 8 > 7.4 || stum > 0,
+      boost: boostT > 0 && !caught(),
+      hat: !caught() || grabT < GRAB_TAKE,
+      hatX: pop.x,
+      hatY: pop.y,
+      hatSpin: pop.spin,
+    };
+  }
+
+  function paintSquatch() {
+    if (phase === "ending" || phase === "win") return;
+    const pose = heroPose();
+    const feet = project(laneX * LANE, pose.h, PLAYER_Z);
+    const deck = project(laneX * LANE, 0, PLAYER_Z);
+    const sc = heroScale();
+    const air = pose.h / JUMP_H;
+    dropShadow(deck.x, deck.y, sc * 22 * (1 - air * 0.45), sc * 7 * (1 - air * 0.45));
+    drawSuitBack(feet.x, feet.y + 6 + pose.stum * 10, sc, pose);
+  }
+
+  function octoArm(x0, y0, cx, cy, x1, y1, w) {
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.quadraticCurveTo(cx, cy, x1, y1);
+    ctx.lineCap = "round";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = w + 6;
+    ctx.stroke();
+    ctx.strokeStyle = PINK;
+    ctx.lineWidth = w;
+    ctx.stroke();
+  }
+
+  // The locked octopus (spacesuit-parkour-art.js drawMiniOctopus) seen from behind:
+  // pink head in the round helmet, white suit and collar, the same little top hat.
+  function drawOctoBack(o) {
+    const run = Math.sin((o.stride || 0) * Math.PI * 2);
+    octoArm(-14, -8, -30, 2, -42, 12 + run * 5, 8);
+    octoArm(14, -8, 30, 2, 42, 12 - run * 5, 8);
+    octoArm(-5, -6, -8, 8, -12, 18 - run * 4, 8);
+    octoArm(5, -6, 8, 8, 12, 18 + run * 4, 8);
+    for (const side of [-1, 1]) {
+      const tip = side < 0 ? o.tipL : o.tipR;
+      octoArm(side * 16, -22, side * 58, -40, tip.x, tip.y, 9);
+    }
+    ctx.beginPath();
+    ctx.roundRect(-22, -28, 44, 22, 5);
+    ctx.fillStyle = "#f7f8fb";
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = INK;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, -58, 32, 0, Math.PI * 2);
+    ctx.fillStyle = PINK;
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, -58, 40, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(186, 220, 242, 0.18)";
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(0, -24, 28, 7, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "#f7f8fb";
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    const hatY = o.hatLift || 0;
+    ctx.fillStyle = "#111318";
+    ctx.fillRect(-7, -112 - hatY, 14, 8);
+    ctx.strokeRect(-7, -112 - hatY, 14, 8);
+    ctx.fillStyle = "#1a1c22";
+    ctx.fillRect(-6, -132 - hatY, 12, 24);
+    ctx.strokeRect(-6, -132 - hatY, 12, 24);
+    ctx.fillStyle = "#f4f7fb";
+    ctx.fillRect(-6, -112 - hatY, 12, 5);
+  }
+
+  function octoSurge() {
+    return Math.max(0, Math.min(1, (165 - Math.max(24, chase)) / 115));
+  }
+
+  function paintOctoAt(x, y, sc, reach, aim, held, hatLift) {
+    const local = (p) => ({ x: (p.x - x) / sc, y: (p.y - y) / sc });
+    const rest = (side) => ({ x: side * 64, y: -66 });
+    const tips = [-1, 1].map((side) => {
+      const r = rest(side);
+      if (!aim) return r;
+      const t = local(side < 0 ? aim.l : aim.r);
+      return { x: r.x + (t.x - r.x) * reach, y: r.y + (t.y - r.y) * reach };
+    });
+    dropShadow(x, y - 2 * sc, sc * 44, sc * 11);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(sc, sc);
+    drawOctoBack({ stride: playTime * 2.2 + endingT * 2.2, tipL: tips[0], tipR: tips[1], hatLift: hatLift || 0 });
+    if (held) {
+      ctx.translate(tips[1].x, tips[1].y);
+      ctx.rotate(held.spin);
+      drawPiece(ctx, "tophat", 0, 0, held.size);
+    }
     ctx.restore();
   }
 
   function paintOctopus() {
-    const hero = project(laneX * LANE, 0, PLAYER_Z);
-    const dist = Math.max(28, chase);
-    const near = Math.max(0, Math.min(1, (140 - dist) / 100));
-    const side = octoX - laneX;
-    const place = project((laneX + side) * LANE, 0, PLAYER_Z);
-    const lowest = V.ground - 8;
-    const sc = 0.78 + near * 0.7;
-    let headY = hero.y + 36 - near * 14;
-    if (headY + 26 * sc > lowest) headY = lowest - 26 * sc;
-    const beam = PIECES.some((p) => {
-      const at = p.s - (progress - Math.min(chase, 90));
-      return (p.kind === "high" || p.kind === "duct" || p.kind === "swing") && at < 26 && at > -30;
-    });
-    const hopPiece = PIECES.find((p) => {
-      const at = p.s - (progress - Math.min(chase, 90));
-      return at < 34 && at > -30 && (p.kind === "low" || p.kind === "crate" || p.kind === "gap");
-    });
-    if (hopPiece) {
-      const at = hopPiece.s - (progress - Math.min(chase, 90));
-      headY -= Math.sin(Math.max(0, 1 - Math.abs(at) / 34) * Math.PI) * (10 + near * 8);
+    const m = layout();
+    const sq = heroScale();
+    const feetY = project(0, 0, PLAYER_Z).y;
+    const pose = heroPose();
+    const hero = project(laneX * LANE, pose.h, PLAYER_Z);
+    let surge = octoSurge();
+    let take = 0;
+    let back = 0;
+    if (caught()) {
+      surge = 1;
+      take = Math.min(1, grabT / GRAB_TAKE);
+      back = Math.max(0, Math.min(1, (grabT - GRAB_TAKE) / (GRAB_LEN - GRAB_TAKE - 0.2)));
     }
-    if (headY + 26 * sc > lowest) headY = lowest - 26 * sc;
-    const squish = beam ? 0.55 : 1;
-    const cx = place.x + Math.sin(stride * 1.5) * 2;
-    const tipX = hero.x;
-    const tipY = Math.min(hero.y + 8, lowest - 4);
-    const arms = [-16, -8, -2, 6, 14, 22];
-    arms.forEach((dx, i) => {
-      const wave = Math.sin(stride * 3.1 + i * 1.2) * 4;
-      const reach = i === 2 || i === 3 ? 1 : 0.62;
-      const endY = headY + (tipY - headY) * reach * squish;
-      const endX = cx + (tipX - cx) * reach + dx + wave;
-      ctx.beginPath();
-      ctx.moveTo(cx + dx * 0.2, headY + 10);
-      ctx.quadraticCurveTo((cx + endX) / 2, (headY + endY) / 2 + 10, endX, endY);
-      ctx.strokeStyle = "#1e2430";
-      ctx.lineWidth = 6 + near * 3;
-      ctx.lineCap = "round";
-      ctx.stroke();
-      ctx.strokeStyle = "#ee8aa0";
-      ctx.lineWidth = 3.5 + near * 2;
-      ctx.stroke();
-    });
-    if (sc < 0.08) return;
-    ctx.save();
-    ctx.translate(cx, headY);
-    ctx.scale(sc, sc * squish);
-    ctx.beginPath();
-    ctx.ellipse(0, 8, 28, 11, 0, 0, Math.PI * 2);
-    ctx.fillStyle = "#f7f8fb";
-    ctx.fill();
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = "#1e2430";
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(0, -18, 24, 0, Math.PI * 2);
-    ctx.fillStyle = "#ee8aa0";
-    ctx.fill();
-    ctx.lineWidth = 3;
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(0, -18, 30, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.fillStyle = "#1a1c22";
-    ctx.beginPath();
-    ctx.arc(-8, -24, 5, 0, Math.PI * 2);
-    ctx.arc(8, -26, 5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#f7f8fb";
-    ctx.beginPath();
-    ctx.arc(-9, -26, 1.6, 0, Math.PI * 2);
-    ctx.arc(7, -28, 1.6, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = "#1e2430";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(0, -12, 6, 0.2, Math.PI - 0.2);
-    ctx.stroke();
-    ctx.fillStyle = "#1a1c22";
-    ctx.fillRect(-8, -50, 16, 12);
-    ctx.fillRect(-11, -40, 22, 5);
-    ctx.restore();
+    const sc = sq * (0.5 + surge * 0.34 + take * 0.08);
+    const lo = m.duck.x + m.duck.w + sc * 20;
+    const hi = m.jump.x - sc * 20;
+    const want = project(octoX * LANE, 0, PLAYER_Z).x;
+    const x = lo < hi ? Math.max(lo, Math.min(hi, want)) : V.w / 2;
+    const baseClean = V.h + sc * 4;
+    const baseSurge = feetY + V.h * 0.19;
+    const baseGrab = feetY + V.h * 0.15;
+    const y = baseClean + (baseSurge - baseClean) * surge + (baseGrab - baseSurge) * take;
+    const waist = hero.y + 6 - 34 * sq;
+    let aim = { l: { x: hero.x - 16 * sq, y: waist }, r: { x: hero.x + 16 * sq, y: waist } };
+    let reach = 0.08 + surge * 0.72;
+    let held = null;
+    if (caught()) {
+      const hat = { x: hero.x, y: hero.y + 6 - 78 * sq };
+      reach = 1;
+      if (grabT < GRAB_TAKE) aim = { l: aim.l, r: hat };
+      else {
+        const hold = { x: x + 26 * sc, y: y - 150 * sc };
+        aim = { l: aim.l, r: { x: hat.x + (hold.x - hat.x) * back, y: hat.y + (hold.y - hat.y) * back } };
+        held = { size: (16 * sq) / sc, spin: back * 0.5 };
+      }
+    }
+    paintOctoAt(x, y, sc, reach, aim, held);
   }
 
   function roundButton(b, label, held, glow) {
@@ -1514,15 +1665,32 @@ export function startSpacesuitFeel(canvas, options) {
     ctx.font = "bold " + (V.phone ? 28 : 34) + 'px "Trebuchet MS", Arial, sans-serif';
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    ctx.fillStyle = "#f7f8fb";
+    ctx.lineWidth = 7;
+    ctx.strokeStyle = "#0b132b";
+    ctx.lineJoin = "round";
     const tw = ctx.measureText(timeLabel).width;
     const hudY = V.phone ? 72 : 64;
     const hudX = w / 2 - tw / 2;
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,0.7)";
+    ctx.shadowBlur = 6;
+    ctx.shadowOffsetY = 2;
+    ctx.strokeText(timeLabel, hudX, hudY);
+    ctx.restore();
+    ctx.fillStyle = "#f7f8fb";
     ctx.fillText(timeLabel, hudX, hudY);
     const starHudX = hudX + tw + 18;
     paintStar(starHudX, hudY, 9);
-    ctx.fillStyle = "#ffffff";
     ctx.font = "bold " + (V.phone ? 22 : 26) + 'px "Trebuchet MS", Arial, sans-serif';
+    ctx.strokeStyle = "#0b132b";
+    ctx.lineWidth = 6;
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,0.7)";
+    ctx.shadowBlur = 6;
+    ctx.shadowOffsetY = 2;
+    ctx.strokeText(String(shownStars), starHudX + 16, hudY);
+    ctx.restore();
+    ctx.fillStyle = "#ffffff";
     ctx.fillText(String(shownStars), starHudX + 16, hudY);
     starHud.x = starHudX;
     starHud.y = hudY;
@@ -1562,76 +1730,141 @@ export function startSpacesuitFeel(canvas, options) {
     ctx.stroke();
   }
 
-  function paintEnding() {
-    const w = V.w;
-    const h = V.h;
+  function hatchZ() {
+    return PLAYER_Z + (HATCH_S - progress);
+  }
+
+  function hatchOpen() {
+    if (phase !== "ending") return 1;
+    const k = Math.max(0, Math.min(1, (endingT - DANCE - 1.05) / 0.4));
+    return 1 - k * k;
+  }
+
+  function finaleHero() {
     const t = endingT;
-    ctx.fillStyle = "#1b2140";
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = "#f7f8fb";
-    for (let i = 0; i < 40; i++) ctx.fillRect((i * 83) % w, (i * 47) % (h * 0.55), 1.6, 1.6);
-    const hullL = w * 0.08;
-    const hullR = w * 0.72;
-    const hullT = h * 0.16;
-    const hullB = h * 0.72;
-    ctx.beginPath();
-    ctx.roundRect(hullL, hullT, hullR - hullL, hullB - hullT, 16);
-    ctx.fillStyle = "#eaf2ff";
-    ctx.fill();
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = "#1e2430";
-    ctx.stroke();
-    const roomT = hullT + 36;
-    const roomB = hullB - 28;
-    const doorH = roomB - roomT;
-    const hingeX = hullR - 10;
-    const hatchW = Math.min(w * 0.28, doorH * 0.42);
-    const after = t - DANCE;
-    const slam = after < 1.05 ? 0 : Math.min(1, (after - 1.05) / 0.5);
-    const swing = t < DANCE + 1.05 ? 1 : 1 - slam;
-    ctx.fillStyle = "#141820";
-    ctx.fillRect(hullL + 70, roomT, hingeX - hullL - 70, doorH);
-    ctx.save();
-    ctx.translate(hingeX, roomT);
-    ctx.rotate(-swing * 1.15);
-    ctx.beginPath();
-    ctx.roundRect(-hatchW, 0, hatchW, doorH, 4);
-    ctx.fillStyle = "#ffd43b";
-    ctx.fill();
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = "#1e2430";
-    ctx.stroke();
-    ctx.restore();
-    const sc = V.phone ? 0.72 : 0.9;
-    const midY = roomT + doorH * 0.7;
+    const zW = hatchZ();
+    const base = { z: PLAYER_Z, x: laneX * LANE, y: 0, swing: 0, lean: 0, flip: 1, armL: 0, armR: 0, glance: false, squash: 0 };
     if (t < DANCE) {
-      const beat = Math.sin(t * 14);
-      const wiggle = beat * 0.62;
-      const bob = Math.abs(beat) * 16;
-      ctx.save();
-      ctx.translate(hingeX - hatchW * 0.55 + beat * 26, midY - 10 - bob);
-      ctx.rotate(wiggle);
-      ctx.scale(sc * 1.45, sc * (1.28 + beat * 0.14));
-      drawMiniSquatch(ctx, "stand", 0);
-      ctx.restore();
-    } else if (t < DANCE + 1.15) {
-      const u = Math.min(1, (t - DANCE) / 1.0);
-      ctx.save();
-      ctx.translate(hingeX + 40 - u * (hatchW * 0.8 + 30), midY);
-      ctx.rotate(-1.05);
-      ctx.scale(sc, sc);
-      drawMiniSquatch(ctx, "jump", 0);
-      ctx.restore();
+      if (t < 0.6) {
+        const k = t / 0.3;
+        base.y = Math.abs(Math.sin(k * Math.PI)) * 14;
+        base.armL = Math.floor(k) % 2 === 0 ? 1 : 0.2;
+        base.armR = Math.floor(k) % 2 === 0 ? 0.2 : 1;
+      } else if (t < 1.3) {
+        const k = Math.sin((t - 0.6) * 12);
+        base.lean = k * 0.3;
+        base.x += k * 6;
+        base.armL = 0.8 + 0.2 * k;
+        base.armR = 0.8 - 0.2 * k;
+        base.swing = k * 0.5;
+      } else if (t < 1.75) {
+        const k = (t - 1.3) / 0.45;
+        base.flip = Math.cos(k * Math.PI * 2);
+        base.glance = Math.abs(base.flip) < 0.6;
+        base.armL = 0.5;
+        base.armR = 0.5;
+        base.y = Math.sin(k * Math.PI) * 6;
+      } else {
+        const k = (t - 1.75) / 0.25;
+        base.y = Math.sin(k * Math.PI) * 30;
+        base.armL = 1;
+        base.armR = 1;
+        base.squash = k < 0.15 ? 0.12 : 0;
+      }
+      return base;
     }
-    if (t >= DANCE + 1.45) {
-      const u = Math.min(1, (t - DANCE - 1.45) / 0.5);
-      const hit = Math.max(0, Math.min(1, (t - DANCE - 1.9) / 0.7));
-      ctx.save();
-      ctx.translate(hingeX + 100 - u * 96, midY + hit * 80);
-      ctx.scale(-(sc * (1 - hit * 0.5)), sc * (0.95 + hit * 0.25));
-      drawMiniOctopus(ctx, 1, t * 3);
-      ctx.restore();
+    const run = Math.min(1, (t - DANCE) / 0.75);
+    const dive = Math.max(0, Math.min(1, (t - DANCE - 0.75) / 0.3));
+    if (dive >= 1) return null;
+    base.z = PLAYER_Z + (zW - 34 - PLAYER_Z) * run * run + 40 * dive;
+    base.x = laneX * LANE * (1 - run);
+    base.swing = Math.sin(t * 16) * (1 - dive);
+    base.y = Math.sin(dive * Math.PI) * 26;
+    base.armL = dive;
+    base.armR = dive;
+    base.squash = dive * 0.25;
+    return base;
+  }
+
+  function paintFinaleHero(hero, zW) {
+    const feet = project(hero.x, hero.y, hero.z);
+    const deck = project(hero.x, 0, hero.z);
+    const sc = heroScale() * (feet.s / cam().sNear);
+    const inside = hero.z > zW - 8;
+    ctx.save();
+    if (inside) {
+      const tl = project(-22, 84, zW);
+      const br = project(22, 0, zW);
+      ctx.beginPath();
+      ctx.rect(tl.x, tl.y, br.x - tl.x, br.y - tl.y);
+      ctx.clip();
+    } else dropShadow(deck.x, deck.y, sc * 22, sc * 7);
+    drawSuitBack(feet.x, feet.y + 6 * (sc / heroScale()), sc, hero);
+    ctx.restore();
+  }
+
+  function paintHatch() {
+    const zW = hatchZ();
+    if (zW > PLAYER_Z + SEE + 40 || zW < 60) return;
+    const wall = [project(-HALF - 6, 0, zW), project(HALF + 6, 0, zW), project(HALF + 6, 104, zW), project(-HALF - 6, 104, zW)];
+    quad(wall[0], wall[1], wall[2], wall[3], "#dfe7ef");
+    ctx.beginPath();
+    wall.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+    ctx.closePath();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = INK;
+    ctx.stroke();
+    const dl = project(-22, 0, zW);
+    const dr = project(22, 0, zW);
+    const dt = project(22, 84, zW);
+    const dtl = project(-22, 84, zW);
+    quad(dl, dr, dt, dtl, "#141820");
+    const hero = phase === "ending" ? finaleHero() : null;
+    const heroNear = hero && hero.z > zW - 40;
+    if (heroNear) paintFinaleHero(hero, zW);
+    const ang = hatchOpen() * 1.25;
+    const fx = 22 - 44 * Math.cos(ang);
+    const fz = zW - 44 * Math.sin(ang);
+    const door = [project(22, 0, zW), project(22, 84, zW), project(fx, 84, fz), project(fx, 0, fz)];
+    quad(door[0], door[1], door[2], door[3], "#ffd43b");
+    ctx.beginPath();
+    door.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+    ctx.closePath();
+    ctx.lineWidth = Math.max(2, dl.s * 1.6);
+    ctx.strokeStyle = INK;
+    ctx.stroke();
+    if (hero && !heroNear) paintFinaleHero(hero, zW);
+  }
+
+  function paintEndingOcto() {
+    const t = endingT;
+    const sq = heroScale();
+    const scBand = sq * 0.5;
+    const band = { x: V.w / 2, y: V.h + scBand * 4 };
+    const go = Math.max(0, Math.min(1, (t - DANCE - 1.2) / 0.8));
+    const zW = hatchZ();
+    const stop = project(0, 0, zW - 14);
+    const scStop = sq * 0.84 * (stop.s / cam().sNear);
+    const e = go * go;
+    const x = band.x + (stop.x - band.x) * e;
+    const y = band.y + (stop.y - band.y) * e;
+    const sc = scBand + (scStop - scBand) * e;
+    const bonk = Math.max(0, Math.min(1, (t - DANCE - 2.0) / 0.45));
+    const lift = Math.sin(bonk * Math.PI) * 40;
+    ctx.save();
+    if (bonk > 0 && bonk < 1) {
+      ctx.translate(x, y);
+      ctx.scale(1 + Math.sin(bonk * Math.PI) * 0.18, 1 - Math.sin(bonk * Math.PI) * 0.16);
+      ctx.translate(-x, -y);
     }
+    const reach = go <= 0 ? 0.2 : go < 1 ? 0.7 : 0.5;
+    const aim = { l: { x: x - 34 * sc, y: y - 150 * sc }, r: { x: x + 34 * sc, y: y - 150 * sc } };
+    paintOctoAt(x, y, sc, reach, aim, null, lift);
+    ctx.restore();
+  }
+
+  function paintEnding() {
+    paintWorld();
   }
 
   // Mops, once, on the dome. The body is the locked drawing (60-frame-draw.js Fe,
@@ -1640,7 +1873,7 @@ export function startSpacesuitFeel(canvas, options) {
     const z = PLAYER_Z + (MOPS_S - progress);
     if (z < 110 || z > PLAYER_Z + SEE) return;
     const seat = project(-HALF - 46, 58, z);
-    const sc = seat.s * 1.15;
+    const sc = Math.max(1.7, Math.min(2.6, seat.s * 1.8));
     ctx.save();
     ctx.translate(seat.x, seat.y);
     ctx.scale(-sc, sc);
@@ -1834,7 +2067,7 @@ export function startSpacesuitFeel(canvas, options) {
   function paintWorld() {
     const w = V.w;
     const h = V.h;
-    const horizon = V.ground * 0.34;
+    const horizon = cam().horizon;
     const jx = shake > 0 ? Math.sin(shake * 80) * 6 : 0;
     ctx.save();
     ctx.translate(jx, 0);
@@ -1848,15 +2081,17 @@ export function startSpacesuitFeel(canvas, options) {
       ctx.fillRect(x, y, i % 5 === 0 ? 2.2 : 1.2, i % 5 === 0 ? 2.2 : 1.2);
     }
     ctx.globalAlpha = 1;
-    const jR = Math.min(w, h) * (V.phone ? 0.34 : 0.28);
-    paintJupiter(w * (V.phone ? 0.78 : 0.72), horizon * 0.72, jR);
-    paintHull(horizon);
+    const jR = Math.min(w, h) * (V.phone ? 1.02 : 0.84);
+    paintJupiter(w + jR * 0.12, -jR * 0.22, jR);
+    paintDome();
     paintMops();
     paintRoad();
     paintStarsWorld();
     paintPieces();
-    paintOctopus();
+    paintHatch();
     paintSquatch();
+    if (phase === "ending" || phase === "win") paintEndingOcto();
+    else paintOctopus();
     ctx.restore();
     const starHud = { x: w / 2, y: 28 };
     paintHud(starHud);
@@ -1881,8 +2116,6 @@ export function startSpacesuitFeel(canvas, options) {
       ctx.textBaseline = "middle";
       ctx.fillText(WORDS.giveUp, g.x + g.w / 2, g.y + g.h / 2);
     }
-    ctx.fillStyle = "#f1f3f6";
-    ctx.fillRect(0, V.ground, w, h - V.ground);
     const m = layout();
     const glow = glowFor();
     if (glow === "left" || glow === "right") {
@@ -1927,7 +2160,7 @@ export function startSpacesuitFeel(canvas, options) {
       ctx.font = "bold " + (V.phone ? 28 : 34) + 'px "Trebuchet MS", Arial, sans-serif';
       ctx.fillText(feelClock(finishTime), V.w / 2, y + 108);
       ctx.font = "bold " + (V.phone ? 22 : 26) + 'px "Trebuchet MS", Arial, sans-serif';
-      ctx.fillText("★ " + shownStars + "/" + STARS.length, V.w / 2, y + 150);
+      ctx.fillText("★ " + shownStars + "/" + starBank(), V.w / 2, y + 150);
       const bt = bestTime == null ? finishTime : bestTime;
       const bs = bestStars == null ? shownStars : bestStars;
       ctx.font = "bold 18px \"Trebuchet MS\", Arial, sans-serif";
@@ -1958,7 +2191,15 @@ export function startSpacesuitFeel(canvas, options) {
     last = t;
     syncView();
     if (card === "win" || card === "lose") cardTime += dt * speedMul;
-    else if (phase === "play" || phase === "ending") {
+    else if (phase === "grab") {
+      grabT += dt * speedMul;
+      if (grabT >= GRAB_LEN) {
+        phase = "lose";
+        card = "lose";
+        cardTime = 0;
+      }
+      if (onTick) onTick(snapshot());
+    } else if (phase === "play" || phase === "ending") {
       bank += dt * speedMul;
       if (bank > 0.45) bank = 0.45;
       let steps = 0;

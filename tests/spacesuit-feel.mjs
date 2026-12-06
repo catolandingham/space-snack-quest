@@ -138,6 +138,7 @@ async function click(page, keyX, keyY) {
   const won = await runDrive(page, CAREFUL, 36);
   const before = await page.evaluate(() => ({ stars: window.__state.stars, total: window.__state.starTotal }));
   check("the win collected some stars", won.phase === "win" && before.stars > 0, before);
+  check("the star total counts big stars the same way, so the score cannot pass it", before.total >= before.stars && before.total === 65, before);
   await sleep(200);
   await page.keyboard.press("Space");
   await page.keyboard.press("Enter");
@@ -174,6 +175,46 @@ async function click(page, keyX, keyY) {
   console.log("masher " + JSON.stringify({ wins: masherWins, masherPhases }));
   check("a masher rarely wins", masherWins <= 3, { masherWins });
 
+  const idle = await runDrive(page, "function () { return {}; }", 20);
+  console.log("idle " + JSON.stringify(idle));
+  check("doing nothing gets him caught within 12 seconds", idle.phase === "lose" && idle.seconds < 12, idle);
+
+  const feel = await page.evaluate(() => new Promise((resolve) => {
+    if (window.__game) window.__game.stop();
+    const out = { jumpTicks: 0, laneTicks: 0, before: 0, after: 0, grabAt: 0, loseAt: 0 };
+    let jumped = false;
+    let moved = false;
+    let prevHits = 0;
+    let lastSpeed = 0;
+    const g = startSpacesuitFeel(document.getElementById("game"), {
+      speed: 2,
+      drive: (s) => {
+        const d = {};
+        if (!jumped && s.x > 60) { jumped = true; d.jump = true; }
+        if (!moved && s.x > 300) { moved = true; d.right = true; }
+        return d;
+      },
+      onTick: (s) => {
+        if (s.phase === "play") {
+          if (s.jumping) out.jumpTicks += 1;
+          if (s.laneX > 0.001 && s.laneX < 0.999) out.laneTicks += 1;
+          if (s.hits.length > prevHits && !out.before) { out.before = lastSpeed; out.after = s.speed; }
+          prevHits = s.hits.length;
+          lastSpeed = s.speed;
+        }
+        if (s.phase === "grab" && !out.grabAt) out.grabAt = performance.now();
+        if (s.phase === "lose" && !out.loseAt) { out.loseAt = performance.now(); g.stop(); resolve(out); }
+      },
+    });
+    window.__game = g;
+  }));
+  console.log("feel " + JSON.stringify(feel));
+  check("a jump is a quick arc of about 0.7 seconds", feel.jumpTicks >= 40 && feel.jumpTicks <= 44, feel);
+  check("a lane change takes about 0.15 seconds", feel.laneTicks >= 7 && feel.laneTicks <= 10, feel);
+  const drag = feel.after / Math.max(1, feel.before);
+  check("a hit slows him by about a fifth for a moment", drag > 0.78 && drag < 0.86, { drag });
+  check("the octopus grabs the hat for about a second before the lose card", (feel.loseAt - feel.grabAt) * 2 > 1000, feel);
+
   await boot(page, { speed: 1 });
   await sleep(80);
   const giveAt = await page.evaluate(() => window.__state.targets);
@@ -198,7 +239,7 @@ if (!quick) {
   while (Date.now() < end) {
     const s = await phone.page.evaluate(() => window.__state);
     if (!s || s.phase === "win" || s.phase === "lose") break;
-    if (!seen.chase && s.seconds > 1.05 && s.chase < 120) {
+    if (!seen.chase && s.seconds > 1.05) {
       await el.screenshot({ path: join(shots, "feel-phone-chase.png") });
       seen.chase = true;
       await phone.page.keyboard.down("ArrowDown");
@@ -251,7 +292,7 @@ if (!quick) {
       await el.screenshot({ path: join(shots, "straight-dance.png") });
       seen.dance = true;
     }
-    if (live.phase === "ending" && !seen.hatch && live.ending > 1.6 && live.ending < 2.2) {
+    if (live.phase === "ending" && !seen.hatch && live.ending > 2.15 && live.ending < 3.05) {
       await el.screenshot({ path: join(shots, "straight-hatch.png") });
       seen.hatch = true;
     }
@@ -295,7 +336,7 @@ if (!quick) {
     const s = await lost.page.evaluate(() => window.__state);
     if (!s) break;
     const elLose = await lost.page.$("#game");
-    if (!hatted && s.hat > 0.2 && s.hat < 0.7 && s.phase === "play") {
+    if (!hatted && s.hat > 0.02 && s.hat < 1 && s.phase === "play") {
       await elLose.screenshot({ path: join(shots, "straight-hat.png") });
       hatted = true;
     }
