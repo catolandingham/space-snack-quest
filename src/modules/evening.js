@@ -66,7 +66,8 @@ import { HALLWAY_CRAYON, CRAYON_ON_WALL } from "./ganitor.js";
 import { drawNightTint, noteNightPicture, nightDrawn, nightPictureFor } from "./night-look.js";
 import { withCameraLayer } from "./bay-camera.js";
 import { drawBayVentPull } from "./vent-pull.js";
-import { tickVent, moveTufts, ventTufts } from "./party-vent.js";
+import { tickVent, moveTufts, ventTufts, TUFT_PUFF } from "./party-vent.js";
+import { tickVentVacuum, ventVacuum, drawVentTufts } from "./vent-vacuum.js";
 import { eveningWords } from "./evening-lines.js";
 import { cutawaySteps } from "./cutaway.js";
 import { POKER_ID, POKER_LIFT, resetPokerCutaway, pokerHandAt, pokerHoleAt, pokerAwaitingTap, openPokerHand, startPokerLift, pokerLiftTick, pokerEggLines, pokerSpeakerAt, pokerHandShown } from "./card-night-cutaway.js";
@@ -1748,6 +1749,13 @@ export function createEvening(bridge) {
       vt === "warn" && sound.effect("slip");
       // fur in a vent always rings the alarm (round 7, r5 9:57, q: 125): the room's own FUR alarm, robots awake or not
       vt === "fur" && raise("fur-alarm", "where-vent");
+      // the alarm over, the little robot vacuum cleans the tufts off whichever vent he is in the room of (vent-vacuum.js;
+      // it replaces "the tufts stay all night": Brian, 2026-12-05)
+      for (const [at, where] of [[BAY_VENT.floor, "hangar"], [HALL.vent, "hall"]]) {
+        const vv = tickVentVacuum(s, dt, { at, here: r === where && (where === "hangar" || NIGHT_STEPS.includes(s.step)), calm: !s.alarm, sq: sqAt });
+        vv === "in" && psound.one("suction");
+        vv === "suck" && psound.one(TUFT_PUFF);
+      }
     }
     // Rolled up: the ball rule (R43, the lunch's own reading of it): someone looking his way within reach for 2 s
     // notices the ball, the guards of an alarm too (then they see him, and the search goes on). Noticed with no alarm on:
@@ -2524,6 +2532,7 @@ export function createEvening(bridge) {
       // (Day 2's hall vent is off by day, as in the lunch sneak; on at night one, PLACEHOLDER: one vent rule everywhere)
       vent: NIGHT_STEPS.includes(s.step),
       tufts: ventTufts(s, HALL.vent),
+      vacuum: ventVacuum(s, HALL.vent),
       squatch: s.pose === "stand" ? { x: sq.x, y: sq.y, f: sq.f || -1, walk: e.walkPhase(), pose: "stand" } : { x: sq.x, y: sq.y, pose: "hidden" },
       eyes: null,
       marks,
@@ -2620,7 +2629,8 @@ export function createEvening(bridge) {
       people.push({ y: sw.y, f: () => (bayDrew.sleeper = { x: Math.round(sw.x), y: Math.round(sw.y), awake: sleeperAwake(s.sleeper) }, drawSleeper(ctx, s.sleeper, sw, adultPxFor("hangar"), t)) });
     }
     // (the tufts, stuck on the vent's grate or in the air, go over everything, Squatch too, below: Brian, 2026-12-05, answer 3)
-    const ventTuftsNow = ventTufts(s, BAY_VENT.floor);
+    const ventTuftsNow = ventTufts(s, BAY_VENT.floor),
+      ventVacuumNow = ventVacuum(s, BAY_VENT.floor);
     drawOrder(people).forEach((p) => p.f());
     s.pose === "hidden" && s.hideAt === "plant" && e.drawEyes(ctx, EV_BAY.plant.eyes.x, EV_BAY.plant.eyes.y);
     s.pose === "hidden" && s.hideAt === "crate" && e.drawEyes(ctx, (BAY_CRATE.x0 + BAY_CRATE.x1) / 2, BAY_CRATE.y0 + 6);
@@ -2653,7 +2663,7 @@ export function createEvening(bridge) {
       ctx.restore();
     }
     // his fur drifting to the floor vent (stuck ones and the ones in the air, over everyone)
-    for (const tf of ventTuftsNow) drawTuft(ctx, tf.x, tf.y, tf.s, tf.rot);
+    drawVentTufts(ctx, ventTuftsNow, ventVacuumNow, drawTuft);
     const adult = adultPxFor("hangar");
     // "?" over a robot (or a guard) while its cone is on him and it is registering him
     for (const q of questions(s)) {
