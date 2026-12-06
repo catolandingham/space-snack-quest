@@ -44,11 +44,13 @@ const CAREFUL = `function (s) {
   if (s.phase !== "play") return {};
   var duck = false, jump = false, left = false, right = false;
   var a = s.act;
+  if (!window.__pulse) window.__pulse = 0;
+  window.__pulse = (window.__pulse + 1) % 16;
   if (a) {
-    if (a.kind === "high" || a.kind === "duct" || a.kind === "swing") duck = true;
+    if (a.kind === "turn") {
+      if (window.__pulse === 1 && a.ahead < 130) { if (a.lane < 0) left = true; else right = true; }
+    } else if (a.kind === "high" || a.kind === "duct" || a.kind === "swing") duck = true;
     else if (a.kind === "drop" || a.kind === "block") {
-      if (!window.__pulse) window.__pulse = 0;
-      window.__pulse = (window.__pulse + 1) % 16;
       if (window.__pulse === 1) {
         if (s.lane < a.lane) right = true;
         else if (s.lane > a.lane) left = true;
@@ -83,6 +85,22 @@ check("the cards use the approved words", src.includes('"JUMP"') && src.includes
 check("the exit door is the only yellow", src.split('"#ffd43b"').length - 1 === 1 && !src.includes('"#ffcf33"') && src.includes('"#e7f2fb"') && src.includes('"#8fdcff"'));
 check("bests are saved on the device", src.includes('"ssq_parkour_best_time"') && src.includes('"ssq_parkour_best_stars"'));
 
+{
+  const { FEEL_COURSE } = await import("../src/modules/spacesuit-feel.js");
+  const { PIECES, STARS, CORNERS, PIPE_TOP } = FEEL_COURSE;
+  const inside = STARS.filter((st) => PIECES.some((p) => {
+    if (st.h > PIPE_TOP + 20) return false;
+    if (p.kind === "low" || p.kind === "crate" || p.kind === "gap") return Math.abs(st.s - p.s) < 45;
+    if (p.kind === "drop") return st.lane !== p.lane && st.s > p.s - 25 && st.s < p.s + 45;
+    if (p.kind === "block") return st.lane >= p.lane && st.lane < p.lane + (p.span || 1) && Math.abs(st.s - p.s) < 40;
+    return false;
+  }));
+  check("no star sits inside an obstacle or over a hole", inside.length === 0, inside);
+  const crowded = PIECES.filter((p) => CORNERS.some((c) => p.s + 50 > c.s - 300 && p.s - 30 < c.s + 350));
+  check("nothing sits within 300 before or 350 after a corner, so nothing pops round it", crowded.length === 0, crowded.map((p) => p.id));
+  check("two or three corners, the first a gentle left after a long straight", CORNERS.length >= 2 && CORNERS.length <= 3 && CORNERS[0].s > 2500 && CORNERS[0].dir === -1, CORNERS);
+}
+
 const server = await startServer();
 const puppeteer = (await import("puppeteer-core")).default;
 const browser = await puppeteer.launch({ executablePath: chromePath(), headless: "new", args: ["--no-sandbox", "--disable-gpu"] });
@@ -106,7 +124,7 @@ function bootSource(extra) {
     window.__game = startSpacesuitFeel(document.getElementById("game"), {
       speed: ${extra.speed || 1},
       ${extra.drive ? "drive: (" + extra.drive + ")," : ""}
-      onTick: function (s) { s.boot = bootId; window.__state = s; },
+      onTick: function (s) { s.boot = bootId; if (s.phase === "play" && s.hat > 0.02 && s.hat < 1) window.__hatPopped = true; window.__state = s; },
       onEnd: function (r) { window.__result = r; }
     });
     window.__bootId = bootId;`;
@@ -132,13 +150,13 @@ async function click(page, keyX, keyY) {
 {
   const { ctx, page, errors } = await open(1100, 800);
   const clean = await runDrive(page, CAREFUL, 36);
-  check("a careful run wins in about half a minute and is not caught", clean.phase === "win" && clean.seconds > 28 && clean.seconds < 48 && clean.hits.length === 0, clean);
+  check("a careful run wins in about half a minute and is not caught", clean.phase === "win" && clean.seconds > 28 && clean.seconds < 52 && clean.hits.length === 0, clean);
   check("no page errors on a clean run", errors.length === 0, errors);
   await page.evaluate(() => { localStorage.removeItem("ssq_parkour_best_time"); localStorage.removeItem("ssq_parkour_best_stars"); });
   const won = await runDrive(page, CAREFUL, 36);
   const before = await page.evaluate(() => ({ stars: window.__state.stars, total: window.__state.starTotal }));
   check("the win collected some stars", won.phase === "win" && before.stars > 0, before);
-  check("the star total counts big stars the same way, so the score cannot pass it", before.total >= before.stars && before.total === 65, before);
+  check("the star total counts big stars the same way, so the score cannot pass it", before.total >= before.stars && before.total === 68, before);
   await sleep(200);
   await page.keyboard.press("Space");
   await page.keyboard.press("Enter");
@@ -215,6 +233,66 @@ async function click(page, keyX, keyY) {
   check("a hit slows him by about a fifth for a moment", drag > 0.78 && drag < 0.86, { drag });
   check("the octopus grabs the hat for about a second before the lose card", (feel.loseAt - feel.grabAt) * 2 > 1000, feel);
 
+  const turns = await page.evaluate(() => {
+    if (window.__game) window.__game.stop();
+    const run = (from, drive, until) => new Promise((resolve) => {
+      const out = { swingTicks: 0 };
+      const g = startSpacesuitFeel(document.getElementById("game"), {
+        speed: 2,
+        from,
+        drive: (s) => drive(s) || {},
+        onTick: (s) => {
+          if (s.swinging) out.swingTicks += 1;
+          if (s.boosting) out.boosted = true;
+          if (s.boosting && s.turned < 2 && s.x > 5450 - 350) out.boostNearCorner = true;
+          if (until(s) || s.phase !== "play") { g.stop(); resolve(Object.assign(out, { hits: s.hits, turned: s.turned, lane: s.lane, queued: s.turnQueued, phase: s.phase, glow: out.glow || "" })); }
+          if (s.glow === "turn") out.glow = "turn";
+        },
+      });
+    });
+    return (async () => {
+      const missed = await run(2700, () => ({}), (s) => s.x > 3200);
+      let sent = false;
+      const made = await run(2700, (s) => {
+        if (!sent && s.act && s.act.kind === "turn" && s.act.ahead < 110) { sent = true; return { left: true }; }
+        return {};
+      }, (s) => s.x > 3200);
+      let farSent = false;
+      const far = await run(2560, () => {
+        if (!farSent) { farSent = true; return { left: true }; }
+        return {};
+      }, (s) => s.x > 2640);
+      const boost = await run(4500, () => ({}), (s) => s.x > 5300);
+      return { missed, made, far, boost };
+    })();
+  });
+  console.log("turns " + JSON.stringify(turns));
+  check("missing a corner counts as a hit, and he is turned anyway", turns.missed.hits.indexOf("turn1") >= 0 && turns.missed.turned === 1, turns.missed);
+  check("a swipe toward a corner just ahead turns him with no hit and no lane change", turns.made.hits.length === 0 && turns.made.turned === 1 && turns.made.lane === 0, turns.made);
+  check("the camera swings round a corner in about a third of a second, not a long curve", turns.made.swingTicks >= 15 && turns.made.swingTicks <= 25, turns.made);
+  check("the first corner glows the way to swipe", turns.made.glow === "turn", turns.made);
+  check("a rocket boost runs out before the next corner, so the swipe window stays fair", turns.boost.boosted && !turns.boost.boostNearCorner, turns.boost);
+  check("a side swipe far from a corner changes lane", turns.far.lane === -1 && turns.far.queued === -1 && turns.far.turned === 0, turns.far);
+
+  const early = await page.evaluate(() => new Promise((resolve) => {
+    let state = null;
+    const cv = document.getElementById("game");
+    const g = startSpacesuitFeel(cv, { speed: 1, from: 2560, onTick: (s) => { state = s; } });
+    const r = cv.getBoundingClientRect();
+    const at = (type, dx) => cv.dispatchEvent(new PointerEvent(type, { clientX: r.left + r.width / 2 + dx, clientY: r.top + r.height * 0.4, bubbles: true, cancelable: true, pointerId: 7 }));
+    setTimeout(() => {
+      at("pointerdown", 0);
+      at("pointermove", -60);
+      setTimeout(() => { const lane = state && state.lane; at("pointerup", -60); g.stop(); resolve({ lane }); }, 250);
+    }, 200);
+  }));
+  check("a side swipe acts while the finger is still moving, not only when it lifts", early.lane === -1, early);
+
+  const num = (name) => Number((src.match(new RegExp("const " + name + " = (-?[\\d.]+);")) || [])[1]);
+  const K = num("HERO_K");
+  const bars = { helmetTop: K * (-num("HEAD_Y") + 14), slideHatTop: K * (-num("SLIDE_HEAD_Y") + 25.6), underside: num("BEAM_BOTTOM") };
+  check("a bar's underside cuts through a standing helmet and clears a sliding hat", bars.helmetTop > bars.underside + 2 && bars.slideHatTop < bars.underside, bars);
+
   await boot(page, { speed: 1 });
   await sleep(80);
   const giveAt = await page.evaluate(() => window.__state.targets);
@@ -256,6 +334,7 @@ if (!quick) {
     }
     const live = await phone.page.evaluate(() => window.__state);
     if (!live || live.phase === "win" || live.phase === "lose") break;
+    if (live.octoClear === false) seen.octoOnButton = true;
     const wantDuck = live.act && (live.act.kind === "high" || live.act.kind === "duct" || live.act.kind === "swing");
     if (wantDuck) await phone.page.keyboard.down("ArrowDown");
     else await phone.page.keyboard.up("ArrowDown");
@@ -267,7 +346,16 @@ if (!quick) {
       }, live.act.id + ":" + live.lane);
       if (fresh) await phone.page.keyboard.press(live.lane < live.act.lane ? "ArrowRight" : "ArrowLeft");
     }
-    if (live.act && live.act.kind !== "high" && live.act.kind !== "duct" && live.act.kind !== "swing" && live.act.kind !== "drop" && live.act.kind !== "block") {
+    if (live.act && live.act.kind === "turn" && live.act.ahead < 130) {
+      const fresh = await phone.page.evaluate((id) => {
+        if (window.__turn === id) return false;
+        window.__turn = id;
+        return true;
+      }, live.act.id);
+      if (fresh) await phone.page.keyboard.press(live.act.lane < 0 ? "ArrowLeft" : "ArrowRight");
+      if (fresh) seen.turn = true;
+    }
+    if (live.act && live.act.kind !== "turn" && live.act.kind !== "high" && live.act.kind !== "duct" && live.act.kind !== "swing" && live.act.kind !== "drop" && live.act.kind !== "block") {
       const fresh = await phone.page.evaluate((id) => {
         if (window.__kid === id) return false;
         window.__kid = id;
@@ -324,6 +412,7 @@ if (!quick) {
   await el.screenshot({ path: join(shots, "feel-phone-win.png") });
   check("the phone shots caught the chase, the duck, the jump, and the dance", seen.chase && seen.star && seen.duck && seen.stand && seen.jump && seen.hatch && seen.dance && ducked, seen);
   check("the new obstacles were on screen", shot.crate && shot.gap && shot.duct && shot.swing && shot.drop && shot.block && shot.big && shot.boost && shot.mops, shot);
+  check("the octopus, tentacles included, never touches a button", !seen.octoOnButton && seen.turn, seen);
   check("no page errors on the phone", phone.errors.length === 0, phone.errors);
   await phone.ctx.close();
 
@@ -351,6 +440,7 @@ if (!quick) {
   const loseEl = await lost.page.$("#game");
   await loseEl.screenshot({ path: join(shots, "straight-caught.png") });
   const lostState = await lost.page.evaluate(() => window.__state.phase);
+  hatted = hatted || (await lost.page.evaluate(() => !!window.__hatPopped));
   check("missing the obstacles gets him caught", lostState === "lose" && lunged && hatted, { lostState, lunged, hatted });
   await sleep(400);
   await click(lost.page, "giveX", "giveY");
