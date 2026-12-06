@@ -1718,8 +1718,8 @@ export function createPickup(bridge) {
       th && drawScanLine(ctx, { x0: th.x - 44, y0: th.y - 70, x1: th.x + 44, y1: th.y }, l.scan.k);
       out.scan = +l.scan.k.toFixed(2);
     }
-    // 55: he hides in the mailbox: his eyes in its slot
-    if (e.get("sqPose") === "hidden" && l.step === "held") (drawMailboxEyes(ctx, PK_BAY.slotEyes.x, PK_BAY.slotEyes.y, 1, t), (out.eyes = "mailbox"));
+    // 55: he hides in the mailbox: his eyes in its slot, for as long as he is in it: the watch ("held") and while Mops leads the robots away ("led"; toVent steps him out). The audit of 2026-12-04 found them gone from "led".
+    if (e.get("sqPose") === "hidden" && (l.step === "held" || l.step === "led")) (drawMailboxEyes(ctx, PK_BAY.slotEyes.x, PK_BAY.slotEyes.y, 1, t), (out.eyes = "mailbox"));
     if (l.guard) out.guard = drawGuard(ctx, l.guard, e.pos("sq"), sqScale("hangar"), e.get("sqPose") !== "stand", t).inside;
     // the goal's outline
     if (e.get("ctrl") && !e.current() && !l.cu) {
@@ -2372,7 +2372,7 @@ export function createPickup(bridge) {
       if (!l) return null;
       const room = e.room();
       if (who === "sq" && e.get("sqPose") === "hidden") {
-        if (room === "hangar" && l.step === "held") return { x: PK_BAY.slotEyes.x, y: PK_BAY.slotEyes.y - 20 };
+        if (room === "hangar" && (l.step === "held" || l.step === "led")) return { x: PK_BAY.slotEyes.x, y: PK_BAY.slotEyes.y - 20 };
         if (l.crate === "push") {
           const c = pushedCrate();
           return { x: c.x, y: c.y - 100 * c.k };

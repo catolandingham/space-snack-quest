@@ -95,7 +95,7 @@ if (P) {
   g.check("one or two more guests wander slowly on a loop (a walk there and back), each with a cone", WANDERERS.length >= 1 && WANDERERS.length <= 2 && WANDERERS.every((w) => w.v <= 40 && wanderLength(w) > 8), WANDERERS);
   g.check("a wandering guest's cone never reaches his way (the walk in, the plant, the crates, the way to the hallway and its opening, the counter)", wanderSees.length === 0, wanderSees.slice(0, 6));
   g.check("the wandering guests walk on open floor, clear of the watchers", wanderBad.length === 0, [...new Set(wanderBad)].slice(0, 6));
-  g.check("his eyes in the crates sit in the middle of the crates' front, at the seam under the small crate (Brian 2026-11-26, lunch note 0:13; STYLE-GUIDE peek-eyes)", Math.abs(PL.crate.eyes.x - (PL.crate.box.x0 + PL.crate.box.x1) / 2) <= 2 && Math.abs(PL.crate.eyes.y - (PL.crate.box.y0 + (PL.crate.box.y1 - PL.crate.box.y0) * 0.44) - 6) <= 4, { eyes: PL.crate.eyes, box: PL.crate.box });
+  g.check("his eyes in the crates sit in the middle of the crates' front, off the seam: on the big crate's plain face below its lid line (Brian 2026-11-26, lunch note 0:13; 2026-12-04, card 13; STYLE-GUIDE peek-eyes)", Math.abs(PL.crate.eyes.x - (PL.crate.box.x0 + PL.crate.box.x1) / 2) <= 2 && PL.crate.eyes.y - 6 > PL.crate.box.y0 + (PL.crate.box.y1 - PL.crate.box.y0) * 0.44 + 10 && PL.crate.eyes.y + 6 < PL.crate.box.y1, { eyes: PL.crate.eyes, box: PL.crate.box });
   const fair = [],
     danger = [],
     other = [];
