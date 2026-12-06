@@ -320,6 +320,40 @@ try {
     check("a tap skips the outro and onEnd comes at once", ended.length === 1 && ended[0].won === true, ended);
     await page.close();
   }
+  // Portrait phone: the court keeps its true size, the score sits above it, a touch below it still aims.
+  for (const [vw, vh] of [[375, 812], [390, 844]]) {
+    const page = await browser.newPage();
+    await page.setViewport({ width: vw, height: vh, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    await page.goto(url("&cut=0"), { waitUntil: "networkidle0" });
+    await page.waitForFunction(() => window.__HB && window.__HB.PAW_Y);
+    await sleep(200);
+    const g = await page.evaluate(() => {
+      const hb = window.__HB, v = hb.viewOf(), sp = hb.scorePlace();
+      const bl = hb.pagePoint(0, 640), tr = hb.pagePoint(960, 0);
+      return { v, sp, courtWcss: tr.x - bl.x, courtHcss: bl.y - tr.y, portrait: hb.portrait(), top: tr.y, bottom: bl.y };
+    });
+    check(`${vw}: portrait layout is on`, g.portrait === true, g);
+    check(`${vw}: the court is not cropped, full width, true proportions`, Math.abs(g.courtWcss - vw) < 1.5 && Math.abs(g.courtHcss / g.courtWcss - 640 / 960) < 0.01, g);
+    check(`${vw}: the court sits a little above the middle with space above and below`, g.top > vh * 0.2 && g.bottom < vh * 0.75 && g.bottom < vh - 100, g);
+    check(`${vw}: the score box is visible above the court`, g.sp.y < 0 && g.pagePointOk !== false && (g.top + g.sp.y * g.v.s) > 0, g);
+    await page.evaluate(() => { const hb = window.__HB; hb.startMatch(); });
+    await sleep(100);
+    const wasBefore = await page.evaluate(() => ({ x: window.__HB.players[0].x, target: window.__HB.players[0].walkTarget }));
+    // press below the court (thumb area) and hold: it must charge and aim, not walk
+    const below = await page.evaluate(() => { const b = window.__HB.pagePoint(700, 640); return { x: b.x, y: b.y + 80 }; });
+    await page.touchscreen.touchStart(below.x, below.y);
+    await sleep(250);
+    const mid = await page.evaluate(() => { const p = window.__HB.players[0]; return { charging: p.charging, walkTarget: p.walkTarget, tilt: p.tilt, x: p.x }; });
+    await page.touchscreen.touchEnd();
+    check(`${vw}: a touch below the court starts the hold-and-aim and does not walk`, mid.charging === true && mid.walkTarget == null && Math.abs(mid.x - wasBefore.x) < 2, { wasBefore, mid });
+    await page.close();
+  }
+  {
+    const { page } = await open("&cut=0");
+    const v = await page.evaluate(() => window.__HB.viewOf());
+    check("desktop and landscape keep the court at the top, no offset", v.oy === 0 && v.spare === 0, v);
+    await page.close();
+  }
 } finally {
   await browser.close();
   await new Promise((resolve) => server.close(resolve));

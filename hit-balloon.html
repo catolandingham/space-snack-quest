@@ -778,6 +778,7 @@ function startHitBalloon(canvas, options) {
       ctx.closePath();
     };
   }
+  const PORTRAIT_UP = 0.4;                       // share of the spare height that sits above the court
   let dpr = 1;
   function viewOf() {
     const r = canvas.getBoundingClientRect();
@@ -785,8 +786,11 @@ function startHitBalloon(canvas, options) {
     const cssH = r.height || H;
     const s = cssW / W;
     const courtH = H * s;
-    const oy = cssH - courtH;
-    return { s, ox: 0, oy: oy > 1 ? oy : 0, cssW, cssH };
+    const spare = cssH - courtH;
+    // Held upright, the court keeps its true size and sits a little above the middle, where the eye rests.
+    // Rafters fill the space above it and the stage front and floor the space below (drawPortraitSurround).
+    const oy = spare > 1 ? Math.round(spare * PORTRAIT_UP) : 0;
+    return { s, ox: 0, oy, cssW, cssH, spare: spare > 1 ? spare : 0 };
   }
   function syncCanvasSize() {
     dpr = Math.max(1, window.devicePixelRatio || 1);
@@ -1389,7 +1393,9 @@ function startHitBalloon(canvas, options) {
   }
   function aimAt(pt) {
     const p = players[0];
-    let deg = Math.atan2(pt.y - (T.floorY - T.bodyRadius), pt.x - p.x) * 180 / Math.PI + 90;
+    let dy = pt.y - (T.floorY - T.bodyRadius);
+    if (pt.y > H) dy = -Math.max(1, dy);   // a thumb on the stage front or floor below the court aims as if it were as far above him
+    let deg = Math.atan2(dy, pt.x - p.x) * 180 / Math.PI + 90;
     if (deg > 180) deg -= 360;
     p.tilt = clamp(deg, -T.maxTilt, T.maxTilt);
   }
@@ -1982,19 +1988,21 @@ function startHitBalloon(canvas, options) {
     const pop = S.scorePop;
     const bounce = (who) => (S.pointWinner === who && pop > 0) ? 1 + 0.5 * Math.sin(Math.min(1, (1 - pop) * Math.PI) * Math.PI) * pop * 2 : 1;
     // Sit this pill under the ceiling spikes so the disco ball stays visible.
-    const phone = (T.phoneZ || 1) > 1;
-    const SCX = SCORE_CX; const y = phone ? yFrom(150) : 152;
-    const pillW = phone ? Math.min(820, W - 80) : 460;
-    const pillH = phone ? 70 : 52;
-    rr(ctx, SCX - pillW / 2, y - pillH / 2, pillW, pillH, 14, 'rgba(255,255,255,0.94)', 3);
-    const fs = phone ? 30 : 32;
+    // Held upright it sits up in the dark rafters (court pixels above the court, big enough to read: about 16 css px), so the court stays clean.
+    const up = portrait() ? scorePlace() : null;
+    const phone = !!up;
+    const SCX = phone ? W / 2 : SCORE_CX; const y = phone ? up.y : 152;
+    const pillW = phone ? 700 : 460;
+    const pillH = phone ? 92 : 52;
+    rr(ctx, SCX - pillW / 2, y - pillH / 2, pillW, pillH, 18, 'rgba(255,255,255,0.94)', 4);
+    const fs = phone ? 58 : 32, ls = phone ? 42 : 24;
     const s0 = fs * bounce(0), s1 = fs * bounce(1);
     // "Squatch 2 · Robot 1" — the scorer's number grows and bounces.
-    label('Squatch', SCX - (phone ? 200 : 136), y, phone ? 26 : 24, INK);
-    label(String(S.score[0]), SCX - (phone ? 90 : 64), y, s0, S.pointWinner === 0 && pop > 0 ? GREEN : INK);
-    label('\u00b7', SCX, y, phone ? 26 : 26, INK);
-    label('Robot', SCX + (phone ? 150 : 64), y, phone ? 26 : 24, INK);
-    label(String(S.score[1]), SCX + (phone ? 250 : 136), y, s1, S.pointWinner === 1 && pop > 0 ? GREEN : INK);
+    label('Squatch', SCX - (phone ? 220 : 136), y, ls, INK);
+    label(String(S.score[0]), SCX - (phone ? 80 : 64), y, s0, S.pointWinner === 0 && pop > 0 ? GREEN : INK);
+    label('\u00b7', SCX, y, phone ? 42 : 26, INK);
+    label('Robot', SCX + (phone ? 150 : 64), y, ls, INK);
+    label(String(S.score[1]), SCX + (phone ? 270 : 136), y, s1, S.pointWinner === 1 && pop > 0 ? GREEN : INK);
   }
 
   function drawHelpButton() {
@@ -2249,8 +2257,9 @@ function startHitBalloon(canvas, options) {
     if (S.reason === 'floor') label(S.pointSmash ? 'Smash!' : 'Dropped!', W / 2, yFrom(250), 56 * pz, S.pointSmash ? '#5b6abf' : '#e5533d');
     if (S.reason === 'pop') label('Popped!', W / 2, yFrom(250), 56 * pz, '#e5533d');
     if (mid > 0.28 || T.pointPause < 1) {
-      rr(ctx, W / 2 - 170, yFrom(448), 340, 52 * pz, 14, 'rgba(255,255,255,0.94)', 3);
-      label(S.pointWinner === 0 ? 'Squatch scores!' : 'Robot scores!', W / 2, yFrom(476), 32 * pz, INK);
+      const big = portrait() ? 1.4 : 1;   // held upright the court is small, so this line is bigger
+      rr(ctx, W / 2 - 170 * big, yFrom(448) - 10 * (big - 1), 340 * big, 52 * pz * big, 14, 'rgba(255,255,255,0.94)', 3);
+      label(S.pointWinner === 0 ? 'Squatch scores!' : 'Robot scores!', W / 2, yFrom(476) + 3 * (big - 1), 32 * pz * big, INK);
     }
   }
 
@@ -2258,10 +2267,71 @@ function startHitBalloon(canvas, options) {
     if (S.screen !== 'play' || S.serveFlash <= 0) return;
     const t = S.turn === 0 ? 'Your serve!' : 'Robot serves';
     // under the score box (which sits off the wall speaker), not over it
+    if (portrait()) {
+      const by = scorePlace().bannerY;
+      rr(ctx, W / 2 - 230, by - 36, 460, 72, 16, 'rgba(255,255,255,0.94)', 4);
+      label(t, W / 2, by, 44, INK);
+      return;
+    }
     rr(ctx, SCORE_CX - 180, yFrom(186), 360, 40 * (T.phoneZ || 1), 14, 'rgba(255,255,255,0.94)', 3);
     label(t, SCORE_CX, yFrom(208), 26 * (T.phoneZ || 1), INK);
   }
 
+  // --- Portrait (a phone held upright): the court at its true size, rafters above it, the stage front and hall floor below ---
+  function portrait() { return viewOf().spare > 0; }
+  // Where the score box and the serve banner sit in the rafters (court y, above 0), kept on screen on a short phone.
+  function scorePlace() {
+    const sp = portraitSpace(viewOf());
+    const y = -Math.min(190, Math.max(70, sp.up * 0.5));
+    return { y, bannerY: y + 92 };
+  }
+  // How far above and below the court (in court pixels) the screen reaches.
+  function portraitSpace(v) { return { up: v.oy / v.s, down: (v.cssH - v.oy) / v.s - H }; }
+  function drawPortraitSurround(v, withCables) {
+    const sp = portraitSpace(v), top = -sp.up - 4, bottom = H + sp.down + 4;
+    // The hall's dark upper rafters: charcoal-navy, a few cross beams and posts, the rig's cables running up into the dark.
+    const g = ctx.createLinearGradient(0, top, 0, 0);
+    g.addColorStop(0, '#10141d'); g.addColorStop(1, '#262d3d');
+    ctx.fillStyle = g; ctx.fillRect(-4, top, W + 8, -top + 1);
+    const beam = (y, h) => {
+      ctx.fillStyle = '#1b2030'; ctx.fillRect(-4, y, W + 8, h);
+      ctx.fillStyle = '#343c52'; ctx.fillRect(-4, y, W + 8, 4);
+      ctx.fillStyle = '#0c0f16'; ctx.fillRect(-4, y + h - 4, W + 8, 4);
+    };
+    for (let i = 1; i <= 3; i++) {
+      const y = -i * Math.min(150, sp.up / 3.4);
+      if (y - 40 > top) beam(y - 40, 40);
+    }
+    ctx.fillStyle = '#171c29';
+    for (const x of [150, 480, 810]) ctx.fillRect(x - 12, top, 24, -top);
+    ctx.fillStyle = '#2f374b';
+    for (const x of [150, 480, 810]) ctx.fillRect(x - 12, top, 4, -top);
+    // Two soft spotlight beams angled down onto the stage.
+    for (const [x0, x1, w0, w1] of [[240, 360, 30, 190], [720, 600, 30, 190]]) {
+      const bg = ctx.createLinearGradient(0, top, 0, 0);
+      bg.addColorStop(0, 'rgba(255,250,225,0.34)'); bg.addColorStop(1, 'rgba(255,250,225,0.04)');
+      ctx.fillStyle = bg;
+      ctx.beginPath(); ctx.moveTo(x0 - w0 / 2, top); ctx.lineTo(x0 + w0 / 2, top); ctx.lineTo(x1 + w1 / 2, 0); ctx.lineTo(x1 - w1 / 2, 0); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(255,250,225,0.9)'; ctx.beginPath(); ctx.arc(x0, top + 10, 14, 0, TAU); ctx.fill();
+    }
+    if (withCables) {
+      for (const a of RIG_ANCHORS) {
+        ctx.lineCap = 'butt';
+        ctx.fillStyle = INK; ctx.fillRect(a - 3.5, top, 7, -top);
+        ctx.fillStyle = '#aab3c4'; ctx.fillRect(a - 1.5, top, 3, -top);
+      }
+    }
+    // Below: the front of the stage deck, then the hall floor (the thumb area).
+    const fy = H;
+    ctx.fillStyle = '#e8e4da'; ctx.fillRect(-4, fy, W + 8, bottom - fy);
+    ctx.fillStyle = '#9a6a45'; ctx.fillRect(-4, fy, W + 8, 54);
+    ctx.fillStyle = '#b88458'; ctx.fillRect(-4, fy, W + 8, 10);
+    ctx.fillStyle = '#7e5436'; ctx.fillRect(-4, fy + 40, W + 8, 14);
+    ctx.fillStyle = INK; ctx.fillRect(-4, fy + 54, W + 8, 5);
+    ctx.fillStyle = 'rgba(30,36,48,0.16)'; ctx.fillRect(-4, fy + 59, W + 8, 22);
+    ctx.fillStyle = '#d9d4c8';
+    for (let y = fy + 160; y < bottom; y += 170) ctx.fillRect(-4, y, W + 8, 4);
+  }
   // --- Cutscene (2026-12-05, Brian's picks): no words. The Great Hall, with the robot on the stage block, Squatch
   // in his outfit and a few guests. The lighting rig comes down on four cables (the guests show "!"), we zoom into the
   // court and play; after the match we zoom back out and the rig is hauled up, cable and all. A tap skips it.
@@ -2271,6 +2341,7 @@ function startHitBalloon(canvas, options) {
   const HALL_W = 1280, HALL_H = 830;                              // the hall picture
   // The rig is the court's own truss and hazards, drawn at scale K with the court's top-left at (CX - K*W/2, restY) in the hall.
   // It sits left of the wall speaker (SPEAKER, in hall picture pixels) so it never covers it, even swinging.
+  const RIG_ANCHORS = [20, 300, 660, 940];   // the four cables, in court pixels
   const RIG = { K: 0.8, CX: 450, restY: 112, cableTop: -6000, anchors: [20, 300, 660, 940] };   // hideY (above the top of the screen) is worked out per screen
   const SPEAKER = { x: 885, y: 135, w: 50, h: 50 };
   const GUESTS = [   // back to front: sprite, x, feet y, height, facing
@@ -2423,10 +2494,14 @@ function startHitBalloon(canvas, options) {
   function drawCut() {
     const c = S.cut, st = cutState(c);
     ctx.save();
-    ctx.fillStyle = '#e2e5ed'; ctx.fillRect(-2000, -9000, 5000, 18000);   // the picture's own margin colour, so a tall phone's spare space blends in
+    // The hall and the guests stay inside the court's frame; held upright, the rig comes down out of the rafters above it.
+    ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+    ctx.fillStyle = '#e2e5ed'; ctx.fillRect(0, 0, W, H);
     ctx.translate(W / 2, H / 2); ctx.scale(st.cam.z, st.cam.z); ctx.translate(-st.cam.x, -st.cam.y);
     if (HALL_IMG.complete && HALL_IMG.naturalWidth) ctx.drawImage(HALL_IMG, 0, 0);
     ctx.save(); ctx.globalAlpha = st.castA; drawCast(st); ctx.restore();
+    ctx.restore(); ctx.save();     // the rig, cables and dust are not clipped to the frame
+    ctx.translate(W / 2, H / 2); ctx.scale(st.cam.z, st.cam.z); ctx.translate(-st.cam.x, -st.cam.y);
     drawRigAt(st.ty, st.ang);
     drawDust(c);
     if (st.courtA > 0) {
@@ -2444,15 +2519,12 @@ function startHitBalloon(canvas, options) {
   function draw() {
     const v = viewOf();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    // Spare phone space is the wall, with a ceiling-colored band at the top. The court itself is not stretched.
     ctx.fillStyle = '#f4f1ea';
     ctx.fillRect(0, 0, v.cssW + 2, v.cssH + 2);
-    if (v.oy > 2) {
-      ctx.fillStyle = '#aeb6c8';
-      ctx.fillRect(0, 0, v.cssW + 2, Math.min(22, v.oy));
-    }
     ctx.translate(v.ox, v.oy);
     ctx.scale(v.s, v.s);
+    // Held upright there is spare screen above and below the court: it is never cropped or stretched.
+    if (v.spare > 0) drawPortraitSurround(v, !S.cut);
     if (S.cut) { drawCut(); return; }
     drawCourtLayer();
   }
@@ -2526,7 +2598,7 @@ function startHitBalloon(canvas, options) {
     if (S.screen === 'title' || S.screen === 'help') { if (inButton(pt)) pressButton(); return; }
     if (S.screen !== 'play' && S.screen !== 'point') return;
     try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* fine */ }
-    if (!S.serveWait && pt.y >= WALK_ZONE_Y) { pointerRole.set(e.pointerId, 'walk'); players[0].walkTarget = pt.x; }
+    if (!S.serveWait && pt.y >= WALK_ZONE_Y && pt.y <= H) { pointerRole.set(e.pointerId, 'walk'); players[0].walkTarget = pt.x; }
     else if (S.screen === 'play') { pointerRole.set(e.pointerId, 'aim'); aimAt(pt); startCharge(0); }
   }
   function onPointerMove(e) {
@@ -2595,7 +2667,7 @@ function startHitBalloon(canvas, options) {
       sweetApexY, dangerApexY, hazardBandY, hazardCircles, ceilingGaps,
       predict, timeUntil, reachOf, update,
       pause() { stopped = true; cancelAnimationFrame(raf); },
-      PAW_Y, BUTTON, pagePoint,
+      PAW_Y, BUTTON, pagePoint, viewOf, portrait, scorePlace,
       OUTFIT, CUT, RIG, SPEAKER, startCut, skipCut, cutState, cutLength, rigBounds, CUT_ON,
     };
   }
