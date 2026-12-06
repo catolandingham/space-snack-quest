@@ -256,9 +256,9 @@ Cutscene skip timing is open. Brian recalls a rule where tap-to-skip only become
 
 ## Reference
 
-The feel of the run follows Temple Run (Brian, Dec 5 2026). The camera sits behind him, looking along a catwalk on a round station ring. `side-games/spacesuit-parkour-feel.html` is that short run. `?ring=outside` (the default) puts him on the outer rim: the path rises over the wheel and drops away, with the hub and spokes in view. `?ring=inside` puts him inside the ring, so the floor curves up ahead. Jupiter and open space stay visible. It is not in the story.
+The feel page is a timing game, not a course (Brian, Dec 6 2026). It copies the shape of Twisted System: a stair wraps the opening-scene station, Squatch stays on the front step, and rods sweep around the tower. Low rods are jumped. High rods are ducked. The clock is the score. The octopus stands behind him and catches him when the hits come close together. `?still=1` draws one still of that scene. The 40-second course, with the airlock dive at the end, is not in this pass.
 
-FOREVER (Brian, Dec 5 2026): after the course has been won once on this device, the win card shows FOREVER. It is the same catwalk with no exit and no progress bar. The same obstacles and star lines keep coming, far enough apart to react, and the speed rises slowly. The stopwatch keeps counting. It ends when the octopus catches him. The card shows the time, the stars, and the best time and best stars saved on the device. PLAY AGAIN runs FOREVER again.
+The earlier ring try (outside rim and inside rim) is still in git history. It is not the page now.
 
 After the airlock, the octopus gets back in through a vent and both end at the snack bar for the goodbye (Brian, Dec 5 2026). The snack-bar goodbye stays on hold with the full story. The feel page shows the dive, the hatch slamming, the bonk, and the vent, then the win card.
 
