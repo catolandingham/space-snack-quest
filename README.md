@@ -4,23 +4,23 @@
 | Lines | Heading |
 | --- | --- |
 | 27–39 | # Space Snack Quest |
-| 40–286 | ## Chapter 1 redesign (on main) |
-| 287–301 | ## Music credits |
-| 302–332 | ## Source and build |
-| 333–343 | ## Debug link |
-| 344–351 | ## Automatic checks |
-| 352–355 | ## Screen fit |
-| 356–381 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 382–393 | ## Scene 1 morning |
-| 394–397 | ## SKIP on the sing-along |
-| 398–401 | ## The morning's new order and lines that move on by themselves |
-| 402–405 | ## Chapter 1 kid robot |
-| 406–422 | ## Phase 1: kitchen and diner clarity |
-| 423–435 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 436–449 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 450–459 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 460–477 | ## Progression tests |
-| 478–504 | ## Left as they were |
+| 40–289 | ## Chapter 1 redesign (on main) |
+| 290–304 | ## Music credits |
+| 305–335 | ## Source and build |
+| 336–346 | ## Debug link |
+| 347–354 | ## Automatic checks |
+| 355–358 | ## Screen fit |
+| 359–384 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 385–396 | ## Scene 1 morning |
+| 397–400 | ## SKIP on the sing-along |
+| 401–404 | ## The morning's new order and lines that move on by themselves |
+| 405–408 | ## Chapter 1 kid robot |
+| 409–425 | ## Phase 1: kitchen and diner clarity |
+| 426–438 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 439–452 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 453–462 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 463–480 | ## Progression tests |
+| 481–507 | ## Left as they were |
 <!-- /section-index -->
 2026-12-05 (hall jokes plaque, branch `feat/hall-jokes-back`, not merged, not pushed): Brian's note on the first still, "Right words but plaque is sized badly and overlapping photos." The Day 2 hallway's memorial plaque (`src/modules/hall-jokes-art.js`) is now drawn at 0.8 of its first size (176 x 174 game px, was 220 x 218) in the clear patch of wall right of the Employee of the Month photos (x 718 to 894, y 64 to 238), 34 px from the photos and inside the wall (the wall runs x 48 to 920, y 50 to 252, read from the locked picture's pixels; the picture is not changed). Its four lines are Brian's words, one per line: IN LOVING MEMORY / FUR IS MURDER / Air Scrubber 4 / Never forget (the first build had a full stop after "forget"; it is gone). `tests/hall-jokes.mjs` checks the plaque box is inside the wall and clear of the photos, and that the photos sit where `HALL_PHOTOS` says. LOOK · plaque is built (Brian 2026-12-05, "I'll go ahead and build the look ... tap as well"; `src/modules/hall-plaque-look.js`): in the Day 2 hallway at the lunch (the give and back steps), near the plaque the big button reads LOOK · plaque, and a tap on the plaque in reach does the same; it opens the plaque big on a full-screen card (the same drawing scaled up, the same four words, no other text, no spoken line); a tap, Enter, Space or Escape closes it and play goes on with the same goal. Optional like the home looks: no yellow, no glow, the goal's GIVE · lunch wins the button where both are in reach, and ↺ ends it. Tests in `tests/hall-jokes.mjs` (section 4). Docs match main: yes. Not yet played by a person.
 2026-12-04 (hall jokes, branch `feat/hall-jokes-back`, not merged, not pushed; reworked 2026-12-05 to Brian's answers): (1) GANITOR is off Day 1: the first morning has no GANITOR lines ("I don't like ganitor reveal on day 1"); the robots-and-Ganitor conversation sits in `docs/MASTER-BACKLOG.md` "Still open". (2) The wanted poster is out ("Drop the wnated poster idea"). (3) Hypo-Alien-Genic stays, as on Day 1's evening right after the TV story's "Now" card: Squatch "Why can YOUR hair be here?", Mops "Goat hair. Hypo-Alien-Genic." (Mops glows soft white while either is up; `src/modules/hall-jokes-lines.js`, `tv-story.js`); the later "What's the difference between fur and hair?" / "Paperwork." on the walk home from the bay stays where it is. (4) A memorial plaque is on the Day 2 hallway's wall at the lunch, right of the Employee of the Month photos (`src/modules/hall-jokes-art.js`; drawn over the locked hallway picture, which is unchanged). Its words, one per line: IN LOVING MEMORY / FUR IS MURDER / Air Scrubber 4 / Never forget. Not a secret: no star. (5) LOOK · plaque (`src/modules/hall-plaque-look.js`): near the plaque the big button reads LOOK · plaque, and a tap on the plaque does the same; it opens the plaque big on a full-screen card with the same four words and nothing else; a tap or Enter, Space or Escape closes it. Optional: no yellow, the goal's button wins, ↺ ends it. Tests: `tests/hall-jokes.mjs`. Docs match main: yes. Not yet played by a person.
@@ -39,6 +39,7 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 
 ## Chapter 1 redesign (on main)
 
+2026-12-05 (the Mars letter out, branch `fix/mars-letter-out`, worktree `ssq-mars`, not pushed, not merged; Brian's decisions of 2026-12-05, Snack Quest Chat, in DECISIONS 2026-12-05). (1) The Mars letter is gone: "I asked Mars. Mars said no.", "Maybe Mars was wrong." and "But those cakes..." are out, with the letter's close-up and its words. (2) On escape night LOOK · wall in the vent room (the prompt is unchanged: the board is on the wall) is a close-up cropped from the locked vent room picture v2 itself (`escape-art.js`; the two HAVE YOU SEEN? flyers and the crossed-out planets, Mars among them; Brian, "Use the board": tear-off flyers on every picture looked like he had been collecting them; no new words). It waits for NEXT. (3) Right after it a wordless picture plays by itself for 3.9 s: Mops writes the note with his beard like a quill, dipping it in an ink pot twice (Brian 2026-12-05: "he should write it with his beard, like it's a quill, and he's dipping it in ink"; `escape-vent-art.js`, `esbeard`, no WRITE · note any more). (4) At the end of the night a second wordless picture (3 s) shows his hoof laying the note in the Guardian Box (`guardian-box-art.js`, `esnotebox`); on pickup morning there is no note on the pillow: OPEN · box shows the note already inside, a pink corner showing, then READ · note, then PACK · note covers the pink as before. (4b) The goal chip for PACK · note is "Squatch: put the note back" (APPROVED, Brian 2026-12-05: "New goal chip makes sense"). (5) New fight line after "Squatch. There are no other Sasquatches.": "I looked. For years. Everywhere." (approved by his click). The note's words are unchanged. The pinned NO letter and its string are out of the locked vent room picture too: v2 (`docs/locked-rooms/vent-room-empty-v2.png`, Brian 2026-12-05, "B: remove NO letter"), made by `tools/vent-room-picture.mjs`; MARS stays crossed out with its label; v1 stays as history. Tests: `tests/mars-letter-out.mjs` (new).
 2026-12-06 (the fur tuft's look, branch `fix/tuft-look`, worktree `ssq-tufts`, not pushed, not merged): the tufts of Squatch's fur on the vent's grate, in the air and in the mop-up are now a soft, dark dust bunny with stray hairs instead of a brown blob (Brian, 2026-12-06: "Fur in the vent looks like poop :/", then "C is best but can you make it darker?", then he picked C3 from the stills). One drawing, `drawTuft` in `src/modules/party-art.js`; size and place are unchanged. The lobby's own tuft (O4) keeps the old look for now (`docs/MASTER-BACKLOG.md` "Still open"). Test: `tests/tuft-look.mjs` (draws one tuft on a recording canvas: see-through puff edges, 8 or more thin stray hairs reaching past the puffs, brown in C3's range, same size). Docs match main: yes. Not yet played by a person.
 
 2026-12-05 (plain dashes, then the band, branch `fix/plain-dash-highlight`, worktree `ssq-dashes`, not pushed, not merged): the yellow "go here and act" highlight no longer follows every bump of the thing (Brian, 2026-12-05: "I just want normal dashes - not swirls, but around the shape of the thing. I'm okay with not perfectly following shape of figure (like think ganitor looks okay)"). Shown a plain box he asked "Is there no in between where it hugs tight like in the previous version, but doesn't look all wavy?" and picked Band from stills. The line is now a rubber band: the convex hull of the thing's drawn pixels, padded 4 px, at most 12 straight dashed sides with slightly rounded corners; same gold, same 7.5 px dashes, same pulse. The pixels are read from the picture or the game's own drawing as before (`drawn-bounds.js thingPixels`; never a typed box), and only the real pixels of someone standing in front of the thing still cover the line. The shape lives in `src/modules/outline.js` (`bandPoints`, `bandOutline`), used by `bridge.js drawGoalOutline` for every thing in a picture or drawn by the game (plant, bed, desk, closet, rocket, bag, plate, bin, mailbox, vent). Doorways, flat rectangles (Ganitor's hallway photo wall) and the boxes round Mops or things the game draws with `highlightBox` stay plain rounded boxes (`plainOutline`), as they were. The old traced-outline code, `DRAWN_OUTLINE` and `tools/outline-options.mjs` are deleted. The soft white named glow (`named-glow.js`) is a separate path and does not change. Tests: `tests/outline-trace.mjs` (one convex polygon of at most 12 corners enclosing a thing with a bump, rounded corners, gold, dashed) and `tests/highlight-style.mjs` (every gold stroke in the game's frames is a rect, one rounded rect, or the band; no traced picture).

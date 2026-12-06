@@ -7,7 +7,7 @@
  *   hall, hallway ("passage") and office: picture row 332 of 830, drawn 640 high (CH1_WALL_FOOT 256)
  *   loading bay ("hangar"): BAY.floorTop (loading-bay-place.js)
  *   home ("closet"): the home picture's floor, 372
- *   vent ("duct"): the vent room's floor line in docs/locked-rooms/vent-room-empty-v1.png, row 470
+ *   vent ("duct"): the vent room's floor line in docs/locked-rooms/vent-room-empty-v2.png, row 470
  */
 export const ROOM_FLOOR = Object.freeze({
   hall: Object.freeze({ line: 256, feet: 256 }),

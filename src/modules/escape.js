@@ -18,10 +18,11 @@
  *   46   the almost-slip.
  *   47   Squatch walks to the bay himself, Mops behind him; the night robot on its rounds (the one capture rule);
  *        "Goat-sized. You keep watch."; ROLL · ball at the vent.
- *   48   the player is Mops in the vent (escape-vent-art.js; the room is the locked picture vent-room-empty-v1.png): the
- *        big vent opens straight into his room (round 7, q 125: no crawl), LIGHT · lamp, LOOK · wall, LOOK · toy bin,
- *        LOOK · stubs (ST crossed out for M), WRITE · note one line a tap, Squatch's eyes at the grille twice, TAKE · pink
- *        slip; every close-up waits for NEXT.
+ *   48   the player is Mops in the vent (escape-vent-art.js; the room is the locked picture vent-room-empty-v2.png): the
+ *        big vent opens straight into his room (round 7, q 125: no crawl), LIGHT · lamp, LOOK · wall (the board close up, cropped
+ *        from the locked picture, then by itself his beard writing the note with ink from a pot, 2026-12-05: no Mars letter), LOOK · toy bin, LOOK · stubs
+ *        (ST crossed out for M), Squatch's eyes at the grille twice, TAKE · pink slip; every close-up with words waits for
+ *        NEXT. At the end of the night (52) a wordless picture shows the note laid in the Guardian Box.
  *   49   out in the bay, Squatch again: "I hope he didn't read the order form." (a thought), "Mmf! Mmf mmf!", "You're gumbling again!", GRAB · pink slip, the fold, the plan's
  *        tick.
  *   50   Squatch walks to the office door ("CLOSED. Back at 9."); TYPE · code: the keypad and the folded slip (tap it
@@ -68,7 +69,7 @@ import { keypadNear, drawOpeningSlide } from "./office-opening.js";
 import { drawClosedSign, drawOfficeThings, drawSpinStars } from "./escape-office-art.js";
 import { BOT, botAt, coneShows, botCone, visibleFan, fanSees, drawBotCone, botWatch, OFFICE_ROOM } from "./office-robot.js";
 import { drawOfficeBall, ZOOM_DELAY as OFFICE_ZOOM_DELAY } from "./office-robot-art.js";
-import { drawTunnel, drawDark, drawDeskThings, drawNotePad, drawEyesInset, drawNoteCloseup, drawFoldCloseup } from "./escape-vent-art.js";
+import { drawTunnel, drawDark, drawDeskThings, drawEyesInset, drawFoldCloseup } from "./escape-vent-art.js";
 import { LUNCH_SOLIDS, LUNCH_BOUNDS } from "./lunch-sneak-place.js";
 import { createGuestArt } from "./guests.js";
 import {
@@ -105,11 +106,11 @@ import { ballRuleOf, withinBallRadius, ballCount } from "./ball-rule.js";
 
 export const ESCAPE_ID = "ch1-escape";
 // The steps the player controls (ch1Step "es-<step>"), in order. (jump() takes these, and "start".)
-export const ESCAPE_STEPS = Object.freeze(["mop", "mopoff", "walkhome", "show", "crate", "cal", "drawplan", "sneak", "ball", "tunnel", "lamp", "wall", "toys", "stubs", "note", "slip", "grab", "tohall", "pad", "computer", "duck", "site", "label", "tobar", "snacks", "food", "gohome", "closet", "box"]);
+export const ESCAPE_STEPS = Object.freeze(["mop", "mopoff", "walkhome", "show", "crate", "cal", "drawplan", "sneak", "ball", "tunnel", "lamp", "wall", "toys", "stubs", "slip", "grab", "tohall", "pad", "computer", "duck", "site", "label", "tobar", "snacks", "food", "gohome", "closet", "box"]);
 // The steps where the stick drives Mops (the rest drive Squatch).
 const MOPS_STEPS = Object.freeze(["mop", "mopoff", "walkhome"]);
 // The steps in the vent, where the player is Mops too (48).
-const VENT_STEPS = Object.freeze(["tunnel", "lamp", "wall", "toys", "stubs", "note", "slip"]);
+const VENT_STEPS = Object.freeze(["tunnel", "lamp", "wall", "toys", "stubs", "slip"]);
 // Where a step the player does not control goes back to on ↺ (its last step he controlled, or the start).
 export const RESTART_TO = Object.freeze({
   card: "start",
@@ -134,7 +135,6 @@ export const RESTART_TO = Object.freeze({
   walled: "wall",
   toyed: "toys",
   stubbed: "stubs",
-  noted: "note",
   slipped: "slip",
   out: "slip",
   grabbed: "grab",
@@ -249,7 +249,6 @@ export function createEscape(bridge) {
     vent: "",
     lamp: true,
     eyesAt: -1,
-    noteLines: 0,
     foldAt: -1,
     folded: false,
     found: {},
@@ -862,7 +861,7 @@ export function createEscape(bridge) {
     go("walled");
     // (round 7, r5 13:44, q: 133: every close-up here waits for NEXT; a short hold first swallows a second quick tap on
     // the button, so the close-up cannot be passed before it is seen)
-    e.queue([wait(DESK_HOLD), ...cutawaySteps("eswall"), wait(DESK_HOLD), ...cutawaySteps("esletter"), ...sayParts("mops", "mops-asked"), ...sayParts("mops", "mops-cooks"), e.run(() => (go("toys"), control("chip-toys")))]);
+    e.queue([wait(DESK_HOLD), ...cutawaySteps("eswall"), ...cutawaySteps("esbeard"), e.run(() => (go("toys"), control("chip-toys")))]);
   }
   function lookToys() {
     const e = E();
@@ -874,25 +873,7 @@ export function createEscape(bridge) {
     const e = E();
     busy();
     go("stubbed");
-    e.queue([wait(DESK_HOLD), ...cutawaySteps("esstubs"), ...sayParts("mops", "mops-wrong"), ...sayParts("mops", "mops-one-kind"), e.run(() => (go("note", { cu: "", noteLines: 0 }), control("chip-note")))]);
-  }
-  // WRITE · note: the note close; each tap writes one line, the fourth signs it
-  function writeLine() {
-    const e = E(),
-      l = L();
-    if (l.step !== "note" || l.noteLines >= 4) return;
-    l.cu = "note";
-    l.noteLines++;
-    sfx("key");
-    if (l.noteLines < 4) return;
-    busy();
-    go("noted", { cu: "note", noteAt: e.time() });
-    e.queue([
-      e.until(() => e.time() - L().noteAt >= 0.9),
-      e.run(() => (L().cu = "")),
-      ...eyesPop(),
-      e.run(() => (go("slip"), control("chip-slip-take"))),
-    ]);
+    e.queue([wait(DESK_HOLD), ...cutawaySteps("esstubs"), ...sayParts("mops", "mops-one-kind"), ...eyesPop(), e.run(() => (go("slip"), control("chip-slip-take")))]);
   }
   function takeSlip() {
     const e = E();
@@ -1417,6 +1398,9 @@ export function createEscape(bridge) {
       e.run(() => (e.moWalking(false), e.face("mops", -1), sfx("grab"))),
       e.until((dt) => (L().bed.cover = Math.min(1, L().bed.cover + (dt || 0) / ES_PACE.tuck)) >= 1),
       e.until((dt) => (e.moWalking(true), e.step("mops", BEDTIME_SPOTS.mops.x, BEDTIME_SPOTS.mops.y, ES_PACE.walk, dt || 0))),
+      // the note he wrote in the vent goes into the Guardian Box for Squatch to find (Brian 2026-12-05): a wordless picture
+      // that plays by itself, so what he finds in the morning has its cause
+      ...cutawaySteps("esnotebox"),
       e.run(() => (e.moWalking(false), e.still("mops"), sfx("snore"), (L().t0 = 0))),
       wait(ES_PACE.lie * 2),
       e.run(handOff),
@@ -1539,7 +1523,6 @@ export function createEscape(bridge) {
     const [verb, cap] = escapeWords(wordsId).split(" · ");
     return { id, verb, cap, who: "sq", ...place, at: thing ? [(thing.x0 + thing.x1) / 2, thing.y0] : undefined, thing, f };
   }
-  const noteBox = () => ({ x0: VENT_ROOM.note.x - 46, y0: VENT_ROOM.note.y - 30, x1: VENT_ROOM.note.x + 46, y1: VENT_ROOM.note.y + 6 });
   const slipBox = () => ({ x0: VENT_ROOM.slip.x - 58, y0: VENT_ROOM.slip.y - 60, x1: VENT_ROOM.slip.x + 58, y1: VENT_ROOM.slip.y + 4 });
   const mouthBox = () => {
     const m = E().pos("mops"),
@@ -1559,7 +1542,6 @@ export function createEscape(bridge) {
       if (l.step === "site") return hot("es-site", "button-computer", siteNext);
       if (l.step === "label") return hot("es-label", "button-label", takeLabel);
       if (l.step === "drawplan" && l.cu === "plan") return hot("es-desk", "button-draw", drawPlanStep); // (round 7, q: 132: the next picture)
-      if (l.step === "note" && l.cu === "note") return [{ ...hot("es-note", "button-note", writeLine)[0], who: "mo", x: e.pos("mops").x, y: e.pos("mops").y }];
       if (l.step === "snacks" && left >= 0 && !l.snacks.carry) return hot("es-snack", "button-snack", () => takeSnack(left));
       if (l.step === "food" && left >= 0 && !l.snacks.carry) return hot("es-food", "button-food", () => takeSnack(left));
       return [];
@@ -1609,7 +1591,6 @@ export function createEscape(bridge) {
     if (l.step === "wall") return [vent("es-wall", "button-wall", at.wall, VENT_ROOM.wall, lookWall)];
     if (l.step === "toys") return [vent("es-toys", "button-toys", at.toys, VENT_ROOM.toys, lookToys)];
     if (l.step === "stubs") return [vent("es-stubs", "button-stubs", at.stubs, VENT_ROOM.stubs, lookStubs)];
-    if (l.step === "note") return [{ ...vent("es-note", "button-note", at.note, noteBox(), writeLine), hot: l.noteLines > 0 }];
     if (l.step === "slip") return [vent("es-slip", "button-slip-take", at.slip, slipBox(), takeSlip)];
     if (l.step === "ball" && l.pose === "stand") {
       const s = e.pos("sq"),
@@ -1877,7 +1858,6 @@ export function createEscape(bridge) {
     }
     l.lamp !== false && drawLampBeam(ctx);
     drawDeskThings(ctx);
-    (l.step === "note" || l.step === "noted") && drawNotePad(ctx);
     const d = drawVentDesk(ctx, t, { slip: l.slip === "desk" ? "desk" : "", glowSlip: false });
     // before the lamp: dark (after it, the room's own night look, drawn with its picture above)
     if (l.lamp === false) drawDark(ctx);
@@ -1889,7 +1869,6 @@ export function createEscape(bridge) {
       out.next = sp ? sp.id : "";
     }
     if (l.eyesAt >= 0 && t - l.eyesAt < ES_PACE.eyes) out.eyes = drawEyesInset(ctx, t - l.eyesAt);
-    if (l.cu === "note") (blurBehind(ctx), (out.note = drawNoteCloseup(ctx, l.noteLines, t)));
     return { ...out, sheet: d.sheet, mopsBack: (m.f || 1) > 0 };
   }
   /** The rooms the escape draws itself: the loading bay (by day and at night) and the inside of the vent. */
@@ -2139,8 +2118,6 @@ export function createEscape(bridge) {
       }
     }
     if (!l || !l.cu) return false;
-    // the Guardian note: a tap anywhere on it writes the next line (48)
-    if (l.cu === "note") return (l.step === "note" && writeLine(), true);
     if (l.cu === "pad" && l.step === "pad" && x < KEYPAD.pad.x0) return ((l.slipBig = !l.slipBig), true); // the slip, bigger (or back)
     if (l.cu === "pad" && l.step === "pad") {
       for (const d of ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]) {
@@ -2218,7 +2195,7 @@ export function createEscape(bridge) {
       e.place("mops", x, step === "tunnel" ? VENT_TUNNEL.y : VENT_ROOM.at.y);
       e.face("mops", 1);
       go(step);
-      const chips = { tunnel: "chip-crawl", lamp: "chip-lamp", wall: "chip-wall", toys: "chip-toys", stubs: "chip-stubs", note: "chip-note", slip: "chip-slip-take" };
+      const chips = { tunnel: "chip-crawl", lamp: "chip-lamp", wall: "chip-wall", toys: "chip-toys", stubs: "chip-stubs", slip: "chip-slip-take" };
       return control(chips[step]);
     }
     driving = "";

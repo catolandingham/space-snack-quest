@@ -697,17 +697,13 @@ while (now() < MAX_S) {
   // snack site (its big button), the snack counter (each snack in turn).
   // (when the step has moved on with its close-up still open, the booked crate's TAKE · label, the button is pressed
   // as anywhere: before 2026-11-27 the robot waited here for a tap it had no rule for, 75 s, and stopped)
-  const escTap = s.esc && (s.esc.step === "pad" || s.esc.step === "note" || s.esc.step === "site" || ((s.esc.step === "snacks" || s.esc.step === "food") && !s.esc.carry && s.esc.snacks.length));
+  const escTap = s.esc && (s.esc.step === "pad" || s.esc.step === "site" || ((s.esc.step === "snacks" || s.esc.step === "food") && !s.esc.carry && s.esc.snacks.length));
   if (s.esc && (escTap || !s.btn || s.btn === "ACTION")) {
     const E = s.esc;
     if (E.step === "pad") {
       const d = SLIP_CODE[E.typed.length] || SLIP_CODE[0];
       say(s, "KEY " + d);
       await tapGame(s, E.keys[d].x, E.keys[d].y);
-    } else if (E.step === "note") {
-      // the Guardian note's close-up (48): each tap writes a line (before 2026-11-27 the robot left it, and stood 75 s)
-      say(s, "TAP the note");
-      await tapGame(s, 480, 320);
     } else if (E.step === "site") {
       say(s, "TAP the outlined choice on the pickup page");
       await tapGame(s, (E.ret.x0 + E.ret.x1) / 2, (E.ret.y0 + E.ret.y1) / 2);
