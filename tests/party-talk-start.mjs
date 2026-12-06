@@ -149,6 +149,7 @@ g.check("the five games are the dancer, the octopus, the bartender, Isfred and t
   await place(page, 120, 570);
   s = await until(page, (q) => !q.act.startsWith("TALK"), 3000);
   g.check("stepping away from the octopus: the button is gone", !!s, s && s.act);
+  await page.evaluate(() => window.SSQ.registerHitBalloon(null));
   await beside(page, "robot");
   await sleep(500);
   s = await st(page);
@@ -233,6 +234,35 @@ g.check("the five games are the dancer, the octopus, the bartender, Isfred and t
   g.check("then Hit Balloon starts through its hook, once", started === 1, started);
   g.check("no page errors", errors.length === 0 && o.errors.length === 0 && r.errors.length === 0, [errors, o.errors, r.errors]);
   await pr.close();
+}
+
+// ---------- the real Hit Balloon page, in a frame ----------
+{
+  const { page, errors } = await open();
+  await holdStill(page);
+  await beside(page, "robot");
+  await until(page, (q) => q.act === "TALK · robot", 3000);
+  await press(page);
+  let s = await until(page, (q) => q.cur === "bub", 3000);
+  g.check("the real build: TALK · robot says the invite line first", !!s && s.text === "Hey, you look like you'd be good at fight balloon! Get on that stage", s && s.text);
+  await next(page);
+  await page.waitForSelector("#ssq-hit-balloon", { timeout: 5000 });
+  const fr = page.frames().find((f) => f.url().includes("hit-balloon.html"));
+  g.check("Hit Balloon opens in a frame over the party, without its own intro", !!fr && /cut=0/.test(fr.url()), fr && fr.url());
+  await fr.waitForSelector("canvas#hit-balloon", { timeout: 8000 });
+  const on = await page.evaluate(() => !!window.__ss.op.ch1PartyNow.balloon);
+  g.check("while it plays the party knows a game is on", on);
+  const t0 = await page.evaluate(() => window.__ss.op.ch1PartyNow.songT);
+  await sleep(1500);
+  const t1 = await page.evaluate(() => window.__ss.op.ch1PartyNow.songT);
+  g.check("the clock did not move during Hit Balloon", t1 === t0, [t0, t1]);
+  // the page says it is over (what its NEXT button does): a loss counts and he is back on the floor
+  await fr.evaluate(() => window.parent.postMessage({ ssqHitBalloon: { won: false, score: [1, 7] } }, "*"));
+  s = await until(page, (q) => q.ctrl && q.now.done.balloon, 4000);
+  g.check("Hit Balloon over (a loss): it counts as done, he is back on the floor with control", !!s && s.now.scene === "P6" && !(await page.evaluate(() => window.__ss.op.ch1PartyNow.balloon)), s && [s.now.done, s.now.scene]);
+  g.check("the frame is gone", (await page.$("#ssq-hit-balloon")) === null);
+  g.check("no page errors with the real page", errors.length === 0, errors);
+  await page.close();
 }
 
 // ---------- the clock counts floor time only ----------
@@ -338,6 +368,7 @@ g.check("the five games are the dancer, the octopus, the bartender, Isfred and t
   // all four games in the build done: the night ends
   const { page } = await open();
   await holdStill(page);
+  await page.evaluate(() => window.SSQ.registerHitBalloon(null));
   await set(page, (p) => (p.done = { dance: true, octopus: true, snacks: true }));
   await sleep(1200);
   let s = await st(page);
