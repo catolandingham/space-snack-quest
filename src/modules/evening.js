@@ -101,6 +101,7 @@ import { firstSightHearts } from "./mops-hearts.js";
 import { adultPxFor } from "./room-sizes.js";
 import { findPath } from "./tap-path.js";
 import { homeLookSpots } from "./home-looks.js";
+import { ballRuleOf, withinBallRadius, ballTimes, ballTimeReached, ballFirstReached } from "./ball-rule.js";
 
 export const EVENING_ID = "ch1-evening";
 /** The steps the player controls (ch1Step "ev-<step>"), in order. */
@@ -1466,8 +1467,8 @@ export function createEvening(bridge) {
     return coneSees({ ...c, ox: sq.x + (c.ox - sq.x) / k, oy: sq.y + (c.oy - sq.y) / k, len: c.len / k }, sq);
   };
   const free = () => E().get("ctrl") && !E().current();
-  const BALL = () => E().ball || { radius: 70, seconds: 2 };
-  const ballNoticed = (s) => Object.values(s.ballNear || {}).some((t) => t >= BALL().seconds);
+  const BALL = () => ballRuleOf(E());
+  const ballNoticed = (s) => ballTimeReached(s.ballNear, BALL().seconds);
   const hiddenNow = (s) => s.pose === "hidden" || (s.pose === "ball" && !ballNoticed(s));
   /** Every cone that can see him now (and is drawn): the watchers of this room, and the guards during an alarm. */
   function coneList(s) {
@@ -1759,12 +1760,10 @@ export function createEvening(bridge) {
     // the one capture rule, as for being seen standing.
     if ((r === "hangar" || r === "hall" || r === "passage") && s.pose === "ball") {
       const near = {};
-      for (const c of coneList(s)) c.catch !== false && Math.hypot(sqAt.x - c.x, sqAt.y - c.y) <= BALL().radius && seesHere(c, sqAt) && (near[c.id] = true);
-      const was = s.ballNear || {};
-      s.ballNear = {};
-      for (const id of Object.keys(near)) s.ballNear[id] = (was[id] || 0) + dt;
+      for (const c of coneList(s)) c.catch !== false && withinBallRadius(sqAt.x, sqAt.y, c.x, c.y, BALL().radius) && seesHere(c, sqAt) && (near[c.id] = true);
+      s.ballNear = ballTimes(s.ballNear, near, dt);
       if (on && !s.alarm && ballNoticed(s)) {
-        const id = Object.keys(s.ballNear).find((k) => s.ballNear[k] >= BALL().seconds);
+        const id = ballFirstReached(s.ballNear, BALL().seconds);
         raise(id);
         s.alarm && (s.alarm.spotted = true);
       }
@@ -2949,12 +2948,16 @@ export function createEvening(bridge) {
       return back ? (jump(back), true) : false;
     },
     /**
-     * The sleepy kick (egg-kick.js): while Squatch is up at night at home and Mops lies asleep by the bed, where his beard is
-     * ({ box, head }, game positions), else null. Mops must be fully asleep (he has settled), not mid-stir or bumped.
+     * The sleepy kick (egg-kick.js): all through night one's sneak-out at home while Mops lies asleep by the bed (step "out",
+     * from its very start with Squatch still in bed, and "tobed", on his way back), where his beard is ({ box, head, bed },
+     * game positions), else null. Mops must be fully asleep (he has settled), not mid-stir or bumped. Brian 2026-11-30: "When
+     * sneaking out when mops is sleeping is when I was hoping for head butt". (Squatch's own pose, not the engine's: at home
+     * in the dark the engine's pose is always "lie", since this file draws him.)
      */
     kickAt() {
       const s = live();
-      if (!s || !s.mopsSleep || room() !== "closet" || s.bed || s.bumping || !["out", "tobed"].includes(s.step)) return null;
+      if (!s || !s.mopsSleep || room() !== "closet" || s.bumping || !["out", "tobed"].includes(s.step)) return null;
+      if (!(s.bed ? s.pose === "lie" : s.pose === "stand")) return null;
       const m = s.mopsSleep;
       if (!(m.tip >= 1 && m.roll >= 1 && m.eyes >= 1) || (m.wake || 0) > 0) return null;
       const k = mopsScale("closet"),
@@ -2962,7 +2965,12 @@ export function createEvening(bridge) {
         head = mopsTurnedHead(at.x, at.y, k, -1, MOPS_SLEEP.turn, 0),
         u = Math.max(k / 6, 0.8); // (measured at his home scale of about 6: the beard curls out beside his head on the bucket's rim)
       // above the bucket's own tap box (egg-bucket.js starts at y 484), so a tap on the bucket stays the bucket's
-      return { head: { x: Math.round(head.x), y: Math.round(head.y) }, box: { x0: head.x - 22 * u, y0: head.y - 48 * u, x1: head.x + 62 * u, y1: Math.min(head.y + 13 * u, 482) } };
+      return { bed: !!s.bed, head: { x: Math.round(head.x), y: Math.round(head.y) }, box: { x0: head.x - 22 * u, y0: head.y - 48 * u, x1: head.x + 62 * u, y1: Math.min(head.y + 13 * u, 482) } };
+    },
+    /** The sleepy kick played while he was still in bed: he is out of it now, standing (as getUp leaves him). */
+    kickUp() {
+      const s = live();
+      s && s.bed && ((s.bed = null), setPose("stand"), control("chip-out"));
     },
     /** True from beat 37 until beat 43 takes over. */
     active() {

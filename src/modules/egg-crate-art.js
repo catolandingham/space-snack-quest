@@ -7,7 +7,7 @@
  * lower-left version): thin pale gouges the colour of fresh wood, a thin shadow on one edge, shaky letters.
  * It is easy to miss on purpose. A tap opens a zoom on that scratch: Mops, drawn by the engine, looks
  * at it and raises one eyebrow (one stroke in the engine face's own coordinates, above the eye it already
- * draws). Then Squatch's existing line is said over that picture, and the zoom goes away.
+ * draws), Squatch beside him. Then Squatch's existing line is said over that same picture, and the zoom goes away.
  * No glow, no ring, no highlight, no extra words.
  */
 import { drawSquatchArt } from "./squatch-art.js";
@@ -121,18 +121,32 @@ export function raiseMopsBrow(ctx, x, y, scale, f = 1, k = 1) {
   return true;
 }
 
-// The zoom: the plank fills the picture, the word large on it, Mops (the engine's) looking at it.
-const ZOOM_WORD = Object.freeze({ x0: 430, y0: 150, x1: 900, y1: 400 });
-const MOPS_AT = Object.freeze({ x: 210, y: 630, scale: 7.2 });
-// Squatch, on the line picture only, standing where his room bubble will point (closet scale, feet at his spot).
-const SQ_AT = Object.freeze({ x: 470, y: 470, scale: 3 });
+// The zoom: ONE picture from the first frame to the last (Brian 2026-11-30: "Double click on poop leads to cut scene but it's
+// super glitchy and overlapping"; the look and the line used to be two pictures, with a frame of the room between them and a
+// smaller Squatch popping in under the bubble). The plank fills it, the word large across its top, Mops (the engine's) on the
+// left looking at it, Squatch on the right, both there all along at one size each. Squatch's line comes over the same picture,
+// above him and below the word (EGG_CRATE_HEADS, EGG_CRATE_CLEAR: the bubble keeps off the word).
+const ZOOM_WORD = Object.freeze({ x0: 360, y0: 30, x1: 900, y1: 180 });
+// Mops and Squatch at ONE scale, as the home room draws them (evening.js: at home Mops's scale is Squatch's), so neither
+// crowds the other (egg-kick-art.js does the same).
+export const EGG_CRATE_SCALE = 4;
+const MOPS_AT = Object.freeze({ x: 230, y: 630, scale: EGG_CRATE_SCALE });
+const SQ_AT = Object.freeze({ x: 740, y: 630, scale: EGG_CRATE_SCALE });
+/** The speakers' heads in the picture (game pixels; the room's own head boxes, 60-frame-draw.js speakerHead), for the line's bubble (bridge addOverPlace). */
+export const EGG_CRATE_HEADS = Object.freeze({
+  sq: Object.freeze({ x0: SQ_AT.x - 20 * SQ_AT.scale, y0: SQ_AT.y - 78 * SQ_AT.scale, x1: SQ_AT.x + 20 * SQ_AT.scale, y1: SQ_AT.y - 42 * SQ_AT.scale }),
+  mops: Object.freeze({ x0: MOPS_AT.x - 8 * MOPS_AT.scale, y0: MOPS_AT.y - 82 * MOPS_AT.scale, x1: MOPS_AT.x + 36 * MOPS_AT.scale, y1: MOPS_AT.y - 42 * MOPS_AT.scale }),
+});
+/** What the line's bubble keeps off: the scratched word. */
+export const EGG_CRATE_CLEAR = Object.freeze([ZOOM_WORD]);
+export { ZOOM_WORD as EGG_CRATE_WORD };
 
 function plank(ctx) {
   ctx.fillStyle = "#d4a36a";
   ctx.fillRect(0, 0, 960, 640);
   ctx.strokeStyle = "#a9743a";
   ctx.lineWidth = 5;
-  for (const y of [210, 430]) {
+  for (const y of [225, 470]) {
     ctx.beginPath();
     ctx.moveTo(0, y);
     ctx.lineTo(960, y);
@@ -147,23 +161,17 @@ function mopsLooking(ctx, engine, brow) {
   return true;
 }
 
-function lookPicture(ctx, t, engine) {
+/** The one picture at `t` seconds: the brow lifts over the first 1.1 s and stays up; nothing else changes. */
+function zoomPicture(ctx, t, engine) {
   const brow = Math.max(0, Math.min(1, (t || 0) / 1.1));
   plank(ctx);
   drawCrateScratch(ctx, ZOOM_WORD);
   const mops = mopsLooking(ctx, engine, brow);
-  return { pic: "look", zoom: true, brow: +brow.toFixed(2), scratch: true, mops, line: "" };
-}
-
-function linePicture(ctx, t, engine) {
-  plank(ctx);
-  drawCrateScratch(ctx, ZOOM_WORD);
-  const mops = mopsLooking(ctx, engine, 1);
   const sq = drawSquatchArt(ctx, SQ_AT.x, SQ_AT.y, SQ_AT.scale, { line: 4, shadow: true });
-  return { pic: "line", zoom: true, brow: 1, scratch: true, mops, squatch: !!sq, line: EGG_LINES.crate[0].text };
+  return { pic: "zoom", zoom: true, brow: +brow.toFixed(2), scratch: true, mops, squatch: !!sq, mopsScale: MOPS_AT.scale, sqScale: SQ_AT.scale, word: ZOOM_WORD, line: t >= EGG_CRATE_LOOK ? EGG_LINES.crate[0].text : "" };
 }
 
-/** The zoom's pictures (cutaway.js, id "eggcrate"): the look, then the same picture behind Squatch's line. */
-export const EGG_CRATE_PANELS = Object.freeze([lookPicture, linePicture]);
-/** The look plays by itself; the line picture is drawn behind the engine's bubble, so it does not wait on its own. */
-export const EGG_CRATE_AUTOS = Object.freeze([EGG_CRATE_LOOK, 0]);
+/** The zoom (cutaway.js, id "eggcrate"): one picture; the look runs EGG_CRATE_LOOK seconds, then the line is said over it. */
+export const EGG_CRATE_PANELS = Object.freeze([zoomPicture]);
+/** The picture is not a step of its own (egg-crate.js plays it under its look and its line): nothing auto here. */
+export const EGG_CRATE_AUTOS = Object.freeze([0]);

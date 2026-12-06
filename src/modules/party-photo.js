@@ -13,7 +13,7 @@
  *   count    "Say cheese!", three red lights on the camera, a beep each second: 3, 2, 1. Now the gap left for
  *            Squatch in the front row glows, the chip "Squatch: join the group photo" and JOIN · photo: safe until
  *            the click;
- *   flash    the click: a small burst at the lens. In his place, the photo has him in it (+25, once): the whole
+ *   flash    the click: a small burst at the lens. In his place, the photo has him in it (+2, once): the whole
  *            screen shows the Polaroid of the group with him in costume, closed with a tap. Not there: the photo
  *            is taken without him and no close-up shows;
  *   back     everyone walks back, the band onto the stage; then the second song starts. Still in the row
@@ -21,10 +21,11 @@
  * No camera countdown and no flash at any other time. The state is `p.shot`; party-free.js runs it.
  */
 import { CAST, stepTo, stepClear, CLEAR_OF_SQUATCH } from "./party-hall.js";
+import { STAR_SPLIT } from "./star-split.js";
 import { rr, oval, drawBand, drawOutfit, LOOKS } from "./party-art.js";
 
 // Pinned (R60, docs/TUNING-PINS.json): a photo with Squatch in it is 25.
-export const PHOTO_BONUS = 25;
+export const PHOTO_BONUS = STAR_SPLIT.party.photo;
 // PLACEHOLDERS for Brian: every number below (how long each step lasts, how far the Croc Boy steps forward, how fast
 // people walk, the kid's time to join, the count, the flash, the pause after the click, how fast Squatch walks to
 // his place, and how soon a tap may close the Polaroid).

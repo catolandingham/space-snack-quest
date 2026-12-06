@@ -6,13 +6,13 @@
  * Not there on morning one (Brian 2026-11-30): it is drawn and tappable from the next time Squatch is home.
  * An optional tap for curious players: no yellow outline, no glow, no chip. It plays only when Mops is standing in the
  * room (egg-run.js eggHomeReady) and the goal's yellow thing is not what was tapped.
- * The scratch and the zoom are egg-crate-art.js. Mops is the engine's drawing, with one brow stroke. Squatch, on the
- * line picture, is the game's own close-up drawing. The line is the engine's own bubble, over that picture.
+ * The scratch and the zoom are egg-crate-art.js. Mops is the engine's drawing, with one brow stroke. Squatch is the game's
+ * own close-up drawing, in the same one picture from start to end. The line is the engine's own bubble, over that picture.
  */
 import { EGG_LINES } from "./egg-lines.js";
 import { markEggFound } from "./egg-found.js";
 import { eggHomeReady, eggOn, eggYields, startEgg, settleEgg, eggDoubleTap, eggWobbleStart, eggWobble } from "./egg-run.js";
-import { CRATE_POOP, EGG_CRATE_PENDING, EGG_CRATE_ID, EGG_CRATE_LOOK, drawCrateScratch } from "./egg-crate-art.js";
+import { CRATE_POOP, EGG_CRATE_PENDING, EGG_CRATE_ID, EGG_CRATE_LOOK, EGG_CRATE_HEADS, EGG_CRATE_CLEAR, drawCrateScratch } from "./egg-crate-art.js";
 
 export { CRATE_POOP, EGG_CRATE_PENDING, drawCrateScratch };
 const CRATE_BASELINE = 526.02; // the crate bed's floor line (room-model.js HOME_BASELINES.bed.back 526) and a hair
@@ -26,6 +26,8 @@ export function eggCrateDrawn() {
 export function createEggCrate(bridge) {
   const E = () => bridge.engine();
   let run = null;
+  // the line's bubble sits over the Squatch drawn in the zoom, off the scratched word
+  bridge.addOverPlace && bridge.addOverPlace(EGG_CRATE_ID, { heads: EGG_CRATE_HEADS, clear: EGG_CRATE_CLEAR });
   // Brian 2026-11-30: the scratch "shouldn't be there morning one": while the Day 1 morning runs (morning.js, through
   // Squatch home alone) it is not drawn and not tappable; it is there from the next time he is home
   const morningOne = () => {
@@ -68,11 +70,16 @@ export function createEggCrate(bridge) {
       run = startEgg(e, { mf: m.f }, (r) => e.face("mops", r.saved.mf));
       e.set("ctrl", false);
       const line = EGG_LINES.crate[0];
-      // the look plays by itself; then his line, over the same zoom, waits for NEXT; then the room is back
+      // ONE picture all through (Brian 2026-11-30, "super glitchy and overlapping"): the look plays by itself under it (a story
+      // step that draws the picture, so the step after it follows in the same frame: no frame of the room between), then his
+      // line, over the same picture at the same time on, waits for NEXT; then the room is back
       markEggFound("crate");
+      const pic = { k: "cutaway", id: EGG_CRATE_ID, panel: 0, el: 0 };
+      const look = e.until((dt) => (pic.el += dt || 0) >= EGG_CRATE_LOOK);
+      look.over = pic;
       const said = e.say(line.who, line.text, line.style);
-      said.over = { k: "cutaway", id: EGG_CRATE_ID, panel: 1 };
-      run.play([e.run(() => e.face("mops", e.pos("mops").x > CRATE_POOP.x1 ? -1 : 1)), { k: "cutaway", id: EGG_CRATE_ID, panel: 0, auto: EGG_CRATE_LOOK }, said, e.run(() => run.end(true))]);
+      said.over = pic;
+      run.play([e.run(() => e.face("mops", e.pos("mops").x > CRATE_POOP.x1 ? -1 : 1)), look, said, e.run(() => run.end(true))]);
       return true;
     },
     running: () => !!run && !run.ended,
