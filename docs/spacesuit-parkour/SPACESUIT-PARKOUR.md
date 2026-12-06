@@ -254,6 +254,10 @@ The cabinet is drawn on top of the locked hall for now. Picture pixels of that l
 
 Cutscene skip timing is open. Brian recalls a rule where tap-to-skip only becomes available after some time. Options: skip anytime, skip only after a couple of seconds, or skip only after the cutscene has been seen once. Match whatever rule the main game uses when merging.
 
+## Reference
+
+The feel of the run follows Temple Run (Brian, Dec 5 2026). The camera sits behind him, looking down the catwalk on the outside of the station. The page `side-games/spacesuit-parkour-feel.html` is only a short look at that view. The rest of the run is not built yet.
+
 ## For the next builder
 
 These stills were drawn with the game's own Squatch and the real octopus. The party clothes are the dress-up pieces (top hat, sunglasses, orange shirt, yellow boots). The goat horns are not drawn. Both suits are layers on top. `render-stills.mjs` in this folder draws the stills again. It is not the game. The game is `src/modules/spacesuit-parkour.js`. Test: `node tests/spacesuit-parkour.mjs` with `SSQ_PORT_OFFSET` set.
