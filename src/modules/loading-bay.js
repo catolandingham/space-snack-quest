@@ -72,7 +72,7 @@ import { startAlarm, tickAlarm, guardCones, alarmCatcher, addAlarmPlace, ALARM, 
 import { drawHall } from "./party-draw.js";
 import { drawMark, drawPerson, drawTuft, LOOKS } from "./party-art.js";
 import { tickVent, moveTufts, ventTufts, TUFT_PUFF } from "./party-vent.js";
-import { tickVentVacuum, ventVacuum, drawVentVacuum } from "./vent-vacuum.js";
+import { tickVentVacuum, ventVacuum, drawVentTufts } from "./vent-vacuum.js";
 import { BAY_VENT } from "./evening-place.js";
 import { drawHeart, drawCrates } from "./lunch-sneak-art.js";
 import { partyLine } from "./party-lines.js";
@@ -1712,8 +1712,7 @@ function crowdAt(c, t) {
     drawPeople(ctx, b, t);
     if (b.alarm) for (const g of b.alarm.guards.filter((q) => q.room === "hangar")) drawPerson(ctx, g.x, g.y, adultPxFor("hangar") * 1.02, LOOKS.guard, Math.cos(g.a) < 0 ? -1 : 1, t);
     // his fur on the grate and in the air: over everyone, the alarm's guards too (Brian, 2026-12-05, answer 3; the night bay and the hall do the same)
-    drawVentVacuum(ctx, b.vacuumDrawn);
-    for (const tf of b.tuftsDrawn || []) drawTuft(ctx, tf.x, tf.y, tf.s, tf.rot);
+    drawVentTufts(ctx, b.tuftsDrawn, b.vacuumDrawn, drawTuft);
     drawMarks(ctx, b, t);
     // one heart over Mops after he gives the box (hearts are for Squatch)
     if (b.heartAt != null && t - b.heartAt < 1.5) {

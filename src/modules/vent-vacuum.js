@@ -14,7 +14,7 @@ import { drawNightVacuum } from "./night-vacuum.js";
 import { ventDistance, VENT } from "./party-vent.js";
 
 /** The numbers (seconds, world pixels). `hold`: how long the vent stays stuck with fur after the alarm, so the player sees what is left. */
-export const VAC = Object.freeze({ hold: 1, rollIn: 0.8, perTuft: 0.35, suckMax: 1, bump: 0.4, rollOut: 0.7, scale: 0.8, off: 60, floorDrop: 14, intakeUp: 22 });
+export const VAC = Object.freeze({ hold: 1, rollIn: 0.8, perTuft: 0.35, suckMax: 1, bump: 0.4, rollOut: 0.7, scale: 0.8, off: 60, floorDrop: 14, intakeIn: 26, intakeUp: 9, gap: 14 });
 
 const ease = (u) => u * u * (3 - 2 * u);
 
@@ -26,7 +26,7 @@ export function suckTime(n) {
 function place(vac, at) {
   const V = VAC,
     edge = vac.dir > 0 ? -V.off : 960 + V.off,
-    stop = at.x - vac.dir * 4;
+    stop = at.x - vac.dir * (V.intakeIn + V.gap); // its front edge (the intake) stops at the near edge of the pile, so the fur is in front of it, not under it
   if (vac.ph === "in") vac.x = edge + (stop - edge) * ease(Math.min(1, vac.t / V.rollIn));
   else if (vac.ph === "out") vac.x = stop + (edge - stop) * ease(Math.min(1, vac.t / V.rollOut));
   else vac.x = stop;
@@ -77,7 +77,8 @@ export function tickVentVacuum(P, dt, o) {
     const dur = suckTime(vac.n) || 0.001,
       per = dur / Math.max(1, vac.n),
       cur = Math.min(vac.n - 1, Math.floor(vac.t / per));
-    const intake = { x: vac.x + vac.dir * 2, y: vac.y - VAC.intakeUp };
+    // the intake is the front edge of its body, at mid-height: the tuft slides in there, under the body
+    const intake = { x: vac.x + vac.dir * VAC.intakeIn, y: vac.y - VAC.intakeUp };
     if (cur > vac.i) {
       vac.i = cur;
       ev = "suck";
@@ -116,4 +117,17 @@ export function drawVentVacuum(ctx, d) {
   ctx.translate(-d.x, -d.y);
   drawNightVacuum(ctx, { x: d.x, y: d.y, face: d.face, a: 0, spin: 0, bump: d.bump });
   ctx.restore();
+}
+
+/**
+ * Draws a vent's tufts and its vacuum in the right order: the tufts being sucked first (they go INTO the front intake, so
+ * the vacuum's body is drawn over them), then the vacuum, then every other tuft over everything (Brian, 2026-12-05, "Tufts
+ * go into it"). `tufts` come from ventTufts (the ones being sucked carry `sucking: true`); `draw(ctx, x, y, s, rot)` is drawTuft.
+ */
+export function drawVentTufts(ctx, tufts, vac, draw) {
+  const list = tufts || [];
+  const under = (tf) => !!vac && !!tf.stuck; // every tuft stuck on the grate is under it while it is there; only the ones in the air are over it
+  for (const tf of list) under(tf) && draw(ctx, tf.x, tf.y, tf.s, tf.rot);
+  drawVentVacuum(ctx, vac);
+  for (const tf of list) under(tf) || draw(ctx, tf.x, tf.y, tf.s, tf.rot);
 }

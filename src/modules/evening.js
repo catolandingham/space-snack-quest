@@ -67,7 +67,7 @@ import { drawNightTint, noteNightPicture, nightDrawn, nightPictureFor } from "./
 import { withCameraLayer } from "./bay-camera.js";
 import { drawBayVentPull } from "./vent-pull.js";
 import { tickVent, moveTufts, ventTufts, TUFT_PUFF } from "./party-vent.js";
-import { tickVentVacuum, ventVacuum, drawVentVacuum } from "./vent-vacuum.js";
+import { tickVentVacuum, ventVacuum, drawVentTufts } from "./vent-vacuum.js";
 import { eveningWords } from "./evening-lines.js";
 import { cutawaySteps } from "./cutaway.js";
 import { POKER_ID, POKER_LIFT, resetPokerCutaway, pokerHandAt, pokerHoleAt, pokerAwaitingTap, openPokerHand, startPokerLift, pokerLiftTick, pokerEggLines, pokerSpeakerAt, pokerHandShown } from "./card-night-cutaway.js";
@@ -2662,8 +2662,7 @@ export function createEvening(bridge) {
       ctx.restore();
     }
     // his fur drifting to the floor vent (stuck ones and the ones in the air, over everyone)
-    drawVentVacuum(ctx, ventVacuumNow);
-    for (const tf of ventTuftsNow) drawTuft(ctx, tf.x, tf.y, tf.s, tf.rot);
+    drawVentTufts(ctx, ventTuftsNow, ventVacuumNow, drawTuft);
     const adult = adultPxFor("hangar");
     // "?" over a robot (or a guard) while its cone is on him and it is registering him
     for (const q of questions(s)) {

@@ -16,11 +16,27 @@ import { startGame, root, sleep } from "./game-page.mjs";
 
 const { BAY_VENT } = await import(join(root, "src", "modules", "evening-place.js"));
 const { HALL } = await import(join(root, "src", "modules", "party-hall.js"));
-const { VAC, suckTime } = await import(join(root, "src", "modules", "vent-vacuum.js"));
+const { VAC, suckTime, drawVentTufts } = await import(join(root, "src", "modules", "vent-vacuum.js"));
+const { ventTufts } = await import(join(root, "src", "modules", "party-vent.js"));
 const g = await startGame({ port: 9871, name: "vent vacuum" });
 const PHONE = { width: 375, height: 812, isMobile: true, hasTouch: true, deviceScaleFactor: 1 };
 
 g.check("the clean is about 3 seconds from rolling in to gone (1 tuft to 8)", [1, 4, 8].every((n) => { const t = VAC.rollIn + suckTime(n) + VAC.bump + VAC.rollOut; return t >= 1.9 && t <= 3.2; }), [1, 4, 8].map((n) => VAC.rollIn + suckTime(n) + VAC.bump + VAC.rollOut));
+
+// Draw order (Brian, 2026-12-05, "Tufts go into it"): a tuft being sucked is drawn BEFORE (under) the vacuum; the rest after.
+{
+  const order = [],
+    ctx = new Proxy({}, { get: (_, k) => (k === "canvas" ? {} : () => (order.push("vacuum"), undefined)), set: () => true });
+  drawVentTufts(ctx, [{ x: 1, y: 1, s: 20, rot: 0, stuck: true }, { x: 2, y: 2, s: 9, rot: 0, stuck: true, sucking: true }, { x: 3, y: 3, s: 20, rot: 0 }, { x: 4, y: 4, s: 20, rot: 0, stuck: true }], { x: 200, y: 500, face: 1, bump: 0, k: 0.8 }, (c, x) => order.push(x === 2 ? "sucked" : "other"));
+  const v0 = order.indexOf("vacuum"), v1 = order.lastIndexOf("vacuum");
+  g.check("every tuft stuck on the grate, the one being sucked included, is drawn before (under) the vacuum; only a tuft in the air is drawn after it", order.slice(0, v0).includes("sucked") && v0 === 3 && order.slice(v1 + 1).join() === "other", order.slice(0, 4).concat(order.slice(-3)));
+  // and the vent hands out the sucked ones flagged, sliding to the vacuum's front intake and shrinking to nothing there
+  const P = { vent: { tufts: [], stuck: [{ vx: 100, vy: 400, x: 100, y: 400, rot: 0, sk: 0.5, ex: 126, ey: 405 }, { vx: 100, vy: 400, x: 90, y: 400, rot: 0, sk: 1, ex: 126, ey: 405 }, { vx: 100, vy: 400, x: 110, y: 400, rot: 0 }] } };
+  const t = ventTufts(P, { x: 100, y: 400 });
+  g.check("a tuft goes toward the front intake as it shrinks (half way: half size, half way there; done: gone)", t.length === 2 && t.filter((q) => q.sucking).length === 1 && Math.abs(t.find((q) => q.sucking).x - 113) < 0.01 && t.find((q) => q.sucking).s < t.find((q) => !q.sucking).s, t);
+  const front = VAC.intakeIn;
+  g.check("the intake is at the vacuum's front edge, inside its body (about 26 px of its 30 px half length)", front > 20 && front < 30, front);
+}
 
 // Common helpers, run in the page. Each scene gives: now() { tufts, vacuum, alarm }, state() { vent, alarm }.
 const HELP = `
@@ -101,7 +117,7 @@ function verdict(name, o, at) {
   g.check(name + ": nothing happens during the alarm (the fur stays, no vacuum)", !o.during.vac && o.during.stuckMin >= 1, o.during);
   g.check(name + ": once the alarm is over the vacuum rolls in from the nearest edge (off the left, the vent is on the left)", o.alarmOver && s.appearAt != null && s.firstX < 0, { alarmOver: o.alarmOver, appearAt: s.appearAt, firstX: s.firstX });
   g.check(name + ": it waits a moment after the alarm so the fur is seen first (1 s)", s.appearAt != null && s.appearAt >= VAC.hold - 0.1, s.appearAt);
-  g.check(name + ": it reaches the vent, bumps once and goes back off the edge it came from", s.maxX >= at.x - 12 && s.bump && s.face0 === 1 && s.faceN === -1 && s.goneAt != null, { maxX: s.maxX, at: at.x, bump: s.bump, face0: s.face0, faceN: s.faceN });
+  g.check(name + ": it reaches the vent, bumps once and goes back off the edge it came from", s.maxX >= at.x - VAC.intakeIn - VAC.gap - 12 && s.maxX <= at.x - VAC.intakeIn - VAC.gap + 12 && s.bump && s.face0 === 1 && s.faceN === -1 && s.goneAt != null, { maxX: s.maxX, at: at.x, bump: s.bump, face0: s.face0, faceN: s.faceN });
   g.check(name + ": the tufts shrink away one by one and the drawn count goes to 0", o.before.tufts >= 1 && Math.min(...s.tuftCounts) === 0 && s.tuftCounts[s.tuftCounts.length - 1] === 0 && o.after.tufts === 0 && o.after.stuck === 0, { before: o.before.tufts, counts: s.tuftCounts.filter((_, i) => i % 6 === 0) });
   g.check(name + ": a tuft is drawn smaller as it goes in (it shrinks, it does not just vanish)", s.sizes.some((z) => z > 0 && z < 22), [...new Set(s.sizes)]);
   const dur = s.vacFrames / 30;

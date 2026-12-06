@@ -156,7 +156,7 @@ export function ventTufts(P, at = HALL.vent) {
     .filter(here)
     .map((q) => {
       const k = q.sk || 0;
-      return { x: q.x + ((q.ex ?? q.x) - q.x) * k, y: q.y + ((q.ey ?? q.y) - q.y) * k, s: S * (1 - k), rot: q.rot + k * 6, stuck: true };
+      return { x: q.x + ((q.ex ?? q.x) - q.x) * k, y: q.y + ((q.ey ?? q.y) - q.y) * k, s: S * (1 - k), rot: q.rot + k * 6, stuck: true, sucking: k > 0 };
     })
     .filter((q) => q.s > 0.5);
   return [...stuck, ...air];
