@@ -431,11 +431,18 @@ export function createBedtimeStory(bridge) {
     e.face("mops", -1);
     const m = e.pos("mops");
     record.tuck = { blanket: S.blanket, mops: { x: Math.round(m.x), y: Math.round(m.y) } };
+    // (the gift beat, mops-gift.js, comes next: the player is Mops and leaves the rocket and stamps the note; then the sleep)
+    return true;
+  }
+  // 4d-. Mops starts to fall asleep where he stands (after the gift, or right after the tuck-in without it).
+  function sleepBegin() {
+    const e = E(),
+      m = e.pos("mops");
     // from here this file draws Mops (the room's drawing of him, turned as he falls asleep: mops-asleep-art.js)
     S.mo = { x: m.x, floor: m.y, turn: 0, eyes: "", headDrop: 0, jitter: 0 };
     e.set("moPose", "hidden");
+    on = true;
     phase("droop");
-    return true;
   }
   // 4d. Mops nods off standing up: his head sinks and his eyes shut.
   function droop(dt) {
@@ -524,11 +531,15 @@ export function createBedtimeStory(bridge) {
     ctx.restore();
   };
 
+  // The wordless parts of falling asleep, each a step: he nods off, tips over, snores three times, the room fades to black.
+  const sleepSteps = (e) => [e.run(sleepBegin), e.until(droop), e.until(tip), e.until(roll), ...Array.from({ length: BEDTIME_PACE.snores }, () => e.until(snore)), e.until(fade)];
+
   return {
     /** The queue steps of the whole bedtime story, from the end of the TV story to the fade to black. */
     steps() {
       const e = E(),
-        away = bridge.beat && bridge.beat("ch1-costume-away");
+        away = bridge.beat && bridge.beat("ch1-costume-away"),
+        gift = bridge.beat && bridge.beat("ch1-mops-gift");
       return [
         // first Mops puts the party's costume on top of the closet: "No more costumes. Ever." (costume-away.js, fix 43)
         ...((away && away.steps(BEDTIME_WALKS.mops)) || []),
@@ -560,12 +571,13 @@ export function createBedtimeStory(bridge) {
         e.until(yawn),
         e.until(lie),
         e.until(tuck),
-        e.until(droop),
-        e.until(tip),
-        e.until(roll),
-        ...Array.from({ length: BEDTIME_PACE.snores }, () => e.until(snore)),
-        e.until(fade),
+        // the player is Mops and leaves the gift (mops-gift.js; it queues the sleep itself, so without it the sleep follows here)
+        ...(gift ? gift.steps() : sleepSteps(e)),
       ];
+    },
+    /** The steps of falling asleep, after the tuck-in and the gift: Mops nods off beside the bed, the snores, the fade to black. */
+    sleepSteps() {
+      return sleepSteps(E());
     },
     /**
      * Drawn over the room (60-frame-draw.js, after the people): Squatch while he hops into bed and from the yawn on,
@@ -646,10 +658,13 @@ export function createBedtimeStory(bridge) {
       const e = E();
       // (over once the fade has ended, whatever else happened)
       if (!on || !e || !S || S.phase === "end") return (on = false);
+      const gift = bridge.beat && bridge.beat("ch1-mops-gift"),
+        giftOn = !!(gift && gift.active());
+      // (the gift step, its switch card, the player's PUT and STAMP and the walks between are part of the night: Squatch stays drawn in bed, the music stays "bedtime")
       const c = e.current(),
-        mine = !c || c.k === "do" || c.k === "until" || (c.k === "bub" && (c.who === "sq" || c.who === "mops")) || (c.k === "cutaway" && (c.id === BEDTIME_STORY_ID || c.id === GUARDIANS_ID || c.id === LASTCAKE_ID));
+        mine = giftOn || !c || c.k === "do" || c.k === "until" || (c.k === "bub" && (c.who === "sq" || c.who === "mops")) || (c.k === "cutaway" && (c.id === BEDTIME_STORY_ID || c.id === GUARDIANS_ID || c.id === LASTCAKE_ID));
       // (something else up, or the player has control, or he is out of the room: cut short by a restart; it is over)
-      if (!mine || e.get("ctrl") || e.room() !== "closet") on = false;
+      if (!mine || (e.get("ctrl") && !giftOn) || e.room() !== "closet") on = false;
       return on;
     },
     /**

@@ -31,7 +31,7 @@
  */
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
-import { startGame, root } from "./game-page.mjs";
+import { startGame, root, GIFT_HELPER } from "./game-page.mjs";
 
 const linesFile = join(root, "src", "modules", "home-morning-lines.js");
 const { HOME_MORNING_LINES = [] } = existsSync(linesFile) ? await import(linesFile) : {};
@@ -42,6 +42,7 @@ const LUNCH = "He forgot his lunch!";
 const g = await startGame({ port: 9743, name: "home-morning" });
 const { page, errors } = await g.open("?ch=1", { width: 375, height: 812, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
 await page.evaluate(() => window.__ss.lockedReady);
+await page.evaluate(GIFT_HELPER);
 // Sound on, as a player taps it (the music's cue is only followed while sound is on).
 await new Promise((r) => setTimeout(r, 1200));
 await page.click("#ss-sound");
@@ -60,6 +61,7 @@ const asleep = await page.evaluate(() => {
   window.SSQ.engine().tvStory();
   const bed = window.SSQ.beat("ch1-bedtime-story");
   for (let i = 0; i < 6000; i++) {
+    window.__playGift && window.__playGift();
     if (bed.debug().phase === "fade") return true;
     ss.tick(0.05);
     const c = n.cur;
@@ -85,7 +87,10 @@ const run = !(registered && asleep)
         const next = () => ((n.bt = 1), ss.opTap());
         out.shownBefore = ss.shown();
         // the bedtime story's sleep, then Day 2 starts (no tap)
-        for (let i = 0; i < 400 && !n.ch1Day2; i++) ss.tick(0.05);
+        for (let i = 0; i < 400 && !n.ch1Day2; i++) {
+          ss.tick(0.05);
+          n.cur && n.cur.k === "card" && ((n.bt = 1), ss.opTap());
+        }
         out.day2 = !!n.ch1Day2;
         // 1. the wordless parts: count how long each plays, and that nothing waits for a tap
         let phase = step(),
