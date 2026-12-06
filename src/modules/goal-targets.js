@@ -35,7 +35,7 @@ export const GOAL_TARGETS = {
   "closet:undress": { trace: { x0: 30, x1: 172, y0: 188, y1: 352 } }, // the closet (party P8c, home early: costume off)
   // The end of Day 1, played as Mops (mops-gift.js): the floor at the foot of the bed first (PUT · rocket), then the note tied to the rocket (STAMP · note)
   "closet:mg-put": { rect: GIFT_PLACES.floor }, // the floor at the foot of the bed, where the rocket is set down
-  "closet:mg-stamp": { trace: NOTE_TRACE, source: () => giftOutlineSource(), line: DRAWN_OUTLINE },
+  "closet:mg-stamp": { trace: NOTE_TRACE, source: () => giftOutlineSource() },
   // The home morning, Day 2 (home-morning.js): one thing at a time
   "closet:hm-rocket": { trace: TRACE.rocket, source: () => outlineSource("rocket") }, // the Guardians' toy rocket
   // the wardrobe (the box is in it), taller on Day 2 (tall-closet.js): traced from the home picture with it drawn on
