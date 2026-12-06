@@ -334,7 +334,7 @@ export function startSpacesuitFeel(canvas, options) {
 
   function win() {
     if (phase !== "play" && phase !== "ending") return;
-    shownStars += flies.length;
+    for (const fly of flies) shownStars += fly.n || 1;
     flies.length = 0;
     if (phase === "play") finishTime = playTime;
     phase = "win";
@@ -2198,7 +2198,6 @@ export function startSpacesuitFeel(canvas, options) {
         card = "lose";
         cardTime = 0;
       }
-      if (onTick) onTick(snapshot());
     } else if (phase === "play" || phase === "ending") {
       bank += dt * speedMul;
       if (bank > 0.45) bank = 0.45;
