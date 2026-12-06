@@ -36,6 +36,7 @@ import { LUNCH_PLACES, DOOR_WAY, WATCHERS, WANDERERS, wandererNow, COUNTER_WATCH
 import { createSneakCarry, setSneakCarryMind, notePlayScreen } from "./sneak-carry.js";
 import { setDuckHold } from "./duck-hold.js";
 import { lunchWords } from "./lunch-sneak-lines.js";
+import { plaqueLookSpots } from "./hall-plaque-look.js";
 import { drawCrates, drawPlate, drawLunchGoalLine, drawHeart, drawBagInPaw, drawReach, drawPie, sqPawAt, pieY, BAG_IN_HALL, drawWetStreaks, drawLookCone, drawHeartsUp } from "./lunch-sneak-art.js";
 import { drawMopBucketBack, drawMopBucketFront } from "./mop-bucket.js";
 import { drawHeartCone } from "./party-free-art.js";
@@ -762,8 +763,9 @@ export function createLunchSneak(bridge) {
       standing && out.push(...hidePlaces(), ballSpot());
       return out;
     }
-    if (e.room() === "passage" && l.step === "give") return [reachSpot("lu-give", "button-give", mopsBox(), give)];
-    if (e.room() === "passage" && l.step === "back") return [spot("lu-back", "", { x: HALLWAY_SPOTS.back.x, y: HALLWAY_SPOTS.back.y, r: HALLWAY_SPOTS.back.r }, null, null)];
+    // (the plaque's LOOK comes after the goal's own spot, so the goal wins the big button; hall-plaque-look.js)
+    if (e.room() === "passage" && l.step === "give") return [reachSpot("lu-give", "button-give", mopsBox(), give), ...(standing ? plaqueLookSpots(bodyWidth(sqScale())) : [])];
+    if (e.room() === "passage" && l.step === "back") return [spot("lu-back", "", { x: HALLWAY_SPOTS.back.x, y: HALLWAY_SPOTS.back.y, r: HALLWAY_SPOTS.back.r }, null, null), ...(standing ? plaqueLookSpots(bodyWidth(sqScale())) : [])];
     if (inHall() && l.step === "snack" && !l.alarm && l.pies === 3) return [reachSpot("lu-snack", "button-snack", plateBox(), takeSnack)];
     return [];
   }
@@ -811,7 +813,8 @@ export function createLunchSneak(bridge) {
     // rolled up: the L2 ball (the older program's drawing, DECISIONS C3) at his size, where he stands. Hidden behind
     // something (the counter, the crates) he is that ball too, never standing or squashed: only in a plant are just his
     // eyes shown (Brian 2026-11-26, the loading bay video at 0:08.7: "If he's hiding, he should be in the ball").
-    const balled = l.pose === "ball" || ducked || (l.pose === "hidden" && l.hideAt === "crate");
+    // (the crates are not one of those: he hides in them as eyes at their seam, Brian 2026-11-26 lunch note 0:13, the crate-eyes decision as logged in DECISIONS.md; the audit of 2026-12-04 found the ball drawn behind the stack and the gap blank)
+    const balled = l.pose === "ball" || ducked;
     balled && e.ball && extra.push({ y: s.y, f: () => e.ball.drawOn(ctx0, s.x, s.y - 16 * (k / 1.65), k / 1.65) });
     l.counter && extra.push({ y: COUNTER_SPOTS.plate.y, f: () => drawPlate(ctx0, l.pies) });
     // The one highlight (the dashed gold line, no glow; Brian 2026-11-26) round what `glowing` names, drawn just after
@@ -876,7 +879,7 @@ export function createLunchSneak(bridge) {
       squatch: hidden || ducked || l.pose === "up" ? (l.pose === "up" ? { x: s.x, y: s.y, f: s.f || -1, walk: 0, pose: "stand" } : { x: s.x, y: s.y, pose: "hidden" }) : { x: s.x, y: s.y, f: s.f || 1, walk: e.walkPhase(), pose: "stand" },
       // (tests: how he is drawn low, "ball" when ducked or rolled up)
       low: ducked || l.pose === "ball" ? "ball" : "",
-      eyes: hidden && l.hideAt === "plant" ? { ...LUNCH_PLACES.plant.eyes } : null,
+      eyes: hidden && l.hideAt === "plant" ? { ...LUNCH_PLACES.plant.eyes } : hidden && l.hideAt === "crate" ? { ...LUNCH_PLACES.crate.eyes } : null,
       marks,
       shout,
       alarm: !!a && a.phase !== "shout" && a.phase !== "run" && a.phase !== "calm",

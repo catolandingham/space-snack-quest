@@ -50,7 +50,7 @@ Half one is P1 to P5 (peek to dress-up), built first. Half two is P6 to P8. The 
 | 29 | P5. Action button at the closet | OPEN · closet | button | one | approved | Brian 2026-11-23: 6A (home alone) |
 | 30 | P5. Over the meter in the full-screen dress-up | Disguised enough | meter | one | approved | Brian 2026-11-24: Yes to all |
 | 31 | P5. One big button under Squatch once the meter is full | GO · party | button | one | approved | Brian 2026-11-24: Yes to all |
-| 32 | P6. Action button in the dance spotlight | DANCE · circle | button | two | approved | Brian 2026-11-24: Yes to all |
+| 32 | P6. Action button in the dance spotlight | DANCE | button | two | approved | Brian 2026-11-24: Yes to all; 2026-12-05: just DANCE, no "circle" |
 | 33 | P6. The camera tourist, as the red light counts 3-2-1 | Say cheese! | guest | two | approved | Brian 2026-11-24: Yes to all |
 | 34 | P6. The bartender, the first time she glances at his paw in the snacks | ...Nice gloves. | bartender | two | approved | Brian 2026-11-24: Yes to all |
 | 35 | P6. The bartender, the second time; then she runs to the alarm | Wait a second... fur! | bartender | two | approved | Brian 2026-11-24: Yes to all |

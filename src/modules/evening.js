@@ -66,7 +66,7 @@ import { HALLWAY_CRAYON, CRAYON_ON_WALL } from "./ganitor.js";
 import { drawNightTint, noteNightPicture, nightDrawn, nightPictureFor } from "./night-look.js";
 import { withCameraLayer } from "./bay-camera.js";
 import { drawBayVentPull } from "./vent-pull.js";
-import { VENT } from "./party-vent.js";
+import { tickVent, moveTufts, ventTufts } from "./party-vent.js";
 import { eveningWords } from "./evening-lines.js";
 import { cutawaySteps } from "./cutaway.js";
 import { POKER_ID, POKER_LIFT, resetPokerCutaway, pokerHandAt, pokerHoleAt, pokerAwaitingTap, openPokerHand, startPokerLift, pokerLiftTick, pokerEggLines, pokerSpeakerAt, pokerHandShown } from "./card-night-cutaway.js";
@@ -1737,25 +1737,18 @@ export function createEvening(bridge) {
       }
     } else ((s.seenBy = ""), (s.seenT = 0));
     // The bay's floor vent is on (its swirl is in the locked night picture): the party's vent rule (party-vent.js VENT).
-    // Standing too close, a tuft of his fur lifts off him and drifts in; staying, the fur goes in and the night robot
+    // Standing too close, a tuft of his fur lifts off him and drifts to the grate and sticks on it; staying, the night robot
     // sounds the alarm ("by the vent"). Rolled up or hidden, the vent takes nothing.
-    const v = s.vent || (s.vent = { t: 0, tufts: [] });
-    for (const tf of v.tufts) tf.k += dt / VENT.drift;
-    v.tufts = v.tufts.filter((tf) => tf.k < 1);
+    s.vent || (s.vent = { t: 0, tufts: [], shake: 0, stuck: [] });
+    moveTufts(s, dt);
     // (the party hall's floor vent is on at night one too: one vent rule everywhere, PLACEHOLDER, coordinator 2026-11-26)
     const fv = r === "hangar" ? BAY_VENT.floor : r === "hall" && NIGHT_STEPS.includes(s.step) ? HALL.vent : null;
-    if (fv && on && s.pose === "stand" && !s.alarm && Math.hypot(sqAt.x - fv.x, (sqAt.y - fv.y) * 1.4) <= VENT.near) {
-      const first = v.t === 0;
-      v.t += dt;
-      (first || !v.tufts.length) && v.tufts.push({ k: 0, x0: sqAt.x, y0: sqAt.y - 30 });
-      first && sound.effect("slip");
-      if (v.t >= VENT.stay) {
-        v.t = 0;
-        for (let i = 0; i < 6; i++) v.tufts.push({ k: -i * 0.08, x0: sqAt.x + (i % 3) * 6 - 6, y0: sqAt.y - 20 - i * 4 });
-        // fur in a vent always rings the alarm (round 7, r5 9:57, q: 125): the room's own FUR alarm, robots awake or not
-        raise("fur-alarm", "where-vent");
-      }
-    } else v.t = 0;
+    {
+      const vt = tickVent(s, dt, sqAt, !!fv && on && s.pose === "stand" && !s.alarm, false, fv || HALL.vent, sqScale(r));
+      vt === "warn" && sound.effect("slip");
+      // fur in a vent always rings the alarm (round 7, r5 9:57, q: 125): the room's own FUR alarm, robots awake or not
+      vt === "fur" && raise("fur-alarm", "where-vent");
+    }
     // Rolled up: the ball rule (R43, the lunch's own reading of it): someone looking his way within reach for 2 s
     // notices the ball, the guards of an alarm too (then they see him, and the search goes on). Noticed with no alarm on:
     // the one capture rule, as for being seen standing.
@@ -2530,7 +2523,7 @@ export function createEvening(bridge) {
       unseen: !free(),
       // (Day 2's hall vent is off by day, as in the lunch sneak; on at night one, PLACEHOLDER: one vent rule everywhere)
       vent: NIGHT_STEPS.includes(s.step),
-      tufts: (s.vent && s.vent.tufts ? s.vent.tufts : []).filter((tf) => tf.k >= 0).map((tf) => ({ x: tf.x0 + (HALL.vent.x - tf.x0) * tf.k * tf.k, y: tf.y0 + (HALL.vent.y - tf.y0) * tf.k * tf.k, s: 9 * (1 - tf.k * 0.6), rot: tf.k * 6 })),
+      tufts: ventTufts(s, HALL.vent),
       squatch: s.pose === "stand" ? { x: sq.x, y: sq.y, f: sq.f || -1, walk: e.walkPhase(), pose: "stand" } : { x: sq.x, y: sq.y, pose: "hidden" },
       eyes: null,
       marks,
@@ -2626,6 +2619,8 @@ export function createEvening(bridge) {
       const sw = robotAt(SLEEPWALKER.id, s.sleeper.x, SLEEPWALKER.y);
       people.push({ y: sw.y, f: () => (bayDrew.sleeper = { x: Math.round(sw.x), y: Math.round(sw.y), awake: sleeperAwake(s.sleeper) }, drawSleeper(ctx, s.sleeper, sw, adultPxFor("hangar"), t)) });
     }
+    // (the tufts, stuck on the vent's grate or in the air, go over everything, Squatch too, below: Brian, 2026-12-05, answer 3)
+    const ventTuftsNow = ventTufts(s, BAY_VENT.floor);
     drawOrder(people).forEach((p) => p.f());
     s.pose === "hidden" && s.hideAt === "plant" && e.drawEyes(ctx, EV_BAY.plant.eyes.x, EV_BAY.plant.eyes.y);
     s.pose === "hidden" && s.hideAt === "crate" && e.drawEyes(ctx, (BAY_CRATE.x0 + BAY_CRATE.x1) / 2, BAY_CRATE.y0 + 6);
@@ -2657,13 +2652,8 @@ export function createEvening(bridge) {
       paper(ctx, 0, 0, "#ff9ec4", 30 * (1 - u * 0.5));
       ctx.restore();
     }
-    // his fur drifting into the floor vent
-    for (const tf of (s.vent && s.vent.tufts) || []) {
-      if (tf.k < 0) continue;
-      const kk = tf.k * tf.k,
-        V = BAY_VENT.floor;
-      drawTuft(ctx, tf.x0 + (V.x - tf.x0) * kk + Math.sin(tf.k * 8) * 10 * (1 - tf.k), tf.y0 + (V.y - tf.y0) * kk, 9 * (1 - tf.k * 0.6), tf.k * 6);
-    }
+    // his fur drifting to the floor vent (stuck ones and the ones in the air, over everyone)
+    for (const tf of ventTuftsNow) drawTuft(ctx, tf.x, tf.y, tf.s, tf.rot);
     const adult = adultPxFor("hangar");
     // "?" over a robot (or a guard) while its cone is on him and it is registering him
     for (const q of questions(s)) {

@@ -54,7 +54,7 @@ export const PARTY_LINES = Object.freeze([
   { id: "meter-disguised", half: 1, who: "meter", text: "Disguised enough", status: "approved", source: "Brian 2026-11-24: Yes to all" },
   { id: "button-go", half: 1, who: "button", text: "GO · party", status: "approved", source: "Brian 2026-11-24: Yes to all" },
   // P6, the party in disguise
-  { id: "button-dance", half: 2, who: "button", text: "DANCE · circle", status: "approved", source: "Brian 2026-11-24: Yes to all" },
+  { id: "button-dance", half: 2, who: "button", text: "DANCE", status: "approved", source: "Brian 2026-11-24: Yes to all; 2026-12-05: just DANCE, no \"circle\"" },
   { id: "guest-cheese", half: 2, who: "guest", text: "Say cheese!", status: "approved", source: "Brian 2026-11-24: Yes to all" },
   { id: "bartender-gloves", half: 2, who: "bartender", text: "...Nice gloves.", status: "approved", source: "Brian 2026-11-24: Yes to all" },
   { id: "bartender-fur", half: 2, who: "bartender", text: "Wait a second... fur!", status: "approved", source: "Brian 2026-11-24: Yes to all" },
