@@ -3,25 +3,27 @@
 
 | Lines | Heading |
 | --- | --- |
-| 25–37 | # Space Snack Quest |
-| 38–284 | ## Chapter 1 redesign (on main) |
-| 285–299 | ## Music credits |
-| 300–330 | ## Source and build |
-| 331–341 | ## Debug link |
-| 342–349 | ## Automatic checks |
-| 350–353 | ## Screen fit |
-| 354–379 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 380–391 | ## Scene 1 morning |
-| 392–395 | ## SKIP on the sing-along |
-| 396–399 | ## The morning's new order and lines that move on by themselves |
-| 400–403 | ## Chapter 1 kid robot |
-| 404–420 | ## Phase 1: kitchen and diner clarity |
-| 421–433 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 434–447 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 448–457 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 458–475 | ## Progression tests |
-| 476–502 | ## Left as they were |
+| 27–39 | # Space Snack Quest |
+| 40–286 | ## Chapter 1 redesign (on main) |
+| 287–301 | ## Music credits |
+| 302–332 | ## Source and build |
+| 333–343 | ## Debug link |
+| 344–351 | ## Automatic checks |
+| 352–355 | ## Screen fit |
+| 356–381 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 382–393 | ## Scene 1 morning |
+| 394–397 | ## SKIP on the sing-along |
+| 398–401 | ## The morning's new order and lines that move on by themselves |
+| 402–405 | ## Chapter 1 kid robot |
+| 406–422 | ## Phase 1: kitchen and diner clarity |
+| 423–435 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 436–449 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 450–459 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 460–477 | ## Progression tests |
+| 478–504 | ## Left as they were |
 <!-- /section-index -->
+2026-12-05 (hall jokes plaque, branch `feat/hall-jokes-back`, not merged, not pushed): Brian's note on the first still, "Right words but plaque is sized badly and overlapping photos." The Day 2 hallway's memorial plaque (`src/modules/hall-jokes-art.js`) is now drawn at 0.8 of its first size (176 x 174 game px, was 220 x 218) in the clear patch of wall right of the Employee of the Month photos (x 718 to 894, y 64 to 238), 34 px from the photos and inside the wall (the wall runs x 48 to 920, y 50 to 252, read from the locked picture's pixels; the picture is not changed). Its four lines are Brian's words, one per line: IN LOVING MEMORY / FUR IS MURDER / Air Scrubber 4 / Never forget (the first build had a full stop after "forget"; it is gone). `tests/hall-jokes.mjs` checks the plaque box is inside the wall and clear of the photos, and that the photos sit where `HALL_PHOTOS` says. LOOK · plaque is built (Brian 2026-12-05, "I'll go ahead and build the look ... tap as well"; `src/modules/hall-plaque-look.js`): in the Day 2 hallway at the lunch (the give and back steps), near the plaque the big button reads LOOK · plaque, and a tap on the plaque in reach does the same; it opens the plaque big on a full-screen card (the same drawing scaled up, the same four words, no other text, no spoken line); a tap, Enter, Space or Escape closes it and play goes on with the same goal. Optional like the home looks: no yellow, no glow, the goal's GIVE · lunch wins the button where both are in reach, and ↺ ends it. Tests in `tests/hall-jokes.mjs` (section 4). Docs match main: yes. Not yet played by a person.
+2026-12-04 (hall jokes, branch `feat/hall-jokes-back`, not merged, not pushed; reworked 2026-12-05 to Brian's answers): (1) GANITOR is off Day 1: the first morning has no GANITOR lines ("I don't like ganitor reveal on day 1"); the robots-and-Ganitor conversation sits in `docs/MASTER-BACKLOG.md` "Still open". (2) The wanted poster is out ("Drop the wnated poster idea"). (3) Hypo-Alien-Genic stays, as on Day 1's evening right after the TV story's "Now" card: Squatch "Why can YOUR hair be here?", Mops "Goat hair. Hypo-Alien-Genic." (Mops glows soft white while either is up; `src/modules/hall-jokes-lines.js`, `tv-story.js`); the later "What's the difference between fur and hair?" / "Paperwork." on the walk home from the bay stays where it is. (4) A memorial plaque is on the Day 2 hallway's wall at the lunch, right of the Employee of the Month photos (`src/modules/hall-jokes-art.js`; drawn over the locked hallway picture, which is unchanged). Its words, one per line: IN LOVING MEMORY / FUR IS MURDER / Air Scrubber 4 / Never forget. Not a secret: no star. (5) LOOK · plaque (`src/modules/hall-plaque-look.js`): near the plaque the big button reads LOOK · plaque, and a tap on the plaque does the same; it opens the plaque big on a full-screen card with the same four words and nothing else; a tap or Enter, Space or Escape closes it. Optional: no yellow, the goal's button wins, ↺ ends it. Tests: `tests/hall-jokes.mjs`. Docs match main: yes. Not yet played by a person.
 # Space Snack Quest
 
 > **The snack is now Stars Cakes** (Brian, 2026-11-26, question 86). Dated entries below keep the old name as it was said then.
