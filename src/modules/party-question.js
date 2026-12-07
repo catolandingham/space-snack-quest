@@ -3,7 +3,7 @@
  * appears small and pale, about half size, with no white bubble (like Mops's hearts), then fills in, darkens and
  * grows while Squatch stays in sight, and pops into the red "!" (the alarm) or, for the octopus, into the grab. If
  * Squatch gets out of sight first, it fades away. The fill takes the same time the look always took (the "?" to
- * "!" delay, party-watch.js SEEN_TOO_LONG_SECONDS; for the octopus OCT.notice).
+ * "!" delay, party-watch.js SEEN_TOO_LONG_SECONDS).
  * The state is `p.qs` on the party's game-state object: { [personId]: { k (0 small and pale, 1 full), a (how
  * visible, 1 while he is in sight, fading to 0 after) } }.
  */

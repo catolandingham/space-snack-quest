@@ -146,7 +146,6 @@ export function createEggPotato(bridge) {
       !now.card &&
       !now.close &&
       !now.shot &&
-      !(now.conga && now.conga.on) &&
       !(now.oct && ["chase", "hug", "lunge", "ready"].includes(now.oct.mode)) &&
       eggFree(e) &&
       foodGone(e) &&

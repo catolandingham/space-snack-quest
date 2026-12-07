@@ -42,9 +42,9 @@ const walk = async (x, y, key, steps = 90, scene = "P6") => {
   return end;
 };
 let e;
-// The snack bar: he can walk to the spot by the bar GRAB · snacks takes him to.
+// The snack bar: he can walk to the spot by the bar the snack close-up opens from.
 e = await walk(hall.SNACK_SPOT.x - 120, hall.SNACK_SPOT.y, "ArrowRight", 40);
-g.check("Squatch can walk up to the snack bar, to where GRAB · snacks takes him", e.x >= hall.SNACK_SPOT.x - 10 && Math.hypot(e.x - hall.SNACK_SPOT.x, e.y - hall.SNACK_SPOT.y) < hall.SNACK_SPOT.r, e);
+g.check("Squatch can walk up to the snack bar, to where the snack close-up opens from", e.x >= hall.SNACK_SPOT.x - 10 && Math.hypot(e.x - hall.SNACK_SPOT.x, e.y - hall.SNACK_SPOT.y) < hall.SNACK_SPOT.r, e);
 e = await walk(640, 420, "ArrowUp");
 g.check("walking up stops on the floor, below the window and back wall", e.moved >= 8 && e.y >= 300, e);
 e = await walk(360, 420, "ArrowUp");

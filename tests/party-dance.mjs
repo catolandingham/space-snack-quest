@@ -23,6 +23,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { startGame, sleep, root } from "./game-page.mjs";
+import { talkTo } from "./party-talk-helpers.mjs";
 
 const OUT = process.env.STILLS || join(root, "tests", "out", "party-stills");
 mkdirSync(OUT, { recursive: true });
@@ -159,9 +160,8 @@ async function open(soundOn) {
     };
   });
   soundOn && (await o.page.click("#ss-sound"));
-  await o.page.evaluate((p) => window.__ss.tapAt(p[0], p[1]), [hall.DANCE_SPOT.x, hall.DANCE_SPOT.y + 4]);
-  await o.page.waitForFunction(() => window.__ss.op.act && window.__ss.op.act.verb === "DANCE", { timeout: 9000 });
-  await o.page.evaluate(() => (window.__ss.actionDown(), window.__ss.actionUp()));
+  // (the dance starts when he talks to the teal guest: TALK · dancer)
+  await talkTo(o.page, "teal");
   await o.page.waitForFunction(() => !!document.querySelector('canvas[aria-label="dance"]') && window.__ss.op.ch1PartyNow.dance, { timeout: 4000 });
   // From here only the test's own ticks move the game; the dance view draws when the test asks (its frame loop's
   // next call is kept instead of run).
@@ -388,8 +388,7 @@ const still = (page, name) => page.screenshot({ path: join(OUT, name + ".png") }
   g.check("no page errors in the dance", errors.length === 0, errors);
   // he comes back: the dance opens at the speed he reached
   // (the game's clock is still the test's: it ticks until the DANCE button is offered again, then presses it)
-  await runUntil(page, "(d, p, n) => n.act && n.act.verb === 'DANCE'", 6);
-  await page.evaluate(() => (window.__ss.actionDown(), window.__ss.actionUp()));
+  await talkTo(page, "teal");
   await runUntil(page, "(d) => !!d", 2);
   s = await st(page);
   g.check("coming back, the dance opens at the speed he reached (1.9 seconds a spot)", s.d.level === 2 && s.d.secs === 1.9, [s.d.level, s.d.secs]);

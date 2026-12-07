@@ -59,6 +59,12 @@ export async function startGame({ port: asked, name }) {
     try {
       pathname = new URL(req.url || "/", "http://127.0.0.1").pathname;
     } catch {}
+    // Hit Balloon, which the party shows in a frame (TALK · robot).
+    if (pathname === "/hit-balloon.html") {
+      res.writeHead(200, { "content-type": "text/html" });
+      res.end(readFileSync(join(root, "hit-balloon.html")));
+      return;
+    }
     // Pictures the game loads: the locked rooms, and approved art (the party guests).
     const picDir = ["docs/locked-rooms/", "docs/approved-art/", "docs/picture-candidates/", "docs/continue-tiles/"].find((d) => pathname.startsWith("/" + d));
     if (picDir) {

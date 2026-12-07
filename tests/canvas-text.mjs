@@ -208,7 +208,7 @@ for (const [sizeName, size] of Object.entries(SIZES)) {
       shot("tape review", () => ss.ch1JumpBeat(60)),
       shot("party", party),
       // (The karaoke and the old snack cut-in were deleted with the party rebuild; the free dance is its own
-      // full-screen canvas.) The snack close-up: at the bar the action button (GRAB · snacks) opens it.
+      // full-screen canvas.) The snack close-up: at the bar the action button (TALK · bartender) opens it.
       shot("snack close-up", () => {
         party();
         const b = window.SSQ.beat("ch1-party"),

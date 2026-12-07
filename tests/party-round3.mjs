@@ -13,13 +13,13 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { startGame, sleep, root } from "./game-page.mjs";
+import { talkTo } from "./party-talk-helpers.mjs";
 
 const OUT = join(root, "tests", "out", "party-stills");
 mkdirSync(OUT, { recursive: true });
 const PHONE = { width: 375, height: 812, isMobile: true, hasTouch: true, deviceScaleFactor: 1 };
 const g = await startGame({ port: 9140, name: "party-round3" });
 const hall = await import(join(root, "src", "modules", "party-hall.js"));
-const photo = await import(join(root, "src", "modules", "party-photo.js"));
 const hallway = await import(join(root, "src", "modules", "party-hallway.js"));
 const art = await import(join(root, "src", "modules", "party-art.js"));
 const dance = await import(join(root, "src", "modules", "party-dance.js"));
@@ -259,25 +259,6 @@ const frameDiff = (page, change, undo, from) =>
   // fading: half way through it is still only at the lens
   const half = await frameDiff(page, "(p) => { const was = p.flash; p.flash = 0.12; return was; }", "(p, n, was) => { p.flash = was; }", lens);
   g.check("half way through, the flash is still only at the lens", half.count > 0 && half.far <= 40, half);
-  // its length is unchanged: the camera's own rhythm sets it (0.25 s), then it is gone
-  const len = await page.evaluate(() => {
-    const ss = window.__ss,
-      n = ss.op,
-      p = n.ch1PartyNow;
-    // the group photo's count, at its last moment (the first song has just ended and everyone has set off)
-    p.songT = 60;
-    ss.tick(1 / 60);
-    Object.assign(p.shot, { phase: "count", t: 2.99, n: 1 });
-    let on = 0,
-      started = false;
-    for (let i = 0; i < 120; i++) {
-      ss.tick(1 / 60);
-      p.flash > 0 && ((started = true), on++);
-      if (started && !(p.flash > 0)) break;
-    }
-    return on / 60;
-  });
-  g.check("the flash lasts as long as before (0.25 s)", Math.abs(len - photo.PHOTO.flash) < 0.04, len);
   await set(page, (p) => (p.flash = 0.2));
   await page.evaluate(() => window.__ss.drawFrame());
   await still(page, "r3-camera-flash-at-lens");
@@ -336,10 +317,8 @@ const frameDiff = (page, change, undo, from) =>
 // ---------- the dance: Squatch drawn once ----------
 {
   const { page, errors } = await open("party:P6");
-  await walk(page, hall.DANCE_SPOT.x, hall.DANCE_SPOT.y + 4);
-  let s = await until(page, (q) => q.act === "DANCE", 8000);
-  await press(page);
-  s = await until(page, (q) => q.full, 3000);
+  await talkTo(page, "teal");
+  let s = await until(page, (q) => q.full, 3000);
   g.check("the dance opens", !!s);
   await sleep(300);
   // A pixel of the dance view at a point given in Squatch's own units (feet at 0, up negative), for pose `m`.
@@ -427,7 +406,7 @@ const runHome = (page, hide) =>
       ss.actionDown();
       ss.actionUp();
       for (let i = 0; i < 300 && n.ch1PartyNow.pose !== "bed"; i++) ss.tick(1 / 30);
-      // under the bed the "more to find" card shows (round four); "Back to the party": the guard comes in and looks
+      // under the bed the "more to find" card shows (round four); "Party on": the guard comes in and looks
       for (let i = 0; i < 60 && !n.ch1PartyNow.card; i++) ss.tick(1 / 30);
       window.SSQ.beat("ch1-party").cardChoose("back");
     }

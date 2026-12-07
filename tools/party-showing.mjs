@@ -219,9 +219,11 @@ const fail = async (m) => {
 // ---------- the pieces of the party ----------
 // The dance: `hits` spots tapped in time, with the `miss`th one let go by (too slow), then out by the close button.
 async function dance(hits, miss) {
-  let s = await goTo(hall.DANCE_SPOT.x, hall.DANCE_SPOT.y + 4, (q) => q.act === "DANCE · circle");
-  s = await until((q) => q.act === "DANCE · circle", 6000, read);
-  if (!s) return fail("no DANCE · circle");
+  // (since 2026-12-06 the dance starts when he talks to the teal guest: TALK · dancer)
+  const teal = await page.evaluate(() => { const q = window.__ss.op.ch1PartyNow.people.teal; Object.values(window.__ss.op.ch1PartyNow.people).forEach((g) => ((g.task = ""), (g.wait = 9999))); return { x: q.x - 66, y: q.y + 6 }; });
+  let s = await goTo(teal.x, teal.y, (q) => q.act === "TALK · dancer");
+  s = await until((q) => q.act === "TALK · dancer", 6000, read);
+  if (!s) return fail("no TALK · dancer");
   await sleep(500);
   await press();
   await until((q) => q.full === "dance", 4000);
@@ -267,20 +269,9 @@ async function dance(hits, miss) {
   log(`danced: ${done} spots hit${miss ? ", one missed" : ""}`);
 }
 // The group photo: JOIN · photo when it is offered, the 3-2-1, the Polaroid, a tap to close it.
-async function photo(ms) {
-  let s = await until((q) => q.act === "JOIN · photo", ms, read);
-  if (!s) return fail("the photo moment did not come");
-  await sleep(900);
-  await press();
-  log("JOIN · photo");
-  s = await until((q) => q.full === "group photo" || (q.now.shot && q.now.shot.phase === "polaroid"), 30000);
-  if (!s) return fail("no Polaroid");
-  await sleep(2800);
-  await tap(190, 640);
-  await until((q) => q.full !== "group photo" && q.ctrl, 20000, read);
-  // out of his place in the row at once: 2 s after the click he would be seen (Brian 2026-11-26, #46)
-  await floor(560, 470);
-  log("the Polaroid");
+// (the group photo moment is gone since 2026-12-06; nothing to do)
+async function photo() {
+  log("(no group photo any more)");
 }
 // The snack bar: `safe` snacks from the top with her back turned; then, by `end`: "crash" pulls the middle cup of the
 // bottom row (the pile falls), "caught" reaches in twice while she faces him ("Nice gloves.", then the alarm), and
@@ -288,10 +279,11 @@ async function photo(ms) {
 async function snacks(safe, end) {
   const crash = end === true || end === "crash";
   const L = await page.evaluate(() => window.SSQ.beat("ch1-party").snackLayout());
-  let s = await goTo(L.spot.x - 10, L.spot.y + 10, (q) => q.act === "GRAB · snacks");
-  s = await until((q) => q.act === "GRAB · snacks" || (q.now && q.now.scene === "P7"), 8000, read);
+  // (the bartender: TALK · bartender, since 2026-12-06)
+  let s = await goTo(780, 497, (q) => q.act === "TALK · bartender");
+  s = await until((q) => q.act === "TALK · bartender" || (q.now && q.now.scene === "P7"), 8000, read);
   if (s && s.now && s.now.scene === "P7") return void log("an alarm before the snacks");
-  if (!s) return fail("no GRAB · snacks");
+  if (!s) return fail("no TALK · bartender");
   await sleep(600);
   await press();
   await until((q) => q.snack && q.snack.zoom >= 1, 6000);

@@ -100,7 +100,7 @@ const g = await startGame({ port: 9474, name: "party-showing7" });
   const thoughts = run.bubbles.filter((q) => q.who === "sq");
   g.check(
     "0:05 Squatch's thoughts in the plant: three thin circles, shrinking toward him, the last one inside the plant's leaves",
-    thoughts.length === 3 && thoughts.every((q) => q.tail.kind === "thought" && q.tail.circles.length === 3 && q.tail.circles[0].r > q.tail.circles[2].r && inside(q.tail.end, plant) && JSON.stringify(q.target) === JSON.stringify(plant)),
+    thoughts.length === 2 && thoughts.every((q) => q.tail.kind === "thought" && q.tail.circles.length === 3 && q.tail.circles[0].r > q.tail.circles[2].r && inside(q.tail.end, plant) && JSON.stringify(q.target) === JSON.stringify(plant)),
     thoughts.map((q) => q.tail),
   );
   g.check("0:05 everyone else's bubble keeps a pointed tail", run.bubbles.filter((q) => q.who !== "sq").every((q) => q.tail.kind === "speech"), run.bubbles.map((q) => [q.who, q.tail && q.tail.kind]));

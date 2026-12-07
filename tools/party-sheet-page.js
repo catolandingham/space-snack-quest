@@ -8,7 +8,6 @@ import { SONG_LIGHTS } from "../src/modules/party-dance.js";
 import { drawDanceCloseUp } from "../src/modules/party-dance-art.js";
 import { drawPyramid, drawSnackCloseUp } from "../src/modules/party-snacks-art.js";
 import { drawSnackPaw } from "../src/modules/party-snacks-paw.js";
-import { congaAt, CONGA } from "../src/modules/party-toys.js";
 import { HALL_SPEAKER } from "../src/modules/party-hall.js";
 import { HALL, CAST, SPOTS, GLANCE, HALL_PICTURE, CAMERA_AIM } from "../src/modules/party-hall.js";
 import { coneFrom, towardStage, lookAt } from "../src/modules/party-watch.js";
@@ -286,15 +285,6 @@ function partyView(t = 1.3, song = 0) {
   v.isfred = { x: CAST.isfredBar.x, y: CAST.isfredBar.y };
   return v;
 }
-R.h2_conga = () => {
-  const v = partyView(1.6, 1),
-    d = 300;
-  const line = ["teal", "stilt", "backpack"].map((id, i) => ({ id, ...congaAt(d - i * CONGA.gap), dance: 1 }));
-  v.guests = [...pairDance().filter((g) => !line.some((q) => q.id === g.id)), ...line];
-  const tail = congaAt(d - 3 * CONGA.gap);
-  v.squatch = { x: tail.x, y: tail.y, f: 1, walk: 3, pose: "stand", outfit: P6 };
-  return hall(v);
-};
 R.h2_camera_count = () => {
   const v = partyView(1.1);
   const c = hall(v),
