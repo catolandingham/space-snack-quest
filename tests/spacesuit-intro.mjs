@@ -106,7 +106,7 @@ const server = http.createServer((req, res) => {
 });
 await new Promise((ok) => server.listen(port, "127.0.0.1", ok));
 const puppeteer = (await import("puppeteer-core")).default;
-const browser = await puppeteer.launch({ executablePath: chromePath(), headless: "new", args: ["--no-sandbox", "--disable-gpu"] });
+const browser = await puppeteer.launch({ executablePath: chromePath(), headless: "new", protocolTimeout: 1200000, args: ["--no-sandbox", "--disable-gpu"] });
 try {
   const page = await browser.newPage();
   const errors = [];
@@ -166,18 +166,25 @@ try {
       const bigOct = ref(() => drawOctopusArmsOut(x, guests, { id: "octopus-guest", x: 0, y: 0, arms: { k: 1, toward: 1 } }, adultPxFor("hall") * 1.2, 0));
       let sq = { n: 0, t: 0 },
         oc = { n: 0, t: 0 };
-      // Never smaller: at twice the pixels (a phone's screen), its height in real pixels and its real drawn scale.
-      const D = 2;
+      // Never smaller: at three times the pixels (an iPhone screen), its height in real pixels and its real drawn scale.
+      const D = 3;
       c.width = w * D;
       c.height = h * D;
-      const tall = (x0, x1) => {
+      // Each column's solid-pixel height, read once per drawing; tall(x0, x1) is the tallest column in that range.
+      const top = new Int32Array(w * D), bot = new Int32Array(w * D);
+      const read = () => {
         const d = x.getImageData(0, 0, c.width, c.height).data;
+        top.fill(-1);
+        for (let row = 0, i = 3; row < c.height; row++)
+          for (let col = 0; col < c.width; col++, i += 4)
+            if (d[i] > 200) {
+              if (top[col] < 0) top[col] = row;
+              bot[col] = row;
+            }
+      };
+      const tall = (x0, x1) => {
         let best = 0;
-        for (let col = Math.max(0, Math.floor(x0)); col < Math.min(c.width, Math.ceil(x1)); col++) {
-          let top = -1, bot = -1;
-          for (let row = 0; row < c.height; row++) if (d[(row * c.width + col) * 4 + 3] > 200) { if (top < 0) top = row; bot = row; }
-          if (top >= 0) best = Math.max(best, bot - top + 1);
-        }
+        for (let col = Math.max(0, Math.floor(x0)); col < Math.min(c.width, Math.ceil(x1)); col++) if (top[col] >= 0) best = Math.max(best, bot[col] - top[col] + 1);
         return best;
       };
       const refAt = (adult) => {
@@ -186,6 +193,7 @@ try {
         x.setTransform(D * s, 0, 0, D * s, (w / 2) * D, h * 0.7 * D);
         drawOctopusArmsOut(x, guests, { id: "octopus-guest", x: 0, y: 0, arms: { k: 1, toward: 1 } }, adult, 0);
         x.setTransform(1, 0, 0, 1, 0, 0);
+        read();
         return tall(0, c.width);
       };
       const refTall = refAt(adultPxFor("hall"));
@@ -207,6 +215,7 @@ try {
         const z0 = (o.camX + (o.x0 - I.POUR_TAPER) * o.camS) * D;
         const z1 = (o.camX + (o.x1 + I.POUR_TAPER) * o.camS) * D;
         const cols = () => (o.pour ? Math.max(o.hide === "left" ? 0 : tall(0, z0), o.hide === "right" ? 0 : tall(z1, c.width)) : tall(0, c.width));
+        read();
         const got = cols();
         // The same octopus in the same pose and place, drawn by the party at its party size, nothing pressed.
         x.clearRect(0, 0, c.width, c.height);
@@ -221,10 +230,11 @@ try {
         if (o.ball) drawOctopusBall(x, guests, o.pose.x, o.pose.y, adultPxFor("hall"), o.ballUp, true);
         x.restore();
         x.setTransform(1, 0, 0, 1, 0, 0);
+        read();
         const want = cols();
         if (want < 4) continue;
         seen++;
-        // Allowed: 3 percent, or 1.5 pixels (half a screen point) where only an arm's tip is out in the open.
+        // Allowed: 3 percent, or 1.5 pixels (half a screen point) where only an arm's tip is out in the open (pixel rounding).
         const over = want - got - Math.max(1.5, 0.03 * want);
         if (got / want < low.k) low = { k: got / want, got, want, t: +t.toFixed(2) };
         if (over > worst.over) worst = { over, got, want, t: +t.toFixed(2) };
