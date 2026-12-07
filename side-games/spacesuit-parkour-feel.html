@@ -34,9 +34,15 @@ import { startSpacesuitFeel } from "./src/modules/spacesuit-feel.js";
 var canvas = document.getElementById("game");
 var game = null;
 
+// A test link: ?forever=1 skips the opening and starts a FOREVER run (no words or buttons for it on screen).
+var straightToForever = new URLSearchParams(location.search).get("forever") === "1";
+
 function boot() {
   if (game) game.stop();
-  game = startSpacesuitFeel(canvas, {
+  game = startSpacesuitFeel(canvas, straightToForever ? {
+    onEnd: function (r) { window.__result = r; },
+    forever: true,
+  } : {
     onEnd: function (r) { window.__result = r; },
     intro: true,
   });
