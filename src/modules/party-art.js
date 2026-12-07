@@ -843,23 +843,25 @@ export function drawPiece(ctx, id, x, y, w, rot = 0, onBody = false) {
     }
     rr(ctx, -w * 0.09, -h * 0.32, w * 0.18, h * 0.64, w * 0.05, BOW_KNOT, lw);
   } else if (id === "stache") {
-    // a black curly handlebar, the shape from Brian's sheet: a bar and two ends that hook up. The middle of
-    // this drawing sits on his mouth when it is on the face (wearAnchor), inside the peach.
+    // a small thin curly handlebar, the shape on Brian's sheet. The bar is the vertical middle, and the tips
+    // hook up only a little. On the face, wearAnchor keeps it about as wide as his smile, so it sits on the
+    // lips inside the peach and stays well below his eyes. The stroke is a fraction of the width: a 1-unit
+    // minimum would turn this into a blob once it is worn.
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     const hook = (color, width) => {
       for (const s of [-1, 1]) {
         ctx.beginPath();
-        ctx.moveTo(s * w * 0.02, h * 0.12);
-        ctx.quadraticCurveTo(s * w * 0.28, h * 0.22, s * w * 0.42, -h * 0.02);
-        ctx.quadraticCurveTo(s * w * 0.52, -h * 0.42, s * w * 0.24, -h * 0.32);
+        ctx.moveTo(0, h * 0.04);
+        ctx.quadraticCurveTo(s * w * 0.2, h * 0.2, s * w * 0.36, 0);
+        ctx.quadraticCurveTo(s * w * 0.48, -h * 0.26, s * w * 0.3, -h * 0.3);
         ctx.strokeStyle = color;
         ctx.lineWidth = width;
         ctx.stroke();
       }
     };
-    hook(INK, Math.max(lw * 2.2, w * 0.2));
-    hook("#141414", Math.max(lw * 1.2, w * 0.13));
+    hook(INK, w * 0.11);
+    hook("#141414", w * 0.065);
   } else if (id === "snorkel") {
     // a swim mask plus a J-shaped tube. The two lenses sit on the vertical middle, a fifth of the width
     // either side of centre, so worn on the face they cover his two eyes and the tube runs up one side.
@@ -1089,7 +1091,8 @@ function wearAnchor(id, spot) {
       const width = 28;
       return { x: f.eyeX - width * PATCH_OX, y: f.eyeY, w: width, shirtBody: false };
     }
-    if (id === "stache") return { x: 0, y: f.mouthY + 0.35, w: 14, shirtBody: false };
+    // about as wide as his smile (mouth radius 2.2) plus a little each side. The bar sits on the lips.
+    if (id === "stache") return { x: 0, y: f.mouthY + 0.15, w: 6.8, shirtBody: false };
     // snorkel and the helmet: lenses a fifth of the width from the middle, so that width puts them on his eyes
     return { x: 0, y: f.eyeY, w: f.eyeX / LENS_OX, shirtBody: false };
   }
