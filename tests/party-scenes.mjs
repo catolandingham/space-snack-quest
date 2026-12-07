@@ -13,7 +13,7 @@
  *   - P3: Isfred's lines in order, everyone facing him, his bubble never over the banner; then the band and the
  *     pairs; his eyes in the plant, never at the vent. P4 (the flyer sneak, checked in full in tests/party-flyer.mjs): out of the plant, round to the flyer, GRAB · flyer, home through his door, the flyer
  *     on the floor. P5: the full-screen dress-up (stick and button hidden), pieces snap to the nearest body spot,
- *     a second piece swaps, the meter (its ta-da chimes), GO · party, ↺ restarts with nothing on; out through the
+ *     a second piece stacks on the first, the meter (its ta-da chimes), GO · party, ↺ restarts with nothing on; out through the
  *     door into the party in disguise (P6, tests/party-free.mjs), nobody jumping.
  *   - Every scene's ↺ restarts that scene; every room change is a walk through a door.
  * Stills of every warning at 375 x 812 go to tests/out/party-stills/.
@@ -643,31 +643,28 @@ let p4Cast = null;
     await sleep(250);
   };
   const d0 = ui.d;
-  const boots = d0.pieces.find((p) => p.id === "boots");
-  await drag(boots, { x: d0.spots.head.x + 6, y: d0.spots.head.y - 4 });
+  const flippers = d0.pieces.find((p) => p.id === "flippers");
+  await drag(flippers, { x: d0.spots.head.x + 6, y: d0.spots.head.y - 4 });
   let d = await page.evaluate(() => window.SSQ.beat("ch1-party").dressTargets());
-  g.check("boots dropped by his head go on his head (the nearest body spot)", d.outfit.head === "boots", d.outfit);
-  await still(page, "p5-dress-boots-on-head");
+  g.check("flippers dropped by his head go on his head (the nearest body spot)", d.outfit.head === "flippers", d.outfit);
+  await still(page, "p5-dress-flippers-on-head");
   const hat = d.pieces.find((p) => p.id === "tophat");
   await drag(hat, d.spots.head);
   d = await page.evaluate(() => window.SSQ.beat("ch1-party").dressTargets());
-  g.check("a second piece on a taken spot swaps the first back to the closet", d.outfit.head === "tophat" && d.pieces.some((p) => p.id === "boots"), d);
+  g.check("a second piece on a taken spot stacks on the first (the first stays on him)", d.outfit.head === "tophat" && JSON.stringify(d.stacks.head) === JSON.stringify(["flippers", "tophat"]) && !d.pieces.some((p) => p.id === "flippers"), d);
   g.check("the GO · party button waits until the meter is full", !d.go, d.go);
   for (const [id, spot] of [
     ["stache", "face"],
-    ["tutu", "body"],
-    ["shades", "legs"],
+    ["frog", "body"],
+    ["pants", "legs"],
   ]) {
     const piece = d.pieces.find((p) => p.id === id);
     await drag(piece, d.spots[spot]);
     d = await page.evaluate(() => window.SSQ.beat("ch1-party").dressTargets());
   }
-  // Brian 2026-11-26 (showing 7, 1:05): "he probably has to put on the shirt or it's not disguised enough"
-  g.check("four covered spots without the shirt are not disguised enough: no GO · party, the meter at three quarters, the shirt glows", !d.go && Object.values(d.outfit).every(Boolean) && d.meter === 0.75 && d.shirtGlows, d);
+  // Brian 2026-12-06: nothing is required. Four covered spots, with no shirt, are disguised enough.
+  g.check("four covered spots without the shirt fill the meter and bring GO · party", !!d.go && d.outfit.body === "frog" && d.pieces.some((p) => p.id === "shirt") && Object.values(d.outfit).every(Boolean) && d.meter === 1, d);
   await still(page, "p5-dress-no-shirt");
-  await drag(d.pieces.find((p) => p.id === "shirt"), d.spots.body);
-  d = await page.evaluate(() => window.SSQ.beat("ch1-party").dressTargets());
-  g.check("the shirt on his body (the tutu back in the closet) fills the meter and brings GO · party; the shirt stops glowing", !!d.go && d.outfit.body === "shirt" && Object.values(d.outfit).every(Boolean) && d.meter === 1 && !d.shirtGlows, d);
   await sleep(400);
   g.check("the full outfit's ta-da is not silent (the ta-da plays)", (await page.evaluate(() => window.SSQ.beat("ch1-party").now().sound.played)).includes("tada"));
   await still(page, "p5-dress-full");
@@ -685,7 +682,8 @@ let p4Cast = null;
   await sleep(500);
   s = await st(page);
   const after = await page.evaluate(() => ({ open: !!document.querySelector('canvas[aria-label="dress-up"]'), outfit: window.__ss.op.ch1PartyNow.outfit }));
-  g.check("↺ restarts P5 with nothing on and the dress-up closed", s.now && s.now.scene === "P5" && s.now.phase === "closet" && !after.open && !Object.values(after.outfit).some(Boolean), after);
+  const bare = (o) => ["head", "face", "body", "legs"].every((k) => !o[k] || (Array.isArray(o[k]) && o[k].length === 0));
+  g.check("↺ restarts P5 with nothing on and the dress-up closed", s.now && s.now.scene === "P5" && s.now.phase === "closet" && !after.open && bare(after.outfit), after);
   // Dress again quickly, then GO · party and out through the door.
   await walk(page, 140, 410);
   await until(page, (q) => q.act === "OPEN · closet", 6000);
@@ -693,7 +691,7 @@ let p4Cast = null;
   await sleep(500);
   d = await page.evaluate(() => window.SSQ.beat("ch1-party").dressTargets());
   for (const [id, spot] of [
-    ["boots", "head"],
+    ["flippers", "head"],
     ["stache", "face"],
     ["shirt", "body"],
     ["shades", "legs"],
@@ -707,11 +705,11 @@ let p4Cast = null;
   await page.touchscreen.tap(d.go.x, d.go.y);
   await sleep(500);
   s = await st(page);
-  g.check("GO · party: back in the room in his outfit, control back, the door the goal", s.now && s.now.phase === "out" && s.ctrl && JSON.stringify(s.now.outfit) === JSON.stringify({ head: "boots", face: "stache", body: "shirt", legs: "shades" }), s.now);
+  g.check("GO · party: back in the room in his outfit, control back, the door the goal", s.now && s.now.phase === "out" && s.ctrl && s.now.outfit.head.slice(-1)[0] === "flippers" && s.now.outfit.face.slice(-1)[0] === "stache" && s.now.outfit.body.slice(-1)[0] === "shirt" && s.now.outfit.legs.slice(-1)[0] === "shades", s.now && s.now.outfit);
   await still(page, "p5-dressed-at-home");
   s = await until(page, (q) => q.now && q.now.scene === "P6", 15000, async (q) => q.ctrl && q.room === "closet" && (await walk(page, 858, 470)));
   g.check("he walks out through his door into the party in disguise (P6)", !!s && s.room === "hall", s && s.now);
-  g.check("he keeps the outfit he chose in P6", s && s.now.worn.head === "boots", s && s.now.worn);
+  g.check("he keeps the outfit he chose in P6", s && s.now.worn.head === "flippers", s && s.now.worn);
   // Nobody jumps on the way in: everyone where P4 left them (Isfred at the bar, the octopus at his dance spot).
   const freeCast = { people: Object.fromEntries(Object.entries(s.now.people).map(([id, q]) => [id, [q.x, q.y]])), isfred: [s.now.isfred.x, s.now.isfred.y] };
   const moved = [];

@@ -8,7 +8,8 @@
  */
 export const INK = "#1e2430";
 export const SHIRT = "#ff8a3d";
-export const SHIRT_SPOTS = Object.freeze(["#2bc48a", "#3478f6", "#ffcf33", "#ff5fa8"]);
+// The third spot was yellow. Yellow means only "go here and act", so the dress-up (where this shirt hangs) keeps it purple.
+export const SHIRT_SPOTS = Object.freeze(["#2bc48a", "#3478f6", "#9b6bff", "#ff5fa8"]);
 const TAU = Math.PI * 2;
 
 export const sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y });
