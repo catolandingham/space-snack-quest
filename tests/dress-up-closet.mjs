@@ -52,13 +52,19 @@ g.check("scarf, tutu, shorts and Groucho glasses are not in the closet", ["scarf
   const stacheAt = art.wornSpot("stache", "face");
   g.check("the patch oval is centred on one eye, at the same height as both eyes", Math.abs(patchAt.x + patchAt.w * 0.16 - face.eyeX) < 0.05 && Math.abs(patchAt.y - face.eyeY) < 0.05);
   g.check("each snorkel lens is centred on an eye", Math.abs(snorkAt.y - face.eyeY) < 0.05 && Math.abs(snorkAt.w * 0.2 - face.eyeX) < 0.05);
-  // The peach cheek is about 9 each side of his mouth. The twirly tips reach past that, onto the fur, and stay below the eyes.
+  // An eye is 3 wide. The bushy middle is about that tall. The curls sit near the peach edge (about 9), not in a 26-wide line.
   const lay = art.stacheLayout(stacheAt.w);
   const stacheTop = stacheAt.y + lay.top;
+  const eyeWide = face.eyeR * 2;
   g.check(
-    "the worn mustache is a wide twirly handlebar, tips past the peach onto the fur, and below his eyes",
-    stacheAt.w >= 22 && stacheAt.w <= 28 && Math.abs(stacheAt.y + lay.barY - face.mouthY) < 0.8 && stacheTop > face.eyeY + face.eyeR + 0.15,
-    { w: stacheAt.w, y: stacheAt.y, bar: stacheAt.y + lay.barY, top: stacheTop, eyeBottom: face.eyeY + face.eyeR },
+    "the worn mustache is a thick twirly handlebar, about as tall as an eye, curls at the peach edge, below his eyes",
+    lay.thick >= eyeWide * 0.75 &&
+      lay.thick <= eyeWide * 1.2 &&
+      stacheAt.w >= 15 &&
+      stacheAt.w <= 20 &&
+      Math.abs(stacheAt.y + lay.barY - (face.mouthY - 0.3)) < 0.4 &&
+      stacheTop > face.eyeY + face.eyeR + 0.1,
+    { w: stacheAt.w, thick: lay.thick, eyeWide, top: stacheTop, eyeBottom: face.eyeY + face.eyeR },
   );
   const frogAt = art.wornSpot("frog", "face");
   const frogLay = art.frogLayout(frogAt.w);
@@ -267,7 +273,7 @@ async function openDress(viewport) {
     const piece = (id) => d.pieces.find((p) => p.id === id);
     return {
       bow: count(piece("bow"), (r, g, b) => r > 180 && g < 90 && b < 90),
-      stache: count(piece("stache"), (r, g, b) => r < 40 && g < 40 && b < 40),
+      stache: count(piece("stache"), (r, g, b) => r > 50 && r < 130 && g > 25 && g < 90 && b < 55 && r > g && g > b),
       frog: count(piece("frog"), (r, g, b) => g > 150 && r < 140 && b < 160 && g > r + 40),
       pants: count(piece("pants"), (r, g, b) => b > 180 && r < 90 && g < 160),
       dress: count(piece("dress"), (r, g, b) => r > 200 && b > 120 && g < 140),
@@ -377,32 +383,33 @@ async function openDress(viewport) {
             head = 15,
             P = -7 - 14 - head * 0.75,
             mouthY = P + head * 0.38,
-            width = (() => {
-              let left = null,
-                right = null;
-              for (let u = -16; u <= 16; u += 0.3) {
-                let ink = false;
-                for (let dy = -2.4; dy <= 1.4 && !ink; dy += 0.35) {
-                  const x = Math.round((d.sq.x + u * d.sq.scale) * k),
-                    y = Math.round((d.sq.y + (mouthY + dy) * d.sq.scale) * k),
-                    p = ctx.getImageData(x, y, 1, 1).data;
-                  if (p[0] < 50 && p[1] < 45 && p[2] < 45) ink = true;
+            brownAt = (ux, uy) => {
+              const x = Math.round((d.sq.x + ux * d.sq.scale) * k),
+                y = Math.round((d.sq.y + uy * d.sq.scale) * k),
+                p = ctx.getImageData(x, y, 1, 1).data;
+              return p[0] > 50 && p[0] < 140 && p[1] > 20 && p[1] < 100 && p[2] < 60 && p[0] > p[1];
+            },
+            measure = (() => {
+              let top = null,
+                bot = null;
+              for (let dy = -3.2; dy <= 2.4; dy += 0.15) {
+                if (brownAt(0, mouthY + dy)) {
+                  if (top == null) top = dy;
+                  bot = dy;
                 }
-                if (ink) {
-                  if (left == null) left = u;
-                  right = u;
-                } else if (left != null && right > 1) break;
               }
-              const tip = (ux) => {
-                for (const dy of [-2.3, -1.9, -1.5, -1.1]) {
-                  const x = Math.round((d.sq.x + ux * d.sq.scale) * k),
-                    y = Math.round((d.sq.y + (mouthY + dy) * d.sq.scale) * k),
-                    p = ctx.getImageData(x, y, 1, 1).data;
-                  if (p[0] < 70 && p[1] < 60 && p[2] < 60) return true;
-                }
+              const curl = (ux) => {
+                for (const dy of [-2.2, -1.4, -0.6, 0.1]) if (brownAt(ux, mouthY + dy)) return true;
                 return false;
               };
-              return { width: left == null ? 0 : right - left, leftTip: tip(-11.2), rightTip: tip(11.2) };
+              let peachUnder = false;
+              for (const [ux, dy] of [[0, 2.6], [2.6, 1.6], [-2.6, 1.6]]) {
+                const x = Math.round((d.sq.x + ux * d.sq.scale) * k),
+                  y = Math.round((d.sq.y + (mouthY + dy) * d.sq.scale) * k),
+                  p = ctx.getImageData(x, y, 1, 1).data;
+                if (p[0] > 190 && p[1] > 140 && p[2] > 110) peachUnder = true;
+              }
+              return { thick: top == null ? 0 : bot - top, leftCurl: curl(-7.2), rightCurl: curl(7.2), peachUnder };
             })();
           const underEye = (ux) => {
             const eyeY = P + head * 0.12,
@@ -411,11 +418,11 @@ async function openDress(viewport) {
               p = ctx.getImageData(x, yy, 1, 1).data;
             return [p[0], p[1], p[2]];
           };
-          return { width: width.width, leftTip: width.leftTip, rightTip: width.rightTip, underLeft: underEye(-4), underRight: underEye(4), nose: underEye(0) };
+          return { ...measure, underLeft: underEye(-4), underRight: underEye(4), nose: underEye(0) };
         });
         g.check(
-          "the mustache sits on the mouth, the tips reach past the peach, and it does not cover the eyes",
-          dark(face.mouth) && peach(face.brow) && peach(span.nose) && span.width > 14 && span.leftTip && span.rightTip,
+          "the mustache is thick over the smile, the curls are at the cheeks, the smile still shows, and the eyes stay clear",
+          span.thick > 2.1 && span.thick < 3.8 && span.leftCurl && span.rightCurl && span.peachUnder && peach(face.brow),
           { face, span },
         );
         const faceBox = await page.evaluate(() => {
@@ -571,6 +578,7 @@ async function openDress(viewport) {
       ctx = c.getContext("2d");
     const yellow = (rgb) => rgb[0] > 230 && rgb[1] > 180 && rgb[1] < 230 && rgb[2] < 90;
     const dark = (rgb) => rgb[0] < 70 && rgb[1] < 80 && rgb[2] < 90;
+    const brown = (rgb) => rgb[0] > 50 && rgb[0] < 140 && rgb[1] > 20 && rgb[1] < 100 && rgb[2] < 60 && rgb[0] > rgb[1];
     const peach = (rgb) => rgb[0] > 200 && rgb[1] > 150 && rgb[2] > 110 && rgb[0] > rgb[2];
     const purple = (rgb) => rgb[2] > 170 && rgb[0] < 160 && rgb[1] < 150 && rgb[2] > rgb[0] + 40;
     const cloth = (rgb) => rgb[2] > 190 && rgb[1] > 140 && rgb[0] > 60 && rgb[0] < 200;
@@ -604,7 +612,7 @@ async function openDress(viewport) {
           y = Math.round((n.sq.y + uy * sc) * k);
         if (x < 0 || y < 0 || x >= c.width || y >= c.height) return false;
         const p = ctx.getImageData(x, y, 1, 1).data;
-        return p[0] < 50 && p[1] < 45 && p[2] < 45;
+        return p[0] > 50 && p[0] < 140 && p[1] > 20 && p[1] < 100 && p[2] < 60 && p[0] > p[1];
       };
       const band = () => {
         const runs = [];
@@ -625,7 +633,7 @@ async function openDress(viewport) {
         boot: sample(5, bootY),
         cover: sample(eyeX, eyeY + 2.2),
         clear: sample(-eyeX, eyeY + 2.2),
-        mouth: sample(0, mouthY + 0.4),
+        mouth: sample(0, mouthY - 0.2),
         nose: sample(0, (eyeY + mouthY) / 2),
         stacheW: band(),
         boxUp: sample(boxUp[0], boxUp[1]),
@@ -641,7 +649,7 @@ async function openDress(viewport) {
       bootOff: bare.boot.some(yellow),
       cover: on.cover.some(dark),
       clear: on.clear.some(peach),
-      mouth: on.mouth.some(dark),
+      mouth: on.mouth.some(brown),
       nose: on.nose.some(peach),
       stacheW: on.stacheW,
       boxFlip: on.boxUp.some(cloth) && on.boxDown.some(purple),
