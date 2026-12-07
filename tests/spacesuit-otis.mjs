@@ -165,7 +165,7 @@ async function boot(page, seed, from, mode) {
         if (s.otis.stage === "together" && s.otis.together < 0.5) w.keepHeight = Math.max(w.keepHeight, s.height);
         if (s.phase === "catch" && last && last.phase === "play") w.catchQueued = s.jumpQueued;
         if (s.otis.stage === "together" && s.phase === "play") {
-          // Otis's own choice of side: a frame where Squatch himself runs into the block or drop is his miss, not Otis's.
+          // Otis's own choice of side: Otis in Squatch's own lane as Squatch himself runs into the block or drop is Squatch's miss.
           if (s.otis.inBlock && !s.otis.selfBlocked) {
             w.inBlock++;
             if (!w.inBlockAt) w.inBlockAt = { x: Math.round(s.x), lane: s.lane, laneX: +s.laneX.toFixed(2), side: +s.otis.side.toFixed(2), bump: +s.bump.toFixed(2), hits: s.hits.slice(-2) };

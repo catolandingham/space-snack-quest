@@ -769,6 +769,7 @@ export function startSpacesuitFeel(canvas, options) {
   let roomTaps = 0;
   // The size the Otis bubble's words were last drawn at (for the tests).
   let otisLineSize = 0;
+  const lineFit = { w: -1, phone: false, font: "", tw: 0 };
   // Always running, for the JUMP button's pulse while the run's own clock is stopped.
   let pulseT = 0;
   let catchT = 0;
@@ -1090,6 +1091,7 @@ export function startSpacesuitFeel(canvas, options) {
       // No octopus now: a hit just lets Otis pull further ahead.
       otisLead += OTIS_CHASE.hitPush;
       dragT = 1.15;
+      lastHit = playTime;
       return;
     }
     knock = 0;
@@ -1383,6 +1385,7 @@ export function startSpacesuitFeel(canvas, options) {
     octoX = 0;
     perch = 0;
     passing.clear();
+    lastH = 0;
     onTop = null;
     fallV = 0;
     bumpAt = -10;
@@ -1676,7 +1679,9 @@ export function startSpacesuitFeel(canvas, options) {
     knock -= knock * Math.min(1, dt * KNOCK_PULL);
     if (knock < 0.5) knock = 0;
     if (!bumpRecovered && playTime - bumpAt >= BUMP.back) recoverFromBump();
-    if (jumpQueued && jumpT <= 0 && !bumping()) {
+    // A press while he is knocked back waits for the knock-back to end.
+    const knockedBack = bumping() && playTime - bumpAt < BUMP.back;
+    if (jumpQueued && jumpT <= 0 && !knockedBack) {
       jumpT = JUMP_T;
       jumpBase = perch;
       perch = 0;
@@ -1688,7 +1693,7 @@ export function startSpacesuitFeel(canvas, options) {
         return;
       }
     }
-    jumpQueued = false;
+    if (!knockedBack) jumpQueued = false;
     const row = forever ? rowUnder() : null;
     if (row && jumpT > 0 && jumpT < JUMP_T * 0.5 && jumpH() <= STEP_TOP + 6) {
       jumpT = 0;
@@ -1755,7 +1760,8 @@ export function startSpacesuitFeel(canvas, options) {
           }
           onTop = null;
           fallV = 0;
-          cleared.add(p.id);
+          // Knocked back off its front, it is still ahead of him.
+          if (ahead < back) cleared.add(p.id);
           continue;
         }
         // Past its far edge, coming down behind it is the floor, not the pipe.
@@ -1914,7 +1920,7 @@ export function startSpacesuitFeel(canvas, options) {
       bestLine: card === "forever" ? foreverBestLine() : "",
       tally: card === "forever" ? foreverTally() : null,
       jumpQueued,
-      otis: { stage: otis, gap: otisGap ? gapNumber(otisGap) : 0, roomT, roomTaps, roomWait: roomWaiting(), lineSize: otisLineSize, catchT, lead: otisLead, sniff: sniffing(), line: otis === "chase" && lineT >= 0 && lineT < OTIS_CHASE.lineLen, together, barked: barkId, barkT, side: otisSide, inBlock: otis === "together" && laneBlocked(Math.round(laneX + (otisSide * 30) / LANE), -12, 12), selfBlocked: otis === "together" && laneBlocked(Math.round(laneX), -12, 12), treats: treatsGot, treatsAhead: treats.filter((t) => !t.got && t.s > progress).length, treatTurn, treatLane: (treats.find((t) => !t.got && t.s > progress + 20) || { lane: null }).lane },
+      otis: { stage: otis, gap: otisGap ? gapNumber(otisGap) : 0, roomT, roomTaps, roomWait: roomWaiting(), lineSize: otisLineSize, catchT, lead: otisLead, sniff: sniffing(), line: otis === "chase" && lineT >= 0 && lineT < OTIS_CHASE.lineLen, together, barked: barkId, barkT, side: otisSide, inBlock: otis === "together" && laneBlocked(Math.round(laneX + (otisSide * 30) / LANE), -12, 12), selfBlocked: otis === "together" && Math.round(laneX + (otisSide * 30) / LANE) === Math.round(laneX) && laneBlocked(Math.round(laneX), -12, 12), treats: treatsGot, treatsAhead: treats.filter((t) => !t.got && t.s > progress).length, treatTurn, treatLane: (treats.find((t) => !t.got && t.s > progress + 20) || { lane: null }).lane },
       // For the sims only: what is on the walkway ahead, as far as he can see.
       upcoming: opts.look ? C.pieces.filter((p) => p.kind !== "boost" && !cleared.has(p.id) && !gone.has(p.id) && p.s - progress > -40 && p.s - progress < SEE).map((p) => ({ id: p.id, group: p.group, kind: p.kind, ahead: p.s - progress, lane: p.kind === "drop" || p.kind === "block" ? openLane(p) : p.lane })) : null,
       lean: leanNow,
@@ -3912,14 +3918,23 @@ export function startSpacesuitFeel(canvas, options) {
     const hero = heroAt(jumpH());
     const top = hero.y + (HEAD_Y - HELMET_R - 10) * heroScale();
     // Big enough to read at a glance on a 360 px phone; it shrinks only if the screen is narrower still.
-    let size = V.phone ? 26 : 30;
-    ctx.font = "bold " + size + 'px "Trebuchet MS", Arial, sans-serif';
-    while (size > 18 && ctx.measureText(WORDS.otisLine).width + 44 > V.w - 16) {
-      size -= 1;
-      ctx.font = "bold " + size + 'px "Trebuchet MS", Arial, sans-serif';
+    // Measured once per screen width, not every frame.
+    if (lineFit.w !== V.w || lineFit.phone !== V.phone) {
+      let fit = V.phone ? 26 : 30;
+      ctx.font = "bold " + fit + 'px "Trebuchet MS", Arial, sans-serif';
+      while (fit > 18 && ctx.measureText(WORDS.otisLine).width + 44 > V.w - 16) {
+        fit -= 1;
+        ctx.font = "bold " + fit + 'px "Trebuchet MS", Arial, sans-serif';
+      }
+      lineFit.w = V.w;
+      lineFit.phone = V.phone;
+      lineFit.font = ctx.font;
+      lineFit.tw = ctx.measureText(WORDS.otisLine).width;
+      otisLineSize = fit;
     }
-    otisLineSize = size;
-    const tw = ctx.measureText(WORDS.otisLine).width;
+    const size = otisLineSize;
+    ctx.font = lineFit.font;
+    const tw = lineFit.tw;
     const bw = tw + 44;
     const bh = Math.round(size * 2.15);
     const bx = Math.max(8, Math.min(V.w - bw - 8, hero.x - bw / 2));

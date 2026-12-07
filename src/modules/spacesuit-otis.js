@@ -190,16 +190,16 @@ function otisLegTo(ctx, hx, hy, fx, fy, bend, color) {
 
 // The gallop: the back pair lands, then the front pair half a stride later, each pair a little apart. A leg swinging
 // forward lifts and folds; reach is when the front legs are out ahead and the back legs pushed out behind, the tuck
-// when all four gather under him. Sets PAW to where the paw is, from the hip at (hx, hy).
+// when all four gather under him. Sets LEG_PAW to where the paw is, from the hip at (hx, hy).
 const GAIT = Object.freeze({ back1: 0, back2: 0.09, front1: 0.5, front2: 0.59 });
-const PAW = { x: 0, y: 0 };
+const LEG_PAW = { x: 0, y: 0 };
 function gaitPaw(hx, hy, run, go, off, front) {
   const ph = (run - off) * Math.PI * 2;
   const a = ((front ? 0.12 : -0.08) + (front ? 0.78 : 0.7) * Math.cos(ph)) * go;
   const lift = Math.max(0, -Math.sin(ph)) * go;
   const r = 54 * (1 - 0.42 * lift);
-  PAW.x = hx + Math.sin(a) * r;
-  PAW.y = hy + Math.cos(a) * r - lift * 5;
+  LEG_PAW.x = hx + Math.sin(a) * r;
+  LEG_PAW.y = hy + Math.cos(a) * r - lift * 5;
 }
 
 // One leg of the side view at its hip, by pose: "run" gallops, "stretch" reaches out flying, "hang" reaches up to
@@ -214,16 +214,16 @@ function sideLeg(ctx, hx, front, off, far, o, hipY) {
   const run = o.run || 0;
   if (pose === "stretch") {
     const a = front ? 1.5 : -1.25;
-    PAW.x = hx + Math.sin(a) * 52;
-    PAW.y = hipY + Math.cos(a) * 52;
+    LEG_PAW.x = hx + Math.sin(a) * 52;
+    LEG_PAW.y = hipY + Math.cos(a) * 52;
   } else if (pose === "hang" && front) {
-    PAW.x = hx + Math.sin(HANG_A) * 52 + (far ? -6 : 0);
-    PAW.y = hipY + Math.cos(HANG_A) * 52;
+    LEG_PAW.x = hx + Math.sin(HANG_A) * 52 + (far ? -6 : 0);
+    LEG_PAW.y = hipY + Math.cos(HANG_A) * 52;
   } else if (pose === "crouch") {
-    PAW.x = hx + (front ? 10 : -8) + (far ? 3 : 0);
-    PAW.y = 0;
+    LEG_PAW.x = hx + (front ? 10 : -8) + (far ? 3 : 0);
+    LEG_PAW.y = 0;
   } else gaitPaw(hx, hipY, pose === "hang" ? run * 2.2 : run, pose === "hang" ? 1 : go, off, front);
-  otisLegTo(ctx, hx, hipY, PAW.x, PAW.y, front ? 1 : -1, far ? WHITE_FAR : WHITE);
+  otisLegTo(ctx, hx, hipY, LEG_PAW.x, LEG_PAW.y, front ? 1 : -1, far ? WHITE_FAR : WHITE);
 }
 
 /** His side, standing, running or in the air, facing right; feet at (x, feetY), s pixels a unit (about 120 tall). */
@@ -419,8 +419,8 @@ export function drawOtisBack(ctx, x, feetY, s, o) {
 // back comes down toward it. Flying, the back pair stretches out behind and the front pair tucks up.
 function backLeg(ctx, hx, hy, side, front, run, go, air) {
   gaitPaw(0, 0, run, go, front ? (side < 0 ? GAIT.front1 : GAIT.front2) : side < 0 ? GAIT.back1 : GAIT.back2, front);
-  const a = PAW.x / 54;
-  const lift = -PAW.y + 54;
+  const a = LEG_PAW.x / 54;
+  const lift = -LEG_PAW.y + 54;
   let fy = -2 - a * 10 - Math.max(0, lift) * 0.55;
   if (air) fy = front ? -16 * air - 2 * (1 - air) : 3 * air - 2 * (1 - air);
   // Seen from behind a leg folds toward or away from the camera, not sideways: only a hint of the joint shows.
@@ -724,7 +724,7 @@ const HOP_LAND = 0.12;
 
 // A hop from (ax, ay) to (bx, by) starting at t0: a short crouch, a smooth arc over the higher of the two, then a
 // small squash as he lands. Sets o.x, o.y, o.air and o.squash.
-function hop(o, t, t0, len, ax, ay, bx, by) {
+function roomHop(o, t, t0, len, ax, ay, bx, by) {
   const k = t - t0;
   o.squash = 0;
   o.air = 0;
@@ -772,10 +772,9 @@ function roomPlaces(t, octoTop) {
     sq.flip = t > 1.35 ? 1 : -1;
     const l = (t - R.land) / HOP_LAND;
     if (l > 0 && l < 1) sq.squash = Math.sin(l * Math.PI);
-  } else if (t < W[1]) hop(sq, t, W[0], R.hop, rx(SQ_SIDE), FEET, HOLE_X - 28, top + 2);
-  else if (t < W[2]) hop(sq, t, W[1], R.hop, HOLE_X - 28, top + 2, otOnX - 4, back);
+  } else if (t < W[1]) roomHop(sq, t, W[0], R.hop, rx(SQ_SIDE), FEET, HOLE_X - 28, top + 2);
+  else if (t < W[2]) roomHop(sq, t, W[1], R.hop, HOLE_X - 28, top + 2, otOnX - 4, back);
   else {
-    // Out of the hole: a crouch on Otis's back, then up and away.
     const k = t - W[2];
     sq.x = otOnX - 4;
     sq.y = back;
@@ -808,14 +807,11 @@ function roomPlaces(t, octoTop) {
   if (t >= R.otisCrouch) {
     ot.flip = 1;
     if (t < R.otisLaunch) {
-      // He crouches on the octopus, gathering himself.
       ot.x = otOnX;
       ot.y = otOnY;
       ot.pose = "crouch";
       ot.crouch = Math.sin(roomSpan(t, R.otisCrouch, R.otisLaunch) * Math.PI * 0.5);
     } else if (t < R.otisPull) {
-      // The back legs push off, he stretches out flying, and his front paws catch the edge of the hole; hanging there,
-      // his back legs scramble.
       const c = Math.cos(HANG_PITCH);
       const sn = Math.sin(HANG_PITCH);
       const hx = RIM.x - OTIS_S * (c * HANG_PAW.x - sn * HANG_PAW.y);
@@ -834,7 +830,6 @@ function roomPlaces(t, octoTop) {
         ot.run = (t - R.otisHang) * GALLOP_HZ * 1.3;
       }
     } else {
-      // He hauls himself up over the edge and is gone, out onto the walkway ahead of Squatch.
       const c = Math.cos(HANG_PITCH);
       const sn = Math.sin(HANG_PITCH);
       const hx = RIM.x - OTIS_S * (c * HANG_PAW.x - sn * HANG_PAW.y);

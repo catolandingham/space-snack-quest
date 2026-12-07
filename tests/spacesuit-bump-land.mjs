@@ -63,7 +63,8 @@ const DRIVE = `function (s) {
   if (s.phase !== "play") return {};
   var plan = window.__plan;
   var ahead = plan.s - s.x;
-  return { jump: plan.jumpAt != null && ahead <= plan.jumpAt && !window.__jumped && (window.__jumped = true), duck: plan.duckAt != null && ahead <= plan.duckAt };
+  var inBump = plan.jumpAt === "bump" && s.bump >= 0 && s.bump < 0.1;
+  return { jump: (inBump || (typeof plan.jumpAt === "number" && ahead <= plan.jumpAt)) && !window.__jumped && (window.__jumped = true), duck: plan.duckAt != null && ahead <= plan.duckAt };
 }`;
 
 async function open() {
@@ -158,6 +159,16 @@ for (const c of CASES) {
   const firstH = fall[0] || 0;
   const zeroAt = fall.findIndex((h) => h <= 0);
   check("hit in the air, he falls from where he was with gravity (several frames, faster and faster), no drop in one frame", firstH > 10 && zeroAt >= 3 && fall.slice(0, zeroAt).every((h, i) => i === 0 || h <= fall[i - 1]), { fall: fall.slice(0, 10) });
+}
+
+// JUMP pressed while he is knocked back off a block is not lost: it fires as the knock-back ends.
+{
+  const c = CASES.find((k) => k.mode === "regular" && k.kind === "block");
+  const f = await run(page, c, "bump");
+  const hitAt = f.findIndex((e) => e.hits.length > 0);
+  const upAt = f.findIndex((e, i) => i > hitAt && e.h > 0);
+  const waited = hitAt >= 0 && upAt > 0 ? (upAt - hitAt) / 30 : -1;
+  check("a JUMP pressed during the knock-back waits for it to end (0.2 s), then he jumps", waited >= 0.2 && waited <= 0.4, { waited });
 }
 
 // Coming down on top: a jump too short for it, and a late one.
