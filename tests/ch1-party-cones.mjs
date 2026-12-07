@@ -17,6 +17,7 @@
  */
 import { join } from "node:path";
 import { startGame, sleep, root } from "./game-page.mjs";
+import { talkTo } from "./party-talk-helpers.mjs";
 
 const watch = await import(join(root, "src", "modules", "party-watch.js"));
 const g = await startGame({ port: 8981, name: "ch1-party-cones" });
@@ -185,11 +186,8 @@ await page.evaluate(() => (window.__ss.op.ch1PartyNow.lostPieces = []));
 // he takes", not a count of five): everyone turns to look at him.
 {
   const L = await page.evaluate(() => window.SSQ.beat("ch1-party").snackLayout());
-  // at the bar the action button offers TALK · bartender; pressing it opens the close-up
-  await page.evaluate((p) => ((window.__ss.op.sq.x = p.x - 10), (window.__ss.op.sq.y = p.y + 10)), L.spot);
-  const t0 = Date.now();
-  while (Date.now() - t0 < 3000 && !(await page.evaluate(() => !!window.__ss.op.act && window.__ss.op.act.verb === "TALK"))) await sleep(100);
-  await page.evaluate(() => (window.__ss.actionDown(), window.__ss.actionUp()));
+  // TALK · bartender (not whichever TALK is nearest) walks him to the bar and opens the close-up.
+  const talked = await talkTo(page, "bartender");
   let last = null;
   const open2 = async (f, ms) => {
     const t1 = Date.now();
@@ -200,7 +198,7 @@ await page.evaluate(() => (window.__ss.op.ch1PartyNow.lostPieces = []));
     }
     return null;
   };
-  g.check("TALK · bartender opens the snack close-up", !!(await open2((v) => v && v.snack, 6000)));
+  g.check("TALK · bartender opens the snack close-up", talked && !!(await open2((v) => v && v.snack, 6000)));
   await sleep(800); // the close-up zooms in before it takes a finger
   {
     // a middle cup of the counter row (two pies stand on it), tapped while her back is turned

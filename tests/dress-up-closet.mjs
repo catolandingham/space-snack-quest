@@ -767,7 +767,14 @@ async function openDress(viewport) {
           }
         return hits;
       };
-    return { walk: e.walkPhase(), white: px(eyeX + 1.4, eyeY), pupil: px(eyeX, eyeY), cheek: px(0, eyeY + 3.5) };
+    // On the hall he is small, so one point can land on the outline. Look across each eye for its white and its pupil.
+    const eye = (ux) => {
+      const hits = [];
+      for (let dx = -1.6; dx <= 1.6; dx += 0.4)
+        for (let dy = -1.2; dy <= 1.2; dy += 0.4) hits.push(...px(ux + dx, eyeY + dy));
+      return hits;
+    };
+    return { walk: e.walkPhase(), white: eye(eyeX), pupil: eye(eyeX), cheek: px(0, eyeY + 3.5) };
   }, { eyeX: art.frogLayout(17).eyeX, eyeY: art.wornSpot("frog", "face").y + art.frogLayout(17).eyeY });
   const frogWhite = (c) => c && c[0] > 190 && c[1] > 190 && c[2] > 180;
   const frogGreen = (c) => c && c[1] > 140 && c[0] < 160 && c[1] > c[0] + 30;
