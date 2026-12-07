@@ -30,7 +30,7 @@ const WORDS = Object.freeze({
   next: "NEXT",
   jump: "JUMP",
   duck: "DUCK",
-  juke: "I gotta juke this foo",
+  juke: "I gotta juke this fool",
   bye: "That was such a fun game. I'm thirsty!",
 });
 

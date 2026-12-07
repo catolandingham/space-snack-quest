@@ -174,7 +174,7 @@ const src = readFileSync(join(root, "src/modules/spacesuit-parkour.js"), "utf8")
 const art = readFileSync(join(root, "src/modules/spacesuit-parkour-art.js"), "utf8");
 const main = readFileSync(join(root, "src/modules/main.js"), "utf8");
 const party = readFileSync(join(root, "src/modules/party.js"), "utf8");
-check("card words and the two approved lines are the ones on screen", src.includes('"OCTOPUS CHASE"') && src.includes('"Run for the door. JUMP over stuff."') && src.includes('"Made it out!"') && src.includes('"The octopus got your hat!"') && src.includes('"I gotta juke this foo"') && src.includes('"That was such a fun game. I\'m thirsty!"') && src.includes('"JUMP"') && src.includes('"DUCK"'));
+check("card words and the two approved lines are the ones on screen", src.includes('"OCTOPUS CHASE"') && src.includes('"Run for the door. JUMP over stuff."') && src.includes('"Made it out!"') && src.includes('"The octopus got your hat!"') && src.includes('"I gotta juke this fool"') && src.includes('"That was such a fun game. I\'m thirsty!"') && src.includes('"JUMP"') && src.includes('"DUCK"'));
 check("the story is not wired to this game", !main.includes("spacesuit-parkour") && !party.includes("startSpacesuitParkour"));
 check("new-space art is marked placeholder and names the rooms to match", art.includes('pass: "placeholder"') && art.includes("vent-room-empty-v1.png") && art.includes("hallway-room-empty-v7.png") && art.includes("delivery-room-empty-night-v3.png") && art.includes("PAINTED_CABINET = false"));
 
@@ -217,7 +217,7 @@ async function runDrive(page, drive, speed, skipOpen) {
   await sleep(250);
   check("the title card says OCTOPUS CHASE", await page.evaluate(() => window.__state.card === "OCTOPUS CHASE" && window.__state.phase === "title"));
   await page.keyboard.press("Space");
-  await page.waitForFunction(() => window.__state.line === "I gotta juke this foo", { timeout: 8000 });
+  await page.waitForFunction(() => window.__state.line === "I gotta juke this fool", { timeout: 8000 });
   check("the juke line shows by itself", true);
   await page.waitForFunction(() => window.__beats.indexOf("chamber") >= 0 && window.__beats.indexOf("seal") >= 0 && window.__beats.indexOf("vent") >= 0 && window.__beats.indexOf("hatch") >= 0 && window.__beats.indexOf("float") >= 0, { timeout: 8000 });
   check("the airlock plays the chamber, the red door, the venting, the hatch, and the float, without a tap", true);
@@ -402,7 +402,7 @@ if (!quick) {
     await page.waitForFunction(() => window.__state.beat === "hug", { timeout: 4000 });
     await sleep(400);
     await shot(page, "parkour-phone-hug");
-    await page.waitForFunction(() => window.__state.line === "I gotta juke this foo", { timeout: 5000 });
+    await page.waitForFunction(() => window.__state.line === "I gotta juke this fool", { timeout: 5000 });
     await shot(page, "parkour-phone-line");
     await page.waitForFunction(() => window.__state.beat === "chamber", { timeout: 12000 });
     await sleep(200);

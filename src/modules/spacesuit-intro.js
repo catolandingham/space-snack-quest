@@ -6,7 +6,7 @@
  * One story the camera follows, left to right (Brian, Dec 7, round 8: "a surprise door in the side of the snack bar",
  * "slides down a chute", "the airlock, shown clearly", "the octopus squeezes into the airlock ... gasping ... suction
  * cups stick onto Squatch's suit"):
- *   the party hall: the octopus hugs Squatch; "I gotta juke this foo"; he backs away to the snack bar with the octopus
+ *   the party hall: the octopus hugs Squatch; "I gotta juke this fool"; he backs away to the snack bar with the octopus
  *   coming after him; he bumps the bar's end, a little door pops open beside him, a double take, he dives in head
  *   first; the door slams, the octopus pries it open and squeezes in after him.
  *   the lower deck (spacesuit-intro-deck.js): he slides down the chute and comes out running down the hallway (the
@@ -67,7 +67,7 @@ export const INTRO_BEATS = Object.freeze([
 const IN_HALL = new Set(["hug", "line", "backup", "door", "follow"]);
 const FADE = 0.35;
 export const INTRO_LEN = INTRO_BEATS.reduce((n, b) => n + b[1], 0);
-export const INTRO_LINE = "I gotta juke this foo";
+export const INTRO_LINE = "I gotta juke this fool";
 
 // The surprise door is the snack bar's cabinet door in the locked hall picture v4 (Brian, Dec 7 2026: "the door Squatch
 // finds is the cabinet door from the hall"), in that picture's own pixels and colours (docs/locked-rooms/
@@ -811,7 +811,7 @@ export function introCameraScale(w, h) {
   return Math.min(w / VIEW_W, h / VIEW_H);
 }
 
-// "I gotta juke this foo": a speech bubble in screen pixels over his head, its tail to him, in the game's bubble type.
+// "I gotta juke this fool": a speech bubble in screen pixels over his head, its tail to him, in the game's bubble type.
 const LINE_FONT = '700 17px "Trebuchet MS", Arial, sans-serif';
 function sayLine(ctx, w) {
   const font = 17;

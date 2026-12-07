@@ -71,7 +71,16 @@ check("the opening is 20 to 30 seconds", I.INTRO_LEN >= 20 && I.INTRO_LEN <= 30,
 {
   const text = (src) => (src.match(/fillText\(([^,]+),/g) || []).map((m) => m.slice(9, -1).trim());
   check("the only words the opening draws are its one approved line", text(introSrc).every((a) => a === "INTRO_LINE") && text(deckSrc).length === 0, { intro: text(introSrc), deck: text(deckSrc) });
-  check("the line is Brian's, word for word", I.INTRO_LINE === "I gotta juke this foo");
+  check("the line is Brian's, word for word", I.INTRO_LINE === "I gotta juke this fool");
+  {
+    // Brian, Dec 7 2026: "I gotta juke this fool", with the L, everywhere it appears.
+    const { readdirSync } = await import("node:fs");
+    const files = ["src/modules", "tests", "docs/spacesuit-parkour"].flatMap((d) => readdirSync(join(root, d)).filter((f) => /\.(js|mjs|md|html)$/.test(f)).map((f) => join(d, f))).concat(["README.md", "docs/MASTER-BACKLOG.md", "side-games/spacesuit-parkour.html", "side-games/spacesuit-parkour-feel.html"]);
+    // Built from pieces so this file does not match itself.
+    const without = new RegExp("juke this f" + "oo(?!l)");
+    const old = files.filter((f) => without.test(readFileSync(join(root, f), "utf8")));
+    check("no file still has the line without its L", old.length === 0, old);
+  }
   const hexes = [...new Set([...(introSrc.match(/#[0-9a-fA-F]{6}\b/g) || []), ...(deckSrc.match(/#[0-9a-fA-F]{6}\b/g) || [])])];
   const yellowish = hexes.filter((h) => {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
