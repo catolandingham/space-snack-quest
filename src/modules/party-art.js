@@ -1004,8 +1004,8 @@ export function drawPiece(ctx, id, x, y, w, rot = 0, onBody = false) {
     ctx.stroke();
     rr(ctx, -w * 0.38, h * 0.28, w * 0.76, h * 0.18, h * 0.05, "#e86a12", lw);
   } else if (id === "boxers") {
-    // silly kid boxers: a purple waistband, two short legs, big polka dots. Two legs, so on his head they
-    // read as shorts. No yellow.
+    // silly kid boxers: a purple waistband at the top, two short legs, big polka dots. No yellow.
+    // On his head, drawOutfit turns this half a turn, so the waistband sits on his forehead and the legs stick up.
     rr(ctx, -w * 0.46, -h * 0.5, w * 0.92, h * 0.24, h * 0.1, "#5b4fd6", lw);
     ctx.beginPath();
     ctx.moveTo(-w * 0.46, -h * 0.3);
@@ -1051,6 +1051,13 @@ export const BODY_SPOTS = Object.freeze({
 export function wornSpot(id, spot) {
   return wearAnchor(id, spot);
 }
+/**
+ * Extra turn for a worn piece, in radians. Boxers on the head flip upside down (a kid pulled them on like a hat).
+ * Every other piece, and boxers on any other spot, stay as drawn.
+ */
+export function pieceTurn(id, spot) {
+  return id === "boxers" && spot === "head" ? Math.PI : 0;
+}
 function wearAnchor(id, spot) {
   const s = BODY_SPOTS[spot],
     piece = PIECES.find((q) => q.id === id),
@@ -1069,6 +1076,14 @@ function wearAnchor(id, spot) {
     return { x: 0, y: bottom - hh / 2, w: width, shirtBody: false };
   }
   if (spot === "legs" && id === "boxers") return { x: 0, y: -6.5, w: 16, shirtBody: false };
+  if (spot === "head" && id === "boxers") {
+    // pieceTurn flips these, so the waistband is the bottom of the drawing. That band sits on the forehead
+    // and the two legs stick up past the crown.
+    const width = 22,
+      hh = width * hr,
+      band = -39;
+    return { x: 0, y: band - hh * 0.38, w: width, shirtBody: false };
+  }
   if (spot === "head" && id === "cone") {
     // the square base rests on the crown and the point sticks up. Narrower than his head, so it is a cone.
     const width = 18,
@@ -1127,7 +1142,7 @@ export function drawOutfit(ctx, x, y, scale, outfit, f = 1, opts = {}) {
     const { id, spot } = it,
       at = wearAnchor(id, spot),
       // (`hatTip`: the piece on his head tipped over, radians; the octopus's first hug knocks it askew)
-      tip = spot === "head" ? (opts && opts.hatTip) || 0 : 0,
+      tip = (spot === "head" ? (opts && opts.hatTip) || 0 : 0) + pieceTurn(id, spot),
       top = pieceStack(outfit, spot).at(-1),
       tg = opts && opts.tug && opts.tug.spot === spot && id === top ? opts.tug : null;
     if (tg) {

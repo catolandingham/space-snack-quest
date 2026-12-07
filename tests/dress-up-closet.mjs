@@ -77,7 +77,15 @@ g.check("scarf, tutu, shorts and Groucho glasses are not in the closet", ["scarf
     "the traffic cone sits point-up on his head, narrower than his head",
     coneAt.y + coneH / 2 > -48 && coneAt.y + coneH / 2 < -40 && coneAt.y - coneH / 2 < -58 && coneAt.w < 22,
   );
-  g.check("the boxers on his head hang down over his hair", boxAt.y + boxH / 2 > -47 && boxAt.y - boxH / 2 < -50);
+  g.check(
+    "boxers flip upside down only on his head, legs above the crown and the waistband on the forehead",
+    art.pieceTurn("boxers", "head") === Math.PI &&
+      ["legs", "body", "face"].every((s) => art.pieceTurn("boxers", s) === 0) &&
+      art.pieceTurn("cape", "head") === 0 &&
+      boxAt.y - boxH / 2 < -49 &&
+      boxAt.y + boxH / 2 < -34 &&
+      boxAt.y + boxH / 2 > -42,
+  );
   const layered = dress.newOutfit();
   dress.wear(layered, "shirt", "body");
   dress.wear(layered, "pants", "legs");
@@ -399,6 +407,58 @@ async function openDress(viewport) {
         await clipOf({ ...faceBox, path: "/opt/cursor/artifacts/piece-stache-face.png" });
       }
     }
+    if (id === "boxers") {
+        const purple = (c) => c && c[2] > 170 && c[0] < 160 && c[1] < 150 && c[2] > c[0] + 40;
+        const cloth = (c) => c && c[2] > 190 && c[1] > 140 && c[0] > 60 && c[0] < 200;
+        const hh = art.wornSpot("boxers", "head");
+        const leg = art.wornSpot("boxers", "legs");
+        const bh = hh.w * art.PIECES.find((q) => q.id === "boxers").h;
+        const lh = leg.w * art.PIECES.find((q) => q.id === "boxers").h;
+        const coloursAt = (points) =>
+          page.evaluate((pts) => {
+            const c = document.querySelector('canvas[aria-label="dress-up"]'),
+              ctx = c.getContext("2d"),
+              k = c.width / c.clientWidth,
+              d = window.SSQ.beat("ch1-party").dressTargets(),
+              px = (ux, uy) => {
+                const hits = [];
+                for (const dx of [-0.6, 0, 0.6])
+                  for (const dy of [-0.6, 0, 0.6]) {
+                    const x = Math.round((d.sq.x + (ux + dx) * d.sq.scale) * k),
+                      y = Math.round((d.sq.y + (uy + dy) * d.sq.scale) * k),
+                      p = ctx.getImageData(x, y, 1, 1).data;
+                    hits.push([p[0], p[1], p[2]]);
+                  }
+                return hits;
+              };
+            const out = {};
+            for (const [name, ux, uy] of pts) out[name] = px(ux, uy);
+            return out;
+          }, points);
+        const onHead = await coloursAt([
+          ["up", hh.w * 0.2, hh.y - bh * 0.32],
+          ["down", 0, hh.y + bh * 0.38],
+        ]);
+        g.check(
+          "on his head the boxers are upside down: the legs stick up and the waistband is on the forehead",
+          onHead.up.some(cloth) && onHead.down.some(purple) && !onHead.up.some(purple),
+          onHead,
+        );
+        const headBox = await page.evaluate(() => {
+          const d = window.SSQ.beat("ch1-party").dressTargets(),
+            s = d.sq.scale;
+          return { x: d.sq.x - 22 * s, y: d.sq.y - 62 * s, w: 44 * s, h: 36 * s };
+        });
+        await clipOf({ ...headBox, path: "/opt/cursor/artifacts/piece-boxers-head.png" });
+        const spots = await page.evaluate(() => window.SSQ.beat("ch1-party").dressTargets().spots);
+        await drag(spots.head, spots.legs);
+        const onLegs = await coloursAt([
+          ["up", 0, leg.y - lh * 0.38],
+          ["down", leg.w * 0.18, leg.y + lh * 0.28],
+        ]);
+        g.check("on his legs the boxers stay right side up, waistband above the legs", onLegs.up.some(purple) && onLegs.down.some(cloth), onLegs);
+        await drag(spots.legs, spots.head);
+    }
     now = await page.evaluate(() => window.SSQ.beat("ch1-party").dressTargets());
     const held = now.spots[spot];
     await drag(held, { x: 40, y: 280 });
@@ -451,7 +511,9 @@ async function openDress(viewport) {
   await sleep(1000);
   const face = art.squatchFace();
   const bootAt = art.wornSpot("boots", "legs");
-  const walk = await page.evaluate(({ eyeX, eyeY, mouthY, bootY }) => {
+  const box = art.wornSpot("boxers", "head");
+  const boxH = box.w * art.PIECES.find((q) => q.id === "boxers").h;
+  const walk = await page.evaluate(({ eyeX, eyeY, mouthY, bootY, boxUp, boxDown }) => {
     window.requestAnimationFrame = () => 0;
     const n = window.__ss.op,
       p = n.ch1PartyNow,
@@ -461,8 +523,10 @@ async function openDress(viewport) {
     const yellow = (rgb) => rgb[0] > 230 && rgb[1] > 180 && rgb[1] < 230 && rgb[2] < 90;
     const dark = (rgb) => rgb[0] < 70 && rgb[1] < 80 && rgb[2] < 90;
     const peach = (rgb) => rgb[0] > 200 && rgb[1] > 150 && rgb[2] > 110 && rgb[0] > rgb[2];
+    const purple = (rgb) => rgb[2] > 170 && rgb[0] < 160 && rgb[1] < 150 && rgb[2] > rgb[0] + 40;
+    const cloth = (rgb) => rgb[2] > 190 && rgb[1] > 140 && rgb[0] > 60 && rgb[0] < 200;
     const paint = (legs) => {
-      p.outfit = { head: [], face: ["patch", "stache"], body: [], legs, order: legs.length ? ["patch", "stache", "boots"] : ["patch", "stache"] };
+      p.outfit = { head: ["boxers"], face: ["patch", "stache"], body: [], legs, order: legs.length ? ["boxers", "patch", "stache", "boots"] : ["boxers", "patch", "stache"] };
       p.lostPieces = [];
       p.lostIds = [];
       p.pose = "stand";
@@ -515,6 +579,8 @@ async function openDress(viewport) {
         mouth: sample(0, mouthY + 0.4),
         nose: sample(0, (eyeY + mouthY) / 2),
         stacheW: band(),
+        boxUp: sample(boxUp[0], boxUp[1]),
+        boxDown: sample(boxDown[0], boxDown[1]),
       };
     };
     const bare = paint([]);
@@ -529,18 +595,21 @@ async function openDress(viewport) {
       mouth: on.mouth.some(dark),
       nose: on.nose.some(peach),
       stacheW: on.stacheW,
+      boxFlip: on.boxUp.some(cloth) && on.boxDown.some(purple),
+      boxUpRgb: on.boxUp[4],
+      boxDownRgb: on.boxDown[4],
       bootRgb: on.boot[4],
       coverRgb: on.cover[4],
       clearRgb: on.clear[4],
       mouthRgb: on.mouth[4],
       noseRgb: on.nose[4],
     };
-  }, { eyeX: face.eyeX, eyeY: face.eyeY, mouthY: face.mouthY, bootY: bootAt.y });
+  }, { eyeX: face.eyeX, eyeY: face.eyeY, mouthY: face.mouthY, bootY: bootAt.y, boxUp: [box.w * 0.2, box.y - boxH * 0.32], boxDown: [0, box.y + boxH * 0.38] });
   await page.screenshot({ path: "/opt/cursor/artifacts/piece-patch-walking.png" });
   g.check(
-    "while he is walking the boots are on his feet, the patch covers one eye, and the mustache stays a small bar on his mouth",
+    "while he is walking the boots, the patch, the mustache and the upside-down boxers stay put",
     // On the hall he is small, so the thin bar reads as a short dark run. A blob the old width would span far more than 8.
-    walk.walk > 0 && walk.bootOn && !walk.bootOff && walk.cover && walk.clear && walk.mouth && walk.nose && walk.stacheW > 0.5 && walk.stacheW < 8,
+    walk.walk > 0 && walk.bootOn && !walk.bootOff && walk.cover && walk.clear && walk.mouth && walk.nose && walk.stacheW > 0.5 && walk.stacheW < 8 && walk.boxFlip,
     walk,
   );
   g.check("no script errors while he walks in the patch", errors.length === 0, errors.slice(0, 3));
