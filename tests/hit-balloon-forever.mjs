@@ -209,6 +209,56 @@ try {
   check("a full charge keeps a balloon up at least 1.8 times as long as a plain bump", hang.full >= 1.8 * hang.bump, hang);
   check("charges scale between the bump and the full charge, never below the bump", hang.small >= hang.bump - 0.05 && hang.half >= hang.small && hang.half <= hang.full && hang.full >= hang.half, hang);
   check("the regular match's hit power is unchanged", hang.regularMax === 800 && hang.regularMin === 150 && hang.regularFull > 0 && hang.regularFull <= 800, hang);
+  // No cap on the charge in FOREVER: a longer hold always hits harder; a very long hold stays finite and the balloon returns.
+  const uncapped = await page.evaluate(() => {
+    const hb = window.__HB, T = hb.T, F = hb.F;
+    const shoot = (hold) => {
+      hb.startForever(); hb.pause(); F.nextAt = 1e9;
+      const q = hb.players[0]; q.x = 480; q.tilt = 0;
+      const b = F.balloons[0]; b.x = 480; b.y = hb.PAW_Y - 70; b.vx = 0; b.vy = 40; b.armed = true;
+      hb.startCharge(0); q.charge = hold; hb.releaseHit(0);
+      return { vy: b.vy, b };
+    };
+    const full = shoot(T.chargeTime).vy, two = shoot(2).vy, four = shoot(4).vy;
+    // the aim arrow: length grows with the hold and passes the old truss stop
+    const arrow = (hold) => {
+      hb.startForever(); hb.pause(); F.nextAt = 1e9;
+      const q = hb.players[0]; q.x = 480; q.tilt = 0;
+      const b = F.balloons[0]; b.x = 480; b.y = hb.PAW_Y - 70; b.vx = 0; b.vy = 40; b.armed = true; hb.foreverFocus();
+      const a = hb.aimLine(q, hold / T.chargeTime);
+      return { y1: a.y1, inReach: a.inReach };
+    };
+    const a2 = arrow(2), a4 = arrow(4);
+    const long = shoot(30), longVy = long.vy;
+    let i = 0, minY = 1e9; const b = long.b;
+    while (hb.S.screen === "play" && i++ < 30 * 1200) { hb.update(1 / 30); minY = Math.min(minY, b.y); }
+    return { full, two, four, a2, a4, ceilingY: T.ceilingY, longVy, finite: Number.isFinite(longVy) && Number.isFinite(b.x + b.y), minY: Math.round(minY), ended: hb.S.screen === "fend" };
+  });
+  check("the power keeps rising past the old full charge: 2 s hits harder than a full charge, 4 s harder than 2 s", uncapped.two < uncapped.full && uncapped.four < uncapped.two, uncapped);
+  check("the aim arrow grows with the hold and runs past the old ceiling stop", uncapped.a2.inReach && uncapped.a4.y1 < uncapped.a2.y1 && uncapped.a4.y1 < uncapped.ceilingY - 100, uncapped);
+  check("a 30 second hold gives a finite speed and the balloon comes back down and ends the run", uncapped.finite && uncapped.ended && uncapped.minY < uncapped.ceilingY, uncapped);
+  const reg2 = await page.evaluate(() => {
+    const hb = window.__HB, T = hb.T; hb.startMatch();
+    const p = hb.players[0];
+    return { a: hb.hitPower(1, p), b: hb.hitPower(1.0, p), over: hb.hitPower(5, p), max: T.maxPower };
+  });
+  check("the regular match's charge is still capped at the full charge", reg2.over === reg2.a && reg2.a <= reg2.max, reg2);
+  // Walk speed: 6% faster for each balloon after the first, up to 1.8 times; the regular match is unchanged.
+  const walk = await page.evaluate(() => {
+    const hb = window.__HB, F = hb.F, T = hb.T;
+    hb.startForever(); hb.pause(); F.nextAt = 1e9;
+    const mk = (n) => { while (F.balloons.length < n) F.balloons.push({ x: 480, y: 100, vx: 0, vy: 0, phase: 0, armed: false }); F.balloons.length = n; return hb.walkSpeedNow(); };
+    const s1 = mk(1), s5 = mk(5), s20 = mk(20), s40 = mk(40);
+    // the walk itself, from the real step: 1 s of walking right at balloon 1 and at balloon 5
+    const dist = (n) => { mk(n); F.balloons.forEach((b) => { b.y = 100; b.vy = 0; b.armed = false; }); const q = hb.players[0]; q.x = 100; q.walkTarget = 900; hb.update(0.25); return q.x - 100; };
+    const d1 = dist(1), d5 = dist(5);
+    hb.startMatch();
+    return { base: T.walkSpeed, s1, s5, s20, s40, d1, d5, reg: hb.walkSpeedNow() };
+  });
+  check("walk speed at balloon 5 is higher than at balloon 1, and the walk itself is faster", walk.s5 > walk.s1 && Math.abs(walk.s1 - walk.base) < 1e-6 && Math.abs(walk.s5 - walk.base * 1.24) < 1e-6 && walk.d5 > walk.d1, walk);
+  check("walk speed is capped at 1.8 times at 20 balloons and beyond", Math.abs(walk.s20 - walk.base * 1.8) < 1e-6 && walk.s40 === walk.s20, walk);
+  check("the regular match's walk speed is unchanged", walk.reg === walk.base && walk.base === 320, walk);
+
   // Space works as the regular keyboard swing
   const keySwing = await page.evaluate(() => {
     const hb = window.__HB; hb.startForever(); hb.pause();

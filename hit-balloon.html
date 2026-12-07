@@ -497,6 +497,9 @@ const FOREVER_TUNING = {
   minGap: 2.5,          // gaps never get shorter than this (seconds)
   gravityScale: 0.4,     // the balloons' pull relative to the regular match
   chargePowerScale: 1.4, // FOREVER only: a held hit is the regular power times this, so a full charge keeps a balloon up about twice as long as a bump
+  walkGrow: 0.06,      // Squatch walks this much faster (share of the regular speed) for each balloon after the first
+  walkMax: 1.8,        // and never faster than this times the regular walk speed
+  maxHoldFrac: 200,    // only a runaway hold is stopped: 200 times the regular charge time (about 6 minutes). Below that a longer hold always hits harder
   bumpMargin: 22,      // the plain bump's peak is this many pixels above the old dashed line (T.lineY), wherever the balloon was hit
   centerPull: 0.1,     // sideways speed per pixel of distance from the middle of the court: balloons are nudged toward the middle
   wobble: 260,          // a small random sideways speed added to every hit, so balloons do not stack in one column
@@ -1114,13 +1117,21 @@ function startHitBalloon(canvas, options) {
   // The held hit, on release: the regular aim, and a power that grows smoothly with how long he held, from the plain bump (barely held)
   // up to the regular full-charge power times FT.chargePowerScale (held to the top). The regular hitPower is untouched. It goes on the
   // nearest balloon in reach that has not been hit on this fall.
+  // The held power: the plain bump at the first touch, rising in a straight line to the regular full-charge power times
+  // FT.chargePowerScale at frac 1, then on at the same slope for as long as it is held (frac is the hold time over chargeTime).
+  // Only a runaway or non-numeric hold is stopped (FT.maxHoldFrac, then a finite speed), so the numbers stay safe.
+  function foreverHeldPower(frac, y, p) {
+    const bump = foreverBumpSpeed(y), top = hitPower(1, p) * FT.chargePowerScale;
+    const f = Number.isFinite(frac) ? clamp(frac, 0, FT.maxHoldFrac) : 0;
+    const v = bump + Math.max(0, top - bump) * f;
+    return Number.isFinite(v) ? v : bump;
+  }
   function foreverRelease(frac) {
     const p = players[0];
     let b = null, bd = 1e9;
     F.balloons.forEach((q) => { const d = Math.hypot(q.x - p.x, q.y - PAW_Y); if (q.armed && d <= reachOf(0) && d < bd) { bd = d; b = q; } });
     if (!b) return;
-    const bump = foreverBumpSpeed(b.y), top = hitPower(1, p) * FT.chargePowerScale;
-    const power = bump + Math.max(0, top - bump) * clamp(frac, 0, 1), a = (p.tilt - 90) * Math.PI / 180;
+    const power = foreverHeldPower(frac, b.y, p), a = (p.tilt - 90) * Math.PI / 180;
     b.vx = Math.cos(a) * power; b.vy = Math.sin(a) * power * (T.phoneV || 1);
     b.armed = false; F.hits += 1;
   }
@@ -1180,8 +1191,9 @@ function startHitBalloon(canvas, options) {
     const p = players[i];
     if (!p.charging) return;
     const frac = clamp(p.charge / T.chargeTime, 0, 1);
+    const heldFrac = p.charge / T.chargeTime;                              // FOREVER keeps counting past 1: no cap on the charge
     p.charging = false; p.charge = 0; p.swing = 0.25;
-    if (S.forever) { if (S.screen === 'play') foreverRelease(frac); return; }   // FOREVER: the regular hit, on whichever balloon is in reach
+    if (S.forever) { if (S.screen === 'play') foreverRelease(heldFrac); return; }   // FOREVER: the regular hit, on whichever balloon is in reach
     if (S.screen !== 'play' || !ball.live || S.turn !== i) return;          // not your turn: just a swing
     if (Math.hypot(ball.x - p.x, ball.y - PAW_Y) > reachOf(i)) return;       // out of reach: a miss
     const power = hitPower(frac, p);
@@ -1628,13 +1640,18 @@ function startHitBalloon(canvas, options) {
   }
 
   // --- Squatch (the player) ---
+  // Walk speed: the regular match's T.walkSpeed. In FOREVER he gets FT.walkGrow (6%) faster for each balloon after the first, up to FT.walkMax times.
+  function walkSpeedNow() {
+    if (!S.forever) return T.walkSpeed;
+    return T.walkSpeed * Math.min(FT.walkMax, 1 + FT.walkGrow * Math.max(0, F.balloons.length - 1));
+  }
   function updateSquatch(dt) {
     const p = players[0];
     if (S.serveWait) p.walkTarget = null;   // locked in place until the serve is hit
     let dir = 0, limit = Infinity;
     if (!S.serveWait && p.walkTarget != null && Math.abs(p.walkTarget - p.x) > 4) { dir = Math.sign(p.walkTarget - p.x); limit = Math.abs(p.walkTarget - p.x); }
     if (!S.serveWait && !keys.space) { if (keys.left) { dir = -1; limit = Infinity; } if (keys.right) { dir = 1; limit = Infinity; } }
-    if (dir) { p.x += dir * Math.min(T.walkSpeed * dt, limit); p.step += dt; }
+    if (dir) { p.x += dir * Math.min(walkSpeedNow() * dt, limit); p.step += dt; }
     p.x = clamp(p.x, T.bodyRadius, W - T.bodyRadius);
     if (keys.space && p.charging) {                       // keyboard aiming while charging
       const t = 100 * dt;
@@ -2167,6 +2184,14 @@ function startHitBalloon(canvas, options) {
     const inReach = S.screen === 'play' && ball.live && S.turn === 0 && Math.hypot(ball.x - p.x, ball.y - PAW_Y) <= reachOf(0);
     const out = { a, inReach, x0: ball.x, y0: ball.y, x1: ball.x, y1: ball.y, ang: a };
     if (!inReach) return out;
+    if (S.forever) {                                     // FOREVER: one straight arrow along the launch direction that keeps growing with the hold and runs off the top (no clamp at the truss)
+      const power = foreverHeldPower(frac, ball.y, p), L = Math.min(power * 0.8, 1e5);
+      out.ang = a; out.cap = 'forever'; out.dx = Math.cos(a); out.dy = Math.sin(a) * (T.phoneV || 1);
+      const n = Math.hypot(out.dx, out.dy) || 1;
+      out.dx /= n; out.dy /= n; out.ang = Math.atan2(out.dy, out.dx);
+      out.x1 = ball.x + out.dx * L; out.y1 = ball.y + out.dy * L;
+      return out;
+    }
     const power = hitPower(frac, p);
     let vx = Math.cos(a) * power, vy = Math.sin(a) * power * (T.phoneV || 1);
     if (S.serveWait) { const l = serveVelocity(ball.x, ball.y, p.tilt, power); vx = l.vx; vy = l.vy; }
@@ -2206,6 +2231,7 @@ function startHitBalloon(canvas, options) {
     if (!p.charging) return;
     const cx = p.x, cy = T.floorY - T.bodyRadius;
     const frac = clamp(p.charge / T.chargeTime, 0, 1);
+    const heldFrac = p.charge / T.chargeTime;
     const sweet = T.chargeSweetHold || 0.48;
     const danger = T.chargeDangerHold || 0.82;
     const tooHard = !S.forever && frac >= danger - 0.001 && canReachSpikes(p);
@@ -2233,7 +2259,7 @@ function startHitBalloon(canvas, options) {
     // Aim line. A hit launches the balloon from where the balloon IS (up to a reach to Squatch's side), so while a hit would
     // connect the dashed line starts at the balloon and runs straight along the real launch direction to the truss or the side wall.
     // When no hit would connect (out of reach, or not his turn) the old short line is drawn from Squatch, faded.
-    const aim = aimLine(p, frac);
+    const aim = aimLine(p, S.forever ? heldFrac : frac);
     const a = aim.a;
     let ax, ay, bx, by;
     if (aim.inReach) {
@@ -3146,7 +3172,7 @@ function startHitBalloon(canvas, options) {
   if (typeof window !== 'undefined' && /(?:\?|&)shot=1(?:&|$)/.test(window.location && window.location.search || '')) {
     window.__HB = {
       S, ball, players, T, keys, pops,
-      F, FT, FOREVER_KEYS, driftNow, visibleTopY, foreverOnScreen, foreverRelease, foreverBumpSpeed, foreverBumpPeak, startForever, foreverGiveUp, foreverFocus, holdFromPowerFrac, unlockForever, endGame,
+      F, FT, FOREVER_KEYS, driftNow, visibleTopY, foreverOnScreen, foreverRelease, foreverBumpSpeed, foreverBumpPeak, foreverHeldPower, walkSpeedNow, startForever, foreverGiveUp, foreverFocus, holdFromPowerFrac, unlockForever, endGame,
       serve, scorePoint, spawnPop, startMatch, pressButton, passGame, startCharge, releaseHit, aimAt,
       LOSS_AGAIN, LOSS_GIVEUP, END_BUTTON, END_CARD,
       sweetFraction, dangerFraction, hitPower, gravityNow, powerMul, lineYNow,

@@ -93,15 +93,17 @@ function inReachArmed(hb) {
   return hb.F.balloons.filter((b) => b.armed && Math.hypot(b.x - p.x, b.y - hb.PAW_Y) <= hb.reachOf(0));
 }
 // want = he would like a big hit on the balloon coming; tArr = seconds until it comes down into reach.
-function chargeCtl(hb, want, tArr) {
-  const p = hb.players[0], T = hb.T, need = HOLD.frac * T.chargeTime;
+// longT > 0 = a long hold of that many seconds (started early enough that it is reached as the balloon comes down).
+const LONG = { t: Number(process.env.LT) || 4, margin: 2.5 };
+function chargeCtl(hb, want, tArr, longT = 0) {
+  const p = hb.players[0], T = hb.T, need = longT > 0 ? longT : HOLD.frac * T.chargeTime;
   if (!p.charging) {
     if (want && tArr <= need + 0.1) { p.tilt = clamp((480 - p.x) * 0.05, -25, 25); hb.startCharge(0); }
     return;
   }
   const near = inReachArmed(hb);
   const low = near.some((b) => b.y > hb.PAW_Y - 60);
-  if (near.length && (p.charge >= need || low || !want)) hb.releaseHit(0);
+  if (near.length && (p.charge >= need || low || !want)) hb.releaseHit(0);   // a long hold lasts until the balloon is low in his reach
 }
 
 const MASH = { range: Number(process.env.MR) || 500 };
@@ -144,7 +146,7 @@ function medium(rnd) {
 }
 
 function skilled(rnd) {
-  let next = 0, target = 480, want = false, tArr = 99;
+  let next = 0, target = 480, want = false, tArr = 99, longT = 0;
   return (hb, t) => {
     const p = hb.players[0];
     if (t >= next) {
@@ -153,11 +155,13 @@ function skilled(rnd) {
       const list = seen(hb).map((b) => arrival(hb, b, Y)).sort((a, b) => a.t - b.t);
       if (list.length) {
         target = list[0].x + (rnd() - 0.5) * 70; tArr = list[0].t;
-        want = list.length > 1 && list[1].t < 4 && Math.abs(list[1].x - list[0].x) > 150;
+        // a long hold only when no other balloon he can see will land within a couple of seconds after this one
+        longT = list.length === 1 || list[1].t > list[0].t + LONG.margin ? LONG.t : 0;
+        want = longT > 0 || (list.length > 1 && list[1].t < 4 && Math.abs(list[1].x - list[0].x) > 150);
       }
     }
     p.walkTarget = target;
-    chargeCtl(hb, want, tArr);
+    chargeCtl(hb, want, tArr, longT);
   };
 }
 
@@ -167,13 +171,13 @@ function skilled(rnd) {
 function perfect() {
   const STEP_X = 8, N = 121;
   return (hb) => {
-    const p = hb.players[0], T = hb.T, FT = hb.FT, Y = hb.PAW_Y - 60, speed = T.walkSpeed, tol = 100;
+    const p = hb.players[0], T = hb.T, FT = hb.FT, Y = hb.PAW_Y - 60, speed = hb.walkSpeedNow(), tol = 100;
     const ev = [];
     hb.F.balloons.forEach((b) => {
-      let cur = { x: b.x, y: b.y, vx: b.vx, vy: b.vy, phase: b.phase }, t0 = 0;
+      let cur = { x: b.x, y: b.y, vx: b.vx, vy: b.vy, phase: b.phase }, t0 = 0, firstK = true;
       for (let k = 0; k < (Number(process.env.PK) || 4); k++) {   // this balloon's next arrivals: now, then again after each hit
         const a = arrival(hb, cur, Y, true);
-        ev.push({ t: t0 + a.t, x: a.x });
+        ev.push({ t: t0 + a.t, x: a.x, first: firstK, id: b }); firstK = false;
         t0 += a.t;
         cur = { x: a.x, y: Y, vx: (480 - a.x) * FT.centerPull, vy: -hb.foreverBumpSpeed(Y), phase: b.phase };
         if (t0 > 12) break;
@@ -204,7 +208,10 @@ function perfect() {
     p.walkTarget = target;
     // a big hit buys time when the next arrival is far from this one
     const want = ev.length > 1 && ev[1].t < 4 && Math.abs(ev[1].x - ev[0].x) > 150;
-    chargeCtl(hb, want, ev[0].t);
+    // a long hold only when no other balloon (it knows every one) lands within a couple of seconds after this one
+    const others = ev.filter((e) => e.first && e.id !== ev[0].id);
+    const longT = others.every((e) => e.t > ev[0].t + LONG.margin) ? LONG.t : 0;
+    chargeCtl(hb, want || longT > 0, ev[0].t, longT);
   };
 }
 
