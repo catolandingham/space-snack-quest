@@ -46,9 +46,16 @@ const WASHER_OUT = 110;
 const WASHER_OUT_PHONE = 100;
 const WASHER_PHONE = 0.75;
 const SEE = 920;
-const ENDING_LEN = 6;
-// After the bonk the octopus squeezes back in through a vent in the hatch wall (Brian, Dec 5).
-const SQUEEZE_AT = 2.55;
+const ENDING_LEN = 7;
+// After the bonk the octopus squeezes back in through a vent in the hatch wall (Brian, Dec 5). First it sidles up to
+// the vent, takes hold of the grate with both tentacles, pulls it off and sets it down on the deck below the hole
+// (Brian, Dec 7). Seconds after the dance.
+const SIDLE_AT = 2.45;
+const GRIP_AT = 2.6;
+const PULL_AT = 2.85;
+const FOLD_AT = 3.15;
+const LET_GO_AT = 3.45;
+const SQUEEZE_AT = 3.6;
 const SQUEEZE_LEN = 0.9;
 const VENT = Object.freeze({ x: -48, y: 6, w: 20, h: 16 });
 const DANCE = 2;
@@ -338,6 +345,10 @@ const COURSE_PLAN = [
   { id: "turn3", dir: -1 },
   { id: "gap8", kind: "gap", lane: 0 },
   { id: "block9", kind: "block", lane: 0, span: 2 },
+  // Elliott, Dec 7 2026: about 15 to 20 seconds more course, the same feel, ending on a low pipe the hatch shows over.
+  { id: "high10", kind: "high", lane: 0 },
+  { id: "turn4", dir: 1 },
+  { id: "low11", kind: "low", lane: 0 },
 ];
 // Rocket boosts, each halfway along the stretch after a piece; lane null puts it in the stars' lane.
 const BOOST_PLAN = [
@@ -350,6 +361,18 @@ function laneOfStarsAt(pieces, s) {
   let lane = 0;
   for (const d of pieces.filter(isDodge).sort((a, b) => a.s - b.s)) if (s >= d.s - STAR_LEAD) lane = openLaneOf(d, lane);
   return lane;
+}
+
+// The lane the stars right after corner c sit in. The blue bend is drawn in it, so the lane the line points to is
+// where the stars are (Elliott, Dec 7 2026).
+// 0 to 1, eased at both ends; clamped outside.
+function smooth01(k) {
+  const v = Math.max(0, Math.min(1, k));
+  return v * v * (3 - 2 * v);
+}
+
+function cornerCueLane(pieces, c) {
+  return laneOfStarsAt(pieces.filter((p) => p.s < c.s + 1 + STAR_LEAD), c.s + 1);
 }
 
 function buildCourse(plan = COURSE_PLAN, boosts = BOOST_PLAN) {
@@ -513,7 +536,7 @@ function writeStore(key, value) {
   try { localStorage.setItem(key, String(value)); } catch (e) { /* private mode */ }
 }
 
-export const FEEL_COURSE = Object.freeze({ PIECES, STARS, CORNERS, PIPE_TOP, HALF, TURN_WINDOW, SPEED_FAST, LENGTH, STAR_STEP, STAR_LEAD, starBank });
+export const FEEL_COURSE = Object.freeze({ PIECES, STARS, CORNERS, PIPE_TOP, HALF, TURN_WINDOW, SPEED_FAST, LENGTH, HATCH_S, STAR_STEP, STAR_LEAD, starBank, cornerCueLane });
 export const FEEL_FOREVER = Object.freeze({ foreverCourse, growForever, foreverSpeed, foreverSecondsAt, foreverFairSeconds, SEE });
 // The window Bob washes is the party hall's big window from outside: in the locked hall picture it is 625 by 163
 // (x 37 to 662, y 75 to 238) with its far end rounded, so here it keeps that shape and 625:163, in the rig's units.
@@ -638,7 +661,8 @@ export function startSpacesuitFeel(canvas, options) {
   function syncView() {
     const r = canvas.getBoundingClientRect();
     const w = Math.max(320, r.width || 960);
-    const h = Math.max(480, r.height || 640);
+    // A phone turned sideways is 300 to 430 tall: draw at its own height, not squashed into it.
+    const h = Math.max(260, r.height || 640);
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const bw = Math.max(1, Math.round(w * dpr));
     const bh = Math.max(1, Math.round(h * dpr));
@@ -1144,6 +1168,8 @@ export function startSpacesuitFeel(canvas, options) {
       lean: leanNow,
       ring: ringT > 0,
       starGap: opts.measure && phase === "play" ? starGapNow() : null,
+      endView: opts.measure && phase === "play" && !forever ? endViewNow() : null,
+      cueLane: phase === "play" && C.corners[turned] ? cornerLane(C.corners[turned]) : null,
       best: { time: bestTime, stars: bestStars },
       bar: phase === "play" && !forever,
       ending: endingT,
@@ -1159,7 +1185,7 @@ export function startSpacesuitFeel(canvas, options) {
       boosting: boostT > 0,
       washerOnDome,
       washer: washerFit(),
-      panel: { y: m.panelY, h: m.panelH },
+      panel: { y: m.panelY, h: m.panelH, k: Math.min(1, (m.panelH - 84) / 220) },
       windowView,
       hallGuests,
       music: music ? { playing: !music.paused, volume: music.volume } : null,
@@ -1432,7 +1458,7 @@ export function startSpacesuitFeel(canvas, options) {
 
   function dome() {
     const horizon = cam().horizon;
-    const r = V.phone ? V.w * 0.62 : V.h * 0.42;
+    const r = V.phone ? V.w * 0.62 : V.h * (smallRig() ? 0.56 : 0.42);
     // Placed from where the window washer hangs, so his window is on the dome at every screen size.
     const c = cam();
     const washerX = V.w / 2 - (HALF + washerOut()) * (c.focal / 400);
@@ -1951,6 +1977,35 @@ export function startSpacesuitFeel(canvas, options) {
     else if (p.kind === "swing") paintSwing(z);
     else if (p.kind === "boost") paintBoost(z, p.lane);
     ctx.restore();
+  }
+
+  // The hatch door and the last obstacle on screen, as boxes, while both are in view.
+  function endViewNow() {
+    const zW = hatchZ();
+    const lastP = C.pieces.filter((p) => p.kind !== "boost").slice(-1)[0];
+    const zP = PLAYER_Z + (lastP.s - progress);
+    if (zW > PLAYER_Z + SEE + 40 || zW < 60 || zP < 55 || zP > PLAYER_Z + SEE) return null;
+    const box = (pts) => {
+      const q = pts.filter((p) => p.cz >= NEAR);
+      return q.length ? [Math.min(...q.map((p) => p.x)), Math.min(...q.map((p) => p.y)), Math.max(...q.map((p) => p.x)), Math.max(...q.map((p) => p.y))] : null;
+    };
+    const wall = box([project(-HALF - 6, 0, zW), project(HALF + 6, 0, zW), project(HALF + 6, 104, zW), project(-HALF - 6, 104, zW)]);
+    const pieces = pieceBoxes(lastP).map((b) => {
+      const pts = [];
+      for (const x of [b[0], b[1]]) for (const y of [b[2], b[3]]) for (const dz of [b[4], b[5]]) pts.push(project(x, y, zP + dz));
+      return box(pts);
+    }).filter(Boolean);
+    return { door: wall, piece: pieces, id: lastP.id, run: zW - zP };
+  }
+
+  const cornerLanes = new Map();
+  function cornerLane(c) {
+    if (cornerLanes.has(c)) return cornerLanes.get(c);
+    const lane = cornerCueLane(C.pieces, c);
+    // FOREVER builds as he goes: keep the answer once the track past the bend is built.
+    const last = C.pieces[C.pieces.length - 1];
+    if (last && last.s > c.s + STAR_LEAD) cornerLanes.set(c, lane);
+    return lane;
   }
 
   // How close (screen px) the nearest star comes to the picture of any piece in view; below 0 they overlap.
@@ -2576,8 +2631,27 @@ export function startSpacesuitFeel(canvas, options) {
   function cornerPath(c, i0) {
     ctx.beginPath();
     let on = false;
+    const x = cornerLane(c) * LANE;
+    const a = C.segs[i0];
+    const b = C.segs[i0 + 1];
+    // In a lane off the middle the two straights' lane lines meet at the bend's corner point, not on it.
+    const bend = b ? { x: b.ox + a.rx * x + b.rx * x, z: b.oz + a.rz * x + b.rz * x } : null;
+    const reach = Math.abs(x);
+    const pts = [];
+    let bent = !bend;
     for (let s = Math.max(c.s - 40, progress + 30); s <= c.s + 260; s += 20) {
-      const p = projWorld(worldOf(s, 0, s < c.s ? i0 : i0 + 1), 1);
+      if (s < c.s - reach) {
+        pts.push(worldOf(s, x, i0));
+        continue;
+      }
+      if (!bent) {
+        pts.push(bend);
+        bent = true;
+      }
+      if (s > c.s + reach) pts.push(worldOf(s, x, i0 + 1));
+    }
+    for (const wp of pts) {
+      const p = projWorld(wp, 1);
       if (p.cz < NEAR) {
         on = false;
         continue;
@@ -3088,8 +3162,10 @@ export function startSpacesuitFeel(canvas, options) {
     const stop = project(0, 0, zW - 14);
     const scStop = sq * 0.84 * (stop.s / cam().sNear);
     const e = go * go;
-    const x = band.x + (stop.x - band.x) * e;
-    const y = band.y + (stop.y - band.y) * e;
+    const side = project(-12, 0, zW - 14);
+    const sidle = smooth01((t - DANCE - SIDLE_AT) / 0.3);
+    const x = band.x + (stop.x - band.x) * e + (side.x - stop.x) * sidle;
+    const y = band.y + (stop.y - band.y) * e + (side.y - stop.y) * sidle;
     const sc = scBand + (scStop - scBand) * e;
     const bonk = Math.max(0, Math.min(1, (t - DANCE - 2.0) / 0.45));
     const lift = Math.sin(bonk * Math.PI) * 40;
@@ -3104,31 +3180,81 @@ export function startSpacesuitFeel(canvas, options) {
       ctx.restore();
       return;
     }
+    if (squeeze > 0.55) {
+      // Going in: only what is in front of the hatch wall or inside the open hole shows.
+      const wall = [project(-HALF - 6, 0, zW), project(HALF + 6, 0, zW), project(HALF + 6, 104, zW), project(-HALF - 6, 104, zW)];
+      const hole = ventCorners(zW, { out: 0, fold: 0 });
+      ctx.beginPath();
+      ctx.rect(0, 0, V.w, V.h);
+      for (const ring of [wall, hole]) ring.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+      ctx.clip("evenodd");
+    }
     let ox = x;
     let oy = y;
     let osc = sc;
     if (squeeze > 0) {
-      const v = project(VENT.x + VENT.w / 2, VENT.y, zW - 4);
-      const e2 = squeeze * squeeze * (3 - 2 * squeeze);
+      // It squishes down to the hole's size on the way to it, so it fits the opening when it goes in.
+      const hole = ventCorners(zW, { out: 0, fold: 0 });
+      const v = { x: (hole[0].x + hole[1].x) / 2, y: (hole[0].y + hole[1].y) / 2 - 1 };
+      const fit = Math.abs(hole[0].y - hole[3].y) / 180;
+      const e2 = smooth01(squeeze / 0.55);
+      const e3 = smooth01((squeeze - 0.55) / 0.45);
       ox = x + (v.x - x) * e2;
-      oy = y + (v.y - y) * e2;
-      osc = sc * (1 - 0.85 * e2);
+      oy = y + (v.y - y) * e2 - Math.abs(hole[0].y - hole[3].y) * 0.3 * e3;
+      osc = (sc + (fit - sc) * e2) * (1 - 0.7 * e3);
       ctx.translate(ox, oy);
       ctx.scale(1 - 0.45 * Math.sin(squeeze * Math.PI), 1 + 0.25 * Math.sin(squeeze * Math.PI));
       ctx.translate(-ox, -oy);
     }
     const reach = go <= 0 ? 0.2 : go < 1 ? 0.7 : 0.5;
     const aim = { l: { x: ox - 34 * osc, y: oy - 150 * osc }, r: { x: ox + 34 * osc, y: oy - 150 * osc } };
-    paintOctoAt(ox, oy, osc, reach, aim, null, lift);
+    const hold = smooth01((t - DANCE - GRIP_AT) / 0.25) * (1 - smooth01((t - DANCE - LET_GO_AT) / 0.15));
+    let tips = null;
+    const ph = playTime * 9 + endingT * 9;
+    if (hold > 0) {
+      // Both tentacle tips on the grate's two sides, wherever the grate is.
+      const g = ventCorners(zW, grateMove());
+      const mid = (p, q) => ({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 });
+      const grip = [mid(g[0], g[3]), mid(g[1], g[2])];
+      const yy = oy - Math.abs(Math.sin(ph)) * 6 * osc;
+      tips = octoTips(ox, yy, osc, reach, aim, ph).map((r, i) => ({ x: r.x + ((grip[i].x - ox) / osc - r.x) * hold, y: r.y + ((grip[i].y - yy) / osc - r.y) * hold }));
+    }
+    paintOctoAt(ox, oy, osc, reach, aim, null, lift, { ph, tips });
     ctx.restore();
-    if (squeeze > 0.45) paintVent(zW);
+  }
+
+  // How far the grate has come off the vent: out (toward the camera) and fold (0 upright on the wall, 1 flat on the deck).
+  function grateMove() {
+    if (phase !== "ending" && phase !== "win") return { out: 0, fold: 0 };
+    const u = endingT - DANCE;
+    return { out: 12 * smooth01((u - PULL_AT) / 0.3), fold: smooth01((u - FOLD_AT) / 0.3) };
+  }
+
+  // The grate's four corners, moved as a whole: its bottom edge comes off the wall and down to the deck, and it
+  // tips over on that edge.
+  function ventCorners(zW, m) {
+    const yB = VENT.y * (1 - m.fold);
+    const zB = zW - 1 - m.out;
+    const a = (m.fold * Math.PI) / 2;
+    const yT = yB + VENT.h * Math.cos(a);
+    const zT = zB - VENT.h * Math.sin(a);
+    return [project(VENT.x, yB, zB), project(VENT.x + VENT.w, yB, zB), project(VENT.x + VENT.w, yT, zT), project(VENT.x, yT, zT)];
   }
 
   function paintVent(zW) {
-    const a = project(VENT.x, VENT.y, zW - 1);
-    const b = project(VENT.x + VENT.w, VENT.y, zW - 1);
-    const c = project(VENT.x + VENT.w, VENT.y + VENT.h, zW - 1);
-    const d = project(VENT.x, VENT.y + VENT.h, zW - 1);
+    const m = grateMove();
+    if (m.out > 0) {
+      const h = ventCorners(zW, { out: 0, fold: 0 });
+      quad(h[0], h[1], h[2], h[3], "#0b0f16");
+      ctx.beginPath();
+      h.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+      ctx.closePath();
+      ctx.lineWidth = Math.max(1.5, h[0].s * 1.2);
+      ctx.strokeStyle = INK;
+      ctx.stroke();
+    }
+    const [a, b, c, d] = ventCorners(zW, m);
+    const at = (p, q, k) => ({ x: p.x + (q.x - p.x) * k, y: p.y + (q.y - p.y) * k });
     quad(a, b, c, d, "#3a4454");
     ctx.beginPath();
     [a, b, c, d].forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
@@ -3137,9 +3263,10 @@ export function startSpacesuitFeel(canvas, options) {
     ctx.strokeStyle = INK;
     ctx.stroke();
     ctx.beginPath();
+    const inset = 2 / VENT.w;
     for (let k = 1; k < 4; k++) {
-      const p = project(VENT.x + 2, VENT.y + (VENT.h * k) / 4, zW - 1);
-      const q = project(VENT.x + VENT.w - 2, VENT.y + (VENT.h * k) / 4, zW - 1);
+      const p = at(at(a, d, k / 4), at(b, c, k / 4), inset);
+      const q = at(at(a, d, k / 4), at(b, c, k / 4), 1 - inset);
       ctx.moveTo(p.x, p.y);
       ctx.lineTo(q.x, q.y);
     }
@@ -3157,7 +3284,7 @@ export function startSpacesuitFeel(canvas, options) {
     const z = PLAYER_Z + (WASHER_S - progress);
     if (z < 110 || z > PLAYER_Z + SEE) return null;
     const seat = project(-HALF - washerOut(), -30, z);
-    const k = V.phone ? WASHER_PHONE : 1;
+    const k = smallRig() ? WASHER_PHONE : 1;
     return { seat, sc: Math.min(1.8 * k, seat.s * 1.8 * k) };
   }
 
@@ -3165,6 +3292,12 @@ export function startSpacesuitFeel(canvas, options) {
   // edge (Brian, round 5); the guests through the glass still read about 30 px tall.
   function washerOut() {
     return V.phone ? WASHER_OUT_PHONE : WASHER_OUT;
+  }
+
+  // A phone held sideways is short, and the dome is sized from the height: the phone's smaller rig keeps the
+  // davit's plate on it.
+  function smallRig() {
+    return V.phone || V.h < 520;
   }
 
   // No part of the rig may sit behind the walkway (Brian, round 4): the walkway's silhouette here is its rail tops, the
@@ -3461,8 +3594,9 @@ export function startSpacesuitFeel(canvas, options) {
     paintDome();
     paintWasher();
     paintRoad();
-    paintThings(false);
+    // The hatch is the farthest thing on the course: drawn first, so nothing in front of it is ever painted over.
     paintHatch();
+    paintThings(false);
     paintSquatch();
     paintThings(true);
     if (phase === "ending" || phase === "win") paintEndingOcto();
@@ -3530,6 +3664,9 @@ export function startSpacesuitFeel(canvas, options) {
     const ch = m.panelH;
     const x = (V.w - cw) / 2;
     const y = m.panelY;
+    // On a short screen (a phone held sideways) the rows close up so the lowest stays above the buttons.
+    const k = Math.min(1, (ch - 84) / 220);
+    const row = (d) => y + d * k;
     ctx.fillStyle = "#fffdf8";
     ctx.beginPath();
     ctx.roundRect(x, y, cw, ch, 22);
@@ -3541,33 +3678,33 @@ export function startSpacesuitFeel(canvas, options) {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.font = "bold " + (V.phone ? 26 : 32) + 'px "Trebuchet MS", Arial, sans-serif';
-    ctx.fillText(cardTitle(), V.w / 2, y + 58);
+    ctx.fillText(cardTitle(), V.w / 2, row(58));
     if (card === "forever") {
       ctx.font = "bold " + (V.phone ? 40 : 46) + 'px "Trebuchet MS", Arial, sans-serif';
-      ctx.fillText(feelClock(finishTime), V.w / 2, y + 116);
+      ctx.fillText(feelClock(finishTime), V.w / 2, row(116));
       ctx.font = "bold " + (V.phone ? 24 : 28) + 'px "Trebuchet MS", Arial, sans-serif';
-      ctx.fillText("★ " + shownStars, V.w / 2, y + 166);
+      ctx.fillText("★ " + shownStars, V.w / 2, row(166));
       ctx.font = "bold 18px \"Trebuchet MS\", Arial, sans-serif";
-      ctx.fillText(foreverBestLine(), V.w / 2, y + 206);
+      ctx.fillText(foreverBestLine(), V.w / 2, row(206));
       cardButton(m.again, WORDS.again);
       cardButton(m.give, WORDS.giveUp);
     } else if (card === "win") {
       ctx.font = "bold " + (V.phone ? 28 : 34) + 'px "Trebuchet MS", Arial, sans-serif';
-      ctx.fillText(feelClock(finishTime), V.w / 2, y + 108);
+      ctx.fillText(feelClock(finishTime), V.w / 2, row(108));
       ctx.font = "bold " + (V.phone ? 22 : 26) + 'px "Trebuchet MS", Arial, sans-serif';
-      ctx.fillText("★ " + shownStars + "/" + starBank(C.stars), V.w / 2, y + 150);
+      ctx.fillText("★ " + shownStars + "/" + starBank(C.stars), V.w / 2, row(150));
       const bt = bestTime == null ? finishTime : bestTime;
       const bs = bestStars == null ? shownStars : bestStars;
       ctx.font = "bold 18px \"Trebuchet MS\", Arial, sans-serif";
-      ctx.fillText(feelClock(bt) + "   ★ " + bs, V.w / 2, y + 188);
+      ctx.fillText(feelClock(bt) + "   ★ " + bs, V.w / 2, row(188));
       cardButton(m.again, WORDS.again);
       if (hasCleared) cardButton(m.forever, WORDS.forever);
       cardButton(m.next, WORDS.next);
     } else {
       ctx.font = "bold " + (V.phone ? 28 : 34) + 'px "Trebuchet MS", Arial, sans-serif';
-      ctx.fillText(feelClock(finishTime), V.w / 2, y + 118);
+      ctx.fillText(feelClock(finishTime), V.w / 2, row(118));
       ctx.font = "bold " + (V.phone ? 22 : 26) + 'px "Trebuchet MS", Arial, sans-serif';
-      ctx.fillText("★ " + shownStars, V.w / 2, y + 164);
+      ctx.fillText("★ " + shownStars, V.w / 2, row(164));
       cardButton(m.again, WORDS.again);
       cardButton(m.give, WORDS.giveUp);
     }

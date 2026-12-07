@@ -118,7 +118,7 @@ check("bests are saved on the device", src.includes('"ssq_parkour_best_time"') &
   check("the corner swipe window is 1.6 to 1.8 seconds at full speed", TURN_WINDOW / SPEED_FAST >= 1.6 && TURN_WINDOW / SPEED_FAST <= 1.8, { seconds: TURN_WINDOW / SPEED_FAST });
   const dodges = PIECES.filter((p) => p.kind === "drop" || p.kind === "block").filter((p) => CORNERS.some((c) => p.s + (p.kind === "drop" ? 140 : 60) > c.s - TURN_WINDOW && p.s < c.s));
   check("no lane dodge is needed inside a corner's swipe window, so a dodge is never taken as a turn", dodges.length === 0, dodges.map((p) => p.id));
-  check("two or three corners, the first a gentle left after a long straight", CORNERS.length >= 2 && CORNERS.length <= 3 && CORNERS[0].s > 2500 && CORNERS[0].dir === -1, CORNERS);
+  check("four corners, the first a gentle left after a long straight", CORNERS.length === 4 && CORNERS[0].s > 2500 && CORNERS[0].dir === -1, CORNERS);
   // Round 5: a star is never drawn on, in, or coming out of an obstacle, hole or bar, measured on screen at 360 px
   // through 1440 px with a 3 px gap, at every distance it is in view.
   const blocked = [];
@@ -139,6 +139,15 @@ check("bests are saved on the device", src.includes('"ssq_parkour_best_time"') &
     return { id: c.id, before: before.length, after: after.length, lanes: [...lanes], firstAfter: after[0] && after[0].s - c.s };
   });
   check("before and after every corner there are 3 stars in one lane, so the lane he turns in is the lane the stars are in", landings.every((l) => l.before === 3 && l.after === 3 && l.lanes.length === 1 && l.firstAfter <= 320), landings);
+  // Elliott, Dec 7 2026: the blue bend is drawn in a lane; that lane is where the stars right after the turn are.
+  const cueMiss = CORNERS.map((c) => ({ id: c.id, line: FEEL_COURSE.cornerCueLane(PIECES, c), stars: STARS.filter((st) => st.s > c.s && st.s < c.s + 900).slice(0, 3).map((st) => st.lane) })).filter((x) => x.stars.length < 3 || x.stars.some((l) => l !== x.line));
+  check("at every corner the blue bend is drawn in the lane of the 3 stars right after the turn", cueMiss.length === 0, cueMiss);
+  // Brian, Dec 7 2026: the hatch never sits on an obstacle; the last one is well before it, with clear track between.
+  const lastPiece = PIECES.filter((p) => p.kind !== "boost").slice(-1)[0];
+  check("the last obstacle is a low pipe at least 600 steps (3 seconds) before the hatch", lastPiece.kind === "low" && FEEL_COURSE.HATCH_S - lastPiece.s >= 600, { last: lastPiece.id, room: FEEL_COURSE.HATCH_S - lastPiece.s });
+  // Elliott, Dec 7 2026: about 15 to 20 seconds more course at the same speed.
+  const extra = (FEEL_COURSE.LENGTH - 10826) / FEEL_COURSE.SPEED_FAST;
+  check("the course is 15 to 20 seconds longer than round 6's, with 4 corners", extra >= 15 && extra <= 20 && CORNERS.length === 4, { extra: +extra.toFixed(1), corners: CORNERS.length });
   {
     // FOREVER grows its course as he runs: check a long stretch of it the same way.
     const fc = FEEL_FOREVER.foreverCourse(12345);
@@ -191,6 +200,8 @@ check("bests are saved on the device", src.includes('"ssq_parkour_best_time"') &
     const regular = FEEL_COURSE.CORNERS.map((c) => { const p = FEEL_COURSE.PIECES.filter((q) => q.kind !== "boost" && q.s < c.s).pop(); return c.s - p.s; });
     check("on the regular course nothing sits in the 300 steps before a corner", regular.every((d) => d >= 300), regular);
     check("in FOREVER too, the stars before and after each corner share one lane", fLand.length > 8 && fLand.every(Boolean), { n: fLand.length, bad: fLand.filter((x) => !x).length });
+    const fCue = fc.corners.filter((c) => c.s < 55000).filter((c) => fc.stars.filter((st) => st.s > c.s && st.s < c.s + 900).slice(0, 3).some((st) => st.lane !== FEEL_COURSE.cornerCueLane(fc.pieces, c)));
+    check("in FOREVER too, every corner's blue bend is drawn in the lane of the stars after the turn", fCue.length === 0, fCue.map((c) => c.id));
   }
   check("stars sit on the deck, never up in the air where a bar or a hole could cover them", STARS.every((st) => st.h <= PIPE_TOP + 4), [...new Set(STARS.map((st) => st.h))]);
 }
@@ -214,7 +225,7 @@ function bootSource(extra) {
   return `window.__result = null; window.__rng = null;
     window.__boot = (window.__boot || 0) + 1;
     var bootId = window.__boot;
-    window.__state = null; window.__washerGap = Infinity; window.__guestPx = 0; window.__offSum = 0; window.__offN = 0; window.__gapMin = null; window.__intros = [];
+    window.__state = null; window.__cueLanes = {}; window.__endViews = 0; window.__endOverlap = null; window.__washerGap = Infinity; window.__guestPx = 0; window.__offSum = 0; window.__offN = 0; window.__gapMin = null; window.__intros = [];
     window.__game = startSpacesuitFeel(document.getElementById("game"), {
       speed: ${extra.speed || 1},
       ${extra.drive ? "drive: (" + extra.drive + ")," : ""}
@@ -222,7 +233,7 @@ function bootSource(extra) {
       ${extra.measure ? "measure: true," : ""}
       ${extra.from ? "from: " + extra.from + "," : ""}
       ${extra.forever ? "forever: true," : ""}
-      onTick: function (s) { s.boot = bootId; if (s.phase === "play" && s.hat > 0.02 && s.hat < 1) window.__hatPopped = true; if (s.octoClear === false && (s.phase === "play" || s.phase === "grab")) window.__octoTouched = true; if (s.washerOnDome === false) window.__washerOff = true; if (s.windowView === "hall") window.__hallSeen = Math.max(window.__hallSeen || 0, s.hallGuests); if (s.intro && window.__intros[window.__intros.length - 1] !== s.intro) window.__intros.push(s.intro); if (s.starGap && (!window.__gapMin || s.starGap.gap < window.__gapMin.gap)) window.__gapMin = { gap: +s.starGap.gap.toFixed(1), pair: s.starGap.pair, x: Math.round(s.x) }; if (s.washer) { window.__offSum += s.washer.offLeft; window.__offN += 1; window.__washerGap = Math.min(window.__washerGap, s.washer.gap); if (s.washer.guestsOn) window.__guestPx = Math.max(window.__guestPx, s.washer.guestPx); } window.__state = s; },
+      onTick: function (s) { s.boot = bootId; if (s.turnCue === "open" && s.cueLane != null) window.__cueLanes[s.turned] = s.cueLane; if (s.endView) { window.__endViews += 1; var ov = s.endView.piece.some(function (b) { var d = s.endView.door; return b[0] < d[2] && d[0] < b[2] && b[1] < d[3] && d[1] < b[3]; }); if (ov && !window.__endOverlap) window.__endOverlap = { x: s.x, view: s.endView }; } if (s.phase === "play" && s.hat > 0.02 && s.hat < 1) window.__hatPopped = true; if (s.octoClear === false && (s.phase === "play" || s.phase === "grab")) window.__octoTouched = true; if (s.washerOnDome === false) window.__washerOff = true; if (s.windowView === "hall") window.__hallSeen = Math.max(window.__hallSeen || 0, s.hallGuests); if (s.intro && window.__intros[window.__intros.length - 1] !== s.intro) window.__intros.push(s.intro); if (s.starGap && (!window.__gapMin || s.starGap.gap < window.__gapMin.gap)) window.__gapMin = { gap: +s.starGap.gap.toFixed(1), pair: s.starGap.pair, x: Math.round(s.x) }; if (s.washer) { window.__offSum += s.washer.offLeft; window.__offN += 1; window.__washerGap = Math.min(window.__washerGap, s.washer.gap); if (s.washer.guestsOn) window.__guestPx = Math.max(window.__guestPx, s.washer.guestPx); } window.__state = s; },
       onEnd: function (r) { window.__result = r; }
     });
     window.__bootId = bootId;`;
@@ -248,7 +259,10 @@ async function click(page, keyX, keyY) {
 {
   const { ctx, page, errors } = await open(1100, 800);
   const clean = await runDrive(page, CAREFUL, 36);
-  check("a careful run wins in under a minute and is not caught", clean.phase === "win" && clean.seconds > 28 && clean.seconds < 60 && clean.hits.length === 0, clean);
+  check("a careful run wins in 65 to 80 seconds and is not caught", clean.phase === "win" && clean.seconds > 65 && clean.seconds < 80 && clean.hits.length === 0, clean);
+  const cueLanes = await page.evaluate(() => window.__cueLanes);
+  const cueRun = FEEL_COURSE.CORNERS.map((c, i) => ({ id: c.id, drawn: cueLanes[i], stars: FEEL_COURSE.STARS.find((st) => st.s > c.s).lane }));
+  check("in play, each corner's blue bend is drawn in the lane of the stars after it", cueRun.every((x) => x.drawn === x.stars), cueRun);
   check("no page errors on a clean run", errors.length === 0, errors);
   const washerOffDesk = await page.evaluate(() => !!window.__washerOff);
   const hallSeen = await page.evaluate(() => window.__hallSeen || 0);
@@ -494,11 +508,12 @@ const BOOST_SHOT = FEEL_COURSE.PIECES.find((p) => p.kind === "boost").s - 40;
         else if (s.x < c.s - 360 && pulse === 1 && s.lane !== want) { if (s.lane < want) d.right = true; else d.left = true; }
         return d;
       }, onTick: (s) => {
-        if (atCorner == null && s.x >= c.s) atCorner = { stars: s.stars, lane: s.lane };
+        // Stars still flying to the counter are already his.
+        if (atCorner == null && s.x >= c.s) atCorner = { stars: s.stars + s.flying, lane: s.lane };
         if (s.x >= c.s + 700 || s.phase !== "play") {
           g.stop();
           const want2 = stars.filter((st) => st.s > c.s && st.s < c.s + 700).reduce((n, st) => n + (st.n || 1), 0);
-          resolve({ id: c.id, got: atCorner ? s.stars - atCorner.stars : -1, want: want2, laneAtCorner: atCorner && atCorner.lane, laneAfter: s.lane, hits: s.hits, phase: s.phase });
+          resolve({ id: c.id, got: atCorner ? s.stars + s.flying - atCorner.stars : -1, want: want2, laneAtCorner: atCorner && atCorner.lane, laneAfter: s.lane, hits: s.hits, phase: s.phase });
         }
       } });
       window.__game = g;
@@ -570,13 +585,17 @@ const BOOST_SHOT = FEEL_COURSE.PIECES.find((p) => p.kind === "boost").s - 40;
   await sleep(150);
   const fGive = await P.evaluate(() => window.__result);
   check("GIVE UP on the FOREVER card passes with no points", fGive && fGive.won === false && fGive.passed === true && fGive.points === 0, fGive);
-  // A phone held sideways (the page lays out no shorter than 480): the FOREVER card's lowest row, the bests at 206 below the panel top, clears its buttons.
-  await P.setViewport({ width: 812, height: 375 });
-  await sleep(300);
-  const side = await P.evaluate(() => window.__state);
+  // A phone held sideways, 375 and 320 tall (Safari's bars take some): the FOREVER card's lowest row, the bests at
+  // 206 below the panel top (closed up on a short card), clears its buttons, and all of it is on the screen.
+  const sides = [];
+  for (const [w, h] of [[812, 375], [667, 320]]) {
+    await P.setViewport({ width: w, height: h });
+    await sleep(300);
+    sides.push({ w, h, s: await P.evaluate(() => window.__state) });
+  }
   await P.setViewport({ width: 1100, height: 800 });
   await sleep(300);
-  check("on a phone held sideways the FOREVER card's rows sit above its buttons, inside the screen", side.panel.y >= 0 && side.panel.y + 206 + 11 < side.targets.againY - 28 && side.targets.againY + 28 <= 480, { panel: side.panel, againY: side.targets.againY });
+  check("on a phone held sideways the FOREVER card's rows sit above its buttons, inside the screen", sides.every(({ h, s }) => s.panel.y >= 0 && s.panel.y + 206 * s.panel.k + 11 < s.targets.againY - 28 && s.targets.againY + 28 <= h), sides.map(({ w, h, s }) => ({ w, h, panel: s.panel, againY: s.targets.againY })));
   // A run that does not beat the device's best: the line keeps the old high score, not this run.
   await P.evaluate(() => { localStorage.setItem("ssq_parkour_forever_best_time", "192.4"); localStorage.setItem("ssq_parkour_forever_best_stars", "140"); });
   await boot(P, { forever: true, speed: 4, drive: "function () { return {}; }" });
@@ -830,6 +849,43 @@ if (!quick) {
   check("GIVE UP on the lose card passes with no points", loseGive && loseGive.won === false && loseGive.passed === true && loseGive.points === 0, loseGive);
   await lost.ctx.close();
   await narrow.ctx.close();
+
+  // Brian, Dec 7 2026: the hatch is never drawn over the last obstacle, on a phone, a computer or a phone held sideways.
+  const endRuns = [];
+  for (const [w, h] of [[375, 812], [1100, 800], [812, 375]]) {
+    const e = await open(w, h);
+    await boot(e.page, { drive: CAREFUL, speed: 3, from: FEEL_COURSE.LENGTH - 1700, measure: true });
+    await e.page.waitForFunction(() => window.__state.phase === "win" || window.__state.phase === "lose" || window.__state.phase === "ending", { timeout: 30000 });
+    endRuns.push({ w, h, ...(await e.page.evaluate(() => ({ views: window.__endViews, overlap: window.__endOverlap }))) });
+    await e.ctx.close();
+  }
+  check("coming up to the hatch, the door and the last obstacle are both in view and never overlap on screen", endRuns.every((r) => r.views > 10 && !r.overlap), endRuns);
+
+  // A phone held sideways: drawn at its own height (not squashed), JUMP and DUCK round in the bottom corners,
+  // GIVE UP on screen, and turning the phone mid-run keeps the run going with no error.
+  const turn = await open(375, 812);
+  await boot(turn.page, { drive: CAREFUL, speed: 1 });
+  await sleep(1500);
+  const shapes = [];
+  for (const [w, h] of [[812, 375], [667, 320], [375, 812], [812, 375]]) {
+    await turn.page.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+    await sleep(700);
+    const s = await turn.page.evaluate(() => {
+      const c = document.getElementById("game");
+      const st = window.__state;
+      return { bufW: c.width, bufH: c.height, phase: st.phase, x: st.x, t: st.targets, dpr: window.devicePixelRatio };
+    });
+    shapes.push({ w, h, ...s });
+  }
+  const fits = (s) => s.bufH === Math.round(s.h * Math.min(2, s.dpr)) && s.bufW === Math.round(s.w * Math.min(2, s.dpr))
+    && s.t.duckX < s.w * 0.25 && s.t.jumpX > s.w * 0.75 && s.t.duckY > s.h * 0.6 && s.t.jumpY > s.h * 0.6 && s.t.jumpY < s.h && s.t.giveY > 0 && s.t.giveY < s.h * 0.3;
+  check("held sideways the page draws at the screen's own size, JUMP and DUCK stay in the bottom corners and GIVE UP at the top", shapes.every(fits), shapes.map((s) => ({ w: s.w, h: s.h, buf: [s.bufW, s.bufH], duck: [s.t.duckX, s.t.duckY], jump: [s.t.jumpX, s.t.jumpY], give: s.t.giveY })));
+  check("turning the phone mid-run keeps the run going, with no page error", shapes.every((s) => s.phase === "play") && shapes[3].x > shapes[0].x && turn.errors.length === 0, { phases: shapes.map((s) => s.phase), xs: shapes.map((s) => Math.round(s.x)), errors: turn.errors });
+  check("held sideways the octopus stays clear of JUMP and DUCK", !(await turn.page.evaluate(() => !!window.__octoTouched)));
+  const sideRun = await runDrive(turn.page, CAREFUL, 36);
+  const sideRig = await turn.page.evaluate(() => ({ gap: window.__washerGap, off: !!window.__washerOff, touched: !!window.__octoTouched }));
+  check("held sideways a careful run wins, Bob's rig stays on the dome and off the walkway, and the octopus stays clear of the buttons", sideRun.phase === "win" && sideRig.gap > 4 && sideRig.gap < 1e9 && !sideRig.off && !sideRig.touched, { sideRun, sideRig });
+  await turn.ctx.close();
 
   const desk = await open(1100, 800);
   await boot(desk.page, { speed: 1 });
