@@ -11,7 +11,8 @@
 import { PIECES, BODY_SPOTS } from "./party-art.js";
 
 export const PARTY_OUTFIT_SAVE = "party-outfit";
-export const PARTY_DEFAULT_OUTFIT = Object.freeze({ head: "tophat", face: "shades", body: "shirt", legs: "boots" });
+// (the party's own default since main's closet change: the swim flippers on his feet; party.js JUMP_OUTFIT is this one)
+export const PARTY_DEFAULT_OUTFIT = Object.freeze({ head: "tophat", face: "shades", body: "shirt", legs: "flippers" });
 const PREFIXES = ["ssq-", "ssq-day2-"];
 
 /** `key` is the game's ssqKey(PARTY_OUTFIT_SAVE). */

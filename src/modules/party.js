@@ -62,7 +62,7 @@ import { bandTrackNow, partyOnNow, guestsInHall } from "./party-band-order.js";
 import { createPartySound } from "./party-sound.js";
 import { furShows, partyOutfitChosen, partyWornLayers } from "./party-outfit.js";
 import { drawOutfit } from "./party-art.js";
-import { PARTY_OUTFIT_SAVE, keepPartyOutfit } from "./party-outfit-save.js";
+import { PARTY_DEFAULT_OUTFIT, PARTY_OUTFIT_SAVE, keepPartyOutfit } from "./party-outfit-save.js";
 import { CUT, snackRecord } from "./party-snacks.js";
 import { lateState } from "./party-now.js";
 import { tickQuestions } from "./party-question.js";
@@ -80,7 +80,7 @@ const HOME_DOOR = GOAL_TARGETS["closet:peek"].rect;
 // went the same day: the band's coming on is now its walk, the mic and the flyer, party-stage-walks.js)
 const PACE = Object.freeze({ walk: 240, scurry: 330, peekStep: 120, see: 0.8, watch: 2.5 });
 // What he wears when a link opens P6 to P8 with no dress-up before it.
-export const JUMP_OUTFIT = Object.freeze({ head: "tophat", face: "shades", body: "shirt", legs: "flippers" });
+export const JUMP_OUTFIT = PARTY_DEFAULT_OUTFIT;
 const BOUNDS = Object.freeze({ x0: 60, x1: 900, y0: HALL.floorTop, y1: 590 });
 // Who can raise the alarm, and how the LOCKUP card names them (party-lines.js "who-*").
 const WITNESS = Object.freeze({ ...Object.fromEntries(CAST.guests.map((g) => [g.id, "who-tourist"])), bartender: "who-bartender" });

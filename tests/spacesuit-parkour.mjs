@@ -15,7 +15,8 @@ import { PORT_OFFSET, root, sleep } from "./game-page.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const port = 8988 + PORT_OFFSET;
-const shots = "/opt/cursor/artifacts";
+// pictures go to SSQ_SHOTS, or tests/out (the Cursor machine used /opt/cursor/artifacts)
+const shots = process.env.SSQ_SHOTS || join(root, "tests", "out", "spacesuit");
 mkdirSync(shots, { recursive: true });
 const quick = process.env.PARKOUR_QUICK === "1";
 

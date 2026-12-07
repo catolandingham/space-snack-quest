@@ -10,7 +10,8 @@ import { chromePath } from "./chrome-path.mjs";
 import { PORT_OFFSET, root, sleep } from "./game-page.mjs";
 
 const port = 8976 + PORT_OFFSET;
-const shots = "/opt/cursor/artifacts";
+// pictures go to SSQ_SHOTS, or tests/out (the Cursor machine used /opt/cursor/artifacts)
+const shots = process.env.SSQ_SHOTS || join(root, "tests", "out", "spacesuit");
 mkdirSync(shots, { recursive: true });
 const quick = process.env.FEEL_QUICK === "1";
 
@@ -91,13 +92,15 @@ check("bests are saved on the device", src.includes('"ssq_parkour_best_time"') &
   const { readPartyOutfit, PARTY_DEFAULT_OUTFIT } = await import("../src/modules/party-outfit-save.js");
   const partySrc = readFileSync(join(root, "src/modules/party.js"), "utf8");
   const store = (o) => ({ getItem: (k) => (k in o ? o[k] : null) });
-  const mine = { head: "bow", face: "stache", body: "shirt", legs: "tutu" };
+  const mine = { head: "bow", face: "stache", body: "shirt", legs: "pants" };
   const def = JSON.stringify(PARTY_DEFAULT_OUTFIT);
-  check("the party's default outfit is the top hat, the shades, the party shirt and the boots, and (source guard) the party uses the same one", def === JSON.stringify({ head: "tophat", face: "shades", body: "shirt", legs: "boots" }) && partySrc.includes("export const JUMP_OUTFIT = PARTY_DEFAULT_OUTFIT;"));
+  check("the party's default outfit is the top hat, the shades, the party shirt and the swim flippers, and (source guard) the party uses the same one", def === JSON.stringify({ head: "tophat", face: "shades", body: "shirt", legs: "flippers" }) && partySrc.includes("export const JUMP_OUTFIT = PARTY_DEFAULT_OUTFIT;"));
   check("source guard: GO · party keeps the chosen outfit with the game's own key (tests/party-scenes.mjs checks it lands)", partySrc.includes("keepPartyOutfit(e.ssqKey(PARTY_OUTFIT_SAVE), p.outfit)"));
   check("with nothing saved the page uses the party's default outfit", JSON.stringify(readPartyOutfit(store({}))) === def);
   check("a saved outfit is read on the live site's key and on a preview site's key", JSON.stringify(readPartyOutfit(store({ "ssq-party-outfit": JSON.stringify(mine) }))) === JSON.stringify(mine) && JSON.stringify(readPartyOutfit(store({ "ssq-day2-party-outfit": JSON.stringify(mine) }))) === JSON.stringify(mine));
-  check("a broken, half or doubled outfit falls back to the default", [ "{", JSON.stringify({ head: "bow" }), JSON.stringify({ ...mine, face: "bow" }), JSON.stringify({ ...mine, legs: "cape" }) ].every((raw) => JSON.stringify(readPartyOutfit(store({ "ssq-party-outfit": raw }))) === def));
+  check("a broken outfit (bad JSON, a piece that is not in the closet, or nothing on) falls back to the default", [ "{", JSON.stringify({ ...mine, legs: "tutu" }), JSON.stringify({ head: [5] }), JSON.stringify({}), JSON.stringify({ head: [], face: [], body: [], legs: [] }) ].every((raw) => JSON.stringify(readPartyOutfit(store({ "ssq-party-outfit": raw }))) === def));
+  const layered = { head: ["tophat", "beanie"], face: [], body: ["cape"], legs: ["boxers"], order: ["boxers", "cape", "tophat", "beanie"] };
+  check("the closet's layered outfit (stacks, empty spots, its order) is read as it was kept", JSON.stringify(readPartyOutfit(store({ "ssq-party-outfit": JSON.stringify(layered) }))) === JSON.stringify(layered));
   check("source guard: this page never writes the outfit", !src.includes("keepPartyOutfit") && !readFileSync(join(root, "src/modules/spacesuit-intro.js"), "utf8").includes("keepPartyOutfit"));
   {
     // Brian, Dec 7 2026: a big star is always up high, so it takes a jump, and only where that jump is fair.
@@ -758,7 +761,7 @@ const BOOST_SHOT = FEEL_COURSE.PIECES.find((p) => p.kind === "boost").s - 40;
   await P.evaluate(() => localStorage.removeItem("ssq-party-outfit"));
   await boot(P, { intro: true, speed: 1, drive: "function () { return {}; }" });
   const noSave = await P.evaluate(() => window.__state.outfit);
-  await P.evaluate(() => localStorage.setItem("ssq-party-outfit", JSON.stringify({ head: "boots", face: "bow", body: "shirt", legs: "scarf" })));
+  await P.evaluate(() => localStorage.setItem("ssq-party-outfit", JSON.stringify({ head: "boots", face: "bow", body: "shirt", legs: "boxers" })));
   await boot(P, { intro: true, speed: 1, drive: "function () { return {}; }" });
   const saved = await P.evaluate(() => ({ outfit: window.__state.outfit, kept: localStorage.getItem("ssq-party-outfit") }));
   // What is drawn: the hug (0.2 s), the backing away to the bar (5 s) and the suit (19 s) frames, in the page's outfit, with and without the save.
@@ -776,8 +779,8 @@ const BOOST_SHOT = FEEL_COURSE.PIECES.find((p) => p.kind === "boost").s - 40;
   await boot(P, { intro: true, speed: 1, drive: "function () { return {}; }" });
   const drawnNone = await introPixels();
   check("the opening draws him differently in the kept outfit than in the default, at the hug, by the bar and in the suit", drawnSaved.every((v, i) => v !== drawnNone[i]), { drawnSaved, drawnNone });
-  check("with no party outfit saved the opening wears the party's default", JSON.stringify(noSave) === JSON.stringify({ head: "tophat", face: "shades", body: "shirt", legs: "boots" }), noSave);
-  check("the opening wears the outfit the party's dress-up kept, and leaves it as it was", JSON.stringify(saved.outfit) === JSON.stringify({ head: "boots", face: "bow", body: "shirt", legs: "scarf" }) && saved.kept === JSON.stringify({ head: "boots", face: "bow", body: "shirt", legs: "scarf" }), saved);
+  check("with no party outfit saved the opening wears the party's default", JSON.stringify(noSave) === JSON.stringify({ head: "tophat", face: "shades", body: "shirt", legs: "flippers" }), noSave);
+  check("the opening wears the outfit the party's dress-up kept, and leaves it as it was", JSON.stringify(saved.outfit) === JSON.stringify({ head: "boots", face: "bow", body: "shirt", legs: "boxers" }) && saved.kept === JSON.stringify({ head: "boots", face: "bow", body: "shirt", legs: "boxers" }), saved);
   await P.evaluate(() => localStorage.removeItem("ssq-party-outfit"));
   // The opening plays by itself, then the run starts; a key or a tap on the picture does not skip it, the skip button does from 3 seconds in; RUN AGAIN goes straight to the run.
   await boot(P, { intro: true, speed: 3, drive: "function () { return {}; }" });
