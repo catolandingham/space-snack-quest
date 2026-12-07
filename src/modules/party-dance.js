@@ -5,7 +5,7 @@
  * doing macarena correctly? And if you don't click the right spot within a certain time period you lose it?" and,
  * on a miss, "Lose that spot, keep dancing").
  *
- * DANCE · circle in the spotlight opens it full screen. One spot on his body glows, with a ring closing round it:
+ * DANCE in the spotlight opens it full screen. One spot on his body glows, with a ring closing round it:
  * the ring is the time left. Tap the spot before the ring closes and he puts his paw there, strikes that pose and
  * scores a few stars, shown by the spot. Too slow, or a tap somewhere else on him: no stars for that spot, a short
  * funny stumble, and the next spot glows. A tap that is not on him does nothing. A routine is eight spots, in a

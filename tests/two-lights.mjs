@@ -7,7 +7,7 @@
  *     (escape-home-art.js drawWeek), the office code on the pink sheet (escape-art.js drawPinkSheet), the form's box
  *     in the evening's thought picture (evening-pictures.js drawIdeaPicture);
  *   - in the game at phone size: the banner and the flyer in Isfred's hand in P3, and the camera in the loading bay
- *     while Isfred talks about it; and the flyer stops glowing once "I have to show Mops." is gone.
+ *     while Isfred talks about it; and the flyer stops glowing once "I better grab that flyer and save it for Mops." is gone.
  *   node tests/two-lights.mjs
  */
 import { join } from "node:path";
@@ -105,7 +105,7 @@ async function open(beat) {
 {
   const { readFileSync } = await import("node:fs");
   const src = readFileSync(join(root, "src", "modules", "party.js"), "utf8");
-  g.check("the flyer stops glowing right after \"I have to show Mops.\" (only while that line is on screen)", /say\("sq", "sq-show-mops", "whisper"\),\s*\n(\s*\/\/[^\n]*\n)*\s*e\.run\(\(\) => \(P\(\)\.flyerGlow = false\)\)/.test(src));
+  g.check("the flyer stops glowing right after \"I better grab that flyer and save it for Mops.\" (only while that line is on screen)", /say\("sq", "sq-grab-flyer", "whisper"\),\s*\n(\s*\/\/[^\n]*\n)*\s*e\.run\(\(\) => \(\(?P\(\)\.flyerGlow = false\)/.test(src) && /e\.run\(\(\) => \(P\(\)\.flyerGlow = true\)\),\s*\n(\s*\/\/[^\n]*\n)*\s*say\("sq", "sq-grab-flyer"/.test(src));
 }
 {
   // (the bay's sneak: round 9 fix 30 cut the cargo step this opened before)

@@ -3,7 +3,7 @@
  * size. Checked as the player meets them:
  *   - the words: every story-pass line built word for word and still pending, Brian's Nov 8 lines across their bubbles,
  *     no bubble too long (line-split.js), the office code;
- *   - 37: the gallery, holding LIFT · photo swings photo 4 up over the crayon drawing (ME, MOPS) and back; past photo 5
+ *   - 37: the gallery, a double tap on photo 4 swings it up over the crayon drawing (ME, MOPS) and back; past photo 5
  *     the robot from the hall's end: rolled up it passes (BEEP BEEP), standing it sees him (the capture rule);
  *   - 38a: Jupiter's storm, the PA, "Guests! Quick, hide.", the guests seeing a kid who stays out, HIDE · counter, PEEK
  *     · window, the family's Mars talk, DUCK · down; still up, their cones find his eyes;
@@ -117,9 +117,16 @@ r = await ev(async () => {
     seen.push(b.debug().view.drew);
   }
   const before = window.__ss.op.ch1Crayon;
-  // Brian 2026-11-28: one tap on LIFT · photo lifts it by itself (about a second), and it stays up; no holding
-  const L = b.viewTargets().lift;
-  window.__tapView("photo wall", L);
+  // Brian 2026-11-30: no LIFT · photo button. The big button reads NEXT on the crooked photo too; one tap on the frame only wobbles
+  // it; a double tap on the frame swings it up by itself (about a second), and it stays up; no holding
+  const T0 = b.viewTargets();
+  const words0 = b.debug().view.drew;
+  window.__tapView("photo wall", T0.photo);
+  window.__run(0.7);
+  await new Promise((q) => setTimeout(q, 120));
+  const afterOne = { lift: b.debug().view.drew.lift, lifted: b.viewTargets().lifted };
+  window.__tapView("photo wall", T0.photo);
+  window.__tapView("photo wall", T0.photo);
   window.__run(0.4);
   await new Promise((q) => setTimeout(q, 120));
   const half = b.debug().view.drew.lift;
@@ -137,10 +144,10 @@ r = await ev(async () => {
   const up = { ...b.debug().view.drew, crayonWords: [...new Set(words)] };
   window.__run(1.2);
   await new Promise((q) => setTimeout(q, 120));
-  return { seen, before, half, up, after: window.__ss.op.ch1Crayon, back: b.debug().view.drew };
+  return { seen, before, half, up, afterOne, bigButton: T0.bigButtonWords, hidden: T0.hidden, after: window.__ss.op.ch1Crayon, back: b.debug().view.drew };
 });
-g.check("photo #4 hangs crooked, with a corner of crayon paper poking out; LIFT · photo is offered on it", r.seen[2].photo === 4 && r.seen[2].crooked && r.seen[0].crooked === false && !r.before, r.seen);
-g.check("one tap on LIFT · photo swings the frame up on its nail like a flap (about a second); his crayon drawing is underneath; his thought", r.half > 0.1 && r.half < 0.9 && r.up.lift === 1 && r.up.lifted && r.up.thought && r.after === true, { half: r.half, up: r.up });
+g.check("photo #4 hangs crooked, with a corner of crayon paper poking out; the big button is NEXT on it (no LIFT · photo)", r.bigButton === "NEXT" && r.hidden === true &&  r.seen[2].photo === 4 && r.seen[2].crooked && r.seen[0].crooked === false && !r.before, r.seen);
+g.check("one tap on the frame does not lift it; a double tap swings it up on its nail like a flap (about a second); his crayon drawing is underneath; his thought", r.afterOne.lift === 0 && !r.afterOne.lifted && r.half > 0.1 && r.half < 0.9 && r.up.lift === 1 && r.up.lifted && r.up.thought && r.after === true, { half: r.half, up: r.up });
 g.check("it stays up after the tap (no holding, no swinging back)", r.back.lift === 1, r.back);
 g.check("the drawing's labels are two crayon tags, ME and MOPS (no GANITOR on the drawing: only the plaque says it)", r.up.crayonWords && r.up.crayonWords.includes("ME") && r.up.crayonWords.includes("MOPS") && !r.up.crayonWords.some((w) => /GANITOR/.test(w) && !/MOPS, GANITOR/.test(w)), r.up.crayonWords);
 r = await ev(() => {
@@ -444,7 +451,7 @@ r = await ev(() => {
   return { cards: [...new Set(cards)], pressed, held: held && held.held, hearts: held && held.hearts, heartsIn: window.__heartsIn, said, step: window.__st(), ask: !!window.__spot("ASK · again"), stomp: !!window.__spot("STOMP · to bed") };
 });
 g.check("beat 40: \"That evening…\"; Mops comes home: two or three hearts as he first sees him, then none (question 126); SHOW · brochure, he holds it up", r.cards.includes("That evening…") && r.heartsIn >= 2 && r.heartsIn <= 3 && r.pressed && r.held && r.held.w > 50 && !r.hearts, r);
-g.check("the fight (question 122): maybe MARS, he came in that crate, the man said Wookiees, YOU thought I was a Wookiee, one of a kind, the manager, safe here, the Guardians", r.said.join("|") === "Mops! Look. Maybe my crate says MARS.|...Maybe.|I came in that crate. Maybe I came from Mars!|Can we go?|The man said Wookiees. You're not a Wookiee.|YOU thought I was a Wookiee!|Squatch. There are no other Sasquatches.|What about the Guardians?|...The Guardians are different.|You're one of a kind. Like me.|You heard the manager.|They need me here.|What if they replace you anyway?|They won't.|And we're safe here.|Safe? I have to HIDE here.|The Guardians are here." && !r.said.some((t) => /SASQUATCHES|Stars\./.test(t)), r);
+g.check("the fight (question 122): maybe MARS, he came in that crate, the man said Wookiees, YOU thought I was a Wookiee, no other Sasquatches, I looked, one of a kind, the manager, safe here, the Guardians", r.said.join("|") === "Mops! Look. Maybe my crate says MARS.|...Maybe.|I came in that crate. Maybe I came from Mars!|Can we go?|The man said Wookiees. You're not a Wookiee.|YOU thought I was a Wookiee!|Squatch. There are no other Sasquatches.|I looked. For years. Everywhere.|What about the Guardians?|...The Guardians are different.|You're one of a kind. Like me.|You heard the manager.|They need me here.|What if they replace you anyway?|They won't.|And we're safe here.|Safe? I have to HIDE here.|The Guardians are here." && !r.said.some((t) => /SASQUATCHES|Stars\./.test(t)), r);
 g.check("then the player picks: ASK · again (where he stands) or STOMP · to bed (at the bed)", r.step === "choose" && r.ask, r);
 r = await ev(() => {
   const n = window.__ss.op,

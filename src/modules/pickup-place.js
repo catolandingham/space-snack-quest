@@ -12,10 +12,7 @@ export const PK_BAY_GONE = "docs/locked-rooms/delivery-room-empty-day-noship-v3.
 
 // Home on pickup morning (home-room-empty-open-v7).
 export const PK_HOME = Object.freeze({
-  // the note the player wrote in the vent, folded on his pillow (the crate bed's purple pad: picture x 128-368, y 518-565)
-  note: Object.freeze({ x0: 112, y0: 400, x1: 160, y1: 428 }),
   wake: Object.freeze({ x: 330, y: 556 }), // where he stands up, by the bed's foot
-  noteAt: Object.freeze({ x: 330, y: 556 }),
   // the wardrobe (open) and the Guardian Box in it (home-morning-art.js MORNING_THINGS.boxIn), where he stands for it
   closet: ES_HOME.closet,
   // the crate bed (the locked picture's crate, its posts included), and the one long white hair left on the wood
@@ -85,16 +82,15 @@ export const PK_HALL = Object.freeze({
 // (58's peel at the arch uses it; beat 57's hall walk, where guests' cones used it, is cut: round 9, fix 76.)
 export const COSTUME = Object.freeze({ slipAfter: 3.0, furCatch: 2.5, popFor: 2.0 });
 
-// The hallway by day (hallway-room-empty-v7, the office opening): the office door, the crayon
-// drawing on the photo wall (ganitor.js HALLWAY_CRAYON) and where he stands to take it.
+// The hallway by day (hallway-room-empty-v7, the office opening): the office door and the crooked photo on the photo wall.
 export const PK_HALLWAY = Object.freeze({
   // (hallway v7, round 9 fix 59: the opening; the sign hangs on its closing line, the flash comes through the gap)
   door: Object.freeze({ x0: 431, y0: 552, x1: 529, y1: 600 }),
   sign: Object.freeze({ x0: 448, y0: 548, x1: 514, y1: 582 }),
   under: Object.freeze({ x0: 440, y0: 588, x1: 522, y1: 598 }),
-  crayon: Object.freeze({ x0: 586, y0: 110, x1: 694, y1: 194 }),
-  crayonAt: Object.freeze({ x: 640, y: 340 }),
-  crayonR: 70,
+  // The crooked photo, one small tilted frame (2nd row, 11th column of the wall): the box of its dark frame line traced from the locked
+  // picture's pixels (picture x 825 to 869, y 173 to 210, times 0.75 across and 640 / 830 down). tests/egg-drawing.mjs traces it again.
+  photo: Object.freeze({ x0: 618.75, y0: 133.4, x1: 651.75, y1: 161.9 }),
   robot: Object.freeze({ x: 560, y: 360 }), // 53: the robot that reads the label as the crate rolls by
 });
 
@@ -253,7 +249,7 @@ export const PK_VENT = Object.freeze({
   panel: Object.freeze({ x0: 352, y0: 262, x1: 470, y1: 398 }),
   panelSq: Object.freeze({ x: 580, y: 462 }),
   panelMops: Object.freeze({ x: 790, y: 520 }),
-  // the two HAVE YOU SEEN? flyers pinned on the detective wall (painted in vent-room-empty-v1): bubbles keep off them
+  // the two HAVE YOU SEEN? flyers pinned on the detective wall (painted in vent-room-empty-v2): bubbles keep off them
   // (fixer 2 (b): the bleat practice's bubble sat over one)
   flyers: Object.freeze([Object.freeze({ x0: 640, y0: 58, x1: 728, y1: 160 }), Object.freeze({ x0: 785, y0: 214, x1: 871, y1: 317 })]),
   // out by the big vent's grille (left wall)

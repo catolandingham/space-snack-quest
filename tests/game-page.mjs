@@ -59,6 +59,12 @@ export async function startGame({ port: asked, name }) {
     try {
       pathname = new URL(req.url || "/", "http://127.0.0.1").pathname;
     } catch {}
+    // Hit Balloon, which the party shows in a frame (TALK · robot).
+    if (pathname === "/hit-balloon.html") {
+      res.writeHead(200, { "content-type": "text/html" });
+      res.end(readFileSync(join(root, "hit-balloon.html")));
+      return;
+    }
     // Pictures the game loads: the locked rooms, and approved art (the party guests).
     const picDir = ["docs/locked-rooms/", "docs/approved-art/", "docs/picture-candidates/", "docs/continue-tiles/"].find((d) => pathname.startsWith("/" + d));
     if (picDir) {
@@ -218,3 +224,29 @@ export async function toEvening(page) {
     return ss.chipNow();
   });
 }
+
+// Day 1's gift beat (src/modules/mops-gift.js, tests/play-as-mops.mjs): after the bedtime story's tuck-in the player is Mops and the
+// story waits for PUT · rocket and STAMP · note. A suite that taps the evening through to Day 2 in one page.evaluate loop calls
+// `window.__playGift()` each turn once `await page.evaluate(GIFT_HELPER)` has put it on the page. It does nothing (returns
+// false) until the gift is the step waiting for the player; then it walks Mops to the bed, presses PUT, presses STAMP and runs
+// the ticks until he has walked back (the beat is done), returning true. It does not tap the cards (the loop does).
+export const GIFT_HELPER = `(() => {
+  window.__playGift = () => {
+    const ss = window.__ss, n = ss.op, S = window.SSQ, b = S.beat("ch1-mops-gift");
+    if (!b || !b.active() || !n.ctrl || n.cur || n.q.length) return false;
+    const E = S.engine(), P = b.debug().places;
+    const press = () => (ss.actionDown(), ss.actionUp());
+    for (let k = 0; k < 600 && b.active(); k++) {
+      const st = b.debug().state.step;
+      if (n.ctrl && !n.cur && !n.q.length) {
+        if (st === "put") {
+          const o = ss.offerNow();
+          if (o && o.spot.id === "mg-put") press();
+          else E.step("mops", P.reach.x + 90, P.reach.y + 30, 200, 0.05);
+        } else if (st === "stamp") press();
+      }
+      ss.tick(0.05);
+    }
+    return true;
+  };
+})()`;

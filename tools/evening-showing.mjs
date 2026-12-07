@@ -5,7 +5,7 @@
  * tools/party-showing.mjs (the browser's screencast, the sound recorded inside the page, joined by ffmpeg). Not a test:
  * it reads the game only to know when to act.
  *   npm run build && node tools/evening-showing.mjs <wall|bar|alone|fight|night|seen> <out.mp4>
- *     wall   beat 37: the hallway, LOOK · photos, the photos (holding LIFT · photo on the crooked #4: the crayon
+ *     wall   beat 37: the hallway, LOOK · photos, the photos (a double tap on the crooked #4: the crayon
  *            drawing, ME and MOPS), past 5 the robot comes in from the hall's end, ROLL · ball, BEEP BEEP, the doorway
  *     bar    beats 36b to 39 (round 7): "Behind the bar. Quick.", HIDE · bar, "You missed a corner.", Jupiter's big red
  *            storm, the PA, the robots roll out, "You are MOPS now.", the family at the window, the kid pets the goat
@@ -216,16 +216,14 @@ if (which === "wall") {
     const s = await until((q) => (q.view && q.view.ready) || q.step === "dodge", 4000);
     if (!s || !s.view) break;
     await sleep(500);
-    await still("photo-" + (s.view.i + 1) + (s.view.i === 3 ? "-crooked-lift-photo" : ""));
+    await still("photo-" + (s.view.i + 1) + (s.view.i === 3 ? "-crooked" : ""));
     if (s.view.i === 3 && !s.view.lifted) {
-      // he holds LIFT · photo: the frame swings up on its nail, the crayon drawing under it, his thought
-      await page.touchscreen.touchStart(s.view.lift.x, s.view.lift.y);
-      await sleep(1300);
-      await still("held-the-frame-swings-up-the-crayon-drawing");
-      await sleep(900);
-      await page.touchscreen.touchEnd();
-      await sleep(1300);
-      await still("let-go-it-swings-back");
+      // he double taps the frame: it swings up on its nail, the crayon drawing under it, his thought
+      await tap(s.view.photo.x, s.view.photo.y, 40);
+      await sleep(120);
+      await tap(s.view.photo.x, s.view.photo.y, 40);
+      await sleep(1600);
+      await still("double-tapped-the-frame-swings-up-the-crayon-drawing");
     }
     await tapView(s.view.next);
   }

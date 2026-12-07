@@ -1,5 +1,5 @@
 /**
- * A clip and stills of the swipe-to-clean Mop-Off (src/modules/mopoff2.js, behind ?mopoff=2) at 390 x 844, for Brian's
+ * A clip and stills of the swipe-to-clean Mop-Off (src/modules/mopoff2.js, the default Mop-Off) at 390 x 844, for Brian's
  * judging. Every frame is a screenshot of the real game: the page's requestAnimationFrame is held, the game's own
  * clock is stepped 1/15 s a frame (the escape's frame, the view's drawing), a finger (the real mouse) acts for that
  * frame, and the page is photographed; ffmpeg joins the frames. Nothing is generated. The clip is silent (the game's
@@ -21,7 +21,7 @@ const FPS = 15,
   VW = 390,
   VH = 844;
 const g = await startGame({ port: 9971, name: "mopoff-video" });
-const { page, errors } = await g.open("?ch=1&mopoff=2", { width: VW, height: VH, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+const { page, errors } = await g.open("?ch=1", { width: VW, height: VH, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
 await page.evaluate(() => window.__ss.lockedReady);
 await page.evaluate(() => {
   const ss = window.__ss,

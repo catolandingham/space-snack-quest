@@ -8,7 +8,7 @@
  *   P2 Sneak to the plant (restart: in his doorway, the glancer facing the stage). The glancer warns ("?" and a
  *      blip), looks across the lane, turns back. HIDE · plant: eyes in the leaves. Seen: the one capture rule.
  *   P3 The welcome and the band, watched from the plant (↺ restarts it). Isfred's lines (he holds one flyer); after
- *      the robots line Squatch thinks "Robots for the heavy work? That's Mops's job!" (the banner glows) and "I have
+ *      the robots line Squatch thinks "Robots for janitor work? That's Mops's job!" (the banner glows) and "I have
  *      to show Mops." (the flyer in Isfred's hand glows); the lights dim, the Croc Boys walk on and take their places
  *      while Isfred carries a mic stand to the singer and sets it down, then he walks off and sets the flyer down at
  *      the bar; a beat; the band plays, a wordless close-up of a Croc Boy bopping plays by itself (croc-cutaway.js),
@@ -22,7 +22,7 @@
  *   P5 Dress up (home; ↺ restarts it with nothing on). OPEN · closet: the full-screen dress-up (dress-up.js). Then
  *      he walks out through his door in his outfit.
  *   P6 The party in disguise (restart: just inside his door, same outfit, the song that was playing): free play,
- *      the toys and the three songs (party-free.js, party-toys.js, party-snacks.js, party-dance.js).
+ *      the toys and the three songs (party-free.js, party-snacks.js, party-dance.js).
  *   P7 The FUR alarm and the run home (restart: the alarm ringing, guards coming in, Squatch on the dance floor
  *      with the pieces he lost still gone): the one capture rule. Under his bed, the "more to find" card: back to
  *      the party (P6 goes on), or keep going (party-after-alarm.js).
@@ -46,7 +46,8 @@ import { HOME_THINGS, HOME_SPOTS } from "./home-alone.js";
 import { GOAL_TARGETS } from "./goal-targets.js";
 import { coneFrom, towardStage, lookAt, coneSees, SEEN_TOO_LONG_SECONDS } from "./party-watch.js";
 import { startAlarm, tickAlarm, guardCones, alarmCatcher, ALARM } from "./party-alarm.js";
-import { tickVent, moveTufts, ventTufts } from "./party-vent.js";
+import { tickVent, moveTufts, ventTufts, TUFT_PUFF } from "./party-vent.js";
+import { tickVentVacuum, ventVacuum } from "./vent-vacuum.js";
 import { openFullScreen, closeFullScreen, fullScreenOpen } from "./fullscreen.js";
 import * as dress from "./dress-up.js";
 import { createCapture } from "./party-capture.js";
@@ -66,7 +67,7 @@ import { tickQuestions } from "./party-question.js";
 import { tickStare } from "./party-stare.js";
 import { footfall } from "./footfalls.js";
 import { bandOnStageForPhoto } from "./party-photo.js";
-import { OCT, chasing } from "./party-octopus.js";
+import { chasing } from "./party-octopus.js";
 import { createCleanup } from "./party-cleanup.js";
 import { truthLayout, truthButtonAt, drawTruthChoice } from "./party-truth.js";
 
@@ -277,10 +278,8 @@ export function createParty(bridge) {
         // his worry, while the banner still glows; then the flyer in Isfred's hand glows (Brian 2026-11-25:
         // "Worry in the hall, shown at home")
         say("sq", "sq-robots-job", "whisper"),
-        e.run(() => ((P().glow = 0), (P().flyerGlow = true))),
-        say("sq", "sq-show-mops", "whisper"),
-        // (the flyer glows only while that line is on screen; Brian 2026-11-28, two kinds of light: "a soft white glow for things")
-        e.run(() => (P().flyerGlow = false)),
+        // ("I have to show Mops." is gone: the last thought below says it; Brian 2026-12-06)
+        e.run(() => (P().glow = 0)),
         say("official", "isfred-band"),
         e.run(() => {
           const q = P();
@@ -313,9 +312,12 @@ export function createParty(bridge) {
         // break only; Brian 2026-11-28, again 2026-11-30)
         e.run(() => ((P().pt = 0), (P().follow = true))),
         e.until(() => !P() || P().pt >= PACE.watch),
-        // watching them dance, before the flyer sneak (Brian 2026-11-26: put it back where it was before the dance)
-        say("sq", "sq-dance-wish", "whisper"),
-        e.run(() => startScene("P4")),
+        // watching them dance, before the flyer sneak, he thinks of the flyer, and it glows only while that line is on screen
+        // (Brian 2026-12-06: in place of the dance wish, which he can talk about back in the room; Brian 2026-11-28, two
+        // kinds of light: "a soft white glow for things")
+        e.run(() => (P().flyerGlow = true)),
+        say("sq", "sq-grab-flyer", "whisper"),
+        e.run(() => ((P().flyerGlow = false), startScene("P4"))),
       ]);
       return;
     }
@@ -680,9 +682,18 @@ export function createParty(bridge) {
     p.pt = (p.pt || 0) + dt;
     p.grab != null && (p.grab = Math.min(1, p.grab + dt / FLYER.grab));
     p.put != null && (p.put = Math.min(1, p.put + dt / FLYER.put));
+    // (the vent's tufts, in the air and stuck on the grate, end with the scene)
+    // (a vent made by tickVent last frame has no scene yet: it takes this one, so its first tuft is not wiped)
+    p.vent && (p.vent.sc === undefined ? (p.vent.sc = p.scene) : p.vent.sc !== p.scene && ((p.vent.sc = p.scene), (p.vent.stuck = []), (p.vent.tufts = []), (p.vent.vac = null)));
     moveTufts(p, dt);
     const s = sq(),
       inHallNow = e.room() === "hall";
+    // once the alarm is over the little robot vacuum cleans the tufts off the grate (vent-vacuum.js; no words, nobody has to react)
+    {
+      const vv = tickVentVacuum(p, dt, { at: HALL.vent, here: inHallNow && (p.scene === "P2" || p.scene === "P4"), calm: !p.alarm, sq: s });
+      vv === "in" && sound.one("suction");
+      vv === "suck" && sound.one(TUFT_PUFF);
+    }
     // Isfred's walk to the bar, the Croc Boys walking on, P4's clock (party-stage-walks.js)
     tickStageWalks(p, dt, sound);
     if (p.scene === "P2" && !p.alarm) {
@@ -722,12 +733,12 @@ export function createParty(bridge) {
           raise(p);
         }
       }
-      // The vent: too close without a disguise, fur goes in and the nearest guest sees it.
-      const v = tickVent(p, dt, s, free && p.pose === "stand");
+      // The vent: too close without a disguise, the fur alarm starts and the nearest guest sees it.
+      const v = tickVent(p, dt, s, free && p.pose === "stand", false, HALL.vent, e.hallSizes().squatch);
       // the vent's pull: a rising rush of air, never a squeak (party-board-sounds.js suction)
-      v === "warn" && sound.one("suction");
+      v === "warn" && (sound.one("suction"), sound.one(TUFT_PUFF));
       if (v === "fur") {
-        sound.one("suckIn");
+        sound.one(TUFT_PUFF);
         startAlarm(p, nearestGuest(p, s), "where-vent");
         raise(p);
       }
@@ -739,6 +750,8 @@ export function createParty(bridge) {
     const chaseNow = p.scene === "P6" && !p.alarm && e.room() === "hall" && chasing(p.oct);
     sound.song(!chaseNow && partyOnNow(p) ? bandTrackNow(p) : -1);
     sound.chase(chaseNow);
+    // while he dances: the crowd down, the band's song up (Brian 2026-11-30)
+    sound.dance && sound.dance(!!p.dance && !chaseNow);
     sound.muffle(e.room() === "closet");
     // before the band plays: the party heard through his door at home, the crowd's murmur in the hall. The murmur is
     // off whenever the band plays (Brian 2026-11-25, showing-5 note 3: the swishing under the music).
@@ -775,7 +788,6 @@ export function createParty(bridge) {
     const showing = {};
     p.seenBy && (showing[p.seenBy] = p.seenT / SEEN_TOO_LONG_SECONDS);
     p.scene === "P2" && !p.alarm && glancePhase(p).phase === "warn" && (showing.glance = glancePhase(p).k);
-    p.oct && p.oct.mode === "snacks" && p.oct.qT > 0 && (showing["octopus-guest"] = p.oct.qT / OCT.notice);
     tickQuestions(p, dt, showing);
     // the stare's step 2 in costume (party-stare.js): the first time ever, the zoom-in card teaches it
     tickStare(p, dt) && teachStare(p);
@@ -1079,7 +1091,7 @@ export function createParty(bridge) {
     now() {
       const p = live();
       if (!p) return null;
-      const out = { isfred: { x: Math.round(p.isfred.x), y: Math.round(p.isfred.y), walking: !!p.isfred.walking, bend: p.isfred.bend || 0 }, flyerGlow: !!p.flyerGlow, bannerGlow: p.glow || 0, bandState: p.bandOff ? "off" : p.bandAt && p.bandAt.some((b) => b.walk) ? "walking" : "on", bandPlaying: !!p.band, bandAt: p.bandAt ? p.bandAt.map((b) => ({ x: Math.round(b.x), y: Math.round(b.y) })) : null, grab: p.grab == null ? null : p.grab, put: p.put == null ? null : p.put, scene: p.scene, phase: p.phase, pose: p.pose, alarm: p.alarm ? p.alarm.phase : "", seenBy: seenByNow(p), glance: p.scene === "P2" ? glancePhase(p).phase : "", outfit: { ...p.outfit }, flyer: p.flyer, tufts: ventTufts(p), tug: hallTugDrawn(), stareTuft: hallStareTuft(), hallDepth: hallDepthNow(), eyes: p.pose === "hidden" ? eyesAt(p, 0) : null, lost: !!p.lost, sound: sound.debug() };
+      const out = { isfred: { x: Math.round(p.isfred.x), y: Math.round(p.isfred.y), walking: !!p.isfred.walking, bend: p.isfred.bend || 0 }, flyerGlow: !!p.flyerGlow, bannerGlow: p.glow || 0, bandState: p.bandOff ? "off" : p.bandAt && p.bandAt.some((b) => b.walk) ? "walking" : "on", bandPlaying: !!p.band, bandAt: p.bandAt ? p.bandAt.map((b) => ({ x: Math.round(b.x), y: Math.round(b.y) })) : null, grab: p.grab == null ? null : p.grab, put: p.put == null ? null : p.put, scene: p.scene, phase: p.phase, pose: p.pose, alarm: p.alarm ? p.alarm.phase : "", seenBy: seenByNow(p), glance: p.scene === "P2" ? glancePhase(p).phase : "", outfit: { ...p.outfit }, flyer: p.flyer, tufts: ventTufts(p), vacuum: ventVacuum(p, HALL.vent), tug: hallTugDrawn(), stareTuft: hallStareTuft(), hallDepth: hallDepthNow(), eyes: p.pose === "hidden" ? eyesAt(p, 0) : null, lost: !!p.lost, sound: sound.debug() };
       const cl = p.clean || p.truthPick ? { clean: cleanup.state(p), truthPick: p.truthPick || "", truthOpen: !!p.truth, holdUp: p.holdUp ? p.holdUp.kind : "", keptPhoto: p.keptPhoto || "", player: E().player() } : {};
       return late(p) ? { ...out, ...lateState(p, { scale: E().hallSizes().squatch, guardTall: views.homeGuardHeight() }), ...cl } : out;
     },

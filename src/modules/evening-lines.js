@@ -27,8 +27,8 @@ export const EVENING_LINES = Object.freeze(
     { id: "chip-photos", who: "chip", text: "Squatch: look at the photos", status: "pending", source: "round 7 (Brian's video notes 2026-11-27, r5 4:05: the photo lights up): goal words, NEW; q: 128 (option A, built before his answer)" },
     { id: "button-photos", who: "button", text: "LOOK · photos", status: "in-game", source: "src/game/14-ch1-day2.js (beat 37)" },
     { id: "sign-month", who: "sign", text: "EMPLOYEE OF THE MONTH", status: "pending", source: "story pass 2026-11-26 beat 37 (KEEP, pending)" },
-    { id: "button-lift", who: "button", text: "LIFT · photo", status: "pending", source: "story pass 2026-11-26 beat 37 (the button reads LIFT · photo)" },
-    { id: "button-next", who: "button", text: "NEXT", status: "approved", source: "Brian 2026-11-29, \"Re 4, yes to all except make it say pink slip everywhere\"; group D 2026-11-28, an outside play review: the gallery's big button reads the game's own NEXT on every photo but the crooked one" },
+    { id: "button-lift", who: "button", text: "LIFT · photo", status: "removed", source: "Brian 2026-11-30: \"The hidden photo is too easy to find - has the big button to click on\" (the drawing behind the crooked photo is now found only by a double tap on the photo; no button)" },
+    { id: "button-next", who: "button", text: "NEXT", status: "approved", source: "Brian 2026-11-29, \"Re 4, yes to all except make it say pink slip everywhere\"; group D 2026-11-28, an outside play review: the gallery's big button reads the game's own NEXT on every photo (the crooked one too, from 2026-11-30)" },
     { id: "sq-hid-it", who: "sq", text: "I hid that there when I was five.", status: "pending", source: "story pass 2026-11-26 beat 37 (NEW, a thought)" },
     { id: "sign-tied", who: "sign", text: "TIED TOGETHER FOREVER", status: "approved", source: "Brian 2026-11-13 (DECISIONS R62)" },
     { id: "sign-me", who: "sign", text: "ME", status: "approved", source: "story pass 2026-11-26 decided 2026-11-26 (question 2: A, two tags with arrows)" },
@@ -94,6 +94,8 @@ export const EVENING_LINES = Object.freeze(
     { id: "mops-wookiees", who: "mops", text: "The man said Wookiees. You're not a Wookiee.", status: "pending", source: "review 2026-11-27 topic C (NEW; Brian r5 6:08 and 7:34)" },
     { id: "sq-you-thought", who: "sq", text: "YOU thought I was a Wookiee!", status: "pending", source: "review 2026-11-27 topic C (NEW: Mops's own bedtime-story line turned on him)" },
     { id: "mops-no-others", who: "mops", text: "Squatch. There are no other Sasquatches.", status: "pending", source: "story pass 2026-11-26 beat 40 (NEW)" },
+    // Brian 2026-12-05, Snack Quest Chat (the Mars letter is out; the vent wall is flyers with no answers: why Mops shut down Mars)
+    { id: "mops-looked", who: "mops", text: "I looked. For years. Everywhere.", status: "approved", source: "Brian 2026-12-05, Snack Quest Chat: picked \"I looked. For years. Everywhere.\" (why Mops shut down Mars)" },
     // Brian 2026-11-28, Snack Quest Chat: "I like option 1" (Squatch pictures the Guardians as Sasquatches; plants the Chapter 4 reveal)
     { id: "sq-guardians", who: "sq", text: "What about the Guardians?", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: \"I like option 1\" (Squatch pictures the Guardians as Sasquatches; plants the Chapter 4 reveal)" },
     { id: "mops-guardians-different", who: "mops", text: "...The Guardians are different.", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: \"I like option 1\" (he glances away; the bubble waits one beat)" },

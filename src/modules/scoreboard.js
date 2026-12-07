@@ -13,26 +13,25 @@ import { EGG_TOTAL, EGG_TALLY_LINES, EGG_ORDER, EGG_CARD_LINES, RIDDLES_FROM_FIN
 import { eggsFound, onTallyCard, setBoardSync, setOnEggFound, currentStep, finishCount, noteFinish, finishCounted, markFinishCounted, clearFinishFlag, resetEggs } from "./egg-found.js";
 import { hintCard } from "./egg-hint-cards.js";
 import { menuScreen } from "./menu-screen.js";
-import { DANCE_CAP } from "./party-dance.js";
 import { SNACK_STARS } from "./party-snacks.js";
 import { PHOTO_BONUS } from "./party-photo.js";
-import { SNACK_COUNT } from "./party-snacks-stack.js";
 import { CLEAN } from "./party-cleanup.js";
+import { STAR_SPLIT, ROW_MAX, CHAPTER_MAX } from "./star-split.js";
 import { SING } from "./morning-dance.js";
 
-/** Each secret pays this (a placeholder number, Brian 2026-11-29). The drawing's 25 is paid by pickup.js itself. */
-export const SECRET_STARS = 25;
-/** The Mop-Off pays its best MOPS percent, one star for each percent. */
-export const MOPOFF_MAX = 100;
-/** The five late-night walks, 20 each when crossed with no "?" and no alarm: four in evening.js and the escape-week sneak (escape.js). */
+/** Each secret pays this (2 of the 42, Brian 2026-12-01). The drawing's stars are paid by pickup.js itself. */
+export const SECRET_STARS = STAR_SPLIT.secrets.each;
+/** The Mop-Off pays 1 star for each fifth of a perfect mop (5 in all, Brian 2026-12-01), from its best MOPS percent. */
+export const MOPOFF_MAX = STAR_SPLIT.mopoff.fifths;
+/** The five late-night walks, 1 each when crossed with no "?" and no alarm: four in evening.js and the escape-week sneak (escape.js). */
 export const SNEAK_WALKS = Object.freeze(["nighthall", "nightway", "backway", "backhall", "escape"]);
-export const SNEAK_EACH = 20;
+export const SNEAK_EACH = STAR_SPLIT.sneaking.each;
 /** The never-caught bonus (ch1ChapterEnd in 14-ch1-day2.js). */
-export const NEVER_CAUGHT_STARS = 250;
+export const NEVER_CAUGHT_STARS = STAR_SPLIT.sneaking.never;
 export const NEVER_CAUGHT_WORDS = Object.freeze({
   label: "Never caught!",
   why: "Squatch got through this whole chapter without being caught.",
-  todo: "Get through without a catch for +250",
+  todo: "Get through without a catch for +" + NEVER_CAUGHT_STARS,
 });
 
 /**
@@ -40,8 +39,8 @@ export const NEVER_CAUGHT_WORDS = Object.freeze({
  * The labels and lines are Brian's approved ones (2026-11-29; docs/CH1-LINES-FOR-BRIAN.md, the scoreboard section).
  */
 export const SKILL_ROWS = Object.freeze([
-  Object.freeze({ id: "snacks", label: "Stealing snacks", max: SNACK_STARS * SNACK_COUNT, how: "Take every snack from the party bar." }),
-  Object.freeze({ id: "dance", label: "Dancing", max: DANCE_CAP, how: "Hit every spot, then dance faster." }),
+  Object.freeze({ id: "snacks", label: "Stealing snacks", max: SNACK_STARS, how: "Take every snack from the party bar." }),
+  Object.freeze({ id: "dance", label: "Dancing", max: STAR_SPLIT.party.dance, how: "Hit every spot, then dance faster." }),
   Object.freeze({ id: "photo", label: "Group photo", max: PHOTO_BONUS, how: "Get everyone into the party photo." }),
   Object.freeze({ id: "clean", label: "Cleaning up", max: CLEAN.bonus, how: "Clean every bit of fur off the hall." }),
   Object.freeze({ id: "mopoff", label: "Mop-Off", max: MOPOFF_MAX, how: "Mop more of the floor than the robots." }),
@@ -68,6 +67,23 @@ let engine = null;
 let caughtBase = 0;
 let savedTotal = -1;
 const SAVE = "ch1-score";
+/** Saves written before the 42-star split (no `v`) hold the old numbers (snacks 50, dance 250, photo 25, clean 20, Mop-Off percent, sneak 20 a walk, sing 10). */
+const SAVE_VERSION = 2;
+/** An old save's ledger, scaled to the new split: each part keeps the same share of its row (rounded down). Pure. */
+export function migrateLedger(led, sneaks) {
+  const o = led || {};
+  const share = (v, was, now) => Math.min(now, Math.floor(((v || 0) / was) * now + 1e-9));
+  const out = { ...o };
+  out.snacks = share(o.snacks, 50, STAR_SPLIT.party.snacks);
+  out.dance = share(o.dance, 250, STAR_SPLIT.party.dance);
+  out.photo = share(o.photo, 25, STAR_SPLIT.party.photo);
+  out.clean = share(o.clean, 20, STAR_SPLIT.party.clean);
+  out.mopoff = share(o.mopoff, 100, MOPOFF_MAX);
+  out.sneak = Math.min(SNEAK_WALKS.length * SNEAK_EACH, SNEAK_WALKS.filter((w) => (sneaks || {})[w]).length * SNEAK_EACH);
+  out.sing = share(o.sing, 10, STAR_SPLIT.other.sing);
+  delete out.secret;
+  return out;
+}
 
 const key = () => (engine && engine.ssqKey ? engine.ssqKey(SAVE) : null);
 const caughtNow = () => caughtBase + (engine && engine.caught ? engine.caught() : 0);
@@ -77,7 +93,7 @@ function store() {
     const k = key();
     if (!k || typeof localStorage === "undefined") return;
     savedTotal = caughtNow();
-    localStorage.setItem(k, JSON.stringify({ led: ledger, sneaks, caught: savedTotal }));
+    localStorage.setItem(k, JSON.stringify({ v: SAVE_VERSION, led: ledger, sneaks, caught: savedTotal }));
   } catch {
     /* a blocked store still lets the chapter play */
   }
@@ -87,7 +103,9 @@ function readStore() {
     const k = key();
     const raw = k && typeof localStorage !== "undefined" ? localStorage.getItem(k) : null;
     const v = raw ? JSON.parse(raw) : null;
-    return v && typeof v === "object" ? { led: v.led || {}, sneaks: v.sneaks || {}, caught: v.caught | 0 } : null;
+    if (!v || typeof v !== "object") return null;
+    const sn = v.sneaks || {};
+    return { led: v.v === SAVE_VERSION ? v.led || {} : migrateLedger(v.led, sn), sneaks: sn, caught: v.caught | 0 };
   } catch {
     return null;
   }
@@ -159,7 +177,7 @@ function raise(why, total, cap) {
 }
 /** The Mop-Off's best MOPS percent so far this playthrough (the new Mop-Off feeds its own score in through here too). */
 export function awardMopOff(pct) {
-  raise("mopoff", pct, MOPOFF_MAX);
+  raise("mopoff", Math.floor(Math.max(0, pct) / (100 / MOPOFF_MAX) + 1e-9), MOPOFF_MAX);
 }
 /** One night walk crossed unseen (once per walk, however often a section restarts). */
 export function awardSneak(walk) {

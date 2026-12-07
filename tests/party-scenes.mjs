@@ -420,16 +420,52 @@ async function getSeen(page) {
   g.check("too close to the vent: the warning (a tuft drifting, the big fur sign)", warn);
   await still(page, "p2-vent-warning");
   s = await until(page, (q) => q.now && q.now.alarm === "shout", 4000);
-  g.check("staying, the fur goes in and the alarm starts", !!s, s);
-  // The fur is seen going in, alarm or not: the tufts keep drifting until they reach the grille.
+  g.check("staying, the alarm starts (once the tuft has landed on the grate)", !!s, s);
+  const atAlarm = await page.evaluate(() => ((window.__ss.op.ch1PartyNow.vent || {}).stuck || []).length);
+  g.check("when the alarm starts the first tuft is already stuck on the grate (the scene-change clear did not wipe it)", atAlarm >= 1, atAlarm);
+  // The tuft lifts off, drifts slowly and lands stuck on the outside of the grille (it is on the grate by the time the alarm starts).
   let closest = 999;
-  await until(page, (q) => q.now && q.now.tufts.length === 0, 4000, async (q) => {
-    for (const tf of (q.now && q.now.tufts) || []) closest = Math.min(closest, Math.hypot(tf.x - hall.HALL.vent.x, tf.y - hall.HALL.vent.y));
-  });
+  const landed = await until(page, (q) => q.now && q.now.tufts.some((t) => t.stuck), 4000);
+  for (const tf of (landed && landed.now && landed.now.tufts) || []) closest = Math.min(closest, Math.hypot(tf.x - hall.HALL.vent.x, tf.y - hall.HALL.vent.y));
   g.check("a tuft of fur reaches the vent's grille", closest < 14, closest);
   s = await until(page, (q) => q.cur === "card" && q.curId === "jail", 25000);
   g.check("the LOCKUP card says who saw him (the where is dropped: Brian 2026-11-29, his pick A)", !!s && /saw him\.$/.test(s.cause) && !/ by the vent\./.test(s.cause), s && s.cause);
   g.check("no script errors at the vent", errors.length === 0, errors.slice(0, 3));
+}
+
+// ---------- a scene change (P2 to P3) clears the tufts, in the air and stuck ----------
+for (const [label, want] of [["in the air", "air"], ["stuck on the grate", "stuck"]]) {
+  const { page, errors } = await open("party:P2");
+  await place(page, hall.HALL.vent.x + 40, hall.HALL.vent.y + 20);
+  await until(page, () => true);
+  const seen = await until(page, (q) => q.now && (want === "air" ? q.now.tufts.some((t) => !t.stuck) : q.now.tufts.some((t) => t.stuck)), 5000);
+  const r = await page.evaluate(() => {
+    const p = window.__ss.op.ch1PartyNow,
+      before = { air: (p.vent.tufts || []).length, stuck: (p.vent.stuck || []).length };
+    p.scene = "P3";
+    for (let i = 0; i < 3; i++) window.__ss.tick(0.05);
+    return { before, after: { air: (p.vent.tufts || []).length, stuck: (p.vent.stuck || []).length } };
+  });
+  g.check("a scene change P2 to P3 clears a tuft " + label, !!seen && (want === "air" ? r.before.air > 0 : r.before.stuck > 0) && r.after.air === 0 && r.after.stuck === 0, r);
+  g.check("no script errors (scene change at the vent)", errors.length === 0, errors.slice(0, 3));
+}
+
+// ---------- ↺ clears the tuft stuck on the vent's grate ----------
+{
+  const { page, errors } = await open("party:P2");
+  await place(page, hall.HALL.vent.x + 40, hall.HALL.vent.y + 20);
+  await until(page, () => true);
+  const landed = await until(page, (q) => q.now && q.now.tufts.some((t) => t.stuck), 5000);
+  const rs = await page.evaluate(() => {
+    const vv = () => window.__ss.op.ch1PartyNow && window.__ss.op.ch1PartyNow.vent;
+    const before = ((vv() || {}).stuck || []).length;
+    window.__ss.sectionReset();
+    for (let i = 0; i < 6; i++) window.__ss.tick(0.05);
+    const v = vv() || {};
+    return { before, stuck: (v.stuck || []).length, air: (v.tufts || []).length };
+  });
+  g.check("the party hall: a tuft stuck on the vent's grate is gone after ↺", !!landed && rs.before > 0 && rs.stuck === 0 && rs.air === 0, rs);
+  g.check("no script errors with ↺ at the vent", errors.length === 0, errors.slice(0, 3));
 }
 
 // ---------- ↺ during P3 (the long step with no control) ----------
@@ -493,16 +529,16 @@ let p4Cast = null;
           b && b.x < banner.x1 && b.x + b.w > banner.x0 && b.y < banner.y1 && b.y + b.h > banner.y0 && (bubbleOverBanner = true);
           await still(page, "p3-isfred");
         }
-        q.text.startsWith("I have to show") && (await still(page, "p3-eyes-in-the-plant"));
+        q.text.startsWith("I better grab") && (await still(page, "p3-eyes-in-the-plant"));
         await sleep(450);
         await tap(page);
       }
     },
   );
-  // (Brian 2026-11-25: the worry follows the robots line; 2026-11-26: the dance wish is back, watching the band)
-  g.check("P3's lines in order", JSON.stringify(lines) === JSON.stringify(["Let's give a big hello", "to our friends from Bleep-Bloop Robotics!", "Soon their helper robots will be here.", "They'll do the heavy work.", "Robots for the heavy work? That's Mops's job!", "I have to show Mops.", "And now... put your hands together for the Croc Boys!", "I've never gotten to dance at a party."]), lines);
+  // (Brian 2026-11-25: the worry follows the robots line; 2026-12-06: P3 ends on grabbing the flyer for Mops; "I have to show Mops." and the dance wish are gone)
+  g.check("P3's lines in order", JSON.stringify(lines) === JSON.stringify(["Let's give a big hello", "to our friends from Bleep-Bloop Robotics!", "Soon their helper robots will be here.", "They'll do the janitor work.", "Robots for janitor work? That's Mops's job!", "And now... put your hands together for the Croc Boys!", "I better grab that flyer and save it for Mops."]), lines);
   g.check("everyone in the crowd looks at Isfred during his lines (their cones point at him)", facing);
-  g.check("every bubble in P3 has a real name over it (no band count-in when they start: Brian 2026-11-28, 2026-11-30)", names.length === 8 && names.every(([, nm]) => nm && nm !== "undefined" && nm !== "none") && !names.some(([t]) => /Stormtop-vania/.test(t)), names);
+  g.check("every bubble in P3 has a real name over it (no band count-in when they start: Brian 2026-11-28, 2026-11-30)", names.length === 7 && names.every(([, nm]) => nm && nm !== "undefined" && nm !== "none") && !names.some(([t]) => /Stormtop-vania/.test(t)), names);
   g.check("no wordless story wait in P3 (no yellow corner chevron)", waits === 0, waits);
   g.check("Isfred's bubble never covers the banner", !bubbleOverBanner);
   g.check("his eyes are in the middle plant, never at the vent", !!eyesAt && Math.hypot(eyesAt.x - 441, eyesAt.y - 486) < 6, eyesAt);
