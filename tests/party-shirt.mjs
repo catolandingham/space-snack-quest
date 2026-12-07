@@ -141,7 +141,7 @@ const show = (arms) => arms.map((a) => ({ sleeve: a.sleeve.map((c) => c.join(","
     ["tophat", "head"],
     ["shades", "face"],
     ["shirt", "body"],
-    ["boots", "legs"],
+    ["flippers", "legs"],
   ]) {
     await drag(
       d.pieces.find((p) => p.id === id),
