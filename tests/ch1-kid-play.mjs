@@ -605,7 +605,7 @@ while (now() < MAX_S) {
     const c = s.party.clean,
       m = s.party.mo;
     if (c.close) {
-      const b = c.close === "shirt" ? c.targets.shirt : c.close === "feet" ? c.targets.feet : null;
+      const b = c.close === "piece" ? c.targets.piece : c.close === "feet" ? c.targets.feet : null;
       b && (say(s, "TAP the outlined " + c.close + " in the Polaroid"), await tapGame(s, b.x, b.y));
       await sleep(600);
       continue;

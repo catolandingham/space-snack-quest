@@ -251,4 +251,113 @@ for (const [name, outfit] of [["no shirt", SHADES_HAT], ["shirt", WITH_SHIRT]]) 
   g.check("little Polaroid: draws the top hat he wore at the click, though he wears none now", seen.withHat - seen.noHat >= 4, seen);
   await page.close();
 }
+
+// 7: Mops comments on a piece Squatch wore IN THE PHOTO (Brian 2026-12-06): the shirt, else hat, shades, bow tie,
+// scarf, mustache, tutu, boots; none: no comment, and the close-up goes straight to his feet.
+{
+  const L = await import(join(root, "src", "modules", "party-lines.js"));
+  const C = await import(join(root, "src", "modules", "party-cleanup.js"));
+  const line = (id) => L.partyLine(id);
+  const NONE = { head: "", face: "", body: "", legs: "" };
+  const cases = [
+    ["hat, no shirt", { head: "tophat", face: "", body: "", legs: "" }, "tophat", "mops-my-tophat", "mops-nice-tophat", "head"],
+    ["shirt and hat", { head: "tophat", face: "", body: "shirt", legs: "" }, "shirt", "mops-my-shirt", "mops-nice-shirt", "body"],
+    ["shades and boots", { head: "", face: "shades", body: "", legs: "boots" }, "shades", "mops-my-shades", "mops-nice-shades", "face"],
+    ["boots only", { head: "", face: "", body: "", legs: "boots" }, "boots", "mops-my-boots", "mops-nice-boots", "legs"],
+    ["nothing", NONE, "", "", "", ""],
+  ];
+  for (const [name, worn, pieceId, myId, niceId, spot] of cases) {
+    const o = await g.open("?beat=party:P9", PHONE);
+    const { page } = o;
+    await sleep(1200);
+    const r = await page.evaluate(
+      ([worn, FIND]) => {
+        const ss = window.__ss,
+          n = ss.op,
+          B = () => window.SSQ.beat("ch1-party");
+        let q = n.ch1PartyNow;
+        // (he wore `worn` in the photo; by now he wears the full outfit, which must not matter)
+        q.outfit = { head: "tophat", face: "shades", body: "shirt", legs: "boots" };
+        q.lostPieces = [];
+        B().restart();
+        q = n.ch1PartyNow;
+        for (let i = 0; i < 60; i++) ss.tick(1 / 30);
+        // (the party restart clears the photo: he joined it, wearing `worn`, and the Polaroid lies on the floor)
+        q.shot = { phase: "done", got: true, worn };
+        q.clean.find = { ...FIND };
+        B().cleanAll();
+        q.clean.phase = "find";
+        n.cur && ss.opTap();
+        const c = () => B().now().clean,
+          out = { lines: [] };
+        // go to the Polaroid on the floor and pick it up
+        const f = c().find;
+        ss.tapAt(f.x, f.y + 30);
+        for (let i = 0; i < 4000 && !(n.act && /PICK UP/.test(n.act.verb)); i++) {
+          n.cur && ss.opTap();
+          ss.tick(1 / 30);
+        }
+        out.act = n.act ? n.act.verb : "";
+       
+        if (!n.act) return out;
+        ss.actionDown();
+        ss.actionUp();
+        for (let i = 0; i < 600 && !c().close; i++) ss.tick(1 / 30);
+        for (let i = 0; i < 300 && n.cur; i++) (n.cur && ss.opTap(), ss.tick(1 / 30));
+        out.close = c().close;
+        out.piece = c().closePiece;
+        out.targets = c().targets;
+        ss.drawFrame();
+        const T = out.targets;
+        if (T && out.close === "piece") {
+          ss.tapAt(T.piece.x, T.piece.y);
+          for (let i = 0; i < 200 && !(n.cur && n.cur.b); i++) ss.tick(1 / 30);
+          out.mine = n.cur && n.cur.b ? n.cur.b.text : "";
+          for (let i = 0; i < 300 && (c().close === "piece" || c().close === "said" || n.cur); i++) (n.cur && ss.opTap(), ss.tick(1 / 30));
+          out.afterTap = c().close;
+        }
+        return out;
+      },
+      [worn, C.findFor({ shot: { got: true } })],
+    );
+    g.check(`photo wearing ${name}: the Polaroid can be picked up`, /PICK UP/.test(r.act || ""), r);
+    if (!pieceId) {
+      g.check(`photo wearing ${name}: no piece step, straight to his feet`, r.close === "feet" && r.piece === "", r);
+    } else {
+      g.check(`photo wearing ${name}: the piece step is for the ${pieceId}`, r.close === "piece" && r.piece === pieceId, r);
+      const spotY = { head: -47, face: -29, body: -14, legs: -3 }[spot];
+      const T = r.targets || {};
+      g.check(`photo wearing ${name}: the highlight box is at his ${spot}${spot === "legs" ? ", just above the feet box" : ""}`, !!T.piece && (spot === "legs" ? T.piece.y1 <= T.feet.y0 + 1 && T.piece.y < T.feet.y : Math.abs((T.feet.y - T.piece.y) / ((T.feet.y1 - T.feet.y0) / 12) - (-1 - spotY)) < 3), T);
+      g.check(`photo wearing ${name}: Mops says "${line(myId)}" at the tap, then the feet step`, r.mine === line(myId) && r.afterTap === "feet", r);
+    }
+    // TELL, with the photo: the nice line (or none)
+    const said = await page.evaluate(() => {
+      const ss = window.__ss,
+        n = ss.op,
+        B = () => window.SSQ.beat("ch1-party"),
+        seen = [];
+      B().finishCleanup();
+      for (let i = 0; i < 6000 && !B().truthTargets(); i++) {
+        n.cur && ss.opTap();
+        n.ctrl && !n.cur && B().finishCleanup();
+        ss.tick(1 / 30);
+      }
+      B().truthChoose("tell");
+      for (let i = 0; i < 6000; i++) {
+        if (n.cur && n.cur.b) {
+          const t = n.cur.b.text;
+          seen[seen.length - 1] !== t && seen.push(t);
+          if (t === "Here's why you have to hide.") break;
+        }
+        n.cur && ss.opTap();
+        ss.tick(1 / 30);
+        if (seen.length > 14) break;
+      }
+      return seen;
+    });
+    const nice = said.filter((t) => /^Nice /.test(t));
+    g.check(`photo wearing ${name}: after TELL Mops says ${niceId ? `"${line(niceId)}"` : "no nice line"}`, JSON.stringify(nice) === JSON.stringify(niceId ? [line(niceId)] : []), said);
+    await page.close();
+  }
+}
 await g.finish("closeup-outfit");

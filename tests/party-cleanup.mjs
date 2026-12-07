@@ -262,7 +262,7 @@ async function fillAndWring(page) {
   s = await until(page, (q) => q.act === "PICK UP · photo", 3000);
   g.check("PICK UP · photo", !!s, (await st(page)).act);
   await press(page);
-  s = await until(page, (q) => q.clean.close === "shirt", 3000);
+  s = await until(page, (q) => q.clean.close === "piece", 3000);
   g.check("the Polaroid close-up: his shirt first", !!s);
   await still(page, "07-polaroid-close-up-shirt");
   const T = s.clean.targets;
@@ -270,8 +270,8 @@ async function fillAndWring(page) {
   await tap(page, T.feet.x, T.feet.y);
   await sleep(300);
   s = await st(page);
-  g.check("a tap on his feet before his shirt does nothing", s.clean.close === "shirt" && !s.cur, [s.clean.close, s.cur]);
-  await tap(page, T.shirt.x, T.shirt.y);
+  g.check("a tap on his feet before his shirt does nothing", s.clean.close === "piece" && !s.cur, [s.clean.close, s.cur]);
+  await tap(page, T.piece.x, T.piece.y);
   s = await until(page, (q) => q.cur === "bub", 2000);
   g.check('his shirt: "That\'s MY shirt."', !!s && s.text === line("mops-my-shirt"), s && s.text);
   await next(page);
@@ -391,7 +391,7 @@ async function fillAndWring(page) {
     }
     if (s.clean.close) {
       const T = s.clean.targets;
-      const b = s.clean.close === "shirt" ? T.shirt : s.clean.close === "feet" ? T.feet : null;
+      const b = s.clean.close === "piece" ? T.piece : s.clean.close === "feet" ? T.feet : null;
       b ? await tap(page, b.x, b.y) : await sleep(150);
       continue;
     }

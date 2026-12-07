@@ -24,6 +24,20 @@ export function wornNow(p) {
   return out;
 }
 /**
+ * The piece Mops comments on, from what Squatch wore in the photo (Brian 2026-12-06): the shirt if worn, else the
+ * first worn of the others in this order. Returns { id, spot } (spot: where he wore it), or null when he wore none
+ * of them. The lines are "mops-my-<id>" (the cleanup tap) and "mops-nice-<id>" (after TELL).
+ */
+export const COMMENT_ORDER = Object.freeze(["shirt", "tophat", "shades", "bow", "scarf", "stache", "tutu", "boots"]);
+export function commentPiece(worn) {
+  const w = worn || {};
+  for (const id of COMMENT_ORDER) {
+    const spot = Object.keys(BODY_SPOTS).find((k) => w[k] === id);
+    if (spot) return { id, spot };
+  }
+  return null;
+}
+/**
  * What he has on right now while the party is on (its record, and a Q scene), or null when it is not (another
  * chapter's picture never gets the costume). The pictures that the older program draws ask this (catch moment, LOCKUP).
  */

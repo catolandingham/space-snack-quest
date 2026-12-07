@@ -95,8 +95,8 @@ export function drawCleanOver(ctx, E, p, t, guests) {
       guest: (cx, id, x, y, tall) => guests.drawId(cx, id, x, y, tall, 0),
     };
     drawGroupPolaroid(ctx, 960, 640, art, wornNow(p), 1);
-    const T = polaroidTargets(E.hallSizes().squatch);
-    !E.current() && c.close.step === "shirt" && highlightBox(ctx, T.shirt, t, 4);
+    const T = polaroidTargets(E.hallSizes().squatch, c.close.piece);
+    !E.current() && c.close.step === "piece" && highlightBox(ctx, T.piece, t, 4);
     !E.current() && c.close.step === "feet" && highlightBox(ctx, T.feet, t, 4);
     c.heartAt != null && drawHeartPop(ctx, T.feet.x, T.feet.y - 20, 22, (E.time() - c.heartAt) / CLEAN.heart);
   }
