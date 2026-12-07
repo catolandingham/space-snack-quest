@@ -45,7 +45,7 @@ for (let i = 0; i < 90; i++) {
   STARS[i * 2 + 1] = (i * 211) % 980 - 260;
 }
 
-function box(ctx, x, y, w, h, fill, lw, r) {
+function deckBox(ctx, x, y, w, h, fill, lw, r) {
   ctx.beginPath();
   if (r) ctx.roundRect(x, y, w, h, r);
   else ctx.rect(x, y, w, h);
@@ -85,7 +85,7 @@ function slabDoor(ctx, x, open, fill) {
   ctx.rect(x - 4, DECK.doorTop, DECK.slab + 8, h + 4);
   ctx.clip();
   const y = DECK.doorTop - h * Math.max(0, Math.min(1, open));
-  box(ctx, x, y, DECK.slab, h, fill, 3, 3);
+  deckBox(ctx, x, y, DECK.slab, h, fill, 3, 3);
   ctx.beginPath();
   ctx.moveTo(x + DECK.slab / 2, y + 14);
   ctx.lineTo(x + DECK.slab / 2, y + h - 14);
@@ -98,12 +98,12 @@ function slabDoor(ctx, x, open, fill) {
 function locker(ctx, L, open, inside) {
   const top = DECK.lockerTop;
   const h = DECK.floor - 2 - top;
-  box(ctx, L.x, top, L.w, h, "#3a4454", 3, 3);
+  deckBox(ctx, L.x, top, L.w, h, "#3a4454", 3, 3);
   if (inside === "suit") {
     // The suit on its hook, its helmet on the shelf above.
-    box(ctx, L.x + 14, top + 46, L.w - 28, 40, "#f7f8f4", 2, 5);
-    box(ctx, L.x + 17, top + 86, 10, 22, "#2b3a67", 2, 2);
-    box(ctx, L.x + L.w - 27, top + 86, 10, 22, "#2b3a67", 2, 2);
+    deckBox(ctx, L.x + 14, top + 46, L.w - 28, 40, "#f7f8f4", 2, 5);
+    deckBox(ctx, L.x + 17, top + 86, 10, 22, "#2b3a67", 2, 2);
+    deckBox(ctx, L.x + L.w - 27, top + 86, 10, 22, "#2b3a67", 2, 2);
     ctx.beginPath();
     ctx.arc(L.x + L.w / 2, top + 24, 15, 0, Math.PI * 2);
     ctx.fillStyle = "rgba(143, 220, 255, 0.3)";
@@ -128,7 +128,7 @@ function locker(ctx, L, open, inside) {
   // The door swings open on its right edge.
   const k = Math.cos(Math.max(0, Math.min(1, open)) * Math.PI * 0.62);
   const dw = L.w * k;
-  box(ctx, L.x + L.w - dw, top, Math.max(4, dw), h, "#d9d0c4", 3, 3);
+  deckBox(ctx, L.x + L.w - dw, top, Math.max(4, dw), h, "#d9d0c4", 3, 3);
   if (dw > 16) {
     for (let i = 0; i < 3; i++) {
       ctx.beginPath();
@@ -138,12 +138,12 @@ function locker(ctx, L, open, inside) {
       ctx.lineWidth = 2;
       ctx.stroke();
     }
-    box(ctx, L.x + L.w - dw + 8, top + h * 0.5, 6, 16, "#9aa3b2", 2, 2);
+    deckBox(ctx, L.x + L.w - dw + 8, top + h * 0.5, 6, 16, "#9aa3b2", 2, 2);
   }
 }
 
 function vent(ctx, x, y, w) {
-  box(ctx, x, y - 4, w, 8, "#9aa3b2", 2, 2);
+  deckBox(ctx, x, y - 4, w, 8, "#9aa3b2", 2, 2);
   ctx.strokeStyle = INK;
   ctx.lineWidth = 1.5;
   for (let i = 1; i < 5; i++) {
@@ -188,11 +188,11 @@ export function paintDeck(ctx, s, planet) {
   ctx.fill();
   hullPath(ctx, true);
   ctx.fill();
-  box(ctx, 20, C, DECK.outerX - 20, F + 22 - C, "#f3f1ea", 0, 0);
+  deckBox(ctx, 20, C, DECK.outerX - 20, F + 22 - C, "#f3f1ea", 0, 0);
   // The airlock's walls go a little blue as its air goes.
-  box(ctx, DECK.innerX + DECK.slab, C, DECK.outerX - DECK.innerX - DECK.slab, F - C, s.air > 0.5 ? "#e7eef4" : "#efe8dc", 0, 0);
-  box(ctx, 20, F, DECK.outerX - 20, 22, "#e8e4da", 0, 0);
-  box(ctx, DECK.innerX, F, DECK.outerX - DECK.innerX, 22, "#d7cec2", 0, 0);
+  deckBox(ctx, DECK.innerX + DECK.slab, C, DECK.outerX - DECK.innerX - DECK.slab, F - C, s.air > 0.5 ? "#e7eef4" : "#efe8dc", 0, 0);
+  deckBox(ctx, 20, F, DECK.outerX - 20, 22, "#e8e4da", 0, 0);
+  deckBox(ctx, DECK.innerX, F, DECK.outerX - DECK.innerX, 22, "#d7cec2", 0, 0);
   // The wall line along the hallway, and the wall above each door.
   ctx.beginPath();
   ctx.moveTo(20, F - 70);
@@ -200,8 +200,8 @@ export function paintDeck(ctx, s, planet) {
   ctx.strokeStyle = "#c8c3b6";
   ctx.lineWidth = 3;
   ctx.stroke();
-  box(ctx, DECK.innerX - 4, C, DECK.slab + 8, DECK.doorTop - C, "#c9ced8", 3, 0);
-  box(ctx, DECK.outerX - 4, C, DECK.slab + 4, DECK.doorTop - C, "#c9ced8", 3, 0);
+  deckBox(ctx, DECK.innerX - 4, C, DECK.slab + 8, DECK.doorTop - C, "#c9ced8", 3, 0);
+  deckBox(ctx, DECK.outerX - 4, C, DECK.slab + 4, DECK.doorTop - C, "#c9ced8", 3, 0);
   ctx.beginPath();
   ctx.rect(20, C, DECK.outerX - 20, F + 22 - C);
   ctx.lineWidth = 5;
@@ -237,7 +237,7 @@ export function paintDeck(ctx, s, planet) {
   locker(ctx, DECK.lockers[0], s.lockers[0], s.suitIn ? "suit" : "");
   locker(ctx, DECK.lockers[1], s.lockers[1], s.ballIn ? "ball" : "");
   // Behind the outer hatch, the way out to space.
-  box(ctx, DECK.outerX, DECK.doorTop, DECK.slab, F - DECK.doorTop, "#1b2140", 0, 0);
+  deckBox(ctx, DECK.outerX, DECK.doorTop, DECK.slab, F - DECK.doorTop, "#1b2140", 0, 0);
   slabDoor(ctx, DECK.innerX, s.inner, "#d5dbe3");
   slabDoor(ctx, DECK.outerX, s.outer, "#c5ced8");
   // The party night's tint over the rooms (not over space), as every room has at night.
@@ -277,8 +277,8 @@ export function paintDeck(ctx, s, planet) {
   }
   // Outside: the run's dark walkway with its grey rail, out from the outer hatch.
   const x0 = DECK.outerX + DECK.slab;
-  box(ctx, x0, F, DECK.walkTo - x0 + 200, 14, "#3a4454", 3, 0);
-  box(ctx, x0, F + 14, DECK.walkTo - x0 + 200, 8, "#8a96a6", 2, 0);
+  deckBox(ctx, x0, F, DECK.walkTo - x0 + 200, 14, "#3a4454", 3, 0);
+  deckBox(ctx, x0, F + 14, DECK.walkTo - x0 + 200, 8, "#8a96a6", 2, 0);
   ctx.strokeStyle = "#9aa3b2";
   ctx.lineWidth = 4;
   ctx.beginPath();

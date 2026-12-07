@@ -59,6 +59,21 @@ function sleeve(ctx, a, color) {
   ctx.stroke();
 }
 
+// Kept and reused every frame (the opening draws the suit 60 times a second on an iPhone).
+const LEG_X = Object.freeze([-3.1, 3.1]);
+const SIDES = Object.freeze([-1, 1]);
+const ART_OPT = { line: 2, arms: null, shadow: false, feet: true };
+const WEAR_OPT = { arms: null, picture: true };
+const WORN = {};
+// What still shows of his outfit under the suit: the helmet takes his head piece, the suit's boots his legs piece.
+function wornUnder(fit, legsToo) {
+  for (const k in WORN) WORN[k] = undefined;
+  Object.assign(WORN, fit);
+  WORN.head = "";
+  if (legsToo) WORN.legs = "";
+  return WORN;
+}
+
 /** The suit's body, boots and sleeves, in Squatch's own units, over his shirt and boots so their yellow is covered. */
 export function drawSuitBody(ctx, arms) {
   ctx.beginPath();
@@ -73,7 +88,7 @@ export function drawSuitBody(ctx, arms) {
   ctx.strokeStyle = INK;
   ctx.lineWidth = 1;
   ctx.stroke();
-  for (const x of [-3.1, 3.1]) {
+  for (const x of LEG_X) {
     ctx.beginPath();
     ctx.moveTo(x, -7.2);
     ctx.lineTo(x, -1.5);
@@ -84,13 +99,14 @@ export function drawSuitBody(ctx, arms) {
     ctx.lineWidth = 5.4;
     ctx.stroke();
   }
-  for (const s of [-1, 1]) {
+  for (const s of SIDES) {
     ctx.beginPath();
     ctx.roundRect(s * 7.2 - 6.2, -12, 12.4, 16, 2.4);
     suitInk(ctx, NAVY, 1.3);
   }
-  for (const a of armEnds(arms)) sleeve(ctx, a, WHITE);
-  for (const a of armEnds(arms)) {
+  const ends = armEnds(arms);
+  for (const a of ends) sleeve(ctx, a, WHITE);
+  for (const a of ends) {
     ctx.beginPath();
     ctx.arc(a.hand.x, a.hand.y, 2.2, 0, Math.PI * 2);
     ctx.fillStyle = PAW;
@@ -131,15 +147,18 @@ export function drawSuitedSquatch(ctx, x, feetY, scale, outfit, o) {
   ctx.translate(x, feetY - (o.lift || 0));
   if (o.rot) ctx.rotate(o.rot);
   if (flip !== 1) ctx.scale(Math.sign(flip) * Math.max(0.06, Math.abs(flip)), 1);
-  drawSquatchArt(ctx, 0, 0, scale, { line: 2 * scale, arms, shadow: false, feet: true });
+  ART_OPT.line = 2 * scale;
+  ART_OPT.arms = arms;
+  drawSquatchArt(ctx, 0, 0, scale, ART_OPT);
   const fit = outfit || PARTY_DEFAULT_OUTFIT;
+  WEAR_OPT.arms = arms;
   if (body >= 1 && helmet >= 1) {
-    drawOutfit(ctx, 0, 0, scale, { ...fit, head: "", legs: "" }, 1, { arms, picture: true });
+    drawOutfit(ctx, 0, 0, scale, wornUnder(fit, true), 1, WEAR_OPT);
     ctx.scale(scale, scale);
     drawSuitBody(ctx, arms);
     drawSuitHelmet(ctx, 0);
   } else {
-    drawOutfit(ctx, 0, 0, scale, helmet > 0 ? { ...fit, head: "" } : fit, 1, { arms, picture: true });
+    drawOutfit(ctx, 0, 0, scale, helmet > 0 ? wornUnder(fit, false) : fit, 1, WEAR_OPT);
     ctx.scale(scale, scale);
     if (body > 0) {
       // Pulled up from his feet: the suit shows from the ground up to `body` of the way to his neck.

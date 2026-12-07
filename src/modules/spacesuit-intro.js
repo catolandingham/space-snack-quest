@@ -84,9 +84,10 @@ export function introBeatAt(t) {
 }
 function beatInto(t, out) {
   let at = 0;
-  for (const [id, len] of INTRO_BEATS) {
+  for (let i = 0; i < INTRO_BEATS.length; i++) {
+    const len = INTRO_BEATS[i][1];
     if (t < at + len) {
-      out.id = id;
+      out.id = INTRO_BEATS[i][0];
       out.u = (t - at) / len;
       out.at = at;
       return out;
@@ -98,11 +99,11 @@ function beatInto(t, out) {
   return out;
 }
 
-const ease = (u) => u * u * (3 - 2 * u);
-const mix = (a, b, u) => a + (b - a) * u;
-const clamp01 = (u) => Math.max(0, Math.min(1, u));
-const lin = (u, a, b) => clamp01((u - a) / (b - a));
-const span = (u, a, b) => ease(lin(u, a, b));
+const introEase = (u) => u * u * (3 - 2 * u);
+const introMix = (a, b, u) => a + (b - a) * u;
+const introClamp = (u) => Math.max(0, Math.min(1, u));
+const lin = (u, a, b) => introClamp((u - a) / (b - a));
+const span = (u, a, b) => introEase(lin(u, a, b));
 const hop = (t, rate) => Math.abs(Math.sin(t * rate)) * 4;
 
 // Everything a frame needs, kept and filled in again each frame (no new objects while it plays).
@@ -129,15 +130,6 @@ const RUN_A = -0.55;
 const RUN_B = 0.95;
 const runArms = (t) => arms(RUN_A + Math.sin(t * 14) * 0.25, RUN_B - Math.sin(t * 14) * 0.25);
 
-// The biggest sizes drawn since the last ask (tests/spacesuit-intro.mjs): Squatch's scale and the octopus's height.
-const DRAWN = { squatch: 0, adult: 0 };
-/** Tests: the biggest Squatch scale and octopus grown-up height drawn since the last call (then forgets them). */
-export function introDrawnSizes() {
-  const d = { squatch: DRAWN.squatch, adult: DRAWN.adult };
-  DRAWN.squatch = 0;
-  DRAWN.adult = 0;
-  return d;
-}
 
 // The party hall as the party shows it: its night picture with the party lights over it, made once, kept.
 let hallCanvas = null;
@@ -232,8 +224,7 @@ function clipIntoDoor(ctx) {
 }
 
 function drawSquatch(ctx, art) {
-  if (art.only === "octopus") return;
-  DRAWN.squatch = Math.max(DRAWN.squatch, SQ);
+  if (art.only === "octopus" || art.only === "octopus-body") return;
   drawSuitedSquatch(ctx, SCENE.sx, SCENE.sy, SQ, art.outfit || PARTY_DEFAULT_OUTFIT, HERO);
 }
 
@@ -241,7 +232,6 @@ function drawOcto(ctx, art, t) {
   if (art.only === "squatch" || !OCT.show || !art.guests) return;
   const sx = Math.min(1, OCT.sx);
   const sy = Math.min(1, OCT.sy);
-  DRAWN.adult = Math.max(DRAWN.adult, ADULT * Math.max(sx, sy));
   ctx.save();
   ctx.translate(OG.x, OG.y);
   ctx.scale(sx, sy);
@@ -260,15 +250,15 @@ function grabAt(x, y, dy) {
   GRAB.dy = dy;
 }
 function drawGrab(ctx, art, reach) {
-  if (art.only === "squatch" || reach <= 0) return;
+  if (art.only === "squatch" || art.only === "octopus-body" || reach <= 0) return;
   for (let i = 4; i < 6; i++) {
     const p = armAt(i, OG.x, OG.y, ADULT, OG.arms.k, 0, 1);
     ROOT.x0 = p.x0;
     ROOT.y0 = p.y0;
     const tx = GRAB.x;
     const ty = GRAB.y + (i === 4 ? 0 : GRAB.dy);
-    ROOT.x1 = mix(p.x1, tx, reach);
-    ROOT.y1 = mix(p.y1, ty, reach);
+    ROOT.x1 = introMix(p.x1, tx, reach);
+    ROOT.y1 = introMix(p.y1, ty, reach);
     drawOctopusArm(ctx, ADULT, ROOT.x0, ROOT.y0, ROOT.x1, ROOT.y1, (i === 4 ? -6 : 6) * (1 - reach * 0.6));
     if (reach > 0.96) {
       ctx.beginPath();
@@ -298,8 +288,8 @@ function takeAt(u, which) {
     const a = TAKE[i - 1];
     const b = TAKE[i];
     if (u <= b[0]) {
-      const k = ease((u - a[0]) / (b[0] - a[0]));
-      return which === 1 ? mix(a[1], b[1], k) : which === 2 ? (b[2] ? Math.sin(k * Math.PI) * b[2] : 0) : 0;
+      const k = introEase((u - a[0]) / (b[0] - a[0]));
+      return which === 1 ? introMix(a[1], b[1], k) : which === 2 ? (b[2] ? Math.sin(k * Math.PI) * b[2] : 0) : 0;
     }
   }
   return which === 1 ? TAKE[TAKE.length - 1][1] : 0;
@@ -367,7 +357,7 @@ function stage(b, t) {
     SCENE.focus = 480;
   } else if (b.id === "line") {
     // He slips out of the hug; the octopus is left with its arms out.
-    SCENE.sx = mix(650, 690, span(u, 0, 0.2));
+    SCENE.sx = introMix(650, 690, span(u, 0, 0.2));
     SCENE.sy = 596;
     OG.x = 588;
     OG.y = 594;
@@ -377,12 +367,12 @@ function stage(b, t) {
   } else if (b.id === "backup") {
     // He backs away to the snack bar, watching the octopus, which waddles after him.
     const k = span(u, 0, 1);
-    SCENE.sx = mix(690, 792, k);
-    SCENE.sy = mix(596, 604, k);
+    SCENE.sx = introMix(690, 792, k);
+    SCENE.sy = introMix(596, 604, k);
     HERO.rot = -0.1;
     HERO.lift = k > 0 && k < 1 ? hop(t, 9) : 0;
-    OG.x = mix(588, 660, k);
-    OG.y = mix(594, 600, k);
+    OG.x = introMix(588, 660, k);
+    OG.y = introMix(594, 600, k);
     OG.arms.k = 0.85 + 0.1 * Math.sin(t * 6);
     SCENE.focus = 480;
   } else if (b.id === "door") {
@@ -396,15 +386,15 @@ function stage(b, t) {
     if (u >= 0.74) {
       // Head first into the hole: tipped over toward it, low, and in.
       const tip = span(u, 0.74, 0.8);
-      HERO.rot = mix(0.45, 1.52, tip);
+      HERO.rot = introMix(0.45, 1.52, tip);
       HERO.shadow = false;
-      SCENE.sy = mix(604, DOOR.y + DOOR.h / 2 + 2, tip);
-      SCENE.sx = mix(792, DOOR.x + DOOR.w + 70, span(u, 0.8, 0.98));
+      SCENE.sy = introMix(604, DOOR.y + DOOR.h / 2 + 2, tip);
+      SCENE.sx = introMix(792, DOOR.x + DOOR.w + 70, span(u, 0.8, 0.98));
       arms(2.9, -2.9);
       SCENE.doorClip = true;
       SCENE.sq = u < 0.99;
     }
-    OG.x = mix(660, 735, span(u, 0, 0.9));
+    OG.x = introMix(660, 735, span(u, 0, 0.9));
     OG.y = 600;
     OG.arms.k = 1;
     SCENE.focus = 480;
@@ -412,7 +402,7 @@ function stage(b, t) {
     // The door slams; the octopus gets there, pries it open and squeezes in after him.
     SCENE.sq = false;
     SCENE.door = u < 0.08 ? 1.7 * (1 - lin(u, 0, 0.07)) : u < 0.44 ? 0 : pop(lin(u, 0.44, 0.62));
-    OG.x = u < 0.58 ? mix(735, 800, span(u, 0, 0.26)) : mix(800, DOOR.x + DOOR.w + 22, span(u, 0.58, 0.96));
+    OG.x = u < 0.58 ? introMix(735, 800, span(u, 0, 0.26)) : introMix(800, DOOR.x + DOOR.w + 22, span(u, 0.58, 0.96));
     OG.y = 604;
     // Two arms out to the door's free edge; they pull, and it pops open.
     if (u > 0.26 && u < 0.62) {
@@ -422,8 +412,8 @@ function stage(b, t) {
       if (u > 0.44) OG.x = 800 - 6 * span(u, 0.44, 0.52);
     }
     if (u >= 0.58) {
-      OCT.sx = mix(1, 0.5, span(u, 0.58, 0.66));
-      OCT.sy = mix(1, 0.6, span(u, 0.58, 0.66));
+      OCT.sx = introMix(1, 0.5, span(u, 0.58, 0.66));
+      OCT.sy = introMix(1, 0.6, span(u, 0.58, 0.66));
       SCENE.doorClip = true;
     }
     OG.arms.k = u < 0.58 ? 0.9 : 0.4;
@@ -442,10 +432,10 @@ function stage(b, t) {
       SCENE.sq = u > 0.06;
     } else {
       const k = lin(u, 0.62, 0.82);
-      SCENE.sx = u < 0.82 ? mix(DECK.chute.x1, 400, k) : mix(400, 470, span(u, 0.82, 1));
+      SCENE.sx = u < 0.82 ? introMix(DECK.chute.x1, 400, k) : introMix(400, 470, span(u, 0.82, 1));
       SCENE.sy = F;
       HERO.lift = u < 0.82 ? Math.sin(k * Math.PI) * 20 : hop(t, 12);
-      HERO.rot = u < 0.82 ? mix(-0.6, 0, k) : 0;
+      HERO.rot = u < 0.82 ? introMix(-0.6, 0, k) : 0;
       if (u < 0.82) arms(-2.6, 2.6);
       else runArms(t);
     }
@@ -453,36 +443,36 @@ function stage(b, t) {
     SCENE.focus = 480;
   } else if (b.id === "hallway") {
     // He runs down the hallway to the airlock; the octopus shoots out of the chute behind him and lands flat.
-    SCENE.sx = mix(470, 955, span(u, 0, 0.85));
+    SCENE.sx = introMix(470, 955, span(u, 0, 0.85));
     SCENE.sy = F;
     HERO.lift = u < 0.85 ? hop(t, 12) : 0;
     if (u < 0.85) runArms(t);
     OCT.show = u > 0.18;
     const out = lin(u, 0.18, 0.36);
-    OG.x = u < 0.36 ? mix(DECK.chute.x1, 380, out) : mix(380, 560, span(u, 0.62, 1));
+    OG.x = u < 0.36 ? introMix(DECK.chute.x1, 380, out) : introMix(380, 560, span(u, 0.62, 1));
     OG.y = F;
-    OCT.sy = u < 0.36 ? 0.4 : u < 0.44 ? 0.3 : mix(0.3, 1, span(u, 0.44, 0.62));
+    OCT.sy = u < 0.36 ? 0.4 : u < 0.44 ? 0.3 : introMix(0.3, 1, span(u, 0.44, 0.62));
     OG.arms.k = u < 0.62 ? 0.3 : 0.85 + 0.1 * Math.sin(t * 6);
     SCENE.focus = Math.max(480, SCENE.sx);
   } else if (b.id === "inner") {
     // The inner door opens, he steps in, the door shuts behind him, and the lamp goes red.
     DS.inner = u < 0.6 ? span(u, 0.05, 0.3) : 1 - span(u, 0.6, 0.85);
     DS.lamp = u > 0.85 ? "red" : "off";
-    SCENE.sx = mix(955, 1110, span(u, 0.3, 0.6));
+    SCENE.sx = introMix(955, 1110, span(u, 0.3, 0.6));
     SCENE.sy = F;
     HERO.lift = u > 0.3 && u < 0.6 ? hop(t, 12) : 0;
     if (u > 0.3 && u < 0.6) runArms(t);
     if (u > 0.62) HERO.rot = -0.12 * span(u, 0.62, 0.75);
-    OG.x = mix(560, 760, span(u, 0, 1));
+    OG.x = introMix(560, 760, span(u, 0, 1));
     OG.y = F;
     OG.arms.k = 0.85 + 0.1 * Math.sin(t * 6);
-    SCENE.focus = mix(955, 1180, span(u, 0, 0.6));
+    SCENE.focus = introMix(955, 1180, span(u, 0, 0.6));
   } else if (b.id === "suit") {
     // The locker opens; he pulls the suit on from his boots up, then the helmet comes down on his head.
     DS.lamp = "red";
     DS.lockers[0] = u < 0.9 ? span(u, 0.06, 0.18) : 1 - span(u, 0.9, 1);
     DS.suitIn = u < 0.28;
-    SCENE.sx = mix(1110, 1165, span(u, 0, 0.12));
+    SCENE.sx = introMix(1110, 1165, span(u, 0, 0.12));
     SCENE.sy = F;
     if (u > 0.18 && u < 0.28) arms(-0.35, -1.55);
     else if (u >= 0.28 && u < 0.9) arms(0.7 + Math.sin(t * 10) * 0.35, -0.7 - Math.sin(t * 10) * 0.35);
@@ -491,7 +481,7 @@ function stage(b, t) {
     HERO.suit = SUIT_ON;
     HERO.lift = u > 0.91 ? Math.sin(lin(u, 0.91, 1) * Math.PI) * 5 : 0;
     // Outside the inner door the octopus bonks into it, again and again.
-    OG.x = u < 0.4 ? mix(760, 945, span(u, 0, 0.4)) : 948 - 8 * Math.abs(Math.sin(t * 5));
+    OG.x = u < 0.4 ? introMix(760, 945, span(u, 0, 0.4)) : 948 - 8 * Math.abs(Math.sin(t * 5));
     OG.y = F;
     OCT.sx = u > 0.4 && Math.abs(Math.sin(t * 5)) < 0.2 ? 0.92 : 1;
     OG.arms.k = 0.9;
@@ -514,7 +504,7 @@ function stage(b, t) {
     DS.lamp = "green";
     DS.air = 1;
     DS.outer = span(u, 0, 0.4);
-    SCENE.sx = mix(1165, 1580, span(u, 0.25, 1));
+    SCENE.sx = introMix(1165, 1580, span(u, 0.25, 1));
     SCENE.sy = F;
     HERO.suit = true;
     HERO.lift = u > 0.25 ? hop(t, 10) : 0;
@@ -522,7 +512,7 @@ function stage(b, t) {
     OG.x = 948 - 8 * Math.abs(Math.sin(t * 5));
     OG.y = F;
     OG.arms.k = 0.9;
-    SCENE.focus = mix(1180, 1330, span(u, 0.2, 1));
+    SCENE.focus = introMix(1180, 1330, span(u, 0.2, 1));
   } else if (b.id === "squeeze") {
     // The octopus squeezes in under the inner door, and gasps.
     DS.lamp = "green";
@@ -533,9 +523,9 @@ function stage(b, t) {
     SCENE.sy = F;
     HERO.suit = true;
     HERO.rot = -0.14 * span(u, 0, 0.2);
-    OG.x = u < 0.4 ? mix(945, 1075, span(u, 0.1, 0.4)) : 1075;
+    OG.x = u < 0.4 ? introMix(945, 1075, span(u, 0.1, 0.4)) : 1075;
     OG.y = F;
-    OCT.sy = u < 0.4 ? 0.2 : mix(0.2, 1, span(u, 0.4, 0.5));
+    OCT.sy = u < 0.4 ? 0.2 : introMix(0.2, 1, span(u, 0.4, 0.5));
     if (u > 0.5) gasp(t);
     else OG.arms.k = 0.3;
     SCENE.focus = 1330;
@@ -550,7 +540,7 @@ function stage(b, t) {
     SCENE.sy = F;
     HERO.suit = true;
     HERO.rot = -0.14;
-    OG.x = mix(1075, LOCKER_BALL.x - 20, span(u, 0, 0.26));
+    OG.x = introMix(1075, LOCKER_BALL.x - 20, span(u, 0, 0.26));
     OG.y = F;
     // Still gasping, two arms into the locker for the clear ball; down onto its head it comes, and it can breathe.
     if (u > 0.28 && u < 0.5) {
@@ -561,7 +551,7 @@ function stage(b, t) {
     OCT.ball = u >= 0.46;
     OCT.ballUp = 40 * (1 - span(u, 0.46, 0.66));
     if (u < 0.66) gasp(t);
-    else OG.arms.k = mix(1, 0.3, span(u, 0.66, 0.85));
+    else OG.arms.k = introMix(1, 0.3, span(u, 0.66, 0.85));
     SCENE.focus = 1330;
   } else if (b.id === "lunge") {
     // It lunges out of the hatch; two arms shoot out and their suckers stick on his suit; he tugs, pops free, runs.
@@ -574,7 +564,7 @@ function stage(b, t) {
     OG.arms.toward = 1;
     OG.arms.hug = true;
     OG.arms.k = 1;
-    OG.x = u < 0.74 ? mix(LOCKER_BALL.x - 20, 1450, span(u, 0, 0.25)) : mix(1450, 1760, span(u, 0.74, 1));
+    OG.x = u < 0.74 ? introMix(LOCKER_BALL.x - 20, 1450, span(u, 0, 0.25)) : introMix(1450, 1760, span(u, 0.74, 1));
     OCT.grab = u < 0.66 ? span(u, 0.14, 0.32) : 1 - span(u, 0.66, 0.74);
     if (u >= 0.74) OG.arms.hug = false;
     SCENE.sy = F;
@@ -583,7 +573,7 @@ function stage(b, t) {
       HERO.rot = -0.14;
     } else if (u < 0.5) {
       // Stuck: pulled back a step, arms up.
-      SCENE.sx = mix(1580, 1566, span(u, 0.32, 0.4));
+      SCENE.sx = introMix(1580, 1566, span(u, 0.32, 0.4));
       HERO.rot = -0.22;
       arms(-2.3, 2.3);
     } else if (u < 0.66) {
@@ -592,12 +582,12 @@ function stage(b, t) {
       HERO.rot = 0.32;
       arms(1.4, 1.9);
     } else {
-      SCENE.sx = mix(1566, 2000, span(u, 0.66, 1));
+      SCENE.sx = introMix(1566, 2000, span(u, 0.66, 1));
       HERO.rot = 0;
       HERO.lift = hop(t, 12);
       runArms(t);
     }
-    SCENE.focus = mix(1330, 1760, span(u, 0.62, 1));
+    SCENE.focus = introMix(1330, 1760, span(u, 0.62, 1));
     grabAt(SCENE.sx - 10 * SQ, SCENE.sy - 13 * SQ, -8 * SQ);
   }
   SQ_AT.x = SCENE.sx;
@@ -619,7 +609,7 @@ function paintStage(ctx, b, t, art) {
         ctx.restore();
       } else drawSquatch(ctx, art);
     }
-    if (b.id === "hug" && art.only !== "squatch" && art.guests) drawHug(ctx, OG, SQ_AT, SQ, ADULT, t, Math.min(1, b.u * 1.6));
+    if (b.id === "hug" && art.only !== "squatch" && art.only !== "octopus-body" && art.guests) drawHug(ctx, OG, SQ_AT, SQ, ADULT, t, Math.min(1, b.u * 1.6));
   } else {
     if (!bare) paintDeck(ctx, DS, art.planet);
     if (OCT.grab > 0) drawGrab(ctx, art, OCT.grab);
@@ -639,7 +629,7 @@ function paintStage(ctx, b, t, art) {
 
 // The follow-the-action camera: the whole room fitted to the screen, never closer; it pans along the deck.
 function camera(w, h, b) {
-  const s = Math.min(w / VIEW_W, h / VIEW_H);
+  const s = introCameraScale(w, h);
   const vw = w / s;
   const stageW = IN_HALL.has(b.id) ? VIEW_W : DECK.w;
   let left = (stageW - vw) / 2;
@@ -657,9 +647,10 @@ export function introCameraScale(w, h) {
 }
 
 // "I gotta juke this foo": a speech bubble in screen pixels over his head, its tail to him, in the game's bubble type.
+const LINE_FONT = '700 17px "Trebuchet MS", Arial, sans-serif';
 function sayLine(ctx, w) {
   const font = 17;
-  ctx.font = "700 " + font + 'px "Trebuchet MS", Arial, sans-serif';
+  ctx.font = LINE_FONT;
   const tw = Math.ceil(ctx.measureText(INTRO_LINE).width);
   const bw = tw + 28;
   const bh = font + 22;
