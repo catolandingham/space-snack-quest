@@ -203,6 +203,21 @@ function drawOctopus(ctx, guests, x, feet, suit) {
   ctx.stroke();
 }
 
+// The suited Squatch and the suited octopus as the opening draws them, for the Otis room (spacesuit-otis.js).
+export function paintIntroHero(ctx, x, feetY, o, outfit) {
+  introOutfit = outfit || PARTY_DEFAULT_OUTFIT;
+  drawHero(ctx, x, feetY, Object.assign({ suit: true }, o));
+}
+export function paintIntroOctopus(ctx, guests, x, feet) {
+  fitAdult(guests);
+  drawOctopus(ctx, guests, x, feet, true);
+}
+// How far above its feet the top of the suited octopus's helmet is.
+export function introOctopusTop(guests) {
+  const h = guests.height("octopus-guest", ADULT);
+  return h - 50 * (h / 583);
+}
+
 function inkHeight(c) {
   const { data, width, height } = c.getContext("2d").getImageData(0, 0, c.width, c.height);
   let top = height;

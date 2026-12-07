@@ -90,7 +90,7 @@ const SHOW = () => {
   return { colours: colours.size, phase: s && s.phase, intro: s && s.intro, errors: window.__game ? (window.__game.frameErrors || []).slice() : null, canvases: window.__canvases };
 };
 
-async function open(slowPictures, picturesElsewhere) {
+async function open(slowPictures, picturesElsewhere, query) {
   const ctx = await browser.newContext({ ...devices["iPhone 13"] });
   await ctx.addInitScript(WATCH);
   if (slowPictures) await ctx.route(/\.(png|jpg|webp)$/, async (r) => { await sleep(3500); r.continue(); });
@@ -101,7 +101,7 @@ async function open(slowPictures, picturesElsewhere) {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
-  await page.goto(`http://127.0.0.1:${port}/side-games/spacesuit-parkour-feel.html`, { waitUntil: "commit" });
+  await page.goto(`http://127.0.0.1:${port}/side-games/spacesuit-parkour-feel.html${query || ""}`, { waitUntil: "commit" });
   return { ctx, page, errors };
 }
 
@@ -172,6 +172,36 @@ try {
     await sleep(800);
     const after = await page.evaluate(SHOW);
     check("a frame that throws is logged once and the page keeps drawing into the run", after.errors.length === 1 && after.errors[0] === "one bad frame" && after.phase === "play" && after.colours > 20, { after, page: errors });
+    await ctx.close();
+  }
+  // Otis's room and chase (the FOREVER Easter egg) in WebKit: they draw, throw nothing and make no canvas each frame.
+  {
+    const { FEEL_FOREVER } = await import("../src/modules/spacesuit-feel.js");
+    const course = FEEL_FOREVER.foreverCourse(777);
+    FEEL_FOREVER.growForever(course, 60000);
+    const gap3 = course.pieces.filter((p) => p.kind === "gap")[2];
+    const { ctx, page, errors } = await open(false, false, "?test=1");
+    await page.waitForFunction(() => window.startSpacesuitFeel, null, { timeout: 15000 });
+    await page.evaluate((from) => {
+      window.__game = startSpacesuitFeel(document.getElementById("game"), {
+        forever: true, seed: 777, from,
+        drive: (s) => {
+          const a = s.act;
+          if (s.phase !== "play" || !a) return {};
+          if (a.kind === "high" || a.kind === "duct" || a.kind === "swing") return { duck: true };
+          if (a.kind === "gap" && !s.otis.stage) return {};
+          if (a.kind === "low" || a.kind === "crate" || a.kind === "gap") return { jump: true };
+          return {};
+        },
+      });
+    }, gap3.s - 900);
+    await page.waitForFunction(() => window.__game.snapshot().phase === "room", null, { timeout: 30000 });
+    await sleep(1500);
+    const room = await page.evaluate(SHOW);
+    await page.waitForFunction(() => window.__game.snapshot().otis.stage === "chase", null, { timeout: 15000 });
+    await sleep(3000);
+    const chase = await page.evaluate(SHOW);
+    check("in WebKit Otis's room and the chase after it draw, with no error and no new canvas each frame", room.phase === "room" && room.colours > 20 && chase.phase === "play" && chase.colours > 20 && chase.errors.length === 0 && errors.length === 0 && chase.canvases <= 4, { room, chase, page: errors });
     await ctx.close();
   }
 } finally {

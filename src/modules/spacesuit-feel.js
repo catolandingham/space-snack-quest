@@ -13,6 +13,7 @@ import { drawSquatchHead, SQUATCH_LOOK } from "./squatch-art.js";
 import { paintSpacesuitIntro, introBeatAt, INTRO_LEN } from "./spacesuit-intro.js";
 import { readPartyOutfit } from "./party-outfit-save.js";
 import { SKIP, SKIP_BUTTON_CSS } from "./skip.js";
+import { OTIS_WORDS, OTIS_GAP, OTIS_ROOM, OTIS_CHASE, OTIS_SCORE, otisBonus, drawOtisBack, drawOtisFace, drawTreat, drawPaw, paintOtisRoom } from "./spacesuit-otis.js";
 const WORDS = Object.freeze({
   win: "Made it out!",
   lose: "The octopus got your hat!",
@@ -29,6 +30,10 @@ const WORDS = Object.freeze({
   highScore: "High score",
   // The words on the game's own cutscene skip button (src/game/90-input-shell.js).
   skip: "SKIP \u25B8\u25B8",
+  // Otis (Brian, Dec 7 2026, approved new words).
+  otisLine: OTIS_WORDS.line,
+  headHome: OTIS_WORDS.home,
+  keepRunning: OTIS_WORDS.keep,
 });
 
 const BEST_TIME = "ssq_parkour_best_time";
@@ -480,10 +485,11 @@ function foreverFairSeconds(prevKind, kind, t) {
   return need * Math.max(0.25, Math.min(1, 1 - (t - 100) / 140 * 0.75));
 }
 
+const GAP_MOST = 8;
 const FOREVER_KINDS = ["low", "high", "crate", "duct", "drop", "swing", "low", "block", "high", "gap"];
 
 function foreverCourse(seed) {
-  return { pieces: [], corners: [], segs: buildSegments([]), stars: [], length: Infinity, seed, made: 0, sinceCorner: 0, starTo: 100, seen: {}, bigNext: 3000 };
+  return { pieces: [], corners: [], segs: buildSegments([]), stars: [], length: Infinity, seed, made: 0, sinceCorner: 0, sinceGap: 0, starTo: 100, seen: {}, bigNext: 3000 };
 }
 
 // Three runs of the course's own pieces that FOREVER mixes in once the gentle start is over (Brian, Dec 7 2026),
@@ -583,9 +589,15 @@ function growForever(course, upTo) {
       course.sinceCorner = 0;
     } else {
       const pattern = foreverPatternFor(course, tNow);
-      if (pattern) placeForeverPattern(course, pattern, k, o);
+      if (pattern) {
+        placeForeverPattern(course, pattern, k, o);
+        course.sinceGap += 1;
+      }
       else {
-        const kind = FOREVER_KINDS[Math.floor(foreverRand(course) * FOREVER_KINDS.length)];
+        let kind = FOREVER_KINDS[Math.floor(foreverRand(course) * FOREVER_KINDS.length)];
+        // A gap at least every GAP_MOST obstacles, so the third gap (Otis's room) comes in every run.
+        if (course.sinceGap >= GAP_MOST - 1) kind = "gap";
+        course.sinceGap = kind === "gap" ? 0 : course.sinceGap + 1;
         o.kind = kind;
         const item = { id: "f" + k, kind, lane: 0 };
         if (kind === "drop") item.lane = foreverRand(course) < 0.5 ? -1 : 1;
@@ -636,18 +648,22 @@ function feelClock(t) {
 // FOREVER's score (Brian, Dec 7 2026): the seconds he lasted plus a second for every 4 stars (a big star is 5).
 // Whole seconds, so the card's three numbers add up as shown.
 const STARS_PER_SECOND = 4;
-function foreverScore(seconds, stars) {
+// Otis's part (spacesuit-otis.js otisBonus) goes on top: a flat bonus for heading home with him, or the seconds run
+// together counted again.
+function foreverScore(seconds, stars, otis) {
   const run = Math.max(0, Math.round(seconds));
   const bonus = Math.floor(Math.max(0, stars) / STARS_PER_SECOND);
-  return { run, bonus, total: run + bonus };
+  const dog = otisBonus(otis);
+  return { run, bonus, otis: dog, total: run + bonus + dog };
 }
 // The card's tally, in seconds after it comes up: the run time, the stars counting into it, then the total.
 const TALLY = Object.freeze({ count: 0.6, perStar: 0.05, countMax: 1.8, total: 0.4 });
-function tallyAt(t, stars) {
+function tallyAt(t, stars, withOtis) {
   const len = Math.min(TALLY.countMax, stars * TALLY.perStar);
   const u = len > 0 ? Math.max(0, Math.min(1, (t - TALLY.count) / len)) : t >= TALLY.count ? 1 : 0;
   const counted = Math.round(stars * u);
-  return { counted, started: t >= TALLY.count, showTotal: t >= TALLY.count + len + TALLY.total };
+  const dogAt = TALLY.count + len + TALLY.total;
+  return { counted, started: t >= TALLY.count, otisShown: !!withOtis && t >= dogAt, showTotal: t >= dogAt + (withOtis ? TALLY.total : 0) };
 }
 
 function readStore(key) {
@@ -666,7 +682,7 @@ function writeStore(key, value) {
 }
 
 export const FEEL_COURSE = Object.freeze({ PIECES, STARS, CORNERS, PIPE_TOP, HALF, TURN_WINDOW, SPEED_FAST, LENGTH, HATCH_S, STAR_STEP, STAR_LEAD, starBank, cornerCueLane, BIG_H, JUMP_H, bigStarFits });
-export const FEEL_FOREVER = Object.freeze({ foreverCourse, growForever, foreverSpeed, foreverSecondsAt, foreverFairSeconds, SEE, FOREVER_PATTERNS, STEP_TOP, BIG_H, bigStarFits, foreverScore, tallyAt, STARS_PER_SECOND });
+export const FEEL_FOREVER = Object.freeze({ foreverCourse, growForever, foreverSpeed, foreverSecondsAt, foreverFairSeconds, SEE, FOREVER_PATTERNS, STEP_TOP, BIG_H, bigStarFits, foreverScore, tallyAt, STARS_PER_SECOND, GAP_MOST });
 // The window Bob washes is the party hall's big window from outside: in the locked hall picture it is 625 by 163
 // (x 37 to 662, y 75 to 238) with its far end rounded, so here it keeps that shape and 625:163, in the rig's units.
 // Through it the party goes on: the locked hall in its 960 by 640 game space with the party's lights and the
@@ -728,6 +744,28 @@ export function startSpacesuitFeel(canvas, options) {
   const octoPassed = new Set();
   let lastHit = -10;
   let hitCount = 0;
+  // Otis (spacesuit-otis.js), FOREVER only: "" until the third gap, then "room", "chase", "catch", and after it
+  // "home" or "together"; "gone" if he got away.
+  let otis = "";
+  let otisGap = null;
+  let roomT = 0;
+  let catchT = 0;
+  let otisT = 0;
+  let otisLead = 0;
+  let otisX = 0;
+  let otisSide = 1;
+  let sniffAt = 0;
+  let lineT = 9;
+  let together = 0;
+  let barkReady = 0;
+  let barkId = "";
+  let barkT = 9;
+  let treatsGot = 0;
+  let treatNext = 0;
+  let treatTurn = 0;
+  const treats = [];
+  // Pieces taken off the course: the few right where he lands after the room, and the one Otis barks away.
+  const gone = new Set();
   let endingT = 0;
   let shake = 0;
   let boostT = 0;
@@ -841,6 +879,8 @@ export function startSpacesuitFeel(canvas, options) {
         : { x: margin, y: 8, w: 118, h: 48 },
       again: offer ? { x: bx3, y: by, w: bw3, h: 56 } : { x: bx, y: by, w: bw, h: 56 },
       forever: offer ? { x: bx3 + bw3 + gapB, y: by, w: bw3, h: 56 } : { x: -1000, y: -1000, w: 0, h: 0 },
+      home: card === "otis" ? { x: bx, y: by, w: bw, h: 56 } : { x: -1000, y: -1000, w: 0, h: 0 },
+      keep: card === "otis" ? { x: bx + bw + gapB, y: by, w: bw, h: 56 } : { x: -1000, y: -1000, w: 0, h: 0 },
       next: offer ? { x: bx3 + (bw3 + gapB) * 2, y: by, w: bw3, h: 56 } : { x: bx + bw + gapB, y: by, w: bw, h: 56 },
       panelY,
       panelH: ch,
@@ -1000,6 +1040,12 @@ export function startSpacesuitFeel(canvas, options) {
     shake = 0.22;
     wobble[id] = 0.4;
     jumpT = 0;
+    if (otis === "chase") {
+      // No octopus now: a hit just lets Otis pull further ahead.
+      otisLead += OTIS_CHASE.hitPush;
+      dragT = 1.15;
+      return;
+    }
     knock = 0;
     chaseGoal = Math.max(34, chase - 90);
     chase = chaseGoal;
@@ -1022,7 +1068,7 @@ export function startSpacesuitFeel(canvas, options) {
 
   function win() {
     if (phase !== "play" && phase !== "ending") return;
-    for (const fly of flies) shownStars += fly.n || 1;
+    for (const fly of flies) shownStars += flyStars(fly);
     flies.length = 0;
     if (phase === "play") finishTime = playTime;
     phase = "win";
@@ -1039,12 +1085,23 @@ export function startSpacesuitFeel(canvas, options) {
     hasCleared = true;
   }
 
+  function flyStars(fly) {
+    return fly.treat ? 0 : fly.n || 1;
+  }
+
+  // What Otis adds to the FOREVER score: heading home with him, or the seconds run together.
+  function otisPlan() {
+    if (otis === "home") return { home: true };
+    if (otis === "together") return { together };
+    return null;
+  }
+
   function endForever() {
-    for (const fly of flies) shownStars += fly.n || 1;
+    for (const fly of flies) shownStars += flyStars(fly);
     flies.length = 0;
     card = "forever";
     cardTime = 0;
-    const time = foreverScore(finishTime, shownStars).total;
+    const time = foreverScore(finishTime, shownStars, otisPlan()).total;
     const prevT = readStore(FOREVER_TIME);
     const prevS = readStore(FOREVER_STARS);
     bestTime = prevT == null ? time : Math.max(prevT, time);
@@ -1095,6 +1152,21 @@ export function startSpacesuitFeel(canvas, options) {
     octoPassed.clear();
     lastHit = -10;
     hitCount = 0;
+    otis = "";
+    otisGap = null;
+    roomT = 0;
+    catchT = 0;
+    otisT = 0;
+    otisLead = 0;
+    otisX = 0;
+    otisSide = 1;
+    lineT = 9;
+    together = 0;
+    barkId = "";
+    barkT = 9;
+    treatsGot = 0;
+    treats.length = 0;
+    gone.clear();
     shake = 0;
     boostT = 0;
     dragT = 0;
@@ -1196,6 +1268,254 @@ export function startSpacesuitFeel(canvas, options) {
     return h < PIPE_TOP + 3;
   }
 
+  // ---- Otis (spacesuit-otis.js), FOREVER only ----
+  const BARKABLE = new Set(["low", "crate", "high", "duct", "swing", "block"]);
+
+  function octoHere() {
+    return otis !== "chase" && otis !== "catch" && otis !== "room";
+  }
+
+  function gapNumber(p) {
+    let n = 0;
+    for (const q of C.pieces) if (q.kind === "gap" && q.s <= p.s) n += 1;
+    return n;
+  }
+
+  function enterRoom(p) {
+    otis = "room";
+    otisGap = p;
+    phase = "room";
+    roomT = 0;
+    jumpT = 0;
+    jumpQueued = false;
+    cleared.add(p.id);
+  }
+
+  // Back on the catwalk past the gap: clear of a corner's window, with nothing right where he lands.
+  function resumeAt(at) {
+    let s0 = at;
+    for (let i = 0; i < 4; i++) {
+      growForever(C, s0 + SEE + 1600);
+      const c = C.corners[segAt(s0)];
+      if (c && c.s - s0 < c.win + runSpeedAt(s0) * 1.2) s0 = c.s + 90;
+      else break;
+    }
+    progress = s0;
+    turned = segAt(s0);
+    turnQueued = -1;
+    swingT = 0;
+    leanNow = 0;
+    lane = 0;
+    laneX = 0;
+    octoX = 0;
+    perch = 0;
+    slideT = 0;
+    jumpQueued = false;
+    const near = s0 + runSpeedAt(s0) * 1.6;
+    const groups = new Set();
+    for (const p of C.pieces) {
+      if (p.s < s0) {
+        cleared.add(p.id);
+        octoPassed.add(p.group || p.id);
+      } else if (p.s < near) {
+        gone.add(p.id);
+        if (p.group) groups.add(p.group);
+      }
+    }
+    for (const p of C.pieces) if (p.group && groups.has(p.group)) gone.add(p.id);
+    for (const st of C.stars) if (st.s < s0) got.add(st);
+  }
+
+  function runSpeedAt(s0) {
+    return forever ? foreverSpeed(s0) : SPEED_FAST;
+  }
+
+  function startChase() {
+    resumeAt(otisGap.s + 60);
+    otis = "chase";
+    phase = "play";
+    otisT = 0;
+    otisLead = OTIS_CHASE.start;
+    otisX = 0;
+    // The line waits until he is clear ahead of Squatch, so its bubble does not cover him.
+    lineT = -0.85;
+    sniffAt = OTIS_CHASE.dashLen + OTIS_CHASE.sniffEvery * 0.6;
+    treatNext = progress + runSpeed() * 0.8;
+    treatTurn = 0;
+  }
+
+  // Treats along the way while he chases Otis: in the middle lane where it is clear, else a side lane, never in a
+  // corner's swipe window.
+  const TREAT_LANES = [0, -1, 1];
+  function starNear(at, lane) {
+    for (const st of C.stars) if (st.lane === lane && Math.abs(st.s - at) < 60) return true;
+    return false;
+  }
+  // A treat about every TREAT_GAP seconds of running; where no lane is clear it tries again a little farther on.
+  const TREAT_GAP = 1.1;
+  function layTreats() {
+    const upTo = progress + SEE;
+    while (treatNext < upTo) {
+      const st = treatNext;
+      const v = runSpeedAt(st);
+      treatNext += v * 0.25;
+      let inCorner = false;
+      for (const c of C.corners) if (st > c.s - c.win - 60 && st < c.s + 200) inCorner = true;
+      if (inCorner) continue;
+      // The lanes take turns, so a treat is something he steers to, not one he runs into anyway.
+      for (let j = 0; j < 3; j++) {
+        const ln = TREAT_LANES[(treatTurn + j) % 3];
+        if (starClear(C.pieces, st, ln, STAR_H, false) && !starNear(st, ln)) {
+          treats.push({ s: Math.round(st), lane: ln, h: STAR_H, treat: true, n: 0, got: false });
+          treatTurn += 1;
+          treatNext = st + v * TREAT_GAP;
+          break;
+        }
+      }
+    }
+  }
+
+  function octoComesBack() {
+    chase = 170;
+    chaseGoal = 150;
+    knock = KNOCK_MAX;
+    knockAt = playTime - RECOIL_LEN;
+    lastHit = -10;
+    hitCount = 0;
+    lungeNext = playTime + 2.5;
+    for (const p of C.pieces) if (p.s < progress) octoPassed.add(p.group || p.id);
+    treats.length = 0;
+  }
+
+  function otisEscapes() {
+    otis = "gone";
+    octoComesBack();
+  }
+
+  function catchOtis() {
+    finishTime = playTime;
+    otis = "catch";
+    phase = "catch";
+    catchT = 0;
+    jumpT = 0;
+  }
+
+  function chooseHome() {
+    otis = "home";
+    finishTime = playTime;
+    phase = "lose";
+    endForever();
+  }
+
+  function chooseKeep() {
+    otis = "together";
+    card = "";
+    phase = "play";
+    together = 0;
+    otisLead = 0;
+    barkReady = playTime + 0.8;
+    octoComesBack();
+    const near = progress + runSpeed() * 0.45;
+    for (const p of C.pieces) if (p.s >= progress - 20 && p.s < near && !cleared.has(p.id)) gone.add(p.id);
+  }
+
+  function woof() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      const now = audioCtx.currentTime;
+      for (const at of [0, 0.16]) {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = "square";
+        o.frequency.setValueAtTime(260, now + at);
+        o.frequency.exponentialRampToValueAtTime(150, now + at + 0.1);
+        g.gain.setValueAtTime(0.03, now + at);
+        g.gain.exponentialRampToValueAtTime(0.001, now + at + 0.12);
+        o.connect(g);
+        g.connect(audioCtx.destination);
+        o.start(now + at);
+        o.stop(now + at + 0.13);
+      }
+    } catch (e) { /* the bark still shows */ }
+  }
+
+  // Where Otis is across the walkway, and his hop or crouch for the thing at his feet.
+  function otisFeet() {
+    const at = progress + otisLead;
+    let air = 0;
+    let crouch = 0;
+    for (const p of C.pieces) {
+      const d = p.s - at;
+      if (d < -40 || d > 40 || gone.has(p.id)) continue;
+      if (JUMP_KINDS.has(p.kind)) air = Math.max(air, 1 - (d / 40) * (d / 40));
+      else if (DUCK_KINDS.has(p.kind)) crouch = 1;
+    }
+    return { air, crouch, h: air * 30 };
+  }
+
+  function tickOtis(dt) {
+    if (otis !== "chase" && otis !== "together") return;
+    otisT += dt;
+    lineT += dt;
+    if (otis === "together") {
+      together += dt;
+      barkT += dt;
+      otisSide += ((laneX > 0.2 ? -1 : 1) - otisSide) * Math.min(1, dt * 4);
+      if (!barkId && playTime >= barkReady) {
+        const v = runSpeed();
+        let p = null;
+        for (const q of C.pieces) {
+          if (!q.group && BARKABLE.has(q.kind) && !gone.has(q.id) && !cleared.has(q.id) && q.s - progress > v * 0.6 && q.s - progress < v * 2.2) { p = q; break; }
+        }
+        if (p) {
+          barkId = p.id;
+          barkT = 0;
+          gone.add(p.id);
+          woof();
+        }
+      }
+      return;
+    }
+    const K = OTIS_CHASE;
+    if (otisT < K.dashLen) otisLead += ((K.dash - K.start) / K.dashLen) * dt;
+    else if (otisT >= sniffAt && otisT < sniffAt + K.sniffLen) otisLead -= K.sniffGain * dt;
+    else otisLead += K.drift * dt;
+    if (otisT >= sniffAt + K.sniffLen) sniffAt = otisT + K.sniffEvery + lungeRand() * K.sniffVary;
+    otisLead = Math.max(K.closest, otisLead);
+    // He weaves from lane to lane, so he is not hidden behind Squatch for long.
+    let want = Math.sin(otisT * 0.9) * 0.85;
+    for (const p of C.pieces) {
+      const d = p.s - (progress + otisLead);
+      if (d > -20 && d < 140 && (p.kind === "block" || p.kind === "drop") && !gone.has(p.id)) {
+        want = openLaneOf(p, 0);
+        break;
+      }
+    }
+    otisX += (want - otisX) * Math.min(1, dt * 5);
+    layTreats();
+    const h = jumpH();
+    for (const tr of treats) {
+      if (tr.got) continue;
+      const ahead = tr.s - progress;
+      if (Math.abs(ahead) < 26 && Math.abs(laneX - tr.lane) < 0.55 && Math.abs(h - tr.h) < 22) {
+        tr.got = true;
+        treatsGot += 1;
+        otisLead = Math.max(K.closest, otisLead - K.treatPull);
+        const q = project(tr.lane * LANE, tr.h, PLAYER_Z + ahead);
+        flies.push({ x: q.x, y: q.y, t: 0, life: 0.36, n: 0, treat: true });
+        blip();
+      }
+    }
+    while (treats.length && treats[0].s < progress - 60) treats.shift();
+    if (otisLead >= K.escapeAt) otisEscapes();
+  }
+
+  function sniffing() {
+    return otis === "chase" && otisT >= sniffAt && otisT < sniffAt + OTIS_CHASE.sniffLen;
+  }
+
   function tickPlay(dt) {
     if (forever) growForever(C, progress + SEE + 1400);
     playTime += dt;
@@ -1204,7 +1524,7 @@ export function startSpacesuitFeel(canvas, options) {
     tickTurn(dt);
     if (phase !== "play") return;
     stride += dt * 14;
-    tickLunge();
+    if (octoHere()) tickLunge();
     slideT = Math.max(0, slideT - dt);
     shake = Math.max(0, shake - dt);
     boostT = Math.max(0, boostT - dt);
@@ -1233,6 +1553,11 @@ export function startSpacesuitFeel(canvas, options) {
       jumpT = JUMP_T;
       jumpBase = perch;
       perch = 0;
+      // Close enough, one jump grabs Otis.
+      if (otis === "chase" && otisT >= OTIS_CHASE.dashLen && otisLead <= OTIS_CHASE.catchAt) {
+        catchOtis();
+        return;
+      }
     }
     jumpQueued = false;
     if (forever) {
@@ -1259,16 +1584,17 @@ export function startSpacesuitFeel(canvas, options) {
     }
     for (const fly of flies) fly.t += dt;
     while (flies.length && flies[0].t >= flies[0].life) {
-      shownStars += flies[0].n || 1;
+      shownStars += flyStars(flies[0]);
       flies.shift();
     }
 
     for (const p of C.pieces) {
+      if (gone.has(p.id)) continue;
       const ahead = p.s - progress;
       // The octopus reaches a piece when it is as far behind him as the octopus is; a pattern is one thing to trip on,
       // and the thing he stumbled on does not trip it (his stumble brings it right up behind him).
       const key = p.group || p.id;
-      if (!octoPassed.has(key) && ahead < -Math.max(-OCTO_AT, chase + knock)) {
+      if (octoHere() && !octoPassed.has(key) && ahead < -Math.max(-OCTO_AT, chase + knock)) {
         octoPassed.add(key);
         if (octoTrips(p) && !hits.includes(key)) octoTrip();
       }
@@ -1292,13 +1618,18 @@ export function startSpacesuitFeel(canvas, options) {
       }
       if (!occupied(p, ahead, spd * dt)) continue;
       if (bad(p)) {
-        if (p.kind === "gap" || p.kind === "drop") lose();
+        if (p.kind === "gap" && forever && !otis && gapNumber(p) === OTIS_GAP) {
+          enterRoom(p);
+          return;
+        }
+        if ((p.kind === "gap" || p.kind === "drop") && otis !== "chase") lose();
         else stumble(p.group || p.id);
       }
       cleared.add(p.id);
       if (phase !== "play") return;
     }
 
+    tickOtis(dt);
     if (progress >= C.length) beginEnding();
   }
 
@@ -1330,7 +1661,7 @@ export function startSpacesuitFeel(canvas, options) {
     let best = null;
     for (const p of C.pieces) {
       if (p.kind === "boost") continue;
-      if (cleared.has(p.id)) continue;
+      if (cleared.has(p.id) || gone.has(p.id)) continue;
       const ahead = p.s - progress;
       if (ahead < -36 || ahead > spd * 1.15) continue;
       const lane = p.kind === "drop" || p.kind === "block" ? openLane(p) : p.lane;
@@ -1366,9 +1697,10 @@ export function startSpacesuitFeel(canvas, options) {
       cardTitle: card ? cardTitle() : "",
       buttons: card ? cardLabels.slice() : [],
       bestLine: card === "forever" ? foreverBestLine() : "",
-      tally: card === "forever" ? Object.assign({ cardTime }, foreverScore(finishTime, shownStars), tallyAt(cardTime, shownStars)) : null,
+      tally: card === "forever" ? Object.assign({ cardTime }, foreverScore(finishTime, shownStars, otisPlan()), tallyAt(cardTime, shownStars, !!otisPlan())) : null,
+      otis: { stage: otis, gap: otisGap ? gapNumber(otisGap) : 0, roomT, catchT, lead: otisLead, sniff: sniffing(), line: otis === "chase" && lineT >= 0 && lineT < OTIS_CHASE.lineLen, together, barked: barkId, barkT, treats: treatsGot, treatsAhead: treats.filter((t) => !t.got && t.s > progress).length, treatTurn, treatLane: (treats.find((t) => !t.got && t.s > progress + 20) || { lane: null }).lane },
       // For the sims only: what is on the walkway ahead, as far as he can see.
-      upcoming: opts.look ? C.pieces.filter((p) => p.kind !== "boost" && !cleared.has(p.id) && p.s - progress > -40 && p.s - progress < SEE).map((p) => ({ id: p.id, group: p.group, kind: p.kind, ahead: p.s - progress, lane: p.kind === "drop" || p.kind === "block" ? openLane(p) : p.lane })) : null,
+      upcoming: opts.look ? C.pieces.filter((p) => p.kind !== "boost" && !cleared.has(p.id) && !gone.has(p.id) && p.s - progress > -40 && p.s - progress < SEE).map((p) => ({ id: p.id, group: p.group, kind: p.kind, ahead: p.s - progress, lane: p.kind === "drop" || p.kind === "block" ? openLane(p) : p.lane })) : null,
       lean: leanNow,
       ring: ringT > 0,
       starGap: opts.measure && phase === "play" ? starGapNow() : null,
@@ -1402,6 +1734,7 @@ export function startSpacesuitFeel(canvas, options) {
       jumping: jumpT > 0,
       ducking: duckingNow(),
       chase: chase + knock,
+      octopus: octoHere(),
       perch,
       height: jumpH(),
       knock,
@@ -1419,6 +1752,10 @@ export function startSpacesuitFeel(canvas, options) {
         giveY: m.give.y + m.give.h / 2,
         againX: m.again.x + m.again.w / 2,
         againY: m.again.y + m.again.h / 2,
+        homeX: m.home.x + m.home.w / 2,
+        homeY: m.home.y + m.home.h / 2,
+        keepX: m.keep.x + m.keep.w / 2,
+        keepY: m.keep.y + m.keep.h / 2,
         foreverX: m.forever.x + m.forever.w / 2,
         foreverY: m.forever.y + m.forever.h / 2,
         nextX: m.next.x + m.next.w / 2,
@@ -1560,7 +1897,13 @@ export function startSpacesuitFeel(canvas, options) {
     syncView();
     const p = toLogical(e);
     const m = layout();
-    if (phase === "intro") return;
+    if (card === "otis") {
+      if (cardTime < 0.25) return;
+      if (hitRect(p, m.home)) chooseHome();
+      else if (hitRect(p, m.keep)) chooseKeep();
+      return;
+    }
+    if (phase === "intro" || phase === "room" || phase === "catch") return;
     if (card === "win") {
       if (cardTime < 0.25) return;
       if (hitRect(p, m.next)) endWin();
@@ -2150,6 +2493,7 @@ export function startSpacesuitFeel(canvas, options) {
       const z = PLAYER_Z + (p.s - progress);
       // A crate row he is up on draws under him.
       const far = z >= PLAYER_Z || (up && p.hop && z > PLAYER_Z - 40);
+      if (gone.has(p.id) && !(p.id === barkId && barkT < 0.5)) continue;
       if (z > 55 && z < PLAYER_Z + SEE && (near ? !far : far)) list.push({ p, z });
     }
     for (const st of C.stars) {
@@ -2157,19 +2501,61 @@ export function startSpacesuitFeel(canvas, options) {
       const z = PLAYER_Z + (st.s - progress);
       if (z >= 70 && z <= PLAYER_Z + SEE && (near ? z < PLAYER_Z : z >= PLAYER_Z)) list.push({ st, z });
     }
+    for (const tr of treats) {
+      if (tr.got) continue;
+      const z = PLAYER_Z + (tr.s - progress);
+      if (z >= 70 && z <= PLAYER_Z + SEE && (near ? z < PLAYER_Z : z >= PLAYER_Z)) list.push({ tr, z });
+    }
+    // Caught, Otis comes back over Squatch's head into his raised arms, so he draws in front of him.
+    const held = otis === "catch" && otisLead < 4;
+    if ((near ? held : !held) && (otis === "chase" || otis === "catch" || otis === "together")) list.push({ dog: true, z: PLAYER_Z + (otis === "together" ? 8 : otisLead) });
     return list.sort((a, b) => b.z - a.z);
   }
 
   function paintThings(near) {
     for (const o of thingsInView(near)) {
       if (o.st) paintWorldStar(o.st, o.z);
+      else if (o.tr) paintWorldTreat(o.tr, o.z);
+      else if (o.dog) paintOtis(o.z);
       else paintPiece(o.p, o.z);
     }
   }
 
+  function paintWorldTreat(tr, z) {
+    const q = project(tr.lane * LANE, tr.h, z);
+    drawTreat(ctx, q.x, q.y, Math.max(5, q.s * 9), 0.35);
+  }
+
+  // Otis on the walkway: ahead in the chase (from behind, running away), beside him once they run together.
+  function paintOtis(z) {
+    const f = otisFeet();
+    const up = otis === "catch" ? Math.max(0, Math.min(1, 1 - otisLead / 40)) : 0;
+    const lx = otis === "together" ? laneX * LANE + otisSide * 30 : otisX * LANE * (1 - up) + laneX * LANE * up;
+    const q = project(lx, f.h * (1 - up) + up * 30, z);
+    const deck = project(lx, 0, z);
+    const sc = q.s * 0.3;
+    dropShadow(deck.x, deck.y - 2, sc * 26 * (1 - f.air * 0.3), sc * 7);
+    const sniff = sniffing();
+    const still = sniff || phase !== "play";
+    drawOtisBack(ctx, q.x, q.y, sc, { run: still ? 0 : stride * 1.1, air: f.air > 0.05 ? 1 : 0, crouch: Math.max(f.crouch, sniff ? 0.45 : 0), wag: Math.sin(playTime * 14) * 6, bark: otis === "together" && barkT < 0.4 });
+    otisHead.x = q.x;
+    otisHead.y = q.y - 88 * sc;
+    otisHead.s = sc;
+  }
+  const otisHead = { x: 0, y: 0, s: 1 };
+
   function paintPiece(p, z) {
     const wob = wobble[p.group || p.id] || 0;
     ctx.save();
+    if (p.id === barkId && barkT < 0.5) {
+      // Barked away: it lifts off the walkway, tumbles and fades.
+      const u = barkT / 0.5;
+      const c = project(0, 12, z);
+      ctx.globalAlpha = 1 - u;
+      ctx.translate(c.x, c.y - u * 140);
+      ctx.rotate(u * 1.4);
+      ctx.translate(-c.x, -c.y);
+    }
     if (wob > 0) {
       const c = project(0, 12, z);
       ctx.translate(c.x, c.y);
@@ -2833,6 +3219,8 @@ export function startSpacesuitFeel(canvas, options) {
       hatX: pop.x,
       hatY: pop.y,
       hatSpin: pop.spin,
+      armL: phase === "catch" ? 1 : 0,
+      armR: phase === "catch" ? 1 : 0,
     };
   }
 
@@ -3236,7 +3624,93 @@ export function startSpacesuitFeel(canvas, options) {
     paintProgress();
   }
 
+  // While he chases Otis: his head at the start of the bar and Otis's paw as far along as Otis is ahead; at the
+  // bar's end Otis gets away.
+  const pawAt = { x: 0, y: 0 };
+  function paintOtisBar() {
+    const g = layout().give;
+    const x = g.x + g.w + 10;
+    const y = 14;
+    const w = V.w - x - 12;
+    const h = 8;
+    if (w < 40) return;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, 4);
+    ctx.fillStyle = "#243044";
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#f7f8fb";
+    ctx.stroke();
+    const span = w - 22;
+    const hx = x + w - 8;
+    ctx.fillStyle = "#c5ced6";
+    ctx.fillRect(hx, y - 5, 8, h + 10);
+    ctx.strokeStyle = "#1e2430";
+    ctx.strokeRect(hx, y - 5, 8, h + 10);
+    drawSquatchHead(ctx, x + 8, y + h / 2, 6);
+    const u = Math.max(0, Math.min(1, otisLead / OTIS_CHASE.escapeAt));
+    pawAt.x = x + 8 + u * span;
+    pawAt.y = y + h / 2 + 1;
+    ctx.beginPath();
+    ctx.arc(pawAt.x, pawAt.y, 9, 0, Math.PI * 2);
+    ctx.fillStyle = "#f7f8fb";
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "#1e2430";
+    ctx.stroke();
+    drawPaw(ctx, pawAt.x, pawAt.y - 0.5, 12, "#1e2430");
+  }
+
+  // Squatch's line (WORDS.otisLine) over him as Otis dashes off.
+  function paintOtisLine() {
+    if (otis !== "chase" || phase !== "play" || lineT < 0 || lineT >= OTIS_CHASE.lineLen) return;
+    const hero = heroAt(jumpH());
+    const top = hero.y + (HEAD_Y - HELMET_R - 10) * heroScale();
+    ctx.font = "bold " + (V.phone ? 18 : 22) + 'px "Trebuchet MS", Arial, sans-serif';
+    const tw = ctx.measureText(WORDS.otisLine).width;
+    const bw = tw + 28;
+    const bh = V.phone ? 40 : 46;
+    const bx = Math.max(8, Math.min(V.w - bw - 8, hero.x - bw / 2));
+    const by = Math.max(V.phone ? 110 : 96, top - bh - 14);
+    ctx.beginPath();
+    ctx.roundRect(bx, by, bw, bh, 14);
+    ctx.moveTo(hero.x - 9, by + bh);
+    ctx.lineTo(hero.x, by + bh + 12);
+    ctx.lineTo(hero.x + 9, by + bh);
+    ctx.fillStyle = "#f4f1ea";
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "#1e2430";
+    ctx.stroke();
+    ctx.fillStyle = "#1e2430";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(WORDS.otisLine, bx + bw / 2, by + bh / 2 + 1);
+  }
+
+  // The bark: rings going out from his helmet toward the thing he barks away.
+  function paintBark() {
+    if (otis !== "together" || barkT >= 0.45) return;
+    const u = barkT / 0.45;
+    ctx.save();
+    ctx.strokeStyle = "#f7f8fb";
+    ctx.lineCap = "round";
+    ctx.globalAlpha = 1 - u;
+    for (let i = 0; i < 3; i++) {
+      const r = (14 + i * 12 + u * 40) * otisHead.s * 2.2;
+      ctx.lineWidth = Math.max(2, 4 * otisHead.s * 2);
+      ctx.beginPath();
+      ctx.arc(otisHead.x, otisHead.y, r, -Math.PI * 0.78, -Math.PI * 0.22);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function paintProgress() {
+    if (phase === "play" && otis === "chase") {
+      paintOtisBar();
+      return;
+    }
     if (phase !== "play" || forever) return;
     const g = layout().give;
     const x = g.x + g.w + 10;
@@ -3827,16 +4301,20 @@ export function startSpacesuitFeel(canvas, options) {
     paintSquatch();
     paintThings(true);
     if (phase === "ending" || phase === "win") paintEndingOcto();
-    else paintOctopus();
+    else if (octoHere()) paintOctopus();
+    paintBark();
     ctx.restore();
     const starHud = { x: w / 2, y: 28 };
     paintHud(starHud);
     for (const fly of flies) {
       const u = Math.max(0, Math.min(1, fly.t / fly.life));
-      const x = fly.x + (starHud.x - fly.x) * u;
-      const y = fly.y + (starHud.y - fly.y) * u - Math.sin(u * Math.PI) * 28;
-      paintStar(x, y, 16 - u * 6);
+      const to = fly.treat ? pawAt : starHud;
+      const x = fly.x + (to.x - fly.x) * u;
+      const y = fly.y + (to.y - fly.y) * u - Math.sin(u * Math.PI) * 28;
+      if (fly.treat) drawTreat(ctx, x, y, 12 - u * 5, 0.35);
+      else paintStar(x, y, 16 - u * 6);
     }
+    paintOtisLine();
     if (phase === "play") {
       const g = layout().give;
       ctx.beginPath();
@@ -3873,12 +4351,13 @@ export function startSpacesuitFeel(canvas, options) {
   }
 
   function foreverBestLine() {
-    return WORDS.highScore + "   " + feelClock(bestTime == null ? foreverScore(finishTime, shownStars).total : bestTime) + "   ★ " + (bestStars == null ? shownStars : bestStars);
+    return WORDS.highScore + "   " + feelClock(bestTime == null ? foreverScore(finishTime, shownStars, otisPlan()).total : bestTime) + "   ★ " + (bestStars == null ? shownStars : bestStars);
   }
 
   function cardTitle() {
     if (card === "win") return WORDS.win;
     if (card === "forever") return WORDS.foreverOver;
+    if (card === "otis") return "";
     return WORDS.lose;
   }
 
@@ -3909,22 +4388,40 @@ export function startSpacesuitFeel(canvas, options) {
     ctx.fillText(cardTitle(), V.w / 2, row(58));
     if (card === "forever") {
       // The tally plays once: the run time, the stars counting up into it, then the total, which stays.
-      const sc = foreverScore(finishTime, shownStars);
-      const ta = tallyAt(cardTime, shownStars);
+      const sc = foreverScore(finishTime, shownStars, otisPlan());
+      const dog = sc.otis > 0;
+      const ta = tallyAt(cardTime, shownStars, dog);
       ctx.font = "bold " + (V.phone ? 26 : 30) + 'px "Trebuchet MS", Arial, sans-serif';
-      ctx.fillText(feelClock(sc.run), V.w / 2, row(96));
+      ctx.fillText(feelClock(sc.run), V.w / 2, row(dog ? 90 : 96));
       if (ta.started) {
         ctx.font = "bold " + (V.phone ? 22 : 24) + 'px "Trebuchet MS", Arial, sans-serif';
-        ctx.fillText("★ " + ta.counted + "   +" + Math.floor(ta.counted / STARS_PER_SECOND) + " s", V.w / 2, row(134));
+        ctx.fillText("★ " + ta.counted + "   +" + Math.floor(ta.counted / STARS_PER_SECOND) + " s", V.w / 2, row(dog ? 121 : 134));
+      }
+      if (ta.otisShown) {
+        // Otis's part: a paw, then the flat bonus for heading home or the together seconds counted again.
+        ctx.font = "bold " + (V.phone ? 20 : 22) + 'px "Trebuchet MS", Arial, sans-serif';
+        const txt = (otis === "together" ? "\u00D7" + OTIS_SCORE.together + "   +" : "+") + sc.otis + " s";
+        const tw = ctx.measureText(txt).width;
+        drawPaw(ctx, V.w / 2 - tw / 2 - 8, row(150), 18, "#1e2430");
+        ctx.fillText(txt, V.w / 2 + 12, row(150));
       }
       if (ta.showTotal) {
-        ctx.font = "bold " + (V.phone ? 38 : 44) + 'px "Trebuchet MS", Arial, sans-serif';
-        ctx.fillText("= " + feelClock(sc.total), V.w / 2, row(176));
+        ctx.font = "bold " + (dog ? (V.phone ? 34 : 40) : V.phone ? 38 : 44) + 'px "Trebuchet MS", Arial, sans-serif';
+        ctx.fillText("= " + feelClock(sc.total), V.w / 2, row(dog ? 184 : 176));
         ctx.font = "bold 18px \"Trebuchet MS\", Arial, sans-serif";
-        ctx.fillText(foreverBestLine(), V.w / 2, row(212));
+        ctx.fillText(foreverBestLine(), V.w / 2, row(dog ? 216 : 212));
       }
       cardButton(m.again, WORDS.again);
       cardButton(m.give, WORDS.giveUp);
+    } else if (card === "otis") {
+      // Caught: Squatch and Otis together, and the two choices; it waits for a tap.
+      const room = m.home.y - m.panelY;
+      const r = Math.max(26, Math.min(50, room * 0.2, V.w * 0.1));
+      const fy = m.panelY + room * 0.5;
+      drawSquatchHead(ctx, V.w / 2 - r * 1.3, fy, r);
+      drawOtisFace(ctx, V.w / 2 + r * 1.25, fy - r * 0.1, r * 0.7);
+      cardButton(m.home, WORDS.headHome);
+      cardButton(m.keep, WORDS.keepRunning);
     } else if (card === "win") {
       ctx.font = "bold " + (V.phone ? 28 : 34) + 'px "Trebuchet MS", Arial, sans-serif';
       ctx.fillText(feelClock(finishTime), V.w / 2, row(108));
@@ -3952,6 +4449,7 @@ export function startSpacesuitFeel(canvas, options) {
     if (card) paintCard();
     else if (phase === "ending") paintEnding();
     else if (phase === "intro") paintSpacesuitIntro(ctx, V.w, V.h, introT, { hall: hallView, guests: guestArt, outfit: partyOutfit });
+    else if (phase === "room") paintOtisRoom(ctx, V.w, V.h, roomT, { guests: guestArt, outfit: partyOutfit, planet: paintJupiter });
     else paintWorld();
   }
 
@@ -3984,6 +4482,16 @@ export function startSpacesuitFeel(canvas, options) {
     else if (phase === "intro") {
       introT += dt * speedMul;
       if (introT >= INTRO_LEN) phase = "play";
+    } else if (phase === "room") {
+      roomT += dt * speedMul;
+      if (roomT >= OTIS_ROOM.len) startChase();
+    } else if (phase === "catch") {
+      catchT += dt * speedMul;
+      otisLead += (-6 - otisLead) * Math.min(1, dt * speedMul * 5);
+      if (catchT >= OTIS_CHASE.catchLen) {
+        card = "otis";
+        cardTime = 0;
+      }
     } else if (phase === "grab") {
       grabT += dt * speedMul;
       swingT = Math.max(0, swingT - dt * speedMul);
@@ -4010,7 +4518,7 @@ export function startSpacesuitFeel(canvas, options) {
         if (onTick) onTick(snapshot());
       }
     }
-    showSkip(phase === "intro" && introT >= SKIP.after);
+    showSkip((phase === "intro" && introT >= SKIP.after) || (phase === "room" && roomT >= SKIP.after));
     if (phase !== "play" && onTick) onTick(snapshot());
     paint();
   }
@@ -4037,6 +4545,7 @@ export function startSpacesuitFeel(canvas, options) {
         ev.preventDefault();
         ev.stopPropagation();
         if (phase === "intro" && introT >= SKIP.after) phase = "play";
+        else if (phase === "room" && roomT >= SKIP.after) roomT = OTIS_ROOM.len;
         showSkip(false);
       };
       skipBtn.addEventListener("pointerdown", press);
