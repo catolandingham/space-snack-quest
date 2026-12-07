@@ -113,10 +113,10 @@ const place = (page, x, y) => page.evaluate((p) => ((window.__ss.op.sq.x = p[0])
   };
   const first = await home();
   g.check("the first time: Mops comes in and the whole talk with the guard plays, then the card", first.card && TALK.every((l) => first.seen.lines.includes(l)), first.seen.lines);
-  // "Back to the party", then seen again with fur showing: the second alarm of the play
+  // "Party on", then seen again with fur showing: the second alarm of the play
   await page.evaluate(() => window.SSQ.beat("ch1-party").cardChoose("back"));
   const back = await run(page, (s) => s.scene === "P6" && s.room === "hall" && s.ctrl, 40);
-  g.check("\"Back to the party\": he is back in the hall (P6)", back.t >= 0, back);
+  g.check("\"Party on\": he is back in the hall (P6)", back.t >= 0, back);
   await page.evaluate(() => (window.__ss.op.ch1PartyNow.lostPieces = ["head"]));
   await place(page, 770, 455);
   // (the first close-up of the alarm plays on the page's own clock, its own frames: they are let run for a moment)

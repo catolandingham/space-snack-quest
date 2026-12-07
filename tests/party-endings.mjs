@@ -5,7 +5,7 @@
  *     with the pieces he lost still gone, the chip "Squatch: run home and hide!", his door outlined;
  *   - from P6, seen with fur showing, the alarm begins and the band stops (nothing yanks out of the hallway doorway);
  *   - the kid steers home himself (nothing walks him); HIDE · bed; Mops sends the guard off; then the "more to find" card
- *     (the card and both of its roads, "Back to the party" and "Keep going", are tests/party-round4.mjs);
+ *     (the card and both of its roads, "Party on" and "Done partying", are tests/party-round4.mjs);
  *   - hiding in a plant in P7: "They lost you.", then the party carries on (P6) with him still in the plant; a tap
  *     steps him out (Brian 2026-11-28);
  *   - P8b: the wall speaker's line (name "Station PA"), the band packs up, everyone leaves through the hallway
@@ -338,7 +338,7 @@ async function readLines(page, stop, ms = 30000) {
   g.check("↺ in P7: the alarm ringing again, Squatch back on the dance floor", s.now && s.now.scene === "P7" && ["ring", "search"].includes(s.now.alarm) && Math.hypot(s.x - hall.DANCE_SPOT.x, s.y - hall.DANCE_SPOT.y) < 20, s.now && [s.now.alarm, s.x, s.y]);
   await page.close();
 }
-// (↺ in "Keep going", P8a, is tests/party-round4.mjs)
+// (↺ in "Done partying", P8a, is tests/party-round4.mjs)
 
 // ---------- ↺ in an ending, and the half-one sounds that were silent ----------
 {

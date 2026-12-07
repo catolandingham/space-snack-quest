@@ -26,7 +26,7 @@ check("he is not wearing it", wornNow(P).head === "");
 const offered = free.spots(P).filter((s) => s.id.startsWith("piece"));
 check("walking to it offers PICK UP · hat", offered.length === 1 && offered[0].verb === "PICK UP" && offered[0].cap === "hat", offered.map((s) => [s.verb, s.cap]));
 
-// an alarm, the bed, "Back to the party": the outfit is exactly what he has
+// an alarm, the bed, "Party on": the outfit is exactly what he has
 P.scene = "P7";
 P.alarm = { phase: "home" };
 free.resume(P);

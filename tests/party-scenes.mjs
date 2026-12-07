@@ -529,16 +529,16 @@ let p4Cast = null;
           b && b.x < banner.x1 && b.x + b.w > banner.x0 && b.y < banner.y1 && b.y + b.h > banner.y0 && (bubbleOverBanner = true);
           await still(page, "p3-isfred");
         }
-        q.text.startsWith("I have to show") && (await still(page, "p3-eyes-in-the-plant"));
+        q.text.startsWith("I better grab") && (await still(page, "p3-eyes-in-the-plant"));
         await sleep(450);
         await tap(page);
       }
     },
   );
-  // (Brian 2026-11-25: the worry follows the robots line; 2026-11-26: the dance wish is back, watching the band)
-  g.check("P3's lines in order", JSON.stringify(lines) === JSON.stringify(["Let's give a big hello", "to our friends from Bleep-Bloop Robotics!", "Soon their helper robots will be here.", "They'll do the janitor work.", "Robots for janitor work? That's Mops's job!", "I have to show Mops.", "And now... put your hands together for the Croc Boys!", "I've never gotten to dance at a party."]), lines);
+  // (Brian 2026-11-25: the worry follows the robots line; 2026-12-06: P3 ends on grabbing the flyer for Mops; "I have to show Mops." and the dance wish are gone)
+  g.check("P3's lines in order", JSON.stringify(lines) === JSON.stringify(["Let's give a big hello", "to our friends from Bleep-Bloop Robotics!", "Soon their helper robots will be here.", "They'll do the janitor work.", "Robots for janitor work? That's Mops's job!", "And now... put your hands together for the Croc Boys!", "I better grab that flyer and save it for Mops."]), lines);
   g.check("everyone in the crowd looks at Isfred during his lines (their cones point at him)", facing);
-  g.check("every bubble in P3 has a real name over it (no band count-in when they start: Brian 2026-11-28, 2026-11-30)", names.length === 8 && names.every(([, nm]) => nm && nm !== "undefined" && nm !== "none") && !names.some(([t]) => /Stormtop-vania/.test(t)), names);
+  g.check("every bubble in P3 has a real name over it (no band count-in when they start: Brian 2026-11-28, 2026-11-30)", names.length === 7 && names.every(([, nm]) => nm && nm !== "undefined" && nm !== "none") && !names.some(([t]) => /Stormtop-vania/.test(t)), names);
   g.check("no wordless story wait in P3 (no yellow corner chevron)", waits === 0, waits);
   g.check("Isfred's bubble never covers the banner", !bubbleOverBanner);
   g.check("his eyes are in the middle plant, never at the vent", !!eyesAt && Math.hypot(eyesAt.x - 441, eyesAt.y - 486) < 6, eyesAt);

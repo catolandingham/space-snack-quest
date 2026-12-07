@@ -3,15 +3,15 @@
  * card and the new ending after an alarm (src/modules/party-card.js, party-after-alarm.js), at phone size.
  *   - The card shows once he is under the bed: the whole screen, its own ↺, the game waiting behind it; its words
  *     word for word; five pictures, the found ones filled in and the rest "?" tiles; two big buttons, or with
- *     everything found the other line and only "Keep going". It fits a phone and a computer screen.
- *   - "Back to the party": the guard comes in, sweeps the room and leaves; "They lost you."; Mops does not come; he
+ *     everything found the other line and only "Done partying". It fits a phone and a computer screen.
+ *   - "Party on": the guard comes in, sweeps the room and leaves; "They lost you."; Mops does not come; he
  *     comes out, puts back the pieces he lost at his closet and walks out through his door; the party carries on
  *     with what he found, the song and the clock (at least 60 seconds left); a later alarm brings the card again.
- *   - "Keep going" (P8a): the guard sweeps the room; Mops comes in while the guard is still there; their six lines
+ *   - "Done partying" (P8a): the guard sweeps the room; Mops comes in while the guard is still there; their six lines
  *     word for word (the guard's name over his bubble, never blank); the guard leaves; no "They lost you."; Squatch
  *     comes out still in costume; Mops looks at the costume (it glows); the four lines; with no words Mops lifts the
  *     piece on his head off him (whichever piece it is; none: a pat), which plays itself; then beat 20.
- *   - ↺: the card's own ↺ restarts P7; ↺ in "Keep going" restarts it from under the bed.
+ *   - ↺: the card's own ↺ restarts P7; ↺ in "Done partying" restarts it from under the bed.
  *   - The group photo (src/modules/party-photo.js): no countdown or flash before the first song ends; then the band
  *     stops, the guests and the Croc Boys walk into two rows by the back wall (nobody jumps; clear of the hallway
  *     doorway and the snack bar; the alarm box showing), the camera tourist faces them, only JOIN · photo is
@@ -127,7 +127,7 @@ async function toCard(page, before) {
     await next(page);
   });
 }
-// Since the story pass 28-52, E2: "Keep going" goes on into Mops cleaning the hall (P9), then home and truth or fib
+// Since the story pass 28-52, E2: "Done partying" goes on into Mops cleaning the hall (P9), then home and truth or fib
 // (P9b). This suite is about the talk and the TV: on the way it taps each line and card, has the cleanup done at once
 // (tests/party-cleanup.mjs plays it), and answers truth or fib with `pick`.
 const onTheWay = (page, pick = "fib") => async (q) => {
@@ -160,7 +160,7 @@ for (const [w, h] of [[375, 812], [1100, 800], [320, 568]])
   }
 g.check("the card's things are the dance, the photo, the snacks, the conga and the octopus (not the hallway)", card.CARD_THINGS.join(",") === "dance,photo,snacks,conga,octopus");
 
-// ---------- the card, nothing found yet; then "Back to the party" ----------
+// ---------- the card, nothing found yet; then "Party on" ----------
 {
   const { page, errors } = await open("party:P7");
   // the party as it was: song 2 with 10 seconds played, one piece lost
@@ -171,8 +171,8 @@ g.check("the card's things are the dance, the photo, the snacks, the conga and t
   g.check("the card keeps its own ↺ (the top-left corner is the card)", top === "party card", top);
   const words = await cardWords(page),
     text = words.map((w) => w[0]),
-    title = text.filter((t) => t !== "?" && t !== L("button-back") && t !== L("button-keep")).join(" ");
-  g.check('its words: "There\'s more to find at the party!", "Back to the party", "Keep going"', title === "There's more to find at the party!" && text.includes("Back to the party") && text.includes("Keep going"), text);
+    title = text.filter((t) => t !== "?" && t !== L("button-party-on") && t !== L("button-keep")).join(" ");
+  g.check('its words: "There\'s more to find at the party!", "Party on", "Done partying"', title === "There's more to find at the party!" && text.includes("Party on") && text.includes("Done partying") && !text.includes("Back to the party") && !text.includes("Keep going"), text);
   g.check("every word on the card is at least 18 pixels tall on a phone", words.every((w) => w[1] >= 18), words);
   let T = await targets(page);
   g.check("with nothing found, all five things are \"?\" tiles (dark), none filled in", Object.values(T.got).every((v) => !v) && Object.values(await tileLight(page)).every((v) => !v) && text.includes("?"), [T.got, await tileLight(page)]);
@@ -183,10 +183,10 @@ g.check("the card's things are the dance, the photo, the snacks, the conga and t
   await sleep(1500);
   const a1 = await page.evaluate(() => { const n = window.__ss.op; return [Math.round(n.mo.x), Math.round(n.mo.y), n.moPose, n.ch1PartyNow.pose, !!n.cur, !!n.ch1PartyNow.alarm]; });
   g.check("the game waits behind the card (Mops in the room, Squatch under the bed, the guard gone, nothing moving)", JSON.stringify(a0) === JSON.stringify(a1) && a0[2] === "stand" && a0[3] === "bed" && !a0[5], [a0, a1]);
-  // "Back to the party", with a finger
+  // "Party on", with a finger
   await page.touchscreen.tap(T.back.x, T.back.y);
   s = await until(page, (q) => !q.full, 2000);
-  g.check("a tap on \"Back to the party\" closes the card (still P7)", !!s && s.now.scene === "P7" && s.now.choice === "back", s && [s.now.scene, s.now.choice]);
+  g.check("a tap on \"Party on\" closes the card (still P7)", !!s && s.now.scene === "P7" && s.now.choice === "back", s && [s.now.scene, s.now.choice]);
   // (Brian 2026-11-25: with no words Mops heads back out to work, and Squatch sneaks out after him)
   s = await until(page, (q) => q.mo.pose === "hidden", 8000, async (q) => q.cur === "bub" && (await next(page)));
   g.check("with no words, Mops heads back out to work through the door (Squatch still under the bed till then)", !!s && s.now.pose === "bed" && s.cur !== "bub", s && [s.now.pose, s.mo]);
@@ -261,7 +261,7 @@ g.check("the card's things are the dance, the photo, the snacks, the conga and t
   const words = await cardWords(page),
     text = words.map((w) => w[0]),
     T = await targets(page);
-  g.check('everything found: "You found everything at the party!" with only "Keep going"', !!s && text.filter((t) => t !== L("button-keep")).join(" ") === "You found everything at the party!" && text.includes("Keep going") && !text.includes("Back to the party") && !text.includes("?") && T.all && !T.back && !!T.keep, text);
+  g.check('everything found: "You found everything at the party!" with only "Done partying"', !!s && text.filter((t) => t !== L("button-keep")).join(" ") === "You found everything at the party!" && text.includes("Done partying") && !text.includes("Party on") && !text.includes("Back to the party") && !text.includes("?") && T.all && !T.back && !!T.keep, text);
   g.check("all five pictures are filled in", Object.values(await tileLight(page)).every(Boolean), await tileLight(page));
   await still(page, "r4-card-everything-found");
   // the card's own ↺, held with a finger: P7 starts over
@@ -274,7 +274,7 @@ g.check("the card's things are the dance, the photo, the snacks, the conga and t
   await page.close();
 }
 
-// ---------- "Keep going": the guard, Mops, the talk, the hat ----------
+// ---------- "Done partying": the guard, Mops, the talk, the hat ----------
 const GUARD_TALK = [
   ["guard", L("guard-alarm")],
   ["guard", L("guard-ran")],
@@ -341,7 +341,7 @@ const ROBOT_TALK = [
   ["sq", L("sq-robots-coming")],
   ["mops", L("mops-need-me")],
 ];
-// Plays "Keep going" from the card to beat 20; returns what happened. `outfit` is what he wears, `lost` what is gone.
+// Plays "Done partying" from the card to beat 20; returns what happened. `outfit` is what he wears, `lost` what is gone.
 async function keepGoing(name, outfit, lost) {
   const { page, errors } = await open("party:P7");
   let s = await toCard(page, `(p) => ((p.outfit = ${JSON.stringify(outfit)}), (p.lostPieces = ${JSON.stringify(lost)}))`);
@@ -431,7 +431,7 @@ async function keepGoing(name, outfit, lost) {
   g.check("before the card, Mops comes in and sends the guard off while Squatch is under the bed: the six lines, word for word, in order, each from its speaker", o.guardFirst && JSON.stringify(o.talk.map((l) => [l[0], l[1]])) === JSON.stringify(GUARD_TALK), o.talk);
   g.check("played bubbles, literal words (rule 9, Brian's own words): the Wookiee line, the poker night invitation and the thumbs line were each shown, in order", JSON.stringify(o.talk.map((l) => l[1]).slice(2).filter((t, k) => k !== 1)) === JSON.stringify(["Sure. I'm hiding a Wookiee in here.", "You coming to poker night?", "You know I don't have opposable thumbs."]), o.talk);
   g.check("over the guard's bubble, a name (\"A guard\"), never blank; over Mops's, \"Mops\"", o.talk.filter((l) => l[0] === "mops").every((l) => l[2] === "Mops") && o.talk.filter((l) => l[0] === "guard").every((l) => l[2] === "A guard"), o.talk.map((l) => l[2]));
-  g.check("a tap on \"Keep going\" closes the card: the ending (P8a), and no \"They lost you.\" was said", o.closed && o.noNote);
+  g.check("a tap on \"Done partying\" closes the card: the ending (P8a), and no \"They lost you.\" was said", o.closed && o.noNote);
   g.check("Squatch comes out still in costume and takes the flyer from his bed; Mops turns to him and hearts float up (no glow; Brian 2026-11-26, #48), before any line", o.fetch && o.cameOut && o.look, [o.fetch, o.cameOut, o.look]);
   g.check("Mops and Squatch: Mops asks, Squatch fibs (story pass 28-52, E2), and the approved lines after it, word for word, in order", JSON.stringify(o.home.map((l) => [l[0], l[1]])) === JSON.stringify(HOME_TALK), o.home);
   g.check("with no words, Mops lifts the hat off him: it leaves his head and plays itself", o.lift && o.lift.id === "tophat" && o.liftNoBubble && o.wornDuring && o.wornDuring.head === "tophat", [o.lift, o.liftNoBubble]);
@@ -445,7 +445,7 @@ async function keepGoing(name, outfit, lost) {
   g.check("the lit TV is held a moment (a clear last frame), then beat 20 (the TV story), and the party night is over", o.heldFor >= 1 && o.heldFor <= 4 && o.tv, [o.heldFor, o.tv]);
   // (since 2026-11-26, #39, the story starts with Squatch putting the tape in: its wall above, the shelf below)
   g.check("the TV story starts full screen: its first picture, the tape going in, fills all four corners (tests/tv-story.mjs checks the pictures)", o.full.slice(0, 2).every((c) => Math.abs(c[0] - 0xe9) < 12 && Math.abs(c[1] - 0xe3) < 12 && Math.abs(c[2] - 0xd6) < 12) && o.full.slice(2).every((c) => Math.abs(c[0] - 0xcd) < 12 && Math.abs(c[1] - 0xbb) < 12 && Math.abs(c[2] - 0x98) < 12), o.full);
-  g.check("no errors in \"Keep going\"", o.errors.length === 0, o.errors);
+  g.check("no errors in \"Done partying\"", o.errors.length === 0, o.errors);
 }
 {
   // whichever piece he wears on his head: boots there
@@ -458,7 +458,7 @@ async function keepGoing(name, outfit, lost) {
   g.check("nothing on his head: a gentle pat (nothing is lifted or set down), then the six lines, the TV and beat 20", o.lift && o.lift.id === "" && o.liftNoBubble && o.cameOut && o.hatDown && o.robots.length === 2 && o.why.length === 4 && o.press.lit && o.tv, [o.lift, o.cameOut, o.tv]);
 }
 
-// ---------- ↺ in "Keep going" ----------
+// ---------- ↺ in "Done partying" ----------
 {
   const { page } = await open("party:P8a");
   // (it goes straight on into the talk, and the flyer is near the bed now: read the restart point right after a ↺)
@@ -471,17 +471,17 @@ async function keepGoing(name, outfit, lost) {
   await page.evaluate(() => window.__ss.sectionReset());
   await sleep(600);
   s = await st(page);
-  g.check("↺ at its first line: \"Keep going\" starts over from under the bed (no line up but the wall speaker's first one, the flyer back under the bed)", s.now.scene === "P8a" && (s.cur !== "bub" || s.text === L("pa-mops-hall")) && s.mo.pose === "stand" && !s.now.alarm && (s.now.pose === "bed" || s.now.flyer === "bed"), [s.now.scene, s.now.pose, s.cur, s.mo.pose, s.now.flyer]);
+  g.check("↺ at its first line: \"Done partying\" starts over from under the bed (no line up but the wall speaker's first one, the flyer back under the bed)", s.now.scene === "P8a" && (s.cur !== "bub" || s.text === L("pa-mops-hall")) && s.mo.pose === "stand" && !s.now.alarm && (s.now.pose === "bed" || s.now.flyer === "bed"), [s.now.scene, s.now.pose, s.cur, s.mo.pose, s.now.flyer]);
   s = await until(page, (q) => q.cur === "bub", 30000);
   g.check("and it plays again: its first line, the wall speaker calling Mops to the hall (story pass 28-52, E2)", !!s && s.text === L("pa-mops-hall"), s && s.text);
   await page.close();
 }
 
 {
-  // ↺ after the TV has come on: "Keep going" starts over with the TV off and no button drawn
+  // ↺ after the TV has come on: "Done partying" starts over with the TV off and no button drawn
   const { page } = await open("party:P8a");
   let s = await until(page, (q) => q.now && q.now.tv && q.lit, 90000, onTheWay(page));
-  g.check("(Keep going played through to the TV coming on)", !!s && s.lit && (await tvLit(page)), s && s.now.tv);
+  g.check("(Done partying played through to the TV coming on)", !!s && s.lit && (await tvLit(page)), s && s.now.tv);
   await page.evaluate(() => window.__ss.sectionReset());
   await sleep(600);
   s = await st(page);
@@ -492,7 +492,7 @@ async function keepGoing(name, outfit, lost) {
 }
 {
   // ↺ in the middle of the new part: while the hat is being set down, and again in the middle of the horn press.
-  // Each time "Keep going" starts over clean, and the third time it plays through to beat 20.
+  // Each time "Done partying" starts over clean, and the third time it plays through to beat 20.
   const { page, errors } = await open("party:P8a");
   const play = (stop, ms = 90000) => until(page, stop, ms, onTheWay(page));
   let s = await play((q) => q.now && q.now.lift && q.now.lift.set != null && q.now.lift.set < 1);
