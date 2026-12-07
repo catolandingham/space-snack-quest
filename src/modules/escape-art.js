@@ -370,8 +370,7 @@ export function toysBin(ctx, b, size = 22) {
 }
 
 /**
- * The inside of the big vent: a cramped metal room. The grille on the left (Squatch rolled up behind it, only his eyes
- * between the slats), the IDEAS FOR GUARDIANS board and the detective wall on the back wall, a lamp, the desk on the
+ * The inside of the big vent: a cramped metal room. The grille on the left (Squatch is outside it, hidden: no eyes, Brian 2026-11-28 and 2026-11-30), the IDEAS FOR GUARDIANS board and the detective wall on the back wall, a lamp, the desk on the
  * right with the pink sheet on its left end, the TOYS bin. Mops is drawn by the caller (behind the desk's front).
  * `glowSlip` lights the sheet. Returns what it drew.
  */
