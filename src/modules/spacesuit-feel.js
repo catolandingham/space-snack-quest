@@ -12,6 +12,7 @@ import { drawAlienWorker, ALIEN_WORKERS } from "./alien-workers.js";
 import { drawSquatchHead, SQUATCH_LOOK } from "./squatch-art.js";
 import { paintSpacesuitIntro, introBeatAt, INTRO_LEN } from "./spacesuit-intro.js";
 import { readPartyOutfit } from "./party-outfit-save.js";
+import { SKIP, SKIP_BUTTON_CSS } from "./skip.js";
 const WORDS = Object.freeze({
   win: "Made it out!",
   lose: "The octopus got your hat!",
@@ -25,6 +26,8 @@ const WORDS = Object.freeze({
   foreverOver: "What a run!",
   // The label on the FOREVER card's best-run line (Brian, Dec 6 2026, approved new words).
   highScore: "High score",
+  // The words on the game's own cutscene skip button (src/game/90-input-shell.js).
+  skip: "SKIP \u25B8\u25B8",
 });
 
 const BEST_TIME = "ssq_parkour_best_time";
@@ -47,6 +50,13 @@ const WASHER_OUT_PHONE = 100;
 const WASHER_PHONE = 0.75;
 const SEE = 920;
 const ENDING_LEN = 7;
+// The octopus trips when a piece is this far behind Squatch, where it runs; a trip knocks it KNOCK further back, and
+// it makes that up at KNOCK_PULL a second (about three seconds to most of it).
+const OCTO_AT = -24;
+const KNOCK = 70;
+const KNOCK_MAX = 110;
+const KNOCK_PULL = 0.75;
+const RECOIL_LEN = 0.55;
 // After the bonk the octopus squeezes back in through a vent in the hatch wall (Brian, Dec 5). First it sidles up to
 // the vent, takes hold of the grate with both tentacles, pulls it off and sets it down on the deck below the hole
 // (Brian, Dec 7). Seconds after the dance.
@@ -252,6 +262,33 @@ function isDodge(p) {
   return p.kind === "drop" || p.kind === "block";
 }
 
+// A big star floats at jump height (Brian, Dec 7 2026: you have to jump to get one). Stars are caught within 22 of
+// his height, so it is out of reach running, ducking or standing on a hop row (STEP_TOP), and caught only mid-jump.
+const BIG_H = 42;
+const BIG_EVERY = 6000;
+const JUMP_KINDS = new Set(["low", "crate", "gap"]);
+const DUCK_KINDS = new Set(["high", "duct", "swing"]);
+// Where the jump for a big star is fair, at v steps a second: no bar, duct or arm over it or just before or after it,
+// no other jump or lane change crowding its take-off or landing, no FOREVER pattern under way, and not in a corner's
+// swipe window or swing.
+function bigStarFits(pieces, corners, st, v) {
+  if (!starClear(pieces, st.s, st.lane, BIG_H, true)) return false;
+  for (const p of pieces) {
+    if (p.kind === "boost") continue;
+    const d = p.s - st.s;
+    // (he takes off about 0.35 s before the star and lands 0.35 s after it; the gaps are FOREVER_FAIR's, with some to spare)
+    if (DUCK_KINDS.has(p.kind) && d > -v * 0.45 && d < v * 0.95) return false;
+    if (JUMP_KINDS.has(p.kind) && ((d < -v * 0.12 && d > -v * 0.9) || (d > v * 0.12 && d < v * 0.6))) return false;
+    if (isDodge(p) && d > -v * 0.4 && d < v * 0.65) return false;
+    if (p.group && Math.abs(d) < v * 1.1) return false;
+  }
+  return !corners.some((c) => st.s > c.s - 1.7 * v - 60 && st.s < c.s + 200);
+}
+function makeBig(st) {
+  st.n = 5;
+  st.h = BIG_H;
+}
+
 // Stars between from and to, on a grid STAR_STEP apart: a line in the lane he will be in (from STAR_LEAD before a
 // dodge, its open lane), only where a star keeps clear of every piece. A line never changes lane round a corner
 // (the course keeps dodges away from corners), and no star sits on a corner's square or in the camera's swing.
@@ -363,14 +400,14 @@ function laneOfStarsAt(pieces, s) {
   return lane;
 }
 
-// The lane the stars right after corner c sit in. The blue bend is drawn in it, so the lane the line points to is
-// where the stars are (Elliott, Dec 7 2026).
 // 0 to 1, eased at both ends; clamped outside.
 function smooth01(k) {
   const v = Math.max(0, Math.min(1, k));
   return v * v * (3 - 2 * v);
 }
 
+// The lane the stars right after corner c sit in. The blue bend is drawn in it, so the lane the line points to is
+// where the stars are (Elliott, Dec 7 2026).
 function cornerCueLane(pieces, c) {
   return laneOfStarsAt(pieces.filter((p) => p.s < c.s + 1 + STAR_LEAD), c.s + 1);
 }
@@ -394,9 +431,10 @@ function buildCourse(plan = COURSE_PLAN, boosts = BOOST_PLAN) {
   const stars = layStars(course.pieces, course.corners, 100, length - 120);
   // Two big stars: the first one after the first jump, and the last one before the hatch.
   const firstJump = course.pieces.find((p) => p.kind === "low");
-  for (const pick of [stars.find((st) => st.s > firstJump.s && starClear(course.pieces, st.s, st.lane, st.h, true)), stars.slice().reverse().find((st) => starClear(course.pieces, st.s, st.lane, st.h, true))]) {
-    if (pick) pick.n = 5;
-  }
+  const fits = (st) => bigStarFits(course.pieces, course.corners, st, SPEED_FAST * 1.2);
+  const first = stars.find((st) => st.s > firstJump.s && fits(st));
+  const last = stars.slice().reverse().find((st) => st !== first && fits(st));
+  for (const pick of [first, last]) if (pick) makeBig(pick);
   return { pieces: course.pieces, corners: course.corners, segs: course.segs, stars, length };
 }
 
@@ -444,7 +482,70 @@ function foreverFairSeconds(prevKind, kind, t) {
 const FOREVER_KINDS = ["low", "high", "crate", "duct", "drop", "swing", "low", "block", "high", "gap"];
 
 function foreverCourse(seed) {
-  return { pieces: [], corners: [], segs: buildSegments([]), stars: [], length: Infinity, seed, made: 0, sinceCorner: 0, starTo: 100 };
+  return { pieces: [], corners: [], segs: buildSegments([]), stars: [], length: Infinity, seed, made: 0, sinceCorner: 0, starTo: 100, seen: {}, bigNext: 3000 };
+}
+
+// Three runs of the course's own pieces that FOREVER mixes in once the gentle start is over (Brian, Dec 7 2026),
+// each from the second it unlocks at. Their spacing is in seconds of run, so each is as clearable at any speed as
+// at the speed it first comes:
+//   rapid: a low pipe, a bar, a low pipe, a bar, as close as a jump and a duck can follow each other, with a little
+//     to spare;
+//   slide: one long run of ducts he slides the whole way under (once he is down, he stays down to its end);
+//   hop: rows of crates he jumps up onto, one row after another; a jump from one row lands on the next.
+const FOREVER_PATTERNS = [
+  { id: "rapid", from: 30 },
+  { id: "slide", from: 42 },
+  { id: "hop", from: 54 },
+];
+const RAPID_GAP = { jump: 0.62, duck: 0.52 };
+const SLIDE_SECONDS = 1.3;
+const HOP_ROWS = 3;
+const HOP_ROW_SECONDS = 0.5;
+const HOP_GAP_SECONDS = 0.3;
+const ROW_STEP = 26;
+const STEP_TOP = PIPE_TOP + 4;
+
+function foreverPatternFor(course, t) {
+  const open = FOREVER_PATTERNS.filter((q) => t >= q.from);
+  const fresh = open.find((q) => !course.seen[q.id]);
+  if (fresh) return fresh.id;
+  if (!open.length || foreverRand(course) > Math.min(0.3, 0.12 + (t - 30) / 200)) return null;
+  return open[Math.floor(foreverRand(course) * open.length)].id;
+}
+
+// The pattern's first piece goes where a piece would; the rest follow at the pattern's own spacing.
+function placeForeverPattern(course, id, k, o) {
+  const v = (s) => foreverSpeed(s);
+  const tag = "f" + k;
+  const add = (kind, s, extra) => {
+    const p = Object.assign({ id: tag + "-" + course.pieces.filter((q) => q.group === tag).length, kind, lane: 0, s: Math.round(s), group: tag }, extra);
+    course.pieces.push(p);
+    return p;
+  };
+  if (id === "rapid") {
+    o.kind = "low";
+    const first = placePiece(course, { id: tag + "-0", kind: "low", lane: 0, group: tag }, o);
+    let s = first.s;
+    for (const kind of ["high", "low", "high"]) {
+      s += v(s) * (kind === "high" ? RAPID_GAP.jump : RAPID_GAP.duck);
+      add(kind, s);
+    }
+  } else if (id === "slide") {
+    o.kind = "duct";
+    const first = placePiece(course, { id: tag + "-0", kind: "duct", lane: 0, group: tag, slide: true }, o);
+    const n = Math.max(4, Math.round((SLIDE_SECONDS * v(first.s)) / ROW_STEP));
+    for (let i = 1; i < n; i++) add("duct", first.s + i * ROW_STEP, { slide: true });
+  } else {
+    o.kind = "crate";
+    const first = placePiece(course, { id: tag + "-0", kind: "crate", lane: 0, group: tag, hop: true }, o);
+    let s = first.s;
+    const per = Math.max(2, Math.round((HOP_ROW_SECONDS * v(s)) / ROW_STEP));
+    for (let row = 0; row < HOP_ROWS; row++) {
+      if (row) s += (per - 1) * ROW_STEP + HOP_GAP_SECONDS * v(s);
+      for (let i = row ? 0 : 1; i < per; i++) add("crate", s + i * ROW_STEP, { hop: true, row });
+    }
+  }
+  course.seen[id] = true;
 }
 
 function foreverRand(course) {
@@ -480,12 +581,16 @@ function growForever(course, upTo) {
       placeCorner(course, { id: "fturn" + course.corners.length, dir: foreverRand(course) < 0.5 ? -1 : 1 }, o);
       course.sinceCorner = 0;
     } else {
-      const kind = FOREVER_KINDS[Math.floor(foreverRand(course) * FOREVER_KINDS.length)];
-      o.kind = kind;
-      const item = { id: "f" + k, kind, lane: 0 };
-      if (kind === "drop") item.lane = foreverRand(course) < 0.5 ? -1 : 1;
-      if (kind === "block") Object.assign(item, { lane: foreverRand(course) < 0.5 ? -1 : 0, span: 2 });
-      placePiece(course, item, o);
+      const pattern = foreverPatternFor(course, tNow);
+      if (pattern) placeForeverPattern(course, pattern, k, o);
+      else {
+        const kind = FOREVER_KINDS[Math.floor(foreverRand(course) * FOREVER_KINDS.length)];
+        o.kind = kind;
+        const item = { id: "f" + k, kind, lane: 0 };
+        if (kind === "drop") item.lane = foreverRand(course) < 0.5 ? -1 : 1;
+        if (kind === "block") Object.assign(item, { lane: foreverRand(course) < 0.5 ? -1 : 0, span: 2 });
+        placePiece(course, item, o);
+      }
       course.made += 1;
       course.sinceCorner += 1;
     }
@@ -493,7 +598,13 @@ function growForever(course, upTo) {
     const marks = course.pieces.map((p) => p.s).concat(course.corners.map((c) => c.s)).sort((a, b) => a - b);
     const settle = marks.length > 2 ? marks[marks.length - 3] : 0;
     if (settle > course.starTo) {
-      for (const st of layStars(course.pieces, course.corners, course.starTo + 1, settle)) course.stars.push(st);
+      for (const st of layStars(course.pieces, course.corners, course.starTo + 1, settle)) {
+        if (st.s >= course.bigNext && bigStarFits(course.pieces, course.corners, st, foreverSpeed(st.s))) {
+          makeBig(st);
+          course.bigNext = st.s + BIG_EVERY;
+        }
+        course.stars.push(st);
+      }
       course.starTo = settle;
     }
   }
@@ -521,6 +632,23 @@ function feelClock(t) {
   return Math.floor(s / 60) + ":" + (s % 60 < 10 ? "0" : "") + (s % 60);
 }
 
+// FOREVER's score (Brian, Dec 7 2026): the seconds he lasted plus a second for every 4 stars (a big star is 5).
+// Whole seconds, so the card's three numbers add up as shown.
+const STARS_PER_SECOND = 4;
+function foreverScore(seconds, stars) {
+  const run = Math.max(0, Math.round(seconds));
+  const bonus = Math.floor(Math.max(0, stars) / STARS_PER_SECOND);
+  return { run, bonus, total: run + bonus };
+}
+// The card's tally, in seconds after it comes up: the run time, the stars counting into it, then the total.
+const TALLY = Object.freeze({ count: 0.6, perStar: 0.05, countMax: 1.8, total: 0.4 });
+function tallyAt(t, stars) {
+  const len = Math.min(TALLY.countMax, stars * TALLY.perStar);
+  const u = len > 0 ? Math.max(0, Math.min(1, (t - TALLY.count) / len)) : t >= TALLY.count ? 1 : 0;
+  const counted = Math.round(stars * u);
+  return { counted, started: t >= TALLY.count, showTotal: t >= TALLY.count + len + TALLY.total };
+}
+
 function readStore(key) {
   try {
     const raw = localStorage.getItem(key);
@@ -536,8 +664,8 @@ function writeStore(key, value) {
   try { localStorage.setItem(key, String(value)); } catch (e) { /* private mode */ }
 }
 
-export const FEEL_COURSE = Object.freeze({ PIECES, STARS, CORNERS, PIPE_TOP, HALF, TURN_WINDOW, SPEED_FAST, LENGTH, HATCH_S, STAR_STEP, STAR_LEAD, starBank, cornerCueLane });
-export const FEEL_FOREVER = Object.freeze({ foreverCourse, growForever, foreverSpeed, foreverSecondsAt, foreverFairSeconds, SEE });
+export const FEEL_COURSE = Object.freeze({ PIECES, STARS, CORNERS, PIPE_TOP, HALF, TURN_WINDOW, SPEED_FAST, LENGTH, HATCH_S, STAR_STEP, STAR_LEAD, starBank, cornerCueLane, BIG_H, JUMP_H, bigStarFits });
+export const FEEL_FOREVER = Object.freeze({ foreverCourse, growForever, foreverSpeed, foreverSecondsAt, foreverFairSeconds, SEE, FOREVER_PATTERNS, STEP_TOP, BIG_H, bigStarFits, foreverScore, tallyAt, STARS_PER_SECOND });
 // The window Bob washes is the party hall's big window from outside: in the locked hall picture it is 625 by 163
 // (x 37 to 662, y 75 to 238) with its far end rounded, so here it keeps that shape and 625:163, in the rig's units.
 // Through it the party goes on: the locked hall in its 960 by 640 game space with the party's lights and the
@@ -581,6 +709,9 @@ export function startSpacesuitFeel(canvas, options) {
   let laneX = 0;
   let octoX = 0;
   let jumpT = 0;
+  // Standing on a row of crates in a FOREVER hop chain: the height he stands at, and the height a jump left from.
+  let perch = 0;
+  let jumpBase = 0;
   let jumpQueued = false;
   let pointerDuck = false;
   let slideT = 0;
@@ -588,6 +719,12 @@ export function startSpacesuitFeel(canvas, options) {
   let shownStars = 0;
   let chase = 160;
   let chaseGoal = 150;
+  // How far a trip on an obstacle has knocked the octopus back, on top of chase (Brian, Dec 7: it has to really
+  // lose ground, and take a few seconds to make it up).
+  let knock = 0;
+  let knockAt = -10;
+  let knocks = 0;
+  const octoPassed = new Set();
   let lastHit = -10;
   let hitCount = 0;
   let endingT = 0;
@@ -788,9 +925,19 @@ export function startSpacesuitFeel(canvas, options) {
   }
 
   function jumpH() {
-    if (jumpT <= 0) return 0;
+    if (jumpT <= 0) return perch;
     const u = 1 - jumpT / JUMP_T;
-    return 4 * JUMP_H * u * (1 - u);
+    return 4 * JUMP_H * u * (1 - u) + jumpBase * (1 - u);
+  }
+
+  // The crate row of a hop chain under him, and whether he is under a long slide.
+  function rowUnder() {
+    for (const p of C.pieces) if (p.hop && Math.abs(p.s - progress) <= 16) return p;
+    return null;
+  }
+  function underSlide() {
+    for (const p of C.pieces) if (p.slide && p.s - progress <= 20 && p.s - progress >= -20) return true;
+    return false;
   }
 
   function duckingNow() {
@@ -827,19 +974,39 @@ export function startSpacesuitFeel(canvas, options) {
     return C.pieces.find((p) => p.kind === "drop" && s > p.s - 20 && s < p.s + 42) || null;
   }
 
+  // The octopus runs into every jump and duck thing, and a side block in the lane it is in; it floats over a gap.
+  function octoTrips(p) {
+    if (phase !== "play" || p.kind === "boost" || p.kind === "gap" || p.kind === "drop") return false;
+    if (p.kind === "block") return Math.abs(octoX - p.lane) < 0.6;
+    return true;
+  }
+
+  function octoTrip() {
+    knock = Math.min(KNOCK_MAX, knock + KNOCK);
+    knockAt = playTime;
+    knocks += 1;
+  }
+
+  // 0 to 1 over the trip's recoil: it rocks back with its arms thrown up.
+  function octoRecoil() {
+    const u = (playTime - knockAt) / RECOIL_LEN;
+    return phase === "play" && u >= 0 && u < 1 ? Math.sin(u * Math.PI) : 0;
+  }
+
   function stumble(id) {
     if (hits[hits.length - 1] === id) return;
     hits.push(id);
     shake = 0.22;
     wobble[id] = 0.4;
     jumpT = 0;
+    knock = 0;
     chaseGoal = Math.max(34, chase - 90);
     chase = chaseGoal;
     dragT = 1.15;
     hitCount += 1;
     const close = lastHit > 0 && playTime - lastHit < PAIR;
     lastHit = playTime;
-    if (close || hitCount >= 3 || chase < 30) lose();
+    if (close || hitCount >= 3 || chase + knock < 30) lose();
   }
 
   function lose() {
@@ -849,6 +1016,7 @@ export function startSpacesuitFeel(canvas, options) {
     grabT = 0;
     chase = 30;
     chaseGoal = 30;
+    knock = 0;
   }
 
   function win() {
@@ -875,7 +1043,7 @@ export function startSpacesuitFeel(canvas, options) {
     flies.length = 0;
     card = "forever";
     cardTime = 0;
-    const time = Math.round(finishTime * 10) / 10;
+    const time = foreverScore(finishTime, shownStars).total;
     const prevT = readStore(FOREVER_TIME);
     const prevS = readStore(FOREVER_STARS);
     bestTime = prevT == null ? time : Math.max(prevT, time);
@@ -911,6 +1079,8 @@ export function startSpacesuitFeel(canvas, options) {
     laneX = 0;
     octoX = 0;
     jumpT = 0;
+    perch = 0;
+    jumpBase = 0;
     jumpQueued = false;
     pointerDuck = false;
     slideT = 0;
@@ -918,6 +1088,10 @@ export function startSpacesuitFeel(canvas, options) {
     shownStars = 0;
     chase = 160;
     chaseGoal = 150;
+    knock = 0;
+    knockAt = -10;
+    knocks = 0;
+    octoPassed.clear();
     lastHit = -10;
     hitCount = 0;
     shake = 0;
@@ -953,11 +1127,15 @@ export function startSpacesuitFeel(canvas, options) {
     cleared.clear();
     flies.length = 0;
     for (const k in wobble) delete wobble[k];
-    if (opts.from > 0 && !forever) {
+    if (opts.from > 0) {
+      if (forever) growForever(C, opts.from + SEE + 1600);
       progress = Math.min(C.length - 10, opts.from);
       turned = segAt(progress);
       playTime = 1.5;
-      for (const p of C.pieces) if (p.s < progress) cleared.add(p.id);
+      for (const p of C.pieces) if (p.s < progress) {
+        cleared.add(p.id);
+        octoPassed.add(p.group || p.id);
+      }
       C.stars.forEach((s) => { if (s.s < progress) got.add(s); });
     }
   }
@@ -1048,8 +1226,24 @@ export function startSpacesuitFeel(canvas, options) {
     else if (playTime - lastHit > 6.5) chaseGoal = Math.min(190, chaseGoal + 16 * dt);
     const pull = playTime < 0.9 ? 3.4 : 2.4;
     chase += (chaseGoal - chase) * Math.min(1, dt * pull);
-    if (jumpQueued && jumpT <= 0) jumpT = JUMP_T;
+    knock -= knock * Math.min(1, dt * KNOCK_PULL);
+    if (knock < 0.5) knock = 0;
+    if (jumpQueued && jumpT <= 0) {
+      jumpT = JUMP_T;
+      jumpBase = perch;
+      perch = 0;
+    }
     jumpQueued = false;
+    if (forever) {
+      const row = rowUnder();
+      if (row && jumpT > 0 && jumpT < JUMP_T * 0.5 && jumpH() <= STEP_TOP + 6) {
+        jumpT = 0;
+        perch = STEP_TOP;
+        landT = LAND;
+      } else if (!row && jumpT <= 0 && perch > 0) perch = Math.max(0, perch - dt * 190);
+      // Once he is down under a long slide he stays down to its end, from a swipe as well as the held DUCK button.
+      if (duckingNow() && underSlide()) slideT = Math.max(slideT, 0.12);
+    }
 
     const h = jumpH();
     for (const star of C.stars) {
@@ -1069,8 +1263,15 @@ export function startSpacesuitFeel(canvas, options) {
     }
 
     for (const p of C.pieces) {
-      if (cleared.has(p.id)) continue;
       const ahead = p.s - progress;
+      // The octopus reaches a piece when it is as far behind him as the octopus is; a pattern is one thing to trip on,
+      // and the thing he stumbled on does not trip it (his stumble brings it right up behind him).
+      const key = p.group || p.id;
+      if (!octoPassed.has(key) && ahead < -Math.max(-OCTO_AT, chase + knock)) {
+        octoPassed.add(key);
+        if (octoTrips(p) && !hits.includes(key)) octoTrip();
+      }
+      if (cleared.has(p.id)) continue;
       if (ahead < -40 - (forever ? spd * dt : 0)) {
         cleared.add(p.id);
         continue;
@@ -1091,7 +1292,7 @@ export function startSpacesuitFeel(canvas, options) {
       if (!occupied(p, ahead, spd * dt)) continue;
       if (bad(p)) {
         if (p.kind === "gap" || p.kind === "drop") lose();
-        else stumble(p.id);
+        else stumble(p.group || p.id);
       }
       cleared.add(p.id);
       if (phase !== "play") return;
@@ -1163,8 +1364,9 @@ export function startSpacesuitFeel(canvas, options) {
       outfit: { ...partyOutfit },
       cardTitle: card ? cardTitle() : "",
       bestLine: card === "forever" ? foreverBestLine() : "",
+      tally: card === "forever" ? Object.assign({ cardTime }, foreverScore(finishTime, shownStars), tallyAt(cardTime, shownStars)) : null,
       // For the sims only: what is on the walkway ahead, as far as he can see.
-      upcoming: opts.look ? C.pieces.filter((p) => p.kind !== "boost" && !cleared.has(p.id) && p.s - progress > -40 && p.s - progress < SEE).map((p) => ({ id: p.id, kind: p.kind, ahead: p.s - progress, lane: p.kind === "drop" || p.kind === "block" ? openLane(p) : p.lane })) : null,
+      upcoming: opts.look ? C.pieces.filter((p) => p.kind !== "boost" && !cleared.has(p.id) && p.s - progress > -40 && p.s - progress < SEE).map((p) => ({ id: p.id, group: p.group, kind: p.kind, ahead: p.s - progress, lane: p.kind === "drop" || p.kind === "block" ? openLane(p) : p.lane })) : null,
       lean: leanNow,
       ring: ringT > 0,
       starGap: opts.measure && phase === "play" ? starGapNow() : null,
@@ -1197,7 +1399,11 @@ export function startSpacesuitFeel(canvas, options) {
       glow,
       jumping: jumpT > 0,
       ducking: duckingNow(),
-      chase,
+      chase: chase + knock,
+      perch,
+      height: jumpH(),
+      knock,
+      knocks,
       hits: hits.slice(),
       hat: lastHit > 0 ? Math.max(0, (playTime - lastHit) / 0.6) : 0,
       act,
@@ -1352,6 +1558,7 @@ export function startSpacesuitFeel(canvas, options) {
     syncView();
     const p = toLogical(e);
     const m = layout();
+    if (phase === "intro") return;
     if (card === "win") {
       if (cardTime < 0.25) return;
       if (hitRect(p, m.next)) endWin();
@@ -1936,9 +2143,12 @@ export function startSpacesuitFeel(canvas, options) {
   // passes in front of him), each list far to near, so nothing is ever painted over a thing in front of it.
   function thingsInView(near) {
     const list = [];
+    const up = jumpH() >= STEP_TOP - 1;
     for (const p of C.pieces) {
       const z = PLAYER_Z + (p.s - progress);
-      if (z > 55 && z < PLAYER_Z + SEE && (near ? z < PLAYER_Z : z >= PLAYER_Z)) list.push({ p, z });
+      // A crate row he is up on draws under him.
+      const far = z >= PLAYER_Z || (up && p.hop && z > PLAYER_Z - 40);
+      if (z > 55 && z < PLAYER_Z + SEE && (near ? !far : far)) list.push({ p, z });
     }
     for (const st of C.stars) {
       if (got.has(st)) continue;
@@ -1956,7 +2166,7 @@ export function startSpacesuitFeel(canvas, options) {
   }
 
   function paintPiece(p, z) {
-    const wob = wobble[p.id] || 0;
+    const wob = wobble[p.group || p.id] || 0;
     ctx.save();
     if (wob > 0) {
       const c = project(0, 12, z);
@@ -2806,7 +3016,7 @@ export function startSpacesuitFeel(canvas, options) {
   }
 
   function octoSurge() {
-    return Math.max(0, Math.min(1, (165 - Math.max(24, chase)) / 115));
+    return Math.max(0, Math.min(1, (165 - Math.max(24, chase + knock)) / 115));
   }
 
   // Every 2.5 to 5 seconds it lunges for him, some lunges harder than others, then drops back.
@@ -2837,8 +3047,8 @@ export function startSpacesuitFeel(canvas, options) {
     dropShadow(x, y - 2 * sc, sc * 44, sc * 10);
     ctx.save();
     ctx.translate(x, yy);
-    ctx.rotate(Math.sin(ph) * 0.05);
-    ctx.scale(sc, sc);
+    ctx.rotate(Math.sin(ph) * 0.05 + (o.tilt || 0));
+    ctx.scale(sc * (1 + 0.12 * (o.squash || 0)), sc * (1 - 0.14 * (o.squash || 0)));
     drawOctoBack({ ph, hunch: o.hunch || 0, tipL: tips[0], tipR: tips[1], hatLift: hatLift || 0, skipRight: !!o.skipRight });
     if (held) {
       ctx.translate(tips[1].x, tips[1].y);
@@ -2873,7 +3083,10 @@ export function startSpacesuitFeel(canvas, options) {
     const want = V.w / 2 + (hero.x - V.w / 2) * 0.7;
     const x = lo < hi ? Math.max(lo, Math.min(hi, want)) : V.w / 2;
     const clean = deckY + 8 + 132 * sc;
-    const y = Math.min(V.h - 16 * sc, clean - surge * 26 * sq);
+    // Knocked back it drops nearer the camera, lower on the screen, and climbs back as it catches up.
+    const fall = Math.min(1, knock / KNOCK);
+    const y = Math.min(V.h - 16 * sc, clean - surge * 26 * sq + fall * 38 * sq);
+    const recoil = octoRecoil();
     const body = { x: x - 56 * sc, y: y - 140 * sc, w: 112 * sc, h: 164 * sc };
     const meets = (b) => body.x < b.x + b.w && body.x + body.w > b.x && body.y < b.y + b.h && body.y + body.h > b.y;
     octoClear = !meets(m.duck) && !meets(m.jump);
@@ -2895,7 +3108,11 @@ export function startSpacesuitFeel(canvas, options) {
       paintOctoAt(x, y, sc, 1, aim, null, 0, { ph, tips, hunch: 1, skipRight: true });
       return;
     }
-    paintOctoAt(x, y, sc, reach, aim, held, 0, { hunch: surge });
+    if (recoil > 0) {
+      reach = 1;
+      aim = { l: { x: x - 70 * sc, y: y - 200 * sc }, r: { x: x + 70 * sc, y: y - 200 * sc } };
+    }
+    paintOctoAt(x, y, sc, reach, aim, held, 0, { hunch: surge * (1 - recoil), tilt: recoil * 0.3 * (knocks % 2 ? 1 : -1), squash: recoil });
   }
 
   // The grabbing tentacle bends out past his right side so his body stays clear.
@@ -3032,7 +3249,7 @@ export function startSpacesuitFeel(canvas, options) {
     ctx.strokeStyle = "#1e2430";
     ctx.strokeRect(hx, y - 5, 8, h + 10);
     drawSquatchHead(ctx, x + 8 + u * span, y + h / 2, 6);
-    const behind = Math.max(0, Math.min(1, (progress - chase) / C.length));
+    const behind = Math.max(0, Math.min(1, (progress - chase - knock) / C.length));
     ctx.beginPath();
     ctx.arc(x + 8 + behind * span, y + h / 2 + 1, 5, 0, Math.PI * 2);
     ctx.fillStyle = "#dc7896";
@@ -3646,7 +3863,7 @@ export function startSpacesuitFeel(canvas, options) {
   }
 
   function foreverBestLine() {
-    return WORDS.highScore + "   " + feelClock(bestTime == null ? finishTime : bestTime) + "   ★ " + (bestStars == null ? shownStars : bestStars);
+    return WORDS.highScore + "   " + feelClock(bestTime == null ? foreverScore(finishTime, shownStars).total : bestTime) + "   ★ " + (bestStars == null ? shownStars : bestStars);
   }
 
   function cardTitle() {
@@ -3680,12 +3897,21 @@ export function startSpacesuitFeel(canvas, options) {
     ctx.font = "bold " + (V.phone ? 26 : 32) + 'px "Trebuchet MS", Arial, sans-serif';
     ctx.fillText(cardTitle(), V.w / 2, row(58));
     if (card === "forever") {
-      ctx.font = "bold " + (V.phone ? 40 : 46) + 'px "Trebuchet MS", Arial, sans-serif';
-      ctx.fillText(feelClock(finishTime), V.w / 2, row(116));
-      ctx.font = "bold " + (V.phone ? 24 : 28) + 'px "Trebuchet MS", Arial, sans-serif';
-      ctx.fillText("★ " + shownStars, V.w / 2, row(166));
-      ctx.font = "bold 18px \"Trebuchet MS\", Arial, sans-serif";
-      ctx.fillText(foreverBestLine(), V.w / 2, row(206));
+      // The tally plays once: the run time, the stars counting up into it, then the total, which stays.
+      const sc = foreverScore(finishTime, shownStars);
+      const ta = tallyAt(cardTime, shownStars);
+      ctx.font = "bold " + (V.phone ? 26 : 30) + 'px "Trebuchet MS", Arial, sans-serif';
+      ctx.fillText(feelClock(sc.run), V.w / 2, row(96));
+      if (ta.started) {
+        ctx.font = "bold " + (V.phone ? 22 : 24) + 'px "Trebuchet MS", Arial, sans-serif';
+        ctx.fillText("★ " + ta.counted + "   +" + Math.floor(ta.counted / STARS_PER_SECOND) + " s", V.w / 2, row(134));
+      }
+      if (ta.showTotal) {
+        ctx.font = "bold " + (V.phone ? 38 : 44) + 'px "Trebuchet MS", Arial, sans-serif';
+        ctx.fillText("= " + feelClock(sc.total), V.w / 2, row(176));
+        ctx.font = "bold 18px \"Trebuchet MS\", Arial, sans-serif";
+        ctx.fillText(foreverBestLine(), V.w / 2, row(212));
+      }
       cardButton(m.again, WORDS.again);
       cardButton(m.give, WORDS.giveUp);
     } else if (card === "win") {
@@ -3773,8 +3999,40 @@ export function startSpacesuitFeel(canvas, options) {
         if (onTick) onTick(snapshot());
       }
     }
+    showSkip(phase === "intro" && introT >= SKIP.after);
     if (phase !== "play" && onTick) onTick(snapshot());
     paint();
+  }
+
+  // The opening's skip button: the game's own (skip.js), in the top-right corner, up from 3 seconds in.
+  let skipBtn = null;
+  function showSkip(on) {
+    if (!on) {
+      if (skipBtn && skipBtn.style.display !== "none") skipBtn.style.display = "none";
+      return;
+    }
+    if (!skipBtn) {
+      skipBtn = document.createElement("button");
+      skipBtn.type = "button";
+      skipBtn.id = "ss-skip";
+      skipBtn.style.cssText = SKIP_BUTTON_CSS;
+      skipBtn.style.position = "fixed";
+      skipBtn.style.zIndex = "5";
+      skipBtn.style.top = "calc(6px + env(safe-area-inset-top, 0px))";
+      skipBtn.style.right = "calc(6px + env(safe-area-inset-right, 0px))";
+      skipBtn.textContent = WORDS.skip;
+      skipBtn.setAttribute("aria-label", "Skip");
+      const press = (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (phase === "intro" && introT >= SKIP.after) phase = "play";
+        showSkip(false);
+      };
+      skipBtn.addEventListener("pointerdown", press);
+      skipBtn.addEventListener("click", (ev) => ev.stopPropagation());
+      document.body.appendChild(skipBtn);
+    }
+    if (skipBtn.style.display !== "block") skipBtn.style.display = "block";
   }
 
   function stop() {
@@ -3786,6 +4044,8 @@ export function startSpacesuitFeel(canvas, options) {
     canvas.removeEventListener("pointercancel", onPointerUp);
     window.removeEventListener("keydown", onKeyDown);
     window.removeEventListener("keyup", onKeyUp);
+    if (skipBtn) skipBtn.remove();
+    skipBtn = null;
   }
 
   // The opening plays once, by itself, when the page starts; PLAY AGAIN and FOREVER go straight to the run.

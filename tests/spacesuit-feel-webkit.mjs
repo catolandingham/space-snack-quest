@@ -113,7 +113,7 @@ try {
     await sleep(600);
     const first = await page.evaluate(SHOW);
     check("in WebKit at iPhone size the page draws its first frame of the opening", first.colours > 20 && first.phase === "intro", first);
-    await page.waitForFunction(() => window.__game.snapshot().phase === "play", null, { timeout: 15000 });
+    await page.waitForFunction(() => window.__game.snapshot().phase === "play", null, { timeout: 40000 });
     await sleep(800);
     const run = await page.evaluate(SHOW);
     check("in WebKit the opening plays through every beat into the run, still drawing", run.phase === "play" && run.colours > 20, run);
@@ -127,7 +127,7 @@ try {
     await page.waitForFunction(() => window.__game, null, { timeout: 15000 });
     await sleep(3000);
     const waiting = await page.evaluate(SHOW);
-    await page.waitForFunction(() => window.__game.snapshot().phase === "play", null, { timeout: 20000 });
+    await page.waitForFunction(() => window.__game.snapshot().phase === "play", null, { timeout: 45000 });
     await sleep(800);
     const after = await page.evaluate(SHOW);
     check("while the pictures load the opening keeps drawing and makes only a few canvases", waiting.colours > 3 && waiting.canvases <= 4 && after.canvases <= 4, { waiting, after });
@@ -139,7 +139,7 @@ try {
   {
     const { ctx, page, errors } = await open(false, true);
     await page.waitForFunction(() => window.__game, null, { timeout: 15000 });
-    await page.waitForFunction(() => window.__game.snapshot().phase === "play", null, { timeout: 20000 }).catch(() => {});
+    await page.waitForFunction(() => window.__game.snapshot().phase === "play", null, { timeout: 45000 }).catch(() => {});
     await sleep(800);
     const after = await page.evaluate(SHOW);
     check("with the pictures served from another site (as githack does) the opening plays into the run with no error", after.phase === "play" && after.colours > 20 && after.errors.length === 0 && errors.length === 0, { after, page: errors });
@@ -149,7 +149,7 @@ try {
   {
     const { ctx, page } = await open(false, "refused");
     await page.waitForFunction(() => window.__game, null, { timeout: 15000 });
-    await page.waitForFunction(() => window.__game.snapshot().phase === "play", null, { timeout: 20000 }).catch(() => {});
+    await page.waitForFunction(() => window.__game.snapshot().phase === "play", null, { timeout: 45000 }).catch(() => {});
     await sleep(800);
     const after = await page.evaluate(() => ({ phase: window.__game.snapshot().phase, errors: window.__game.frameErrors.slice(), pictures: Object.keys(window.__pictures).sort() }));
     const want = ["octopus.png", "hall-room-empty-v3.png"];
@@ -168,7 +168,7 @@ try {
         return fill.apply(this, a);
       };
     });
-    await page.waitForFunction(() => window.__game.snapshot().phase === "play", null, { timeout: 15000 });
+    await page.waitForFunction(() => window.__game.snapshot().phase === "play", null, { timeout: 40000 });
     await sleep(800);
     const after = await page.evaluate(SHOW);
     check("a frame that throws is logged once and the page keeps drawing into the run", after.errors.length === 1 && after.errors[0] === "one bad frame" && after.phase === "play" && after.colours > 20, { after, page: errors });

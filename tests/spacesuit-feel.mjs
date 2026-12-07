@@ -55,7 +55,7 @@ const CAREFUL = `function (s) {
         if (s.lane < a.lane) right = true;
         else if (s.lane > a.lane) left = true;
       }
-    } else jump = true;
+    } else jump = !(s.perch > 0) || window.__pulse % 4 < 2;
   }
   return { jump: jump, duck: duck, left: left, right: right };
 }`;
@@ -99,6 +99,34 @@ check("bests are saved on the device", src.includes('"ssq_parkour_best_time"') &
   check("a saved outfit is read on the live site's key and on a preview site's key", JSON.stringify(readPartyOutfit(store({ "ssq-party-outfit": JSON.stringify(mine) }))) === JSON.stringify(mine) && JSON.stringify(readPartyOutfit(store({ "ssq-day2-party-outfit": JSON.stringify(mine) }))) === JSON.stringify(mine));
   check("a broken, half or doubled outfit falls back to the default", [ "{", JSON.stringify({ head: "bow" }), JSON.stringify({ ...mine, face: "bow" }), JSON.stringify({ ...mine, legs: "cape" }) ].every((raw) => JSON.stringify(readPartyOutfit(store({ "ssq-party-outfit": raw }))) === def));
   check("source guard: this page never writes the outfit", !src.includes("keepPartyOutfit") && !readFileSync(join(root, "src/modules/spacesuit-intro.js"), "utf8").includes("keepPartyOutfit"));
+  {
+    // Brian, Dec 7 2026: a big star is always up high, so it takes a jump, and only where that jump is fair.
+    const { BIG_H, JUMP_H, bigStarFits, SPEED_FAST, CORNERS, PIECES } = FEEL_COURSE;
+    const reach = (h) => Math.abs(h - BIG_H) < 22; // (the pickup rule: within 22 of his height)
+    check("a big star floats where only a jump reaches it: not running or ducking (height 0), not standing on a hop row, but at the top of a jump", !reach(0) && !reach(FEEL_FOREVER.STEP_TOP) && reach(JUMP_H) && src.includes("Math.abs(h - star.h) < 22"), { BIG_H, JUMP_H, STEP_TOP: FEEL_FOREVER.STEP_TOP });
+    const courseBig = FEEL_COURSE.STARS.filter((st) => (st.n || 1) > 1);
+    const fair = (st, pieces, corners, v) => st.h === BIG_H && bigStarFits(pieces, corners, st, v) && !corners.some((c) => st.s > c.s - 1.7 * v && st.s < c.s + 150) && !pieces.some((p) => ["high", "duct", "swing"].includes(p.kind) && Math.abs(p.s - st.s) < v * 0.4);
+    check("on the regular course both big stars are up high, each where the jump is fair (no bar or duct over it or just ahead, no corner's swipe window)", courseBig.length === 2 && courseBig.every((st) => fair(st, PIECES, CORNERS, SPEED_FAST * 1.2)), courseBig);
+    const fBig = [12345, 777, 42].map((seed) => {
+      const fc = FEEL_FOREVER.foreverCourse(seed);
+      FEEL_FOREVER.growForever(fc, 120000);
+      const big = fc.stars.filter((st) => (st.n || 1) > 1);
+      const bad = big.filter((st) => !fair(st, fc.pieces, fc.corners, FEEL_FOREVER.foreverSpeed(st.s)) || fc.pieces.some((p) => p.group && Math.abs(p.s - st.s) < FEEL_FOREVER.foreverSpeed(st.s)));
+      return { seed, n: big.length, low: fc.stars.filter((st) => (st.n || 1) === 1 && st.h >= BIG_H).length, bad };
+    });
+    check("in FOREVER every big star is up high too, never in a pattern (the rapid run, the long slide, the hop chain), never under a bar or in a corner's swipe window", fBig.every((r) => r.n >= 2 && r.bad.length === 0 && r.low === 0), fBig);
+  }
+  {
+    const fs = FEEL_FOREVER.foreverScore;
+    const cases = [
+      [[60, 0], 60], [[60, 3], 60], [[60, 4], 61], [[60, 7], 61], [[60, 8], 62],
+      [[60, 5], 61], [[60, 5 + 3], 62], [[100.4, 41], 110], [[100.6, 40], 111], [[0, 0], 0],
+    ].map(([[t, s], want]) => ({ t, s, want, got: fs(t, s) }));
+    check("FOREVER's score is the time he lasted plus a second for every 4 stars: 4 stars add 1 s, 3 add nothing, a big star (5) adds 1 s, a big star and 3 small (8) add 2 s, whole seconds", cases.every((c) => c.got.total === c.want && c.got.total === c.got.run + c.got.bonus), cases);
+    const ta = FEEL_FOREVER.tallyAt;
+    const steps = [0, 0.3, 0.7, 1.2, 2, 3, 30].map((t) => ({ t, ...ta(t, 40) }));
+    check("the FOREVER card's tally plays once and stays: the run time first, then the stars count up into it, then the total, and it never goes back", !steps[0].started && steps[2].started && steps[2].counted > 0 && steps[2].counted < 40 && steps.slice(1).every((x, i) => x.counted >= steps[i].counted) && !steps[3].showTotal && steps[5].showTotal && steps[6].counted === 40 && steps[6].showTotal, steps);
+  }
   check("the FOREVER end card has its own title, Brian's \"What a run!\", and the lose card keeps its words", src.includes('foreverOver: "What a run!",') && src.includes('if (card === "forever") return WORDS.foreverOver;') && src.includes('lose: "The octopus got your hat!",'));
 }
 
@@ -166,7 +194,10 @@ check("bests are saved on the device", src.includes('"ssq_parkour_best_time"') &
       return new Set(before.concat(after).map((st) => st.lane)).size === 1 && before.length === 3 && after.length === 3;
     });
     const sp = [3000, 10000, 20000, 40000].map((s) => FEEL_FOREVER.foreverSpeed(s));
-    const kinds = new Set(fc.pieces.map((p) => p.kind));
+    // (two seeds: the patterns take turns from the single pieces, so one seed's first minute can miss a kind)
+    const fc2 = FEEL_FOREVER.foreverCourse(777);
+    FEEL_FOREVER.growForever(fc2, 120000);
+    const kinds = new Set(fc.pieces.concat(fc2.pieces).map((p) => p.kind));
     // Seconds between obstacles near the start and after a long run.
     const every = (a, b) => { const ps = fc.pieces.filter((p) => p.kind !== "boost" && p.s >= a && p.s < b); return ps.slice(1).reduce((n, p, i) => n + (p.s - ps[i].s) / FEEL_FOREVER.foreverSpeed(p.s), 0) / Math.max(1, ps.length - 1); };
     const early = +every(0, 12000).toFixed(2);
@@ -178,14 +209,32 @@ check("bests are saved on the device", src.includes('"ssq_parkour_best_time"') &
     check("FOREVER runs at the course's own gentle speed for its first 27 seconds, then climbs with no top", ramp.at27 > 25 && ramp.at27 < 30 && ramp.v27 === 196 && ramp.v4min > 900 && ramp.t4min < 250, ramp);
     const lc = FEEL_FOREVER.foreverCourse(777);
     FEEL_FOREVER.growForever(lc, 120000);
-    const pairs = lc.pieces.slice(1).map((p, i) => ({ a: lc.pieces[i], b: p })).filter(({ a, b }) => !lc.corners.some((c) => c.s > a.s && c.s < b.s)).map(({ a, b }) => {
+    // The crates of one hop row and the ducts of one long slide are one thing to clear, not a pair.
+    const onePiece = (a, b) => a.group && a.group === b.group && ((a.slide && b.slide) || (a.hop && b.hop && a.row === b.row));
+    const pairs = lc.pieces.slice(1).map((p, i) => ({ a: lc.pieces[i], b: p })).filter(({ a, b }) => !onePiece(a, b) && !lc.corners.some((c) => c.s > a.s && c.s < b.s)).map(({ a, b }) => {
       const t = FEEL_FOREVER.foreverSecondsAt(a.s);
-      return { t: Math.round(t), pair: a.kind + ">" + b.kind, sec: (b.s - a.s) / FEEL_FOREVER.foreverSpeed(a.s), need: FEEL_FOREVER.foreverFairSeconds(a.kind, b.kind, 0) };
+      return { t: Math.round(t), pair: a.kind + ">" + b.kind, sec: (b.s - a.s) / FEEL_FOREVER.foreverSpeed(a.s), need: FEEL_FOREVER.foreverFairSeconds(a.kind, b.kind, 0), hopGap: !!(a.hop && b.hop && a.group === b.group) };
     });
-    const unfair = pairs.filter((x) => x.t < 100 && x.sec < x.need - 0.02);
+    const unfair = pairs.filter((x) => x.t < 100 && x.sec < x.need - 0.02 && !x.hopGap);
     check("for its first 100 seconds FOREVER never puts two obstacles closer than a player needs to land, fall or slide", unfair.length === 0 && pairs.filter((x) => x.t < 100).length > 12, unfair.slice(0, 5));
     const unclearable = pairs.filter((x) => x.t > 220 && x.sec < x.need * 0.6);
     check("past about 3.7 minutes FOREVER brings pairs too close for anyone, so no run lasts for ever", unclearable.length > 3, { n: unclearable.length, first: unclearable[0] });
+    // Brian, Dec 7 2026: three new FOREVER patterns, after the gentle start, each clearable where it first comes.
+    const groups = {};
+    for (const p of lc.pieces) if (p.group) (groups[p.group] = groups[p.group] || []).push(p);
+    const pats = Object.values(groups).map((g) => ({ kind: g[0].hop ? "hop" : g[0].slide ? "slide" : "rapid", t: FEEL_FOREVER.foreverSecondsAt(g[0].s), g }));
+    const firstOf = (k) => pats.find((x) => x.kind === k);
+    const fr = firstOf("rapid"), fs = firstOf("slide"), fh = firstOf("hop");
+    const v = (s) => FEEL_FOREVER.foreverSpeed(s);
+    const rapidOk = fr && fr.g.map((p) => p.kind).join() === "low,high,low,high" && fr.g.slice(1).every((p, i) => (p.s - fr.g[i].s) / v(fr.g[i].s) >= FEEL_FOREVER.foreverFairSeconds(fr.g[i].kind, p.kind, 0));
+    const slideSec = fs && (fs.g[fs.g.length - 1].s - fs.g[0].s) / v(fs.g[0].s);
+    const rows = fh && [0, 1, 2].map((r) => fh.g.filter((p) => p.row === r || (r === 0 && p.row == null)));
+    const rowSec = rows && rows.map((r) => (r[r.length - 1].s - r[0].s + 32) / v(r[0].s));
+    const gapSec = rows && rows.slice(1).map((r, i) => (r[0].s - rows[i][rows[i].length - 1].s - 32) / v(r[0].s));
+    check("FOREVER mixes in the three new patterns after its gentle first 27 seconds: rapid jump-duck, a long slide and a hop chain", fr && fs && fh && Math.min(fr.t, fs.t, fh.t) > 27 && fr.t < fs.t && fs.t < fh.t && pats.length >= 6, pats.map((x) => x.kind + "@" + Math.round(x.t)));
+    check("the rapid pattern is a low pipe, a bar, a low pipe and a bar, each as far apart as a jump or duck needs", rapidOk, fr && fr.g.map((p) => p.kind + "@" + p.s));
+    check("the long slide is one run of ducts over a second long", slideSec >= 1.1, { slideSec });
+    check("the hop chain is three crate rows, each long enough to land on (0.45 s or more) with short gaps a jump from one row clears (0.1 to 0.4 s)", rowSec && rowSec.every((x) => x >= 0.45) && gapSec.every((x) => x >= 0.1 && x <= 0.4), { rowSec, gapSec });
     const warnAt3 = FEEL_FOREVER.SEE / FEEL_FOREVER.foreverSpeed(55000);
     check("FOREVER still shows an obstacle over a second before he reaches it 2.7 minutes in", warnAt3 > 1, { at: Math.round(FEEL_FOREVER.foreverSecondsAt(55000)), warn: +warnAt3.toFixed(2) });
     // A jump or duck may sit inside a corner's 1.7 second swipe window; a dodge (a swipe) never does, and nothing
@@ -203,7 +252,7 @@ check("bests are saved on the device", src.includes('"ssq_parkour_best_time"') &
     const fCue = fc.corners.filter((c) => c.s < 55000).filter((c) => fc.stars.filter((st) => st.s > c.s && st.s < c.s + 900).slice(0, 3).some((st) => st.lane !== FEEL_COURSE.cornerCueLane(fc.pieces, c)));
     check("in FOREVER too, every corner's blue bend is drawn in the lane of the stars after the turn", fCue.length === 0, fCue.map((c) => c.id));
   }
-  check("stars sit on the deck, never up in the air where a bar or a hole could cover them", STARS.every((st) => st.h <= PIPE_TOP + 4), [...new Set(STARS.map((st) => st.h))]);
+  check("small stars sit on the deck, and only big stars are up in the air, at jump height", STARS.every((st) => ((st.n || 1) > 1 ? st.h === FEEL_COURSE.BIG_H : st.h <= PIPE_TOP + 4)), [...new Set(STARS.map((st) => (st.n || 1) + "@" + st.h))]);
 }
 
 const server = await startServer();
@@ -225,7 +274,7 @@ function bootSource(extra) {
   return `window.__result = null; window.__rng = null;
     window.__boot = (window.__boot || 0) + 1;
     var bootId = window.__boot;
-    window.__state = null; window.__cueLanes = {}; window.__endViews = 0; window.__endOverlap = null; window.__washerGap = Infinity; window.__guestPx = 0; window.__offSum = 0; window.__offN = 0; window.__gapMin = null; window.__intros = [];
+    window.__state = null; window.__cueLanes = {}; window.__endViews = 0; window.__endOverlap = null; window.__washerGap = Infinity; window.__guestPx = 0; window.__offSum = 0; window.__offN = 0; window.__gapMin = null; window.__intros = []; window.__trips = []; window.__hitLog = []; window.__lastChase = null; window.__perchSeen = false;
     window.__game = startSpacesuitFeel(document.getElementById("game"), {
       speed: ${extra.speed || 1},
       ${extra.drive ? "drive: (" + extra.drive + ")," : ""}
@@ -233,7 +282,8 @@ function bootSource(extra) {
       ${extra.measure ? "measure: true," : ""}
       ${extra.from ? "from: " + extra.from + "," : ""}
       ${extra.forever ? "forever: true," : ""}
-      onTick: function (s) { s.boot = bootId; if (s.turnCue === "open" && s.cueLane != null) window.__cueLanes[s.turned] = s.cueLane; if (s.endView) { window.__endViews += 1; var ov = s.endView.piece.some(function (b) { var d = s.endView.door; return b[0] < d[2] && d[0] < b[2] && b[1] < d[3] && d[1] < b[3]; }); if (ov && !window.__endOverlap) window.__endOverlap = { x: s.x, view: s.endView }; } if (s.phase === "play" && s.hat > 0.02 && s.hat < 1) window.__hatPopped = true; if (s.octoClear === false && (s.phase === "play" || s.phase === "grab")) window.__octoTouched = true; if (s.washerOnDome === false) window.__washerOff = true; if (s.windowView === "hall") window.__hallSeen = Math.max(window.__hallSeen || 0, s.hallGuests); if (s.intro && window.__intros[window.__intros.length - 1] !== s.intro) window.__intros.push(s.intro); if (s.starGap && (!window.__gapMin || s.starGap.gap < window.__gapMin.gap)) window.__gapMin = { gap: +s.starGap.gap.toFixed(1), pair: s.starGap.pair, x: Math.round(s.x) }; if (s.washer) { window.__offSum += s.washer.offLeft; window.__offN += 1; window.__washerGap = Math.min(window.__washerGap, s.washer.gap); if (s.washer.guestsOn) window.__guestPx = Math.max(window.__guestPx, s.washer.guestPx); } window.__state = s; },
+      ${extra.seed ? "seed: " + extra.seed + "," : ""}
+      onTick: function (s) { s.boot = bootId; var hl = window.__hitLog; if (s.hits && s.hits.length > hl.length) hl.push({ t: s.seconds, before: window.__lastChase, after: s.chase }); hl.forEach(function (k) { if (k.at05 == null && s.seconds >= k.t + 0.5) k.at05 = s.chase; if (k.at1 == null && s.seconds >= k.t + 1) k.at1 = s.chase; }); var tr = window.__trips; if (s.knocks > tr.length) tr.push({ t: s.seconds, before: window.__lastChase, after: s.chase, x: Math.round(s.x) }); tr.forEach(function (k) { if (k.at15 == null && s.seconds >= k.t + 1.5) k.at15 = s.chase; if (k.at5 == null && s.seconds >= k.t + 5) k.at5 = s.chase; }); window.__lastChase = s.chase; if (s.turnCue === "open" && s.cueLane != null) window.__cueLanes[s.turned] = s.cueLane; if (s.endView) { window.__endViews += 1; var ov = s.endView.piece.some(function (b) { var d = s.endView.door; return b[0] < d[2] && d[0] < b[2] && b[1] < d[3] && d[1] < b[3]; }); if (ov && !window.__endOverlap) window.__endOverlap = { x: s.x, view: s.endView }; } if (s.phase === "play" && s.hat > 0.02 && s.hat < 1) window.__hatPopped = true; if (s.octoClear === false && (s.phase === "play" || s.phase === "grab")) window.__octoTouched = true; if (s.washerOnDome === false) window.__washerOff = true; if (s.perch > 0) window.__perchSeen = true; if (s.windowView === "hall") window.__hallSeen = Math.max(window.__hallSeen || 0, s.hallGuests); if (s.intro && window.__intros[window.__intros.length - 1] !== s.intro) window.__intros.push(s.intro); if (s.starGap && (!window.__gapMin || s.starGap.gap < window.__gapMin.gap)) window.__gapMin = { gap: +s.starGap.gap.toFixed(1), pair: s.starGap.pair, x: Math.round(s.x) }; if (s.washer) { window.__offSum += s.washer.offLeft; window.__offN += 1; window.__washerGap = Math.min(window.__washerGap, s.washer.gap); if (s.washer.guestsOn) window.__guestPx = Math.max(window.__guestPx, s.washer.guestPx); } window.__state = s; },
       onEnd: function (r) { window.__result = r; }
     });
     window.__bootId = bootId;`;
@@ -271,7 +321,91 @@ async function click(page, keyX, keyY) {
   const fitDesk = await page.evaluate(() => ({ gap: window.__washerGap, guestPx: window.__guestPx }));
   check("on the computer no part of the washer's rig sits behind the walkway", fitDesk.gap > 4 && fitDesk.gap < 1e9, fitDesk);
   check("on the computer the washer's window and davit sit on the dome the whole time he is on screen", !washerOffDesk, { washerOffDesk });
+  // Brian, Dec 7: when the octopus runs into an obstacle it has to really drop back, and take a few seconds to catch up.
+  // A trip soon after another adds less (the knock has a top), and one soon before another is knocked back again
+  // before it can catch up, so each part is judged on the trips it applies to.
+  const near = (k, all, a, b) => all.some((o) => o !== k && o.t > k.t + a && o.t <= k.t + b);
+  const badTrips = (trips) => trips.filter((k) => k.before != null && k.at15 != null).filter((k) => {
+    const fresh = !near(k, trips, -5.2, 0);
+    if (!(k.after > k.before)) return true;
+    if (fresh && !(k.after - k.before >= 50 && k.at15 - k.before >= 20)) return true;
+    return k.at5 != null && !near(k, trips, 0, 5.2) && !(k.at5 < k.after - 25);
+  });
+  const tripCheck = (trips) => badTrips(trips).length === 0 && trips.some((k) => k.at5 != null && !near(k, trips, -5.2, 0) && !near(k, trips, 0, 5.2) && k.at5 < k.after - 25);
+  const trips = await page.evaluate(() => window.__trips);
+  check("on the regular course the octopus trips on the obstacles behind him: each trip puts it 50 or more further back, still 20 or more back 1.5 s later, and it catches up over the next seconds", trips.length >= 8 && tripCheck(trips), { n: trips.length, bad: badTrips(trips) });
+  await boot(page, { forever: true, speed: 6, drive: CAREFUL });
+  await page.waitForFunction(() => window.__state.seconds > 45 || window.__state.phase !== "play", { timeout: 30000 });
+  const fTrips = await page.evaluate(() => window.__trips);
   const lunges = await page.evaluate(() => window.__state.lunges || []);
+  check("in FOREVER the octopus trips and drops back the same way", fTrips.length >= 4 && tripCheck(fTrips), { n: fTrips.length, bad: badTrips(fTrips) });
+  // The first big star: running past it in its lane misses it, ducking under it misses it, a jump at it catches it.
+  const big0 = FEEL_COURSE.STARS.find((st) => (st.n || 1) > 1);
+  const bigTry = async (how) => {
+    const drive = `function (s) {
+      if (s.phase !== "play") return {};
+      window.__bp = ((window.__bp || 0) + 1) % 6;
+      var o = {};
+      if (s.lane < ${big0.lane} && window.__bp === 1) o.right = true;
+      if (s.lane > ${big0.lane} && window.__bp === 1) o.left = true;
+      if ("${how}" === "duck" && s.x > ${big0.s - 120} && s.x < ${big0.s + 40}) o.duck = true;
+      if ("${how}" === "jump" && s.x >= ${big0.s - 62} && s.x < ${big0.s - 20}) o.jump = true;
+      return o;
+    }`;
+    await boot(page, { from: big0.s - 420, speed: 2, drive });
+    const start = await page.evaluate(() => window.__state.stars + window.__state.flying);
+    await page.waitForFunction((e) => window.__state.x > e || window.__state.phase !== "play", { timeout: 15000 }, big0.s + 120);
+    await sleep(500);
+    return page.evaluate((st) => ({ got: window.__state.stars - st, lane: window.__state.lane }), start);
+  };
+  const bigRun = await bigTry("run");
+  const bigDuck = await bigTry("duck");
+  const bigJump = await bigTry("jump");
+  check("in a real run the big star is missed running under it or ducking under it in its lane, and caught (5 stars) with a jump", bigRun.got < 5 && bigDuck.got < 5 && bigJump.got >= 5, { big0, bigRun, bigDuck, bigJump });
+  // Each new FOREVER pattern, where it first comes, is cleared by the careful player with no hit.
+  const pc = FEEL_FOREVER.foreverCourse(777);
+  FEEL_FOREVER.growForever(pc, 30000);
+  const patRuns = [];
+  for (const kind of ["rapid", "slide", "hop"]) {
+    const g = pc.pieces.filter((p) => p.group && p.group === (pc.pieces.find((q) => q.group && (kind === "hop" ? q.hop : kind === "slide" ? q.slide : !q.hop && !q.slide)) || {}).group);
+    await boot(page, { forever: true, seed: 777, from: g[0].s - 700, speed: 1, drive: CAREFUL });
+    const end = g[g.length - 1].s + 120;
+    await page.waitForFunction((e) => window.__state.x > e || window.__state.phase !== "play", { timeout: 20000 }, end);
+    const r = await page.evaluate(() => ({ phase: window.__state.phase, hits: window.__state.hits.slice(), x: Math.round(window.__state.x), perchSeen: window.__perchSeen || false }));
+    patRuns.push({ kind, ...r, pieces: g.length });
+  }
+  check("the careful player clears the rapid pattern, the long slide and the hop chain where each first comes, with no hit", patRuns.every((r) => r.phase === "play" && r.hits.length === 0), patRuns);
+  check("in the hop chain he lands on the crate rows and stands on them", patRuns.find((r) => r.kind === "hop").perchSeen, patRuns);
+  // One quick swipe down at the long slide keeps him down to its end; holding DUCK does too.
+  const slideG = pc.pieces.filter((p) => p.slide && p.group === pc.pieces.find((q) => q.slide).group);
+  const slideTry = async (how) => {
+    await boot(page, { forever: true, seed: 777, from: slideG[0].s - 500, speed: 1 });
+    await page.waitForFunction((s0) => window.__state.x > s0 - 45, { timeout: 15000 }, slideG[0].s);
+    const duck = await page.evaluate(() => window.__state.targets);
+    if (how === "swipe") {
+      await page.mouse.move(550, 300);
+      await page.mouse.down();
+      await page.mouse.move(550, 360, { steps: 2 });
+      await page.mouse.move(550, 400, { steps: 2 });
+      await page.mouse.up();
+    } else {
+      await page.mouse.move(duck.duckX, duck.duckY);
+      await page.mouse.down();
+    }
+    await page.waitForFunction((e) => window.__state.x > e || window.__state.phase !== "play", { timeout: 15000 }, slideG[slideG.length - 1].s + 60);
+    if (how !== "swipe") await page.mouse.up();
+    return page.evaluate(() => ({ phase: window.__state.phase, hits: window.__state.hits.slice() }));
+  };
+  const bySwipe = await slideTry("swipe");
+  const byHold = await slideTry("hold");
+  check("under the long slide one swipe down keeps him sliding to its end, and so does holding DUCK", bySwipe.hits.length === 0 && byHold.hits.length === 0, { bySwipe, byHold });
+  // A player who hits something: the octopus surges up behind him, and the thing he hit does not then knock it back.
+  await boot(page, { speed: 2, drive: "function () { return {}; }" });
+  await page.waitForFunction(() => (window.__hitLog.length && window.__hitLog[0].at1 != null) || window.__state.phase !== "play", { timeout: 20000 });
+  const hitLog = await page.evaluate(() => window.__hitLog);
+  const h0 = hitLog[0];
+  check("when he hits something the octopus surges close and stays close for the next second (no trip on the thing he hit)", h0 && h0.after < h0.before - 40 && h0.at05 != null && h0.at05 < h0.before - 30 && h0.at1 < h0.before - 20, hitLog);
+  check("a trip shows: the octopus rocks back with its arms up, lower on the screen while it is behind", src.includes("function octoRecoil()") && src.includes("fall * 38 * sq") && src.includes("tilt: recoil"));
   const gaps = lunges.slice(1).map((l, i) => l.at - lunges[i].at);
   const amps = lunges.map((l) => l.amp);
   check("the octopus lunges every 2.5 to 5 seconds, unevenly and with uneven strength",
@@ -568,17 +702,22 @@ const BOOST_SHOT = FEEL_COURSE.PIECES.find((p) => p.kind === "boost").s - 40;
   check("Bob's rig, placed for the regular course's straight, never shows in FOREVER", fLog.washer === 0, { washer: fLog.washer });
   await P.evaluate(() => { window.__quit = true; });
   await P.waitForFunction(() => window.__state && window.__state.phase === "forever", { timeout: 30000 });
+  const tallyStart = await P.evaluate(() => window.__state.tally);
   await sleep(400);
   const fCard = await P.evaluate(() => ({ s: window.__state, best: { t: localStorage.getItem("ssq_parkour_forever_best_time"), st: localStorage.getItem("ssq_parkour_forever_best_stars") } }));
-  check("when the octopus catches him in FOREVER the card shows the time he lasted, his stars and the bests, with PLAY AGAIN and GIVE UP", fCard.s.targets.againX > 0 && fCard.s.targets.giveX > 0 && fCard.s.targets.foreverX < 0 && Math.abs(Number(fCard.best.t) - fCard.s.seconds) < 0.05 && Number(fCard.best.st) === fCard.s.stars && fCard.s.best.time != null, { targets: fCard.s.targets, seconds: fCard.s.seconds, stars: fCard.s.stars, best: fCard.best });
+  const tl = fCard.s.tally;
+  check("when the octopus catches him in FOREVER the card's total is the time he lasted plus a second per 4 stars, and the total is the record, with PLAY AGAIN and GIVE UP", fCard.s.targets.againX > 0 && fCard.s.targets.giveX > 0 && fCard.s.targets.foreverX < 0 && tl && tl.run === Math.round(fCard.s.seconds) && tl.bonus === Math.floor(fCard.s.stars / 4) && tl.total === tl.run + tl.bonus && Number(fCard.best.t) === tl.total && Number(fCard.best.st) === fCard.s.stars && fCard.s.best.time === tl.total, { targets: fCard.s.targets, seconds: fCard.s.seconds, stars: fCard.s.stars, best: fCard.best, tally: tl });
+  check("the tally starts with only the run time showing", tallyStart && !tallyStart.showTotal, tallyStart);
   await P.keyboard.press("Space");
   await P.keyboard.press("Enter");
   await sleep(150);
   check("the FOREVER card's title is \"What a run!\"", fCard.s.cardTitle === "What a run!", fCard.s.cardTitle);
   const clockOf = (sec) => { const s = Math.round(sec); return Math.floor(s / 60) + ":" + (s % 60 < 10 ? "0" : "") + (s % 60); };
-  check("on a first FOREVER run the best line reads \"High score\" with this run's time and stars", fCard.s.bestLine === "High score   " + clockOf(fCard.s.seconds) + "   ★ " + fCard.s.stars, { line: fCard.s.bestLine, seconds: fCard.s.seconds, stars: fCard.s.stars });
+  check("on a first FOREVER run the best line reads \"High score\" with this run's total and stars", fCard.s.bestLine === "High score   " + clockOf(tl.total) + "   ★ " + fCard.s.stars, { line: fCard.s.bestLine, total: tl.total, stars: fCard.s.stars });
   check("Space and Enter leave the FOREVER card up", (await P.evaluate(() => window.__state.phase)) === "forever" && (await P.evaluate(() => window.__result)) == null);
   await sleep(1200);
+  const tallyEnd = await P.evaluate(() => window.__state.tally);
+  check("the tally ends on the total and waits there", tallyEnd.showTotal && tallyEnd.counted === fCard.s.stars && (await P.evaluate(() => window.__state.phase)) === "forever", tallyEnd);
   const fMusic = await P.evaluate(() => { const a = window.__audios[window.__audios.length - 1]; return { paused: a.paused, volume: a.volume }; });
   check("the music fades out under the FOREVER card", fMusic.paused && fMusic.volume === 0, fMusic);
   await click(P, "giveX", "giveY");
@@ -586,7 +725,7 @@ const BOOST_SHOT = FEEL_COURSE.PIECES.find((p) => p.kind === "boost").s - 40;
   const fGive = await P.evaluate(() => window.__result);
   check("GIVE UP on the FOREVER card passes with no points", fGive && fGive.won === false && fGive.passed === true && fGive.points === 0, fGive);
   // A phone held sideways, 375 and 320 tall (Safari's bars take some): the FOREVER card's lowest row, the bests at
-  // 206 below the panel top (closed up on a short card), clears its buttons, and all of it is on the screen.
+  // 212 below the panel top (closed up on a short card), clears its buttons, and all of it is on the screen.
   const sides = [];
   for (const [w, h] of [[812, 375], [667, 320]]) {
     await P.setViewport({ width: w, height: h });
@@ -595,7 +734,7 @@ const BOOST_SHOT = FEEL_COURSE.PIECES.find((p) => p.kind === "boost").s - 40;
   }
   await P.setViewport({ width: 1100, height: 800 });
   await sleep(300);
-  check("on a phone held sideways the FOREVER card's rows sit above its buttons, inside the screen", sides.every(({ h, s }) => s.panel.y >= 0 && s.panel.y + 206 * s.panel.k + 11 < s.targets.againY - 28 && s.targets.againY + 28 <= h), sides.map(({ w, h, s }) => ({ w, h, panel: s.panel, againY: s.targets.againY })));
+  check("on a phone held sideways the FOREVER card's rows sit above its buttons, inside the screen", sides.every(({ h, s }) => s.panel.y >= 0 && s.panel.y + 212 * s.panel.k + 11 < s.targets.againY - 28 && s.targets.againY + 28 <= h), sides.map(({ w, h, s }) => ({ w, h, panel: s.panel, againY: s.targets.againY })));
   // A run that does not beat the device's best: the line keeps the old high score, not this run.
   await P.evaluate(() => { localStorage.setItem("ssq_parkour_forever_best_time", "192.4"); localStorage.setItem("ssq_parkour_forever_best_stars", "140"); });
   await boot(P, { forever: true, speed: 4, drive: "function () { return {}; }" });
@@ -616,8 +755,8 @@ const BOOST_SHOT = FEEL_COURSE.PIECES.find((p) => p.kind === "boost").s - 40;
   await P.evaluate(() => localStorage.setItem("ssq-party-outfit", JSON.stringify({ head: "boots", face: "bow", body: "shirt", legs: "scarf" })));
   await boot(P, { intro: true, speed: 1, drive: "function () { return {}; }" });
   const saved = await P.evaluate(() => ({ outfit: window.__state.outfit, kept: localStorage.getItem("ssq-party-outfit") }));
-  // What is drawn: the hug (0.2 s), the run (1.5 s) and the suit (2.9 s) frames, in the page's outfit, with and without the save.
-  const introPixels = () => P.evaluate(() => [0.2, 1.5, 2.9].map((at) => {
+  // What is drawn: the hug (0.2 s), the run to the bar (5 s) and the suit (13.5 s) frames, in the page's outfit, with and without the save.
+  const introPixels = () => P.evaluate(() => [0.2, 5.0, 13.5].map((at) => {
     const c = document.createElement("canvas");
     c.width = 375; c.height = 812;
     window.__game.paintIntro(c.getContext("2d"), 375, 812, at);
@@ -634,16 +773,44 @@ const BOOST_SHOT = FEEL_COURSE.PIECES.find((p) => p.kind === "boost").s - 40;
   check("with no party outfit saved the opening wears the party's default", JSON.stringify(noSave) === JSON.stringify({ head: "tophat", face: "shades", body: "shirt", legs: "boots" }), noSave);
   check("the opening wears the outfit the party's dress-up kept, and leaves it as it was", JSON.stringify(saved.outfit) === JSON.stringify({ head: "boots", face: "bow", body: "shirt", legs: "scarf" }) && saved.kept === JSON.stringify({ head: "boots", face: "bow", body: "shirt", legs: "scarf" }), saved);
   await P.evaluate(() => localStorage.removeItem("ssq-party-outfit"));
-  // The opening plays by itself, then the run starts; PLAY AGAIN goes straight to the run.
-  await boot(P, { intro: true, speed: 1, drive: "function () { return {}; }" });
+  // The opening plays by itself, then the run starts; a key or a tap on the picture does not skip it, the skip button does from 3 seconds in; PLAY AGAIN goes straight to the run.
+  await boot(P, { intro: true, speed: 3, drive: "function () { return {}; }" });
   await sleep(300);
   await P.keyboard.press("Space");
-  await P.mouse.click(550, 400);
+  await P.keyboard.press("Enter");
   const midIntro = await P.evaluate(() => ({ phase: window.__state.phase, intro: window.__state.intro }));
-  await P.waitForFunction(() => window.__state && window.__state.phase === "play", { timeout: 15000 });
+  await P.waitForFunction(() => window.__state && window.__state.phase === "play", { timeout: 20000 });
   const introDone = await P.evaluate(() => ({ intros: window.__intros, seconds: window.__state.seconds }));
-  check("the opening plays by itself, every beat in order (hug, the line, the snack bar, the cabinet, the tunnel, the wheel, the suit, the outer door), and a tap or key does not skip it", midIntro.phase === "intro" && introDone.intros.join(",") === INTRO_BEATS.map((b) => b[0]).join(",") && introDone.seconds < 0.2, { midIntro, introDone });
-  check("the opening is a few seconds long", INTRO_LEN >= 3 && INTRO_LEN <= 5, { INTRO_LEN });
+  check("the opening plays by itself, every beat in order (hug, the line, the snack bar, the cabinet, the tunnel, the wheel, the suit, the outer door), and a key does not skip it", midIntro.phase === "intro" && introDone.intros.join(",") === INTRO_BEATS.map((b) => b[0]).join(",") && introDone.seconds < 0.4, { midIntro, introDone });
+  check("the opening is slow enough to follow: 12 to 18 seconds, no beat under 1.4 seconds, the line held 2 seconds", INTRO_LEN >= 12 && INTRO_LEN <= 18 && INTRO_BEATS.every((b) => b[1] >= 1.4) && INTRO_BEATS.find((b) => b[0] === "line")[1] >= 2, { INTRO_LEN, INTRO_BEATS });
+  const introSrc = readFileSync(join(root, "src/modules/spacesuit-intro.js"), "utf8");
+  check("the opening reads as one story: the camera follows Squatch, and a room change fades through dark", introSrc.includes("function heroX(b)") && introSrc.includes("function fadeAt(t)") && introSrc.includes("return { x: heroX(b), back }"));
+  await boot(P, { intro: true, speed: 1, drive: "function () { return {}; }" });
+  await sleep(700);
+  await P.mouse.click(550, 400);
+  await sleep(150);
+  const skipInfo = () => {
+    const b = document.getElementById("ss-skip");
+    const r = b && b.getBoundingClientRect();
+    const cs = b && getComputedStyle(b);
+    return { phase: window.__state.phase, intro: window.__state.intro, shown: !!b && cs.display !== "none", text: b ? b.textContent : "", h: r ? r.height : 0, top: r ? r.top : 0, right: r ? innerWidth - r.right : 0, bg: cs ? cs.backgroundColor : "", font: cs ? parseFloat(cs.fontSize) : 0 };
+  };
+  const early = await P.evaluate(skipInfo);
+  check("a tap on the picture does not skip the opening, and the skip button is not up in its first 3 seconds", early.phase === "intro" && !early.shown, early);
+  const skipSrc = readFileSync(join(root, "src/modules/skip.js"), "utf8");
+  check("the opening's skip button is the game's own (skip.js: its look and its 3 second rule)", src.includes("SKIP_BUTTON_CSS") && src.includes("introT >= SKIP.after") && skipSrc.includes("b.style.cssText = SKIP_BUTTON_CSS"));
+  await P.waitForFunction(() => { const b = document.getElementById("ss-skip"); return b && getComputedStyle(b).display !== "none"; }, { timeout: 8000 });
+  const up = await P.evaluate(skipInfo);
+  check("3 seconds in the skip button comes up in the top-right corner: white, 44 px, the game's words SKIP ▸▸", up.phase === "intro" && up.shown && up.text === "SKIP \u25B8\u25B8" && up.h === 44 && up.top <= 12 && up.right <= 12 && up.bg === "rgb(255, 255, 255)" && up.font >= 14, up);
+  await P.keyboard.press("Space");
+  await P.keyboard.press("Enter");
+  await sleep(150);
+  const keyed = await P.evaluate(skipInfo);
+  check("with the skip button up, Space and Enter still do not skip the opening", keyed.phase === "intro", keyed);
+  await P.click("#ss-skip");
+  await sleep(150);
+  const tapped = await P.evaluate(skipInfo);
+  check("a tap on the skip button goes straight to the run, and the button goes away", tapped.phase === "play" && tapped.intro === "" && !tapped.shown, tapped);
   check("the page plays the opening when it starts", pageSrc.includes("intro: true"));
   await P.waitForFunction(() => window.__state && window.__state.phase === "lose", { timeout: 30000 });
   await sleep(400);
@@ -766,7 +933,7 @@ if (!quick) {
       await el.screenshot({ path: join(shots, names[live.act.kind]) });
       if (fixes[live.act.kind]) await el.screenshot({ path: join(shots, fixes[live.act.kind]) });
     }
-    if (!shot.big && live.x > BIG_SHOT - 160 && live.x < BIG_SHOT) {
+    if (!shot.big && live.x > BIG_SHOT - 420 && live.x < BIG_SHOT) {
       shot.big = true;
       await el.screenshot({ path: join(shots, "straight-big.png") });
     }
