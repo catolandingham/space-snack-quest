@@ -69,6 +69,10 @@ import { drawToyBoomerangs, drawInfiniteNerf, drawNerfCloseup, NERF_CLOSE_BOX, d
 import { thingsInFrontOf, VENT_BASELINES } from "./room-model.js";
 import { withCameraLayer, BAY_CAMERA } from "./bay-camera.js";
 import { drawBayVentPull } from "./vent-pull.js";
+import { tickVent, moveTufts, ventTufts } from "./party-vent.js";
+import { createPartySound } from "./party-sound.js";
+import { drawTuft } from "./party-art.js";
+import { BAY_VENT } from "./evening-place.js";
 import { storyHeart } from "./mops-hearts.js";
 import { FLY_SECONDS, starCountAt } from "./party-dance-stars.js";
 import { plus } from "./party-dance-art.js";
@@ -90,7 +94,7 @@ import { createGuestArt } from "./guests.js";
 import { coneFrom } from "./party-watch.js";
 import { BAY_SOLIDS, coneOnBody, robotConeShow, watchTick, drawWatchCone, drawWatchMark, newGuard, guardTick, drawGuard } from "./bay-watch.js";
 import { splitLine } from "./line-split.js";
-import { partyLine } from "./party-lines.js";
+import { partyLine, lockupCause } from "./party-lines.js";
 import { adultPxFor, doorAdultPx } from "./room-sizes.js";
 import { ballRuleOf, withinBallRadius, ballCount } from "./ball-rule.js";
 
@@ -159,6 +163,7 @@ const PK_MOPS_EYE = Object.freeze({ x: 19.3, y: -29.6 });
 const PK_SLIDE = 0.6;
 export function createPickup(bridge) {
   const E = () => bridge.engine();
+  const psound = createPartySound(() => bridge.engine());
   const pic = (src) => (typeof Image !== "undefined" ? Object.assign(new Image(), { src }) : null);
   const pics = { pickup: pic(PK_BAY_PICKUP), gone: pic(PK_BAY_GONE), vent: pic(VENT_ROOM.picture) };
   const L = () => {
@@ -246,6 +251,7 @@ export function createPickup(bridge) {
     cover: 0,
     heartsAt: -1,
     posterEaten: false,
+    furVent: {}, // the floor vent's fur rule (party-vent.js keeps its state here: cleared by ↺ and the chapter reset with the rest of ch1Pickup)
     slipAt: -1,
     beardOff: false,
     bucketOff: false,
@@ -769,9 +775,36 @@ export function createPickup(bridge) {
   // alarm, a guard (the one capture rule).
   function sneakTick(l, dt) {
     const e = E();
+    if (l.guard && e.get("ctrl")) guardFrame(l, dt);
     if (!l.guard && e.get("ctrl") && !e.current() && e.get("sqPose") !== "hidden")
       for (const b of l.bots) if (botSees(b, dt)) return alarm(b);
-    if (l.guard && e.get("ctrl")) guardFrame(l, dt);
+  }
+  // The bay's floor vent (its swirl is drawn in this picture): the party's vent rule, party-vent.js. Too close, a tuft of
+  // fur lifts off him and drifts in; staying, the fur goes in and the FUR alarm rings: a guard comes in toward where he
+  // stands, the one capture rule ("by the vent"). Always, in every step of the day, whenever he can walk (the player has
+  // him, not Mops) and stands near it (Brian, 2026-12-07, "Always, with 3 pauses": the goat-costume walk too, where the
+  // rule's fur still comes off him); paused while he is hidden or rolled up, while a scene plays itself, and while the alarm rings.
+  function ventTick(l, dt) {
+    const e = E(),
+      s = e.pos("sq"),
+      F = l.furVent || (l.furVent = {}),
+      // only the sneak has a place to hide (the mailbox, the ball): there the alarm sends the guard and the one capture rule.
+      // In every other step the FUR alarm only rings (the bleep and the alarm's sound, no guard, no catch): nothing to hide in, so no
+      // lockup he could not have avoided. It rings at most once in 8 seconds.
+      hide = l.step === "sneak" || l.step === "tovent",
+      quiet = !hide && l.furRangAt != null && e.time() - l.furRangAt < 8;
+    e.room() !== "hangar" && F.vent && ((F.vent.tufts = []), (F.vent.t = 0));
+    moveTufts(F, dt);
+    const v = tickVent(F, dt, s, !quiet && e.room() === "hangar" && !!e.get("ctrl") && !e.current() && e.playing() !== "mops" && !l.guard && e.get("sqPose") === "stand" && l.pose === "stand", false, BAY_VENT.floor, sqScale("hangar"));
+    v === "warn" && psound.one("suction");
+    if (v === "fur") {
+      psound.one("suckIn");
+      bridge.alarmSound();
+      sfx("bleep");
+      if (!hide) return void (l.furRangAt = e.time());
+      l.guard = newGuard(s);
+      l.furCaught = true; // (the card names the vent, not a robot: "A guard saw him by the vent." from the party's approved ids)
+    }
   }
   // The one capture rule: a robot sees him; the FUR alarm; a guard comes in from the hallway toward where he was seen.
   function alarm(b) {
@@ -787,9 +820,11 @@ export function createPickup(bridge) {
       res = guardTick(l.guard, e.pos("sq"), sqScale("hangar"), e.get("sqPose") !== "stand", dt);
     if (res === "caught") {
       l.guard = null;
-      e.catchSquatch(pickupWords("lockup-cause"));
+      e.catchSquatch(l.furCaught ? lockupCause("who-guard", "where-vent") : pickupWords("lockup-cause"));
+      l.furCaught = false;
     } else if (res === "lost") {
       l.guard = null;
+      l.furCaught = false;
       L().bots.forEach((b) => ((b.mark = ""), (b.seenT = 0)));
       e.lostYou(partyLine("note-lost"));
     }
@@ -1485,6 +1520,7 @@ export function createPickup(bridge) {
     if (l.passengers) passengerTick(l, dt);
     pickupStarsLand(l);
     if (E().room() === "hangar" && l.spill) cleanTick(l, dt);
+    ventTick(l, dt);
     if ((l.step === "sneak" || l.step === "tovent") && free) sneakTick(l, dt);
     if (PK_COSTUME_WATCH.includes(l.step) && e.room() === "hangar" && e.get("costumeOn") && e.get("sqPose") === "stand") costumeLookTick(l, dt);
     else for (const b of l.bots || []) b.look = false;
@@ -1747,6 +1783,9 @@ export function createPickup(bridge) {
     }
     // 55: he hides in the mailbox: his eyes in its slot, for as long as he is in it: the watch ("held") and while Mops leads the robots away ("led"; toVent steps him out). The audit of 2026-12-04 found them gone from "led".
     if (e.get("sqPose") === "hidden" && (l.step === "held" || l.step === "led")) (drawMailboxEyes(ctx, PK_BAY.slotEyes.x, PK_BAY.slotEyes.y, 1, t), (out.eyes = "mailbox"));
+    // his fur drifting into the floor vent (party-vent.js ventTufts; the drawn tufts are read by the tests)
+    out.tufts = ventTufts(l.furVent || {}, BAY_VENT.floor);
+    for (const tf of out.tufts) drawTuft(ctx, tf.x, tf.y, tf.s, tf.rot);
     if (l.guard) out.guard = drawGuard(ctx, l.guard, e.pos("sq"), sqScale("hangar"), e.get("sqPose") !== "stand", t).inside;
     // the goal's outline
     if (e.get("ctrl") && !e.current() && !l.cu) {

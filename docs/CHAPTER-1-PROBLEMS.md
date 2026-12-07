@@ -9,29 +9,29 @@
 | 59–67 | ### Current priority: finish beat 1 before moving on |
 | 68–75 | ### Home room sheet for this calendar change |
 | 76–88 | ### Earlier scene work |
-| 89–129 | ## Party hall: room sheet (every decision about how it looks, in one place) |
-| 130–161 | ## Party hall picture check, graded 2026-11-15 |
-| 162–171 | ## 1. A catch at the party leaves the game stuck in the bedroom |
-| 172–182 | ## 2. Tapping a spot behind furniture walks Squatch into the furniture and stops (fixed 2026-11-23) |
-| 183–194 | ## 3. The hangar robot catches Squatch with no warning when he is close |
-| 195–203 | ## 4. The big button changes width with every label (fixed 2026-11-14) |
-| 204–211 | ## 5. The whole page jumps down once at the start (fixed 2026-11-14) |
-| 212–222 | ## 6. A yellow ring is drawn around Squatch himself |
-| 223–233 | ## 7. Squatch walks through the bed when he gets up |
-| 234–239 | ## 8. Mops's sight cone lights up too soon (pull request 35, parked) |
-| 240–246 | ## 9. Party extras are buttons, and the dance circle plays itself |
-| 247–250 | ## 10. A start-over with no card (seen once) |
-| 251–254 | ## Day 1 does not yet play the way the walkthrough says (added 2026-11-14) |
-| 255–267 | ## 11. Sight cones: a dashed outline that lights up, on everyone, in every scene |
-| 268–272 | ## 12. The peek is not a peek (beat 3) — fixed Nov 14 (see "Do first" step 4) |
-| 273–276 | ## 13. Sneaking to the plant plays itself (beat 4) — fixed Nov 14 (see "Do first" step 5) |
-| 277–280 | ## 14. The octopus and the photo have buttons that do the moment (beats 12, 13) |
-| 281–284 | ## 15. Running home happens by itself (beat 18) |
-| 285–290 | ## 16. The TV story is a small TV in the room (beat 20) (fixed 2026-11-25, draft PR #87) |
-| 291–294 | ## 17. Mops finds the flyer and fur at the wrong time (beat 19) |
-| 295–299 | ## 18. The bedtime story has no pictures (beat 21) |
-| 300–303 | ## 19. The Croc Boys are barely there (beat 6) |
-| 304–310 | ## 20. Long stretches of Chapter 1 are silent, and the title tune loops every 17.5 seconds (found 2026-11-30, PR #132; no direct ask from Brian) |
+| 89–131 | ## Party hall: room sheet (every decision about how it looks, in one place) |
+| 132–163 | ## Party hall picture check, graded 2026-11-15 |
+| 164–173 | ## 1. A catch at the party leaves the game stuck in the bedroom |
+| 174–184 | ## 2. Tapping a spot behind furniture walks Squatch into the furniture and stops (fixed 2026-11-23) |
+| 185–196 | ## 3. The hangar robot catches Squatch with no warning when he is close |
+| 197–205 | ## 4. The big button changes width with every label (fixed 2026-11-14) |
+| 206–213 | ## 5. The whole page jumps down once at the start (fixed 2026-11-14) |
+| 214–224 | ## 6. A yellow ring is drawn around Squatch himself |
+| 225–235 | ## 7. Squatch walks through the bed when he gets up |
+| 236–241 | ## 8. Mops's sight cone lights up too soon (pull request 35, parked) |
+| 242–248 | ## 9. Party extras are buttons, and the dance circle plays itself |
+| 249–252 | ## 10. A start-over with no card (seen once) |
+| 253–256 | ## Day 1 does not yet play the way the walkthrough says (added 2026-11-14) |
+| 257–269 | ## 11. Sight cones: a dashed outline that lights up, on everyone, in every scene |
+| 270–274 | ## 12. The peek is not a peek (beat 3) — fixed Nov 14 (see "Do first" step 4) |
+| 275–278 | ## 13. Sneaking to the plant plays itself (beat 4) — fixed Nov 14 (see "Do first" step 5) |
+| 279–282 | ## 14. The octopus and the photo have buttons that do the moment (beats 12, 13) |
+| 283–286 | ## 15. Running home happens by itself (beat 18) |
+| 287–292 | ## 16. The TV story is a small TV in the room (beat 20) (fixed 2026-11-25, draft PR #87) |
+| 293–296 | ## 17. Mops finds the flyer and fur at the wrong time (beat 19) |
+| 297–301 | ## 18. The bedtime story has no pictures (beat 21) |
+| 302–305 | ## 19. The Croc Boys are barely there (beat 6) |
+| 306–312 | ## 20. Long stretches of Chapter 1 are silent, and the title tune loops every 17.5 seconds (found 2026-11-30, PR #132; no direct ask from Brian) |
 <!-- /section-index -->
 # Chapter 1 problems, ranked
 
@@ -117,6 +117,7 @@ Snack bar (Brian, 2026-11-15, R107)
 
 Floor vent (Brian, 2026-11-15, R108; also D15, S61, A22)
 - Status 2026-12-04: the Day 2 bay's sneak step now has this rule (`tests/bay-vent.mjs`, branch `fix/scanner-alarm`). Still open: the bay's `home` step and any other free-walk place that has the vent.
+- Status 2026-12-04 (`fix/vents-everywhere`, `tests/vents-bays.mjs`): the rule (`party-vent.js`) now also runs in pickup day's bay and the escape night's bay, in their `sneak` steps (a place to hide: the mailbox or a ball), and the night bay's inline copy is folded into it. Not covered, on purpose: any step with no place to hide (the bay's `home` step, pickup day's last walk in the goat costume, so no costume tug there either). Not covered, needs Brian's yes for new art: the hall's floor vent where no swirl is drawn (Day 2 lunch sneak, beat 36b, the escape's bar trip, pickup day's hall).
 - Soft swirls, always moving inward (A22). In the picture today they are still drawn and never move.
 - If Squatch goes too close without his disguise, his fur drifts into the vent: first a tuft of fur lifts off him and drifts toward it (the warning), and staying in the pull sends fur in and sets off the FUR alarm (D15, S61). The old lobby night scene already does this: `lobbyTuft` in `src/game/10-ch1.js`. Reuse it.
 - With the disguise on, the vent tugs the disguise instead (beat 16). No "SUCK · vent" button (problem 9).
