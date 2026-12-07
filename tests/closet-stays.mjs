@@ -86,7 +86,7 @@ const far = (ps, c, r) => ps.filter((p) => !near(p, c, r));
     await sleep(250);
   };
   let d = r.d;
-  for (const [id, spot] of [["boots", "head"], ["stache", "face"], ["shirt", "body"], ["shades", "legs"]]) {
+  for (const [id, spot] of [["boots", "head"], ["stache", "mouth"], ["shirt", "body"], ["shades", "legs"]]) {
     await drag(d.pieces.find((p) => p.id === id), d.spots[spot]);
     d = await page.evaluate(() => window.SSQ.beat("ch1-party").dressTargets());
   }

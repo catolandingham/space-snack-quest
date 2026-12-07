@@ -652,22 +652,22 @@ let p4Cast = null;
   await drag(hat, d.spots.head);
   d = await page.evaluate(() => window.SSQ.beat("ch1-party").dressTargets());
   g.check("a second piece on a taken spot swaps the first back to the closet", d.outfit.head === "tophat" && d.pieces.some((p) => p.id === "boots"), d);
-  g.check("the GO · party button waits until the meter is full", !d.go, d.go);
+  g.check("the GO · party button waits until enough of his fur is covered", !d.go, d.go);
   for (const [id, spot] of [
-    ["stache", "face"],
-    ["tutu", "body"],
+    ["stache", "mouth"],
+    ["tutu", "neck"],
     ["shades", "legs"],
   ]) {
     const piece = d.pieces.find((p) => p.id === id);
     await drag(piece, d.spots[spot]);
     d = await page.evaluate(() => window.SSQ.beat("ch1-party").dressTargets());
   }
-  // Brian 2026-11-26 (showing 7, 1:05): "he probably has to put on the shirt or it's not disguised enough"
-  g.check("four covered spots without the shirt are not disguised enough: no GO · party, the meter at three quarters, the shirt glows", !d.go && Object.values(d.outfit).every(Boolean) && d.meter === 0.75 && d.shirtGlows, d);
-  await still(page, "p5-dress-no-shirt");
+  // Brian 2026-12-06: the meter is the share of his fur covered ("What if it's percent of fur?"); no piece is required
+  g.check("hat, mustache, tutu on his neck and shades on his legs cover under the line: no GO · party, the meter at that share", !d.go && Math.abs(d.meter - 0.47) < 1e-6 && d.outfit.body === "", d);
+  await still(page, "p5-dress-under-line");
   await drag(d.pieces.find((p) => p.id === "shirt"), d.spots.body);
   d = await page.evaluate(() => window.SSQ.beat("ch1-party").dressTargets());
-  g.check("the shirt on his body (the tutu back in the closet) fills the meter and brings GO · party; the shirt stops glowing", !!d.go && d.outfit.body === "shirt" && Object.values(d.outfit).every(Boolean) && d.meter === 1 && !d.shirtGlows, d);
+  g.check("the shirt on his body takes the cover past the line and brings GO · party", !!d.go && d.outfit.body === "shirt" && Math.abs(d.meter - 0.87) < 1e-6, d);
   await sleep(400);
   g.check("the full outfit's ta-da is not silent (the ta-da plays)", (await page.evaluate(() => window.SSQ.beat("ch1-party").now().sound.played)).includes("tada"));
   await still(page, "p5-dress-full");
@@ -694,7 +694,7 @@ let p4Cast = null;
   d = await page.evaluate(() => window.SSQ.beat("ch1-party").dressTargets());
   for (const [id, spot] of [
     ["boots", "head"],
-    ["stache", "face"],
+    ["stache", "mouth"],
     ["shirt", "body"],
     ["shades", "legs"],
   ]) {
@@ -707,7 +707,7 @@ let p4Cast = null;
   await page.touchscreen.tap(d.go.x, d.go.y);
   await sleep(500);
   s = await st(page);
-  g.check("GO · party: back in the room in his outfit, control back, the door the goal", s.now && s.now.phase === "out" && s.ctrl && JSON.stringify(s.now.outfit) === JSON.stringify({ head: "boots", face: "stache", body: "shirt", legs: "shades" }), s.now);
+  g.check("GO · party: back in the room in his outfit, control back, the door the goal", s.now && s.now.phase === "out" && s.ctrl && JSON.stringify(s.now.outfit) === JSON.stringify({ head: "boots", eyes: "", mouth: "stache", neck: "", body: "shirt", legs: "shades", feet: "" }), s.now);
   await still(page, "p5-dressed-at-home");
   s = await until(page, (q) => q.now && q.now.scene === "P6", 15000, async (q) => q.ctrl && q.room === "closet" && (await walk(page, 858, 470)));
   g.check("he walks out through his door into the party in disguise (P6)", !!s && s.room === "hall", s && s.now);

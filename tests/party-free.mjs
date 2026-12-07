@@ -152,7 +152,7 @@ g.check("the songs last COOL_HAT_SECONDS in all, and the pin is 180", free.COOL_
   g.check("walking in, nobody jumps (Squatch, Isfred, every guest)", j.samples > 30 && j.jumps.length === 0, j);
   s = await st(page);
   g.check("Isfred is still at the bar's top end, where he walked in P3", Math.hypot(s.now.isfred.x - hall.CAST.isfredBar.x, s.now.isfred.y - hall.CAST.isfredBar.y) < 2, s.now.isfred);
-  g.check("he wears the outfit he chose, whole", JSON.stringify(s.now.worn) === JSON.stringify(before) && !s.now.fur, s.now.worn);
+  g.check("he wears the outfit he chose, whole", JSON.stringify(s.now.worn) === JSON.stringify({ head: "boots", eyes: "shades", mouth: "", neck: "", body: "tutu", legs: "scarf", feet: "" }) && !s.now.fur, s.now.worn);
   await still(page, "p6-walk-in");
   // no goal chip and no outline in free play
   let chips = 0,

@@ -307,7 +307,7 @@ const play = await page.evaluate(() => {
       const ev = (type, p) => cv.dispatchEvent(new PointerEvent(type, { clientX: p.x, clientY: p.y, pointerId: 7, bubbles: true }));
       if (dress.go) ev("pointerdown", dress.go);
       else {
-        const spot = ["head", "face", "body", "legs"].find((k) => !dress.outfit[k]);
+        const spot = ["head", "eyes", "mouth", "neck", "body", "legs", "feet"].find((k) => !dress.outfit[k]);
         (ev("pointerdown", dress.pieces[0]), ev("pointermove", dress.spots[spot]), ev("pointerup", dress.spots[spot]));
         acts.push("DRESS " + dress.pieces[0].id + " · " + spot);
       }

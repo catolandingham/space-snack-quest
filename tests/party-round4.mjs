@@ -427,7 +427,7 @@ async function keepGoing(name, outfit, lost) {
   return out;
 }
 {
-  const o = await keepGoing("tophat", { head: "tophat", face: "shades", body: "shirt", legs: "boots" }, []);
+  const o = await keepGoing("tophat", { head: "tophat", eyes: "shades", mouth: "", neck: "", body: "shirt", legs: "", feet: "boots" }, []);
   g.check("before the card, Mops comes in and sends the guard off while Squatch is under the bed: the six lines, word for word, in order, each from its speaker", o.guardFirst && JSON.stringify(o.talk.map((l) => [l[0], l[1]])) === JSON.stringify(GUARD_TALK), o.talk);
   g.check("played bubbles, literal words (rule 9, Brian's own words): the Wookiee line, the poker night invitation and the thumbs line were each shown, in order", JSON.stringify(o.talk.map((l) => l[1]).slice(2).filter((t, k) => k !== 1)) === JSON.stringify(["Sure. I'm hiding a Wookiee in here.", "You coming to poker night?", "You know I don't have opposable thumbs."]), o.talk);
   g.check("over the guard's bubble, a name (\"A guard\"), never blank; over Mops's, \"Mops\"", o.talk.filter((l) => l[0] === "mops").every((l) => l[2] === "Mops") && o.talk.filter((l) => l[0] === "guard").every((l) => l[2] === "A guard"), o.talk.map((l) => l[2]));
@@ -449,12 +449,12 @@ async function keepGoing(name, outfit, lost) {
 }
 {
   // whichever piece he wears on his head: boots there
-  const o = await keepGoing("boots-on-head", { head: "boots", face: "stache", body: "tutu", legs: "shades" }, []);
+  const o = await keepGoing("boots-on-head", { head: "boots", eyes: "", mouth: "stache", neck: "", body: "tutu", legs: "shades", feet: "" }, []);
   g.check("boots on his head: it is the boots Mops lifts off", o.lift && o.lift.id === "boots" && o.tv && JSON.stringify(o.home.map((l) => l[1])) === JSON.stringify(HOME_TALK.map((l) => l[1])), [o.lift, o.tv]);
 }
 {
   // nothing on his head (the hat was knocked off at the party): a gentle pat
-  const o = await keepGoing("no-hat", { head: "tophat", face: "shades", body: "shirt", legs: "boots" }, ["head"]);
+  const o = await keepGoing("no-hat", { head: "tophat", eyes: "shades", mouth: "", neck: "", body: "shirt", legs: "", feet: "boots" }, ["head"]);
   g.check("nothing on his head: a gentle pat (nothing is lifted or set down), then the six lines, the TV and beat 20", o.lift && o.lift.id === "" && o.liftNoBubble && o.cameOut && o.hatDown && o.robots.length === 2 && o.why.length === 4 && o.press.lit && o.tv, [o.lift, o.cameOut, o.tv]);
 }
 

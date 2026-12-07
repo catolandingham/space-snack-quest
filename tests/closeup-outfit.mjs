@@ -215,7 +215,7 @@ for (const [name, outfit] of [["no shirt", SHADES_HAT], ["shirt", WITH_SHIRT]]) 
     for (let i = 0; i < 6; i++) ss.tick(1 / 30);
     return q.shot;
   }, photo.PHOTO_ROW.squatch);
-  g.check("the photo click stores what he wore then (the shirt was already lost: not in it)", !!stored.got && !!stored.worn && stored.worn.head === "tophat" && stored.worn.face === "shades" && stored.worn.body === "", stored);
+  g.check("the photo click stores what he wore then (the shirt was already lost: not in it)", !!stored.got && !!stored.worn && stored.worn.head === "tophat" && stored.worn.eyes === "shades" && stored.worn.body === "", stored);
   await c.page.close();
   const o = await g.open("?beat=party:P9", PHONE);
   const { page } = o;
@@ -262,8 +262,8 @@ for (const [name, outfit] of [["no shirt", SHADES_HAT], ["shirt", WITH_SHIRT]]) 
   const cases = [
     ["hat, no shirt", { head: "tophat", face: "", body: "", legs: "" }, "tophat", "mops-my-tophat", "mops-nice-tophat", "head"],
     ["shirt and hat", { head: "tophat", face: "", body: "shirt", legs: "" }, "shirt", "mops-my-shirt", "mops-nice-shirt", "body"],
-    ["shades and boots", { head: "", face: "shades", body: "", legs: "boots" }, "shades", "mops-my-shades", "mops-nice-shades", "face"],
-    ["boots only", { head: "", face: "", body: "", legs: "boots" }, "boots", "mops-my-boots", "mops-nice-boots", "legs"],
+    ["shades and boots", { head: "", face: "shades", body: "", legs: "boots" }, "shades", "mops-my-shades", "mops-nice-shades", "eyes"],
+    ["boots only", { head: "", face: "", body: "", legs: "boots" }, "boots", "mops-my-boots", "mops-nice-boots", "feet"],
     ["nothing", NONE, "", "", "", ""],
   ];
   for (const [name, worn, pieceId, myId, niceId, spot] of cases) {
@@ -325,9 +325,9 @@ for (const [name, outfit] of [["no shirt", SHADES_HAT], ["shirt", WITH_SHIRT]]) 
       g.check(`photo wearing ${name}: no piece step, straight to his feet`, r.close === "feet" && r.piece === "", r);
     } else {
       g.check(`photo wearing ${name}: the piece step is for the ${pieceId}`, r.close === "piece" && r.piece === pieceId, r);
-      const spotY = { head: -47, face: -29, body: -14, legs: -3 }[spot];
+      const spotY = { head: -47, eyes: -31, body: -14, feet: -5.5 }[spot];
       const T = r.targets || {};
-      g.check(`photo wearing ${name}: the highlight box is at his ${spot}${spot === "legs" ? ", just above the feet box" : ""}`, !!T.piece && (spot === "legs" ? T.piece.y1 <= T.feet.y0 + 1 && T.piece.y < T.feet.y : Math.abs((T.feet.y - T.piece.y) / ((T.feet.y1 - T.feet.y0) / 12) - (-1 - spotY)) < 3), T);
+      g.check(`photo wearing ${name}: the highlight box is at his ${spot}${spot === "feet" ? ", just above the feet box" : ""}`, !!T.piece && (spot === "feet" ? T.piece.y1 <= T.feet.y0 + 1 && T.piece.y < T.feet.y : Math.abs((T.feet.y - T.piece.y) / ((T.feet.y1 - T.feet.y0) / 12) - (-1 - spotY)) < 3), T);
       g.check(`photo wearing ${name}: Mops says "${line(myId)}" at the tap, then the feet step`, r.mine === line(myId) && r.afterTap === "feet", r);
     }
     // TELL, with the photo: the nice line (or none)
