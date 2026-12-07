@@ -508,7 +508,7 @@ const GAP_MOST = 8;
 const FOREVER_KINDS = ["low", "high", "crate", "duct", "drop", "swing", "low", "block", "high", "gap"];
 
 function foreverCourse(seed) {
-  return { pieces: [], corners: [], segs: buildSegments([]), stars: [], length: Infinity, seed, made: 0, sinceCorner: 0, sinceGap: 0, starTo: 100, seen: {}, bigNext: 3000, boostNext: FOREVER_BOOST.first, boosts: 0 };
+  return { pieces: [], corners: [], segs: buildSegments([]), stars: [], length: Infinity, seed, made: 0, sinceCorner: 0, sinceGap: 0, starTo: 100, seen: {}, bigNext: 3000, boostNext: FOREVER_BOOST.first, boosts: 0, boostReach: 0 };
 }
 
 // Three runs of the course's own pieces that FOREVER mixes in once the gentle start is over (Brian, Dec 7 2026),
@@ -576,8 +576,11 @@ function placeForeverPattern(course, id, k, o) {
 
 // Now and then a rocket boost in FOREVER too, halfway along a plain stretch (at least `room` seconds) between two
 // single obstacles with no corner in it, in the stars' lane there. It goes in before the newest piece, so the
-// course's last piece (what the next gap is worked out from) stays an obstacle.
-const FOREVER_BOOST = Object.freeze({ first: 3200, every: 24, room: 1.3 });
+// course's last piece (what the next gap is worked out from) stays an obstacle. Obstacles placed where a boost can
+// still be running are spaced for boost speed, so two met boosted are as fair as two met at normal speed.
+const FOREVER_BOOST = Object.freeze({ first: 3200, every: 24, room: 1.3, least: 1.5 });
+// The boost takes him into its own lane, which can be two lane moves from the way past the next block or drop.
+const BOOST_LANES = 0.3;
 function addForeverBoost(course, prev, p) {
   if (!prev || prev.group || p.group || prev.s >= p.s || p.s < course.boostNext) return;
   const v = foreverSpeed(prev.s);
@@ -587,6 +590,21 @@ function addForeverBoost(course, prev, p) {
   course.pieces.splice(course.pieces.length - 1, 0, { id: "fboost" + course.boosts, kind: "boost", s, lane: laneOfStarsAt(course.pieces, s) });
   course.boosts += 1;
   course.boostNext = s + v * FOREVER_BOOST.every;
+  course.boostReach = s + v * BOOST.mult * BOOST.most;
+}
+
+// A corner or pattern placed after a boost can leave it only a moment to run, so a boost that would get under
+// FOREVER_BOOST.least seconds goes again (it is still past what he can see).
+function dropShortBoost(course, stopAt) {
+  for (let i = course.pieces.length - 1; i >= 0 && course.pieces[i].s > stopAt - 3000; i--) {
+    const b = course.pieces[i];
+    if (b.kind !== "boost" || b.s >= stopAt) continue;
+    if (stopAt - b.s < foreverSpeed(b.s) * BOOST.mult * FOREVER_BOOST.least) {
+      course.pieces.splice(i, 1);
+      course.boostNext = b.s;
+      course.boostReach = 0;
+    }
+  }
 }
 
 function foreverRand(course) {
@@ -610,7 +628,8 @@ function growForever(course, upTo) {
       gap: (s) => {
         const sec = foreverSecondsAt(s);
         const last = course.pieces[course.pieces.length - 1];
-        const fair = foreverFairSeconds(last && last.kind, o.kind, sec);
+        const boosted = s < course.boostReach;
+        const fair = (foreverFairSeconds(last && last.kind, o.kind, sec) + (boosted && FOREVER_HOW[o.kind] === "lane" ? BOOST_LANES : 0)) * (boosted ? BOOST.mult : 1);
         return Math.round(foreverSpeed(s) * Math.max(fair, foreverGapSeconds(sec) * (0.7 + 0.6 * foreverRand(course))));
       },
       win: (s) => Math.round(1.7 * Math.max(SPEED_FAST, foreverSpeed(s))),
@@ -620,11 +639,16 @@ function growForever(course, upTo) {
     };
     if (course.pieces.length && course.sinceCorner >= Math.max(2, 4 - Math.floor(k / 10) - (tNow > 120 ? 1 : 0))) {
       placeCorner(course, { id: "fturn" + course.corners.length, dir: foreverRand(course) < 0.5 ? -1 : 1 }, o);
+      const c = course.corners[course.corners.length - 1];
+      dropShortBoost(course, c.s - Math.max(BOOST_CLEAR, c.win + 60));
       course.sinceCorner = 0;
     } else {
       const pattern = foreverPatternFor(course, tNow);
       if (pattern) {
         placeForeverPattern(course, pattern, k, o);
+        let first = course.pieces.length - 1;
+        while (first > 0 && course.pieces[first - 1].group === "f" + k) first--;
+        dropShortBoost(course, course.pieces[first].s - BOOST.clearGroup);
         course.sinceGap += 1;
       }
       else {
@@ -1030,6 +1054,11 @@ export function startSpacesuitFeel(canvas, options) {
     return v;
   }
 
+  // While Otis is in the run a boost would tear Squatch away from him, so the arrows are not there to take.
+  function boostable() {
+    return !otis || otis === "gone";
+  }
+
   // 0 to 1: how much of the boost's extra speed he has now.
   function boostLevel() {
     if (boostAge < 0) return 0;
@@ -1048,14 +1077,33 @@ export function startSpacesuitFeel(canvas, options) {
     } else if (boostAge - boostOutAt >= BOOST.easeOut) boostAge = -1;
   }
 
+  // Two things met while boosted must still be as far apart in seconds as FOREVER's fair table asks, so the boost
+  // is over before the first of any pair it would squeeze too close.
   function startBoost() {
+    if (boostAge >= 0 && boostOutAt < 0) {
+      boostAge = Math.min(boostAge, BOOST.rampIn);
+      return;
+    }
     boostAge = 0;
     boostOutAt = -1;
     const c = C.corners[turned];
     boostStop = c ? c.s - Math.max(BOOST_CLEAR, c.win + 60) : Infinity;
+    const fast = runSpeedAt(progress) * BOOST.mult;
+    const sec = forever ? foreverSecondsAt(progress) : 0;
+    let last = null;
     for (const q of C.pieces) {
-      if (q.s <= progress || q.s - BOOST.clearGroup >= boostStop) continue;
-      if (q.group) boostStop = q.s - BOOST.clearGroup;
+      if (q.s <= progress) continue;
+      if (q.s - BOOST.clearGroup >= boostStop) break;
+      if (q.group) {
+        boostStop = q.s - BOOST.clearGroup;
+        break;
+      }
+      if (!FOREVER_HOW[q.kind]) continue;
+      if (last && (q.s - last.s) / fast < foreverFairSeconds(last.kind, q.kind, sec) - 0.02) {
+        boostStop = Math.min(boostStop, last.s - 20);
+        break;
+      }
+      last = q;
     }
   }
 
@@ -1409,6 +1457,9 @@ export function startSpacesuitFeel(canvas, options) {
     otis = "room";
     otisGap = p;
     phase = "room";
+    boostAge = -1;
+    boostOutAt = -1;
+    boostStop = Infinity;
     roomT = 0;
     roomTaps = 0;
     jumpT = 0;
@@ -1437,6 +1488,9 @@ export function startSpacesuitFeel(canvas, options) {
     }
     progress = s0;
     turned = segAt(s0);
+    boostAge = -1;
+    boostOutAt = -1;
+    boostStop = Infinity;
     turnQueued = -1;
     swingT = 0;
     leanNow = 0;
@@ -1854,7 +1908,7 @@ export function startSpacesuitFeel(canvas, options) {
       if (p === bumpPiece) continue;
       if (p.kind === "boost") {
         if (ahead > 16) continue;
-        if (Math.abs(laneX - p.lane) < 0.6 && (!otis || otis === "gone")) {
+        if (Math.abs(laneX - p.lane) < 0.6 && boostable()) {
           startBoost();
           chaseGoal = Math.min(170, chase + 55);
           chase = chaseGoal;
@@ -2884,7 +2938,7 @@ export function startSpacesuitFeel(canvas, options) {
     else if (p.kind === "high") paintOverhead(z);
     else if (p.kind === "duct") paintDuct(z);
     else if (p.kind === "swing") paintSwing(z);
-    else if (p.kind === "boost") paintBoost(z, p.lane);
+    else if (p.kind === "boost" && boostable()) paintBoost(z, p.lane);
     ctx.restore();
   }
 
@@ -2934,7 +2988,7 @@ export function startSpacesuitFeel(canvas, options) {
         stars.push({ id: o.st.s + ":" + o.st.lane, b: [p.x - r, p.y - r, p.x + r, p.y + r] });
       } else if (o.p.kind === "boost") {
         const p = project(o.p.lane * LANE, 16, o.z);
-        if (p.cz >= NEAR) pieces.push({ id: o.p.id, b: boostScreenBox(p.x, p.y, p.s) });
+        if (p.cz >= NEAR && boostable()) pieces.push({ id: o.p.id, b: boostScreenBox(p.x, p.y, p.s) });
       } else {
         for (const b of pieceBoxes(o.p)) {
           const pts = [];
@@ -3389,7 +3443,6 @@ export function startSpacesuitFeel(canvas, options) {
     const sq = o.squash || 0;
     ctx.scale(sc * flip * (1 + sq * 0.5), sc * (1 - sq + (o.stretch || 0)));
     if (o.boost > 0) {
-      // Bold white streaks off both his sides, flickering longer and shorter as they stream back.
       ctx.strokeStyle = "#ffffff";
       ctx.lineCap = "round";
       for (let i = 0; i < 10; i++) {
@@ -4278,7 +4331,6 @@ export function startSpacesuitFeel(canvas, options) {
     const u0 = left + (right - left) * smooth01((k - POUR.armsFor) / (1 - POUR.armsFor));
     const thin = Math.min(1, (hh * 0.92) / (bottom - top));
     const long = 110 * sc;
-    // Both arms reach into the hole ahead of the rest.
     const reachIn = smooth01(k / POUR.armsFor);
     const rest = octoTips(x, yy, sc, 0.5, null, ph);
     const tips = [
@@ -4741,13 +4793,13 @@ export function startSpacesuitFeel(canvas, options) {
     const c = cam();
     const cx = V.w * 0.5 - laneX * 8;
     const thick = V.phone ? 1 : 1.35;
+    ctx.save();
     ctx.strokeStyle = "#ffffff";
     ctx.lineCap = "round";
     for (let i = 0; i < RUSH_ANGLES.length; i++) {
       const a = RUSH_ANGLES[i];
       const ca = Math.cos(a);
       const sa = Math.sin(a);
-      // Out to where this line leaves the screen, so each one crosses it all the way to the edge.
       const edge = Math.min(Math.abs(ca) > 0.01 ? (ca > 0 ? V.w - cx : cx) / Math.abs(ca) : 1e9, (V.h - c.horizon) / Math.max(0.01, sa));
       const u = (playTime * (1.4 + (i % 3) * 0.35) + i * 0.618) % 1;
       const r0 = edge * (0.12 + 0.95 * u * u);
@@ -4759,7 +4811,7 @@ export function startSpacesuitFeel(canvas, options) {
       ctx.lineWidth = (2.5 + 9 * u) * thick;
       ctx.stroke();
     }
-    ctx.globalAlpha = 1;
+    ctx.restore();
   }
 
   function foreverBestLine() {

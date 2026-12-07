@@ -5,7 +5,8 @@
  *   at least 1.6 times as fast as just before;
  * - it comes in quickly and eases out (no jump in speed from one frame to the next), and lasts a good while where
  *   there is room;
- * - it is over before every corner's swipe window and before every FOREVER pattern, so neither is met boosted.
+ * - it is over before every corner's swipe window and before every FOREVER pattern, so neither is met boosted;
+ * - two obstacles met boosted are still as far apart in seconds as FOREVER's fair table asks.
  *   SSQ_PORT_OFFSET=7900 node tests/spacesuit-boost.mjs
  * The page's frames are stepped by the test (1/30 s each).
  */
@@ -134,9 +135,9 @@ function judge(name, log, opts) {
   if (opts.long) check(`${name}: where there is room it lasts a good while (${secs.toFixed(1)} s)`, secs >= opts.long && secs <= 4.6, { secs });
   const hitsIn = log[Math.min(log.length - 1, off + 20)].hits - log[on].hits;
   check(`${name}: still fair: a careful player clears everything met while boosted`, hitsIn === 0, { hitsIn });
-  const atCorner = log.filter((e) => e.boost > 0 && e.toCorner != null && e.toCorner < e.win);
+  const atCorner = log.filter((e) => e.boost > 0 && e.toCorner != null && e.toCorner < e.win + 30);
   check(`${name}: it is over before the corner's swipe window`, atCorner.length === 0, atCorner.slice(0, 3).map((e) => e.toCorner));
-  const atGroup = log.filter((e) => e.boost > 0 && e.toGroup != null && e.toGroup < 150);
+  const atGroup = log.filter((e) => e.boost > 0 && e.toGroup != null && e.toGroup < 200);
   check(`${name}: it is over before a FOREVER pattern starts`, atGroup.length === 0, atGroup.slice(0, 3).map((e) => e.toGroup));
   // On screen, in straight running (no corner swing): frames before the pickup against frames at full boost.
   const plain = (e) => e.toCorner == null || e.toCorner > e.win + 40;
@@ -145,16 +146,33 @@ function judge(name, log, opts) {
   const full = screenSpeed(log, idx((e) => e.boost >= 0.98));
   const ratio = Math.max(pre.s && full.s ? full.s / pre.s : 0, pre.p && full.p ? full.p / pre.p : 0);
   check(`${name}: on screen the walkway really scrolls faster: stars and obstacles come down the screen ${ratio.toFixed(2)} times as fast`, ratio >= 1.6, { pre, full });
+  const met = [];
+  for (const q of opts.pieces) {
+    if (!MOVES.has(q.kind)) continue;
+    const i = log.findIndex((e) => e.x >= q.s);
+    if (i > 0) met.push({ q, i, boost: Math.max(log[i - 1].boost, log[i].boost) });
+  }
+  const close = [];
+  for (let k = 1; k < met.length; k++) {
+    const a = met[k - 1];
+    const b = met[k];
+    if (a.boost <= 0 && b.boost <= 0) continue;
+    const need = FEEL_FOREVER.foreverFairSeconds(a.q.kind, b.q.kind, opts.forever ? FEEL_FOREVER.foreverSecondsAt(a.q.s) : 0);
+    if ((b.i - a.i) / 30 < need) close.push({ a: a.q.id, b: b.q.id, secs: (b.i - a.i) / 30, need });
+  }
+  check(`${name}: two obstacles met boosted are never closer in time than the fair table asks`, close.length === 0, close);
 }
+const MOVES = new Set(["low", "crate", "gap", "high", "duct", "swing", "drop", "block"]);
 
 const boosts = FEEL_COURSE.PIECES.filter((p) => p.kind === "boost");
 check("the regular course still has its three boosts", boosts.length === 3, boosts.map((b) => b.id));
 for (const [i, b] of boosts.entries()) {
   const log = await ride({ from: b.s - 700 }, b, FEEL_COURSE.CORNERS, []);
-  judge(`regular ${b.id}`, log, { long: i === 1 ? 3.5 : 1.4 });
+  judge(`regular ${b.id}`, log, { long: i === 1 ? 3.5 : 1.4, pieces: FEEL_COURSE.PIECES });
 }
 
-for (const seed of [777, 2026]) {
+// 24 and 49 had boosts with two obstacles after them that came too close together at boost speed.
+for (const seed of [777, 2026, 24, 49]) {
   const fc = FEEL_FOREVER.foreverCourse(seed);
   FEEL_FOREVER.growForever(fc, 40000);
   const fb = fc.pieces.filter((p) => p.kind === "boost");
@@ -162,7 +180,7 @@ for (const seed of [777, 2026]) {
   const groups = fc.pieces.filter((p) => p.group && p.id.endsWith("-0")).map((p) => p.s);
   for (const b of fb.slice(0, 2)) {
     const log = await ride({ forever: true, seed, from: b.s - 700 }, b, fc.corners, groups);
-    judge(`FOREVER seed ${seed} ${b.id}`, log, { long: 1.2 });
+    judge(`FOREVER seed ${seed} ${b.id}`, log, { long: 1.2, pieces: fc.pieces, forever: true });
   }
 }
 
