@@ -54,6 +54,8 @@ Before sending Brian any picture, check everything visible in it against the app
 - Menu and result screens (the title, the Continue screen, the end-of-chapter scoreboard) hide the joystick and the big ACTION/NEXT button (Brian, 2026-11-29; the one exception to 2026-11-23 "always show controls"). A screen calls `menuScreen(name, on)` from `src/modules/menu-screen.js`; do not hide them any other way.
 - Easter eggs (optional taps, `src/modules/egg-*.js`) have no yellow anywhere and no finger margin round their thing: a pale-yellow stroke on the crate's POOP scratch read as a yellow arrow on every home goal (tests/every-goal-has-target.mjs), and a 12 px margin round the bucket stole the morning's walk up to Mops (tests/morning-order.mjs), 2026-11-28.
 - A new key idea is taught once with a zoom-in card (spotlight on the thing, one line): teach(id, at).
+- A cutscene or opening that can be skipped uses the game's SKIP button and its rule (`src/modules/skip.js`: up 3 s in, white, top right), never a tap-anywhere skip of its own (Brian 2026-12-07, the parkour opening).
+- A test reads a run's results right after that run: a check added between a run and the reads that judge it changes what they read (2026-12-07: new slide checks left the lunge check judging a 1-second run). A sim bot treats a pattern's pieces (one `group`) as one obstacle (2026-12-07: a per-piece bot halved the careful sim's survival).
 
 ## How work gets done
 - Every task states how to verify it. Done = the verify command passes, npm test passes,
