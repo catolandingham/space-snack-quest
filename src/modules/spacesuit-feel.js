@@ -4913,7 +4913,7 @@ export function startSpacesuitFeel(canvas, options) {
     octoSeen.now = null;
     if (card) paintCard();
     else if (phase === "ending") paintEnding();
-    else if (phase === "intro") paintSpacesuitIntro(ctx, V.w, V.h, introT, { hall: hallView, guests: guestArt, outfit: partyOutfit });
+    else if (phase === "intro") paintSpacesuitIntro(ctx, V.w, V.h, introT, { hall: hallView, guests: guestArt, outfit: partyOutfit, planet: paintJupiter });
     else if (phase === "room") {
       paintOtisRoom(ctx, V.w, V.h, roomT, { guests: guestArt, outfit: partyOutfit, planet: paintJupiter });
       // His JUMP button, pulsing while the room waits for it.
@@ -5046,8 +5046,8 @@ export function startSpacesuitFeel(canvas, options) {
   syncView();
   raf = requestAnimationFrame(frame);
   // One frame of the opening as the page draws it, in the outfit this page read (for the test's pixel check).
-  function paintIntro(c2, w, h, at) {
-    paintSpacesuitIntro(c2, w, h, at, { hall: hallView, guests: guestArt, outfit: partyOutfit });
+  function paintIntro(c2, w, h, at, opts) {
+    paintSpacesuitIntro(c2, w, h, at, { hall: hallView, guests: guestArt, outfit: partyOutfit, ...opts });
   }
 
   return { stop, snapshot, paintIntro, frameErrors };
