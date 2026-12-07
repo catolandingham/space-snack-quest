@@ -490,10 +490,13 @@ const HIT_BALLOON_TUNING = {
 // The run ends when any balloon touches the floor. These numbers are tuned with tools/hit-balloon-forever-sim.mjs (see README).
 // They are separate from HIT_BALLOON_TUNING so the regular match is untouched.
 const FOREVER_TUNING = {
-  firstGap: 20,        // seconds from the first balloon to the second
+  firstGap: 10,        // seconds from the first balloon to the second
+  secondGap: 11,       // seconds from the second balloon to the third
+  laterGap: 17.6,      // the old schedule: the gap after balloon n (n from 3 on) is laterGap * gapShrink^(n-2), so the fourth balloon on arrive exactly as they did with a 20 s first gap
   gapShrink: 0.88,     // each gap is this share of the one before
   minGap: 2.5,          // gaps never get shorter than this (seconds)
   gravityScale: 0.4,     // the balloons' pull relative to the regular match
+  chargePowerScale: 1.4, // FOREVER only: a held hit is the regular power times this, so a full charge keeps a balloon up about twice as long as a bump
   bumpMargin: 22,      // the plain bump's peak is this many pixels above the old dashed line (T.lineY), wherever the balloon was hit
   centerPull: 0.1,     // sideways speed per pixel of distance from the middle of the court: balloons are nudged toward the middle
   wobble: 260,          // a small random sideways speed added to every hit, so balloons do not stack in one column
@@ -1045,7 +1048,7 @@ function startHitBalloon(canvas, options) {
   }
   // --- FOREVER: Squatch alone, balloons added over time, over when one touches the floor ---
   function unlockForever() { if (!F.unlocked) { F.unlocked = true; storeSet(FOREVER_KEYS.unlocked, 1); } }
-  function foreverGap(n) { return Math.max(FT.minGap, FT.firstGap * Math.pow(FT.gapShrink, n - 1)); }   // seconds from balloon n to balloon n+1
+  function foreverGap(n) { return n <= 1 ? FT.firstGap : n === 2 ? FT.secondGap : Math.max(FT.minGap, FT.laterGap * Math.pow(FT.gapShrink, n - 2)); }   // seconds from balloon n to balloon n+1
   function startForever(lift) {
     S.forever = true; S.screen = 'play'; S.ended = false; S.score = [0, 0]; S.time = 0;
     S.turn = 0; S.lastHitter = -1; S.checking = false; S.crossed = false; S.serveWait = false; S.serveFlash = 0; S.reason = '';
@@ -1108,14 +1111,16 @@ function startHitBalloon(canvas, options) {
     b.vx = (W / 2 - b.x) * FT.centerPull + rand(-1, 1) * FT.wobble * (0.2 + 0.8 * Math.min(1, (F.balloons.length - 1) / FT.wobbleRamp));   // with one balloon the wobble is small; it grows as balloons are added
     b.armed = false; p.swing = 0.25; F.hits += 1;
   }
-  // The regular hit, on release: the regular power for how long he held and the regular aim, on the nearest balloon in reach
-  // that has not been hit on this fall.
+  // The held hit, on release: the regular aim, and a power that grows smoothly with how long he held, from the plain bump (barely held)
+  // up to the regular full-charge power times FT.chargePowerScale (held to the top). The regular hitPower is untouched. It goes on the
+  // nearest balloon in reach that has not been hit on this fall.
   function foreverRelease(frac) {
     const p = players[0];
     let b = null, bd = 1e9;
     F.balloons.forEach((q) => { const d = Math.hypot(q.x - p.x, q.y - PAW_Y); if (q.armed && d <= reachOf(0) && d < bd) { bd = d; b = q; } });
     if (!b) return;
-    const power = hitPower(frac, p), a = (p.tilt - 90) * Math.PI / 180;
+    const bump = foreverBumpSpeed(b.y), top = hitPower(1, p) * FT.chargePowerScale;
+    const power = bump + Math.max(0, top - bump) * clamp(frac, 0, 1), a = (p.tilt - 90) * Math.PI / 180;
     b.vx = Math.cos(a) * power; b.vy = Math.sin(a) * power * (T.phoneV || 1);
     b.armed = false; F.hits += 1;
   }
@@ -1956,6 +1961,7 @@ function startHitBalloon(canvas, options) {
     if (!S.forever) { drawCeiling(); drawHazards(); }     // FOREVER has no ceiling and no hazards: the truss lifted away
 
     // The dashed white height line, with a dark outline so it reads on the light wall.
+    if (S.forever) return;                                // FOREVER draws no dashed line (the plain bump still aims about 22 px above where it was)
     const ly = lineYNow();
     const lineColor = S.lineFlash > 0 ? '#e5533d' : '#ffffff';
     ctx.save();

@@ -47,6 +47,8 @@ try {
     window.__texts = [];
     const proto = CanvasRenderingContext2D.prototype;
     const ft = proto.fillText;
+    const sld = proto.setLineDash; window.__dash = 0;
+    proto.setLineDash = function (a) { if (a && a[0] === 22 && a[1] === 16) window.__dash++; return sld.call(this, a); };
     proto.fillText = function (t, ...r) { window.__texts.push(String(t)); return ft.call(this, t, ...r); };
   });
   await page.setViewport({ width: 1100, height: 800, deviceScaleFactor: 1 });
@@ -97,8 +99,9 @@ try {
     return out;
   });
   const gaps = spawnTimes.map((s, i) => s - (i ? spawnTimes[i - 1] : 0));
-  check("the second balloon arrives about 20 seconds in", spawnTimes[0] >= 19 && spawnTimes[0] <= 21, spawnTimes);
-  check("each new balloon comes sooner than the last", gaps.length >= 6 && gaps.slice(1).every((g, i) => g <= gaps[i] + 0.05) && gaps[gaps.length - 1] < gaps[0] / 2, gaps);
+  check("the second balloon arrives about 10 seconds in", spawnTimes[0] >= 9 && spawnTimes[0] <= 11, spawnTimes);
+  check("the third comes about 11 seconds after the second", Math.abs(gaps[1] - 11) < 1, gaps);
+  check("each new balloon comes sooner than the last", gaps.length >= 6 && gaps.slice(3).every((g, i) => g <= gaps[i + 2] + 0.05) && gaps[gaps.length - 1] < gaps[2] / 2, gaps);
   check("the gap never shrinks to nothing", gaps.every((g) => g >= 1.9), gaps);
 
   // 3. Squatch hits by himself: fixed strength, once per descent, nudged to the middle with a wobble.
@@ -185,6 +188,27 @@ try {
   check("a held hit sends the balloon much higher than the plain bump", held.bigVy < held.bumpVy * 1.5 && held.bigArmed === false, held);
   check("releasing with nothing in reach is a miss", held.miss === true, held);
   check("a held hit lands at most once per fall", held.once === true, held);
+  // A full charge keeps a balloon up about twice as long as a plain bump; the regular match's power is unchanged.
+  const hang = await page.evaluate(() => {
+    const hb = window.__HB, T = hb.T;
+    const y0 = hb.PAW_Y - 70, g = hb.gravityNow(), slow = 1 - T.airDrag / 120;
+    const air = (vy) => { let y = y0, v = vy, t = 0; for (let i = 0; i < 120 * 120; i++) { v += g / 120; v *= slow; y += v / 120; t += 1 / 120; if (v > 0 && y >= y0) break; } return t; };
+    hb.startForever(); hb.pause();
+    const p = hb.players[0]; p.tilt = 0;
+    const bump = air(-hb.foreverBumpSpeed(y0));
+    const at = (f) => {                                                      // through the real release path, balloon straight above him
+      hb.startForever(); hb.pause(); hb.F.nextAt = 1e9;
+      const q = hb.players[0]; q.x = 480; q.tilt = 0;
+      const b = hb.F.balloons[0]; b.x = 480; b.y = y0; b.vx = 0; b.vy = 40; b.armed = true;
+      hb.startCharge(0); q.charge = f * T.chargeTime; hb.releaseHit(0);
+      return air(b.vy);
+    };
+    const small = at(0.05), half = at(0.5), full = at(1);
+    return { bump, small, half, full, regularFull: hb.hitPower(1, p), regularMax: T.maxPower, regularMin: T.minPower };
+  });
+  check("a full charge keeps a balloon up at least 1.8 times as long as a plain bump", hang.full >= 1.8 * hang.bump, hang);
+  check("charges scale between the bump and the full charge, never below the bump", hang.small >= hang.bump - 0.05 && hang.half >= hang.small && hang.half <= hang.full && hang.full >= hang.half, hang);
+  check("the regular match's hit power is unchanged", hang.regularMax === 800 && hang.regularMin === 150 && hang.regularFull > 0 && hang.regularFull <= 800, hang);
   // Space works as the regular keyboard swing
   const keySwing = await page.evaluate(() => {
     const hb = window.__HB; hb.startForever(); hb.pause();
@@ -301,6 +325,23 @@ try {
   const p3 = await browser.newPage();
   await p3.goto(`http://127.0.0.1:${port}/hit-balloon.html?unlock=1&shot=1&cut=0`, { waitUntil: "networkidle0" });
   check("?unlock=1&shot=1 unlocks FOREVER", await p3.evaluate(() => window.__HB && window.__HB.F.unlocked === true));
+  // the dashed height line is hidden in FOREVER and still drawn in the regular match (a fresh page whose own loop keeps drawing)
+  const p4 = await browser.newPage();
+  await p4.evaluateOnNewDocument(() => {
+    window.__dash = 0;
+    const proto = CanvasRenderingContext2D.prototype, sld = proto.setLineDash;
+    proto.setLineDash = function (a) { if (a && a[0] === 22 && a[1] === 16) window.__dash++; return sld.call(this, a); };
+  });
+  await p4.goto(`http://127.0.0.1:${port}/hit-balloon.html?unlock=1&shot=1&cut=0`, { waitUntil: "networkidle0" });
+  await p4.waitForFunction(() => window.__HB && window.__HB.F);
+  await p4.evaluate(() => { window.__HB.startForever(); window.__dash = 0; });
+  await sleep(400);
+  const dashF = await p4.evaluate(() => window.__dash);
+  await p4.evaluate(() => { window.__HB.startMatch(); window.__dash = 0; });
+  await sleep(400);
+  const dashR = await p4.evaluate(() => window.__dash);
+  check("FOREVER draws no dashed height line", dashF === 0, { dashF, dashR });
+  check("the regular match still draws the dashed height line", dashR > 0, { dashF, dashR });
 } finally {
   await browser.close();
   await new Promise((resolve) => server.close(resolve));
