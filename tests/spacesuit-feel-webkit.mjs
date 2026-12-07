@@ -19,13 +19,22 @@ try {
 
 const port = 8977 + PORT_OFFSET;
 const TYPES = { html: "text/html", js: "application/javascript", png: "image/png", jpg: "image/jpeg", mp3: "audio/mpeg", json: "application/json" };
-const server = http.createServer((req, res) => {
+// The second server is "another site" (a different port), where the first forwards pictures when the page asks.
+const serve = (forward) => (req, res) => {
   const file = normalize(join(root, decodeURIComponent(new URL(req.url || "/", "http://127.0.0.1").pathname)));
   if (!file.startsWith(root) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
-  res.writeHead(200, { "content-type": TYPES[file.split(".").pop()] || "application/octet-stream" });
+  if (forward && /\.(png|jpg|webp)$/.test(file) && /elsewhere=1/.test(req.headers.cookie || "")) {
+    res.writeHead(301, { location: `http://127.0.0.1:${port + 1}${req.url}` });
+    res.end();
+    return;
+  }
+  res.writeHead(200, { "content-type": TYPES[file.split(".").pop()] || "application/octet-stream", "access-control-allow-origin": "*" });
   res.end(readFileSync(file));
-});
+};
+const server = http.createServer(serve(true));
+const elsewhere = http.createServer(serve(false));
 await new Promise((ok) => server.listen(port, "127.0.0.1", ok));
+await new Promise((ok) => elsewhere.listen(port + 1, "127.0.0.1", ok));
 
 let browser;
 try {
@@ -33,6 +42,7 @@ try {
 } catch (e) {
   console.log("NOT ASSESSED: WebKit for Playwright is not installed (npx playwright install webkit)");
   server.close();
+  elsewhere.close();
   process.exit(0);
 }
 
@@ -54,20 +64,27 @@ const WATCH = () => {
 
 const SHOW = () => {
   const c = document.getElementById("game");
-  const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
   const colours = new Set();
-  for (let i = 0; i < d.length; i += 4 * 97) colours.add((d[i] >> 3) + "," + (d[i + 1] >> 3) + "," + (d[i + 2] >> 3));
+  try {
+    const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+    for (let i = 0; i < d.length; i += 4 * 97) colours.add((d[i] >> 3) + "," + (d[i + 1] >> 3) + "," + (d[i + 2] >> 3));
+  } catch (e) {
+    colours.add("the browser would not let the picture be read: " + e.message);
+  }
   const s = window.__game && window.__game.snapshot();
   return { colours: colours.size, phase: s && s.phase, intro: s && s.intro, errors: window.__game ? (window.__game.frameErrors || []).slice() : null, canvases: window.__canvases };
 };
 
-async function open(slowPictures) {
+async function open(slowPictures, picturesElsewhere) {
   const ctx = await browser.newContext({ ...devices["iPhone 13"] });
   await ctx.addInitScript(WATCH);
   if (slowPictures) await ctx.route(/\.(png|jpg|webp)$/, async (r) => { await sleep(3500); r.continue(); });
+  // As raw.githack.com does: every picture is forwarded to another site (raw.githubusercontent.com), which allows it.
+  if (picturesElsewhere) await ctx.addCookies([{ name: "elsewhere", value: "1", url: `http://127.0.0.1:${port}/` }]);
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
   await page.goto(`http://127.0.0.1:${port}/side-games/spacesuit-parkour-feel.html`, { waitUntil: "commit" });
   return { ctx, page, errors };
 }
@@ -101,6 +118,17 @@ try {
     check("with slow pictures it still reaches the run with no error", after.phase === "play" && after.errors.length === 0 && errors.length === 0, { after, page: errors });
     await ctx.close();
   }
+  // Opened through raw.githack.com, as Brian does (Dec 7 2026: the opening read back the octopus's pixels, the browser
+  // refused because the picture came from another site, and that one refusal stopped the page drawing).
+  {
+    const { ctx, page, errors } = await open(false, true);
+    await page.waitForFunction(() => window.__game, null, { timeout: 15000 });
+    await page.waitForFunction(() => window.__game.snapshot().phase === "play", null, { timeout: 20000 }).catch(() => {});
+    await sleep(800);
+    const after = await page.evaluate(SHOW);
+    check("with the pictures served from another site (as githack does) the opening plays into the run with no error", after.phase === "play" && after.colours > 20 && after.errors.length === 0 && errors.length === 0, { after, page: errors });
+    await ctx.close();
+  }
   // One frame that throws: logged, and the next frames still draw.
   {
     const { ctx, page, errors } = await open(false);
@@ -122,6 +150,7 @@ try {
 } finally {
   await browser.close();
   server.close();
+  elsewhere.close();
 }
 
 if (failed) {

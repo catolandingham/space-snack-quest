@@ -599,8 +599,11 @@ export function startSpacesuitFeel(canvas, options) {
   let music = null;
   let musicFade = 0;
   let musicArmed = false;
-  const hallView = Object.assign(new Image(), { src: HALL_PICTURE });
-  const guestArt = createGuestArt();
+  // Pictures are asked for cross-origin on the web so a canvas they are drawn on can still be read back (the opening
+  // measures the octopus) when the host forwards them to another site, as raw.githack.com does.
+  const crossOrigin = typeof location !== "undefined" && /^https?:$/.test(location.protocol) ? "anonymous" : "";
+  const hallView = Object.assign(new Image(), { crossOrigin, src: HALL_PICTURE });
+  const guestArt = createGuestArt({ crossOrigin });
   // The outfit he chose for the party in the game, read once (never written here).
   const partyOutfit = readPartyOutfit();
   // Its lunges come at uneven times and strengths, from a seed that starts the same on the first run (so a recording can be replayed) and changes on each retry.

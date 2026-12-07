@@ -40,11 +40,14 @@ export const GUEST_EYES = Object.freeze({
   robot: { skin: "#dce0e8", eyes: [[108, 99, 15], [162, 99, 15]] },
 });
 
-export function createGuestArt() {
+/** `crossOrigin` is for a page that reads pixels back from a canvas it drew a guest on, served from a host that
+ * forwards the pictures to another site (raw.githack.com sends them to raw.githubusercontent.com). */
+export function createGuestArt({ crossOrigin } = {}) {
   const images = {};
   if (typeof Image !== "undefined")
     for (const [id, file] of Object.entries(GUEST_ART)) {
       const img = new Image();
+      if (crossOrigin) img.crossOrigin = crossOrigin;
       img.src = DIR + file;
       images[id] = img;
     }

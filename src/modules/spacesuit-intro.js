@@ -224,17 +224,22 @@ function fitAdult(guests) {
   const c = fitCanvas;
   const ctx = c.getContext("2d", { willReadFrequently: true });
   if (!ctx) return;
-  for (let i = 0; i < 8; i++) {
-    ctx.clearRect(0, 0, 700, 700);
-    drawHero(ctx, 350, 660, { suit: true, arms: null, shadow: false });
-    const sq = inkHeight(c);
-    ctx.clearRect(0, 0, 700, 700);
-    if (!guests.drawId(ctx, "octopus-guest", 350, 660, ADULT, 0)) return;
-    drawOctopus(ctx, { drawId() {}, height: (id, a) => guests.height(id, a) }, 350, 660, true);
-    const oct = inkHeight(c);
-    if (!sq || !oct) return;
-    if (oct >= sq * 1.08) break;
-    ADULT *= (sq * 1.12) / oct;
+  try {
+    for (let i = 0; i < 8; i++) {
+      ctx.clearRect(0, 0, 700, 700);
+      drawHero(ctx, 350, 660, { suit: true, arms: null, shadow: false });
+      const sq = inkHeight(c);
+      ctx.clearRect(0, 0, 700, 700);
+      if (!guests.drawId(ctx, "octopus-guest", 350, 660, ADULT, 0)) return;
+      drawOctopus(ctx, { drawId() {}, height: (id, a) => guests.height(id, a) }, 350, 660, true);
+      const oct = inkHeight(c);
+      if (!sq || !oct) return;
+      if (oct >= sq * 1.08) break;
+      ADULT *= (sq * 1.12) / oct;
+    }
+  } catch (e) {
+    // The browser would not let the pixels be read (the picture came from another site): keep the standard size.
+    ADULT = (SCALE * 45) / 0.8;
   }
   fitted = true;
 }

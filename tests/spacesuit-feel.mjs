@@ -253,7 +253,7 @@ async function click(page, keyX, keyY) {
   const washerOffDesk = await page.evaluate(() => !!window.__washerOff);
   const hallSeen = await page.evaluate(() => window.__hallSeen || 0);
   check("the party shows through the window Bob washes: the locked hall picture with the approved guests dancing in it", hallSeen >= 4, { hallSeen });
-  check("the window washer is Bob from the approved janitors, and the party inside uses the locked hall and the approved guests and lights", src.includes('drawAlienWorker(ctx, "bob"') && src.includes("HALL_PICTURE") && src.includes("createGuestArt()") && src.includes("drawPartyLights(ctx") && !src.includes("drawMopsOnPlank"));
+  check("the window washer is Bob from the approved janitors, and the party inside uses the locked hall and the approved guests and lights", src.includes('drawAlienWorker(ctx, "bob"') && src.includes("HALL_PICTURE") && src.includes("createGuestArt({ crossOrigin })") && src.includes("drawPartyLights(ctx") && !src.includes("drawMopsOnPlank"));
   const fitDesk = await page.evaluate(() => ({ gap: window.__washerGap, guestPx: window.__guestPx }));
   check("on the computer no part of the washer's rig sits behind the walkway", fitDesk.gap > 4 && fitDesk.gap < 1e9, fitDesk);
   check("on the computer the washer's window and davit sit on the dome the whole time he is on screen", !washerOffDesk, { washerOffDesk });
