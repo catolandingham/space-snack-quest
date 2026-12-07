@@ -50,6 +50,11 @@ function arm(ctx, k, x0, y0, x1, y1, bend) {
   }
 }
 
+/** One of his arms, from (x0, y0) to its tip (x1, y1), for the teal guest `adult` tall (the Spacesuit Parkour opening's grab). */
+export function drawOctopusArm(ctx, adult, x0, y0, x1, y1, bend) {
+  arm(ctx, adult / TEAL_PX, x0, y0, x1, y1, bend);
+}
+
 /**
  * Where arm `i` joins him and where its tip is, with his arms `out` (0 hanging as in the picture, 1 thrown out) at
  * time `t`. `toward` (-1 or 1) is the side Squatch is on: the arms on that side reach a little further.
