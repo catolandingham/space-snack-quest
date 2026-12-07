@@ -15,6 +15,8 @@ import { chromePath } from "./chrome-path.mjs";
 import { PORT_OFFSET, root } from "./game-page.mjs";
 
 const port = 8983 + PORT_OFFSET;
+// The octopus's clear ball and its arm poses add a few pixels over the party's standing pose.
+const OCT_ROOM = 1.2;
 const TYPES = { html: "text/html", js: "text/javascript", png: "image/png", jpg: "image/jpeg", mp3: "audio/mpeg" };
 const fails = [];
 const check = (label, ok, detail) => {
@@ -62,22 +64,22 @@ check("the opening is 20 to 30 seconds", I.INTRO_LEN >= 20 && I.INTRO_LEN <= 30,
   check("nothing the opening adds is yellow", yellowish.length === 0, yellowish);
 }
 {
-  // The numbers the opening records as it draws: never above the party's.
-  const ctx = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === "measureText" ? () => ({ width: 100 }) : k === "getTransform" ? () => ({ a: 1, d: 1, e: 0, f: 0 }) : () => {}), set: (o, k, v) => ((o[k] = v), true) });
+  // A whole opening painted on a stand-in canvas: it must not throw, and its camera's scale must be the tested one.
+  const scales = [];
+  const ctx = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === "measureText" ? () => ({ width: 100 }) : k === "getTransform" ? () => ({ a: 1, d: 1, e: 0, f: 0 }) : k === "scale" ? (a, b) => scales.push([a, b]) : () => {}), set: (o, k, v) => ((o[k] = v), true) });
   const guests = new Proxy({}, { get: (o, k) => (k === "height" ? (id, a) => a * 1.2 : () => true) });
   let bad = null;
-  I.introDrawnSizes();
   for (let t = 0; t < I.INTRO_LEN && !bad; t += 0.05) {
+    scales.length = 0;
     try {
       I.paintSpacesuitIntro(ctx, 375, 812, t, { guests, bare: true });
     } catch (e) {
       bad = { t, error: String(e) };
       break;
     }
-    const d = I.introDrawnSizes();
-    if (d.squatch > I.INTRO_SIZE.squatch + 1e-9 || d.adult > I.INTRO_SIZE.adult + 1e-9) bad = { t, d };
+    if (!scales.length || scales[0][0] !== I.introCameraScale(375, 812)) bad = { t, first: scales[0] };
   }
-  check("in every frame Squatch and the octopus are drawn at no bigger scale than the party's", !bad, bad);
+  check("the opening paints every frame, and its camera's first scale is introCameraScale (the one tested above)", !bad, bad);
 }
 
 // ---- Pixels, in Chrome.
@@ -146,6 +148,7 @@ try {
       const refOct = ref(() => drawOctopusArmsOut(x, guests, { id: "octopus-guest", x: 0, y: 0, arms: { k: 1, toward: 1 } }, adultPxFor("hall"), 0));
       // A bigger drawing must show up: the same Squatch at 1.5 times.
       const big = ref(() => drawSuitedSquatch(x, 0, 0, ROOM_SCALE.hall * 1.5, outfit, { suit: true }));
+      const bigOct = ref(() => drawOctopusArmsOut(x, guests, { id: "octopus-guest", x: 0, y: 0, arms: { k: 1, toward: 1 } }, adultPxFor("hall") * 1.2, 0));
       let sq = { n: 0, t: 0 },
         oc = { n: 0, t: 0 };
       for (let t = 0; t < I.INTRO_LEN; t += 0.1) {
@@ -154,18 +157,20 @@ try {
         const a = ink();
         if (a > sq.n) sq = { n: a, t: +t.toFixed(1) };
         x.clearRect(0, 0, w, h);
-        I.paintSpacesuitIntro(x, w, h, t, { guests, outfit, bare: true, only: "octopus" });
+        I.paintSpacesuitIntro(x, w, h, t, { guests, outfit, bare: true, only: "octopus-body" });
         const b = ink();
         if (b > oc.n) oc = { n: b, t: +t.toFixed(1) };
       }
-      out.push({ w, h, refSq, refOct, big, sq, oc });
+      out.push({ w, h, refSq, refOct, big, bigOct, sq, oc });
     }
     return out;
   });
   for (const r of result) {
+    console.log(`  ${r.w}x${r.h}: Squatch ${(r.sq.n / r.refSq).toFixed(2)} of the party's pixels (at ${r.sq.t} s), octopus ${(r.oc.n / r.refOct).toFixed(2)} (at ${r.oc.t} s)`);
     check(`${r.w}x${r.h}: the check can see a bigger Squatch (1.5 times the party size)`, r.big > r.refSq * 1.6, r);
-    check(`${r.w}x${r.h}: Squatch is never drawn bigger than the party draws him (solid pixels, the biggest frame)`, r.sq.n > 0 && r.sq.n <= r.refSq * 1.25, r);
-    check(`${r.w}x${r.h}: the octopus is never drawn bigger than the party draws it (its arms reach out to grab, so a little more)`, r.oc.n > 0 && r.oc.n <= r.refOct * 1.6, r);
+    check(`${r.w}x${r.h}: the check can see a bigger octopus (1.2 times the party size)`, r.bigOct > r.refOct * OCT_ROOM, r);
+    check(`${r.w}x${r.h}: Squatch is never drawn bigger than the party draws him (solid pixels, the biggest frame)`, r.sq.n > 0 && r.sq.n <= r.refSq * 1.15, r);
+    check(`${r.w}x${r.h}: the octopus is never drawn bigger than the party draws it (solid pixels without its reaching arms, the biggest frame)`, r.oc.n > 0 && r.oc.n <= r.refOct * OCT_ROOM, r);
   }
   check("no page errors", errors.length === 0, errors);
 } finally {
