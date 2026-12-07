@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="/">
+<title>Spacesuit options</title>
+<style>
+  body { margin: 0; background: #141820; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="a" width="880" height="720"></canvas>
+<canvas id="b" width="880" height="720"></canvas>
+<canvas id="c" width="880" height="720"></canvas>
+<canvas id="ahat" width="880" height="720"></canvas>
+<script type="module">
+import { drawSpaceSquatch } from "/src/modules/space-suit.js";
+
+const LOOKS = [
+  ["a", "A", "bubble", false],
+  ["b", "B", "pack", false],
+  ["c", "C", "slate", false],
+  ["ahat", "A", "bubble", true],
+];
+
+for (const [id, letter, kind, hat] of LOOKS) {
+  const canvas = document.getElementById(id);
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#141820";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "#f4f1ea";
+  ctx.font = "bold 72px Trebuchet MS, Arial, sans-serif";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "top";
+  ctx.fillText(letter, 36, 28);
+  drawSpaceSquatch(ctx, 400, 640, 10.5, { kind, hat });
+}
+</script>
+</body>
+</html>
