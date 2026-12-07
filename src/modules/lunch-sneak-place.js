@@ -16,10 +16,11 @@ export const LUNCH_PLACES = Object.freeze({
   start: Object.freeze({ x: SPOTS.doorway.x, y: SPOTS.doorway.y, from: Object.freeze({ x: SPOTS.doorway.x, y: 640 }) }),
   plant: Object.freeze({ id: "plant", stand: SPOTS.plantMiddle, eyes: PLANT.eyes, thing: PLANT.leaves }),
   // A stack of two crates (PLACEHOLDER drawing, lunch-sneak-art.js), on open floor halfway to the bar.
-  // His eyes peek from the middle of the crates' front, at the seam just under the small crate (docs/STYLE-GUIDE.md,
-  // peek-eyes; Brian 2026-11-26, lunch note 0:13: "more centrally placed so they're visible like they are in the plant",
-  // the same eyes as the plant's). The seam is at 44% of the stack (drawCrates).
-  crate: Object.freeze({ id: "crate", stand: Object.freeze({ x: 600, y: 478 }), eyes: Object.freeze({ x: 658, y: 443 }), box: Object.freeze({ x0: 616, x1: 700, y0: 404, y1: 478 }) }),
+  // His eyes peek from the middle of the big crate's plain front, clear of the seam under the small crate and of the big
+  // crate's lid line (Brian 2026-12-04, card 13: "Move eyes off the seam so it can be seen more easily."; 2026-11-26, lunch
+  // note 0:13: "more centrally placed so they're visible like they are in the plant", the same eyes as the plant's). The
+  // seam is at 44% of the stack, the lid line about 9 px under it (drawCrates); the eyes sit at 465, 20 px below that.
+  crate: Object.freeze({ id: "crate", stand: Object.freeze({ x: 600, y: 478 }), eyes: Object.freeze({ x: 658, y: 465 }), box: Object.freeze({ x0: 616, x1: 700, y0: 404, y1: 478 }) }),
   // The hallway doorway in the right wall's back corner. It is walk-through (Brian 2026-11-26, #47: "walk through any
   // open doorway"): his feet inside the opening's floor (`opening`, never just near it) take him through. `stand`: the
   // end of the way to it (DOOR_WAY), in the strip of floor before it; `walkTo`: where a test or the robot stands him
@@ -139,21 +140,6 @@ export const COUNTER_SPOTS = Object.freeze({
   // walking in from the hallway doorway, down the aisle
   in: Object.freeze({ x: 952, y: 312 }),
   top: Object.freeze({ x: 893, y: 336 }),
-});
-
-/**
- * The snack counter close-up (Brian 2026-11-26: "the plate of pies and the ducked Squatch are too small" on a phone):
- * from Mops's line to the chew, the counter's corner of the hall (`src`: the counter guest, Mops, the aisle, Squatch
- * ducked and the plate) is shown again `k` times bigger in a framed close-up on the left of the picture (`dst`, which
- * covers only the hall's left part: nothing there matters at the counter). It grows out of its corner over `grow`
- * seconds, so a kid sees where it is. PLACEHOLDER framing and look.
- */
-export const COUNTER_CLOSEUP = Object.freeze({
-  src: Object.freeze({ x0: 716, y0: 262, x1: 956, y1: 616 }),
-  k: 1.7, // (1.65 until 2026-11-26: a little bigger so his ball, smaller than the old squashed Squatch, is 28 px on a phone)
-  dst: Object.freeze({ x0: 24, y0: 34 }),
-  grow: 0.4,
-  steps: Object.freeze(["one", "snack", "grab", "chew"]),
 });
 
 // ---------- beat 26: the hallway ----------

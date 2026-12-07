@@ -1,10 +1,11 @@
 /**
  * Beat 48, inside the big vent, the player as Mops (story pass 2026-11-26): drawings over the locked vent room picture
- * (docs/locked-rooms/vent-room-empty-v1.png; the picture itself is never changed) and the close-ups.
+ * (docs/locked-rooms/vent-room-empty-v2.png; the picture itself is never changed) and the close-ups.
  *   tunnel   a short tunnel, side view, before the room: lost things stuck along it (a party hat, a sock, a fork),
  *            each bobbing as he crawls past; the vent's swirls at the far end
  *   dark     the room before LIGHT · lamp: dark, only the grille's dim light
  *   desk     his things on the desk: the tag stack, the spike of pay stubs, his own chart
+ *   eyes     twice, a small round picture of Squatch's two eyes at the grille (he sees Mops's back and the lamp only)
  *   estoys   the toy bin close: the twin of the toy rocket Squatch got, under the IDEAS FOR GUARDIANS board
  *   esstubs  the stubs close: blank tags, pay stubs, his chart with every kind crossed off; then his pen crosses out the
  *            ST at its top and writes M
@@ -117,16 +118,6 @@ export function drawDeskThings(ctx) {
   esRect(ctx, D.x1 - 38, D.y0 - 6, 38, 46, 2);
   esPaint(ctx, PAPER, 2);
 }
-/** The Guardian note on the desk while he writes it (48), and its lines so far. */
-export function drawNotePad(ctx) {
-  const N = VENT_ROOM.note;
-  ctx.save();
-  ctx.translate(N.x, N.y);
-  ctx.scale(1, 0.45);
-  esRect(ctx, -44, -60, 88, 70, 3);
-  esPaint(ctx, CREAM, 3);
-  ctx.restore();
-}
 // ---------- the close-ups (cutaway.js PANELS; each waits for NEXT: they have words) ----------
 // The toy bin, close: the twin rocket, the board above it.
 function toysPanel(ctx) {
@@ -214,15 +205,13 @@ function stubsPanel(ctx, t) {
 // (round 9, fix 54, Brian 2026-11-28: "I don't think we should zoom in on the pink slip because that makes it look like
 // Mops clearly sees it. He should just do a quick bite at it and then carry it out of the vent." The desk close-up of
 // the slip is cut: escape.js takeSlip.)
-export const VENT_PANELS = Object.freeze({ estoys: [toysPanel], esstubs: [stubsPanel] });
+export const VENT_PANELS = Object.freeze({ estoys: [toysPanel], esstubs: [stubsPanel], esbeard: [beardWriting] });
 
 /**
- * The Guardian note, close, while he writes it: `lines` of the four written so far (the fourth is the signature).
- * `writing`: Mops's hoof and pencil at the next line, only while a line is still to come (round 9, fix 64: on pickup
- * day the note is read, not written, and the hoof left over covered "The G" of the signature; Brian: "it's not clear
- * what the thing over the Guardians is.").
+ * The Guardian note, close, as Squatch reads it on pickup morning (pickup.js): the four lines in the same blue handwriting
+ * as the gift note, the fourth the signature. (The writing of it is the wordless picture `esbeard` below: no words there.)
  */
-export function drawNoteCloseup(ctx, lines, t, writing = true) {
+export function drawNoteCloseup(ctx, lines = 4) {
   ctx.save();
   ctx.fillStyle = "rgba(12,16,28,.55)";
   ctx.fillRect(0, 0, 960, 640);
@@ -233,21 +222,198 @@ export function drawNoteCloseup(ctx, lines, t, writing = true) {
   // (the first line is the long one: on two rows)
   const rows = shown.flatMap((s, i) => (i === 0 ? esWrap(ctx, s, 600, 38) : [s]).map((r) => ({ r, sign: i === 3 })));
   rows.forEach(({ r, sign }, i) => esWords(ctx, r, sign ? 780 : 180, 150 + i * 92, 38, BLUE_PEN, sign ? "right" : "left", 700));
-  // his hoof with the pencil, at the next line (never over the words: gone once the note is signed)
-  if (!writing || lines >= 4) return (ctx.restore(), { shown, signed: lines >= 4, hoof: false });
-  const hx = 560 + (lines % 2) * 60,
-    hy = 150 + Math.min(lines + 1, 4) * 92 + 20;
-  ctx.save();
-  ctx.translate(hx, hy);
-  ctx.rotate(0.5);
-  esRect(ctx, -6, -70, 12, 80, 3);
-  esPaint(ctx, "#ffcf33", 3);
   ctx.restore();
+  return { shown, signed: lines >= 4 };
+}
+
+// ---------- the night: his beard writing the note (Brian 2026-12-05) ----------
+/**
+ * Beat 48's quiet beat (cutaway.js AUTO, escape.js lookWall): the desk's top, a sheet, an ink pot beside it, and Mops
+ * writing four lines (the last short, at the right: the signature) with the tip of his beard, like a quill (Brian: "he
+ * should write it with his beard, like it's a quill, and he's dipping it in ink"). Only his chin shows at the top edge
+ * and his long beard hangs down from it: the beard (white, grey hair lines, a ragged end, as the game draws it) goes to
+ * the pot, dips (its tip turns ink blue), writes two lines, dips again, writes two more, and lifts away. No words, no
+ * one else, nothing to tap: it plays by itself and ends on the written sheet with the ink pot.
+ */
+export const NOTE_LINES = Object.freeze([
+  Object.freeze({ y: 190, x0: 200, x1: 740 }),
+  Object.freeze({ y: 280, x0: 200, x1: 640 }),
+  Object.freeze({ y: 370, x0: 200, x1: 700 }),
+  Object.freeze({ y: 460, x0: 520, x1: 760 }),
+]);
+/** The ink pot beside the sheet: its mouth, and where the tip goes down into it. */
+export const INK_POT = Object.freeze({ x: 888, mouth: 476, dip: 506 });
+/** Seconds: each line's [start, end]; the dips (down, up); the beard lifting away; the whole picture. */
+export const BEARD_SECONDS = Object.freeze({
+  lines: Object.freeze([[1.05, 1.45], [1.55, 1.95], [2.75, 3.15], [3.23, 3.5]]),
+  dips: Object.freeze([[0.5, 0.75], [2.25, 2.5]]),
+  liftEnd: 3.85,
+  total: 3.9,
+});
+const BEARD_WHITE = "#f4f5f8",
+  BEARD_GREY = "#c9ced8";
+const quillLerp = (a, b, k) => a + (b - a) * k;
+const quillEase = (k) => k * k * (3 - 2 * k);
+const wavy = (i, x) => ({ x, y: NOTE_LINES[i].y + Math.sin(x * 0.35 + i) * 5 + Math.sin(x * 0.11) * 4 });
+/** Where the beard's tip is at time `t`, and how inked it is (0 to 1). */
+function beardTip(t) {
+  const B = BEARD_SECONDS,
+    pot = { x: INK_POT.x, y: INK_POT.mouth - 28 };
+  const K = [{ t: 0, x: 640, y: 70, ink: 0 }];
+  const dipTo = (d, from) => {
+    K.push({ t: d[0], ...pot, ink: from });
+    K.push({ t: (d[0] + d[1]) / 2, x: pot.x, y: INK_POT.dip, ink: from });
+    K.push({ t: d[1], ...pot, ink: 1 });
+  };
+  dipTo(B.dips[0], 0);
+  B.lines.forEach(([t0, t1], i) => {
+    const L = NOTE_LINES[i];
+    K.push({ t: t0, ...wavy(i, L.x0), ink: i === 0 ? 1 : i === 1 ? 0.7 : i === 2 ? 1 : 0.7, line: i, k: 0 });
+    K.push({ t: t1, ...wavy(i, L.x1), ink: i === 0 ? 0.7 : i === 1 ? 0.45 : i === 2 ? 0.7 : 0.45, line: i, k: 1 });
+    i === 1 && dipTo(B.dips[1], 0.45);
+  });
+  K.push({ t: B.liftEnd, x: 760, y: -60, ink: 0.45 });
+  K.sort((a, b) => a.t - b.t);
+  let i = 0;
+  while (i < K.length - 2 && t > K[i + 1].t) i++;
+  const a = K[i],
+    b = K[Math.min(i + 1, K.length - 1)],
+    k = b.t === a.t ? 1 : Math.max(0, Math.min(1, (t - a.t) / (b.t - a.t)));
+  const writing = a.line !== undefined && a.line === b.line && a.k === 0 && b.k === 1;
+  const e = writing ? k : quillEase(k);
+  return { x: quillLerp(a.x, b.x, e), y: quillLerp(a.y, b.y, e), ink: quillLerp(a.ink, b.ink, k), writing: writing && t > a.t && t < b.t };
+}
+function inkPot(ctx, front) {
+  const P = INK_POT,
+    x0 = P.x - 44,
+    w = 88;
+  if (!front) {
+    ctx.beginPath();
+    ctx.ellipse(P.x, P.mouth, 44, 13, 0, 0, Math.PI * 2);
+    esPaint(ctx, "#141a33", 4);
+    return;
+  }
   ctx.beginPath();
-  ctx.ellipse(hx + 34, hy - 34, 30, 26, 0.4, 0, TAU);
-  esPaint(ctx, "#4a505c", 4);
+  ctx.moveTo(x0, P.mouth);
+  ctx.ellipse(P.x, P.mouth, 44, 13, 0, Math.PI, 0, true);
+  ctx.lineTo(x0 + w, P.mouth + 70);
+  ctx.quadraticCurveTo(P.x, P.mouth + 86, x0, P.mouth + 70);
+  ctx.closePath();
+  esPaint(ctx, BLUE_PEN, 4);
+}
+/** His chin at the top edge and the beard hanging to `tip`, inked at its end by `ink`. */
+function quillBeard(ctx, tip, ink, up) {
+  const chin = { x: quillLerp(480, tip.x, 0.5), y: -8 - up * 150 },
+    c1 = { x: chin.x, y: Math.max(40, tip.y * 0.55) };
+  const at = (u) => ({
+    x: (1 - u) * (1 - u) * chin.x + 2 * (1 - u) * u * c1.x + u * u * tip.x,
+    y: (1 - u) * (1 - u) * chin.y + 2 * (1 - u) * u * c1.y + u * u * tip.y,
+  });
+  const N = 36,
+    rad = (u) => quillLerp(46, 12, Math.pow(u, 0.8));
+  ctx.save();
+  // the chin: a fluffy white bump at the top edge
+  ctx.beginPath();
+  ctx.ellipse(chin.x, chin.y - 18, 88, 56, 0, 0, Math.PI * 2);
+  esPaint(ctx, BEARD_WHITE, 4);
+  // the beard: ink outline first, then the white on top, so the outline is one clean edge
+  for (const [grow, col] of [[4, "#1e2430"], [0, BEARD_WHITE]]) {
+    ctx.fillStyle = col;
+    for (let i = 0; i <= N; i++) {
+      const u = i / N,
+        p = at(u);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, rad(u) + grow, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  // a ragged end: three small points, white with the ink edge
+  for (const [dx, dy] of [[-9, 14], [0, 20], [9, 14]]) {
+    ctx.beginPath();
+    ctx.moveTo(tip.x - 8, tip.y + 2);
+    ctx.lineTo(tip.x + dx, tip.y + dy);
+    ctx.lineTo(tip.x + 8, tip.y + 2);
+    ctx.closePath();
+    esPaint(ctx, BEARD_WHITE, 3);
+  }
+  // grey hair lines down it
+  ctx.strokeStyle = BEARD_GREY;
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = "round";
+  for (const off of [-0.45, 0, 0.45]) {
+    ctx.beginPath();
+    for (let i = 2; i <= N - 5; i++) {
+      const u = i / N,
+        p = at(u);
+      const q = at(Math.min(1, u + 0.02)),
+        nx = -(q.y - p.y),
+        ny = q.x - p.x,
+        d = Math.hypot(nx, ny) || 1;
+      const x = p.x + (nx / d) * rad(u) * off,
+        y = p.y + (ny / d) * rad(u) * off;
+      i === 2 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  // the inked end: the last stretch of the beard and its points take the ink's colour, as far as `ink` is full
+  if (ink > 0.02) {
+    const mix = (a, b) => Math.round(quillLerp(a, b, Math.min(1, ink))),
+      col = `rgb(${mix(244, 43)},${mix(245, 58)},${mix(248, 103)})`;
+    ctx.strokeStyle = col;
+    ctx.fillStyle = col;
+    ctx.lineWidth = rad(1) * 2 - 2;
+    ctx.beginPath();
+    for (let i = Math.round(N * 0.93); i <= N; i++) {
+      const p = at(i / N);
+      i === Math.round(N * 0.93) ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y);
+    }
+    ctx.stroke();
+    for (const [dx, dy] of [[-9, 14], [0, 20], [9, 14]]) {
+      ctx.beginPath();
+      ctx.moveTo(tip.x - 7, tip.y + 2);
+      ctx.lineTo(tip.x + dx, tip.y + dy - 1);
+      ctx.lineTo(tip.x + 7, tip.y + 2);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
   ctx.restore();
-  return { shown, signed: lines >= 4, hoof: true };
+}
+function beardWriting(ctx, t) {
+  const B = BEARD_SECONDS;
+  ctx.fillStyle = "#c4a574";
+  ctx.fillRect(0, 0, 960, 640);
+  ctx.strokeStyle = "rgba(30,36,48,.18)";
+  ctx.lineWidth = 3;
+  for (let y = 60; y < 640; y += 110) (ctx.beginPath(), ctx.moveTo(0, y), ctx.lineTo(960, y), ctx.stroke());
+  esRect(ctx, 140, 60, 680, 520, 8);
+  esPaint(ctx, CREAM, 5);
+  let done = 0;
+  NOTE_LINES.forEach((L, i) => {
+    const [t0, t1] = B.lines[i],
+      k = Math.max(0, Math.min(1, (t - t0) / (t1 - t0)));
+    if (k <= 0) return;
+    k >= 1 && done++;
+    const x1 = L.x0 + (L.x1 - L.x0) * k;
+    ctx.save();
+    ctx.beginPath();
+    for (let x = L.x0; x <= x1; x += 4) {
+      const p = wavy(i, x);
+      x === L.x0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y);
+    }
+    ctx.setLineDash([62, 14, 38, 14, 80, 14, 46, 14]); // word-shaped runs, no letters
+    ctx.strokeStyle = BLUE_PEN;
+    ctx.lineWidth = 6;
+    ctx.lineCap = "round";
+    ctx.stroke();
+    ctx.restore();
+  });
+  // the pot (its mouth behind the beard, its front over the dipped tip), the beard between
+  inkPot(ctx, false);
+  const tip = beardTip(t);
+  t < B.liftEnd && quillBeard(ctx, tip, tip.ink, Math.max(0, Math.min(1, (t - B.lines[3][1]) / (B.liftEnd - B.lines[3][1]))));
+  inkPot(ctx, true);
+  return { pic: "esbeard", linesDone: done, beardAway: t >= B.liftEnd, tip: { x: Math.round(tip.x), y: Math.round(tip.y) }, inked: +tip.ink.toFixed(2) };
 }
 
 /** Beat 49: the slip folded in his paw, close: the paw print goes inside, the pen corner stays out (`age` 0 to 1 s). */

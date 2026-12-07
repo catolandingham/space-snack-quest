@@ -12,14 +12,7 @@
  *     comes out still in costume; Mops looks at the costume (it glows); the four lines; with no words Mops lifts the
  *     piece on his head off him (whichever piece it is; none: a pat), which plays itself; then beat 20.
  *   - ↺: the card's own ↺ restarts P7; ↺ in "Keep going" restarts it from under the bed.
- *   - The group photo (src/modules/party-photo.js): no countdown or flash before the first song ends; then the band
- *     stops, the guests and the Croc Boys walk into two rows by the back wall (nobody jumps; clear of the hallway
- *     doorway and the snack bar; the alarm box showing), the camera tourist faces them, only JOIN · photo is
- *     offered (no DANCE, no GRAB), "Say cheese!", 3-2-1, the click; in his place: +25 once and the Polaroid filling
- *     the screen until a tap; not there: no close-up; everyone walks back and the second song starts; one photo a
- *     party; ↺ and an alarm in the middle of it. Since 2026-11-25 the row is wider and staggered (no face in the
- *     hall row more than a quarter covered) and the Polaroid keeps it as it stood (no two faces overlap, the top
- *     hat on; each Croc Boy's face shows).
+ *   - (The group photo moment is gone: the games start when Squatch talks to someone, tests/party-talk-start.mjs.)
  * Stills at 375 x 812 go to tests/out/party-stills/ (r4-*.png).
  *   node tests/party-round4.mjs
  */
@@ -332,7 +325,7 @@ const tvDark = async (page) => (await pixels(page, { x0: after.TV.screen.x - 30,
 const atButton = (page, hex, r = 4, tol = 12) => pixels(page, { x0: after.TV.button.x - r, x1: after.TV.button.x + r, y0: after.TV.button.y - r, y1: after.TV.button.y + r }, hex, tol);
 g.check(
   "the lines are Brian's, word for word",
-  JSON.stringify(GUARD_TALK.map((l) => l[1])) === JSON.stringify(["Someone pulled the fur alarm.", "They saw someone run in here.", "Sure. I'm hiding a big hairy guy in here.", "Ha! You're right. That's ridiculous.", "You coming to card night?", "I can't hold the cards."]) &&
+  JSON.stringify(GUARD_TALK.map((l) => l[1])) === JSON.stringify(["Someone pulled the fur alarm.", "They saw someone run in here.", "Sure. I'm hiding a Wookiee in here.", "Ha! You're right. That's ridiculous.", "You coming to poker night?", "You know I don't have opposable thumbs."]) &&
     JSON.stringify(HOME_TALK.slice(-4).map((l) => l[1])) === JSON.stringify(["You never have to hide from me.", "Everyone out there has someone.", "Everyone except me.", "You have me."]),
 );
 // The talk at home after the hat (Brian 2026-11-25, "Worry comes after You have me"): his worry, flyer held up, and
@@ -429,6 +422,7 @@ async function keepGoing(name, outfit, lost) {
 {
   const o = await keepGoing("tophat", { head: "tophat", face: "shades", body: "shirt", legs: "boots" }, []);
   g.check("before the card, Mops comes in and sends the guard off while Squatch is under the bed: the six lines, word for word, in order, each from its speaker", o.guardFirst && JSON.stringify(o.talk.map((l) => [l[0], l[1]])) === JSON.stringify(GUARD_TALK), o.talk);
+  g.check("played bubbles, literal words (rule 9, Brian's own words): the Wookiee line, the poker night invitation and the thumbs line were each shown, in order", JSON.stringify(o.talk.map((l) => l[1]).slice(2).filter((t, k) => k !== 1)) === JSON.stringify(["Sure. I'm hiding a Wookiee in here.", "You coming to poker night?", "You know I don't have opposable thumbs."]), o.talk);
   g.check("over the guard's bubble, a name (\"A guard\"), never blank; over Mops's, \"Mops\"", o.talk.filter((l) => l[0] === "mops").every((l) => l[2] === "Mops") && o.talk.filter((l) => l[0] === "guard").every((l) => l[2] === "A guard"), o.talk.map((l) => l[2]));
   g.check("a tap on \"Keep going\" closes the card: the ending (P8a), and no \"They lost you.\" was said", o.closed && o.noNote);
   g.check("Squatch comes out still in costume and takes the flyer from his bed; Mops turns to him and hearts float up (no glow; Brian 2026-11-26, #48), before any line", o.fetch && o.cameOut && o.look, [o.fetch, o.cameOut, o.look]);
@@ -484,7 +478,9 @@ async function keepGoing(name, outfit, lost) {
   await page.evaluate(() => window.__ss.sectionReset());
   await sleep(600);
   s = await st(page);
-  g.check("↺ once the TV is on: the talk after the cleanup (P9b) starts over at home, the TV off again", s.now.scene === "P9b" && !s.lit && !s.now.tv && !s.now.lift && s.mo.pose === "stand" && (await tvDark(page)), [s.now.scene, s.lit, s.now.tv]);
+  // (Mops is in the room, or still outside while his bucket rolls in ahead of him: bucket-butt.js, Brian 2026-11-30)
+  const coming = await page.evaluate(() => { const b = window.__ss.op.ch1PartyNow && window.__ss.op.ch1PartyNow.bucketIn; return !!b && (b.phase === "enter" || b.phase === "to"); });
+  g.check("↺ once the TV is on: the talk after the cleanup (P9b) starts over at home, the TV off again", s.now.scene === "P9b" && !s.lit && !s.now.tv && !s.now.lift && (s.mo.pose === "stand" || coming) && (await tvDark(page)), [s.now.scene, s.lit, s.now.tv, s.mo.pose, coming]);
   await page.close();
 }
 {
@@ -556,341 +552,8 @@ async function keepGoing(name, outfit, lost) {
   g.check("when the close-up is over he has control at home and HIDE · bed is offered; he hides and the card comes", !!staged && staged.got && staged.closeUpOver && staged.card, staged);
 }
 
-// ---------- the group photo ----------
-const photo = await import(join(root, "src", "modules", "party-photo.js"));
-const hallway = await import(join(root, "src", "modules", "party-hallway.js"));
-// Runs the game `secs` seconds in the page, sampling everyone's place each tick: the longest step anyone took, and
-// (with `until`) stopping when the photo reaches that phase.
-const runWatch = (page, secs, stopAt) =>
-  page.evaluate(
-    (n, stopAt) => {
-      const op = window.__ss.op,
-        p = op.ch1PartyNow,
-        pts = () => ({ sq: [op.sq.x, op.sq.y], ...Object.fromEntries(Object.entries(p.people).map(([id, q]) => [id, [q.x, q.y]])), ...Object.fromEntries((p.bandAt || []).map((b, i) => ["band" + i, [b.x, b.y]])) });
-      let was = pts(),
-        max = 0,
-        who = "";
-      for (let i = 0; i < n; i++) {
-        window.__ss.tick(0.05);
-        const now = pts();
-        for (const id of Object.keys(now)) {
-          const d = was[id] ? Math.hypot(now[id][0] - was[id][0], now[id][1] - was[id][1]) : 0;
-          d > max && ((max = d), (who = id));
-        }
-        was = now;
-        if (stopAt && p.shot && p.shot.phase === stopAt) break;
-      }
-      return { max: Math.round(max * 10) / 10, who, phase: p.shot ? p.shot.phase : "" };
-    },
-    Math.round(secs / 0.05),
-    stopAt || "",
-  );
-// ---------- every face in the photo shows (Brian 2026-11-25, "make the fixes you think best") ----------
-// Each person's face box (party-photo.js PHOTO_FACES, shares of their drawn height) and, for whoever stands in front
-// of them, their face and body; Squatch's head with the piece on it (party-art.js PIECES, BODY_SPOTS) and his body.
-// Heights: the guests' approved pictures (their own heights, the teal guest a grown-up), the Croc Boys 0.98 of one.
-const art = await import(join(root, "src", "modules", "party-art.js"));
-const { readFileSync } = await import("node:fs");
-const pngHeight = (f) => readFileSync(join(root, "docs", "approved-art", "guests", f)).readUInt32BE(20);
-const TEAL_H = pngHeight("teal.png");
-const GUEST_FILE = { teal: "teal.png", backpack: "backpack.png", stilt: "stilt.png", "octopus-guest": "octopus.png", robot: "robot.png" };
-function rowBoxes(adult, sqScale, head = "tophat") {
-  const P = photo.PHOTO_ROW,
-    out = [];
-  for (const r of [...P.back, ...P.front]) {
-    const band = r.id.startsWith("band"),
-      h = band ? adult * 0.98 : (pngHeight(GUEST_FILE[r.id]) / TEAL_H) * adult,
-      f = photo.PHOTO_FACES[band ? "band" : r.id];
-    out.push({ id: r.id, y: r.y, face: { x0: r.x + f.x0 * h, x1: r.x + f.x1 * h, y0: r.y + f.y0 * h, y1: r.y + f.y1 * h }, body: { x0: r.x - 0.2 * h, x1: r.x + 0.2 * h, y0: r.y + f.y1 * h, y1: r.y } });
-  }
-  // Squatch: his head (and the piece on it) and his body, in his units, at his scale
-  const s = P.squatch,
-    spot = art.BODY_SPOTS.head,
-    piece = art.PIECES.find((q) => q.id === head),
-    ph = piece ? spot.w * piece.h : 0,
-    top = piece ? spot.y - ph / 2 + 3 - ph / 2 : -45;
-  out.push({ id: "squatch", y: s.y, face: { x0: s.x - 14 * sqScale, x1: s.x + 14 * sqScale, y0: s.y + top * sqScale, y1: s.y - 19.5 * sqScale }, body: { x0: s.x - 13 * sqScale, x1: s.x + 13 * sqScale, y0: s.y - 19.5 * sqScale, y1: s.y } });
-  return out;
-}
-const overlap = (a, b) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
-const inBox = (x, y, b) => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1;
-// How much of each face is under someone drawn in front of it (further down the screen; the same row counts both
-// ways), on a 20 x 20 grid over the face.
-function covered(boxes) {
-  return boxes.map((a) => {
-    const front = boxes.filter((b) => b !== a && b.y >= a.y);
-    let hid = 0;
-    for (let i = 0; i < 20; i++)
-      for (let j = 0; j < 20; j++) {
-        const x = a.face.x0 + ((i + 0.5) / 20) * (a.face.x1 - a.face.x0),
-          y = a.face.y0 + ((j + 0.5) / 20) * (a.face.y1 - a.face.y0);
-        front.some((b) => inBox(x, y, b.face) || inBox(x, y, b.body)) && hid++;
-      }
-    return { id: a.id, hid: hid / 400 };
-  });
-}
-const sounds = async (page, from) => (await played(page)).slice(from);
-const liveLines = (page) => page.evaluate(() => (window.__ss.op.log || []).filter((l) => l.k === "live").map((l) => l.text));
-{
-  const { page, errors } = await open("party:P6");
-  await place(page, 150, 585);
-  // through the first song: no countdown and no flash at any time
-  const n0 = (await played(page)).length;
-  await page.evaluate(() => { for (let i = 0; i < 1000; i++) window.__ss.tick(0.05); });
-  let s = await st(page);
-  let heard = await sounds(page, n0);
-  g.check("through 50 seconds of the first song: no camera countdown, no flash, no photo moment", !s.now.shot && s.now.song === 0 && !heard.includes("beep") && !heard.includes("flash") && s.now.flash === 0, [s.now.shot, heard.filter((x) => x === "beep" || x === "flash")]);
-  // the first song ends: the band stops; since 2026-11-25 (Brian, showing-5 note 5) one thing at a time
-  await set(page, (p, n, a) => (p.songT = a - 0.2), free.SONG_SECONDS);
-  s = await until(page, (q) => q.now.shot && q.now.shot.phase === "settle", 3000);
-  g.check("when the first song ends the photo moment begins: the band stops playing", !!s && s.now.sound.song === -1 && s.now.song === 0, s && [s.now.shot, s.now.sound.song]);
-  // in the dance spotlight and at the bar, nothing is offered until everyone is in place
-  await place(page, hall.DANCE_SPOT.x, hall.DANCE_SPOT.y + 4);
-  await sleep(350);
-  s = await st(page);
-  g.check("during the photo moment, before everyone is in place, standing in the spotlight offers nothing (no DANCE, no JOIN yet)", s.act === "" && s.now.shot.phase !== "join", [s.act, s.now.shot.phase]);
-  await place(page, hall.SNACK_SPOT.x - 10, hall.SNACK_SPOT.y + 10);
-  await sleep(350);
-  s = await st(page);
-  g.check("and at the snack bar nothing either (no GRAB during the photo moment)", s.act === "", s.act);
-  await place(page, 150, 585);
-  const nCount = (await played(page)).length;
-  const w = await runWatch(page, 30, "join");
-  s = await st(page);
-  // (a Croc Boy calls it from the stage, Brian 2026-11-25: "Group photo!")
-  g.check("a Croc Boy calls \"Group photo!\" from the stage", (await liveLines(page)).includes("Group photo!"), await liveLines(page));
-  g.check("the camera tourist carries the camera over, then everyone walks to the row (the band off the stage's end and across the floor); nobody jumps", w.phase === "join" && w.max <= Math.max(photo.PHOTO.walk, photo.PHOTO.carry) * 0.05 + 0.5, w);
-  g.check("once everyone is in place the kid has PHOTO.joinTime before the count of 3", s.now.shot.phase === "join" && photo.PHOTO.joinTime > 0 && photo.PHOTO.count === 3, s.now.shot);
-  // where they stand: two rows by the back wall, clear of the hallway doorway and the snack bar, under the alarm box
-  const adult = await page.evaluate(() => window.SSQ.engine().hallSizes().adult);
-  const row = [...photo.PHOTO_ROW.back, ...photo.PHOTO_ROW.front],
-    at = (id) => (id.startsWith("band") ? s.now.band[+id.slice(4)] : s.now.people[id]),
-    there = row.every((r) => Math.hypot(at(r.id).x - r.x, at(r.id).y - r.y) < 2);
-  g.check("the guests and the Croc Boys stand in their places in the row (five behind, three in front, a gap for Squatch)", there && row.length === 8 && s.now.band.every((b) => b.y > 300), row.map((r) => [r.id, at(r.id)]));
-  g.check(
-    "the row blocks neither the hallway doorway nor the snack bar, and the alarm box shows over their heads",
-    row.every((r) => !hallway.inHallwayZone({ x: r.x, y: r.y }) && r.x < hall.HALLWAY_LANE.x0 - 40 && Math.hypot(r.x - hall.SNACK_SPOT.x, r.y - hall.SNACK_SPOT.y) > 110 && r.y - adult * 1.05 > hall.HALL.alarm.y1) && photo.PHOTO_ROW.squatch.x > 600 && photo.PHOTO_ROW.squatch.x < 660,
-    [hall.HALL.alarm, adult],
-  );
-  const cam = s.now.people.camera;
-  g.check("the camera tourist has carried his camera over and stands facing the row", Math.hypot(cam.x - photo.PHOTO_ROW.camera.x, cam.y - photo.PHOTO_ROW.camera.y) < 2 && cam.y > photo.PHOTO_ROW.squatch.y + 100, cam);
-  // the label on his place
-  s = await until(page, (q) => q.act === "JOIN · photo", 5000);
-  // (the label is drawn with the next frame after the offer: wait for it, up to a second)
-  await sleep(300);
-  const label = await page.evaluate(() => { const n = window.__ss.op; return n.lastCap ? { text: n.lastCap.text, box: n.lastCap.box } : null; });
-  // (Brian #110, 2026-11-27: no "VERB · thing" words beside the thing in Chapter 1; the big button says JOIN · photo)
-  const off = await page.evaluate(() => window.SSQ.noThingWords(window.__ss.op.scene));
-  g.check("JOIN · photo is offered from across the hall, with no words drawn at the gap in the row (#110: the party counts as Chapter 1)", !!s && !label && off === true, { label, off });
-  await still(page, "r4-photo-row-and-label");
-  const sqScale = await page.evaluate(() => window.SSQ.engine().hallSizes().squatch),
-    hallCover = covered(rowBoxes(adult, sqScale));
-  g.check("in the hall row no face is more than a quarter covered (Squatch in his place with the top hat on)", hallCover.every((c) => c.hid <= 0.25), hallCover.filter((c) => c.hid > 0));
-  g.check("the row is wider and staggered: 64 or more apart along each row, each front place in a gap of the back row", [photo.PHOTO_ROW.back, [...photo.PHOTO_ROW.front, photo.PHOTO_ROW.squatch].sort((a, b) => a.x - b.x)].every((row) => row.every((r, i) => !i || r.x - row[i - 1].x >= 64)) && [...photo.PHOTO_ROW.front, photo.PHOTO_ROW.squatch].every((f) => photo.PHOTO_ROW.back.every((b) => Math.abs(b.x - f.x) >= 24)));
-  // he presses it and walks into his place
-  await press(page);
-  const wj = await page.evaluate(() => {
-    const op = window.__ss.op;
-    let max = 0,
-      was = [op.sq.x, op.sq.y];
-    for (let i = 0; i < 60 && !op.ch1PartyNow.shot.in; i++) (window.__ss.tick(0.05), (max = Math.max(max, Math.hypot(op.sq.x - was[0], op.sq.y - was[1]))), (was = [op.sq.x, op.sq.y]));
-    return { max: Math.round(max * 10) / 10, phase: op.ch1PartyNow.shot.phase };
-  });
-  s = await st(page);
-  g.check("pressing it walks him into the gap (a walk, no jump), facing the camera, before the click", Math.hypot(s.x - photo.PHOTO_ROW.squatch.x, s.y - photo.PHOTO_ROW.squatch.y) < 2 && s.now.shot.in && ["join", "count"].includes(wj.phase) && wj.max <= photo.PHOTO.join * 0.05 + 0.5, [s.x, s.y, s.now.shot, wj]);
-  await runWatch(page, 4, "count");
-  s = await st(page);
-  g.check("\"Say cheese!\" as the count starts", (await liveLines(page)).includes("Say cheese!") && s.now.shot.phase === "count", await liveLines(page));
-  await sleep(120);
-  await still(page, "r4-photo-say-cheese");
-  const bub = await page.evaluate(() => { const b = window.__ss.lastBubble, n = window.__ss.op, k = window.SSQ.engine().hallSizes().squatch; return b ? b.x < n.sq.x + 19 * k && b.x + b.w > n.sq.x - 19 * k && b.y - 24 < n.sq.y && b.y + (b.h || 60) > n.sq.y - 72 * k : false; });
-  g.check("the \"Say cheese!\" bubble does not cover Squatch in the row", bub === false, bub);
-  const stars0 = s.now ? (await page.evaluate(() => window.__ss.op.stars || 0)) : 0;
-  await runWatch(page, 4, "polaroid");
-  await sleep(250);
-  // (the count began before he pressed JOIN: its first beep is counted from the count's start)
-  heard = await sounds(page, nCount);
-  const stars1 = await page.evaluate(() => window.__ss.op.stars || 0);
-  g.check("3, 2, 1 (a beep each), the click and its flash at the lens; he is in the photo: +25", heard.filter((x) => x === "beep").length === 3 && heard.includes("flash") && stars1 === stars0 + photo.PHOTO_BONUS, [heard, stars1 - stars0]);
-  const pol = await page.evaluate(async () => {
-    const cv = document.querySelector('canvas[aria-label="group photo"]');
-    if (!cv) return null;
-    // the pictures drawn on the Polaroid over a few frames: the approved guests
-    const di = CanvasRenderingContext2D.prototype.drawImage;
-    const srcs = new Set();
-    CanvasRenderingContext2D.prototype.drawImage = function (img, ...r) { this.canvas === cv && img && img.src && srcs.add(img.src.split("/").pop()); return di.call(this, img, ...r); };
-    await new Promise((ok) => setTimeout(ok, 900));
-    CanvasRenderingContext2D.prototype.drawImage = di;
-    return { guests: [...srcs].sort(), top: (document.elementFromPoint(34, 34) || { getAttribute: () => "" }).getAttribute("aria-label") };
-  });
-  g.check("the Polaroid of the group fills the screen (the five guests of the row drawn in it), with its own ↺", !!pol && ["backpack.png", "octopus.png", "robot.png", "stilt.png", "teal.png"].every((f) => pol.guests.includes(f)) && !pol.guests.includes("camera.png") && pol.top === "group photo", pol);
-  await still(page, "r4-photo-polaroid");
-  // The Polaroid keeps the row as it stood (one scale across and up), so its faces are the row's faces: no two
-  // overlap, Squatch's head with the top hat included. Then, in the picture drawn: each Croc Boy's face is his
-  // green crocodile head (the top hat once covered one).
-  const pb = rowBoxes(adult, sqScale),
-    pairs = [];
-  pb.forEach((a, i) => pb.slice(i + 1).forEach((b) => overlap(a.face, b.face) > 0 && pairs.push([a.id, b.id])));
-  g.check("in the Polaroid no two faces overlap, with the top hat on", pairs.length === 0, pairs);
-  const seenFaces = await page.evaluate(() => {
-    const cv = document.querySelector('canvas[aria-label="group photo"]');
-    return { w: cv.clientWidth, h: cv.clientHeight, k: cv.width / cv.clientWidth };
-  });
-  const L = photo.polaroidLayout(seenFaces.w, seenFaces.h),
-    toScreen = (x, y) => {
-      // the Polaroid's frame: its middle at (w / 2, h * 0.47), tilted -0.035 once it has slid in
-      const q = L.at(x, y),
-        a = -0.035;
-      return { x: seenFaces.w / 2 + q.x * Math.cos(a) - q.y * Math.sin(a), y: seenFaces.h * 0.47 + q.x * Math.sin(a) + q.y * Math.cos(a) };
-    };
-  const faceColours = await page.evaluate(
-    (pts, k) => {
-      const ctx = document.querySelector('canvas[aria-label="group photo"]').getContext("2d");
-      return pts.map((g) => g.map((p) => Array.from(ctx.getImageData(Math.round(p.x * k), Math.round(p.y * k), 1, 1).data).slice(0, 3)));
-    },
-    pb.filter((b) => b.id !== "squatch").map((b) => {
-      const pts = [];
-      for (let i = 1; i <= 5; i++) for (let j = 1; j <= 5; j++) pts.push(toScreen(b.face.x0 + ((b.face.x1 - b.face.x0) * i) / 6, b.face.y0 + ((b.face.y1 - b.face.y0) * j) / 6));
-      return pts;
-    }),
-    seenFaces.k,
-  );
-  const near = (c, h, tol) => [1, 3, 5].every((i, j) => Math.abs(c[j] - parseInt(h.slice(i, i + 2), 16)) <= tol);
-  const faceReport = pb.filter((b) => b.id.startsWith("band")).map((b) => ({ id: b.id, green: faceColours[pb.filter((q) => q.id !== "squatch").indexOf(b)].filter((c) => near(c, "#3fae4a", 30)).length }));
-  // his party shirt's long sleeves in the Polaroid too (Brian 2026-11-25): a third and half way down each arm
-  const shirtArt = await import(join(root, "src", "modules", "party-shirt-art.js")),
-    sq = photo.PHOTO_ROW.squatch,
-    sleevePts = [-1, 1].flatMap((side) => [3, 4.5].map((d) => ({ x: sq.x + side * (10.5 + Math.sin(0.35) * d) * sqScale, y: sq.y + (-18 + Math.cos(0.35) * d) * sqScale }))),
-    sleeveCs = await page.evaluate(
-      (pts, k) => {
-        const ctx = document.querySelector('canvas[aria-label="group photo"]').getContext("2d");
-        return pts.map((p) => Array.from(ctx.getImageData(Math.round(p.x * k), Math.round(p.y * k), 1, 1).data).slice(0, 3));
-      },
-      sleevePts.map((q) => toScreen(q.x, q.y)),
-      seenFaces.k,
-    );
-  // (the shirt's orange, a spot, or at this small size a blend of the two)
-  const sleeveArt = await import(join(root, "src", "modules", "sleeve-art.js")),
-    onShirt = (c) =>
-      sleeveArt.SHIRT_SPOTS.some((hx) => {
-        const a = [255, 138, 61],
-          b = [1, 3, 5].map((i) => parseInt(hx.slice(i, i + 2), 16)),
-          ab = a.map((v, j) => b[j] - v),
-          t = Math.max(0, Math.min(1, ab.reduce((n, v, j) => n + v * (c[j] - a[j]), 0) / ab.reduce((n, v) => n + v * v, 0)));
-        return Math.hypot(...a.map((v, j) => v + ab[j] * t - c[j])) <= 24;
-      });
-  g.check("in the Polaroid his party shirt has long sleeves (orange half way down both arms)", shirtArt.SLEEVE.wide > 0 && sleeveCs.every(onShirt), sleeveCs.map((c) => c.join(",")));
-  g.check("in the Polaroid each Croc Boy's face shows: his green crocodile head over a quarter of his face's places", faceReport.every((f) => f.green >= 7), faceReport);
-  await sleep(400);
-  s = await st(page);
-  g.check("it waits for a tap (nothing moves on by itself)", s.now.shot.phase === "polaroid" && !!(await page.evaluate(() => document.querySelector('canvas[aria-label="group photo"]'))));
-  await page.touchscreen.tap(190, 600);
-  s = await until(page, (q) => q.now.shot && q.now.shot.phase === "back" && q.ctrl, 2000);
-  g.check("a tap closes it, he has control again and everyone sets off back", !!s && !(await page.evaluate(() => document.querySelector('canvas[aria-label="group photo"]'))) && s.now.done.photo, s && s.now.shot);
-  await place(page, 150, 585);
-  const wb = await runWatch(page, 14, "done");
-  s = await st(page);
-  g.check("the Croc Boys walk back onto the stage (nobody jumps), and the second song starts", wb.phase === "done" && wb.max <= 12.5 && s.now.band.every((b, i) => Math.hypot(b.x - hall.CAST.band[i].x, b.y - hall.CAST.band[i].y) < 2) && s.now.song === 1 && s.now.sound.song === 1, [wb, s.now.band, s.now.song]);
-  await place(page, hall.DANCE_SPOT.x, hall.DANCE_SPOT.y + 4);
-  s = await until(page, (q) => q.act === "DANCE · circle", 3000);
-  g.check("after the photo the DANCE button is back in the spotlight", !!s, s && s.act);
-  // no second photo: the second song ends and the third starts, with no countdown
-  await place(page, 150, 585);
-  const n2 = (await played(page)).length;
-  await set(page, (p, n, a) => (p.songT = a - 0.2), free.SONG_SECONDS);
-  s = await until(page, (q) => q.now.song === 2, 3000);
-  await runWatch(page, 6);
-  heard = await sounds(page, n2);
-  g.check("one photo a party: the second song ends with no photo moment, no countdown and no flash", !!s && !heard.includes("beep") && !heard.includes("flash") && (await st(page)).now.shot.phase === "done", heard.filter((x) => x === "beep" || x === "flash"));
-  g.check("the photo bonus came once", (await page.evaluate(() => window.__ss.op.stars || 0)) === stars0 + photo.PHOTO_BONUS);
-  g.check("no errors at the group photo", errors.length === 0, errors);
-  await page.close();
-}
-{
-  // He does not walk over: the photo is taken without him, no close-up, and the party goes on.
-  const { page } = await open("party:P6");
-  await place(page, 150, 585);
-  const stars0 = await page.evaluate(() => window.__ss.op.stars || 0);
-  await set(page, (p, n, a) => (p.songT = a - 0.2), free.SONG_SECONDS);
-  await until(page, (q) => q.now.shot && q.now.shot.phase === "settle", 3000);
-  const n0 = (await played(page)).length;
-  const w = await runWatch(page, 40, "done");
-  const s = await st(page);
-  const heard = await sounds(page, n0);
-  g.check("not in the row: the photo is taken without him (the click and its flash), with no close-up and no stars", w.phase === "done" && heard.includes("flash") && !heard.includes("zzzt") && !s.now.done.photo && (await page.evaluate(() => window.__ss.op.stars || 0)) === stars0 && !(await page.evaluate(() => document.querySelector('canvas[aria-label="group photo"]'))), [w, heard.filter((x) => x !== "step")]);
-  g.check("everyone goes back and the second song starts", s.now.song === 1 && s.now.sound.song === 1 && s.ctrl, [s.now.song, s.ctrl]);
-  await page.close();
-}
-{
-  // One moment at a time. The first song ends while the pyramid is crashing: the photo waits for the crash and the
-  // stare to be over. And GRAB pressed just before the song ends: the photo begins, and no snack close-up opens over it.
-  const { page } = await open("party:P6");
-  await place(page, 150, 585);
-  await page.evaluate((a) => {
-    const p = window.__ss.op.ch1PartyNow;
-    ((p.snacks.toppled = true), (p.snacks.chain = 0), (p.songT = a));
-  }, free.SONG_SECONDS);
-  const seen = await page.evaluate(() => {
-    const p = window.__ss.op.ch1PartyNow;
-    let early = 0,
-      n = 0;
-    for (let i = 0; i < 400 && (p.snacks.chain < 1 || p.stare); i++) (window.__ss.tick(0.05), n++, p.shot && early++);
-    return { early, n };
-  });
-  let s = await until(page, (q) => q.now.shot && q.now.shot.phase === "settle", 3000);
-  g.check("the first song ending during the pyramid's crash and the stare: the photo moment waits, then begins", seen.early === 0 && seen.n > 60 && !!s, seen);
-  await page.close();
-}
-{
-  const { page } = await open("party:P6");
-  await place(page, hall.SNACK_SPOT.x - 50, hall.SNACK_SPOT.y + 30);
-  let s = await until(page, (q) => q.act === "GRAB · snacks", 3000);
-  await set(page, (p, n, a) => (p.songT = a - 0.1), free.SONG_SECONDS);
-  await press(page);
-  s = await until(page, (q) => q.now.shot && q.ctrl, 4000);
-  await sleep(500);
-  s = await st(page);
-  g.check("GRAB pressed as the first song ends: the photo moment begins and no snack close-up opens over it (he has control; JOIN · photo comes once everyone is in place)", !!s.now.shot && !s.now.snack && s.ctrl && s.act !== "GRAB · snacks", [s.now.shot, s.now.snack, s.ctrl, s.act]);
-  await page.close();
-}
-{
-  // ↺ in the middle of the photo moment: P6 starts over, the band on the stage, and the photo will come again.
-  const { page } = await open("party:P6");
-  await place(page, 150, 585);
-  await set(page, (p, n, a) => (p.songT = a - 0.2), free.SONG_SECONDS);
-  await until(page, (q) => q.now.shot && q.now.shot.phase === "settle", 3000);
-  await runWatch(page, 3);
-  await page.evaluate(() => window.__ss.sectionReset());
-  await sleep(600);
-  const s = await st(page);
-  // (the band's track before he dances is Funky Chunk since Brian's band order of 2026-11-26: party-band-order.js)
-  g.check("↺ during the photo moment restarts P6: the band back on the stage playing, no photo moment on", s.now.scene === "P6" && !s.now.shot && s.now.sound.song === 1 && s.ctrl && Math.hypot(s.x - hall.SPOTS.doorway.x, s.y - hall.SPOTS.doorway.y) < 3, [s.now.shot, s.now.sound.song, s.x, s.y]);
-  await page.close();
-}
-{
-  // An alarm in the middle of the photo moment (fur showing): the photo is over; back at the party the band walks
-  // back to the stage before the next song.
-  const { page } = await open("party:P6");
-  await set(page, (p, n, a) => ((p.songT = a - 0.2), (p.lostPieces = ["head"])), free.SONG_SECONDS);
-  await place(page, 150, 585);
-  await until(page, (q) => q.now.shot && q.now.shot.phase === "gather", 10000);
-  // (in the middle of the gathering)
-  await runWatch(page, 3, "count");
-  await place(page, 630, 430);
-  let s = await until(page, (q) => q.now && q.now.scene === "P7", 6000);
-  g.check("seen with fur showing during the photo moment: the alarm (the photo moment is over)", !!s && s.now.shot.phase === "back", s && s.now.shot);
-  s = await toCard(page);
-  const T = await targets(page);
-  T && (await page.touchscreen.tap(T.back.x, T.back.y));
-  s = await until(page, (q) => q.now && q.now.scene === "P6" && q.ctrl, 40000);
-  await place(page, 150, 585);
-  const wb = await runWatch(page, 20, "done");
-  s = await st(page);
-  g.check("back at the party the Croc Boys walk back to the stage, and the second song starts", !!s && wb.phase === "done" && s.now.song === 1 && s.now.sound.song === 1 && s.now.band.every((b, i) => Math.hypot(b.x - hall.CAST.band[i].x, b.y - hall.CAST.band[i].y) < 2), [wb, s && s.now.song]);
-  const camHome = hall.CAST.guests.find((q) => q.id === "camera");
-  g.check("and the camera tourist has carried his camera back to his own spot", !!s && Math.hypot(s.now.people.camera.x - camHome.x, s.now.people.camera.y - camHome.y) < 2, s && s.now.people.camera);
-  await page.close();
-}
+// (The group photo moment is gone since feat/party-talk-start: the games start when Squatch talks to someone,
+// tests/party-talk-start.mjs.)
 
 // ---------- a guest's "?" is small and never over or near Squatch's head or hat (Brian 2026-11-25) ----------
 // Brian: "The big question marks are a bit confusing - it's over his top hat?". Squatch, top hat on, stands right by a

@@ -11,7 +11,7 @@ import { startGame, sleep } from "./game-page.mjs";
 
 // The longest labels the game offers (src/modules/*-lines.js and the older program), plus the short and faded ones.
 const LABELS = [
-  "ACTION", "~", "NEXT", "!NEXT", "!SIGN", "HIDE · crate", "LEAVE · bar", "GRAB · snacks",
+  "ACTION", "~", "NEXT", "!NEXT", "!SIGN", "HIDE · crate", "LEAVE · bar", "TALK · bartender", "TALK · dancer", "TALK · octopus", "TALK · Isfred", "TALK · robot",
   "PICK UP · Infinite Nerf", "PICK UP · boomerangs", "STOP · tape recorder", "PLAY AGAIN · Mop-Off", "GO BACK · to the form",
   "RETURN · empty crate", "LOOK · under the seat", "LEAVE · hiding spot", "GRAB · Guardian Box", "LEAVE SOUP · crate",
 ];

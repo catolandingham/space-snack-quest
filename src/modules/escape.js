@@ -18,10 +18,11 @@
  *   46   the almost-slip.
  *   47   Squatch walks to the bay himself, Mops behind him; the night robot on its rounds (the one capture rule);
  *        "Goat-sized. You keep watch."; ROLL · ball at the vent.
- *   48   the player is Mops in the vent (escape-vent-art.js; the room is the locked picture vent-room-empty-v1.png): the
- *        big vent opens straight into his room (round 7, q 125: no crawl), LIGHT · lamp, LOOK · wall, LOOK · toy bin,
- *        LOOK · stubs (ST crossed out for M), WRITE · note one line a tap (no Squatch eyes at the grille: Brian 2026-11-28 and 2026-11-30), TAKE · pink
- *        slip; every close-up waits for NEXT.
+ *   48   the player is Mops in the vent (escape-vent-art.js; the room is the locked picture vent-room-empty-v2.png): the
+ *        big vent opens straight into his room (round 7, q 125: no crawl), LIGHT · lamp, LOOK · wall (the board close up, cropped
+ *        from the locked picture, then by itself his beard writing the note with ink from a pot, 2026-12-05: no Mars letter), LOOK · toy bin, LOOK · stubs
+ *        (ST crossed out for M), no Squatch eyes at the grille (Brian 2026-11-28 and 2026-11-30), TAKE · pink slip; every close-up with words waits for
+ *        NEXT. At the end of the night (52) a wordless picture shows the note laid in the Guardian Box.
  *   49   out in the bay, Squatch again: "I hope he didn't read the order form." (a thought), "Mmf! Mmf mmf!", "You're gumbling again!", GRAB · pink slip, the fold, the plan's
  *        tick.
  *   50   Squatch walks to the office door ("CLOSED. Back at 9."); TYPE · code: the keypad and the folded slip (tap it
@@ -59,7 +60,7 @@ import { escapeWords } from "./escape-lines.js";
 import { OFFICE_CODE, BAY_DAY, BAY_NIGHT, ES_HOME, ES_BAY, ROBOT_SIGHT, VENT_ROOM, VENT_TUNNEL, ES_HALLWAY, KEYPAD, keyAt, OFFICE, officePicture, OFFICE_V3_PICTURE, SITE, ES_BAR, SNACKS, ES_PACE, WEEK, MOP_CALM, MOPOFF, NEWS, ROUTE_HOME, ROUTE_VENT, ROUTE_OFFICE, ROUTE_BAR, ROUTE_HOME_NIGHT, HALL_GUEST, PLAQUE, FOLLOW, ES_DOORS } from "./escape-place.js";
 import { freshFloor, goatCells, beardAt, mopCalm, goatClean, starFor, robotsAt, drawCalmFloor, drawMopFloor, robotsExit, drawStarCloseup, markPatch, drawScrub, drawBucketSuds } from "./escape-mopoff.js";
 import { MOPOFF_GAME, newContest, contestStep, contestOverStep, contestStart, contestAim, contestToField, contestLayout, drawContest } from "./mopoff-game.js";
-import { mopOff2On, newMopOff2, openMopOff2, mopOff2Advance, mopOff2Clean, mopOffBestPercent, startMopOffReplay } from "./mopoff2.js"; // (the swipe-to-clean Mop-Off, behind ?mopoff=2)
+import { mopOff2On, newMopOff2, openMopOff2, mopOff2Advance, mopOff2Clean, mopOffBestPercent, startMopOffReplay } from "./mopoff2.js"; // (the swipe-to-clean Mop-Off, the one that runs since 2026-11-30; ?mopoff=1 on a local page opens the retired old one)
 import { openFullScreen, fullScreenOpen } from "./fullscreen.js";
 import { drawMopBucketBack, drawMopBucketFront } from "./mop-bucket.js";
 import { doorAt, doorTo, markDoor, freshTrail, followStep } from "./escape-doors.js";
@@ -68,7 +69,7 @@ import { keypadNear, drawOpeningSlide } from "./office-opening.js";
 import { drawClosedSign, drawOfficeThings, drawSpinStars } from "./escape-office-art.js";
 import { BOT, botAt, coneShows, botCone, visibleFan, fanSees, drawBotCone, botWatch, OFFICE_ROOM } from "./office-robot.js";
 import { drawOfficeBall, ZOOM_DELAY as OFFICE_ZOOM_DELAY } from "./office-robot-art.js";
-import { drawTunnel, drawDark, drawDeskThings, drawNotePad, drawNoteCloseup, drawFoldCloseup } from "./escape-vent-art.js";
+import { drawTunnel, drawDark, drawDeskThings, drawFoldCloseup } from "./escape-vent-art.js";
 import { LUNCH_SOLIDS, LUNCH_BOUNDS } from "./lunch-sneak-place.js";
 import { createGuestArt } from "./guests.js";
 import {
@@ -101,14 +102,15 @@ import { MORNING_THINGS } from "./home-morning-art.js";
 import { drawNamedGlow } from "./named-glow.js";
 import { drawBedtimeSquatch, drawBedBlanket, drawCrateFront, BED_POSES, BEDTIME_SPOTS } from "./bedtime-story.js";
 import { drawOfficeFeedGlow, openOfficeFeeds, watchCameraFeeds } from "./camera-feeds.js";
+import { ballRuleOf, withinBallRadius, ballCount } from "./ball-rule.js";
 
 export const ESCAPE_ID = "ch1-escape";
 // The steps the player controls (ch1Step "es-<step>"), in order. (jump() takes these, and "start".)
-export const ESCAPE_STEPS = Object.freeze(["mop", "mopoff", "walkhome", "show", "crate", "cal", "drawplan", "sneak", "ball", "tunnel", "lamp", "wall", "toys", "stubs", "note", "slip", "grab", "tohall", "pad", "computer", "duck", "site", "label", "tobar", "snacks", "food", "gohome", "closet", "box"]);
+export const ESCAPE_STEPS = Object.freeze(["mop", "mopoff", "walkhome", "show", "crate", "cal", "drawplan", "sneak", "ball", "tunnel", "lamp", "wall", "toys", "stubs", "slip", "grab", "tohall", "pad", "computer", "duck", "site", "label", "tobar", "snacks", "food", "gohome", "closet", "box"]);
 // The steps where the stick drives Mops (the rest drive Squatch).
 const MOPS_STEPS = Object.freeze(["mop", "mopoff", "walkhome"]);
 // The steps in the vent, where the player is Mops too (48).
-const VENT_STEPS = Object.freeze(["tunnel", "lamp", "wall", "toys", "stubs", "note", "slip"]);
+const VENT_STEPS = Object.freeze(["tunnel", "lamp", "wall", "toys", "stubs", "slip"]);
 // Where a step the player does not control goes back to on ↺ (its last step he controlled, or the start).
 export const RESTART_TO = Object.freeze({
   card: "start",
@@ -133,7 +135,6 @@ export const RESTART_TO = Object.freeze({
   walled: "wall",
   toyed: "toys",
   stubbed: "stubs",
-  noted: "note",
   slipped: "slip",
   out: "slip",
   grabbed: "grab",
@@ -247,7 +248,6 @@ export function createEscape(bridge) {
     planAt: -1,
     vent: "",
     lamp: true,
-    noteLines: 0,
     foldAt: -1,
     folded: false,
     found: {},
@@ -740,9 +740,9 @@ export function createEscape(bridge) {
       s = e.pos("sq"),
       k = sqScale("hangar");
     if (L().pose === "ball") {
-      const B = e.ball || { radius: 70, seconds: 2 };
+      const B = ballRuleOf(e);
       r.seenT = 0; // (a count from before he rolled up never carries over)
-      r.near = coneOnBody(robotCone(r), s, k) && Math.hypot(s.x - r.x, s.y - r.y) <= B.radius ? r.near + dt : 0;
+      r.near = ballCount(r.near, coneOnBody(robotCone(r), s, k) && withinBallRadius(s.x, s.y, r.x, r.y, B.radius), dt);
       r.mark = r.near > 0 ? "?" : "";
       r.mark && (L().sneakQ = true); // a "?" on this sneak: no unseen-walk points (scoreboard.js)
       r.markK = r.near / B.seconds;
@@ -858,7 +858,7 @@ export function createEscape(bridge) {
     go("walled");
     // (round 7, r5 13:44, q: 133: every close-up here waits for NEXT; a short hold first swallows a second quick tap on
     // the button, so the close-up cannot be passed before it is seen)
-    e.queue([wait(DESK_HOLD), ...cutawaySteps("eswall"), wait(DESK_HOLD), ...cutawaySteps("esletter"), ...sayParts("mops", "mops-asked"), ...sayParts("mops", "mops-cooks"), e.run(() => (go("toys"), control("chip-toys")))]);
+    e.queue([wait(DESK_HOLD), ...cutawaySteps("eswall"), ...cutawaySteps("esbeard"), e.run(() => (go("toys"), control("chip-toys")))]);
   }
   function lookToys() {
     const e = E();
@@ -870,24 +870,7 @@ export function createEscape(bridge) {
     const e = E();
     busy();
     go("stubbed");
-    e.queue([wait(DESK_HOLD), ...cutawaySteps("esstubs"), ...sayParts("mops", "mops-wrong"), ...sayParts("mops", "mops-one-kind"), e.run(() => (go("note", { cu: "", noteLines: 0 }), control("chip-note")))]);
-  }
-  // WRITE · note: the note close; each tap writes one line, the fourth signs it
-  function writeLine() {
-    const e = E(),
-      l = L();
-    if (l.step !== "note" || l.noteLines >= 4) return;
-    l.cu = "note";
-    l.noteLines++;
-    sfx("key");
-    if (l.noteLines < 4) return;
-    busy();
-    go("noted", { cu: "note", noteAt: e.time() });
-    e.queue([
-      e.until(() => e.time() - L().noteAt >= 0.9),
-      e.run(() => (L().cu = "")),
-      e.run(() => (go("slip"), control("chip-slip-take"))),
-    ]);
+    e.queue([wait(DESK_HOLD), ...cutawaySteps("esstubs"), ...sayParts("mops", "mops-one-kind"), e.run(() => (go("slip"), control("chip-slip-take")))]);
   }
   function takeSlip() {
     const e = E();
@@ -1412,6 +1395,9 @@ export function createEscape(bridge) {
       e.run(() => (e.moWalking(false), e.face("mops", -1), sfx("grab"))),
       e.until((dt) => (L().bed.cover = Math.min(1, L().bed.cover + (dt || 0) / ES_PACE.tuck)) >= 1),
       e.until((dt) => (e.moWalking(true), e.step("mops", BEDTIME_SPOTS.mops.x, BEDTIME_SPOTS.mops.y, ES_PACE.walk, dt || 0))),
+      // the note he wrote in the vent goes into the Guardian Box for Squatch to find (Brian 2026-12-05): a wordless picture
+      // that plays by itself, so what he finds in the morning has its cause
+      ...cutawaySteps("esnotebox"),
       e.run(() => (e.moWalking(false), e.still("mops"), sfx("snore"), (L().t0 = 0))),
       wait(ES_PACE.lie * 2),
       e.run(handOff),
@@ -1534,7 +1520,6 @@ export function createEscape(bridge) {
     const [verb, cap] = escapeWords(wordsId).split(" · ");
     return { id, verb, cap, who: "sq", ...place, at: thing ? [(thing.x0 + thing.x1) / 2, thing.y0] : undefined, thing, f };
   }
-  const noteBox = () => ({ x0: VENT_ROOM.note.x - 46, y0: VENT_ROOM.note.y - 30, x1: VENT_ROOM.note.x + 46, y1: VENT_ROOM.note.y + 6 });
   const slipBox = () => ({ x0: VENT_ROOM.slip.x - 58, y0: VENT_ROOM.slip.y - 60, x1: VENT_ROOM.slip.x + 58, y1: VENT_ROOM.slip.y + 4 });
   const mouthBox = () => {
     const m = E().pos("mops"),
@@ -1554,7 +1539,6 @@ export function createEscape(bridge) {
       if (l.step === "site") return hot("es-site", "button-computer", siteNext);
       if (l.step === "label") return hot("es-label", "button-label", takeLabel);
       if (l.step === "drawplan" && l.cu === "plan") return hot("es-desk", "button-draw", drawPlanStep); // (round 7, q: 132: the next picture)
-      if (l.step === "note" && l.cu === "note") return [{ ...hot("es-note", "button-note", writeLine)[0], who: "mo", x: e.pos("mops").x, y: e.pos("mops").y }];
       if (l.step === "snacks" && left >= 0 && !l.snacks.carry) return hot("es-snack", "button-snack", () => takeSnack(left));
       if (l.step === "food" && left >= 0 && !l.snacks.carry) return hot("es-food", "button-food", () => takeSnack(left));
       return [];
@@ -1604,7 +1588,6 @@ export function createEscape(bridge) {
     if (l.step === "wall") return [vent("es-wall", "button-wall", at.wall, VENT_ROOM.wall, lookWall)];
     if (l.step === "toys") return [vent("es-toys", "button-toys", at.toys, VENT_ROOM.toys, lookToys)];
     if (l.step === "stubs") return [vent("es-stubs", "button-stubs", at.stubs, VENT_ROOM.stubs, lookStubs)];
-    if (l.step === "note") return [{ ...vent("es-note", "button-note", at.note, noteBox(), writeLine), hot: l.noteLines > 0 }];
     if (l.step === "slip") return [vent("es-slip", "button-slip-take", at.slip, slipBox(), takeSlip)];
     if (l.step === "ball" && l.pose === "stand") {
       const s = e.pos("sq"),
@@ -1872,7 +1855,6 @@ export function createEscape(bridge) {
     }
     l.lamp !== false && drawLampBeam(ctx);
     drawDeskThings(ctx);
-    (l.step === "note" || l.step === "noted") && drawNotePad(ctx);
     const d = drawVentDesk(ctx, t, { slip: l.slip === "desk" ? "desk" : "", glowSlip: false });
     // before the lamp: dark (after it, the room's own night look, drawn with its picture above)
     if (l.lamp === false) drawDark(ctx);
@@ -1883,7 +1865,6 @@ export function createEscape(bridge) {
       sp && sp.thing && (out.mark = markBox(ctx, sp.thing, t, 6, e.get("moPose") !== "hidden" ? [personBox("mops", m.x, m.y, VENT_ROOM.scale)] : []));
       out.next = sp ? sp.id : "";
     }
-    if (l.cu === "note") (blurBehind(ctx), (out.note = drawNoteCloseup(ctx, l.noteLines, t)));
     return { ...out, sheet: d.sheet, mopsBack: (m.f || 1) > 0 };
   }
   /** The rooms the escape draws itself: the loading bay (by day and at night) and the inside of the vent. */
@@ -2133,8 +2114,6 @@ export function createEscape(bridge) {
       }
     }
     if (!l || !l.cu) return false;
-    // the Guardian note: a tap anywhere on it writes the next line (48)
-    if (l.cu === "note") return (l.step === "note" && writeLine(), true);
     if (l.cu === "pad" && l.step === "pad" && x < KEYPAD.pad.x0) return ((l.slipBig = !l.slipBig), true); // the slip, bigger (or back)
     if (l.cu === "pad" && l.step === "pad") {
       for (const d of ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]) {
@@ -2212,7 +2191,7 @@ export function createEscape(bridge) {
       e.place("mops", x, step === "tunnel" ? VENT_TUNNEL.y : VENT_ROOM.at.y);
       e.face("mops", 1);
       go(step);
-      const chips = { tunnel: "chip-crawl", lamp: "chip-lamp", wall: "chip-wall", toys: "chip-toys", stubs: "chip-stubs", note: "chip-note", slip: "chip-slip-take" };
+      const chips = { tunnel: "chip-crawl", lamp: "chip-lamp", wall: "chip-wall", toys: "chip-toys", stubs: "chip-stubs", slip: "chip-slip-take" };
       return control(chips[step]);
     }
     driving = "";
@@ -2455,6 +2434,24 @@ export function createEscape(bridge) {
         d < bd && ((bd = d), (best = { x, y }));
       }
       return { phase: G.phase, t: +G.t.toFixed(2), mops: scr(G.mops.x, G.mops.y), dirty: best && scr(best.x, best.y), closes: G.phase === "over" && G.overAt >= W.over.tapAfter, result: G.result, view: { w: sz.w, h: sz.h } };
+    },
+    /**
+     * The swipe-to-clean Mop-Off now (tests and the kid robot): its phase, where on the screen its field is (mopoff2-art.js
+     * layout: x, y, k, fw, fh; field units to screen), its START and GO ON buttons when they show (screen boxes), and the
+     * result. Null when it is not open.
+     */
+    mopoffWash() {
+      const l = live(),
+        G = l && l.step === "mopoff" && l.game;
+      if (!G || !G.wash || !mopView) return null;
+      const box = (id) => {
+        const el = document.getElementById(id),
+          r = el && getComputedStyle(el).display !== "none" && el.offsetParent !== null ? el.getBoundingClientRect() : null;
+        return r && r.width > 0 ? { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height } : null;
+      };
+      const lay = window.__mopoff2Drew && window.__mopoff2Drew.layout;
+      // (canStart, canGoOn: what a tap on START or GO ON would do now, by the game's own state; the boxes are where they show)
+      return { wash: true, phase: G.phase, t: +G.t.toFixed(2), overAt: G.overAt, result: G.result, field: lay ? { x: lay.x, y: lay.y, k: lay.k } : null, canStart: G.phase === "intro", canGoOn: G.phase === "over" && G.overAt >= 0.3, start: box("mopoff2-start"), goOn: box("mopoff2-goon"), again: box("mopoff2-again") };
     },
     /** The swipe-to-clean Mop-Off's hooks for other branches and the tests (mopoff2.js): his best percent, and the Continue tile's replay. */
     mopoff2: () => ({ bestPercent: mopOffBestPercent, replay: startMopOffReplay }),

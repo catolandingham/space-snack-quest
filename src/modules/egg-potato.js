@@ -4,8 +4,11 @@
  *   - Unless he stole every snack (party-snacks.js snackRecord `all`; a toppled pile does not count; Brian 2026-11-29: "You
  *     only get to potato if you stole all the food during the party, that's what makes it a secret") there is no potato,
  *     and a tap on the bar is an ordinary tap (t188u, t200u).
- *   - Once every snack is gone, a tap on the bar (the counter, party-hall.js HALL_COUNTER) walks Squatch to the bar's standing
- *     spot (SNACK_SPOT, the engine's walk) and plays the exchange in the guests' and the bartender's own bubbles:
+ *   - Once every snack is gone it starts ON ITS OWN, at the next free moment (Brian 2026-11-30: "we did take every snack from
+ *     bar but didn't get potato line"; his 2026-11-29 words: the close-up "plays on its own ... only after stealing all the
+ *     food"): not over another scene (the snack close-up, the dance, the photo, the conga, an octopus chase, an alarm, a
+ *     bubble), and not while he is walking. A tap on the bar at a free moment starts it too (it never has to). It walks
+ *     Squatch to the bar's standing spot (SNACK_SPOT, the engine's walk) and plays the exchange in the guests' and the bartender's own bubbles:
  *     the octopus guest "Got any snacks?", the bartender "Somehow it's all gone. This is all we've got left." (each waits
  *     for NEXT, t200u). Then the bartender brings the potato out (t201u: "Bartender brings out potato, it doesn't just
  *     appear"): she walks up her aisle behind the counter (her own hall walk: the party's p.bartenderAt with `walk`, as the
@@ -143,7 +146,6 @@ export function createEggPotato(bridge) {
       !now.card &&
       !now.close &&
       !now.shot &&
-      !(now.conga && now.conga.on) &&
       !(now.oct && ["chase", "hug", "lunge", "ready"].includes(now.oct.mode)) &&
       eggFree(e) &&
       foodGone(e) &&
@@ -215,6 +217,12 @@ export function createEggPotato(bridge) {
       e.run(() => r.end(true)),
     ]);
   }
+  // Brian 2026-11-30: it starts by itself once the bar is empty, at the first free moment (free(): nothing else is playing)
+  bridge.addFrameHook &&
+    bridge.addFrameHook((e) => {
+      if ((run && !run.ended) || isOut(e) || !free(e)) return;
+      playBar(e);
+    });
   const egg = {
     id: "potato",
     tapAt(e, x, y) {

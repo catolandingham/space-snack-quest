@@ -1,8 +1,8 @@
 /**
  * The party robot: plays the party in disguise (P6) like a kid on a phone, to see whether three minutes with no
  * goal chips is fun and fair (party plan, step 3: "Is three minutes fun with no chips? Tune here, before polish").
- * It walks to the toys in its own order (or a random one with ROBOT_SEED), dances, joins the conga, stands in the
- * group photo (JOIN · photo when the first song ends), swipes snacks (GRAB · snacks at the bar), meets the octopus,
+ * It walks up to the people in its own order (or a random one with ROBOT_SEED) and presses TALK (TALK · dancer,
+ * TALK · bartender, TALK · octopus, TALK · Isfred; TALK · robot once Hit Balloon is in the game), plays what starts,
  * and taps NEXT on every line. After an alarm it runs home, hides under the bed and answers the "more to find" card
  * ("Back to the party" the first time, then "Keep going"; ROBOT_CHOICE=keep or back picks one every time). It is not a test suite: it prints
  * what happened (toys done, stars, catches, how the party ended, how long it took) and can save a phone-size video.
@@ -11,7 +11,7 @@
  *   ROBOT_VIDEO=<folder>                       saves a frame every 0.25 s and joins them into party.mp4 (ffmpeg)
  *   ROBOT_START=party:P6                       where to start (default: the dress-up's end, party:P6)
  *   ROBOT_DANCE_TAPS=12                        leaves the dance by its close button after that many moves
- *   ROBOT_ORDER=dance,snacks,conga             the toys to visit, in this order (default: dance, snacks, conga, octopus)
+ *   ROBOT_ORDER=dance,snacks,octopus,official  the games to visit, in this order (default: dance, snacks, octopus, official)
  *   ROBOT_WAIT=560,330                         where it waits on the open floor once its toys are done
  */
 import { mkdirSync, rmSync } from "node:fs";
@@ -45,14 +45,10 @@ const pointer = (k, x, y) => page.evaluate((a) => window.__ss.ch1Pointer(a[0], a
 const layout = await page.evaluate(() => window.SSQ.beat("ch1-party").snackLayout());
 
 // The toys and where to go for each (game positions).
-const TOYS = {
-  dance: { x: 470, y: 362 },
-  snacks: { x: layout.spot.x - 10, y: layout.spot.y + 10, act: "GRAB" },
-  conga: null, // the tail of the line, when it is on
-  octopus: { x: 740, y: 560 },
-  plant: { x: 420, y: 540 },
-};
-let order = process.env.ROBOT_ORDER ? process.env.ROBOT_ORDER.split(",") : ["dance", "snacks", "conga", "octopus"];
+// Who he talks to for each game (the people's own places are read each time; the button shows only close to them).
+const WHO = { dance: "teal", snacks: "bartender", octopus: "octopus-guest", official: "isfred", balloon: "robot" };
+const personAt = (p, who) => (who === "bartender" ? p.bartenderAt || { x: 800, y: 470 } : who === "isfred" ? p.isfred : p.people[who]);
+let order = process.env.ROBOT_ORDER ? process.env.ROBOT_ORDER.split(",") : ["dance", "snacks", "octopus", "official"];
 if (SEED) order = order.map((k) => [rand(), k]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
 const log = [];
 let goal = 0,
@@ -82,14 +78,6 @@ for (;;) {
     log.push(`${Math.round(secs)}s card: ${T[want] ? want : "keep"} (found ${Object.keys(T.got).filter((k) => T.got[k]).join(",") || "nothing"})`);
     await page.touchscreen.tap(b.x, b.y);
     await sleep(500);
-    continue;
-  }
-  // the group photo's Polaroid: a tap closes it
-  if (s.now.shot && s.now.shot.phase === "polaroid") {
-    await sleep(900);
-    await page.touchscreen.tap(190, 640);
-    log.push(`${Math.round(s.now.ft)}s in the group photo`);
-    await sleep(400);
     continue;
   }
   if (s.now.scene === "P8a" || s.now.scene === "P8b") {
@@ -157,12 +145,6 @@ for (;;) {
     await sleep(200);
     continue;
   }
-  // the group photo: walk into the row
-  if (s.act === "JOIN") {
-    await press();
-    await sleep(400);
-    continue;
-  }
   // everything done: wait for closing time on the open floor
   if (order.every((k) => s.now.done[k])) {
     const [wx, wy] = (process.env.ROBOT_WAIT || "650,595").split(",").map(Number);
@@ -176,27 +158,15 @@ for (;;) {
     goal++;
     continue;
   }
-  if (toy === "conga") {
-    if (s.now.conga && s.now.conga.formed) {
-      const tail = await page.evaluate(() => {
-        const p = window.__ss.op.ch1PartyNow;
-        return p.people.backpack;
-      });
-      await walk(tail.x - 20, tail.y + 4);
-    } else if (secs > 0 && Math.round(secs) % 15 === 0) goal++;
-    await sleep(400);
+  // walk up to the person, wait for their TALK button, press it
+  const w = personAt(s.now, WHO[toy]);
+  if (!w) {
+    goal++;
     continue;
   }
-  const at = TOYS[toy];
-  if (at.act) {
-    await walk(at.x, at.y);
-    await sleep(600);
-    (await st()).act === at.act && (await press());
-  } else {
-    await walk(at.x, at.y);
-    await sleep(500);
-    toy === "dance" && s.act === "DANCE" && (await press());
-  }
+  await walk(w.x - 66, w.y + 6);
+  await sleep(600);
+  (await st()).act === "TALK" && (await press());
   SEED && rand() < 0.05 && (await walk(150 + rand() * 650, 330 + rand() * 250));
 }
 const end = await st();
@@ -208,7 +178,6 @@ console.log(
       partySeconds: end.now ? Math.round(end.now.ft || 0) : null,
       ended: end.now ? end.now.scene : "done (beat 20)",
       done: end.now ? end.now.done : null,
-      early: end.now ? end.now.early : null,
       stars: end.stars,
       catches,
       lost: end.now ? end.now.gone : null,

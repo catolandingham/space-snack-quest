@@ -104,6 +104,7 @@ const sleep = async (ms) => {
   } catch {}
   await gameNow();
 };
+let kidMopRow = 0; // (the Mop-Off: which row of his half the robot swipes next)
 const tap = async (x, y) => {
   await page.touchscreen.touchStart(x, y);
   await wallSleep(40);
@@ -157,7 +158,7 @@ const st = () =>
       party: (() => {
         const b = window.SSQ && window.SSQ.beat("ch1-party"),
           p = b && b.now();
-        return p ? { scene: p.scene, alarm: p.alarm || "", song: p.song == null ? -1 : p.song, dance: !!p.dance, done: p.done ? Object.keys(p.done).length : 0, close: p.close ? p.close.phase : "", bag: p.snacks ? p.snacks.bag : 0, card: p.card ? b.cardTargets() : null, shot: p.shot ? p.shot.phase : "", clean: p.scene === "P9" ? p.clean : null, truth: b.truthTargets ? b.truthTargets() : null, mo: { x: Math.round(n.mo.x), y: Math.round(n.mo.y) }, mops: p.mops && p.mops.heart > 0 ? { x: Math.round(p.mops.x), y: Math.round(p.mops.y) } : null } : null;
+        return p ? { scene: p.scene, alarm: p.alarm || "", song: p.song == null ? -1 : p.song, dance: !!p.dance, done: p.done ? Object.keys(p.done).length : 0, doneKeys: p.done ? Object.keys(p.done) : [], close: p.close ? p.close.phase : "", bag: p.snacks ? p.snacks.bag : 0, card: p.card ? b.cardTargets() : null, shot: p.shot ? p.shot.phase : "", clean: p.scene === "P9" ? p.clean : null, truth: b.truthTargets ? b.truthTargets() : null, mo: { x: Math.round(n.mo.x), y: Math.round(n.mo.y) }, mops: p.mops && p.mops.heart > 0 ? { x: Math.round(p.mops.x), y: Math.round(p.mops.y) } : null } : null;
       })(),
       // The party's snack close-up (drawn in the game picture): the bartender's turn, his paw, the pile, and where
       // each snack and LEAVE · bar are (game positions). And the group photo's Polaroid, which fills the screen.
@@ -201,6 +202,8 @@ const st = () =>
       pickupOn: !!(window.SSQ && window.SSQ.beat("ch1-pickup") && window.SSQ.beat("ch1-pickup").active()),
       // The Mop-Off's full-screen cutaway (round 9, fix 51: src/modules/mopoff-game.js): where Mops is, the next dirt.
       mopoff: window.SSQ && window.SSQ.beat("ch1-escape") && window.SSQ.beat("ch1-escape").mopoff ? window.SSQ.beat("ch1-escape").mopoff() : null,
+      // the swipe-to-clean Mop-Off (the default since 2026-11-30): its phase, field, START and GO ON
+      mopoffWash: window.SSQ && window.SSQ.beat("ch1-escape") && window.SSQ.beat("ch1-escape").mopoffWash ? window.SSQ.beat("ch1-escape").mopoffWash() : null,
       // The party's full-screen dress-up (src/modules/party.js): the pieces in the closet and the body spots.
       dress: window.SSQ && window.SSQ.beat("ch1-party") ? window.SSQ.beat("ch1-party").dressTargets() : null,
       placed: ss.placedSpots().map((s) => ({ id: s.id || "", verb: s.verb || "", cap: s.cap || "", x: Math.round(s.x || 0), y: Math.round(s.y || 0), r: s.r || 0 })),
@@ -459,6 +462,15 @@ while (now() < MAX_S) {
     break;
   }
   loopScene = s.scene;
+  // Hit Balloon is a page of its own in a frame over the party (TALK · robot); the robot does not play it. It finishes the game
+  // the way the page's NEXT button does (a loss counts), and the party takes over again.
+  const hbFrame = page.frames().find((f) => f.url().includes("hit-balloon.html"));
+  if (hbFrame) {
+    say(s, "Hit Balloon is up in its frame: the robot ends it (a loss counts)");
+    await hbFrame.evaluate(() => window.parent.postMessage({ ssqHitBalloon: { won: false, score: [0, 7] } }, "*")).catch(() => {});
+    await wallSleep(600);
+    continue;
+  }
   const pk = s.party ? [s.party.scene, s.party.alarm, s.party.song, s.party.done, s.party.close, s.party.bag, !!s.party.card, s.polaroid].join(":") : "";
   const key = [s.scene, s.room, s.chip, s.mops, s.zoomKey, s.pressKey, done.size, seen.caught.length, s.dress ? JSON.stringify(s.dress.outfit) : "", pk].join("|");
   if (key !== lastKey) ((lastKey = key), (lastChange = GT), progress++);
@@ -467,7 +479,24 @@ while (now() < MAX_S) {
     say(s, "STUCK 75s. Spots: " + JSON.stringify(s.placed) + " mini=" + s.mini + " cur=" + s.cur + " ctrl=" + s.ctrl + " zoom=" + s.zoom + " step=" + s.step);
     break;
   }
-  // The Mop-Off fills the phone: tap Mops to start, then keep a finger on the next dirt; tap the result card away.
+  // The Mop-Off fills the phone: START on its rules card, then a finger swiped along Mops's half, row by row, as a kid
+  // would; GO ON once the end board is up.
+  if (s.mopoffWash) {
+    const m = s.mopoffWash;
+    if (m.canStart && m.start) (say(s, "MOP-OFF: START"), await tap(m.start.x, m.start.y));
+    else if (m.canGoOn && m.goOn) (say(s, `MOP-OFF: MOPS ${m.result.mops}% to the robots' ${m.result.robots}%`), await tap(m.goOn.x, m.goOn.y));
+    else if ((m.phase === "ready" || m.phase === "play") && m.field) {
+      const F = m.field,
+        row = (kidMopRow = (kidMopRow + 1) % 18),
+        y = F.y + (30 + row * 38) * F.k;
+      await page.touchscreen.touchStart(F.x + 205 * F.k, y);
+      for (let x = 205; x <= 385; x += 30) (await page.touchscreen.touchMove(F.x + x * F.k, y), await sleep(25));
+      await page.touchscreen.touchEnd();
+    }
+    await sleep(150);
+    continue;
+  }
+  // The retired old Mop-Off (?mopoff=1 only): tap Mops to start, then keep a finger on the next dirt; tap the result card away.
   if (s.mopoff) {
     const m = s.mopoff;
     if (m.phase === "ready") (say(s, "MOP-OFF: tap to start"), await tap(m.mops.x, m.mops.y));
@@ -513,8 +542,8 @@ while (now() < MAX_S) {
     await sleep(400);
     continue;
   }
-  // The evening's close-ups fill the screen: a kid looks, then taps what it shows. In the gallery he lifts the crooked
-  // photo #4 and taps on through the photos; on the brochure he taps its X; on the order papers he puts his paw on
+  // The evening's close-ups fill the screen: a kid looks, then taps what it shows. In the gallery he taps on through the
+  // photos (the crooked photo's drawing is a secret); on the brochure he taps its X; on the order papers he puts his paw on
   // the box.
   if (s.evening) {
     const v = s.evening;
@@ -524,10 +553,9 @@ while (now() < MAX_S) {
     }
     await sleep(900);
     if (v.kind === "gallery") {
-      const lift = v.i === 3 && !v.lifted;
-      say(s, lift ? "TAP LIFT · photo" : "TAP next photo");
-      if (lift) (await tap(v.lift.x, v.lift.y), await sleep(1400));
-      else await tap(v.next.x, v.next.y);
+      // (Brian 2026-11-30: the drawing behind the crooked photo has no button; a kid taps NEXT on every photo)
+      say(s, "TAP next photo");
+      await tap(v.next.x, v.next.y);
     } else if (v.kind === "brochure" || v.kind === "crate") {
       // (round 7: the brochure in Mops's keeping, and the brochure beside the crate's stamp: each waits for a tap)
       say(s, "TAP the close-up's X");
@@ -673,22 +701,22 @@ while (now() < MAX_S) {
   // alarm hands back to the party where he hid; with a costume piece gone into the vent he is seen again the moment he
   // steps out, and before 2026-11-28 the robot hid in the plant, stepped out, and hid again for 400 s.)
   const runHome = !!(s.party && s.room === "hall" && /run home and hide/.test(s.chip));
+  // (a TALK button for a game he has already played is left alone: replaying is allowed for a person, but a robot
+  // that replays one game forever never lets the party's floor clock run, since the clock stops during a game)
+  const TALKED = { "TALK · dancer": "dance", "TALK · octopus": "octopus", "TALK · bartender": "snacks", "TALK · Isfred": "official", "TALK · robot": "balloon" };
+  const talkedAlready = (st) => !!st.party && !!TALKED[st.btn] && (st.party.doneKeys || []).includes(TALKED[st.btn]);
   const coverOnly = (v) => (luDoor || runHome) && (v.startsWith("HIDE") || v === "ROLL · ball");
   // The escape's close-ups: the office keypad (type the number on the pink slip beside it, one key at a time), the
   // snack site (its big button), the snack counter (each snack in turn).
   // (when the step has moved on with its close-up still open, the booked crate's TAKE · label, the button is pressed
   // as anywhere: before 2026-11-27 the robot waited here for a tap it had no rule for, 75 s, and stopped)
-  const escTap = s.esc && (s.esc.step === "pad" || s.esc.step === "note" || s.esc.step === "site" || ((s.esc.step === "snacks" || s.esc.step === "food") && !s.esc.carry && s.esc.snacks.length));
+  const escTap = s.esc && (s.esc.step === "pad" || s.esc.step === "site" || ((s.esc.step === "snacks" || s.esc.step === "food") && !s.esc.carry && s.esc.snacks.length));
   if (s.esc && (escTap || !s.btn || s.btn === "ACTION")) {
     const E = s.esc;
     if (E.step === "pad") {
       const d = SLIP_CODE[E.typed.length] || SLIP_CODE[0];
       say(s, "KEY " + d);
       await tapGame(s, E.keys[d].x, E.keys[d].y);
-    } else if (E.step === "note") {
-      // the Guardian note's close-up (48): each tap writes a line (before 2026-11-27 the robot left it, and stood 75 s)
-      say(s, "TAP the note");
-      await tapGame(s, 480, 320);
     } else if (E.step === "site") {
       say(s, "TAP the outlined choice on the pickup page");
       await tapGame(s, (E.ret.x0 + E.ret.x1) / 2, (E.ret.y0 + E.ret.y1) / 2);
@@ -832,7 +860,7 @@ while (now() < MAX_S) {
   }
   if (s.pose !== "hidden" && s.pose !== "under" && s.pose !== "ball") hidAt = 0;
   // (with three snacks in his bag he has had enough of the snack bar: he does not open it again)
-  const verb = s.btn && s.btn !== "ACTION" && !avoid(s.btn) && !coverOnly(s.btn) && !(s.btn === "GRAB · snacks" && s.party && s.party.bag >= 3) ? s.btn : "";
+  const verb = s.btn && s.btn !== "ACTION" && !avoid(s.btn) && !coverOnly(s.btn) && !(s.btn === "TALK · bartender" && s.party && s.party.bag >= 3) && !talkedAlready(s) ? s.btn : "";
   const vkey = s.scene + "|" + verb;
   // Press what is offered, but not the same thing over and over when nothing new came of it.
   const pr = presses.get(vkey) || { count: 0, at: -1 };

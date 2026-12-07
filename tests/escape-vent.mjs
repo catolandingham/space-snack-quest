@@ -5,13 +5,13 @@
  *       next one outlined; the night robot patrols the bay (seen: "!", the guard, caught: the LOCKUP card and the bay
  *       again); at the vent: "Goat-sized. You keep watch.", Mops goes in, ROLL · ball.
  *   48  the switch to Mops is announced; he steps straight into his room from the big vent (round 7: no crawl); the room is dark
- *       until LIGHT · lamp; then one thing at a time, each outlined: LOOK · wall (the wall, the letter), his lines,
- *       LOOK · toy bin, LOOK · stubs (the pen strokes ST out for M), his lines, WRITE · note one line per tap and signed
- *       by the fourth; no Squatch eyes at the grille (Brian 2026-11-28 and 2026-11-30); (round 7: "I hope he didn't read the order form." moves to beat 49); TAKE · pink slip, close;
+ *       until LIGHT · lamp; then one thing at a time, each outlined: LOOK · wall (the board close up, cropped from the locked picture,
+ *       then, by itself, his beard writing the note with ink from a pot: Brian 2026-12-05), LOOK · toy bin, LOOK · stubs (the pen strokes
+ *       ST out for M), his line; no Squatch eyes at the grille (Brian 2026-11-28 and 2026-11-30); (round 7: "I hope he didn't read the order form." moves to beat 49); TAKE · pink slip, close;
  *       his lines; the room is the locked picture.
  *   49  Mops crawls out with the slip in his mouth; the switch to Squatch is announced; "Mmf! Mmf mmf!", "You're
  *       gumbling again!", the thought; GRAB · pink slip; the fold (paw print inside); his lines; the crayon plan's tick.
- * Also ↺ in the tunnel and at the note (still Mops), and the locked picture is the room.
+ * Also ↺ in the tunnel (still Mops), and the locked picture is the room.
  *   node tests/escape-vent.mjs
  */
 import { join } from "node:path";
@@ -52,9 +52,16 @@ const run = await page.evaluate(
     };
     const lines = () => {
       const got = [];
+      let prev = null;
       for (let i = 0; i < 30; i++) {
         until(() => (n.cur && n.cur.k !== "until" && n.cur.k !== "run") || (n.ctrl && !n.cur && !n.q.length), 20);
         if (!n.cur || n.cur.k === "until") break;
+        // (a picture that plays by itself is one step: wait for it to end, never tap it)
+        if (n.cur === prev) {
+          until(() => n.cur !== prev, 6);
+          continue;
+        }
+        prev = n.cur;
         ss.drawFrame(); // (a kid sees each one before NEXT)
         got.push(say() + (n.cur.b && n.cur.b.style === "whisper" ? " (whisper)" : ""));
         next();
@@ -177,23 +184,7 @@ const run = await page.evaluate(
     const panel = window.SSQ.cutaway && window.SSQ.cutaway.last ? window.SSQ.cutaway.last() : null;
     out.stubs.panel = panel;
     out.stubs.said = lines();
-    // WRITE · note, one line a tap; ↺ at the note puts it back to no lines, still Mops
-    walk(at.note, at.y, 8);
-    out.note = { press: press(), lines: [] };
-    ss.drawFrame();
-    out.note.lines.push(d().drew.note && d().drew.note.shown.length);
-    ss.sectionReset();
-    for (let i = 0; i < 4; i++) tick();
-    out.note.restart = { step: S().step, lines: S().noteLines, playing: E.playing() };
-    walk(at.note, at.y, 8);
-    for (let k = 0; k < 4; k++) {
-      press();
-      ss.drawFrame();
-      out.note.lines.push(d().drew.note ? d().drew.note.shown.length : -1);
-    }
-    out.note.shown = d().drew.note && d().drew.note.shown;
-    out.note.after = lines();
-    out.note.eyes2 = out.noEyes.drewEyes;
+    out.eyes2 = out.noEyes.drewEyes;
     out.slip = { step: S().step, chip: n.ch1Chip };
     // (round 9, fix 54) the bite: his head dips, a chomp, the slip in his mouth before his first line; no close-up
     const panels0 = window.SSQ.cutaway.last && window.SSQ.cutaway.last();
@@ -246,21 +237,18 @@ g.check("47: at the vent, \"Goat-sized. You keep watch.\"; Mops goes in; ROLL ·
 g.check("48: the switch to Mops is announced, with why", o.inside.card === "You are MOPS now." && o.inside.by === W["switch-vent"], o.inside);
 g.check("48 (round 7, r5 13:29, q: 125): no crawl: as Mops he steps straight from the big vent into his dark room (LIGHT · lamp next)", o.tunnel.step === "lamp" && o.tunnel.vent === "room" && o.tunnel.chip === W["chip-lamp"] && o.tunnel.playing === "mops", o.tunnel);
 g.check("48: the room is the locked picture, dark until LIGHT · lamp (the lamp outlined)", o.room.picture && o.room.lamp === false && o.room.next === "es-lamp" && o.room.mark && o.room.chip === W["chip-lamp"] && o.room.lampPress === W["button-lamp"] && o.room.lit, o.room);
-g.check("48 (Brian 2026-11-28, 2026-11-30): no Squatch eyes in the vent scene, no round eyes picture after the lamp or after the note, none in a cutaway, none painted at the grille or where the picture sat (state and pixels, over the whole scene)", o.noEyes.room > 40 && o.noEyes.drewEyes === 0 && o.noEyes.panels.length === 0 && o.noEyes.insetWhite < 50 && o.noEyes.grilleWhite < 200, o.noEyes);
-g.check("48: LOOK · wall: the wall, the letter, then his lines", o.wall.press === W["button-wall"] && JSON.stringify(o.wall.said) === JSON.stringify(["[eswall]", "[esletter]", ...w("mops-asked", "mops-cooks")]), o.wall);
+g.check("48 (Brian 2026-11-28, 2026-11-30): no Squatch eyes in the vent scene, no round eyes picture after the lamp or after the stubs, none in a cutaway, none painted at the grille or where the picture sat (state and pixels, over the whole scene)", o.noEyes.room > 40 && o.noEyes.drewEyes === 0 && o.noEyes.panels.length === 0 && o.noEyes.insetWhite < 50 && o.noEyes.grilleWhite < 200, o.noEyes);
+g.check("48 (Brian 2026-12-05): LOOK · wall: the board close-up, then by itself his beard writing the note; none of his Mars lines", o.wall.press === W["button-wall"] && JSON.stringify(o.wall.said) === JSON.stringify(["[eswall]", "[esbeard]"]), o.wall);
 g.check("48: LOOK · toy bin: the twin rocket under the board", o.toys.press === W["button-toys"] && JSON.stringify(o.toys.said) === JSON.stringify(["[estoys]"]), o.toys);
-g.check("48: LOOK · stubs: the tags, the stubs, his chart; the pen strokes ST out and writes M; then his lines", o.stubs.press === W["button-stubs"] && o.stubs.panel && o.stubs.panel.crossed && o.stubs.panel.m && JSON.stringify(o.stubs.said) === JSON.stringify(["[esstubs]", ...w("mops-wrong", "mops-one-kind")]), o.stubs);
-g.check("48: WRITE · note: one line a tap, signed by the fourth, word for word", o.note.press === W["button-note"] && JSON.stringify(o.note.lines) === JSON.stringify([1, 1, 2, 3, 4]) && JSON.stringify(o.note.shown) === JSON.stringify(w("note-1", "note-2", "note-3", "note-sign")), o.note);
-g.check("48: ↺ at the note starts it again (no lines), still Mops", o.note.restart.step === "note" && o.note.restart.lines === 0 && o.note.restart.playing === "mops", o.note.restart);
+g.check("48: LOOK · stubs: the tags, the stubs, his chart; the pen strokes ST out and writes M; then his lines", o.stubs.press === W["button-stubs"] && o.stubs.panel && o.stubs.panel.crossed && o.stubs.panel.m && JSON.stringify(o.stubs.said) === JSON.stringify(["[esstubs]", ...w("mops-one-kind")]), o.stubs);
 {
   // (round 7, r5 13:44, 13:57 and 14:17, q: 133)
   const CA = await import(M("cutaway.js"));
   const VA = readFileSync(M("escape-vent-art.js"), "utf8");
-  g.check("48 (round 7, r5 13:44): every close-up at the vent desk waits for NEXT (none plays by itself)", ["eswall", "esletter", "estoys", "esstubs"].every((id) => CA.cutawaySteps(id).length > 0 && CA.cutawaySteps(id).every((st) => !st.auto)));
+  g.check("48 (round 7, r5 13:44): every close-up with words at the vent desk waits for NEXT (his beard writing, with no words, plays by itself: see tests/mars-letter-out.mjs)", ["eswall", "estoys", "esstubs"].every((id) => CA.cutawaySteps(id).length > 0 && CA.cutawaySteps(id).every((st) => !st.auto)));
   g.check("48 (round 7, r5 13:57): the pay stub just says the kind and who paid", W["stub"] === SNACK.NAME + ". A NEW KIND." && W["stub-paid"] === "Paid by: MOPS", [W["stub"], W["stub-paid"]]);
   g.check("48 (round 9, fix 54): no close-up of the pink slip in the vent", !/function slipDeskPanel/.test(VA) && CA.cutawaySteps("esslipdesk").length === 0);
 }
-g.check("48 (round 7, r5 14:24, q: 133): no whisper at the grate any more (his worry moves to beat 49)", JSON.stringify(o.note.after) === "[]", o.note.after);
 g.check("48 (round 9, fix 54): TAKE · pink slip: a quick bite (no close-up), it is in his mouth inside the vent, then his line", o.slip.chip === W["chip-slip-take"] && o.slip.press === W["button-slip-take"] && o.slip.bite && o.slip.mouthAtLine && o.slip.noPanel && o.slip.quietAtBite, o.slip);
 g.check("48 (round 9, Brian 2026-11-28: \"Mops just grabs the slip with a bite and leaves\"): \"The pink slip!\" is cut: never said, marked removed", !o.slip.said.includes(W["mops-slip"]) && !/sayParts\("mops", "mops-slip"\)/.test(readFileSync(M("escape.js"), "utf8")), o.slip.said);
 g.check("48 (round 9, fix 54 follow-up, Brian 2026-11-28): \"And the code. In pen.\" is cut (it implied he read the slip): never said, marked removed", !o.slip.said.includes(W["mops-code-pen"]) && !/sayParts\("mops", "mops-code-pen"\)/.test(readFileSync(M("escape.js"), "utf8")), o.slip.said);
@@ -281,7 +269,7 @@ g.check("49: GRAB · pink slip; the fold (paw print inside); \"Got it! The code 
     pairs,
   );
 }
-g.check("the close-ups show their words (the board, the flyers, MARS, NO, TOYS, the note and its signature, the stubs)", ["IDEAS FOR GUARDIANS", "HAVE YOU SEEN?", "MARS", "NO", "TOYS", W["note-2"], W["note-3"], W["note-sign"], ...tagLines(W["blank-tag"])].every((x) => (o.words || []).includes(x)), o.words);
+g.check("the close-ups show their words (TOYS, the stubs; the board close-up is the locked picture's own pixels: tests/mars-letter-out.mjs)", ["TOYS", ...tagLines(W["blank-tag"])].every((x) => (o.words || []).includes(x)), o.words);
 g.check("50: out of the bay, a tap on the floor finds a way round (Mops behind him is not in the way)", o.walkOut && o.walkOut.step === "tohall" && o.walkOut.path, o.walkOut);
 // 48: at his desk Mops stands behind it (his feet on the back wall's floor, above the desk's front legs): the desk is
 // painted over him, by the room model's depth-by-feet rule (Brian's notes: Mops was drawn on top of the desk)

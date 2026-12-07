@@ -184,3 +184,39 @@ export function pictureThingBox(key, picture, near) {
   kept.set(key, box);
   return box;
 }
+
+/**
+ * The thing's own pixels inside `near` (game positions) of `source` (a locked picture of any size, or a canvas the size of the game picture),
+ * as { m, w, h, x, y } for outline.js bandPoints, kept under `key`. Null when the picture cannot be read.
+ */
+export function thingPixels(key, source, near) {
+  if (kept.has(key)) return kept.get(key);
+  if (typeof document === "undefined" || !source || (source.complete === false) || !(source.naturalWidth || source.width)) return null;
+  const x = Math.floor(near.x0),
+    y = Math.floor(near.y0),
+    w = Math.ceil(near.x1 - near.x0),
+    h = Math.ceil(near.y1 - near.y0),
+    sw = source.naturalWidth || source.width,
+    sh = source.naturalHeight || source.height;
+  let out = null;
+  try {
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    const g = c.getContext("2d", { willReadFrequently: true });
+    g.drawImage(source, (x * sw) / 960, (y * sh) / 640, (w * sw) / 960, (h * sh) / 640, 0, 0, w, h);
+    const m = thingMask(g.getImageData(0, 0, w, h).data, w, h);
+    let bx0 = w, by0 = h, bx1 = -1, by1 = -1;
+    for (let k = 0; k < w * h; k++)
+      if (m[k]) {
+        const px = k % w, py = (k - px) / w;
+        px < bx0 && (bx0 = px), px > bx1 && (bx1 = px), py < by0 && (by0 = py), py > by1 && (by1 = py);
+      }
+    // (`box`: the box of the thing's own set pixels, whose bottom row is its foot line)
+    out = { m, w, h, x, y, box: bx1 < 0 ? null : { x0: x + bx0, y0: y + by0, x1: x + bx1 + 1, y1: y + by1 + 1 } };
+  } catch (e) {
+    out = null; // (a picture the browser will not let us read: no line)
+  }
+  kept.set(key, out);
+  return out;
+}

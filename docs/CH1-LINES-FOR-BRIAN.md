@@ -3,38 +3,64 @@
 
 | Lines | Heading |
 | --- | --- |
-| 38–59 | ## Home looks: Squatch's things at home (2026-11-30, branch feat/home-looks, not merged) |
-| 60–72 | ## Office close-ups: approved (Brian 2026-11-29, art/office-robot) |
-| 73–79 | # Chapter 1 lines for Brian |
-| 80–188 | ## Loading bay (beats 28 to 36, and 36b), 2026-11-26 rebuild (branch feat/ch1-loading-bay, not merged) |
-| 189–241 | ## Round 7: night one, the Mop-Off, the plan, the vent desk and the office (2026-11-27, branch feat/ch1-r7-bay, not merged) |
-| 242–251 | ## Home morning (beats 22 to 24), 2026-11-26 round D (branch feat/ch1-day2-morning, not merged) |
-| 252–264 | ## Bedtime story (beat 21), 2026-11-26 (branch feat/ch1-bedtime-story, not merged) |
-| 265–281 | ## Lunch sneak and Ganitor, 2026-11-26 (branch feat/ch1-lunch-sneak, not merged) |
-| 282–297 | ## Calendar revision, Nov 16 (PR 58, not live) |
-| 298–305 | ## Earlier chapter lines |
-| 306–320 | ## Goal chips |
-| 321–404 | ## What people say |
-| 405–416 | ## The snack's name (2026-11-26, question 86) |
-| 417–430 | ## Words painted on things |
-| 431–454 | ## Buttons |
-| 455–541 | ## Day 2 onward (beats 22–61), pending |
-| 542–549 | ## Ball hiding |
-| 550–557 | ## Off-screen lines, for Brian (playtest 12) |
-| 558–567 | ## Homework desk, approved Nov 16 |
-| 568–606 | ## Questions still open |
-| 607–644 | ## After the party: the cleanup and truth or fib (story pass 28-52, E2), pending |
-| 645–664 | ## Bedtime additions and the chart over his bed (story pass 28-52, E4), pending |
-| 665–690 | ## Day 1 stand-ins, pending |
-| 691–703 | ## Round 9, fixes 42 and 45 (Brian 2026-11-28, Snack Quest Chat), all approved |
-| 704–733 | ## Round 9, Group B: pickup day and the vent room (Brian 2026-11-28, Snack Quest Chat) |
-| 734–767 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
-| 768–800 | ## Round 9 line review: the changes you approved (Brian 2026-11-28, Snack Quest Chat: "All as suggested") |
-| 801–820 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
-| 821–831 | ## Card night Easter egg (2026-11-29, branch art/snacker-bar, not merged) |
-| 832–880 | ## Chapter 1 scoreboard and secrets (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29 |
-| 881–906 | ## The Continue screen (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29: "Yes to both" |
+| 41–54 | ## The Mars letter is out (Brian 2026-12-05, branch fix/mars-letter-out) |
+| 55–63 | ## Retired: the LIFT · photo button (2026-11-30, branch fix/photo-secret-tap) |
+| 64–85 | ## Home looks: Squatch's things at home (2026-11-30, branch feat/home-looks, not merged) |
+| 86–98 | ## Office close-ups: approved (Brian 2026-11-29, art/office-robot) |
+| 99–105 | # Chapter 1 lines for Brian |
+| 106–215 | ## Loading bay (beats 28 to 36, and 36b), 2026-11-26 rebuild (branch feat/ch1-loading-bay, not merged) |
+| 216–268 | ## Round 7: night one, the Mop-Off, the plan, the vent desk and the office (2026-11-27, branch feat/ch1-r7-bay, not merged) |
+| 269–278 | ## Home morning (beats 22 to 24), 2026-11-26 round D (branch feat/ch1-day2-morning, not merged) |
+| 279–291 | ## Bedtime story (beat 21), 2026-11-26 (branch feat/ch1-bedtime-story, not merged) |
+| 292–308 | ## Lunch sneak and Ganitor, 2026-11-26 (branch feat/ch1-lunch-sneak, not merged) |
+| 309–324 | ## Calendar revision, Nov 16 (PR 58, not live) |
+| 325–332 | ## Earlier chapter lines |
+| 333–347 | ## Goal chips |
+| 348–431 | ## What people say |
+| 432–443 | ## The snack's name (2026-11-26, question 86) |
+| 444–457 | ## Words painted on things |
+| 458–481 | ## Buttons |
+| 482–568 | ## Day 2 onward (beats 22–61), pending |
+| 569–576 | ## Ball hiding |
+| 577–584 | ## Off-screen lines, for Brian (playtest 12) |
+| 585–594 | ## Homework desk, approved Nov 16 |
+| 595–633 | ## Questions still open |
+| 634–671 | ## After the party: the cleanup and truth or fib (story pass 28-52, E2), pending |
+| 672–691 | ## Bedtime additions and the chart over his bed (story pass 28-52, E4), pending |
+| 692–717 | ## Day 1 stand-ins, pending |
+| 718–730 | ## Round 9, fixes 42 and 45 (Brian 2026-11-28, Snack Quest Chat), all approved |
+| 731–760 | ## Round 9, Group B: pickup day and the vent room (Brian 2026-11-28, Snack Quest Chat) |
+| 761–794 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
+| 795–827 | ## Round 9 line review: the changes you approved (Brian 2026-11-28, Snack Quest Chat: "All as suggested") |
+| 828–847 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
+| 848–858 | ## Card night Easter egg (2026-11-29, branch art/snacker-bar, not merged) |
+| 859–907 | ## Chapter 1 scoreboard and secrets (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29 |
+| 908–933 | ## The Continue screen (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29: "Yes to both" |
+| 934–950 | ## Lines put back to Brian's own words, and lines that need his yes (2026-11-30, branch fix/restore-lines) |
 <!-- /section-index -->
+## The Mars letter is out (Brian 2026-12-05, branch fix/mars-letter-out)
+
+| Id | Where | Words | Status |
+| --- | --- | --- | --- |
+| mops-asked | Vent room, after the wall | I asked Mars. Mars said no. | Removed (Brian's click) |
+| mops-wrong | Vent room, after the chart | Maybe Mars was wrong. | Removed (Brian's click) |
+| mops-cooks | Vent room, after the wall | But those cakes... | Removed (Brian's click) |
+| letter | The Mars reply letter close-up | MARS LOST & FOUND. Re: a lost baby Sasquatch. We have NO record of any lost baby. There are NO Sasquatches on Mars. | Removed with the letter's picture |
+| chip-note, button-note | Vent desk | Mops: write a Guardian note / WRITE · note | Removed: the writing is a wordless picture that plays by itself |
+| flyer | The vent wall look | HAVE YOU SEEN? | Approved earlier, unchanged; the only word on the flyers |
+| note-1, note-2, note-3, note-sign | The note, read on pickup morning | We know you're thinking about going to Mars. / Don't worry. / We'll always be with you. / The Guardians | Approved earlier, unchanged; now found in the Guardian Box |
+| chip-pack-note | Pickup morning, after READ · note | Squatch: put the note back | APPROVED (Brian 2026-12-05, Snack Quest Chat: "New goal chip makes sense"; the goal chip for PACK · note; before, the chip read "open the Guardian Box" twice, a step back) |
+| mops-looked | The fight, after "Squatch. There are no other Sasquatches." | I looked. For years. Everywhere. | Approved, Brian 2026-12-05 (his click) |
+
+## Retired: the LIFT · photo button (2026-11-30, branch fix/photo-secret-tap)
+
+Brian, 2026-11-30: "The hidden photo is too easy to find - has the big button to click on". The drawing behind the crooked photo is now found only by a double tap on the photo. Both buttons are retired and never shown; the lines stay listed here and in the lines files marked removed.
+
+| Where | Kind | Words | Status |
+| --- | --- | --- | --- |
+| The photo wall, photo 4 (beat 37; `button-lift` in `evening-lines.js`) | Button | LIFT · photo | Retired (Brian, 2026-11-30: "The hidden photo is too easy to find - has the big button to click on"); the big button reads NEXT on every photo |
+| Pickup day's push through the hallway (beat 53; `button-lift-photo` in `pickup-lines.js`) | Button | LIFT · photo | Retired (Brian, 2026-11-30: "The hidden photo is too easy to find - has the big button to click on"); a double tap on the photo shows the drawing, then TAKE · drawing as before |
+
 ## Home looks: Squatch's things at home (2026-11-30, branch feat/home-looks, not merged)
 
 Brian, 2026-11-30: "if I click on stars cakes poster, it should explain briefly what it is, yeah? And maybe a funny line if I click on anything else in room or an explanation." The lines were approved the same day ("Yes, build all"); the label's line is Brian's own. The button words are new and need his yes. Optional: a tap on the thing, or the button where Squatch stands by it. Same words as `src/modules/home-looks-lines.js`.
@@ -178,6 +204,7 @@ Every word is in `src/modules/loading-bay-lines.js`, word for word from the stor
 | The lockup card | A robot | builder's words for the lockup card (NEW) | Pending |
 | The lockup card | The manager | builder's words for the lockup card (NEW) | Pending |
 | The lockup card | A worker | builder's words for the lockup card (NEW); Brian 2026-11-29: "Re 4, yes to all except make it say pink slip everywhere" | Approved |
+| The lockup card | The scanner | the lockup card when the fur scanner sees him (Brian 2026-11-30: "If you walk thru the fur scanner it should set off the alarm."); Brian 2026-11-30: "Let's change it to the scanner saw him. That's fine." | Approved |
 | The lockup card | in the delivery room | builder's words for the lockup card (NEW) | Pending |
 | The lockup card | in the hallway | builder's words for the lockup card (NEW) | Pending |
 | Goal words | Squatch: get past the robots | Beat 36b (goal words, NEW) | Pending |
@@ -268,7 +295,7 @@ The words are in `src/modules/lunch-sneak-lines.js` and `src/modules/ganitor.js`
 
 | Who | Line | Where | Source | Status |
 | --- | --- | --- | --- | --- |
-| Mops | Grab one snack. That's the rule. | Behind the snack counter (beat 27), in place of the wordless one-pie thought bubble | Brian 2026-11-28, line review (was "...you know the rule, grab one snack.") | Approved |
+| Mops | ...you know the rule, grab one snack. | Behind the snack counter (beat 27), in place of the wordless one-pie thought bubble | Brian's own words (chat 2026-11-26), restored 2026-11-30 | Approved |
 | The wall speaker (overheard, ear icon) | Ganitor Mops to the party hall. | Merged into the morning PA (2026-11-26, #41): no longer said on its own; its words are inside "Good morning, Stormtop! Ganitor Mops to the party hall. The new robot janitors arrive today!" (kept in `ganitor.js` as pa-ganitor, marked merged) | Brian, chat 2026-11-26 | Approved words; merged |
 | Name tag on Mops's shirt | GANITOR | Every scene; the word shows where Mops is drawn big enough to read it (the close-ups), elsewhere a plain tag | Brian, chat 2026-11-26 | Approved |
 | Plaque under Mops's photo on the hallway wall | MOPS, GANITOR | The hallway, Employee of the Month photo | Brian, chat 2026-11-26 | Approved |
@@ -422,8 +449,8 @@ The station's snack is Stars Cakes everywhere (Brian, 2026-11-26, question 86). 
 | 45 | The red alarm in the delivery room | FUR / PULL DOWN | |
 | 46 | The vent desk | IDEAS FOR GUARDIANS | |
 | 47 | A flyer in the vent | HAVE YOU SEEN? | |
-| 48 | A planet label | MARS | |
-| 49 | The stamp on the Mars letter | NO | |
+| 48 | A planet label (painted in the locked vent room picture; no close-up of it any more) | MARS | |
+| 49 | The stamp on the small letter (the letter is gone from the vent room picture too, v2 locked 2026-12-05; the letter close-up and its words are gone) | NO | |
 | 50 | The bin in the vent | TOYS | |
 | 51 | The manager's computer, the Stars Cakes page | Order new box | |
 | 52 | The Stars Cakes page, the one Squatch presses | Return empty crate | |
@@ -758,9 +785,9 @@ Fix 51 (the Mop-Off cutaway, `src/modules/escape-lines.js`), fixes 57 and 60 (th
 | Night two, the vent: after the bite | Mops | ~~And the code. In pen.~~ | Removed (it implied he read the slip; "1 and 2, what you recommend") |
 | The hallway robot passes him balled up in time, after BEEP BEEP | Mops | Whoa! Biggest dust bunny EVER. | Approved (Brian 2026-11-28, Snack Quest Chat: "Okay with one"; the older program's after-catch joke, moved to the got-away branch, fix 34) |
 | After any catch (modules) | Mops | the explain-away jokes ("Just a fuzzy mop! Very fuzzy." and the rest) | Removed after a catch (fix 34 and 36) |
-| LOCKUP card, 1st, 4th... catch (holding pen) | card | Nice try, fuzzy. | Approved (coordinator, Brian's delegation) |
-| LOCKUP card, 2nd, 5th... (mugshot) | card | Smile for the camera! | Approved (coordinator, Brian's delegation) |
-| LOCKUP card, 3rd, 6th... (lost and found) | card | Lost and found. Again. | Approved (coordinator, Brian's delegation) |
+| LOCKUP card, 1st, 4th... catch (holding pen) | card | Nice try, fuzzy. | NEEDS BRIAN'S YES (2026-11-30): approved only under delegation (the coordinator, 2026-11-28), not his own words |
+| LOCKUP card, 2nd, 5th... (mugshot) | card | Smile for the camera! | NEEDS BRIAN'S YES (2026-11-30): approved only under delegation (the coordinator, 2026-11-28), not his own words |
+| LOCKUP card, 3rd, 6th... (lost and found) | card | Lost and found. Again. | NEEDS BRIAN'S YES (2026-11-30): approved only under delegation (the coordinator, 2026-11-28), not his own words |
 | Night two, the vent: after the bite | Mops | ~~The pink slip!~~ | Removed (Brian 2026-11-28: "Mops just grabs the slip with a bite and leaves") |
 | The office, by the desk (optional) | button | LOOK · nameplate | Pending (fix 55) |
 | The office, the HANG IN THERE poster (optional) | button | LOOK · cat poster | Pending (fix 55; LOOK · poster stays the NO FUR sign's) |
@@ -779,13 +806,13 @@ From the read-only line review of round 9. Every line below is approved; the lin
 | Bedtime story | Mops | You came to me in a Stars Cakes crate. You've loved Stars Cakes ever since. | You came to me in a Stars Cakes crate. / You've loved Stars Cakes ever since. |
 | Day 2 morning, the PA | The wall speaker | Good morning, Stormtop! Ganitor Mops to the party hall. The new robot janitors arrive today! | Good morning, Stormtop! / Ganitor Mops to the party hall. / The new robot janitors arrive today! |
 | Every LOCKUP card | Card | (who) saw him. | approved, Brian 2026-11-29, "good, but let's reduce down number of words in jail scene", his pick A: the card shows "LOCKUP" and this one line, then the picture and its saying; the where, "Security caught him.", "Holding pen" and "Holding pen. This part starts over." are removed (before: (who) saw Squatch (where). Security caught him. on two lines) |
-| The party, P1 banner | Banner | ROBOTICS DELEGATION! | ROBOT VISITORS! |
-| The party, P6 | Squatch | I gotta juke this fool. | I gotta dodge this guy! |
-| The party, P7 | The guard | You coming to poker night? | You coming to card night? |
-| The party, P7 | Mops | You know I don't have opposable thumbs. | I can't hold the cards. |
-| The party, P7 | Mops | Sure. I'm hiding a Wookiee in here. | Sure. I'm hiding a big hairy guy in here. |
+| The party, P1 banner | Banner | ROBOTICS DELEGATION! | RESTORED 2026-11-30: stays ROBOTICS DELEGATION! (Brian's own words; the batch had changed it to ROBOT VISITORS!) |
+| The party, P6 | Squatch | I gotta juke this fool. | RESTORED 2026-11-30: stays I gotta juke this fool. (Brian's own words; the batch had changed it to "I gotta dodge this guy!") |
+| The party, P7 | The guard | You coming to poker night? | RESTORED 2026-11-30: stays You coming to poker night? (Brian's own words; the batch had changed it to "You coming to card night?". The card game at the snack bar is a different scene, so the two now use "poker" and "card" side by side.) |
+| The party, P7 | Mops | You know I don't have opposable thumbs. | RESTORED 2026-11-30: stays You know I don't have opposable thumbs. (Brian's own words; the batch had changed it to "I can't hold the cards.") |
+| The party, P7 | Mops | Sure. I'm hiding a Wookiee in here. | RESTORED 2026-11-30: stays Sure. I'm hiding a Wookiee in here. (Brian's own words; the batch had changed it to "big hairy guy") |
 | The loading bay, beat 29 | Mops | Quick! The manager is coming! | Quick! Someone's coming! |
-| Behind the snack counter, beat 27 | Mops | ...you know the rule, grab one snack. | Grab one snack. That's the rule. |
+| Behind the snack counter, beat 27 | Mops | ...you know the rule, grab one snack. | RESTORED 2026-11-30: stays ...you know the rule, grab one snack. (Brian's own words; the batch had changed it to "Grab one snack. That's the rule.") |
 | The Mop-Off | A robot | WE ARE FAR MORE EFFICIENT. | WE ARE MUCH FASTER. |
 | The Mop-Off | A robot | HQ ONLY COUNTS FAST. | THE BOSSES ONLY COUNT FAST. |
 | The Mop-Off | A robot | HQ got the order form. | The bosses got the order form. |
@@ -866,7 +893,7 @@ The board is page text (`src/modules/scoreboard.js`, `egg-lines.js`, `egg-hint-c
 | Found-secret name (tape) | hud | Baby's song | approved, Brian 2026-11-30: "1B, 2B, 3A, 4B, 5c, 6 - 'Not hats'" (potato and cards approved earlier) | the Secrets row, opened |
 | Found-secret name (drawing) | hud | A little off | approved, Brian 2026-11-30: "1B, 2B, 3A, 4B, 5c, 6 - 'Not hats'" (potato and cards approved earlier) | the Secrets row, opened |
 | Found-secret name (poster) | hud | Not hats | approved, Brian 2026-11-30: "1B, 2B, 3A, 4B, 5c, 6 - 'Not hats'" (potato and cards approved earlier) | the Secrets row, opened |
-| Found-secret name (cards) | hud | The royal flush | approved, Brian 2026-11-30: "1B, 2B, 3A, 4B, 5c, 6 - 'Not hats'" (potato and cards approved earlier) | the Secrets row, opened |
+| Found-secret name (cards) | hud | The royal flush | NEEDS BRIAN'S YES (2026-11-30): his list "1B, 2B, 3A, 4B, 5c, 6 - 'Not hats'" has no name for the cards secret; no yes found for "The royal flush" | the Secrets row, opened |
 | Secret riddle (crate) | hint | Someone left a message where Squatch sleeps. | approved, Brian 2026-11-29 | shown under the picture only from the second time Chapter 1 is finished with that secret missing |
 | Secret riddle (potato) | hint | Leave the party bar empty and see who's left. | approved, Brian 2026-11-29 | shown under the picture only from the second time Chapter 1 is finished with that secret missing |
 | Secret riddle (kick) | hint | Someone snores. Someone has a beard. | approved, Brian 2026-11-29 | shown under the picture only from the second time Chapter 1 is finished with that secret missing |
@@ -903,3 +930,20 @@ A finish counts once per playthrough; a new playthrough starts when Chapter 1 is
 | Tile 8 | hud | 8 · Pickup day | approved, Brian 2026-11-29: "Yes to both" | same |
 | Start over, tapped | hud | Start over from the beginning? | approved, Brian 2026-11-29: "Yes to both" | Brian 2026-11-29: Start over still asks before it clears |
 | Start over, answers | button | Yes, start over / No, keep my place | approved, Brian 2026-11-29: "Yes to both" | same |
+
+## Lines put back to Brian's own words, and lines that need his yes (2026-11-30, branch fix/restore-lines)
+
+Brian, 2026-11-30: "you went back on language that was really important without checking with me ... you know I don't have opposable thumbs would be one example ... And there was a few others." The audit is in the private folder (audit-2026-11-30/line-changes.md).
+
+| Id | Where | Words now | Status |
+| --- | --- | --- | --- |
+| mops-thumbs | P7, Mops | You know I don't have opposable thumbs. | Approved, Brian's own words (2026-11-24), restored 2026-11-30 |
+| mops-wookiee | P7, Mops | Sure. I'm hiding a Wookiee in here. | Approved, Brian's own words (2026-11-24), restored 2026-11-30 |
+| guard-poker | P7, the guard | You coming to poker night? | Approved, Brian's own words (2026-11-24), restored 2026-11-30 |
+| sq-juke | P6, Squatch | I gotta juke this fool. | Approved, Brian's own words (2026-11-24, Yes to all), restored 2026-11-30 |
+| banner-1 | P1, banner | ROBOTICS DELEGATION! | Approved, Brian's own words (walkthrough beat 3, kept 2026-11-07), restored 2026-11-30 |
+| mops-one-snack | Beat 27, Mops | ...you know the rule, grab one snack. | Approved, Brian's own words (chat 2026-11-26), restored 2026-11-30 |
+| EGG_NAMES.cards | Scoreboard found name | The royal flush | NEEDS BRIAN'S YES (left as is) |
+| lockup-pen, lockup-mugshot, lockup-lost | LOCKUP card sayings | Nice try, fuzzy. / Smile for the camera! / Lost and found. Again. | NEEDS BRIAN'S YES (left as is) |
+
+Hall jokes removed with the old scoring (commit 29e72eb5), NOT restored, listed for Brian. They sat in the pre-replot hall scenes S2 and S6 (src/game/11-ch1-hall.js), which the Chapter 1 story (docs/CH1-STORY-WALKTHROUGH.md, Day 1 is the party) no longer includes; putting them back would also add code to src/game, which may only shrink. The words: "What's a GANITOR?" / "Goat janitor. First and only. They had to invent a word." (the badge), "Goats peak early.", "What's the difference between fur and hair?", "Why can YOUR hair be here?", "Goat hair. Hypo-Alien-Genic.", "On TV, the Wookiees got kicked out for fur. You're furry too!", "The Great Wookie Clog. Never forget.", "It's a framed hairball. The size of a beanbag.", "That's not even a good drawing.", "Still a framed hairball.", "REWARD: 1 free air filter. Rude.", "Mops's emergency Stars Cakes!", "My baby bed! A mop bucket. Still smells like lemons." Brian decides whether any of these have a new home.
