@@ -83,7 +83,7 @@ const pageSrc = readFileSync(join(root, "side-games/spacesuit-parkour-feel.html"
 const oldPage = readFileSync(join(root, "side-games/spacesuit-parkour.html"), "utf8");
 check("the feel page is its own page", pageSrc.includes("startSpacesuitFeel") && pageSrc.includes("Spacesuit Parkour Feel"));
 check("the older parkour page is unchanged in what it starts", oldPage.includes("startSpacesuitParkour") && !oldPage.includes("startSpacesuitFeel"));
-check("the cards use the approved words", src.includes('"JUMP"') && src.includes('"DUCK"') && src.includes('"GIVE UP"') && src.includes('"PLAY AGAIN"') && src.includes('"NEXT"') && src.includes('"Made it out!"') && src.includes('"The octopus got your hat!"'));
+check("the cards use the approved words", src.includes('"JUMP"') && src.includes('"DUCK"') && src.includes('"GIVE UP"') && src.includes('next: "BACK TO PARTY",') && src.includes('again: "RUN AGAIN",') && !src.includes('"PLAY AGAIN"') && !src.includes('"NEXT"') && src.includes('"Made it out!"') && src.includes('"The octopus got your hat!"'));
 check("the exit door is the only yellow", src.split('"#ffd43b"').length - 1 === 1 && !src.includes('"#ffcf33"') && src.includes('"#e7f2fb"') && src.includes('"#8fdcff"'));
 check("bests are saved on the device", src.includes('"ssq_parkour_best_time"') && src.includes('"ssq_parkour_best_stars"'));
 {
@@ -429,7 +429,7 @@ async function click(page, keyX, keyY) {
     time: localStorage.getItem("ssq_parkour_best_time"),
     stars: localStorage.getItem("ssq_parkour_best_stars"),
   }));
-  check("NEXT reports a win whose points are the stars", result && result.won === true && result.passed === true && result.points === before.stars, result);
+  check("BACK TO PARTY reports a win whose points are the stars", result && result.won === true && result.passed === true && result.points === before.stars, result);
   check("the device remembers the best time and the best star count", saved.time != null && Number(saved.stars) === before.stars, saved);
 
   let wins = 0;
@@ -673,13 +673,16 @@ const BOOST_SHOT = FEEL_COURSE.PIECES.find((p) => p.kind === "boost").s - 40;
   const lostCard = await P.evaluate(() => ({ phase: window.__state.phase, forever: window.__state.targets.foreverX, cleared: window.__state.cleared, title: window.__state.cardTitle }));
   check("the regular lose card keeps \"The octopus got your hat!\"", lostCard.title === "The octopus got your hat!", lostCard);
   check("before he has ever won on this device, no card offers FOREVER", lost.phase === "lose" && lostCard.forever < 0 && lostCard.cleared === false, lostCard);
+  await sleep(200);
+  const lostButtons = await P.evaluate(() => window.__state.buttons);
+  check("the lose card's buttons are RUN AGAIN and GIVE UP", JSON.stringify(lostButtons) === JSON.stringify(["RUN AGAIN", "GIVE UP"]), lostButtons);
   const quitDrive = "function (s) { if (window.__quit) return {}; return (" + CAREFUL + ")(s); }";
   await P.evaluate(() => { window.__quit = false; });
   await boot(P, { drive: quitDrive, speed: 4, from: FEEL_COURSE.LENGTH - 400 });
   await P.waitForFunction(() => window.__state && window.__state.phase === "win", { timeout: 20000 });
   await sleep(300);
-  const winCard = await P.evaluate(() => ({ t: window.__state.targets, cleared: window.__state.cleared, stored: localStorage.getItem("ssq_parkour_cleared") }));
-  check("after a win the device remembers it, and the win card shows FOREVER next to PLAY AGAIN", winCard.cleared && winCard.stored != null && winCard.t.foreverX > winCard.t.againX && winCard.t.foreverX < winCard.t.nextX, winCard);
+  const winCard = await P.evaluate(() => ({ t: window.__state.targets, cleared: window.__state.cleared, stored: localStorage.getItem("ssq_parkour_cleared"), buttons: window.__state.buttons }));
+  check("after a win the device remembers it, and the win card's buttons are RUN AGAIN, FOREVER, BACK TO PARTY, in that order", winCard.cleared && winCard.stored != null && winCard.t.foreverX > winCard.t.againX && winCard.t.foreverX < winCard.t.nextX && JSON.stringify(winCard.buttons) === JSON.stringify(["RUN AGAIN", "FOREVER", "BACK TO PARTY"]), winCard);
   await P.keyboard.press("Space");
   await P.keyboard.press("Enter");
   await sleep(150);
@@ -706,7 +709,7 @@ const BOOST_SHOT = FEEL_COURSE.PIECES.find((p) => p.kind === "boost").s - 40;
   await sleep(400);
   const fCard = await P.evaluate(() => ({ s: window.__state, best: { t: localStorage.getItem("ssq_parkour_forever_best_time"), st: localStorage.getItem("ssq_parkour_forever_best_stars") } }));
   const tl = fCard.s.tally;
-  check("when the octopus catches him in FOREVER the card's total is the time he lasted plus a second per 4 stars, and the total is the record, with PLAY AGAIN and GIVE UP", fCard.s.targets.againX > 0 && fCard.s.targets.giveX > 0 && fCard.s.targets.foreverX < 0 && tl && tl.run === Math.round(fCard.s.seconds) && tl.bonus === Math.floor(fCard.s.stars / 4) && tl.total === tl.run + tl.bonus && Number(fCard.best.t) === tl.total && Number(fCard.best.st) === fCard.s.stars && fCard.s.best.time === tl.total, { targets: fCard.s.targets, seconds: fCard.s.seconds, stars: fCard.s.stars, best: fCard.best, tally: tl });
+  check("when the octopus catches him in FOREVER the card's total is the time he lasted plus a second per 4 stars, and the total is the record, with RUN AGAIN and GIVE UP", fCard.s.targets.againX > 0 && fCard.s.targets.giveX > 0 && fCard.s.targets.foreverX < 0 && tl && tl.run === Math.round(fCard.s.seconds) && tl.bonus === Math.floor(fCard.s.stars / 4) && tl.total === tl.run + tl.bonus && JSON.stringify(fCard.s.buttons) === JSON.stringify(["RUN AGAIN", "GIVE UP"]) && Number(fCard.best.t) === tl.total && Number(fCard.best.st) === fCard.s.stars && fCard.s.best.time === tl.total, { targets: fCard.s.targets, seconds: fCard.s.seconds, stars: fCard.s.stars, best: fCard.best, tally: tl });
   check("the tally starts with only the run time showing", tallyStart && !tallyStart.showTotal, tallyStart);
   await P.keyboard.press("Space");
   await P.keyboard.press("Enter");
@@ -773,7 +776,7 @@ const BOOST_SHOT = FEEL_COURSE.PIECES.find((p) => p.kind === "boost").s - 40;
   check("with no party outfit saved the opening wears the party's default", JSON.stringify(noSave) === JSON.stringify({ head: "tophat", face: "shades", body: "shirt", legs: "boots" }), noSave);
   check("the opening wears the outfit the party's dress-up kept, and leaves it as it was", JSON.stringify(saved.outfit) === JSON.stringify({ head: "boots", face: "bow", body: "shirt", legs: "scarf" }) && saved.kept === JSON.stringify({ head: "boots", face: "bow", body: "shirt", legs: "scarf" }), saved);
   await P.evaluate(() => localStorage.removeItem("ssq-party-outfit"));
-  // The opening plays by itself, then the run starts; a key or a tap on the picture does not skip it, the skip button does from 3 seconds in; PLAY AGAIN goes straight to the run.
+  // The opening plays by itself, then the run starts; a key or a tap on the picture does not skip it, the skip button does from 3 seconds in; RUN AGAIN goes straight to the run.
   await boot(P, { intro: true, speed: 3, drive: "function () { return {}; }" });
   await sleep(300);
   await P.keyboard.press("Space");
@@ -817,7 +820,7 @@ const BOOST_SHOT = FEEL_COURSE.PIECES.find((p) => p.kind === "boost").s - 40;
   await click(P, "againX", "againY");
   await sleep(200);
   const again = await P.evaluate(() => ({ phase: window.__state.phase, intro: window.__state.intro }));
-  check("PLAY AGAIN goes straight back to the run, without the opening", again.phase === "play" && again.intro === "", again);
+  check("RUN AGAIN goes straight back to the run, without the opening", again.phase === "play" && again.intro === "", again);
   check("no page errors in the round 5 checks", r5.errors.length === 0, r5.errors);
   await r5.ctx.close();
 
@@ -967,7 +970,7 @@ if (!quick) {
   await click(phone.page, "againX", "againY");
   await sleep(900);
   const replay = await phone.page.evaluate(() => { const a = window.__audios[0]; return { count: window.__audios.length, playing: !a.paused, volume: a.volume }; });
-  check("PLAY AGAIN brings the same music back without another tap", replay.count === 1 && replay.playing && replay.volume > 0, replay);
+  check("RUN AGAIN brings the same music back without another tap", replay.count === 1 && replay.playing && replay.volume > 0, replay);
   await click(phone.page, "giveX", "giveY");
   await sleep(1300);
   const gaveUp = await phone.page.evaluate(() => { const a = window.__audios[0]; return { paused: a.paused, volume: a.volume, result: window.__result }; });

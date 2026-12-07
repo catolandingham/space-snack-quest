@@ -16,8 +16,9 @@ import { SKIP, SKIP_BUTTON_CSS } from "./skip.js";
 const WORDS = Object.freeze({
   win: "Made it out!",
   lose: "The octopus got your hat!",
-  next: "NEXT",
-  again: "PLAY AGAIN",
+  // The win card's buttons (Brian, Dec 7 2026, approved words): RUN AGAIN, FOREVER, BACK TO PARTY.
+  next: "BACK TO PARTY",
+  again: "RUN AGAIN",
   giveUp: "GIVE UP",
   jump: "JUMP",
   duck: "DUCK",
@@ -828,7 +829,7 @@ export function startSpacesuitFeel(canvas, options) {
     const bw = Math.max(44, Math.floor((cw - 36 - gapB) / 2));
     const by = panelY + ch - 72;
     const bx = (v.w - cw) / 2 + 18;
-    // Once the course has been won on this device, the win card has FOREVER between PLAY AGAIN and NEXT.
+    // Once the course has been won on this device, the win card has FOREVER between RUN AGAIN and BACK TO PARTY.
     const offer = card === "win" && hasCleared;
     const bw3 = Math.max(44, Math.floor((cw - 24 - gapB * 2) / 3));
     const bx3 = (v.w - cw) / 2 + 12;
@@ -1363,6 +1364,7 @@ export function startSpacesuitFeel(canvas, options) {
       intro: phase === "intro" ? introBeatAt(introT).id : "",
       outfit: { ...partyOutfit },
       cardTitle: card ? cardTitle() : "",
+      buttons: card ? cardLabels.slice() : [],
       bestLine: card === "forever" ? foreverBestLine() : "",
       tally: card === "forever" ? Object.assign({ cardTime }, foreverScore(finishTime, shownStars), tallyAt(cardTime, shownStars)) : null,
       // For the sims only: what is on the walkway ahead, as far as he can see.
@@ -3167,7 +3169,10 @@ export function startSpacesuitFeel(canvas, options) {
     ctx.fillText(label, cx, cy + 1);
   }
 
+  // The labels the card drew, left to right, for the tests (kept, not made each frame).
+  const cardLabels = [];
   function cardButton(b, label) {
+    cardLabels.push(label);
     ctx.beginPath();
     ctx.roundRect(b.x, b.y, b.w, b.h, 28);
     ctx.fillStyle = "#2bc48a";
@@ -3184,7 +3189,12 @@ export function startSpacesuitFeel(canvas, options) {
     }
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(label, b.x + b.w / 2, b.y + b.h / 2);
+    let cut = -1;
+    for (let i = 0; i < label.length; i++) if (label[i] === " " && (cut < 0 || Math.abs(i - label.length / 2) < Math.abs(cut - label.length / 2))) cut = i;
+    if (ctx.measureText(label).width > b.w - 12 && cut > 0) {
+      ctx.fillText(label.slice(0, cut), b.x + b.w / 2, b.y + b.h / 2 - size * 0.58);
+      ctx.fillText(label.slice(cut + 1), b.x + b.w / 2, b.y + b.h / 2 + size * 0.58);
+    } else ctx.fillText(label, b.x + b.w / 2, b.y + b.h / 2);
   }
 
   function paintHud(starHud) {
@@ -3873,6 +3883,7 @@ export function startSpacesuitFeel(canvas, options) {
   }
 
   function paintCard() {
+    cardLabels.length = 0;
     paintWorld();
     ctx.fillStyle = "rgba(27, 30, 38, 0.45)";
     ctx.fillRect(0, 0, V.w, V.h);
@@ -4048,7 +4059,7 @@ export function startSpacesuitFeel(canvas, options) {
     skipBtn = null;
   }
 
-  // The opening plays once, by itself, when the page starts; PLAY AGAIN and FOREVER go straight to the run.
+  // The opening plays once, by itself, when the page starts; RUN AGAIN and FOREVER go straight to the run.
   let introT = 0;
   resetRun(opts.forever ? "forever" : "");
   if (opts.intro) phase = "intro";
