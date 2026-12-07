@@ -15,6 +15,9 @@ import { questionLook } from "./party-question.js";
 import { partyLine } from "./party-lines.js";
 import { drawShirt, drawShirtSleeves } from "./party-shirt-art.js";
 import { ballHidesWear, noteWorn } from "./ball-wear.js";
+import { BODY_SPOTS, DRAW_ORDER, placeOf, outfitOf } from "./outfit-spots.js";
+
+export { BODY_SPOTS };
 
 export const INK = "#1e2430";
 const TAU = Math.PI * 2;
@@ -701,7 +704,7 @@ export function drawTripod(ctx, x, y, aim) {
 
 // ---------- the outfit (P5) ----------
 /**
- * The eight dress-up pieces, each drawn centred in a box `w` across. Natural height is `w * h` below. They are big
+ * The eleven dress-up pieces, each drawn centred in a box `w` across. Natural height is `w * h` below. They are big
  * real things (party plan P5), drawn the same in the closet, on Squatch in the dress-up, and on Squatch in the hall.
  */
 export const PIECES = Object.freeze([
@@ -713,6 +716,9 @@ export const PIECES = Object.freeze([
   { id: "bow", h: 0.45 },
   { id: "stache", h: 0.35 },
   { id: "tutu", h: 0.48 },
+  { id: "dress", h: 0.95 },
+  { id: "pants", h: 0.8 },
+  { id: "shorts", h: 0.5 },
 ]);
 /**
  * One piece, centred at (x, y), `w` across, turned by `rot`. `onBody`: the shirt is on his body, so its long
@@ -775,6 +781,47 @@ export function drawPiece(ctx, id, x, y, w, rot = 0, onBody = false) {
       ctx.strokeStyle = INK;
       ctx.stroke();
     }
+  } else if (id === "pants") {
+    // two long legs from a waistband, a gap between them
+    const cut = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [0.06, 0.5], [0.02, -0.05], [-0.02, -0.05], [-0.06, 0.5], [-0.5, 0.5]];
+    ctx.beginPath();
+    cut.forEach(([a, b], i) => (i ? ctx.lineTo(a * w, b * h) : ctx.moveTo(a * w, b * h)));
+    ctx.closePath();
+    ctx.fillStyle = "#3478f6";
+    ctx.fill();
+    ctx.lineWidth = lw;
+    ctx.strokeStyle = INK;
+    ctx.stroke();
+    rr(ctx, -w * 0.5, -h * 0.5, w, h * 0.16, h * 0.05, "#1f55c4", lw);
+    for (const s of [-1, 1]) line(ctx, [s * w * 0.3, -h * 0.28, s * w * 0.3, h * 0.46], "#1f55c4", lw);
+  } else if (id === "shorts") {
+    const cut = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [0.07, 0.5], [0.03, 0], [-0.03, 0], [-0.07, 0.5], [-0.5, 0.5]];
+    ctx.beginPath();
+    cut.forEach(([a, b], i) => (i ? ctx.lineTo(a * w, b * h) : ctx.moveTo(a * w, b * h)));
+    ctx.closePath();
+    ctx.fillStyle = "#2bc48a";
+    ctx.fill();
+    ctx.lineWidth = lw;
+    ctx.strokeStyle = INK;
+    ctx.stroke();
+    rr(ctx, -w * 0.5, -h * 0.5, w, h * 0.25, h * 0.08, "#1d8f65", lw);
+  } else if (id === "dress") {
+    // a bodice with two straps, a belt and a flared skirt with a wavy hem
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.3, -h * 0.5);
+    ctx.lineTo(w * 0.3, -h * 0.5);
+    ctx.lineTo(w * 0.24, -h * 0.1);
+    ctx.lineTo(w * 0.5, h * 0.4);
+    for (let i = 0; i <= 6; i++) ctx.lineTo(w * 0.5 - (i / 6) * w, h * (i % 2 ? 0.5 : 0.42));
+    ctx.lineTo(-w * 0.24, -h * 0.1);
+    ctx.closePath();
+    ctx.fillStyle = "#a35cf2";
+    ctx.fill();
+    ctx.lineWidth = lw;
+    ctx.strokeStyle = INK;
+    ctx.stroke();
+    rr(ctx, -w * 0.26, -h * 0.14, w * 0.52, h * 0.1, h * 0.04, "#ffcf33", lw);
+    for (const s of [-1, 1]) line(ctx, [s * w * 0.18, -h * 0.5, s * w * 0.18, -h * 0.34], "#7a35c9", lw * 1.6);
   } else if (id === "tutu") {
     ctx.beginPath();
     for (let i = 0; i <= 8; i++) {
@@ -795,34 +842,26 @@ export function drawPiece(ctx, id, x, y, w, rot = 0, onBody = false) {
 }
 
 /**
- * Where the four body spots are on Squatch, in his own units (feet at 0, up is negative; squatch-art.js shapes):
- * the middle of the spot and how wide a piece is drawn there. A head piece sits on top of his head.
- */
-export const BODY_SPOTS = Object.freeze({
-  head: { x: 0, y: -47, w: 26, sit: true },
-  face: { x: 0, y: -29, w: 21 },
-  body: { x: 0, y: -14, w: 25 },
-  legs: { x: 0, y: -3, w: 21 },
-});
-/**
  * Draws the outfit on Squatch standing at feet (x, y), `scale` game pixels to his unit, facing `f`. `outfit` is
- * { head, face, body, legs } -> piece id or "". The shirt on his body has long sleeves down his arms, drawn last
+ * { head, eyes, mouth, neck, body, legs, feet } -> piece id or "" (outfit-spots.js; an older four-place one is read too). The shirt on his body has long sleeves down his arms, drawn last
  * (over what he wears, as his arms are): `opts.arms` is how his arms are drawn (squatch-art.js armEnds; left out,
  * at rest; walkArms for the room's walking Squatch), `opts.pawLine` and `opts.pawR` his paws' outline and size.
  */
 export function drawOutfit(ctx, x, y, scale, outfit, f = 1, opts = {}) {
+  // (an outfit saved with the four older places is read as seven)
+  outfit = outfit && outfitOf(outfit);
   // While he is a ball, nothing he wears is drawn (ball-wear.js). A picture of him standing passes picture:true.
-  const ids = ["legs", "body", "face", "head"].map((spot) => outfit && outfit[spot]).filter(Boolean);
+  const ids = DRAW_ORDER.map((spot) => outfit && outfit[spot]).filter(Boolean);
   const hidden = ballHidesWear(opts && opts.picture);
   for (const id of ids) noteWorn(id, !hidden);
   if (hidden) return;
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(scale * (f < 0 ? -1 : 1), scale);
-  for (const spot of ["legs", "body", "face", "head"]) {
+  for (const spot of DRAW_ORDER) {
     const id = outfit && outfit[spot];
     if (!id) continue;
-    const s = BODY_SPOTS[spot],
+    const s = placeOf(spot, id),
       p = PIECES.find((q) => q.id === id),
       h = s.w * (p ? p.h : 0.5);
     // (`hatTip`: the piece on his head tipped over, radians; the octopus's first hug knocks it askew)
