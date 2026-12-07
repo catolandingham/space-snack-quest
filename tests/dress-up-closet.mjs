@@ -52,14 +52,13 @@ g.check("scarf, tutu, shorts and Groucho glasses are not in the closet", ["scarf
   const stacheAt = art.wornSpot("stache", "face");
   g.check("the patch oval is centred on one eye, at the same height as both eyes", Math.abs(patchAt.x + patchAt.w * 0.16 - face.eyeX) < 0.05 && Math.abs(patchAt.y - face.eyeY) < 0.05);
   g.check("each snorkel lens is centred on an eye", Math.abs(snorkAt.y - face.eyeY) < 0.05 && Math.abs(snorkAt.w * 0.2 - face.eyeX) < 0.05);
-  // His smile is mouthR * 2 wide. The curly-Q is 1.5 to 2 times that, and the top of each loop stays below the eyes.
-  const smile = face.mouthR * 2;
+  // The peach cheek is about 9 each side of his mouth. The twirly tips reach past that, onto the fur, and stay below the eyes.
   const lay = art.stacheLayout(stacheAt.w);
   const stacheTop = stacheAt.y + lay.top;
   g.check(
-    "the worn mustache is a curly-Q from 1.5 to 2 smiles wide, on the mouth, and the curls stay below his eyes",
-    stacheAt.w >= smile * 1.5 && stacheAt.w <= smile * 2 && Math.abs(stacheAt.y + lay.barY - face.mouthY) < 0.8 && stacheTop > face.eyeY + face.eyeR + 0.2,
-    { w: stacheAt.w, smile, y: stacheAt.y, bar: stacheAt.y + lay.barY, top: stacheTop, eyeBottom: face.eyeY + face.eyeR },
+    "the worn mustache is a wide twirly handlebar, tips past the peach onto the fur, and below his eyes",
+    stacheAt.w >= 22 && stacheAt.w <= 28 && Math.abs(stacheAt.y + lay.barY - face.mouthY) < 0.8 && stacheTop > face.eyeY + face.eyeR + 0.15,
+    { w: stacheAt.w, y: stacheAt.y, bar: stacheAt.y + lay.barY, top: stacheTop, eyeBottom: face.eyeY + face.eyeR },
   );
   const frogAt = art.wornSpot("frog", "face");
   const frogLay = art.frogLayout(frogAt.w);
@@ -378,22 +377,33 @@ async function openDress(viewport) {
             head = 15,
             P = -7 - 14 - head * 0.75,
             mouthY = P + head * 0.38,
-            runAt = (dy) => {
-              const y = Math.round((d.sq.y + (mouthY + dy) * d.sq.scale) * k);
-              const runs = [];
-              let run = null;
-              for (let u = -12; u <= 12; u += 0.25) {
-                const x = Math.round((d.sq.x + u * d.sq.scale) * k),
-                  p = ctx.getImageData(x, y, 1, 1).data,
-                  ink = p[0] < 70 && p[1] < 80 && p[2] < 90;
-                if (ink) run = run ? { left: run.left, right: u } : { left: u, right: u };
-                else if (run) ((runs.push(run)), (run = null));
+            width = (() => {
+              let left = null,
+                right = null;
+              for (let u = -16; u <= 16; u += 0.3) {
+                let ink = false;
+                for (let dy = -2.4; dy <= 1.4 && !ink; dy += 0.35) {
+                  const x = Math.round((d.sq.x + u * d.sq.scale) * k),
+                    y = Math.round((d.sq.y + (mouthY + dy) * d.sq.scale) * k),
+                    p = ctx.getImageData(x, y, 1, 1).data;
+                  if (p[0] < 50 && p[1] < 45 && p[2] < 45) ink = true;
+                }
+                if (ink) {
+                  if (left == null) left = u;
+                  right = u;
+                } else if (left != null && right > 1) break;
               }
-              if (run) runs.push(run);
-              const hit = runs.find((r) => r.left <= 0.5 && r.right >= -0.5);
-              return hit ? hit.right - hit.left : 0;
-            },
-            width = Math.max(runAt(-1.4), runAt(-0.8), runAt(-0.2), runAt(0.25), runAt(0.6));
+              const tip = (ux) => {
+                for (const dy of [-2.3, -1.9, -1.5, -1.1]) {
+                  const x = Math.round((d.sq.x + ux * d.sq.scale) * k),
+                    y = Math.round((d.sq.y + (mouthY + dy) * d.sq.scale) * k),
+                    p = ctx.getImageData(x, y, 1, 1).data;
+                  if (p[0] < 70 && p[1] < 60 && p[2] < 60) return true;
+                }
+                return false;
+              };
+              return { width: left == null ? 0 : right - left, leftTip: tip(-11.2), rightTip: tip(11.2) };
+            })();
           const underEye = (ux) => {
             const eyeY = P + head * 0.12,
               x = Math.round((d.sq.x + ux * d.sq.scale) * k),
@@ -401,11 +411,11 @@ async function openDress(viewport) {
               p = ctx.getImageData(x, yy, 1, 1).data;
             return [p[0], p[1], p[2]];
           };
-          return { width, underLeft: underEye(-4), underRight: underEye(4), nose: underEye(0) };
+          return { width: width.width, leftTip: width.leftTip, rightTip: width.rightTip, underLeft: underEye(-4), underRight: underEye(4), nose: underEye(0) };
         });
         g.check(
-          "the mustache sits on the mouth, inside the peach, and does not cover the eyes",
-          dark(face.mouth) && peach(face.brow) && peach(span.nose) && span.width > 6.4 && span.width < 9.2,
+          "the mustache sits on the mouth, the tips reach past the peach, and it does not cover the eyes",
+          dark(face.mouth) && peach(face.brow) && peach(span.nose) && span.width > 14 && span.leftTip && span.rightTip,
           { face, span },
         );
         const faceBox = await page.evaluate(() => {
@@ -594,14 +604,14 @@ async function openDress(viewport) {
           y = Math.round((n.sq.y + uy * sc) * k);
         if (x < 0 || y < 0 || x >= c.width || y >= c.height) return false;
         const p = ctx.getImageData(x, y, 1, 1).data;
-        return p[0] < 80 && p[1] < 90 && p[2] < 100;
+        return p[0] < 50 && p[1] < 45 && p[2] < 45;
       };
       const band = () => {
         const runs = [];
         let run = null;
-        for (let u = -12; u <= 12; u += 0.3) {
+        for (let u = -16; u <= 16; u += 0.35) {
           let ink = false;
-          for (const dy of [-0.5, -0.15, 0.15, 0.45, 0.75]) if (inkAt(u, mouthY + dy)) ink = true;
+          for (const dy of [-2.2, -1.2, -0.3, 0.3, 0.8]) if (inkAt(u, mouthY + dy)) ink = true;
           if (ink) run = run ? { left: run.left, right: u } : { left: u, right: u };
           else if (run) ((runs.push(run)), (run = null));
         }
@@ -648,7 +658,7 @@ async function openDress(viewport) {
   g.check(
     "while he is walking the boots, the patch, the mustache and the upside-down boxers stay put",
     // On the hall he is small, so the thin bar reads as a short dark run. A blob the old width would span far more than 8.
-    walk.walk > 0 && walk.bootOn && !walk.bootOff && walk.cover && walk.clear && walk.mouth && walk.nose && walk.stacheW > 2 && walk.stacheW < 10 && walk.boxFlip,
+    walk.walk > 0 && walk.bootOn && !walk.bootOff && walk.cover && walk.clear && walk.mouth && walk.nose && walk.stacheW > 8 && walk.stacheW < 32 && walk.boxFlip,
     walk,
   );
   const frogWalk = await page.evaluate(({ eyeX, eyeY }) => {

@@ -713,15 +713,13 @@ export function squatchFace() {
   return { eyeX: q.head * 0.27, eyeY: P + q.head * 0.12, eyeR: 1.5, mouthY: P + q.head * 0.38, mouthR: 2.2 };
 }
 /**
- * The curly-Q mustache, measured in the same units as its width `w`. The two loops reach the ends of the box
- * (±w/2). `top` is the high point of a curl above the piece's centre (up is negative). `barY` is the thick middle.
+ * The twirly handlebar, measured in the same units as its width `w`. The sharp tips are at ±w/2 and `tipY`
+ * above the piece's centre (up is negative). `bar` is how thick the middle is.
  */
 export function stacheLayout(w) {
-  const R = w * 0.145,
-    bar = w * 0.15,
-    cy = -R * 0.08;
-  // The loops sit above the bar. `top` is the high point of a curl (up is negative).
-  return { R, cx: w * 0.5 - R, cy, ring: R * 0.46, bar, barY: R * 0.72, top: cy - R - w * 0.025 };
+  const bar = w * 0.055,
+    tipY = -w * 0.068;
+  return { bar, barY: bar * 0.2, tipY, top: tipY - w * 0.01 };
 }
 /** The frog mask, in the same units as its width. The bulgy eyes are `eyeY` above the piece's centre. */
 export function frogLayout(w) {
@@ -753,7 +751,7 @@ export const PIECES = Object.freeze([
   { id: "beanie", h: 0.85 },
   { id: "tophat", h: 0.95 },
   { id: "frog", h: 0.85 },
-  { id: "stache", h: 0.7 },
+  { id: "stache", h: 0.32 },
   { id: "shades", h: 0.38 },
   { id: "snorkel", h: 0.95 },
   { id: "patch", h: 0.42 },
@@ -865,54 +863,29 @@ export function drawPiece(ctx, id, x, y, w, rot = 0, onBody = false) {
     }
     rr(ctx, -w * 0.09, -h * 0.32, w * 0.18, h * 0.64, w * 0.05, BOW_KNOT, lw);
   } else if (id === "stache") {
-    // A curly-Q handlebar. The thick middle lies on the lips. Each side sweeps out and curls up into a round
-    // loop, with the peach showing in the middle of the Q. The stroke is a fraction of the width, never a
-    // 1-unit floor (that is what made the old worn one a blob).
+    // Twirly handlebar (Brian's pick, option 4). A fuller middle over the lips, then long thin ends that
+    // sweep wide and turn up to a sharp point. The tips are the ends of the box. No 1-unit line floor.
     const lay = stacheLayout(w),
-      ink = w * 0.04,
-      hole = Math.max(lay.R * 0.32, lay.R - lay.ring);
-    ctx.lineJoin = "round";
-    ctx.lineCap = "round";
-    for (const s of [-1, 1]) {
-      const x = s * lay.cx;
-      // the sweep from the bar up into the loop
-      ctx.beginPath();
-      ctx.moveTo(s * lay.cx * 0.35, lay.barY);
-      ctx.quadraticCurveTo(s * lay.cx * 0.85, lay.barY - lay.bar * 0.1, x + s * lay.R * 0.15, lay.cy + lay.R * 0.55);
-      ctx.strokeStyle = "#141414";
-      ctx.lineWidth = lay.bar * 0.72;
-      ctx.stroke();
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = ink;
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(x, lay.cy, lay.R, 0, Math.PI * 2);
-      ctx.arc(x, lay.cy, hole, 0, Math.PI * 2, true);
-      ctx.fillStyle = "#141414";
-      ctx.fill("evenodd");
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = ink;
-      ctx.beginPath();
-      ctx.arc(x, lay.cy, lay.R, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(x, lay.cy, hole, 0, Math.PI * 2);
-      ctx.stroke();
-    }
+      ink = w * 0.016,
+      tip = lay.tipY,
+      rise = -tip,
+      top = -lay.bar * 0.38,
+      bot = lay.bar * 0.72;
     ctx.beginPath();
-    const y0 = lay.barY - lay.bar * 0.48,
-      y1 = lay.barY + lay.bar * 0.55,
-      x1 = lay.cx * 0.72;
-    ctx.moveTo(-x1, y0);
-    ctx.quadraticCurveTo(0, y0 - lay.bar * 0.35, x1, y0);
-    ctx.arc(x1, lay.barY, (y1 - y0) * 0.5, -Math.PI / 2, Math.PI / 2);
-    ctx.quadraticCurveTo(0, y1 + lay.bar * 0.45, -x1, y1);
-    ctx.arc(-x1, lay.barY, (y1 - y0) * 0.5, Math.PI / 2, -Math.PI / 2);
+    ctx.moveTo(-w * 0.5, tip);
+    ctx.bezierCurveTo(-w * 0.46, tip + rise * 0.55, -w * 0.36, top + lay.bar * 0.05, -w * 0.2, top);
+    ctx.quadraticCurveTo(0, top - lay.bar * 0.12, w * 0.2, top);
+    ctx.bezierCurveTo(w * 0.36, top + lay.bar * 0.05, w * 0.46, tip + rise * 0.55, w * 0.5, tip);
+    ctx.bezierCurveTo(w * 0.47, tip + rise * 0.2, w * 0.32, bot * 0.15, w * 0.16, bot);
+    ctx.quadraticCurveTo(0, bot + lay.bar * 0.28, -w * 0.16, bot);
+    ctx.bezierCurveTo(-w * 0.32, bot * 0.15, -w * 0.47, tip + rise * 0.2, -w * 0.5, tip);
     ctx.closePath();
-    ctx.fillStyle = "#141414";
+    ctx.fillStyle = "#1a120e";
     ctx.fill();
     ctx.lineWidth = ink;
     ctx.strokeStyle = INK;
+    ctx.lineJoin = "miter";
+    ctx.miterLimit = 4;
     ctx.stroke();
   } else if (id === "snorkel") {
     // a swim mask plus a J-shaped tube. The two lenses sit on the vertical middle, a fifth of the width
@@ -1158,11 +1131,12 @@ function wearAnchor(id, spot) {
       const width = 28;
       return { x: f.eyeX - width * PATCH_OX, y: f.eyeY, w: width, shirtBody: false };
     }
-    // 1.8 times his smile, so the Q curls stick out past the smile and stay inside the peach. The bar is on the lips.
+    // Wide enough that the sharp tips cross the peach cheek (about 9 each side) and land on the fur.
+    // The bar sits on the lips. The tips rise, and stay below his eyes.
     if (id === "stache") {
-      const width = f.mouthR * 2 * 1.8,
+      const width = 26,
         lay = stacheLayout(width);
-      return { x: 0, y: f.mouthY + 0.25 - lay.barY, w: width, shirtBody: false };
+      return { x: 0, y: f.mouthY + 0.15 - lay.barY, w: width, shirtBody: false };
     }
     // the frog's bulgy eyes sit just above his own
     if (id === "frog") {
