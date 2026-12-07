@@ -11,13 +11,14 @@
  *   3  "I don't think we should default to the vocal part of this song": every place music plays is in one table
  *      (music-picks.js); away from bedtime none plays the theme's singing (from 0:19.5); Joe's song is kept inside
  *      its opening tune, going back to its start at the end with a fade.
- *   4  "Seems to be a long break after finishing dance now and picture?": after his first dance, the guests clap for
- *      him and the group photo starts under a second after the clap ends.
+ *   4  "Seems to be a long break after finishing dance now and picture?": there is no group photo now; after his first
+ *      dance the guests clap for him and he is back on the floor with the party's clock running.
  *   (5, the guards never standing or walking over furniture: tests/standing-spots.mjs.)
  *   node tests/party-showing6.mjs
  */
 import { join } from "node:path";
 import { startGame, sleep, root } from "./game-page.mjs";
+import { talkTo } from "./party-talk-helpers.mjs";
 
 const W = await import(join(root, "src", "modules", "party-watch.js"));
 const picks = await import(join(root, "src", "modules", "music-picks.js"));
@@ -382,7 +383,7 @@ for (const [beat, times, what] of [
   // the octopus gives him a one-second head start, every chase
   const oct = await import(join(root, "src", "modules", "party-octopus.js"));
   const hallM = await import(join(root, "src", "modules", "party-hall.js"));
-  const p = { people: { "octopus-guest": { x: hallM.OCTOPUS_SNACKS.x, y: hallM.OCTOPUS_SNACKS.y } }, oct: { mode: "snacks", t: 0, hugs: 0, rest: 0, said: true, arms: 0, wait: 0, ht: 0 } };
+  const p = { people: { "octopus-guest": { x: hallM.OCTOPUS_SNACKS.x, y: hallM.OCTOPUS_SNACKS.y } }, oct: { mode: "snacks", t: 0, hugs: 0, rest: 0, said: true, arms: 0, wait: 0, ht: 0, talk: true } };
   const sq = { x: hallM.OCTOPUS_SNACKS.x - 60, y: hallM.OCTOPUS_SNACKS.y - 10 };
   let ev = "",
     t = 0;
@@ -405,7 +406,7 @@ for (const [beat, times, what] of [
   g.check("the FUR alarm is the red alert whoop: three sawtooth whoops rising 380 to 1250 Hz", made.length === 3 && made.every((o) => o.type === "sawtooth" && o.frequency.v === 380 && o.frequency.to === 1250), made.map((o) => [o.type, o.frequency.v, o.frequency.to]));
 }
 {
-  // "I've never gotten to dance at a party." is said again in P3, watching the band, before the flyer sneak
+  // 2026-12-06: the dance wish is gone from P3; watching the band he thinks "I better grab that flyer and save it for Mops." (id sq-grab-flyer), right before the flyer sneak
   const { page, errors } = await open("party:P3", PHONE);
   const heard = await page.evaluate(() => {
     const ss = window.__ss,
@@ -425,8 +426,8 @@ for (const [beat, times, what] of [
     return { seen, scene: ss.op.ch1PartyNow && ss.op.ch1PartyNow.scene };
   });
   const L = (id) => (lines.PARTY_LINES.find((l) => l.id === id) || {}).text;
-  g.check("the dance wish \"I've never gotten to dance at a party.\" is back, word for word, in P3 after the Croc Boys come on, before the flyer sneak", heard.scene === "P4" && heard.seen.includes("I've never gotten to dance at a party.") && heard.seen.indexOf(L("sq-dance-wish")) > heard.seen.indexOf(L("isfred-band")) && L("sq-dance-wish") === "I've never gotten to dance at a party.", heard);
-  g.check("no page errors (the dance wish)", errors.length === 0, errors);
+  g.check("the dance wish \"I've never gotten to dance at a party.\" and \"I have to show Mops.\" are not said in P3, and \"I better grab that flyer and save it for Mops.\" is, after the Croc Boys come on, right before the flyer sneak", heard.scene === "P4" && !heard.seen.includes("I've never gotten to dance at a party.") && !heard.seen.includes("I have to show Mops.") && L("sq-grab-flyer") === "I better grab that flyer and save it for Mops." && heard.seen.indexOf(L("sq-grab-flyer")) > heard.seen.indexOf(L("isfred-band")) && heard.seen.indexOf(L("sq-grab-flyer")) === heard.seen.length - 1, heard);
+  g.check("no page errors (P3's last thought)", errors.length === 0, errors);
   await page.close();
 }
 {
@@ -450,11 +451,12 @@ for (const [beat, times, what] of [
   await page.close();
 }
 
-// ---------- 4: the group photo follows the dance ----------
+// ---------- 4: after the dance he is back on the floor ----------
+// (Brian 2026-11-26's "long break after finishing dance and picture" no longer applies: there is no group photo since
+// 2026-12-06. "Back to the party" ends the dance, the guests clap, he has control, and the party's clock runs again.)
 {
   const { page, errors } = await open("party:P6", PHONE);
-  const hall = await import(join(root, "src", "modules", "party-hall.js"));
-  await page.evaluate((d) => ((window.__ss.op.sq.x = d.x), (window.__ss.op.sq.y = d.y + 4)), hall.DANCE_SPOT);
+  await talkTo(page, "teal");
   const tick = (f, max) =>
     page.evaluate(
       (f, max) => {
@@ -469,8 +471,6 @@ for (const [beat, times, what] of [
       f,
       max,
     );
-  await tick("(p, n) => n.act && n.act.verb === 'DANCE'", 3);
-  await page.evaluate(() => (window.__ss.actionDown(), window.__ss.actionUp()));
   await tick("(p) => !!p.dance", 3);
   // a short first dance, early in the first song: three spots hit, then the routine is over
   const at = await page.evaluate((tried) => {
@@ -482,10 +482,10 @@ for (const [beat, times, what] of [
   await page.evaluate(() => window.__ss.drawFrame());
   const end = await page.evaluate(() => window.__ss.op.ch1PartyNow.dance.seen.end);
   await page.touchscreen.tap(end.back.x, end.back.y);
-  const s0 = await page.evaluate(() => ({ dance: !!window.__ss.op.ch1PartyNow.dance, clap: window.__ss.op.ch1PartyNow.clap, songT: window.__ss.op.ch1PartyNow.songT }));
-  const took = await tick("(p) => !!p.shot", 20);
-  const gap = took - dance.DANCE.clap;
-  g.check("4: \"Back to the party\" after his first dance: the guests clap, then the group photo starts under a second after the clap ends (it waited for the song's end, about 28 s in the video)", !s0.dance && s0.clap > 0 && took >= dance.DANCE.clap - 0.05 && gap < 1, { songTAtDance: at, took, clap: dance.DANCE.clap, gap: +gap.toFixed(2), PHOTO_AFTER_DANCE: free.PHOTO_AFTER_DANCE });
+  const s0 = await page.evaluate(() => ({ dance: !!window.__ss.op.ch1PartyNow.dance, clap: window.__ss.op.ch1PartyNow.clap, songT: window.__ss.op.ch1PartyNow.songT, done: window.__ss.op.ch1PartyNow.dance ? null : window.__ss.op.ch1PartyNow.done.dance }));
+  await tick("() => false", 3);
+  const after = await page.evaluate(() => ({ ctrl: !!window.__ss.op.ctrl, shot: window.__ss.op.ch1PartyNow.shot || null, songT: window.__ss.op.ch1PartyNow.songT }));
+  g.check("4: \"Back to the party\" after his first dance: the dance is done, the guests clap, no group photo follows, he has control and the party's floor clock runs again", !s0.dance && s0.clap > 0 && s0.done === true && !after.shot && after.ctrl && after.songT > s0.songT && s0.songT - at < 1, { at, s0, after });
   g.check("no page errors (4)", errors.length === 0, errors);
   await page.close();
 }

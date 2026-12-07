@@ -17,9 +17,9 @@
  *     snacks stand on shows the pile going, then the hall's topple (a piece knocked off, the 4 second stare),
  *     with no stars for that pull;
  *   - her two catches are unchanged, and a snack tapped as she starts to turn is still safe;
- *   - every snack taken: the record for Day 2, GRAB · snacks no longer offered, and "Snack Bandit" on the Chapter 1 tally, with
+ *   - every snack taken: the record for Day 2, TALK · bartender no longer offered, and "Snack Bandit" on the Chapter 1 tally, with
  *     no extra points; nothing sounds with sound off;
- *   - after the merge with party round four: GRAB · snacks on the action button alone opens the close-up (no paw
+ *   - after the merge with party round four: TALK · bartender on the action button alone opens the close-up (no paw
  *     icon); a snack in his paw is paid when the close-up is closed from outside (the song ending, an alarm); the
  *     octopus says nothing while the pile falls and everyone stares; the try-again card's "snacks" picture fills in.
  * The game's clock is stopped once the party is open: only the test's own ticks move it (60 a second), with the
@@ -40,7 +40,7 @@ const hall = await import(join(root, "src", "modules", "party-hall.js"));
 const play = await import(join(root, "src", "modules", "party-snacks-play.js"));
 const card = await import(join(root, "src", "modules", "party-card.js"));
 const free = await import(join(root, "src", "modules", "party-free.js"));
-const { BAR, CUT, SNACK_STARS, SNACK_LOOK_SECONDS, slotAt } = mod;
+const { BAR, CUT, SNACK_STARS, snackStarsFor, SNACK_LOOK_SECONDS, slotAt } = mod;
 const FILL = { cup: "#8fdcff", pie: "#6b3a1c", cake: "#fffdf8" }; // the colour at each kind's middle
 const WALL = "#f1e3ea";
 const INK_HEX = "#1e2430";
@@ -260,11 +260,11 @@ const atBar = async (page) => {
   await page.evaluate((p) => ((window.__ss.op.sq.x = p.x - 10), (window.__ss.op.sq.y = p.y + 10)), hall.SNACK_SPOT);
   await run(page, 0.2);
 };
-// At the bar he presses GRAB · snacks (the action button alone: Brian 2026-11-24) and the close-up opens fully,
+// At the bar he presses TALK · bartender (the action button alone: Brian 2026-11-24) and the close-up opens fully,
 // her back turned. Returns -1 if the button does not offer it.
 async function toBar(page) {
   await atBar(page);
-  if ((await st(page)).act !== "GRAB · snacks") return -1;
+  if ((await st(page)).act !== "TALK · bartender") return -1;
   await page.evaluate(() => (window.__ss.actionDown(), window.__ss.actionUp()));
   return runUntil(page, "(c) => c && c.zoom >= 1", 8);
 }
@@ -283,13 +283,13 @@ const backTurned = (page, need = 1.2) => runUntil(page, `(c) => c && c.phase ===
   await atBar(page);
   // (the paw icon was a white disc with a brown paw in it, 58 and then 92 above the pyramid's foot)
   const over = await colours(page, [[hall.PYRAMID.x, hall.PYRAMID.y - 92], [hall.PYRAMID.x, hall.PYRAMID.y - 87], [hall.PYRAMID.x - 16, hall.PYRAMID.y - 92]]);
-  g.check("at the bar the action button reads GRAB · snacks, and no paw icon is drawn over the pyramid", (await st(page)).act === "GRAB · snacks" && over.every((c) => !like(c, "#fffdf8", 6) && !like(c, "#6b4428", 16)), [(await st(page)).act, over]);
+  g.check("at the bar the action button reads TALK · bartender, and no paw icon is drawn over the pyramid", (await st(page)).act === "TALK · bartender" && over.every((c) => !like(c, "#fffdf8", 6) && !like(c, "#6b4428", 16)), [(await st(page)).act, over]);
   const full = want(stack.fullStack());
   let hk = await hallKinds(page);
   g.check("the hall's pyramid is the table's ten snacks, each kind in its place", hk.join() === full.join(), hk);
   await still(page, "snack-01-hall-bar");
   await zoomStill(page, "snack-02-hall-pyramid-enlarged", { x0: hall.PYRAMID.x - 60, y0: hall.PYRAMID.y - 70, x1: hall.PYRAMID.x + 60, y1: hall.PYRAMID.y + 20 }, 6);
-  g.check("GRAB · snacks opens the close-up", (await toBar(page)) >= 0);
+  g.check("TALK · bartender opens the close-up", (await toBar(page)) >= 0);
   let ck = await cutKinds(page);
   g.check("the close-up's pyramid is the same ten snacks in the same places", ck.join() === full.join(), ck);
   const bright = await colours(page, [[60, 40], [500, 60], [60, 300]]);
@@ -378,7 +378,7 @@ const backTurned = (page, need = 1.2) => runUntil(page, `(c) => c && c.phase ===
   g.check("the snack in his paw is drawn once (by his paw, between his palm and fingers)", (await heldDraws(page, FILL[stack.kindOf(s.snack.held)] || "#e5533d")) === 1);
   await runUntil(page, "(c, s) => s.bag === 1", 3);
   s = await st(page);
-  g.check("it lands in the bag: the count is 1 and he has the stars", s.snacks.bag === 1 && s.stars === stars0 + SNACK_STARS && s.texts.some((t) => t.text === "1" && inBag(t)), [s.snacks.bag, s.stars - stars0]);
+  g.check("it lands in the bag: the count is 1 and he has the stars", s.snacks.bag === 1 && s.stars === stars0 + snackStarsFor(1) && s.texts.some((t) => t.text === "1" && inBag(t)), [s.snacks.bag, s.stars - stars0]);
   await run(page, 0.05);
   s = await st(page);
   g.check("after his first snack he thinks \"Got one!\"", s.cur === "bub" && s.text === "Got one!", [s.cur, s.text]);
@@ -476,7 +476,7 @@ const backTurned = (page, need = 1.2) => runUntil(page, `(c) => c && c.phase ===
   await still(page, "snack-12-hall-bar-same-pile");
   await zoomStill(page, "snack-13-hall-pyramid-same-pile-enlarged", { x0: hall.PYRAMID.x - 60, y0: hall.PYRAMID.y - 70, x1: hall.PYRAMID.x + 60, y1: hall.PYRAMID.y + 20 }, 6);
 
-  g.check("GRAB · snacks opens the close-up again, the pile as he left it", (await toBar(page)) >= 0 && (await cutKinds(page)).join() === want(s.snacks.slots).join());
+  g.check("TALK · bartender opens the close-up again, the pile as he left it", (await toBar(page)) >= 0 && (await cutKinds(page)).join() === want(s.snacks.slots).join());
   g.check("no page errors", errors.length === 0, errors);
   await page.close();
 }
@@ -522,7 +522,7 @@ const backTurned = (page, need = 1.2) => runUntil(page, `(c) => c && c.phase ===
   g.check("the flying cup knocks a piece of his disguise off, and everyone stares for 4 seconds", s.now.gone.length === 1 && s.now.stare > SNACK_LOOK_SECONDS - 2 && s.now.stare <= SNACK_LOOK_SECONDS, [s.now.gone, s.now.stare]);
   g.check("the crash is heard", s.played.includes("crash"));
   g.check("the record for Day 2 after the fall: toppled, not every snack", s.record.toppled && !s.record.all && s.honor === "", s.record);
-  g.check("with the pile down GRAB · snacks is not offered", s.act !== "GRAB · snacks" && s.scene === "P6", [s.act, s.scene]);
+  g.check("with the pile down TALK · bartender is not offered", s.act !== "TALK · bartender" && s.scene === "P6", [s.act, s.scene]);
   const q2 = await watch("(p) => p.snacks.chain >= 1 && !p.stare");
   g.check("while the pile falls and everyone stares, the octopus says nothing and starts no chase", q1.ticks > 10 && q2.ticks > 30 && q1.spoke + q2.spoke === 0 && q1.chased + q2.chased === 0 && q2.near < 150 && q2.ft > 60, [q1, q2]);
   g.check("no page errors in the fall", errors.length === 0, errors);
@@ -542,7 +542,7 @@ const backTurned = (page, need = 1.2) => runUntil(page, `(c) => c && c.phase ===
   await run(page, 0.1);
   let s = await st(page);
   g.check("the try-again card's \"snacks\" picture fills in from it (and no other)", card.found(s.now.done).got.snacks && !card.found(s.now.done).got.dance, s.now.done);
-  g.check("LEAVE · bar with a snack in his paw: it goes in the bag and he gets its stars", !s.snack && s.snacks.bag === 1 && s.snacks.slots[0] === -1 && s.stars === stars0 + SNACK_STARS && s.now.done.snacks === true, [s.snacks.bag, s.stars - stars0, s.now.done]);
+  g.check("LEAVE · bar with a snack in his paw: it goes in the bag and he gets its stars", !s.snack && s.snacks.bag === 1 && s.snacks.slots[0] === -1 && s.stars === stars0 + snackStarsFor(1) && s.now.done.snacks === true, [s.snacks.bag, s.stars - stars0, s.now.done]);
   // his paw is only reaching: he leaves, and nothing was taken
   await toBar(page);
   await backTurned(page);
@@ -551,7 +551,7 @@ const backTurned = (page, need = 1.2) => runUntil(page, `(c) => c && c.phase ===
   await tap(page, CUT.close.x, CUT.close.y);
   await run(page, 0.1);
   s = await st(page);
-  g.check("LEAVE · bar while his paw is still reaching: nothing is taken, nothing is paid", !s.snack && s.snacks.bag === 1 && s.snacks.slots[1] === 1 && s.stars === stars0 + SNACK_STARS, [s.snacks.bag, s.snacks.slots, s.stars - stars0]);
+  g.check("LEAVE · bar while his paw is still reaching: nothing is taken, nothing is paid", !s.snack && s.snacks.bag === 1 && s.snacks.slots[1] === 1 && s.stars === stars0 + snackStarsFor(1), [s.snacks.bag, s.snacks.slots, s.stars - stars0]);
   g.check("no page errors leaving mid-reach", errors.length === 0, errors);
   await page.close();
 }
@@ -607,33 +607,23 @@ const backTurned = (page, need = 1.2) => runUntil(page, `(c) => c && c.phase ===
   for (let i = 0; i < 120 && p.snack.held < 0; i++) mod.tickSnacks(p, 1 / 60);
   const held = p.snack.held;
   play.snackShut(p, h);
-  g.check("closed from outside with a snack in his paw: it is in the bag and its 5 stars are paid at once", held === 0 && !p.snack && p.snacks.bag === 1 && stars === SNACK_STARS && p.done.snacks === true && ctrl === true, [held, stars, p.snacks.bag]);
+  g.check("closed from outside with a snack in his paw: it is in the bag and its share is paid at once (the stars come in twos across all ten: none yet for one)", held === 0 && !p.snack && p.snacks.bag === 1 && stars === snackStarsFor(1) && p.snackBagged === 1 && p.done.snacks === true && ctrl === true, [held, stars, p.snacks.bag]);
   play.snackShut(p, h);
-  g.check("and never paid twice", stars === SNACK_STARS, stars);
+  g.check("and never paid twice", stars === snackStarsFor(1) && p.snackBagged === 1, stars);
 }
 {
-  // In the game: the first song ends while his paw carries a snack. The close-up closes for the group photo and
-  // the snack is paid, on that same frame.
+  // In the game: the party's clock stands still in the close-up (Brian 2026-12-06: the 3 minutes count floor time
+  // only), so the first song cannot end while he is at the bar, with a snack in his paw or not.
   const { page, errors } = await open();
+  await page.evaluate((a) => ((window.__ss.op.ch1PartyNow.songT = a), 0), free.SONG_SECONDS - 0.5);
   await toBar(page);
-  const stars0 = (await st(page)).stars;
-  // her back is turned as the song ends (her rhythm is fixed from the moment the close-up opens)
-  await runUntil(page, `(c, s, p) => p.songT >= ${free.SONG_SECONDS} - ${BAR.reach + BAR.carry / 2}`, 80);
-  let s = await st(page);
-  g.check("(her back is turned, so this is no catch)", s.snack && s.snack.phase === "back" && s.snack.catches === 0, s.snack && [s.snack.phase, s.snack.t]);
+  const t0 = await page.evaluate(() => window.__ss.op.ch1PartyNow.songT);
+  await runUntil(page, `(c, s, p) => p.songT >= ${free.SONG_SECONDS} - ${BAR.reach + BAR.carry / 2}`, 4);
   await tapSlot(page, 0);
-  const shut = await page.evaluate(() => {
-    const n = window.__ss.op,
-      p = n.ch1PartyNow;
-    let held = -1,
-      i = 0;
-    for (; i < 240 && p.snack; i++) ((held = p.snack.held), window.__ss.tick(1 / 60));
-    return { held, i, stars: n.stars || 0, bag: p.snacks.bag, done: !!p.done.snacks };
-  });
-  g.check("the song ends with a snack in his paw: the close-up closes, the snack is in the bag and paid on that frame", shut.held === 0 && shut.i < 240 && shut.bag === 1 && shut.stars === stars0 + SNACK_STARS && shut.done, shut);
-  await run(page, 1);
-  s = await st(page);
-  g.check("and it is paid once (the group photo moment has begun)", s.stars === stars0 + SNACK_STARS && !!s.now.shot, [s.stars - stars0, !!s.now.shot]);
+  await run(page, 6);
+  const s = await st(page);
+  const t1 = await page.evaluate(() => ({ songT: window.__ss.op.ch1PartyNow.songT, song: window.__ss.op.ch1PartyNow.song }));
+  g.check("the first song's time almost up, 6 seconds in the close-up with a snack in his paw: the clock stood still, the song did not end, the close-up stays open", !!s.snack && t1.song === 0 && Math.abs(t1.songT - t0) < 0.05, [t0, t1, !!s.snack]);
   g.check("no page errors", errors.length === 0, errors);
   await page.close();
 }
@@ -652,14 +642,16 @@ const backTurned = (page, need = 1.2) => runUntil(page, `(c) => c && c.phase ===
   }
   let s = await st(page);
   g.check("from the top down, with her back turned, he takes all ten: no crash, no catch", s.snacks.bag === 10 && !s.snacks.toppled && s.snack.catches === 0 && stack.snacksLeft(s.snacks.slots) === 0, s.snacks);
-  g.check("each of the ten is stars, and nothing more for taking them all", s.stars === stars0 + 10 * SNACK_STARS, s.stars - stars0);
+  g.check("all ten snacks together pay the 2 stars, and nothing more for taking them all", s.stars === stars0 + SNACK_STARS && SNACK_STARS === 2, s.stars - stars0);
   g.check("the bag's count is 10, and LEAVE · bar is still there", s.texts.some((t) => t.text === "10") && s.texts.some((t) => t.text === "LEAVE · bar"));
   g.check("the record for Day 2: every snack taken, none left", s.record.all && s.record.left === 0 && s.record.bag === 10 && !s.record.toppled, s.record);
   await still(page, "snack-17-every-snack-taken");
   await tap(page, CUT.close.x, CUT.close.y);
   await atBar(page);
   s = await st(page);
-  g.check("after LEAVE · bar the bar is empty and GRAB · snacks is not offered again", !s.snack && s.ctrl && s.act !== "GRAB · snacks" && (await hallKinds(page)).every((k) => k === ""), s.act);
+  // (with the bar empty the potato secret may start by itself: tests/egg-potato.mjs; this only checks the bar)
+  
+  g.check("after LEAVE · bar the bar is empty and TALK · bartender is not offered again", !s.snack && s.act !== "TALK · bartender" && (await hallKinds(page)).every((k) => k === ""), [s.snack, s.ctrl, s.act, s.cur, s.text, await hallKinds(page)]);
   // The end of Chapter 1: the tally reads the party's record. The party is over by then: its state is the record
   // the ending keeps (party.js finish), set here as the ending sets it.
   const tally = await page.evaluate(() => {

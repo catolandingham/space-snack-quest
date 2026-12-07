@@ -47,7 +47,7 @@ export const HINT_PICTURES = Object.freeze({
   potato: Object.freeze({ file: "hint-party.png", dir: "docs/continue-tiles/", scene: "party", game: ROOM_GAME, crop: ROOM, night: false, captured: true }),
   kick: Object.freeze({ file: "home-room-empty-closed-v7.png", dir: LOCKED, scene: "home-asleep", game: ROOM_GAME, crop: ROOM, night: true }),
   bucket: Object.freeze({ file: "home-room-empty-closed-v7.png", dir: LOCKED, scene: "home-bucket", game: ROOM_GAME, crop: ROOM, night: false }),
-  tape: Object.freeze({ file: "vent-room-empty-v1.png", dir: LOCKED, crop: VENT, night: false }),
+  tape: Object.freeze({ file: "vent-room-empty-v2.png", dir: LOCKED, crop: VENT, night: false }),
   drawing: Object.freeze({ file: "hallway-room-empty-v7.png", dir: LOCKED, crop: ROOM, night: false }),
   poster: Object.freeze({ file: "office-room-empty-v3.png", dir: LOCKED, scene: "office-night", game: OFFICE_GAME, crop: [0, 52, 1000, 566], night: true }),
   cards: Object.freeze({ file: "hint-cards.png", dir: "docs/continue-tiles/", scene: "card-night", game: ROOM_GAME, crop: ROOM, night: true, captured: true }),

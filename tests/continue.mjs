@@ -208,7 +208,7 @@ const landed = await page.evaluate(() => {
       pickup: n.ch1Pickup && n.ch1Pickup.step,
     };
   };
-  const want = { morning: "asleep", party: "P1", home: "night", lunch: "walkin", bay: "pa", evening: "wall", escape: "card", pickup: "note" };
+  const want = { morning: "asleep", party: "P1", home: "night", lunch: "walkin", bay: "pa", evening: "wall", escape: "card", pickup: "box" };
   for (const id of ids) {
     window.__ss.game.state = "title";
     c.open();

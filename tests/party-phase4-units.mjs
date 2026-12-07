@@ -22,7 +22,6 @@ const { createPartySound } = await mod("party-sound.js");
 const dance = await mod("party-dance.js");
 const words = await mod("dance-words.js");
 const end = await mod("party-dance-end.js");
-const photo = await mod("party-photo.js");
 const board = await mod("party-board-sounds.js");
 let failed = 0;
 const check = (name, ok, detail) => (console.log(`${ok ? "PASS" : "FAIL"} ${name}`), ok || (failed++, console.log(JSON.stringify(detail))));
@@ -114,24 +113,6 @@ for (let i = 0; i < 100 && !slow.finished; i++) {
   }
 }
 check("#45 a perfect routine below top speed earns no badge", slow.finished && slow.big && !slow.superDancer, { finished: slow.finished, big: slow.big });
-
-// ---------- the photo rule ----------
-const gap = photo.PHOTO_ROW.squatch,
-  inRow = { x: gap.x, y: gap.y },
-  away = { x: gap.x - 200, y: gap.y + 100 };
-const shot = (phase) => ({ shot: { phase } });
-check("#46 standing in his place before the 3-2-1 (everyone walking in, or in place) he is seen", photo.photoSeen(shot("gather"), inRow, 0.1, true) && photo.photoSeen(shot("join"), inRow, 0.1, true));
-check("#46 away from it before the 3-2-1, nothing; a scripted walk is never seen", !photo.photoSeen(shot("join"), away, 0.1, true) && !photo.photoSeen(shot("join"), inRow, 0.1, false));
-check("#46 during the 3-2-1 he is safe in his place, and JOIN · photo is open only then", !photo.photoSeen(shot("count"), inRow, 0.1, true) && photo.photoOpen(shot("count")) && !photo.photoOpen(shot("join")));
-{
-  const p = shot("flash");
-  let seenAt = null;
-  for (let t = 0; t < 3 && seenAt == null; t += 0.1) photo.photoSeen(p, inRow, 0.1, true) && (seenAt = Math.round((t + 0.1) * 10) / 10);
-  const q = shot("flash");
-  let left = false;
-  for (let t = 0; t < 3; t += 0.1) left = left || photo.photoSeen(q, t < 1.5 ? inRow : away, 0.1, true);
-  check("#46 still in his place 2 s after the click he is seen; stepping out within 2 s he is not", seenAt != null && seenAt >= photo.PHOTO.leave - 0.05 && seenAt <= photo.PHOTO.leave + 0.15 && !left, { seenAt, left });
-}
 
 // ---------- the sound options ----------
 check("the crowd sound is one swappable file entry (music-picks.js SOUND_PICKS.crowd): Brian's pick, the crowd recording, in the repo (the made-up options are gone)", picks.SOUND_PICKS.crowd && picks.SOUND_PICKS.crowd.url === "sounds/party-crowd.mp3" && existsSync(join(root, "sounds", "party-crowd.mp3")) && picks.SOUND_PICKS.crowd.level > 0 && picks.SOUND_PICKS.crowd.level < 1 && !("CROWD" in board) && /SOUND_PICKS\.crowd/.test(readFileSync(join(root, "src", "modules", "party-sound.js"), "utf8")));

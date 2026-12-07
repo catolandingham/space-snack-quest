@@ -7,6 +7,7 @@ import { createParty } from "./party.js";
 import { createTvStory } from "./tv-story.js";
 import { createBedtimeStory } from "./bedtime-story.js";
 import { createCostumeAway } from "./costume-away.js";
+import { createMopsGift, MOPS_GIFT_ID } from "./mops-gift.js";
 import { createHomeMorning } from "./home-morning.js";
 import { createLunchSneak } from "./lunch-sneak.js";
 import { createLoadingBay } from "./loading-bay.js";
@@ -17,15 +18,20 @@ import { createEggCrate } from "./egg-crate.js";
 import { createEggPotato } from "./egg-potato.js";
 import { createEggBucket } from "./egg-bucket.js";
 import { createEggKick } from "./egg-kick.js";
+import { createEggDrawing } from "./egg-drawing.js";
 import { createHomeLooks } from "./home-looks.js";
+import { createHallJokes } from "./hall-jokes.js";
+import { installPartyBalloon } from "./party-balloon.js";
 
 const bridge = createBridge();
+installPartyBalloon();
 // The rebuilt beats. The older program asks for each by id where it used to run its own code.
 bridge.registerBeat("ch1-morning", createMorning(bridge));
 bridge.registerBeat("ch1-party", createParty(bridge));
 bridge.registerBeat("ch1-tv-story", createTvStory(bridge));
 bridge.registerBeat("ch1-bedtime-story", createBedtimeStory(bridge));
 bridge.registerBeat("ch1-costume-away", createCostumeAway(bridge));
+bridge.registerBeat(MOPS_GIFT_ID, createMopsGift(bridge)); // the end of Day 1, played as Mops (N1)
 bridge.registerBeat("ch1-home-morning", createHomeMorning(bridge));
 bridge.registerBeat("ch1-lunch", createLunchSneak(bridge));
 bridge.registerBeat("ch1-bay", createLoadingBay(bridge));
@@ -43,9 +49,12 @@ createEggCrate(bridge);
 createEggPotato(bridge);
 createEggBucket(bridge);
 createEggKick(bridge);
+createEggDrawing(bridge);
 // Card night's poke on Bob's peeking cards (evening.js pictureTap). A tap on an open picture reaches the eggs first, so
 // the poke rides that hook (the morning close-up's own tap hook left src/game with the beard squeeze, PR #123).
 bridge.addEgg({ id: "cards-poke", tapAt: (e, x, y) => ch1Evening.pictureTap(x, y), running: () => false, drawn: () => null });
 bridge.addEgg(homeLooks.tap);
+// Hall jokes (Brian 2026-11-30 "Let's try them all", reworked 2026-12-04): Hypo-Alien-Genic after the TV story, and the memorial plaque with LOOK · plaque on the Day 2 hallway's wall (hall-jokes.js). No GANITOR on Day 1, no wanted poster.
+createHallJokes(bridge);
 // Not writable or replaceable: the older program and every module see the same bridge.
 Object.defineProperty(window, "SSQ", { value: bridge, writable: false, configurable: false, enumerable: true });

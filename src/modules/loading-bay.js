@@ -54,7 +54,7 @@
  * Its progress lives in the game-state field ch1Bay; ch1Step is "bay-<step>" at each step the player controls, so the step
  * restart (↺) brings back the step he is on; ↺ in a part he does not control starts that part again (restart()).
  */
-import { bayDepthItems, bayPicture } from "./bay-depth.js";
+import { bayDepthItems, bayPicture, BAY_BASELINES } from "./bay-depth.js";
 import { BAY, BAY_SPOTS, HALLWAY, HALL_SNEAK, BAY_PACE as P, BAY_PICTURES, BAY_CLOSEUPS, BAY_PARTS, BAY_STEPS, ROBOT_SIZE } from "./loading-bay-place.js";
 import { bayWords, bayLine, BAY_SPEAKER_NAMES } from "./loading-bay-lines.js";
 import { OFFICE_CODE } from "./office-code.js";
@@ -71,7 +71,8 @@ import { coneFrom, drawCones, distToCone, SQUATCH_OUTLINE, SEEN_TOO_LONG_SECONDS
 import { startAlarm, tickAlarm, guardCones, alarmCatcher, addAlarmPlace, ALARM, GUARD_FEET, HALL_FROM_LUNCH } from "./party-alarm.js";
 import { drawHall } from "./party-draw.js";
 import { drawMark, drawPerson, drawTuft, LOOKS } from "./party-art.js";
-import { tickVent, moveTufts, ventTufts } from "./party-vent.js";
+import { tickVent, moveTufts, ventTufts, TUFT_PUFF } from "./party-vent.js";
+import { tickVentVacuum, ventVacuum, drawVentTufts } from "./vent-vacuum.js";
 import { BAY_VENT } from "./evening-place.js";
 import { drawHeart, drawCrates } from "./lunch-sneak-art.js";
 import { partyLine } from "./party-lines.js";
@@ -85,6 +86,7 @@ import { robotStep, addRobots, depthItems } from "./room-model.js";
 import { drawNamedGlow } from "./named-glow.js";
 import { autoLine } from "./auto-line.js";
 import { SCANNER_ID, inScannerField, scannerWitness } from "./scanner-alarm.js";
+import { BALL_FALLBACK, withinBallRadius } from "./ball-rule.js";
 // someone of the bay's own (Isfred, a worker, a robot) one straight step toward (x, y); true there
 function bayStepStraight(o, x, y, speed, dt) {
   const dx = x - o.x,
@@ -1093,14 +1095,14 @@ export function createLoadingBay(bridge) {
       showing = {};
     const seen = sqStanding(b) ? watcherCones(b).find((c) => outlineSees(c, s, outlineK())) : null;
     // the ball fools a quick look, never a stare (R43: within 70 for 2 s)
-    const ballSeen = b.ball ? watcherCones(b).find((c) => Math.hypot(c.x - s.x, c.y - s.y) < 70 && outlineSees(c, s, outlineK())) : null;
+    const ballSeen = b.ball ? watcherCones(b).find((c) => withinBallRadius(c.x, c.y, s.x, s.y, BALL_FALLBACK.radius, true) && outlineSees(c, s, outlineK())) : null;
     const who = seen || ballSeen;
     if (!who) ((b.seenBy = ""), (b.seenT = 0));
     else {
       b.seenT = b.seenBy === who.id ? b.seenT + dt : 0;
       b.seenBy = who.id;
-      showing[who.id] = b.seenT / (ballSeen && !seen ? 2 : BAY_HOLD);
-      if (b.seenT >= (ballSeen && !seen ? 2 : BAY_HOLD)) raise(b, who);
+      showing[who.id] = b.seenT / (ballSeen && !seen ? BALL_FALLBACK.seconds : BAY_HOLD);
+      if (b.seenT >= (ballSeen && !seen ? BALL_FALLBACK.seconds : BAY_HOLD)) raise(b, who);
     }
     return showing;
   }
@@ -1221,16 +1223,21 @@ export function createLoadingBay(bridge) {
     if (b.step === "hallout" && room() === "hall") hallOutTick(b, dt);
     // the fur scanner sees fur: walked into the arch's field himself, with the ship docked (scanner-alarm.js)
     if (free && b.step === "sneak" && room() === "hangar" && b.ramp > 0.5 && !b.alarm && sqStanding(b) && inScannerField(BAY.arch, s)) scannerSees(b);
-      // the bay's floor vent (its swirl is in every bay picture): the party's vent rule, party-vent.js. Too close, a tuft of
-    // fur lifts off him and drifts in; staying, the fur goes in and the room's FUR alarm rings ("A guard saw him by the
+    // the bay's floor vent (its swirl is in every bay picture): the party's vent rule, party-vent.js. Too close, a tuft of
+    // fur lifts off him, drifts to the grate and sticks on it; staying, the FUR alarm rings ("A guard saw him by the
     // vent", the night bay's words). Hidden or rolled up the vent takes nothing; Mops steered, nothing to take.
     {
       // (the sneak step only, like the scanner's alarm: the home step has no time to hide; the tufts go when he leaves the hangar)
       room() !== "hangar" && b.vent && ((b.vent.tufts = []), (b.vent.t = 0));
       moveTufts(b, dt);
-      const v = tickVent(b, dt, s, free && b.step === "sneak" && room() === "hangar" && !b.alarm && !b.asMops && sqStanding(b), false, BAY_VENT.floor);
-      v === "warn" && psound.one("suction");
-      v === "fur" && (psound.one("suckIn"), ventSees(b));
+      const v = tickVent(b, dt, s, free && b.step === "sneak" && room() === "hangar" && !b.alarm && !b.asMops && sqStanding(b), false, BAY_VENT.floor, SQ_K("hangar"));
+      v === "warn" && (psound.one("suction"), psound.one(TUFT_PUFF));
+      // (Brian, 2026-12-05, answer 2: no suck-in when the alarm starts; the soft puff plays as the tufts lift off him)
+      v === "fur" && (psound.one(TUFT_PUFF), ventSees(b));
+      // the alarm over, the little robot vacuum cleans the tufts off the grate (vent-vacuum.js)
+      const vv = tickVentVacuum(b, dt, { at: BAY_VENT.floor, here: room() === "hangar" && b.step === "sneak", calm: !b.alarm, sq: s });
+      vv === "in" && psound.one("suction");
+      vv === "suck" && psound.one(TUFT_PUFF);
     }
     // (its red stop shows while its alarm rings, and goes with it: the alarm's calm, ↺, a catch)
     b.stopAt >= 0 && !b.alarm && b.step === "sneak" && (b.stopAt = -1);
@@ -1627,12 +1634,16 @@ function crowdAt(c, t) {
     // (and what other modules put in this room's back-to-front list: room-model.js depthItems, round 9)
     list.push(...depthItems([], null, null, ctx).map((q) => ({ y: q.y, f: () => q.d() })));
     list.push(...bayDepthItems(ctx, bayPicture(BAY_PICTURES.noship))); // the picture's plant and bin over whoever is behind them
+    // his fur drifting to the floor vent (party-vent.js ventTufts; drawn tufts are read by the tests): the ones stuck on the
+    // grate and the ones in the air are all drawn after the people, so a tuft shows on top of Squatch where he stands on the grate
+    // (Brian, 2026-12-05, answer 3; the HUD and cards are page text above the canvas, so they stay over the tufts)
+    b.tuftsDrawn = room() === "hangar" ? ventTufts(b, BAY_VENT.floor) : [];
+    b.vacuumDrawn = room() === "hangar" ? ventVacuum(b, BAY_VENT.floor) : null;
+    // his eyes in the plant: after the picture's plant is painted back over whoever is behind it, before whoever stands in front of it (Brian, 2026-11-30: the plant's cutout of 2026-11-28 painted over them)
+    b.hidden && list.push({ y: BAY_BASELINES.plant.back - 0.005, f: () => e.drawEyes(ctx, BAY.plant.eyes.x, BAY.plant.eyes.y) });
     list.sort((a, c) => a.y - c.y).forEach((p) => p.f());
     b.slotAt >= 0 && t - b.slotAt < 1.2 && drawSlotLight(ctx, BAY.mailbox.slot.x, BAY.mailbox.slot.y, 1 - (t - b.slotAt) / 1.2);
     b.sweatAt >= 0 && t - b.sweatAt < 2 && b.hidden && drawSweat(ctx, BAY.plant.eyes.x + 18, BAY.plant.eyes.y - 6, Math.min(1, (t - b.sweatAt) / 2));
-    // his fur drifting into the floor vent (party-vent.js ventTufts; drawn tufts are read by the tests)
-    b.tuftsDrawn = room() === "hangar" ? ventTufts(b, BAY_VENT.floor) : [];
-    for (const tf of b.tuftsDrawn) drawTuft(ctx, tf.x, tf.y, tf.s, tf.rot);
     b.stopAt >= 0 && drawScannerStop(ctx, BAY.arch.field, Math.min(1, (t - b.stopAt) / P.flash), t);
     b.passAt >= 0 && drawScannerPass(ctx, BAY.arch.field, Math.min(1, (t - b.passAt) / P.flash), t);
   }
@@ -1698,9 +1709,10 @@ function crowdAt(c, t) {
     const e = E();
     drawPicture(ctx, b);
     const cones = drawAllCones(ctx, b, t, again);
-    b.hidden && e.drawEyes(ctx, BAY.plant.eyes.x, BAY.plant.eyes.y);
     drawPeople(ctx, b, t);
     if (b.alarm) for (const g of b.alarm.guards.filter((q) => q.room === "hangar")) drawPerson(ctx, g.x, g.y, adultPxFor("hangar") * 1.02, LOOKS.guard, Math.cos(g.a) < 0 ? -1 : 1, t);
+    // his fur on the grate and in the air: over everyone, the alarm's guards too (Brian, 2026-12-05, answer 3; the night bay and the hall do the same)
+    drawVentTufts(ctx, b.tuftsDrawn, b.vacuumDrawn, drawTuft);
     drawMarks(ctx, b, t);
     // one heart over Mops after he gives the box (hearts are for Squatch)
     if (b.heartAt != null && t - b.heartAt < 1.5) {
@@ -1915,7 +1927,7 @@ function crowdAt(c, t) {
       // the camera Isfred talks about gets the soft white glow, not the yellow of where to act (Brian 2026-11-28, two kinds of light: "a soft white glow for things")
       hl && (b.camGlow ? drawNamedGlow(ctx, hl, t, 0) : drawDashedOutline(ctx, hl, t));
       const closeUp = drawCloseUp(ctx, b, t);
-      drew = { step: b.step, room: "hangar", crowd: b.crowdDrawn || [], shimmer: !!b.shimmer, outline: hl, cones: cones.map((c) => ({ id: c.id, inside: c.inside, show: c.show, hearts: !!c.hearts, heartsUp: !!c.heartsUp })), closeUp, papers: b.papers.where, box: b.box, formStage: b.formStage, mail: mailDrawn, passing: b.passAt >= 0, tourist: b.touristDrawn || null, tufts: (b.tuftsDrawn || []).map((q) => ({ x: Math.round(q.x), y: Math.round(q.y), s: q.s })) };
+      drew = { step: b.step, room: "hangar", crowd: b.crowdDrawn || [], shimmer: !!b.shimmer, outline: hl, cones: cones.map((c) => ({ id: c.id, inside: c.inside, show: c.show, hearts: !!c.hearts, heartsUp: !!c.heartsUp })), closeUp, papers: b.papers.where, box: b.box, formStage: b.formStage, mail: mailDrawn, passing: b.passAt >= 0, tourist: b.touristDrawn || null, vacuum: !!b.vacuumDrawn, tufts: (b.tuftsDrawn || []).map((q) => ({ x: Math.round(q.x), y: Math.round(q.y), s: q.s, stuck: !!q.stuck })) };
       return true;
     },
     draw: drawOver,
@@ -2007,7 +2019,7 @@ function crowdAt(c, t) {
     },
     debug() {
       const b = B();
-      return { state: b ? JSON.parse(JSON.stringify(b)) : null, active: !!live(), drew, steps: record.steps.slice(), sounds: sound.asked(), code: codeText() };
+      return { state: b ? JSON.parse(JSON.stringify(b)) : null, active: !!live(), drew, steps: record.steps.slice(), sounds: sound.asked(), vsounds: psound.debug().played, code: codeText() };
     },
   };
 
