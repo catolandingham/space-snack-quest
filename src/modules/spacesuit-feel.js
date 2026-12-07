@@ -23,6 +23,8 @@ const WORDS = Object.freeze({
   forever: "FOREVER",
   // The FOREVER end card's own title (Brian, Dec 6 2026, approved new words).
   foreverOver: "What a run!",
+  // The label on the FOREVER card's best-run line (Brian, Dec 6 2026, approved new words).
+  highScore: "High score",
 });
 
 const BEST_TIME = "ssq_parkour_best_time";
@@ -1126,6 +1128,7 @@ export function startSpacesuitFeel(canvas, options) {
       intro: phase === "intro" ? introBeatAt(introT).id : "",
       outfit: { ...partyOutfit },
       cardTitle: card ? cardTitle() : "",
+      bestLine: card === "forever" ? foreverBestLine() : "",
       // For the sims only: what is on the walkway ahead, as far as he can see.
       upcoming: opts.look ? C.pieces.filter((p) => p.kind !== "boost" && !cleared.has(p.id) && p.s - progress > -40 && p.s - progress < SEE).map((p) => ({ id: p.id, kind: p.kind, ahead: p.s - progress, lane: p.kind === "drop" || p.kind === "block" ? openLane(p) : p.lane })) : null,
       lean: leanNow,
@@ -3498,6 +3501,10 @@ export function startSpacesuitFeel(canvas, options) {
     roundButton(m.jump, WORDS.jump, false, glow === "jump");
   }
 
+  function foreverBestLine() {
+    return WORDS.highScore + "   " + feelClock(bestTime == null ? finishTime : bestTime) + "   ★ " + (bestStars == null ? shownStars : bestStars);
+  }
+
   function cardTitle() {
     if (card === "win") return WORDS.win;
     if (card === "forever") return WORDS.foreverOver;
@@ -3531,7 +3538,7 @@ export function startSpacesuitFeel(canvas, options) {
       ctx.font = "bold " + (V.phone ? 24 : 28) + 'px "Trebuchet MS", Arial, sans-serif';
       ctx.fillText("★ " + shownStars, V.w / 2, y + 166);
       ctx.font = "bold 18px \"Trebuchet MS\", Arial, sans-serif";
-      ctx.fillText(feelClock(bestTime == null ? finishTime : bestTime) + "   ★ " + (bestStars == null ? shownStars : bestStars), V.w / 2, y + 206);
+      ctx.fillText(foreverBestLine(), V.w / 2, y + 206);
       cardButton(m.again, WORDS.again);
       cardButton(m.give, WORDS.giveUp);
     } else if (card === "win") {
@@ -3564,17 +3571,10 @@ export function startSpacesuitFeel(canvas, options) {
     else paintWorld();
   }
 
-  function frame(now) {
-    if (!running) return;
-    const t = now || performance.now();
-    const dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016);
-    last = t;
-    syncView();
-    tickRunMusic(dt);
   // A frame that throws is logged and the next one still comes, so one bad frame cannot leave the page blank.
   const frameErrors = [];
-    if (card) cardTime += dt * speedMul;
-    else if (phase === "intro") {
+  function frame(now) {
+    if (!running) return;
     raf = requestAnimationFrame(frame);
     try {
       runFrame(now);
@@ -3591,6 +3591,13 @@ export function startSpacesuitFeel(canvas, options) {
   }
 
   function runFrame(now) {
+    const t = now || performance.now();
+    const dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016);
+    last = t;
+    syncView();
+    tickRunMusic(dt);
+    if (card) cardTime += dt * speedMul;
+    else if (phase === "intro") {
       introT += dt * speedMul;
       if (introT >= INTRO_LEN) phase = "play";
     } else if (phase === "grab") {

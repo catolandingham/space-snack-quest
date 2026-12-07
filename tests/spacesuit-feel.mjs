@@ -221,6 +221,7 @@ function bootSource(extra) {
       ${extra.intro ? "intro: true," : ""}
       ${extra.measure ? "measure: true," : ""}
       ${extra.from ? "from: " + extra.from + "," : ""}
+      ${extra.forever ? "forever: true," : ""}
       onTick: function (s) { s.boot = bootId; if (s.phase === "play" && s.hat > 0.02 && s.hat < 1) window.__hatPopped = true; if (s.octoClear === false && (s.phase === "play" || s.phase === "grab")) window.__octoTouched = true; if (s.washerOnDome === false) window.__washerOff = true; if (s.windowView === "hall") window.__hallSeen = Math.max(window.__hallSeen || 0, s.hallGuests); if (s.intro && window.__intros[window.__intros.length - 1] !== s.intro) window.__intros.push(s.intro); if (s.starGap && (!window.__gapMin || s.starGap.gap < window.__gapMin.gap)) window.__gapMin = { gap: +s.starGap.gap.toFixed(1), pair: s.starGap.pair, x: Math.round(s.x) }; if (s.washer) { window.__offSum += s.washer.offLeft; window.__offN += 1; window.__washerGap = Math.min(window.__washerGap, s.washer.gap); if (s.washer.guestsOn) window.__guestPx = Math.max(window.__guestPx, s.washer.guestPx); } window.__state = s; },
       onEnd: function (r) { window.__result = r; }
     });
@@ -559,6 +560,8 @@ const BOOST_SHOT = FEEL_COURSE.PIECES.find((p) => p.kind === "boost").s - 40;
   await P.keyboard.press("Enter");
   await sleep(150);
   check("the FOREVER card's title is \"What a run!\"", fCard.s.cardTitle === "What a run!", fCard.s.cardTitle);
+  const clockOf = (sec) => { const s = Math.round(sec); return Math.floor(s / 60) + ":" + (s % 60 < 10 ? "0" : "") + (s % 60); };
+  check("on a first FOREVER run the best line reads \"High score\" with this run's time and stars", fCard.s.bestLine === "High score   " + clockOf(fCard.s.seconds) + "   ★ " + fCard.s.stars, { line: fCard.s.bestLine, seconds: fCard.s.seconds, stars: fCard.s.stars });
   check("Space and Enter leave the FOREVER card up", (await P.evaluate(() => window.__state.phase)) === "forever" && (await P.evaluate(() => window.__result)) == null);
   await sleep(1200);
   const fMusic = await P.evaluate(() => { const a = window.__audios[window.__audios.length - 1]; return { paused: a.paused, volume: a.volume }; });
@@ -574,6 +577,18 @@ const BOOST_SHOT = FEEL_COURSE.PIECES.find((p) => p.kind === "boost").s - 40;
   await P.setViewport({ width: 1100, height: 800 });
   await sleep(300);
   check("on a phone held sideways the FOREVER card's rows sit above its buttons, inside the screen", side.panel.y >= 0 && side.panel.y + 206 + 11 < side.targets.againY - 28 && side.targets.againY + 28 <= 480, { panel: side.panel, againY: side.targets.againY });
+  // A run that does not beat the device's best: the line keeps the old high score, not this run.
+  await P.evaluate(() => { localStorage.setItem("ssq_parkour_forever_best_time", "192.4"); localStorage.setItem("ssq_parkour_forever_best_stars", "140"); });
+  await boot(P, { forever: true, speed: 4, drive: "function () { return {}; }" });
+  await P.waitForFunction(() => window.__state && window.__state.phase === "forever", { timeout: 30000 });
+  const notBest = await P.evaluate(() => {
+    const c = document.createElement("canvas").getContext("2d");
+    c.font = 'bold 18px "Trebuchet MS", Arial, sans-serif';
+    const s = window.__state;
+    return { line: s.bestLine, seconds: s.seconds, stars: s.stars, width: c.measureText(s.bestLine).width };
+  });
+  check("when the run is not a best, the line still shows the old high score", notBest.line === "High score   3:12   ★ 140" && notBest.seconds < 192, notBest);
+  check("the high score line fits inside the card on a 360 px phone", notBest.width < 360 - 28 - 40, notBest.width);
 
   // The opening dresses him in the outfit kept by the party's dress-up, or the party's default with none.
   await P.evaluate(() => localStorage.removeItem("ssq-party-outfit"));
