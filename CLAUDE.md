@@ -60,7 +60,7 @@ Before sending Brian any picture, check everything visible in it against the app
 ## How work gets done
 - Every task states how to verify it. Done = the verify command passes, npm test passes,
   and a separate reviewer agent read the diff against this file. Authors never grade their own work.
-- Add a test with each fix. Tests guard regressions. Brian's recordings judge how it plays.
+- Add a test with each fix. Break the fix once and watch the new test fail before trusting it (2026-12-07: a "no leftover jump" test pressed Space while the card was up, which the game ignores, so it could never fail). Tests guard regressions. Brian's recordings judge how it plays.
   Do not drive a browser by hand to playtest.
 - When an agent makes a mistake, write the fix into this file or docs/REVIEW-RULES.md in the same PR.
 - Prefer small files and data tables over numbers typed in many places.

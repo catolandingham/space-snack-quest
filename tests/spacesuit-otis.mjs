@@ -131,7 +131,7 @@ async function boot(page, seed, from, mode) {
     window.__mode = mode;
     window.__state = null;
     window.__result = null;
-    window.__seen = { chaseOcto: false, line: false, sniff: false, treatDrop: 0, hitPush: 0, maxLead: 0, stages: [], barkNext: null, keepHeight: 0 };
+    window.__seen = { chaseOcto: false, line: false, sniff: false, treatDrop: 0, hitPush: 0, maxLead: 0, stages: [], barkNext: null, keepHeight: 0, catchQueued: null, inBlock: 0, sides: {} };
     let last = null;
     window.__game = startSpacesuitFeel(document.getElementById("game"), {
       forever: true, seed, from, look: true, drive: (0, eval)("(" + drive + ")"),
@@ -148,10 +148,17 @@ async function boot(page, seed, from, mode) {
         }
         // The piece he barks away is the next one coming, not one behind a nearer block.
         if (last && s.otis.barked && !last.otis.barked) {
-          const next = last.upcoming.find((p) => p.ahead >= 20);
+          const moved = s.x - last.x;
+          const next = last.upcoming.find((p) => p.ahead - moved >= 20);
           w.barkNext = { barked: s.otis.barked, next: next && next.id };
         }
         if (s.otis.stage === "together" && s.otis.together < 0.5) w.keepHeight = Math.max(w.keepHeight, s.height);
+        if (s.phase === "catch" && last && last.phase === "play") w.catchQueued = s.jumpQueued;
+        if (s.otis.stage === "together" && s.phase === "play") {
+          if (s.otis.inBlock) w.inBlock++;
+          const k = String(Math.round(s.otis.side));
+          w.sides[k] = (w.sides[k] || 0) + 1;
+        }
         last = s;
         window.__state = s;
       },
@@ -246,8 +253,8 @@ const G = Object.fromEntries(SEEDS.map((seed) => [seed, gapsOf(seed)]));
   await boot(page, 777, G[777][2].s - 900, "catch");
   await stepUntil(page, (s) => s.phase === "otis", 120);
   await page.evaluate(() => window.__step(15));
-  // A jump pressed during the catch must not fire once they run on together.
-  await page.evaluate(() => { window.dispatchEvent(new KeyboardEvent("keydown", { code: "Space", key: " " })); window.dispatchEvent(new KeyboardEvent("keyup", { code: "Space", key: " " })); window.__step(2); });
+  const caughtSeen = await page.evaluate(() => window.__seen);
+  check("the jump that grabs him is used up by the catch (none left queued)", caughtSeen.catchQueued === false, caughtSeen.catchQueued);
   await clickTarget(page, "keep");
   const tog = await stepUntil(page, (s) => s.otis.stage === "together" && s.phase === "play", 3);
   check("Keep running: they run on together and the octopus comes back", tog && tog.octopus === true, pick(tog));
@@ -260,6 +267,8 @@ const G = Object.fromEntries(SEEDS.map((seed) => [seed, gapsOf(seed)]));
   const end = await stepUntil(page, (s) => s.tally && s.tally.showTotal, 240);
   check("Keep running scores the seconds together (x2) on the FOREVER total", end && end.otis.stage === "together" && end.otis.together > 3 && end.tally.otis === Math.round(end.otis.together) && end.tally.total === end.tally.run + end.tally.bonus + end.tally.otis, end && { ...pick(end), together: end.otis.together });
   check("only one obstacle is barked away", end && end.otis.barked === barkedId);
+  const runSeen = await page.evaluate(() => window.__seen);
+  check("running together, Otis never runs through a block or a drop (he takes the clear side, or tucks in behind)", runSeen.inBlock === 0 && Object.keys(runSeen.sides).length >= 2, { inBlock: runSeen.inBlock, sides: runSeen.sides });
   check("no page errors in landscape", errors.length === 0, errors);
   await ctx.close();
 }

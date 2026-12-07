@@ -616,7 +616,7 @@ function roomThings(ctx) {
 // Reused every frame (no new objects while it plays). They start and end above the top of the tallest screen's shaft.
 const PLACES = { sq: { x: 0, y: 0, on: false, air: 0, flip: 1 }, octo: { x: 0, y: 0, show: false }, ot: { x: 0, y: 0, flip: -1, air: 0 } };
 const SKY_Y = -620;
-const EXIT_Y = -380;
+const EXIT_Y = -460;
 function roomPlaces(t, octoTop) {
   const R = OTIS_ROOM;
   const { sq, octo, ot } = PLACES;

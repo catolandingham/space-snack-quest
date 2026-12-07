@@ -1430,7 +1430,7 @@ export function startSpacesuitFeel(canvas, options) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
       if (!audioCtx) audioCtx = new AC();
-      if (audioCtx.state === "suspended") audioCtx.resume();
+      if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
       const now = audioCtx.currentTime;
       for (const at of [0, 0.16]) {
         const o = audioCtx.createOscillator();
@@ -1449,6 +1449,11 @@ export function startSpacesuitFeel(canvas, options) {
   }
 
   // Where Otis is across the walkway, and his hop or crouch for the thing at his feet.
+  function foreverTally() {
+    const sc = foreverScore(finishTime, shownStars, otisPlan());
+    return Object.assign({ cardTime }, sc, tallyAt(cardTime, shownStars, sc.otis > 0));
+  }
+
   const feet = { air: 0, crouch: 0, h: 0 };
   function otisFeet() {
     const at = progress + otisLead;
@@ -1466,13 +1471,13 @@ export function startSpacesuitFeel(canvas, options) {
     return feet;
   }
 
-  // Is lane ln (beside Squatch) off the walkway, or blocked by a block or drop just ahead?
-  function sideBlocked(ln) {
+  // Is lane ln off the walkway, or blocked by a block or drop from near to far ahead of Squatch?
+  function laneBlocked(ln, near, far) {
     if (ln < -1 || ln > 1) return true;
     for (const p of C.pieces) {
       const d = p.s - progress;
-      if (d > 280) break;
-      if (d < -40 || gone.has(p.id) || (p.kind !== "block" && p.kind !== "drop")) continue;
+      if (d > far) break;
+      if (d < near || gone.has(p.id) || (p.kind !== "block" && p.kind !== "drop")) continue;
       if (p.kind === "drop" ? ln !== p.lane : ln >= p.lane && ln < p.lane + (p.span || 1)) return true;
     }
     return false;
@@ -1489,7 +1494,7 @@ export function startSpacesuitFeel(canvas, options) {
       // with both sides blocked he tucks in behind him.
       const lane = Math.round(laneX);
       let side = laneX > 0.2 ? -1 : 1;
-      if (sideBlocked(lane + side)) side = sideBlocked(lane - side) ? 0 : -side;
+      if (laneBlocked(lane + side, -40, 280)) side = laneBlocked(lane - side, -40, 280) ? 0 : -side;
       otisSide += (side - otisSide) * Math.min(1, dt * 6);
       if (!barkId && playTime >= barkReady) {
         // He barks at the next thing coming, once it is a little way off, so the one barked away is the one in view.
@@ -1729,8 +1734,9 @@ export function startSpacesuitFeel(canvas, options) {
       cardTitle: card ? cardTitle() : "",
       buttons: card ? cardLabels.slice() : [],
       bestLine: card === "forever" ? foreverBestLine() : "",
-      tally: card === "forever" ? Object.assign({ cardTime }, foreverScore(finishTime, shownStars, otisPlan()), tallyAt(cardTime, shownStars, foreverScore(finishTime, shownStars, otisPlan()).otis > 0)) : null,
-      otis: { stage: otis, gap: otisGap ? gapNumber(otisGap) : 0, roomT, catchT, lead: otisLead, sniff: sniffing(), line: otis === "chase" && lineT >= 0 && lineT < OTIS_CHASE.lineLen, together, barked: barkId, barkT, treats: treatsGot, treatsAhead: treats.filter((t) => !t.got && t.s > progress).length, treatTurn, treatLane: (treats.find((t) => !t.got && t.s > progress + 20) || { lane: null }).lane },
+      tally: card === "forever" ? foreverTally() : null,
+      jumpQueued,
+      otis: { stage: otis, gap: otisGap ? gapNumber(otisGap) : 0, roomT, catchT, lead: otisLead, sniff: sniffing(), line: otis === "chase" && lineT >= 0 && lineT < OTIS_CHASE.lineLen, together, barked: barkId, barkT, side: otisSide, inBlock: otis === "together" && laneBlocked(Math.round(laneX + (otisSide * 30) / LANE), -12, 12), treats: treatsGot, treatsAhead: treats.filter((t) => !t.got && t.s > progress).length, treatTurn, treatLane: (treats.find((t) => !t.got && t.s > progress + 20) || { lane: null }).lane },
       // For the sims only: what is on the walkway ahead, as far as he can see.
       upcoming: opts.look ? C.pieces.filter((p) => p.kind !== "boost" && !cleared.has(p.id) && !gone.has(p.id) && p.s - progress > -40 && p.s - progress < SEE).map((p) => ({ id: p.id, group: p.group, kind: p.kind, ahead: p.s - progress, lane: p.kind === "drop" || p.kind === "block" ? openLane(p) : p.lane })) : null,
       lean: leanNow,
