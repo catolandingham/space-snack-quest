@@ -172,6 +172,8 @@ export function openMopOff2({ S, alive, restart, onGoOn, own }) {
   board.id = "mopoff2-board";
   const lines = board.appendChild(el("div", "font-size:19px;line-height:25px")),
     scoreRow = board.appendChild(el("div", "display:flex;justify-content:center;align-items:baseline;gap:18px;margin:8px 0 2px;font-size:30px")),
+    verdict = board.appendChild(el("div", "font-size:22px;line-height:28px;margin:2px 0 4px", "")),
+    bosses = board.appendChild(el("div", "font-size:19px;line-height:25px", "")),
     nb = board.appendChild(el("div", "font-size:20px;color:#1c7c4d;height:24px;line-height:24px")),
     btnRow = board.appendChild(el("div", "display:flex;gap:10px;margin-top:6px")),
     again = btnRow.appendChild(el("button", CSS.btn + ";flex:1.7;font-size:15px;background:#2f6fd8;color:#ffffff", escapeWords("wash-again"))),
@@ -238,8 +240,10 @@ export function openMopOff2({ S, alive, restart, onGoOn, own }) {
         const add = (t) => lines.appendChild(el("div", "", t));
         add(escapeWords("robot-time-w"));
         add(R.finished ? escapeWords("mops-time").replace("{n}", String(R.secs)) : escapeWords("mops-clean").replace("{n}", String(R.mops)));
-        add(escapeWords("robot-hq"));
         scoreRow.replaceChildren(el("span", "", `${escapeWords("wash-score")} ${R.score}`), el("span", "", `${escapeWords("wash-best")} ${R.best}`));
+        // Brian 2026-12-07: under the score, above THE BOSSES ONLY COUNT FAST.
+        verdict.textContent = escapeWords(R.win ? "wash-beat" : "wash-robots-won");
+        bosses.textContent = escapeWords("robot-hq");
         nb.textContent = R.newBest ? escapeWords("wash-new-best") : "";
       }
     }

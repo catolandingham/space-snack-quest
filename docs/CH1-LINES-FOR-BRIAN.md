@@ -31,12 +31,12 @@
 | 718–730 | ## Round 9, fixes 42 and 45 (Brian 2026-11-28, Snack Quest Chat), all approved |
 | 731–760 | ## Round 9, Group B: pickup day and the vent room (Brian 2026-11-28, Snack Quest Chat) |
 | 761–794 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
-| 795–827 | ## Round 9 line review: the changes you approved (Brian 2026-11-28, Snack Quest Chat: "All as suggested") |
-| 828–847 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
-| 848–858 | ## Card night Easter egg (2026-11-29, branch art/snacker-bar, not merged) |
-| 859–907 | ## Chapter 1 scoreboard and secrets (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29 |
-| 908–933 | ## The Continue screen (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29: "Yes to both" |
-| 934–950 | ## Lines put back to Brian's own words, and lines that need his yes (2026-11-30, branch fix/restore-lines) |
+| 795–828 | ## Round 9 line review: the changes you approved (Brian 2026-11-28, Snack Quest Chat: "All as suggested") |
+| 829–848 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
+| 849–859 | ## Card night Easter egg (2026-11-29, branch art/snacker-bar, not merged) |
+| 860–908 | ## Chapter 1 scoreboard and secrets (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29 |
+| 909–934 | ## The Continue screen (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29: "Yes to both" |
+| 935–951 | ## Lines put back to Brian's own words, and lines that need his yes (2026-11-30, branch fix/restore-lines) |
 <!-- /section-index -->
 ## The Mars letter is out (Brian 2026-12-05, branch fix/mars-letter-out)
 
@@ -815,6 +815,7 @@ From the read-only line review of round 9. Every line below is approved; the lin
 | Behind the snack counter, beat 27 | Mops | ...you know the rule, grab one snack. | RESTORED 2026-11-30: stays ...you know the rule, grab one snack. (Brian's own words; the batch had changed it to "Grab one snack. That's the rule.") |
 | The Mop-Off | A robot | WE ARE FAR MORE EFFICIENT. | WE ARE MUCH FASTER. |
 | The Mop-Off | A robot | HQ ONLY COUNTS FAST. | THE BOSSES ONLY COUNT FAST. |
+| The swipe Mop-Off score card | The card | (none) | You beat the robots! / The robots won this time. (Brian, 2026-12-07: under the score, above THE BOSSES ONLY COUNT FAST.) |
 | The Mop-Off | A robot | HQ got the order form. | The bosses got the order form. |
 | The loading bay, beat 32 | Isfred | He's part of the attraction that brings all the tourists here. | He's why the tourists come here. |
 | The escape, the office | Button | LOOK · stubs | LOOK · papers |
