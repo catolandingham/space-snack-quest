@@ -12,6 +12,9 @@
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { startGame, sleep, root } from "./game-page.mjs";
+// pictures go to SSQ_SHOTS, or a temp folder (the Cursor machine used /opt/cursor/artifacts)
+const SHOTS = process.env.SSQ_SHOTS || "/tmp/ssq-dress-up-shots";
+mkdirSync(SHOTS, { recursive: true });
 
 const art = await import(join(root, "src", "modules", "party-art.js"));
 const dress = await import(join(root, "src", "modules", "dress-up.js"));
@@ -320,7 +323,7 @@ async function openDress(viewport) {
     colours,
   );
   await page.screenshot({ path: join(OUT, "phone-empty.png") });
-  await page.screenshot({ path: "/opt/cursor/artifacts/dress-up-after-phone-empty.png" });
+  await page.screenshot({ path: SHOTS + "/dress-up-after-phone-empty.png" });
   const clipOf = async (box) => {
     const x = Math.max(0, Math.round(box.x)),
       y = Math.max(0, Math.round(box.y));
@@ -341,7 +344,7 @@ async function openDress(viewport) {
       const p = window.SSQ.beat("ch1-party").dressTargets().pieces.find((q) => q.id === id);
       return { x: p.x - p.w * 0.65, y: p.y - p.w * 0.7, w: p.w * 1.3, h: p.w * 1.4 };
     }, id);
-    await clipOf({ ...slot, path: `/opt/cursor/artifacts/piece-${id}-closet.png` });
+    await clipOf({ ...slot, path: `${SHOTS}/piece-${id}-closet.png` });
   }
   const faceAt = async () =>
     page.evaluate(() => {
@@ -396,7 +399,7 @@ async function openDress(viewport) {
     await drag(now.pieces.find((p) => p.id === id), now.spots[spot]);
     await sleep(150);
     const worn = await squatchBox();
-    await clipOf({ ...worn, path: `/opt/cursor/artifacts/piece-${id}-worn.png` });
+    await clipOf({ ...worn, path: `${SHOTS}/piece-${id}-worn.png` });
     if (id === "patch" || id === "snorkel" || id === "stache") {
       const face = await faceAt();
       if (id === "patch") g.check("the eye patch covers one eye and the strap crosses the head; the other eye stays clear", dark(face.cover) && dark(face.strap) && peach(face.clear), face);
@@ -462,7 +465,7 @@ async function openDress(viewport) {
             s = d.sq.scale;
           return { x: d.sq.x - 20 * s, y: d.sq.y - 52 * s, w: 40 * s, h: 30 * s };
         });
-        await clipOf({ ...faceBox, path: "/opt/cursor/artifacts/piece-stache-face.png" });
+        await clipOf({ ...faceBox, path: SHOTS + "/piece-stache-face.png" });
       }
     }
     if (id === "frog") {
@@ -537,7 +540,7 @@ async function openDress(viewport) {
             s = d.sq.scale;
           return { x: d.sq.x - 22 * s, y: d.sq.y - 62 * s, w: 44 * s, h: 36 * s };
         });
-        await clipOf({ ...headBox, path: "/opt/cursor/artifacts/piece-boxers-head.png" });
+        await clipOf({ ...headBox, path: SHOTS + "/piece-boxers-head.png" });
         const spots = await page.evaluate(() => window.SSQ.beat("ch1-party").dressTargets().spots);
         await drag(spots.head, spots.legs);
         const onLegs = await coloursAt([
@@ -576,7 +579,7 @@ async function openDress(viewport) {
   const fullYellow = await yellowScan(page);
   g.check("a full disguise still has yellow only on the boots in the closet", fullYellow.inside > 40 && fullYellow.outside.length === 0, fullYellow);
   await page.screenshot({ path: join(OUT, "phone-full.png") });
-  await page.screenshot({ path: "/opt/cursor/artifacts/dress-up-after-phone-full.png" });
+  await page.screenshot({ path: SHOTS + "/dress-up-after-phone-full.png" });
   g.check("no script errors on the phone dress-up", errors.length === 0, errors.slice(0, 3));
   await page.close();
 }
@@ -589,7 +592,7 @@ async function openDress(viewport) {
   const landYellow = await yellowScan(page);
   g.check("sideways, the only yellow is still the boots", landYellow.inside > 40 && landYellow.outside.length === 0, landYellow);
   await page.screenshot({ path: join(OUT, "land-empty.png") });
-  await page.screenshot({ path: "/opt/cursor/artifacts/dress-up-after-land-empty.png" });
+  await page.screenshot({ path: SHOTS + "/dress-up-after-land-empty.png" });
   g.check("no script errors on the landscape dress-up", errors.length === 0, errors.slice(0, 3));
   await page.close();
 }
@@ -696,7 +699,7 @@ async function openDress(viewport) {
       noseRgb: on.nose[4],
     };
   }, { eyeX: face.eyeX, eyeY: face.eyeY, mouthY: face.mouthY, bootY: bootAt.y, boxUp: [box.w * 0.2, box.y - boxH * 0.32], boxDown: [0, box.y + boxH * 0.38] });
-  await page.screenshot({ path: "/opt/cursor/artifacts/piece-patch-walking.png" });
+  await page.screenshot({ path: SHOTS + "/piece-patch-walking.png" });
   g.check(
     "while he is walking the boots, the patch, the mustache and the upside-down boxers stay put",
     // On the hall he is small, so only the brown middle of the cut-out reads as a run. The phone check measures the real width.
