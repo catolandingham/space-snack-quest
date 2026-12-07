@@ -13,7 +13,7 @@ import { drawSquatchHead, SQUATCH_LOOK } from "./squatch-art.js";
 import { paintSpacesuitIntro, introBeatAt, INTRO_LEN } from "./spacesuit-intro.js";
 import { readPartyOutfit } from "./party-outfit-save.js";
 import { SKIP, SKIP_BUTTON_CSS } from "./skip.js";
-import { OTIS_WORDS, OTIS_GAP, OTIS_ROOM, OTIS_CHASE, OTIS_SCORE, otisBonus, drawOtisBack, drawOtisFace, drawTreat, drawPaw, paintOtisRoom } from "./spacesuit-otis.js";
+import { OTIS_WORDS, OTIS_GAP, OTIS_ROOM, OTIS_CHASE, OTIS_SCORE, GALLOP_HZ, otisBonus, drawOtisBack, drawOtisFace, drawTreat, drawPaw, paintOtisRoom } from "./spacesuit-otis.js";
 const WORDS = Object.freeze({
   win: "Made it out!",
   lose: "The octopus got your hat!",
@@ -107,6 +107,14 @@ const SWING = 0.34;
 const NEAR = 16;
 const GRAB_TAKE = 0.45;
 const LAND = 0.14;
+// Running into something head-on: he is knocked back for `back` seconds (starting at `speed` backward, slowing to a
+// stop), then stumbles and gets his speed back by `len`; then he gets past it the way it asks (a hop over a pipe or a
+// crate, a duck under a bar, a step round a block).
+const BUMP = Object.freeze({ back: 0.2, len: 0.7, speed: 160 });
+// Coming down on a pipe or a crate with his feet no more than TOP_TOL below its top, he lands on it and runs along
+// it; lower than that he hits its side. Off its far edge he falls with the jump's own gravity.
+const TOP_TOL = 5;
+const FALL_G = (8 * JUMP_H) / (JUMP_T * JUMP_T);
 const INK = "#1e2430";
 const SUIT = "#f4f6f8";
 const SUIT_SHADE = "#d5e2ee";
@@ -728,6 +736,14 @@ export function startSpacesuitFeel(canvas, options) {
   let jumpT = 0;
   // Standing on a row of crates in a FOREVER hop chain: the height he stands at, and the height a jump left from.
   let perch = 0;
+  // The pipe or crate he is standing on (not a hop row), how fast he is falling, and his height a frame ago.
+  let onTop = null;
+  let fallV = 0;
+  let lastH = 0;
+  // The head-on hit he is recovering from: when, and the piece (null for a missed corner, which has no knock back).
+  let bumpAt = -10;
+  let bumpPiece = null;
+  let bumpRecovered = true;
   let jumpBase = 0;
   let jumpQueued = false;
   let pointerDuck = false;
@@ -749,6 +765,12 @@ export function startSpacesuitFeel(canvas, options) {
   let otis = "";
   let otisGap = null;
   let roomT = 0;
+  // JUMPs pressed in Otis's room so far (OTIS_ROOM.waits: onto the octopus, onto Otis, out of the hole).
+  let roomTaps = 0;
+  // The size the Otis bubble's words were last drawn at (for the tests).
+  let otisLineSize = 0;
+  // Always running, for the JUMP button's pulse while the run's own clock is stopped.
+  let pulseT = 0;
   let catchT = 0;
   let otisT = 0;
   let otisLead = 0;
@@ -827,6 +849,8 @@ export function startSpacesuitFeel(canvas, options) {
   let bestStars = null;
   const got = new Set();
   const cleared = new Set();
+  // Pipes and crates he is already over or past, still live for landing on, but no longer the next thing to act on.
+  const passing = new Set();
   const flies = [];
   const hits = [];
   const wobble = {};
@@ -879,12 +903,23 @@ export function startSpacesuitFeel(canvas, options) {
         : { x: margin, y: 8, w: 118, h: 48 },
       again: offer ? { x: bx3, y: by, w: bw3, h: 56 } : { x: bx, y: by, w: bw, h: 56 },
       forever: offer ? { x: bx3 + bw3 + gapB, y: by, w: bw3, h: 56 } : { x: -1000, y: -1000, w: 0, h: 0 },
-      home: card === "otis" ? { x: bx, y: by, w: bw, h: 56 } : { x: -1000, y: -1000, w: 0, h: 0 },
-      keep: card === "otis" ? { x: bx + bw + gapB, y: by, w: bw, h: 56 } : { x: -1000, y: -1000, w: 0, h: 0 },
+      home: card === "otis" ? otisChoice(v, cw, ch, panelY, 0) : { x: -1000, y: -1000, w: 0, h: 0 },
+      keep: card === "otis" ? otisChoice(v, cw, ch, panelY, 1) : { x: -1000, y: -1000, w: 0, h: 0 },
       next: offer ? { x: bx3 + (bw3 + gapB) * 2, y: by, w: bw3, h: 56 } : { x: bx + bw + gapB, y: by, w: bw, h: 56 },
       panelY,
       panelH: ch,
     };
+  }
+
+  // Otis's two choices, big for a thumb: on a phone held upright, one above the other across the card; otherwise
+  // side by side. i 0 is Head home, 1 Keep running.
+  function otisChoice(v, cw, ch, panelY, i) {
+    const h = v.phone ? 76 : 88;
+    const x0 = (v.w - cw) / 2 + 16;
+    const bottom = panelY + ch - 16;
+    if (v.phone) return { x: x0, y: bottom - h - (1 - i) * (h + 14), w: cw - 32, h };
+    const w = Math.floor((cw - 32 - 14) / 2);
+    return { x: x0 + i * (w + 14), y: bottom - h, w, h };
   }
 
   function hitRect(p, b) {
@@ -1034,12 +1069,23 @@ export function startSpacesuitFeel(canvas, options) {
     return phase === "play" && u >= 0 && u < 1 ? Math.sin(u * Math.PI) : 0;
   }
 
-  function stumble(id) {
+  function stumble(id, p) {
     if (hits[hits.length - 1] === id) return;
     hits.push(id);
     shake = 0.22;
     wobble[id] = 0.4;
+    // Hit in the air, he drops from where he is, with gravity.
+    if (jumpT > 0) {
+      perch = jumpH();
+      fallV = 0;
+    }
     jumpT = 0;
+    onTop = null;
+    if (p && p.kind !== "gap" && p.kind !== "drop") {
+      bumpAt = playTime;
+      bumpPiece = p;
+      bumpRecovered = false;
+    }
     if (otis === "chase") {
       // No octopus now: a hit just lets Otis pull further ahead.
       otisLead += OTIS_CHASE.hitPush;
@@ -1053,12 +1099,18 @@ export function startSpacesuitFeel(canvas, options) {
     hitCount += 1;
     const close = lastHit > 0 && playTime - lastHit < PAIR;
     lastHit = playTime;
-    if (close || hitCount >= 3 || chase + knock < 30) lose();
+    if (close || hitCount >= 3 || (octoHere() && chase + knock < 30)) lose();
   }
 
   function lose() {
     if (phase !== "play") return;
     finishTime = playTime;
+    if (!octoHere()) {
+      // No octopus behind him (chasing Otis, or with Otis caught): the run ends on the hit itself, with the FOREVER card.
+      phase = "lose";
+      endForever();
+      return;
+    }
     phase = "grab";
     grabT = 0;
     chase = 30;
@@ -1138,6 +1190,12 @@ export function startSpacesuitFeel(canvas, options) {
     octoX = 0;
     jumpT = 0;
     perch = 0;
+    onTop = null;
+    fallV = 0;
+    lastH = 0;
+    bumpAt = -10;
+    bumpPiece = null;
+    bumpRecovered = true;
     jumpBase = 0;
     jumpQueued = false;
     pointerDuck = false;
@@ -1155,6 +1213,7 @@ export function startSpacesuitFeel(canvas, options) {
     otis = "";
     otisGap = null;
     roomT = 0;
+    roomTaps = 0;
     catchT = 0;
     otisT = 0;
     otisLead = 0;
@@ -1198,6 +1257,7 @@ export function startSpacesuitFeel(canvas, options) {
     hits.length = 0;
     got.clear();
     cleared.clear();
+    passing.clear();
     flies.length = 0;
     for (const k in wobble) delete wobble[k];
     if (opts.from > 0) {
@@ -1271,8 +1331,10 @@ export function startSpacesuitFeel(canvas, options) {
   // ---- Otis (spacesuit-otis.js), FOREVER only ----
   const BARKABLE = new Set(["low", "crate", "high", "duct", "swing", "block"]);
 
+  // The octopus falls into Otis's room and stays down there through the chase, and for the rest of the run once he is
+  // caught. If Otis gets away it comes back from behind, and the run goes on as plain FOREVER.
   function octoHere() {
-    return otis !== "chase" && otis !== "catch" && otis !== "room" && otis !== "home";
+    return !otisGap || otis === "gone";
   }
 
   function gapNumber(p) {
@@ -1286,11 +1348,20 @@ export function startSpacesuitFeel(canvas, options) {
     otisGap = p;
     phase = "room";
     roomT = 0;
+    roomTaps = 0;
     jumpT = 0;
     jumpQueued = false;
     swipe = null;
     pointerDuck = false;
     cleared.add(p.id);
+  }
+
+  // The room waits at each step for a JUMP; one pressed a moment early still counts.
+  function roomWaiting() {
+    return phase === "room" && roomTaps < OTIS_ROOM.waits.length && roomT >= OTIS_ROOM.waits[roomTaps];
+  }
+  function roomTap() {
+    if (phase === "room" && roomTaps < OTIS_ROOM.waits.length && roomT >= OTIS_ROOM.waits[roomTaps] - 0.12) roomTaps += 1;
   }
 
   // Back on the catwalk past the gap: clear of a corner's window, with nothing right where he lands.
@@ -1311,6 +1382,12 @@ export function startSpacesuitFeel(canvas, options) {
     laneX = 0;
     octoX = 0;
     perch = 0;
+    passing.clear();
+    onTop = null;
+    fallV = 0;
+    bumpAt = -10;
+    bumpPiece = null;
+    bumpRecovered = true;
     slideT = 0;
     jumpQueued = false;
     const near = s0 + runSpeedAt(s0) * 1.6;
@@ -1377,21 +1454,22 @@ export function startSpacesuitFeel(canvas, options) {
     }
   }
 
-  function octoComesBack() {
-    chase = 170;
-    chaseGoal = 150;
-    knock = KNOCK_MAX;
-    knockAt = playTime - RECOIL_LEN;
+  // After the chase the hit count starts fresh, and the treats go.
+  function afterChase() {
     lastHit = -10;
     hitCount = 0;
-    lungeNext = playTime + 2.5;
-    for (const p of C.pieces) if (p.s < progress) octoPassed.add(p.group || p.id);
     treats.length = 0;
   }
 
   function otisEscapes() {
     otis = "gone";
-    octoComesBack();
+    afterChase();
+    chase = 170;
+    chaseGoal = 150;
+    knock = KNOCK_MAX;
+    knockAt = playTime - RECOIL_LEN;
+    lungeNext = playTime + 2.5;
+    for (const p of C.pieces) if (p.s < progress) octoPassed.add(p.group || p.id);
   }
 
   function catchOtis() {
@@ -1420,7 +1498,7 @@ export function startSpacesuitFeel(canvas, options) {
     together = 0;
     otisLead = 0;
     barkReady = playTime + 0.8;
-    octoComesBack();
+    afterChase();
     const near = progress + runSpeed() * 0.45;
     for (const p of C.pieces) if (p.s >= progress - 20 && p.s < near && !cleared.has(p.id)) gone.add(p.id);
   }
@@ -1454,9 +1532,17 @@ export function startSpacesuitFeel(canvas, options) {
     return Object.assign({ cardTime }, sc, tallyAt(cardTime, shownStars, sc.otis > 0));
   }
 
+  // How far ahead Otis is drawn. The lead itself (the paw on the bar, the catch, the escape) is the real one; past
+  // SHOW_NEAR it is drawn closer in, so even about to escape he stays big and clear ahead of Squatch on a phone.
+  const SHOW_NEAR = 40;
+  const SHOW_K = 0.42;
+  function otisShown() {
+    return otisLead <= SHOW_NEAR ? otisLead : SHOW_NEAR + (otisLead - SHOW_NEAR) * SHOW_K;
+  }
+
   const feet = { air: 0, crouch: 0, h: 0 };
   function otisFeet() {
-    const at = progress + otisLead;
+    const at = progress + (otis === "together" ? 8 : otisShown());
     let air = 0;
     let crouch = 0;
     for (const p of C.pieces) {
@@ -1524,7 +1610,7 @@ export function startSpacesuitFeel(canvas, options) {
     // He weaves from lane to lane, so he is not hidden behind Squatch for long.
     let want = Math.sin(otisT * 0.9) * 0.85;
     for (const p of C.pieces) {
-      const d = p.s - (progress + otisLead);
+      const d = p.s - (progress + otisShown());
       if (d > -20 && d < 140 && (p.kind === "block" || p.kind === "drop") && !gone.has(p.id)) {
         want = openLaneOf(p, 0);
         break;
@@ -1557,7 +1643,10 @@ export function startSpacesuitFeel(canvas, options) {
     if (forever) growForever(C, progress + SEE + 1400);
     playTime += dt;
     const spd = runSpeed();
-    progress += spd * dt;
+    const move = bumpMove(spd);
+    progress += move * dt;
+    // Knocked back, he never goes back round a corner he has turned.
+    if (move < 0 && turned > 0) progress = Math.max(progress, C.corners[turned - 1].s + 1);
     tickTurn(dt);
     if (phase !== "play") return;
     stride += dt * 14;
@@ -1586,10 +1675,13 @@ export function startSpacesuitFeel(canvas, options) {
     chase += (chaseGoal - chase) * Math.min(1, dt * pull);
     knock -= knock * Math.min(1, dt * KNOCK_PULL);
     if (knock < 0.5) knock = 0;
-    if (jumpQueued && jumpT <= 0) {
+    if (!bumpRecovered && playTime - bumpAt >= BUMP.back) recoverFromBump();
+    if (jumpQueued && jumpT <= 0 && !bumping()) {
       jumpT = JUMP_T;
       jumpBase = perch;
       perch = 0;
+      onTop = null;
+      fallV = 0;
       // Close enough, one jump grabs Otis.
       if (otis === "chase" && otisT >= OTIS_CHASE.dashLen && otisLead <= OTIS_CHASE.catchAt) {
         catchOtis();
@@ -1597,16 +1689,30 @@ export function startSpacesuitFeel(canvas, options) {
       }
     }
     jumpQueued = false;
-    if (forever) {
-      const row = rowUnder();
-      if (row && jumpT > 0 && jumpT < JUMP_T * 0.5 && jumpH() <= STEP_TOP + 6) {
-        jumpT = 0;
-        perch = STEP_TOP;
-        landT = LAND;
-      } else if (!row && jumpT <= 0 && perch > 0) perch = Math.max(0, perch - dt * 190);
-      // Once he is down under a long slide he stays down to its end, from a swipe as well as the held DUCK button.
-      if (duckingNow() && underSlide()) slideT = Math.max(slideT, 0.12);
+    const row = forever ? rowUnder() : null;
+    if (row && jumpT > 0 && jumpT < JUMP_T * 0.5 && jumpH() <= STEP_TOP + 6) {
+      jumpT = 0;
+      perch = STEP_TOP;
+      fallV = 0;
+      landT = LAND;
     }
+    // With nothing under him he falls with the jump's gravity, onto the next crate row if one comes under him in time.
+    if (jumpT <= 0 && perch > 0 && !onTop && !(row && perch >= STEP_TOP - 0.5)) {
+      if (row && perch >= STEP_TOP - TOP_TOL) {
+        perch = STEP_TOP;
+        fallV = 0;
+        landT = LAND;
+      } else {
+        fallV += FALL_G * dt;
+        perch = Math.max(0, perch - fallV * dt);
+        if (perch <= 0) {
+          fallV = 0;
+          landT = LAND;
+        }
+      }
+    }
+    // Once he is down under a long slide he stays down to its end, from a swipe as well as the held DUCK button.
+    if (forever && duckingNow() && underSlide()) slideT = Math.max(slideT, 0.12);
 
     const h = jumpH();
     for (const star of C.stars) {
@@ -1636,10 +1742,50 @@ export function startSpacesuitFeel(canvas, options) {
         if (octoTrips(p) && !hits.includes(key)) octoTrip();
       }
       if (cleared.has(p.id)) continue;
+      // A pipe or a crate he comes down on, feet at its top or no more than TOP_TOL under it, he lands on and runs
+      // along; off its far edge he falls. Feet that high going over it are not a hit either.
+      if ((p.kind === "low" || p.kind === "crate") && !p.hop) {
+        const top = PIPE_TOP + 1;
+        const back = p.kind === "crate" ? -38 : -12;
+        const over = ahead <= 12 && ahead >= back;
+        if (onTop === p) {
+          if (over) {
+            perch = top;
+            continue;
+          }
+          onTop = null;
+          fallV = 0;
+          cleared.add(p.id);
+          continue;
+        }
+        // Past its far edge, coming down behind it is the floor, not the pipe.
+        if (ahead < back) {
+          cleared.add(p.id);
+          continue;
+        }
+        const hh = jumpH();
+        if (ahead <= 16 && ahead >= back && (hh > 0 || lastH > 0)) {
+          // His feet crossed its top coming down this frame: he lands on it.
+          if (over && hh <= top && hh <= lastH && lastH >= top - TOP_TOL) {
+            passing.add(p.id);
+            onTop = p;
+            jumpT = 0;
+            perch = top;
+            fallV = 0;
+            landT = LAND;
+            continue;
+          }
+          if (hh >= top - TOP_TOL) {
+            if (ahead <= 12) passing.add(p.id);
+            continue;
+          }
+        }
+      }
       if (ahead < -40 - (forever ? spd * dt : 0)) {
         cleared.add(p.id);
         continue;
       }
+      if (p === bumpPiece) continue;
       if (p.kind === "boost") {
         if (ahead > 16) continue;
         if (Math.abs(laneX - p.lane) < 0.6) {
@@ -1660,14 +1806,46 @@ export function startSpacesuitFeel(canvas, options) {
           return;
         }
         if ((p.kind === "gap" || p.kind === "drop") && otis !== "chase") lose();
-        else stumble(p.group || p.id);
+        else stumble(p.group || p.id, p);
+      }
+      // A pipe or a crate stays live until he is past its far edge, so a jump that comes down on it lands on it.
+      if ((p.kind === "low" || p.kind === "crate") && !p.hop && ahead >= (p.kind === "crate" ? -38 : -12)) {
+        passing.add(p.id);
+        continue;
       }
       cleared.add(p.id);
       if (phase !== "play") return;
     }
 
+    lastH = jumpH();
     tickOtis(dt);
     if (progress >= C.length) beginEnding();
+  }
+
+  function bumping() {
+    return !!bumpPiece && playTime - bumpAt < BUMP.len;
+  }
+
+  // His speed along the track just after a head-on hit: knocked back, then back up to speed.
+  function bumpMove(spd) {
+    if (!bumping()) return spd;
+    const u = playTime - bumpAt;
+    if (u < BUMP.back) return -BUMP.speed * (1 - u / BUMP.back);
+    return spd * ((u - BUMP.back) / (BUMP.len - BUMP.back));
+  }
+
+  // Back on his feet in front of the thing he hit: over a pipe or crate, under a bar, round a block.
+  function recoverFromBump() {
+    bumpRecovered = true;
+    const p = bumpPiece;
+    if (!p || phase !== "play") return;
+    if (p.kind === "low" || p.kind === "crate") {
+      jumpT = JUMP_T;
+      jumpBase = perch;
+      perch = 0;
+      fallV = 0;
+    } else if (p.kind === "high" || p.kind === "duct" || p.kind === "swing") slideT = Math.max(slideT, 0.8);
+    else if (p.kind === "block") lane = openLaneOf(p, lane);
   }
 
   function beginEnding() {
@@ -1698,7 +1876,7 @@ export function startSpacesuitFeel(canvas, options) {
     let best = null;
     for (const p of C.pieces) {
       if (p.kind === "boost") continue;
-      if (cleared.has(p.id) || gone.has(p.id)) continue;
+      if (cleared.has(p.id) || gone.has(p.id) || passing.has(p.id)) continue;
       const ahead = p.s - progress;
       if (ahead < -36 || ahead > spd * 1.15) continue;
       const lane = p.kind === "drop" || p.kind === "block" ? openLane(p) : p.lane;
@@ -1736,7 +1914,7 @@ export function startSpacesuitFeel(canvas, options) {
       bestLine: card === "forever" ? foreverBestLine() : "",
       tally: card === "forever" ? foreverTally() : null,
       jumpQueued,
-      otis: { stage: otis, gap: otisGap ? gapNumber(otisGap) : 0, roomT, catchT, lead: otisLead, sniff: sniffing(), line: otis === "chase" && lineT >= 0 && lineT < OTIS_CHASE.lineLen, together, barked: barkId, barkT, side: otisSide, inBlock: otis === "together" && laneBlocked(Math.round(laneX + (otisSide * 30) / LANE), -12, 12), treats: treatsGot, treatsAhead: treats.filter((t) => !t.got && t.s > progress).length, treatTurn, treatLane: (treats.find((t) => !t.got && t.s > progress + 20) || { lane: null }).lane },
+      otis: { stage: otis, gap: otisGap ? gapNumber(otisGap) : 0, roomT, roomTaps, roomWait: roomWaiting(), lineSize: otisLineSize, catchT, lead: otisLead, sniff: sniffing(), line: otis === "chase" && lineT >= 0 && lineT < OTIS_CHASE.lineLen, together, barked: barkId, barkT, side: otisSide, inBlock: otis === "together" && laneBlocked(Math.round(laneX + (otisSide * 30) / LANE), -12, 12), selfBlocked: otis === "together" && laneBlocked(Math.round(laneX), -12, 12), treats: treatsGot, treatsAhead: treats.filter((t) => !t.got && t.s > progress).length, treatTurn, treatLane: (treats.find((t) => !t.got && t.s > progress + 20) || { lane: null }).lane },
       // For the sims only: what is on the walkway ahead, as far as he can see.
       upcoming: opts.look ? C.pieces.filter((p) => p.kind !== "boost" && !cleared.has(p.id) && !gone.has(p.id) && p.s - progress > -40 && p.s - progress < SEE).map((p) => ({ id: p.id, group: p.group, kind: p.kind, ahead: p.s - progress, lane: p.kind === "drop" || p.kind === "block" ? openLane(p) : p.lane })) : null,
       lean: leanNow,
@@ -1747,6 +1925,12 @@ export function startSpacesuitFeel(canvas, options) {
       best: { time: bestTime, stars: bestStars },
       bar: phase === "play" && !forever,
       ending: endingT,
+      onTop: onTop ? onTop.id : "",
+      falling: fallV > 0,
+      bump: bumping() ? playTime - bumpAt : -1,
+      bumpKind: bumping() ? bumpPiece.kind : "",
+      grate: phase === "ending" || phase === "win" ? grateMove() : null,
+      squeeze: phase === "ending" || phase === "win" ? Math.max(0, Math.min(1, (endingT - DANCE - SQUEEZE_AT) / SQUEEZE_LEN)) : 0,
       x: progress,
       seconds: phase === "play" ? playTime : finishTime,
       clock: feelClock(phase === "play" ? playTime : finishTime),
@@ -1794,6 +1978,10 @@ export function startSpacesuitFeel(canvas, options) {
         homeY: m.home.y + m.home.h / 2,
         keepX: m.keep.x + m.keep.w / 2,
         keepY: m.keep.y + m.keep.h / 2,
+        homeW: m.home.w,
+        homeH: m.home.h,
+        keepW: m.keep.w,
+        keepH: m.keep.h,
         foreverX: m.forever.x + m.forever.w / 2,
         foreverY: m.forever.y + m.forever.h / 2,
         nextX: m.next.x + m.next.w / 2,
@@ -1806,6 +1994,12 @@ export function startSpacesuitFeel(canvas, options) {
 
   function sampleDrive() {
     usingDrive = !!drive;
+    if (drive && phase === "room") {
+      const r = drive(snapshot()) || {};
+      if (r.jump && !wasJ) roomTap();
+      wasJ = !!r.jump;
+      return;
+    }
     if (!drive || phase !== "play") return;
     const d = drive(snapshot()) || {};
     driveDuck = !!(d.duck || d.slide);
@@ -1920,6 +2114,7 @@ export function startSpacesuitFeel(canvas, options) {
     const move = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "KeyW", "KeyA", "KeyS", "KeyD", "Space", "Enter"];
     if (move.indexOf(e.code) >= 0) e.preventDefault();
     keys[e.code] = true;
+    if (!e.repeat && phase === "room" && (e.code === "ArrowUp" || e.code === "KeyW" || e.code === "Space")) roomTap();
     if (e.repeat || phase !== "play") return;
     if (e.code === "ArrowLeft" || e.code === "KeyA") nudgeLane(-1);
     if (e.code === "ArrowRight" || e.code === "KeyD") nudgeLane(1);
@@ -1941,7 +2136,11 @@ export function startSpacesuitFeel(canvas, options) {
       else if (hitRect(p, m.keep)) chooseKeep();
       return;
     }
-    if (phase === "intro" || phase === "room" || phase === "catch") return;
+    if (phase === "room") {
+      if (hitRect(p, m.jump)) roomTap();
+      return;
+    }
+    if (phase === "intro" || phase === "catch") return;
     if (card === "win") {
       if (cardTime < 0.25) return;
       if (hitRect(p, m.next)) endWin();
@@ -2530,7 +2729,7 @@ export function startSpacesuitFeel(canvas, options) {
     for (const p of C.pieces) {
       const z = PLAYER_Z + (p.s - progress);
       // A crate row he is up on draws under him.
-      const far = z >= PLAYER_Z || (up && p.hop && z > PLAYER_Z - 40);
+      const far = z >= PLAYER_Z || p === onTop || (up && p.hop && z > PLAYER_Z - 40);
       if (gone.has(p.id) && !(p.id === barkId && barkT < 0.5)) continue;
       if (z > 55 && z < PLAYER_Z + SEE && (near ? !far : far)) list.push({ p, z });
     }
@@ -2545,7 +2744,7 @@ export function startSpacesuitFeel(canvas, options) {
       if (z >= 70 && z <= PLAYER_Z + SEE && (near ? z < PLAYER_Z : z >= PLAYER_Z)) list.push({ tr, z });
     }
     // Otis always draws behind Squatch: caught, he sits in his raised arms with the hands over him.
-    if (!near && (otis === "chase" || otis === "catch" || otis === "together")) list.push({ dog: true, z: PLAYER_Z + (otis === "together" ? 8 : otisLead) });
+    if (!near && (otis === "chase" || otis === "catch" || otis === "together")) list.push({ dog: true, z: PLAYER_Z + (otis === "together" ? 8 : otisShown()) });
     return list.sort((a, b) => b.z - a.z);
   }
 
@@ -2570,12 +2769,14 @@ export function startSpacesuitFeel(canvas, options) {
     const lx = otis === "together" ? laneX * LANE + otisSide * 30 : otisX * LANE * (1 - up) + laneX * LANE * up;
     const q = project(lx, f.h * (1 - up) + up * 30, z);
     const deck = project(lx, 0, z);
-    const sc = q.s * 0.3;
+    // Running away he is drawn bigger the farther ahead he is, so he never shrinks to a speck.
+    const sc = q.s * 0.3 * (otis === "together" ? 1 : 1.12 + 0.6 * Math.min(1, Math.max(0, z - PLAYER_Z) / 230));
     dropShadow(deck.x, deck.y - 2, sc * 26 * (1 - f.air * 0.3), sc * 7);
     const sniff = sniffing();
     const still = sniff || phase !== "play";
-    otisPose.run = still ? 0 : stride * 1.1;
-    otisPose.air = f.air > 0.05 ? 1 : 0;
+    otisPose.run = playTime * GALLOP_HZ;
+    otisPose.go = still ? 0 : 1;
+    otisPose.air = f.air > 0.05 ? Math.min(1, f.air * 1.6) : 0;
     otisPose.crouch = Math.max(f.crouch, sniff ? 0.45 : 0);
     otisPose.wag = Math.sin(playTime * 14) * 6;
     otisPose.bark = otis === "together" && barkT < 0.4;
@@ -2585,7 +2786,7 @@ export function startSpacesuitFeel(canvas, options) {
     otisHead.s = sc;
   }
   const otisHead = { x: 0, y: 0, s: 1 };
-  const otisPose = { run: 0, air: 0, crouch: 0, wag: 0, bark: false };
+  const otisPose = { run: 0, go: 0, air: 0, crouch: 0, wag: 0, bark: false };
 
   function paintPiece(p, z) {
     const wob = wobble[p.group || p.id] || 0;
@@ -3244,9 +3445,10 @@ export function startSpacesuitFeel(canvas, options) {
   function heroPose() {
     const h = jumpH();
     const since = playTime - lastHit;
-    const stum = phase === "play" && lastHit > 0 && since < 0.45 ? 1 - since / 0.45 : 0;
+    const stumLen = bumping() ? BUMP.len : 0.45;
+    const stum = phase === "play" && lastHit > 0 && since < stumLen ? 1 - since / stumLen : 0;
     const pop = hatPop();
-    const air = jumpT > 0 ? Math.min(1, Math.sin(Math.min(1, 1 - jumpT / JUMP_T) * Math.PI) * 1.8) : 0;
+    const air = jumpT > 0 ? Math.min(1, Math.sin(Math.min(1, 1 - jumpT / JUMP_T) * Math.PI) * 1.8) : fallV > 0 ? 0.7 : 0;
     return {
       h,
       stum,
@@ -3577,7 +3779,7 @@ export function startSpacesuitFeel(canvas, options) {
     const cx = b.x + r;
     const cy = b.y + r;
     if (glow) {
-      const pulse = 0.55 + 0.45 * Math.sin(playTime * 7);
+      const pulse = 0.55 + 0.45 * Math.sin(pulseT * 7);
       ctx.beginPath();
       ctx.arc(cx, cy, r + 8, 0, Math.PI * 2);
       ctx.lineWidth = 7;
@@ -3602,17 +3804,17 @@ export function startSpacesuitFeel(canvas, options) {
 
   // The labels the card drew, left to right, for the tests (kept, not made each frame).
   const cardLabels = [];
-  function cardButton(b, label) {
+  function cardButton(b, label, big) {
     cardLabels.push(label);
     ctx.beginPath();
-    ctx.roundRect(b.x, b.y, b.w, b.h, 28);
+    ctx.roundRect(b.x, b.y, b.w, b.h, Math.min(28, b.h / 2));
     ctx.fillStyle = "#2bc48a";
     ctx.fill();
     ctx.lineWidth = 3;
     ctx.strokeStyle = "#1e2430";
     ctx.stroke();
     ctx.fillStyle = "#ffffff";
-    let size = 16;
+    let size = big ? 28 : 16;
     ctx.font = "bold " + size + 'px "Trebuchet MS", Arial, sans-serif';
     while (size > 14 && ctx.measureText(label).width > b.w - 12) {
       size -= 1;
@@ -3709,17 +3911,24 @@ export function startSpacesuitFeel(canvas, options) {
     if (otis !== "chase" || phase !== "play" || lineT < 0 || lineT >= OTIS_CHASE.lineLen) return;
     const hero = heroAt(jumpH());
     const top = hero.y + (HEAD_Y - HELMET_R - 10) * heroScale();
-    ctx.font = "bold " + (V.phone ? 18 : 22) + 'px "Trebuchet MS", Arial, sans-serif';
+    // Big enough to read at a glance on a 360 px phone; it shrinks only if the screen is narrower still.
+    let size = V.phone ? 26 : 30;
+    ctx.font = "bold " + size + 'px "Trebuchet MS", Arial, sans-serif';
+    while (size > 18 && ctx.measureText(WORDS.otisLine).width + 44 > V.w - 16) {
+      size -= 1;
+      ctx.font = "bold " + size + 'px "Trebuchet MS", Arial, sans-serif';
+    }
+    otisLineSize = size;
     const tw = ctx.measureText(WORDS.otisLine).width;
-    const bw = tw + 28;
-    const bh = V.phone ? 40 : 46;
+    const bw = tw + 44;
+    const bh = Math.round(size * 2.15);
     const bx = Math.max(8, Math.min(V.w - bw - 8, hero.x - bw / 2));
     const by = Math.max(V.phone ? 110 : 96, top - bh - 14);
     ctx.beginPath();
-    ctx.roundRect(bx, by, bw, bh, 14);
-    ctx.moveTo(hero.x - 9, by + bh);
-    ctx.lineTo(hero.x, by + bh + 12);
-    ctx.lineTo(hero.x + 9, by + bh);
+    ctx.roundRect(bx, by, bw, bh, 18);
+    ctx.moveTo(hero.x - 12, by + bh);
+    ctx.lineTo(hero.x, by + bh + 16);
+    ctx.lineTo(hero.x + 12, by + bh);
     ctx.fillStyle = "#f4f1ea";
     ctx.fill();
     ctx.lineWidth = 3;
@@ -4458,13 +4667,13 @@ export function startSpacesuitFeel(canvas, options) {
       cardButton(m.give, WORDS.giveUp);
     } else if (card === "otis") {
       // Caught: Squatch and Otis together, and the two choices; it waits for a tap.
-      const room = m.home.y - m.panelY;
+      const room = Math.min(m.home.y, m.keep.y) - m.panelY;
       const r = Math.max(26, Math.min(50, room * 0.2, V.w * 0.1));
       const fy = m.panelY + room * 0.5;
       drawSquatchHead(ctx, V.w / 2 - r * 1.3, fy, r);
       drawOtisFace(ctx, V.w / 2 + r * 1.25, fy - r * 0.1, r * 0.7);
-      cardButton(m.home, WORDS.headHome);
-      cardButton(m.keep, WORDS.keepRunning);
+      cardButton(m.home, WORDS.headHome, true);
+      cardButton(m.keep, WORDS.keepRunning, true);
     } else if (card === "win") {
       ctx.font = "bold " + (V.phone ? 28 : 34) + 'px "Trebuchet MS", Arial, sans-serif';
       ctx.fillText(feelClock(finishTime), V.w / 2, row(108));
@@ -4492,7 +4701,11 @@ export function startSpacesuitFeel(canvas, options) {
     if (card) paintCard();
     else if (phase === "ending") paintEnding();
     else if (phase === "intro") paintSpacesuitIntro(ctx, V.w, V.h, introT, { hall: hallView, guests: guestArt, outfit: partyOutfit });
-    else if (phase === "room") paintOtisRoom(ctx, V.w, V.h, roomT, { guests: guestArt, outfit: partyOutfit, planet: paintJupiter });
+    else if (phase === "room") {
+      paintOtisRoom(ctx, V.w, V.h, roomT, { guests: guestArt, outfit: partyOutfit, planet: paintJupiter });
+      // His JUMP button, pulsing while the room waits for it.
+      roundButton(layout().jump, WORDS.jump, false, roomWaiting());
+    }
     else paintWorld();
   }
 
@@ -4521,12 +4734,15 @@ export function startSpacesuitFeel(canvas, options) {
     last = t;
     syncView();
     tickRunMusic(dt);
+    pulseT += dt;
     if (card) cardTime += dt * speedMul;
     else if (phase === "intro") {
       introT += dt * speedMul;
       if (introT >= INTRO_LEN) phase = "play";
     } else if (phase === "room") {
-      roomT += dt * speedMul;
+      sampleDrive();
+      const stopAt = roomTaps < OTIS_ROOM.waits.length ? OTIS_ROOM.waits[roomTaps] : Infinity;
+      roomT = Math.min(stopAt, roomT + dt * speedMul);
       if (roomT >= OTIS_ROOM.len) startChase();
     } else if (phase === "catch") {
       catchT += dt * speedMul;
@@ -4561,7 +4777,7 @@ export function startSpacesuitFeel(canvas, options) {
         if (onTick) onTick(snapshot());
       }
     }
-    showSkip((phase === "intro" && introT >= SKIP.after) || (phase === "room" && roomT >= SKIP.after));
+    showSkip(phase === "intro" && introT >= SKIP.after);
     if (phase !== "play" && onTick) onTick(snapshot());
     paint();
   }
@@ -4588,7 +4804,6 @@ export function startSpacesuitFeel(canvas, options) {
         ev.preventDefault();
         ev.stopPropagation();
         if (phase === "intro" && introT >= SKIP.after) phase = "play";
-        else if (phase === "room" && roomT >= SKIP.after) roomT = OTIS_ROOM.len;
         showSkip(false);
       };
       skipBtn.addEventListener("pointerdown", press);

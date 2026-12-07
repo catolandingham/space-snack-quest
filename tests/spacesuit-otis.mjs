@@ -1,6 +1,6 @@
 /**
  * Otis, the FOREVER Easter egg in Spacesuit Parkour (Brian, Dec 7 2026): the third gap drops Squatch into Otis's room,
- * then we chase Otis; a catch offers "Head home" or "Keep running", an escape brings the octopus back.
+ * then we chase Otis; a catch offers "Head home" or "Keep running" (the octopus stays down in the hole); an escape brings it back.
  *   SSQ_PORT_OFFSET=7200 node tests/spacesuit-otis.mjs
  * The page's frames are stepped by the test (1/30 s each), so every run here plays the same way every time.
  */
@@ -75,7 +75,12 @@ const puppeteer = (await import("puppeteer-core")).default;
 const browser = await puppeteer.launch({ executablePath: chromePath(), headless: "new", args: ["--no-sandbox", "--disable-gpu"] });
 
 // mode: "catch" steers to treats and jumps at Otis when close; "escape" never jumps at him; "allgaps" jumps every gap.
+// In Otis's room every mode presses JUMP each time the room waits (unless window.__noRoomTaps).
 const DRIVE = `function (s) {
+  if (s.phase === "room") {
+    window.__roomPulse = ((window.__roomPulse || 0) + 1) % 8;
+    return { jump: !window.__noRoomTaps && s.otis.roomWait && window.__roomPulse < 4 };
+  }
   if (s.phase !== "play") return {};
   var duck = false, jump = false, left = false, right = false;
   var a = s.act, o = s.otis || {};
@@ -131,13 +136,18 @@ async function boot(page, seed, from, mode) {
     window.__mode = mode;
     window.__state = null;
     window.__result = null;
-    window.__seen = { chaseOcto: false, line: false, sniff: false, treatDrop: 0, hitPush: 0, maxLead: 0, stages: [], barkNext: null, keepHeight: 0, catchQueued: null, inBlock: 0, sides: {} };
+    window.__noRoomTaps = false;
+    window.__seen = { afterOcto: 0, grabAfter: 0, lineSize: 0, roomWaits: [], chaseOcto: false, line: false, sniff: false, treatDrop: 0, hitPush: 0, maxLead: 0, stages: [], barkNext: null, keepHeight: 0, catchQueued: null, inBlock: 0, sides: {} };
     let last = null;
     window.__game = startSpacesuitFeel(document.getElementById("game"), {
       forever: true, seed, from, look: true, drive: (0, eval)("(" + drive + ")"),
       onTick: (s) => {
         const w = window.__seen;
         if (w.stages[w.stages.length - 1] !== s.otis.stage) w.stages.push(s.otis.stage);
+        if (s.otis.gap && s.octopus) w.afterOcto++;
+        if (s.otis.gap && s.phase === "grab") w.grabAfter++;
+        if (s.otis.line) w.lineSize = Math.max(w.lineSize || 0, s.otis.lineSize);
+        if (s.otis.roomWait && w.roomWaits[w.roomWaits.length - 1] !== s.otis.roomTaps) w.roomWaits.push(s.otis.roomTaps);
         if (s.otis.stage === "chase" && s.phase === "play") {
           if (s.octopus) w.chaseOcto = true;
           if (s.otis.line) w.line = true;
@@ -155,7 +165,11 @@ async function boot(page, seed, from, mode) {
         if (s.otis.stage === "together" && s.otis.together < 0.5) w.keepHeight = Math.max(w.keepHeight, s.height);
         if (s.phase === "catch" && last && last.phase === "play") w.catchQueued = s.jumpQueued;
         if (s.otis.stage === "together" && s.phase === "play") {
-          if (s.otis.inBlock) w.inBlock++;
+          // Otis's own choice of side: a frame where Squatch himself runs into the block or drop is his miss, not Otis's.
+          if (s.otis.inBlock && !s.otis.selfBlocked) {
+            w.inBlock++;
+            if (!w.inBlockAt) w.inBlockAt = { x: Math.round(s.x), lane: s.lane, laneX: +s.laneX.toFixed(2), side: +s.otis.side.toFixed(2), bump: +s.bump.toFixed(2), hits: s.hits.slice(-2) };
+          }
           const k = String(Math.round(s.otis.side));
           w.sides[k] = (w.sides[k] || 0) + 1;
         }
@@ -204,20 +218,35 @@ const G = Object.fromEntries(SEEDS.map((seed) => [seed, gapsOf(seed)]));
 
   // Falling into the third gap opens his room.
   await boot(page, 777, G[777][2].s - 900, "catch");
+  await page.evaluate(() => { window.__noRoomTaps = true; });
   const room = await stepUntil(page, (s) => s.phase === "room", 40);
   check("falling into the third gap drops Squatch into Otis's room instead of ending the run", room && room.otis.stage === "room" && room.otis.gap === 3 && Math.abs(room.x - G[777][2].s) < 140, pick(room));
-  const keysInRoom = await page.evaluate(async () => {
-    window.__step(10);
-    for (const k of ["Space", "Enter", "ArrowUp"]) { window.dispatchEvent(new KeyboardEvent("keydown", { code: k, key: k === "Space" ? " " : k })); window.__step(2); }
-    return window.__state.phase;
-  });
-  check("keys do not skip the room before its SKIP shows", keysInRoom === "room", keysInRoom);
-  const chase = await stepUntil(page, (s) => s.otis.stage === "chase" && s.phase === "play", 10);
-  check("the room plays by itself, then the chase starts", !!chase, pick(chase));
+  const key = (k) => page.evaluate((k) => { window.dispatchEvent(new KeyboardEvent("keydown", { code: k, key: k === "Space" ? " " : k })); window.dispatchEvent(new KeyboardEvent("keyup", { code: k, key: k === "Space" ? " " : k })); window.__step(2); return window.__state.otis.roomTaps; }, k);
+  await page.evaluate(() => window.__step(10));
+  const early = [await key("Space"), await key("ArrowUp")];
+  check("JUMP before the room is ready does nothing (the octopus and Otis come first)", early.join() === "0,0" && (await page.evaluate(() => window.__state.phase)) === "room", early);
+  const wait1 = await stepUntil(page, (s) => s.otis.roomWait, 10);
+  const held1 = await page.evaluate(() => { window.__step(150); return window.__state; });
+  check("then the room waits for JUMP: five seconds later it is still waiting, nothing moved on", wait1 && held1.phase === "room" && held1.otis.roomWait && held1.otis.roomTaps === 0 && held1.otis.roomT === wait1.otis.roomT, { t1: wait1 && wait1.otis.roomT, t2: held1.otis.roomT });
+  check("the octopus never shows behind him in the room", room && room.octopus === false && held1.octopus === false);
+  check("Enter is not JUMP in the room", (await key("Enter")) === 0);
+  await clickTarget(page, "jump");
+  const t1 = await page.evaluate(() => window.__state.otis.roomTaps);
+  const wait2 = await stepUntil(page, (s) => s.otis.roomWait, 3);
+  const held2 = await page.evaluate(() => { window.__step(90); return window.__state.otis; });
+  check("a tap on JUMP hops him onto the octopus, then the room waits again", t1 === 1 && wait2 && held2.roomWait && held2.roomTaps === 1, { t1, held2 });
+  const t2 = await key("Space");
+  const wait3 = await stepUntil(page, (s) => s.otis.roomWait, 3);
+  const held3 = await page.evaluate(() => { window.__step(90); return window.__state.otis; });
+  check("Space (JUMP) hops him onto Otis, then it waits for the last JUMP", t2 === 2 && wait3 && held3.roomWait && held3.roomTaps === 2, { t2, held3 });
+  const t3 = await key("ArrowUp");
+  const chase = await stepUntil(page, (s) => s.otis.stage === "chase" && s.phase === "play", 4);
+  check("the third JUMP leaps him out; Otis leaps out after him and the chase starts", t3 === 3 && !!chase, { t3, chase: pick(chase) });
   const caught = await stepUntil(page, (s) => s.phase === "otis" || s.otis.stage === "gone", 90);
   const seen = await page.evaluate(() => window.__seen);
   check("a careful player catches Otis (one jump when close)", caught && caught.phase === "otis" && caught.otis.stage === "catch", pick(caught));
   check("the octopus is gone for the whole chase", seen.chaseOcto === false && seen.stages.join(",").startsWith(",room,chase,catch"), seen);
+  check("the room waited three times, once for each JUMP", JSON.stringify(seen.roomWaits) === "[0,1,2]", seen.roomWaits);
   check('"Otis, come back!" shows when he runs off', seen.line === true);
   check("Otis stops to sniff in the chase", seen.sniff === true);
   check("a treat closes the gap on Otis", seen.treatDrop >= OTIS_CHASE.treatPull - 1, seen);
@@ -255,9 +284,11 @@ const G = Object.fromEntries(SEEDS.map((seed) => [seed, gapsOf(seed)]));
   await page.evaluate(() => window.__step(15));
   const caughtSeen = await page.evaluate(() => window.__seen);
   check("the jump that grabs him is used up by the catch (none left queued)", caughtSeen.catchQueued === false, caughtSeen.catchQueued);
+  const lt = await page.evaluate(() => window.__state.targets);
   await clickTarget(page, "keep");
   const tog = await stepUntil(page, (s) => s.otis.stage === "together" && s.phase === "play", 3);
-  check("Keep running: they run on together and the octopus comes back", tog && tog.octopus === true, pick(tog));
+  check("Keep running: they run on together, and the octopus stays in the hole (no chaser)", tog && tog.octopus === false, pick(tog));
+  check("in landscape the two choices sit side by side, 80+ px tall", lt.homeY === lt.keepY && lt.homeH >= 80 && lt.homeW >= 200 && lt.keepX > lt.homeX, lt);
   const bark = await stepUntil(page, (s) => !!s.otis.barked, 20);
   check("Otis barks one obstacle away", !!bark, pick(bark));
   const barkSeen = await page.evaluate(() => window.__seen);
@@ -268,23 +299,27 @@ const G = Object.fromEntries(SEEDS.map((seed) => [seed, gapsOf(seed)]));
   check("Keep running scores the seconds together (x2) on the FOREVER total", end && end.otis.stage === "together" && end.otis.together > 3 && end.tally.otis === Math.round(end.otis.together) && end.tally.total === end.tally.run + end.tally.bonus + end.tally.otis, end && { ...pick(end), together: end.otis.together });
   check("only one obstacle is barked away", end && end.otis.barked === barkedId);
   const runSeen = await page.evaluate(() => window.__seen);
-  check("running together, Otis never runs through a block or a drop (he takes the clear side, or tucks in behind)", runSeen.inBlock === 0 && Object.keys(runSeen.sides).length >= 2, { inBlock: runSeen.inBlock, sides: runSeen.sides });
+  check("with Otis caught the octopus never comes back, and the run ends the FOREVER way with no octopus grab", runSeen.afterOcto === 0 && runSeen.grabAfter === 0 && end && end.phase === "forever", { afterOcto: runSeen.afterOcto, grabAfter: runSeen.grabAfter, phase: end && end.phase });
+  check("running together, Otis never runs through a block or a drop (he takes the clear side, or tucks in behind)", runSeen.inBlock === 0 && Object.keys(runSeen.sides).length >= 2, { inBlock: runSeen.inBlock, at: runSeen.inBlockAt, sides: runSeen.sides });
   check("no page errors in landscape", errors.length === 0, errors);
   await ctx.close();
 }
 
 {
-  // A player who never goes for him: Otis gets away and the octopus comes back.
+  // A player who never goes for him: Otis gets away, the octopus comes back from behind, and the run goes on as plain
+  // FOREVER.
   const { ctx, page, errors } = await open(375, 812);
   const outs = [];
   for (const seed of [777, 2026, 5]) {
     await boot(page, seed, G[seed][2].s - 900, "escape");
     const gone = await stepUntil(page, (s) => s.otis.stage === "gone" || s.phase === "otis" || (s.phase !== "play" && s.phase !== "room"), 140);
     const seen = await page.evaluate(() => window.__seen);
-    const after = gone && gone.otis.stage === "gone" ? await stepUntil(page, (s) => s.phase !== "play" || s.octopus, 2) : null;
-    outs.push({ seed, stage: gone && gone.otis.stage, phase: after && after.phase, octopus: after && after.octopus, maxLead: Math.round(seen.maxLead), hitPush: Math.round(seen.hitPush) });
+    const after = gone && gone.otis.stage === "gone" ? await page.evaluate(() => { window.__step(90); return window.__state; }) : null;
+    const s2 = await page.evaluate(() => window.__seen);
+    outs.push({ seed, stage: gone && gone.otis.stage, phase: after && after.phase, octopus: after && after.octopus, afterOcto: s2.afterOcto, maxLead: Math.round(seen.maxLead), hitPush: Math.round(seen.hitPush), lineSize: seen.lineSize });
   }
-  check("if he gets too far ahead he escapes, the octopus comes back and the run goes on", outs.every((o) => o.stage === "gone" && o.phase === "play" && o.octopus === true && o.maxLead >= OTIS_CHASE.escapeAt - 2), outs);
+  check("if he gets too far ahead he escapes, the octopus comes back behind Squatch and the run goes on", outs.every((o) => o.stage === "gone" && o.phase === "play" && o.octopus === true && o.afterOcto > 0 && o.maxLead >= OTIS_CHASE.escapeAt - 2), outs);
+  check("on a 375 px phone the \"Otis, come back!\" bubble's words are big (22 px or more)", outs.every((o) => o.lineSize >= 22), outs.map((o) => o.lineSize));
 
   await boot(page, 777, G[777][2].s - 900, "bump");
   await stepUntil(page, (s) => s.otis.stage === "chase" && s.hits.length > 0, 100);
@@ -307,7 +342,7 @@ const G = Object.fromEntries(SEEDS.map((seed) => [seed, gapsOf(seed)]));
   const caughtN = catches.filter((c) => c === "caught").length;
   check("a careful player catches Otis on most seeds (at least 6 of 10)", caughtN >= 6, catches);
   const t = portraitCard && portraitCard.targets;
-  check("in portrait both buttons sit on the screen", !!t && t.homeX > 0 && t.keepX > t.homeX && t.keepX < 375 && t.homeY > 0 && t.homeY < 812 && t.keepY < 812, t);
+  check("in portrait both buttons sit on the screen, big for a thumb (one above the other, 70+ px tall, most of the width)", !!t && t.homeY < t.keepY && t.homeY > 0 && t.keepY < 812 && t.homeH >= 70 && t.keepH >= 70 && t.homeW >= 300 && t.keepW >= 300 && t.keepY - t.homeY >= t.homeH, t);
   check("no page errors in portrait", errors.length === 0, errors);
   await ctx.close();
 }

@@ -187,6 +187,8 @@ try {
         forever: true, seed: 777, from,
         drive: (s) => {
           const a = s.act;
+          // In the room, JUMP each time it waits (onto the octopus, onto Otis, out).
+          if (s.phase === "room") { window.__rp = ((window.__rp || 0) + 1) % 6; return { jump: s.otis.roomWait && window.__rp < 3 }; }
           if (s.phase !== "play" || !a) return {};
           if (a.kind === "high" || a.kind === "duct" || a.kind === "swing") return { duck: true };
           if (a.kind === "gap" && !s.otis.stage) return {};

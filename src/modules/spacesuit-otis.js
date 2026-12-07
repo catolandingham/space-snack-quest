@@ -6,12 +6,14 @@
  * with a black saddle, a white-tipped tail, a navy collar, and a glass bubble helmet like Squatch's.
  *
  * The third gap of a FOREVER run drops Squatch into Otis's room under the catwalk (grey bed, water bowl, red chew
- * toy, a porthole with the planet, light coming down from the hole). The octopus falls in after him, Otis climbs on
- * the octopus, Squatch climbs on Otis and jumps out, Otis jumps out after him and dashes ahead. The run's part is
- * in spacesuit-feel.js; this file draws him and his room, and holds his numbers.
+ * toy, a porthole with the planet, light coming down from the hole). The octopus falls in after him and stays down
+ * there for the rest of the run. Otis climbs on the octopus; the player's JUMPs hop Squatch onto the octopus, onto
+ * Otis, and out of the hole; then Otis leaps out after him and dashes ahead. The run's part is in spacesuit-feel.js;
+ * this file draws him and his room, and holds his numbers.
  *
- *   drawOtisSide(ctx, x, feetY, s, { flip, run, air })   his side, facing right (flip -1: left)
- *   drawOtisBack(ctx, x, feetY, s, { run, air, crouch, wag, bark })   from behind, running away from the camera
+ * Legs: run is the gallop's phase in strides (it goes up by GALLOP_HZ a second), go how much he gallops (0 stands).
+ *   drawOtisSide(ctx, x, feetY, s, { flip, run, go, pose, crouch, pitch })   his side, facing right (flip -1: left)
+ *   drawOtisBack(ctx, x, feetY, s, { run, go, air, crouch, wag, bark })   from behind, running away from the camera
  *   drawOtisFace(ctx, x, y, r)   his face from the front, in the helmet
  *   paintOtisRoom(ctx, w, h, t, art)   the room and what happens in it, at t seconds
  */
@@ -37,23 +39,28 @@ const TREAT_DARK = "#6e3f22";
 export const OTIS_WORDS = Object.freeze({ line: "Otis, come back!", home: "Head home", keep: "Keep running" });
 // Which gap of a FOREVER run opens his room.
 export const OTIS_GAP = 3;
-// The room: how long it lasts, and its moments, in seconds from the fall.
+// The room: its moments, in seconds of its own clock from the fall. The clock stops at each of waits until the
+// player presses JUMP: the first hops Squatch onto the octopus, the second onto Otis, the third out of the hole.
 export const OTIS_ROOM = Object.freeze({
-  len: 5.6,
+  len: 6.7,
   land: 0.7,
   octoFrom: 1.2,
   octoLand: 1.9,
   otisFrom: 2.1,
   otisOn: 2.9,
-  climbFrom: 3.0,
-  climbOn: 3.6,
-  outFrom: 3.7,
-  outGone: 4.2,
-  otisOut: 4.4,
-  otisGone: 4.9,
+  waits: Object.freeze([3.0, 3.6, 4.2]),
+  hop: 0.6,
+  outGone: 4.75,
+  otisCrouch: 4.75,
+  otisLaunch: 5.0,
+  otisHang: 5.3,
+  otisPull: 5.75,
+  otisGone: 6.2,
   fadeIn: 0.3,
   fadeOut: 0.4,
 });
+// Strides a second when he gallops.
+export const GALLOP_HZ = 2.8;
 // The chase, in steps of the course ahead of Squatch, and seconds.
 export const OTIS_CHASE = Object.freeze({
   start: 30,
@@ -169,32 +176,86 @@ function otisLeg(ctx, x0, y0, x1, y1, x2, y2, color) {
   fillInk(ctx, color, 1.8);
 }
 
-// One leg of his side view: hx where it meets the body, side 1 front or 0 back, far the pair behind.
-function sideLeg(ctx, hx, side, far, k, air) {
-  const sw = air ? (side ? 0.9 : -0.9) * air : k * 0.55 * (side ? 1 : -1);
-  const a = (far ? -1 : 1) * sw + (air && far ? sw * 2 : 0);
-  const fx = hx + Math.sin(a) * 52;
-  const fy = -58 + Math.cos(a) * 54;
-  otisLeg(ctx, hx, -58, (hx + fx) / 2 + (side ? -3 : 4), (-58 + fy) / 2, fx, fy, far ? WHITE_FAR : WHITE);
+// A leg from the hip (hx, hy) to the paw (fx, fy), two bones of LEG_BONE; the joint bends forward (bend 1, the front
+// legs' wrists) or back (bend -1, the back legs' hocks).
+const LEG_BONE = 28;
+function otisLegTo(ctx, hx, hy, fx, fy, bend, color) {
+  const dx = fx - hx;
+  const dy = fy - hy;
+  const d = Math.hypot(dx, dy) || 1;
+  const half = Math.min(d, LEG_BONE * 2 - 0.5) / 2;
+  const k = Math.sqrt(Math.max(0, LEG_BONE * LEG_BONE - half * half)) * bend;
+  otisLeg(ctx, hx, hy, hx + dx / 2 + (dy / d) * k, hy + dy / 2 - (dx / d) * k, fx, fy, color);
+}
+
+// The gallop: the back pair lands, then the front pair half a stride later, each pair a little apart. A leg swinging
+// forward lifts and folds; reach is when the front legs are out ahead and the back legs pushed out behind, the tuck
+// when all four gather under him. Sets PAW to where the paw is, from the hip at (hx, hy).
+const GAIT = Object.freeze({ back1: 0, back2: 0.09, front1: 0.5, front2: 0.59 });
+const PAW = { x: 0, y: 0 };
+function gaitPaw(hx, hy, run, go, off, front) {
+  const ph = (run - off) * Math.PI * 2;
+  const a = ((front ? 0.12 : -0.08) + (front ? 0.78 : 0.7) * Math.cos(ph)) * go;
+  const lift = Math.max(0, -Math.sin(ph)) * go;
+  const r = 54 * (1 - 0.42 * lift);
+  PAW.x = hx + Math.sin(a) * r;
+  PAW.y = hy + Math.cos(a) * r - lift * 5;
+}
+
+// One leg of the side view at its hip, by pose: "run" gallops, "stretch" reaches out flying, "hang" reaches up to
+// hold on (the back legs still scramble), "crouch" has all four paws on the ground, bent to push off.
+// Hanging from the rim his front legs reach straight out from his chest (nose-up, that is up and over the edge, clear
+// of his helmet).
+const HANG_A = 1.55;
+
+function sideLeg(ctx, hx, front, off, far, o, hipY) {
+  const pose = o.pose || "run";
+  const go = o.go == null ? (o.run == null ? 0 : 1) : o.go;
+  const run = o.run || 0;
+  if (pose === "stretch") {
+    const a = front ? 1.5 : -1.25;
+    PAW.x = hx + Math.sin(a) * 52;
+    PAW.y = hipY + Math.cos(a) * 52;
+  } else if (pose === "hang" && front) {
+    PAW.x = hx + Math.sin(HANG_A) * 52 + (far ? -6 : 0);
+    PAW.y = hipY + Math.cos(HANG_A) * 52;
+  } else if (pose === "crouch") {
+    PAW.x = hx + (front ? 10 : -8) + (far ? 3 : 0);
+    PAW.y = 0;
+  } else gaitPaw(hx, hipY, pose === "hang" ? run * 2.2 : run, pose === "hang" ? 1 : go, off, front);
+  otisLegTo(ctx, hx, hipY, PAW.x, PAW.y, front ? 1 : -1, far ? WHITE_FAR : WHITE);
 }
 
 /** His side, standing, running or in the air, facing right; feet at (x, feetY), s pixels a unit (about 120 tall). */
 export function drawOtisSide(ctx, x, feetY, s, o) {
-  const opt = o || {};
-  const k = opt.run == null ? 0 : Math.sin(opt.run);
-  const air = opt.air || 0;
+  const opt = o || NO_POSE;
+  const run = opt.run || 0;
+  const pose = opt.pose || "run";
+  const go = pose === "run" ? (opt.go == null ? (opt.run == null ? 0 : 1) : opt.go) : pose === "hang" ? 0 : 1;
+  const ph = run * Math.PI * 2;
   ctx.save();
   ctx.translate(x, feetY);
   ctx.scale(s * (opt.flip == null ? 1 : opt.flip), s);
-  ctx.translate(0, -Math.abs(k) * 3 * (1 - air));
-  // Legs: the far pair first, a shade darker; in the air the front pair reach forward and the back pair kick back.
-  sideLeg(ctx, 38, 1, true, k, air);
-  sideLeg(ctx, -28, 0, true, k, air);
-  // The tail: up and curled forward, black at the base, a white curly tip.
-  const wag = Math.sin((opt.run || 0) * 0.5) * 4;
+  ctx.rotate(opt.pitch || 0);
+  // The body stays level as he gallops, with a small bounce and rock; crouched, it sinks between his legs.
+  const crouch = pose === "crouch" ? opt.crouch == null ? 1 : opt.crouch : 0;
+  const dy = crouch * 26 - go * 3 * Math.max(0, Math.cos(ph - Math.PI / 2));
+  const hipY = -58 + dy;
+  // Legs: the far pair first, a shade darker.
+  sideLeg(ctx, 38, true, GAIT.front2, true, opt, hipY);
+  sideLeg(ctx, -28, false, GAIT.back2, true, opt, hipY);
+  ctx.save();
+  ctx.translate(0, dy);
+  ctx.rotate(go * 0.04 * Math.sin(ph));
+  // The tail: curled up when he stands, streaming out behind him when he runs or flies; black, with a white tip.
+  const st = pose === "run" ? go : 1;
+  const wav = Math.sin(ph * 2) * 4 * st;
+  const wag = Math.sin(run * 0.5) * 4 * (1 - st);
+  const tx = -54 + wag + (-38) * st;
+  const ty = -118 + 28 * st + wav;
   ctx.beginPath();
   ctx.moveTo(-40, -80);
-  ctx.quadraticCurveTo(-64, -96, -54 + wag, -118);
+  ctx.quadraticCurveTo(-64 - 4 * st, -96 + 12 * st + wav * 0.5, tx, ty);
   ctx.lineCap = "round";
   ctx.strokeStyle = INK;
   ctx.lineWidth = 12;
@@ -202,7 +263,7 @@ export function drawOtisSide(ctx, x, feetY, s, o) {
   ctx.strokeStyle = BLACK;
   ctx.lineWidth = 8.5;
   ctx.stroke();
-  curly(ctx, -50 + wag, -122, 9, 8, 7, 1.4, 0.3);
+  curly(ctx, tx + 4 - 6 * st, ty - 4 + 3 * st, 9, 8, 7, 1.4, 0.3);
   fillInk(ctx, WHITE, 1.8);
   // The body, white and curly, with the black saddle over the back.
   curly(ctx, 0, -70, 48, 23, 18, 1.6);
@@ -210,8 +271,12 @@ export function drawOtisSide(ctx, x, feetY, s, o) {
   curls(ctx, 4, -64, 40, 14, 3, 12);
   curly(ctx, -8, -82, 31, 13, 11, 1.5, 0.2);
   fillInk(ctx, BLACK, 1.8);
-  sideLeg(ctx, 32, 1, false, k, air);
-  sideLeg(ctx, -34, 0, false, k, air);
+  ctx.restore();
+  sideLeg(ctx, 32, true, GAIT.front1, false, opt, hipY);
+  sideLeg(ctx, -34, false, GAIT.back1, false, opt, hipY);
+  ctx.save();
+  ctx.translate(0, dy);
+  ctx.rotate(go * 0.04 * Math.sin(ph));
   // Neck and chest, then the head, drawn big as on his sheet.
   helmetBack(ctx, 61, -103, 40);
   ctx.save();
@@ -261,9 +326,14 @@ export function drawOtisSide(ctx, x, feetY, s, o) {
   ctx.strokeStyle = INK;
   ctx.lineWidth = 1.5;
   ctx.stroke();
-  // The ear hangs at the back of the head.
-  curly(ctx, 43, -92, 9, 17, 10, 1.4, 0.15);
+  // The ear hangs at the back of the head and flaps out behind as he runs.
+  const flap = st * (0.45 + 0.35 * Math.sin(ph + 1.2));
+  ctx.save();
+  ctx.translate(45, -106);
+  ctx.rotate(flap);
+  curly(ctx, -2, 14, 9, 17, 10, 1.4, 0.15);
   fillInk(ctx, BLACK, 1.8);
+  ctx.restore();
   // The navy collar with its tag.
   ctx.save();
   ctx.translate(41, -71);
@@ -278,50 +348,61 @@ export function drawOtisSide(ctx, x, feetY, s, o) {
   ctx.restore();
   helmet(ctx, 61, -103, 40);
   ctx.restore();
+  ctx.restore();
 }
+const NO_POSE = Object.freeze({});
 
 /**
  * From behind, running away: his back legs, white rump, black saddle, the tail up with its white tip, and his black
  * curly head and ears in the helmet. Feet at (x, feetY), s pixels a unit (about 112 tall).
  */
 export function drawOtisBack(ctx, x, feetY, s, o) {
-  const opt = o || {};
-  const k = opt.run == null ? 0 : Math.sin(opt.run);
+  const opt = o || NO_POSE;
+  const run = opt.run || 0;
   const air = opt.air || 0;
+  const go = (opt.go == null ? (opt.run == null ? 0 : 1) : opt.go) * (1 - air);
+  const st = Math.max(go, air);
+  const ph = run * Math.PI * 2;
   const crouch = opt.crouch || 0;
   ctx.save();
   ctx.translate(x, feetY);
   ctx.scale(s * (1 + crouch * 0.12), s * (1 - crouch * 0.35));
-  ctx.translate(0, -Math.abs(k) * 3 * (1 - air));
+  // The front pair, farther off, shows under his belly between the back legs; drawn first, a shade darker.
+  for (let side = -1; side <= 1; side += 2) backLeg(ctx, side * 6, -46, side, true, run, go, air);
+  const bob = go * 3 * Math.max(0, Math.cos(ph - Math.PI / 2));
+  ctx.translate(0, -bob);
   const up = opt.bark ? -6 : 0;
   // The head is farther from the camera, so the body covers its lower half.
   helmetBack(ctx, 0, -88 + up, 26);
   helmet(ctx, 0, -88 + up, 26);
-  curly(ctx, -14, -80 + up, 7.5, 14, 8, 1.3, 0.2);
-  fillInk(ctx, BLACK, 1.8);
-  curly(ctx, 14, -80 + up, 7.5, 14, 8, 1.3, -0.2);
-  fillInk(ctx, BLACK, 1.8);
+  // His ears flap up and out as he runs.
+  const flap = st * (0.5 + 0.5 * Math.sin(ph + 1.2));
+  for (let side = -1; side <= 1; side += 2) {
+    curly(ctx, side * (14 + flap * 4), -80 + up - flap * 6, 7.5, 14, 8, 1.3, -side * (0.2 + flap * 0.55));
+    fillInk(ctx, BLACK, 1.8);
+  }
   curly(ctx, 0, -88 + up, 16, 16, 12, 1.5);
   fillInk(ctx, BLACK, 2);
   ctx.beginPath();
   ctx.roundRect(-13, -73 + up * 0.5, 26, 6, 3);
   fillInk(ctx, NAVY, 1.4);
-  // The back legs, one up and one down as he runs; in the air both tuck.
-  for (let side = -1; side <= 1; side += 2) {
-    const lift = air ? 10 * air : Math.max(0, side * k) * 12;
-    const fx = side * 12;
-    otisLeg(ctx, side * 12, -42, side * 13, -22 - lift * 0.6, fx, -2 - lift, WHITE);
-  }
+  // The back legs, nearest the camera.
+  ctx.translate(0, bob);
+  for (let side = -1; side <= 1; side += 2) backLeg(ctx, side * 12, -42, side, false, run, go, air);
+  ctx.translate(0, -bob);
   curly(ctx, 0, -50, 25, 21, 14, 1.5);
   fillInk(ctx, WHITE, 2.2);
   curls(ctx, 0, -44, 18, 12, 2.6, 9);
   curly(ctx, 0, -61, 21, 10, 10, 1.4);
   fillInk(ctx, BLACK, 1.8);
-  // The tail stands up and wags.
-  const wag = opt.wag || 0;
+  // The tail stands up and wags; running, it streams back toward the camera and ripples.
+  const wag = (opt.wag || 0) * (1 - st);
+  const rip = Math.sin(ph * 2) * 6 * st;
+  const tx = 24 + wag - 6 * st + rip;
+  const ty = -86 + 12 * st;
   ctx.beginPath();
   ctx.moveTo(4, -60);
-  ctx.quadraticCurveTo(14 + wag * 0.5, -72, 24 + wag, -86);
+  ctx.quadraticCurveTo(14 + wag * 0.5 + rip * 0.4, -72 + 4 * st, tx, ty);
   ctx.lineCap = "round";
   ctx.strokeStyle = INK;
   ctx.lineWidth = 11;
@@ -329,9 +410,21 @@ export function drawOtisBack(ctx, x, feetY, s, o) {
   ctx.strokeStyle = BLACK;
   ctx.lineWidth = 7.5;
   ctx.stroke();
-  curly(ctx, 27 + wag, -91, 8.5, 8, 7, 1.3, 0.4);
+  curly(ctx, tx + 3, ty - 5 + 2 * st, 8.5 + st, 8 + st, 7, 1.3, 0.4);
   fillInk(ctx, WHITE, 1.8);
   ctx.restore();
+}
+
+// A leg seen from behind: a paw swinging forward lifts and goes up the picture (away from the camera), one pushed
+// back comes down toward it. Flying, the back pair stretches out behind and the front pair tucks up.
+function backLeg(ctx, hx, hy, side, front, run, go, air) {
+  gaitPaw(0, 0, run, go, front ? (side < 0 ? GAIT.front1 : GAIT.front2) : side < 0 ? GAIT.back1 : GAIT.back2, front);
+  const a = PAW.x / 54;
+  const lift = -PAW.y + 54;
+  let fy = -2 - a * 10 - Math.max(0, lift) * 0.55;
+  if (air) fy = front ? -16 * air - 2 * (1 - air) : 3 * air - 2 * (1 - air);
+  // Seen from behind a leg folds toward or away from the camera, not sideways: only a hint of the joint shows.
+  otisLegTo(ctx, hx, hy, hx + side * (1 + (air && !front ? 3 : 0)), Math.min(4, fy), side * 0.14, front ? WHITE_FAR : WHITE);
 }
 
 /** His face from the front in the helmet (the sheet's right-hand drawing), centred at (x, y), head radius r. */
@@ -612,63 +705,154 @@ function roomThings(ctx) {
   ctx.restore();
 }
 
-// Where everyone is at time t in the room.
-// Reused every frame (no new objects while it plays). They start and end above the top of the tallest screen's shaft.
-const PLACES = { sq: { x: 0, y: 0, on: false, air: 0, flip: 1 }, octo: { x: 0, y: 0, show: false }, ot: { x: 0, y: 0, flip: -1, air: 0 } };
+// Where everyone is at time t of the room's clock. Reused every frame (no new objects while it plays). They start
+// and end above the top of the tallest screen's shaft.
+const PLACES = {
+  sq: { x: 0, y: 0, on: false, air: 0, flip: 1, squash: 0 },
+  octo: { x: 0, y: 0, show: false },
+  ot: { x: 0, y: 0, flip: -1, pose: "run", go: 0, run: 0, crouch: 0, pitch: 0 },
+};
 const SKY_Y = -620;
 const EXIT_Y = -460;
+// Where Otis's front paws catch the torn edge of the hole, and how he hangs from it, nose up.
+const RIM = Object.freeze({ x: 566, y: 60 });
+const HANG_PITCH = -0.9;
+// The front paw of his "hang" pose, from his feet point, before the pitch.
+const HANG_PAW = Object.freeze({ x: 38 + Math.sin(HANG_A) * 52, y: -58 + Math.cos(HANG_A) * 52 });
+const HOP_CROUCH = 0.08;
+const HOP_LAND = 0.12;
+
+// A hop from (ax, ay) to (bx, by) starting at t0: a short crouch, a smooth arc over the higher of the two, then a
+// small squash as he lands. Sets o.x, o.y, o.air and o.squash.
+function hop(o, t, t0, len, ax, ay, bx, by) {
+  const k = t - t0;
+  o.squash = 0;
+  o.air = 0;
+  if (k <= 0) {
+    o.x = ax;
+    o.y = ay;
+    return;
+  }
+  if (k < HOP_CROUCH) {
+    o.x = ax;
+    o.y = ay;
+    o.squash = Math.sin((k / HOP_CROUCH) * Math.PI);
+    return;
+  }
+  const u = Math.min(1, (k - HOP_CROUCH) / (len - HOP_CROUCH - HOP_LAND));
+  const peak = 46 + Math.abs(ay - by) * 0.35;
+  o.x = roomMix(ax, bx, roomEase(u) * 0.6 + u * 0.4);
+  o.y = roomMix(ay, by, u) - peak * 4 * u * (1 - u);
+  if (u < 1) {
+    o.air = 1;
+    return;
+  }
+  const l = (k - (len - HOP_LAND)) / HOP_LAND;
+  o.squash = l > 0 && l < 1 ? Math.sin(l * Math.PI) * 0.8 : 0;
+}
+
 function roomPlaces(t, octoTop) {
   const R = OTIS_ROOM;
+  const W = R.waits;
   const { sq, octo, ot } = PLACES;
+  const top = FEET - octoTop;
+  // Otis stands on the octopus's head to its right; Squatch hops onto its left, then onto Otis's back.
+  const otOnX = HOLE_X + 24;
+  const otOnY = top + 4;
+  const back = otOnY - 86 * OTIS_S;
   sq.x = SQ_LAND;
   sq.y = FEET;
   sq.on = t >= R.land - 0.05;
   sq.air = 0;
   sq.flip = 1;
+  sq.squash = 0;
   if (t < R.land) sq.y = roomMix(SKY_Y, FEET, (t / R.land) * (t / R.land));
-  else if (t < R.climbFrom) {
+  else if (t < W[0]) {
     sq.x = roomMix(SQ_LAND, rx(SQ_SIDE), roomSpan(t, 0.85, 1.35));
     sq.flip = t > 1.35 ? 1 : -1;
+    const l = (t - R.land) / HOP_LAND;
+    if (l > 0 && l < 1) sq.squash = Math.sin(l * Math.PI);
+  } else if (t < W[1]) hop(sq, t, W[0], R.hop, rx(SQ_SIDE), FEET, HOLE_X - 28, top + 2);
+  else if (t < W[2]) hop(sq, t, W[1], R.hop, HOLE_X - 28, top + 2, otOnX - 4, back);
+  else {
+    // Out of the hole: a crouch on Otis's back, then up and away.
+    const k = t - W[2];
+    sq.x = otOnX - 4;
+    sq.y = back;
+    if (k < HOP_CROUCH) sq.squash = Math.sin((k / HOP_CROUCH) * Math.PI);
+    else {
+      const u = Math.min(1, (k - HOP_CROUCH) / (R.outGone - W[2] - HOP_CROUCH));
+      sq.x = roomMix(otOnX - 4, HOLE_X - 10, u);
+      sq.y = roomMix(back, EXIT_Y, u * (2 - u));
+      sq.air = 1;
+    }
   }
   octo.x = HOLE_X;
   octo.y = roomMix(SKY_Y - 80, FEET, Math.pow(Math.max(0, Math.min(1, (t - R.octoFrom) / (R.octoLand - R.octoFrom))), 2));
   octo.show = t >= R.octoFrom;
-  const top = FEET - octoTop;
   ot.x = rx(BED.x);
   ot.y = BED.y - 10;
   ot.flip = -1;
-  ot.air = 0;
-  if (t >= R.otisFrom) {
+  ot.pose = "run";
+  ot.go = 0;
+  ot.run = 0;
+  ot.crouch = 0;
+  ot.pitch = 0;
+  if (t >= R.otisFrom && t < R.otisCrouch) {
     const u = roomSpan(t, R.otisFrom, R.otisOn);
-    ot.x = roomMix(rx(BED.x), HOLE_X + 6, u);
-    ot.y = roomMix(BED.y - 10, top + 4, u) - Math.sin(u * Math.PI) * 120;
-    ot.air = u > 0 && u < 1 ? 1 : 0;
+    ot.x = roomMix(rx(BED.x), otOnX, u);
+    ot.y = roomMix(BED.y - 10, otOnY, u) - Math.sin(u * Math.PI) * 120;
+    if (u > 0 && u < 1) ot.pose = "stretch";
+    else if (u >= 1) ot.flip = 1;
   }
-  const back = top + 4 - 86 * OTIS_S;
-  if (t >= R.climbFrom) {
-    const u = roomSpan(t, R.climbFrom, R.climbOn);
-    sq.x = roomMix(rx(SQ_SIDE), HOLE_X - 4, u);
-    sq.y = roomMix(FEET, back, u) - Math.sin(u * Math.PI) * 70;
-    sq.air = u < 1 ? 1 : 0;
-    sq.flip = 1;
-  }
-  if (t >= R.outFrom) {
-    const u = roomSpan(t, R.outFrom, R.outGone);
-    sq.y = roomMix(back, EXIT_Y, u);
-    sq.air = 1;
-  }
-  if (t >= R.otisOut) {
-    const u = roomSpan(t, R.otisOut, R.otisGone);
-    ot.y = roomMix(top + 4, EXIT_Y, u);
-    ot.air = 1;
+  if (t >= R.otisCrouch) {
     ot.flip = 1;
+    if (t < R.otisLaunch) {
+      // He crouches on the octopus, gathering himself.
+      ot.x = otOnX;
+      ot.y = otOnY;
+      ot.pose = "crouch";
+      ot.crouch = Math.sin(roomSpan(t, R.otisCrouch, R.otisLaunch) * Math.PI * 0.5);
+    } else if (t < R.otisPull) {
+      // The back legs push off, he stretches out flying, and his front paws catch the edge of the hole; hanging there,
+      // his back legs scramble.
+      const c = Math.cos(HANG_PITCH);
+      const sn = Math.sin(HANG_PITCH);
+      const hx = RIM.x - OTIS_S * (c * HANG_PAW.x - sn * HANG_PAW.y);
+      const hy = RIM.y - OTIS_S * (sn * HANG_PAW.x + c * HANG_PAW.y);
+      if (t < R.otisHang) {
+        const u = (t - R.otisLaunch) / (R.otisHang - R.otisLaunch);
+        ot.x = roomMix(otOnX, hx, u);
+        ot.y = roomMix(otOnY, hy, u * (2 - u)) - Math.sin(u * Math.PI) * 30;
+        ot.pose = u < 0.75 ? "stretch" : "hang";
+        ot.pitch = HANG_PITCH * roomEase(u);
+      } else {
+        ot.x = hx;
+        ot.y = hy;
+        ot.pose = "hang";
+        ot.pitch = HANG_PITCH;
+        ot.run = (t - R.otisHang) * GALLOP_HZ * 1.3;
+      }
+    } else {
+      // He hauls himself up over the edge and is gone, out onto the walkway ahead of Squatch.
+      const c = Math.cos(HANG_PITCH);
+      const sn = Math.sin(HANG_PITCH);
+      const hx = RIM.x - OTIS_S * (c * HANG_PAW.x - sn * HANG_PAW.y);
+      const hy = RIM.y - OTIS_S * (sn * HANG_PAW.x + c * HANG_PAW.y);
+      const u = roomSpan(t, R.otisPull, R.otisGone);
+      ot.x = roomMix(hx, RIM.x - 10, u);
+      ot.y = roomMix(hy, EXIT_Y, u);
+      ot.pose = u < 0.5 ? "hang" : "run";
+      ot.go = 1;
+      ot.pitch = HANG_PITCH * (1 - u * 0.6);
+      ot.run = (t - R.otisHang) * GALLOP_HZ * 1.3;
+    }
   }
   return PLACES;
 }
 
-const ARMS_RUN = [{ a: -0.55 }, { a: 0.95 }];
 const ARMS_UP = [{ a: -2.6 }, { a: 2.6 }];
-const SIDE_POSE = { flip: 1, air: 0, run: 0 };
+const ARMS_RUN = [{ a: -0.55 }, { a: 0.95 }];
 const HERO_POSE = { arms: null, flip: 1, shadow: true };
 
 /**
@@ -698,14 +882,16 @@ export function paintOtisRoom(ctx, w, h, t, art) {
   const { sq, octo, ot } = places;
   if (octo.show) paintIntroOctopus(ctx, guests, octo.x, octo.y);
   // Squatch is always in front: on Otis's back he stands on him, not behind him.
-  SIDE_POSE.flip = ot.flip;
-  SIDE_POSE.air = ot.air;
-  SIDE_POSE.run = ot.air ? 0 : t * 2;
-  drawOtisSide(ctx, ot.x, ot.y, OTIS_S, SIDE_POSE);
-  HERO_POSE.arms = sq.air ? ARMS_UP : sq.on && t < R.climbFrom ? ARMS_RUN : null;
+  drawOtisSide(ctx, ot.x, ot.y, OTIS_S, ot);
+  HERO_POSE.arms = sq.air ? ARMS_UP : sq.on && t < 1.35 ? ARMS_RUN : null;
   HERO_POSE.flip = sq.flip;
   HERO_POSE.shadow = sq.y > FEET - 4;
-  paintIntroHero(ctx, sq.x, sq.y, HERO_POSE, art.outfit);
+  // Landing and pushing off, he squashes a little at his feet.
+  ctx.save();
+  ctx.translate(sq.x, sq.y);
+  ctx.scale(1 + sq.squash * 0.1, 1 - sq.squash * 0.16);
+  paintIntroHero(ctx, 0, 0, HERO_POSE, art.outfit);
+  ctx.restore();
   ctx.restore();
   const dark = Math.max(1 - t / R.fadeIn, (t - (R.len - R.fadeOut)) / R.fadeOut);
   if (dark > 0) {
