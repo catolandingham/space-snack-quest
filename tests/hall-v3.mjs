@@ -1,7 +1,7 @@
 /**
  * Fix 37 (round 9, 2026-11-28): the speaker's sound waves "))" are painted into the locked hall picture v2. The hall v3
  * v3 (locked 2026-11-29, Brian: "Yes to office and hall v3"; docs/locked-rooms/hall-room-empty-v3.png, tools/hall-v3-picture.mjs)
- * has no waves and is the same picture everywhere else, pixel for pixel. The game uses v3 with no URL switch.
+ * has no waves and is the same picture everywhere else, pixel for pixel. The game uses v4 (the cabinet door) with no URL switch.
  *   node tests/hall-v3.mjs
  */
 import { startGame } from "./game-page.mjs";
@@ -49,5 +49,5 @@ const off = await look("?ch=1");
 g.check("v2 (locked) has the waves right of the speaker", off.v2Dark > 20, off);
 g.check("v3 (proposed) has none there, same size", off.v3Dark === 0 && off.size.join("x") === "1280x830", off);
 g.check("v3 is v2 pixel for pixel everywhere else", off.diffOutside === 0, off.diffOutside);
-g.check("with no URL switch the hall uses the v3 picture (locked, docs/locked-rooms)", off.swapped.startsWith("hall-room-empty-v3.png"), off.swapped);
+g.check("with no URL switch the hall uses the v4 picture (locked, docs/locked-rooms)", off.swapped.startsWith("hall-room-empty-v4.png"), off.swapped);
 await g.finish("hall-v3");
