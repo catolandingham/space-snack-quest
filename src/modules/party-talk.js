@@ -20,8 +20,7 @@
  * Positions are game positions in the home room. Everything here is PLACEHOLDER timing unless marked.
  */
 import { HOME_ROOM } from "./party-hall.js";
-import { wornNow, commentPiece } from "./party-outfit.js";
-import { photoWorn } from "./party-photo.js";
+import { wornNow } from "./party-outfit.js";
 import { liftTo } from "./party-free-art.js";
 import { newButtIn, tickButtIn, squatchInButtPath, buttClearSpot, syncHomeBucket } from "./bucket-butt.js";
 import { setMopsHeadDrop } from "./mops-beard.js";
@@ -258,7 +257,7 @@ export function createTalk(h) {
         h.say("sq", "sq-just-dance"),
         hold(false),
         h.say("mops", "mops-i-know"),
-        ...(kind === "photo" ? [e.run(() => ((P().mopsHeartsAt = E().time()), h.sound.one("twinkle"))), ...(commentPiece(photoWorn(P())) ? [h.say("mops", "mops-nice-" + commentPiece(photoWorn(P())).id)] : [])] : []),
+        ...(kind === "photo" ? [e.run(() => ((P().mopsHeartsAt = E().time()), h.sound.one("twinkle"))), h.say("mops", "mops-nice-shirt")] : []),
         // he gives Squatch the photo, and it stands by Squatch's bed (a hat or a tuft just goes away)
         e.run(() => {
           const q = P();

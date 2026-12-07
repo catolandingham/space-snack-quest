@@ -23,7 +23,6 @@
 import { CAST, stepTo, stepClear, CLEAR_OF_SQUATCH } from "./party-hall.js";
 import { STAR_SPLIT } from "./star-split.js";
 import { rr, oval, drawBand, drawOutfit, LOOKS } from "./party-art.js";
-import { partyWornLayers } from "./party-outfit.js";
 
 // Pinned (R60, docs/TUNING-PINS.json): a photo with Squatch in it is 25.
 export const PHOTO_BONUS = STAR_SPLIT.party.photo;
@@ -168,5 +167,3 @@ export function drawGroupPolaroid(ctx, w, h, art, worn, k) {
 }
 /** The full-screen view's name (the page's label for it). */
 export const POLAROID_LABEL = "group photo";
-/** What he wore when the photo was taken (kept with the photo); his outfit now if the record has none. */
-export const photoWorn = (p) => (p.shot && p.shot.worn) || partyWornLayers(p);

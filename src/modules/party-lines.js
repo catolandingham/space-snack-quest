@@ -141,7 +141,7 @@ export const PARTY_LINES = Object.freeze([
   { id: "button-pick-photo", half: 2, who: "button", text: "PICK UP \u00b7 photo", status: "needs-yes", source: "Brian, story pass 28-52, E2/E4" },
   { id: "button-pick-hat", half: 2, who: "button", text: "PICK UP \u00b7 hat", status: "needs-yes", source: "Brian, story pass 28-52, E2/E4" },
   { id: "button-pick-fur", half: 2, who: "button", text: "PICK UP \u00b7 fur", status: "needs-yes", source: "Brian, story pass 28-52, E2/E4" },
-  { id: "mops-my-shirt", half: 2, who: "mops", text: "That's MY shirt.", status: "approved", source: "Brian, story pass 28-52, E2/E4; approved 2026-12-06 with the per-piece table" },
+  { id: "mops-my-shirt", half: 2, who: "mops", text: "That's MY shirt.", status: "needs-yes", source: "Brian, story pass 28-52, E2/E4" },
   { id: "mops-weee", half: 2, who: "mops", text: "Weee...?!", status: "needs-yes", source: "Brian, story pass 28-52, E2/E4" },
   { id: "mops-squatch", half: 2, who: "mops", text: "Squatch.", status: "needs-yes", source: "Brian, story pass 28-52, E2/E4", quiet: true },
   { id: "mops-my-hat", half: 2, who: "mops", text: "That's MY hat.", status: "needs-yes", source: "Brian, story pass 28-52, E2/E4" },
@@ -154,7 +154,7 @@ export const PARTY_LINES = Object.freeze([
   { id: "sq-yes-went", half: 2, who: "sq", text: "Yes. I went.", status: "needs-yes", source: "Brian, story pass 28-52, E2/E4" },
   { id: "sq-just-dance", half: 2, who: "sq", text: "I just wanted to dance.", status: "needs-yes", source: "Brian, story pass 28-52, E2/E4" },
   { id: "mops-i-know", half: 2, who: "mops", text: "I know.", status: "needs-yes", source: "Brian, story pass 28-52, E2/E4", quiet: true },
-  { id: "mops-nice-shirt", half: 2, who: "mops", text: "Nice shirt.", status: "approved", source: "Brian, story pass 28-52, E2/E4; approved 2026-12-06 with the per-piece table", quiet: true },
+  { id: "mops-nice-shirt", half: 2, who: "mops", text: "Nice shirt.", status: "needs-yes", source: "Brian, story pass 28-52, E2/E4", quiet: true },
   { id: "sq-stayed-in", half: 2, who: "sq", text: "No. I stayed in here.", status: "needs-yes", source: "Brian, story pass 28-52, E2/E4" },
   { id: "sq-sorry-fib", half: 2, who: "sq", text: "...I'm sorry I fibbed.", status: "needs-yes", source: "Brian, story pass 28-52, E2/E4" },
   { id: "mops-never-hide", half: 2, who: "mops", text: "You never have to hide from me.", status: "needs-yes", source: "Brian, story pass 28-52, E2/E4", quiet: true },
@@ -188,17 +188,6 @@ export const PARTY_LINES = Object.freeze([
   // (Brian 2026-12-06: P3 ends on getting the flyer, not on dancing)
   { id: "sq-grab-flyer", half: 1, who: "sq", text: "I better grab that flyer and save it for Mops.", status: "approved", source: "Brian 2026-12-06, Snack Quest Chat: P3's last thought, watching the band, in place of the dance wish; the flyer glows while it is on screen" },
   { id: "button-party-on", half: 2, who: "button", text: "Party on", status: "approved", source: "Brian 2026-12-06, Snack Quest Chat: 'Party on or Done partying' (was \"Back to the party\", line 49, which the dance keeps)" },
-  // (Brian 2026-12-06: Mops comments on a piece Squatch wore in the photo: the shirt, else the first of hat, shades, bow tie, mustache, boots)
-  { id: "mops-my-tophat", half: 2, who: "mops", text: "That's MY hat.", status: "approved", source: "Brian 2026-12-06, Snack Quest Chat: Mops comments on a piece Squatch wore in the photo (table, 'Yes.')" },
-  { id: "mops-my-shades", half: 2, who: "mops", text: "Those are MY shades.", status: "approved", source: "Brian 2026-12-06, Snack Quest Chat: Mops comments on a piece Squatch wore in the photo (table, 'Yes.')" },
-  { id: "mops-my-bow", half: 2, who: "mops", text: "That's MY bow tie.", status: "approved", source: "Brian 2026-12-06, Snack Quest Chat: Mops comments on a piece Squatch wore in the photo (table, 'Yes.')" },
-  { id: "mops-my-stache", half: 2, who: "mops", text: "Is that MY mustache?", status: "approved", source: "Brian 2026-12-06, Snack Quest Chat: Mops comments on a piece Squatch wore in the photo (table, 'Yes.')" },
-  { id: "mops-my-boots", half: 2, who: "mops", text: "Those are MY boots.", status: "approved", source: "Brian 2026-12-06, Snack Quest Chat: Mops comments on a piece Squatch wore in the photo (table, 'Yes.')" },
-  { id: "mops-nice-tophat", half: 2, who: "mops", text: "Nice hat.", status: "approved", source: "Brian 2026-12-06, Snack Quest Chat: Mops comments on a piece Squatch wore in the photo (table, 'Yes.')", quiet: true },
-  { id: "mops-nice-shades", half: 2, who: "mops", text: "Nice shades.", status: "approved", source: "Brian 2026-12-06, Snack Quest Chat: Mops comments on a piece Squatch wore in the photo (table, 'Yes.')", quiet: true },
-  { id: "mops-nice-bow", half: 2, who: "mops", text: "Nice bow tie.", status: "approved", source: "Brian 2026-12-06, Snack Quest Chat: Mops comments on a piece Squatch wore in the photo (table, 'Yes.')", quiet: true },
-  { id: "mops-nice-stache", half: 2, who: "mops", text: "Nice mustache.", status: "approved", source: "Brian 2026-12-06, Snack Quest Chat: Mops comments on a piece Squatch wore in the photo (table, 'Yes.')", quiet: true },
-  { id: "mops-nice-boots", half: 2, who: "mops", text: "Nice boots.", status: "approved", source: "Brian 2026-12-06, Snack Quest Chat: Mops comments on a piece Squatch wore in the photo (table, 'Yes.')", quiet: true },
 ]);
 
 /** Whether this bubble is one of Mops's gentle lines, which never get his "meh" (morning-sound.js, through the bridge). */

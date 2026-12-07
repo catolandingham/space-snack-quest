@@ -6,7 +6,6 @@
  * hall or home picture, which stays as it is. No words are drawn here.
  */
 import { heart } from "./party-free-art.js";
-import { drawOutfit } from "./party-art.js";
 
 const INK = "#1e2430";
 // The floor's dust: a pale grey film with specks and a few confetti bits on each dirty patch (PLACEHOLDER colours).
@@ -165,10 +164,9 @@ export function drawHeartPop(ctx, x, y, s, k) {
 
 /**
  * A small Polaroid, `w` wide, centred at (x, y), turned `rot`: a white frame with the group as little coloured
- * figures and one tall furry one in what he wore at the click (`worn`: his outfit then; it lies on the hall floor,
- * and Mops holds it up at home).
+ * figures and one tall furry one in a shirt (it lies on the hall floor, and Mops holds it up at home).
  */
-export function drawLittlePolaroid(ctx, x, y, w, rot, worn) {
+export function drawLittlePolaroid(ctx, x, y, w, rot) {
   const h = w * 1.1;
   ctx.save();
   ctx.translate(x, y);
@@ -190,9 +188,10 @@ export function drawLittlePolaroid(ctx, x, y, w, rot, worn) {
     ctx.fillStyle = c;
     ctx.fillRect(-w / 2 + m + iw * fx - w * 0.05, base - ih * tall, w * 0.1, ih * tall);
   }
-  // the tall furry one in the middle, in the pieces he wore (the game's own drawing of them, his height 60 units)
+  // the tall furry one in the middle, in a bright shirt
   ctx.fillStyle = "#6b4428";
   ctx.fillRect(-w * 0.09, base - ih * 0.88, w * 0.18, ih * 0.88);
-  worn && drawOutfit(ctx, 0, base, (ih * 0.88) / 60, worn, 1, { picture: true });
+  ctx.fillStyle = "#ff8a3d";
+  ctx.fillRect(-w * 0.1, base - ih * 0.62, w * 0.2, ih * 0.3);
   ctx.restore();
 }

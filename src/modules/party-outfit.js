@@ -46,20 +46,6 @@ export function partyOutfitChosen(outfit) {
   return !!outfit && Object.keys(BODY_SPOTS).some((s) => pieceStack(outfit, s).length > 0);
 }
 /**
- * The piece Mops comments on, from what Squatch wore in the photo (Brian 2026-12-06): the shirt if worn, else the
- * first worn of the others in this order. Returns { id, spot } (spot: where he wore it), or null when he wore none
- * of them. The lines are "mops-my-<id>" (the cleanup tap) and "mops-nice-<id>" (after TELL). Only pieces the closet
- * has: the scarf and tutu lines are gone with those pieces (#189).
- */
-export const COMMENT_ORDER = Object.freeze(["shirt", "tophat", "shades", "bow", "stache", "boots"]);
-export function commentPiece(worn) {
-  for (const id of COMMENT_ORDER) {
-    const spot = Object.keys(BODY_SPOTS).find((k) => pieceStack(worn, k).includes(id));
-    if (spot) return { id, spot };
-  }
-  return null;
-}
-/**
  * What he has on right now (stacks, for drawing) while the party is on (its record, and a Q scene), or null when it is
  * not (another chapter's picture never gets the costume). The pictures that the older program draws ask this (catch
  * moment, LOCKUP).

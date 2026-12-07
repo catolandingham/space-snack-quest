@@ -27,11 +27,10 @@
  * PLACEHOLDER for Brian.
  */
 import { partyLine } from "./party-lines.js";
+import { pieceStack } from "./party-art.js";
 import { STAR_SPLIT } from "./star-split.js";
 import { HALL, HALL_SOLIDS, HALL_DOOR, HALL_DOOR_OPENING, inHallDoorway, MOPS_IN, CAST, HOME_ROOM } from "./party-hall.js";
-import { PHOTO_ROW, polaroidLayout, photoWorn } from "./party-photo.js";
-import { commentPiece } from "./party-outfit.js";
-import { BODY_SPOTS, PIECES } from "./party-art.js";
+import { PHOTO_ROW, polaroidLayout } from "./party-photo.js";
 import { snackRecord } from "./party-snacks.js";
 import { mopBucketBox } from "./mop-bucket.js";
 import { cutawaySteps } from "./cutaway.js";
@@ -93,25 +92,16 @@ export function furTrail(find) {
   return out;
 }
 
-/** The Polaroid close-up on the game picture (960 x 640): where the piece Mops comments on (`piece`: { id, spot }, the shirt if none given) and his feet are in it, for the two taps. */
-export function polaroidTargets(sqScale, piece) {
+/** The Polaroid close-up on the game picture (960 x 640): where his shirt and his feet are in it, for the two taps. */
+export function polaroidTargets(sqScale) {
   const L = polaroidLayout(960, 640),
     a = -0.035,
     at = L.at(PHOTO_ROW.squatch.x, PHOTO_ROW.squatch.y),
     s = sqScale * L.z,
     turn = (x, y) => ({ x: 480 + x * Math.cos(a) - y * Math.sin(a), y: 640 * 0.47 + x * Math.sin(a) + y * Math.cos(a) }),
-    feet = turn(at.x, at.y - 1 * s),
-    feetBox = { x: feet.x, y: feet.y, x0: feet.x - 18 * s, x1: feet.x + 18 * s, y0: feet.y - 5 * s, y1: feet.y + 7 * s };
-  // The piece Mops comments on, where it is on Squatch: the body spot it is worn at (the shirt, as always, at y -14)
-  const spot = BODY_SPOTS[(piece && piece.spot) || "body"],
-    def = PIECES.find((q) => q.id === ((piece && piece.id) || "shirt")),
-    hw = Math.max(12, spot.w * 0.65) * s,
-    hh = Math.max(7, spot.w * (def ? def.h : 0.8) * 0.5) * s;
-  let py = at.y + spot.y * s;
-  // At his feet the piece box would sit on the feet box: it goes just above it, so the two taps stay apart
-  if (spot.y > -6) py = at.y - 7 * s - hh;
-  const pc = turn(at.x, py);
-  return { piece: { x: pc.x, y: pc.y, x0: pc.x - hw, x1: pc.x + hw, y0: pc.y - hh, y1: pc.y + hh }, feet: feetBox };
+    shirt = turn(at.x, at.y - 14 * s),
+    feet = turn(at.x, at.y - 1 * s);
+  return { shirt: { x: shirt.x, y: shirt.y, x0: shirt.x - 16 * s, x1: shirt.x + 16 * s, y0: shirt.y - 11 * s, y1: shirt.y + 10 * s }, feet: { x: feet.x, y: feet.y, x0: feet.x - 18 * s, x1: feet.x + 18 * s, y0: feet.y - 5 * s, y1: feet.y + 7 * s } };
 }
 
 /** `h`: the party's helpers ({ E, P, say, chip, control, sound, homeRoom }) and `home (p)`: Mops is home (the talk). */
@@ -360,9 +350,9 @@ export function createCleanup(h) {
     // the hat comes off the floor (it is in his hoof now)
     c.find.kind === "hat" && (p.fallen = (p.fallen || []).filter((f) => !(f.id === "tophat" && f.to === "floor")));
     if (c.find.kind === "photo") {
-      // the Polaroid close-up: tap the piece he wore in the photo, then his feet (pointer); no piece, only his feet
-      const piece = commentPiece(photoWorn(p));
-      c.close = { step: piece ? "piece" : "feet", t: 0, piece };
+      // the Polaroid close-up: tap his shirt, then his feet (pointer). No shirt on him: the feet, and no line about a shirt.
+      const shirtOn = pieceStack(p.outfit, "body").includes("shirt") && !(p.lostPieces || []).includes("body") && !(p.lostIds || []).includes("shirt");
+      c.close = { step: shirtOn ? "shirt" : "feet", t: 0 };
       return;
     }
     e.queue([...(c.find.kind === "hat" ? [h.say("mops", "mops-my-hat")] : []), ...gasp()]);
@@ -394,15 +384,15 @@ export function createCleanup(h) {
     const c = p.clean;
     if (!c || !c.close) return false;
     if (kind !== "down" || E().current()) return true;
-    const T = polaroidTargets(E().hallSizes().squatch, c.close.piece),
+    const T = polaroidTargets(E().hallSizes().squatch),
       pad = 26,
       inBox = (b) => x > b.x0 - pad && x < b.x1 + pad && y > b.y0 - pad && y < b.y1 + pad,
       // (the two boxes touch: a tap counts for the one whose middle is nearer)
-      which = [["piece", T.piece], ["feet", T.feet]].filter(([, b]) => inBox(b)).sort((a, b) => Math.hypot(x - a[1].x, y - a[1].y) - Math.hypot(x - b[1].x, y - b[1].y))[0],
+      which = [["shirt", T.shirt], ["feet", T.feet]].filter(([, b]) => inBox(b)).sort((a, b) => Math.hypot(x - a[1].x, y - a[1].y) - Math.hypot(x - b[1].x, y - b[1].y))[0],
       hit = (id) => !!which && which[0] === id;
-    if (c.close.step === "piece" && hit("piece")) {
+    if (c.close.step === "shirt" && hit("shirt")) {
       c.close.step = "said";
-      E().queue([h.say("mops", "mops-my-" + c.close.piece.id), E().run(() => (P().clean.close.step = "feet"))]);
+      E().queue([h.say("mops", "mops-my-shirt"), E().run(() => (P().clean.close.step = "feet"))]);
     } else if (c.close.step === "feet" && hit("feet")) {
       c.close.step = "heart";
       E().queue(gasp());
@@ -503,8 +493,7 @@ export function createCleanup(h) {
       trail: c.trail.map((t) => ({ x: Math.round(t.x), y: Math.round(t.y), state: t.state })),
       ti: c.ti,
       close: c.close ? c.close.step : "",
-      targets: c.close ? polaroidTargets(E().hallSizes().squatch, c.close.piece) : null,
-      closePiece: c.close && c.close.piece ? c.close.piece.id : "",
+      targets: c.close ? polaroidTargets(E().hallSizes().squatch) : null,
       found: !!c.found,
       spotless: c.spotlessAt != null,
       bonusFlying: c.bonusAt != null,
