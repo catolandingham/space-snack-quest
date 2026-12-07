@@ -169,6 +169,15 @@ function otisLeg(ctx, x0, y0, x1, y1, x2, y2, color) {
   fillInk(ctx, color, 1.8);
 }
 
+// One leg of his side view: hx where it meets the body, side 1 front or 0 back, far the pair behind.
+function sideLeg(ctx, hx, side, far, k, air) {
+  const sw = air ? (side ? 0.9 : -0.9) * air : k * 0.55 * (side ? 1 : -1);
+  const a = (far ? -1 : 1) * sw + (air && far ? sw * 2 : 0);
+  const fx = hx + Math.sin(a) * 52;
+  const fy = -58 + Math.cos(a) * 54;
+  otisLeg(ctx, hx, -58, (hx + fx) / 2 + (side ? -3 : 4), (-58 + fy) / 2, fx, fy, far ? WHITE_FAR : WHITE);
+}
+
 /** His side, standing, running or in the air, facing right; feet at (x, feetY), s pixels a unit (about 120 tall). */
 export function drawOtisSide(ctx, x, feetY, s, o) {
   const opt = o || {};
@@ -179,17 +188,8 @@ export function drawOtisSide(ctx, x, feetY, s, o) {
   ctx.scale(s * (opt.flip == null ? 1 : opt.flip), s);
   ctx.translate(0, -Math.abs(k) * 3 * (1 - air));
   // Legs: the far pair first, a shade darker; in the air the front pair reach forward and the back pair kick back.
-  const swing = (side) => (air ? (side ? 0.9 : -0.9) * air : k * 0.55 * (side ? 1 : -1));
-  const legAt = (hx, side, far) => {
-    const a = (far ? -1 : 1) * swing(side) + (air && far ? swing(side) * 2 : 0);
-    const fx = hx + Math.sin(a) * 52;
-    const fy = -58 + Math.cos(a) * 54;
-    const kx = (hx + fx) / 2 + (side ? -3 : 4);
-    const ky = (-58 + fy) / 2;
-    otisLeg(ctx, hx, -58, kx, ky, fx, fy, far ? WHITE_FAR : WHITE);
-  };
-  legAt(38, 1, true);
-  legAt(-28, 0, true);
+  sideLeg(ctx, 38, 1, true, k, air);
+  sideLeg(ctx, -28, 0, true, k, air);
   // The tail: up and curled forward, black at the base, a white curly tip.
   const wag = Math.sin((opt.run || 0) * 0.5) * 4;
   ctx.beginPath();
@@ -210,8 +210,8 @@ export function drawOtisSide(ctx, x, feetY, s, o) {
   curls(ctx, 4, -64, 40, 14, 3, 12);
   curly(ctx, -8, -82, 31, 13, 11, 1.5, 0.2);
   fillInk(ctx, BLACK, 1.8);
-  legAt(32, 1, false);
-  legAt(-34, 0, false);
+  sideLeg(ctx, 32, 1, false, k, air);
+  sideLeg(ctx, -34, 0, false, k, air);
   // Neck and chest, then the head, drawn big as on his sheet.
   helmetBack(ctx, 61, -103, 40);
   ctx.save();
@@ -307,7 +307,7 @@ export function drawOtisBack(ctx, x, feetY, s, o) {
   ctx.roundRect(-13, -73 + up * 0.5, 26, 6, 3);
   fillInk(ctx, NAVY, 1.4);
   // The back legs, one up and one down as he runs; in the air both tuck.
-  for (const side of [-1, 1]) {
+  for (let side = -1; side <= 1; side += 2) {
     const lift = air ? 10 * air : Math.max(0, side * k) * 12;
     const fx = side * 12;
     otisLeg(ctx, side * 12, -42, side * 13, -22 - lift * 0.6, fx, -2 - lift, WHITE);
@@ -343,13 +343,13 @@ export function drawOtisFace(ctx, x, y, r) {
   curly(ctx, 0, 62, 40, 26, 14, 1.8);
   fillInk(ctx, WHITE, 2.4);
   curls(ctx, 0, 66, 30, 14, 3, 10);
-  for (const side of [-1, 1]) {
+  for (let side = -1; side <= 1; side += 2) {
     curly(ctx, side * 40, 14, 17, 34, 12, 2, side * 0.15);
     fillInk(ctx, BLACK, 2.2);
   }
   curly(ctx, 0, 0, 40, 39, 18, 2);
   fillInk(ctx, BLACK, 2.4);
-  for (const side of [-1, 1]) {
+  for (let side = -1; side <= 1; side += 2) {
     ctx.beginPath();
     ctx.ellipse(side * 15, -3, 12, 10, 0, 0, Math.PI * 2);
     ctx.fillStyle = GREY_EYE;
@@ -364,7 +364,7 @@ export function drawOtisFace(ctx, x, y, r) {
   fillInk(ctx, BEARD, 2);
   curly(ctx, 0, 29, 16, 9, 9, 1.2);
   fillInk(ctx, BEARD_GREY, 1.6);
-  for (const side of [-1, 1]) {
+  for (let side = -1; side <= 1; side += 2) {
     ctx.beginPath();
     ctx.arc(side * 15, -3, 4.8, 0, Math.PI * 2);
     ctx.fillStyle = "#0b0c0f";
@@ -411,7 +411,7 @@ export function drawTreat(ctx, x, y, r, rot) {
   ctx.scale(r / 10, r / 10);
   ctx.beginPath();
   ctx.roundRect(-7, -2.8, 14, 5.6, 2);
-  for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+  for (let sx = -1; sx <= 1; sx += 2) for (let sy = -1; sy <= 1; sy += 2) {
     ctx.moveTo(sx * 7 + 3.2, sy * 2.6);
     ctx.arc(sx * 7, sy * 2.6, 3.2, 0, Math.PI * 2);
   }
@@ -473,9 +473,9 @@ function roomWalls(ctx, planet, L, R, T, B) {
   ctx.strokeRect(L - 2, 118, R - L + 4, 22);
   // Pipes: one down the left wall, one along the right with an elbow.
   ctx.lineCap = "butt";
-  for (const [w, c] of [[24, INK], [18, "#3a4250"]]) {
-    ctx.strokeStyle = c;
-    ctx.lineWidth = w;
+  for (let i = 0; i < 2; i++) {
+    ctx.strokeStyle = i ? "#3a4250" : INK;
+    ctx.lineWidth = i ? 18 : 24;
     ctx.beginPath();
     ctx.moveTo(rx(56), 140);
     ctx.lineTo(rx(56), 470);
@@ -604,7 +604,7 @@ function roomThings(ctx) {
   ctx.rotate(-0.3);
   ctx.beginPath();
   ctx.roundRect(-30, -7, 60, 14, 5);
-  for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+  for (let sx = -1; sx <= 1; sx += 2) for (let sy = -1; sy <= 1; sy += 2) {
     ctx.moveTo(sx * 30 + 9, sy * 6);
     ctx.arc(sx * 30, sy * 6, 9, 0, Math.PI * 2);
   }
@@ -613,17 +613,31 @@ function roomThings(ctx) {
 }
 
 // Where everyone is at time t in the room.
+// Reused every frame (no new objects while it plays). They start and end above the top of the tallest screen's shaft.
+const PLACES = { sq: { x: 0, y: 0, on: false, air: 0, flip: 1 }, octo: { x: 0, y: 0, show: false }, ot: { x: 0, y: 0, flip: -1, air: 0 } };
+const SKY_Y = -620;
+const EXIT_Y = -380;
 function roomPlaces(t, octoTop) {
   const R = OTIS_ROOM;
-  const sq = { x: SQ_LAND, y: FEET, on: t >= R.land - 0.05, air: 0, flip: 1 };
-  if (t < R.land) sq.y = roomMix(-170, FEET, (t / R.land) * (t / R.land));
+  const { sq, octo, ot } = PLACES;
+  sq.x = SQ_LAND;
+  sq.y = FEET;
+  sq.on = t >= R.land - 0.05;
+  sq.air = 0;
+  sq.flip = 1;
+  if (t < R.land) sq.y = roomMix(SKY_Y, FEET, (t / R.land) * (t / R.land));
   else if (t < R.climbFrom) {
     sq.x = roomMix(SQ_LAND, rx(SQ_SIDE), roomSpan(t, 0.85, 1.35));
     sq.flip = t > 1.35 ? 1 : -1;
   }
-  const octo = { x: HOLE_X, y: roomMix(-320, FEET, Math.pow(Math.max(0, Math.min(1, (t - R.octoFrom) / (R.octoLand - R.octoFrom))), 2)), show: t >= R.octoFrom };
+  octo.x = HOLE_X;
+  octo.y = roomMix(SKY_Y - 80, FEET, Math.pow(Math.max(0, Math.min(1, (t - R.octoFrom) / (R.octoLand - R.octoFrom))), 2));
+  octo.show = t >= R.octoFrom;
   const top = FEET - octoTop;
-  const ot = { x: rx(BED.x), y: BED.y - 10, flip: -1, air: 0, run: 0 };
+  ot.x = rx(BED.x);
+  ot.y = BED.y - 10;
+  ot.flip = -1;
+  ot.air = 0;
   if (t >= R.otisFrom) {
     const u = roomSpan(t, R.otisFrom, R.otisOn);
     ot.x = roomMix(rx(BED.x), HOLE_X + 6, u);
@@ -640,17 +654,22 @@ function roomPlaces(t, octoTop) {
   }
   if (t >= R.outFrom) {
     const u = roomSpan(t, R.outFrom, R.outGone);
-    sq.y = roomMix(back, -240, u);
+    sq.y = roomMix(back, EXIT_Y, u);
     sq.air = 1;
   }
   if (t >= R.otisOut) {
     const u = roomSpan(t, R.otisOut, R.otisGone);
-    ot.y = roomMix(top + 4, -240, u);
+    ot.y = roomMix(top + 4, EXIT_Y, u);
     ot.air = 1;
     ot.flip = 1;
   }
-  return { sq, octo, ot };
+  return PLACES;
 }
+
+const ARMS_RUN = [{ a: -0.55 }, { a: 0.95 }];
+const ARMS_UP = [{ a: -2.6 }, { a: 2.6 }];
+const SIDE_POSE = { flip: 1, air: 0, run: 0 };
+const HERO_POSE = { arms: null, flip: 1, shadow: true };
 
 /**
  * Paints the room at t seconds (0 to OTIS_ROOM.len). art: { guests, outfit, planet(cx, cy, r) }. The 960 by 640
@@ -678,11 +697,15 @@ export function paintOtisRoom(ctx, w, h, t, art) {
   ctx.clip();
   const { sq, octo, ot } = places;
   if (octo.show) paintIntroOctopus(ctx, guests, octo.x, octo.y);
-  const run = [{ a: -0.55 }, { a: 0.95 }];
-  const up = [{ a: -2.6 }, { a: 2.6 }];
   // Squatch is always in front: on Otis's back he stands on him, not behind him.
-  drawOtisSide(ctx, ot.x, ot.y, OTIS_S, { flip: ot.flip, air: ot.air, run: ot.air ? 0 : t * 2 });
-  paintIntroHero(ctx, sq.x, sq.y, { arms: sq.air ? up : sq.on && t < R.climbFrom ? run : null, flip: sq.flip, shadow: sq.y > FEET - 4 }, art.outfit);
+  SIDE_POSE.flip = ot.flip;
+  SIDE_POSE.air = ot.air;
+  SIDE_POSE.run = ot.air ? 0 : t * 2;
+  drawOtisSide(ctx, ot.x, ot.y, OTIS_S, SIDE_POSE);
+  HERO_POSE.arms = sq.air ? ARMS_UP : sq.on && t < R.climbFrom ? ARMS_RUN : null;
+  HERO_POSE.flip = sq.flip;
+  HERO_POSE.shadow = sq.y > FEET - 4;
+  paintIntroHero(ctx, sq.x, sq.y, HERO_POSE, art.outfit);
   ctx.restore();
   const dark = Math.max(1 - t / R.fadeIn, (t - (R.len - R.fadeOut)) / R.fadeOut);
   if (dark > 0) {

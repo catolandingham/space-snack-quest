@@ -206,7 +206,9 @@ function drawOctopus(ctx, guests, x, feet, suit) {
 // The suited Squatch and the suited octopus as the opening draws them, for the Otis room (spacesuit-otis.js).
 export function paintIntroHero(ctx, x, feetY, o, outfit) {
   introOutfit = outfit || PARTY_DEFAULT_OUTFIT;
-  drawHero(ctx, x, feetY, Object.assign({ suit: true }, o));
+  // o is the caller's own reused object (no new one each frame); it gets the suit on.
+  o.suit = true;
+  drawHero(ctx, x, feetY, o);
 }
 export function paintIntroOctopus(ctx, guests, x, feet) {
   fitAdult(guests);

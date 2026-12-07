@@ -131,10 +131,10 @@ async function boot(page, seed, from, mode) {
     window.__mode = mode;
     window.__state = null;
     window.__result = null;
-    window.__seen = { chaseOcto: false, line: false, sniff: false, treatDrop: 0, hitPush: 0, maxLead: 0, stages: [] };
+    window.__seen = { chaseOcto: false, line: false, sniff: false, treatDrop: 0, hitPush: 0, maxLead: 0, stages: [], barkNext: null, keepHeight: 0 };
     let last = null;
     window.__game = startSpacesuitFeel(document.getElementById("game"), {
-      forever: true, seed, from, drive: (0, eval)("(" + drive + ")"),
+      forever: true, seed, from, look: true, drive: (0, eval)("(" + drive + ")"),
       onTick: (s) => {
         const w = window.__seen;
         if (w.stages[w.stages.length - 1] !== s.otis.stage) w.stages.push(s.otis.stage);
@@ -146,6 +146,12 @@ async function boot(page, seed, from, mode) {
           if (last && last.otis.stage === "chase" && s.otis.treats > last.otis.treats) w.treatDrop = Math.max(w.treatDrop, last.otis.lead - s.otis.lead);
           if (last && last.otis.stage === "chase" && s.hits.length > last.hits.length) w.hitPush = Math.max(w.hitPush, s.otis.lead - last.otis.lead);
         }
+        // The piece he barks away is the next one coming, not one behind a nearer block.
+        if (last && s.otis.barked && !last.otis.barked) {
+          const next = last.upcoming.find((p) => p.ahead >= 20);
+          w.barkNext = { barked: s.otis.barked, next: next && next.id };
+        }
+        if (s.otis.stage === "together" && s.otis.together < 0.5) w.keepHeight = Math.max(w.keepHeight, s.height);
         last = s;
         window.__state = s;
       },
@@ -221,16 +227,35 @@ const G = Object.fromEntries(SEEDS.map((seed) => [seed, gapsOf(seed)]));
   const home = await stepUntil(page, (s) => s.tally && s.tally.showTotal, 20);
   check("Head home ends the run with the together bonus on the FOREVER total", home && home.otis.stage === "home" && home.tally.otis === OTIS_SCORE.home && home.tally.total === home.tally.run + home.tally.bonus + OTIS_SCORE.home, pick(home));
   check("the FOREVER card after Head home has RUN AGAIN and GIVE UP", home && JSON.stringify(home.buttons) === JSON.stringify(["RUN AGAIN", "GIVE UP"]), home && home.buttons);
+  const stored = await page.evaluate(() => Number(localStorage.getItem("ssq_parkour_forever_best_time")));
+  check("the stored FOREVER best includes Otis's bonus", home && stored === home.tally.total, { stored, total: home && home.tally.total });
+  check("after Head home the octopus does not come back behind the card", home && home.octopus === false, pick(home));
+  await clickTarget(page, "again");
+  const again = await stepUntil(page, (s) => s.phase === "play", 10);
+  check("RUN AGAIN after the egg starts clean: no Otis, no treats, nothing barked", again && again.otis.stage === "" && again.otis.treatsAhead === 0 && again.otis.treats === 0 && !again.otis.barked && again.octopus === true, again && { ...pick(again), otis: again.otis });
+
+  // GIVE UP in the middle of the chase passes with no points, as everywhere else.
+  await boot(page, 777, G[777][2].s - 900, "catch");
+  await stepUntil(page, (s) => s.otis.stage === "chase" && s.phase === "play", 60);
+  await page.evaluate(() => window.__step(30));
+  await clickTarget(page, "give");
+  const gave = await page.evaluate(() => { for (let i = 0; i < 90 && !window.__result; i++) window.__step(1); return window.__result; });
+  check("GIVE UP in the chase passes with no points", gave && gave.won === false && gave.passed === true && gave.points === 0, gave);
 
   // Keep running: Otis runs beside him, barks one obstacle away, and the together seconds count double.
   await boot(page, 777, G[777][2].s - 900, "catch");
   await stepUntil(page, (s) => s.phase === "otis", 120);
   await page.evaluate(() => window.__step(15));
+  // A jump pressed during the catch must not fire once they run on together.
+  await page.evaluate(() => { window.dispatchEvent(new KeyboardEvent("keydown", { code: "Space", key: " " })); window.dispatchEvent(new KeyboardEvent("keyup", { code: "Space", key: " " })); window.__step(2); });
   await clickTarget(page, "keep");
   const tog = await stepUntil(page, (s) => s.otis.stage === "together" && s.phase === "play", 3);
   check("Keep running: they run on together and the octopus comes back", tog && tog.octopus === true, pick(tog));
   const bark = await stepUntil(page, (s) => !!s.otis.barked, 20);
   check("Otis barks one obstacle away", !!bark, pick(bark));
+  const barkSeen = await page.evaluate(() => window.__seen);
+  check("the one he barks away is the next thing coming", barkSeen.barkNext && barkSeen.barkNext.barked === barkSeen.barkNext.next, barkSeen.barkNext);
+  check("no jump left over from the catch fires when they run on", barkSeen.keepHeight === 0, barkSeen.keepHeight);
   const barkedId = bark && bark.otis.barked;
   const end = await stepUntil(page, (s) => s.tally && s.tally.showTotal, 240);
   check("Keep running scores the seconds together (x2) on the FOREVER total", end && end.otis.stage === "together" && end.otis.together > 3 && end.tally.otis === Math.round(end.otis.together) && end.tally.total === end.tally.run + end.tally.bonus + end.tally.otis, end && { ...pick(end), together: end.otis.together });
@@ -260,16 +285,20 @@ const G = Object.fromEntries(SEEDS.map((seed) => [seed, gapsOf(seed)]));
 
   // A careful player catches him on most seeds, in portrait too.
   const catches = [];
+  let portraitCard = null;
   for (const seed of SEEDS) {
     await boot(page, seed, G[seed][2].s - 900, "catch");
     const r = await stepUntil(page, (s) => s.phase === "otis" || s.otis.stage === "gone" || (s.phase !== "play" && s.phase !== "room" && s.phase !== "catch"), 140);
     catches.push(r && r.phase === "otis" ? "caught" : r ? r.otis.stage || r.phase : "timeout");
+    if (r && r.phase === "otis" && !portraitCard) {
+      await page.evaluate(() => window.__step(15));
+      portraitCard = await page.evaluate(() => window.__state);
+    }
   }
   const caughtN = catches.filter((c) => c === "caught").length;
   check("a careful player catches Otis on most seeds (at least 6 of 10)", caughtN >= 6, catches);
-  const s = await page.evaluate(() => window.__state);
-  const t = s.targets;
-  if (s.phase === "otis") check("in portrait both buttons sit on the screen", t.homeX > 0 && t.keepX < 375 && t.homeY < 812 && t.keepY < 812, t);
+  const t = portraitCard && portraitCard.targets;
+  check("in portrait both buttons sit on the screen", !!t && t.homeX > 0 && t.keepX > t.homeX && t.keepX < 375 && t.homeY > 0 && t.homeY < 812 && t.keepY < 812, t);
   check("no page errors in portrait", errors.length === 0, errors);
   await ctx.close();
 }
