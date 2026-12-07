@@ -197,7 +197,7 @@ check("bests are saved on the device", src.includes('"ssq_parkour_best_time"') &
     // (two seeds: the patterns take turns from the single pieces, so one seed's first minute can miss a kind)
     const fc2 = FEEL_FOREVER.foreverCourse(777);
     FEEL_FOREVER.growForever(fc2, 120000);
-    const kinds = new Set(fc.pieces.concat(fc2.pieces).map((p) => p.kind));
+    const kinds = new Set(fc.pieces.concat(fc2.pieces).filter((p) => p.kind !== "boost").map((p) => p.kind));
     // Seconds between obstacles near the start and after a long run.
     const every = (a, b) => { const ps = fc.pieces.filter((p) => p.kind !== "boost" && p.s >= a && p.s < b); return ps.slice(1).reduce((n, p, i) => n + (p.s - ps[i].s) / FEEL_FOREVER.foreverSpeed(p.s), 0) / Math.max(1, ps.length - 1); };
     const early = +every(0, 12000).toFixed(2);
@@ -211,7 +211,8 @@ check("bests are saved on the device", src.includes('"ssq_parkour_best_time"') &
     FEEL_FOREVER.growForever(lc, 120000);
     // The crates of one hop row and the ducts of one long slide are one thing to clear, not a pair.
     const onePiece = (a, b) => a.group && a.group === b.group && ((a.slide && b.slide) || (a.hop && b.hop && a.row === b.row));
-    const pairs = lc.pieces.slice(1).map((p, i) => ({ a: lc.pieces[i], b: p })).filter(({ a, b }) => !onePiece(a, b) && !lc.corners.some((c) => c.s > a.s && c.s < b.s)).map(({ a, b }) => {
+    const obstacles = lc.pieces.filter((p) => p.kind !== "boost");
+    const pairs = obstacles.slice(1).map((p, i) => ({ a: obstacles[i], b: p })).filter(({ a, b }) => !onePiece(a, b) && !lc.corners.some((c) => c.s > a.s && c.s < b.s)).map(({ a, b }) => {
       const t = FEEL_FOREVER.foreverSecondsAt(a.s);
       return { t: Math.round(t), pair: a.kind + ">" + b.kind, sec: (b.s - a.s) / FEEL_FOREVER.foreverSpeed(a.s), need: FEEL_FOREVER.foreverFairSeconds(a.kind, b.kind, 0), hopGap: !!(a.hop && b.hop && a.group === b.group) };
     });
