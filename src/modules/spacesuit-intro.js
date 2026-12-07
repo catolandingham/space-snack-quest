@@ -272,7 +272,9 @@ export function pourHeight(x, p, full) {
 }
 // It is drawn whole, at full size, on a canvas of its own, then copied in thin upright strips: full height away from
 // the opening, pressed to the opening's height only where a strip is in it, so its arms and then its body pour through.
-const POUR_RES = 3;
+// Its canvas is at the screen's own pixels and lined up with them, so the full-size parts copy pixel for pixel.
+let pourRes = 1;
+let screenPx = 1;
 const POUR_W = 460;
 const POUR_H = 240;
 const POUR_FLOOR = 200;
@@ -281,8 +283,8 @@ let pourCanvas = null;
 let pourCtx = null;
 function pourStrip(ctx, left, top, a, b, f) {
   if (b <= a) return;
-  const fl = POUR.bottom;
-  ctx.drawImage(pourCanvas, (a - left) * POUR_RES, 0, (b - a) * POUR_RES, POUR_H * POUR_RES, a, fl - (fl - top) * f, b - a, POUR_H * f);
+  const fl = top + POUR_FLOOR;
+  ctx.drawImage(pourCanvas, (a - left) * pourRes, 0, (b - a) * pourRes, POUR_H * pourRes, a, fl - (fl - top) * f, b - a, POUR_H * f);
 }
 function drawPouring(ctx, art, t) {
   if (art.only === "squatch" || !OCT.show || !art.guests) return;
@@ -291,20 +293,24 @@ function drawPouring(ctx, art, t) {
     drawOcto(ctx, art, t, CAM.s * (art.probe ? art.probe.base : 1));
     return;
   }
+  const res = Math.min(4, CAM.s * screenPx);
   if (!pourCanvas) {
     pourCanvas = document.createElement("canvas");
-    pourCanvas.width = POUR_W * POUR_RES;
-    pourCanvas.height = POUR_H * POUR_RES;
     pourCtx = pourCanvas.getContext("2d");
   }
-  const left = OG.x - POUR_W / 2;
-  const top = POUR.bottom - POUR_FLOOR;
+  if (res !== pourRes || !pourCanvas.width) {
+    pourRes = res;
+    pourCanvas.width = Math.ceil(POUR_W * res);
+    pourCanvas.height = Math.ceil(POUR_H * res);
+  }
+  const left = (Math.round((CAM.ox + (OG.x - POUR_W / 2) * CAM.s) * screenPx) / screenPx - CAM.ox) / CAM.s;
+  const top = (Math.round((CAM.oy + (POUR.bottom - POUR_FLOOR) * CAM.s) * screenPx) / screenPx - CAM.oy) / CAM.s;
   const g = pourCtx;
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, pourCanvas.width, pourCanvas.height);
-  g.setTransform(POUR_RES, 0, 0, POUR_RES, -left * POUR_RES, -top * POUR_RES);
+  g.setTransform(res, 0, 0, res, -left * res, -top * res);
   if (OCT.grab > 0) drawGrab(g, art, OCT.grab);
-  drawOcto(g, art, t, POUR_RES);
+  drawOcto(g, art, t, res);
   const full = octopusHeight(art.guests, ADULT);
   const right = left + POUR_W;
   const z0 = Math.max(left, POUR.x0 - POUR_TAPER);
@@ -823,6 +829,7 @@ function fadeAt(t) {
  * (guests.js), outfit, planet(cx, cy, r) }. Tests may pass bare (no rooms) and only ("squatch" or "octopus").
  */
 export function paintSpacesuitIntro(ctx, w, h, t, art) {
+  screenPx = ctx.canvas && ctx.canvas.width > 0 ? ctx.canvas.width / w : 1;
   const b = beatInto(Math.min(t, INTRO_LEN - 1e-6), BEAT);
   stage(b, t);
   const c = camera(w, h, b);
