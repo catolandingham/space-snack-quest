@@ -758,8 +758,8 @@ const BOOST_SHOT = FEEL_COURSE.PIECES.find((p) => p.kind === "boost").s - 40;
   await P.evaluate(() => localStorage.setItem("ssq-party-outfit", JSON.stringify({ head: "boots", face: "bow", body: "shirt", legs: "scarf" })));
   await boot(P, { intro: true, speed: 1, drive: "function () { return {}; }" });
   const saved = await P.evaluate(() => ({ outfit: window.__state.outfit, kept: localStorage.getItem("ssq-party-outfit") }));
-  // What is drawn: the hug (0.2 s), the run to the bar (5 s) and the suit (13.5 s) frames, in the page's outfit, with and without the save.
-  const introPixels = () => P.evaluate(() => [0.2, 5.0, 13.5].map((at) => {
+  // What is drawn: the hug (0.2 s), the backing away to the bar (5 s) and the suit (19 s) frames, in the page's outfit, with and without the save.
+  const introPixels = () => P.evaluate(() => [0.2, 5.0, 19.0].map((at) => {
     const c = document.createElement("canvas");
     c.width = 375; c.height = 812;
     window.__game.paintIntro(c.getContext("2d"), 375, 812, at);
@@ -772,7 +772,7 @@ const BOOST_SHOT = FEEL_COURSE.PIECES.find((p) => p.kind === "boost").s - 40;
   await P.evaluate(() => localStorage.removeItem("ssq-party-outfit"));
   await boot(P, { intro: true, speed: 1, drive: "function () { return {}; }" });
   const drawnNone = await introPixels();
-  check("the opening draws him differently in the kept outfit than in the default, at the hug, the run and in the suit", drawnSaved.every((v, i) => v !== drawnNone[i]), { drawnSaved, drawnNone });
+  check("the opening draws him differently in the kept outfit than in the default, at the hug, by the bar and in the suit", drawnSaved.every((v, i) => v !== drawnNone[i]), { drawnSaved, drawnNone });
   check("with no party outfit saved the opening wears the party's default", JSON.stringify(noSave) === JSON.stringify({ head: "tophat", face: "shades", body: "shirt", legs: "boots" }), noSave);
   check("the opening wears the outfit the party's dress-up kept, and leaves it as it was", JSON.stringify(saved.outfit) === JSON.stringify({ head: "boots", face: "bow", body: "shirt", legs: "scarf" }) && saved.kept === JSON.stringify({ head: "boots", face: "bow", body: "shirt", legs: "scarf" }), saved);
   await P.evaluate(() => localStorage.removeItem("ssq-party-outfit"));
@@ -784,10 +784,10 @@ const BOOST_SHOT = FEEL_COURSE.PIECES.find((p) => p.kind === "boost").s - 40;
   const midIntro = await P.evaluate(() => ({ phase: window.__state.phase, intro: window.__state.intro }));
   await P.waitForFunction(() => window.__state && window.__state.phase === "play", { timeout: 20000 });
   const introDone = await P.evaluate(() => ({ intros: window.__intros, seconds: window.__state.seconds }));
-  check("the opening plays by itself, every beat in order (hug, the line, the snack bar, the cabinet, the tunnel, the wheel, the suit, the outer door), and a key does not skip it", midIntro.phase === "intro" && introDone.intros.join(",") === INTRO_BEATS.map((b) => b[0]).join(",") && introDone.seconds < 0.4, { midIntro, introDone });
-  check("the opening is slow enough to follow: 12 to 18 seconds, no beat under 1.4 seconds, the line held 2 seconds", INTRO_LEN >= 12 && INTRO_LEN <= 18 && INTRO_BEATS.every((b) => b[1] >= 1.4) && INTRO_BEATS.find((b) => b[0] === "line")[1] >= 2, { INTRO_LEN, INTRO_BEATS });
+  check("the opening plays by itself, every beat in order (the hug, the line, the surprise door, the chute, the hallway, the airlock, the octopus squeezing in, the lunge), and a key does not skip it", midIntro.phase === "intro" && introDone.intros.join(",") === INTRO_BEATS.map((b) => b[0]).join(",") && introDone.seconds < 0.4, { midIntro, introDone });
+  check("the opening is slow enough to follow: 20 to 30 seconds (Brian, Dec 7), no beat under 1.2 seconds, the line held 2 seconds", INTRO_LEN >= 20 && INTRO_LEN <= 30 && INTRO_BEATS.every((b) => b[1] >= 1.2) && INTRO_BEATS.find((b) => b[0] === "line")[1] >= 2, { INTRO_LEN, INTRO_BEATS });
   const introSrc = readFileSync(join(root, "src/modules/spacesuit-intro.js"), "utf8");
-  check("the opening reads as one story: the camera follows Squatch, and a room change fades through dark", introSrc.includes("function heroX(b)") && introSrc.includes("function fadeAt(t)") && introSrc.includes("return { x: heroX(b), back }"));
+  check("the opening reads as one story: the camera follows Squatch along the deck, and the one room change fades through dark", introSrc.includes("function camera(w, h, b)") && introSrc.includes("SCENE.focus - vw / 2") && introSrc.includes("function fadeAt(t)"));
   await boot(P, { intro: true, speed: 1, drive: "function () { return {}; }" });
   await sleep(700);
   await P.mouse.click(550, 400);
