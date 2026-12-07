@@ -6,7 +6,7 @@
  *   await talkTo(page, "teal");        // stand beside her, wait for "TALK · dancer", press it
  */
 import { join } from "node:path";
-import { sleep, root } from "./game-page.mjs";
+import { root } from "./game-page.mjs";
 
 export const WORDS = Object.freeze({
   teal: "TALK · dancer",
@@ -42,16 +42,26 @@ export const standBeside = async (page, who) => {
   return at;
 };
 
-const actNow = (page) => page.evaluate(() => (window.__ss.op.act ? window.__ss.op.act.verb + (window.__ss.op.act.cap ? " · " + window.__ss.op.act.cap : "") : ""));
-
-/** Walks up to `who`, waits for their TALK button, presses it. Returns true when the button was there. */
+/** Walks up to `who`, waits for their TALK button, presses it. Returns true when the button was there.
+ * Holds him beside them and ticks the game itself: some suites stop the page's own clock first, so waiting
+ * on the wall clock never updates the button. */
 export async function talkTo(page, who, { hold = true, ms = 4000 } = {}) {
   hold && (await holdStill(page));
-  await standBeside(page, who);
   const t0 = Date.now();
-  while ((await actNow(page)) !== WORDS[who]) {
+  let words = "";
+  while (words !== WORDS[who]) {
     if (Date.now() - t0 > ms) return false;
-    await sleep(80);
+    const at = await standBeside(page, who);
+    words = await page.evaluate((p) => {
+      const ss = window.__ss;
+      ss.op.sq.x = p.x;
+      ss.op.sq.y = p.y;
+      ss.tick(1 / 30);
+      ss.op.sq.x = p.x;
+      ss.op.sq.y = p.y;
+      const a = ss.op.act;
+      return a ? a.verb + (a.cap ? " · " + a.cap : "") : "";
+    }, at);
   }
   await page.evaluate(() => (window.__ss.actionDown(), window.__ss.actionUp()));
   return true;
