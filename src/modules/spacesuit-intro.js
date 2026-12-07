@@ -69,9 +69,32 @@ const FADE = 0.35;
 export const INTRO_LEN = INTRO_BEATS.reduce((n, b) => n + b[1], 0);
 export const INTRO_LINE = "I gotta juke this foo";
 
-// The surprise door on the front of the snack bar's end (the locked hall picture's bar is x 815 to 922 and down to
-// y 605 there, game positions): hinged on its right edge, opening out.
-const DOOR = Object.freeze({ x: 836, y: 561, w: 50, h: 44 });
+// The surprise door is the snack bar's cabinet door in the locked hall picture v4 (Brian, Dec 7 2026: "the door Squatch
+// finds is the cabinet door from the hall"), in that picture's own pixels and colours (docs/locked-rooms/
+// hall_room_v4.py DOOR, HANDLE, PANEL and DARK; tests/spacesuit-intro.mjs reads them from there). Shut, it is the
+// picture itself; open, it swings out on its left edge, the handle on its free right edge.
+export const INTRO_HALL_PICTURE = "docs/locked-rooms/hall-room-empty-v4.png";
+export const HALL_CABINET = Object.freeze({
+  door: Object.freeze([1134, 761, 1206, 778]),
+  handle: Object.freeze([1188, 766, 1194, 774]),
+  panel: "rgb(188,190,198)",
+  ink: "rgb(34,36,44)",
+});
+const PIC_X = 960 / 1280;
+const PIC_Y = 640 / 830;
+export const INTRO_DOOR = Object.freeze({
+  x: HALL_CABINET.door[0] * PIC_X,
+  y: HALL_CABINET.door[1] * PIC_Y,
+  w: (HALL_CABINET.door[2] - HALL_CABINET.door[0]) * PIC_X,
+  h: (HALL_CABINET.door[3] - HALL_CABINET.door[1]) * PIC_Y,
+});
+const DOOR = INTRO_DOOR;
+const HANDLE = Object.freeze({
+  x: (HALL_CABINET.handle[0] - HALL_CABINET.door[0]) * PIC_X,
+  y: (HALL_CABINET.handle[1] - HALL_CABINET.door[1]) * PIC_Y,
+  w: (HALL_CABINET.handle[2] - HALL_CABINET.handle[0]) * PIC_X,
+  h: (HALL_CABINET.handle[3] - HALL_CABINET.handle[1]) * PIC_Y,
+});
 
 const BEAT = { id: "hug", u: 0, at: 0 };
 export function introBeatAt(t) {
@@ -119,7 +142,7 @@ const CAM = { s: 1, ox: 0, oy: 0, focus: 480, back: VOID };
 const BUBBLE = { x: 0, y: 0, w: 0, h: 0 };
 const TARGET = { x0: 0, y0: 0, x1: 0, y1: 0 };
 const ROOT = { x0: 0, y0: 0, x1: 0, y1: 0, bend: 0 };
-const SCENE = { sx: 0, sy: 0, sq: true, door: 0, doorClip: false, say: false, focus: 480 };
+const SCENE = { sx: 0, sy: 0, sq: true, door: 0, say: false, focus: 480 };
 
 function arms(a, b) {
   ARMS[0].a = a;
@@ -175,36 +198,39 @@ function paintHallRoom(ctx, art, t) {
   }
 }
 
-// The surprise door: `open` 0 shut (and unseen, before he finds it) to about 1.7 (radians, swung out past edge-on).
-function paintBarDoor(ctx, open, found) {
-  if (!found) return;
+// The cabinet door: `open` 0 shut (the hall picture's own door, nothing drawn) to about 1.7 (radians, swung out past
+// edge-on).
+const DOOR_LINE = 2 * PIC_X;
+const DOOR_ROUND = 3 * PIC_X;
+function paintBarDoor(ctx, open) {
+  if (open <= 0.05) return;
   ctx.beginPath();
-  ctx.roundRect(DOOR.x, DOOR.y, DOOR.w, DOOR.h, 3);
-  ctx.fillStyle = open > 0.05 ? "#1a2030" : "#d5dbe3";
+  ctx.roundRect(DOOR.x, DOOR.y, DOOR.w, DOOR.h, DOOR_ROUND);
+  ctx.fillStyle = "#1a2030";
   ctx.fill();
-  ctx.lineWidth = 2.5;
-  ctx.strokeStyle = INK;
+  ctx.lineWidth = DOOR_LINE;
+  ctx.strokeStyle = HALL_CABINET.ink;
   ctx.stroke();
-  if (open <= 0.05) {
-    ctx.beginPath();
-    ctx.arc(DOOR.x + 9, DOOR.y + DOOR.h / 2, 2.6, 0, Math.PI * 2);
-    ctx.fillStyle = INK;
-    ctx.fill();
-    nightOver(ctx, DOOR.x - 1.5, DOOR.y - 1.5, DOOR.w + 3, DOOR.h + 3);
-    return;
-  }
-  // The leaf, swung out on its right edge: narrower as it turns toward us, then showing past the hinge.
-  const hinge = DOOR.x + DOOR.w;
+  // The leaf, swung out on its left edge: narrower as it turns toward us, then its back showing past the hinge.
+  const hinge = DOOR.x;
   const lw = DOOR.w * Math.cos(open);
+  const x0 = Math.min(hinge, hinge + lw);
   ctx.beginPath();
-  ctx.rect(Math.min(hinge, hinge - lw), DOOR.y - 2, Math.max(2, Math.abs(lw)), DOOR.h + 2);
-  ctx.fillStyle = lw >= 0 ? "#d5dbe3" : "#aab3c2";
+  ctx.roundRect(x0, DOOR.y - 1, Math.max(2, Math.abs(lw)), DOOR.h + 2, Math.min(DOOR_ROUND, Math.abs(lw) / 2));
+  ctx.fillStyle = lw >= 0 ? HALL_CABINET.panel : "rgb(160,162,170)";
   ctx.fill();
-  ctx.lineWidth = 2.5;
-  ctx.strokeStyle = INK;
+  ctx.lineWidth = DOOR_LINE;
+  ctx.strokeStyle = HALL_CABINET.ink;
   ctx.stroke();
-  const left = Math.min(DOOR.x, hinge - lw);
-  nightOver(ctx, left - 1.5, DOOR.y - 3.5, Math.max(hinge, hinge - lw) - left + 3, DOOR.h + 5);
+  if (lw > HANDLE.x + HANDLE.w) {
+    const k = lw / DOOR.w;
+    ctx.beginPath();
+    ctx.roundRect(hinge + HANDLE.x * k, DOOR.y + HANDLE.y, Math.max(1, HANDLE.w * k), HANDLE.h, 2 * PIC_X);
+    ctx.fillStyle = HALL_CABINET.ink;
+    ctx.fill();
+  }
+  const right = Math.max(DOOR.x + DOOR.w, hinge + lw);
+  nightOver(ctx, x0 - DOOR_LINE, DOOR.y - 1 - DOOR_LINE, right - x0 + 2 * DOOR_LINE, DOOR.h + 2 + 2 * DOOR_LINE);
 }
 
 // The hall is its night picture, so what the intro adds to it gets the same tint.
@@ -249,11 +275,14 @@ function drawOcto(ctx, art, t, base) {
 
 // An opening the octopus pours through, left to right: its two sides x0 and x1, its top, its bottom on the floor, and
 // the side that is inside something and not seen ("left", "right" or "").
-const POUR = { on: false, x0: 0, x1: 0, top: 0, bottom: 0, hide: "" };
+const POUR = { on: false, x0: 0, x1: 0, top: 0, bottom: 0, hide: "", squatch: false };
 // How far either side of an opening the body narrows into it, in stage units.
 export const POUR_TAPER = 18;
-function pourThrough(x0, x1, top, bottom, hide) {
+// How tall Squatch is lying flat, diving head first, in his own drawing's units.
+const SQUATCH_FLAT = 34;
+function pourThrough(x0, x1, top, bottom, hide, squatch) {
   POUR.on = true;
+  POUR.squatch = !!squatch;
   POUR.x0 = x0;
   POUR.x1 = x1;
   POUR.top = top;
@@ -286,11 +315,16 @@ function pourStrip(ctx, left, top, a, b, f) {
   const fl = top + POUR_FLOOR;
   ctx.drawImage(pourCanvas, (a - left) * pourRes, 0, (b - a) * pourRes, POUR_H * pourRes, a, fl - (fl - top) * f, b - a, POUR_H * f);
 }
+// Squatch pours through the cabinet door the same way (it is far smaller than he is; he is never scaled down).
 function drawPouring(ctx, art, t) {
-  if (art.only === "squatch" || !OCT.show || !art.guests) return;
+  const sq = POUR.squatch;
+  if (sq ? art.only === "octopus" || art.only === "octopus-body" : art.only === "squatch" || !OCT.show || !art.guests) return;
   if (typeof document === "undefined") {
-    if (OCT.grab > 0) drawGrab(ctx, art, OCT.grab);
-    drawOcto(ctx, art, t, CAM.s * (art.probe ? art.probe.base : 1));
+    if (sq) drawSquatch(ctx, art);
+    else {
+      if (OCT.grab > 0) drawGrab(ctx, art, OCT.grab);
+      drawOcto(ctx, art, t, CAM.s * (art.probe ? art.probe.base : 1));
+    }
     return;
   }
   const res = Math.min(4, CAM.s * screenPx);
@@ -303,15 +337,18 @@ function drawPouring(ctx, art, t) {
     pourCanvas.width = Math.ceil(POUR_W * res);
     pourCanvas.height = Math.ceil(POUR_H * res);
   }
-  const left = (Math.round((CAM.ox + (OG.x - POUR_W / 2) * CAM.s) * screenPx) / screenPx - CAM.ox) / CAM.s;
+  const left = (Math.round((CAM.ox + ((sq ? SCENE.sx : OG.x) - POUR_W / 2) * CAM.s) * screenPx) / screenPx - CAM.ox) / CAM.s;
   const top = (Math.round((CAM.oy + (POUR.bottom - POUR_FLOOR) * CAM.s) * screenPx) / screenPx - CAM.oy) / CAM.s;
   const g = pourCtx;
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, pourCanvas.width, pourCanvas.height);
   g.setTransform(res, 0, 0, res, -left * res, -top * res);
-  if (OCT.grab > 0) drawGrab(g, art, OCT.grab);
-  drawOcto(g, art, t, res);
-  const full = octopusHeight(art.guests, ADULT);
+  if (sq) drawSquatch(g, art);
+  else {
+    if (OCT.grab > 0) drawGrab(g, art, OCT.grab);
+    drawOcto(g, art, t, res);
+  }
+  const full = sq ? SQUATCH_FLAT * SQ : octopusHeight(art.guests, ADULT);
   const right = left + POUR_W;
   const z0 = Math.max(left, POUR.x0 - POUR_TAPER);
   const z1 = Math.min(right, POUR.x1 + POUR_TAPER);
@@ -395,6 +432,7 @@ function resetScene() {
   OCT.ballUp = 0;
   OCT.grab = 0;
   POUR.on = false;
+  POUR.squatch = false;
   OG.arms.k = 1;
   OG.arms.toward = 1;
   OG.arms.hug = false;
@@ -402,7 +440,6 @@ function resetScene() {
   SCENE.sq = true;
   SCENE.door = 0;
   SCENE.say = false;
-  SCENE.doorClip = false;
   DS.inner = 0;
   DS.outer = 0;
   DS.lamp = "off";
@@ -472,10 +509,10 @@ function stage(b, t) {
       const tip = span(u, 0.74, 0.8);
       HERO.rot = introMix(0.45, 1.52, tip);
       HERO.shadow = false;
-      SCENE.sy = introMix(604, DOOR.y + DOOR.h / 2 + 2, tip);
-      SCENE.sx = introMix(792, DOOR.x + DOOR.w + 70, span(u, 0.8, 0.98));
+      SCENE.sy = introMix(604, DOOR.y + DOOR.h - 1, tip);
+      SCENE.sx = introMix(792, DOOR.x + 24, span(u, 0.8, 0.98));
       arms(2.9, -2.9);
-      SCENE.doorClip = true;
+      pourThrough(DOOR.x, DOOR.x + 6, DOOR.y + 1, DOOR.y + DOOR.h, "right", true);
       SCENE.sq = u < 0.99;
     }
     OG.x = introMix(660, 735, span(u, 0, 0.9));
@@ -486,14 +523,14 @@ function stage(b, t) {
     // The door slams; the octopus gets there, pries it open and squeezes in after him.
     SCENE.sq = false;
     SCENE.door = u < 0.08 ? 1.7 * (1 - lin(u, 0, 0.07)) : u < 0.44 ? 0 : pop(lin(u, 0.44, 0.62));
-    OG.x = u < 0.62 ? introMix(735, 800, span(u, 0, 0.26)) : introMix(800, DOOR.x + DOOR.w + 110, span(u, 0.62, 0.96));
+    OG.x = u < 0.62 ? introMix(735, 815, span(u, 0, 0.26)) : introMix(815, DOOR.x + DOOR.w + 110, span(u, 0.62, 0.96));
     OG.y = 604;
-    // Two arms out to the door's free edge; they pull, and it pops open.
+    // Two arms out to the handle on the door's free edge; they pull, and it pops open.
     if (u > 0.26 && u < 0.56) {
       OG.arms.hug = true;
-      grabAt(DOOR.x + 3, DOOR.y + DOOR.h * 0.6, -10);
+      grabAt(DOOR.x + HANDLE.x + HANDLE.w / 2, DOOR.y + HANDLE.y + HANDLE.h / 2, -4);
       OCT.grab = span(u, 0.26, 0.4);
-      if (u > 0.44) OG.x = 800 - 6 * span(u, 0.44, 0.52);
+      if (u > 0.44) OG.x = 815 - 6 * span(u, 0.44, 0.52);
     }
     if (u >= 0.56) {
       // Arms first into the hole, then its whole body pours in after them, at full size.
@@ -695,8 +732,8 @@ function paintStage(ctx, b, t, art) {
   const bare = !!art.bare;
   if (IN_HALL.has(b.id)) {
     if (!bare) paintHallRoom(ctx, art, t);
-    if (!bare) paintBarDoor(ctx, SCENE.door, b.id !== "hug" && b.id !== "line" && b.id !== "backup" && (b.id !== "door" || b.u >= 0.08));
-    if (POUR.on) {
+    if (!bare) paintBarDoor(ctx, SCENE.door);
+    if (POUR.on && !POUR.squatch) {
       ctx.save();
       clipIntoDoor(ctx);
       drawPouring(ctx, art, t);
@@ -706,10 +743,10 @@ function paintStage(ctx, b, t, art) {
       drawOcto(ctx, art, t, CAM.s * (art.probe ? art.probe.base : 1));
     }
     if (SCENE.sq) {
-      if (SCENE.doorClip) {
+      if (POUR.on && POUR.squatch) {
         ctx.save();
         clipIntoDoor(ctx);
-        drawSquatch(ctx, art);
+        drawPouring(ctx, art, t);
         ctx.restore();
       } else drawSquatch(ctx, art);
     }
@@ -756,7 +793,7 @@ export function introOctopusAt(t, w, h) {
   camera(w, h, b);
   OCT_NOW.show = OCT.show;
   OCT_NOW.x = OG.x;
-  OCT_NOW.pour = POUR.on;
+  OCT_NOW.pour = POUR.on && !POUR.squatch;
   OCT_NOW.x0 = POUR.x0;
   OCT_NOW.x1 = POUR.x1;
   OCT_NOW.hide = POUR.hide;

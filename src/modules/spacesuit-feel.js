@@ -3,14 +3,14 @@
  * outside rim of the station. A short fixed course, the same every run.
  */
 import { drawPiece, drawPartyLights } from "./party-art.js";
-import { HALL_PICTURE, CAST, DANCE_SPOT } from "./party-hall.js";
+import { CAST, DANCE_SPOT } from "./party-hall.js";
 import { createGuestArt } from "./guests.js";
 import { adultPxFor } from "./room-sizes.js";
 import { MUSIC_FILES, SPAN_FADE, spanFor, matchFor } from "./music-picks.js";
 import { MIX } from "./sound-mix.js";
 import { drawAlienWorker, ALIEN_WORKERS } from "./alien-workers.js";
 import { drawSquatchHead, SQUATCH_LOOK } from "./squatch-art.js";
-import { paintSpacesuitIntro, introBeatAt, INTRO_LEN } from "./spacesuit-intro.js";
+import { paintSpacesuitIntro, introBeatAt, INTRO_LEN, INTRO_HALL_PICTURE } from "./spacesuit-intro.js";
 import { readPartyOutfit } from "./party-outfit-save.js";
 import { SKIP, SKIP_BUTTON_CSS } from "./skip.js";
 import { OTIS_WORDS, OTIS_GAP, OTIS_ROOM, OTIS_CHASE, OTIS_SCORE, GALLOP_HZ, otisBonus, drawOtisBack, drawOtisFace, drawTreat, drawPaw, paintOtisRoom } from "./spacesuit-otis.js";
@@ -877,12 +877,13 @@ export function startSpacesuitFeel(canvas, options) {
   // Pictures are asked for cross-origin on the web so a canvas they are drawn on can still be read back (the opening
   // measures the octopus) when the host forwards them to another site, as raw.githack.com does.
   const crossOrigin = typeof location !== "undefined" && /^https?:$/.test(location.protocol) ? "anonymous" : "";
-  const hallView = Object.assign(new Image(), { crossOrigin, src: HALL_PICTURE });
+  // The hall with the snack bar's cabinet door (v4): the opening's surprise door is that door.
+  const hallView = Object.assign(new Image(), { crossOrigin, src: INTRO_HALL_PICTURE });
   hallView.onerror = () => {
     hallView.onerror = null;
     if (hallView.crossOrigin) {
       hallView.removeAttribute("crossorigin");
-      hallView.src = HALL_PICTURE;
+      hallView.src = INTRO_HALL_PICTURE;
     }
   };
   const guestArt = createGuestArt({ crossOrigin });

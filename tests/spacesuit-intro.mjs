@@ -39,6 +39,22 @@ check("Squatch's size in the opening is the party hall's, from the room table", 
 check("the octopus's size in the opening is the hall's grown-up height", I.INTRO_SIZE.adult === adultPxFor("hall"), I.INTRO_SIZE);
 check("no size of its own is typed into the opening (the design stills' 3.15 came in that way)", !/\b(SCALE|ADULT|SQ)\s*=\s*\d/.test(introSrc) && !introSrc.includes("3.15") && !introSrc.includes("fitAdult"));
 {
+  // Brian, Dec 7 2026: the surprise door is the snack bar's cabinet door in the updated hall (art/snack-bar-cabinet).
+  const py = readFileSync(join(root, "docs/locked-rooms/hall_room_v4.py"), "utf8");
+  const tuple = (name) => (py.match(new RegExp("^" + name + " = \\(([^)]*)\\)", "m")) || [, ""])[1].split(",").map(Number);
+  const rgb = (n) => "rgb(" + n.join(",") + ")";
+  const manifest = JSON.parse(readFileSync(join(root, "docs/locked-rooms/manifest.json"), "utf8"));
+  const pic = I.INTRO_HALL_PICTURE.replace("docs/locked-rooms/", "");
+  check("the opening's hall is the locked hall picture v4, the one with the cabinet door", pic === "hall-room-empty-v4.png" && !!manifest.files[pic] && existsSync(join(root, I.INTRO_HALL_PICTURE)), I.INTRO_HALL_PICTURE);
+  check("the surprise door is the picture's cabinet door: same place and size (hall_room_v4.py DOOR)", I.HALL_CABINET.door.join() === tuple("DOOR").join(), { got: I.HALL_CABINET.door, want: tuple("DOOR") });
+  check("its handle is the picture's handle (hall_room_v4.py HANDLE)", I.HALL_CABINET.handle.join() === tuple("HANDLE").join(), { got: I.HALL_CABINET.handle, want: tuple("HANDLE") });
+  check("its colours are the picture's: light gray door, dark handle and edge (PANEL, DARK)", I.HALL_CABINET.panel === rgb(tuple("PANEL")) && I.HALL_CABINET.ink === rgb(tuple("DARK")), I.HALL_CABINET);
+  const d = I.INTRO_DOOR, k = I.HALL_CABINET.door;
+  const near = (a, b) => Math.abs(a - b) < 1e-9;
+  check("in the game's 960 by 640 hall the door sits where the 1280 by 830 picture draws it", near(d.x, k[0] * 0.75) && near(d.y, (k[1] * 640) / 830) && near(d.w, (k[2] - k[0]) * 0.75) && near(d.h, ((k[3] - k[1]) * 640) / 830), d);
+  check("feel.js draws the opening's hall from that picture", readFileSync(join(root, "src/modules/spacesuit-feel.js"), "utf8").includes("src: INTRO_HALL_PICTURE"));
+}
+{
   const screens = [[375, 812], [812, 375], [390, 844], [844, 390], [1100, 800], [1440, 900], [768, 1024]];
   const over = screens.filter(([w, h]) => I.introCameraScale(w, h) > Math.min(w / 960, h / 640) + 1e-9);
   check("the camera never comes in closer than the whole 960 by 640 hall fitted to the screen", over.length === 0, over);

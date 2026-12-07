@@ -152,7 +152,7 @@ try {
     await page.waitForFunction(() => window.__game.snapshot().phase === "play", null, { timeout: 45000 }).catch(() => {});
     await sleep(800);
     const after = await page.evaluate(() => ({ phase: window.__game.snapshot().phase, errors: window.__game.frameErrors.slice(), pictures: Object.keys(window.__pictures).sort() }));
-    const want = ["octopus.png", "hall-room-empty-v3.png"];
+    const want = ["octopus.png", "hall-room-empty-v4.png"];
     check("when the other site refuses cross-origin pictures, they load the plain way and the page still plays into the run", after.phase === "play" && after.errors.length === 0 && want.every((w) => after.pictures.includes(w)), after);
     await ctx.close();
   }
