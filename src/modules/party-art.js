@@ -713,15 +713,30 @@ export function squatchFace() {
   return { eyeX: q.head * 0.27, eyeY: P + q.head * 0.12, eyeR: 1.5, mouthY: P + q.head * 0.38, mouthR: 2.2 };
 }
 /**
- * The twirly handlebar, in the same units as its width `w`. `thick` is the bushy middle (about an eye's width
- * when it is worn). The round curls sit at ±cx, and `top` is the high point of a curl (up is negative).
+ * Option 4, the twirly handlebar, cut out of Brian's sheet (only the brown mustache). 302 by 132.
+ * The centre join sits about halfway down. The curled tips are the high points at the two ends.
+ * `top` and `barY` are relative to the piece's centre (up is negative).
  */
-export function stacheLayout(w) {
-  const thick = w * 0.16,
-    curlR = w * 0.085,
-    cy = thick * 0.02;
-  return { thick, barY: 0, curlR, cx: w * 0.5 - curlR, cy, curlHole: curlR * 0.4, top: cy - curlR - w * 0.015 };
+export const STACHE_SPRITE = "docs/approved-art/closet/twirly-handlebar.png";
+export const STACHE_ASPECT = 132 / 302;
+const STACHE_BAR = 0.492,
+  STACHE_THICK = 36 / 132;
+let stacheImg = null;
+/** The cut-out, or null where there is no Image (node) or it has not loaded yet. */
+export function stacheSprite() {
+  if (typeof Image === "undefined") return null;
+  if (!stacheImg) {
+    stacheImg = new Image();
+    stacheImg.src = STACHE_SPRITE;
+  }
+  return stacheImg;
 }
+export function stacheLayout(w) {
+  const hh = w * STACHE_ASPECT,
+    barFromTop = hh * STACHE_BAR;
+  return { aspect: STACHE_ASPECT, hh, barFromTop, thick: hh * STACHE_THICK, top: -hh / 2, barY: -hh / 2 + barFromTop };
+}
+stacheSprite();
 /** The frog mask, in the same units as its width. The bulgy eyes are `eyeY` above the piece's centre. */
 export function frogLayout(w) {
   const h = w * 0.85,
@@ -752,7 +767,7 @@ export const PIECES = Object.freeze([
   { id: "beanie", h: 0.85 },
   { id: "tophat", h: 0.95 },
   { id: "frog", h: 0.85 },
-  { id: "stache", h: 0.55 },
+  { id: "stache", h: 132 / 302 },
   { id: "shades", h: 0.38 },
   { id: "snorkel", h: 0.95 },
   { id: "patch", h: 0.42 },
@@ -864,45 +879,12 @@ export function drawPiece(ctx, id, x, y, w, rot = 0, onBody = false) {
     }
     rr(ctx, -w * 0.09, -h * 0.32, w * 0.18, h * 0.64, w * 0.05, BOW_KNOT, lw);
   } else if (id === "stache") {
-    // Twirly handlebar, Brian's option 4. Dark brown, thick in the middle, tapering out to a round curl
-    // at each end. The curl is a ring so the face shows in the twirl. No 1-unit line floor.
-    const lay = stacheLayout(w),
-      BROWN = "#5c3a24",
-      ink = w * 0.02,
-      t = lay.thick;
-    const curl = (s) => {
-      const x = s * lay.cx,
-        y = lay.cy;
-      ctx.beginPath();
-      ctx.arc(x, y, lay.curlR, 0, Math.PI * 2);
-      ctx.arc(x, y, lay.curlHole, 0, Math.PI * 2, true);
-      ctx.fillStyle = BROWN;
-      ctx.fill("evenodd");
-      ctx.lineWidth = ink;
-      ctx.strokeStyle = INK;
-      ctx.beginPath();
-      ctx.arc(x, y, lay.curlR, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(x, y, lay.curlHole, 0, Math.PI * 2);
-      ctx.stroke();
-    };
-    curl(-1);
-    curl(1);
-    ctx.beginPath();
-    ctx.moveTo(0, -t * 0.5);
-    ctx.bezierCurveTo(w * 0.16, -t * 0.55, w * 0.3, -t * 0.05, lay.cx - lay.curlR * 0.15, lay.cy + lay.curlR * 0.05);
-    ctx.quadraticCurveTo(lay.cx * 0.72, t * 0.22, w * 0.16, t * 0.48);
-    ctx.quadraticCurveTo(0, t * 0.58, -w * 0.16, t * 0.48);
-    ctx.quadraticCurveTo(-lay.cx * 0.72, t * 0.22, -lay.cx + lay.curlR * 0.15, lay.cy + lay.curlR * 0.05);
-    ctx.bezierCurveTo(-w * 0.3, -t * 0.05, -w * 0.16, -t * 0.55, 0, -t * 0.5);
-    ctx.closePath();
-    ctx.fillStyle = BROWN;
-    ctx.fill();
-    ctx.lineWidth = ink;
-    ctx.strokeStyle = INK;
-    ctx.lineJoin = "round";
-    ctx.stroke();
+    // Option 4, cut out of Brian's sheet. The same picture is the shelf icon and the one he wears.
+    const img = stacheSprite();
+    if (img && img.complete && img.naturalWidth) {
+      const dh = w * (img.naturalHeight / img.naturalWidth);
+      ctx.drawImage(img, -w / 2, -dh / 2, w, dh);
+    }
   } else if (id === "snorkel") {
     // a swim mask plus a J-shaped tube. The two lenses sit on the vertical middle, a fifth of the width
     // either side of centre, so worn on the face they cover his two eyes and the tube runs up one side.
@@ -1147,11 +1129,13 @@ function wearAnchor(id, spot) {
       const width = 28;
       return { x: f.eyeX - width * PATCH_OX, y: f.eyeY, w: width, shirtBody: false };
     }
-    // Curls land at the edges of the peach face. The thick middle sits over the top of the smile.
+    // The curled tips reach the edges of the peach face and stay just under his eyes.
+    // The centre of the cut-out then sits over his smile.
     if (id === "stache") {
-      const width = 17.5,
-        lay = stacheLayout(width);
-      return { x: 0, y: f.mouthY - 0.3 - lay.barY, w: width, shirtBody: false };
+      const width = 19.5,
+        lay = stacheLayout(width),
+        top = f.eyeY + f.eyeR + 0.35;
+      return { x: 0, y: top - lay.top, w: width, shirtBody: false };
     }
     // the frog's bulgy eyes sit just above his own
     if (id === "frog") {

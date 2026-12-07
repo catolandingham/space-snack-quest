@@ -9,7 +9,7 @@
  *   - ?beat=party:P5&dress=1 opens the dress-up itself.
  *   node tests/dress-up-closet.mjs
  */
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { startGame, sleep, root } from "./game-page.mjs";
 
@@ -52,19 +52,34 @@ g.check("scarf, tutu, shorts and Groucho glasses are not in the closet", ["scarf
   const stacheAt = art.wornSpot("stache", "face");
   g.check("the patch oval is centred on one eye, at the same height as both eyes", Math.abs(patchAt.x + patchAt.w * 0.16 - face.eyeX) < 0.05 && Math.abs(patchAt.y - face.eyeY) < 0.05);
   g.check("each snorkel lens is centred on an eye", Math.abs(snorkAt.y - face.eyeY) < 0.05 && Math.abs(snorkAt.w * 0.2 - face.eyeX) < 0.05);
-  // An eye is 3 wide. The bushy middle is about that tall. The curls sit near the peach edge (about 9), not in a 26-wide line.
+  // The worn mustache is the option-4 cut-out, not a canvas path. An eye is 3 wide.
+  const png = readFileSync(join(root, art.STACHE_SPRITE));
+  const spriteW = png.readUInt32BE(16),
+    spriteH = png.readUInt32BE(20),
+    spriteColor = png[25];
+  g.check(
+    "the mustache sprite is a trimmed transparent png of the option-4 cut-out",
+    png[0] === 0x89 && png.toString("ascii", 1, 4) === "PNG" && spriteColor === 6 && spriteW > 150 && spriteH > 40 && spriteH < spriteW * 0.6 && Math.abs(spriteH / spriteW - art.STACHE_ASPECT) < 0.02,
+    { spriteW, spriteH, spriteColor },
+  );
   const lay = art.stacheLayout(stacheAt.w);
   const stacheTop = stacheAt.y + lay.top;
+  const stacheBar = stacheAt.y + lay.barY;
   const eyeWide = face.eyeR * 2;
+  const eyeBottom = face.eyeY + face.eyeR;
   g.check(
-    "the worn mustache is a thick twirly handlebar, about as tall as an eye, curls at the peach edge, below his eyes",
-    lay.thick >= eyeWide * 0.75 &&
-      lay.thick <= eyeWide * 1.2 &&
-      stacheAt.w >= 15 &&
+    "the worn mustache sprite's tips sit just under his eyes at the peach edge, and its middle sits over the smile",
+    lay.thick >= 1.5 &&
+      lay.thick <= 3.5 &&
+      stacheAt.w >= 16 &&
       stacheAt.w <= 20 &&
-      Math.abs(stacheAt.y + lay.barY - (face.mouthY - 0.3)) < 0.4 &&
-      stacheTop > face.eyeY + face.eyeR + 0.1,
-    { w: stacheAt.w, thick: lay.thick, eyeWide, top: stacheTop, eyeBottom: face.eyeY + face.eyeR },
+      stacheBar > face.mouthY - 0.2 &&
+      stacheBar < face.mouthY + 2.4 &&
+      stacheTop > eyeBottom + 0.2 &&
+      stacheTop < eyeBottom + 0.7 &&
+      stacheAt.w / 2 >= 8 &&
+      stacheAt.w / 2 <= 10,
+    { w: stacheAt.w, thick: lay.thick, eyeWide, top: stacheTop, bar: stacheBar, eyeBottom, mouth: face.mouthY },
   );
   const frogAt = art.wornSpot("frog", "face");
   const frogLay = art.frogLayout(frogAt.w);
@@ -245,6 +260,18 @@ async function openDress(viewport) {
 
 {
   const { page, errors } = await openDress(PHONE);
+  const sprite = await page.evaluate(
+    (src) =>
+      new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve({ w: img.naturalWidth, h: img.naturalHeight });
+        img.onerror = () => reject(new Error("mustache sprite did not load"));
+        img.src = src;
+      }),
+    art.STACHE_SPRITE,
+  );
+  g.check("the closet loads the mustache sprite", sprite.w > 150 && sprite.h > 40 && Math.abs(sprite.h / sprite.w - art.STACHE_ASPECT) < 0.02, sprite);
+  await sleep(80);
   const d = await page.evaluate(() => window.SSQ.beat("ch1-party").dressTargets());
   g.check("?dress=1 opens the dress-up with all 17 pieces on the shelves", !!d && d.pieces.length === 17 && d.pieces.map((p) => p.id).join(",") === IDS.join(","), d && d.pieces.map((p) => p.id));
   const emptyYellow = await yellowScan(page);
@@ -288,7 +315,7 @@ async function openDress(viewport) {
     };
   }, IDS);
   g.check(
-    "the bow is red, the mustache is black, and each new piece is drawn in its own colour",
+    "the bow is red, the mustache is the brown cut-out, and each new piece is drawn in its own colour",
     Object.values(colours).every((n) => n > 12),
     colours,
   );
@@ -383,46 +410,51 @@ async function openDress(viewport) {
             head = 15,
             P = -7 - 14 - head * 0.75,
             mouthY = P + head * 0.38,
-            brownAt = (ux, uy) => {
+            at = (ux, uy) => {
               const x = Math.round((d.sq.x + ux * d.sq.scale) * k),
                 y = Math.round((d.sq.y + uy * d.sq.scale) * k),
                 p = ctx.getImageData(x, y, 1, 1).data;
-              return p[0] > 50 && p[0] < 140 && p[1] > 20 && p[1] < 100 && p[2] < 60 && p[0] > p[1];
+              return [p[0], p[1], p[2]];
             },
+            // The cut-out: brown fill or its dark outline. His fur is warmer (red well above green), so it does not count.
+            stache = (p) => {
+              const lum = (p[0] + p[1] + p[2]) / 3;
+              return lum > 22 && lum < 110 && p[0] < 115 && Math.abs(p[0] - p[1]) < 30 && Math.abs(p[1] - p[2]) < 28 && p[0] + 8 >= p[1];
+            },
+            peachAt = (p) => p[0] > 190 && p[1] > 140 && p[2] > 110,
             measure = (() => {
-              let top = null,
-                bot = null;
-              for (let dy = -3.2; dy <= 2.4; dy += 0.15) {
-                if (brownAt(0, mouthY + dy)) {
-                  if (top == null) top = dy;
-                  bot = dy;
+              const lobe = (ux) => {
+                let run = 0,
+                  best = 0;
+                for (let dy = -3.4; dy <= 3.6; dy += 0.12) {
+                  if (stache(at(ux, mouthY + dy))) {
+                    run += 0.12;
+                    if (run > best) best = run;
+                  } else run = 0;
                 }
-              }
+                return best;
+              };
+              const best = Math.max(lobe(-3.4), lobe(3.4));
               const curl = (ux) => {
-                for (const dy of [-2.2, -1.4, -0.6, 0.1]) if (brownAt(ux, mouthY + dy)) return true;
+                for (let dy = -2.8; dy <= 2.8; dy += 0.25) if (stache(at(ux, mouthY + dy))) return true;
                 return false;
               };
               let peachUnder = false;
-              for (const [ux, dy] of [[0, 2.6], [2.6, 1.6], [-2.6, 1.6]]) {
-                const x = Math.round((d.sq.x + ux * d.sq.scale) * k),
-                  y = Math.round((d.sq.y + (mouthY + dy) * d.sq.scale) * k),
-                  p = ctx.getImageData(x, y, 1, 1).data;
-                if (p[0] > 190 && p[1] > 140 && p[2] > 110) peachUnder = true;
+              // The smile shows through the centre notch, just under the join, not under the hanging lobes.
+              for (const dy of [0.15, 0.45, 0.8, 1.15]) {
+                if (peachAt(at(0, mouthY + dy))) peachUnder = true;
               }
-              return { thick: top == null ? 0 : bot - top, leftCurl: curl(-7.2), rightCurl: curl(7.2), peachUnder };
+              return { thick: best, leftCurl: curl(-8.2), rightCurl: curl(8.2), peachUnder };
             })();
           const underEye = (ux) => {
-            const eyeY = P + head * 0.12,
-              x = Math.round((d.sq.x + ux * d.sq.scale) * k),
-              yy = Math.round((d.sq.y + (eyeY + 2.2) * d.sq.scale) * k),
-              p = ctx.getImageData(x, yy, 1, 1).data;
-            return [p[0], p[1], p[2]];
+            const eyeY = P + head * 0.12;
+            return at(ux, eyeY + 2.2);
           };
           return { ...measure, underLeft: underEye(-4), underRight: underEye(4), nose: underEye(0) };
         });
         g.check(
-          "the mustache is thick over the smile, the curls are at the cheeks, the smile still shows, and the eyes stay clear",
-          span.thick > 2.1 && span.thick < 3.8 && span.leftCurl && span.rightCurl && span.peachUnder && peach(face.brow),
+          "the mustache sprite is thick over the smile, the curls reach the peach edge, the smile still shows, and the eyes stay clear",
+          span.thick > 2.4 && span.thick < 6.5 && span.leftCurl && span.rightCurl && span.peachUnder && peach(face.brow),
           { face, span },
         );
         const faceBox = await page.evaluate(() => {
@@ -611,15 +643,17 @@ async function openDress(viewport) {
         const x = Math.round((n.sq.x + ux * sc * f) * k),
           y = Math.round((n.sq.y + uy * sc) * k);
         if (x < 0 || y < 0 || x >= c.width || y >= c.height) return false;
-        const p = ctx.getImageData(x, y, 1, 1).data;
-        return p[0] > 50 && p[0] < 140 && p[1] > 20 && p[1] < 100 && p[2] < 60 && p[0] > p[1];
+        const p = ctx.getImageData(x, y, 1, 1).data,
+          lum = (p[0] + p[1] + p[2]) / 3;
+        // The brown fill only. The dark outline matches his head line, so counting it made the run jump out to the fur.
+        return lum > 45 && lum < 100 && p[0] > 48 && p[0] < 110 && Math.abs(p[0] - p[1]) < 25 && Math.abs(p[1] - p[2]) < 22 && p[0] >= p[1];
       };
       const band = () => {
         const runs = [];
         let run = null;
         for (let u = -16; u <= 16; u += 0.35) {
           let ink = false;
-          for (const dy of [-2.2, -1.2, -0.3, 0.3, 0.8]) if (inkAt(u, mouthY + dy)) ink = true;
+          for (const dy of [-1.8, -0.8, 0.1, 0.9, 1.7, 2.4]) if (inkAt(u, mouthY + dy)) ink = true;
           if (ink) run = run ? { left: run.left, right: u } : { left: u, right: u };
           else if (run) ((runs.push(run)), (run = null));
         }
@@ -633,7 +667,7 @@ async function openDress(viewport) {
         boot: sample(5, bootY),
         cover: sample(eyeX, eyeY + 2.2),
         clear: sample(-eyeX, eyeY + 2.2),
-        mouth: sample(0, mouthY - 0.2),
+        mouth: sample(0, mouthY + 1.1),
         nose: sample(0, (eyeY + mouthY) / 2),
         stacheW: band(),
         boxUp: sample(boxUp[0], boxUp[1]),
@@ -665,9 +699,43 @@ async function openDress(viewport) {
   await page.screenshot({ path: "/opt/cursor/artifacts/piece-patch-walking.png" });
   g.check(
     "while he is walking the boots, the patch, the mustache and the upside-down boxers stay put",
-    // On the hall he is small, so the thin bar reads as a short dark run. A blob the old width would span far more than 8.
-    walk.walk > 0 && walk.bootOn && !walk.bootOff && walk.cover && walk.clear && walk.mouth && walk.nose && walk.stacheW > 8 && walk.stacheW < 32 && walk.boxFlip,
+    // On the hall he is small, so only the brown middle of the cut-out reads as a run. The phone check measures the real width.
+    walk.walk > 0 && walk.bootOn && !walk.bootOff && walk.cover && walk.clear && walk.mouth && walk.nose && walk.stacheW > 3 && walk.stacheW < 22 && walk.boxFlip,
     walk,
+  );
+  const ball = await page.evaluate((mouthY) => {
+    const n = window.__ss.op,
+      c = document.querySelector("canvas"),
+      ctx = c.getContext("2d"),
+      count = () => {
+        window.SSQ.takeBallWearLog();
+        window.__ss.drawFrame();
+        const log = window.SSQ.takeBallWearLog(),
+          k = c.width / 960,
+          sc = window.SSQ.engine().hallSizes().squatch;
+        let nBrown = 0;
+        for (let u = -10; u <= 10; u += 0.45)
+          for (let dy = -2.6; dy <= 3.2; dy += 0.35) {
+            const x = Math.round((n.sq.x + u * sc) * k),
+              y = Math.round((n.sq.y + (mouthY + dy) * sc) * k);
+            if (x < 0 || y < 0 || x >= c.width || y >= c.height) continue;
+            const d = ctx.getImageData(x, y, 1, 1).data,
+              lum = (d[0] + d[1] + d[2]) / 3;
+            if (lum > 42 && lum < 100 && d[0] < 100 && d[0] > 40 && Math.abs(d[0] - d[1]) < 25 && Math.abs(d[1] - d[2]) < 22 && d[0] >= d[1]) nBrown++;
+          }
+        return { nBrown, left: log.filter((q) => !q.drew).map((q) => q.id), drew: log.filter((q) => q.drew).map((q) => q.id) };
+      };
+    n.sqPose = "stand";
+    const stood = count();
+    n.sqPose = "ball";
+    const rolled = count();
+    n.sqPose = "stand";
+    return { stood, rolled };
+  }, face.mouthY);
+  g.check(
+    "a ball hides the mustache sprite, and standing draws it again",
+    ball.stood.nBrown > 40 && ball.stood.drew.includes("stache") && ball.rolled.nBrown < 12,
+    ball,
   );
   const frogWalk = await page.evaluate(({ eyeX, eyeY }) => {
     const n = window.__ss.op,
