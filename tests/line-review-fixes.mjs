@@ -30,7 +30,7 @@ const WANT = [
   [PARTY_LINES, "isfred-hello", "Let's give a big hello"],
   [PARTY_LINES, "isfred-hello-2", "to our friends from Bleep-Bloop Robotics!"],
   [PARTY_LINES, "isfred-helpers", "Soon their helper robots will be here."],
-  [PARTY_LINES, "isfred-helpers-2", "They'll do the heavy work."],
+  [PARTY_LINES, "isfred-helpers-2", "They'll do the janitor work."],
   [EVENING_LINES, "sq-floors", "These floors won't mop themselves..."],
   [BAY_LINES, "robot-copies", "Left one of the copies in the office."],
   [BAY_LINES, "robot-copies-2", "What do I do with the other two?"],

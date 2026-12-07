@@ -11,29 +11,54 @@
  *   p.flying  pieces in the air: { id, spot, x0, y0, x1, y1, k, to ("floor") }
  *   p.fallen  pieces lying where they landed: { id, x, y, rot, to }
  */
-import { BODY_SPOTS, PIECES } from "./party-art.js";
+import { BODY_SPOTS, PIECES, pieceStack, spotCovered } from "./party-art.js";
 
 // Which piece goes first: what sticks out most (the hat).
 export const KNOCK_ORDER = Object.freeze(["head", "body", "face", "legs"]);
 export const PIECE_FLY = Object.freeze({ seconds: 0.7 });
 
-/** What he has on now: the chosen outfit without the lost pieces. */
+/** Pieces still on `spot`: a lost spot is empty; a knocked layer (`lostIds`) is gone and what was under it stays. */
+function stillOn(p, spot) {
+  if ((p.lostPieces || []).includes(spot)) return [];
+  const gone = p.lostIds || [];
+  return pieceStack(p.outfit, spot).filter((id) => !gone.includes(id));
+}
+/** What he has on now: the top piece of each spot that is still there. */
 export function wornNow(p) {
   const out = {};
-  for (const spot of Object.keys(BODY_SPOTS)) out[spot] = p.outfit && p.outfit[spot] && !(p.lostPieces || []).includes(spot) ? p.outfit[spot] : "";
+  for (const spot of Object.keys(BODY_SPOTS)) {
+    const stack = stillOn(p, spot);
+    out[spot] = stack.length ? stack[stack.length - 1] : "";
+  }
   return out;
 }
 /**
- * True when the boots are on his legs: they stand where his feet are, so a drawing that can leave his own legs and
- * feet out does (the dance), and he is drawn once. Boots worn anywhere else leave his feet alone.
+ * The stacks he still has on, bottom layer first, for drawing. A lost spot is an empty list. A knocked layer is
+ * left out and the pieces under it stay. `order` is kept so later pieces still draw on top (party-art.js drawOutfit).
+ */
+export function partyWornLayers(p) {
+  const out = { order: (p.outfit && p.outfit.order) || null };
+  for (const spot of Object.keys(BODY_SPOTS)) out[spot] = stillOn(p, spot);
+  return out;
+}
+/** True when the dress-up left him with at least one piece (empty lists do not count). */
+export function partyOutfitChosen(outfit) {
+  return !!outfit && Object.keys(BODY_SPOTS).some((s) => pieceStack(outfit, s).length > 0);
+}
+// Pieces that cover his feet when they are on the legs spot, so a drawing can leave his own feet out.
+const FEET_PIECES = new Set(["pants", "flippers", "slippers", "boots"]);
+/**
+ * True when a feet piece (pants, flippers, bunny slippers, the yellow boots) is on his legs: they stand where his
+ * feet are, so a drawing that can leave his own legs and feet out does (the dance), and he is drawn once. The same
+ * pieces worn anywhere else leave his feet alone.
  */
 export function bootsOnFeet(worn) {
-  return !!worn && worn.legs === "boots";
+  return !!worn && pieceStack(worn, "legs").some((id) => FEET_PIECES.has(id));
 }
-/** True once any piece is gone (or he has nothing on): fur shows, and guests see him as in P2. */
+/** True once any spot is bare (or he has nothing on): fur shows, and guests see him as in P2. The dress covers body and legs. */
 export function furShows(p) {
-  const w = wornNow(p);
-  return !Object.values(w).every(Boolean);
+  const shown = partyWornLayers(p);
+  return Object.keys(BODY_SPOTS).some((s) => !spotCovered(shown, s));
 }
 /** True while he still has at least one piece on. */
 export function anyWorn(p) {
@@ -52,9 +77,13 @@ export function knockNext(p, sq, scale) {
 }
 /** Knocks the piece at `spot` off: it flies from his body to the floor beside him (or to `land`). */
 export function knockOff(p, spot, sq, scale, to, land) {
-  const id = p.outfit[spot],
+  const stack = stillOn(p, spot),
+    id = stack.length ? stack[stack.length - 1] : "",
     s = BODY_SPOTS[spot];
-  (p.lostPieces = p.lostPieces || []).push(spot);
+  if (!id) return;
+  // The last piece on a spot clears the spot (the old one-piece rule). A stack loses only its top layer.
+  if (stack.length === 1) (p.lostPieces = p.lostPieces || []).push(spot);
+  else (p.lostIds = p.lostIds || []).push(id);
   const x0 = sq.x + s.x * scale,
     y0 = sq.y + s.y * scale,
     at = land || { x: sq.x + 50 * (sq.f || 1), y: sq.y + 6 };
@@ -67,7 +96,10 @@ export function tickPieces(p, dt) {
   p.flying = (p.flying || []).filter((f) => f.k < 1);
   for (const f of landed) {
     // A piece he picked up lands on him: it is worn again (Brian 2026-11-28, the hat that "magically reappeared")
-    if (f.to === "worn") p.lostPieces = (p.lostPieces || []).filter((s) => s !== f.spot);
+    if (f.to === "worn") {
+      p.lostPieces = (p.lostPieces || []).filter((s) => s !== f.spot);
+      p.lostIds = (p.lostIds || []).filter((id) => id !== f.id);
+    }
     // A piece that lands stays where it fell.
     else (p.fallen = p.fallen || []).push({ id: f.id, x: f.x1, y: f.y1, rot: 0.6, to: f.to });
   }
@@ -77,7 +109,7 @@ export function tickPieces(p, dt) {
  * when it lands (tickPieces), so it never comes back without its cause (rule 13). Returns the spot, or "" if none.
  */
 export function pickUpPiece(p, fl, sq, scale) {
-  const spot = Object.keys(BODY_SPOTS).find((k) => p.outfit[k] === fl.id && (p.lostPieces || []).includes(k));
+  const spot = Object.keys(BODY_SPOTS).find((k) => pieceStack(p.outfit, k).includes(fl.id) && ((p.lostPieces || []).includes(k) || (p.lostIds || []).includes(fl.id)));
   if (!spot) return "";
   p.fallen = (p.fallen || []).filter((q) => q !== fl);
   const s = BODY_SPOTS[spot];
