@@ -73,6 +73,7 @@ import { storyHeart } from "./mops-hearts.js";
 import { FLY_SECONDS, starCountAt } from "./party-dance-stars.js";
 import { plus } from "./party-dance-art.js";
 import { pictureThingBox, drawnBoxKept } from "./drawn-bounds.js";
+import { eggOn, eggYields, eggFree, eggDoubleTap } from "./egg-run.js";
 import { pkHomePicture, drawFloorPatch, drawPkCrate, drawBucket, drawPuddle, drawSnackBag, drawNewRobotBits, drawScanLine, drawArchLight, drawPaleSquare, drawWallPatch, drawDressCloseup, drawCostumePiece, drawBrochureCorner, COSTUME_PIECES, DRESS, costumeSpotAt, drawCrayonCloseup, drawTagBox, drawShipAway, drawPhotoCorner, drawTapeScreen, drawHold, drawBiteCloseup, drawLidView } from "./pickup-art.js";
 import { OFFICE_PANELS } from "./escape-office-art.js";
 import { drawPassengerCase, drawMailboxEyes, drawSnippedBeard, drawGoatBeard, drawCrew } from "./pickup-people-art.js";
@@ -955,8 +956,9 @@ export function createPickup(bridge) {
   }
   // (round 9, fix 80: the Infinite Nerf in the TOYS box, optional: a close-up, two foam balls fired and sucked back up,
   // Squatch's line, a tap closes it; the step he was on goes on)
-  // (Brian 2026-11-28, "Let's do both recommended placements": the old toy tape recorder in the TOYS box; a click,
-  // baby Squatch singing on it (baby-voice.js), Mops's eyes go soft, one heart; no words; tap again to stop)
+  // (Brian 2026-11-28, "Let's do both recommended placements": the old toy tape recorder; Brian 2026-12-04, "Move to desk":
+  // it rests on Mops's desk top and is a tap-only secret, no button, no yellow, no finger margin. A double tap on the drawn recorder (Brian 2026-12-07, as the crooked photo; one tap does nothing)
+  // plays baby Squatch singing, Mops's eyes go soft, one heart; no words; a double tap again stops it)
   function toyTape() {
     const e = E(),
       l = L();
@@ -966,6 +968,21 @@ export function createPickup(bridge) {
     bridge.playBaby && bridge.playBaby("singing");
     bridge.markEggFound && bridge.markEggFound("tape"); // a secret find (the scoreboard counts it)
   }
+  // the recorder's tap box: the box of what is really drawn (drawn-bounds.js), the reels still, no finger margin
+  const recorderBox = () => drawnBoxKept("pk-recorder", (c) => drawToyRecorder(c, PK_VENT.recorder, false, 0), { x0: PK_VENT.recorder.x0 - 6, y0: PK_VENT.recorder.y0 - 6, x1: PK_VENT.recorder.x1 + 6, y1: PK_VENT.recorder.y1 + 6 });
+  bridge.addEgg &&
+    bridge.addEgg({
+      id: "tape",
+      tapAt(e, x, y) {
+        const l = live(),
+          b = recorderBox();
+        if (!l || l.place !== "vent" || e.room() !== "duct" || l.cu || !b || !eggOn(b, x, y, 0) || eggYields(e, x, y) || !eggFree(e)) return false;
+        if (eggDoubleTap(e, "tape") !== "double") return true; // (the double-tap rule, as the crooked photo: one tap does nothing)
+        toyTape();
+        return true;
+      },
+      running: () => false,
+    });
   function tapeOff(l) {
     l.tapeOn = false;
     l.heartsAt = -1;
@@ -1535,8 +1552,6 @@ export function createPickup(bridge) {
     if (l.step === "tovent" && l.pose === "stand") return [{ ...walkSpot("pk-vent", "sq", ES_BAY.ventStand, ES_BAY.ventReach - 10), thing: ES_BAY.vent }, { ...hot("pk-ball", "button-ball", rollUp), extra: true }];
     if (l.place === "vent" && e.room() === "duct") {
       const nerf = !l.nerfSeen ? [{ ...spot("pk-nerf", "button-pick-nerf", { x: PK_VENT.toysAt.x, y: PK_VENT.toysAt.y, r: PK_VENT.toysR }, nerfBox(), openNerf), extra: true }] : [];
-      // (the toy tape recorder, optional: PLAY · tape, and STOP · tape while it plays; Brian 2026-11-28)
-      nerf.push({ ...spot("pk-tape", l.tapeOn ? "button-stop-tape" : "button-play-recorder", { x: PK_VENT.toysAt.x, y: PK_VENT.toysAt.y, r: PK_VENT.toysR }, PK_VENT.recorder, toyTape), extra: true });
       if (l.step === "horns") return [spot("pk-horns", "button-pick-horns", { x: PK_VENT.toysAt.x, y: PK_VENT.toysAt.y, r: PK_VENT.toysR }, VENT_ROOM.toys, pickHorns), ...nerf];
       if (l.step === "jacket") return [spot("pk-jacket", "button-pick-jacket", { x: PK_VENT.caddyAt.x, y: PK_VENT.caddyAt.y, r: PK_VENT.caddyR }, PK_VENT.caddy, pickJacket), ...nerf];
       if (l.step === "ventout") return [{ ...walkSpot("pk-vent-out", "sq", PK_VENT.exitAt, PK_VENT.exitR - 6), thing: VENT_ROOM.grille }, ...nerf];
@@ -1835,7 +1850,7 @@ export function createPickup(bridge) {
     drawDeskThings(ctx); // (the lamp off by day: its picture as it is)
     out.panel = drawShinyPanel(ctx, e, PK_VENT.panel, !!l.mirrorOn, !!l.snipped);
     out.nerf = drawInfiniteNerf(ctx, PK_VENT.nerf.x, PK_VENT.nerf.y, PK_VENT.nerf.k, -1);
-    out.recorder = drawToyRecorder(ctx, PK_VENT.recorder, !!l.tapeOn, t);
+    out.recorder = { ...drawToyRecorder(ctx, PK_VENT.recorder, !!l.tapeOn, t), tapBox: recorderBox() };
     // (in front of the toys: they poke up out of the box)
     out.boomerangs = !(l.got && l.got.horns) && drawToyBoomerangs(ctx, VENT_ROOM.toys);
     const list = [],

@@ -3,7 +3,123 @@
 
 | Lines | Heading |
 | --- | --- |
-| 118–121 | ## The snack bar's cabinet door (Brian, 2026-12-05) |
+| 115–121 | ## The toy tape recorder moves to Mops's desk as a tap-only secret (Brian, 2026-12-04, Squatch Pickup Chat) |
+| 122–233 | ## The snack bar's cabinet door (Brian, 2026-12-05) \| |
+| 234–237 | ## The snack bar's cabinet door (Brian, 2026-12-05) |
+| 238–240 | ## Mops stands clear of the note ring at the STAMP step (Brian, 2026-12-06; fix/mops-stamp-stand) |
+| 241–248 | ## The Mars letter is out, the vent wall is flyers, and the note goes into the Guardian Box (Brian, 2026-12-05, Snack Quest Chat; built on fix/mars-letter-out) |
+| 249–251 | ## The fur tuft is a dark, soft dust bunny, not a brown blob (Brian, 2026-12-06; fix/tuft-look) |
+| 252–256 | ## The yellow highlight is a rubber band round the thing, not a wavy trace and not a plain box (Brian, 2026-12-05; fix/plain-dash-highlight) |
+| 257–269 | ## The fur scanner sets off the alarm when Squatch walks through it (Brian, 2026-11-30, playtest) |
+| 270–273 | ## The Day 2 hallway plaque's look is approved (Brian, 2026-12-05, #165, feat/hall-jokes-back) |
+| 274–278 | ## The goodbye sayings: a different call-and-response each time Mops leaves for work (Brian, 2026-11-30; built 2026-12-04, feat/goodbye-sayings) |
+| 279–285 | ## Six playtest fixes: the dance's line and mix, the new Mop-Off by default, the potato by itself, the POOP zoom, the sleepy head-butt (Brian, 2026-11-30; fix/playtest-1130) |
+| 286–290 | ## The crooked photo's drawing has no button: a double tap on the photo finds it (Brian, 2026-11-30) |
+| 291–297 | ## His eyes show in the plant again at the loading bay (Brian, 2026-11-30) |
+| 298–303 | ## The bucket goes out through the door, and every butt reads as a head-butt (Brian, 2026-11-30: "when he butted the bucket out the door, it didn't actually go out the door. And maybe we can have it read more of him actually head butting the bucket") |
+| 304–310 | ## Mops brings his bucket home on Day 1, butting it in through the door (Brian, 2026-11-30: "the first night, Mops doesn't bring back in the bucket, and then it magically appears the second morning. We need to fix that.") |
+| 311–335 | ## Brian's answers of 2026-12-04 (Squatch Pickup Chat; his words in quotes, other lines are summaries) |
+| 336–338 | ## Morning one: out of the crate bed in front of it, and stars for singing on the beat (Brian, playtest 2026-11-30) |
+| 339–345 | ## The game plays louder, through a limiter (Brian's report, 2026-11-30; not merged until he has heard it on the TV) |
+| 346–349 | ## The big action button keeps one size, pressed or not (Brian, 2026-11-30, "This is fine" to the fix) |
+| 350–361 | ## Home looks: Squatch says a line about the things in his room (Brian, 2026-11-30) |
+| 362–368 | ## Card night: lines kept, the ALL IN picture, and the guard's short beam (Brian, 2026-11-29/30) |
+| 369–523 | ## Day 2 night watchers share one cone and keep a steady beat (Brian, 2026-11-29, from a read-only sweep of main 345df9c) |
+| 524–750 | ## Every watcher always has a cone, short when busy (Brian, 2026-11-29, universal rule; art/hallway-pen) \| |
+| 751–1001 | ## The office robot scene is built to Brian's goal spec (Brian, 2026-11-29, art/office-robot) |
+| 1002–1013 | ## The midnight snacker stands at the bar counter; no vending machine (Brian, 2026-11-29) \| |
+| 1014–1016 | ## The sleepy kick, a new secret (Brian, 2026-11-29) |
+| 1017–1018 | ## No cones in a whole disguise (Brian, 2026-11-30) |
+| 1019–1022 | ## The crate's POOP looks scratched in, small, and is not there on morning one (Brian, 2026-11-30) |
+| 1023–1025 | ## Day 1's evening: the bucket waits for Mops, and no count-in when the band starts (Brian, 2026-11-30) |
+| 1026–1029 | ## The action button is faded whenever a press would do nothing (Brian, 2026-11-30) |
+| 1030–1032 | ## Hidden secrets need a double tap (Brian, 2026-11-29) |
+| 1033–1035 | ## The old Chapter 1 scoring is removed (Brian, 2026-11-29: "Sure") |
+| 1036–1046 | ## The Chapter 1 scoreboard: skills, secrets, the dance cap and the running star (Brian, 2026-11-29) |
+| 1047–1055 | ## Music: opening cards, the lunch hand-over, and two levels (Brian, 2026-11-29) |
+| 1056–1066 | ## Day 2 night watchers share one cone and keep a steady beat (Brian, 2026-11-29, from a read-only sweep of main 345df9c) |
+| 1067–1073 | ## Three rules: outlines go behind people in front, buttons never split a word, feet stay on the floor (Brian, 2026-11-29, his phone and a read-only sweep of Chapter 1) |
+| 1074–1079 | ## The beard squeeze is dropped (Brian, 2026-11-29: "Let's just drop it entirely, especially since it risks messing with the song") |
+| 1080–1086 | ## The loading bay, Day 2: Lou's hair, no broom joke, no clutter, tourists on and off the ship (Brian, 2026-11-29) |
+| 1087–1090 | ## The LOCKUP card says less (Brian, 2026-11-29: the catch moment is "good, but let's reduce down number of words in jail scene", his pick A) |
+| 1091–1095 | ## Words approved, and "pink slip" everywhere (Brian, 2026-11-29, "Re 4, yes to all except make it say pink slip everywhere") |
+| 1096–1100 | ## Mops's tuft is about a third of the long beard, and he stands behind the vent room's desk (Brian, 2026-11-29, "Re mops, A") |
+| 1101–1104 | ## The beard close-up no longer glitches (Brian, 2026-11-29: "1 second before this, it appears to glitch slightly") |
+| 1105–1108 | ## Squatch's paw squeezes the beard (Brian, 2026-11-29: "shouldn't it show ... Squatch's paw, the same one we use for other scenes, reaching in and squeezing the beard if you click on it?") |
+| 1109–1113 | ## Mops takes his bucket to work, butting it with his head (Brian, 2026-11-29: "Shouldn't he take the bucket when he goes ... to work?" Then: "A but he should butt it with his head like a goat.") |
+| 1114–1118 | ## The sleepwalker looks like a sleepwalker, and is drawn a little bigger (Brian, 2026-11-29, Snack Quest Chat, his pick "A") |
+| 1119–1125 | ## Lou's trapper hat, the robots behind the workers, and the order form's box glows white (Brian, 2026-11-29, Snack Quest Chat) |
+| 1126–1136 | ## Pickup day's disguise: boomerangs for horns, Mops's own beard, the tape recorder's words (Brian, 2026-11-29, Snack Quest Chat) |
+| 1137–1142 | ## The song starts earlier, the beard flows, and some lines move on by themselves (Brian, 2026-11-29, Snack Quest Chat) |
+| 1143–1147 | ## SKIP at 3 seconds on the long stretches, the first viewing too (Brian, 2026-11-29, Snack Quest Chat; replaces K15) |
+| 1148–1150 | ## Office v3 and hall v3 are on (Brian, 2026-11-29, Snack Quest Chat) |
+| 1151–1155 | ## The morning sing-along follows the song (Brian, 2026-11-29) |
+| 1156–1158 | ## The big wall vent does not swirl (2026-11-28) |
+| 1159–1164 | ## Round 9 combine fixes: the pink page's buttons, no shed fur and no wipe on pickup morning (Brian, 2026-11-28, Snack Quest Chat) |
+| 1165–1170 | ## Round 9 combine: the vacuum drawing approved, the beard-longer photo wall dropped (Brian, 2026-11-28, Snack Quest Chat) |
+| 1171–1183 | ## Round 9, group B: pickup day (Brian 2026-11-28, Snack Quest Chat) |
+| 1184–1212 | ## Round 9, group C decisions (Brian, 2026-11-28, Snack Quest Chat) |
+| 1213–1219 | ## Employee of the Month photos and the alien workers come back (Brian, 2026-11-28, Snack Quest Chat; group D) |
+| 1220–1229 | ## Round 9 shared engine, 2026-11-28 (Brian, Snack Quest Chat) |
+| 1230–1233 | ## No Squatch eyes in the vent grate while Mops is inside (Brian, 2026-11-28, round 9 fix 49) |
+| 1234–1239 | ## Guards always carry their lit flashlights, and the beam is the cone (Brian, 2026-11-28, Snack Quest Chat, his pick "1") |
+| 1240–1243 | ## At home a held beam catches him, and every catch has a short catch moment (Brian, 2026-11-28, Snack Quest Chat) |
+| 1244–1250 | ## PROPOSED (mini test, pending Brian's try): an action is in reach from any side of its thing, and a tap walks there then acts (fix 33, Brian 2026-11-28) |
+| 1251–1256 | ## The sound button moves to the top bar, beside ↺ (Brian, 2026-11-28, Snack Quest Chat, his pick "A1") |
+| 1257–1262 | ## Two kinds of light: yellow is where to act, soft white is what a line names (Brian, 2026-11-28, Snack Quest Chat) |
+| 1263–1268 | ## Round 8: final art approved, and one scale per room turned on (Brian, 2026-11-27) |
+| 1269–1271 | ## The snack counter's watcher is a robot that glances toward the doorway (Brian, 2026-11-27) |
+| 1272–1284 | ## Brian's answers of 2026-11-27 (round 7 video notes, questions 116 to 133) |
+| 1285–1296 | ## Round 7, the evening: Brian's answers of 2026-11-27 (questions 119 to 129) |
+| 1297–1307 | ## Pickup day, round 7: Brian's answers of 2026-11-27 (questions #116 to #133, relayed by Snack Quest Chat) |
+| 1308–1311 | ## The escape's words and the vent room, 2026-11-26 (Brian, notes page questions 55 and 56) |
+| 1312–1314 | ## The office code, 2026-11-26 (Brian, chat) |
+| 1315–1323 | ## Day 1 after the party: Mops cleans the hall, then truth or fib (story pass 28-52, E2; 2026-11-26) |
+| 1324–1329 | # Space Snack Quest: every decision, in one place |
+| 1330–1338 | ## Day 1 bedtime: why Mops kept him, the last cake, and the chart over his bed (story pass 28-52, E4; 2026-11-26) |
+| 1339–1346 | ## How to use this file |
+| 1347–1350 | ## Office code and the loading bay, 2026-11-26 (Brian, chat) |
+| 1351–1358 | ## The snack renamed, and the crate bed's stamp (question 86), 2026-11-26 (Brian, relayed by the coordinator) |
+| 1359–1362 | ## Night looks different in every room, 2026-11-26 (Brian, relayed by the coordinator) |
+| 1363–1369 | ## Evening and night one rebuilt from the story pass, 2026-11-26 night (Brian: "Go! Go as far as you can without me.") |
+| 1370–1377 | ## Evening and night one, look and physics, 2026-11-26 (Brian, video notes on beats 37 to 42) |
+| 1378–1386 | ## Lunch sneak, 2026-11-26 (Brian's video notes and answers, round D) |
+| 1387–1397 | ## Home morning, 2026-11-26 (Brian's video notes and answers, round D) |
+| 1398–1407 | ## Bedtime story and the mop bucket, 2026-11-26 (Brian's video notes and answers, round D) |
+| 1408–1418 | ## Bedtime story, 2026-11-26 (Brian, video notes and Snack Quest Chat) |
+| 1419–1442 | ## Brian's answers of 2026-11-26 (relayed by the coordinator; his words in quotes) |
+| 1443–1447 | ## Party, 2026-11-24 night (Brian, Snack Quest Chat) |
+| 1448–1456 | ## Brian's answers by multiple choice, 2026-11-23 (Snack Quest Chat) |
+| 1457–1460 | ## Sound, 2026-11-23 |
+| 1461–1485 | ## Brian's confirmations by multiple choice, 2026-11-22 |
+| 1486–1497 | ## Story and points, settled 2026-11-22 (Brian: "All good") |
+| 1498–1522 | ## Claude's design calls, 2026-11-22 (Brian can veto any) |
+| 1523–1531 | ## Which repo is the base, 2026-11-22 |
+| 1532–1542 | ## Sight cones, 2026-11-22 |
+| 1543–1547 | ## Latest calendar direction, 2026-11-16 |
+| 1548–1550 | ## Vent walk, 2026-11-16 |
+| 1551–1553 | ## Locked home room v5, 2026-11-16 |
+| 1554–1563 | ## Fidelity system (pictures are locked, not just words) |
+| 1564–1601 | ## 1. Working rules |
+| 1602–1668 | ## 2. Story and plot (Chapter 1 unless noted) |
+| 1669–1693 | ## 3. Characters and look |
+| 1694–1770 | ## 4. Look, rooms and layout |
+| 1771–1792 | ## 5. Chapter 1 cartoon, panel by panel (story order) |
+| 1793–1836 | ## 6. Later chapters (2–4 and travel) |
+| 1837–1846 | ## 7. Audio |
+| 1847–1881 | ## 8. Code, controls and process |
+| 1882–1928 | ## 9. Open / waiting on Brian |
+| 1929–2023 | ## 10. Earlier entries, kept word for word |
+| 2024–2121 | ## 11. Decisions recorded on main on 2026-11-09 |
+<!-- /section-index -->
+## The toy tape recorder moves to Mops's desk as a tap-only secret (Brian, 2026-12-04, Squatch Pickup Chat)
+
+- Brian was asked "Tape recorder: move it to Mops's desk as a tap-only secret, or leave it on the toy box?" and answered: "Move to desk".
+- The recorder rests on the right end of the desk top in the vent room's locked picture, right of the lamp (Mops stands mid-desk and would cover it anywhere left of the lamp). The locked picture is not changed; the recorder is drawn on top.
+- It has no PLAY or STOP button, no chip, no yellow and no finger margin (the Easter egg rule). A double tap on the drawn recorder plays baby Squatch singing and counts the secret once; a double tap again stops it. One tap does nothing. The lines "PLAY · tape recorder" and "STOP · tape recorder" are removed. The riddle "Something on a desk remembers a song." is unchanged.
+- Brian, 2026-12-07 (comment on PR #159): "Double tap" (matches the 2026-11-29 hidden-tap rule and the crooked photo). The recorder uses the same helper and window as the photo (`eggDoubleTap` in `egg-run.js`).
+
+## The snack bar's cabinet door (Brian, 2026-12-05) |
 | 122–124 | ## Mops stands clear of the note ring at the STAMP step (Brian, 2026-12-06; fix/mops-stamp-stand) |
 | 125–132 | ## The Mars letter is out, the vent wall is flyers, and the note goes into the Guardian Box (Brian, 2026-12-05, Snack Quest Chat; built on fix/mars-letter-out) |
 | 133–135 | ## The fur tuft is a dark, soft dust bunny, not a brown blob (Brian, 2026-12-06; fix/tuft-look) |

@@ -755,7 +755,7 @@ Beats 53 to 61, in `src/modules/pickup-lines.js`. Every new line here is his own
 | 76 | (was: the walk home, and beat 57's last walk out the front way) | Chip / Button / Guests / Squatch / Card / Button / Squatch / Squatch / Sign / Mops | Squatch: walk home with Mops / BLEAT · guest / Hi, Mops! (57), Hi... other Mops?, Aww. Two of them! / Weeee-eenn-nnttt? (57) / A guest saw Squatch in the party hall. Security caught him. / LOOK · plate / They came! / They ate it all. / PHOTO DAY / Good wall. | Removed ("let's move it to the vent") |
 | 58 | The scanner, once it says "PROCEED." (the button is CLIMB · ramp) | Chip | Squatch: climb the ramp | Approved, Brian 2026-11-29: "yes to the 6 goal lines and pickup jacket." |
 | 80 | The vent room's TOYS box (optional) | Button | PICK UP · blaster | Pending |
-| (baby voice) | The vent room's toy tape recorder (optional) | Button | PLAY · tape recorder / STOP · tape recorder | Approved, Brian 2026-11-29: "Let's go with B." (the office's security tape keeps PLAY · tape) |
+| (baby voice) | The vent room's toy tape recorder, on Mops's desk (optional) | (none) | (no button: a double-tap secret, Brian 2026-12-07; "PLAY · tape recorder" and "STOP · tape recorder" removed) | Brian 2026-12-04: "Move to desk" (the office's security tape keeps PLAY · tape) |
 | 80 | The Infinite Nerf close-up | Squatch | Infinite Nerf. Maybe the greatest invention in the galaxy. | Approved ("Just say 'infinite nerf- maybe the greatest invention in the galaxy.'") |
 | 79 (b) | Beat 31, right after "Even our visitors love you." (a tourist behind him snaps the beard) | Isfred | They fly in from all over just to see that beard! | Approved ("Let's go with number 1") |
 ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat)

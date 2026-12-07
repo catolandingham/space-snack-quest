@@ -5,23 +5,23 @@
 | --- | --- |
 | 30–40 | # Space Snack Quest |
 | 41–50 | ## Hit Balloon (side game, not in Chapter 1) |
-| 51–308 | ## Chapter 1 redesign (on main) |
-| 309–323 | ## Music credits |
-| 324–354 | ## Source and build |
-| 355–365 | ## Debug link |
-| 366–373 | ## Automatic checks |
-| 374–377 | ## Screen fit |
-| 378–403 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 404–415 | ## Scene 1 morning |
-| 416–419 | ## SKIP on the sing-along |
-| 420–423 | ## The morning's new order and lines that move on by themselves |
-| 424–427 | ## Chapter 1 kid robot |
-| 428–444 | ## Phase 1: kitchen and diner clarity |
-| 445–457 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 458–471 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 472–481 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 482–499 | ## Progression tests |
-| 500–526 | ## Left as they were |
+| 51–310 | ## Chapter 1 redesign (on main) |
+| 311–325 | ## Music credits |
+| 326–356 | ## Source and build |
+| 357–367 | ## Debug link |
+| 368–375 | ## Automatic checks |
+| 376–379 | ## Screen fit |
+| 380–405 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 406–417 | ## Scene 1 morning |
+| 418–421 | ## SKIP on the sing-along |
+| 422–425 | ## The morning's new order and lines that move on by themselves |
+| 426–429 | ## Chapter 1 kid robot |
+| 430–446 | ## Phase 1: kitchen and diner clarity |
+| 447–459 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 460–473 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 474–483 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 484–501 | ## Progression tests |
+| 502–528 | ## Left as they were |
 <!-- /section-index -->
 2026-12-07 (dress-up closet, branch `cursor/closet-refresh-93c9`, draft, not merged): The party closet has 17 pieces: propeller beanie, top hat, frog mask, twirly handlebar, sunglasses, snorkel, eye patch, red bow tie, shirt, dress, long pants, swim flippers, bunny slippers, yellow rain boots, a red cape, an orange traffic cone and polka-dot boxers. Scarf, tutu, shorts and Groucho glasses are out. Nothing is required. Pieces stack. The dress on the body or the legs covers both. The eye patch and snorkel sit on his real eyes. The worn mustache is option 4 cut out of Brian's sheet (`docs/approved-art/closet/twirly-handlebar.png`): the brown mustache only, drawn as that picture on his face and on the shelf. The thick middle sits over the smile, about as tall as an eye, and the curls reach the edges of his peach face, below his eyes. On his head the polka-dot boxers flip upside down, waistband on the forehead and the legs up. Yellow is only the boots. `?beat=party:P5&dress=1` opens it on a preview host. Test: `tests/dress-up-closet.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-06 (party talk-to-start, branch `feat/party-talk-start`, worktree `ssq-talk`, not pushed, not merged): nothing at the party starts by itself any more. Squatch sways a few pixels on the floor, and a game starts only when he walks up to someone and presses TALK. The button shows only while he stands close to that person, and no yellow glow or goal chip shows who is left (Brian, clicked: "no glow"). Five games count: TALK · dancer (the teal guest, the friend dance), TALK · octopus (the hug, then the chase), TALK · bartender (the snack close-up), TALK · Isfred (the official dance) and TALK · robot (Hit Balloon; the robot says "Hey, you look like you'd be good at fight balloon! Get on that stage" first). A loss counts as done, and after each game he is back on the floor; replaying for fun is allowed. The night ends when every game is done, or when the 3 minutes run out. The 3 minutes count floor time only: the clock stands still during a game (`tripOn`). Hit Balloon is not in this build (PR #170 is a separate page), so the robot has no button yet and "all done" means the four games that are in; when the game becomes a module it calls `registerHitBalloon({ start(onEnd) })` (`src/modules/party-game-starts.js`, also on the bridge). Gone with the change: the group photo moment, the conga, the early close after the dance and two toys, the dance spot's gold ring and the bar goal chip, the octopus's own timer (first minute, rest between chases) and the "?" start. Seven lines are marked removed in `party-lines.js`; six new rows (the five TALK buttons and `robot-invite`) are Brian's own words. New: `src/modules/party-game-starts.js`; tests `tests/party-talk-start.mjs` and the shared steps in `tests/party-talk-helpers.mjs`; `tests/party-free.mjs`, `party-dance.mjs`, `party-round3.mjs`, `party-round4.mjs`, `party-showing5.mjs`, `party-showing6.mjs`, `party-phase4.mjs` and others were rewritten for the new starts (the group photo, bar goal and conga checks are gone). Left over and flagged: `party-photo.js` and `party-toys.js` are no longer reached by the party's floor but are still imported by the clean-up, the scoreboard and `tools/party-sheet-page.js`; the "more to find" card still has photo and conga tiles that can no longer be found (it needs pictures for the official dance and Hit Balloon); the Parkour octopus game (N14) will replace the chase when it arrives. Docs match main: yes. Not yet played by a person. 2026-12-06 later: Hit Balloon (PR #170, `hit-balloon.html`) is on main, so TALK · robot now works: the robot says the approved invite line ("Hey, you look like you'd be good at fight balloon! Get on that stage"), then `src/modules/party-balloon.js` shows the page in a full-screen frame (`?cut=0&embed=1`, so its own intro and its different invite line are skipped), the party's clock stands still, and when the page's NEXT button is pressed it posts the result back (a small edit in `hit-balloon.html`: in a frame it posts instead of replaying). A win or a loss counts, and he is back on the floor. All five games now count for closing time. Wording NEEDS BRIAN'S YES: none new (the button is exactly `TALK · robot`).
@@ -144,6 +144,8 @@ Round 9 (2026-11-28, draft PR `feat/ch1-r9-fixes`, not merged): about 30 of Bria
 Round 9, group B (2026-11-28, draft PR `feat/ch1-r9-b` into `feat/ch1-r9-fixes`, not merged): pickup day fixes 61, 64, 65, 69, 70, 71, 72, 73, 75, 77, 78a, 79 (the snip), 81, 82, 83 and the office bubbles, each with a test; 74 and 76 (the vent room), 78b to d, 79's foreshadowing and 80 are not started (HANDOFF.md). Docs match main: yes.
 
 Round 9, group B, second builder (2026-11-28, same PR): after the mailbox Mops leads the robots away and Squatch sneaks into the bay's big wall vent (74); the dress-up is in the vent room, with the horns from the TOYS box, the spare jacket from Mops's caddy and "Two goats." in a shiny steel panel, and they leave by the big vent as two goats; the walk home and beat 57 are cut (76); the Infinite Nerf in the TOYS box (80); the spare jacket drawn as a jacket (78 c); no home mirror (78 b); Isfred's "They fly in from all over just to see that beard!" with a tourist's flash in beat 31 (79 b, in part); the keepsake's stars fly to the count; the cargo hold has only its own solids; kid-play's pickup part no longer stops at the mailbox (Mops boxed him in after the knock).; baby Squatch's babble in the bedtime flashback and his singing on a toy tape recorder in the vent room (sounds/baby-*.mp3). New drawings pending.
+
+Tape recorder on the desk (Brian, 2026-12-04, "Move to desk"): the old toy tape recorder rests on the right end of Mops's desk top in the vent room (it was on the TOYS box) and is a tap-only secret with no button, no yellow and no finger margin (`src/modules/pickup.js` registers it as the secret `tape`; drawn by `drawToyRecorder` in `pickup-vent-art.js`; its place is `PK_VENT.recorder`). A double tap (Brian, 2026-12-07, the same helper and window as the crooked photo: `eggDoubleTap` in `egg-run.js`) plays baby Squatch singing and counts the secret once; a double tap again stops it; one tap does nothing. Checked by `tests/tape-desk.mjs`.
 
 Round 9, group C (2026-11-28, draft PR `feat/ch1-r9-c` into `feat/ch1-r9-fixes`, not merged): the Mop-Off as a full-screen cutaway (51), the postal page's joke places and wrong-choice NOs (57, 60), no pink-slip close-up (54), LOOK · chart (63), Bob's broom close-up (31), the Mop-Off on pickup day's tape (53), the bar's goal outline in the party (16). Each has a test. Docs match main: yes. Then (second builder): the bar goal check, the P5 dress chip, the hallway robot (34), behind the bar (36), cones by nearness (39), smooth thought bubbles and picture cards (44), one Squatch look in the small pictures, and the rotating LOCKUP pictures. Then (third builder): Mops bites the pink slip and leaves with no line; the hallway robot's catch with room for the guard and no "Squatch: hide" chip there (34); every cleaning robot's cone that holds him catches him, and the ball breathes in the aisle (36); the office hide as a ball, with office v3 (knee-hole, nameplate) drawn for Brian's yes behind a switch, and LOOK · nameplate and LOOK · cat poster (55, `tests/office-hide.mjs`); hallway v7, the office door as an opening whose keypad shows only near it (59, `src/modules/office-opening.js`, `tests/hallway-opening.mjs`); one close-up arm (62, `tests/one-arm.mjs`). Fourth builder: Mops puts the costume away after the party (43), the talking mailbox wakes the bay robots and they come after him (46), a hall v3 proposal without the speaker waves (37, waiting), a light night mess in 36b with the corner glow (38), a spotless-hall bonus (26), straight to the plant at "Hide!" (30), one form in triplicate (32), the ball photo uses the game's ball.
 

@@ -3,19 +3,19 @@
 
 | Lines | Heading |
 | --- | --- |
-| 86–92 | # Master backlog |
-| 93–375 | ## Where main is (Chapter 1 redesign) |
-| 376–390 | ## Register |
-| 391–412 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 413–433 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 434–446 | ## Phase 2 (plan section 4, T13 to T18) |
-| 447–469 | ## Phase 1 (plan section 3, T5 to T12) |
-| 470–483 | ## SS40–SS44 |
-| 484–501 | ## Story rows |
-| 502–520 | ## Reset section |
-| 521–535 | ## Still open |
-| 536–539 | ## Chapter 1 replot, recorded and not built |
-| 540–778 | ## Changelog |
+| 87–93 | # Master backlog |
+| 94–376 | ## Where main is (Chapter 1 redesign) |
+| 377–391 | ## Register |
+| 392–413 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 414–434 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 435–447 | ## Phase 2 (plan section 4, T13 to T18) |
+| 448–470 | ## Phase 1 (plan section 3, T5 to T12) |
+| 471–484 | ## SS40–SS44 |
+| 485–502 | ## Story rows |
+| 503–521 | ## Reset section |
+| 522–536 | ## Still open |
+| 537–540 | ## Chapter 1 replot, recorded and not built |
+| 541–779 | ## Changelog |
 <!-- /section-index -->
 2026-12-05 (swipe Mop-Off score card, branch `side/overnight-playtest-fixes`, draft, not merged, do not merge until Brian says yes): the score card shows the instant the clock hits 0. Under the score, a win says "You beat the robots!" and a loss says "The robots won this time." Brian, 2026-12-07: "THE BOSSES ONLY COUNT FAST." is off this card. It is still said after GO ON. Test: `tests/mopoff-v2.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-07 (dress-up closet, branch `cursor/closet-refresh-93c9`, draft, not merged): 17 closet pieces. The space-villain mask is a frog mask. Yellow boots, cape, cone and boxers stay. The patch and snorkel sit on his eyes. The worn mustache is option 4 cut out of Brian's sheet (`docs/approved-art/closet/twirly-handlebar.png`), drawn on his face and on the shelf, curls at the peach edge, below his eyes. Boxers on his head flip upside down. Test: `tests/dress-up-closet.mjs`. Docs match main: yes. Not yet played by a person.
@@ -40,6 +40,7 @@
 2026-11-30 (home looks, branch `feat/home-looks`, not merged): at home Squatch says a line about his things when tapped or LOOKed at (the chart after its close-up, the poster, the TV, the speaker, the desk, and on Day 2 the FRAGILE label anywhere on the crate bed), Brian's approved lines; the bucket line dropped (Brian: too confusing); optional, no yellow, goals and eggs first. Button words LOOK · poster/TV/speaker/desk/label need Brian's yes. Test: `tests/home-looks.mjs`. Docs match main: yes. Not yet played by a person.
 2026-11-30 (button size, branch `fix/button-size`, merged in PR #143): a press darkens the big action button instead of shrinking it, so it keeps one size (the kid robot saw 104x104 and 97x97 at 390x844). Tests: `tests/button-size.mjs`, `tests/ch1-kid-play.mjs` (now measures the button while held; `KID_SIZE`). Docs match main: yes. Not yet played by a person.
 2026-11-30 (no cones in disguise, branch `fix/disguise-no-cones`, draft, not merged): no cones in a whole disguise; back when fur shows. Tests: ch1-party-cones, party-showing6, plus the party suites. Docs match main: yes. Not yet played by a person.
+2026-12-04 (tape recorder to the desk, branch `feat/tape-recorder-desk`, not merged): the old toy tape recorder moves from the vent room's TOYS box to the right end of Mops's desk top (right of the lamp) and is a tap-only secret: no PLAY / STOP button or chip, no yellow, no finger margin (its tap box is the box of what is drawn, `drawnBoxKept`). A double tap on it (Brian, 2026-12-07; the crooked photo's helper and window, `eggDoubleTap`) plays baby Squatch singing and counts the secret once (`markEggFound("tape")`); a double tap again stops it; one tap does nothing. The two button lines ("PLAY · tape recorder", "STOP · tape recorder") are gone. The riddle is unchanged: "Something on a desk remembers a song." Brian: "Move to desk". Tests: new `tests/tape-desk.mjs`; `tests/pickup.mjs`, `hud-layout.mjs`, `button-size.mjs` updated.
 | 30–302 | ## Where main is (Chapter 1 redesign) |
 | 303–317 | ## Register |
 | 318–339 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
