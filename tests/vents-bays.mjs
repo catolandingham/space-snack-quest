@@ -135,12 +135,14 @@ for (const b of BEATS) {
     g.check(b.name + ": rolled up on the vent, it takes nothing: no tuft, no alarm", out.tufts.length === 0 && !out.guard, out);
     await ctx.close();
   }
-  // ---------- 4: another step in the same room: nothing ----------
+  // ---------- 4: another step in the same room: it takes fur there too (Brian, 2026-12-07, "Always, with 3 pauses") ----------
   {
     const { page, ctx } = await openAt(b);
     await page.evaluate((b) => (window.__ss.op[b.field].step = b.field === "ch1Pickup" ? "tovent" : "ball"), b);
     const out = await standOn(page, b, V, 200);
-    g.check(b.name + ": in a step with no place to hide, standing on the vent takes no fur", out.tufts.length === 0 && !out.guard, out);
+    // (pickup's tovent still has the mailbox and the ball, so a guard comes; the escape's ball step has none: the FUR alarm only rings)
+    g.check(b.name + ": in the next step (no longer only the sneak) standing on the vent takes fur: the tuft is drawn", out.tufts.length > 0, out);
+    g.check(b.name + ": and " + (b.field === "ch1Pickup" ? "security comes (a place to hide)" : "the FUR alarm rings with no guard (nothing to hide in)"), b.field === "ch1Pickup" ? out.guard : !out.guard, out);
     await ctx.close();
   }
   // ---------- 5: the step restart clears it ----------

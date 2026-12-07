@@ -45,6 +45,8 @@ import { HALL, HALL_PICTURE, SPOTS } from "./party-hall.js";
 import { coneFrom, coneSees, lookAt, SEEN_TOO_LONG_SECONDS } from "./party-watch.js";
 import { startAlarm, tickAlarm, guardCones, alarmCatcher, ALARM, HALL_FROM_LUNCH } from "./party-alarm.js";
 import { drawHall } from "./party-draw.js";
+import { tickVent, moveTufts, ventTufts, TUFT_PUFF } from "./party-vent.js";
+import { tickVentVacuum, ventVacuum } from "./vent-vacuum.js";
 import { withSnackLayers } from "./crate-stamp.js";
 import { drawAlarmCloseUp } from "./party-art.js";
 import { partyLine, lockupCause } from "./party-lines.js";
@@ -532,11 +534,11 @@ export function createLunchSneak(bridge) {
     }
     return out;
   }
-  function raise(w) {
+  function raise(w, where = WHERE) {
     const e = E(),
       l = L(),
       at = personNow(l, w);
-    startAlarm(l, { id: w.id, x: at.x, y: at.y }, WHERE, WHO, HALL_FROM_LUNCH);
+    startAlarm(l, { id: w.id, x: at.x, y: at.y }, where, WHO, HALL_FROM_LUNCH);
     e.sfx("bleep");
     // the FUR! moment's sting, once, as at the party (music-picks.js "caught"); the music stops (alarmOn)
     psound.sting();
@@ -646,6 +648,23 @@ export function createLunchSneak(bridge) {
         }
       }
     } else ((l.seenBy = ""), (l.seenT = 0));
+    // The hall's floor vent (party-vent.js, Brian 2026-12-07: always, whenever he can walk and stands near it): too close, a
+    // tuft of fur lifts off him and sticks on the grate; staying, the FUR alarm and the watcher nearest him sees it (the
+    // party's rule). Paused hidden, ducked or rolled up, while a scene plays itself, and while an alarm rings.
+    {
+      l.vent && !inHall() && ((l.vent.tufts = []), (l.vent.t = 0));
+      moveTufts(l, dt);
+      const v = tickVent(l, dt, s, free && inHall() && !l.alarm && l.pose === "stand", false, HALL.vent, sqScale());
+      v === "warn" && (psound.one("suction"), psound.one(TUFT_PUFF));
+      if (v === "fur") {
+        psound.one(TUFT_PUFF);
+        const w = watchers(l).reduce((m, q) => ((d) => (!m || d < m.d ? { q, d } : m))(Math.hypot(personNow(l, q).x - s.x, personNow(l, q).y - s.y)), null);
+        w && raise(w.q, "where-vent");
+      }
+      const vv = tickVentVacuum(l, dt, { at: HALL.vent, here: inHall(), calm: !l.alarm, sq: s });
+      vv === "in" && psound.one("suction");
+      vv === "suck" && psound.one(TUFT_PUFF);
+    }
     // Rolled up: the ball rule. Noticed (and no alarm yet): the one capture rule, as for being seen standing.
     inHall() && l.pose === "ball" ? ballWatch(l, dt) : (l.ballNear = {});
     if (inHall() && l.pose === "ball" && free && !l.alarm && ballNoticed(l)) {
@@ -875,7 +894,9 @@ export function createLunchSneak(bridge) {
       // near"; every cone by the nearness rule, party-watch.js coneShowFor, no longer every cone whole)
       noteCone: (c) => e.noteCone(c),
       unseen: !(e.get("ctrl") && !e.current()) && l.step !== "grab",
-      vent: false,
+      vent: true, // (the hall's floor vent is on in the lunch sneak too: party-vent.js, Brian 2026-12-07)
+      tufts: ventTufts(l, HALL.vent),
+      vacuum: ventVacuum(l, HALL.vent),
       squatch: hidden || ducked || l.pose === "up" ? (l.pose === "up" ? { x: s.x, y: s.y, f: s.f || -1, walk: 0, pose: "stand" } : { x: s.x, y: s.y, pose: "hidden" }) : { x: s.x, y: s.y, f: s.f || 1, walk: e.walkPhase(), pose: "stand" },
       // (tests: how he is drawn low, "ball" when ducked or rolled up)
       low: ducked || l.pose === "ball" ? "ball" : "",
@@ -1000,7 +1021,7 @@ export function createLunchSneak(bridge) {
       if (!l || !inHall()) return false;
       const e = E();
       const v = view(l, ctx);
-      drew = { step: l.step, cones: drawHall(ctx, e, bridge.guests, v), glow: glowing(l), low: v.low, reach: pulsed };
+      drew = { step: l.step, cones: drawHall(ctx, e, bridge.guests, v), glow: glowing(l), low: v.low, reach: pulsed, tufts: v.tufts.map((q) => ({ x: Math.round(q.x), y: Math.round(q.y), s: q.s, stuck: !!q.stuck })) };
       // The hallway doorway's outline, the one goal (walk-through: it has no button, so the older program, which
       // outlines a goal with a button, would not). markGoal keeps it as the goal mark, so the goal words wait 20 s.
       const door = !l.counter && !l.alarm && e.get("ctrl") && !e.current() ? spots().find((q) => q.id === "lu-door") : null;

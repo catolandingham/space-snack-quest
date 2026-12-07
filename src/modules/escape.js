@@ -804,21 +804,29 @@ export function createEscape(bridge) {
   }
   // The bay's floor vent (its swirl is drawn in this picture): the party's vent rule, party-vent.js. Too close, a tuft of
   // fur lifts off him and drifts in; staying, the fur goes in and the FUR alarm rings: the night robot goes to pull it and
-  // a guard comes in toward where he stands, the one capture rule ("by the vent"). The sneak step only: it is the step where
-  // he walks free and can roll up into a ball to hide.
+  // a guard comes in toward where he stands, the one capture rule ("by the vent"). Always, in every step of the night, whenever
+  // he can walk (the player has him, not Mops) and stands near it (Brian, 2026-12-07, "Always, with 3 pauses"), the robot
+  // patrolling or not (with no robot out, only the guard comes); paused while he is hidden or rolled up, while a scene plays
+  // itself, and while an alarm rings (a guard out, or the robot banging, running or pulling).
   function ventTick(l, dt) {
     const e = E(),
       s = e.pos("sq"),
-      F = l.furVent || (l.furVent = {});
+      F = l.furVent || (l.furVent = {}),
+      // only the sneak has a place to hide (the ball): there the alarm sends the robot and the guard, the one capture rule.
+      // In every other step the FUR alarm only rings (the bleep and the alarm's sound, no guard, no catch): nothing to hide
+      // behind, so no lockup he could not have avoided. It rings at most once in 8 seconds.
+      hide = l.step === "sneak",
+      quiet = !hide && l.furRangAt != null && e.time() - l.furRangAt < 8;
     e.room() !== "hangar" && F.vent && ((F.vent.tufts = []), (F.vent.t = 0));
     moveTufts(F, dt);
-    const v = tickVent(F, dt, s, l.step === "sneak" && e.room() === "hangar" && !!e.get("ctrl") && !e.current() && !l.guard && l.pose === "stand" && e.get("sqPose") === "stand" && !!l.robot && l.robot.phase === "patrol", false, BAY_VENT.floor, sqScale("hangar"));
+    const v = tickVent(F, dt, s, !quiet && e.room() === "hangar" && !!e.get("ctrl") && !e.current() && e.playing() !== "mops" && !l.guard && l.pose === "stand" && e.get("sqPose") === "stand" && !(l.robot && ["bang", "run", "pull"].includes(l.robot.phase)), false, BAY_VENT.floor, sqScale("hangar"));
     v === "warn" && psound.one("suction");
     if (v === "fur") {
       psound.one("suckIn");
       bridge.alarmSound();
       sfx("bleep");
-      Object.assign(l.robot, { phase: "pull", t: 0, mark: "" });
+      if (!hide) return void (l.furRangAt = e.time());
+      l.robot && Object.assign(l.robot, { phase: "pull", t: 0, mark: "" });
       l.guard = newGuard(s);
       l.furCaught = true; // (the card names the vent, not a robot: "A guard saw him by the vent." from the party's approved ids)
     }

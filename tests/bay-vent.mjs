@@ -193,7 +193,7 @@ g.check("the plant's hiding spot is out of the vent's reach (hiding beside it is
   g.check("no page errors", errors.length === 0, errors);
   await ctx.close();
 }
-// ---------- 4: the home step (also a free walk in the hangar): the vent takes nothing ----------
+// ---------- 4: the home step (also a free walk in the hangar): the vent takes fur there too (Brian, 2026-12-07, "Always") ----------
 {
   const { page, ctx, errors } = await openAt("?beat=bay:sneak");
   const res = await page.evaluate((V) => {
@@ -210,7 +210,7 @@ g.check("the plant's hiding spot is out of the vent's reach (hiding beside it is
     const nb = window.__sc.bay();
     return { step: nb.step, ctrl: !!n.ctrl, tufts, alarm: !!nb.alarm };
   }, V);
-  g.check("the home step: standing on the vent takes no fur and rings nothing", res.step === "home" && res.tufts === 0 && !res.alarm, res);
+  g.check("the home step: standing on the vent takes fur too (the tuft is drawn)", res.step === "home" && res.tufts > 0, res);
   g.check("no page errors", errors.length === 0, errors);
   await ctx.close();
 }
