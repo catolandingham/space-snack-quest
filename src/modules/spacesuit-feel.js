@@ -603,6 +603,13 @@ export function startSpacesuitFeel(canvas, options) {
   // measures the octopus) when the host forwards them to another site, as raw.githack.com does.
   const crossOrigin = typeof location !== "undefined" && /^https?:$/.test(location.protocol) ? "anonymous" : "";
   const hallView = Object.assign(new Image(), { crossOrigin, src: HALL_PICTURE });
+  hallView.onerror = () => {
+    hallView.onerror = null;
+    if (hallView.crossOrigin) {
+      hallView.removeAttribute("crossorigin");
+      hallView.src = HALL_PICTURE;
+    }
+  };
   const guestArt = createGuestArt({ crossOrigin });
   // The outfit he chose for the party in the game, read once (never written here).
   const partyOutfit = readPartyOutfit();

@@ -47,7 +47,15 @@ export function createGuestArt({ crossOrigin } = {}) {
   if (typeof Image !== "undefined")
     for (const [id, file] of Object.entries(GUEST_ART)) {
       const img = new Image();
-      if (crossOrigin) img.crossOrigin = crossOrigin;
+      if (crossOrigin) {
+        img.crossOrigin = crossOrigin;
+        // A host that does not allow it refuses the picture: load it again the plain way.
+        img.onerror = () => {
+          img.onerror = null;
+          img.removeAttribute("crossorigin");
+          img.src = DIR + file;
+        };
+      }
       img.src = DIR + file;
       images[id] = img;
     }

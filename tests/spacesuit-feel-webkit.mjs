@@ -18,23 +18,28 @@ try {
 }
 
 const port = 8977 + PORT_OFFSET;
+const elsewherePort = 8997 + PORT_OFFSET;
 const TYPES = { html: "text/html", js: "application/javascript", png: "image/png", jpg: "image/jpeg", mp3: "audio/mpeg", json: "application/json" };
 // The second server is "another site" (a different port), where the first forwards pictures when the page asks.
+// A picture asked for cross-origin carries no cookie, so the forwarded address says when that site refuses it.
 const serve = (forward) => (req, res) => {
-  const file = normalize(join(root, decodeURIComponent(new URL(req.url || "/", "http://127.0.0.1").pathname)));
+  const refused = !forward && (req.url || "").startsWith("/refused/");
+  const path = refused ? req.url.slice("/refused".length) : req.url || "/";
+  const file = normalize(join(root, decodeURIComponent(new URL(path, "http://127.0.0.1").pathname)));
   if (!file.startsWith(root) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
-  if (forward && /\.(png|jpg|webp)$/.test(file) && /elsewhere=1/.test(req.headers.cookie || "")) {
-    res.writeHead(301, { location: `http://127.0.0.1:${port + 1}${req.url}` });
+  if (forward && /\.(png|jpg|webp)$/.test(file) && /elsewhere=[12]/.test(req.headers.cookie || "")) {
+    res.writeHead(301, { location: `http://127.0.0.1:${elsewherePort}${/elsewhere=2/.test(req.headers.cookie) ? "/refused" : ""}${req.url}` });
     res.end();
     return;
   }
-  res.writeHead(200, { "content-type": TYPES[file.split(".").pop()] || "application/octet-stream", "access-control-allow-origin": "*" });
+  const allow = refused ? {} : { "access-control-allow-origin": "*" };
+  res.writeHead(200, { "content-type": TYPES[file.split(".").pop()] || "application/octet-stream", ...allow });
   res.end(readFileSync(file));
 };
 const server = http.createServer(serve(true));
 const elsewhere = http.createServer(serve(false));
 await new Promise((ok) => server.listen(port, "127.0.0.1", ok));
-await new Promise((ok) => elsewhere.listen(port + 1, "127.0.0.1", ok));
+await new Promise((ok) => elsewhere.listen(elsewherePort, "127.0.0.1", ok));
 
 let browser;
 try {
@@ -55,6 +60,16 @@ function check(name, ok, detail) {
 // Counts canvases made, and logs any frame that throws, before the page's own code runs.
 const WATCH = () => {
   window.__canvases = 0;
+  window.__pictures = {};
+  const set = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src").set;
+  Object.defineProperty(HTMLImageElement.prototype, "src", {
+    configurable: true,
+    get() { return this.getAttribute("src") || ""; },
+    set(v) {
+      this.addEventListener("load", () => { if (this.naturalWidth) window.__pictures[String(v).split("/").pop()] = true; });
+      set.call(this, v);
+    },
+  });
   const make = document.createElement.bind(document);
   document.createElement = (tag, o) => {
     if (String(tag).toLowerCase() === "canvas") window.__canvases += 1;
@@ -80,7 +95,8 @@ async function open(slowPictures, picturesElsewhere) {
   await ctx.addInitScript(WATCH);
   if (slowPictures) await ctx.route(/\.(png|jpg|webp)$/, async (r) => { await sleep(3500); r.continue(); });
   // As raw.githack.com does: every picture is forwarded to another site (raw.githubusercontent.com), which allows it.
-  if (picturesElsewhere) await ctx.addCookies([{ name: "elsewhere", value: "1", url: `http://127.0.0.1:${port}/` }]);
+  // "refused": that other site does not allow it, so a picture asked for cross-origin is refused.
+  if (picturesElsewhere) await ctx.addCookies([{ name: "elsewhere", value: picturesElsewhere === "refused" ? "2" : "1", url: `http://127.0.0.1:${port}/` }]);
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -127,6 +143,17 @@ try {
     await sleep(800);
     const after = await page.evaluate(SHOW);
     check("with the pictures served from another site (as githack does) the opening plays into the run with no error", after.phase === "play" && after.colours > 20 && after.errors.length === 0 && errors.length === 0, { after, page: errors });
+    await ctx.close();
+  }
+  // A host that forwards the pictures to a site that does not allow it: each picture is loaded again the plain way.
+  {
+    const { ctx, page } = await open(false, "refused");
+    await page.waitForFunction(() => window.__game, null, { timeout: 15000 });
+    await page.waitForFunction(() => window.__game.snapshot().phase === "play", null, { timeout: 20000 }).catch(() => {});
+    await sleep(800);
+    const after = await page.evaluate(() => ({ phase: window.__game.snapshot().phase, errors: window.__game.frameErrors.slice(), pictures: Object.keys(window.__pictures).sort() }));
+    const want = ["octopus.png", "hall-room-empty-v3.png"];
+    check("when the other site refuses cross-origin pictures, they load the plain way and the page still plays into the run", after.phase === "play" && after.errors.length === 0 && want.every((w) => after.pictures.includes(w)), after);
     await ctx.close();
   }
   // One frame that throws: logged, and the next frames still draw.

@@ -215,7 +215,6 @@ function fitAdult(guests) {
   if (fitted || typeof document === "undefined" || !guests) return;
   const now = typeof performance !== "undefined" ? performance.now() : Date.now();
   if (now - fitTried < 300) return;
-  fitTried = now;
   if (!fitCanvas) {
     fitCanvas = document.createElement("canvas");
     fitCanvas.width = 700;
@@ -224,6 +223,11 @@ function fitAdult(guests) {
   const c = fitCanvas;
   const ctx = c.getContext("2d", { willReadFrequently: true });
   if (!ctx) return;
+  // Until the octopus's picture is in, try again only now and then.
+  if (!guests.drawId(ctx, "octopus-guest", -9999, -9999, ADULT, 0)) {
+    fitTried = now;
+    return;
+  }
   try {
     for (let i = 0; i < 8; i++) {
       ctx.clearRect(0, 0, 700, 700);
