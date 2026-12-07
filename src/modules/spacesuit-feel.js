@@ -590,7 +590,7 @@ function addForeverBoost(course, prev, p) {
   course.pieces.splice(course.pieces.length - 1, 0, { id: "fboost" + course.boosts, kind: "boost", s, lane: laneOfStarsAt(course.pieces, s) });
   course.boosts += 1;
   course.boostNext = s + v * FOREVER_BOOST.every;
-  course.boostReach = s + v * BOOST.mult * BOOST.most;
+  course.boostReach = s + v * 1.1 * BOOST.mult * BOOST.most;
 }
 
 // A corner or pattern placed after a boost can leave it only a moment to run, so a boost that would get under
@@ -1086,10 +1086,10 @@ export function startSpacesuitFeel(canvas, options) {
     }
     boostAge = 0;
     boostOutAt = -1;
+    if (forever) growForever(C, progress + runSpeedAt(progress) * BOOST.mult * BOOST.most * 1.1 + BOOST_CLEAR + 400);
     const c = C.corners[turned];
     boostStop = c ? c.s - Math.max(BOOST_CLEAR, c.win + 60) : Infinity;
     const fast = runSpeedAt(progress) * BOOST.mult;
-    const sec = forever ? foreverSecondsAt(progress) : 0;
     let last = null;
     for (const q of C.pieces) {
       if (q.s <= progress) continue;
@@ -1099,7 +1099,7 @@ export function startSpacesuitFeel(canvas, options) {
         break;
       }
       if (!FOREVER_HOW[q.kind]) continue;
-      if (last && (q.s - last.s) / fast < foreverFairSeconds(last.kind, q.kind, sec) - 0.02) {
+      if (last && (q.s - last.s) / fast < foreverFairSeconds(last.kind, q.kind, forever ? foreverSecondsAt(q.s) : 0) - 0.02) {
         boostStop = Math.min(boostStop, last.s - 20);
         break;
       }
