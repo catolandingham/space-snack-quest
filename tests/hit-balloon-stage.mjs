@@ -516,7 +516,7 @@ try {
     const html = readFileSync(pagePath, "utf8");
     check("the page never uses the old name (the title stays HIT BALLOON)", !OLD_NAME.test(html) && /HIT BALLOON/.test(html));
     check("the title button reads \"START \u00b7 Hit Balloon\" in the Mop-Off blue", /'START \\u00b7 Hit Balloon', START_BLUE/.test(html) && /START_BLUE = '#2f6fd8'/.test(html));
-    check("the end cards say \"Back to the party\" and no longer NEXT or GIVE UP", (html.match(/'Back to the party'/g) || []).length === 2 && !/'NEXT'|'GIVE UP'/.test(html));
+    check("the end cards say \"Back to the party\" and no longer NEXT or GIVE UP", (html.match(/'Back to the party'/g) || []).length >= 2 && !/'NEXT'|'GIVE UP'/.test(html));
     for (const [vw, vh] of [[390, 844], [960, 640]]) {
       const page = await browser.newPage();
       await page.setViewport({ width: vw, height: vh, deviceScaleFactor: 1, isMobile: vw < 500, hasTouch: vw < 500 });

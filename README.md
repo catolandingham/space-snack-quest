@@ -4,24 +4,24 @@
 | Lines | Heading |
 | --- | --- |
 | 28–38 | # Space Snack Quest |
-| 39–48 | ## Hit Balloon (side game, not in Chapter 1) |
-| 49–301 | ## Chapter 1 redesign (on main) |
-| 302–316 | ## Music credits |
-| 317–347 | ## Source and build |
-| 348–358 | ## Debug link |
-| 359–366 | ## Automatic checks |
-| 367–370 | ## Screen fit |
-| 371–396 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 397–408 | ## Scene 1 morning |
-| 409–412 | ## SKIP on the sing-along |
-| 413–416 | ## The morning's new order and lines that move on by themselves |
-| 417–420 | ## Chapter 1 kid robot |
-| 421–437 | ## Phase 1: kitchen and diner clarity |
-| 438–450 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 451–464 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 465–474 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 475–492 | ## Progression tests |
-| 493–519 | ## Left as they were |
+| 39–50 | ## Hit Balloon (side game, not in Chapter 1) |
+| 51–304 | ## Chapter 1 redesign (on main) |
+| 305–319 | ## Music credits |
+| 320–350 | ## Source and build |
+| 351–361 | ## Debug link |
+| 362–369 | ## Automatic checks |
+| 370–373 | ## Screen fit |
+| 374–399 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 400–411 | ## Scene 1 morning |
+| 412–415 | ## SKIP on the sing-along |
+| 416–419 | ## The morning's new order and lines that move on by themselves |
+| 420–423 | ## Chapter 1 kid robot |
+| 424–440 | ## Phase 1: kitchen and diner clarity |
+| 441–453 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 454–467 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 468–477 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 478–495 | ## Progression tests |
+| 496–522 | ## Left as they were |
 <!-- /section-index -->
 2026-12-05 (hall jokes plaque, branch `feat/hall-jokes-back`, not merged, not pushed): Brian's note on the first still, "Right words but plaque is sized badly and overlapping photos." The Day 2 hallway's memorial plaque (`src/modules/hall-jokes-art.js`) is now drawn at 0.8 of its first size (176 x 174 game px, was 220 x 218) in the clear patch of wall right of the Employee of the Month photos (x 718 to 894, y 64 to 238), 34 px from the photos and inside the wall (the wall runs x 48 to 920, y 50 to 252, read from the locked picture's pixels; the picture is not changed). Its four lines are Brian's words, one per line: IN LOVING MEMORY / FUR IS MURDER / Air Scrubber 4 / Never forget (the first build had a full stop after "forget"; it is gone). `tests/hall-jokes.mjs` checks the plaque box is inside the wall and clear of the photos, and that the photos sit where `HALL_PHOTOS` says. LOOK · plaque is built (Brian 2026-12-05, "I'll go ahead and build the look ... tap as well"; `src/modules/hall-plaque-look.js`): in the Day 2 hallway at the lunch (the give and back steps), near the plaque the big button reads LOOK · plaque, and a tap on the plaque in reach does the same; it opens the plaque big on a full-screen card (the same drawing scaled up, the same four words, no other text, no spoken line); a tap, Enter, Space or Escape closes it and play goes on with the same goal. Optional like the home looks: no yellow, no glow, the goal's GIVE · lunch wins the button where both are in reach, and ↺ ends it. Tests in `tests/hall-jokes.mjs` (section 4). Docs match main: yes. Not yet played by a person.
 2026-12-04 (hall jokes, branch `feat/hall-jokes-back`, not merged, not pushed; reworked 2026-12-05 to Brian's answers): (1) GANITOR is off Day 1: the first morning has no GANITOR lines ("I don't like ganitor reveal on day 1"); the robots-and-Ganitor conversation sits in `docs/MASTER-BACKLOG.md` "Still open". (2) The wanted poster is out ("Drop the wnated poster idea"). (3) Hypo-Alien-Genic stays, as on Day 1's evening right after the TV story's "Now" card: Squatch "Why can YOUR hair be here?", Mops "Goat hair. Hypo-Alien-Genic." (Mops glows soft white while either is up; `src/modules/hall-jokes-lines.js`, `tv-story.js`); the later "What's the difference between fur and hair?" / "Paperwork." on the walk home from the bay stays where it is. (4) A memorial plaque is on the Day 2 hallway's wall at the lunch, right of the Employee of the Month photos (`src/modules/hall-jokes-art.js`; drawn over the locked hallway picture, which is unchanged). Its words, one per line: IN LOVING MEMORY / FUR IS MURDER / Air Scrubber 4 / Never forget. Not a secret: no star. (5) LOOK · plaque (`src/modules/hall-plaque-look.js`): near the plaque the big button reads LOOK · plaque, and a tap on the plaque does the same; it opens the plaque big on a full-screen card with the same four words and nothing else; a tap or Enter, Space or Escape closes it. Optional: no yellow, the goal's button wins, ↺ ends it. Tests: `tests/hall-jokes.mjs`. Docs match main: yes. Not yet played by a person.
@@ -37,6 +37,8 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 **New here?** Read [`docs/START-HERE.md`](docs/START-HERE.md). It names the four files that say what Chapter 1 should be, the ranked problem list, and the loop to follow. Brian's own messages are in [`docs/grok-archive/squatchbot-brian-words.md`](docs/grok-archive/squatchbot-brian-words.md).
 
 ## Hit Balloon (side game, not in Chapter 1)
+
+2026-12-06 (branch `feat/hit-balloon-forever`, not merged, no PR yet): FOREVER, a second mode of Hit Balloon. It unlocks on this device after the player beats the regular match once (localStorage `ssq.hitBalloon.forever.unlocked`; for testing only, `?unlock=1` on the page sets it), and the win card then shows a FOREVER button (the one word Brian approved) beside "Back to the party". Brian's spec, in his words: "How about it's just swatch, no robot. Just sees how many he can keep going on his own", and "we get rid of the swing button for forever mode and you just have to be where the balloon is falling to automatically hit it back". So in FOREVER the robot is not on the court, there is no swing button (a touch anywhere on the screen, or the arrow keys, only walks Squatch; Space does nothing), and Squatch hits a balloon back up by himself when it comes down inside his normal reach. Each hit is the same upward strength, nudged a little toward the middle of the court with a random sideways wobble, and a balloon can be hit only once per descent. The run starts with 1 balloon; the next floats down at 20 s and each gap is 0.9 of the one before, never under 2 s; the run ends the moment any balloon touches the floor (a balloon that touches the fan, mirror ball or lights pops and also ends the run). The end card shows two balloons with numbers only, this run's count (big) and the best on this device (smaller, `ssq.hitBalloon.forever.best`), then PLAY AGAIN (a new FOREVER run) and "Back to the party" (the GIVE UP path, `{won:false, passed:true, points:0}`; the old word GIVE UP is retired in the page, tests/hit-balloon-stage.mjs). Nothing advances by itself and Space and Enter never skip the end card. The regular match is unchanged (same numbers, same tests). All FOREVER numbers sit in `FOREVER_TUNING` in `hit-balloon.html` (they are separate from `HIT_BALLOON_TUNING`) and were tuned with `tools/hit-balloon-forever-sim.mjs`, which runs the real game logic headless with four movement-only bots (masher, medium, skilled, perfect); results are in the PR report. Test: `tests/hit-balloon-forever.mjs`. Docs match main: yes. Not yet played by a person.
 
 2026-12-06 (`side/hit-balloon`, PR #170, draft): Brian's three asks. (a) No slam on the serve: the first hit of a point that bonks the bare truss hard loses the point, for Squatch and for the robot (the robot never tries it); the banner reads "No slam on serve!" and the How to play card has the same line; later hits still slam. (b) The aim line starts at the balloon, grows as the player holds, and ends at the apex of the hit or at the truss if it would reach it; no marker on it. (c) The intro walk-up puts both players' feet on the stage top, and the outro has both hop down off the stage while the rig is hauled up, before onEnd. Tests: `tests/hit-balloon-stage.mjs`. Not yet played by a person.
 

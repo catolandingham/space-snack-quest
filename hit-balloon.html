@@ -486,6 +486,26 @@ const HIT_BALLOON_TUNING = {
   serveAnnounce: 1.0,   // seconds to show "Your serve!" or "Robot serves" at the start of a point
 };
 
+// FOREVER (Brian, 2026-12-06): Squatch alone keeps balloons up; a new one floats down every so often, faster and faster.
+// The run ends when any balloon touches the floor. These numbers are tuned with tools/hit-balloon-forever-sim.mjs (see README).
+// They are separate from HIT_BALLOON_TUNING so the regular match is untouched.
+const FOREVER_TUNING = {
+  firstGap: 20,        // seconds from the first balloon to the second
+  gapShrink: 0.9,      // each gap is this share of the one before
+  minGap: 2,           // gaps never get shorter than this (seconds)
+  gravityScale: 0.4,     // the balloons' pull relative to the regular match
+  hitSpeed: 145,       // how fast Squatch sends a balloon straight up when he hits it (same every time)
+  centerPull: 0.1,     // sideways speed per pixel of distance from the middle of the court: balloons are nudged toward the middle
+  wobble: 260,          // a small random sideways speed added to every hit, so balloons do not stack in one column
+  wobbleRamp: 6,       // the wobble reaches its full size when this many balloons are added to the first
+  spawnY: 170,         // where a new balloon floats in (below the ceiling lights)
+  spawnSpeed: 30,      // its starting downward speed
+  driftScale: 1,       // the balloons' own sideways wander, compared with the regular match (1 = the same)
+  startX: 480,         // Squatch's spot at the start
+};
+// FOREVER has no swing button: Squatch hits a balloon by himself when it comes down inside his reach (once per descent).
+const FOREVER_KEYS = { unlocked: 'ssq.hitBalloon.forever.unlocked', best: 'ssq.hitBalloon.forever.best' };
+
 // The approved robot party-guest picture, from docs/approved-art/guests/robot.png
 // on main 329196b9ecb7dcf2a3da9fbb467eade8c6b4fdf7, embedded so this file stays self-contained.
 const ROBOT_SPRITE = "data:image/png;base64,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";
@@ -917,6 +937,14 @@ function startHitBalloon(canvas, options) {
   const pointerRole = new Map();
   let raf = 0, lastTime = 0, stopped = false, acc = 0;
   const pops = []; // burst pieces when a balloon is dropped
+  // FOREVER state. `ball` (above) is the balloon Squatch would hit next, copied from F.balloons, so the aim line and cues stay the regular ones.
+  const FT = FOREVER_TUNING;
+  const F = { hits: 0, balloons: [], t: 0, spawned: 0, nextAt: 0, count: 0, best: 0, newBest: false, unlocked: false, focus: null };
+  function storeGet(k) { try { return window.localStorage.getItem(k); } catch (_) { return null; } }
+  function storeSet(k, v) { try { window.localStorage.setItem(k, String(v)); } catch (_) { /* private mode: it just will not be remembered */ } }
+  F.unlocked = storeGet(FOREVER_KEYS.unlocked) === '1';
+  F.best = parseInt(storeGet(FOREVER_KEYS.best), 10) || 0;
+  if (/(?:\?|&)unlock=1(?:&|$)/.test((typeof window !== 'undefined' && window.location && window.location.search) || '')) { F.unlocked = true; storeSet(FOREVER_KEYS.unlocked, 1); }   // for testing only
 
   function lateGame() {
     return T.lateGameAt > 0 && (S.score[0] >= T.lateGameAt || S.score[1] >= T.lateGameAt);
@@ -938,7 +966,7 @@ function startHitBalloon(canvas, options) {
   function driftNow() {
     const k = lateGame() && T.driftLate && T.driftLate !== 1 ? T.driftLate : 1;
     const r = 1 + (S.rallyMul - 1) * (T.driftRally || 0);
-    return T.drift * k * r;
+    return T.drift * k * r * (S.forever ? FT.driftScale : 1);
   }
   function skillNow() {
     let s = T.robotSkill + S.score[0] * (T.robotSkillPerPoint || 0);
@@ -950,6 +978,7 @@ function startHitBalloon(canvas, options) {
 
   // --- Match flow ---
   function startMatch() {
+    S.forever = false;
     S.score = [0, 0];
     players[0].x = 240; players[1].x = 720;
     players.forEach(p => { p.charging = false; p.charge = 0; p.walkTarget = null; });
@@ -1012,6 +1041,82 @@ function startHitBalloon(canvas, options) {
     if (CUT_ON) startCut('out', result);
     else { S.screen = 'done'; if (opts.onEnd) opts.onEnd(result); }
   }
+  // --- FOREVER: Squatch alone, balloons added over time, over when one touches the floor ---
+  function unlockForever() { if (!F.unlocked) { F.unlocked = true; storeSet(FOREVER_KEYS.unlocked, 1); } }
+  function foreverGap(n) { return Math.max(FT.minGap, FT.firstGap * Math.pow(FT.gapShrink, n - 1)); }   // seconds from balloon n to balloon n+1
+  function startForever() {
+    S.forever = true; S.screen = 'play'; S.ended = false; S.score = [0, 0]; S.time = 0;
+    S.turn = 0; S.lastHitter = -1; S.checking = false; S.crossed = false; S.serveWait = false; S.serveFlash = 0; S.reason = '';
+    S.rallyHits = 0; S.rallyMul = FT.gravityScale; S.smash = false; S.pointSmash = false; S.fx.length = 0; pops.length = 0;
+    F.balloons.length = 0; F.t = 0; F.hits = 0; F.spawned = 0; F.nextAt = 0; F.count = 0; F.newBest = false; F.focus = null;
+    players.forEach((p) => { p.charging = false; p.charge = 0; p.walkTarget = null; p.swing = 0; });
+    players[0].x = FT.startX; players[0].tilt = 20;
+    keys.space = false; acc = 0; robotPlan = null;
+    foreverSpawn(true);
+    foreverFocus();
+  }
+  function foreverSpawn(first) {
+    const r = T.balloonRadius;
+    const x = first ? players[0].x : rand(r + 40, W - r - 40);
+    F.balloons.push({ x, y: FT.spawnY, vx: 0, vy: FT.spawnSpeed, phase: Math.random() * 6.28, bonk: false, armed: true });
+    F.spawned += 1;
+    F.nextAt += foreverGap(F.spawned);
+  }
+  // The balloon Squatch would hit: the lowest one in his reach, else the lowest one anywhere.
+  function foreverPick(inReachOnly) {
+    const p = players[0];
+    let best = null;
+    F.balloons.forEach((b) => {
+      if (inReachOnly && Math.hypot(b.x - p.x, b.y - PAW_Y) > reachOf(0)) return;
+      if (!best || b.y > best.y) best = b;
+    });
+    return best;
+  }
+  function foreverFocus() {
+    const b = foreverPick(true) || foreverPick(false);
+    F.focus = b;
+    if (b) { ball.x = b.x; ball.y = b.y; ball.vx = b.vx; ball.vy = b.vy; ball.phase = b.phase; ball.live = true; }
+  }
+  // Squatch hits a balloon back up by himself when it is coming down inside his reach, once per descent.
+  function foreverAutoHit(b) {
+    const p = players[0];
+    if (b.vy <= 0) return;
+    if (!b.armed) { b.armed = true; return; }                                  // it has turned and is coming down again
+    if (Math.hypot(b.x - p.x, b.y - PAW_Y) > reachOf(0)) return;
+    b.vy = -FT.hitSpeed;
+    b.vx = (W / 2 - b.x) * FT.centerPull + rand(-1, 1) * FT.wobble * (0.2 + 0.8 * Math.min(1, (F.balloons.length - 1) / FT.wobbleRamp));   // with one balloon the wobble is small; it grows as balloons are added
+    b.armed = false; p.swing = 0.25; F.hits += 1;
+  }
+  function foreverEnd(reason, b) {
+    S.screen = 'fend'; S.reason = reason; S.ended = false;
+    F.count = F.balloons.length; F.newBest = F.count > F.best;
+    if (F.newBest) { F.best = F.count; storeSet(FOREVER_KEYS.best, F.best); }
+    if (b) { spawnPop(b.x, b.y); const i = F.balloons.indexOf(b); if (i >= 0) F.balloons.splice(i, 1); }   // the dropped or popped one is gone
+    players.forEach((p) => { p.charging = false; p.charge = 0; p.walkTarget = null; });
+    keys.space = false;
+  }
+  function foreverStep(dt) {
+    for (let i = 0; i < F.balloons.length && S.screen === 'play'; i++) {
+      const b = F.balloons[i];
+      b.bonk = false;
+      moveBalloon(b, dt, true);
+      if (!Number.isFinite(b.x + b.y + b.vx + b.vy)) { b.x = clamp(b.x || W / 2, T.balloonRadius, W - T.balloonRadius); b.y = T.floorY - T.balloonRadius; b.vx = 0; b.vy = 0; foreverEnd('floor', b); return; }
+      if (hitHazard(b.x, b.y, popReach())) { foreverEnd('pop', b); return; }       // a balloon that touches the fan, ball or lights pops: it is gone
+      foreverAutoHit(b);
+      if (b.y + T.balloonRadius >= T.floorY) { b.y = T.floorY - T.balloonRadius; foreverEnd('floor', b); return; }
+    }
+  }
+  function foreverUpdate(dt) {
+    F.t += dt;
+    while (F.t >= F.nextAt) foreverSpawn(false);
+    acc += dt;
+    while (acc >= STEP && S.screen === 'play') { foreverStep(STEP); acc -= STEP; }
+    foreverFocus();
+  }
+  function foreverGiveUp() {
+    if (S.cut || S.screen !== 'fend' || S.ended) return;
+    endGame({ won: false, passed: true, points: 0 });
+  }
   function openHelp() {
     if (S.screen !== 'play' && S.screen !== 'point') return;
     S.helpFrom = S.screen;
@@ -1021,7 +1126,7 @@ function startHitBalloon(canvas, options) {
   }
 
   // --- Hitting ---
-  function startCharge(i) { const p = players[i]; if (!p.charging) { p.charging = true; p.charge = 0; } }
+  function startCharge(i) { const p = players[i]; if (S.forever) return; if (!p.charging) { p.charging = true; p.charge = 0; } }
   function releaseHit(i) {
     const p = players[i];
     if (!p.charging) return;
@@ -1518,6 +1623,7 @@ function startHitBalloon(canvas, options) {
       q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 400 * dt; q.life -= dt * 1.4;
       if (q.life <= 0) pops.splice(i, 1);
     }
+    if (S.forever && S.screen === 'play') { updateSquatch(dt); foreverUpdate(dt); return; }
     if (S.screen === 'play' || S.screen === 'point') { updateSquatch(dt); updateRobot(dt); }
     if (S.screen === 'play' && ball.live && !S.serveWait) {
       acc += dt;
@@ -1526,7 +1632,7 @@ function startHitBalloon(canvas, options) {
     if (S.screen === 'point') {
       S.pause -= dt;
       if (S.pause <= 0) {
-        if (S.score[S.pointWinner] >= T.winScore) S.screen = 'end';
+        if (S.score[S.pointWinner] >= T.winScore) { S.screen = 'end'; if (S.score[0] > S.score[1]) unlockForever(); }
         else serve(1 - S.pointWinner);                   // the player who lost the point serves
       }
     }
@@ -1928,7 +2034,7 @@ function startHitBalloon(canvas, options) {
     if (!ball.live && S.screen !== 'title' && S.reason !== 'low') return;
     if (!ball.live && (S.reason === 'floor' || S.reason === 'pop')) return;
     drawBalloonAt(ball.x, ball.y, T.balloonRadius, true);
-    if (T.showHitCue && S.screen === 'play' && S.turn === 0 && ball.live &&
+    if (T.showHitCue && !S.forever && S.screen === 'play' && S.turn === 0 && ball.live &&
         Math.hypot(ball.x - players[0].x, ball.y - PAW_Y) <= reachOf(0)) {
       const pulse = 0.55 + 0.45 * Math.sin(S.time * 12);
       ctx.beginPath();
@@ -1939,23 +2045,24 @@ function startHitBalloon(canvas, options) {
     }
   }
 
-  function drawFloorShadow() {
+  function drawFloorShadow(bx, by) {
     if (!T.showFloorShadow) return;
+    if (bx == null) { bx = ball.x; by = ball.y; }
     if (S.screen !== 'play' && S.screen !== 'point' && S.screen !== 'title') return;
     if (!ball.live && S.screen !== 'title') return;
     const high = T.serveHeight; // near the top of a typical drop
-    const k = clamp((T.floorY - ball.y) / Math.max(80, T.floorY - T.ceilingY - 40), 0, 1);
+    const k = clamp((T.floorY - by) / Math.max(80, T.floorY - T.ceilingY - 40), 0, 1);
     // Higher balloon: bigger, fainter. Lower: smaller, darker.
     const rx = 28 + 50 * k, ry = 8 + 10 * k;
     const alpha = 0.22 + 0.48 * (1 - k);
     ctx.beginPath();
-    ctx.ellipse(ball.x, T.floorY + 4, rx, ry, 0, 0, TAU);
+    ctx.ellipse(bx, T.floorY + 4, rx, ry, 0, 0, TAU);
     ctx.fillStyle = 'rgba(30,36,48,' + alpha.toFixed(3) + ')';
     ctx.fill();
   }
 
   function drawHitBang() {
-    if (!T.showHitCue || S.screen !== 'play' || S.turn !== 0 || !ball.live) return;
+    if (!T.showHitCue || S.forever || S.screen !== 'play' || S.turn !== 0 || !ball.live) return;
     if (Math.hypot(ball.x - players[0].x, ball.y - PAW_Y) > reachOf(0)) return;
     const hop = (players[0].step > 0 && !players[0].charging) ? Math.abs(Math.sin(players[0].step * 12)) * 4 : 0;
     const x = players[0].x;
@@ -2123,7 +2230,7 @@ function startHitBalloon(canvas, options) {
   }
 
   function drawTurnMarker(i) {
-    if (S.screen !== 'play' || S.turn !== i) return;
+    if (S.forever || S.screen !== 'play' || S.turn !== i) return;
     // Hide Squatch's pointer while the "!" hit cue is up, so the two signs don't stack on his hat.
     if (i === 0 && T.showHitCue && ball.live && Math.hypot(ball.x - players[0].x, ball.y - PAW_Y) <= reachOf(0)) return;
     const p = players[i];
@@ -2159,6 +2266,32 @@ function startHitBalloon(canvas, options) {
     label(String(S.score[1]), SCX + (phone ? 270 : 136), y, s1, S.pointWinner === 1 && pop > 0 ? GREEN : INK);
   }
 
+  // FOREVER shows numbers and balloons only. The score pill sits where the regular one does: a balloon and how many are in play.
+  function drawForeverScore() {
+    const up = portrait() ? scorePlace() : null;
+    const phone = !!up;
+    const SCX = phone ? W / 2 : SCORE_CX, y = phone ? up.y : 152;
+    const pillW = phone ? 330 : 190, pillH = phone ? 92 : 52;
+    rr(ctx, SCX - pillW / 2, y - pillH / 2, pillW, pillH, 18, 'rgba(255,255,255,0.94)', 4);
+    const r = phone ? 24 : 15;
+    drawBalloonAt(SCX - pillW * 0.22, y - r * 0.15, r, false);
+    label(String(F.balloons.length), SCX + pillW * 0.12, y, phone ? 58 : 32, INK);
+  }
+  // The end card: this run's balloon count (big) and the best on this device (smaller), each with a balloon, then the two buttons.
+  function drawForeverCard() {
+    ctx.fillStyle = 'rgba(30,36,48,0.35)'; ctx.fillRect(0, 0, W, H);
+    rr(ctx, END_CARD.x, END_CARD.y, END_CARD.w, END_CARD.h, 16, '#ffffff', 4);
+    // This run on the left (big), the best on the right (smaller), side by side so neither touches the buttons.
+    const cy = END_CARD.y + 100;
+    drawBalloonAt(W / 2 - 250, cy - 6, 44, false);
+    label(String(F.count), W / 2 - 120, cy, 96, INK);
+    drawBalloonAt(W / 2 + 100, cy - 2, 28, false);
+    label(String(F.best), W / 2 + 190, cy, 56, INK);
+    if (S.screen === 'fend') {
+      drawCardButton(LOSS_AGAIN, 'PLAY AGAIN');
+      drawPlainButton(LOSS_GIVEUP, 'Back to the party');
+    }
+  }
   function drawHelpButton() {
     if (S.screen !== 'play' && S.screen !== 'point') return;
     const { x, y, r } = HELP_BTN;
@@ -2401,7 +2534,8 @@ function startHitBalloon(canvas, options) {
       const won = S.score[0] > S.score[1];
       cardLabel(won ? 'You win!' : 'Robot wins!', W / 2, 220 + cardShift, 56, INK);
       cardLabel('Squatch ' + S.score[0] + '  \u00b7  Robot ' + S.score[1], W / 2, 300 + cardShift, 28, INK);
-      if (kind === 'end' && won) drawPlainButton(END_BUTTON, 'Back to the party');
+      if (kind === 'end' && won && F.unlocked) { drawCardButton(LOSS_AGAIN, 'FOREVER'); drawPlainButton(LOSS_GIVEUP, 'Back to the party'); }
+      else if (kind === 'end' && won) drawPlainButton(END_BUTTON, 'Back to the party');
       if (kind === 'end' && !won) {
         drawCardButton(LOSS_AGAIN, 'PLAY AGAIN');
         drawPlainButton(LOSS_GIVEUP, 'Back to the party');
@@ -2807,19 +2941,19 @@ function startHitBalloon(canvas, options) {
     drawRoom();
     if (S.screen === 'play' || S.screen === 'point' || S.screen === 'help' || S.screen === 'title') {
       if (S.screen !== 'title') {
-        drawFloorShadow();
+        if (S.forever) F.balloons.forEach((b) => drawFloorShadow(b.x, b.y)); else drawFloorShadow();
         drawReachGlow();
         drawTurnMarker(0); drawTurnMarker(1);
-        drawRobot(players[1]);
+        if (!S.forever) drawRobot(players[1]);     // FOREVER is Squatch alone: the robot is not on the court
         drawSquatch(players[0]);
         drawHitBang();
         if (players[1].charging) drawRingOnly(players[1]);
         drawGhostAndAim(players[0]);
-        drawBalloon();
+        if (S.forever) F.balloons.forEach((b) => drawBalloonAt(b.x, b.y, T.balloonRadius, true)); else drawBalloon();
         drawPops();
         drawSmashFx();
         if (S.screen !== 'help') {
-          drawScore();
+          if (S.forever) drawForeverScore(); else drawScore();
           drawPointBanner();
           drawServeBanner();
         }
@@ -2833,7 +2967,12 @@ function startHitBalloon(canvas, options) {
     }
     if (S.screen === 'title') drawCard('title');
     if (S.screen === 'help') drawCard('help');
-    if (S.screen === 'end' || S.screen === 'done') {
+    if (S.forever && (S.screen === 'fend' || S.screen === 'done')) {
+      drawSquatch(players[0]);
+      F.balloons.forEach((b) => drawBalloonAt(b.x, b.y, T.balloonRadius, true));
+      drawPops();
+      drawForeverCard();
+    } else if (S.screen === 'end' || S.screen === 'done') {
       drawRobot(players[1]);
       drawSquatch(players[0]);
       drawScore();
@@ -2862,9 +3001,18 @@ function startHitBalloon(canvas, options) {
     e.preventDefault();
     if (S.cut) { skipCut(); return; }                      // a tap skips the cutscene
     const pt = toRoom(e);
+    if (S.screen === 'fend') {
+      if (S.ended) return;
+      if (inBox(pt, LOSS_AGAIN)) startForever();
+      else if (inBox(pt, LOSS_GIVEUP)) foreverGiveUp();
+      return;
+    }
     if (S.screen === 'end') {
       if (S.ended) return;
-      if (S.score[0] > S.score[1]) { if (inBox(pt, END_BUTTON)) pressButton(); }
+      if (S.score[0] > S.score[1]) {
+        if (F.unlocked) { if (inBox(pt, LOSS_AGAIN)) startForever(); else if (inBox(pt, LOSS_GIVEUP)) pressButton(); }
+        else if (inBox(pt, END_BUTTON)) pressButton();
+      }
       else if (inBox(pt, LOSS_AGAIN)) startMatch();
       else if (inBox(pt, LOSS_GIVEUP)) passGame();
       return;
@@ -2872,7 +3020,8 @@ function startHitBalloon(canvas, options) {
     if (S.screen === 'title' || S.screen === 'help') { if (inButton(pt)) pressButton(); return; }
     if (S.screen !== 'play' && S.screen !== 'point') return;
     try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* fine */ }
-    if (!S.serveWait && pt.y >= WALK_TOP_Y && pt.y <= WALK_BOTTOM_Y) { pointerRole.set(e.pointerId, 'walk'); players[0].walkTarget = pt.x; }
+    if (S.forever) { pointerRole.set(e.pointerId, 'walk'); players[0].walkTarget = pt.x; }   // no swing button: every touch walks him
+    else if (!S.serveWait && pt.y >= WALK_TOP_Y && pt.y <= WALK_BOTTOM_Y) { pointerRole.set(e.pointerId, 'walk'); players[0].walkTarget = pt.x; }
     else if (S.screen === 'play') { pointerRole.set(e.pointerId, 'aim'); aimAt(pt); startCharge(0); }
   }
   function onPointerMove(e) {
@@ -2902,7 +3051,8 @@ function startHitBalloon(canvas, options) {
       e.preventDefault();
       if (S.screen === 'title' || S.screen === 'help') { if (!e.repeat) pressButton(); return; }
       if (S.screen === 'end') { if (!e.repeat && S.score[0] > S.score[1]) pressButton(); return; }
-      if (e.key !== 'Enter' && S.screen === 'play' && !keys.space) { keys.space = true; startCharge(0); }
+      if (S.screen === 'fend') return;                     // Space and Enter never skip the FOREVER end card
+      if (e.key !== 'Enter' && S.screen === 'play' && !S.forever && !keys.space) { keys.space = true; startCharge(0); }
       return;
     }
     if (ARROWS[e.key]) { keys[ARROWS[e.key]] = true; e.preventDefault(); }
@@ -2935,6 +3085,7 @@ function startHitBalloon(canvas, options) {
   if (typeof window !== 'undefined' && /(?:\?|&)shot=1(?:&|$)/.test(window.location && window.location.search || '')) {
     window.__HB = {
       S, ball, players, T, keys, pops,
+      F, FT, FOREVER_KEYS, driftNow, startForever, foreverGiveUp, foreverFocus, holdFromPowerFrac, unlockForever, endGame,
       serve, scorePoint, spawnPop, startMatch, pressButton, passGame, startCharge, releaseHit, aimAt,
       LOSS_AGAIN, LOSS_GIVEUP, END_BUTTON, END_CARD,
       sweetFraction, dangerFraction, hitPower, gravityNow, powerMul, lineYNow,
