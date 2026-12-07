@@ -457,10 +457,9 @@ for (const [name, vp, q] of [
   g.check(`${name}: the score card is up the moment the clock shows 0`, over.phase === "over" && clock0 && clock0.text === "0" && board && board.display === "block" && over.overAt < 0.3, { overAt: over.overAt, clock: clock0 && clock0.text, display: board && board.display });
   const res = over.res;
   const loseAt = board ? board.text.indexOf(W["wash-robots-won"]) : -1,
-    scoreAt = board ? board.text.indexOf(`${W["wash-score"]} ${res.score}`) : -1,
-    bossesAt = board ? board.text.indexOf(W["robot-hq"]) : -1;
-  g.check(`${name}: at 0 the end board names ROBOTS: 6 SECONDS., MOPS: <n>% CLEAN., THE BOSSES ONLY COUNT FAST., SCORE and BEST`, over.phase === "over" && board && board.display === "block" && board.text.includes(W["robot-time-w"]) && board.text.includes(W["mops-clean"].replace("{n}", String(res.mops))) && board.text.includes(W["robot-hq"]) && board.text.includes(`${W["wash-score"]} ${res.score}`) && board.text.includes(`${W["wash-best"]} ${res.best}`) && !board.text.includes(W["wash-new-best"]), { text: board && board.text, res });
-  g.check(`${name}: under the score, above THE BOSSES ONLY COUNT FAST., a loss says The robots won this time.`, !res.win && scoreAt >= 0 && loseAt > scoreAt && bossesAt > loseAt && !board.text.includes(W["wash-beat"]), { scoreAt, loseAt, bossesAt, text: board && board.text });
+    scoreAt = board ? board.text.indexOf(`${W["wash-score"]} ${res.score}`) : -1;
+  g.check(`${name}: at 0 the end board names ROBOTS: 6 SECONDS., MOPS: <n>% CLEAN., SCORE and BEST, and not THE BOSSES ONLY COUNT FAST.`, over.phase === "over" && board && board.display === "block" && board.text.includes(W["robot-time-w"]) && board.text.includes(W["mops-clean"].replace("{n}", String(res.mops))) && !board.text.includes(W["robot-hq"]) && board.text.includes(`${W["wash-score"]} ${res.score}`) && board.text.includes(`${W["wash-best"]} ${res.best}`) && !board.text.includes(W["wash-new-best"]), { text: board && board.text, res });
+  g.check(`${name}: under the score, a loss says The robots won this time.`, !res.win && scoreAt >= 0 && loseAt > scoreAt && !board.text.includes(W["wash-beat"]) && !board.text.includes(W["robot-hq"]), { scoreAt, loseAt, text: board && board.text });
   g.check(`${name}: PLAY AGAIN · Mop-Off and GO ON are two buttons`, (await dom("#mopoff2-again")).text === W["wash-again"] && (await dom("#mopoff2-goon")).text === "GO ON");
   yellow.push(await yellowIn(), await yellowShot());
   // the best is on the device
@@ -489,9 +488,8 @@ for (const [name, vp, q] of [
   const s3 = await S(),
     board2 = await dom("#mopoff2-board");
   const winAt = board2 ? board2.text.indexOf(W["wash-beat"]) : -1,
-    scoreAt2 = board2 ? board2.text.indexOf(`${W["wash-score"]} ${s3.res.score}`) : -1,
-    bossesAt2 = board2 ? board2.text.indexOf(W["robot-hq"]) : -1;
-  g.check(`${name}: finishing the whole half ends it at once; MOPS: <n> SECONDS., and NEW BEST! when it beats the last`, s3.phase === "over" && s3.res.finished && s3.res.newBest && s3.res.win && board2.text.includes(W["wash-new-best"]) && board2.text.includes(W["mops-time"].replace("{n}", String(s3.res.secs))) && !board2.text.includes("CLEAN.") && scoreAt2 >= 0 && winAt > scoreAt2 && bossesAt2 > winAt && !board2.text.includes(W["wash-robots-won"]), { res: s3.res, text: board2 && board2.text });
+    scoreAt2 = board2 ? board2.text.indexOf(`${W["wash-score"]} ${s3.res.score}`) : -1;
+  g.check(`${name}: finishing the whole half ends it at once; MOPS: <n> SECONDS., and NEW BEST! when it beats the last`, s3.phase === "over" && s3.res.finished && s3.res.newBest && s3.res.win && board2.text.includes(W["wash-new-best"]) && board2.text.includes(W["mops-time"].replace("{n}", String(s3.res.secs))) && !board2.text.includes("CLEAN.") && scoreAt2 >= 0 && winAt > scoreAt2 && !board2.text.includes(W["wash-robots-won"]) && !board2.text.includes(W["robot-hq"]), { res: s3.res, text: board2 && board2.text });
   yellow.push(await yellowIn(), await yellowShot());
   // the best survives a page reload
   const keep = await page.evaluate(() => window.SSQ.beat("ch1-escape").mopoff2().bestPercent());

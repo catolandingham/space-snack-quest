@@ -815,7 +815,7 @@ From the read-only line review of round 9. Every line below is approved; the lin
 | Behind the snack counter, beat 27 | Mops | ...you know the rule, grab one snack. | RESTORED 2026-11-30: stays ...you know the rule, grab one snack. (Brian's own words; the batch had changed it to "Grab one snack. That's the rule.") |
 | The Mop-Off | A robot | WE ARE FAR MORE EFFICIENT. | WE ARE MUCH FASTER. |
 | The Mop-Off | A robot | HQ ONLY COUNTS FAST. | THE BOSSES ONLY COUNT FAST. |
-| The swipe Mop-Off score card | The card | (none) | You beat the robots! / The robots won this time. (Brian, 2026-12-07: under the score, above THE BOSSES ONLY COUNT FAST.) |
+| The swipe Mop-Off score card | The card | THE BOSSES ONLY COUNT FAST. | Dropped from the card (Brian, 2026-12-07). Still said after GO ON. Under the score: You beat the robots! / The robots won this time. |
 | The Mop-Off | A robot | HQ got the order form. | The bosses got the order form. |
 | The loading bay, beat 32 | Isfred | He's part of the attraction that brings all the tourists here. | He's why the tourists come here. |
 | The escape, the office | Button | LOOK · stubs | LOOK · papers |
