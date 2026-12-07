@@ -8,7 +8,7 @@
  *   P2 Sneak to the plant (restart: in his doorway, the glancer facing the stage). The glancer warns ("?" and a
  *      blip), looks across the lane, turns back. HIDE · plant: eyes in the leaves. Seen: the one capture rule.
  *   P3 The welcome and the band, watched from the plant (↺ restarts it). Isfred's lines (he holds one flyer); after
- *      the robots line Squatch thinks "Robots for the heavy work? That's Mops's job!" (the banner glows) and "I have
+ *      the robots line Squatch thinks "Robots for janitor work? That's Mops's job!" (the banner glows) and "I have
  *      to show Mops." (the flyer in Isfred's hand glows); the lights dim, the Croc Boys walk on and take their places
  *      while Isfred carries a mic stand to the singer and sets it down, then he walks off and sets the flyer down at
  *      the bar; a beat; the band plays, a wordless close-up of a Croc Boy bopping plays by itself (croc-cutaway.js),

@@ -536,7 +536,7 @@ let p4Cast = null;
     },
   );
   // (Brian 2026-11-25: the worry follows the robots line; 2026-11-26: the dance wish is back, watching the band)
-  g.check("P3's lines in order", JSON.stringify(lines) === JSON.stringify(["Let's give a big hello", "to our friends from Bleep-Bloop Robotics!", "Soon their helper robots will be here.", "They'll do the heavy work.", "Robots for the heavy work? That's Mops's job!", "I have to show Mops.", "And now... put your hands together for the Croc Boys!", "I've never gotten to dance at a party."]), lines);
+  g.check("P3's lines in order", JSON.stringify(lines) === JSON.stringify(["Let's give a big hello", "to our friends from Bleep-Bloop Robotics!", "Soon their helper robots will be here.", "They'll do the janitor work.", "Robots for janitor work? That's Mops's job!", "I have to show Mops.", "And now... put your hands together for the Croc Boys!", "I've never gotten to dance at a party."]), lines);
   g.check("everyone in the crowd looks at Isfred during his lines (their cones point at him)", facing);
   g.check("every bubble in P3 has a real name over it (no band count-in when they start: Brian 2026-11-28, 2026-11-30)", names.length === 8 && names.every(([, nm]) => nm && nm !== "undefined" && nm !== "none") && !names.some(([t]) => /Stormtop-vania/.test(t)), names);
   g.check("no wordless story wait in P3 (no yellow corner chevron)", waits === 0, waits);

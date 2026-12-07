@@ -3,7 +3,7 @@
  * leaves one on the side of the stage when he leaves and we have to sneak to get it and get back to the room,
  * avoiding lines of sight?"; src/modules/party.js, party-view.js, party-hall.js FLYER), at phone size.
  *   - P3: no toss (no fluttering sheets, none on the floor, none in the plant, no toss sound); Isfred holds one
- *     flyer through his lines; after the robots line Squatch thinks "Robots for the heavy work? That's Mops's job!"
+ *     flyer through his lines; after the robots line Squatch thinks "Robots for janitor work? That's Mops's job!"
  *     (the banner glows) and "I have to show Mops." (the flyer in Isfred's hand glows); as Isfred walks off to the bar
  *     he stops at its far end, turns to the counter and sets the flyer down there (Brian 2026-11-25).
  *   - P4: the flyer is outlined, the chip reads "Squatch: grab the flyer", every cone is drawn whole; the pairs, the
@@ -157,7 +157,7 @@ async function readLines(page, stop, note, ms = 60000) {
 // ---------- the words ----------
 g.check(
   "the flyer sneak's words are Brian's, word for word, approved",
-  L("sq-robots-job") === "Robots for the heavy work? That's Mops's job!" &&
+  L("sq-robots-job") === "Robots for janitor work? That's Mops's job!" &&
     L("sq-show-mops") === "I have to show Mops." &&
     L("chip-flyer") === "Squatch: grab the flyer" &&
     L("button-grab-flyer") === "GRAB · flyer" &&
@@ -167,7 +167,7 @@ g.check(
     L("sq-party-fun") === "That party looked so fun." &&
     L("sq-sneak-back") === "I'll sneak back in a costume and dance!" &&
     ["chip-flyer", "button-grab-flyer"].every((id) => { const l = lines.PARTY_LINES.find((x) => x.id === id); return l.status === "approved" && l.source === "Brian 2026-11-24, Snack Quest Chat"; }) &&
-    ["sq-robots-job", "sq-show-mops", "sq-phew", "button-save-flyer", "sq-sneak-back"].every((id) => { const l = lines.PARTY_LINES.find((x) => x.id === id); return l.status === "approved" && l.source === "Brian 2026-11-25, Snack Quest Chat"; }) &&
+    ["sq-robots-job", "sq-show-mops", "sq-phew", "button-save-flyer", "sq-sneak-back"].every((id) => { const l = lines.PARTY_LINES.find((x) => x.id === id); return l.status === "approved" && l.source === (id === "sq-robots-job" ? "Brian 2026-11-25, Snack Quest Chat; 'janitor work' Brian 2026-12-06 (was \"Robots for the heavy work?\")" : "Brian 2026-11-25, Snack Quest Chat"); }) &&
     // (2026-11-26: "That party looked so fun." cut by Brian, #29; the chip's "under" made "on" after #42, waiting for his yes)
     lines.PARTY_LINES.find((x) => x.id === "sq-party-fun").status === "approved" && /#29/.test(lines.PARTY_LINES.find((x) => x.id === "sq-party-fun").source) &&
     lines.PARTY_LINES.find((x) => x.id === "chip-save-flyer").status === "needs-yes" && /#42/.test(lines.PARTY_LINES.find((x) => x.id === "chip-save-flyer").source) &&
@@ -193,12 +193,12 @@ g.check(
   // (Isfred's walk happens between two lines: watched in a second pass below, where nothing is being tapped)
   s = read.end;
   const texts = read.seen.map((l) => l.text);
-  g.check("P3's lines in order: his worry right after the robots line (Brian 2026-11-25), and the dance wish last (back 2026-11-26)", JSON.stringify(texts) === JSON.stringify(["Let's give a big hello", "to our friends from Bleep-Bloop Robotics!", "Soon their helper robots will be here.", "They'll do the heavy work.", "Robots for the heavy work? That's Mops's job!", "I have to show Mops.", "And now... put your hands together for the Croc Boys!", "I've never gotten to dance at a party."]), texts);
+  g.check("P3's lines in order: his worry right after the robots line (Brian 2026-11-25), and the dance wish last (back 2026-11-26)", JSON.stringify(texts) === JSON.stringify(["Let's give a big hello", "to our friends from Bleep-Bloop Robotics!", "Soon their helper robots will be here.", "They'll do the janitor work.", "Robots for janitor work? That's Mops's job!", "I have to show Mops.", "And now... put your hands together for the Croc Boys!", "I've never gotten to dance at a party."]), texts);
   // Brian 2026-11-28 split the two Isfred lines before these into two bubbles each ("All as suggested").
   // seen[2] and seen[3] are that old order. These two thoughts are the lines themselves.
   const worry = read.seen.find((l) => l.text === L("sq-robots-job")),
     show = read.seen.find((l) => l.text === L("sq-show-mops"));
-  g.check("while he thinks \"Robots for the heavy work? That's Mops's job!\" the banner still glows", !!worry && worry.banner === 1, worry);
+  g.check("while he thinks \"Robots for janitor work? That's Mops's job!\" the banner still glows", !!worry && worry.banner === 1, worry);
   g.check("while he thinks \"I have to show Mops.\" the flyer in Isfred's hand is there to see, and glows", !!show && show.flyer === "" && show.glow && show.hand > 60, show);
   g.check("no toss: nothing like the old flutter is kept or heard (no `flyers` in the party's state, no toss sound)", !s.keys.includes("flyers") && !s.played.includes("flyers") && !s.played.includes("thwap"), s.played.slice(-8));
   // the old sheets ended on the floor at these places, one of them in the plant

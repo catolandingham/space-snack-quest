@@ -107,7 +107,7 @@ export const PARTY_LINES = Object.freeze([
   // The showing-4 notes (Brian 2026-11-25 morning, his clicks in Snack Quest Chat; asks/video-notes-2026-11-24/ANSWERS.md,
   // "Round of notes on the showing-4 videos" and "The talk, reordered").
   { id: "button-dance-again", half: 2, who: "button", text: "Dance again", status: "approved", source: "Brian 2026-11-25, Snack Quest Chat; replaced 2026-11-26 by the speed words (lines 84 to 87)", removed: true },
-  { id: "sq-robots-job", half: 1, who: "sq", text: "Robots for the heavy work? That's Mops's job!", status: "approved", source: "Brian 2026-11-25, Snack Quest Chat" },
+  { id: "sq-robots-job", half: 1, who: "sq", text: "Robots for janitor work? That's Mops's job!", status: "approved", source: "Brian 2026-11-25, Snack Quest Chat; 'janitor work' Brian 2026-12-06 (was \"Robots for the heavy work?\")" },
   { id: "sq-show-mops", half: 1, who: "sq", text: "I have to show Mops.", status: "approved", source: "Brian 2026-11-25, Snack Quest Chat" },
   { id: "band-group-photo", half: 2, who: "band", text: "Group photo!", status: "approved", source: "Brian 2026-11-25, Snack Quest Chat" },
   { id: "sq-robots-coming", half: 2, who: "sq", text: "But look. Robots are coming to do your job.", status: "approved", source: "Brian 2026-11-25, Snack Quest Chat", quiet: true },
@@ -175,7 +175,7 @@ export const PARTY_LINES = Object.freeze([
   { id: "mops-no-costumes", half: 2, who: "mops", text: "No more costumes. Ever.", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat, his pick 1" },
   // (the line review, Brian 2026-11-28 "All as suggested": the second bubble of two lines split in two)
   { id: "isfred-hello-2", half: 1, who: "isfred", text: "to our friends from Bleep-Bloop Robotics!", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review): the second bubble of \"Let's give a big hello\"" },
-  { id: "isfred-helpers-2", half: 1, who: "isfred", text: "They'll do the heavy work.", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review): the second bubble of \"Soon their helper robots will be here.\"" },
+  { id: "isfred-helpers-2", half: 1, who: "isfred", text: "They'll do the janitor work.", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review): the second bubble of \"Soon their helper robots will be here.\"; 'janitor work' Brian 2026-12-06 (was \"They'll do the heavy work.\")" },
   { id: "lockup-restart", half: 2, who: "lockup", text: "Holding pen. This part starts over.", status: "approved", source: "Brian 2026-11-29, \"good, but let's reduce down number of words in jail scene\", his pick A; removed from the LOCKUP card", removed: true },
   { id: "lockup-subtitle", half: 2, who: "lockup", text: "Holding pen", status: "approved", source: "Brian 2026-11-29, \"good, but let's reduce down number of words in jail scene\", his pick A; removed from the LOCKUP card", removed: true },
 ]);
