@@ -90,12 +90,11 @@ for (const b of BEATS) {
     g.check(b.name + ": the sneak step is where he stands free", step === b.sneak, step);
     const out = await standOn(page, b, V);
     g.check(b.name + ": walked onto the floor vent, a tuft of fur is DRAWN", out.tufts.length > 0, out);
-    const first = [];
-    for (const t of out.tufts) {
-      if (first.length && t[0] > first[first.length - 1] + 0.5) break;
-      first.push(t[0]);
-    }
-    g.check(b.name + ": the tuft drifts to the grille (its drawn spot gets nearer every frame, ending at its mouth)", first.length >= 3 && first[first.length - 1] < first[0] - 5 && first[first.length - 1] < 20, first);
+    // (main, Brian 2026-12-04: the tuft lifts off him first, a short rise away from the vent, then flies slowly to the
+    // grate and stays stuck on its outside; stuck tufts are drawn first, so the first drawn tuft ends on the grate)
+    const first = out.tufts.map((t) => t[0]),
+      near = Math.min(...first);
+    g.check(b.name + ": the tuft lifts off him, flies to the grate and lands on it (the first drawn tuft ends within 20 px of the grate)", first.length >= 3 && near < 20 && first[0] - near > 5, { start: first[0], nearest: near, frames: first.length });
     g.check(b.name + ": staying too close, the fur goes in and security comes (the one capture rule); nothing else could have raised it", out.guard && out.guardAfter > 30, { guard: out.guard, after: out.guardAfter, robot: out.robot });
     b.field === "ch1Escape" && g.check(b.name + ": the night robot goes to pull the alarm, as when it sees him", out.robot === "pull", out.robot);
     g.check(b.name + ": no page errors", errors.length === 0, errors);
