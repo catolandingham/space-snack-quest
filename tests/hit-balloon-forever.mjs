@@ -71,6 +71,8 @@ try {
   await sleep(300);
   t = await texts();
   check("the win card shows FOREVER next to Back to the party", t.includes("FOREVER") && t.includes("Back to the party"), t);
+  await page.keyboard.press("Enter"); await page.keyboard.press("Space"); await sleep(200);
+  check("Enter and Space on the unlocked win card do nothing", await page.evaluate(() => window.__HB.S.screen === "end" && !window.__HB.S.ended && !window.__HB.S.cut));
   check("the win is remembered on this device", await page.evaluate(() => localStorage.getItem(window.__HB.FOREVER_KEYS.unlocked) === "1"));
 
   // 2. FOREVER starts with one balloon, Squatch alone.
@@ -218,6 +220,14 @@ try {
   check("a regular match after FOREVER is the regular match", !reg.forever && reg.T.gravity === 140 && reg.T.drift === 40 && reg.T.winScore === 5 && reg.T.minPower === 150 && reg.T.maxPower === 800 && reg.T.chargeTime === 1.7 && reg.T.rallyMul === 1, reg);
   t = await texts();
   check("the regular court still shows Squatch and Robot", t.includes("Squatch") && t.includes("Robot"), t);
+  // ?unlock=1 counts only together with shot=1
+  const p2 = await browser.newPage();
+  await p2.evaluateOnNewDocument(() => { try { localStorage.clear(); } catch (e) {} });
+  await p2.goto(`http://127.0.0.1:${port}/hit-balloon.html?unlock=1`, { waitUntil: "networkidle0" });
+  check("?unlock=1 alone does not unlock FOREVER", await p2.evaluate(() => localStorage.getItem("ssq.hitBalloon.forever.unlocked") === null));
+  const p3 = await browser.newPage();
+  await p3.goto(`http://127.0.0.1:${port}/hit-balloon.html?unlock=1&shot=1&cut=0`, { waitUntil: "networkidle0" });
+  check("?unlock=1&shot=1 unlocks FOREVER", await p3.evaluate(() => window.__HB && window.__HB.F.unlocked === true));
 } finally {
   await browser.close();
   await new Promise((resolve) => server.close(resolve));

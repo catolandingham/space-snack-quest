@@ -944,7 +944,8 @@ function startHitBalloon(canvas, options) {
   function storeSet(k, v) { try { window.localStorage.setItem(k, String(v)); } catch (_) { /* private mode: it just will not be remembered */ } }
   F.unlocked = storeGet(FOREVER_KEYS.unlocked) === '1';
   F.best = parseInt(storeGet(FOREVER_KEYS.best), 10) || 0;
-  if (/(?:\?|&)unlock=1(?:&|$)/.test((typeof window !== 'undefined' && window.location && window.location.search) || '')) { F.unlocked = true; storeSet(FOREVER_KEYS.unlocked, 1); }   // for testing only
+  const qs = (typeof window !== 'undefined' && window.location && window.location.search) || '';
+  if (/(?:\?|&)unlock=1(?:&|$)/.test(qs) && /(?:\?|&)shot=1(?:&|$)/.test(qs)) { F.unlocked = true; storeSet(FOREVER_KEYS.unlocked, 1); }   // for testing only
 
   function lateGame() {
     return T.lateGameAt > 0 && (S.score[0] >= T.lateGameAt || S.score[1] >= T.lateGameAt);
@@ -3050,7 +3051,7 @@ function startHitBalloon(canvas, options) {
     if (e.key === ' ' || e.key === 'Spacebar' || e.key === 'Enter') {
       e.preventDefault();
       if (S.screen === 'title' || S.screen === 'help') { if (!e.repeat) pressButton(); return; }
-      if (S.screen === 'end') { if (!e.repeat && S.score[0] > S.score[1]) pressButton(); return; }
+      if (S.screen === 'end') { if (!e.repeat && S.score[0] > S.score[1] && !F.unlocked) pressButton(); return; }   // with FOREVER unlocked the win card has two choices: touch only
       if (S.screen === 'fend') return;                     // Space and Enter never skip the FOREVER end card
       if (e.key !== 'Enter' && S.screen === 'play' && !S.forever && !keys.space) { keys.space = true; startCharge(0); }
       return;
