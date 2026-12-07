@@ -7,9 +7,9 @@
  */
 export const CONTINUE_PARTS = Object.freeze([
   Object.freeze({ id: "morning", kind: "morning", step: "start", picture: "home-closed", tile: "docs/locked-rooms/home-room-empty-closed-v7.png" }),
-  Object.freeze({ id: "party", kind: "party", step: "P1", picture: "home-closed", tile: "docs/locked-rooms/hall-room-empty-v3.png" }),
+  Object.freeze({ id: "party", kind: "party", step: "P1", picture: "home-closed", tile: "docs/locked-rooms/hall-room-empty-v4.png" }),
   Object.freeze({ id: "home", kind: "home", step: "night", picture: "home-closed", tile: "docs/locked-rooms/home-room-empty-closed-v7.png" }),
-  Object.freeze({ id: "lunch", kind: "lunch", step: "open", picture: "hall", tile: "docs/locked-rooms/hall-room-empty-v3.png" }),
+  Object.freeze({ id: "lunch", kind: "lunch", step: "open", picture: "hall", tile: "docs/locked-rooms/hall-room-empty-v4.png" }),
   Object.freeze({ id: "bay", kind: "bay", step: "pa", picture: "hall", tile: "docs/locked-rooms/delivery-room-empty-day-v3.png" }),
   Object.freeze({ id: "evening", kind: "evening", step: "wall", picture: "hallway", tile: "docs/locked-rooms/hallway-room-empty-v7.png" }), // (v7: the office opening, round 9 fix 59)
   Object.freeze({ id: "escape", kind: "escape", step: "start", picture: "home-closed", tile: "docs/locked-rooms/vent-room-empty-v2.png" }),

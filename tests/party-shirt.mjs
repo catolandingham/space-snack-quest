@@ -16,6 +16,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { startGame, sleep, root } from "./game-page.mjs";
+import { talkTo } from "./party-talk-helpers.mjs";
 
 const OUT = process.env.STILLS || join(root, "tests", "out", "party-stills");
 mkdirSync(OUT, { recursive: true });
@@ -26,6 +27,7 @@ const shirt = await import(join(root, "src", "modules", "party-shirt-art.js"));
 const sleeveArt = await import(join(root, "src", "modules", "sleeve-art.js"));
 const D = await import(join(root, "src", "modules", "party-dance.js"));
 const hall = await import(join(root, "src", "modules", "party-hall.js"));
+const { swayX } = await import(join(root, "src", "modules", "party-game-starts.js")); // (in the party hall his picture sways a few pixels)
 // The sleeve's outline in his units (the shirt's: party-art.js draws pieces on his body with this outline).
 const LINE = Math.max(1, (await import(join(root, "src", "modules", "party-art.js"))).BODY_SPOTS.body.w * 0.045);
 const ORANGE = "#ff8a3d",
@@ -139,7 +141,7 @@ const show = (arms) => arms.map((a) => ({ sleeve: a.sleeve.map((c) => c.join(","
     ["tophat", "head"],
     ["shades", "face"],
     ["shirt", "body"],
-    ["boots", "legs"],
+    ["flippers", "legs"],
   ]) {
     await drag(
       d.pieces.find((p) => p.id === id),
@@ -179,9 +181,9 @@ const show = (arms) => arms.map((a) => ({ sleeve: a.sleeve.map((c) => c.join(","
   const at = await page.evaluate(() => {
     const n = window.__ss.op,
       e = window.SSQ.engine();
-    return { x: n.sq.x, y: n.sq.y, f: n.sq.f || 1, sc: e.hallSizes().squatch, walk: e.walkPhase(), k: document.querySelector("canvas").width / 960, body: n.ch1PartyNow.outfit.body };
+    return { x: n.sq.x, y: n.sq.y, f: n.sq.f || 1, sc: e.hallSizes().squatch, walk: e.walkPhase(), t: e.time(), k: document.querySelector("canvas").width / 960, body: n.ch1PartyNow.outfit.body };
   });
-  const arms = await readArms(page, "canvas", armSamples(shirt.walkArms(at.walk), at.sc * at.k), (u) => ({ x: (at.x + u.x * at.sc * at.f) * at.k, y: (at.y + u.y * at.sc) * at.k }));
+  const arms = await readArms(page, "canvas", armSamples(shirt.walkArms(at.walk), at.sc * at.k), (u) => ({ x: (at.x + swayX(at.t) + u.x * at.sc * at.f) * at.k, y: (at.y + u.y * at.sc) * at.k }));
   g.check("in the hall at the party: both arms in long orange sleeves, his paws out of the cuffs", at.body === "shirt" && sleevesOk(arms), show(arms));
   await still(page, "shirt-04-in-the-hall");
   // walking: the sleeves swing with his arms (two places in his stride)
@@ -198,9 +200,9 @@ const show = (arms) => arms.map((a) => ({ sleeve: a.sleeve.map((c) => c.join(","
     const w = await page.evaluate(() => {
       const n = window.__ss.op,
         e = window.SSQ.engine();
-      return { x: n.sq.x, y: n.sq.y, f: n.sq.f || 1, sc: e.hallSizes().squatch, walk: e.walkPhase(), k: document.querySelector("canvas").width / 960 };
+      return { x: n.sq.x, y: n.sq.y, f: n.sq.f || 1, sc: e.hallSizes().squatch, walk: e.walkPhase(), t: e.time(), k: document.querySelector("canvas").width / 960 };
     });
-    strides.push({ walk: +w.walk.toFixed(2), arms: await readArms(page, "canvas", armSamples(shirt.walkArms(w.walk), w.sc * w.k), (u) => ({ x: (w.x + u.x * w.sc * w.f) * w.k, y: (w.y + u.y * w.sc) * w.k })) });
+    strides.push({ walk: +w.walk.toFixed(2), arms: await readArms(page, "canvas", armSamples(shirt.walkArms(w.walk), w.sc * w.k), (u) => ({ x: (w.x + swayX(w.t) + u.x * w.sc * w.f) * w.k, y: (w.y + u.y * w.sc) * w.k })) });
   }
   g.check("walking in the hall the sleeves swing with his arms (read mid-stride)", strides.some((s) => s.walk !== 0) && strides.every((s) => sleevesOk(s.arms)), strides.map((s) => ({ walk: s.walk, arms: show(s.arms) })));
   g.check("no page errors (the hall)", errors.length === 0, errors.slice(0, 3));
@@ -213,9 +215,7 @@ const show = (arms) => arms.map((a) => ({ sleeve: a.sleeve.map((c) => c.join(","
     H = 812;
   const { page, errors } = await g.open("?beat=party:P6", PHONE);
   await sleep(1200);
-  await page.evaluate((p) => window.__ss.tapAt(p[0], p[1]), [hall.DANCE_SPOT.x, hall.DANCE_SPOT.y + 4]);
-  await page.waitForFunction(() => window.__ss.op.act && window.__ss.op.act.verb === "DANCE", { timeout: 9000 });
-  await page.evaluate(() => (window.__ss.actionDown(), window.__ss.actionUp()));
+  await talkTo(page, "teal");
   await page.waitForFunction(() => !!document.querySelector('canvas[aria-label="dance"]') && window.__ss.op.ch1PartyNow.dance, { timeout: 4000 });
   await page.evaluate(() => {
     window.__frames = {};

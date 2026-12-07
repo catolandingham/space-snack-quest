@@ -55,7 +55,6 @@ export function createEndings(h) {
     // nobody is watching for him any more: no "?" left over from the party
     p.seenBy = "";
     p.seenT = 0;
-    p.conga && (p.conga.joined = false);
     for (const g of Object.values(p.people)) g.task = "";
     p.pose === "hidden" && ((p.pose = "stand"), e.set("sqPose", "stand"));
     e.forgetSaved();

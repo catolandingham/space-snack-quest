@@ -16,7 +16,7 @@
  *     buttons; TELL and FIB each say their lines in order and both meet at "You never have to hide from me." and the
  *     approved lines after it, to the TV;
  *   - the endings lead here: closing time with Squatch home first (the wall speaker's call, then the switch), and
- *     "Keep going" after the alarm ("Stay in here." first);
+ *     "Done partying" after the alarm ("Stay in here." first);
  *   - a robot that only steers, taps and presses the big button (what a kid can do) gets through the whole cleanup.
  * Stills at 375 x 812 go to tests/out/party-stills/cleanup-*.png.
  *   node tests/party-cleanup.mjs
@@ -355,7 +355,7 @@ async function fillAndWring(page) {
   await still(page, "13-from-closing-time");
 }
 {
-  // after the alarm, "Keep going": "Stay in here." before Mops goes
+  // after the alarm, "Done partying": "Stay in here." before Mops goes
   const { page } = await g.open("?beat=party:P8a", PHONE);
   await sleep(1400);
   const seen = await readLines(page, (q) => q.now && q.now.scene === "P9" && q.ctrl && !q.cur, 30000);

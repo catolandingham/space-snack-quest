@@ -623,6 +623,7 @@
         X(602, 510, 14, 5),
         r("#ffffff", 2));
     }
+    function underBedEyes(o = Math.sin(n.T * 2.3) > 0.94 ? 0.25 : 1) { (X(196, 533, 5, 5 * o), r("#ffffff", 0), X(214, 533, 5, 5 * o), r("#ffffff", 0), F(197, 534, 2, y), F(215, 534, 2, y)); } // his eyes under the bed, both rooms (Brian 2026-12-06)
     function H2() {
       (Xn(110, 420, 190, 106, ""), m(120, 410, 170, 34, 14), r("#a98bff", 4));
     }
@@ -684,7 +685,7 @@
           let beat = window.SSQ && window.SSQ.beat("ch1-morning");
           beat && beat.drawOnRoom && beat.drawOnRoom(e);
         }
-        n.wardrobe === "open" && n.costumeOn && ((e.fillStyle = "#f4efe6"), e.fillRect(70, 150, 150, 160));
+        (n.wardrobe === "open" && n.costumeOn && ((e.fillStyle = "#f4efe6"), e.fillRect(70, 150, 150, 160)), n.sqPose === "under" && underBedEyes());
         return;
       }
       if (
@@ -750,10 +751,7 @@
         (e.fillStyle = n.sqPose === "under" ? "#2a2f3a" : "rgba(30,36,48,.3)"),
         e.fillRect(128, 524, 154, 18),
         n.sqPose === "under")
-      ) {
-        let o = Math.sin(n.T * 2.3) > 0.94 ? 0.25 : 1;
-        (X(196, 533, 5, 5 * o), r("#ffffff", 0), X(214, 533, 5, 5 * o), r("#ffffff", 0), F(197, 534, 2, y), F(215, 534, 2, y));
-      }
+      ) underBedEyes();
       (H2(),
         pointer("gbox", 318, 478, 64, 44, 8),
         L2(),

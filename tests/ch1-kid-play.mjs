@@ -158,7 +158,7 @@ const st = () =>
       party: (() => {
         const b = window.SSQ && window.SSQ.beat("ch1-party"),
           p = b && b.now();
-        return p ? { scene: p.scene, alarm: p.alarm || "", song: p.song == null ? -1 : p.song, dance: !!p.dance, done: p.done ? Object.keys(p.done).length : 0, close: p.close ? p.close.phase : "", bag: p.snacks ? p.snacks.bag : 0, card: p.card ? b.cardTargets() : null, shot: p.shot ? p.shot.phase : "", clean: p.scene === "P9" ? p.clean : null, truth: b.truthTargets ? b.truthTargets() : null, mo: { x: Math.round(n.mo.x), y: Math.round(n.mo.y) }, mops: p.mops && p.mops.heart > 0 ? { x: Math.round(p.mops.x), y: Math.round(p.mops.y) } : null } : null;
+        return p ? { scene: p.scene, alarm: p.alarm || "", song: p.song == null ? -1 : p.song, dance: !!p.dance, done: p.done ? Object.keys(p.done).length : 0, doneKeys: p.done ? Object.keys(p.done) : [], close: p.close ? p.close.phase : "", bag: p.snacks ? p.snacks.bag : 0, card: p.card ? b.cardTargets() : null, shot: p.shot ? p.shot.phase : "", clean: p.scene === "P9" ? p.clean : null, truth: b.truthTargets ? b.truthTargets() : null, mo: { x: Math.round(n.mo.x), y: Math.round(n.mo.y) }, mops: p.mops && p.mops.heart > 0 ? { x: Math.round(p.mops.x), y: Math.round(p.mops.y) } : null } : null;
       })(),
       // The party's snack close-up (drawn in the game picture): the bartender's turn, his paw, the pile, and where
       // each snack and LEAVE · bar are (game positions). And the group photo's Polaroid, which fills the screen.
@@ -462,6 +462,15 @@ while (now() < MAX_S) {
     break;
   }
   loopScene = s.scene;
+  // Hit Balloon is a page of its own in a frame over the party (TALK · robot); the robot does not play it. It finishes the game
+  // the way the page's NEXT button does (a loss counts), and the party takes over again.
+  const hbFrame = page.frames().find((f) => f.url().includes("hit-balloon.html"));
+  if (hbFrame) {
+    say(s, "Hit Balloon is up in its frame: the robot ends it (a loss counts)");
+    await hbFrame.evaluate(() => window.parent.postMessage({ ssqHitBalloon: { won: false, score: [0, 7] } }, "*")).catch(() => {});
+    await wallSleep(600);
+    continue;
+  }
   const pk = s.party ? [s.party.scene, s.party.alarm, s.party.song, s.party.done, s.party.close, s.party.bag, !!s.party.card, s.polaroid].join(":") : "";
   const key = [s.scene, s.room, s.chip, s.mops, s.zoomKey, s.pressKey, done.size, seen.caught.length, s.dress ? JSON.stringify(s.dress.outfit) : "", pk].join("|");
   if (key !== lastKey) ((lastKey = key), (lastChange = GT), progress++);
@@ -692,6 +701,10 @@ while (now() < MAX_S) {
   // alarm hands back to the party where he hid; with a costume piece gone into the vent he is seen again the moment he
   // steps out, and before 2026-11-28 the robot hid in the plant, stepped out, and hid again for 400 s.)
   const runHome = !!(s.party && s.room === "hall" && /run home and hide/.test(s.chip));
+  // (a TALK button for a game he has already played is left alone: replaying is allowed for a person, but a robot
+  // that replays one game forever never lets the party's floor clock run, since the clock stops during a game)
+  const TALKED = { "TALK · dancer": "dance", "TALK · octopus": "octopus", "TALK · bartender": "snacks", "TALK · Isfred": "official", "TALK · robot": "balloon" };
+  const talkedAlready = (st) => !!st.party && !!TALKED[st.btn] && (st.party.doneKeys || []).includes(TALKED[st.btn]);
   const coverOnly = (v) => (luDoor || runHome) && (v.startsWith("HIDE") || v === "ROLL · ball");
   // The escape's close-ups: the office keypad (type the number on the pink slip beside it, one key at a time), the
   // snack site (its big button), the snack counter (each snack in turn).
@@ -847,7 +860,7 @@ while (now() < MAX_S) {
   }
   if (s.pose !== "hidden" && s.pose !== "under" && s.pose !== "ball") hidAt = 0;
   // (with three snacks in his bag he has had enough of the snack bar: he does not open it again)
-  const verb = s.btn && s.btn !== "ACTION" && !avoid(s.btn) && !coverOnly(s.btn) && !(s.btn === "GRAB · snacks" && s.party && s.party.bag >= 3) ? s.btn : "";
+  const verb = s.btn && s.btn !== "ACTION" && !avoid(s.btn) && !coverOnly(s.btn) && !(s.btn === "TALK · bartender" && s.party && s.party.bag >= 3) && !talkedAlready(s) ? s.btn : "";
   const vkey = s.scene + "|" + verb;
   // Press what is offered, but not the same thing over and over when nothing new came of it.
   const pr = presses.get(vkey) || { count: 0, at: -1 };

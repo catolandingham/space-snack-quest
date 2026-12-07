@@ -17,13 +17,13 @@
  *            screen shows the Polaroid of the group with him in costume, closed with a tap. Not there: the photo
  *            is taken without him and no close-up shows;
  *   back     everyone walks back, the band onto the stage; then the second song starts. Still in the row
- *            PHOTO.leave seconds after the click, he is seen (photoSeen).
+ *            PHOTO.leave seconds after the click (the rule is gone with the photo trigger, 2026-12-06).
  * No camera countdown and no flash at any other time. The state is `p.shot`; party-free.js runs it.
  */
 import { CAST, stepTo, stepClear, CLEAR_OF_SQUATCH } from "./party-hall.js";
 import { STAR_SPLIT } from "./star-split.js";
 import { rr, oval, drawBand, drawOutfit, LOOKS } from "./party-art.js";
-import { wornNow } from "./party-outfit.js";
+import { partyWornLayers } from "./party-outfit.js";
 
 // Pinned (R60, docs/TUNING-PINS.json): a photo with Squatch in it is 25.
 export const PHOTO_BONUS = STAR_SPLIT.party.photo;
@@ -71,27 +71,6 @@ const DOWN = Math.PI / 2;
 
 /** True from the first song's end until everyone is back (the Polaroid included). */
 export const photoActive = (p) => !!p.shot && p.shot.phase !== "done";
-/** True while he can still walk into the photo (JOIN · photo shows): only once everyone is in place. */
-// (Brian 2026-11-26, #46: stepping in before the 3-2-1 gets him seen, so JOIN · photo comes with the count)
-export const photoOpen = (p) => !!p.shot && p.shot.phase === "count" && !p.shot.in;
-/**
- * The photo's rule (Brian 2026-11-26, #46): standing in his place in the row before the 3-2-1 starts gets him seen
- * (they look right at him); during the 3-2-1 and the click he is safe; after the click he has PHOTO.leave seconds to
- * step out of the row, or he is seen. `s` his feet, `free` true while the kid steers him (a scripted walk is never
- * seen). Returns true the moment he is seen. `sh.after` counts the seconds since the click (not while the Polaroid
- * fills the screen).
- */
-export function photoSeen(p, s, dt, free) {
-  const sh = p.shot;
-  if (!sh || !s || !free) return false;
-  const inRow = Math.hypot(s.x - PHOTO_ROW.squatch.x, s.y - PHOTO_ROW.squatch.y) < PHOTO.inRow;
-  if (sh.phase === "gather" || sh.phase === "join") return inRow;
-  if (sh.phase === "flash" || sh.phase === "back") {
-    sh.after = (sh.after || 0) + dt;
-    return inRow && sh.after > PHOTO.leave;
-  }
-  return false;
-}
 /** True once the camera tourist has picked up his tripod (it is drawn from then on). */
 export const tripodOut = (p) => !!p.shot && !["settle", "pose", "call"].includes(p.shot.phase);
 /** True while the photo moment has begun but the Croc Boys are still on the stage (before they step down). */
@@ -104,119 +83,6 @@ export const photoDone = (p) => !!p.shot && p.shot.phase === "done";
 // The person object for an id in the row (a guest, or a band member's own spot).
 const body = (p, id) => (id.startsWith("band") ? p.bandAt[+id.slice(4)] : p.people[id]);
 
-/** The first song has ended: everyone sets off for the row. */
-export function startPhoto(p) {
-  p.shot = { phase: "settle", t: 0, n: 0, in: false, got: false };
-  p.bandAt = (p.bandAt || CAST.band).map((b) => ({ x: b.x, y: b.y }));
-  // everyone stops where they are (the hall settles); nobody sets off yet
-  for (const r of ROW) {
-    const b = body(p, r.id);
-    b && Object.assign(b, { task: "photo", dance: 0, way: null });
-  }
-  const cam = p.people.camera;
-  cam && Object.assign(cam, { task: "photo", dance: 0, way: null });
-}
-// Everyone sets off for the row (after the camera is in place).
-function setOff(p) {
-  for (const r of ROW) {
-    const b = body(p, r.id);
-    if (!b) continue;
-    // the band walks along the stage to its end, steps down, then into the row
-    b.way = r.id.startsWith("band") ? [{ x: PHOTO_ROW.stageEnd.x, y: b.y }, PHOTO_ROW.stageEnd, { x: r.x, y: r.y }] : [{ x: r.x, y: r.y }];
-  }
-}
-
-// One person one step along their way; true once there. Guests go round Squatch (the band, on the stage and in the
-// row, has no need); someone he blocks waits a moment, then walks on.
-function walkWay(b, dt, s, round, speed = PHOTO.walk) {
-  if (!b.way || !b.way.length) return true;
-  const to = b.way[0],
-    x0 = b.x,
-    y0 = b.y;
-  b.face = Math.atan2(to.y - b.y, to.x - b.x);
-  const d0 = Math.hypot(to.x - x0, to.y - y0),
-    there = round && (b.wayT || 0) < PHOTO.giveWay ? stepClear(b, to.x, to.y, speed, dt, s, CLEAR_OF_SQUATCH) : stepTo(b, to.x, to.y, speed, dt);
-  // Waiting counts whenever the step brought them no nearer (standing still, or edging round Squatch where he stands
-  // by their place): after PHOTO.giveWay they walk straight on. (Before 2026-11-26 only standing still counted, and a
-  // guest could edge round him for half a minute: Brian's costume video, 0:56, "nothing's happening".)
-  const nearer = d0 - Math.hypot(to.x - b.x, to.y - b.y);
-  b.wayT = !there && nearer < speed * dt * 0.25 ? (b.wayT || 0) + dt : there ? 0 : b.wayT || 0;
-  there && b.way.shift();
-  return !b.way.length;
-}
-
-/**
- * One frame of the photo moment. `s` is Squatch's feet. Returns what just happened: "cheese" (the count starts),
- * "beep" (2 and 1), "click" (the photo is taken without him), "photo" (he is in it), "close-up" (time to show the
- * Polaroid), "back" (everyone sets off back), "done" (the band is on the stage again), "pose" (the Croc Boys pose
- * and the crowd claps), "call" (a Croc Boy calls "Group photo!"), "join" (everyone is in place: JOIN · photo), or "".
- */
-export function tickPhoto(p, dt, s) {
-  const sh = p.shot;
-  if (!sh || sh.phase === "done" || sh.phase === "polaroid") return "";
-  sh.t += dt;
-  const cam = p.people.camera;
-  // one thing at a time: the hall settles, the band poses, the call, the camera, the rows, then the gap
-  if (sh.phase === "settle") return sh.t >= PHOTO.settle ? ((sh.phase = "pose"), (sh.t = 0), "pose") : "";
-  if (sh.phase === "pose") return sh.t >= PHOTO.pose ? ((sh.phase = "call"), (sh.t = 0), "call") : "";
-  if (sh.phase === "call") {
-    // the middle Croc Boy steps forward to the stage's edge
-    const b = p.bandAt[1],
-      home = CAST.band[1];
-    b && (b.y = home.y + PHOTO.step * Math.min(1, sh.t / 0.3));
-    if (sh.t < PHOTO.call) return "";
-    // (he stays a step forward; his walk to the row starts from there)
-    cam && (cam.way = [{ ...PHOTO_ROW.camera }]);
-    return ((sh.phase = "camera"), (sh.t = 0), "");
-  }
-  if (sh.phase === "camera") {
-    if (cam && !walkWay(cam, dt, s, true, PHOTO.carry)) return "";
-    cam && (cam.face = -DOWN);
-    setOff(p);
-    return ((sh.phase = "gather"), (sh.t = 0), "");
-  }
-  if (sh.phase === "gather" || sh.phase === "join" || sh.phase === "count" || sh.phase === "flash") {
-    let all = true;
-    for (const r of ROW) {
-      const b = body(p, r.id);
-      if (!b) continue;
-      walkWay(b, dt, s, !r.id.startsWith("band")) ? (b.face = DOWN) : (all = false);
-    }
-    if (sh.phase === "gather") return all ? ((sh.phase = "join"), (sh.t = 0), "join") : "";
-    if (sh.phase === "join" && sh.t >= PHOTO.joinTime) return ((sh.phase = "count"), (sh.t = 0), (sh.n = 3), "cheese");
-    else if (sh.phase === "count") {
-      const n = 3 - Math.floor(sh.t);
-      if (n !== sh.n && n > 0) return ((sh.n = n), "beep");
-      if (sh.t >= PHOTO.count) {
-        sh.phase = "flash";
-        sh.t = 0;
-        sh.n = 0;
-        // in the picture only if he stands in his place in the row
-        sh.got = sh.in && Math.hypot(s.x - PHOTO_ROW.squatch.x, s.y - PHOTO_ROW.squatch.y) < 14;
-        // what he wore at the click: the little Polaroid later shows this (Brian 2026-12-04), not what he wears then
-        sh.got && (sh.worn = wornNow(p));
-        return sh.got ? "photo" : "click";
-      }
-    } else if (sh.phase === "flash" && sh.t >= PHOTO.hold) {
-      if (sh.got) return ((sh.phase = "polaroid"), (sh.t = 0), "close-up");
-      return goBack(p);
-    }
-    return "";
-  }
-  if (sh.phase === "back") {
-    let all = true;
-    for (let i = 0; i < p.bandAt.length; i++) walkWay(p.bandAt[i], dt, s, false) || (all = false);
-    // (the camera tourist walks back whenever he still has a way to go, whatever an alarm did to his task meanwhile)
-    if (cam && cam.way && cam.way.length) walkWay(cam, dt, s, true) ? ((cam.task = ""), (cam.face = null)) : (all = false);
-    if (all) {
-      for (const b of p.bandAt) ((b.face = null), (b.task = ""));
-      cam && (cam.task = "");
-      sh.phase = "done";
-      return "done";
-    }
-  }
-  return "";
-}
 /** The photo is over (or the Polaroid has been closed): everyone walks back; the guests go back to milling. */
 export function goBack(p) {
   const sh = p.shot;
@@ -259,8 +125,6 @@ export function polaroidLayout(w, h) {
     floor = y0 + ih * 0.97;
   return { pw, ph, iw, ih, x0, y0, z, at: (x, y) => ({ x: x0 + (x - lo) * z, y: floor - (front - y) * z }) };
 }
-/** What he wore when the photo was taken (kept at the click); his outfit now if the record has none. */
-export const photoWorn = (p) => (p.shot && p.shot.worn) || wornNow(p);
 /**
  * The group photo as a Polaroid filling the screen (`w` by `h`): the two rows as they stood, Squatch in his outfit
  * in his place. `art`: { squatch (ctx, x, y, scale), guest (ctx, id, x, y, tall), adult, sqScale } from the game;
@@ -304,3 +168,5 @@ export function drawGroupPolaroid(ctx, w, h, art, worn, k) {
 }
 /** The full-screen view's name (the page's label for it). */
 export const POLAROID_LABEL = "group photo";
+/** What he wore when the photo was taken (kept with the photo); his outfit now if the record has none. */
+export const photoWorn = (p) => (p.shot && p.shot.worn) || partyWornLayers(p);

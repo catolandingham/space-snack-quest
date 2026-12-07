@@ -282,7 +282,7 @@ export function drawShinyPanel(ctx, engine, b, show, mopsSnipped) {
 }
 
 /**
- * An old toy tape recorder on the TOYS box's rim (Brian 2026-11-28, "Let's do both recommended placements"): a small
+ * An old toy tape recorder resting on Mops's desk top (Brian 2026-11-28, "Let's do both recommended placements"; moved from the TOYS box to the desk, 2026-12-04, "Move to desk"): a small
  * grey box, a cassette window with two reels, a red key; `playing` turns the reels and lights a small green light.
  */
 export function drawToyRecorder(ctx, b, playing, t) {

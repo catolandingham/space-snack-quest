@@ -28,7 +28,7 @@ async function sleeveWith(outfit, lost) {
     window.requestAnimationFrame = () => 0;
     const p = window.__ss.op.ch1PartyNow;
     p.outfit = outfit;
-    p.lostPieces = lost;
+    p.lostPieces = [];
     window.__ss.op.sq.x = spot.x - 10;
     window.__ss.op.sq.y = spot.y + 10;
     for (let i = 0; i < 12; i++) window.__ss.tick(1 / 60);
@@ -46,6 +46,8 @@ async function sleeveWith(outfit, lost) {
       if (c && c.phase === "back" && !c.reach && c.t >= BAR.away + 0.5) break;
       window.__ss.tick(1 / 60);
     }
+    // (the alarm takes the piece while he is at the bar: the TALK button is only offered with every spot covered)
+    p.lostPieces = lost;
     window.__ss.ch1Pointer("down", slot.x, slot.y);
     for (let i = 0; i < 20; i++) window.__ss.tick(1 / 60);
     window.__ss.drawFrame();
@@ -66,8 +68,9 @@ async function sleeveWith(outfit, lost) {
   return { o, cols };
 }
 
-const bare = { head: "tophat", face: "", body: "", legs: "boots" },
-  dressed = { head: "tophat", face: "", body: "shirt", legs: "boots" };
+// (every spot covered, or fur shows and the TALK · bartender button is not offered; the only thing that differs is the shirt)
+const bare = { head: "tophat", face: "shades", body: "bow", legs: "boots" },
+  dressed = { head: "tophat", face: "shades", body: "shirt", legs: "boots" };
 const cases = [
   ["no shirt", bare, []],
   ["shirt worn", dressed, []],
@@ -198,25 +201,8 @@ for (const [name, outfit] of [["no shirt", SHADES_HAT], ["shirt", WITH_SHIRT]]) 
   await page.close();
 }
 
-// 6: the little Polaroid shows what he wore at the click, not what he wears now
+// 6: the little Polaroid shows what he wore in the photo, not what he wears now (the click itself is gone: #189 removed the group photo trigger, so the photo record is set directly here)
 {
-  const photo = await import(join(root, "src", "modules", "party-photo.js"));
-  const c = await g.open("?beat=party:P6", PHONE);
-  await sleep(1200);
-  const stored = await c.page.evaluate((at) => {
-    const ss = window.__ss,
-      q = ss.op.ch1PartyNow;
-    q.outfit = { head: "tophat", face: "shades", body: "shirt", legs: "" };
-    q.lostPieces = ["body"];
-    q.bandAt = q.bandAt || [0, 1, 2, 3].map(() => ({ x: 0, y: 0 }));
-    q.shot = { phase: "count", t: 5, n: 1, in: true, got: false };
-    ss.op.sq.x = at.x;
-    ss.op.sq.y = at.y;
-    for (let i = 0; i < 6; i++) ss.tick(1 / 30);
-    return q.shot;
-  }, photo.PHOTO_ROW.squatch);
-  g.check("the photo click stores what he wore then (the shirt was already lost: not in it)", !!stored.got && !!stored.worn && stored.worn.head === "tophat" && stored.worn.face === "shades" && stored.worn.body === "", stored);
-  await c.page.close();
   const o = await g.open("?beat=party:P9", PHONE);
   const { page } = o;
   await sleep(1200);
@@ -253,7 +239,7 @@ for (const [name, outfit] of [["no shirt", SHADES_HAT], ["shirt", WITH_SHIRT]]) 
 }
 
 // 7: Mops comments on a piece Squatch wore IN THE PHOTO (Brian 2026-12-06): the shirt, else hat, shades, bow tie,
-// scarf, mustache, tutu, boots; none: no comment, and the close-up goes straight to his feet.
+// mustache, boots; none: no comment, and the close-up goes straight to his feet.
 {
   const L = await import(join(root, "src", "modules", "party-lines.js"));
   const C = await import(join(root, "src", "modules", "party-cleanup.js"));

@@ -15,6 +15,7 @@ import { questionLook } from "./party-question.js";
 import { partyLine } from "./party-lines.js";
 import { drawShirt, drawShirtSleeves } from "./party-shirt-art.js";
 import { ballHidesWear, noteWorn } from "./ball-wear.js";
+import { SQUATCH_LOOK } from "./squatch-art.js";
 
 export const INK = "#1e2430";
 const TAU = Math.PI * 2;
@@ -363,17 +364,6 @@ export function drawBand(ctx, spots, h, t, playing, looks = LOOKS.band, gone = n
   });
 }
 
-/** The gap in the photo's front row, outlined on the floor where Squatch's feet go (`r` across), pulsing gently. */
-export function drawGapGlow(ctx, x, y, r, t) {
-  // the one highlight (outline.js): a dashed gold ellipse round the place on the floor, no glow (Brian 2026-11-26)
-  ctx.save();
-  highlightLine(ctx, t);
-  ctx.beginPath();
-  ctx.ellipse(x, y, r * 1.3, r * 0.5, 0, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.restore();
-}
-
 // ---------- the banner (V1) ----------
 /** The one cloth banner on two ropes from the ceiling over the stage. `glow` (0 to 1) lights it when a line names it. */
 export function drawBanner(ctx, box, glow, t = 0) {
@@ -700,20 +690,111 @@ export function drawTripod(ctx, x, y, aim) {
 }
 
 // ---------- the outfit (P5) ----------
+// Closet colours. Yellow means only "go here and act", except the rain boots, which Brian put back yellow on purpose
+// (2026-12-07). Nothing else in this closet is yellow.
 /**
- * The eight dress-up pieces, each drawn centred in a box `w` across. Natural height is `w * h` below. They are big
- * real things (party plan P5), drawn the same in the closet, on Squatch in the dress-up, and on Squatch in the hall.
+ * His eyes and mouth, in his own units (feet at 0, up is negative). The same numbers drawSquatchArt and the room
+ * use, so a patch, a snorkel and a mustache land on the face he actually has, standing or walking.
+ */
+export function squatchFace() {
+  const q = SQUATCH_LOOK,
+    P = -q.leg - q.bodyH - q.head * 0.75;
+  return { eyeX: q.head * 0.27, eyeY: P + q.head * 0.12, eyeR: 1.5, mouthY: P + q.head * 0.38, mouthR: 2.2 };
+}
+/**
+ * Option 4, the twirly handlebar, cut out of Brian's sheet (only the brown mustache). 302 by 132.
+ * The centre join sits about halfway down. The curled tips are the high points at the two ends.
+ * `top` and `barY` are relative to the piece's centre (up is negative).
+ */
+export const STACHE_SPRITE = "docs/approved-art/closet/twirly-handlebar.png";
+export const STACHE_ASPECT = 132 / 302;
+const STACHE_BAR = 0.492,
+  STACHE_THICK = 36 / 132;
+let stacheImg = null;
+/** The cut-out, or null where there is no Image (node) or it has not loaded yet. */
+export function stacheSprite() {
+  if (typeof Image === "undefined") return null;
+  if (!stacheImg) {
+    stacheImg = new Image();
+    stacheImg.src = STACHE_SPRITE;
+  }
+  return stacheImg;
+}
+export function stacheLayout(w) {
+  const hh = w * STACHE_ASPECT,
+    barFromTop = hh * STACHE_BAR;
+  return { aspect: STACHE_ASPECT, hh, barFromTop, thick: hh * STACHE_THICK, top: -hh / 2, barY: -hh / 2 + barFromTop };
+}
+stacheSprite();
+/** The frog mask, in the same units as its width. The bulgy eyes are `eyeY` above the piece's centre. */
+export function frogLayout(w) {
+  const h = w * 0.85,
+    eyeR = w * 0.15;
+  return { h, eyeX: w * 0.24, eyeY: -h * 0.3, eyeR };
+}
+const BOW_RED = "#e23b4a",
+  BOW_KNOT = "#c41830",
+  PANT_BLUE = "#3478f6",
+  PANT_BAND = "#2a62d0",
+  DRESS_PINK = "#ff5fa8",
+  FLIPPER = "#2ec4d6",
+  FLIPPER_DARK = "#1493a8",
+  BUNNY = "#ff8ac4",
+  BUNNY_EAR = "#ff5fa8",
+  MASK_DARK = "#1e2430";
+// Where the eye-patch oval sits inside its drawing (a fraction of the width, to the right of centre).
+const PATCH_OX = 0.16;
+// Where each snorkel lens sits (a fraction of the width, either side of centre).
+const LENS_OX = 0.2;
+/**
+ * The dress-up pieces, each drawn centred in a box `w` across. Natural height is `w * h`. They are big real
+ * things, drawn the same in the closet, on Squatch in the dress-up, and on Squatch in the hall. `h` stays at or
+ * under the top hat's 0.95 so the dance still frames every piece he can wear on his head.
+ * Brian 2026-12-07: the yellow boots are back, plus a cape, a traffic cone and silly boxers. Seventeen in all.
  */
 export const PIECES = Object.freeze([
+  { id: "beanie", h: 0.85 },
   { id: "tophat", h: 0.95 },
+  { id: "frog", h: 0.85 },
+  { id: "stache", h: 132 / 302 },
   { id: "shades", h: 0.38 },
+  { id: "snorkel", h: 0.95 },
+  { id: "patch", h: 0.42 },
+  { id: "bow", h: 0.48 },
   { id: "shirt", h: 0.8 },
+  { id: "dress", h: 0.95 },
+  { id: "pants", h: 0.95 },
+  { id: "flippers", h: 0.5 },
+  { id: "slippers", h: 0.7 },
   { id: "boots", h: 0.62 },
-  { id: "scarf", h: 0.6 },
-  { id: "bow", h: 0.45 },
-  { id: "stache", h: 0.35 },
-  { id: "tutu", h: 0.48 },
+  { id: "cape", h: 0.85 },
+  { id: "cone", h: 0.95 },
+  { id: "boxers", h: 0.62 },
 ]);
+/** The pieces on one spot, bottom layer first. A plain string (an older outfit) is a stack of one. */
+export function pieceStack(outfit, spot) {
+  const v = outfit && outfit[spot];
+  if (Array.isArray(v)) return v.filter(Boolean);
+  return v ? [v] : [];
+}
+/**
+ * True when `spot` is covered. A stack covers it once. The dress on the body or the legs covers both of those
+ * spots (shoulders to knees), unless that spot is in `lost` (a knocked-off spot, party-outfit.js).
+ */
+export function spotCovered(outfit, spot, lost) {
+  const gone = lost || [];
+  if (!gone.includes(spot) && pieceStack(outfit, spot).length) return true;
+  if (spot !== "body" && spot !== "legs") return false;
+  for (const s of ["body", "legs"]) {
+    if (gone.includes(s)) continue;
+    if (pieceStack(outfit, s).includes("dress")) return true;
+  }
+  return false;
+}
+/** True when the party shirt is on his body (under something else counts: the sleeves are his arms). */
+export function bodyWearsShirt(outfit) {
+  return pieceStack(outfit, "body").includes("shirt");
+}
 /**
  * One piece, centred at (x, y), `w` across, turned by `rot`. `onBody`: the shirt is on his body, so its long
  * sleeves are drawn along his arms by drawOutfit (party-shirt-art.js); on its own it hangs with its sleeves down.
@@ -738,58 +819,231 @@ export function drawPiece(ctx, id, x, y, w, rot = 0, onBody = false) {
     line(ctx, [w * 0.18, -h * 0.1, w * 0.3, h * 0.05], "#8a93a3", lw);
   } else if (id === "shirt") {
     drawShirt(ctx, w, h, lw, onBody);
+  } else if (id === "beanie") {
+    // a knit cap with a red propeller. The propeller stays inside the box (the dance frames him by `h`).
+    oval(ctx, 0, h * 0.02, w * 0.36, h * 0.36, PANT_BLUE, lw);
+    rr(ctx, -w * 0.4, h * 0.08, w * 0.8, h * 0.28, h * 0.1, PANT_BAND, lw);
+    ctx.save();
+    ctx.translate(0, -h * 0.22);
+    ctx.rotate(-0.6);
+    rr(ctx, -w * 0.4, -h * 0.07, w * 0.8, h * 0.14, h * 0.07, BOW_RED, lw);
+    ctx.restore();
+    oval(ctx, 0, -h * 0.22, w * 0.08, h * 0.09, BOW_KNOT, lw);
+  } else if (id === "frog") {
+    // An original cartoon frog mask: a bright green face, two bulgy eyes up top, a wide smile, two nostrils
+    // and a thin strap. Not any known frog. The eyes sit at lay.eyeY, so worn on the face they are just
+    // above his own (wearAnchor). No yellow.
+    const lay = frogLayout(w);
+    rr(ctx, -w * 0.5, lay.eyeY - w * 0.04, w, w * 0.08, w * 0.04, "#1f6b34", lw * 0.7);
+    oval(ctx, 0, h * 0.08, w * 0.4, h * 0.36, "#3cbf4e", lw);
+    oval(ctx, 0, h * 0.16, w * 0.26, h * 0.16, "#6dce78", lw * 0.65);
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.22, h * 0.16);
+    ctx.quadraticCurveTo(0, h * 0.36, w * 0.22, h * 0.16);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = Math.max(lw * 1.2, w * 0.04);
+    ctx.lineCap = "round";
+    ctx.stroke();
+    oval(ctx, -w * 0.07, h * 0.06, w * 0.026, h * 0.028, INK);
+    oval(ctx, w * 0.07, h * 0.06, w * 0.026, h * 0.028, INK);
+    for (const s of [-1, 1]) {
+      oval(ctx, s * lay.eyeX, lay.eyeY, lay.eyeR, lay.eyeR, "#fffdf8", lw);
+      oval(ctx, s * lay.eyeX, lay.eyeY + lay.eyeR * 0.1, lay.eyeR * 0.42, lay.eyeR * 0.42, INK);
+      oval(ctx, s * lay.eyeX - s * lay.eyeR * 0.22, lay.eyeY - lay.eyeR * 0.22, lay.eyeR * 0.14, lay.eyeR * 0.14, "#fffdf8");
+    }
+  } else if (id === "bow") {
+    // a red bow with a red knot (Brian 2026-12-06: the yellow knot goes)
+    for (const s of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(s * w * 0.08, 0);
+      ctx.quadraticCurveTo(s * w * 0.22, -h * 0.55, s * w * 0.48, -h * 0.22);
+      ctx.quadraticCurveTo(s * w * 0.5, 0, s * w * 0.48, h * 0.22);
+      ctx.quadraticCurveTo(s * w * 0.22, h * 0.55, s * w * 0.08, 0);
+      ctx.closePath();
+      ctx.fillStyle = BOW_RED;
+      ctx.fill();
+      ctx.lineWidth = lw;
+      ctx.strokeStyle = INK;
+      ctx.stroke();
+    }
+    rr(ctx, -w * 0.09, -h * 0.32, w * 0.18, h * 0.64, w * 0.05, BOW_KNOT, lw);
+  } else if (id === "stache") {
+    // Option 4, cut out of Brian's sheet. The same picture is the shelf icon and the one he wears.
+    const img = stacheSprite();
+    if (img && img.complete && img.naturalWidth) {
+      const dh = w * (img.naturalHeight / img.naturalWidth);
+      ctx.drawImage(img, -w / 2, -dh / 2, w, dh);
+    }
+  } else if (id === "snorkel") {
+    // a swim mask plus a J-shaped tube. The two lenses sit on the vertical middle, a fifth of the width
+    // either side of centre, so worn on the face they cover his two eyes and the tube runs up one side.
+    for (const s of [-1, 1]) {
+      oval(ctx, s * w * LENS_OX, 0, w * 0.16, h * 0.14, "#1478c4", lw);
+      oval(ctx, s * w * LENS_OX, 0, w * 0.1, h * 0.09, "#dff6ff", lw * 0.55);
+    }
+    line(ctx, [-w * 0.06, 0, w * 0.06, 0], "#1478c4", lw * 1.6);
+    ctx.beginPath();
+    ctx.moveTo(w * 0.34, h * 0.04);
+    ctx.quadraticCurveTo(w * 0.5, h * 0.08, w * 0.48, -h * 0.28);
+    ctx.quadraticCurveTo(w * 0.46, -h * 0.5, w * 0.3, -h * 0.46);
+    ctx.lineWidth = Math.max(2, lw * 2.4);
+    ctx.strokeStyle = "#0e5f9c";
+    ctx.lineCap = "round";
+    ctx.stroke();
+    oval(ctx, w * 0.3, -h * 0.48, w * 0.07, h * 0.07, "#ff4d6a", lw);
+  } else if (id === "patch") {
+    // a strap through the middle and one oval to the right of centre. Worn on the face, that oval is put
+    // on one eye and the strap runs across the head at eye height (wearAnchor).
+    line(ctx, [-w * 0.5, 0, w * 0.5, 0], INK, lw * 1.8);
+    oval(ctx, w * PATCH_OX, 0, w * 0.12, Math.min(h * 0.42, w * 0.14), MASK_DARK, lw);
+  } else if (id === "dress") {
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.26, -h * 0.46);
+    ctx.quadraticCurveTo(0, -h * 0.22, w * 0.26, -h * 0.46);
+    ctx.lineTo(w * 0.2, -h * 0.18);
+    ctx.lineTo(w * 0.46, h * 0.48);
+    ctx.lineTo(-w * 0.46, h * 0.48);
+    ctx.lineTo(-w * 0.2, -h * 0.18);
+    ctx.closePath();
+    ctx.fillStyle = DRESS_PINK;
+    ctx.fill();
+    ctx.lineWidth = lw;
+    ctx.strokeStyle = INK;
+    ctx.lineJoin = "round";
+    ctx.stroke();
+  } else if (id === "pants") {
+    rr(ctx, -w * 0.42, -h * 0.5, w * 0.84, h * 0.18, h * 0.04, PANT_BAND, lw);
+    for (const s of [-1, 1]) rr(ctx, s * w * 0.04 - (s < 0 ? w * 0.36 : 0), -h * 0.36, w * 0.36, h * 0.86, w * 0.08, PANT_BLUE, lw);
+  } else if (id === "flippers") {
+    // one pair, solid across his feet, so the gap between his feet is the flippers and not his fur
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.48, -h * 0.15);
+    ctx.lineTo(-w * 0.22, -h * 0.48);
+    ctx.lineTo(w * 0.22, -h * 0.48);
+    ctx.lineTo(w * 0.48, -h * 0.15);
+    ctx.lineTo(w * 0.5, h * 0.45);
+    ctx.lineTo(-w * 0.5, h * 0.45);
+    ctx.closePath();
+    ctx.fillStyle = FLIPPER;
+    ctx.fill();
+    ctx.lineWidth = lw;
+    ctx.strokeStyle = INK;
+    ctx.stroke();
+    line(ctx, [0, -h * 0.48, 0, -h * 0.08], INK, lw);
+    for (const s of [-1, 1]) rr(ctx, s * w * 0.28 - w * 0.12, -h * 0.42, w * 0.24, h * 0.28, h * 0.08, FLIPPER_DARK, lw * 0.7);
+  } else if (id === "slippers") {
+    for (const s of [-1, 1]) {
+      const x = s * w * 0.24;
+      oval(ctx, x - w * 0.08, -h * 0.16, w * 0.06, h * 0.2, BUNNY, lw);
+      oval(ctx, x + w * 0.08, -h * 0.16, w * 0.06, h * 0.2, BUNNY, lw);
+      oval(ctx, x - w * 0.08, -h * 0.14, w * 0.03, h * 0.1, BUNNY_EAR);
+      oval(ctx, x + w * 0.08, -h * 0.14, w * 0.03, h * 0.1, BUNNY_EAR);
+      oval(ctx, x, h * 0.12, w * 0.2, h * 0.28, BUNNY, lw);
+      oval(ctx, x, h * 0.1, w * 0.09, h * 0.12, "#fffdf8");
+      oval(ctx, x - w * 0.035, h * 0.06, w * 0.018, h * 0.025, INK);
+      oval(ctx, x + w * 0.035, h * 0.06, w * 0.018, h * 0.025, INK);
+      oval(ctx, x, h * 0.14, w * 0.02, h * 0.018, BUNNY_EAR);
+    }
   } else if (id === "boots") {
+    // Brian 2026-12-07: the yellow rain boots are back, and they are the one yellow thing in the closet.
     for (const s of [-1, 1]) {
       rr(ctx, s * w * 0.27 - w * 0.17, -h * 0.5, w * 0.3, h * 0.8, w * 0.04, "#ffcf33", lw);
       rr(ctx, s * w * 0.27 - w * 0.17 + (s > 0 ? 0 : -w * 0.08), h * 0.15, w * 0.38, h * 0.35, h * 0.12, "#ffcf33", lw);
       line(ctx, [s * w * 0.27 - w * 0.17, -h * 0.25, s * w * 0.27 + w * 0.13, -h * 0.25], "#d9a514", lw);
     }
-  } else if (id === "scarf") {
-    rr(ctx, -w * 0.5, -h * 0.5, w, h * 0.4, h * 0.18, "#e5533d", lw);
-    rr(ctx, w * 0.12, -h * 0.25, w * 0.22, h * 0.75, w * 0.05, "#e5533d", lw);
-    for (let i = 0; i < 4; i++) line(ctx, [-w * 0.4 + i * w * 0.25, -h * 0.48, -w * 0.4 + i * w * 0.25, -h * 0.14], "#fffdf8", lw);
-  } else if (id === "bow") {
-    for (const s of [-1, 1]) {
+  } else if (id === "cape") {
+    // a cape behind him. The middle stays empty, so his chest (already drawn) shows through and the cloth
+    // reads as hanging behind him. Two long curtains flare past his sides, a tail hangs below, and a collar
+    // with a clasp sits at the neck. Funny over a hat or snapped on his head. Red, with a blue clasp.
+    const wing = (s) => {
       ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(s * w * 0.5, -h * 0.5);
-      ctx.lineTo(s * w * 0.5, h * 0.5);
+      ctx.moveTo(s * w * 0.12, -h * 0.46);
+      ctx.quadraticCurveTo(s * w * 0.42, -h * 0.4, s * w * 0.48, -h * 0.08);
+      ctx.quadraticCurveTo(s * w * 0.52, h * 0.16, s * w * 0.38, h * 0.42);
+      ctx.quadraticCurveTo(s * w * 0.28, h * 0.5, s * w * 0.2, h * 0.26);
+      ctx.quadraticCurveTo(s * w * 0.26, -h * 0.02, s * w * 0.18, -h * 0.3);
+      ctx.quadraticCurveTo(s * w * 0.14, -h * 0.42, s * w * 0.06, -h * 0.46);
       ctx.closePath();
-      ctx.fillStyle = "#3478f6";
+      ctx.fillStyle = "#e23b4a";
       ctx.fill();
       ctx.lineWidth = lw;
       ctx.strokeStyle = INK;
+      ctx.lineJoin = "round";
       ctx.stroke();
-    }
-    oval(ctx, 0, 0, w * 0.1, h * 0.28, "#ffcf33", lw);
-  } else if (id === "stache") {
-    for (const s of [-1, 1]) {
-      ctx.beginPath();
-      ctx.moveTo(0, -h * 0.3);
-      ctx.quadraticCurveTo(s * w * 0.3, -h * 0.7, s * w * 0.5, h * 0.1);
-      ctx.quadraticCurveTo(s * w * 0.28, h * 0.1, 0, h * 0.4);
-      ctx.closePath();
-      ctx.fillStyle = "#3a2416";
-      ctx.fill();
-      ctx.lineWidth = lw;
-      ctx.strokeStyle = INK;
-      ctx.stroke();
-    }
-  } else if (id === "tutu") {
+    };
+    wing(-1);
+    wing(1);
     ctx.beginPath();
-    for (let i = 0; i <= 8; i++) {
-      const x0 = -w * 0.5 + (i / 8) * w;
-      i === 0 ? ctx.moveTo(x0, h * 0.3) : ctx.lineTo(x0, i % 2 ? h * 0.5 : h * 0.3);
-    }
-    ctx.lineTo(w * 0.3, -h * 0.3);
-    ctx.lineTo(-w * 0.3, -h * 0.3);
+    ctx.moveTo(-w * 0.08, h * 0.2);
+    ctx.quadraticCurveTo(-w * 0.12, h * 0.4, 0, h * 0.5);
+    ctx.quadraticCurveTo(w * 0.12, h * 0.4, w * 0.08, h * 0.2);
     ctx.closePath();
-    ctx.fillStyle = "#ffb3d1";
+    ctx.fillStyle = "#c42338";
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.24, -h * 0.5);
+    ctx.quadraticCurveTo(-w * 0.08, -h * 0.34, 0, -h * 0.4);
+    ctx.quadraticCurveTo(w * 0.08, -h * 0.34, w * 0.24, -h * 0.5);
+    ctx.quadraticCurveTo(0, -h * 0.46, -w * 0.24, -h * 0.5);
+    ctx.closePath();
+    ctx.fillStyle = "#c42338";
+    ctx.fill();
+    ctx.stroke();
+    oval(ctx, 0, -h * 0.44, w * 0.045, h * 0.04, "#3478f6", lw);
+  } else if (id === "cone") {
+    // an orange traffic cone: a tall point, two white bands, a square base. Orange, never yellow.
+    ctx.beginPath();
+    ctx.moveTo(0, -h * 0.5);
+    ctx.lineTo(w * 0.28, h * 0.3);
+    ctx.lineTo(-w * 0.28, h * 0.3);
+    ctx.closePath();
+    ctx.fillStyle = "#e86a12";
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    rr(ctx, -w * 0.4, -h * 0.02, w * 0.8, h * 0.1, 0, "#fffdf8");
+    rr(ctx, -w * 0.4, h * 0.14, w * 0.8, h * 0.09, 0, "#fffdf8");
+    ctx.restore();
+    ctx.beginPath();
+    ctx.moveTo(0, -h * 0.5);
+    ctx.lineTo(w * 0.28, h * 0.3);
+    ctx.lineTo(-w * 0.28, h * 0.3);
+    ctx.closePath();
+    ctx.lineWidth = lw;
+    ctx.strokeStyle = INK;
+    ctx.lineJoin = "round";
+    ctx.stroke();
+    rr(ctx, -w * 0.38, h * 0.28, w * 0.76, h * 0.18, h * 0.05, "#e86a12", lw);
+  } else if (id === "boxers") {
+    // silly kid boxers: a purple waistband at the top, two short legs, big polka dots. No yellow.
+    // On his head, drawOutfit turns this half a turn, so the waistband sits on his forehead and the legs stick up.
+    rr(ctx, -w * 0.46, -h * 0.5, w * 0.92, h * 0.24, h * 0.1, "#5b4fd6", lw);
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.46, -h * 0.3);
+    ctx.lineTo(w * 0.46, -h * 0.3);
+    ctx.lineTo(w * 0.46, h * 0.02);
+    ctx.quadraticCurveTo(w * 0.36, h * 0.02, w * 0.32, h * 0.5);
+    ctx.lineTo(w * 0.06, h * 0.5);
+    ctx.quadraticCurveTo(w * 0.02, h * 0.08, 0, -h * 0.02);
+    ctx.quadraticCurveTo(-w * 0.02, h * 0.08, -w * 0.06, h * 0.5);
+    ctx.lineTo(-w * 0.32, h * 0.5);
+    ctx.quadraticCurveTo(-w * 0.36, h * 0.02, -w * 0.46, h * 0.02);
+    ctx.closePath();
+    ctx.fillStyle = "#7eb6ff";
     ctx.fill();
     ctx.lineWidth = lw;
     ctx.strokeStyle = INK;
+    ctx.lineJoin = "round";
     ctx.stroke();
-    rr(ctx, -w * 0.3, -h * 0.4, w * 0.6, h * 0.2, h * 0.08, "#ff5fa8", lw);
+    for (const [fx, fy, c] of [
+      [-0.26, -0.16, "#ff5fa8"],
+      [0.24, -0.14, "#2bc48a"],
+      [0.02, -0.18, "#3478f6"],
+      [0.18, 0.16, "#fffdf8"],
+      [-0.18, 0.18, "#ff8ac4"],
+    ])
+      oval(ctx, w * fx, h * fy, w * 0.07, h * 0.09, c);
   }
   ctx.restore();
 }
@@ -804,41 +1058,128 @@ export const BODY_SPOTS = Object.freeze({
   body: { x: 0, y: -14, w: 25 },
   legs: { x: 0, y: -3, w: 21 },
 });
+/** Where one piece sits on him, in his units: feet pieces on the legs sit on his feet; the dress on the body or the legs spans shoulders to knees. */
+/** Where a worn piece is placed, in his units. Tests use this to check a patch and a snorkel land on the eyes. */
+export function wornSpot(id, spot) {
+  return wearAnchor(id, spot);
+}
+/**
+ * Extra turn for a worn piece, in radians. Boxers on the head flip upside down (a kid pulled them on like a hat).
+ * Every other piece, and boxers on any other spot, stay as drawn.
+ */
+export function pieceTurn(id, spot) {
+  return id === "boxers" && spot === "head" ? Math.PI : 0;
+}
+function wearAnchor(id, spot) {
+  const s = BODY_SPOTS[spot],
+    piece = PIECES.find((q) => q.id === id),
+    hr = piece ? piece.h : 0.5;
+  if (id === "dress" && (spot === "body" || spot === "legs")) {
+    const width = 23,
+      hh = width * 0.88,
+      bottom = -4;
+    return { x: 0, y: bottom - hh / 2, w: width, shirtBody: false };
+  }
+  // long pants, flippers, bunny slippers and the yellow boots: the bottom of the drawing sits on his feet
+  if (spot === "legs" && (id === "pants" || id === "flippers" || id === "slippers" || id === "boots")) {
+    const width = id === "flippers" ? 24 : id === "pants" ? 16 : id === "boots" ? 20 : 18,
+      hh = width * hr,
+      bottom = 2.2;
+    return { x: 0, y: bottom - hh / 2, w: width, shirtBody: false };
+  }
+  if (spot === "legs" && id === "boxers") return { x: 0, y: -6.5, w: 16, shirtBody: false };
+  if (spot === "head" && id === "boxers") {
+    // pieceTurn flips these, so the waistband is the bottom of the drawing. That band sits on the forehead
+    // and the two legs stick up past the crown.
+    const width = 22,
+      hh = width * hr,
+      band = -39;
+    return { x: 0, y: band - hh * 0.38, w: width, shirtBody: false };
+  }
+  if (spot === "head" && id === "cone") {
+    // the square base rests on the crown and the point sticks up. Narrower than his head, so it is a cone.
+    const width = 18,
+      hh = width * hr,
+      bottom = -45;
+    return { x: 0, y: bottom - hh / 2, w: width, shirtBody: false };
+  }
+  if (spot === "body" && id === "cape") {
+    // wider than he is, from the shoulders to below his feet, so the side curtains show past him
+    const width = 38,
+      hh = width * hr,
+      top = -23;
+    return { x: 0, y: top + hh / 2, w: width, shirtBody: false };
+  }
+  // the bow sits at the neck. The patch, snorkel, frog mask and mustache use his real eyes and mouth.
+  if (spot === "face" && id === "bow") return { x: 0, y: -19, w: 14, shirtBody: false };
+  if (spot === "face" && (id === "patch" || id === "snorkel" || id === "frog" || id === "stache")) {
+    const f = squatchFace();
+    if (id === "patch") {
+      const width = 28;
+      return { x: f.eyeX - width * PATCH_OX, y: f.eyeY, w: width, shirtBody: false };
+    }
+    // The curled tips reach the edges of the peach face and stay just under his eyes.
+    // The centre of the cut-out then sits over his smile.
+    if (id === "stache") {
+      const width = 19.5,
+        lay = stacheLayout(width),
+        top = f.eyeY + f.eyeR + 0.35;
+      return { x: 0, y: top - lay.top, w: width, shirtBody: false };
+    }
+    // the frog's bulgy eyes sit just above his own
+    if (id === "frog") {
+      const width = 17,
+        lay = frogLayout(width);
+      return { x: 0, y: f.eyeY - 0.7 - lay.eyeY, w: width, shirtBody: false };
+    }
+    // snorkel and the helmet: lenses a fifth of the width from the middle, so that width puts them on his eyes
+    return { x: 0, y: f.eyeY, w: f.eyeX / LENS_OX, shirtBody: false };
+  }
+  const hh = s.w * hr;
+  return { x: s.x, y: s.sit ? s.y - hh / 2 + 3 : s.y, w: s.w, shirtBody: spot === "body" && id === "shirt" };
+}
+/** Every piece he has on, in the order to draw them (first worn underneath). No `order` list: legs, then body, face, head. */
+function wearDrawItems(outfit) {
+  const items = [];
+  for (const spot of ["legs", "body", "face", "head"]) pieceStack(outfit, spot).forEach((id, i) => items.push({ id, spot, i }));
+  const order = outfit && Array.isArray(outfit.order) ? outfit.order : null;
+  if (!order || !order.length) return items;
+  return items.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+}
 /**
  * Draws the outfit on Squatch standing at feet (x, y), `scale` game pixels to his unit, facing `f`. `outfit` is
- * { head, face, body, legs } -> piece id or "". The shirt on his body has long sleeves down his arms, drawn last
- * (over what he wears, as his arms are): `opts.arms` is how his arms are drawn (squatch-art.js armEnds; left out,
- * at rest; walkArms for the room's walking Squatch), `opts.pawLine` and `opts.pawR` his paws' outline and size.
+ * { head, face, body, legs } -> a piece id, "", or a list of ids bottom to top, plus `order` (first worn first)
+ * when the dress-up built it. Later pieces draw on top. The shirt on his body has long sleeves down his arms,
+ * drawn last (over what he wears, as his arms are): `opts.arms` is how his arms are drawn (squatch-art.js armEnds;
+ * left out, at rest; walkArms for the room's walking Squatch), `opts.pawLine` and `opts.pawR` his paws' outline and size.
  */
 export function drawOutfit(ctx, x, y, scale, outfit, f = 1, opts = {}) {
   // While he is a ball, nothing he wears is drawn (ball-wear.js). A picture of him standing passes picture:true.
-  const ids = ["legs", "body", "face", "head"].map((spot) => outfit && outfit[spot]).filter(Boolean);
+  const items = wearDrawItems(outfit);
   const hidden = ballHidesWear(opts && opts.picture);
-  for (const id of ids) noteWorn(id, !hidden);
+  for (const it of items) noteWorn(it.id, !hidden);
   if (hidden) return;
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(scale * (f < 0 ? -1 : 1), scale);
-  for (const spot of ["legs", "body", "face", "head"]) {
-    const id = outfit && outfit[spot];
-    if (!id) continue;
-    const s = BODY_SPOTS[spot],
-      p = PIECES.find((q) => q.id === id),
-      h = s.w * (p ? p.h : 0.5);
-    // (`hatTip`: the piece on his head tipped over, radians; the octopus's first hug knocks it askew)
-    const tip = spot === "head" ? (opts && opts.hatTip) || 0 : 0,
-      tg = opts && opts.tug && opts.tug.spot === spot ? opts.tug : null;
+  for (const it of items) {
+    const { id, spot } = it,
+      at = wearAnchor(id, spot),
+      // (`hatTip`: the piece on his head tipped over, radians; the octopus's first hug knocks it askew)
+      tip = (spot === "head" ? (opts && opts.hatTip) || 0 : 0) + pieceTurn(id, spot),
+      top = pieceStack(outfit, spot).at(-1),
+      tg = opts && opts.tug && opts.tug.spot === spot && id === top ? opts.tug : null;
     if (tg) {
-      // the vent tugs this piece: it lifts off him, leans toward the grille's side and flutters (party-vent.js ventTug)
+      // the vent tugs the top piece: it lifts off him, leans toward the grille's side and flutters (party-vent.js ventTug)
       const fl = Math.sin(tg.t * 34) * tg.k,
         hx = tg.ux * (f < 0 ? -1 : 1) < 0 ? -1 : 1;
       ctx.save();
       ctx.translate(hx * 8 * tg.k + fl * 1.5, -2 * tg.k - Math.abs(fl) * 1.5);
-      drawPiece(ctx, id, s.x, s.sit ? s.y - h / 2 + 3 : s.y, s.w, tip + hx * 0.45 * tg.k + fl * 0.22, spot === "body");
+      drawPiece(ctx, id, at.x, at.y, at.w, tip + hx * 0.45 * tg.k + fl * 0.22, at.shirtBody);
       ctx.restore();
-    } else drawPiece(ctx, id, s.x, s.sit ? s.y - h / 2 + 3 : s.y, s.w, tip, spot === "body");
+    } else drawPiece(ctx, id, at.x, at.y, at.w, tip, at.shirtBody);
   }
   const o = opts || {};
-  outfit && outfit.body === "shirt" && drawShirtSleeves(ctx, o.arms || null, Math.max(1, BODY_SPOTS.body.w * 0.045), o);
+  bodyWearsShirt(outfit) && drawShirtSleeves(ctx, o.arms || null, Math.max(1, BODY_SPOTS.body.w * 0.045), o);
   ctx.restore();
 }

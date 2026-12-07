@@ -31,12 +31,12 @@
 | 718–730 | ## Round 9, fixes 42 and 45 (Brian 2026-11-28, Snack Quest Chat), all approved |
 | 731–760 | ## Round 9, Group B: pickup day and the vent room (Brian 2026-11-28, Snack Quest Chat) |
 | 761–794 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
-| 795–827 | ## Round 9 line review: the changes you approved (Brian 2026-11-28, Snack Quest Chat: "All as suggested") |
-| 828–847 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
-| 848–858 | ## Card night Easter egg (2026-11-29, branch art/snacker-bar, not merged) |
-| 859–907 | ## Chapter 1 scoreboard and secrets (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29 |
-| 908–933 | ## The Continue screen (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29: "Yes to both" |
-| 934–950 | ## Lines put back to Brian's own words, and lines that need his yes (2026-11-30, branch fix/restore-lines) |
+| 795–828 | ## Round 9 line review: the changes you approved (Brian 2026-11-28, Snack Quest Chat: "All as suggested") |
+| 829–848 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
+| 849–859 | ## Card night Easter egg (2026-11-29, branch art/snacker-bar, not merged) |
+| 860–908 | ## Chapter 1 scoreboard and secrets (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29 |
+| 909–934 | ## The Continue screen (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29: "Yes to both" |
+| 935–951 | ## Lines put back to Brian's own words, and lines that need his yes (2026-11-30, branch fix/restore-lines) |
 <!-- /section-index -->
 ## The Mars letter is out (Brian 2026-12-05, branch fix/mars-letter-out)
 
@@ -755,7 +755,7 @@ Beats 53 to 61, in `src/modules/pickup-lines.js`. Every new line here is his own
 | 76 | (was: the walk home, and beat 57's last walk out the front way) | Chip / Button / Guests / Squatch / Card / Button / Squatch / Squatch / Sign / Mops | Squatch: walk home with Mops / BLEAT · guest / Hi, Mops! (57), Hi... other Mops?, Aww. Two of them! / Weeee-eenn-nnttt? (57) / A guest saw Squatch in the party hall. Security caught him. / LOOK · plate / They came! / They ate it all. / PHOTO DAY / Good wall. | Removed ("let's move it to the vent") |
 | 58 | The scanner, once it says "PROCEED." (the button is CLIMB · ramp) | Chip | Squatch: climb the ramp | Approved, Brian 2026-11-29: "yes to the 6 goal lines and pickup jacket." |
 | 80 | The vent room's TOYS box (optional) | Button | PICK UP · blaster | Pending |
-| (baby voice) | The vent room's toy tape recorder (optional) | Button | PLAY · tape recorder / STOP · tape recorder | Approved, Brian 2026-11-29: "Let's go with B." (the office's security tape keeps PLAY · tape) |
+| (baby voice) | The vent room's toy tape recorder, on Mops's desk (optional) | (none) | (no button: a double-tap secret, Brian 2026-12-07; "PLAY · tape recorder" and "STOP · tape recorder" removed) | Brian 2026-12-04: "Move to desk" (the office's security tape keeps PLAY · tape) |
 | 80 | The Infinite Nerf close-up | Squatch | Infinite Nerf. Maybe the greatest invention in the galaxy. | Approved ("Just say 'infinite nerf- maybe the greatest invention in the galaxy.'") |
 | 79 (b) | Beat 31, right after "Even our visitors love you." (a tourist behind him snaps the beard) | Isfred | They fly in from all over just to see that beard! | Approved ("Let's go with number 1") |
 ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat)
@@ -815,6 +815,7 @@ From the read-only line review of round 9. Every line below is approved; the lin
 | Behind the snack counter, beat 27 | Mops | ...you know the rule, grab one snack. | RESTORED 2026-11-30: stays ...you know the rule, grab one snack. (Brian's own words; the batch had changed it to "Grab one snack. That's the rule.") |
 | The Mop-Off | A robot | WE ARE FAR MORE EFFICIENT. | WE ARE MUCH FASTER. |
 | The Mop-Off | A robot | HQ ONLY COUNTS FAST. | THE BOSSES ONLY COUNT FAST. |
+| The swipe Mop-Off score card | The card | THE BOSSES ONLY COUNT FAST. | Dropped from the card (Brian, 2026-12-07). Still said after GO ON. Under the score: You beat the robots! / The robots won this time. |
 | The Mop-Off | A robot | HQ got the order form. | The bosses got the order form. |
 | The loading bay, beat 32 | Isfred | He's part of the attraction that brings all the tourists here. | He's why the tourists come here. |
 | The escape, the office | Button | LOOK · stubs | LOOK · papers |

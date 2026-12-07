@@ -12,7 +12,7 @@
  * The older program reaches this through the bedtime story's steps (bedtime-story.js steps()).
  * Everything here is PLACEHOLDER timing and size, for Brian.
  */
-import { drawPiece } from "./party-art.js";
+import { drawPiece, pieceStack } from "./party-art.js";
 import { partyLine } from "./party-lines.js";
 import { TALL_BOX } from "./tall-closet.js";
 import { createPartySound } from "./party-sound.js";
@@ -31,14 +31,14 @@ export const COSTUME_AWAY = Object.freeze({
   walk: 150,
 });
 // What is in the heap when the kid's outfit is not known (a link straight to the TV story or to Day 2).
-const DEFAULT_PILE = Object.freeze(["shirt", "scarf", "tophat"]);
-// Stacked bottom to top, so the hat is always on top.
-const STACK = Object.freeze(["shirt", "tutu", "boots", "scarf", "bow", "shades", "stache", "tophat"]);
+const DEFAULT_PILE = Object.freeze(["shirt", "pants", "tophat"]);
+// Stacked bottom to top, so the hat is always on top. Only pieces the closet still has.
+const STACK = Object.freeze(["shirt", "cape", "dress", "pants", "boxers", "boots", "flippers", "slippers", "bow", "shades", "stache", "snorkel", "patch", "frog", "cone", "beanie", "tophat"]);
 
 /** The pieces in the pile, bottom to top: every piece the kid chose (lost ones too), or the default pile. */
 export function pileOf(party) {
   const o = (party && party.outfit) || null,
-    ids = o ? Object.values(o).filter(Boolean) : [];
+    ids = o ? ["head", "face", "body", "legs"].flatMap((s) => pieceStack(o, s)) : [];
   const list = ids.length ? ids : [...DEFAULT_PILE];
   return STACK.filter((id) => list.includes(id));
 }
