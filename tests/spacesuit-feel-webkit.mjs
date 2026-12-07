@@ -1,0 +1,131 @@
+/**
+ * The Spacesuit Parkour feel page in WebKit, the engine of every iPhone browser (Safari, Brave), at iPhone size with
+ * fresh storage (Brian, Dec 7 2026: on his iPhone the round 6 page went to a blank navy screen mid-opening).
+ *   SSQ_PORT_OFFSET=7200 node tests/spacesuit-feel-webkit.mjs
+ * Needs WebKit for Playwright once: npx playwright install webkit. Without it the suite says so and checks nothing.
+ */
+import http from "node:http";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { join, normalize } from "node:path";
+import { PORT_OFFSET, root, sleep } from "./game-page.mjs";
+
+let webkit, devices;
+try {
+  ({ webkit, devices } = await import("playwright"));
+} catch {
+  console.log("NOT ASSESSED: playwright is not installed (npm install)");
+  process.exit(0);
+}
+
+const port = 8977 + PORT_OFFSET;
+const TYPES = { html: "text/html", js: "application/javascript", png: "image/png", jpg: "image/jpeg", mp3: "audio/mpeg", json: "application/json" };
+const server = http.createServer((req, res) => {
+  const file = normalize(join(root, decodeURIComponent(new URL(req.url || "/", "http://127.0.0.1").pathname)));
+  if (!file.startsWith(root) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { "content-type": TYPES[file.split(".").pop()] || "application/octet-stream" });
+  res.end(readFileSync(file));
+});
+await new Promise((ok) => server.listen(port, "127.0.0.1", ok));
+
+let browser;
+try {
+  browser = await webkit.launch();
+} catch (e) {
+  console.log("NOT ASSESSED: WebKit for Playwright is not installed (npx playwright install webkit)");
+  server.close();
+  process.exit(0);
+}
+
+let failed = 0;
+function check(name, ok, detail) {
+  console.log((ok ? "PASS " : "FAIL ") + name + (ok ? "" : " " + JSON.stringify(detail)));
+  if (!ok) failed += 1;
+}
+
+// Counts canvases made, and logs any frame that throws, before the page's own code runs.
+const WATCH = () => {
+  window.__canvases = 0;
+  const make = document.createElement.bind(document);
+  document.createElement = (tag, o) => {
+    if (String(tag).toLowerCase() === "canvas") window.__canvases += 1;
+    return make(tag, o);
+  };
+};
+
+const SHOW = () => {
+  const c = document.getElementById("game");
+  const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+  const colours = new Set();
+  for (let i = 0; i < d.length; i += 4 * 97) colours.add((d[i] >> 3) + "," + (d[i + 1] >> 3) + "," + (d[i + 2] >> 3));
+  const s = window.__game && window.__game.snapshot();
+  return { colours: colours.size, phase: s && s.phase, intro: s && s.intro, errors: window.__game ? (window.__game.frameErrors || []).slice() : null, canvases: window.__canvases };
+};
+
+async function open(slowPictures) {
+  const ctx = await browser.newContext({ ...devices["iPhone 13"] });
+  await ctx.addInitScript(WATCH);
+  if (slowPictures) await ctx.route(/\.(png|jpg|webp)$/, async (r) => { await sleep(3500); r.continue(); });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(`http://127.0.0.1:${port}/side-games/spacesuit-parkour-feel.html`, { waitUntil: "commit" });
+  return { ctx, page, errors };
+}
+
+try {
+  // As Brian opens it: a new browser, nothing saved, the pictures arriving at once.
+  {
+    const { ctx, page, errors } = await open(false);
+    await page.waitForFunction(() => window.__game, null, { timeout: 15000 });
+    await sleep(600);
+    const first = await page.evaluate(SHOW);
+    check("in WebKit at iPhone size the page draws its first frame of the opening", first.colours > 20 && first.phase === "intro", first);
+    await page.waitForFunction(() => window.__game.snapshot().phase === "play", null, { timeout: 15000 });
+    await sleep(800);
+    const run = await page.evaluate(SHOW);
+    check("in WebKit the opening plays through every beat into the run, still drawing", run.phase === "play" && run.colours > 20, run);
+    check("in WebKit no frame throws and the page reports no error", run.errors.length === 0 && errors.length === 0, { frame: run.errors, page: errors });
+    await ctx.close();
+  }
+  // On a slow phone connection the guest pictures come late: the opening must not make a canvas each frame meanwhile
+  // (iPhone Safari caps the memory all canvases share).
+  {
+    const { ctx, page, errors } = await open(true);
+    await page.waitForFunction(() => window.__game, null, { timeout: 15000 });
+    await sleep(3000);
+    const waiting = await page.evaluate(SHOW);
+    await page.waitForFunction(() => window.__game.snapshot().phase === "play", null, { timeout: 20000 });
+    await sleep(800);
+    const after = await page.evaluate(SHOW);
+    check("while the pictures load the opening keeps drawing and makes only a few canvases", waiting.colours > 3 && waiting.canvases <= 4 && after.canvases <= 4, { waiting, after });
+    check("with slow pictures it still reaches the run with no error", after.phase === "play" && after.errors.length === 0 && errors.length === 0, { after, page: errors });
+    await ctx.close();
+  }
+  // One frame that throws: logged, and the next frames still draw.
+  {
+    const { ctx, page, errors } = await open(false);
+    await page.waitForFunction(() => window.__game && window.__game.snapshot().phase === "intro", null, { timeout: 15000 });
+    await page.evaluate(() => {
+      const fill = CanvasRenderingContext2D.prototype.fillRect;
+      let once = true;
+      CanvasRenderingContext2D.prototype.fillRect = function (...a) {
+        if (once && this.canvas.id === "game") { once = false; throw new Error("one bad frame"); }
+        return fill.apply(this, a);
+      };
+    });
+    await page.waitForFunction(() => window.__game.snapshot().phase === "play", null, { timeout: 15000 });
+    await sleep(800);
+    const after = await page.evaluate(SHOW);
+    check("a frame that throws is logged once and the page keeps drawing into the run", after.errors.length === 1 && after.errors[0] === "one bad frame" && after.phase === "play" && after.colours > 20, { after, page: errors });
+    await ctx.close();
+  }
+} finally {
+  await browser.close();
+  server.close();
+}
+
+if (failed) {
+  console.log(failed + " failed");
+  process.exit(1);
+}
+console.log("spacesuit feel webkit ok");

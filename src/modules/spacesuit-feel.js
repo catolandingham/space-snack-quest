@@ -3571,8 +3571,26 @@ export function startSpacesuitFeel(canvas, options) {
     last = t;
     syncView();
     tickRunMusic(dt);
+  // A frame that throws is logged and the next one still comes, so one bad frame cannot leave the page blank.
+  const frameErrors = [];
     if (card) cardTime += dt * speedMul;
     else if (phase === "intro") {
+    raf = requestAnimationFrame(frame);
+    try {
+      runFrame(now);
+    } catch (e) {
+      const msg = String((e && e.message) || e);
+      if (!frameErrors.includes(msg)) {
+        frameErrors.push(msg);
+        console.error("Spacesuit Parkour frame:", e);
+      }
+      try {
+        canvas.width = canvas.width;
+      } catch (e2) { /* the next frame sizes it again */ }
+    }
+  }
+
+  function runFrame(now) {
       introT += dt * speedMul;
       if (introT >= INTRO_LEN) phase = "play";
     } else if (phase === "grab") {
@@ -3603,7 +3621,6 @@ export function startSpacesuitFeel(canvas, options) {
     }
     if (phase !== "play" && onTick) onTick(snapshot());
     paint();
-    raf = requestAnimationFrame(frame);
   }
 
   function stop() {
@@ -3628,5 +3645,5 @@ export function startSpacesuitFeel(canvas, options) {
     paintSpacesuitIntro(c2, w, h, at, { hall: hallView, guests: guestArt, outfit: partyOutfit });
   }
 
-  return { stop, snapshot, paintIntro };
+  return { stop, snapshot, paintIntro, frameErrors };
 }

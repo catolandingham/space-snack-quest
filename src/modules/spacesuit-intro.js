@@ -34,6 +34,10 @@ const SCALE = 3.15;
 // The octopus's size: measured once, the way the design stills size him, a little taller than suited Squatch.
 let ADULT = (SCALE * 45) / 0.8;
 let fitted = false;
+// One measuring canvas, kept: iPhone Safari caps the memory all canvases share and frees dropped ones late, so a
+// new one each frame while the guest pictures load can use it up and stop the page drawing.
+let fitCanvas = null;
+let fitTried = -Infinity;
 // What he wore to the party (party-outfit-save.js): set by each paint from `art.outfit`.
 let introOutfit = PARTY_DEFAULT_OUTFIT;
 const RUN = [{ a: -0.55 }, { a: 0.95 }];
@@ -208,11 +212,18 @@ function inkHeight(c) {
 }
 
 function fitAdult(guests) {
-  if (fitted || typeof document === "undefined") return;
-  const c = document.createElement("canvas");
-  c.width = 700;
-  c.height = 700;
+  if (fitted || typeof document === "undefined" || !guests) return;
+  const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+  if (now - fitTried < 300) return;
+  fitTried = now;
+  if (!fitCanvas) {
+    fitCanvas = document.createElement("canvas");
+    fitCanvas.width = 700;
+    fitCanvas.height = 700;
+  }
+  const c = fitCanvas;
   const ctx = c.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return;
   for (let i = 0; i < 8; i++) {
     ctx.clearRect(0, 0, 700, 700);
     drawHero(ctx, 350, 660, { suit: true, arms: null, shadow: false });
