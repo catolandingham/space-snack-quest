@@ -403,7 +403,7 @@ if (FROM <= 0) {
       p && d.spots && (await dragTo(p, d.spots[spot]));
     }
   };
-  for (const [id, spot] of [["tophat", "head"], ["shades", "face"], ["shirt", "body"], ["boots", "legs"]]) await wear(id, spot);
+  for (const [id, spot] of [["tophat", "head"], ["shades", "face"], ["shirt", "body"], ["flippers", "legs"]]) await wear(id, spot);
   log("out to the party");
   // He stays at the closet (the dress-up no longer walks him to the middle). GO, then the door, until he is in the party.
   (await until((q) => q.now && q.now.scene === "P6" && q.ctrl, 25000, async (q) => {

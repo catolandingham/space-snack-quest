@@ -20,7 +20,7 @@ import { MILL, DANCE_SPOT, SNACK_SPOT, PYRAMID, CAST, HALL, stepTo, stepClear, C
 import { coneSees, lookAt, towardStage, SEEN_TOO_LONG_SECONDS } from "./party-watch.js";
 import { startAlarm, ALARM } from "./party-alarm.js";
 import { tickVent, TUFT_PUFF } from "./party-vent.js";
-import { furShows, anyWorn, wornNow, tickPieces, knockNext, knockOff, nextSpot, pickUpPiece } from "./party-outfit.js";
+import { furShows, anyWorn, partyWornLayers, tickPieces, knockNext, knockOff, nextSpot, pickUpPiece } from "./party-outfit.js";
 import { tickConga, congaTail, congaBox } from "./party-toys.js";
 import { tickPhoto, startPhoto, goBack, photoActive, photoOpen, photoDone, photoSeen, drawGroupPolaroid, PHOTO, PHOTO_BONUS, PHOTO_ROW, POLAROID_LABEL } from "./party-photo.js";
 import { tickOctopus, chasing, OCT, lunge, startChase } from "./party-octopus.js";
@@ -240,7 +240,7 @@ export function createFreePlay(h) {
       draw(ctx, w, hgt, t) {
         const q = h.P();
         if (!q || !q.dance) return;
-        drawDanceCloseUp(ctx, w, hgt, h.guests, wornNow(q), t, q.dance, q.song);
+        drawDanceCloseUp(ctx, w, hgt, h.guests, partyWornLayers(q), t, q.dance, q.song);
         // the band's Stormtop line as the dance starts (Brian 2026-11-30; dance-band-line.js)
         drawDanceBandLine(ctx, w, hgt, q.dance);
         drawDanceWords(ctx, w, hgt, q.dance);
@@ -329,7 +329,7 @@ export function createFreePlay(h) {
         const q = h.P();
         if (!q || !q.shot) return;
         shown = t;
-        drawGroupPolaroid(ctx, w, hgt, art, wornNow(q), t / 0.5);
+        drawGroupPolaroid(ctx, w, hgt, art, partyWornLayers(q), t / 0.5);
       },
       pointer(kind) {
         const q = h.P();

@@ -12,13 +12,13 @@ import { HALL, CAST, CAMERA_AIM, BAND_AIM, HALL_SPEAKER, FLYER, P4_SWEEP, sweepA
 import { drawCones } from "./party-watch.js";
 import { guardLook, guardMark, torchShift } from "./party-guard-look.js";
 import { drawHall, flyerInPaw } from "./party-draw.js";
-import { drawDoorNotes, drawFlyer, drawOutfit, drawPerson, drawMark, cameraLens, BODY_SPOTS, drawGapGlow } from "./party-art.js";
+import { drawDoorNotes, drawFlyer, drawOutfit, drawPerson, drawMark, cameraLens, BODY_SPOTS, drawGapGlow, pieceStack } from "./party-art.js";
 import { homeGuardCone } from "./party-alarm.js";
 import { questions } from "./party-question.js";
 import { stareNow, STARE } from "./party-stare.js";
 import { ventTufts, ventTug } from "./party-vent.js";
 import { ventVacuum } from "./vent-vacuum.js";
-import { wornNow, flyingNow, furShows, anyWorn, nextSpot } from "./party-outfit.js";
+import { partyWornLayers, flyingNow, furShows, anyWorn, nextSpot } from "./party-outfit.js";
 import { drawPyramid, drawSnackCloseUp } from "./party-snacks-art.js";
 import { drawSnackPaw } from "./party-snacks-paw.js";
 import { walkArms } from "./party-shirt-art.js";
@@ -144,7 +144,7 @@ export function createView(h) {
     // him as he walks), and it stands where he set it up from then on (Brian 2026-11-25, showing-5 notes 1 and 5).
     const cam = p.people.camera,
       tripodAt = late && tripodOut(p) ? { x: cam.x - 28, y: cam.y + 6 } : null;
-    const outfit = late ? wornNow(p) : null,
+    const outfit = late ? partyWornLayers(p) : null,
       shake = Math.max((p.vent && p.vent.shake) || 0, p.shake || 0);
     const bartender = a && a.w.id === "bartender" ? { x: a.w.x, y: a.w.y, f: Math.sign(a.w.x - a.w.hx) || -1 } : gone.bartender ? null : { x: (p.bartenderAt || CAST.bartender).x, y: (p.bartenderAt || CAST.bartender).y, f: p.bartenderAt && p.bartenderAt.walk ? 1 : -1, stare: staring("bartender") };
     const m = p.mops;
@@ -389,10 +389,10 @@ export function createView(h) {
     fh && p.flyer !== "bed" && drawFlyerLit(ctx, { ...fh, glow: homeGlow });
     const
       standing = p.pose === "stand" && e.get("sqPose") === "stand";
-    let wear = p.scene === "P5" ? p.outfit : LATE.has(p.scene) ? wornNow(p) : null;
-    // Mops lifting the piece off his head: it is drawn in the air, not on him.
+    let wear = p.scene === "P5" || LATE.has(p.scene) ? partyWornLayers(p) : null;
+    // Mops lifting the top piece off his head: that piece is drawn in the air, and whatever is under it stays on.
     const lifted = p.lift && p.lift.id ? p.lift : null;
-    lifted && (wear = { ...wear, head: "" });
+    lifted && wear && (wear = { ...wear, head: pieceStack(wear, "head").filter((id) => id !== lifted.id) });
     if (wear && standing) {
       ctx.save();
       drawOutfit(ctx, s.x, s.y, sk, wear, s.f || 1, { arms: walkArms(e.walkPhase()) });

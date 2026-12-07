@@ -60,7 +60,7 @@ import { tickStageWalks, bandOffStage } from "./party-stage-walks.js";
 import { cutawaySteps } from "./cutaway.js";
 import { bandTrackNow, partyOnNow, guestsInHall } from "./party-band-order.js";
 import { createPartySound } from "./party-sound.js";
-import { furShows } from "./party-outfit.js";
+import { furShows, partyOutfitChosen } from "./party-outfit.js";
 import { CUT, snackRecord } from "./party-snacks.js";
 import { lateState } from "./party-now.js";
 import { tickQuestions } from "./party-question.js";
@@ -78,7 +78,7 @@ const HOME_DOOR = GOAL_TARGETS["closet:peek"].rect;
 // went the same day: the band's coming on is now its walk, the mic and the flyer, party-stage-walks.js)
 const PACE = Object.freeze({ walk: 240, scurry: 330, peekStep: 120, see: 0.8, watch: 2.5 });
 // What he wears when a link opens P6 to P8 with no dress-up before it.
-export const JUMP_OUTFIT = Object.freeze({ head: "tophat", face: "shades", body: "shirt", legs: "boots" });
+export const JUMP_OUTFIT = Object.freeze({ head: "tophat", face: "shades", body: "shirt", legs: "flippers" });
 const BOUNDS = Object.freeze({ x0: 60, x1: 900, y0: HALL.floorTop, y1: 590 });
 // Who can raise the alarm, and how the LOCKUP card names them (party-lines.js "who-*").
 const WITNESS = Object.freeze({ ...Object.fromEntries(CAST.guests.map((g) => [g.id, "who-tourist"])), bartender: "who-bartender" });
@@ -337,7 +337,7 @@ export function createParty(bridge) {
       const was = P() || {};
       const p = base("P6", { phase: "free", mopsTalked: !!was.mopsTalked });
       // Opened straight from a link (?beat=party:P6, tests) there is no dress-up yet: he wears a whole outfit.
-      Object.values(p.outfit).some(Boolean) || (p.outfit = { ...JUMP_OUTFIT });
+      partyOutfitChosen(p.outfit) || (p.outfit = { ...JUMP_OUTFIT });
       bandOn(p);
       save(p);
       inHall();
@@ -353,7 +353,7 @@ export function createParty(bridge) {
       // pieces he lost still gone.
       const was = P() || {};
       const p = base("P7", { phase: "run" });
-      Object.values(p.outfit).some(Boolean) || (p.outfit = { ...JUMP_OUTFIT });
+      partyOutfitChosen(p.outfit) || (p.outfit = { ...JUMP_OUTFIT });
       bandOn(p);
       save(p);
       inHall();
@@ -378,7 +378,7 @@ export function createParty(bridge) {
     if (id === "P8a" || id === "P8b" || id === "P8c") {
       const was = P() || {};
       const p = base(id, { phase: "end", flyer: "bed" });
-      Object.values(p.outfit).some(Boolean) || (p.outfit = { ...JUMP_OUTFIT });
+      partyOutfitChosen(p.outfit) || (p.outfit = { ...JUMP_OUTFIT });
       bandOn(p);
       Object.assign(p, { lostPieces: (was.lostPieces || []).slice(), song: 2, done: was.done || {}, snacks: was.snacks || null, flying: [], fallen: (was.fallen || []).slice() });
       save(p);
@@ -396,7 +396,7 @@ export function createParty(bridge) {
       // it): at home, Mops coming in with what he found, then the talk with truth or fib.
       const was = P() || {};
       const p = base(id, { phase: "end", flyer: "bed" });
-      Object.values(p.outfit).some(Boolean) || (p.outfit = { ...JUMP_OUTFIT });
+      partyOutfitChosen(p.outfit) || (p.outfit = { ...JUMP_OUTFIT });
       Object.assign(p, { lostPieces: (was.lostPieces || []).slice(), song: 2, done: was.done || {}, snacks: was.snacks || null, flying: [], fallen: (was.fallen || []).slice(), shot: was.shot || null, cleanFrom: was.cleanFrom || "close", paCalled: true });
       save(p);
       if (id === "P9" || !was.clean) return cleanup.restart(p);
@@ -431,6 +431,8 @@ export function createParty(bridge) {
       // the closet glows: its goal (round 9, Brian 2026-11-28: "1 and 2, what you recommend")
       chip("chip-dress");
       control(true);
+      // ?beat=party:P5&dress=1 opens the dress-up straight away (a phone test link). The story's own arrival at P5 does not.
+      opts.restart && dressLink() && openCloset();
     }
   }
   function inHall() {
@@ -608,6 +610,14 @@ export function createParty(bridge) {
       say("sq", "sq-sneak-back", "whisper"),
       e.run(() => startScene("P5")),
     ]);
+  }
+  /** True on a preview link that should open the dress-up itself (?beat=party:P5&dress=1). */
+  function dressLink() {
+    try {
+      return /(?:\?|&)dress=1(?:&|$)/.test((typeof location !== "undefined" && location.search) || "");
+    } catch {
+      return false;
+    }
   }
   function openCloset() {
     const e = E(),
@@ -1207,10 +1217,19 @@ export function createParty(bridge) {
         sq: { x: L.sq.x, y: L.sq.y, scale: L.sq.scale },
         spots: Object.fromEntries(dress.SPOT_NAMES.map((n) => [n, dress.spotAt(L, n)])),
         go: dress.meter(p.dress.outfit) >= 1 ? { x: L.go.x + L.go.w / 2, y: L.go.y + L.go.h / 2 } : null,
-        // the shirt glows until it is on his body (dress-up.js MUST_WEAR)
-        shirtGlows: !dress.shirtOn(p.dress.outfit),
         meter: dress.meter(p.dress.outfit),
-        outfit: { ...p.dress.outfit },
+        // the top piece on each spot ("" when bare), so a test can ask "is this spot covered?"
+        outfit: Object.fromEntries(
+          dress.SPOT_NAMES.map((n) => {
+            const v = p.dress.outfit[n],
+              s = Array.isArray(v) ? v : v ? [v] : [];
+            return [n, s.length ? s[s.length - 1] : ""];
+          }),
+        ),
+        stacks: Object.fromEntries(dress.SPOT_NAMES.map((n) => {
+          const v = p.dress.outfit[n];
+          return [n, Array.isArray(v) ? v.slice() : v ? [v] : []];
+        })),
       };
     },
     /** Tests and the robot: the "more to find" card's buttons on the screen, while it is up; and pressing one. */

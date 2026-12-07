@@ -1,45 +1,53 @@
 /**
  * P5, the dress-up (party plan P5; Brian 2026-11-23: "let's try to have them snap but be okay with absurdist
- * results, for instance, pants on the head"; G 603 and S 996). Full screen: the whole phone screen, with the
- * stick and the action button hidden (fullscreen.js). The open closet on the left holds eight pieces as big real
- * things on its shelves, no round buttons and no labels; Squatch stands big on white on the right.
- *   - Drag a piece and drop it: it snaps to the body spot (head, face, body, legs) nearest where it was dropped,
- *     sized to fit, whatever it is (boots dropped by his head go on his head). Dropped on the closet, it goes back.
- *   - A new piece on a taken spot sends the old one back to the closet.
- *   - Each covered spot fills a quarter of the "Disguised enough" meter. No timer, no fail, no SHUFFLE.
- *   - The party shirt must be on his body (Brian 2026-11-26, showing 7 at 1:05: "he probably has to put on the shirt
- *     or it's not disguised enough, and then it's a combo of everything else"). Until it is, the meter stops at three
- *     quarters and the shirt is outlined (the one highlight), wherever it is. Before, any four pieces on the four spots filled it.
- *   - Meter full (all four spots covered, the shirt on his body): a ta-da hop, and one big GO · party button under
- *     him (never on him).
- * The layout works for any screen: `layout(w, h)` places everything in screen pixels.
+ * results, for instance, pants on the head"). Full screen: the whole phone screen, with the stick and the
+ * action button hidden (fullscreen.js). The open closet on the left holds every piece as a big real thing
+ * on its shelves, no round buttons and no labels; Squatch stands big on white on the right.
+ *   - Drag a piece and drop it: it snaps to the body spot (head, face, body, legs) nearest where it was
+ *     dropped, sized to fit, whatever it is (flippers dropped by his head go on his head). Dropped on the
+ *     closet, it goes back.
+ *   - Pieces stack. Whatever went on a spot first is the bottom layer; a later piece draws on top of it
+ *     and the old one stays on him (Brian 2026-12-07). Drag a piece off to take the top one back.
+ *   - The "Disguised enough" meter is one quarter for each spot that has at least one piece. Extra layers
+ *     on a spot that is already covered do not fill it further. Nothing is required (Brian 2026-12-06:
+ *     the shirt does not have to be on his body). Any four covered spots, silly placements included, fill
+ *     it. The dress is the one piece that covers two spots: on the body or the legs it is drawn from the
+ *     shoulders to the knees, so both of those spots count. On the head or the face it only covers that spot.
+ *   - Meter full: a ta-da hop, and one big GO · party button under him (never on him).
+ * No yellow on this screen. Yellow in the game means only "go here and act" (Brian 2026-11-28).
+ * The layout works for any screen: `layout(w, h)` places everything in screen pixels. Thirteen pieces:
+ * portrait is 2 columns, landscape is 4, so every piece is on the screen and still big enough to grab.
  */
 import { partyLine } from "./party-lines.js";
-import { highlightBox, OUTLINE_SCREEN } from "./outline.js";
 import { drawSquatchArt } from "./squatch-art.js";
-import { PIECES, BODY_SPOTS, drawPiece, drawOutfit, words, INK } from "./party-art.js";
+import { PIECES, BODY_SPOTS, drawPiece, drawOutfit, pieceStack, spotCovered, words, INK } from "./party-art.js";
 
 export const SPOT_NAMES = Object.freeze(["head", "face", "body", "legs"]);
+// The ta-da sparkles. Sky blue, never the action yellow.
+const SPARK = "#3aa0ff";
 
 /** Where everything sits on a `w` x `h` screen (pixels). */
 export function layout(w, h) {
   const portrait = h > w,
-    top = Math.round(h * (portrait ? 0.13 : 0.15)),
-    closet = { x0: Math.round(w * 0.02), x1: Math.round(w * (portrait ? 0.42 : 0.44)), y0: top, y1: Math.round(h * (portrait ? 0.84 : 0.94)) },
+    n = PIECES.length,
+    cols = portrait ? 2 : 4,
+    rows = Math.ceil(n / cols),
+    top = Math.round(h * (portrait ? 0.12 : 0.14)),
+    closet = { x0: Math.round(w * 0.02), x1: Math.round(w * (portrait ? 0.42 : 0.46)), y0: top, y1: Math.round(h * (portrait ? 0.9 : 0.96)) },
     right = { x0: closet.x1 + w * 0.01, x1: w * 0.99 },
-    scale = Math.min((right.x1 - right.x0) / 40, (h * (portrait ? 0.42 : 0.62)) / 60),
-    sq = { x: (right.x0 + right.x1) / 2, y: top + (portrait ? h * 0.52 : h * 0.68), scale },
-    cols = 2,
-    rows = 4,
-    pad = (closet.x1 - closet.x0) * 0.08,
+    scale = Math.min((right.x1 - right.x0) / 40, (h * (portrait ? 0.4 : 0.58)) / 60),
+    sq = { x: (right.x0 + right.x1) / 2, y: top + (portrait ? h * 0.46 : h * 0.62), scale },
+    pad = Math.max(8, (closet.x1 - closet.x0) * 0.06),
     cw = (closet.x1 - closet.x0 - pad * 2) / cols,
     ch = (closet.y1 - closet.y0 - pad * 2) / rows,
-    slots = PIECES.map((p, i) => ({ id: p.id, x: closet.x0 + pad + cw * (i % cols) + cw / 2, y: closet.y0 + pad + ch * Math.floor(i / cols) + ch / 2, w: Math.min(cw * 0.78, (ch * 0.78) / p.h) })),
+    // One width for every piece, small enough that a grab box stays inside its own cell.
+    slotW = Math.min(cw, ch) * 0.7,
+    slots = PIECES.map((p, i) => ({ id: p.id, x: closet.x0 + pad + cw * (i % cols) + cw / 2, y: closet.y0 + pad + ch * Math.floor(i / cols) + ch / 2, w: slotW })),
     go = { w: Math.min(w * 0.42, 260), h: Math.max(56, h * 0.07) };
   go.x = sq.x - go.w / 2;
-  go.y = Math.min(h - go.h - h * 0.025, sq.y + scale * 6);
-  const meter = { x0: w * 0.2, x1: w * 0.8, y: Math.round(h * (portrait ? 0.085 : 0.095)), title: Math.round(h * (portrait ? 0.04 : 0.045)) };
-  return { w, h, portrait, closet, sq, slots, go, meter };
+  go.y = Math.min(h - go.h - h * 0.02, sq.y + scale * 8);
+  const meter = { x0: w * 0.2, x1: w * 0.8, y: Math.round(h * (portrait ? 0.075 : 0.08)), title: Math.round(h * (portrait ? 0.038 : 0.042)) };
+  return { w, h, portrait, closet, sq, slots, go, meter, cols, rows };
 }
 
 /** Screen position of a body spot (its middle) on the big Squatch. */
@@ -59,55 +67,59 @@ export function nearestSpot(L, x, y) {
   return best;
 }
 
-/** A fresh dress-up: nothing on. */
+/** A fresh dress-up: nothing on. Each spot is a list, bottom layer first. `order` is every piece, first worn first. */
 export function newOutfit() {
-  return { head: "", face: "", body: "", legs: "" };
-}
-/** The piece every disguise needs, and where (Brian 2026-11-26: "he probably has to put on the shirt"). */
-export const MUST_WEAR = Object.freeze({ id: "shirt", spot: "body" });
-/** True once the shirt is on his body. */
-export function shirtOn(outfit) {
-  return outfit[MUST_WEAR.spot] === MUST_WEAR.id;
+  return { head: [], face: [], body: [], legs: [], order: [] };
 }
 /**
- * How full the "Disguised enough" meter is, 0 to 1: a quarter for each covered spot, but never full without the
- * shirt on his body (three quarters at most until then).
+ * How full the "Disguised enough" meter is, 0 to 1. One quarter per covered spot. A stack of pieces on one
+ * spot still counts once. The dress on the body or the legs covers both of those spots.
  */
 export function meter(outfit) {
-  const k = SPOT_NAMES.filter((s) => outfit[s]).length / 4;
-  return shirtOn(outfit) ? k : Math.min(k, 0.75);
+  return SPOT_NAMES.filter((s) => spotCovered(outfit, s)).length / SPOT_NAMES.length;
 }
-/** Puts `id` on `spot`; whatever was there goes back to the closet (and the piece leaves any other spot). */
+/** Puts `id` on `spot`, on top of whatever is already there. It leaves any other spot. */
 export function wear(outfit, id, spot) {
-  for (const s of SPOT_NAMES) outfit[s] === id && (outfit[s] = "");
-  outfit[spot] = id;
+  for (const s of SPOT_NAMES) outfit[s] = pieceStack(outfit, s).filter((x) => x !== id);
+  outfit[spot] = [...pieceStack(outfit, spot), id];
+  outfit.order = [...(Array.isArray(outfit.order) ? outfit.order.filter((x) => x !== id) : []), id];
   return outfit;
+}
+/** Takes the top piece off `spot`. Returns its id, or "". */
+function unwearTop(outfit, spot) {
+  const stack = pieceStack(outfit, spot);
+  if (!stack.length) return "";
+  const id = stack[stack.length - 1];
+  outfit[spot] = stack.slice(0, -1);
+  if (Array.isArray(outfit.order)) outfit.order = outfit.order.filter((x) => x !== id);
+  return id;
 }
 /** True when the piece is on him (not in the closet). */
 export function worn(outfit, id) {
-  return SPOT_NAMES.some((s) => outfit[s] === id);
+  return SPOT_NAMES.some((s) => pieceStack(outfit, s).includes(id));
 }
 
 /**
- * The dress-up's pointer: "down" picks up the piece under the finger (from the closet or off Squatch), "move"
- * drags it, "up" drops it. `st` is { outfit, drag: { id, x, y } | null, pop: { spot, t } }. Returns "go" when the
- * GO · party button is pressed with the meter full.
+ * The dress-up's pointer: "down" picks up the top piece under the finger (from the closet or off Squatch),
+ * "move" drags it, "up" drops it. `st` is { outfit, drag: { id, x, y } | null, pop: { spot, t } }. Returns
+ * "go" when the GO · party button is pressed with the meter full.
  */
 export function pointer(st, L, kind, x, y) {
   if (kind === "down") {
     if (meter(st.outfit) >= 1 && x > L.go.x && x < L.go.x + L.go.w && y > L.go.y && y < L.go.y + L.go.h) return "go";
     const inCloset = L.slots.find((s) => !worn(st.outfit, s.id) && Math.abs(x - s.x) < s.w * 0.6 && Math.abs(y - s.y) < s.w * 0.6);
     if (inCloset) return void (st.drag = { id: inCloset.id, x, y, from: "" });
-    // a piece already on him can be pulled off again
-    const on = SPOT_NAMES.find((s) => {
-      if (!st.outfit[s]) return false;
-      const p = spotAt(L, s);
-      return Math.hypot(p.x - x, p.y - y) < BODY_SPOTS[s].w * L.sq.scale * 0.6;
-    });
-    if (on) {
-      st.drag = { id: st.outfit[on], x, y, from: on };
-      st.outfit[on] = "";
+    // the top piece on the nearest spot under the finger. The body's grab reaches the legs, so the closer
+    // spot wins: a tap on the flippers lifts the flippers, not the shirt.
+    let on = "",
+      best = Infinity;
+    for (const s of SPOT_NAMES) {
+      if (!pieceStack(st.outfit, s).length) continue;
+      const p = spotAt(L, s),
+        dist = Math.hypot(p.x - x, p.y - y);
+      if (dist < BODY_SPOTS[s].w * L.sq.scale * 0.6 && dist < best) ((best = dist), (on = s));
     }
+    if (on) st.drag = { id: unwearTop(st.outfit, on), x, y, from: on };
     return;
   }
   if (!st.drag) return;
@@ -167,8 +179,9 @@ export function draw(ctx, L, st, t, tada = 0) {
   ctx.fill();
   ctx.lineWidth = 4;
   ctx.stroke();
-  for (let r = 1; r <= 4; r++) {
-    const y = c.y0 + ((c.y1 - c.y0) * r) / 4.05;
+  const rows = L.rows || 4;
+  for (let r = 1; r <= rows; r++) {
+    const y = c.y0 + ((c.y1 - c.y0) * r) / (rows + 0.05);
     ctx.beginPath();
     ctx.moveTo(c.x0 + dw * 0.6, y);
     ctx.lineTo(c.x1 - dw * 0.6, y);
@@ -176,25 +189,17 @@ export function draw(ctx, L, st, t, tada = 0) {
     ctx.strokeStyle = "#8b5a3c";
     ctx.stroke();
   }
-  // the shirt is outlined (the one highlight, outline.js) until it is on his body (in the closet, or on another spot of
-  // him); no glow (Brian 2026-11-26)
-  const glow = !(shirtOn(st.outfit) || (st.drag && st.drag.id === MUST_WEAR.id));
-  const halo = (x, y, r) => glow && highlightBox(ctx, { x0: x - r * 0.62, y0: y - r * 0.62, x1: x + r * 0.62, y1: y + r * 0.62 }, t, 2, OUTLINE_SCREEN);
-  for (const s of L.slots) worn(st.outfit, s.id) || (st.drag && st.drag.id === s.id) || (drawPiece(ctx, s.id, s.x, s.y, s.w), s.id === MUST_WEAR.id && halo(s.x, s.y, s.w));
-  // Squatch big on white, with what he has on; a ta-da hop when he is disguised enough
-  const hop = tada > 0 ? Math.sin(Math.min(1, tada) * Math.PI) * h * 0.03 : 0,
-    pop = st.pop && st.pop.t > 0 ? st.pop : null;
-  // the shirt on him, but not on his body (on his head, say): it is outlined there too
-  const wrongSpot = SPOT_NAMES.find((s) => s !== MUST_WEAR.spot && st.outfit[s] === MUST_WEAR.id);
+  for (const s of L.slots) worn(st.outfit, s.id) || (st.drag && st.drag.id === s.id) || drawPiece(ctx, s.id, s.x, s.y, s.w);
+  // Squatch big on white, with what he has on, later pieces on top; a ta-da hop when he is disguised enough
+  const hop = tada > 0 ? Math.sin(Math.min(1, tada) * Math.PI) * h * 0.03 : 0;
   drawSquatchArt(ctx, L.sq.x, L.sq.y - hop, L.sq.scale, { line: Math.max(2, L.sq.scale * 0.9) });
-  drawOutfit(ctx, L.sq.x, L.sq.y - hop, L.sq.scale, st.outfit, 1, pop ? { spot: pop.spot, a: Math.sin(pop.t * 30) * 0.15, picture: true } : { picture: true });
-  wrongSpot && halo(spotAt(L, wrongSpot).x, spotAt(L, wrongSpot).y - hop, BODY_SPOTS[wrongSpot].w * L.sq.scale);
+  drawOutfit(ctx, L.sq.x, L.sq.y - hop, L.sq.scale, st.outfit, 1, { picture: true });
   if (full >= 1) {
     // sparkles round him, and the one big GO · party button below him
     for (let i = 0; i < 6; i++) {
       const a = t * 1.5 + (i * Math.PI) / 3,
         r = L.sq.scale * 30;
-      words(ctx, "✦", L.sq.x + Math.cos(a) * r, L.sq.y - L.sq.scale * 28 + Math.sin(a) * r * 0.8, Math.max(18, L.sq.scale * 5), "#ffcf33");
+      words(ctx, "✦", L.sq.x + Math.cos(a) * r, L.sq.y - L.sq.scale * 28 + Math.sin(a) * r * 0.8, Math.max(18, L.sq.scale * 5), SPARK);
     }
     const g = L.go;
     ctx.beginPath();

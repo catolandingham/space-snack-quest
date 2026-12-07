@@ -15,8 +15,8 @@
  *         notes rise from them and they bob on their song's beat; the wall speaker shows no ring while the band plays.
  *   0:46  "We should see music notes floating in from the door here": at home while the band plays next door, faint
  *         notes drift in under his door.
- *   (0:51, the flyer keeps its size as it slides under the bed: tests/party-flyer.mjs. 1:05, the shirt is needed for
- *   a disguise: tests/party-scenes.mjs.)
+ *   (0:51, the flyer keeps its size as it slides under the bed: tests/party-flyer.mjs. 1:05, the shirt used to be
+ *   required for a disguise. Brian 2026-12-06: nothing is required. tests/dress-up-closet.mjs.)
  *   node tests/party-showing7.mjs
  */
 import { join } from "node:path";

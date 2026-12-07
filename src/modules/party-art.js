@@ -700,20 +700,63 @@ export function drawTripod(ctx, x, y, aim) {
 }
 
 // ---------- the outfit (P5) ----------
+// Closet colours. No action-yellow (#ffcf33): yellow means only "go here and act" (Brian 2026-11-28).
+const BOW_RED = "#e23b4a",
+  BOW_KNOT = "#c41830",
+  PANT_BLUE = "#3478f6",
+  PANT_BAND = "#2a62d0",
+  DRESS_PINK = "#ff5fa8",
+  FLIPPER = "#2ec4d6",
+  FLIPPER_DARK = "#1493a8",
+  BUNNY = "#ff8ac4",
+  BUNNY_EAR = "#ff5fa8",
+  MASK_DARK = "#1e2430",
+  LENS = "#1a2740",
+  LENS_GLINT = "#6aa8d8";
 /**
- * The eight dress-up pieces, each drawn centred in a box `w` across. Natural height is `w * h` below. They are big
- * real things (party plan P5), drawn the same in the closet, on Squatch in the dress-up, and on Squatch in the hall.
+ * The thirteen dress-up pieces, Brian's list of 2026-12-07, each drawn centred in a box `w` across. Natural height
+ * is `w * h`. They are big real things, drawn the same in the closet, on Squatch in the dress-up, and on Squatch
+ * in the hall. `h` stays at or under the top hat's 0.95 so the dance still frames every piece he can wear on his head.
  */
 export const PIECES = Object.freeze([
+  { id: "beanie", h: 0.85 },
   { id: "tophat", h: 0.95 },
+  { id: "mask", h: 0.8 },
+  { id: "stache", h: 0.42 },
   { id: "shades", h: 0.38 },
+  { id: "snorkel", h: 0.75 },
+  { id: "patch", h: 0.45 },
+  { id: "bow", h: 0.48 },
   { id: "shirt", h: 0.8 },
-  { id: "boots", h: 0.62 },
-  { id: "scarf", h: 0.6 },
-  { id: "bow", h: 0.45 },
-  { id: "stache", h: 0.35 },
-  { id: "tutu", h: 0.48 },
+  { id: "dress", h: 0.95 },
+  { id: "pants", h: 0.95 },
+  { id: "flippers", h: 0.5 },
+  { id: "slippers", h: 0.7 },
 ]);
+/** The pieces on one spot, bottom layer first. A plain string (an older outfit) is a stack of one. */
+export function pieceStack(outfit, spot) {
+  const v = outfit && outfit[spot];
+  if (Array.isArray(v)) return v.filter(Boolean);
+  return v ? [v] : [];
+}
+/**
+ * True when `spot` is covered. A stack covers it once. The dress on the body or the legs covers both of those
+ * spots (shoulders to knees), unless that spot is in `lost` (a knocked-off spot, party-outfit.js).
+ */
+export function spotCovered(outfit, spot, lost) {
+  const gone = lost || [];
+  if (!gone.includes(spot) && pieceStack(outfit, spot).length) return true;
+  if (spot !== "body" && spot !== "legs") return false;
+  for (const s of ["body", "legs"]) {
+    if (gone.includes(s)) continue;
+    if (pieceStack(outfit, s).includes("dress")) return true;
+  }
+  return false;
+}
+/** True when the party shirt is on his body (under something else counts: the sleeves are his arms). */
+export function bodyWearsShirt(outfit) {
+  return pieceStack(outfit, "body").includes("shirt");
+}
 /**
  * One piece, centred at (x, y), `w` across, turned by `rot`. `onBody`: the shirt is on his body, so its long
  * sleeves are drawn along his arms by drawOutfit (party-shirt-art.js); on its own it hangs with its sleeves down.
@@ -738,58 +781,114 @@ export function drawPiece(ctx, id, x, y, w, rot = 0, onBody = false) {
     line(ctx, [w * 0.18, -h * 0.1, w * 0.3, h * 0.05], "#8a93a3", lw);
   } else if (id === "shirt") {
     drawShirt(ctx, w, h, lw, onBody);
-  } else if (id === "boots") {
+  } else if (id === "beanie") {
+    // a knit cap with a red propeller. The propeller stays inside the box (the dance frames him by `h`).
+    oval(ctx, 0, h * 0.02, w * 0.36, h * 0.36, PANT_BLUE, lw);
+    rr(ctx, -w * 0.4, h * 0.08, w * 0.8, h * 0.28, h * 0.1, PANT_BAND, lw);
+    ctx.save();
+    ctx.translate(0, -h * 0.22);
+    ctx.rotate(-0.6);
+    rr(ctx, -w * 0.4, -h * 0.07, w * 0.8, h * 0.14, h * 0.07, BOW_RED, lw);
+    ctx.restore();
+    oval(ctx, 0, -h * 0.22, w * 0.08, h * 0.09, BOW_KNOT, lw);
+  } else if (id === "mask") {
+    // a chubby round space helmet: two dark eye lenses and a square breathing grill. Generic on purpose
+    // (not the shape of any film helmet): no triangle mouth, no cape, no crest.
+    oval(ctx, 0, h * 0.02, w * 0.4, h * 0.42, MASK_DARK, lw);
+    for (const s of [-1, 1]) oval(ctx, s * w * 0.46, h * 0.02, w * 0.07, h * 0.12, MASK_DARK, lw);
     for (const s of [-1, 1]) {
-      rr(ctx, s * w * 0.27 - w * 0.17, -h * 0.5, w * 0.3, h * 0.8, w * 0.04, "#ffcf33", lw);
-      rr(ctx, s * w * 0.27 - w * 0.17 + (s > 0 ? 0 : -w * 0.08), h * 0.15, w * 0.38, h * 0.35, h * 0.12, "#ffcf33", lw);
-      line(ctx, [s * w * 0.27 - w * 0.17, -h * 0.25, s * w * 0.27 + w * 0.13, -h * 0.25], "#d9a514", lw);
+      oval(ctx, s * w * 0.16, 0, w * 0.14, h * 0.11, LENS, lw * 0.8);
+      oval(ctx, s * w * 0.1, -h * 0.03, w * 0.03, h * 0.025, LENS_GLINT);
     }
-  } else if (id === "scarf") {
-    rr(ctx, -w * 0.5, -h * 0.5, w, h * 0.4, h * 0.18, "#e5533d", lw);
-    rr(ctx, w * 0.12, -h * 0.25, w * 0.22, h * 0.75, w * 0.05, "#e5533d", lw);
-    for (let i = 0; i < 4; i++) line(ctx, [-w * 0.4 + i * w * 0.25, -h * 0.48, -w * 0.4 + i * w * 0.25, -h * 0.14], "#fffdf8", lw);
+    rr(ctx, -w * 0.18, h * 0.14, w * 0.36, h * 0.26, h * 0.06, "#3a4454", lw * 0.7);
+    for (let i = 0; i < 3; i++) line(ctx, [-w * 0.12, h * 0.2 + i * h * 0.07, w * 0.12, h * 0.2 + i * h * 0.07], "#9eb4c6", Math.max(1, lw * 0.7));
   } else if (id === "bow") {
+    // a red bow with a red knot (Brian 2026-12-06: the yellow knot goes)
     for (const s of [-1, 1]) {
       ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(s * w * 0.5, -h * 0.5);
-      ctx.lineTo(s * w * 0.5, h * 0.5);
+      ctx.moveTo(s * w * 0.08, 0);
+      ctx.quadraticCurveTo(s * w * 0.22, -h * 0.55, s * w * 0.48, -h * 0.22);
+      ctx.quadraticCurveTo(s * w * 0.5, 0, s * w * 0.48, h * 0.22);
+      ctx.quadraticCurveTo(s * w * 0.22, h * 0.55, s * w * 0.08, 0);
       ctx.closePath();
-      ctx.fillStyle = "#3478f6";
+      ctx.fillStyle = BOW_RED;
       ctx.fill();
       ctx.lineWidth = lw;
       ctx.strokeStyle = INK;
       ctx.stroke();
     }
-    oval(ctx, 0, 0, w * 0.1, h * 0.28, "#ffcf33", lw);
+    rr(ctx, -w * 0.09, -h * 0.32, w * 0.18, h * 0.64, w * 0.05, BOW_KNOT, lw);
   } else if (id === "stache") {
+    // a black curly handlebar: each wing sweeps out and curls up
     for (const s of [-1, 1]) {
       ctx.beginPath();
-      ctx.moveTo(0, -h * 0.3);
-      ctx.quadraticCurveTo(s * w * 0.3, -h * 0.7, s * w * 0.5, h * 0.1);
-      ctx.quadraticCurveTo(s * w * 0.28, h * 0.1, 0, h * 0.4);
+      ctx.moveTo(0, h * 0.05);
+      ctx.bezierCurveTo(s * w * 0.18, h * 0.2, s * w * 0.32, h * 0.35, s * w * 0.4, h * 0.05);
+      ctx.bezierCurveTo(s * w * 0.5, -h * 0.35, s * w * 0.28, -h * 0.45, s * w * 0.16, -h * 0.12);
+      ctx.bezierCurveTo(s * w * 0.1, h * 0.05, s * w * 0.06, h * 0.12, 0, h * 0.05);
       ctx.closePath();
-      ctx.fillStyle = "#3a2416";
+      ctx.fillStyle = "#141414";
       ctx.fill();
       ctx.lineWidth = lw;
       ctx.strokeStyle = INK;
       ctx.stroke();
     }
-  } else if (id === "tutu") {
+  } else if (id === "snorkel") {
+    rr(ctx, -w * 0.4, -h * 0.05, w * 0.8, h * 0.5, h * 0.18, "#1a8fd0", lw);
+    rr(ctx, -w * 0.3, h * 0.04, w * 0.58, h * 0.28, h * 0.1, "#c5ecff", lw * 0.7);
+    rr(ctx, w * 0.18, -h * 0.48, w * 0.16, h * 0.62, w * 0.08, "#1578b0", lw);
+    oval(ctx, w * 0.26, -h * 0.46, w * 0.1, h * 0.08, "#0e5c88", lw);
+  } else if (id === "patch") {
+    line(ctx, [-w * 0.48, -h * 0.05, w * 0.48, -h * 0.28], INK, lw * 1.6);
+    oval(ctx, -w * 0.08, h * 0.08, w * 0.22, h * 0.36, MASK_DARK, lw);
+  } else if (id === "dress") {
     ctx.beginPath();
-    for (let i = 0; i <= 8; i++) {
-      const x0 = -w * 0.5 + (i / 8) * w;
-      i === 0 ? ctx.moveTo(x0, h * 0.3) : ctx.lineTo(x0, i % 2 ? h * 0.5 : h * 0.3);
-    }
-    ctx.lineTo(w * 0.3, -h * 0.3);
-    ctx.lineTo(-w * 0.3, -h * 0.3);
+    ctx.moveTo(-w * 0.26, -h * 0.46);
+    ctx.quadraticCurveTo(0, -h * 0.22, w * 0.26, -h * 0.46);
+    ctx.lineTo(w * 0.2, -h * 0.18);
+    ctx.lineTo(w * 0.46, h * 0.48);
+    ctx.lineTo(-w * 0.46, h * 0.48);
+    ctx.lineTo(-w * 0.2, -h * 0.18);
     ctx.closePath();
-    ctx.fillStyle = "#ffb3d1";
+    ctx.fillStyle = DRESS_PINK;
+    ctx.fill();
+    ctx.lineWidth = lw;
+    ctx.strokeStyle = INK;
+    ctx.lineJoin = "round";
+    ctx.stroke();
+  } else if (id === "pants") {
+    rr(ctx, -w * 0.42, -h * 0.5, w * 0.84, h * 0.18, h * 0.04, PANT_BAND, lw);
+    for (const s of [-1, 1]) rr(ctx, s * w * 0.04 - (s < 0 ? w * 0.36 : 0), -h * 0.36, w * 0.36, h * 0.86, w * 0.08, PANT_BLUE, lw);
+  } else if (id === "flippers") {
+    // one pair, solid across his feet, so the gap between his feet is the flippers and not his fur
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.48, -h * 0.15);
+    ctx.lineTo(-w * 0.22, -h * 0.48);
+    ctx.lineTo(w * 0.22, -h * 0.48);
+    ctx.lineTo(w * 0.48, -h * 0.15);
+    ctx.lineTo(w * 0.5, h * 0.45);
+    ctx.lineTo(-w * 0.5, h * 0.45);
+    ctx.closePath();
+    ctx.fillStyle = FLIPPER;
     ctx.fill();
     ctx.lineWidth = lw;
     ctx.strokeStyle = INK;
     ctx.stroke();
-    rr(ctx, -w * 0.3, -h * 0.4, w * 0.6, h * 0.2, h * 0.08, "#ff5fa8", lw);
+    line(ctx, [0, -h * 0.48, 0, -h * 0.08], INK, lw);
+    for (const s of [-1, 1]) rr(ctx, s * w * 0.28 - w * 0.12, -h * 0.42, w * 0.24, h * 0.28, h * 0.08, FLIPPER_DARK, lw * 0.7);
+  } else if (id === "slippers") {
+    for (const s of [-1, 1]) {
+      const x = s * w * 0.24;
+      oval(ctx, x - w * 0.08, -h * 0.16, w * 0.06, h * 0.2, BUNNY, lw);
+      oval(ctx, x + w * 0.08, -h * 0.16, w * 0.06, h * 0.2, BUNNY, lw);
+      oval(ctx, x - w * 0.08, -h * 0.14, w * 0.03, h * 0.1, BUNNY_EAR);
+      oval(ctx, x + w * 0.08, -h * 0.14, w * 0.03, h * 0.1, BUNNY_EAR);
+      oval(ctx, x, h * 0.12, w * 0.2, h * 0.28, BUNNY, lw);
+      oval(ctx, x, h * 0.1, w * 0.09, h * 0.12, "#fffdf8");
+      oval(ctx, x - w * 0.035, h * 0.06, w * 0.018, h * 0.025, INK);
+      oval(ctx, x + w * 0.035, h * 0.06, w * 0.018, h * 0.025, INK);
+      oval(ctx, x, h * 0.14, w * 0.02, h * 0.018, BUNNY_EAR);
+    }
   }
   ctx.restore();
 }
@@ -804,41 +903,72 @@ export const BODY_SPOTS = Object.freeze({
   body: { x: 0, y: -14, w: 25 },
   legs: { x: 0, y: -3, w: 21 },
 });
+/** Where one piece sits on him, in his units: feet pieces on the legs sit on his feet; the dress on the body or the legs spans shoulders to knees. */
+function wearAnchor(id, spot) {
+  const s = BODY_SPOTS[spot],
+    piece = PIECES.find((q) => q.id === id),
+    hr = piece ? piece.h : 0.5;
+  if (id === "dress" && (spot === "body" || spot === "legs")) {
+    const width = 23,
+      hh = width * 0.88,
+      bottom = -4;
+    return { x: 0, y: bottom - hh / 2, w: width, shirtBody: false };
+  }
+  // long pants, flippers and bunny slippers: the bottom of the drawing sits on his feet
+  if (spot === "legs" && (id === "pants" || id === "flippers" || id === "slippers")) {
+    const width = id === "flippers" ? 24 : id === "pants" ? 16 : 18,
+      hh = width * hr,
+      bottom = 2.2;
+    return { x: 0, y: bottom - hh / 2, w: width, shirtBody: false };
+  }
+  // the bow sits at the neck, the mustache on the lips, when they are on the face
+  if (spot === "face" && id === "bow") return { x: 0, y: -19, w: 14, shirtBody: false };
+  if (spot === "face" && id === "stache") return { x: 0, y: -25.2, w: 16, shirtBody: false };
+  const hh = s.w * hr;
+  return { x: s.x, y: s.sit ? s.y - hh / 2 + 3 : s.y, w: s.w, shirtBody: spot === "body" && id === "shirt" };
+}
+/** Every piece he has on, in the order to draw them (first worn underneath). No `order` list: legs, then body, face, head. */
+function wearDrawItems(outfit) {
+  const items = [];
+  for (const spot of ["legs", "body", "face", "head"]) pieceStack(outfit, spot).forEach((id, i) => items.push({ id, spot, i }));
+  const order = outfit && Array.isArray(outfit.order) ? outfit.order : null;
+  if (!order || !order.length) return items;
+  return items.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+}
 /**
  * Draws the outfit on Squatch standing at feet (x, y), `scale` game pixels to his unit, facing `f`. `outfit` is
- * { head, face, body, legs } -> piece id or "". The shirt on his body has long sleeves down his arms, drawn last
- * (over what he wears, as his arms are): `opts.arms` is how his arms are drawn (squatch-art.js armEnds; left out,
- * at rest; walkArms for the room's walking Squatch), `opts.pawLine` and `opts.pawR` his paws' outline and size.
+ * { head, face, body, legs } -> a piece id, "", or a list of ids bottom to top, plus `order` (first worn first)
+ * when the dress-up built it. Later pieces draw on top. The shirt on his body has long sleeves down his arms,
+ * drawn last (over what he wears, as his arms are): `opts.arms` is how his arms are drawn (squatch-art.js armEnds;
+ * left out, at rest; walkArms for the room's walking Squatch), `opts.pawLine` and `opts.pawR` his paws' outline and size.
  */
 export function drawOutfit(ctx, x, y, scale, outfit, f = 1, opts = {}) {
   // While he is a ball, nothing he wears is drawn (ball-wear.js). A picture of him standing passes picture:true.
-  const ids = ["legs", "body", "face", "head"].map((spot) => outfit && outfit[spot]).filter(Boolean);
+  const items = wearDrawItems(outfit);
   const hidden = ballHidesWear(opts && opts.picture);
-  for (const id of ids) noteWorn(id, !hidden);
+  for (const it of items) noteWorn(it.id, !hidden);
   if (hidden) return;
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(scale * (f < 0 ? -1 : 1), scale);
-  for (const spot of ["legs", "body", "face", "head"]) {
-    const id = outfit && outfit[spot];
-    if (!id) continue;
-    const s = BODY_SPOTS[spot],
-      p = PIECES.find((q) => q.id === id),
-      h = s.w * (p ? p.h : 0.5);
-    // (`hatTip`: the piece on his head tipped over, radians; the octopus's first hug knocks it askew)
-    const tip = spot === "head" ? (opts && opts.hatTip) || 0 : 0,
-      tg = opts && opts.tug && opts.tug.spot === spot ? opts.tug : null;
+  for (const it of items) {
+    const { id, spot } = it,
+      at = wearAnchor(id, spot),
+      // (`hatTip`: the piece on his head tipped over, radians; the octopus's first hug knocks it askew)
+      tip = spot === "head" ? (opts && opts.hatTip) || 0 : 0,
+      top = pieceStack(outfit, spot).at(-1),
+      tg = opts && opts.tug && opts.tug.spot === spot && id === top ? opts.tug : null;
     if (tg) {
-      // the vent tugs this piece: it lifts off him, leans toward the grille's side and flutters (party-vent.js ventTug)
+      // the vent tugs the top piece: it lifts off him, leans toward the grille's side and flutters (party-vent.js ventTug)
       const fl = Math.sin(tg.t * 34) * tg.k,
         hx = tg.ux * (f < 0 ? -1 : 1) < 0 ? -1 : 1;
       ctx.save();
       ctx.translate(hx * 8 * tg.k + fl * 1.5, -2 * tg.k - Math.abs(fl) * 1.5);
-      drawPiece(ctx, id, s.x, s.sit ? s.y - h / 2 + 3 : s.y, s.w, tip + hx * 0.45 * tg.k + fl * 0.22, spot === "body");
+      drawPiece(ctx, id, at.x, at.y, at.w, tip + hx * 0.45 * tg.k + fl * 0.22, at.shirtBody);
       ctx.restore();
-    } else drawPiece(ctx, id, s.x, s.sit ? s.y - h / 2 + 3 : s.y, s.w, tip, spot === "body");
+    } else drawPiece(ctx, id, at.x, at.y, at.w, tip, at.shirtBody);
   }
   const o = opts || {};
-  outfit && outfit.body === "shirt" && drawShirtSleeves(ctx, o.arms || null, Math.max(1, BODY_SPOTS.body.w * 0.045), o);
+  bodyWearsShirt(outfit) && drawShirtSleeves(ctx, o.arms || null, Math.max(1, BODY_SPOTS.body.w * 0.045), o);
   ctx.restore();
 }

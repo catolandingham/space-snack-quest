@@ -598,7 +598,7 @@ if (which === "flyer") {
       p && (await dragTo(p, d.spots[spot]));
     }
   };
-  for (const [id, spot] of [["tophat", "head"], ["shades", "face"], ["shirt", "body"], ["boots", "legs"]]) await wear(id, spot);
+  for (const [id, spot] of [["tophat", "head"], ["shades", "face"], ["shirt", "body"], ["flippers", "legs"]]) await wear(id, spot);
   await until(async (q) => {
     if (q.now && q.now.scene === "P6") return true;
     if (q.dress && q.dress.go) (await tap(q.dress.go.x, q.dress.go.y), await sleep(400));

@@ -323,7 +323,7 @@ const frameDiff = (page, change, undo, from) =>
   {
     // P5, dressed: the home door is outlined (go-party); a tap on it draws no ring either.
     const { page } = await open("party:P5");
-    await set(page, (p) => ((p.outfit = { head: "tophat", face: "shades", body: "shirt", legs: "boots" }), (p.phase = "out")));
+    await set(page, (p) => ((p.outfit = { head: "tophat", face: "shades", body: "shirt", legs: "flippers" }), (p.phase = "out")));
     await place(page, 600, 480);
     await until(page, (q) => q.ring === "go-party", 3000);
     const a = await ringAt(page, 880, 470);
@@ -368,7 +368,7 @@ const frameDiff = (page, change, undo, from) =>
   const Q = look.SQUATCH_LOOK,
     restHands = look.armEnds(null).map((a) => [a.hand.x, a.hand.y]),
     isHis = (c) => like(c, Q.mask, 14) || like(c, Q.fur, 14) || like(c, Q.dark, 14) || like(c, "#1e2430", 14);
-  const FULL = { head: "tophat", face: "shades", body: "shirt", legs: "boots" };
+  const FULL = { head: "tophat", face: "shades", body: "shirt", legs: "flippers" };
   // Brian 2026-11-24, "touch the glowing spots": a pose for each of the seven spots on his body, then standing
   // ready, the stumble and the cheer (before: four robot poses, one per tap). Every one is checked below.
   g.check("the dance has ten poses: one for each of his seven spots, standing ready, the stumble, the cheer", dance.POSES.length === 10 && Object.keys(dance.SPOTS).every((s) => dance.poseIndex(s) >= 0), dance.POSES.length);
@@ -388,7 +388,7 @@ const frameDiff = (page, change, undo, from) =>
     [-0.6, -0.6],
   ];
   let got = await at(0, between, FULL);
-  g.check("boots on his legs replace his feet: nothing of his shows between the boots", got.every((c) => !isHis(c)), got);
+  g.check("flippers on his legs replace his feet: nothing of his shows between them", got.every((c) => !isHis(c)), got);
   await sleep(100);
   await page.screenshot({ path: join(OUT, "r3-dance-drawn-once.png") });
   // His own feet come back when the boots are not on his legs: lost, or worn somewhere else.
@@ -397,9 +397,9 @@ const frameDiff = (page, change, undo, from) =>
     [3.5, 0],
   ];
   got = await at(0, feet, FULL, ["legs"]);
-  g.check("with the boots knocked off, his own feet are drawn", got.every((c) => like(c, Q.mask, 14)), got);
-  got = await at(0, feet, { head: "boots", face: "shades", body: "shirt", legs: "" });
-  g.check("boots worn on his head do not take his feet away", got.every((c) => like(c, Q.mask, 14)), got);
+  g.check("with the flippers knocked off, his own feet are drawn", got.every((c) => like(c, Q.mask, 14)), got);
+  got = await at(0, feet, { head: "flippers", face: "shades", body: "shirt", legs: "" });
+  g.check("flippers worn on his head do not take his feet away", got.every((c) => like(c, Q.mask, 14)), got);
   // every pose, for Brian's eye
   for (let m = 1; m < 4; m++) {
     await at(m, [], FULL);

@@ -35,8 +35,8 @@ const ready = (async () => {
 
 const E = () => window.SSQ.engine();
 const size = () => E().coneSize();
-const ABSURD = { head: "boots", face: "stache", body: "tutu", legs: "shades" };
-const SMART = { head: "tophat", face: "shades", body: "shirt", legs: "boots" };
+const ABSURD = { head: "flippers", face: "stache", body: "dress", legs: "shades" };
+const SMART = { head: "tophat", face: "shades", body: "shirt", legs: "flippers" };
 
 function guestsFacingStage(extra = {}) {
   return CAST.guests.map((g) => ({ id: g.id, x: g.x, y: g.y, ...(extra[g.id] || {}) }));
@@ -139,9 +139,9 @@ function dressShot(w, h, outfit, drag) {
   dress.draw(c.getContext("2d"), L, st, 1, 0);
   return c;
 }
-R.v06_dress_phone_start = () => dressShot(375, 812, dress.newOutfit(), "boots");
+R.v06_dress_phone_start = () => dressShot(375, 812, dress.newOutfit(), "flippers");
 R.v06_dress_phone_absurd = () => dressShot(375, 812, ABSURD);
-R.v06_dress_computer = () => dressShot(1100, 800, { head: "tophat", face: "", body: "scarf", legs: "" }, "shades");
+R.v06_dress_computer = () => dressShot(1100, 800, { head: "tophat", face: "", body: "pants", legs: "" }, "shades");
 R.v07_outfit_hall = () => {
   const v = base();
   v.squatch = { x: 520, y: 540, f: 1, pose: "stand", outfit: ABSURD };
@@ -277,7 +277,7 @@ R.v15_eyes_plant = () => {
 };
 
 // ---------- half two (P6 to P8): every new drawing, as the game draws it ----------
-const P6 = { head: "boots", face: "stache", body: "tutu", legs: "shades" };
+const P6 = { head: "flippers", face: "stache", body: "dress", legs: "shades" };
 function partyView(t = 1.3, song = 0) {
   const v = base(t);
   v.lights = { dim: 1, color: SONG_LIGHTS[song] };
@@ -324,7 +324,7 @@ R.h2_pyramid_topple = () => {
   const c = hall(v),
     ctx = c.getContext("2d");
   drawPyramid(ctx, { snacks: { bag: 5, chain: 0.4, toppled: true } }, v.squatch, 1);
-  drawLoosePiece(ctx, "boots", 760, 470, 22, 2.2);
+  drawLoosePiece(ctx, "flippers", 760, 470, 22, 2.2);
   return crop(c, 600, 380, 360, 240, 720);
 };
 for (const phase of ["back", "glance", "face"])
