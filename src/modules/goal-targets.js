@@ -1,20 +1,21 @@
 /**
  * What the yellow outline goes round for each Chapter 1 goal, keyed "room:spot id" (the spot the goal's
  * action comes from). Positions are game positions (960 x 640), read off the locked room pictures.
- *   trace: the thing inside this box is traced from the locked picture (the box must be a little bigger
- *          than the thing and must not touch any other line).
+ *   trace: the thing inside this box is found in the locked picture, and the plain dashed box (outline.js plainOutline)
+ *          goes round its drawn bounds (the search box must be a little bigger than the thing and must not touch any other line).
  *   rect:  a doorway or opening, or a flat rectangle on a wall: the dashed line goes round this box.
- *   source: with trace, a thing the game draws itself, traced from its own drawing (a canvas the size of the game
- *          picture with only that thing on it: home-morning-art.js outlineSource). line: a thicker dashed line for it.
+ *   source: with trace, a thing the game draws itself, boxed from its own drawing (a canvas the size of the game
+ *          picture with only that thing on it: home-morning-art.js outlineSource).
  * A goal with no entry gets no outline (optional things, close-ups, and props the game draws itself,
  * which are still to do: see README "Brian's repeat complaints, as tests").
  */
 import { FLYER } from "./party-hall.js";
-import { TRACE, MORNING_THINGS, DRAWN_OUTLINE, outlineSource } from "./home-morning-art.js";
+import { TRACE, MORNING_THINGS, outlineSource } from "./home-morning-art.js";
 import { LUNCH_TRACE, lunchOutlineSource } from "./lunch-sneak-art.js";
 import { ES_BAY, OFFICE, ES_HOME } from "./escape-place.js";
 import { TALL_BOX, tallClosetSource } from "./tall-closet.js";
 import { WRING_BOX } from "./party-cleanup.js";
+import { GIFT_PLACES, NOTE_TRACE, giftOutlineSource } from "./mops-gift-art.js";
 
 // Doorways more than one goal outlines: each typed once.
 const HOME_DOOR = { rect: { x0: 912, x1: 940, y0: 358, y1: 468 } }, // home: the doorway in the right wall
@@ -32,13 +33,16 @@ export const GOAL_TARGETS = {
   "closet:dress": { trace: { x0: 30, x1: 172, y0: 188, y1: 352 } }, // the closet (party P5: dress up)
   "closet:go-party": HOME_DOOR, // party P5, dressed: out through it
   "closet:undress": { trace: { x0: 30, x1: 172, y0: 188, y1: 352 } }, // the closet (party P8c, home early: costume off)
+  // The end of Day 1, played as Mops (mops-gift.js): the floor at the foot of the bed first (PUT · rocket), then the note tied to the rocket (STAMP · note)
+  "closet:mg-put": { rect: GIFT_PLACES.floor }, // the floor at the foot of the bed, where the rocket is set down
+  "closet:mg-stamp": { trace: NOTE_TRACE, source: () => giftOutlineSource() },
   // The home morning, Day 2 (home-morning.js): one thing at a time
-  "closet:hm-rocket": { trace: TRACE.rocket, source: () => outlineSource("rocket"), line: DRAWN_OUTLINE }, // the Guardians' toy rocket
+  "closet:hm-rocket": { trace: TRACE.rocket, source: () => outlineSource("rocket") }, // the Guardians' toy rocket
   // the wardrobe (the box is in it), taller on Day 2 (tall-closet.js): traced from the home picture with it drawn on
   "closet:hm-closet": { trace: { x0: 30, x1: 172, y0: Math.floor(TALL_BOX.y0) - 8, y1: 352 }, source: () => tallClosetSource(false) },
   "closet:hm-box": { rect: pad(MORNING_THINGS.boxIn, 4) }, // the Guardian Box on the closet floor, door open
   "closet:hm-calendar": { rect: { x0: 99, x1: 167, y0: 196, y1: 279 } }, // the calendar on the wardrobe door
-  "closet:hm-lunch": { trace: TRACE.bag, source: () => outlineSource("bag"), line: DRAWN_OUTLINE }, // Mops's lunch bag by the door
+  "closet:hm-lunch": { trace: TRACE.bag, source: () => outlineSource("bag") }, // Mops's lunch bag by the door
   // Party hall
   "hall:hide": { trace: { x0: 392, x1: 494, y0: 432, y1: 556 } }, // the plant in the middle (party sneak)
   "hall:go-home": HALL_HOME_DOOR, // party P4, and the alarm
@@ -49,7 +53,7 @@ export const GOAL_TARGETS = {
   // (in the sneak only the hallway doorway is outlined, Brian 2026-11-26, lunch note 0:38; the plant and the crates
   // still hide him, and get the line only during an alarm: the plant's is "hall:hide", the crates' a drawn box)
   "hall:lu-door": { rect: { x0: 912, x1: 940, y0: 257, y1: 345 } }, // the doorway to the hallway (hall v2, back corner)
-  "hall:lu-snack": { trace: LUNCH_TRACE.plate, source: () => lunchOutlineSource("plate"), line: DRAWN_OUTLINE }, // the plate of snack cakes
+  "hall:lu-snack": { trace: LUNCH_TRACE.plate, source: () => lunchOutlineSource("plate") }, // the plate of snack cakes
   "hall:d2-GO-home": HALL_HOME_DOOR,
   // Hallway
   "passage:d2-GO-hall": { rect: { x0: 20, x1: 48, y0: 266, y1: 354 } }, // the doorway to the hall (left; the walk uses it)

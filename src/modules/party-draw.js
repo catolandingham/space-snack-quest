@@ -15,12 +15,12 @@ import { HALL, BANNER, CAST, DANCE_SPOT } from "./party-hall.js";
 import { drawVentPull, VENTS } from "./vent-pull.js";
 import { HALL_BASELINES, depthItems } from "./room-model.js";
 import { cutoutDepthItems } from "./picture-cutout.js";
-import { OUTLINE, highlightLine } from "./outline.js";
 import { drawCones } from "./party-watch.js";
 import { STARE } from "./party-stare.js";
 import { armEnds } from "./squatch-art.js";
 import { drawOctopusArmsOut, drawHug } from "./party-octopus-art.js";
 import { walkArms } from "./party-shirt-art.js";
+import { drawVentTufts } from "./vent-vacuum.js";
 import { drawBanner, drawBand, drawPerson, LOOKS, drawTripod, drawAlarmFlash, drawPartyLights, drawOutfit, drawFlyer, drawTuft, drawMark, drawShout, drawWarning, drawMicStand } from "./party-art.js";
 import { ballHidesWear } from "./ball-wear.js";
 
@@ -107,8 +107,6 @@ export function drawHall(ctx, E, guestArt, view) {
   view.banner !== false && drawBanner(ctx, BANNER, view.banner ? view.banner.glow || 0 : 0, t);
   view.alarm && drawAlarmFlash(ctx, HALL.alarm, t);
   view.lights && drawPartyLights(ctx, DANCE_SPOT, t, view.lights.dim, view.lights.color);
-  // the dance spot's gold dashed outline, pulsing gently like every usable thing's, whenever he can dance there
-  view.danceRing && drawDanceRing(ctx, t);
   const sq = view.squatch;
   // (round 9, fix 39: "tucked", no ordinary person's cone, only while he is hidden or rolled up)
   const drawn = drawCones(ctx, view.cones || [], sq || { x: -999, y: -999 }, !sq || sq.pose !== "stand" || !!view.unseen, !!view.allCones, view.noteCone, !!view.fooled, !!sq && ["hidden", "ball", "under"].includes(sq.pose));
@@ -154,7 +152,8 @@ export function drawHall(ctx, E, guestArt, view) {
   drawOrder(people).forEach((p) => p.f());
   sq && sq.pose === "peek" && drawPeek(ctx, E, sq, sqScale);
   view.eyes && E.drawEyes(ctx, view.eyes.x, view.eyes.y);
-  for (const tf of view.tufts || []) drawTuft(ctx, tf.x, tf.y, tf.s || 10, tf.rot || 0);
+  // (tufts, stuck on the vent's grate or in the air, go over everyone, Squatch too: Brian, 2026-12-05, answer 3)
+  drawVentTufts(ctx, view.tufts, view.vacuum, (c, x, y, s, r) => drawTuft(c, x, y, s || 10, r || 0));
   // Over everything: the "?" and "!" over watchers, the shout, and the warning sign over Squatch.
   for (const m of view.marks || []) drawMark(ctx, m.x, m.y, m.mark, m.size || 30, t, m.q || null);
   view.shout && drawShout(ctx, view.shout.x, view.shout.y, t);
@@ -169,17 +168,4 @@ export function drawHall(ctx, E, guestArt, view) {
  */
 export function drawOrder(people) {
   return people.map((p, i) => ({ p, i })).sort((a, b) => a.p.y - b.p.y || a.i - b.i).map((x) => x.p);
-}
-
-/**
- * The dance spot on the floor outlined the way the game outlines every usable thing (outline.js OUTLINE: gold,
- * dashed, outside the spot, pulsing gently as bridge.js drawGoalOutline does). Brian 2026-11-25, showing-5 note 4.
- */
-export function drawDanceRing(ctx, t) {
-  ctx.save();
-  highlightLine(ctx, t);
-  ctx.beginPath();
-  ctx.ellipse(DANCE_SPOT.x, DANCE_SPOT.y, DANCE_SPOT.rx + OUTLINE.width, DANCE_SPOT.ry + OUTLINE.width, 0, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.restore();
 }

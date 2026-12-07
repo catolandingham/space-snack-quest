@@ -1,6 +1,6 @@
 /**
  * Pickup day in the vent room (round 9, fixes 74, 76, 78 (b) and 80; Brian 2026-11-28, Snack Quest Chat): the things
- * drawn over the locked vent room picture (docs/locked-rooms/vent-room-empty-v1.png, never changed): two toy boomerangs poking
+ * drawn over the locked vent room picture (docs/locked-rooms/vent-room-empty-v2.png, never changed): two toy boomerangs poking
  * out of the TOYS box, the Infinite Nerf beside them, Mops's cleaning caddy on the floor with the spare blue jacket
  * folded on top, and a shiny steel panel on the back wall where the two goats see themselves ("Two goats."). Every
  * drawing here is NEW and waits for Brian's yes. No words, except "INFINITE NERF" on the blaster's side (Brian's own

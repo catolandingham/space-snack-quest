@@ -6,11 +6,14 @@ import { strokeBehindPeople } from "./drawn-bounds.js";
  * the floor, never an arrow ("It's just supposed to be the outline of the actual place we're supposed to
  * go" G#292; "outside of the object and dashed" G#438; "important it's in yellow" G#430).
  *
- * The shape is traced from the pixels of the thing as it is drawn (a locked room picture, or the game's
- * own drawing), so it follows the real outline of whatever is there: a pot and its leaves, a bin, a door.
+ * The shape is a rubber band (Brian 2026-12-05: "normal dashes - not swirls, but around the shape of the thing", then, shown
+ * a plain box, "Is there no in between where it hugs tight like in the previous version, but doesn't look all wavy?" and he
+ * picked "Band" from stills): the same dashed gold line, round the convex hull of the thing's real drawn pixels, padded 4 px,
+ * at most 12 straight sides with slightly rounded corners. Never a line that follows every bump.
  *
- *   traceOutline(rgba, w, h, opts) -> Uint8Array mask of the dashed line (1 = yellow, 0 = nothing)
- *   outlineCanvas(source, box, opts) -> { canvas, x, y } ready to draw at (x, y) in game positions
+ *   thingMask(rgba, w, h)       the thing's own pixels
+ *   bandPoints(mask, pad)       the hull's corners;  bandOutline(ctx, points) strokes it (the goal outline of a thing in a picture or drawn by the game)
+ *   plainOutline(ctx, box, pad) a rounded box: the goal outline of a flat rect (doorway, wall) and highlightBox round a person or a box the game draws
  */
 
 // How far outside the thing the line sits, how thick it is, and how long the dashes are (game pixels).
@@ -34,6 +37,15 @@ export function highlightLine(ctx, t = 0, screen = null) {
   ctx.lineCap = "butt";
   ctx.shadowBlur = 0;
 }
+/**
+ * The one shape of the yellow highlight: the gold dashed line (highlightLine, set up by the caller or here) round the
+ * box `b` (x0, y0, x1, y1), `pad` outside it, with rounded corners. Strokes on `ctx` as it is; nothing is hidden here.
+ */
+export function plainOutline(ctx, b, pad = 4) {
+  ctx.beginPath();
+  ctx.roundRect(b.x0 - pad, b.y0 - pad, b.x1 - b.x0 + pad * 2, b.y1 - b.y0 + pad * 2, 8);
+  ctx.stroke();
+}
 /** The one highlight round a box (x0, y0, x1, y1) with rounded corners, `pad` outside it. */
 export function highlightBox(ctx, b, t = 0, pad = 4, screen = null) {
   // (Brian 2026-11-29: the line is covered by the real pixels of anyone standing in front of the thing, in every room: drawn-bounds.js;
@@ -41,12 +53,75 @@ export function highlightBox(ctx, b, t = 0, pad = 4, screen = null) {
   const stroke = (c) => {
     c.save();
     highlightLine(c, t, screen);
-    c.beginPath();
-    c.roundRect(b.x0 - pad, b.y0 - pad, b.x1 - b.x0 + pad * 2, b.y1 - b.y0 + pad * 2, 8);
-    c.stroke();
+    plainOutline(c, b, pad);
     c.restore();
   };
   screen ? stroke(ctx) : strokeBehindPeople(ctx, b, stroke);
+}
+
+const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+function hull(p) {
+  p = [...p].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const lo = [], up = [];
+  for (const q of p) { while (lo.length > 1 && cross(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+  for (const q of [...p].reverse()) { while (up.length > 1 && cross(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+  return lo.slice(0, -1).concat(up.slice(0, -1));
+}
+// Cuts a convex polygon down to `n` corners without ever moving inside it: drop the edge whose two neighbouring sides, extended, meet
+// soonest outside it (the new corner), so the polygon only grows and every pixel it enclosed stays enclosed.
+function shrink(p, n) {
+  p = [...p];
+  while (p.length > n) {
+    const L = p.length;
+    let best = -1, bq = null, ba = Infinity;
+    for (let i = 0; i < L; i++) {
+      const a = p[(i + L - 1) % L], b = p[i], c = p[(i + 1) % L], d = p[(i + 2) % L];
+      // lines a->b and d->c meet at q, beyond the edge b->c
+      const r = [b[0] - a[0], b[1] - a[1]], t = [c[0] - d[0], c[1] - d[1]], den = r[0] * t[1] - r[1] * t[0];
+      if (Math.abs(den) < 1e-9) continue;
+      const u = ((d[0] - a[0]) * t[1] - (d[1] - a[1]) * t[0]) / den, v = ((d[0] - a[0]) * r[1] - (d[1] - a[1]) * r[0]) / den;
+      if (u < 1 || v < 1) continue; // (the sides diverge: no corner beyond the edge)
+      const q = [a[0] + r[0] * u, a[1] + r[1] * u], area = Math.abs(cross(b, q, c)) / 2;
+      if (area < ba) { ba = area; best = i; bq = q; }
+    }
+    if (best < 0) break;
+    const j = (best + 1) % L;
+    p[best] = bq;
+    p.splice(j, 1);
+  }
+  return p;
+}
+/**
+ * The rubber band (Brian 2026-12-05, picked from stills): the convex hull of the thing's own pixels (`M` = { m: mask, w, h, x, y }, the mask from
+ * thingMask, placed at game position x, y), padded `pad` outside, cut down to at most 12 corners. Straight sides, nothing wavy.
+ */
+export function bandPoints(M, pad = 4) {
+  if (M.band) return M.band; // (kept with the mask: the thing's pixels do not change)
+  const { m, w, h } = M, pts = [];
+  const on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && m[y * w + x];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (m[y * w + x] && !(on(x + 1, y) && on(x - 1, y) && on(x, y + 1) && on(x, y - 1)))
+    pts.push([x + M.x, y + M.y], [x + 1 + M.x, y + M.y], [x + M.x, y + 1 + M.y], [x + 1 + M.x, y + 1 + M.y]);
+  if (!pts.length) return (M.band = []);
+  let H = hull(pts);
+  const pp = [];
+  for (const [x, y] of H) for (let k = 0; k < 16; k++) pp.push([x + pad * Math.cos((k * Math.PI) / 8), y + pad * Math.sin((k * Math.PI) / 8)]);
+  return (M.band = shrink(hull(pp), 12));
+}
+/** Strokes the band round `P` (bandPoints) on `c` as it is set up (highlightLine): straight dashed sides, slightly rounded corners (radius `r`). */
+export function bandOutline(c, P, r = 7) {
+  if (P.length < 3) return;
+  c.beginPath();
+  const n = P.length;
+  for (let i = 0; i < n; i++) {
+    const a = P[(i + n - 1) % n], b = P[i], d = P[(i + 1) % n];
+    const t = (q, f) => [b[0] + (q[0] - b[0]) * f, b[1] + (q[1] - b[1]) * f];
+    const la = Math.hypot(a[0] - b[0], a[1] - b[1]), ld = Math.hypot(d[0] - b[0], d[1] - b[1]);
+    const p1 = t(a, Math.min(0.4, r / la)), p2 = t(d, Math.min(0.4, r / ld));
+    i ? c.lineTo(p1[0], p1[1]) : c.moveTo(p1[0], p1[1]);
+    c.quadraticCurveTo(b[0], b[1], p2[0], p2[1]);
+  }
+  c.closePath();
+  c.stroke();
 }
 
 const near = (a, b, tol) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) <= tol;
@@ -134,78 +209,4 @@ function grow(mask, w, h, r) {
       }
     }
   return out;
-}
-
-/**
- * The dashed line: a band `width` thick, `gap` outside the thing, cut into dashes by the angle around the
- * thing's middle so each dash is about `dash` long along the line.
- */
-export function traceOutline(rgba, w, h, opts = {}) {
-  const { gap, width, dash, tolerance } = { ...OUTLINE, ...opts };
-  const thing = thingMask(rgba, w, h, tolerance);
-  let sx = 0,
-    sy = 0,
-    count = 0;
-  for (let k = 0; k < w * h; k++)
-    if (thing[k]) {
-      sx += k % w;
-      sy += Math.floor(k / w);
-      count++;
-    }
-  const line = new Uint8Array(w * h);
-  if (!count) return line;
-  const cx = sx / count,
-    cy = sy / count;
-  const inner = grow(thing, w, h, gap),
-    outer = grow(thing, w, h, gap + width);
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) {
-      const k = y * w + x;
-      if (!outer[k] || inner[k]) continue;
-      const r = Math.hypot(x - cx, y - cy) || 1,
-        along = Math.atan2(y - cy, x - cx) * r;
-      if (Math.floor((along + 1e4 * dash) / dash) % 2 === 0) line[k] = 1;
-    }
-  return line;
-}
-
-/**
- * Traces the thing inside `box` (game positions: { x0, x1, y0, y1 }) of `source`, an image or canvas drawn
- * over the whole 960 x 640 game picture (a locked room picture of any size is scaled to that). The box is
- * padded so the line fits outside the thing. Returns a canvas to draw at (x, y), or null without a document.
- */
-export function outlineCanvas(source, box, opts = {}) {
-  if (typeof document === "undefined") return null;
-  const { gap, width, color } = { ...OUTLINE, ...opts };
-  const pad = Math.ceil(gap + width) + 2;
-  const x = Math.floor(box.x0) - pad,
-    y = Math.floor(box.y0) - pad,
-    w = Math.ceil(box.x1 - box.x0) + 2 * pad,
-    h = Math.ceil(box.y1 - box.y0) + 2 * pad;
-  const sw = source.naturalWidth || source.width,
-    sh = source.naturalHeight || source.height;
-  const cut = document.createElement("canvas");
-  cut.width = w;
-  cut.height = h;
-  const cx = cut.getContext("2d", { willReadFrequently: true });
-  // Copy the box (in game positions) out of the source at game scale.
-  cx.drawImage(source, (x * sw) / 960, (y * sh) / 640, (w * sw) / 960, (h * sh) / 640, 0, 0, w, h);
-  // The edge of the padded copy must be background; the padding is filled from the box's own edge row.
-  const rgba = cx.getImageData(0, 0, w, h).data;
-  const line = traceOutline(rgba, w, h, opts);
-  const out = document.createElement("canvas");
-  out.width = w;
-  out.height = h;
-  const ox = out.getContext("2d");
-  const img = ox.createImageData(w, h);
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
-  for (let k = 0; k < w * h; k++)
-    if (line[k]) {
-      img.data[k * 4] = r;
-      img.data[k * 4 + 1] = g;
-      img.data[k * 4 + 2] = b;
-      img.data[k * 4 + 3] = 255;
-    }
-  ox.putImageData(img, 0, 0);
-  return { canvas: out, x, y };
 }

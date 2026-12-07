@@ -60,7 +60,7 @@ const song = await page.evaluate(async () => {
         const hit = b.x < b.head.x + b.head.w && b.x + b.w > b.head.x && top < b.head.y + b.head.h && top + b.h + 16 > b.head.y;
         faces.push({ who: b.who, hit });
       }
-      if (/Stay in here/.test(c.b.text)) break;
+      if (/\.\.\.stay well\./.test(c.b.text)) break; // (the day's goodbye saying ends the goodbye, goodbyes.js)
     }
     n.bt = 1;
     ss.opTap();
@@ -90,7 +90,7 @@ g.check("they sing where they stand: nobody walks for the song (their dance afte
 g.check("Squatch sings first, Mops answers with the old line", song.lines[0] === "♪ I'm floating in space! ♪" && song.lines[1] === "♪ Weeee-eenn-nnttt! ♪", song.lines);
 // (the sing-along, 2026-11-29: a tap on the first lyric has Squatch sing once more on the last one, before the goodbye)
 const spoken = song.lines.filter((l) => !/^♪/.test(l));
-g.check("then the goodbye: I have to go to work now. / Stay in here.", spoken[0] === "I have to go to work now." && spoken[1] === "Stay in here.", song.lines);
+g.check("then the goodbye: I have to go to work now. / Stay in here.", spoken[0] === "I have to go to work now." && spoken[1] === "Stay in here." && spoken[2] === "Stay hidden..." && spoken[3] === "...stay well.", song.lines);
 g.check("Mops and Squatch face each other while they sing", song.facing, song);
 g.check("Mops never rocks", !song.sway);
 g.check("he is in the singing pose for his line", song.pose === "sing", song.pose);

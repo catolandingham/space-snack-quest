@@ -2,26 +2,28 @@
  * P6, the party in disguise (party plan P6; restart: just inside his door, the same outfit, the song that was
  * playing, the stars from snacks kept). Free play with no goal chips and no outlines after he walks in ("Optional
  * things: They discover them", 2026-11-22). The guests mill between the dance floor, the bar and the photo spot,
- * stopping to dance. The band plays three songs and the room's light changes with each; after the third, closing
- * time (P8b). Closing comes early once he has danced and done two other toys (the band goes straight to its last
- * song); otherwise the songs last COOL_HAT_SECONDS in all (a tuning pin: name and value unchanged).
+ * stopping to dance. Nothing starts by itself (Brian 2026-12-05): Squatch sways on the floor, walks up to someone and
+ * presses TALK, and that person's game starts (party-game-starts.js: five games, a loss counts, back on the floor
+ * after each). The band plays three songs and the room's light changes with each. Closing time (P8b) comes when all
+ * the games are done, or when the floor clock runs out: COOL_HAT_SECONDS in all (a tuning pin: name and value
+ * unchanged), counting only floor time, so it stands still during a game (Brian 2026-12-06, clicked).
  * In a whole disguise no cone is drawn (Brian 2026-11-30) and a guest whose sight holds him shows "?" only; nobody ever looks twice: nothing tips, and a piece
  * comes off only in the two big moments, the snack pyramid crashing and the octopus's second hug (Brian 2026-11-24,
  * "Lose it all"). Once a piece is gone and fur shows, guests act as in P2: "?" then "!", and the one capture rule
- * (party-alarm.js) starts P7. The toys are in party-toys.js and party-octopus.js, the snack bar in party-snacks.js
- * (GRAB · snacks at the bar opens it), the dance in party-dance.js.
+ * (party-alarm.js) starts P7. The octopus is in party-octopus.js, the snack bar in party-snacks.js (TALK · bartender
+ * opens it), the dance in party-dance.js (TALK · dancer and TALK · Isfred open it).
  */
-import { BAND_FADE, bandTrackNow } from "./party-band-order.js";
 import { drawDanceWords } from "./dance-words.js";
+import { drawDanceBandLine } from "./dance-band-line.js";
 import { drawDanceStars } from "./party-dance-stars.js";
 import { partyLine } from "./party-lines.js";
-import { MILL, DANCE_SPOT, SNACK_SPOT, PYRAMID, CAST, HALL, stepTo, stepClear, CLEAR_OF_SQUATCH, barIsNext } from "./party-hall.js";
+import { MILL, DANCE_SPOT, SNACK_SPOT, PYRAMID, HALL, stepTo, stepClear, CLEAR_OF_SQUATCH } from "./party-hall.js";
 import { coneSees, lookAt, towardStage, SEEN_TOO_LONG_SECONDS } from "./party-watch.js";
 import { startAlarm, ALARM } from "./party-alarm.js";
-import { tickVent } from "./party-vent.js";
+import { tickVent, TUFT_PUFF } from "./party-vent.js";
 import { furShows, anyWorn, wornNow, tickPieces, knockNext, knockOff, nextSpot, pickUpPiece } from "./party-outfit.js";
-import { tickConga, congaTail, congaBox } from "./party-toys.js";
-import { tickPhoto, startPhoto, goBack, photoActive, photoOpen, photoDone, photoSeen, drawGroupPolaroid, PHOTO, PHOTO_BONUS, PHOTO_ROW, POLAROID_LABEL } from "./party-photo.js";
+import { bandTrackNow } from "./party-band-order.js";
+import { talkSpots, allDone, tripOn, finishGame, startBalloon, beginBalloon, endBalloon } from "./party-game-starts.js";
 import { tickOctopus, chasing, OCT, lunge, startChase } from "./party-octopus.js";
 import { inHallwayZone, startBounce, tickBounce } from "./party-hallway.js";
 import { openSnacks, tickTopple, snackRecord, SNACK_LOOK_SECONDS } from "./party-snacks.js";
@@ -38,17 +40,12 @@ export const COOL_HAT_SECONDS = 180;
 export const SONG_SECONDS = COOL_HAT_SECONDS / 3;
 // PLACEHOLDER for Brian: coming back to the party after hiding at home, at least this much of it is left.
 export const BACK_MIN_SECONDS = 60;
-// Seconds of nothing between the guests' clap for his dance and the group photo's start, when he leaves his first
-// dance before the first song ends (Brian 2026-11-26, showing 6: "Seems to be a long break after finishing dance now
-// and picture?"; the photo waited for the song's end, 28 seconds in that video). The first song ends early instead.
-export const PHOTO_AFTER_DANCE = 0.5;
 // PLACEHOLDERS for Brian:
-//   firstMinute  his first minute in the hall: the octopus waits
 //   mill, stops  how slowly guests mill and how long they stop to dance
 //   shake        how long he shakes when a piece is knocked off
 //   clearOf      guests walking go round Squatch this far from him (nobody walks through anybody); giveWay  how long a
 //                group waits when he stands on the spot it is heading for, before it heads for another
-export const FREE = Object.freeze({ firstMinute: 60, mill: 38, stops: [5, 7, 6, 8], shake: 0.4, clearOf: CLEAR_OF_SQUATCH, giveWay: 1.5 });
+export const FREE = Object.freeze({ mill: 38, stops: [5, 7, 6, 8], shake: 0.4, clearOf: CLEAR_OF_SQUATCH, giveWay: 1.5 });
 // Who mills together: the dancing pair, the robot (his partner the octopus heads for the snacks), the glancer. The
 // camera tourist stays with his camera.
 const UNITS = Object.freeze([["teal", "stilt"], ["robot"], ["backpack"]]);
@@ -89,11 +86,6 @@ export function createFreePlay(h) {
       flash: 0,
       shake: 0,
       flyer: "bed",
-      // the one group photo, when the first song ends (party-photo.js); a restart after it does not bring it again,
-      // and "after it" means once the picture was taken, not once everyone is back in place: a catch in the walk back
-      // (still in the row 2 s after the click, #46) brought the whole photo round again after every LOCKUP, and the
-      // kid-play robot went photo, caught, photo, caught for 400 s (2026-11-28)
-      shot: keep.shot && (keep.shot.phase === "done" || (keep.done && keep.done.photo)) ? { phase: "done" } : null,
       // the dance's speed he reached, and what it has paid (a restart keeps both: no farming by restarting)
       danceLevel: keep.danceLevel || 0,
       dancePay: keep.dancePay || {},
@@ -113,8 +105,6 @@ export function createFreePlay(h) {
     Object.assign(p, { leftDoor: false, scene: "P6", phase: "free", alarm: null, band: true, lights: true, lost: false, calmed: false, choice: "", mopsIn: false, seenBy: "", seenT: 0, stare: null, bounce: null, pose: "stand" });
     for (const g of Object.values(p.people)) Object.assign(g, { task: "", wait: 0 });
     p.oct && Object.assign(p.oct, { mode: "back", arms: 0 });
-    // an alarm in the middle of the photo moment: it is over, and the band walks back to the stage first
-    photoActive(p) && ((p.band = false), goBack(p));
     const left = (2 - p.song) * SONG_SECONDS + (SONG_SECONDS - p.songT);
     left < BACK_MIN_SECONDS && ((p.song = 2), (p.songT = SONG_SECONDS - BACK_MIN_SECONDS));
     // the band's track at once (party.js keeps it right every frame after)
@@ -218,20 +208,23 @@ export function createFreePlay(h) {
   function endToys(p) {
     p.dance && closeDance(p, true);
     snackShut(p, h);
-    p.conga && (p.conga.joined = false);
-    // the photo moment ends where it is (the Polaroid closes; everyone walks back once the party goes on)
-    if (photoActive(p)) (p.shot.phase === "polaroid" && closeFullScreen(), goBack(p));
+    // Hit Balloon (its own page, once it is in the build) ends with the alarm too
+    endBalloon(p);
+    p.trip = false;
     // the octopus drops his arms and lets go
-    chasing(p.oct) && (p.oct.mode === "hug" && h.control(true), Object.assign(p.oct, { mode: "back", rest: OCT.rest, arms: 0 }));
+    chasing(p.oct) && (p.oct.mode === "hug" && h.control(true), Object.assign(p.oct, { mode: "back", arms: 0 }));
   }
 
   // ---------- the dance ----------
-  function openDance(p) {
+  // `kind`: "friend" (TALK · dancer: the teal guest's challenge) or "official" (TALK · Isfred: his show for the room);
+  // the same dance screen and rules, each counts on its own (party-game-starts.js).
+  function openDance(p, kind = "friend") {
     const e = E();
     h.control(false);
     // at the speed he reached last time (Brian 2026-11-25: leaving and coming back keeps his speed)
     p.dance = newDance(p.danceLevel || 0);
     p.dance.song = p.song;
+    p.dance.kind = kind;
     h.sound.one("cheer");
     danceView = openFullScreen({
       label: "dance",
@@ -240,6 +233,8 @@ export function createFreePlay(h) {
         const q = h.P();
         if (!q || !q.dance) return;
         drawDanceCloseUp(ctx, w, hgt, h.guests, wornNow(q), t, q.dance, q.song);
+        // the band's Stormtop line as the dance starts (Brian 2026-11-30; dance-band-line.js)
+        drawDanceBandLine(ctx, w, hgt, q.dance);
         drawDanceWords(ctx, w, hgt, q.dance);
         drawDanceStars(ctx, w, hgt, q.dance);
         q.dance.over && drawDanceEnd(ctx, w, hgt, "", q.dance.level);
@@ -258,84 +253,17 @@ export function createFreePlay(h) {
     });
   }
   // `forAlarm`: the alarm closes it (control stays off for the capture rule). Otherwise the guests clap and he has
-  // control again; the dance counts once he has hit his first three spots.
+  // control again. The dance counts once he has hit his first three spots, or once the routine is over (a miss still
+  // finishes it: it cannot be lost).
   function closeDance(p, forAlarm) {
-    const tried = danceTried(p.dance);
+    const tried = danceTried(p.dance) || !!p.dance.over,
+      kind = p.dance.kind === "official" ? "official" : "dance";
     closeFullScreen();
     danceView = null;
     p.dance = null;
     if (forAlarm) return;
-    tried && ((p.done.dance = true), (p.clap = DANCE.clap), h.sound.one("clap"));
-    // the group photo follows the clap at once (the first song ends early): no long wait with nothing happening. (A
-    // first dance over before the first song's conga, CONGA.start, skips that conga; the next song has its own.)
-    tried && p.song === 0 && !p.shot && !p.done.conga && (p.congaOwed = true);
-    tried && p.song === 0 && !p.shot && (p.songT = Math.max(p.songT, SONG_SECONDS - DANCE.clap - PHOTO_AFTER_DANCE));
+    tried && (finishGame(p, kind), (p.clap = DANCE.clap), h.sound.one("clap"));
     h.control(true);
-  }
-
-
-  // ---------- the group photo ----------
-  // The first song has ended: the band stops, and everyone sets off for the row (party-photo.js).
-  function beginPhoto(p) {
-    p.conga && ((p.conga.on = false), (p.conga.joined = false));
-    chasing(p.oct) && p.oct.mode === "hug" && h.control(true);
-    // (after the photo he walks back to the snacks and rests before he chases anyone)
-    p.oct && Object.assign(p.oct, { mode: "back", rest: OCT.rest, arms: 0 });
-    p.band = false;
-    // the song ends on a fade, not a record scratch, and the crowd cheers and claps (Brian 2026-11-26: "really abrupt
-    // transition from them singing to stopping")
-    h.sound.song(-1, BAND_FADE);
-    h.sound.one("cheer");
-    h.sound.one("clap");
-    // the hall settles first; the pose, the call, the camera and the rows follow one at a time (party-photo.js)
-    startPhoto(p);
-  }
-  // JOIN · photo: he walks into the gap left for him in the front row and stands there, facing the camera.
-  function join(p) {
-    const e = E();
-    h.control(false);
-    e.walkOff();
-    e.queue([
-      e.until((dt) => !h.P() || !photoOpen(h.P()) || e.step("sq", PHOTO_ROW.squatch.x, PHOTO_ROW.squatch.y, PHOTO.join, dt)),
-      e.run(() => {
-        const q = h.P();
-        if (!q || q.scene !== "P6") return;
-        // too late (the click came while he walked): he just has control again
-        if (!photoOpen(q)) return void h.control(true);
-        e.still("sq");
-        e.face("sq", 1);
-        q.shot.in = true;
-        h.chip("");
-      }),
-    ]);
-  }
-  // The Polaroid of the group fills the screen; a tap closes it, and everyone walks back.
-  function openPolaroid(p) {
-    const e = E();
-    let shown = 0;
-    const art = {
-      adult: e.hallSizes().adult,
-      sqScale: e.hallSizes().squatch,
-      squatch: (ctx, x, y, scale) => e.drawSquatch(ctx, x, y, scale, { f: 1 }),
-      guest: (ctx, id, x, y, tall) => h.guests.drawId(ctx, id, x, y, tall, 0),
-    };
-    openFullScreen({
-      label: POLAROID_LABEL,
-      restart: () => e.restartPart(),
-      draw(ctx, w, hgt, t) {
-        const q = h.P();
-        if (!q || !q.shot) return;
-        shown = t;
-        drawGroupPolaroid(ctx, w, hgt, art, wornNow(q), t / 0.5);
-      },
-      pointer(kind) {
-        const q = h.P();
-        if (kind !== "down" || shown < PHOTO.closeAfter || !q || !q.shot || q.shot.phase !== "polaroid") return;
-        closeFullScreen();
-        goBack(q);
-        h.control(true);
-      },
-    });
   }
 
   // ---------- every frame ----------
@@ -347,66 +275,27 @@ export function createFreePlay(h) {
     if (p.scene === "P7") return;
     if (paused) return;
     p.ft += dt;
-    const first = p.ft < FREE.firstMinute;
-    // the songs, and closing time
-    photoActive(p) || (p.songT += dt);
-    // (the song's end waits for a push back at the hallway doorway and its line to finish, for a hug to let go, and
-    // for the pyramid's crash and the stare to be over: one moment at a time)
-    if (p.songT >= SONG_SECONDS && !(p.dance && p.dance.t < DANCE.least) && !p.bounce && !chasing(p.oct) && !photoActive(p) && !crashing(p)) {
-      // the first song ends: the group photo, once (the second song starts when everyone is back)
-      if (p.song === 0 && !photoDone(p)) return void (p.dance || p.snack ? (p.dance && closeDance(p), snackShut(p, h)) : beginPhoto(p));
-      if (p.song >= 2) return void (p.dance || p.snack ? (p.dance && closeDance(p), snackShut(p, h)) : h.toClosing());
-      p.song += 1;
-      p.songT = 0;
-    }
-    p.dance && (danceFrame(p, dt, h), p.dance.song !== p.song && p.dance.t >= DANCE.least && closeDance(p));
-    // (trying the hallway doorway is not a toy: Brian 2026-11-24)
-    const others = ["conga", "photo", "snacks", "octopus"].filter((k) => p.done[k]).length;
-    // (never before the group photo has had its moment: it comes when the first song ends)
-    if (p.done.dance && others >= 2 && p.song < 2 && !p.early && photoDone(p)) ((p.early = true), (p.song = 2), (p.songT = 0));
+    // The floor clock (Brian 2026-12-06, clicked): the party's 3 minutes count only the time on the floor, so it stands
+    // still while a game is on (party-game-starts.js tripOn). The songs share it.
+    tripOn(p) || (p.songT += dt);
+    p.dance && danceFrame(p, dt, h);
+    // the routine is over (a miss still finishes it): the friend's or Isfred's dance counts, he can dance again or go back
+    p.dance && p.dance.over && finishGame(p, p.dance.kind === "official" ? "official" : "dance");
+    // The night ends when every game is done, or when the third song's floor time is up. It waits for a push back at
+    // the hallway doorway and its line to finish, for a hug to let go, for the pyramid's crash and the stare to be
+    // over, and for any game still on (one moment at a time); then the ending the game already has plays.
+    const idle = !tripOn(p) && !p.bounce && !crashing(p);
+    if (idle && (allDone(p) || (p.song >= 2 && p.songT >= SONG_SECONDS))) return void h.toClosing();
+    // the next song (the lights change); the floor time is the same 3 minutes
+    if (p.songT >= SONG_SECONDS && p.song < 2) ((p.song += 1), (p.songT = 0));
     p.clap = Math.max(0, p.clap - dt);
     p.shake = Math.max(0, p.shake - dt);
     p.stare && (p.stare.t -= dt) <= 0 && (p.stare = null);
     mill(p, dt);
     const stand = free && p.pose === "stand" && !p.dance && !p.snack;
-    // the conga line
-    const cg = tickConga(p, dt, p.songT, s, {
-      canJoin: stand,
-      steering: e.steering(),
-      tow: (to, speed, dt2) => e.step("sq", to.x, to.y, speed, dt2),
-    });
-    cg === "join" && ((p.done.conga = true), h.sound.one("conga"));
-    p.conga && p.conga.joined && (p.congaBeat = (p.congaBeat || 0) + dt) > 0.8 && ((p.congaBeat = 0), h.sound.one("conga"));
-    // the group photo
-    const ph = tickPhoto(p, dt, s);
-    // the Croc Boys pose and the crowd claps; one Croc Boy calls it from the stage (Brian 2026-11-25); everyone in
-    // place: the gap glows and only now the chip and JOIN · photo
-    ph === "pose" && ((p.clap = PHOTO.pose), h.sound.one("clap"));
-    ph === "call" && e.ambient("band", partyLine("band-group-photo"));
-    // (the chip and JOIN · photo come with the count: before it, stepping in gets him seen, #46)
-    ph === "cheese" && (h.chip("chip-join-photo"), h.sound.one("beep"), (p.talker = "camera"), e.ambient("tourist", partyLine("guest-cheese")));
-    (ph === "click" || ph === "photo") && E().get("ch1Chip") === partyLine("chip-join-photo") && h.chip("");
-    ph === "beep" && h.sound.one("beep");
-    if (ph === "click" || ph === "photo") ((p.flash = PHOTO.flash), h.sound.one("flash"));
-    ph === "photo" && (p.done.photo || ((p.done.photo = true), e.addStars(PHOTO_BONUS, "photo")), h.sound.one("cheer"), h.sound.one("zzzt"));
-    ph === "click" && p.shot.in && h.control(true);
-    ph === "close-up" && openPolaroid(p);
-    // (fix 16) after the dance and the photo, the bar is next: its goal chip while it is (the outline: party-view.js)
-    const barNext = barIsNext(p),
-      barChip = partyLine("chip-bar-snack");
-    barNext && !E().get("ch1Chip") ? h.chip("chip-bar-snack") : !barNext && E().get("ch1Chip") === barChip && h.chip("");
-    // everyone is back and the band is on the stage: the second song
-    ph === "done" && ((p.band = true), (p.song = 1), (p.songT = 0), h.sound.song(bandTrackNow(p)));
-    // standing in his place in the row before the 3-2-1, or still there 2 s after the click: they see him (#46)
-    if (!p.alarm && p.pose === "stand" && photoSeen(p, s, dt, free)) {
-      const row = ["teal", "backpack", "octopus-guest", "robot", "stilt"].map((id) => [id, p.people[id]]).filter(([, g]) => g);
-      row.sort((a, b) => Math.hypot(a[1].x - s.x, a[1].y - s.y) - Math.hypot(b[1].x - s.x, b[1].y - s.y));
-      goBack(p);
-      return void alarm(p, row.length ? row[0][0] : "teal", s, "where-hall");
-    }
-    // the octopus (he stands in the photo's row with the others until it is over)
+    // the octopus (nothing starts him: Squatch walks up and presses TALK · octopus, which sets `talk`)
     // (he does not start, or move in, while the pyramid is crashing or everyone is staring: one moment at a time)
-    const oc = photoActive(p) && p.shot.phase !== "back" ? "" : tickOctopus(p, dt, s, { firstMinute: first, canChase: stand && !crashing(p), hidden: p.pose !== "stand" });
+    const oc = tickOctopus(p, dt, s, { canChase: stand && !crashing(p), hidden: p.pose !== "stand" });
     if (oc === "notice") {
       h.sound.one("hiccup");
       // The first time (Brian 2026-11-25, showing-5 note 7): his line, then he lunges and gives Squatch a first,
@@ -431,21 +320,22 @@ export function createFreePlay(h) {
           const q = h.P();
           if (!q || q.scene !== "P6") return;
           startChase(q);
-          // (an alarm or the photo may have ended the octopus's chase meanwhile: then no chip)
+          // (an alarm may have ended the octopus's chase meanwhile: then no chip)
           chasing(q.oct) && h.chip("chip-octopus-escape");
           h.control(true);
         }),
       ]);
     } else if (oc === "letgo" || oc === "off") {
       h.control(true);
-      oc === "off" && (knock(p, s, scale), h.chip(""));
+      // (a second hug that knocks a piece off ends his game: a loss counts as done, Brian 2026-12-05)
+      oc === "off" && (knock(p, s, scale), h.chip(""), finishGame(p, "octopus"));
     }
     // his 20 seconds are up: a bored sigh, his arms drop, and he walks back to the snacks
     oc === "bored" && (h.sound.one("huff"), h.chip(""));
     // he tires in his last seconds (a huff); when he gives up (bored, or Squatch hid) "Escaped!" pops over Squatch with
     // stars, and only now does the octopus count as found (Brian 2026-11-28: "Octopus, yes. Goal line, yes.")
     oc === "tired" && h.sound.one("huff");
-    (oc === "bored" || oc === "hid") && ((p.done.octopus = true), (p.oct.escAt = E().time()), h.sound.one("tada"));
+    (oc === "bored" || oc === "hid") && (finishGame(p, "octopus"), (p.oct.escAt = E().time()), h.sound.one("tada"));
     // (he gave up because Squatch hid: the chase is over)
     p.oct && !chasing(p.oct) && p.oct.chipOn && E().get("ch1Chip") === partyLine("chip-octopus-escape") && h.chip("");
     p.oct && (p.oct.chipOn = chasing(p.oct));
@@ -457,13 +347,13 @@ export function createFreePlay(h) {
     {
       // (the vent works from his first minute too: standing at it is his own choice; Brian 2026-11-28, "the vent
       // doesn't suck at the clothes either". The first-minute grace was a review's, not his, and stays for the rest)
-      const v = tickVent(p, dt, s, stand, anyWorn(p));
-      v === "warn" && (h.sound.one("suction"), h.sound.one("fwip"));
+      const v = tickVent(p, dt, s, stand, anyWorn(p), HALL.vent, scale);
+      v === "warn" && (h.sound.one("suction"), h.sound.one("fwip"), anyWorn(p) || h.sound.one(TUFT_PUFF));
       if (v === "piece") {
         const spot = nextSpot(p);
-        spot && (knockOff(p, spot, s, scale, "vent", { x: HALL.vent.x, y: HALL.vent.y }), (p.shake = FREE.shake), h.sound.one("suckIn"), h.sound.one("pieceOff"));
+        spot && (knockOff(p, spot, s, scale, "vent", { x: HALL.vent.x, y: HALL.vent.y }), (p.shake = FREE.shake), h.sound.one(TUFT_PUFF), h.sound.one("pieceOff"));
       }
-      if (v === "fur") return void (h.sound.one("suckIn"), alarm(p, h.nearestGuest(p, s).id, s, "where-vent"));
+      if (v === "fur") return void (h.sound.one(TUFT_PUFF), alarm(p, h.nearestGuest(p, s).id, s, "where-vent"));
     }
     // the snack bar: the close-up (party-snacks-play.js), and the pyramid's chain
     snackFrame(p, dt, h, alarm);
@@ -519,34 +409,19 @@ export function createFreePlay(h) {
   function spots(p) {
     const out = [];
     if (p.scene !== "P6" || p.pose !== "stand" || p.dance || p.snack) return out;
-    // While the octopus is after him: no bar, snacks, dance or photo button (Brian 2026-11-25): just get away.
+    // While the octopus is after him: no TALK, no snacks, no dance (Brian 2026-11-25): just get away.
     if (chasing(p.oct)) return out;
-    const s = h.sq();
-    // The photo moment: the one thing offered is his place in the row (no DANCE, no snacks), from anywhere in the hall.
-    if (photoActive(p)) {
-      if (photoOpen(p)) {
-        const [verb, cap] = partyLine("button-join").split(" · "),
-          at = PHOTO_ROW.squatch,
-          tall = 50 * E().hallSizes().squatch;
-        out.push({ id: "photo", verb, cap, who: "sq", x: at.x, y: at.y, r: 900, thing: { x0: at.x - 24, x1: at.x + 24, y0: at.y - tall, y1: at.y }, f: () => join(h.P()) });
-      }
-      return out;
-    }
-    // JOIN · conga: the empty spot behind the last dancer (outlined, party-view.js), from anywhere near it (Brian 2026-11-28, "Conga, yes")
-    const cg = p.conga;
-    if (cg && cg.on && cg.formed && !cg.joined && !p.closing) {
-      const [verb, cap] = partyLine("button-join-conga").split(" · "),
-        at = congaTail(cg);
-      out.push({ id: "conga", verb, cap, who: "sq", x: at.x, y: at.y, r: 110, thing: congaBox(at, E().hallSizes().squatch), f: () => (h.P().conga.press = true) });
-    }
-    if (!furShows(p) && !(p.conga && p.conga.joined))
-      out.push({ id: "dance", verb: partyLine("button-dance").split(" · ")[0], cap: partyLine("button-dance").split(" · ")[1], who: "sq", x: DANCE_SPOT.x, y: DANCE_SPOT.y, r: DANCE_SPOT.rx, thing: { x0: DANCE_SPOT.x - DANCE_SPOT.rx, x1: DANCE_SPOT.x + DANCE_SPOT.rx, y0: DANCE_SPOT.y - DANCE_SPOT.ry, y1: DANCE_SPOT.y + DANCE_SPOT.ry }, when: inSpot(s), f: () => openDance(h.P()) });
-    // The snack bar: standing at it, the action button alone offers the snacks (no ring and no little picture over
-    // the pyramid: Brian 2026-11-24). Not once the pyramid has fallen, and not once he has taken every snack.
-    if (!p.snacks.toppled && snackRecord(p.snacks).left > 0) {
-      const [verb, cap] = partyLine("button-grab").split(" · ");
-      out.push({ id: "snacks", verb, cap, who: "sq", x: SNACK_SPOT.x, y: SNACK_SPOT.y, r: SNACK_SPOT.r, thing: PYRAMID_BOX, f: () => grab(h.P()) });
-    }
+    // TALK · someone: the only way a game starts (Brian 2026-12-05). A button shows only while he stands close to that
+    // person (party-game-starts.js); no glow shows who is left (Brian 2026-12-06).
+    out.push(
+      ...talkSpots(p, {
+        tall: E().hallSizes().adult,
+        busy: crashing(p),
+        furShows: furShows(p),
+        snacksLeft: snackRecord(p.snacks).left,
+        go: { dance: () => openDance(h.P(), "friend"), official: () => openDance(h.P(), "official"), octopus: () => (h.P().oct.talk = true), snacks: () => grab(h.P()), balloon: () => talkBalloon(h.P()) },
+      }),
+    );
     // A piece that fell lies where it fell, glowing (party-view.js): PICK UP puts it back on (Brian 2026-11-28: "we couldn't pick it back up")
     (p.fallen || []).forEach((fl, i) => {
       if (fl.to !== "floor") return;
@@ -569,18 +444,34 @@ export function createFreePlay(h) {
       }),
     ]);
   }
-  // GRAB · snacks: he steps up to the bar and the snack close-up opens.
+  // TALK · robot: the robot's approved invite line, then Hit Balloon (party-game-starts.js: its hook). The party's clock waits
+  // while it plays; a win or a loss counts, and he is back on the floor.
+  function talkBalloon(p) {
+    const e = E();
+    if (!beginBalloon(p)) return;
+    h.control(false);
+    p.talker = "robot";
+    e.queue([
+      h.say("tourist", "robot-invite"),
+      e.run(() => {
+        const q = h.P();
+        if (!q || q.scene !== "P6") return;
+        startBalloon(q, () => h.P() && h.control(true)) || (q.balloon ? endBalloon(q) : 0, h.control(true));
+      }),
+    ]);
+  }
+  // TALK · bartender: he steps up to the bar and the snack close-up opens.
   function grab(p) {
     const e = E();
     h.control(false);
+    p.trip = true;
     e.walkOff();
     e.queue([
       e.until((dt) => e.step("sq", SNACK_SPOT.x, SNACK_SPOT.y, 240, dt)),
       e.run(() => {
         const q = h.P();
-        if (!q || q.scene !== "P6") return;
-        // the photo moment began while he walked to the bar: no snacks now, he just has control again
-        if (photoActive(q)) return void h.control(true);
+        if (!q || q.scene !== "P6" || !q.trip) return;
+        q.trip = false;
         openSnacks(q);
         e.sfx("open");
       }),

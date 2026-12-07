@@ -3,7 +3,9 @@
  * for word on 2026-11-28 (t200u, t201u).
  *   0. Before the snack bar's food is all gone there is no potato, and a tap on the bar or where the potato goes plays
  *      nothing new (Brian t188u, t200u).
- *   1. Once it is gone, a tap on the bar (party free play, P6) plays, in order and nothing else: the octopus guest "Got any
+ *   1. Once it is gone, at the next free moment (party free play, P6; not during the conga, a walk or a story step) it
+ *      starts by itself (Brian 2026-11-30: "we did take every snack from bar but didn't get potato line"), and plays, in
+ *      order and nothing else: the octopus guest "Got any
  *      snacks?", the bartender "Somehow it's all gone. This is all we've got left." (each waits for NEXT); then the
  *      bartender walks off up her aisle and comes back carrying the potato (t201u: it does not just appear), and it is on
  *      the counter top. A second tap on the bar plays nothing.
@@ -123,18 +125,38 @@ await page.evaluate((count) => {
 await page.evaluate((p) => window.__ss.tapAt(p.x, p.y), BAR);
 g.check("0. the snacks gone only because the pile fell: a tap on the bar plays nothing (you must steal every snack)", !(await read(page)).playing);
 await park(page);
+for (let i = 0; i < 10; i++) await page.evaluate(() => window.__ss.tick(0.05));
+g.check("0. the snacks gone only because the pile fell: it does not start by itself either", !(await read(page)).playing);
 await page.evaluate(() => { window.__ss.op.ch1PartyNow.snacks.toppled = false; });
-await clearBar(page);
+// Brian 2026-11-30: "we did take every snack from bar but didn't get potato line". It starts ON ITS OWN once the bar is empty,
+// at the next free moment, never over another scene: not while something else is up (a bubble), not during the conga, not
+// while he walks; then, the moment it is free, by itself (no tap).
 {
-  const d0 = await page.evaluate(() => (window.__ss.drawFrame(), window.SSQ.eggDrawn("potato")));
-  const d1 = await page.evaluate(() => (window.__ss.drawFrame(), window.SSQ.eggDrawn("potato")));
-  g.check("1. the food gone, still no potato until the bar is tapped", d1 === d0, { d0, d1 });
+  // a story step up (any scene holds the story queue): it waits
+  await page.evaluate(() => { let t = 0; window.__ss.op.q.push({ k: "until", f: (dt) => (t += dt || 0) >= 0.6 }); });
+  await clearBar(page);
+  await page.evaluate(() => window.__ss.tick(0.05));
+  const busy = await read(page);
+  g.check("1. the bar empty while a story step is up: it waits", !busy.playing, busy);
+  for (let i = 0; i < 20 && (await read(page)).cur; i++) await page.evaluate(() => window.__ss.tick(0.05));
+  await park(page);
+  // walking: it waits
+  await page.evaluate(() => (window.__ss.op.walkTo = { x: 300, y: 600, room: "hall" }));
+  await page.evaluate(() => window.__ss.tick(0.05));
+  const walking = await read(page);
+  g.check("1. the bar empty while he walks: it waits", !walking.playing, walking);
+  await park(page);
 }
+const btBefore = await page.evaluate(() => {
+  const p = window.__ss.op.ch1PartyNow;
+  return { has: "bartenderAt" in p, at: p.bartenderAt || null, talker: p.talker || null };
+});
+const before1 = await snapshot(page);
 // the control run: what the game changes by itself while the egg plays
 const control = async (ticks) => {
   const ctl = await setup("party:P6")();
   await park(ctl.page);
-  await clearBar(ctl.page);
+  // (the bar left full: with it empty the potato now starts by itself in the control run too)
   const c0 = await snapshot(ctl.page);
   for (let i = 0; i < ticks + 3; i++) await ctl.page.evaluate(() => window.__ss.tick(0.05));
   const drift = changed(c0, await snapshot(ctl.page));
@@ -166,14 +188,9 @@ const sampleZoom = (page) =>
     }
     return { playing: window.SSQ.eggPlaying(), cut: c ? c.id + ":" + c.panel : "", bub: n.cur && n.cur.k === "bub", thought: window.SSQ.eggThought("potato"), dish, last: last && last.id === "eggpotato" ? { zoom: !!last.zoom, line: last.line, squatch: !!last.squatch, thought: last.thought } : null, sq: [n.sq.x, n.sq.y] };
   });
-const btBefore = await page.evaluate(() => {
-  const p = window.__ss.op.ch1PartyNow;
-  return { has: "bartenderAt" in p, at: p.bartenderAt || null, talker: p.talker || null };
-});
-const before1 = await snapshot(page);
-await page.evaluate((p) => window.__ss.tapAt(p.x, p.y), BAR);
+await page.evaluate(() => window.__ss.tick(0.05));
 const s1 = await read(page);
-g.check("1. the tap on the bar starts the egg: control off, playing", s1.playing && !s1.ctrl, s1);
+g.check("1. the first free moment with the bar empty, it starts by itself (no tap): control off, playing", s1.playing && !s1.ctrl, s1);
 const snacks0 = await page.evaluate(() => JSON.stringify(window.SSQ.beat("ch1-party").snackRecord()));
 let grabShot = false;
 const trip = [];
@@ -309,7 +326,7 @@ for (const [beat, why] of [["party:P7", "the alarm is on"], ["party:P3", "free p
 {
   const o = await setup("party:P6")();
   await o.page.evaluate(() => {
-    const s = (window.__ss.spotsNow() || []).find((q) => q.id === "snacks");
+    const s = (window.__ss.spotsNow() || []).find((q) => q.id === "talk-snacks");
     s && s.f();
     for (let i = 0; i < 40; i++) window.__ss.tick(0.05);
   });

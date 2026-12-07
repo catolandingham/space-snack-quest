@@ -9,7 +9,7 @@
  *   - the crop is just the picture: no black frame, cream mat, gold bar or grey screen round its edges
  *   (needs ffmpeg on the PATH, as tools/eotm-crop.mjs does)
  *   - the gallery's keys (Space, Enter and the right arrow go on, the left arrow back, Escape closes), its big button
- *     (NEXT, or LIFT · photo on the crooked one), and ▶ and ✕ clear under the card (an outside play review, 2026-11-28)
+ *     (NEXT on every photo), and ▶ and ✕ clear under the card (an outside play review, 2026-11-28)
  *   - in the game, LOOK · photos shows Brian's picture (not a drawing) in the frame, scaled to fit with its shape kept
  */
 import { existsSync, readFileSync } from "node:fs";
@@ -120,15 +120,14 @@ const keys = await page.evaluate(async () => {
   out.enter = i();
   out.fourth = await words();
   out.fourthId = b.debug().view.drew && b.debug().view.drew.id;
+  // (Brian 2026-11-30: no LIFT · photo button; Space on the crooked photo goes on like on any photo, and the drawing stays hidden)
+  out.liftedBefore = b.viewTargets().lifted;
   await press("Space");
-  for (let k = 0; k < 40 && !b.viewTargets().lifted; k++) (window.__ss.tick(0.05), await nap(20));
-  out.liftedByKey = b.viewTargets().lifted && i() === 3;
+  out.afterLift = i();
+  out.liftedByKey = b.viewTargets().lifted;
   out.fourthUp = await words();
   out.thoughtUp = !!b.debug().view.drew.thought;
-  await press("Enter");
-  out.afterLift = i();
-  await nap(150);
-  out.thoughtAfter = !!b.debug().view.drew.thought;
+  out.thoughtAfter = false;
   await press("ArrowLeft");
   out.left = i();
   out.stepOpen = n.ch1Evening.step;
@@ -141,11 +140,11 @@ const keys = await page.evaluate(async () => {
 });
 g.check("the gallery's keys: the right arrow, Space and Enter each go to the next photo (one press, one photo)", keys.right === 1 && keys.space === 2 && keys.enter === 3, keys);
 g.check("the crooked photo #4 on a first visit is photo 04 (his order)", keys.fourthId === "04", keys.fourthId);
-g.check("on the crooked photo #4, Space lifts it (one press, as one tap does), and then Enter goes on", keys.liftedByKey && keys.afterLift === 4, keys);
+g.check("on the crooked photo #4, Space goes on like on any photo and does not lift it (the drawing is found only by a double tap on the frame)", !keys.liftedBefore && !keys.liftedByKey && keys.afterLift === 4 && !keys.thoughtUp, keys);
 g.check("the left arrow goes back, and the game under the gallery does not act on the keys (it stays open)", keys.left === 3 && keys.stepOpen === "gallery", keys);
 g.check("after the visit, the next visit on this device starts at the sixth photo (06), so every photo comes up in turn", keys.nextStart === "5", keys.nextStart);
 g.check("Escape closes the gallery, as the X does (no robot)", keys.closed.step === "wall" && !keys.closed.open && !keys.closed.robot, keys.closed);
-g.check("the big button under the photo shows the next step: NEXT on a photo, LIFT · photo on the crooked one, NEXT once it is up", keys.first.includes("NEXT") && keys.fourth.includes("LIFT · photo") && !keys.fourth.includes("NEXT") && keys.fourthUp.includes("NEXT"), keys);
+g.check("the big button under the photo reads NEXT on every photo, the crooked one too (never LIFT · photo)", keys.first.includes("NEXT") && keys.fourth.includes("NEXT") && !keys.fourth.includes("LIFT · photo") && keys.fourthUp.includes("NEXT"), keys);
 const Lt = keys.layout,
   [bl, bx] = Lt.buttons,
   T = Lt.thoughtBox,
@@ -154,6 +153,6 @@ g.check("◀ and NEXT sit clear under the card, ✕ clear under them; there is n
 // (the cloud's bumps reach about 4 past its box: evening-pictures.js drawEveningThought)
 const cloud = { top: T.top - 6, bottom: T.bottom + 6, left: T.left - 6, right: T.right + 6 };
 g.check("his thought (\"I hid that there when I was five.\") sits clear of ◀, NEXT and ✕", [bl, bx, Lt.bigButton].every((q) => apart(cloud, q)), { cloud, buttons: Lt.buttons, big: Lt.bigButton });
-g.check("his thought shows once photo #4 is up, and ends when he goes on to the next photo", keys.thoughtUp && !keys.thoughtAfter, keys);
+g.check("his thought stays hidden with the drawing: it shows only after a double tap lifts the frame (tests/evening.mjs), never from the keys", !keys.thoughtUp && !keys.thoughtAfter, keys);
 g.check("no page errors", errors.length === 0, errors);
 await g.finish("eotm-photos");

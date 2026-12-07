@@ -1,7 +1,8 @@
 /**
  * Easter egg, "the sleepy head-butt" (Brian 2026-11-29: "Head butt instead of kick is fine, but let's have him stir a bit and more
  * clearly butt him"; a nod to him punching people in his sleep; the id stays "kick"). Night one at home, Squatch up out of bed and
- * Mops asleep on the floor by it (evening.js: step "out" or "tobed", mops-asleep-art.js): a DOUBLE TAP on Mops's beard (the
+ * Mops asleep on the floor by it (evening.js kickAt: all of the sneak-out, step "out" from its start in bed, and "tobed"; Brian
+ * 2026-11-30: "When sneaking out when mops is sleeping is when I was hoping for head butt"; mops-asleep-art.js): a DOUBLE TAP on Mops's beard (the
  * double-tap rule, egg-run.js; one tap does nothing) makes Squatch tug it. A wordless close-up of about 3 s plays by itself, as ONE
  * picture (egg-kick-art.js, cutaway "eggkick"): Mops stirs, one quiet sleepy bleat (sounds/goat-bleat.mp3), then head-butts
  * Squatch, who is knocked back and lands sitting; Mops settles back to snoring with his eyes shut. Back in the room Squatch stands
@@ -34,7 +35,8 @@ export function createEggKick(bridge) {
     tapAt(e, x, y) {
       const b = evening();
       const k = b && b.kickAt ? b.kickAt() : null;
-      if (!k || (run && !run.ended) || !eggFree(e) || e.get("sqPose") !== "stand" || eggYields(e, x, y)) return false;
+      // (kickAt knows whether Squatch is up or in bed: at home in the dark the engine's own pose always reads "lie")
+      if (!k || (run && !run.ended) || !eggFree(e) || eggYields(e, x, y)) return false;
       if (!eggOn(k.box, x, y)) return false;
       // a single tap: Mops twitches in his sleep, as a hint (the double-tap rule, egg-run.js)
       if (eggDoubleTap(e, "kick") !== "double") return (eggWobbleStart(e, "kick"), true);
@@ -48,6 +50,8 @@ export function createEggKick(bridge) {
         pic,
         e.run(() => {
           markEggFound("kick");
+          // (from bed: the tug got him up; he lands standing, as his first step out of bed would leave him)
+          k.bed && b.kickUp && b.kickUp();
           // a step further from Mops than he was, facing him
           e.place("sq", Math.max(110, k.head.x + KICK_BACK.dx), KICK_BACK.y);
           e.face("sq", 1);

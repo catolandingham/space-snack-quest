@@ -58,6 +58,15 @@ const play = (page, secs, act, sound) =>
     const ss = window.__ss, n = ss.op, out = [];
     let before = walkers(n), up = 0;
     const heard = () => ${sound};
+    // One frame to read before the first one that counts. A footstep decided from the frame just before the loop
+    // (the guards were already walking while the page started) lands on the loop's first frame, and with no reading
+    // of that frame the test took it for a step made while nobody moved (CI, whose start-up timing differs, hit this
+    // about half the time). This frame is ticked and read, its own sounds are not judged, and the next frame is
+    // judged against what this one showed.
+    ss.tick(1 / 60);
+    const first = walkers(n);
+    out.lastMoved = Object.keys(first).filter((k) => before[k] && Math.hypot(first[k][0] - before[k][0], first[k][1] - before[k][1]) > 0.2);
+    before = first;
     let count = heard().length;
     for (let i = 0; i < ${Math.round(secs * 60)}; i++) {
       act(n, n.ch1PartyNow);

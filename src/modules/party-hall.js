@@ -287,12 +287,3 @@ export function stepClear(o, x, y, speed, dt, s, clear, above = false) {
   o.y = oy + my;
   return false;
 }
-
-/**
- * Fix 16 (round 9, Brian 2026-11-28: "I'm okay with yellow outlines during party."): after the dance and the group
- * photo, while the snack bar is still to do, the bar is where he goes next: it gets the yellow goal outline
- * (party-view.js) and the goal chip (party-free.js). Not while a snack close-up, an alarm or closing time is on.
- */
-export function barIsNext(p) {
-  return !!(p && p.scene === "P6" && !p.closing && !p.alarm && !p.snack && p.done && p.done.dance && p.done.photo && !p.done.snacks);
-}

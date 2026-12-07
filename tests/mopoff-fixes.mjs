@@ -1,4 +1,6 @@
 /**
+ * THE RETIRED OLD MOP-OFF (mopoff-game.js), opened with ?mopoff=1: the swipe-to-clean one is the default since Brian
+ * 2026-11-30 (tests/mopoff-v2.mjs). Kept while the old one can still be opened for comparing.
  * Fix 47 (Brian, 2026-11-28, the Mop-Off, beat 44b), as it stands after fix 51 (the contest is a full-screen cutaway:
  * tests/mopoff-cutaway.mjs checks its line-wall): (b) no bars on the bay's wall any more (the scores are in the
  * cutaway). (c) the robots stay for the talk, then roll out through the left door. (d) both floors stay as the buzzer
@@ -15,7 +17,7 @@ const setup = () => {
 };
 
 for (const [name, vp] of [["375", { width: 375, height: 812, isMobile: true, hasTouch: true }], ["1100", { width: 1100, height: 800 }]]) {
-  const { page, ctx, errors } = await g.open("?ch=1", vp);
+  const { page, ctx, errors } = await g.open("?ch=1&mopoff=1", vp);
   await page.evaluate(() => window.__ss.lockedReady);
   const r = await page.evaluate(setup).then(() =>
     page.evaluate(() => {

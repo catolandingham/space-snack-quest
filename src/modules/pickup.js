@@ -4,8 +4,9 @@
  * is built as a placeholder: pickup-lines.js marks the lines that hang on one with `q`). It follows the escape (beat 52:
  * escape.js hands over here with Squatch asleep the night before) and hands over to Chapter 2 (the older program's
  * chapter end: the tally card, then the Gas Stop).
- *   53   READ · note: the Guardian note on his pillow (the one the player wrote in the vent), close; "They know!";
- *        OPEN · box: the Guardian Box close, a pink corner under the old notes; PACK · note covers it ("Safe.");
+ *   53   OPEN · box: the Guardian Box close, the note Mops wrote in the vent already inside (he laid it there at the end of
+ *        the night, escape.js) with a pink corner still showing under the old notes; READ · note, close; "They know!";
+ *        PACK · note covers the pink ("Safe.");
  *        "The scanner stops fur." / "It lets hair through."; the player is Mops (announced): EAT · poster (combine fix 6:
  *        no shed fur on the crate and no wipe step): the STAY IN HERE poster ("We don't need this
  *        anymore.", a pale square left; "You ATE it." / "Delicious."); Squatch again: PACK · box, PACK · bucket, the
@@ -45,6 +46,8 @@
  * number is a PLACEHOLDER for Brian.
  */
 import { bayDepthItems } from "./bay-depth.js";
+import { STAR_SPLIT } from "./star-split.js";
+import { goodbyeBubbles } from "./goodbyes.js";
 import { boxHit, addMovers, setCarry, addKeeper, robotStep, addRobots, followGap, followSpot, freeFollow } from "./room-model.js";
 // a pickup-day robot's straight roll toward (x, y): true there (pickup.js roll goes round things with it)
 function pkRollStraight(b, x, y, speed, dt) {
@@ -70,34 +73,35 @@ import { storyHeart } from "./mops-hearts.js";
 import { FLY_SECONDS, starCountAt } from "./party-dance-stars.js";
 import { plus } from "./party-dance-art.js";
 import { pictureThingBox, drawnBoxKept } from "./drawn-bounds.js";
-import { eggOn, eggYields, eggFree } from "./egg-run.js";
-import { pkHomePicture, drawFloorPatch, drawPkCrate, drawBucket, drawPuddle, drawSnackBag, drawNewRobotBits, drawScanLine, drawArchLight, drawPaleSquare, drawWallPatch, drawFoldedNote, drawBoxCloseup, drawDressCloseup, drawCostumePiece, drawBrochureCorner, COSTUME_PIECES, DRESS, costumeSpotAt, drawCrayonCloseup, drawTagBox, drawShipAway, drawPhotoCorner, drawTapeScreen, drawHold, drawBiteCloseup, drawLidView } from "./pickup-art.js";
+import { eggOn, eggYields, eggFree, eggDoubleTap } from "./egg-run.js";
+import { pkHomePicture, drawFloorPatch, drawPkCrate, drawBucket, drawPuddle, drawSnackBag, drawNewRobotBits, drawScanLine, drawArchLight, drawPaleSquare, drawWallPatch, drawDressCloseup, drawCostumePiece, drawBrochureCorner, COSTUME_PIECES, DRESS, costumeSpotAt, drawCrayonCloseup, drawTagBox, drawShipAway, drawPhotoCorner, drawTapeScreen, drawHold, drawBiteCloseup, drawLidView } from "./pickup-art.js";
 import { OFFICE_PANELS } from "./escape-office-art.js";
 import { drawPassengerCase, drawMailboxEyes, drawSnippedBeard, drawGoatBeard, drawCrew } from "./pickup-people-art.js";
 import { setMopsBeardLook } from "./mops-beard.js";
-import { drawNamedGlow } from "./named-glow.js";
 import { drawBedtimeSquatch, drawBedBlanket, drawCrateFront, BED_POSES } from "./bedtime-story.js";
 import { ES_HOME, ES_DOORS, FOLLOW, ES_BAY, VENT_ROOM } from "./escape-place.js";
 import { doorAt, doorTo, markDoor, freshTrail, followStep } from "./escape-doors.js";
 import { markBox, blurBehind, drawHearts, drawPinnedBrochure, esWords } from "./escape-art.js";
 import { drawNoteCloseup, drawDeskThings } from "./escape-vent-art.js";
+import { drawBoxCloseup, NOTE_BOX, BOX_INNER } from "./guardian-box-art.js";
 import { MORNING_THINGS } from "./home-morning-art.js";
 import { LUNCH_SOLIDS, LUNCH_BOUNDS } from "./lunch-sneak-place.js";
 import { createGuestArt } from "./guests.js";
 import { coneFrom } from "./party-watch.js";
-import { BAY_SOLIDS, coneOnBody, watchTick, drawWatchCone, drawWatchMark, newGuard, guardTick, drawGuard } from "./bay-watch.js";
+import { BAY_SOLIDS, coneOnBody, robotConeShow, watchTick, drawWatchCone, drawWatchMark, newGuard, guardTick, drawGuard } from "./bay-watch.js";
 import { splitLine } from "./line-split.js";
 import { partyLine } from "./party-lines.js";
 import { adultPxFor, doorAdultPx } from "./room-sizes.js";
+import { ballRuleOf, withinBallRadius, ballCount } from "./ball-rule.js";
 
 export const PICKUP_ID = "ch1-pickup";
 // The steps the player controls (ch1Step "pk-<step>"), in order. (jump() takes these, and "start".)
-export const PICKUP_STEPS = Object.freeze(["note", "box", "packnote", "poster", "pack", "bucket", "snacks", "label", "getin", "push", "spill", "knock", "climb", "sneak", "tovent", "snip", "horns", "jacket", "dress", "practice", "ventout", "pickbox", "toscan", "botbleat", "goship", "board", "peel", "ramp", "tape", "cake", "bite", "hide", "crewbleat"]);
+export const PICKUP_STEPS = Object.freeze(["box", "note", "packnote", "poster", "pack", "bucket", "snacks", "label", "getin", "push", "spill", "knock", "climb", "sneak", "tovent", "snip", "horns", "jacket", "dress", "practice", "ventout", "pickbox", "toscan", "botbleat", "goship", "board", "peel", "ramp", "tape", "cake", "bite", "hide", "crewbleat"]);
 // The steps where the stick drives Mops (the rest drive Squatch).
 const PK_MOPS_STEPS = Object.freeze(["poster", "push", "spill", "knock", "goship", "crewbleat"]);
 // Where a step the player does not control goes back to on ↺.
 export const PK_RESTART_TO = Object.freeze({
-  wake: "note",
+  wake: "box",
   noted: "note",
   boxed: "packnote",
   ate: "poster",
@@ -147,7 +151,7 @@ const PK_DRESS_CHIP = Object.freeze({ beard: "chip-wear-beard", horns: "chip-wea
 // His crate as it is drawn on the push (round 9, fix 70: the crate bed's look, the same in every room).
 const PK_PUSHED_LOOK = Object.freeze({ bed: true, label: true, bucket: true });
 // The optional drawing behind the crooked photo: its bonus stars (round 9, fix 75; PLACEHOLDER, as the party photo's 25).
-const PK_KEEPSAKE_STARS = 25;
+const PK_KEEPSAKE_STARS = STAR_SPLIT.secrets.each; // the drawing is one of the 8 secrets
 // His eye, in his units from his feet, facing right: the middle of the closed eye's arc the older program draws
 // (60-frame-draw.js, from (17.5, -29) to (21, -29), its top at -30.4). The tear and the soft-eyes glisten start here.
 const PK_MOPS_EYE = Object.freeze({ x: 19.3, y: -29.6 });
@@ -309,12 +313,21 @@ export function createPickup(bridge) {
         e.set("sqPose", "stand");
         e.place("sq", PK_HOME.wake.x, PK_HOME.wake.y);
         e.face("sq", -1);
-        go("note");
-        control("chip-note");
+        // (the closet stands open to the Guardian Box: the note is already in it, put there at the end of the night, escape.js)
+        e.set("wardrobe", "open");
+        go("box");
+        control("chip-box");
       }),
     ]);
   }
-  // READ · note: the note, close (the one the player wrote in the vent, in the same hand); his two lines; Mops's heart
+  // OPEN · box: the Guardian Box, close; the new note already lies on top of the old ones, one pink corner still showing
+  function openBox() {
+    busy();
+    sfx("open");
+    go("note", { cu: "box", cover: 0 });
+    control("chip-note");
+  }
+  // READ · note: the note, close (the one the player saw Mops write in the vent, in the same hand); his two lines; Mops's heart
   function readNote() {
     const e = E();
     busy();
@@ -329,18 +342,10 @@ export function createPickup(bridge) {
       wait(PK_PACE.hold + 0.6),
       e.run(() => {
         L().heartsAt = -1;
-        e.set("wardrobe", "open");
-        go("box");
-        control("chip-box");
+        go("packnote", { cu: "box", cover: 0 });
+        control("chip-pack-note");
       }),
     ]);
-  }
-  // OPEN · box: the Guardian Box, close; one pink corner under the old notes
-  function openBox() {
-    busy();
-    sfx("open");
-    go("packnote", { cu: "box", cover: 0 });
-    control("chip-box");
   }
   // PACK · note: the new note comes down on top and the pink is gone ("Safe."); Mops's two lines; the switch to Mops
   function packNote() {
@@ -452,6 +457,8 @@ export function createPickup(bridge) {
       e.until((dt) => (L().climbIn.k = Math.min(1, L().climbIn.k + (dt || 0) / PK_PACE.climbIn)) >= 1),
       // (inside the crate: off the picture, so no room draws him; his bubbles point at the crate: speakerAt)
       e.run(() => (L().climbIn = null)),
+      // (Brian 2026-11-30: the day's goodbye saying, goodbyes.js, the first half fits him just out of sight)
+      ...goodbyeBubbles("pickup").map(([who, text]) => e.say(who, text)),
       ...sayP("mops", "mops-sound"),
       e.run(() => ((L().packed.top = true), sfx("grab"))),
       e.run(() => asMops("switch-push", startPush)),
@@ -738,9 +745,9 @@ export function createPickup(bridge) {
       k = sqScale("hangar"),
       l = L();
     if (l.pose === "ball") {
-      const B = e.ball || { radius: 70, seconds: 2 };
+      const B = ballRuleOf(e);
       b.seenT = 0;
-      b.near = coneOnBody(botCone(b), s, k) && Math.hypot(s.x - b.x, s.y - b.y) <= B.radius ? (b.near || 0) + dt : 0;
+      b.near = ballCount(b.near || 0, coneOnBody(botCone(b), s, k) && withinBallRadius(s.x, s.y, b.x, b.y, B.radius), dt);
       b.mark = b.near > 0 ? "?" : "";
       return b.near >= B.seconds;
     }
@@ -950,8 +957,8 @@ export function createPickup(bridge) {
   // (round 9, fix 80: the Infinite Nerf in the TOYS box, optional: a close-up, two foam balls fired and sucked back up,
   // Squatch's line, a tap closes it; the step he was on goes on)
   // (Brian 2026-11-28, "Let's do both recommended placements": the old toy tape recorder; Brian 2026-12-04, "Move to desk":
-  // it rests on Mops's desk top and is a tap-only secret, no button, no yellow, no finger margin. A tap on the drawn recorder
-  // plays baby Squatch singing, Mops's eyes go soft, one heart; no words; tap it again to stop)
+  // it rests on Mops's desk top and is a tap-only secret, no button, no yellow, no finger margin. A double tap on the drawn recorder (Brian 2026-12-07, as the crooked photo; one tap does nothing)
+  // plays baby Squatch singing, Mops's eyes go soft, one heart; no words; a double tap again stops it)
   function toyTape() {
     const e = E(),
       l = L();
@@ -970,6 +977,7 @@ export function createPickup(bridge) {
         const l = live(),
           b = recorderBox();
         if (!l || l.place !== "vent" || e.room() !== "duct" || l.cu || !b || !eggOn(b, x, y, 0) || eggYields(e, x, y) || !eggFree(e)) return false;
+        if (eggDoubleTap(e, "tape") !== "double") return true; // (the double-tap rule, as the crooked photo: one tap does nothing)
         toyTape();
         return true;
       },
@@ -1060,11 +1068,10 @@ export function createPickup(bridge) {
     go("ventout");
     control("chip-vent-out");
   }
-  // LIFT · photo (optional; round 7, #128 pick A): the crayon drawing hidden behind the crooked photo, close; then
-  // TAKE · drawing takes it off the wall
-  // (round 9, fixes 75 and 77: on the push through the hallway, as Mops, an optional bonus: it glows soft white, he stops,
-  // LIFT · photo, TAKE · drawing, stars, and he carries on pushing. Brian: "So when the janitor is pushing the box
-  // through, then is when you get a chance to get the drawing.")
+  // The crayon drawing hidden behind the crooked photo, close (optional; round 7, #128 pick A); then TAKE · drawing takes it off the wall
+  // (round 9, fixes 75 and 77: on the push through the hallway, as Mops, an optional bonus: he stops, the drawing shows, TAKE · drawing,
+  // stars, and he carries on pushing. Brian: "So when the janitor is pushing the box through, then is when you get a chance to get the
+  // drawing." Since 2026-11-30 a double tap on the photo starts it, egg-drawing.js; no button, no glow.)
   function liftPhoto() {
     const e = E();
     busy();
@@ -1074,14 +1081,14 @@ export function createPickup(bridge) {
     control("chip-push");
   }
   const l0 = () => L();
-  // the keepsake's "+25" lands on the star count: paid once (ch1Keepsake), whatever happens after
+  // the keepsake's "+2" lands on the star count: paid once (ch1Keepsake), whatever happens after
   function pickupStarsLand(l) {
     const e = E();
     if (!l.keepFly || e.time() - l.keepFly.at < FLY_SECONDS) return;
     e.get("ch1Keepsake") || (e.addStars(l.keepFly.stars), e.set("ch1Keepsake", true));
     l.keepFly = null;
   }
-  // the "+25" on its way from the drawing to the star count (top left: the page's own count, in game pixels)
+  // the "+2" on its way from the drawing to the star count (top left: the page's own count, in game pixels)
   function drawKeepFly(ctx, l) {
     const e = E(),
       k = Math.min(1, (e.time() - l.keepFly.at) / FLY_SECONDS),
@@ -1525,7 +1532,8 @@ export function createPickup(bridge) {
     const l = live(),
       e = E();
     if (!l || !e.get("ctrl")) return [];
-    if (l.step === "packnote" && l.cu === "box") return [hot("pk-pack-note", "button-pack-note", packNote)];
+    if (l.step === "note" && l.cu === "box") return [{ ...hot("pk-note", "button-note", readNote), thing: NOTE_BOX }];
+    if (l.step === "packnote" && l.cu === "box") return [{ ...hot("pk-pack-note", "button-pack-note", packNote), thing: BOX_INNER }];
     if (l.step === "dress" && l.cu === "dress") {
       const p = dressNext(l.dress);
       return p ? [hot("pk-wear", "button-wear-" + p.id, wearNext)] : [];
@@ -1560,7 +1568,6 @@ export function createPickup(bridge) {
     if (l.step === "cake") return [spot("pk-cake", "button-open-cake", { x: PK_HOLD.sq.x, y: PK_HOLD.sq.y, r: 80 }, { x0: PK_HOLD.crate.x - 30, y0: PK_HOLD.crate.y - 184, x1: PK_HOLD.crate.x + 70, y1: PK_HOLD.crate.y - 132 }, openCake)];
     if (l.step === "crewbleat") return [hot("pk-bleat-crew", "button-bleat-crew", bleatCrew, "mo")];
     if (l.step === "hide") return [spot("pk-hide", "button-hide-crate", { x: PK_HOLD.sq.x, y: PK_HOLD.sq.y, r: 80 }, holdCrate, hideCrate)];
-    if (l.step === "note") return [spot("pk-note", "button-note", { x: PK_HOME.noteAt.x, y: PK_HOME.noteAt.y, r: 90 }, PK_HOME.note, readNote)];
     if (l.step === "box") return [spot("pk-box", "button-open-box", { x: PK_HOME.closet.x, y: PK_HOME.closet.y, r: 90 }, MORNING_THINGS.boxIn, openBox)];
     if (l.step === "poster") return [spot("pk-poster", "button-poster", { x: PK_HOME.posterAt.x, y: PK_HOME.posterAt.y, r: PK_HOME.posterR }, painted("poster", grow(PK_HOME.poster, 5), PK_HOME.poster), eatPoster, "mo")];
     if (l.step === "pack") return [spot("pk-pack-box", "button-pack-box", { x: PK_HOME.crateAt.x, y: PK_HOME.crateAt.y, r: 90 }, PK_HOME.crate, packBox)];
@@ -1582,10 +1589,9 @@ export function createPickup(bridge) {
       return out;
     }
     const door = walking(l) && doorTo(e.room(), routeOf(l)[e.room()]);
-    // (fix 77: the optional drawing behind the crooked photo, on the push through the hallway)
-    const photo = l.step === "push" && e.room() === "passage" && !l.kept && !e.get("ch1Keepsake") ? [{ ...spot("pk-lift-photo", "button-lift-photo", { x: PK_HALLWAY.crayonAt.x, y: PK_HALLWAY.crayonAt.y, r: PK_HALLWAY.crayonR }, PK_HALLWAY.crayon, liftPhoto, "mo"), extra: true }] : [];
+    // (the crooked photo's drawing has no button: a double tap on the photo finds it, egg-drawing.js; Brian 2026-11-30)
     // (fixer 2 (h): the doorway's box, as doorAt triggers the walk through it, not a 20 px circle)
-    if (door) return [{ ...walkSpot("pk-door", driving === "mops" ? "mo" : "sq", { x: (door.box.x0 + door.box.x1) / 2, y: (door.box.y0 + door.box.y1) / 2 }, 20), box: door.box }, ...photo];
+    if (door) return [{ ...walkSpot("pk-door", driving === "mops" ? "mo" : "sq", { x: (door.box.x0 + door.box.x1) / 2, y: (door.box.y0 + door.box.y1) / 2 }, 20), box: door.box }];
     return [];
   }
 
@@ -1687,15 +1693,24 @@ export function createPickup(bridge) {
     list.push(...bayDepthItems(ctx, l.place === "gone" ? pics.gone : pics.pickup)); // the picture's plant and bin over whoever is behind them
     list.sort((a, b) => a.y - b.y).forEach((p) => p.f());
   }
+  // the goat costume on whole (no fur showing: not slipping, not loose at the peel): the robots draw no cone then
+  function costumeWhole(l) {
+    const e = E();
+    return !!e.get("costumeOn") && e.get("sqPose") === "stand" && !(l.slipAt >= 0 && l.slipAt != null) && !(l.step === "peel" && !l.pressed && e.room() === "hangar");
+  }
   function drawBot(ctx, b, t) {
     const e = E(),
       k = botK();
-    // robots always show their cones
-    // (yellow while it is on him, wherever he stands in the open: the same test as sight)
+    // a robot's cone shows only when Squatch is close enough to be caught and not in a whole costume (bay-watch.js
+    // robotConeShow; Brian 2026-12-04, DECISIONS Cones), yellow while it is on him: the same test as sight
     const c = botCone(b),
-      inside = !!(e.get("sqPose") === "stand" && coneOnBody(c, e.pos("sq"), sqScale("hangar")));
-    drawWatchCone(ctx, c, inside);
-    e.noteCone({ id: c.id, ox: c.ox, oy: c.oy, a: c.a, half: c.half, len: c.len });
+      sq = e.pos("sq"),
+      show = robotConeShow(c, sq, sqScale("hangar"), costumeWhole(L())),
+      inside = !!(e.get("sqPose") === "stand" && coneOnBody(c, sq, sqScale("hangar")));
+    if (show > 0) {
+      drawWatchCone(ctx, c, inside, false, show);
+      e.noteCone({ id: c.id, ox: c.ox, oy: c.oy, a: c.a, half: c.half, len: c.len });
+    }
     e.drawRobot(ctx, b.x, b.y, false, k);
     b.kind === "new" && drawNewRobotBits(ctx, b.x, b.y, k, b.f, t);
     const mark = b.mark || (b.look ? "?" : "");
@@ -1730,8 +1745,8 @@ export function createPickup(bridge) {
       th && drawScanLine(ctx, { x0: th.x - 44, y0: th.y - 70, x1: th.x + 44, y1: th.y }, l.scan.k);
       out.scan = +l.scan.k.toFixed(2);
     }
-    // 55: he hides in the mailbox: his eyes in its slot
-    if (e.get("sqPose") === "hidden" && l.step === "held") (drawMailboxEyes(ctx, PK_BAY.slotEyes.x, PK_BAY.slotEyes.y, 1, t), (out.eyes = "mailbox"));
+    // 55: he hides in the mailbox: his eyes in its slot, for as long as he is in it: the watch ("held") and while Mops leads the robots away ("led"; toVent steps him out). The audit of 2026-12-04 found them gone from "led".
+    if (e.get("sqPose") === "hidden" && (l.step === "held" || l.step === "led")) (drawMailboxEyes(ctx, PK_BAY.slotEyes.x, PK_BAY.slotEyes.y, 1, t), (out.eyes = "mailbox"));
     if (l.guard) out.guard = drawGuard(ctx, l.guard, e.pos("sq"), sqScale("hangar"), e.get("sqPose") !== "stand", t).inside;
     // the goal's outline
     if (e.get("ctrl") && !e.current() && !l.cu) {
@@ -1909,8 +1924,6 @@ export function createPickup(bridge) {
     if (crateNow) (drew.crate = drawPkCrate(ctx, crateNow.x, crateNow.y, crateNow.k, PK_PUSHED_LOOK)), (drew.crateLook = { k: +crateNow.k.toFixed(3), room, ...PK_PUSHED_LOOK });
     hallwayBot && crateNow && crateNow.y <= PK_HALLWAY.robot.y && hallwayBot();
     hallPush && drew.guests.push(...PK_HALL.guests.filter(inFront).map(hallGuest));
-    // fix 75: the optional bonus glows soft white (white: something to notice; yellow only for what he must do)
-    if (room === "passage" && l.step === "push" && !l.kept && !e.get("ch1Keepsake") && !l.cu) (drawNamedGlow(ctx, PK_HALLWAY.crayon, t, 6), (drew.photoGlow = true));
     // the walks: the next doorway's outline
     if (walking(l) && e.get("ctrl")) {
       const d = doorTo(room, routeOf(l)[room]);
@@ -1937,7 +1950,10 @@ export function createPickup(bridge) {
     }
     // close-ups over the blurred room
     if (l.cu === "note") (blurBehind(ctx), (drew.note = drawNoteCloseup(ctx, 4, t, false)));
-    if (l.cu === "box") (blurBehind(ctx), (drew.box = drawBoxCloseup(ctx, l.cover, t)));
+    if (l.cu === "box") (blurBehind(ctx), (drew.box = drawBoxCloseup(ctx, l.cover, t, l.step === "note")));
+    // the goal's outline round the note lying in the box (yellow: go here and act)
+    l.cu === "box" && l.step === "note" && (drew.mark = markBox(ctx, NOTE_BOX, t));
+    l.cu === "box" && l.step === "packnote" && !(l.cover > 0) && (drew.mark = markBox(ctx, BOX_INNER, t));
     // fix 79: the snip in the room: stroking his beard (eyes wet), turned away, the long beard held out, the hug
     if (room === "closet" && ["stroke", "tosnip", "snipped"].includes(l.step)) drew.snipMoment = snipMoment(ctx, l, m, moScale(room), t);
     if (l.cu === "dress") drew.dress = drawDressCloseup(ctx, e, l.dress, t);
@@ -1958,10 +1974,9 @@ export function createPickup(bridge) {
     // blank papers show; fix 69: the chart and the brochure stay up)
     PK_HOME.walls.forEach((w) => w.id === "brochure" && drawPinnedBrochure(ctx, w.box));
     d.walls = PK_HOME.walls.map((w) => w.id);
-    // the crate bed: the note on the pillow, the fur, the white hair; once it is pushed out, the floor where it stood
+    // the crate bed: the fur, the white hair (the note is in the Guardian Box now); once it is pushed out, the floor where it stood
     if (l.crate !== "bed") drawFloorPatch(ctx, PK_HOME.bedBox, PK_HOME.floorAt);
     else {
-      ["wake", "note"].includes(l.step) && drawFoldedNote(ctx, PK_HOME.note);
       // fix 61: asleep under the blanket, sitting up as it slides off (the bedtime story's look, home-morning.js's wake)
       if (l.bed && e.get("sqPose") === "lie") {
         const q = l.bed.up * l.bed.up * (3 - 2 * l.bed.up),
@@ -2136,6 +2151,7 @@ export function createPickup(bridge) {
   function tap(x, y) {
     const l = live();
     if (!l || !l.cu) return false;
+    if (l.cu === "box" && l.step === "note") return (readNote(), true);
     if (l.cu === "box" && l.step === "packnote") return (packNote(), true);
     if (l.cu === "tape" && l.step === "tape") {
       const b = PK_OFFICE.buttons.find((q) => x >= q.x0 && x <= q.x1 && y >= q.y0 && y <= q.y1);
@@ -2188,7 +2204,7 @@ export function createPickup(bridge) {
     e.set("ch1D", false);
     e.set("ch1Night", false);
     e.set("costumeOn", false);
-    e.set("wardrobe", step === "box" || step === "packnote" ? "open" : "closed");
+    e.set("wardrobe", step === "box" || step === "note" || step === "packnote" ? "open" : "closed");
     e.set("sqPose", "stand");
     e.set("moPose", "stand");
     driving = PK_MOPS_STEPS.includes(step) ? "mops" : "";
@@ -2196,11 +2212,11 @@ export function createPickup(bridge) {
     if (step === "isfred") return (Object.assign(L(), { crate: "ship" }), toOffice(true)); // (59 from Isfred's first line)
     if (i <= PICKUP_STEPS.indexOf("getin")) {
       e.enterRoom("closet", "QB");
-      e.place("sq", step === "box" || step === "packnote" ? PK_HOME.closet.x : step === "note" ? PK_HOME.wake.x : PK_HOME.crateAt.x, step === "box" || step === "packnote" ? PK_HOME.closet.y : step === "note" ? PK_HOME.wake.y : PK_HOME.crateAt.y);
+      e.place("sq", step === "note" || step === "packnote" ? PK_HOME.closet.x : step === "box" ? PK_HOME.wake.x : PK_HOME.crateAt.x, step === "note" || step === "packnote" ? PK_HOME.closet.y : step === "box" ? PK_HOME.wake.y : PK_HOME.crateAt.y);
       e.place("mops", step === "poster" ? PK_HOME.posterAt.x - 120 : PK_HOME.mops.x, step === "poster" ? PK_HOME.posterAt.y + 40 : PK_HOME.mops.y);
       e.face("mops", -1);
-      go(step, step === "packnote" ? { cu: "box" } : {});
-      return control({ note: "chip-note", box: "chip-box", packnote: "chip-box", poster: "chip-poster", pack: "chip-pack", bucket: "chip-pack", snacks: "chip-pack", label: "chip-label", getin: "chip-get-in" }[step]);
+      go(step, step === "packnote" || step === "note" ? { cu: "box" } : {});
+      return control({ note: "chip-note", box: "chip-box", packnote: "chip-pack-note", poster: "chip-poster", pack: "chip-pack", bucket: "chip-pack", snacks: "chip-pack", label: "chip-label", getin: "chip-get-in" }[step]);
     }
     if (step === "tape") return (Object.assign(L(), { crate: "ship" }), toOffice());
     if (step === "cake" || step === "bite" || step === "hide" || step === "crewbleat") {
@@ -2304,6 +2320,19 @@ export function createPickup(bridge) {
       jump(to);
       return true;
     },
+    /**
+     * The crooked photo's box on the push through the hallway (game positions), while the drawing behind it can still be found, else
+     * null. Nothing points to it: egg-drawing.js finds it by a double tap on this box.
+     */
+    photoBox() {
+      const l = live(),
+        e = E();
+      return l && l.step === "push" && e.room() === "passage" && !l.kept && !l.cu && !e.get("ch1Keepsake") ? PK_HALLWAY.photo : null;
+    },
+    /** A double tap on the crooked photo: the close-up of the drawing behind it (TAKE · drawing is in it). */
+    liftPhoto() {
+      return !!this.photoBox() && (liftPhoto(), true);
+    },
     /** True from the morning of pickup day until it hands over. */
     active() {
       return !!live();
@@ -2373,7 +2402,7 @@ export function createPickup(bridge) {
       if (!l) return null;
       const room = e.room();
       if (who === "sq" && e.get("sqPose") === "hidden") {
-        if (room === "hangar" && l.step === "held") return { x: PK_BAY.slotEyes.x, y: PK_BAY.slotEyes.y - 20 };
+        if (room === "hangar" && (l.step === "held" || l.step === "led")) return { x: PK_BAY.slotEyes.x, y: PK_BAY.slotEyes.y - 20 };
         if (l.crate === "push") {
           const c = pushedCrate();
           return { x: c.x, y: c.y - 100 * c.k };

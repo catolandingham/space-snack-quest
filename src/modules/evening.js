@@ -6,9 +6,9 @@
  * ch1SixDays). Every word comes from evening-lines.js, every place and number from evening-place.js, the new drawings
  * from evening-pictures.js and evening-art.js. Steps the player controls are marked *:
  *   walkin   the hallway, wordless: they walk in from the loading bay's end; Mops waits at the hall's end.
- * * wall     LOOK · photos (optional, no outline); the hall's doorway outlined. The gallery (full screen): holding LIFT ·
- *            photo swings the crooked photo 4 up like a flap over his crayon drawing (ME and MOPS, each with an arrow),
- *            his thought. Past photo 5:
+ * * wall     LOOK · photos (optional, no outline); the hall's doorway outlined. The gallery (full screen): a double tap on the
+ *            crooked photo 4 swings it up like a flap over his crayon drawing (ME and MOPS, each with an arrow),
+ *            his thought (no button offers it). Past photo 5:
  * * dodge    a robot comes in through the hall's doorway with its cone: ROLL · ball (a ball fools a quick look) or back
  *            through the doorway; seen, the one capture rule in the hallway. BEEP BEEP as it passes.
  *   (36b, loading-bay.js: the hall's three cleaning robots; Mops: "Behind the bar. Quick."; HIDE · bar hands over here)
@@ -66,7 +66,8 @@ import { HALLWAY_CRAYON, CRAYON_ON_WALL } from "./ganitor.js";
 import { drawNightTint, noteNightPicture, nightDrawn, nightPictureFor } from "./night-look.js";
 import { withCameraLayer } from "./bay-camera.js";
 import { drawBayVentPull } from "./vent-pull.js";
-import { VENT } from "./party-vent.js";
+import { tickVent, moveTufts, ventTufts, TUFT_PUFF } from "./party-vent.js";
+import { tickVentVacuum, ventVacuum, drawVentTufts } from "./vent-vacuum.js";
 import { eveningWords } from "./evening-lines.js";
 import { cutawaySteps } from "./cutaway.js";
 import { POKER_ID, POKER_LIFT, resetPokerCutaway, pokerHandAt, pokerHoleAt, pokerAwaitingTap, openPokerHand, startPokerLift, pokerLiftTick, pokerEggLines, pokerSpeakerAt, pokerHandShown } from "./card-night-cutaway.js";
@@ -96,11 +97,12 @@ import { createBedtimeSound } from "./bedtime-story-sound.js";
 import { drawBedtimeSquatch, drawBedBlanket, BED_POSES, BEDTIME_NIGHT } from "./bedtime-story.js";
 import { footfall } from "./footfalls.js";
 import { drawMopsTurned, MOPS_SLEEP, mopsTurnedHead } from "./mops-asleep-art.js";
-import { eggWobble, eggDoubleTap } from "./egg-run.js";
+import { eggWobble, eggDoubleTap, eggWobbleStart } from "./egg-run.js";
 import { firstSightHearts } from "./mops-hearts.js";
 import { adultPxFor } from "./room-sizes.js";
 import { findPath } from "./tap-path.js";
 import { homeLookSpots } from "./home-looks.js";
+import { ballRuleOf, withinBallRadius, ballTimes, ballTimeReached, ballFirstReached } from "./ball-rule.js";
 
 export const EVENING_ID = "ch1-evening";
 /** The steps the player controls (ch1Step "ev-<step>"), in order. */
@@ -343,20 +345,20 @@ export function createEvening(bridge) {
     const s = S();
     if (s.photoStart == null) s.photoStart = eotmStartRead();
     busy();
-    s.gallery = { i: 0, lift: 0, holding: false, lifted: false, thoughtAt: -1, at: E().time() };
+    s.gallery = { i: 0, lift: 0, lifted: false, thoughtAt: -1, at: E().time() };
     eotm.preload(photos(s));
     s.looked = true;
     go("gallery");
     sound.effect("grab");
     openView("gallery");
   }
-  // Photo 4: holding LIFT · photo (or the photo) swings the frame up on its nail like a flap, about a second; letting go
-  // swings it back (story pass beat 37). The first time it is all the way up, his thought.
+  // Photo 4: a double tap on the frame swings it up on its nail like a flap, about a second, and it stays up (story pass beat 37).
+  // The first time it is all the way up, his thought.
   function galleryTick(dt) {
     const g = S().gallery;
     if (!g) return;
     const was = g.lift;
-    g.lift = Math.max(0, Math.min(1, g.lift + (((g.holding || g.auto) && g.i === 3 ? 1 : -1) * dt) / P.lift));
+    g.lift = Math.max(0, Math.min(1, g.lift + ((g.auto && g.i === 3 ? 1 : -1) * dt) / P.lift));
     if (was < 1 && g.lift >= 1 && !g.lifted) {
       g.lifted = true;
       g.thoughtAt = E().time();
@@ -946,6 +948,7 @@ export function createEvening(bridge) {
       e.say("mops", eveningWords("mops-wookiees")),
       e.say("sq", eveningWords("sq-you-thought")),
       e.say("mops", eveningWords("mops-no-others")),
+      e.say("mops", eveningWords("mops-looked")),
       // Brian 2026-11-28, "I like option 1": Squatch pictures the Guardians as Sasquatches; Mops glances away, and his
       // bubble waits a beat (the pause is the bubble waiting, rule 3)
       e.say("sq", eveningWords("sq-guardians")),
@@ -1466,8 +1469,8 @@ export function createEvening(bridge) {
     return coneSees({ ...c, ox: sq.x + (c.ox - sq.x) / k, oy: sq.y + (c.oy - sq.y) / k, len: c.len / k }, sq);
   };
   const free = () => E().get("ctrl") && !E().current();
-  const BALL = () => E().ball || { radius: 70, seconds: 2 };
-  const ballNoticed = (s) => Object.values(s.ballNear || {}).some((t) => t >= BALL().seconds);
+  const BALL = () => ballRuleOf(E());
+  const ballNoticed = (s) => ballTimeReached(s.ballNear, BALL().seconds);
   const hiddenNow = (s) => s.pose === "hidden" || (s.pose === "ball" && !ballNoticed(s));
   /** Every cone that can see him now (and is drawn): the watchers of this room, and the guards during an alarm. */
   function coneList(s) {
@@ -1735,36 +1738,34 @@ export function createEvening(bridge) {
       }
     } else ((s.seenBy = ""), (s.seenT = 0));
     // The bay's floor vent is on (its swirl is in the locked night picture): the party's vent rule (party-vent.js VENT).
-    // Standing too close, a tuft of his fur lifts off him and drifts in; staying, the fur goes in and the night robot
+    // Standing too close, a tuft of his fur lifts off him and drifts to the grate and sticks on it; staying, the night robot
     // sounds the alarm ("by the vent"). Rolled up or hidden, the vent takes nothing.
-    const v = s.vent || (s.vent = { t: 0, tufts: [] });
-    for (const tf of v.tufts) tf.k += dt / VENT.drift;
-    v.tufts = v.tufts.filter((tf) => tf.k < 1);
+    s.vent || (s.vent = { t: 0, tufts: [], shake: 0, stuck: [] });
+    moveTufts(s, dt);
     // (the party hall's floor vent is on at night one too: one vent rule everywhere, PLACEHOLDER, coordinator 2026-11-26)
     const fv = r === "hangar" ? BAY_VENT.floor : r === "hall" && NIGHT_STEPS.includes(s.step) ? HALL.vent : null;
-    if (fv && on && s.pose === "stand" && !s.alarm && Math.hypot(sqAt.x - fv.x, (sqAt.y - fv.y) * 1.4) <= VENT.near) {
-      const first = v.t === 0;
-      v.t += dt;
-      (first || !v.tufts.length) && v.tufts.push({ k: 0, x0: sqAt.x, y0: sqAt.y - 30 });
-      first && sound.effect("slip");
-      if (v.t >= VENT.stay) {
-        v.t = 0;
-        for (let i = 0; i < 6; i++) v.tufts.push({ k: -i * 0.08, x0: sqAt.x + (i % 3) * 6 - 6, y0: sqAt.y - 20 - i * 4 });
-        // fur in a vent always rings the alarm (round 7, r5 9:57, q: 125): the room's own FUR alarm, robots awake or not
-        raise("fur-alarm", "where-vent");
+    {
+      const vt = tickVent(s, dt, sqAt, !!fv && on && s.pose === "stand" && !s.alarm, false, fv || HALL.vent, sqScale(r));
+      vt === "warn" && sound.effect("slip");
+      // fur in a vent always rings the alarm (round 7, r5 9:57, q: 125): the room's own FUR alarm, robots awake or not
+      vt === "fur" && raise("fur-alarm", "where-vent");
+      // the alarm over, the little robot vacuum cleans the tufts off whichever vent he is in the room of (vent-vacuum.js;
+      // it replaces "the tufts stay all night": Brian, 2026-12-05)
+      for (const [at, where] of [[BAY_VENT.floor, "hangar"], [HALL.vent, "hall"]]) {
+        const vv = tickVentVacuum(s, dt, { at, here: r === where && (where === "hangar" || NIGHT_STEPS.includes(s.step)), calm: !s.alarm, sq: sqAt });
+        vv === "in" && psound.one("suction");
+        vv === "suck" && psound.one(TUFT_PUFF);
       }
-    } else v.t = 0;
+    }
     // Rolled up: the ball rule (R43, the lunch's own reading of it): someone looking his way within reach for 2 s
     // notices the ball, the guards of an alarm too (then they see him, and the search goes on). Noticed with no alarm on:
     // the one capture rule, as for being seen standing.
     if ((r === "hangar" || r === "hall" || r === "passage") && s.pose === "ball") {
       const near = {};
-      for (const c of coneList(s)) c.catch !== false && Math.hypot(sqAt.x - c.x, sqAt.y - c.y) <= BALL().radius && seesHere(c, sqAt) && (near[c.id] = true);
-      const was = s.ballNear || {};
-      s.ballNear = {};
-      for (const id of Object.keys(near)) s.ballNear[id] = (was[id] || 0) + dt;
+      for (const c of coneList(s)) c.catch !== false && withinBallRadius(sqAt.x, sqAt.y, c.x, c.y, BALL().radius) && seesHere(c, sqAt) && (near[c.id] = true);
+      s.ballNear = ballTimes(s.ballNear, near, dt);
       if (on && !s.alarm && ballNoticed(s)) {
-        const id = Object.keys(s.ballNear).find((k) => s.ballNear[k] >= BALL().seconds);
+        const id = ballFirstReached(s.ballNear, BALL().seconds);
         raise(id);
         s.alarm && (s.alarm.spotted = true);
       }
@@ -2013,8 +2014,44 @@ export function createEvening(bridge) {
     g.auto = false;
     sound.effect("grab");
   }
-  // The big button under the photo: LIFT · photo on the crooked one until it is up, otherwise NEXT.
-  const galleryLifts = (g) => g.i === 3 && !g.lifted && !g.auto;
+  // The big button under the photo is NEXT on every photo: the drawing behind the crooked one is a secret found only by a double
+  // tap on the frame itself (Brian, 2026-11-30: "The hidden photo is too easy to find - has the big button to click on").
+  // The frame's real drawn bounds: its gold rectangle, tilted on its nail (and flattened while it swings), no margin. While the drawing
+  // can still be found (the crooked one, not yet up).
+  const galleryHidden = (g) => g.i === 3 && !g.lifted && !g.auto;
+  function frameMap(g) {
+    const Ph = GALLERY.photo,
+      q = g.i === 3 ? g.lift * g.lift * (3 - 2 * g.lift) : 0,
+      th = g.i === 3 ? -0.12 * (1 - q) : 0,
+      sy = 1 - 0.92 * q,
+      cx = Ph.x + Ph.w / 2,
+      py = Ph.y - 10,
+      c = Math.cos(th),
+      sn = Math.sin(th);
+    return {
+      // a design point -> the frame's own box (x across from its middle, y down from its nail)
+      local: (p) => {
+        const dx = p.x - cx,
+          dy = p.y - py;
+        return { x: dx * c + dy * sn, y: (-dx * sn + dy * c) / sy };
+      },
+      center: { x: cx - ((Ph.h + 20) * sy * sn) / 2, y: py + ((Ph.h + 20) * sy * c) / 2 },
+      // the frame's four corners, in design positions (tests: where its edges are)
+      corners: [[-1, 0], [1, 0], [1, 1], [-1, 1]].map(([u, v]) => {
+        const lx = u * (Ph.w / 2 + 10),
+          ly = v * (Ph.h + 20) * sy;
+        return { x: cx + lx * c - ly * sn, y: py + lx * sn + ly * c };
+      }),
+      half: Ph.w / 2 + 10,
+      h: Ph.h + 20,
+    };
+  }
+  /** True when the design point is on the crooked frame as drawn (tilt included, no margin). */
+  function onFrame(g, p) {
+    const m = frameMap(g),
+      l = m.local(p);
+    return Math.abs(l.x) <= m.half && l.y >= 0 && l.y <= m.h;
+  }
   /**
    * The keyboard in the gallery, as in the game's other cards (an outside play review, 2026-11-28): Space or Enter
    * presses the big button, the right arrow goes to the next photo, the left arrow back, Escape closes it.
@@ -2026,7 +2063,7 @@ export function createEvening(bridge) {
     if (code === "Escape") return galleryEnd(false), true;
     if (code === "ArrowLeft") return galleryBack(g), true;
     if (code === "ArrowRight") return galleryNext(g), true;
-    if (code === "Space" || code === "Enter" || code === "NumpadEnter") return galleryLifts(g) ? (g.auto = true) : galleryNext(g), true;
+    if (code === "Space" || code === "Enter" || code === "NumpadEnter") return galleryNext(g), true;
     return false;
   }
   const inBox = (p, b, pad = 0) => p.x >= b.x - pad && p.x <= b.x + b.w + pad && p.y >= b.y - pad && p.y <= b.y + b.h + pad;
@@ -2039,23 +2076,18 @@ export function createEvening(bridge) {
     if (kind === "down") view.down = p;
     if (view.kind === "gallery" && s.gallery) {
       const g = s.gallery;
-      // photo #4: holding LIFT · photo (or the photo itself) swings it up; letting go swings it back
-      const onLift = galleryLifts(g) && (inBox(p, GALLERY.lift, 8) || inBox(p, GALLERY.photo, 10));
-      if (kind === "down") g.holding = onLift;
       if (kind !== "up") return;
-      const wasHolding = g.holding;
-      g.holding = false;
-      // Brian 2026-11-28: "you shouldn't have to hold the lift button. You should just be able to click it once": one tap
-      // swings the photo up by itself (it stays up until he turns the page)
-      if (wasHolding) return void (g.auto = true);
       const d = view.down || p,
         swipe = p.x - d.x;
       if (hit(p, GALLERY.close)) return galleryEnd(false);
-      // (NEXT, the big button, goes on like the arrow once photo #4 is up, or on any other photo)
-      const next = swipe < -50 || (!galleryLifts(g) && inBox(p, GALLERY.lift, 8)),
+      // (NEXT, the big button, goes on like the arrow, on every photo)
+      const next = swipe < -50 || inBox(p, GALLERY.lift, 8),
         back = hit(p, GALLERY.left) || swipe > 50;
       if (next) return galleryNext(g);
       if (back) return galleryBack(g);
+      // the hidden drawing: a double tap on the crooked frame swings it up by itself (it stays up until he turns the page);
+      // one tap gives only a small wobble of the frame (the double-tap rule, egg-run.js)
+      if (galleryHidden(g) && Math.abs(swipe) < 20 && onFrame(g, p)) return eggDoubleTap(E(), "drawing") === "double" ? void (g.auto = true) : eggWobbleStart(E(), "drawing");
       return;
     }
     // the brochure in Mops's keeping: a tap anywhere (once it has zoomed in) goes on
@@ -2133,6 +2165,8 @@ export function createEvening(bridge) {
       ctx.save();
       ctx.translate(Ph.x + Ph.w / 2, Ph.y - 10);
       ctx.rotate(crooked ? -0.12 * (1 - q) : 0);
+      const wob = crooked && !g.lifted ? eggWobble(E(), "drawing") : null;
+      wob && ctx.rotate(wob.w * 0.03);
       ctx.scale(1, 1 - 0.92 * q);
       ctx.translate(-(Ph.x + Ph.w / 2), -(Ph.y - 10));
       ctx.fillStyle = "#e9c46a";
@@ -2142,9 +2176,6 @@ export function createEvening(bridge) {
       ctx.strokeRect(Ph.x - 10, Ph.y - 10, Ph.w + 20, Ph.h + 20);
       const shown = eotm.draw(ctx, id, Ph.x, Ph.y, Ph.w, Ph.h);
       ctx.strokeRect(Ph.x, Ph.y, Ph.w, Ph.h);
-      // the crooked one gets the game's one highlight, the dashed gold outline just outside it (Brian 2026-11-26)
-      // (Brian 2026-11-28: "it's not obvious that you're supposed to lift the photo": a slight yellow outline, thicker, round the photo and its button)
-      crooked && q === 0 && !g.lifted && !g.auto && dashedOutline(ctx, Ph.x - 16, Ph.y - 16, Ph.w + 32, Ph.h + 32, px, now);
       ctx.restore();
       // the nail it hangs from
       ctx.beginPath();
@@ -2160,9 +2191,8 @@ export function createEvening(bridge) {
       }
       g.i > 0 && drawArrow(ctx, GALLERY.left.x, GALLERY.left.y, GALLERY.left.r, -1);
       drawCloseX(ctx, GALLERY.close.x, GALLERY.close.y, GALLERY.close.r);
-      // LIFT · photo: one tap and the frame swings up; on the other photos (and once #4 is up) NEXT goes on
-      viewButton(ctx, GALLERY.lift, eveningWords(galleryLifts(g) ? "button-lift" : "button-next"), g.holding);
-      crooked && q === 0 && !g.lifted && !g.auto && dashedOutline(ctx, GALLERY.lift.x - 6, GALLERY.lift.y - 6, GALLERY.lift.w + 12, GALLERY.lift.h + 12, px, now);
+      // the big button is NEXT on every photo, never LIFT · photo, and no yellow anywhere (a hidden secret: Brian, 2026-11-30)
+      viewButton(ctx, GALLERY.lift, eveningWords("button-next"), false);
       // his thought, the first time it is all the way up
       if (crooked && g.thoughtAt >= 0 && now - g.thoughtAt < 4) viewThought(ctx, GALLERY.thought, eveningWords("sq-hid-it"), Math.min(1, (now - g.thoughtAt) / 0.25));
       Object.assign(out, { photo: g.i + 1, id, shown, crooked, lift: +q.toFixed(2), lifted: g.lifted, crayon: crooked, thought: crooked && g.thoughtAt >= 0 && now - g.thoughtAt < 4 });
@@ -2295,7 +2325,7 @@ export function createEvening(bridge) {
     ctx.restore();
     return words;
   }
-  /** A big button inside a close-up (LIFT · photo): a white pill, the words, pressed in while held. */
+  /** A big button inside a close-up (NEXT): a white pill, the words, pressed in while held. */
   function viewButton(ctx, B, label, down) {
     ctx.save();
     ctx.beginPath();
@@ -2349,7 +2379,7 @@ export function createEvening(bridge) {
       f = fitDesign(view.w, view.h, D.W, D.H),
       at = (p) => ({ x: f.x + p.x * f.k, y: f.y + p.y * f.k });
     if (view.kind === "gallery" && s.gallery)
-      return { kind: "gallery", i: s.gallery.i, next: at({ x: GALLERY.lift.x + GALLERY.lift.w / 2, y: GALLERY.lift.y + GALLERY.lift.h / 2 }), back: at(GALLERY.left), close: at(GALLERY.close), photo: at({ x: GALLERY.photo.x + GALLERY.photo.w / 2, y: GALLERY.photo.y + GALLERY.photo.h / 2 }), lift: at({ x: GALLERY.lift.x + GALLERY.lift.w / 2, y: GALLERY.lift.y + GALLERY.lift.h / 2 }), lifted: s.gallery.lifted, ready: E().time() - view.at > P.zoomIn,
+      return { kind: "gallery", i: s.gallery.i, next: at({ x: GALLERY.lift.x + GALLERY.lift.w / 2, y: GALLERY.lift.y + GALLERY.lift.h / 2 }), back: at(GALLERY.left), close: at(GALLERY.close), photo: at(frameMap(s.gallery).center), frame: frameMap(s.gallery).corners.map(at), hidden: galleryHidden(s.gallery), bigButtonWords: eveningWords("button-next"), lift: at({ x: GALLERY.lift.x + GALLERY.lift.w / 2, y: GALLERY.lift.y + GALLERY.lift.h / 2 }), lifted: s.gallery.lifted, ready: E().time() - view.at > P.zoomIn,
         // (tests: the card's bottom and the round buttons' tops and bottoms, on screen, so ▶ and ✕ sit clear under the card)
         cardBottom: at({ x: 0, y: GALLERY.card.y + GALLERY.card.h }).y, buttons: [GALLERY.left, GALLERY.close].map((c) => ({ top: at({ x: c.x, y: c.y - c.r }).y, bottom: at({ x: c.x, y: c.y + c.r }).y, left: at({ x: c.x - c.r, y: c.y }).x, right: at({ x: c.x + c.r, y: c.y }).x })), bigButton: { top: at({ x: 0, y: GALLERY.lift.y }).y, bottom: at({ x: 0, y: GALLERY.lift.y + GALLERY.lift.h }).y, left: at({ x: GALLERY.lift.x, y: 0 }).x, right: at({ x: GALLERY.lift.x + GALLERY.lift.w, y: 0 }).x }, thoughtBox: { top: at({ x: 0, y: GALLERY.thought.y - GALLERY.thought.h / 2 }).y, bottom: at({ x: 0, y: GALLERY.thought.y + GALLERY.thought.h / 2 }).y, left: at({ x: GALLERY.thought.x - GALLERY.thought.w / 2, y: 0 }).x, right: at({ x: GALLERY.thought.x + GALLERY.thought.w / 2, y: 0 }).x } };
     if (view.kind === "brochure" || view.kind === "crate") return { kind: view.kind, close: at(designOf(view.kind).close), ready: E().time() - view.at > P.zoomIn };
@@ -2501,7 +2531,8 @@ export function createEvening(bridge) {
       unseen: !free(),
       // (Day 2's hall vent is off by day, as in the lunch sneak; on at night one, PLACEHOLDER: one vent rule everywhere)
       vent: NIGHT_STEPS.includes(s.step),
-      tufts: (s.vent && s.vent.tufts ? s.vent.tufts : []).filter((tf) => tf.k >= 0).map((tf) => ({ x: tf.x0 + (HALL.vent.x - tf.x0) * tf.k * tf.k, y: tf.y0 + (HALL.vent.y - tf.y0) * tf.k * tf.k, s: 9 * (1 - tf.k * 0.6), rot: tf.k * 6 })),
+      tufts: ventTufts(s, HALL.vent),
+      vacuum: ventVacuum(s, HALL.vent),
       squatch: s.pose === "stand" ? { x: sq.x, y: sq.y, f: sq.f || -1, walk: e.walkPhase(), pose: "stand" } : { x: sq.x, y: sq.y, pose: "hidden" },
       eyes: null,
       marks,
@@ -2597,6 +2628,9 @@ export function createEvening(bridge) {
       const sw = robotAt(SLEEPWALKER.id, s.sleeper.x, SLEEPWALKER.y);
       people.push({ y: sw.y, f: () => (bayDrew.sleeper = { x: Math.round(sw.x), y: Math.round(sw.y), awake: sleeperAwake(s.sleeper) }, drawSleeper(ctx, s.sleeper, sw, adultPxFor("hangar"), t)) });
     }
+    // (the tufts, stuck on the vent's grate or in the air, go over everything, Squatch too, below: Brian, 2026-12-05, answer 3)
+    const ventTuftsNow = ventTufts(s, BAY_VENT.floor),
+      ventVacuumNow = ventVacuum(s, BAY_VENT.floor);
     drawOrder(people).forEach((p) => p.f());
     s.pose === "hidden" && s.hideAt === "plant" && e.drawEyes(ctx, EV_BAY.plant.eyes.x, EV_BAY.plant.eyes.y);
     s.pose === "hidden" && s.hideAt === "crate" && e.drawEyes(ctx, (BAY_CRATE.x0 + BAY_CRATE.x1) / 2, BAY_CRATE.y0 + 6);
@@ -2628,13 +2662,8 @@ export function createEvening(bridge) {
       paper(ctx, 0, 0, "#ff9ec4", 30 * (1 - u * 0.5));
       ctx.restore();
     }
-    // his fur drifting into the floor vent
-    for (const tf of (s.vent && s.vent.tufts) || []) {
-      if (tf.k < 0) continue;
-      const kk = tf.k * tf.k,
-        V = BAY_VENT.floor;
-      drawTuft(ctx, tf.x0 + (V.x - tf.x0) * kk + Math.sin(tf.k * 8) * 10 * (1 - tf.k), tf.y0 + (V.y - tf.y0) * kk, 9 * (1 - tf.k * 0.6), tf.k * 6);
-    }
+    // his fur drifting to the floor vent (stuck ones and the ones in the air, over everyone)
+    drawVentTufts(ctx, ventTuftsNow, ventVacuumNow, drawTuft);
     const adult = adultPxFor("hangar");
     // "?" over a robot (or a guard) while its cone is on him and it is registering him
     for (const q of questions(s)) {
@@ -2920,12 +2949,16 @@ export function createEvening(bridge) {
       return back ? (jump(back), true) : false;
     },
     /**
-     * The sleepy kick (egg-kick.js): while Squatch is up at night at home and Mops lies asleep by the bed, where his beard is
-     * ({ box, head }, game positions), else null. Mops must be fully asleep (he has settled), not mid-stir or bumped.
+     * The sleepy kick (egg-kick.js): all through night one's sneak-out at home while Mops lies asleep by the bed (step "out",
+     * from its very start with Squatch still in bed, and "tobed", on his way back), where his beard is ({ box, head, bed },
+     * game positions), else null. Mops must be fully asleep (he has settled), not mid-stir or bumped. Brian 2026-11-30: "When
+     * sneaking out when mops is sleeping is when I was hoping for head butt". (Squatch's own pose, not the engine's: at home
+     * in the dark the engine's pose is always "lie", since this file draws him.)
      */
     kickAt() {
       const s = live();
-      if (!s || !s.mopsSleep || room() !== "closet" || s.bed || s.bumping || !["out", "tobed"].includes(s.step)) return null;
+      if (!s || !s.mopsSleep || room() !== "closet" || s.bumping || !["out", "tobed"].includes(s.step)) return null;
+      if (!(s.bed ? s.pose === "lie" : s.pose === "stand")) return null;
       const m = s.mopsSleep;
       if (!(m.tip >= 1 && m.roll >= 1 && m.eyes >= 1) || (m.wake || 0) > 0) return null;
       const k = mopsScale("closet"),
@@ -2933,7 +2966,12 @@ export function createEvening(bridge) {
         head = mopsTurnedHead(at.x, at.y, k, -1, MOPS_SLEEP.turn, 0),
         u = Math.max(k / 6, 0.8); // (measured at his home scale of about 6: the beard curls out beside his head on the bucket's rim)
       // above the bucket's own tap box (egg-bucket.js starts at y 484), so a tap on the bucket stays the bucket's
-      return { head: { x: Math.round(head.x), y: Math.round(head.y) }, box: { x0: head.x - 22 * u, y0: head.y - 48 * u, x1: head.x + 62 * u, y1: Math.min(head.y + 13 * u, 482) } };
+      return { bed: !!s.bed, head: { x: Math.round(head.x), y: Math.round(head.y) }, box: { x0: head.x - 22 * u, y0: head.y - 48 * u, x1: head.x + 62 * u, y1: Math.min(head.y + 13 * u, 482) } };
+    },
+    /** The sleepy kick played while he was still in bed: he is out of it now, standing (as getUp leaves him). */
+    kickUp() {
+      const s = live();
+      s && s.bed && ((s.bed = null), setPose("stand"), control("chip-out"));
     },
     /** True from beat 37 until beat 43 takes over. */
     active() {
@@ -3141,8 +3179,6 @@ export function createEvening(bridge) {
       if (!view || !s) return "";
       if (view.kind === "gallery" && s.gallery) {
         const g = s.gallery;
-        // photo 4: lift it all the way first (as holding LIFT · photo for a second does), then on
-        if (g.i === 3 && !g.lifted) return ((g.lift = 0.999), (g.holding = true), galleryTick(0.01), (g.holding = false), "LIFT · photo");
         return g.i >= 4 ? (galleryEnd(true), "past 5") : ((g.i += 1), (g.lift = 0), "next");
       }
       if (view.kind === "brochure") return E().time() - view.at > P.zoomIn ? (closeView(), "X") : "";
