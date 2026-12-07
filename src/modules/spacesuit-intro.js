@@ -5,7 +5,9 @@
  *
  * The octopus hugs Squatch in the party hall, Squatch says "I gotta juke this foo", runs to the snack bar, ducks
  * into the cabinet, dashes through the short tunnel under the ship (the octopus comes after him), twists the
- * airlock wheel, is suited up, and the octopus comes out of the airlock suited too as the outer door shuts.
+ * airlock wheel, is suited up, and the octopus comes out of the airlock suited too as the outer door shuts; then
+ * they run. Brian, Dec 7: one story, slow enough to follow. The camera follows Squatch, he walks or runs into each
+ * shot from where the last one left him, a room change is a short fade, and each key moment is held.
  *
  * The drawings are the approved design stills (docs/spacesuit-parkour/render-stills.html: open-hug, open-line,
  * bar-run, bar-duck, tunnel-run, octo-tunnel, airlock-slam, suit-in-lock, close-outer, octo-close) on the locked
@@ -51,15 +53,18 @@ const CAB = { x: 1087 * SX, y: 718 * SY, w: (1230 - 1087) * SX, h: (754 - 718) *
 
 // The beats and how long each lasts, in seconds.
 export const INTRO_BEATS = Object.freeze([
-  ["hug", 0.4],
-  ["line", 1.0],
-  ["bar", 0.4],
-  ["duck", 0.25],
-  ["tunnel", 0.45],
-  ["wheel", 0.35],
-  ["suit", 0.3],
-  ["outer", 0.5],
+  ["hug", 1.8],
+  ["line", 2.2],
+  ["bar", 2.0],
+  ["duck", 1.4],
+  ["tunnel", 2.6],
+  ["wheel", 2.0],
+  ["suit", 1.9],
+  ["outer", 2.9],
 ]);
+// The room each beat is in; going from one room to the next fades through dark over FADE seconds each side.
+const ROOM = { hug: "hall", line: "hall", bar: "hall", duck: "hall", tunnel: "tunnel", wheel: "lock", suit: "suit", outer: "out" };
+const FADE = 0.35;
 export const INTRO_LEN = INTRO_BEATS.reduce((n, b) => n + b[1], 0);
 export const INTRO_LINE = "I gotta juke this foo";
 
@@ -156,6 +161,7 @@ function bubbleSuit(ctx, arms) {
 
 function drawHero(ctx, x, feetY, o) {
   const arms = o.arms || null;
+  const flip = o.flip == null ? 1 : o.flip;
   if (o.shadow !== false) {
     ctx.beginPath();
     ctx.ellipse(x, feetY + SCALE, (SQUATCH_LOOK.bodyW + 6) * SCALE, 3.2 * SCALE, 0, 0, Math.PI * 2);
@@ -164,6 +170,7 @@ function drawHero(ctx, x, feetY, o) {
   }
   ctx.save();
   ctx.translate(x, feetY - (o.lift || 0));
+  if (flip !== 1) ctx.scale(Math.sign(flip) * Math.max(0.06, Math.abs(flip)), 1);
   drawSquatchArt(ctx, 0, 0, SCALE, { line: 2 * SCALE, arms, shadow: false, feet: true });
   if (o.suit) {
     // Suited, the helmet and the suit's boots take his head and leg pieces' places (the approved suit keeps its top
@@ -392,18 +399,37 @@ function sayLine(ctx, x, y, text) {
 const introEase = (u) => u * u * (3 - 2 * u);
 const introMix = (a, b, u) => a + (b - a) * u;
 
+const span = (u, a, b) => introEase(Math.max(0, Math.min(1, (u - a) / (b - a))));
+const hop = (u, n) => Math.abs(Math.sin(u * Math.PI * n)) * 10;
+
+// Where Squatch is in each beat (stage x): the camera follows him.
+function heroX(b) {
+  const u = b.u;
+  if (b.id === "hug") return 520;
+  if (b.id === "line") return introMix(520, 560, span(u, 0, 0.2));
+  if (b.id === "bar") return introMix(560, CAB.x - 40, span(u, 0.1, 0.9));
+  if (b.id === "duck") return CAB.x + 30;
+  if (b.id === "tunnel") return introMix(40, 900, span(u, 0, 0.95));
+  if (b.id === "wheel") return u < 0.85 ? introMix(60, 520, span(u, 0, 0.3)) : introMix(520, 640, span(u, 0.85, 1));
+  if (b.id === "suit") return introMix(220, 480, span(u, 0, 0.35));
+  return u < 0.75 ? introMix(220, 560, span(u, 0, 0.3)) : introMix(560, 920, span(u, 0.75, 1));
+}
+
 // Where the camera looks (stage x) and what fills the screen around the stage, per beat.
 function focusOf(b) {
-  if (b.id === "hug") return { x: 440, back: "#1b2140" };
-  if (b.id === "line") return { x: 530, back: "#1b2140" };
-  if (b.id === "bar" || b.id === "duck") return { x: introMix(560, CAB.x, introEase(Math.min(1, b.id === "duck" ? 1 : b.u))), back: "#1b2140" };
-  if (b.id === "tunnel") return { x: introMix(260, 700, b.u), back: "#1c2430" };
-  if (b.id === "outer") return { x: 380, back: SKY };
-  return { x: 520, back: "#2c3548" };
+  const back = { hall: "#1b2140", tunnel: "#1c2430", lock: "#2c3548", suit: "#2c3548", out: SKY }[ROOM[b.id]];
+  if (b.id === "hug") return { x: 440, back };
+  if (b.id === "line") return { x: introMix(440, 530, span(b.u, 0, 0.5)), back };
+  if (b.id === "duck") return { x: CAB.x - 40, back };
+  if (b.id === "wheel") return { x: (heroX(b) + 700) / 2, back };
+  if (b.id === "outer") return { x: Math.max(380, heroX(b) - 120), back };
+  return { x: heroX(b), back };
 }
 
 function paintBeat(ctx, b, t, art) {
   const g = art.guests;
+  const u = b.u;
+  const x = heroX(b);
   if (b.id === "hug") {
     hallBackdrop(ctx, art.hall);
     const og = { id: "octopus-guest", x: 360, y: 500, arms: { k: 1, toward: 1, hug: true } };
@@ -412,48 +438,78 @@ function paintBeat(ctx, b, t, art) {
     drawHug(ctx, og, { x: 520, y: 500 }, SCALE, ADULT, t, 1);
   } else if (b.id === "line") {
     hallBackdrop(ctx, art.hall);
-    drawOctopus(ctx, g, 300, 500, false);
-    drawHero(ctx, 560, 500, { arms: RUN });
-    sayLine(ctx, 560, 250, INTRO_LINE);
+    // He slips out of the hug; the octopus is left with its arms out.
+    const og = { id: "octopus-guest", x: introMix(360, 320, span(u, 0, 0.2)), y: 500, arms: { k: 1 - 0.4 * span(u, 0, 0.2), toward: 1, hug: false } };
+    drawOctopusArmsOut(ctx, g, og, ADULT, t);
+    drawHero(ctx, x, 500, { arms: u > 0.85 ? RUN : [{ a: 0.4 }, { a: -0.2 }] });
+    if (u > 0.18) sayLine(ctx, x, 250, INTRO_LINE);
   } else if (b.id === "bar" || b.id === "duck") {
     hallBackdrop(ctx, art.hall);
     const duck = b.id === "duck";
-    cabinetMark(ctx, duck);
-    const u = introEase(b.u);
-    const chase = { id: "octopus-guest", x: duck ? introMix(520, 600, u) : introMix(300, 520, u), y: duck ? introMix(530, 545, u) : introMix(500, 530, u), arms: { k: 0.85, toward: 1, hug: false } };
+    const open = duck && u > 0.15;
+    cabinetMark(ctx, open);
+    // The octopus sets off after him a moment later and gets to the bar as he is gone.
+    const oc = duck ? introMix(520, 600, span(u, 0, 0.6)) : introMix(320, 520, span(u, 0.3, 1));
+    const chase = { id: "octopus-guest", x: oc, y: duck ? introMix(530, 545, span(u, 0, 0.6)) : introMix(500, 530, span(u, 0.3, 1)), arms: { k: 0.85, toward: 1, hug: false } };
     drawOctopusArmsOut(ctx, g, chase, ADULT, t);
     if (duck) {
+      const down = span(u, 0.2, 0.75);
       ctx.save();
       ctx.beginPath();
       ctx.rect(0, 0, STAGE_W, CAB.y + CAB.h);
       ctx.clip();
-      drawHero(ctx, CAB.x + 30, CAB.y + 36 + u * 150, { arms: [{ a: 1.2 }, { a: 0.5 }] });
+      drawHero(ctx, x, CAB.y + 36 + down * 150, { arms: [{ a: 1.2 }, { a: 0.5 }] });
       ctx.restore();
-      cabinetMark(ctx, true);
-    } else drawHero(ctx, introMix(560, CAB.x - 40, u), introMix(500, CAB.y + 20, u), { arms: RUN, lift: Math.abs(Math.sin(b.u * Math.PI * 3)) * 10 });
+      cabinetMark(ctx, open);
+    } else drawHero(ctx, x, introMix(500, CAB.y + 20, span(u, 0.1, 0.9)), { arms: RUN, lift: u > 0.1 && u < 0.9 ? hop(u, 5) : 0 });
   } else if (b.id === "tunnel") {
     tunnelRoom(ctx);
-    const x = introMix(140, 860, b.u);
-    const og = { id: "octopus-guest", x: x - 330, y: 430, arms: { k: 0.7, toward: 1, hug: false } };
+    // It comes in behind him and closes the gap as they go.
+    const og = { id: "octopus-guest", x: x - introMix(480, 210, span(u, 0.15, 0.85)), y: 430, arms: { k: 0.7, toward: 1, hug: false } };
     drawOctopusArmsOut(ctx, g, og, ADULT * 0.72, t);
-    drawHero(ctx, x, 430, { arms: RUN, lift: Math.abs(Math.sin(b.u * Math.PI * 4)) * 10 });
+    drawHero(ctx, x, 430, { arms: RUN, lift: hop(u, 7) });
   } else if (b.id === "wheel") {
     airlockRoom(ctx);
-    roundDoor(ctx, 700, 340, 120, introEase(b.u) * Math.PI, 1);
-    drawHero(ctx, 520, 500, { arms: [{ a: -1.6 + Math.sin(b.u * Math.PI) * 0.5 }, { a: 1.2 }] });
+    const shut = 1 - span(u, 0.7, 0.85);
+    roundDoor(ctx, 700, 340, 120, span(u, 0.3, 0.7) * Math.PI * 2, shut);
+    const twist = u > 0.3 && u < 0.7;
+    drawHero(ctx, x, 500, { arms: twist ? [{ a: -1.6 + Math.sin(u * Math.PI * 6) * 0.5 }, { a: 1.2 }] : RUN, lift: u < 0.3 || u > 0.85 ? hop(u, 4) : 0 });
   } else if (b.id === "suit") {
     airlockRoom(ctx);
-    roundDoor(ctx, 180, 340, 110, Math.PI, 1);
-    drawHero(ctx, 480, 500, { suit: true, arms: null });
+    roundDoor(ctx, 180, 340, 110, Math.PI, span(u, 0.3, 0.45));
+    // A full turn on the spot, and he comes round in the suit, his party look showing through the glass.
+    const turn = span(u, 0.38, 0.62);
+    drawHero(ctx, x, 500, { suit: turn >= 0.5, arms: u < 0.35 ? RUN : null, flip: Math.cos(turn * Math.PI * 2), lift: u < 0.35 ? hop(u, 3) : 0 });
   } else if (b.id === "outer") {
     sky(ctx);
     platform(ctx, 0, 500, STAGE_W);
-    const out = introEase(Math.min(1, b.u / 0.55));
-    const shut = introEase(Math.max(0, (b.u - 0.55) / 0.45));
+    const out = span(u, 0.3, 0.55);
+    const shut = span(u, 0.55, 0.7);
     roundDoor(ctx, 160, 360, 100, Math.PI, shut);
-    drawOctopus(ctx, g, introMix(170, 330, out), 500, true);
-    drawHero(ctx, 560, 500, { suit: true, arms: [{ a: -1.4 }, { a: 0.8 }] });
+    const run = span(u, 0.75, 1);
+    drawOctopus(ctx, g, introMix(170, 330, out) + 290 * run, 500, true);
+    // He looks back at the octopus, then runs.
+    const back = u > 0.58 && u < 0.75 ? -1 : 1;
+    drawHero(ctx, x, 500, { suit: true, arms: u < 0.3 || u > 0.75 ? RUN : [{ a: -1.4 }, { a: 0.8 }], flip: back, lift: u < 0.3 || u > 0.75 ? hop(u, 5) : 0 });
   }
+}
+
+// How dark the room-change fade is at this moment, 0 to 1.
+function fadeAt(t) {
+  let at = 0;
+  for (let i = 0; i < INTRO_BEATS.length; i++) {
+    const [id, len] = INTRO_BEATS[i];
+    const end = at + len;
+    if (t < end) {
+      const next = INTRO_BEATS[i + 1];
+      const prev = INTRO_BEATS[i - 1];
+      if (next && ROOM[next[0]] !== ROOM[id] && end - t < FADE) return 1 - (end - t) / FADE;
+      if (prev && ROOM[prev[0]] !== ROOM[id] && t - at < FADE) return 1 - (t - at) / FADE;
+      return 0;
+    }
+    at = end;
+  }
+  return 0;
 }
 
 /**
@@ -478,5 +534,13 @@ export function paintSpacesuitIntro(ctx, w, h, t, art) {
   ctx.clip();
   paintBeat(ctx, b, t, art);
   ctx.restore();
+  const dark = fadeAt(t);
+  if (dark > 0) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, dark);
+    ctx.fillStyle = VOID;
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+  }
   return b;
 }
