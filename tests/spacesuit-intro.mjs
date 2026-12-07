@@ -7,6 +7,10 @@
  * The pixel check paints Squatch alone and the octopus alone (no rooms) through the whole opening on several screens
  * and counts their solid pixels; each must stay within a little of the same character drawn by the party's own
  * functions at the hall's sizes (room-scale.js ROOM_SCALE.hall, room-sizes.js adultPxFor("hall")).
+ * Brian, Dec 7 2026: "the octopus must NEVER shrink in the opening". It squeezes through the surprise door, the
+ * chute's mouth and the airlock's crack by pouring through at full size. So, never smaller either: wherever its body
+ * is out in the open it is drawn at its full party height (real pixels), the scale it is drawn at is never below its
+ * party scale (the real canvas transform), and only the strips inside an opening (and a short taper) are pressed.
  */
 import http from "node:http";
 import { existsSync, readFileSync, statSync } from "node:fs";
@@ -64,6 +68,17 @@ check("the opening is 20 to 30 seconds", I.INTRO_LEN >= 20 && I.INTRO_LEN <= 30,
   check("nothing the opening adds is yellow", yellowish.length === 0, yellowish);
 }
 {
+  const p = { x0: 100, x1: 130, top: 426, bottom: 450 };
+  const full = 88;
+  let ok = true;
+  for (let x = 0; x <= 230; x += 0.25) {
+    const f = I.pourHeight(x, p, full);
+    const inside = x >= p.x0 - I.POUR_TAPER && x <= p.x1 + I.POUR_TAPER;
+    if (f < (p.bottom - p.top) / full - 1e-9 || f > 1 || (!inside && f !== 1)) ok = false;
+  }
+  check("pouring presses the octopus only inside an opening and its short taper; everywhere else it is full height", ok && I.pourHeight(115, p, full) === 24 / 88);
+}
+{
   // A whole opening painted on a stand-in canvas: it must not throw, and its camera's scale must be the tested one.
   const scales = [];
   const ctx = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === "measureText" ? () => ({ width: 100 }) : k === "getTransform" ? () => ({ a: 1, d: 1, e: 0, f: 0 }) : k === "scale" ? (a, b) => scales.push([a, b]) : () => {}), set: (o, k, v) => ((o[k] = v), true) });
@@ -103,7 +118,7 @@ try {
     const { drawOctopusArmsOut } = await import("/src/modules/party-octopus-art.js");
     const { drawSquatchArt } = await import("/src/modules/squatch-art.js");
     const { drawOutfit } = await import("/src/modules/party-art.js");
-    const { drawSuitedSquatch } = await import("/src/modules/spacesuit-suits.js");
+    const { drawSuitedSquatch, drawOctopusBall } = await import("/src/modules/spacesuit-suits.js");
     const { ROOM_SCALE } = await import("/src/modules/room-scale.js");
     const { adultPxFor } = await import("/src/modules/room-sizes.js");
     const { PARTY_DEFAULT_OUTFIT } = await import("/src/modules/party-outfit-save.js");
@@ -151,6 +166,71 @@ try {
       const bigOct = ref(() => drawOctopusArmsOut(x, guests, { id: "octopus-guest", x: 0, y: 0, arms: { k: 1, toward: 1 } }, adultPxFor("hall") * 1.2, 0));
       let sq = { n: 0, t: 0 },
         oc = { n: 0, t: 0 };
+      // Never smaller: at twice the pixels (a phone's screen), its height in real pixels and its real drawn scale.
+      const D = 2;
+      c.width = w * D;
+      c.height = h * D;
+      const tall = (x0, x1) => {
+        const d = x.getImageData(0, 0, c.width, c.height).data;
+        let best = 0;
+        for (let col = Math.max(0, Math.floor(x0)); col < Math.min(c.width, Math.ceil(x1)); col++) {
+          let top = -1, bot = -1;
+          for (let row = 0; row < c.height; row++) if (d[(row * c.width + col) * 4 + 3] > 200) { if (top < 0) top = row; bot = row; }
+          if (top >= 0) best = Math.max(best, bot - top + 1);
+        }
+        return best;
+      };
+      const refAt = (adult) => {
+        x.setTransform(1, 0, 0, 1, 0, 0);
+        x.clearRect(0, 0, c.width, c.height);
+        x.setTransform(D * s, 0, 0, D * s, (w / 2) * D, h * 0.7 * D);
+        drawOctopusArmsOut(x, guests, { id: "octopus-guest", x: 0, y: 0, arms: { k: 1, toward: 1 } }, adult, 0);
+        x.setTransform(1, 0, 0, 1, 0, 0);
+        return tall(0, c.width);
+      };
+      const refTall = refAt(adultPxFor("hall"));
+      const smallTall = refAt(adultPxFor("hall") * 0.95);
+      const probe = { min: Infinity, base: D };
+      let low = { k: Infinity, t: 0 },
+        worst = { over: -Infinity },
+        seen = 0;
+      for (let t = 0; t < I.INTRO_LEN; t += 0.05) {
+        if (!I.introOctopusAt(t, w, h).show) continue;
+        // The octopus as the opening draws it.
+        x.setTransform(1, 0, 0, 1, 0, 0);
+        x.clearRect(0, 0, c.width, c.height);
+        x.setTransform(D, 0, 0, D, 0, 0);
+        I.paintSpacesuitIntro(x, w, h, t, { guests, outfit, bare: true, only: "octopus-body", probe });
+        x.setTransform(1, 0, 0, 1, 0, 0);
+        const o = I.introOctopusAt(t, w, h);
+        // Out in the open: away from the opening it pours through (and not on the side inside something).
+        const z0 = (o.camX + (o.x0 - I.POUR_TAPER) * o.camS) * D;
+        const z1 = (o.camX + (o.x1 + I.POUR_TAPER) * o.camS) * D;
+        const cols = () => (o.pour ? Math.max(o.hide === "left" ? 0 : tall(0, z0), o.hide === "right" ? 0 : tall(z1, c.width)) : tall(0, c.width));
+        const got = cols();
+        // The same octopus in the same pose and place, drawn by the party at its party size, nothing pressed.
+        x.clearRect(0, 0, c.width, c.height);
+        x.save();
+        x.setTransform(D * o.camS, 0, 0, D * o.camS, D * o.camX, D * o.camY);
+        if (o.hall) {
+          x.beginPath();
+          x.rect(0, 0, 960, 640);
+          x.clip();
+        }
+        drawOctopusArmsOut(x, guests, o.pose, adultPxFor("hall"), t);
+        if (o.ball) drawOctopusBall(x, guests, o.pose.x, o.pose.y, adultPxFor("hall"), o.ballUp, true);
+        x.restore();
+        x.setTransform(1, 0, 0, 1, 0, 0);
+        const want = cols();
+        if (want < 4) continue;
+        seen++;
+        // Allowed: 3 percent, or 1.5 pixels (half a screen point) where only an arm's tip is out in the open.
+        const over = want - got - Math.max(1.5, 0.03 * want);
+        if (got / want < low.k) low = { k: got / want, got, want, t: +t.toFixed(2) };
+        if (over > worst.over) worst = { over, got, want, t: +t.toFixed(2) };
+      }
+      c.width = w;
+      c.height = h;
       for (let t = 0; t < I.INTRO_LEN; t += 0.1) {
         x.clearRect(0, 0, w, h);
         I.paintSpacesuitIntro(x, w, h, t, { guests, outfit, bare: true, only: "squatch" });
@@ -161,7 +241,7 @@ try {
         const b = ink();
         if (b > oc.n) oc = { n: b, t: +t.toFixed(1) };
       }
-      out.push({ w, h, refSq, refOct, big, bigOct, sq, oc });
+      out.push({ w, h, refSq, refOct, big, bigOct, sq, oc, refTall, smallTall, low, worst, seen, minScale: probe.min });
     }
     return out;
   });
@@ -170,6 +250,10 @@ try {
     check(`${r.w}x${r.h}: the check can see a bigger Squatch (1.5 times the party size)`, r.big > r.refSq * 1.6, r);
     check(`${r.w}x${r.h}: the check can see a bigger octopus (1.2 times the party size)`, r.bigOct > r.refOct * OCT_ROOM, r);
     check(`${r.w}x${r.h}: Squatch is never drawn bigger than the party draws him (solid pixels, the biggest frame)`, r.sq.n > 0 && r.sq.n <= r.refSq * 1.15, r);
+    console.log(`  ${r.w}x${r.h}: out in the open the octopus is at least ${r.low.k.toFixed(3)} of its party height in the same pose (at ${r.low.t} s, ${r.seen} frames); its smallest drawn scale ${r.minScale.toFixed(3)}`);
+    check(`${r.w}x${r.h}: the check can see a smaller octopus (0.95 times the party size)`, r.smallTall < r.refTall * 0.97, r);
+    check(`${r.w}x${r.h}: the octopus never shrinks: away from an opening it is always as tall as the party's own drawing of it in the same pose (real pixels, every frame)`, r.seen > 100 && r.worst.over <= 0, r);
+    check(`${r.w}x${r.h}: the octopus is never drawn at less than its party scale (the real canvas transform, every frame)`, r.minScale >= 0.999 && r.minScale < 1.2, r);
     check(`${r.w}x${r.h}: the octopus is never drawn bigger than the party draws it (solid pixels without its reaching arms, the biggest frame)`, r.oc.n > 0 && r.oc.n <= r.refOct * OCT_ROOM, r);
   }
   check("no page errors", errors.length === 0, errors);
