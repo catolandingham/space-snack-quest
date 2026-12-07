@@ -133,6 +133,8 @@ A win plays the climb out of the cabinet and the closing, then goes back to the 
 
 ## The snack-bar cabinet
 
+This section and the stills list above are the design plan of Dec 5 and 6. Round 8's opening (Dec 7) does not use the cabinet or the tunnel: a small door pops open in the bar's side and he slides down a chute to the lower deck (see the opening's paragraph further down).
+
 Brian replaced the window and the planter. The way out is the bottom of the snack bar. On the locked picture that bottom is a white panel on a gray base. It already looks like a cabinet. The locked file is not changed. The door is a small layer on a copy: a dark line and a handle while it is shut, and the white panel swung aside with a dark opening when he ducks in.
 
 1. `bar-run.png`. He runs to the bar. The cabinet is shut. Locked hall.
