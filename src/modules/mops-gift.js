@@ -20,7 +20,7 @@
  * "showing" while this beat is active (bedtime-story.js).
  */
 import { giftWords } from "./mops-gift-lines.js";
-import { GIFT_PLACES, NOTE_AT, drawHeldRocket, hoofAt, drawStamp } from "./mops-gift-art.js";
+import { GIFT_PLACES, NOTE_AT, NOTE_TRACE, drawHeldRocket, hoofAt, drawStamp } from "./mops-gift-art.js";
 import { drawRocket } from "./home-morning-art.js";
 import { HOME_THINGS } from "./home-alone.js";
 import { addDepthSource, HELD } from "./room-model.js";
@@ -268,7 +268,7 @@ export function createMopsGift(bridge) {
     /** Tests: the state, what was drawn last frame, the places. */
     debug() {
       const g = G();
-      return { state: g ? { ...g } : null, active: !!live(), drew, places: GIFT_PLACES, walks: MOPS_GIFT_WALKS, pace: MOPS_GIFT_PACE, noteAt: NOTE_AT };
+      return { state: g ? { ...g } : null, active: !!live(), drew, places: GIFT_PLACES, walks: MOPS_GIFT_WALKS, pace: MOPS_GIFT_PACE, noteAt: NOTE_AT, noteTrace: NOTE_TRACE };
     },
   };
 }
