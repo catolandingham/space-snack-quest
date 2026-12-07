@@ -17,7 +17,7 @@ const art = await import(join(root, "src", "modules", "party-art.js"));
 const dress = await import(join(root, "src", "modules", "dress-up.js"));
 const outfitMod = await import(join(root, "src", "modules", "party-outfit.js"));
 
-const IDS = ["beanie", "tophat", "mask", "stache", "shades", "snorkel", "patch", "bow", "shirt", "dress", "pants", "flippers", "slippers", "boots", "cape", "cone", "boxers"];
+const IDS = ["beanie", "tophat", "frog", "stache", "shades", "snorkel", "patch", "bow", "shirt", "dress", "pants", "flippers", "slippers", "boots", "cape", "cone", "boxers"];
 const g = await startGame({ port: 19177, name: "dress-up-closet" });
 const OUT = join(root, "tests", "out", "dress-up");
 mkdirSync(OUT, { recursive: true });
@@ -33,7 +33,7 @@ g.check("scarf, tutu, shorts and Groucho glasses are not in the closet", ["scarf
   dress.wear(head, "tophat", "head");
   g.check("two pieces on one spot still fill only that quarter", dress.meter(head) === 0.25 && head.head.join(",") === "beanie,tophat");
   const any = dress.newOutfit();
-  dress.wear(any, "mask", "head");
+  dress.wear(any, "frog", "head");
   dress.wear(any, "patch", "face");
   dress.wear(any, "pants", "body");
   dress.wear(any, "slippers", "legs");
@@ -52,13 +52,22 @@ g.check("scarf, tutu, shorts and Groucho glasses are not in the closet", ["scarf
   const stacheAt = art.wornSpot("stache", "face");
   g.check("the patch oval is centred on one eye, at the same height as both eyes", Math.abs(patchAt.x + patchAt.w * 0.16 - face.eyeX) < 0.05 && Math.abs(patchAt.y - face.eyeY) < 0.05);
   g.check("each snorkel lens is centred on an eye", Math.abs(snorkAt.y - face.eyeY) < 0.05 && Math.abs(snorkAt.w * 0.2 - face.eyeX) < 0.05);
-  // Smile is 4.4 wide (mouth radius 2.2). The worn handlebar may be a little wider, and no wider than 8.
-  // Its tips curl up by about 0.3 of its height, so the top of that curl has to stay below the eyes.
-  const stacheTop = stacheAt.y - stacheAt.w * 0.5 * 0.3 - stacheAt.w * 0.055;
+  // His smile is mouthR * 2 wide. The curly-Q is 1.5 to 2 times that, and the top of each loop stays below the eyes.
+  const smile = face.mouthR * 2;
+  const lay = art.stacheLayout(stacheAt.w);
+  const stacheTop = stacheAt.y + lay.top;
   g.check(
-    "the worn mustache is a small handlebar on the mouth, below the eyes, and no wider than his smile plus a little",
-    stacheAt.w <= 8 && stacheAt.w >= 5 && Math.abs(stacheAt.y - face.mouthY) < 0.8 && stacheTop > face.eyeY + 1.6,
-    { w: stacheAt.w, y: stacheAt.y, top: stacheTop, eye: face.eyeY, mouth: face.mouthY },
+    "the worn mustache is a curly-Q from 1.5 to 2 smiles wide, on the mouth, and the curls stay below his eyes",
+    stacheAt.w >= smile * 1.5 && stacheAt.w <= smile * 2 && Math.abs(stacheAt.y + lay.barY - face.mouthY) < 0.8 && stacheTop > face.eyeY + face.eyeR + 0.2,
+    { w: stacheAt.w, smile, y: stacheAt.y, bar: stacheAt.y + lay.barY, top: stacheTop, eyeBottom: face.eyeY + face.eyeR },
+  );
+  const frogAt = art.wornSpot("frog", "face");
+  const frogLay = art.frogLayout(frogAt.w);
+  const frogEyeY = frogAt.y + frogLay.eyeY;
+  g.check(
+    "the frog mask's bulgy eyes sit just above his own",
+    frogEyeY < face.eyeY && frogEyeY > face.eyeY - 1.6 && Math.abs(frogLay.eyeX - face.eyeX) < 0.4,
+    { frogEyeY, his: face.eyeY, eyeX: frogLay.eyeX },
   );
   const capePiece = art.PIECES.find((q) => q.id === "cape");
   const conePiece = art.PIECES.find((q) => q.id === "cone");
@@ -260,7 +269,7 @@ async function openDress(viewport) {
     return {
       bow: count(piece("bow"), (r, g, b) => r > 180 && g < 90 && b < 90),
       stache: count(piece("stache"), (r, g, b) => r < 40 && g < 40 && b < 40),
-      mask: count(piece("mask"), (r, g, b) => r < 50 && g < 55 && b < 70),
+      frog: count(piece("frog"), (r, g, b) => g > 150 && r < 140 && b < 160 && g > r + 40),
       pants: count(piece("pants"), (r, g, b) => b > 180 && r < 90 && g < 160),
       dress: count(piece("dress"), (r, g, b) => r > 200 && b > 120 && g < 140),
       beanie: count(piece("beanie"), (r, g, b) => b > 180 && r < 100),
@@ -295,7 +304,7 @@ async function openDress(viewport) {
     await page.touchscreen.touchEnd();
     await sleep(200);
   };
-  for (const id of ["boots", "patch", "mask", "snorkel", "stache", "cape", "cone", "boxers"]) {
+  for (const id of ["boots", "patch", "frog", "snorkel", "stache", "cape", "cone", "boxers"]) {
     const slot = await page.evaluate((id) => {
       const p = window.SSQ.beat("ch1-party").dressTargets().pieces.find((q) => q.id === id);
       return { x: p.x - p.w * 0.65, y: p.y - p.w * 0.7, w: p.w * 1.3, h: p.w * 1.4 };
@@ -345,7 +354,7 @@ async function openDress(viewport) {
     ["patch", "face"],
     ["snorkel", "face"],
     ["stache", "face"],
-    ["mask", "face"],
+    ["frog", "face"],
     ["boots", "legs"],
     ["cape", "body"],
     ["cone", "head"],
@@ -384,7 +393,7 @@ async function openDress(viewport) {
               const hit = runs.find((r) => r.left <= 0.5 && r.right >= -0.5);
               return hit ? hit.right - hit.left : 0;
             },
-            width = Math.max(runAt(0.15), runAt(0.35), runAt(0.55));
+            width = Math.max(runAt(-1.4), runAt(-0.8), runAt(-0.2), runAt(0.25), runAt(0.6));
           const underEye = (ux) => {
             const eyeY = P + head * 0.12,
               x = Math.round((d.sq.x + ux * d.sq.scale) * k),
@@ -396,7 +405,7 @@ async function openDress(viewport) {
         });
         g.check(
           "the mustache sits on the mouth, inside the peach, and does not cover the eyes",
-          dark(face.mouth) && peach(face.brow) && peach(span.nose) && span.width > 3 && span.width < 8,
+          dark(face.mouth) && peach(face.brow) && peach(span.nose) && span.width > 6.4 && span.width < 9.2,
           { face, span },
         );
         const faceBox = await page.evaluate(() => {
@@ -406,6 +415,36 @@ async function openDress(viewport) {
         });
         await clipOf({ ...faceBox, path: "/opt/cursor/artifacts/piece-stache-face.png" });
       }
+    }
+    if (id === "frog") {
+      const white = (c) => c && c[0] > 220 && c[1] > 220 && c[2] > 210;
+      const green = (c) => c && c[1] > 140 && c[0] < 160 && c[2] < 170 && c[1] > c[0] + 30;
+      const strapGreen = (c) => c && c[1] > 70 && c[1] > c[0] + 20 && c[2] < 120 && c[0] < 90;
+      const frogAt = art.wornSpot("frog", "face");
+      const lay = art.frogLayout(frogAt.w);
+      const colours = await page.evaluate(({ ex, ey, cheekY }) => {
+        const c = document.querySelector('canvas[aria-label="dress-up"]'),
+          ctx = c.getContext("2d"),
+          k = c.width / c.clientWidth,
+          d = window.SSQ.beat("ch1-party").dressTargets(),
+          px = (ux, uy) => {
+            const hits = [];
+            for (const dx of [-0.4, 0, 0.4])
+              for (const dy of [-0.4, 0, 0.4]) {
+                const x = Math.round((d.sq.x + (ux + dx) * d.sq.scale) * k),
+                  y = Math.round((d.sq.y + (uy + dy) * d.sq.scale) * k),
+                  p = ctx.getImageData(x, y, 1, 1).data;
+                hits.push([p[0], p[1], p[2]]);
+              }
+            return hits;
+          };
+        return { white: px(ex + 1.4, ey), pupil: px(ex, ey), cheek: px(0, cheekY), strap: px(-8, ey) };
+      }, { ex: lay.eyeX, ey: frogAt.y + lay.eyeY, cheekY: frogAt.y + lay.h * 0.16 });
+      g.check(
+        "the frog mask covers his face: white eyes, black pupils, a green cheek, and the strap out to the side",
+        colours.white.some(white) && colours.pupil.some(dark) && colours.cheek.some(green) && colours.strap.some(strapGreen),
+        colours,
+      );
     }
     if (id === "boxers") {
         const purple = (c) => c && c[2] > 170 && c[0] < 160 && c[1] < 150 && c[2] > c[0] + 40;
@@ -609,8 +648,45 @@ async function openDress(viewport) {
   g.check(
     "while he is walking the boots, the patch, the mustache and the upside-down boxers stay put",
     // On the hall he is small, so the thin bar reads as a short dark run. A blob the old width would span far more than 8.
-    walk.walk > 0 && walk.bootOn && !walk.bootOff && walk.cover && walk.clear && walk.mouth && walk.nose && walk.stacheW > 0.5 && walk.stacheW < 8 && walk.boxFlip,
+    walk.walk > 0 && walk.bootOn && !walk.bootOff && walk.cover && walk.clear && walk.mouth && walk.nose && walk.stacheW > 2 && walk.stacheW < 10 && walk.boxFlip,
     walk,
+  );
+  const frogWalk = await page.evaluate(({ eyeX, eyeY }) => {
+    const n = window.__ss.op,
+      p = n.ch1PartyNow,
+      e = window.SSQ.engine(),
+      c = document.querySelector("canvas"),
+      ctx = c.getContext("2d");
+    p.outfit = { head: [], face: ["frog"], body: [], legs: ["boots"], order: ["frog", "boots"] };
+    p.lostPieces = [];
+    p.lostIds = [];
+    n.sq.moving = true;
+    n.sq.walk = 2.2;
+    window.__ss.drawFrame();
+    const k = c.width / 960,
+      sc = e.hallSizes().squatch,
+      f = n.sq.f || 1,
+      px = (ux, uy) => {
+        const hits = [];
+        for (const dx of [-0.5, 0, 0.5])
+          for (const dy of [-0.5, 0, 0.5]) {
+            const x = Math.round((n.sq.x + (ux + dx) * sc * f) * k),
+              y = Math.round((n.sq.y + (uy + dy) * sc) * k);
+            if (x < 0 || y < 0 || x >= c.width || y >= c.height) continue;
+            const d = ctx.getImageData(x, y, 1, 1).data;
+            hits.push([d[0], d[1], d[2]]);
+          }
+        return hits;
+      };
+    return { walk: e.walkPhase(), white: px(eyeX + 1.4, eyeY), pupil: px(eyeX, eyeY), cheek: px(0, eyeY + 3.5) };
+  }, { eyeX: art.frogLayout(17).eyeX, eyeY: art.wornSpot("frog", "face").y + art.frogLayout(17).eyeY });
+  const frogWhite = (c) => c && c[0] > 190 && c[1] > 190 && c[2] > 180;
+  const frogGreen = (c) => c && c[1] > 140 && c[0] < 160 && c[1] > c[0] + 30;
+  const frogDark = (c) => c && c[0] < 70 && c[1] < 80 && c[2] < 90;
+  g.check(
+    "while he is walking the frog mask's eyes stay just above his and the green face stays on",
+    frogWalk.walk > 0 && frogWalk.white.some(frogWhite) && frogWalk.pupil.some(frogDark) && frogWalk.cheek.some(frogGreen),
+    { walk: frogWalk.walk, white: frogWalk.white[4], pupil: frogWalk.pupil[4], cheek: frogWalk.cheek[4] },
   );
   g.check("no script errors while he walks in the patch", errors.length === 0, errors.slice(0, 3));
   await page.close();

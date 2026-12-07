@@ -655,7 +655,7 @@ let p4Cast = null;
   g.check("the GO · party button waits until the meter is full", !d.go, d.go);
   for (const [id, spot] of [
     ["stache", "face"],
-    ["mask", "body"],
+    ["frog", "body"],
     ["pants", "legs"],
   ]) {
     const piece = d.pieces.find((p) => p.id === id);
@@ -663,7 +663,7 @@ let p4Cast = null;
     d = await page.evaluate(() => window.SSQ.beat("ch1-party").dressTargets());
   }
   // Brian 2026-12-06: nothing is required. Four covered spots, with no shirt, are disguised enough.
-  g.check("four covered spots without the shirt fill the meter and bring GO · party", !!d.go && d.outfit.body === "mask" && d.pieces.some((p) => p.id === "shirt") && Object.values(d.outfit).every(Boolean) && d.meter === 1, d);
+  g.check("four covered spots without the shirt fill the meter and bring GO · party", !!d.go && d.outfit.body === "frog" && d.pieces.some((p) => p.id === "shirt") && Object.values(d.outfit).every(Boolean) && d.meter === 1, d);
   await still(page, "p5-dress-no-shirt");
   await sleep(400);
   g.check("the full outfit's ta-da is not silent (the ta-da plays)", (await page.evaluate(() => window.SSQ.beat("ch1-party").now().sound.played)).includes("tada"));

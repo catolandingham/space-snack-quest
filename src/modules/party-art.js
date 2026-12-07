@@ -712,6 +712,23 @@ export function squatchFace() {
     P = -q.leg - q.bodyH - q.head * 0.75;
   return { eyeX: q.head * 0.27, eyeY: P + q.head * 0.12, eyeR: 1.5, mouthY: P + q.head * 0.38, mouthR: 2.2 };
 }
+/**
+ * The curly-Q mustache, measured in the same units as its width `w`. The two loops reach the ends of the box
+ * (±w/2). `top` is the high point of a curl above the piece's centre (up is negative). `barY` is the thick middle.
+ */
+export function stacheLayout(w) {
+  const R = w * 0.145,
+    bar = w * 0.15,
+    cy = -R * 0.08;
+  // The loops sit above the bar. `top` is the high point of a curl (up is negative).
+  return { R, cx: w * 0.5 - R, cy, ring: R * 0.46, bar, barY: R * 0.72, top: cy - R - w * 0.025 };
+}
+/** The frog mask, in the same units as its width. The bulgy eyes are `eyeY` above the piece's centre. */
+export function frogLayout(w) {
+  const h = w * 0.85,
+    eyeR = w * 0.15;
+  return { h, eyeX: w * 0.24, eyeY: -h * 0.3, eyeR };
+}
 const BOW_RED = "#e23b4a",
   BOW_KNOT = "#c41830",
   PANT_BLUE = "#3478f6",
@@ -724,7 +741,7 @@ const BOW_RED = "#e23b4a",
   MASK_DARK = "#1e2430";
 // Where the eye-patch oval sits inside its drawing (a fraction of the width, to the right of centre).
 const PATCH_OX = 0.16;
-// Where each snorkel lens and each helmet lens sits (a fraction of the width, either side of centre).
+// Where each snorkel lens sits (a fraction of the width, either side of centre).
 const LENS_OX = 0.2;
 /**
  * The dress-up pieces, each drawn centred in a box `w` across. Natural height is `w * h`. They are big real
@@ -735,8 +752,8 @@ const LENS_OX = 0.2;
 export const PIECES = Object.freeze([
   { id: "beanie", h: 0.85 },
   { id: "tophat", h: 0.95 },
-  { id: "mask", h: 0.85 },
-  { id: "stache", h: 0.5 },
+  { id: "frog", h: 0.85 },
+  { id: "stache", h: 0.7 },
   { id: "shades", h: 0.38 },
   { id: "snorkel", h: 0.95 },
   { id: "patch", h: 0.42 },
@@ -809,23 +826,28 @@ export function drawPiece(ctx, id, x, y, w, rot = 0, onBody = false) {
     rr(ctx, -w * 0.4, -h * 0.07, w * 0.8, h * 0.14, h * 0.07, BOW_RED, lw);
     ctx.restore();
     oval(ctx, 0, -h * 0.22, w * 0.08, h * 0.09, BOW_KNOT, lw);
-  } else if (id === "mask") {
-    // An original space-bad-guy helmet: a glossy round dome, wide dark lenses, a grill of silver bars and a
-    // grey chin. Not the shape of any film helmet (no flared shell, no triangle mouth, no angled slits).
-    // The lenses sit on the vertical middle, so worn on the face they land on his eyes (wearAnchor).
-    oval(ctx, 0, -h * 0.06, w * 0.46, h * 0.5, "#10141c", lw);
-    ctx.save();
-    ctx.globalAlpha = 0.7;
-    oval(ctx, -w * 0.14, -h * 0.28, w * 0.14, h * 0.1, "#e7f2ff");
-    ctx.restore();
-    rr(ctx, -w * 0.32, h * 0.16, w * 0.64, h * 0.3, h * 0.1, "#8d96a3", lw);
+  } else if (id === "frog") {
+    // An original cartoon frog mask: a bright green face, two bulgy eyes up top, a wide smile, two nostrils
+    // and a thin strap. Not any known frog. The eyes sit at lay.eyeY, so worn on the face they are just
+    // above his own (wearAnchor). No yellow.
+    const lay = frogLayout(w);
+    rr(ctx, -w * 0.5, lay.eyeY - w * 0.04, w, w * 0.08, w * 0.04, "#1f6b34", lw * 0.7);
+    oval(ctx, 0, h * 0.08, w * 0.4, h * 0.36, "#3cbf4e", lw);
+    oval(ctx, 0, h * 0.16, w * 0.26, h * 0.16, "#6dce78", lw * 0.65);
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.22, h * 0.16);
+    ctx.quadraticCurveTo(0, h * 0.36, w * 0.22, h * 0.16);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = Math.max(lw * 1.2, w * 0.04);
+    ctx.lineCap = "round";
+    ctx.stroke();
+    oval(ctx, -w * 0.07, h * 0.06, w * 0.026, h * 0.028, INK);
+    oval(ctx, w * 0.07, h * 0.06, w * 0.026, h * 0.028, INK);
     for (const s of [-1, 1]) {
-      const cx = s * w * LENS_OX;
-      rr(ctx, cx - w * 0.15, -h * 0.1, w * 0.3, h * 0.2, h * 0.08, "#070b10", lw * 0.8);
-      oval(ctx, cx - s * w * 0.04, -h * 0.02, w * 0.035, h * 0.03, "#3d5c78");
+      oval(ctx, s * lay.eyeX, lay.eyeY, lay.eyeR, lay.eyeR, "#fffdf8", lw);
+      oval(ctx, s * lay.eyeX, lay.eyeY + lay.eyeR * 0.1, lay.eyeR * 0.42, lay.eyeR * 0.42, INK);
+      oval(ctx, s * lay.eyeX - s * lay.eyeR * 0.22, lay.eyeY - lay.eyeR * 0.22, lay.eyeR * 0.14, lay.eyeR * 0.14, "#fffdf8");
     }
-    rr(ctx, -w * 0.18, h * 0.02, w * 0.36, h * 0.22, h * 0.05, "#1c2430", lw * 0.7);
-    for (let i = 0; i < 4; i++) line(ctx, [-w * 0.13, h * 0.06 + i * h * 0.045, w * 0.13, h * 0.06 + i * h * 0.045], "#d5dee6", Math.max(1.4, lw));
   } else if (id === "bow") {
     // a red bow with a red knot (Brian 2026-12-06: the yellow knot goes)
     for (const s of [-1, 1]) {
@@ -843,25 +865,55 @@ export function drawPiece(ctx, id, x, y, w, rot = 0, onBody = false) {
     }
     rr(ctx, -w * 0.09, -h * 0.32, w * 0.18, h * 0.64, w * 0.05, BOW_KNOT, lw);
   } else if (id === "stache") {
-    // a small thin curly handlebar, the shape on Brian's sheet. The bar is the vertical middle, and the tips
-    // hook up only a little. On the face, wearAnchor keeps it about as wide as his smile, so it sits on the
-    // lips inside the peach and stays well below his eyes. The stroke is a fraction of the width: a 1-unit
-    // minimum would turn this into a blob once it is worn.
-    ctx.lineCap = "round";
+    // A curly-Q handlebar. The thick middle lies on the lips. Each side sweeps out and curls up into a round
+    // loop, with the peach showing in the middle of the Q. The stroke is a fraction of the width, never a
+    // 1-unit floor (that is what made the old worn one a blob).
+    const lay = stacheLayout(w),
+      ink = w * 0.04,
+      hole = Math.max(lay.R * 0.32, lay.R - lay.ring);
     ctx.lineJoin = "round";
-    const hook = (color, width) => {
-      for (const s of [-1, 1]) {
-        ctx.beginPath();
-        ctx.moveTo(0, h * 0.04);
-        ctx.quadraticCurveTo(s * w * 0.2, h * 0.2, s * w * 0.36, 0);
-        ctx.quadraticCurveTo(s * w * 0.48, -h * 0.26, s * w * 0.3, -h * 0.3);
-        ctx.strokeStyle = color;
-        ctx.lineWidth = width;
-        ctx.stroke();
-      }
-    };
-    hook(INK, w * 0.11);
-    hook("#141414", w * 0.065);
+    ctx.lineCap = "round";
+    for (const s of [-1, 1]) {
+      const x = s * lay.cx;
+      // the sweep from the bar up into the loop
+      ctx.beginPath();
+      ctx.moveTo(s * lay.cx * 0.35, lay.barY);
+      ctx.quadraticCurveTo(s * lay.cx * 0.85, lay.barY - lay.bar * 0.1, x + s * lay.R * 0.15, lay.cy + lay.R * 0.55);
+      ctx.strokeStyle = "#141414";
+      ctx.lineWidth = lay.bar * 0.72;
+      ctx.stroke();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = ink;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x, lay.cy, lay.R, 0, Math.PI * 2);
+      ctx.arc(x, lay.cy, hole, 0, Math.PI * 2, true);
+      ctx.fillStyle = "#141414";
+      ctx.fill("evenodd");
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = ink;
+      ctx.beginPath();
+      ctx.arc(x, lay.cy, lay.R, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x, lay.cy, hole, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    const y0 = lay.barY - lay.bar * 0.48,
+      y1 = lay.barY + lay.bar * 0.55,
+      x1 = lay.cx * 0.72;
+    ctx.moveTo(-x1, y0);
+    ctx.quadraticCurveTo(0, y0 - lay.bar * 0.35, x1, y0);
+    ctx.arc(x1, lay.barY, (y1 - y0) * 0.5, -Math.PI / 2, Math.PI / 2);
+    ctx.quadraticCurveTo(0, y1 + lay.bar * 0.45, -x1, y1);
+    ctx.arc(-x1, lay.barY, (y1 - y0) * 0.5, Math.PI / 2, -Math.PI / 2);
+    ctx.closePath();
+    ctx.fillStyle = "#141414";
+    ctx.fill();
+    ctx.lineWidth = ink;
+    ctx.strokeStyle = INK;
+    ctx.stroke();
   } else if (id === "snorkel") {
     // a swim mask plus a J-shaped tube. The two lenses sit on the vertical middle, a fifth of the width
     // either side of centre, so worn on the face they cover his two eyes and the tube runs up one side.
@@ -1098,16 +1150,26 @@ function wearAnchor(id, spot) {
       top = -23;
     return { x: 0, y: top + hh / 2, w: width, shirtBody: false };
   }
-  // the bow sits at the neck. The patch, snorkel, mask and mustache use his real eyes and mouth.
+  // the bow sits at the neck. The patch, snorkel, frog mask and mustache use his real eyes and mouth.
   if (spot === "face" && id === "bow") return { x: 0, y: -19, w: 14, shirtBody: false };
-  if (spot === "face" && (id === "patch" || id === "snorkel" || id === "mask" || id === "stache")) {
+  if (spot === "face" && (id === "patch" || id === "snorkel" || id === "frog" || id === "stache")) {
     const f = squatchFace();
     if (id === "patch") {
       const width = 28;
       return { x: f.eyeX - width * PATCH_OX, y: f.eyeY, w: width, shirtBody: false };
     }
-    // about as wide as his smile (mouth radius 2.2) plus a little each side. The bar sits on the lips.
-    if (id === "stache") return { x: 0, y: f.mouthY + 0.15, w: 6.8, shirtBody: false };
+    // 1.8 times his smile, so the Q curls stick out past the smile and stay inside the peach. The bar is on the lips.
+    if (id === "stache") {
+      const width = f.mouthR * 2 * 1.8,
+        lay = stacheLayout(width);
+      return { x: 0, y: f.mouthY + 0.25 - lay.barY, w: width, shirtBody: false };
+    }
+    // the frog's bulgy eyes sit just above his own
+    if (id === "frog") {
+      const width = 17,
+        lay = frogLayout(width);
+      return { x: 0, y: f.eyeY - 0.7 - lay.eyeY, w: width, shirtBody: false };
+    }
     // snorkel and the helmet: lenses a fifth of the width from the middle, so that width puts them on his eyes
     return { x: 0, y: f.eyeY, w: f.eyeX / LENS_OX, shirtBody: false };
   }
