@@ -1,4 +1,6 @@
 /**
+ * THE RETIRED OLD MOP-OFF (mopoff-game.js), opened with ?mopoff=1: the swipe-to-clean one is the default since Brian
+ * 2026-11-30 (tests/mopoff-v2.mjs). Kept while the old one can still be opened for comparing.
  * Fix 51 (round 9, Brian 2026-11-28): the Mop-Off is a full-screen cutaway of a zoomed part of the bay (mopoff-game.js),
  * with the "Power wash" prototype's rules he chose.
  *   Rules, without a browser: the robots finish early (about 15 s) at about 70% and stop; sticky cells stay half done
@@ -77,7 +79,7 @@ const g = await startGame({ port: 9963, name: "mopoff-cutaway" });
 
 // ---------- in the game ----------
 for (const [name, vp] of [["375", { width: 375, height: 812, isMobile: true, hasTouch: true }], ["1100", { width: 1100, height: 800 }]]) {
-  const { page, ctx, errors } = await g.open("?ch=1", vp);
+  const { page, ctx, errors } = await g.open("?ch=1&mopoff=1", vp);
   await page.evaluate(() => window.__ss.lockedReady);
   const r = await page.evaluate(
     ({ W }) => {

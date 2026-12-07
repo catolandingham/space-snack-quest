@@ -58,10 +58,7 @@ const report = await page.evaluate(async (chips) => {
     "Squatch: run home and hide!": { party: "P2", alarm: true, walk: true, x: 520, y: 560 },
     // home with the flyer (Brian 2026-11-25): his bed glows and SAVE · flyer lays it on top (2026-11-26)
     "Squatch: put the flyer on your bed for Mops": { party: "P4", home: true, flyer: "paw", x: 790, y: 480 },
-    // the group photo once the 3-2-1 starts (Brian 2026-11-26, #46): JOIN · photo, the gap glows
-    "Squatch: join the group photo": { party: "P6", shot: true, x: 600, y: 470 },
-    // (round 9, fix 16) after the dance and the photo: the snack bar, outlined; GRAB · snacks at its spot
-    "Squatch: grab a snack at the bar": { party: "P6", out: true, barNext: true, x: 780, y: 497, look: [814, 352] }, // the bar's outline (HALL.bar's top-left corner); the dance ring is not drawn then
+    // (the group photo and the bar goal are gone: no goal chip shows who is left at the party, Brian 2026-12-06 "no glow")
     // the home morning (src/modules/home-morning.js), each opened by its own jump with everything before it done
     "Squatch: pick up the gift": { hm: "rocket" },
     "Squatch: put the gift in the box": { hm: "closet" },
@@ -124,6 +121,7 @@ const report = await page.evaluate(async (chips) => {
     // pickup day (src/modules/pickup.js): each opens its step; `thing` looks for the outline round the spot's thing
     "Squatch: read the note": { pk: "note", thing: true },
     "Squatch: open the Guardian Box": { pk: "box", thing: true },
+    "Squatch: put the note back": { pk: "packnote", thing: true },
     "Squatch: pack the crate": { pk: "pack", thing: true },
     "Squatch: take the things off the walls": { pk: "walls", thing: true },
     "Squatch: put the label on the crate": { pk: "label", thing: true },
@@ -292,7 +290,6 @@ const report = await page.evaluate(async (chips) => {
     n.scene = spec.scene || "QB";
     n.room = spec.room;
     n.ch1D = !!spec.bay;
-    n.ch1Duct = false;
     n.ch1Office = false;
     n.ch1Step = spec.step || "";
     n.ch1Chip = chip;

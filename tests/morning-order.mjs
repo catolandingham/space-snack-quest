@@ -26,6 +26,8 @@ import { startGame, sleep } from "./game-page.mjs";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const { MORNING_LINES } = await import(pathToFileURL(join(root, "src", "modules", "morning-lines.js")).href);
 const L = Object.fromEntries(MORNING_LINES.map((l) => [l.id, l]));
+const { goodbyeBubbles } = await import(pathToFileURL(join(root, "src", "modules", "goodbyes.js")).href);
+const BYE = goodbyeBubbles("day1").map(([, t]) => t); // (Brian 2026-11-30: the day's goodbye saying follows "Stay in here.")
 const g = await startGame({ port: 8976, name: "morning-order" });
 const PHONE = { width: 375, height: 812, isMobile: true, hasTouch: true, deviceScaleFactor: 1 };
 
@@ -436,7 +438,7 @@ for (let i = 0; i < 160; i++) {
     }
     const still = await stillAfter6s(A.page);
     still || A1.bad.auto.push(s.text);
-    if (s.text === L["mops-stay"].text) {
+    if (s.text === BYE[BYE.length - 1]) {
       await A.tapAt(480, 330);
       // The walk out, frame by frame.
       walk = await A.page.evaluate(() => {
@@ -460,7 +462,7 @@ for (let i = 0; i < 160; i++) {
     await sleep(400);
   } else await sleep(200);
 }
-g.check("singing: Squatch's line, Mops's answer, then the goodbye", JSON.stringify(sung) === JSON.stringify([L["sq-sing"].text, L["mops-sing"].text, L["mops-work"].text, L["mops-stay"].text]), sung);
+g.check("singing: Squatch's line, Mops's answer, then the goodbye", JSON.stringify(sung) === JSON.stringify([L["sq-sing"].text, L["mops-sing"].text, L["mops-work"].text, L["mops-stay"].text, ...BYE]), sung);
 g.check("Brian 2026-11-29 A: both sung lines move on by themselves after about 2 s, with the big button dimmed (no NEXT)", autoSung.length === 2 && autoSung.every((x) => x.gone && x.age >= 1.9 && x.age <= 2.6 && !/NEXT/.test(x.btn) && x.dim < 0.6), autoSung);
 g.check("Squatch sings where he stands, facing Mops", !!atSing && atSing.pose === "sing" && Math.sign(atSing.mo[0] - atSing.sq[0]) === atSing.sq[2] && Math.abs(atSing.sq[0] - s.sq[0]) < 1, atSing);
 g.check("Mops and Squatch are not inside each other while they sing", !!atSing && Math.hypot(atSing.mo[0] - atSing.sq[0], atSing.mo[1] - atSing.sq[1]) >= 46, atSing);
@@ -596,12 +598,12 @@ for (let i = 0; i < 30; i++) {
     talked.push(t.text);
     talkAt = talkAt || { sq: t.sq, mo: t.mo };
     if (t.who === "mops" && Math.sign(t.sq[0] - t.mo[0]) !== t.mo[2]) B1.bad.face.push(t.text);
-    if (t.text === L["mops-stay"].text) break;
+    if (t.text === BYE[BYE.length - 1]) break;
     await B.tapAt(480, 330);
     await sleep(400);
   } else await sleep(200);
 }
-g.check("TALK · Mops goes straight to his goodbye (no singing)", JSON.stringify(talked) === JSON.stringify([L["mops-work"].text, L["mops-stay"].text]), talked);
+g.check("TALK · Mops goes straight to his goodbye (no singing)", JSON.stringify(talked) === JSON.stringify([L["mops-work"].text, L["mops-stay"].text, ...BYE]), talked);
 g.check("talk run: Mops faces Squatch for every line", B1.bad.face.length === 0, B1.bad.face);
 // Their drawings are about 160 (Mops) and 124 (Squatch) wide: 180 apart leaves a clear gap.
 g.check("talk run: Squatch steps back so their drawings do not overlap while Mops talks", !!talkAt && Math.abs(talkAt.sq[0] - talkAt.mo[0]) >= 175, talkAt);

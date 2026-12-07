@@ -6,10 +6,6 @@
  *             yellow glow (#48, phase 4 item 5);
  *   at home   home early ("Keep going", P8c) the party is still on: the band through his door and notes under it, no
  *             home music until Mops comes home (phase 4 item 6);
- *   the photo with him standing by the dance spot, everyone reaches the rows in seconds (phase 4 item 7); the song
- *             ends on a fade with a cheer and claps, never a record scratch (item 3); standing in his place before
- *             the 3-2-1 gets him seen; a kid who presses JOIN · photo at the count and steps out after the Polaroid is
- *             in it and never seen (#46);
  *   the vent  its pull is a rush of air (suction), never the squeaky slurp (item 8);
  *   the chase the band fades out and Run Amok plays while the octopus chases him (#44);
  *   the guard at home his flashlight is always on (#41, which replaced #27's "only while he searches").
@@ -143,80 +139,7 @@ async function open(beat, frozen = true) {
   g.check("no page errors (home early)", errors.length === 0, errors);
 }
 
-// ---------- the photo: no stall, the fade, the rule ----------
-{
-  const { page, errors } = await open("party:P6");
-  const r = await page.evaluate(() => {
-    const ss = window.__ss,
-      n = ss.op,
-      b = window.SSQ.beat("ch1-party"),
-      p = n.ch1PartyNow;
-    for (let i = 0; i < 30; i++) ss.tick(1 / 60);
-    const songBefore = b.now().sound.song;
-    // he stands on the dance spot (where a kid stands after a dance), right on the way to the rows
-    n.sq.x = 470;
-    n.sq.y = 360;
-    p.songT = 59.9;
-    let t = 0,
-      gather = null,
-      join = null;
-    for (let i = 0; i < 60 * 15 && !join; i++) {
-      ss.tick(1 / 60);
-      t += 1 / 60;
-      n.sq.x = 470;
-      n.sq.y = 360;
-      p.shot && p.shot.phase === "gather" && gather == null && (gather = t);
-      p.shot && p.shot.phase === "join" && (join = t);
-      n.cur && n.cur.k === "bub" && ((n.bt = 1), ss.opTap());
-    }
-    const played = b.now().sound.played.slice();
-    // standing in his place before the 3-2-1: seen
-    n.sq.x = 602;
-    n.sq.y = 356;
-    for (let i = 0; i < 10; i++) ss.tick(1 / 60);
-    return { songBefore, gather, join, played, alarm: !!p.alarm, scene: b.now().scene };
-  });
-  g.check("phase 4 item 7: with him by the dance spot everyone still reaches the rows within 6 s (no stall)", r.gather != null && r.join != null && r.join - r.gather < 6, r);
-  g.check("phase 4 item 3: the song ends on a fade, the crowd cheers and claps, no record scratch", r.songBefore >= 0 && ["fade", "cheer", "clap"].every((s) => r.played.includes(s)) && !r.played.includes("scratch"), r.played.slice(-12));
-  g.check("#46 stepping into his place before the 3-2-1 gets him seen (the alarm)", r.alarm && r.scene === "P7", r);
-  g.check("no page errors (photo)", errors.length === 0, errors);
-}
-{
-  // a kid who makes it: JOIN · photo at the count, closes the Polaroid, steps out at once (real time, by touch)
-  const { page, errors } = await open("party:P6", false);
-  await page.evaluate(() => {
-    const n = window.__ss.op;
-    n.sq.x = 560;
-    n.sq.y = 470;
-    n.ch1PartyNow.songT = 59.9;
-  });
-  const st = () => page.evaluate(() => ({ act: window.__ss.op.act ? window.__ss.op.act.verb + " · " + window.__ss.op.act.cap : "", ctrl: !!window.__ss.op.ctrl, phase: window.__ss.op.ch1PartyNow.shot ? window.__ss.op.ch1PartyNow.shot.phase : "", alarm: !!window.__ss.op.ch1PartyNow.alarm, full: !!document.querySelector('canvas[aria-label="group photo"]'), got: window.__ss.op.ch1PartyNow.shot ? window.__ss.op.ch1PartyNow.shot.got : null, cur: window.__ss.op.cur ? window.__ss.op.cur.k : "" }));
-  let s = null,
-    joinedBefore = false;
-  for (let i = 0; i < 200; i++) {
-    s = await st();
-    s.cur === "bub" && (await page.evaluate(() => window.__ss.opTap()));
-    s.act === "JOIN · photo" && s.phase !== "count" && (joinedBefore = true);
-    if (s.act === "JOIN · photo" && s.ctrl) break;
-    await sleep(100);
-  }
-  g.check("#46 JOIN · photo is offered only once the 3-2-1 has started", !!s && s.phase === "count" && !joinedBefore, s);
-  await page.evaluate(() => (window.__ss.actionDown(), window.__ss.actionUp()));
-  for (let i = 0; i < 80 && !(s = await st()).full; i++) await sleep(100);
-  await sleep(800);
-  const box = await page.evaluate(() => {
-    const r = document.querySelector('canvas[aria-label="group photo"]').getBoundingClientRect();
-    return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
-  });
-  await page.touchscreen.tap(box.x, box.y);
-  await sleep(150);
-  await page.evaluate(() => window.__ss.tapAt(560, 470));
-  await sleep(3000);
-  s = await st();
-  const done = await page.evaluate(() => window.__ss.op.ch1PartyNow.done.photo);
-  g.check("#46 a kid who joins at the count and steps out after the photo is in it and never seen", done === true && !s.alarm, { s, done });
-  g.check("no page errors (photo, by touch)", errors.length === 0, errors);
-}
+// (The group photo checks are gone with the photo moment, 2026-12-06: the games start when Squatch talks to someone.)
 
 // ---------- the vent's suction ----------
 {
@@ -230,8 +153,15 @@ async function open(beat, frozen = true) {
       ss.tick(1 / 60);
       if (window.SSQ.beat("ch1-party").now().sound.played.includes("suction")) break;
     }
+    // staying on: the fur alarm rings; no suck-in, the soft puff (swish) instead (Brian, 2026-12-05, "Puff everywhere")
+    for (let i = 0; i < 60 * 6 && !window.SSQ.beat("ch1-party").now().alarm; i++) {
+      n.sq.x = V.x + 30;
+      n.sq.y = V.y - 10;
+      ss.tick(1 / 60);
+    }
     return window.SSQ.beat("ch1-party").now().sound.played;
   }, hall.HALL.vent);
+  g.check("Puff everywhere: the hall's fur alarm plays the soft puff (swish) and no suck-in", r.includes("swish") && !r.includes("suckIn") && r.filter((x) => x === "swish").length === 2, r.slice(-8));
   g.check("phase 4 item 8: the vent's pull is a rush of air (suction), never the squeaky slurp", r.includes("suction") && !r.includes("slurp"), r.slice(-6));
   g.check("no page errors (vent)", errors.length === 0, errors);
 }

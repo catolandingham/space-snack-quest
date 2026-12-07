@@ -1995,9 +1995,7 @@
             : n.room === "window"
               ? o5()
               : n.room === "duct"
-                ? n.ch1Duct
-                  ? drawCh1Duct()
-                  : V5()
+                ? V5()
                 : n.room === "gas"
                   ? JA()
                   : n.room === "diner"

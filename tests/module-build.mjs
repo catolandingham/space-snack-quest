@@ -44,7 +44,7 @@ const bridge = await page.evaluate(() => {
   return out;
 });
 g.check("window.SSQ is the bridge: frozen, not replaceable, version 1", !!bridge && bridge.version === 1 && bridge.frozen && bridge.locked, bridge);
-g.check("the rebuilt beats are the morning, the party night, the TV story, the bedtime story, the costume put away (fix 43), the home morning, the lunch sneak, the loading bay, the evening, the escape and pickup day", !!bridge && JSON.stringify(bridge.ids) === JSON.stringify(["ch1-morning", "ch1-party", "ch1-tv-story", "ch1-bedtime-story", "ch1-costume-away", "ch1-home-morning", "ch1-lunch", "ch1-bay", "ch1-evening", "ch1-escape", "ch1-pickup"]) && bridge.unknown === null, bridge);
+g.check("the rebuilt beats are the morning, the party night, the TV story, the bedtime story, the costume put away (fix 43), the gift Mops leaves, the home morning, the lunch sneak, the loading bay, the evening, the escape and pickup day", !!bridge && JSON.stringify(bridge.ids) === JSON.stringify(["ch1-morning", "ch1-party", "ch1-tv-story", "ch1-bedtime-story", "ch1-costume-away", "ch1-mops-gift", "ch1-home-morning", "ch1-lunch", "ch1-bay", "ch1-evening", "ch1-escape", "ch1-pickup"]) && bridge.unknown === null, bridge);
 g.check("a beat registers once by id; registering it twice throws", !!bridge && bridge.registered === "test" && bridge.twice === "throws", bridge);
 g.check("the older program still starts (Chapter 1 state is there)", await page.evaluate(() => !!(window.__ss && window.__ss.op)));
 g.check("the older program handed the engine over to the bridge", await page.evaluate(() => !!window.SSQ.engine()));
@@ -122,10 +122,18 @@ g.check("the calendar and the made-up tune (used elsewhere) stay", kept.every((n
 const partyGone = ["function ch1PeekSpots", "function ch1PeekGo", "function ch1PeekLook", "CH1_PEEK_AT", "function ch1SneakStart", "function ch1SneakTick", "function ch1SneakHide", "ch1PlantSneak", "function ch1DressOpen", "function drawCh1Dress", "CH1_DRESS_ITEMS", "function ch1PartyPeek", "drawCh1SliceParty", "ch1Veil"];
 g.check("the old party peek, sneak and dress-up code is gone from src/game/", partyGone.every((name) => !game.includes(name)), partyGone.filter((name) => game.includes(name)));
 // The old party free play, alarm, home search and homecoming (party plan P6 to P8) are gone from src/game/ too:
-// party-free.js, party-toys.js, party-snacks.js, party-dance.js and party-endings.js replaced them.
+// party-free.js, party-snacks.js, party-dance.js and party-endings.js replaced them.
 const freeGone = ["ch1FreePlayStart", "ch1PartySpots", "ch1Raid", "ch1Cut", "COOL_HAT_SECONDS", "CH1_PARTY_CAST", "CH1_GUESTS", "PHOTO_BONUS", "ch1Homecoming", "ch1Search", "n.guard", "ch1PartyCones", "ch1Cones", "askOnly", '"ch1photo"', '"ch1fur"', "ch1Disguise", "ch1HatOff", "ch1PartyTimeUp", "ch1Photo", "ch1Oct", "BALLOON_GRAB", "ch1PartyOver", "ch1PartyDid", "ch1Kara", '"SNAG"', '"SUCK"', '"STAND"'];
 g.check("the old party free play, raid, home search and homecoming code is gone from src/game/", freeGone.every((name) => !game.includes(name)), freeGone.filter((name) => game.includes(name)));
 const exported = await page.evaluate(() => ["COOL_HAT_SECONDS", "CH1_PARTY_CAST", "CH1_GUESTS", "PHOTO_BONUS", "BALLOON_GRAB_SECONDS", "ch1FreePlayStart"].filter((k) => k in window.__ss));
 g.check("the old party's numbers and hooks are gone from window.__ss", exported.length === 0, exported);
 g.check("no page errors", errors.length === 0, errors);
+// The gift beat (mops-gift.js and its parts) writes through the same engine, only named fields, and never reaches into the game state.
+const giftSrc = readdirSync(join(root, "src", "modules"))
+  .filter((f) => /^mops-gift/.test(f))
+  .map((f) => readFileSync(join(root, "src", "modules", f), "utf8"))
+  .join("\n");
+const giftSets = [...giftSrc.matchAll(/\.set\("([A-Za-z0-9]+)"/g)].map((m) => m[1]);
+g.check("the gift beat writes only named fields", giftSets.length > 0 && giftSets.every((k) => (BEAT_WRITES || []).includes(k)), giftSets.filter((k) => !(BEAT_WRITES || []).includes(k)));
+g.check("the gift beat never reaches into the game state another way", !/__ss|\.op\b|window\.n\b/.test(giftSrc));
 await g.finish("module-build");

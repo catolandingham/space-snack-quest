@@ -363,17 +363,6 @@ export function drawBand(ctx, spots, h, t, playing, looks = LOOKS.band, gone = n
   });
 }
 
-/** The gap in the photo's front row, outlined on the floor where Squatch's feet go (`r` across), pulsing gently. */
-export function drawGapGlow(ctx, x, y, r, t) {
-  // the one highlight (outline.js): a dashed gold ellipse round the place on the floor, no glow (Brian 2026-11-26)
-  ctx.save();
-  highlightLine(ctx, t);
-  ctx.beginPath();
-  ctx.ellipse(x, y, r * 1.3, r * 0.5, 0, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.restore();
-}
-
 // ---------- the banner (V1) ----------
 /** The one cloth banner on two ropes from the ceiling over the stage. `glow` (0 to 1) lights it when a line names it. */
 export function drawBanner(ctx, box, glow, t = 0) {
@@ -463,34 +452,48 @@ export function drawFlyer(ctx, x, y, s, rot) {
 }
 
 // ---------- the vent (V9): its pull is drawn by vent-pull.js ----------
-/** A tuft of brown fur (Squatch's), `s` across. */
+/** The colours of a tuft: a dark Squatch-brown puff (soft, see-through edge) and its stray hairs. Brian picked this one (C3), 2026-12-06. */
+export const TUFT_LOOK = Object.freeze({ core: [112, 82, 56], edge: [96, 66, 42], hairs: ["#4e3220", "#5e3d26"], hair2: "#3f281a" });
+// A tuft's stray hairs: fixed shapes (no randomness), so a tuft holds still frame to frame.
+const tuftNoise = (i, a) => Math.sin(i * 12.9898 + a * 78.233) * 0.5 + 0.5;
+function tuftHair(ctx, x0, y0, x1, y1, bend, color, w) {
+  const mx = (x0 + x1) / 2 - (y1 - y0) * bend,
+    my = (y0 + y1) / 2 + (x1 - x0) * bend;
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.quadraticCurveTo(mx, my, x1, y1);
+  ctx.lineWidth = w;
+  ctx.strokeStyle = color;
+  ctx.lineCap = "round";
+  ctx.stroke();
+}
+/**
+ * A tuft of Squatch's fur, `s` across: a soft dust-bunny puff (four overlapping radial gradients that fade to nothing at the
+ * edge, no outline, no solid fill) with eight stray single hairs reaching out past it (Brian, 2026-12-06: "Fur in the vent
+ * looks like poop :/", then "C is best but can you make it darker?", then he picked C3).
+ */
 export function drawTuft(ctx, x, y, s, rot) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(rot || 0);
-  const lw = Math.max(1, s * 0.07);
-  // a fluffy clump: three overlapping puffs with wispy hairs coming off it
-  for (const [px, py, pr] of [
-    [-0.22, 0.05, 0.3],
-    [0.2, 0.02, 0.3],
-    [0, -0.15, 0.32],
-  ])
-    oval(ctx, px * s, py * s, pr * s, pr * s * 0.9, "#6b4428", lw);
-  for (const [px, py, pr] of [
-    [-0.22, 0.05, 0.3],
-    [0.2, 0.02, 0.3],
-    [0, -0.15, 0.32],
-  ])
-    oval(ctx, px * s, py * s, pr * s - lw, pr * s * 0.9 - lw, "#6b4428");
-  for (const [x0, y0, x1, y1] of [
-    [-0.45, -0.05, -0.62, -0.25],
-    [0.45, -0.1, 0.62, -0.32],
-    [0.05, -0.45, 0.12, -0.66],
-    [-0.15, -0.42, -0.3, -0.6],
-  ])
-    line(ctx, [x0 * s, y0 * s, x1 * s, y1 * s], "#6b4428", Math.max(1.5, s * 0.08));
-  line(ctx, [-0.1 * s, -0.1 * s, -0.15 * s, -0.25 * s], "#9a6a40", Math.max(1, s * 0.06));
-  line(ctx, [0.12 * s, -0.05 * s, 0.18 * s, -0.22 * s], "#9a6a40", Math.max(1, s * 0.06));
+  const L = TUFT_LOOK;
+  for (const [px, py, pr, al] of [[-0.14, 0.06, 0.3, 0.55], [0.15, 0.04, 0.28, 0.55], [0, -0.1, 0.3, 0.6], [0.02, 0.1, 0.26, 0.5]]) {
+    const gr = ctx.createRadialGradient(px * s, py * s, 0, px * s, py * s, pr * s);
+    gr.addColorStop(0, `rgba(${L.core},${Math.min(1, al + 0.35)})`);
+    gr.addColorStop(0.6, `rgba(${L.edge},${al})`);
+    gr.addColorStop(1, `rgba(${L.edge},0)`);
+    ctx.fillStyle = gr;
+    ctx.beginPath();
+    ctx.arc(px * s, py * s, pr * s, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2 + 0.3,
+      r0 = s * 0.18,
+      r1 = s * (0.46 + tuftNoise(i, 8) * 0.2);
+    tuftHair(ctx, Math.cos(a) * r0, Math.sin(a) * r0, Math.cos(a) * r1, Math.sin(a) * r1, (tuftNoise(i, 9) - 0.5) * 0.9, L.hairs[i % 2], Math.max(0.8, s * 0.03));
+  }
+  tuftHair(ctx, -s * 0.1, -s * 0.05, s * 0.12, -s * 0.12, 0.4, L.hair2, Math.max(0.8, s * 0.028));
   ctx.restore();
 }
 

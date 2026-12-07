@@ -2,9 +2,10 @@
  * The swipe-to-clean Mop-Off's full-screen view and its hooks (round 10, Brian 2026-11-29). The rules are in
  * mopoff2-rules.js, the drawing in mopoff2-art.js; this file opens the full-screen canvas, puts the clock, the two
  * scores and the end board in the page (HUD text is page text, not canvas), plays the sounds, and keeps his best on the
- * device. escape.js has the smallest hook: it asks `mopOff2On()` (the `?mopoff=2` switch, on localhost only: the old
- * Mop-Off in mopoff-game.js stays the default until Brian says yes), keeps the state in its ch1Escape field, and calls
- * `mopOff2Advance` each frame.
+ * device. escape.js has the smallest hook: it asks `mopOff2On()` (true everywhere: this is THE Mop-Off since Brian,
+ * 2026-11-30, "We redid the whole mopping game but you still show the old one"; the old one in mopoff-game.js is retired
+ * and opens only with `?mopoff=1` on a local page, for comparing until it is deleted), keeps the state in its ch1Escape
+ * field, and calls `mopOff2Advance` each frame.
  * Two things for the other branches to wire (PR #118, the Chapter 1 scoreboard and the Continue screen): `mopOffBestPercent()`
  * is what the scoreboard's "Mop-Off" row reads (one point per percent of Mops's half cleaned, his best), and
  * `startMopOffReplay({ onExit })` is what a Continue tile calls: it opens the Mop-Off straight away, outside the story,
@@ -21,13 +22,17 @@ const WASH_INK_V = "#1e2430";
 const eng = () => (typeof window !== "undefined" && window.SSQ && window.SSQ.engine && window.SSQ.engine()) || null;
 
 // ---------- the switch, and the best on the device ----------
-/** True when `?mopoff=2` is on the address of a local page (localhost, 127.0.0.1): the new Mop-Off instead of the old one. */
+/**
+ * True: the swipe-to-clean Mop-Off is the one that runs, on the live site and everywhere (Brian 2026-11-30: "We redid the
+ * whole mopping game but you still show the old one"). Only `?mopoff=1` on a local page (localhost, 127.0.0.1) opens the
+ * retired old one (mopoff-game.js), for comparing.
+ */
 export function mopOff2On() {
   try {
     const loc = window.location;
-    return new URLSearchParams(loc.search).get("mopoff") === "2" && ["localhost", "127.0.0.1", "[::1]"].includes(loc.hostname);
+    return !(new URLSearchParams(loc.search).get("mopoff") === "1" && ["localhost", "127.0.0.1", "[::1]"].includes(loc.hostname));
   } catch {
-    return false;
+    return true;
   }
 }
 const storeKey = () => {
