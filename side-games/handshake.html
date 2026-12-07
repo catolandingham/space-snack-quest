@@ -153,7 +153,7 @@ const mo=mkChar('mo0',{x:352,w:330}), sq=mkChar('sq0',{x:870,w:270});
 function resetScene(){
   cam.s=CAM_PLAY.s;cam.fy=CAM_PLAY.fy;cam.gather=0;cam.fx=0;
   for(const c of [mo,sq]){c.rest=c.base;c.anim=null;c.hidden=false;c.talk=false;}
-  state.bubble=null;state.heart=null;state.inp=null;sq.live=null;state.jump=null;state.phase='idle';
+  state.bubble=null;state.heart=null;state.inp=null;sq.live=null;state.jump=null;state.phase='idle';state.earSide=null;state.granted=false;
   clearSticky();
 }
 
@@ -171,6 +171,12 @@ function frameOf(c,now){
     const side=state.pinchSide||(state.inp.g&&(state.inp.g.side||sideOf(state.inp.g.piece)))||'L';
     f.spr=side==='R'?'sq2r':'sq2';
     return f;
+  }
+  // Move 4: the cut-out arm cannot reach the ear (no-salute arm cap), so once the finger brings the hand
+  // to the ear, Squatch shows his real hand-at-ear picture (sq4), mirrored when it is his right arm.
+  if(c===sq&&state.move===4&&state.inp&&!state.inp.done&&state.inp.arrived&&state.phase==='input'){
+    const g=state.inp.g; if(g) state.earSide=sideOf(g.piece||g.part);
+    f.spr='sq4'; return f;
   }
   if(c===sq&&sq.live){f.rig=JSON.parse(JSON.stringify(sq.live));
     if(bodyWig){const k=(now-bodyWig.t0)/260; if(k<1) f.dx=3*S(k*PI*4)*(1-k); else bodyWig=null;}}
@@ -411,9 +417,13 @@ async function tiltHead(){
 function camTo(c,ms){Object.assign(cam,CAM_PLAY);return wait(0);}
 const LINE_FONT=20;
 function say(text,who,opts={}){state.bubble=Object.assign({text,who,t0:performance.now()},opts);}
-async function heartPop(){
-  state.heart={t0:performance.now()}; await wait(900); state.heart=null;
+// Brian (loop 8): the heart is given the moment the copy and the pick are both right,
+// so a menu tap or Forever during the line can't lose it. Given once per play.
+function grantHeart(n){
+  if(state.granted) return; state.granted=true;
   hearts++; store.set('hearts',hearts); showHearts();
+  plays[n]=(plays[n]||0)+1; store.set('plays',plays);
+  const h={t0:performance.now()}; state.heart=h; setTimeout(()=>{ if(state.heart===h) state.heart=null; },900);
 }
 
 // ---------- body-part input: every part of a big Squatch can be grabbed and moved ----------
@@ -629,6 +639,19 @@ function bodyInput(n){
   });
 }
 function failDrag(inp,why){inp.why=why;inp.finish(false);}
+// Brian (loop 8): in move 3, just HOLDING the hand at the chin counts. The hold is timed every frame
+// (a still finger sends no move events), with the finger down on the target or the hand parked there.
+const HOLD_MS=700;
+function checkHold(now){
+  const inp=state.inp; if(!inp||inp.done||state.phase!=='input'||!inp.G||inp.G.finish!=='wiggle') return;
+  const g=inp.g;
+  const near=g&&g.last?nearBring(inp.G,g.last[0],g.last[1]).ok:false;
+  // finger down: it must be on the chin; finger up: the hand must have been let go ON the chin (parked)
+  const held=inp.arrived&&(g?near:!!inp.parked);
+  if(!held){inp.holdT0=null;return;}
+  if(inp.holdT0==null) inp.holdT0=now;
+  else if(now-inp.holdT0>=HOLD_MS){inp.takeP=1;inp.why='hold';inp.finish(true);}
+}
 function startGesture(inp,d,hit){
   const G=inp.G; d.part=hit; d.along=0;d.perp=0;d.dd=0;d.prog=0;d.d=0;d.side=sideOf(d.piece);
   if(G.type==='path'){d.track=(G.track(hit==='earR'?1:-1)).map(([a,b])=>[d.p0[0]+a,d.p0[1]+b]); if(d.piece==='legL'||d.piece==='legR') d.track=G.track().map(([a,b])=>[d.p0[0]+a,d.p0[1]+b]);}
@@ -658,10 +681,15 @@ function gestureMove(inp,g,x,y){
         if(g.dir===0&&Math.abs(pos-(g.ext!=null?g.ext:pos))>4){g.dir=Math.sign(pos-(g.ext!=null?g.ext:pos));g.ext=pos;}
         else if(g.dir!==0&&Math.abs(pos-g.ext)>5&&Math.sign(pos-g.ext)===-g.dir){g.dir=-g.dir;g.ext=pos;g.turns++;}
         if(G.finish==='tug'){
+          // Move 4: the hand counts once it is AT the ear (within 40 px of the ear point), or on a small tug.
+          // The tug is measured from the closest the finger came to the face after arriving: arriving from
+          // below-outside (a right-arm drag) starts farther out than the ear itself, so measuring from the
+          // arrival point made a right-arm drag up to the ear never count.
           const face=Math.hypot(x-177,y-185);
-          if(g.out0==null) g.out0=face;
+          g.out0=Math.min(g.out0==null?face:g.out0, face);
           g.outMax=Math.max(g.outMax||face, face);
-          if((g.outMax-g.out0)>12 || g.turns>=1) g.prog=1;
+          const atEar=nb.t&&Math.hypot(x-nb.t[0],y-nb.t[1])<40;
+          if(atEar || (g.outMax-g.out0)>12 || g.turns>=1) g.prog=1;
         } else if(g.turns>=2) g.prog=1;
       }
     } else {
@@ -697,7 +725,13 @@ function gestureMove(inp,g,x,y){
     const perp=g.headMode==='nod'?Math.abs(x-g.p0[0]):Math.abs(y-g.p0[1]);
     g.maxPerp=Math.max(g.maxPerp||0, perp);
     if(g.maxPerp>70){ g.prog=0; g.tm=undefined; }
-    else if(g.headMode===G.want) g.prog=g.turns>=(G.turns||2)?1:g.turns/(G.turns||2)*0.9;
+    else if(g.headMode===G.want){
+      g.prog=g.turns>=(G.turns||2)?1:g.turns/(G.turns||2)*0.9;
+      // Brian (loop 8): ONE drag counts. A single drag down (nod) or to either side (shake) of at least
+      // ONE_DRAG local px counts, held a moment or on lift; the head springing back is the other half.
+      const ONE_DRAG=26;
+      if(g.headMode==='nod'?pos>=ONE_DRAG:Math.abs(pos)>=ONE_DRAG) g.prog=1;
+    }
     else { g.prog=0; g.tm=undefined; } // wrong way still plays the head, but does not count
   } else if(G.type==='karate'){
     if(karateReady()){ inp.takeP=1; inp.finish(true); return; }
@@ -772,7 +806,7 @@ function inputPointer(e,type){
     const d={hit,piece,pid:e.pointerId,p0:[x,y],last:[x,y],len:0};
     initFollow(d,x,y); drags.set(e.pointerId,d); try{cv.setPointerCapture(e.pointerId);}catch(_){}
     sq.live=sq.live||{};
-    if(inInput&&!inp.g&&partAllowed(inp.G,hit,piece,inp)) startGesture(inp,d,hit);
+    if(inInput&&!inp.g&&partAllowed(inp.G,hit,piece,inp)){ inp.parked=false; inp.holdT0=null; startGesture(inp,d,hit); }
     return;
   }
   const d=drags.get(e.pointerId); if(!d) return;
@@ -796,7 +830,7 @@ function inputPointer(e,type){
     if(inInput&&inp.g===d){
       if(inp.G.type==='tap'&&d.len<=70){inp.takeP=1;inp.finish(true);return;}
       if(inp.G.type==='bring'&&(d.arrived||inp.arrived)){
-        inp.arrived=true;
+        inp.arrived=true; inp.parked=nearBring(inp.G,d.last[0],d.last[1]).ok;
         if(d.cur) setSticky(d.piece,d.cur);
         if(inp.G.finish==='arrive'){inp.takeP=1;inp.finish(true);return;}
         if((inp.G.finish==='wiggle'||inp.G.finish==='tug')&&d.prog>=TAKE){inp.takeP=1;inp.finish(true);return;}
@@ -806,6 +840,11 @@ function inputPointer(e,type){
       // not only after a 160ms hold. Same rule for every drag type.
       if(['head','rot','lift','sweep'].includes(inp.G.type)&&d.prog>=TAKE){inp.takeP=1;inp.finish(true);return;}
       inp.g=null;   // let go before the move got going: the part springs back, nothing lost
+    }
+    // Brian (loop 8): after 3 drags in a row that did not count, Mops shows the move again (his normal demo)
+    if(inInput&&!inp.done&&!state.forever&&d.len>=12&&inp.G.type!=='karate'&&!(inp.G.type==='bring'&&(d.arrived||inp.arrived))){
+      inp.tries=(inp.tries||0)+1;
+      if(inp.tries>=3) failDrag(inp,'tries');
     }
   }
 }
@@ -825,7 +864,8 @@ async function copyTurn(n){
     state.phase='takeover';
     const KARATE_RIG={armR:{rot:-30,erot:-85}, legL:{rot:42, dy:-95}};
     const fin=n===12?KARATE_RIG:liveRig(n,g,1,g?g.d:0); sq.live=null;
-    await play(sq,220,t=>({rig:lerpRig(from,fin,ease.out(t))}),sq.base);
+    if(n===4){ if(g) state.earSide=sideOf(g.piece||g.part); }
+    else await play(sq,220,t=>({rig:lerpRig(from,fin,ease.out(t))}),sq.base);
     state.inp=null;
     drumTap();
     if(n!==12){
@@ -834,7 +874,7 @@ async function copyTurn(n){
       await play(sq,320,()=>hold,sq.base);
     }
   } else {
-    thud();
+    if(!(inp&&inp.why==='tries')) thud();
     state.phase='miss'; sq.live=null;
     await play(sq,260,t=>({rig:lerpRig(from,{},ease.out(t))}),sq.base);
     state.inp=null;
@@ -886,7 +926,7 @@ async function pickLine(n){
   while(true){
     state.phase='pick';
     const ok=await pickOnce(n); state.result=ok;
-    if(ok){state.phase='pickdone';break;}
+    if(ok){state.phase='pickdone'; grantHeart(n); break;}
     state.phase='retry'; await tiltHead();   // wrong pick or timeout: Mops tilts his head, same three come back reshuffled
   }
   await camTo(CAM_IN,380);
@@ -905,7 +945,8 @@ async function playMove(n){
     state.result=ok;
     if(ok) break;
     state.phase='retry';
-    await tiltHead(); await showAction(mo,n);
+    if(state.last&&state.last.why==='tries') await showAction(mo,n);   // 3 tries that didn't count: just show the move again
+    else { await tiltHead(); await showAction(mo,n); }
   }
   if(!M.call) await pickLine(n);
   mo.rest=M.hold[0]; sq.rest=M.hold[1];
@@ -920,8 +961,9 @@ async function playMove(n){
   await finishMove(n);
 }
 async function finishMove(n){
-  state.phase='heart'; await heartPop();
-  plays[n]=(plays[n]||0)+1; store.set('plays',plays);
+  state.phase='heart';
+  if(!state.granted) grantHeart(n);   // normally already given at the pick
+
   state.phase='zoomout'; await camTo(CAM_OUT,900); state.phase='done';
 }
 async function playKarate(){
@@ -1070,6 +1112,7 @@ function drawChar(c,now){
     const armsRest=['armL','armR'].every(a=>{const q=r[a]||{};return Math.abs(q.rot||0)<3&&Math.abs(q.erot||0)<3;});
     if(armsRest&&(up('legL')||up('legR'))){ c.last='sq10'; drawSprite('sq10',f,1,!!f.flip!==up('legL')); return; } }
   if(f.rig&&!rigIdle(f.rig)){drawRig(c===mo?'mo':'sq',f);return;}
+  if(c===sq&&f.spr==='sq4'&&state.move===4&&state.earSide==='R') f.flip=!f.flip;   // right arm to right ear: real sq4, mirrored
   drawSprite(f.spr,f,1,f.flip);
   if(f.spr2) drawSprite(f.spr2,f,f.mix,f.flip2);
 }
@@ -1138,6 +1181,7 @@ function frame(now){
   drawRoom();
   if(state.jump) drawJump(now);
   drawChar(mo,now); drawChar(sq,now);
+  checkHold(now);
   if(state.heart) drawHeart(state.heart,now);
   if(state.bubble) drawBubble(state.bubble,now);
   requestAnimationFrame(frame);
