@@ -15,6 +15,7 @@ import { HALL_DOOR, inHallDoorway } from "./party-hall.js";
 import { HOME_THINGS, HOME_SPOTS } from "./home-alone.js";
 import { partyLine } from "./party-lines.js";
 import { anyWorn } from "./party-outfit.js";
+import { pieceStack } from "./party-art.js";
 
 // PLACEHOLDERS for Brian: how far he must walk from his door before it takes him home (so walking in does not turn
 // him straight round), how long Mops takes to come home once the costume is off, and how long if he keeps it on.
@@ -123,14 +124,19 @@ export function createHomeEarly(h) {
     h.control(false);
     e.set("wardrobe", "open");
     e.sfx("open");
-    const on = Object.keys(p.outfit).filter((k) => p.outfit[k] && !(p.lostPieces || []).includes(k)),
-      steps = [];
-    for (const spot of on)
+    const pieces = [];
+    for (const spot of ["head", "face", "body", "legs"]) {
+      if ((p.lostPieces || []).includes(spot)) continue;
+      const stack = pieceStack(p.outfit, spot).filter((id) => !(p.lostIds || []).includes(id));
+      for (let i = stack.length - 1; i >= 0; i--) pieces.push(stack[i]);
+    }
+    const steps = [];
+    for (const id of pieces)
       steps.push(
         ...wait(0.35),
         e.run(() => {
           const q = P();
-          q.lostPieces = [...(q.lostPieces || []), spot];
+          q.lostIds = [...(q.lostIds || []), id];
           e.sfx("pickup");
         }),
       );

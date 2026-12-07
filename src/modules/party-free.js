@@ -21,7 +21,7 @@ import { MILL, DANCE_SPOT, SNACK_SPOT, PYRAMID, HALL, stepTo, stepClear, CLEAR_O
 import { coneSees, lookAt, towardStage, SEEN_TOO_LONG_SECONDS } from "./party-watch.js";
 import { startAlarm, ALARM } from "./party-alarm.js";
 import { tickVent, TUFT_PUFF } from "./party-vent.js";
-import { furShows, anyWorn, wornNow, tickPieces, knockNext, knockOff, nextSpot, pickUpPiece } from "./party-outfit.js";
+import { furShows, anyWorn, wornNow, partyWornLayers, tickPieces, knockNext, knockOff, nextSpot, pickUpPiece } from "./party-outfit.js";
 import { bandTrackNow } from "./party-band-order.js";
 import { talkSpots, allDone, tripOn, finishGame, startBalloon, beginBalloon, endBalloon } from "./party-game-starts.js";
 import { tickOctopus, chasing, OCT, lunge, startChase } from "./party-octopus.js";
@@ -232,7 +232,7 @@ export function createFreePlay(h) {
       draw(ctx, w, hgt, t) {
         const q = h.P();
         if (!q || !q.dance) return;
-        drawDanceCloseUp(ctx, w, hgt, h.guests, wornNow(q), t, q.dance, q.song);
+        drawDanceCloseUp(ctx, w, hgt, h.guests, partyWornLayers(q), t, q.dance, q.song);
         // the band's Stormtop line as the dance starts (Brian 2026-11-30; dance-band-line.js)
         drawDanceBandLine(ctx, w, hgt, q.dance);
         drawDanceWords(ctx, w, hgt, q.dance);

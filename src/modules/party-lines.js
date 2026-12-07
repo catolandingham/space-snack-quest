@@ -47,7 +47,7 @@ export const PARTY_LINES = Object.freeze([
   { id: "isfred-band", half: 1, who: "isfred", text: "And now... put your hands together for the Croc Boys!", status: "approved", source: "Brian 2026-11-24: Yes to all" },
   { id: "tag-band", half: 1, who: "tag", text: "Croc Boys", status: "needs-yes", source: "New: the name over the band's song bubble (Isfred has just called them the Croc Boys); coordinator, 2026-11-24" },
   { id: "band-song", half: 1, who: "band", text: "Stormtop-vania 1-2-3-4-5!", status: "approved", source: "Brian 2026-11-24: Yes to all" },
-  { id: "sq-dance-wish", half: 1, who: "sq", text: "I've never gotten to dance at a party.", status: "approved", source: "Brian's yes of 2026-11-24; removed 2026-11-25 (line 80 said it); put back 2026-11-26 in P3, watching the band, before the flyer sneak (Brian: put it back where it was before the dance)" },
+  { id: "sq-dance-wish", half: 1, who: "sq", text: "I've never gotten to dance at a party.", status: "approved", source: "Brian's yes of 2026-11-24; removed 2026-11-25 (line 80 said it); put back 2026-11-26 in P3, watching the band, before the flyer sneak (Brian: put it back where it was before the dance); removed again 2026-12-06 (Brian: it does not make sense as he goes to get the flyer; he can talk about it back in the room)", removed: true },
   { id: "chip-home", half: 1, who: "chip", text: "Squatch: sneak home for a disguise", status: "approved", source: "Brian 2026-11-24: Yes to all" },
   // P5, dress-up
   { id: "button-closet", half: 1, who: "button", text: "OPEN · closet", status: "approved", source: "Brian 2026-11-23: 6A (home alone)" },
@@ -76,8 +76,8 @@ export const PARTY_LINES = Object.freeze([
   { id: "button-join", half: 2, who: "button", text: "JOIN · photo", status: "approved", source: "Brian 2026-11-24, Snack Quest Chat. Removed 2026-12-06: the game starts when Squatch talks to someone (feat/party-talk-start)", removed: true },
   { id: "card-more", half: 2, who: "card", text: "There's more to find at the party!", status: "approved", source: "Brian 2026-11-24, Snack Quest Chat" },
   { id: "card-all", half: 2, who: "card", text: "You found everything at the party!", status: "approved", source: "Brian 2026-11-24, Snack Quest Chat" },
-  { id: "button-back", half: 2, who: "button", text: "Back to the party", status: "approved", source: "Brian 2026-11-24, Snack Quest Chat" },
-  { id: "button-keep", half: 2, who: "button", text: "Keep going", status: "approved", source: "Brian 2026-11-24, Snack Quest Chat" },
+  { id: "button-back", half: 2, who: "button", text: "Back to the party", status: "approved", source: "Brian 2026-11-24, Snack Quest Chat; the dance's second button only since 2026-12-06 (the caught card says \"Party on\", line 136)" },
+  { id: "button-keep", half: 2, who: "button", text: "Done partying", status: "approved", source: "Brian 2026-11-24, Snack Quest Chat; 'Done partying' Brian 2026-12-06 (was \"Keep going\")" },
   { id: "guard-alarm", half: 2, who: "guard", text: "Someone pulled the fur alarm.", status: "approved", source: "Brian 2026-11-24, Snack Quest Chat" },
   { id: "guard-ran", half: 2, who: "guard", text: "They saw someone run in here.", status: "approved", source: "Brian 2026-11-24, Snack Quest Chat" },
   { id: "mops-wookiee", half: 2, who: "mops", text: "Sure. I'm hiding a Wookiee in here.", status: "approved", source: "Brian's own words (2026-11-24), restored 2026-11-30" },
@@ -107,8 +107,8 @@ export const PARTY_LINES = Object.freeze([
   // The showing-4 notes (Brian 2026-11-25 morning, his clicks in Snack Quest Chat; asks/video-notes-2026-11-24/ANSWERS.md,
   // "Round of notes on the showing-4 videos" and "The talk, reordered").
   { id: "button-dance-again", half: 2, who: "button", text: "Dance again", status: "approved", source: "Brian 2026-11-25, Snack Quest Chat; replaced 2026-11-26 by the speed words (lines 84 to 87)", removed: true },
-  { id: "sq-robots-job", half: 1, who: "sq", text: "Robots for the heavy work? That's Mops's job!", status: "approved", source: "Brian 2026-11-25, Snack Quest Chat" },
-  { id: "sq-show-mops", half: 1, who: "sq", text: "I have to show Mops.", status: "approved", source: "Brian 2026-11-25, Snack Quest Chat" },
+  { id: "sq-robots-job", half: 1, who: "sq", text: "Robots for janitor work? That's Mops's job!", status: "approved", source: "Brian 2026-11-25, Snack Quest Chat; 'janitor work' Brian 2026-12-06 (was \"Robots for the heavy work?\")" },
+  { id: "sq-show-mops", half: 1, who: "sq", text: "I have to show Mops.", status: "approved", source: "Brian 2026-11-25, Snack Quest Chat; removed 2026-12-06 (Brian: the new last thought in P3 says it)", removed: true },
   { id: "band-group-photo", half: 2, who: "band", text: "Group photo!", status: "approved", source: "Brian 2026-11-25, Snack Quest Chat. Removed 2026-12-06: the game starts when Squatch talks to someone (feat/party-talk-start)", removed: true },
   { id: "sq-robots-coming", half: 2, who: "sq", text: "But look. Robots are coming to do your job.", status: "approved", source: "Brian 2026-11-25, Snack Quest Chat", quiet: true },
   { id: "mops-need-me", half: 2, who: "mops", text: "Nobody is replacing me. They need me here.", status: "approved", source: "Brian 2026-11-25, Snack Quest Chat", quiet: true },
@@ -175,7 +175,7 @@ export const PARTY_LINES = Object.freeze([
   { id: "mops-no-costumes", half: 2, who: "mops", text: "No more costumes. Ever.", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat, his pick 1" },
   // (the line review, Brian 2026-11-28 "All as suggested": the second bubble of two lines split in two)
   { id: "isfred-hello-2", half: 1, who: "isfred", text: "to our friends from Bleep-Bloop Robotics!", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review): the second bubble of \"Let's give a big hello\"" },
-  { id: "isfred-helpers-2", half: 1, who: "isfred", text: "They'll do the heavy work.", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review): the second bubble of \"Soon their helper robots will be here.\"" },
+  { id: "isfred-helpers-2", half: 1, who: "isfred", text: "They'll do the janitor work.", status: "approved", source: "Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review): the second bubble of \"Soon their helper robots will be here.\"; 'janitor work' Brian 2026-12-06 (was \"They'll do the heavy work.\")" },
   { id: "lockup-restart", half: 2, who: "lockup", text: "Holding pen. This part starts over.", status: "approved", source: "Brian 2026-11-29, \"good, but let's reduce down number of words in jail scene\", his pick A; removed from the LOCKUP card", removed: true },
   { id: "lockup-subtitle", half: 2, who: "lockup", text: "Holding pen", status: "approved", source: "Brian 2026-11-29, \"good, but let's reduce down number of words in jail scene\", his pick A; removed from the LOCKUP card", removed: true },
   // The party's games start when Squatch talks to someone (Brian 2026-12-06; src/modules/party-game-starts.js).
@@ -185,6 +185,9 @@ export const PARTY_LINES = Object.freeze([
   { id: "button-talk-isfred", half: 2, who: "button", text: "TALK · Isfred", status: "approved", source: "Brian 2026-12-06, his click: the five TALK words, exactly" },
   { id: "button-talk-robot", half: 2, who: "button", text: "TALK · robot", status: "approved", source: "Brian 2026-12-06, his click: the five TALK words, exactly" },
   { id: "robot-invite", half: 2, who: "guest", text: "Hey, you look like you'd be good at fight balloon! Get on that stage", status: "approved", source: "Brian, approved before 2026-12-06 (the robot's invite line, given word for word in the 2026-12-06 build task)" },
+  // (Brian 2026-12-06: P3 ends on getting the flyer, not on dancing)
+  { id: "sq-grab-flyer", half: 1, who: "sq", text: "I better grab that flyer and save it for Mops.", status: "approved", source: "Brian 2026-12-06, Snack Quest Chat: P3's last thought, watching the band, in place of the dance wish; the flyer glows while it is on screen" },
+  { id: "button-party-on", half: 2, who: "button", text: "Party on", status: "approved", source: "Brian 2026-12-06, Snack Quest Chat: 'Party on or Done partying' (was \"Back to the party\", line 49, which the dance keeps)" },
 ]);
 
 /** Whether this bubble is one of Mops's gentle lines, which never get his "meh" (morning-sound.js, through the bridge). */

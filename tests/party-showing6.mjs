@@ -406,7 +406,7 @@ for (const [beat, times, what] of [
   g.check("the FUR alarm is the red alert whoop: three sawtooth whoops rising 380 to 1250 Hz", made.length === 3 && made.every((o) => o.type === "sawtooth" && o.frequency.v === 380 && o.frequency.to === 1250), made.map((o) => [o.type, o.frequency.v, o.frequency.to]));
 }
 {
-  // "I've never gotten to dance at a party." is said again in P3, watching the band, before the flyer sneak
+  // 2026-12-06: the dance wish is gone from P3; watching the band he thinks "I better grab that flyer and save it for Mops." (id sq-grab-flyer), right before the flyer sneak
   const { page, errors } = await open("party:P3", PHONE);
   const heard = await page.evaluate(() => {
     const ss = window.__ss,
@@ -426,8 +426,8 @@ for (const [beat, times, what] of [
     return { seen, scene: ss.op.ch1PartyNow && ss.op.ch1PartyNow.scene };
   });
   const L = (id) => (lines.PARTY_LINES.find((l) => l.id === id) || {}).text;
-  g.check("the dance wish \"I've never gotten to dance at a party.\" is back, word for word, in P3 after the Croc Boys come on, before the flyer sneak", heard.scene === "P4" && heard.seen.includes("I've never gotten to dance at a party.") && heard.seen.indexOf(L("sq-dance-wish")) > heard.seen.indexOf(L("isfred-band")) && L("sq-dance-wish") === "I've never gotten to dance at a party.", heard);
-  g.check("no page errors (the dance wish)", errors.length === 0, errors);
+  g.check("the dance wish \"I've never gotten to dance at a party.\" and \"I have to show Mops.\" are not said in P3, and \"I better grab that flyer and save it for Mops.\" is, after the Croc Boys come on, right before the flyer sneak", heard.scene === "P4" && !heard.seen.includes("I've never gotten to dance at a party.") && !heard.seen.includes("I have to show Mops.") && L("sq-grab-flyer") === "I better grab that flyer and save it for Mops." && heard.seen.indexOf(L("sq-grab-flyer")) > heard.seen.indexOf(L("isfred-band")) && heard.seen.indexOf(L("sq-grab-flyer")) === heard.seen.length - 1, heard);
+  g.check("no page errors (P3's last thought)", errors.length === 0, errors);
   await page.close();
 }
 {
