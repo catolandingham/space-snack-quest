@@ -9,7 +9,8 @@
  * guard steps up from behind Squatch, drawn here.
  * The moment ends itself once the story queue no longer shows it (a restart, the chapter reset).
  */
-import { drawPerson, LOOKS } from "./party-art.js";
+import { drawPerson, drawOutfit, LOOKS } from "./party-art.js";
+import { partyWornNow } from "./party-outfit.js";
 import { setCatchReach } from "./catch-reach.js";
 import { adultPxFor } from "./room-sizes.js";
 import { ROOM_SCALE } from "./room-scale.js";
@@ -107,6 +108,9 @@ export function drawCatchMoment(ctx, E) {
     ctx.clip();
     E.drawSquatch(ctx, m.sq.x, m.sq.y, s, { f: m.sq.f || 1, eyes: "wide" });
     m.wide = true;
+    // the face pieces he wears go back over the redrawn bare face (Brian 2026-12-04: every picture draws what he wears)
+    const w = partyWornNow(E);
+    w && w.face && drawOutfit(ctx, m.sq.x, m.sq.y, s, { face: w.face }, m.sq.f || 1, { picture: true });
     ctx.restore();
   }
 }

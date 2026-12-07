@@ -115,18 +115,19 @@ function dot(ctx, x, y, r, color) {
 }
 /**
  * The sleeve along `pts`, `w(k)` wide, outlined `line` thick, with spots of radius `spot` on alternate sides (the
- * shirt's own four colours, in turn).
+ * shirt's own four colours, in turn). With `fill` another colour and `spot` 0 it is his bare furry arm instead
+ * (no shirt on: Brian 2026-12-04, the shirt shows only when he wears it).
  */
-export function drawSleeve(ctx, pts, w, line, spot) {
+export function drawSleeve(ctx, pts, w, line, spot, fill = SHIRT) {
   tubePath(ctx, pts, w, 0);
-  ctx.fillStyle = SHIRT;
+  ctx.fillStyle = fill;
   ctx.fill();
   ctx.lineWidth = line;
   ctx.strokeStyle = INK;
   ctx.lineJoin = "round";
   ctx.stroke();
   const { L, R } = edges(pts, (k) => w(k) * 0.45);
-  for (let i = 1; i < pts.length - 1; i += 2) {
+  for (let i = 1; spot > 0 && i < pts.length - 1; i += 2) {
     const p = i % 4 === 1 ? L[i] : R[i];
     dot(ctx, p.x, p.y, spot, SHIRT_SPOTS[i % 4]);
   }

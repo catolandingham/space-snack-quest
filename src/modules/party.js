@@ -60,7 +60,8 @@ import { tickStageWalks, bandOffStage } from "./party-stage-walks.js";
 import { cutawaySteps } from "./cutaway.js";
 import { bandTrackNow, partyOnNow, guestsInHall } from "./party-band-order.js";
 import { createPartySound } from "./party-sound.js";
-import { furShows, partyOutfitChosen } from "./party-outfit.js";
+import { furShows, partyOutfitChosen, partyWornLayers } from "./party-outfit.js";
+import { drawOutfit } from "./party-art.js";
 import { CUT, snackRecord } from "./party-snacks.js";
 import { lateState } from "./party-now.js";
 import { tickQuestions } from "./party-question.js";
@@ -998,7 +999,8 @@ export function createParty(bridge) {
       e = E();
     p.truth = { pressed: "" };
     p.truthPick = "";
-    const art = { squatch: (ctx, x, y, scale) => e.drawSquatch(ctx, x, y, scale, { f: 1 }) };
+    // (in what he wears now: Brian 2026-12-04, every picture of him)
+    const art = { squatch: (ctx, x, y, scale) => (e.drawSquatch(ctx, x, y, scale, { f: 1 }), drawOutfit(ctx, x, y, scale, partyWornLayers(P() || p), 1, { picture: true })) };
     openFullScreen({
       label: "truth or fib",
       restart: () => e.restartPart(),

@@ -45,6 +45,15 @@ export function partyWornLayers(p) {
 export function partyOutfitChosen(outfit) {
   return !!outfit && Object.keys(BODY_SPOTS).some((s) => pieceStack(outfit, s).length > 0);
 }
+/**
+ * What he has on right now (stacks, for drawing) while the party is on (its record, and a Q scene), or null when it is
+ * not (another chapter's picture never gets the costume). The pictures that the older program draws ask this (catch
+ * moment, LOCKUP).
+ */
+export function partyWornNow(engine) {
+  const p = engine && engine.get && engine.get("ch1PartyNow");
+  return p && p.outfit && p.scene && p.scene !== "done" && String(engine.get("scene") || "")[0] === "Q" ? partyWornLayers(p) : null;
+}
 // Pieces that cover his feet when they are on the legs spot, so a drawing can leave his own feet out.
 const FEET_PIECES = new Set(["pants", "flippers", "slippers", "boots"]);
 /**
