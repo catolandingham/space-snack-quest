@@ -38,9 +38,21 @@ async function open(beat) {
     g.x = o.x;
     g.y = o.y;
     p.oct = { mode: "snacks", t: 0, hugs: 0, rest: 0, said: true, arms: 0, wait: 0, ht: 0 };
-    n.sq.x = o.x - 90;
-    n.sq.y = o.y - 20;
+    g.task = "octopus";
+    Object.values(p.people).forEach((q) => (q.wait = 9999));
+    n.sq.x = o.x - 66;
+    n.sq.y = o.y + 4;
   }, hall.OCTOPUS_SNACKS);
+  // he starts when Squatch talks to him: TALK · octopus
+  const talked = await page.evaluate(() => {
+    for (let i = 0; i < 120; i++) {
+      const a = window.__ss.op.act;
+      if (a && a.verb === "TALK" && a.cap === "octopus") return (window.__ss.actionDown(), window.__ss.actionUp(), true);
+      window.__ss.tick(1 / 60);
+    }
+    return false;
+  });
+  g.check("21: beside the octopus the button is TALK · octopus, and pressing it starts him", talked);
   // tick until he gives up; whenever he comes close, Squatch is put in the far corner (a kid running away)
   const out = await page.evaluate((tire) => {
     const n = window.__ss.op,

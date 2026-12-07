@@ -326,7 +326,7 @@ for (const [beat, why] of [["party:P7", "the alarm is on"], ["party:P3", "free p
 {
   const o = await setup("party:P6")();
   await o.page.evaluate(() => {
-    const s = (window.__ss.spotsNow() || []).find((q) => q.id === "snacks");
+    const s = (window.__ss.spotsNow() || []).find((q) => q.id === "talk-snacks");
     s && s.f();
     for (let i = 0; i < 40; i++) window.__ss.tick(0.05);
   });
