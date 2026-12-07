@@ -49,19 +49,19 @@ const ADULT = INTRO_SIZE.adult;
 
 // The beats and how long each lasts, in seconds.
 export const INTRO_BEATS = Object.freeze([
-  ["hug", 1.8],
+  ["hug", 1.6],
   ["line", 2.2],
   ["backup", 1.5],
-  ["door", 2.6],
-  ["follow", 1.3],
+  ["door", 3.2],
+  ["follow", 1.8],
   ["chute", 2.0],
-  ["hallway", 2.2],
-  ["inner", 2.2],
-  ["suit", 2.4],
+  ["hallway", 1.8],
+  ["inner", 2.0],
+  ["suit", 3.0],
   ["vent", 1.4],
   ["outer", 1.4],
-  ["squeeze", 2.2],
-  ["helmet", 1.3],
+  ["squeeze", 2.6],
+  ["helmet", 1.8],
   ["lunge", 2.6],
 ]);
 const IN_HALL = new Set(["hug", "line", "backup", "door", "follow"]);
@@ -251,15 +251,22 @@ function drawOcto(ctx, art, t) {
   ctx.restore();
 }
 
-// His two arms on Squatch's side, out to Squatch's suit (`reach` 0 at home to 1 stuck on), with a sucker on each tip.
+// His two arms on the near side, out to GRAB (Squatch's suit, the door's edge, the ball in the locker; `reach` 0 at
+// home to 1 there), with a sucker on each tip.
+const GRAB = { x: 0, y: 0, dy: 0 };
+function grabAt(x, y, dy) {
+  GRAB.x = x;
+  GRAB.y = y;
+  GRAB.dy = dy;
+}
 function drawGrab(ctx, art, reach) {
   if (art.only === "squatch" || reach <= 0) return;
   for (let i = 4; i < 6; i++) {
     const p = armAt(i, OG.x, OG.y, ADULT, OG.arms.k, 0, 1);
     ROOT.x0 = p.x0;
     ROOT.y0 = p.y0;
-    const tx = SCENE.sx - 10 * SQ;
-    const ty = SCENE.sy - (i === 4 ? 13 : 21) * SQ;
+    const tx = GRAB.x;
+    const ty = GRAB.y + (i === 4 ? 0 : GRAB.dy);
     ROOT.x1 = mix(p.x1, tx, reach);
     ROOT.y1 = mix(p.y1, ty, reach);
     drawOctopusArm(ctx, ADULT, ROOT.x0, ROOT.y0, ROOT.x1, ROOT.y1, (i === 4 ? -6 : 6) * (1 - reach * 0.6));
@@ -277,13 +284,13 @@ function drawGrab(ctx, art, reach) {
 
 // A double take: the times (fractions of the door beat) and how far he leans (toward the door is +), and his hop.
 const TAKE = Object.freeze([
-  [0.2, 0, 0],
-  [0.27, 0.28, 0],
-  [0.36, 0.28, 0],
-  [0.41, -0.2, 0],
-  [0.48, -0.2, 0],
-  [0.53, 0.34, 9],
-  [0.62, 0.34, 0],
+  [0.3, 0, 0],
+  [0.36, 0.3, 0],
+  [0.44, 0.3, 0],
+  [0.48, -0.25, 0],
+  [0.55, -0.25, 0],
+  [0.6, 0.45, 14],
+  [0.74, 0.45, 0],
 ]);
 function takeAt(u, which) {
   if (u <= TAKE[0][0]) return 0;
@@ -333,6 +340,17 @@ function resetScene() {
   DS.ballIn = true;
 }
 
+// Gasping for air: it gulps (squashes in and out) and flails its arms, with the tired puffs.
+function gasp(t) {
+  const g = Math.abs(Math.sin(t * 7));
+  OCT.sx = 1 - 0.1 * (1 - g);
+  OCT.sy = 1 - 0.16 * g;
+  OG.arms.k = 0.2 + 0.8 * g;
+  OG.arms.tired = 1;
+}
+// The spare ball on its shelf in the airlock's second locker.
+const LOCKER_BALL = Object.freeze({ x: DECK.lockers[1].x + DECK.lockers[1].w / 2, y: DECK.lockerTop + 40 });
+
 // Where everyone is and what they do at this moment (fills SCENE, HERO, OG, OCT and DS).
 function stage(b, t) {
   resetScene();
@@ -369,19 +387,19 @@ function stage(b, t) {
     SCENE.focus = 480;
   } else if (b.id === "door") {
     // The bump, the door pops open, the double take, then he dives in head first.
-    SCENE.door = pop(lin(u, 0.1, 0.4) * 1.2);
-    SCENE.sx = 792 - 3 * Math.sin(lin(u, 0, 0.1) * Math.PI);
+    SCENE.door = pop(lin(u, 0.08, 0.3) * 1.2);
+    SCENE.sx = 792 - 3 * Math.sin(lin(u, 0, 0.08) * Math.PI);
     SCENE.sy = 604;
     HERO.rot = takeAt(u, 1);
-    HERO.lift = (u < 0.1 ? Math.sin((u / 0.1) * Math.PI) * 3 : 0) + takeAt(u, 2);
-    if (u > 0.48 && u < 0.62) arms(-2.4, 2.4);
-    if (u >= 0.62) {
+    HERO.lift = (u < 0.08 ? Math.sin((u / 0.08) * Math.PI) * 3 : 0) + takeAt(u, 2);
+    if (u > 0.58 && u < 0.74) arms(-2.4, 2.4);
+    if (u >= 0.74) {
       // Head first into the hole: tipped over toward it, low, and in.
-      const tip = span(u, 0.62, 0.7);
-      HERO.rot = mix(0.34, 1.52, tip);
+      const tip = span(u, 0.74, 0.8);
+      HERO.rot = mix(0.45, 1.52, tip);
       HERO.shadow = false;
       SCENE.sy = mix(604, DOOR.y + DOOR.h / 2 + 2, tip);
-      SCENE.sx = mix(792, DOOR.x + DOOR.w + 70, span(u, 0.68, 0.97));
+      SCENE.sx = mix(792, DOOR.x + DOOR.w + 70, span(u, 0.8, 0.98));
       arms(2.9, -2.9);
       SCENE.doorClip = true;
       SCENE.sq = u < 0.99;
@@ -393,15 +411,22 @@ function stage(b, t) {
   } else if (b.id === "follow") {
     // The door slams; the octopus gets there, pries it open and squeezes in after him.
     SCENE.sq = false;
-    SCENE.door = u < 0.12 ? 1.7 * (1 - lin(u, 0, 0.1)) : u < 0.32 ? 0 : pop(lin(u, 0.32, 0.6));
-    OG.x = u < 0.45 ? mix(735, 800, span(u, 0, 0.3)) : mix(800, DOOR.x + DOOR.w + 22, span(u, 0.45, 0.95));
+    SCENE.door = u < 0.08 ? 1.7 * (1 - lin(u, 0, 0.07)) : u < 0.44 ? 0 : pop(lin(u, 0.44, 0.62));
+    OG.x = u < 0.58 ? mix(735, 800, span(u, 0, 0.26)) : mix(800, DOOR.x + DOOR.w + 22, span(u, 0.58, 0.96));
     OG.y = 604;
-    if (u >= 0.45) {
-      OCT.sx = mix(1, 0.5, span(u, 0.45, 0.55));
-      OCT.sy = mix(1, 0.6, span(u, 0.45, 0.55));
+    // Two arms out to the door's free edge; they pull, and it pops open.
+    if (u > 0.26 && u < 0.62) {
+      OG.arms.hug = true;
+      grabAt(DOOR.x + 3, DOOR.y + DOOR.h * 0.6, -10);
+      OCT.grab = span(u, 0.26, 0.4);
+      if (u > 0.44) OG.x = 800 - 6 * span(u, 0.44, 0.52);
+    }
+    if (u >= 0.58) {
+      OCT.sx = mix(1, 0.5, span(u, 0.58, 0.66));
+      OCT.sy = mix(1, 0.6, span(u, 0.58, 0.66));
       SCENE.doorClip = true;
     }
-    OG.arms.k = u < 0.45 ? 0.9 : 0.4;
+    OG.arms.k = u < 0.58 ? 0.9 : 0.4;
     OCT.show = u < 0.97;
     SCENE.focus = 480;
   } else if (b.id === "chute") {
@@ -455,16 +480,16 @@ function stage(b, t) {
   } else if (b.id === "suit") {
     // The locker opens; he pulls the suit on from his boots up, then the helmet comes down on his head.
     DS.lamp = "red";
-    DS.lockers[0] = u < 0.88 ? span(u, 0.1, 0.25) : 1 - span(u, 0.88, 1);
-    DS.suitIn = u < 0.35;
-    SCENE.sx = mix(1110, 1165, span(u, 0, 0.15));
+    DS.lockers[0] = u < 0.9 ? span(u, 0.06, 0.18) : 1 - span(u, 0.9, 1);
+    DS.suitIn = u < 0.28;
+    SCENE.sx = mix(1110, 1165, span(u, 0, 0.12));
     SCENE.sy = F;
-    if (u > 0.22 && u < 0.35) arms(-0.35, -1.55);
-    else if (u >= 0.35 && u < 0.88) arms(0.7 + Math.sin(t * 16) * 0.35, -0.7 - Math.sin(t * 16) * 0.35);
-    SUIT_ON.body = span(u, 0.35, 0.66);
-    SUIT_ON.helmet = span(u, 0.68, 0.88);
+    if (u > 0.18 && u < 0.28) arms(-0.35, -1.55);
+    else if (u >= 0.28 && u < 0.9) arms(0.7 + Math.sin(t * 10) * 0.35, -0.7 - Math.sin(t * 10) * 0.35);
+    SUIT_ON.body = span(u, 0.28, 0.66);
+    SUIT_ON.helmet = span(u, 0.7, 0.9);
     HERO.suit = SUIT_ON;
-    HERO.lift = u > 0.9 ? Math.sin(lin(u, 0.9, 1) * Math.PI) * 5 : 0;
+    HERO.lift = u > 0.91 ? Math.sin(lin(u, 0.91, 1) * Math.PI) * 5 : 0;
     // Outside the inner door the octopus bonks into it, again and again.
     OG.x = u < 0.4 ? mix(760, 945, span(u, 0, 0.4)) : 948 - 8 * Math.abs(Math.sin(t * 5));
     OG.y = F;
@@ -503,40 +528,40 @@ function stage(b, t) {
     DS.lamp = "green";
     DS.air = 1;
     DS.outer = 1;
-    DS.inner = u < 0.45 ? 0.1 * span(u, 0, 0.12) : 0.1 * (1 - span(u, 0.45, 0.55));
+    DS.inner = u < 0.42 ? 0.17 * span(u, 0, 0.1) : 0.17 * (1 - span(u, 0.42, 0.5));
     SCENE.sx = 1580;
     SCENE.sy = F;
     HERO.suit = true;
     HERO.rot = -0.14 * span(u, 0, 0.2);
-    OG.x = u < 0.42 ? mix(945, 1075, span(u, 0.1, 0.42)) : 1075 + (u > 0.55 ? Math.sin(t * 30) * 2 : 0);
+    OG.x = u < 0.4 ? mix(945, 1075, span(u, 0.1, 0.4)) : 1075;
     OG.y = F;
-    OCT.sy = u < 0.42 ? 0.22 : mix(0.22, 1, span(u, 0.42, 0.55));
-    if (u > 0.55) {
-      OCT.sx = 1 - 0.07 * Math.abs(Math.sin(t * 14));
-      OG.arms.k = 0.55 + 0.45 * Math.sin(t * 22);
-      OG.arms.tired = 1;
-    } else OG.arms.k = 0.3;
+    OCT.sy = u < 0.4 ? 0.2 : mix(0.2, 1, span(u, 0.4, 0.5));
+    if (u > 0.5) gasp(t);
+    else OG.arms.k = 0.3;
     SCENE.focus = 1330;
   } else if (b.id === "helmet") {
     // Gasping, it grabs the spare clear ball from the other locker and plops it on; then it can breathe.
     DS.lamp = "green";
     DS.air = 1;
     DS.outer = 1;
-    DS.lockers[1] = u < 0.85 ? span(u, 0.2, 0.35) : 1 - span(u, 0.85, 1);
-    DS.ballIn = u < 0.4;
+    DS.lockers[1] = u < 0.88 ? span(u, 0.18, 0.3) : 1 - span(u, 0.88, 1);
+    DS.ballIn = u < 0.46;
     SCENE.sx = 1580;
     SCENE.sy = F;
     HERO.suit = true;
     HERO.rot = -0.14;
-    OG.x = mix(1075, 1236, span(u, 0, 0.3));
+    OG.x = mix(1075, LOCKER_BALL.x - 20, span(u, 0, 0.26));
     OG.y = F;
-    OCT.ball = u >= 0.4;
-    OCT.ballUp = 40 * (1 - span(u, 0.4, 0.68));
-    if (u < 0.68) {
-      OCT.sx = 1 - 0.07 * Math.abs(Math.sin(t * 14));
-      OG.arms.k = 0.55 + 0.45 * Math.sin(t * 22);
-      OG.arms.tired = 1;
-    } else OG.arms.k = mix(1, 0.3, span(u, 0.68, 0.85));
+    // Still gasping, two arms into the locker for the clear ball; down onto its head it comes, and it can breathe.
+    if (u > 0.28 && u < 0.5) {
+      OG.arms.hug = true;
+      grabAt(LOCKER_BALL.x, LOCKER_BALL.y, 8);
+      OCT.grab = span(u, 0.28, 0.4);
+    }
+    OCT.ball = u >= 0.46;
+    OCT.ballUp = 40 * (1 - span(u, 0.46, 0.66));
+    if (u < 0.66) gasp(t);
+    else OG.arms.k = mix(1, 0.3, span(u, 0.66, 0.85));
     SCENE.focus = 1330;
   } else if (b.id === "lunge") {
     // It lunges out of the hatch; two arms shoot out and their suckers stick on his suit; he tugs, pops free, runs.
@@ -549,7 +574,7 @@ function stage(b, t) {
     OG.arms.toward = 1;
     OG.arms.hug = true;
     OG.arms.k = 1;
-    OG.x = u < 0.74 ? mix(1236, 1450, span(u, 0, 0.25)) : mix(1450, 1760, span(u, 0.74, 1));
+    OG.x = u < 0.74 ? mix(LOCKER_BALL.x - 20, 1450, span(u, 0, 0.25)) : mix(1450, 1760, span(u, 0.74, 1));
     OCT.grab = u < 0.66 ? span(u, 0.14, 0.32) : 1 - span(u, 0.66, 0.74);
     if (u >= 0.74) OG.arms.hug = false;
     SCENE.sy = F;
@@ -573,6 +598,7 @@ function stage(b, t) {
       runArms(t);
     }
     SCENE.focus = mix(1330, 1760, span(u, 0.62, 1));
+    grabAt(SCENE.sx - 10 * SQ, SCENE.sy - 13 * SQ, -8 * SQ);
   }
   SQ_AT.x = SCENE.sx;
   SQ_AT.y = SCENE.sy;
@@ -582,7 +608,8 @@ function paintStage(ctx, b, t, art) {
   const bare = !!art.bare;
   if (IN_HALL.has(b.id)) {
     if (!bare) paintHallRoom(ctx, art, t);
-    if (!bare) paintBarDoor(ctx, SCENE.door, b.id !== "hug" && b.id !== "line" && b.id !== "backup" && (b.id !== "door" || b.u >= 0.1));
+    if (!bare) paintBarDoor(ctx, SCENE.door, b.id !== "hug" && b.id !== "line" && b.id !== "backup" && (b.id !== "door" || b.u >= 0.08));
+    if (OCT.grab > 0) drawGrab(ctx, art, OCT.grab);
     drawOcto(ctx, art, t);
     if (SCENE.sq) {
       if (SCENE.doorClip) {
