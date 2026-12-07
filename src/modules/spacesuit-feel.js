@@ -11,6 +11,7 @@ import { MIX } from "./sound-mix.js";
 import { drawAlienWorker, ALIEN_WORKERS } from "./alien-workers.js";
 import { drawSquatchHead, SQUATCH_LOOK } from "./squatch-art.js";
 import { paintSpacesuitIntro, introBeatAt, INTRO_LEN } from "./spacesuit-intro.js";
+import { readPartyOutfit } from "./party-outfit-save.js";
 const WORDS = Object.freeze({
   win: "Made it out!",
   lose: "The octopus got your hat!",
@@ -20,6 +21,8 @@ const WORDS = Object.freeze({
   jump: "JUMP",
   duck: "DUCK",
   forever: "FOREVER",
+  // The FOREVER end card's own title (Brian, Dec 6 2026, approved new words).
+  foreverOver: "What a run!",
 });
 
 const BEST_TIME = "ssq_parkour_best_time";
@@ -274,17 +277,26 @@ function starsIn(course, piece, corner, from, to) {
 
 // The first spot after the last thing where the stretch before a piece holds o.need stars (o.cornerNeed right after a corner), at least o.gap(s) of run
 // after the last piece and 380 after a corner. A dodge right after a corner also leaves o.need stars in the lane
-// the turn kept him in before its stars lead off to the open lane.
+// the turn kept him in before its stars lead off to the open lane; with o.cornerLine (FOREVER, where obstacles come
+// close) so does anything placed soon after a corner.
+// The first `need` stars after corner c, with piece p added, are all in the lane the turn kept him in.
+function cornerLineKept(course, p, c, need) {
+  const before = layStars(course.pieces, course.corners, c.s - 700, c.s - 1).slice(-1)[0];
+  const after = layStars(course.pieces.concat([p]), course.corners, c.s + 1, c.s + 900).slice(0, need);
+  return after.length === need && after.every((st) => !before || st.lane === before.lane);
+}
+
 function placePiece(course, item, o) {
   const prevP = course.pieces[course.pieces.length - 1];
   const prevC = course.corners[course.corners.length - 1];
   const from = lastS(course);
   const afterCorner = prevC && prevC.s === from;
-  let s = Math.max(o.first || 0, afterCorner ? from + 380 : prevP ? from + o.gap(from) : 0);
+  let s = Math.max(o.first || 0, afterCorner ? from + (o.clearAfter ? o.clearAfter(from) : 380) : prevP ? from + o.gap(from) : 0);
   for (let n = 0; n < 600; n++, s += 10) {
     const p = Object.assign({}, item, { s });
     if (starsIn(course, p, null, from, s) < (afterCorner ? o.cornerNeed : o.need)) continue;
     if (isDodge(p) && afterCorner && starsIn(course, p, null, from, s - STAR_LEAD - 90) < o.cornerNeed) continue;
+    if (o.cornerLine && prevC && !afterCorner && s - prevC.s < 900 + STAR_LEAD + 90 && !cornerLineKept(course, p, prevC, o.cornerNeed)) continue;
     course.pieces.push(p);
     return p;
   }
@@ -361,13 +373,45 @@ function buildCourse(plan = COURSE_PLAN, boosts = BOOST_PLAN) {
   return { pieces: course.pieces, corners: course.corners, segs: course.segs, stars, length };
 }
 
-// FOREVER's speed along the run: the course's slow start, then a slow climb to FOREVER_TOP.
-const FOREVER_TOP = 330;
-const FOREVER_CLIMB = 0.0045;
+// FOREVER gets harder with no top (Brian, Dec 6 2026: "speed it up over time to make it harder, so that there's a
+// limit to a high score eventually"). The first stretch is the course's own gentle start, about 27 seconds; from
+// FOREVER_RAMP on the speed climbs FOREVER_GROW per step of run, so it grows by about that fraction every second,
+// and the run between obstacles shrinks in seconds, until some pairs come too close for anyone to clear.
+const FOREVER_RAMP = 5000;
+const FOREVER_GROW = 0.0085;
 function foreverSpeed(s) {
   if (s < SLOW_UNTIL) return SPEED_SLOW;
-  const u = Math.min(1, (s - SLOW_UNTIL) / 480);
-  return Math.min(FOREVER_TOP, SPEED_SLOW + (SPEED_FAST - SPEED_SLOW) * u + Math.max(0, s - SLOW_UNTIL - 480) * FOREVER_CLIMB);
+  if (s < FOREVER_RAMP) return SPEED_SLOW + (SPEED_FAST - SPEED_SLOW) * Math.min(1, (s - SLOW_UNTIL) / 480);
+  return SPEED_FAST + (s - FOREVER_RAMP) * FOREVER_GROW;
+}
+// About how many seconds into a FOREVER run he reaches s, running clean.
+function foreverSecondsAt(s) {
+  const slow = Math.min(s, SLOW_UNTIL) / SPEED_SLOW;
+  if (s <= SLOW_UNTIL) return slow;
+  const ramp = (Math.min(s, SLOW_UNTIL + 480) - SLOW_UNTIL) / ((SPEED_SLOW + SPEED_FAST) / 2);
+  const flat = Math.max(0, Math.min(s, FOREVER_RAMP) - SLOW_UNTIL - 480) / SPEED_FAST;
+  const climb = s > FOREVER_RAMP ? Math.log(foreverSpeed(s) / SPEED_FAST) / FOREVER_GROW : 0;
+  return slow + ramp + flat + climb;
+}
+// Seconds of run between obstacles at t seconds in: 2 through the gentle start, then shrinking to the least a
+// player needs (FOREVER_FAIR) by about a minute.
+function foreverGapSeconds(t) {
+  if (t < 27) return 2;
+  return Math.max(0.1, 2 * Math.exp(-(t - 27) / 20));
+}
+
+// The least run, in seconds, a player needs between two obstacles: a second jump waits for the first to land, a
+// duck after a jump needs the quick fall, a lane change needs the slide. Kept for 100 seconds, then let go bit by
+// bit until four minutes in, when pairs come that nobody can clear.
+const FOREVER_HOW = { low: "jump", crate: "jump", gap: "jump", high: "duck", duct: "duck", swing: "duck", drop: "lane", block: "lane" };
+const FOREVER_FAIR = {
+  jump: { jump: 0.8, duck: 0.5, lane: 0.55 },
+  duck: { jump: 0.4, duck: 0.15, lane: 0.35 },
+  lane: { jump: 0.35, duck: 0.3, lane: 0.4 },
+};
+function foreverFairSeconds(prevKind, kind, t) {
+  const need = prevKind ? FOREVER_FAIR[FOREVER_HOW[prevKind]][FOREVER_HOW[kind]] : 0;
+  return need * Math.max(0.25, Math.min(1, 1 - (t - 100) / 140 * 0.75));
 }
 
 const FOREVER_KINDS = ["low", "high", "crate", "duct", "drop", "swing", "low", "block", "high", "gap"];
@@ -381,24 +425,35 @@ function foreverRand(course) {
   return (course.seed - 1) / 2147483646;
 }
 
-// FOREVER builds ahead of him with the course's own rules: pieces come closer as it goes (less run between them,
-// fewer stars), and a corner every few pieces, more often as it goes. The 1.7 second swipe window stays 1.7 seconds.
+// FOREVER builds ahead of him with the course's own rules: obstacles come closer in seconds as it goes (fewer stars
+// between them, then none, and some pairs close together), and a corner every few obstacles, more often as it goes.
+// The 1.7 second swipe window stays 1.7 seconds.
 function growForever(course, upTo) {
   while (lastS(course) < upTo) {
     const k = course.made;
+    const tNow = foreverSecondsAt(lastS(course));
     const o = {
-      need: k < 8 ? 2 : 1,
+      need: tNow < 40 ? 2 : tNow < 90 ? 1 : 0,
       cornerNeed: 3,
+      cornerLine: true,
       first: 600,
-      gap: (s) => Math.round(foreverSpeed(s) * Math.max(1.2, 2 - k * 0.025)),
+      gap: (s) => {
+        const sec = foreverSecondsAt(s);
+        const last = course.pieces[course.pieces.length - 1];
+        const fair = foreverFairSeconds(last && last.kind, o.kind, sec);
+        return Math.round(foreverSpeed(s) * Math.max(fair, foreverGapSeconds(sec) * (0.7 + 0.6 * foreverRand(course))));
+      },
       win: (s) => Math.round(1.7 * Math.max(SPEED_FAST, foreverSpeed(s))),
-      clearBefore: (win) => Math.max(300, win),
+      // No dodge in the window (a swipe there turns), and nothing else in the 0.6 seconds before the camera swings.
+      clearBefore: (win) => Math.max(300, Math.round(win * 0.35)),
+      clearAfter: (s) => Math.max(380, Math.round(foreverSpeed(s) * 0.6)),
     };
-    if (course.pieces.length && course.sinceCorner >= Math.max(2, 4 - Math.floor(k / 10))) {
+    if (course.pieces.length && course.sinceCorner >= Math.max(2, 4 - Math.floor(k / 10) - (tNow > 120 ? 1 : 0))) {
       placeCorner(course, { id: "fturn" + course.corners.length, dir: foreverRand(course) < 0.5 ? -1 : 1 }, o);
       course.sinceCorner = 0;
     } else {
       const kind = FOREVER_KINDS[Math.floor(foreverRand(course) * FOREVER_KINDS.length)];
+      o.kind = kind;
       const item = { id: "f" + k, kind, lane: 0 };
       if (kind === "drop") item.lane = foreverRand(course) < 0.5 ? -1 : 1;
       if (kind === "block") Object.assign(item, { lane: foreverRand(course) < 0.5 ? -1 : 0, span: 2 });
@@ -454,7 +509,7 @@ function writeStore(key, value) {
 }
 
 export const FEEL_COURSE = Object.freeze({ PIECES, STARS, CORNERS, PIPE_TOP, HALF, TURN_WINDOW, SPEED_FAST, LENGTH, STAR_STEP, STAR_LEAD, starBank });
-export const FEEL_FOREVER = Object.freeze({ foreverCourse, growForever, foreverSpeed });
+export const FEEL_FOREVER = Object.freeze({ foreverCourse, growForever, foreverSpeed, foreverSecondsAt, foreverFairSeconds });
 // The window Bob washes is the party hall's big window from outside: in the locked hall picture it is 625 by 163
 // (x 37 to 662, y 75 to 238) with its far end rounded, so here it keeps that shape and 625:163, in the rig's units.
 // Through it the party goes on: the locked hall in its 960 by 640 game space with the party's lights and the
@@ -541,6 +596,8 @@ export function startSpacesuitFeel(canvas, options) {
   let musicArmed = false;
   const hallView = Object.assign(new Image(), { src: HALL_PICTURE });
   const guestArt = createGuestArt();
+  // The outfit he chose for the party in the game, read once (never written here).
+  const partyOutfit = readPartyOutfit();
   // Its lunges come at uneven times and strengths, from a seed that starts the same on the first run (so a recording can be replayed) and changes on each retry.
   let lungeSeed = 1;
   let lungeRun = 0;
@@ -806,7 +863,7 @@ export function startSpacesuitFeel(canvas, options) {
 
   function resetRun(mode) {
     forever = mode === "forever";
-    C = forever ? foreverCourse(1 + 104729 * (lungeRun + 1)) : REGULAR;
+    C = forever ? foreverCourse(opts.seed || 1 + 104729 * (lungeRun + 1)) : REGULAR;
     if (forever) growForever(C, SEE + 1600);
     progress = 0;
     playTime = 0;
@@ -906,9 +963,11 @@ export function startSpacesuitFeel(canvas, options) {
     return true;
   }
 
-  function occupied(p, ahead) {
-    if (p.kind === "gap" || p.kind === "drop") return ahead <= 10 && ahead >= -30;
-    return ahead <= 16 && ahead >= -16;
+  // `step`: how far he ran this tick. In FOREVER he can outrun a piece's few steps in one tick, so it still counts.
+  function occupied(p, ahead, step) {
+    const late = forever ? step : 0;
+    if (p.kind === "gap" || p.kind === "drop") return ahead <= 10 && ahead >= -30 - late;
+    return ahead <= 16 && ahead >= -16 - late;
   }
 
   function bad(p) {
@@ -990,7 +1049,7 @@ export function startSpacesuitFeel(canvas, options) {
         cleared.add(p.id);
         continue;
       }
-      if (!occupied(p, ahead)) continue;
+      if (!occupied(p, ahead, spd * dt)) continue;
       if (bad(p)) {
         if (p.kind === "gap" || p.kind === "drop") lose();
         else stumble(p.id);
@@ -1062,6 +1121,10 @@ export function startSpacesuitFeel(canvas, options) {
       turnCue: turnCueNow(glow),
       nextStarLane: nextStarLane(),
       intro: phase === "intro" ? introBeatAt(introT).id : "",
+      outfit: { ...partyOutfit },
+      cardTitle: card ? cardTitle() : "",
+      // For the sims only: what is on the walkway ahead, as far as he can see.
+      upcoming: opts.look ? C.pieces.filter((p) => p.kind !== "boost" && !cleared.has(p.id) && p.s - progress > -40 && p.s - progress < SEE).map((p) => ({ id: p.id, kind: p.kind, ahead: p.s - progress, lane: p.kind === "drop" || p.kind === "block" ? openLane(p) : p.lane })) : null,
       lean: leanNow,
       ring: ringT > 0,
       starGap: opts.measure && phase === "play" ? starGapNow() : null,
@@ -3432,6 +3495,12 @@ export function startSpacesuitFeel(canvas, options) {
     roundButton(m.jump, WORDS.jump, false, glow === "jump");
   }
 
+  function cardTitle() {
+    if (card === "win") return WORDS.win;
+    if (card === "forever") return WORDS.foreverOver;
+    return WORDS.lose;
+  }
+
   function paintCard() {
     paintWorld();
     ctx.fillStyle = "rgba(27, 30, 38, 0.45)";
@@ -3452,7 +3521,7 @@ export function startSpacesuitFeel(canvas, options) {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.font = "bold " + (V.phone ? 26 : 32) + 'px "Trebuchet MS", Arial, sans-serif';
-    ctx.fillText(card === "win" ? WORDS.win : WORDS.lose, V.w / 2, y + 58);
+    ctx.fillText(cardTitle(), V.w / 2, y + 58);
     if (card === "forever") {
       ctx.font = "bold " + (V.phone ? 40 : 46) + 'px "Trebuchet MS", Arial, sans-serif';
       ctx.fillText(feelClock(finishTime), V.w / 2, y + 116);
@@ -3488,7 +3557,7 @@ export function startSpacesuitFeel(canvas, options) {
     syncView();
     if (card) paintCard();
     else if (phase === "ending") paintEnding();
-    else if (phase === "intro") paintSpacesuitIntro(ctx, V.w, V.h, introT, { hall: hallView, guests: guestArt });
+    else if (phase === "intro") paintSpacesuitIntro(ctx, V.w, V.h, introT, { hall: hallView, guests: guestArt, outfit: partyOutfit });
     else paintWorld();
   }
 
