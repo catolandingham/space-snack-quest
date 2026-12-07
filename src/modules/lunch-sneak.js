@@ -32,11 +32,12 @@
  * Its progress lives in the game-state field ch1Lunch, and ch1Step is "lu-<step>" at each step the player controls,
  * so the step restart (↺, 20-ch2.js) brings back the step he is on.
  */
-import { LUNCH_PLACES, DOOR_WAY, WATCHERS, WANDERERS, wandererNow, COUNTER_WATCHER, COUNTER_WATCHER_WALKOUT, RHYTHM, RHYTHM_LENGTH, watcherNow, AISLE, COUNTER_SPOTS, HALLWAY_SPOTS, LUNCH_SOLIDS, LUNCH_BOUNDS, LUNCH_PACE, LUNCH_SIZES, COUNTER_CLOSEUP } from "./lunch-sneak-place.js";
+import { LUNCH_PLACES, DOOR_WAY, WATCHERS, WANDERERS, wandererNow, COUNTER_WATCHER, COUNTER_WATCHER_WALKOUT, RHYTHM, RHYTHM_LENGTH, watcherNow, AISLE, COUNTER_SPOTS, HALLWAY_SPOTS, LUNCH_SOLIDS, LUNCH_BOUNDS, LUNCH_PACE, LUNCH_SIZES } from "./lunch-sneak-place.js";
 import { createSneakCarry, setSneakCarryMind, notePlayScreen } from "./sneak-carry.js";
 import { setDuckHold } from "./duck-hold.js";
 import { lunchWords } from "./lunch-sneak-lines.js";
-import { drawCrates, drawPlate, drawLunchGoalLine, drawHeart, drawBagInPaw, drawReach, drawPie, sqPawAt, pieY, BAG_IN_HALL, drawCounterCloseUp, counterCloseUpBox, drawWetStreaks, drawLookCone, drawHeartsUp } from "./lunch-sneak-art.js";
+import { plaqueLookSpots } from "./hall-plaque-look.js";
+import { drawCrates, drawPlate, drawLunchGoalLine, drawHeart, drawBagInPaw, drawReach, drawPie, sqPawAt, pieY, BAG_IN_HALL, drawWetStreaks, drawLookCone, drawHeartsUp } from "./lunch-sneak-art.js";
 import { drawMopBucketBack, drawMopBucketFront } from "./mop-bucket.js";
 import { drawHeartCone } from "./party-free-art.js";
 import { drawLunchBag } from "./home-morning-art.js";
@@ -44,6 +45,8 @@ import { HALL, HALL_PICTURE, SPOTS } from "./party-hall.js";
 import { coneFrom, coneSees, lookAt, SEEN_TOO_LONG_SECONDS } from "./party-watch.js";
 import { startAlarm, tickAlarm, guardCones, alarmCatcher, ALARM, HALL_FROM_LUNCH } from "./party-alarm.js";
 import { drawHall } from "./party-draw.js";
+import { tickVent, moveTufts, ventTufts, TUFT_PUFF } from "./party-vent.js";
+import { tickVentVacuum, ventVacuum } from "./vent-vacuum.js";
 import { withSnackLayers } from "./crate-stamp.js";
 import { drawAlarmCloseUp } from "./party-art.js";
 import { partyLine, lockupCause } from "./party-lines.js";
@@ -58,6 +61,7 @@ import { drawGanitorWall, GANITOR_POSTER } from "./ganitor.js";
 import { drawnBoxKept, strokeBehindPeople } from "./drawn-bounds.js";
 import { HELD, FLOOR } from "./room-model.js";
 import { actSpot, bodyWidth, inReach, nearestFirst, drawReachPulse, reachTap, reachWalkTick } from "./act-spot.js";
+import { ballRuleOf, withinBallRadius, ballTimes, ballTimeReached, ballFirstReached } from "./ball-rule.js";
 
 export const LUNCH_ID = "ch1-lunch";
 // The eating cutaway (cutaway.js PANELS "lunch") and its sounds: [seconds into it, synth.js sound].
@@ -237,18 +241,16 @@ export function createLunchSneak(bridge) {
   const hiddenNow = (l) => l.pose === "hidden" || (l.pose === "ducked" && inAisle(E().pos("sq"))) || (l.pose === "ball" && !ballNoticed(l));
   // The ball rule (DECISIONS C20, R43; the older program's numbers, engine().ball): a balled-up Squatch is noticed only
   // by someone who stays within `radius` of him for `seconds`, looking his way (his cone would see him standing).
-  const BALL = () => E().ball || { radius: 70, seconds: 2 };
-  const ballNoticed = (l) => Object.values(l.ballNear || {}).some((t) => t >= BALL().seconds);
+  const BALL = () => ballRuleOf(E());
+  const ballNoticed = (l) => ballTimeReached(l.ballNear, BALL().seconds);
   // (Time counts while someone is within reach AND looking his way: R43 reads "within 70 px for 2 s, whose cone would
   // see him"; the older program's night check only asks the cone at the end. Brian's "same ball rule" read this way.)
   function ballWatch(l, dt) {
     const s = sqPoint(),
       B = BALL(),
       near = {};
-    for (const c of l.pose === "ball" ? coneList(l) : []) Math.hypot(s.x - c.x, s.y - c.y) <= B.radius && coneSees(c, s) && (near[c.id] = true);
-    const was = l.ballNear || {};
-    l.ballNear = {};
-    for (const id of Object.keys(near)) l.ballNear[id] = (was[id] || 0) + dt;
+    for (const c of l.pose === "ball" ? coneList(l) : []) withinBallRadius(s.x, s.y, c.x, c.y, B.radius) && coneSees(c, s) && (near[c.id] = true);
+    l.ballNear = ballTimes(l.ballNear, near, dt);
   }
   /** ROLL · ball (C20, "ball anytime"; Brian 2026-11-26: offered in the lunch sneak): he rolls up where he stands. */
   function rollUp() {
@@ -532,11 +534,11 @@ export function createLunchSneak(bridge) {
     }
     return out;
   }
-  function raise(w) {
+  function raise(w, where = WHERE) {
     const e = E(),
       l = L(),
       at = personNow(l, w);
-    startAlarm(l, { id: w.id, x: at.x, y: at.y }, WHERE, WHO, HALL_FROM_LUNCH);
+    startAlarm(l, { id: w.id, x: at.x, y: at.y }, where, WHO, HALL_FROM_LUNCH);
     e.sfx("bleep");
     // the FUR! moment's sting, once, as at the party (music-picks.js "caught"); the music stops (alarmOn)
     psound.sting();
@@ -595,9 +597,6 @@ export function createLunchSneak(bridge) {
     };
   }
 
-  // The snack counter close-up shows from Mops's line to the chew (lunch-sneak-place.js COUNTER_CLOSEUP).
-  const closeUpShows = (l) => !!l && l.counter && COUNTER_CLOSEUP.steps.includes(l.step) && inHall();
-
   // ---------- every frame ----------
   function tick(dt) {
     // This frame is the play screen, so the music tick (not only this beat) may finish the hand-over's track.
@@ -606,7 +605,6 @@ export function createLunchSneak(bridge) {
       e = E();
     if (!l) return void (setDuckHold(false), sneakCarry.stop());
     dt = dt || 0;
-    closeUpShows(l) ? l.cuAt == null && (l.cuAt = e.time()) : (l.cuAt = null);
     psound.tick(); // (loads the FUR! sting once sound is on; this beat has no band or crowd for it to play)
     const free = e.get("ctrl") && !e.current();
     // the watchers keep their rhythm whenever the hall is on screen
@@ -650,10 +648,27 @@ export function createLunchSneak(bridge) {
         }
       }
     } else ((l.seenBy = ""), (l.seenT = 0));
+    // The hall's floor vent (party-vent.js, Brian 2026-12-07: always, whenever he can walk and stands near it): too close, a
+    // tuft of fur lifts off him and sticks on the grate; staying, the FUR alarm and the watcher nearest him sees it (the
+    // party's rule). Paused hidden, ducked or rolled up, while a scene plays itself, and while an alarm rings.
+    {
+      l.vent && !inHall() && ((l.vent.tufts = []), (l.vent.t = 0));
+      moveTufts(l, dt);
+      const v = tickVent(l, dt, s, free && inHall() && !l.alarm && l.pose === "stand", false, HALL.vent, sqScale());
+      v === "warn" && (psound.one("suction"), psound.one(TUFT_PUFF));
+      if (v === "fur") {
+        psound.one(TUFT_PUFF);
+        const w = watchers(l).reduce((m, q) => ((d) => (!m || d < m.d ? { q, d } : m))(Math.hypot(personNow(l, q).x - s.x, personNow(l, q).y - s.y)), null);
+        w && raise(w.q, "where-vent");
+      }
+      const vv = tickVentVacuum(l, dt, { at: HALL.vent, here: inHall(), calm: !l.alarm, sq: s });
+      vv === "in" && psound.one("suction");
+      vv === "suck" && psound.one(TUFT_PUFF);
+    }
     // Rolled up: the ball rule. Noticed (and no alarm yet): the one capture rule, as for being seen standing.
     inHall() && l.pose === "ball" ? ballWatch(l, dt) : (l.ballNear = {});
     if (inHall() && l.pose === "ball" && free && !l.alarm && ballNoticed(l)) {
-      const id = Object.keys(l.ballNear).find((k) => l.ballNear[k] >= BALL().seconds),
+      const id = ballFirstReached(l.ballNear, BALL().seconds),
         w = watchers(l).find((q) => q.id === id);
       // (noticed where he lies: staying rolled up there does not count as hidden through the search)
       w && (raise(w), (l.alarm.spotted = true));
@@ -767,8 +782,9 @@ export function createLunchSneak(bridge) {
       standing && out.push(...hidePlaces(), ballSpot());
       return out;
     }
-    if (e.room() === "passage" && l.step === "give") return [reachSpot("lu-give", "button-give", mopsBox(), give)];
-    if (e.room() === "passage" && l.step === "back") return [spot("lu-back", "", { x: HALLWAY_SPOTS.back.x, y: HALLWAY_SPOTS.back.y, r: HALLWAY_SPOTS.back.r }, null, null)];
+    // (the plaque's LOOK comes after the goal's own spot, so the goal wins the big button; hall-plaque-look.js)
+    if (e.room() === "passage" && l.step === "give") return [reachSpot("lu-give", "button-give", mopsBox(), give), ...(standing ? plaqueLookSpots(bodyWidth(sqScale())) : [])];
+    if (e.room() === "passage" && l.step === "back") return [spot("lu-back", "", { x: HALLWAY_SPOTS.back.x, y: HALLWAY_SPOTS.back.y, r: HALLWAY_SPOTS.back.r }, null, null), ...(standing ? plaqueLookSpots(bodyWidth(sqScale())) : [])];
     if (inHall() && l.step === "snack" && !l.alarm && l.pies === 3) return [reachSpot("lu-snack", "button-snack", plateBox(), takeSnack)];
     return [];
   }
@@ -816,7 +832,8 @@ export function createLunchSneak(bridge) {
     // rolled up: the L2 ball (the older program's drawing, DECISIONS C3) at his size, where he stands. Hidden behind
     // something (the counter, the crates) he is that ball too, never standing or squashed: only in a plant are just his
     // eyes shown (Brian 2026-11-26, the loading bay video at 0:08.7: "If he's hiding, he should be in the ball").
-    const balled = l.pose === "ball" || ducked || (l.pose === "hidden" && l.hideAt === "crate");
+    // (the crates are not one of those: he hides in them as eyes at their seam, Brian 2026-11-26 lunch note 0:13, the crate-eyes decision as logged in DECISIONS.md; the audit of 2026-12-04 found the ball drawn behind the stack and the gap blank)
+    const balled = l.pose === "ball" || ducked;
     balled && e.ball && extra.push({ y: s.y, f: () => e.ball.drawOn(ctx0, s.x, s.y - 16 * (k / 1.65), k / 1.65) });
     l.counter && extra.push({ y: COUNTER_SPOTS.plate.y, f: () => drawPlate(ctx0, l.pies) });
     // The one highlight (the dashed gold line, no glow; Brian 2026-11-26) round what `glowing` names, drawn just after
@@ -877,11 +894,13 @@ export function createLunchSneak(bridge) {
       // near"; every cone by the nearness rule, party-watch.js coneShowFor, no longer every cone whole)
       noteCone: (c) => e.noteCone(c),
       unseen: !(e.get("ctrl") && !e.current()) && l.step !== "grab",
-      vent: false,
+      vent: true, // (the hall's floor vent is on in the lunch sneak too: party-vent.js, Brian 2026-12-07)
+      tufts: ventTufts(l, HALL.vent),
+      vacuum: ventVacuum(l, HALL.vent),
       squatch: hidden || ducked || l.pose === "up" ? (l.pose === "up" ? { x: s.x, y: s.y, f: s.f || -1, walk: 0, pose: "stand" } : { x: s.x, y: s.y, pose: "hidden" }) : { x: s.x, y: s.y, f: s.f || 1, walk: e.walkPhase(), pose: "stand" },
       // (tests: how he is drawn low, "ball" when ducked or rolled up)
       low: ducked || l.pose === "ball" ? "ball" : "",
-      eyes: hidden && l.hideAt === "plant" ? { ...LUNCH_PLACES.plant.eyes } : null,
+      eyes: hidden && l.hideAt === "plant" ? { ...LUNCH_PLACES.plant.eyes } : hidden && l.hideAt === "crate" ? { ...LUNCH_PLACES.crate.eyes } : null,
       marks,
       shout,
       alarm: !!a && a.phase !== "shout" && a.phase !== "run" && a.phase !== "calm",
@@ -991,37 +1010,18 @@ export function createLunchSneak(bridge) {
     },
     tick,
     spots,
-    /**
-     * A tap on the picture (game positions; 14-ch1-day2.js ch1WorldTap). On the counter close-up a tap is a tap on
-     * what it shows: on the plate it is TAKE · snack when that is offered; anywhere else on it, nothing (he must not
-     * walk off into the hall the close-up covers). True when it was used.
-     */
+    /** A tap on the picture (game positions; 14-ch1-day2.js ch1WorldTap): the reach rule's taps (act-spot.js). True when it was used. */
     tap(x, y) {
       const l = live();
-      // Off the close-up: the reach rule's taps (act-spot.js; fix 33, Brian 2026-11-28). The hall is a danger place
-      // (watchers look): a tap walks him straight there, and he steers step by step; the hallway is safe (round furniture).
-      if (!closeUpShows(l)) return !!l && reachTap(E(), spots(), x, y, inHall());
-      const b = counterCloseUpBox(1),
-        C = COUNTER_CLOSEUP;
-      if (x < b.x0 || x > b.x1 || y < b.y0 || y > b.y1) return false;
-      const gx = C.src.x0 + (x - b.x0) / C.k,
-        gy = C.src.y0 + (y - b.y0) / C.k,
-        p = plateBox(),
-        snack = spots().find((q) => q.id === "lu-snack");
-      snack && gx >= p.x0 - 24 && gx <= p.x1 + 24 && gy >= p.y0 - 24 && gy <= p.y1 + 24 && snack.f();
-      return true;
+      // The hall is a danger place (watchers look): a tap walks him straight there, and he steers step by step; the hallway is safe (round furniture).
+      return !!l && reachTap(E(), spots(), x, y, inHall());
     },
     drawRoom(ctx) {
       const l = live();
       if (!l || !inHall()) return false;
       const e = E();
       const v = view(l, ctx);
-      drew = { step: l.step, cones: drawHall(ctx, e, bridge.guests, v), glow: glowing(l), low: v.low, reach: pulsed };
-      // at the snack counter: the close-up of the counter's corner, so a kid on a phone sees the plate, the pie and him
-      if (closeUpShows(l)) {
-        const u = Math.min(1, Math.max(0, (e.time() - (l.cuAt == null ? e.time() : l.cuAt)) / COUNTER_CLOSEUP.grow));
-        drew.closeUp = { ...drawCounterCloseUp(ctx, u), u: +u.toFixed(2) };
-      }
+      drew = { step: l.step, cones: drawHall(ctx, e, bridge.guests, v), glow: glowing(l), low: v.low, reach: pulsed, tufts: v.tufts.map((q) => ({ x: Math.round(q.x), y: Math.round(q.y), s: q.s, stuck: !!q.stuck })) };
       // The hallway doorway's outline, the one goal (walk-through: it has no button, so the older program, which
       // outlines a goal with a button, would not). markGoal keeps it as the goal mark, so the goal words wait 20 s.
       const door = !l.counter && !l.alarm && e.get("ctrl") && !e.current() ? spots().find((q) => q.id === "lu-door") : null;

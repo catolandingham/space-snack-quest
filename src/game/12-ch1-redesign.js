@@ -52,7 +52,7 @@
     // The morning module's spots (SING ALONG, TALK · Mops) while its song step has control, and home alone's
     // (DO · homework first, the goal; then OPEN · closet, FLOP · bed) with the calendar after them; else null.
     function ch1MorningSpots() {
-      let beat = window.SSQ && window.SSQ.beat("ch1-morning"),
+      let beat = window.SSQ && (window.SSQ.beat("ch1-mops-gift") && window.SSQ.beat("ch1-mops-gift").active() ? window.SSQ.beat("ch1-mops-gift") : window.SSQ.beat("ch1-morning")),
         s = beat && n.room === "closet" ? beat.spots() : null;
       return s && beat.homeAlone && beat.homeAlone() ? [...s, ...ch1CalendarSpots()] : s;
     }
@@ -115,7 +115,7 @@
     // Feet stand just through that door, on the floor below the picture's floor line (source y 330).
     const CH1_OFFICE_DOOR = { x: 480, y: 286 };
     const LOCKED_ROOMS = {
-      hall: "docs/locked-rooms/hall-room-empty-v3.png",
+      hall: "docs/locked-rooms/hall-room-empty-v4.png",
       hallway: "docs/locked-rooms/hallway-room-empty-v7.png",
       "delivery-day": "docs/locked-rooms/delivery-room-empty-day-v3.png",
       "delivery-night": "docs/locked-rooms/delivery-room-empty-night-v3.png",
@@ -258,7 +258,6 @@
           (n.ch1Walks.push({ phase: "edge", room: n.room, x: Math.round(n.sq.x), y: Math.round(n.sq.y) }),
             (n.room = spec.to),
             (n.ch1D = !!spec.delivery),
-            (n.ch1Duct = !!spec.duct),
             spec.scene && (n.scene = spec.scene),
             spec.night != null && (n.ch1Night = spec.night),
             spec.ship != null && (n.ch1Ship = spec.ship),
@@ -286,7 +285,7 @@
     function ch1Go(dest, flags, next) {
       let f = flags || {},
         who = f.who || "both",
-        from = n.ch1Duct ? "duct" : n.ch1D ? "delivery" : n.room === "passage" ? "passage" : n.room === "hall" ? "hall" : "closet",
+        from = n.ch1D ? "delivery" : n.room === "passage" ? "passage" : n.room === "hall" ? "hall" : "closet",
         homeDoor = [880, 458],
         hallHomeDoor = [476, 610],
         hallSideDoor = [870, 336], // just inside the right-wall doorway (v2: picture y 338 to 443, game 261 to 342)
@@ -300,7 +299,6 @@
           stand: at || [480, 500],
           scene: f.scene,
           delivery: !1,
-          duct: !1,
           night: !1,
           ship: !1,
           crew: "",
@@ -315,7 +313,6 @@
           stand: at || [240, 520],
           scene: f.scene,
           delivery: !0,
-          duct: !1,
           night: !!f.night,
           ship: !!f.ship,
           crew: f.crew || "",
@@ -330,7 +327,6 @@
           stand: at || [700, 500],
           scene: f.scene,
           delivery: !1,
-          duct: !1,
           night: !1,
           ship: !1,
           crew: "",
@@ -345,41 +341,10 @@
           stand: at || [760, 520],
           scene: f.scene,
           delivery: !1,
-          duct: !1,
           night: !1,
           ship: !1,
           crew: "",
           mail: "",
-        }),
-        delDuct = () => ({
-          who,
-          exit: [820, 470],
-          off: [920, 470],
-          to: "duct",
-          entry: [130, 440],
-          stand: [240, 440],
-          scene: f.scene,
-          delivery: !1,
-          duct: !0,
-          night: !0,
-          ship: !1,
-          crew: "",
-          mail: "",
-        }),
-        ductDel = () => ({
-          who,
-          exit: [150, 440],
-          off: [20, 440],
-          to: "hangar",
-          entry: [840, 490],
-          stand: [700, 500],
-          scene: f.scene,
-          delivery: !0,
-          duct: !1,
-          night: f.night !== !1,
-          ship: !!f.ship,
-          crew: f.crew || "",
-          mail: f.mail || "",
         });
       if (from === "closet" && dest === "delivery") return ch1Hop(homeHall(), () => ch1Hop(hallDel(f.stand), next));
       if (from === "delivery" && dest === "closet") return ch1Hop(delHall(), () => ch1Hop(hallHome(f.stand), next));
@@ -387,14 +352,11 @@
       if (from === "hall" && dest === "closet") return ch1Hop(hallHome(f.stand), next);
       if (from === "hall" && dest === "delivery") return ch1Hop(hallDel(f.stand), next);
       if (from === "closet" && dest === "hall") return ch1Hop(homeHall(f.stand), next);
-      if (from === "delivery" && dest === "duct") return ch1Hop(delDuct(), next);
-      if (from === "duct" && dest === "delivery") return ch1Hop(ductDel(), next);
       // The hallway (R51) sits between the party hall and the loading bay. Day 2 walks use it.
       let pass = {
           who,
           scene: f.scene,
           delivery: !1,
-          duct: !1,
           night: !!f.night,
           ship: !!f.ship,
           crew: f.crew || "",
@@ -518,18 +480,6 @@
           }),
         ]));
     }
-    function ch1BallThere() {
-      ((n.sqPose = "ball"),
-        (n.ch1DidBall = !0),
-        (n.ctrl = !1),
-        (n.act = null),
-        J([
-          uV(0.4),
-          N(() => {
-            ((n.sqPose = "hidden"), ch1Go("duct", { scene: "Q6", night: !0 }, ch1Workstation));
-          }),
-        ]));
-    }
     function ch1Workstation() {
       ((n.scene = "Q6"),
         (n.sqPose = "stand"),
@@ -603,21 +553,6 @@
           n.ch1Signed &&
           !n.ch1Mailed &&
           out.push(spot({ id: "mail", verb: "POST", cap: "mailbox", who: "sq", x: CH1_MAIL.x, y: CH1_MAIL.y, r: 90, hot: !0, f: ch1PostMail })),
-        s === "Q5" &&
-          out.push(
-            spot({
-              id: "ventball",
-              verb: "ROLL",
-              cap: "ball",
-              who: "sq",
-              x: CH1_VENT.x,
-              y: CH1_VENT.y,
-              r: 120,
-              at: [CH1_VENT.x, CH1_VENT.y - 70],
-              hot: !0,
-              f: ch1BallThere,
-            }),
-          ),
         s === "Q6" &&
           out.push(
             spot({
@@ -690,7 +625,6 @@
       ((n.scene = "Q4"),
         (n.room = "hangar"),
         (n.ch1D = !0),
-        (n.ch1Duct = !1),
         (n.ch1Night = !0),
         (n.ch1Ship = !1),
         (n.ch1Crew = ""),
@@ -854,22 +788,4 @@
             eyes: n.ch1Wide ? "wide" : void 0,
           }),
           e.restore()));
-    }
-    function drawCh1Duct() {
-      ((e.fillStyle = "#f3efe6"), e.fillRect(0, 0, c, b), m(28, 18, 904, 604, 18), r("#f7f4ee", 7));
-      ((e.fillStyle = "#f4f1ea"), e.fillRect(40, 28, 880, 250), (e.fillStyle = "#ebe4d6"), e.fillRect(40, 278, 880, 328), C([40, 278, 900, 278], "#c8c2b6", 4));
-      (m(70, 160, 130, 200, 8), r("#1e2430", 4));
-      for (let i = 0; i < 7; i++) C([84, 178 + i * 24, 186, 178 + i * 24], "#9aa3b2", 3);
-      n.sqPose === "hidden" && ga(135, 250);
-      (g("IDEAS FOR GUARDIANS", 360, 150, 16, "#1e2430", "center", 900), m(250, 175, 230, 90, 6), r("#fffdf8", 3));
-      (g("We know you're thinking about going to Mars.", 365, 205, 11, "#1e2430", "center", 700), g("Don't worry, we'll always be with you.", 365, 230, 11, "#1e2430", "center", 700));
-      (m(560, 120, 340, 200, 8), r("#fffdf8", 4), g("MARS LOST & FOUND", 680, 155, 16, "#1e2430", "center", 900));
-      (g("Re: a lost baby Sasquatch.", 680, 185, 12, "#1e2430", "center", 700),
-        g("We have NO record of any lost baby.", 680, 210, 12, "#1e2430", "center", 700),
-        g("There are NO Sasquatches on Mars.", 680, 235, 12, "#1e2430", "center", 700));
-      (e.save(), e.translate(820, 275), e.rotate(-0.4), g("NO", 0, 0, 36, "#e5533d", "center", 900), e.restore());
-      (m(620, 400, 200, 16, 3), r("#c4a574", 3), m(632, 416, 14, 48, 2), r("#8a7560", 2), m(794, 416, 14, 48, 2), r("#8a7560", 2), m(650, 422, 60, 22, 2), r("#a08050", 2));
-      (n.ch1Prop === "desk" || n.ch1Prop === "teeth") && drawPinkSlip(660, 372);
-      n.ch1Prop === "teeth" && n.moPose !== "hidden" && drawPinkSlip(n.mo.x - 6, n.mo.y - 70);
-      n.moPose !== "hidden" && Fe(420, 520, moDrawScale(), { f: 1, walk: 0, mop: !1 });
     }

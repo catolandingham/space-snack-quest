@@ -39,7 +39,6 @@
         (n.room = "closet"),
         (n.scene = "QB"),
         (n.ch1D = !1),
-        (n.ch1Duct = !1),
         (n.ch1Night = !1),
         (n.ch1Office = !1),
         (n.ch1Sneak = !1),
@@ -74,7 +73,7 @@
       ((n.ctrl = !1), (n.act = null));
       J([
         N(() => {
-          (aV.caught + x.caught === 0 && !n.found.has("ghost1") && (n.found.add("ghost1"), (n.stars += 250)), (B.nextBeat = "Ch2"));
+          (aV.caught + x.caught === 0 && !n.found.has("ghost1") && (n.found.add("ghost1"), (n.stars += 5)), (B.nextBeat = "Ch2"));
         }),
         { k: "panel", id: "tally" },
         N(Ws),
@@ -95,7 +94,7 @@
     }
     function ch1WorldTap(x, y) {
       if (!n.ch1Day2 || !n.ctrl || n.ch1Zoom) return !1;
-      for (let b of [hmBeat(), luBeat(), evBeat(), esBeat(), pkBeat()]) if (b && b.active() && b.tap && b.tap(x, y)) return !0; // a tap on the glowing thing (or the lunch's close-up)
+      for (let b of [hmBeat(), luBeat(), evBeat(), esBeat(), pkBeat()]) if (b && b.active() && b.tap && b.tap(x, y)) return !0; // a tap on the glowing thing
       return !1;
     }
     function ch1ZoomHit(x, y) {
@@ -180,7 +179,6 @@
         (n.ch1Zoom = null),
         (n.ch1Office = !1),
         (n.ch1Night = !1),
-        (n.ch1Duct = !1),
         (n.ch1D = !1),
         (n.ch1Ship = !1),
         (n.wardrobe = "closed"),

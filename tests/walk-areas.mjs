@@ -99,7 +99,7 @@ const floors = await page.evaluate((ROOMS) => {
 const high = Object.entries(floors).filter(([k, y]) => y < ROOM_FLOOR[k.split(":")[0]].feet - 1);
 const stuck = Object.entries(floors).filter(([, y]) => y >= 515);
 g.check("every room: a walk toward the top of the picture stops with feet on the floor (at or below the room's floor line, room-floor.js), for Squatch and for Mops (both really walked)", high.length === 0 && stuck.length === 0, { high, stuck, floors });
-const steps = ["note", "box", "pack", "label", "getin", "push", "spill", "knock", "climb", "sneak", "tovent", "snip", "horns", "jacket", "dress", "practice", "ventout", "pickbox", "toscan", "botbleat", "goship", "board", "peel", "ramp", "tape", "cake", "bite", "hide", "crewbleat"];
+const steps = ["box", "note", "pack", "label", "getin", "push", "spill", "knock", "climb", "sneak", "tovent", "snip", "horns", "jacket", "dress", "practice", "ventout", "pickbox", "toscan", "botbleat", "goship", "board", "peel", "ramp", "tape", "cake", "bite", "hide", "crewbleat"];
 const stands = await page.evaluate((steps) => {
   const ss = window.__ss, n = ss.op, B = window.SSQ.beat("ch1-pickup"), out = [];
   for (const st of steps) {

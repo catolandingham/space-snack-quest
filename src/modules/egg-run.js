@@ -16,9 +16,9 @@ import { tapGoalSpot, tapThingBox } from "./thing-tap.js";
 /**
  * THE DOUBLE-TAP RULE (Brian, 2026-11-29: "do we have it always require a double tap to show the secret? I think that
  * seems a good rule - bucket, cards, etc."): every secret that is a hidden tap with no button (the crate's POOP scratch,
- * Mops's bucket, the card-night hand, the sleepy kick on Mops's beard) shows itself only on a double tap: two taps on
+ * the crooked photo's drawing (egg-drawing.js, 2026-11-30), the tape recorder on Mops's desk (pickup.js, Brian 2026-12-07), Mops's bucket, the card-night hand, the sleepy kick on Mops's beard) shows itself only on a double tap: two taps on
  * the same thing within EGG_DOUBLE_TAP seconds of game time. A single tap gives at most a tiny reaction (a wobble, a
- * twitch) or nothing. Secrets with a button (the tape recorder, LIFT · photo, the poster) and the potato (earned by
+ * twitch) or nothing. Secrets with a button (the poster) and the potato (earned by
  * stealing every snack; it plays by itself) are not hidden taps and do not use this.
  */
 export const EGG_DOUBLE_TAP = 0.4;

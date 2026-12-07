@@ -23,15 +23,28 @@ export function keepPartyOutfit(key, outfit) {
   }
 }
 
-/** A copy of `o` if it is a whole outfit: every body spot holds a real piece, and no piece twice. Else null. */
+/**
+ * A copy of `o` if it is a real outfit, else null. Each body spot holds one piece id, a stack of them (the closet's
+ * layers, bottom first), or nothing; every id is a real piece and at least one piece is on. The closet's `order`
+ * (which piece went on last) is kept when it is a list of piece ids.
+ */
 export function wholeOutfit(o) {
   if (!o || typeof o !== "object") return null;
+  const real = (id) => typeof id === "string" && PIECES.some((p) => p.id === id);
   const out = {};
+  let any = false;
   for (const spot of Object.keys(BODY_SPOTS)) {
-    if (!PIECES.some((p) => p.id === o[spot])) return null;
-    out[spot] = o[spot];
+    const v = o[spot];
+    if (v == null || v === "") out[spot] = "";
+    else if (Array.isArray(v)) {
+      if (!v.every(real)) return null;
+      out[spot] = v.slice();
+      any = any || v.length > 0;
+    } else if (real(v)) ((out[spot] = v), (any = true));
+    else return null;
   }
-  return new Set(Object.values(out)).size === Object.keys(out).length ? out : null;
+  if (Array.isArray(o.order) && o.order.every((x) => typeof x === "string")) out.order = o.order.slice();
+  return any ? out : null;
 }
 
 /** The outfit saved on this device, or the game's default. Never writes. */

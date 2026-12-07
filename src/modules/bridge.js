@@ -15,7 +15,7 @@ import { markEggFound, eggsFound, resetEggs, keepEggs, putEggs, tapEggHint, hook
 import { syncScoreboard, hookScoreboard, boardLines, awardMopOff, awardSneak, chapterScoreStart, keepScore, putScore, clearScore, holdPlaythrough } from "./scoreboard.js";
 import { menuScreen } from "./menu-screen.js";
 import { drawTagStar } from "./escape-mopoff.js";
-import { outlineCanvas, OUTLINE } from "./outline.js";
+import { bandPoints, bandOutline, OUTLINE } from "./outline.js";
 import { GOAL_TARGETS } from "./goal-targets.js";
 import { SEEN_TOO_LONG_SECONDS, CONE_FADE, distToCone } from "./party-watch.js";
 import { createGuestArt } from "./guests.js";
@@ -33,8 +33,9 @@ import { lastCutaway } from "./cutaway.js";
 import { SPEAKER } from "./morning.js";
 import { placeLabel, THING_WORDS } from "./cap-place.js";
 import { quietLine } from "./party-lines.js";
+import { registerHitBalloon } from "./party-game-starts.js";
 import { quietBedtimeLine } from "./bedtime-story-lines.js";
-import { drawHomeMopBucket, lastHomeMopBucket, homeBucketAway, homeBucketCarry, dropAwayBucket } from "./mop-bucket.js"; // (bedtime branch, 2026-11-26: Mops's mop bucket)
+import { drawHomeMopBucket, lastHomeMopBucket, homeBucketAway, homeBucketCarry, homeBucketCarryAt, dropAwayBucket } from "./mop-bucket.js"; // (bedtime branch, 2026-11-26: Mops's mop bucket)
 import { adultPxFor, doorAdultPx } from "./room-sizes.js";
 import { showRoomScaleTable } from "./room-scale.js";
 import { mopsBeardLook } from "./mops-beard.js";
@@ -66,8 +67,10 @@ import { tickAutoLines } from "./auto-line.js";
 import { ventPullForPicture, ventPullDrawn } from "./vent-pull.js";
 import { duckHolds } from "./duck-hold.js";
 import { catchMomentSteps, drawCatchMoment, catchMomentNow } from "./catch-moment.js";
-import { setPeopleDrawers, strokeBehindPeople, outlineChecks, drawnBoxKept, pictureThingBox } from "./drawn-bounds.js";
+import { setPeopleDrawers, strokeBehindPeople, outlineChecks, pictureThingBox, thingPixels } from "./drawn-bounds.js";
 import { drawLockupPicture } from "./lockup-pictures.js";
+import { drawOutfit } from "./party-art.js";
+import { partyWornNow } from "./party-outfit.js";
 import { peopleDrawersNow, pushOut, depthItems, addDepthSource, addInFront, outOfBed } from "./room-model.js";
 import { setRoomEngine, roomWaypoint, walkerSolids, freeSpot, homeDepthItems, homeDepthDrawn, physicsNow, physicsLog, clearPhysicsLog, HOME_BASELINES, afterMove } from "./room-model.js";
 
@@ -83,7 +86,7 @@ import { setRoomEngine, roomWaypoint, walkerSolids, freeSpot, homeDepthItems, ho
 // ("taught": the zoom-in cards already shown this play-through, the engine's teach() set; the party's stare card,
 // Brian 2026-11-28, shows once like every teach card)
 export const ROLL_GOALS = Object.freeze(["Squatch: roll up!", "Squatch: roll into a ball by the vent"]);
-export const BEAT_WRITES = Object.freeze(["ch1Rolled", "ch1Morning", "ch1PartyNow", "ch1HomeMorning", "ch1Lunch", "ch1Bay", "ch1Evening", "ch1Sneak", "ch1Step", "cur", "q", "ch1Chip", "ctrl", "scene", "act", "sqPose", "moPose", "sqLift", "zzz", "wardrobe", "ch1Crayon", "ch1Brochure", "ch1Paw", "ch1Signed", "ch1Mailed", "ch1PinkSucked", "ch1Lights", "ch1D", "ch1Escape", "ch1Night", "ch1DidBall", "ch1Journey", "ch1Pickup", "costumeOn", "ch1Ship", "ch1Office", "ch1Keepsake", "ch1Eggs", "taught", "walkTo"]);
+export const BEAT_WRITES = Object.freeze(["ch1Rolled", "ch1Morning", "ch1PartyNow", "ch1HomeMorning", "ch1MopsGift", "ch1Lunch", "ch1Bay", "ch1Evening", "ch1Sneak", "ch1Step", "cur", "q", "ch1Chip", "ctrl", "scene", "act", "sqPose", "moPose", "sqLift", "zzz", "wardrobe", "ch1Crayon", "ch1Brochure", "ch1Paw", "ch1Signed", "ch1Mailed", "ch1PinkSucked", "ch1Lights", "ch1D", "ch1Escape", "ch1Night", "ch1DidBall", "ch1Journey", "ch1Pickup", "costumeOn", "ch1Ship", "ch1Office", "ch1Keepsake", "ch1Eggs", "taught", "walkTo"]);
 // (cur and q: SKIP leaves out the steps of a stretch, skip.js dropSteps)
 // (walkTo: a tap's walk, started by the reach rule's taps, act-spot.js; fix 33, Brian 2026-11-28)
 
@@ -92,9 +95,11 @@ export function createBridge() {
   // His crayon in the crate bed's stamp is there until a rebuilt beat says he has rubbed it out (the evening's 39b, and
   // every beat after it: crayonGone()).
   setCrayonSource(() => ![...beats.values()].some((b) => b.crayonGone && b.crayonGone()));
-  const outlines = new Map();
   // The Easter eggs (egg-crate.js, egg-potato.js, egg-bucket.js): optional taps for curious players, asked before the one tap rule.
   const eggs = [];
+  // Where the speakers' heads are in a full-screen picture a line is said over (cutaway id: { heads: { who: box },
+  // clear: [boxes the bubble keeps off] }): the bubble sits over the speaker drawn in the picture, not the room's.
+  const overPlaces = new Map();
   // Per-frame hooks of modules that are not beats (home-looks.js): called from frame(), paused or not.
   const frameHooks = [];
   const guests = createGuestArt();
@@ -202,6 +207,10 @@ export function createBridge() {
     /** A tap at world position (x, y) on a Chapter 1 thing with a yellow line: in reach it acts, else he walks there (thing-tap.js, fix 33). */
     thingTap(x, y) {
       return !!engine && (eggs.some((g) => g.tapAt(engine, x, y)) || thingTapAt(engine, x, y));
+    },
+    /** A full-screen picture a line is said over: where its speakers' heads are, and what the bubble keeps off (egg-crate.js). */
+    addOverPlace(id, place) {
+      overPlaces.set(id, place);
     },
     /** An Easter egg (egg-run.js): { id, tapAt(engine, x, y), running() }. Its tap is asked first, and takes only a tap on its own small thing. */
     addEgg(egg) {
@@ -497,7 +506,13 @@ export function createBridge() {
     bubbleHead(who, own) {
       if (!engine) return own || null;
       const cu = engine.current && engine.current();
-      if (cu && cu.over) return own || null;
+      if (cu && cu.over) {
+        // (current() says only that a picture is behind; the story step itself names it)
+        const raw = engine.get && engine.get("cur"),
+          op = raw && raw.over && overPlaces.get(raw.over.id),
+          b = op && op.heads[who];
+        return b ? { x: b.x0, y: b.y0, w: b.x1 - b.x0, h: b.y1 - b.y0 } : own || null;
+      }
       for (const b of beats.values()) {
         const q = b.speakerBox && (!b.active || b.active()) ? b.speakerBox(who) : null;
         if (q) return { x: q.x0, y: q.y0, w: q.x1 - q.x0, h: q.y1 - q.y0 };
@@ -514,6 +529,9 @@ export function createBridge() {
         ring = engine.get("lastRing");
       ring && ring.box && Math.abs((engine.time() || 0) - (ring.T || 0)) < 0.25 && out.push(ring.box);
       for (const b of beats.values()) if (b.bubbleThings && (!b.active || b.active())) out.push(...(b.bubbleThings() || []));
+      const cu = engine.get && engine.get("cur"),
+        op = cu && cu.over && overPlaces.get(cu.over.id);
+      op && out.push(...op.clear);
       return out.filter(Boolean);
     },
     /** The wall speaker in the home room, for placing its bubble. See morning.js. */
@@ -531,6 +549,8 @@ export function createBridge() {
     /** True while Mops has the home bucket at work: it is not in the room (no tap, no wall, no avoid box). */
     homeBucketAway,
     homeBucketCarry,
+    /** Tests: where the home bucket is rolled to now ({ dx, dy, rot }). */
+    homeBucketCarryAt,
     /** Tests: where the home bucket was last drawn. */
     homeBucketDrawn: lastHomeMopBucket,
     /** The full-screen cutaway (tests read what its last frame drew). See cutaway.js. */
@@ -589,8 +609,10 @@ export function createBridge() {
       drawCatchMoment(ctx, engine);
     },
     /** The LOCKUP card's rotating picture and saying (lockup-pictures.js, round 9). */
-    drawLockup(ctx, card, sq) {
-      return drawLockupPicture(ctx, card, sq);
+    drawLockup(ctx, card, sq, base) {
+      // in the party he is drawn in what he wears now (Brian 2026-12-04), at the scale the card's drawer used
+      const w = base && partyWornNow(engine);
+      return drawLockupPicture(ctx, card, w ? (x, y, k, o) => (sq(x, y, k, o), drawOutfit(ctx, x, y, base * k, w, (o && o.f) || 1, { picture: true })) : sq);
     },
     /** Tests: the catch moment up now, or null. */
     catchMomentNow,
@@ -690,25 +712,6 @@ export function createBridge() {
       return [...beats.keys()];
     },
     /**
-     * The dashed outline of the thing inside `box` (game positions) of `source` (a locked room picture or a
-     * canvas the size of the game picture), traced once and kept under `key`, with `opts` (outline.js OUTLINE:
-     * width, dash, gap). Returns { canvas, x, y } to draw at (x, y), or null. See outline.js.
-     */
-    outline(key, source, box, opts) {
-      // A picture the browser will not let us read (a page opened straight from disk) gets no outline
-      // rather than stopping the game's drawing.
-      if (!outlines.has(key)) {
-        let o = null;
-        try {
-          o = outlineCanvas(source, box, opts);
-        } catch (e) {
-          o = null;
-        }
-        outlines.set(key, o);
-      }
-      return outlines.get(key);
-    },
-    /**
      * Draws the one highlight (outline.js: the dashed gold line) round the real thing a Chapter 1 goal needs (GOAL_TARGETS), pulsing
      * gently. `picture` is the locked room picture on screen (traced things come from it). `avoid` is a list of
      * boxes (the people standing there): the outline is not drawn inside them, so it never draws over Squatch
@@ -726,36 +729,29 @@ export function createBridge() {
       const alpha = 0.85 + 0.15 * Math.sin((time || 0) * 4); // always clearly visible (Brian G#430: "I can't really see it")
       // (`avoid` is no longer used: only someone really drawn in front of the thing covers its line, round 9 fix 67;
       // a box round a person cut half the poster's line away as Mops walked up to it)
-      const box = target.rect || target.trace;
-      // the thing's own foot line (where it meets the floor), for who stands in front of it: a flat rect's bottom, or the lowest row of the
-      // thing's own pixels (the game's own drawing, or the locked picture's): the traced box is a little bigger, so not its bottom
-      let foot = null;
-      if (target.rect) foot = target.rect.y1;
+      // the thing's real drawn bounds this frame (the game's own drawing, or the locked picture's pixels inside the typed search box):
+      // the dashed rubber band goes round the hull of these pixels (Brian 2026-12-05, "Band"). The bottom of
+      // their box is also the thing's foot line (where it meets the floor), for who stands in front of it. A flat rect's foot is its bottom.
+      let drawn = null;
+      let M = null;
+      if (target.rect) drawn = target.rect;
       else if (target.source) {
-        const src = target.source(),
-          fb = src && drawnBoxKept(room + ":" + spotId + ":foot", (g) => g.drawImage(src, 0, 0, 960, 640), target.trace);
-        foot = fb ? fb.y1 : null;
-      } else if (picture && picture.complete && picture.naturalWidth) {
-        const fb = pictureThingBox(room + ":" + spotId + ":foot:" + picture.src, picture, target.trace);
-        foot = fb ? fb.y1 : null;
-      }
-      strokeBehindPeople(ctx, { x0: box.x0, y0: box.y0, x1: box.x1, y1: box.y1, foot: foot != null ? foot : box.y1 }, (c) => {
+        // a thing the game draws: its own set pixels give the box, so its foot line is its lowest real pixel, not the search box's bottom
+        const src = target.source();
+        M = src ? thingPixels(room + ":" + spotId + ":px:drawn", src, target.trace) : null;
+        drawn = M && M.box;
+      } else if (picture && picture.complete && picture.naturalWidth) drawn = pictureThingBox(room + ":" + spotId + ":foot:" + picture.src, picture, target.trace);
+      if (!drawn) return target.rect || target.trace; // (nothing readable yet: no line, never a typed box round a drawn thing)
+      strokeBehindPeople(ctx, { x0: drawn.x0, y0: drawn.y0, x1: drawn.x1, y1: drawn.y1, foot: drawn.y1 }, (c) => {
         c.save();
         c.globalAlpha = alpha;
-        if (target.rect) {
-          const b = target.rect;
-          c.setLineDash([OUTLINE.dash, OUTLINE.dash * 0.7]);
-          c.lineWidth = OUTLINE.width;
-          c.strokeStyle = OUTLINE.color;
-          c.strokeRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
-        } else if (target.source) {
-          // a thing the game draws itself (the home morning's rocket and lunch bag): traced from its own drawing
-          const src = target.source();
-          const o = src ? this.outline(room + ":" + spotId + ":drawn", src, target.trace, target.line) : null;
-          o && c.drawImage(o.canvas, o.x, o.y);
-        } else if (picture && picture.complete && picture.naturalWidth) {
-          const o = this.outline(room + ":" + spotId + ":" + picture.src, picture, target.trace);
-          o && c.drawImage(o.canvas, o.x, o.y);
+        c.setLineDash([OUTLINE.dash, OUTLINE.dash * 0.7]);
+        c.lineWidth = OUTLINE.width;
+        c.strokeStyle = OUTLINE.color;
+        if (target.rect) c.strokeRect(drawn.x0, drawn.y0, drawn.x1 - drawn.x0, drawn.y1 - drawn.y0);
+        else {
+          M = M || thingPixels(room + ":" + spotId + ":px:" + picture.src, picture, target.trace);
+          M && bandOutline(c, bandPoints(M, 4));
         }
         c.restore();
       });
@@ -794,6 +790,8 @@ export function createBridge() {
     drawGuest(ctx, kind, x, y, adultPx, time) {
       return guests.draw(ctx, kind, x, y, adultPx, time);
     },
+    /** Hit Balloon's hand-over to the party (party-game-starts.js): { start(onEnd) } once the game is in the build. */
+    registerHitBalloon,
   };
   api.ch1Continue = createCh1Continue(api);
   return Object.freeze(api);

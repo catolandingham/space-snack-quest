@@ -120,7 +120,6 @@ const spare = await page.evaluate(() => {
   n.room = "closet";
   n.scene = "Q8";
   n.ch1D = false;
-  n.ch1Duct = false;
   n.wardrobe = "open";
   n.costumeOn = false;
   n.moPose = "stand";
@@ -203,7 +202,6 @@ const bubbles = await page.evaluate(() => {
     n.scene = extra.scene;
     n.room = extra.room;
     n.ch1D = !!extra.ch1D;
-    n.ch1Duct = false;
     n.ch1Ship = !!extra.ch1Ship;
     n.ch1Night = !!extra.ch1Night;
     n.ch1Office = !!extra.ch1Office;
@@ -360,6 +358,9 @@ const play = await page.evaluate(() => {
         gl = dn && dn.live && dn.seen && dn.seen.glow;
       cv && gl && i % 4 === 0 && cv.dispatchEvent(new PointerEvent("pointerdown", { clientX: gl.x, clientY: gl.y, pointerId: 8, bubbles: true }));
       cv && gl && i % 4 === 0 && cv.dispatchEvent(new PointerEvent("pointerup", { clientX: gl.x, clientY: gl.y, pointerId: 8, bubbles: true }));
+      // (the routine over, two buttons wait: "Back to the party", since the party's clock stops during a game)
+      const eb = dn && dn.over && dn.seen && dn.seen.end && dn.seen.end.back;
+      cv && eb && i % 4 === 0 && (cv.dispatchEvent(new PointerEvent("pointerdown", { clientX: eb.x, clientY: eb.y, pointerId: 8, bubbles: true })), cv.dispatchEvent(new PointerEvent("pointerup", { clientX: eb.x, clientY: eb.y, pointerId: 8, bubbles: true })));
       ss.tick(0.1);
       still = 0;
       continue;
@@ -423,8 +424,28 @@ const play = await page.evaluate(() => {
     // The escape's close-ups (src/modules/escape.js): a tap on the keypad's keys, the site's button, the snacks.
     const eb = window.SSQ.beat("ch1-escape"),
       es = eb && eb.active() ? eb.debug().state : null;
-    // The Mop-Off is a full-screen cutaway (round 9, fix 51, mopoff-game.js): tap Mops to start, a finger on the next
-    // dirt, then the result card away (as tests/mopoff-cutaway.mjs and the kid robot play it)
+    // The retired old Mop-Off (?mopoff=1 only, mopoff-game.js): tap Mops to start, a finger on the next dirt, then the
+    // result card away (as tests/mopoff-cutaway.mjs plays it)
+    // The swipe-to-clean Mop-Off (the default since 2026-11-30): START on its rules card, a finger swiped along his half
+    // row by row (pointer events on its canvas), then GO ON once the end board is up
+    const mw = eb && eb.mopoffWash ? eb.mopoffWash() : null;
+    if (mw) {
+      if (mw.canStart) (document.getElementById("mopoff2-start").click(), acts.push("MOP-OFF · start"));
+      else if (mw.canGoOn) (document.getElementById("mopoff2-goon").click(), acts.push("MOP-OFF · done"));
+      else if ((mw.phase === "ready" || mw.phase === "play") && mw.field) {
+        const cv = document.querySelector('canvas[aria-label="Mop-Off"]'),
+          F = mw.field,
+          row = (window.__mopRow = ((window.__mopRow || 0) + 1) % 18),
+          y = 30 + row * 38,
+          pt = (type, x) => cv.dispatchEvent(new PointerEvent(type, { pointerId: 1, pointerType: "touch", isPrimary: true, bubbles: true, cancelable: true, clientX: F.x + x * F.k, clientY: F.y + y * F.k }));
+        pt("pointerdown", 205);
+        for (let x = 205; x <= 385; x += 15) (pt("pointermove", x), ss.tick(1 / 60));
+        pt("pointerup", 385);
+      }
+      for (let k = 0; k < 6; k++) ss.tick(1 / 30);
+      still = 0;
+      continue;
+    }
     const mo = eb && eb.mopoff ? eb.mopoff() : null;
     if (mo) {
       if (mo.phase === "ready") (eb.mopoffTap("down", mo.mops.x, mo.mops.y), eb.mopoffTap("up", mo.mops.x, mo.mops.y), acts.push("MOP-OFF · start"));
@@ -450,15 +471,11 @@ const play = await page.evaluate(() => {
       } else if (es.step === "drawplan") {
         // (round 7, q: 132: the plan at his desk, one picture a tap)
         const o = ss.offerNow();
-        o && (o.f(), acts.push(o.verb + " · " + o.cap));
+        o && (o.f(), acts.push(o.verb + (o.cap ? " · " + o.cap : "")));
       } else if (es.step === "label") {
         // the printed label (51): his paw takes it
         ss.tapAt(480, 600, false);
         acts.push("TAKE · label");
-      } else if (es.step === "note") {
-        // the Guardian note (48): a tap writes the next line
-        ss.tapAt(480, 320, false);
-        acts.push("TAP · note");
       } else if (es.step === "snacks" || es.step === "food") {
         const i = P.SNACKS.kinds.findIndex((_, k) => !es.snacks.gone[k]);
         if (i >= 0 && !es.snacks.carry) (ss.tapAt(P.SNACKS.at[i].x, P.SNACKS.at[i].y, false), acts.push(es.step === "food" ? "LEAVE · food" : "TAKE · snack"));
@@ -519,7 +536,7 @@ const play = await page.evaluate(() => {
         end = "no-act " + n.scene + " " + (act && act.verb);
         break;
       }
-      acts.push(act.verb + " · " + act.cap);
+      acts.push(act.verb + (act.cap ? " · " + act.cap : ""));
       act.f();
       ss.tick(0.05);
       still = 0;
@@ -569,7 +586,7 @@ g.check("Chapter 1 reaches the tally card", play.end === "tally", { end: play.en
 // The party night (src/modules/party.js): the peek, the plant, home through his door, the dress-up, out through his
 // door; the party in disguise (the dance), closing time, and walking home with Mops.
 // (round 9 combine: no ROLL in the bay, fix 30; ROLL behind the bar, 36; the Mop-Off cutaway, 51; ROLL at "Robot! Duck!", 55; the vent room's horns and jacket, out by the big vent, 76)
-const wantActs = ["SING ALONG", "DO · homework", "PEEK · door", "HIDE · plant", "GRAB · flyer", "WALK · go-home", "SAVE · flyer", "OPEN · closet", "DRESS tophat · head", "DRESS shades · face", "DRESS shirt · body", "DRESS boots · legs", "WALK · go-party", "DANCE · circle", "WALK · Mops", "PICK UP · rocket", "OPEN · closet", "PUT IN · box", "WALK · bag", "TAKE · lunch", "WALK · lu-door", "GIVE · lunch", "WALK · lu-back", "TAKE · snack", "WALK · bay-hall-door", "WALK · bay-door", "HIDE · plant", "PEEK · form", "TAKE · copies", "EAT · copies", "TALK · Squatch", "SPIT · bin", "PICK UP · box", "GIVE · box", "WALK · bay-home", "WALK · bay-walk", "ROLL · ball", "LOOK · photos", "ROLL · ball", "WALK · ev-hall", "HIDE · bar", "ROLL · ball", "GREET · kid", "TALK · family", "WALK · ev-home", "OPEN · box", "BITE · cake", "HOLD UP · brochure", "SHOW · brochure", "ASK · again", "SLEEP · bed", "WALK · ev-out", "WALK · ev-hallway", "WALK · ev-bay", "GRAB · copies", "MARK · box", "POST · mailbox", "HIDE · crate", "WALK · ev-bayout", "WALK · ev-hall", "WALK · ev-home", "SLEEP · bed", "WALK · es-patch", "MOP-OFF · start", "MOP-OFF · done", "WALK · es-door", "SHOW · brochure", "LOOK · crate", "LOOK · calendar", "DRAW · plan", "DRAW · plan", "DRAW · plan", "WALK · es-door", "WALK · es-vent", "ROLL · ball", "LIGHT · lamp", "LOOK · wall", "LOOK · toy bin", "LOOK · papers", "WRITE · note", "TAP · note", "TAP · note", "TAP · note", "TAKE · pink slip", "GRAB · pink slip", "WALK · es-door", "TYPE · code", "TYPE · 169556", "USE · computer", "HIDE · desk", "USE · computer", "TAP · SCHEDULE A PICKUP", "TAP · BIG", "TAP · GOAT STUFF", "TAP · MARS", "TAKE · label", "WALK · es-door", "TAKE · snack", "TAKE · snack", "TAKE · snack", "TAKE · snack", "LEAVE · food", "WALK · es-door", "OPEN · closet", "PUT IN · box", "READ · note", "OPEN · box", "PACK · note", "EAT · poster", "PACK · box", "PACK · bucket", "PACK · snacks", "PUT ON · label", "GET IN · crate", "WALK · pk-door", "WALK · pk-row", "WALK · pk-bucket", "SPILL · bucket", "KNOCK · crate", "CLIMB OUT · crate", "HIDE · mailbox", "WALK · pk-vent", "PICK UP · boomerangs", "PICK UP · jacket", "PUT ON · beard", "PUT ON · boomerangs", "PUT ON · jacket", "BLEAT · Mops", "BLEAT · Mops", "BLEAT · Mops", "WALK · pk-vent-out", "WALK · pk-box", "PICK UP · box", "WALK · pk-to-scan", "BLEAT · robot", "WALK · pk-go-ship", "WALK · pk-board", "PRESS · beard", "CLIMB · ramp", "PLAY · tape", "ZOOM · in", "OPEN · box", "BITE · cake", "HIDE · crate", "BLEAT · crew"];
+const wantActs = ["SING ALONG", "DO · homework", "PEEK · door", "HIDE · plant", "GRAB · flyer", "WALK · go-home", "SAVE · flyer", "OPEN · closet", "DRESS beanie · head", "DRESS tophat · face", "DRESS frog · body", "DRESS stache · legs", "WALK · go-party", "TALK · dancer", "WALK · Mops", "PUT · rocket", "STAMP · note", "PICK UP · rocket", "OPEN · closet", "PUT IN · box", "WALK · bag", "TAKE · lunch", "WALK · lu-door", "GIVE · lunch", "WALK · lu-back", "TAKE · snack", "WALK · bay-hall-door", "WALK · bay-door", "HIDE · plant", "PEEK · form", "TAKE · copies", "EAT · copies", "TALK · Squatch", "SPIT · bin", "PICK UP · box", "GIVE · box", "WALK · bay-home", "WALK · bay-walk", "ROLL · ball", "LOOK · photos", "ROLL · ball", "WALK · ev-hall", "HIDE · bar", "ROLL · ball", "GREET · kid", "TALK · family", "WALK · ev-home", "OPEN · box", "BITE · cake", "HOLD UP · brochure", "SHOW · brochure", "ASK · again", "SLEEP · bed", "WALK · ev-out", "WALK · ev-hallway", "WALK · ev-bay", "GRAB · copies", "MARK · box", "POST · mailbox", "HIDE · crate", "WALK · ev-bayout", "WALK · ev-hall", "WALK · ev-home", "SLEEP · bed", "WALK · es-patch", "MOP-OFF · start", "MOP-OFF · done", "WALK · es-door", "SHOW · brochure", "LOOK · crate", "LOOK · calendar", "DRAW · plan", "DRAW · plan", "DRAW · plan", "WALK · es-door", "WALK · es-vent", "ROLL · ball", "LIGHT · lamp", "LOOK · wall", "LOOK · toy bin", "LOOK · papers", "TAKE · pink slip", "GRAB · pink slip", "WALK · es-door", "TYPE · code", "TYPE · 169556", "USE · computer", "HIDE · desk", "USE · computer", "TAP · SCHEDULE A PICKUP", "TAP · BIG", "TAP · GOAT STUFF", "TAP · MARS", "TAKE · label", "WALK · es-door", "TAKE · snack", "TAKE · snack", "TAKE · snack", "TAKE · snack", "LEAVE · food", "WALK · es-door", "OPEN · closet", "PUT IN · box", "OPEN · box", "READ · note", "PACK · note", "EAT · poster", "PACK · box", "PACK · bucket", "PACK · snacks", "PUT ON · label", "GET IN · crate", "WALK · pk-door", "WALK · pk-row", "WALK · pk-bucket", "SPILL · bucket", "KNOCK · crate", "CLIMB OUT · crate", "HIDE · mailbox", "WALK · pk-vent", "PICK UP · boomerangs", "PICK UP · jacket", "PUT ON · beard", "PUT ON · boomerangs", "PUT ON · jacket", "BLEAT · Mops", "BLEAT · Mops", "BLEAT · Mops", "WALK · pk-vent-out", "WALK · pk-box", "PICK UP · box", "WALK · pk-to-scan", "BLEAT · robot", "WALK · pk-go-ship", "WALK · pk-board", "PRESS · beard", "CLIMB · ramp", "PLAY · tape", "ZOOM · in", "OPEN · box", "BITE · cake", "HIDE · crate", "BLEAT · crew"];
 g.check("the player does the new actions in order", JSON.stringify(play.acts) === JSON.stringify(wantActs), play.acts);
 const must = [
   "Stormtop Cloud Resort, floating above Jupiter.",
@@ -584,11 +601,12 @@ const must = [
   "Let's give a big hello",
   "to our friends from Bleep-Bloop Robotics!",
   "Soon their helper robots will be here.",
-  "They'll do the heavy work.",
+  "They'll do the janitor work.",
   // his worry, right after the robots line (Brian 2026-11-25)
-  "Robots for the heavy work? That's Mops's job!",
-  "I have to show Mops.",
+  "Robots for janitor work? That's Mops's job!",
   "And now... put your hands together for the Croc Boys!",
+  // watching the band, before P4 (Brian 2026-12-06: replaces "I have to show Mops." and the dance wish)
+  "I better grab that flyer and save it for Mops.",
   // at home after the flyer sneak (Brian 2026-11-25, showing-5 note 2: "Phew", the flyer under the bed, two thoughts)
   "Phew, made it!",
   "That party looked so fun.",
@@ -664,7 +682,6 @@ const must = [
   "It was on the form. I... never mind.",
   "Didn't a copy get sucked into a vent?",
   "Goat-sized. You keep watch.",
-  "I asked Mars. Mars said no.",
   "I hope he didn't read the order form.",
   "Mmf! Mmf mmf!",
   "You're gumbling again!",
@@ -741,13 +758,13 @@ g.check(
   { paper, vent: play.vent, paw: play.paw, bayPapers: play.bayPapers, sucked: play.sucked, one: play.one, lights: play.lights, code: play.code, officeCode: play.officeCode, brochure: play.brochure, escape: play.escape, boxed: play.boxed, pickup: play.pickup },
 );
 g.check(
-  "the paw-order close-up opened (its words are measured in tests/evening.mjs), and the Mars letter and the Guardian box are drawn",
+  "the paw-order close-up opened (its words are measured in tests/evening.mjs), and the Guardian box is drawn (the vent board is the locked picture's own pixels: tests/mars-letter-out.mjs)",
   // (ORDER MORE ROBOTS is on the pink sheet in the evening's paw-order close-up, src/modules/evening.js; the Guardian
   // Box: its close-up on pickup day, opened with OPEN · box, src/modules/pickup.js)
-  play.order && play.shown.some((s) => /^MARS LOST & FOUND\.?$/.test(s)) && play.acts.includes("OPEN · box") && !!play.pickup && play.pickup.packed.box,
+  play.order && play.acts.includes("OPEN · box") && !!play.pickup && play.pickup.packed.box,
   { shown: play.shown, order: play.order },
 );
-g.check("the vent board and the snack site's buttons are drawn", play.shown.includes("IDEAS FOR GUARDIANS") && play.shown.includes("SCHEDULE A PICKUP"), play.shown);
+g.check("the snack site's buttons are drawn", play.shown.includes("SCHEDULE A PICKUP"), play.shown);
 // The red FUR alarm is part of the locked party hall picture now (its words are in the picture, not drawn text):
 // it shows on the back wall, by the hallway doorway, during the party.
 const { HALL } = await import(new URL("../src/modules/party-hall.js", import.meta.url).href);

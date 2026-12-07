@@ -13,7 +13,7 @@
  *   - P3: Isfred's lines in order, everyone facing him, his bubble never over the banner; then the band and the
  *     pairs; his eyes in the plant, never at the vent. P4 (the flyer sneak, checked in full in tests/party-flyer.mjs): out of the plant, round to the flyer, GRAB · flyer, home through his door, the flyer
  *     on the floor. P5: the full-screen dress-up (stick and button hidden), pieces snap to the nearest body spot,
- *     a second piece swaps, the meter (its ta-da chimes), GO · party, ↺ restarts with nothing on; out through the
+ *     a second piece stacks on the first, the meter (its ta-da chimes), GO · party, ↺ restarts with nothing on; out through the
  *     door into the party in disguise (P6, tests/party-free.mjs), nobody jumping.
  *   - Every scene's ↺ restarts that scene; every room change is a walk through a door.
  * Stills of every warning at 375 x 812 go to tests/out/party-stills/.
@@ -420,16 +420,52 @@ async function getSeen(page) {
   g.check("too close to the vent: the warning (a tuft drifting, the big fur sign)", warn);
   await still(page, "p2-vent-warning");
   s = await until(page, (q) => q.now && q.now.alarm === "shout", 4000);
-  g.check("staying, the fur goes in and the alarm starts", !!s, s);
-  // The fur is seen going in, alarm or not: the tufts keep drifting until they reach the grille.
+  g.check("staying, the alarm starts (once the tuft has landed on the grate)", !!s, s);
+  const atAlarm = await page.evaluate(() => ((window.__ss.op.ch1PartyNow.vent || {}).stuck || []).length);
+  g.check("when the alarm starts the first tuft is already stuck on the grate (the scene-change clear did not wipe it)", atAlarm >= 1, atAlarm);
+  // The tuft lifts off, drifts slowly and lands stuck on the outside of the grille (it is on the grate by the time the alarm starts).
   let closest = 999;
-  await until(page, (q) => q.now && q.now.tufts.length === 0, 4000, async (q) => {
-    for (const tf of (q.now && q.now.tufts) || []) closest = Math.min(closest, Math.hypot(tf.x - hall.HALL.vent.x, tf.y - hall.HALL.vent.y));
-  });
+  const landed = await until(page, (q) => q.now && q.now.tufts.some((t) => t.stuck), 4000);
+  for (const tf of (landed && landed.now && landed.now.tufts) || []) closest = Math.min(closest, Math.hypot(tf.x - hall.HALL.vent.x, tf.y - hall.HALL.vent.y));
   g.check("a tuft of fur reaches the vent's grille", closest < 14, closest);
   s = await until(page, (q) => q.cur === "card" && q.curId === "jail", 25000);
   g.check("the LOCKUP card says who saw him (the where is dropped: Brian 2026-11-29, his pick A)", !!s && /saw him\.$/.test(s.cause) && !/ by the vent\./.test(s.cause), s && s.cause);
   g.check("no script errors at the vent", errors.length === 0, errors.slice(0, 3));
+}
+
+// ---------- a scene change (P2 to P3) clears the tufts, in the air and stuck ----------
+for (const [label, want] of [["in the air", "air"], ["stuck on the grate", "stuck"]]) {
+  const { page, errors } = await open("party:P2");
+  await place(page, hall.HALL.vent.x + 40, hall.HALL.vent.y + 20);
+  await until(page, () => true);
+  const seen = await until(page, (q) => q.now && (want === "air" ? q.now.tufts.some((t) => !t.stuck) : q.now.tufts.some((t) => t.stuck)), 5000);
+  const r = await page.evaluate(() => {
+    const p = window.__ss.op.ch1PartyNow,
+      before = { air: (p.vent.tufts || []).length, stuck: (p.vent.stuck || []).length };
+    p.scene = "P3";
+    for (let i = 0; i < 3; i++) window.__ss.tick(0.05);
+    return { before, after: { air: (p.vent.tufts || []).length, stuck: (p.vent.stuck || []).length } };
+  });
+  g.check("a scene change P2 to P3 clears a tuft " + label, !!seen && (want === "air" ? r.before.air > 0 : r.before.stuck > 0) && r.after.air === 0 && r.after.stuck === 0, r);
+  g.check("no script errors (scene change at the vent)", errors.length === 0, errors.slice(0, 3));
+}
+
+// ---------- ↺ clears the tuft stuck on the vent's grate ----------
+{
+  const { page, errors } = await open("party:P2");
+  await place(page, hall.HALL.vent.x + 40, hall.HALL.vent.y + 20);
+  await until(page, () => true);
+  const landed = await until(page, (q) => q.now && q.now.tufts.some((t) => t.stuck), 5000);
+  const rs = await page.evaluate(() => {
+    const vv = () => window.__ss.op.ch1PartyNow && window.__ss.op.ch1PartyNow.vent;
+    const before = ((vv() || {}).stuck || []).length;
+    window.__ss.sectionReset();
+    for (let i = 0; i < 6; i++) window.__ss.tick(0.05);
+    const v = vv() || {};
+    return { before, stuck: (v.stuck || []).length, air: (v.tufts || []).length };
+  });
+  g.check("the party hall: a tuft stuck on the vent's grate is gone after ↺", !!landed && rs.before > 0 && rs.stuck === 0 && rs.air === 0, rs);
+  g.check("no script errors with ↺ at the vent", errors.length === 0, errors.slice(0, 3));
 }
 
 // ---------- ↺ during P3 (the long step with no control) ----------
@@ -493,16 +529,16 @@ let p4Cast = null;
           b && b.x < banner.x1 && b.x + b.w > banner.x0 && b.y < banner.y1 && b.y + b.h > banner.y0 && (bubbleOverBanner = true);
           await still(page, "p3-isfred");
         }
-        q.text.startsWith("I have to show") && (await still(page, "p3-eyes-in-the-plant"));
+        q.text.startsWith("I better grab") && (await still(page, "p3-eyes-in-the-plant"));
         await sleep(450);
         await tap(page);
       }
     },
   );
-  // (Brian 2026-11-25: the worry follows the robots line; 2026-11-26: the dance wish is back, watching the band)
-  g.check("P3's lines in order", JSON.stringify(lines) === JSON.stringify(["Let's give a big hello", "to our friends from Bleep-Bloop Robotics!", "Soon their helper robots will be here.", "They'll do the heavy work.", "Robots for the heavy work? That's Mops's job!", "I have to show Mops.", "And now... put your hands together for the Croc Boys!", "I've never gotten to dance at a party."]), lines);
+  // (Brian 2026-11-25: the worry follows the robots line; 2026-12-06: P3 ends on grabbing the flyer for Mops; "I have to show Mops." and the dance wish are gone)
+  g.check("P3's lines in order", JSON.stringify(lines) === JSON.stringify(["Let's give a big hello", "to our friends from Bleep-Bloop Robotics!", "Soon their helper robots will be here.", "They'll do the janitor work.", "Robots for janitor work? That's Mops's job!", "And now... put your hands together for the Croc Boys!", "I better grab that flyer and save it for Mops."]), lines);
   g.check("everyone in the crowd looks at Isfred during his lines (their cones point at him)", facing);
-  g.check("every bubble in P3 has a real name over it (no band count-in when they start: Brian 2026-11-28, 2026-11-30)", names.length === 8 && names.every(([, nm]) => nm && nm !== "undefined" && nm !== "none") && !names.some(([t]) => /Stormtop-vania/.test(t)), names);
+  g.check("every bubble in P3 has a real name over it (no band count-in when they start: Brian 2026-11-28, 2026-11-30)", names.length === 7 && names.every(([, nm]) => nm && nm !== "undefined" && nm !== "none") && !names.some(([t]) => /Stormtop-vania/.test(t)), names);
   g.check("no wordless story wait in P3 (no yellow corner chevron)", waits === 0, waits);
   g.check("Isfred's bubble never covers the banner", !bubbleOverBanner);
   g.check("his eyes are in the middle plant, never at the vent", !!eyesAt && Math.hypot(eyesAt.x - 441, eyesAt.y - 486) < 6, eyesAt);
@@ -607,31 +643,28 @@ let p4Cast = null;
     await sleep(250);
   };
   const d0 = ui.d;
-  const boots = d0.pieces.find((p) => p.id === "boots");
-  await drag(boots, { x: d0.spots.head.x + 6, y: d0.spots.head.y - 4 });
+  const flippers = d0.pieces.find((p) => p.id === "flippers");
+  await drag(flippers, { x: d0.spots.head.x + 6, y: d0.spots.head.y - 4 });
   let d = await page.evaluate(() => window.SSQ.beat("ch1-party").dressTargets());
-  g.check("boots dropped by his head go on his head (the nearest body spot)", d.outfit.head === "boots", d.outfit);
-  await still(page, "p5-dress-boots-on-head");
+  g.check("flippers dropped by his head go on his head (the nearest body spot)", d.outfit.head === "flippers", d.outfit);
+  await still(page, "p5-dress-flippers-on-head");
   const hat = d.pieces.find((p) => p.id === "tophat");
   await drag(hat, d.spots.head);
   d = await page.evaluate(() => window.SSQ.beat("ch1-party").dressTargets());
-  g.check("a second piece on a taken spot swaps the first back to the closet", d.outfit.head === "tophat" && d.pieces.some((p) => p.id === "boots"), d);
+  g.check("a second piece on a taken spot stacks on the first (the first stays on him)", d.outfit.head === "tophat" && JSON.stringify(d.stacks.head) === JSON.stringify(["flippers", "tophat"]) && !d.pieces.some((p) => p.id === "flippers"), d);
   g.check("the GO · party button waits until the meter is full", !d.go, d.go);
   for (const [id, spot] of [
     ["stache", "face"],
-    ["tutu", "body"],
-    ["shades", "legs"],
+    ["frog", "body"],
+    ["pants", "legs"],
   ]) {
     const piece = d.pieces.find((p) => p.id === id);
     await drag(piece, d.spots[spot]);
     d = await page.evaluate(() => window.SSQ.beat("ch1-party").dressTargets());
   }
-  // Brian 2026-11-26 (showing 7, 1:05): "he probably has to put on the shirt or it's not disguised enough"
-  g.check("four covered spots without the shirt are not disguised enough: no GO · party, the meter at three quarters, the shirt glows", !d.go && Object.values(d.outfit).every(Boolean) && d.meter === 0.75 && d.shirtGlows, d);
+  // Brian 2026-12-06: nothing is required. Four covered spots, with no shirt, are disguised enough.
+  g.check("four covered spots without the shirt fill the meter and bring GO · party", !!d.go && d.outfit.body === "frog" && d.pieces.some((p) => p.id === "shirt") && Object.values(d.outfit).every(Boolean) && d.meter === 1, d);
   await still(page, "p5-dress-no-shirt");
-  await drag(d.pieces.find((p) => p.id === "shirt"), d.spots.body);
-  d = await page.evaluate(() => window.SSQ.beat("ch1-party").dressTargets());
-  g.check("the shirt on his body (the tutu back in the closet) fills the meter and brings GO · party; the shirt stops glowing", !!d.go && d.outfit.body === "shirt" && Object.values(d.outfit).every(Boolean) && d.meter === 1 && !d.shirtGlows, d);
   await sleep(400);
   g.check("the full outfit's ta-da is not silent (the ta-da plays)", (await page.evaluate(() => window.SSQ.beat("ch1-party").now().sound.played)).includes("tada"));
   await still(page, "p5-dress-full");
@@ -649,7 +682,8 @@ let p4Cast = null;
   await sleep(500);
   s = await st(page);
   const after = await page.evaluate(() => ({ open: !!document.querySelector('canvas[aria-label="dress-up"]'), outfit: window.__ss.op.ch1PartyNow.outfit }));
-  g.check("↺ restarts P5 with nothing on and the dress-up closed", s.now && s.now.scene === "P5" && s.now.phase === "closet" && !after.open && !Object.values(after.outfit).some(Boolean), after);
+  const bare = (o) => ["head", "face", "body", "legs"].every((k) => !o[k] || (Array.isArray(o[k]) && o[k].length === 0));
+  g.check("↺ restarts P5 with nothing on and the dress-up closed", s.now && s.now.scene === "P5" && s.now.phase === "closet" && !after.open && bare(after.outfit), after);
   // Dress again quickly, then GO · party and out through the door.
   await walk(page, 140, 410);
   await until(page, (q) => q.act === "OPEN · closet", 6000);
@@ -657,7 +691,7 @@ let p4Cast = null;
   await sleep(500);
   d = await page.evaluate(() => window.SSQ.beat("ch1-party").dressTargets());
   for (const [id, spot] of [
-    ["boots", "head"],
+    ["flippers", "head"],
     ["stache", "face"],
     ["shirt", "body"],
     ["shades", "legs"],
@@ -671,13 +705,13 @@ let p4Cast = null;
   await page.touchscreen.tap(d.go.x, d.go.y);
   await sleep(500);
   s = await st(page);
-  g.check("GO · party: back in the room in his outfit, control back, the door the goal", s.now && s.now.phase === "out" && s.ctrl && JSON.stringify(s.now.outfit) === JSON.stringify({ head: "boots", face: "stache", body: "shirt", legs: "shades" }), s.now);
+  g.check("GO · party: back in the room in his outfit, control back, the door the goal", s.now && s.now.phase === "out" && s.ctrl && s.now.outfit.head.slice(-1)[0] === "flippers" && s.now.outfit.face.slice(-1)[0] === "stache" && s.now.outfit.body.slice(-1)[0] === "shirt" && s.now.outfit.legs.slice(-1)[0] === "shades", s.now && s.now.outfit);
   const kept = await page.evaluate(() => localStorage.getItem("ssq-party-outfit"));
-  g.check("GO · party keeps the chosen outfit on the device (Spacesuit Parkour's opening dresses him the same)", kept === JSON.stringify({ head: "boots", face: "stache", body: "shirt", legs: "shades" }), kept);
+  g.check("GO · party keeps the chosen outfit on the device (Spacesuit Parkour's page dresses him the same)", !!s.now && kept === JSON.stringify(s.now.outfit), kept);
   await still(page, "p5-dressed-at-home");
   s = await until(page, (q) => q.now && q.now.scene === "P6", 15000, async (q) => q.ctrl && q.room === "closet" && (await walk(page, 858, 470)));
   g.check("he walks out through his door into the party in disguise (P6)", !!s && s.room === "hall", s && s.now);
-  g.check("he keeps the outfit he chose in P6", s && s.now.worn.head === "boots", s && s.now.worn);
+  g.check("he keeps the outfit he chose in P6", s && s.now.worn.head === "flippers", s && s.now.worn);
   // Nobody jumps on the way in: everyone where P4 left them (Isfred at the bar, the octopus at his dance spot).
   const freeCast = { people: Object.fromEntries(Object.entries(s.now.people).map(([id, q]) => [id, [q.x, q.y]])), isfred: [s.now.isfred.x, s.now.isfred.y] };
   const moved = [];

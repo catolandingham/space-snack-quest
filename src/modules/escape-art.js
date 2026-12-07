@@ -2,8 +2,8 @@
  * The escape's drawings (Chapter 1, beats 43 to 52). Everything here is a PLACEHOLDER drawing in the game's style (dark
  * outlines, flat colours) until Brian approves a look: the stand's brochure on the home wall, the big pink order sheet
  * (the paw print in the ORDER MORE ROBOTS box, the office code written in its corner), the open vent grille, the inside
- * of the vent (no locked picture exists: Mops's secret desk, the IDEAS FOR GUARDIANS board, the detective wall, the
- * TOYS bin), the close-ups (the detective wall, the Mars letter, the new Guardian note, the slip in his paw, the
+ * of the vent (drawn only until its locked picture loads: Mops's secret desk, the IDEAS FOR GUARDIANS board, the
+ * detective wall, the TOYS bin), the close-ups (the board, cropped from the locked picture; the slip in his paw, the
  * keypad, the snack site, the snack counter, the Guardian Box) and the wordless thought pictures. Locked room
  * pictures are never redrawn: these are layers on top of them, or whole pictures of their own.
  * Every word comes from escape-lines.js; every place from escape-place.js.
@@ -304,27 +304,6 @@ function babyPhoto(ctx, x, y, w) {
   esPaint(ctx, ES_FUR, 2);
   pin(ctx, x + w / 2, y + 4);
 }
-/** The reply letter, small on the wall, with its huge red NO stamp. */
-function letterSmall(ctx, x, y, w) {
-  esRect(ctx, x, y, w, w * 1.25, 3);
-  esPaint(ctx, ES_PAPER, 2.5);
-  ctx.strokeStyle = "rgba(30,36,48,.4)";
-  ctx.lineWidth = 2;
-  for (let i = 0; i < 6; i++) (ctx.beginPath(), ctx.moveTo(x + 8, y + 16 + i * 12), ctx.lineTo(x + w - 8, y + 16 + i * 12), ctx.stroke());
-  stampNo(ctx, x + w / 2, y + w * 0.78, w * 0.42);
-  pin(ctx, x + w / 2, y + 4);
-}
-function stampNo(ctx, x, y, size) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(-0.28);
-  ctx.strokeStyle = "rgba(214,40,40,.9)";
-  ctx.lineWidth = Math.max(3, size * 0.1);
-  esRect(ctx, -size * 0.95, -size * 0.55, size * 1.9, size * 1.1, size * 0.12);
-  ctx.stroke();
-  esWords(ctx, escapeWords("label-no"), 0, size * 0.04, size * 0.9, "rgba(214,40,40,.95)", "center", 900);
-  ctx.restore();
-}
 /** The IDEAS FOR GUARDIANS board: its title over small notes nobody can read (S#586). */
 export function ideasBoard(ctx, b, size = 22) {
   esRect(ctx, b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0, 6);
@@ -344,8 +323,8 @@ export function ideasBoard(ctx, b, size = 22) {
 }
 /**
  * The detective wall, inside box `b`: red strings between pinned planets (crossed off), the HAVE YOU SEEN? flyers,
- * the baby photo in the middle, and Mars crossed off with the reply letter stamped NO pinned beside it. `big` draws
- * its words for the close-up. Returns where Mars and the letter are.
+ * the baby photo in the middle, and Mars crossed off. No letter hangs beside Mars (v2, Brian 2026-12-05). `big` draws
+ * its words for the close-up. Returns where Mars is.
  */
 function detectiveWall(ctx, b, big) {
   const w = b.x1 - b.x0,
@@ -372,10 +351,10 @@ function detectiveWall(ctx, b, big) {
   babyPhoto(ctx, photo.x, photo.y, 60 * s);
   flyer(ctx, X(0.22), Y(0.04), 80 * s, 9 * s);
   flyer(ctx, X(0.6), Y(0.6), 80 * s, 9 * s);
-  const letter = { x: X(0.82), y: Y(0.08), w: 56 * s };
-  letterSmall(ctx, letter.x, letter.y, letter.w);
-  string(ctx, [[mars.x + mars.r, mars.y], [letter.x, letter.y + 20 * s]]);
-  return { mars, letter };
+  // The pen settings the pinned letter used to leave behind: drawings after the wall (the lamp, the desk) rely on them,
+  // so v2 keeps them and nothing but the letter and its string changes.
+  ((ctx.fillStyle = ES_RED), (ctx.strokeStyle = ES_INK), (ctx.lineWidth = 1.5), (ctx.lineJoin = "round"));
+  return { mars };
 }
 /** The TOYS bin: a box of old baby toys (a rattle, a ball, a block) with its label. */
 export function toysBin(ctx, b, size = 22) {
@@ -391,8 +370,7 @@ export function toysBin(ctx, b, size = 22) {
 }
 
 /**
- * The inside of the big vent: a cramped metal room. The grille on the left (Squatch rolled up behind it, only his eyes
- * between the slats), the IDEAS FOR GUARDIANS board and the detective wall on the back wall, a lamp, the desk on the
+ * The inside of the big vent: a cramped metal room. The grille on the left (Squatch is outside it, hidden: no eyes, Brian 2026-11-28 and 2026-11-30), the IDEAS FOR GUARDIANS board and the detective wall on the back wall, a lamp, the desk on the
  * right with the pink sheet on its left end, the TOYS bin. Mops is drawn by the caller (behind the desk's front).
  * `glowSlip` lights the sheet. Returns what it drew.
  */
@@ -446,7 +424,7 @@ export function drawLampBeam(ctx) {
   ctx.restore();
 }
 /**
- * The vent room's locked picture (docs/locked-rooms/vent-room-empty-v1.png, Brian 2026-11-26, notes page question 56:
+ * The vent room's locked picture (docs/locked-rooms/vent-room-empty-v2.png, Brian 2026-11-26, notes page question 56:
  * a locked, cleaned-up vent room), drawn once by tools/vent-room-picture.mjs: the room with no one in it, the lamp off,
  * nothing on the desk, the grille empty. The game paints the picture and draws what changes on top.
  */
@@ -479,27 +457,23 @@ export function drawVentDesk(ctx, t, { slip = "desk", glowSlip = false } = {}) {
 }
 
 // ---------- the close-ups that fill the screen (cutaway.js PANELS; each waits for NEXT: they have words) ----------
-// The detective wall, big: Mars crossed off, the reply letter stamped NO beside it, the flyers, the strings.
+// The board on the vent wall, big (Brian 2026-12-05, "Use the board": LOOK · wall is a close-up of the board already in
+// the locked vent room picture, not a new drawing): the part of docs/locked-rooms/vent-room-empty-v2.png round the
+// detective board, the two HAVE YOU SEEN? flyers and the crossed-out planets, Mars among them. Its only words are the
+// flyers' HAVE YOU SEEN? and MARS (the picture's own), so it waits for NEXT.
+const BOARD_CROP = Object.freeze({ sx: 740, sy: 55, sw: 520, sh: 390 }); // picture pixels (1280 x 830)
+let ventPic = null;
+const ventPicture = () => (ventPic ||= typeof Image !== "undefined" ? Object.assign(new Image(), { src: VENT_ROOM.picture }) : null);
 function wallPanel(ctx) {
   ctx.fillStyle = "#c3c9d4";
   ctx.fillRect(0, 0, 960, 640);
-  const drew = detectiveWall(ctx, { x0: 30, y0: 30, x1: 930, y1: 610 }, true);
-  return { pic: "eswall", words: [escapeWords("label-mars"), escapeWords("flyer"), escapeWords("label-no")], mars: drew.mars };
-}
-// The reply letter from Mars, big enough to read on a phone, with its huge red NO stamp.
-function letterPanel(ctx) {
-  ctx.fillStyle = "#b98a54";
-  ctx.fillRect(0, 0, 960, 640);
-  esRect(ctx, 110, 30, 740, 580, 8);
-  esPaint(ctx, ES_PAPER, 5);
-  pin(ctx, 480, 44);
-  const [head, ...rest] = escapeWords("letter").split(". ");
-  esWords(ctx, head + ".", 480, 110, 50, ES_INK, "center", 900);
-  let y = 200;
-  const lines = [];
-  for (const s of rest) for (const l of esWrap(ctx, s.endsWith(".") ? s : s + ".", 660, 38)) (lines.push(l), esWords(ctx, l, 160, y, 38, ES_INK, "left", 700), (y += 56));
-  stampNo(ctx, 700, 520, 120);
-  return { pic: "esletter", head, lines, size: 38 };
+  const p = ventPicture(),
+    c = BOARD_CROP,
+    h = 600,
+    w = (h * c.sw) / c.sh;
+  if (p && p.complete && p.naturalWidth) ctx.drawImage(p, c.sx, c.sy, c.sw, c.sh, (960 - w) / 2, 20, w, h);
+  else detectiveWall(ctx, { x0: 60, y0: 20, x1: 900, y1: 620 }, true); // (until the picture has loaded)
+  return { pic: "eswall", words: [escapeWords("flyer")], fromPicture: !!(p && p.complete && p.naturalWidth) };
 }
 // The Guardian Box close-up (the home morning's box view: the lid with MY GARDIAN BOX, the older notes, the rocket,
 // the crayon drawing MY GUARDIANS): his paw slides the pink slip in under the notes, and it is gone from sight.
@@ -562,7 +536,7 @@ function boxPanel(ctx, t) {
   furryArm(ctx, paw, { x: paw.x + 140, y: -80 });
   return { pic: "esbox", tucked: k >= 1, label: sign.join(" "), title };
 }
-export const ESCAPE_PANELS = Object.freeze({ eswall: [wallPanel], esletter: [letterPanel], esbox: [boxPanel] });
+export const ESCAPE_PANELS = Object.freeze({ eswall: [wallPanel], esbox: [boxPanel] });
 
 // ---------- close-ups drawn over the room (the keypad, the snack site, the snack counter) ----------
 /** The room behind a close-up: blurred and darkened, as in the cut-in recipe (docs/CUT-IN-SPEC.md). */

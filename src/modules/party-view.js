@@ -8,25 +8,25 @@ import { spanFor } from "./music-picks.js";
 import { drawNamedGlow } from "./named-glow.js";
 import { micNow } from "./party-stage-walks.js";
 import { partyOnNow, bandTrackNow } from "./party-band-order.js";
-import { HALL, CAST, CAMERA_AIM, BAND_AIM, HALL_SPEAKER, FLYER, P4_SWEEP, sweepAngle, barIsNext } from "./party-hall.js";
+import { HALL, CAST, CAMERA_AIM, BAND_AIM, HALL_SPEAKER, FLYER, P4_SWEEP, sweepAngle } from "./party-hall.js";
 import { drawCones } from "./party-watch.js";
 import { guardLook, guardMark, torchShift } from "./party-guard-look.js";
 import { drawHall, flyerInPaw } from "./party-draw.js";
-import { drawDoorNotes, drawFlyer, drawOutfit, drawPerson, drawMark, cameraLens, BODY_SPOTS, drawGapGlow } from "./party-art.js";
+import { drawDoorNotes, drawFlyer, drawOutfit, drawPerson, drawMark, cameraLens, BODY_SPOTS, pieceStack, bodyWearsShirt } from "./party-art.js";
 import { homeGuardCone } from "./party-alarm.js";
 import { questions } from "./party-question.js";
 import { stareNow, STARE } from "./party-stare.js";
 import { ventTufts, ventTug } from "./party-vent.js";
-import { wornNow, flyingNow, furShows, anyWorn, nextSpot } from "./party-outfit.js";
+import { ventVacuum } from "./vent-vacuum.js";
+import { partyWornLayers, flyingNow, furShows, anyWorn, nextSpot } from "./party-outfit.js";
 import { drawPyramid, drawSnackCloseUp } from "./party-snacks-art.js";
 import { drawSnackPaw } from "./party-snacks-paw.js";
 import { walkArms } from "./party-shirt-art.js";
 import { SONG_LIGHTS } from "./party-dance.js";
-import { drawCountdown, drawFlash, drawBandNotes, drawClap, drawHiccups, drawSpeakerRing, drawLoosePiece, drawHeartCone, liftAt, liftTo, setDownAt, drawPat, drawTv, drawMopsHearts } from "./party-free-art.js";
+import { drawFlash, drawBandNotes, drawClap, drawHiccups, drawSpeakerRing, drawLoosePiece, drawHeartCone, liftAt, liftTo, setDownAt, drawPat, drawTv, drawMopsHearts } from "./party-free-art.js";
 import { TV } from "./party-after-alarm.js";
-import { PHOTO_ROW, tripodOut, bandPosing, photoOpen } from "./party-photo.js";
-import { congaTail, congaBox } from "./party-toys.js";
-import { highlightBox } from "./outline.js";
+import { PHOTO_ROW, tripodOut, bandPosing } from "./party-photo.js";
+import { swayX } from "./party-game-starts.js";
 import { drawCrayonThought } from "./home-morning-art.js";
 import { partyLine } from "./party-lines.js";
 import { bounceHop, bumpMark, drawBump } from "./party-hallway.js";
@@ -143,7 +143,9 @@ export function createView(h) {
     // him as he walks), and it stands where he set it up from then on (Brian 2026-11-25, showing-5 notes 1 and 5).
     const cam = p.people.camera,
       tripodAt = late && tripodOut(p) ? { x: cam.x - 28, y: cam.y + 6 } : null;
-    const outfit = late ? wornNow(p) : null,
+    // on the party floor he sways, a slow dance back and forth (Brian 2026-12-05; his picture only, his feet do not move)
+    const sway = p.scene === "P6" && !p.alarm && p.pose === "stand" ? swayX(t) : 0;
+    const outfit = late ? partyWornLayers(p) : null,
       shake = Math.max((p.vent && p.vent.shake) || 0, p.shake || 0);
     const bartender = a && a.w.id === "bartender" ? { x: a.w.x, y: a.w.y, f: Math.sign(a.w.x - a.w.hx) || -1 } : gone.bartender ? null : { x: (p.bartenderAt || CAST.bartender).x, y: (p.bartenderAt || CAST.bartender).y, f: p.bartenderAt && p.bartenderAt.walk ? 1 : -1, stare: staring("bartender") };
     const m = p.mops;
@@ -152,9 +154,6 @@ export function createView(h) {
       // the party is at night: the hall's night look (night-look.js), its window onto space and FUR alarm kept bright
       picture: nightPicture("hall", h.picture),
       banner: { glow: p.glow || 0 },
-      // the dance spot's outline, while DANCE · circle is on offer (hidden while he dances: Brian 2026-11-25), and not
-      // once the bar is the goal (fix 16): yellow is where to act, so only the bar is outlined then (rule 9)
-      danceRing: LATE.has(p.scene) && !p.dance && !barIsNext(p) && h.spots().some((q) => q.id === "dance"),
       lights: p.lights ? { dim: p.lightK == null ? 1 : p.lightK, color: SONG_LIGHTS[(p.song || 0) % 3] } : null,
       isfred: gone.isfred ? null : p.isfred,
       // (before the band line the stage is Isfred's alone: Brian 2026-11-25)
@@ -184,12 +183,13 @@ export function createView(h) {
       // With fur showing, the cone fills yellow only at the alarm (the stare's step 3, party-stare.js; Brian 2026-11-28:
       // "it's also not clear why the fur alarm goes off when he is in the cones too long"): dashed at the first look.
       fooled: late && (!furShows(p) || !a),
-      squatch: outlineHidden ? { x: s.x, y: s.y, pose: "hidden" } : { x: s.x, y: s.y, f: s.f || 1, walk: e.walkPhase(), pose: p.pose === "peek" ? "peek" : "stand", flyer: p.flyer === "paw", shake, outfit, stare: stare && stare.tuft ? stare.k : 0, hop: bounceHop(p), hatTip: hatTip(p), tug: anyWorn(p) ? ventTug(p, s, nextSpot(p), e.time()) : null },
+      squatch: outlineHidden ? { x: s.x, y: s.y, pose: "hidden" } : { x: s.x + sway, y: s.y, f: s.f || 1, walk: e.walkPhase(), pose: p.pose === "peek" ? "peek" : "stand", flyer: p.flyer === "paw", shake, outfit, stare: stare && stare.tuft ? stare.k : 0, hop: bounceHop(p), hatTip: hatTip(p), tug: anyWorn(p) ? ventTug(p, s, nextSpot(p), e.time()) : null },
       eyes,
       marks,
       shout,
       alarm: !!a && a.phase !== "shout" && a.phase !== "run" && a.phase !== "calm",
       tufts: ventTufts(p),
+      vacuum: ventVacuum(p, HALL.vent),
       // (the fur sign only when fur would go in: in costume the vent tugs a piece, and no fur is named before it shows)
       warning: p.vent && p.vent.t > 0 && p.pose === "stand" && !(LATE.has(p.scene) && anyWorn(p)) ? { k: Math.min(1, p.vent.t * 4) } : null,
       floor: (ctx) => floor(ctx, p, t),
@@ -322,15 +322,6 @@ export function createView(h) {
     for (const f of p.fallen || []) f.to === "plant" && drawLoosePiece(ctx, f.id, f.x, f.y, 22, f.rot);
     drawBump(ctx, bumpMark(p, scale));
     const cam = p.people.camera;
-    // the gap left for him in the front row glows while he can still join (Brian 2026-11-25)
-    // the empty spot behind the last dancer of the conga: the yellow goal line, moving with the line (Brian 2026-11-28, "Conga, yes")
-    const cga = p.conga;
-    cga && cga.on && cga.formed && !cga.joined && !p.closing && p.scene === "P6" && highlightBox(ctx, congaBox(congaTail(cga), scale), t, 3);
-    photoOpen(p) && drawGapGlow(ctx, PHOTO_ROW.squatch.x, PHOTO_ROW.squatch.y, 24 * scale, t);
-    // (fix 16, Brian 2026-11-28: "I'm okay with yellow outlines during party.") the bar, when it is where he goes next
-    barIsNext(p) && highlightBox(ctx, HALL.bar, t, 4);
-    // the camera's three red lights, only during the group photo's count
-    p.shot && p.shot.phase === "count" && !gone.camera && drawCountdown(ctx, cam.x - 28, cam.y + 6, p.shot.n, t);
     const adult = e.hallSizes().adult;
     p.clap > 0 && Object.entries(p.people).forEach(([id, g]) => id !== "camera" && drawClap(ctx, g.x, g.y - tallOf(id, adult) - 14, t));
     const oc = p.people["octopus-guest"];
@@ -372,7 +363,7 @@ export function createView(h) {
     const e = E(),
       t = e.time();
     if (e.room() === "hall" && p.scene === "P9") return void drawCleanOver(ctx, e, p, t, h.guests);
-    if (e.room() === "hall") return void (snackDrawn = p.snack ? drawSnackCloseUp(ctx, p, t, drawSnackPaw) : null);
+    if (e.room() === "hall") return void (snackDrawn = p.snack ? drawSnackCloseUp(ctx, p, t, (c, at, held, reach) => drawSnackPaw(c, at, held, reach, bodyWearsShirt(partyWornLayers(p)))) : null);
     if (e.room() !== "closet") return;
     p.scene === "P1" && p.phase === "home" && drawDoorNotes(ctx, h.homeDoor, t);
     // the band playing next door: a few faint notes drift in under his door (Brian 2026-11-26, showing 7 at 0:46)
@@ -387,10 +378,10 @@ export function createView(h) {
     fh && p.flyer !== "bed" && drawFlyerLit(ctx, { ...fh, glow: homeGlow });
     const
       standing = p.pose === "stand" && e.get("sqPose") === "stand";
-    let wear = p.scene === "P5" ? p.outfit : LATE.has(p.scene) ? wornNow(p) : null;
-    // Mops lifting the piece off his head: it is drawn in the air, not on him.
+    let wear = p.scene === "P5" || LATE.has(p.scene) ? partyWornLayers(p) : null;
+    // Mops lifting the top piece off his head: that piece is drawn in the air, and whatever is under it stays on.
     const lifted = p.lift && p.lift.id ? p.lift : null;
-    lifted && (wear = { ...wear, head: "" });
+    lifted && wear && (wear = { ...wear, head: pieceStack(wear, "head").filter((id) => id !== lifted.id) });
     if (wear && standing) {
       ctx.save();
       drawOutfit(ctx, s.x, s.y, sk, wear, s.f || 1, { arms: walkArms(e.walkPhase()) });

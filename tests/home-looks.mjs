@@ -281,10 +281,17 @@ g.check("Day 2's evening at home is a look stretch, with the label and no bucket
   const d = await state();
   g.check("a double tap on POOP plays the crate egg alone, with no label line", d.egg && !d.look && d.cur !== homeLookLine("sq-label"), d);
   // the egg plays out (every bubble tapped away), then Mops goes back out of the room
+  const said = [];
   for (let i = 0; i < 40 && (await state()).egg; i++) {
+    const s = await state();
+    typeof s.cur === "string" && s.cur.length > 12 && said.push(s.cur);
     await next();
     await tick(4, 0.1);
   }
+  // (Brian 2026-11-30, the POOP egg made one picture: still no label line and no glow left once it is over)
+  await tick(10);
+  const over = await state();
+  g.check("after the double-tap POOP egg: only the egg's line was said, no label line follows, no glow is left, control is back", !said.includes(homeLookLine("sq-label")) && said.length === 1 && !over.egg && !over.look && !over.glow && over.cur === null && over.ctrl, { said, over });
   await page.evaluate(() => { const n = window.__ss.op; n.mo.x = -400; n.moPose = "hidden"; window.__ss.tick(1); });
 }
 const pending = () => page.evaluate(() => window.SSQ.eggState("home-looks", "pending"));

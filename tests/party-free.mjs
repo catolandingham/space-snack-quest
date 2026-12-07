@@ -1,28 +1,27 @@
 /**
- * The party in disguise, P6 (party plan P6; src/modules/party-free.js, party-toys.js, party-snacks.js,
+ * The party in disguise, P6 (party plan P6; src/modules/party-free.js, party-snacks.js,
  * party-dance.js, party-outfit.js), checked at phone size:
  *   - walking in from the dress-up, nobody jumps (Squatch or the cast, 60 at most from one frame to the next),
  *     Isfred stays at the bar, the camera and the octopus where P4 left them, the lights stay down;
  *   - no goal chip and no outline in free play; the guests mill (they move between places, and nobody jumps);
- *   - three songs with a light colour each (the group photo between the first and the second), closing time after the
- *     third (P8b), early closing after the dance and two other toys; the songs last COOL_HAT_SECONDS (180) in all;
+ *   - three songs with a light colour each, each as long as the party's floor time (the clock stops during a game),
+ *     closing time after the third (P8b), or as soon as every game is done; the songs last COOL_HAT_SECONDS (180) in all;
  *   - in a whole disguise a cone shows "?" only and nobody ever looks twice, however long he stands there; with fur
  *     showing, "?" then "!" as in P2;
  *   - nothing tips (Brian 2026-11-24, "Lose it all"): no crooked piece, no warning sign over him, no straightening;
  *     the plants and the vent do nothing to a disguise; a piece comes off only when the pyramid crashes and on the
  *     octopus's second hug, and it flies (it is seen landing, never just gone); with nothing left on, the vent's fur
  *     rule is back;
- *   - the dance: DANCE · circle in the spotlight opens the whole screen with the stick and button hidden and its
- *     own ↺; every tap is a move and the crowd cheers louder; it ends with the song; the guests clap;
- *   - the snacks: GRAB · snacks on the action button at the
- *     bar opens the close-up, each tapped snack is stars, pulling a snack two others stand on topples the pyramid
- *     (the rule and the close-up are checked in tests/party-snack-stack.mjs and tests/party-snacks.mjs), the flying cup knocks a piece off and
- *     everyone stares for 4 seconds; the bartender's two catches; the octopus only after the first minute, his
- *     lines, the first hug is just a hug and the second knocks a piece off; the hallway doorway (not a toy: it does not
- *     count toward early closing): he is bounced back and thinks "I can't go there. Mops will see me." (no beard;
- *     tests/party-round3.mjs measures the bounce);
- *   - the conga: it forms, its route passes the vent once, walking into its tail joins it and tows him, steering
- *     leaves it; ↺ restarts P6 just inside his door with the same outfit and song; sounds named in the plan play.
+ *   - the dance: TALK · dancer opens the whole screen with the stick and button hidden and its own ↺; every glowing
+ *     spot he taps is a move and the crowd cheers louder; "Back to the party" ends it; the guests clap;
+ *   - the snacks: TALK · bartender opens the close-up, each tapped snack is stars, pulling a snack two others stand on
+ *     topples the pyramid (the rule and the close-up are checked in tests/party-snack-stack.mjs and
+ *     tests/party-snacks.mjs), the flying cup knocks a piece off and everyone stares for 4 seconds; the bartender's two
+ *     catches; the octopus only when he talks to him (TALK · octopus), his lines, the first hug is just a hug and the
+ *     second knocks a piece off; the hallway doorway (not a game): he is bounced back and thinks "I can't go there.
+ *     Mops will see me." (no beard; tests/party-round3.mjs measures the bounce);
+ *   - ↺ restarts P6 just inside his door with the same outfit and song; sounds named in the plan play. (The games'
+ *     TALK buttons are checked in tests/party-talk-start.mjs.)
  * Stills at 375 x 812 go to tests/out/party-stills/ (p6-*.png).
  *   node tests/party-free.mjs
  */
@@ -34,9 +33,9 @@ const OUT = join(root, "tests", "out", "party-stills");
 mkdirSync(OUT, { recursive: true });
 const PHONE = { width: 375, height: 812, isMobile: true, hasTouch: true, deviceScaleFactor: 1 };
 const g = await startGame({ port: 9101, name: "party-free" });
+import { talkTo, holdStill, standBeside, WORDS, quickParkour, parkourUp, giveUpParkour } from "./party-talk-helpers.mjs";
 const hall = await import(join(root, "src", "modules", "party-hall.js"));
 const free = await import(join(root, "src", "modules", "party-free.js"));
-const toys = await import(join(root, "src", "modules", "party-toys.js"));
 const vent = await import(join(root, "src", "modules", "party-vent.js"));
 const snacks = await import(join(root, "src", "modules", "party-snacks.js"));
 
@@ -117,19 +116,6 @@ const watchJumps = (page) =>
 
 // ---------- the numbers ----------
 g.check("the songs last COOL_HAT_SECONDS in all, and the pin is 180", free.COOL_HAT_SECONDS === 180 && free.SONG_SECONDS * 3 === 180, free.SONG_SECONDS);
-{
-  // the conga's loop passes near the vent once (one stretch of the route within the vent's reach)
-  let inside = 0,
-    was = false;
-  for (let d = 0; d < 2000; d += 4) {
-    const at = toys.congaAt(d),
-      near = vent.ventDistance(at) <= vent.VENT.near;
-    near && !was && inside++;
-    was = near;
-    if (d > 0 && Math.hypot(at.x - hall.CONGA_ROUTE[0].x, at.y - hall.CONGA_ROUTE[0].y) < 2 && d > 100) break;
-  }
-  g.check("the conga's route passes near the vent once a loop", inside === 1, inside);
-}
 
 // ---------- walking in from the dress-up ----------
 {
@@ -179,17 +165,14 @@ g.check("the songs last COOL_HAT_SECONDS in all, and the pin is 180", free.COOL_
   await page.close();
 }
 
-// ---------- songs, closing, early closing ----------
+// ---------- songs and closing (floor time; the night ends at five games or at the time) ----------
 {
   const { page } = await open("party:P6");
   await place(page, 150, 560);
   await set(page, (p, n, a) => (p.songT = a - 0.3), free.SONG_SECONDS);
-  // the first song's end is the group photo moment (tests/party-round4.mjs); the next song starts when everyone is back
-  let s = await until(page, (q) => q.now.shot && q.now.shot.phase === "settle", 3000);
-  g.check("after the first song's time: the group photo moment (the hall settles first), the band quiet", !!s && s.now.song === 0 && s.now.sound.song === -1, s && [s.now.shot, s.now.song]);
-  await page.evaluate(() => { for (let i = 0; i < 800 && window.__ss.op.ch1PartyNow.shot.phase !== "done"; i++) window.__ss.tick(0.05); });
-  s = await until(page, (q) => q.now.song === 1, 3000);
-  g.check("when everyone is back the band plays the next song (song 2)", !!s, s && s.now.song);
+  // the first song's time is up: the next song starts at once (no photo moment any more)
+  let s = await until(page, (q) => q.now.song === 1, 3000);
+  g.check("when the first song's floor time is up the band plays the next song (song 2)", !!s, s && s.now.song);
   g.check("song 2 sounds", (await played(page)).includes("song1"));
   await still(page, "p6-song-2-light");
   await set(page, (p, n, a) => ((p.song = 2), (p.songT = a - 0.3)), free.SONG_SECONDS);
@@ -200,31 +183,31 @@ g.check("the songs last COOL_HAT_SECONDS in all, and the pin is 180", free.COOL_
   const sp = await until(page, (q) => q.cur === "bub", 8000);
   const jc = await watchJumps(page);
   g.check("into closing time nobody jumps (the guests stay where they milled)", jc.jumps.length === 0, jc);
-  g.check("after the third song: closing time (P8b), the speaker's line", !!s && !!sp && /party's over/.test(sp.text), s && [s.now && s.now.scene, sp && sp.text]);
+  g.check("after the third song's floor time: closing time (P8b), the speaker's line", !!s && !!sp && /party's over/.test(sp.text), s && [s.now && s.now.scene, sp && sp.text]);
   await page.close();
 }
 {
+  // nothing closes the night early on its own: the dance and two other games done, the night runs on until all are done
   const { page } = await open("party:P6");
   await place(page, 150, 560);
-  await set(page, (p) => ((p.done.photo = true), (p.done.conga = true)));
-  await sleep(500);
+  await set(page, (p) => ((p.done.dance = true), (p.done.octopus = true), (p.done.snacks = true)));
+  await sleep(800);
   let s = await st(page);
-  g.check("two toys but no dance: no early closing", s.now.song === 0 && !s.now.early, s.now);
-  await set(page, (p) => (p.done.dance = true));
-  await sleep(600);
+  g.check("three games done, two left: the night goes on", s.now.scene === "P6" && s.now.song === 0, [s.now.scene, s.now.song]);
+  await set(page, (p) => (p.done.official = true));
+  await sleep(800);
   s = await st(page);
-  g.check("danced and two other toys before the group photo's moment: closing waits for the photo", s.now.song === 0 && !s.now.early, [s.now.song, s.now.early]);
-  // the photo moment is over (the second song is playing)
-  await set(page, (p) => ((p.shot = { phase: "done" }), (p.song = 1), (p.songT = 5)));
-  s = await until(page, (q) => q.now.early, 2000);
-  g.check("danced and two other toys: the band goes straight to its last song", !!s && s.now.song === 2, s && s.now);
+  g.check("four done, Hit Balloon (in the build) left: the night goes on", s.now.scene === "P6", s.now.scene);
+  await set(page, (p) => (p.done.balloon = true));
+  await sleep(800);
+  s = await st(page);
+  g.check("all five done: the night ends", s.now.scene === "P8b", s.now.scene);
   await page.close();
 }
 {
-  // Trying the hallway doorway is not a toy (Brian 2026-11-24): the dance, one toy and a push back at the doorway do
-  // not bring closing time early.
+  // Trying the hallway doorway is not a game (Brian 2026-11-24): a push back at the doorway ends nothing.
   const { page } = await open("party:P6");
-  await set(page, (p) => ((p.done.dance = true), (p.done.photo = true), (p.shot = { phase: "done" }), (p.song = 1), (p.songT = 5)));
+  await set(page, (p) => ((p.done.dance = true), (p.song = 1), (p.songT = 5)));
   await place(page, 830, 322);
   await walk(page, 940, 320);
   let s = await until(page, (q) => q.cur === "bub", 6000);
@@ -233,7 +216,7 @@ g.check("the songs last COOL_HAT_SECONDS in all, and the pin is 180", free.COOL_
   await sleep(600);
   s = await st(page);
   g.check("pushed back at the hallway doorway (it happened)", s.now.bounced === 1, s.now.bounced);
-  g.check("the dance, one toy and the hallway doorway: no early closing (the doorway is not a toy)", s.now.song === 1 && !s.now.early && !("hallway" in s.now.done), [s.now.song, s.now.early, s.now.done]);
+  g.check("the dance and the hallway doorway: the night goes on (the doorway is not a game)", s.now.song === 1 && s.now.scene === "P6" && !("hallway" in s.now.done), [s.now.song, s.now.scene, s.now.done]);
   await page.close();
 }
 
@@ -414,8 +397,8 @@ const warningDiscs = (page, ms) =>
   await place(page, hall.HALL.vent.x + 30, hall.HALL.vent.y + 10);
   // (Brian 2026-11-25, showing-5 note 3, and R108: in disguise the vent sucks in his costume, a piece at a time)
   let s = await until(page, (q) => q.now.gone.length >= 1, 4000);
-  const heard = (await played(page)).slice(before).filter((x) => ["fwip", "pieceOff", "suction", "suckIn"].includes(x));
-  g.check("after his first minute, staying at the vent in a whole disguise: it sucks his hat in (the warning, then the piece flies into the grille), and no alarm", !!s && s.now.gone[0] === "head" && !s.now.alarm && heard.includes("suction") && heard.includes("pieceOff"), s && [s.now.gone, s.now.alarm, heard]);
+  const heard = (await played(page)).slice(before).filter((x) => ["fwip", "pieceOff", "suction", "suckIn", "swish"].includes(x));
+  g.check("after his first minute, staying at the vent in a whole disguise: it sucks his hat in (the warning, then the piece flies into the grille), and no alarm", !!s && s.now.gone[0] === "head" && !s.now.alarm && heard.includes("suction") && heard.includes("pieceOff") && heard.includes("swish") && !heard.includes("suckIn"), s && [s.now.gone, s.now.alarm, heard]);
   await sleep(250);
   await still(page, "p6-vent-costume");
   // stepping away, it takes nothing more
@@ -435,12 +418,13 @@ const warningDiscs = (page, ms) =>
 {
   const { page, errors } = await open("party:P6");
   const stars0 = (await st(page)).stars;
-  await walk(page, hall.DANCE_SPOT.x, hall.DANCE_SPOT.y + 4);
-  let s = await until(page, (q) => q.act === "DANCE · circle", 8000);
-  g.check("in the spotlight the button is DANCE · circle", !!s, s && s.act);
+  await holdStill(page);
+  await standBeside(page, "teal");
+  let s = await until(page, (q) => q.act === WORDS.teal, 8000);
+  g.check("beside the teal guest the button is TALK · dancer", !!s, s && s.act);
   await sleep(300);
   const lab = await overSquatch(page);
-  g.check("DANCE · circle: no words are drawn beside the thing (the gold line alone, #110)", !lab.label_ && !lab.label, lab);
+  g.check("TALK · dancer: no words are drawn beside the thing", !lab.label_ && !lab.label, lab);
   await press(page);
   s = await until(page, (q) => q.full, 3000);
   g.check("the dance fills the screen", !!s);
@@ -461,13 +445,17 @@ const warningDiscs = (page, ms) =>
   g.check("every glowing spot he taps is a move, and the crowd cheers louder", s.now.dance.moves === 6 && s.now.dance.cheer > c0, s.now.dance);
   g.check("each move sounds (robot) and the crowd cheers", (await played(page)).filter((x) => x === "robot").length === 6 && (await played(page)).includes("cheer"));
   await still(page, "p6-dance-full-screen");
-  await set(page, (p, n, a) => ((p.songT = a - 0.2), (p.dance.t = 20)), free.SONG_SECONDS);
+  // the routine runs out (the game's own clock, ticked fast), then the two buttons wait; "Back to the party" closes it
+  await page.evaluate(() => { for (let i = 0; i < 1500 && !window.__ss.op.ch1PartyNow.dance.over; i++) window.__ss.tick(0.05); });
+  const endAt = await page.evaluate(() => window.__ss.op.ch1PartyNow.dance.seen.end.back);
+  await page.touchscreen.tap(endAt.x, endAt.y);
   s = await until(page, (q) => !q.full && q.ctrl, 4000);
-  g.check("the dance ends with the song; back in the hall the guests clap", !!s && s.now.done.dance && (await page.evaluate(() => window.__ss.op.ch1PartyNow.clap > 0)), s && s.now.done);
+  g.check("the dance ends on 'Back to the party'; it counts as done, and back in the hall the guests clap", !!s && s.now.done.dance && (await page.evaluate(() => window.__ss.op.ch1PartyNow.clap > 0)), s && s.now.done);
   await still(page, "p6-after-dance-clap");
   // Brian 2026-11-24: "can we have it that you can get a certain number of points for doing macarena correctly?"
   // (before: the dance gave no points). Five stars for each spot tapped in time; six were.
-  g.check("the dance's stars: 5 for each spot he tapped in time", s && s.stars === stars0 + 6 * 5, s && s.stars - stars0);
+  // (Brian 2026-12-01, the 42-star split: the dance pays 3 whole stars in all; six spots at 5 points are 30 of its 250.)
+  g.check("the dance's stars: six spots tapped in time are 30 of the 250 points, which is 0 whole stars of its 3", s && s.stars === stars0 + 0, s && s.stars - stars0);
   g.check("no errors in the dance", errors.length === 0, errors);
   await page.close();
 }
@@ -478,15 +466,16 @@ const warningDiscs = (page, ms) =>
 {
   const { page } = await open("party:P6");
   const L = await page.evaluate(() => window.SSQ.beat("ch1-party").snackLayout());
-  // Away from the bar nothing offers the snacks; at the bar the action button alone does (GRAB · snacks): no ring
+  // Away from the bar nothing offers the snacks; at the bar the action button alone does (TALK · bartender): no ring
   // and no little picture over the pyramid (Brian 2026-11-24).
   await place(page, 600, 560);
   await sleep(400);
   let s = await st(page);
-  g.check("away from the bar, no snack action is offered", s.act !== "GRAB · snacks", s.act);
-  await walk(page, L.spot.x - 20, L.spot.y + 20);
-  s = await until(page, (q) => q.act === "GRAB · snacks", 8000);
-  g.check("walking up to the bar, the action button reads GRAB · snacks", !!s, s && s.act);
+  g.check("away from the bar, no snack action is offered", s.act !== WORDS.bartender, s.act);
+  await holdStill(page);
+  await standBeside(page, "bartender");
+  s = await until(page, (q) => q.act === WORDS.bartender, 8000);
+  g.check("standing by the bartender, the action button reads TALK · bartender", !!s, s && s.act);
   await sleep(300);
   const ringsAtBar = await page.evaluate(async () => {
     // counts round rings stroked in white or near-white (the old paw icon was a white disc with a picture in it)
@@ -503,7 +492,7 @@ const warningDiscs = (page, ms) =>
   });
   g.check("no ring or disc is drawn over the pyramid any more", ringsAtBar === 0 && !("paw" in s.now), ringsAtBar);
   const lab = await overSquatch(page);
-  g.check("GRAB · snacks: no words are drawn beside the thing (the gold line alone, #110)", !lab.label_ && !lab.label, lab);
+  g.check("TALK · bartender: no words are drawn beside the thing", !lab.label_ && !lab.label, lab);
   await still(page, "p6-grab-snacks");
   await press(page);
   s = await until(page, (q) => q.now.snack, 6000);
@@ -521,7 +510,7 @@ const warningDiscs = (page, ms) =>
   };
   await tapSnack(0); // the cake on top: nothing is on it
   s = await until(page, (q) => q.now.snacks.bag === 1, 3000);
-  g.check("a tapped snack goes in the bag and is stars", !!s && s.stars === stars0 + snacks.SNACK_STARS && !s.now.snacks.toppled, s && [s.now.snacks, s.stars - stars0]);
+  g.check("a tapped snack goes in the bag and is stars", !!s && s.stars === stars0 + snacks.snackStarsFor(1) && !s.now.snacks.toppled, s && [s.now.snacks, s.stars - stars0]);
   s = await until(page, (q) => q.cur === "bub", 2000);
   g.check("after his first snack: \"Got one!\"", !!s && s.text === "Got one!", s && s.text);
   await sleep(500);
@@ -529,7 +518,7 @@ const warningDiscs = (page, ms) =>
   await until(page, (q) => q.cur !== "bub", 3000);
   await tapSnack(7); // a middle cup of the counter row: two pies stand on it
   s = await until(page, (q) => q.now.snacks.toppled && !q.now.snack, 4000);
-  g.check("pulling a snack two others stand on topples the pyramid and the zoom pulls back, with no stars for it", !!s && s.stars === stars0 + snacks.SNACK_STARS, s && [s.now.snacks, s.stars - stars0]);
+  g.check("pulling a snack two others stand on topples the pyramid and the zoom pulls back, with no stars for it", !!s && s.stars === stars0 + snacks.snackStarsFor(1), s && [s.now.snacks, s.stars - stars0]);
   await sleep(500);
   await still(page, "p6-pyramid-topples");
   // (if another guest's line comes up meanwhile, the octopus's hiccup for one, he taps it away as a kid would)
@@ -644,15 +633,17 @@ const runAway = (page, secs, stopAt) =>
   }
   const { page } = await open("party:P6");
   await sleep(3000);
-  const oc = (await st(page)).now.people["octopus-guest"];
-  await place(page, oc.x - 60, oc.y);
+  await holdStill(page);
+  await set(page, (p) => (p.ft = 61));
+  await standBeside(page, "octopus-guest");
   await sleep(1500);
   let s = await st(page);
-  g.check("in his first minute the octopus never starts", s.now.oct.mode !== "chase" && s.cur !== "bub", s.now.oct);
+  g.check("standing beside the octopus, even after the first minute, he never starts by himself", s.now.oct.mode !== "chase" && s.cur !== "bub", s.now.oct);
   g.check("before a chase he is his approved picture (no arm is drawn by the game)", (await armStrokes(page)) === 0);
-  await set(page, (p) => (p.ft = 61));
+  g.check("TALK · octopus is on offer", (await until(page, (q) => q.act === WORDS["octopus-guest"], 3000)) !== null);
+  await press(page);
   s = await until(page, (q) => q.cur === "bub", 4000);
-  g.check("after the first minute: \"*hic* Fellow tourist!\"", !!s && s.text === "*hic* Fellow tourist!", s && s.text);
+  g.check("when he talks to the octopus: \"*hic* Fellow tourist!\"", !!s && s.text === "*hic* Fellow tourist!", s && s.text);
   await sleep(200);
   g.check("over the octopus, the name is the game's own \"Tourist\"", (await bubbleName(page)) === "Tourist", await bubbleName(page));
   const arms = await armStrokes(page);
@@ -670,43 +661,34 @@ const runAway = (page, secs, stopAt) =>
   g.check("the first hug is just a hug: nothing comes off, nothing flies, no fur", !!s && s.now.gone.length === 0 && s.now.flying === 0 && !s.now.fur, s && s.now.gone);
   const ob = await overSquatch(page);
   g.check("that thought sits clear of Squatch", !ob.bubble, ob);
+  // Spacesuit Parkour replaces the top-down chase (Brian, Dec 7 2026): after the thought the run comes up; its opening
+  // says "I gotta juke this fool", so the party does not. (tests/parkour-in-story.mjs plays the run itself.)
+  await quickParkour(page);
   await next(page);
-  s = await until(page, (q) => q.cur === "bub" && q.text !== "Those arms will pull off my disguise!", 3000);
-  g.check("then \"I gotta dodge this guy!\"", !!s && s.text === "I gotta dodge this guy!", s && s.text);
-  await next(page);
-  s = await until(page, (q) => q.ctrl && q.now.oct.mode === "chase", 3000);
-  g.check("then the real chase: he has control, the octopus is after him, the chip says \"Squatch: get away until he gives up!\"", !!s && s.chip === "Squatch: get away until he gives up!" && s.now.scene === "P6", s && [s.ctrl, s.now.oct, s.chip]);
-  // before the chase, he hiccups on the spot a moment (the kid's head start)
-  const o1 = s.now.people["octopus-guest"];
-  await sleep(700);
-  const o2 = (await st(page)).now.people["octopus-guest"];
-  g.check("at the chase's start he stays where he is for a moment (a head start)", Math.hypot(o1.x - o2.x, o1.y - o2.y) < 2, [o1, o2]);
-  // the kid runs: the chase lasts its 20 seconds, then he is bored
-  const r = await runAway(page, 26, "back");
-  g.check("kept away from, he chases until his 20 seconds are up, then stands bored (arms still out as the sigh starts)", r.boredAt >= 20 && r.boredAt < 20.2 && r.armsAtBored > 0.9 && r.hugs === 1, r);
-  g.check("chasing, he never jumps (his longest step in a tick is his walking pace)", r.maxStep <= octo.OCT_SPEED * 0.05 + 0.5, r.maxStep);
-  g.check("his bored sigh sounds", (await played(page)).includes("huff"));
-  g.check("bored, his arms drop before he walks off", r.mode === "back" && r.arms < 0.2, [r.mode, r.arms]);
-  const back = await runAway(page, 30, "snacks");
-  g.check("then he walks back to the snacks (seen walking all the way, no jump)", back.mode === "snacks" && Math.hypot(back.at[0] - hall.OCTOPUS_SNACKS.x, back.at[1] - hall.OCTOPUS_SNACKS.y) < 3 && back.maxStep <= octo.OCT.stroll * 0.05 + 0.5, back);
-  g.check("back at the snacks he is his approved picture again (no arm drawn by the game)", (await armStrokes(page)) === 0);
-  // with his real rest between chases (nothing zeroed): he rests, and comes again without his lines
-  const o3 = (await st(page)).now.people["octopus-guest"];
-  await place(page, o3.x - 60, o3.y - 30);
-  let lines = 0;
-  s = await until(page, (q) => q.now.oct.hugs === 2, 30000, async (q) => q.cur === "bub" && (lines++, await next(page)));
-  g.check("after his real rest he chases again, with no lines this time", !!s && lines === 0, [s && s.now.oct, lines]);
-  // closing time waits for the squeeze: the last song ends in the middle of the hug
-  await set(page, (p, n, a) => ((p.song = 2), (p.songT = a)), free.SONG_SECONDS);
-  await sleep(250);
+  const saw = [];
+  s = await until(page, (q) => (q.cur === "bub" && saw.push(q.text), q.now.oct.mode === "parkour"), 4000);
+  g.check("then Spacesuit Parkour starts (no top-down chase, no \"I gotta juke this fool.\" from the party)", !!s && (await parkourUp(page)) && saw.every((t) => t === "Those arms will pull off my disguise!"), [s && s.now.oct, saw]);
+  // the party's clock stands still under the run, so closing time cannot come in the middle of it
+  await set(page, (p, n, a) => ((p.song = 2), (p.songT = a - 0.2)), free.SONG_SECONDS);
+  await sleep(500);
   s = await st(page);
-  g.check("the last song ending in the middle of a hug: closing time waits for him to be let go", s.now.scene === "P6" && s.now.oct.mode === "hug" && s.now.gone.length === 0, [s.now.scene, s.now.oct]);
+  g.check("the last song's time almost up while the run is up: closing time waits for it", s.now.scene === "P6" && s.now.oct.mode === "parkour", [s.now.scene, s.now.oct]);
   await set(page, (p) => ((p.song = 0), (p.songT = 0)));
-  s = await until(page, (q) => q.now.oct.mode !== "hug", 4000);
-  await sleep(120);
+  g.check("GIVE UP brings him back to the party with control", await giveUpParkour(page));
   s = await st(page);
-  g.check("the second hug knocks a piece off as he lets go (it flies), and he goes back to the snacks", !!s && s.now.gone.length === 1 && s.now.flying === 1 && s.now.oct.mode === "back" && (await played(page)).includes("pieceOff"), s && [s.now.gone, s.now.flying, s.now.oct]);
-  await still(page, "p6-octopus-second-hug");
+  g.check("after the run the octopus counts as done and walks back to his snacks", s.now.done.octopus && (s.now.oct.mode === "back" || s.now.oct.mode === "snacks"), [s.now.done, s.now.oct]);
+  const back = await runAway(page, 30, "snacks");
+  g.check("he walks back to the snacks (seen walking all the way, no jump)", back.mode === "snacks" && Math.hypot(back.at[0] - hall.OCTOPUS_SNACKS.x, back.at[1] - hall.OCTOPUS_SNACKS.y) < 3 && back.maxStep <= octo.OCT.stroll * 0.05 + 0.5, back);
+  g.check("back at the snacks he is his approved picture again (no arm drawn by the game)", (await armStrokes(page)) === 0);
+  // talking to him again starts the run again at once, with no lines and no hug
+  let lines = 0;
+  await quickParkour(page);
+  await talkTo(page, "octopus-guest");
+  s = await until(page, (q) => q.now.oct.mode === "parkour", 4000, async (q) => q.cur === "bub" && (lines++, await next(page)));
+  g.check("talking to him again starts the run again, with no lines and no hug", !!s && lines === 0 && s.now.oct.hugs === 1 && (await parkourUp(page)), [s && s.now.oct, lines]);
+  g.check("GIVE UP again", await giveUpParkour(page));
+  s = await st(page);
+  g.check("nothing was knocked off by the octopus (the run takes his hat only inside it)", s.now.gone.length === 0 && !s.now.fur, s.now.gone);
   await page.close();
 }
 {
@@ -738,22 +720,24 @@ const runAway = (page, secs, stopAt) =>
     return out;
   });
   g.check("while the pyramid crashes and everyone stares, the octopus says nothing and stays at the snacks", seen.bub === 0 && seen.chase === 0 && seen.stared > 40 && seen.gone === 1, seen);
-  s = await until(page, (q) => q.cur === "bub" || !!q.now.alarm, 4000);
-  g.check("once the stare is over the party goes on (the octopus starts, or a guest sees his fur)", !!s, s && [s.text, s.now.alarm]);
+  await sleep(1500);
+  s = await st(page);
+  g.check("once the stare is over the octopus still waits at the snacks until Squatch talks to him", s.now.oct.mode === "snacks" && s.cur !== "bub", [s.now.oct, s.cur]);
   await page.close();
 }
 {
-  // An alarm in the middle of a chase: his arms drop and nothing holds Squatch.
+  // While Spacesuit Parkour is up the party waits under it: fur showing then raises no alarm.
   const { page } = await open("party:P6");
   await sleep(3000);
-  const oc = (await st(page)).now.people["octopus-guest"];
   await set(page, (p) => ((p.ft = 61), (p.oct.said = true)));
-  await place(page, oc.x - 100, oc.y - 20);
-  let s = await until(page, (q) => q.now.oct.mode === "chase", 4000);
+  await quickParkour(page);
+  await talkTo(page, "octopus-guest");
+  let s = await until(page, (q) => q.now.oct.mode === "parkour", 6000);
   await set(page, (p) => (p.lostPieces = ["head"]));
   await place(page, 770, 455);
-  s = await until(page, (q) => q.now && q.now.alarm, 5000);
-  g.check("an alarm during a chase: the octopus drops his arms and gives up", !!s && s.now.oct.mode === "back" && s.now.oct.arms === 0, s && s.now.oct);
+  await sleep(1500);
+  s = await st(page);
+  g.check("while the run is up nothing at the party moves on: no alarm", !s.now.alarm && s.now.oct.mode === "parkour", s.now.oct);
   await page.close();
 }
 
@@ -775,44 +759,15 @@ const runAway = (page, secs, stopAt) =>
   await page.close();
 }
 
-// ---------- the conga ----------
-{
-  const { page } = await open("party:P6");
-  await place(page, 700, 600);
-  await set(page, (p, n, a) => (p.songT = a), toys.CONGA.start);
-  let s = await until(page, (q) => q.now.conga && q.now.conga.formed, 15000);
-  g.check("the conga forms (its dancers walk to it, nobody jumps)", !!s);
-  await sleep(1500);
-  await still(page, "p6-conga");
-  const tail = await page.evaluate(() => {
-    const p = window.__ss.op.ch1PartyNow;
-    return p.people.backpack;
-  });
-  await place(page, tail.x - 10, tail.y + 30);
-  s = await until(page, (q) => q.now.conga.joined, 4000);
-  g.check("walking into its tail joins it", !!s && s.now.done.conga);
-  const a = await st(page);
-  await sleep(1500);
-  const b = await st(page);
-  g.check("in the line he is towed along", Math.hypot(a.x - b.x, a.y - b.y) > 30, [a.x, a.y, b.x, b.y]);
-  await still(page, "p6-conga-towed");
-  const here = await st(page);
-  s = await until(page, (q) => !q.now.conga.joined, 3000, async () => walk(page, here.x, Math.min(600, here.y + 80)));
-  g.check("steering away leaves the line", !!s);
-  await page.close();
-}
-
 // ---------- the dance's way out ----------
 {
   const { page } = await open("party:P6");
-  await walk(page, hall.DANCE_SPOT.x, hall.DANCE_SPOT.y + 4);
-  await until(page, (q) => q.act === "DANCE · circle", 8000);
-  await press(page);
+  await talkTo(page, "teal");
   await until(page, (q) => q.full, 3000);
   await page.touchscreen.tap(375 - 36, 36);
   const s = await until(page, (q) => !q.full && q.ctrl, 2000);
   g.check("the dance has a way out: its close button ends it at once and gives control back", !!s && !s.now.dance, s && s.now);
-  g.check("with no moves made it does not count as a dance (no early closing from it)", !!s && !s.now.done.dance, s && s.now.done);
+  g.check("with no moves made it does not count as a dance (it is not one of the games done)", !!s && !s.now.done.dance, s && s.now.done);
   await page.close();
 }
 
@@ -830,9 +785,7 @@ const runAway = (page, secs, stopAt) =>
 
 {
   const { page } = await open("party:P6");
-  await walk(page, hall.DANCE_SPOT.x, hall.DANCE_SPOT.y + 4);
-  await until(page, (q) => q.act === "DANCE · circle", 8000);
-  await press(page);
+  await talkTo(page, "teal");
   await until(page, (q) => q.full, 3000);
   await page.touchscreen.touchStart(34, 34);
   await sleep(1000);

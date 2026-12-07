@@ -67,7 +67,6 @@
           nightSeen: !1,
           wardrobe: "closed",
           ch1D: !1,
-          ch1Duct: !1,
           ch1Night: !1,
           ch1Ship: !1,
           ch1Crew: "",

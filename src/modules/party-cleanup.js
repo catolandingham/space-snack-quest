@@ -27,6 +27,8 @@
  * PLACEHOLDER for Brian.
  */
 import { partyLine } from "./party-lines.js";
+import { pieceStack } from "./party-art.js";
+import { STAR_SPLIT } from "./star-split.js";
 import { HALL, HALL_SOLIDS, HALL_DOOR, HALL_DOOR_OPENING, inHallDoorway, MOPS_IN, CAST, HOME_ROOM } from "./party-hall.js";
 import { PHOTO_ROW, polaroidLayout } from "./party-photo.js";
 import { snackRecord } from "./party-snacks.js";
@@ -37,8 +39,8 @@ import { cutawaySteps } from "./cutaway.js";
 // a patch comes clean; `full`: how many patches fill the beard; `tuftReach`: how near the beard a tuft is mopped;
 // `fur`: seconds after his first wring before the first tuft shows; `slide`: the vent taking the first tuft;
 // `heart`: the heart that rises and pops; `walk`: scripted walks; `spark`: a sparkle's life.
-export const CLEAN = Object.freeze({ cell: 30, x0: 45, x1: 800, y0: 300, y1: 610, reach: 34, full: 40, tuftReach: 40, fur: 1.5, slide: 1.4, heart: 1.1, walk: 170, spark: 0.6, badge: 2.6, bonus: 20, fly: 1 });
-// (`bonus`: the stars for a spotless hall, once; `fly`: the "+N" flight to the count. PLACEHOLDERS for Brian, fix 26.)
+export const CLEAN = Object.freeze({ cell: 30, x0: 45, x1: 800, y0: 300, y1: 610, reach: 34, full: 40, tuftReach: 40, fur: 1.5, slide: 1.4, heart: 1.1, walk: 170, spark: 0.6, badge: 2.6, bonus: STAR_SPLIT.party.clean, fly: 1 });
+// (`bonus`: the stars for a spotless hall, once; `fly`: the "+N" flight to the count. 3 of the 42 stars, Brian 2026-12-01.)
 // Where the beard's tip is from his feet as the hall draws him (his beard hangs in front of his chest, game px at the
 // hall's Mops size): `dx` ahead of him, `dy` down.
 export const BEARD_TIP = Object.freeze({ dx: 36, dy: 0 });
@@ -348,8 +350,9 @@ export function createCleanup(h) {
     // the hat comes off the floor (it is in his hoof now)
     c.find.kind === "hat" && (p.fallen = (p.fallen || []).filter((f) => !(f.id === "tophat" && f.to === "floor")));
     if (c.find.kind === "photo") {
-      // the Polaroid close-up: tap his shirt, then his feet (pointer)
-      c.close = { step: "shirt", t: 0 };
+      // the Polaroid close-up: tap his shirt, then his feet (pointer). No shirt on him: the feet, and no line about a shirt.
+      const shirtOn = pieceStack(p.outfit, "body").includes("shirt") && !(p.lostPieces || []).includes("body") && !(p.lostIds || []).includes("shirt");
+      c.close = { step: shirtOn ? "shirt" : "feet", t: 0 };
       return;
     }
     e.queue([...(c.find.kind === "hat" ? [h.say("mops", "mops-my-hat")] : []), ...gasp()]);

@@ -31,7 +31,7 @@
  */
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
-import { startGame, root } from "./game-page.mjs";
+import { startGame, root, GIFT_HELPER } from "./game-page.mjs";
 
 const linesFile = join(root, "src", "modules", "home-morning-lines.js");
 const { HOME_MORNING_LINES = [] } = existsSync(linesFile) ? await import(linesFile) : {};
@@ -42,6 +42,7 @@ const LUNCH = "He forgot his lunch!";
 const g = await startGame({ port: 9743, name: "home-morning" });
 const { page, errors } = await g.open("?ch=1", { width: 375, height: 812, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
 await page.evaluate(() => window.__ss.lockedReady);
+await page.evaluate(GIFT_HELPER);
 // Sound on, as a player taps it (the music's cue is only followed while sound is on).
 await new Promise((r) => setTimeout(r, 1200));
 await page.click("#ss-sound");
@@ -60,6 +61,7 @@ const asleep = await page.evaluate(() => {
   window.SSQ.engine().tvStory();
   const bed = window.SSQ.beat("ch1-bedtime-story");
   for (let i = 0; i < 6000; i++) {
+    window.__playGift && window.__playGift();
     if (bed.debug().phase === "fade") return true;
     ss.tick(0.05);
     const c = n.cur;
@@ -85,7 +87,10 @@ const run = !(registered && asleep)
         const next = () => ((n.bt = 1), ss.opTap());
         out.shownBefore = ss.shown();
         // the bedtime story's sleep, then Day 2 starts (no tap)
-        for (let i = 0; i < 400 && !n.ch1Day2; i++) ss.tick(0.05);
+        for (let i = 0; i < 400 && !n.ch1Day2; i++) {
+          ss.tick(0.05);
+          n.cur && n.cur.k === "card" && ((n.bt = 1), ss.opTap());
+        }
         out.day2 = !!n.ch1Day2;
         // 1. the wordless parts: count how long each plays, and that nothing waits for a tap
         let phase = step(),
@@ -109,6 +114,13 @@ const run = !(registered && asleep)
               ss.drawFrame();
               out.paLines6 = !!(d().drew && d().drew.speakerLines);
             }
+            next();
+            continue;
+          }
+          // the goodbye at the door (goodbyes.js): Mops's half, then Squatch's (asleep), each waits for NEXT
+          if (n.cur && n.cur.k === "bub" && ["mops", "sq"].includes(n.cur.b.who) && step() === "mopsOut") {
+            (out.goodbye = out.goodbye || []).push([n.cur.b.who, n.cur.b.text]);
+            (ss.tick(0.05), (out.byeAway = out.byeAway || []).push(window.SSQ.homeBucketAway())); // (the bucket is out of the room through every goodbye bubble)
             next();
             continue;
           }
@@ -341,6 +353,13 @@ g.check("night to morning plays by itself: the room goes dark and comes back (2 
 g.check("Day 2: Mops takes his bucket to work: he butts it out of the door with his head down (he reaches the right of the room with it), and the room has no bucket once he is gone", R.buttDx > 700 && R.headDrop >= 8 && R.awayAtWake === true, { buttDx: R.buttDx, headDrop: R.headDrop, awayAtWake: R.awayAtWake });
 g.check("Mops gets up and walks out by himself (getting up 2 to 4 s; walking out, butting his bucket along, 2 to 9 s)", mopsUpPart && mopsUpPart.secs >= 2 && mopsUpPart.secs <= 4 && mopsOutPart && mopsOutPart.secs >= 2 && mopsOutPart.secs <= 9, { mopsUpPart, mopsOutPart });
 g.check("he wakes, stretches, hops out over the crate's side and walks to the rocket by himself (2 to 4 s)", wake && wake.secs >= 2 && wake.secs <= 4 && R.stretched && R.hop > 2, { wake, stretched: R.stretched, hop: R.hop });
+{
+  // (Brian 2026-11-30: the Day 2 goodbye saying, goodbyes.js: at the door, before he goes; the catch/Squatch joke first)
+  const { goodbyeBubbles } = await import(join(root, "src", "modules", "goodbyes.js"));
+  const want = goodbyeBubbles("day2");
+  g.check("Day 2 (goodbye sayings): the bucket stays out of the room through every goodbye bubble (it does not pop back while Mops stands at the door)", (R.byeAway || []).length === want.length && R.byeAway.every((a) => a === true), R.byeAway);
+  g.check("Day 2 (goodbye sayings): at the door Mops says the joke (\"...doesn't rhyme\"), then \"Be a good sir...\" and Squatch answers \"...hide your fur!\", one bubble at a time, in that order", JSON.stringify(R.goodbye) === JSON.stringify(want) && want.map((w) => w[1]).slice(-2).join("|") === "Be a good sir...|...hide your fur!" && want[2][0] === "mops" && want[3][0] === "sq", { got: R.goodbye, want });
+}
 g.check("the wordless parts have nothing to tap and no line (no control, no bubble but the PA's)", R.tapsDuringWordless === 0, R.tapsDuringWordless);
 // One night: the morning starts where the bedtime story ended (dark, Squatch asleep in the crate under the blanket,
 // Mops asleep on his back beside it, drawn by the morning, Brian 2026-11-26 #33).
@@ -562,6 +581,9 @@ const mid = await page.evaluate(() => {
   // (the PA is three bubbles since the line review, 2026-11-28)
   for (let i = 0; i < 3; i++) (next(), tick(0.3));
   tick(18); // (12 s before Mops butted his bucket out of the door, bucket-butt.js)
+  // (at the door the goodbye saying waits for NEXT, goodbyes.js: Mops's half, Squatch's, with a joke before them on Day 2)
+  for (let i = 0; i < 6 && n.cur && n.cur.k === "bub"; i++) (next(), tick(0.3));
+  tick(8);
   out.nightThen = after();
   open(22);
   hm.start();
@@ -662,7 +684,8 @@ const slip = await page.evaluate(() => {
     box = hm.debug().box;
   const put = ss.offerNow();
   put && put.f();
-  for (let i = 0; i < 400 && n.sqPose !== "sleep"; i++) ((n.cur && ((n.bt = 1), ss.opTap())), ss.tick(0.05));
+  // (until he lies down for the night; the run on into pickup morning, where the closet stands open again, is not "bedtime")
+  for (let i = 0; i < 400 && n.sqPose !== "sleep" && n.sqPose !== "lie"; i++) ((n.cur && ((n.bt = 1), ss.opTap())), ss.tick(0.05));
   return { offer, open, box, put: put ? put.verb + " · " + put.cap : "", slip: n.ch1Escape && n.ch1Escape.slip, after: n.wardrobe };
 });
 g.check("hiding the pink slip later: the closet opens on the Guardian Box (with the gift) and the slip goes in, then the door shuts at bedtime", slip.offer === "OPEN · closet" && slip.open === "open" && slip.box && slip.box.where === "closet" && slip.box.gift && slip.put === "PUT IN · box" && slip.slip === "box" && slip.after === "closed", slip);

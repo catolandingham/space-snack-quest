@@ -20,6 +20,7 @@
  * Its own small file, with no imports from morning.js or cutaway.js (they import it: the music notes are shared).
  */
 import { spanFor } from "./music-picks.js";
+import { STAR_SPLIT } from "./star-split.js";
 
 const span = () => spanFor("morning") || {};
 /** The sung "I'm floating in space" times (seconds into the song), and where the chorus ends. */
@@ -53,7 +54,7 @@ export const SING = Object.freeze({
   // tap from this long before a lyric to this long after it is on time.
   onTimeBefore: 1.5,
   onTimeAfter: 0.4,
-  stars: 10, // what an on-time tap pays, once (Brian, 2026-11-30: "seems like it should be 10 stars maybe??")
+  stars: STAR_SPLIT.other.sing, // what an on-time tap pays, once (1 of the 42: Brian, 2026-12-01, the split)
 });
 
 /** The first lyric time at or after song time `s` (less the lead), or null when none is near enough (SING.waitMost). */

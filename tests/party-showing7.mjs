@@ -15,8 +15,8 @@
  *         notes rise from them and they bob on their song's beat; the wall speaker shows no ring while the band plays.
  *   0:46  "We should see music notes floating in from the door here": at home while the band plays next door, faint
  *         notes drift in under his door.
- *   (0:51, the flyer keeps its size as it slides under the bed: tests/party-flyer.mjs. 1:05, the shirt is needed for
- *   a disguise: tests/party-scenes.mjs.)
+ *   (0:51, the flyer keeps its size as it slides under the bed: tests/party-flyer.mjs. 1:05, the shirt used to be
+ *   required for a disguise. Brian 2026-12-06: nothing is required. tests/dress-up-closet.mjs.)
  *   node tests/party-showing7.mjs
  */
 import { join } from "node:path";
@@ -100,7 +100,7 @@ const g = await startGame({ port: 9474, name: "party-showing7" });
   const thoughts = run.bubbles.filter((q) => q.who === "sq");
   g.check(
     "0:05 Squatch's thoughts in the plant: three thin circles, shrinking toward him, the last one inside the plant's leaves",
-    thoughts.length === 3 && thoughts.every((q) => q.tail.kind === "thought" && q.tail.circles.length === 3 && q.tail.circles[0].r > q.tail.circles[2].r && inside(q.tail.end, plant) && JSON.stringify(q.target) === JSON.stringify(plant)),
+    thoughts.length === 2 && thoughts.every((q) => q.tail.kind === "thought" && q.tail.circles.length === 3 && q.tail.circles[0].r > q.tail.circles[2].r && inside(q.tail.end, plant) && JSON.stringify(q.target) === JSON.stringify(plant)),
     thoughts.map((q) => q.tail),
   );
   g.check("0:05 everyone else's bubble keeps a pointed tail", run.bubbles.filter((q) => q.who !== "sq").every((q) => q.tail.kind === "speech"), run.bubbles.map((q) => [q.who, q.tail && q.tail.kind]));

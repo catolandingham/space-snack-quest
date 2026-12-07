@@ -29,6 +29,7 @@ Before sending Brian any picture, check everything visible in it against the app
 4. Nothing is named before it is shown; what a line mentions is visible and glows soft white while the line is on screen (named-glow.js). Yellow means only "go here and act" (Brian, 2026-11-28).
 5. Draw it, don't describe it. No narration in parentheses.
 6. Script lines are word for word from the spine. New or changed lines need Brian's yes.
+   A line approved in Brian's own words is never rewritten in a batch review. Any proposed line change is shown to him old words next to new words, one by one (2026-11-30: 'You know I don't have opposable thumbs.' became 'I can't hold the cards.' in an 'All as suggested' batch).
 7. Squatch talks to no stranger until Chapter 4.4. Singing only at lure spots and scripted bond moments.
 8. Everyone who can see Squatch reacts every time, and shows a cone or an eye.
 9. Every sighting has a felt consequence. Audits judge meaning; a string match is never a pass.
@@ -37,6 +38,7 @@ Before sending Brian any picture, check everything visible in it against the app
 12. Every side quest is funny or moves the story.
 13. Never show an outcome without the event that caused it.
 14. Locked room pictures. The rule in docs/locked-rooms/README.md, word for word: "Do not redraw a room freehand, and do not change these files, without Brian's yes and a new locked version." Mops's beard is his mop; no separate mop prop. Do not replace or restyle a locked picture. Any visual change needs Brian's approval first.
+15. No Squatch eyes in vents or grilles anywhere (Brian, 2026-11-28 and 2026-11-30). No picture, inset or cutaway of his eyes at a vent, grille or grate; he waits out of sight.
 
 ## Conventions
 - Capture: one rule everywhere. Seen, alarm, security comes, time to hide, "They lost you" if hidden;
@@ -45,7 +47,7 @@ Before sending Brian any picture, check everything visible in it against the app
 - Prompts: every action reads "VERB · thing" (for example "HIDE · crate", "BUY · soup 30"), and the thing
   is visible where the prompt sits. The chip names who acts: "Mops: walk to the diner door."
 - A ring and its trigger come from the same spot entry. Never hand-type a ring box.
-- Every yellow outline goes round what is really drawn that frame, padded a little: a locked picture's thing traced or boxed from its pixels, a thing the game draws from its own drawing (`src/modules/drawn-bounds.js`). Never a hand-typed box round a drawn thing, and only the real pixels of someone standing in front of the thing (feet below its floor line) cover its line, never a box round him (Brian 2026-11-28, fixes 66 to 68: the line round Mops cut across his face, the poster's line half vanished as he walked up, the bucket's line sat off the bucket).
+- Every yellow outline of a thing in a picture or one the game draws is the rubber band (`bandPoints` and `bandOutline` in `src/modules/outline.js`): the convex hull of its drawn pixels, padded 4 px, at most 12 straight dashed sides with slightly rounded corners, never a line that follows a figure's every bump (Brian 2026-12-05, picked "Band" from stills). A flat rect (doorway, wall) or a person or box the game draws keeps a rounded box (`plainOutline`). It goes round what is really drawn that frame, padded a little: a locked picture's thing boxed from its pixels, a thing the game draws from its own drawing (`src/modules/drawn-bounds.js`). Never a hand-typed box round a drawn thing, and only the real pixels of someone standing in front of the thing (feet below its floor line) cover its line, never a box round him (Brian 2026-11-28, fixes 66 to 68: the line round Mops cut across his face, the poster's line half vanished as he walked up, the bucket's line sat off the bucket).
 - Every switch between Squatch and Mops goes through switchTo(who, why) and is announced.
 - HUD: page text in fixed zones (top left: chapter, ↺, the sound button, stars; top center: goal chip; top right: faces, shown only
   where a switch to the other character is possible, Brian 19a),
@@ -56,6 +58,7 @@ Before sending Brian any picture, check everything visible in it against the app
   It does not check text drawn in the canvas.
 - Menu and result screens (the title, the Continue screen, the end-of-chapter scoreboard) hide the joystick and the big ACTION/NEXT button (Brian, 2026-11-29; the one exception to 2026-11-23 "always show controls"). A screen calls `menuScreen(name, on)` from `src/modules/menu-screen.js`; do not hide them any other way.
 - Easter eggs (optional taps, `src/modules/egg-*.js`) have no yellow anywhere and no finger margin round their thing: a pale-yellow stroke on the crate's POOP scratch read as a yellow arrow on every home goal (tests/every-goal-has-target.mjs), and a 12 px margin round the bucket stole the morning's walk up to Mops (tests/morning-order.mjs), 2026-11-28.
+- His eyes peek out of hiding places (plants, crates, the mailbox slot); keep them (Brian, 2026-11-30). Draw them after the thing they peek out of is painted, and check with real pixels (`tests/plant-eyes-show.mjs`): a test that only sees the drawing called passed while a cutout covered them.
 - A new key idea is taught once with a zoom-in card (spotlight on the thing, one line): teach(id, at).
 - A cutscene or opening that can be skipped uses the game's SKIP button and its rule (`src/modules/skip.js`: up 3 s in, white, top right), never a tap-anywhere skip of its own (Brian 2026-12-07, the parkour opening).
 - A test reads a run's results right after that run: a check added between a run and the reads that judge it changes what they read (2026-12-07: new slide checks left the lunge check judging a 1-second run). A sim bot treats a pattern's pieces (one `group`) as one obstacle (2026-12-07: a per-piece bot halved the careful sim's survival).

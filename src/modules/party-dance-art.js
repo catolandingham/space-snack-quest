@@ -10,7 +10,7 @@
  * He is drawn once: a pose's arms are his arms, and his paws are drawn again on top of his clothes so the paw on
  * the spot always shows (Brian 2026-11-24: "two sets of arms ... two sets of shoes").
  */
-import { drawBand, drawOutfit, oval, line } from "./party-art.js";
+import { drawBand, drawOutfit, oval, line, bodyWearsShirt } from "./party-art.js";
 import { bootsOnFeet } from "./party-outfit.js";
 import { drawSquatchArt, armEnds, SQUATCH_LOOK } from "./squatch-art.js";
 import { DANCE, SONG_LIGHTS, ROUTINE_LENGTH, danceSquatch, danceBand, onScreen, spotOnScreen, spotStanding, spotNow, ringLeft, ringRadius, unit } from "./party-dance.js";
@@ -173,7 +173,7 @@ export function drawDanceCloseUp(ctx, w, h, guestArt, outfit, t, d, song = 0) {
   // His forearms and paws again, over what he wears: a paw on his belly or his hip is on top of his shirt, with
   // the arm that put it there, never a paw by itself (the same arm, drawn along itself: still one pair of arms).
   // In the party shirt the long sleeves are those arms (drawOutfit draws them last, with his paws out of the cuffs).
-  (outfit && outfit.body === "shirt" ? [] : armEnds(arms)).forEach((a, i) => {
+  (bodyWearsShirt(outfit) ? [] : armEnds(arms)).forEach((a, i) => {
     if (a.elbow !== a.hand)
       for (const [lw, color] of [
         [3.6 * sc + Math.max(2, sc * 0.5) * 2, INK],

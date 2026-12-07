@@ -2,6 +2,7 @@
  * The round 9 line review, approved by Brian on 2026-11-28 ("All as suggested", Snack Quest Chat): the word swaps, the
  * lines split into two or three bubbles (same words), the LOCKUP card's cause on two lines, "mops-know" out of the
  * fight, and his crayon Guardians in a thought bubble while he asks "And why can't the Guardians and I be together?".
+ * Six of its swaps were put back to Brian's own words on 2026-11-30 (RESTORED below): the batch never showed him the old words.
  *   node tests/line-review-fixes.mjs
  */
 import { readFileSync } from "node:fs";
@@ -26,15 +27,10 @@ const { LUNCH_LINES } = await mod("lunch-sneak-lines.js");
 const { bedLine } = await mod("bedtime-story-lines.js");
 const { SNACK } = await mod("snack-name.js");
 const WANT = [
-  [PARTY_LINES, "banner-1", "ROBOT VISITORS!"],
-  [PARTY_LINES, "sq-juke", "I gotta dodge this guy!"],
-  [PARTY_LINES, "guard-poker", "You coming to card night?"],
-  [PARTY_LINES, "mops-thumbs", "I can't hold the cards."],
-  [PARTY_LINES, "mops-wookiee", "Sure. I'm hiding a big hairy guy in here."],
   [PARTY_LINES, "isfred-hello", "Let's give a big hello"],
   [PARTY_LINES, "isfred-hello-2", "to our friends from Bleep-Bloop Robotics!"],
   [PARTY_LINES, "isfred-helpers", "Soon their helper robots will be here."],
-  [PARTY_LINES, "isfred-helpers-2", "They'll do the heavy work."],
+  [PARTY_LINES, "isfred-helpers-2", "They'll do the janitor work."],
   [EVENING_LINES, "sq-floors", "These floors won't mop themselves..."],
   [BAY_LINES, "robot-copies", "Left one of the copies in the office."],
   [BAY_LINES, "robot-copies-2", "What do I do with the other two?"],
@@ -43,7 +39,6 @@ const WANT = [
   [HOME_MORNING_LINES, "pa-morning", "Good morning, Stormtop!"],
   [HOME_MORNING_LINES, "pa-morning-2", "Ganitor Mops to the party hall."],
   [HOME_MORNING_LINES, "pa-morning-3", "The new robot janitors arrive today!"],
-  [LUNCH_LINES, "mops-one-snack", "Grab one snack. That's the rule."],
   [ESCAPE_LINES, "robot-efficient", "WE ARE MUCH FASTER."],
   [ESCAPE_LINES, "robot-hq", "THE BOSSES ONLY COUNT FAST."],
   [ESCAPE_LINES, "robot-order", "The bosses got the order form."],
@@ -54,6 +49,19 @@ const WANT = [
 ];
 const wrong = WANT.filter(([list, id, text]) => find(list, id).text !== text || find(list, id).status !== "approved" || !/All as suggested/.test(find(list, id).source || "")).map(([, id]) => id);
 g.check("every approved word swap and split is in its lines file, approved, with the line review as its source", wrong.length === 0, wrong);
+// Brian's own words, put back 2026-11-30 after the batch rewrote them ("All as suggested" never showed him the old words).
+// A line approved in his own words is never rewritten in a batch review (CLAUDE.md, Conventions).
+const RESTORED = [
+  [PARTY_LINES, "banner-1", "ROBOTICS DELEGATION!"],
+  [PARTY_LINES, "sq-juke", "I gotta juke this fool."],
+  [PARTY_LINES, "mops-wookiee", "Sure. I'm hiding a Wookiee in here."],
+  [PARTY_LINES, "guard-poker", "You coming to poker night?"],
+  [PARTY_LINES, "mops-thumbs", "You know I don't have opposable thumbs."],
+  [LUNCH_LINES, "mops-one-snack", "...you know the rule, grab one snack."],
+];
+const unrestored = RESTORED.filter(([list, id, text]) => find(list, id).text !== text || find(list, id).status !== "approved" || !/^Brian's own words \(.+\), restored 2026-11-30$/.test(find(list, id).source || "")).map(([, id]) => id);
+g.check("the six lines the batch rewrote are Brian's own words again, approved, source \"Brian's own words (date), restored 2026-11-30\"", unrestored.length === 0, unrestored);
+g.check("the batch's old-to-new rewrites of those words are gone (no thumbs-to-cards, no hairy guy, no card-night invite, no dodge, no ROBOT VISITORS)", !RESTORED.some(([list, id]) => /hold the cards|big hairy|card night|dodge this guy|ROBOT VISITORS|That's the rule/.test(find(list, id).text)));
 g.check("the bedtime snack line is two bubbles, same words", bedLine("mops-moon-pie") === `You came to me in a ${SNACK.name} crate.` && bedLine("mops-moon-pie-2") === `You've loved ${SNACK.name} ever since.`);
 g.check("mops-know is out of the fight (removed in the evening's lines, not said in evening.js)", find(EVENING_LINES, "mops-know").status === "removed" && !/eveningWords\("mops-know"\)/.test(src("evening.js")));
 g.check("the fight keeps \"You're one of a kind. Like me.\"", find(EVENING_LINES, "mops-one-kind").text === "You're one of a kind. Like me." && /eveningWords\("mops-one-kind"\)/.test(src("evening.js")));

@@ -10,35 +10,35 @@
 | 58–62 | ## Mistakes caught building pickup day (2026-11-26 night) |
 | 63–69 | ## Mistakes caught building the escape rebuild (2026-11-26 night) |
 | 70–73 | # Review rules |
-| 74–125 | ## Process: review checklist (CUMULATIVE; never drop a check, only add) |
-| 126–128 | ## Techniques |
-| 129–131 | ## Mistake: locked art was redrawn |
-| 132–136 | ## Mistake: optional inspection interrupted getting out of bed |
-| 137–139 | ## Mistake: a big doc's section index went stale |
-| 140–142 | ## Mistake: a rebuilt beat forgot the step restart |
-| 143–145 | ## Mistake: pictures sent to Brian with labels and outlines on top of Squatch |
-| 146–148 | ## Mistake: a killed run was read as a failing test |
-| 149–151 | ## Mistake: a "nothing is drawn" check looked where the old drawing never was |
-| 152–154 | ## Mistake: a game wait on real audio time met a test helper that only ticks |
-| 155–161 | ## Mistakes caught building the party rebuild, half one (2026-11-24) |
-| 162–169 | ## Mistakes the independent review of PR #85 caught (2026-11-24) |
-| 170–186 | ## Mistakes caught building the party rebuild, half two (2026-11-24) |
-| 187–199 | ## Mistakes caught building party round three, Brian's video notes (2026-11-24) |
-| 200–202 | ## Standing rule: painstakingly obvious (Brian, 2026-11-24) |
-| 203–205 | ## Standing rule: nobody walks through furniture (Brian, 2026-11-26) |
-| 206–214 | ## Mistakes caught building the morning sound (2026-11-24) |
-| 215–226 | ## Mistakes caught building the quiet room's mopping loop (2026-11-24) |
-| 227–238 | ## Mistakes caught building the snacks and the dance, and merging them (2026-11-24) |
-| 239–252 | ## Mistakes caught building the lines before the TV and the flyer sneak (2026-11-24) |
-| 253–259 | ## Mistakes caught building the sleeved paw, the bartender, and the four fixes (2026-11-25) |
-| 260–270 | ## Mistakes caught building Brian's showing-4 notes (2026-11-25) |
-| 271–280 | ## Mistakes caught building Brian's showing-5 notes (2026-11-25) |
-| 281–286 | ## Mistakes caught building Brian's showing-6 notes (2026-11-26) |
-| 287–292 | ## Mistakes caught joining Day 2 (2026-11-27) |
-| 293–306 | ## Mistakes caught building the loading bay (2026-11-26) |
-| 307–320 | ## Mistakes caught building the evening and night one (2026-11-26) |
-| 321–329 | ## Mistakes caught building the escape (2026-11-26) |
-| 330–341 | ## Mistakes Brian's videos of the escape caught (2026-11-26) |
+| 74–126 | ## Process: review checklist (CUMULATIVE; never drop a check, only add) |
+| 127–129 | ## Techniques |
+| 130–132 | ## Mistake: locked art was redrawn |
+| 133–137 | ## Mistake: optional inspection interrupted getting out of bed |
+| 138–140 | ## Mistake: a big doc's section index went stale |
+| 141–143 | ## Mistake: a rebuilt beat forgot the step restart |
+| 144–146 | ## Mistake: pictures sent to Brian with labels and outlines on top of Squatch |
+| 147–149 | ## Mistake: a killed run was read as a failing test |
+| 150–152 | ## Mistake: a "nothing is drawn" check looked where the old drawing never was |
+| 153–155 | ## Mistake: a game wait on real audio time met a test helper that only ticks |
+| 156–162 | ## Mistakes caught building the party rebuild, half one (2026-11-24) |
+| 163–170 | ## Mistakes the independent review of PR #85 caught (2026-11-24) |
+| 171–187 | ## Mistakes caught building the party rebuild, half two (2026-11-24) |
+| 188–200 | ## Mistakes caught building party round three, Brian's video notes (2026-11-24) |
+| 201–203 | ## Standing rule: painstakingly obvious (Brian, 2026-11-24) |
+| 204–206 | ## Standing rule: nobody walks through furniture (Brian, 2026-11-26) |
+| 207–215 | ## Mistakes caught building the morning sound (2026-11-24) |
+| 216–227 | ## Mistakes caught building the quiet room's mopping loop (2026-11-24) |
+| 228–239 | ## Mistakes caught building the snacks and the dance, and merging them (2026-11-24) |
+| 240–253 | ## Mistakes caught building the lines before the TV and the flyer sneak (2026-11-24) |
+| 254–260 | ## Mistakes caught building the sleeved paw, the bartender, and the four fixes (2026-11-25) |
+| 261–271 | ## Mistakes caught building Brian's showing-4 notes (2026-11-25) |
+| 272–281 | ## Mistakes caught building Brian's showing-5 notes (2026-11-25) |
+| 282–287 | ## Mistakes caught building Brian's showing-6 notes (2026-11-26) |
+| 288–293 | ## Mistakes caught joining Day 2 (2026-11-27) |
+| 294–307 | ## Mistakes caught building the loading bay (2026-11-26) |
+| 308–321 | ## Mistakes caught building the evening and night one (2026-11-26) |
+| 322–330 | ## Mistakes caught building the escape (2026-11-26) |
+| 331–342 | ## Mistakes Brian's videos of the escape caught (2026-11-26) |
 <!-- /section-index -->
 ## Hidden secrets need a double tap (Brian, 2026-11-29)
 - Brian: "do we have it always require a double tap to show the secret? I think that seems a good rule - bucket, cards, etc." Every secret that is a hidden tap with no button shows itself only on a double tap: two taps on the same thing within `EGG_DOUBLE_TAP` (0.4 s of game time, in `src/modules/egg-run.js`, `eggDoubleTap(e, id)`). A single tap gives only a tiny reaction (the bucket's wobble, a twitch) or nothing. Covers the crate's POOP scratch, Mops's bucket, the card-night hand (`art/snacker-bar` should call `eggDoubleTap`) and the sleepy kick. Not covered: secrets with a button (the tape recorder, LIFT · photo, the poster) and the potato (earned by stealing every snack; it plays by itself).
@@ -122,6 +122,7 @@ Run EVERY scene through ALL of these, both at script time and on screenshots aft
     - No collectibles or score during the opening O0–O9.
     - Getting caught always costs −100 and returns you to the checkpoint; the score never drops below 0; O4 is exempt.
     - Tally card and final score screen wait for a tap.
+24. **No Squatch eyes in vents or grilles anywhere** (Brian, 2026-11-28 and 2026-11-30: "You still show eyes in the vent, which we've told you to get rid of numerous times."). No picture, inset or cutaway of his eyes at a vent, grille or grate; he waits out of sight. His eyes in a plant, crate or mailbox are hiding places and stay. Checked by `tests/escape-vent.mjs` (real input, game state and canvas pixels over the whole vent scene).
 
 ## Techniques
 - **Zoom-in card for a first idea** (Brian, 2026-11-07): the first time a key idea appears (the first hide, the first switch), teach it with the opening's "This is Squatch" card: the room goes dark except a spotlight on the thing, one plain line beside it, wait for a tap, once per play-through (`teach` in `src/game/25-capture.js`).

@@ -1,13 +1,13 @@
 /**
- * The swipe-to-clean Mop-Off (round 10, Brian 2026-11-29; src/modules/mopoff2*.js, behind ?mopoff=2 on localhost; the old
- * one stays the default until he says yes).
+ * The swipe-to-clean Mop-Off (round 10, Brian 2026-11-29; src/modules/mopoff2*.js). The default everywhere since Brian
+ * 2026-11-30 ("We redid the whole mopping game but you still show the old one"); ?mopoff=1 on a local page opens the old one.
  *   Rules, without a browser: a swipe cleans exactly under the path (a fat finger wide) and nothing outside it; the
  *   robots' half does nothing; mud comes off in one pass, slime needs three (rubbing counts too) and thins each pass; a
  *   tile of his half that is all clean flashes and dings once; the robots finish in about 6 s and leave the slime and the
  *   outer corners; the clock ends it at 0 (ticking the last 5) or the moment his half is clean; the score adds up as
  *   written (percent, +2 a splat, +2 a second left if he finished early); the best is kept and NEW BEST! only when beaten.
- *   In the game (390 x 844 and 1100 x 800, real mouse events, the game's clock held and stepped 1/15 s): the switch
- *   opens it, off it is the old one; the board waits for the first swipe; the clock is page
+ *   In the game (390 x 844 and 1100 x 800, real mouse events, the game's clock held and stepped 1/15 s): it is the
+ *   default, ?mopoff=1 is the old one; the board waits for the first swipe; the clock is page
  *   text and red in the last 5; the end board names the robots' time, SCORE and BEST, with PLAY AGAIN and GO ON; PLAY
  *   AGAIN is fresh grime with the best kept (across a reload too); GO ON goes on to the buzzer lines as before; the
  *   replay (the Continue tile's) opens it straight away and returns; ↺ gives a fresh round and a chapter reset closes
@@ -178,7 +178,7 @@ R.washStore({ read: () => mem, write: (v) => (mem = v || null) });
   for (let i = 0; i < 15 * 32 && part.phase === "play"; i++) R.washStep(part, 1 / 15);
   g.check("out of time the score is the percent plus 2 for each splat only", part.result.score === part.result.mops + 2 * part.result.spots && !part.result.finished, part.result);
   g.check("every overview line is approved, as Brian worded it", [["wash-how", "SWIPE TO CLEAN"], ["wash-dirt", "DIRT: 1 SWIPE"], ["wash-sticky", "GRAPE SODA, GUM: 3 SWIPES, BONUS"], ["wash-early", "FINISH EARLY: BONUS"], ["wash-start", "START \u00b7 Mop-Off"]].every(([id, t]) => ESCAPE_LINES.find((l) => l.id === id).status === "approved" && W[id] === t) && !ESCAPE_LINES.some((l) => ["wash-soda", "wash-gum", "wash-win", "wash-extra"].includes(l.id)));
-  g.check("every end-board line is approved as Brian worded it (the out-of-time line is MOPS: {n}% CLEAN.)", W["robot-time-w"] === "ROBOTS: 6 SECONDS." && ESCAPE_LINES.find((l) => l.id === "robot-time-w").status === "approved" && W["mops-clean"] === "MOPS: {n}% CLEAN." && ["robot-time-w", "mops-time", "mops-clean", "wash-score", "wash-best", "wash-new-best", "wash-again", "wash-go-on", "wash-plus2", "robot-done"].every((id) => ESCAPE_LINES.find((l) => l.id === id).status === "approved") && W["wash-again"] === "PLAY AGAIN · Mop-Off" && W["wash-go-on"] === "GO ON");
+  g.check("every end-board line is approved as Brian worded it (the out-of-time line is MOPS: {n}% CLEAN.)", W["robot-time-w"] === "ROBOTS: 6 SECONDS." && ESCAPE_LINES.find((l) => l.id === "robot-time-w").status === "approved" && W["mops-clean"] === "MOPS: {n}% CLEAN." && ["robot-time-w", "mops-time", "mops-clean", "wash-score", "wash-best", "wash-new-best", "wash-beat", "wash-robots-won", "wash-again", "wash-go-on", "wash-plus2", "robot-done"].every((id) => ESCAPE_LINES.find((l) => l.id === id).status === "approved") && W["wash-again"] === "PLAY AGAIN · Mop-Off" && W["wash-go-on"] === "GO ON" && W["wash-beat"] === "You beat the robots!" && W["wash-robots-won"] === "The robots won this time.");
 }
 {
   // real pace: the clock steps 1/60 s, the finger moves at a fixed speed, 0.15 s between lifting and the next swipe.
@@ -289,8 +289,8 @@ const FREEZE = () => {
   };
 };
 for (const [name, vp, q] of [
-  ["390x844", { width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 1 }, "?ch=1&mopoff=2"],
-  ["1100x800", { width: 1100, height: 800 }, "?ch=1&mopoff=2"],
+  ["390x844", { width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 1 }, "?ch=1"],
+  ["1100x800", { width: 1100, height: 800 }, "?ch=1"],
 ]) {
   const { page, ctx, errors } = await g.open(q, vp);
   await page.evaluate(() => window.__ss.lockedReady);
@@ -446,13 +446,20 @@ for (const [name, vp, q] of [
     sl = await S();
   g.check(`${name}: the clock is red in the last 5 seconds`, sl.t >= 24 && sl.t < 30 && +late.text <= 6 && /255,\s*74,\s*61/.test(late.color), { late, t: sl.t });
   yellow.push(await yellowIn(), await yellowShot());
-  await step(15 * 6);
+  // one frame at a time until the clock runs out, then one paint: the score card is already up
+  let frames = 0;
+  while (frames++ < 200 && (await S()).phase !== "over") await step(1);
+  await step(1);
   const over = await S();
-  g.check(`${name}: the end buzzer is the game's own low bzzt`, (await page.evaluate(() => window.__sfx)).includes("bzzt"), await page.evaluate(() => window.__sfx));
-  await step(25);
   const board = await dom("#mopoff2-board");
+  const clock0 = await dom("#mopoff2-clock");
+  g.check(`${name}: the end buzzer is the game's own low bzzt`, (await page.evaluate(() => window.__sfx)).includes("bzzt"), await page.evaluate(() => window.__sfx));
+  g.check(`${name}: the score card is up the moment the clock shows 0`, over.phase === "over" && clock0 && clock0.text === "0" && board && board.display === "block" && over.overAt < 0.3, { overAt: over.overAt, clock: clock0 && clock0.text, display: board && board.display });
   const res = over.res;
-  g.check(`${name}: at 0 the end board names ROBOTS: 6 SECONDS., MOPS: <n>% CLEAN., THE BOSSES ONLY COUNT FAST., SCORE and BEST`, over.phase === "over" && board && board.display === "block" && board.text.includes(W["robot-time-w"]) && board.text.includes(W["mops-clean"].replace("{n}", String(res.mops))) && board.text.includes(W["robot-hq"]) && board.text.includes(`${W["wash-score"]} ${res.score}`) && board.text.includes(`${W["wash-best"]} ${res.best}`) && !board.text.includes(W["wash-new-best"]), { text: board && board.text, res });
+  const loseAt = board ? board.text.indexOf(W["wash-robots-won"]) : -1,
+    scoreAt = board ? board.text.indexOf(`${W["wash-score"]} ${res.score}`) : -1;
+  g.check(`${name}: at 0 the end board names ROBOTS: 6 SECONDS., MOPS: <n>% CLEAN., SCORE and BEST, and not THE BOSSES ONLY COUNT FAST.`, over.phase === "over" && board && board.display === "block" && board.text.includes(W["robot-time-w"]) && board.text.includes(W["mops-clean"].replace("{n}", String(res.mops))) && !board.text.includes(W["robot-hq"]) && board.text.includes(`${W["wash-score"]} ${res.score}`) && board.text.includes(`${W["wash-best"]} ${res.best}`) && !board.text.includes(W["wash-new-best"]), { text: board && board.text, res });
+  g.check(`${name}: under the score, a loss says The robots won this time.`, !res.win && scoreAt >= 0 && loseAt > scoreAt && !board.text.includes(W["wash-beat"]) && !board.text.includes(W["robot-hq"]), { scoreAt, loseAt, text: board && board.text });
   g.check(`${name}: PLAY AGAIN · Mop-Off and GO ON are two buttons`, (await dom("#mopoff2-again")).text === W["wash-again"] && (await dom("#mopoff2-goon")).text === "GO ON");
   yellow.push(await yellowIn(), await yellowShot());
   // the best is on the device
@@ -480,7 +487,9 @@ for (const [name, vp, q] of [
   await step(25);
   const s3 = await S(),
     board2 = await dom("#mopoff2-board");
-  g.check(`${name}: finishing the whole half ends it at once; MOPS: <n> SECONDS., and NEW BEST! when it beats the last`, s3.phase === "over" && s3.res.finished && s3.res.newBest && board2.text.includes(W["wash-new-best"]) && board2.text.includes(W["mops-time"].replace("{n}", String(s3.res.secs))) && !board2.text.includes("CLEAN."), { res: s3.res, text: board2 && board2.text });
+  const winAt = board2 ? board2.text.indexOf(W["wash-beat"]) : -1,
+    scoreAt2 = board2 ? board2.text.indexOf(`${W["wash-score"]} ${s3.res.score}`) : -1;
+  g.check(`${name}: finishing the whole half ends it at once; MOPS: <n> SECONDS., and NEW BEST! when it beats the last`, s3.phase === "over" && s3.res.finished && s3.res.newBest && s3.res.win && board2.text.includes(W["wash-new-best"]) && board2.text.includes(W["mops-time"].replace("{n}", String(s3.res.secs))) && !board2.text.includes("CLEAN.") && scoreAt2 >= 0 && winAt > scoreAt2 && !board2.text.includes(W["wash-robots-won"]) && !board2.text.includes(W["robot-hq"]), { res: s3.res, text: board2 && board2.text });
   yellow.push(await yellowIn(), await yellowShot());
   // the best survives a page reload
   const keep = await page.evaluate(() => window.SSQ.beat("ch1-escape").mopoff2().bestPercent());
@@ -508,7 +517,7 @@ for (const [name, vp, q] of [
 
 // GO ON: the story goes on to the buzzer lines exactly as before, and the room's floor shows his side
 {
-  const { page, ctx, errors } = await g.open("?ch=1&mopoff=2", { width: 390, height: 844, isMobile: true, hasTouch: true });
+  const { page, ctx, errors } = await g.open("?ch=1", { width: 390, height: 844, isMobile: true, hasTouch: true });
   await page.evaluate(() => window.__ss.lockedReady);
   const r = await page.evaluate(({ W }) => {
     const ss = window.__ss,
@@ -624,9 +633,10 @@ for (const [name, vp, q] of [
   g.check("Start over on the Continue screen forgets the saved Mop-Off best", before === 66 && after.pct === 0 && !after.raw, { before, after });
   await ctx.close();
 }
-// off: the old one is the default
-{
-  const { page, ctx } = await g.open("?ch=1", { width: 390, height: 844, isMobile: true, hasTouch: true });
+// Brian 2026-11-30: "We redid the whole mopping game but you still show the old one". The new one is the default (no switch
+// on the address, as on the live site); only ?mopoff=1 on a local page opens the retired old one.
+for (const [q, wantNew] of [["?ch=1", true], ["?ch=1&mopoff=1", false]]) {
+  const { page, ctx } = await g.open(q, { width: 390, height: 844, isMobile: true, hasTouch: true });
   await page.evaluate(() => window.__ss.lockedReady);
   const r = await page.evaluate(() => {
     const ss = window.__ss,
@@ -634,9 +644,9 @@ for (const [name, vp, q] of [
       B = window.SSQ.beat("ch1-escape");
     ((n.q = []), (n.cur = null), (n.ch1Day2 = true), B.jump("mopoff"));
     ss.tick(1 / 30);
-    return { old: !!B.mopoff(), wash: !!document.querySelector("#mopoff2-clock") };
+    return { old: !!B.mopoff(), wash: !!document.querySelector("#mopoff2-clock"), hook: !!B.mopoffWash() };
   });
-  g.check("without ?mopoff=2 the old Mop-Off is the one that runs", r.old && !r.wash, r);
+  g.check(wantNew ? "with no switch on the address the new Mop-Off is the one that runs (the default)" : "?mopoff=1 on a local page opens the retired old one", wantNew ? r.wash && r.hook && !r.old : r.old && !r.wash, r);
   await ctx.close();
 }
 await g.finish("mopoff-v2");

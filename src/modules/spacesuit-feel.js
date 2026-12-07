@@ -11,7 +11,7 @@ import { MIX } from "./sound-mix.js";
 import { drawAlienWorker, ALIEN_WORKERS } from "./alien-workers.js";
 import { drawSquatchHead, SQUATCH_LOOK } from "./squatch-art.js";
 import { paintSpacesuitIntro, introBeatAt, INTRO_LEN, INTRO_HALL_PICTURE } from "./spacesuit-intro.js";
-import { readPartyOutfit } from "./party-outfit-save.js";
+import { readPartyOutfit, wholeOutfit } from "./party-outfit-save.js";
 import { SKIP, SKIP_BUTTON_CSS } from "./skip.js";
 import { OTIS_WORDS, OTIS_GAP, OTIS_ROOM, OTIS_CHASE, OTIS_SCORE, GALLOP_HZ, otisBonus, drawOtisBack, drawOtisFace, drawTreat, drawPaw, paintOtisRoom } from "./spacesuit-otis.js";
 const WORDS = Object.freeze({
@@ -888,7 +888,7 @@ export function startSpacesuitFeel(canvas, options) {
   };
   const guestArt = createGuestArt({ crossOrigin });
   // The outfit he chose for the party in the game, read once (never written here).
-  const partyOutfit = readPartyOutfit();
+  const partyOutfit = (opts.outfit && wholeOutfit(opts.outfit)) || readPartyOutfit();
   // Its lunges come at uneven times and strengths, from a seed that starts the same on the first run (so a recording can be replayed) and changes on each retry.
   let lungeSeed = 1;
   let lungeRun = 0;
@@ -2314,8 +2314,13 @@ export function startSpacesuitFeel(canvas, options) {
   canvas.addEventListener("pointermove", onPointerMove);
   canvas.addEventListener("pointerup", onPointerUp);
   canvas.addEventListener("pointercancel", onPointerUp);
-  window.addEventListener("keydown", onKeyDown);
-  window.addEventListener("keyup", onKeyUp);
+  // Inside the story (party-parkour.js, `embedded`) the game is still on the page underneath: the run takes every
+  // key first (window, capture) and keeps it from the game, so a key never moves or skips anything under the run.
+  const keyOpt = opts.embedded ? true : false;
+  const keyDown = opts.embedded ? (e) => (e.stopPropagation(), onKeyDown(e)) : onKeyDown;
+  const keyUp = opts.embedded ? (e) => (e.stopPropagation(), onKeyUp(e)) : onKeyUp;
+  window.addEventListener("keydown", keyDown, keyOpt);
+  window.addEventListener("keyup", keyUp, keyOpt);
   canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 
   function paintStar(x, y, r) {
@@ -5006,10 +5011,11 @@ export function startSpacesuitFeel(canvas, options) {
     if (!skipBtn) {
       skipBtn = document.createElement("button");
       skipBtn.type = "button";
-      skipBtn.id = "ss-skip";
+      // (inside the story the game has its own skip button, #ss-skip, under the run)
+      skipBtn.id = opts.embedded ? "ss-parkour-skip" : "ss-skip";
       skipBtn.style.cssText = SKIP_BUTTON_CSS;
       skipBtn.style.position = "fixed";
-      skipBtn.style.zIndex = "5";
+      skipBtn.style.zIndex = opts.embedded ? "2147483001" : "5";
       skipBtn.style.top = "calc(6px + env(safe-area-inset-top, 0px))";
       skipBtn.style.right = "calc(6px + env(safe-area-inset-right, 0px))";
       skipBtn.textContent = WORDS.skip;
@@ -5032,10 +5038,11 @@ export function startSpacesuitFeel(canvas, options) {
     if (music) music.pause();
     cancelAnimationFrame(raf);
     canvas.removeEventListener("pointerdown", onPointerDown);
+    canvas.removeEventListener("pointermove", onPointerMove);
     canvas.removeEventListener("pointerup", onPointerUp);
     canvas.removeEventListener("pointercancel", onPointerUp);
-    window.removeEventListener("keydown", onKeyDown);
-    window.removeEventListener("keyup", onKeyUp);
+    window.removeEventListener("keydown", keyDown, keyOpt);
+    window.removeEventListener("keyup", keyUp, keyOpt);
     if (skipBtn) skipBtn.remove();
     skipBtn = null;
   }

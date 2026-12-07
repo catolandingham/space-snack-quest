@@ -8,7 +8,8 @@
  */
 export const INK = "#1e2430";
 export const SHIRT = "#ff8a3d";
-export const SHIRT_SPOTS = Object.freeze(["#2bc48a", "#3478f6", "#ffcf33", "#ff5fa8"]);
+// The third spot was yellow. Yellow means only "go here and act", so the dress-up (where this shirt hangs) keeps it purple.
+export const SHIRT_SPOTS = Object.freeze(["#2bc48a", "#3478f6", "#9b6bff", "#ff5fa8"]);
 const TAU = Math.PI * 2;
 
 export const sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y });
@@ -114,18 +115,19 @@ function dot(ctx, x, y, r, color) {
 }
 /**
  * The sleeve along `pts`, `w(k)` wide, outlined `line` thick, with spots of radius `spot` on alternate sides (the
- * shirt's own four colours, in turn).
+ * shirt's own four colours, in turn). With `fill` another colour and `spot` 0 it is his bare furry arm instead
+ * (no shirt on: Brian 2026-12-04, the shirt shows only when he wears it).
  */
-export function drawSleeve(ctx, pts, w, line, spot) {
+export function drawSleeve(ctx, pts, w, line, spot, fill = SHIRT) {
   tubePath(ctx, pts, w, 0);
-  ctx.fillStyle = SHIRT;
+  ctx.fillStyle = fill;
   ctx.fill();
   ctx.lineWidth = line;
   ctx.strokeStyle = INK;
   ctx.lineJoin = "round";
   ctx.stroke();
   const { L, R } = edges(pts, (k) => w(k) * 0.45);
-  for (let i = 1; i < pts.length - 1; i += 2) {
+  for (let i = 1; spot > 0 && i < pts.length - 1; i += 2) {
     const p = i % 4 === 1 ? L[i] : R[i];
     dot(ctx, p.x, p.y, spot, SHIRT_SPOTS[i % 4]);
   }
