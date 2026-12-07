@@ -1,10 +1,10 @@
 /**
- * The party hall at night: where every fixed thing is in the locked hall picture v2 (docs/locked-rooms/
- * hall-room-empty-v3.png, 1280 x 830; v2 with the waves painted out), and where everyone stands (party plan, "The cast"). Game
+ * The party hall at night: where every fixed thing is in the locked hall picture (docs/locked-rooms/
+ * hall-room-empty-v4.png, 1280 x 830; v3 plus the snack bar's cabinet door), and where everyone stands (party plan, "The cast"). Game
  * positions (960 x 640): x is picture x times 0.75, y is picture y times 640 / 830. Nothing else types these numbers.
  */
 import { HALL_V3_PICTURE } from "./hall-v3.js";
-// (round 9, fix 37: v3, the hall without the speaker's waves, locked 2026-11-29: hall-v3.js)
+// (v4, the hall with the snack bar's cabinet door, locked 2026-12-05: hall-v3.js. v3 had the speaker's waves painted out.)
 export const HALL_PICTURE = HALL_V3_PICTURE;
 const PX = 960 / 1280,
   PY = 640 / 830;

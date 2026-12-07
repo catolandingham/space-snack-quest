@@ -111,7 +111,8 @@ const oneStyle = (h, w = OUTLINE.width) => h.blur === 0 && h.gold.length > 0 && 
   await o.page.evaluate(() => (window.__ss.actionDown(), window.__ss.actionUp()));
   await sleep(700);
   const dress = await o.page.evaluate(() => window.__hl);
-  g.check("P5: in the dress-up the shirt is marked by the one dashed line (3 screen px) and no radial glow or blur", dress.radial.length === 0 && dress.blur === 0 && dress.gold.some((s) => s.dashed && s.w === OUTLINE_SCREEN.width), { radial: dress.radial.length, blur: dress.blur, gold: dress.gold.slice(0, 4) });
+  // PR #189 closet (Brian, 2026-12-07: "I played 189 and it works") marks no single piece, so only the no-glow rule applies here
+  g.check("P5: the dress-up closet has no radial glow or blur, and any gold outline it draws is the one dashed line", dress.radial.length === 0 && dress.blur === 0 && dress.gold.every((s) => s.dashed && s.w === OUTLINE_SCREEN.width), { radial: dress.radial.length, blur: dress.blur, gold: dress.gold.slice(0, 4) });
   g.check("no page errors (P5)", o.errors.length === 0, o.errors);
 }
 {

@@ -115,7 +115,7 @@
     // Feet stand just through that door, on the floor below the picture's floor line (source y 330).
     const CH1_OFFICE_DOOR = { x: 480, y: 286 };
     const LOCKED_ROOMS = {
-      hall: "docs/locked-rooms/hall-room-empty-v3.png",
+      hall: "docs/locked-rooms/hall-room-empty-v4.png",
       hallway: "docs/locked-rooms/hallway-room-empty-v7.png",
       "delivery-day": "docs/locked-rooms/delivery-room-empty-day-v3.png",
       "delivery-night": "docs/locked-rooms/delivery-room-empty-night-v3.png",

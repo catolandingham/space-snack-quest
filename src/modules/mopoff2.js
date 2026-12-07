@@ -172,6 +172,7 @@ export function openMopOff2({ S, alive, restart, onGoOn, own }) {
   board.id = "mopoff2-board";
   const lines = board.appendChild(el("div", "font-size:19px;line-height:25px")),
     scoreRow = board.appendChild(el("div", "display:flex;justify-content:center;align-items:baseline;gap:18px;margin:8px 0 2px;font-size:30px")),
+    verdict = board.appendChild(el("div", "font-size:22px;line-height:28px;margin:2px 0 4px", "")),
     nb = board.appendChild(el("div", "font-size:20px;color:#1c7c4d;height:24px;line-height:24px")),
     btnRow = board.appendChild(el("div", "display:flex;gap:10px;margin-top:6px")),
     again = btnRow.appendChild(el("button", CSS.btn + ";flex:1.7;font-size:15px;background:#2f6fd8;color:#ffffff", escapeWords("wash-again"))),
@@ -212,8 +213,8 @@ export function openMopOff2({ S, alive, restart, onGoOn, own }) {
     board.style.display = "none";
     intro.style.display = "none";
   }
-  again.addEventListener("click", () => S.phase === "over" && S.overAt >= 0.3 && reset());
-  goOn.addEventListener("click", () => S.phase === "over" && S.overAt >= 0.3 && onGoOn && onGoOn());
+  again.addEventListener("click", () => S.phase === "over" && S.result && reset());
+  goOn.addEventListener("click", () => S.phase === "over" && S.result && onGoOn && onGoOn());
   const sync = () => {
     const left = Math.max(0, WASH.time - S.t),
       n = String(Math.ceil(left)),
@@ -227,7 +228,7 @@ export function openMopOff2({ S, alive, restart, onGoOn, own }) {
       b = `${escapeWords("score-mops")} ${washPct(S, 1)}%`;
     pr.textContent !== a && (pr.textContent = a);
     pm.textContent !== b && (pm.textContent = b);
-    // the end board, a moment after the buzzer
+    // the end board, the instant the round ends (a clock at 0 never sits there alone)
     const R = S.result,
       key = S.phase === "over" && S.overAt >= WASH.over.board && R ? "over" + S.id : "";
     if (key !== shown) {
@@ -238,8 +239,9 @@ export function openMopOff2({ S, alive, restart, onGoOn, own }) {
         const add = (t) => lines.appendChild(el("div", "", t));
         add(escapeWords("robot-time-w"));
         add(R.finished ? escapeWords("mops-time").replace("{n}", String(R.secs)) : escapeWords("mops-clean").replace("{n}", String(R.mops)));
-        add(escapeWords("robot-hq"));
         scoreRow.replaceChildren(el("span", "", `${escapeWords("wash-score")} ${R.score}`), el("span", "", `${escapeWords("wash-best")} ${R.best}`));
+        // Brian 2026-12-07: under the score. "THE BOSSES ONLY COUNT FAST." is not on this card.
+        verdict.textContent = escapeWords(R.win ? "wash-beat" : "wash-robots-won");
         nb.textContent = R.newBest ? escapeWords("wash-new-best") : "";
       }
     }
