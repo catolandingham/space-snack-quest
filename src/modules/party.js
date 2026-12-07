@@ -8,7 +8,7 @@
  *   P2 Sneak to the plant (restart: in his doorway, the glancer facing the stage). The glancer warns ("?" and a
  *      blip), looks across the lane, turns back. HIDE · plant: eyes in the leaves. Seen: the one capture rule.
  *   P3 The welcome and the band, watched from the plant (↺ restarts it). Isfred's lines (he holds one flyer); after
- *      the robots line Squatch thinks "Robots for the heavy work? That's Mops's job!" (the banner glows) and "I have
+ *      the robots line Squatch thinks "Robots for janitor work? That's Mops's job!" (the banner glows) and "I have
  *      to show Mops." (the flyer in Isfred's hand glows); the lights dim, the Croc Boys walk on and take their places
  *      while Isfred carries a mic stand to the singer and sets it down, then he walks off and sets the flyer down at
  *      the bar; a beat; the band plays, a wordless close-up of a Croc Boy bopping plays by itself (croc-cutaway.js),
@@ -278,10 +278,8 @@ export function createParty(bridge) {
         // his worry, while the banner still glows; then the flyer in Isfred's hand glows (Brian 2026-11-25:
         // "Worry in the hall, shown at home")
         say("sq", "sq-robots-job", "whisper"),
-        e.run(() => ((P().glow = 0), (P().flyerGlow = true))),
-        say("sq", "sq-show-mops", "whisper"),
-        // (the flyer glows only while that line is on screen; Brian 2026-11-28, two kinds of light: "a soft white glow for things")
-        e.run(() => (P().flyerGlow = false)),
+        // ("I have to show Mops." is gone: the last thought below says it; Brian 2026-12-06)
+        e.run(() => (P().glow = 0)),
         say("official", "isfred-band"),
         e.run(() => {
           const q = P();
@@ -314,9 +312,12 @@ export function createParty(bridge) {
         // break only; Brian 2026-11-28, again 2026-11-30)
         e.run(() => ((P().pt = 0), (P().follow = true))),
         e.until(() => !P() || P().pt >= PACE.watch),
-        // watching them dance, before the flyer sneak (Brian 2026-11-26: put it back where it was before the dance)
-        say("sq", "sq-dance-wish", "whisper"),
-        e.run(() => startScene("P4")),
+        // watching them dance, before the flyer sneak, he thinks of the flyer, and it glows only while that line is on screen
+        // (Brian 2026-12-06: in place of the dance wish, which he can talk about back in the room; Brian 2026-11-28, two
+        // kinds of light: "a soft white glow for things")
+        e.run(() => (P().flyerGlow = true)),
+        say("sq", "sq-grab-flyer", "whisper"),
+        e.run(() => ((P().flyerGlow = false), startScene("P4"))),
       ]);
       return;
     }

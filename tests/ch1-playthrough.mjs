@@ -601,11 +601,12 @@ const must = [
   "Let's give a big hello",
   "to our friends from Bleep-Bloop Robotics!",
   "Soon their helper robots will be here.",
-  "They'll do the heavy work.",
+  "They'll do the janitor work.",
   // his worry, right after the robots line (Brian 2026-11-25)
-  "Robots for the heavy work? That's Mops's job!",
-  "I have to show Mops.",
+  "Robots for janitor work? That's Mops's job!",
   "And now... put your hands together for the Croc Boys!",
+  // watching the band, before P4 (Brian 2026-12-06: replaces "I have to show Mops." and the dance wish)
+  "I better grab that flyer and save it for Mops.",
   // at home after the flyer sneak (Brian 2026-11-25, showing-5 note 2: "Phew", the flyer under the bed, two thoughts)
   "Phew, made it!",
   "That party looked so fun.",

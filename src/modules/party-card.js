@@ -198,6 +198,6 @@ export function drawCard(ctx, L, st, art, now = 0) {
     const main = b.id === (st.all ? "keep" : "back"),
       down = st.pressed === b.id ? 2 : 0;
     rr(ctx, b.x, b.y + down, b.w, b.h, b.h / 2, main ? "#2bc48a" : "#fffdf8", 3);
-    words(ctx, partyLine(b.id === "back" ? "button-back" : "button-keep"), b.x + b.w / 2, b.y + b.h / 2 + down + 1, Math.max(22, Math.round(b.h * 0.36)), main ? "#ffffff" : INK);
+    words(ctx, partyLine(b.id === "back" ? "button-party-on" : "button-keep"), b.x + b.w / 2, b.y + b.h / 2 + down + 1, Math.max(22, Math.round(b.h * 0.36)), main ? "#ffffff" : INK);
   }
 }

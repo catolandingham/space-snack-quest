@@ -406,7 +406,7 @@ const runHome = (page, hide) =>
       ss.actionDown();
       ss.actionUp();
       for (let i = 0; i < 300 && n.ch1PartyNow.pose !== "bed"; i++) ss.tick(1 / 30);
-      // under the bed the "more to find" card shows (round four); "Back to the party": the guard comes in and looks
+      // under the bed the "more to find" card shows (round four); "Party on": the guard comes in and looks
       for (let i = 0; i < 60 && !n.ch1PartyNow.card; i++) ss.tick(1 / 30);
       window.SSQ.beat("ch1-party").cardChoose("back");
     }

@@ -4,7 +4,7 @@
  *             line with its sound-wave arcs drawn (phase 4 items 1 and 2); after the line his door takes him home on
  *             his own, Mops comes home and the talk starts there (#50); Mops turns to him and hearts float up, no
  *             yellow glow (#48, phase 4 item 5);
- *   at home   home early ("Keep going", P8c) the party is still on: the band through his door and notes under it, no
+ *   at home   home early ("Done partying", P8c) the party is still on: the band through his door and notes under it, no
  *             home music until Mops comes home (phase 4 item 6);
  *   the vent  its pull is a rush of air (suction), never the squeaky slurp (item 8);
  *   the chase the band fades out and Run Amok plays while the octopus chases him (#44);
