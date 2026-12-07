@@ -496,16 +496,13 @@ const RIGMOTION={
     // One side-to-side swing. Mops: profile <-> front-facing (he is drawn in side view).
     // Beard lag: a slight delayed rot after the swap. NO dx/dy on the head (no gap, no slide).
     const mid=t>0.18&&t<0.82;
-    const e=S(Math.min(1,Math.max(0,t))*PI);
-    const lag=S(Math.max(0,t-0.12)*PI);
     if(who==='mo'){
       const spr=mid?'mo_head_front':(t<.5?'mo_head':'mo_head_turnL');
-      const sqz=1-0.07*e;
-      return {rig:{head:{spr, sx:sqz, sy:1/Math.max(0.9,sqz), rot:8*lag}}, dy:0};
+      // side-to-side only: sprite swap, no vertical stretch or rot (those lifted the head)
+      return {rig:{head:{spr}}};
     }
     const spr=mid?(t<.5?'sq_head_turnL':'sq_head_turnR'):'sq_head';
-    const sqz=1-0.05*e;
-    return {rig:{head:{spr, sx:sqz, sy:1/Math.max(0.92,sqz)}}, dy:0};
+    return {rig:{head:{spr}}};
   },
   shake:(t,who)=>{
     const u=(t*3)%1;
@@ -561,8 +558,7 @@ function followProps(d,x,y){
     if(d.headMode==='shake'){
       const k=clamp(fx/40,-1,1);
       const spr=k>0.25?'sq_head_turnR':(k<-0.25?'sq_head_turnL':'sq_head');
-      const sqz=1-0.04*Math.abs(k);
-      return {spr, sx:sqz, sy:1/Math.max(0.92,sqz)}; // turn frames only, no roll
+      return {spr}; // turn frames only; no sy/rot — height stays locked to the rest head
     }
     return {};
   }
