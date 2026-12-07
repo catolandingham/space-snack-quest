@@ -31,7 +31,8 @@ import { STAR_SPLIT } from "./star-split.js";
 import { HALL, HALL_SOLIDS, HALL_DOOR, HALL_DOOR_OPENING, inHallDoorway, MOPS_IN, CAST, HOME_ROOM } from "./party-hall.js";
 import { PHOTO_ROW, polaroidLayout, photoWorn } from "./party-photo.js";
 import { commentPiece } from "./party-outfit.js";
-import { BODY_SPOTS, PIECES } from "./party-art.js";
+import { PIECES } from "./party-art.js";
+import { placeOf } from "./outfit-spots.js";
 import { snackRecord } from "./party-snacks.js";
 import { mopBucketBox } from "./mop-bucket.js";
 import { cutawaySteps } from "./cutaway.js";
@@ -103,13 +104,14 @@ export function polaroidTargets(sqScale, piece) {
     feet = turn(at.x, at.y - 1 * s),
     feetBox = { x: feet.x, y: feet.y, x0: feet.x - 18 * s, x1: feet.x + 18 * s, y0: feet.y - 5 * s, y1: feet.y + 7 * s };
   // The piece Mops comments on, where it is on Squatch: the body spot it is worn at (the shirt, as always, at y -14)
-  const spot = BODY_SPOTS[(piece && piece.spot) || "body"],
-    def = PIECES.find((q) => q.id === ((piece && piece.id) || "shirt")),
+  const id = (piece && piece.id) || "shirt",
+    spot = placeOf((piece && piece.spot) || "body", id),
+    def = PIECES.find((q) => q.id === id),
     hw = Math.max(12, spot.w * 0.65) * s,
     hh = Math.max(7, spot.w * (def ? def.h : 0.8) * 0.5) * s;
   let py = at.y + spot.y * s;
   // At his feet the piece box would sit on the feet box: it goes just above it, so the two taps stay apart
-  if (spot.y > -6) py = at.y - 7 * s - hh;
+  if (spot.y > -6.5) py = at.y - 7 * s - hh;
   const pc = turn(at.x, py);
   return { piece: { x: pc.x, y: pc.y, x0: pc.x - hw, x1: pc.x + hw, y0: pc.y - hh, y1: pc.y + hh }, feet: feetBox };
 }

@@ -1,25 +1,26 @@
 /**
  * P5, the dress-up (party plan P5; Brian 2026-11-23: "let's try to have them snap but be okay with absurdist
  * results, for instance, pants on the head"; G 603 and S 996). Full screen: the whole phone screen, with the
- * stick and the action button hidden (fullscreen.js). The open closet on the left holds eight pieces as big real
+ * stick and the action button hidden (fullscreen.js). The open closet on the left holds eleven pieces as big real
  * things on its shelves, no round buttons and no labels; Squatch stands big on white on the right.
- *   - Drag a piece and drop it: it snaps to the body spot (head, face, body, legs) nearest where it was dropped,
- *     sized to fit, whatever it is (boots dropped by his head go on his head). Dropped on the closet, it goes back.
+ *   - Drag a piece and drop it: it snaps to the body spot (head, eyes, mouth, neck, body, legs, feet; outfit-spots.js)
+ *     nearest where it was dropped. On its own spot it is drawn at its proper size, on another spot it is sized to fit
+ *     that spot, whatever it is (boots dropped by his head go on his head). Dropped on the closet, it goes back.
  *   - A new piece on a taken spot sends the old one back to the closet.
- *   - Each covered spot fills a quarter of the "Disguised enough" meter. No timer, no fail, no SHUFFLE.
- *   - The party shirt must be on his body (Brian 2026-11-26, showing 7 at 1:05: "he probably has to put on the shirt
- *     or it's not disguised enough, and then it's a combo of everything else"). Until it is, the meter stops at three
- *     quarters and the shirt is outlined (the one highlight), wherever it is. Before, any four pieces on the four spots filled it.
- *   - Meter full (all four spots covered, the shirt on his body): a ta-da hop, and one big GO · party button under
- *     him (never on him).
+ *   - The "Disguised enough" meter is the share of his fur the pieces cover (Brian 2026-12-06: "What if it's percent of
+ *     fur?" then yes): each spot has a weight (outfit-spots.js FUR_WEIGHT, adding up to 1). No piece is required (Brian
+ *     2026-12-04: "the shirt is not required"). No timer, no fail, no SHUFFLE.
+ *   - Once the share reaches DISGUISE_READY: a ta-da hop, and one big GO · party button under him (never on him).
  * The layout works for any screen: `layout(w, h)` places everything in screen pixels.
  */
 import { partyLine } from "./party-lines.js";
-import { highlightBox, OUTLINE_SCREEN } from "./outline.js";
 import { drawSquatchArt } from "./squatch-art.js";
-import { PIECES, BODY_SPOTS, drawPiece, drawOutfit, words, INK } from "./party-art.js";
+import { PIECES, drawPiece, drawOutfit, words, INK } from "./party-art.js";
+import { SPOT_LIST, BODY_SPOTS, placeOf, emptyOutfit, furCovered } from "./outfit-spots.js";
 
-export const SPOT_NAMES = Object.freeze(["head", "face", "body", "legs"]);
+export const SPOT_NAMES = SPOT_LIST;
+/** The share of his fur that must be covered for GO · party to show (placeholder, needs Brian's yes). */
+export const DISGUISE_READY = 0.6;
 
 /** Where everything sits on a `w` x `h` screen (pixels). */
 export function layout(w, h) {
@@ -29,8 +30,8 @@ export function layout(w, h) {
     right = { x0: closet.x1 + w * 0.01, x1: w * 0.99 },
     scale = Math.min((right.x1 - right.x0) / 40, (h * (portrait ? 0.42 : 0.62)) / 60),
     sq = { x: (right.x0 + right.x1) / 2, y: top + (portrait ? h * 0.52 : h * 0.68), scale },
-    cols = 2,
-    rows = 4,
+    cols = portrait ? 2 : 3,
+    rows = Math.ceil(PIECES.length / cols),
     pad = (closet.x1 - closet.x0) * 0.08,
     cw = (closet.x1 - closet.x0 - pad * 2) / cols,
     ch = (closet.y1 - closet.y0 - pad * 2) / rows,
@@ -39,7 +40,7 @@ export function layout(w, h) {
   go.x = sq.x - go.w / 2;
   go.y = Math.min(h - go.h - h * 0.025, sq.y + scale * 6);
   const meter = { x0: w * 0.2, x1: w * 0.8, y: Math.round(h * (portrait ? 0.085 : 0.095)), title: Math.round(h * (portrait ? 0.04 : 0.045)) };
-  return { w, h, portrait, closet, sq, slots, go, meter };
+  return { w, h, portrait, closet, sq, slots, go, meter, rows };
 }
 
 /** Screen position of a body spot (its middle) on the big Squatch. */
@@ -61,21 +62,15 @@ export function nearestSpot(L, x, y) {
 
 /** A fresh dress-up: nothing on. */
 export function newOutfit() {
-  return { head: "", face: "", body: "", legs: "" };
+  return emptyOutfit();
 }
-/** The piece every disguise needs, and where (Brian 2026-11-26: "he probably has to put on the shirt"). */
-export const MUST_WEAR = Object.freeze({ id: "shirt", spot: "body" });
-/** True once the shirt is on his body. */
-export function shirtOn(outfit) {
-  return outfit[MUST_WEAR.spot] === MUST_WEAR.id;
-}
-/**
- * How full the "Disguised enough" meter is, 0 to 1: a quarter for each covered spot, but never full without the
- * shirt on his body (three quarters at most until then).
- */
+/** How much of his fur the outfit covers, 0 to 1 (the meter's fill): the weights of the spots with a piece on. */
 export function meter(outfit) {
-  const k = SPOT_NAMES.filter((s) => outfit[s]).length / 4;
-  return shirtOn(outfit) ? k : Math.min(k, 0.75);
+  return furCovered(outfit);
+}
+/** True once enough of his fur is covered: GO · party shows. */
+export function ready(outfit) {
+  return meter(outfit) >= DISGUISE_READY - 1e-9;
 }
 /** Puts `id` on `spot`; whatever was there goes back to the closet (and the piece leaves any other spot). */
 export function wear(outfit, id, spot) {
@@ -91,19 +86,23 @@ export function worn(outfit, id) {
 /**
  * The dress-up's pointer: "down" picks up the piece under the finger (from the closet or off Squatch), "move"
  * drags it, "up" drops it. `st` is { outfit, drag: { id, x, y } | null, pop: { spot, t } }. Returns "go" when the
- * GO · party button is pressed with the meter full.
+ * GO · party button is pressed once the meter is past the line.
  */
 export function pointer(st, L, kind, x, y) {
   if (kind === "down") {
-    if (meter(st.outfit) >= 1 && x > L.go.x && x < L.go.x + L.go.w && y > L.go.y && y < L.go.y + L.go.h) return "go";
+    if (ready(st.outfit) && x > L.go.x && x < L.go.x + L.go.w && y > L.go.y && y < L.go.y + L.go.h) return "go";
     const inCloset = L.slots.find((s) => !worn(st.outfit, s.id) && Math.abs(x - s.x) < s.w * 0.6 && Math.abs(y - s.y) < s.w * 0.6);
     if (inCloset) return void (st.drag = { id: inCloset.id, x, y, from: "" });
     // a piece already on him can be pulled off again
-    const on = SPOT_NAMES.find((s) => {
-      if (!st.outfit[s]) return false;
-      const p = spotAt(L, s);
-      return Math.hypot(p.x - x, p.y - y) < BODY_SPOTS[s].w * L.sq.scale * 0.6;
-    });
+    // (the spot whose piece is nearest the touch, inside the piece's own size)
+    let on = "",
+      best = Infinity;
+    for (const s of SPOT_NAMES) {
+      if (!st.outfit[s]) continue;
+      const pl = placeOf(s, st.outfit[s]),
+        d = Math.hypot(L.sq.x + pl.x * L.sq.scale - x, L.sq.y + pl.y * L.sq.scale - y);
+      d < Math.max(pl.w * L.sq.scale * 0.6, L.sq.scale * 3) && d < best && ((best = d), (on = s));
+    }
     if (on) {
       st.drag = { id: st.outfit[on], x, y, from: on };
       st.outfit[on] = "";
@@ -132,7 +131,8 @@ export function draw(ctx, L, st, t, tada = 0) {
   ctx.fillRect(0, 0, w, h);
   // the meter
   const m = L.meter,
-    full = meter(st.outfit);
+    full = meter(st.outfit),
+    done = ready(st.outfit);
   words(ctx, partyLine("meter-disguised"), w / 2, m.title, Math.max(20, Math.round(h * 0.03)), INK);
   ctx.beginPath();
   ctx.roundRect(m.x0, m.y - 9, m.x1 - m.x0, 18, 9);
@@ -144,7 +144,7 @@ export function draw(ctx, L, st, t, tada = 0) {
   if (full > 0) {
     ctx.beginPath();
     ctx.roundRect(m.x0 + 3, m.y - 6, (m.x1 - m.x0 - 6) * full, 12, 6);
-    ctx.fillStyle = full >= 1 ? "#2bc48a" : "#3478f6";
+    ctx.fillStyle = done ? "#2bc48a" : "#3478f6";
     ctx.fill();
   }
   // the open closet: a wooden frame, both doors swung open, shelves, the pieces on them
@@ -167,8 +167,8 @@ export function draw(ctx, L, st, t, tada = 0) {
   ctx.fill();
   ctx.lineWidth = 4;
   ctx.stroke();
-  for (let r = 1; r <= 4; r++) {
-    const y = c.y0 + ((c.y1 - c.y0) * r) / 4.05;
+  for (let r = 1; r <= L.rows; r++) {
+    const y = c.y0 + ((c.y1 - c.y0) * r) / (L.rows + 0.05);
     ctx.beginPath();
     ctx.moveTo(c.x0 + dw * 0.6, y);
     ctx.lineTo(c.x1 - dw * 0.6, y);
@@ -176,20 +176,13 @@ export function draw(ctx, L, st, t, tada = 0) {
     ctx.strokeStyle = "#8b5a3c";
     ctx.stroke();
   }
-  // the shirt is outlined (the one highlight, outline.js) until it is on his body (in the closet, or on another spot of
-  // him); no glow (Brian 2026-11-26)
-  const glow = !(shirtOn(st.outfit) || (st.drag && st.drag.id === MUST_WEAR.id));
-  const halo = (x, y, r) => glow && highlightBox(ctx, { x0: x - r * 0.62, y0: y - r * 0.62, x1: x + r * 0.62, y1: y + r * 0.62 }, t, 2, OUTLINE_SCREEN);
-  for (const s of L.slots) worn(st.outfit, s.id) || (st.drag && st.drag.id === s.id) || (drawPiece(ctx, s.id, s.x, s.y, s.w), s.id === MUST_WEAR.id && halo(s.x, s.y, s.w));
+  for (const s of L.slots) worn(st.outfit, s.id) || (st.drag && st.drag.id === s.id) || drawPiece(ctx, s.id, s.x, s.y, s.w);
   // Squatch big on white, with what he has on; a ta-da hop when he is disguised enough
   const hop = tada > 0 ? Math.sin(Math.min(1, tada) * Math.PI) * h * 0.03 : 0,
     pop = st.pop && st.pop.t > 0 ? st.pop : null;
-  // the shirt on him, but not on his body (on his head, say): it is outlined there too
-  const wrongSpot = SPOT_NAMES.find((s) => s !== MUST_WEAR.spot && st.outfit[s] === MUST_WEAR.id);
   drawSquatchArt(ctx, L.sq.x, L.sq.y - hop, L.sq.scale, { line: Math.max(2, L.sq.scale * 0.9) });
   drawOutfit(ctx, L.sq.x, L.sq.y - hop, L.sq.scale, st.outfit, 1, pop ? { spot: pop.spot, a: Math.sin(pop.t * 30) * 0.15, picture: true } : { picture: true });
-  wrongSpot && halo(spotAt(L, wrongSpot).x, spotAt(L, wrongSpot).y - hop, BODY_SPOTS[wrongSpot].w * L.sq.scale);
-  if (full >= 1) {
+  if (done) {
     // sparkles round him, and the one big GO · party button below him
     for (let i = 0; i < 6; i++) {
       const a = t * 1.5 + (i * Math.PI) / 3,

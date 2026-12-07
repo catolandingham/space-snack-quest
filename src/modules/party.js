@@ -79,7 +79,7 @@ const HOME_DOOR = GOAL_TARGETS["closet:peek"].rect;
 // went the same day: the band's coming on is now its walk, the mic and the flyer, party-stage-walks.js)
 const PACE = Object.freeze({ walk: 240, scurry: 330, peekStep: 120, see: 0.8, watch: 2.5 });
 // What he wears when a link opens P6 to P8 with no dress-up before it.
-export const JUMP_OUTFIT = Object.freeze({ head: "tophat", face: "shades", body: "shirt", legs: "boots" });
+export const JUMP_OUTFIT = Object.freeze({ head: "tophat", eyes: "shades", body: "shirt", feet: "boots" });
 const BOUNDS = Object.freeze({ x0: 60, x1: 900, y0: HALL.floorTop, y1: 590 });
 // Who can raise the alarm, and how the LOCKUP card names them (party-lines.js "who-*").
 const WITNESS = Object.freeze({ ...Object.fromEntries(CAST.guests.map((g) => [g.id, "who-tourist"])), bartender: "who-bartender" });
@@ -626,7 +626,7 @@ export function createParty(bridge) {
       restart: () => e.restartPart(),
       draw(ctx, w, h, t) {
         const L = dress.layout(w, h);
-        if (dress.meter(st.outfit) >= 1 && !t0.full) ((t0.full = true), (t0.tada = 0.001), sound.one("tada"));
+        if (dress.ready(st.outfit) && !t0.full) ((t0.full = true), (t0.tada = 0.001), sound.one("tada"));
         t0.tada > 0 && (t0.tada = Math.min(1.01, t0.tada + 1 / 60 / 0.6));
         st.pop && (st.pop.t -= 1 / 60);
         dress.draw(ctx, L, st, t, t0.tada > 1 ? 0 : t0.tada);
@@ -636,7 +636,7 @@ export function createParty(bridge) {
           L = dress.layout(o.size().w, o.size().h),
           r = dress.pointer(st, L, kind, x, y);
         r === "wear" && e.sfx("pickup");
-        dress.meter(st.outfit) < 1 && (t0.full = false);
+        dress.ready(st.outfit) || (t0.full = false);
         r === "go" && dressed();
       },
     });
@@ -1208,9 +1208,7 @@ export function createParty(bridge) {
         pieces: L.slots.filter((s) => !dress.worn(p.dress.outfit, s.id)).map((s) => ({ id: s.id, x: s.x, y: s.y, w: s.w })),
         sq: { x: L.sq.x, y: L.sq.y, scale: L.sq.scale },
         spots: Object.fromEntries(dress.SPOT_NAMES.map((n) => [n, dress.spotAt(L, n)])),
-        go: dress.meter(p.dress.outfit) >= 1 ? { x: L.go.x + L.go.w / 2, y: L.go.y + L.go.h / 2 } : null,
-        // the shirt glows until it is on his body (dress-up.js MUST_WEAR)
-        shirtGlows: !dress.shirtOn(p.dress.outfit),
+        go: dress.ready(p.dress.outfit) ? { x: L.go.x + L.go.w / 2, y: L.go.y + L.go.h / 2 } : null,
         meter: dress.meter(p.dress.outfit),
         outfit: { ...p.dress.outfit },
       };

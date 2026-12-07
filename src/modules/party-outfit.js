@@ -1,6 +1,7 @@
 /**
  * His outfit during the party in disguise (party plan P6, "Losing pieces"). The kid chose it in the dress-up
- * (dress-up.js): { head, face, body, legs } -> piece id. Nothing tips or hangs crooked (Brian 2026-11-24, his click
+ * (dress-up.js): { head, eyes, mouth, neck, body, legs, feet } -> piece id (outfit-spots.js; a save with the four older
+ * places is read as seven). Nothing tips or hangs crooked (Brian 2026-11-24, his click
  * "Lose it all": "nothing tips. Pieces only come off in the big moments: the snack pyramid falling and the
  * octopus's second hug"). A piece knocked off flies off on screen (rule 13: never an outcome without its event)
  * and fur shows at that spot; from then on guests treat him as in P2 ("?" then "!").
@@ -12,27 +13,30 @@
  *   p.fallen  pieces lying where they landed: { id, x, y, rot, to }
  */
 import { BODY_SPOTS, PIECES } from "./party-art.js";
+import { SPOT_LIST, upgradeParty, furCovered, outfitOf } from "./outfit-spots.js";
+import { DISGUISE_READY } from "./dress-up.js";
 
 // Which piece goes first: what sticks out most (the hat).
-export const KNOCK_ORDER = Object.freeze(["head", "body", "face", "legs"]);
+export const KNOCK_ORDER = Object.freeze(["head", "body", "eyes", "mouth", "neck", "legs", "feet"]);
 export const PIECE_FLY = Object.freeze({ seconds: 0.7 });
 
 /** What he has on now: the chosen outfit without the lost pieces. */
 export function wornNow(p) {
   const out = {};
-  for (const spot of Object.keys(BODY_SPOTS)) out[spot] = p.outfit && p.outfit[spot] && !(p.lostPieces || []).includes(spot) ? p.outfit[spot] : "";
+  upgradeParty(p);
+  for (const spot of SPOT_LIST) out[spot] = p.outfit && p.outfit[spot] && !(p.lostPieces || []).includes(spot) ? p.outfit[spot] : "";
   return out;
 }
 /**
  * The piece Mops comments on, from what Squatch wore in the photo (Brian 2026-12-06): the shirt if worn, else the
- * first worn of the others in this order. Returns { id, spot } (spot: where he wore it), or null when he wore none
+ * first worn of the others in this order (the dress, pants and shorts have no Mops line yet, so he says nothing about them). Returns { id, spot } (spot: where he wore it), or null when he wore none
  * of them. The lines are "mops-my-<id>" (the cleanup tap) and "mops-nice-<id>" (after TELL).
  */
 export const COMMENT_ORDER = Object.freeze(["shirt", "tophat", "shades", "bow", "scarf", "stache", "tutu", "boots"]);
 export function commentPiece(worn) {
-  const w = worn || {};
+  const w = outfitOf(worn);
   for (const id of COMMENT_ORDER) {
-    const spot = Object.keys(BODY_SPOTS).find((k) => w[k] === id);
+    const spot = SPOT_LIST.find((k) => w[k] === id);
     if (spot) return { id, spot };
   }
   return null;
@@ -50,12 +54,15 @@ export function partyWornNow(engine) {
  * feet out does (the dance), and he is drawn once. Boots worn anywhere else leave his feet alone.
  */
 export function bootsOnFeet(worn) {
-  return !!worn && worn.legs === "boots";
+  return !!worn && worn.feet === "boots";
 }
-/** True once any piece is gone (or he has nothing on): fur shows, and guests see him as in P2. */
+/**
+ * True once any piece is gone, or what he still wears covers less of his fur than the disguise needs (dress-up.js
+ * DISGUISE_READY): fur shows, and guests see him as in P2.
+ */
 export function furShows(p) {
   const w = wornNow(p);
-  return !Object.values(w).every(Boolean);
+  return (p.lostPieces || []).length > 0 || furCovered(w) < DISGUISE_READY - 1e-9;
 }
 /** True while he still has at least one piece on. */
 export function anyWorn(p) {
@@ -74,6 +81,7 @@ export function knockNext(p, sq, scale) {
 }
 /** Knocks the piece at `spot` off: it flies from his body to the floor beside him (or to `land`). */
 export function knockOff(p, spot, sq, scale, to, land) {
+  upgradeParty(p);
   const id = p.outfit[spot],
     s = BODY_SPOTS[spot];
   (p.lostPieces = p.lostPieces || []).push(spot);
@@ -99,7 +107,8 @@ export function tickPieces(p, dt) {
  * when it lands (tickPieces), so it never comes back without its cause (rule 13). Returns the spot, or "" if none.
  */
 export function pickUpPiece(p, fl, sq, scale) {
-  const spot = Object.keys(BODY_SPOTS).find((k) => p.outfit[k] === fl.id && (p.lostPieces || []).includes(k));
+  upgradeParty(p);
+  const spot = SPOT_LIST.find((k) => p.outfit[k] === fl.id && (p.lostPieces || []).includes(k));
   if (!spot) return "";
   p.fallen = (p.fallen || []).filter((q) => q !== fl);
   const s = BODY_SPOTS[spot];

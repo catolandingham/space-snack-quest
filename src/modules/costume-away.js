@@ -33,7 +33,7 @@ export const COSTUME_AWAY = Object.freeze({
 // What is in the heap when the kid's outfit is not known (a link straight to the TV story or to Day 2).
 const DEFAULT_PILE = Object.freeze(["shirt", "scarf", "tophat"]);
 // Stacked bottom to top, so the hat is always on top.
-const STACK = Object.freeze(["shirt", "tutu", "boots", "scarf", "bow", "shades", "stache", "tophat"]);
+const STACK = Object.freeze(["shirt", "dress", "tutu", "pants", "shorts", "boots", "scarf", "bow", "shades", "stache", "tophat"]);
 
 /** The pieces in the pile, bottom to top: every piece the kid chose (lost ones too), or the default pile. */
 export function pileOf(party) {

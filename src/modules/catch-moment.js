@@ -110,7 +110,7 @@ export function drawCatchMoment(ctx, E) {
     m.wide = true;
     // the face pieces he wears go back over the redrawn bare face (Brian 2026-12-04: every picture draws what he wears)
     const w = partyWornNow(E);
-    w && w.face && drawOutfit(ctx, m.sq.x, m.sq.y, s, { face: w.face }, m.sq.f || 1, { picture: true });
+    w && (w.eyes || w.mouth) && drawOutfit(ctx, m.sq.x, m.sq.y, s, { eyes: w.eyes, mouth: w.mouth }, m.sq.f || 1, { picture: true });
     ctx.restore();
   }
 }
