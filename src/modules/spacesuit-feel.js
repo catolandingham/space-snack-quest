@@ -72,7 +72,11 @@ const PULL_AT = 2.85;
 const FOLD_AT = 3.15;
 const LET_GO_AT = 3.45;
 const SQUEEZE_AT = 3.6;
-const SQUEEZE_LEN = 0.9;
+const SQUEEZE_LEN = 1.2;
+// How it pours itself in (Brian, Dec 7 2026: it never shrinks; it squeezes through anything at full size): over the
+// first `neck` of the squeeze the side nearest the hole narrows to the hole's height (and stretches long, so it keeps
+// its size); its arms are in by `armsFor`, then the rest of it runs in after them, drawn in `columns` upright strips.
+const POUR = Object.freeze({ neck: 0.25, armsFor: 0.18, columns: 32 });
 const VENT = Object.freeze({ x: -48, y: 6, w: 20, h: 16 });
 const DANCE = 2;
 const GRAB_LEN = 1.2;
@@ -1947,6 +1951,7 @@ export function startSpacesuitFeel(canvas, options) {
       swinging: swingT > 0,
       octoClear,
       boosting: boostT > 0,
+      octoSize: octoSeen.now,
       washerOnDome,
       washer: washerFit(),
       panel: { y: m.panelY, h: m.panelH, k: Math.min(1, (m.panelH - 84) / 220) },
@@ -3679,6 +3684,25 @@ export function startSpacesuitFeel(canvas, options) {
     });
   }
 
+  // Its normal size: the size it runs at in the chase, in front of the buttons.
+  function octoNormal() {
+    const m = layout();
+    return Math.min(heroScale() * 0.66, Math.max(1, m.jump.x - (m.duck.x + m.duck.w)) / 124);
+  }
+
+  // (tests, with opts.look) The smallest it was drawn in the last frame, as a share of its normal size: the scale it
+  // was really drawn at (from the canvas), less only how far off it is (opt.dist: 1 in the chase, smaller as it runs
+  // off to the far hatch, the same as the hatch itself gets smaller). Squash and stretch keep their area, so they
+  // never count as smaller.
+  const octoSeen = { now: null };
+  function noteOctoSize(dist) {
+    if (!opts.look) return;
+    const t = ctx.getTransform();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const size = Math.sqrt(Math.abs(t.a * t.d - t.b * t.c)) / dpr / (dist * octoNormal());
+    octoSeen.now = octoSeen.now == null ? size : Math.min(octoSeen.now, size);
+  }
+
   function paintOctoAt(x, y, sc, reach, aim, held, hatLift, opt) {
     const o = opt || {};
     const ph = o.ph == null ? playTime * 9 + endingT * 9 : o.ph;
@@ -3689,7 +3713,9 @@ export function startSpacesuitFeel(canvas, options) {
     ctx.save();
     ctx.translate(x, yy);
     ctx.rotate(Math.sin(ph) * 0.05 + (o.tilt || 0));
-    ctx.scale(sc * (1 + 0.12 * (o.squash || 0)), sc * (1 - 0.14 * (o.squash || 0)));
+    const wide = 1 + 0.12 * (o.squash || 0);
+    ctx.scale(sc * wide, sc / wide);
+    noteOctoSize(o.dist || 1);
     drawOctoBack({ ph, hunch: o.hunch || 0, tipL: tips[0], tipR: tips[1], hatLift: hatLift || 0, skipRight: !!o.skipRight });
     if (held) {
       ctx.translate(tips[1].x, tips[1].y);
@@ -4121,7 +4147,7 @@ export function startSpacesuitFeel(canvas, options) {
     const t = endingT;
     const sq = heroScale();
     const m = layout();
-    const scBand = Math.min(sq * 0.66, Math.max(1, m.jump.x - (m.duck.x + m.duck.w)) / 124);
+    const scBand = octoNormal();
     const lo = m.duck.x + m.duck.w + scBand * 60;
     const hi = m.jump.x - scBand * 60;
     const band = { x: Math.max(lo, Math.min(hi, V.w / 2 + (heroAt(0).x - V.w / 2) * 0.7)), y: Math.min(V.h - 16 * scBand, heroAt(0).y + 8 + 132 * scBand) };
@@ -4140,7 +4166,8 @@ export function startSpacesuitFeel(canvas, options) {
     ctx.save();
     if (bonk > 0 && bonk < 1) {
       ctx.translate(x, y);
-      ctx.scale(1 + Math.sin(bonk * Math.PI) * 0.18, 1 - Math.sin(bonk * Math.PI) * 0.16);
+      const wide = 1 + Math.sin(bonk * Math.PI) * 0.18;
+      ctx.scale(wide, 1 / wide);
       ctx.translate(-x, -y);
     }
     const squeeze = Math.max(0, Math.min(1, (t - DANCE - SQUEEZE_AT) / SQUEEZE_LEN));
@@ -4148,34 +4175,11 @@ export function startSpacesuitFeel(canvas, options) {
       ctx.restore();
       return;
     }
-    if (squeeze > 0.55) {
-      // Going in: only what is in front of the hatch wall or inside the open hole shows.
-      const wall = [project(-HALF - 6, 0, zW), project(HALF + 6, 0, zW), project(HALF + 6, 104, zW), project(-HALF - 6, 104, zW)];
-      const hole = ventCorners(zW, { out: 0, fold: 0 });
-      ctx.beginPath();
-      ctx.rect(0, 0, V.w, V.h);
-      for (const ring of [wall, hole]) ring.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
-      ctx.clip("evenodd");
-    }
-    let ox = x;
-    let oy = y;
-    let osc = sc;
-    if (squeeze > 0) {
-      // It squishes down to the hole's size on the way to it, so it fits the opening when it goes in.
-      const hole = ventCorners(zW, { out: 0, fold: 0 });
-      const v = { x: (hole[0].x + hole[1].x) / 2, y: (hole[0].y + hole[1].y) / 2 - 1 };
-      const fit = Math.abs(hole[0].y - hole[3].y) / 180;
-      const e2 = smooth01(squeeze / 0.55);
-      const e3 = smooth01((squeeze - 0.55) / 0.45);
-      ox = x + (v.x - x) * e2;
-      oy = y + (v.y - y) * e2 - Math.abs(hole[0].y - hole[3].y) * 0.3 * e3;
-      osc = (sc + (fit - sc) * e2) * (1 - 0.7 * e3);
-      ctx.translate(ox, oy);
-      ctx.scale(1 - 0.45 * Math.sin(squeeze * Math.PI), 1 + 0.25 * Math.sin(squeeze * Math.PI));
-      ctx.translate(-ox, -oy);
-    }
+    // How far off it is next to where it ran in the chase (its feet on the deck, like everything else there).
+    const horizon = cam().horizon;
+    const dist = Math.max(0.01, y - horizon) / Math.max(0.01, band.y - horizon);
     const reach = go <= 0 ? 0.2 : go < 1 ? 0.7 : 0.5;
-    const aim = { l: { x: ox - 34 * osc, y: oy - 150 * osc }, r: { x: ox + 34 * osc, y: oy - 150 * osc } };
+    const aim = { l: { x: x - 34 * sc, y: y - 150 * sc }, r: { x: x + 34 * sc, y: y - 150 * sc } };
     const hold = smooth01((t - DANCE - GRIP_AT) / 0.25) * (1 - smooth01((t - DANCE - LET_GO_AT) / 0.15));
     let tips = null;
     const ph = playTime * 9 + endingT * 9;
@@ -4184,11 +4188,60 @@ export function startSpacesuitFeel(canvas, options) {
       const g = ventCorners(zW, grateMove());
       const mid = (p, q) => ({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 });
       const grip = [mid(g[0], g[3]), mid(g[1], g[2])];
-      const yy = oy - Math.abs(Math.sin(ph)) * 6 * osc;
-      tips = octoTips(ox, yy, osc, reach, aim, ph).map((r, i) => ({ x: r.x + ((grip[i].x - ox) / osc - r.x) * hold, y: r.y + ((grip[i].y - yy) / osc - r.y) * hold }));
+      const yy = y - Math.abs(Math.sin(ph)) * 6 * sc;
+      tips = octoTips(x, yy, sc, reach, aim, ph).map((r, i) => ({ x: r.x + ((grip[i].x - x) / sc - r.x) * hold, y: r.y + ((grip[i].y - yy) / sc - r.y) * hold }));
     }
-    paintOctoAt(ox, oy, osc, reach, aim, null, lift, { ph, tips });
+    if (squeeze > 0) paintOctoPour(x, y, sc, squeeze, zW, ph, lift, dist);
+    else paintOctoAt(x, y, sc, reach, aim, null, lift, { ph, tips, dist });
     ctx.restore();
+  }
+
+  // It pours itself in through the vent at its full size: its arms first, then its body after them like toothpaste.
+  // It is drawn in upright strips, left (the hole's side) to right. The strips nearest the hole are squeezed to the
+  // hole's height and stretched wide by the same amount, so it keeps all its size; the strips already through the
+  // hole are out of sight behind the wall.
+  function paintOctoPour(x, y, sc, k, zW, ph, lift, dist) {
+    const hole = ventCorners(zW, { out: 0, fold: 0 });
+    const ex = (hole[0].x + hole[1].x) / 2;
+    const ey = (hole[0].y + hole[3].y) / 2;
+    const hh = Math.abs(hole[0].y - hole[3].y);
+    const yy = y - Math.abs(Math.sin(ph)) * 6 * sc;
+    const top = yy - 140 * sc;
+    const bottom = y + 22 * sc;
+    const mid = (top + bottom) / 2;
+    const left = x - 92 * sc;
+    const right = x + 62 * sc;
+    const neck = smooth01(k / POUR.neck);
+    const u0 = left + (right - left) * smooth01((k - POUR.armsFor) / (1 - POUR.armsFor));
+    const thin = Math.min(1, (hh * 0.92) / (bottom - top));
+    const long = 110 * sc;
+    // Both arms reach into the hole ahead of the rest.
+    const reachIn = smooth01(k / POUR.armsFor);
+    const rest = octoTips(x, yy, sc, 0.5, null, ph);
+    const tips = [
+      { x: rest[0].x + ((u0 + 2 - x) / sc - rest[0].x) * reachIn, y: rest[0].y + ((mid - yy) / sc - rest[0].y) * reachIn },
+      { x: rest[1].x + ((u0 + 14 - x) / sc - rest[1].x) * reachIn, y: rest[1].y + ((mid - yy) / sc + 10 - rest[1].y) * reachIn },
+    ];
+    const step = (right - left) / POUR.columns;
+    let at = u0 + (ex - u0) * neck;
+    for (let u = u0; u < right - 0.01; ) {
+      const w = Math.min(step, right - u);
+      const near = smooth01((u + w / 2 - u0) / long);
+      const f = 1 + (thin + (1 - thin) * near - 1) * neck;
+      const cy = mid + (ey + (mid - ey) * near - mid) * neck;
+      const dw = w / f;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(at - 0.4, 0, dw + 0.8, V.h);
+      ctx.clip();
+      ctx.translate(at, cy);
+      ctx.scale(1 / f, f);
+      ctx.translate(-u, -mid);
+      paintOctoAt(x, y, sc, 0.5, null, null, lift, { ph, tips, dist });
+      ctx.restore();
+      at += dw;
+      u += w;
+    }
   }
 
   // How far the grate has come off the vent: out (toward the camera) and fold (0 upright on the wall, 1 flat on the deck).
@@ -4713,6 +4766,7 @@ export function startSpacesuitFeel(canvas, options) {
 
   function paint() {
     syncView();
+    octoSeen.now = null;
     if (card) paintCard();
     else if (phase === "ending") paintEnding();
     else if (phase === "intro") paintSpacesuitIntro(ctx, V.w, V.h, introT, { hall: hallView, guests: guestArt, outfit: partyOutfit });
