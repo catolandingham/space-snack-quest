@@ -462,6 +462,15 @@ while (now() < MAX_S) {
     break;
   }
   loopScene = s.scene;
+  // Hit Balloon is a page of its own in a frame over the party (TALK · robot); the robot does not play it. It finishes the game
+  // the way the page's NEXT button does (a loss counts), and the party takes over again.
+  const hbFrame = page.frames().find((f) => f.url().includes("hit-balloon.html"));
+  if (hbFrame) {
+    say(s, "Hit Balloon is up in its frame: the robot ends it (a loss counts)");
+    await hbFrame.evaluate(() => window.parent.postMessage({ ssqHitBalloon: { won: false, score: [0, 7] } }, "*")).catch(() => {});
+    await wallSleep(600);
+    continue;
+  }
   const pk = s.party ? [s.party.scene, s.party.alarm, s.party.song, s.party.done, s.party.close, s.party.bag, !!s.party.card, s.polaroid].join(":") : "";
   const key = [s.scene, s.room, s.chip, s.mops, s.zoomKey, s.pressKey, done.size, seen.caught.length, s.dress ? JSON.stringify(s.dress.outfit) : "", pk].join("|");
   if (key !== lastKey) ((lastKey = key), (lastChange = GT), progress++);

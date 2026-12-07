@@ -211,7 +211,11 @@ g.check("the songs last COOL_HAT_SECONDS in all, and the pin is 180", free.COOL_
   await set(page, (p) => (p.done.official = true));
   await sleep(800);
   s = await st(page);
-  g.check("four done, the robot's game is not in the build: all the games in the build are done, the night ends", s.now.scene === "P8b", s.now.scene);
+  g.check("four done, Hit Balloon (in the build) left: the night goes on", s.now.scene === "P6", s.now.scene);
+  await set(page, (p) => (p.done.balloon = true));
+  await sleep(800);
+  s = await st(page);
+  g.check("all five done: the night ends", s.now.scene === "P8b", s.now.scene);
   await page.close();
 }
 {
