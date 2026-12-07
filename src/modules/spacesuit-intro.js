@@ -1,7 +1,7 @@
 /**
  * The opening of Spacesuit Parkour: it plays by itself, with no tap (Brian, Dec 4-5: "A: the opening plays itself").
  *
- *   paintSpacesuitIntro(ctx, w, h, t, { hall, guests })
+ *   paintSpacesuitIntro(ctx, w, h, t, { hall, guests, outfit })
  *
  * The octopus hugs Squatch in the party hall, Squatch says "I gotta juke this foo", runs to the snack bar, ducks
  * into the cabinet, dashes through the short tunnel under the ship (the octopus comes after him), twists the
@@ -9,12 +9,15 @@
  *
  * The drawings are the approved design stills (docs/spacesuit-parkour/render-stills.html: open-hug, open-line,
  * bar-run, bar-duck, tunnel-run, octo-tunnel, airlock-slam, suit-in-lock, close-outer, octo-close) on the locked
- * hall picture, with the real Squatch, his party clothes, the approved octopus guest and the game's hug. The
- * close-outer still's yellow station door is left out: on this page the exit is the only yellow.
+ * hall picture, with the real Squatch in the outfit chosen for the party in the dress-up (or the game's default),
+ * the approved octopus guest (its crown is part of that picture) and the game's hug. The close-outer still's yellow
+ * station door is left out, so the exit is the only yellow thing to go to; the dress-up's boots and bow keep their
+ * own colours.
  */
 import { drawSquatchArt, armEnds, SQUATCH_LOOK } from "./squatch-art.js";
 import { drawPiece, drawOutfit } from "./party-art.js";
 import { drawOctopusArmsOut, drawHug } from "./party-octopus-art.js";
+import { PARTY_DEFAULT_OUTFIT } from "./party-outfit-save.js";
 
 const INK = "#1e2430";
 const WHITE = "#f7f8f4";
@@ -31,7 +34,8 @@ const SCALE = 3.15;
 // The octopus's size: measured once, the way the design stills size him, a little taller than suited Squatch.
 let ADULT = (SCALE * 45) / 0.8;
 let fitted = false;
-const PARTY_WITH_HAT = Object.freeze({ head: "tophat", face: "shades", body: "shirt", legs: "boots" });
+// What he wore to the party (party-outfit-save.js): set by each paint from `art.outfit`.
+let introOutfit = PARTY_DEFAULT_OUTFIT;
 const RUN = [{ a: -0.55 }, { a: 0.95 }];
 const STAGE_W = 960;
 const STAGE_H = 640;
@@ -158,10 +162,12 @@ function drawHero(ctx, x, feetY, o) {
   ctx.translate(x, feetY - (o.lift || 0));
   drawSquatchArt(ctx, 0, 0, SCALE, { line: 2 * SCALE, arms, shadow: false, feet: true });
   if (o.suit) {
-    drawOutfit(ctx, 0, 0, SCALE, { head: "", face: "shades", body: "shirt", legs: "boots" }, 1, { arms, picture: true });
+    // Suited, the helmet and the suit's boots take his head and leg pieces' places (the approved suit keeps its top
+    // hat); his face piece shows through the glass.
+    drawOutfit(ctx, 0, 0, SCALE, { ...introOutfit, head: "", legs: "" }, 1, { arms, picture: true });
     ctx.scale(SCALE, SCALE);
     bubbleSuit(ctx, arms);
-  } else drawOutfit(ctx, 0, 0, SCALE, PARTY_WITH_HAT, 1, { arms, picture: true });
+  } else drawOutfit(ctx, 0, 0, SCALE, introOutfit, 1, { arms, picture: true });
   ctx.restore();
 }
 
@@ -435,6 +441,7 @@ function paintBeat(ctx, b, t, art) {
  * to show about 470 stage pixels across) and follows the action; what is outside the stage is the room's own colour.
  */
 export function paintSpacesuitIntro(ctx, w, h, t, art) {
+  introOutfit = art.outfit || PARTY_DEFAULT_OUTFIT;
   const b = introBeatAt(Math.min(t, INTRO_LEN - 1e-6));
   fitAdult(art.guests);
   const f = focusOf(b);
