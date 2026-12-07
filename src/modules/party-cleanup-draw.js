@@ -9,7 +9,7 @@ import { partyLine } from "./party-lines.js";
 import { highlightBox } from "./outline.js";
 import { drawTuft, words, rr } from "./party-art.js";
 import { drawLoosePiece, heart } from "./party-free-art.js";
-import { drawGroupPolaroid } from "./party-photo.js";
+import { drawGroupPolaroid, photoWorn } from "./party-photo.js";
 import { wornNow } from "./party-outfit.js";
 import { drawMopBucketBack, drawMopBucketFront } from "./mop-bucket.js";
 import { drawDirtPatch, drawSpill, drawCrumbs, drawCleanSparkle, drawDirtyBeard, drawHeartPop, drawLittlePolaroid } from "./party-cleanup-art.js";
@@ -25,7 +25,7 @@ export function drawCleanFloor(ctx, p, t, patches) {
   c.crumbs && !c.crumbs.done && drawCrumbs(ctx, CRUMBS.x, CRUMBS.y);
   if (!c.picked) {
     const f = c.find;
-    f.kind === "photo" && drawLittlePolaroid(ctx, f.x, f.y, 26, 0.35);
+    f.kind === "photo" && drawLittlePolaroid(ctx, f.x, f.y, 26, 0.35, photoWorn(p));
     f.kind === "hat" && drawLoosePiece(ctx, "tophat", f.x, f.y, 22, 0.6);
     f.kind === "fur" && c.phase === "find" && drawTuft(ctx, f.x, f.y - 6, 22, 0.2);
     // a tuft of fur caught in the hat
@@ -137,9 +137,9 @@ export function drawCleanHome(ctx, E, p, t) {
     const k = p.holdUp.k,
       x = m.x + (m.f || -1) * 44 * sk,
       y = m.y - (22 + 26 * k) * sk;
-    p.holdUp.kind === "photo" ? drawLittlePolaroid(ctx, x, y, 22 * sk, -0.08) : p.holdUp.kind === "hat" ? drawLoosePiece(ctx, "tophat", x, y, 18 * sk, -0.2) : drawTuft(ctx, x, y, 14 * sk, 0.3);
+    p.holdUp.kind === "photo" ? drawLittlePolaroid(ctx, x, y, 22 * sk, -0.08, photoWorn(p)) : p.holdUp.kind === "hat" ? drawLoosePiece(ctx, "tophat", x, y, 18 * sk, -0.2) : drawTuft(ctx, x, y, 14 * sk, 0.3);
   }
-  p.keptPhoto === "bed" && drawLittlePolaroid(ctx, HOME_ROOM.bed.x + 70, HOME_ROOM.bed.y - 40, 40, -0.12);
+  p.keptPhoto === "bed" && drawLittlePolaroid(ctx, HOME_ROOM.bed.x + 70, HOME_ROOM.bed.y - 40, 40, -0.12, photoWorn(p));
   if (p.oneHeartAt != null) {
     const u = (E.time() - p.oneHeartAt) / 1.4;
     if (u > 0 && u < 1) {

@@ -23,6 +23,7 @@
 import { CAST, stepTo, stepClear, CLEAR_OF_SQUATCH } from "./party-hall.js";
 import { STAR_SPLIT } from "./star-split.js";
 import { rr, oval, drawBand, drawOutfit, LOOKS } from "./party-art.js";
+import { wornNow } from "./party-outfit.js";
 
 // Pinned (R60, docs/TUNING-PINS.json): a photo with Squatch in it is 25.
 export const PHOTO_BONUS = STAR_SPLIT.party.photo;
@@ -192,6 +193,8 @@ export function tickPhoto(p, dt, s) {
         sh.n = 0;
         // in the picture only if he stands in his place in the row
         sh.got = sh.in && Math.hypot(s.x - PHOTO_ROW.squatch.x, s.y - PHOTO_ROW.squatch.y) < 14;
+        // what he wore at the click: the little Polaroid later shows this (Brian 2026-12-04), not what he wears then
+        sh.got && (sh.worn = wornNow(p));
         return sh.got ? "photo" : "click";
       }
     } else if (sh.phase === "flash" && sh.t >= PHOTO.hold) {
@@ -256,6 +259,8 @@ export function polaroidLayout(w, h) {
     floor = y0 + ih * 0.97;
   return { pw, ph, iw, ih, x0, y0, z, at: (x, y) => ({ x: x0 + (x - lo) * z, y: floor - (front - y) * z }) };
 }
+/** What he wore when the photo was taken (kept at the click); his outfit now if the record has none. */
+export const photoWorn = (p) => (p.shot && p.shot.worn) || wornNow(p);
 /**
  * The group photo as a Polaroid filling the screen (`w` by `h`): the two rows as they stood, Squatch in his outfit
  * in his place. `art`: { squatch (ctx, x, y, scale), guest (ctx, id, x, y, tall), adult, sqScale } from the game;

@@ -68,6 +68,8 @@ import { duckHolds } from "./duck-hold.js";
 import { catchMomentSteps, drawCatchMoment, catchMomentNow } from "./catch-moment.js";
 import { setPeopleDrawers, strokeBehindPeople, outlineChecks, pictureThingBox, thingPixels } from "./drawn-bounds.js";
 import { drawLockupPicture } from "./lockup-pictures.js";
+import { drawOutfit } from "./party-art.js";
+import { partyWornNow } from "./party-outfit.js";
 import { peopleDrawersNow, pushOut, depthItems, addDepthSource, addInFront, outOfBed } from "./room-model.js";
 import { setRoomEngine, roomWaypoint, walkerSolids, freeSpot, homeDepthItems, homeDepthDrawn, physicsNow, physicsLog, clearPhysicsLog, HOME_BASELINES, afterMove } from "./room-model.js";
 
@@ -606,8 +608,10 @@ export function createBridge() {
       drawCatchMoment(ctx, engine);
     },
     /** The LOCKUP card's rotating picture and saying (lockup-pictures.js, round 9). */
-    drawLockup(ctx, card, sq) {
-      return drawLockupPicture(ctx, card, sq);
+    drawLockup(ctx, card, sq, base) {
+      // in the party he is drawn in what he wears now (Brian 2026-12-04), at the scale the card's drawer used
+      const w = base && partyWornNow(engine);
+      return drawLockupPicture(ctx, card, w ? (x, y, k, o) => (sq(x, y, k, o), drawOutfit(ctx, x, y, base * k, w, (o && o.f) || 1, { picture: true })) : sq);
     },
     /** Tests: the catch moment up now, or null. */
     catchMomentNow,

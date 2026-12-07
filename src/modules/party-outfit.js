@@ -24,6 +24,14 @@ export function wornNow(p) {
   return out;
 }
 /**
+ * What he has on right now while the party is on (its record, and a Q scene), or null when it is not (another
+ * chapter's picture never gets the costume). The pictures that the older program draws ask this (catch moment, LOCKUP).
+ */
+export function partyWornNow(engine) {
+  const p = engine && engine.get && engine.get("ch1PartyNow");
+  return p && p.outfit && p.scene && p.scene !== "done" && String(engine.get("scene") || "")[0] === "Q" ? wornNow(p) : null;
+}
+/**
  * True when the boots are on his legs: they stand where his feet are, so a drawing that can leave his own legs and
  * feet out does (the dance), and he is drawn once. Boots worn anywhere else leave his feet alone.
  */
