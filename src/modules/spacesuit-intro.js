@@ -32,7 +32,7 @@ import { drawBubbleTail } from "./bubble-tail.js";
 import { CAST, DANCE_SPOT } from "./party-hall.js";
 import { nightPicture, NIGHT_TINT } from "./night-look.js";
 import { PARTY_DEFAULT_OUTFIT } from "./party-outfit-save.js";
-import { drawSuitedSquatch, drawOctopusBall } from "./spacesuit-suits.js";
+import { drawSuitedSquatch, drawOctopusBall, octopusHeight } from "./spacesuit-suits.js";
 import { DECK, paintDeck, chuteAt } from "./spacesuit-intro-deck.js";
 
 export { paintIntroHero, paintIntroOctopus, introOctopusTop } from "./spacesuit-suits.js";
@@ -112,7 +112,7 @@ const HERO = { arms: ARMS, flip: 1, lift: 0, rot: 0, shadow: true, suit: null };
 const SUIT_ON = { body: 0, helmet: 0 };
 const SQ_AT = { x: 0, y: 0 };
 const OG = { id: "octopus-guest", x: 0, y: 0, arms: { k: 1, toward: 1, hug: false, tired: 0, bored: false } };
-const OCT = { show: false, sx: 1, sy: 1, ball: false, ballUp: 0, grab: 0, stuck: false, clipDoor: false };
+const OCT = { show: false, sx: 1, sy: 1, ball: false, ballUp: 0, grab: 0 };
 const DS = { inner: 0, outer: 0, lamp: "off", air: 0, puffs: 0, lockers: [0, 0], suitIn: true, ballIn: true };
 const PT = { x: 0, y: 0, a: 0 };
 const CAM = { s: 1, ox: 0, oy: 0, focus: 480, back: VOID };
@@ -228,17 +228,94 @@ function drawSquatch(ctx, art) {
   drawSuitedSquatch(ctx, SCENE.sx, SCENE.sy, SQ, art.outfit || PARTY_DEFAULT_OUTFIT, HERO);
 }
 
-function drawOcto(ctx, art, t) {
+// Brian, Dec 7 2026: the octopus never shrinks. It is never scaled below its party size; it squeezes through an
+// opening by pouring through it (see drawPouring), and its gulps only puff it out a little.
+function drawOcto(ctx, art, t, base) {
   if (art.only === "squatch" || !OCT.show || !art.guests) return;
-  const sx = Math.min(1, OCT.sx);
-  const sy = Math.min(1, OCT.sy);
+  const sx = Math.max(1, Math.min(1.06, OCT.sx));
+  const sy = Math.max(1, Math.min(1.06, OCT.sy));
   ctx.save();
   ctx.translate(OG.x, OG.y);
   ctx.scale(sx, sy);
   ctx.translate(-OG.x, -OG.y);
+  if (art.probe) {
+    const m = ctx.getTransform();
+    art.probe.min = Math.min(art.probe.min, Math.abs(m.a) / base, Math.abs(m.d) / base);
+  }
   drawOctopusArmsOut(ctx, art.guests, OG, ADULT, t);
   if (OCT.ball) drawOctopusBall(ctx, art.guests, OG.x, OG.y, ADULT, OCT.ballUp, true);
   ctx.restore();
+}
+
+// An opening the octopus pours through, left to right: its two sides x0 and x1, its top, its bottom on the floor, and
+// the side that is inside something and not seen ("left", "right" or "").
+const POUR = { on: false, x0: 0, x1: 0, top: 0, bottom: 0, hide: "" };
+// How far either side of an opening the body narrows into it, in stage units.
+export const POUR_TAPER = 18;
+function pourThrough(x0, x1, top, bottom, hide) {
+  POUR.on = true;
+  POUR.x0 = x0;
+  POUR.x1 = x1;
+  POUR.top = top;
+  POUR.bottom = bottom;
+  POUR.hide = hide;
+}
+/**
+ * How tall the octopus is drawn at stage x while it pours through opening p, as a share of its full height `full`:
+ * 1 (full size) everywhere except in the opening (just its height) and the taper either side of it.
+ */
+export function pourHeight(x, p, full) {
+  const g = Math.min(1, (p.bottom - p.top) / full);
+  if (x >= p.x0 && x <= p.x1) return g;
+  const d = x < p.x0 ? p.x0 - x : x - p.x1;
+  return d >= POUR_TAPER ? 1 : introMix(g, 1, introEase(d / POUR_TAPER));
+}
+// It is drawn whole, at full size, on a canvas of its own, then copied in thin upright strips: full height away from
+// the opening, pressed to the opening's height only where a strip is in it, so its arms and then its body pour through.
+const POUR_RES = 3;
+const POUR_W = 460;
+const POUR_H = 240;
+const POUR_FLOOR = 200;
+const POUR_STEP = 0.5;
+let pourCanvas = null;
+let pourCtx = null;
+function pourStrip(ctx, left, top, a, b, f) {
+  if (b <= a) return;
+  const fl = POUR.bottom;
+  ctx.drawImage(pourCanvas, (a - left) * POUR_RES, 0, (b - a) * POUR_RES, POUR_H * POUR_RES, a, fl - (fl - top) * f, b - a, POUR_H * f);
+}
+function drawPouring(ctx, art, t) {
+  if (art.only === "squatch" || !OCT.show || !art.guests) return;
+  if (typeof document === "undefined") {
+    if (OCT.grab > 0) drawGrab(ctx, art, OCT.grab);
+    drawOcto(ctx, art, t, CAM.s * (art.probe ? art.probe.base : 1));
+    return;
+  }
+  if (!pourCanvas) {
+    pourCanvas = document.createElement("canvas");
+    pourCanvas.width = POUR_W * POUR_RES;
+    pourCanvas.height = POUR_H * POUR_RES;
+    pourCtx = pourCanvas.getContext("2d");
+  }
+  const left = OG.x - POUR_W / 2;
+  const top = POUR.bottom - POUR_FLOOR;
+  const g = pourCtx;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, pourCanvas.width, pourCanvas.height);
+  g.setTransform(POUR_RES, 0, 0, POUR_RES, -left * POUR_RES, -top * POUR_RES);
+  if (OCT.grab > 0) drawGrab(g, art, OCT.grab);
+  drawOcto(g, art, t, POUR_RES);
+  const full = octopusHeight(art.guests, ADULT);
+  const right = left + POUR_W;
+  const z0 = Math.max(left, POUR.x0 - POUR_TAPER);
+  const z1 = Math.min(right, POUR.x1 + POUR_TAPER);
+  const from = POUR.hide === "left" ? Math.max(left, POUR.x0) : left;
+  const to = POUR.hide === "right" ? Math.min(right, POUR.x1) : right;
+  pourStrip(ctx, left, top, from, Math.min(to, z0), 1);
+  for (let x = Math.max(from, z0); x < Math.min(to, z1); x += POUR_STEP) {
+    pourStrip(ctx, left, top, x, Math.min(x + POUR_STEP, to, z1), pourHeight(x + POUR_STEP / 2, POUR, full));
+  }
+  pourStrip(ctx, left, top, Math.max(from, z1), to, 1);
 }
 
 // His two arms on the near side, out to GRAB (Squatch's suit, the door's edge, the ball in the locker; `reach` 0 at
@@ -311,6 +388,7 @@ function resetScene() {
   OCT.ball = false;
   OCT.ballUp = 0;
   OCT.grab = 0;
+  POUR.on = false;
   OG.arms.k = 1;
   OG.arms.toward = 1;
   OG.arms.hug = false;
@@ -330,11 +408,11 @@ function resetScene() {
   DS.ballIn = true;
 }
 
-// Gasping for air: it gulps (squashes in and out) and flails its arms, with the tired puffs.
+// Gasping for air: it gulps (puffs out a little, never smaller) and flails its arms, with the tired puffs.
 function gasp(t) {
   const g = Math.abs(Math.sin(t * 7));
-  OCT.sx = 1 - 0.1 * (1 - g);
-  OCT.sy = 1 - 0.16 * g;
+  OCT.sx = 1 + 0.03 * g;
+  OCT.sy = 1;
   OG.arms.k = 0.2 + 0.8 * g;
   OG.arms.tired = 1;
 }
@@ -402,21 +480,24 @@ function stage(b, t) {
     // The door slams; the octopus gets there, pries it open and squeezes in after him.
     SCENE.sq = false;
     SCENE.door = u < 0.08 ? 1.7 * (1 - lin(u, 0, 0.07)) : u < 0.44 ? 0 : pop(lin(u, 0.44, 0.62));
-    OG.x = u < 0.58 ? introMix(735, 800, span(u, 0, 0.26)) : introMix(800, DOOR.x + DOOR.w + 22, span(u, 0.58, 0.96));
+    OG.x = u < 0.62 ? introMix(735, 800, span(u, 0, 0.26)) : introMix(800, DOOR.x + DOOR.w + 110, span(u, 0.62, 0.96));
     OG.y = 604;
     // Two arms out to the door's free edge; they pull, and it pops open.
-    if (u > 0.26 && u < 0.62) {
+    if (u > 0.26 && u < 0.56) {
       OG.arms.hug = true;
       grabAt(DOOR.x + 3, DOOR.y + DOOR.h * 0.6, -10);
       OCT.grab = span(u, 0.26, 0.4);
       if (u > 0.44) OG.x = 800 - 6 * span(u, 0.44, 0.52);
     }
-    if (u >= 0.58) {
-      OCT.sx = introMix(1, 0.5, span(u, 0.58, 0.66));
-      OCT.sy = introMix(1, 0.6, span(u, 0.58, 0.66));
-      SCENE.doorClip = true;
+    if (u >= 0.56) {
+      // Arms first into the hole, then its whole body pours in after them, at full size.
+      OG.arms.hug = true;
+      // Going in is going into the dark inside the bar: past the hole's near edge it is out of sight.
+      grabAt(DOOR.x + 30, DOOR.y + DOOR.h * 0.6, 8);
+      OCT.grab = u < 0.84 ? span(u, 0.56, 0.66) : 1 - span(u, 0.84, 0.93);
+      pourThrough(DOOR.x, DOOR.x + 6, DOOR.y + 1, DOOR.y + DOOR.h, "right");
     }
-    OG.arms.k = u < 0.58 ? 0.9 : 0.4;
+    OG.arms.k = u < 0.56 ? 0.9 : 0.4;
     OCT.show = u < 0.97;
     SCENE.focus = 480;
   } else if (b.id === "chute") {
@@ -442,18 +523,24 @@ function stage(b, t) {
     OCT.show = false;
     SCENE.focus = 480;
   } else if (b.id === "hallway") {
-    // He runs down the hallway to the airlock; the octopus shoots out of the chute behind him and lands flat.
+    // He runs down the hallway to the airlock; behind him the octopus pours out of the chute's mouth, arms first.
     SCENE.sx = introMix(470, 955, span(u, 0, 0.85));
     SCENE.sy = F;
     HERO.lift = u < 0.85 ? hop(t, 12) : 0;
     if (u < 0.85) runArms(t);
-    OCT.show = u > 0.18;
-    const out = lin(u, 0.18, 0.36);
-    OG.x = u < 0.36 ? introMix(DECK.chute.x1, 380, out) : introMix(380, 560, span(u, 0.62, 1));
+    const m = DECK.chute;
+    OCT.show = u > 0.12;
+    if (u < 0.5) {
+      pourThrough(m.x1 - 6, m.x1 + 4, m.y1 - m.r, F, "left");
+      OG.arms.hug = true;
+      grabAt(m.x1 + 70, F - 8, -6);
+      OCT.grab = u < 0.38 ? span(u, 0.12, 0.24) : 1 - span(u, 0.38, 0.5);
+    }
+    OG.x = u < 0.5 ? introMix(m.x1 - 80, m.x1 + 95, span(u, 0.22, 0.46)) : introMix(m.x1 + 95, 560, span(u, 0.62, 1));
     OG.y = F;
-    OCT.sy = u < 0.36 ? 0.4 : u < 0.44 ? 0.3 : introMix(0.3, 1, span(u, 0.44, 0.62));
     OG.arms.k = u < 0.62 ? 0.3 : 0.85 + 0.1 * Math.sin(t * 6);
-    SCENE.focus = Math.max(480, SCENE.sx);
+    // Both in sight: him running, and the octopus pouring out of the chute behind him.
+    SCENE.focus = Math.max(480, Math.min(SCENE.sx, OG.x + 400));
   } else if (b.id === "inner") {
     // The inner door opens, he steps in, the door shuts behind him, and the lamp goes red.
     DS.inner = u < 0.6 ? span(u, 0.05, 0.3) : 1 - span(u, 0.6, 0.85);
@@ -483,7 +570,6 @@ function stage(b, t) {
     // Outside the inner door the octopus bonks into it, again and again.
     OG.x = u < 0.4 ? introMix(760, 945, span(u, 0, 0.4)) : 948 - 8 * Math.abs(Math.sin(t * 5));
     OG.y = F;
-    OCT.sx = u > 0.4 && Math.abs(Math.sin(t * 5)) < 0.2 ? 0.92 : 1;
     OG.arms.k = 0.9;
     SCENE.focus = 1180;
   } else if (b.id === "vent") {
@@ -514,19 +600,24 @@ function stage(b, t) {
     OG.arms.k = 0.9;
     SCENE.focus = introMix(1180, 1330, span(u, 0.2, 1));
   } else if (b.id === "squeeze") {
-    // The octopus squeezes in under the inner door, and gasps.
+    // The octopus pours in under the inner door through the crack, arms first, at full size; then it gasps.
     DS.lamp = "green";
     DS.air = 1;
     DS.outer = 1;
-    DS.inner = u < 0.42 ? 0.17 * span(u, 0, 0.1) : 0.17 * (1 - span(u, 0.42, 0.5));
+    DS.inner = u < 0.5 ? 0.17 * span(u, 0, 0.08) : 0.17 * (1 - span(u, 0.5, 0.58));
+    if (u < 0.5) {
+      pourThrough(DECK.innerX, DECK.innerX + DECK.slab, F - DS.inner * (F - DECK.doorTop) + 2, F, "");
+      OG.arms.hug = true;
+      grabAt(DECK.innerX + DECK.slab + 60, F - 6, -4);
+      OCT.grab = u < 0.36 ? span(u, 0.06, 0.16) : 1 - span(u, 0.4, 0.5);
+    }
     SCENE.sx = 1580;
     SCENE.sy = F;
     HERO.suit = true;
     HERO.rot = -0.14 * span(u, 0, 0.2);
-    OG.x = u < 0.4 ? introMix(945, 1075, span(u, 0.1, 0.4)) : 1075;
+    OG.x = u < 0.5 ? introMix(945, 1100, span(u, 0.16, 0.46)) : 1100;
     OG.y = F;
-    OCT.sy = u < 0.4 ? 0.2 : introMix(0.2, 1, span(u, 0.4, 0.5));
-    if (u > 0.5) gasp(t);
+    if (u > 0.56) gasp(t);
     else OG.arms.k = 0.3;
     SCENE.focus = 1330;
   } else if (b.id === "helmet") {
@@ -540,7 +631,7 @@ function stage(b, t) {
     SCENE.sy = F;
     HERO.suit = true;
     HERO.rot = -0.14;
-    OG.x = introMix(1075, LOCKER_BALL.x - 20, span(u, 0, 0.26));
+    OG.x = introMix(1100, LOCKER_BALL.x - 20, span(u, 0, 0.26));
     OG.y = F;
     // Still gasping, two arms into the locker for the clear ball; down onto its head it comes, and it can breathe.
     if (u > 0.28 && u < 0.5) {
@@ -599,8 +690,15 @@ function paintStage(ctx, b, t, art) {
   if (IN_HALL.has(b.id)) {
     if (!bare) paintHallRoom(ctx, art, t);
     if (!bare) paintBarDoor(ctx, SCENE.door, b.id !== "hug" && b.id !== "line" && b.id !== "backup" && (b.id !== "door" || b.u >= 0.08));
-    if (OCT.grab > 0) drawGrab(ctx, art, OCT.grab);
-    drawOcto(ctx, art, t);
+    if (POUR.on) {
+      ctx.save();
+      clipIntoDoor(ctx);
+      drawPouring(ctx, art, t);
+      ctx.restore();
+    } else {
+      if (OCT.grab > 0) drawGrab(ctx, art, OCT.grab);
+      drawOcto(ctx, art, t, CAM.s * (art.probe ? art.probe.base : 1));
+    }
     if (SCENE.sq) {
       if (SCENE.doorClip) {
         ctx.save();
@@ -612,13 +710,16 @@ function paintStage(ctx, b, t, art) {
     if (b.id === "hug" && art.only !== "squatch" && art.only !== "octopus-body" && art.guests) drawHug(ctx, OG, SQ_AT, SQ, ADULT, t, Math.min(1, b.u * 1.6));
   } else {
     if (!bare) paintDeck(ctx, DS, art.planet);
-    if (OCT.grab > 0) drawGrab(ctx, art, OCT.grab);
-    drawOcto(ctx, art, t);
-    // Squeezing under the inner door: the door comes down over him.
-    if (!bare && b.id === "squeeze" && b.u < 0.55) {
+    if (POUR.on) drawPouring(ctx, art, t);
+    else {
+      if (OCT.grab > 0) drawGrab(ctx, art, OCT.grab);
+      drawOcto(ctx, art, t, CAM.s * (art.probe ? art.probe.base : 1));
+    }
+    // Pouring under the inner door: the door is in front of it, down to the gap it pours through.
+    if (!bare && b.id === "squeeze" && POUR.on) {
       ctx.save();
       ctx.beginPath();
-      ctx.rect(DECK.innerX - 4, DECK.doorTop, DECK.slab + 8, DECK.floor - DECK.doorTop);
+      ctx.rect(DECK.innerX - 4, DECK.doorTop, DECK.slab + 8, POUR.top - 2 - DECK.doorTop);
       ctx.clip();
       paintDeck(ctx, DS, null);
       ctx.restore();
@@ -639,6 +740,27 @@ function camera(w, h, b) {
   CAM.oy = IN_HALL.has(b.id) ? (h - VIEW_H * s) / 2 : h / 2 - DECK.midY * s;
   CAM.back = IN_HALL.has(b.id) ? hallEdge : "#1b2140";
   return CAM;
+}
+
+const OCT_NOW = { show: false, x: 0, pour: false, x0: 0, x1: 0, hide: "", camS: 1, camX: 0, camY: 0, pose: OG, ball: false, ballUp: 0, hall: false };
+/** Tests: where the octopus is at time t on a w by h screen, its pose, and the opening it is pouring through, if any. */
+export function introOctopusAt(t, w, h) {
+  const b = beatInto(Math.min(t, INTRO_LEN - 1e-6), BEAT);
+  stage(b, t);
+  camera(w, h, b);
+  OCT_NOW.show = OCT.show;
+  OCT_NOW.x = OG.x;
+  OCT_NOW.pour = POUR.on;
+  OCT_NOW.x0 = POUR.x0;
+  OCT_NOW.x1 = POUR.x1;
+  OCT_NOW.hide = POUR.hide;
+  OCT_NOW.camS = CAM.s;
+  OCT_NOW.camX = CAM.ox;
+  OCT_NOW.camY = CAM.oy;
+  OCT_NOW.ball = OCT.ball;
+  OCT_NOW.ballUp = OCT.ballUp;
+  OCT_NOW.hall = IN_HALL.has(b.id);
+  return OCT_NOW;
 }
 
 /** Tests: the camera's scale for a screen w by h (game pixels to screen pixels). */
