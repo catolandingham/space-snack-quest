@@ -473,7 +473,9 @@ async function click(page, keyX, keyY) {
       },
       onTick: (s) => {
         if (s.phase === "play") {
-          if (s.jumping) out.jumpTicks += 1;
+          // The player's one jump only: a hop he makes getting past something he hit is not counted.
+          if (s.jumping && !out.jumpEnded) out.jumpTicks += 1;
+          else if (out.jumpTicks > 0) out.jumpEnded = true;
           if (s.laneX > 0.001 && s.laneX < 0.999) out.laneTicks += 1;
           if (s.hits.length > prevHits && !out.before) { out.before = lastSpeed; out.after = s.speed; }
           prevHits = s.hits.length;
