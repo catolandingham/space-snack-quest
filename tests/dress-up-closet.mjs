@@ -1,10 +1,10 @@
 /**
  * The dress-up closet (Brian 2026-12-06 and 2026-12-07).
- *   - Exactly his 13 pieces. Scarf, tutu, boots, shorts and Groucho glasses are gone.
+ *   - Seventeen pieces. The yellow boots are back (the one yellow thing). Scarf, tutu, shorts and Groucho glasses stay out.
  *   - Nothing is required. The meter is one quarter per covered spot. A stack on one spot counts once.
  *     The dress on the body or the legs covers both of those spots. On the head or the face it covers only that spot.
  *   - Pieces stack: the first one stays, the next one goes on top. Dragging a piece off takes the top one.
- *   - No yellow on the screen (yellow means "go here and act").
+ *   - No yellow on the screen except the boots.
  *   - Portrait and landscape phones fit every piece, each one big enough to grab.
  *   - ?beat=party:P5&dress=1 opens the dress-up itself.
  *   node tests/dress-up-closet.mjs
@@ -17,13 +17,13 @@ const art = await import(join(root, "src", "modules", "party-art.js"));
 const dress = await import(join(root, "src", "modules", "dress-up.js"));
 const outfitMod = await import(join(root, "src", "modules", "party-outfit.js"));
 
-const IDS = ["beanie", "tophat", "mask", "stache", "shades", "snorkel", "patch", "bow", "shirt", "dress", "pants", "flippers", "slippers"];
+const IDS = ["beanie", "tophat", "mask", "stache", "shades", "snorkel", "patch", "bow", "shirt", "dress", "pants", "flippers", "slippers", "boots", "cape", "cone", "boxers"];
 const g = await startGame({ port: 19177, name: "dress-up-closet" });
 const OUT = join(root, "tests", "out", "dress-up");
 mkdirSync(OUT, { recursive: true });
 
-g.check("the closet is exactly Brian's 13 pieces, in his order", art.PIECES.map((p) => p.id).join(",") === IDS.join(","));
-g.check("scarf, tutu, boots, shorts and Groucho glasses are not in the closet", ["scarf", "tutu", "boots", "shorts", "groucho"].every((id) => !art.PIECES.some((p) => p.id === id)));
+g.check("the closet is the 17 pieces, in order", art.PIECES.map((p) => p.id).join(",") === IDS.join(","));
+g.check("scarf, tutu, shorts and Groucho glasses are not in the closet", ["scarf", "tutu", "shorts", "groucho"].every((id) => !art.PIECES.some((p) => p.id === id)));
 
 // ---------- the meter and the stacking, with no browser ----------
 {
@@ -46,6 +46,31 @@ g.check("scarf, tutu, boots, shorts and Groucho glasses are not in the closet", 
   const silly = dress.newOutfit();
   dress.wear(silly, "dress", "head");
   g.check("the dress on his head covers only his head", dress.meter(silly) === 0.25 && !art.spotCovered(silly, "body") && !art.spotCovered(silly, "legs"));
+  const face = art.squatchFace();
+  const patchAt = art.wornSpot("patch", "face");
+  const snorkAt = art.wornSpot("snorkel", "face");
+  const stacheAt = art.wornSpot("stache", "face");
+  g.check("the patch oval is centred on one eye, at the same height as both eyes", Math.abs(patchAt.x + patchAt.w * 0.16 - face.eyeX) < 0.05 && Math.abs(patchAt.y - face.eyeY) < 0.05);
+  g.check("each snorkel lens is centred on an eye", Math.abs(snorkAt.y - face.eyeY) < 0.05 && Math.abs(snorkAt.w * 0.2 - face.eyeX) < 0.05);
+  g.check("the mustache sits on the mouth and below the eyes", stacheAt.y > face.eyeY + 2 && Math.abs(stacheAt.y - face.mouthY) < 1.2);
+  const capePiece = art.PIECES.find((q) => q.id === "cape");
+  const conePiece = art.PIECES.find((q) => q.id === "cone");
+  const boxPiece = art.PIECES.find((q) => q.id === "boxers");
+  const capeAt = art.wornSpot("cape", "body");
+  const coneAt = art.wornSpot("cone", "head");
+  const boxAt = art.wornSpot("boxers", "head");
+  const capeH = capeAt.w * capePiece.h;
+  const coneH = coneAt.w * conePiece.h;
+  const boxH = boxAt.w * boxPiece.h;
+  g.check(
+    "the cape on his body starts at the shoulders, hangs past his feet, and is wider than he is",
+    capeAt.y - capeH / 2 < -20 && capeAt.y + capeH / 2 > 2 && capeAt.w > 30,
+  );
+  g.check(
+    "the traffic cone sits point-up on his head, narrower than his head",
+    coneAt.y + coneH / 2 > -48 && coneAt.y + coneH / 2 < -40 && coneAt.y - coneH / 2 < -58 && coneAt.w < 22,
+  );
+  g.check("the boxers on his head hang down over his hair", boxAt.y + boxH / 2 > -47 && boxAt.y - boxH / 2 < -50);
   const layered = dress.newOutfit();
   dress.wear(layered, "shirt", "body");
   dress.wear(layered, "pants", "legs");
@@ -130,8 +155,8 @@ const fit = sizes.map(([w, h]) => {
   };
 });
 g.check(
-  "portrait is 2 columns and landscape is 4, and all 13 pieces are on the shelves",
-  fit.every((f) => f.n === 13 && f.cols === (f.h > f.w ? 2 : 4) && f.rows === Math.ceil(13 / f.cols)),
+  "portrait is 2 columns and landscape is 4, and all 17 pieces are on the shelves",
+  fit.every((f) => f.n === 17 && f.cols === (f.h > f.w ? 2 : 4) && f.rows === Math.ceil(17 / f.cols)),
   fit.map((f) => [f.w, f.h, f.cols, f.rows]),
 );
 g.check(
@@ -143,30 +168,43 @@ g.check(
 // ---------- on the phone: no yellow, the link opens the dress-up, the new pieces are really drawn ----------
 const PHONE = { width: 375, height: 812, isMobile: true, hasTouch: true, deviceScaleFactor: 1 };
 const LAND = { width: 812, height: 375, isMobile: true, hasTouch: true, deviceScaleFactor: 1 };
-function isYellow(r, g, b, a) {
-  if (a < 180) return false;
-  return r > 200 && g > 160 && b < 140 && g > b + 60 && r > g * 0.85 && r - b > 80;
-}
 async function yellowScan(page) {
   return page.evaluate(() => {
     const c = document.querySelector('canvas[aria-label="dress-up"]');
     if (!c) return { missing: true };
     const ctx = c.getContext("2d"),
       data = ctx.getImageData(0, 0, c.width, c.height).data,
-      hits = [];
-    for (let i = 0; i < data.length; i += 16) {
+      k = c.width / c.clientWidth,
+      d = window.SSQ.beat("ch1-party").dressTargets(),
+      boots = d && d.pieces.find((p) => p.id === "boots"),
+      worn = d && Object.values(d.stacks).some((s) => s.includes("boots"));
+    const onBoots = (px, py) => {
+      const x = px / k,
+        y = py / k;
+      if (boots && Math.abs(x - boots.x) < boots.w * 0.7 && Math.abs(y - boots.y) < boots.w * 0.65) return true;
+      if (worn) {
+        for (const name of ["head", "face", "body", "legs"]) {
+          if (!d.stacks[name].includes("boots")) continue;
+          const s = d.spots[name];
+          if (Math.abs(x - s.x) < 70 && Math.abs(y - s.y) < 80) return true;
+        }
+      }
+      return false;
+    };
+    let inside = 0;
+    const outside = [];
+    for (let i = 0; i < data.length; i += 4) {
       const r = data[i],
         g = data[i + 1],
         b = data[i + 2],
         a = data[i + 3];
-      if (a > 180 && r > 200 && g > 160 && b < 140 && g > b + 60 && r > g * 0.85 && r - b > 80) {
-        const px = (i / 4) % c.width,
-          py = Math.floor(i / 4 / c.width);
-        hits.push([px, py, r, g, b]);
-        if (hits.length > 8) break;
-      }
+      if (!(a > 180 && r > 200 && g > 160 && b < 140 && g > b + 60 && r > g * 0.85 && r - b > 80)) continue;
+      const px = (i / 4) % c.width,
+        py = Math.floor(i / 4 / c.width);
+      if (onBoots(px, py)) inside++;
+      else if (outside.length < 6) outside.push([Math.round(px), Math.round(py), r, g, b]);
     }
-    return { n: hits.length, hits, w: c.width, h: c.height };
+    return { inside, outside };
   });
 }
 async function openDress(viewport) {
@@ -179,9 +217,9 @@ async function openDress(viewport) {
 {
   const { page, errors } = await openDress(PHONE);
   const d = await page.evaluate(() => window.SSQ.beat("ch1-party").dressTargets());
-  g.check("?dress=1 opens the dress-up with all 13 pieces on the shelves", !!d && d.pieces.length === 13 && d.pieces.map((p) => p.id).join(",") === IDS.join(","), d && d.pieces.map((p) => p.id));
+  g.check("?dress=1 opens the dress-up with all 17 pieces on the shelves", !!d && d.pieces.length === 17 && d.pieces.map((p) => p.id).join(",") === IDS.join(","), d && d.pieces.map((p) => p.id));
   const emptyYellow = await yellowScan(page);
-  g.check("the open closet has no yellow pixels", emptyYellow.n === 0, emptyYellow.hits);
+  g.check("the only yellow in the closet is the boots", emptyYellow.inside > 40 && emptyYellow.outside.length === 0, emptyYellow);
   // each new piece puts its own colour on its shelf
   const colours = await page.evaluate((ids) => {
     const c = document.querySelector('canvas[aria-label="dress-up"]'),
@@ -213,8 +251,11 @@ async function openDress(viewport) {
       beanie: count(piece("beanie"), (r, g, b) => b > 180 && r < 100),
       flippers: count(piece("flippers"), (r, g, b) => g > 150 && b > 150 && r < 120),
       slippers: count(piece("slippers"), (r, g, b) => r > 200 && b > 140 && g > 80 && g < 180),
-      snorkel: count(piece("snorkel"), (r, g, b) => b > 160 && g > 100 && r < 80),
+      snorkel: count(piece("snorkel"), (r, g, b) => b > 150 && g > 80 && r < 90),
       patch: count(piece("patch"), (r, g, b) => r < 45 && g < 50 && b < 60),
+      cape: count(piece("cape"), (r, g, b) => r > 180 && g < 90 && b < 100),
+      cone: count(piece("cone"), (r, g, b) => r > 180 && g > 60 && g < 140 && b < 50),
+      boxers: count(piece("boxers"), (r, g, b) => b > 180 && g > 140 && r > 80 && r < 180),
     };
   }, IDS);
   g.check(
@@ -224,7 +265,12 @@ async function openDress(viewport) {
   );
   await page.screenshot({ path: join(OUT, "phone-empty.png") });
   await page.screenshot({ path: "/opt/cursor/artifacts/dress-up-after-phone-empty.png" });
-  // stack the bow on the face, then the mustache on top of it, and put the dress on the body
+  const clipOf = async (box) => {
+    const x = Math.max(0, Math.round(box.x)),
+      y = Math.max(0, Math.round(box.y));
+    const b = { x, y, width: Math.max(20, Math.min(Math.round(box.w), 375 - x)), height: Math.max(20, Math.min(Math.round(box.h), 812 - y)) };
+    return page.screenshot({ path: box.path, clip: b });
+  };
   const drag = async (a, b) => {
     await page.touchscreen.touchStart(a.x, a.y);
     for (let k = 1; k <= 6; k++) {
@@ -234,6 +280,80 @@ async function openDress(viewport) {
     await page.touchscreen.touchEnd();
     await sleep(200);
   };
+  for (const id of ["boots", "patch", "mask", "snorkel", "stache", "cape", "cone", "boxers"]) {
+    const slot = await page.evaluate((id) => {
+      const p = window.SSQ.beat("ch1-party").dressTargets().pieces.find((q) => q.id === id);
+      return { x: p.x - p.w * 0.65, y: p.y - p.w * 0.7, w: p.w * 1.3, h: p.w * 1.4 };
+    }, id);
+    await clipOf({ ...slot, path: `/opt/cursor/artifacts/piece-${id}-closet.png` });
+  }
+  const faceAt = async () =>
+    page.evaluate(() => {
+      const c = document.querySelector('canvas[aria-label="dress-up"]'),
+        ctx = c.getContext("2d"),
+        k = c.width / c.clientWidth,
+        d = window.SSQ.beat("ch1-party").dressTargets(),
+        head = 15,
+        P = -7 - 14 - head * 0.75,
+        eyeX = head * 0.27,
+        eyeY = P + head * 0.12,
+        mouthY = P + head * 0.38,
+        px = (ux, uy) => {
+          const x = (d.sq.x + ux * d.sq.scale) * k,
+            y = (d.sq.y + uy * d.sq.scale) * k,
+            data = ctx.getImageData(Math.max(0, Math.round(x)), Math.max(0, Math.round(y)), 1, 1).data;
+          return [data[0], data[1], data[2]];
+        };
+      return {
+        cover: px(eyeX, eyeY + 2.2),
+        clear: px(-eyeX, eyeY + 2.2),
+        leftEye: px(-eyeX, eyeY),
+        rightEye: px(eyeX, eyeY),
+        strap: px(-10, eyeY),
+        mouth: px(0, mouthY + 0.6),
+        brow: px(0, eyeY + 1.5),
+        tube: px(9.6, eyeY - 3.5),
+      };
+    });
+  const dark = (c) => c[0] < 70 && c[1] < 80 && c[2] < 90;
+  const peach = (c) => c[0] > 190 && c[1] > 140 && c[2] > 110;
+  const lens = (c) => c[2] > 200 && c[1] > 190 && c[0] > 170;
+  const blue = (c) => c[2] > 120 && c[0] < 80 && c[1] > 60;
+  const squatchBox = () =>
+    page.evaluate(() => {
+      const d = window.SSQ.beat("ch1-party").dressTargets(),
+        s = d.sq.scale;
+      return { x: d.sq.x - 24 * s, y: d.sq.y - 56 * s, w: 48 * s, h: 64 * s };
+    });
+  // one piece at a time, on the spot where it should read, then back to the closet
+  for (const [id, spot] of [
+    ["patch", "face"],
+    ["snorkel", "face"],
+    ["stache", "face"],
+    ["mask", "face"],
+    ["boots", "legs"],
+    ["cape", "body"],
+    ["cone", "head"],
+    ["boxers", "head"],
+  ]) {
+    let now = await page.evaluate(() => window.SSQ.beat("ch1-party").dressTargets());
+    await drag(now.pieces.find((p) => p.id === id), now.spots[spot]);
+    await sleep(150);
+    const worn = await squatchBox();
+    await clipOf({ ...worn, path: `/opt/cursor/artifacts/piece-${id}-worn.png` });
+    if (id === "patch" || id === "snorkel" || id === "stache") {
+      const face = await faceAt();
+      if (id === "patch") g.check("the eye patch covers one eye and the strap crosses the head; the other eye stays clear", dark(face.cover) && dark(face.strap) && peach(face.clear), face);
+      if (id === "snorkel") g.check("the snorkel lenses cover both eyes and the tube is up one side", lens(face.leftEye) && lens(face.rightEye) && blue(face.tube), face);
+      if (id === "stache") g.check("the mustache sits on the mouth, inside the peach, and does not cover the eyes", dark(face.mouth) && peach(face.brow), face);
+    }
+    now = await page.evaluate(() => window.SSQ.beat("ch1-party").dressTargets());
+    const held = now.spots[spot];
+    await drag(held, { x: 40, y: 280 });
+    now = await page.evaluate(() => window.SSQ.beat("ch1-party").dressTargets());
+    g.check(id + " comes back off him", !now.stacks[spot].includes(id) && now.pieces.some((p) => p.id === id), now.stacks);
+  }
+  // stack the bow on the face, then the mustache on top of it, and put the dress on the body
   let live = d;
   for (const [id, spot] of [
     ["bow", "face"],
@@ -254,7 +374,7 @@ async function openDress(viewport) {
   );
   await sleep(300);
   const fullYellow = await yellowScan(page);
-  g.check("a full disguise, sparkles included, still has no yellow", fullYellow.n === 0, fullYellow.hits);
+  g.check("a full disguise still has yellow only on the boots in the closet", fullYellow.inside > 40 && fullYellow.outside.length === 0, fullYellow);
   await page.screenshot({ path: join(OUT, "phone-full.png") });
   await page.screenshot({ path: "/opt/cursor/artifacts/dress-up-after-phone-full.png" });
   g.check("no script errors on the phone dress-up", errors.length === 0, errors.slice(0, 3));
@@ -265,12 +385,78 @@ async function openDress(viewport) {
   const { page, errors } = await openDress(LAND);
   const d = await page.evaluate(() => window.SSQ.beat("ch1-party").dressTargets());
   const small = (d ? d.pieces : []).filter((p) => p.w * 1.2 < 44).map((p) => p.id);
-  g.check("landscape shows all 13 pieces, each a 44px grab", !!d && d.pieces.length === 13 && small.length === 0, { n: d && d.pieces.length, small });
+  g.check("landscape shows all 17 pieces, each a 44px grab", !!d && d.pieces.length === 17 && small.length === 0, { n: d && d.pieces.length, small });
   const landYellow = await yellowScan(page);
-  g.check("the landscape closet has no yellow either", landYellow.n === 0, landYellow.hits);
+  g.check("sideways, the only yellow is still the boots", landYellow.inside > 40 && landYellow.outside.length === 0, landYellow);
   await page.screenshot({ path: join(OUT, "land-empty.png") });
   await page.screenshot({ path: "/opt/cursor/artifacts/dress-up-after-land-empty.png" });
   g.check("no script errors on the landscape dress-up", errors.length === 0, errors.slice(0, 3));
+  await page.close();
+}
+
+{
+  const { page, errors } = await g.open("?beat=party:P6", PHONE);
+  await sleep(1000);
+  const face = art.squatchFace();
+  const bootAt = art.wornSpot("boots", "legs");
+  const walk = await page.evaluate(({ eyeX, eyeY, bootY }) => {
+    window.requestAnimationFrame = () => 0;
+    const n = window.__ss.op,
+      p = n.ch1PartyNow,
+      e = window.SSQ.engine(),
+      c = document.querySelector("canvas"),
+      ctx = c.getContext("2d");
+    const yellow = (rgb) => rgb[0] > 230 && rgb[1] > 180 && rgb[1] < 230 && rgb[2] < 90;
+    const dark = (rgb) => rgb[0] < 70 && rgb[1] < 80 && rgb[2] < 90;
+    const peach = (rgb) => rgb[0] > 200 && rgb[1] > 150 && rgb[2] > 110 && rgb[0] > rgb[2];
+    const paint = (legs) => {
+      p.outfit = { head: [], face: ["patch"], body: [], legs, order: legs.length ? ["patch", "boots"] : ["patch"] };
+      p.lostPieces = [];
+      p.lostIds = [];
+      p.pose = "stand";
+      n.sqPose = "stand";
+      n.sq.moving = true;
+      n.sq.walk = 2.2;
+      window.__ss.drawFrame();
+      const k = c.width / 960,
+        sc = e.hallSizes().squatch,
+        f = n.sq.f || 1,
+        sample = (ux, uy) => {
+          const hits = [];
+          for (const dx of [-0.8, 0, 0.8]) {
+            for (const dy of [-0.8, 0, 0.8]) {
+              const x = Math.round((n.sq.x + (ux + dx) * sc * f) * k),
+                y = Math.round((n.sq.y + (uy + dy) * sc) * k);
+              if (x < 0 || y < 0 || x >= c.width || y >= c.height) continue;
+              const d = ctx.getImageData(x, y, 1, 1).data;
+              hits.push([d[0], d[1], d[2]]);
+            }
+          }
+          return hits;
+        };
+      return { walk: e.walkPhase(), fur: sample(0, -16), boot: sample(5, bootY), cover: sample(eyeX, eyeY + 2.2), clear: sample(-eyeX, eyeY + 2.2) };
+    };
+    const bare = paint([]);
+    const on = paint(["boots"]);
+    return {
+      walk: on.walk,
+      fur: on.fur[4],
+      bootOn: on.boot.some(yellow),
+      bootOff: bare.boot.some(yellow),
+      cover: on.cover.some(dark),
+      clear: on.clear.some(peach),
+      bootRgb: on.boot[4],
+      coverRgb: on.cover[4],
+      clearRgb: on.clear[4],
+    };
+  }, { eyeX: face.eyeX, eyeY: face.eyeY, bootY: bootAt.y });
+  await page.screenshot({ path: "/opt/cursor/artifacts/piece-patch-walking.png" });
+  g.check(
+    "while he is walking the yellow boots are on his feet and the patch covers one eye",
+    walk.walk > 0 && walk.bootOn && !walk.bootOff && walk.cover && walk.clear,
+    walk,
+  );
+  g.check("no script errors while he walks in the patch", errors.length === 0, errors.slice(0, 3));
   await page.close();
 }
 

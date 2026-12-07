@@ -15,6 +15,7 @@ import { questionLook } from "./party-question.js";
 import { partyLine } from "./party-lines.js";
 import { drawShirt, drawShirtSleeves } from "./party-shirt-art.js";
 import { ballHidesWear, noteWorn } from "./ball-wear.js";
+import { SQUATCH_LOOK } from "./squatch-art.js";
 
 export const INK = "#1e2430";
 const TAU = Math.PI * 2;
@@ -700,7 +701,17 @@ export function drawTripod(ctx, x, y, aim) {
 }
 
 // ---------- the outfit (P5) ----------
-// Closet colours. No action-yellow (#ffcf33): yellow means only "go here and act" (Brian 2026-11-28).
+// Closet colours. Yellow means only "go here and act", except the rain boots, which Brian put back yellow on purpose
+// (2026-12-07). Nothing else in this closet is yellow.
+/**
+ * His eyes and mouth, in his own units (feet at 0, up is negative). The same numbers drawSquatchArt and the room
+ * use, so a patch, a snorkel and a mustache land on the face he actually has, standing or walking.
+ */
+export function squatchFace() {
+  const q = SQUATCH_LOOK,
+    P = -q.leg - q.bodyH - q.head * 0.75;
+  return { eyeX: q.head * 0.27, eyeY: P + q.head * 0.12, eyeR: 1.5, mouthY: P + q.head * 0.38, mouthR: 2.2 };
+}
 const BOW_RED = "#e23b4a",
   BOW_KNOT = "#c41830",
   PANT_BLUE = "#3478f6",
@@ -710,28 +721,35 @@ const BOW_RED = "#e23b4a",
   FLIPPER_DARK = "#1493a8",
   BUNNY = "#ff8ac4",
   BUNNY_EAR = "#ff5fa8",
-  MASK_DARK = "#1e2430",
-  LENS = "#1a2740",
-  LENS_GLINT = "#6aa8d8";
+  MASK_DARK = "#1e2430";
+// Where the eye-patch oval sits inside its drawing (a fraction of the width, to the right of centre).
+const PATCH_OX = 0.16;
+// Where each snorkel lens and each helmet lens sits (a fraction of the width, either side of centre).
+const LENS_OX = 0.2;
 /**
- * The thirteen dress-up pieces, Brian's list of 2026-12-07, each drawn centred in a box `w` across. Natural height
- * is `w * h`. They are big real things, drawn the same in the closet, on Squatch in the dress-up, and on Squatch
- * in the hall. `h` stays at or under the top hat's 0.95 so the dance still frames every piece he can wear on his head.
+ * The dress-up pieces, each drawn centred in a box `w` across. Natural height is `w * h`. They are big real
+ * things, drawn the same in the closet, on Squatch in the dress-up, and on Squatch in the hall. `h` stays at or
+ * under the top hat's 0.95 so the dance still frames every piece he can wear on his head.
+ * Brian 2026-12-07: the yellow boots are back, plus a cape, a traffic cone and silly boxers. Seventeen in all.
  */
 export const PIECES = Object.freeze([
   { id: "beanie", h: 0.85 },
   { id: "tophat", h: 0.95 },
-  { id: "mask", h: 0.8 },
-  { id: "stache", h: 0.42 },
+  { id: "mask", h: 0.85 },
+  { id: "stache", h: 0.5 },
   { id: "shades", h: 0.38 },
-  { id: "snorkel", h: 0.75 },
-  { id: "patch", h: 0.45 },
+  { id: "snorkel", h: 0.95 },
+  { id: "patch", h: 0.42 },
   { id: "bow", h: 0.48 },
   { id: "shirt", h: 0.8 },
   { id: "dress", h: 0.95 },
   { id: "pants", h: 0.95 },
   { id: "flippers", h: 0.5 },
   { id: "slippers", h: 0.7 },
+  { id: "boots", h: 0.62 },
+  { id: "cape", h: 0.85 },
+  { id: "cone", h: 0.95 },
+  { id: "boxers", h: 0.62 },
 ]);
 /** The pieces on one spot, bottom layer first. A plain string (an older outfit) is a stack of one. */
 export function pieceStack(outfit, spot) {
@@ -792,16 +810,22 @@ export function drawPiece(ctx, id, x, y, w, rot = 0, onBody = false) {
     ctx.restore();
     oval(ctx, 0, -h * 0.22, w * 0.08, h * 0.09, BOW_KNOT, lw);
   } else if (id === "mask") {
-    // a chubby round space helmet: two dark eye lenses and a square breathing grill. Generic on purpose
-    // (not the shape of any film helmet): no triangle mouth, no cape, no crest.
-    oval(ctx, 0, h * 0.02, w * 0.4, h * 0.42, MASK_DARK, lw);
-    for (const s of [-1, 1]) oval(ctx, s * w * 0.46, h * 0.02, w * 0.07, h * 0.12, MASK_DARK, lw);
+    // An original space-bad-guy helmet: a glossy round dome, wide dark lenses, a grill of silver bars and a
+    // grey chin. Not the shape of any film helmet (no flared shell, no triangle mouth, no angled slits).
+    // The lenses sit on the vertical middle, so worn on the face they land on his eyes (wearAnchor).
+    oval(ctx, 0, -h * 0.06, w * 0.46, h * 0.5, "#10141c", lw);
+    ctx.save();
+    ctx.globalAlpha = 0.7;
+    oval(ctx, -w * 0.14, -h * 0.28, w * 0.14, h * 0.1, "#e7f2ff");
+    ctx.restore();
+    rr(ctx, -w * 0.32, h * 0.16, w * 0.64, h * 0.3, h * 0.1, "#8d96a3", lw);
     for (const s of [-1, 1]) {
-      oval(ctx, s * w * 0.16, 0, w * 0.14, h * 0.11, LENS, lw * 0.8);
-      oval(ctx, s * w * 0.1, -h * 0.03, w * 0.03, h * 0.025, LENS_GLINT);
+      const cx = s * w * LENS_OX;
+      rr(ctx, cx - w * 0.15, -h * 0.1, w * 0.3, h * 0.2, h * 0.08, "#070b10", lw * 0.8);
+      oval(ctx, cx - s * w * 0.04, -h * 0.02, w * 0.035, h * 0.03, "#3d5c78");
     }
-    rr(ctx, -w * 0.18, h * 0.14, w * 0.36, h * 0.26, h * 0.06, "#3a4454", lw * 0.7);
-    for (let i = 0; i < 3; i++) line(ctx, [-w * 0.12, h * 0.2 + i * h * 0.07, w * 0.12, h * 0.2 + i * h * 0.07], "#9eb4c6", Math.max(1, lw * 0.7));
+    rr(ctx, -w * 0.18, h * 0.02, w * 0.36, h * 0.22, h * 0.05, "#1c2430", lw * 0.7);
+    for (let i = 0; i < 4; i++) line(ctx, [-w * 0.13, h * 0.06 + i * h * 0.045, w * 0.13, h * 0.06 + i * h * 0.045], "#d5dee6", Math.max(1.4, lw));
   } else if (id === "bow") {
     // a red bow with a red knot (Brian 2026-12-06: the yellow knot goes)
     for (const s of [-1, 1]) {
@@ -819,28 +843,45 @@ export function drawPiece(ctx, id, x, y, w, rot = 0, onBody = false) {
     }
     rr(ctx, -w * 0.09, -h * 0.32, w * 0.18, h * 0.64, w * 0.05, BOW_KNOT, lw);
   } else if (id === "stache") {
-    // a black curly handlebar: each wing sweeps out and curls up
-    for (const s of [-1, 1]) {
-      ctx.beginPath();
-      ctx.moveTo(0, h * 0.05);
-      ctx.bezierCurveTo(s * w * 0.18, h * 0.2, s * w * 0.32, h * 0.35, s * w * 0.4, h * 0.05);
-      ctx.bezierCurveTo(s * w * 0.5, -h * 0.35, s * w * 0.28, -h * 0.45, s * w * 0.16, -h * 0.12);
-      ctx.bezierCurveTo(s * w * 0.1, h * 0.05, s * w * 0.06, h * 0.12, 0, h * 0.05);
-      ctx.closePath();
-      ctx.fillStyle = "#141414";
-      ctx.fill();
-      ctx.lineWidth = lw;
-      ctx.strokeStyle = INK;
-      ctx.stroke();
-    }
+    // a black curly handlebar, the shape from Brian's sheet: a bar and two ends that hook up. The middle of
+    // this drawing sits on his mouth when it is on the face (wearAnchor), inside the peach.
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    const hook = (color, width) => {
+      for (const s of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(s * w * 0.02, h * 0.12);
+        ctx.quadraticCurveTo(s * w * 0.28, h * 0.22, s * w * 0.42, -h * 0.02);
+        ctx.quadraticCurveTo(s * w * 0.52, -h * 0.42, s * w * 0.24, -h * 0.32);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.stroke();
+      }
+    };
+    hook(INK, Math.max(lw * 2.2, w * 0.2));
+    hook("#141414", Math.max(lw * 1.2, w * 0.13));
   } else if (id === "snorkel") {
-    rr(ctx, -w * 0.4, -h * 0.05, w * 0.8, h * 0.5, h * 0.18, "#1a8fd0", lw);
-    rr(ctx, -w * 0.3, h * 0.04, w * 0.58, h * 0.28, h * 0.1, "#c5ecff", lw * 0.7);
-    rr(ctx, w * 0.18, -h * 0.48, w * 0.16, h * 0.62, w * 0.08, "#1578b0", lw);
-    oval(ctx, w * 0.26, -h * 0.46, w * 0.1, h * 0.08, "#0e5c88", lw);
+    // a swim mask plus a J-shaped tube. The two lenses sit on the vertical middle, a fifth of the width
+    // either side of centre, so worn on the face they cover his two eyes and the tube runs up one side.
+    for (const s of [-1, 1]) {
+      oval(ctx, s * w * LENS_OX, 0, w * 0.16, h * 0.14, "#1478c4", lw);
+      oval(ctx, s * w * LENS_OX, 0, w * 0.1, h * 0.09, "#dff6ff", lw * 0.55);
+    }
+    line(ctx, [-w * 0.06, 0, w * 0.06, 0], "#1478c4", lw * 1.6);
+    ctx.beginPath();
+    ctx.moveTo(w * 0.34, h * 0.04);
+    ctx.quadraticCurveTo(w * 0.5, h * 0.08, w * 0.48, -h * 0.28);
+    ctx.quadraticCurveTo(w * 0.46, -h * 0.5, w * 0.3, -h * 0.46);
+    ctx.lineWidth = Math.max(2, lw * 2.4);
+    ctx.strokeStyle = "#0e5f9c";
+    ctx.lineCap = "round";
+    ctx.stroke();
+    oval(ctx, w * 0.3, -h * 0.48, w * 0.07, h * 0.07, "#ff4d6a", lw);
   } else if (id === "patch") {
-    line(ctx, [-w * 0.48, -h * 0.05, w * 0.48, -h * 0.28], INK, lw * 1.6);
-    oval(ctx, -w * 0.08, h * 0.08, w * 0.22, h * 0.36, MASK_DARK, lw);
+    // a strap through the middle and one oval to the right of centre. Worn on the face, that oval is put
+    // on one eye and the strap runs across the head at eye height (wearAnchor).
+    line(ctx, [-w * 0.5, 0, w * 0.5, 0], INK, lw * 1.8);
+    oval(ctx, w * PATCH_OX, 0, w * 0.12, Math.min(h * 0.42, w * 0.14), MASK_DARK, lw);
   } else if (id === "dress") {
     ctx.beginPath();
     ctx.moveTo(-w * 0.26, -h * 0.46);
@@ -889,6 +930,106 @@ export function drawPiece(ctx, id, x, y, w, rot = 0, onBody = false) {
       oval(ctx, x + w * 0.035, h * 0.06, w * 0.018, h * 0.025, INK);
       oval(ctx, x, h * 0.14, w * 0.02, h * 0.018, BUNNY_EAR);
     }
+  } else if (id === "boots") {
+    // Brian 2026-12-07: the yellow rain boots are back, and they are the one yellow thing in the closet.
+    for (const s of [-1, 1]) {
+      rr(ctx, s * w * 0.27 - w * 0.17, -h * 0.5, w * 0.3, h * 0.8, w * 0.04, "#ffcf33", lw);
+      rr(ctx, s * w * 0.27 - w * 0.17 + (s > 0 ? 0 : -w * 0.08), h * 0.15, w * 0.38, h * 0.35, h * 0.12, "#ffcf33", lw);
+      line(ctx, [s * w * 0.27 - w * 0.17, -h * 0.25, s * w * 0.27 + w * 0.13, -h * 0.25], "#d9a514", lw);
+    }
+  } else if (id === "cape") {
+    // a cape behind him. The middle stays empty, so his chest (already drawn) shows through and the cloth
+    // reads as hanging behind him. Two long curtains flare past his sides, a tail hangs below, and a collar
+    // with a clasp sits at the neck. Funny over a hat or snapped on his head. Red, with a blue clasp.
+    const wing = (s) => {
+      ctx.beginPath();
+      ctx.moveTo(s * w * 0.12, -h * 0.46);
+      ctx.quadraticCurveTo(s * w * 0.42, -h * 0.4, s * w * 0.48, -h * 0.08);
+      ctx.quadraticCurveTo(s * w * 0.52, h * 0.16, s * w * 0.38, h * 0.42);
+      ctx.quadraticCurveTo(s * w * 0.28, h * 0.5, s * w * 0.2, h * 0.26);
+      ctx.quadraticCurveTo(s * w * 0.26, -h * 0.02, s * w * 0.18, -h * 0.3);
+      ctx.quadraticCurveTo(s * w * 0.14, -h * 0.42, s * w * 0.06, -h * 0.46);
+      ctx.closePath();
+      ctx.fillStyle = "#e23b4a";
+      ctx.fill();
+      ctx.lineWidth = lw;
+      ctx.strokeStyle = INK;
+      ctx.lineJoin = "round";
+      ctx.stroke();
+    };
+    wing(-1);
+    wing(1);
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.08, h * 0.2);
+    ctx.quadraticCurveTo(-w * 0.12, h * 0.4, 0, h * 0.5);
+    ctx.quadraticCurveTo(w * 0.12, h * 0.4, w * 0.08, h * 0.2);
+    ctx.closePath();
+    ctx.fillStyle = "#c42338";
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.24, -h * 0.5);
+    ctx.quadraticCurveTo(-w * 0.08, -h * 0.34, 0, -h * 0.4);
+    ctx.quadraticCurveTo(w * 0.08, -h * 0.34, w * 0.24, -h * 0.5);
+    ctx.quadraticCurveTo(0, -h * 0.46, -w * 0.24, -h * 0.5);
+    ctx.closePath();
+    ctx.fillStyle = "#c42338";
+    ctx.fill();
+    ctx.stroke();
+    oval(ctx, 0, -h * 0.44, w * 0.045, h * 0.04, "#3478f6", lw);
+  } else if (id === "cone") {
+    // an orange traffic cone: a tall point, two white bands, a square base. Orange, never yellow.
+    ctx.beginPath();
+    ctx.moveTo(0, -h * 0.5);
+    ctx.lineTo(w * 0.28, h * 0.3);
+    ctx.lineTo(-w * 0.28, h * 0.3);
+    ctx.closePath();
+    ctx.fillStyle = "#e86a12";
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    rr(ctx, -w * 0.4, -h * 0.02, w * 0.8, h * 0.1, 0, "#fffdf8");
+    rr(ctx, -w * 0.4, h * 0.14, w * 0.8, h * 0.09, 0, "#fffdf8");
+    ctx.restore();
+    ctx.beginPath();
+    ctx.moveTo(0, -h * 0.5);
+    ctx.lineTo(w * 0.28, h * 0.3);
+    ctx.lineTo(-w * 0.28, h * 0.3);
+    ctx.closePath();
+    ctx.lineWidth = lw;
+    ctx.strokeStyle = INK;
+    ctx.lineJoin = "round";
+    ctx.stroke();
+    rr(ctx, -w * 0.38, h * 0.28, w * 0.76, h * 0.18, h * 0.05, "#e86a12", lw);
+  } else if (id === "boxers") {
+    // silly kid boxers: a purple waistband, two short legs, big polka dots. Two legs, so on his head they
+    // read as shorts. No yellow.
+    rr(ctx, -w * 0.46, -h * 0.5, w * 0.92, h * 0.24, h * 0.1, "#5b4fd6", lw);
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.46, -h * 0.3);
+    ctx.lineTo(w * 0.46, -h * 0.3);
+    ctx.lineTo(w * 0.46, h * 0.02);
+    ctx.quadraticCurveTo(w * 0.36, h * 0.02, w * 0.32, h * 0.5);
+    ctx.lineTo(w * 0.06, h * 0.5);
+    ctx.quadraticCurveTo(w * 0.02, h * 0.08, 0, -h * 0.02);
+    ctx.quadraticCurveTo(-w * 0.02, h * 0.08, -w * 0.06, h * 0.5);
+    ctx.lineTo(-w * 0.32, h * 0.5);
+    ctx.quadraticCurveTo(-w * 0.36, h * 0.02, -w * 0.46, h * 0.02);
+    ctx.closePath();
+    ctx.fillStyle = "#7eb6ff";
+    ctx.fill();
+    ctx.lineWidth = lw;
+    ctx.strokeStyle = INK;
+    ctx.lineJoin = "round";
+    ctx.stroke();
+    for (const [fx, fy, c] of [
+      [-0.26, -0.16, "#ff5fa8"],
+      [0.24, -0.14, "#2bc48a"],
+      [0.02, -0.18, "#3478f6"],
+      [0.18, 0.16, "#fffdf8"],
+      [-0.18, 0.18, "#ff8ac4"],
+    ])
+      oval(ctx, w * fx, h * fy, w * 0.07, h * 0.09, c);
   }
   ctx.restore();
 }
@@ -904,6 +1045,10 @@ export const BODY_SPOTS = Object.freeze({
   legs: { x: 0, y: -3, w: 21 },
 });
 /** Where one piece sits on him, in his units: feet pieces on the legs sit on his feet; the dress on the body or the legs spans shoulders to knees. */
+/** Where a worn piece is placed, in his units. Tests use this to check a patch and a snorkel land on the eyes. */
+export function wornSpot(id, spot) {
+  return wearAnchor(id, spot);
+}
 function wearAnchor(id, spot) {
   const s = BODY_SPOTS[spot],
     piece = PIECES.find((q) => q.id === id),
@@ -914,16 +1059,40 @@ function wearAnchor(id, spot) {
       bottom = -4;
     return { x: 0, y: bottom - hh / 2, w: width, shirtBody: false };
   }
-  // long pants, flippers and bunny slippers: the bottom of the drawing sits on his feet
-  if (spot === "legs" && (id === "pants" || id === "flippers" || id === "slippers")) {
-    const width = id === "flippers" ? 24 : id === "pants" ? 16 : 18,
+  // long pants, flippers, bunny slippers and the yellow boots: the bottom of the drawing sits on his feet
+  if (spot === "legs" && (id === "pants" || id === "flippers" || id === "slippers" || id === "boots")) {
+    const width = id === "flippers" ? 24 : id === "pants" ? 16 : id === "boots" ? 20 : 18,
       hh = width * hr,
       bottom = 2.2;
     return { x: 0, y: bottom - hh / 2, w: width, shirtBody: false };
   }
-  // the bow sits at the neck, the mustache on the lips, when they are on the face
+  if (spot === "legs" && id === "boxers") return { x: 0, y: -6.5, w: 16, shirtBody: false };
+  if (spot === "head" && id === "cone") {
+    // the square base rests on the crown and the point sticks up. Narrower than his head, so it is a cone.
+    const width = 18,
+      hh = width * hr,
+      bottom = -45;
+    return { x: 0, y: bottom - hh / 2, w: width, shirtBody: false };
+  }
+  if (spot === "body" && id === "cape") {
+    // wider than he is, from the shoulders to below his feet, so the side curtains show past him
+    const width = 38,
+      hh = width * hr,
+      top = -23;
+    return { x: 0, y: top + hh / 2, w: width, shirtBody: false };
+  }
+  // the bow sits at the neck. The patch, snorkel, mask and mustache use his real eyes and mouth.
   if (spot === "face" && id === "bow") return { x: 0, y: -19, w: 14, shirtBody: false };
-  if (spot === "face" && id === "stache") return { x: 0, y: -25.2, w: 16, shirtBody: false };
+  if (spot === "face" && (id === "patch" || id === "snorkel" || id === "mask" || id === "stache")) {
+    const f = squatchFace();
+    if (id === "patch") {
+      const width = 28;
+      return { x: f.eyeX - width * PATCH_OX, y: f.eyeY, w: width, shirtBody: false };
+    }
+    if (id === "stache") return { x: 0, y: f.mouthY + 0.35, w: 14, shirtBody: false };
+    // snorkel and the helmet: lenses a fifth of the width from the middle, so that width puts them on his eyes
+    return { x: 0, y: f.eyeY, w: f.eyeX / LENS_OX, shirtBody: false };
+  }
   const hh = s.w * hr;
   return { x: s.x, y: s.sit ? s.y - hh / 2 + 3 : s.y, w: s.w, shirtBody: spot === "body" && id === "shirt" };
 }

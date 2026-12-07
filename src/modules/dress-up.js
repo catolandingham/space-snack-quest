@@ -14,9 +14,10 @@
  *     it. The dress is the one piece that covers two spots: on the body or the legs it is drawn from the
  *     shoulders to the knees, so both of those spots count. On the head or the face it only covers that spot.
  *   - Meter full: a ta-da hop, and one big GO · party button under him (never on him).
- * No yellow on this screen. Yellow in the game means only "go here and act" (Brian 2026-11-28).
- * The layout works for any screen: `layout(w, h)` places everything in screen pixels. Thirteen pieces:
- * portrait is 2 columns, landscape is 4, so every piece is on the screen and still big enough to grab.
+ * No yellow on this screen except the rain boots, which Brian put back yellow on purpose (2026-12-07).
+ * Yellow anywhere else still means only "go here and act".
+ * The layout works for any screen: `layout(w, h)` places everything in screen pixels. Portrait is 2 columns,
+ * landscape is 4, so every piece is on the screen and still big enough to grab.
  */
 import { partyLine } from "./party-lines.js";
 import { drawSquatchArt } from "./squatch-art.js";

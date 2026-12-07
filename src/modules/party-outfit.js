@@ -46,11 +46,11 @@ export function partyOutfitChosen(outfit) {
   return !!outfit && Object.keys(BODY_SPOTS).some((s) => pieceStack(outfit, s).length > 0);
 }
 // Pieces that cover his feet when they are on the legs spot, so a drawing can leave his own feet out.
-const FEET_PIECES = new Set(["pants", "flippers", "slippers"]);
+const FEET_PIECES = new Set(["pants", "flippers", "slippers", "boots"]);
 /**
- * True when a feet piece (pants, flippers, bunny slippers) is on his legs: they stand where his feet are, so a
- * drawing that can leave his own legs and feet out does (the dance), and he is drawn once. The same pieces worn
- * anywhere else leave his feet alone.
+ * True when a feet piece (pants, flippers, bunny slippers, the yellow boots) is on his legs: they stand where his
+ * feet are, so a drawing that can leave his own legs and feet out does (the dance), and he is drawn once. The same
+ * pieces worn anywhere else leave his feet alone.
  */
 export function bootsOnFeet(worn) {
   return !!worn && pieceStack(worn, "legs").some((id) => FEET_PIECES.has(id));
