@@ -3,6 +3,7 @@
  * hand (Playwright's fake clock), so each picture is exactly the frame the game draws at that moment.
  *   SSQ_PORT_OFFSET=2000 node tools/spacesuit-intro-shots.mjs <out dir> [--video] [--at 1.2,5.0] [--size 375x812]
  * --video writes intro-<size>.mp4 (30 frames a second, needs ffmpeg) from every frame; --at writes one PNG per time.
+ * --into-run 5 keeps the video going 5 seconds into the run after the opening (pressing JUMP whenever Otis's room waits for it).
  */
 import http from "node:http";
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync } from "node:fs";
@@ -22,6 +23,7 @@ const [W, H] = (opt("--size") || "375x812").split("x").map(Number);
 const times = (opt("--at") || "").split(",").filter(Boolean).map(Number);
 const video = args.includes("--video");
 const outfit = opt("--outfit");
+const intoRun = Number(opt("--into-run") || 0);
 mkdirSync(out, { recursive: true });
 
 const TYPES = { html: "text/html", js: "application/javascript", png: "image/png", jpg: "image/jpeg", mp3: "audio/mpeg", json: "application/json" };
@@ -70,11 +72,14 @@ try {
   const list = video ? [] : times.slice().sort((a, b) => a - b);
   if (video) {
     let n = 0;
+    let ran = 0;
     for (;;) {
       await step(now + 1 / FPS);
-      const st = await page.evaluate(() => (window.__state ? window.__state.phase : ""));
+      const st = await page.evaluate(() => (window.__state ? { phase: window.__state.phase, wait: !!(window.__state.otis && window.__state.otis.roomWait) } : { phase: "" }));
       await page.screenshot({ path: join(frames, String(n++).padStart(5, "0") + ".png") });
-      if (st !== "intro" || n > FPS * 40) break;
+      if (intoRun && st.wait) await page.keyboard.press("ArrowUp");
+      if (intoRun && st.phase !== "intro" && st.phase !== "room") ran += 1 / FPS;
+      if (intoRun ? ran >= intoRun || n > FPS * 90 : st.phase !== "intro" || n > FPS * 40) break;
     }
     const mp4 = join(out, `intro-${W}x${H}.mp4`);
     execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(FPS), "-i", join(frames, "%05d.png"), "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", mp4]);
