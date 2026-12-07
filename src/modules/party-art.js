@@ -15,7 +15,7 @@ import { questionLook } from "./party-question.js";
 import { partyLine } from "./party-lines.js";
 import { drawShirt, drawShirtSleeves } from "./party-shirt-art.js";
 import { ballHidesWear, noteWorn } from "./ball-wear.js";
-import { BODY_SPOTS, DRAW_ORDER, placeOf, outfitOf } from "./outfit-spots.js";
+import { BODY_SPOTS, BOOT_SHORT, DRAW_ORDER, placeOf, outfitOf } from "./outfit-spots.js";
 
 export { BODY_SPOTS };
 
@@ -724,10 +724,10 @@ export const PIECES = Object.freeze([
  * One piece, centred at (x, y), `w` across, turned by `rot`. `onBody`: the shirt is on his body, so its long
  * sleeves are drawn along his arms by drawOutfit (party-shirt-art.js); on its own it hangs with its sleeves down.
  */
-export function drawPiece(ctx, id, x, y, w, rot = 0, onBody = false) {
+export function drawPiece(ctx, id, x, y, w, rot = 0, onBody = false, short = false) {
   const p = PIECES.find((q) => q.id === id);
   if (!p) return;
-  const h = w * p.h,
+  const h = w * p.h * (short && id === "boots" ? BOOT_SHORT : 1),
     lw = Math.max(1, w * 0.045);
   ctx.save();
   ctx.translate(x, y);
@@ -873,9 +873,9 @@ export function drawOutfit(ctx, x, y, scale, outfit, f = 1, opts = {}) {
         hx = tg.ux * (f < 0 ? -1 : 1) < 0 ? -1 : 1;
       ctx.save();
       ctx.translate(hx * 8 * tg.k + fl * 1.5, -2 * tg.k - Math.abs(fl) * 1.5);
-      drawPiece(ctx, id, s.x, s.sit ? s.y - h / 2 + 3 : s.y, s.w, tip + hx * 0.45 * tg.k + fl * 0.22, spot === "body");
+      drawPiece(ctx, id, s.x, s.sit ? s.y - h / 2 + 3 : s.y, s.w, tip + hx * 0.45 * tg.k + fl * 0.22, spot === "body", spot === "feet");
       ctx.restore();
-    } else drawPiece(ctx, id, s.x, s.sit ? s.y - h / 2 + 3 : s.y, s.w, tip, spot === "body");
+    } else drawPiece(ctx, id, s.x, s.sit ? s.y - h / 2 + 3 : s.y, s.w, tip, spot === "body", spot === "feet");
   }
   const o = opts || {};
   outfit && outfit.body === "shirt" && drawShirtSleeves(ctx, o.arms || null, Math.max(1, BODY_SPOTS.body.w * 0.045), o);

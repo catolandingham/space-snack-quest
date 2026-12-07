@@ -44,8 +44,10 @@ export const BODY_SPOTS = Object.freeze({
   neck: Object.freeze({ x: 0, y: -19.5, w: 14 }),
   body: Object.freeze({ x: 0, y: -14, w: 25 }),
   legs: Object.freeze({ x: 0, y: -6, w: 18 }),
-  feet: Object.freeze({ x: 0, y: -4.5, w: 20 }),
+  feet: Object.freeze({ x: 0, y: -2.6, w: 20 }),
 });
+/** How tall boots are on his feet, against their closet height: just his ankles, so pants above them show. */
+export const BOOT_SHORT = 0.45;
 /** A piece on its home place: where its middle sits and how wide it is (the hat keeps the head place's own). */
 export const PIECE_HOME = Object.freeze({
   shades: { y: -31, w: 16 },
@@ -57,7 +59,7 @@ export const PIECE_HOME = Object.freeze({
   tutu: { y: -7, w: 20 },
   pants: { y: -8, w: 18 },
   shorts: { y: -9.5, w: 18 },
-  boots: { y: -6, w: 20 },
+  boots: { y: -2.6, w: 20 },
 });
 /** Where a piece is drawn on `spot`: { x, y, w, sit }. On its home place, its own size; elsewhere, sized to fit. */
 export function placeOf(spot, id) {
