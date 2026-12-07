@@ -374,7 +374,7 @@ export function createView(h) {
     const e = E(),
       t = e.time();
     if (e.room() === "hall" && p.scene === "P9") return void drawCleanOver(ctx, e, p, t, h.guests);
-    if (e.room() === "hall") return void (snackDrawn = p.snack ? drawSnackCloseUp(ctx, p, t, drawSnackPaw) : null);
+    if (e.room() === "hall") return void (snackDrawn = p.snack ? drawSnackCloseUp(ctx, p, t, (c, at, held, reach) => drawSnackPaw(c, at, held, reach, wornNow(p).body === "shirt")) : null);
     if (e.room() !== "closet") return;
     p.scene === "P1" && p.phase === "home" && drawDoorNotes(ctx, h.homeDoor, t);
     // the band playing next door: a few faint notes drift in under his door (Brian 2026-11-26, showing 7 at 0:46)
