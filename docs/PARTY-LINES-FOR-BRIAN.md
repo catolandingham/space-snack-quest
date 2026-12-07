@@ -63,7 +63,7 @@ Half one is P1 to P5 (peek to dress-up), built first. Half two is P6 to P8. The 
 | 42 | P8. Mops answers, both endings; then he lifts the hat off (or pats him) | You have me. | mops | two | approved | R52, decided |
 | 43 | P6. Squatch thinks it each time he walks into the hallway doorway and is bounced back | I can't go there. Mops will see me. | sq | two | approved | Brian 2026-11-24, click in Snack Quest Chat |
 | 44 | P6. Squatch thinks it after the octopus's first hug (squeeze, hat tips) | Those arms will pull off my disguise! | sq | two | approved | Brian 2026-11-24, Snack Quest Chat |
-| 45 | P6. Action button at the snack bar (it opens the snack close-up) | GRAB · snacks | button | two | approved | Brian 2026-11-24, Snack Quest Chat |
+| 45 | P6. Action button at the snack bar (it opens the snack close-up) | GRAB · snacks | button | two | approved | Brian 2026-11-24, Snack Quest Chat; removed 2026-12-06: TALK · bartender starts the snack game (feat/party-talk-start) |
 | 46 | P6. Action button on his spot in the group photo's row, after the first song | JOIN · photo | button | two | approved | Brian 2026-11-24, Snack Quest Chat. Removed 2026-12-06: the game starts when Squatch talks to someone (feat/party-talk-start) |
 | 47 | P7. The card, once Mops has sent the guard off and Squatch is still under the bed, over the party things as pictures (found ones filled in, the rest as "?" shapes) | There's more to find at the party! | card | two | approved | Brian 2026-11-24, Snack Quest Chat |
 | 48 | P7. The same card when he found everything (only "Keep going" under it) | You found everything at the party! | card | two | approved | Brian 2026-11-24, Snack Quest Chat |

@@ -56,7 +56,9 @@ export const allDone = (p) => !!p && !!p.done && gamesIn().every((g) => p.done[g
  * True while a game is on and the party's floor clock stands still (Brian 2026-12-06, clicked: the 3 minutes count
  * only floor time): a dance (the friend's or Isfred's), the snack close-up, the octopus's hug and chase, Hit Balloon.
  */
-export const tripOn = (p) => !!p && !!(p.dance || p.snack || chasing(p.oct) || p.balloon);
+export const tripOn = (p) => !!p && !!(p.dance || p.snack || chasing(p.oct) || p.balloon || p.trip);
+// `p.trip` is set the moment TALK · bartender is pressed (the walk to the bar), so the clock stops from the press itself;
+// `p.balloon` does the same from the press on TALK · robot (the invite line, then the frame).
 
 /** Where a person stands now (feet, game positions), or null. */
 export function personAtFeet(p, who) {
@@ -95,19 +97,39 @@ export function talkSpots(p, ctx) {
 }
 
 /**
- * Hit Balloon starts (the robot has said his line): the party's clock waits, and when the show ends, win or loss,
- * it counts and `onBack` runs (he is back on the floor). Returns false when the game is not in the build.
+ * TALK · robot is pressed: the party's clock stops from now on (`p.balloon` is the flag) and the invite line comes
+ * first. Returns false (and sets nothing) while the game is not in the build.
+ */
+export function beginBalloon(p) {
+  if (!balloonHook()) return false;
+  p.balloon = { t: 0 };
+  return true;
+}
+
+/**
+ * The robot has said his line: Hit Balloon starts. When the show ends, win or loss (or its page fails to load, which
+ * counts as a loss), it counts as done and `onBack` runs (he is back on the floor). Does nothing if the night has
+ * moved on since the press (an alarm clears `p.balloon`, `endBalloon`). Returns false when nothing started.
  */
 export function startBalloon(p, onBack) {
   const hook = balloonHook();
-  if (!hook) return false;
-  p.balloon = { t: 0 };
-  hook.start((result) => {
+  if (!hook || !p.balloon || p.balloon.on) return false;
+  const mine = p.balloon;
+  mine.on = true;
+  mine.leave = hook.start((result) => {
+    if (p.balloon !== mine) return;
     p.balloon = null;
     finishGame(p, "balloon");
     onBack(result);
   });
   return true;
+}
+
+/** The night moved on while Hit Balloon was up or about to be (an alarm): the frame goes and the flag is cleared. */
+export function endBalloon(p) {
+  const b = p.balloon;
+  p.balloon = null;
+  b && typeof b.leave === "function" && b.leave();
 }
 
 /** The slow sway while he walks the floor (his picture only, a few pixels either way; no feet move). */

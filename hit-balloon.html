@@ -3010,6 +3010,7 @@ function startHitBalloon(canvas, options) {
     });
   }
   play();
+  if (window.parent !== window && /(?:\?|&)embed=1(?:&|$)/.test(window.location.search || '')) window.parent.postMessage({ ssqHitBalloon: { ready: true } }, '*');
 })();
 </script>
 </body>

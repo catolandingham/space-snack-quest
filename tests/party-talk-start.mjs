@@ -265,6 +265,68 @@ g.check("the five games are the dancer, the octopus, the bartender, Isfred and t
   await page.close();
 }
 
+// ---------- Hit Balloon that does not load, and the clock from the press ----------
+{
+  const { page, errors } = await open();
+  await holdStill(page);
+  await page.setRequestInterception(true);
+  page.on("request", (r) => (r.url().includes("hit-balloon.html") ? r.abort() : r.continue()));
+  await beside(page, "robot");
+  await until(page, (q) => q.act === "TALK · robot", 3000);
+  await press(page);
+  const flag = await page.evaluate(() => !!window.__ss.op.ch1PartyNow.balloon);
+  g.check("the clock stops from the press on TALK · robot (before the invite line is done)", flag);
+  const a = await page.evaluate(() => window.__ss.op.ch1PartyNow.songT);
+  await sleep(900);
+  const b = await page.evaluate(() => window.__ss.op.ch1PartyNow.songT);
+  g.check("the floor clock did not move while the invite line was up", a === b, [a, b]);
+  await until(page, (q) => q.cur === "bub", 3000);
+  await next(page);
+  const s = await until(page, (q) => q.ctrl && q.now.done.balloon, 14000);
+  g.check("the page never loads: the frame goes after about 8 s, it counts as done, he has control, nothing new is said", !!s && (await page.$("#ssq-hit-balloon")) === null && !(await page.evaluate(() => window.__ss.op.ch1PartyNow.balloon)), s && s.now.done);
+  g.check("no page errors when the page does not load", errors.length === 0, errors);
+  await page.close();
+}
+{
+  // the module alone: no "ready" in time, or an error, ends it as a loss exactly once; a result after that is ignored
+  const bal = await import(join(root, "src", "modules", "party-balloon.js"));
+  const mk = () => {
+    const w = { fns: {}, timers: [], addEventListener(t, f) { this.fns[t] = f; }, removeEventListener(t) { delete this.fns[t]; }, setTimeout(f, ms) { this.timers.push([f, ms]); return this.timers.length; }, clearTimeout() {} };
+    const fr = { listeners: {}, addEventListener(t, f) { this.listeners[t] = f; }, setAttribute() {}, style: {}, removed: 0, remove() { this.removed++; }, contentWindow: {} };
+    const d = { createElement: () => fr, body: { appendChild() {} } };
+    return { w, fr, d };
+  };
+  let { w, fr, d } = mk();
+  const got = [];
+  bal.mountHitBalloon(d, w, (r) => got.push(r));
+  g.check("the load wait is about 8 seconds", w.timers[0] && w.timers[0][1] === 8000, w.timers);
+  w.timers[0][0]();
+  w.fns.message && w.fns.message({ data: { ssqHitBalloon: { won: true } }, source: fr.contentWindow });
+  g.check("no ready in time: the frame goes and it ends once, as a loss", got.length === 1 && got[0] === "loss" && fr.removed === 1, [got, fr.removed]);
+  ({ w, fr, d } = mk());
+  const got2 = [];
+  bal.mountHitBalloon(d, w, (r) => got2.push(r));
+  fr.listeners.error();
+  g.check("an error in the frame ends it as a loss", got2.length === 1 && got2[0] === "loss" && fr.removed === 1, got2);
+  ({ w, fr, d } = mk());
+  const got3 = [];
+  const leave = bal.mountHitBalloon(d, w, (r) => got3.push(r));
+  w.fns.message({ data: { ssqHitBalloon: { ready: true } }, source: fr.contentWindow });
+  w.fns.message({ data: { ssqHitBalloon: { won: true } }, source: fr.contentWindow });
+  g.check("ready then a win: ends once as a win", got3.length === 1 && got3[0] === "win" && typeof leave === "function", got3);
+}
+{
+  // TALK · bartender: the clock stops while he walks to the bar
+  const { page } = await open();
+  await holdStill(page);
+  await beside(page, "bartender");
+  await until(page, (q) => q.act === "TALK · bartender", 3000);
+  await press(page);
+  const on = await page.evaluate(() => !!window.__ss.op.ch1PartyNow.trip || !!window.__ss.op.ch1PartyNow.snack);
+  g.check("the clock stops from the press on TALK · bartender (the walk to the bar)", on);
+  await page.close();
+}
+
 // ---------- the clock counts floor time only ----------
 {
   const { page } = await open();

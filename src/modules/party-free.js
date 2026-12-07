@@ -23,7 +23,7 @@ import { startAlarm, ALARM } from "./party-alarm.js";
 import { tickVent, TUFT_PUFF } from "./party-vent.js";
 import { furShows, anyWorn, wornNow, tickPieces, knockNext, knockOff, nextSpot, pickUpPiece } from "./party-outfit.js";
 import { bandTrackNow } from "./party-band-order.js";
-import { talkSpots, allDone, tripOn, finishGame, startBalloon } from "./party-game-starts.js";
+import { talkSpots, allDone, tripOn, finishGame, startBalloon, beginBalloon, endBalloon } from "./party-game-starts.js";
 import { tickOctopus, chasing, OCT, lunge, startChase } from "./party-octopus.js";
 import { inHallwayZone, startBounce, tickBounce } from "./party-hallway.js";
 import { openSnacks, tickTopple, snackRecord, SNACK_LOOK_SECONDS } from "./party-snacks.js";
@@ -209,7 +209,8 @@ export function createFreePlay(h) {
     p.dance && closeDance(p, true);
     snackShut(p, h);
     // Hit Balloon (its own page, once it is in the build) ends with the alarm too
-    p.balloon = null;
+    endBalloon(p);
+    p.trip = false;
     // the octopus drops his arms and lets go
     chasing(p.oct) && (p.oct.mode === "hug" && h.control(true), Object.assign(p.oct, { mode: "back", arms: 0 }));
   }
@@ -447,6 +448,7 @@ export function createFreePlay(h) {
   // while it plays; a win or a loss counts, and he is back on the floor.
   function talkBalloon(p) {
     const e = E();
+    if (!beginBalloon(p)) return;
     h.control(false);
     p.talker = "robot";
     e.queue([
@@ -454,7 +456,7 @@ export function createFreePlay(h) {
       e.run(() => {
         const q = h.P();
         if (!q || q.scene !== "P6") return;
-        startBalloon(q, () => h.P() && h.control(true)) || h.control(true);
+        startBalloon(q, () => h.P() && h.control(true)) || (q.balloon ? endBalloon(q) : 0, h.control(true));
       }),
     ]);
   }
@@ -462,12 +464,14 @@ export function createFreePlay(h) {
   function grab(p) {
     const e = E();
     h.control(false);
+    p.trip = true;
     e.walkOff();
     e.queue([
       e.until((dt) => e.step("sq", SNACK_SPOT.x, SNACK_SPOT.y, 240, dt)),
       e.run(() => {
         const q = h.P();
-        if (!q || q.scene !== "P6") return;
+        if (!q || q.scene !== "P6" || !q.trip) return;
+        q.trip = false;
         openSnacks(q);
         e.sfx("open");
       }),

@@ -22,7 +22,7 @@
  *   P5 Dress up (home; ↺ restarts it with nothing on). OPEN · closet: the full-screen dress-up (dress-up.js). Then
  *      he walks out through his door in his outfit.
  *   P6 The party in disguise (restart: just inside his door, same outfit, the song that was playing): free play,
- *      the toys and the three songs (party-free.js, party-toys.js, party-snacks.js, party-dance.js).
+ *      the toys and the three songs (party-free.js, party-snacks.js, party-dance.js).
  *   P7 The FUR alarm and the run home (restart: the alarm ringing, guards coming in, Squatch on the dance floor
  *      with the pieces he lost still gone): the one capture rule. Under his bed, the "more to find" card: back to
  *      the party (P6 goes on), or keep going (party-after-alarm.js).

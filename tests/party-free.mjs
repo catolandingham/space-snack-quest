@@ -1,5 +1,5 @@
 /**
- * The party in disguise, P6 (party plan P6; src/modules/party-free.js, party-toys.js, party-snacks.js,
+ * The party in disguise, P6 (party plan P6; src/modules/party-free.js, party-snacks.js,
  * party-dance.js, party-outfit.js), checked at phone size:
  *   - walking in from the dress-up, nobody jumps (Squatch or the cast, 60 at most from one frame to the next),
  *     Isfred stays at the bar, the camera and the octopus where P4 left them, the lights stay down;
@@ -21,7 +21,7 @@
  *     second knocks a piece off; the hallway doorway (not a game): he is bounced back and thinks "I can't go there.
  *     Mops will see me." (no beard; tests/party-round3.mjs measures the bounce);
  *   - ↺ restarts P6 just inside his door with the same outfit and song; sounds named in the plan play. (The games'
- *     TALK buttons are checked in tests/party-talk-start.mjs; the conga's route is the one thing here from the old toys.)
+ *     TALK buttons are checked in tests/party-talk-start.mjs.)
  * Stills at 375 x 812 go to tests/out/party-stills/ (p6-*.png).
  *   node tests/party-free.mjs
  */
@@ -36,7 +36,6 @@ const g = await startGame({ port: 9101, name: "party-free" });
 import { talkTo, holdStill, standBeside, WORDS } from "./party-talk-helpers.mjs";
 const hall = await import(join(root, "src", "modules", "party-hall.js"));
 const free = await import(join(root, "src", "modules", "party-free.js"));
-const toys = await import(join(root, "src", "modules", "party-toys.js"));
 const vent = await import(join(root, "src", "modules", "party-vent.js"));
 const snacks = await import(join(root, "src", "modules", "party-snacks.js"));
 
@@ -117,19 +116,6 @@ const watchJumps = (page) =>
 
 // ---------- the numbers ----------
 g.check("the songs last COOL_HAT_SECONDS in all, and the pin is 180", free.COOL_HAT_SECONDS === 180 && free.SONG_SECONDS * 3 === 180, free.SONG_SECONDS);
-{
-  // the conga's loop passes near the vent once (one stretch of the route within the vent's reach)
-  let inside = 0,
-    was = false;
-  for (let d = 0; d < 2000; d += 4) {
-    const at = toys.congaAt(d),
-      near = vent.ventDistance(at) <= vent.VENT.near;
-    near && !was && inside++;
-    was = near;
-    if (d > 0 && Math.hypot(at.x - hall.CONGA_ROUTE[0].x, at.y - hall.CONGA_ROUTE[0].y) < 2 && d > 100) break;
-  }
-  g.check("the conga's route passes near the vent once a loop", inside === 1, inside);
-}
 
 // ---------- walking in from the dress-up ----------
 {

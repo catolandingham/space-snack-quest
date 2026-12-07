@@ -47,7 +47,6 @@ const CAPTIONS = {
   v15_warnings: "V15. A guest's \"?\" when Squatch is in his cone (here the glancer looking across the lane).",
   v15_caught_mark: "V15. \"!\" when he stays in sight too long: the alarm starts.",
   v15_eyes_plant: "V15. Hidden in the plant: only his eyes in the leaves, watching the pairs dance.",
-  h2_conga: "Half two, new. The conga line (three guests) on its loop round the floor, Squatch towed on its end, in his outfit.",
   h2_camera_count: "Half two. The camera's red lights counting 3-2-1, only during the group photo (the Polaroid of the group fills the whole screen: see the round-four stills).",
   h2_flash: "Half two. The camera's flash: a small bright burst at the lens (the room never goes white).",
   h2_pyramid: "Half two. The snack pyramid on the bar's counter. Standing at the bar, the action button reads TALK · bartender (no ring and no little picture over the pyramid, Brian 2026-11-24).",
