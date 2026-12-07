@@ -117,11 +117,29 @@ try {
     // let it rise and fall again on its own
     let i = 0; while (F.hits < 2 && i++ < 60 * 30 && hb.S.screen === "play") { p.x = b.x; hb.update(1 / 60); }
     out.hits2 = F.hits;
-    out.speed = hb.FT.hitSpeed;
     return out;
   });
   check("Squatch hits a balloon by himself as it comes down in reach", auto.hits1 === 1 && auto.vyAfter < 0, auto);
-  check("the hit is the same upward strength every time", Math.abs(auto.vyAfter + auto.speed) < 3, auto);
+  // The plain bump always peaks at or above the old dashed line (T.lineY), wherever in his reach it was hit.
+  const sweep = await page.evaluate(() => {
+    const hb = window.__HB, T = hb.T, out = [];
+    for (let k = 0; k <= 12; k++) {
+      hb.startForever(); hb.pause();
+      const p = hb.players[0]; p.x = 480;
+      const b = hb.F.balloons[0];
+      const reach = hb.reachOf(0), y = hb.PAW_Y - reach + (reach * 2 * k) / 12 * 0.95;   // from the top of his reach down toward his feet
+      if (Math.hypot(0, y - hb.PAW_Y) > reach || y + T.balloonRadius >= T.floorY - 4) continue;   // a balloon on the floor is already the end of the run
+      b.x = 480; b.y = y; b.vx = 0; b.vy = 40; b.armed = true;
+      hb.F.nextAt = 1e9;
+      hb.update(1 / 120);
+      if (b.vy >= 0) { out.push({ y, hit: false }); continue; }
+      let top = b.y, guard = 0;
+      while (b.vy < 0 && guard++ < 6000) { hb.update(1 / 120); top = Math.min(top, b.y); }
+      out.push({ y: Math.round(y), peak: Math.round(top), hit: true });
+    }
+    return { out, line: T.lineY };
+  });
+  check("the plain bump peaks at or above the old dashed line wherever it is hit", sweep.out.length >= 8 && sweep.out.every((o) => o.hit && o.peak <= sweep.line), sweep);
   check("he cannot juggle it on his head: one hit per descent", auto.hitsWhileUp === 1 && auto.hits2 === 2, auto);
   const nudge = await page.evaluate(() => {
     const hb = window.__HB, F = hb.F;
@@ -141,22 +159,77 @@ try {
   check("hits are nudged toward the middle of the court", nudge.left > 0 && nudge.right < 0, nudge);
   check("every hit has a small random sideways wobble", nudge.spreadL > 5 && nudge.spreadR > 5, nudge);
 
-  // 4. No swing button: Space and aiming touches do nothing but walk him.
-  const noSwing = await page.evaluate(() => {
-    const hb = window.__HB;
-    hb.startForever(); hb.pause();
-    window.dispatchEvent(new KeyboardEvent("keydown", { key: " " }));
-    const charging = hb.players[0].charging;
-    window.dispatchEvent(new KeyboardEvent("keyup", { key: " " }));
-    return { charging, kspace: hb.keys.space };
+  // 4. The swing control works as in the regular match: held = the regular charge, aim and release hit, uncapped.
+  const held = await page.evaluate(() => {
+    const hb = window.__HB, T = hb.T, F = hb.F;
+    const setup = () => { hb.startForever(); hb.pause(); F.nextAt = 1e9; const p = hb.players[0]; p.x = 480; p.tilt = 0; const b = F.balloons[0]; b.x = 480; b.y = hb.PAW_Y - 70; b.vx = 0; b.vy = 60; b.armed = true; return { p, b }; };
+    let { p, b } = setup(); hb.update(1 / 120); const bumpVy = b.vy;
+    ({ p, b } = setup());
+    hb.startCharge(0);
+    const charging = p.charging;
+    for (let i = 0; i < 12; i++) hb.update(1 / 120);                           // still held while the balloon comes down in reach
+    const noBump = b.vy > 0 && b.armed;
+    p.charge = T.chargeTime; hb.releaseHit(0);
+    const bigVy = b.vy, bigArmed = b.armed;
+    ({ p, b } = setup());                                                    // release with nothing in reach: a miss
+    b.x = 900; b.y = 100; b.vy = -5; hb.startCharge(0); hb.releaseHit(0);
+    const miss = b.vy === -5 && b.armed;
+    ({ p, b } = setup());                                                    // a held hit goes on the balloon at most once per fall
+    hb.startCharge(0); p.charge = T.chargeTime * 0.5; hb.releaseHit(0); const firstVy = b.vy;
+    hb.startCharge(0); p.charge = T.chargeTime; hb.releaseHit(0);
+    const once = b.vy === firstVy;
+    return { bumpVy, charging, noBump, bigVy, bigArmed, miss, once };
   });
-  check("Space does not start a swing in FOREVER", noSwing.charging === false, noSwing);
-  await page.evaluate(() => { window.__HB.startForever(); });
-  const pt = await page.evaluate(() => { const r = document.querySelector("canvas").getBoundingClientRect(); const hb = window.__HB; const p = hb.pagePoint(820, 140); return p; });
-  await page.mouse.move(pt.x, pt.y); await page.mouse.down();
-  const touch = await page.evaluate(() => ({ charging: window.__HB.players[0].charging, target: window.__HB.players[0].walkTarget }));
-  await page.mouse.up();
-  check("a touch up in the air walks him; it does not charge a swing", touch.charging === false && Math.abs(touch.target - 820) < 6, touch);
+  check("holding the swing control starts the regular charge", held.charging === true, held);
+  check("while held, Squatch does not bump", held.noBump === true, held);
+  check("a held hit sends the balloon much higher than the plain bump", held.bigVy < held.bumpVy * 1.5 && held.bigArmed === false, held);
+  check("releasing with nothing in reach is a miss", held.miss === true, held);
+  check("a held hit lands at most once per fall", held.once === true, held);
+  // Space works as the regular keyboard swing
+  const keySwing = await page.evaluate(() => {
+    const hb = window.__HB; hb.startForever(); hb.pause();
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: " " }));
+    const c = hb.players[0].charging;
+    window.dispatchEvent(new KeyboardEvent("keyup", { key: " " }));
+    return c;
+  });
+  check("Space holds the swing in FOREVER, as in the regular match", keySwing === true, keySwing);
+
+  // No ceiling in FOREVER; a balloon that leaves the top comes back down and is not shown while off screen.
+  const sky = await page.evaluate(() => {
+    const hb = window.__HB, F = hb.F, T = hb.T;
+    hb.startForever(); hb.pause(); F.nextAt = 1e9;
+    const b = F.balloons[0]; b.x = 480; b.y = 100; b.vx = 0; b.vy = -900; b.armed = false;
+    hb.players[0].x = 100;
+    let minY = 1e9, offScreen = false, onScreenWhileOff = false, backDown = false, i = 0;
+    while (i++ < 120 * 60 && hb.S.screen === "play") {
+      hb.update(1 / 120);
+      minY = Math.min(minY, b.y);
+      if (!hb.foreverOnScreen(b)) offScreen = true;
+      if (offScreen && hb.foreverOnScreen(b) && b.vy > 0) { backDown = true; break; }
+    }
+    return { minY: Math.round(minY), ceilingY: T.ceilingY, offScreen, backDown };
+  });
+  check("there is no ceiling in FOREVER: a balloon can go above the old ceiling", sky.minY < sky.ceilingY - 20, sky);
+  check("an off-screen balloon comes back down", sky.offScreen && sky.backDown, sky);
+  const hidden = await page.evaluate(async () => {
+    const hb = window.__HB, F = hb.F;
+    hb.startForever(); hb.pause(); F.nextAt = 1e9;
+    const b = F.balloons[0]; b.x = 480; b.y = hb.visibleTopY() - 400; b.vy = 0; b.vx = 0;
+    window.__texts.length = 0;
+    return hb.foreverOnScreen(b);
+  });
+  check("a balloon above the top of the screen counts as off screen (nothing is drawn for it)", hidden === false, hidden);
+  // the regular match keeps its ceiling
+  const regCeil = await page.evaluate(() => {
+    const hb = window.__HB;
+    hb.startMatch();
+    const ball = hb.ball; ball.live = true; ball.x = 480; ball.y = hb.T.ceilingY + 30; ball.vx = 0; ball.vy = -900;
+    let minY = 1e9;
+    for (let i = 0; i < 240; i++) { hb.update(1 / 120); minY = Math.min(minY, ball.y); }
+    return { forever: !!hb.S.forever, minY: Math.round(minY), ceilingY: hb.T.ceilingY };
+  });
+  check("the regular match still has its ceiling", !regCeil.forever && regCeil.minY >= regCeil.ceilingY - 2, regCeil);
 
   // 5. The run ends on the first floor touch, and the card shows the count and the best.
   const endState = await page.evaluate(() => {

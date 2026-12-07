@@ -491,19 +491,20 @@ const HIT_BALLOON_TUNING = {
 // They are separate from HIT_BALLOON_TUNING so the regular match is untouched.
 const FOREVER_TUNING = {
   firstGap: 20,        // seconds from the first balloon to the second
-  gapShrink: 0.9,      // each gap is this share of the one before
-  minGap: 2,           // gaps never get shorter than this (seconds)
+  gapShrink: 0.88,     // each gap is this share of the one before
+  minGap: 2.5,          // gaps never get shorter than this (seconds)
   gravityScale: 0.4,     // the balloons' pull relative to the regular match
-  hitSpeed: 145,       // how fast Squatch sends a balloon straight up when he hits it (same every time)
+  bumpMargin: 22,      // the plain bump's peak is this many pixels above the old dashed line (T.lineY), wherever the balloon was hit
   centerPull: 0.1,     // sideways speed per pixel of distance from the middle of the court: balloons are nudged toward the middle
   wobble: 260,          // a small random sideways speed added to every hit, so balloons do not stack in one column
   wobbleRamp: 6,       // the wobble reaches its full size when this many balloons are added to the first
-  spawnY: 170,         // where a new balloon floats in (below the ceiling lights)
-  spawnSpeed: 30,      // its starting downward speed
+  spawnY: -90,         // where a new balloon floats in: above the top edge of the court (there is no ceiling in FOREVER)
+  spawnSpeed: 40,      // its starting downward speed
   driftScale: 1,       // the balloons' own sideways wander, compared with the regular match (1 = the same)
   startX: 480,         // Squatch's spot at the start
 };
-// FOREVER has no swing button: Squatch hits a balloon by himself when it comes down inside his reach (once per descent).
+// FOREVER: the ceiling lifts away and is gone. Squatch bumps a balloon by himself when it comes down inside his reach (once per descent);
+// holding the swing control instead is the regular charge-aim-release hit, with no cap, so a full charge can leave the top of the screen.
 const FOREVER_KEYS = { unlocked: 'ssq.hitBalloon.forever.unlocked', best: 'ssq.hitBalloon.forever.best' };
 
 // The approved robot party-guest picture, from docs/approved-art/guests/robot.png
@@ -1045,7 +1046,7 @@ function startHitBalloon(canvas, options) {
   // --- FOREVER: Squatch alone, balloons added over time, over when one touches the floor ---
   function unlockForever() { if (!F.unlocked) { F.unlocked = true; storeSet(FOREVER_KEYS.unlocked, 1); } }
   function foreverGap(n) { return Math.max(FT.minGap, FT.firstGap * Math.pow(FT.gapShrink, n - 1)); }   // seconds from balloon n to balloon n+1
-  function startForever() {
+  function startForever(lift) {
     S.forever = true; S.screen = 'play'; S.ended = false; S.score = [0, 0]; S.time = 0;
     S.turn = 0; S.lastHitter = -1; S.checking = false; S.crossed = false; S.serveWait = false; S.serveFlash = 0; S.reason = '';
     S.rallyHits = 0; S.rallyMul = FT.gravityScale; S.smash = false; S.pointSmash = false; S.fx.length = 0; pops.length = 0;
@@ -1055,11 +1056,12 @@ function startHitBalloon(canvas, options) {
     keys.space = false; acc = 0; robotPlan = null;
     foreverSpawn(true);
     foreverFocus();
+    if (lift && CUT_ON) startCut('lift');          // from the win card the ceiling lifts away; PLAY AGAIN in FOREVER has none to lift
   }
   function foreverSpawn(first) {
     const r = T.balloonRadius;
     const x = first ? players[0].x : rand(r + 40, W - r - 40);
-    F.balloons.push({ x, y: FT.spawnY, vx: 0, vy: FT.spawnSpeed, phase: Math.random() * 6.28, bonk: false, armed: true });
+    F.balloons.push({ x, y: FT.spawnY, vx: 0, vy: FT.spawnSpeed, phase: Math.random() * 6.28, armed: true });
     F.spawned += 1;
     F.nextAt += foreverGap(F.spawned);
   }
@@ -1079,14 +1081,57 @@ function startHitBalloon(canvas, options) {
     if (b) { ball.x = b.x; ball.y = b.y; ball.vx = b.vx; ball.vy = b.vy; ball.phase = b.phase; ball.live = true; }
   }
   // Squatch hits a balloon back up by himself when it is coming down inside his reach, once per descent.
+  // Squatch bumps a balloon back up by himself when it is coming down inside his reach, once per descent. While the swing
+  // control is held he does not bump: the held hit goes on release (foreverRelease), and a release out of reach is a miss.
+  // The plain bump always sends the balloon up to at least the old dashed-line height, wherever it was hit: the speed is worked out
+  // from the hit point (gravity and air drag included) so the peak sits FT.bumpMargin pixels above the line.
+  function foreverBumpPeak(y, v) {
+    const g = gravityNow(), slow = Math.max(0, 1 - T.airDrag * STEP);
+    let vy = -v, yy = y;
+    for (let i = 0; i < 4000 && vy < 0; i++) { vy += g * STEP; vy *= slow; yy += vy * STEP; }
+    return yy;
+  }
+  function foreverBumpSpeed(y) {
+    const goal = T.lineY - FT.bumpMargin;
+    if (y <= goal) return 1;
+    let lo = 1, hi = 4000;
+    for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (foreverBumpPeak(y, mid) > goal) lo = mid; else hi = mid; }
+    return hi;
+  }
   function foreverAutoHit(b) {
     const p = players[0];
     if (b.vy <= 0) return;
     if (!b.armed) { b.armed = true; return; }                                  // it has turned and is coming down again
+    if (p.charging) return;
     if (Math.hypot(b.x - p.x, b.y - PAW_Y) > reachOf(0)) return;
-    b.vy = -FT.hitSpeed;
+    b.vy = -foreverBumpSpeed(b.y);
     b.vx = (W / 2 - b.x) * FT.centerPull + rand(-1, 1) * FT.wobble * (0.2 + 0.8 * Math.min(1, (F.balloons.length - 1) / FT.wobbleRamp));   // with one balloon the wobble is small; it grows as balloons are added
     b.armed = false; p.swing = 0.25; F.hits += 1;
+  }
+  // The regular hit, on release: the regular power for how long he held and the regular aim, on the nearest balloon in reach
+  // that has not been hit on this fall.
+  function foreverRelease(frac) {
+    const p = players[0];
+    let b = null, bd = 1e9;
+    F.balloons.forEach((q) => { const d = Math.hypot(q.x - p.x, q.y - PAW_Y); if (q.armed && d <= reachOf(0) && d < bd) { bd = d; b = q; } });
+    if (!b) return;
+    const power = hitPower(frac, p), a = (p.tilt - 90) * Math.PI / 180;
+    b.vx = Math.cos(a) * power; b.vy = Math.sin(a) * power * (T.phoneV || 1);
+    b.armed = false; F.hits += 1;
+  }
+  // The lowest y a balloon is on the screen at. Held upright the screen shows the rafters above the court; on a computer it starts at 0.
+  function visibleTopY() { return portrait() ? -portraitSpace(viewOf()).up : 0; }
+  function foreverOnScreen(b) { return b.y + T.balloonRadius >= visibleTopY(); }
+  // Air, drag, sideways wander and the side walls. No ceiling in FOREVER: a balloon can go off the top and comes back down.
+  function foreverMove(b, dt) {
+    const r = T.balloonRadius;
+    b.vy += gravityNow() * dt;
+    b.vx += Math.sin(S.time * 1.7 + b.phase) * driftNow() * dt;
+    const slow = Math.max(0, 1 - T.airDrag * dt);
+    b.vx *= slow; b.vy *= slow;
+    b.x += b.vx * dt; b.y += b.vy * dt;
+    if (b.x < r) { b.x = r; b.vx = Math.abs(b.vx) * 0.6; }
+    if (b.x > W - r) { b.x = W - r; b.vx = -Math.abs(b.vx) * 0.6; }
   }
   function foreverEnd(reason, b) {
     S.screen = 'fend'; S.reason = reason; S.ended = false;
@@ -1099,10 +1144,8 @@ function startHitBalloon(canvas, options) {
   function foreverStep(dt) {
     for (let i = 0; i < F.balloons.length && S.screen === 'play'; i++) {
       const b = F.balloons[i];
-      b.bonk = false;
-      moveBalloon(b, dt, true);
+      foreverMove(b, dt);
       if (!Number.isFinite(b.x + b.y + b.vx + b.vy)) { b.x = clamp(b.x || W / 2, T.balloonRadius, W - T.balloonRadius); b.y = T.floorY - T.balloonRadius; b.vx = 0; b.vy = 0; foreverEnd('floor', b); return; }
-      if (hitHazard(b.x, b.y, popReach())) { foreverEnd('pop', b); return; }       // a balloon that touches the fan, ball or lights pops: it is gone
       foreverAutoHit(b);
       if (b.y + T.balloonRadius >= T.floorY) { b.y = T.floorY - T.balloonRadius; foreverEnd('floor', b); return; }
     }
@@ -1127,12 +1170,13 @@ function startHitBalloon(canvas, options) {
   }
 
   // --- Hitting ---
-  function startCharge(i) { const p = players[i]; if (S.forever) return; if (!p.charging) { p.charging = true; p.charge = 0; } }
+  function startCharge(i) { const p = players[i]; if (!p.charging) { p.charging = true; p.charge = 0; } }
   function releaseHit(i) {
     const p = players[i];
     if (!p.charging) return;
     const frac = clamp(p.charge / T.chargeTime, 0, 1);
     p.charging = false; p.charge = 0; p.swing = 0.25;
+    if (S.forever) { if (S.screen === 'play') foreverRelease(frac); return; }   // FOREVER: the regular hit, on whichever balloon is in reach
     if (S.screen !== 'play' || !ball.live || S.turn !== i) return;          // not your turn: just a swing
     if (Math.hypot(ball.x - p.x, ball.y - PAW_Y) > reachOf(i)) return;       // out of reach: a miss
     const power = hitPower(frac, p);
@@ -1909,8 +1953,7 @@ function startHitBalloon(canvas, options) {
       const dw = DECK.w * z, dh = DECK.h * z, surface = DECK.surface;
       ctx.drawImage(stageImg, (W - dw) / 2, T.floorY - surface * dh, dw, dh);
     }
-    drawCeiling();
-    drawHazards();
+    if (!S.forever) { drawCeiling(); drawHazards(); }     // FOREVER has no ceiling and no hazards: the truss lifted away
 
     // The dashed white height line, with a dark outline so it reads on the light wall.
     const ly = lineYNow();
@@ -2159,7 +2202,7 @@ function startHitBalloon(canvas, options) {
     const frac = clamp(p.charge / T.chargeTime, 0, 1);
     const sweet = T.chargeSweetHold || 0.48;
     const danger = T.chargeDangerHold || 0.82;
-    const tooHard = frac >= danger - 0.001 && canReachSpikes(p);
+    const tooHard = !S.forever && frac >= danger - 0.001 && canReachSpikes(p);
     const ready = frac >= sweet - 0.001;
     const RED = '#e5533d';
     const color = tooHard ? RED : (ready ? GREEN : '#5b6abf');  // indigo, then green, then red; never yellow
@@ -2679,7 +2722,7 @@ function startHitBalloon(canvas, options) {
     const v = viewOf();
     return ((-(v.oy / v.s)) - H / 2) / (H / HALL_H) + HALL_H / 2 - 180;
   }
-  function cutLength(c) { return c.kind === 'in' ? CUT_PRE + CUT.lower + CUT.zoom : CUT.back + CUT.haul; }
+  function cutLength(c) { return c.kind === 'in' ? CUT_PRE + CUT.lower + CUT.zoom : c.kind === 'lift' ? CUT.haul : CUT.back + CUT.haul; }
   function camBlend(a, b, e) { return { z: a.z * Math.pow(b.z / a.z, e), x: lerp(a.x, b.x, e), y: lerp(a.y, b.y, e) }; }
   // Everything the picture needs at time c.t: where the rig is, the camera, how much court shows, the "!" marks.
   function cutState(c) {
@@ -2688,6 +2731,14 @@ function startHitBalloon(canvas, options) {
     const hallCam = { z: H / HALL_H, x: HALL_W / 2, y: HALL_H / 2 };
     const courtCam = { z: 1 / R.K, x: R.CX, y: R.restY + R.K * H / 2 };   // the court fills the screen
     const st = { ty: R.restY, ang: 0, cam: hallCam, courtA: 0, castA: 1, marks: 0, look: false, phase: '', walk: 1, bubble: 0, down: 0 };
+    if (c.kind === 'lift') {
+      // FOREVER starts: the lowering run backward, on the court itself. The truss, fan, mirror ball and lights go up their cables and off the top.
+      const p = clamp(c.t / CUT.haul, 0, 1);
+      st.phase = 'lift'; st.cam = courtCam; st.courtA = 1; st.castA = 0;
+      st.ty = lerp(R.restY, hideYNow(), easeIn2(p));
+      st.ang = 0.03 * Math.sin(p * 11) * Math.min(1, p * 3);
+      return st;
+    }
     if (c.kind === 'in') {
       if (t < 0) {                                                  // before the rig: Isfred talks, then they walk onto the stage
         st.ty = hideYNow();
@@ -2888,9 +2939,7 @@ function startHitBalloon(canvas, options) {
     ctx.save(); ctx.globalAlpha = st.castA; drawCast(st); ctx.restore();
     ctx.restore(); ctx.save();     // the rig, cables and dust are not clipped to the frame
     ctx.translate(W / 2, H / 2); ctx.scale(st.cam.z, st.cam.z); ctx.translate(-st.cam.x, -st.cam.y);
-    drawRigAt(st.ty, st.ang);
-    drawDust(c);
-    if (st.courtA > 0) {
+    const courtInPlace = () => {
       // The court opens in place: its truss is the rig's truss, drawn at the same size and spot, so there is only ever one bar.
       ctx.save();
       ctx.translate(RIG.CX - RIG.K * W / 2, RIG.restY); ctx.scale(RIG.K, RIG.K);
@@ -2898,6 +2947,12 @@ function startHitBalloon(canvas, options) {
       ctx.globalAlpha = st.courtA;
       drawCourtLayer();
       ctx.restore();
+    };
+    if (c.kind === 'lift') { courtInPlace(); drawRigAt(st.ty, st.ang); }          // the court (without its truss) first, the truss rising over it
+    else {
+      drawRigAt(st.ty, st.ang);
+      drawDust(c);
+      if (st.courtA > 0) courtInPlace();
     }
     ctx.restore();
     drawIsfredBubble(st, st.cam);
@@ -2933,7 +2988,7 @@ function startHitBalloon(canvas, options) {
     ctx.translate(v.ox, v.oy);
     ctx.scale(v.s, v.s);
     // Held upright there is spare screen above and below the court: it is never cropped or stretched.
-    if (v.spare > 0) drawPortraitSurround(v, !S.cut);
+    if (v.spare > 0) drawPortraitSurround(v, !S.cut && !S.forever);
     if (S.cut) { drawCut(); drawSkipPill(); return; }
     drawCourtLayer();
   }
@@ -2942,7 +2997,7 @@ function startHitBalloon(canvas, options) {
     drawRoom();
     if (S.screen === 'play' || S.screen === 'point' || S.screen === 'help' || S.screen === 'title') {
       if (S.screen !== 'title') {
-        if (S.forever) F.balloons.forEach((b) => drawFloorShadow(b.x, b.y)); else drawFloorShadow();
+        if (S.forever) F.balloons.forEach((b) => { if (foreverOnScreen(b)) drawFloorShadow(b.x, b.y); }); else drawFloorShadow();   // nothing marks a balloon that is off the top
         drawReachGlow();
         drawTurnMarker(0); drawTurnMarker(1);
         if (!S.forever) drawRobot(players[1]);     // FOREVER is Squatch alone: the robot is not on the court
@@ -2950,7 +3005,7 @@ function startHitBalloon(canvas, options) {
         drawHitBang();
         if (players[1].charging) drawRingOnly(players[1]);
         drawGhostAndAim(players[0]);
-        if (S.forever) F.balloons.forEach((b) => drawBalloonAt(b.x, b.y, T.balloonRadius, true)); else drawBalloon();
+        if (S.forever) F.balloons.forEach((b) => { if (foreverOnScreen(b)) drawBalloonAt(b.x, b.y, T.balloonRadius, true); }); else drawBalloon();
         drawPops();
         drawSmashFx();
         if (S.screen !== 'help') {
@@ -2970,7 +3025,7 @@ function startHitBalloon(canvas, options) {
     if (S.screen === 'help') drawCard('help');
     if (S.forever && (S.screen === 'fend' || S.screen === 'done')) {
       drawSquatch(players[0]);
-      F.balloons.forEach((b) => drawBalloonAt(b.x, b.y, T.balloonRadius, true));
+      F.balloons.forEach((b) => { if (foreverOnScreen(b)) drawBalloonAt(b.x, b.y, T.balloonRadius, true); });
       drawPops();
       drawForeverCard();
     } else if (S.screen === 'end' || S.screen === 'done') {
@@ -3004,14 +3059,14 @@ function startHitBalloon(canvas, options) {
     const pt = toRoom(e);
     if (S.screen === 'fend') {
       if (S.ended) return;
-      if (inBox(pt, LOSS_AGAIN)) startForever();
+      if (inBox(pt, LOSS_AGAIN)) startForever(false);
       else if (inBox(pt, LOSS_GIVEUP)) foreverGiveUp();
       return;
     }
     if (S.screen === 'end') {
       if (S.ended) return;
       if (S.score[0] > S.score[1]) {
-        if (F.unlocked) { if (inBox(pt, LOSS_AGAIN)) startForever(); else if (inBox(pt, LOSS_GIVEUP)) pressButton(); }
+        if (F.unlocked) { if (inBox(pt, LOSS_AGAIN)) startForever(true); else if (inBox(pt, LOSS_GIVEUP)) pressButton(); }
         else if (inBox(pt, END_BUTTON)) pressButton();
       }
       else if (inBox(pt, LOSS_AGAIN)) startMatch();
@@ -3021,8 +3076,7 @@ function startHitBalloon(canvas, options) {
     if (S.screen === 'title' || S.screen === 'help') { if (inButton(pt)) pressButton(); return; }
     if (S.screen !== 'play' && S.screen !== 'point') return;
     try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* fine */ }
-    if (S.forever) { pointerRole.set(e.pointerId, 'walk'); players[0].walkTarget = pt.x; }   // no swing button: every touch walks him
-    else if (!S.serveWait && pt.y >= WALK_TOP_Y && pt.y <= WALK_BOTTOM_Y) { pointerRole.set(e.pointerId, 'walk'); players[0].walkTarget = pt.x; }
+    if (!S.serveWait && pt.y >= WALK_TOP_Y && pt.y <= WALK_BOTTOM_Y) { pointerRole.set(e.pointerId, 'walk'); players[0].walkTarget = pt.x; }
     else if (S.screen === 'play') { pointerRole.set(e.pointerId, 'aim'); aimAt(pt); startCharge(0); }
   }
   function onPointerMove(e) {
@@ -3053,7 +3107,7 @@ function startHitBalloon(canvas, options) {
       if (S.screen === 'title' || S.screen === 'help') { if (!e.repeat) pressButton(); return; }
       if (S.screen === 'end') { if (!e.repeat && S.score[0] > S.score[1] && !F.unlocked) pressButton(); return; }   // with FOREVER unlocked the win card has two choices: touch only
       if (S.screen === 'fend') return;                     // Space and Enter never skip the FOREVER end card
-      if (e.key !== 'Enter' && S.screen === 'play' && !S.forever && !keys.space) { keys.space = true; startCharge(0); }
+      if (e.key !== 'Enter' && S.screen === 'play' && !keys.space) { keys.space = true; startCharge(0); }
       return;
     }
     if (ARROWS[e.key]) { keys[ARROWS[e.key]] = true; e.preventDefault(); }
@@ -3086,7 +3140,7 @@ function startHitBalloon(canvas, options) {
   if (typeof window !== 'undefined' && /(?:\?|&)shot=1(?:&|$)/.test(window.location && window.location.search || '')) {
     window.__HB = {
       S, ball, players, T, keys, pops,
-      F, FT, FOREVER_KEYS, driftNow, startForever, foreverGiveUp, foreverFocus, holdFromPowerFrac, unlockForever, endGame,
+      F, FT, FOREVER_KEYS, driftNow, visibleTopY, foreverOnScreen, foreverRelease, foreverBumpSpeed, foreverBumpPeak, startForever, foreverGiveUp, foreverFocus, holdFromPowerFrac, unlockForever, endGame,
       serve, scorePoint, spawnPop, startMatch, pressButton, passGame, startCharge, releaseHit, aimAt,
       LOSS_AGAIN, LOSS_GIVEUP, END_BUTTON, END_CARD,
       sweetFraction, dangerFraction, hitPower, gravityNow, powerMul, lineYNow,

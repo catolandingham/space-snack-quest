@@ -5,7 +5,7 @@
  *
  *   node tools/hit-balloon-forever-sim.mjs [runs=30] [seed=1] [key=value ...]
  *
- * key=value overrides FOREVER_TUNING numbers for tuning, e.g. `hitSpeed=210 centerPull=0.4`.
+ * key=value overrides FOREVER_TUNING numbers for tuning, e.g. `bumpMargin=22 centerPull=0.1`.
  * Bots: masher (random walking), medium (late, sometimes the wrong balloon), skilled (good reactions), perfect (full knowledge,
  * plans where to stand for the next balloons; the strongest movement this harness has, not a proof of the true optimum).
  */
@@ -85,47 +85,85 @@ function arrival(hb, b, y, exact) {   // b needs x, y, vx, vy (and phase); exact
   return { t, x };
 }
 
+// ---- holding the swing control: the regular charge, aim and release hit, on the balloon in reach ----
+const HOLD = { frac: Number(process.env.HF) || 0.9 };
+const clampX = (v) => clamp(v, 40, 920);
+function inReachArmed(hb) {
+  const p = hb.players[0];
+  return hb.F.balloons.filter((b) => b.armed && Math.hypot(b.x - p.x, b.y - hb.PAW_Y) <= hb.reachOf(0));
+}
+// want = he would like a big hit on the balloon coming; tArr = seconds until it comes down into reach.
+function chargeCtl(hb, want, tArr) {
+  const p = hb.players[0], T = hb.T, need = HOLD.frac * T.chargeTime;
+  if (!p.charging) {
+    if (want && tArr <= need + 0.1) { p.tilt = clamp((480 - p.x) * 0.05, -25, 25); hb.startCharge(0); }
+    return;
+  }
+  const near = inReachArmed(hb);
+  const low = near.some((b) => b.y > hb.PAW_Y - 60);
+  if (near.length && (p.charge >= need || low || !want)) hb.releaseHit(0);
+}
+
 const MASH = { range: Number(process.env.MR) || 500 };
 function masher(rnd) {
-  let next = 0, target = 480;
+  let next = 0, target = 480, nextHold = 0;
   return (hb, t) => {
-    if (t >= next) { target = clamp(hb.players[0].x + (rnd() - 0.5) * MASH.range, 40, 920); next = t + 0.2 + rnd() * 0.7; }   // short random lurches
+    if (t >= next) { target = clampX(hb.players[0].x + (rnd() - 0.5) * MASH.range); next = t + 0.2 + rnd() * 0.7; }   // short random lurches
     hb.players[0].walkTarget = target;
+    if (t >= nextHold) {                                            // random holds and let-goes
+      nextHold = t + 0.3 + rnd() * 0.7;
+      const p = hb.players[0];
+      if (!p.charging && rnd() < 0.35) { p.tilt = (rnd() - 0.5) * 100; hb.startCharge(0); }
+      else if (p.charging && rnd() < 0.7) hb.releaseHit(0);
+    }
   };
 }
 
-const MED = { look: 0.25, wrong: 0.15, late: 0.15 };
+const MED = { look: Number(process.env.ML) || 0.4, wrong: Number(process.env.MW) || 0.3, late: Number(process.env.MLATE) || 0.25, bigChance: 0.6 };
+const seen = (hb) => hb.F.balloons.filter((b) => hb.foreverOnScreen(b));   // a balloon off the top of the screen is not shown, so these bots do not know about it
 function medium(rnd) {
-  let next = 0, target = 480;
+  let next = 0, target = 480, want = false, tArr = 99;
   return (hb, t) => {
-    if (t < next) { hb.players[0].walkTarget = target; return; }
-    next = t + MED.look;                                          // how often he looks
-    const bs = hb.F.balloons.slice().sort((a, b) => b.y - a.y);   // lowest first
-    if (!bs.length) return;
-    let pick = bs[0];
-    if (bs.length > 1 && rnd() < MED.wrong) pick = bs[1 + Math.floor(rnd() * (bs.length - 1))];   // sometimes the wrong one
-    if (pick.y < 300 && rnd() < MED.late) return;                      // late: waits until it is low (keeps walking to the old spot)
-    target = arrival(hb, pick, hb.PAW_Y - 90).x + (rnd() - 0.5) * 140;   // a rough guess of where it will come down
-    hb.players[0].walkTarget = target;
+    const p = hb.players[0];
+    if (t >= next) {
+      next = t + MED.look;
+      const bs = seen(hb).sort((a, b) => b.y - a.y);                // lowest first
+      if (bs.length) {
+        let pick = bs[0];
+        if (bs.length > 1 && rnd() < MED.wrong) pick = bs[1 + Math.floor(rnd() * (bs.length - 1))];   // sometimes the wrong one
+        if (!(pick.y < 300 && rnd() < MED.late)) {                  // late: waits until it is low (keeps walking to the old spot)
+          const a = arrival(hb, pick, hb.PAW_Y - 90);
+          target = a.x + (rnd() - 0.5) * 140; tArr = a.t;           // a rough guess of where it will come down
+          want = bs.length > 1 && Math.abs(bs.find((b) => b !== pick).x - pick.x) > 200 && rnd() < MED.bigChance;
+        }
+      }
+    }
+    p.walkTarget = target;
+    chargeCtl(hb, want, tArr);
   };
 }
 
 function skilled(rnd) {
-  let next = 0, target = 480;
+  let next = 0, target = 480, want = false, tArr = 99;
   return (hb, t) => {
-    if (t < next) { hb.players[0].walkTarget = target; return; }
-    next = t + 0.12;
-    const Y = hb.PAW_Y - 90;
-    let best = null;
-    hb.F.balloons.forEach((b) => { const a = arrival(hb, b, Y); if (!best || a.t < best.t) best = { ...a }; });
-    if (best) target = best.x + (rnd() - 0.5) * 70;
-    hb.players[0].walkTarget = target;
+    const p = hb.players[0];
+    if (t >= next) {
+      next = t + 0.12;
+      const Y = hb.PAW_Y - 90;
+      const list = seen(hb).map((b) => arrival(hb, b, Y)).sort((a, b) => a.t - b.t);
+      if (list.length) {
+        target = list[0].x + (rnd() - 0.5) * 70; tArr = list[0].t;
+        want = list.length > 1 && list[1].t < 4 && Math.abs(list[1].x - list[0].x) > 150;
+      }
+    }
+    p.walkTarget = target;
+    chargeCtl(hb, want, tArr);
   };
 }
 
-// Full knowledge: it knows where every balloon is and, from the game's own rules, when each will come down into reach and where
-// it will go after Squatch hits it (apart from the random wobble). It lists the next arrivals in time order and finds, by dynamic
-// programming over standing spots, a walk that meets as many of them as possible in a row; then it takes the first step of that walk.
+// Full knowledge: it knows where every balloon is, on screen or not, and, from the game's own rules, when each will come down
+// into reach and where it will go after Squatch bumps it (apart from the random wobble). It lists the next arrivals in time
+// order and finds, by dynamic programming over standing spots, a walk that meets as many of them as possible in a row.
 function perfect() {
   const STEP_X = 8, N = 121;
   return (hb) => {
@@ -133,11 +171,11 @@ function perfect() {
     const ev = [];
     hb.F.balloons.forEach((b) => {
       let cur = { x: b.x, y: b.y, vx: b.vx, vy: b.vy, phase: b.phase }, t0 = 0;
-      for (let k = 0; k < (Number(process.env.PK) || 4); k++) {                       // this balloon's next arrivals: now, then again after each hit
+      for (let k = 0; k < (Number(process.env.PK) || 4); k++) {   // this balloon's next arrivals: now, then again after each hit
         const a = arrival(hb, cur, Y, true);
         ev.push({ t: t0 + a.t, x: a.x });
         t0 += a.t;
-        cur = { x: a.x, y: Y, vx: (480 - a.x) * FT.centerPull, vy: -FT.hitSpeed, phase: b.phase };
+        cur = { x: a.x, y: Y, vx: (480 - a.x) * FT.centerPull, vy: -hb.foreverBumpSpeed(Y), phase: b.phase };
         if (t0 > 12) break;
       }
     });
@@ -155,7 +193,6 @@ function perfect() {
           for (let h = Math.max(0, Math.floor(g - reach)); h <= Math.min(N - 1, Math.ceil(g + reach)); h++) if (ok[i + 1][h]) { ok[i][g] = true; break; }
         }
       }
-      // can he get to a good first spot in time?
       let best = null;
       const reach0 = speed * ev[0].t;
       for (let g = 0; g < N; g++) if (ok[0][g] && Math.abs(g * STEP_X - p.x) <= reach0 && (best === null || Math.abs(g * STEP_X - ev[0].x) < Math.abs(best - ev[0].x))) best = g * STEP_X;
@@ -164,8 +201,10 @@ function perfect() {
     let target = null;
     for (let n = Math.min(Number(process.env.PN) || 8, ev.length); n >= 1 && target === null; n--) target = feasibleFrom(n);
     if (target === null) target = ev[0].x;
-    // among spots that work, head for the one nearest but arrive no earlier than needed: just go
     p.walkTarget = target;
+    // a big hit buys time when the next arrival is far from this one
+    const want = ev.length > 1 && ev[1].t < 4 && Math.abs(ev[1].x - ev[0].x) > 150;
+    chargeCtl(hb, want, ev[0].t);
   };
 }
 
@@ -196,14 +235,22 @@ export function simulate(botName, runs, seed0, overrides) {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const args = process.argv.slice(2);
-  const nums = args.filter((a) => !a.includes("="));
+  const nums = args.filter((a) => !a.includes("=") && !a.startsWith("--"));
   const runs = Number(nums[0] || 30), seed = Number(nums[1] || 1);
   const overrides = {};
-  args.filter((a) => a.includes("=")).forEach((a) => { const [k, v] = a.split("="); overrides[k] = Number(v); });
-  console.log(`runs per bot: ${runs}, seed ${seed}, overrides ${JSON.stringify(overrides)}`);
-  console.log("bot      median  max  min");
-  for (const name of Object.keys(BOTS)) {
-    const r = simulate(name, runs, seed, overrides);
-    console.log(`${name.padEnd(8)} ${String(r.median).padStart(6)} ${String(r.max).padStart(4)} ${String(r.min).padStart(4)}   ${r.counts.join(",")}`);
+  args.filter((a) => a.includes("=") && !a.startsWith("--")).forEach((a) => { const [k, v] = a.split("="); overrides[k] = Number(v); });
+  // --parallel runs one process per bot (uses more of the Mac's cores); --bot=name runs just one bot.
+  const only = (args.find((a) => a.startsWith("--bot=")) || "").slice(6);
+  const names = only ? [only] : Object.keys(BOTS);
+  const line = (name, r) => `${name.padEnd(8)} ${String(r.median).padStart(6)} ${String(r.max).padStart(4)} ${String(r.min).padStart(4)}   ${r.counts.join(",")}`;
+  if (args.includes("--parallel") && !only) {
+    const { execFile } = await import("node:child_process");
+    console.log(`runs per bot: ${runs}, seed ${seed}, overrides ${JSON.stringify(overrides)}\nbot      median  max  min`);
+    const rest = args.filter((a) => a !== "--parallel");
+    const outs = await Promise.all(names.map((n) => new Promise((res) => execFile(process.execPath, [process.argv[1], ...rest, `--bot=${n}`], { maxBuffer: 1e7 }, (e, so) => res(so.trim())))));
+    outs.forEach((o) => console.log(o));
+  } else {
+    if (!only) console.log(`runs per bot: ${runs}, seed ${seed}, overrides ${JSON.stringify(overrides)}\nbot      median  max  min`);
+    for (const name of names) console.log(line(name, simulate(name, runs, seed, overrides)));
   }
 }
