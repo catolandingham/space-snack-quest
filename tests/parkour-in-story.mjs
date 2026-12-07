@@ -52,7 +52,7 @@ const st = (page) =>
   page.evaluate(() => {
     const n = window.__ss.op,
       c = n.cur,
-      run = window.__ssqParkour;
+      run = window.__parkourRun;
     return {
       now: window.SSQ.beat("ch1-party").now(),
       ctrl: !!n.ctrl,
@@ -104,7 +104,7 @@ await set(page, (p, n, a) => {
 }, [hall.OCTOPUS_SNACKS.x, hall.OCTOPUS_SNACKS.y]);
 const wornNow = { head: ["tophat"], face: ["patch"], body: ["cape"], legs: ["boxers"] };
 // The run's own test options: near the end of the course, quick, with the careful driver.
-await page.evaluate(`window.__ssqParkourTest = { from: ${feel.FEEL_COURSE.LENGTH - 400}, speed: 3, drive: (${CAREFUL}) }`);
+await page.evaluate(`window.__parkourTest = { from: ${feel.FEEL_COURSE.LENGTH - 400}, speed: 3, drive: (${CAREFUL}) }`);
 
 await place(page, hall.OCTOPUS_SNACKS.x - 60, hall.OCTOPUS_SNACKS.y - 10);
 let s = await until(page, (q) => q.act === "TALK · octopus", 4000);
@@ -156,7 +156,7 @@ const T = s.run.targets;
 await page.touchscreen.tap(Math.round(T.nextX), Math.round(T.nextY));
 s = await until(page, (q) => !q.canvas && q.ctrl, 3000);
 g.check("BACK TO PARTY: the run goes and he has control at the party", !!s, s && { canvas: s.canvas, ctrl: s.ctrl });
-const last = await page.evaluate(() => window.__ssqParkourLast);
+const last = await page.evaluate(() => window.__parkourLast);
 g.check("the run reports a win", last && last.won === true && last.passed === true, last);
 g.check("he is back at the party at the snack bar", !!s && s.now.scene === "P6" && Math.hypot(s.x - hall.SNACK_SPOT.x, s.y - hall.SNACK_SPOT.y) < 2, s && [s.x, s.y, s.now.scene]);
 const oct = await page.evaluate(() => {
@@ -174,7 +174,7 @@ g.check("the goodbye does not play again (no bubble once he is back)", said.leng
 await page.screenshot({ path: join(root, "tests", "out", "parkour-in-story-back.png") });
 
 // Again: TALK · octopus starts the run straight away; this time he loses and gives up.
-await page.evaluate(`window.__ssqParkourTest = { intro: false, speed: 3, drive: (function () { return {}; }) }`);
+await page.evaluate(`window.__parkourTest = { intro: false, speed: 3, drive: (function () { return {}; }) }`);
 await set(page, (p) => Object.values(p.people).forEach((q) => ((q.task = q.task === "octopus" ? q.task : ""), (q.wait = 9999))));
 await place(page, hall.OCTOPUS_SNACKS.x - 60, hall.OCTOPUS_SNACKS.y - 10);
 s = await until(page, (q) => q.act === "TALK · octopus", 4000);
@@ -193,7 +193,7 @@ s = await st(page);
 g.check("Space and Enter leave the lose card up", s.canvas && s.run && s.run.phase === "lose", s.run && s.run.phase);
 await page.touchscreen.tap(Math.round(s.run.targets.giveX), Math.round(s.run.targets.giveY));
 s = await until(page, (q) => !q.canvas && q.ctrl, 3000);
-const give = await page.evaluate(() => window.__ssqParkourLast);
+const give = await page.evaluate(() => window.__parkourLast);
 g.check("GIVE UP returns { won: false, passed: true, points: 0 }", give && give.won === false && give.passed === true && give.points === 0, give);
 g.check("GIVE UP: back at the party on the floor where he was, with control", !!s && s.now.scene === "P6" && Math.hypot(s.x - at.x, s.y - at.y) < 2, s && [s.x, s.y, at.x, at.y]);
 g.check("the octopus walks back to his snacks", !!s && (s.now.oct.mode === "back" || s.now.oct.mode === "snacks"), s && s.now.oct);

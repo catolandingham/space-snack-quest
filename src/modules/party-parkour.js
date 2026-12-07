@@ -13,8 +13,8 @@
  *     back to his snacks.
  * Either way the octopus counts as done (a loss counts, party-game-starts.js).
  *
- * Tests only: `window.__ssqParkourTest` (if set before the run starts) adds the run's own test options (from, speed,
- * drive, seed, intro); `window.__ssqParkour` is the run while it is up ({ game, canvas }); `window.__ssqParkourLast`
+ * Tests only: `window.__parkourTest` (if set before the run starts) adds the run's own test options (from, speed,
+ * drive, seed, intro); `window.__parkourRun` is the run while it is up ({ game, canvas }); `window.__parkourLast`
  * is the last run's result. Nothing on screen.
  */
 import { startSpacesuitFeel } from "./spacesuit-feel.js";
@@ -39,7 +39,7 @@ export function mountParkour(doc, win, outfit, onEnd) {
   canvas.id = "ssq-parkour";
   canvas.style.cssText = "position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;display:block;border:0;background:#1b2140;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;z-index:2147483000";
   doc.body.appendChild(canvas);
-  const test = (win && win.__ssqParkourTest) || {};
+  const test = (win && win.__parkourTest) || {};
   const me = { canvas, game: null, over: false };
   const leave = () => {
     if (me.over) return;
@@ -47,7 +47,7 @@ export function mountParkour(doc, win, outfit, onEnd) {
     me.game && me.game.stop();
     canvas.remove();
     live === me && (live = null);
-    win && win.__ssqParkour === me && (win.__ssqParkour = null);
+    win && win.__parkourRun === me && (win.__parkourRun = null);
   };
   me.leave = leave;
   live = me;
@@ -61,11 +61,11 @@ export function mountParkour(doc, win, outfit, onEnd) {
       if (me.over) return;
       leave();
       const r = result || { won: false, passed: true, points: 0 };
-      win && (win.__ssqParkourLast = r);
+      win && (win.__parkourLast = r);
       onEnd(r);
     },
   });
-  win && (win.__ssqParkour = me);
+  win && (win.__parkourRun = me);
   return leave;
 }
 

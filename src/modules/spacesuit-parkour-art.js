@@ -11,7 +11,7 @@
  * The station is the opening card's Stormtop dome (60-frame-draw.js, the jupiter card).
  *
  * When the real pictures are drawn, match these locked rooms:
- *   tunnel          docs/locked-rooms/vent-room-empty-v1.png
+ *   tunnel          docs/locked-rooms/vent-room-empty-v2.png
  *   airlock, suit   docs/locked-rooms/hallway-room-empty-v7.png
  *   catwalk, outside docs/locked-rooms/delivery-room-empty-night-v3.png
  *
@@ -26,7 +26,7 @@ export const PARKOUR_ART = Object.freeze({
   places: Object.freeze(["tunnel", "airlock", "suitroom", "catwalk", "outside", "backdrop"]),
   suits: Object.freeze(["squatch", "octopus"]),
   matchLater: Object.freeze([
-    "docs/locked-rooms/vent-room-empty-v1.png",
+    "docs/locked-rooms/vent-room-empty-v2.png",
     "docs/locked-rooms/hallway-room-empty-v7.png",
     "docs/locked-rooms/delivery-room-empty-night-v3.png",
   ]),

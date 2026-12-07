@@ -233,7 +233,7 @@ The tunnel, the airlock, the suit-up room, the catwalk, the outside, both suits,
 
 When the real new-space pictures are drawn, match these locked rooms, and show Brian 2 or 3 looks in one round:
 
-- The tunnel should match the vent room (`docs/locked-rooms/vent-room-empty-v1.png`).
+- The tunnel should match the vent room (`docs/locked-rooms/vent-room-empty-v2.png`).
 - The airlock and the suit room should match the hallway (`docs/locked-rooms/hallway-room-empty-v7.png`).
 - The catwalk should match the loading bay at night (`docs/locked-rooms/delivery-room-empty-night-v3.png`).
 

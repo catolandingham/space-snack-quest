@@ -177,7 +177,7 @@ const main = readFileSync(join(root, "src/modules/main.js"), "utf8");
 const party = readFileSync(join(root, "src/modules/party.js"), "utf8");
 check("card words and the two approved lines are the ones on screen", src.includes('"OCTOPUS CHASE"') && src.includes('"Run for the door. JUMP over stuff."') && src.includes('"Made it out!"') && src.includes('"The octopus got your hat!"') && src.includes('"I gotta juke this fool"') && src.includes('"That was such a fun game. I\'m thirsty!"') && src.includes('"JUMP"') && src.includes('"DUCK"'));
 check("the story is not wired to this game", !main.includes("spacesuit-parkour") && !party.includes("startSpacesuitParkour"));
-check("new-space art is marked placeholder and names the rooms to match", art.includes('pass: "placeholder"') && art.includes("vent-room-empty-v1.png") && art.includes("hallway-room-empty-v7.png") && art.includes("delivery-room-empty-night-v3.png") && art.includes("PAINTED_CABINET = false"));
+check("new-space art is marked placeholder and names the rooms to match", art.includes('pass: "placeholder"') && art.includes("vent-room-empty-v2.png") && art.includes("hallway-room-empty-v7.png") && art.includes("delivery-room-empty-night-v3.png") && art.includes("PAINTED_CABINET = false"));
 
 const server = await startServer();
 const puppeteer = (await import("puppeteer-core")).default;

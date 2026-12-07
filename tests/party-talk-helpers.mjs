@@ -63,13 +63,13 @@ export async function talkTo(page, who, { hold = true, ms = 4000 } = {}) {
  * steering, fast, so the octopus catches him in a few seconds; `giveUpParkour` waits for the lose card, taps GIVE UP and
  * waits until he is back at the party with control. tests/parkour-in-story.mjs plays it properly.
  */
-export const quickParkour = (page) => page.evaluate(() => (window.__ssqParkourTest = { intro: false, speed: 4, drive: () => ({}) }));
-export const parkourUp = (page) => page.evaluate(() => !!document.getElementById("ssq-parkour") && !!window.__ssqParkour);
+export const quickParkour = (page) => page.evaluate(() => (window.__parkourTest = { intro: false, speed: 4, drive: () => ({}) }));
+export const parkourUp = (page) => page.evaluate(() => !!document.getElementById("ssq-parkour") && !!window.__parkourRun);
 export async function giveUpParkour(page, ms = 30000) {
   const t0 = Date.now();
   let s = null;
   while (Date.now() - t0 < ms) {
-    s = await page.evaluate(() => (window.__ssqParkour && window.__ssqParkour.game ? window.__ssqParkour.game.snapshot() : null));
+    s = await page.evaluate(() => (window.__parkourRun && window.__parkourRun.game ? window.__parkourRun.game.snapshot() : null));
     if (s && s.phase === "lose") break;
     await sleep(150);
   }

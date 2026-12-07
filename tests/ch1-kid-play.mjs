@@ -474,7 +474,7 @@ while (now() < MAX_S) {
   // Spacesuit Parkour is up over the party (after the octopus's hug, src/modules/party-parkour.js); the robot does not
   // steer the run. It taps SKIP on the opening, lets the octopus catch him, and taps GIVE UP (a loss counts), and the
   // party takes over again. (tests/parkour-in-story.mjs wins it.)
-  const run = await page.evaluate(() => (window.__ssqParkour && window.__ssqParkour.game ? window.__ssqParkour.game.snapshot() : null)).catch(() => null);
+  const run = await page.evaluate(() => (window.__parkourRun && window.__parkourRun.game ? window.__parkourRun.game.snapshot() : null)).catch(() => null);
   if (run) {
     say(s, "Spacesuit Parkour is up: " + run.phase);
     if (run.phase === "lose" || run.phase === "forever") await page.touchscreen.tap(Math.round(run.targets.giveX), Math.round(run.targets.giveY)).catch(() => {});
