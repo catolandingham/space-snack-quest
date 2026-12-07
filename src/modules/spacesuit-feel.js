@@ -275,10 +275,6 @@ function starsIn(course, piece, corner, from, to) {
   return layStars(pieces, corners, from + 1, to - 1).length;
 }
 
-// The first spot after the last thing where the stretch before a piece holds o.need stars (o.cornerNeed right after a corner), at least o.gap(s) of run
-// after the last piece and 380 after a corner. A dodge right after a corner also leaves o.need stars in the lane
-// the turn kept him in before its stars lead off to the open lane; with o.cornerLine (FOREVER, where obstacles come
-// close) so does anything placed soon after a corner.
 // The first `need` stars after corner c, with piece p added, are all in the lane the turn kept him in.
 function cornerLineKept(course, p, c, need) {
   const before = layStars(course.pieces, course.corners, c.s - 700, c.s - 1).slice(-1)[0];
@@ -286,6 +282,10 @@ function cornerLineKept(course, p, c, need) {
   return after.length === need && after.every((st) => !before || st.lane === before.lane);
 }
 
+// The first spot after the last thing where the stretch before a piece holds o.need stars (o.cornerNeed right after a corner), at least o.gap(s) of run
+// after the last piece and 380 after a corner. A dodge right after a corner also leaves o.need stars in the lane
+// the turn kept him in before its stars lead off to the open lane; with o.cornerLine (FOREVER, where obstacles come
+// close) so does anything placed soon after a corner.
 function placePiece(course, item, o) {
   const prevP = course.pieces[course.pieces.length - 1];
   const prevC = course.corners[course.corners.length - 1];
@@ -303,7 +303,8 @@ function placePiece(course, item, o) {
   throw new Error("no room for " + item.id);
 }
 
-// A corner: nothing within 300 before it, a dodge done before its swipe window opens, and o.cornerNeed stars before it.
+// A corner: nothing within 300 before it, a dodge done before its swipe window opens (with o.windowAll, every dodge,
+// not only the last piece), and o.cornerNeed stars before it.
 function placeCorner(course, item, o) {
   const prevP = course.pieces[course.pieces.length - 1];
   const from = lastS(course);
@@ -311,6 +312,7 @@ function placeCorner(course, item, o) {
   for (let s = Math.max(from + 350, item.min || 0), n = 0; n < 600; n++, s += 10) {
     const win = o.win(s);
     if (prevP && (prevP.s + tail > s - o.clearBefore(win) || (isDodge(prevP) && prevP.s + tail > s - win))) continue;
+    if (o.windowAll && course.pieces.slice(-12).some((q) => isDodge(q) && q.s + (q.kind === "drop" ? 140 : 60) > s - win)) continue;
     const c = { id: item.id, s, dir: item.dir, win };
     if (starsIn(course, null, c, from, s) < o.cornerNeed) continue;
     course.corners.push(c);
@@ -436,6 +438,7 @@ function growForever(course, upTo) {
       need: tNow < 40 ? 2 : tNow < 90 ? 1 : 0,
       cornerNeed: 3,
       cornerLine: true,
+      windowAll: true,
       first: 600,
       gap: (s) => {
         const sec = foreverSecondsAt(s);
@@ -509,7 +512,7 @@ function writeStore(key, value) {
 }
 
 export const FEEL_COURSE = Object.freeze({ PIECES, STARS, CORNERS, PIPE_TOP, HALF, TURN_WINDOW, SPEED_FAST, LENGTH, STAR_STEP, STAR_LEAD, starBank });
-export const FEEL_FOREVER = Object.freeze({ foreverCourse, growForever, foreverSpeed, foreverSecondsAt, foreverFairSeconds });
+export const FEEL_FOREVER = Object.freeze({ foreverCourse, growForever, foreverSpeed, foreverSecondsAt, foreverFairSeconds, SEE });
 // The window Bob washes is the party hall's big window from outside: in the locked hall picture it is 625 by 163
 // (x 37 to 662, y 75 to 238) with its far end rounded, so here it keeps that shape and 625:163, in the rig's units.
 // Through it the party goes on: the locked hall in its 960 by 640 game space with the party's lights and the
@@ -863,7 +866,7 @@ export function startSpacesuitFeel(canvas, options) {
 
   function resetRun(mode) {
     forever = mode === "forever";
-    C = forever ? foreverCourse(opts.seed || 1 + 104729 * (lungeRun + 1)) : REGULAR;
+    C = forever ? foreverCourse(opts.seed || (1 + 104729 * (lungeRun + 1))) : REGULAR;
     if (forever) growForever(C, SEE + 1600);
     progress = 0;
     playTime = 0;
@@ -1032,7 +1035,7 @@ export function startSpacesuitFeel(canvas, options) {
     for (const p of C.pieces) {
       if (cleared.has(p.id)) continue;
       const ahead = p.s - progress;
-      if (ahead < -40) {
+      if (ahead < -40 - (forever ? spd * dt : 0)) {
         cleared.add(p.id);
         continue;
       }
@@ -3620,5 +3623,10 @@ export function startSpacesuitFeel(canvas, options) {
   if (opts.intro) phase = "intro";
   syncView();
   raf = requestAnimationFrame(frame);
-  return { stop, snapshot };
+  // One frame of the opening as the page draws it, in the outfit this page read (for the test's pixel check).
+  function paintIntro(c2, w, h, at) {
+    paintSpacesuitIntro(c2, w, h, at, { hall: hallView, guests: guestArt, outfit: partyOutfit });
+  }
+
+  return { stop, snapshot, paintIntro };
 }

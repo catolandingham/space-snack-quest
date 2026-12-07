@@ -93,12 +93,12 @@ check("bests are saved on the device", src.includes('"ssq_parkour_best_time"') &
   const store = (o) => ({ getItem: (k) => (k in o ? o[k] : null) });
   const mine = { head: "bow", face: "stache", body: "shirt", legs: "tutu" };
   const def = JSON.stringify(PARTY_DEFAULT_OUTFIT);
-  check("the party's default outfit is the top hat, the shades, the party shirt and the boots, and the party uses the same one", def === JSON.stringify({ head: "tophat", face: "shades", body: "shirt", legs: "boots" }) && partySrc.includes("export const JUMP_OUTFIT = PARTY_DEFAULT_OUTFIT;"));
-  check("GO · party keeps the chosen outfit with the game's own key", partySrc.includes("keepPartyOutfit(e.ssqKey(PARTY_OUTFIT_SAVE), p.outfit)"));
+  check("the party's default outfit is the top hat, the shades, the party shirt and the boots, and (source guard) the party uses the same one", def === JSON.stringify({ head: "tophat", face: "shades", body: "shirt", legs: "boots" }) && partySrc.includes("export const JUMP_OUTFIT = PARTY_DEFAULT_OUTFIT;"));
+  check("source guard: GO · party keeps the chosen outfit with the game's own key (tests/party-scenes.mjs checks it lands)", partySrc.includes("keepPartyOutfit(e.ssqKey(PARTY_OUTFIT_SAVE), p.outfit)"));
   check("with nothing saved the page uses the party's default outfit", JSON.stringify(readPartyOutfit(store({}))) === def);
   check("a saved outfit is read on the live site's key and on a preview site's key", JSON.stringify(readPartyOutfit(store({ "ssq-party-outfit": JSON.stringify(mine) }))) === JSON.stringify(mine) && JSON.stringify(readPartyOutfit(store({ "ssq-day2-party-outfit": JSON.stringify(mine) }))) === JSON.stringify(mine));
   check("a broken, half or doubled outfit falls back to the default", [ "{", JSON.stringify({ head: "bow" }), JSON.stringify({ ...mine, face: "bow" }), JSON.stringify({ ...mine, legs: "cape" }) ].every((raw) => JSON.stringify(readPartyOutfit(store({ "ssq-party-outfit": raw }))) === def));
-  check("this page never writes the outfit", !src.includes("keepPartyOutfit") && !readFileSync(join(root, "src/modules/spacesuit-intro.js"), "utf8").includes("keepPartyOutfit"));
+  check("source guard: this page never writes the outfit", !src.includes("keepPartyOutfit") && !readFileSync(join(root, "src/modules/spacesuit-intro.js"), "utf8").includes("keepPartyOutfit"));
   check("the FOREVER end card has its own title, Brian's \"What a run!\", and the lose card keeps its words", src.includes('foreverOver: "What a run!",') && src.includes('if (card === "forever") return WORDS.foreverOver;') && src.includes('lose: "The octopus got your hat!",'));
 }
 
@@ -177,12 +177,16 @@ check("bests are saved on the device", src.includes('"ssq_parkour_best_time"') &
     check("for its first 100 seconds FOREVER never puts two obstacles closer than a player needs to land, fall or slide", unfair.length === 0 && pairs.filter((x) => x.t < 100).length > 12, unfair.slice(0, 5));
     const unclearable = pairs.filter((x) => x.t > 220 && x.sec < x.need * 0.6);
     check("past about 3.7 minutes FOREVER brings pairs too close for anyone, so no run lasts for ever", unclearable.length > 3, { n: unclearable.length, first: unclearable[0] });
-    const warnAt3 = 920 / FEEL_FOREVER.foreverSpeed(55000);
+    const warnAt3 = FEEL_FOREVER.SEE / FEEL_FOREVER.foreverSpeed(55000);
     check("FOREVER still shows an obstacle over a second before he reaches it 2.7 minutes in", warnAt3 > 1, { at: Math.round(FEEL_FOREVER.foreverSecondsAt(55000)), warn: +warnAt3.toFixed(2) });
     // A jump or duck may sit inside a corner's 1.7 second swipe window; a dodge (a swipe) never does, and nothing
     // sits in the last 0.6 seconds (at least 300 steps) before the turn.
-    const tight = fc.corners.map((c) => { const p = fc.pieces.filter((q) => q.kind !== "boost" && q.s < c.s).pop(); return { id: c.id, kind: p && p.kind, room: p ? c.s - p.s : Infinity, win: c.win }; })
-      .filter((x) => x.room < Math.max(300, x.win * 0.35) || ((x.kind === "drop" || x.kind === "block") && x.room < x.win));
+    const tight = fc.corners.flatMap((c) => {
+      const before = fc.pieces.filter((q) => q.kind !== "boost" && q.s < c.s);
+      const last = before[before.length - 1];
+      const near = last && c.s - last.s < Math.max(300, c.win * 0.35) ? [{ id: c.id, piece: last.id, room: c.s - last.s }] : [];
+      return near.concat(before.filter((q) => (q.kind === "drop" || q.kind === "block") && c.s - q.s < c.win).map((q) => ({ id: c.id, dodge: q.id, room: c.s - q.s, win: c.win })));
+    });
     check("in FOREVER no dodge sits inside a corner's swipe window, and nothing in the last stretch before the turn", tight.length === 0, tight.slice(0, 5));
     const regular = FEEL_COURSE.CORNERS.map((c) => { const p = FEEL_COURSE.PIECES.filter((q) => q.kind !== "boost" && q.s < c.s).pop(); return c.s - p.s; });
     check("on the regular course nothing sits in the 300 steps before a corner", regular.every((d) => d >= 300), regular);
@@ -578,6 +582,21 @@ const BOOST_SHOT = FEEL_COURSE.PIECES.find((p) => p.kind === "boost").s - 40;
   await P.evaluate(() => localStorage.setItem("ssq-party-outfit", JSON.stringify({ head: "boots", face: "bow", body: "shirt", legs: "scarf" })));
   await boot(P, { intro: true, speed: 1, drive: "function () { return {}; }" });
   const saved = await P.evaluate(() => ({ outfit: window.__state.outfit, kept: localStorage.getItem("ssq-party-outfit") }));
+  // What is drawn: the hug (0.2 s), the run (1.5 s) and the suit (2.9 s) frames, in the page's outfit, with and without the save.
+  const introPixels = () => P.evaluate(() => [0.2, 1.5, 2.9].map((at) => {
+    const c = document.createElement("canvas");
+    c.width = 375; c.height = 812;
+    window.__game.paintIntro(c.getContext("2d"), 375, 812, at);
+    const d = c.getContext("2d").getImageData(0, 0, 375, 812).data;
+    let sum = 0;
+    for (let i = 0; i < d.length; i += 4) sum = (sum * 31 + d[i] * 3 + d[i + 1] * 5 + d[i + 2] * 7) % 1000000007;
+    return sum;
+  }));
+  const drawnSaved = await introPixels();
+  await P.evaluate(() => localStorage.removeItem("ssq-party-outfit"));
+  await boot(P, { intro: true, speed: 1, drive: "function () { return {}; }" });
+  const drawnNone = await introPixels();
+  check("the opening draws him differently in the kept outfit than in the default, at the hug, the run and in the suit", drawnSaved.every((v, i) => v !== drawnNone[i]), { drawnSaved, drawnNone });
   check("with no party outfit saved the opening wears the party's default", JSON.stringify(noSave) === JSON.stringify({ head: "tophat", face: "shades", body: "shirt", legs: "boots" }), noSave);
   check("the opening wears the outfit the party's dress-up kept, and leaves it as it was", JSON.stringify(saved.outfit) === JSON.stringify({ head: "boots", face: "bow", body: "shirt", legs: "scarf" }) && saved.kept === JSON.stringify({ head: "boots", face: "bow", body: "shirt", legs: "scarf" }), saved);
   await P.evaluate(() => localStorage.removeItem("ssq-party-outfit"));
