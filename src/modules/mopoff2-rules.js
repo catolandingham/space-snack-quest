@@ -36,7 +36,7 @@ export const WASH = Object.freeze({
   bonus: 2, // points for each slime splat gone, and for each second left when he finishes early
   chantAt: 0.9, // the robots' "DONE." comes this long after they finish
   blinkAt: Object.freeze([0.3, 1.1]), // the leftovers on the robots' side blink red twice (each for 0.5 s)
-  over: Object.freeze({ board: 1.6 }), // the end board comes up this long after the buzzer: a moment to see both halves first
+  over: Object.freeze({ board: 0 }), // the score card shows the instant the round ends, so a clock at 0 is never sitting there alone
   // snack messes in one half (grape soda puddles, and the ones marked `gum`: bubble gum blobs), from its own left edge (the other half has the same, shifted): each a few circles [dx, dy, r]
   splats: Object.freeze(
     [[52, 50],[142, 132],[70, 214],[150, 296],[48, 378],[138, 460],[72, 542],[150, 624]].map(([x, y], i) =>

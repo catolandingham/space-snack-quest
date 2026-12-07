@@ -178,7 +178,7 @@ R.washStore({ read: () => mem, write: (v) => (mem = v || null) });
   for (let i = 0; i < 15 * 32 && part.phase === "play"; i++) R.washStep(part, 1 / 15);
   g.check("out of time the score is the percent plus 2 for each splat only", part.result.score === part.result.mops + 2 * part.result.spots && !part.result.finished, part.result);
   g.check("every overview line is approved, as Brian worded it", [["wash-how", "SWIPE TO CLEAN"], ["wash-dirt", "DIRT: 1 SWIPE"], ["wash-sticky", "GRAPE SODA, GUM: 3 SWIPES, BONUS"], ["wash-early", "FINISH EARLY: BONUS"], ["wash-start", "START \u00b7 Mop-Off"]].every(([id, t]) => ESCAPE_LINES.find((l) => l.id === id).status === "approved" && W[id] === t) && !ESCAPE_LINES.some((l) => ["wash-soda", "wash-gum", "wash-win", "wash-extra"].includes(l.id)));
-  g.check("every end-board line is approved as Brian worded it (the out-of-time line is MOPS: {n}% CLEAN.)", W["robot-time-w"] === "ROBOTS: 6 SECONDS." && ESCAPE_LINES.find((l) => l.id === "robot-time-w").status === "approved" && W["mops-clean"] === "MOPS: {n}% CLEAN." && ["robot-time-w", "mops-time", "mops-clean", "wash-score", "wash-best", "wash-new-best", "wash-again", "wash-go-on", "wash-plus2", "robot-done"].every((id) => ESCAPE_LINES.find((l) => l.id === id).status === "approved") && W["wash-again"] === "PLAY AGAIN · Mop-Off" && W["wash-go-on"] === "GO ON");
+  g.check("every end-board line is approved as Brian worded it (the out-of-time line is MOPS: {n}% CLEAN.)", W["robot-time-w"] === "ROBOTS: 6 SECONDS." && ESCAPE_LINES.find((l) => l.id === "robot-time-w").status === "approved" && W["mops-clean"] === "MOPS: {n}% CLEAN." && ["robot-time-w", "mops-time", "mops-clean", "wash-score", "wash-best", "wash-new-best", "wash-beat", "wash-robots-won", "wash-again", "wash-go-on", "wash-plus2", "robot-done"].every((id) => ESCAPE_LINES.find((l) => l.id === id).status === "approved") && W["wash-again"] === "PLAY AGAIN · Mop-Off" && W["wash-go-on"] === "GO ON" && W["wash-beat"] === "You beat the robots!" && W["wash-robots-won"] === "The robots won this time.");
 }
 {
   // real pace: the clock steps 1/60 s, the finger moves at a fixed speed, 0.15 s between lifting and the next swipe.
@@ -446,13 +446,20 @@ for (const [name, vp, q] of [
     sl = await S();
   g.check(`${name}: the clock is red in the last 5 seconds`, sl.t >= 24 && sl.t < 30 && +late.text <= 6 && /255,\s*74,\s*61/.test(late.color), { late, t: sl.t });
   yellow.push(await yellowIn(), await yellowShot());
-  await step(15 * 6);
+  // one frame at a time until the clock runs out, then one paint: the score card is already up
+  let frames = 0;
+  while (frames++ < 200 && (await S()).phase !== "over") await step(1);
+  await step(1);
   const over = await S();
-  g.check(`${name}: the end buzzer is the game's own low bzzt`, (await page.evaluate(() => window.__sfx)).includes("bzzt"), await page.evaluate(() => window.__sfx));
-  await step(25);
   const board = await dom("#mopoff2-board");
+  const clock0 = await dom("#mopoff2-clock");
+  g.check(`${name}: the end buzzer is the game's own low bzzt`, (await page.evaluate(() => window.__sfx)).includes("bzzt"), await page.evaluate(() => window.__sfx));
+  g.check(`${name}: the score card is up the moment the clock shows 0`, over.phase === "over" && clock0 && clock0.text === "0" && board && board.display === "block" && over.overAt < 0.3, { overAt: over.overAt, clock: clock0 && clock0.text, display: board && board.display });
   const res = over.res;
-  g.check(`${name}: at 0 the end board names ROBOTS: 6 SECONDS., MOPS: <n>% CLEAN., THE BOSSES ONLY COUNT FAST., SCORE and BEST`, over.phase === "over" && board && board.display === "block" && board.text.includes(W["robot-time-w"]) && board.text.includes(W["mops-clean"].replace("{n}", String(res.mops))) && board.text.includes(W["robot-hq"]) && board.text.includes(`${W["wash-score"]} ${res.score}`) && board.text.includes(`${W["wash-best"]} ${res.best}`) && !board.text.includes(W["wash-new-best"]), { text: board && board.text, res });
+  const loseAt = board ? board.text.indexOf(W["wash-robots-won"]) : -1,
+    scoreAt = board ? board.text.indexOf(`${W["wash-score"]} ${res.score}`) : -1;
+  g.check(`${name}: at 0 the end board names ROBOTS: 6 SECONDS., MOPS: <n>% CLEAN., SCORE and BEST, and not THE BOSSES ONLY COUNT FAST.`, over.phase === "over" && board && board.display === "block" && board.text.includes(W["robot-time-w"]) && board.text.includes(W["mops-clean"].replace("{n}", String(res.mops))) && !board.text.includes(W["robot-hq"]) && board.text.includes(`${W["wash-score"]} ${res.score}`) && board.text.includes(`${W["wash-best"]} ${res.best}`) && !board.text.includes(W["wash-new-best"]), { text: board && board.text, res });
+  g.check(`${name}: under the score, a loss says The robots won this time.`, !res.win && scoreAt >= 0 && loseAt > scoreAt && !board.text.includes(W["wash-beat"]) && !board.text.includes(W["robot-hq"]), { scoreAt, loseAt, text: board && board.text });
   g.check(`${name}: PLAY AGAIN · Mop-Off and GO ON are two buttons`, (await dom("#mopoff2-again")).text === W["wash-again"] && (await dom("#mopoff2-goon")).text === "GO ON");
   yellow.push(await yellowIn(), await yellowShot());
   // the best is on the device
@@ -480,7 +487,9 @@ for (const [name, vp, q] of [
   await step(25);
   const s3 = await S(),
     board2 = await dom("#mopoff2-board");
-  g.check(`${name}: finishing the whole half ends it at once; MOPS: <n> SECONDS., and NEW BEST! when it beats the last`, s3.phase === "over" && s3.res.finished && s3.res.newBest && board2.text.includes(W["wash-new-best"]) && board2.text.includes(W["mops-time"].replace("{n}", String(s3.res.secs))) && !board2.text.includes("CLEAN."), { res: s3.res, text: board2 && board2.text });
+  const winAt = board2 ? board2.text.indexOf(W["wash-beat"]) : -1,
+    scoreAt2 = board2 ? board2.text.indexOf(`${W["wash-score"]} ${s3.res.score}`) : -1;
+  g.check(`${name}: finishing the whole half ends it at once; MOPS: <n> SECONDS., and NEW BEST! when it beats the last`, s3.phase === "over" && s3.res.finished && s3.res.newBest && s3.res.win && board2.text.includes(W["wash-new-best"]) && board2.text.includes(W["mops-time"].replace("{n}", String(s3.res.secs))) && !board2.text.includes("CLEAN.") && scoreAt2 >= 0 && winAt > scoreAt2 && !board2.text.includes(W["wash-robots-won"]) && !board2.text.includes(W["robot-hq"]), { res: s3.res, text: board2 && board2.text });
   yellow.push(await yellowIn(), await yellowShot());
   // the best survives a page reload
   const keep = await page.evaluate(() => window.SSQ.beat("ch1-escape").mopoff2().bestPercent());

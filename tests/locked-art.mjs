@@ -45,7 +45,7 @@ const game = readdirSync(join(root, "src/game"))
   .join("\n");
 const pixelSuite = read("tests/locked-rooms.mjs");
 const rooms = {
-  "hall-room-empty-v3.png": ["hall", 'drawLockedRoom("hall")'],
+  "hall-room-empty-v4.png": ["hall", 'drawLockedRoom("hall")'],
   "hallway-room-empty-v7.png": ["hallway", 'drawLockedRoom("hallway")', 'drawLockedRoom(n.ch1Office ? "office" : "hallway")'],
   "office-room-empty-v3.png": ["office", 'drawLockedRoom("office")'],
   "home-room-empty-closed-v7.png": ["home-closed", 'drawLockedRoom(n.wardrobe === "open" ? "home-open" : "home-closed")'],
@@ -64,8 +64,8 @@ for (const [name, [id, ...draws]] of Object.entries(rooms)) {
   check("the picture test still checks " + name, pixelSuite.includes("docs/locked-rooms/" + name));
 }
 
-// Brian 2026-11-29, "Yes to office and hall v3": the game uses the locked v3 pictures (v2 stays as history), with no URL switch.
-const v3Pics = { "hall-room-empty-v3.png": "src/modules/hall-v3.js", "office-room-empty-v3.png": "src/modules/escape-place.js" };
+// The game uses the locked pictures with no URL switch: office v3 (Brian 2026-11-29) and hall v4 (Brian 2026-12-05). Older versions stay as history.
+const v3Pics = { "hall-room-empty-v4.png": "src/modules/hall-v3.js", "office-room-empty-v3.png": "src/modules/escape-place.js" };
 for (const [name, file] of Object.entries(v3Pics)) {
   check(name + " is the picture " + file + " uses", read(file).includes('"docs/locked-rooms/' + name + '"'));
   check(file + " has no picture-candidates path or ?officev3 / ?hallv3 switch", !/picture-candidates|officev3|hallv3/.test(read(file)));

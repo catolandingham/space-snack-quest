@@ -68,6 +68,8 @@ export const ESCAPE_LINES = Object.freeze(
     esLine("wash-score", "paper", "SCORE", "approved", "Brian 2026-11-30, Snack Quest Chat: \"Yes and yes\" (the end board); the end board"),
     esLine("wash-best", "paper", "BEST", "approved", "Brian 2026-11-30, Snack Quest Chat: \"Yes and yes\" (the end board); the end board"),
     esLine("wash-new-best", "paper", "NEW BEST!", "approved", "Brian 2026-11-30, Snack Quest Chat: \"Yes and yes\" (the end board); the end board"),
+    esLine("wash-beat", "paper", "You beat the robots!", "approved", "Brian 2026-12-07: under the score, when his half is cleaner than the robots'. THE BOSSES ONLY COUNT FAST. is not on this card."),
+    esLine("wash-robots-won", "paper", "The robots won this time.", "approved", "Brian 2026-12-07: under the score, when his half is not cleaner than the robots'. THE BOSSES ONLY COUNT FAST. is not on this card."),
     esLine("wash-again", "button", "PLAY AGAIN \u00b7 Mop-Off", "approved", "Brian 2026-11-30, Snack Quest Chat: \"Yes and yes\" (the end board); the end board"),
     // the rules overview before the clock starts (round 10, Brian 2026-11-29: "do quick overview of rules and show what grape soda, dirt and gum is"); every line approved by Brian 2026-11-29 (title and start: "Yes"; the middle: "A")
     esLine("wash-how", "paper", "SWIPE TO CLEAN", "approved", "Brian 2026-11-29, Snack Quest Chat: \"Yes\" (the overview's title)"),

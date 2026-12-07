@@ -27,6 +27,7 @@
  * PLACEHOLDER for Brian.
  */
 import { partyLine } from "./party-lines.js";
+import { pieceStack } from "./party-art.js";
 import { STAR_SPLIT } from "./star-split.js";
 import { HALL, HALL_SOLIDS, HALL_DOOR, HALL_DOOR_OPENING, inHallDoorway, MOPS_IN, CAST, HOME_ROOM } from "./party-hall.js";
 import { PHOTO_ROW, polaroidLayout } from "./party-photo.js";
@@ -349,8 +350,9 @@ export function createCleanup(h) {
     // the hat comes off the floor (it is in his hoof now)
     c.find.kind === "hat" && (p.fallen = (p.fallen || []).filter((f) => !(f.id === "tophat" && f.to === "floor")));
     if (c.find.kind === "photo") {
-      // the Polaroid close-up: tap his shirt, then his feet (pointer)
-      c.close = { step: "shirt", t: 0 };
+      // the Polaroid close-up: tap his shirt, then his feet (pointer). No shirt on him: the feet, and no line about a shirt.
+      const shirtOn = pieceStack(p.outfit, "body").includes("shirt") && !(p.lostPieces || []).includes("body") && !(p.lostIds || []).includes("shirt");
+      c.close = { step: shirtOn ? "shirt" : "feet", t: 0 };
       return;
     }
     e.queue([...(c.find.kind === "hat" ? [h.say("mops", "mops-my-hat")] : []), ...gasp()]);
