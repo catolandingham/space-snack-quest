@@ -3002,10 +3002,15 @@ function startHitBalloon(canvas, options) {
   let game = null;
   function play() {
     game = startHitBalloon(canvas, {
-      onEnd(result) { console.log('Hit Balloon ended:', result); game.stop(); play(); },
+      onEnd(result) {
+        // Inside the party (a frame of the game, ?embed=1) the party takes over; on its own page the game starts again.
+        if (window.parent !== window && /(?:\?|&)embed=1(?:&|$)/.test(window.location.search || '')) { game.stop(); window.parent.postMessage({ ssqHitBalloon: result }, '*'); return; }
+        console.log('Hit Balloon ended:', result); game.stop(); play();
+      },
     });
   }
   play();
+  if (window.parent !== window && /(?:\?|&)embed=1(?:&|$)/.test(window.location.search || '')) window.parent.postMessage({ ssqHitBalloon: { ready: true } }, '*');
 })();
 </script>
 </body>

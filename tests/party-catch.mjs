@@ -106,10 +106,10 @@ g.check("caught beside the plant: back in the party, not standing in the pot", p
   const L = await page.evaluate(() => window.SSQ.beat("ch1-party").snackLayout());
   await page.evaluate((p) => ((window.__ss.op.sq.x = p.x - 10), (window.__ss.op.sq.y = p.y + 10)), L.spot);
   const t1 = Date.now();
-  while (Date.now() - t1 < 3000 && !(await page.evaluate(() => !!window.__ss.op.act && window.__ss.op.act.verb === "GRAB"))) await sleep(100);
+  while (Date.now() - t1 < 3000 && !(await page.evaluate(() => !!window.__ss.op.act && window.__ss.op.act.verb === "TALK"))) await sleep(100);
   await page.evaluate(() => (window.__ss.actionDown(), window.__ss.actionUp()));
   let s = await until((q) => q.p.snack, 6000);
-  g.check("GRAB · snacks at the bar opens the snack close-up", !!s);
+  g.check("TALK · bartender at the bar opens the snack close-up", !!s);
   // Twice: he taps a snack while the bartender faces him, so his paw is out in her sight (Brian 2026-11-24: a
   // tap takes a snack, no dragging; before, the test held a snack while she turned round).
   for (let k = 0; k < 2; k++) {

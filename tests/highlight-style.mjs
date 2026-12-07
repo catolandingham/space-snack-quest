@@ -3,7 +3,7 @@
  * are too little. So we'd like a thicker dashed line. So E, but thicker, but not quite as thick as A."): the dashed
  * gold line of src/modules/outline.js, 7.5 game pixels wide (about 3 px on a 375-wide phone), no glow. At phone size,
  * with the canvas hooked while a frame is drawn, for each thing the game marks:
- *   - the goal outline round the flyer on the counter (P4), the gap in the photo row (P6) and the shirt in the
+ *   - the goal outline round the flyer on the counter (P4) and the shirt in the
  *     dress-up (P5): no shadow-blur glow and no radial glow is drawn there, and a dashed gold line of the one width is;
  *   - the banner while a line names it (P3) and the flyer in Isfred's hand (P3) are not places to act, so they get no
  *     gold line and no blur (Brian 2026-11-28, two kinds of light: their soft white glow is tests/two-lights.mjs);
@@ -21,7 +21,6 @@ import { join } from "node:path";
 import { startGame, sleep, root } from "./game-page.mjs";
 
 const { OUTLINE, OUTLINE_SCREEN } = await import(join(root, "src", "modules", "outline.js"));
-const photo = await import(join(root, "src", "modules", "party-photo.js"));
 const hall = await import(join(root, "src", "modules", "party-hall.js"));
 const PHONE = { width: 375, height: 812, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
 const g = await startGame({ port: 9477, name: "highlight-style" });
@@ -101,14 +100,6 @@ const oneStyle = (h, w = OUTLINE.width) => h.blur === 0 && h.gold.length > 0 && 
   const goal = await frame(page, "(ss, n, p) => { p.pose = 'stand'; n.sqPose = 'stand'; n.sq.x = 600; n.sq.y = 470; for (let i = 0; i < 3; i++) ss.tick(0.05); }");
   g.check("P4: the goal outline round the flyer on the counter is the one dashed line (the new width), no glow", oneStyle(goal), goal);
   g.check("no page errors (P4)", errors.length === 0, errors);
-}
-{
-  const { page, errors } = await open("party:P6");
-  const gap = await frame(page, "(ss, n, p) => { p.shot = { phase: 'count', t: 0.2, n: 3, in: false, got: false }; }");
-  const G = photo.PHOTO_ROW.squatch;
-  const glowAtGap = gap.radial.filter(([x, y]) => Math.abs(x - G.x) < 4 && Math.abs(y - G.y) < 4);
-  g.check("P6: the gap in the photo row is the one dashed line, with no radial glow there", glowAtGap.length === 0 && gap.blur === 0 && gap.gold.some((s) => s.dashed && s.w === OUTLINE.width), { glowAtGap, gold: gap.gold });
-  g.check("no page errors (P6)", errors.length === 0, errors);
 }
 {
   // the dress-up is a full-screen view drawn by its own frame loop: hook it and let it draw

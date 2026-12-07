@@ -33,6 +33,7 @@ import { lastCutaway } from "./cutaway.js";
 import { SPEAKER } from "./morning.js";
 import { placeLabel, THING_WORDS } from "./cap-place.js";
 import { quietLine } from "./party-lines.js";
+import { registerHitBalloon } from "./party-game-starts.js";
 import { quietBedtimeLine } from "./bedtime-story-lines.js";
 import { drawHomeMopBucket, lastHomeMopBucket, homeBucketAway, homeBucketCarry, homeBucketCarryAt, dropAwayBucket } from "./mop-bucket.js"; // (bedtime branch, 2026-11-26: Mops's mop bucket)
 import { adultPxFor, doorAdultPx } from "./room-sizes.js";
@@ -785,6 +786,8 @@ export function createBridge() {
     drawGuest(ctx, kind, x, y, adultPx, time) {
       return guests.draw(ctx, kind, x, y, adultPx, time);
     },
+    /** Hit Balloon's hand-over to the party (party-game-starts.js): { start(onEnd) } once the game is in the build. */
+    registerHitBalloon,
   };
   api.ch1Continue = createCh1Continue(api);
   return Object.freeze(api);

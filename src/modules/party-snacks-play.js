@@ -49,6 +49,8 @@ export function snackFrame(p, dt, h, alarm) {
     } else if (what === "topple") {
       // the pile falls: the zoom pulls back and the hall's chain takes over (party-free.js, tickTopple)
       closeSnacks(p);
+      // a fallen pile ends the trip: nothing is left to steal, so it counts as done (Brian 2026-12-05)
+      p.done.snacks = true;
       startTopple(p);
       h.sound.one("crash");
       h.control(true);
@@ -56,7 +58,7 @@ export function snackFrame(p, dt, h, alarm) {
   }
 }
 /**
- * Closes the close-up from outside it (an alarm, closing time, the group photo). A snack still in his paw goes in
+ * Closes the close-up from outside it (an alarm, closing time). A snack still in his paw goes in
  * the bag and is paid for here, in the same frame: after an alarm the free play does not tick again.
  */
 export function snackShut(p, h) {

@@ -363,17 +363,6 @@ export function drawBand(ctx, spots, h, t, playing, looks = LOOKS.band, gone = n
   });
 }
 
-/** The gap in the photo's front row, outlined on the floor where Squatch's feet go (`r` across), pulsing gently. */
-export function drawGapGlow(ctx, x, y, r, t) {
-  // the one highlight (outline.js): a dashed gold ellipse round the place on the floor, no glow (Brian 2026-11-26)
-  ctx.save();
-  highlightLine(ctx, t);
-  ctx.beginPath();
-  ctx.ellipse(x, y, r * 1.3, r * 0.5, 0, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.restore();
-}
-
 // ---------- the banner (V1) ----------
 /** The one cloth banner on two ropes from the ceiling over the stage. `glow` (0 to 1) lights it when a line names it. */
 export function drawBanner(ctx, box, glow, t = 0) {
