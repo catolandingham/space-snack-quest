@@ -134,7 +134,7 @@ const wear = async (id, spot) => {
     p && (await dragTo(p, d.spots[spot]));
   }
 };
-for (const [id, spot] of [["tophat", "head"], ["shades", "face"], ["shirt", "body"], ["boots", "legs"]]) await wear(id, spot);
+for (const [id, spot] of [["tophat", "head"], ["shades", "face"], ["shirt", "body"], ["flippers", "legs"]]) await wear(id, spot);
 log("out to the party");
 const p6 = await until((q) => q.now && q.now.scene === "P6" && q.ctrl, 25000, async (q) => {
   if (q.dress && q.dress.go) return void (await tap(q.dress.go.x, q.dress.go.y), await sleep(400));

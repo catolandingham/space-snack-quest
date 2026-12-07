@@ -10,7 +10,7 @@ import { highlightBox } from "./outline.js";
 import { drawTuft, words, rr } from "./party-art.js";
 import { drawLoosePiece, heart } from "./party-free-art.js";
 import { drawGroupPolaroid } from "./party-photo.js";
-import { wornNow } from "./party-outfit.js";
+import { partyWornLayers } from "./party-outfit.js";
 import { drawMopBucketBack, drawMopBucketFront } from "./mop-bucket.js";
 import { drawDirtPatch, drawSpill, drawCrumbs, drawCleanSparkle, drawDirtyBeard, drawHeartPop, drawLittlePolaroid } from "./party-cleanup-art.js";
 import { CLEAN, HALL_BUCKET, SPILLS, CRUMBS, VENT_TUFT, polaroidTargets } from "./party-cleanup.js";
@@ -94,7 +94,7 @@ export function drawCleanOver(ctx, E, p, t, guests) {
       squatch: (cx, x, y, scale) => E.drawSquatch(cx, x, y, scale, { f: 1 }),
       guest: (cx, id, x, y, tall) => guests.drawId(cx, id, x, y, tall, 0),
     };
-    drawGroupPolaroid(ctx, 960, 640, art, wornNow(p), 1);
+    drawGroupPolaroid(ctx, 960, 640, art, partyWornLayers(p), 1);
     const T = polaroidTargets(E.hallSizes().squatch);
     !E.current() && c.close.step === "shirt" && highlightBox(ctx, T.shirt, t, 4);
     !E.current() && c.close.step === "feet" && highlightBox(ctx, T.feet, t, 4);
