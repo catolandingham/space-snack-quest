@@ -7,8 +7,12 @@
  * disguise!" and "I gotta juke this fool.", and the real chase starts: nearly as fast as Squatch, arms reaching,
  * hiccup puffs, for 20 seconds. A second hug knocks a piece of the disguise off. After his 20 seconds he gets bored
  * (his arms drop, a sigh) and walks back to the snacks, where everyone can see him go. Later chases (Squatch talks
- * to him again) have no lunge and no lines. The chase is the stand-in for Spacesuit Parkour (PR #171), which is not
- * in the game yet; the whole trip counts as one game of the five (party-game-starts.js).
+ * to him again) have no lunge and no lines. Since Dec 7 2026 (Brian: "Spacesuit Parkour is finished and approved by
+ * me (Brian). You have my yes to implement it into the main game and merge it.") Spacesuit Parkour replaces the
+ * top-down chase in the story: after the first hug lets go and Squatch's thought, the party starts the run
+ * (party-parkour.js), and a later TALK · octopus starts it straight away. The chase code below ("chase", "tired",
+ * "bored", "hid", startChase) is no longer reached by the story. The whole trip counts as one game of the five
+ * (party-game-starts.js).
  * The state is `p.oct` on the party's game-state object; the drawing is party-octopus-art.js.
  * "Pinned" numbers are Brian's approved values (docs/TUNING-PINS.json).
  */
@@ -31,6 +35,9 @@ export const OCT = Object.freeze({ stroll: 40, squeeze: 1.1, letGo: 1.6, bored: 
 
 /** How tired he is, 0 to 1, over the last `OCT.tire` seconds of a chase (and 1 while he stands bored after it). */
 export const octTired = (o) => (o && (o.mode === "chase" || o.mode === "bored") ? Math.max(0, Math.min(1, (o.t - (OCT_CHASE_SECONDS - OCT.tire)) / OCT.tire)) : 0);
+
+/** True while Spacesuit Parkour is up (party-parkour.js): he is in the run with Squatch, not on the party floor. */
+export const inParkour = (o) => !!o && o.mode === "parkour";
 
 /** True while his arms are out for Squatch (the lunge, the chase, a hug, and the pause before the chase). */
 export const chasing = (o) => !!o && (o.mode === "chase" || o.mode === "hug" || o.mode === "lunge" || o.mode === "ready");
@@ -71,10 +78,13 @@ export function tickOctopus(p, dt, s, api) {
     const go = !!o.talk && api.canChase;
     o.talk = false;
     if (!go) return "";
-    // the first time: arms out, and he waits for his line before he lunges; later: the chase at once
-    Object.assign(o, o.said ? { mode: "chase", t: 0, wait: OCT.headStart, arms: 1 } : { mode: "ready", t: 0, wait: 0, arms: 1, first: true });
+    // the first time: arms out, and he waits for his line before he lunges; later: Spacesuit Parkour at once (the
+    // party starts it on "notice", party-parkour.js)
+    Object.assign(o, o.said ? { mode: "ready", t: 0, wait: 0, arms: 1, first: false } : { mode: "ready", t: 0, wait: 0, arms: 1, first: true });
     return "notice";
   }
+  // (in Spacesuit Parkour he is not on the floor: party-parkour.js brings him back when the run ends)
+  if (o.mode === "parkour") return "";
   if (o.mode === "ready") {
     g.face = Math.atan2(s.y - g.y, s.x - g.x);
     return "";

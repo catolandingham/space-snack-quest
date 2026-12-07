@@ -706,6 +706,8 @@ let p4Cast = null;
   await sleep(500);
   s = await st(page);
   g.check("GO · party: back in the room in his outfit, control back, the door the goal", s.now && s.now.phase === "out" && s.ctrl && s.now.outfit.head.slice(-1)[0] === "flippers" && s.now.outfit.face.slice(-1)[0] === "stache" && s.now.outfit.body.slice(-1)[0] === "shirt" && s.now.outfit.legs.slice(-1)[0] === "shades", s.now && s.now.outfit);
+  const kept = await page.evaluate(() => localStorage.getItem("ssq-party-outfit"));
+  g.check("GO · party keeps the chosen outfit on the device (Spacesuit Parkour's page dresses him the same)", !!s.now && kept === JSON.stringify(s.now.outfit), kept);
   await still(page, "p5-dressed-at-home");
   s = await until(page, (q) => q.now && q.now.scene === "P6", 15000, async (q) => q.ctrl && q.room === "closet" && (await walk(page, 858, 470)));
   g.check("he walks out through his door into the party in disguise (P6)", !!s && s.room === "hall", s && s.now);

@@ -17,7 +17,7 @@
  */
 import { partyLine } from "./party-lines.js";
 import { CAST } from "./party-hall.js";
-import { chasing } from "./party-octopus.js";
+import { chasing, inParkour } from "./party-octopus.js";
 
 // How close his feet must be to a person for that person's TALK button (game pixels). Guests keep CLEAR_OF_SQUATCH
 // (56) away from him, so a little more than that; the bartender stands behind her counter, so further.
@@ -54,9 +54,9 @@ export const allDone = (p) => !!p && !!p.done && gamesIn().every((g) => p.done[g
 
 /**
  * True while a game is on and the party's floor clock stands still (Brian 2026-12-06, clicked: the 3 minutes count
- * only floor time): a dance (the friend's or Isfred's), the snack close-up, the octopus's hug and chase, Hit Balloon.
+ * only floor time): a dance (the friend's or Isfred's), the snack close-up, the octopus's hug, Spacesuit Parkour, Hit Balloon.
  */
-export const tripOn = (p) => !!p && !!(p.dance || p.snack || chasing(p.oct) || p.balloon || p.trip);
+export const tripOn = (p) => !!p && !!(p.dance || p.snack || chasing(p.oct) || inParkour(p.oct) || p.balloon || p.trip);
 // `p.trip` is set the moment TALK · bartender is pressed (the walk to the bar), so the clock stops from the press itself;
 // `p.balloon` does the same from the press on TALK · robot (the invite line, then the frame).
 
@@ -81,7 +81,7 @@ export function finishGame(p, id) {
  */
 export function talkSpots(p, ctx) {
   const out = [];
-  if (!p || p.scene !== "P6" || p.pose !== "stand" || p.dance || p.snack || p.balloon || p.alarm || chasing(p.oct) || ctx.busy || ctx.furShows) return out;
+  if (!p || p.scene !== "P6" || p.pose !== "stand" || p.dance || p.snack || p.balloon || p.alarm || chasing(p.oct) || inParkour(p.oct) || ctx.busy || ctx.furShows) return out;
   for (const g of gamesIn()) {
     const at = personAtFeet(p, g.who);
     if (!at) continue;

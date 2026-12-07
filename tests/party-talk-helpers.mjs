@@ -56,3 +56,30 @@ export async function talkTo(page, who, { hold = true, ms = 4000 } = {}) {
   await page.evaluate(() => (window.__ss.actionDown(), window.__ss.actionUp()));
   return true;
 }
+
+/**
+ * Spacesuit Parkour (src/modules/party-parkour.js) replaces the octopus's top-down chase. For suites that only need to
+ * get past it: `quickParkour` (before the run starts) makes the next run skip its opening and run with nobody
+ * steering, fast, so the octopus catches him in a few seconds; `giveUpParkour` waits for the lose card, taps GIVE UP and
+ * waits until he is back at the party with control. tests/parkour-in-story.mjs plays it properly.
+ */
+export const quickParkour = (page) => page.evaluate(() => (window.__parkourTest = { intro: false, speed: 4, drive: () => ({}) }));
+export const parkourUp = (page) => page.evaluate(() => !!document.getElementById("ssq-parkour") && !!window.__parkourRun);
+export async function giveUpParkour(page, ms = 30000) {
+  const t0 = Date.now();
+  let s = null;
+  while (Date.now() - t0 < ms) {
+    s = await page.evaluate(() => (window.__parkourRun && window.__parkourRun.game ? window.__parkourRun.game.snapshot() : null));
+    if (s && s.phase === "lose") break;
+    await sleep(150);
+  }
+  if (!s || s.phase !== "lose") return false;
+  await sleep(400);
+  await page.touchscreen.tap(Math.round(s.targets.giveX), Math.round(s.targets.giveY));
+  const t1 = Date.now();
+  while (Date.now() - t1 < 3000) {
+    if (await page.evaluate(() => !document.getElementById("ssq-parkour") && !!window.__ss.op.ctrl)) return true;
+    await sleep(100);
+  }
+  return false;
+}
