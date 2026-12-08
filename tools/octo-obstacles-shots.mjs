@@ -76,9 +76,9 @@ for (let i = 1; i < log.length; i++) if (log[i] && log[i].hit && !(log[i - 1] &&
 console.log(JSON.stringify({ frames: log.length, jumps, squeezes, misses }));
 const want = [];
 const pick = (name, list, offs, n) => list.slice(0, n).forEach((f, k) => offs.forEach((o, j) => want.push({ file: `${name}-${k + 1}-${j + 1}.png`, f: f + o })));
-pick("jump", jumps, [-9, -5, 0, 5, 9, 14], 2);
-pick("squeeze", squeezes, [-6, 0, 6], 2);
-pick("miss", misses, [-4, -1, 2, 5, 9, 14], 2);
+pick("jump", jumps, [-9, -5, 0, 5, 9, 14], 4);
+pick("squeeze", squeezes, [-6, 0, 6], 4);
+pick("miss", misses, [-4, -1, 2, 5, 9, 14], 4);
 want.sort((a, b) => a.f - b.f);
 await boot();
 let cur = 0;

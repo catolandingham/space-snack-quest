@@ -1172,7 +1172,8 @@ export function startSpacesuitFeel(canvas, options) {
     return C.pieces.find((p) => p.kind === "drop" && s > p.s - 20 && s < p.s + 42) || null;
   }
 
-  // The octopus runs into every jump and duck thing, and a side block in the lane it is in; it floats over a gap.
+  // The octopus meets every jump and duck thing, and a side block in the lane it is in (it clears most and mistimes
+  // about one in four, and a mistime is a knock-back); it floats over a gap.
   function octoTrips(p) {
     if (phase !== "play" || p.kind === "boost" || p.kind === "gap" || p.kind === "drop") return false;
     if (p.kind === "block") return octoInBlock(p);
@@ -4061,7 +4062,11 @@ export function startSpacesuitFeel(canvas, options) {
     const wide = Math.min(wideMax, 1 + 0.4 * mv.flat);
     const lift = mv.hop * OCTO_HOP_H * sq;
     const slide = mv.side * 50 * sc;
-    const xs = lo < hi ? Math.max(lo, Math.min(hi, x + slide)) : x;
+    // Flattened it is wider, so it keeps that much more room from each button.
+    const half = 56 * sc * wide;
+    const lo2 = Math.max(lo, m.duck.x + m.duck.w + half + 1);
+    const hi2 = Math.min(hi, m.jump.x - half - 1);
+    const xs = lo < hi ? (lo2 <= hi2 ? Math.max(lo2, Math.min(hi2, x + slide)) : V.w / 2) : x;
     const crouch = mv.flat * 12 * sq;
     octoDraw.lift = lift;
     octoDraw.wide = wide;
