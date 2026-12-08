@@ -124,7 +124,7 @@ const toReach = async (page) => {
 };
 const toFar = (page) => stepUntil(page, (s) => s.otis.stage === "chase" && !s.otis.reach && s.otis.lead >= 110, 30);
 
-check("the catch distance (65) is unchanged, so JUMP and tap use the same reach as before", OTIS_CHASE.catchAt === 65);
+check("the catch reach is 90 (widened from 65 so a tap has time, Round 13)", OTIS_CHASE.catchAt === 90);
 
 {
   const { ctx, page } = await open(1100, 800, false);

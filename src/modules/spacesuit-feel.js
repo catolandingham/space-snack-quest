@@ -56,13 +56,20 @@ const WASHER_OUT_PHONE = 100;
 const WASHER_PHONE = 0.75;
 const SEE = 920;
 const ENDING_LEN = 7;
-// The octopus trips when a piece is this far behind Squatch, where it runs; a trip knocks it KNOCK further back, and
-// it makes that up at KNOCK_PULL a second (about three seconds to most of it).
-const OCTO_AT = -24;
+// A miss knocks the octopus KNOCK further back, and it makes that up at KNOCK_PULL a second (about three seconds to
+// most of it).
 const KNOCK = 70;
 const KNOCK_MAX = 110;
 const KNOCK_PULL = 0.75;
 const RECOIL_LEN = 0.55;
+// The octopus meets each obstacle where it is drawn, right behind him, below his feet (octoZ below). It hops a low pipe
+// or a crate in a real arc (HOP_H tall, as many steps long as the arc's width) with a squash on landing, flattens under
+// a bar, duct or swing at its full size (wider as it is shorter), and slides round a side block in its lane. About one
+// in five or four it mistimes it and runs into it: the knock-back and recoil above, and the thing wobbles.
+const OCTO_MISS = 0.22;
+const OCTO_HOP_H = 64;
+const OCTO_ARC = Object.freeze({ low: 34, crate: 40, high: 40, duct: 40, swing: 40, block: 40 });
+const OCTO_LAND = 40;
 // After the bonk the octopus squeezes back in through a vent in the hatch wall (Brian, Dec 5). First it sidles up to
 // the vent, takes hold of the grate with both tentacles, pulls it off and sets it down on the deck below the hole
 // (Brian, Dec 7). Seconds after the dance.
@@ -811,6 +818,9 @@ export function startSpacesuitFeel(canvas, options) {
   let knockAt = -10;
   let knocks = 0;
   const octoPassed = new Set();
+  let octoSalt = 0;
+  const octoFirst = new Map();
+  const octoDraw = { lift: 0, wide: 1, side: 0, land: 0, miss: false };
   let lastHit = -10;
   let hitCount = 0;
   // Otis (spacesuit-otis.js), FOREVER only: "" until the third gap, then "room", "chase", "catch", and after it
@@ -1165,8 +1175,87 @@ export function startSpacesuitFeel(canvas, options) {
   // The octopus runs into every jump and duck thing, and a side block in the lane it is in; it floats over a gap.
   function octoTrips(p) {
     if (phase !== "play" || p.kind === "boost" || p.kind === "gap" || p.kind === "drop") return false;
-    if (p.kind === "block") return Math.abs(octoX - p.lane) < 0.6;
+    if (p.kind === "block") return octoInBlock(p);
     return true;
+  }
+
+  // A side block covers `span` lanes from its lane; the octopus is in the way if its lane is any of them.
+  function octoInBlock(p) {
+    return octoX > p.lane - 0.6 && octoX < p.lane + (p.span || 1) - 1 + 0.6;
+  }
+
+  // How deep on the walkway the octopus is drawn, so the pieces that pass below him pass it too: the depth at which the
+  // deck's line on the screen is the one its feet stand on.
+  function octoZ() {
+    const m = layout();
+    const sq = heroScale();
+    const gap = m.jump.x - (m.duck.x + m.duck.w);
+    const sc = Math.min(sq * 0.66, Math.max(1, gap) / 124);
+    const target = Math.min(V.h - 16 * sc, heroAt(0).y + 8 + 132 * sc);
+    let lo = 30;
+    let hi = PLAYER_Z;
+    for (let i = 0; i < 16; i++) {
+      const mid = (lo + hi) / 2;
+      if (projCam(0, 0, mid).y > target) lo = mid;
+      else hi = mid;
+    }
+    return (lo + hi) / 2;
+  }
+
+  function octoRoll(key) {
+    let h = (2166136261 ^ octoSalt) | 0;
+    const str = String(key);
+    for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619);
+    h ^= h >>> 13;
+    h = Math.imul(h, 0x5bd1e995);
+    h ^= h >>> 15;
+    return (h >>> 0) / 4294967296;
+  }
+
+  // The first piece of a pattern is the one the octopus can run into; the rest of it it clears.
+  function octoFirstOf(p) {
+    if (!p.group) return true;
+    if (!octoFirst.has(p.group)) octoFirst.set(p.group, (C.pieces.find((q) => q.group === p.group) || p).id);
+    return octoFirst.get(p.group) === p.id;
+  }
+
+  function octoMisses(p) {
+    if (p.kind === "boost" || p.kind === "gap" || p.kind === "drop") return false;
+    const key = p.group || p.id;
+    if (hits.includes(key) || !octoFirstOf(p)) return false;
+    const chance = opts.octoMiss != null ? opts.octoMiss : OCTO_MISS;
+    return octoRoll(key) < chance;
+  }
+
+  // What the octopus is doing about the pieces passing it this frame: how high it is (0 to 1, a half sine over the arc),
+  // how flat (0 to 1), how far it slid round a block (-1 to 1), and how much it is squashed landing.
+  function octoMove() {
+    const out = { hop: 0, flat: 0, side: 0, land: 0 };
+    if (phase !== "play" || caught()) return out;
+    const zO = octoZ();
+    for (const p of C.pieces) {
+      const arc = OCTO_ARC[p.kind];
+      if (!arc || gone.has(p.id)) continue;
+      const d = PLAYER_Z + (p.s - progress) - zO;
+      if (d > arc || d < -arc - OCTO_LAND) continue;
+      const miss = octoMisses(p);
+      const u = 0.5 - d / (2 * arc);
+      if (p.kind === "low" || p.kind === "crate") {
+        if (d >= -arc) {
+          // Mistimed, it hops too early and is down again before the thing reaches it.
+          const h = miss ? (u < 0.4 ? 0.3 * Math.sin((u / 0.4) * Math.PI) : 0) : Math.sin(u * Math.PI);
+          out.hop = Math.max(out.hop, h);
+        } else if (!miss) out.land = Math.max(out.land, 1 - (-d - arc) / OCTO_LAND);
+      } else if (p.kind === "block") {
+        // In the block's lane it slides over; in the lane beside it, it squeezes past, tucked a little away from it.
+        const near = octoX > p.lane - 1.2 && octoX < p.lane + (p.span || 1) - 1 + 1.2;
+        if (miss || !near || d < -arc) continue;
+        const dir = p.lane > -1 ? -1 : 1;
+        const w = Math.sin(u * Math.PI) * (octoInBlock(p) ? 1 : 0.6);
+        if (w > Math.abs(out.side)) out.side = dir * w;
+      } else if (!miss && d >= -arc) out.flat = Math.max(out.flat, Math.min(1, 2.2 * Math.sin(u * Math.PI)));
+    }
+    return out;
   }
 
   function octoTrip() {
@@ -1357,6 +1446,8 @@ export function startSpacesuitFeel(canvas, options) {
     cueT = 9;
     ringT = 0;
     lateCorner = null;
+    octoSalt = ((opts.seed | 0) + lungeRun * 7919) | 0;
+    octoFirst.clear();
     lungeSeed = 1 + 7919 * lungeRun++;
     washerOnDome = true;
     windowView = "";
@@ -1863,9 +1954,12 @@ export function startSpacesuitFeel(canvas, options) {
       // The octopus reaches a piece when it is as far behind him as the octopus is; a pattern is one thing to trip on,
       // and the thing he stumbled on does not trip it (his stumble brings it right up behind him).
       const key = p.group || p.id;
-      if (octoHere() && !octoPassed.has(key) && ahead < -Math.max(-OCTO_AT, chase + knock)) {
+      if (octoHere() && !octoPassed.has(key) && PLAYER_Z + ahead < octoZ()) {
         octoPassed.add(key);
-        if (octoTrips(p) && !hits.includes(key)) octoTrip();
+        if (octoMisses(p) && octoTrips(p) && !hits.includes(key)) {
+          octoTrip();
+          wobble[key] = 0.4;
+        }
       }
       if (cleared.has(p.id)) continue;
       // A pipe or a crate he comes down on, feet at its top or no more than TOP_TOL under it, he lands on and runs
@@ -2085,6 +2179,12 @@ export function startSpacesuitFeel(canvas, options) {
       ducking: duckingNow(),
       chase: chase + knock,
       octopus: octoHere(),
+      octoLift: octoDraw.lift,
+      octoWide: octoDraw.wide,
+      octoSide: octoDraw.side,
+      octoLand: octoDraw.land,
+      octoHit: octoDraw.miss,
+      octoMove: opts.look ? octoMove() : null,
       perch,
       height: jumpH(),
       knock,
@@ -2860,8 +2960,9 @@ export function startSpacesuitFeel(canvas, options) {
 
   // Pieces and stars beyond Squatch draw before him, those he has reached draw after him (so a bar he ducks under
   // passes in front of him), each list far to near, so nothing is ever painted over a thing in front of it.
-  function thingsInView(near) {
+  function thingsInView(near, band) {
     const list = [];
+    const zO = band ? octoZ() : 0;
     const up = jumpH() >= STEP_TOP - 1;
     for (const p of C.pieces) {
       const z = PLAYER_Z + (p.s - progress);
@@ -2882,11 +2983,12 @@ export function startSpacesuitFeel(canvas, options) {
     }
     // Otis always draws behind Squatch: caught, he sits in his raised arms with the hands over him.
     if (!near && (otis === "chase" || otis === "catch" || otis === "together")) list.push({ dog: true, z: PLAYER_Z + (otis === "together" ? 8 : otisShown()) });
-    return list.sort((a, b) => b.z - a.z);
+    // Band 1 is what is still farther off than the octopus, band 2 what has passed it (drawn over it).
+    return list.filter((o) => !band || (band === 1 ? o.z >= zO : o.z < zO)).sort((a, b) => b.z - a.z);
   }
 
-  function paintThings(near) {
-    for (const o of thingsInView(near)) {
+  function paintThings(near, band) {
+    for (const o of thingsInView(near, band)) {
       if (o.st) paintWorldStar(o.st, o.z);
       else if (o.tr) paintWorldTreat(o.tr, o.z);
       else if (o.dog) paintOtis(o.z);
@@ -3906,13 +4008,14 @@ export function startSpacesuitFeel(canvas, options) {
     const o = opt || {};
     const ph = o.ph == null ? playTime * 9 + endingT * 9 : o.ph;
     const bob = Math.abs(Math.sin(ph)) * 6 * sc;
-    const yy = y - bob;
+    const lift = o.lift || 0;
+    const yy = y - bob - lift;
     const tips = o.tips || octoTips(x, yy, sc, reach, aim, ph);
-    dropShadow(x, y - 2 * sc, sc * 44, sc * 10);
+    dropShadow(x, y - 2 * sc, sc * 44 * (1 - Math.min(0.4, lift / 140)), sc * 10);
     ctx.save();
     ctx.translate(x, yy);
     ctx.rotate(Math.sin(ph) * 0.05 + (o.tilt || 0));
-    const wide = 1 + 0.12 * (o.squash || 0);
+    const wide = (1 + 0.12 * (o.squash || 0)) * (o.wide || 1);
     ctx.scale(sc * wide, sc / wide);
     noteOctoSize(o.dist || 1);
     drawOctoBack({ ph, hunch: o.hunch || 0, tipL: tips[0], tipR: tips[1], hatLift: hatLift || 0, skipRight: !!o.skipRight });
@@ -3953,7 +4056,19 @@ export function startSpacesuitFeel(canvas, options) {
     const fall = Math.min(1, knock / KNOCK);
     const y = Math.min(V.h - 16 * sc, clean - surge * 26 * sq + fall * 38 * sq);
     const recoil = octoRecoil();
-    const body = { x: x - 56 * sc, y: y - 140 * sc, w: 112 * sc, h: 164 * sc };
+    const mv = octoMove();
+    const wideMax = Math.min(1.4, Math.max(1, (gap - 4) / (112 * sc)));
+    const wide = Math.min(wideMax, 1 + 0.4 * mv.flat);
+    const lift = mv.hop * OCTO_HOP_H * sq;
+    const slide = mv.side * 50 * sc;
+    const xs = lo < hi ? Math.max(lo, Math.min(hi, x + slide)) : x;
+    const crouch = mv.flat * 12 * sq;
+    octoDraw.lift = lift;
+    octoDraw.wide = wide;
+    octoDraw.side = xs - x;
+    octoDraw.land = mv.land;
+    octoDraw.miss = recoil > 0;
+    const body = { x: xs - 56 * sc * wide, y: y - lift + crouch - 140 * sc / wide, w: 112 * sc * wide, h: 164 * sc };
     const meets = (b) => body.x < b.x + b.w && body.x + body.w > b.x && body.y < b.y + b.h && body.y + body.h > b.y;
     octoClear = !meets(m.duck) && !meets(m.jump);
     const boots = hero.y - 6 * sq;
@@ -3978,7 +4093,15 @@ export function startSpacesuitFeel(canvas, options) {
       reach = 1;
       aim = { l: { x: x - 70 * sc, y: y - 200 * sc }, r: { x: x + 70 * sc, y: y - 200 * sc } };
     }
-    paintOctoAt(x, y, sc, reach, aim, held, 0, { hunch: surge * (1 - recoil), tilt: recoil * 0.3 * (knocks % 2 ? 1 : -1), squash: recoil });
+    const jolt = recoil > 0 ? Math.sin(recoil * 18 + knocks) * 9 * sq * recoil : 0;
+    paintOctoAt(xs + jolt, y + crouch, sc, reach, aim, held, 0, {
+      hunch: Math.max(mv.flat, surge * (1 - recoil)),
+      tilt: recoil * 0.45 * (knocks % 2 ? 1 : -1) + mv.side * 0.25,
+      squash: Math.max(recoil, mv.land * 0.9) + 0,
+      flat: mv.flat,
+      wide,
+      lift,
+    });
   }
 
   // The grabbing tentacle bends out past his right side so his body stays clear.
@@ -4818,9 +4941,15 @@ export function startSpacesuitFeel(canvas, options) {
     paintThings(false);
     paintBoostRush();
     paintSquatch();
-    paintThings(true);
+    octoDraw.lift = 0;
+    octoDraw.wide = 1;
+    octoDraw.side = 0;
+    octoDraw.land = 0;
+    octoDraw.miss = false;
+    paintThings(true, 1);
     if (phase === "ending" || phase === "win") paintEndingOcto();
     else if (octoHere()) paintOctopus();
+    paintThings(true, 2);
     paintBark();
     ctx.restore();
     const starHud = { x: w / 2, y: 28 };
