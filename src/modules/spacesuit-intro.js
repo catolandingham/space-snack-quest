@@ -68,6 +68,16 @@ const IN_HALL = new Set(["hug", "line", "backup", "door", "follow"]);
 const FADE = 0.35;
 export const INTRO_LEN = INTRO_BEATS.reduce((n, b) => n + b[1], 0);
 export const INTRO_LINE = "I gotta juke this fool";
+// Where a beat starts, in seconds into the opening. Inside the story the party has already played the hug, so the
+// opening starts at the line (Brian, 2026-12-07: one hug, not two).
+export function introStartOf(id) {
+  let at = 0;
+  for (const [b, len] of INTRO_BEATS) {
+    if (b === id) return at;
+    at += len;
+  }
+  return 0;
+}
 
 // The surprise door is the snack bar's cabinet door in the locked hall picture v4 (Brian, Dec 7 2026: "the door Squatch
 // finds is the cabinet door from the hall"), in that picture's own pixels and colours (docs/locked-rooms/

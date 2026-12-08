@@ -54,6 +54,8 @@ export function mountParkour(doc, win, outfit, onEnd) {
   me.game = startSpacesuitFeel(canvas, {
     ...test,
     intro: test.intro === undefined ? true : !!test.intro,
+    // the party has just played the hug, so the opening starts at his line (one hug, not two)
+    introFrom: "line",
     forever: false,
     embedded: true,
     outfit,

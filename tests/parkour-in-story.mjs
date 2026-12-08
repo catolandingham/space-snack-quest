@@ -126,6 +126,8 @@ s = await until(page, (q) => {
 g.check("then Spacesuit Parkour comes up full screen over the game", !!s && s.canvas && s.now.oct.mode === "parkour", s && { oct: s.now.oct, canvas: s.canvas });
 g.check("the party says nothing more before the run (no \"I gotta juke this fool.\" bubble: the run's opening says it)", saidBefore.every((t) => t === L("sq-arms")), saidBefore);
 g.check("the run starts with its opening", !!s && s.run.phase === "intro", s && s.run.phase);
+// Brian, 2026-12-07: one hug, not two. The party has just played the hug, so the opening starts at his line.
+g.check("the opening starts at his line, not a second hug", !!s && s.run.intro === "line", s && s.run.intro);
 g.check("he wears what he has on now (the knocked-off beanie is not on him)", !!s && ["head", "face", "body", "legs"].every((k) => JSON.stringify(s.run.outfit[k]) === JSON.stringify(wornNow[k])), s && s.run.outfit);
 g.check("the old top-down chase never starts", !!s && s.now.oct.mode !== "chase", s && s.now.oct.mode);
 const fill = await page.evaluate(() => {

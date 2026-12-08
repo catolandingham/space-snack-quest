@@ -10,7 +10,7 @@ import { MUSIC_FILES, SPAN_FADE, spanFor, matchFor } from "./music-picks.js";
 import { MIX } from "./sound-mix.js";
 import { drawAlienWorker, ALIEN_WORKERS } from "./alien-workers.js";
 import { drawSquatchHead, SQUATCH_LOOK } from "./squatch-art.js";
-import { paintSpacesuitIntro, introBeatAt, INTRO_LEN, INTRO_HALL_PICTURE } from "./spacesuit-intro.js";
+import { paintSpacesuitIntro, introBeatAt, introStartOf, INTRO_LEN, INTRO_HALL_PICTURE } from "./spacesuit-intro.js";
 import { readPartyOutfit, wholeOutfit } from "./party-outfit-save.js";
 import { SKIP, SKIP_BUTTON_CSS } from "./skip.js";
 import { OTIS_WORDS, OTIS_GAP, OTIS_ROOM, OTIS_CHASE, OTIS_SCORE, GALLOP_HZ, otisBonus, drawOtisBack, drawOtisFace, drawTreat, drawPaw, paintOtisRoom } from "./spacesuit-otis.js";
@@ -4996,7 +4996,7 @@ export function startSpacesuitFeel(canvas, options) {
         if (onTick) onTick(snapshot());
       }
     }
-    showSkip(phase === "intro" && introT >= SKIP.after);
+    showSkip(phase === "intro" && introT - introFrom >= SKIP.after);
     if (phase !== "play" && onTick) onTick(snapshot());
     paint();
   }
@@ -5023,7 +5023,7 @@ export function startSpacesuitFeel(canvas, options) {
       const press = (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
-        if (phase === "intro" && introT >= SKIP.after) phase = "play";
+        if (phase === "intro" && introT - introFrom >= SKIP.after) phase = "play";
         showSkip(false);
       };
       skipBtn.addEventListener("pointerdown", press);
@@ -5048,7 +5048,10 @@ export function startSpacesuitFeel(canvas, options) {
   }
 
   // The opening plays once, by itself, when the page starts; RUN AGAIN and FOREVER go straight to the run.
-  let introT = 0;
+  // introFrom "line": inside the story the party's own hug has just played, so the opening starts at his line and
+  // shows one hug, not two (Brian, 2026-12-07). SKIP still comes up 3 seconds after the opening starts.
+  const introFrom = opts.introFrom ? introStartOf(opts.introFrom) : 0;
+  let introT = introFrom;
   resetRun(opts.forever ? "forever" : "");
   if (opts.intro) phase = "intro";
   syncView();

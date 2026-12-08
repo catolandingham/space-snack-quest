@@ -807,7 +807,7 @@ const BOOST_SHOT = FEEL_COURSE.PIECES.find((p) => p.kind === "boost").s - 40;
   const early = await P.evaluate(skipInfo);
   check("a tap on the picture does not skip the opening, and the skip button is not up in its first 3 seconds", early.phase === "intro" && !early.shown, early);
   const skipSrc = readFileSync(join(root, "src/modules/skip.js"), "utf8");
-  check("the opening's skip button is the game's own (skip.js: its look and its 3 second rule)", src.includes("SKIP_BUTTON_CSS") && src.includes("introT >= SKIP.after") && skipSrc.includes("b.style.cssText = SKIP_BUTTON_CSS"));
+  check("the opening's skip button is the game's own (skip.js: its look and its 3 second rule)", src.includes("SKIP_BUTTON_CSS") && src.includes("introT - introFrom >= SKIP.after") && skipSrc.includes("b.style.cssText = SKIP_BUTTON_CSS"));
   await P.waitForFunction(() => { const b = document.getElementById("ss-skip"); return b && getComputedStyle(b).display !== "none"; }, { timeout: 8000 });
   const up = await P.evaluate(skipInfo);
   check("3 seconds in the skip button comes up in the top-right corner: white, 44 px, the game's words SKIP ▸▸", up.phase === "intro" && up.shown && up.text === "SKIP \u25B8\u25B8" && up.h === 44 && up.top <= 12 && up.right <= 12 && up.bg === "rgb(255, 255, 255)" && up.font >= 14, up);
