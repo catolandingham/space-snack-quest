@@ -13,7 +13,12 @@ export const BALLOON_PAGE = "hit-balloon.html?cut=0&embed=1";
 /** Shows the frame; `onEnd("win" | "loss")` runs once, when the page says it is over. Returns a function that takes the frame away. */
 export const LOAD_SECONDS = 8;
 
-export function mountHitBalloon(doc, win, onEnd, seconds = LOAD_SECONDS) {
+/**
+ * The robot dance in Hit Balloon (Brian 2026-12-07): while the page says `{ dance: true }` the party's own sound (the
+ * band, the crowd, any music) is paused where it is, by pausing the game's audio clock (`getEngine().audioCtx()`), and
+ * on `{ dance: false }`, or when the frame goes, it carries on from there. The frame's `data-dance` says "1" meanwhile.
+ */
+export function mountHitBalloon(doc, win, onEnd, seconds = LOAD_SECONDS, getEngine = null) {
   const frame = doc.createElement("iframe");
   frame.id = "ssq-hit-balloon";
   frame.src = BALLOON_PAGE;
@@ -21,8 +26,28 @@ export function mountHitBalloon(doc, win, onEnd, seconds = LOAD_SECONDS) {
   frame.style.cssText = "position:fixed;left:0;top:0;width:100%;height:100%;border:0;background:#e2e5ed;z-index:2147483000";
   let over = false;
   let wait = null;
+  let held = null; // the game's audio clock, while the dance holds it
+  const hold = (on) => {
+    frame.setAttribute("data-dance", on ? "1" : "");
+    if (on && !held) {
+      let c = null;
+      try {
+        const e = getEngine && getEngine();
+        c = e && e.audioCtx ? e.audioCtx() : null;
+      } catch {}
+      if (c && c.state === "running" && c.suspend) {
+        held = c;
+        Promise.resolve(c.suspend()).catch(() => {});
+      }
+    } else if (!on && held) {
+      const c = held;
+      held = null;
+      Promise.resolve(c.resume()).catch(() => {});
+    }
+  };
   const leave = () => {
     over = true;
+    hold(false);
     win.clearTimeout(wait);
     win.removeEventListener("message", heard);
     frame.remove();
@@ -38,6 +63,7 @@ export function mountHitBalloon(doc, win, onEnd, seconds = LOAD_SECONDS) {
     const d = ev && ev.data && ev.data.ssqHitBalloon;
     if (over || !d || ev.source !== frame.contentWindow) return;
     if (d.ready) return void win.clearTimeout(wait);
+    if ("dance" in d) return void hold(!!d.dance);
     leave();
     onEnd(d.won ? "win" : "loss");
   }
@@ -48,6 +74,6 @@ export function mountHitBalloon(doc, win, onEnd, seconds = LOAD_SECONDS) {
   return leave;
 }
 
-export function installPartyBalloon(doc = document, win = window) {
-  registerHitBalloon({ start: (onEnd) => mountHitBalloon(doc, win, onEnd) });
+export function installPartyBalloon(doc = document, win = window, getEngine = null) {
+  registerHitBalloon({ start: (onEnd) => mountHitBalloon(doc, win, onEnd, LOAD_SECONDS, getEngine) });
 }
