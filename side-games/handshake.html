@@ -543,6 +543,15 @@ const RIGMOTION={
     return RIGMOTION.shakeOnce(u, who);
   },
 };
+// Loop 14: Squatch's full nod (down-up-down-up) and shake (left-right-left-right) after a swipe in move 1 / 11.
+// k drives the loop 13 baked whole-head poses (sq_hn*/sq_hs*, nearest of 21); each swing is cosine-eased.
+const HEADANIM={
+  nodMs:1000, shakeMs:1100,
+  keys:{nod:[0,1,-0.55,0.9,-0.45,0], shake:[0,1,-1,0.9,-0.8,0]},
+  at(keys,t){ const n=keys.length-1, u=clamp(t,0,1)*n, i=Math.min(n-1,Math.floor(u)), f=u-i, e=(1-Math.cos(PI*f))/2; return keys[i]+(keys[i+1]-keys[i])*e; },
+  nod(t){ return {rig:{head:{hm:'nod',hk:HEADANIM.at(HEADANIM.keys.nod,t)}}}; },
+  shake(t,dir){ return {rig:{head:{hm:'shake',hk:dir*HEADANIM.at(HEADANIM.keys.shake,t)}}}; },
+};
 function camInput(){ return CAM_PLAY; }
 function toLocal(x,y){const s=sBase()*cam.s, sp=SPR.sq0;return [(x-W/2)/s+FOCUS.x+cam.fx-sp.x,(y-H*cam.fy)/s+FOCUS.y-sp.y];}
 function localToScreen(lx,ly){const sp=SPR.sq0;return toScreen(sp.x+lx,sp.y+ly);}
@@ -594,6 +603,9 @@ function followProps(d,x,y){
       else if(dist>=20){ if(ay>ax*1.25) d.headMode='nod'; else if(ax>ay*1.25) d.headMode='shake'; }
     }
     const mode=d.headMode||(ay>=ax?'nod':'shake');
+    // Loop 14 (Brian t657u "like a spring not a nod", picked "swipe once and Squatch plays a full nod or shake himself"):
+    // in move 1 / move 11 the head stays still while the finger moves; the full animation plays once the swipe counts.
+    if(want) return {};
     // Loop 13 (Brian t656u "Needs to move like arms"): the head itself follows the finger continuously.
     // k in -1..1 picks between baked real-art head poses (work/heads13.py) and cross-fades the two nearest,
     // so it glides. Past either end the range slides with the finger, so turning back moves the head at once.
@@ -763,6 +775,9 @@ function gestureMove(inp,g,x,y){
       // ONE drag counts: down or up (nod), either side (shake), at least ONE_DRAG Squatch px (was 26, down only for the nod)
       const ONE_DRAG=20;
       if(Math.abs(pos)>=ONE_DRAG && g.maxPerp<=1.2*g.maxAlong+20) g.prog=1;   // and mostly in the move's own direction
+      // loop 14: about 14 screen px (40 Squatch px) in the right direction counts right away, no 160 ms wait
+      const SNAP=40;
+      if(Math.abs(pos)>=SNAP && g.maxPerp<=1.2*g.maxAlong+20){ g.prog=1; g.tm=performance.now()-1000; }
     }
   } else if(G.type==='karate'){
     if(karateReady()){ inp.takeP=1; inp.finish(true); return; }
@@ -877,7 +892,8 @@ function inputPointer(e,type){
       inp.g=null;   // let go before the move got going: the part springs back, nothing lost
     }
     // Brian (loop 8): after 3 drags in a row that did not count, Mops shows the move again (his normal demo)
-    if(inInput&&!inp.done&&!state.forever&&d.len>=12&&inp.G.type!=='karate'&&!(inp.G.type==='bring'&&(d.arrived||inp.arrived))){
+    const wrongWay=inp&&inp.G&&inp.G.type==='head'&&(d.maxPerp||0)>(d.maxAlong||0);   // loop 14: the other direction does nothing at all
+    if(inInput&&!inp.done&&!state.forever&&!wrongWay&&d.len>=12&&inp.G.type!=='karate'&&!(inp.G.type==='bring'&&(d.arrived||inp.arrived))){
       inp.tries=(inp.tries||0)+1;
       if(inp.tries>=3) failDrag(inp,'tries');
     }
@@ -903,6 +919,11 @@ async function copyTurn(n){
     if(g&&n===5) state.waveSide=sideOf(g.piece||g.part);
     if(n===4){ if(g) state.earSide=sideOf(g.piece||g.part); }
     else if(n===5||n===6||n===7||n===9){}   // the real picture for the move shows next (no cut-out arm swing in between)
+    else if(n===1||n===11){   // loop 14: Squatch plays one full, real nod / shake himself (whole-head poses, eased)
+      const dir=(g&&g.dir)||1;
+      if(n===1) await play(sq,HEADANIM.nodMs,t=>HEADANIM.nod(t),sq.base);
+      else await play(sq,HEADANIM.shakeMs,t=>HEADANIM.shake(t,dir),sq.base);
+    }
     else await play(sq,550,t=>({rig:lerpRig(from,fin,ease.out(t))}),sq.base);
     state.inp=null;
     drumTap();
