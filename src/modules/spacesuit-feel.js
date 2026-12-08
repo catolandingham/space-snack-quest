@@ -1388,6 +1388,7 @@ export function startSpacesuitFeel(canvas, options) {
     progress = 0;
     playTime = 0;
     finishTime = 0;
+    leashA = 0;
     lane = 0;
     laneX = 0;
     octoX = 0;
@@ -3019,7 +3020,7 @@ export function startSpacesuitFeel(canvas, options) {
   function leashCurve(place) {
     const { q, sc } = place;
     const a = { x: q.x, y: q.y - 70 * sc };
-    const hero = heroAt(0);
+    const hero = heroAt(jumpH());
     const b = { x: hero.x, y: hero.y - 52 * heroScale() };
     const c = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 + LEASH_SAG };
     return { a, b, c };
@@ -4063,7 +4064,7 @@ export function startSpacesuitFeel(canvas, options) {
     const lift = mv.hop * OCTO_HOP_H * sq;
     const slide = mv.side * 50 * sc;
     // Flattened it is wider, so it keeps that much more room from each button.
-    const half = 56 * sc * wide;
+    const half = 56 * sc * wide + 4;
     const lo2 = Math.max(lo, m.duck.x + m.duck.w + half + 1);
     const hi2 = Math.min(hi, m.jump.x - half - 1);
     const xs = lo < hi ? (lo2 <= hi2 ? Math.max(lo2, Math.min(hi2, x + slide)) : V.w / 2) : x;

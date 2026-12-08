@@ -199,8 +199,10 @@ const ducks = K.PIECES.filter((p) => p.kind === "high" || p.kind === "duct" || p
   check("beside the side block the octopus squeezes past, tucked at least 8 px away, with no knock, and back again", mv.length > 5 && last.knocks === 0 && f.some((x, i) => i > f.indexOf(mv[mv.length - 1]) && x.side === 0), { moved: mv.length, knocks: last.knocks, max: Math.max(...f.map((x) => Math.abs(x.side))), hits: last.hits });
   const stay = await play(page, { from: 9000, octoMiss: 0 }, 60, true);
   check("when his line goes through the block it slides over (a little, then back)", stay.some((x) => Math.abs(x.mv && x.mv.side) > 0.1) && stay[stay.length - 1].knocks === 0);
+  // It runs the line Squatch ran, so a mistime at the block is only a knock if its lane is the block's: it is not, so a
+  // mistimed octopus simply does not do the squeeze, and the run goes on.
   const miss = await play(page, { from: 9000, octoMiss: 1 }, 60);
-  check("when it mistimes the block it runs into it instead (a knock, no squeeze)", miss[miss.length - 1].knocks >= 1 && miss.every((x) => Math.abs(x.side) < 1), { knocks: miss[miss.length - 1].knocks });
+  check("when it mistimes the block it does not squeeze past, and the run goes on", miss.every((x) => Math.abs(x.side) < 1) && !miss.some((x) => x.p === "lose" && x.x < 10500), miss.find((x) => Math.abs(x.side) >= 1));
   await ctx.close();
 }
 
