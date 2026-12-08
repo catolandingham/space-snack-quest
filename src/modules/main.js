@@ -24,7 +24,7 @@ import { createHallJokes } from "./hall-jokes.js";
 import { installPartyBalloon } from "./party-balloon.js";
 
 const bridge = createBridge();
-installPartyBalloon();
+installPartyBalloon(document, window, () => bridge.engine());
 // The rebuilt beats. The older program asks for each by id where it used to run its own code.
 bridge.registerBeat("ch1-morning", createMorning(bridge));
 bridge.registerBeat("ch1-party", createParty(bridge));
