@@ -8,13 +8,15 @@
  *   - each of the five starts its own game when pressed (the friend dance, the octopus's hug, the snack close-up, the
  *     official dance by Isfred, and Hit Balloon through its hook, which the robot only has once the game is in the build);
  *   - the party's 3 minutes are floor time: the clock stands still during each game and runs on the floor;
- *   - a loss counts as done (the octopus's second hug, Hit Balloon's loss), and a game is done after it, back on the floor;
+ *   - a loss counts as done (GIVE UP in Spacesuit Parkour, which replaces the octopus's chase; Hit Balloon's loss), and a
+ *     game is done after it, back on the floor;
  *   - the night ends when every game is done, or when the floor time runs out, and never in the middle of a game.
  *   node tests/party-talk-start.mjs
  */
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { startGame, sleep, root } from "./game-page.mjs";
+import { quickParkour, parkourUp, giveUpParkour } from "./party-talk-helpers.mjs";
 
 const OUT = join(root, "tests", "out", "party-stills");
 mkdirSync(OUT, { recursive: true });
@@ -374,19 +376,16 @@ g.check("the five games are the dancer, the octopus, the bartender, Isfred and t
   await next(page);
   await until(page, (q) => q.now.oct.mode === "hug", 4000);
   await sleep(1500);
-  // skip his thoughts, to the real chase
+  // his thought, then Spacesuit Parkour (it replaces the top-down chase, party-parkour.js)
+  await quickParkour(page);
   await until(page, (q) => q.cur === "bub", 4000);
   await next(page);
-  await until(page, (q) => q.cur === "bub", 3000);
-  await next(page);
-  const s1 = await until(page, (q) => q.ctrl && q.now.oct.mode === "chase", 4000);
-  g.check("the octopus's chase begins", !!s1, s1 && s1.now.oct);
+  const s1 = await until(page, (q) => q.now.oct.mode === "parkour", 4000);
+  g.check("Spacesuit Parkour begins", !!s1 && (await parkourUp(page)), s1 && s1.now.oct);
   const a = clock(await st(page));
-  // (keep away from him: put Squatch in the far corner so the chase goes on)
-  await place(page, 80, 330);
   await sleep(2000);
   const b = clock(await st(page));
-  g.check("during the octopus's chase the clock stands still", Math.abs(b - a) < 0.05, [a, b]);
+  g.check("while Spacesuit Parkour is up the clock stands still", Math.abs(b - a) < 0.05, [a, b]);
   await page.close();
 }
 {
@@ -417,11 +416,16 @@ g.check("the five games are the dancer, the octopus, the bartender, Isfred and t
 {
   const { page } = await open();
   await holdStill(page);
-  const oc = (await st(page)).now.people["octopus-guest"];
-  // his second hug ends: it knocks a piece off (the octopus's loss), and the game counts as done
-  await set(page, (p, n, a) => ((p.oct = { mode: "hug", t: 3, hugs: 2, rest: 0, said: true, arms: 1, wait: 0, ht: 5 }), (n.sq.x = a.x - 20), (n.sq.y = a.y)), oc);
-  const s = await until(page, (q) => q.now.done.octopus, 3000);
-  g.check("the octopus's second hug (a loss) counts as done", !!s, s && s.now.done);
+  // Spacesuit Parkour lost and given up (GIVE UP): the octopus counts as done
+  await set(page, (p, n, a) => ((p.oct.said = true), (p.oct.mode = "snacks"), (p.people["octopus-guest"].x = a[0]), (p.people["octopus-guest"].y = a[1])), [hall.OCTOPUS_SNACKS.x, hall.OCTOPUS_SNACKS.y]);
+  await place(page, hall.OCTOPUS_SNACKS.x - 60, hall.OCTOPUS_SNACKS.y - 10);
+  await quickParkour(page);
+  await until(page, (q) => q.act === "TALK · octopus", 3000);
+  await press(page);
+  await until(page, (q) => q.now.oct.mode === "parkour", 3000);
+  const gave = await giveUpParkour(page);
+  const s = await st(page);
+  g.check("GIVE UP in Spacesuit Parkour (a loss) counts the octopus as done, back on the floor", gave && s.now.done.octopus && s.ctrl, s && s.now.done);
   await page.close();
 }
 

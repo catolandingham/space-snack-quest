@@ -20,6 +20,9 @@ export const SKIP = Object.freeze({
   target: 44, // the touch target, CSS px
 });
 
+/** The button's look; the spacesuit feel page's opening uses the same one. */
+export const SKIP_BUTTON_CSS = `position:absolute;display:none;height:${SKIP.target}px;min-width:${SKIP.target}px;box-sizing:border-box;padding:0 14px;background:#fff;color:#1e2430;border:2px solid #1e2430;border-radius:14px;font-size:14px;font-weight:800;white-space:nowrap;text-align:center`;
+
 /** Leaves out the steps `f` names: from the queue, and the one up now if it is one (through the bridge's get and set). */
 export function dropSteps(e, f) {
   e.set("q", e.get("q").filter((it) => !f(it)));
@@ -51,7 +54,7 @@ export function createSkip(getEngine) {
     const b = document.createElement("button");
     b.id = "ss-skip";
     b.type = "button";
-    b.style.cssText = `position:absolute;display:none;height:${SKIP.target}px;min-width:${SKIP.target}px;box-sizing:border-box;padding:0 14px;background:#fff;color:#1e2430;border:2px solid #1e2430;border-radius:14px;font-size:14px;font-weight:800;white-space:nowrap;text-align:center`;
+    b.style.cssText = SKIP_BUTTON_CSS;
     const press = (ev) => (ev.preventDefault(), ev.stopPropagation(), api.press());
     b.addEventListener("pointerdown", press);
     // (a keyboard Enter or Space on the focused button arrives as a click with no pointer: detail 0)

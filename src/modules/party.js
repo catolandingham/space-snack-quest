@@ -60,14 +60,16 @@ import { tickStageWalks, bandOffStage } from "./party-stage-walks.js";
 import { cutawaySteps } from "./cutaway.js";
 import { bandTrackNow, partyOnNow, guestsInHall } from "./party-band-order.js";
 import { createPartySound } from "./party-sound.js";
-import { furShows, partyOutfitChosen } from "./party-outfit.js";
+import { furShows, partyOutfitChosen, partyWornLayers } from "./party-outfit.js";
+import { drawOutfit } from "./party-art.js";
+import { PARTY_DEFAULT_OUTFIT, PARTY_OUTFIT_SAVE, keepPartyOutfit } from "./party-outfit-save.js";
 import { CUT, snackRecord } from "./party-snacks.js";
 import { lateState } from "./party-now.js";
 import { tickQuestions } from "./party-question.js";
 import { tickStare } from "./party-stare.js";
 import { footfall } from "./footfalls.js";
 import { bandOnStageForPhoto } from "./party-photo.js";
-import { chasing } from "./party-octopus.js";
+import { chasing, inParkour } from "./party-octopus.js";
 import { createCleanup } from "./party-cleanup.js";
 import { truthLayout, truthButtonAt, drawTruthChoice } from "./party-truth.js";
 
@@ -78,7 +80,7 @@ const HOME_DOOR = GOAL_TARGETS["closet:peek"].rect;
 // went the same day: the band's coming on is now its walk, the mic and the flyer, party-stage-walks.js)
 const PACE = Object.freeze({ walk: 240, scurry: 330, peekStep: 120, see: 0.8, watch: 2.5 });
 // What he wears when a link opens P6 to P8 with no dress-up before it.
-export const JUMP_OUTFIT = Object.freeze({ head: "tophat", face: "shades", body: "shirt", legs: "flippers" });
+export const JUMP_OUTFIT = PARTY_DEFAULT_OUTFIT;
 const BOUNDS = Object.freeze({ x0: 60, x1: 900, y0: HALL.floorTop, y1: 590 });
 // Who can raise the alarm, and how the LOCKUP card names them (party-lines.js "who-*").
 const WITNESS = Object.freeze({ ...Object.fromEntries(CAST.guests.map((g) => [g.id, "who-tourist"])), bartender: "who-bartender" });
@@ -655,6 +657,7 @@ export function createParty(bridge) {
     const e = E(),
       p = P();
     p.outfit = { ...p.dress.outfit };
+    e.ssqKey && keepPartyOutfit(e.ssqKey(PARTY_OUTFIT_SAVE), p.outfit);
     p.dress = null;
     closeFullScreen();
     e.set("wardrobe", "closed");
@@ -758,7 +761,9 @@ export function createParty(bridge) {
     // Which track: party-band-order.js (Funky Chunk, Stormtop-Sylvania while he dances). The octopus chase: the band
     // fades out and Run Amok plays until the chase ends (Brian 2026-11-26).
     const chaseNow = p.scene === "P6" && !p.alarm && e.room() === "hall" && chasing(p.oct);
-    sound.song(!chaseNow && partyOnNow(p) ? bandTrackNow(p) : -1);
+    // (Spacesuit Parkour plays its own Run Amok over the game: the party's band and crowd are quiet under it)
+    const parkourNow = inParkour(p.oct);
+    sound.song(!chaseNow && !parkourNow && partyOnNow(p) ? bandTrackNow(p) : -1);
     sound.chase(chaseNow);
     // while he dances: the crowd down, the band's song up (Brian 2026-11-30)
     sound.dance && sound.dance(!!p.dance && !chaseNow);
@@ -767,7 +772,7 @@ export function createParty(bridge) {
     // off whenever the band plays (Brian 2026-11-25, showing-5 note 3: the swishing under the music).
     // the crowd (its recording, Brian 2026-11-26): whenever guests are in the hall, with the band or without it,
     // quietly under it; muffled through his door at home; quiet with the alarm, and gone once the hall has emptied
-    sound.crowd(guestsInHall(p), e.room() === "closet");
+    sound.crowd(guestsInHall(p) && !parkourNow, e.room() === "closet");
     sound.tick();
     // the guards' boots, only while a guard in the room he is in actually walks (footfalls.js; footstep recordings)
     if (p.alarm) {
@@ -998,7 +1003,8 @@ export function createParty(bridge) {
       e = E();
     p.truth = { pressed: "" };
     p.truthPick = "";
-    const art = { squatch: (ctx, x, y, scale) => e.drawSquatch(ctx, x, y, scale, { f: 1 }) };
+    // (in what he wears now: Brian 2026-12-04, every picture of him)
+    const art = { squatch: (ctx, x, y, scale) => (e.drawSquatch(ctx, x, y, scale, { f: 1 }), drawOutfit(ctx, x, y, scale, partyWornLayers(P() || p), 1, { picture: true })) };
     openFullScreen({
       label: "truth or fib",
       restart: () => e.restartPart(),

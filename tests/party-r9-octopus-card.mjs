@@ -1,8 +1,10 @@
 /**
  * Round 9, fixes 19 and 21 (Brian 2026-11-28, Snack Quest Chat: "Conga, yes. Octopus, yes. Goal line, yes."):
- * - 21 the octopus: during a chase the chip reads "Squatch: get away until he gives up!"; in his last seconds he
- *   tires (slows); he counts as found (p.done.octopus) only when he gives up, not when he notices, and then
- *   "Escaped!" is drawn over Squatch.
+ * - 21 the octopus: since Dec 7 2026 Spacesuit Parkour replaces his top-down chase (Brian: "Spacesuit Parkour is
+ *   finished and approved by me (Brian). You have my yes to implement it into the main game and merge it."), so the
+ *   chase's chip and "Escaped!" no longer come up. Kept: TALK · octopus starts him, he does not count as found while
+ *   the run is up (only when it ends: tests/parkour-in-story.mjs), and no chase chip shows. The tired curve stays a
+ *   unit check of party-octopus.js.
  * - 19 the "more to find" card: a "?" tile glows soft white; tapping it flips it to a dark outline of its thing (a
  *   picture hint), a second tap or a few seconds turns it back; tapping a found tile changes nothing; tiles are
  *   44 px or more.
@@ -53,58 +55,16 @@ async function open(beat) {
     return false;
   });
   g.check("21: beside the octopus the button is TALK · octopus, and pressing it starts him", talked);
-  // tick until he gives up; whenever he comes close, Squatch is put in the far corner (a kid running away)
-  const out = await page.evaluate((tire) => {
+  // a few frames: Spacesuit Parkour comes up (party-parkour.js); the party waits under it
+  const out = await page.evaluate(() => {
     const n = window.__ss.op,
-      p = n.ch1PartyNow,
-      g = p.people["octopus-guest"],
-      corners = [[170, 560], [650, 340], [640, 590], [200, 330]],
-      r = { chaseChip: "", doneInChase: false, doneAtBored: null, escAt: null, early: [], late: [], hugs: 0 };
-    let was = [g.x, g.y];
-    for (let i = 0; i < 60 * 40; i++) {
-      if (p.oct.mode === "chase" && Math.hypot(g.x - n.sq.x, g.y - n.sq.y) < 150) {
-        const far = corners.slice().sort((a, b) => Math.hypot(b[0] - g.x, b[1] - g.y) - Math.hypot(a[0] - g.x, a[1] - g.y))[0];
-        ((n.sq.x = far[0]), (n.sq.y = far[1]));
-      }
-      // (a line on screen: NEXT, as a kid taps)
-      n.cur && n.cur.k === "bub" && ((n.bt = 1), window.__ss.opTap());
-      window.__ss.tick(1 / 60);
-      const o = p.oct,
-        step = Math.hypot(g.x - was[0], g.y - was[1]);
-      was = [g.x, g.y];
-      if (o.mode === "chase") {
-        r.chaseChip = n.ch1Chip || "";
-        r.doneInChase = r.doneInChase || !!p.done.octopus;
-        o.wait <= 0 && step > 0 && (o.t < 20 - tire - 1 ? r.early : o.t > 20 - tire / 2 ? r.late : []).push(step);
-      }
-      if (o.mode === "bored" || o.mode === "back") {
-        r.doneAtBored = !!p.done.octopus;
-        r.escAt = o.escAt;
-        r.mode = o.mode;
-        break;
-      }
-    }
-    r.hugs = p.oct.hugs;
-    r.last = { mode: p.oct.mode, t: p.oct.t, scene: p.scene, cur: n.cur && n.cur.k, ctrl: !!n.ctrl };
-    // draw a frame and collect the words drawn
-    const fill = CanvasRenderingContext2D.prototype.fillText,
-      got = [];
-    CanvasRenderingContext2D.prototype.fillText = function (t, ...a) {
-      got.push(String(t));
-      return fill.call(this, t, ...a);
-    };
-    window.__ss.tick(0.3);
-    window.__ss.drawFrame();
-    CanvasRenderingContext2D.prototype.fillText = fill;
-    r.words = got;
-    return r;
-  }, oct.OCT.tire);
-  const avg = (a) => a.reduce((x, y) => x + y, 0) / (a.length || 1);
-  g.check("21c: during the chase the chip reads \"Squatch: get away until he gives up!\"", out.chaseChip === L("chip-octopus-escape") && L("chip-octopus-escape") === "Squatch: get away until he gives up!", out.chaseChip);
-  g.check("21b: noticing Squatch and chasing him does not count the octopus as found", out.doneInChase === false, out);
-  g.check("21b: when he gives up he counts as found, and \"Escaped!\" pops (its moment is set)", out.mode === "bored" && out.doneAtBored === true && out.escAt != null, out);
-  g.check("21b: \"Escaped!\" is drawn on screen after he gives up", out.words.includes(L("octopus-escaped")) && L("octopus-escaped") === "Escaped!", out.words.filter((w) => w.length > 2).slice(0, 20));
-  g.check("21a: in his last seconds he tires and slows (steps under 70% of his chase steps)", out.late.length > 10 && avg(out.late) < avg(out.early) * 0.7, [avg(out.early), avg(out.late), out.late.length]);
+      p = n.ch1PartyNow;
+    for (let i = 0; i < 60; i++) window.__ss.tick(1 / 60);
+    return { mode: p.oct.mode, done: !!p.done.octopus, chip: n.ch1Chip || "", run: !!document.getElementById("ssq-parkour") };
+  });
+  g.check("21: a later TALK · octopus starts Spacesuit Parkour (not the old chase)", out.mode === "parkour" && out.run, out);
+  g.check("21b: while the run is up the octopus does not count as found yet", out.done === false, out);
+  g.check("21c: the old chase's chip does not show", out.chip !== L("chip-octopus-escape"), out.chip);
   g.check("21a: tired is 0 early in a chase and 1 at its end", typeof oct.octTired === "function" && oct.octTired({ mode: "chase", t: 2 }) === 0 && oct.octTired({ mode: "chase", t: 20 }) === 1);
   g.check("no page errors (21)", errors.length === 0, errors);
   await page.close();

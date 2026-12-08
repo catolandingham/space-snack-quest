@@ -1742,17 +1742,18 @@ export function createEvening(bridge) {
     // sounds the alarm ("by the vent"). Rolled up or hidden, the vent takes nothing.
     s.vent || (s.vent = { t: 0, tufts: [], shake: 0, stuck: [] });
     moveTufts(s, dt);
-    // (the party hall's floor vent is on at night one too: one vent rule everywhere, PLACEHOLDER, coordinator 2026-11-26)
-    const fv = r === "hangar" ? BAY_VENT.floor : r === "hall" && NIGHT_STEPS.includes(s.step) ? HALL.vent : null;
+    // (the party hall's floor vent is on in every hall step of the evening and the night, not only the night's: Brian, 2026-12-07,
+    // "Always, with 3 pauses"; it takes fur only while he can walk (not Mops's steps), is standing, and no alarm rings)
+    const fv = r === "hangar" ? BAY_VENT.floor : r === "hall" ? HALL.vent : null;
     {
-      const vt = tickVent(s, dt, sqAt, !!fv && on && s.pose === "stand" && !s.alarm, false, fv || HALL.vent, sqScale(r));
+      const vt = tickVent(s, dt, sqAt, !!fv && on && e.playing() !== "mops" && s.pose === "stand" && !s.alarm, false, fv || HALL.vent, sqScale(r));
       vt === "warn" && sound.effect("slip");
       // fur in a vent always rings the alarm (round 7, r5 9:57, q: 125): the room's own FUR alarm, robots awake or not
       vt === "fur" && raise("fur-alarm", "where-vent");
       // the alarm over, the little robot vacuum cleans the tufts off whichever vent he is in the room of (vent-vacuum.js;
       // it replaces "the tufts stay all night": Brian, 2026-12-05)
       for (const [at, where] of [[BAY_VENT.floor, "hangar"], [HALL.vent, "hall"]]) {
-        const vv = tickVentVacuum(s, dt, { at, here: r === where && (where === "hangar" || NIGHT_STEPS.includes(s.step)), calm: !s.alarm, sq: sqAt });
+        const vv = tickVentVacuum(s, dt, { at, here: r === where, calm: !s.alarm, sq: sqAt });
         vv === "in" && psound.one("suction");
         vv === "suck" && psound.one(TUFT_PUFF);
       }
@@ -2529,8 +2530,8 @@ export function createEvening(bridge) {
       // the late-night obstacles' cones are nearOnly: party-draw.js draws them after the night tint, under the people)
       noteCone: (c) => e.noteCone(c),
       unseen: !free(),
-      // (Day 2's hall vent is off by day, as in the lunch sneak; on at night one, PLACEHOLDER: one vent rule everywhere)
-      vent: NIGHT_STEPS.includes(s.step),
+      // (the hall's floor vent is on in every hall step, evening and night: Brian, 2026-12-07)
+      vent: true,
       tufts: ventTufts(s, HALL.vent),
       vacuum: ventVacuum(s, HALL.vent),
       squatch: s.pose === "stand" ? { x: sq.x, y: sq.y, f: sq.f || -1, walk: e.walkPhase(), pose: "stand" } : { x: sq.x, y: sq.y, pose: "hidden" },
@@ -3026,7 +3027,7 @@ export function createEvening(bridge) {
       nightDrew = {};
       if (room() === "hall") {
         ballDrawn = null;
-        drew = { step: s.step, cones: drawHall(ctx, E(), bridge.guests, hallView(s, ctx)), pair: hallShow && hallShow.pair, snacker: nightDrew.snacker || null, cardNight: nightDrew.cardNight || null, cleaners: (s.cleaners || []).length, outline: outlined, brochure: s.brochure, pat: s.pat >= 0, wide: !!s.mopsWide, ball: ballDrawn };
+        drew = { step: s.step, cones: drawHall(ctx, E(), bridge.guests, hallView(s, ctx)), pair: hallShow && hallShow.pair, snacker: nightDrew.snacker || null, cardNight: nightDrew.cardNight || null, cleaners: (s.cleaners || []).length, outline: outlined, brochure: s.brochure, pat: s.pat >= 0, wide: !!s.mopsWide, ball: ballDrawn, tufts: ventTufts(s, HALL.vent).map((q) => ({ x: Math.round(q.x), y: Math.round(q.y), s: q.s, stuck: !!q.stuck })) };
       }
       else drew = { step: s.step, cones: drawBay(ctx, s), ...bayDrew };
       return true;

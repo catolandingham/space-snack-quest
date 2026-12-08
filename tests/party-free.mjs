@@ -33,7 +33,7 @@ const OUT = join(root, "tests", "out", "party-stills");
 mkdirSync(OUT, { recursive: true });
 const PHONE = { width: 375, height: 812, isMobile: true, hasTouch: true, deviceScaleFactor: 1 };
 const g = await startGame({ port: 9101, name: "party-free" });
-import { talkTo, holdStill, standBeside, WORDS } from "./party-talk-helpers.mjs";
+import { talkTo, holdStill, standBeside, WORDS, quickParkour, parkourUp, giveUpParkour } from "./party-talk-helpers.mjs";
 const hall = await import(join(root, "src", "modules", "party-hall.js"));
 const free = await import(join(root, "src", "modules", "party-free.js"));
 const vent = await import(join(root, "src", "modules", "party-vent.js"));
@@ -661,43 +661,34 @@ const runAway = (page, secs, stopAt) =>
   g.check("the first hug is just a hug: nothing comes off, nothing flies, no fur", !!s && s.now.gone.length === 0 && s.now.flying === 0 && !s.now.fur, s && s.now.gone);
   const ob = await overSquatch(page);
   g.check("that thought sits clear of Squatch", !ob.bubble, ob);
+  // Spacesuit Parkour replaces the top-down chase (Brian, Dec 7 2026): after the thought the run comes up; its opening
+  // says "I gotta juke this fool", so the party does not. (tests/parkour-in-story.mjs plays the run itself.)
+  await quickParkour(page);
   await next(page);
-  s = await until(page, (q) => q.cur === "bub" && q.text !== "Those arms will pull off my disguise!", 3000);
-  g.check("then \"I gotta juke this fool.\"", !!s && s.text === "I gotta juke this fool.", s && s.text);
-  await next(page);
-  s = await until(page, (q) => q.ctrl && q.now.oct.mode === "chase", 3000);
-  g.check("then the real chase: he has control, the octopus is after him, the chip says \"Squatch: get away until he gives up!\"", !!s && s.chip === "Squatch: get away until he gives up!" && s.now.scene === "P6", s && [s.ctrl, s.now.oct, s.chip]);
-  // before the chase, he hiccups on the spot a moment (the kid's head start)
-  const o1 = s.now.people["octopus-guest"];
-  await sleep(700);
-  const o2 = (await st(page)).now.people["octopus-guest"];
-  g.check("at the chase's start he stays where he is for a moment (a head start)", Math.hypot(o1.x - o2.x, o1.y - o2.y) < 2, [o1, o2]);
-  // the kid runs: the chase lasts its 20 seconds, then he is bored
-  const r = await runAway(page, 26, "back");
-  g.check("kept away from, he chases until his 20 seconds are up, then stands bored (arms still out as the sigh starts)", r.boredAt >= 20 && r.boredAt < 20.2 && r.armsAtBored > 0.9 && r.hugs === 1, r);
-  g.check("chasing, he never jumps (his longest step in a tick is his walking pace)", r.maxStep <= octo.OCT_SPEED * 0.05 + 0.5, r.maxStep);
-  g.check("his bored sigh sounds", (await played(page)).includes("huff"));
-  g.check("bored, his arms drop before he walks off", r.mode === "back" && r.arms < 0.2, [r.mode, r.arms]);
-  const back = await runAway(page, 30, "snacks");
-  g.check("then he walks back to the snacks (seen walking all the way, no jump)", back.mode === "snacks" && Math.hypot(back.at[0] - hall.OCTOPUS_SNACKS.x, back.at[1] - hall.OCTOPUS_SNACKS.y) < 3 && back.maxStep <= octo.OCT.stroll * 0.05 + 0.5, back);
-  g.check("back at the snacks he is his approved picture again (no arm drawn by the game)", (await armStrokes(page)) === 0);
-  // with his real rest between chases (nothing zeroed): he rests, and comes again without his lines
-  // (nothing starts him again by itself: Squatch talks to him again, and the replay has no lines)
-  let lines = 0;
-  await talkTo(page, "octopus-guest");
-  s = await until(page, (q) => q.now.oct.hugs === 2, 30000, async (q) => q.cur === "bub" && (lines++, await next(page)));
-  g.check("talking to him again, he chases again, with no lines this time", !!s && lines === 0, [s && s.now.oct, lines]);
-  // the party's clock stands still in the squeeze, so closing time cannot come in the middle of the hug
+  const saw = [];
+  s = await until(page, (q) => (q.cur === "bub" && saw.push(q.text), q.now.oct.mode === "parkour"), 4000);
+  g.check("then Spacesuit Parkour starts (no top-down chase, no \"I gotta juke this fool.\" from the party)", !!s && (await parkourUp(page)) && saw.every((t) => t === "Those arms will pull off my disguise!"), [s && s.now.oct, saw]);
+  // the party's clock stands still under the run, so closing time cannot come in the middle of it
   await set(page, (p, n, a) => ((p.song = 2), (p.songT = a - 0.2)), free.SONG_SECONDS);
   await sleep(500);
   s = await st(page);
-  g.check("the last song's time almost up in the middle of a hug: the clock waits, closing time waits for him to be let go", s.now.scene === "P6" && s.now.oct.mode === "hug" && s.now.gone.length === 0, [s.now.scene, s.now.oct]);
+  g.check("the last song's time almost up while the run is up: closing time waits for it", s.now.scene === "P6" && s.now.oct.mode === "parkour", [s.now.scene, s.now.oct]);
   await set(page, (p) => ((p.song = 0), (p.songT = 0)));
-  s = await until(page, (q) => q.now.oct.mode !== "hug", 4000);
-  await sleep(120);
+  g.check("GIVE UP brings him back to the party with control", await giveUpParkour(page));
   s = await st(page);
-  g.check("the second hug knocks a piece off as he lets go (it flies), and he goes back to the snacks", !!s && s.now.gone.length === 1 && s.now.flying === 1 && s.now.oct.mode === "back" && (await played(page)).includes("pieceOff"), s && [s.now.gone, s.now.flying, s.now.oct]);
-  await still(page, "p6-octopus-second-hug");
+  g.check("after the run the octopus counts as done and walks back to his snacks", s.now.done.octopus && (s.now.oct.mode === "back" || s.now.oct.mode === "snacks"), [s.now.done, s.now.oct]);
+  const back = await runAway(page, 30, "snacks");
+  g.check("he walks back to the snacks (seen walking all the way, no jump)", back.mode === "snacks" && Math.hypot(back.at[0] - hall.OCTOPUS_SNACKS.x, back.at[1] - hall.OCTOPUS_SNACKS.y) < 3 && back.maxStep <= octo.OCT.stroll * 0.05 + 0.5, back);
+  g.check("back at the snacks he is his approved picture again (no arm drawn by the game)", (await armStrokes(page)) === 0);
+  // talking to him again starts the run again at once, with no lines and no hug
+  let lines = 0;
+  await quickParkour(page);
+  await talkTo(page, "octopus-guest");
+  s = await until(page, (q) => q.now.oct.mode === "parkour", 4000, async (q) => q.cur === "bub" && (lines++, await next(page)));
+  g.check("talking to him again starts the run again, with no lines and no hug", !!s && lines === 0 && s.now.oct.hugs === 1 && (await parkourUp(page)), [s && s.now.oct, lines]);
+  g.check("GIVE UP again", await giveUpParkour(page));
+  s = await st(page);
+  g.check("nothing was knocked off by the octopus (the run takes his hat only inside it)", s.now.gone.length === 0 && !s.now.fur, s.now.gone);
   await page.close();
 }
 {
@@ -735,17 +726,18 @@ const runAway = (page, secs, stopAt) =>
   await page.close();
 }
 {
-  // An alarm in the middle of a chase: his arms drop and nothing holds Squatch.
+  // While Spacesuit Parkour is up the party waits under it: fur showing then raises no alarm.
   const { page } = await open("party:P6");
   await sleep(3000);
-  const oc = (await st(page)).now.people["octopus-guest"];
   await set(page, (p) => ((p.ft = 61), (p.oct.said = true)));
+  await quickParkour(page);
   await talkTo(page, "octopus-guest");
-  let s = await until(page, (q) => q.now.oct.mode === "chase", 6000);
+  let s = await until(page, (q) => q.now.oct.mode === "parkour", 6000);
   await set(page, (p) => (p.lostPieces = ["head"]));
   await place(page, 770, 455);
-  s = await until(page, (q) => q.now && q.now.alarm, 5000);
-  g.check("an alarm during a chase: the octopus drops his arms and gives up", !!s && s.now.oct.mode === "back" && s.now.oct.arms === 0, s && s.now.oct);
+  await sleep(1500);
+  s = await st(page);
+  g.check("while the run is up nothing at the party moves on: no alarm", !s.now.alarm && s.now.oct.mode === "parkour", s.now.oct);
   await page.close();
 }
 

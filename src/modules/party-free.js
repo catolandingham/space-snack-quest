@@ -24,7 +24,8 @@ import { tickVent, TUFT_PUFF } from "./party-vent.js";
 import { furShows, anyWorn, wornNow, partyWornLayers, tickPieces, knockNext, knockOff, nextSpot, pickUpPiece } from "./party-outfit.js";
 import { bandTrackNow } from "./party-band-order.js";
 import { talkSpots, allDone, tripOn, finishGame, startBalloon, beginBalloon, endBalloon } from "./party-game-starts.js";
-import { tickOctopus, chasing, OCT, lunge, startChase } from "./party-octopus.js";
+import { tickOctopus, chasing, inParkour, OCT, lunge } from "./party-octopus.js";
+import { startPartyParkour, parkourLive, leaveParkour, PARKOUR_BACK } from "./party-parkour.js";
 import { inHallwayZone, startBounce, tickBounce } from "./party-hallway.js";
 import { openSnacks, tickTopple, snackRecord, SNACK_LOOK_SECONDS } from "./party-snacks.js";
 import { snackFrame, snackTouch, snackShut } from "./party-snacks-play.js";
@@ -208,11 +209,12 @@ export function createFreePlay(h) {
   function endToys(p) {
     p.dance && closeDance(p, true);
     snackShut(p, h);
-    // Hit Balloon (its own page, once it is in the build) ends with the alarm too
+    // Hit Balloon (its own page, once it is in the build) ends with the alarm too, and so does Spacesuit Parkour
     endBalloon(p);
+    inParkour(p.oct) && leaveParkour();
     p.trip = false;
     // the octopus drops his arms and lets go
-    chasing(p.oct) && (p.oct.mode === "hug" && h.control(true), Object.assign(p.oct, { mode: "back", arms: 0 }));
+    (chasing(p.oct) || inParkour(p.oct)) && (p.oct.mode === "hug" && h.control(true), Object.assign(p.oct, { mode: "back", arms: 0 }));
   }
 
   // ---------- the dance ----------
@@ -278,6 +280,13 @@ export function createFreePlay(h) {
     // The floor clock (Brian 2026-12-06, clicked): the party's 3 minutes count only the time on the floor, so it stands
     // still while a game is on (party-game-starts.js tripOn). The songs share it.
     tripOn(p) || (p.songT += dt);
+    // Spacesuit Parkour is up over the game (party-parkour.js): the party waits under it. (A run that is not up any
+    // more, as after a reload, leaves him on the floor and the octopus walking back to his snacks.)
+    if (inParkour(p.oct)) {
+      if (parkourLive()) return;
+      Object.assign(p.oct, { mode: "back", arms: 0 });
+      h.control(true);
+    }
     p.dance && danceFrame(p, dt, h);
     // the routine is over (a miss still finishes it): the friend's or Isfred's dance counts, he can dance again or go back
     p.dance && p.dance.over && finishGame(p, p.dance.kind === "official" ? "official" : "dance");
@@ -306,23 +315,21 @@ export function createFreePlay(h) {
         h.control(false);
         p.talker = "octopus-guest";
         e.queue([h.say("tourist", "octopus-hic"), e.run(() => h.P() && lunge(h.P()))]);
-      } else h.chip("chip-octopus-escape");
+      } else goParkour(p);
     }
     // A hug holds him for a squeeze (a squish, a shake, hearts; the first one tips his hat). The first is just a
     // hug: he is let go and the chase goes on. The second one (and any after it) knocks a piece off as he is let go.
     if (oc === "hug") (h.control(false), h.sound.one("squish"), (p.shake = OCT.squeeze));
     if (oc === "letgo" && p.oct.mode === "ready") {
-      // after the first hug: Squatch's two thoughts, then the real chase (the chip says what to do)
+      // After the first hug: Squatch's thought, then Spacesuit Parkour (Brian, Dec 7 2026: it replaces the top-down
+      // chase). Its opening has his "I gotta juke this fool", so the party does not say it first.
       e.queue([
         h.say("sq", "sq-arms", "whisper"),
-        h.say("sq", "sq-juke", "whisper"),
         e.run(() => {
           const q = h.P();
-          if (!q || q.scene !== "P6") return;
-          startChase(q);
-          // (an alarm may have ended the octopus's chase meanwhile: then no chip)
-          chasing(q.oct) && h.chip("chip-octopus-escape");
-          h.control(true);
+          // (an alarm may have moved the night on meanwhile)
+          if (!q || q.scene !== "P6" || !q.oct || q.oct.mode !== "ready") return;
+          goParkour(q);
         }),
       ]);
     } else if (oc === "letgo" || oc === "off") {
@@ -443,6 +450,21 @@ export function createFreePlay(h) {
         h.control(true);
       }),
     ]);
+  }
+  // Spacesuit Parkour (party-parkour.js), in what he has on now. A win puts him back at the snack bar (the goodbye
+  // played in the run); GIVE UP leaves him where he was. Either way he is back on the floor with control.
+  function goParkour(p) {
+    h.control(false);
+    h.chip("");
+    startPartyParkour(p, partyWornLayers(p), (result) => {
+      const q = h.P();
+      if (!q || q !== p) return;
+      if (result && result.won) {
+        E().place("sq", PARKOUR_BACK.sq.x, PARKOUR_BACK.sq.y);
+        E().face("sq", -1);
+      }
+      h.control(true);
+    });
   }
   // TALK · robot: the robot's approved invite line, then Hit Balloon (party-game-starts.js: its hook). The party's clock waits
   // while it plays; a win or a loss counts, and he is back on the floor.

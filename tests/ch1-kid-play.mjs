@@ -471,6 +471,21 @@ while (now() < MAX_S) {
     await wallSleep(600);
     continue;
   }
+  // Spacesuit Parkour is up over the party (after the octopus's hug, src/modules/party-parkour.js); the robot does not
+  // steer the run. It taps SKIP on the opening, lets the octopus catch him, and taps GIVE UP (a loss counts), and the
+  // party takes over again. (tests/parkour-in-story.mjs wins it.)
+  const run = await page.evaluate(() => (window.__parkourRun && window.__parkourRun.game ? window.__parkourRun.game.snapshot() : null)).catch(() => null);
+  if (run) {
+    say(s, "Spacesuit Parkour is up: " + run.phase);
+    if (run.phase === "lose" || run.phase === "forever") await page.touchscreen.tap(Math.round(run.targets.giveX), Math.round(run.targets.giveY)).catch(() => {});
+    else {
+      const skipBtn = await page.$("#ss-parkour-skip");
+      skipBtn && (await skipBtn.evaluate((b) => b.style.display !== "none")) && (await skipBtn.tap().catch(() => {}));
+    }
+    lastChange = GT;
+    await wallSleep(600);
+    continue;
+  }
   const pk = s.party ? [s.party.scene, s.party.alarm, s.party.song, s.party.done, s.party.close, s.party.bag, !!s.party.card, s.polaroid].join(":") : "";
   const key = [s.scene, s.room, s.chip, s.mops, s.zoomKey, s.pressKey, done.size, seen.caught.length, s.dress ? JSON.stringify(s.dress.outfit) : "", pk].join("|");
   if (key !== lastKey) ((lastKey = key), (lastChange = GT), progress++);

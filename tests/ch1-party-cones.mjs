@@ -17,7 +17,7 @@
  */
 import { join } from "node:path";
 import { startGame, sleep, root } from "./game-page.mjs";
-import { talkTo } from "./party-talk-helpers.mjs";
+import { CAST } from "../src/modules/party-hall.js";
 
 const watch = await import(join(root, "src", "modules", "party-watch.js"));
 const g = await startGame({ port: 8981, name: "ch1-party-cones" });
@@ -186,8 +186,27 @@ await page.evaluate(() => (window.__ss.op.ch1PartyNow.lostPieces = []));
 // he takes", not a count of five): everyone turns to look at him.
 {
   const L = await page.evaluate(() => window.SSQ.beat("ch1-party").snackLayout());
-  // TALK · bartender (not whichever TALK is nearest) walks him to the bar and opens the close-up.
-  const talked = await talkTo(page, "bartender");
+  // The snack spot is also inside a guest's talk range when one mills to the bar's low end, and that guest's
+  // TALK is listed first, so the button is not the bartender's. Stand closer to her, and hold that spot while
+  // the game ticks, until the button really is TALK · bartender.
+  const bar = { x: CAST.bartender.x - 70, y: CAST.bartender.y };
+  const ready = await page.evaluate(async (p) => {
+    const ss = window.__ss;
+    let act = null;
+    for (let i = 0; i < 240; i++) {
+      ss.op.sq.x = p.x;
+      ss.op.sq.y = p.y;
+      ss.tick(1 / 30);
+      ss.op.sq.x = p.x;
+      ss.op.sq.y = p.y;
+      act = ss.op.act;
+      if (act && act.verb === "TALK" && act.cap === "bartender") return { ok: true, i };
+    }
+    return { ok: false, act: act && { verb: act.verb, cap: act.cap } };
+  }, bar);
+  g.check("TALK · bartender is the button at the bar", ready.ok, ready);
+  ready.ok && (await page.evaluate(() => (window.__ss.actionDown(), window.__ss.actionUp())));
+  const talked = ready.ok;
   let last = null;
   const open2 = async (f, ms) => {
     const t1 = Date.now();

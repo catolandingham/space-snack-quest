@@ -509,7 +509,7 @@ const backTurned = (page, need = 1.2) => runUntil(page, `(c) => c && c.phase ===
   // is watched. (Without the hall's "one moment at a time" rule he notices on the first tick: seen failing so.)
   const watch = (until) =>
     page.evaluate(`(() => { const until = ${until}; const n = window.__ss.op, p = n.ch1PartyNow; let ticks = 0, spoke = 0, chased = 0;
-      for (; ticks < 1200 && p.scene === "P6" && !until(p); ticks++) { window.__ss.tick(1 / 60); n.cur && n.cur.k === "bub" && spoke++; p.oct && p.oct.mode === "chase" && chased++; }
+      for (; ticks < 1200 && p.scene === "P6" && !until(p); ticks++) { window.__ss.tick(1 / 60); n.cur && n.cur.k === "bub" && spoke++; p.oct && (p.oct.mode === "chase" || p.oct.mode === "parkour") && chased++; }
       const g = p.people["octopus-guest"];
       return { ticks, spoke, chased, near: Math.round(Math.hypot(n.sq.x - g.x, n.sq.y - g.y)), mode: p.oct.mode, ft: Math.round(p.ft), scene: p.scene }; })()`);
   await run(page, 0.6);

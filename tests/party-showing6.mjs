@@ -395,8 +395,10 @@ for (const [beat, times, what] of [
     const o = p.people["octopus-guest"];
     o.x === at.x && o.y === at.y && still++;
   }
-  g.check("the octopus stands a second (his head start, Brian 2026-11-26) before he chases, then comes on", ev === "notice" && oct.OCT.headStart === 1 && still >= 58 && still <= 62, { ev, still });
-  g.check("the first real chase waits at least that long too", Math.max(oct.OCT.letGo, oct.OCT.headStart) >= 1);
+  // (Since Dec 7 2026 Spacesuit Parkour replaces the top-down chase, so his one-second head start before a chase is not
+  // reached in the story: a later TALK · octopus is "notice" and he waits, arms out, where he is, while the party starts
+  // the run, party-parkour.js. tests/parkour-in-story.mjs plays it.)
+  g.check("a later TALK · octopus: he notices and stays where he is, arms out, for the party to start Spacesuit Parkour (no top-down chase)", ev === "notice" && p.oct.mode === "ready" && still === 120, { ev, still, mode: p.oct.mode });
   // the one FUR alarm: the red alert whoop (three rising whoops)
   const board = await import(join(root, "src", "modules", "party-board-sounds.js"));
   const made = [];

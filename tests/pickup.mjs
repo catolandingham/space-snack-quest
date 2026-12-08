@@ -485,32 +485,33 @@ const more = await page2.evaluate(() => {
     out.outBay.to = [Math.round(n.sq.x), Math.round(n.sq.y)];
     out.outBay.reached = Math.hypot(n.sq.x - to.x, n.sq.y - to.y) <= 60;
   }
-  // the toy tape recorder (Brian 2026-11-28, "Let's do both recommended placements"): optional; PLAY · tape plays baby
-  // Squatch singing, Mops's eyes go soft, one heart; STOP · tape recorder stops it; a restart stops it too
+  // the toy tape recorder (Brian 2026-11-28, then 2026-12-04 "Move to desk"): a tap-only secret on Mops's desk (tests/tape-desk.mjs
+  // has the placement and the no-prompt checks); a tap on it plays baby Squatch singing, Mops's eyes go soft, one heart; a tap
+  // again stops it; a restart stops it too
   ((n.q = []), (n.cur = null), B.jump("jacket"));
   for (let i = 0; i < 4; i++) tick();
   {
     const V = B.place.PK_VENT,
-      tape = () => ss.spotsNow().find((q) => q.id === "pk-tape");
+      tapIt = () => {
+        ss.drawFrame();
+        const bx = B.debug().drew.recorder.tapBox;
+        ss.tapAt((bx.x0 + bx.x1) / 2, (bx.y0 + bx.y1) / 2, true);
+        tick();
+        ss.tapAt((bx.x0 + bx.x1) / 2, (bx.y0 + bx.y1) / 2, true); // (a double tap, the crooked photo's rule: Brian 2026-12-07)
+        tick();
+      };
     n.sq.x = V.toysAt.x;
     n.sq.y = V.toysAt.y;
     tick();
-    const t0 = tape();
-    out.tape = { play: t0 ? t0.verb + " · " + t0.cap : "", extra: !!(t0 && t0.extra) };
-    t0 && t0.f();
-    tick();
+    out.tape = { spot: !!ss.spotsNow().find((q) => q.id === "pk-tape") };
+    tapIt();
     ss.drawFrame();
     const d1 = B.debug().drew;
     const asked = window.SSQ.babyAsked();
     Object.assign(out.tape, { on: S().tapeOn, song: asked.length ? asked[asked.length - 1].name : "", now: window.SSQ.babyNow(), soft: !!d1.softEyes, hearts: S().heartsAt >= 0, said: !!n.cur });
-    const t1 = tape();
-    out.tape.stop = t1 ? t1.verb + " · " + t1.cap : "";
-    t1 && t1.f();
-    tick();
+    tapIt();
     Object.assign(out.tape, { offAfter: !S().tapeOn, nowAfter: window.SSQ.babyNow() });
-    const t2 = tape();
-    t2 && t2.f();
-    tick();
+    tapIt();
     ((n.q = []), (n.cur = null), B.jump("horns"));
     for (let i = 0; i < 4; i++) tick();
     out.tape.afterRestart = window.SSQ.babyNow();
@@ -530,13 +531,18 @@ const more = await page2.evaluate(() => {
     n.sq.x = B.place.PK_VENT.toysAt.x;
     n.sq.y = B.place.PK_VENT.toysAt.y;
     tick();
-    const tp = ss.spotsNow().find((q) => q.id === "pk-tape");
-    tp && tp.f();
+    ss.drawFrame();
+    const rb = B.debug().drew.recorder.tapBox;
+    ss.tapAt((rb.x0 + rb.x1) / 2, (rb.y0 + rb.y1) / 2, true);
+    tick();
+    ss.tapAt((rb.x0 + rb.x1) / 2, (rb.y0 + rb.y1) / 2, true);
     tick();
     ss.drawFrame();
     const soft = B.debug().drew.softEyes;
-    const t2 = ss.spotsNow().find((q) => q.id === "pk-tape");
-    t2 && t2.f();
+    ss.tapAt((rb.x0 + rb.x1) / 2, (rb.y0 + rb.y1) / 2, true);
+    tick();
+    ss.tapAt((rb.x0 + rb.x1) / 2, (rb.y0 + rb.y1) / 2, true);
+    tick();
     out.face = { tear, tearOn: onFace(tear), soft, softOn: onFace(soft) };
   }
   // 80: the Infinite Nerf in the TOYS box: optional (no outline), PICK UP · blaster opens its close-up (foam balls fired
@@ -655,7 +661,7 @@ g.check("↺ in a step he does not control goes back to the last step he did", m
 g.check("74: on the sneak to the big vent the robots are solid, and walking into one's cone shows \"?\", then the FUR alarm and a guard", more.ventAlarm.registered === "?" && more.ventAlarm.guard && more.ventAlarm.solid, more.ventAlarm);
 g.check("76: in the vent room a tap on the TOYS box walks Squatch there from the hug", more.toToys.reached, more.toToys);
 g.check("76: out by the big vent, in the bay, a tap by the week's box walks Squatch there (Mops not in his way)", more.outBay.room === "hangar" && more.outBay.reached, more.outBay);
-g.check("the toy tape recorder in the vent room: optional PLAY · tape recorder, baby Squatch singing (sounds/baby-singing.mp3), Mops's eyes soft, one heart, no words; STOP · tape recorder stops it; a restart stops it", more.tape.play === "PLAY · tape recorder" && more.tape.extra && more.tape.on && more.tape.song === "singing" && more.tape.now === "singing" && more.tape.soft && more.tape.hearts && !more.tape.said && more.tape.stop === "STOP · tape recorder" && more.tape.offAfter && more.tape.nowAfter === "" && more.tape.afterRestart === "", more.tape);
+g.check("the toy tape recorder on Mops's desk in the vent room: a tap-only secret (no spot, no button), a double tap on it plays baby Squatch singing (sounds/baby-singing.mp3), Mops's eyes soft, one heart, no words; a double tap again stops it; a restart stops it", !more.tape.spot && more.tape.on && more.tape.song === "singing" && more.tape.now === "singing" && more.tape.soft && more.tape.hearts && !more.tape.said && more.tape.offAfter && more.tape.nowAfter === "" && more.tape.afterRestart === "", more.tape);
 g.check("art audit D3, D3b: Mops's tear at the snip and the tape's soft-eyes glisten land on his face (from his eye)", more.face.tearOn && more.face.softOn, more.face);
 g.check("80: the Infinite Nerf in the TOYS box: optional (PICK UP · Infinite Nerf, no outline); its close-up fires foam balls and sucks them back; \"Infinite Nerf. Maybe the greatest invention in the galaxy.\"; a tap closes it, back to the step", more.nerf.offered === W["button-pick-nerf"] && more.nerf.extra && more.nerf.drawn && more.nerf.mark === "pk-horns" && more.nerf.cu === "nerf" && more.nerf.balls >= 1 && more.nerf.said === W["sq-infinite-nerf"] && more.nerf.after === "horns" && more.nerf.cuAfter === "" && more.nerf.ctrl, more.nerf);
 {
