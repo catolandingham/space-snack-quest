@@ -127,6 +127,8 @@ const BUMP = Object.freeze({ back: 0.2, len: 0.7, speed: 160 });
 const TOP_TOL = 5;
 const FALL_G = (8 * JUMP_H) / (JUMP_T * JUMP_T);
 const INK = "#1e2430";
+const LEASH = "#22346e";
+const LEASH_CLIP = "#b8c0c8";
 const SUIT = "#f4f6f8";
 const SUIT_SHADE = "#d5e2ee";
 const PACK = "#e4edf3";
@@ -826,6 +828,8 @@ export function startSpacesuitFeel(canvas, options) {
   let catchT = 0;
   let otisT = 0;
   let otisLead = 0;
+  let leashA = 0;
+  const LEASH_FADE = 0.22;
   let otisX = 0;
   let otisSide = 1;
   let sniffAt = 0;
@@ -1533,6 +1537,7 @@ export function startSpacesuitFeel(canvas, options) {
     phase = "play";
     otisT = 0;
     otisLead = OTIS_CHASE.start;
+    leashA = 0;
     otisX = 0;
     // The line waits until he is clear ahead of Squatch, so its bubble does not cover him.
     lineT = -0.85;
@@ -1725,6 +1730,7 @@ export function startSpacesuitFeel(canvas, options) {
     else otisLead += K.drift * dt;
     if (otisT >= sniffAt + K.sniffLen) sniffAt = otisT + K.sniffEvery + lungeRand() * K.sniffVary;
     otisLead = Math.max(K.closest, otisLead);
+    leashA = Math.max(0, Math.min(1, leashA + (otisInReach() ? 1 : -1) * (dt / LEASH_FADE)));
     // He weaves from lane to lane, so he is not hidden behind Squatch for long.
     let want = Math.sin(otisT * 0.9) * 0.85;
     for (const p of C.pieces) {
@@ -1751,6 +1757,11 @@ export function startSpacesuitFeel(canvas, options) {
     }
     while (treats.length && treats[0].s < progress - 60) treats.shift();
     if (otisLead >= K.escapeAt) otisEscapes();
+  }
+
+  // Close enough to grab: his leash shows, and a tap on him (or it) catches him. JUMP only jumps.
+  function otisInReach() {
+    return otis === "chase" && phase === "play" && otisT >= OTIS_CHASE.dashLen && otisLead <= OTIS_CHASE.catchAt;
   }
 
   function sniffing() {
@@ -1802,11 +1813,6 @@ export function startSpacesuitFeel(canvas, options) {
       perch = 0;
       onTop = null;
       fallV = 0;
-      // Close enough, one jump grabs Otis.
-      if (otis === "chase" && otisT >= OTIS_CHASE.dashLen && otisLead <= OTIS_CHASE.catchAt) {
-        catchOtis();
-        return;
-      }
     }
     if (!knockedBack) jumpQueued = false;
     const row = forever ? rowUnder() : null;
@@ -2032,7 +2038,7 @@ export function startSpacesuitFeel(canvas, options) {
       bestLine: card === "forever" ? foreverBestLine() : "",
       tally: card === "forever" ? foreverTally() : null,
       jumpQueued,
-      otis: { stage: otis, gap: otisGap ? gapNumber(otisGap) : 0, roomT, roomTaps, roomWait: roomWaiting(), lineSize: otisLineSize, catchT, lead: otisLead, sniff: sniffing(), line: otis === "chase" && lineT >= 0 && lineT < OTIS_CHASE.lineLen, together, barked: barkId, barkT, side: otisSide, inBlock: otis === "together" && laneBlocked(Math.round(laneX + (otisSide * 30) / LANE), -12, 12), selfBlocked: otis === "together" && Math.round(laneX + (otisSide * 30) / LANE) === Math.round(laneX) && laneBlocked(Math.round(laneX), -12, 12), treats: treatsGot, treatsAhead: treats.filter((t) => !t.got && t.s > progress).length, treatTurn, treatLane: (treats.find((t) => !t.got && t.s > progress + 20) || { lane: null }).lane },
+      otis: { stage: otis, gap: otisGap ? gapNumber(otisGap) : 0, roomT, roomTaps, roomWait: roomWaiting(), lineSize: otisLineSize, catchT, lead: otisLead, reach: otisInReach(), leash: leashA, tapBox: otis === "chase" ? otisTapSpot() : null, sniff: sniffing(), line: otis === "chase" && lineT >= 0 && lineT < OTIS_CHASE.lineLen, together, barked: barkId, barkT, side: otisSide, inBlock: otis === "together" && laneBlocked(Math.round(laneX + (otisSide * 30) / LANE), -12, 12), selfBlocked: otis === "together" && Math.round(laneX + (otisSide * 30) / LANE) === Math.round(laneX) && laneBlocked(Math.round(laneX), -12, 12), treats: treatsGot, treatsAhead: treats.filter((t) => !t.got && t.s > progress).length, treatTurn, treatLane: (treats.find((t) => !t.got && t.s > progress + 20) || { lane: null }).lane },
       // (tests) Where each star and piece still ahead is on screen: how fast they come down it is the scroll speed.
       aheadYs: opts.look ? C.pieces.concat(C.stars || []).filter((q) => q.s - progress > 0 && q.s - progress < SEE - 100).map((q) => ({ s: q.s + (q.kind ? "p" : "s"), y: project((q.lane || 0) * LANE, q.h || 0, PLAYER_Z + q.s - progress).y })) : null,
       // For the sims only: what is on the walkway ahead, as far as he can see.
@@ -2279,6 +2285,10 @@ export function startSpacesuitFeel(canvas, options) {
     if (phase !== "play") return;
     if (hitRect(p, m.give)) {
       endGiveUp();
+      return;
+    }
+    if (!hitRect(p, m.jump) && !hitRect(p, m.duck) && otisInReach() && tapsOtis(p)) {
+      catchOtis();
       return;
     }
     swipe = { x: p.x, y: p.y, t: playTime, jump: hitRect(p, m.jump), duck: hitRect(p, m.duck), side: false };
@@ -2890,7 +2900,7 @@ export function startSpacesuitFeel(canvas, options) {
   }
 
   // Otis on the walkway: ahead in the chase (from behind, running away), beside him once they run together.
-  function paintOtis(z) {
+  function otisPlace(z) {
     const f = otisFeet();
     const up = otis === "catch" ? Math.max(0, Math.min(1, 1 - otisLead / 40)) : 0;
     const lx = otis === "together" ? laneX * LANE + otisSide * 30 : otisX * LANE * (1 - up) + laneX * LANE * up;
@@ -2898,6 +2908,72 @@ export function startSpacesuitFeel(canvas, options) {
     const deck = project(lx, 0, z);
     // Running away he is drawn bigger the farther ahead he is, so he never shrinks to a speck.
     const sc = q.s * 0.3 * (otis === "together" ? 1 : 1.12 + 0.6 * Math.min(1, Math.max(0, z - PLAYER_Z) / 230));
+    return { f, q, deck, sc };
+  }
+
+  // The leash: from the navy collar back to Squatch's hand, a slack curve. Points of it, in screen pixels.
+  const LEASH_SAG = 26;
+  function leashCurve(place) {
+    const { q, sc } = place;
+    const a = { x: q.x, y: q.y - 70 * sc };
+    const hero = heroAt(0);
+    const b = { x: hero.x, y: hero.y - 52 * heroScale() };
+    const c = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 + LEASH_SAG };
+    return { a, b, c };
+  }
+
+  // A forgiving target round Otis, as big as a finger needs, and a strip along his leash.
+  function otisTapSpot() {
+    const place = otisPlace(PLAYER_Z + otisShown());
+    return { x: place.q.x, y: place.q.y - 50 * place.sc, hw: Math.max(48, 42 * place.sc) };
+  }
+
+  function tapsOtis(p) {
+    const place = otisPlace(PLAYER_Z + otisShown());
+    const { q, sc } = place;
+    const hw = Math.max(48, 42 * sc);
+    const top = q.y - Math.max(130 * sc, 100) - 14;
+    const bottom = q.y + 16;
+    if (Math.abs(p.x - q.x) <= hw && p.y >= top && p.y <= bottom) return true;
+    const { a, b, c } = leashCurve(place);
+    for (let i = 0; i <= 12; i++) {
+      const u = i / 12;
+      const x = (1 - u) * (1 - u) * a.x + 2 * u * (1 - u) * c.x + u * u * b.x;
+      const y = (1 - u) * (1 - u) * a.y + 2 * u * (1 - u) * c.y + u * u * b.y;
+      if (Math.hypot(p.x - x, p.y - y) <= 26) return true;
+    }
+    return false;
+  }
+
+  function paintLeash(place) {
+    if (leashA <= 0.01) return;
+    const { a, b, c } = leashCurve(place);
+    const w = Math.max(3, place.sc * 5);
+    ctx.save();
+    ctx.globalAlpha = leashA;
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.quadraticCurveTo(c.x, c.y, b.x, b.y);
+    ctx.lineCap = "round";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = w + 3;
+    ctx.stroke();
+    ctx.strokeStyle = LEASH;
+    ctx.lineWidth = w;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(a.x, a.y, w * 0.9, 0, Math.PI * 2);
+    ctx.fillStyle = LEASH_CLIP;
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = INK;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function paintOtis(z) {
+    const place = otisPlace(z);
+    const { f, q, deck, sc } = place;
     dropShadow(deck.x, deck.y - 2, sc * 26 * (1 - f.air * 0.3), sc * 7);
     const sniff = sniffing();
     const still = sniff || phase !== "play";
@@ -2908,6 +2984,7 @@ export function startSpacesuitFeel(canvas, options) {
     otisPose.wag = Math.sin(playTime * 14) * 6;
     otisPose.bark = otis === "together" && barkT < 0.4;
     drawOtisBack(ctx, q.x, q.y, sc, otisPose);
+    if (otis === "chase") paintLeash(place);
     otisHead.x = q.x;
     otisHead.y = q.y - 88 * sc;
     otisHead.s = sc;
