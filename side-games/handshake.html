@@ -466,10 +466,11 @@ function hitPart(x,y){
 }
 const pieceOf=h=>({nose:'head',chin:'head',head:'head',earL:'head',earR:'head',handL:'armL',armL:'armL',handR:'armR',armR:'armR',legL:'legL',legR:'legR'})[h]||null;
 const HEADG=['head','nose','chin','earL','earR'], ARMS=['armL','armR','handL','handR'];
+const HEAD_RANGE={nod:105,shake:110};   // loop 12: finger travel (Squatch px; ~36 CSS px on a phone) from rest to the last head picture. Was 40 / 44.
 const TAKE=0.35;   // share of the motion after which the animation takes over ("bumpers")
 const GEST={
- 1:{parts:HEADG, type:'head', want:'nod', turns:2},
- 11:{parts:HEADG, type:'head', want:'shake', turns:2},
+ 1:{parts:HEADG, type:'head', want:'nod', turns:1},
+ 11:{parts:HEADG, type:'head', want:'shake', turns:1},
  2:{parts:ARMS, type:'bring', target:[177,183], catchR:95, finish:'arrive'},
  3:{parts:ARMS, type:'bring', target:[177,236], catchR:95, finish:'wiggle'},
  4:{parts:ARMS, type:'bring', targets:[[22,152],[334,152]], catchR:72, finish:'tug'},
@@ -578,28 +579,32 @@ function unwrap(d,prev){while(d-prev>180)d-=360;while(d-prev<-180)d+=360;return 
 function followProps(d,x,y){
   const pc=d.piece, fx=x-d.p0[0], fy=y-d.p0[1];
   if(pc==='head'){
-    // Lock only when one axis is clearly dominant, so a finger-plant's jitter
-    // does not lock a nod attempt to a shake. Move 1 prefers nod. Never tilt.
+    // Loop 12 (Brian t654u "feels like dragging something that can't move"):
+    // - in move 1 / move 11 the direction is the move's own (no lock from a wobbly thumb plant);
+    //   free play still locks to the dominant axis, after 20 px instead of 8.
+    // - the head picture follows the finger over a longer, phone-sized range (HEAD_RANGE),
+    //   and the range slides with the finger past its ends, so turning back moves the head at once.
     const dist=Math.hypot(fx,fy);
-    const want=state.move===1?'nod':state.move===11?'shake':null;
+    const inInput=!!(state.inp&&!state.inp.done&&state.phase==='input');
+    const want=inInput?(state.move===1?'nod':state.move===11?'shake':null):null;
     const ax=Math.abs(fx), ay=Math.abs(fy);
-    if(!d.headMode && dist>=8){
-      if(want==='nod' && ay>=ax*0.65) d.headMode='nod';
-      else if(want==='shake' && ax>=ay*0.65) d.headMode='shake';
-      else if(ay>ax*1.25) d.headMode='nod';
-      else if(ax>ay*1.25) d.headMode='shake';
+    if(!d.headMode){
+      if(want) d.headMode=want;
+      else if(dist>=20){ if(ay>ax*1.25) d.headMode='nod'; else if(ax>ay*1.25) d.headMode='shake'; }
     }
     const mode=d.headMode||(ay>=ax?'nod':'shake');
+    const R=HEAD_RANGE[mode], v=mode==='nod'?y:x;
+    if(!d.ha) d.ha={nod:d.p0[1],shake:d.p0[0]};   // where the range sits, per direction
+    // the range ends just past the last picture, so a turn-back changes the picture within ~5 CSS px
+    const hi=(mode==='nod'?0.9:0.75)*R, lo=(mode==='nod'?-0.6:-0.75)*R;
+    let off=v-d.ha[mode];
+    if(off>hi){d.ha[mode]+=off-hi; off=hi;} else if(off<lo){d.ha[mode]+=off-lo; off=lo;}
+    const k=off/R;
     if(mode==='nod'){
       // finger down = chin down, finger up = chin up. Only whole-character frames: no offset, no scale.
-      const k=clamp(fy/40,-1,1);
-      return {spr:k>.75?'sq_n3':k>.45?'sq_n2':k>.15?'sq_n1':k<-.5?'sq_u2':k<-.15?'sq_u1':'sq_n0'};
+      return {spr:k>.75?'sq_n3':k>.45?'sq_n2':k>.15?'sq_n1':k<-.45?'sq_u2':k<-.12?'sq_u1':'sq_n0'};
     }
-    if(mode==='shake'){
-      const k=clamp(fx/44,-1,1);
-      return {spr:k>.6?'sq_tR2':k>.2?'sq_tR1':k<-.6?'sq_tL2':k<-.2?'sq_tL1':'sq_n0'};
-    }
-    return {};
+    return {spr:k>.6?'sq_tR2':k>.2?'sq_tR1':k<-.6?'sq_tL2':k<-.2?'sq_tL1':'sq_n0'};
   }
   if(pc==='earL'||pc==='earR'){const pv=RIG.sq.parts[pc].piv; if(Math.hypot(x-pv[0],y-pv[1])<10) return d.cur||{};
     d.ang=unwrap(ANG(y-pv[1],x-pv[0])-d.a0,d.ang||0); return {rot:clamp(d.ang,-80,80)};}
@@ -746,21 +751,21 @@ function gestureMove(inp,g,x,y){
     if(!g.headMode){ g.tm=undefined; return; }
     if(g.headMode!==G.want){ g.prog=0; g.tm=undefined; return; } // move 1 is a nod; a shake must not count
     const pos=g.headMode==='nod'?(y-g.p0[1]):(x-g.p0[0]);
-    const A=22;
+    const A=16;   // loop 12: swing size for a turn (was 22)
     if(g.dir===undefined){g.dir=0;g.ext=0;g.turns=0;}
     if(g.dir===0&&Math.abs(pos)>0.3*A){g.dir=Math.sign(pos);g.ext=pos;}
     else if(g.dir!==0&&Math.abs(pos-g.ext)>0.4*A&&Math.sign(pos-g.ext)===-g.dir){g.dir=-g.dir;g.ext=pos;g.turns++;}
+    if(g.dir!==0&&Math.sign(pos-g.ext)===g.dir) g.ext=pos;
     const perp=g.headMode==='nod'?Math.abs(x-g.p0[0]):Math.abs(y-g.p0[1]);
-    g.maxPerp=Math.max(g.maxPerp||0, perp);
-    if(g.maxPerp>70){ g.prog=0; g.tm=undefined; }
-    else if(g.headMode===G.want){
-      g.prog=g.turns>=(G.turns||2)?1:g.turns/(G.turns||2)*0.9;
-      // Brian (loop 8): ONE drag counts. A single drag down (nod) or to either side (shake) of at least
-      // ONE_DRAG local px counts, held a moment or on lift; the head springing back is the other half.
-      const ONE_DRAG=26;
-      if(g.headMode==='nod'?pos>=ONE_DRAG:Math.abs(pos)>=ONE_DRAG) g.prog=1;
+    g.maxPerp=Math.max(g.maxPerp||0, perp); g.maxAlong=Math.max(g.maxAlong||0, Math.abs(pos));
+    // loop 12: thumb drift is fine; only a drag that is mostly the other direction does not count (was: >70 px drift resets)
+    if(g.maxPerp>1.5*g.maxAlong+60){ g.prog=0; g.tm=undefined; return; }   // the other direction: plays the head, never counts, never a miss (as before)
+    else {
+      g.prog=g.turns>=(G.turns||1)?1:g.turns/(G.turns||1)*0.9;
+      // ONE drag counts: down or up (nod), either side (shake), at least ONE_DRAG Squatch px (was 26, down only for the nod)
+      const ONE_DRAG=20;
+      if(Math.abs(pos)>=ONE_DRAG && g.maxPerp<=1.2*g.maxAlong+20) g.prog=1;   // and mostly in the move's own direction
     }
-    else { g.prog=0; g.tm=undefined; } // wrong way still plays the head, but does not count
   } else if(G.type==='karate'){
     if(karateReady()){ inp.takeP=1; inp.finish(true); return; }
     g.tm=undefined;
@@ -803,10 +808,11 @@ function gestureMove(inp,g,x,y){
   else if(G.type==='rot') need=0.35*G.max*PI/180*(g.R0||80);
   else if(G.type==='sweep') need=0.35*(G.minX||90);
   else if(G.type==='bring') need=240;
-  else if(G.type==='lift'||G.type==='head') need=200;
+  else if(G.type==='lift') need=200;
+  else if(G.type==='head') need=320;   // loop 12: quick back-and-forth swipes add up fast (was 200)
   // A two-turn nod on a phone is often 500–900 local px of travel.
   // The old 400 cap treated a real nod as flailing. Keep the general caps below.
-  if(G.type==='head' && (g.maxPerp||0)>140) return failDrag(inp,'flailing');
+  if(G.type==='head' && (g.maxPerp||0)>420 && g.maxPerp>2*(g.maxAlong||0)) return failDrag(inp,'flailing');   // loop 12: was any drift >140
   // a wave is back-and-forth by nature: its length grows with every pass, however slowly the finger moves,
   // so it is judged against its own width (mostly sideways) instead of a fixed length cap
   const capOK=G.type==='sweep' ? g.len<=4*Math.max(g.maxX||0,g.maxR||0,40)+200 : null;
@@ -827,7 +833,10 @@ function inputPointer(e,type){
   if(type==='down'){
     if(drags.has(e.pointerId)) return;
     if(!inInput&&!freeOK()) return;
-    const hit=hitPart(x,y); if(!hit) return;
+    let hit=hitPart(x,y);
+    // loop 12: in the nod / shake moves a touch anywhere on or near Squatch grabs his head
+    if(inInput&&inp.G&&inp.G.type==='head'&&x>-60&&x<416&&y>-70&&y<520&&!HEADG.includes(hit)) hit='head';
+    if(!hit) return;
     const piece=pieceOf(hit);
     if(!piece){ sq.live=sq.live||{}; bodyWig={t0:performance.now()}; return; }
     for(const d of drags.values()) if(d.piece===piece) return;
