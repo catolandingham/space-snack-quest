@@ -36,6 +36,7 @@
  * and the tests can read it. Everything in the hall is drawn by party-draw.js on the locked picture (the view is
  * built in party-view.js); the capture rule's hooks are in party-capture.js.
  */
+import { roomImage } from "./picture-cutout.js";
 import { REACH, bodyWidth } from "./act-spot.js";
 import { hallTugDrawn, hallStareTuft, hallDepthNow } from "./party-draw.js";
 import { keepApart } from "./room-model.js";
@@ -87,7 +88,7 @@ const WITNESS = Object.freeze({ ...Object.fromEntries(CAST.guests.map((g) => [g.
 
 export function createParty(bridge) {
   const E = () => bridge.engine();
-  const picture = typeof Image !== "undefined" ? Object.assign(new Image(), { src: HALL_PICTURE }) : null;
+  const picture = typeof Image !== "undefined" ? roomImage(HALL_PICTURE) : null;
   const firstAlarm = { seen: false }; // the alarm close-up shows the first time in a play
   const P = () => {
     const e = E();

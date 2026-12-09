@@ -63,7 +63,7 @@ const pkRobotKeeps = (box) => box.id !== "walkway";
 const PK_ON_RAMP = Object.freeze(["goship", "claw", "board", "scanning", "peel", "proceed", "ramp", "climbing"]);
 import { pickupWords } from "./pickup-lines.js";
 import { PK_HOME, PK_HALL, PK_HALLWAY, PK_BAY, PK_BAY_PICKUP, PK_BAY_GONE, PK_SIGHT, PK_PACE, PK_CRATE, ROUTE_PUSH, COSTUME, PK_OFFICE, PK_HOLD, PK_VENT } from "./pickup-place.js";
-import { pictureCutout } from "./picture-cutout.js";
+import { pictureCutout, roomImage } from "./picture-cutout.js";
 import { drawDisguisedSquatch, disguiseDrawn } from "./disguise-art.js";
 import { drawToyBoomerangs, drawInfiniteNerf, drawNerfCloseup, NERF_CLOSE_BOX, drawCleaningCaddy, drawShinyPanel, drawToyRecorder } from "./pickup-vent-art.js";
 import { thingsInFrontOf, VENT_BASELINES } from "./room-model.js";
@@ -164,7 +164,7 @@ const PK_SLIDE = 0.6;
 export function createPickup(bridge) {
   const E = () => bridge.engine();
   const psound = createPartySound(() => bridge.engine());
-  const pic = (src) => (typeof Image !== "undefined" ? Object.assign(new Image(), { src }) : null);
+  const pic = (src) => (typeof Image !== "undefined" ? roomImage(src) : null);
   const pics = { pickup: pic(PK_BAY_PICKUP), gone: pic(PK_BAY_GONE), vent: pic(VENT_ROOM.picture) };
   const L = () => {
     const e = E();
@@ -1970,13 +1970,14 @@ export function createPickup(bridge) {
     const ppl = list.map((q) => ({ who: q.who, x: q.who === "sq" ? s.x : m.x, y: q.who === "sq" ? s.y : m.y, half: 27 * (q.who === "sq" ? ks : km) }));
     if (out.picture)
       for (const q of thingsInFrontOf(VENT_BASELINES, ppl)) {
-        const r = q.p,
-          k = p.naturalWidth / 960,
-          kv = p.naturalHeight / 640;
+        const r = q.p;
         // (only the desk's own pixels, cut along its edge: the gap under the top between its legs is the wall and floor, so Mops's
         // legs show there, his feet on the floor behind the desk and its top across his body: Brian 2026-11-29, "Re mops, A")
+        // (if the picture can't be read, nothing is painted over him: a whole box of the picture would paint the wall over
+        // his body and legs too, Brian 2026-12-08: "look at how ganitor is cut off")
         const cut = pictureCutout(p, { x0: r.x, y0: r.y, x1: r.x + r.w, y1: r.y + r.h });
-        cut ? ctx.drawImage(cut, cut.at.x, cut.at.y, cut.at.w, cut.at.h) : ctx.drawImage(p, r.x * k, r.y * kv, r.w * k, r.h * kv, r.x, r.y, r.w, r.h);
+        if (!cut) continue;
+        ctx.drawImage(cut, cut.at.x, cut.at.y, cut.at.w, cut.at.h);
         out.deskOver.push(...q.over);
       }
     if (l.heartsAt >= 0) drawHearts(ctx, m.x, m.y - 46 * km, t - l.heartsAt);
