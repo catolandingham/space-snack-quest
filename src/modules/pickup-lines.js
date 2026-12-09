@@ -119,6 +119,11 @@ pkLine("chip-sneak-home", "chip", "Squatch: walk home with Mops", "removed", "Br
     pkLine("sq-hair-through", "sq", "The hair got through.", "removed", "Brian 2026-11-28, round 9 fix 73: \"I don't like the beard fix because that foreshadows what happens later ... can't we just have him in the crate?\""),
     pkLine("sq-they-looked", "sq", "But they LOOKED.", "removed", "Brian 2026-11-28, round 9 fix 73: \"I don't like the beard fix because that foreshadows what happens later ... can't we just have him in the crate?\""),
     pkLine("mops-need-goat", "mops", "Then you need hair... and you need to look like a goat.", "removed", "Brian 2026-11-28, round 9 fix 73: \"I don't like the beard fix because that foreshadows what happens later ... can't we just have him in the crate?\""),
+    // (Brian 2026-12-08, Snack Quest Chat: before Squatch comes into the vent room Mops head-butts the IDEAS FOR GUARDIANS board off
+    // the wall, pickup-guardian-board.js; then Mops gives a small nod, no words, so it has no line here)
+    pkLine("mops-wait-here", "mops", "Wait here a moment.", "approved", "Brian 2026-12-08, Snack Quest Chat: he picked \"Wait here a moment.\" for Mops at the vent grate, before he hides the Guardian board"),
+    pkLine("sq-really-looked", "sq", "You really did look for other Sasquatches.", "approved", "Brian 2026-12-08, Snack Quest Chat: approved for Squatch when he comes in and sees the search wall (it echoes Mops's \"I looked. For years. Everywhere.\")"),
+    pkLine("mops-about-ship", "mops", "Now. About that ship.", "approved", "Brian 2026-12-08, on PR #208: \"and then transition to they open every crate now is awkward, how can we bridge it?\" He picked \"Now. About that ship.\" for Mops, after his nod (a little gruff)"),
     pkLine("sq-open-every", "sq", "They open every crate now.", "approved", "Brian 2026-11-28, round 9 fix 73: \"Yeah, I think we're good with the 3 new lines as suggested.\""),
     pkLine("mops-goats-through", "mops", "But goats walk right through.", "approved", "Brian 2026-11-28, round 9 fix 73: \"Yeah, I think we're good with the 3 new lines as suggested.\""),
     pkLine("sq-make-goat", "sq", "So make me a goat.", "approved", "Brian 2026-11-28, round 9 fix 73: \"Yeah, I think we're good with the 3 new lines as suggested.\" (was: " + PK_SP(55, "NEW") + ")"),

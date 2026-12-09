@@ -38,7 +38,7 @@ Before sending Brian any picture, check everything visible in it against the app
 12. Every side quest is funny or moves the story.
 13. Never show an outcome without the event that caused it.
 14. Locked room pictures. The rule in docs/locked-rooms/README.md, word for word: "Do not redraw a room freehand, and do not change these files, without Brian's yes and a new locked version." Mops's beard is his mop; no separate mop prop. Do not replace or restyle a locked picture. Any visual change needs Brian's approval first.
-15. No Squatch eyes in vents or grilles anywhere (Brian, 2026-11-28 and 2026-11-30). No picture, inset or cutaway of his eyes at a vent, grille or grate; he waits out of sight.
+15. No Squatch eyes in vents or grilles anywhere (Brian, 2026-11-28 and 2026-11-30). No picture, inset or cutaway of his eyes at a vent, grille or grate; he waits out of sight. One exception (Brian, 2026-12-08, Snack Quest Chat): on pickup day, while Mops hides the Guardian board, Squatch's eyes show at the vent room's grate (the escape night's old grate eyes, commit 1bef4f2f; `pickup-guardian-board-art.js` gbGrateEyes, steps `grate` and `headbutt` only). Nowhere else.
 
 ## Conventions
 - Capture: one rule everywhere. Seen, alarm, security comes, time to hide, "They lost you" if hidden;

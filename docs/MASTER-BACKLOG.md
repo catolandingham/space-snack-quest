@@ -3,20 +3,21 @@
 
 | Lines | Heading |
 | --- | --- |
-| 89–95 | # Master backlog |
-| 96–378 | ## Where main is (Chapter 1 redesign) |
-| 379–393 | ## Register |
-| 394–415 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 416–436 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 437–449 | ## Phase 2 (plan section 4, T13 to T18) |
-| 450–472 | ## Phase 1 (plan section 3, T5 to T12) |
-| 473–486 | ## SS40–SS44 |
-| 487–504 | ## Story rows |
-| 505–523 | ## Reset section |
-| 524–538 | ## Still open |
-| 539–542 | ## Chapter 1 replot, recorded and not built |
-| 543–789 | ## Changelog |
+| 90–96 | # Master backlog |
+| 97–379 | ## Where main is (Chapter 1 redesign) |
+| 380–394 | ## Register |
+| 395–416 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 417–437 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 438–450 | ## Phase 2 (plan section 4, T13 to T18) |
+| 451–473 | ## Phase 1 (plan section 3, T5 to T12) |
+| 474–487 | ## SS40–SS44 |
+| 488–505 | ## Story rows |
+| 506–524 | ## Reset section |
+| 525–539 | ## Still open |
+| 540–543 | ## Chapter 1 replot, recorded and not built |
+| 544–790 | ## Changelog |
 <!-- /section-index -->
+2026-12-08 (Mops head-butts the Guardian board off the wall, branch `feat/pickup-guardian-board`, draft, do not merge until Brian says yes; Brian's decisions of 2026-12-08, Snack Quest Chat, in DECISIONS 2026-12-08). On pickup day, the first time at the vent room, Squatch waits at the grate with only his eyes showing (the escape night's old grate eyes, allowed for this scene only). Mops comes in and says "Wait here a moment." (NEXT), then, by itself in 4.6 s, runs to the IDEAS FOR GUARDIANS board, rears up (R2, 48 degrees, knees bent on his raised front legs), pounds the wall under it with his front hooves twice (two notes pop off and flutter down), rears back and head-butts the board: a hard stop, ink impact marks, the clang, and the board jolts, flies off the wall, tumbles and lands upside down on the floor by the desk. He stands proud. Squatch comes in and walks from the grate to the search wall (behind Mops, along the back of the floor, to the desk's left end; Brian on PR #208: "he should walk to board before he says ..."), facing it; the search wall (the HAVE YOU SEEN? flyers, the crossed-out planets, MARS, the baby photo) stays, the flyers glow, and he says "You really did look for other Sasquatches." (NEXT); Mops gives a small nod, no words. Then Mops says "Now. About that ship." (NEXT; Brian 2026-12-08 on PR #208: "and then transition to they open every crate now is awkward, how can we bridge it?", his pick). Then the vent room goes on as before. Mops is posed from the game's own drawing of him cut into pieces (`src/modules/pickup-guardian-board-art.js`); no new drawings, no new sounds (pop, hide, the bucket's clang), no new chips, no yellow. After the board is down the room is the new locked picture `docs/locked-rooms/vent-room-empty-v3.png` (v2 with the board off the wall, `tools/vent-room-v3-picture.mjs`), on pickup day only; the escape night keeps v2. Beats: `?beat=pickup:grate`, `pickup:headbutt`, `pickup:marswall`, `pickup:nod` (↺ goes back to the sneak into the big vent). Scene: `src/modules/pickup-guardian-board.js`. Test: `tests/pickup-guardian-board.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-05 (swipe Mop-Off score card, branch `side/overnight-playtest-fixes`, draft, not merged, do not merge until Brian says yes): the score card shows the instant the clock hits 0. Under the score, a win says "You beat the robots!" and a loss says "The robots won this time." Brian, 2026-12-07: "THE BOSSES ONLY COUNT FAST." is off this card. It is still said after GO ON. Test: `tests/mopoff-v2.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-07 (dress-up closet, branch `cursor/closet-refresh-93c9`, draft, not merged): 17 closet pieces. The space-villain mask is a frog mask. Yellow boots, cape, cone and boxers stay. The patch and snorkel sit on his eyes. The worn mustache is option 4 cut out of Brian's sheet (`docs/approved-art/closet/twirly-handlebar.png`), drawn on his face and on the shelf, curls at the peach edge, below his eyes. Boxers on his head flip upside down. Test: `tests/dress-up-closet.mjs`. Docs match main: yes. Not yet played by a person.
 2026-11-30 (`fix/no-vent-eyes`, draft, not merged): no Squatch eyes picture in any vent, grille or grate. The small round picture of his eyes at the grille that played twice in the escape night's vent room (after the lamp, after the note) is gone, with its drawing code and timing; the story goes on without it. Brian: "You still show eyes in the vent, which we've told you to get rid of numerous times." Tests: `tests/escape-vent.mjs` (walks the vent room with real input and reads state and pixels). Docs match main: yes. Not yet played by a person.
