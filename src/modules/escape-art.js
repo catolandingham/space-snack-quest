@@ -8,6 +8,7 @@
  * pictures are never redrawn: these are layers on top of them, or whole pictures of their own.
  * Every word comes from escape-lines.js; every place from escape-place.js.
  */
+import { roomImage } from "./picture-cutout.js";
 import { strokeBehindPeople } from "./drawn-bounds.js";
 import { FAMILY } from "./snack-name.js";
 import { drawBrochure, drawPawPrint } from "./evening-art.js";
@@ -463,7 +464,7 @@ export function drawVentDesk(ctx, t, { slip = "desk", glowSlip = false } = {}) {
 // flyers' HAVE YOU SEEN? and MARS (the picture's own), so it waits for NEXT.
 const BOARD_CROP = Object.freeze({ sx: 740, sy: 55, sw: 520, sh: 390 }); // picture pixels (1280 x 830)
 let ventPic = null;
-const ventPicture = () => (ventPic ||= typeof Image !== "undefined" ? Object.assign(new Image(), { src: VENT_ROOM.picture }) : null);
+const ventPicture = () => (ventPic ||= typeof Image !== "undefined" ? roomImage(VENT_ROOM.picture) : null);
 function wallPanel(ctx) {
   ctx.fillStyle = "#c3c9d4";
   ctx.fillRect(0, 0, 960, 640);
