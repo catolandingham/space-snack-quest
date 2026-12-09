@@ -4,25 +4,25 @@
 | Lines | Heading |
 | --- | --- |
 | 33–43 | # Space Snack Quest |
-| 44–51 | ## Hit Balloon (side game, not in Chapter 1) |
-| 52–61 | ## Spacesuit Parkour (in Chapter 1's party) |
-| 62–323 | ## Chapter 1 redesign (on main) |
-| 324–338 | ## Music credits |
-| 339–369 | ## Source and build |
-| 370–380 | ## Debug link |
-| 381–388 | ## Automatic checks |
-| 389–392 | ## Screen fit |
-| 393–418 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 419–430 | ## Scene 1 morning |
-| 431–434 | ## SKIP on the sing-along |
-| 435–438 | ## The morning's new order and lines that move on by themselves |
-| 439–442 | ## Chapter 1 kid robot |
-| 443–459 | ## Phase 1: kitchen and diner clarity |
-| 460–472 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 473–486 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 487–496 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 497–514 | ## Progression tests |
-| 515–541 | ## Left as they were |
+| 44–53 | ## Hit Balloon (side game, not in Chapter 1) |
+| 54–63 | ## Spacesuit Parkour (in Chapter 1's party) |
+| 64–325 | ## Chapter 1 redesign (on main) |
+| 326–340 | ## Music credits |
+| 341–371 | ## Source and build |
+| 372–382 | ## Debug link |
+| 383–390 | ## Automatic checks |
+| 391–394 | ## Screen fit |
+| 395–420 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 421–432 | ## Scene 1 morning |
+| 433–436 | ## SKIP on the sing-along |
+| 437–440 | ## The morning's new order and lines that move on by themselves |
+| 441–444 | ## Chapter 1 kid robot |
+| 445–461 | ## Phase 1: kitchen and diner clarity |
+| 462–474 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 475–488 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 489–498 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 499–516 | ## Progression tests |
+| 517–543 | ## Left as they were |
 <!-- /section-index -->
 2026-12-07 (the "More to find" card draws what he wears, branch `fix/more-to-find-outfit`, draft, do not merge until Brian says yes): Brian chose "Fix the dance tile" from the audit in PR #190 (docs/audit-closeup-outfit-2026-12-06.md). On the card after the party alarm, the dance tile and the small Squatch in the octopus hint now draw the pieces he is wearing (hat, shades, shirt, pants or boots), the same way the LOCKUP card and truth-or-fib already do (`partyWornLayers` + `drawOutfit`, in `art.squatch`, src/modules/party-after-alarm.js). With nothing on he is plain fur. The octopus hint is a dark shape, so there the outfit shows as its outline. No new art or words; the closet and its pieces are unchanged; src/game/ did not grow. Test: tests/more-to-find-outfit.mjs.
 2026-12-07 (close-ups draw only what he wears, branch `fix/closeup-outfit`, PR #192, draft, do not merge until Brian says yes): Brian, 2026-12-04: "shirt shouldn't show up in bar close up when he's stealing food or other scenes if he isn't wearing it." The snack bar close-up shows the orange spotted sleeve only while he wears the shirt (a shirt the alarm took is not drawn); otherwise the same arm is his brown fur. The other pictures of him draw what he wears now: the guard's hand on his shoulder keeps his shades and mustache over the startled face, the LOCKUP card shows him behind bars in his outfit, and the truth-or-fib buttons show him in costume. They use the closet's own helpers (`partyWornLayers`, `bodyWearsShirt`). No new words. Known flaw, not fixed: a top hat is cut off at the top of the LOCKUP cell window. Left as is by Brian: the small icons on the "more to find" card. Test: `closeup-outfit`.
@@ -42,6 +42,8 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 **New here?** Read [`docs/START-HERE.md`](docs/START-HERE.md). It names the four files that say what Chapter 1 should be, the ranked problem list, and the loop to follow. Brian's own messages are in [`docs/grok-archive/squatchbot-brian-words.md`](docs/grok-archive/squatchbot-brian-words.md).
 
 ## Hit Balloon (side game, not in Chapter 1)
+
+2026-12-07 (`feat/robot-dance`, draft): a hidden robot dance (Brian: "During hit balloon, if the player clicks robots stomach twice then game pauses and robot does robot dance while this song plays"). During a rally, two taps on the robot's stomach within 0.6 s freeze the game (balloon, score, clock, both players) and "Binary Solo" (`music/binary-solo.mp3`) plays once while the robot dances in place: its own picture stepped, lifted, tilted and turned on the beat, same size, no new art and no words. When the song ends play goes on from where it stopped. A tap on the stomach is never a walk, aim or swing; Space and Enter do not skip it. In the party's frame the party's sound is paused meanwhile (`src/modules/party-balloon.js`). Numbers: `ROBOT_DANCE` in `hit-balloon.html`. Test: `tests/hit-balloon-robot-dance.mjs`. Not yet played by a person.
 
 2026-12-06 (`side/hit-balloon`, PR #170, draft): Brian's three asks. (a) No slam on the serve: the first hit of a point that bonks the bare truss hard loses the point, for Squatch and for the robot (the robot never tries it); the banner reads "No slam on serve!" and the How to play card has the same line; later hits still slam. (b) The aim line starts at the balloon, grows as the player holds, and ends at the apex of the hit or at the truss if it would reach it; no marker on it. (c) The intro walk-up puts both players' feet on the stage top, and the outro has both hop down off the stage while the rig is hauled up, before onEnd. Tests: `tests/hit-balloon-stage.mjs`. Not yet played by a person.
 
@@ -323,7 +325,7 @@ The older Chapter 1 scenes are still in the program so a debug link such as `?sc
 
 ## Music credits
 
-Which plays where: `src/modules/music-picks.js`; the files and their credits: `music/CREDITS.txt`. Joe's theme (`main-theme-from-brian.mp3`) is Brian's friend Joe's song, used with Brian's yes. Floating in Space (`goating-in-space.mp3`, the new recording; its words sing "goating in space"), Brian's song made with Suno, 2026-11-26. Stormtop-Sylvania, Brian's song made with Suno, 2026-11-26. Mops's hum (`mops-hum.mp3`): recorded for the game by a family member, 2026-11-26, used with permission. The party's crowd (`sounds/party-crowd.mp3`): "Crowd of 50-60 People #1" by Joseph SARDIN, BigSoundBank.com, CC0. The voices (`sounds/voices/`): "Dialog vocal samples", OpenGameArt.org, CC0. Mops's goat bleat (`sounds/goat-bleat.mp3`): 1.2 s cut from Wikimedia Commons "Herd of goats bleating.ogg" by stephan, public domain.
+Which plays where: `src/modules/music-picks.js`; the files and their credits: `music/CREDITS.txt`. Joe's theme (`main-theme-from-brian.mp3`) is Brian's friend Joe's song, used with Brian's yes. Floating in Space (`goating-in-space.mp3`, the new recording; its words sing "goating in space"), Brian's song made with Suno, 2026-11-26. Stormtop-Sylvania, Brian's song made with Suno, 2026-11-26. Mops's hum (`mops-hum.mp3`): recorded for the game by a family member, 2026-11-26, used with permission. "Binary Solo" (`binary-solo.mp3`), Flight of the Conchords, 0:28, used at Brian's request (2026-12-07), for the hidden robot dance in Hit Balloon. The party's crowd (`sounds/party-crowd.mp3`): "Crowd of 50-60 People #1" by Joseph SARDIN, BigSoundBank.com, CC0. The voices (`sounds/voices/`): "Dialog vocal samples", OpenGameArt.org, CC0. Mops's goat bleat (`sounds/goat-bleat.mp3`): 1.2 s cut from Wikimedia Commons "Herd of goats bleating.ogg" by stephan, public domain.
 
 "Carefree" Kevin MacLeod (incompetech.com), Licensed under Creative Commons: By Attribution 4.0 License, http://creativecommons.org/licenses/by/4.0/  
 "Der Kleber Sting" Kevin MacLeod (incompetech.com), Licensed under Creative Commons: By Attribution 4.0 License, http://creativecommons.org/licenses/by/4.0/  
