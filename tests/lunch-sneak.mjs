@@ -13,12 +13,12 @@
  *     lunch; the bag flies to Mops's hoof, one heart, "My lunch! You're the best." (waits for NEXT); the wordless
  *     eating cutaway plays by itself (sandwich, then the bag, both eaten on screen);
  *   - "Squatch: go on", the left doorway outlined; walking there takes them both behind the snack counter, where he
- *     ducks into his ball (the approved L2 ball, never the squashed Squatch); Mops's one-snack line; "Squatch: grab
- *     one snack", TAKE · snack, the pie to his paw, eaten;
+ *     ducks into his ball (the approved L2 ball, never the squashed Squatch); no snack there (N9, Brian 2026-12-04:
+ *     the Day 2 snack is dropped: no one-snack line, no "grab one snack", no TAKE · snack);
  *   - beat 28 starts unchanged ("Universal Postal Service ship arriving!").
  * Also: the fairness rules of the sneak (lunch-sneak-place.js, computed with the game's own cone test), the one capture
  * rule (seen -> FUR! -> alarm -> guards -> hidden -> "They lost you."; caught -> LOCKUP -> the step restarts hidden in
- * the last place), a seen snack grab (the pie stays), ↺ at every part, no new words, sizes against the hall, nothing
+ * the last place), ↺ at every part, no new words, sizes against the hall, nothing
  * disappears without its cause, and the old lunch code is gone.
  *   node tests/lunch-sneak.mjs
  */
@@ -118,9 +118,6 @@ if (P) {
   g.check("leaving a hiding place while its watcher looks away, before his \"?\", gets him to the next place unseen (never near the \"!\")", fair.every((f) => f.worst < W.SEEN_TOO_LONG_SECONDS / 2), fair);
   g.check("going while the watcher looks is seen long enough for the \"!\"", danger.every((d) => d.seen >= W.SEEN_TOO_LONG_SECONDS), danger);
   g.check("one watcher a stretch: no cone reaches another stretch, or the free first move to the plant", other.length === 0, [...new Set(other)]);
-  // the snack: standing up for the grab is shorter than the "?" warning, his turn and the "?" to "!" time together
-  const up = P.LUNCH_PACE.up + P.LUNCH_PACE.reach + P.LUNCH_PACE.back;
-  g.check("the snack grab is fair: up for less than the warning, the turn and the seen time together", up < R.warn + R.turn + W.SEEN_TOO_LONG_SECONDS, { up });
   // the counter watcher, looking, sees Squatch standing behind the counter; turned away, he does not
   const cw = P.COUNTER_WATCHER,
     at = P.COUNTER_SPOTS.sq,
@@ -171,7 +168,7 @@ const run = !registered
         const snap = (name) => {
           ss.drawFrame();
           const d = beat.debug();
-          out.at[name] = { room: n.room, step: st().step, ch1Step: n.ch1Step, ctrl: !!n.ctrl, chip: ss.chipNow(), offer: offer(), cur: n.cur ? n.cur.k : "", sq: { x: n.sq.x, y: n.sq.y }, pose: st().pose, bag: st().bag, pie: st().pie, pies: st().pies, drew: d.drew ? JSON.parse(JSON.stringify(d.drew)) : null };
+          out.at[name] = { room: n.room, step: st().step, ch1Step: n.ch1Step, ctrl: !!n.ctrl, chip: ss.chipNow(), offer: offer(), cur: n.cur ? n.cur.k : "", sq: { x: n.sq.x, y: n.sq.y }, pose: st().pose, bag: st().bag, drew: d.drew ? JSON.parse(JSON.stringify(d.drew)) : null };
           ss.chipNow() && out.chips.push(ss.chipNow());
           offer() && out.buttons.push(offer());
           return out.at[name];
@@ -294,39 +291,18 @@ const run = !registered
         n.sq.x = 50;
         n.sq.y = 345;
         tick(0.2);
-        until(() => st().step === "one", 6);
-        until(() => n.cur && n.cur.k === "bub", 3);
-        snap("one");
-        out.oneLine = n.cur && n.cur.b ? { who: n.cur.b.who, text: n.cur.b.text } : null;
-        // Brian 2026-12-04 (review page, card 3): no counter close-up and no cutaway while Mops says it; one bubble over Mops in the room
-        ss.drawFrame();
-        out.oneView = (() => {
-          const b = ss.lastBubble, d = beat.debug().drew;
-          return { cur: n.cur ? n.cur.k : "", cutaway: !!n.cur && n.cur.k === "cutaway", closeUp: !!(d && d.closeUp), room: n.room, text: b ? b.text : "", box: b ? { x: b.x, y: b.y, w: b.w, h: b.h } : null, head: b ? b.head : null, extra: document.querySelectorAll("canvas").length };
-        })();
-        out.oneWaits = (() => {
-          tick(3);
-          return !!(n.cur && n.cur.k === "bub");
-        })();
-        next();
-        until(() => n.ctrl && st().step === "snack", 8);
-        snap("snack");
-        out.closeUp = beat.debug().drew && beat.debug().drew.closeUp;
-        out.snackView = { closeUp: !!out.closeUp, hasKey: "closeUp" in (beat.debug().drew || {}) };
-        out.snackWatcher = window.__lu.watcherNow(window.__lu.COUNTER_WATCHER, st().counterT).phase;
-        press();
-        tick(0.9);
-        snap("grab");
-        until(() => st().step === "chew", 3);
-        snap("chew");
-        until(() => n.cur && n.cur.k === "bub", 4);
+        // (N9, Brian 2026-12-04: no snack behind the counter; beat 28's first line comes as soon as they are there)
+        out.offersOnWay = [];
+        for (let i = 0; i < 8 * 20 && !(n.cur && n.cur.k === "bub"); i++) {
+          tick(0.05);
+          const o = ss.offerNow();
+          o && out.offersOnWay.push(o.verb + " · " + o.cap);
+        }
         snap("handoff");
         out.ship = n.cur && n.cur.b && n.cur.b.text === SHIP;
         out.words = n.log.slice(logFrom).filter((e) => e.k === "bub" || e.k === "card").map((e) => e.text);
         out.steps = beat.debug().steps;
         out.sounds = beat.debug().sounds;
-        // the hall after the lunch, drawn by the older program: the crates, and the plate with two pies left
-        out.after = { pies: st().pies, pie: st().pie };
         return out;
       },
       { SHIP },
@@ -358,20 +334,20 @@ if (run) {
   g.check("the eating cutaway plays by itself in 2 to 4 s: the sandwich eaten bite by bite, then the bag, both gone on screen", run.cutSecs >= 2 && run.cutSecs <= 4.0 && cut.length > 10 && cut[0].sandwich === 1 && cut[0].bag === 1 && sandwichGone && bagGone && sandwichGone.t < bagGone.t && cut.some((c) => c.bag > 0 && c.bag < 1), { secs: run.cutSecs, first: cut[0], sandwichGone, bagGone });
   g.check("chomps and crunches are heard with the bites", (run.sounds.chomp || 0) >= 3 && (run.sounds.crunch || 0) >= 3, run.sounds);
   g.check("after lunch: \"Squatch: go on\", the left doorway outlined, the bag eaten", A.back.chip === L["chip-back"] && A.back.drew && !!A.back.drew.outline && A.back.bag === "eaten", A.back);
-  g.check("behind the counter: ducked into his ball (the L2 ball), the plate glows, no chip; Mops says \"...you know the rule, grab one snack.\" (Brian's own words, chat 2026-11-26) in place of the thought bubble, waiting for NEXT", A.one.room === "hall" && A.one.pose === "ducked" && A.one.drew.low === "ball" && !A.one.ctrl && A.one.chip === "" && A.one.drew && A.one.drew.glow.length === 1 && !A.one.drew.thought && run.oneLine && run.oneLine.who === "mops" && run.oneLine.text === "...you know the rule, grab one snack." && L["mops-one-snack"] === run.oneLine.text && run.oneWaits, { one: A.one, line: run.oneLine, waits: run.oneWaits });
-  g.check("when Mops says \"...you know the rule, grab one snack.\" no counter close-up and no cutaway is open: it plays in the room view, one bubble over Mops, the words exact", run.oneView && run.oneView.cur === "bub" && !run.oneView.cutaway && !run.oneView.closeUp && run.oneView.room === "hall" && run.oneView.text === "...you know the rule, grab one snack." && !!run.oneView.head && !!run.oneView.box && run.oneView.box.y + run.oneView.box.h <= run.oneView.head.y + run.oneView.head.h && Math.max(0, run.oneView.head.y - (run.oneView.box.y + run.oneView.box.h), run.oneView.box.y - (run.oneView.head.y + run.oneView.head.h)) <= 80 && !run.snackView.hasKey, { oneView: run.oneView, snackView: run.snackView });
-  g.check("\"Squatch: grab one snack\" and TAKE · snack come up as the counter guest turns away", A.snack.chip === L["chip-snack"] && A.snack.offer === L["button-snack"] && run.snackWatcher === "away", { snack: A.snack, watcher: run.snackWatcher });
-  g.check("TAKE · snack: he stands up and takes ONE pie into his paw (two stay), then ducks and eats it", A.grab.pose === "up" && A.grab.pie === "paw" && A.grab.pies === 2 && A.chew.step === "chew" && run.after.pie === "eaten" && run.after.pies === 2, { grab: A.grab, chew: A.chew, after: run.after });
-  g.check("then beat 28, unchanged: \"Universal Postal Service ship arriving!\"", run.ship, A.handoff);
-  g.check("the steps in order", JSON.stringify(run.steps.filter((s) => ["walkin", "plant", "crate", "door", "tohall", "arrive", "give", "given", "back", "tocounter", "one", "snack", "grab", "chew", "handoff"].includes(s))) === JSON.stringify(["walkin", "plant", "crate", "door", "tohall", "arrive", "give", "given", "back", "tocounter", "one", "snack", "grab", "chew", "handoff"]), run.steps);
+  // N9 (Brian 2026-12-04: "What if we just dropped getting snack on day 2 enitrely? I think it reads dumb."): behind
+  // the counter there is no snack step, no one-snack line, no "grab one snack" chip, no TAKE · snack, nothing glows
+  g.check("N9: behind the counter he is ducked in his ball (the L2 ball), and beat 28 comes straight on: \"Universal Postal Service ship arriving!\"", run.ship && A.handoff.room === "hall" && A.handoff.drew.low === "ball" && !A.handoff.ctrl && A.handoff.chip === "", A.handoff);
+  g.check("N9: no snack on Day 2: never \"Squatch: grab one snack\", TAKE · snack or Mops's one-snack line, and nothing glows behind the counter", !run.chips.includes(L["chip-snack"]) && !run.buttons.includes(L["button-snack"]) && !run.offersOnWay.includes(L["button-snack"]) && !run.words.includes(L["mops-one-snack"]) && A.handoff.drew.glow.length === 0, { chips: [...new Set(run.chips)], buttons: [...new Set(run.buttons)], glow: A.handoff.drew.glow });
+  g.check("N9: the three snack lines are marked removed with Brian's words", ["mops-one-snack", "chip-snack", "button-snack"].every((id) => { const l = LUNCH_LINES.find((x) => x.id === id); return l && l.status === "removed" && l.source.includes("What if we just dropped getting snack on day 2"); }));
+  g.check("the steps in order", JSON.stringify(run.steps.filter((s) => ["walkin", "plant", "crate", "door", "tohall", "arrive", "give", "given", "back", "tocounter", "one", "snack", "grab", "chew", "handoff"].includes(s))) === JSON.stringify(["walkin", "plant", "crate", "door", "tohall", "arrive", "give", "given", "back", "tocounter", "handoff"]), run.steps);
   // no new words: every chip, button and line is a whole line of the lines file (or beat 28's first line)
-  const known = new Set([...LUNCH_LINES.map((l) => l.text), SHIP]);
+  const known = new Set([...LUNCH_LINES.filter((l) => l.status !== "removed").map((l) => l.text), SHIP]);
   const said = [...new Set([...run.chips, ...run.buttons, ...run.words])];
   g.check("no new words: every chip, button and line is a whole line of lunch-sneak-lines.js", said.every((t) => known.has(t)), said.filter((t) => !known.has(t)));
   g.check("the pending lines are not shown", !run.words.some((t) => PENDING.includes(t)), run.words);
   g.check("footsteps only through footfalls.js, and heard", (run.sounds.pad || 0) > 0, run.sounds);
 }
-g.check("the lines file names a status and a source for every line, all in the game before, decided or approved by Brian, but the goal words marked suggested (they wait for his yes) and the retired button", LUNCH_LINES.length >= 11 && LUNCH_LINES.every((l) => l.id && l.who && l.text && l.source && (["in-game", "decided", "approved"].includes(l.status) || (l.status === "suggested" && l.id === "chip-sneak") || (l.status === "retired" && l.id === "button-door"))));
+g.check("the lines file names a status and a source for every line, all in the game before, decided or approved by Brian, but the goal words marked suggested (they wait for his yes), the retired button and the three removed snack lines (N9)", LUNCH_LINES.length >= 11 && LUNCH_LINES.every((l) => l.id && l.who && l.text && l.source && (["in-game", "decided", "approved"].includes(l.status) || (l.status === "suggested" && l.id === "chip-sneak") || (l.status === "retired" && l.id === "button-door") || (l.status === "removed" && ["mops-one-snack", "chip-snack", "button-snack"].includes(l.id)))));
 
 // ---------- sizes against the hall ----------
 const sizes = !registered
@@ -386,11 +362,9 @@ const sizes = !registered
 if (sizes && P) {
   const S = P.LUNCH_SIZES,
     crate = P.LUNCH_PLACES.crate.box.y1 - P.LUNCH_PLACES.crate.box.y0,
-    pie = 36 * S.pie,
     bag = 68 * 0.88; // (home-morning-art.js MORNING_SIZES.bag.h, lunch-sneak-art.js BAG_IN_HALL)
   g.check("Squatch is 80% of the hall's grown-up; the guests are their approved heights", Math.abs(sizes.sq / sizes.adult - 0.8 * (48.5 / 45)) < 0.02 && sizes.teal === sizes.adult, sizes);
-  g.check("the crates are about Squatch's height (he hides behind them), the pies and the bag are big enough for a phone (over a third of him)", crate / sizes.sq > 0.7 && crate / sizes.sq < 1.2 && pie / sizes.sq > 0.4 && bag / sizes.sq > 0.33, { crate: crate / sizes.sq, pie: pie / sizes.sq, bag: bag / sizes.sq });
-  g.check("the plate is not under Squatch where he crouches (it is below his feet)", P.COUNTER_SPOTS.plate.y - 20 > P.COUNTER_SPOTS.sq.y, { plate: P.COUNTER_SPOTS.plate, sq: P.COUNTER_SPOTS.sq });
+  g.check("the crates are about Squatch's height (he hides behind them), the bag is big enough for a phone (over a third of him)", crate / sizes.sq > 0.7 && crate / sizes.sq < 1.2 && bag / sizes.sq > 0.33, { crate: crate / sizes.sq, bag: bag / sizes.sq });
 }
 
 // ---------- the one capture rule, and the restart ----------
@@ -458,17 +432,6 @@ const capture = !registered
       ss.tick(0.1);
       const l = st();
       out.restarted = { step: l.step, ch1Step: n.ch1Step, pose: l.pose, sqPose: n.sqPose, alarm: !!l.alarm, ctrl: n.ctrl, x: n.sq.x, y: n.sq.y, room: n.room };
-      // a seen snack grab: the pie stays on the plate, he ducks (hidden), the guards give up, TAKE · snack again
-      n.q = [];
-      n.cur = null;
-      ss.ch1JumpBeat(27);
-      ss.tick(0.05);
-      until(() => lu.watcherNow(lu.COUNTER_WATCHER, st().counterT).phase === "look", 8);
-      ss.offerNow() && ss.offerNow().f();
-      until(() => !!st().alarm, 2);
-      out.snackSeen = { alarm: !!st().alarm, pie: st().pie, pies: st().pies, pose: st().pose, chip: ss.chipNow() };
-      until(() => !st().alarm, 25);
-      out.snackAfter = { alarm: !!st().alarm, caught: !!(n.cur && n.cur.id === "jail"), step: st().step, ctrl: n.ctrl, offer: ((o) => (o ? o.verb + " · " + o.cap : ""))(ss.offerNow()) };
       return out;
     });
 if (capture) {
@@ -479,8 +442,6 @@ if (capture) {
   g.check("caught: the LOCKUP card names who saw him", capture.jail && capture.cause === "A tourist saw him.", { jail: capture.jail, cause: capture.cause });
   const r = capture.restarted;
   g.check("the section restarts at the last hiding place: hidden in the plant, no alarm, control, the crates next", r.room === "hall" && r.ch1Step === "lu-crate" && r.pose === "hidden" && !r.alarm && r.ctrl && Math.abs(r.x - 396) < 2, r);
-  g.check("a seen snack grab: the pie stays on the plate, he ducks (hidden), no \"hide\" chip", capture.snackSeen.alarm && capture.snackSeen.pie === "plate" && capture.snackSeen.pies === 3 && capture.snackSeen.pose === "ducked" && capture.snackSeen.chip === "", capture.snackSeen);
-  g.check("ducked behind the counter through the search: never caught, then TAKE · snack again", !capture.snackAfter.alarm && !capture.snackAfter.caught && capture.snackAfter.step === "snack" && capture.snackAfter.ctrl && capture.snackAfter.offer === L["button-snack"], capture.snackAfter);
 }
 
 // ---------- ↺ at every part ----------
@@ -509,14 +470,14 @@ const resets = !registered
       ss.tick(0.4);
       out.walkin = reset();
       // each step he controls
-      for (const s of ["plant", "crate", "door", "give", "back", "snack"]) {
+      for (const s of ["plant", "crate", "door", "give", "back"]) {
         fresh(22);
         beat.jump(s);
         for (let i = 0; i < 4; i++) ss.tick(0.05);
         n.sq.x += 30;
         out[s] = reset();
       }
-      // between steps: the walk to the hallway, the bag flying / the line / the cutaway, the walk to the counter, the grab
+      // between steps: the walk to the hallway, the bag flying / the line / the cutaway, the walk to the counter
       fresh(22);
       beat.jump("door");
       ss.tick(0.05);
@@ -545,19 +506,15 @@ const resets = !registered
       n.sq.x = 50;
       n.sq.y = 345;
       ss.tick(1.0);
+      out.toCounterStep = st().step;
       out.toCounter = reset();
-      fresh(22);
-      beat.jump("snack");
-      ss.tick(0.05);
-      ss.offerNow().f();
-      ss.tick(0.3);
-      out.grab = reset();
       return out;
     });
 if (resets) {
-  const bad = Object.entries(resets).filter(([k, r]) => typeof r === "object" && !(r.ctrl && ["plant", "crate", "door", "give", "back", "snack"].includes(r.step) && !r.inCone && r.ch1Step === "lu-" + r.step));
+  const bad = Object.entries(resets).filter(([k, r]) => r && typeof r === "object" && !(r.ctrl && ["plant", "crate", "door", "give", "back"].includes(r.step) && !r.inCone && r.ch1Step === "lu-" + r.step));
   g.check("↺ never strands him: at every part he gets control back on a step of the lunch, never standing in a cone", bad.length === 0, bad.length ? Object.fromEntries(bad) : resets);
   g.check("↺ in the eating cutaway goes back to GIVE · lunch (the bag back in his paw)", resets.inCutaway && resets.cutaway.step === "give", resets.cutaway);
+  g.check("↺ on the walk to the counter goes back to \"Squatch: go on\" (no snack step to go back to, N9)", resets.toCounterStep === "tocounter" && resets.toCounter.step === "back", { during: resets.toCounterStep, after: resets.toCounter });
 }
 
 // ---------- ↺ while the alarm's close-up is up; a chapter reset ----------

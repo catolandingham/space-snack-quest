@@ -110,9 +110,13 @@ const waitFor = async (r, ok, ms = 8000) => {
   g.check("Joe's theme plays through the master volume (it can fade on an iPhone)", s.warmVia === "gain", s.warmVia);
   await r.tap(148, 540);
   s = await waitFor(r, (s) => s.k === "card", 3000);
-  g.check("it keeps playing on the first card (Stormtop Cloud Resort)", s.k === "card" && s.id === "jupiter" && s.warmCue !== "" && s.warmPaused === false, s);
-  g.check("the first card plays Joe's theme, not Carefree (the home rotation is not started)", /main-theme-from-brian/.test(s.file) && !/carefree|morning\.mp3|rainbows/.test(s.file), s.file);
-  g.check("no snoring on the first card", !!s.ms && !s.ms.snoring, s.ms);
+  g.check("it keeps playing on the opening fur card (2026-12-08)", s.k === "card" && s.id === "ever" && s.warmCue !== "" && s.warmPaused === false, s);
+  g.check("no snoring on the opening fur card", !!s.ms && !s.ms.snoring, s.ms);
+  await r.tap();
+  s = await waitFor(r, (s) => s.k === "card" && s.id === "jupiter", 3000);
+  g.check("it keeps playing on the resort card (Stormtop Cloud Resort)", s.k === "card" && s.id === "jupiter" && s.warmCue !== "" && s.warmPaused === false, s);
+  g.check("the resort card plays Joe's theme, not Carefree (the home rotation is not started)", /main-theme-from-brian/.test(s.file) && !/carefree|morning\.mp3|rainbows/.test(s.file), s.file);
+  g.check("no snoring on the resort card", !!s.ms && !s.ms.snoring, s.ms);
   await r.tap();
   s = await waitFor(r, (s) => s.warmPaused !== false && s.ms && s.ms.breaths > 0, 6000);
   g.check('on "This is Squatch" the theme fades out and he snores softly', s.k === "card" && s.id === "squatch" && s.warmPaused !== false && s.ms.snoring && s.ms.breaths > 0, s);

@@ -3,17 +3,21 @@
  * "Remember that the janitor wants to be able to clean up the whole party afterward to maximize points."). Every place that
  * pays or shows a Chapter 1 star reads its number from here. Pure data: this file imports nothing, so any module may use it.
  *
- *   Party     10  snacks 2, dancing 3, group photo 2, cleaning up the whole party 3
+ *   Party      8  snacks 2, dancing 3, cleaning up the whole party 3 (the group photo pays no stars: Brian 2026-12-08, below)
  *   Sneaking  10  each of the 5 night walks 1, never caught 5
  *   Mop-Off    5  1 for each fifth of a perfect mop
- *   Secrets   16  2 for each of the 8 secrets
+ *   Secrets   18  2 for each of the 9 secrets
  *   Other      1  singing on time
+ *   Chapter   42
+ * Ranger Pip (Brian 2026-12-08) is the ninth secret and pays 2 like every other. To keep the chapter at 42 (Brian 2026-12-08 on PR #210:
+ * "Need to keep to 42, since hitchbhikers - think about wher else to cut?", then he picked "Group photo's 2"), the group photo's 2
+ * stars are cut; the photo itself plays as before.
  */
 export const STAR_SPLIT = Object.freeze({
-  party: Object.freeze({ snacks: 2, dance: 3, photo: 2, clean: 3 }),
+  party: Object.freeze({ snacks: 2, dance: 3, clean: 3 }),
   sneaking: Object.freeze({ walks: 5, each: 1, never: 5 }),
   mopoff: Object.freeze({ fifths: 5 }),
-  secrets: Object.freeze({ count: 8, each: 2 }),
+  secrets: Object.freeze({ count: 9, each: 2 }),
   other: Object.freeze({ sing: 1 }),
 });
 

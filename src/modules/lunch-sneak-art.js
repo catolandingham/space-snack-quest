@@ -1,25 +1,22 @@
 /**
- * The lunch sneak's own drawings (Chapter 1, beats 25 to 27). Every drawing here is a PLACEHOLDER in the game's style
- * (dark outlines, flat colours) until Brian approves a look: the stack of two crates in the hall, the plate of Moon
- * Pies on the snack counter's end, the dashed goal line round a thing it draws itself, one heart, his arm reaching over the counter, and
- * Mops's wet streaks, look cone and hearts in the hallway. The lunch bag is the home morning's (home-morning-art.js), the snack cake is the party's snack
- * (party-snacks-art.js).
+ * The lunch sneak's own drawings (Chapter 1, beats 25 and 26). Every drawing here is a PLACEHOLDER in the game's style
+ * (dark outlines, flat colours) until Brian approves a look: the stack of two crates in the hall, the dashed goal line
+ * round a thing it draws itself, one heart, and Mops's wet streaks, look cone and hearts in the hallway. The lunch bag
+ * is the home morning's (home-morning-art.js). (The plate of snack cakes on the counter's end and his arm reaching
+ * for one went with beat 27, N9: the counter shows what the party left, day2-counter.js.)
  */
 import { clipToRoomFrame } from "./room-frame.js";
 import { firstSightHearts } from "./mops-hearts.js";
 import { drawMopsHeart } from "./heart-art.js";
-import { drawSnack } from "./party-snacks-art.js";
 import { drawLunchBag } from "./home-morning-art.js";
 import { armEnds } from "./squatch-art.js";
 import { highlightBox } from "./outline.js";
-import { LUNCH_PLACES, COUNTER_SPOTS, LUNCH_SIZES } from "./lunch-sneak-place.js";
+import { LUNCH_PLACES } from "./lunch-sneak-place.js";
 
 const LU_INK = "#1e2430";
 const CARD = "#c99a5b",
   CARD_DARK = "#a97b42",
-  TAPE = "#e8d6a8",
-  PLATE = "#fffdf8",
-  FUR = "#6b4428";
+  TAPE = "#e8d6a8";
 
 function luBox(ctx, x, y, w, h, fill, line) {
   ctx.beginPath();
@@ -65,23 +62,6 @@ export function drawCrates(ctx) {
   luCrate(ctx, b.x0 + w * 0.12, b.y0, w * 0.76, h * 0.46);
   return b;
 }
-
-/** The plate of snack cakes on the counter's end: `n` pies stacked on it (3, then 2 once he has taken one). */
-export function drawPlate(ctx, n) {
-  const p = COUNTER_SPOTS.plate,
-    s = LUNCH_SIZES.plate;
-  ctx.beginPath();
-  ctx.ellipse(p.x, p.y, s.w / 2, s.h / 2, 0, 0, Math.PI * 2);
-  ctx.fillStyle = PLATE;
-  ctx.fill();
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = LU_INK;
-  ctx.stroke();
-  for (let i = 0; i < n; i++) drawSnack(ctx, "pie", p.x, pieY(i), LUNCH_SIZES.pie);
-  return { x0: p.x - s.w / 2, x1: p.x + s.w / 2, y0: pieY(Math.max(0, n - 1)) - 18 * LUNCH_SIZES.pie, y1: p.y + s.h / 2 };
-}
-/** Where pie `i` (0 at the bottom) sits in the stack on the plate. */
-export const pieY = (i) => COUNTER_SPOTS.plate.y - 5 - i * 11;
 
 /**
  * The one highlight (Brian 2026-11-26: "So E, but thicker, but not quite as thick as A"; outline.js): the dashed gold
@@ -184,52 +164,3 @@ export function drawHeartsUp(ctx, x, y, age) {
     ctx.restore();
   }
 }
-
-/** His near arm reaching from his shoulder to (tx, ty), furry, outlined (standing up at the counter). */
-export function drawReach(ctx, x, y, f, scale, tx, ty) {
-  const sh = { x: x + f * 10 * scale, y: y - 18 * scale };
-  ctx.save();
-  ctx.lineCap = "round";
-  ctx.beginPath();
-  ctx.moveTo(sh.x, sh.y);
-  ctx.lineTo(tx, ty);
-  ctx.lineWidth = 4.2 * scale + 4;
-  ctx.strokeStyle = LU_INK;
-  ctx.stroke();
-  ctx.lineWidth = 4.2 * scale;
-  ctx.strokeStyle = FUR;
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(tx, ty, 2.6 * scale, 0, Math.PI * 2);
-  ctx.fillStyle = "#f4c39a";
-  ctx.fill();
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = LU_INK;
-  ctx.stroke();
-  ctx.restore();
-}
-/** One snack cake (in his paw, or flying from the plate to it). */
-export function drawPie(ctx, x, y, k = 1) {
-  drawSnack(ctx, "pie", x, y, LUNCH_SIZES.pie * k);
-}
-
-// ---------- the outline's source: the plate alone on a plain floor, once ----------
-// (the crates have no outline: only the hallway doorway is lit up in the sneak, Brian 2026-11-26)
-const LU_SOURCES = {};
-/** A canvas the size of the game picture with only `id` ("plate") drawn, for the dashed goal outline. */
-export function lunchOutlineSource(id) {
-  if (LU_SOURCES[id]) return LU_SOURCES[id];
-  if (typeof document === "undefined") return null;
-  const c = document.createElement("canvas");
-  c.width = 960;
-  c.height = 640;
-  const ctx = c.getContext("2d", { willReadFrequently: true });
-  ctx.fillStyle = "#e8e3d9";
-  ctx.fillRect(0, 0, 960, 640);
-  drawPlate(ctx, 3);
-  return (LU_SOURCES[id] = c);
-}
-/** The box the dashed outline traces the drawn plate inside (a little bigger than it, nothing else in it). */
-export const LUNCH_TRACE = Object.freeze({
-  plate: Object.freeze({ x0: COUNTER_SPOTS.plate.x - LUNCH_SIZES.plate.w / 2 - 10, x1: COUNTER_SPOTS.plate.x + LUNCH_SIZES.plate.w / 2 + 10, y0: pieY(2) - 30, y1: COUNTER_SPOTS.plate.y + 20 }),
-});

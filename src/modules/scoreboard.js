@@ -4,7 +4,7 @@
  * one-screen exception to the 2026-11-23 "always show controls" rule), and one NEXT sits on the board itself.
  *
  * Four rows (Brian 2026-11-29, pick B), each "earned / possible", then the chapter score and NEXT: Party (snacks, dancing,
- * group photo, cleaning up), Sneaking (never seen at night, never caught), Mop-Off, and Secrets (n / total found, their
+ * cleaning up; the group photo pays no stars since 2026-12-08), Sneaking (never seen at night, never caught), Mop-Off, and Secrets (n / total found, their
  * points). Tap a row to open it in place (one at a time): its parts in small grey text with how to get the rest of any part
  * that is not full; Secrets opens one riddle for the next secret not found, and tapping the riddle shows the next.
  * Page text, no yellow, no "?" buttons.
@@ -14,12 +14,11 @@ import { eggsFound, onTallyCard, setBoardSync, setOnEggFound, currentStep, finis
 import { hintCard } from "./egg-hint-cards.js";
 import { menuScreen } from "./menu-screen.js";
 import { SNACK_STARS } from "./party-snacks.js";
-import { PHOTO_BONUS } from "./party-photo.js";
 import { CLEAN } from "./party-cleanup.js";
 import { STAR_SPLIT, ROW_MAX, CHAPTER_MAX } from "./star-split.js";
 import { SING } from "./morning-dance.js";
 
-/** Each secret pays this (2 of the 42, Brian 2026-12-01). The drawing's stars are paid by pickup.js itself. */
+/** Each secret pays this (2 stars, Brian 2026-12-01; the chapter total is star-split.js CHAPTER_MAX). The drawing's stars are paid by pickup.js itself. */
 export const SECRET_STARS = STAR_SPLIT.secrets.each;
 /** The Mop-Off pays 1 star for each fifth of a perfect mop (5 in all, Brian 2026-12-01), from its best MOPS percent. */
 export const MOPOFF_MAX = STAR_SPLIT.mopoff.fifths;
@@ -41,7 +40,6 @@ export const NEVER_CAUGHT_WORDS = Object.freeze({
 export const SKILL_ROWS = Object.freeze([
   Object.freeze({ id: "snacks", label: "Stealing snacks", max: SNACK_STARS, how: "Take every snack from the party bar." }),
   Object.freeze({ id: "dance", label: "Dancing", max: STAR_SPLIT.party.dance, how: "Hit every spot, then dance faster." }),
-  Object.freeze({ id: "photo", label: "Group photo", max: PHOTO_BONUS, how: "Get everyone into the party photo." }),
   Object.freeze({ id: "clean", label: "Cleaning up", max: CLEAN.bonus, how: "Clean every bit of fur off the hall." }),
   Object.freeze({ id: "mopoff", label: "Mop-Off", max: MOPOFF_MAX, how: "Mop more of the floor than the robots." }),
   Object.freeze({ id: "sneak", label: "Never seen at night", max: SNEAK_WALKS.length * SNEAK_EACH, how: "Cross every night walk without a ?" }),
@@ -76,7 +74,8 @@ export function migrateLedger(led, sneaks) {
   const out = { ...o };
   out.snacks = share(o.snacks, 50, STAR_SPLIT.party.snacks);
   out.dance = share(o.dance, 250, STAR_SPLIT.party.dance);
-  out.photo = share(o.photo, 25, STAR_SPLIT.party.photo);
+  // (the group photo pays no stars since 2026-12-08: an old save's photo points are dropped)
+  delete out.photo;
   out.clean = share(o.clean, 20, STAR_SPLIT.party.clean);
   out.mopoff = share(o.mopoff, 100, MOPOFF_MAX);
   out.sneak = Math.min(SNEAK_WALKS.length * SNEAK_EACH, SNEAK_WALKS.filter((w) => (sneaks || {})[w]).length * SNEAK_EACH);
@@ -201,7 +200,7 @@ export function boardRows(inp) {
   const sum = (ids) => ({ got: ids.reduce((n, id) => n + by(id).got, 0), max: ids.reduce((n, id) => n + by(id).max, 0) });
   const grp = (id, label, ids) => ({ id, label, ...sum(ids), parts: ids.map(part) });
   const groups = [
-    grp("party", BOARD_WORDS.groups.party, ["snacks", "dance", "photo", "clean"]),
+    grp("party", BOARD_WORDS.groups.party, ["snacks", "dance", "clean"]),
     grp("sneaking", BOARD_WORDS.groups.sneaking, ["sneak", "never"]),
     grp("mopoff", BOARD_WORDS.groups.mopoff, ["mopoff"]),
     { id: "secrets", label: secrets.label, got: secrets.got, max: secrets.max, found: secrets.found, total: secrets.total, parts: [] },
