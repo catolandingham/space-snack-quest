@@ -830,6 +830,148 @@ function layoutForScreen(canvas) {
   // The phone shows this same 960 by 640 court. It is not stretched.
 }
 
+// =====================================================================
+// SOUND EFFECTS (Brian 2026-12-08, "Sound effects (Recommended)": "a soft boop when the balloon is hit, a swish on a
+// swing, a little chime on a point, a low buzz on a miss"). Made here with Web Audio, no sound files, in the style of the
+// game's sound kit (src/modules/party-board-sounds.js: oscillators and filtered noise, short envelopes that start
+// silent, so nothing clicks). The kit is an ES module and this page is one self-contained classic script, so the few
+// pieces it needs are written out here instead of imported.
+// =====================================================================
+const HB_SFX_LEVEL = {
+  alone: 0.5,     // on its own page: under the effects level of the game (sound-mix.js MIX.effects 1), kept gentle for a kid
+  party: 0.3,     // in the party's frame the band plays behind it (its music at MIX.music 0.8): about 4 dB lower, so it sits under the band
+};
+const HB_SFX = (function () {
+  const NOISE = new WeakMap();
+  function noise(c) {           // pink noise, made once per audio clock
+    let b = NOISE.get(c);
+    if (b) return b;
+    const len = Math.floor(c.sampleRate * 1);
+    b = c.createBuffer(1, len, c.sampleRate);
+    const d = b.getChannelData(0);
+    let b0 = 0, b1 = 0, b2 = 0;
+    for (let i = 0; i < len; i++) {
+      const w = Math.random() * 2 - 1;
+      b0 = 0.99765 * b0 + w * 0.099046; b1 = 0.963 * b1 + w * 0.2965164; b2 = 0.57 * b2 + w * 1.0526913;
+      d[i] = (b0 + b1 + b2 + w * 0.1848) * 0.2;
+    }
+    NOISE.set(c, b);
+    return b;
+  }
+  // Silent before it starts, up to v over a, down to silence by d.
+  function env(g, t, a, d, v) {
+    v = Math.max(v, 0.0002);
+    g.gain.value = 0.0001;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(v, t + a);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(d, a + 0.01));
+  }
+  // One note: { t, f, f1 (slides to), d, v, a, type, lp (a soft low-pass, Hz) }
+  function tone(A, o) {
+    const c = A.c, t = o.t, d = o.d || 0.2, os = c.createOscillator(), g = c.createGain();
+    os.type = o.type || 'sine';
+    os.frequency.setValueAtTime(o.f, t);
+    if (o.f1) os.frequency.exponentialRampToValueAtTime(o.f1, t + d);
+    env(g, t, o.a || 0.01, d, o.v == null ? 0.2 : o.v);
+    let last = os;
+    if (o.lp) { const fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = o.lp; fl.Q.value = 0.5; os.connect(fl); last = fl; }
+    last.connect(g);
+    g.connect(A.o);
+    os.start(t);
+    os.stop(t + d + 0.05);
+  }
+  // A puff of filtered noise: { t, f, f1 (the filter slides to), q, d, v, a }
+  function nz(A, o) {
+    const c = A.c, t = o.t, d = o.d || 0.2, src = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
+    src.buffer = noise(c);
+    src.loop = true;
+    fl.type = 'bandpass';
+    fl.frequency.setValueAtTime(o.f || 1000, t);
+    if (o.f1) fl.frequency.exponentialRampToValueAtTime(o.f1, t + d);
+    fl.Q.value = o.q == null ? 1 : o.q;
+    env(g, t, o.a || 0.01, d, o.v == null ? 0.2 : o.v);
+    src.connect(fl); fl.connect(g); g.connect(A.o);
+    src.start(t, Math.random() * 0.5);
+    src.stop(t + d + 0.05);
+  }
+  const midi = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  return {
+    // A soft, round boop: a sine that drops a little, with a quiet soft thump of air. `hard` (0..1, how long the swing
+    // was held) lifts its pitch from about 250 Hz to about 375 Hz.
+    boop(A, t, hard) {
+      const k = Math.max(0, Math.min(1, hard || 0)), f = 250 * Math.pow(1.5, k);
+      tone(A, { t, f, f1: f * 0.62, d: 0.17, v: 0.36, a: 0.006 });
+      tone(A, { t, f: f * 2, f1: f * 1.3, d: 0.07, v: 0.05, a: 0.004 });
+      nz(A, { t, f: 420, q: 0.8, d: 0.06, v: 0.08, a: 0.004 });
+    },
+    // A short airy swish: noise through a filter that sweeps up, fading in and out.
+    swish(A, t) {
+      nz(A, { t, f: 700, f1: 2600, q: 0.9, d: 0.16, v: 0.22, a: 0.04 });
+    },
+    // A small bright chime: two bell notes, a third apart. Squatch's point goes up (C6 then E6); the robot's point is
+    // the same chime, lower, softer and going down (E5 then C5), so a kid can tell who scored.
+    chime(A, t, who) {
+      const notes = who === 1 ? [76, 72] : [84, 88], v = who === 1 ? 0.1 : 0.13;
+      notes.forEach((m, i) => {
+        const at = t + i * 0.1;
+        tone(A, { t: at, f: midi(m), d: 0.5, v, a: 0.004 });
+        tone(A, { t: at, f: midi(m) * 2.76, d: 0.18, v: v * 0.22, a: 0.002 });   // a faint bell partial on top
+      });
+    },
+    // A low soft buzz: a gently low-passed sawtooth that sags a little, about G2.
+    buzz(A, t) {
+      tone(A, { t, f: 98, f1: 82, d: 0.32, v: 0.2, a: 0.02, type: 'sawtooth', lp: 420 });
+      tone(A, { t, f: 98, f1: 82, d: 0.32, v: 0.12, a: 0.02 });
+    },
+  };
+})();
+// The page's one audio clock for the effects. It is made on the player's first tap or key (browsers allow sound only
+// then), so nothing sounds before it. Tests: window.hbSfx lists every effect that played, as { name, at, level, arg }.
+const HB_SOUND = (function () {
+  const EMBED = typeof window !== 'undefined' && window.parent !== window && /(?:\?|&)embed=1(?:&|$)/.test((window.location && window.location.search) || '');
+  let c = null, out = null, gone = false;
+  if (typeof window !== 'undefined') window.hbSfx = [];
+  function unlock() {
+    if (gone || typeof window === 'undefined') return;
+    try {
+      if (!c) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        c = new AC();
+        out = c.createGain();
+        out.gain.value = EMBED ? HB_SFX_LEVEL.party : HB_SFX_LEVEL.alone;
+        out.connect(c.destination);
+      }
+      if (c.state !== 'running' && c.resume) Promise.resolve(c.resume()).catch(() => {});
+    } catch (_) { c = null; }
+  }
+  // In the party's frame the game's own sound button rules: when the player has turned sound off there, no effects.
+  function partyMuted() {
+    if (!EMBED) return false;
+    try { const e = window.parent.SSQ && window.parent.SSQ.engine && window.parent.SSQ.engine(); return !!(e && e.soundState && e.soundState() === 'muted'); } catch (_) { return false; }
+  }
+  function close() {
+    gone = true;
+    if (c) { try { c.close(); } catch (_) { /* fine */ } }
+    c = null;
+  }
+  if (typeof window !== 'undefined') {
+    window.addEventListener('pointerdown', unlock, true);
+    window.addEventListener('keydown', unlock, true);
+    window.addEventListener('pagehide', close);
+  }
+  return {
+    play(name, arg, after) {
+      if (!c || gone || c.state !== 'running' || partyMuted()) return;
+      try {
+        HB_SFX[name]({ c, o: out }, c.currentTime + 0.005 + (after || 0), arg);
+        const log = window.hbSfx;
+        if (log) { log.push({ name, at: performance.now(), level: out.gain.value, arg: arg == null ? null : arg }); if (log.length > 200) log.shift(); }
+      } catch (_) { /* no sound: the game goes on */ }
+    },
+  };
+})();
+
 // startHitBalloon(canvas, { onEnd }) -> { stop() }
 // onEnd is called with { won: true/false, score: [squatch, robot] } when NEXT is pressed.
 function startHitBalloon(canvas, options) {
@@ -1019,6 +1161,8 @@ function startHitBalloon(canvas, options) {
     S.pointWinner = winner; S.screen = 'point'; S.pause = T.pointPause;
     S.scorePop = 1; S.lineFlash = reason === 'low' ? 1 : 0;
     if (reason === 'floor' || reason === 'pop') spawnPop(ball.x, ball.y);
+    sfx('buzz');                         // the miss: the balloon is down (or popped, or short of the line)
+    sfx('chime', winner, 0.22);          // then the point: Squatch's chime goes up, the robot's is lower and goes down
     ball.live = false; robotPlan = null;
     players.forEach(p => { p.charging = false; p.charge = 0; });
   }
@@ -1028,6 +1172,11 @@ function startHitBalloon(canvas, options) {
       const a = (i / 12) * Math.PI * 2 + rand(-0.2, 0.2);
       pops.push({ x, y, vx: Math.cos(a) * rand(80, 220), vy: Math.sin(a) * rand(80, 220) - 80, life: 1, r: rand(5, 11) });
     }
+  }
+  // A sound effect (HB_SOUND), never while the robot dances, after the match is over or after the game has stopped.
+  function sfx(name, arg, after) {
+    if (stopped || S.dance || S.ended) return;
+    HB_SOUND.play(name, arg, after);
   }
   function pressButton() {
     if (S.cut) return;
@@ -1132,6 +1281,7 @@ function startHitBalloon(canvas, options) {
     if (!p.charging) return;
     const frac = clamp(p.charge / T.chargeTime, 0, 1);
     p.charging = false; p.charge = 0; p.swing = 0.25;
+    sfx('swish');                                                            // every swing, a miss too
     if (S.screen !== 'play' || !ball.live || S.turn !== i) return;          // not your turn: just a swing
     if (Math.hypot(ball.x - p.x, ball.y - PAW_Y) > reachOf(i)) return;       // out of reach: a miss
     const power = hitPower(frac, p);
@@ -1144,6 +1294,7 @@ function startHitBalloon(canvas, options) {
       vx = launched.vx; vy = launched.vy;
     }
     ball.vx = vx; ball.vy = vy;
+    sfx('boop', frac);                                                       // a hit: a little higher the harder it was
     if (i === 0) S.serveWait = false;   // the serve hit unlocks walking
     S.lastHit = { i, frac, tilt: p.tilt, power, x: ball.x, y: ball.y, mul: S.rallyMul };
     if (S.smash) { S.smashRet[S.smashBy] += 1; S.smash = false; }      // the smash was returned
