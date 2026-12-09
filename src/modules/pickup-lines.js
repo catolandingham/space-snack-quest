@@ -148,7 +148,7 @@ pkLine("chip-sneak-home", "chip", "Squatch: walk home with Mops", "removed", "Br
     pkLine("button-wear-jacket", "button", "PUT ON · jacket", "removed", "Brian 2026-12-08: \"no need for individual instructions on putting on boomerangs, etc. - obvious to just put on all 3\" (the dress-up is the party closet's drag and drop, with no goal line and no PUT ON button)"),
     pkLine("meter", "paper", "Disguised enough", "in-game", "dress-up.js (the party's meter; decided for the costume: story pass 53-61, decided list)"),
     pkNew("chip-bleat", "chip", "Squatch: practice your bleat", 56),
-    pkNew("button-bleat-mops", "button", "BLEAT · Mops", 56, "the pass says only BLEAT; every button reads VERB · thing"),
+    pkLine("button-bleat-mops", "button", "PRACTICE · bleat", "approved", "Brian 2026-12-08, Snack Quest Chat: \"why does it say bleat mops? mops is the goat\"; he picked \"PRACTICE · bleat\" (was \"BLEAT · Mops\", filled in to fit VERB · thing, never his words)"),
     pkPend("sq-bleat-1", "sq", "Weee-RAWWR!", 56, "NEW, the first press"),
     pkLine("mops-less-roar", "mops", "More bleat. Less roar.", "in-game", PK_WALK + "56 (decided, in the game today)"),
     pkR7("sq-cant-bleat", "sq", "I can't bleat. I'm a Sasquatch.", "P", 133, "r6 6:23; replaces \"Sasquatches don't weent.\""),

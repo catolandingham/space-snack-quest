@@ -1103,7 +1103,7 @@ export function createPickup(bridge) {
     go("dressed", { cu: "", bleats: 0 });
     e.queue([wait(0.6), e.run(() => (go("practice"), control("chip-bleat")))]);
   }
-  // BLEAT · Mops: the first is a roar with a squeak on the end; the second is closer; the third is a bleat, more or less
+  // PRACTICE · bleat: the first is a roar with a squeak on the end; the second is closer; the third is a bleat, more or less
   function practice() {
     const e = E(),
       l = L();
