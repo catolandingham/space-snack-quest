@@ -50,9 +50,9 @@ export const WATCHERS = Object.freeze([
   // up to the doorway
   Object.freeze({ id: "camera", x: 500, y: 420, away: -2.2, look: -0.32, at: 0.6, guards: "crate-door" }),
 ]);
-// (its clock starts as they come into the hall: it is looking at the counter as Squatch ducks, and turns away as Mops's
-// picture bubble ends, so TAKE · snack first comes up as he looks away)
-export const COUNTER_WATCHER = Object.freeze({ id: "robot", x: 742, y: 500, away: Math.PI, look: 0.02, at: 3.2, guards: "snack" });
+// (its clock starts as they come into the hall: it is looking at the counter as Squatch ducks; beat 28's walk out turns
+// its look toward the doorway, COUNTER_WATCHER_WALKOUT. It guarded the Day 2 snack, dropped by N9, 2026-12-04.)
+export const COUNTER_WATCHER = Object.freeze({ id: "robot", x: 742, y: 500, away: Math.PI, look: 0.02, at: 3.2, guards: "counter" });
 /**
  * Beat 28's walk out (Brian 2026-11-27, finish plan: "one lunch guest's cone sweeps toward the doorway now and then, so
  * standing up at the wrong moment can get him caught"; r5 0:20): while Squatch waits behind the counter to walk out, the
@@ -125,18 +125,16 @@ export function watcherNow(w, t) {
   return { phase: "back", k, a: turn(w.look, w.away, k) };
 }
 
-// ---------- beat 27: behind the snack counter ----------
+// ---------- behind the snack counter (before beat 28) ----------
 /**
  * The service aisle between the counter and the right wall (hall v2: the counter's top 1085 to 1145 picture pixels
  * wide, the aisle 1145 to 1235, closed at the bottom by the counter's end). Mops waits at its top, Squatch below him
- * by the counter's end, where the plate of snack cakes (PLACEHOLDER) sits.
+ * by the counter's end.
  */
 export const AISLE = Object.freeze({ x0: 862, x1: 924, y0: 352, y1: 548 });
 export const COUNTER_SPOTS = Object.freeze({
   mops: Object.freeze({ x: 893, y: 396 }),
   sq: Object.freeze({ x: 893, y: 506 }),
-  // the plate on the counter's end, right of and below the snack cake painted on the counter
-  plate: Object.freeze({ x: 884, y: 572 }),
   // walking in from the hallway doorway, down the aisle
   in: Object.freeze({ x: 952, y: 312 }),
   top: Object.freeze({ x: 893, y: 336 }),
@@ -189,11 +187,6 @@ export const LUNCH_PACE = Object.freeze({
   heart: 0.9,
   eat: 3.8, // the wordless eating cutaway
   mopsWalk: 170,
-  up: 0.3,
-  reach: 0.45,
-  back: 0.35,
-  down: 0.3,
-  chew: 1.2,
 });
 /** Sizes (game pixels; PLACEHOLDERS), read against the hall's grown-up (adultPxFor("hall"), about 93) and Squatch. */
-export const LUNCH_SIZES = Object.freeze({ crate: Object.freeze({ w: 84, h: 74 }), pie: 1.25, plate: Object.freeze({ w: 86, h: 20 }) });
+export const LUNCH_SIZES = Object.freeze({ crate: Object.freeze({ w: 84, h: 74 }) });

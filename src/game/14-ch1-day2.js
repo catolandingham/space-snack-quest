@@ -209,12 +209,12 @@
         // the home morning (home-morning.js), awake beside the rocket; 23: the lunch goal by the wardrobe (LOOK · calendar)
         ((n.room = "closet"), (n.scene = "QB"), ch1Day2Begin(!0));
         b === 23 && hmBeat() && hmBeat().jump("cal");
-      } else if (b >= 25 && b <= 27) {
-        // the lunch sneak (lunch-sneak.js): 25 at its start in the hall, 26 in the hallway, 27 behind the counter
-        ((n.scene = "QB"), luBeat() && luBeat().jump(["plant", "give", "snack"][b - 25]));
-      } else if (b >= 28 && b <= 36) {
-        // the loading bay (loading-bay.js): 28 behind the counter, 29 hiding, then each beat's first part
-        ((n.scene = "QB"), bayBeat() && bayBeat().jump(["pa", "hallway", "robots", "promise", "peek", "take", "talkto", "spit", "walkby"][b - 28]));
+      } else if (b >= 25 && b <= 26) {
+        // the lunch sneak (lunch-sneak.js): 25 at its start in the hall, 26 in the hallway
+        ((n.scene = "QB"), luBeat() && luBeat().jump(["plant", "give"][b - 25]));
+      } else if (b >= 27 && b <= 36) {
+        // the loading bay (loading-bay.js): 27 (its snack dropped, N9) ducked behind the counter, 28 the PA there, 29 hiding, then each beat's first part
+        ((n.scene = "QB"), bayBeat() && bayBeat().jump(["counter", "pa", "hallway", "robots", "promise", "peek", "take", "talkto", "spit", "walkby"][b - 27]));
       } else if ((b >= 37 && b <= 42) || (b >= 138 && b <= 145)) {
         // the evening and night one (evening.js BEAT_STEP): 37 the hallway wall ... 42 out of bed at night; 138 to 145 the steps between
         ((n.scene = "QB"), evBeat() && evBeat().jumpBeat(b));

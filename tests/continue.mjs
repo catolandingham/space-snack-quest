@@ -81,7 +81,7 @@ g.check("nothing saved: Chapter 1 starts at the morning, with no Continue screen
 await page.evaluate(() => {
   const c = window.SSQ.ch1Continue;
   c.begin("lunch");
-  window.SSQ.beat("ch1-lunch").jump("snack");
+  window.SSQ.beat("ch1-lunch").jump("back");
   window.__ss.tick(0.05);
 });
 const saved = await page.evaluate(() => ({
@@ -89,7 +89,7 @@ const saved = await page.evaluate(() => ({
   where: window.SSQ.ch1Continue.where(),
   step: window.__ss.op.ch1Lunch && window.__ss.op.ch1Lunch.step,
 }));
-g.check("a later lunch checkpoint saves the lunch part", saved.id === "lunch" && saved.where === "lunch" && saved.step === "snack", saved);
+g.check("a later lunch checkpoint saves the lunch part", saved.id === "lunch" && saved.where === "lunch" && saved.step === "back", saved);
 
 await page.reload({ waitUntil: "domcontentloaded" });
 await page.waitForFunction(() => window.__ss && window.__ss.op && window.SSQ && window.SSQ.engine(), { timeout: 15000 });
@@ -111,7 +111,7 @@ g.check("each tile shows its own still (every picture loaded, none the same)", m
 g.check("Start over is smaller than the big button, and last", menu.over.css.h < menu.cont.css.h && menu.over.y > menu.cont.y, { over: menu.over, cont: menu.cont });
 await page.screenshot({ path: join(shotDir, "continue-375.png") });
 
-// Continue starts at the lunch part's first checkpoint, not the snack step that was saved from.
+// Continue starts at the lunch part's first checkpoint, not the later step ("go on") that was saved from.
 await clickGame(page, menu.cont.x + menu.cont.w / 2, menu.cont.y + menu.cont.h / 2);
 await page.evaluate(() => window.__ss.tick(0.05));
 const back = await page.evaluate(() => ({
