@@ -53,6 +53,13 @@ export const MUSIC_FILES = Object.freeze({
   // (a very quiet track, -35.6 LUFS: turned up 12 dB, not the full 18.5, so its hiss stays down)
   runamok: Object.freeze({ url: "music/run-amok.mp3", match: 0.94 }),
   mopshum: Object.freeze({ url: "music/mops-hum.mp3", match: 1 }),
+  // the six quiet stretches of Chapter 1 (Brian 2026-12-08, "your picks"): each file is already set to -17.1 LUFS
+  investigations: Object.freeze({ url: "music/investigations.mp3", match: 1 }),
+  heartwarming: Object.freeze({ url: "music/heartwarming.mp3", match: 1 }),
+  thinking: Object.freeze({ url: "music/thinking-music.mp3", match: 1 }),
+  bazaar: Object.freeze({ url: "music/mystery-bazaar.mp3", match: 1 }),
+  duck: Object.freeze({ url: "music/fluffing-a-duck.mp3", match: 1 }),
+  monkeys: Object.freeze({ url: "music/monkeys-spinning-monkeys.mp3", match: 1 }),
   reawakening: Object.freeze({ url: "music/reawakening.mp3", match: 4 }),
 });
 // Stretches of the files that can be picked.
@@ -108,6 +115,14 @@ export const SPANS = Object.freeze({
   runAmokLoop: Object.freeze({ file: "runamok", from: 0, to: 107, words: false }),
   // the whole file, round and round (party-sound.js hum: quiet and muffled)
   mopsHumLoop: Object.freeze({ file: "mopshum", from: 0, to: 32.1, words: false }),
+  // the six quiet stretches (STRETCHES below): each whole file, round and round (the silence at each end was trimmed
+  // when the file was made, so the loop has no gap)
+  officeLoop: Object.freeze({ file: "investigations", from: 0, to: 92.68, words: false }),
+  ventLoop: Object.freeze({ file: "heartwarming", from: 0, to: 69.37, words: false }),
+  keypadLoop: Object.freeze({ file: "thinking", from: 0, to: 192.87, words: false }),
+  bayHideLoop: Object.freeze({ file: "bazaar", from: 0, to: 155.56, words: false }),
+  photoWallLoop: Object.freeze({ file: "duck", from: 0, to: 64.99, words: false }),
+  mopOffLoop: Object.freeze({ file: "monkeys", from: 0, to: 125.07, words: false }),
 });
 /**
  * Every moment music plays. A list is stepped through in order, one track a visit, round and round. null is
@@ -141,6 +156,14 @@ export const SPANS = Object.freeze({
  *            the run, from his first tap or key; it fades out when the end card comes up (spacesuit-feel.js)
  *   closing-hum  Mops humming at the party's closing time: his hum recording, the whole file round and round, quiet
  *            and muffled (Brian 2026-11-26)
+ *   The six quiet stretches of Chapter 1 (Brian 2026-12-08, "your picks", Kevin MacLeod): each plays round and round
+ *   while its stretch lasts (STRETCHES below; stretch-music.js plays it) and fades out when it ends:
+ *   office   the office on the escape night, from the computer to the label: Investigations
+ *   vent     Mops's vent room, on the escape night and on pickup day: Heartwarming
+ *   keypad   the escape night from the bay to the office door, and the keypad: Thinking Music
+ *   bayhide  the loading bay, from HIDE · plant until he comes out of it (36): Mystery Bazaar
+ *   photos   the hallway's Employee of the Month wall (37): Fluffing a Duck
+ *   mopoff   the Mop-Off on its own screen, START to GO ON: Monkeys Spinning Monkeys
  */
 export const MUSIC_PICKS = Object.freeze({
   title: "themeTune",
@@ -158,7 +181,42 @@ export const MUSIC_PICKS = Object.freeze({
   chase: "runAmokLoop",
   parkour: "runAmokLoop",
   "closing-hum": "mopsHumLoop",
+  office: "officeLoop",
+  vent: "ventLoop",
+  keypad: "keypadLoop",
+  bayhide: "bayHideLoop",
+  photos: "photoWallLoop",
+  mopoff: "mopOffLoop",
 });
+/**
+ * Where the six quiet stretches are (Brian 2026-12-08). `field` is the beat's game-state field and `steps` its steps (the
+ * steps the player controls and the ones between them); `rooms`, when given, the rooms it must be in. The first that
+ * matches wins. Never music over another song: stretch-music.js stays quiet while the older program's music, the
+ * morning's song, the party, a heart moment, the toy tape or an alarm has the room.
+ */
+export const STRETCHES = Object.freeze([
+  Object.freeze({ cue: "mopoff", field: "ch1Escape", steps: Object.freeze(["mopoff"]) }),
+  Object.freeze({ cue: "vent", field: "ch1Escape", steps: Object.freeze(["inside", "tunnel", "lamp", "lit", "wall", "walled", "toys", "toyed", "stubs", "stubbed", "slip", "slipped"]), rooms: Object.freeze(["duct"]) }),
+  Object.freeze({ cue: "vent", field: "ch1Pickup", place: "vent", rooms: Object.freeze(["duct"]) }),
+  Object.freeze({ cue: "office", field: "ch1Escape", steps: Object.freeze(["open", "computer", "spin", "mugged", "drawered", "screened", "postered", "framed", "duckcall", "duck", "hidden", "named", "hung", "ghjk", "site", "nope", "notthat", "booked", "label", "labeled"]), rooms: Object.freeze(["office"]) }),
+  Object.freeze({ cue: "keypad", field: "ch1Escape", steps: Object.freeze(["tohall", "pad", "open"]), rooms: Object.freeze(["hangar", "passage"]) }),
+  Object.freeze({ cue: "bayhide", field: "ch1Bay", steps: Object.freeze(["sneak", "robots", "talk", "promise", "peek", "form", "back", "take", "eat", "orders", "talkto", "spit", "box", "give"]), rooms: Object.freeze(["hangar"]) }),
+  Object.freeze({ cue: "photos", field: "ch1Evening", steps: Object.freeze(["walkin", "wall", "gallery"]), rooms: Object.freeze(["passage"]) }),
+]);
+/** The quiet stretch the game is in now (its cue in MUSIC_PICKS), or "". `get` reads a game-state field. */
+export function stretchFor(get) {
+  if (typeof get !== "function") return "";
+  const room = get("room");
+  for (const s of STRETCHES) {
+    const l = get(s.field);
+    if (!l || typeof l !== "object") continue;
+    if (s.steps && !s.steps.includes(l.step)) continue;
+    if (s.place && l.place !== s.place) continue;
+    if (s.rooms && !s.rooms.includes(room)) continue;
+    return s.cue;
+  }
+  return "";
+}
 // Sounds that are not music. Mops's bleat (Brian 2026-11-26, "Bleat 2": sounds/goat-bleat.mp3, 1.2 s, cut from
 // Wikimedia Commons "Herd of goats bleating.ogg" by stephan, public domain): on his bleat lines only (the morning song's
 // "♪ Weeee-eenn-nnttt! ♪", morning-sound.js, and the bedtime story's "...Weeee-eenn-nnttt?", bedtime-story-sound.js

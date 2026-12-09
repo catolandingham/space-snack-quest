@@ -17,5 +17,14 @@ first 1:15 of the track, each with a 3 s fade at the end):
 "Run Amok" Kevin MacLeod (incompetech.com), Licensed under Creative Commons: By Attribution 4.0 License, http://creativecommons.org/licenses/by/4.0/
 "Sneaky Snitch" Kevin MacLeod (incompetech.com), Licensed under Creative Commons: By Attribution 4.0 License, http://creativecommons.org/licenses/by/4.0/
 
+Kevin MacLeod's tracks for six quiet stretches of Chapter 1, Brian's picks of 2026-12-08 (112 kb/s, each set to -17.1 LUFS,
+the silence at its start and end trimmed so it loops):
+"Fluffing a Duck" Kevin MacLeod (incompetech.com), Licensed under Creative Commons: By Attribution 4.0 License, http://creativecommons.org/licenses/by/4.0/
+"Heartwarming" Kevin MacLeod (incompetech.com), Licensed under Creative Commons: By Attribution 4.0 License, http://creativecommons.org/licenses/by/4.0/
+"Investigations" Kevin MacLeod (incompetech.com), Licensed under Creative Commons: By Attribution 4.0 License, http://creativecommons.org/licenses/by/4.0/
+"Monkeys Spinning Monkeys" Kevin MacLeod (incompetech.com), Licensed under Creative Commons: By Attribution 4.0 License, http://creativecommons.org/licenses/by/4.0/
+"Mystery Bazaar" Kevin MacLeod (incompetech.com), Licensed under Creative Commons: By Attribution 4.0 License, http://creativecommons.org/licenses/by/4.0/
+"Thinking Music" Kevin MacLeod (incompetech.com), Licensed under Creative Commons: By Attribution 4.0 License, http://creativecommons.org/licenses/by/4.0/
+
 mops-hum.mp3: Mops's hum: recorded for the game by a family member, 2026-11-26, used with permission
 binary-solo.mp3: "Binary Solo", Flight of the Conchords, 0:28, used at Brian's request (2026-12-07): the hidden robot dance in Hit Balloon (hit-balloon.html ROBOT_DANCE); copyrighted, chosen by Brian after being told so

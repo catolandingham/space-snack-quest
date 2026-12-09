@@ -47,7 +47,8 @@ import { ballTaughtJump, ballTaughtReset, flagBallSpot } from "./ball-taught.js"
 import { drawBallWear, ballHidesWear, takeBallWearLog } from "./ball-wear.js";
 import { drawGanitorTag, drawHallwayCrayon, ganitorTagsDrawn, hallwayCrayonDrawn, GANITOR_TAG, CRAYON_ON_WALL } from "./ganitor.js";
 import { singingNow } from "./music-rules.js";
-import { keepInSpan, seeCue, visitNow, playSound, soundsPlayed, hushNow, hushKey, unhush } from "./music-picks.js";
+import { keepInSpan, seeCue, visitNow, playSound, soundsPlayed, hushNow, hushKey, unhush, stretchFor } from "./music-picks.js";
+import { createStretchMusic } from "./stretch-music.js";
 import { drawBubbleTail } from "./bubble-tail.js";
 import { placeBubble } from "./bubble-place.js";
 import { createSpeechVoice } from "./speech-voice.js";
@@ -122,6 +123,21 @@ export function createBridge() {
   // 2026-11-26); through the rest of the home morning, what it says (quiet for the PA, then "day2am").
   const boardAsked = []; // the board sounds asked for (tests)
   let musicCueNow = ""; // the cue the music last followed (refined), for tests
+  let musicCueRaw = ""; // the older program's own cue, as last handed over (stretch-music.js gives way to it)
+  // The six quiet stretches' music (stretch-music.js; Brian 2026-12-08): quiet while anything else has the room.
+  const stretchMusic = createStretchMusic(
+    () => engine,
+    () => {
+      for (const [, b] of beats) if (b.alarmOn && b.alarmOn()) return "alarm";
+      if (homeMusic.owns()) return "song";
+      const party = beats.get("ch1-party");
+      if (party && party.active && party.active()) return "party";
+      if (babyVoiceNow()) return "tape";
+      if (engine && engine.get("ch1Heart")) return "heart";
+      // the older program's music (the bay's Sneaky Snitch gives way: refineCue)
+      return musicCueRaw && musicCueRaw !== "sneak" ? "music" : "";
+    },
+  );
   const refineCue = (cue) => {
     // While a beat's alarm is on (the one capture rule: FUR!, the alarm, the search), no music; after it, the music
     // stays quiet in this place until a visit to another place (music-picks.js hushNow; Brian 2026-11-26).
@@ -133,6 +149,8 @@ export function createBridge() {
       const b = beats.get(h.owner);
       (!b || !b.alarmKey || b.alarmKey() !== h.key) && unhush();
     }
+    // In the loading bay's hide its own track plays (stretch-music.js), not Sneaky Snitch.
+    if (cue === "sneak" && engine && stretchFor(engine.get)) return "";
     if (cue !== "home") return cue;
     const tv = beats.get("ch1-tv-story"),
       bed = beats.get("ch1-bedtime-story"),
@@ -346,6 +364,8 @@ export function createBridge() {
     },
     /** The morning's music at home (its pick in music-picks.js: Floating in Space). See home-music.js. */
     homeMusic,
+    /** The six quiet stretches' music (stretch-music.js): tests read stretchMusic.debug(). */
+    stretchMusic,
     /**
      * The music element, every frame it plays: the file and stretch its cue plays, and how loud now (music-picks.js).
      * At home while the TV story is on the screen the cue is "tv".
@@ -388,6 +408,7 @@ export function createBridge() {
     },
     /** The older program's music cue, every frame once its music has started: where the music is (music-picks.js). */
     musicCue(cue) {
+      musicCueRaw = cue || "";
       seeCue((musicCueNow = refineCue(cue)));
       return cue;
     },

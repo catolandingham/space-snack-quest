@@ -23,6 +23,7 @@
 import { buses } from "./sound-mix.js";
 import { spanFor, fileFor, matchFor, SPAN_FADE, playSound, openingCards } from "./music-picks.js";
 import { tickSneakCarry, haltSneakCarry } from "./sneak-carry.js";
+import { tickStretchMusic, haltStretchMusic } from "./stretch-music.js";
 
 export const HOME_MUSIC = Object.freeze({
   url: fileFor("morning"), // the morning's pick (music-picks.js; since 2026-11-26 a stand-in with no singing)
@@ -241,7 +242,7 @@ export function createHomeMusic(getEngine) {
     stop(who) {
       // No `who`: the play screen is gone (00-core.js, state is not "op"). The lunch hand-over's track
       // must not keep looping out there. A named stop is one beat ending its own song.
-      if (!who) haltSneakCarry();
+      if (!who) (haltSneakCarry(), haltStretchMusic());
       openingCards(false);
       if (!owning || fading || (who && by && who !== by)) return;
       fading = true;
@@ -255,6 +256,8 @@ export function createHomeMusic(getEngine) {
       // Before the morning's own early return: Day 2's lunch hand-over is not the morning's song, and this
       // tick is the one that still runs when that beat's tick does not (home-music.js, sneak-carry.js).
       tickSneakCarry(dt);
+      // (and the six quiet stretches' music, stretch-music.js, for the same reason)
+      tickStretchMusic(dt);
       if (!owning) return;
       // the song clock: game time counts on, and keeps up with the recording while it is heard
       if (clockOn) {
