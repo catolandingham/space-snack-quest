@@ -9,7 +9,7 @@ full body, standing) and `pip-b.png` (1024 x 1024, waving, upper body, with a sm
 - cropped to him and scaled to 319 x 360, so the file stays under 200 KB.
 
 His own gold bits are left as Brian drew them: the tree badge on his hat, the rims of the JUNIOR RANGER and EXPLORE patches, the
-ship's wheel and the small star. Whether they should be recoloured is a question for Brian.
+ship's wheel and the small star. They stay: an exception to the yellow rule for Brian's own Pip art (Brian 2026-12-08 on PR #210, "Keep it, it's his art").
 
 `pip-a.png` (full body) is not used in the game yet.
 

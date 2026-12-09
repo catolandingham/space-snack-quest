@@ -39,8 +39,8 @@ export const EGG_LINES = Object.freeze({
 });
 
 /** Story order of the Chapter 1 secrets (the tally and the hints walk this list). */
-// (pip, Brian 2026-12-08, is last: the newest secret. It has no found name, picture words or riddle yet: no new words without
-// Brian's yes, so the board lists no name for it and the Secrets list shows no picture card for it; see docs/DECISIONS.md)
+// (pip, Brian 2026-12-08, is last: the newest secret. Its found name "Ranger Pip" is approved; it has no picture words or riddle yet
+// (no new words without Brian's yes), so the Secrets list shows no picture card for it; see docs/DECISIONS.md)
 export const EGG_ORDER = Object.freeze(["crate", "potato", "bucket", "kick", "tape", "drawing", "poster", "cards", "pip"]);
 export const EGG_TOTAL = EGG_ORDER.length;
 
@@ -103,6 +103,7 @@ export const EGG_NAMES = Object.freeze({
   tape: Object.freeze({ text: "Baby's song", status: "approved", source: "Brian 2026-11-30: the names, \"1B, 2B, 3A, 4B, 5c, 6 - 'Not hats'\"" }),
   poster: Object.freeze({ text: "Not hats", status: "approved", source: "Brian 2026-11-30: the names, \"1B, 2B, 3A, 4B, 5c, 6 - 'Not hats'\"" }),
   cards: Object.freeze({ text: "The royal flush", status: "approved", source: "Brian 2026-11-29/30: \"Keep the lines as is, don't remove four aces\" (the found name, \"The royal flush\")" }),
+  pip: Object.freeze({ text: "Ranger Pip", status: "approved", source: "Brian 2026-12-08 on PR #210, Snack Quest Chat: Pip's name on the secrets board is \"Ranger Pip\"" }),
 });
 
 /** The display name of a secret, or "". */

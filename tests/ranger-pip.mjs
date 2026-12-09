@@ -8,7 +8,8 @@
  *   5. Squatch's line plays, word for word (in the two bubbles the line-split rule gives it), over the same picture, and each bubble
  *      waits for NEXT (nothing moves on by itself).
  *   6. The secret counts once: found once, 2 stars once; a second double tap plays it again and pays nothing.
- *   7. No yellow anywhere in the cutaway outside Pip's own picture (his gold star, wheel, patch rims and hat badge are his drawing);
+ *   7. No yellow anywhere in the cutaway outside Pip's own picture. His gold star, wheel, patch rims and hat badge stay: an exception to
+ *      the yellow rule for Brian's own Pip art (Brian 2026-12-08 on PR #210: "Keep it, it's his art"; docs/DECISIONS.md);
  *      the sparkle at the top right of Brian's pip-b.png is gone from the file.
  *   8. Afterwards the room is back: control on, Squatch where he was. A tap on the floor still walks, and a double tap on the box
  *      while a bubble is up, or at night, does nothing.
@@ -217,8 +218,8 @@ const outside = await page.evaluate((p) => {
   }
   return { out, inPip };
 }, PIP_AT);
-g.check("7. no yellow anywhere in the cutaway outside Pip's own picture (his gold bits are his drawing: reported, not failed)", outside.out === 0, outside);
-console.log(`NOTE Pip's own gold (star, ship's wheel, patch rims, hat badge) in the cutaway: ${outside.inPip} canvas pixels; a question for Brian`);
+g.check("7. no yellow anywhere in the cutaway outside Pip's own picture (his gold is allowed: Brian 2026-12-08, \"Keep it, it's his art\")", outside.out === 0, outside);
+console.log(`NOTE Pip's own gold (star, ship's wheel, patch rims, hat badge) in the cutaway: ${outside.inPip} canvas pixels (kept, Brian 2026-12-08: "Keep it, it's his art")`);
 {
   // the sparkle in pip-b.png sat at its top right, above his right shoulder and clear of the helmet; the prepared file is clear there
   const sparkle = await page.evaluate(async (src) => {

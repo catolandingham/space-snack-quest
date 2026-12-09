@@ -896,7 +896,7 @@ The board is page text (`src/modules/scoreboard.js`, `egg-lines.js`, `egg-hint-c
 | Found-secret name (poster) | hud | Not hats | approved, Brian 2026-11-30: "1B, 2B, 3A, 4B, 5c, 6 - 'Not hats'" (potato and cards approved earlier) | the Secrets row, opened |
 | Found-secret name (cards) | hud | The royal flush | NEEDS BRIAN'S YES (2026-11-30): his list "1B, 2B, 3A, 4B, 5c, 6 - 'Not hats'" has no name for the cards secret; no yes found for "The royal flush" | the Secrets row, opened |
 | Ranger Pip cutaway | Squatch | Hey there stranger, are you in danger? Have no fear, I'm a junior ranger! | approved, Brian 2026-11-28 ("Love 1,2,3,4", number 2) and 2026-12-08 (the line stays) | the Ranger Pip secret (`src/modules/egg-pip.js`), over the cutaway, in two bubbles by the line-split rule, words unchanged |
-| Found-secret name (pip) | hud | (none yet: the board lists no name for Pip) | NEEDS BRIAN'S WORDS (2026-12-08) | the Secrets row, opened |
+| Found-secret name (pip) | hud | Ranger Pip | approved, Brian 2026-12-08 on PR #210 | the Secrets row, opened |
 | Secret picture card (pip) | hint | (none yet: no card shows for Pip) | NEEDS BRIAN'S WORDS (2026-12-08) | the big words under the place's picture |
 | Secret riddle (pip) | hint | (none yet) | NEEDS BRIAN'S WORDS (2026-12-08) | shown under the picture from the second finish |
 | Secret riddle (crate) | hint | Someone left a message where Squatch sleeps. | approved, Brian 2026-11-29 | shown under the picture only from the second time Chapter 1 is finished with that secret missing |
