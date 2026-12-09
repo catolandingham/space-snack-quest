@@ -3,20 +3,27 @@
 
 | Lines | Heading |
 | --- | --- |
-| 90–96 | # Master backlog |
-| 97–379 | ## Where main is (Chapter 1 redesign) |
-| 380–394 | ## Register |
-| 395–416 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 417–437 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 438–450 | ## Phase 2 (plan section 4, T13 to T18) |
-| 451–473 | ## Phase 1 (plan section 3, T5 to T12) |
-| 474–487 | ## SS40–SS44 |
-| 488–505 | ## Story rows |
-| 506–524 | ## Reset section |
-| 525–539 | ## Still open |
-| 540–543 | ## Chapter 1 replot, recorded and not built |
-| 544–790 | ## Changelog |
+| 97–103 | # Master backlog |
+| 104–386 | ## Where main is (Chapter 1 redesign) |
+| 387–401 | ## Register |
+| 402–423 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 424–444 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 445–457 | ## Phase 2 (plan section 4, T13 to T18) |
+| 458–480 | ## Phase 1 (plan section 3, T5 to T12) |
+| 481–494 | ## SS40–SS44 |
+| 495–512 | ## Story rows |
+| 513–531 | ## Reset section |
+| 532–545 | ## Still open |
+| 546–549 | ## Chapter 1 replot, recorded and not built |
+| 550–796 | ## Changelog |
 <!-- /section-index -->
+2026-12-08 (hall vent on every trip, Mop-Off corners, the vacuum on the walk home, a bigger robot duck, branch `fix/vent-corners-vacuum-duck`, draft, do not merge until Brian says yes; Brian's picks of 2026-12-08, in DECISIONS 2026-12-08): the party hall's floor vent swirls and takes fur (the party's rule, `party-vent.js`) on the escape night's walk home from the bar and on pickup day (where Squatch is in the crate, so it takes nothing then), the FUR alarm ringing with no guard, as in the bay outside the sneak (`tests/hall-vent-trips.mjs`); the Mop-Off robots clean all four of their corners (`mopoff2-rules.js`, still winnable, `tests/mopoff-v2.mjs`); the tiny vacuum also drives a line across the hall on the escape night's walk home, its cone and beep the same as night one's, "A robot saw him." on a catch (`night-vacuum.js` lines of their own, `escape-place.js` ES_HALL_VACUUM, `tests/escape-walk-home-vacuum.mjs`); "Robot duck?" sits on top of the thought cloud and the duck, the same drawing at 0.47 (was 0.26), walks under it (`office-robot-art.js` DUCK_IN_CLOUD, `tests/office-robot.mjs`). No new words or art. Not yet played by a person.
+2026-12-08 (four small changes, branch `fix/knowing-goating-band-potato`, draft, do not merge until Brian says yes; his picks of 2026-12-08 in Snack Quest Chat): (1) Mops's knowing line at the fur: if a guard came to Squatch's room that night (`party.js` `guardCameHome`, or the cleanup after the alarm's ending), Mops says "Busy night, huh?" (approved) at the first tuft instead of "Fur?" (`party-cleanup.js` knowsTonight; `party-lines.js` "mops-fur-knowing"). (2) The goating egg (his ask t88u): Mops says "I'm goating in space." (approved, `egg-lines.js` `goating`) rarely, at random, while he stands idle anywhere in Chapter 1: a 1 in 200 chance each 5 idle seconds, at most once per room visit, an ambient bubble that fades by itself and never stops play (`src/modules/mops-goating.js`, ticked from `bridge.js` frame; the odds are PLACEHOLDER constants, not pins). (3) No band cones ever ("No band cones ever."): `party.js` cones() makes none for the Croc Boys, so they never see him, the alarm and the group photo included. (4) The bartender's potato slides across the counter from her side to its spot in 0.7 s with the board's "swish" ("Slide it across"; `egg-potato.js` SLIDE); the one-cut stub is gone. No new art, no new words beyond the two approved lines. Tests: new `tests/fur-knowing-line.mjs`, `tests/mops-goating.mjs`, `tests/band-no-cones.mjs`; `tests/egg-potato.mjs` checks the slide. Docs match main: yes. Not yet played by a person.
+| 526–540 | ## Still open |
+| 541–544 | ## Chapter 1 replot, recorded and not built |
+| 545–791 | ## Changelog |
+<!-- /section-index -->
+2026-12-08 (five removed hall jokes back, branch `feat/hall-jokes-back-five`, draft, do not merge until Brian says yes; Brian 2026-12-08, Snack Quest Chat, "1, 2, 13, 14, 16" from the N17 pick sheet): at home, a tap on the snack tin on the desk (or LOOK · tin just right of the desk; button words approved, "Yes, LOOK · tin") and Squatch says "Mops's emergency Stars Cakes!", the tin glowing; a look only, nothing taken (not on Day 1 home alone, where the desk is the homework). After the bucket secret's flashback, back in the room, Squatch says "My baby bed! A mop bucket. Still smells like lemons." with the bucket glowing; the secret's trigger and what it marks found are unchanged. In the Day 2 hallway, once LOOK · plaque's card closes, Squatch says a line with the plaque glowing: "The Great Wookie Clog. Never forget." the first time, "It's a framed hairball. The size of a beanbag." the second, "Still a framed hairball." every time after (counted on the lunch's state; ↺ and the chapter reset know it). No art changed, no new yellow, `src/game/` unchanged. Tests: `tests/home-looks.mjs`, `tests/egg-bucket.mjs`, `tests/hall-jokes.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-08 (Mops head-butts the Guardian board off the wall, branch `feat/pickup-guardian-board`, draft, do not merge until Brian says yes; Brian's decisions of 2026-12-08, Snack Quest Chat, in DECISIONS 2026-12-08). On pickup day, the first time at the vent room, Squatch waits at the grate with only his eyes showing (the escape night's old grate eyes, allowed for this scene only). Mops comes in and says "Wait here a moment." (NEXT), then, by itself in 4.6 s, runs to the IDEAS FOR GUARDIANS board, rears up (R2, 48 degrees, knees bent on his raised front legs), pounds the wall under it with his front hooves twice (two notes pop off and flutter down), rears back and head-butts the board: a hard stop, ink impact marks, the clang, and the board jolts, flies off the wall, tumbles and lands upside down on the floor by the desk. He stands proud. Squatch comes in and walks from the grate to the search wall (behind Mops, along the back of the floor, to the desk's left end; Brian on PR #208: "he should walk to board before he says ..."), facing it; the search wall (the HAVE YOU SEEN? flyers, the crossed-out planets, MARS, the baby photo) stays, the flyers glow, and he says "You really did look for other Sasquatches." (NEXT); Mops gives a small nod, no words. Then Mops says "Now. About that ship." (NEXT; Brian 2026-12-08 on PR #208: "and then transition to they open every crate now is awkward, how can we bridge it?", his pick). Then the vent room goes on as before. Mops is posed from the game's own drawing of him cut into pieces (`src/modules/pickup-guardian-board-art.js`); no new drawings, no new sounds (pop, hide, the bucket's clang), no new chips, no yellow. After the board is down the room is the new locked picture `docs/locked-rooms/vent-room-empty-v3.png` (v2 with the board off the wall, `tools/vent-room-v3-picture.mjs`), on pickup day only; the escape night keeps v2. Beats: `?beat=pickup:grate`, `pickup:headbutt`, `pickup:marswall`, `pickup:nod` (↺ goes back to the sneak into the big vent). Scene: `src/modules/pickup-guardian-board.js`. Test: `tests/pickup-guardian-board.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-05 (swipe Mop-Off score card, branch `side/overnight-playtest-fixes`, draft, not merged, do not merge until Brian says yes): the score card shows the instant the clock hits 0. Under the score, a win says "You beat the robots!" and a loss says "The robots won this time." Brian, 2026-12-07: "THE BOSSES ONLY COUNT FAST." is off this card. It is still said after GO ON. Test: `tests/mopoff-v2.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-07 (dress-up closet, branch `cursor/closet-refresh-93c9`, draft, not merged): 17 closet pieces. The space-villain mask is a frog mask. Yellow boots, cape, cone and boxers stay. The patch and snorkel sit on his eyes. The worn mustache is option 4 cut out of Brian's sheet (`docs/approved-art/closet/twirly-handlebar.png`), drawn on his face and on the shelf, curls at the peach edge, below his eyes. Boxers on his head flip upside down. Test: `tests/dress-up-closet.mjs`. Docs match main: yes. Not yet played by a person.
@@ -535,7 +542,6 @@ Live open questions are `docs/DECISIONS.md` §9 and `docs/old/OPEN-ASKS.md`. The
 - Chapter 1 problems: `docs/CHAPTER-1-PROBLEMS.md`, nineteen items in ranked order. 1 to 10 came from the kid robot. 11 to 19 are where Day 1 differs from the walkthrough. Fix one per pull request.
 - GANITOR as a conversation between the robots and Mops (low priority, Brian 2026-12-04: "I don't like ganitor reveal on day 1 - let's keep the current flow. Instead, why don't we move it to a conversation between robots and ganitor but that can be lower priority fo rnow unless you push bck."). Its new lines need his yes.
 - Redraw three placeholder drawings in the Mops gift beat later (PR #178): the stamp swirl, the red mark on the note, and Mops holding the rocket against his chest. Brian OK'd them as they are for now on 2026-12-05.
-- An Easter egg Brian asked for and nobody built: Mops says "I'm goating in space", once, where it is unexpected and easy to notice (his message t88u). New words, so it needs his yes.
 
 ## Chapter 1 replot, recorded and not built
 

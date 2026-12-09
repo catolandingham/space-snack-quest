@@ -6,7 +6,8 @@
  *   - "Why can YOUR hair be here?" / "Goat hair. Hypo-Alien-Genic." stays, right after the TV story's "Now" card on
  *     Day 1's evening (tv-story.js); Mops, whose hair it is, glows soft white while the lines are up.
  *   - The memorial plaque is on the Day 2 hallway's back wall, drawn while Squatch and Mops are in the hallway for the
- *     lunch (beat 26). Not a secret: no star. No spoken line. Its LOOK · plaque and tap are hall-plaque-look.js.
+ *     lunch (beat 26). Not a secret: no star. Its LOOK · plaque and tap, and the line Squatch says after its card
+ *     (Brian 2026-12-08, "1, 2, 13, 14, 16"), are hall-plaque-look.js.
  */
 import { drawNamedGlow } from "./named-glow.js";
 import { drawnBoxKept } from "./drawn-bounds.js";
@@ -70,6 +71,6 @@ export function createHallJokes(bridge) {
   });
   // LOOK · plaque and its tap: hall-plaque-look.js (the lunch beat offers its spot)
   const look = createPlaqueLook(bridge);
-  bridge.addEgg({ id: "hall-jokes", tapAt: () => false, running: () => false, drawn: () => glowDrawn });
+  bridge.addEgg({ id: "hall-jokes", tapAt: () => false, running: () => false, drawn: () => glowDrawn, plaqueGlow: () => look.glow() });
   return { glowDrawn: () => glowDrawn, plaque: PLAQUE, look };
 }

@@ -4,7 +4,8 @@
  * (docs/locked-rooms/hallway-room-empty-v7.png), which does not change. It is not a secret: no star, not in the secrets
  * count. The picture is the TV story's air scrubber with its ball of fur (tv-story-art.js drawScrubber) in a brown frame
  * with a dark panel, a black ribbon in the corner and a small bunch of flowers on a shelf below.
- * Its box (PLAQUE) is the frame as drawn, flowers included. The four lines are Brian's approved words; no spoken line goes with it.
+ * Its box (PLAQUE) is the frame as drawn, flowers included. The four lines are Brian's approved words; what Squatch says
+ * about it after LOOK · plaque is hall-plaque-look.js (Brian 2026-12-08).
  */
 import { drawScrubber } from "./tv-story-art.js";
 

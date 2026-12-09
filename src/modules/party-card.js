@@ -1,37 +1,50 @@
 /**
  * The "more to find" card (Brian 2026-11-24, his click "Choice card after hiding"; his words: "you don't know if you
  * discovered everything at the party or not"). It shows once Squatch is under his bed after an alarm, the whole
- * phone screen: the party's five things as pictures (the ones he found filled in, the rest as "?" shapes) and two
- * big buttons, "Back to the party" and "Keep going"; with everything found, its other line and only "Keep going".
- * The hallway doorway is not one of the things. Words come from party-lines.js. Screen pixels.
+ * phone screen: the party's four games as pictures in a 2 by 2 grid (the ones he found filled in, the rest as "?"
+ * shapes that flip to a hint when tapped) and two big buttons, "Party on" and "Done partying"; with everything
+ * found, its other line and only "Done partying". The hallway doorway is not one of the things. Words come from
+ * party-lines.js. Screen pixels.
  */
 import { partyLine } from "./party-lines.js";
-import { rr, oval, line, words, INK, drawNote, drawTripod } from "./party-art.js";
-import { heart, drawPuffs } from "./party-free-art.js";
+import { rr, oval, line, words, INK, drawNote, drawPerson, LOOKS } from "./party-art.js";
 import { drawNamedGlow } from "./named-glow.js";
 
-// The party's things, in the order shown. Each id is the name the party keeps in `p.done`.
-// OPEN (2026-12-06, feat/party-talk-start): the photo and the conga no longer start by themselves, so those two tiles stay "?"
-// until Brian picks pictures for the official dance and Hit Balloon (the games that replace them; docs/BRIAN-ASKS-OPEN.md).
-export const CARD_THINGS = Object.freeze(["dance", "photo", "snacks", "conga", "octopus"]);
+// The party's games, in the order shown (Brian 2026-12-08, Snack Quest Chat: "Dance, Snacks, Hit Balloon, Parkour";
+// "yes but remember to show hints about what to do so parkour would just be octopus"). The group photo and the conga
+// are no longer in the party.
+export const CARD_THINGS = Object.freeze(["dance", "snacks", "balloon", "parkour"]);
+
+/**
+ * Which of the party's own done-flags (`p.done`, party-game-starts.js finishGame) find each tile. The dance tile is
+ * Isfred's official dance only (Brian 2026-12-08: "It should just be isfred, you don't know about the dancer"); the teal
+ * dancer's dance (`done.dance`) does not find it. Parkour is the octopus's game: the run sets
+ * `done.octopus` when it ends (party-parkour.js). Hit Balloon sets `done.balloon` (party-game-starts.js startBalloon).
+ */
+export const CARD_DONE = Object.freeze({
+  dance: Object.freeze(["official"]),
+  snacks: Object.freeze(["snacks"]),
+  balloon: Object.freeze(["balloon"]),
+  parkour: Object.freeze(["octopus"]),
+});
 
 /** Which things he has found: { dance: true, ... }, and whether that is all of them. */
 export function found(done) {
-  const got = Object.fromEntries(CARD_THINGS.map((k) => [k, !!(done && done[k])]));
+  const got = Object.fromEntries(CARD_THINGS.map((k) => [k, !!done && CARD_DONE[k].some((d) => !!done[d])]));
   return { got, all: CARD_THINGS.every((k) => got[k]) };
 }
 
-/** Where everything on the card sits on a screen `w` by `h`: the title, the five tiles (three, then two) and the buttons. */
+/** Where everything on the card sits on a screen `w` by `h`: the title, the four tiles (two rows of two) and the buttons. */
 export function cardLayout(w, h, all) {
   const m = Math.max(16, Math.round(w * 0.05)),
-    tile = Math.min(104, Math.floor((Math.min(w, 520) - m * 2 - 24) / 3)),
-    gap = 12,
+    gap = 26,
+    tile = Math.max(64, Math.min(132, Math.floor((Math.min(w, 520) - m * 2 - gap) / 2), Math.floor((h * 0.44 - gap) / 2))),
     top = Math.round(h * 0.2),
     row = (n, y) => Array.from({ length: n }, (_, i) => ({ x: w / 2 - ((n - 1) * (tile + gap)) / 2 + i * (tile + gap), y })),
-    spots = [...row(3, top + tile / 2), ...row(2, top + tile * 1.5 + gap)],
+    spots = [...row(2, top + tile / 2), ...row(2, top + tile * 1.5 + gap)],
     bw = Math.min(w - m * 2, 340),
     bh = Math.max(64, Math.round(h * 0.085)),
-    by = top + tile * 2 + gap + Math.round(h * 0.06);
+    by = top + tile * 2 + gap + Math.round(h * 0.05);
   const buttons = all ? [{ id: "keep", x: w / 2 - bw / 2, y: by, w: bw, h: bh }] : [{ id: "back", x: w / 2 - bw / 2, y: by, w: bw, h: bh }, { id: "keep", x: w / 2 - bw / 2, y: by + bh + 16, w: bw, h: bh }];
   return { w, h, title: { x: w / 2, y: Math.round(h * 0.1), size: Math.max(22, Math.round(Math.min(w, 520) * 0.066)), wide: w - m * 2 }, tile, tiles: CARD_THINGS.map((id, i) => ({ id, ...spots[i] })), buttons };
 }
@@ -52,8 +65,9 @@ export function cardTileAt(L, x, y) {
 export const CARD_HINT_SECONDS = 3;
 
 /**
- * A tap on tile `id` at time `now` (seconds). Brian 2026-11-28 (fix 19): a "?" tile flips to a dark outline of its
- * thing, a picture hint with no words; a second tap (or CARD_HINT_SECONDS) turns it back. Found tiles do nothing.
+ * A tap on tile `id` at time `now` (seconds). Brian 2026-11-28 (fix 19): a "?" tile flips to a dark outline, a
+ * picture hint with no words (since 2026-12-08: who to go to for that game, HINTS below); a second tap (or
+ * CARD_HINT_SECONDS) turns it back. Found tiles do nothing.
  */
 export function tapCardTile(card, id, now) {
   if (!card || !id || card.got[id]) return false;
@@ -66,8 +80,9 @@ export function cardHintNow(card, now) {
   return hnt && now - hnt.at < CARD_HINT_SECONDS ? hnt.id : "";
 }
 
-// ---------- the five pictures (each drawn in a box `s` across, centred on 0, 0) ----------
-// `art`: { squatch (ctx, x, y, scale), guest (ctx, id, x, y, tall) } from the game.
+// ---------- the four pictures (each drawn in a box `s` across, centred on 0, 0) ----------
+// `art`: { squatch (ctx, x, y, scale), guest (ctx, id, x, y, tall), isfred (ctx, x, y, tall), suited (ctx, x, y, scale) }
+// from the game. Every Squatch in them is in what he has on now (Brian 2026-12-07).
 const PICTURES = {
   // the dance: Squatch in the pink spotlight with music notes
   dance(ctx, s, art) {
@@ -75,17 +90,6 @@ const PICTURES = {
     art.squatch(ctx, 0, s * 0.32, s / 86);
     drawNote(ctx, -s * 0.3, -s * 0.22, s * 0.11, "#ff5fa8");
     drawNote(ctx, s * 0.3, -s * 0.3, s * 0.11, "#3478f6");
-  },
-  // the photo: the camera on its tripod, its flash going off
-  photo(ctx, s) {
-    ctx.save();
-    ctx.scale(s / 70, s / 70);
-    drawTripod(ctx, -4, 26, { x: 60, y: -20 });
-    ctx.restore();
-    for (let i = 0; i < 6; i++) {
-      const a = -0.5 + (i - 2.5) * 0.42;
-      line(ctx, [s * 0.16 + Math.cos(a) * s * 0.1, -s * 0.2 + Math.sin(a) * s * 0.1, s * 0.16 + Math.cos(a) * s * 0.24, -s * 0.2 + Math.sin(a) * s * 0.24], "#ffcf33", Math.max(2, s * 0.035));
-    }
   },
   // the snacks: a little pyramid of the snack cakes on the counter
   snacks(ctx, s) {
@@ -98,46 +102,66 @@ const PICTURES = {
       oval(ctx, x, y - r * 0.22, r * 0.72, r * 0.4, "#f4e3c1");
     });
   },
-  // the conga: three guests in a line, one behind another
-  conga(ctx, s, art) {
-    ["teal", "stilt", "backpack"].forEach((id, i) => art.guest(ctx, id, (i - 1) * s * 0.27, s * 0.36, s * 0.62));
-    for (const x of [-0.42, -0.36]) line(ctx, [x * s, s * 0.1, (x - 0.05) * s, s * 0.1], INK, 2);
+  // Hit Balloon: Squatch and the robot guest, the balloon up between them (hit-balloon.html's own balloon)
+  balloon(ctx, s, art) {
+    art.guest(ctx, "robot", s * 0.2, s * 0.44, s * 0.74);
+    art.squatch(ctx, -s * 0.22, s * 0.44, s / 118);
+    drawBalloon(ctx, -s * 0.02, -s * 0.24, s * 0.11);
   },
-  // the octopus: the hugging tourist, with a heart
-  octopus(ctx, s, art) {
-    art.guest(ctx, "octopus-guest", -s * 0.05, s * 0.38, s * 0.72);
-    heart(ctx, s * 0.3, -s * 0.24, s * 0.09, "#ff5fa8");
+  // Spacesuit Parkour: Squatch in his spacesuit running, the suited octopus reaching after him (spacesuit-parkour-art.js)
+  parkour(ctx, s, art) {
+    oval(ctx, 0, s * 0.42, s * 0.42, s * 0.06, "rgba(36,48,68,.35)");
+    art.octopusSuited(ctx, -s * 0.22, s * 0.42, s / 250);
+    art.suited(ctx, s * 0.18, s * 0.42, s / 300);
   },
 };
 
-// The hints (Brian 2026-11-28): the found picture as a dark outline, except the conga (three dancers in a line, a
-// glowing empty spot behind the last one, at the back of the line, left) and the octopus (his arms drooping, tired, and a small Squatch running off).
+/** Hit Balloon's balloon (hit-balloon.html drawBalloonAt, still): the red balloon with its shine, knot and string. */
+function drawBalloon(ctx, x, y, r) {
+  ctx.beginPath();
+  ctx.moveTo(x, y + r * 1.1 + 2);
+  ctx.quadraticCurveTo(x, y + r + r * 0.7, x, y + r + r * 1.2);
+  ctx.lineWidth = Math.max(1.5, r * 0.07);
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x - r * 0.18, y + r * 1.1 + 2);
+  ctx.lineTo(x + r * 0.18, y + r * 1.1 + 2);
+  ctx.lineTo(x, y + r * 1.1 - r * 0.12);
+  ctx.closePath();
+  ctx.fillStyle = "#e5533d";
+  ctx.fill();
+  ctx.lineWidth = Math.max(1.5, r * 0.08);
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+  oval(ctx, x, y, r * 0.95, r * 1.1, "#e06b7a", Math.max(2, r * 0.1));
+  ctx.beginPath();
+  ctx.ellipse(x - r * 0.3, y - r * 0.4, r * 0.2, r * 0.3, -0.4, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(255,255,255,0.7)";
+  ctx.fill();
+}
+
+// The hints (Brian 2026-12-08: "remember to show hints about what to do"): who to go to, one figure as a dark
+// outline. Each is the person whose TALK button starts that game (party-game-starts.js GAMES): Isfred for the dance
+// (TALK · Isfred), the bartender for the snacks (TALK · bartender), the robot guest for Hit Balloon (TALK · robot),
+// and the octopus guest for parkour ("parkour would just be octopus": TALK · octopus starts the run).
 const HINTS = {
-  dance: PICTURES.dance,
-  photo: PICTURES.photo,
-  snacks: PICTURES.snacks,
-  conga(ctx, s, art) {
-    ["teal", "stilt", "backpack"].forEach((id, i) => art.guest(ctx, id, (i - 0.6) * s * 0.24 + s * 0.04, s * 0.36, s * 0.58));
+  dance(ctx, s, art) {
+    art.isfred(ctx, 0, s * 0.44, s * 0.82);
   },
-  octopus(ctx, s, art) {
-    art.guest(ctx, "octopus-guest", -s * 0.18, s * 0.4, s * 0.66);
-    art.squatch(ctx, s * 0.3, s * 0.38, s / 190);
-    for (const y of [0.1, 0.2, 0.3]) line(ctx, [s * 0.02, s * y, s * 0.12, s * y], INK, 2);
+  snacks(ctx, s) {
+    drawPerson(ctx, 0, s * 0.41, s * 0.8, LOOKS.bartender);
   },
-};
-// what the hint adds over the dark outline, in light (the conga's empty spot, the octopus's huffs)
-const HINT_LIGHT = {
-  conga(ctx, s, t) {
-    const b = { x0: -s * 0.42, y0: -s * 0.12, x1: -s * 0.28, y1: s * 0.36 };
-    drawNamedGlow(ctx, b, t, 0, 0.6);
+  balloon(ctx, s, art) {
+    art.guest(ctx, "robot", 0, s * 0.44, s * 0.84);
   },
-  octopus(ctx, s, t) {
-    drawPuffs(ctx, -s * 0.08, -s * 0.12, t);
+  parkour(ctx, s, art) {
+    art.guest(ctx, "octopus-guest", 0, s * 0.44, s * 0.8);
   },
 };
 
 // The hint: `id`'s picture drawn as one dark shape on a pale tile `s` across (drawn off to the side, then filled dark).
-function drawCardHint(ctx, id, s, art, t) {
+function drawCardHint(ctx, id, s, art) {
   const px = Math.ceil(s * 2),
     off = typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(px, px) : Object.assign(document.createElement("canvas"), { width: px, height: px }),
     c = off.getContext("2d");
@@ -149,7 +173,6 @@ function drawCardHint(ctx, id, s, art, t) {
   c.fillStyle = INK;
   c.fillRect(0, 0, px, px);
   ctx.drawImage(off, -s / 2, -s / 2, s, s);
-  HINT_LIGHT[id] && HINT_LIGHT[id](ctx, s, t);
 }
 
 /**
@@ -183,7 +206,7 @@ export function drawCard(ctx, L, st, art, now = 0) {
       PICTURES[t.id](ctx, s, art);
     } else if (hint === t.id) {
       rr(ctx, -s / 2, -s / 2, s, s, 14, "#c9d2e3", 3);
-      drawCardHint(ctx, t.id, s, art, now);
+      drawCardHint(ctx, t.id, s, art);
     } else {
       // a "?" not found yet glows soft white and breathes, so it reads as something to tap (Brian 2026-11-28: "make
       // it glow white ... That would be fine")
