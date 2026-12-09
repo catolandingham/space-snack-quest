@@ -152,24 +152,29 @@ for (const [w, h] of [[375, 812], [1100, 800], [320, 568]])
     g.check(`the card fits a ${w} x ${h} screen${all ? " (everything found)" : ""}: four tiles (two rows of two) and ${all ? "one button" : "two buttons"}, on the screen, under the title, none overlapping, each button a big target`, Lo.tiles.length === 4 && Lo.tiles[0].y === Lo.tiles[1].y && Lo.tiles[2].y === Lo.tiles[3].y && Lo.tiles[0].x === Lo.tiles[2].x && Lo.tiles[1].x === Lo.tiles[3].x && Lo.buttons.length === (all ? 1 : 2) && inside && apart && Lo.buttons.every((b) => b.h >= 60 && b.w >= 200) && Lo.tile >= 76, { tile: Lo.tile, buttons: Lo.buttons });
   }
 g.check("the card's four tiles, in order: the dance, the snacks, Hit Balloon and parkour (Brian 2026-12-08; no photo, no conga, not the hallway)", card.CARD_THINGS.join(",") === "dance,snacks,balloon,parkour");
-// each tile is found by its game's own done-flag (party-game-starts.js finishGame): either dance, the snacks, Hit
+// each tile is found by its game's own done-flag (party-game-starts.js finishGame): Isfred's official dance, the snacks, Hit
 // Balloon, and the octopus's run (Spacesuit Parkour sets done.octopus when it ends)
-for (const [flag, tile] of [["dance", "dance"], ["official", "dance"], ["snacks", "snacks"], ["balloon", "balloon"], ["octopus", "parkour"]]) {
+for (const [flag, tile] of [["official", "dance"], ["snacks", "snacks"], ["balloon", "balloon"], ["octopus", "parkour"]]) {
   const f = card.found({ [flag]: true });
   g.check(`done.${flag} finds the ${tile} tile and no other`, f.got[tile] && Object.keys(f.got).filter((k) => f.got[k]).length === 1 && !f.all, f.got);
 }
 {
   // each game, when played, finds its tile: the party's own finishGame (party-game-starts.js) for every TALK game
   const starts = await import(join(root, "src", "modules", "party-game-starts.js"));
-  const want = { dance: "dance", official: "dance", snacks: "snacks", balloon: "balloon", octopus: "parkour" };
+  const want = { official: "dance", snacks: "snacks", balloon: "balloon", octopus: "parkour" };
   for (const gm of starts.GAMES) {
     const p = {};
     starts.finishGame(p, gm.id);
+    if (gm.id === "dance") {
+      g.check("playing the teal dancer's dance (finishGame) finds no tile (the dance tile is Isfred's official dance only)", !Object.values(card.found(p.done).got).some(Boolean), p.done);
+      continue;
+    }
     g.check(`playing ${gm.id} (finishGame) turns the ${want[gm.id]} tile found`, !!want[gm.id] && card.found(p.done).got[want[gm.id]], p.done);
   }
 }
+g.check("done.dance alone (the teal dancer's dance) leaves the dance tile as \"?\" and finds nothing", !card.found({ dance: true }).got.dance && !Object.values(card.found({ dance: true }).got).some(Boolean) && !card.found({ dance: true }).all);
 g.check("the old ids find nothing (photo, conga)", !Object.values(card.found({ photo: true, conga: true }).got).some(Boolean));
-g.check("all five games done: every tile found", card.found({ dance: true, official: true, snacks: true, balloon: true, octopus: true }).all);
+g.check("all five games done: every tile found", card.found({ official: true, snacks: true, balloon: true, octopus: true }).all);
 
 // ---------- the card, nothing found yet; then "Party on" ----------
 {
@@ -223,7 +228,7 @@ g.check("all five games done: every tile found", card.found({ dance: true, offic
   await sleep(600);
   await still(page, "r4-back-at-the-party");
   // a later alarm brings the same card, now with what he has found since
-  await set(page, (p) => ((p.done.dance = true), (p.done.octopus = true), (p.lostPieces = ["head"])));
+  await set(page, (p) => ((p.done.official = true), (p.done.octopus = true), (p.lostPieces = ["head"])));
   await place(page, 770, 455);
   s = await until(page, (q) => q.now && q.now.scene === "P7" && ["ring", "search"].includes(q.now.alarm), 15000);
   g.check("seen again with fur showing: the alarm again (P7)", !!s);
@@ -268,7 +273,7 @@ g.check("all five games done: every tile found", card.found({ dance: true, offic
 // ---------- everything found: the other line, one button ----------
 {
   const { page } = await open("party:P7");
-  const s = await toCard(page, (p) => (p.done = { dance: true, snacks: true, balloon: true, octopus: true }));
+  const s = await toCard(page, (p) => (p.done = { official: true, snacks: true, balloon: true, octopus: true }));
   const words = await cardWords(page),
     text = words.map((w) => w[0]),
     T = await targets(page);

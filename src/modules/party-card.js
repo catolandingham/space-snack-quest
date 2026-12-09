@@ -2,13 +2,12 @@
  * The "more to find" card (Brian 2026-11-24, his click "Choice card after hiding"; his words: "you don't know if you
  * discovered everything at the party or not"). It shows once Squatch is under his bed after an alarm, the whole
  * phone screen: the party's four games as pictures in a 2 by 2 grid (the ones he found filled in, the rest as "?"
- * shapes that flip to a hint when tapped) and two big buttons, "Back to the party" and "Keep going"; with everything
- * found, its other line and only "Keep going". The hallway doorway is not one of the things. Words come from
+ * shapes that flip to a hint when tapped) and two big buttons, "Party on" and "Done partying"; with everything
+ * found, its other line and only "Done partying". The hallway doorway is not one of the things. Words come from
  * party-lines.js. Screen pixels.
  */
 import { partyLine } from "./party-lines.js";
 import { rr, oval, line, words, INK, drawNote, drawPerson, LOOKS } from "./party-art.js";
-import { drawPuffs } from "./party-free-art.js";
 import { drawNamedGlow } from "./named-glow.js";
 
 // The party's games, in the order shown (Brian 2026-12-08, Snack Quest Chat: "Dance, Snacks, Hit Balloon, Parkour";
@@ -18,11 +17,12 @@ export const CARD_THINGS = Object.freeze(["dance", "snacks", "balloon", "parkour
 
 /**
  * Which of the party's own done-flags (`p.done`, party-game-starts.js finishGame) find each tile. The dance tile is
- * either dance (the teal guest's or Isfred's: the same dance screen). Parkour is the octopus's game: the run sets
+ * Isfred's official dance only (Brian 2026-12-08: "It should just be isfred, you don't know about the dancer"); the teal
+ * dancer's dance (`done.dance`) does not find it. Parkour is the octopus's game: the run sets
  * `done.octopus` when it ends (party-parkour.js). Hit Balloon sets `done.balloon` (party-game-starts.js startBalloon).
  */
 export const CARD_DONE = Object.freeze({
-  dance: Object.freeze(["dance", "official"]),
+  dance: Object.freeze(["official"]),
   snacks: Object.freeze(["snacks"]),
   balloon: Object.freeze(["balloon"]),
   parkour: Object.freeze(["octopus"]),
@@ -141,11 +141,10 @@ function drawBalloon(ctx, x, y, r) {
   ctx.fill();
 }
 
-// The hints (Brian 2026-12-08: "remember to show hints about what to do"): who to go to, as a dark outline. Each is
-// the person whose TALK button starts that game (party-game-starts.js GAMES): Isfred for the dance (TALK · Isfred),
-// the bartender for the snacks (TALK · bartender), the robot guest for Hit Balloon (TALK · robot). Parkour's hint is
-// the octopus ("parkour would just be octopus"): TALK · octopus starts the run. It is the octopus picture the card
-// had before (Brian 2026-11-28: his arms drooping, tired, and a small Squatch running off).
+// The hints (Brian 2026-12-08: "remember to show hints about what to do"): who to go to, one figure as a dark
+// outline. Each is the person whose TALK button starts that game (party-game-starts.js GAMES): Isfred for the dance
+// (TALK · Isfred), the bartender for the snacks (TALK · bartender), the robot guest for Hit Balloon (TALK · robot),
+// and the octopus guest for parkour ("parkour would just be octopus": TALK · octopus starts the run).
 const HINTS = {
   dance(ctx, s, art) {
     art.isfred(ctx, 0, s * 0.44, s * 0.82);
@@ -157,20 +156,12 @@ const HINTS = {
     art.guest(ctx, "robot", 0, s * 0.44, s * 0.84);
   },
   parkour(ctx, s, art) {
-    art.guest(ctx, "octopus-guest", -s * 0.18, s * 0.4, s * 0.66);
-    art.squatch(ctx, s * 0.3, s * 0.38, s / 190);
-    for (const y of [0.1, 0.2, 0.3]) line(ctx, [s * 0.02, s * y, s * 0.12, s * y], INK, 2);
-  },
-};
-// what the hint adds over the dark outline, in light (the octopus's huffs)
-const HINT_LIGHT = {
-  parkour(ctx, s, t) {
-    drawPuffs(ctx, -s * 0.08, -s * 0.12, t);
+    art.guest(ctx, "octopus-guest", 0, s * 0.44, s * 0.8);
   },
 };
 
 // The hint: `id`'s picture drawn as one dark shape on a pale tile `s` across (drawn off to the side, then filled dark).
-function drawCardHint(ctx, id, s, art, t) {
+function drawCardHint(ctx, id, s, art) {
   const px = Math.ceil(s * 2),
     off = typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(px, px) : Object.assign(document.createElement("canvas"), { width: px, height: px }),
     c = off.getContext("2d");
@@ -182,7 +173,6 @@ function drawCardHint(ctx, id, s, art, t) {
   c.fillStyle = INK;
   c.fillRect(0, 0, px, px);
   ctx.drawImage(off, -s / 2, -s / 2, s, s);
-  HINT_LIGHT[id] && HINT_LIGHT[id](ctx, s, t);
 }
 
 /**
@@ -216,7 +206,7 @@ export function drawCard(ctx, L, st, art, now = 0) {
       PICTURES[t.id](ctx, s, art);
     } else if (hint === t.id) {
       rr(ctx, -s / 2, -s / 2, s, s, 14, "#c9d2e3", 3);
-      drawCardHint(ctx, t.id, s, art, now);
+      drawCardHint(ctx, t.id, s, art);
     } else {
       // a "?" not found yet glows soft white and breathes, so it reads as something to tap (Brian 2026-11-28: "make
       // it glow white ... That would be fine")

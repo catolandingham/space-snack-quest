@@ -82,7 +82,7 @@ export function createAfterAlarm(h) {
       ctx.save();
       ctx.translate(x, y);
       ctx.scale(scale, scale);
-      drawMiniOctopus(ctx, 0.8, 0.25);
+      drawMiniOctopus(ctx, 0.3, 0.25);
       ctx.restore();
     },
   };

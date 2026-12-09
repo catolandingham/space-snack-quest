@@ -85,7 +85,7 @@ async function open(beat) {
     }
   };
   // he found only the dance; run home, hide under the bed, tap through the guard and Mops: the card
-  await page.evaluate(() => (window.__ss.op.ch1PartyNow.done = { dance: true }));
+  await page.evaluate(() => (window.__ss.op.ch1PartyNow.done = { official: true }));
   await page.evaluate((p) => window.__ss.tapAt(p[0], p[1]), [hall.SPOTS.doorway.x, 605]);
   await until((q) => q.room === "closet" && q.act === "HIDE · bed", 12000);
   await page.evaluate(() => (window.__ss.actionDown(), window.__ss.actionUp()));
@@ -141,8 +141,8 @@ async function open(beat) {
     await tap(id);
   }
   g.check("19: the three hints are different pictures", new Set(Object.values(sums)).size === 3, sums);
-  // each hint draws who starts that game; the parkour tile's hint is the octopus (Brian 2026-12-08: "parkour would just
-  // be octopus"): the octopus guest with a small Squatch running off. Drawn here with a recording `art`.
+  // each hint draws who starts that game, one figure; the parkour tile's hint is the octopus (Brian 2026-12-08:
+  // "parkour would just be octopus"): the octopus guest alone. Drawn here with a recording `art`.
   const who = await (async () => {
     const m = await import(join(root, "src", "modules", "party-card.js"));
     // a canvas that draws nothing (node has none): every method is a no-op, measureText says 0 wide
@@ -169,7 +169,7 @@ async function open(beat) {
   })();
   g.check("hints: the dance shows Isfred (TALK · Isfred), Hit Balloon the robot (TALK · robot)", who.dance === "isfred" && who.balloon === "robot", who);
   g.check("hints: the snacks show the bartender (drawn by party-art.js, not through `art`)", who.snacks === "", who);
-  g.check("hints: parkour's hint is the octopus with a small Squatch running off", who.parkour === "octopus-guest,squatch", who);
+  g.check("hints: parkour's hint is the octopus guest alone (no small Squatch)", who.parkour === "octopus-guest", who);
   await tap("parkour");
   await page.evaluate(() => (window.__ss.op.ch1PartyNow.card.hint.at -= 10));
   await sleep(250);

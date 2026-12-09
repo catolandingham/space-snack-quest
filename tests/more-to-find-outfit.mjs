@@ -2,7 +2,6 @@
  * The "More to find" card after the party alarm draws the small Squatch in what he is wearing (Brian 2026-12-07,
  * the audit in docs/audit-closeup-outfit-2026-12-06.md; src/modules/party-after-alarm.js `art.squatch`):
  *   - the dance tile: with a top hat on, the red hat (#e5533d) is in the tile; bare, there is none;
- *   - the parkour hint (the octopus, a dark shape with a small Squatch running off): with the hat on, its dark shape is bigger than bare;
  *   - the parkour tile found (Squatch in his spacesuit, spacesuit-parkour-art.js): his top hat is drawn only when he wears it.
  *   node tests/more-to-find-outfit.mjs
  */
@@ -73,10 +72,10 @@ async function look(outfit) {
       p.lostIds = [];
       p.card.got.dance = true;
       p.card.got.parkour = false;
-      p.card.hint = { id: "parkour", at: performance.now() / 1000 };
+      p.card.hint = null;
       const draw = () => (window.__ss.tick(1 / 60), (() => { const q = [...(window.__cbs || [])]; window.__cbs = new Set(); q.forEach((f) => f()); })());
       draw();
-      const out = { hat: window.__cnt("#e5533d", 6, { ...dance, s: dance.s }), dark: window.__cnt("dark", 0, { ...octo, s: octo.s }) };
+      const out = { hat: window.__cnt("#e5533d", 6, { ...dance, s: dance.s }) };
       // the parkour tile found: Squatch in his spacesuit
       p.card.got.parkour = true;
       p.card.hint = null;
@@ -92,7 +91,6 @@ const hat = await look({ head: "tophat", face: "", body: "", legs: "" });
 const bare = await look({ head: "", face: "", body: "", legs: "" });
 g.check("dance tile: the top hat is drawn when he wears it", hat.hat > 15, hat);
 g.check("dance tile: no top hat bare, plain fur", bare.hat === 0, bare);
-g.check("parkour hint (the octopus): his top hat adds to the small Squatch's dark shape", hat.dark > bare.dark + 10, { hat: hat.dark, bare: bare.dark });
 g.check("parkour tile: the spacesuit Squatch wears his top hat when he has it on", hat.suitHat > 15, hat.suitHat);
 g.check("parkour tile: no top hat on the spacesuit Squatch when he is bare", bare.suitHat === 0, bare.suitHat);
 await o.page.close();
