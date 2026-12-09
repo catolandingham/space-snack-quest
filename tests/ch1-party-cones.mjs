@@ -206,6 +206,7 @@ await page.evaluate(() => (window.__ss.op.ch1PartyNow.lostPieces = []));
   }, bar);
   g.check("TALK · bartender is the button at the bar", ready.ok, ready);
   ready.ok && (await page.evaluate(() => (window.__ss.actionDown(), window.__ss.actionUp())));
+  const talked = ready.ok;
   let last = null;
   const open2 = async (f, ms) => {
     const t1 = Date.now();
@@ -216,7 +217,7 @@ await page.evaluate(() => (window.__ss.op.ch1PartyNow.lostPieces = []));
     }
     return null;
   };
-  g.check("TALK · bartender opens the snack close-up", !!(await open2((v) => v && v.snack, 6000)));
+  g.check("TALK · bartender opens the snack close-up", talked && !!(await open2((v) => v && v.snack, 6000)));
   await sleep(800); // the close-up zooms in before it takes a finger
   {
     // a middle cup of the counter row (two pies stand on it), tapped while her back is turned

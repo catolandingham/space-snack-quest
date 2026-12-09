@@ -884,7 +884,13 @@ while (now() < MAX_S) {
     // (a place with no button, a walk-through doorway, is never done by pressing something else: "".startsWith is
     // always true, so before 2026-11-26 every HIDE or ROLL press marked the doorways done (the party's way home, the
     // lunch sneak's hallway), and the robot hid in a plant over and over until its time ran out)
-    for (const p of s.placed) if (p.verb && verb.startsWith(p.verb)) done.add(s.scene + "|" + (p.id || p.verb + p.cap));
+    // Every party game's button is "TALK · someone", so matching the verb alone marked all five games done the moment
+    // he talked to one of them, and he then wandered the hall until stuck. Other verbs still match the way they did.
+    for (const p of s.placed) {
+      if (!p.verb) continue;
+      const label = p.cap ? p.verb + " · " + p.cap : p.verb;
+      if (p.verb === "TALK" ? verb === label : verb.startsWith(p.verb)) done.add(s.scene + "|" + (p.id || p.verb + p.cap));
+    }
     say(s, "PRESS " + verb);
     await tap(s.btnR[0] + s.btnR[2] / 2, s.btnR[1] + s.btnR[3] / 2);
     await sleep(500);
