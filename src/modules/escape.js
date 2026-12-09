@@ -64,7 +64,8 @@ import { escapeWords } from "./escape-lines.js";
 import { OFFICE_CODE, BAY_DAY, BAY_NIGHT, ES_HOME, ES_BAY, ROBOT_SIGHT, VENT_ROOM, VENT_TUNNEL, ES_HALLWAY, KEYPAD, keyAt, OFFICE, officePicture, OFFICE_V3_PICTURE, SITE, ES_BAR, SNACKS, ES_PACE, WEEK, MOP_CALM, MOPOFF, NEWS, ROUTE_HOME, ROUTE_VENT, ROUTE_OFFICE, ROUTE_BAR, ROUTE_HOME_NIGHT, HALL_GUEST, PLAQUE, FOLLOW, ES_DOORS } from "./escape-place.js";
 import { freshFloor, goatCells, beardAt, mopCalm, goatClean, starFor, robotsAt, drawCalmFloor, drawMopFloor, robotsExit, drawStarCloseup, markPatch, drawScrub, drawBucketSuds } from "./escape-mopoff.js";
 import { MOPOFF_GAME, newContest, contestStep, contestOverStep, contestStart, contestAim, contestToField, contestLayout, drawContest } from "./mopoff-game.js";
-import { mopOff2On, newMopOff2, openMopOff2, mopOff2Advance, mopOff2Clean, mopOffBestPercent, startMopOffReplay } from "./mopoff2.js"; // (the swipe-to-clean Mop-Off, the one that runs since 2026-11-30; ?mopoff=1 on a local page opens the retired old one)
+import { mopOff2On, newMopOff2, openMopOff2, mopOff2Advance, mopOff2Clean, mopOffBestPercent, startMopOffReplay } from "./mopoff2.js";
+import { isfredMopoffSteps, drawIsfredMopoff, isfredMopoffSpeaker } from "./isfred-mopoff.js"; // (Isfred comes by after the Mop-Off: Brian 2026-11-28) // (the swipe-to-clean Mop-Off, the one that runs since 2026-11-30; ?mopoff=1 on a local page opens the retired old one)
 import { openFullScreen, fullScreenOpen } from "./fullscreen.js";
 import { drawMopBucketBack, drawMopBucketFront } from "./mop-bucket.js";
 import { doorAt, doorTo, markDoor, freshTrail, followStep } from "./escape-doors.js";
@@ -458,6 +459,7 @@ export function createEscape(bridge) {
       ...sayParts("robot", "robot-hq"),
       // (round 7, r5 10:47, q: 130: no Star Ganitor card or star; STAR_CARD true brings them back)
       ...(STAR_CARD ? [e.run(() => (go("star", { cu: "star", starAt: e.time(), star: L().star }), sfx("pickup"))), e.until(() => e.time() - L().starAt >= 0.6), e.tapWait()] : []),
+      ...isfredMopoffSteps(e, L), // Isfred comes by, sees their side, says Brian's two lines, and goes (isfred-mopoff.js)
       e.run(() => ((L().cu = ""), news())),
     ]);
   }
@@ -1821,6 +1823,7 @@ export function createEscape(bridge) {
       e.drawRobot(ctx, b.x, b.y, false, adultPxFor("hangar") / 47);
     });
     out.robots = bots.length;
+    out.isfred = drawIsfredMopoff(ctx, e, l, t); // (after the Mop-Off: isfred-mopoff.js)
     // a walk between rooms: the next doorway's outline (44d, 50)
     walking(l) && e.get("ctrl") && markDoor(ctx, doorTo("hangar", routeOf(l).hangar), t);
     // 47: in the bay the vent is where he is going
@@ -2391,6 +2394,7 @@ export function createEscape(bridge) {
         if (who === "sq") return { x: VENT_ROOM.eyes.x, y: VENT_ROOM.eyes.y - 20 };
         if (who === "mops") return { x: e.pos("mops").x, y: e.pos("mops").y - 46 * VENT_ROOM.scale };
       }
+      if (room === "hangar" && who === "official") return isfredMopoffSpeaker(l, who);
       if (room === "hangar" && who === "robot") {
         const b = botsNow(l)[l.talker || 0];
         if (b) return { x: b.x, y: b.y - 80 };
