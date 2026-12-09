@@ -635,7 +635,7 @@ export function createParty(bridge) {
       restart: () => e.restartPart(),
       draw(ctx, w, h, t) {
         const L = dress.layout(w, h);
-        if (dress.meter(st.outfit) >= 1 && !t0.full) ((t0.full = true), (t0.tada = 0.001), sound.one("tada"));
+        if (dress.enough(st.outfit) && !t0.full) ((t0.full = true), (t0.tada = 0.001), sound.one("tada"));
         t0.tada > 0 && (t0.tada = Math.min(1.01, t0.tada + 1 / 60 / 0.6));
         st.pop && (st.pop.t -= 1 / 60);
         dress.draw(ctx, L, st, t, t0.tada > 1 ? 0 : t0.tada);
@@ -645,7 +645,7 @@ export function createParty(bridge) {
           L = dress.layout(o.size().w, o.size().h),
           r = dress.pointer(st, L, kind, x, y);
         r === "wear" && e.sfx("pickup");
-        dress.meter(st.outfit) < 1 && (t0.full = false);
+        dress.enough(st.outfit) || (t0.full = false);
         r === "go" && dressed();
       },
     });
@@ -1221,7 +1221,7 @@ export function createParty(bridge) {
         pieces: L.slots.filter((s) => !dress.worn(p.dress.outfit, s.id)).map((s) => ({ id: s.id, x: s.x, y: s.y, w: s.w })),
         sq: { x: L.sq.x, y: L.sq.y, scale: L.sq.scale },
         spots: Object.fromEntries(dress.SPOT_NAMES.map((n) => [n, dress.spotAt(L, n)])),
-        go: dress.meter(p.dress.outfit) >= 1 ? { x: L.go.x + L.go.w / 2, y: L.go.y + L.go.h / 2 } : null,
+        go: dress.enough(p.dress.outfit) ? { x: L.go.x + L.go.w / 2, y: L.go.y + L.go.h / 2 } : null,
         meter: dress.meter(p.dress.outfit),
         // the top piece on each spot ("" when bare), so a test can ask "is this spot covered?"
         outfit: Object.fromEntries(
