@@ -7,6 +7,7 @@
  *   potato  (egg-potato.js) the potato the bartender brings out once the snack bar is empty; potatoBar, the octopus
  *           guest and the bartender's exchange that brings it out. Brian 2026-11-29: the thought is "Hello, me!" ("Exclamation point not question mark")
  *   bucket  (egg-bucket.js) Mops's mop bucket. Brian 2026-11-29 replaced the two old lines (see below).
+ *   goating (mops-goating.js) Mops's rare line while he stands idle (Brian 2026-12-08, "Rare, at random").
  *   poker   (card-night-cutaway.js) a poke on Bob's peeking cards in the card-night cutaway: a Texas Hold'em royal
  *           flush, the guard's line, then Lou's line (Brian 2026-11-29, exact words; speakers, t238u/t239u).
  * `who` is the speaker, `style` the engine's bubble style; the potato's "thought" is drawn in the game's thought cloud
@@ -26,6 +27,10 @@ export const EGG_LINES = Object.freeze({
     Object.freeze({ who: "sq", text: "I go poop in the bucket", style: "say" }),
     Object.freeze({ who: "mops", text: "Oh no, not again.", style: "say" }),
   ]),
+  // Mops, now and then while he stands idle (mops-goating.js). Brian asked for the egg (t88u: "there should be an Easter egg
+  // where mops says “I'm goating in space” and it should be unexpected and funny, and obvious"); on 2026-12-08 (Snack Quest
+  // Chat) he picked "Rare, at random" and the words "I'm goating in space."
+  goating: Object.freeze([Object.freeze({ who: "mops", text: "I'm goating in space.", style: "say", status: "approved", source: "Brian 2026-12-08, Snack Quest Chat: \"Rare, at random\" (his ask t88u: Mops says \"I'm goating in space\")" })]),
   // card night, a poke on Bob's cards in the cutaway (Brian 2026-11-29, exact words; the guard, then Lou, t238u/t239u)
   poker: Object.freeze([
     Object.freeze({ who: "guard", text: "A royal flush, right after four aces?", style: "say", status: "approved", source: "Brian 2026-11-29/30: \"Keep the lines as is, don't remove four aces\"" }),

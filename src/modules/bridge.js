@@ -64,6 +64,7 @@ import { cakeChartDrawn } from "./cake-chart.js";
 import { drawRestartRing } from "./restart-ring.js";
 import { createSkip } from "./skip.js";
 import { tickAutoLines } from "./auto-line.js";
+import { tickGoating, goatingForTests } from "./mops-goating.js";
 import { ventPullForPicture, ventPullDrawn } from "./vent-pull.js";
 import { duckHolds } from "./duck-hold.js";
 import { catchMomentSteps, drawCatchMoment, catchMomentNow } from "./catch-moment.js";
@@ -626,12 +627,15 @@ export function createBridge() {
       skip.hold(hold); // (a fired restart starts a SKIP run's 3 seconds again: skip.js)
       return drawRestartRing(btn, hold, dt);
     },
-    /** The one per-frame hook modules have (the morning's tick calls it every frame): the SKIP clock and the lines that move on by themselves. */
+    /** The one per-frame hook modules have (the morning's tick calls it every frame): the SKIP clock, the lines that move on by themselves, and Mops's rare goating line. */
     frame(dt) {
       skip.tick(dt);
       tickAutoLines(engine);
+      tickGoating(engine, dt, api); // (Mops's rare "I'm goating in space." while he stands idle: mops-goating.js)
       if (engine) for (const f of frameHooks) f(engine, dt);
     },
+    /** Tests: the goating Easter egg's odds and counts (mops-goating.js). */
+    goating: goatingForTests,
     /** A module that is not a beat asks to be called every frame: fn(engine, dt) (home-looks.js). */
     addFrameHook(fn) {
       typeof fn === "function" && frameHooks.push(fn);

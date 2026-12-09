@@ -13,10 +13,11 @@
  *     for NEXT, t200u). Then the bartender brings the potato out (t201u: "Bartender brings out potato, it doesn't just
  *     appear"): she walks up her aisle behind the counter (her own hall walk: the party's p.bartenderAt with `walk`, as the
  *     closing-time ending walks her), stops, and walks back carrying it in her hand (her own hanging hand: drawPerson's
- *     arm, nothing added to her), then the potato is on the counter top and she goes back to her place.
- *     STUB: the hall bartender has no arm pose that reaches down to set a thing on the counter (drawPerson's `reach` is
- *     the guard's catch arm, never hers; `armUp` raises an arm), so on reaching the counter the potato goes from her
- *     hand to the counter top in one cut. Asked of Brian: a set-down (reach) pose for her.
+ *     arm, nothing added to her), then the potato slides across the counter top from her side to its spot, and she
+ *     goes back to her place. Brian, 2026-12-08 (Snack Quest Chat), picked "Slide it across" for how it gets there: no
+ *     new pose for her (drawPerson's `reach` is the guard's catch arm, never hers), the potato's own picture leaves her
+ *     hand, drops to the counter's top at her side and slides along it to its spot over SLIDE.seconds, with the board's
+ *     short "swish" as it goes.
  *   - As soon as she has put it on the bar, the close-up of the potato plays on its own (Brian 2026-11-29; egg-potato-art.js,
  *     his flattened picture). In that picture Squatch thinks "Hello, me!" in the game's thought cloud over him
  *     (thought-bubble.js), and the picture waits for NEXT; then she walks home and play goes on. Nothing is tapped.
@@ -55,6 +56,24 @@ export const BAR_TAP = Object.freeze(HALL_COUNTER.filter((b) => b.id !== "aisle-
  * (her hanging hand then over the counter), the cut, then home. Speed in game px a second. PLACEHOLDERS.
  */
 export const FETCH = Object.freeze({ back: Object.freeze({ x: 893, y: 400 }), counter: Object.freeze({ x: 893, y: 532 }), wait: 0.7, speed: 110, set: 0.35 });
+/**
+ * The slide across the counter (Brian 2026-12-08, "Slide it across"): `seconds` from her hand to its spot; the first `drop`
+ * share of it goes from her hand down to the counter's top at her side, the rest slides along the top to POTATO, easing
+ * out. PLACEHOLDERS for Brian.
+ */
+export const SLIDE = Object.freeze({ seconds: 0.7, drop: 0.2 });
+/** Where the potato is `k` (0 to 1) of the way through the slide, from her hand `hand` (game positions). */
+export function slidePoint(hand, k) {
+  const f = Math.max(0, Math.min(1, k)),
+    side = { x: hand.x, y: POTATO.y };
+  if (f <= SLIDE.drop) {
+    const d = f / SLIDE.drop;
+    return { x: hand.x, y: hand.y + (side.y - hand.y) * d * d };
+  }
+  const s = (f - SLIDE.drop) / (1 - SLIDE.drop),
+    ease = 1 - (1 - s) * (1 - s);
+  return { x: side.x + (POTATO.x - side.x) * ease, y: side.y };
+}
 /** Brian approved the potato (2026-11-29). */
 export const EGG_POTATO_PENDING = false;
 export const EGG_POTATO_ID = "eggpotato";
@@ -114,6 +133,10 @@ export function createEggPotato(bridge) {
       const at = partyState(e).bartenderAt || CAST.bartender,
         hand = handOf(e, at);
       out.push({ y: at.y + 1, d: () => (drawn++, drawPotato(ctx, hand.x, hand.y)) });
+    } else if (run && !run.ended && run.slide) {
+      // the slide: from her hand down to the counter's top at her side, then along it to its spot (drawn over the counter)
+      const at = slidePoint(run.slide.hand, (e.time() - run.slide.t0) / SLIDE.seconds);
+      out.push({ y: POTATO.y - 12, d: () => (drawn++, (run.slide.at = at), drawPotato(ctx, at.x, at.y)) });
     } else if (run && !run.ended && run.grab) {
       // the grab: the potato goes from the bar to his paw (his own drawing is unchanged), and is held there a moment
       const sq = e.pos("sq"),
@@ -179,6 +202,7 @@ export function createEggPotato(bridge) {
         had.talker ? (q.talker = had.talkerWas) : delete q.talker;
       }
       run.carry = false;
+      run.slide = null;
     });
     e.set("ctrl", false);
     const r = run,
@@ -197,8 +221,15 @@ export function createEggPotato(bridge) {
       e.run(() => (r.carry = true)),
       walkBartender(e, FETCH.counter, false),
       eggPause(e, FETCH.set),
-      // the stub: from her hand to the counter top in one cut (she has no set-down pose)
-      e.run(() => ((r.carry = false), outFor.add(p))),
+      // Brian 2026-12-08, "Slide it across": it leaves her hand and slides along the counter to its spot (no new pose)
+      e.run(() => {
+        const at = partyState(e).bartenderAt || CAST.bartender;
+        r.slide = { t0: e.time(), hand: handOf(e, at), at: null };
+        r.carry = false;
+        bridge.boardSound && bridge.boardSound("swish");
+      }),
+      eggPause(e, SLIDE.seconds),
+      e.run(() => ((r.slide = null), outFor.add(p))),
       eggPause(e, FETCH.set),
       // Brian 2026-11-29: the potato's close-up plays on its own when she has put it on the bar (his flattened picture,
       // his thought "Hello, me!" over Squatch); NEXT ends it. Then Squatch grabs it, and that is the potato secret.
@@ -244,6 +275,9 @@ export function createEggPotato(bridge) {
     held: () => !!run && !run.ended && !!run.grab,
     taken: () => !!E() && isTaken(E()),
     carrying: () => !!run && !run.ended && !!run.carry,
+    /** Tests: the potato slides across the counter now; and where it was last drawn in the slide (game positions). */
+    sliding: () => !!run && !run.ended && !!run.slide,
+    slideAt: () => (run && !run.ended && run.slide && run.slide.at) || null,
   };
   bridge.addEgg(egg);
   return egg;
