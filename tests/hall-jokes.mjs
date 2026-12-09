@@ -4,17 +4,23 @@
  *   1. The first morning has no GANITOR lines.
  *   2. "Why can YOUR hair be here?" / "Goat hair. Hypo-Alien-Genic." play right after the TV story's "Now" card; Mops glows.
  *   3. The plaque is drawn on the Day 2 hallway's wall at the lunch; the poster is gone; the locked picture is untouched.
+ *   4. LOOK · plaque opens the card; once it closes Squatch says a line, the plaque glowing soft white (Brian 2026-12-08,
+ *      "1, 2, 13, 14, 16"): look 1 "The Great Wookie Clog. Never forget.", look 2 "It's a framed hairball. The size of a
+ *      beanbag.", look 3 and 4 "Still a framed hairball."; ↺ brings back the count of the step, the chapter reset clears it.
  *   SSQ_PORT_OFFSET=4000 node tests/hall-jokes.mjs
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { startGame, sleep, root } from "./game-page.mjs";
-import { HALL_JOKE_LINES } from "../src/modules/hall-jokes-lines.js";
+import { HALL_JOKE_LINES, PLAQUE_LINES, plaqueLine } from "../src/modules/hall-jokes-lines.js";
 import { PLAQUE, PLAQUE_WORDS, HALL_PHOTOS, HALL_WALL, drawPlaqueAt } from "../src/modules/hall-jokes-art.js";
 
 const W = Object.fromEntries(HALL_JOKE_LINES.map((l) => [l.id, l.text]));
 const g = await startGame({ port: 9930, name: "hall-jokes" });
-g.check("only the two Hypo-Alien-Genic lines are left, in Brian's words", HALL_JOKE_LINES.length === 2 && W["sq-why-hair"] === "Why can YOUR hair be here?" && W["mops-hypo"] === "Goat hair. Hypo-Alien-Genic.");
+g.check("only the two Hypo-Alien-Genic lines are in the hall jokes, in Brian's words", HALL_JOKE_LINES.length === 2 && W["sq-why-hair"] === "Why can YOUR hair be here?" && W["mops-hypo"] === "Goat hair. Hypo-Alien-Genic.");
+const PL = ["The Great Wookie Clog. Never forget.", "It's a framed hairball. The size of a beanbag.", "Still a framed hairball."];
+g.check("the plaque's three lines are Brian's picks 13, 14, 16, word for word, Squatch's, approved 2026-12-08", PLAQUE_LINES.length === 3 && PLAQUE_LINES.every((l, i) => l.text === PL[i] && l.who === "sq" && l.status === "approved" && /2026-12-08/.test(l.source) && /1, 2, 13, 14, 16/.test(l.source)), PLAQUE_LINES);
+g.check("the plaque's line by look: 13, 14, 16, then 16 again and again", [1, 2, 3, 4, 9].map((n) => plaqueLine(n).text).join("|") === [PL[0], PL[1], PL[2], PL[2], PL[2]].join("|"));
 const src = readFileSync(join(root, "src", "modules", "hall-jokes.js"), "utf8");
 g.check("no poster and no Ganitor steps in the module", !/POSTER|ganitorSteps|drawWantedPoster/.test(src.replace(/\/\*[\s\S]*?\*\//g, "")));
 g.check("the plaque's words are Brian's four lines, one per line, no full stop", PLAQUE_WORDS.join("|") === "IN LOVING MEMORY|FUR IS MURDER|Air Scrubber 4|Never forget");
@@ -134,7 +140,9 @@ const look = await hall.evaluate((P) => {
   const first = ss.offerNow(); first && first.f(); tick(0.3); ss.drawFrame();
   out.cardOpen = !!card(); out.ctrlDuring = n.ctrl; out.stepDuring = n.ch1Lunch.step; out.bubble = !!(n.cur && n.cur.k === "bub");
   card() && card().dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: 20, clientY: 300 }));
-  tick(0.3); out.cardAfterTap = !!card(); out.ctrlAfter = n.ctrl; out.stepAfter = n.ch1Lunch.step; out.room = n.room;
+  tick(0.3); ss.drawFrame(); out.cardAfterTap = !!card(); out.line1 = n.cur && n.cur.b ? { text: n.cur.b.text, who: n.cur.b.who } : null; out.ctrlLine = n.ctrl; out.glow1 = window.SSQ.eggState("hall-jokes", "plaqueGlow");
+  n.bt = 1; ss.opTap(); tick(0.3); ss.drawFrame(); out.glowAfter = window.SSQ.eggState("hall-jokes", "plaqueGlow");
+  out.ctrlAfter = n.ctrl; out.stepAfter = n.ch1Lunch.step; out.room = n.room; out.curAfter = n.cur ? n.cur.k : null;
   // a tap on the plaque itself, in reach, opens the same card
   ss.tapAt((P.x0 + P.x1) / 2, (P.y0 + P.y1) / 2); tick(0.3); out.tapOpens = !!card();
   // ↺ (the steps cleared) shuts it and gives control back
@@ -145,7 +153,9 @@ const look = await hall.evaluate((P) => {
 g.check("4. near the plaque the big button reads LOOK · plaque, an optional extra after the goal's own spot", look.near === "LOOK · plaque" && look.spots[0] === "lu-give" && look.spots[1] === "lu-plaque+extra", look);
 g.check("4. the goal wins the button at Mops (GIVE · lunch), and far from both nothing is offered", look.goalWins === "GIVE · lunch" && look.far === null && look.farAgain === null, look);
 g.check("4. pressing it opens the plaque card, no bubble, the lunch step unchanged", look.cardOpen && !look.ctrlDuring && look.stepDuring === "give" && !look.bubble, look);
-g.check("4. a tap closes the card; control is back, the same step, still in the hallway", !look.cardAfterTap && look.ctrlAfter && look.stepAfter === "give" && look.room === "passage", look);
+g.check("4. a tap closes the card; Squatch says \"The Great Wookie Clog. Never forget.\" (the first look), control still off", !look.cardAfterTap && !!look.line1 && look.line1.text === PL[0] && look.line1.who === "sq" && !look.ctrlLine, look);
+g.check("4. the plaque glows soft white (its box) while the line is up, and not after", !!look.glow1 && ["x0", "y0", "x1", "y1"].every((q) => look.glow1.box[q] === PLAQUE[q]) && look.glow1.line === PL[0] && !look.glowAfter, look);
+g.check("4. NEXT: control is back, nothing up, the same step, still in the hallway", look.ctrlAfter && !look.curAfter && look.stepAfter === "give" && look.room === "passage", look);
 g.check("4. a tap on the plaque itself, in reach, opens it too", look.tapOpens, look);
 g.check("4. ↺ (steps cleared) shuts the card and gives control back", !look.afterReset && look.ctrlReset, look);
 // the card's words: draw the card's drawing on a recording context; the text it writes is the plaque's four lines, exactly
@@ -166,7 +176,9 @@ const more = await hall.evaluate(() => {
     const was = open();
     document.body.dispatchEvent(new KeyboardEvent("keydown", { code, bubbles: true, cancelable: true })); // (a real key starts at the page body, so the card's window capture hears it first)
     tick(0.3);
-    out.keys[code] = { was, closed: !card(), ctrl: n.ctrl, step: n.ch1Lunch && n.ch1Lunch.step };
+    const closed = !card(), line = n.cur && n.cur.b ? n.cur.b.text : "";
+    n.bt = 1; ss.opTap(); tick(0.3); // NEXT past his line
+    out.keys[code] = { was, closed, line, ctrl: n.ctrl, step: n.ch1Lunch && n.ch1Lunch.step };
   }
   // yellow on the card (pale or strong): none
   open();
@@ -184,10 +196,43 @@ const more = await hall.evaluate(() => {
   out.afterJump = !!card(); out.ctrlAfterJump = n.ctrl;
   return out;
 });
-g.check("4. Enter, Space and Escape each close the card, control back, same step", ["Enter", "Space", "Escape"].every((k) => more.keys[k].was && more.keys[k].closed && more.keys[k].ctrl && more.keys[k].step === "give"), more.keys);
+g.check("4. Enter, Space and Escape each close the card, his line follows (looks 1, 2, 3 after the chapter reset: 13, 14, 16), then control back, same step", ["Enter", "Space", "Escape"].every((k) => more.keys[k].was && more.keys[k].closed && more.keys[k].ctrl && more.keys[k].step === "give") && [more.keys.Enter.line, more.keys.Space.line, more.keys.Escape.line].join("|") === [PL[0], PL[1], PL[2]].join("|"), more.keys);
 g.check("4. the card has no yellow", more.nonBlank > 1000 && more.yellow === 0, { yellow: more.yellow, nonBlank: more.nonBlank });
 g.check("4. the real chapter reset (resetChapter) shuts the open card and gives control back", more.resetOpen && !more.afterChapterReset, more);
 g.check("4. a jump to another scene shuts the open card", more.reopened && !more.afterJump, more);
+// 5. the lines in turn: four looks in a row say 13, 14, 16, 16, each by the button, the card closed by a tap, then NEXT;
+// ↺ brings back the count the step started with; the chapter reset starts over at 13
+const cycle = await hall.evaluate(() => {
+  const ss = window.__ss, n = ss.op, lu = window.SSQ.beat("ch1-lunch"), E = window.SSQ.engine();
+  const tick = (s) => { for (let i = 0; i < Math.round(s / 0.05); i++) ss.tick(0.05); };
+  const card = () => document.querySelector('canvas[aria-label="plaque"]');
+  const reset = () => { E.resetChapter(); tick(0.2); ss.ch1JumpBeat(22); window.SSQ.beat("ch1-home-morning").jump("lunch"); tick(0.3); lu.jump("give"); tick(0.6); n.sq.x = 806; n.sq.y = 320; tick(0.2); };
+  const lookOnce = () => {
+    n.sq.x = 806; n.sq.y = 320; tick(0.1);
+    const o = ss.offerNow(); o && o.verb === "LOOK" && o.f(); tick(0.2);
+    card() && card().dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: 20, clientY: 300 }));
+    tick(0.3); ss.drawFrame();
+    const line = n.cur && n.cur.b ? n.cur.b.text : "", glow = window.SSQ.eggState("hall-jokes", "plaqueGlow");
+    n.bt = 1; ss.opTap(); tick(0.3);
+    return { line, glow: !!glow, ctrl: n.ctrl, count: n.ch1Lunch && n.ch1Lunch.plaqueLooks };
+  };
+  const out = {};
+  reset();
+  out.four = [lookOnce(), lookOnce(), lookOnce(), lookOnce()];
+  // ↺: the step starts over with the count it had when the step began (none: the looks were all on this step)
+  ss.sectionReset(); tick(0.6);
+  out.afterRestart = { step: n.ch1Lunch && n.ch1Lunch.step, count: n.ch1Lunch && n.ch1Lunch.plaqueLooks };
+  lu.jump("give"); tick(0.6);
+  out.firstAfterRestart = lookOnce();
+  // the chapter reset clears it
+  reset();
+  out.afterChapterReset = n.ch1Lunch && n.ch1Lunch.plaqueLooks;
+  out.firstAfterChapterReset = lookOnce();
+  return out;
+});
+g.check("5. four looks in a row say 13, 14, 16, 16, each with the plaque glowing, control back after each", cycle.four.map((q) => q.line).join("|") === [PL[0], PL[1], PL[2], PL[2]].join("|") && cycle.four.every((q) => q.glow && q.ctrl) && cycle.four.map((q) => q.count).join(",") === "1,2,3,4", cycle.four);
+g.check("5. ↺ brings back the lunch's state from the step's start, so the next look is the first line again", !cycle.afterRestart.count && cycle.firstAfterRestart.line === PL[0], cycle);
+g.check("5. the chapter reset starts the looks over: the next look is \"The Great Wookie Clog. Never forget.\"", !cycle.afterChapterReset && cycle.firstAfterChapterReset.line === PL[0], cycle);
 const cp = await import("node:child_process");
 const lockedDiff = cp.execFileSync("git", ["-C", root, "diff", "--name-only", "--diff-filter=MDR", "origin/main...HEAD", "--", "docs/locked-rooms/*.png"]).toString().trim(); // a new locked version is a new file (allowed); an existing picture changed, deleted or renamed is not
 const lockedDirty = cp.execFileSync("git", ["-C", root, "status", "--porcelain", "docs/locked-rooms"]).toString();
