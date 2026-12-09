@@ -32,7 +32,7 @@ check("the spots' fur shares add up to 100", Object.values(fur.FUR_AT_SPOT).redu
 check("the spots are his four body spots", Object.keys(fur.FUR_AT_SPOT).join(",") === Object.keys(art.BODY_SPOTS).join(","));
 check("every closet piece has a cover share between 0 and 1", art.PIECES.every((p) => fur.PIECE_COVER[p.id] > 0 && fur.PIECE_COVER[p.id] <= 1), art.PIECES.map((p) => p.id).filter((id) => !(id in fur.PIECE_COVER)));
 check("ENOUGH is a whole percent between 1 and 100", Number.isInteger(fur.ENOUGH) && fur.ENOUGH > 0 && fur.ENOUGH <= 100, fur.ENOUGH);
-check("the tables and ENOUGH are marked PLACEHOLDER for Brian", (await import("node:fs")).readFileSync(join(root, "src", "modules", "party-fur.js"), "utf8").split("PLACEHOLDER").length - 1 >= 3);
+check("ENOUGH is Brian's 70 (pinned)", fur.ENOUGH === 70 && !(await import("node:fs")).readFileSync(join(root, "src", "modules", "party-fur.js"), "utf8").includes("PLACEHOLDER"));
 
 // none
 const none = dress.newOutfit();

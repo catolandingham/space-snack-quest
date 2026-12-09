@@ -4,8 +4,8 @@
  * fur covered, and no single piece is required ("shirt isn't required -but percent done is decided based on some
  * other factor"). Brian 2026-12-08, asked whether to build the percent version: "Yes, propose the number".
  *
- * PLACEHOLDER: both tables and ENOUGH below are proposals waiting for Brian's yes (docs/DECISIONS.md, "Fur percent
- * disguise meter"). Once he says yes, ENOUGH goes in docs/TUNING-PINS.json.
+ * Approved: Brian on PR #219, 2026-12-08, shown ENOUGH 70%, the default costume 88% and 68% once the hat is lost:
+ * "seems fine". Both tables and ENOUGH are his (docs/DECISIONS.md); ENOUGH is pinned (docs/TUNING-PINS.json fur-enough).
  *
  * How the share is worked out:
  *   - Each body spot holds a share of his fur (FUR_AT_SPOT, adds up to 100).
@@ -16,11 +16,11 @@
  */
 import { pieceStack } from "./party-art.js";
 
-// PLACEHOLDER (Brian's yes needed). The share of his fur at each spot, in percent: the body (chest, belly, arms) is
+// Approved (Brian 2026-12-08, "seems fine"). The share of his fur at each spot, in percent: the body (chest, belly, arms) is
 // the most fur, the legs next, the head and face least.
 export const FUR_AT_SPOT = Object.freeze({ head: 20, face: 20, body: 35, legs: 25 });
 
-// PLACEHOLDER (Brian's yes needed). How much of the spot one piece hides: 1 is all of it.
+// Approved (Brian 2026-12-08, "seems fine"). How much of the spot one piece hides: 1 is all of it.
 export const PIECE_COVER = Object.freeze({
   beanie: 1,
   tophat: 1,
@@ -41,7 +41,7 @@ export const PIECE_COVER = Object.freeze({
   boots: 0.75,
 });
 
-// PLACEHOLDER (Brian's yes needed). Covered share, in percent, at or above which he is disguised enough.
+// Pinned (Brian 2026-12-08, "seems fine"; TUNING-PINS fur-enough). Covered share, in percent, at or above which he is disguised enough.
 export const ENOUGH = 70;
 
 const SPOTS = Object.keys(FUR_AT_SPOT);

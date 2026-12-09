@@ -22,8 +22,12 @@
  *     crate's POOP scratch is on the bed and is the crate egg's (HL_EGG_SPOTS): one tap there waits out the double-tap
  *     time (egg-run.js) and then gives the label's line; a double tap that plays the egg is the egg's alone. Day 1 home
  *     alone has no label look (Brian, "Agreed": the bed there is FLOP · bed's, as on main).
+ *   - The snack tin on the desk (Brian 2026-12-08, "1, 2, 13, 14, 16": the old room's "Mops's emergency <snack>!" comes
+ *     back as a look): a tap on the tin, or LOOK · tin where he stands just right of the desk (clear of the tin, so it shows), and he says it, the tin glowing. A look
+ *     only: nothing is taken or counted. Not where the desk is the goal (Day 1's homework), like the desk's own look.
  *   - No bucket look (Brian 2026-11-30: "let's drop the bucket line then - too confusing"): a tap on Mops's bucket is
- *     the bucket egg's alone, as on main.
+ *     the bucket egg's alone, as on main. The bucket's line of 2026-12-08 ("My baby bed! ...") is the bucket secret's,
+ *     said after its flashback (egg-bucket.js).
  *   - It plays as story steps (the engine's queue, egg-run.js startEgg): one bubble at a time over Squatch, NEXT moves
  *     on; then control is back with the same goal and step. ↺ or the chapter reset clears the steps; settleEgg then ends
  *     the look (the close-up shuts, the glow goes), as CLAUDE.md asks of anything a module keeps outside the game state.
@@ -56,6 +60,11 @@ function hlChartBox() {
 // The FRAGILE · THIS SIDE UP label on the crate bed's front, traced from the locked picture
 // (docs/locked-rooms/home-room-empty-closed-v7.png: its lettering and arrow, x 176 to 318, y 659 to 672).
 const HL_LABEL_PICTURE = Object.freeze({ x0: 176, x1: 318, y0: 659, y1: 672 });
+// The snack tin on the desk, beside the homework (the blue tin with its darker lid), traced from the same picture's pixels
+// (its blue and its ink outline, x 591 to 640, y 321 to 357). The old home room's tin stood on the desk too (OPEN · tin,
+// removed in 29e72eb5); Brian 2026-12-08 brought its line back ("1, 2, 13, 14, 16"). It sits inside the desk's box, so it is
+// listed before the desk: a tap on the tin is the tin's, a tap anywhere else on the desk the desk's.
+const HL_TIN_PICTURE = Object.freeze({ x0: 591, x1: 640, y0: 321, y1: 357 });
 // The whole crate bed, traced from the same picture's pixels (everything not floor: posts, mattress, crate, feet), x 111 to
 // 383, y 517 to 707. Brian, 2026-11-30: "fragile label should be anywhere on the bed, and poop is what requires specfiic
 // double tap": on Day 2 a tap anywhere on the bed is the label's look (Day 1 keeps the label alone, until he decides).
@@ -75,6 +84,7 @@ export function homeLookTable() {
   const T = HOME_THINGS,
     chart = hlChartBox(),
     label = hlFromPicture(HL_LABEL_PICTURE),
+    tin = hlFromPicture(HL_TIN_PICTURE),
     bed = hlFromPicture(HL_BED_PICTURE),
     g = (box, floor) => Object.freeze({ box, floor });
   hlTable = Object.freeze({
@@ -82,6 +92,9 @@ export function homeLookTable() {
     poster: { box: T.poster, stand: { x: 840, y: 420, r: 35 }, lines: ["sq-poster"], glow: [g(T.poster, T.poster.y1)], button: "button-poster" },
     tv: { box: T.tv, stand: { x: 665, y: 385, r: 45 }, lines: ["sq-tv"], glow: [g(T.tv, T.tv.y1)], button: "button-tv" },
     speaker: { box: T.speaker, stand: { x: 770, y: 385, r: 30 }, lines: ["sq-speaker"], glow: [g(T.speaker, T.speaker.y1)], button: "button-speaker" },
+    // (before the desk: its button where he stands just right of the desk, x 575 to 625, so he does not cover the tin;
+    // the desk's button everywhere else at the desk, its own spot at x 550 included)
+    tin: { box: tin, stand: { x: 600, y: 400, r: 25 }, lines: ["sq-tin"], glow: [g(tin, T.desk.y1)], button: "button-tin" },
     desk: { box: T.desk, stand: { x: HOME_SPOTS.homework.x, y: HOME_SPOTS.homework.y, box: HOME_SPOTS.homework.box }, lines: ["sq-desk"], glow: [g(T.desk, T.desk.y1)], button: "button-desk" },
     label: { box: label, area: bed, stand: { x: 185, y: 565, r: 35 }, lines: ["sq-label"], glow: [g(label, HL_CRATE_FLOOR)], button: "button-label" },
   });
@@ -148,7 +161,7 @@ function hlOn(e, id, stretch, goalBox) {
   if (!L || !stretch) return false;
   if (id === "tv" && e.get("tvOn")) return false;
   if (id === "label" && stretch === "day1-home") return false; // (the bed there is FLOP · bed's: Brian, "Agreed")
-  if (id === "desk" && stretch === "day1-home") return false; // (the homework is the goal there: the desk is its spot)
+  if ((id === "desk" || id === "tin") && stretch === "day1-home") return false; // (the homework is the goal there: the desk, tin and all, is its spot)
   return !hlOverlap(hlTapBox(id), goalBox);
 }
 
