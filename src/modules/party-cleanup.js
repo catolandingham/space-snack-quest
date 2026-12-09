@@ -11,7 +11,8 @@
  *     4 a full beard: after a while the beard goes grey and stops cleaning; WRING · beard at his bucket (the first
  *       time, the morning's beard-wringing pictures, cutaway.js "beard");
  *     5 his own mess: if he knocked the snack pyramid over, the snacks lie on the floor by the bar;
- *     6 fur: once he has wrung his beard, a tuft by the floor vent ("Fur?") slides into the vent before he can reach
+ *     6 fur: once he has wrung his beard, a tuft by the floor vent ("Fur?", or "Busy night, huh?" if a guard came to
+ *       his room tonight: knowsTonight) slides into the vent before he can reach
  *       it ("No, no, no."); then a trail of tufts, one at a time with the dashed outline ("Oh no." at the third,
  *       "Nobody saw that." as he mops it), leads to what Squatch left behind. This is the only required part.
  *     7 the find: the Polaroid under the photo spot if Squatch joined the group photo (PICK UP · photo: a close-up
@@ -80,6 +81,16 @@ export function findFor(p) {
   if (hat) return { kind: "hat", x: hat.x, y: hat.y };
   return { kind: "fur", ...FIND_AT.fur };
 }
+/**
+ * Whether Mops knows what Squatch was up to tonight: a guard came into his room after an alarm (party.js marks
+ * `guardCameHome` while the alarm's guard is at home; a cleanup after the alarm's ending always had one). Then his line at
+ * the first tuft is the knowing one (Brian 2026-12-04, "A"; the words picked 2026-12-08: "Busy night, huh?").
+ */
+export function knowsTonight(p) {
+  return !!p && (!!p.guardCameHome || p.cleanFrom === "alarm" || (!!p.clean && p.clean.from === "alarm"));
+}
+/** Mops's line at the first tuft: the knowing one if a guard came to the room tonight, else "Fur?". */
+export const furLineId = (p) => (knowsTonight(p) ? "mops-fur-knowing" : "mops-fur");
 /** The trail: the tuft the vent takes, then TRAIL_TUFTS tufts from TRAIL_FROM toward the find, the last a step short of it. */
 export function furTrail(find) {
   const out = [{ x: VENT_TUFT.x, y: VENT_TUFT.y, rot: 0.4 }],
@@ -300,7 +311,7 @@ export function createCleanup(h) {
     h.chip("");
     e.queue([
       e.run(() => e.face("mops", -1)),
-      h.say("mops", "mops-fur"),
+      h.say("mops", furLineId(p)),
       e.run(() => ((P().clean.slide = { k: 0 }), (P().clean.trail[0].state = "slide"), h.sound.one("suckIn"))),
       e.until(() => !P() || !P().clean || P().clean.slide.k >= 1),
       e.run(() => (P().clean.trail[0].state = "vent")),

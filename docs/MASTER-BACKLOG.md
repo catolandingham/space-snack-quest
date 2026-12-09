@@ -3,21 +3,41 @@
 
 | Lines | Heading |
 | --- | --- |
-| 91–97 | # Master backlog |
-| 98–380 | ## Where main is (Chapter 1 redesign) |
-| 381–395 | ## Register |
-| 396–417 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 418–438 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 439–451 | ## Phase 2 (plan section 4, T13 to T18) |
-| 452–474 | ## Phase 1 (plan section 3, T5 to T12) |
-| 475–488 | ## SS40–SS44 |
-| 489–506 | ## Story rows |
-| 507–525 | ## Reset section |
+| 111–117 | # Master backlog |
+| 118–400 | ## Where main is (Chapter 1 redesign) |
+| 401–415 | ## Register |
+| 416–437 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 438–458 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 459–471 | ## Phase 2 (plan section 4, T13 to T18) |
+| 472–494 | ## Phase 1 (plan section 3, T5 to T12) |
+| 495–508 | ## SS40–SS44 |
+| 509–526 | ## Story rows |
+| 527–545 | ## Reset section |
+| 546–559 | ## Still open |
+| 560–563 | ## Chapter 1 replot, recorded and not built |
+| 564–810 | ## Changelog |
+<!-- /section-index -->
+2026-12-08 (Ranger Pip, branch `feat/ranger-pip`, draft, do not merge until Brian says yes; Brian's decisions of 2026-12-08 in DECISIONS): a new hidden secret, the ninth. A double tap on a small red toy box in Squatch's home room (drawn over the locked picture, under the desk, Brian 2026-12-08 on PR #210: "let's mvove the box ndeneath the desk"; its look approved, "I was fine with toy box in prior drawings") opens a cutaway: Ranger Pip, Brian's own picture of a toy junior space ranger, rises out of the box and waves, then Squatch says "Hey there stranger, are you in danger? Have no fear, I'm a junior ranger!" in two bubbles, each waiting for NEXT. One tap only rattles the lid. It plays whenever home has free play by day, not at night. It counts once and pays 2 stars like every secret, so Secrets is 18. The chapter stays at 42: the group photo pays no stars now (Brian 2026-12-08, "Group photo's 2"), so Party is 8 and the scoreboard has no Group photo row. Pip's name on the secrets board is "Ranger Pip" (approved); he has no picture card or riddle yet. Pip's gold star, wheel, patch rims and hat badge stay as he drew them, an exception to the yellow rule for Brian's own Pip art ("Keep it, it's his art"). The toy box may cover the grey bowl under the desk ("bowl can be covered, fine"). New: `src/modules/egg-pip.js`, `egg-pip-art.js`, `docs/approved-art/ranger-pip/`, `tests/ranger-pip.mjs`. Docs match main: yes. Not yet played by a person.
+| 96–102 | # Master backlog |
+| 103–385 | ## Where main is (Chapter 1 redesign) |
+| 386–400 | ## Register |
+| 401–422 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 423–443 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 444–456 | ## Phase 2 (plan section 4, T13 to T18) |
+| 457–479 | ## Phase 1 (plan section 3, T5 to T12) |
+| 480–493 | ## SS40–SS44 |
+| 494–511 | ## Story rows |
+| 512–530 | ## Reset section |
+| 531–544 | ## Still open |
+| 545–548 | ## Chapter 1 replot, recorded and not built |
+| 549–795 | ## Changelog |
+<!-- /section-index -->
+2026-12-08 (four small changes, branch `fix/knowing-goating-band-potato`, draft, do not merge until Brian says yes; his picks of 2026-12-08 in Snack Quest Chat): (1) Mops's knowing line at the fur: if a guard came to Squatch's room that night (`party.js` `guardCameHome`, or the cleanup after the alarm's ending), Mops says "Busy night, huh?" (approved) at the first tuft instead of "Fur?" (`party-cleanup.js` knowsTonight; `party-lines.js` "mops-fur-knowing"). (2) The goating egg (his ask t88u): Mops says "I'm goating in space." (approved, `egg-lines.js` `goating`) rarely, at random, while he stands idle anywhere in Chapter 1: a 1 in 200 chance each 5 idle seconds, at most once per room visit, an ambient bubble that fades by itself and never stops play (`src/modules/mops-goating.js`, ticked from `bridge.js` frame; the odds are PLACEHOLDER constants, not pins). (3) No band cones ever ("No band cones ever."): `party.js` cones() makes none for the Croc Boys, so they never see him, the alarm and the group photo included. (4) The bartender's potato slides across the counter from her side to its spot in 0.7 s with the board's "swish" ("Slide it across"; `egg-potato.js` SLIDE); the one-cut stub is gone. No new art, no new words beyond the two approved lines. Tests: new `tests/fur-knowing-line.mjs`, `tests/mops-goating.mjs`, `tests/band-no-cones.mjs`; `tests/egg-potato.mjs` checks the slide. Docs match main: yes. Not yet played by a person.
 | 526–540 | ## Still open |
 | 541–544 | ## Chapter 1 replot, recorded and not built |
 | 545–791 | ## Changelog |
 <!-- /section-index -->
-2026-12-08 (Ranger Pip, branch `feat/ranger-pip`, draft, do not merge until Brian says yes; Brian's decisions of 2026-12-08 in DECISIONS): a new hidden secret, the ninth. A double tap on a small red toy box in Squatch's home room (drawn over the locked picture, under the desk, Brian 2026-12-08 on PR #210: "let's mvove the box ndeneath the desk"; its look approved, "I was fine with toy box in prior drawings") opens a cutaway: Ranger Pip, Brian's own picture of a toy junior space ranger, rises out of the box and waves, then Squatch says "Hey there stranger, are you in danger? Have no fear, I'm a junior ranger!" in two bubbles, each waiting for NEXT. One tap only rattles the lid. It plays whenever home has free play by day, not at night. It counts once and pays 2 stars like every secret, so Secrets is 18. The chapter stays at 42: the group photo pays no stars now (Brian 2026-12-08, "Group photo's 2"), so Party is 8 and the scoreboard has no Group photo row. Pip's name on the secrets board is "Ranger Pip" (approved); he has no picture card or riddle yet. Pip's gold star, wheel, patch rims and hat badge stay as he drew them, an exception to the yellow rule for Brian's own Pip art ("Keep it, it's his art"). The toy box may cover the grey bowl under the desk ("bowl can be covered, fine"). New: `src/modules/egg-pip.js`, `egg-pip-art.js`, `docs/approved-art/ranger-pip/`, `tests/ranger-pip.mjs`. Docs match main: yes. Not yet played by a person.
+2026-12-08 (five removed hall jokes back, branch `feat/hall-jokes-back-five`, draft, do not merge until Brian says yes; Brian 2026-12-08, Snack Quest Chat, "1, 2, 13, 14, 16" from the N17 pick sheet): at home, a tap on the snack tin on the desk (or LOOK · tin just right of the desk; button words approved, "Yes, LOOK · tin") and Squatch says "Mops's emergency Stars Cakes!", the tin glowing; a look only, nothing taken (not on Day 1 home alone, where the desk is the homework). After the bucket secret's flashback, back in the room, Squatch says "My baby bed! A mop bucket. Still smells like lemons." with the bucket glowing; the secret's trigger and what it marks found are unchanged. In the Day 2 hallway, once LOOK · plaque's card closes, Squatch says a line with the plaque glowing: "The Great Wookie Clog. Never forget." the first time, "It's a framed hairball. The size of a beanbag." the second, "Still a framed hairball." every time after (counted on the lunch's state; ↺ and the chapter reset know it). No art changed, no new yellow, `src/game/` unchanged. Tests: `tests/home-looks.mjs`, `tests/egg-bucket.mjs`, `tests/hall-jokes.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-08 (Mops head-butts the Guardian board off the wall, branch `feat/pickup-guardian-board`, draft, do not merge until Brian says yes; Brian's decisions of 2026-12-08, Snack Quest Chat, in DECISIONS 2026-12-08). On pickup day, the first time at the vent room, Squatch waits at the grate with only his eyes showing (the escape night's old grate eyes, allowed for this scene only). Mops comes in and says "Wait here a moment." (NEXT), then, by itself in 4.6 s, runs to the IDEAS FOR GUARDIANS board, rears up (R2, 48 degrees, knees bent on his raised front legs), pounds the wall under it with his front hooves twice (two notes pop off and flutter down), rears back and head-butts the board: a hard stop, ink impact marks, the clang, and the board jolts, flies off the wall, tumbles and lands upside down on the floor by the desk. He stands proud. Squatch comes in and walks from the grate to the search wall (behind Mops, along the back of the floor, to the desk's left end; Brian on PR #208: "he should walk to board before he says ..."), facing it; the search wall (the HAVE YOU SEEN? flyers, the crossed-out planets, MARS, the baby photo) stays, the flyers glow, and he says "You really did look for other Sasquatches." (NEXT); Mops gives a small nod, no words. Then Mops says "Now. About that ship." (NEXT; Brian 2026-12-08 on PR #208: "and then transition to they open every crate now is awkward, how can we bridge it?", his pick). Then the vent room goes on as before. Mops is posed from the game's own drawing of him cut into pieces (`src/modules/pickup-guardian-board-art.js`); no new drawings, no new sounds (pop, hide, the bucket's clang), no new chips, no yellow. After the board is down the room is the new locked picture `docs/locked-rooms/vent-room-empty-v3.png` (v2 with the board off the wall, `tools/vent-room-v3-picture.mjs`), on pickup day only; the escape night keeps v2. Beats: `?beat=pickup:grate`, `pickup:headbutt`, `pickup:marswall`, `pickup:nod` (↺ goes back to the sneak into the big vent). Scene: `src/modules/pickup-guardian-board.js`. Test: `tests/pickup-guardian-board.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-05 (swipe Mop-Off score card, branch `side/overnight-playtest-fixes`, draft, not merged, do not merge until Brian says yes): the score card shows the instant the clock hits 0. Under the score, a win says "You beat the robots!" and a loss says "The robots won this time." Brian, 2026-12-07: "THE BOSSES ONLY COUNT FAST." is off this card. It is still said after GO ON. Test: `tests/mopoff-v2.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-07 (dress-up closet, branch `cursor/closet-refresh-93c9`, draft, not merged): 17 closet pieces. The space-villain mask is a frog mask. Yellow boots, cape, cone and boxers stay. The patch and snorkel sit on his eyes. The worn mustache is option 4 cut out of Brian's sheet (`docs/approved-art/closet/twirly-handlebar.png`), drawn on his face and on the shelf, curls at the peach edge, below his eyes. Boxers on his head flip upside down. Test: `tests/dress-up-closet.mjs`. Docs match main: yes. Not yet played by a person.
@@ -536,7 +556,6 @@ Live open questions are `docs/DECISIONS.md` §9 and `docs/old/OPEN-ASKS.md`. The
 - Chapter 1 problems: `docs/CHAPTER-1-PROBLEMS.md`, nineteen items in ranked order. 1 to 10 came from the kid robot. 11 to 19 are where Day 1 differs from the walkthrough. Fix one per pull request.
 - GANITOR as a conversation between the robots and Mops (low priority, Brian 2026-12-04: "I don't like ganitor reveal on day 1 - let's keep the current flow. Instead, why don't we move it to a conversation between robots and ganitor but that can be lower priority fo rnow unless you push bck."). Its new lines need his yes.
 - Redraw three placeholder drawings in the Mops gift beat later (PR #178): the stamp swirl, the red mark on the note, and Mops holding the rocket against his chest. Brian OK'd them as they are for now on 2026-12-05.
-- An Easter egg Brian asked for and nobody built: Mops says "I'm goating in space", once, where it is unexpected and easy to notice (his message t88u). New words, so it needs his yes.
 
 ## Chapter 1 replot, recorded and not built
 
