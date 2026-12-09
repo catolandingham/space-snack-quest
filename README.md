@@ -3,27 +3,28 @@
 
 | Lines | Heading |
 | --- | --- |
-| 36–46 | # Space Snack Quest |
-| 47–58 | ## Hit Balloon (side game, not in Chapter 1) |
-| 59–68 | ## Spacesuit Parkour (in Chapter 1's party) |
-| 69–332 | ## Chapter 1 redesign (on main) |
-| 333–347 | ## Music credits |
-| 348–378 | ## Source and build |
-| 379–389 | ## Debug link |
-| 390–397 | ## Automatic checks |
-| 398–401 | ## Screen fit |
-| 402–427 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 428–439 | ## Scene 1 morning |
-| 440–443 | ## SKIP on the sing-along |
-| 444–447 | ## The morning's new order and lines that move on by themselves |
-| 448–451 | ## Chapter 1 kid robot |
-| 452–468 | ## Phase 1: kitchen and diner clarity |
-| 469–481 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 482–495 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 496–505 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 506–523 | ## Progression tests |
-| 524–550 | ## Left as they were |
+| 37–47 | # Space Snack Quest |
+| 48–59 | ## Hit Balloon (side game, not in Chapter 1) |
+| 60–69 | ## Spacesuit Parkour (in Chapter 1's party) |
+| 70–333 | ## Chapter 1 redesign (on main) |
+| 334–348 | ## Music credits |
+| 349–379 | ## Source and build |
+| 380–390 | ## Debug link |
+| 391–398 | ## Automatic checks |
+| 399–402 | ## Screen fit |
+| 403–428 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 429–440 | ## Scene 1 morning |
+| 441–444 | ## SKIP on the sing-along |
+| 445–448 | ## The morning's new order and lines that move on by themselves |
+| 449–452 | ## Chapter 1 kid robot |
+| 453–469 | ## Phase 1: kitchen and diner clarity |
+| 470–482 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 483–496 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 497–506 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 507–524 | ## Progression tests |
+| 525–551 | ## Left as they were |
 <!-- /section-index -->
+2026-12-08 (opening card, branch `feat/opening-fur-card`, draft, do not merge until Brian says yes; Brian 2026-12-08 picked "Opening card" for his 2026-11-30 "make it clearer upfront why squatch needs to hide"). A new Chapter 1 now starts with a plain dark card, before the resort card: "On Stormtop Station, fur clogs the air scrubbers. So fur is not allowed. Not even a little." (his words, word for word; `card-fur` in `src/modules/morning-lines.js`, row 21 of docs/MORNING-LINES-FOR-BRIAN.md). NEXT continues; a chapter restart shows it again; ↺ and a mid-chapter load do not. No new art, no yellow. `tests/opening-fur-card.mjs`; `morning-order` and `morning-music` now expect it first. Docs match main: yes.
 2026-12-08 (hall vent on every trip, Mop-Off corners, the vacuum on the walk home, a bigger robot duck, branch `fix/vent-corners-vacuum-duck`, draft, do not merge until Brian says yes; Brian's picks of 2026-12-08, in DECISIONS 2026-12-08): the party hall's floor vent swirls and takes fur (the party's rule, `party-vent.js`) on the escape night's walk home from the bar and on pickup day (where Squatch is in the crate, so it takes nothing then), the FUR alarm ringing with no guard, as in the bay outside the sneak (`tests/hall-vent-trips.mjs`); the Mop-Off robots clean all four of their corners (`mopoff2-rules.js`, still winnable, `tests/mopoff-v2.mjs`); the tiny vacuum also drives a line across the hall on the escape night's walk home, its cone and beep the same as night one's, "A robot saw him." on a catch (`night-vacuum.js` lines of their own, `escape-place.js` ES_HALL_VACUUM, `tests/escape-walk-home-vacuum.mjs`); "Robot duck?" sits on top of the thought cloud and the duck, the same drawing at 0.47 (was 0.26), walks under it (`office-robot-art.js` DUCK_IN_CLOUD, `tests/office-robot.mjs`). No new words or art. Not yet played by a person.
 2026-12-08 (five removed hall jokes back, branch `feat/hall-jokes-back-five`, draft, do not merge until Brian says yes; Brian 2026-12-08, Snack Quest Chat, "1, 2, 13, 14, 16" from the N17 pick sheet): at home, a tap on the snack tin on the desk (or LOOK · tin just right of the desk; button words approved, "Yes, LOOK · tin") and Squatch says "Mops's emergency Stars Cakes!", the tin glowing; a look only, nothing taken (not on Day 1 home alone, where the desk is the homework). After the bucket secret's flashback, back in the room, Squatch says "My baby bed! A mop bucket. Still smells like lemons." with the bucket glowing; the secret's trigger and what it marks found are unchanged. In the Day 2 hallway, once LOOK · plaque's card closes, Squatch says a line with the plaque glowing: "The Great Wookie Clog. Never forget." the first time, "It's a framed hairball. The size of a beanbag." the second, "Still a framed hairball." every time after (counted on the lunch's state; ↺ and the chapter reset know it). No art changed, no new yellow, `src/game/` unchanged. Tests: `tests/home-looks.mjs`, `tests/egg-bucket.mjs`, `tests/hall-jokes.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-08 (Mops head-butts the Guardian board off the wall, branch `feat/pickup-guardian-board`, draft, do not merge until Brian says yes; Brian's decisions of 2026-12-08, Snack Quest Chat, in DECISIONS 2026-12-08). On pickup day, the first time at the vent room, Squatch waits at the grate with only his eyes showing (the escape night's old grate eyes, allowed for this scene only). Mops comes in and says "Wait here a moment." (NEXT), then, by itself in 4.6 s, runs to the IDEAS FOR GUARDIANS board, rears up (R2, 48 degrees, knees bent on his raised front legs), pounds the wall under it with his front hooves twice (two notes pop off and flutter down), rears back and head-butts the board: a hard stop, ink impact marks, the clang, and the board jolts, flies off the wall, tumbles and lands upside down on the floor by the desk. He stands proud. Squatch comes in and walks from the grate to the search wall (behind Mops, along the back of the floor, to the desk's left end; Brian on PR #208: "he should walk to board before he says ..."), facing it; the search wall (the HAVE YOU SEEN? flyers, the crossed-out planets, MARS, the baby photo) stays, the flyers glow, and he says "You really did look for other Sasquatches." (NEXT); Mops gives a small nod, no words. Then Mops says "Now. About that ship." (NEXT; Brian 2026-12-08 on PR #208: "and then transition to they open every crate now is awkward, how can we bridge it?", his pick). Then the vent room goes on as before. Mops is posed from the game's own drawing of him cut into pieces (`src/modules/pickup-guardian-board-art.js`); no new drawings, no new sounds (pop, hide, the bucket's clang), no new chips, no yellow. After the board is down the room is the new locked picture `docs/locked-rooms/vent-room-empty-v3.png` (v2 with the board off the wall, `tools/vent-room-v3-picture.mjs`), on pickup day only; the escape night keeps v2. Beats: `?beat=pickup:grate`, `pickup:headbutt`, `pickup:marswall`, `pickup:nod` (↺ goes back to the sneak into the big vent). Scene: `src/modules/pickup-guardian-board.js`. Test: `tests/pickup-guardian-board.mjs`. Docs match main: yes. Not yet played by a person.

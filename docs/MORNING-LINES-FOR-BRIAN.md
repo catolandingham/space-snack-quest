@@ -3,7 +3,7 @@
 
 | Lines | Heading |
 | --- | --- |
-| 8–44 | # The morning: every line, for Brian's yes |
+| 8–45 | # The morning: every line, for Brian's yes |
 <!-- /section-index -->
 # The morning: every line, for Brian's yes
 
@@ -37,6 +37,7 @@ Every line is approved. If you want a word changed later, answer by number, for 
 | 18 | Nowhere now: the small pulsing note at the bottom right of every morning card, bubble and cutaway picture is gone; the NEXT button is the only cue | tap ▸ | cue | removed | Brian 18a, 2026-11-23: just the NEXT button |
 | 19 | Mops, over the beard-wringing close-up, once the kid has tapped his glowing beard and it squirted (said once; a grumpy "meh-EH!" plays under it with sound on) | Hey, stop that! | mops | removed | Brian 2026-11-24: 31a; removed 2026-11-29: Brian, "Let's just drop it entirely, especially since it risks messing with the song" (the beard squeeze is gone) |
 | 20 | A small white button in the top right, 3 seconds after Mops's song line starts (the sing-along), until his goodbye; a tap goes straight to the goodbye (the same place TALK · Mops goes) | SKIP · song | button | approved | Brian 2026-11-29: "I'm good with the button words skip song." |
+| 21 | The very first card of a new Chapter 1, before the resort card (the same plain dark card as the Chapter 4 "ever" card; the theme keeps playing; ↺ and a chapter restart bring it back, a loaded save does not) | On Stormtop Station, fur clogs the air scrubbers. So fur is not allowed. Not even a little. | card | approved | Brian 2026-12-08, picked "Opening card" for "make it clearer upfront why squatch needs to hide" (2026-11-30); the words approved word for word |
 
 Lines that need your yes: none left (you said yes to 3, 4, 7, 11, 17, 18 and 20 on 2026-11-23: "1A", and "2B" for line 17, which is "Speaker"). Line 18 is removed, Brian 18a (2026-11-23): "I don't think I want next and tap here, just next."
 

@@ -3,41 +3,50 @@
 
 | Lines | Heading |
 | --- | --- |
-| 41–54 | ## The Mars letter is out (Brian 2026-12-05, branch fix/mars-letter-out) |
-| 55–63 | ## Retired: the LIFT · photo button (2026-11-30, branch fix/photo-secret-tap) |
-| 64–87 | ## Home looks: Squatch's things at home (2026-11-30, branch feat/home-looks, not merged) |
-| 88–100 | ## Office close-ups: approved (Brian 2026-11-29, art/office-robot) |
-| 101–107 | # Chapter 1 lines for Brian |
-| 108–217 | ## Loading bay (beats 28 to 36, and 36b), 2026-11-26 rebuild (branch feat/ch1-loading-bay, not merged) |
-| 218–270 | ## Round 7: night one, the Mop-Off, the plan, the vent desk and the office (2026-11-27, branch feat/ch1-r7-bay, not merged) |
-| 271–280 | ## Home morning (beats 22 to 24), 2026-11-26 round D (branch feat/ch1-day2-morning, not merged) |
-| 281–293 | ## Bedtime story (beat 21), 2026-11-26 (branch feat/ch1-bedtime-story, not merged) |
-| 294–310 | ## Lunch sneak and Ganitor, 2026-11-26 (branch feat/ch1-lunch-sneak, not merged) |
-| 311–326 | ## Calendar revision, Nov 16 (PR 58, not live) |
-| 327–334 | ## Earlier chapter lines |
-| 335–349 | ## Goal chips |
-| 350–433 | ## What people say |
-| 434–445 | ## The snack's name (2026-11-26, question 86) |
-| 446–459 | ## Words painted on things |
-| 460–483 | ## Buttons |
-| 484–570 | ## Day 2 onward (beats 22–61), pending |
-| 571–578 | ## Ball hiding |
-| 579–586 | ## Off-screen lines, for Brian (playtest 12) |
-| 587–596 | ## Homework desk, approved Nov 16 |
-| 597–635 | ## Questions still open |
-| 636–673 | ## After the party: the cleanup and truth or fib (story pass 28-52, E2), pending |
-| 674–693 | ## Bedtime additions and the chart over his bed (story pass 28-52, E4), pending |
-| 694–719 | ## Day 1 stand-ins, pending |
-| 720–732 | ## Round 9, fixes 42 and 45 (Brian 2026-11-28, Snack Quest Chat), all approved |
-| 733–762 | ## Round 9, Group B: pickup day and the vent room (Brian 2026-11-28, Snack Quest Chat) |
-| 763–796 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
-| 797–830 | ## Round 9 line review: the changes you approved (Brian 2026-11-28, Snack Quest Chat: "All as suggested") |
-| 831–850 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
-| 851–861 | ## Card night Easter egg (2026-11-29, branch art/snacker-bar, not merged) |
-| 862–910 | ## Chapter 1 scoreboard and secrets (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29 |
-| 911–936 | ## The Continue screen (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29: "Yes to both" |
-| 937–955 | ## Lines put back to Brian's own words, and lines that need his yes (2026-11-30, branch fix/restore-lines) |
+| 42–49 | ## Opening card: why fur is not allowed (Brian 2026-12-08, branch feat/opening-fur-card), approved |
+| 50–63 | ## The Mars letter is out (Brian 2026-12-05, branch fix/mars-letter-out) |
+| 64–72 | ## Retired: the LIFT · photo button (2026-11-30, branch fix/photo-secret-tap) |
+| 73–96 | ## Home looks: Squatch's things at home (2026-11-30, branch feat/home-looks, not merged) |
+| 97–109 | ## Office close-ups: approved (Brian 2026-11-29, art/office-robot) |
+| 110–116 | # Chapter 1 lines for Brian |
+| 117–226 | ## Loading bay (beats 28 to 36, and 36b), 2026-11-26 rebuild (branch feat/ch1-loading-bay, not merged) |
+| 227–279 | ## Round 7: night one, the Mop-Off, the plan, the vent desk and the office (2026-11-27, branch feat/ch1-r7-bay, not merged) |
+| 280–289 | ## Home morning (beats 22 to 24), 2026-11-26 round D (branch feat/ch1-day2-morning, not merged) |
+| 290–302 | ## Bedtime story (beat 21), 2026-11-26 (branch feat/ch1-bedtime-story, not merged) |
+| 303–319 | ## Lunch sneak and Ganitor, 2026-11-26 (branch feat/ch1-lunch-sneak, not merged) |
+| 320–335 | ## Calendar revision, Nov 16 (PR 58, not live) |
+| 336–343 | ## Earlier chapter lines |
+| 344–358 | ## Goal chips |
+| 359–442 | ## What people say |
+| 443–454 | ## The snack's name (2026-11-26, question 86) |
+| 455–468 | ## Words painted on things |
+| 469–492 | ## Buttons |
+| 493–579 | ## Day 2 onward (beats 22–61), pending |
+| 580–587 | ## Ball hiding |
+| 588–595 | ## Off-screen lines, for Brian (playtest 12) |
+| 596–605 | ## Homework desk, approved Nov 16 |
+| 606–644 | ## Questions still open |
+| 645–682 | ## After the party: the cleanup and truth or fib (story pass 28-52, E2), pending |
+| 683–702 | ## Bedtime additions and the chart over his bed (story pass 28-52, E4), pending |
+| 703–728 | ## Day 1 stand-ins, pending |
+| 729–741 | ## Round 9, fixes 42 and 45 (Brian 2026-11-28, Snack Quest Chat), all approved |
+| 742–771 | ## Round 9, Group B: pickup day and the vent room (Brian 2026-11-28, Snack Quest Chat) |
+| 772–805 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
+| 806–839 | ## Round 9 line review: the changes you approved (Brian 2026-11-28, Snack Quest Chat: "All as suggested") |
+| 840–859 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
+| 860–870 | ## Card night Easter egg (2026-11-29, branch art/snacker-bar, not merged) |
+| 871–919 | ## Chapter 1 scoreboard and secrets (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29 |
+| 920–945 | ## The Continue screen (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29: "Yes to both" |
+| 946–964 | ## Lines put back to Brian's own words, and lines that need his yes (2026-11-30, branch fix/restore-lines) |
 <!-- /section-index -->
+## Opening card: why fur is not allowed (Brian 2026-12-08, branch feat/opening-fur-card), approved
+
+Brian, 2026-11-30: "make it clearer upfront why squatch needs to hide". On 2026-12-08 he picked "Opening card" and approved the words word for word. Today the reason only comes in the Day 1 evening TV story ("We rely on the air scrubbers to keep us breathing. NO FUR.").
+
+| Id | Where | Words | Status |
+| --- | --- | --- | --- |
+| card-fur | The first card of a new Chapter 1, before "Stormtop Cloud Resort, floating above Jupiter." (src/modules/morning-lines.js, row 21 of docs/MORNING-LINES-FOR-BRIAN.md) | On Stormtop Station, fur clogs the air scrubbers. So fur is not allowed. Not even a little. | Approved, Brian 2026-12-08, word for word |
+
 ## The Mars letter is out (Brian 2026-12-05, branch fix/mars-letter-out)
 
 | Id | Where | Words | Status |

@@ -313,6 +313,7 @@ const A1 = await playToSong(A, {
 });
 const order = A1.seen.map((s) => (s.k === "cutaway" ? "cutaway:" + s.id + ":" + s.panel : s.k === "wait" ? "wait" : s.k === "card" ? "card:" + s.text : s.who + ":" + s.text));
 const want = [
+  "card:" + L["card-fur"].text,
   "card:" + L["card-jupiter"].text,
   "card:" + L["card-squatch"].text,
   "wait",
