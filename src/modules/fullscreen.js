@@ -7,8 +7,15 @@
  * `restart()`. With `key(code)`, the keyboard works in the view: a key it handles (returns true) goes no further, so
  * the game under the view does not act on it too.
  */
+import { safeInsets } from "./phone-layout.js";
+
 // The ↺ in the corner: where it sits and how big (a 44-pixel target, like the page's), and how long it is held.
+// On a phone it moves in by the notch's inset (restartAt; phone layout A1), so the notch never covers it.
 export const RESTART = Object.freeze({ x: 10, y: 10, size: 48, hold: 0.75 });
+/** Where the view's ↺ sits now: RESTART, moved in past the notch (screen px). */
+export function restartAt(ins = safeInsets()) {
+  return { x: RESTART.x + ins.left, y: RESTART.y + ins.top, size: RESTART.size };
+}
 let open = null;
 
 /** The page's stick and action button (the first button on the page is the action button). */
@@ -30,7 +37,9 @@ export function openFullScreen({ draw, pointer, label, restart, key }) {
     raf = 0,
     closed = false;
   const t0 = performance.now();
+  let corner = restartAt();
   const size = () => {
+    corner = restartAt();
     const r = cv.getBoundingClientRect(),
       dpr = Math.min(3, window.devicePixelRatio || 1);
     w = Math.round(r.width) || window.innerWidth;
@@ -42,11 +51,11 @@ export function openFullScreen({ draw, pointer, label, restart, key }) {
   size();
   window.addEventListener("resize", size);
   let held = 0; // when the ↺ was pressed (ms), or 0
-  const onRestart = (x, y) => restart && x >= RESTART.x && x <= RESTART.x + RESTART.size && y >= RESTART.y && y <= RESTART.y + RESTART.size;
+  const onRestart = (x, y) => restart && x >= corner.x && x <= corner.x + corner.size && y >= corner.y && y <= corner.y + corner.size;
   const frame = () => {
     try {
       draw(ctx, w, h, (performance.now() - t0) / 1000);
-      restart && drawRestart(ctx, held ? Math.min(1, (performance.now() - held) / 1000 / RESTART.hold) : 0);
+      restart && drawRestart(ctx, held ? Math.min(1, (performance.now() - held) / 1000 / RESTART.hold) : 0, corner);
       if (held && performance.now() - held >= RESTART.hold * 1000) ((held = 0), restart());
     } catch (err) {
       console.error(err);
@@ -122,10 +131,10 @@ export function fullScreenOpen() {
 }
 
 /** The view's own ↺: a white disc with the arrow, filling as it is held. */
-function drawRestart(ctx, k) {
-  const r = RESTART.size / 2,
-    cx = RESTART.x + r,
-    cy = RESTART.y + r;
+function drawRestart(ctx, k, at) {
+  const r = at.size / 2,
+    cx = at.x + r,
+    cy = at.y + r;
   ctx.save();
   ctx.beginPath();
   ctx.arc(cx, cy, r - 2, 0, Math.PI * 2);

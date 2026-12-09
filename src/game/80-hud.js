@@ -253,7 +253,7 @@
       }
       line && (line.style.display = soundLineShown() ? "" : "none");
     }
-    // On a phone (picture under 600 CSS px wide) the three zones move into a fixed-height bar directly above the
+    // On an upright phone (phone-layout.js phoneUp, A1) the three zones move into a fixed-height bar directly above the
     // picture, so nothing covers it. On a wider screen they sit over the picture's top edge, and the goal goes
     // in the top row when it fits between the where and who zones, else in a row of its own under them.
     // Phone or not is decided on every frame, cards included, so the bar's space is there from the first
@@ -261,7 +261,7 @@
     // the zones sit over the picture's top edge instead, so the picture can use the full height.
     function hudPlace() {
       let W = e.canvas.clientWidth || hud.root.clientWidth,
-        phone = W < 600 && !(typeof window < "u" && window.innerWidth > window.innerHeight);
+        phone = window.SSQ && window.SSQ.phoneUp ? window.SSQ.phoneUp() : W < 600 && !(typeof window < "u" && window.innerWidth > window.innerHeight); // (phone-layout.js, A1)
       if (phone !== hud.phone) {
         hud.phone = phone;
         let into = phone ? hud.bar : hud.root;

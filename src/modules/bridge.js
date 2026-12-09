@@ -43,6 +43,7 @@ import { syncMopsFace, mopsFaceSnipped } from "./mops-face.js";
 import { drawSquatchJacket } from "./squatch-jacket.js";
 import { drawDisguisedSquatch } from "./disguise-art.js";
 import { buttonFont } from "./button-text.js";
+import { phoneUp } from "./phone-layout.js";
 import { ballTaughtJump, ballTaughtReset, flagBallSpot } from "./ball-taught.js";
 import { drawBallWear, ballHidesWear, takeBallWearLog } from "./ball-wear.js";
 import { drawGanitorTag, drawHallwayCrayon, ganitorTagsDrawn, hallwayCrayonDrawn, GANITOR_TAG, CRAYON_ON_WALL } from "./ganitor.js";
@@ -310,6 +311,8 @@ export function createBridge() {
     },
     /** The big action button's font size for a long label: the longest word fits, 14 to 16 px (button-text.js). */
     buttonFont,
+    /** Whether the window is an upright phone: the HUD bar above the picture, the controls at the bottom (phone-layout.js). */
+    phoneUp,
     /** The older program's hooks (ball-taught.js): a debug jump to a beat, and the chapter reset, set or clear "rolling taught". */
     ballTaughtJump,
     ballTaughtReset,

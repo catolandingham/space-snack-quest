@@ -4,26 +4,26 @@
 | Lines | Heading |
 | --- | --- |
 | 28–37 | # Brian's asks that are not in the game yet |
-| 38–107 | ## 1. Build next |
-| 108–145 | ## 2. Needs your eyes |
-| 146–149 | ## 3. Your instructions disagree |
-| 150–151 | ## 4. Everything else not built |
-| 152–165 | ### Morning and home |
-| 166–175 | ### Party |
-| 176–187 | ### Playthrough 2026-11-23 (party, for the party rebuild) |
-| 188–198 | ### Playthrough 2026-11-30 (party and dress-up) |
-| 199–202 | ### Party video notes and answers, 2026-11-24 (not built yet) |
-| 203–207 | ### Snacks and dress-up |
-| 208–216 | ### Day 2 and night |
-| 217–221 | ### Escape and later chapters |
-| 222–225 | ### Looks and lines |
-| 226–233 | ### Sound |
-| 234–237 | ### Words and rules |
-| 238–250 | ### How the bots work |
-| 251–258 | ### Ideas kept from closed pull requests (Brian's "10a", 2026-11-23) |
-| 259–263 | ### Added 2026-12-04 (audit of 2026-11-30 and the open pull requests) |
-| 264–291 | ## 5. Merged, in a pull request, and being built |
-| 292–304 | ## 6. Corrections to the checkers |
+| 38–106 | ## 1. Build next |
+| 107–144 | ## 2. Needs your eyes |
+| 145–148 | ## 3. Your instructions disagree |
+| 149–150 | ## 4. Everything else not built |
+| 151–164 | ### Morning and home |
+| 165–174 | ### Party |
+| 175–186 | ### Playthrough 2026-11-23 (party, for the party rebuild) |
+| 187–197 | ### Playthrough 2026-11-30 (party and dress-up) |
+| 198–201 | ### Party video notes and answers, 2026-11-24 (not built yet) |
+| 202–206 | ### Snacks and dress-up |
+| 207–215 | ### Day 2 and night |
+| 216–220 | ### Escape and later chapters |
+| 221–224 | ### Looks and lines |
+| 225–232 | ### Sound |
+| 233–236 | ### Words and rules |
+| 237–249 | ### How the bots work |
+| 250–257 | ### Ideas kept from closed pull requests (Brian's "10a", 2026-11-23) |
+| 258–262 | ### Added 2026-12-04 (audit of 2026-11-30 and the open pull requests) |
+| 263–290 | ## 5. Merged, in a pull request, and being built |
+| 291–303 | ## 6. Corrections to the checkers |
 <!-- /section-index -->
 # Brian's asks that are not in the game yet
 
@@ -87,7 +87,6 @@ The big four:
 15. **The secret handshake is not in the game at all.** "I actually want them to be secret handshake style things between the players." and "Love this" (2026-11-28); "And what about the secret handshake moments??" (2026-11-30). The plan (12 pairs, one or two new each morning, the goodbye at the ship) is in the private folder; the sketches are on `art/handshake-eggs`, to be used only as a sketch. Step one is a motion sheet, drawn from the game's own code, for his yes. Brian, 2026-12-04: waiting on a picture, not a question.
 16. **Dress-up.** "bow tie bow-tie sized at the neck, mustache over the lips, add pants or shorts, dress and pants with boots, disguised enough without the shirt" (2026-11-30, as logged). At the playtest: "It feels like you just ignored all of that." Answered: see N10 and N11 (percent of fur, "1A"; everything he asked for, dragged onto the right parts).
 17. **SKIP on every long wait.** "maybe we have a skip button come up 3 seconds in? Should this be the case for all other long cutaways?" (2026-11-29; he picked B, first viewing too). Only the morning song has it (`morning.js:233`; its SKIP · song is the model). Answered 2026-12-04: "A", a SKIP button on every stretch where the player only watches for more than 8 s. Each button's words need his yes.
-18. **The phone layout.** Brian, 2026-11-28, "A1": controls at thumb height, the bar below the notch, the sound button stays in the top bar. Only mock-ups exist (`art/phone-layout`, never to be merged). At 390 by 844 the picture is 374 by 249 and the HUD bar starts 8 px from the top, in the notch (Squatchbot Dos report, PR #146).
 
 The rest:
 

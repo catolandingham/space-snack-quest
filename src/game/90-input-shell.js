@@ -726,7 +726,7 @@
     return (
       !I && b
             ? (Z = (0, pe.jsxs)("div", {
-                style: { ...M, justifyContent: "space-between", padding: "0 6px", boxSizing: "border-box" },
+                id: "ss-controls", style: { ...M, justifyContent: "space-between", padding: "0 6px", boxSizing: "border-box" }, // (phone-layout.js: at the bottom on an upright phone)
                 children: [
                   G,
                   z,
@@ -737,7 +737,7 @@
 
       (0, pe.jsxs)("div", {
         ref: a,
-        style: {
+        id: "ss-page", style: {
           display: "flex",
           flexDirection: "column",
           gap: 10,

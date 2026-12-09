@@ -2,6 +2,7 @@
 // (strict mode) and runs it before the older program in src/game/, so window.SSQ exists when that
 // program starts. Rebuilt Chapter 1 beats are imported here and registered on the bridge.
 import { createBridge } from "./bridge.js";
+import { installPhoneLayout } from "./phone-layout.js";
 import { createMorning } from "./morning.js";
 import { createParty } from "./party.js";
 import { createTvStory } from "./tv-story.js";
@@ -24,6 +25,7 @@ import { createHallJokes } from "./hall-jokes.js";
 import { installPartyBalloon } from "./party-balloon.js";
 
 const bridge = createBridge();
+installPhoneLayout(document, window); // the phone layout A1 (phone-layout.js)
 installPartyBalloon(document, window, () => bridge.engine());
 // The rebuilt beats. The older program asks for each by id where it used to run its own code.
 bridge.registerBeat("ch1-morning", createMorning(bridge));

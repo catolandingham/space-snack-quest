@@ -3,27 +3,29 @@
 
 | Lines | Heading |
 | --- | --- |
-| 34–44 | # Space Snack Quest |
-| 45–56 | ## Hit Balloon (side game, not in Chapter 1) |
-| 57–66 | ## Spacesuit Parkour (in Chapter 1's party) |
-| 67–328 | ## Chapter 1 redesign (on main) |
-| 329–343 | ## Music credits |
-| 344–374 | ## Source and build |
-| 375–385 | ## Debug link |
-| 386–393 | ## Automatic checks |
-| 394–397 | ## Screen fit |
-| 398–423 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 424–435 | ## Scene 1 morning |
-| 436–439 | ## SKIP on the sing-along |
-| 440–443 | ## The morning's new order and lines that move on by themselves |
-| 444–447 | ## Chapter 1 kid robot |
-| 448–464 | ## Phase 1: kitchen and diner clarity |
-| 465–477 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 478–491 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 492–501 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 502–519 | ## Progression tests |
-| 520–546 | ## Left as they were |
+| 36–46 | # Space Snack Quest |
+| 47–58 | ## Hit Balloon (side game, not in Chapter 1) |
+| 59–68 | ## Spacesuit Parkour (in Chapter 1's party) |
+| 69–330 | ## Chapter 1 redesign (on main) |
+| 331–345 | ## Music credits |
+| 346–376 | ## Source and build |
+| 377–387 | ## Debug link |
+| 388–395 | ## Automatic checks |
+| 396–399 | ## Screen fit |
+| 400–425 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 426–437 | ## Scene 1 morning |
+| 438–441 | ## SKIP on the sing-along |
+| 442–445 | ## The morning's new order and lines that move on by themselves |
+| 446–449 | ## Chapter 1 kid robot |
+| 450–466 | ## Phase 1: kitchen and diner clarity |
+| 467–479 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 480–493 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 494–503 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 504–521 | ## Progression tests |
+| 522–548 | ## Left as they were |
 <!-- /section-index -->
+2026-12-08 (the phone layout A1, branch `feat/phone-layout-a1`, draft, do not merge until Brian says yes; Brian's pick "A1" of 2026-11-28, "ready to go" 2026-12-08, in DECISIONS 2026-12-08). On a phone held upright the top bar starts below the notch, the picture is as wide as the screen, and the stick (bottom left) and the action button (bottom right corner) sit at thumb height above the home bar. The sound button stays beside ↺ in the top bar. A computer looks as it did; sideways, the controls stay beside the picture and now clear the notch. A full-screen view's own ↺ moves in past the notch. Code: `src/modules/phone-layout.js`; test: `tests/phone-layout.mjs`.
+
 2026-12-08 (Mops head-butts the Guardian board off the wall, branch `feat/pickup-guardian-board`, draft, do not merge until Brian says yes; Brian's decisions of 2026-12-08, Snack Quest Chat, in DECISIONS 2026-12-08). On pickup day, the first time at the vent room, Squatch waits at the grate with only his eyes showing (the escape night's old grate eyes, allowed for this scene only). Mops comes in and says "Wait here a moment." (NEXT), then, by itself in 4.6 s, runs to the IDEAS FOR GUARDIANS board, rears up (R2, 48 degrees, knees bent on his raised front legs), pounds the wall under it with his front hooves twice (two notes pop off and flutter down), rears back and head-butts the board: a hard stop, ink impact marks, the clang, and the board jolts, flies off the wall, tumbles and lands upside down on the floor by the desk. He stands proud. Squatch comes in and walks from the grate to the search wall (behind Mops, along the back of the floor, to the desk's left end; Brian on PR #208: "he should walk to board before he says ..."), facing it; the search wall (the HAVE YOU SEEN? flyers, the crossed-out planets, MARS, the baby photo) stays, the flyers glow, and he says "You really did look for other Sasquatches." (NEXT); Mops gives a small nod, no words. Then Mops says "Now. About that ship." (NEXT; Brian 2026-12-08 on PR #208: "and then transition to they open every crate now is awkward, how can we bridge it?", his pick). Then the vent room goes on as before. Mops is posed from the game's own drawing of him cut into pieces (`src/modules/pickup-guardian-board-art.js`); no new drawings, no new sounds (pop, hide, the bucket's clang), no new chips, no yellow. After the board is down the room is the new locked picture `docs/locked-rooms/vent-room-empty-v3.png` (v2 with the board off the wall, `tools/vent-room-v3-picture.mjs`), on pickup day only; the escape night keeps v2. Beats: `?beat=pickup:grate`, `pickup:headbutt`, `pickup:marswall`, `pickup:nod` (↺ goes back to the sneak into the big vent). Scene: `src/modules/pickup-guardian-board.js`. Test: `tests/pickup-guardian-board.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-07 (the "More to find" card draws what he wears, branch `fix/more-to-find-outfit`, draft, do not merge until Brian says yes): Brian chose "Fix the dance tile" from the audit in PR #190 (docs/audit-closeup-outfit-2026-12-06.md). On the card after the party alarm, the dance tile and the small Squatch in the octopus hint now draw the pieces he is wearing (hat, shades, shirt, pants or boots), the same way the LOCKUP card and truth-or-fib already do (`partyWornLayers` + `drawOutfit`, in `art.squatch`, src/modules/party-after-alarm.js). With nothing on he is plain fur. The octopus hint is a dark shape, so there the outfit shows as its outline. No new art or words; the closet and its pieces are unchanged; src/game/ did not grow. Test: tests/more-to-find-outfit.mjs.
 2026-12-07 (close-ups draw only what he wears, branch `fix/closeup-outfit`, PR #192, draft, do not merge until Brian says yes): Brian, 2026-12-04: "shirt shouldn't show up in bar close up when he's stealing food or other scenes if he isn't wearing it." The snack bar close-up shows the orange spotted sleeve only while he wears the shirt (a shirt the alarm took is not drawn); otherwise the same arm is his brown fur. The other pictures of him draw what he wears now: the guard's hand on his shoulder keeps his shades and mustache over the startled face, the LOCKUP card shows him behind bars in his outfit, and the truth-or-fib buttons show him in costume. They use the closet's own helpers (`partyWornLayers`, `bodyWearsShirt`). No new words. Known flaw, not fixed: a top hat is cut off at the top of the LOCKUP cell window. Left as is by Brian: the small icons on the "more to find" card. Test: `closeup-outfit`.
