@@ -4,25 +4,25 @@
 | Lines | Heading |
 | --- | --- |
 | 33–43 | # Space Snack Quest |
-| 44–53 | ## Hit Balloon (side game, not in Chapter 1) |
-| 54–63 | ## Spacesuit Parkour (in Chapter 1's party) |
-| 64–325 | ## Chapter 1 redesign (on main) |
-| 326–340 | ## Music credits |
-| 341–371 | ## Source and build |
-| 372–382 | ## Debug link |
-| 383–390 | ## Automatic checks |
-| 391–394 | ## Screen fit |
-| 395–420 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 421–432 | ## Scene 1 morning |
-| 433–436 | ## SKIP on the sing-along |
-| 437–440 | ## The morning's new order and lines that move on by themselves |
-| 441–444 | ## Chapter 1 kid robot |
-| 445–461 | ## Phase 1: kitchen and diner clarity |
-| 462–474 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 475–488 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 489–498 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 499–516 | ## Progression tests |
-| 517–543 | ## Left as they were |
+| 44–55 | ## Hit Balloon (side game, not in Chapter 1) |
+| 56–65 | ## Spacesuit Parkour (in Chapter 1's party) |
+| 66–327 | ## Chapter 1 redesign (on main) |
+| 328–342 | ## Music credits |
+| 343–373 | ## Source and build |
+| 374–384 | ## Debug link |
+| 385–392 | ## Automatic checks |
+| 393–396 | ## Screen fit |
+| 397–422 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 423–434 | ## Scene 1 morning |
+| 435–438 | ## SKIP on the sing-along |
+| 439–442 | ## The morning's new order and lines that move on by themselves |
+| 443–446 | ## Chapter 1 kid robot |
+| 447–463 | ## Phase 1: kitchen and diner clarity |
+| 464–476 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 477–490 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 491–500 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 501–518 | ## Progression tests |
+| 519–545 | ## Left as they were |
 <!-- /section-index -->
 2026-12-07 (the "More to find" card draws what he wears, branch `fix/more-to-find-outfit`, draft, do not merge until Brian says yes): Brian chose "Fix the dance tile" from the audit in PR #190 (docs/audit-closeup-outfit-2026-12-06.md). On the card after the party alarm, the dance tile and the small Squatch in the octopus hint now draw the pieces he is wearing (hat, shades, shirt, pants or boots), the same way the LOCKUP card and truth-or-fib already do (`partyWornLayers` + `drawOutfit`, in `art.squatch`, src/modules/party-after-alarm.js). With nothing on he is plain fur. The octopus hint is a dark shape, so there the outfit shows as its outline. No new art or words; the closet and its pieces are unchanged; src/game/ did not grow. Test: tests/more-to-find-outfit.mjs.
 2026-12-07 (close-ups draw only what he wears, branch `fix/closeup-outfit`, PR #192, draft, do not merge until Brian says yes): Brian, 2026-12-04: "shirt shouldn't show up in bar close up when he's stealing food or other scenes if he isn't wearing it." The snack bar close-up shows the orange spotted sleeve only while he wears the shirt (a shirt the alarm took is not drawn); otherwise the same arm is his brown fur. The other pictures of him draw what he wears now: the guard's hand on his shoulder keeps his shades and mustache over the startled face, the LOCKUP card shows him behind bars in his outfit, and the truth-or-fib buttons show him in costume. They use the closet's own helpers (`partyWornLayers`, `bodyWearsShirt`). No new words. Known flaw, not fixed: a top hat is cut off at the top of the LOCKUP cell window. Left as is by Brian: the small icons on the "more to find" card. Test: `closeup-outfit`.
@@ -44,6 +44,8 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 ## Hit Balloon (side game, not in Chapter 1)
 
 2026-12-07 (`feat/robot-dance`, draft): a hidden robot dance (Brian: "During hit balloon, if the player clicks robots stomach twice then game pauses and robot does robot dance while this song plays"). During a rally, two taps on the robot's stomach within 0.6 s freeze the game (balloon, score, clock, both players) and "Binary Solo" (`music/binary-solo.mp3`) plays once while the robot dances in place: its own picture stepped, lifted, tilted and turned on the beat, same size, no new art and no words. When the song ends play goes on from where it stopped. A tap on the stomach is never a walk, aim or swing; Space and Enter do not skip it. In the party's frame the party's sound is paused meanwhile (`src/modules/party-balloon.js`). Numbers: `ROBOT_DANCE` in `hit-balloon.html`. Test: `tests/hit-balloon-robot-dance.mjs`. Not yet played by a person.
+
+2026-12-06 (branch `feat/hit-balloon-forever`, not merged, draft PR #187): FOREVER, a second mode of Hit Balloon. It unlocks on this device after the player beats the regular match once (localStorage `ssq.hitBalloon.forever.unlocked`; for testing only, `?unlock=1&shot=1` on the page sets it), and the win card then shows a FOREVER button (the one word Brian approved) beside "Back to the party". Brian's spec, in his words: "How about it's just swatch, no robot. Just sees how many he can keep going on his own." In FOREVER the robot is not on the court. When FOREVER starts from the win card the ceiling (truss, fan, mirror ball, lights) lifts up and away off the top, the existing lowering animation run backwards with no new art; after that there is no ceiling and no hazards, and a balloon can leave the top of the screen and come back down. Nothing is drawn for a balloon while it is off the top (no marker). PLAY AGAIN inside FOREVER does not lift it again; PLAY AGAIN into the regular match brings the ceiling back as today. Squatch bumps a balloon by himself when it comes down inside his reach (once per fall): the speed is worked out from the hit point so the peak is always about 22 px above where the old dashed line (`T.lineY`, 200) sat, wherever it was hit; the dashed line itself is not drawn in FOREVER (the regular match keeps it); the bump is nudged toward the middle with a random sideways wobble that grows as balloons are added. Holding the swing control (the regular touch hold or Space) is the regular charge, arrow and tilt, and the hit happens on release, uncapped, with a power that grows smoothly with how long he held, from the plain bump up to the regular full-charge power times `chargePowerScale` (1.4, FOREVER only; regular `hitPower` is unchanged), so a full charge keeps a balloon up about twice as long as a bump (about 15 s against 7.4 s); the charge has no cap in FOREVER, so the power keeps rising at the same slope for as long as the button is held (only a runaway hold of `maxHoldFrac`, 200 times the charge time, is stopped, and a non-numeric one falls back to the plain bump), and the aim arrow keeps growing with it and runs off the top of the screen (the regular match keeps its cap and its arrow); Squatch also walks 6% faster for each balloon after the first, up to 1.8 times the regular walk speed (`walkGrow`, `walkMax`; the regular match is unchanged); while held he does not bump, so a release out of reach is a miss; a held hit goes on the nearest balloon in reach and at most once per fall. The run starts with 1 balloon; the second floats in from above at 10 s, the third 11 s after that, and from the fourth on the gaps are 17.6 s times 0.88 for each step (15.5 s, 13.6 s, 12.0 s, and so on), never under 2.5 s; the run ends the moment any balloon touches the floor. The end card shows two balloons with numbers only, this run's count (big) and the best on this device (smaller, `ssq.hitBalloon.forever.best`), then PLAY AGAIN (a new FOREVER run) and "Back to the party" (the GIVE UP path, `{won:false, passed:true, points:0}`). Nothing advances by itself and Space and Enter never skip the end card. The regular match is unchanged. All FOREVER numbers sit in `FOREVER_TUNING` in `hit-balloon.html`, separate from `HIT_BALLOON_TUNING`, and were tuned with `tools/hit-balloon-forever-sim.mjs` (real game logic headless, four bots; `--parallel` runs one process per bot). Test: `tests/hit-balloon-forever.mjs`. Docs match main: yes. Not yet played by a person.
 
 2026-12-06 (`side/hit-balloon`, PR #170, draft): Brian's three asks. (a) No slam on the serve: the first hit of a point that bonks the bare truss hard loses the point, for Squatch and for the robot (the robot never tries it); the banner reads "No slam on serve!" and the How to play card has the same line; later hits still slam. (b) The aim line starts at the balloon, grows as the player holds, and ends at the apex of the hit or at the truss if it would reach it; no marker on it. (c) The intro walk-up puts both players' feet on the stage top, and the outro has both hop down off the stage while the rig is hauled up, before onEnd. Tests: `tests/hit-balloon-stage.mjs`. Not yet played by a person.
 
