@@ -858,10 +858,9 @@ export function createParty(bridge) {
     if (p.scene === "P1" && p.phase === "home" && room === "closet")
       out.push({ id: "peek", verb: "PEEK", cap: partyLine("button-peek").split(" · ")[1], who: "sq", x: 890, y: 480, r: 160, thing: HOME_DOOR, f: peek });
     if ((p.scene === "P2" || p.scene === "P4") && room === "hall" && p.pose === "stand") {
-      // P2: the plant is the goal (both plants hide him). P4: his door is the goal; the plants hide him only
-      // while the alarm rings.
-      p.scene === "P2" && out.push(plant("middle"), plant("back"));
-      p.scene === "P4" && p.alarm && out.push(plant("middle"), plant("back"));
+      // P2: the plant is the goal (both plants hide him). P4: his door is the goal; the plants hide him any time, not
+      // only while the alarm rings (Brian 2026-11-30: "HIDE · bush any time, not only when lit"; "Yes" 2026-12-04).
+      out.push(plant("middle"), plant("back"));
       p.alarm && out.push(doorBox("go-home", HALL_DOOR_OPENING));
     }
     // P4: the flyer on the bar counter's far end is the goal, even while he is still in the plant (stepping out is walking

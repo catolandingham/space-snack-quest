@@ -94,7 +94,7 @@ const g = await startGame({ port: 8991, name: "music-plays-on" });
     page.evaluate(() => {
       const n = window.__ss.op,
         c = n.cur;
-      return { k: c ? c.k : "", ctrl: n.ctrl, chip: window.__ss.chipNow(), m: window.SSQ.homeMusic.debug(), fx: window.SSQ.beat("ch1-morning").debug().fx, file: (window.SSQ.musicNow() || {}).file || "", warmPaused: window.__ss.warmPaused };
+      return { k: c ? c.k : "", text: c ? (c.b ? c.b.text : c.text || "") : "", ctrl: n.ctrl, chip: window.__ss.chipNow(), m: window.SSQ.homeMusic.debug(), fx: window.SSQ.beat("ch1-morning").debug().fx, file: (window.SSQ.musicNow() || {}).file || "", warmPaused: window.__ss.warmPaused };
     });
   let s = await st();
   for (let i = 0; i < 160 && !(s.ctrl && s.chip && s.m.playing); i++) {
@@ -121,6 +121,43 @@ const g = await startGame({ port: 8991, name: "music-plays-on" });
   g.check("Floating in Space plays out and the morning lets go of the room's music", end >= 0 && seen[seen.length - 1].owns === false && !seen[seen.length - 1].playing, seen[end] || seen[seen.length - 1]);
   g.check("no notes rise from the speaker over the quiet after the song", gap >= 0, seen.slice(Math.max(0, end - 2), end + 10));
   g.check("the next song starts on its own (Carefree, the home rotation) and the notes rise again with it", back > gap && gap >= 0, seen.filter((x, i) => i % 8 === 0));
+  // SING ALONG tapped after the song has ended: the song clock still runs (the morning let go of the music, not of
+  // its clock), so the sing-along and the spin still finish and the morning goes on to the goodbye
+  const clock0 = await page.evaluate(() => window.SSQ.homeMusic.songTime());
+  await sleep(1000);
+  const clock1 = await page.evaluate(() => window.SSQ.homeMusic.songTime());
+  g.check("after the song has played out, the song clock keeps counting", clock1 > clock0 + 0.5, [clock0, clock1]);
+  const sang = await page.evaluate(() => {
+    const sp = (window.__ss.spotsNow() || []).find((x) => x.id === "sing");
+    return !!sp && (sp.f(), true);
+  });
+  g.check("(SING ALONG is offered after the song has ended)", sang);
+  let d = await st(),
+    stepNow = "";
+  for (let i = 0; i < 160; i++) {
+    stepNow = await page.evaluate(() => window.SSQ.beat("ch1-morning").debug().step);
+    if (!["sing", "spin", "bop", "song"].includes(stepNow)) break;
+    d = await st();
+    if (["card", "bub", "wait", "cutaway"].includes(d.k)) await tap();
+    else await sleep(250);
+  }
+  g.check("a sing-along started after the song ended still finishes: the spin ends and the morning goes on (the goodbye)", !["sing", "spin", "bop", "song"].includes(stepNow), stepNow);
+  // and the morning plays on to home alone, with control back
+  for (let i = 0; i < 200 && !((d = await st()).ctrl && /homework/.test(d.chip || "")); i++) {
+    if (["card", "bub", "wait", "cutaway"].includes(d.k)) await tap();
+    else await sleep(250);
+  }
+  g.check("control comes back afterwards (home alone, homework to do)", d.ctrl && /homework/.test(d.chip || ""), { ctrl: d.ctrl, chip: d.chip });
+  // "That evening…" fades the next song too (Brian 2026-11-23, Q8: the music fades on that card)
+  await page.evaluate(() => (window.__ss.spotsNow() || []).find((x) => x.id === "homework").f());
+  for (let i = 0; i < 40 && !((d = await st()).k === "card"); i++) ["bub", "wait", "cutaway"].includes(d.k) ? await tap() : await sleep(250);
+  const fileAtCard = d.file;
+  const fades = await page.evaluate(async () => {
+    const out = [];
+    for (let i = 0; i < 30; i++) (out.push(window.SSQ.musicNow().file || ""), await new Promise((ok) => setTimeout(ok, 100)));
+    return out;
+  });
+  g.check('on "That evening…" the playing song fades and the next one comes in after it', /^That evening/.test(d.text || "") || d.k === "card" ? fades.some((f) => f && f !== fileAtCard) : false, { card: d.text, fileAtCard, fades: [...new Set(fades)] });
   g.check("no page errors (sound on)", errors.length === 0, errors);
   await ctx.close();
 }

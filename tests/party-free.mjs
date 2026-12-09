@@ -432,6 +432,17 @@ const warningDiscs = (page, ms) =>
   await page.close();
 }
 
+// HIDE · plant any time in the flyer sneak (P4) too, not only while the alarm rings (Brian 2026-11-30)
+{
+  const { page } = await open("party:P4");
+  await set(page, (p) => ((p.pose = "stand"), (p.alarm = null)));
+  await page.evaluate(() => (window.__ss.op.sqPose = "stand"));
+  await place(page, hall.SPOTS.plantBack.x, hall.SPOTS.plantBack.y);
+  const s4 = await until(page, (q) => q.act === "HIDE · plant", 3000);
+  g.check("in the flyer sneak (P4), with no alarm, HIDE · plant is offered at the plant", s4 !== null && !(await page.evaluate(() => !!window.__ss.op.ch1PartyNow.alarm)), s4 && s4.act);
+  await page.close();
+}
+
 // ---------- the dance ----------
 {
   const { page, errors } = await open("party:P6");

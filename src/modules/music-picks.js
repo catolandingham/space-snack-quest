@@ -221,7 +221,7 @@ export function nextTurn(place) {
 // started (fresh). A cue that changes for less than HOLD (a frame between two story steps, a moment's walk) is not a
 // new visit.
 export const HOLD = 1;
-const visit = { place: null, cue: "", n: 0, done: false, fresh: false, pend: null, hush: null };
+const visit = { place: null, cue: "", n: 0, done: false, fresh: false, pend: null, hush: null, fade: null };
 // When the music element last played out loud (clock seconds), for musicOn.
 let heardAt = -1e9;
 // The two opening cards (morning.js release, before hold): Joe's theme carries on from the title. The home
@@ -242,7 +242,7 @@ export function sneakPlayhead() {
 }
 /** Tests: forget the visits and the rotations (as if the page were new). */
 export function newVisits() {
-  Object.assign(visit, { place: null, cue: "", n: 0, done: false, fresh: false, pend: null, hush: null });
+  Object.assign(visit, { place: null, cue: "", n: 0, done: false, fresh: false, pend: null, hush: null, fade: null });
   for (const k of Object.keys(turn)) delete turn[k];
   opening = false;
   sneakHeard = 0;
@@ -263,7 +263,7 @@ export function seeCue(cue, now = clock()) {
     // (after an alarm the music stays quiet until a visit to another place, music or none: hushNow; while the alarm is
     // still going, hushNow keeps it, so the alarm's own quiet is not a new place)
     visit.hush && place !== visit.hush.place && now - visit.hush.at > HOLD && (visit.hush = null);
-    Object.assign(visit, { place, cue: visit.pend.cue, n: place ? nextTurn(place) : 0, done: false, fresh: !!place, pend: null });
+    Object.assign(visit, { place, cue: visit.pend.cue, n: place ? nextTurn(place) : 0, done: false, fresh: !!place, pend: null, fade: null });
   }
   return cue;
 }
@@ -291,6 +291,14 @@ export function unhush() {
 /** Tests: whether the music is hushed by an alarm now (and for which place). */
 export function hushed() {
   return visit.hush ? { place: visit.hush.place, at: visit.hush.at, owner: visit.hush.owner } : null;
+}
+/**
+ * The track playing now fades out over `sec` seconds (Day 1's "That evening…" card, home-music.js stop, after the
+ * morning's song has handed the room to the next song). Then, at home, the next song starts (PLAYS_ON), as it did
+ * when the morning's own song faded there; anywhere else the place stays quiet. `now` (seconds) is for tests.
+ */
+export function fadeRoom(sec, now = clock()) {
+  visit.place && (visit.fade = { at: now, sec: Math.max(0.01, sec) });
 }
 /** Tests: where the music is. */
 export function visitNow() {
@@ -340,7 +348,18 @@ export function keepInSpan(el, cue) {
     return 0;
   }
   if (s.file === "sneaky") sneakHeard = t;
-  const v = quiet * file.match * Math.max(0, Math.min(1, (s.to - t) / SPAN_FADE.out, (t - s.from + 0.05) / SPAN_FADE.in));
+  // fading out (fadeRoom): when it has faded, the next song at home, quiet anywhere else
+  let fade = 1;
+  if (visit.fade) {
+    fade = 1 - (clock() - visit.fade.at) / visit.fade.sec;
+    if (fade <= 0) {
+      const next = PLAYS_ON[visit.place];
+      visit.fade = null;
+      next ? Object.assign(visit, { cue: next, n: nextTurn(next), fresh: true }) : (visit.done = true);
+      return 0;
+    }
+  }
+  const v = fade * quiet * file.match * Math.max(0, Math.min(1, (s.to - t) / SPAN_FADE.out, (t - s.from + 0.05) / SPAN_FADE.in));
   v > 0 && !el.paused && (heardAt = clock());
   return v;
 }
