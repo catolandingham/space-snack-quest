@@ -102,7 +102,8 @@ import { firstSightHearts } from "./mops-hearts.js";
 import { adultPxFor } from "./room-sizes.js";
 import { findPath } from "./tap-path.js";
 import { homeLookSpots } from "./home-looks.js";
-import { ballRuleOf, withinBallRadius, ballTimes, ballTimeReached, ballFirstReached } from "./ball-rule.js";
+import { ballRuleOf, withinBallRadius, ballTimes, ballTimeReached, ballFirstReached, isGuardCone } from "./ball-rule.js";
+import { teachBallGuard, ballGuardCardUp, guardsSearching } from "./ball-guard.js";
 
 export const EVENING_ID = "ch1-evening";
 /** The steps the player controls (ch1Step "ev-<step>"), in order. */
@@ -1758,24 +1759,34 @@ export function createEvening(bridge) {
         vv === "suck" && psound.one(TUFT_PUFF);
       }
     }
-    // Rolled up: the ball rule (R43, the lunch's own reading of it): someone looking his way within reach for 2 s
-    // notices the ball, the guards of an alarm too (then they see him, and the search goes on). Noticed with no alarm on:
-    // the one capture rule, as for being seen standing.
+    // Rolled up: the ball rule (R43, the lunch's own reading of it), guards only (ball-rule.js isGuardCone, Brian
+    // 2026-12-04): a guard looking his way within reach for 2 s notices the ball (the alarm's guards: then they see him,
+    // and the search goes on; the guard at the card table, with no alarm on: the one capture rule). Guests and robots never
+    // do. The first time, the pop-up (ball-guard.js) holds the game until NEXT.
     if ((r === "hangar" || r === "hall" || r === "passage") && s.pose === "ball") {
-      const near = {};
-      for (const c of coneList(s)) c.catch !== false && withinBallRadius(sqAt.x, sqAt.y, c.x, c.y, BALL().radius) && seesHere(c, sqAt) && (near[c.id] = true);
+      const near = {},
+        was = ballNoticed(s),
+        cones = coneList(s).filter((c) => c.catch !== false && isGuardCone(c) && (!s.alarm || guardsSearching(s.alarm) || !/^guard\d/.test(c.id)));
+      for (const c of cones) withinBallRadius(sqAt.x, sqAt.y, c.x, c.y, BALL().radius) && seesHere(c, sqAt) && (near[c.id] = true);
       s.ballNear = ballTimes(s.ballNear, near, dt);
-      if (on && !s.alarm && ballNoticed(s)) {
-        const id = ballFirstReached(s.ballNear, BALL().seconds);
-        raise(id);
-        s.alarm && (s.alarm.spotted = true);
+      const id = !was && ballNoticed(s) ? ballFirstReached(s.ballNear, BALL().seconds) : null,
+        c = id && cones.find((q) => q.id === id);
+      if (c) {
+        if (!s.alarm) on && (raise(id), s.alarm && (s.alarm.spotted = true));
+        else {
+          s.alarm.spotted = true;
+          const g = s.alarm.guards.find((q) => q.room === r && Math.hypot(q.x - c.x, q.y - c.y) < 1);
+          g && ((g.sees = true), (s.alarm.last = { x: sqAt.x, y: sqAt.y }));
+        }
+        // (only when the spot leads to a catch: an alarm on now)
+        s.alarm && teachBallGuard(E(), c, sqAt, (r === "hall" ? E().hallSizes().adult : adultPxFor(r)) * 1.02);
       }
     } else s.ballNear = {};
     // the "?" while a watcher registers him (a guest until it turns to "!", a robot for its half second)
     s.seenBy && (showing[s.seenBy] = s.seenT / ((coneList(s).find((c) => c.id === s.seenBy) || {}).robot ? P.robotSee : SEEN_TOO_LONG_SECONDS));
     (s.seenBy || s.alarm) && (s.qSeen = true); // a "?" or an alarm on this walk: no unseen-walk points (scoreboard.js)
     tickQuestions(s, dt, showing);
-    if (s.alarm && (r === "hall" || r === "hangar" || r === "passage")) {
+    if (s.alarm && (r === "hall" || r === "hangar" || r === "passage") && !ballGuardCardUp(E())) {
       tickAlarm(s, dt, alarmApi());
       let boot = false;
       for (const g of s.alarm ? s.alarm.guards.filter((q) => q.room === r) : []) footfall(g, g.x, g.y, dt, 0.45) && (boot = true);

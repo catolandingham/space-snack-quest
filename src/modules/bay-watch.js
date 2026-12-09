@@ -15,6 +15,7 @@ import { distToCone, coneFrom, coneShowFor, SQUATCH_OUTLINE } from "./party-watc
 import { findPath } from "./tap-path.js";
 import { drawPerson, LOOKS, drawMark, TORCH } from "./party-art.js";
 import { adultPxFor } from "./room-sizes.js";
+import { BALL_FALLBACK, withinBallRadius, ballCount } from "./ball-rule.js";
 
 /**
  * What feet cannot walk through in the bay (each box already grown by a person's feet: 25 either side, 14 behind,
@@ -146,16 +147,29 @@ export function guardCone(g) {
   return { ...c, ox: g.x + (g.f || 1) * TORCH.x * k, oy: g.y + TORCH.y * k, beam: true };
 }
 /**
- * One frame of the guard. `sq` his feet, `k` his drawn scale, `hidden` true while he is rolled up or hidden. Returns
- * "caught" when the guard reaches him standing, "lost" when the guard has given up and gone, else "".
+ * One frame of the guard. `sq` his feet, `k` his drawn scale, `hidden` true while he is rolled up or hidden, `ball` true
+ * when what hides him is the ball out in the open. Returns "caught" when the guard reaches him standing, "lost" when the
+ * guard has given up and gone, "ball" on the frame the guard spots the ball, else "".
+ * The ball fools everyone but a guard (Brian 2026-12-04): up close (R43, within 70 of him, the beam on him, for 2 s) the
+ * guard sees him rolled up, says "!" and goes for him; until he unrolls, the guard knows.
  */
-export function guardTick(g, sq, k, hidden, dt) {
+export function guardTick(g, sq, k, hidden, dt, ball = false) {
   const R = g.R || BAY_ROOM,
     path = R.path;
   g.t += dt;
+  let spotted = false;
+  if (ball && g.phase !== "leave") {
+    const B = BALL_FALLBACK;
+    g.ballT = ballCount(g.ballT || 0, coneOnBody(guardCone(g), sq, k) && withinBallRadius(sq.x, sq.y, g.x, g.y, B.radius), dt);
+    spotted = !g.ballSeen && g.ballT >= B.seconds;
+    spotted && ((g.ballSeen = true), (g.seenT = SIGHT.register));
+  } else ball || ((g.ballT = 0), (g.ballSeen = false));
+  hidden = hidden && !(ball && g.ballSeen);
   const mark = g.phase === "leave" ? "" : watchTick(g, guardCone(g), sq, k, hidden, dt);
   g.mark = mark;
   if (g.phase !== "leave" && g.phase !== "chase" && mark === "!") Object.assign(g, { phase: "chase", t: 0, route: [] });
+  // (the spotting frame says so before anything else, so the pop-up comes first even when he is already within reach)
+  if (spotted) return "ball";
   if (g.phase === "in") {
     if (rollAlong(g, GUARD.walk, dt)) Object.assign(g, { phase: "search", t: 0, route: path(g, g.to) });
   } else if (g.phase === "search") {

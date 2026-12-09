@@ -10,6 +10,16 @@
  *     shared seenT.
  */
 
+/**
+ * Only guards see through the ball (Brian 2026-12-04: "I think it's already that only guards see it...that's why mop can
+ * explain it with \"big hairball\" etc."). A guard is security in the blue uniform (party-art.js LOOKS.guard): the
+ * alarm's guards (party-alarm.js guardCones), the bay's guard (bay-watch.js guardCone), the guard who follows him home
+ * and the guard at the card table (snacker.js guardBeam). Each of their cones is the beam of the flashlight in his hand
+ * and carries `beam` (party-watch.js draws it that way); no one else's does. Guests, robots, workers, Isfred, the scanner
+ * and the night's obstacles never find a ball. (The office's knee-hole ball is a hiding place: always safe.)
+ */
+export const isGuardCone = (c) => !!(c && (c.beam || c.guard));
+
 /** The numbers when the engine does not give them (the same as the older program's constants). */
 export const BALL_FALLBACK = Object.freeze({ radius: 70, seconds: 2 });
 

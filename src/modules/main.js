@@ -22,6 +22,7 @@ import { createEggDrawing } from "./egg-drawing.js";
 import { createHomeLooks } from "./home-looks.js";
 import { createHallJokes } from "./hall-jokes.js";
 import { installPartyBalloon } from "./party-balloon.js";
+import { createSkipStretches } from "./skip-stretches.js";
 
 const bridge = createBridge();
 installPartyBalloon(document, window, () => bridge.engine());
@@ -56,5 +57,7 @@ bridge.addEgg({ id: "cards-poke", tapAt: (e, x, y) => ch1Evening.pictureTap(x, y
 bridge.addEgg(homeLooks.tap);
 // Hall jokes (Brian 2026-11-30 "Let's try them all", reworked 2026-12-04): Hypo-Alien-Genic after the TV story, and the memorial plaque with LOOK · plaque on the Day 2 hallway's wall (hall-jokes.js). No GANITOR on Day 1, no wanted poster.
 createHallJokes(bridge);
+// SKIP on every long stretch where the player only watches (skip-stretches.js; Brian 2026-12-04 and 2026-12-08).
+createSkipStretches(bridge);
 // Not writable or replaceable: the older program and every module see the same bridge.
 Object.defineProperty(window, "SSQ", { value: bridge, writable: false, configurable: false, enumerable: true });

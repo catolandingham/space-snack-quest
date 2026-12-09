@@ -1370,7 +1370,7 @@
           e.beginPath(),
           e.arc(fx, fy, fr, 0, Math.PI * 2),
           (e.lineWidth = 6),
-          (e.strokeStyle = "#ffcf33"),
+          (e.strokeStyle = cd.ring || "#ffcf33"),
           e.stroke(),
           e.restore(),
           ge(40));

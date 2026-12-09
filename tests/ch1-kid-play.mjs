@@ -89,7 +89,57 @@ const { page, errors } = await g.open(process.env.KID_URL || (process.env.KID_ST
         }
         cb(ts);
       });
-  }),
+  }).then(() =>
+    // KID_SKIP=1 (tests/skip-stretches.mjs): after each frame, a SKIP button that is up is pressed once per stretch, and
+    // what it showed and where the press landed are kept in window.__skips (skip-stretches.js)
+    process.env.KID_SKIP === "1"
+      ? pg.evaluateOnNewDocument(() => {
+          window.__skips = [];
+          const raf = window.requestAnimationFrame.bind(window);
+          window.requestAnimationFrame = (cb) =>
+            raf((ts) => {
+              cb(ts);
+              try {
+                const k = window.SSQ && window.SSQ.skip,
+                  s = k && k.state(),
+                  ss = window.__ss,
+                  n = ss && ss.op;
+                if (!s || !s.shown || window.__skips.some((q) => q.id === s.id)) return;
+                const btn = document.getElementById("ss-skip");
+                const rec = { id: s.id, label: s.label, el: s.el, text: btn ? btn.textContent : "", shownBtn: !!(btn && btn.style.display !== "none"), at: window.__gameT || 0 };
+                k.press();
+                const c = n.cur,
+                  ev = (f) => {
+                    try {
+                      return f();
+                    } catch {
+                      return null;
+                    }
+                  };
+                rec.end = {
+                  cur: c ? c.k : "",
+                  text: c ? (c.b && c.b.text) || c.text || "" : "",
+                  ctrl: !!n.ctrl,
+                  room: n.room,
+                  step: n.ch1Step || "",
+                  music: ss.music || "",
+                  bay: ev(() => ({ step: n.ch1Bay.step, ship: n.ch1Bay.ship, papers: n.ch1Bay.papers.where })),
+                  ev: ev(() => n.ch1Evening.step),
+                  es: ev(() => ({ step: n.ch1Escape.step, robot: n.ch1Escape.robot && n.ch1Escape.robot.phase })),
+                  pk: ev(() => ({ step: n.ch1Pickup.step, snipped: !!n.ch1Pickup.snipped })),
+                  gift: ev(() => n.ch1MopsGift.step),
+                  party: ev(() => ({ scene: n.ch1PartyNow.scene, wrung: n.ch1PartyNow.clean && n.ch1PartyNow.clean.wrung })),
+                  morning: ev(() => n.ch1Morning.step),
+                };
+                rec.after = k.state().shown;
+                window.__skips.push(rec);
+              } catch (e) {
+                window.__skips.push({ id: "error", text: String(e && e.stack) });
+              }
+            });
+        })
+      : null,
+  ),
 );
 // KID_CPU_THROTTLE=4 makes the page run 4 times slower (a busy machine, on purpose): the game then steps fewer seconds per wall second.
 if (+process.env.KID_CPU_THROTTLE > 1) await (await page.createCDPSession()).send("Emulation.setCPUThrottlingRate", { rate: +process.env.KID_CPU_THROTTLE });
@@ -1047,6 +1097,7 @@ const found = {
 };
 const out = { end, seconds: Math.round(now()), wallSeconds: Math.round(wallNow()), final: { scene: fin.scene, room: fin.room, chip: fin.chip }, caught: seen.caught, scenes: seen.scenes, found, shots: shot };
 writeFileSync(join(OUT, "kid-play.json"), JSON.stringify(out, null, 1));
+process.env.KID_SKIP === "1" && writeFileSync(join(OUT, "skips.json"), JSON.stringify(await page.evaluate(() => window.__skips || []), null, 1));
 writeFileSync(join(OUT, "kid-play-log.txt"), log.join("\n"));
 console.log(`Played ${out.seconds}s game time (${out.wallSeconds}s wall), ended: ${end}, caught ${seen.caught.length} times, last scene ${fin.scene} (${fin.chip})`);
 for (const [name, list] of Object.entries(found)) {

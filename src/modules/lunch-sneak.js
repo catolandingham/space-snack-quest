@@ -61,7 +61,8 @@ import { drawGanitorWall, GANITOR_POSTER } from "./ganitor.js";
 import { drawnBoxKept, strokeBehindPeople } from "./drawn-bounds.js";
 import { HELD, FLOOR } from "./room-model.js";
 import { actSpot, bodyWidth, inReach, nearestFirst, drawReachPulse, reachTap, reachWalkTick } from "./act-spot.js";
-import { ballRuleOf, withinBallRadius, ballTimes, ballTimeReached, ballFirstReached } from "./ball-rule.js";
+import { ballRuleOf, withinBallRadius, ballTimes, ballTimeReached, ballFirstReached, isGuardCone } from "./ball-rule.js";
+import { teachBallGuard, ballGuardCardUp, guardsSearching } from "./ball-guard.js";
 
 export const LUNCH_ID = "ch1-lunch";
 // The eating cutaway (cutaway.js PANELS "lunch") and its sounds: [seconds into it, synth.js sound].
@@ -245,12 +246,21 @@ export function createLunchSneak(bridge) {
   const ballNoticed = (l) => ballTimeReached(l.ballNear, BALL().seconds);
   // (Time counts while someone is within reach AND looking his way: R43 reads "within 70 px for 2 s, whose cone would
   // see him"; the older program's night check only asks the cone at the end. Brian's "same ball rule" read this way.)
+  // Only a guard's cone counts (ball-rule.js isGuardCone, Brian 2026-12-04): the guests never find a ball. The first time a
+  // guard does, the pop-up (ball-guard.js) holds the game until NEXT, the "!" over him; then his search finds him.
   function ballWatch(l, dt) {
     const s = sqPoint(),
       B = BALL(),
-      near = {};
-    for (const c of l.pose === "ball" ? coneList(l) : []) withinBallRadius(s.x, s.y, c.x, c.y, B.radius) && coneSees(c, s) && (near[c.id] = true);
+      near = {},
+      was = ballNoticed(l);
+    for (const c of l.pose === "ball" && guardsSearching(l.alarm) ? coneList(l).filter(isGuardCone) : []) withinBallRadius(s.x, s.y, c.x, c.y, B.radius) && coneSees(c, s) && (near[c.id] = true);
     l.ballNear = ballTimes(l.ballNear, near, dt);
+    if (!was && ballNoticed(l) && l.alarm) {
+      const id = ballFirstReached(l.ballNear, B.seconds),
+        g = l.alarm.guards.filter((q) => q.room === "hall")[+String(id).replace("guard", "")];
+      l.alarm.spotted = true;
+      g && ((g.sees = true), (l.alarm.last = { x: s.x, y: s.y }), teachBallGuard(E(), g, s, E().hallSizes().adult));
+    }
   }
   /** ROLL · ball (C20, "ball anytime"; Brian 2026-11-26: offered in the lunch sneak): he rolls up where he stands. */
   function rollUp() {
@@ -665,14 +675,8 @@ export function createLunchSneak(bridge) {
       vv === "in" && psound.one("suction");
       vv === "suck" && psound.one(TUFT_PUFF);
     }
-    // Rolled up: the ball rule. Noticed (and no alarm yet): the one capture rule, as for being seen standing.
+    // Rolled up: the ball rule (only the alarm's guards can notice him).
     inHall() && l.pose === "ball" ? ballWatch(l, dt) : (l.ballNear = {});
-    if (inHall() && l.pose === "ball" && free && !l.alarm && ballNoticed(l)) {
-      const id = ballFirstReached(l.ballNear, BALL().seconds),
-        w = watchers(l).find((q) => q.id === id);
-      // (noticed where he lies: staying rolled up there does not count as hidden through the search)
-      w && (raise(w), (l.alarm.spotted = true));
-    }
     l.seenBy && (showing[l.seenBy] = l.seenT / SEEN_TOO_LONG_SECONDS);
     // each watcher's warning: "?" over his head before he turns back to look (as the party's glancer)
     if (inHall() && !l.alarm)
@@ -692,7 +696,7 @@ export function createLunchSneak(bridge) {
       psound.one("bell");
       c.done();
     }
-    if (l.alarm && inHall()) {
+    if (l.alarm && inHall() && !ballGuardCardUp(e)) {
       tickAlarm(l, dt, alarmApi());
       // the guards' boots, only while one walks
       let boot = false;

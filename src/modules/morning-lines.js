@@ -31,6 +31,7 @@ export const MORNING_LINES = Object.freeze([
   { id: "cue-tap", who: "cue", text: "tap ▸", status: "removed", source: "Brian 18a, 2026-11-23: just the NEXT button" },
   { id: "mops-stop", who: "mops", text: "Hey, stop that!", status: "removed", source: "Brian 2026-11-24: 31a; removed 2026-11-29: Brian, \"Let's just drop it entirely, especially since it risks messing with the song\" (the beard squeeze is gone)" },
   { id: "button-skip-song", who: "button", text: "SKIP · song", status: "approved", source: "Brian 2026-11-29: \"I'm good with the button words skip song.\"" },
+  { id: "button-skip", who: "button", text: "SKIP", status: "approved", source: "Brian 2026-12-08, Snack Quest Chat: he picked the word SKIP for every long stretch where the player only watches, the same word everywhere (skip-stretches.js); 2026-12-04 \"A\": a SKIP on every stretch over 8 s" },
 ]);
 
 /** The words of one line, by id. Throws on an unknown id, so a typo cannot show empty words. */

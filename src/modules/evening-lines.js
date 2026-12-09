@@ -159,6 +159,7 @@ export const EVENING_LINES = Object.freeze(
     { id: "bob-royal-flush", who: "guard", text: "A royal flush, right after four aces?", status: "approved", source: "Brian 2026-11-29, card-night Easter egg, exact words; spoken by the guard (t238u/t239u), first of two bubbles" },
     { id: "bob-royal-flush-2", who: "guard", text: "That's like getting hit by lightning while holding a winning lottery ticket.", status: "approved", source: "Brian 2026-11-29, card-night Easter egg, exact words; spoken by the guard (t238u/t239u), the second bubble" },
     { id: "lou-trusting-a-fart", who: "lou", text: "And trusting a fart and it turning out okay.", status: "approved", source: "Brian 2026-11-29, card-night Easter egg, exact words" },
+    { id: "teach-ball-guard", who: "card", text: "Guards can spot a ball up close.", status: "approved", source: "Brian 2026-12-04, Squatch Pickup Chat, on this line: \"Good, but let's maybe do a visual?\"; 2026-12-08 he picked \"Pop-up with the line\" (the line over the game's own picture: the guard's beam on the ball, the \"!\" over him). The pop-up the first time a guard spots him rolled up (ball-guard.js)" },
   ].map((l) => Object.freeze(l)),
 );
 

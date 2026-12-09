@@ -106,7 +106,7 @@ import { MORNING_THINGS } from "./home-morning-art.js";
 import { drawNamedGlow } from "./named-glow.js";
 import { drawBedtimeSquatch, drawBedBlanket, drawCrateFront, BED_POSES, BEDTIME_SPOTS } from "./bedtime-story.js";
 import { drawOfficeFeedGlow, openOfficeFeeds, watchCameraFeeds } from "./camera-feeds.js";
-import { ballRuleOf, withinBallRadius, ballCount } from "./ball-rule.js";
+import { teachBallGuard } from "./ball-guard.js";
 
 export const ESCAPE_ID = "ch1-escape";
 // The steps the player controls (ch1Step "es-<step>"), in order. (jump() takes these, and "start".)
@@ -740,21 +740,12 @@ export function createEscape(bridge) {
   // him as he is drawn here, for SIGHT.register seconds, a "?" filling in meanwhile).
   const robotCone = (r) => coneFrom("es-robot", r.x, r.y, r.f > 0 ? lookAt(r.x, r.y, ES_BAY.ventStand) : Math.PI, { half: SIGHT.half, len: SIGHT.len });
   const sqHidden = () => L().pose === "ball" || E().get("sqPose") !== "stand";
-  // Rolled up, the ball rule (R43): seen only by a robot that stays within 70 of him, its cone on him, for 2 s.
+  // Rolled up, the robot never finds him: the ball fools everyone but a guard (Brian 2026-12-04, ball-rule.js isGuardCone).
   function robotSees(r, dt) {
     const e = E(),
       s = e.pos("sq"),
       k = sqScale("hangar");
-    if (L().pose === "ball") {
-      const B = ballRuleOf(e);
-      r.seenT = 0; // (a count from before he rolled up never carries over)
-      r.near = ballCount(r.near, coneOnBody(robotCone(r), s, k) && withinBallRadius(s.x, s.y, r.x, r.y, B.radius), dt);
-      r.mark = r.near > 0 ? "?" : "";
-      r.mark && (L().sneakQ = true); // a "?" on this sneak: no unseen-walk points (scoreboard.js)
-      r.markK = r.near / B.seconds;
-      return r.near >= B.seconds;
-    }
-    r.near = 0;
+    if (L().pose === "ball") return ((r.seenT = 0), (r.mark = ""), (r.markK = 0), false);
     r.mark = watchTick(r, robotCone(r), s, k, sqHidden(), dt);
     r.mark && (L().sneakQ = true);
     r.markK = (r.seenT || 0) / SIGHT.register;
@@ -833,7 +824,10 @@ export function createEscape(bridge) {
   // The guard, every frame while he is out (bay-watch.js guardTick): caught, the LOCKUP card; lost, "They lost you.".
   function guardFrame(l, dt) {
     const e = E(),
-      res = guardTick(l.guard, e.pos("sq"), sqScale("hangar"), sqHidden(), dt);
+      g = l.guard,
+      res = guardTick(g, e.pos("sq"), sqScale("hangar"), sqHidden(), dt, L().pose === "ball");
+    // the first time a guard spots the ball: the pop-up (ball-guard.js), then he goes for him
+    res === "ball" && teachBallGuard(e, g, e.pos("sq"), adultPxFor("hangar") * 1.02);
     if (res === "caught") {
       l.guard = null;
       e.catchSquatch(l.furCaught ? lockupCause("who-guard", "where-vent") : escapeWords("lockup-cause"));

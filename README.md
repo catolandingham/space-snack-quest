@@ -3,27 +3,28 @@
 
 | Lines | Heading |
 | --- | --- |
-| 34–44 | # Space Snack Quest |
-| 45–56 | ## Hit Balloon (side game, not in Chapter 1) |
-| 57–66 | ## Spacesuit Parkour (in Chapter 1's party) |
-| 67–328 | ## Chapter 1 redesign (on main) |
-| 329–343 | ## Music credits |
-| 344–374 | ## Source and build |
-| 375–385 | ## Debug link |
-| 386–393 | ## Automatic checks |
-| 394–397 | ## Screen fit |
-| 398–423 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 424–435 | ## Scene 1 morning |
-| 436–439 | ## SKIP on the sing-along |
-| 440–443 | ## The morning's new order and lines that move on by themselves |
-| 444–447 | ## Chapter 1 kid robot |
-| 448–464 | ## Phase 1: kitchen and diner clarity |
-| 465–477 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 478–491 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 492–501 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 502–519 | ## Progression tests |
-| 520–546 | ## Left as they were |
+| 35–45 | # Space Snack Quest |
+| 46–57 | ## Hit Balloon (side game, not in Chapter 1) |
+| 58–67 | ## Spacesuit Parkour (in Chapter 1's party) |
+| 68–329 | ## Chapter 1 redesign (on main) |
+| 330–344 | ## Music credits |
+| 345–375 | ## Source and build |
+| 376–386 | ## Debug link |
+| 387–394 | ## Automatic checks |
+| 395–398 | ## Screen fit |
+| 399–424 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 425–436 | ## Scene 1 morning |
+| 437–442 | ## SKIP on the sing-along |
+| 443–446 | ## The morning's new order and lines that move on by themselves |
+| 447–450 | ## Chapter 1 kid robot |
+| 451–467 | ## Phase 1: kitchen and diner clarity |
+| 468–480 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 481–494 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 495–504 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 505–522 | ## Progression tests |
+| 523–549 | ## Left as they were |
 <!-- /section-index -->
+2026-12-08 (only guards see through the ball, and SKIP on long watch-only stretches, branch `feat/ball-guards-skip`, draft, do not merge until Brian says yes): the ball fools every watcher that is not a guard (the lunch guests, the bay's other watchers, the escape and pickup robots). Guards (the alarm guards, the bay, escape and pickup guards, the seated card-table guard) keep the 70 px, 2 s rule (`ball-rule.js` isGuardCone). The first time a guard finds the ball, a pop-up stops the game before the catch: the room darkens around a white-ringed spotlight on the guard's cone on the ball and his "!", with "Guards can spot a ball up close." (`evening-lines.js` teach-ball-guard, approved), and waits for NEXT; once per game (`src/modules/ball-guard.js`). SKIP, the sing-along's own button (`skip.js`), now comes up 3 s into 15 more stretches where the player only watches for over 8 s, with the one word "SKIP" (`src/modules/skip-stretches.js`, list below in "SKIP on the sing-along"). Tests: `tests/ball-guards.mjs`, `tests/skip-stretches.mjs` (the kid robot with `KID_SKIP=1`).
 2026-12-08 (Mops head-butts the Guardian board off the wall, branch `feat/pickup-guardian-board`, draft, do not merge until Brian says yes; Brian's decisions of 2026-12-08, Snack Quest Chat, in DECISIONS 2026-12-08). On pickup day, the first time at the vent room, Squatch waits at the grate with only his eyes showing (the escape night's old grate eyes, allowed for this scene only). Mops comes in and says "Wait here a moment." (NEXT), then, by itself in 4.6 s, runs to the IDEAS FOR GUARDIANS board, rears up (R2, 48 degrees, knees bent on his raised front legs), pounds the wall under it with his front hooves twice (two notes pop off and flutter down), rears back and head-butts the board: a hard stop, ink impact marks, the clang, and the board jolts, flies off the wall, tumbles and lands upside down on the floor by the desk. He stands proud. Squatch comes in and walks from the grate to the search wall (behind Mops, along the back of the floor, to the desk's left end; Brian on PR #208: "he should walk to board before he says ..."), facing it; the search wall (the HAVE YOU SEEN? flyers, the crossed-out planets, MARS, the baby photo) stays, the flyers glow, and he says "You really did look for other Sasquatches." (NEXT); Mops gives a small nod, no words. Then Mops says "Now. About that ship." (NEXT; Brian 2026-12-08 on PR #208: "and then transition to they open every crate now is awkward, how can we bridge it?", his pick). Then the vent room goes on as before. Mops is posed from the game's own drawing of him cut into pieces (`src/modules/pickup-guardian-board-art.js`); no new drawings, no new sounds (pop, hide, the bucket's clang), no new chips, no yellow. After the board is down the room is the new locked picture `docs/locked-rooms/vent-room-empty-v3.png` (v2 with the board off the wall, `tools/vent-room-v3-picture.mjs`), on pickup day only; the escape night keeps v2. Beats: `?beat=pickup:grate`, `pickup:headbutt`, `pickup:marswall`, `pickup:nod` (↺ goes back to the sneak into the big vent). Scene: `src/modules/pickup-guardian-board.js`. Test: `tests/pickup-guardian-board.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-07 (the "More to find" card draws what he wears, branch `fix/more-to-find-outfit`, draft, do not merge until Brian says yes): Brian chose "Fix the dance tile" from the audit in PR #190 (docs/audit-closeup-outfit-2026-12-06.md). On the card after the party alarm, the dance tile and the small Squatch in the octopus hint now draw the pieces he is wearing (hat, shades, shirt, pants or boots), the same way the LOCKUP card and truth-or-fib already do (`partyWornLayers` + `drawOutfit`, in `art.squatch`, src/modules/party-after-alarm.js). With nothing on he is plain fur. The octopus hint is a dark shape, so there the outfit shows as its outline. No new art or words; the closet and its pieces are unchanged; src/game/ did not grow. Test: tests/more-to-find-outfit.mjs.
 2026-12-07 (close-ups draw only what he wears, branch `fix/closeup-outfit`, PR #192, draft, do not merge until Brian says yes): Brian, 2026-12-04: "shirt shouldn't show up in bar close up when he's stealing food or other scenes if he isn't wearing it." The snack bar close-up shows the orange spotted sleeve only while he wears the shirt (a shirt the alarm took is not drawn); otherwise the same arm is his brown fur. The other pictures of him draw what he wears now: the guard's hand on his shoulder keeps his shades and mustache over the startled face, the LOCKUP card shows him behind bars in his outfit, and the truth-or-fib buttons show him in costume. They use the closet's own helpers (`partyWornLayers`, `bodyWearsShirt`). No new words. Known flaw, not fixed: a top hat is cut off at the top of the LOCKUP cell window. Left as is by Brian: the small icons on the "more to find" card. Test: `closeup-outfit`.
@@ -436,6 +437,8 @@ Four complaints Brian raised again and again now have tests that run with `npm t
 ## SKIP on the sing-along
 
 Brian, 2026-11-29 (B, replacing K15; then, after a clip: "when it says skip, you would think you're just skipping the clip of him doing his beard"): a white page-text button, "SKIP · song", comes up in the top-right zone 3 seconds after Mops's "Floating in space!" line, the first viewing too, and a tap goes to his goodbye (`src/modules/skip.js`; `tests/skip.mjs`, and `tests/hud-layout.mjs` for where it sits at 375x812 and 1100x800). Nothing before that line has SKIP, the beard wash and the shake included. ↺ and the chapter reset clear it. Left out: the walk and dunk (about 5.6 s; removed 2026-11-29), the sing-along's own cutaway (4 s, inside the stretch), the homework desk (3.0 s), the lunch bag (3.8 s), the croc close-up (2.6 s), the tape (2.4 s), the tourists peeking in (3.0 s), the egg bath's two pictures (2.6 s and 2.4 s), and every picture that waits for NEXT. The words are approved (Brian, 2026-11-29: "I'm good with the button words skip song."; `docs/MORNING-LINES-FOR-BRIAN.md`, line 20).
+
+Brian, 2026-12-04 ("A") and 2026-12-08 (the word "SKIP"): the same button, reading "SKIP", on every stretch over 8 s where the player only watches (no control, nothing waiting for NEXT). A press plays the rest of the stretch out at once through the game's own frame update (`advance`, in the engine hand-over), so flags, places, room and music land where watching would have; the sound is hushed for half a second. The stretches, with their lengths as the kid robot measured them: Mops butts his bucket out and leaves (9.5 s); the band walks on and plays (11.5 s); the first WRING · beard pictures (9.2 s); Mops comes home and butts his bucket in (15.7 s); after STAMP · note, Mops goes to sleep (19.1 s); the bay workers come in (8.7 s); the workers board and the scanner stops Lou (9.1 s); the form goes to the office and the ship leaves (11.7 s); as Mops, the family comes in and walks to the window (11.9 s); the family leaves (11.0 s); lights out and the idea in pictures (20.1 s); rolled up at the vent, the robot docks (11.5 s); the new robot scans a crate and sends it up the ramp (13.3 s); from the mailbox, his crate is sent up the ramp (13.8 s); Mops bites off his beard (8.7 s). `src/modules/skip-stretches.js`; `tests/skip-stretches.mjs`.
 
 ## The morning's new order and lines that move on by themselves
 

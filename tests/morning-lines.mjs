@@ -63,7 +63,8 @@ try {
 check("asking for a line that does not exist stops with an error", threw);
 
 // The beat types no words: every string literal it draws or says comes from line("id").
-const beat = readFileSync(join(root, "src", "modules", "morning.js"), "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+// (skip-stretches.js uses one too: the word SKIP, next to the sing-along's "SKIP · song")
+const beat = ["morning.js", "skip-stretches.js"].map((f) => readFileSync(join(root, "src", "modules", f), "utf8")).join("\n").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
 const ids = [...beat.matchAll(/line\("([a-z-]+)"\)/g)].map((m) => m[1]);
 const live = MORNING_LINES.filter((l) => l.status !== "removed");
 check("the beat uses every line in the lines file that is not removed", live.every((l) => ids.includes(l.id)), live.filter((l) => !ids.includes(l.id)).map((l) => l.id));

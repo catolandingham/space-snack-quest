@@ -1,7 +1,8 @@
 /**
  * Round C (Brian's decisions of 2026-11-26, chat): the lunch sneak's new pieces and "Ganitor".
  *   - ROLL · ball is offered in the lunch sneak (the ball rule, DECISIONS C20 and R43: a balled-up Squatch is noticed
- *     only by someone within 70 px of him for 2 s, looking his way); not behind the counter or in the hallway.
+ *     only by a guard within 70 px of him for 2 s, looking his way; the guests never, Brian 2026-12-04); not behind the
+ *     counter or in the hallway.
  *   - No snack counter close-up (Brian 2026-12-04, review page card 3: "I don't think the counter closeup is needed"):
  *     the counter is played in the room view; a tap on the plate is TAKE · snack.
  *   - Mops's lunch is a hay sandwich, then the bag; MOPS on the bag is big enough to read (canvas-text.mjs checks it on
@@ -99,18 +100,19 @@ const ball = await page.evaluate(() => {
   fresh(200, false);
   tick(2.3);
   out.farStanding = { alarm: !!st().alarm };
-  // a ball 50 px off in her look: noticed after 2 s, and the one capture rule starts
+  // a ball 50 px off in her look for 3 s: she is a guest, not a guard, so the ball fools her (Brian 2026-12-04: "only
+  // guards see it"; tests/ball-guards.mjs has the guard)
   fresh(50, true);
-  tick(1.6);
-  out.nearEarly = { alarm: !!st().alarm };
-  tick(0.7);
-  out.near = { alarm: !!st().alarm, shout: st().alarm && st().alarm.phase };
+  tick(3);
+  out.near = { alarm: !!st().alarm, pose: st().pose };
+  // standing in that same spot, she sees him: the one capture rule starts
+  fresh(50, false);
+  tick(2.3);
+  out.nearStanding = { alarm: !!st().alarm, shout: st().alarm && st().alarm.phase };
   // the music stops with the alarm (Brian 2026-11-26); the FUR! sting plays
   out.cueDuring = window.SSQ.refinedCue("sneak");
   out.hushed = window.SSQ.musicNow().hush;
   out.sting = (beat.debug().partySounds || []).filter((p) => p.name === "sting" || p === "sting").length;
-  // noticed rolled up: staying rolled up there does not hide him through the search (the guards come for him)
-  out.nearSpotted = !!(st().alarm && st().alarm.spotted);
   // ↺ in the alarm: the part starts again, a new visit: the quiet ends and the sneak's music comes back
   ss.sectionReset();
   tick(0.3);
@@ -178,10 +180,10 @@ const ball = await page.evaluate(() => {
 g.check("in the open in the hall, far from every cone, the button is not ROLL · ball (Brian 2026-11-28 \"A\", fixer 2 (j)); the ball rolls him up (no control lost)", ball.startOffer !== "ROLL · ball" && ball.rolled.pose === "ball" && ball.rolled.sqPose === "ball" && ball.rolled.ctrl, ball);
 g.check("a ball out in a guest's look, but more than 70 px from her, is not noticed in her whole look", ball.farOffer === "ROLL · ball" && !ball.far.alarm && ball.far.pose === "ball", ball.far);
 g.check("standing in that same spot, he is seen (the ball is what hid him)", ball.farStanding.alarm, ball.farStanding);
-g.check("a ball within 70 px of her, in her look, is noticed after 2 s (not before), and the one capture rule starts (FUR!)", !ball.nearEarly.alarm && ball.near.alarm && ball.near.shout === "shout", { early: ball.nearEarly, near: ball.near });
+g.check("a ball within 70 px of her, in her look for 3 s, is not noticed: a guest is not a guard (Brian 2026-12-04)", !ball.near.alarm && ball.near.pose === "ball", ball.near);
+g.check("standing there instead, she sees him and the one capture rule starts (FUR!)", ball.nearStanding.alarm && ["shout", "run"].includes(ball.nearStanding.shout), ball.nearStanding);
 g.check("when the alarm goes off the music stops (no music cue while the alarm is on; hushed after it) and the FUR! sting is asked for", ball.cueDuring === "" && ball.hushed === true && ball.sting >= 1, { cue: ball.cueDuring, hushed: ball.hushed, sting: ball.sting });
 g.check("↺ during the alarm starts the part again: no alarm, the sneak's music cue is back and the quiet is over", ball.cueAfterRestart === "sneak" && ball.hushedAfterRestart === false, { cue: ball.cueAfterRestart, hushed: ball.hushedAfterRestart });
-g.check("noticed rolled up, he is not safe staying put: the guards know where he is (as a guard who saw him hide)", ball.nearSpotted, ball);
 g.check("↺ while rolled up: he stands again at the step's start, nothing of the ball left", ball.afterReset.pose !== "ball" && ball.afterReset.sqPose !== "ball" && ball.afterReset.ballNear === "{}", ball.afterReset);
 g.check("moving unrolls him (as stepping out of a hiding place)", ball.beforeSteer === "ball" && ball.afterSteer.pose === "stand" && ball.afterSteer.sqPose === "stand", { before: ball.beforeSteer, after: ball.afterSteer });
 g.check("standing by the hallway doorway it is his way, with no button (walk-through); rolled up it is not, and rolled into its opening he stays in the hall (he must unroll first)", ball.doorStanding[0] === "lu-door:" && !ball.doorBall.some((q) => q.startsWith("lu-door")) && ball.ballThrough.room === "hall" && ball.ballThrough.pose === "ball", { standing: ball.doorStanding, ball: ball.doorBall, through: ball.ballThrough });

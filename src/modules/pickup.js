@@ -98,7 +98,7 @@ import { BAY_SOLIDS, coneOnBody, robotConeShow, watchTick, drawWatchCone, drawWa
 import { splitLine } from "./line-split.js";
 import { partyLine, lockupCause } from "./party-lines.js";
 import { adultPxFor, doorAdultPx } from "./room-sizes.js";
-import { ballRuleOf, withinBallRadius, ballCount } from "./ball-rule.js";
+import { teachBallGuard, ballGuardCardUp } from "./ball-guard.js";
 import { createGuardianBoard, GB_STEPS } from "./pickup-guardian-board.js";
 
 export const PICKUP_ID = "ch1-pickup";
@@ -748,21 +748,14 @@ export function createPickup(bridge) {
     sfx("hide");
   }
   // The new robots' sight while he sneaks (bay-watch.js: the drawn cone on him for SIGHT.register seconds, "?" meanwhile);
-  // rolled up, the ball rule (R43): only a robot within 70 of him, its cone on him, for 2 s.
+  // rolled up, no robot finds him: the ball fools everyone but a guard (Brian 2026-12-04, ball-rule.js isGuardCone).
   const botCone = (b) => coneFrom("pk-" + b.id, b.x, b.y - 20, b.a != null ? b.a : b.f > 0 ? 0 : Math.PI, { half: PK_SIGHT.half, len: PK_SIGHT.len });
   function botSees(b, dt) {
     const e = E(),
       s = e.pos("sq"),
       k = sqScale("hangar"),
       l = L();
-    if (l.pose === "ball") {
-      const B = ballRuleOf(e);
-      b.seenT = 0;
-      b.near = ballCount(b.near || 0, coneOnBody(botCone(b), s, k) && withinBallRadius(s.x, s.y, b.x, b.y, B.radius), dt);
-      b.mark = b.near > 0 ? "?" : "";
-      return b.near >= B.seconds;
-    }
-    b.near = 0;
+    if (l.pose === "ball") return ((b.seenT = 0), (b.mark = ""), false);
     b.mark = watchTick(b, botCone(b), s, k, e.get("sqPose") !== "stand", dt);
     return b.mark === "!";
   }
@@ -780,7 +773,7 @@ export function createPickup(bridge) {
   // alarm, a guard (the one capture rule).
   function sneakTick(l, dt) {
     const e = E();
-    if (l.guard && e.get("ctrl")) guardFrame(l, dt);
+    if (l.guard && e.get("ctrl") && !ballGuardCardUp(e)) guardFrame(l, dt);
     if (!l.guard && e.get("ctrl") && !e.current() && e.get("sqPose") !== "hidden")
       for (const b of l.bots) if (botSees(b, dt)) return alarm(b);
   }
@@ -822,7 +815,10 @@ export function createPickup(bridge) {
   }
   function guardFrame(l, dt) {
     const e = E(),
-      res = guardTick(l.guard, e.pos("sq"), sqScale("hangar"), e.get("sqPose") !== "stand", dt);
+      g = l.guard,
+      res = guardTick(g, e.pos("sq"), sqScale("hangar"), e.get("sqPose") !== "stand", dt, L().pose === "ball");
+    // the first time a guard spots the ball: the pop-up (ball-guard.js), then he goes for him
+    res === "ball" && teachBallGuard(e, g, e.pos("sq"), adultPxFor("hangar") * 1.02);
     if (res === "caught") {
       l.guard = null;
       e.catchSquatch(l.furCaught ? lockupCause("who-guard", "where-vent") : pickupWords("lockup-cause"));

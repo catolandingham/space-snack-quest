@@ -86,7 +86,8 @@ import { robotStep, addRobots, depthItems } from "./room-model.js";
 import { drawNamedGlow } from "./named-glow.js";
 import { autoLine } from "./auto-line.js";
 import { SCANNER_ID, inScannerField, scannerWitness } from "./scanner-alarm.js";
-import { BALL_FALLBACK, withinBallRadius } from "./ball-rule.js";
+import { BALL_FALLBACK, withinBallRadius, ballTimes, ballTimeReached, ballFirstReached } from "./ball-rule.js";
+import { teachBallGuard, ballGuardCardUp, guardsSearching } from "./ball-guard.js";
 // someone of the bay's own (Isfred, a worker, a robot) one straight step toward (x, y); true there
 function bayStepStraight(o, x, y, speed, dt) {
   const dx = x - o.x,
@@ -1093,18 +1094,37 @@ export function createLoadingBay(bridge) {
     if (b.alarm || !free || !SIGHT_STEPS.has(b.step) || b.asMops) return ((b.seenBy = ""), (b.seenT = 0), {});
     const s = e.pos("sq"),
       showing = {};
-    const seen = sqStanding(b) ? watcherCones(b).find((c) => outlineSees(c, s, outlineK())) : null;
-    // the ball fools a quick look, never a stare (R43: within 70 for 2 s)
-    const ballSeen = b.ball ? watcherCones(b).find((c) => withinBallRadius(c.x, c.y, s.x, s.y, BALL_FALLBACK.radius, true) && outlineSees(c, s, outlineK())) : null;
-    const who = seen || ballSeen;
+    // (the ball fools every one of these watchers: none of them is a guard, ball-rule.js isGuardCone, Brian 2026-12-04)
+    const who = sqStanding(b) ? watcherCones(b).find((c) => outlineSees(c, s, outlineK())) : null;
     if (!who) ((b.seenBy = ""), (b.seenT = 0));
     else {
       b.seenT = b.seenBy === who.id ? b.seenT + dt : 0;
       b.seenBy = who.id;
-      showing[who.id] = b.seenT / (ballSeen && !seen ? BALL_FALLBACK.seconds : BAY_HOLD);
-      if (b.seenT >= (ballSeen && !seen ? BALL_FALLBACK.seconds : BAY_HOLD)) raise(b, who);
+      showing[who.id] = b.seenT / BAY_HOLD;
+      if (b.seenT >= BAY_HOLD) raise(b, who);
     }
     return showing;
+  }
+  // The alarm's guards and the ball: the up-close rule (R43, within 70 of him, the beam on him, for 2 s; the radius's
+  // edge left out, as the bay's watchers had it). Noticed: the guard sees him, his "!" up; the first time, the pop-up
+  // (ball-guard.js) holds the game until NEXT.
+  const ballSpotted = (b) => ballTimeReached(b.ballNear, BALL_FALLBACK.seconds);
+  function ballGuardTick(b, dt) {
+    const e = E(),
+      s = e.pos("sq"),
+      was = ballSpotted(b),
+      near = {},
+      cones = guardCones(b.alarm, { half: CONE.half, len: CONE.len });
+    for (const c of cones) withinBallRadius(c.x, c.y, s.x, s.y, BALL_FALLBACK.radius, true) && outlineSees(c, s, outlineK()) && (near[c.id] = true);
+    b.ballNear = ballTimes(b.ballNear, near, dt);
+    const id = !was && ballSpotted(b) ? ballFirstReached(b.ballNear, BALL_FALLBACK.seconds) : null,
+      c = id && cones.find((q) => q.id === id);
+    if (!c) return;
+    b.alarm.spotted = true;
+    b.alarm.last = { x: s.x, y: s.y };
+    const g = b.alarm.guards.find((q) => Math.hypot(q.x - c.x, q.y - c.y) < 1);
+    g && (g.sees = true);
+    teachBallGuard(e, c, s, (room() === "hall" ? e.hallSizes().adult : adultPxFor(room())) * 1.02);
   }
   function placeId() {
     return room() === "hall" ? HALL_FROM_LUNCH : room() === "passage" ? "bay-hallway" : "bay-day";
@@ -1158,7 +1178,7 @@ export function createLoadingBay(bridge) {
       E: e,
       size: () => ({ half: CONE.half, len: CONE.len }),
       sq: () => e.pos("sq"),
-      hidden: () => (b.hidden ? "plant" : b.ball ? "ball" : ""),
+      hidden: () => (b.hidden ? "plant" : b.ball && !ballSpotted(b) ? "ball" : ""),
       room: () => e.room(),
       people: () => b.people,
       firstTime: () => false,
@@ -1250,7 +1270,9 @@ export function createLoadingBay(bridge) {
     // sight and the one capture rule
     const showing = sightTick(b, dt);
     tickQuestions(b, dt, showing);
-    if (b.alarm) {
+    b.ball || (b.ballNear = {});
+    guardsSearching(b.alarm) && b.ball && !ballGuardCardUp(e) && ballGuardTick(b, dt);
+    if (b.alarm && !ballGuardCardUp(e)) {
       tickAlarm(b, dt, alarmApi(b));
       if (b.alarm) for (const g of b.alarm.guards) footfall(g, g.x, g.y, dt, 0.45) && psound.one("step");
     }

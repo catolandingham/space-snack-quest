@@ -415,8 +415,11 @@ const rule = await page.evaluate(() => {
     noBeam = [];
   for (let i = 0; i < 400 && !S().guard; i++) (tick(), steps.push([S().robot.x, S().robot.y]));
   out.guard = !!S().guard;
-  // rolled up where he stands while the guard is out: hidden, the guard gives up ("They lost you."), the robot goes
-  // back to its rounds
+  // rolled up away from where he was seen while the guard is out: hidden, the guard gives up ("They lost you."), the robot
+  // goes back to its rounds. (Rolled up where the guard searches, the guard spots the ball up close: Brian 2026-12-04,
+  // "only guards see it"; bay-watch.js guardTick, tests/ball-guards.mjs.)
+  n.sq.x = 100;
+  n.sq.y = 590;
   tick();
   const a = ss.offerNow();
   out.anyRoll = a ? a.verb : "";
@@ -472,7 +475,7 @@ const rule = await page.evaluate(() => {
 g.check("47: the robot reacts only once its drawn cone has been on him for 0.5 s (a \"?\" filling in first), never when it is not on him", rule.seen === "bang" && rule.cone.asked > 0 && rule.cone.early === 0 && rule.cone.markOff === 0, rule.cone);
 g.check("47: standing where its cone never reaches, no \"?\" and no alarm through two rounds", rule.short.marks === 0 && rule.short.phase === "patrol", rule.short);
 g.check("47: it pulls the FUR alarm and a guard (security, as the party's guard) comes in; his flashlight cone shows the whole time", rule.bang && rule.guard && rule.beam === 0, rule);
-g.check("47: rolled up anywhere while the guard is out (ROLL · ball), he is lost; the robot goes back to its rounds", rule.anyRoll === "ROLL" && rule.lost && rule.back, rule);
+g.check("47: rolled up away from where he was seen while the guard is out (ROLL · ball), he is lost; the robot goes back to its rounds", rule.anyRoll === "ROLL" && rule.lost && rule.back, rule);
 g.check("47: caught standing in the guard's way: the LOCKUP card, then the ball step again (no guard, the robot on its rounds)", rule.lockup && rule.after.step === "ball" && rule.after.ch1Step === "es-ball" && rule.after.room === "hangar" && !rule.after.guard && rule.after.robot === "patrol", rule);
 g.check("47: the robot's run and the guard's walk never go into the walkway, the plant, the bin or the mail room's walls", rule.inThings.length === 0, rule.inThings);
 g.check("47: every route in the bay (the walk in, the patrol, to the FUR alarm, to the dock) keeps clear of its things", rule.routes.solids >= 7 && Object.entries(rule.routes).every(([k, v]) => k === "solids" || v.length === 0), rule.routes);
