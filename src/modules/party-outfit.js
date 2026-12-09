@@ -3,7 +3,8 @@
  * (dress-up.js): { head, face, body, legs } -> piece id. Nothing tips or hangs crooked (Brian 2026-11-24, his click
  * "Lose it all": "nothing tips. Pieces only come off in the big moments: the snack pyramid falling and the
  * octopus's second hug"). A piece knocked off flies off on screen (rule 13: never an outcome without its event)
- * and fur shows at that spot; from then on guests treat him as in P2 ("?" then "!").
+ * and fur shows at that spot; once less than ENOUGH of his fur is covered (party-fur.js), guests treat him as in P2
+ * ("?" then "!").
  *
  * The state lives on the party's game-state object `p`:
  *   p.outfit  what he chose (kept whole for a P6 restart)
@@ -11,7 +12,8 @@
  *   p.flying  pieces in the air: { id, spot, x0, y0, x1, y1, k, to ("floor") }
  *   p.fallen  pieces lying where they landed: { id, x, y, rot, to }
  */
-import { BODY_SPOTS, PIECES, pieceStack, spotCovered } from "./party-art.js";
+import { BODY_SPOTS, PIECES, pieceStack } from "./party-art.js";
+import { coveredEnough } from "./party-fur.js";
 
 // Which piece goes first: what sticks out most (the hat).
 export const KNOCK_ORDER = Object.freeze(["head", "body", "face", "legs"]);
@@ -64,10 +66,13 @@ const FEET_PIECES = new Set(["pants", "flippers", "slippers", "boots"]);
 export function bootsOnFeet(worn) {
   return !!worn && pieceStack(worn, "legs").some((id) => FEET_PIECES.has(id));
 }
-/** True once any spot is bare (or he has nothing on): fur shows, and guests see him as in P2. The dress covers body and legs. */
+/**
+ * True when what he still has on covers less than ENOUGH of his fur (party-fur.js; Brian 2026-12-04 "1A", the
+ * disguise is a share of his fur): guests see him as in P2. Nothing on is 0 (fur shows); a whole costume is 100
+ * (it does not). The dress covers body and legs.
+ */
 export function furShows(p) {
-  const shown = partyWornLayers(p);
-  return Object.keys(BODY_SPOTS).some((s) => !spotCovered(shown, s));
+  return !coveredEnough(partyWornLayers(p));
 }
 /** True while he still has at least one piece on. */
 export function anyWorn(p) {

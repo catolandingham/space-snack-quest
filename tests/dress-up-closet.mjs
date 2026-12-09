@@ -1,8 +1,9 @@
 /**
  * The dress-up closet (Brian 2026-12-06 and 2026-12-07).
  *   - Seventeen pieces. The yellow boots are back (the one yellow thing). Scarf, tutu, shorts and Groucho glasses stay out.
- *   - Nothing is required. The meter is one quarter per covered spot. A stack on one spot counts once.
- *     The dress on the body or the legs covers both of those spots. On the head or the face it covers only that spot.
+ *   - Nothing is required. The meter is the share of his fur covered (party-fur.js; tests/fur-percent.mjs checks
+ *     the edges). A stack on one spot adds up to the whole spot at most. The dress on the body or the legs covers
+ *     both of those spots. On the head or the face it covers only that spot.
  *   - Pieces stack: the first one stays, the next one goes on top. Dragging a piece off takes the top one.
  *   - No yellow on the screen except the boots.
  *   - Portrait and landscape phones fit every piece, each one big enough to grab.
@@ -34,21 +35,21 @@ g.check("scarf, tutu, shorts and Groucho glasses are not in the closet", ["scarf
   g.check("a bare Squatch is not disguised at all", dress.meter(none) === 0);
   const head = dress.wear(dress.newOutfit(), "beanie", "head");
   dress.wear(head, "tophat", "head");
-  g.check("two pieces on one spot still fill only that quarter", dress.meter(head) === 0.25 && head.head.join(",") === "beanie,tophat");
+  g.check("two pieces on one spot still fill only that spot's share (20%)", dress.meter(head) === 0.2 && head.head.join(",") === "beanie,tophat");
   const any = dress.newOutfit();
   dress.wear(any, "frog", "head");
   dress.wear(any, "patch", "face");
   dress.wear(any, "pants", "body");
   dress.wear(any, "slippers", "legs");
-  g.check("any four pieces, and no shirt, fill the meter", dress.meter(any) === 1 && !dress.worn(any, "shirt"));
+  g.check("four pieces and no shirt are disguised enough (frog, patch, pants on his body, slippers: 78%)", dress.meter(any) === 0.78 && dress.enough(any) && !dress.worn(any, "shirt"));
   const spanned = dress.newOutfit();
   dress.wear(spanned, "beanie", "head");
   dress.wear(spanned, "stache", "face");
   dress.wear(spanned, "dress", "body");
-  g.check("the dress on his body also covers his legs, so three pieces fill the meter", dress.meter(spanned) === 1 && spanned.legs.length === 0 && art.spotCovered(spanned, "legs") && art.spotCovered(spanned, "body"));
+  g.check("the dress on his body also covers his legs, so three pieces are disguised enough (90%)", dress.meter(spanned) === 0.9 && dress.enough(spanned) && spanned.legs.length === 0 && art.spotCovered(spanned, "legs") && art.spotCovered(spanned, "body"));
   const silly = dress.newOutfit();
   dress.wear(silly, "dress", "head");
-  g.check("the dress on his head covers only his head", dress.meter(silly) === 0.25 && !art.spotCovered(silly, "body") && !art.spotCovered(silly, "legs"));
+  g.check("the dress on his head covers only his head", dress.meter(silly) === 0.2 && !art.spotCovered(silly, "body") && !art.spotCovered(silly, "legs"));
   const face = art.squatchFace();
   const patchAt = art.wornSpot("patch", "face");
   const snorkAt = art.wornSpot("snorkel", "face");
@@ -164,7 +165,10 @@ g.check("scarf, tutu, shorts and Groucho glasses are not in the closet", ["scarf
   bareHead.face = ["stache"];
   bareHead.body = ["shirt"];
   bareHead.legs = ["pants"];
-  g.check("losing one spot shows fur again", outfitMod.furShows({ outfit: bareHead, lostPieces: ["head"] }) === true);
+  // The disguise is a share of his fur (party-fur.js): this costume is 90%; its hat gone leaves 70% (still enough),
+  // its shirt gone leaves 55% (fur shows). tests/fur-percent.mjs checks the edges.
+  g.check("losing the hat from a 90% costume leaves him disguised enough", outfitMod.furShows({ outfit: bareHead, lostPieces: ["head"] }) === false);
+  g.check("losing the shirt shows fur again", outfitMod.furShows({ outfit: bareHead, lostPieces: ["body"] }) === true);
 }
 
 // ---------- the shelves fit a phone, portrait and landscape ----------
@@ -572,7 +576,7 @@ async function openDress(viewport) {
   }
   g.check(
     "on the phone, the mustache stacks on the bow, and the dress fills body and legs",
-    live.stacks.face.join(",") === "bow,stache" && live.outfit.body === "dress" && live.meter === 1 && !!live.go,
+    live.stacks.face.join(",") === "bow,stache" && live.outfit.body === "dress" && live.meter === 0.98 && !!live.go,
     live,
   );
   await sleep(300);

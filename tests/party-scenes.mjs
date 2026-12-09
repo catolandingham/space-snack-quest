@@ -652,7 +652,7 @@ let p4Cast = null;
   await drag(hat, d.spots.head);
   d = await page.evaluate(() => window.SSQ.beat("ch1-party").dressTargets());
   g.check("a second piece on a taken spot stacks on the first (the first stays on him)", d.outfit.head === "tophat" && JSON.stringify(d.stacks.head) === JSON.stringify(["flippers", "tophat"]) && !d.pieces.some((p) => p.id === "flippers"), d);
-  g.check("the GO · party button waits until the meter is full", !d.go, d.go);
+  g.check("the GO · party button waits until the meter reaches ENOUGH", !d.go, d.go);
   for (const [id, spot] of [
     ["stache", "face"],
     ["frog", "body"],
@@ -662,8 +662,9 @@ let p4Cast = null;
     await drag(piece, d.spots[spot]);
     d = await page.evaluate(() => window.SSQ.beat("ch1-party").dressTargets());
   }
-  // Brian 2026-12-06: nothing is required. Four covered spots, with no shirt, are disguised enough.
-  g.check("four covered spots without the shirt fill the meter and bring GO · party", !!d.go && d.outfit.body === "frog" && d.pieces.some((p) => p.id === "shirt") && Object.values(d.outfit).every(Boolean) && d.meter === 1, d);
+  // Brian 2026-12-06: nothing is required. Brian 2026-12-04 "1A": the meter is the share of his fur covered
+  // (party-fur.js). Hat, mustache, frog on his body and pants: 90%, past ENOUGH, with no shirt.
+  g.check("four covered spots without the shirt pass ENOUGH and bring GO · party", !!d.go && d.outfit.body === "frog" && d.pieces.some((p) => p.id === "shirt") && Object.values(d.outfit).every(Boolean) && d.meter === 0.9, d);
   await still(page, "p5-dress-no-shirt");
   await sleep(400);
   g.check("the full outfit's ta-da is not silent (the ta-da plays)", (await page.evaluate(() => window.SSQ.beat("ch1-party").now().sound.played)).includes("tada"));
