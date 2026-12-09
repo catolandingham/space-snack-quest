@@ -33,7 +33,8 @@ await page.evaluate(() => window.__ss.lockedReady);
 
 // ---- the words and the module's rules (static)
 const src = readFileSync(join(root, "src", "modules", "home-looks.js"), "utf8");
-g.check("every line Brian approved is word for word, the button words have his yes (Yes to both, 2026-11-30), and the bucket's line is dropped", homeLookLine("sq-poster") === "Mops made a sign. Like I could forget." && homeLookLine("sq-tv") === "Mops says too much TV makes your fur flat." && homeLookLine("sq-speaker") === "It talks all day. Never says hi to me." && homeLookLine("sq-desk") === "Homework. Later. Much later." && homeLookLine("sq-label") === "Fragile. I ain't fragile!" && homeLookLine("sq-chart-2") === "None are like the one from my crate." && /^My .+ chart\. Every kind I've tried\.$/.test(homeLookLine("sq-chart-1")) && HOME_LOOK_LINES.filter((l) => l.who === "sq").every((l) => l.status === "approved" && /2026-11-30/.test(l.source)) && HOME_LOOK_LINES.filter((l) => l.who === "button" && l.id !== "button-chart").every((l) => l.status === "approved" && /Yes to both/.test(l.source)) && homeLookLine("button-chart") === "LOOK · chart" && !HOME_LOOK_LINES.some((l) => /bucket/.test(l.id)), HOME_LOOK_LINES);
+g.check("every line Brian approved is word for word, the button words have his yes (Yes to both, 2026-11-30), and the bucket's line is dropped", homeLookLine("sq-poster") === "Mops made a sign. Like I could forget." && homeLookLine("sq-tv") === "Mops says too much TV makes your fur flat." && homeLookLine("sq-speaker") === "It talks all day. Never says hi to me." && homeLookLine("sq-desk") === "Homework. Later. Much later." && homeLookLine("sq-label") === "Fragile. I ain't fragile!" && homeLookLine("sq-chart-2") === "None are like the one from my crate." && /^My .+ chart\. Every kind I've tried\.$/.test(homeLookLine("sq-chart-1")) && HOME_LOOK_LINES.filter((l) => l.who === "sq" && l.id !== "sq-tin").every((l) => l.status === "approved" && /2026-11-30/.test(l.source)) && HOME_LOOK_LINES.filter((l) => l.who === "button" && l.id !== "button-chart" && l.id !== "button-tin").every((l) => l.status === "approved" && /Yes to both/.test(l.source)) && homeLookLine("button-chart") === "LOOK · chart" && !HOME_LOOK_LINES.some((l) => /bucket/.test(l.id)), HOME_LOOK_LINES);
+g.check("the tin's line is Brian's pick 1 (2026-12-08), word for word with the snack's name; LOOK · tin is new and marked needs-yes", homeLookLine("sq-tin") === "Mops's emergency Stars Cakes!" && HOME_LOOK_LINES.find((l) => l.id === "sq-tin").status === "approved" && /2026-12-08/.test(HOME_LOOK_LINES.find((l) => l.id === "sq-tin").source) && /1, 2, 13, 14, 16/.test(HOME_LOOK_LINES.find((l) => l.id === "sq-tin").source) && homeLookLine("button-tin") === "LOOK · tin" && HOME_LOOK_LINES.find((l) => l.id === "button-tin").status === "needs-yes", HOME_LOOK_LINES.filter((l) => /tin/.test(l.id)));
 g.check("the module draws no yellow: no goal outline, no chip of its own, only the soft white glow", !/drawGoalOutline|OUTLINE|markGoal|ch1Chip|strokeStyle/.test(src) && /drawNamedGlow/.test(src));
 
 // Moves the game on with the frame loop held (taps are real; time is the test's).
@@ -101,7 +102,7 @@ async function bedTap(x, y, wait = 3) {
 await toHomeAlone(page);
 await tick();
 let s = await state();
-g.check("Day 1 home alone is a look stretch: the chart, poster, TV and speaker (no label: the bed is FLOP · bed's; no desk: the homework is the goal; no bucket look anywhere)", s.stretch === "day1-home" && s.here.join() === "chart,poster,tv,speaker", s);
+g.check("Day 1 home alone is a look stretch: the chart, poster, TV and speaker (no label: the bed is FLOP · bed's; no desk and no tin: the homework is the goal; no bucket look anywhere)", s.stretch === "day1-home" && s.here.join() === "chart,poster,tv,speaker", s);
 await tapLook("poster", ["the poster"]);
 // a tap 8 px outside the poster's drawn box is not the poster (no finger margin)
 {
@@ -173,7 +174,7 @@ const offers = await page.evaluate((T) => {
   [n.sq.x, n.sq.y] = keep;
   return out;
 }, T);
-g.check("LOOK · <thing> is on the big button where he stands by each thing there; at the desk the button is the homework", offers.poster === homeLookLine("button-poster") && offers.tv === homeLookLine("button-tv") && offers.speaker === homeLookLine("button-speaker") && offers.label === null && offers.chart === homeLookLine("button-chart") && offers.desk === "DO · homework", offers);
+g.check("LOOK · <thing> is on the big button where he stands by each thing there; at the desk the button is the homework", offers.poster === homeLookLine("button-poster") && offers.tv === homeLookLine("button-tv") && offers.speaker === homeLookLine("button-speaker") && offers.label === null && offers.chart === homeLookLine("button-chart") && offers.desk === "DO · homework" && offers.tin === "DO · homework", offers);
 {
   const r = await page.evaluate((st) => {
     const ss = window.__ss,
@@ -224,6 +225,36 @@ await tick(6);
 s = await state();
 g.check("Day 2's home morning (the lunch step) is a look stretch with the desk", s.stretch === "day2-morning" && s.here.includes("desk") && s.here.includes("chart"), s);
 await tapLook("desk", ["the desk"]);
+// the snack tin on the desk (Brian 2026-12-08, pick 1): a tap on it is the tin's line, the tin glowing; LOOK · tin just
+// right of the desk (where he does not cover the tin), LOOK · desk elsewhere at the desk; the tin's box is inside the desk's, from the locked picture's pixels
+g.check("Day 2: the tin is lookable, its box inside the desk's (the blue tin by the homework)", s.here.includes("tin") && T.tin.box.x0 >= T.desk.box.x0 && T.tin.box.x1 <= T.desk.box.x1 && T.tin.box.y0 >= T.desk.box.y0 && T.tin.box.y1 <= T.desk.box.y1 && Math.abs(T.tin.box.x0 - 443.25) < 0.01 && Math.abs(T.tin.box.y1 - (357 * 640) / 830) < 0.01, { here: s.here, tin: T.tin.box, desk: T.desk.box });
+await tapLook("tin", ["the tin"]);
+{
+  const o = await page.evaluate((T) => {
+    const ss = window.__ss, n = ss.op, keep = [n.sq.x, n.sq.y], out = {};
+    for (const id of ["tin", "desk"]) { n.sq.x = T[id].stand.x; n.sq.y = T[id].stand.y; const q = ss.offerNow(); out[id] = q ? q.verb + " · " + q.cap : null; }
+    // the tin's blue in the drawn frame (its box), with him standing at his place for LOOK · tin: it still shows
+    const blue = () => {
+      ss.drawFrame();
+      const cv = [...document.querySelectorAll("canvas")].filter((c) => c.style.zIndex !== "2147483000").sort((a, c) => c.getBoundingClientRect().width - a.getBoundingClientRect().width)[0],
+        k = cv.width / 960, b = T.tin.box,
+        d = cv.getContext("2d").getImageData(Math.round(b.x0 * k), Math.round(b.y0 * k), Math.round((b.x1 - b.x0) * k), Math.round((b.y1 - b.y0) * k)).data;
+      let m = 0;
+      for (let i = 0; i < d.length; i += 4) d[i] < 110 && d[i + 2] > 190 && d[i + 2] - d[i] > 120 && m++;
+      return m / (d.length / 4);
+    };
+    n.sq.x = 150; n.sq.y = 600; ss.tick(0.05); out.blueAway = blue();
+    n.sq.x = T.tin.stand.x; n.sq.y = T.tin.stand.y; ss.tick(0.05); ss.offerNow().f(); ss.tick(0.05);
+    out.said = n.cur && n.cur.b ? n.cur.b.text : null;
+    out.blueThere = blue();
+    [n.sq.x, n.sq.y] = keep;
+    return out;
+  }, T);
+  g.check("Day 2: LOOK · tin on the button just right of the desk (and it says the tin's line), LOOK · desk at the desk's own spot", o.tin === "LOOK · tin" && o.desk === "LOOK · desk" && o.said === homeLookLine("sq-tin"), o);
+  g.check("Day 2: standing for LOOK · tin he does not cover the tin: its blue shows as it does with him across the room", o.blueAway > 0.3 && o.blueThere >= o.blueAway * 0.9, o);
+  await next();
+  await tick();
+}
 {
   // the whole crate bed is the label's (traced from the locked picture), the glow on the label it names
   const area = T.label.area,

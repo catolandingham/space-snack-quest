@@ -4,7 +4,7 @@
  * what it is, yeah? And maybe a funny line if I click on anything else in room or an explanation." He approved the
  * lines below the same day ("Yes, build all"); the FRAGILE label's line is his own wording. The home-looks code reads its
  * words only from here (the bucket's line and LOOK · bucket were dropped, Brian 2026-11-30: "let's drop the bucket line
- * then - too confusing"); docs/CH1-LINES-FOR-BRIAN.md ("Home looks") is the same list for Brian.
+ * then - too confusing"; the bucket's 2026-12-08 line is the bucket secret's, egg-lines.js bucketAfter); docs/CH1-LINES-FOR-BRIAN.md ("Home looks") is the same list for Brian.
  *   id      the line's name in the code and in the tests
  *   who     "button" (the big action button) or "sq" (Squatch says it)
  *   text    the words, exactly as shown
@@ -30,6 +30,11 @@ export const HOME_LOOK_LINES = Object.freeze([
   { id: "button-desk", who: "button", text: "LOOK · desk", status: "approved", source: LOOK_ASKED },
   { id: "sq-desk", who: "sq", text: "Homework. Later. Much later.", status: "approved", source: LOOK_YES },
   { id: "button-label", who: "button", text: "LOOK · label", status: "approved", source: LOOK_ASKED },
+  // The snack tin on the desk (the blue tin in the locked picture, beside the homework). One of the 17 lines removed by
+  // accident in 29e72eb5 (the old home room's OPEN · tin); Brian 2026-12-08 picked it back ("1, 2, 13, 14, 16"; this is 1).
+  // A look only: nothing is taken, the snack rule ("grab one snack") is untouched. The snack's name is SNACK.name.
+  { id: "button-tin", who: "button", text: "LOOK · tin", status: "needs-yes", source: "new 2026-12-08: the existing LOOK · <thing> pattern on the tin (the old button was OPEN · tin); needs Brian's yes" },
+  { id: "sq-tin", who: "sq", text: `Mops's emergency ${SNACK.name}!`, status: "approved", source: "Brian 2026-12-08, Snack Quest Chat: \"1, 2, 13, 14, 16\" (N17, the removed hall jokes; this is 1), the original words from commit 2dfe6ffc" },
   { id: "sq-label", who: "sq", text: "Fragile. I ain't fragile!", status: "approved", source: "Brian 2026-11-30, Snack Quest Chat: his own wording (\"Yes, build all\")" },
 ]);
 
