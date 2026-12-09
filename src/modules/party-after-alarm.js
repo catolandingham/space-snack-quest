@@ -25,6 +25,8 @@ import { found, cardLayout, cardButtonAt, drawCard, cardTileAt, tapCardTile } fr
 import { wornNow, partyWornLayers } from "./party-outfit.js";
 import { drawOutfit } from "./party-art.js";
 import { createTalk, TV, TALK, TALK_SPOTS } from "./party-talk.js";
+import { drawMiniSquatch, drawMiniOctopus } from "./spacesuit-parkour-art.js";
+import { adultPxFor } from "./room-sizes.js";
 const TALK_OUT = TALK_SPOTS.sq;
 export { TV };
 
@@ -51,11 +53,38 @@ export function createAfterAlarm(h) {
   const E = () => h.E();
   const P = () => h.P();
   const talk = createTalk(h);
-  // What the card's pictures are drawn with: Squatch as the game draws him, and a guest's approved picture `tall` high.
+  // What the card's pictures are drawn with: Squatch as the game draws him, a guest's approved picture `tall` high,
+  // Isfred, and the two suited runners of Spacesuit Parkour.
   const art = {
     // (in what he wears now: Brian 2026-12-07, every picture of him; bare fur when nothing is on)
     squatch: (ctx, x, y, scale) => (E().drawSquatch(ctx, x, y, scale, { f: 1 }), drawOutfit(ctx, x, y, scale, partyWornLayers(P() || { outfit: null }), 1, { picture: true })),
     guest: (ctx, id, x, y, tall) => h.guests.drawId(ctx, id, x, y, tall / (h.guests.height(id, 1) || 1), 0),
+    // Isfred as the party draws him (the dance tile's hint: TALK · Isfred), about `tall` high
+    isfred: (ctx, x, y, tall) => {
+      const k = tall / adultPxFor("hall");
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(k, k);
+      E().drawIsfred(ctx, 0, 0, 1);
+      ctx.restore();
+    },
+    // Spacesuit Parkour's Squatch in his suit (spacesuit-parkour-art.js), his own hat and face pieces on, or none
+    suited: (ctx, x, y, scale) => {
+      const L = partyWornLayers(P() || { outfit: null });
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+      drawMiniSquatch(ctx, "run", 0.25, { head: L.head || [], face: L.face || [] });
+      ctx.restore();
+    },
+    // and the suited octopus after him (the same file)
+    octopusSuited: (ctx, x, y, scale) => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+      drawMiniOctopus(ctx, 0.8, 0.25);
+      ctx.restore();
+    },
   };
 
   // ---------- the card ----------
