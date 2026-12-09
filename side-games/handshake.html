@@ -288,8 +288,18 @@ function beatPlay(c,kind,dur,rest){
   if(kind==='nod') return play(c,dur,t=>RIGMOTION.nodOnce(t,who),keep);
   if(kind==='shake') return play(c,dur,t=>RIGMOTION.shakeOnce(t,who),keep);
   if(kind==='ocean'){
-    const args=c===mo?['mo5a','mo5b','mo5c']:['sq5a','sq5b','sq5c'];
-    return play(c,dur,t=>{const f=MOTION.ocean(t,...args); if(!f.spr)f.spr=c.base; return f;}, rest||(c===mo?'mo5b':'sq5b'));
+    if(c===sq){
+      // loop 17 (from Grok Bot's 4689cace, Brian yes Dec 8): one rise and fall per pulse,
+      // sq6c2 -> sq6c1 -> crest on sq6, same open hand out to the side. Right arm mirrored.
+      const waveSpr=t=>{
+        const crest=Math.sin(Math.min(1,Math.max(0,t))*Math.PI);
+        const name=crest<0.42?'sq6c2':crest<0.80?'sq6c1':'sq6';
+        return state.waveSide==='R'?name+'~':name;
+      };
+      return play(c,dur,t=>({spr:waveSpr(t)}), rest||waveSpr(0));
+    }
+    const args=['mo5a','mo5b','mo5c'];
+    return play(c,dur,t=>{const f=MOTION.ocean(t,...args); if(!f.spr)f.spr=c.base; return f;}, rest||'mo5b');
   }
   if(kind==='pinch'){const p=c===mo?'mo2':(state.pinchSide==='R'?'sq2r':'sq2'); return play(c,dur,t=>{const f=MOTION.pinch(t,p); if(!f.spr)f.spr=p; return f;}, p);}
   if(kind==='scratch'){const p=c===mo?'mo3':'sq3'; return play(c,dur,t=>{const f=MOTION.scratch(t,p); if(!f.spr)f.spr=p; return f;}, p);}
