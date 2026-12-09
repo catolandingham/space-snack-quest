@@ -97,6 +97,7 @@ import { splitLine } from "./line-split.js";
 import { partyLine, lockupCause } from "./party-lines.js";
 import { adultPxFor, doorAdultPx } from "./room-sizes.js";
 import { ballRuleOf, withinBallRadius, ballCount } from "./ball-rule.js";
+import { createGuardianBoard, GB_STEPS } from "./pickup-guardian-board.js";
 
 export const PICKUP_ID = "ch1-pickup";
 // The steps the player controls (ch1Step "pk-<step>"), in order. (jump() takes these, and "start".)
@@ -120,6 +121,8 @@ export const PK_RESTART_TO = Object.freeze({
   held: "sneak",
   led: "tovent",
   ventin: "tovent",
+  // (Brian 2026-12-08: Mops head-butts the Guardian board off the wall before Squatch comes in, pickup-guardian-board.js)
+  ...Object.fromEntries(GB_STEPS.map((s) => [s, "tovent"])),
   tosnip: "snip",
   snipped: "snip",
   dresstalk: "horns",
@@ -243,6 +246,7 @@ export function createPickup(bridge) {
     return splitLine(pickupWords(id)).map((part) => e.say(who, part, style || "say", !!ear));
   }
   const by = (i) => E().run(() => (L().talker = i));
+  const gboard = createGuardianBoard({ E, L, go, sayP, sfx, pick, wait, bridgeWalk });
   const fresh = (extra) => ({
     step: "",
     t0: 0,
@@ -916,16 +920,17 @@ export function createPickup(bridge) {
     l.guard = null;
     e.enterRoom("duct", "QB");
     Object.assign(l, { place: "vent", got: { horns: false, jacket: false } });
-    e.set("sqPose", "stand");
     e.place("sq", PK_VENT.sqIn.x, PK_VENT.sqIn.y);
     e.face("sq", 1);
-    e.set("moPose", "hidden");
-    e.place("mops", PK_VENT.mopsIn.x, PK_VENT.mopsIn.y);
     go("ventin");
+    // (Brian 2026-12-08: Squatch waits at the grate while Mops head-butts the Guardian board off the wall; then he comes in)
+    gboard.start(ventTalk);
+  }
+  function ventTalk() {
+    const e = E();
     e.queue([
-      wait(0.8),
-      e.run(() => (e.set("moPose", "stand"), e.face("mops", 1), sfx("hide"))),
       ...bridgeWalk("mops", [PK_VENT.mopsTo]),
+      ...bridgeWalk("sq", [PK_VENT.sqIn]),
       e.run(() => (e.face("mops", -1), e.face("sq", 1))),
       // (round 9, fix 73: no hair trick; Brian: "can't we just have him in the crate?")
       ...sayP("sq", "sq-open-every"),
@@ -1882,10 +1887,11 @@ export function createPickup(bridge) {
       m = e.pos("mops"),
       ks = sqScale("duct"),
       km = moScale("duct"),
-      p = pics.vent,
+      p = gboard.picture(l) || pics.vent, // (v3 on pickup day: the Guardian board is a picture of its own, pickup-guardian-board.js)
       out = { room: "duct", place: "vent" };
     out.picture = !!(p && p.complete && p.naturalWidth);
     out.picture ? ctx.drawImage(p, 0, 0, 960, 640) : ((ctx.fillStyle = "#c3cad6"), ctx.fillRect(0, 0, 960, 640));
+    const gbWall = gboard.drawWall(ctx, l, p);
     drawDeskThings(ctx); // (the lamp off by day: its picture as it is)
     out.panel = drawShinyPanel(ctx, e, PK_VENT.panel, !!l.mirrorOn, !!l.snipped);
     out.nerf = drawInfiniteNerf(ctx, PK_VENT.nerf.x, PK_VENT.nerf.y, PK_VENT.nerf.k, -1);
@@ -1896,13 +1902,13 @@ export function createPickup(bridge) {
       front = []; // (who is drawn here, for the goal outline: only their real pixels cover it, drawn-bounds.js)
     e.get("moPose") !== "hidden" && front.push({ who: "mops", x: m.x, y: m.y, draw: (c) => e.drawMopsOn(c, m.x, m.y, km, { f: m.f || 1, noBeard: !!l.snipped }) });
     e.get("moPose") !== "hidden" &&
-      list.push({ y: m.y, who: "mops", f: () => (e.drawMopsOn(ctx, m.x, m.y, km, { f: m.f || 1, walk: moMoving ? t * 8 : 0, noBeard: !!l.snipped }), l.snipped && (out.snipMark = !!snipMark(ctx, m, km)), ["stroke", "tosnip", "snipped"].includes(l.step) && (out.snipMoment = snipMoment(ctx, l, m, km, t))) });
+      list.push({ y: m.y, who: "mops", f: () => (gboard.drawMops(ctx, l, m, km) || e.drawMopsOn(ctx, m.x, m.y, km, { f: m.f || 1, walk: moMoving ? t * 8 : 0, noBeard: !!l.snipped }), l.snipped && (out.snipMark = !!snipMark(ctx, m, km)), ["stroke", "tosnip", "snipped"].includes(l.step) && (out.snipMoment = snipMoment(ctx, l, m, km, t))) });
     if (e.get("sqPose") === "stand") {
       const c = !!e.get("costumeOn");
       front.push({ who: "sq", x: s.x, y: s.y, draw: (cx) => drawDisguisedSquatch(e, cx, s.x, s.y, ks, { f: s.f || 1, jacket: c, goatBeard: c, horns: c }) });
       list.push({ y: s.y, who: "sq", f: () => drawDisguisedSquatch(e, ctx, s.x, s.y, ks, { f: s.f || 1, walk: e.walkPhase(), jacket: c, goatBeard: c, horns: c }) });
     }
-    list.sort((a, b) => a.y - b.y).forEach((q) => q.f());
+    list.concat(gboard.depthItems(ctx, l, p)).sort((a, b) => a.y - b.y).forEach((q) => q.f());
     // the desk drawn again over whoever stands behind it (room-model.js VENT_BASELINES)
     out.deskOver = [];
     const ppl = list.map((q) => ({ who: q.who, x: q.who === "sq" ? s.x : m.x, y: q.who === "sq" ? s.y : m.y, half: 27 * (q.who === "sq" ? ks : km) }));
@@ -1919,6 +1925,7 @@ export function createPickup(bridge) {
       }
     // Mops's caddy on the floor in front of them
     out.caddy = drawCleaningCaddy(ctx, PK_VENT.caddy, !(l.got && l.got.jacket));
+    out.gb = { ...gbWall, ...gboard.drawFront(ctx, l, p) };
     if (l.heartsAt >= 0) drawHearts(ctx, m.x, m.y - 46 * km, t - l.heartsAt);
     // (the tape playing: his eyes go soft, a glisten at his eye)
     if (l.tapeOn && e.get("moPose") !== "hidden") out.softEyes = softEyes(ctx, m, km);
@@ -2229,6 +2236,7 @@ export function createPickup(bridge) {
     const hm = e.get("ch1HomeMorning");
     e.set("ch1HomeMorning", { ...(hm || {}), step: "done", gift: "box", boxOut: false, door: false, bag: "taken", heart: -1 });
     if (step === "start") return start();
+    if (gboard.owns(step)) return jumpBoard(step);
     if (!PICKUP_STEPS.includes(step) && step !== "isfred") step = PK_RESTART_TO[step];
     const i = PICKUP_STEPS.indexOf(step);
     const done = (s) => i > PICKUP_STEPS.indexOf(s);
@@ -2308,6 +2316,18 @@ export function createPickup(bridge) {
     toVent();
   }
 
+  // Mops and the Guardian board (pickup-guardian-board.js): the vent room before the snip, everything before it done
+  function jumpBoard(step) {
+    const e = E();
+    e.set("ch1Pickup", fresh({ posterEaten: true, packed: { box: true, bucket: true, snacks: true, label: true, top: true }, crate: "ship", place: "vent", got: { horns: false, jacket: false } }));
+    ["ch1D", "ch1Night", "costumeOn"].forEach((k) => e.set(k, false));
+    e.set("wardrobe", "closed");
+    e.playAs((driving = "") || "squatch");
+    e.enterRoom("duct", "QB");
+    e.place("sq", PK_VENT.exitAt.x, PK_VENT.exitAt.y);
+    e.place("mops", PK_VENT.mopsIn.x, PK_VENT.mopsIn.y);
+    gboard.jump(step, ventTalk);
+  }
   // 56 to 58: the costume, the last walk, the scanner (everything before done: the crate is on the ship)
   function jumpLater(step) {
     const e = E(),
