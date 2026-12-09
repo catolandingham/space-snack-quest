@@ -513,6 +513,39 @@ const FOREVER_TUNING = {
 // holding the swing control instead is the regular charge-aim-release hit, with no cap, so a full charge can leave the top of the screen.
 const FOREVER_KEYS = { unlocked: 'ssq.hitBalloon.forever.unlocked', best: 'ssq.hitBalloon.forever.best' };
 
+// The hidden robot dance (Brian 2026-12-07: "During hit balloon, if the player clicks robots stomach twice then game
+// pauses and robot does robot dance while this song plays"; he picked the song). Two taps on the robot's stomach
+// within `tapGap` seconds, during a rally, pause the game; the song plays once, start to end, while the robot dances in
+// place (its own picture, moved, tilted and turned: no new art); then play picks up where it stopped. No words on screen.
+// Inside the party's frame the party's own music is paused meanwhile (party-balloon.js).
+const ROBOT_DANCE = {
+  // "Binary Solo", Flight of the Conchords, 0:28 (music/CREDITS.txt). Re-encoded with no metadata: -17.1 LUFS, as
+  // loud as Joe's theme (ffmpeg ebur128, whole file), so it needs no match.
+  song: 'music/binary-solo.mp3',
+  seconds: 28.2,        // the song's length: the dance lasts this long if the song cannot play (sound blocked)
+  level: 0.8,           // as loud as the game's music (src/modules/sound-mix.js MIX.music) times its match (1)
+  tapGap: 0.6,          // the most seconds between the two taps
+  // The beat the robot moves on: about 140 a minute, first beat 0.21 s in (the loudness rises' repeat time over the
+  // whole file, 2026-12-07; not checked by ear). It takes a new pose every 2 beats and ticks on every beat.
+  bpm: 140, beatAt: 0.21,
+  snap: 0.07,           // seconds to snap from one pose to the next (robot-jerky, not smooth)
+  // The stomach: the picture's body box (docs/approved-art/guests/robot.png, x 50-220 of 270, y 175-390 of 645), as
+  // fractions of the drawn picture: half-width from its centre, and heights above its feet.
+  stomach: { half: 0.31, top: 0.73, bottom: 0.39 },
+};
+// The dance's poses, one every 2 beats, round and round: dx (px sideways from its spot), lift (px off the floor, never
+// into it), rot (radians, about its feet), face (1 or -1: the picture mirrored, same size).
+const DANCE_MOVES = [
+  { dx: 0, lift: 0, rot: 0, face: 1 },
+  { dx: -22, lift: 0, rot: -0.1, face: -1 },
+  { dx: -22, lift: 10, rot: 0, face: -1 },
+  { dx: 0, lift: 0, rot: 0.14, face: 1 },
+  { dx: 22, lift: 0, rot: 0.1, face: 1 },
+  { dx: 22, lift: 10, rot: 0, face: 1 },
+  { dx: 0, lift: 0, rot: -0.14, face: -1 },
+  { dx: 0, lift: 14, rot: 0, face: 1 },
+];
+
 // The approved robot party-guest picture, from docs/approved-art/guests/robot.png
 // on main 329196b9ecb7dcf2a3da9fbb467eade8c6b4fdf7, embedded so this file stays self-contained.
 const ROBOT_SPRITE = "data:image/png;base64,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";
@@ -824,6 +857,148 @@ function layoutForScreen(canvas) {
   // The phone shows this same 960 by 640 court. It is not stretched.
 }
 
+// =====================================================================
+// SOUND EFFECTS (Brian 2026-12-08, "Sound effects (Recommended)": "a soft boop when the balloon is hit, a swish on a
+// swing, a little chime on a point, a low buzz on a miss"). Made here with Web Audio, no sound files, in the style of the
+// game's sound kit (src/modules/party-board-sounds.js: oscillators and filtered noise, short envelopes that start
+// silent, so nothing clicks). The kit is an ES module and this page is one self-contained classic script, so the few
+// pieces it needs are written out here instead of imported.
+// =====================================================================
+const HB_SFX_LEVEL = {
+  alone: 0.5,     // on its own page: under the effects level of the game (sound-mix.js MIX.effects 1), kept gentle for a kid
+  party: 0.3,     // in the party's frame the band plays behind it (its music at MIX.music 0.8): about 4 dB lower, so it sits under the band
+};
+const HB_SFX = (function () {
+  const NOISE = new WeakMap();
+  function noise(c) {           // pink noise, made once per audio clock
+    let b = NOISE.get(c);
+    if (b) return b;
+    const len = Math.floor(c.sampleRate * 1);
+    b = c.createBuffer(1, len, c.sampleRate);
+    const d = b.getChannelData(0);
+    let b0 = 0, b1 = 0, b2 = 0;
+    for (let i = 0; i < len; i++) {
+      const w = Math.random() * 2 - 1;
+      b0 = 0.99765 * b0 + w * 0.099046; b1 = 0.963 * b1 + w * 0.2965164; b2 = 0.57 * b2 + w * 1.0526913;
+      d[i] = (b0 + b1 + b2 + w * 0.1848) * 0.2;
+    }
+    NOISE.set(c, b);
+    return b;
+  }
+  // Silent before it starts, up to v over a, down to silence by d.
+  function env(g, t, a, d, v) {
+    v = Math.max(v, 0.0002);
+    g.gain.value = 0.0001;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(v, t + a);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(d, a + 0.01));
+  }
+  // One note: { t, f, f1 (slides to), d, v, a, type, lp (a soft low-pass, Hz) }
+  function tone(A, o) {
+    const c = A.c, t = o.t, d = o.d || 0.2, os = c.createOscillator(), g = c.createGain();
+    os.type = o.type || 'sine';
+    os.frequency.setValueAtTime(o.f, t);
+    if (o.f1) os.frequency.exponentialRampToValueAtTime(o.f1, t + d);
+    env(g, t, o.a || 0.01, d, o.v == null ? 0.2 : o.v);
+    let last = os;
+    if (o.lp) { const fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = o.lp; fl.Q.value = 0.5; os.connect(fl); last = fl; }
+    last.connect(g);
+    g.connect(A.o);
+    os.start(t);
+    os.stop(t + d + 0.05);
+  }
+  // A puff of filtered noise: { t, f, f1 (the filter slides to), q, d, v, a }
+  function nz(A, o) {
+    const c = A.c, t = o.t, d = o.d || 0.2, src = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
+    src.buffer = noise(c);
+    src.loop = true;
+    fl.type = 'bandpass';
+    fl.frequency.setValueAtTime(o.f || 1000, t);
+    if (o.f1) fl.frequency.exponentialRampToValueAtTime(o.f1, t + d);
+    fl.Q.value = o.q == null ? 1 : o.q;
+    env(g, t, o.a || 0.01, d, o.v == null ? 0.2 : o.v);
+    src.connect(fl); fl.connect(g); g.connect(A.o);
+    src.start(t, Math.random() * 0.5);
+    src.stop(t + d + 0.05);
+  }
+  const midi = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  return {
+    // A soft, round boop: a sine that drops a little, with a quiet soft thump of air. `hard` (0..1, how long the swing
+    // was held) lifts its pitch from about 250 Hz to about 375 Hz.
+    boop(A, t, hard) {
+      const k = Math.max(0, Math.min(1, hard || 0)), f = 250 * Math.pow(1.5, k);
+      tone(A, { t, f, f1: f * 0.62, d: 0.17, v: 0.36, a: 0.006 });
+      tone(A, { t, f: f * 2, f1: f * 1.3, d: 0.07, v: 0.05, a: 0.004 });
+      nz(A, { t, f: 420, q: 0.8, d: 0.06, v: 0.08, a: 0.004 });
+    },
+    // A short airy swish: noise through a filter that sweeps up, fading in and out.
+    swish(A, t) {
+      nz(A, { t, f: 700, f1: 2600, q: 0.9, d: 0.16, v: 0.22, a: 0.04 });
+    },
+    // A small bright chime: two bell notes, a third apart. Squatch's point goes up (C6 then E6); the robot's point is
+    // the same chime, lower, softer and going down (E5 then C5), so a kid can tell who scored.
+    chime(A, t, who) {
+      const notes = who === 1 ? [76, 72] : [84, 88], v = who === 1 ? 0.1 : 0.13;
+      notes.forEach((m, i) => {
+        const at = t + i * 0.1;
+        tone(A, { t: at, f: midi(m), d: 0.5, v, a: 0.004 });
+        tone(A, { t: at, f: midi(m) * 2.76, d: 0.18, v: v * 0.22, a: 0.002 });   // a faint bell partial on top
+      });
+    },
+    // A low soft buzz: a gently low-passed sawtooth that sags a little, about G2.
+    buzz(A, t) {
+      tone(A, { t, f: 98, f1: 82, d: 0.32, v: 0.2, a: 0.02, type: 'sawtooth', lp: 420 });
+      tone(A, { t, f: 98, f1: 82, d: 0.32, v: 0.12, a: 0.02 });
+    },
+  };
+})();
+// The page's one audio clock for the effects. It is made on the player's first tap or key (browsers allow sound only
+// then), so nothing sounds before it. Tests: window.hbSfx lists every effect that played, as { name, at, level, arg }.
+const HB_SOUND = (function () {
+  const EMBED = typeof window !== 'undefined' && window.parent !== window && /(?:\?|&)embed=1(?:&|$)/.test((window.location && window.location.search) || '');
+  let c = null, out = null, gone = false;
+  if (typeof window !== 'undefined') window.hbSfx = [];
+  function unlock() {
+    if (gone || typeof window === 'undefined') return;
+    try {
+      if (!c) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        c = new AC();
+        out = c.createGain();
+        out.gain.value = EMBED ? HB_SFX_LEVEL.party : HB_SFX_LEVEL.alone;
+        out.connect(c.destination);
+      }
+      if (c.state !== 'running' && c.resume) Promise.resolve(c.resume()).catch(() => {});
+    } catch (_) { c = null; }
+  }
+  // In the party's frame the game's own sound button rules: when the player has turned sound off there, no effects.
+  function partyMuted() {
+    if (!EMBED) return false;
+    try { const e = window.parent.SSQ && window.parent.SSQ.engine && window.parent.SSQ.engine(); return !!(e && e.soundState && e.soundState() === 'muted'); } catch (_) { return false; }
+  }
+  function close() {
+    gone = true;
+    if (c) { try { c.close(); } catch (_) { /* fine */ } }
+    c = null;
+  }
+  if (typeof window !== 'undefined') {
+    window.addEventListener('pointerdown', unlock, true);
+    window.addEventListener('keydown', unlock, true);
+    window.addEventListener('pagehide', close);
+  }
+  return {
+    play(name, arg, after) {
+      if (!c || gone || c.state !== 'running' || partyMuted()) return;
+      try {
+        HB_SFX[name]({ c, o: out }, c.currentTime + 0.005 + (after || 0), arg);
+        const log = window.hbSfx;
+        if (log) { log.push({ name, at: performance.now(), level: out.gain.value, arg: arg == null ? null : arg }); if (log.length > 200) log.shift(); }
+      } catch (_) { /* no sound: the game goes on */ }
+    },
+  };
+})();
+
 // startHitBalloon(canvas, { onEnd }) -> { stop() }
 // onEnd is called with { won: true/false, score: [squatch, robot] } when NEXT is pressed.
 function startHitBalloon(canvas, options) {
@@ -935,7 +1110,7 @@ function startHitBalloon(canvas, options) {
               pause: 0, pointWinner: -1, time: 0, ended: false,
               rallyHits: 0, rallyMul: 1, serveFlash: 0, serveWait: false, reason: '', scorePop: 0, lineFlash: 0,
               helpFrom: 'play', smash: false, smashBy: -1, smashN: [0, 0], smashRet: [0, 0], smashWin: [0, 0],
-              smashPts: [0, 0], robotReads: true, pointSmash: false, fx: [], cut: null };
+              smashPts: [0, 0], robotReads: true, pointSmash: false, fx: [], cut: null, dance: null };
   function makePlayer(x, tilt) { return { x, tilt, charging: false, charge: 0, swing: 0, walkTarget: null, step: 0 }; }
   const players = [makePlayer(240, 20), makePlayer(720, -20)];   // 0 = Squatch, 1 = Robot
   const ball = { x: W / 2, y: 330, vx: 0, vy: 0, live: false, phase: Math.random() * 6.28 };
@@ -1023,6 +1198,8 @@ function startHitBalloon(canvas, options) {
     S.pointWinner = winner; S.screen = 'point'; S.pause = T.pointPause;
     S.scorePop = 1; S.lineFlash = reason === 'low' ? 1 : 0;
     if (reason === 'floor' || reason === 'pop') spawnPop(ball.x, ball.y);
+    sfx('buzz');                         // the miss: the balloon is down (or popped, or short of the line)
+    sfx('chime', winner, 0.22);          // then the point: Squatch's chime goes up, the robot's is lower and goes down
     ball.live = false; robotPlan = null;
     players.forEach(p => { p.charging = false; p.charge = 0; });
   }
@@ -1032,6 +1209,11 @@ function startHitBalloon(canvas, options) {
       const a = (i / 12) * Math.PI * 2 + rand(-0.2, 0.2);
       pops.push({ x, y, vx: Math.cos(a) * rand(80, 220), vy: Math.sin(a) * rand(80, 220) - 80, life: 1, r: rand(5, 11) });
     }
+  }
+  // A sound effect (HB_SOUND), never while the robot dances, after the match is over or after the game has stopped.
+  function sfx(name, arg, after) {
+    if (stopped || S.dance || S.ended) return;
+    HB_SOUND.play(name, arg, after);
   }
   function pressButton() {
     if (S.cut) return;
@@ -1113,6 +1295,7 @@ function startHitBalloon(canvas, options) {
     b.vy = -foreverBumpSpeed(b.y);
     b.vx = (W / 2 - b.x) * FT.centerPull + rand(-1, 1) * FT.wobble * (0.2 + 0.8 * Math.min(1, (F.balloons.length - 1) / FT.wobbleRamp));   // with one balloon the wobble is small; it grows as balloons are added
     b.armed = false; p.swing = 0.25; F.hits += 1;
+    sfx('boop', 0);                                                          // the plain bump: the soft boop
   }
   // The held hit, on release: the regular aim, and a power that grows smoothly with how long he held, from the plain bump (barely held)
   // up to the regular full-charge power times FT.chargePowerScale (held to the top). The regular hitPower is untouched. It goes on the
@@ -1134,6 +1317,7 @@ function startHitBalloon(canvas, options) {
     const power = foreverHeldPower(frac, b.y, p), a = (p.tilt - 90) * Math.PI / 180;
     b.vx = Math.cos(a) * power; b.vy = Math.sin(a) * power * (T.phoneV || 1);
     b.armed = false; F.hits += 1;
+    sfx('boop', Number.isFinite(frac) ? clamp(frac, 0, 1) : 0);             // a held hit: the boop, a little higher the longer the hold (capped like the regular one)
   }
   // The lowest y a balloon is on the screen at. Held upright the screen shows the rafters above the court; on a computer it starts at 0.
   function visibleTopY() { return portrait() ? -portraitSpace(viewOf()).up : 0; }
@@ -1151,6 +1335,7 @@ function startHitBalloon(canvas, options) {
   }
   function foreverEnd(reason, b) {
     S.screen = 'fend'; S.reason = reason; S.ended = false;
+    sfx('buzz');                                   // the run is over: the regular miss buzz (no chime: FOREVER has no points)
     F.count = F.balloons.length; F.newBest = F.count > F.best;
     if (F.newBest) { F.best = F.count; storeSet(FOREVER_KEYS.best, F.best); }
     if (b) { spawnPop(b.x, b.y); const i = F.balloons.indexOf(b); if (i >= 0) F.balloons.splice(i, 1); }   // the dropped or popped one is gone
@@ -1185,6 +1370,79 @@ function startHitBalloon(canvas, options) {
     keys.space = false;
   }
 
+  // --- The hidden robot dance (ROBOT_DANCE) ---
+  const EMBEDDED = typeof window !== 'undefined' && window.parent !== window && /(?:\?|&)embed=1(?:&|$)/.test((window.location && window.location.search) || '');
+  let lastStomachTap = -1;
+  let danceSong = null;                            // the song's audio element, made on the first dance (a tap starts it)
+  // Tests: window.hbDanceSeconds (when set) ends the dance after that many seconds instead of the song's end.
+  function danceLength() {
+    const test = typeof window !== 'undefined' && Number(window.hbDanceSeconds);
+    return test > 0 ? test : ROBOT_DANCE.seconds;
+  }
+  // Is a point on the robot's stomach? (the middle of its body in the picture, where it stands now)
+  function stomachBox() {
+    const rb = players[1];
+    if (!rb) return { x: 0, y: 0, w: 0, h: 0 };
+    const h = ROBOT_H, w = robotReady && robotImg ? h * (robotImg.naturalWidth / robotImg.naturalHeight) : h * 0.42;
+    const st = ROBOT_DANCE.stomach;
+    return { x: rb.x - w * st.half, y: T.floorY - h * st.top, w: 2 * w * st.half, h: h * (st.top - st.bottom) };
+  }
+  function onStomach(pt) { return !S.forever && !!players[1] && inBox(pt, stomachBox()); }   // FOREVER has no robot on the court
+  function tellParty(on) {
+    if (EMBEDDED) { try { window.parent.postMessage({ ssqHitBalloon: { dance: on } }, '*'); } catch (_) { /* fine */ } }
+  }
+  function startDance() {
+    if (S.dance || S.forever || S.screen !== 'play' || S.cut) return;   // no robot in FOREVER, so no dance
+    S.dance = { t: 0, dropCharge: false, len: danceLength() };
+    try {
+      if (!danceSong) { danceSong = new Audio(ROBOT_DANCE.song); danceSong.preload = 'auto'; }
+      danceSong.volume = ROBOT_DANCE.level;
+      danceSong.currentTime = 0;
+      const pr = danceSong.play();
+      if (pr && pr.catch) pr.catch(() => { /* no sound: the robot still dances for the song's length */ });
+    } catch (_) { /* no sound: the robot still dances */ }
+    tellParty(true);
+  }
+  function stopDanceSong() {
+    if (danceSong) { try { danceSong.pause(); danceSong.currentTime = 0; } catch (_) { /* fine */ } }
+  }
+  // The dance is over: the song stops, the robot is back on its spot, and play goes on from where it stopped.
+  function endDance() {
+    if (!S.dance) return;
+    const d = S.dance;
+    S.dance = null;
+    stopDanceSong();
+    // A hold that was let go during the dance does not swing afterwards: the charge is dropped.
+    if (d.dropCharge) { players[0].charging = false; players[0].charge = 0; }
+    tellParty(false);
+  }
+  // Seconds into the song: the song's own clock while it plays, else the dance's.
+  function songPlaying() { return !!danceSong && !danceSong.paused && !danceSong.ended; }
+  function danceClock() {
+    const d = S.dance;
+    if (!d) return 0;
+    return songPlaying() ? danceSong.currentTime : d.t;
+  }
+  function danceTick(dt) {
+    const d = S.dance;
+    d.t += dt;
+    // The song's end ends it (its own clock, so a slow start never cuts it short); with no sound, the song's length.
+    if ((danceSong && danceSong.ended) || danceClock() >= d.len || d.t >= d.len + 10) endDance();
+  }
+  // The robot's pose now: snapped to a new move every 2 beats, with a small tick up on every beat.
+  function dancePose() {
+    if (!S.dance) return null;
+    const t = danceClock();
+    const beat = (t - ROBOT_DANCE.beatAt) * ROBOT_DANCE.bpm / 60;
+    if (beat < 0) return DANCE_MOVES[0];
+    const n = Math.floor(beat / 2), into = (beat - 2 * n) * 60 / ROBOT_DANCE.bpm;
+    const to = DANCE_MOVES[(n + 1) % DANCE_MOVES.length], from = DANCE_MOVES[n % DANCE_MOVES.length];   // moves on the first beat
+    const k = Math.min(1, into / ROBOT_DANCE.snap);
+    const tick = (beat % 1) < 0.18 ? 5 : 0;
+    return { dx: from.dx + (to.dx - from.dx) * k, lift: from.lift + (to.lift - from.lift) * k + tick, rot: from.rot + (to.rot - from.rot) * k, face: k < 0.5 ? from.face : to.face };
+  }
+  if (typeof window !== 'undefined') window.addEventListener('pagehide', stopDanceSong);
+
   // --- Hitting ---
   function startCharge(i) { const p = players[i]; if (!p.charging) { p.charging = true; p.charge = 0; } }
   function releaseHit(i) {
@@ -1193,7 +1451,8 @@ function startHitBalloon(canvas, options) {
     const frac = clamp(p.charge / T.chargeTime, 0, 1);
     const heldFrac = p.charge / T.chargeTime;                              // FOREVER keeps counting past 1: no cap on the charge
     p.charging = false; p.charge = 0; p.swing = 0.25;
-    if (S.forever) { if (S.screen === 'play') foreverRelease(heldFrac); return; }   // FOREVER: the regular hit, on whichever balloon is in reach
+    if (S.forever) { if (S.screen === 'play') foreverRelease(heldFrac); return; }   // FOREVER: the regular hit, on whichever balloon is in reach (no swish: there is no swing button)
+    sfx('swish');                                                            // every swing, a miss too
     if (S.screen !== 'play' || !ball.live || S.turn !== i) return;          // not your turn: just a swing
     if (Math.hypot(ball.x - p.x, ball.y - PAW_Y) > reachOf(i)) return;       // out of reach: a miss
     const power = hitPower(frac, p);
@@ -1206,6 +1465,7 @@ function startHitBalloon(canvas, options) {
       vx = launched.vx; vy = launched.vy;
     }
     ball.vx = vx; ball.vy = vy;
+    sfx('boop', frac);                                                       // a hit: a little higher the harder it was
     if (i === 0) S.serveWait = false;   // the serve hit unlocks walking
     S.lastHit = { i, frac, tilt: p.tilt, power, x: ball.x, y: ball.y, mul: S.rallyMul };
     if (S.smash) { S.smashRet[S.smashBy] += 1; S.smash = false; }      // the smash was returned
@@ -1673,6 +1933,7 @@ function startHitBalloon(canvas, options) {
 
   // --- Main loop ---
   function update(dt) {
+    if (S.dance) { danceTick(dt); return; }              // the robot dance pauses everything else, where it is
     if (S.screen === 'help') return;                      // the help card pauses the game
     if (S.cut) {                                          // a cutscene only moves a picture: no game rule runs
       S.time += dt; S.cut.t += dt;
@@ -2067,12 +2328,15 @@ function startHitBalloon(canvas, options) {
   function drawRobot(p) {
     const hop = (p.step > 0 ? Math.abs(Math.sin(p.step * 10)) * 3 : 0) + (p.swing > 0 ? Math.sin(p.swing * 20) * 5 : 0);
     const lean = (p.swing > 0 ? (p.tilt >= 0 ? 0.18 : -0.18) : (p.charging ? 0.06 * Math.sign(p.tilt || 1) : 0));
-    const face = (ball.x < p.x - 8) ? -1 : 1;
+    let face = (ball.x < p.x - 8) ? -1 : 1;
+    // The robot dance moves the same picture: a step aside, a lift, a tilt about its feet, a turn. Same size.
+    const dp = dancePose();
     if (robotReady && robotImg) {
       const h = ROBOT_H, w = h * (robotImg.naturalWidth / robotImg.naturalHeight);
       ctx.save();
       ctx.translate(p.x, T.floorY - hop);
       ctx.rotate(lean);
+      if (dp) { ctx.translate(dp.dx, -dp.lift); ctx.rotate(dp.rot); face = dp.face; }
       ctx.scale(face, 1);
       ctx.drawImage(robotImg, -w / 2, -h, w, h);
       ctx.restore();
@@ -3087,12 +3351,21 @@ function startHitBalloon(canvas, options) {
   }
   function onPointerDown(e) {
     e.preventDefault();
+    if (S.dance) return;                                   // nothing skips or plays through the robot dance
     if (S.cut) { skipCut(); return; }                      // a tap skips the cutscene
     const pt = toRoom(e);
     if (S.screen === 'fend') {
       if (S.ended) return;
       if (inBox(pt, LOSS_AGAIN)) startForever(false);
       else if (inBox(pt, LOSS_GIVEUP)) foreverGiveUp();
+      return;
+    }
+    // A tap on the robot's stomach during a rally is only for the dance: two within ROBOT_DANCE.tapGap start it. It is
+    // never a walk, an aim or a swing (one alone does nothing). FOREVER has no robot, so there is no stomach to tap.
+    if (S.screen === 'play' && !S.forever && onStomach(pt)) {
+      const now = performance.now() / 1000;
+      if (lastStomachTap >= 0 && now - lastStomachTap <= ROBOT_DANCE.tapGap) { lastStomachTap = -1; startDance(); }
+      else lastStomachTap = now;
       return;
     }
     if (S.screen === 'end') {
@@ -3113,7 +3386,7 @@ function startHitBalloon(canvas, options) {
   }
   function onPointerMove(e) {
     const role = pointerRole.get(e.pointerId);
-    if (!role) return;
+    if (!role || S.dance) return;
     const pt = toRoom(e);
     if (role === 'walk') players[0].walkTarget = pt.x; else aimAt(pt);
   }
@@ -3121,6 +3394,7 @@ function startHitBalloon(canvas, options) {
     const role = pointerRole.get(e.pointerId);
     if (!role) return;
     pointerRole.delete(e.pointerId);
+    if (S.dance) { if (role !== 'walk' && players[0].charging) S.dance.dropCharge = true; return; }   // frozen: no swing
     // A walk touch ends here but walkTarget stays: he keeps walking to the last finger x. A hit release does not cancel it either.
     if (role !== 'walk') releaseHit(0);
   }
@@ -3129,6 +3403,8 @@ function startHitBalloon(canvas, options) {
   // --- Input: keyboard ---
   const ARROWS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
   function onKeyDown(e) {
+    // The robot dance: no key skips it or moves anyone (Space and Enter included).
+    if (S.dance) { if (e.key === ' ' || e.key === 'Spacebar' || e.key === 'Enter' || ARROWS[e.key]) e.preventDefault(); return; }
     if (S.cut) {
       if (e.key === ' ' || e.key === 'Spacebar' || e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); if (!e.repeat) skipCut(); }
       return;
@@ -3145,6 +3421,11 @@ function startHitBalloon(canvas, options) {
     if (ARROWS[e.key]) { keys[ARROWS[e.key]] = true; e.preventDefault(); }
   }
   function onKeyUp(e) {
+    if (S.dance && (e.key === ' ' || e.key === 'Spacebar')) {   // let go during the dance: no swing, the hold is dropped
+      e.preventDefault();
+      if (keys.space) { keys.space = false; if (players[0].charging) S.dance.dropCharge = true; }
+      return;
+    }
     if (e.key === ' ' || e.key === 'Spacebar') {
       e.preventDefault();
       if (keys.space) { keys.space = false; releaseHit(0); }
@@ -3178,6 +3459,7 @@ function startHitBalloon(canvas, options) {
       sweetFraction, dangerFraction, hitPower, gravityNow, powerMul, lineYNow,
       sweetApexY, dangerApexY, hazardBandY, hazardCircles, ceilingGaps, hitHazard, popReach,
       predict, timeUntil, reachOf, update,
+      stomachBox, startDance, endDance, dancePose, danceClock, ROBOT_DANCE, robotDance: () => S.dance,
       pause() { stopped = true; cancelAnimationFrame(raf); },
       PAW_Y, BUTTON, pagePoint, viewOf, portrait, scorePlace,
       WALK_TOP_Y, WALK_BOTTOM_Y, DECK,
@@ -3185,11 +3467,27 @@ function startHitBalloon(canvas, options) {
     };
   }
 
+  // Tests (the party's frame has no ?shot=1): what the robot dance is doing, and where the robot's stomach is on the page.
+  if (typeof window !== 'undefined') {
+    window.hbDance = {
+      on: () => !!S.dance,
+      pose: () => dancePose(),
+      stomach: () => { const b = stomachBox(); return pagePoint(b.x + b.w / 2, b.y + b.h / 2); },
+      state: () => ({ screen: S.screen, score: S.score.slice(), time: S.time, ball: { x: ball.x, y: ball.y, vx: ball.vx, vy: ball.vy }, robot: { x: players[1].x, charge: players[1].charge }, squatch: { x: players[0].x, charge: players[0].charge } }),
+      serve: (who = 1) => serve(who),
+      song: () => (danceSong ? { paused: danceSong.paused, at: danceSong.currentTime } : null),
+    };
+  }
+
   return {
     stop() {
       stopped = true;
       cancelAnimationFrame(raf);
+      if (S.dance) { S.dance = null; tellParty(false); }   // the game ends during the dance: the song stops
+      stopDanceSong();
+      window.removeEventListener('pagehide', stopDanceSong);
       if (typeof window !== 'undefined' && window.__HB) window.__HB = null;
+      if (typeof window !== 'undefined') window.hbDance = null;
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('pointerup', onPointerUp);
@@ -3240,10 +3538,15 @@ function startHitBalloon(canvas, options) {
   let game = null;
   function play() {
     game = startHitBalloon(canvas, {
-      onEnd(result) { console.log('Hit Balloon ended:', result); game.stop(); play(); },
+      onEnd(result) {
+        // Inside the party (a frame of the game, ?embed=1) the party takes over; on its own page the game starts again.
+        if (window.parent !== window && /(?:\?|&)embed=1(?:&|$)/.test(window.location.search || '')) { game.stop(); window.parent.postMessage({ ssqHitBalloon: result }, '*'); return; }
+        console.log('Hit Balloon ended:', result); game.stop(); play();
+      },
     });
   }
   play();
+  if (window.parent !== window && /(?:\?|&)embed=1(?:&|$)/.test(window.location.search || '')) window.parent.postMessage({ ssqHitBalloon: { ready: true } }, '*');
 })();
 </script>
 </body>

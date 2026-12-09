@@ -100,7 +100,7 @@ function bow(root, end, k = 0.18) {
  * opens his fingers. Returns what it drew: { snack: true } (it draws the held snack itself), the sleeve's middle
  * line `sleeve` (from below the picture to the cuff) and the `cuff` (its middle, and `low`, its lowest point).
  */
-export function drawSnackPaw(ctx, paw, held, reaching) {
+export function drawSnackPaw(ctx, paw, held, reaching, shirt = true) {
   const { root, cuff } = sleeveEnds(paw),
     [c1, c2] = bow(root, cuff),
     { pts } = alongCurve(root, c1, c2, cuff, PAW_ART.step),
@@ -113,7 +113,9 @@ export function drawSnackPaw(ctx, paw, held, reaching) {
     mode = held || !reaching ? "rest" : "reach",
     C = PAW_ART.cuff;
   ctx.save();
-  drawSleeve(ctx, pts, (k) => PAW_ART.wide - k * (PAW_ART.wide - PAW_ART.narrow), OW, 9);
+  // the orange spotted sleeve only when he has the shirt on; otherwise his own furry arm (Brian 2026-12-04: "shirt
+  // shouldn't show up in bar close up when he's stealing food ... if he isn't wearing it")
+  drawSleeve(ctx, pts, (k) => PAW_ART.wide - k * (PAW_ART.wide - PAW_ART.narrow), OW, shirt ? 9 : 0, shirt ? undefined : FUR);
   // the cuff and the paw are one furry piece: both outlined, then both filled (no line across his wrist)
   drawCuff(ctx, end, along, C.rx, C.ry, C.amp, OW, FUR, 0);
   drawMitten(ctx, paw.x, py, ang, ps, mode, [0]);

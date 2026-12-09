@@ -263,7 +263,7 @@ for (const beat of ["party:P8a", "party:P8b"]) {
 }
 // ---------- going home early (Brian 2026-11-25) ----------
 // In the party in disguise his own door takes him home (once he has walked away from it); the party ends with the
-// same card. "Back to the party": out again, the party carrying on. "Keep going": at home, OPEN · closet takes the
+// same card. "Party on": out again, the party carrying on. "Done partying": at home, OPEN · closet takes the
 // costume off, Mops comes home after closing, and the talk (a pat: nothing on his head).
 const goHomeEarly = async (page) => {
   const D = hall.HALL_DOOR;
@@ -285,16 +285,16 @@ const goHomeEarly = async (page) => {
   await page.evaluate(() => window.SSQ.beat("ch1-party").cardChoose("back"));
   const back = await run(page, "(p, n) => n.room === 'hall' && p.scene === 'P6' && n.ctrl", 12);
   s = await st(page);
-  g.check("\"Back to the party\": he walks back out, and the party carries on from where it was", back >= 0 && s.now.song === song[0] && s.now.songT >= song[1] && s.now.songT < song[1] + 8, [back, song, s.now.song, s.now.songT]);
+  g.check("\"Party on\": he walks back out, and the party carries on from where it was", back >= 0 && s.now.song === song[0] && s.now.songT >= song[1] && s.now.songT < song[1] + 8, [back, song, s.now.song, s.now.songT]);
   // walking back in, he lands just inside his door: it does not take him home again until he has walked away
   const again = await run(page, "(p, n) => n.room === 'closet'", 3);
   g.check("back in the hall, standing just inside his door does not send him home again", again < 0, again);
-  // home again, and "Keep going"
+  // home again, and "Done partying"
   await goHomeEarly(page);
   await page.evaluate(() => window.SSQ.beat("ch1-party").cardChoose("keep"));
   let k = await run(page, "(p, n) => p.scene === 'P8c' && n.ctrl && n.act && n.act.verb === 'OPEN'", 6, `() => window.__ss.tapAt(${120}, ${420})`);
   s = await st(page);
-  g.check("\"Keep going\": at home, the party over for him (P8c); at his closet the button is OPEN · closet", k >= 0 && s.now.scene === "P8c" && s.act === "OPEN · closet" && s.mo.pose === "hidden", [k, s.now.scene, s.act, s.mo]);
+  g.check("\"Done partying\": at home, the party over for him (P8c); at his closet the button is OPEN · closet", k >= 0 && s.now.scene === "P8c" && s.act === "OPEN · closet" && s.mo.pose === "hidden", [k, s.now.scene, s.act, s.mo]);
   const ring = await run(page, "(p, n) => n.lastRing && n.lastRing.id === 'undress'", 2);
   g.check("the closet is outlined (the one thing to do)", ring >= 0);
   await page.evaluate(() => (window.__ss.actionDown(), window.__ss.actionUp()));

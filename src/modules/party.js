@@ -8,7 +8,7 @@
  *   P2 Sneak to the plant (restart: in his doorway, the glancer facing the stage). The glancer warns ("?" and a
  *      blip), looks across the lane, turns back. HIDE · plant: eyes in the leaves. Seen: the one capture rule.
  *   P3 The welcome and the band, watched from the plant (↺ restarts it). Isfred's lines (he holds one flyer); after
- *      the robots line Squatch thinks "Robots for the heavy work? That's Mops's job!" (the banner glows) and "I have
+ *      the robots line Squatch thinks "Robots for janitor work? That's Mops's job!" (the banner glows) and "I have
  *      to show Mops." (the flyer in Isfred's hand glows); the lights dim, the Croc Boys walk on and take their places
  *      while Isfred carries a mic stand to the singer and sets it down, then he walks off and sets the flyer down at
  *      the bar; a beat; the band plays, a wordless close-up of a Croc Boy bopping plays by itself (croc-cutaway.js),
@@ -22,7 +22,7 @@
  *   P5 Dress up (home; ↺ restarts it with nothing on). OPEN · closet: the full-screen dress-up (dress-up.js). Then
  *      he walks out through his door in his outfit.
  *   P6 The party in disguise (restart: just inside his door, same outfit, the song that was playing): free play,
- *      the toys and the three songs (party-free.js, party-toys.js, party-snacks.js, party-dance.js).
+ *      the toys and the three songs (party-free.js, party-snacks.js, party-dance.js).
  *   P7 The FUR alarm and the run home (restart: the alarm ringing, guards coming in, Squatch on the dance floor
  *      with the pieces he lost still gone): the one capture rule. Under his bed, the "more to find" card: back to
  *      the party (P6 goes on), or keep going (party-after-alarm.js).
@@ -60,14 +60,16 @@ import { tickStageWalks, bandOffStage } from "./party-stage-walks.js";
 import { cutawaySteps } from "./cutaway.js";
 import { bandTrackNow, partyOnNow, guestsInHall } from "./party-band-order.js";
 import { createPartySound } from "./party-sound.js";
-import { furShows } from "./party-outfit.js";
+import { furShows, partyOutfitChosen, partyWornLayers } from "./party-outfit.js";
+import { drawOutfit } from "./party-art.js";
+import { PARTY_DEFAULT_OUTFIT, PARTY_OUTFIT_SAVE, keepPartyOutfit } from "./party-outfit-save.js";
 import { CUT, snackRecord } from "./party-snacks.js";
 import { lateState } from "./party-now.js";
 import { tickQuestions } from "./party-question.js";
 import { tickStare } from "./party-stare.js";
 import { footfall } from "./footfalls.js";
 import { bandOnStageForPhoto } from "./party-photo.js";
-import { OCT, chasing } from "./party-octopus.js";
+import { chasing, inParkour } from "./party-octopus.js";
 import { createCleanup } from "./party-cleanup.js";
 import { truthLayout, truthButtonAt, drawTruthChoice } from "./party-truth.js";
 
@@ -78,7 +80,7 @@ const HOME_DOOR = GOAL_TARGETS["closet:peek"].rect;
 // went the same day: the band's coming on is now its walk, the mic and the flyer, party-stage-walks.js)
 const PACE = Object.freeze({ walk: 240, scurry: 330, peekStep: 120, see: 0.8, watch: 2.5 });
 // What he wears when a link opens P6 to P8 with no dress-up before it.
-export const JUMP_OUTFIT = Object.freeze({ head: "tophat", face: "shades", body: "shirt", legs: "boots" });
+export const JUMP_OUTFIT = PARTY_DEFAULT_OUTFIT;
 const BOUNDS = Object.freeze({ x0: 60, x1: 900, y0: HALL.floorTop, y1: 590 });
 // Who can raise the alarm, and how the LOCKUP card names them (party-lines.js "who-*").
 const WITNESS = Object.freeze({ ...Object.fromEntries(CAST.guests.map((g) => [g.id, "who-tourist"])), bartender: "who-bartender" });
@@ -278,10 +280,8 @@ export function createParty(bridge) {
         // his worry, while the banner still glows; then the flyer in Isfred's hand glows (Brian 2026-11-25:
         // "Worry in the hall, shown at home")
         say("sq", "sq-robots-job", "whisper"),
-        e.run(() => ((P().glow = 0), (P().flyerGlow = true))),
-        say("sq", "sq-show-mops", "whisper"),
-        // (the flyer glows only while that line is on screen; Brian 2026-11-28, two kinds of light: "a soft white glow for things")
-        e.run(() => (P().flyerGlow = false)),
+        // ("I have to show Mops." is gone: the last thought below says it; Brian 2026-12-06)
+        e.run(() => (P().glow = 0)),
         say("official", "isfred-band"),
         e.run(() => {
           const q = P();
@@ -314,9 +314,12 @@ export function createParty(bridge) {
         // break only; Brian 2026-11-28, again 2026-11-30)
         e.run(() => ((P().pt = 0), (P().follow = true))),
         e.until(() => !P() || P().pt >= PACE.watch),
-        // watching them dance, before the flyer sneak (Brian 2026-11-26: put it back where it was before the dance)
-        say("sq", "sq-dance-wish", "whisper"),
-        e.run(() => startScene("P4")),
+        // watching them dance, before the flyer sneak, he thinks of the flyer, and it glows only while that line is on screen
+        // (Brian 2026-12-06: in place of the dance wish, which he can talk about back in the room; Brian 2026-11-28, two
+        // kinds of light: "a soft white glow for things")
+        e.run(() => (P().flyerGlow = true)),
+        say("sq", "sq-grab-flyer", "whisper"),
+        e.run(() => ((P().flyerGlow = false), startScene("P4"))),
       ]);
       return;
     }
@@ -337,7 +340,7 @@ export function createParty(bridge) {
       const was = P() || {};
       const p = base("P6", { phase: "free", mopsTalked: !!was.mopsTalked });
       // Opened straight from a link (?beat=party:P6, tests) there is no dress-up yet: he wears a whole outfit.
-      Object.values(p.outfit).some(Boolean) || (p.outfit = { ...JUMP_OUTFIT });
+      partyOutfitChosen(p.outfit) || (p.outfit = { ...JUMP_OUTFIT });
       bandOn(p);
       save(p);
       inHall();
@@ -353,7 +356,7 @@ export function createParty(bridge) {
       // pieces he lost still gone.
       const was = P() || {};
       const p = base("P7", { phase: "run" });
-      Object.values(p.outfit).some(Boolean) || (p.outfit = { ...JUMP_OUTFIT });
+      partyOutfitChosen(p.outfit) || (p.outfit = { ...JUMP_OUTFIT });
       bandOn(p);
       save(p);
       inHall();
@@ -378,7 +381,7 @@ export function createParty(bridge) {
     if (id === "P8a" || id === "P8b" || id === "P8c") {
       const was = P() || {};
       const p = base(id, { phase: "end", flyer: "bed" });
-      Object.values(p.outfit).some(Boolean) || (p.outfit = { ...JUMP_OUTFIT });
+      partyOutfitChosen(p.outfit) || (p.outfit = { ...JUMP_OUTFIT });
       bandOn(p);
       Object.assign(p, { lostPieces: (was.lostPieces || []).slice(), song: 2, done: was.done || {}, snacks: was.snacks || null, flying: [], fallen: (was.fallen || []).slice() });
       save(p);
@@ -396,7 +399,7 @@ export function createParty(bridge) {
       // it): at home, Mops coming in with what he found, then the talk with truth or fib.
       const was = P() || {};
       const p = base(id, { phase: "end", flyer: "bed" });
-      Object.values(p.outfit).some(Boolean) || (p.outfit = { ...JUMP_OUTFIT });
+      partyOutfitChosen(p.outfit) || (p.outfit = { ...JUMP_OUTFIT });
       Object.assign(p, { lostPieces: (was.lostPieces || []).slice(), song: 2, done: was.done || {}, snacks: was.snacks || null, flying: [], fallen: (was.fallen || []).slice(), shot: was.shot || null, cleanFrom: was.cleanFrom || "close", paCalled: true });
       save(p);
       if (id === "P9" || !was.clean) return cleanup.restart(p);
@@ -431,6 +434,8 @@ export function createParty(bridge) {
       // the closet glows: its goal (round 9, Brian 2026-11-28: "1 and 2, what you recommend")
       chip("chip-dress");
       control(true);
+      // ?beat=party:P5&dress=1 opens the dress-up straight away (a phone test link). The story's own arrival at P5 does not.
+      opts.restart && dressLink() && openCloset();
     }
   }
   function inHall() {
@@ -609,6 +614,14 @@ export function createParty(bridge) {
       e.run(() => startScene("P5")),
     ]);
   }
+  /** True on a preview link that should open the dress-up itself (?beat=party:P5&dress=1). */
+  function dressLink() {
+    try {
+      return /(?:\?|&)dress=1(?:&|$)/.test((typeof location !== "undefined" && location.search) || "");
+    } catch {
+      return false;
+    }
+  }
   function openCloset() {
     const e = E(),
       p = P();
@@ -644,6 +657,7 @@ export function createParty(bridge) {
     const e = E(),
       p = P();
     p.outfit = { ...p.dress.outfit };
+    e.ssqKey && keepPartyOutfit(e.ssqKey(PARTY_OUTFIT_SAVE), p.outfit);
     p.dress = null;
     closeFullScreen();
     e.set("wardrobe", "closed");
@@ -747,7 +761,9 @@ export function createParty(bridge) {
     // Which track: party-band-order.js (Funky Chunk, Stormtop-Sylvania while he dances). The octopus chase: the band
     // fades out and Run Amok plays until the chase ends (Brian 2026-11-26).
     const chaseNow = p.scene === "P6" && !p.alarm && e.room() === "hall" && chasing(p.oct);
-    sound.song(!chaseNow && partyOnNow(p) ? bandTrackNow(p) : -1);
+    // (Spacesuit Parkour plays its own Run Amok over the game: the party's band and crowd are quiet under it)
+    const parkourNow = inParkour(p.oct);
+    sound.song(!chaseNow && !parkourNow && partyOnNow(p) ? bandTrackNow(p) : -1);
     sound.chase(chaseNow);
     // while he dances: the crowd down, the band's song up (Brian 2026-11-30)
     sound.dance && sound.dance(!!p.dance && !chaseNow);
@@ -756,7 +772,7 @@ export function createParty(bridge) {
     // off whenever the band plays (Brian 2026-11-25, showing-5 note 3: the swishing under the music).
     // the crowd (its recording, Brian 2026-11-26): whenever guests are in the hall, with the band or without it,
     // quietly under it; muffled through his door at home; quiet with the alarm, and gone once the hall has emptied
-    sound.crowd(guestsInHall(p), e.room() === "closet");
+    sound.crowd(guestsInHall(p) && !parkourNow, e.room() === "closet");
     sound.tick();
     // the guards' boots, only while a guard in the room he is in actually walks (footfalls.js; footstep recordings)
     if (p.alarm) {
@@ -787,7 +803,6 @@ export function createParty(bridge) {
     const showing = {};
     p.seenBy && (showing[p.seenBy] = p.seenT / SEEN_TOO_LONG_SECONDS);
     p.scene === "P2" && !p.alarm && glancePhase(p).phase === "warn" && (showing.glance = glancePhase(p).k);
-    p.oct && p.oct.mode === "snacks" && p.oct.qT > 0 && (showing["octopus-guest"] = p.oct.qT / OCT.notice);
     tickQuestions(p, dt, showing);
     // the stare's step 2 in costume (party-stare.js): the first time ever, the zoom-in card teaches it
     tickStare(p, dt) && teachStare(p);
@@ -988,7 +1003,8 @@ export function createParty(bridge) {
       e = E();
     p.truth = { pressed: "" };
     p.truthPick = "";
-    const art = { squatch: (ctx, x, y, scale) => e.drawSquatch(ctx, x, y, scale, { f: 1 }) };
+    // (in what he wears now: Brian 2026-12-04, every picture of him)
+    const art = { squatch: (ctx, x, y, scale) => (e.drawSquatch(ctx, x, y, scale, { f: 1 }), drawOutfit(ctx, x, y, scale, partyWornLayers(P() || p), 1, { picture: true })) };
     openFullScreen({
       label: "truth or fib",
       restart: () => e.restartPart(),
@@ -1207,10 +1223,19 @@ export function createParty(bridge) {
         sq: { x: L.sq.x, y: L.sq.y, scale: L.sq.scale },
         spots: Object.fromEntries(dress.SPOT_NAMES.map((n) => [n, dress.spotAt(L, n)])),
         go: dress.meter(p.dress.outfit) >= 1 ? { x: L.go.x + L.go.w / 2, y: L.go.y + L.go.h / 2 } : null,
-        // the shirt glows until it is on his body (dress-up.js MUST_WEAR)
-        shirtGlows: !dress.shirtOn(p.dress.outfit),
         meter: dress.meter(p.dress.outfit),
-        outfit: { ...p.dress.outfit },
+        // the top piece on each spot ("" when bare), so a test can ask "is this spot covered?"
+        outfit: Object.fromEntries(
+          dress.SPOT_NAMES.map((n) => {
+            const v = p.dress.outfit[n],
+              s = Array.isArray(v) ? v : v ? [v] : [];
+            return [n, s.length ? s[s.length - 1] : ""];
+          }),
+        ),
+        stacks: Object.fromEntries(dress.SPOT_NAMES.map((n) => {
+          const v = p.dress.outfit[n];
+          return [n, Array.isArray(v) ? v.slice() : v ? [v] : []];
+        })),
       };
     },
     /** Tests and the robot: the "more to find" card's buttons on the screen, while it is up; and pressing one. */

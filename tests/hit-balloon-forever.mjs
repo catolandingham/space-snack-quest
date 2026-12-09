@@ -392,6 +392,39 @@ try {
   const dashR = await p4.evaluate(() => window.__dash);
   check("FOREVER draws no dashed height line", dashF === 0, { dashF, dashR });
   check("the regular match still draws the dashed height line", dashR > 0, { dashF, dashR });
+  // 10. Sounds in FOREVER (main's HB_SFX): the boop when Squatch bumps a balloon, the buzz when one touches the floor and
+  // the run ends. No swish (no swing button) and no chime (no points). The robot dance can never start: there is no robot,
+  // so two taps where its stomach would be do nothing and cause no page error.
+  const p5 = await browser.newPage();
+  const p5errors = [];
+  p5.on("pageerror", (e) => p5errors.push(String(e && e.message ? e.message : e)));
+  await p5.setViewport({ width: 1100, height: 800, deviceScaleFactor: 1 });
+  await p5.goto(`http://127.0.0.1:${port}/hit-balloon.html?unlock=1&shot=1&cut=0`, { waitUntil: "networkidle0" });
+  await p5.waitForFunction(() => window.__HB && window.__HB.F && window.hbDance && Array.isArray(window.hbSfx));
+  await p5.evaluate(() => { window.__HB.startForever(false); window.__HB.F.nextAt = 1e9; });
+  await p5.keyboard.press("Shift");                         // the first key: sound may start (the page's own rule)
+  await sleep(150);
+  const sfxFrom = await p5.evaluate(() => window.hbSfx.length);
+  const waitP5 = async (fn, arg, ms = 6000) => { const end = Date.now() + ms; while (Date.now() < end) { if (await p5.evaluate(fn, arg)) return true; await sleep(60); } return false; };
+  await p5.evaluate(() => { const hb = window.__HB, b = hb.F.balloons[0]; hb.players[0].x = 480; b.x = 480; b.y = hb.PAW_Y - 100; b.vx = 0; b.vy = 60; b.armed = true; });
+  const booped = await waitP5((n) => window.hbSfx.slice(n).some((e) => e.name === "boop"), sfxFrom);
+  check("FOREVER: Squatch's bump makes the boop", booped && (await p5.evaluate(() => window.__HB.F.hits)) >= 1, await p5.evaluate((n) => window.hbSfx.slice(n), sfxFrom));
+  // two quick taps where the robot's stomach would be
+  const tum = await p5.evaluate(() => window.hbDance.stomach());
+  await p5.mouse.click(tum.x, tum.y); await sleep(180); await p5.mouse.click(tum.x, tum.y);
+  await sleep(500);
+  const afterTaps = await p5.evaluate(() => ({ dance: window.hbDance.on(), song: window.hbDance.song(), screen: window.__HB.S.screen, forever: window.__HB.S.forever }));
+  check("FOREVER: two taps on the robot's stomach spot start no dance", !afterTaps.dance && afterTaps.song === null && afterTaps.forever, afterTaps);
+  check("FOREVER: the stomach taps cause no page error", p5errors.length === 0, p5errors);
+  // a balloon touches the floor, far from Squatch: the run ends with the buzz
+  const floorFrom = await p5.evaluate(() => window.hbSfx.length);
+  await p5.evaluate(() => { const hb = window.__HB; hb.players[0].x = 120; hb.players[0].walkTarget = null; hb.F.balloons.forEach((b) => { b.x = 820; b.y = hb.T.floorY - hb.T.balloonRadius - 4; b.vx = 0; b.vy = 200; b.armed = false; }); });
+  const buzzed = await waitP5((n) => window.hbSfx.slice(n).some((e) => e.name === "buzz"), floorFrom);
+  const fEnd = await p5.evaluate((n) => ({ screen: window.__HB.S.screen, list: window.hbSfx.slice(n).map((e) => e.name) }), floorFrom);
+  check("FOREVER: the floor touch ends the run with the buzz", buzzed && fEnd.screen === "fend" && fEnd.list.join() === "buzz", fEnd);
+  const allF = await p5.evaluate((n) => window.hbSfx.slice(n).map((e) => e.name), sfxFrom);
+  check("FOREVER: no swish and no chime", !allF.includes("swish") && !allF.includes("chime"), allF);
+  check("FOREVER: no page error anywhere in the run", p5errors.length === 0, p5errors);
 } finally {
   await browser.close();
   await new Promise((resolve) => server.close(resolve));

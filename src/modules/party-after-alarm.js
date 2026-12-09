@@ -22,7 +22,8 @@ import { HOME_ROOM, HALL_DOOR } from "./party-hall.js";
 import { startAlarm } from "./party-alarm.js";
 import { openFullScreen, closeFullScreen, fullScreenOpen } from "./fullscreen.js";
 import { found, cardLayout, cardButtonAt, drawCard, cardTileAt, tapCardTile } from "./party-card.js";
-import { wornNow } from "./party-outfit.js";
+import { wornNow, partyWornLayers } from "./party-outfit.js";
+import { drawOutfit } from "./party-art.js";
 import { createTalk, TV, TALK, TALK_SPOTS } from "./party-talk.js";
 const TALK_OUT = TALK_SPOTS.sq;
 export { TV };
@@ -52,7 +53,8 @@ export function createAfterAlarm(h) {
   const talk = createTalk(h);
   // What the card's pictures are drawn with: Squatch as the game draws him, and a guest's approved picture `tall` high.
   const art = {
-    squatch: (ctx, x, y, scale) => E().drawSquatch(ctx, x, y, scale, { f: 1 }),
+    // (in what he wears now: Brian 2026-12-07, every picture of him; bare fur when nothing is on)
+    squatch: (ctx, x, y, scale) => (E().drawSquatch(ctx, x, y, scale, { f: 1 }), drawOutfit(ctx, x, y, scale, partyWornLayers(P() || { outfit: null }), 1, { picture: true })),
     guest: (ctx, id, x, y, tall) => h.guests.drawId(ctx, id, x, y, tall / (h.guests.height(id, 1) || 1), 0),
   };
 

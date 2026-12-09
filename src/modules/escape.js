@@ -21,7 +21,7 @@
  *   48   the player is Mops in the vent (escape-vent-art.js; the room is the locked picture vent-room-empty-v2.png): the
  *        big vent opens straight into his room (round 7, q 125: no crawl), LIGHT · lamp, LOOK · wall (the board close up, cropped
  *        from the locked picture, then by itself his beard writing the note with ink from a pot, 2026-12-05: no Mars letter), LOOK · toy bin, LOOK · stubs
- *        (ST crossed out for M), Squatch's eyes at the grille twice, TAKE · pink slip; every close-up with words waits for
+ *        (ST crossed out for M), no Squatch eyes at the grille (Brian 2026-11-28 and 2026-11-30), TAKE · pink slip; every close-up with words waits for
  *        NEXT. At the end of the night (52) a wordless picture shows the note laid in the Guardian Box.
  *   49   out in the bay, Squatch again: "I hope he didn't read the order form." (a thought), "Mmf! Mmf mmf!", "You're gumbling again!", GRAB · pink slip, the fold, the plan's
  *        tick.
@@ -55,6 +55,10 @@ function esRollStraight(r, x, y, speed, dt) {
 }
 import { withCameraLayer } from "./bay-camera.js";
 import { drawBayVentPull } from "./vent-pull.js";
+import { tickVent, moveTufts, ventTufts } from "./party-vent.js";
+import { createPartySound } from "./party-sound.js";
+import { drawTuft } from "./party-art.js";
+import { BAY_VENT } from "./evening-place.js";
 import { storyHeart } from "./mops-hearts.js";
 import { escapeWords } from "./escape-lines.js";
 import { OFFICE_CODE, BAY_DAY, BAY_NIGHT, ES_HOME, ES_BAY, ROBOT_SIGHT, VENT_ROOM, VENT_TUNNEL, ES_HALLWAY, KEYPAD, keyAt, OFFICE, officePicture, OFFICE_V3_PICTURE, SITE, ES_BAR, SNACKS, ES_PACE, WEEK, MOP_CALM, MOPOFF, NEWS, ROUTE_HOME, ROUTE_VENT, ROUTE_OFFICE, ROUTE_BAR, ROUTE_HOME_NIGHT, HALL_GUEST, PLAQUE, FOLLOW, ES_DOORS } from "./escape-place.js";
@@ -69,7 +73,7 @@ import { keypadNear, drawOpeningSlide } from "./office-opening.js";
 import { drawClosedSign, drawOfficeThings, drawSpinStars } from "./escape-office-art.js";
 import { BOT, botAt, coneShows, botCone, visibleFan, fanSees, drawBotCone, botWatch, OFFICE_ROOM } from "./office-robot.js";
 import { drawOfficeBall, ZOOM_DELAY as OFFICE_ZOOM_DELAY } from "./office-robot-art.js";
-import { drawTunnel, drawDark, drawDeskThings, drawEyesInset, drawFoldCloseup } from "./escape-vent-art.js";
+import { drawTunnel, drawDark, drawDeskThings, drawFoldCloseup } from "./escape-vent-art.js";
 import { LUNCH_SOLIDS, LUNCH_BOUNDS } from "./lunch-sneak-place.js";
 import { createGuestArt } from "./guests.js";
 import {
@@ -93,7 +97,7 @@ import { coneFrom, lookAt, drawCones } from "./party-watch.js";
 import { BAY_SOLIDS, SIGHT, bayPath, coneOnBody, watchTick, drawWatchCone, drawWatchMark, newGuard, guardTick, drawGuard } from "./bay-watch.js";
 import { splitLine } from "./line-split.js";
 import { nightPicture, nightPictureFor, noteNightPicture, isNightNow } from "./night-look.js";
-import { partyLine } from "./party-lines.js";
+import { partyLine, lockupCause } from "./party-lines.js";
 import { adultPxFor } from "./room-sizes.js";
 import { PEN, ROBOT_UNITS, newHallPen, penTick, robotAt, penRobotCone, janitorCone, janitorPhase, janitorHead, penSolids, penCrateItems, drawPenRobot, coneOnFloor, penWatch, FLOOR_LINE } from "./hallway-pen.js";
 import { alienWorkerHeadTop, drawAlienWorker } from "./alien-workers.js";
@@ -161,6 +165,7 @@ export const RESTART_TO = Object.freeze({
 
 export function createEscape(bridge) {
   const E = () => bridge.engine();
+  const psound = createPartySound(() => bridge.engine());
   watchCameraFeeds(E); // the office's video feeds close themselves when the office is gone (camera-feeds.js)
   const pic = (src) => (typeof Image !== "undefined" ? Object.assign(new Image(), { src }) : null);
   const pics = { day: pic(BAY_DAY), night: pic(BAY_NIGHT), vent: pic(VENT_ROOM.picture), office: pic(OFFICE_V3_PICTURE) };
@@ -247,8 +252,8 @@ export function createEscape(bridge) {
     plan: null,
     planAt: -1,
     vent: "",
+    furVent: {}, // the floor vent's fur rule (party-vent.js keeps its state here: cleared by ↺ and the chapter reset with the rest of ch1Escape)
     lamp: true,
-    eyesAt: -1,
     foldAt: -1,
     folded: false,
     found: {},
@@ -796,15 +801,46 @@ export function createEscape(bridge) {
       roll(r, P.speed * 1.5, dt) && Object.assign(r, { phase: "asleep", t: 0, mark: "" });
     }
   }
+  // The bay's floor vent (its swirl is drawn in this picture): the party's vent rule, party-vent.js. Too close, a tuft of
+  // fur lifts off him and drifts in; staying, the fur goes in and the FUR alarm rings: the night robot goes to pull it and
+  // a guard comes in toward where he stands, the one capture rule ("by the vent"). Always, in every step of the night, whenever
+  // he can walk (the player has him, not Mops) and stands near it (Brian, 2026-12-07, "Always, with 3 pauses"), the robot
+  // patrolling or not (with no robot out, only the guard comes); paused while he is hidden or rolled up, while a scene plays
+  // itself, and while an alarm rings (a guard out, or the robot banging, running or pulling).
+  function ventTick(l, dt) {
+    const e = E(),
+      s = e.pos("sq"),
+      F = l.furVent || (l.furVent = {}),
+      // only the sneak has a place to hide (the ball): there the alarm sends the robot and the guard, the one capture rule.
+      // In every other step the FUR alarm only rings (the bleep and the alarm's sound, no guard, no catch): nothing to hide
+      // behind, so no lockup he could not have avoided. It rings at most once in 8 seconds.
+      hide = l.step === "sneak",
+      quiet = !hide && l.furRangAt != null && e.time() - l.furRangAt < 8;
+    e.room() !== "hangar" && F.vent && ((F.vent.tufts = []), (F.vent.t = 0));
+    moveTufts(F, dt);
+    const v = tickVent(F, dt, s, !quiet && e.room() === "hangar" && !!e.get("ctrl") && !e.current() && e.playing() !== "mops" && !l.guard && l.pose === "stand" && e.get("sqPose") === "stand" && !(l.robot && ["bang", "run", "pull"].includes(l.robot.phase)), false, BAY_VENT.floor, sqScale("hangar"));
+    v === "warn" && psound.one("suction");
+    if (v === "fur") {
+      psound.one("suckIn");
+      bridge.alarmSound();
+      sfx("bleep");
+      if (!hide) return void (l.furRangAt = e.time());
+      l.robot && Object.assign(l.robot, { phase: "pull", t: 0, mark: "" });
+      l.guard = newGuard(s);
+      l.furCaught = true; // (the card names the vent, not a robot: "A guard saw him by the vent." from the party's approved ids)
+    }
+  }
   // The guard, every frame while he is out (bay-watch.js guardTick): caught, the LOCKUP card; lost, "They lost you.".
   function guardFrame(l, dt) {
     const e = E(),
       res = guardTick(l.guard, e.pos("sq"), sqScale("hangar"), sqHidden(), dt);
     if (res === "caught") {
       l.guard = null;
-      e.catchSquatch(escapeWords("lockup-cause"));
+      e.catchSquatch(l.furCaught ? lockupCause("who-guard", "where-vent") : escapeWords("lockup-cause"));
+      l.furCaught = false;
     } else if (res === "lost") {
       l.guard = null;
+      l.furCaught = false;
       e.lostYou(partyLine("note-lost"));
     }
   }
@@ -843,15 +879,13 @@ export function createEscape(bridge) {
     go("lamp", { vent: "room" });
     control("chip-lamp");
   }
-  // Squatch's eyes at the grille, in their small round picture, for a moment (no words)
-  const eyesPop = () => [E().run(() => (L().eyesAt = E().time())), E().until(() => E().time() - L().eyesAt >= ES_PACE.eyes)];
   function lightLamp() {
     const e = E();
     busy();
     go("lit", { lamp: true });
     sfx("key");
     // the room lit, held still a breath before anything can be tapped
-    e.queue([wait(ES_PACE.lampHold), ...eyesPop(), e.run(() => (go("wall"), control("chip-wall")))]);
+    e.queue([wait(ES_PACE.lampHold), e.run(() => (go("wall"), control("chip-wall")))]);
   }
   const DESK_HOLD = 0.5;
   const BITE = 0.35; // (fix 54) seconds his head is down for the bite
@@ -873,7 +907,7 @@ export function createEscape(bridge) {
     const e = E();
     busy();
     go("stubbed");
-    e.queue([wait(DESK_HOLD), ...cutawaySteps("esstubs"), ...sayParts("mops", "mops-one-kind"), ...eyesPop(), e.run(() => (go("slip"), control("chip-slip-take")))]);
+    e.queue([wait(DESK_HOLD), ...cutawaySteps("esstubs"), ...sayParts("mops", "mops-one-kind"), e.run(() => (go("slip"), control("chip-slip-take")))]);
   }
   function takeSlip() {
     const e = E();
@@ -1450,6 +1484,7 @@ export function createEscape(bridge) {
     else if (mopView) mopoffClose();
     if (free && walking(l)) walkTick(l, dt);
 
+    ventTick(l, dt);
     // 47: at the vent, with nothing after him, Mops comes over and goes in
     if (free && l.step === "sneak" && e.room() === "hangar" && l.pose === "stand" && atVent() && l.robot && l.robot.phase === "patrol" && !l.guard) toVent();
     // 52: behind the snack counter
@@ -1734,6 +1769,9 @@ export function createEscape(bridge) {
     night && noteNightPicture("hangar"); // (the bay's night look is its locked night picture)
     drawBayVentPull(ctx, t); // the floor vent pulls air in; the big wall vent shows no swirl (Brian 2026-11-28; vent-pull.js)
     const out = { room: "hangar", night };
+    // his fur drifting into the floor vent (party-vent.js ventTufts; the drawn tufts are read by the tests)
+    out.tufts = ventTufts(l.furVent || {}, BAY_VENT.floor);
+    for (const tf of out.tufts) drawTuft(ctx, tf.x, tf.y, tf.s, tf.rot);
     // the grille swung open while Mops goes in or comes out; him, half in the dark hole
     if (l.crawl) {
       drawOpenVent(ctx, ES_BAY.vent);
@@ -1868,7 +1906,6 @@ export function createEscape(bridge) {
       sp && sp.thing && (out.mark = markBox(ctx, sp.thing, t, 6, e.get("moPose") !== "hidden" ? [personBox("mops", m.x, m.y, VENT_ROOM.scale)] : []));
       out.next = sp ? sp.id : "";
     }
-    if (l.eyesAt >= 0 && t - l.eyesAt < ES_PACE.eyes) out.eyes = drawEyesInset(ctx, t - l.eyesAt);
     return { ...out, sheet: d.sheet, mopsBack: (m.f || 1) > 0 };
   }
   /** The rooms the escape draws itself: the loading bay (by day and at night) and the inside of the vent. */
