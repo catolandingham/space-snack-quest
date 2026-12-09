@@ -80,10 +80,13 @@ const textsBetween = (frame, a, b) => frame.evaluate((a, b) => [...new Set(windo
 const now = (frame) => frame.evaluate(() => performance.now());
 
 // Two real taps (mouse clicks: pointer events) `gap` ms apart at a page point.
+// `at` is a point, or a function that reads the point again before each tap: the robot walks during a rally, so the
+// second tap of a double tap is aimed at where his stomach is then, not where it was 0.2 s earlier.
 async function taps(page, at, n = 2, gap = 180) {
   for (let i = 0; i < n; i++) {
     if (i) await sleep(gap);
-    await page.mouse.click(at.x, at.y);
+    const p = typeof at === "function" ? await at() : at;
+    await page.mouse.click(p.x, p.y);
   }
 }
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -128,7 +131,7 @@ try {
   // two taps: the dance
   await page.evaluate(() => (window.hbDanceSeconds = 3));
   const tStart = await now(page);
-  await taps(page, await stomachNow(), 2, 200);
+  await taps(page, stomachNow, 2, 200);
   const on = await page.evaluate(() => window.hbDance.on());
   check("two taps on the stomach within 0.6 s start the dance", on);
   const frozen = await st();
@@ -186,7 +189,7 @@ try {
   // again, later in the same game
   await page.evaluate(() => (window.__HB.serve(1), (window.hbDanceSeconds = 1)));
   await sleep(300);
-  await taps(page, await stomachNow(), 2, 150);
+  await taps(page, stomachNow, 2, 150);
   check("it can happen again later in the same game", await page.evaluate(() => window.hbDance.on()));
   await page.waitForFunction(() => !window.hbDance.on(), { timeout: 6000 });
   // the stomach does not dance outside a rally (the end card)
@@ -194,7 +197,7 @@ try {
     window.__HB.S.score = [5, 2];
     window.__HB.S.screen = "end";
   });
-  await taps(page, await stomachNow(), 2, 150);
+  await taps(page, stomachNow, 2, 150);
   check("no dance on the end card", !(await page.evaluate(() => window.hbDance.on())));
   check("no page errors on its own", errors.length === 0, errors);
   await page.close();
@@ -273,7 +276,7 @@ server.close();
   g.check("in the party's frame: one tap on the stomach starts nothing", !(await fr.evaluate(() => window.hbDance.on())));
   await sleep(800);
   const tStart = await now(fr);
-  await taps(page, await frStomach(), 2, 200);
+  await taps(page, frStomach, 2, 200);
   g.check("in the party's frame: two taps start the dance", await fr.evaluate(() => window.hbDance.on()));
   const a = await fr.evaluate(() => window.hbDance.state());
   await sleep(120);
@@ -305,7 +308,7 @@ server.close();
   g.check("in the party's frame: no new words on screen during the dance", during.every((t) => usual.includes(t)), { during, usual });
   // the frame goes during a dance: the song goes with it, and the party's sound comes back
   await fr.evaluate(() => (window.hbDanceSeconds = 20));
-  await taps(page, await frStomach(), 2, 200);
+  await taps(page, frStomach, 2, 200);
   g.check("in the party's frame: a second dance starts", await fr.evaluate(() => window.hbDance.on()));
   await fr.evaluate(() => window.parent.postMessage({ ssqHitBalloon: { won: false, score: [0, 5] } }, "*"));
   await sleep(400);
