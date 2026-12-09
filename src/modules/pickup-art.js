@@ -16,7 +16,8 @@ import { drawGuardianBox } from "./home-morning-art.js";
 import { drawMopBucketBack, drawMopBucketFront, MOP_BUCKET } from "./mop-bucket.js";
 import { drawBrochure, drawCrayonDrawing } from "./evening-art.js";
 import { adultPxFor } from "./room-sizes.js";
-import { drawGoatBeard as drawGoatBeardOnTape, drawSnippedBeard, drawMopsBeardShape, WORN_BEARD } from "./pickup-people-art.js";
+import { drawGoatBeard as drawGoatBeardOnTape, drawMopsBeardShape, WORN_BEARD } from "./pickup-people-art.js";
+import { SNIPPED_BEARD_LEN } from "./mops-beard.js";
 import { drawDisguisedSquatch, drawBoomerangHorns } from "./disguise-art.js";
 import { PK_OFFICE, PK_HOLD, PK_CRATE } from "./pickup-place.js";
 
@@ -824,8 +825,8 @@ export function drawTapeScreen(ctx, engine, { k, zoom, next, clip }, t) {
     // the goat first, then the very tall goat; past halfway the very tall one's beard falls and he catches it
     const mk = Math.min(1, k * 2),
       sk = Math.max(0, k * 2 - 1);
-    // (the ramp is after the snip: his short tuft, round 9 fixes 78 and 79)
-    mk > 0 && mk < 1 && ((p) => (engine.drawMopsOn(ctx, p.x, p.y, moK, { f: -1, walk: t * 8, noBeard: true }), drawSnippedBeard(ctx, p.x, p.y, moK, -1)))(up(mk));
+    // (the ramp is after the snip: his half-length beard, Brian 2026-12-08, "1) A")
+    mk > 0 && mk < 1 && ((p) => engine.drawMopsOn(ctx, p.x, p.y, moK, { f: -1, walk: t * 8, beardLen: SNIPPED_BEARD_LEN }))(up(mk));
     if (sk > 0) {
       const p = up(sk * 0.85),
         off = sk > 0.45,

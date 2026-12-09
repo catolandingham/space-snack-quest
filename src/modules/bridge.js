@@ -39,7 +39,7 @@ import { drawHomeMopBucket, lastHomeMopBucket, homeBucketAway, homeBucketCarry, 
 import { adultPxFor, doorAdultPx } from "./room-sizes.js";
 import { showRoomScaleTable } from "./room-scale.js";
 import { mopsBeardLook } from "./mops-beard.js";
-import { mopsBeardOver, syncMopsFace, mopsFaceSnipped } from "./mops-face.js";
+import { syncMopsFace, mopsFaceSnipped } from "./mops-face.js";
 import { drawSquatchJacket } from "./squatch-jacket.js";
 import { drawDisguisedSquatch } from "./disguise-art.js";
 import { buttonFont } from "./button-text.js";
@@ -292,14 +292,12 @@ export function createBridge() {
      * Mops's GANITOR name tag (ganitor.js), drawn by his drawing (60-frame-draw.js Fe) in his own units on `ctx`, at his
      * scale `scale` (game pixels to one of his units).
      */
-    /** How the older program draws Mops's beard now (mops-beard.js: once snipped on pickup day, { noBeard: true }), or null. */
+    /** How the older program draws Mops's beard now (mops-beard.js: once snipped on pickup day, { beardLen: 0.5 }), or null. */
     mopsBeardLook() {
       // (the HUD's Mops face follows the snip: mops-face.js)
       syncMopsFace(engine && engine.drawMopsOn);
       return mopsBeardLook();
     },
-    /** The switch card's Mops (60-frame-draw.js): the snipped beard drawn over him once snipped (mops-face.js). */
-    mopsBeardOver,
     /** Tests: whether the HUD's Mops face shows the snipped beard. */
     mopsFaceSnipped,
     /** The spare jacket on Squatch, drawn as a jacket (round 9, fix 78 (c); squatch-jacket.js). */
