@@ -1166,7 +1166,14 @@ export function createPickup(bridge) {
       pick("squatch-roar");
       return e.queue([...sayP("sq", "sq-bleat-1"), ...sayP("mops", "mops-less-roar"), ...sayP("sq", "sq-cant-bleat"), ...sayP("mops", "mops-goat-today"), e.run(() => (go("practice"), control("chip-bleat")))]);
     }
-    if (l.bleats === 2) return (sfx("baa"), e.queue([wait(0.8), e.run(() => (go("practice"), control("chip-bleat")))]));
+    // the second try is halfway between a roar and a bleat, and Mops shakes his head (Brian 2026-12-08: the wordless
+    // "baa" with sound lines read as nothing; he picked "Give it words")
+    if (l.bleats === 2) {
+      const f = e.pos("mops").f || -1,
+        shake = [-f, f, -f, f].flatMap((d) => [e.run(() => e.face("mops", d)), wait(0.18)]);
+      pick("squatch-roar");
+      return e.queue([...sayP("sq", "sq-bleat-2"), ...shake, e.run(() => (go("practice"), control("chip-bleat")))]);
+    }
     pick("mops-bleat");
     e.queue([
       ...sayP("sq", "sq-bleat-3"),
@@ -1284,10 +1291,11 @@ export function createPickup(bridge) {
   function bleatRobot() {
     const e = E();
     busy();
-    pick("squatch-roar");
+    // (his practiced bleat, the one practice ended on: Brian 2026-12-08, "Ramp uses his practiced bleat")
+    pick("mops-bleat");
     go("bleated58", { roarAt: e.time() });
     e.queue([
-      ...sayP("sq", "sq-bleat-ramp"),
+      ...sayP("sq", "sq-bleat-3"),
       ...sayP("robot", "bot-odd-goat"),
       ...sayP("mops", "mops-cousin"),
       ...sayP("robot", "bot-compute"),
