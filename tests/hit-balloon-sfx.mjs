@@ -86,6 +86,17 @@ async function waitFor(frame, fn, arg, ms = 9000) {
   return false;
 }
 
+// The robot is allowed to miss its own serve (its play has some error built in), so a single serve is not sure to
+// give a hit. Serve up to `tries` times and report whether any serve gave a boop.
+async function robotServeBoop(frame, serve, tries = 4) {
+  for (let i = 0; i < tries; i++) {
+    const n = await frame.evaluate(() => window.hbSfx.length);
+    await frame.evaluate(serve);
+    if (await waitFor(frame, (n) => window.hbSfx.slice(n).some((e) => e.name === "boop"), n, 6000)) return true;
+  }
+  return false;
+}
+
 const browser = await puppeteer.launch({ executablePath: chrome, headless: "new", args: ["--no-sandbox", "--disable-gpu"] });
 try {
   const page = await browser.newPage();
@@ -187,8 +198,7 @@ try {
 
   // ---------- the robot's hit: a boop ----------
   let n = await count(page);
-  await page.evaluate(() => window.__HB.serve(1));
-  const robotBoop = await waitFor(page, (n) => window.hbSfx.slice(n).some((e) => e.name === "boop"), n);
+  const robotBoop = await robotServeBoop(page, () => window.__HB.serve(1));
   check("the robot's hit makes a boop too", robotBoop, await names(page, n));
 
   // ---------- a point: the buzz, then the chime ----------
@@ -339,10 +349,10 @@ server.close();
   g.check("in the party's frame: the effects play at the party level (0.3, under the band)", Math.abs(one.level - 0.3) < 0.001, one);
   // the robot's serve: a boop; Squatch lets it fall: the buzz and the robot's chime
   let n = await count(fr);
-  const score0 = await fr.evaluate(() => window.hbDance.state().score);
-  await fr.evaluate(() => window.hbDance.serve(1));
-  const boop = await waitFor(fr, (n) => window.hbSfx.slice(n).some((e) => e.name === "boop"), n);
+  const boop = await robotServeBoop(fr, () => window.hbDance.serve(1));
   g.check("in the party's frame: the robot's hit makes a boop", boop, await names(fr, n));
+  n = await count(fr);
+  const score0 = await fr.evaluate(() => window.hbDance.state().score);
   const fell = await waitFor(fr, (n) => window.hbSfx.slice(n).some((e) => e.name === "buzz"), n, 15000);
   await sleep(100);
   const score1 = await fr.evaluate(() => window.hbDance.state().score);
