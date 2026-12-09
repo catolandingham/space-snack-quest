@@ -188,6 +188,8 @@ export const PARTY_LINES = Object.freeze([
   // (Brian 2026-12-06: P3 ends on getting the flyer, not on dancing)
   { id: "sq-grab-flyer", half: 1, who: "sq", text: "I better grab that flyer and save it for Mops.", status: "approved", source: "Brian 2026-12-06, Snack Quest Chat: P3's last thought, watching the band, in place of the dance wish; the flyer glows while it is on screen" },
   { id: "button-party-on", half: 2, who: "button", text: "Party on", status: "approved", source: "Brian 2026-12-06, Snack Quest Chat: 'Party on or Done partying' (was \"Back to the party\", line 49, which the dance keeps)" },
+  // P9, the knowing line at the fur (Brian 2026-12-04 "A": if the guard came to the room that night, Mops's line at the fur is a knowing one)
+  { id: "mops-fur-knowing", half: 2, who: "mops", text: "Busy night, huh?", status: "approved", source: "Brian 2026-12-08, Snack Quest Chat: picked \"Busy night, huh?\" for the knowing line at the fur (his 2026-12-04 \"A\")" },
 ]);
 
 /** Whether this bubble is one of Mops's gentle lines, which never get his "meh" (morning-sound.js, through the bridge). */
