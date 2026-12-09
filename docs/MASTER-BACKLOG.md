@@ -3,16 +3,21 @@
 
 | Lines | Heading |
 | --- | --- |
-| 91–97 | # Master backlog |
-| 98–380 | ## Where main is (Chapter 1 redesign) |
-| 381–395 | ## Register |
-| 396–417 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 418–438 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 439–451 | ## Phase 2 (plan section 4, T13 to T18) |
-| 452–474 | ## Phase 1 (plan section 3, T5 to T12) |
-| 475–488 | ## SS40–SS44 |
-| 489–506 | ## Story rows |
-| 507–525 | ## Reset section |
+| 96–102 | # Master backlog |
+| 103–385 | ## Where main is (Chapter 1 redesign) |
+| 386–400 | ## Register |
+| 401–422 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 423–443 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 444–456 | ## Phase 2 (plan section 4, T13 to T18) |
+| 457–479 | ## Phase 1 (plan section 3, T5 to T12) |
+| 480–493 | ## SS40–SS44 |
+| 494–511 | ## Story rows |
+| 512–530 | ## Reset section |
+| 531–544 | ## Still open |
+| 545–548 | ## Chapter 1 replot, recorded and not built |
+| 549–795 | ## Changelog |
+<!-- /section-index -->
+2026-12-08 (four small changes, branch `fix/knowing-goating-band-potato`, draft, do not merge until Brian says yes; his picks of 2026-12-08 in Snack Quest Chat): (1) Mops's knowing line at the fur: if a guard came to Squatch's room that night (`party.js` `guardCameHome`, or the cleanup after the alarm's ending), Mops says "Busy night, huh?" (approved) at the first tuft instead of "Fur?" (`party-cleanup.js` knowsTonight; `party-lines.js` "mops-fur-knowing"). (2) The goating egg (his ask t88u): Mops says "I'm goating in space." (approved, `egg-lines.js` `goating`) rarely, at random, while he stands idle anywhere in Chapter 1: a 1 in 200 chance each 5 idle seconds, at most once per room visit, an ambient bubble that fades by itself and never stops play (`src/modules/mops-goating.js`, ticked from `bridge.js` frame; the odds are PLACEHOLDER constants, not pins). (3) No band cones ever ("No band cones ever."): `party.js` cones() makes none for the Croc Boys, so they never see him, the alarm and the group photo included. (4) The bartender's potato slides across the counter from her side to its spot in 0.7 s with the board's "swish" ("Slide it across"; `egg-potato.js` SLIDE); the one-cut stub is gone. No new art, no new words beyond the two approved lines. Tests: new `tests/fur-knowing-line.mjs`, `tests/mops-goating.mjs`, `tests/band-no-cones.mjs`; `tests/egg-potato.mjs` checks the slide. Docs match main: yes. Not yet played by a person.
 | 526–540 | ## Still open |
 | 541–544 | ## Chapter 1 replot, recorded and not built |
 | 545–791 | ## Changelog |
@@ -536,7 +541,6 @@ Live open questions are `docs/DECISIONS.md` §9 and `docs/old/OPEN-ASKS.md`. The
 - Chapter 1 problems: `docs/CHAPTER-1-PROBLEMS.md`, nineteen items in ranked order. 1 to 10 came from the kid robot. 11 to 19 are where Day 1 differs from the walkthrough. Fix one per pull request.
 - GANITOR as a conversation between the robots and Mops (low priority, Brian 2026-12-04: "I don't like ganitor reveal on day 1 - let's keep the current flow. Instead, why don't we move it to a conversation between robots and ganitor but that can be lower priority fo rnow unless you push bck."). Its new lines need his yes.
 - Redraw three placeholder drawings in the Mops gift beat later (PR #178): the stamp swirl, the red mark on the note, and Mops holding the rocket against his chest. Brian OK'd them as they are for now on 2026-12-05.
-- An Easter egg Brian asked for and nobody built: Mops says "I'm goating in space", once, where it is unexpected and easy to notice (his message t88u). New words, so it needs his yes.
 
 ## Chapter 1 replot, recorded and not built
 

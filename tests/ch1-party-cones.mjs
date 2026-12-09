@@ -27,8 +27,7 @@ await page.evaluate(() => window.__ss.lockedReady);
 await sleep(1500);
 
 // Everyone who should show a cone in the free play.
-// (the Croc Boys playing on the stage have the lights in their eyes: no cones, Brian 2026-11-25, a small exception to
-// rule 8; their cones come back when they step down for the group photo, tests/party-showing5.mjs)
+// (the Croc Boys never have cones: Brian 2026-12-08, "No band cones ever."; tests/band-no-cones.mjs)
 const EVERYONE = ["teal", "stilt", "robot", "octopus-guest", "backpack", "camera", "isfred", "bartender"];
 const BAND = ["band0", "band1", "band2"];
 

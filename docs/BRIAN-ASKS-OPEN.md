@@ -4,26 +4,26 @@
 | Lines | Heading |
 | --- | --- |
 | 28–37 | # Brian's asks that are not in the game yet |
-| 38–107 | ## 1. Build next |
-| 108–145 | ## 2. Needs your eyes |
-| 146–149 | ## 3. Your instructions disagree |
-| 150–151 | ## 4. Everything else not built |
-| 152–165 | ### Morning and home |
-| 166–175 | ### Party |
-| 176–187 | ### Playthrough 2026-11-23 (party, for the party rebuild) |
-| 188–198 | ### Playthrough 2026-11-30 (party and dress-up) |
-| 199–202 | ### Party video notes and answers, 2026-11-24 (not built yet) |
-| 203–207 | ### Snacks and dress-up |
-| 208–216 | ### Day 2 and night |
-| 217–221 | ### Escape and later chapters |
-| 222–225 | ### Looks and lines |
-| 226–233 | ### Sound |
-| 234–237 | ### Words and rules |
-| 238–250 | ### How the bots work |
-| 251–258 | ### Ideas kept from closed pull requests (Brian's "10a", 2026-11-23) |
-| 259–263 | ### Added 2026-12-04 (audit of 2026-11-30 and the open pull requests) |
-| 264–291 | ## 5. Merged, in a pull request, and being built |
-| 292–304 | ## 6. Corrections to the checkers |
+| 38–104 | ## 1. Build next |
+| 105–142 | ## 2. Needs your eyes |
+| 143–146 | ## 3. Your instructions disagree |
+| 147–148 | ## 4. Everything else not built |
+| 149–162 | ### Morning and home |
+| 163–172 | ### Party |
+| 173–184 | ### Playthrough 2026-11-23 (party, for the party rebuild) |
+| 185–195 | ### Playthrough 2026-11-30 (party and dress-up) |
+| 196–199 | ### Party video notes and answers, 2026-11-24 (not built yet) |
+| 200–204 | ### Snacks and dress-up |
+| 205–213 | ### Day 2 and night |
+| 214–218 | ### Escape and later chapters |
+| 219–222 | ### Looks and lines |
+| 223–230 | ### Sound |
+| 231–234 | ### Words and rules |
+| 235–247 | ### How the bots work |
+| 248–255 | ### Ideas kept from closed pull requests (Brian's "10a", 2026-11-23) |
+| 256–260 | ### Added 2026-12-04 (audit of 2026-11-30 and the open pull requests) |
+| 261–288 | ## 5. Merged, in a pull request, and being built |
+| 289–301 | ## 6. Corrections to the checkers |
 <!-- /section-index -->
 # Brian's asks that are not in the game yet
 
@@ -67,7 +67,6 @@ The small sure wins (all seven answered "Yes" on 2026-12-04: go ahead with all s
 
 1. **Shorter beard squeeze at the party cleanup.** "it just takes a little too long to do so. Maybe we can shorten that." (Snack Quest Chat playtest, 2026-11-30). The first WRING plays both morning pictures, 3.6 s and 5.6 s (`party-cleanup.js:274`); later ones take 0.7 s. Fix: one short picture, about 2 s, the first time.
 2. **HIDE · bush any time.** "HIDE · bush any time, not only when lit" (Snack Quest Chat, 2026-11-30; as logged). In free play the plants are offered only when fur shows (`party.js:862`).
-3. **The band never shows cones, the alarm included.** "Leave the band without cones" (Squatchbot, 2026-11-29). Cones are off only while the stage lights blind them (`party.js:177-181`).
 4. **The tiny vacuum moves to the escape night's walk home.** Brian, 2026-11-29, "A": keep the jogger on the walk out and the vacuum on the walk back for the playtest, then move the vacuum to the escape night's walk home (`gohome`). The vacuum is only in the Day 2 evening code.
 5. **The next song starts when one ends, and the speaker's notes stop with the music.** "i stayed in room long enough that floating in space stopped playing, but music is still coming out of the speaker ... should be that if one song is done, another goes I think?" (Snack Quest Chat, 2026-11-30). A finished song stays silent until he leaves and comes back (`music-picks.js:314`), and the notes follow the story step, not the sound. This also breaks his 2026-11-28 rule that speaker signs show only while it makes noise.
 6. **The flyer is drawn behind the bed.** "look how he's got the poster, but it's showing in front of the bed rather than behind it" (Snack Quest Chat, 2026-11-28). Probably still wrong: the held flyer is drawn after the whole room with no behind-the-bed check (`party-view.js` `draw`). Not confirmed with a picture.
@@ -79,7 +78,6 @@ The medium ones (each needs one answer from him):
 9. **After the photo and the bar, nothing tells him what to do next.** "it's unclear after you take your picture and get the food from the bar, what else are you supposed to do at the party?" (2026-11-30). Answered: see N12 ("Squatch: keep partying!"). Answered again 2026-12-06 (`feat/party-talk-start`, not merged): he walks up to people and presses TALK; five games, a loss counts, the night ends at all done or at the 3 minutes of floor time.
 10. **The conga line does not make sense.** "The conga line doesn't make sense." and "maybe drop Conga" (2026-11-30). Answered 2026-12-04: "drop for now". Built 2026-12-06 (`feat/party-talk-start`, not merged): the conga is gone from the party floor.
 11. **The octopus chase does not read.** "The way you're supposed to run from the octopus guy still doesn't read cleanly, so we need to come up with a different test for that." (2026-11-30). Answered: see N14 (its own game). Built 2026-12-06 (`feat/party-talk-start`, not merged): TALK · octopus starts the old chase; the Parkour game still replaces it (N14).
-12. **Mops acts surprised by the fur although he was in the room with security.** "it seems that he probably knew Mops had snuck out. So then it's confusing that he's so surprised when he finds fur when he's cleaning up later." (2026-11-30). Answered 2026-12-04: "A": if the guard came to the room that night, Mops's line at the fur is a knowing one. The new line needs his yes.
 13. **The vent room beard scene (pickup day).** "I think we should do a close end, and then we actually click the scissors to cut across the beard as the janitor." (Snack Quest Chat, 2026-11-29, approved "A"); "the thing going over Mop's face is what I'm confused by"; "It doesn't actually show you picking up things". Main has no close-up, a dark charcoal ellipse strokes down Mops's face (`pickup.js:2014-2021`), pickups are a sound and the piece vanishing, "Take it. You need it more." follows a cut nobody sees, and the dress-up takes pieces in any order. The tape recorder part is in PR #159 (section 5). The rest exists on `fix/vent-beard-scene`, which is 203 changes behind main and says "Do not merge this branch": rebuild on main, copying the scissors close-up, the hoof stroke, the pickups in hand. (Audit K1; Grok PR #145 agrees.)
 
 The big four:
@@ -93,7 +91,6 @@ The rest:
 
 19. **The morning sing-along's paw-and-hoof hold and open singing mouths.** "maybe they can sing a bit more together" and "close together singing and swaying or dancing" (2026-11-29). The spin and the 4 s close-up are built. The game has no drawing of Mops with a lifted hoof or of either one singing, so they are placeholders (`morning-dance.js:16-18`): a sheet for his yes first. A small fix that holds the close-up's last second was built and never merged (Grok report, PR #145). Brian, 2026-12-04: "nst sure on this one, need drawing and more context". Bring a drawing sheet and context before building; the branch with the hold fix is `art/morning-sing`.
 20. **The flyer sneak still draws every cone whole.** "When he walks out to sneak at the party, it shows everyone's cones, and that's probably not needed." (2026-11-28). Answered 2026-12-04: "Agree": cones only when Squatch is close enough to be caught (the cone rule, R1).
-21. **The potato jumps from the bartender's hand to the counter.** "Bartender brings out potato, it doesn't just appear" (Grok Bot, 2026-11-29). She carries it, then it cuts to the counter; she has no set-down pose. One reach-down pose for her.
 22. **Nobody remarks on the empty snack bar the next day.** Answered: see N9 (dropped on Day 2).
 23. **The rest of the story simplification, approved 2026-11-30.** His words: "make it clearer upfront why squatch needs to hide"; the Guardians "as made-up protectors like Santa" confuse; "I don't even know how to ask for help other than simplifying concepts and pulling thru theme." Then "I think the fact that they've been searching for the star pies isn't quite clear. Or why that matters." And on the Mars letter: "why is it that he's so confident they're not there?" Answers (Snack Quest Chat record): 4A, the vent room cut to one idea (the wall look and the pink slip); 5 A and B, "I think it can be A and B. I like the idea of mops secretly paying, and then it fits into the soup in chapter 2." (an open hunt for the cake, Mops secretly paying). Play-as-Mops is N1. The Mars letter is out (built 2026-12-05, branch fix/mars-letter-out; see DECISIONS 2026-12-05). The goodbye sayings that show why he hides are in PR #162.
 24. **GANITOR, Hypo-Alien-Genic and the wanted poster.** "We need what's a ganitor, early on. And we need hypo alien geni back!! The wanted poster is fun, where can we add that" and "Let's try them all" (2026-11-30). The wanted poster text was REWARD: 1 free air filter. Rude. / That's not even a good drawing. Answered 2026-12-04: "yes" to the change in N3 (GANITOR off Day 1, poster out, Hypo in, memorial plaque in). GANITOR as a later conversation between the robots and Mops is low priority and sits in `docs/MASTER-BACKLOG.md` "Still open".
