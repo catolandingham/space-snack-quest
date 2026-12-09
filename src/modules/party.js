@@ -69,7 +69,6 @@ import { lateState } from "./party-now.js";
 import { tickQuestions } from "./party-question.js";
 import { tickStare } from "./party-stare.js";
 import { footfall } from "./footfalls.js";
-import { bandOnStageForPhoto } from "./party-photo.js";
 import { chasing, inParkour } from "./party-octopus.js";
 import { createCleanup } from "./party-cleanup.js";
 import { truthLayout, truthButtonAt, drawTruthChoice } from "./party-truth.js";
@@ -178,11 +177,8 @@ export function createParty(bridge) {
     const stare = (x, y, a) => (late(p) && p.stare ? lookAt(x, y, p.stare.at) : a);
     const isf = p.isfred.face != null ? p.isfred.face : p.isfred.walking ? Math.atan2(CAST.isfredBar.y - p.isfred.y, CAST.isfredBar.x - p.isfred.x) : p.isfred.atBar ? Math.PI : Math.PI / 2;
     out.push(coneFrom("isfred", p.isfred.x, p.isfred.y, stare(p.isfred.x, p.isfred.y, isf), size));
-    // While the band plays on the stage, the stage lights are in their eyes: no cones (Brian 2026-11-25, showing-5
-    // note 1, a small exception to rule 8). Their cones come back when they step down for the group photo, and when
-    // the music stops (the alarm).
-    const blinded = p.lights && (p.band || p.scene === "P3" || bandOnStageForPhoto(p));
-    p.bandOff || blinded || (p.bandAt || CAST.band).forEach((b, i) => out.push(coneFrom("band" + i, b.x, b.y, b.face != null ? b.face : stare(b.x, b.y, Math.PI / 2 + (i - 1) * 0.25), size)));
+    // The Croc Boys never have cones, and so never see him: on the stage, stepping down for the group photo, and in the
+    // alarm (Brian 2026-11-29: "Leave the band without cones."; 2026-12-04 yes; 2026-12-08: "No band cones ever.").
     const bt = p.bartenderAt || CAST.bartender;
     const btFace = bt.face != null ? bt.face : p.scene === "P4" ? sweepAngle("bartender", p.sweepT || 0) : stare(bt.x, bt.y, Math.PI);
     out.push(coneFrom("bartender", bt.x, bt.y, btFace, size));
@@ -384,7 +380,7 @@ export function createParty(bridge) {
       const p = base(id, { phase: "end", flyer: "bed" });
       partyOutfitChosen(p.outfit) || (p.outfit = { ...JUMP_OUTFIT });
       bandOn(p);
-      Object.assign(p, { lostPieces: (was.lostPieces || []).slice(), song: 2, done: was.done || {}, snacks: was.snacks || null, flying: [], fallen: (was.fallen || []).slice() });
+      Object.assign(p, { lostPieces: (was.lostPieces || []).slice(), song: 2, done: was.done || {}, snacks: was.snacks || null, flying: [], fallen: (was.fallen || []).slice(), guardCameHome: !!was.guardCameHome });
       save(p);
       // "Keep going" from its start: under the bed, Mops in the room, the guard gone; then the talk
       if (id === "P8a") return afterAlarm.startKeep(p);
@@ -401,7 +397,7 @@ export function createParty(bridge) {
       const was = P() || {};
       const p = base(id, { phase: "end", flyer: "bed" });
       partyOutfitChosen(p.outfit) || (p.outfit = { ...JUMP_OUTFIT });
-      Object.assign(p, { lostPieces: (was.lostPieces || []).slice(), song: 2, done: was.done || {}, snacks: was.snacks || null, flying: [], fallen: (was.fallen || []).slice(), shot: was.shot || null, cleanFrom: was.cleanFrom || "close", paCalled: true });
+      Object.assign(p, { lostPieces: (was.lostPieces || []).slice(), song: 2, done: was.done || {}, snacks: was.snacks || null, flying: [], fallen: (was.fallen || []).slice(), shot: was.shot || null, cleanFrom: was.cleanFrom || "close", paCalled: true, guardCameHome: !!was.guardCameHome });
       save(p);
       if (id === "P9" || !was.clean) return cleanup.restart(p);
       p.clean = { ...was.clean };
@@ -639,7 +635,7 @@ export function createParty(bridge) {
       restart: () => e.restartPart(),
       draw(ctx, w, h, t) {
         const L = dress.layout(w, h);
-        if (dress.meter(st.outfit) >= 1 && !t0.full) ((t0.full = true), (t0.tada = 0.001), sound.one("tada"));
+        if (dress.enough(st.outfit) && !t0.full) ((t0.full = true), (t0.tada = 0.001), sound.one("tada"));
         t0.tada > 0 && (t0.tada = Math.min(1.01, t0.tada + 1 / 60 / 0.6));
         st.pop && (st.pop.t -= 1 / 60);
         dress.draw(ctx, L, st, t, t0.tada > 1 ? 0 : t0.tada);
@@ -649,7 +645,7 @@ export function createParty(bridge) {
           L = dress.layout(o.size().w, o.size().h),
           r = dress.pointer(st, L, kind, x, y);
         r === "wear" && e.sfx("pickup");
-        dress.meter(st.outfit) < 1 && (t0.full = false);
+        dress.enough(st.outfit) || (t0.full = false);
         r === "go" && dressed();
       },
     });
@@ -810,6 +806,8 @@ export function createParty(bridge) {
     // (the game waits behind the "more to find" card)
     if (p.alarm && !p.card) {
       tickAlarm(p, dt, capture.api());
+      // (a guard came into his room tonight: Mops's line at the fur is a knowing one, party-cleanup.js knowsTonight)
+      P() && P().alarm && P().alarm.homeGuard && (P().guardCameHome = true);
       // Running from the alarm: his doorway takes him home.
       if (P() && P().alarm && free && inHallNow && p.pose === "stand" && inHallDoorway(s) && p.alarm.phase !== "calm") walkHome();
       // (P4: only with the flyer in his paw; without it his doorway does nothing and the chip still says to grab it)
@@ -1223,7 +1221,7 @@ export function createParty(bridge) {
         pieces: L.slots.filter((s) => !dress.worn(p.dress.outfit, s.id)).map((s) => ({ id: s.id, x: s.x, y: s.y, w: s.w })),
         sq: { x: L.sq.x, y: L.sq.y, scale: L.sq.scale },
         spots: Object.fromEntries(dress.SPOT_NAMES.map((n) => [n, dress.spotAt(L, n)])),
-        go: dress.meter(p.dress.outfit) >= 1 ? { x: L.go.x + L.go.w / 2, y: L.go.y + L.go.h / 2 } : null,
+        go: dress.enough(p.dress.outfit) ? { x: L.go.x + L.go.w / 2, y: L.go.y + L.go.h / 2 } : null,
         meter: dress.meter(p.dress.outfit),
         // the top piece on each spot ("" when bare), so a test can ask "is this spot covered?"
         outfit: Object.fromEntries(

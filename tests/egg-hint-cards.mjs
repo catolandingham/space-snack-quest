@@ -65,7 +65,9 @@ await tally(true);
 await open();
 let r = await read();
 g.check("1. the first finish is counted once", (await finishes()) === "1", await finishes());
-g.check("1. every secret not found has its card, in story order, with its words", r.cards.map((c) => c.id).join() === EGG_ORDER.join() && r.cards.every((c) => c.words === want[c.id]), r.cards.map((c) => [c.id, c.words]));
+// (Ranger Pip, Brian 2026-12-08, has no picture words yet, so no card: no new words without Brian's yes)
+const CARDED = EGG_ORDER.filter((id) => id !== "pip");
+g.check("1. every secret not found has its card, in story order, with its words (Ranger Pip has none yet)", r.cards.map((c) => c.id).join() === CARDED.join() && !EGG_PICTURE_WORDS.pip && r.cards.every((c) => c.words === want[c.id]), r.cards.map((c) => [c.id, c.words]));
 g.check("1. no riddle yet", r.cards.every((c) => c.riddle === ""), r.cards.map((c) => c.riddle));
 g.check("1. both lines: DOUBLE TAP... and PLAY AGAIN FOR BIGGER HINTS.", r.lines.join("|") === EGG_CARD_LINES.double.text + "|" + EGG_CARD_LINES.again.text, r.lines);
 const SCENES = { crate: "bucket,mops-standing", potato: "", cards: "", kick: "bucket,night,mops-asleep", bucket: "bucket", poster: "night" };
@@ -94,7 +96,7 @@ await tally(true);
 await open();
 r = await read();
 g.check("2. the second finish is counted", (await finishes()) === "2" && RIDDLES_FROM_FINISH === 2, await finishes());
-g.check("2. every card now has its approved riddle under the words", r.cards.length === EGG_ORDER.length && r.cards.every((c) => c.riddle === EGG_TALLY_LINES.hints[c.id].text), r.cards.map((c) => [c.id, c.riddle]));
+g.check("2. every card now has its approved riddle under the words", r.cards.length === CARDED.length && r.cards.every((c) => c.riddle === EGG_TALLY_LINES.hints[c.id].text), r.cards.map((c) => [c.id, c.riddle]));
 g.check("2. PLAY AGAIN FOR BIGGER HINTS. is gone; DOUBLE TAP... stays", r.lines.join("|") === EGG_CARD_LINES.double.text, r.lines);
 g.check("2. nothing yellow", r.yellow.length === 0, r.yellow);
 await shoot("hints-finish-2.png");
@@ -118,7 +120,7 @@ const manifest = JSON.parse(readFileSync(join(root, "docs", "locked-rooms", "man
 const crops = Object.entries(HINT_PICTURES);
 g.check("4. every picture is a locked, empty room picture (the manifest's, '-empty-' in its name), but the party capture, which is the game's own render with Squatch and Mops out of it", crops.every(([, p]) => p.captured || (p.file in manifest && p.file.includes("-empty-"))), crops.map(([id, p]) => [id, p.file]));
 g.check("4. every crop is inside its picture and 300 : 170", crops.every(([, p]) => { const [x, y, w, h] = p.scene ? p.game : p.crop; const bw = p.scene ? 960 : HINT_PICTURE_SIZE.w, bh = p.scene ? 640 : HINT_PICTURE_SIZE.h; return x >= 0 && y >= 0 && x + w <= bw && y + h <= bh && Math.abs(w / h - 300 / 170) < 0.03; }), crops.map(([id, p]) => [id, p.crop]));
-g.check("4. every secret in the list has a picture", EGG_ORDER.every((id) => HINT_PICTURES[id] && EGG_PICTURE_WORDS[id]) && EGG_PICTURE_WORDS.cards.text === "ALL IN", EGG_ORDER);
+g.check("4. every secret in the list has a picture (but Ranger Pip, who has no card yet)", CARDED.every((id) => HINT_PICTURES[id] && EGG_PICTURE_WORDS[id]) && EGG_PICTURE_WORDS.cards.text === "ALL IN", EGG_ORDER);
 g.check("4. every picture shows the whole room (all but the thin margins), the same framing for all but the vent room and the office, which leave out the flyers' faces and the poster's cat", crops.every(([id, p]) => p.scene ? (id === "poster" ? p.game.join() === "0,40,750,425" : p.game.join() === "0,40,960,544") : (id === "tape" ? p.crop[2] >= 900 : p.crop.join() === "0,52,1280,725")), crops.map(([id, p]) => [id, p.crop]));
 // no character pixels: Squatch's fur, mask and ear colours, and Mops's goat white-on-blue shirt, appear in none of the crops
 const px = await page.evaluate(async (list) => {

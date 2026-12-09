@@ -322,6 +322,24 @@ const five = await page.evaluate(() => {
     if (zoom) {
       const c = window.SSQ.cutaway.last();
       c && out.frames.push({ ...c, px: Array.from(cx.getImageData(Math.round(c.head.x * K), Math.round((c.head.y + 70) * K), 1, 1).data.slice(0, 3)) });
+      // the duck's drawn steel (its body's two greys) inside the cloud, in game pixels: its top and bottom
+      if (c && c.cloud && c.duck) {
+        const b = c.cloud,
+          x0 = Math.round(b.x0 * K),
+          y0 = Math.round(b.y0 * K),
+          w = Math.round((b.x1 - b.x0) * K),
+          hgt = Math.round((b.y1 - b.y0) * K),
+          d = cx.getImageData(x0, y0, w, hgt).data;
+        let top = 1e9,
+          bot = -1;
+        for (let y = 0; y < hgt; y++)
+          for (let x = 0; x < w; x++) {
+            const i = (y * w + x) * 4;
+            const steel = [[170, 182, 198], [127, 141, 163]].some((q) => Math.abs(d[i] - q[0]) < 8 && Math.abs(d[i + 1] - q[1]) < 8 && Math.abs(d[i + 2] - q[2]) < 8);
+            steel && ((top = Math.min(top, y)), (bot = Math.max(bot, y)));
+          }
+        out.frames[out.frames.length - 1].steel = bot < 0 ? null : { top: +(b.y0 + top / K).toFixed(1), bottom: +(b.y0 + bot / K).toFixed(1) };
+      }
       out.robotDuring.push({ step: h.S().step, bot: !!h.S().officeBot, door: (h.D().drew.officeRobot || {}).phase });
       out.secsIn = (out.secsIn || 0) + 0.05;
     }
@@ -345,6 +363,13 @@ g.check("it is a zoom in on Squatch: his own drawing grows from the room's size 
 g.check("his thought bubble comes from his head: the cloud sits over him and its trail ends on his head", last5.cloud && last5.trail && last5.trail.length === 3 && Math.hypot(last5.trail[2].x - last5.head.x, last5.trail[2].y - last5.head.y) < 15 && last5.cloud.y1 < last5.head.y && last5.cloud.x0 < last5.head.x && last5.head.x < last5.cloud.x1 + 40, { head: last5.head, trail: last5.trail, cloud: last5.cloud });
 g.check("the only words are his thought, \"Robot duck?\" (approved, the spec as the source)", last5.words === "Robot duck?" && W["sq-robot-duck"].text === "Robot duck?" && W["sq-robot-duck"].status === "approved" && /goal spec/.test(W["sq-robot-duck"].source), last5.words);
 g.check("the robot duck is drawn inside his thought bubble (steel, bolts, the robot's red light) and neither Mops nor the robot is in the zoom", /\bdrawDuck\(g,/.test(readFileSync(M("office-robot-art.js"), "utf8")) && !/drawMops/.test(readFileSync(M("office-robot-art.js"), "utf8")) && last5.cloudA === 1, last5.cloudA);
+{
+  // Brian, 2026-11-29: "Yes, make the robot duck bigger and put it under the words." The same drawing, scaled up from 0.26.
+  const st = last5.steel,
+    dk = last5.duck;
+  g.check("the robot duck is under the words: its drawn steel starts below the words' line, and stays inside the cloud", !!st && !!dk && st.top > dk.wordsY + 22 && st.bottom < last5.cloud.y1, { steel: st, duck: dk, cloud: last5.cloud });
+  g.check("the robot duck is bigger: drawn at nearly twice its old size (0.26), its steel over 120 game pixels tall", !!dk && dk.scale >= 0.45 && !!st && st.bottom - st.top > 120, { scale: dk && dk.scale, steel: st });
+}
 g.check("the robot waits: during the zoom he is at the door and his visit has not begun; it starts the moment the zoom ends, so the time to hide is what it was", five.robotDuring.every((r) => r.step === "duckcall" && !r.bot && r.door === "door") && five.after.step === "duck" && five.after.t < 0.15, { after: five.after });
 g.check("no secret and no points, and the tap-on-the-ball trigger is gone: tapping the hidden ball plays nothing and moves nothing", five.after.stars === five.after.stars && !five.tapPlays && Math.round(five.sqPos[0]) === P.OFFICE.kneeAt.x && Math.round(five.sqPos[1]) === P.OFFICE.kneeAt.y, five.sqPos);
 

@@ -4,7 +4,9 @@
  * sound. The body is the camera feeds' side-view vacuum (origin/art/camera-feeds, src/modules/camera-feeds.js
  * drawSideVacuum), and a turn is that feed's bump and turn (vacuumBumpAt: a squash, then the body narrows and the
  * lamp comes round the other way).
- * Where: night one's walk through the hallway on the way home (evening.js step "backway").
+ * Where: night one's walk through the hallway on the way home (evening.js step "backway"), and the escape night's walk
+ * home from the snack bar through the party hall (escape.js step "gohome"; Brian, 2026-11-29 "A", 2026-12-04 "yes",
+ * 2026-12-08: the tiny vacuum on the escape walk home), on a line of its own across the hall's floor.
  */
 import { LOCKED_LOOK, lookFill, lookRound } from "./locked-look.js";
 import { SEEN_TOO_LONG_SECONDS } from "./party-watch.js";
@@ -27,12 +29,15 @@ export const NIGHT_VACUUM = Object.freeze({
   h: 28,
 });
 
-const VLEN = Math.hypot(NIGHT_VACUUM.b.x - NIGHT_VACUUM.a.x, NIGHT_VACUUM.b.y - NIGHT_VACUUM.a.y);
+const lineLen = (q) => Math.hypot(q.b.x - q.a.x, q.b.y - q.a.y);
+const VLEN = lineLen(NIGHT_VACUUM);
 /** The length of one lap, seconds: two drives and two turns. */
 export const NIGHT_VACUUM_LAP = (2 * VLEN) / NIGHT_VACUUM.speed + 2 * NIGHT_VACUUM.bump;
 
+// The line a vacuum drives: its own (`v.line`, { a, b }: another room's floor), or the hallway's.
+const lineOf = (v) => v.line || NIGHT_VACUUM;
 function vacuumPlace(v) {
-  const V = NIGHT_VACUUM,
+  const V = lineOf(v),
     u = Math.max(0, Math.min(1, v.u)),
     dx = V.b.x - V.a.x,
     dy = V.b.y - V.a.y,
@@ -44,9 +49,13 @@ function vacuumPlace(v) {
   return v;
 }
 
-/** A fresh vacuum (kept on the evening's own state, so ↺ and the chapter reset clear it): mid-line, driving toward the back. */
-export function newNightVacuum() {
-  return vacuumPlace({ u: 0.5, dir: 1, n: 0, spin: 0, bump: 0, beeped: 0, ready: false, holdA: 0 });
+/**
+ * A fresh vacuum (kept on the beat's own state, so ↺ and the chapter reset clear it): mid-line, driving toward the back.
+ * `line` ({ a: front, b: back }) is the line it drives in another room; the hallway's by default. The speed, the turns and
+ * the cone stay the same everywhere.
+ */
+export function newNightVacuum(line) {
+  return vacuumPlace({ u: 0.5, dir: 1, n: 0, spin: 0, bump: 0, beeped: 0, ready: false, holdA: 0, ...(line ? { line: { a: { ...line.a }, b: { ...line.b } } } : {}) });
 }
 
 /**
@@ -80,7 +89,7 @@ export function nightVacuumTick(v, dt, seen) {
     }
     return false;
   }
-  const nu = v.u + (v.dir * V.speed * dt) / VLEN;
+  const nu = v.u + (v.dir * V.speed * dt) / lineLen(lineOf(v));
   if (nu <= 0 || nu >= 1) {
     v.u = nu <= 0 ? 0 : 1;
     vacuumPlace(v);

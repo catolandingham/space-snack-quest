@@ -70,7 +70,8 @@ import { drawDisguisedSquatch, disguiseDrawn } from "./disguise-art.js";
 import { drawToyBoomerangs, drawInfiniteNerf, drawNerfCloseup, NERF_CLOSE_BOX, drawCleaningCaddy, drawShinyPanel, drawToyRecorder } from "./pickup-vent-art.js";
 import { thingsInFrontOf, VENT_BASELINES } from "./room-model.js";
 import { withCameraLayer, BAY_CAMERA } from "./bay-camera.js";
-import { drawBayVentPull } from "./vent-pull.js";
+import { drawBayVentPull, drawHallVentPull } from "./vent-pull.js";
+import { HALL } from "./party-hall.js";
 import { tickVent, moveTufts, ventTufts } from "./party-vent.js";
 import { createPartySound } from "./party-sound.js";
 import { drawTuft } from "./party-art.js";
@@ -205,6 +206,7 @@ export function createPickup(bridge) {
   });
   let looseDrawn = false,
     drew = null,
+    hallTufts = [], // the tufts the hall's floor vent drew this frame (hallVent), for the tests
     record = { steps: [], sounds: [] },
     lastMops = null,
     moMoving = false,
@@ -784,23 +786,30 @@ export function createPickup(bridge) {
     if (!l.guard && e.get("ctrl") && !e.current() && e.get("sqPose") !== "hidden")
       for (const b of l.bots) if (botSees(b, dt)) return alarm(b);
   }
-  // The bay's floor vent (its swirl is drawn in this picture): the party's vent rule, party-vent.js. Too close, a tuft of
-  // fur lifts off him and drifts in; staying, the fur goes in and the FUR alarm rings: a guard comes in toward where he
-  // stands, the one capture rule ("by the vent"). Always, in every step of the day, whenever he can walk (the player has
-  // him, not Mops) and stands near it (Brian, 2026-12-07, "Always, with 3 pauses": the goat-costume walk too, where the
-  // rule's fur still comes off him); paused while he is hidden or rolled up, while a scene plays itself, and while the alarm rings.
+  // The two floor vents, the bay's (its swirl is drawn in this picture) and the party hall's (its swirl drawn over the hall's
+  // picture, hallVent below): the party's vent rule, party-vent.js. Too close, a tuft of fur lifts off him and drifts in;
+  // staying, the fur goes in and the FUR alarm rings; in the bay's sneak a guard comes in toward where he stands, the one
+  // capture rule ("by the vent"). Always, in every step of the day, whenever he can walk (the player has him, not Mops) and
+  // stands near one (Brian, 2026-12-07, "Always, with 3 pauses": the goat-costume walk too, where the rule's fur still comes
+  // off him; the hall's too, Brian 2026-12-04 "A" and 2026-12-08 "Build it, still first"); paused while he is hidden or
+  // rolled up, while a scene plays itself, and while the alarm rings. (In the hall he is in the crate Mops pushes: hidden.)
+  const floorVentIn = (room) => (room === "hangar" ? BAY_VENT.floor : room === "hall" ? HALL.vent : null);
   function ventTick(l, dt) {
     const e = E(),
       s = e.pos("sq"),
+      room = e.room(),
+      at = floorVentIn(room),
       F = l.furVent || (l.furVent = {}),
-      // only the sneak has a place to hide (the mailbox, the ball): there the alarm sends the guard and the one capture rule.
-      // In every other step the FUR alarm only rings (the bleep and the alarm's sound, no guard, no catch): nothing to hide in, so no
-      // lockup he could not have avoided. It rings at most once in 8 seconds.
-      hide = l.step === "sneak" || l.step === "tovent",
+      // only the bay's sneak has a place to hide (the mailbox, the ball): there the alarm sends the guard and the one capture
+      // rule. In every other step, and in the hall, the FUR alarm only rings (the bleep and the alarm's sound, no guard, no
+      // catch): nothing to hide in, so no lockup he could not have avoided. It rings at most once in 8 seconds.
+      hide = (l.step === "sneak" || l.step === "tovent") && room === "hangar",
       quiet = !hide && l.furRangAt != null && e.time() - l.furRangAt < 8;
-    e.room() !== "hangar" && F.vent && ((F.vent.tufts = []), (F.vent.t = 0));
+    // (a new room: the tufts in the air are gone and his time near a vent starts over; the stuck ones stay on their grate)
+    F.vent && F.room !== room && ((F.vent.tufts = []), (F.vent.t = 0));
+    F.room = room;
     moveTufts(F, dt);
-    const v = tickVent(F, dt, s, !quiet && e.room() === "hangar" && !!e.get("ctrl") && !e.current() && e.playing() !== "mops" && !l.guard && e.get("sqPose") === "stand" && l.pose === "stand", false, BAY_VENT.floor, sqScale("hangar"));
+    const v = tickVent(F, dt, s, !quiet && !!at && !!e.get("ctrl") && !e.current() && e.playing() !== "mops" && !l.guard && e.get("sqPose") === "stand" && l.pose === "stand", false, at || BAY_VENT.floor, sqScale(at ? room : "hangar"));
     v === "warn" && psound.one("suction");
     if (v === "fur") {
       psound.one("suckIn");
@@ -2057,6 +2066,8 @@ export function createPickup(bridge) {
       m = e.pos("mops");
     if (room === "hangar" || (room === "duct" && l.place === "vent")) return;
     drew = { step: l.step, room, ...(drewHome || {}) };
+    // the hall's floor vent, drawn over the hall's picture before the people (hallVent): the tufts it drew this frame
+    room === "hall" && ((drew.tufts = hallTufts.map((q) => ({ x: Math.round(q.x), y: Math.round(q.y), s: q.s, stuck: !!q.stuck }))), (hallTufts = []));
     const crateNow = l.crate === "push" && e.get("moPose") !== "hidden" ? pushedCrate() : null;
     // the hall by day: its guests (53), each with a cone (they only wave at Mops); a guest standing in front of the
     // pushed crate (feet lower on the floor) is drawn after it, so the crate never covers him (the join, physics left 2)
@@ -2506,6 +2517,18 @@ export function createPickup(bridge) {
     /** True while this bay robot's cone is on Squatch (tests: the one sight rule). */
     coneOnHim(b) {
       return coneOnBody(botCone(b), E().pos("sq"), sqScale("hangar"));
+    },
+    /**
+     * The party hall's floor vent, over the hall's picture the older program draws (bridge.js ventPull): its swirl (vent-pull.js)
+     * and his fur drifting into it or stuck on its grate (party-vent.js). True when it drew (pickup day is on, in the hall).
+     */
+    hallVent(ctx, t) {
+      const l = live();
+      if (!l || E().room() !== "hall") return false;
+      drawHallVentPull(ctx, t);
+      hallTufts = ventTufts(l.furVent || {}, HALL.vent);
+      for (const tf of hallTufts) drawTuft(ctx, tf.x, tf.y, tf.s, tf.rot);
+      return true;
     },
     /** True while a robot has seen him and security is out (no music then: bridge.js refineCue). */
     alarmOn() {

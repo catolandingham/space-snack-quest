@@ -292,7 +292,7 @@ export function drawWash(ctx, S, w, h, t, art = {}) {
   });
   // the whole of Mops's half clean: it sparkles
   if (S.starAt != null) for (let q = 0; q < 9; q++) washTwinkle(ctx, WGA.line + 18 + ((q * 53 + 7) % (WGA.W - WGA.line - 36)), 30 + ((q * 97 + 41) % (WGA.H - 60)), 6 + 4 * Math.abs(Math.sin(t * 3 + q * 1.7)), 0.55 + 0.4 * Math.sin(t * 4 + q));
-  // the robots' leftovers blink red twice when they are done: slime that is still there, dust in the corners
+  // the robots' leftovers blink red twice when they are done: the slime that is still there (they clean their corners: Brian, 2026-12-08)
   out.blink = 0;
   if (S.robotsDoneAt != null) {
     const u = S.t - S.robotsDoneAt;

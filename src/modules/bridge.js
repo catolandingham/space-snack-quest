@@ -64,6 +64,7 @@ import { cakeChartDrawn } from "./cake-chart.js";
 import { drawRestartRing } from "./restart-ring.js";
 import { createSkip } from "./skip.js";
 import { tickAutoLines } from "./auto-line.js";
+import { tickGoating, goatingForTests } from "./mops-goating.js";
 import { ventPullForPicture, ventPullDrawn } from "./vent-pull.js";
 import { duckHolds } from "./duck-hold.js";
 import { catchMomentSteps, drawCatchMoment, catchMomentNow } from "./catch-moment.js";
@@ -492,7 +493,7 @@ export function createBridge() {
         room = engine.room(),
         near = !!(ss && ss.conesDrawn && sq) && ss.conesDrawn().some((c) => (!c.room || c.room === room) && distToCone(sq.x, sq.y, c.ox, c.oy, c.a, c.half, c.len) <= CONE_FADE.gone),
         goal = list.some((o) => o && o.verb && !o.extra && !isBall(o) && o.when !== false),
-        // (the goal line names the step: rolling up, not "hide" or "get the form")
+        // (the goal line names the step: rolling up, not "hide" or "get the pink slip")
         rollStep = ROLL_GOALS.includes(engine.get("ch1Chip") || ""),
         rolled = !!engine.get("ch1Rolled"),
         // (a ball that is the step itself stays; any other ball waits until rolling has been taught, then for a cone)
@@ -587,7 +588,8 @@ export function createBridge() {
     drawPawArm(ctx, paw) {
       furryArm(ctx, { x: paw.x, y: paw.y + 20 }, { x: paw.x + 120, y: 760 });
     },
-    ventPull: (ctx, id, T) => (ventPullForPicture(ctx, id, T), id === "hallway" && engine && keypadNear(engine.pos("sq")) && drawOpeningKeypad(ctx)),
+    // (the hall's picture: a beat that is on there draws the hall floor vent's swirl and his fur, its `hallVent`)
+    ventPull: (ctx, id, T) => (ventPullForPicture(ctx, id, T), id === "hallway" && engine && keypadNear(engine.pos("sq")) && drawOpeningKeypad(ctx), id === "hall" && [...beats.values()].some((b) => b.hallVent && b.hallVent(ctx, T || 0))),
     /** Tests: which vents' pull was drawn (vent-pull.js). */
     ventPullDrawn,
     /**
@@ -636,12 +638,15 @@ export function createBridge() {
       skip.hold(hold); // (a fired restart starts a SKIP run's 3 seconds again: skip.js)
       return drawRestartRing(btn, hold, dt);
     },
-    /** The one per-frame hook modules have (the morning's tick calls it every frame): the SKIP clock and the lines that move on by themselves. */
+    /** The one per-frame hook modules have (the morning's tick calls it every frame): the SKIP clock, the lines that move on by themselves, and Mops's rare goating line. */
     frame(dt) {
       skip.tick(dt);
       tickAutoLines(engine);
+      tickGoating(engine, dt, api); // (Mops's rare "I'm goating in space." while he stands idle: mops-goating.js)
       if (engine) for (const f of frameHooks) f(engine, dt);
     },
+    /** Tests: the goating Easter egg's odds and counts (mops-goating.js). */
+    goating: goatingForTests,
     /** A module that is not a beat asks to be called every frame: fn(engine, dt) (home-looks.js). */
     addFrameHook(fn) {
       typeof fn === "function" && frameHooks.push(fn);

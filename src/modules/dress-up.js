@@ -8,12 +8,13 @@
  *     closet, it goes back.
  *   - Pieces stack. Whatever went on a spot first is the bottom layer; a later piece draws on top of it
  *     and the old one stays on him (Brian 2026-12-07). Drag a piece off to take the top one back.
- *   - The "Disguised enough" meter is one quarter for each spot that has at least one piece. Extra layers
- *     on a spot that is already covered do not fill it further. Nothing is required (Brian 2026-12-06:
- *     the shirt does not have to be on his body). Any four covered spots, silly placements included, fill
- *     it. The dress is the one piece that covers two spots: on the body or the legs it is drawn from the
- *     shoulders to the knees, so both of those spots count. On the head or the face it only covers that spot.
- *   - Meter full: a ta-da hop, and one big GO · party button under him (never on him).
+ *   - The "Disguised enough" meter is the share of his fur covered (Brian 2026-12-04, "1A"; party-fur.js): each
+ *     spot holds part of his fur, each piece hides part of the spot it is on, stacked pieces add up to at most the
+ *     whole spot. Nothing is required (Brian 2026-12-06: the shirt does not have to be on his body). The dress is
+ *     the one piece that covers two spots: on the body or the legs it is drawn from the shoulders to the knees, so
+ *     both of those spots count. On the head or the face it only covers that spot. The bar shows the share, a mark
+ *     at ENOUGH and the bare number with a "%".
+ *   - At ENOUGH: a ta-da hop, and one big GO · party button under him (never on him).
  * No yellow on this screen except the rain boots, which Brian put back yellow on purpose (2026-12-07).
  * Yellow anywhere else still means only "go here and act".
  * The layout works for any screen: `layout(w, h)` places everything in screen pixels. Portrait is 2 columns,
@@ -27,7 +28,8 @@
  */
 import { partyLine } from "./party-lines.js";
 import { drawSquatchArt } from "./squatch-art.js";
-import { PIECES, BODY_SPOTS, drawPiece, drawOutfit, pieceStack, spotCovered, words, INK } from "./party-art.js";
+import { PIECES, BODY_SPOTS, drawPiece, drawOutfit, pieceStack, words, INK } from "./party-art.js";
+import { furPercent, ENOUGH } from "./party-fur.js";
 
 export const SPOT_NAMES = Object.freeze(["head", "face", "body", "legs"]);
 // The ta-da sparkles. Sky blue, never the action yellow.
@@ -83,12 +85,13 @@ export function nearestSpot(L, x, y) {
 export function newOutfit(kit = PARTY_KIT) {
   return { ...Object.fromEntries(Object.keys(kit.spots).map((s) => [s, []])), order: [] };
 }
-/**
- * How full the "Disguised enough" meter is, 0 to 1. One quarter per covered spot. A stack of pieces on one
- * spot still counts once. The dress on the body or the legs covers both of those spots.
- */
+/** How full the "Disguised enough" meter is, 0 to 1: the share of his fur covered (party-fur.js), in whole percent. */
 export function meter(outfit) {
-  return SPOT_NAMES.filter((s) => spotCovered(outfit, s)).length / SPOT_NAMES.length;
+  return furPercent(outfit) / 100;
+}
+/** True when the meter has reached the kit's "enough" (the party: ENOUGH percent; a kit without one: full). */
+export function enough(outfit, kit = PARTY_KIT) {
+  return kit.meter(outfit) >= (kit.enough || 1) - 1e-9;
 }
 /** Puts `id` on `spot`, on top of whatever is already there. It leaves any other spot. */
 export function wear(outfit, id, spot) {
@@ -119,7 +122,7 @@ export function worn(outfit, id) {
 export function pointer(st, L, kind, x, y) {
   const kit = L.kit || PARTY_KIT;
   if (kind === "down") {
-    if (kit.go && kit.meter(st.outfit) >= 1 && x > L.go.x && x < L.go.x + L.go.w && y > L.go.y && y < L.go.y + L.go.h) return "go";
+    if (kit.go && enough(st.outfit, kit) && x > L.go.x && x < L.go.x + L.go.w && y > L.go.y && y < L.go.y + L.go.h) return "go";
     const inCloset = L.slots.find((s) => !worn(st.outfit, s.id) && Math.abs(x - s.x) < s.w * 0.6 && Math.abs(y - s.y) < s.w * 0.6);
     if (inCloset) return void (st.drag = { id: inCloset.id, x, y, from: "" });
     // the top piece on the nearest spot under the finger. The body's grab reaches the legs, so the closer
@@ -158,7 +161,8 @@ export function draw(ctx, L, st, t, tada = 0) {
   ctx.fillRect(0, 0, w, h);
   // the meter
   const m = L.meter,
-    full = kit.meter(st.outfit);
+    full = kit.meter(st.outfit),
+    done = enough(st.outfit, kit);
   words(ctx, kit.meterWords(), w / 2, m.title, Math.max(20, Math.round(h * 0.03)), INK);
   ctx.beginPath();
   ctx.roundRect(m.x0, m.y - 9, m.x1 - m.x0, 18, 9);
@@ -170,8 +174,19 @@ export function draw(ctx, L, st, t, tada = 0) {
   if (full > 0) {
     ctx.beginPath();
     ctx.roundRect(m.x0 + 3, m.y - 6, (m.x1 - m.x0 - 6) * full, 12, 6);
-    ctx.fillStyle = full >= 1 ? "#2bc48a" : "#3478f6";
+    ctx.fillStyle = done ? "#2bc48a" : "#3478f6";
     ctx.fill();
+  }
+  if (kit.enough) {
+    // the mark at "enough", and the share as a bare number with a "%" (no new words)
+    const ex = m.x0 + 3 + (m.x1 - m.x0 - 6) * kit.enough;
+    ctx.beginPath();
+    ctx.moveTo(ex, m.y - 14);
+    ctx.lineTo(ex, m.y + 14);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = INK;
+    ctx.stroke();
+    words(ctx, Math.round(full * 100) + "%", (m.x1 + w) / 2, m.y + 1, Math.max(16, Math.round(h * 0.022)), INK);
   }
   // what holds the pieces (the party's open closet), and the pieces in it
   kit.drawHolder(ctx, L);
@@ -180,7 +195,7 @@ export function draw(ctx, L, st, t, tada = 0) {
   const hop = tada > 0 ? Math.sin(Math.min(1, tada) * Math.PI) * h * 0.03 : 0;
   drawSquatchArt(ctx, L.sq.x, L.sq.y - hop, L.sq.scale, { line: Math.max(2, L.sq.scale * 0.9) });
   kit.drawWorn(ctx, L.sq.x, L.sq.y - hop, L.sq.scale, st.outfit);
-  if (full >= 1) {
+  if (done) {
     // sparkles round him, and (the party) the one big GO · party button below him
     for (let i = 0; i < 6; i++) {
       const a = t * 1.5 + (i * Math.PI) / 3,
@@ -241,14 +256,15 @@ function drawCloset(ctx, L) {
 }
 
 /**
- * The party's kit: the seventeen pieces in the open closet, his four body spots, the meter one quarter per covered
- * spot, and GO · party when it is full.
+ * The party's kit: the seventeen pieces in the open closet, his four body spots, the meter the share of his fur
+ * covered, and GO · party once it reaches ENOUGH.
  */
 export const PARTY_KIT = Object.freeze({
   pieces: PIECES,
   spots: BODY_SPOTS,
   cols: (portrait) => (portrait ? 2 : 4),
   meter,
+  enough: ENOUGH / 100,
   meterWords: () => partyLine("meter-disguised"),
   drawHolder: drawCloset,
   drawPiece: (ctx, id, x, y, w) => drawPiece(ctx, id, x, y, w),

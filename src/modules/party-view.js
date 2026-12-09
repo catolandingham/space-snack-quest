@@ -28,6 +28,7 @@ import { TV } from "./party-after-alarm.js";
 import { PHOTO_ROW, tripodOut, bandPosing } from "./party-photo.js";
 import { swayX } from "./party-game-starts.js";
 import { drawCrayonThought } from "./home-morning-art.js";
+import { addDepthSource, HELD } from "./room-model.js";
 import { partyLine } from "./party-lines.js";
 import { bounceHop, bumpMark, drawBump } from "./party-hallway.js";
 import { OCT, octTired } from "./party-octopus.js";
@@ -374,8 +375,7 @@ export function createView(h) {
     const s = h.sq();
     const sk = e.squatchScale();
     // coming home with the flyer: in his paw, then put down on the floor by the door (where it lies from then on)
-    const fh = flyerAtHome(p);
-    fh && p.flyer !== "bed" && drawFlyerLit(ctx, { ...fh, glow: homeGlow });
+    // (the flyer he holds is in the room's one back-to-front list, held(): behind the bed when he is, not over it)
     const
       standing = p.pose === "stand" && e.get("sqPose") === "stand";
     let wear = p.scene === "P5" || LATE.has(p.scene) ? partyWornLayers(p) : null;
@@ -448,5 +448,16 @@ export function createView(h) {
   let snackDrawn = null;
   // the Guardians thought drawn last frame (its cloud's box keeps his bubble clear of it; tests)
   let guardThought = null;
+  // The flyer in his paw (or going up to the bed, or coming back) at home, drawn right after him in the room's one
+  // back-to-front list, so when he stands behind the bed the bed's front is drawn over it (Brian 2026-11-28: "look how
+  // he's got the poster, but it's showing in front of the bed rather than behind it"; small win 6, yes 2026-12-04).
+  function held(room, ctx) {
+    const e = E(),
+      p = e && e.get("ch1PartyNow");
+    if (!e || room !== "closet" || !ctx || !p || !p.scene || p.scene === "done" || String(e.get("scene") || "")[0] !== "Q" || p.flyer === "bed") return [];
+    const fh = flyerAtHome(p);
+    return fh ? [{ y: h.sq().y + HELD, d: () => drawFlyerLit(ctx, { ...fh, glow: p.flyerGlow ? 0.75 + 0.25 * Math.sin(e.time() * 6) : 0 }) }] : [];
+  }
+  addDepthSource(held);
   return { view, eyesAt, drawRoom, draw, furShows, homeGuardHeight, flyerAt, snackDrawn: () => snackDrawn, guardThought: () => guardThought };
 }

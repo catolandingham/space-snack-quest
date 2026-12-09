@@ -263,11 +263,12 @@ export function tickTopple(p, dt) {
 }
 /**
  * What the party remembers about the snacks, for the end of Chapter 1 and for Day 2: { all (he took every snack),
- * left (how many are still on the bar), bag (how many he took), toppled (the pile fell) }. `s` is p.snacks, or a
- * record made before (the party keeps only the record once it is over).
+ * left (how many are still on the bar), bag (how many he took), toppled (the pile fell), slots (the pile as he left
+ * it: Day 2's counter draws it, day2-counter.js, N9) }. `s` is p.snacks, or a record made before (the party keeps
+ * only the record once it is over).
  */
 export function snackRecord(s) {
   if (!s) return { all: false, left: SNACK_COUNT, bag: 0, toppled: false };
   if (!s.slots) return { all: !!s.all, left: s.left == null ? SNACK_COUNT - (s.bag || 0) : s.left, bag: s.bag || 0, toppled: !!s.toppled };
-  return { all: !!s.all, left: snacksLeft(s.slots), bag: s.bag, toppled: !!s.toppled };
+  return { all: !!s.all, left: snacksLeft(s.slots), bag: s.bag, toppled: !!s.toppled, slots: s.slots.slice() };
 }

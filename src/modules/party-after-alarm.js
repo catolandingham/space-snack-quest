@@ -9,9 +9,11 @@
  *   The card. Then, with Squatch still under the bed: "There's more to find at the party!", the party's things as
  *     pictures, and two buttons (party-card.js). The game waits behind it (Brian 2026-11-25, his click "Card after
  *     Mops sends the guard off").
- *   "Back to the party" (still P7). With no words Mops heads back out to work; Squatch comes out after him, puts the
- *     pieces he lost back on at his closet, and walks back out through his door. The party carries on from where
- *     it was (party-free.js `resume`).
+ *   "Party on" (the card's "Back to the party", still P7). With no words Mops heads back out to work; Squatch comes
+ *     out after him and walks back out through his door in what he really has on: a piece he lost stays off and lies
+ *     where it fell until he picks it up, and he keeps what he did not lose (Brian, 2026-11-28 and 2026-12-04, "only
+ *     what he didn't lose"; tests/party-after-alarm-lost.mjs). The party carries on from where it was (party-free.js
+ *     `resume`).
  *   "Keep going" (P8a; ↺ restarts it from here: Squatch under the bed, Mops in the room). Squatch comes out, and the
  *     talk at home (party-talk.js), then beat 20.
  *   P7 with the hall already calm and walking home: a guard follows him in a moment later all the same, so the card
@@ -25,6 +27,8 @@ import { found, cardLayout, cardButtonAt, drawCard, cardTileAt, tapCardTile } fr
 import { wornNow, partyWornLayers } from "./party-outfit.js";
 import { drawOutfit } from "./party-art.js";
 import { createTalk, TV, TALK, TALK_SPOTS } from "./party-talk.js";
+import { drawMiniSquatch, drawMiniOctopus } from "./spacesuit-parkour-art.js";
+import { adultPxFor } from "./room-sizes.js";
 const TALK_OUT = TALK_SPOTS.sq;
 export { TV };
 
@@ -51,11 +55,38 @@ export function createAfterAlarm(h) {
   const E = () => h.E();
   const P = () => h.P();
   const talk = createTalk(h);
-  // What the card's pictures are drawn with: Squatch as the game draws him, and a guest's approved picture `tall` high.
+  // What the card's pictures are drawn with: Squatch as the game draws him, a guest's approved picture `tall` high,
+  // Isfred, and the two suited runners of Spacesuit Parkour.
   const art = {
     // (in what he wears now: Brian 2026-12-07, every picture of him; bare fur when nothing is on)
     squatch: (ctx, x, y, scale) => (E().drawSquatch(ctx, x, y, scale, { f: 1 }), drawOutfit(ctx, x, y, scale, partyWornLayers(P() || { outfit: null }), 1, { picture: true })),
     guest: (ctx, id, x, y, tall) => h.guests.drawId(ctx, id, x, y, tall / (h.guests.height(id, 1) || 1), 0),
+    // Isfred as the party draws him (the dance tile's hint: TALK · Isfred), about `tall` high
+    isfred: (ctx, x, y, tall) => {
+      const k = tall / adultPxFor("hall");
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(k, k);
+      E().drawIsfred(ctx, 0, 0, 1);
+      ctx.restore();
+    },
+    // Spacesuit Parkour's Squatch in his suit (spacesuit-parkour-art.js), his own hat and face pieces on, or none
+    suited: (ctx, x, y, scale) => {
+      const L = partyWornLayers(P() || { outfit: null });
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+      drawMiniSquatch(ctx, "run", 0.25, { head: L.head || [], face: L.face || [] });
+      ctx.restore();
+    },
+    // and the suited octopus after him (the same file)
+    octopusSuited: (ctx, x, y, scale) => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+      drawMiniOctopus(ctx, 0.3, 0.25);
+      ctx.restore();
+    },
   };
 
   // ---------- the card ----------

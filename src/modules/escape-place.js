@@ -302,6 +302,11 @@ export const ROUTE_VENT = Object.freeze({ closet: "hall", hall: "passage", passa
 // 52: from the office to the snack bar (the hall), and from there home.
 export const ROUTE_BAR = Object.freeze({ office: "passage", passage: "hall" });
 export const ROUTE_HOME_NIGHT = Object.freeze({ hall: "closet" });
+// 52: the tiny vacuum on the walk home from the snack bar (night-vacuum.js; Brian, 2026-11-29 "A", 2026-12-04 "yes",
+// 2026-12-08): the line it drives across the hall's floor, front (`a`, by the floor's front edge) to back (`b`, by the back
+// wall), between the plant by the home door (412 to 476) and the crates' spot (616 to 700), so it never drives through a
+// thing. Every way from the bar's aisle (x 893) to the home door (x 477) crosses it. PLACEHOLDER for Brian.
+export const ES_HALL_VACUUM = Object.freeze({ a: Object.freeze({ x: 540, y: 585 }), b: Object.freeze({ x: 600, y: 312 }) });
 // The hall by day on the walk home: the guest who waves at Mops, and how near Mops must be for her "Hi, Mops!".
 export const HALL_GUEST = Object.freeze({ x: 560, y: 450, near: 170, kind: "teal" });
 // The hallway's Employee of the Month wall (the locked picture's photo grid): walking Mops past it (x0 to x1) says his
