@@ -7,6 +7,7 @@
  *   potato  (egg-potato.js) the potato the bartender brings out once the snack bar is empty; potatoBar, the octopus
  *           guest and the bartender's exchange that brings it out. Brian 2026-11-29: the thought is "Hello, me!" ("Exclamation point not question mark")
  *   bucket  (egg-bucket.js) Mops's mop bucket. Brian 2026-11-29 replaced the two old lines (see below).
+ *   bucketAfter  (egg-bucket.js) Squatch's line in the room once the bath flashback ends (Brian 2026-12-08, "1, 2, 13, 14, 16").
  *   poker   (card-night-cutaway.js) a poke on Bob's peeking cards in the card-night cutaway: a Texas Hold'em royal
  *           flush, the guard's line, then Lou's line (Brian 2026-11-29, exact words; speakers, t238u/t239u).
  * `who` is the speaker, `style` the engine's bubble style; the potato's "thought" is drawn in the game's thought cloud
@@ -25,6 +26,12 @@ export const EGG_LINES = Object.freeze({
   bucket: Object.freeze([
     Object.freeze({ who: "sq", text: "I go poop in the bucket", style: "say" }),
     Object.freeze({ who: "mops", text: "Oh no, not again.", style: "say" }),
+  ]),
+  // Back in the room after the bath flashback, Squatch at the bucket (egg-bucket.js; the bucket glows while it is up).
+  // One of the 17 lines removed by accident in 29e72eb5 (the old home room's mop bucket, PULL · bucket). Brian 2026-12-08,
+  // Snack Quest Chat, picking from docs/BRIAN-ASKS-OPEN.md N17: "1, 2, 13, 14, 16" (this is 2), word for word.
+  bucketAfter: Object.freeze([
+    Object.freeze({ who: "sq", text: "My baby bed! A mop bucket. Still smells like lemons.", style: "say", status: "approved", source: "Brian 2026-12-08, Snack Quest Chat: \"1, 2, 13, 14, 16\" (N17, the removed hall jokes; this is 2), the original words from commit 2dfe6ffc" }),
   ]),
   // card night, a poke on Bob's cards in the cutaway (Brian 2026-11-29, exact words; the guard, then Lou, t238u/t239u)
   poker: Object.freeze([
