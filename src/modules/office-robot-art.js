@@ -179,6 +179,12 @@ function drawDuck(ctx, x, phase, rock, bob) {
  * drawn by the game's own drawing, and a thought cloud comes up from his head with the robot duck waddling inside it and his words
  * under it. `t` seconds in; the zoom takes ZOOM.in seconds. Returns what it drew (tests): where his head is and the cloud's trail.
  */
+/**
+ * The thought cloud of "Robot duck?": its size (the same cloud as before), the words' line (from the cloud's middle), and
+ * the duck under them: its scale (it was 0.26, above the words), where its feet stand, how far it waddles each way, and
+ * the band it is drawn in (from just under the words to the cloud's lower edge, so it never covers the words).
+ */
+export const DUCK_IN_CLOUD = Object.freeze({ w: 340, h: 200, wordsY: -108, scale: 0.47, floorY: 114, waddle: 55, clipTop: -84, clipBottom: 150 });
 export const ZOOM = Object.freeze({ in: 0.5, from: 3.2, to: 5.5, feet: Object.freeze({ x: 300, y: 650 }), cloudAt: 0.55 });
 export function drawRobotDuck(ctx, t, engine) {
   const Z = ZOOM,
@@ -198,27 +204,31 @@ export function drawRobotDuck(ctx, t, engine) {
   ctx.stroke();
   engine && engine.drawSquatch(ctx, feet.x, feet.y, k, { f: 1, walk: 0 });
   const words = escapeWords("sq-robot-duck");
-  let cloud = null;
+  let cloud = null,
+    duckAt = null;
   const a = Math.max(0, Math.min(1, (t - Z.cloudAt) / 0.25));
   if (a > 0) {
     const c = t - Z.cloudAt;
-    cloud = drawThoughtCloud(ctx, head, a, { w: 340, h: 200 }, (g, cx, cy) => {
-      // the duck, small, waddling to and fro inside the cloud; his words under it
+    const D = DUCK_IN_CLOUD;
+    cloud = drawThoughtCloud(ctx, head, a, { w: D.w, h: D.h }, (g, cx, cy) => {
+      // his words on top, and under them the duck, bigger, waddling to and fro (Brian, 2026-11-29: "Yes, make the robot
+      // duck bigger and put it under the words."; the same drawing, only scaled)
+      esWords(g, words, cx, cy + D.wordsY, 44, ES_INK, "center", 800);
       g.save();
       g.beginPath();
-      g.rect(cx - 170, cy - 108, 340, 150);
+      g.rect(cx - D.w / 2 - 60, cy + D.clipTop, D.w + 120, D.clipBottom - D.clipTop);
       g.clip();
       const phase = c * Math.PI * 4,
-        x = Math.sin(c * 1.6) * 120;
-      g.translate(cx, cy + 15);
-      g.scale(0.26, 0.26);
+        x = Math.sin(c * 1.6) * D.waddle;
+      duckAt = { x: Math.round(cx + x), feetY: Math.round(cy + D.floorY), scale: D.scale, wordsY: Math.round(cy + D.wordsY) };
+      g.translate(cx, cy + D.floorY);
+      g.scale(D.scale, D.scale);
       g.translate(0, -DUCK.floorY);
-      drawDuck(g, x * 3.4, phase, Math.sin(phase) * 0.07, Math.abs(Math.sin(phase)) * -9);
+      drawDuck(g, x / D.scale, phase, Math.sin(phase) * 0.07, Math.abs(Math.sin(phase)) * -9);
       g.restore();
-      esWords(g, words, cx, cy + 72, 44, ES_INK, "center", 800);
     });
   }
-  return { pic: "esduck", words, zoom: +u.toFixed(2), squatch: { x: feet.x, y: feet.y, k: +k.toFixed(2) }, head: { x: Math.round(head.x), y: Math.round(head.y) }, cloud: cloud && cloud.box, trail: cloud && cloud.trail, cloudA: +a.toFixed(2) };
+  return { pic: "esduck", words, zoom: +u.toFixed(2), squatch: { x: feet.x, y: feet.y, k: +k.toFixed(2) }, head: { x: Math.round(head.x), y: Math.round(head.y) }, cloud: cloud && cloud.box, trail: cloud && cloud.trail, cloudA: +a.toFixed(2), duck: duckAt };
 }
 export const OFFICE_DUCK_PANELS = Object.freeze({ esduck: [drawRobotDuck] });
 /** The picture's seconds (cutaway.js AUTO): about 2.5, then straight back. */

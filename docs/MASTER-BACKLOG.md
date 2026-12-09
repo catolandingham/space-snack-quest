@@ -3,20 +3,21 @@
 
 | Lines | Heading |
 | --- | --- |
-| 96–102 | # Master backlog |
-| 103–385 | ## Where main is (Chapter 1 redesign) |
-| 386–400 | ## Register |
-| 401–422 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 423–443 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 444–456 | ## Phase 2 (plan section 4, T13 to T18) |
-| 457–479 | ## Phase 1 (plan section 3, T5 to T12) |
-| 480–493 | ## SS40–SS44 |
-| 494–511 | ## Story rows |
-| 512–530 | ## Reset section |
-| 531–544 | ## Still open |
-| 545–548 | ## Chapter 1 replot, recorded and not built |
-| 549–795 | ## Changelog |
+| 97–103 | # Master backlog |
+| 104–386 | ## Where main is (Chapter 1 redesign) |
+| 387–401 | ## Register |
+| 402–423 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 424–444 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 445–457 | ## Phase 2 (plan section 4, T13 to T18) |
+| 458–480 | ## Phase 1 (plan section 3, T5 to T12) |
+| 481–494 | ## SS40–SS44 |
+| 495–512 | ## Story rows |
+| 513–531 | ## Reset section |
+| 532–545 | ## Still open |
+| 546–549 | ## Chapter 1 replot, recorded and not built |
+| 550–796 | ## Changelog |
 <!-- /section-index -->
+2026-12-08 (hall vent on every trip, Mop-Off corners, the vacuum on the walk home, a bigger robot duck, branch `fix/vent-corners-vacuum-duck`, draft, do not merge until Brian says yes; Brian's picks of 2026-12-08, in DECISIONS 2026-12-08): the party hall's floor vent swirls and takes fur (the party's rule, `party-vent.js`) on the escape night's walk home from the bar and on pickup day (where Squatch is in the crate, so it takes nothing then), the FUR alarm ringing with no guard, as in the bay outside the sneak (`tests/hall-vent-trips.mjs`); the Mop-Off robots clean all four of their corners (`mopoff2-rules.js`, still winnable, `tests/mopoff-v2.mjs`); the tiny vacuum also drives a line across the hall on the escape night's walk home, its cone and beep the same as night one's, "A robot saw him." on a catch (`night-vacuum.js` lines of their own, `escape-place.js` ES_HALL_VACUUM, `tests/escape-walk-home-vacuum.mjs`); "Robot duck?" sits on top of the thought cloud and the duck, the same drawing at 0.47 (was 0.26), walks under it (`office-robot-art.js` DUCK_IN_CLOUD, `tests/office-robot.mjs`). No new words or art. Not yet played by a person.
 2026-12-08 (four small changes, branch `fix/knowing-goating-band-potato`, draft, do not merge until Brian says yes; his picks of 2026-12-08 in Snack Quest Chat): (1) Mops's knowing line at the fur: if a guard came to Squatch's room that night (`party.js` `guardCameHome`, or the cleanup after the alarm's ending), Mops says "Busy night, huh?" (approved) at the first tuft instead of "Fur?" (`party-cleanup.js` knowsTonight; `party-lines.js` "mops-fur-knowing"). (2) The goating egg (his ask t88u): Mops says "I'm goating in space." (approved, `egg-lines.js` `goating`) rarely, at random, while he stands idle anywhere in Chapter 1: a 1 in 200 chance each 5 idle seconds, at most once per room visit, an ambient bubble that fades by itself and never stops play (`src/modules/mops-goating.js`, ticked from `bridge.js` frame; the odds are PLACEHOLDER constants, not pins). (3) No band cones ever ("No band cones ever."): `party.js` cones() makes none for the Croc Boys, so they never see him, the alarm and the group photo included. (4) The bartender's potato slides across the counter from her side to its spot in 0.7 s with the board's "swish" ("Slide it across"; `egg-potato.js` SLIDE); the one-cut stub is gone. No new art, no new words beyond the two approved lines. Tests: new `tests/fur-knowing-line.mjs`, `tests/mops-goating.mjs`, `tests/band-no-cones.mjs`; `tests/egg-potato.mjs` checks the slide. Docs match main: yes. Not yet played by a person.
 | 526–540 | ## Still open |
 | 541–544 | ## Chapter 1 replot, recorded and not built |

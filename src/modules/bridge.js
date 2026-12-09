@@ -578,7 +578,8 @@ export function createBridge() {
     drawPawArm(ctx, paw) {
       furryArm(ctx, { x: paw.x, y: paw.y + 20 }, { x: paw.x + 120, y: 760 });
     },
-    ventPull: (ctx, id, T) => (ventPullForPicture(ctx, id, T), id === "hallway" && engine && keypadNear(engine.pos("sq")) && drawOpeningKeypad(ctx)),
+    // (the hall's picture: a beat that is on there draws the hall floor vent's swirl and his fur, its `hallVent`)
+    ventPull: (ctx, id, T) => (ventPullForPicture(ctx, id, T), id === "hallway" && engine && keypadNear(engine.pos("sq")) && drawOpeningKeypad(ctx), id === "hall" && [...beats.values()].some((b) => b.hallVent && b.hallVent(ctx, T || 0))),
     /** Tests: which vents' pull was drawn (vent-pull.js). */
     ventPullDrawn,
     /**
