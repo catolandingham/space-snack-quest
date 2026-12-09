@@ -33,7 +33,7 @@ export const HOME_LOOK_LINES = Object.freeze([
   // The snack tin on the desk (the blue tin in the locked picture, beside the homework). One of the 17 lines removed by
   // accident in 29e72eb5 (the old home room's OPEN · tin); Brian 2026-12-08 picked it back ("1, 2, 13, 14, 16"; this is 1).
   // A look only: nothing is taken, the snack rule ("grab one snack") is untouched. The snack's name is SNACK.name.
-  { id: "button-tin", who: "button", text: "LOOK · tin", status: "needs-yes", source: "new 2026-12-08: the existing LOOK · <thing> pattern on the tin (the old button was OPEN · tin); needs Brian's yes" },
+  { id: "button-tin", who: "button", text: "LOOK · tin", status: "approved", source: "Brian 2026-12-08, PR #213: \"Yes, LOOK · tin\" (the existing LOOK · <thing> pattern on the tin; the old button was OPEN · tin)" },
   { id: "sq-tin", who: "sq", text: `Mops's emergency ${SNACK.name}!`, status: "approved", source: "Brian 2026-12-08, Snack Quest Chat: \"1, 2, 13, 14, 16\" (N17, the removed hall jokes; this is 1), the original words from commit 2dfe6ffc" },
   { id: "sq-label", who: "sq", text: "Fragile. I ain't fragile!", status: "approved", source: "Brian 2026-11-30, Snack Quest Chat: his own wording (\"Yes, build all\")" },
 ]);

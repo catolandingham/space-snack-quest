@@ -81,7 +81,7 @@ Brian, 2026-11-30: "if I click on stars cakes poster, it should explain briefly 
 | The desk, when the homework is not the goal | Squatch | Homework. Later. Much later. | Approved (Brian 2026-11-30) |
 | At the desk | Button | LOOK · desk | Approved (Brian 2026-11-30, "Yes to both") |
 | The snack tin on the desk (not on Day 1 home alone, where the desk is the homework) | Squatch | Mops's emergency Stars Cakes! | Approved (Brian 2026-12-08, "1, 2, 13, 14, 16": one of the removed hall jokes, word for word) |
-| Just right of the desk | Button | LOOK · tin | NEEDS BRIAN'S YES (new 2026-12-08; the old button was OPEN · tin) |
+| Just right of the desk | Button | LOOK · tin | Approved (Brian 2026-12-08, PR #213: "Yes, LOOK · tin") |
 | The FRAGILE · THIS SIDE UP label: on Day 2 a tap anywhere on the crate bed, or one tap on POOP (Brian 2026-11-30: "fragile label should be anywhere on the bed, and poop is what requires specfiic double tap"); not on Day 1, where the bed is FLOP · bed's ("Agreed") | Squatch | Fragile. I ain't fragile! | Approved (Brian 2026-11-30, his wording) |
 | In front of the crate bed (Day 2) | Button | LOOK · label | Approved (Brian 2026-11-30, "Yes to both") |
 
