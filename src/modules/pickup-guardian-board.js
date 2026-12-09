@@ -20,6 +20,7 @@
 import { VENT_ROOM } from "./escape-place.js";
 import { PK_VENT } from "./pickup-place.js";
 import { drawNamedGlow } from "./named-glow.js";
+import { roomImage } from "./picture-cutout.js";
 import { gbMopsPose, gbDrawBoard, gbDrawNote, gbImpact, gbGrateEyes, gbBoardCorners, GB_BOARD_MID, GB_NOTES, GB_MARK_FOR } from "./pickup-guardian-board-art.js";
 
 /** The steps, in order (pickup.js PK_RESTART_TO sends each back to "tovent"). */
@@ -34,13 +35,19 @@ export const GB_PICTURE = "docs/locked-rooms/vent-room-empty-v3.png";
 //             in front, left of the desk; clear of the desk's cut-out box (room-model.js VENT_BASELINES.desk, x 552 on), which
 //             is painted over anyone behind the desk
 //   notes     the two notes the hooves knock off (GB_NOTES: the bottom row's third and fourth) and where each lands on the floor
-//   sqTo      where Squatch stops when he comes in, short of Mops
+//   sqPath    Squatch's walk from the grate to the search wall before his line (Brian 2026-12-08 on PR #208: "he should walk to
+//             board before he says 'you really did look for other sasquatches'"): behind Mops along the back of the floor, then
+//             along the floor behind the desk to under the wall's left part (VENT_ROOM.wall x 560 to 940), facing it. It keeps
+//             to the back of the floor (y 440 to 450), clear of the caddy (y 476 on), the heap (y 517 on) and the desk (its feet
+//             at y 598 to 606; behind it the desk top crosses his middle, as it does Mops's)
+//   sqTo      where that walk ends
 export const GB_PLACE = Object.freeze({
   say: Object.freeze({ x: 320, y: 466 }),
   hit: Object.freeze({ x: 440, y: 466 }),
   heap: Object.freeze({ x: 366, y: 636, rot: Math.PI - 0.07 }),
   notes: Object.freeze([Object.freeze({ i: 6, x: 176, y: 604, rot: 0.42 }), Object.freeze({ i: 7, x: 126, y: 628, rot: -0.3 })]),
-  sqTo: Object.freeze({ x: 220, y: 466 }),
+  sqPath: Object.freeze([Object.freeze({ x: 330, y: 440 }), Object.freeze({ x: 610, y: 448 })]),
+  sqTo: Object.freeze({ x: 610, y: 448 }),
 });
 // The headbutt's clock (seconds from its start). PLACEHOLDERS. `pounds`: the two hoof strikes; `snap`/`hit`: the head-butt's
 // snap forward and the moment of contact; `stop`: how long he holds still on it (the hard stop); `land`: the board on the floor.
@@ -162,7 +169,8 @@ export function gbFrame(t) {
  * pick), wait, bridgeWalk, glow is drawn here.
  */
 export function createGuardianBoard({ E, L, go, sayP, sfx, pick, wait, bridgeWalk }) {
-  const pic = (src) => (typeof Image !== "undefined" ? Object.assign(new Image(), { src }) : null);
+  // (asked for with CORS like every room picture, picture-cutout.js roomImage: the desk cut-out is cut from v3 on preview hosts)
+  const pic = (src) => roomImage(src);
   const v2 = pic(VENT_ROOM.picture),
     v3 = pic(GB_PICTURE);
   const ready = (p) => !!(p && p.complete && p.naturalWidth);
@@ -236,6 +244,8 @@ export function createGuardianBoard({ E, L, go, sayP, sfx, pick, wait, bridgeWal
     comeIn();
     if (step === "marswall") return e.queue(rest(then));
     e.place("sq", GB_PLACE.sqTo.x, GB_PLACE.sqTo.y);
+    e.face("sq", 1);
+    e.face("mops", 1);
     go("nod");
     l.gb.nodT = 0;
     e.queue([e.until((dt) => (L().gb.nodT += dt || 0) >= GB_PACE.nod + 0.3), e.run(() => then())]);
@@ -243,8 +253,8 @@ export function createGuardianBoard({ E, L, go, sayP, sfx, pick, wait, bridgeWal
   const rest = (then) => {
     const e = E();
     return [
-      ...bridgeWalk("sq", [GB_PLACE.sqTo]),
-      e.run(() => (e.face("sq", 1), (L().gb.glow = true))),
+      ...bridgeWalk("sq", GB_PLACE.sqPath),
+      e.run(() => (e.face("sq", 1), e.face("mops", 1), (L().gb.glow = true))),
       ...sayP("sq", "sq-really-looked"),
       e.run(() => ((L().gb.glow = false), go("nod"), (L().gb.nodT = 0))),
       e.until((dt) => (L().gb.nodT += dt || 0) >= GB_PACE.nod + 0.3),
@@ -307,7 +317,8 @@ export function createGuardianBoard({ E, L, go, sayP, sfx, pick, wait, bridgeWal
     if (l.step !== "headbutt" && l.step !== "marswall") return false;
     const f = frameOf(l);
     if (!f.mops.pose) return l.step === "headbutt" ? (e.drawMopsOn(ctx, m.x, m.y, km, { f: f.mops.f, walk: f.mops.walk }), { walk: true }) : false;
-    return (posed = gbMopsPose(ctx, e, { x: m.x, y: m.y, k: km, f: f.mops.f, ...f.mops.pose, beard: f.mops.beard }));
+    // (after the headbutt he turns as the story turns him: to the grate as Squatch comes in, then to Squatch at the wall)
+    return (posed = gbMopsPose(ctx, e, { x: m.x, y: m.y, k: km, f: l.step === "headbutt" ? f.mops.f : m.f || -1, ...f.mops.pose, beard: f.mops.beard }));
   }
   return { start, jump, picture, drawWall, depthItems, drawFront, drawMops, frame: gbFrame, owns: (step) => GB_STEPS.includes(step) };
 }

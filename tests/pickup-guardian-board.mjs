@@ -194,9 +194,12 @@ g.check("the escape night still paints v2; pickup day's v3 is its own file", VEN
       // -- after: the board off the wall, the heap, the search wall (Squatch's line up, the glow on: the wall compared without the flyers' glow)
       const steps0 = d().steps.length;
       for (let i = 0; i < 200 && L().step !== "marswall"; i++) tick(0.05);
-      for (let i = 0; i < 100 && !(n.cur && n.cur.k === "bub"); i++) tick(0.05);
+      // his walk to the search wall, every 0.05 s, until his line starts
+      const walk = [];
+      for (let i = 0; i < 300 && !(n.cur && n.cur.k === "bub"); i++) (tick(0.05), walk.push({ x: Math.round(e.pos("sq").x), y: Math.round(e.pos("sq").y), f: e.pos("sq").f }));
+      out.walk = walk;
       grab();
-      out.mars = { step: L().step, line: say(), by: n.cur && n.cur.b.who, glow: d().drew.gb && d().drew.gb.glow, sq: { x: Math.round(e.pos("sq").x), f: e.pos("sq").f }, picture: d().drew.picture };
+      out.mars = { step: L().step, line: say(), by: n.cur && n.cur.b.who, glow: d().drew.gb && d().drew.gb.glow, sq: { x: Math.round(e.pos("sq").x), y: Math.round(e.pos("sq").y), f: e.pos("sq").f }, mopsF: e.pos("mops").f, picture: d().drew.picture };
       said.push(say());
       ((n.bt = 1), ss.opTap(), tick(0.05));
       // after (in the nod: no bubble over the wall)
@@ -221,7 +224,11 @@ g.check("the escape night still paints v2; pickup day's v3 is its own file", VEN
       // -- the nod, no words; the search wall as v2 with nothing over it
       out.nod = { step: L().step, line: say() };
       tick(0.2);
+      // (drawn a moment without Squatch, who now stands in front of the wall's bottom edge)
+      e.set("sqPose", "hidden");
       const N = grab();
+      e.set("sqPose", "stand");
+      grab();
       out.wall = differ(N, R2, { x0: VENT_ROOM.wall.x0 + 4, y0: VENT_ROOM.wall.y0 + 4, x1: VENT_ROOM.wall.x1 - 4, y1: VENT_ROOM.wall.y1 - 4 }, 40).share;
       for (let i = 0; i < 400 && !(n.cur && n.cur.k === "bub"); i++) tick(0.05);
       // the vent room goes on: its three lines
@@ -251,8 +258,20 @@ g.check("the escape night still paints v2; pickup day's v3 is its own file", VEN
   g.check("the heap: on the floor at the front, against the bottom edge, left of the desk, nothing of it in the desk's cut-out box", r.heap.n > 3000 && r.heap.y1 >= 636 && r.heap.x1 < DESK.x && r.heap.x1 > DESK.x - 60 && r.inDesk === 0, { heap: r.heap, inDesk: r.inDesk });
   g.check("the two knocked-off notes end on the floor", Array.isArray(r.notesEnd) && r.notesEnd.length === 2 && r.notesEnd.every((w) => w === "floor"), r.notesEnd);
   g.check("Squatch comes in and faces the search wall: \"You really did look for other Sasquatches.\", the flyers glowing white while it shows", r.mars.step === "marswall" && r.mars.line === W["sq-really-looked"].text && r.mars.by === "sq" && r.mars.glow && r.mars.sq.f === 1, r.mars);
+  {
+    // (Brian 2026-12-08 on PR #208: "he should walk to board before he says 'you really did look for other sasquatches'")
+    const W0 = VENT_ROOM.wall,
+      end = r.mars.sq,
+      desk = { x0: DESK.x, x1: DESK.x + DESK.w, y0: DESK.back, y1: DESK.y + DESK.h }, // (the desk's feet on the floor: its back line to its front)
+      heap = r.heap,
+      inside = (p, b) => p.x >= b.x0 && p.x <= b.x1 && p.y >= b.y0 && p.y <= b.y1;
+    g.check("Squatch walks from the grate to the search wall before his line (he moves at least 300 px)", r.walk.length > 5 && end.x - r.walk[0].x >= 300, { from: r.walk[0], to: end, samples: r.walk.length });
+    g.check("when his line starts his feet are under the search wall (its x span) and he faces it", end.x >= W0.x0 && end.x <= W0.x1 && end.f === 1, { end, wall: W0 });
+    g.check("his walk never crosses the desk's feet on the floor or the board heap", r.walk.every((p) => !inside(p, desk) && !inside(p, heap)), { desk, heap, path: r.walk.filter((_, i) => i % 6 === 0) });
+    g.check("Mops turns to him as he speaks", r.mars.mopsF === 1, r.mars.mopsF);
+  }
   g.check("the nod has no words", r.nod.step === "nod" && r.nod.line === "", r.nod);
-  g.check("the search wall (HAVE YOU SEEN?, the crossed-out planets, MARS, the baby photo) is v2's, unchanged", r.wall < 0.01, r.wall);
+  g.check("the search wall (HAVE YOU SEEN?, the crossed-out planets, MARS, the baby photo) is v2's, unchanged (Squatch left out of that frame)", r.wall < 0.01, r.wall);
   g.check("the lines in order: Mops's, Squatch's, then the vent room's three", r.said.join("|") === order(["mops-wait-here", "sq-really-looked", "sq-open-every", "mops-goats-through", "sq-make-goat"]).join("|"), r.said);
   g.check("the steps in order", ["grate", "headbutt", "marswall", "nod", "stroke"].every((s, i, a) => r.steps.indexOf(s) >= 0 && (i === 0 || r.steps.indexOf(s) > r.steps.indexOf(a[i - 1]))), r.steps);
   g.check("no page errors", errors.length === 0, errors);

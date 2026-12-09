@@ -8,7 +8,7 @@
  * everyone in front of it is drawn after. (The crates in the bay are drawn by the game itself, each in the list by its
  * own feet already; the picture has no crates.)
  */
-import { pictureCutout } from "./picture-cutout.js";
+import { pictureCutout, roomImage } from "./picture-cutout.js";
 import { nightPictureFor } from "./night-look.js";
 
 /** The bay pictures by the older program's names (12-ch1-redesign.js LOCKED_ROOMS), for beats that paint them by name. */
@@ -22,7 +22,7 @@ const bayImgs = new Map();
 /** The bay picture called `id`, loaded once (null outside a page). */
 export function bayPicture(id) {
   if (typeof Image === "undefined" || !BAY_FILES[id]) return null;
-  bayImgs.has(id) || bayImgs.set(id, Object.assign(new Image(), { src: BAY_FILES[id] }));
+  bayImgs.has(id) || bayImgs.set(id, roomImage(BAY_FILES[id]));
   return bayImgs.get(id);
 }
 
