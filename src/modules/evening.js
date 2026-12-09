@@ -103,6 +103,7 @@ import { adultPxFor } from "./room-sizes.js";
 import { findPath } from "./tap-path.js";
 import { homeLookSpots } from "./home-looks.js";
 import { ballRuleOf, withinBallRadius, ballTimes, ballTimeReached, ballFirstReached } from "./ball-rule.js";
+import { day2CounterRecord, drawDay2Counter, DAY2_COUNTER_Y } from "./day2-counter.js";
 
 export const EVENING_ID = "ch1-evening";
 /** The steps the player controls (ch1Step "ev-<step>"), in order. */
@@ -2513,6 +2514,8 @@ export function createEvening(bridge) {
       extra.push({ y: sq.y, f: () => e.ball.drawOn(ctx0, sq.x, ballDrawn.y, bk) });
     }
     s.pose === "ball" && e.ball && extra.push({ y: sq.y, f: () => e.ball.drawOn(ctx0, sq.x, sq.y - 16 * (k / 1.65), k / 1.65) });
+    // the counter's end: what the party left on it, empty if he took every snack (N9, day2-counter.js)
+    extra.push({ y: DAY2_COUNTER_Y, f: () => drawDay2Counter(ctx0, day2CounterRecord(bridge)) });
     return {
       t,
       picture: hallPic,

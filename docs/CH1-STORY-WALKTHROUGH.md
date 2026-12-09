@@ -32,7 +32,7 @@
 | 350–358 | ### 24. Mops forgot his lunch |
 | 359–365 | ### 25. Sneak the lunch to Mops |
 | 366–375 | ### 26. "My lunch! You're the best." |
-| 376–384 | ### 27. One snack, behind the counter |
+| 376–384 | ### 27. One snack, behind the counter (dropped, N9) |
 | 385–395 | ### 28. The ship is coming |
 | 396–402 | ### 29. Walk to the loading bay |
 | 403–409 | ### 30. The robots arrive |
@@ -373,13 +373,13 @@ Mops is at work. Squatch is home alone.
 - **Player:** Give Mops the lunch.
 <sub>P2 B17-02/03 · Brian note P20 · v1 beat 21</sub>
 
-### 27. One snack, behind the counter
+### 27. One snack, behind the counter (dropped, N9)
 - **Where:** Party hall snack bar, behind the counter
 - **Who:** Squatch, Mops, bartender and guests nearby
-- **What happens:** Mops walks Squatch back toward home. They stop at the snack bar. They stay behind the counter because other people are around. Squatch grabs exactly one snack.
+- **What happens:** DROPPED 2026-12-08 (N9; Brian 2026-12-04: "What if we just dropped getting snack on day 2 enitrely? I think it reads dumb."). Mops walks Squatch back toward home. They stop behind the snack bar's counter because other people are around, and beat 28 starts there. No snack is taken. The counter's end shows what the party left on it: empty if he took every snack on Day 1.
 - **Words:**
-  - Mops: "I know you, Squatch, you're probably hungry... you know the rule, grab one snack." *(pending)*
-- **Player:** Take one snack without being seen.
+  - Mops: "I know you, Squatch, you're probably hungry... you know the rule, grab one snack." *(removed with the beat)*
+- **Player:** Nothing here; beat 28 follows.
 <sub>S24 R9 · Brian note P16-20 · v1 beat 22</sub>
 
 ### 28. The ship is coming

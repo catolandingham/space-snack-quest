@@ -1,6 +1,8 @@
 /**
- * The lunch sneak, Chapter 1 beats 25 to 27 (docs/CH1-STORY-WALKTHROUGH.md): sneak the lunch to Mops, "My lunch!
- * You're the best.", and one snack behind the counter. It follows the home morning (TAKE · lunch, home-morning.js,
+ * The lunch sneak, Chapter 1 beats 25 and 26 (docs/CH1-STORY-WALKTHROUGH.md): sneak the lunch to Mops, "My lunch!
+ * You're the best.", then back behind the counter for beat 28. Beat 27, one snack behind the counter, is dropped
+ * (N9, Brian 2026-12-04: "What if we just dropped getting snack on day 2 entirely? I think it reads dumb."); the
+ * counter's end shows what the party left on it (day2-counter.js). It follows the home morning (TAKE · lunch, home-morning.js,
  * through 14-ch1-day2.js ch1TakeLunch) and hands over to beat 28 as it is today (the PA, 14-ch1-day2.js ch1ShipCall).
  * What the player sees, step by step (plan reviewed by Fable 2026-11-26; every word from lunch-sneak-lines.js, every
  * place and number from lunch-sneak-place.js, every new drawing from lunch-sneak-art.js):
@@ -23,21 +25,17 @@
  *           heart, "My lunch! You're the best." (NEXT), then the wordless cutaway: Mops eats the lunch, then the bag.
  *   back    "Squatch: go on"; Mops waits in the left doorway, which is outlined; walking there takes them both back
  *           into the hall, down behind the snack counter, where Squatch ducks into his ball (the L2 ball, as ROLL ·
- *           ball; only the counter's guest is near).
- *   one     the counter guest's cone lies over the ducked Squatch and stays grey; the plate of snack cakes has its dashed line and
- *           Mops says "...you know the rule, grab one snack." (NEXT).
- *   snack   "Squatch: grab one snack"; TAKE · snack (first offered as the guest turns away): he stands up, reaches,
- *           takes the top pie and ducks. Seen while up: the pie stays on the plate and the same capture rule runs.
- *   chew    wordless: he eats it. Then beat 28, unchanged.
+ *           ball; only the counter's guest is near). Then beat 28 at once (handoff), unchanged.
  * Its progress lives in the game-state field ch1Lunch, and ch1Step is "lu-<step>" at each step the player controls,
  * so the step restart (↺, 20-ch2.js) brings back the step he is on.
  */
-import { LUNCH_PLACES, DOOR_WAY, WATCHERS, WANDERERS, wandererNow, COUNTER_WATCHER, COUNTER_WATCHER_WALKOUT, RHYTHM, RHYTHM_LENGTH, watcherNow, AISLE, COUNTER_SPOTS, HALLWAY_SPOTS, LUNCH_SOLIDS, LUNCH_BOUNDS, LUNCH_PACE, LUNCH_SIZES } from "./lunch-sneak-place.js";
+import { LUNCH_PLACES, DOOR_WAY, WATCHERS, WANDERERS, wandererNow, COUNTER_WATCHER, COUNTER_WATCHER_WALKOUT, RHYTHM, RHYTHM_LENGTH, watcherNow, AISLE, COUNTER_SPOTS, HALLWAY_SPOTS, LUNCH_SOLIDS, LUNCH_BOUNDS, LUNCH_PACE } from "./lunch-sneak-place.js";
 import { createSneakCarry, setSneakCarryMind, notePlayScreen } from "./sneak-carry.js";
 import { setDuckHold } from "./duck-hold.js";
 import { lunchWords } from "./lunch-sneak-lines.js";
 import { plaqueLookSpots } from "./hall-plaque-look.js";
-import { drawCrates, drawPlate, drawLunchGoalLine, drawHeart, drawBagInPaw, drawReach, drawPie, sqPawAt, pieY, BAG_IN_HALL, drawWetStreaks, drawLookCone, drawHeartsUp } from "./lunch-sneak-art.js";
+import { drawCrates, drawLunchGoalLine, drawHeart, drawBagInPaw, sqPawAt, BAG_IN_HALL, drawWetStreaks, drawLookCone, drawHeartsUp } from "./lunch-sneak-art.js";
+import { day2CounterRecord, drawDay2Counter, DAY2_COUNTER_Y } from "./day2-counter.js";
 import { drawMopBucketBack, drawMopBucketFront } from "./mop-bucket.js";
 import { drawHeartCone } from "./party-free-art.js";
 import { drawLunchBag } from "./home-morning-art.js";
@@ -68,7 +66,7 @@ export const LUNCH_ID = "ch1-lunch";
 export const LUNCH_EAT_ID = "lunch";
 export const EAT_SOUNDS = Object.freeze([...LUNCH_EAT.bites.map((t) => [t, "chomp"]), ...LUNCH_EAT.bagBites.map((t) => [t, "crunch"])]);
 // The steps the player controls (ch1Step "lu-<step>"), in order.
-export const LUNCH_STEPS = Object.freeze(["plant", "crate", "door", "give", "back", "snack"]);
+export const LUNCH_STEPS = Object.freeze(["plant", "crate", "door", "give", "back"]);
 // Who says who saw him on the LOCKUP card: every guest is "A tourist", as at the party (party.js WITNESS).
 const WHO = "who-tourist",
   WHERE = "where-hall";
@@ -183,9 +181,6 @@ export function createLunchSneak(bridge) {
     pose: "stand",
     hideAt: "",
     bag: "paw",
-    pies: 3,
-    pie: "plate",
-    grab: null,
     heart: -1,
     alarm: null,
     people: freshPeople(false),
@@ -450,63 +445,12 @@ export function createLunchSneak(bridge) {
         L().pose = "ducked";
         e.set("sqPose", "stand");
         L().counterT = 0;
-        go("one", { oneAt: e.time() });
+        // (no snack here any more, N9: beat 28 starts as soon as they are behind the counter)
+        handOff();
       }),
-      // Mops's one-snack line (Brian 2026-11-26, approved word for word), waiting for NEXT, while the guest at the
-      // counter looks over him (the cone stays grey); TAKE · snack comes up as that guest turns away.
-      e.say("mops", lunchWords("mops-one-snack")),
-      e.until(() => watcherNow(COUNTER_WATCHER, L().counterT).phase === "away"),
-      e.run(() => (go("snack"), control("chip-snack"))),
     ]);
   }
 
-  // ---------- beat 27: one snack ----------
-  function takeSnack() {
-    const e = E(),
-      l = L();
-    if (l.grab || l.pies < 3) return;
-    e.set("ctrl", false);
-    e.set("act", null);
-    e.still("sq");
-    l.grab = { t: 0 };
-    l.pose = "up";
-    chip("");
-    go("grab");
-  }
-  // Seen while he is up: the pie goes back, he ducks, and the one capture rule runs.
-  function grabSeen(w) {
-    const l = L();
-    l.grab = null;
-    // the pie goes back on the plate (none taken)
-    l.pie = "plate";
-    l.pies = 3;
-    l.pose = "ducked";
-    go("snack");
-    raise(w);
-    E().set("ctrl", true);
-  }
-  function grabTick(dt) {
-    const e = E(),
-      l = L(),
-      P = LUNCH_PACE,
-      g = l.grab;
-    g.t += dt;
-    const reachEnd = P.up + P.reach;
-    if (l.pie === "plate" && g.t >= reachEnd) ((l.pie = "paw"), (l.pies = 2), sound.effect("grab"));
-    if (g.t >= reachEnd + P.back) l.pose = "ducked";
-    if (g.t >= reachEnd + P.back + P.down) {
-      l.grab = null;
-      go("chew", { chewAt: e.time() });
-      sound.morning("chomp");
-      e.queue([
-        e.until(() => e.time() - L().chewAt >= P.chew),
-        e.run(() => {
-          L().pie = "eaten";
-          handOff();
-        }),
-      ]);
-    }
-  }
   function handOff() {
     const e = E();
     // (drawn ducked only while he is still at his place behind the counter: view())
@@ -587,8 +531,7 @@ export function createLunchSneak(bridge) {
       calmDone() {
         const q = L();
         // (beat 28's walk out behind the counter keeps its own goal: loading-bay.js counterTick)
-        if (q.step === "handoff") return;
-        if (q.counter) return chip("chip-snack");
+        if (q.step === "handoff" || q.counter) return;
         // hidden through the search in a place further on than he had reached: the glow moves past it
         const k = q.hideAt === "crate" ? 2 : q.hideAt === "plant" ? 1 : 0;
         k > q.reached && ((q.reached = k), go(k === 1 ? "crate" : "door"));
@@ -616,12 +559,12 @@ export function createLunchSneak(bridge) {
     if (l.step === "handoff" && !inHall()) return void (l.step = "done");
     reachWalkTick(e, spots()); // a tap's walk to a thing stops in its reach (the next tap does it)
     // Out of the aisle behind the counter he is standing again (the counter hides him only there).
-    if (l.pose === "ducked" && l.step !== "grab" && free && !inAisle(e.pos("sq"))) ((l.pose = "stand"), e.set("sqPose", "stand"));
+    if (l.pose === "ducked" && free && !inAisle(e.pos("sq"))) ((l.pose = "stand"), e.set("sqPose", "stand"));
     // Ducked he stays put (Brian 2026-11-28): the walk is held (duck-hold.js), and the first push only stands him up here.
     // `stoodUp` keeps the loading bay from ducking him again while he stands in the aisle (loading-bay.js counterTick).
     !inAisle(e.pos("sq")) && (l.stoodUp = false);
     // (held on the very frame of the push too, whichever of the walk and this tick runs first)
-    const duckHeld = l.pose === "ducked" && l.step !== "grab" && free && inHall();
+    const duckHeld = l.pose === "ducked" && free && inHall();
     duckHeld && e.steering() && ((l.pose = "stand"), (l.stoodUp = true), e.set("sqPose", "stand"));
     setDuckHold(duckHeld);
     // Steering steps him out of a hiding place (as at the party).
@@ -630,12 +573,10 @@ export function createLunchSneak(bridge) {
       l.hideAt = "";
       e.set("sqPose", "stand");
     }
-    // The grab at the counter.
-    l.grab && l.step === "grab" && grabTick(dt);
     // Sight: whoever's cone holds him shows "?", then "!" after SEEN_TOO_LONG_SECONDS, and the alarm starts.
     const s = sqPoint(),
       showing = {};
-    const watching = inHall() && !l.alarm && (free || l.step === "grab") && (l.pose === "stand" || l.pose === "up");
+    const watching = inHall() && !l.alarm && free && l.pose === "stand";
     if (watching) {
       const seen = coneList(l).find((c) => coneSees(c, s));
       if (!seen) ((l.seenBy = ""), (l.seenT = 0));
@@ -644,7 +585,7 @@ export function createLunchSneak(bridge) {
         l.seenBy = seen.id;
         if (l.seenT >= SEEN_TOO_LONG_SECONDS) {
           const w = watchers(l).find((q) => q.id === seen.id);
-          l.step === "grab" ? grabSeen(w) : raise(w);
+          raise(w);
         }
       }
     } else ((l.seenBy = ""), (l.seenT = 0));
@@ -785,22 +726,19 @@ export function createLunchSneak(bridge) {
     // (the plaque's LOOK comes after the goal's own spot, so the goal wins the big button; hall-plaque-look.js)
     if (e.room() === "passage" && l.step === "give") return [reachSpot("lu-give", "button-give", mopsBox(), give), ...(standing ? plaqueLookSpots(bodyWidth(sqScale())) : [])];
     if (e.room() === "passage" && l.step === "back") return [spot("lu-back", "", { x: HALLWAY_SPOTS.back.x, y: HALLWAY_SPOTS.back.y, r: HALLWAY_SPOTS.back.r }, null, null), ...(standing ? plaqueLookSpots(bodyWidth(sqScale())) : [])];
-    if (inHall() && l.step === "snack" && !l.alarm && l.pies === 3) return [reachSpot("lu-snack", "button-snack", plateBox(), takeSnack)];
     return [];
   }
-  const plateBox = () => ({ x0: COUNTER_SPOTS.plate.x - LUNCH_SIZES.plate.w / 2, x1: COUNTER_SPOTS.plate.x + LUNCH_SIZES.plate.w / 2, y0: pieY(2) - 20, y1: COUNTER_SPOTS.plate.y + LUNCH_SIZES.plate.h / 2 });
 
   // ---------- drawing ----------
   // What glows now: in the sneak only the hallway doorway (Brian 2026-11-26, lunch note 0:38); during an alarm every
-  // hiding place (the one capture rule: "Squatch: hide"); behind the counter the plate.
+  // hiding place (the one capture rule: "Squatch: hide"). Behind the counter nothing (no snack there, N9).
   function glowing(l) {
     const e = E();
-    if (!e.get("ctrl") && l.step !== "one") return [];
+    if (!e.get("ctrl")) return [];
     if (inHall() && !l.counter) {
       if (l.alarm) return l.alarm.phase === "calm" ? [] : [LUNCH_PLACES.plant.thing, LUNCH_PLACES.crate.box];
       return [LUNCH_PLACES.door.box];
     }
-    if (inHall() && (l.step === "one" || l.step === "snack") && !l.alarm && l.pies === 3) return [plateBox()];
     return [];
   }
   function view(l, ctx0) {
@@ -835,13 +773,13 @@ export function createLunchSneak(bridge) {
     // (the crates are not one of those: he hides in them as eyes at their seam, Brian 2026-11-26 lunch note 0:13, the crate-eyes decision as logged in DECISIONS.md; the audit of 2026-12-04 found the ball drawn behind the stack and the gap blank)
     const balled = l.pose === "ball" || ducked;
     balled && e.ball && extra.push({ y: s.y, f: () => e.ball.drawOn(ctx0, s.x, s.y - 16 * (k / 1.65), k / 1.65) });
-    l.counter && extra.push({ y: COUNTER_SPOTS.plate.y, f: () => drawPlate(ctx0, l.pies) });
+    // the counter's end: what the party left on it, empty if he took every snack (N9, day2-counter.js)
+    extra.push({ y: DAY2_COUNTER_Y, f: () => drawDay2Counter(ctx0, day2CounterRecord(bridge)) });
     // The one highlight (the dashed gold line, no glow; Brian 2026-11-26) round what `glowing` names, drawn just after
-    // the thing at its depth (so the crates and the plate do not cover it): the hallway doorway's line is the goal mark
-    // (drawRoom, markGoal); the plate's is its traced goal outline (drawn here while Mops says his line and there is no
-    // control yet; with control the goal mark draws it); during an alarm the plant's traced outline and a line round
-    // the crates. Never over Squatch while he stands there.
-    const me = l.pose === "stand" || l.pose === "up" ? { x0: s.x - 40 * (k / 1.65), x1: s.x + 40 * (k / 1.65), y0: s.y - 90 * (k / 1.65), y1: s.y + 6 } : null;
+    // the thing at its depth (so the crates do not cover it): the hallway doorway's line is the goal mark (drawRoom,
+    // markGoal); during an alarm the plant's traced outline and a line round the crates. Never over Squatch while he
+    // stands there.
+    const me = l.pose === "stand" ? { x0: s.x - 40 * (k / 1.65), x1: s.x + 40 * (k / 1.65), y0: s.y - 90 * (k / 1.65), y1: s.y + 6 } : null;
     // In reach, the thing's line brightens and pulses (act-spot.js; fix 33, Brian 2026-11-28): drawn again over itself.
     const near = (id) => inReach(spots().find((q) => q.id === id), s),
       lit = (id, draw) => () => (draw(), drawReachPulse(ctx0, t, near(id), draw) && pulsed.push(id));
@@ -850,28 +788,10 @@ export function createLunchSneak(bridge) {
       if (b === LUNCH_PLACES.door.box) continue;
       if (b === LUNCH_PLACES.plant.thing) extra.push({ y: b.y1 + 0.5, f: lit("lu-plant", () => bridge.drawGoalOutline(ctx0, "hall", "hide", picture, t, [me])) });
       else if (b === LUNCH_PLACES.crate.box) extra.push({ y: b.y1 + 0.5, f: lit("lu-crate", () => drawLunchGoalLine(ctx0, b, t)) });
-      else if (!e.get("ctrl")) extra.push({ y: COUNTER_SPOTS.plate.y + 0.5, f: () => bridge.drawGoalOutline(ctx0, "hall", "lu-snack", picture, t, [me]) });
-      // (with control the goal mark draws the plate's line; in reach it brightens here)
-      else extra.push({ y: COUNTER_SPOTS.plate.y + 0.5, f: () => drawReachPulse(ctx0, t, near("lu-snack"), () => bridge.drawGoalOutline(ctx0, "hall", "lu-snack", picture, t, [me])) && pulsed.push("lu-snack") });
     }
     // what he carries: the lunch bag in his paw on the way to Mops
     !l.counter && !hidden && l.bag === "paw" && extra.push({ y: s.y + 0.5, f: () => drawBagInPaw(ctx0, s.x, s.y, s.f || 1, k) });
     // (ducked behind the counter he is in his ball: drawn above with the other hiding places; Brian 2026-11-26)
-    // standing up at the counter, reaching over for a pie
-    if (l.pose === "up" && l.grab) {
-      const P = LUNCH_PACE,
-        g = l.grab.t,
-        top = { x: COUNTER_SPOTS.plate.x, y: pieY(2) },
-        paw = sqPawAt(s.x, s.y, s.f || -1, k),
-        out = g < P.up ? 0 : g < P.up + P.reach ? (g - P.up) / P.reach : Math.max(0, 1 - (g - P.up - P.reach) / P.back),
-        hand = { x: paw.x + (top.x - paw.x) * out, y: paw.y + (top.y - paw.y) * out };
-      extra.push({ y: s.y + 0.6, f: () => (drawReach(ctx0, s.x, s.y, s.f || -1, k, hand.x, hand.y), l.pie === "paw" && drawPie(ctx0, hand.x, hand.y)) });
-    }
-    if (l.step === "chew") {
-      const u = Math.min(1, (t - (l.chewAt || t)) / LUNCH_PACE.chew),
-        paw = sqPawAt(s.x, s.y - 14, s.f || -1, k);
-      u < 1 && extra.push({ y: s.y + 0.6, f: () => drawPie(ctx0, paw.x, paw.y, 1 - u * 0.85) });
-    }
     // Mops: mopping in the hallway doorway at the start; behind the counter with him in beat 27
     const m = l.mops;
     m && extra.push({ y: m.y, f: () => mopsInDoor(ctx0, m, t) });
@@ -893,11 +813,11 @@ export function createLunchSneak(bridge) {
       // (Brian 2026-11-28, "B": "follow the rule everywhere: cones fade while he's hidden, and show only when he's
       // near"; every cone by the nearness rule, party-watch.js coneShowFor, no longer every cone whole)
       noteCone: (c) => e.noteCone(c),
-      unseen: !(e.get("ctrl") && !e.current()) && l.step !== "grab",
+      unseen: !(e.get("ctrl") && !e.current()),
       vent: true, // (the hall's floor vent is on in the lunch sneak too: party-vent.js, Brian 2026-12-07)
       tufts: ventTufts(l, HALL.vent),
       vacuum: ventVacuum(l, HALL.vent),
-      squatch: hidden || ducked || l.pose === "up" ? (l.pose === "up" ? { x: s.x, y: s.y, f: s.f || -1, walk: 0, pose: "stand" } : { x: s.x, y: s.y, pose: "hidden" }) : { x: s.x, y: s.y, f: s.f || 1, walk: e.walkPhase(), pose: "stand" },
+      squatch: hidden || ducked ? { x: s.x, y: s.y, pose: "hidden" } : { x: s.x, y: s.y, f: s.f || 1, walk: e.walkPhase(), pose: "stand" },
       // (tests: how he is drawn low, "ball" when ducked or rolled up)
       low: ducked || l.pose === "ball" ? "ball" : "",
       eyes: hidden && l.hideAt === "plant" ? { ...LUNCH_PLACES.plant.eyes } : hidden && l.hideAt === "crate" ? { ...LUNCH_PLACES.crate.eyes } : null,
@@ -983,7 +903,7 @@ export function createLunchSneak(bridge) {
       if (["walkin"].includes(l.step)) return (start(), true);
       if (["tohall", "arrive", "given"].includes(l.step)) return (jump("give"), true);
       if (["mopsBack"].includes(l.step)) return (jump("back"), true);
-      if (["tocounter", "one", "grab", "chew"].includes(l.step)) return (jump("snack"), true);
+      if (["tocounter"].includes(l.step)) return (jump("back"), true);
       return false;
     },
     jump,
@@ -1095,14 +1015,14 @@ export function createLunchSneak(bridge) {
     },
     /**
      * The hall after the lunch (the older program draws it, 12-ch1-redesign.js drawCh1DayHall): the crates are still
-     * there, and the plate on the counter's end has the snack cakes he left on it.
+     * there, and the counter's end shows what the party left on it (N9, day2-counter.js).
      */
     drawProps(ctx) {
       const l = L(),
         e = E();
       if (!l || live() || !e.get("ch1Day2") || !inHall()) return;
       drawCrates(ctx);
-      drawPlate(ctx, l.pies);
+      drawDay2Counter(ctx, day2CounterRecord(bridge));
     },
     /** The hallway's own solid while the sneak is on: his bucket (the older program draws that room). */
     extraSolids(r) {
@@ -1126,7 +1046,7 @@ export function createLunchSneak(bridge) {
     /** Tests: true when a cone holds Squatch standing where he is now (the game's own sight test). */
     seenNow() {
       const l = live();
-      return !!l && inHall() && (l.pose === "stand" || l.pose === "up") && coneList(l).some((c) => coneSees(c, sqPoint()));
+      return !!l && inHall() && l.pose === "stand" && coneList(l).some((c) => coneSees(c, sqPoint()));
     },
     /** Tests: the state, what the last frame drew, the cones now, what was heard. */
     debug() {
@@ -1136,20 +1056,21 @@ export function createLunchSneak(bridge) {
   };
 
   /**
-   * A test jump (ch1JumpBeat 25 and 27, tests, ↺ in a part with no saved start): straight to one of the player's
-   * steps, with everything before it done.
+   * A test jump (ch1JumpBeat 25 to 27, tests, ↺ in a part with no saved start): straight to one of the player's
+   * steps, with everything before it done. "counter" (beat 28's jumps, loading-bay.js): both behind the counter, the
+   * lunch over, for beat 28 to take on (no control here; there is no snack step any more, N9).
    */
   function jump(step) {
     const e = E();
     e.set("ctrl", false);
     closeFullScreen();
     closeUpNow = null;
-    const i = LUNCH_STEPS.indexOf(step);
+    const i = step === "counter" ? LUNCH_STEPS.length : LUNCH_STEPS.indexOf(step);
     if (i < 0) return;
     // the home morning is over: the gift is in the box out on the floor, the bag taken
     const hm = e.get("ch1HomeMorning");
     e.set("ch1HomeMorning", { ...(hm || {}), step: "done", gift: "box", boxOut: true, door: false, bag: "taken", heart: -1 });
-    const counter = step === "snack";
+    const counter = step === "counter";
     e.set("ch1Lunch", fresh({ reached: step === "crate" ? 1 : step === "door" ? 2 : 0, bag: i >= 4 ? "eaten" : "paw", counter, people: freshPeople(counter), counterT: counter ? RHYTHM_LENGTH - RHYTHM.turn : 0 }));
     e.set("moPose", "hidden");
     e.set("sqPose", "stand");
@@ -1181,7 +1102,6 @@ export function createLunchSneak(bridge) {
     e.face("mops", 1);
     e.face("sq", -1);
     L().pose = "ducked";
-    go("snack");
-    control("chip-snack");
+    go("handoff");
   }
 }

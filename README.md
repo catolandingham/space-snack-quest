@@ -6,23 +6,23 @@
 | 37–47 | # Space Snack Quest |
 | 48–59 | ## Hit Balloon (side game, not in Chapter 1) |
 | 60–69 | ## Spacesuit Parkour (in Chapter 1's party) |
-| 70–333 | ## Chapter 1 redesign (on main) |
-| 334–348 | ## Music credits |
-| 349–379 | ## Source and build |
-| 380–390 | ## Debug link |
-| 391–398 | ## Automatic checks |
-| 399–402 | ## Screen fit |
-| 403–428 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 429–440 | ## Scene 1 morning |
-| 441–444 | ## SKIP on the sing-along |
-| 445–448 | ## The morning's new order and lines that move on by themselves |
-| 449–452 | ## Chapter 1 kid robot |
-| 453–469 | ## Phase 1: kitchen and diner clarity |
-| 470–482 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 483–496 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 497–506 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 507–524 | ## Progression tests |
-| 525–551 | ## Left as they were |
+| 70–335 | ## Chapter 1 redesign (on main) |
+| 336–350 | ## Music credits |
+| 351–381 | ## Source and build |
+| 382–392 | ## Debug link |
+| 393–400 | ## Automatic checks |
+| 401–404 | ## Screen fit |
+| 405–430 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 431–442 | ## Scene 1 morning |
+| 443–446 | ## SKIP on the sing-along |
+| 447–450 | ## The morning's new order and lines that move on by themselves |
+| 451–454 | ## Chapter 1 kid robot |
+| 455–471 | ## Phase 1: kitchen and diner clarity |
+| 472–484 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 485–498 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 499–508 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 509–526 | ## Progression tests |
+| 527–553 | ## Left as they were |
 <!-- /section-index -->
 2026-12-08 (opening card, branch `feat/opening-fur-card`, draft, do not merge until Brian says yes; Brian 2026-12-08 picked "Opening card" for his 2026-11-30 "make it clearer upfront why squatch needs to hide"). A new Chapter 1 now starts with a plain dark card, before the resort card: "On Stormtop Station, fur clogs the air scrubbers. So fur is not allowed. Not even a little." (his words, word for word; `card-fur` in `src/modules/morning-lines.js`, row 21 of docs/MORNING-LINES-FOR-BRIAN.md). NEXT continues; a chapter restart shows it again; ↺ and a mid-chapter load do not. No new art, no yellow. `tests/opening-fur-card.mjs`; `morning-order` and `morning-music` now expect it first. Docs match main: yes.
 2026-12-08 (hall vent on every trip, Mop-Off corners, the vacuum on the walk home, a bigger robot duck, branch `fix/vent-corners-vacuum-duck`, draft, do not merge until Brian says yes; Brian's picks of 2026-12-08, in DECISIONS 2026-12-08): the party hall's floor vent swirls and takes fur (the party's rule, `party-vent.js`) on the escape night's walk home from the bar and on pickup day (where Squatch is in the crate, so it takes nothing then), the FUR alarm ringing with no guard, as in the bay outside the sneak (`tests/hall-vent-trips.mjs`); the Mop-Off robots clean all four of their corners (`mopoff2-rules.js`, still winnable, `tests/mopoff-v2.mjs`); the tiny vacuum also drives a line across the hall on the escape night's walk home, its cone and beep the same as night one's, "A robot saw him." on a catch (`night-vacuum.js` lines of their own, `escape-place.js` ES_HALL_VACUUM, `tests/escape-walk-home-vacuum.mjs`); "Robot duck?" sits on top of the thought cloud and the duck, the same drawing at 0.47 (was 0.26), walks under it (`office-robot-art.js` DUCK_IN_CLOUD, `tests/office-robot.mjs`). No new words or art. Not yet played by a person.
@@ -68,6 +68,8 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 **Next up (Brian, 2026-11-16):** Chapter 1, one beat at a time in [`docs/CH1-STORY-WALKTHROUGH.md`](docs/CH1-STORY-WALKTHROUGH.md). Do not leave beat 1 until Brian says it is right. Squatch walks around the bed and the bucket, and the Guardian box is in the closet on day 1 (locked home room v5; Brian's yes, Nov 16, 12:50 PM PT). On day 2 he takes the box out at the closet (`tests/bedroom-walk.mjs`). The calendar is tappable. Printed copy: MOONMUNCH / FUZZUARY; Sponsored by MOON PIES; Sock hunt; family Olympics night; Wash outside windows (remember space suit!); Blanket fort night. These are decoration, not new quests. X or NEXT returns to the same scene (`tests/calendar-closeup.mjs`). Closet, bed, desk homework and the already-bitten calendar are built on branch `feat/home-alone` (draft, see below); the purple bed bar is removed there too; still to build: the bucket. The night vent step no longer finishes inside Mops: the morning hum was leaving him marked as walking. Docs match main: yes.
 
 ## Chapter 1 redesign (on main)
+
+2026-12-08 (N9, branch `feat/n9-snacks-gone`, draft, do not merge until Brian says yes): the Day 2 snack is gone and the snacks he takes at the party stay gone (Brian, 2026-12-04: "What if we just dropped getting snack on day 2 enitrely? I think it reads dumb. Also, food should actually disappear from counter on day 1 and be gone on day 2 if player took it all"). After "Squatch: go on" the walk back ends with Squatch ducked behind the counter and beat 28's PA starts at once. Mops's "...you know the rule, grab one snack.", the chip "Squatch: grab one snack" and TAKE · snack (Day 2) are marked removed in `lunch-sneak-lines.js`; the plate of three snack cakes is deleted. On Day 2 the counter's end shows the party's pile as he left it (`src/modules/day2-counter.js`), in every Day 2 hall view; empty if he took every snack or knocked the pile over, the whole pile if no party was played. The party's snack record keeps the pile (`party-snacks.js` snackRecord `slots`). The day's snack paid no stars. Test: `tests/day2-counter.mjs`. Not yet played by a person.
 
 2026-12-08 (`fix/knowing-goating-band-potato`, draft, do not merge until Brian says yes): four small changes Brian picked in Snack Quest Chat. (1) If a guard came to Squatch's room that night, Mops's line at the first tuft of fur is "Busy night, huh?" instead of "Fur?". (2) Rarely, at random, while Mops stands idle anywhere in Chapter 1, he says "I'm goating in space." in a bubble that fades by itself (about 1 in 200 every 5 idle seconds, at most once per room visit; `src/modules/mops-goating.js`). (3) The Croc Boys never have sight cones and never see him, the alarm included. (4) The bartender's potato slides across the counter to its spot instead of jumping from her hand. Tests: `tests/fur-knowing-line.mjs`, `tests/mops-goating.mjs`, `tests/band-no-cones.mjs`, `tests/egg-potato.mjs`. Not yet played by a person.
 
