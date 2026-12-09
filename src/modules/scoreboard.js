@@ -19,7 +19,7 @@ import { CLEAN } from "./party-cleanup.js";
 import { STAR_SPLIT, ROW_MAX, CHAPTER_MAX } from "./star-split.js";
 import { SING } from "./morning-dance.js";
 
-/** Each secret pays this (2 of the 42, Brian 2026-12-01). The drawing's stars are paid by pickup.js itself. */
+/** Each secret pays this (2 stars, Brian 2026-12-01; the chapter total is star-split.js CHAPTER_MAX). The drawing's stars are paid by pickup.js itself. */
 export const SECRET_STARS = STAR_SPLIT.secrets.each;
 /** The Mop-Off pays 1 star for each fifth of a perfect mop (5 in all, Brian 2026-12-01), from its best MOPS percent. */
 export const MOPOFF_MAX = STAR_SPLIT.mopoff.fifths;
@@ -336,7 +336,8 @@ function paint(model) {
     body.setAttribute("data-open", g.id);
     if (secrets) {
       // the secrets already found, by name in story order (small grey lines), then the riddle for the next one
-      for (const id of EGG_ORDER.filter((q) => model.found.ids.includes(q))) {
+      // (a secret with no approved name yet, Ranger Pip, counts in the row but lists no name: no new words without Brian's yes)
+      for (const id of EGG_ORDER.filter((q) => model.found.ids.includes(q) && eggName(q))) {
         const f = el("div", null, "font-size:15px;font-weight:600;color:" + GREY + ";min-height:28px;display:flex;align-items:center;", eggName(id));
         f.setAttribute("data-found", id);
         body.append(f);

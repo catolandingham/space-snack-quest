@@ -34,9 +34,9 @@
 | 795–828 | ## Round 9 line review: the changes you approved (Brian 2026-11-28, Snack Quest Chat: "All as suggested") |
 | 829–848 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
 | 849–859 | ## Card night Easter egg (2026-11-29, branch art/snacker-bar, not merged) |
-| 860–908 | ## Chapter 1 scoreboard and secrets (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29 |
-| 909–934 | ## The Continue screen (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29: "Yes to both" |
-| 935–951 | ## Lines put back to Brian's own words, and lines that need his yes (2026-11-30, branch fix/restore-lines) |
+| 860–912 | ## Chapter 1 scoreboard and secrets (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29 |
+| 913–938 | ## The Continue screen (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29: "Yes to both" |
+| 939–955 | ## Lines put back to Brian's own words, and lines that need his yes (2026-11-30, branch fix/restore-lines) |
 <!-- /section-index -->
 ## The Mars letter is out (Brian 2026-12-05, branch fix/mars-letter-out)
 
@@ -895,6 +895,10 @@ The board is page text (`src/modules/scoreboard.js`, `egg-lines.js`, `egg-hint-c
 | Found-secret name (drawing) | hud | A little off | approved, Brian 2026-11-30: "1B, 2B, 3A, 4B, 5c, 6 - 'Not hats'" (potato and cards approved earlier) | the Secrets row, opened |
 | Found-secret name (poster) | hud | Not hats | approved, Brian 2026-11-30: "1B, 2B, 3A, 4B, 5c, 6 - 'Not hats'" (potato and cards approved earlier) | the Secrets row, opened |
 | Found-secret name (cards) | hud | The royal flush | NEEDS BRIAN'S YES (2026-11-30): his list "1B, 2B, 3A, 4B, 5c, 6 - 'Not hats'" has no name for the cards secret; no yes found for "The royal flush" | the Secrets row, opened |
+| Ranger Pip cutaway | Squatch | Hey there stranger, are you in danger? Have no fear, I'm a junior ranger! | approved, Brian 2026-11-28 ("Love 1,2,3,4", number 2) and 2026-12-08 (the line stays) | the Ranger Pip secret (`src/modules/egg-pip.js`), over the cutaway, in two bubbles by the line-split rule, words unchanged |
+| Found-secret name (pip) | hud | (none yet: the board lists no name for Pip) | NEEDS BRIAN'S WORDS (2026-12-08) | the Secrets row, opened |
+| Secret picture card (pip) | hint | (none yet: no card shows for Pip) | NEEDS BRIAN'S WORDS (2026-12-08) | the big words under the place's picture |
+| Secret riddle (pip) | hint | (none yet) | NEEDS BRIAN'S WORDS (2026-12-08) | shown under the picture from the second finish |
 | Secret riddle (crate) | hint | Someone left a message where Squatch sleeps. | approved, Brian 2026-11-29 | shown under the picture only from the second time Chapter 1 is finished with that secret missing |
 | Secret riddle (potato) | hint | Leave the party bar empty and see who's left. | approved, Brian 2026-11-29 | shown under the picture only from the second time Chapter 1 is finished with that secret missing |
 | Secret riddle (kick) | hint | Someone snores. Someone has a beard. | approved, Brian 2026-11-29 | shown under the picture only from the second time Chapter 1 is finished with that secret missing |

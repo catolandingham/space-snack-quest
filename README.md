@@ -6,23 +6,23 @@
 | 34–44 | # Space Snack Quest |
 | 45–56 | ## Hit Balloon (side game, not in Chapter 1) |
 | 57–66 | ## Spacesuit Parkour (in Chapter 1's party) |
-| 67–328 | ## Chapter 1 redesign (on main) |
-| 329–343 | ## Music credits |
-| 344–374 | ## Source and build |
-| 375–385 | ## Debug link |
-| 386–393 | ## Automatic checks |
-| 394–397 | ## Screen fit |
-| 398–423 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 424–435 | ## Scene 1 morning |
-| 436–439 | ## SKIP on the sing-along |
-| 440–443 | ## The morning's new order and lines that move on by themselves |
-| 444–447 | ## Chapter 1 kid robot |
-| 448–464 | ## Phase 1: kitchen and diner clarity |
-| 465–477 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 478–491 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 492–501 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 502–519 | ## Progression tests |
-| 520–546 | ## Left as they were |
+| 67–329 | ## Chapter 1 redesign (on main) |
+| 330–344 | ## Music credits |
+| 345–375 | ## Source and build |
+| 376–386 | ## Debug link |
+| 387–394 | ## Automatic checks |
+| 395–398 | ## Screen fit |
+| 399–424 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 425–436 | ## Scene 1 morning |
+| 437–440 | ## SKIP on the sing-along |
+| 441–444 | ## The morning's new order and lines that move on by themselves |
+| 445–448 | ## Chapter 1 kid robot |
+| 449–465 | ## Phase 1: kitchen and diner clarity |
+| 466–478 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 479–492 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 493–502 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 503–520 | ## Progression tests |
+| 521–547 | ## Left as they were |
 <!-- /section-index -->
 2026-12-08 (Mops head-butts the Guardian board off the wall, branch `feat/pickup-guardian-board`, draft, do not merge until Brian says yes; Brian's decisions of 2026-12-08, Snack Quest Chat, in DECISIONS 2026-12-08). On pickup day, the first time at the vent room, Squatch waits at the grate with only his eyes showing (the escape night's old grate eyes, allowed for this scene only). Mops comes in and says "Wait here a moment." (NEXT), then, by itself in 4.6 s, runs to the IDEAS FOR GUARDIANS board, rears up (R2, 48 degrees, knees bent on his raised front legs), pounds the wall under it with his front hooves twice (two notes pop off and flutter down), rears back and head-butts the board: a hard stop, ink impact marks, the clang, and the board jolts, flies off the wall, tumbles and lands upside down on the floor by the desk. He stands proud. Squatch comes in and walks from the grate to the search wall (behind Mops, along the back of the floor, to the desk's left end; Brian on PR #208: "he should walk to board before he says ..."), facing it; the search wall (the HAVE YOU SEEN? flyers, the crossed-out planets, MARS, the baby photo) stays, the flyers glow, and he says "You really did look for other Sasquatches." (NEXT); Mops gives a small nod, no words. Then Mops says "Now. About that ship." (NEXT; Brian 2026-12-08 on PR #208: "and then transition to they open every crate now is awkward, how can we bridge it?", his pick). Then the vent room goes on as before. Mops is posed from the game's own drawing of him cut into pieces (`src/modules/pickup-guardian-board-art.js`); no new drawings, no new sounds (pop, hide, the bucket's clang), no new chips, no yellow. After the board is down the room is the new locked picture `docs/locked-rooms/vent-room-empty-v3.png` (v2 with the board off the wall, `tools/vent-room-v3-picture.mjs`), on pickup day only; the escape night keeps v2. Beats: `?beat=pickup:grate`, `pickup:headbutt`, `pickup:marswall`, `pickup:nod` (↺ goes back to the sneak into the big vent). Scene: `src/modules/pickup-guardian-board.js`. Test: `tests/pickup-guardian-board.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-07 (the "More to find" card draws what he wears, branch `fix/more-to-find-outfit`, draft, do not merge until Brian says yes): Brian chose "Fix the dance tile" from the audit in PR #190 (docs/audit-closeup-outfit-2026-12-06.md). On the card after the party alarm, the dance tile and the small Squatch in the octopus hint now draw the pieces he is wearing (hat, shades, shirt, pants or boots), the same way the LOCKUP card and truth-or-fib already do (`partyWornLayers` + `drawOutfit`, in `art.squatch`, src/modules/party-after-alarm.js). With nothing on he is plain fur. The octopus hint is a dark shape, so there the outfit shows as its outline. No new art or words; the closet and its pieces are unchanged; src/game/ did not grow. Test: tests/more-to-find-outfit.mjs.
@@ -66,6 +66,7 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 
 ## Chapter 1 redesign (on main)
 
+2026-12-08 (Ranger Pip, branch `feat/ranger-pip`, draft, do not merge until Brian says yes; Brian's decisions of 2026-12-08 in DECISIONS): a new hidden secret, the ninth. A double tap on a small red toy box in Squatch's home room (drawn over the locked picture, against the back wall under the TV shelf; a placeholder look) opens a cutaway: Ranger Pip, Brian's own picture of a toy junior space ranger, rises out of the box and waves, then Squatch says "Hey there stranger, are you in danger? Have no fear, I'm a junior ranger!" in two bubbles, each waiting for NEXT. One tap only rattles the lid. It plays whenever home has free play by day, not at night. It counts once and pays 2 stars like every secret, so Secrets is 18 and the chapter 44 (a question for Brian). No new words: Pip has no found name, picture card or riddle yet. Pip's gold star, wheel, patch rims and hat badge are his own drawing, left as drawn (a question for Brian). New: `src/modules/egg-pip.js`, `egg-pip-art.js`, `docs/approved-art/ranger-pip/`, `tests/ranger-pip.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-07 (`side/overnight-playtest-fixes`, draft, do not merge until Brian says yes): the swipe Mop-Off score card shows the instant the clock hits 0. Under the score, a win says "You beat the robots!" and a loss says "The robots won this time." Brian, 2026-12-07: "THE BOSSES ONLY COUNT FAST." is off this card. It is still said after GO ON. Test: `tests/mopoff-v2.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-05 (`art/snack-bar-cabinet`): the party hall has a cabinet door on the lower front of the snack bar. It is a new locked picture (`hall-room-empty-v4.png`); the rest of the room is the previous picture. Every scene that uses the hall shows it. No new words. Tests: `hall-cabinet`, `hall-v3`, `locked-art`, `locked-rooms`. Brian, 2026-12-07: "Yes as is." Docs match main: yes. Not yet played by a person.
 
