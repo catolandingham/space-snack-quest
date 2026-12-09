@@ -26,7 +26,7 @@ import { startGame, root } from "./game-page.mjs";
 import { snapshot, changed, playOut } from "./data/egg-test.mjs";
 import { EGG_LINES } from "../src/modules/egg-lines.js";
 import { SNACK_COUNT } from "../src/modules/party-snacks-stack.js";
-import { POTATO, FETCH } from "../src/modules/egg-potato.js";
+import { POTATO, FETCH, SLIDE } from "../src/modules/egg-potato.js";
 import { POTATO_SRC, POTATO_SHA256 } from "../src/modules/egg-potato-art.js";
 import { createHash } from "node:crypto";
 import { CAST, SNACK_SPOT } from "../src/modules/party-hall.js";
@@ -193,6 +193,7 @@ const s1 = await read(page);
 g.check("1. the first free moment with the bar empty, it starts by itself (no tap): control off, playing", s1.playing && !s1.ctrl, s1);
 const snacks0 = await page.evaluate(() => JSON.stringify(window.SSQ.beat("ch1-party").snackRecord()));
 let grabShot = false;
+let slideShot = false;
 const trip = [];
 const zoom = [];
 const play1 = await playOut(page, {
@@ -201,6 +202,11 @@ const play1 = await playOut(page, {
       await page.evaluate(() => window.__ss.tick(0.3));
       await page.screenshot({ path: join(process.env.SSQ_SHOTS, "potato-grab.png"), type: "png", clip: { x: 560, y: 380, width: 400, height: 260 } });
       grabShot = true;
+    }
+    if (process.env.SSQ_SHOTS && !slideShot && (await page.evaluate(() => { const a = window.SSQ.eggState("potato", "slideAt"); return !!a && a.x < 870; }))) {
+      await page.evaluate(() => window.__ss.drawFrame());
+      await page.screenshot({ path: join(process.env.SSQ_SHOTS, "potato-slide.png"), type: "png", clip: { x: 700, y: 380, width: 260, height: 260 } });
+      slideShot = true;
     }
     const z = await sampleZoom(page);
     if (z.cut) {
@@ -212,7 +218,7 @@ const play1 = await playOut(page, {
       await page.evaluate(() => {
         const p = window.__ss.op.ch1PartyNow;
         window.__ss.drawFrame();
-        return { at: p.bartenderAt ? { x: p.bartenderAt.x, y: p.bartenderAt.y } : null, carry: window.SSQ.eggState("potato", "carrying"), out: window.SSQ.eggState("potato", "out"), held: window.SSQ.eggState("potato", "held"), taken: window.SSQ.eggState("potato", "taken"), drawn: window.SSQ.eggDrawn("potato") };
+        return { at: p.bartenderAt ? { x: p.bartenderAt.x, y: p.bartenderAt.y } : null, slide: window.SSQ.eggState("potato", "sliding"), slideAt: window.SSQ.eggState("potato", "slideAt"), swish: window.SSQ.boardAsked().filter((n) => n === "swish").length, carry: window.SSQ.eggState("potato", "carrying"), out: window.SSQ.eggState("potato", "out"), held: window.SSQ.eggState("potato", "held"), taken: window.SSQ.eggState("potato", "taken"), drawn: window.SSQ.eggDrawn("potato") };
       }),
     );
   },
@@ -233,6 +239,21 @@ g.check(
     top = Math.min(...trip.filter((t) => t.at).map((t) => t.at.y));
   g.check("1. she walks off up her aisle (her own walk) before she has it", top <= FETCH.back.y + 1 && firstCarry > 0 && trip.slice(0, firstCarry).every((t) => !t.carry && !t.out), { top, firstCarry });
   g.check("1. she comes back carrying it (drawn at her hand while she walks), and only then is it on the counter", carried.length > 5 && carried.some((t, i) => i > 0 && t.at && carried[i - 1].at && t.at.y > carried[i - 1].at.y) && carried.every((t) => !t.out) && firstOut > firstCarry && carried[carried.length - 1].drawn > carried[0].drawn, { n: carried.length, firstOut });
+  // Brian 2026-12-08, "Slide it across": it leaves her hand and slides along the counter to its spot, no cut, no new pose
+  const slid = trip.filter((t) => t.slide),
+    firstSlide = trip.findIndex((t) => t.slide),
+    lastCarry = trip.map((t) => t.carry).lastIndexOf(true),
+    path = slid.map((t) => t.slideAt).filter(Boolean),
+    endsAt = path[path.length - 1];
+  g.check("1. the slide lasts about 0.6 to 0.8 seconds (SLIDE.seconds)", SLIDE.seconds >= 0.6 && SLIDE.seconds <= 0.8 && slid.length * 0.05 >= 0.55 && slid.length * 0.05 <= 0.85, { seconds: SLIDE.seconds, frames: slid.length });
+  g.check("1. it slides between her carrying it and it lying on the counter: never carried or out while it slides", firstSlide > lastCarry && lastCarry >= 0 && firstOut > firstSlide && trip.slice(firstSlide, firstOut).every((t) => t.slide && !t.carry && !t.out), { lastCarry, firstSlide, firstOut });
+  g.check("1. the potato is drawn every frame of the slide (it never vanishes)", slid.every((t, i) => i === 0 || t.drawn > slid[i - 1].drawn), slid.map((t) => t.drawn));
+  g.check(
+    "1. it moves from her side along the counter's top to its spot: down to the counter at her hand, then leftward, never back, ending on the spot",
+    path.length >= 8 && path.every((a, i) => i === 0 || (a.x <= path[i - 1].x + 0.01 && a.y >= path[i - 1].y - 0.01)) && path[0].x - POTATO.x >= 15 && path.some((a) => Math.abs(a.y - POTATO.y) < 0.5 && a.x > POTATO.x + 10) && Math.hypot(endsAt.x - POTATO.x, endsAt.y - POTATO.y) < 4,
+    { from: path[0], to: endsAt, n: path.length },
+  );
+  g.check('1. the slide plays the board\'s short "swish" once, as it starts', firstSlide > 0 && trip[firstSlide].swish === trip[firstSlide - 1].swish + 1 && trip[trip.length - 1].swish === trip[firstSlide].swish, trip.map((t) => t.swish).filter((v, i, a) => i === 0 || v !== a[i - 1]));
   const firstHeld = trip.findIndex((t) => t.held),
     lastHeld = trip.map((t) => t.held).lastIndexOf(true),
     firstTaken = trip.findIndex((t) => t.taken);
