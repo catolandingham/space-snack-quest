@@ -248,8 +248,11 @@ export function createGuardianBoard({ E, L, go, sayP, sfx, pick, wait, bridgeWal
     e.face("mops", 1);
     go("nod");
     l.gb.nodT = 0;
-    e.queue([e.until((dt) => (L().gb.nodT += dt || 0) >= GB_PACE.nod + 0.3), e.run(() => then())]);
+    e.queue([e.until((dt) => (L().gb.nodT += dt || 0) >= GB_PACE.nod + 0.3), ...ship(then)]);
   }
+  // after the nod Mops turns the talk to the ship (Brian 2026-12-08: the jump to "They open every crate now." was awkward), then
+  // the vent room's talk
+  const ship = (then) => [...sayP("mops", "mops-about-ship"), E().run(() => then())];
   const rest = (then) => {
     const e = E();
     return [
@@ -258,7 +261,7 @@ export function createGuardianBoard({ E, L, go, sayP, sfx, pick, wait, bridgeWal
       ...sayP("sq", "sq-really-looked"),
       e.run(() => ((L().gb.glow = false), go("nod"), (L().gb.nodT = 0))),
       e.until((dt) => (L().gb.nodT += dt || 0) >= GB_PACE.nod + 0.3),
-      e.run(() => then()),
+      ...ship(then),
     ];
   };
 

@@ -27,6 +27,7 @@ const g = await startGame({ port: 9741, name: "pickup-guardian-board" });
 const PHONE = { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const DESK = VENT_BASELINES.desk;
 
+g.check("\"Now. About that ship.\" is Mops's, approved, Brian's pick", W["mops-about-ship"].text === "Now. About that ship." && W["mops-about-ship"].who === "mops" && W["mops-about-ship"].status === "approved" && /Brian 2026-12-08/.test(W["mops-about-ship"].source));
 g.check("the three words are Brian's, approved, word for word", W["mops-wait-here"].text === "Wait here a moment." && W["sq-really-looked"].text === "You really did look for other Sasquatches." && ["mops-wait-here", "sq-really-looked"].every((id) => W[id].status === "approved" && /Brian 2026-12-08/.test(W[id].source)));
 g.check("each step is its own beat (?beat=pickup:<id>) and ↺ in it goes back to the sneak to the big vent", GB_STEPS.join() === "grate,headbutt,marswall,nod" && GB_STEPS.every((s) => PK_RESTART_TO[s] === "tovent" && /^[a-z0-9]+$/.test(s)));
 g.check("the action plays by itself in 4 to 6 seconds", GB_PACE.end >= 4 && GB_PACE.end <= 6, GB_PACE.end);
@@ -231,8 +232,8 @@ g.check("the escape night still paints v2; pickup day's v3 is its own file", VEN
       grab();
       out.wall = differ(N, R2, { x0: VENT_ROOM.wall.x0 + 4, y0: VENT_ROOM.wall.y0 + 4, x1: VENT_ROOM.wall.x1 - 4, y1: VENT_ROOM.wall.y1 - 4 }, 40).share;
       for (let i = 0; i < 400 && !(n.cur && n.cur.k === "bub"); i++) tick(0.05);
-      // the vent room goes on: its three lines
-      for (let k = 0; k < 3; k++) {
+      // then Mops's bridge to the ship, and the vent room goes on: its three lines
+      for (let k = 0; k < 4; k++) {
         for (let i = 0; i < 200 && !(n.cur && n.cur.k === "bub"); i++) tick(0.05);
         said.push(say());
         ((n.bt = 1), ss.opTap(), tick(0.05));
@@ -272,7 +273,7 @@ g.check("the escape night still paints v2; pickup day's v3 is its own file", VEN
   }
   g.check("the nod has no words", r.nod.step === "nod" && r.nod.line === "", r.nod);
   g.check("the search wall (HAVE YOU SEEN?, the crossed-out planets, MARS, the baby photo) is v2's, unchanged (Squatch left out of that frame)", r.wall < 0.01, r.wall);
-  g.check("the lines in order: Mops's, Squatch's, then the vent room's three", r.said.join("|") === order(["mops-wait-here", "sq-really-looked", "sq-open-every", "mops-goats-through", "sq-make-goat"]).join("|"), r.said);
+  g.check("the lines in order: Mops's, Squatch's, the nod, \"Now. About that ship.\", then the vent room's three", r.said.join("|") === order(["mops-wait-here", "sq-really-looked", "mops-about-ship", "sq-open-every", "mops-goats-through", "sq-make-goat"]).join("|"), r.said);
   g.check("the steps in order", ["grate", "headbutt", "marswall", "nod", "stroke"].every((s, i, a) => r.steps.indexOf(s) >= 0 && (i === 0 || r.steps.indexOf(s) > r.steps.indexOf(a[i - 1]))), r.steps);
   g.check("no page errors", errors.length === 0, errors);
   await page.close();
