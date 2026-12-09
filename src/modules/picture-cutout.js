@@ -14,13 +14,19 @@
 import { thingMask } from "./outline.js";
 
 const cuts = typeof WeakMap !== "undefined" ? new WeakMap() : null;
+const RETRY_MS = 2000;
 
 export function pictureCutout(img, box) {
   if (!cuts || typeof document === "undefined" || !img || !img.naturalWidth || !img.naturalHeight || (img.complete === false)) return null;
   let mine = cuts.get(img);
   mine || cuts.set(img, (mine = new Map()));
   const key = [box.x0, box.y0, box.x1, box.y1].join(",");
-  if (mine.has(key)) return mine.get(key);
+  if (mine.has(key)) {
+    const kept = mine.get(key);
+    // (a failed read is tried again after a while, not kept for the whole visit: Brian 2026-12-08, Mops cut off at the desk)
+    if (!kept || !kept.failedAt) return kept;
+    if (Date.now() - kept.failedAt < RETRY_MS) return null;
+  }
   const kx = img.naturalWidth / 960,
     ky = img.naturalHeight / 640,
     sx = Math.floor(box.x0 * kx),
@@ -45,7 +51,7 @@ export function pictureCutout(img, box) {
   } catch (err) {
     out = null; // (a picture the page may not read: nothing is painted over anyone, as before)
   }
-  mine.set(key, out);
+  mine.set(key, out || { failedAt: Date.now() });
   return out;
 }
 
