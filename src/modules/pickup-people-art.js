@@ -1,8 +1,8 @@
 /**
  * Pickup day's drawings of people and what they wear or shed (Chapter 1, beats 53 to 61; round 8, final art, each
  * Brian's yes 2026-11-27): Mops's beard hair laid over Squatch in the crate (21), the passengers' luggage (25), Squatch's
- * eyes in the robot mailbox's slot (27), the ragged end of Mops's snipped beard (29), the goat beard falling off (30),
- * the ship's crew member (32). Drawn in the locked rooms' look: flat colours, the dark ink outline, one shade.
+ * eyes in the robot mailbox's slot (27), the goat beard falling off (30), the ship's crew member (32). Mops's snipped
+ * beard (29) is the engine's own at half length (mops-beard.js). Drawn in the locked rooms' look: flat colours, the dark ink outline, one shade.
  * Motion stays where it is (pickup.js); these only draw a thing where they are told.
  */
 import { drawPerson } from "./party-art.js";
@@ -186,36 +186,6 @@ export function drawMailboxEyes(ctx, x, y, k = 1, t = 0) {
   ctx.lineTo(x - w / 2 + 1 * k, y - h / 2 - 5 * k);
   ctx.closePath();
   ppPaint(ctx, "#b9c0cc", lw);
-  ctx.restore();
-  return true;
-}
-
-// ---------- 29: Mops's beard, snipped ----------
-/**
- * Where the snip cut his beard, in his units (feet at 0, chin at -23; the engine's long beard reaches the floor). Round 9
- * fixes 78 and 79: he holds out the long beard ("Take it. You need it more.") and keeps only a short tuft at his chin, so
- * the cut sits a hand's width under the chin (before: at -8.5, two thirds of the long beard, which read as the long
- * beard, its cut hidden behind the vent room's desk). Changed drawing, pending Brian's yes.
- */
-export const LONG_BEARD = Object.freeze({ top: -25, tip: 1.5 }); // the engine's beard: from the chin to its ragged tip's end
-/** How much of the long beard's body the tuft keeps (the ragged tip stays full size): its length is about a third of the long beard. */
-export const TUFT_SQUEEZE = 0.195;
-/** Where the tuft's ragged tip ends (his units): a third of the way down the long beard, from its top. */
-export const SNIP_CUT = -16.2;
-/**
- * Mops's beard after the snip (56 on; a Chapter 2 plant), drawn in his own units like the engine's beard (feet at
- * (x, y), facing `f`, `k` his scale; the engine leaves its own beard out while this one shows): a short tuft of the
- * same narrow white beard from his chin, ending in a straight, blunt cut (SNIP_CUT), its strands' ends uneven and a
- * few short hairs sticking out of the cut, a grey cut edge. The rest of it went to Squatch.
- */
-export function drawSnippedBeard(ctx, x, y, k, f = 1) {
-  // (Brian 2026-11-29, "Re mops, A": the tuft is clearly short, about a third of the long beard, keeping its ragged zigzag tip: the engine's
-  // own beard shape, drawMopsBeardShape, squeezed between the chin and the tip)
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(k * (f < 0 ? -1 : 1), k);
-  const q = Math.max(1.2, 2.2 / Math.max(0.6, k)) * 0.55; // the engine's outline, in his units
-  drawMopsBeardShape(ctx, 19, LONG_BEARD.top, 1, TUFT_SQUEEZE, 0, q);
   ctx.restore();
   return true;
 }
