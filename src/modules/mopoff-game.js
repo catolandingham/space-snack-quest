@@ -22,6 +22,7 @@
  * Every number here is a PLACEHOLDER for Brian; the drawings (robots' arms, the trophy, the hand) are pending his yes.
  */
 import { escapeWords } from "./escape-lines.js";
+import { insetsNow } from "./phone-layout.js";
 import { drawMopBucketBack, drawMopBucketFront } from "./mop-bucket.js";
 
 export const MOPOFF_GAME = Object.freeze({
@@ -609,7 +610,9 @@ function chantBubble(ctx, s, x, y) {
 function drawScores(ctx, S, w, L) {
   const robots = contestPct(S, "robot"),
     mops = contestPct(S, "goat"),
-    bw = L.narrow ? (w - 66 - 12 - 10) / 2 : Math.min(200, (w - 24) * 0.27),
+    left = 66 + insetsNow().left, // after the view's own ↺, which moves past a notch on the left (fullscreen.js restartAt)
+    right = 12 + insetsNow().right,
+    bw = L.narrow ? (w - left - right - 10) / 2 : Math.min(200, (w - 24) * 0.27),
     bh = L.narrow ? 64 : Math.min(72, L.top - 22),
     y = L.oy + 10;
   const box = (x, who, p, col) => {
@@ -632,8 +635,8 @@ function drawScores(ctx, S, w, L) {
     ctx.fillText(p + "%", x + bw - 10, y + bh * 0.68);
   };
   // (the left one starts after the view's own ↺ in the top-left corner: fullscreen.js RESTART)
-  box(66, escapeWords("score-robots"), robots, "#8a93a8");
-  box(w - 12 - bw, escapeWords("score-mops"), mops, "#2b7cd3");
+  box(left, escapeWords("score-robots"), robots, "#8a93a8");
+  box(w - right - bw, escapeWords("score-mops"), mops, "#2b7cd3");
   return { robots, mops };
 }
 // The clock: a big countdown in the top middle and a bar under it that drains; red in the last ten seconds.

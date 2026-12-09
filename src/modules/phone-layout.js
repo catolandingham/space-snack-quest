@@ -49,6 +49,12 @@ export function safeInsets(doc = typeof document < "u" ? document : null) {
   return out;
 }
 
+let cached = null;
+/** safeInsets(), kept until the window's size changes (for code that draws every frame). */
+export function insetsNow() {
+  return cached || (cached = safeInsets());
+}
+
 let win = null;
 /** Whether the window is an upright phone now; keeps html[data-ss-phone] in step (the HUD calls it every frame). */
 export function phoneUp() {
@@ -67,7 +73,7 @@ export function installPhoneLayout(doc = document, w = window) {
   style.id = "ss-phone-layout";
   style.textContent = PHONE_CSS;
   (doc.head || doc.documentElement).appendChild(style);
-  const sync = () => phoneUp();
+  const sync = () => ((cached = null), phoneUp());
   w.addEventListener("resize", sync);
   w.addEventListener("orientationchange", sync);
   sync();
