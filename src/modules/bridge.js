@@ -47,7 +47,7 @@ import { ballTaughtJump, ballTaughtReset, flagBallSpot } from "./ball-taught.js"
 import { drawBallWear, ballHidesWear, takeBallWearLog } from "./ball-wear.js";
 import { drawGanitorTag, drawHallwayCrayon, ganitorTagsDrawn, hallwayCrayonDrawn, GANITOR_TAG, CRAYON_ON_WALL } from "./ganitor.js";
 import { singingNow } from "./music-rules.js";
-import { keepInSpan, seeCue, visitNow, playSound, soundsPlayed, hushNow, hushKey, unhush } from "./music-picks.js";
+import { keepInSpan, seeCue, visitNow, playSound, soundsPlayed, hushNow, hushKey, unhush, musicOn } from "./music-picks.js";
 import { drawBubbleTail } from "./bubble-tail.js";
 import { placeBubble } from "./bubble-place.js";
 import { createSpeechVoice } from "./speech-voice.js";
@@ -346,6 +346,16 @@ export function createBridge() {
     },
     /** The morning's music at home (its pick in music-picks.js: Floating in Space). See home-music.js. */
     homeMusic,
+    /**
+     * True while the home room's speaker really plays music: the morning's song, or the room's music after it (the
+     * next song, music-picks.js PLAYS_ON). Its music notes show only then (Brian 2026-11-30: "floating in space stopped
+     * playing, but music is still coming out of the speaker"). With sound off nothing is heard either way, so the notes
+     * follow the story, as before.
+     */
+    speakerPlaying() {
+      if (!engine || !engine.soundState || engine.soundState() !== "on") return true;
+      return homeMusic.sounding() || musicOn();
+    },
     /**
      * The music element, every frame it plays: the file and stretch its cue plays, and how loud now (music-picks.js).
      * At home while the TV story is on the screen the cue is "tv".

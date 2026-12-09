@@ -653,7 +653,8 @@ export function createMorning(bridge) {
         }
         ctx.restore();
       }
-      if (m.notes) {
+      // (the notes rise only while the speaker really plays: not over the quiet after a song, bridge.speakerPlaying)
+      if (m.notes && bridge.speakerPlaying()) {
         const since = t - (m.notesAt || 0);
         for (let i = Math.max(0, Math.floor((since - PACE.noteLife) / PACE.notesEvery)); i * PACE.notesEvery <= since; i++) {
           const age = since - i * PACE.notesEvery;
@@ -681,7 +682,7 @@ export function createMorning(bridge) {
       const w = m && m.wet;
       return {
         step: m ? m.step : "",
-        fx: !m ? "" : speakerTalking() || ringing(m) ? "lines" : m.notes ? "notes" : "",
+        fx: !m ? "" : speakerTalking() || ringing(m) ? "lines" : m.notes && bridge.speakerPlaying() ? "notes" : "",
         lift: E() ? E().get("sqLift") : 0,
         flop: m ? home.flop() : null,
         wet: w ? { x0: w.x0, x1: w.x1, y: w.y } : null,

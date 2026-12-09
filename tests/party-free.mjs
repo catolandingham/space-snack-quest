@@ -384,6 +384,24 @@ const warningDiscs = (page, ms) =>
   g.check("after his first minute, brushing past a plant three times: nothing comes off, nothing flies, he does not shake", s.now.gone.length === 0 && s.now.flying === 0 && !s.now.fur && (await page.evaluate(() => !window.__ss.op.ch1PartyNow.shake)), [s.now.gone, s.now.flying]);
   g.check("and no warning sign is drawn over him, and no snag sound plays", (await discs) === 0 && heard.length === 0, [await discs, heard]);
   await still(page, "p6-plant-nothing");
+  // HIDE · plant any time, his whole costume on too (Brian 2026-11-30: "HIDE · bush any time, not only when lit";
+  // "Yes" 2026-12-04): offered at the plant with no fur showing; he hides, nothing comes off, no alarm, and the
+  // stick steps him out again
+  await place(page, hall.SPOTS.plantMiddle.x, hall.SPOTS.plantMiddle.y);
+  const offered = await until(page, (q) => q.act === "HIDE · plant", 3000);
+  g.check("in his whole costume (no fur showing), HIDE · plant is offered at the plant", offered !== null && !(await st(page)).now.fur, offered && offered.act);
+  await page.evaluate(() => (window.__ss.actionDown(), window.__ss.actionUp()));
+  const hid = await page.waitForFunction(() => window.__ss.op.ch1PartyNow.pose === "hidden", { timeout: 6000 }).then(() => true, () => false);
+  await sleep(1500);
+  s = await st(page);
+  const inPlant = await page.evaluate(() => ({ pose: window.__ss.op.ch1PartyNow.pose, sqPose: window.__ss.op.sqPose, alarm: !!window.__ss.op.ch1PartyNow.alarm, scene: window.__ss.op.ch1PartyNow.scene }));
+  g.check("in his whole costume he hides in the plant: nothing comes off, no alarm, still the party", hid && inPlant.pose === "hidden" && s.now.gone.length === 0 && !s.now.fur && !inPlant.alarm && inPlant.scene === "P6", inPlant);
+  await still(page, "p6-plant-hide-costume");
+  // the arrow key steers him out of the plant
+  await page.keyboard.down("ArrowDown");
+  const out = await page.waitForFunction(() => window.__ss.op.ch1PartyNow.pose === "stand", { timeout: 4000 }).then(() => true, () => false);
+  await page.keyboard.up("ArrowDown");
+  g.check("steering steps him out of the plant again", out);
   // with fur showing (a piece gone in a big moment), the plants hide him again
   await set(page, (p) => (p.lostPieces = ["head"]));
   await place(page, hall.SPOTS.plantMiddle.x, hall.SPOTS.plantMiddle.y);
@@ -560,6 +578,8 @@ const warningDiscs = (page, ms) =>
   g.check("his paw out while she faces him: \"...Nice gloves.\"", !!s && s.text === "...Nice gloves.", s && s.text);
   await next(page);
   await until(page, (q) => q.cur !== "bub", 3000);
+  // (a piece is gone, so fur shows: in his whole costume her second catch is no alarm, tests/party-snacks.mjs)
+  await set(page, (p) => (p.lostPieces = ["head"]));
   s = await holdUntilCaught();
   g.check("the second time: \"Wait a second... fur!\"", !!s && s.text === "Wait a second... fur!", s && s.text);
   await sleep(200);

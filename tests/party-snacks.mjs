@@ -580,11 +580,27 @@ const backTurned = (page, need = 1.2) => runUntil(page, `(c) => c && c.phase ===
   await next(page);
   await runUntil(page, '(c) => c.phase === "back"', 6);
   g.check("after a catch she turns back to her shelf", (await st(page)).snack.phase === "back");
+  // In his whole costume her second catch is the first again, and no alarm (Brian 2026-11-30: "you're not going to get
+  // captured"): "...Nice gloves." once more, her count stays at one, still the party (P6).
+  const whole = await page.evaluate(() => !(window.__ss.op.ch1PartyNow.lostPieces || []).length && !window.SSQ.beat("ch1-party").now().furShows);
+  g.check("(the catches start in his whole costume: no fur shows)", whole === true, whole);
   await runUntil(page, '(c) => c.phase === "face" && c.t > 0.3', 14);
   await tapSlot(page, 1);
   await run(page, BAR.seen + 0.1);
   s = await st(page);
-  g.check("the second time: \"Wait a second... fur!\"", s.cur === "bub" && s.text === "Wait a second... fur!", [s.cur, s.text, s.snack, s.scene]);
+  g.check("in his whole costume, the second time is \"...Nice gloves.\" again, not \"fur!\"", s.cur === "bub" && s.text === "...Nice gloves." && s.snack.catches === 1, [s.cur, s.text, s.snack.catches]);
+  await next(page);
+  await run(page, 3);
+  s = await st(page);
+  g.check("in his whole costume no alarm follows her catch (still the party, P6)", s.scene === "P6" && !s.now.alarm, [s.scene, !!s.now.alarm]);
+  await runUntil(page, '(c) => c.phase === "back"', 6);
+  // a piece is gone (as the vent or the pyramid takes one): fur shows, and her next catch is "fur!"
+  await page.evaluate(() => (window.__ss.op.ch1PartyNow.lostPieces = ["head"]));
+  await runUntil(page, '(c) => c.phase === "face" && c.t > 0.3', 14);
+  await tapSlot(page, 1);
+  await run(page, BAR.seen + 0.1);
+  s = await st(page);
+  g.check("with fur showing, the next time: \"Wait a second... fur!\"", s.cur === "bub" && s.text === "Wait a second... fur!", [s.cur, s.text, s.snack, s.scene]);
   await next(page);
   await runUntil(page, '(c, s, p) => p.scene === "P7"', 4);
   s = await st(page);

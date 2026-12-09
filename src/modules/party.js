@@ -61,7 +61,7 @@ import { tickStageWalks, bandOffStage } from "./party-stage-walks.js";
 import { cutawaySteps } from "./cutaway.js";
 import { bandTrackNow, partyOnNow, guestsInHall } from "./party-band-order.js";
 import { createPartySound } from "./party-sound.js";
-import { furShows, partyOutfitChosen, partyWornLayers } from "./party-outfit.js";
+import { partyOutfitChosen, partyWornLayers } from "./party-outfit.js";
 import { drawOutfit } from "./party-art.js";
 import { PARTY_DEFAULT_OUTFIT, PARTY_OUTFIT_SAVE, keepPartyOutfit } from "./party-outfit-save.js";
 import { CUT, snackRecord } from "./party-snacks.js";
@@ -884,10 +884,11 @@ export function createParty(bridge) {
     if (p.scene === "P5" && room === "closet" && p.phase === "closet")
       out.push({ id: "dress", verb: "OPEN", cap: partyLine("button-closet").split(" · ")[1], who: "sq", x: HOME_SPOTS.closet.x, y: HOME_SPOTS.closet.y, r: HOME_SPOTS.closet.r, thing: HOME_THINGS.closet, f: openCloset });
     if (p.scene === "P5" && room === "closet" && p.phase === "out") out.push(door("go-party", HOME_ROOM.doorSpot.x, HOME_ROOM.doorSpot.y, 36));
-    // P6: the dance in the spotlight; once fur shows, the plants hide him again.
+    // P6: the dance in the spotlight; the plants hide him any time, in his whole costume or with fur showing (Brian
+    // 2026-11-30: "HIDE · bush any time, not only when lit"; "Yes" 2026-12-04).
     if (p.scene === "P6" && room === "hall") {
       out.push(...freePlay.spots(p));
-      p.pose === "stand" && furShows(p) && !p.dance && !p.snack && out.push(plant("middle"), plant("back"));
+      p.pose === "stand" && !p.dance && !p.snack && out.push(plant("middle"), plant("back"));
     }
     // P8b, closing time: after the speaker's line his door takes him home on his own (party-endings.js; Brian #50)
     p.scene === "P8b" && room === "hall" && p.close && !["cheer", "dim", "speak", "home"].includes(p.close.phase) && out.push(doorBox("go-home", HALL_DOOR_OPENING));

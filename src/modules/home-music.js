@@ -1,8 +1,8 @@
 /**
  * The morning's music (the morning's pick in music-picks.js): Brian's Floating in Space (2026-11-26, his new
  * recording, whose words sing "goating in space"; the old recording is gone for good). It plays once from the top, fades out at
- * its end, and the room is quiet after it until the next morning (Brian: "I don't think it should play all the way
- * thru a lot of times").
+ * its end (Brian: "I don't think it should play all the way thru a lot of times"), and then the room's speaker goes on
+ * to the next song, the home rotation (Brian 2026-11-30: "if one song is done, another goes").
  * Brian, 2026-11-23 (Q8): it plays from the Dog Zylan line until "That evening…", then fades; Joe's theme
  * stays for the title and later home scenes.
  *
@@ -247,6 +247,10 @@ export function createHomeMusic(getEngine) {
       fading = true;
       fadeLeft = HOME_MUSIC.fade;
     },
+    /** True while the morning's song is really playing out loud (its recording started and its sound engine running). */
+    sounding() {
+      return heardAt() != null;
+    },
     /** True while the morning has the home room's music (Joe's theme stays quiet). */
     owns() {
       return owning;
@@ -276,8 +280,10 @@ export function createHomeMusic(getEngine) {
         buffer && (play(wantFirst, pendingFrom == null ? null : Math.max(pendingFrom, clock)), (wantFirst = false), (pendingFrom = null));
       }
       if (src && firstPlay && ctxUsed && ctxUsed.currentTime - startedAt >= length()) firstPlay = false;
-      // played once to its end: quiet from now on, until the next morning (it fades out over SPAN_FADE.out first)
-      if (HOME_MUSIC.once && src && ctxUsed && ctxUsed.currentTime - startedAt >= length()) ((playedOut = true), silence());
+      // played once to its end (it fades out over SPAN_FADE.out first): the room's speaker goes on to the next song,
+      // the home rotation's next track on the room's music (music-picks.js PLAYS_ON; Brian 2026-11-30: "if one song is
+      // done, another goes"), so the morning lets go of the room's music
+      if (HOME_MUSIC.once && src && ctxUsed && ctxUsed.currentTime - startedAt >= length()) ((playedOut = true), silence(), (owning = wanted = false));
       if (gain && ctxUsed) {
         target = level();
         try {

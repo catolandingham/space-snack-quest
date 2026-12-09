@@ -34,7 +34,7 @@
  *             sound like Mops, his goat bleat, then more of the hum; 0:32, mono, -18.8 LUFS. Played quiet and muffled.
  * A span plays from `from` to `to` seconds and goes back to `from` (a short fade at the end and the start), or,
  * `once`, plays to `to` a single time, fades out, and stays quiet until the next visit (Brian: "I don't think it should
- * play all the way thru a lot of times").
+ * play all the way thru a lot of times"). At home the speaker goes on to the next song instead (PLAYS_ON).
  */
 
 // Each file, and how much it is turned up or down to sound as loud as Joe's theme.
@@ -181,6 +181,11 @@ export const SINGING_OK = Object.freeze(["morning", "band", "bedtime"]);
 // `quiet`: seconds a track fades out when its moment goes quiet (Brian 2026-11-26: the TV story's music stops when the
 // film ends; it does not play on a second and stop).
 export const SPAN_FADE = Object.freeze({ out: 0.8, in: 0.3, quiet: 0.8 });
+// Places where a `once` song that ends is followed by the next song, not by quiet: the home room's speaker (Brian
+// 2026-11-30: "should be that if one song is done, another goes I think?"; "Yes" 2026-12-04). The next song is the
+// home rotation's next track (Carefree, then Rainbows, round and round), so no song plays twice in a row. Other
+// `once` tracks (the TV story, bedtime, the sting) still end in quiet.
+export const PLAYS_ON = Object.freeze({ home: "home", day2am: "home" });
 
 // Where each rotation is (the next track for that moment's next visit).
 const turn = {};
@@ -217,6 +222,8 @@ export function nextTurn(place) {
 // new visit.
 export const HOLD = 1;
 const visit = { place: null, cue: "", n: 0, done: false, fresh: false, pend: null, hush: null };
+// When the music element last played out loud (clock seconds), for musicOn.
+let heardAt = -1e9;
 // The two opening cards (morning.js release, before hold): Joe's theme carries on from the title. The home
 // rotation is not started there (Brian 2026-11-29, the sound review: the cards were burning Carefree's slot).
 let opening = false;
@@ -239,6 +246,7 @@ export function newVisits() {
   for (const k of Object.keys(turn)) delete turn[k];
   opening = false;
   sneakHeard = 0;
+  heardAt = -1e9;
 }
 const clock = () => (typeof performance !== "undefined" ? performance.now() : Date.now()) / 1000;
 /**
@@ -319,7 +327,9 @@ export function keepInSpan(el, cue) {
   if (s.once) {
     if (visit.done) return 0;
     if (t >= s.to || el.ended) {
-      visit.done = true;
+      // at home the next song starts (PLAYS_ON); anywhere else the place stays quiet until the next visit
+      const next = PLAYS_ON[visit.place];
+      next ? Object.assign(visit, { cue: next, n: nextTurn(next), fresh: true }) : (visit.done = true);
       return 0;
     }
   }
@@ -330,7 +340,17 @@ export function keepInSpan(el, cue) {
     return 0;
   }
   if (s.file === "sneaky") sneakHeard = t;
-  return quiet * file.match * Math.max(0, Math.min(1, (s.to - t) / SPAN_FADE.out, (t - s.from + 0.05) / SPAN_FADE.in));
+  const v = quiet * file.match * Math.max(0, Math.min(1, (s.to - t) / SPAN_FADE.out, (t - s.from + 0.05) / SPAN_FADE.in));
+  v > 0 && !el.paused && (heardAt = clock());
+  return v;
+}
+/**
+ * True while the music element is really playing something out loud (within the last half second, so the gap between
+ * two songs does not count as quiet): a speaker's music notes show only then (Brian 2026-11-28: speaker signs only
+ * while it makes noise). `now` (seconds) is for tests.
+ */
+export function musicOn(now = clock()) {
+  return now - heardAt < 0.5 + SPAN_FADE.out + SPAN_FADE.in;
 }
 
 // One decoded copy of each sound per audio context (the bleat is shared by the morning's line and the song).
