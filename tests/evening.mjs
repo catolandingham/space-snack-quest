@@ -30,7 +30,7 @@ const PHONE = { width: 375, height: 812, isMobile: true, hasTouch: true };
 const SPOKEN = EVENING_LINES.filter((l) => !["chip", "button", "sign", "lockup", "card"].includes(l.who));
 const { splitLine } = await import(M("line-split.js"));
 g.check("no spoken line is new without the story pass (no spoken line is only \"suggested\")", SPOKEN.every((l) => l.status !== "suggested"), SPOKEN.filter((l) => l.status === "suggested"));
-g.check("every story-pass spoken line is built and still pending (Brian approves as he watches)", SPOKEN.filter((l) => /story pass/.test(l.source)).every((l) => l.status === "pending"), SPOKEN.filter((l) => /story pass/.test(l.source) && l.status !== "pending").map((l) => l.id));
+g.check("every story-pass spoken line is built and still pending (Brian approves as he watches), or approved with his own quote (sq-the-form, his pink slip words)", SPOKEN.filter((l) => /story pass/.test(l.source)).every((l) => l.status === "pending" || (l.status === "approved" && /Brian 20\d\d-\d\d-\d\d, "/.test(l.source))), SPOKEN.filter((l) => /story pass/.test(l.source) && !(l.status === "pending" || (l.status === "approved" && /Brian 20\d\d-\d\d-\d\d, "/.test(l.source)))).map((l) => l.id));
 g.check("the missing snack line is cut (story pass, thread 24)", !EVENING_LINES.some((l) => new RegExp("moo" + "n pies?", "i").test(l.text)));
 // (Brian 2026-11-26: a line over about 12 words is split into bubbles, its words unchanged; line-split.js is the rule)
 const long = SPOKEN.filter((l) => splitLine(l.text).length > 1);
@@ -497,7 +497,7 @@ r = await ev(() => {
   return { pressed, seen, inBed, up, step: window.__st(), sqPose: n.sqPose, solid, sneak: n.ch1Sneak };
 });
 g.check("beat 41: SLEEP · bed; the light goes down with no song tonight; Mops tips over like a fainting goat and sleeps on his side, his head on his bucket; snores", r.pressed && r.seen.tip >= 1 && r.seen.roll >= 1 && r.seen.zzz > 0 && r.seen.dim >= 1 && r.seen.quiet === true, r);
-g.check("beat 41: his eyes open; the idea above his head in pictures (Mops mopping, robots mopping, the ship to the red dot), his whisper, then the form", r.seen.ideas.join(",") === "mopping,robots,ship,form" && r.seen.said.join("|") === "These floors won't mop themselves...|But those robots do.|The form!", r.seen);
+g.check("beat 41: his eyes open; the idea above his head in pictures (Mops mopping, robots mopping, the ship to the red dot), his whisper, then the pink slip", r.seen.ideas.join(",") === "mopping,robots,ship,form" && r.seen.said.join("|") === "These floors won't mop themselves...|But those robots do.|The pink slip!", r.seen);
 g.check("night one: Squatch is still in bed, the kid's to move; his first move gets him out of bed beside it", r.step === "out" && r.inBed && !r.up.bed && r.up.ctrl && r.up.x === 340 && r.up.y === 470, r);
 g.check("night one: Mops lies asleep on the floor and nobody walks through him; the sneaking music is on", r.solid && r.sneak, r);
 
@@ -522,7 +522,7 @@ r = await ev(() => {
     c = walk(900, 330, "bin");
   return { a, b, c, room: n.room, d: n.ch1D, chip: n.ch1Chip, hallVent: hall.night && hall.night.hall };
 });
-g.check("the kid sneaks out himself: home, the hall (its night look), the hallway, into the loading bay at night; the goal: \"Squatch: get the form from the bin\"", r.a && r.b && r.c && r.room === "hangar" && r.d && r.chip === "Squatch: get the form from the bin", r);
+g.check("the kid sneaks out himself: home, the hall (its night look), the hallway, into the loading bay at night; the goal: \"Squatch: get the pink slip from the bin\"", r.a && r.b && r.c && r.room === "hangar" && r.d && r.chip === "Squatch: get the pink slip from the bin", r);
 // beat 42b: the choice
 r = await ev(async () => {
   const n = window.__ss.op,
@@ -534,7 +534,7 @@ r = await ev(async () => {
   await new Promise((q) => setTimeout(q, 200));
   const t = b.viewTargets();
   const choose = b.debug().view.drew.choose;
-  // PUT BACK · bin: the short ending, the cards one at a time, then GO BACK · to the form
+  // PUT BACK · bin: the short ending, the cards one at a time, then GO BACK · to the pink slip
   window.__tapView("order papers", t.putBack);
   window.__run(0.2);
   await new Promise((q) => setTimeout(q, 150));
@@ -552,7 +552,7 @@ r = await ev(async () => {
   return { pressed, said, choose, cutaway, cards, solid, goBack, again: b.debug().view.drew.choose, papers: n.ch1Evening.papers, step: window.__st() };
 });
 g.check("GRAB · copies: his whisper, \"If they replace Mops...\" / \"Maybe he would come with me.\" / \"Or put it back. And stay.\"; the close-up with the two pictures to pick from", r.pressed && r.said.join("|") === "If they replace Mops...|Maybe he would come with me.|Or put it back. And stay." && r.choose, r);
-g.check("PUT BACK · bin: a wordless cutaway, years later, \"THE END?\" (no narration cards; the room behind fully dimmed), then GO BACK · to the form, back at the choice", r.cutaway === "cutaway" && r.cards.join("|") === "THE END?" && r.solid === true && r.goBack && r.again && r.papers === "paw" && r.step === "order", r);
+g.check("PUT BACK · bin: a wordless cutaway, years later, \"THE END?\" (no narration cards; the room behind fully dimmed), then GO BACK · to the pink slip, back at the choice", r.cutaway === "cutaway" && r.cards.join("|") === "THE END?" && r.solid === true && r.goBack && r.again && r.papers === "paw" && r.step === "order", r);
 r = await ev(async () => {
   const n = window.__ss.op,
     b = window.SSQ.beat("ch1-evening");
