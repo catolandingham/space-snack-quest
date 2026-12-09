@@ -259,7 +259,11 @@ const MOVES={
  3:{draw:'chin', mo:['scratch','mo3'], sq:['scratch','sq3'], hold:['mo3','sq3'], call:"I'm a little bit worried about BOB.", answer:"No thanks, I'm not hungry."},
  4:{draw:'tapear', mo:['ear','mo4',1], sq:['ear','sq4',-1], hold:['mo4','sq4'], line:'Attack the Kakamora!'},
  5:{draw:'wave', mo:['ocean','mo5a','mo5b','mo5c'], sq:['ocean','sq5a','sq5b','sq5c'], hold:['mo5b','sq5b'], line:'Awkward turtles make weird babies. Tom-ah-to, to-may-to. Tom-ah-to, to-may-to. NAR-WHALE!', dur:2000},
- 6:{draw:'arcR', mo:['across','mo6m1','mo6m1'], sq:['across','sq5b','sq6m1'], hold:['mo6m1','sq6m1'], line:'Indeed, apple juice cheers!', dur:1200},
+ // Sheet (docs/approved-art/handshake/handshake-sheet.png, the picture Brian called the whiteboard):
+ // move 6 is each character's own RIGHT hand, move 7 their own LEFT. No other "whiteboard" note in the repo.
+ // Mops faces right, toward Squatch: his right hoof is the one stuck out forward (mo6m2); his left hoof is the one up by his face (mo6m1).
+ // Squatch faces us: his right hand is the screen-left fist (sq6m1), his left hand is that picture mirrored.
+ 6:{draw:'arcR', mo:['across','mo6m2','mo6m2'], sq:['across','sq5b','sq6m1'], hold:['mo6m2','sq6m1'], line:'Indeed, apple juice cheers!', dur:1200},
  7:{draw:'arcL', mo:['across','mo6m1','mo6m1'], sq:['across','sq5b~','sq6m1~'], hold:['mo6m1','sq6m1~'], line:'And remember, bring spoons.', dur:1100},
  8:{draw:'M', mo:['m','mo8w','mo8'], sq:['m','sq8w','sq8'], hold:['mo8','sq8'], line:'Moonstone, mango, mammoth bone, moose.'},
  9:{draw:'tricircle', mo:['ears','mo9_1','mo9_2','mo9_3','mo9o'], sq:['ears','sq9_1','sq9_2','sq9_3','sq9o'], hold:['mo9o','sq9o'], line:'Alien pizza planet oh-oh! Alien pizza planet oh-oh!', dur:3200},
@@ -490,8 +494,9 @@ const GEST={
  3:{parts:ARMS, type:'bring', target:[177,236], catchR:95, finish:'wiggle'},
  4:{parts:ARMS, type:'bring', targets:[[22,152],[334,152]], catchR:72, finish:'tug'},
  5:{parts:ARMS, type:'sweep', minX:90},
- // Brian (loop 9, R26): the two cheers. Move 6 = left (screen-left) arm only, move 7 = right arm only. The arm starts at the side
- // and comes up ACROSS the body; the clink is across the chest. Counts when the hand reaches the far side of the chest.
+ // Brian (loop 9, R26), read against the sheet in loop 15: move 6 is Squatch's own right hand,
+ // which is the screen-left arm because he faces us. Move 7 is his own left hand (screen-right arm).
+ // The arm starts at the side and comes up across the chest. It counts when the hand reaches the far side.
  6:{parts:['armL','handL'], type:'bring', target:[196,300], catchR:70, finish:'arrive'},
  7:{parts:['armR','handR'], type:'bring', target:[160,300], catchR:70, finish:'arrive'},
  8:{parts:['armL','handL'], type:'rot', side:'L', max:105},
