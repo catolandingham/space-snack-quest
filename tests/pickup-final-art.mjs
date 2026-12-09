@@ -174,7 +174,7 @@ const dressRuns = [];
   g.check("dragging a piece off him takes it: the beard moved from his head to his chin fills a third", r.moved.stacks.head.length === 0 && r.moved.stacks.chin.join() === "beard" && Math.abs(r.moved.meter - 1 / 3) < 1e-9, r.moved);
   g.check("a piece dropped on the panel goes back on it", r.back.onPanel && r.back.stacks.body.length === 0 && Math.abs(r.back.meter - 2 / 3) < 1e-9 && r.back.step === "dress", r.back);
   g.check("↺ in the dress-up starts it again, empty, the view still open", r.reset.open && r.reset.step === "dress" && empty(r.reset.stacks) && r.reset.pieces === 3, r.reset);
-  g.check("all three on their own spots: the meter full and the ta-da, then he is dressed and the story goes on (BLEAT · Mops next)", r.full.meter === 1 && r.full.tada && !r.after.open && r.after.costume === true && ["dressed", "practice"].includes(r.after.step) && r.after.steps.includes("dressed"), { full: r.full, after: r.after });
+  g.check("all three on their own spots: the meter full and the ta-da, then he is dressed and the story goes on (PRACTICE · bleat next)", r.full.meter === 1 && r.full.tada && !r.after.open && r.after.costume === true && ["dressed", "practice"].includes(r.after.step) && r.after.steps.includes("dressed"), { full: r.full, after: r.after });
 }
 {
   // the same with a real finger: a touch drag from the panel onto him
