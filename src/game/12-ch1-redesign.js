@@ -18,7 +18,7 @@
       Q5: "Squatch: roll into a ball by the vent",
       Q6: "Squatch: grab the pink slip",
       Q7: "Squatch: return the empty crate",
-      Q8: "Squatch: put on the spare jacket",
+      Q8: "",
       Q9: "Squatch: walk through the scanner",
       QA: "",
     };

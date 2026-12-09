@@ -29,7 +29,6 @@ const PK_FUR = "#6b4428",
   PK_PAPER = "#fffdf8",
   PK_BLUE = "#3478f6",
   PK_RED = "#e5533d",
-  PK_GREEN = "#2bc48a",
   PK_GOLD = "#ffcf33",
   PK_PINK = "#ff9cc2";
 
@@ -641,7 +640,7 @@ export function drawWallPatch(ctx, b, at) {
   drawPaleSquare(ctx, b, true);
 }
 // ---------- 56: the costume ----------
-// The costume pieces in the dress-up close-up: where each sits on him (his units), and its home on the left.
+// The costume pieces in the dress-up: where each sits on him (his units).
 export const COSTUME_PIECES = Object.freeze([
   Object.freeze({ id: "beard", spot: "chin" }),
   Object.freeze({ id: "horns", spot: "head" }),
@@ -649,11 +648,9 @@ export const COSTUME_PIECES = Object.freeze([
 ]);
 // (r6 6:12, Brian: the beard should sit under his chin, not over his face: the chin spot sits below his mouth)
 export const COSTUME_SPOTS = Object.freeze({ head: { x: 0, y: -52 }, chin: { x: 0, y: -17 }, body: { x: 0, y: -10 } });
-export const DRESS = Object.freeze({ sq: { x: 640, y: 560, scale: 7 }, shelf: Object.freeze([{ x: 170, y: 170 }, { x: 170, y: 320 }, { x: 170, y: 470 }]), r: 70 });
-export function costumeSpotAt(spot) {
-  const s = COSTUME_SPOTS[spot];
-  return { x: DRESS.sq.x + s.x * DRESS.sq.scale, y: DRESS.sq.y + s.y * DRESS.sq.scale };
-}
+// The scale the pieces' sizes were drawn for (his units to pixels): a piece on him is drawn at this scale's size, scaled
+// to his size in the dress-up (COSTUME_KIT.drawWorn).
+export const DRESS = Object.freeze({ sq: Object.freeze({ scale: 7 }) });
 /** One costume piece at (x, y), `k` its size. */
 export function drawCostumePiece(ctx, id, x, y, k = 1) {
   // (k: 0.9 on the shelf, 1.1 in his paw, 1.3 on him)
@@ -682,44 +679,94 @@ export function drawCostumePiece(ctx, id, x, y, k = 1) {
   ctx.restore();
 }
 /**
- * The dress-up close-up (56): Squatch big on white on the right, the three pieces on the left, the "Disguised enough"
- * meter. `st.on` maps a piece to the spot it was dropped on; `st.held` the piece in his paw. Returns the meter (0 to 1).
+ * Pickup day's dress-up kit for the shared dress-up screen (dress-up.js; Brian 2026-12-08: "the way he puts on clothes
+ * should be the same as how it's done for party - it's not normal drag and drop now"). The same full-screen dress-up
+ * as the party's closet: drag a piece from the tan panel and drop it on him, it snaps to the spot nearest the drop;
+ * drag it off to take it back. What differs from the party's: the three pieces (beard, boomerangs, jacket) drawn as
+ * before, his three spots (head, chin, body), the tan panel instead of the closet, and the meter: "Disguised enough"
+ * fills a third for each piece on its own spot (silly results stay: boomerangs on his chin stay there and count for
+ * nothing). No GO button: with all three on their own spots, he is dressed (pickup.js dressed()).
  */
-export function drawDressCloseup(ctx, engine, st, t) {
-  ctx.save();
-  ctx.fillStyle = "#ffffff";
-  ctx.fillRect(0, 0, 960, 640);
-  esRect(ctx, 60, 90, 220, 520, 12);
-  esPaint(ctx, "#efe6d6", 4);
-  engine.drawSquatch(ctx, DRESS.sq.x, DRESS.sq.y, DRESS.sq.scale, { f: 1 });
-  let right = 0;
-  // (the beard is drawn last, so the jacket never covers it)
-  const order = [...COSTUME_PIECES.keys()].sort((a, b) => (COSTUME_PIECES[a].id === "beard") - (COSTUME_PIECES[b].id === "beard"));
-  order.forEach((i) => {
-    const p = COSTUME_PIECES[i],
-      on = st.on[p.id];
-    if (on) {
-      const at = costumeSpotAt(on);
-      drawCostumePiece(ctx, p.id, at.x, at.y, 1.3);
-      on === p.spot && right++;
-    } else if (st.held !== p.id) drawCostumePiece(ctx, p.id, DRESS.shelf[i].x, DRESS.shelf[i].y, 0.9);
-  });
-  // the brochure goes into the jacket's pocket (a Chapter 2 plant)
-  if (st.on.jacket === "body") {
-    const j = costumeSpotAt("body");
-    drawBrochureCorner(ctx, j.x + 40, j.y + 10, 2.2);
-  }
-  if (st.held) drawCostumePiece(ctx, st.held, DRESS.sq.x - 200, 300 + Math.sin(t * 4) * 6, 1.1);
-  // the meter
-  const k = right / COSTUME_PIECES.length;
-  esWords(ctx, pickupWords("meter"), 640, 40, 30, ES_INK, "center", 900);
-  esRect(ctx, 420, 64, 440, 26, 13);
-  esPaint(ctx, "#e2e5ed", 3);
-  k > 0 && (esRect(ctx, 420, 64, 440 * k, 26, 13), esPaint(ctx, PK_GREEN, 3));
-  ctx.restore();
-  return { meter: k, right };
+// The box each piece really paints, drawn at size 1 lying down (drawCostumePiece k 1, outlines included), from its
+// origin: the boomerangs lie well above their origin and the beard below it, so the panel centres each one by this box
+// (before, at a wide screen, the boomerangs were drawn over the beard, away from where they are grabbed).
+export const COSTUME_LYING_BOX = Object.freeze({
+  beard: Object.freeze({ x0: -26, y0: -22, x1: 24, y1: 35 }),
+  horns: Object.freeze({ x0: -58, y0: -132, x1: 58, y1: -82 }),
+  jacket: Object.freeze({ x0: -62, y0: -52, x1: 62, y1: 62 }),
+});
+// One size for all three, so they keep their real sizes to each other (as on the old shelf): the biggest box's longer
+// side is the slot's width.
+const LYING_SIDE = Math.max(...Object.values(COSTUME_LYING_BOX).map((b) => Math.max(b.x1 - b.x0, b.y1 - b.y0)));
+const lyingFit = (id) => {
+  const b = COSTUME_LYING_BOX[id];
+  return { k: 1 / LYING_SIDE, cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2, h: Math.max(0.4, (b.y1 - b.y0) / (b.x1 - b.x0)) };
+};
+// Where a drop goes, in his units from his feet (the party's drawSquatchArt figure): the middle of his head, his chin
+// under the smile, the middle of his chest. They are where those parts are drawn, so a drop on his chest goes to the
+// body and one on his head to the head; where a piece is then drawn on him is COSTUME_SPOTS (drawWorn). `w`: how wide
+// a worn piece's grab is round the spot.
+export const COSTUME_DROP = Object.freeze({ head: Object.freeze({ x: 0, y: -40, w: 30 }), chin: Object.freeze({ x: 0, y: -27, w: 14 }), body: Object.freeze({ x: 0, y: -14, w: 26 }) });
+export const COSTUME_KIT = Object.freeze({
+  // (h: how tall each piece is drawn for its width, so a dragged piece is lifted clear of the finger)
+  pieces: Object.freeze(COSTUME_PIECES.map((p) => Object.freeze({ id: p.id, h: lyingFit(p.id).h }))),
+  spots: COSTUME_DROP,
+  cols: () => 1,
+  meter: (outfit) => COSTUME_PIECES.filter((p) => costumeStack(outfit, p.spot).includes(p.id)).length / COSTUME_PIECES.length,
+  meterWords: () => pickupWords("meter"),
+  // the tan panel the pieces lie on (the close-up's own, as before)
+  drawHolder(ctx, L) {
+    const c = L.closet;
+    ctx.save();
+    esRect(ctx, c.x0, c.y0, c.x1 - c.x0, c.y1 - c.y0, 12);
+    esPaint(ctx, "#efe6d6", 4);
+    ctx.restore();
+  },
+  // a piece lying on the panel or held: its painted box centred on (x, y), its longer side `w`, so it stays inside the
+  // square round (x, y) the dress-up grabs it by (dress-up.js pointer)
+  drawPiece(ctx, id, x, y, w) {
+    const f = lyingFit(id),
+      k = f.k * w;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(k, k);
+    drawCostumePiece(ctx, id, -f.cx, -f.cy, 1);
+    ctx.restore();
+  },
+  // what he has on, as the close-up drew it on him at scale 7 (k 1.3); the beard last, so the jacket never covers it;
+  // the brochure in the jacket's pocket when the jacket is on his body (a Chapter 2 plant)
+  drawWorn(ctx, x, y, scale, outfit) {
+    const k = scale / DRESS.sq.scale,
+      on = COSTUME_PIECES.flatMap((p) => Object.keys(COSTUME_SPOTS).filter((s) => costumeStack(outfit, s).includes(p.id)).map((s) => ({ id: p.id, s })));
+    on.sort((a, b) => (a.id === "beard") - (b.id === "beard"));
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(k, k);
+    for (const { id, s } of on) {
+      // the boomerangs as the room draws them on his head (disguise-art.js, his units from his feet), moved with the
+      // spot they were dropped on; the close-up's own worn form sat far above his head (off the old close-up's top)
+      if (id === "horns") {
+        ctx.save();
+        ctx.scale(DRESS.sq.scale, DRESS.sq.scale);
+        ctx.translate(COSTUME_SPOTS[s].x - COSTUME_SPOTS.head.x, COSTUME_SPOTS[s].y - COSTUME_SPOTS.head.y);
+        drawBoomerangHorns(ctx);
+        ctx.restore();
+      } else drawCostumePiece(ctx, id, COSTUME_SPOTS[s].x * DRESS.sq.scale, COSTUME_SPOTS[s].y * DRESS.sq.scale, 1.3);
+    }
+    costumeStack(outfit, "body").includes("jacket") && drawBrochureCorner(ctx, COSTUME_SPOTS.body.x * DRESS.sq.scale + 40, COSTUME_SPOTS.body.y * DRESS.sq.scale + 10, 2.2);
+    ctx.restore();
+  },
+  go: false,
+});
+/** The pieces on one of his spots in the dress-up, bottom layer first. */
+export function costumeStack(outfit, spot) {
+  const v = outfit && outfit[spot];
+  return Array.isArray(v) ? v : v ? [v] : [];
 }
-
+/** True when every costume piece is on its own spot. */
+export function costumeDressed(outfit) {
+  return COSTUME_KIT.meter(outfit) >= 1;
+}
 // ---------- 57 ----------
 /** The crayon drawing coming off the wall, close: the two of them, tied together. */
 export function drawCrayonCloseup(ctx, age) {
