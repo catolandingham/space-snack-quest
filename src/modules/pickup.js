@@ -965,6 +965,10 @@ export function createPickup(bridge) {
       e.run(() => (sfx("grab"), Object.assign(L(), { snipped: true, held: true }), go("snipped", { chompAt: e.time() }))),
       wait(PK_PACE.chomp + PK_PACE.lift + PK_PACE.settle),
       ...sayP("mops", "mops-take-beard"),
+      // (Squatch reacts to the beard before Mops goes on to the rest of the disguise: Brian 2026-12-08, "Squatch should
+      // react to beard before ganitor points out other things to get")
+      ...sayP("sq", "sq-your-beard"),
+      ...sayP("mops", "mops-grows"),
       e.run(() => (storyHeart("pk-take-beard") && (L().heartsAt = e.time()), (L().held = false))),
       ...bridgeWalk("sq", [PK_VENT.cutHugSq]),
       e.run(() => ((L().hug = true), e.face("sq", 1), sfx("hide"), (L().t0 = 0))),
@@ -1016,8 +1020,6 @@ export function createPickup(bridge) {
     go("dresstalk");
     e.queue([
       ...sayP("mops", "mops-wardrobe"),
-      ...sayP("sq", "sq-your-beard"),
-      ...sayP("mops", "mops-grows"),
       // (back from in front of the desk, where the story had them: Mops behind the desk, Squatch on the floor strip)
       // (round the desk's left end again: Squatch leads, Mops follows once Squatch is past the front of the desk)
       ...routeWalk("sq", [PK_VENT.cutRoute.sqFront, PK_VENT.hugSq], "mops", [PK_VENT.cutRoute.mopsFront, PK_VENT.cutRoute.mopsBehind, PK_VENT.mopsTo], 1),
