@@ -2,8 +2,8 @@
  * Pickup day's final art, round 8 (placeholders 20 to 32; final art, Brian's yes 2026-11-27; src/modules/pickup-art.js and
  * pickup-people-art.js). Checks that each drawing is wired where it shows, at phone size, with no page errors: the
  * poster's pale square and the snack bag (53), the crate in the row and the upgraded
- * robot (54), the spill (55), his eyes in the mailbox (55), Mops's snipped beard everywhere (56 on: the engine leaves
- * its own beard out, mops-beard.js), the beard slipping in the hall (57), the tape (60), the hold's pocket and the crew
+ * robot (54), the spill (55), his eyes in the mailbox (55), Mops's snipped beard everywhere (56 on: the engine draws
+ * its own beard at half length, mops-beard.js), the beard slipping in the hall (57), the tape (60), the hold's pocket and the crew
  * member's look and size (61). The mirror's Mops, the switch card's and the HUD face's are snipped too.
  *   node tests/pickup-final-art.mjs
  */
@@ -38,7 +38,7 @@ async function at(step, setup) {
     run();
     ss.drawFrame();
     const mb = window.SSQ.beat("ch1-morning");
-    return { drew: B.debug().drew, room: e.room(), step: L().step, look: mb && mb.mopsLook ? mb.mopsLook() : "none", ssLook: window.SSQ.mopsBeardLook ? window.SSQ.mopsBeardLook() : "none", face: window.SSQ.mopsFaceSnipped ? window.SSQ.mopsFaceSnipped() : "none", over: window.SSQ.mopsBeardOver ? !!window.SSQ.mopsBeardOver(document.createElement("canvas").getContext("2d"), 100, 200, 2.6, 1) : "none" };
+    return { drew: B.debug().drew, room: e.room(), step: L().step, look: mb && mb.mopsLook ? mb.mopsLook() : "none", ssLook: window.SSQ.mopsBeardLook ? window.SSQ.mopsBeardLook() : "none", face: window.SSQ.mopsFaceSnipped ? window.SSQ.mopsFaceSnipped() : "none" };
   }, setup);
   await page.close();
   return { ...r, errors };
@@ -52,22 +52,22 @@ g.check("55: his eyes in the mailbox's slot", held.drew.eyes === "mailbox", held
 const climb = await at("climb", "");
 g.check("55: the spill by the floor vent", climb.drew.spill === true, climb.drew);
 const last = await at("ventout", ""); // (round 9, fix 76: after the snip, the vent room)
-g.check("56 on: once snipped, the engine leaves its own beard out (mopsLook noBeard) and the short beard is drawn", last.look && last.look.noBeard === true && last.drew.snipMark === true, { look: last.look, snip: last.drew.snipMark });
+// Brian 2026-12-08, "1) A": once snipped, the engine draws its own beard at half length (beardLen 0.5), no separate tuft
+g.check("56 on: once snipped, the engine draws its own beard at half length (mopsLook beardLen 0.5), not left out", last.look && last.look.beardLen === 0.5 && !last.look.noBeard && last.drew.mopsBeardLen === 0.5, { look: last.look, beard: last.drew.mopsBeardLen });
 g.check("56 on: the HUD's Mops face shows the snipped beard too (Brian's yes to sheet 2, 2026-11-27; mops-face.js), and not before the snip", last.face === true && pack.face === false, { last: last.face, pack: pack.face });
 g.check(
-  "56 on: the switch card's Mops reads the same beard look and draws the snipped beard over him (60-frame-draw.js, mops-face.js)",
-  /mopsBeardLook\(\)\) \}\), window\.SSQ && window\.SSQ\.mopsBeardOver/.test(readFileSync(join(root, "src", "game", "60-frame-draw.js"), "utf8")) && last.over === true && pack.over === false,
-  { last: last.over, pack: pack.over },
+  "56 on: the switch card's Mops reads the same beard look, so the engine draws his half-length beard there too, and nothing is drawn over him (60-frame-draw.js)",
+  /mopsBeardLook\(\)\) \}\)\) : Re\(/.test(readFileSync(join(root, "src", "game", "60-frame-draw.js"), "utf8")) && !/mopsBeardOver/.test(readFileSync(join(root, "src", "game", "60-frame-draw.js"), "utf8") + src("bridge.js") + src("mops-face.js")),
 );
-g.check("56 on, in the vent room, and the older program's hall, hallway and office draws read window.SSQ.mopsBeardLook: no long beard under the short one", last.room === "duct" && last.ssLook && last.ssLook.noBeard === true && last.drew.snipMark === true && ["12-ch1-redesign.js", "14-ch1-day2.js", "50-story-frame.js"].every((f) => readFileSync(join(root, "src", "game", f), "utf8").includes("window.SSQ.mopsBeardLook()")), { look: last.ssLook, snip: last.drew.snipMark });
+g.check("56 on, in the vent room, and the older program's hall, hallway and office draws read window.SSQ.mopsBeardLook: no long beard under the short one", last.room === "duct" && last.ssLook && last.ssLook.beardLen === 0.5 && last.drew.mopsBeardLen === 0.5 && ["12-ch1-redesign.js", "14-ch1-day2.js", "50-story-frame.js"].every((f) => readFileSync(join(root, "src", "game", f), "utf8").includes("window.SSQ.mopsBeardLook()")), { look: last.ssLook, beard: last.drew.mopsBeardLen });
 const tape = await at("tape", "for(let i=0;i<300&&!(L().step==='tape'&&L().cu==='tape'&&ss.op.ctrl&&!ss.op.cur);i++){ss.drawFrame();if(ss.op.cur){ss.op.bt=1;ss.opTap();}ss.tick(0.1);} L().tape.k = 0.8;");
 g.check("60: the tape screen drawn", !!tape.drew.tape, tape.step);
 const crew = await at("crewbleat", "");
 g.check("61: the crew member drawn in the hold", !!crew.drew.crew && crew.drew.place === "hold", crew.drew);
 g.check("56 on (round 9, fix 78a): at home Mops's snipped beard is drawn at the scale the room draws him (3, as evening.js), so it sits at his chin, not above it", /const moScale = \(room\) => \(room === "closet" \? sqScale\(room\) : sqScale\(room\) \* 1\.15\)/.test(src("pickup.js")) && /r === "closet" \? sqScale\("closet"\)/.test(src("evening.js")));
-// Round 9 fixes 78 and 79 (after the combine): from the snip on, every Mops is the short tuft (pickup-people-art.js
-// SNIP_CUT, a hand's width under his chin), never the long beard: the vent room at each step after the snip, after ↺
-// there, in the shiny panel's "Two goats.", on the tape's ramp, the HUD face and the switch card.
+// From the snip on, every Mops wears the engine's own beard at half length (Brian 2026-12-08, "1) A"; mops-beard.js
+// SNIPPED_BEARD_LEN), never the long beard: the vent room at each step after the snip, after ↺ there, in the shiny
+// panel's "Two goats.", on the tape's ramp, the HUD face and the switch card.
 const SNIP = "{ const r = window.SSQ.mopsBeardLook && window.SSQ.mopsBeardLook(); window.__snip = r; }";
 const tuftRuns = [];
 for (const step of ["horns", "jacket", "practice", "ventout"]) {
@@ -75,16 +75,12 @@ for (const step of ["horns", "jacket", "practice", "ventout"]) {
   const re = await at(step, "ss.op.ctrl = true; ss.sectionReset(); for (let i = 0; i < 6; i++) ss.tick(0.05);");
   tuftRuns.push({ step, r, re });
 }
-const cutM = src("pickup-people-art.js").match(/export const SNIP_CUT = (-?[\d.]+);/),
-  longM = src("pickup-people-art.js").match(/export const LONG_BEARD = Object\.freeze\(\{ top: (-?[\d.]+), tip: (-?[\d.]+) \}\)/);
-// Brian 2026-11-29, "Re mops, A": the tuft is clearly short, about a third of the long beard's length, keeping its ragged zigzag tip
-const ratio = cutM && longM ? (Number(cutM[1]) - Number(longM[1])) / (Number(longM[2]) - Number(longM[1])) : 0;
+const lenM = src("mops-beard.js").match(/export const SNIPPED_BEARD_LEN = ([\d.]+);/);
+g.check("after the snip his beard is half the long beard's length (mops-beard.js SNIPPED_BEARD_LEN, 0.45 to 0.55)", !!lenM && Number(lenM[1]) >= 0.45 && Number(lenM[1]) <= 0.55, lenM && lenM[1]);
 g.check(
-  "78 and 79: after the snip Mops keeps a short tuft at his chin: its length (chin to the end of its ragged tip) is about a third of the long beard's (0.28 to 0.40), not two thirds",
-  ratio >= 0.28 && ratio <= 0.4,
-  { cut: cutM && cutM[1], long: longM && longM.slice(1), ratio },
+  "the engine's own beard code shortens it (beardLen) between the chin and its ragged tip, the tip kept full size; the old separate tuft drawing is gone",
+  /bY = \(v\) => \(v <= -3 \? -25 \+ \(v \+ 25\) \* bs : v - 22 \+ 22 \* bs\)/.test(readFileSync(join(root, "src", "game", "60-frame-draw.js"), "utf8")) && !/drawSnippedBeard|snipMark|TUFT_SQUEEZE|SNIP_CUT/.test(src("pickup-people-art.js") + src("pickup.js") + src("pickup-art.js") + src("pickup-vent-art.js") + src("mops-face.js")),
 );
-g.check("78 and 79: the tuft keeps the engine beard's ragged zigzag tip (it is drawn with drawMopsBeardShape, the same shape and colours), not a blunt cut", /drawMopsBeardShape\(ctx, 19, LONG_BEARD\.top, 1, TUFT_SQUEEZE/.test(src("pickup-people-art.js")) && !/a straight, blunt cut/.test(src("pickup-people-art.js").split("export function drawSnippedBeard")[1] || ""));
 {
   // Brian 2026-11-29, "Re mops, A": in the vent room Mops looked as if he stood ON the desk: his feet are on the floor behind it
   const { PK_VENT } = await import(M("pickup-place.js"));
@@ -93,15 +89,15 @@ g.check("78 and 79: the tuft keeps the engine beard's ragged zigzag tip (it is d
   g.check("the vent room's Mops stands with his feet on the floor behind the desk: below the desk top's line, past the floor line (470), above the desk's floor line (its back), at the desk and at the mirror", [PK_VENT.mopsTo, PK_VENT.panelMops].every((p) => p.y > D.y + 30 && p.y >= 470 && p.y < D.back && p.x > D.x && p.x < D.x + D.w) && /pictureCutout\(p, /.test(src("pickup.js")), { mopsTo: PK_VENT.mopsTo, panelMops: PK_VENT.panelMops, desk: D });
 }
 g.check(
-  "78 and 79: at horns, jacket, practice and ventout (and after ↺ at each), the vent room leaves the long beard out and draws the tuft; the HUD face and switch card too",
-  tuftRuns.every(({ r, re }) => r.room === "duct" && r.ssLook && r.ssLook.noBeard === true && r.drew.snipMark === true && r.face === true && r.over === true && re.ssLook && re.ssLook.noBeard === true && re.drew.snipMark === true),
-  tuftRuns.map(({ step, r, re }) => ({ step, room: r.room, look: r.ssLook, snip: r.drew.snipMark, face: r.face, over: r.over, reSnip: re.drew.snipMark, reStep: re.step })),
+  "at horns, jacket, practice and ventout (and after ↺ at each), the vent room draws his beard at half length; the HUD face too",
+  tuftRuns.every(({ r, re }) => r.room === "duct" && r.ssLook && r.ssLook.beardLen === 0.5 && r.drew.mopsBeardLen === 0.5 && r.face === true && re.ssLook && re.ssLook.beardLen === 0.5 && re.drew.mopsBeardLen === 0.5),
+  tuftRuns.map(({ step, r, re }) => ({ step, room: r.room, look: r.ssLook, beard: r.drew.mopsBeardLen, face: r.face, reBeard: re.drew.mopsBeardLen, reStep: re.step })),
 );
 const practice = tuftRuns.find((x) => x.step === "practice").r;
-g.check("78 and 79: in the shiny panel (\"Two goats.\") Mops shows the tuft, not the long beard", practice.drew.panel && practice.drew.panel.show === true && practice.drew.panel.mopsTuft === true, practice.drew.panel);
+g.check("in the shiny panel (\"Two goats.\") Mops shows the half-length beard, not the long beard", practice.drew.panel && practice.drew.panel.show === true && practice.drew.panel.mopsBeardLen === 0.5, practice.drew.panel);
 g.check(
-  "78 and 79: the tape's ramp (after the snip) draws Mops without the long beard and with the tuft; the Mop-Off clip (before it) keeps the long beard",
-  /noBeard: true \}\), drawSnippedBeard\(ctx, p\.x, p\.y, moK, -1\)/.test(src("pickup-art.js")),
+  "the tape's ramp (after the snip) draws Mops with the half-length beard; the Mop-Off clip (before it) keeps the long beard",
+  /walk: t \* 8, beardLen: SNIPPED_BEARD_LEN \}\)\)\(up\(mk\)\)/.test(src("pickup-art.js")),
 );
 // Brian 2026-12-08: "the way he puts on clothes should be the same as how it's done for party - it's not normal drag and
 // drop now", and "no need for individual instructions on putting on boomerangs, etc. - obvious to just put on all 3".

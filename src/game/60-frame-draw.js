@@ -378,26 +378,26 @@
         r("#3478f6", 1),
         // His GANITOR name tag on the pocket (Brian 2026-11-26; src/modules/ganitor.js); without it, the old name patch.
         window.SSQ && window.SSQ.drawGanitorTag ? window.SSQ.drawGanitorTag(e, i) : (X(6, -19, 2.2, 1.1), r("#ffffff", 0.8)));
-      // headDrop lowers his head (the morning cutaway); sweep swings the beard's ragged end (mopping);
-      // noBeard leaves the beard to the caller (the cutaway draws it dunking and twisting).
+      // headDrop lowers his head (the morning cutaway); sweep swings the beard's ragged end (mopping); noBeard leaves the beard to the caller (the cutaway
+      // draws it dunking and twisting); beardLen shortens it between the chin and its full-size ragged tip (0.5 once snipped on pickup day, mops-beard.js).
       let A = s.headDrop != null ? s.headDrop : s.headDown ? 6 : 0,
-        sw = s.sweep || 0;
+        sw = s.sweep || 0, bs = ((s.beardLen ?? 1) * 26.5 - 4.5) / 22, bY = (v) => (v <= -3 ? -25 + (v + 25) * bs : v - 22 + 22 * bs);
       // The beard is his mop: narrow, from his chin to the floor in front of his chest, ragged at the ends.
       (s.noBeard ||
         (e.beginPath(),
         e.moveTo(14.5, -25 + A),
-        e.quadraticCurveTo(12.5 + sw * 0.4, -12, 14 + sw, -2),
-        e.lineTo(15 + sw, 1),
-        e.lineTo(16.5 + sw, -2.5),
-        e.lineTo(18 + sw, 1.5),
-        e.lineTo(19.5 + sw, -2),
-        e.lineTo(21 + sw, 1),
-        e.lineTo(22.5 + sw, -3),
-        e.quadraticCurveTo(25 + sw * 0.4, -13, 23.5, -25 + A),
+        e.quadraticCurveTo(12.5 + sw * 0.4, bY(-12), 14 + sw, bY(-2)),
+        e.lineTo(15 + sw, bY(1)),
+        e.lineTo(16.5 + sw, bY(-2.5)),
+        e.lineTo(18 + sw, bY(1.5)),
+        e.lineTo(19.5 + sw, bY(-2)),
+        e.lineTo(21 + sw, bY(1)),
+        e.lineTo(22.5 + sw, bY(-3)),
+        e.quadraticCurveTo(25 + sw * 0.4, bY(-13), 23.5, -25 + A),
         e.closePath(),
         wV("#f4f5f8", q),
-        C([17, -18, 17.5 + sw * 0.7, -5], "#c9ced8", 0.8),
-        C([20.5, -16, 20 + sw * 0.7, -5], "#c9ced8", 0.8)),
+        C([17, bY(-18), 17.5 + sw * 0.7, bY(-5)], "#c9ced8", 0.8),
+        C([20.5, bY(-16), 20 + sw * 0.7, bY(-5)], "#c9ced8", 0.8)),
         // Floppy ears with pink insides, one each side of the head, under it so the fluff covers their roots.
         [
           [8.5, -0.35, -1],
@@ -1300,7 +1300,7 @@
         // Switch card: who you are now, their picture, and why. Waits for a tap like every card.
         let mo = cd && cd.who === "mops";
         ((e.fillStyle = "#1e2430"), e.fillRect(0, 0, c, b), L(c / 2, 400, 150), r(mo ? "#2bc48a" : "#b5562a", 6));
-        mo ? (Fe(c / 2 - 20, 500, he * 2.6, { f: 1, ...(window.SSQ && window.SSQ.mopsBeardLook && window.SSQ.mopsBeardLook()) }), window.SSQ && window.SSQ.mopsBeardOver && window.SSQ.mopsBeardOver(e, c / 2 - 20, 500, he * 2.6, 1)) : Re(c / 2, 520, he * 1.7, { f: 1 });
+        mo ? (Fe(c / 2 - 20, 500, he * 2.6, { f: 1, ...(window.SSQ && window.SSQ.mopsBeardLook && window.SSQ.mopsBeardLook()) })) : Re(c / 2, 520, he * 1.7, { f: 1 });
         g(o, c / 2, 110, 48, "#ffffff", "center", 800);
         zt(s || "", 820, 26).forEach((t, i) => g(t, c / 2, 170 + i * 34, 26, "#8fdcff", "center", 700));
         return;
