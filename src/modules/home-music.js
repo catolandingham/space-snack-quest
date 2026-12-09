@@ -1,8 +1,8 @@
 /**
  * The morning's music (the morning's pick in music-picks.js): Brian's Floating in Space (2026-11-26, his new
  * recording, whose words sing "goating in space"; the old recording is gone for good). It plays once from the top, fades out at
- * its end, and the room is quiet after it until the next morning (Brian: "I don't think it should play all the way
- * thru a lot of times").
+ * its end (Brian: "I don't think it should play all the way thru a lot of times"), and then the room's speaker goes on
+ * to the next song, the home rotation (Brian 2026-11-30: "if one song is done, another goes").
  * Brian, 2026-11-23 (Q8): it plays from the Dog Zylan line until "That evening…", then fades; Joe's theme
  * stays for the title and later home scenes.
  *
@@ -21,7 +21,7 @@
  * Joe's theme, and the background level is half of that.
  */
 import { buses } from "./sound-mix.js";
-import { spanFor, fileFor, matchFor, SPAN_FADE, playSound, openingCards } from "./music-picks.js";
+import { spanFor, fileFor, matchFor, SPAN_FADE, playSound, openingCards, fadeRoom } from "./music-picks.js";
 import { tickSneakCarry, haltSneakCarry } from "./sneak-carry.js";
 
 export const HOME_MUSIC = Object.freeze({
@@ -56,6 +56,7 @@ export function createHomeMusic(getEngine) {
     via = "",
     starts = 0,
     playedOut = false,
+    handed = false, // the song played out and the room's music took over (the next song): "That evening…" fades it
     pendingFrom = null, // a SKIP while no recording was heard: the recording, once it starts, begins here (never at the top)
     fromAt = 0, // where in its file the current play started (the stretch's start, or where a SKIP moved it)
     bleatsLeft = [], // the bleat times (file seconds) the current play has scheduled
@@ -152,7 +153,7 @@ export function createHomeMusic(getEngine) {
       openingCards(false); // the second card on: the theme fades, and later home visits use the rotation
       silence();
       by = "morning";
-      playedOut = false;
+      playedOut = handed = false;
       owning = true;
       fading = dipped = wantFirst = wanted = false;
       pendingFrom = null;
@@ -165,7 +166,7 @@ export function createHomeMusic(getEngine) {
       openingCards(true);
       silence();
       by = "";
-      playedOut = false;
+      playedOut = handed = false;
       owning = fading = dipped = wantFirst = wanted = false;
       pendingFrom = null;
       clock = 0;
@@ -179,7 +180,7 @@ export function createHomeMusic(getEngine) {
     start(who) {
       by = who || "morning";
       owning = true;
-      playedOut = false;
+      playedOut = handed = false;
       wanted = true;
       fading = false;
       // Sound already on: this is the first play, at full level. Off now and on later: background level.
@@ -243,9 +244,16 @@ export function createHomeMusic(getEngine) {
       // must not keep looping out there. A named stop is one beat ending its own song.
       if (!who) haltSneakCarry();
       openingCards(false);
+      // the song played out and the room's speaker went on to the next song: "That evening…" fades that one instead
+      // (Brian 2026-11-23, Q8: the music fades on that card), once
+      if (!owning && handed && !(who && by && who !== by)) return void ((handed = false), fadeRoom(HOME_MUSIC.fade));
       if (!owning || fading || (who && by && who !== by)) return;
       fading = true;
       fadeLeft = HOME_MUSIC.fade;
+    },
+    /** True while the morning's song is really playing out loud (its recording started and its sound engine running). */
+    sounding() {
+      return heardAt() != null;
     },
     /** True while the morning has the home room's music (Joe's theme stays quiet). */
     owns() {
@@ -255,12 +263,13 @@ export function createHomeMusic(getEngine) {
       // Before the morning's own early return: Day 2's lunch hand-over is not the morning's song, and this
       // tick is the one that still runs when that beat's tick does not (home-music.js, sneak-carry.js).
       tickSneakCarry(dt);
-      if (!owning) return;
-      // the song clock: game time counts on, and keeps up with the recording while it is heard
+      // the song clock: game time counts on, and keeps up with the recording while it is heard. It runs on after the
+      // song has played out and the morning has let go of the room's music: the sing-along and the bops follow it.
       if (clockOn) {
         const at = heardAt();
         clock = at == null ? clock + (dt || 0) : at;
       }
+      if (!owning) return;
       if (fading) {
         fadeLeft -= dt || 0;
         if (fadeLeft <= 0) {
@@ -276,8 +285,10 @@ export function createHomeMusic(getEngine) {
         buffer && (play(wantFirst, pendingFrom == null ? null : Math.max(pendingFrom, clock)), (wantFirst = false), (pendingFrom = null));
       }
       if (src && firstPlay && ctxUsed && ctxUsed.currentTime - startedAt >= length()) firstPlay = false;
-      // played once to its end: quiet from now on, until the next morning (it fades out over SPAN_FADE.out first)
-      if (HOME_MUSIC.once && src && ctxUsed && ctxUsed.currentTime - startedAt >= length()) ((playedOut = true), silence());
+      // played once to its end (it fades out over SPAN_FADE.out first): the room's speaker goes on to the next song,
+      // the home rotation's next track on the room's music (music-picks.js PLAYS_ON; Brian 2026-11-30: "if one song is
+      // done, another goes"), so the morning lets go of the room's music
+      if (HOME_MUSIC.once && src && ctxUsed && ctxUsed.currentTime - startedAt >= length()) ((playedOut = true), silence(), (owning = wanted = false), (handed = true));
       if (gain && ctxUsed) {
         target = level();
         try {

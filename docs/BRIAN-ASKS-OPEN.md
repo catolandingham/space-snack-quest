@@ -4,26 +4,26 @@
 | Lines | Heading |
 | --- | --- |
 | 28–37 | # Brian's asks that are not in the game yet |
-| 38–102 | ## 1. Build next |
-| 103–138 | ## 2. Needs your eyes |
-| 139–142 | ## 3. Your instructions disagree |
-| 143–144 | ## 4. Everything else not built |
-| 145–158 | ### Morning and home |
-| 159–168 | ### Party |
-| 169–180 | ### Playthrough 2026-11-23 (party, for the party rebuild) |
-| 181–191 | ### Playthrough 2026-11-30 (party and dress-up) |
-| 192–195 | ### Party video notes and answers, 2026-11-24 (not built yet) |
-| 196–200 | ### Snacks and dress-up |
-| 201–209 | ### Day 2 and night |
-| 210–214 | ### Escape and later chapters |
-| 215–218 | ### Looks and lines |
-| 219–226 | ### Sound |
-| 227–230 | ### Words and rules |
-| 231–243 | ### How the bots work |
-| 244–251 | ### Ideas kept from closed pull requests (Brian's "10a", 2026-11-23) |
-| 252–256 | ### Added 2026-12-04 (audit of 2026-11-30 and the open pull requests) |
-| 257–284 | ## 5. Merged, in a pull request, and being built |
-| 285–297 | ## 6. Corrections to the checkers |
+| 38–105 | ## 1. Build next |
+| 106–141 | ## 2. Needs your eyes |
+| 142–145 | ## 3. Your instructions disagree |
+| 146–147 | ## 4. Everything else not built |
+| 148–161 | ### Morning and home |
+| 162–171 | ### Party |
+| 172–183 | ### Playthrough 2026-11-23 (party, for the party rebuild) |
+| 184–194 | ### Playthrough 2026-11-30 (party and dress-up) |
+| 195–198 | ### Party video notes and answers, 2026-11-24 (not built yet) |
+| 199–203 | ### Snacks and dress-up |
+| 204–212 | ### Day 2 and night |
+| 213–217 | ### Escape and later chapters |
+| 218–221 | ### Looks and lines |
+| 222–229 | ### Sound |
+| 230–233 | ### Words and rules |
+| 234–246 | ### How the bots work |
+| 247–254 | ### Ideas kept from closed pull requests (Brian's "10a", 2026-11-23) |
+| 255–259 | ### Added 2026-12-04 (audit of 2026-11-30 and the open pull requests) |
+| 260–287 | ## 5. Merged, in a pull request, and being built |
+| 288–300 | ## 6. Corrections to the checkers |
 <!-- /section-index -->
 # Brian's asks that are not in the game yet
 
@@ -64,9 +64,12 @@ R1. **A cone shows only when Squatch is close enough to be caught and he is not 
 The small sure wins (all seven answered "Yes" on 2026-12-04: go ahead with all seven):
 
 1. **Shorter beard squeeze at the party cleanup.** "it just takes a little too long to do so. Maybe we can shorten that." (Snack Quest Chat playtest, 2026-11-30). The first WRING plays both morning pictures, 3.6 s and 5.6 s (`party-cleanup.js:274`); later ones take 0.7 s. Fix: one short picture, about 2 s, the first time.
-2. **HIDE · bush any time.** "HIDE · bush any time, not only when lit" (Snack Quest Chat, 2026-11-30; as logged). In free play the plants are offered only when fur shows (`party.js:862`).
+2. **HIDE · bush any time.** "HIDE · bush any time, not only when lit" (Snack Quest Chat, 2026-11-30; as logged). Built 2026-12-08 (`fix/costume-plant-songs`, PR #211, not merged): both plants offer HIDE · plant any time in free play (P6), whole costume or not, and in the flyer sneak (P4), not only while the alarm rings.
 3. **The band never shows cones, the alarm included.** "Leave the band without cones" (Squatchbot, 2026-11-29). Cones are off only while the stage lights blind them (`party.js:177-181`).
 4. **The tiny vacuum moves to the escape night's walk home.** Brian, 2026-11-29, "A": keep the jogger on the walk out and the vacuum on the walk back for the playtest, then move the vacuum to the escape night's walk home (`gohome`). The vacuum is only in the Day 2 evening code.
+5. **The next song starts when one ends, and the speaker's notes stop with the music.** "i stayed in room long enough that floating in space stopped playing, but music is still coming out of the speaker ... should be that if one song is done, another goes I think?" (Snack Quest Chat, 2026-11-30). Built 2026-12-08 (`fix/costume-plant-songs`, PR #211, not merged): at home a song that ends is followed by the home rotation's next track (after Day 1's Floating in Space, Day 2's "Morning" and each rotation song); "That evening…" still fades whatever plays; the speaker's notes show only while music really plays (sound on).
+6. **The flyer is drawn behind the bed.** "look how he's got the poster, but it's showing in front of the bed rather than behind it" (Snack Quest Chat, 2026-11-28). Probably still wrong: the held flyer is drawn after the whole room with no behind-the-bed check (`party-view.js` `draw`). Not confirmed with a picture.
+7. **The art rule into CLAUDE.md, and two stale notes.** Brian, 2026-11-28: never hand-draw or generate Squatch or Mops. The rule is in one art folder and some file headers but not in CLAUDE.md. Two code notes are out of date: the duck is still marked as waiting for his yes (he said "It's fine", 2026-11-28), and a note says secrets pay no points (they pay 25 now; #161 changes that to 2).
 5. **The next song starts when one ends, and the speaker's notes stop with the music.** "i stayed in room long enough that floating in space stopped playing, but music is still coming out of the speaker ... should be that if one song is done, another goes I think?" (Snack Quest Chat, 2026-11-30). A finished song stays silent until he leaves and comes back (`music-picks.js:314`), and the notes follow the story step, not the sound. This also breaks his 2026-11-28 rule that speaker signs show only while it makes noise.
 7. **Two stale code notes.** The duck is still marked as waiting for his yes (he said "It's fine", 2026-11-28), and a note says secrets pay no points (they pay 25 now; #161 changes that to 2). (The art rule is in CLAUDE.md as rule 16, 2026-12-08.)
 

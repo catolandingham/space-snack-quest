@@ -9,7 +9,9 @@
  *     it, that one slides down into the gap; two on it, the pile falls. The fall is the hall's topple: the zoom
  *     pulls back, a flying cup knocks a piece of his outfit off, everyone stares for 4 seconds (R60, approved).
  *   - The bartender turns her whole body. His paw out while she faces him is a catch: "...Nice gloves."; the
- *     second time "Wait a second... fur!" and she runs to the alarm.
+ *     second time "Wait a second... fur!" and she runs to the alarm. Only with fur showing: in his whole costume
+ *     every catch is the first one again ("...Nice gloves.") and never the alarm (Brian 2026-11-30); once a piece
+ *     is gone (the vent, the octopus, the pyramid) her next catch is "fur!".
  *   - Every snack taken is remembered for the end of Chapter 1 ("Snack Bandit") and for Day 2 (snackRecord).
  *
  * State on the party's game-state object `p`: p.snack (the open close-up, or null) and p.snacks (kept on a
@@ -18,6 +20,7 @@
  */
 import { SLOTS, fullStack, pull, snacksLeft, SNACK_COUNT } from "./party-snacks-stack.js";
 import { STAR_SPLIT, wholeStars } from "./star-split.js";
+import { furShows } from "./party-outfit.js";
 
 // PLACEHOLDERS for Brian: stars per snack ("a few"); the bartender's rhythm (seconds with her back turned, then
 // her turn, then facing him, and how long she still looks after a catch); how long his paw takes (out to the
@@ -206,7 +209,10 @@ export function tickSnacks(p, dt) {
       s.all && ev.push("all");
     }
     c.reach = { stage: "home", t: 0, from };
-    c.catches += 1;
+    // in his whole costume she only wonders: her count stops at one, so it is "...Nice gloves." again and no alarm
+    // (Brian 2026-11-30: "unless your costume gets sucked by the vent or taken off by the octopus ... you're not going
+    // to get captured"); with fur showing, a catch after the first is "fur!"
+    c.catches = furShows(p) ? c.catches + 1 : 1;
     c.t = Math.max(c.t, BAR.face - BAR.afterCatch);
     ev.push(c.catches === 1 ? "catch1" : "catch2");
   }

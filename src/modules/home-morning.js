@@ -847,7 +847,8 @@ export function createHomeMorning(bridge) {
         ctx.restore();
         drew.speakerLines = true;
       }
-      if (h.music && h.musicAt != null) {
+      // (only while the speaker really plays: not over the quiet after a song, bridge.speakerPlaying)
+      if (h.music && h.musicAt != null && bridge.speakerPlaying()) {
         const since = e.time() - h.musicAt;
         let shown = 0;
         for (let i = Math.max(0, Math.floor((since - P.noteLife) / P.notesEvery)); i * P.notesEvery <= since; i++) {
