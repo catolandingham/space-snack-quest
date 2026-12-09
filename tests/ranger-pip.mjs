@@ -65,7 +65,9 @@ g.check("the secret is registered as an Easter egg, the ninth, paying 2 stars li
 const drawn0 = await page.evaluate(() => (window.__ss.drawFrame(), window.SSQ.eggDrawn("pip")));
 const offered = await page.evaluate(() => (window.__ss.spotsNow() || []).map((s) => s.id));
 g.check("1. the toy box is drawn in the home room every frame", drawn0 > 0, drawn0);
-g.check("1. it sits on the floor against the back wall, under the TV shelf (bottom on the home floor's back row, 372)", TOY_BOX.y1 === 372 && TOY_BOX.x0 > 520 && TOY_BOX.x1 < 700 && TOY_BOX.y1 - TOY_BOX.y0 < 60, TOY_BOX);
+// (Brian 2026-12-08: "let's mvove the box ndeneath the desk": between the desk's legs, game x 415 and 502, under its top, 291, on
+// the line the legs stand on, 345, and behind every walker: feet never come further back than 372)
+g.check("1. it sits under the desk: between its legs and clear of them, under its top, on the floor line the legs stand on, behind the walk area", TOY_BOX.x0 > 415 && TOY_BOX.x1 < 502 && TOY_BOX.y0 > 291 && TOY_BOX.y1 === 345 && TOY_BOX.y1 < 372 && TOY_BOX.x1 - TOY_BOX.x0 >= 60 && TOY_BOX.y1 - TOY_BOX.y0 >= 30, TOY_BOX);
 const roomYellow = await yellowIn({ x0: TOY_BOX.x0 - 8, y0: TOY_BOX.y0 - 8, x1: TOY_BOX.x1 + 8, y1: TOY_BOX.y1 + 8 });
 g.check("1. no yellow on or round the toy box, and it is not an offered action (no button, chip or line)", roomYellow === 0 && !offered.some((id) => /pip|toy/i.test(id)) && !/toy|pip/i.test(r0.chip), { roomYellow, offered, chip: r0.chip });
 {
@@ -313,7 +315,14 @@ await doubleTap(page, BOX.x, BOX.y);
 g.check("8. a double tap while a bubble is up does nothing", bub.cur === "bub" && !(await read()).playing, bub);
 if (shots) {
   const o = await still("room");
-  await o.page.evaluate(() => window.__ss.drawFrame());
+  // (Squatch in front and to the left of the desk, so the still shows the whole box under it)
+  await o.page.evaluate(() => {
+    const n = window.__ss.op;
+    n.sq.x = 360;
+    n.sq.y = 560;
+    window.__ss.tick(0.05);
+    window.__ss.drawFrame();
+  });
   await o.page.screenshot({ path: join(shots, "build-toybox.png") });
   await doubleTap(o.page, BOX.x, BOX.y);
   for (let k = 0; k < 400 && (await o.page.evaluate(() => window.SSQ.eggPlaying())); k++)

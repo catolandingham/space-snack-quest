@@ -6,7 +6,8 @@
  * erased, the white round him made clear). He picked where Pip is found the same day: "Toy box in Squatch's room".
  *
  * The locked home picture has no toy box, so one is drawn on top of it (the locked picture is not changed), the way the tape
- * recorder is drawn on Mops's desk: a small red toy box with its lid shut, on the floor against the back wall under the TV shelf.
+ * recorder is drawn on Mops's desk: a small red toy box with its lid shut, under the desk (Brian 2026-12-08: "let's mvove the box
+ * ndeneath the desk").
  * It is a PLACEHOLDER look in the game's style (dark outline, flat colours) until Brian approves it. No words on it, no yellow.
  *
  * The cutaway is ONE picture from first frame to last (as the crate's zoom, Brian 2026-11-30 "super glitchy and overlapping"):
@@ -41,11 +42,15 @@ const BOX = "#d65a4a",
   PIP_FLOOR = "#ebe6da";
 
 /**
- * The toy box in the home room (game pixels, 960 x 640): its drawn edges, outline included. Its bottom stands on the home floor's
- * back row (room-floor.js: home 372), under the TV shelf, between the desk and the STAY IN HERE! sign, clear of the doorway.
- * The double tap counts only inside this box (no finger margin, the Easter egg rule).
+ * The toy box in the home room (game pixels, 960 x 640): its drawn edges, outline included. Brian, 2026-12-08 on PR #210: "let's
+ * mvove the box ndeneath the desk". It sits in the gap under the locked picture's desk, between its two legs (picture x 549 to 553
+ * and 669 to 673, game x 412 to 415 and 502 to 505) and clear of both, its bottom on the line the legs stand on (picture y 447, game
+ * 345), its lid below the desk top (game 291). It covers the small grey bowl the picture has under the desk. Behind it is only the
+ * wall: people's feet never come further back than the home floor's back row (room-floor.js: 372), so they are always in front of it.
+ * The double tap counts only inside this box (no finger margin, the Easter egg rule). It lies inside the desk's LOOK box
+ * (home-alone.js HOME_THINGS.desk), and the secrets are asked first (bridge.js thingTap): a tap on the toy box is the toy box's.
  */
-export const TOY_BOX = Object.freeze({ x0: 566, y0: 326, x1: 650, y1: 372 });
+export const TOY_BOX = Object.freeze({ x0: 421, y0: 308, x1: 496, y1: 345 });
 
 /** The shut toy box on `ctx`, filling `b` (x0, y0, x1, y1). A lid strip on top, a lighter band across the front, two dark feet. */
 export function drawToyBox(ctx, b = TOY_BOX, wob = 0) {
