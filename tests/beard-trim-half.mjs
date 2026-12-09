@@ -191,6 +191,31 @@ const c = await cut.page.evaluate(() => {
     e.set(key, was);
     return r;
   };
+  // his tears: separate blobs of the tear's blue (#7cc4ff) where the frame differs from the frame without him
+  const tearBlobs = (A, Bp) => {
+    const blue = new Uint8Array(W * Hh);
+    for (let k = 0; k < W * Hh; k++) {
+      const i = k * 4;
+      blue[k] = dif(A, Bp, i) && Math.abs(A[i] - 124) + Math.abs(A[i + 1] - 196) + Math.abs(A[i + 2] - 255) < 60 ? 1 : 0;
+    }
+    let blobs = 0;
+    const sizes = [];
+    for (let k = 0; k < W * Hh; k++)
+      if (blue[k]) {
+        let size = 0;
+        const stack = [k];
+        blue[k] = 0;
+        while (stack.length) {
+          const q = stack.pop(),
+            x = q % W;
+          size++;
+          for (const d of [q - 1, q + 1, q - W, q + W, q - W - 1, q - W + 1, q + W - 1, q + W + 1])
+            if (d >= 0 && d < W * Hh && Math.abs((d % W) - x) <= 1 && blue[d]) (blue[d] = 0), stack.push(d);
+        }
+        size >= 4 && (blobs++, sizes.push(size));
+      }
+    return { blobs, sizes };
+  };
   const mopsNow = () => {
     const on = grab(),
       off = without("mops", () => grab()),
@@ -205,7 +230,7 @@ const c = await cut.page.evaluate(() => {
     let drawn = 0,
       shown = 0;
     for (let k = 0; k < W * Hh; k++) if (ad[k * 4 + 3] > 200) (drawn++, dif(on.px, off.px, k * 4) && shown++);
-    return { mo: box(on.px, off.px), sq: box(on.px, sqOff.px), drawn, shown, call: { x: call.x, y: call.y, k: call.k, headDrop: call.o.headDrop || 0 }, deskOver: (on.drew.deskOver || []).slice(), sm: on.drew.snipMoment || null };
+    return { mo: box(on.px, off.px), sq: box(on.px, sqOff.px), tears: tearBlobs(on.px, off.px), drawn, shown, call: { x: call.x, y: call.y, k: call.k, headDrop: call.o.headDrop || 0 }, deskOver: (on.drew.deskOver || []).slice(), sm: on.drew.snipMoment || null };
   };
   // the beard: where the frame with his beard differs from the frame without it (N); L is the long beard in the same pose
   const beardNow = () => {
@@ -230,13 +255,28 @@ const c = await cut.page.evaluate(() => {
   };
   const tick = () => ss.tick(0.05);
   const out = { frames: [], walkOut: null };
+  let trace = null;
   const until = (ok, max = 600) => {
-    for (let i = 0; i < max && !ok(); i++) (n.cur && S().step === "snipped" && !S().held ? ((n.bt = 1), ss.opTap()) : 0, tick());
+    for (let i = 0; i < max && !ok(); i++) (n.cur && S().step === "snipped" && !S().held ? ((n.bt = 1), ss.opTap()) : 0, tick(), trace && trace());
     return ok();
   };
-  // he walks out from behind the desk
+  // he walks out from behind the desk, round its left end (played from the cut's first frame: every frame's feet)
+  ((n.q = []), (n.cur = null), B.jump("snip"));
   out.start = { mops: { x: n.mo.x, y: n.mo.y }, step: S().step };
+  out.walkOut = [];
+  out.walkTears = 0;
+  let midWalk = null;
+  trace = () => {
+    out.walkOut.push({ mo: [Math.round(n.mo.x), Math.round(n.mo.y)], sq: [Math.round(n.sq.x), Math.round(n.sq.y)] });
+    if (out.walkOut.length % 6 === 0 && S().strokeAt == null) {
+      const f = mopsNow();
+      out.walkTears = Math.max(out.walkTears, f.tears.blobs);
+      out.walkOut.length === 12 && (midWalk = f.tears);
+    }
+  };
   until(() => S().strokeAt != null);
+  trace = null;
+  out.midWalk = midWalk;
   out.arrived = { ...mopsNow(), step: S().step, place: { mops: { x: n.mo.x, y: n.mo.y }, sq: { x: n.sq.x, y: n.sq.y } } };
   // the stroke (head bowed, beard swaying)
   until(() => e.time() - S().strokeAt > 1);
@@ -256,16 +296,34 @@ const c = await cut.page.evaluate(() => {
   out.hugLog = [];
   for (let i = 0; i < 400 && !S().hug; i++) (out.hugLog.push(S().step + (n.cur ? "*" : "") + Math.round(n.sq.x)), n.cur && ((n.bt = 1), ss.opTap()), tick());
   out.hug = { ...mopsNow(), hug: !!S().hug };
+  // the walk back after the dress-up talk, round the desk's end again
+  out.walkBack = [];
+  for (let i = 0; i < 800 && S().step !== "horns"; i++) (n.cur && ((n.bt = 1), ss.opTap()), tick(), out.walkBack.push({ mo: [Math.round(n.mo.x), Math.round(n.mo.y)], sq: [Math.round(n.sq.x), Math.round(n.sq.y)] }));
+  out.back = { step: S().step, mo: [n.mo.x, n.mo.y], sq: [n.sq.x, n.sq.y] };
   e.drawMopsOn = real;
   out.P = { cutMops: P.cutMops, cutSq: P.cutSq, caddy: P.caddy, desk: window.SSQ.VENT_BASELINES ? window.SSQ.VENT_BASELINES.desk : null };
   return out;
 });
+// The desk's footprint for a walk (room-model.js VENT_BASELINES.desk: x 552 to 930, its `back` line 598): feet between
+// x 552 and 930 must be either on the floor behind it (no lower than where Mops stands there, mopsTo y 520) or in front of
+// it (below its back line). Feet in between are walking through the desk. (Taken literally, "from the desk's top to its
+// back line" would include his own place behind the desk, y 520, where the story has him stand.)
+const DESK = { x0: 552, x1: 930, behind: 520, back: 598 };
+const throughDesk = (p) => p[0] >= DESK.x0 && p[0] <= DESK.x1 && p[1] > DESK.behind + 2 && p[1] < DESK.back;
 const DESK_BACK = 598, // room-model.js VENT_BASELINES.desk.back: feet above it are behind the desk
   CADDY = { x0: 448, y0: 476, x1: 524, y1: 512 },
   TOYS = { x0: 200, y0: 380, x1: 320, y1: 466 };
 const apart = (a, b) => a.x1 < b.x0 || b.x1 < a.x0 || a.y1 < b.y0 || b.y1 < a.y0;
 const inFront = (f) => f && f.call.y > DESK_BACK && !f.deskOver.some((q) => q.over && q.over.includes("mops")) && f.shown >= f.drawn * 0.9;
 console.log("cut", JSON.stringify({ start: c.start, arrived: { place: c.arrived.place, mo: c.arrived.mo, sq: c.arrived.sq, shown: c.arrived.shown, drawn: c.arrived.drawn }, top: { arrived: c.arrived.mo.y0, stroke: c.stroke.mo.y0, down: c.down.mo.y0, after: c.after.mo.y0 }, beard: { stroke: c.stroke.beard.ratio, down: c.down.beard.ratio, after: c.after.beard.ratio }, piece: { chomp: c.chomp.piece, after: c.after.piece } }));
+const outBad = c.walkOut.filter((q) => throughDesk(q.mo) || throughDesk(q.sq)),
+  backBad = c.walkBack.filter((q) => throughDesk(q.mo) || throughDesk(q.sq));
+console.log("walks", JSON.stringify({ out: c.walkOut.filter((_, i) => i % 6 === 0), back: c.walkBack.filter((_, i) => i % 8 === 0) }));
+g.check("the walk out goes round the desk's left end: at no frame are Mops's or Squatch's feet inside the desk", c.walkOut.length > 20 && outBad.length === 0, { frames: c.walkOut.length, bad: outBad.slice(0, 6) });
+g.check("the walk back goes round it too, and ends where the story had them (Mops behind the desk, Squatch on the floor strip)", c.walkBack.length > 20 && backBad.length === 0 && c.back.step === "horns" && c.back.mo[0] === 660 && c.back.mo[1] === 520 && c.back.sq[0] === 540 && c.back.sq[1] === 466, { frames: c.walkBack.length, bad: backBad.slice(0, 6), end: c.back });
+for (const [name, f] of [["the stroke", c.stroke], ["the head down", c.down], ["the chomp", c.chomp], ["the cut half in his hoof", c.after]])
+  g.check(`${name}: exactly one tear shows at his eye (one blob of the tear's blue)`, f.tears.blobs === 1, f.tears);
+g.check("no tear while he walks out, and it is gone by \"Take it.\" and the hug", c.walkTears === 0 && c.take.tears.blobs === 0 && c.hug.tears.blobs === 0, { walk: c.walkTears, take: c.take.tears, hug: c.hug.tears });
 g.check("the cut starts with Mops behind the desk and he walks out in front of it", c.start.mops.y < DESK_BACK && c.arrived.call.y > DESK_BACK, { start: c.start, arrived: c.arrived.call });
 for (const [name, f] of [["the stroke", c.stroke], ["the head down", c.down], ["the chomp", c.chomp], ["the cut half in his hoof", c.after], ["Take it", c.take], ["the hug", c.hug]])
   g.check(`${name}: Mops is in front of the desk, not covered by it (at least 90% of his own pixels show)`, inFront(f), { y: f.call.y, deskOver: f.deskOver, shown: f.shown, drawn: f.drawn });

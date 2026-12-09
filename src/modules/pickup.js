@@ -953,7 +953,8 @@ export function createPickup(bridge) {
     e.face("sq", 1);
     go("stroke", { strokeAt: null, cutAt: null, chompAt: null, held: false });
     e.queue([
-      ...pairWalk(PK_VENT.cutMops, PK_VENT.cutSq),
+      // (round the desk's left end, not through it: Mops leads, Squatch follows once Mops is in front of the desk)
+      ...routeWalk("mops", [PK_VENT.cutRoute.mopsBehind, PK_VENT.cutRoute.mopsFront, PK_VENT.cutMops], "sq", [PK_VENT.cutRoute.sqFront, PK_VENT.cutSq], 2),
       // (wait counts from the step's start, t0: each pause here starts its own count, so the walk out does not eat the
       // stroke and the line does not eat the hug)
       e.run(() => (e.face("mops", -1), e.face("sq", 1), (L().strokeAt = e.time()), (L().t0 = 0))),
@@ -971,15 +972,20 @@ export function createPickup(bridge) {
       e.run(() => ((L().hug = false), (L().heartsAt = -1), dressTalk())),
     ]);
   }
-  // Mops and Squatch walking at once (each to his own spot), then still
-  function pairWalk(mo, sq) {
+  // Two walkers along their own waypoints: `lead` ("mops" or "sq") goes first and the other starts once the leader
+  // has passed `after` of his waypoints (so they never walk into each other), then both still
+  function routeWalk(lead, leadPath, other, otherPath, after) {
     const e = E();
+    let i = 0,
+      j = 0;
     return [
+      e.run(() => ((i = 0), (j = 0))),
       e.until((dt) => {
         e.moWalking(true);
-        const a = e.step("mops", mo.x, mo.y, PK_PACE.walk, dt || 0),
-          b = e.step("sq", sq.x, sq.y, PK_PACE.walk, dt || 0);
-        return a && b;
+        const go1 = (who, path, k) => (k < path.length && e.step(who, path[k].x, path[k].y, PK_PACE.walk, dt || 0) ? k + 1 : k);
+        i = go1(lead, leadPath, i);
+        i >= after && (j = go1(other, otherPath, j));
+        return i >= leadPath.length && j >= otherPath.length;
       }),
       e.run(() => (e.moWalking(false), e.still("mops"), e.still("sq"))),
     ];
@@ -1013,7 +1019,8 @@ export function createPickup(bridge) {
       ...sayP("sq", "sq-your-beard"),
       ...sayP("mops", "mops-grows"),
       // (back from in front of the desk, where the story had them: Mops behind the desk, Squatch on the floor strip)
-      ...pairWalk(PK_VENT.mopsTo, PK_VENT.hugSq),
+      // (round the desk's left end again: Squatch leads, Mops follows once Squatch is past the front of the desk)
+      ...routeWalk("sq", [PK_VENT.cutRoute.sqFront, PK_VENT.hugSq], "mops", [PK_VENT.cutRoute.mopsFront, PK_VENT.cutRoute.mopsBehind, PK_VENT.mopsTo], 1),
       e.run(() => (e.face("mops", -1), e.face("sq", 1), go("horns"), control("chip-horns"))),
     ]);
   }
@@ -1949,7 +1956,13 @@ export function createPickup(bridge) {
       front.push({ who: "sq", x: s.x, y: s.y, draw: (cx) => drawDisguisedSquatch(e, cx, s.x, s.y, ks, { f: s.f || 1, jacket: c, goatBeard: c, horns: c }) });
       list.push({ y: s.y, who: "sq", f: () => drawDisguisedSquatch(e, ctx, s.x, s.y, ks, { f: s.f || 1, walk: e.walkPhase(), jacket: c, goatBeard: c, horns: c }) });
     }
-    list.sort((a, b) => a.y - b.y).forEach((q) => q.f());
+    // Mops's caddy on the floor in front of them, at its own depth: over whoever stands behind it, under whoever walks in
+    // front of it (Brian 2026-12-08: on the walk round the desk's end Squatch passes in front of it)
+    const C = PK_VENT.caddy;
+    list.sort((a, b) => a.y - b.y);
+    list.filter((q) => q.y <= C.y1).forEach((q) => q.f());
+    out.caddy = drawCleaningCaddy(ctx, C, !(l.got && l.got.jacket));
+    list.filter((q) => q.y > C.y1).forEach((q) => q.f());
     // the desk drawn again over whoever stands behind it (room-model.js VENT_BASELINES)
     out.deskOver = [];
     const ppl = list.map((q) => ({ who: q.who, x: q.who === "sq" ? s.x : m.x, y: q.who === "sq" ? s.y : m.y, half: 27 * (q.who === "sq" ? ks : km) }));
@@ -1964,8 +1977,6 @@ export function createPickup(bridge) {
         cut ? ctx.drawImage(cut, cut.at.x, cut.at.y, cut.at.w, cut.at.h) : ctx.drawImage(p, r.x * k, r.y * kv, r.w * k, r.h * kv, r.x, r.y, r.w, r.h);
         out.deskOver.push(...q.over);
       }
-    // Mops's caddy on the floor in front of them
-    out.caddy = drawCleaningCaddy(ctx, PK_VENT.caddy, !(l.got && l.got.jacket));
     if (l.heartsAt >= 0) drawHearts(ctx, m.x, m.y - 46 * km, t - l.heartsAt);
     // (the tape playing: his eyes go soft, a glisten at his eye)
     if (l.tapeOn && e.get("moPose") !== "hidden") out.softEyes = softEyes(ctx, m, km);
@@ -2105,7 +2116,7 @@ export function createPickup(bridge) {
     looseDrawn = true;
     return true;
   }
-  // fix 79: Mops's beard moment: a tear at his eye before and after (Brian 2026-12-08, "He bites it off": no hoof mark;
+  // fix 79: Mops's beard moment: one tear at his eye through the stroke and the bite (Brian 2026-12-08, "He bites it off": no hoof mark;
   // his bowed head and the beard's gentle sway are the stroke, cutPose); at the chomp the cut half (pickup-art.js
   // drawCostumePiece's beard) drops from where it was bitten into his hoof in front of him; while Squatch hugs him, the hearts.
   function softEyes(ctx, m, q) {
@@ -2132,7 +2143,9 @@ export function createPickup(bridge) {
     // (a tear at his eye, before and after; it moves down with his head)
     const tx = m.x + f * PK_MOPS_EYE.x * q,
       ty = m.y + (PK_MOPS_EYE.y + 2.6 + drop) * q;
-    if (!l.hug) {
+    // (Brian 2026-12-08, "maybe only one tear?": one tear, from the stroke through the bite, gone by "Take it.")
+    const tearOn = !l.hug && (l.step === "stroke" ? l.strokeAt != null : l.step === "tosnip" || (l.step === "snipped" && l.chompAt != null && t - l.chompAt < PK_PACE.chomp + PK_PACE.lift + PK_PACE.settle));
+    if (tearOn) {
       ctx.save();
       ctx.beginPath();
       // (from his eye, running down: an art audit, 2026-11-28, D3, found it between his horns at a fixed offset)
@@ -2152,7 +2165,7 @@ export function createPickup(bridge) {
       drawCostumePiece(ctx, "beard", px, py, q * 0.16);
       piece = { x: Math.round(px), y: Math.round(py), inHoof: u >= 1 };
     }
-    return { step: l.step, held: !!l.held, piece, hug: !!l.hug, tear: l.hug ? null : { x: Math.round(tx), y: Math.round(ty) }, mx: m.x, my: m.y, q, f };
+    return { step: l.step, held: !!l.held, piece, hug: !!l.hug, tear: tearOn ? { x: Math.round(tx), y: Math.round(ty) } : null, mx: m.x, my: m.y, q, f };
   }
   // his first bleat comes out a roar: lines round his mouth
   function roarLines(ctx, h, age) {

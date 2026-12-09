@@ -248,6 +248,14 @@ export const PK_VENT = Object.freeze({
   cutMops: Object.freeze({ x: 830, y: 614 }),
   cutSq: Object.freeze({ x: 600, y: 610 }),
   cutHugSq: Object.freeze({ x: 710, y: 610 }),
+  // (Brian 2026-12-08, "they walk through the desk": the walks out and back go round the desk's left end, room-model.js
+  // VENT_BASELINES.desk x 552 to 930: Mops along the floor behind it to past its end, then down in front of it; Squatch
+  // down the open floor left of the desk. Going out Mops leads and Squatch follows; coming back Squatch leads.)
+  cutRoute: Object.freeze({
+    mopsBehind: Object.freeze({ x: 520, y: 520 }),
+    mopsFront: Object.freeze({ x: 520, y: 614 }),
+    sqFront: Object.freeze({ x: 500, y: 612 }),
+  }),
   // the TOYS box: where he stands to reach in (the horns; the Infinite Nerf, fix 80)
   toysAt: Object.freeze({ x: 300, y: 468 }),
   toysR: 56,

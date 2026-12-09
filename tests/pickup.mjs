@@ -522,6 +522,8 @@ const more = await page2.evaluate(() => {
     const FACE = { x0: 12, x1: 27, y0: -36, y1: -21 },
       onFace = (p) => !!p && !!p.x && ((ux, uy) => ux > FACE.x0 && ux < FACE.x1 && uy > FACE.y0 && uy < FACE.y1)((p.x - p.mx) / (p.f * p.q), (p.y - p.my) / p.q);
     ((n.q = []), (n.cur = null), B.jump("snip"));
+    // (Brian 2026-12-08, "maybe only one tear?": the tear shows once he is out in front of the desk, stroking his beard)
+    for (let i = 0; i < 200 && S().strokeAt == null; i++) tick();
     for (let i = 0; i < 4; i++) tick();
     ss.drawFrame();
     const sm = B.debug().drew.snipMoment;
