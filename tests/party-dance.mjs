@@ -441,7 +441,7 @@ const still = (page, name) => page.screenshot({ path: join(OUT, name + ".png") }
   await o.page.touchscreen.tap(W - 36, 36);
   s = await st(o.page);
   g.check("his first three spots hit, then closed: it counts as danced", !s.full && s.done.dance === true, s.done);
-  g.check("and the try-again card's \"dance\" picture fills in (and no other)", card.found(s.done).got.dance && !card.found(s.done).got.snacks, s.done);
+  g.check("and the try-again card's \"dance\" picture stays a \"?\" (only Isfred's official dance finds it; Brian 2026-12-08) and no other fills in", !card.found(s.done).got.dance && !Object.values(card.found(s.done).got).some(Boolean), s.done);
   g.check("with sound off, hits and a miss made no sound", s.osc === 0 && s.played.includes("robot") && s.played.includes("uhoh"), [s.osc, s.played.slice(-6)]);
   g.check("no page errors", errors.length === 0 && o.errors.length === 0, [errors, o.errors]);
   await o.page.close();
