@@ -483,7 +483,7 @@ export function createBridge() {
         room = engine.room(),
         near = !!(ss && ss.conesDrawn && sq) && ss.conesDrawn().some((c) => (!c.room || c.room === room) && distToCone(sq.x, sq.y, c.ox, c.oy, c.a, c.half, c.len) <= CONE_FADE.gone),
         goal = list.some((o) => o && o.verb && !o.extra && !isBall(o) && o.when !== false),
-        // (the goal line names the step: rolling up, not "hide" or "get the form")
+        // (the goal line names the step: rolling up, not "hide" or "get the pink slip")
         rollStep = ROLL_GOALS.includes(engine.get("ch1Chip") || ""),
         rolled = !!engine.get("ch1Rolled"),
         // (a ball that is the step itself stays; any other ball waits until rolling has been taught, then for a cone)
@@ -578,7 +578,8 @@ export function createBridge() {
     drawPawArm(ctx, paw) {
       furryArm(ctx, { x: paw.x, y: paw.y + 20 }, { x: paw.x + 120, y: 760 });
     },
-    ventPull: (ctx, id, T) => (ventPullForPicture(ctx, id, T), id === "hallway" && engine && keypadNear(engine.pos("sq")) && drawOpeningKeypad(ctx)),
+    // (the hall's picture: a beat that is on there draws the hall floor vent's swirl and his fur, its `hallVent`)
+    ventPull: (ctx, id, T) => (ventPullForPicture(ctx, id, T), id === "hallway" && engine && keypadNear(engine.pos("sq")) && drawOpeningKeypad(ctx), id === "hall" && [...beats.values()].some((b) => b.hallVent && b.hallVent(ctx, T || 0))),
     /** Tests: which vents' pull was drawn (vent-pull.js). */
     ventPullDrawn,
     /**

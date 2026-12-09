@@ -66,11 +66,11 @@ const report = await page.evaluate(async (chips) => {
     "Squatch: go to the bag by the door": { hm: "toBag", walk: true, x: 846, y: 480 },
     "Squatch: take the lunch": { hm: "lunch" },
     // the lunch sneak (src/modules/lunch-sneak.js), each opened by its own jump with everything before it done; he
-    // stands where its button comes up (by Mops; behind the counter). The sneak's goal is the hallway doorway, which
+    // stands where its button comes up (by Mops). The sneak's goal is the hallway doorway, which
     // is walk-through (Brian #47): he is hidden behind the crates (no button), a step from the doorway's opening.
     "Squatch: take Mops his lunch in the hallway": { lu: "door", walk: true, x: 900, y: 330 },
     "Squatch: give Mops his lunch": { lu: "give", x: 540, y: 488 },
-    "Squatch: grab one snack": { lu: "snack", thing: true }, // (its spot is the plate's reach, fix 33: no floor point)
+    // ("Squatch: grab one snack" is gone with the Day 2 snack, N9: its line is marked removed)
     // the loading bay (src/modules/loading-bay.js), each step opened by the beat's own jump; he stands where its button
     // comes up, or (the hallway's far doorway, the bay's doorway home, the snack counter in the party hall: walked
     // into, no button) a step from it
@@ -94,7 +94,7 @@ const report = await page.evaluate(async (chips) => {
     "Squatch: go to sleep in your bed": { ev: "bed", x: 330, y: 458 },
     "Squatch: sneak out the door": { ev: "out", walk: true, x: 860, y: 380 },
     "Squatch: get the copies from the bin": { ev: "bin", x: 212, y: 398 },
-    "Squatch: get the form from the bin": { ev: "bin", x: 212, y: 398 },
+    "Squatch: get the pink slip from the bin": { ev: "bin", x: 212, y: 398 },
     "Squatch: get the yellow copy to the mailbox": { ev: "post", x: 862, y: 500 },
     "Squatch: post the yellow copy": { ev: "post", x: 862, y: 500 },
     // (ROLL · ball works anywhere in the night's loading bay, so it is what the button offers on the way to the doorway)

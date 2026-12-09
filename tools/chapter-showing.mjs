@@ -865,22 +865,8 @@ if (FROM <= 2) {
   await sleep(600);
   await still("go-on-the-doorway-is-outlined");
   await floor(50, 345);
-  await until(async () => (await lu()).step === "one", 9000);
-  await until((q) => q.cur === "bub", 5000);
-  await sleep(900);
-  await still("counter-close-up-mops-grab-one-snack");
-  await sleep(2200);
-  await nextT(await st(), 0);
-  (await stepIs3("snack", 8000)) || (await fail("no snack step"));
-  await sleep(500);
-  await still("grab-one-snack-he-looks-away");
-  await press();
-  await sleep(700);
-  await still("he-reaches-over-for-one");
-  await until(async () => (await lu()).step === "chew", 3000);
-  await sleep(400);
-  await still("he-eats-it");
-  await until((q) => q.cur === "bub", 5000);
+  // (no snack behind the counter on Day 2, N9: beat 28 comes as soon as they are there)
+  await until((q) => q.cur === "bub", 9000);
   await sleep(800);
   await still("beat-28-the-ship-is-coming");
   await sleep(1000);

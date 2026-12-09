@@ -72,6 +72,17 @@ export function robotsAt(t) {
 }
 
 // ---------- drawing ----------
+/** The sticky spots on the robots' side that their one pass smeared wider (drawn by drawMopFloor). */
+export const ROBOT_SMEARS = Object.freeze([Object.freeze([150, 500]), Object.freeze([330, 575])]);
+/**
+ * The box round each smear as drawMopFloor draws it once the robots are done (smudge's three ellipses at rx 48, ry 15):
+ * what Isfred's line names glows round these (isfred-mopoff.js).
+ */
+export function robotSmearBoxes() {
+  const rx = 48,
+    ry = 15;
+  return ROBOT_SMEARS.map(([x, y]) => ({ x0: x - 1.1 * rx, x1: x + 0.9 * rx, y0: y - 1.1 * ry, y1: y + 1.1 * ry }));
+}
 function mopoffSparkle(ctx, x, y, s, a) {
   ctx.save();
   ctx.globalAlpha = a;
@@ -139,7 +150,7 @@ export function drawMopFloor(ctx, floor, st, t) {
     for (const y of MOPOFF.robotLanes) (ctx.beginPath(), ctx.moveTo(MOPOFF.robotX[0] + 20, y + 6), ctx.lineTo(MOPOFF.robotX[0] + 20 + (MOPOFF.robotX[1] - MOPOFF.robotX[0] - 40) * along, y + 6), ctx.stroke());
     ctx.restore();
     // the sticky spots on their side, smeared wider (straight lines spread them)
-    for (const [x, y] of [[150, 500], [330, 575]]) smudge(ctx, x, y, 26 + 22 * along, 11 + 4 * along, true);
+    for (const [x, y] of ROBOT_SMEARS) smudge(ctx, x, y, 26 + 22 * along, 11 + 4 * along, true);
     // (round 9, fix 51: they miss no corners, "they're just inefficient anywhere")
   }
   // the stack of boxes (round 9, fix 51: the robots swerve round them; nothing is knocked over)

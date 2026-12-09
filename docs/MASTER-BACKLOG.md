@@ -3,35 +3,24 @@
 
 | Lines | Heading |
 | --- | --- |
-| 111–117 | # Master backlog |
-| 118–400 | ## Where main is (Chapter 1 redesign) |
-| 401–415 | ## Register |
-| 416–437 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 438–458 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 459–471 | ## Phase 2 (plan section 4, T13 to T18) |
-| 472–494 | ## Phase 1 (plan section 3, T5 to T12) |
-| 495–508 | ## SS40–SS44 |
-| 509–526 | ## Story rows |
-| 527–545 | ## Reset section |
-| 546–559 | ## Still open |
-| 560–563 | ## Chapter 1 replot, recorded and not built |
-| 564–810 | ## Changelog |
+| 100–106 | # Master backlog |
+| 107–391 | ## Where main is (Chapter 1 redesign) |
+| 392–406 | ## Register |
+| 407–428 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 429–449 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 450–462 | ## Phase 2 (plan section 4, T13 to T18) |
+| 463–485 | ## Phase 1 (plan section 3, T5 to T12) |
+| 486–499 | ## SS40–SS44 |
+| 500–517 | ## Story rows |
+| 518–536 | ## Reset section |
+| 537–550 | ## Still open |
+| 551–554 | ## Chapter 1 replot, recorded and not built |
+| 555–801 | ## Changelog |
 <!-- /section-index -->
 2026-12-08 (Ranger Pip, branch `feat/ranger-pip`, draft, do not merge until Brian says yes; Brian's decisions of 2026-12-08 in DECISIONS): a new hidden secret, the ninth. A double tap on a small red toy box in Squatch's home room (drawn over the locked picture, under the desk, Brian 2026-12-08 on PR #210: "let's mvove the box ndeneath the desk"; its look approved, "I was fine with toy box in prior drawings") opens a cutaway: Ranger Pip, Brian's own picture of a toy junior space ranger, rises out of the box and waves, then Squatch says "Hey there stranger, are you in danger? Have no fear, I'm a junior ranger!" in two bubbles, each waiting for NEXT. One tap only rattles the lid. It plays whenever home has free play by day, not at night. It counts once and pays 2 stars like every secret, so Secrets is 18. The chapter stays at 42: the group photo pays no stars now (Brian 2026-12-08, "Group photo's 2"), so Party is 8 and the scoreboard has no Group photo row. Pip's name on the secrets board is "Ranger Pip" (approved); he has no picture card or riddle yet. Pip's gold star, wheel, patch rims and hat badge stay as he drew them, an exception to the yellow rule for Brian's own Pip art ("Keep it, it's his art"). The toy box may cover the grey bowl under the desk ("bowl can be covered, fine"). New: `src/modules/egg-pip.js`, `egg-pip-art.js`, `docs/approved-art/ranger-pip/`, `tests/ranger-pip.mjs`. Docs match main: yes. Not yet played by a person.
-| 96–102 | # Master backlog |
-| 103–385 | ## Where main is (Chapter 1 redesign) |
-| 386–400 | ## Register |
-| 401–422 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 423–443 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 444–456 | ## Phase 2 (plan section 4, T13 to T18) |
-| 457–479 | ## Phase 1 (plan section 3, T5 to T12) |
-| 480–493 | ## SS40–SS44 |
-| 494–511 | ## Story rows |
-| 512–530 | ## Reset section |
-| 531–544 | ## Still open |
-| 545–548 | ## Chapter 1 replot, recorded and not built |
-| 549–795 | ## Changelog |
-<!-- /section-index -->
+2026-12-08 (Isfred comes by after the Mop-Off, branch `feat/isfred-sees-mopoff`, draft, do not merge until Brian says yes; Brian 2026-11-28, "maybe actually Isfred should come by at that moment, see them, and say, wow, you're really not doing a thorough job. I'm going to post an issue to headquarters", and 2026-12-08, "Do it!"). Back in the bay after the Mop-Off's GO ON, once the robots have said "ROBOTS: 6 SECONDS." and "THE BOSSES ONLY COUNT FAST.", Isfred (his approved drawing, walking as he does in the bay on Day 2) comes in by the left door, stops at the robots' end of the floor facing their side, and says Brian's two lines, "Wow, you're really not doing a thorough job." and "I'm going to post an issue to your bosses." (Brian on PR #217: "your bosses"; each waits for NEXT; the robots' two smeared sticky spots glow soft white during the first). He walks back out, then the robots' news goes on as before. About 7 seconds. Mops turns to watch; Squatch is at home. No other new words, no new art, no yellow. Scene: `src/modules/isfred-mopoff.js`; escape.js has three small hooks. Test: `tests/isfred-mopoff.mjs`. Docs match main: yes. Not yet played by a person.
+2026-12-08 (opening card, branch `feat/opening-fur-card`, draft, do not merge until Brian says yes; Brian 2026-12-08 picked "Opening card" for his 2026-11-30 "make it clearer upfront why squatch needs to hide"). A new Chapter 1 now starts with a plain dark card, before the resort card: "On Stormtop Station, fur clogs the air scrubbers. So fur is not allowed. Not even a little." (his words, word for word; `card-fur` in `src/modules/morning-lines.js`, row 21 of docs/MORNING-LINES-FOR-BRIAN.md). NEXT continues; a chapter restart shows it again; ↺ and a mid-chapter load do not. No new art, no yellow. `tests/opening-fur-card.mjs`; `morning-order` and `morning-music` now expect it first. Docs match main: yes.
+2026-12-08 (hall vent on every trip, Mop-Off corners, the vacuum on the walk home, a bigger robot duck, branch `fix/vent-corners-vacuum-duck`, draft, do not merge until Brian says yes; Brian's picks of 2026-12-08, in DECISIONS 2026-12-08): the party hall's floor vent swirls and takes fur (the party's rule, `party-vent.js`) on the escape night's walk home from the bar and on pickup day (where Squatch is in the crate, so it takes nothing then), the FUR alarm ringing with no guard, as in the bay outside the sneak (`tests/hall-vent-trips.mjs`); the Mop-Off robots clean all four of their corners (`mopoff2-rules.js`, still winnable, `tests/mopoff-v2.mjs`); the tiny vacuum also drives a line across the hall on the escape night's walk home, its cone and beep the same as night one's, "A robot saw him." on a catch (`night-vacuum.js` lines of their own, `escape-place.js` ES_HALL_VACUUM, `tests/escape-walk-home-vacuum.mjs`); "Robot duck?" sits on top of the thought cloud and the duck, the same drawing at 0.47 (was 0.26), walks under it (`office-robot-art.js` DUCK_IN_CLOUD, `tests/office-robot.mjs`). No new words or art. Not yet played by a person.
 2026-12-08 (four small changes, branch `fix/knowing-goating-band-potato`, draft, do not merge until Brian says yes; his picks of 2026-12-08 in Snack Quest Chat): (1) Mops's knowing line at the fur: if a guard came to Squatch's room that night (`party.js` `guardCameHome`, or the cleanup after the alarm's ending), Mops says "Busy night, huh?" (approved) at the first tuft instead of "Fur?" (`party-cleanup.js` knowsTonight; `party-lines.js` "mops-fur-knowing"). (2) The goating egg (his ask t88u): Mops says "I'm goating in space." (approved, `egg-lines.js` `goating`) rarely, at random, while he stands idle anywhere in Chapter 1: a 1 in 200 chance each 5 idle seconds, at most once per room visit, an ambient bubble that fades by itself and never stops play (`src/modules/mops-goating.js`, ticked from `bridge.js` frame; the odds are PLACEHOLDER constants, not pins). (3) No band cones ever ("No band cones ever."): `party.js` cones() makes none for the Croc Boys, so they never see him, the alarm and the group photo included. (4) The bartender's potato slides across the counter from her side to its spot in 0.7 s with the board's "swish" ("Slide it across"; `egg-potato.js` SLIDE); the one-cut stub is gone. No new art, no new words beyond the two approved lines. Tests: new `tests/fur-knowing-line.mjs`, `tests/mops-goating.mjs`, `tests/band-no-cones.mjs`; `tests/egg-potato.mjs` checks the slide. Docs match main: yes. Not yet played by a person.
 | 526–540 | ## Still open |
 | 541–544 | ## Chapter 1 replot, recorded and not built |
@@ -116,6 +105,8 @@
 **[`DECISIONS.md`](DECISIONS.md) is the single source of truth for decisions.** If this page disagrees with it, `DECISIONS.md` wins. Where things stand is [`STATE.md`](STATE.md). Open asks are [`OPEN-ASKS.md`](OPEN-ASKS.md).
 
 ## Where main is (Chapter 1 redesign)
+
+2026-12-08 (N9, branch `feat/n9-snacks-gone`, draft, do not merge until Brian says yes): the Day 2 snack is gone and the snacks he takes at the party stay gone (Brian, 2026-12-04: "What if we just dropped getting snack on day 2 enitrely? I think it reads dumb. Also, food should actually disappear from counter on day 1 and be gone on day 2 if player took it all"). After "Squatch: go on" the walk back ends with Squatch ducked behind the counter and beat 28's PA starts at once. Mops's "...you know the rule, grab one snack.", the chip "Squatch: grab one snack" and TAKE · snack (Day 2) are marked removed in `lunch-sneak-lines.js`; the plate of three snack cakes is deleted. On Day 2 the counter's end shows the party's pile as he left it (`src/modules/day2-counter.js`), in every Day 2 hall view; empty if he took every snack or knocked the pile over, the whole pile if no party was played. The party's snack record keeps the pile (`party-snacks.js` snackRecord `slots`). The day's snack paid no stars. Test: `tests/day2-counter.mjs`. Not yet played by a person.
 
 2026-12-05 (plain dashes, then the band, branch `fix/plain-dash-highlight`, worktree `ssq-dashes`, not pushed, not merged): the yellow "go here and act" highlight no longer follows every bump of the thing (Brian, 2026-12-05: "I just want normal dashes - not swirls, but around the shape of the thing. I'm okay with not perfectly following shape of figure (like think ganitor looks okay)"). Shown a plain box he asked "Is there no in between where it hugs tight like in the previous version, but doesn't look all wavy?" and picked Band from stills. The line is now a rubber band: the convex hull of the thing's drawn pixels, padded 4 px, at most 12 straight dashed sides with slightly rounded corners; same gold, same 7.5 px dashes, same pulse. The pixels are read from the picture or the game's own drawing as before (`drawn-bounds.js thingPixels`; never a typed box), and only the real pixels of someone standing in front of the thing still cover the line. The shape lives in `src/modules/outline.js` (`bandPoints`, `bandOutline`), used by `bridge.js drawGoalOutline` for every thing in a picture or drawn by the game (plant, bed, desk, closet, rocket, bag, plate, bin, mailbox, vent). Doorways, flat rectangles (Ganitor's hallway photo wall) and the boxes round Mops or things the game draws with `highlightBox` stay plain rounded boxes (`plainOutline`), as they were. The old traced-outline code, `DRAWN_OUTLINE` and `tools/outline-options.mjs` are deleted. The soft white named glow (`named-glow.js`) is a separate path and does not change. Tests: `tests/outline-trace.mjs` (one convex polygon of at most 12 corners enclosing a thing with a bump, rounded corners, gold, dashed) and `tests/highlight-style.mjs` (every gold stroke in the game's frames is a rect, one rounded rect, or the band; no traced picture).
 

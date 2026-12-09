@@ -2,8 +2,9 @@
  * Round C (Brian's decisions of 2026-11-26, chat): the lunch sneak's new pieces and "Ganitor".
  *   - ROLL · ball is offered in the lunch sneak (the ball rule, DECISIONS C20 and R43: a balled-up Squatch is noticed
  *     only by someone within 70 px of him for 2 s, looking his way); not behind the counter or in the hallway.
- *   - No snack counter close-up (Brian 2026-12-04, review page card 3: "I don't think the counter closeup is needed"):
- *     the counter is played in the room view; a tap on the plate is TAKE · snack.
+ *   - No snack counter close-up (Brian 2026-12-04, review page card 3: "I don't think the counter closeup is needed"),
+ *     and no snack there at all (N9, Brian 2026-12-04: the Day 2 snack is dropped): behind the counter nothing is drawn
+ *     over the hall, TAKE · snack is never offered, and a tap on the counter's end takes nothing.
  *   - Mops's lunch is a hay sandwich, then the bag; MOPS on the bag is big enough to read (canvas-text.mjs checks it on
  *     an iPad; here, a phone).
  *   - Ganitor: A the GANITOR name tag on Mops in every scene (the word where he is drawn big enough), C the Employee
@@ -188,7 +189,7 @@ g.check("standing by the hallway doorway it is his way, with no button (walk-thr
 g.check("HIDE · plant pressed while a tap's walk is still taking him there: he hides and stays hidden", ball.hideWhileWalking.offer === "HIDE · plant" && ball.hideWhileWalking.walking && ball.hideWhileWalking.after.pose === "hidden" && ball.hideWhileWalking.after.sqPose === "hidden", ball.hideWhileWalking);
 g.check("ROLL · ball is not offered in the hallway or behind the counter", !ball.hallwayOffers.includes("ROLL · ball") && !ball.counterOffers.includes("ROLL · ball"), { hallway: ball.hallwayOffers, counter: ball.counterOffers });
 
-// ---------- the snack counter, played in the room view (no close-up) ----------
+// ---------- behind the snack counter, in the room view: no close-up, no snack (N9) ----------
 const cu = await page.evaluate(() => {
   const ss = window.__ss,
     n = ss.op,
@@ -205,22 +206,24 @@ const cu = await page.evaluate(() => {
   out.drew = beat.debug().drew || {};
   out.hasCloseUp = "closeUp" in out.drew;
   out.step = n.ch1Lunch.step;
+  out.room = n.room;
   out.offer = ((o) => (o ? o.verb + " · " + o.cap : ""))(ss.offerNow());
   const r = document.querySelector("canvas").getBoundingClientRect();
   out.rect = { x: r.x, y: r.y, w: r.width, h: r.height };
   return out;
 });
 const touch = async (x, y) => page.touchscreen.tap(cu.rect.x + (x * cu.rect.w) / 960, cu.rect.y + (y * cu.rect.h) / 640);
-await touch(P.COUNTER_SPOTS.plate.x, P.COUNTER_SPOTS.plate.y - 10);
-const afterTapPlate = await page.evaluate(() => {
+// (the counter's end, where the plate of snack cakes was: the party's pile stands there, party-hall.js PYRAMID)
+await touch(868, 548);
+const afterTapEnd = await page.evaluate(() => {
   const ss = window.__ss,
     n = ss.op;
   for (let i = 0; i < 10; i++) ss.tick(0.05);
-  return { step: n.ch1Lunch.step, pose: n.ch1Lunch.pose };
+  return { step: n.ch1Lunch.step, pose: n.ch1Lunch.pose, offer: ((o) => (o ? o.verb + " · " + o.cap : ""))(ss.offerNow()) };
 });
-g.check("at the snack counter nothing is drawn over the hall (no close-up), and TAKE · snack is offered", !cu.hasCloseUp && cu.offer === "TAKE · snack", cu);
-g.check("the close-up's code is gone from the lunch sneak's place and art files", !("COUNTER_CLOSEUP" in P) && !("drawCounterCloseUp" in ART) && !("counterCloseUpBox" in ART));
-g.check("a tap on the plate in the room view is TAKE · snack: he stands up and reaches for one pie", ["grab", "chew"].includes(afterTapPlate.step) && afterTapPlate.pose !== "ducked", afterTapPlate);
+g.check("behind the snack counter nothing is drawn over the hall (no close-up), and TAKE · snack is not offered (N9)", !cu.hasCloseUp && cu.offer !== "TAKE · snack" && cu.room === "hall", cu);
+g.check("the close-up's code is gone from the lunch sneak's place and art files, and so is the plate (N9)", !("COUNTER_CLOSEUP" in P) && !("drawCounterCloseUp" in ART) && !("counterCloseUpBox" in ART) && !("drawPlate" in ART) && !("plate" in P.COUNTER_SPOTS));
+g.check("a tap on the counter's end takes no snack (N9): no grab, he is not stood up for one", !["grab", "chew"].includes(afterTapEnd.step) && afterTapEnd.offer !== "TAKE · snack", afterTapEnd);
 
 // ---------- the bag and the hay sandwich ----------
 const word = HM.BAG_WORD,
@@ -275,7 +278,7 @@ const tags = await page.evaluate(() => {
   ss.ch1JumpBeat(26); // the hallway, Mops standing
   tick(0.3);
   look("hallway");
-  ss.ch1JumpBeat(27); // the hall, behind the counter
+  ss.ch1JumpBeat(28); // the hall, behind the counter (beat 28: the PA, Mops beside him; beat 27, the Day 2 snack, is dropped, N9)
   tick(0.3);
   look("hall");
   ss.ch1JumpBeat(37); // the hallway after the ship, Mops walking with him

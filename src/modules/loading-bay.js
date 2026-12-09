@@ -75,6 +75,7 @@ import { tickVent, moveTufts, ventTufts, TUFT_PUFF } from "./party-vent.js";
 import { tickVentVacuum, ventVacuum, drawVentTufts } from "./vent-vacuum.js";
 import { BAY_VENT } from "./evening-place.js";
 import { drawHeart, drawCrates } from "./lunch-sneak-art.js";
+import { day2CounterRecord, drawDay2Counter, DAY2_COUNTER_Y } from "./day2-counter.js";
 import { partyLine } from "./party-lines.js";
 import { tickQuestions, questions } from "./party-question.js";
 import { createHomeMorningSound, HOME_MORNING_SOUND } from "./home-morning-sound.js";
@@ -1838,6 +1839,8 @@ function crowdAt(c, t) {
       rk = ROBOT_K("hall");
     // (the lunch's stack of crates stays in the hall through the afternoon: the storm's hall has it too, evening.js)
     const extra = [{ y: LUNCH_PLACES.crate.box.y1, f: () => drawCrates(ctx) }];
+    // the counter's end: what the party left on it, empty if he took every snack (N9, day2-counter.js)
+    extra.push({ y: DAY2_COUNTER_Y, f: () => drawDay2Counter(ctx, day2CounterRecord(bridge)) });
     for (const r of h.robots) extra.push({ y: r.y, f: () => drawRobot(ctx, r.x, r.y, r.f, rk, r.stop > 0 ? 0 : Math.abs(Math.sin(t * 14)) * 2 * rk, 0) });
     b.ball && e.ball && extra.push({ y: s.y, f: () => e.ball.drawOn(ctx, s.x, s.y - 16 * (k / 1.65), k / 1.65) });
     const mo = e.pos("mops");
@@ -2048,8 +2051,8 @@ function crowdAt(c, t) {
     if (part === "pa" || part === "counter") {
       const lunch = bridge.beat("ch1-lunch");
       if (lunch) {
-        lunch.jump("snack");
-        Object.assign(e.get("ch1Lunch"), { step: "handoff", pose: "stand", pie: "eaten", pies: 2 });
+        lunch.jump("counter");
+        Object.assign(e.get("ch1Lunch"), { step: "handoff", pose: "stand" });
       }
       e.set("ctrl", false);
       e.set("ch1Chip", "");

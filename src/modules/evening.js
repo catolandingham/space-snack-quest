@@ -30,7 +30,7 @@
  *            the slow-dancing couple, night-dancers.js, their cones sweep like a lighthouse), the hallway (the night
  *            jogger, night-jogger.js, circles the hallway in one steady oval: follow him through), the bay.
  * * bin      GRAB · copies: his whisper; the close-up (order): MARK · box, or PUT BACK · bin (the happily-ish ending,
- *            GO BACK · to the form). MARK: his paw print, the yellow tears off.
+ *            GO BACK · to the pink slip). MARK: his paw print, the yellow tears off.
  * * post     POST · mailbox: loud; "Shhh!"; the night robot hears: the alarm; HIDE · crate by the big wall vent; the vent
  *            takes the pink sheet; "They lost you."; "...The yellow one got mailed." "It's done."
  * * back, backway, backhall, tobed   home past the night robot (the hallway: the tiny vacuum, night-vacuum.js, patrols one slanted line,
@@ -103,6 +103,7 @@ import { adultPxFor } from "./room-sizes.js";
 import { findPath } from "./tap-path.js";
 import { homeLookSpots } from "./home-looks.js";
 import { ballRuleOf, withinBallRadius, ballTimes, ballTimeReached, ballFirstReached } from "./ball-rule.js";
+import { day2CounterRecord, drawDay2Counter, DAY2_COUNTER_Y } from "./day2-counter.js";
 
 export const EVENING_ID = "ch1-evening";
 /** The steps the player controls (ch1Step "ev-<step>"), in order. */
@@ -1215,7 +1216,7 @@ export function createEvening(bridge) {
     s.ending = { at: E().time(), card: 0 };
     sound.effect("slip");
   }
-  /** The ending's taps: the cards one at a time, then GO BACK · to the form (back to the choice; nothing lost). */
+  /** The ending's taps: the cards one at a time, then GO BACK · to the pink slip (back to the choice; nothing lost). */
   function endingTap(p) {
     const s = S(),
       g = s.ending,
@@ -1970,7 +1971,7 @@ export function createEvening(bridge) {
     stay: { cx: 298, cy: 100, w: 180, h: 140, button: { x: 218, y: 186, w: 160, h: 48 } },
     years: { x: 20, y: 70, w: 360, h: 300 },
     card: { y: 470 },
-    goBack: { x: 70, y: 600, w: 260, h: 56 },
+    goBack: { x: 40, y: 600, w: 320, h: 56 },
   });
   const designOf = (kind) => ({ gallery: GALLERY, brochure: BROCHURE, crate: CRATEV, order: ORDERV })[kind] || PAPERS;
   function openView(kind) {
@@ -2513,6 +2514,8 @@ export function createEvening(bridge) {
       extra.push({ y: sq.y, f: () => e.ball.drawOn(ctx0, sq.x, ballDrawn.y, bk) });
     }
     s.pose === "ball" && e.ball && extra.push({ y: sq.y, f: () => e.ball.drawOn(ctx0, sq.x, sq.y - 16 * (k / 1.65), k / 1.65) });
+    // the counter's end: what the party left on it, empty if he took every snack (N9, day2-counter.js)
+    extra.push({ y: DAY2_COUNTER_Y, f: () => drawDay2Counter(ctx0, day2CounterRecord(bridge)) });
     return {
       t,
       picture: hallPic,

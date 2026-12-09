@@ -79,6 +79,9 @@ export const ESCAPE_LINES = Object.freeze(
     esLine("wash-start", "button", "START \u00b7 Mop-Off", "approved", "Brian 2026-11-29, Snack Quest Chat: \"Yes\" (the overview's start button)"),
     esLine("wash-go-on", "button", "GO ON", "approved", "Brian 2026-11-30, Snack Quest Chat: \"Yes and yes\" (the end board); the end board; always available, whatever the result"),
     esLine("robot-hq", "robot", "THE BOSSES ONLY COUNT FAST.", "approved", "Brian 2026-11-28, Snack Quest Chat: 'All as suggested' (line review) (was \"HQ ONLY COUNTS FAST.\")"),
+    // ---- 44b, after the buzzer: Isfred comes by and sees the robots' side (isfred-mopoff.js); Brian's own words ----
+    esLine("isfred-thorough", "official", "Wow, you're really not doing a thorough job.", "approved", "Brian 2026-11-28 5:24 PM, Snack Quest Chat: \"maybe actually Isfred should come by at that moment, see them, and say, wow, you're really not doing a thorough job. I'm going to post an issue to headquarters or something\"; built on his \"Do it!\" (2026-12-08)"),
+    esLine("isfred-headquarters", "official", "I'm going to post an issue to your bosses.", "approved", "Brian 2026-11-28 5:24 PM, Snack Quest Chat, the same message (\"I'm going to post an issue to headquarters\"); changed by Brian on PR #217, 2026-12-08, asked headquarters or the bosses: \"your bosses\""),
     // (round 7, r5 10:47, q: 130: the star card is cut; its words stay for STAR_CARD in escape.js)
     pend("star-good", "paper", "GOOD GANITOR", "44b", "NEW: under half of his side sparkles"),
     pend("star-great", "paper", "GREAT GANITOR", "44b", "NEW: half or more"),
