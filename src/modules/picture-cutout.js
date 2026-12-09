@@ -16,6 +16,17 @@ import { thingMask } from "./outline.js";
 const cuts = typeof WeakMap !== "undefined" ? new WeakMap() : null;
 const RETRY_MS = 2000;
 
+// A room picture the page may read back (for the cut-outs): asked for with CORS on http(s), so a copy served through a
+// preview host that redirects pictures to another host (raw.githack.com to raw.githubusercontent.com, Brian 2026-12-08:
+// "They're both completely in front of desk now") still reads; on the game's own host it changes nothing
+export function roomImage(src) {
+  if (typeof Image === "undefined") return null;
+  const img = new Image();
+  if (typeof location !== "undefined" && /^https?:$/.test(location.protocol)) img.crossOrigin = "anonymous";
+  img.src = src;
+  return img;
+}
+
 export function pictureCutout(img, box) {
   if (!cuts || typeof document === "undefined" || !img || !img.naturalWidth || !img.naturalHeight || (img.complete === false)) return null;
   let mine = cuts.get(img);

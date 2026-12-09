@@ -63,7 +63,7 @@ const pkRobotKeeps = (box) => box.id !== "walkway";
 const PK_ON_RAMP = Object.freeze(["goship", "claw", "board", "scanning", "peel", "proceed", "ramp", "climbing"]);
 import { pickupWords } from "./pickup-lines.js";
 import { PK_HOME, PK_HALL, PK_HALLWAY, PK_BAY, PK_BAY_PICKUP, PK_BAY_GONE, PK_SIGHT, PK_PACE, PK_CRATE, ROUTE_PUSH, COSTUME, PK_OFFICE, PK_HOLD, PK_VENT } from "./pickup-place.js";
-import { pictureCutout } from "./picture-cutout.js";
+import { pictureCutout, roomImage } from "./picture-cutout.js";
 import { drawDisguisedSquatch, disguiseDrawn } from "./disguise-art.js";
 import { drawToyBoomerangs, drawInfiniteNerf, drawNerfCloseup, NERF_CLOSE_BOX, drawCleaningCaddy, drawShinyPanel, drawToyRecorder } from "./pickup-vent-art.js";
 import { thingsInFrontOf, VENT_BASELINES } from "./room-model.js";
@@ -164,7 +164,7 @@ const PK_SLIDE = 0.6;
 export function createPickup(bridge) {
   const E = () => bridge.engine();
   const psound = createPartySound(() => bridge.engine());
-  const pic = (src) => (typeof Image !== "undefined" ? Object.assign(new Image(), { src }) : null);
+  const pic = (src) => (typeof Image !== "undefined" ? roomImage(src) : null);
   const pics = { pickup: pic(PK_BAY_PICKUP), gone: pic(PK_BAY_GONE), vent: pic(VENT_ROOM.picture) };
   const L = () => {
     const e = E();

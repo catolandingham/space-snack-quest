@@ -4,6 +4,7 @@
  * Every number here is a PLACEHOLDER for Brian to see in play. The office code is office-code.js's (one place for
  * beats 32, 42b and 50), passed on here for the escape's keypad.
  */
+import { roomImage } from "./picture-cutout.js";
 import { nightPictureFor } from "./night-look.js";
 export { OFFICE_CODE } from "./office-code.js";
 
@@ -320,6 +321,6 @@ export const VENT_TUNNEL = Object.freeze({
 /** The office's picture: the older program's v2 `img` is swapped for v3 once v3 has loaded. */
 let officeV3Img = null;
 export function officePicture(img) {
-  if (!officeV3Img && typeof Image !== "undefined") officeV3Img = Object.assign(new Image(), { src: OFFICE_V3_PICTURE });
+  if (!officeV3Img && typeof Image !== "undefined") officeV3Img = roomImage(OFFICE_V3_PICTURE);
   return officeV3Img && officeV3Img.complete && officeV3Img.naturalWidth ? officeV3Img : img;
 }

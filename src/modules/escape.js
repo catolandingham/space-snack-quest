@@ -42,7 +42,7 @@
  */
 import { bayDepthItems } from "./bay-depth.js";
 import { HELD, personBox, robotStep, addRobots, thingsInFrontOf, VENT_BASELINES, OFFICE_BASELINES, depthItems, followGap, followSpot, freeFollow } from "./room-model.js";
-import { cutoutDepthItems, pictureCutout } from "./picture-cutout.js";
+import { cutoutDepthItems, pictureCutout, roomImage } from "./picture-cutout.js";
 import { findPath } from "./tap-path.js";
 // the night robot's straight roll toward (x, y): true there (escape.js roll and its patrol go round things with it)
 function esRollStraight(r, x, y, speed, dt) {
@@ -167,7 +167,7 @@ export function createEscape(bridge) {
   const E = () => bridge.engine();
   const psound = createPartySound(() => bridge.engine());
   watchCameraFeeds(E); // the office's video feeds close themselves when the office is gone (camera-feeds.js)
-  const pic = (src) => (typeof Image !== "undefined" ? Object.assign(new Image(), { src }) : null);
+  const pic = (src) => (typeof Image !== "undefined" ? roomImage(src) : null);
   const pics = { day: pic(BAY_DAY), night: pic(BAY_NIGHT), vent: pic(VENT_ROOM.picture), office: pic(OFFICE_V3_PICTURE) };
   const L = () => {
     const e = E();
