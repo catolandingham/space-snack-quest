@@ -94,7 +94,7 @@ const report = await page.evaluate(async (chips) => {
     "Squatch: go to sleep in your bed": { ev: "bed", x: 330, y: 458 },
     "Squatch: sneak out the door": { ev: "out", walk: true, x: 860, y: 380 },
     "Squatch: get the copies from the bin": { ev: "bin", x: 212, y: 398 },
-    "Squatch: get the form from the bin": { ev: "bin", x: 212, y: 398 },
+    "Squatch: get the pink slip from the bin": { ev: "bin", x: 212, y: 398 },
     "Squatch: get the yellow copy to the mailbox": { ev: "post", x: 862, y: 500 },
     "Squatch: post the yellow copy": { ev: "post", x: 862, y: 500 },
     // (ROLL · ball works anywhere in the night's loading bay, so it is what the button offers on the way to the doorway)

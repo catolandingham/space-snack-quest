@@ -677,7 +677,7 @@ const must = [
   "Go to bed.",
   "These floors won't mop themselves.",
   "These floors won't mop themselves...",
-  "The form!",
+  "The pink slip!",
   "If they replace Mops...",
   "MAIL SCANNED.",
   "PAWATURE ACCEPTED.",

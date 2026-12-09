@@ -30,7 +30,7 @@
  *            the slow-dancing couple, night-dancers.js, their cones sweep like a lighthouse), the hallway (the night
  *            jogger, night-jogger.js, circles the hallway in one steady oval: follow him through), the bay.
  * * bin      GRAB · copies: his whisper; the close-up (order): MARK · box, or PUT BACK · bin (the happily-ish ending,
- *            GO BACK · to the form). MARK: his paw print, the yellow tears off.
+ *            GO BACK · to the pink slip). MARK: his paw print, the yellow tears off.
  * * post     POST · mailbox: loud; "Shhh!"; the night robot hears: the alarm; HIDE · crate by the big wall vent; the vent
  *            takes the pink sheet; "They lost you."; "...The yellow one got mailed." "It's done."
  * * back, backway, backhall, tobed   home past the night robot (the hallway: the tiny vacuum, night-vacuum.js, patrols one slanted line,
@@ -1215,7 +1215,7 @@ export function createEvening(bridge) {
     s.ending = { at: E().time(), card: 0 };
     sound.effect("slip");
   }
-  /** The ending's taps: the cards one at a time, then GO BACK · to the form (back to the choice; nothing lost). */
+  /** The ending's taps: the cards one at a time, then GO BACK · to the pink slip (back to the choice; nothing lost). */
   function endingTap(p) {
     const s = S(),
       g = s.ending,
@@ -1970,7 +1970,7 @@ export function createEvening(bridge) {
     stay: { cx: 298, cy: 100, w: 180, h: 140, button: { x: 218, y: 186, w: 160, h: 48 } },
     years: { x: 20, y: 70, w: 360, h: 300 },
     card: { y: 470 },
-    goBack: { x: 70, y: 600, w: 260, h: 56 },
+    goBack: { x: 40, y: 600, w: 320, h: 56 },
   });
   const designOf = (kind) => ({ gallery: GALLERY, brochure: BROCHURE, crate: CRATEV, order: ORDERV })[kind] || PAPERS;
   function openView(kind) {

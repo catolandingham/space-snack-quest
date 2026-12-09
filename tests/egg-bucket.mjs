@@ -7,10 +7,12 @@
  *      the bedtime story's memory look; the baby in the bucket for the first two, lifted out on the third, gone in the
  *      last; the duck up while he is in it; baby Squatch "I go poop in the bucket", then Mops "Oh no, not again.",
  *      each waiting for NEXT; the two wordless pictures play by themselves. No caption, no card, no other words.
+ *   2b. Back in the room, Squatch: "My baby bed! A mop bucket. Still smells like lemons." (Brian 2026-12-08, "1, 2, 13, 14,
+ *      16"), waiting for NEXT, the bucket glowing soft white only while it is up (rule 4); then control is back.
  *   3. It changes nothing else in the game state (the clock and the dialogue log aside; a control run says what the game
  *      changes by itself): control is back, poses, places and facing as they were.
- *   4. No yellow outline, glow or chip: the bucket is not an offered action, no gold dashes are added round it, the
- *      modules draw no outline or glow.
+ *   4. No yellow outline, hint glow or chip: the bucket is not an offered action, no gold dashes are added round it, the
+ *      modules draw no outline; the only glow is the soft white one while Squatch's line after the flashback is up.
  *   5. A tap on the floor beside the bucket walks; a tap on the goal's yellow thing is the goal's (eggYields).
  *   6. If the steps are cleared during the flashback (the step restart), it ends itself and control comes back.
  *   7. The hard rule: the modules draw no Squatch or Mops of their own (the bedtime story's baby and Mops only).
@@ -71,7 +73,9 @@ const art = readFileSync(join(root, "src", "modules", "egg-bucket-art.js"), "utf
 // (the code alone, without its comments)
 const code = (t) => t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
 g.check("4. nothing is offered at the bucket", !offered.includes("bucket") && !offered.includes("water"), offered);
-g.check("4. the modules draw no outline, glow or chip", !/drawGoalOutline|highlightBox|shadowBlur|OUTLINE|markGoal|chipNow|ch1Chip|NamedGlow/.test(src + art));
+g.check("4. the modules draw no outline or chip, and the art no glow", !/drawGoalOutline|highlightBox|shadowBlur|OUTLINE|markGoal|chipNow|ch1Chip/.test(src + art) && !/NamedGlow/.test(art));
+g.check("4. the module's only glow is the soft white named glow, drawn only while its line after the flashback is up", (src.match(/drawNamedGlow\(/g) || []).length === 1 && /e\.get\("cur"\) === after/.test(src));
+g.check("2b. the line after the flashback is Brian's pick, word for word, said by Squatch", EGG_LINES.bucketAfter.length === 1 && EGG_LINES.bucketAfter[0].text === "My baby bed! A mop bucket. Still smells like lemons." && EGG_LINES.bucketAfter[0].who === "sq" && EGG_LINES.bucketAfter[0].status === "approved" && /2026-12-08/.test(EGG_LINES.bucketAfter[0].source));
 g.check("7. the hard rule: no Squatch or Mops drawing of their own, only the bedtime story's baby and Mops", !/drawSquatchArt|drawMops|squatch-art|mops-face|mops-beard|mopsTurned|drawL2Ball/.test(code(src + art)) && /storyBaby\(/.test(art) && /storyMops\(/.test(art) && /from "\.\/bedtime-story-art\.js"/.test(art));
 g.check("2. no caption, card or other words: the baby's line, then the janitor's", !/bedLine|caption\(|k: "card"|Years ago|YEARS AGO/.test(code(art).replace(/caption: null/g, "")) && EGG_LINES.bucket[0].text === "I go poop in the bucket" && EGG_LINES.bucket[0].who === "sq" && EGG_LINES.bucket[1].text === "Oh no, not again." && EGG_LINES.bucket[1].who === "mops");
 
@@ -93,7 +97,7 @@ const s0 = await snapshot(page);
 await tap(page, BUCKET);
 await tick(page, 0.1);
 const one = await read(page);
-g.check("1. one tap: the bucket wobbles, and that is all (no egg, nothing up, control on)", !one.playing && one.ctrl && !one.cur && one.q === 0 && one.drawn && one.drawn.wobble > 0 && one.drawn.taps === 1 && !one.walkTo, one);
+g.check("1. one tap: the bucket wobbles, and that is all (no egg, nothing up, control on, no glow)", !one.playing && one.ctrl && !one.cur && one.q === 0 && one.drawn && one.drawn.wobble > 0 && one.drawn.taps === 1 && !one.drawn.glow && !one.walkTo, one);
 const goldWobble = await goldNear(page);
 await tick(page, 2.5);
 await tap(page, BUCKET);
@@ -140,6 +144,19 @@ for (; k < 400; k++) {
     return { playing: window.SSQ.eggPlaying(), cut: c ? { id: c.id, panel: c.panel, auto: c.auto || 0 } : null, other: n.cur && !c ? n.cur.k : null, last: last ? { pic: last.pic, line: last.line || "", baby: !!last.baby, duck: !!last.duck, wiggle: !!last.wiggle, inBath: !!last.inBath, lifted: !!last.lifted, memory: !!last.memory, flashback: !!last.flashback, caption: last.caption || null } : null };
   });
   if (!f.playing) break;
+  if (f.other === "bub") {
+    // back in the room: his line at the bucket (the glow read with the frame drawn while it is up)
+    const b = await page.evaluate(() => {
+      const n = window.__ss.op;
+      window.__ss.drawFrame();
+      return { text: n.cur.b && n.cur.b.text, who: n.cur.b && n.cur.b.who, glow: (window.SSQ.eggDrawn("bucket") || {}).glow || null, ctrl: !!n.ctrl, room: n.room };
+    });
+    const prev = seen[seen.length - 1];
+    if (!prev || prev.say !== b.text) seen.push({ say: b.text, who: b.who, glow: b.glow, ctrl: b.ctrl, room: b.room });
+    await page.evaluate(() => (window.__ss.op.bt = 1, window.__ss.opTap()));
+    await tick(page, 0.1);
+    continue;
+  }
   if (f.cut) {
     const prev = seen[seen.length - 1];
     if (!prev || prev.panel !== f.cut.panel) seen.push({ panel: f.cut.panel, auto: f.cut.auto, ...f.last, other: f.other });
@@ -148,6 +165,11 @@ for (; k < 400; k++) {
   } else if (f.other) seen.push({ other: f.other });
   await tick(page, 0.1);
 }
+const said = seen.filter((s) => s.say);
+const BUCKET_BOX = { x0: 522, y0: 484, x1: 596, y1: 568 };
+g.check("2b. back in the room, one bubble after the flashback: Squatch, \"My baby bed! A mop bucket. Still smells like lemons.\", control still off", said.length === 1 && seen[seen.length - 1] === said[0] && said[0].say === "My baby bed! A mop bucket. Still smells like lemons." && said[0].who === "sq" && !said[0].ctrl && said[0].room === "closet", seen);
+g.check("2b. the bucket glows soft white while that line is up (its drawn box)", said.length === 1 && !!said[0].glow && ["x0", "y0", "x1", "y1"].every((q) => said[0].glow[q] === BUCKET_BOX[q]), said);
+seen.splice(seen.indexOf(said[0]), 1);
 const pics = seen.map((s) => s.pic || s.other);
 g.check("2. the flashback plays its four pictures in order, and nothing else", JSON.stringify(pics) === JSON.stringify(["bath", "poop", "lift", "empty"]), seen);
 g.check("2. all in the bedtime story's memory look (a flashback)", seen.length === 4 && seen.every((s) => s.memory && s.flashback), seen);
@@ -157,6 +179,7 @@ g.check("2. the baby is in the bucket, then lifted out, then gone; the duck is u
 g.check("2. he wiggles while he says the line, and not once he is lifted out", seen.length === 4 && !seen[0].wiggle && seen[1].wiggle && !seen[2].wiggle, seen);
 g.check("2. no caption on any picture", seen.every((s) => !s.caption), seen);
 const end = await read(page);
+g.check("2b. once the line is closed the glow is gone", !(end.drawn && end.drawn.glow), end);
 for (let i = 0; i < 3; i++) await tick(page, 0.05);
 const after = await snapshot(page);
 const ctl = await setup(40)();

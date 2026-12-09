@@ -116,6 +116,15 @@ export function drawBayVentPull(ctx, t) {
   drawVentPull(ctx, VENTS.bayFloor, t, "bayFloor");
 }
 
+/**
+ * The party hall's floor vent pull, for the beats whose hall the older program draws (the escape's bar trip and walk
+ * home, pickup day's push): Brian, 2026-12-04, "A", a swirl on the hall floor vents so they take fur too; 2026-12-07,
+ * "there's no time they shouldn't". (The beats that draw the hall themselves draw it in party-draw.js drawHall.)
+ */
+export function drawHallVentPull(ctx, t) {
+  drawVentPull(ctx, VENTS.hall, t, "hall");
+}
+
 /** For the older program: after it draws the locked picture `id`, the pull of the vents in that picture. */
 export function ventPullForPicture(ctx, id, t) {
   BAY_PICTURE_IDS.has(id) && drawBayVentPull(ctx, t || 0);

@@ -20,7 +20,7 @@
  * w 143, h 36. When that picture is the locked one, set PAINTED_CABINET to true.
  */
 import { drawSquatchHead, SQUATCH_LOOK } from "./squatch-art.js";
-import { drawPiece, BODY_SPOTS } from "./party-art.js";
+import { drawPiece, drawOutfit, BODY_SPOTS } from "./party-art.js";
 export const PARKOUR_ART = Object.freeze({
   pass: "placeholder",
   places: Object.freeze(["tunnel", "airlock", "suitroom", "catwalk", "outside", "backdrop"]),
@@ -428,9 +428,11 @@ function suitLimb(ctx, x0, y0, x1, y1, w) {
 /**
  * Suited Squatch, feet at (0, 0). The head, the sunglasses and the hat are the
  * party's own drawings, at his real size. The suit and the helmet are new.
- * `pose` is run, jump, duck, stand, or rail.
+ * `pose` is run, jump, duck, stand, or rail. `wear` (optional): what he has on, as stacks ({ head, face }, the
+ * party's partyWornLayers); given, his own head and face pieces are drawn instead of the run's shades and top hat,
+ * and nothing when bare (the "more to find" card's parkour picture, Brian 2026-12-07: every picture of him).
  */
-export function drawMiniSquatch(ctx, pose, stride) {
+export function drawMiniSquatch(ctx, pose, stride, wear = null) {
   const raw = pose === "run" ? Math.sin((stride || 0) * Math.PI * 2) : 0;
   const swing = pose === "run" ? Math.sign(raw || 1) * (0.65 + 0.35 * Math.abs(raw)) : 0;
   const duck = pose === "duck";
@@ -481,7 +483,9 @@ export function drawMiniSquatch(ctx, pose, stride) {
     parkourFill(ctx, WHITE, 0.6);
   });
   drawSquatchHead(ctx, 0, headY, Q.head * 0.92);
-  drawPiece(ctx, "shades", BODY_SPOTS.face.x, BODY_SPOTS.face.y + drop * 0.45, BODY_SPOTS.face.w);
+  wear
+    ? drawOutfit(ctx, 0, drop * 0.45, 1, { face: wear.face || [] }, 1, { picture: true })
+    : drawPiece(ctx, "shades", BODY_SPOTS.face.x, BODY_SPOTS.face.y + drop * 0.45, BODY_SPOTS.face.w);
   ctx.beginPath();
   ctx.arc(0, headY, Q.head * 1.2, 0, Math.PI * 2);
   ctx.fillStyle = "rgba(186, 220, 242, 0.16)";
@@ -496,7 +500,7 @@ export function drawMiniSquatch(ctx, pose, stride) {
   ctx.stroke();
   const hs = BODY_SPOTS.head;
   const hh = hs.w * 0.95;
-  drawPiece(ctx, "tophat", hs.x, hs.y - hh / 2 + 3 + drop * 0.45, hs.w);
+  wear ? drawOutfit(ctx, 0, drop * 0.45, 1, { head: wear.head || [] }, 1, { picture: true }) : drawPiece(ctx, "tophat", hs.x, hs.y - hh / 2 + 3 + drop * 0.45, hs.w);
   ctx.restore();
 }
 

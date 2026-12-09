@@ -347,16 +347,6 @@ function peekers(ctx, t) {
   // the open doorway in the back wall: the dark hall beyond, and its frame
   ctx.fillStyle = "#3a4152";
   ctx.fillRect(D.x0, D.top, D.x1 - D.x0, floor - D.top);
-  // Brian 2026-11-28: "the door frame is over their shoulder". The frame is drawn first, so the tourists (feet on the floor, in front of the wall) draw over it.
-  ctx.lineWidth = 10;
-  ctx.strokeStyle = "#8a6a4a";
-  ctx.lineJoin = "round";
-  ctx.beginPath();
-  ctx.moveTo(D.x0, floor);
-  ctx.lineTo(D.x0, D.top);
-  ctx.lineTo(D.x1, D.top);
-  ctx.lineTo(D.x1, floor);
-  ctx.stroke();
   const drawn = [];
   ctx.save();
   ctx.beginPath();
@@ -373,6 +363,16 @@ function peekers(ctx, t) {
     drawn.push({ id: p.id, ok, head: { x: p.x + Math.sin(p.lean) * h * 0.9, y: floor - Math.cos(p.lean) * h } });
   }
   ctx.restore();
+  // Brian 2026-11-28: "the door frame is over their shoulder". The frame is drawn after the tourists, so it sits in front of them, over their shoulders.
+  ctx.lineWidth = 10;
+  ctx.strokeStyle = "#8a6a4a";
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(D.x0, floor);
+  ctx.lineTo(D.x0, D.top);
+  ctx.lineTo(D.x1, D.top);
+  ctx.lineTo(D.x1, floor);
+  ctx.stroke();
   return { tourists: drawn, door: { ...D } };
 }
 function peekScene(ctx, engine, t) {
