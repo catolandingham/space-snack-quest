@@ -4,26 +4,26 @@
 | Lines | Heading |
 | --- | --- |
 | 28–37 | # Brian's asks that are not in the game yet |
-| 38–107 | ## 1. Build next |
-| 108–145 | ## 2. Needs your eyes |
-| 146–149 | ## 3. Your instructions disagree |
-| 150–151 | ## 4. Everything else not built |
-| 152–165 | ### Morning and home |
-| 166–175 | ### Party |
-| 176–187 | ### Playthrough 2026-11-23 (party, for the party rebuild) |
-| 188–198 | ### Playthrough 2026-11-30 (party and dress-up) |
-| 199–202 | ### Party video notes and answers, 2026-11-24 (not built yet) |
-| 203–207 | ### Snacks and dress-up |
-| 208–216 | ### Day 2 and night |
-| 217–221 | ### Escape and later chapters |
-| 222–225 | ### Looks and lines |
-| 226–233 | ### Sound |
-| 234–237 | ### Words and rules |
-| 238–250 | ### How the bots work |
-| 251–258 | ### Ideas kept from closed pull requests (Brian's "10a", 2026-11-23) |
-| 259–263 | ### Added 2026-12-04 (audit of 2026-11-30 and the open pull requests) |
-| 264–291 | ## 5. Merged, in a pull request, and being built |
-| 292–304 | ## 6. Corrections to the checkers |
+| 38–104 | ## 1. Build next |
+| 105–141 | ## 2. Needs your eyes |
+| 142–145 | ## 3. Your instructions disagree |
+| 146–147 | ## 4. Everything else not built |
+| 148–161 | ### Morning and home |
+| 162–171 | ### Party |
+| 172–183 | ### Playthrough 2026-11-23 (party, for the party rebuild) |
+| 184–194 | ### Playthrough 2026-11-30 (party and dress-up) |
+| 195–198 | ### Party video notes and answers, 2026-11-24 (not built yet) |
+| 199–203 | ### Snacks and dress-up |
+| 204–212 | ### Day 2 and night |
+| 213–217 | ### Escape and later chapters |
+| 218–221 | ### Looks and lines |
+| 222–229 | ### Sound |
+| 230–233 | ### Words and rules |
+| 234–246 | ### How the bots work |
+| 247–254 | ### Ideas kept from closed pull requests (Brian's "10a", 2026-11-23) |
+| 255–259 | ### Added 2026-12-04 (audit of 2026-11-30 and the open pull requests) |
+| 260–286 | ## 5. Merged, in a pull request, and being built |
+| 287–299 | ## 6. Corrections to the checkers |
 <!-- /section-index -->
 # Brian's asks that are not in the game yet
 
@@ -55,20 +55,17 @@ N15. **Find which recording the tape plays.** "Good, did we use the second recor
 N16. **Four lines on screen that he never approved.** The Dec 1 morning note asked: keep "The royal flush" (the cards secret's name) and the three LOCKUP sayings "Nice try, fuzzy." / "Smile for the camera!" / "Lost and found. Again."? No answer recorded. They are live in the game.
 N17. **The other hall jokes removed by accident.** Beyond GANITOR and Hypo-Alien-Genic (row 24 and N3), 17 lines were removed in 29e72eb5, such as "Goats peak early." and "My baby bed! A mop bucket. Still smells like lemons." Which others come back, and where, is unasked. Ask him once.
 N18. **About 200 Chapter 1 lines still marked "pending".** The 2026-11-30 audit (X4) proposed one yes-or-no sitting after the story is decided. The story is decided; hold the sitting.
-N19. **The Mop-Off robots still skip their corners.** Brian, 2026-11-28 (source: `space-snack-quest-private/audit-2026-11-30/asks-snack-quest-chat.md`, row 152): "during the game itself, I don't think you should force them from not cleaning the corners ... artificially having them not clean the corners doesn't totally make sense". Not in #153. Check on replay.
 N20. **Pictures for the "more to find" card, and Hit Balloon's button.** From `feat/party-talk-start` (2026-12-06). The card shows five tiles (dance, photo, snacks, conga, octopus). The photo and the conga cannot be found any more, and the official dance (TALK · Isfred) and Hit Balloon have no tile. NEEDS BRIAN'S YES: which five (or six) games the card shows and the pictures for the new ones. Hit Balloon has no TALK · robot button until the game is a module in the build.
 
 Rule fixes first (the same rule, built in some places and not others):
 
 R1. **A cone shows only when Squatch is close enough to be caught and he is not in disguise.** Brian, 2026-12-04: "I thought all cones just came up when someone was close enough to squatch to trigger it and he's not in a disguise. So, yes, drop that". Busy watchers use a short cone under the same rule (Brian, 2026-11-29: "A and it should be universal"; and "Short cones for all, but only if squatch is so close they'd be triggered", r9 log lines 77 and 78). Not wanted: cones always on while a watcher is on screen; the branch for it was dropped. Pickup day's bay robots are built to this rule (`fix/pickup-cones`, 2026-12-05; Brian, 2026-12-04, review card 13: "On pickup day, why do all of the robots have cones? If they're not close to squatch they shouldn't, right?"). Still to check under this rule: the other days' robots and guests (the escape night's bay robots, the office robot, the hallway pen). Answered 2026-11-30: "Sleepwalker and Sleeping Bay robots don't need cones." (closed, no change).
-R2. **Every vent whose swirl is drawn takes fur (or a costume piece, in disguise).** Brian, Squatchbot thread (`docs/grok-archive/squatchbot-brian-words.md` [26]): "I'm okay with the idea of a fur alert. Happening if there's a reason why, like if Squatch gets too close to the vent. That would make sense. And he learns early on, if he gets too close to the vent, that's one way to set off the alert." and "maybe we should show hair, like, getting to the vent." Today, 2026-12-04 (Squatch Pickup Chat), about the daytime Day 2 bay: "it seems like he can walk over vent without having it suck in his fur?" (the Day 2 bay is in PR #148). PR #163 lists where the rule is missing: the hall vent in the Day 2 lunch sneak and in 36b (not drawn, no pull), the pickup-day bay vent (swirl drawn, no fur, no costume tug), the escape-night bay vent (no fur), the hall vent in the escape bar trip and on pickup day. DECISIONS.md summarises an earlier ruling as the fur rule applying at night unless the vent is off; that is a summary, not his words, and the vent rule above settles it. Answered 2026-12-04: draw a swirl on the hall floor vents so they take fur too ("A"); show him a still of the swirl first.
 
 The small sure wins (all seven answered "Yes" on 2026-12-04: go ahead with all seven):
 
 1. **Shorter beard squeeze at the party cleanup.** "it just takes a little too long to do so. Maybe we can shorten that." (Snack Quest Chat playtest, 2026-11-30). The first WRING plays both morning pictures, 3.6 s and 5.6 s (`party-cleanup.js:274`); later ones take 0.7 s. Fix: one short picture, about 2 s, the first time.
 2. **HIDE · bush any time.** "HIDE · bush any time, not only when lit" (Snack Quest Chat, 2026-11-30; as logged). In free play the plants are offered only when fur shows (`party.js:862`).
 3. **The band never shows cones, the alarm included.** "Leave the band without cones" (Squatchbot, 2026-11-29). Cones are off only while the stage lights blind them (`party.js:177-181`).
-4. **The tiny vacuum moves to the escape night's walk home.** Brian, 2026-11-29, "A": keep the jogger on the walk out and the vacuum on the walk back for the playtest, then move the vacuum to the escape night's walk home (`gohome`). The vacuum is only in the Day 2 evening code.
 5. **The next song starts when one ends, and the speaker's notes stop with the music.** "i stayed in room long enough that floating in space stopped playing, but music is still coming out of the speaker ... should be that if one song is done, another goes I think?" (Snack Quest Chat, 2026-11-30). A finished song stays silent until he leaves and comes back (`music-picks.js:314`), and the notes follow the story step, not the sound. This also breaks his 2026-11-28 rule that speaker signs show only while it makes noise.
 6. **The flyer is drawn behind the bed.** "look how he's got the poster, but it's showing in front of the bed rather than behind it" (Snack Quest Chat, 2026-11-28). Probably still wrong: the held flyer is drawn after the whole room with no behind-the-bed check (`party-view.js` `draw`). Not confirmed with a picture.
 7. **The art rule into CLAUDE.md, and two stale notes.** Brian, 2026-11-28: never hand-draw or generate Squatch or Mops. The rule is in one art folder and some file headers but not in CLAUDE.md. Two code notes are out of date: the duck is still marked as waiting for his yes (he said "It's fine", 2026-11-28), and a note says secrets pay no points (they pay 25 now; #161 changes that to 2).
@@ -130,7 +127,6 @@ The rest:
 Added 2026-12-04 (from the 2026-11-30 audit, PRs #145 to #147, and Brian's answers to 2026-12-01):
 
 - **Status of the branches named in this section.** `feat/party-half-two`, `feat/ch1-bedtime-story`, `feat/ch1-day2-morning` and `feat/ch1-lunch-sneak` reached main through the stacked rounds (round 7 and 8, PR #106; round 9, PR #111). "Draft, not merged" in the rows above means as of 2026-11-26. His eyes are still what is waiting.
-- **The robot duck sits above the words, not under them.** "Robot duck" (Squatchbot, 2026-11-29, 5:06 PM): he asked for the duck under the words "Robot duck?". Still above (PR #147). A small fix; confirm that is what he meant.
 - **"ROLL · ball" or "roll up" on the button.** His "Yes" on the roll-up button was read as a yes to keeping "ROLL · ball" (PR #147: guessed). If he wanted the button to say "roll up", that word is not on it.
 - **"When he goes to put in the VHS tape, a heart lingers on"** (2026-11-28). The paw is fixed (it is Mops's hoof now). No lingering heart was found in code; one look at that step settles it.
 - **The flashback's door frame.** "the door frame is over their shoulder" (2026-11-28). The code now draws the frame behind the tourists. If he meant the frame should be in front, it is the wrong way round.
@@ -274,7 +270,6 @@ Open pull requests (each says what it builds; the question for him, if any, is i
 - **#159, the tape recorder on Mops's desk.** Today's ask (2026-12-04, Squatch Pickup Chat): "Move to desk" (answering "Tape recorder: move it to Mops's desk as a tap-only secret, or leave it on the toy box?"); earlier "let's move the tape recorder to the desk" (2026-11-29). Built as a tap-only secret, no button. Brian, 2026-12-07: "Double tap" (as the crooked photo); built, waiting for his yes to merge.
 - **#160, no capture at the party in a whole costume.** "when you join the party in costume, you can still get captured. So let's just drop that unless your costume gets sucked by the vent or taken off by the octopus. You can go stand in the picture and not have to worry about getting captured. You might have question marks, but you're not going to get captured." (2026-11-30). In the photo row a whole costume now gets no reaction unless a guest's cone also holds him.
 - **#152, audit: where Squatch's eyes show when hidden** (look only). Failures: the Day 2 bay plant (#157), the lunch sneak's crate stack, the mailbox once Mops leads the robots away. The last two are being built on `fix/eyes-everywhere` (no PR yet).
-- **#163, audit: rules that hold in some rooms but not others** (look only). Today's ask (2026-12-04, Squatch Pickup Chat): "can / should we audit for similar ones?" Failures, all the floor-vent rule: the pickup-day bay vent (swirl drawn, no fur, no costume tug); the escape-night bay vent (no fur); the hall vent in the escape bar trip and on pickup day (not drawn, no rule); the hall vent in the Day 2 lunch sneak and in 36b. The PR asks Brian whether the hall vent is on by day (it guessed); the vent rule R2 in "Build next" settles it. Not assessed: scripted walks round furniture outside the home, doorways in the party's walk home and home alone, solidity between people outside home.
 - **Reports, not code:** #131 (cones always on; cones are missing on the band, the sleepwalker, sleeping bay robots, Lou at the machine, the office robot, two pickup-day guests, the hallway robot, the pizza bot's eye and the ramp worker, and come back only when he walks up: see R1), #132 (sound and music review: its two problems without an ask are in `docs/CHAPTER-1-PROBLEMS.md`, problem 20), #145 (Grok's audit, folded into items 13 and 19), #146 (Squatchbot Dos: the phone layout, item 18, and the Chapter 2 rooms, section 4), #147 (Squatchbot: items 13 and 21, and section 2's two questions).
 
 Being built, no pull request yet: `fix/eyes-everywhere` (the lunch crate stack and the mailbox eyes, above) and `feat/hall-jokes-back` (Hypo-Alien-Genic kept, the memorial plaque and LOOK · plaque in, GANITOR off Day 1; see N3 and item 24).
