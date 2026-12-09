@@ -31,6 +31,7 @@ export const MORNING_LINES = Object.freeze([
   { id: "cue-tap", who: "cue", text: "tap ▸", status: "removed", source: "Brian 18a, 2026-11-23: just the NEXT button" },
   { id: "mops-stop", who: "mops", text: "Hey, stop that!", status: "removed", source: "Brian 2026-11-24: 31a; removed 2026-11-29: Brian, \"Let's just drop it entirely, especially since it risks messing with the song\" (the beard squeeze is gone)" },
   { id: "button-skip-song", who: "button", text: "SKIP · song", status: "approved", source: "Brian 2026-11-29: \"I'm good with the button words skip song.\"" },
+  { id: "card-fur", who: "card", text: "On Stormtop Station, fur clogs the air scrubbers. So fur is not allowed. Not even a little.", status: "approved", source: "Brian 2026-12-08, picked \"Opening card\" for \"make it clearer upfront why squatch needs to hide\" (2026-11-30); the words approved word for word" },
 ]);
 
 /** The words of one line, by id. Throws on an unknown id, so a typo cannot show empty words. */

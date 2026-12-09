@@ -402,11 +402,10 @@ export function washStep(S, dt) {
       const y0 = r.y;
       r.y = Math.min(WGR.robotEnd, r.y + sp * dt);
       const [ax, ay, bx, by] = eachIn(r.x, y0, r.x, r.y, WGR.robotR, (u, px, py) => {
-        // (they skip their outer corners: not worth their time)
-        if (Math.hypot(px - 0, py - 0) < WGR.dustR + 6 || Math.hypot(px - 0, py - WGR.H) < WGR.dustR + 6) return;
         if (px >= WGR.line) return;
-        // (the two corners by the painted line are near their lanes: one pass does those; the outer two stay dusty)
-        B.kind[u] === KIND_DUST && B.dirt[u] === WGR.dustPasses && (Math.hypot(px - WGR.line, py) < WGR.dustR || Math.hypot(px - WGR.line, py - WGR.H) < WGR.dustR) && (B.dirt[u] = 1);
+        // (they clean all four of their corners, the outer two too: one pass does a corner's dust. Brian, 2026-11-28:
+        // "artificially having them not clean the corners doesn't totally make sense"; 2026-12-08, "Robots clean corners too")
+        B.kind[u] === KIND_DUST && B.dirt[u] === WGR.dustPasses && (B.dirt[u] = 1);
         washHit(S, B, u, 0, null, true);
       });
       washGrow(B, ax, ay, bx, by);

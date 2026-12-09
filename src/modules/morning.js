@@ -78,11 +78,11 @@ export function createMorning(bridge) {
   };
   // The ding-dong is ringing (the tap on the sleeping room rang it; the speaker's words wait for it).
   const ringing = (m) => !!m && m.step === "waking" && m.chimeAt != null && E().time() - m.chimeAt < MORNING_SOUND.wordsAfter;
-  // Squatch snores while he sleeps, from the "This is Squatch" card on (the first card is the resort).
+  // Squatch snores while he sleeps, from the "This is Squatch" card on (the first cards are the fur card and the resort).
   const snoring = (m) => {
     if (!m || m.step !== "asleep") return false;
     const c = E().current();
-    return !(c && c.k === "card" && c.id === "jupiter");
+    return !(c && c.k === "card" && (c.id === "jupiter" || c.id === "ever")); // (no snoring on the first two cards: the fur card and the resort)
   };
   // The room with no words is up (Squatch asleep, waiting for the tap): Mops goes round his mopping loop.
   const quiet = (m) => {
@@ -369,7 +369,7 @@ export function createMorning(bridge) {
       e.set("ch1Morning", { step: "asleep", t: 0, notes: false });
       loop.start(M());
       e.queue([
-        ...(cards ? [e.card("jupiter", line("card-jupiter")), e.run(() => bridge.homeMusic.hold()), e.card("squatch", line("card-squatch"))] : []),
+        ...(cards ? [e.card("ever", line("card-fur")), e.card("jupiter", line("card-jupiter")), e.run(() => bridge.homeMusic.hold()), e.card("squatch", line("card-squatch"))] : []),
         // The room, no words: Squatch asleep and snoring, Mops mopping round his loop. A tap rings the
         // speaker's ding-dong (the room waits for it; nothing here moves the story on).
         e.tapWait(),

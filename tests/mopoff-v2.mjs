@@ -3,8 +3,8 @@
  * 2026-11-30 ("We redid the whole mopping game but you still show the old one"); ?mopoff=1 on a local page opens the old one.
  *   Rules, without a browser: a swipe cleans exactly under the path (a fat finger wide) and nothing outside it; the
  *   robots' half does nothing; mud comes off in one pass, slime needs three (rubbing counts too) and thins each pass; a
- *   tile of his half that is all clean flashes and dings once; the robots finish in about 6 s and leave the slime and the
- *   outer corners; the clock ends it at 0 (ticking the last 5) or the moment his half is clean; the score adds up as
+ *   tile of his half that is all clean flashes and dings once; the robots finish in about 6 s, leave the slime, and clean
+ *   all four of their corners (Brian 2026-11-28 and 2026-12-08, "Robots clean corners too"); the clock ends it at 0 (ticking the last 5) or the moment his half is clean; the score adds up as
  *   written (percent, +2 a splat, +2 a second left if he finished early); the best is kept and NEW BEST! only when beaten.
  *   In the game (390 x 844 and 1100 x 800, real mouse events, the game's clock held and stepped 1/15 s): it is the
  *   default, ?mopoff=1 is the old one; the board waits for the first swipe; the clock is page
@@ -129,7 +129,7 @@ R.washStore({ read: () => mem, write: (v) => (mem = v || null) });
   g.check("tiles of the robots' side never ding for him", T.tiles.slice(0, 6).every((t) => !t.done));
 }
 {
-  // the robots: about 6 seconds, then the slime and the outer corners stay
+  // the robots: about 6 seconds, then the slime stays; they clean their corners, the outer two too (Brian, 2026-12-08)
   const S = R.newWash(8);
   R.washSwipe(S, 300, 300, 301, 300, true);
   let done = null;
@@ -140,11 +140,14 @@ R.washStore({ read: () => mem, write: (v) => (mem = v || null) });
   }
   const B = R.washBuf(S);
   const slimeLeft = S.spots.filter((s) => s.half === 0 && s.left > 0).length,
-    outer = [[14, 14], [14, G.H - 14]].map(([x, y]) => R.washDirtAt(S, x, y)),
-    inner = [[G.line - 14, 14], [G.line - 14, G.H - 14]].map(([x, y]) => R.washDirtAt(S, x, y));
+    // (each corner's dust under a lane: the outer corners at the left lane, the ones by the line at the right lane)
+    outer = [[G.robotLanes[0], 14], [G.robotLanes[0], G.H - 14]].map(([x, y]) => R.washDirtAt(S, x, y)),
+    inner = [[G.robotLanes[2], 14], [G.robotLanes[2], G.H - 14]].map(([x, y]) => R.washDirtAt(S, x, y)),
+    // and a fresh field's corners (the same spots) have the two layers of dust, so a 0 above is the robots' work
+    before = [[G.robotLanes[0], 14], [G.robotLanes[0], G.H - 14], [G.robotLanes[2], 14], [G.robotLanes[2], G.H - 14]].map(([x, y]) => R.washDirtAt(R.newWash(9), x, y));
   g.check("the robots finish in about 6 seconds", done > 5.5 && done < 6.5 && evs.includes("robots-done"), done);
   g.check("their one pass leaves every slime splat on their side (thinner, 8 of them), and mud in the lanes' gaps", slimeLeft === 8 && R.washDirtAt(S, G.robotLanes[0] + 40, 330) === 1 && R.washPct(S, 0) < 75, { slimeLeft, pct: R.washPct(S, 0) });
-  g.check("half the corners stay dusty: the two outer ones (two layers); the two by the line are done", outer.every((d) => d === 2) && inner.every((d) => d === 0), { outer, inner });
+  g.check("the robots clean all four of their corners: the two outer ones as well as the two by the line (no corner skipped)", before.every((d) => d === G.dustPasses) && outer.every((d) => d === 0) && inner.every((d) => d === 0), { before, outer, inner });
   g.check("the robots never touch his half", R.washPct(S, 1) <= 1 && B.half[1] > 0);
 }
 {
