@@ -153,6 +153,7 @@ pkLine("chip-sneak-home", "chip", "Squatch: walk home with Mops", "removed", "Br
     pkLine("mops-less-roar", "mops", "More bleat. Less roar.", "in-game", PK_WALK + "56 (decided, in the game today)"),
     pkR7("sq-cant-bleat", "sq", "I can't bleat. I'm a Sasquatch.", "P", 133, "r6 6:23; replaces \"Sasquatches don't weent.\""),
     pkR7("mops-goat-today", "mops", "Today you're a goat.", "P", 133, "replaces \"Goats do. You're a goat now.\""),
+    pkLine("sq-bleat-2", "sq", "Weee-RAWW-eennt!", "approved", "Brian 2026-12-08, Snack Quest Chat, on the wordless second press: \"I also don't understand the noise when he is asked to bleat and the soundwaves come from him - 2nd time\"; he picked \"Give it words\" (the halfway bleat already written for the ramp, sq-bleat-ramp; Mops shakes his head)"),
     pkPend("sq-bleat-3", "sq", "Weeee-eenn-nnttt?", 56, "NEW, the third press"),
     pkPend("mops-close-enough", "mops", "Close enough.", 56, "NEW"),
     pkPend("mops-two-goats", "mops", "Two goats.", 56, "NEW, at the mirror"),
