@@ -8,6 +8,13 @@
  *   - from the chin line to its ragged tip it is about half the long beard's length
  *   - its dark outline is as thick as the long beard's
  *   - Mops is drawn once (no separate tuft over him)
+ * The cut itself (Brian 2026-12-08: "It's hard to see when he's behind desk"; "He'll step out in front of the desk for
+ * it"; "He bites it off"), played from pickup:snip and read from the real pixels:
+ *   - from the stroke to the hug Mops stands in front of the desk, the desk never painted over him, all of him in the
+ *     picture, clear of Squatch, the caddy and the toy box
+ *   - his head goes down at the bite (his top edge drops)
+ *   - his beard is the long beard just before the chomp and about half of it after
+ *   - the cut half drops from the bite into his hoof: it ends low on his front, under his chin, inside his own outline
  *   node tests/beard-trim-half.mjs
  */
 import { startGame } from "./game-page.mjs";
@@ -135,4 +142,148 @@ g.check("its ragged tip keeps the long beard's width (same tip, not a squeezed o
 g.check("its outline is as thick as the long beard's", r.outline.H > 0 && Math.abs(r.outline.H - r.outline.L) <= 1, r.outline);
 g.check("the HUD's Mops face shows the snipped beard", r.face === true, r.face);
 g.check("no page errors", errors.length === 0, errors);
+
+// ---------- the cut, played from its start (pickup:snip) ----------
+const cut = await g.open("?beat=pickup:snip", { width: 390, height: 844 }, unfrozen);
+await cut.page.evaluate(() => window.__ss.lockedReady);
+const c = await cut.page.evaluate(() => {
+  const ss = window.__ss,
+    n = ss.op,
+    e = window.SSQ.engine(),
+    B = window.SSQ.beat("ch1-pickup"),
+    P = B.place.PK_VENT,
+    PL = B.place.PK_PACE.lower,
+    S = () => n.ch1Pickup,
+    cv = document.querySelector("canvas"),
+    cx = cv.getContext("2d"),
+    W = cv.width,
+    Hh = cv.height;
+  const real = e.drawMopsOn;
+  let mode = "",
+    calls = [];
+  e.drawMopsOn = (ctx, x, y, k, o) => {
+    ctx === cx && calls.push({ x, y, k, o: { ...(o || {}) } });
+    return real(ctx, x, y, k, mode === "N" ? { ...o, noBeard: true, beardLen: 1 } : mode === "L" ? { ...o, beardLen: 1 } : o);
+  };
+  const grab = (m = "") => ((mode = m), (calls = []), ss.drawFrame(), { px: cx.getImageData(0, 0, W, Hh).data, calls, drew: B.debug().drew || {} });
+  const dif = (A, Bp, i) => Math.abs(A[i] - Bp[i]) + Math.abs(A[i + 1] - Bp[i + 1]) + Math.abs(A[i + 2] - Bp[i + 2]) > 24;
+  const box = (A, Bp) => {
+    let n0 = 0,
+      x0 = W,
+      x1 = -1,
+      y0 = Hh,
+      y1 = -1;
+    for (let k = 0; k < W * Hh; k++)
+      if (dif(A, Bp, k * 4)) {
+        n0++;
+        const x = k % W,
+          y = (k / W) | 0;
+        (x0 = Math.min(x0, x)), (x1 = Math.max(x1, x)), (y0 = Math.min(y0, y)), (y1 = Math.max(y1, y));
+      }
+    return { n: n0, x0, x1, y0, y1 };
+  };
+  // Mops as the frame shows him (the frame minus the same frame without him), and Mops drawn alone with the same call
+  const without = (who, fn) => {
+    const key = who === "mops" ? "moPose" : "sqPose",
+      was = e.get(key);
+    e.set(key, "hidden");
+    const r = fn();
+    e.set(key, was);
+    return r;
+  };
+  const mopsNow = () => {
+    const on = grab(),
+      off = without("mops", () => grab()),
+      sqOff = without("sq", () => grab()),
+      call = on.calls.find((q) => q.k > 0.5),
+      alone = document.createElement("canvas");
+    alone.width = W;
+    alone.height = Hh;
+    const ac = alone.getContext("2d");
+    real(ac, call.x, call.y, call.k, call.o);
+    const ad = ac.getImageData(0, 0, W, Hh).data;
+    let drawn = 0,
+      shown = 0;
+    for (let k = 0; k < W * Hh; k++) if (ad[k * 4 + 3] > 200) (drawn++, dif(on.px, off.px, k * 4) && shown++);
+    return { mo: box(on.px, off.px), sq: box(on.px, sqOff.px), drawn, shown, call: { x: call.x, y: call.y, k: call.k, headDrop: call.o.headDrop || 0 }, deskOver: (on.drew.deskOver || []).slice(), sm: on.drew.snipMoment || null };
+  };
+  // the beard: where the frame with his beard differs from the frame without it (N); L is the long beard in the same pose
+  const beardNow = () => {
+    const N = grab("N"),
+      Lg = grab("L"),
+      H = grab(""),
+      call = H.calls.find((q) => q.k > 0.5);
+    mode = "";
+    const bh = box(H.px, N.px),
+      bl = box(Lg.px, N.px),
+      chin = call.y + (-25 + (call.o.headDrop || 0)) * call.k;
+    return { H: bh, L: bl, chin, ratio: +((bh.y1 - chin) / (bl.y1 - chin)).toFixed(3) };
+  };
+  // the cut half: the frame with it minus the frame without it
+  const pieceNow = () => {
+    const on = grab(),
+      was = S().held;
+    S().held = false;
+    const off = grab();
+    S().held = was;
+    return box(on.px, off.px);
+  };
+  const tick = () => ss.tick(0.05);
+  const out = { frames: [], walkOut: null };
+  const until = (ok, max = 600) => {
+    for (let i = 0; i < max && !ok(); i++) (n.cur && S().step === "snipped" && !S().held ? ((n.bt = 1), ss.opTap()) : 0, tick());
+    return ok();
+  };
+  // he walks out from behind the desk
+  out.start = { mops: { x: n.mo.x, y: n.mo.y }, step: S().step };
+  until(() => S().strokeAt != null);
+  out.arrived = { ...mopsNow(), step: S().step, place: { mops: { x: n.mo.x, y: n.mo.y }, sq: { x: n.sq.x, y: n.sq.y } } };
+  // the stroke (head bowed, beard swaying)
+  until(() => e.time() - S().strokeAt > 1);
+  out.stroke = { ...mopsNow(), beard: beardNow(), step: S().step };
+  // the bite: his head down, just before the chomp
+  until(() => S().step === "tosnip" && e.time() - S().cutAt >= PL - 0.12);
+  out.down = { ...mopsNow(), beard: beardNow(), step: S().step };
+  // the chomp
+  until(() => S().step === "snipped");
+  out.chomp = { ...mopsNow(), piece: pieceNow(), step: S().step };
+  // a moment later: his head up, the half beard, the cut half in his hoof
+  until(() => S().step === "snipped" && e.time() - S().chompAt >= 1.2);
+  out.after = { ...mopsNow(), beard: beardNow(), piece: pieceNow(), step: S().step, said: n.cur && n.cur.b ? n.cur.b.text : "" };
+  // "Take it. You need it more." and on through the hug
+  until(() => !!(n.cur && n.cur.b && n.cur.b.text === "Take it. You need it more."));
+  out.take = { ...mopsNow(), held: !!S().held };
+  out.hugLog = [];
+  for (let i = 0; i < 400 && !S().hug; i++) (out.hugLog.push(S().step + (n.cur ? "*" : "") + Math.round(n.sq.x)), n.cur && ((n.bt = 1), ss.opTap()), tick());
+  out.hug = { ...mopsNow(), hug: !!S().hug };
+  e.drawMopsOn = real;
+  out.P = { cutMops: P.cutMops, cutSq: P.cutSq, caddy: P.caddy, desk: window.SSQ.VENT_BASELINES ? window.SSQ.VENT_BASELINES.desk : null };
+  return out;
+});
+const DESK_BACK = 598, // room-model.js VENT_BASELINES.desk.back: feet above it are behind the desk
+  CADDY = { x0: 448, y0: 476, x1: 524, y1: 512 },
+  TOYS = { x0: 200, y0: 380, x1: 320, y1: 466 };
+const apart = (a, b) => a.x1 < b.x0 || b.x1 < a.x0 || a.y1 < b.y0 || b.y1 < a.y0;
+const inFront = (f) => f && f.call.y > DESK_BACK && !f.deskOver.some((q) => q.over && q.over.includes("mops")) && f.shown >= f.drawn * 0.9;
+console.log("cut", JSON.stringify({ start: c.start, arrived: { place: c.arrived.place, mo: c.arrived.mo, sq: c.arrived.sq, shown: c.arrived.shown, drawn: c.arrived.drawn }, top: { arrived: c.arrived.mo.y0, stroke: c.stroke.mo.y0, down: c.down.mo.y0, after: c.after.mo.y0 }, beard: { stroke: c.stroke.beard.ratio, down: c.down.beard.ratio, after: c.after.beard.ratio }, piece: { chomp: c.chomp.piece, after: c.after.piece } }));
+g.check("the cut starts with Mops behind the desk and he walks out in front of it", c.start.mops.y < DESK_BACK && c.arrived.call.y > DESK_BACK, { start: c.start, arrived: c.arrived.call });
+for (const [name, f] of [["the stroke", c.stroke], ["the head down", c.down], ["the chomp", c.chomp], ["the cut half in his hoof", c.after], ["Take it", c.take], ["the hug", c.hug]])
+  g.check(`${name}: Mops is in front of the desk, not covered by it (at least 90% of his own pixels show)`, inFront(f), { y: f.call.y, deskOver: f.deskOver, shown: f.shown, drawn: f.drawn });
+g.check("during the cut all of Mops and Squatch is in the picture, clear of each other, the caddy and the toy box", [c.stroke, c.down, c.after].every((f) => f.mo.x0 > 0 && f.mo.x1 < 959 && f.mo.y1 < 639 && f.sq.x0 > 0 && f.sq.y1 < 639 && apart(f.mo, f.sq) && apart(f.mo, CADDY) && apart(f.sq, CADDY) && apart(f.mo, TOYS) && apart(f.sq, TOYS)), { mo: c.stroke.mo, sq: c.stroke.sq, down: c.down.mo, after: c.after.mo });
+g.check("as he strokes it his head is bowed a little (his top edge lower than when he arrived)", c.stroke.mo.y0 - c.arrived.mo.y0 >= 8, { arrived: c.arrived.mo.y0, stroke: c.stroke.mo.y0 });
+g.check("at the bite his head goes down to the beard (his top edge at least 30 pixels lower than when he arrived)", c.down.mo.y0 - c.arrived.mo.y0 >= 30 && c.down.call.headDrop >= 9, { arrived: c.arrived.mo.y0, down: c.down.mo.y0, headDrop: c.down.call.headDrop });
+g.check("after the chomp his head comes back up", Math.abs(c.after.mo.y0 - c.arrived.mo.y0) <= 3, { arrived: c.arrived.mo.y0, after: c.after.mo.y0 });
+g.check("before the chomp his beard is the long beard (same pixels as the long beard, stroking and head down)", [c.stroke, c.down].every((f) => f.beard.H.n > 200 && f.beard.H.y1 === f.beard.L.y1 && f.beard.H.n === f.beard.L.n), { stroke: c.stroke.beard, down: c.down.beard });
+g.check("after the chomp his beard is about half the long beard (0.42 to 0.58 from the chin)", c.after.beard.ratio >= 0.42 && c.after.beard.ratio <= 0.58, c.after.beard);
+g.check("at the chomp the cut half appears, and drops (it ends lower than it starts)", c.chomp.piece.n > 40 && c.after.piece.n > 40 && c.after.piece.y1 > c.chomp.piece.y1, { chomp: c.chomp.piece, after: c.after.piece });
+const hoofOk = (() => {
+  const p = c.after.piece,
+    m = c.after.mo,
+    chin = c.after.beard.chin;
+  return p.x0 >= m.x0 && p.x1 <= m.x1 && p.y0 > chin && p.y1 <= m.y1 && p.y1 > m.y0 + (m.y1 - m.y0) * 0.7 && apart(p, c.after.sq);
+})();
+g.check("the cut half rests in his hoof: inside his own outline, below his chin, low on his front, not on Squatch", hoofOk, { piece: c.after.piece, mops: c.after.mo, chin: c.after.beard.chin });
+g.check("he holds it as he says \"Take it. You need it more.\"", c.take.held === true, c.take.held);
+g.check("then the hug, still in front of the desk", c.hug.hug === true, c.hugLog.filter((_, i) => i % 5 === 0).join(" "));
+g.check("no page errors in the cut", cut.errors.length === 0, cut.errors);
 await g.finish("beard-trim-half");

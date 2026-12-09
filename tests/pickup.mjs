@@ -624,7 +624,7 @@ const more = await page2.evaluate(() => {
   for (let i = 0; i < 200 && ["stroke", "tosnip", "snipped"].includes(S().step); i++) {
     ss.drawFrame();
     const dr = B.debug().drew || {};
-    out.snip.push({ step: S().step, cu: S().cu, held: !!S().held, hug: !!S().hug, drawn: !!dr.snipMoment, said: n.cur && n.cur.b ? n.cur.b.text : "", driving: B.debug().driving });
+    out.snip.push({ step: S().step, cu: S().cu, held: !!S().held, hug: !!S().hug, drawn: !!dr.snipMoment, said: n.cur && n.cur.b ? n.cur.b.text : "", driving: B.debug().driving, f: n.mo.f, drop: dr.snipMoment && dr.snipMoment.pose ? dr.snipMoment.pose.headDrop : 0 });
     n.cur && ((n.bt = 1), ss.opTap());
     tick(0.1);
   }
@@ -683,7 +683,8 @@ g.check("58 (fix 83): the loose corner left too long (no close-up) ends in the o
   const o = more.office, head = 500 - 146;
   g.check("59 (NEW, group B): the office bubbles sit over each speaker, above the head (Isfred at 430, the robot at 280)", o.room === "office" && o.isfred.x === 430 && o.robot.x === 280 && o.isfred.y < head && o.robot.y < head && o.isfred.y > head - 60, o);
 }
-g.check("56 (fix 79): the snip plays in the room (no close-up, Squatch stays the player): the stroke drawn, turned away, the long beard held out with \"Take it. You need it more.\", then the hug, then the dress-up talk", more.snip.length > 10 && more.snip.every((q) => q.cu === "" && q.driving === "") && more.snip.some((q) => q.step === "stroke" && q.drawn) && more.snip.some((q) => q.held && q.said === "Take it. You need it more.") && more.snip.some((q) => q.hug) && ["dresstalk", "dress"].includes(more.snipAfter), { n: more.snip.length, after: more.snipAfter, sample: more.snip.filter((q, i) => i % 8 === 0) });
+// (Brian 2026-12-08, "He bites it off": no turning his back; his head goes down to the beard, one chomp; the pixels are read in beard-trim-half.mjs)
+g.check("56 (fix 79; Brian 2026-12-08, \"He bites it off\"): the cut plays in the room (no close-up, Squatch stays the player): the stroke drawn, his head down to the beard facing us (never turned away), the cut half held with \"Take it. You need it more.\", then the hug, then the dress-up talk", more.snip.length > 10 && more.snip.every((q) => q.cu === "" && q.driving === "") && more.snip.some((q) => q.step === "stroke" && q.drawn) && more.snip.some((q) => q.step === "tosnip" && q.drop >= 8) && more.snip.filter((q) => ["tosnip", "snipped"].includes(q.step)).every((q) => q.f === -1) && more.snip.some((q) => q.held && q.said === "Take it. You need it more.") && more.snip.some((q) => q.hug) && ["dresstalk", "dress"].includes(more.snipAfter), { n: more.snip.length, after: more.snipAfter, sample: more.snip.filter((q, i) => i % 8 === 0) });
 g.check("61 (group B, play review): in the cargo hold their crate is solid (its drawn base)", more.hold.place === "hold" && more.hold.crateSolid, more.hold);
 g.check("55 (kid-play stop, 2026-11-28): after the knock Mops steps out of the mail room, and a tap on the mailbox walks Squatch there from where he climbs out", run.walkMail && run.walkMail.reached && more.climbFree && more.climbFree.step === "sneak" && more.climbFree.reached, { run: run.walkMail, jumped: more.climbFree });
 g.check("61 (group B, play review, part 2): in the cargo hold only the hold's own things are solid (none of the bay's furniture), and a walk along the floor clear of the crate goes all the way", more.hold.place === "hold" && more.hold.others.length === 0 && more.hold.walked > 840, more.hold);

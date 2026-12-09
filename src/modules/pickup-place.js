@@ -197,7 +197,14 @@ export const PK_PACE = Object.freeze({
   rush: 170, // 55: the robot hurrying out to the spill
   newIn: 2.2, // the new robots roll down the ramp
   scan: 1.4, // the blue scan line goes in
-  stroke: 1.6, // 56 (round 9, fix 79): Mops strokes his beard before he turns away to snip it
+  stroke: 2.4, // 56 (round 9, fix 79): Mops, head bowed, strokes his beard (two slow sways) before he bites it
+  // 56 (Brian 2026-12-08, "He bites it off"): his head goes down to the beard, one chomp, the cut half drops into his
+  // hoof, a pause so it registers
+  lower: 0.8,
+  chomp: 0.35,
+  drop: 0.3,
+  lift: 0.5,
+  settle: 1.0,
   label: 0.9, // 53 (round 9, fix 69): his paw presses the FOR PICKUP label on
   climbIn: 1.1, // 53 (fix 69): he climbs over the rim and down into the crate
   hold: 1.2, // a held picture (the empty plate)
@@ -234,6 +241,13 @@ export const PK_VENT = Object.freeze({
   // the snip: Squatch left, Mops right, facing each other; the hug where Squatch steps in
   snipSq: Object.freeze({ x: 400, y: 466 }),
   hugSq: Object.freeze({ x: 540, y: 466 }),
+  // (Brian 2026-12-08, "He'll step out in front of the desk for it": for the cut, from the stroke through the hug, Mops
+  // stands on the floor in front of the desk (feet below its floor line, VENT_BASELINES back 598, so it is never painted
+  // over him), facing Squatch, his beard clear of everything; Squatch right of the caddy; on a 390 x 844 phone the whole
+  // room shows, so both are fully in view. After the dress-up talk they walk back to mopsTo and hugSq.)
+  cutMops: Object.freeze({ x: 830, y: 614 }),
+  cutSq: Object.freeze({ x: 600, y: 610 }),
+  cutHugSq: Object.freeze({ x: 710, y: 610 }),
   // the TOYS box: where he stands to reach in (the horns; the Infinite Nerf, fix 80)
   toysAt: Object.freeze({ x: 300, y: 468 }),
   toysR: 56,
