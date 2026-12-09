@@ -1200,10 +1200,11 @@ export function createPickup(bridge) {
   function bleatRobot() {
     const e = E();
     busy();
-    pick("squatch-roar");
+    // (his practiced bleat, the one practice ended on: Brian 2026-12-08, "Ramp uses his practiced bleat")
+    pick("mops-bleat");
     go("bleated58", { roarAt: e.time() });
     e.queue([
-      ...sayP("sq", "sq-bleat-ramp"),
+      ...sayP("sq", "sq-bleat-3"),
       ...sayP("robot", "bot-odd-goat"),
       ...sayP("mops", "mops-cousin"),
       ...sayP("robot", "bot-compute"),

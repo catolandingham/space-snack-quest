@@ -186,7 +186,7 @@ pkLine("mops-good-wall", "mops", "Good wall.", "removed", "Brian 2026-11-28, rou
     pkNew("chip-scanner", "chip", "Squatch: walk to the scanner", 58),
     pkPend("bot-two-goats", "robot", "TWO GOATS?", 58, "NEW", 3),
     pkPend("button-bleat-robot", "button", "BLEAT · robot", 58, "the button the pass names (in 55 too before round 7)"),
-    pkPend("sq-bleat-ramp", "sq", "Weee-RAWW-eennt!", 58, "NEW (BLEAT)", 3),
+    pkLine("sq-bleat-ramp", "sq", "Weee-RAWW-eennt!", "removed", "Brian 2026-12-08, Snack Quest Chat: the ramp uses his practiced bleat (sq-bleat-3, \"Weeee-eenn-nnttt?\"); this halfway bleat is now the second practice try (sq-bleat-2)"),
     pkPend("bot-odd-goat", "robot", "ODD GOAT.", 58, "NEW", 3),
     pkPend("mops-cousin", "mops", "My cousin. He has a cold.", 58, "NEW", 3),
     pkLine("bot-compute", "robot", "Does not compute.", "pending", PK_SP(58, "KEEP: Brian's hairball line from 36, used again"), 3),
