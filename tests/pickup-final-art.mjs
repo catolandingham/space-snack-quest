@@ -192,6 +192,107 @@ const dressRuns = [];
   dressRuns.push({ errors });
   g.check("a finger's touch drag puts the boomerangs on his head", t1.stacks.head.join() === "horns" && Math.abs(t1.meter - 1 / 3) < 1e-9, t1.stacks);
 }
+// Brian 2026-12-08, on desktop Chrome with a mouse: "can't drag boomerangs in 205". At a wide screen the boomerangs were
+// drawn over the beard, away from where they are grabbed, and a drop on his chest went to his chin. At each screen: every
+// piece has its own clear place in the panel and is drawn inside the square it is grabbed by; a real drag (the mouse on a
+// desktop, a finger on a phone) from the ends of the boomerangs, and from the other pieces' edges, picks them up; a drop on
+// his head, chin and chest goes to head, chin and body.
+for (const [name, vp, how] of [
+  ["1280x900", { width: 1280, height: 900 }, "mouse"],
+  ["1440x900", { width: 1440, height: 900 }, "mouse"],
+  ["390x844", { width: 390, height: 844, isMobile: true, hasTouch: true }, "touch"],
+]) {
+  const { page, errors } = await g.open("?beat=pickup:dress", vp);
+  await page.evaluate(() => window.__ss.lockedReady);
+  await page.evaluate(() => { for (let i = 0; i < 12; i++) window.__ss.tick(0.05); });
+  await new Promise((r) => setTimeout(r, 300));
+  const T = () => page.evaluate(() => window.SSQ.beat("ch1-pickup").dressTargets());
+  // the painted pixels inside the panel, and which grab square each lies in
+  const panel = await page.evaluate(() => {
+    const cv = document.querySelector('canvas[aria-label="dress-up"]'),
+      d = window.SSQ.beat("ch1-pickup").dressTargets(),
+      k = cv.width / cv.clientWidth,
+      img = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data,
+      P = d.panel,
+      inset = 10,
+      sq = d.pieces.map((q) => ({ id: q.id, x0: q.x - q.w * 0.6, x1: q.x + q.w * 0.6, y0: q.y - q.w * 0.6, y1: q.y + q.w * 0.6 })),
+      box = Object.fromEntries(d.pieces.map((q) => [q.id, { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9, n: 0 }]));
+    let stray = 0,
+      shared = 0;
+    for (let y = P.y0 + inset; y < P.y1 - inset; y++)
+      for (let x = P.x0 + inset; x < P.x1 - inset; x++) {
+        const i = (Math.round(y * k) * cv.width + Math.round(x * k)) * 4;
+        if (Math.abs(img[i] - 239) + Math.abs(img[i + 1] - 230) + Math.abs(img[i + 2] - 214) < 24) continue;
+        const inn = sq.filter((s) => x > s.x0 && x < s.x1 && y > s.y0 && y < s.y1);
+        if (!inn.length) stray++;
+        if (inn.length > 1) shared++;
+        if (inn.length === 1) {
+          const b = box[inn[0].id];
+          ((b.x0 = Math.min(b.x0, x)), (b.y0 = Math.min(b.y0, y)), (b.x1 = Math.max(b.x1, x)), (b.y1 = Math.max(b.y1, y)), b.n++);
+        }
+      }
+    const apart = sq.every((a, i) => sq.every((b, j) => i === j || a.x1 <= b.x0 || b.x1 <= a.x0 || a.y1 <= b.y0 || b.y1 <= a.y0));
+    return { stray, shared, apart, box, pieces: d.pieces.map((q) => q.id) };
+  });
+  g.check(
+    `${name}: the beard, the boomerangs and the jacket each have their own clear place in the panel, each drawn inside the square it is grabbed by`,
+    panel.pieces.join() === "beard,horns,jacket" && panel.apart && panel.stray === 0 && panel.shared === 0 && Object.values(panel.box).every((b) => b.n > 40),
+    { stray: panel.stray, shared: panel.shared, apart: panel.apart, n: Object.fromEntries(Object.entries(panel.box).map(([k, b]) => [k, b.n])) },
+  );
+  const drag = async (a, b) => {
+    if (how === "mouse") {
+      await page.mouse.move(a.x, a.y);
+      await page.mouse.down();
+      for (let k = 1; k <= 10; k++) await page.mouse.move(a.x + ((b.x - a.x) * k) / 10, a.y + ((b.y - a.y) * k) / 10);
+      await page.mouse.up();
+    } else {
+      await page.touchscreen.touchStart(a.x, a.y);
+      for (let k = 1; k <= 10; k++) await page.touchscreen.touchMove(a.x + ((b.x - a.x) * k) / 10, a.y + ((b.y - a.y) * k) / 10);
+      await page.touchscreen.touchEnd();
+    }
+    await new Promise((r) => setTimeout(r, 120));
+    return T();
+  };
+  const reset = () => page.evaluate(() => { window.__ss.sectionReset(); for (let i = 0; i < 6; i++) window.__ss.tick(0.05); });
+  const d0 = await T(),
+    s = d0.sq,
+    at = (u, dx = 0) => ({ x: s.x + dx * s.scale, y: s.y + u * s.scale }),
+    B = panel.box,
+    // the ends of the boomerangs (the painted box's left and right edges, at the height of their tips), the beard's ragged
+    // bottom, the jacket's corner
+    from = {
+      hornsL: { x: B.horns.x0 + 3, y: B.horns.y0 + (B.horns.y1 - B.horns.y0) * 0.25 },
+      hornsR: { x: B.horns.x1 - 3, y: B.horns.y0 + (B.horns.y1 - B.horns.y0) * 0.25 },
+      beard: { x: (B.beard.x0 + B.beard.x1) / 2, y: B.beard.y1 - 3 },
+      jacket: { x: B.jacket.x1 - 6, y: B.jacket.y1 - 6 },
+    };
+  const out = {};
+  out.hornsL = (await drag(from.hornsL, at(-44))).stacks;
+  await reset();
+  out.hornsR = (await drag(from.hornsR, at(-38, 3))).stacks;
+  await reset();
+  out.jacket = (await drag(from.jacket, at(-14))).stacks;
+  await reset();
+  out.jacketHigh = (await drag(from.jacket, at(-18, -4))).stacks;
+  await reset();
+  out.jacketLow = (await drag(from.jacket, at(-8, 4))).stacks;
+  await reset();
+  out.beard = (await drag(from.beard, at(-25.5))).stacks;
+  // then all three on, by the same kind of drag: dressed
+  await reset();
+  await drag(from.beard, at(-25.5));
+  await drag(from.hornsL, at(-44));
+  const full = await drag(from.jacket, at(-14));
+  await page.evaluate(() => { for (let i = 0; i < 30; i++) window.__ss.tick(0.05); });
+  const after = await page.evaluate(() => window.SSQ.engine().get("ch1Pickup").step);
+  await page.close();
+  dressRuns.push({ errors });
+  const only = (st, spot, id) => st && Object.entries(st).every(([k, v]) => (k === spot ? v.join() === id : v.length === 0));
+  g.check(`${name}: a ${how} drag from either end of the boomerangs puts them on his head`, only(out.hornsL, "head", "horns") && only(out.hornsR, "head", "horns"), { L: out.hornsL, R: out.hornsR });
+  g.check(`${name}: a ${how} drop on his chest puts the jacket on his body (middle, top and bottom of his chest)`, only(out.jacket, "body", "jacket") && only(out.jacketHigh, "body", "jacket") && only(out.jacketLow, "body", "jacket"), { mid: out.jacket, high: out.jacketHigh, low: out.jacketLow });
+  g.check(`${name}: a ${how} drop on his chin, from the beard's bottom edge, puts the beard on his chin`, only(out.beard, "chin", "beard"), out.beard);
+  g.check(`${name}: all three dragged on by ${how}: the meter full, then he is dressed`, full.meter === 1 && ["dressed", "practice"].includes(after), { meter: full.meter, after });
+}
 g.check(
   "the pickup dress-up uses the party closet's own code (dress-up.js layout, pointer, draw) with pickup day's kit, and its old tap-and-tap close-up is gone",
   /dressUp\.layout\(w, h, COSTUME_KIT\)/.test(src("pickup.js")) && /dressUp\.pointer\(/.test(src("pickup.js")) && /dressUp\.draw\(/.test(src("pickup.js")) && /export const COSTUME_KIT/.test(src("pickup-art.js")) && !/drawDressCloseup|costumeSpotAt|DRESS\.shelf/.test(src("pickup.js") + src("pickup-art.js")),

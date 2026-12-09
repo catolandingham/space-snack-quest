@@ -686,11 +686,30 @@ export function drawCostumePiece(ctx, id, x, y, k = 1) {
  * fills a third for each piece on its own spot (silly results stay: boomerangs on his chin stay there and count for
  * nothing). No GO button: with all three on their own spots, he is dressed (pickup.js dressed()).
  */
+// The box each piece really paints, drawn at size 1 lying down (drawCostumePiece k 1, outlines included), from its
+// origin: the boomerangs lie well above their origin and the beard below it, so the panel centres each one by this box
+// (before, at a wide screen, the boomerangs were drawn over the beard, away from where they are grabbed).
+export const COSTUME_LYING_BOX = Object.freeze({
+  beard: Object.freeze({ x0: -26, y0: -22, x1: 24, y1: 35 }),
+  horns: Object.freeze({ x0: -58, y0: -132, x1: 58, y1: -82 }),
+  jacket: Object.freeze({ x0: -62, y0: -52, x1: 62, y1: 62 }),
+});
+// One size for all three, so they keep their real sizes to each other (as on the old shelf): the biggest box's longer
+// side is the slot's width.
+const LYING_SIDE = Math.max(...Object.values(COSTUME_LYING_BOX).map((b) => Math.max(b.x1 - b.x0, b.y1 - b.y0)));
+const lyingFit = (id) => {
+  const b = COSTUME_LYING_BOX[id];
+  return { k: 1 / LYING_SIDE, cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2, h: Math.max(0.4, (b.y1 - b.y0) / (b.x1 - b.x0)) };
+};
+// Where a drop goes, in his units from his feet (the party's drawSquatchArt figure): the middle of his head, his chin
+// under the smile, the middle of his chest. They are where those parts are drawn, so a drop on his chest goes to the
+// body and one on his head to the head; where a piece is then drawn on him is COSTUME_SPOTS (drawWorn). `w`: how wide
+// a worn piece's grab is round the spot.
+export const COSTUME_DROP = Object.freeze({ head: Object.freeze({ x: 0, y: -40, w: 30 }), chin: Object.freeze({ x: 0, y: -27, w: 14 }), body: Object.freeze({ x: 0, y: -14, w: 26 }) });
 export const COSTUME_KIT = Object.freeze({
-  // (h: how tall each piece is for its width, so a dragged piece is lifted clear of the finger)
-  pieces: Object.freeze(COSTUME_PIECES.map((p) => Object.freeze({ id: p.id, h: p.id === "horns" ? 0.5 : 0.9 }))),
-  // his spots in his units (COSTUME_SPOTS), with how wide each one's grab is
-  spots: Object.freeze({ head: { ...COSTUME_SPOTS.head, w: 20 }, chin: { ...COSTUME_SPOTS.chin, w: 14 }, body: { ...COSTUME_SPOTS.body, w: 24 } }),
+  // (h: how tall each piece is drawn for its width, so a dragged piece is lifted clear of the finger)
+  pieces: Object.freeze(COSTUME_PIECES.map((p) => Object.freeze({ id: p.id, h: lyingFit(p.id).h }))),
+  spots: COSTUME_DROP,
   cols: () => 1,
   meter: (outfit) => COSTUME_PIECES.filter((p) => costumeStack(outfit, p.spot).includes(p.id)).length / COSTUME_PIECES.length,
   meterWords: () => pickupWords("meter"),
@@ -702,8 +721,17 @@ export const COSTUME_KIT = Object.freeze({
     esPaint(ctx, "#efe6d6", 4);
     ctx.restore();
   },
-  // a piece lying on the panel or held, `w` across (the shelf's 0.9 drew the jacket 108 across)
-  drawPiece: (ctx, id, x, y, w) => drawCostumePiece(ctx, id, x, y, w / 120),
+  // a piece lying on the panel or held: its painted box centred on (x, y), its longer side `w`, so it stays inside the
+  // square round (x, y) the dress-up grabs it by (dress-up.js pointer)
+  drawPiece(ctx, id, x, y, w) {
+    const f = lyingFit(id),
+      k = f.k * w;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(k, k);
+    drawCostumePiece(ctx, id, -f.cx, -f.cy, 1);
+    ctx.restore();
+  },
   // what he has on, as the close-up drew it on him at scale 7 (k 1.3); the beard last, so the jacket never covers it;
   // the brochure in the jacket's pocket when the jacket is on his body (a Chapter 2 plant)
   drawWorn(ctx, x, y, scale, outfit) {

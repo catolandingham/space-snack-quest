@@ -2554,6 +2554,7 @@ export function createPickup(bridge) {
       return {
         pieces: Ld.slots.filter((q) => !dressUp.worn(l.dress, q.id)).map((q) => ({ id: q.id, x: q.x, y: q.y, w: q.w, spot: COSTUME_PIECES.find((p) => p.id === q.id).spot })),
         sq: { x: Ld.sq.x, y: Ld.sq.y, scale: Ld.sq.scale },
+        panel: { ...Ld.closet },
         spots: Object.fromEntries(Object.keys(COSTUME_KIT.spots).map((n) => [n, dressUp.spotAt(Ld, n)])),
         meter: COSTUME_KIT.meter(l.dress),
         stacks: Object.fromEntries(Object.keys(COSTUME_KIT.spots).map((n) => [n, (l.dress[n] || []).slice()])),
