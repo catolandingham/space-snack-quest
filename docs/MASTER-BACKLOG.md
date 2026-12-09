@@ -4,18 +4,18 @@
 | Lines | Heading |
 | --- | --- |
 | 90–96 | # Master backlog |
-| 97–379 | ## Where main is (Chapter 1 redesign) |
-| 380–394 | ## Register |
-| 395–416 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 417–437 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 438–450 | ## Phase 2 (plan section 4, T13 to T18) |
-| 451–473 | ## Phase 1 (plan section 3, T5 to T12) |
-| 474–487 | ## SS40–SS44 |
-| 488–505 | ## Story rows |
-| 506–524 | ## Reset section |
-| 525–539 | ## Still open |
-| 540–543 | ## Chapter 1 replot, recorded and not built |
-| 544–790 | ## Changelog |
+| 97–381 | ## Where main is (Chapter 1 redesign) |
+| 382–396 | ## Register |
+| 397–418 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 419–439 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 440–452 | ## Phase 2 (plan section 4, T13 to T18) |
+| 453–475 | ## Phase 1 (plan section 3, T5 to T12) |
+| 476–489 | ## SS40–SS44 |
+| 490–507 | ## Story rows |
+| 508–526 | ## Reset section |
+| 527–541 | ## Still open |
+| 542–545 | ## Chapter 1 replot, recorded and not built |
+| 546–792 | ## Changelog |
 <!-- /section-index -->
 2026-12-08 (Mops head-butts the Guardian board off the wall, branch `feat/pickup-guardian-board`, draft, do not merge until Brian says yes; Brian's decisions of 2026-12-08, Snack Quest Chat, in DECISIONS 2026-12-08). On pickup day, the first time at the vent room, Squatch waits at the grate with only his eyes showing (the escape night's old grate eyes, allowed for this scene only). Mops comes in and says "Wait here a moment." (NEXT), then, by itself in 4.6 s, runs to the IDEAS FOR GUARDIANS board, rears up (R2, 48 degrees, knees bent on his raised front legs), pounds the wall under it with his front hooves twice (two notes pop off and flutter down), rears back and head-butts the board: a hard stop, ink impact marks, the clang, and the board jolts, flies off the wall, tumbles and lands upside down on the floor by the desk. He stands proud. Squatch comes in and walks from the grate to the search wall (behind Mops, along the back of the floor, to the desk's left end; Brian on PR #208: "he should walk to board before he says ..."), facing it; the search wall (the HAVE YOU SEEN? flyers, the crossed-out planets, MARS, the baby photo) stays, the flyers glow, and he says "You really did look for other Sasquatches." (NEXT); Mops gives a small nod, no words. Then Mops says "Now. About that ship." (NEXT; Brian 2026-12-08 on PR #208: "and then transition to they open every crate now is awkward, how can we bridge it?", his pick). Then the vent room goes on as before. Mops is posed from the game's own drawing of him cut into pieces (`src/modules/pickup-guardian-board-art.js`); no new drawings, no new sounds (pop, hide, the bucket's clang), no new chips, no yellow. After the board is down the room is the new locked picture `docs/locked-rooms/vent-room-empty-v3.png` (v2 with the board off the wall, `tools/vent-room-v3-picture.mjs`), on pickup day only; the escape night keeps v2. Beats: `?beat=pickup:grate`, `pickup:headbutt`, `pickup:marswall`, `pickup:nod` (↺ goes back to the sneak into the big vent). Scene: `src/modules/pickup-guardian-board.js`. Test: `tests/pickup-guardian-board.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-05 (swipe Mop-Off score card, branch `side/overnight-playtest-fixes`, draft, not merged, do not merge until Brian says yes): the score card shows the instant the clock hits 0. Under the score, a win says "You beat the robots!" and a loss says "The robots won this time." Brian, 2026-12-07: "THE BOSSES ONLY COUNT FAST." is off this card. It is still said after GO ON. Test: `tests/mopoff-v2.mjs`. Docs match main: yes. Not yet played by a person.
@@ -95,6 +95,8 @@
 **[`DECISIONS.md`](DECISIONS.md) is the single source of truth for decisions.** If this page disagrees with it, `DECISIONS.md` wins. Where things stand is [`STATE.md`](STATE.md). Open asks are [`OPEN-ASKS.md`](OPEN-ASKS.md).
 
 ## Where main is (Chapter 1 redesign)
+
+2026-12-08 (N9, branch `feat/n9-snacks-gone`, draft, do not merge until Brian says yes): the Day 2 snack is gone and the snacks he takes at the party stay gone (Brian, 2026-12-04: "What if we just dropped getting snack on day 2 enitrely? I think it reads dumb. Also, food should actually disappear from counter on day 1 and be gone on day 2 if player took it all"). After "Squatch: go on" the walk back ends with Squatch ducked behind the counter and beat 28's PA starts at once. Mops's "...you know the rule, grab one snack.", the chip "Squatch: grab one snack" and TAKE · snack (Day 2) are marked removed in `lunch-sneak-lines.js`; the plate of three snack cakes is deleted. On Day 2 the counter's end shows the party's pile as he left it (`src/modules/day2-counter.js`), in every Day 2 hall view; empty if he took every snack or knocked the pile over, the whole pile if no party was played. The party's snack record keeps the pile (`party-snacks.js` snackRecord `slots`). The day's snack paid no stars. Test: `tests/day2-counter.mjs`. Not yet played by a person.
 
 2026-12-05 (plain dashes, then the band, branch `fix/plain-dash-highlight`, worktree `ssq-dashes`, not pushed, not merged): the yellow "go here and act" highlight no longer follows every bump of the thing (Brian, 2026-12-05: "I just want normal dashes - not swirls, but around the shape of the thing. I'm okay with not perfectly following shape of figure (like think ganitor looks okay)"). Shown a plain box he asked "Is there no in between where it hugs tight like in the previous version, but doesn't look all wavy?" and picked Band from stills. The line is now a rubber band: the convex hull of the thing's drawn pixels, padded 4 px, at most 12 straight dashed sides with slightly rounded corners; same gold, same 7.5 px dashes, same pulse. The pixels are read from the picture or the game's own drawing as before (`drawn-bounds.js thingPixels`; never a typed box), and only the real pixels of someone standing in front of the thing still cover the line. The shape lives in `src/modules/outline.js` (`bandPoints`, `bandOutline`), used by `bridge.js drawGoalOutline` for every thing in a picture or drawn by the game (plant, bed, desk, closet, rocket, bag, plate, bin, mailbox, vent). Doorways, flat rectangles (Ganitor's hallway photo wall) and the boxes round Mops or things the game draws with `highlightBox` stay plain rounded boxes (`plainOutline`), as they were. The old traced-outline code, `DRAWN_OUTLINE` and `tools/outline-options.mjs` are deleted. The soft white named glow (`named-glow.js`) is a separate path and does not change. Tests: `tests/outline-trace.mjs` (one convex polygon of at most 12 corners enclosing a thing with a bump, rounded corners, gold, dashed) and `tests/highlight-style.mjs` (every gold stroke in the game's frames is a rect, one rounded rect, or the band; no traced picture).
 

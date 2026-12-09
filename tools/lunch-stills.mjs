@@ -45,7 +45,7 @@ const shots = [
   ["10-mops-looks-right", `tick(1.2);`],
   ["11-mops-hearts", `until(() => st().step === "give" || (st().mops || {}).hearts >= 0, 6); tick(0.5);`],
   ["12-give", `until(() => n.ctrl && st().step === "give", 6); tick(0.3);`],
-  ["13-counter-ball", `lu.jump("snack"); tick(0.6);`],
+  ["13-counter-ball", `lu.jump("counter"); tick(0.6);`],
 ];
 for (const [name, body] of shots) {
   await play(body);

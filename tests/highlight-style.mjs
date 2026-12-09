@@ -10,7 +10,7 @@
  *   - the line's width is the new one (7.5 game pixels; 3 screen pixels in a full-screen view);
  *   - the home morning (Day 2): the rocket and the lunch bag, while each is the goal, have the one dashed line and no
  *     glow behind them (home-morning.js drew a pulsing radial glow there until 2026-11-26);
- *   - the lunch sneak (Day 2): the hallway doorway, Mops at GIVE · lunch, the plate behind the counter, and during an
+ *   - the lunch sneak (Day 2): the hallway doorway, Mops at GIVE · lunch, nothing behind the counter (N9), and during an
  *     alarm the plant and the crates have the one dashed line and no glow (lunch-sneak-art.js drawNextGlow drew a
  *     pulsing radial glow behind each until 2026-11-26).
  *   - the shape (Brian 2026-12-05, "normal dashes - not swirls", then "Band"): every gold stroke is a rect, one rounded rect, or the
@@ -164,17 +164,12 @@ const oneStyle = (h, w = OUTLINE.width) => h.blur === 0 && h.gold.length > 0 && 
   const mo = await page.evaluate(() => window.SSQ.engine().pos("mops"));
   const round = (h, x0, y0, x1, y1) => h.gold.some((q) => q.box && q.box[0] <= x0 && q.box[1] <= y0 && q.box[2] >= x1 && q.box[3] >= y1 && q.box[2] - q.box[0] < x1 - x0 + 60);
   g.check("lunch sneak: Mops at GIVE · lunch has the one dashed line round him and no glow", same(b) && b.radial.length === 0 && round(b, mo.x - 40, mo.y - 60, mo.x + 40, mo.y), { radial: b.radial, strokes: b.gold.slice(0, 3), blur: b.blur, mo });
-  // the plate: its traced line (a small picture round it), while Mops says his line (no control yet) and on the snack
-  // step (the goal mark)
-  const plate = { x0: P.COUNTER_SPOTS.plate.x - 50, x1: P.COUNTER_SPOTS.plate.x + 50, y0: P.COUNTER_SPOTS.plate.y - 50, y1: P.COUNTER_SPOTS.plate.y + 20 };
-  const px = P.COUNTER_SPOTS.plate.x,
-    py = P.COUNTER_SPOTS.plate.y;
-  // (the plate's line is the band round it: its corners' box is round the plate's own spot)
-  const plateLine = (h) => h.traced.every((t) => t[2] >= 960) && h.gold.some((q) => q.box && q.box[0] < px && q.box[2] > px && q.box[1] < py && q.box[3] > py - 10 && q.box[2] - q.box[0] < 220);
-  const c1 = await frame(page, jump("snack", 'n.ch1Lunch.step = "one"; n.ctrl = false;'));
-  g.check("lunch sneak: the plate behind the counter, while Mops says his line, has the one dashed line and no glow", same(c1) && near(c1, plate).length === 0 && plateLine(c1), { radial: near(c1, plate), traced: c1.traced, blur: c1.blur });
-  const c = await frame(page, jump("snack"));
-  g.check("lunch sneak: the plate behind the counter, the goal, has the one dashed line and no glow", same(c) && near(c, plate).length === 0 && plateLine(c), { radial: near(c, plate), traced: c.traced, blur: c.blur });
+  // behind the counter there is nothing to take now (N9, Brian 2026-12-04: the Day 2 snack is dropped): no dashed line
+  // and no glow at the counter's end, where the plate of snack cakes was (the party's pile stands there: PYRAMID 868, 560)
+  const counterEnd = { x0: 820, x1: 916, y0: 470, y1: 590 };
+  const c = await frame(page, jump("counter"));
+  const overEnd = (q) => q.box && q.box[0] < counterEnd.x1 && q.box[2] > counterEnd.x0 && q.box[1] < counterEnd.y1 && q.box[3] > counterEnd.y0;
+  g.check("lunch sneak: behind the counter nothing at the counter's end has a dashed line or a glow (no Day 2 snack, N9)", c.blur === 0 && !c.gold.some(overEnd) && near(c, counterEnd).length === 0, { gold: c.gold.filter(overEnd), radial: near(c, counterEnd) });
   // an alarm: hide in the plant, step out into the teal guest's look, and wait for the guards (as tests/lunch-sneak.mjs)
   const alarm = `(ss, n) => {
     const st = () => n.ch1Lunch, P = window.SSQ.beat("ch1-lunch").place;

@@ -1,6 +1,7 @@
 /**
- * Every word the lunch sneak shows (Chapter 1, beats 25 to 27: sneak the lunch to Mops, "My lunch! You're the best.",
- * one snack behind the counter), in the order a player meets them. Mops's one-snack line is Brian's, approved word
+ * Every word the lunch sneak shows (Chapter 1, beats 25 and 26: sneak the lunch to Mops, "My lunch! You're the best."),
+ * in the order a player meets them. Beat 27, one snack behind the counter, is dropped (N9): its three lines stay below
+ * as "removed", with Brian's words. Mops's one-snack line is Brian's, approved word
  * for word (2026-11-26, chat); it replaces the wordless one-pie thought bubble. Left out on purpose (Brian,
  * 2026-11-26): Mops's "Squatch! You should be hiding." (he looks left and right instead). The capture rule's own
  * words ("A tourist", "in the hall", "They lost you.", "FUR!") are the party's (party-lines.js), unchanged.
@@ -9,10 +10,12 @@
  *   text    the words, exactly as shown
  *   status  "in-game" (the game showed these words before), "decided" (the walkthrough says so), "approved" (Brian's
  *           yes, word for word), "suggested" (shown, waiting for Brian's yes: docs/CH1-LINES-FOR-BRIAN.md) or "retired"
- *           (never shown now; kept for the record)
+ *           (never shown now; kept for the record) or "removed" (Brian took it out; never shown now)
  *   source  where the words came from
  */
 const DAY2 = "src/game/14-ch1-day2.js before this change";
+// Brian's words that dropped the Day 2 snack (docs/BRIAN-ASKS-OPEN.md N9), quoted as he wrote them.
+const N9 = 'Brian 2026-12-04 (N9): "What if we just dropped getting snack on day 2 enitrely? I think it reads dumb."';
 
 export const LUNCH_LINES = Object.freeze(
   [
@@ -26,9 +29,10 @@ export const LUNCH_LINES = Object.freeze(
     { id: "button-give", who: "button", text: "GIVE · lunch", status: "in-game", source: DAY2 },
     { id: "mops-lunch", who: "mops", text: "My lunch! You're the best.", status: "decided", source: "walkthrough beat 26, decided (in the game today)" },
     { id: "chip-back", who: "chip", text: "Squatch: go on", status: "in-game", source: DAY2 + " (beat 37)" },
-    { id: "mops-one-snack", who: "mops", text: "...you know the rule, grab one snack.", status: "approved", source: "Brian's own words (chat 2026-11-26), restored 2026-11-30" },
-    { id: "chip-snack", who: "chip", text: "Squatch: grab one snack", status: "in-game", source: DAY2 },
-    { id: "button-snack", who: "button", text: "TAKE · snack", status: "in-game", source: DAY2 },
+    // (removed 2026-12-08 with beat 27, the Day 2 snack: kept for the record, never shown now)
+    { id: "mops-one-snack", who: "mops", text: "...you know the rule, grab one snack.", status: "removed", removed: true, source: "Brian's own words (chat 2026-11-26), restored 2026-11-30; removed: " + N9 },
+    { id: "chip-snack", who: "chip", text: "Squatch: grab one snack", status: "removed", removed: true, source: DAY2 + "; removed: " + N9 },
+    { id: "button-snack", who: "button", text: "TAKE · snack", status: "removed", removed: true, source: DAY2 + "; removed: " + N9 },
   ].map((l) => Object.freeze(l)),
 );
 

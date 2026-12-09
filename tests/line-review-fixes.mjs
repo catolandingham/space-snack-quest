@@ -59,7 +59,10 @@ const RESTORED = [
   [PARTY_LINES, "mops-thumbs", "You know I don't have opposable thumbs."],
   [LUNCH_LINES, "mops-one-snack", "...you know the rule, grab one snack."],
 ];
-const unrestored = RESTORED.filter(([list, id, text]) => find(list, id).text !== text || find(list, id).status !== "approved" || !/^Brian's own words \(.+\), restored 2026-11-30$/.test(find(list, id).source || "")).map(([, id]) => id);
+// (mops-one-snack went with the Day 2 snack, N9, Brian 2026-12-04: "What if we just dropped getting snack on day 2
+// enitrely?": it is marked removed, its words and its restored source kept)
+const goneN9 = (list, id) => id === "mops-one-snack" && find(list, id).status === "removed" && /N9/.test(find(list, id).source || "");
+const unrestored = RESTORED.filter(([list, id, text]) => find(list, id).text !== text || (find(list, id).status !== "approved" && !goneN9(list, id)) || !/^Brian's own words \(.+\), restored 2026-11-30($|; removed: Brian 2026-12-04 \(N9\))/.test(find(list, id).source || "")).map(([, id]) => id);
 g.check("the six lines the batch rewrote are Brian's own words again, approved, source \"Brian's own words (date), restored 2026-11-30\"", unrestored.length === 0, unrestored);
 g.check("the batch's old-to-new rewrites of those words are gone (no thumbs-to-cards, no hairy guy, no card-night invite, no dodge, no ROBOT VISITORS)", !RESTORED.some(([list, id]) => /hold the cards|big hairy|card night|dodge this guy|ROBOT VISITORS|That's the rule/.test(find(list, id).text)));
 g.check("the bedtime snack line is two bubbles, same words", bedLine("mops-moon-pie") === `You came to me in a ${SNACK.name} crate.` && bedLine("mops-moon-pie-2") === `You've loved ${SNACK.name} ever since.`);

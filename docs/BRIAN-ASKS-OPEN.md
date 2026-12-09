@@ -4,26 +4,26 @@
 | Lines | Heading |
 | --- | --- |
 | 28–37 | # Brian's asks that are not in the game yet |
-| 38–107 | ## 1. Build next |
-| 108–145 | ## 2. Needs your eyes |
-| 146–149 | ## 3. Your instructions disagree |
-| 150–151 | ## 4. Everything else not built |
-| 152–165 | ### Morning and home |
-| 166–175 | ### Party |
-| 176–187 | ### Playthrough 2026-11-23 (party, for the party rebuild) |
-| 188–198 | ### Playthrough 2026-11-30 (party and dress-up) |
-| 199–202 | ### Party video notes and answers, 2026-11-24 (not built yet) |
-| 203–207 | ### Snacks and dress-up |
-| 208–216 | ### Day 2 and night |
-| 217–221 | ### Escape and later chapters |
-| 222–225 | ### Looks and lines |
-| 226–233 | ### Sound |
-| 234–237 | ### Words and rules |
-| 238–250 | ### How the bots work |
-| 251–258 | ### Ideas kept from closed pull requests (Brian's "10a", 2026-11-23) |
-| 259–263 | ### Added 2026-12-04 (audit of 2026-11-30 and the open pull requests) |
-| 264–291 | ## 5. Merged, in a pull request, and being built |
-| 292–304 | ## 6. Corrections to the checkers |
+| 38–105 | ## 1. Build next |
+| 106–143 | ## 2. Needs your eyes |
+| 144–147 | ## 3. Your instructions disagree |
+| 148–149 | ## 4. Everything else not built |
+| 150–163 | ### Morning and home |
+| 164–173 | ### Party |
+| 174–185 | ### Playthrough 2026-11-23 (party, for the party rebuild) |
+| 186–196 | ### Playthrough 2026-11-30 (party and dress-up) |
+| 197–200 | ### Party video notes and answers, 2026-11-24 (not built yet) |
+| 201–205 | ### Snacks and dress-up |
+| 206–214 | ### Day 2 and night |
+| 215–219 | ### Escape and later chapters |
+| 220–223 | ### Looks and lines |
+| 224–231 | ### Sound |
+| 232–235 | ### Words and rules |
+| 236–248 | ### How the bots work |
+| 249–256 | ### Ideas kept from closed pull requests (Brian's "10a", 2026-11-23) |
+| 257–261 | ### Added 2026-12-04 (audit of 2026-11-30 and the open pull requests) |
+| 262–290 | ## 5. Merged, in a pull request, and being built |
+| 291–303 | ## 6. Corrections to the checkers |
 <!-- /section-index -->
 # Brian's asks that are not in the game yet
 
@@ -45,7 +45,6 @@ Approved on 2026-12-04, built in this order (Brian's answers in chat that day; e
 N2. **Bigger fur tuft (#148).** "Tuft needs to be bigger" (review card 1). Do it in the shared drawing in `src/modules/party-vent.js`, so every vent gets it.
 N3. **Hall jokes rework (#165): GANITOR off Day 1, the wanted poster out, Hypo-Alien-Genic kept, the memorial plaque in.** "I don't like ganitor reveal on day 1 - let's keep the current flow. Instead, why don't we move it to a conversation between robots and ganitor but that can be lower priority fo rnow unless you push bck. Drop the wnated poster idea" (card 8). Hypo-Alien-Genic stays; asked if row 24 still stands, he said "yes" to the change. The plaque comes back as a memorial built exactly like mockup 4 (`shots/feat-hall-jokes-back/plaque-memorial-mockup.png` in the private pickup folder): "Yes, build it". It is not a secret: "i don't think this counts as a secret, right? it's just more like looking around in the main room". So no star and not in the secrets count: an ordinary look in the Day 2 hallway, prompt "LOOK · plaque" (approved, "Yes"). The picture reuses `scrubber()` from `src/modules/tv-story-art.js`. No spoken line with it unless he approves one. Show him a still of the built plaque before pushing. Replaces row 24. Built 2026-12-05 (picture only, smaller, beside the photos, his words, no full stop); the "LOOK · plaque" prompt and tap built 2026-12-05 (`hall-plaque-look.js`, he asked for it: "I'll go ahead and build the look ... tap as well"). Ready for his playtest; remove this line when he has played it.
 N8. **The ball fools everyone except guards, and a card teaches it.** Brian: "I think it's already that only guards see it...that's why mop can explain it with \"big hairball\" etc." The code today lets any watcher whose cone is on a ball within about 70 px for 2 s find him (R43; `lunch-sneak.js` ballWatch, evening, escape and pickup copies). Change it so guests and robots never find a ball; guards keep today's rule. Teach it at beat 37, right after the robot rolls past and the ball works, with one `teach(id, at)` card: "This is when we teach him that hiding in a ball doesn't work with guards - shoud just be a popup that says this appears to work with other characters but won't work with guards - improve langauge - maybe show a visual and indicatee he'll need to hide in objects or run if a guard comes?" The line, "Guards can spot a ball up close.": "Good, but let's maybe do a visual?" So that line with a picture made from the game's own drawings (the robot rolling past the ball, a guard looking straight at it, a plant or crate to hide in). Show him the still before building the rest.
-N9. **Snacks leave the counter; no Day 2 snack.** "What if we just dropped getting snack on day 2 enitrely? I think it reads dumb. Also, food should actually disappear from counter on day 1 and be gone on day 2 if player took it all". Build: each snack he takes vanishes from the counter that night; on Day 2 the counter still shows them gone if he took them all; no one remarks on it. Check what the counter draws today first. Replaces row 22.
 N10. **BUG: the shirt shows in close-ups when he is not wearing it.** "It's just that shirt shouldn't show up in bar close up when he's stealing food or other scenes if he isn't wearing it." Every picture draws only what he wears. Also check and report that the new clothes are in the closet and Squatch draws right with and without the shirt (make a still of both).
 N11. **Dress-up, everything he asked for (high priority).** "But let's build out everthing asked fo rand make sure it can be dragged onto right parts of him, have asked a few times here." Pieces (2026-11-30, as logged): bow tie sized at the neck, mustache over the lips, pants or shorts, dress, pants with boots. Each drags onto the right part of him. New pieces need a drawing sheet for his yes first. Disguise meter: "What if it's percent of fur? make sense?", then "1A": the meter is the share of his fur covered; no piece is required ("shirt isn't required"); the "enough" number goes in TUNING-PINS with his yes. Replaces row 16.
 N12. **After the bar, one short chip: "Squatch: keep partying!"** Answered "2A" (approved words). "I don't think picture is needed except when you're back in room if you get caught. LIkely just a \"keep partying\" prompt or similar? or maybe nothing..." The "more to find" pictures stay only on the caught or back-in-room card. Replaces row 9. Superseded 2026-12-06 (`feat/party-talk-start`, not merged): no chip and no glow says who is left at the party; he walks up to a person and presses TALK (Brian, clicked: "no glow"). The bar goal chip and its line are marked removed.
@@ -94,7 +93,6 @@ The rest:
 19. **The morning sing-along's paw-and-hoof hold and open singing mouths.** "maybe they can sing a bit more together" and "close together singing and swaying or dancing" (2026-11-29). The spin and the 4 s close-up are built. The game has no drawing of Mops with a lifted hoof or of either one singing, so they are placeholders (`morning-dance.js:16-18`): a sheet for his yes first. A small fix that holds the close-up's last second was built and never merged (Grok report, PR #145). Brian, 2026-12-04: "nst sure on this one, need drawing and more context". Bring a drawing sheet and context before building; the branch with the hold fix is `art/morning-sing`.
 20. **The flyer sneak still draws every cone whole.** "When he walks out to sneak at the party, it shows everyone's cones, and that's probably not needed." (2026-11-28). Answered 2026-12-04: "Agree": cones only when Squatch is close enough to be caught (the cone rule, R1).
 21. **The potato jumps from the bartender's hand to the counter.** "Bartender brings out potato, it doesn't just appear" (Grok Bot, 2026-11-29). She carries it, then it cuts to the counter; she has no set-down pose. One reach-down pose for her.
-22. **Nobody remarks on the empty snack bar the next day.** Answered: see N9 (dropped on Day 2).
 23. **The rest of the story simplification, approved 2026-11-30.** His words: "make it clearer upfront why squatch needs to hide"; the Guardians "as made-up protectors like Santa" confuse; "I don't even know how to ask for help other than simplifying concepts and pulling thru theme." Then "I think the fact that they've been searching for the star pies isn't quite clear. Or why that matters." And on the Mars letter: "why is it that he's so confident they're not there?" Answers (Snack Quest Chat record): 4A, the vent room cut to one idea (the wall look and the pink slip); 5 A and B, "I think it can be A and B. I like the idea of mops secretly paying, and then it fits into the soup in chapter 2." (an open hunt for the cake, Mops secretly paying). Play-as-Mops is N1. The Mars letter is out (built 2026-12-05, branch fix/mars-letter-out; see DECISIONS 2026-12-05). The goodbye sayings that show why he hides are in PR #162.
 24. **GANITOR, Hypo-Alien-Genic and the wanted poster.** "We need what's a ganitor, early on. And we need hypo alien geni back!! The wanted poster is fun, where can we add that" and "Let's try them all" (2026-11-30). The wanted poster text was REWARD: 1 free air filter. Rude. / That's not even a good drawing. Answered 2026-12-04: "yes" to the change in N3 (GANITOR off Day 1, poster out, Hypo in, memorial plaque in). GANITOR as a later conversation between the robots and Mops is low priority and sits in `docs/MASTER-BACKLOG.md` "Still open".
 25. **Verse 3: already done as four secrets on 2026-11-28 (crate POOP, toy astronaut, potato, bucket bath); three built, the astronaut is N13. Brian said "Need more context" on 2026-12-04; tell him this and close it on his yes.**
@@ -266,6 +264,7 @@ Each of these is checked against main first; guests and cones were rebuilt in #7
 Checked 2026-12-04 against main 329196b9. Every open pull request is titled "Do not merge until Brian says yes in this PR" or is waiting on his yes; nothing merges without it.
 
 Open pull requests (each says what it builds; the question for him, if any, is in the row):
+- **N9, done 2026-12-08 (draft pull request on `feat/n9-snacks-gone`, not merged): snacks leave the counter; no Day 2 snack.** "What if we just dropped getting snack on day 2 enitrely? I think it reads dumb. Also, food should actually disappear from counter on day 1 and be gone on day 2 if player took it all" (2026-12-04). Beat 27 is gone (its three lines marked removed); beat 28 starts as soon as they are behind the counter. The counter's end on Day 2 shows the pile as the party left it, empty if he took every snack. Also closes row 22 ("Nobody remarks on the empty snack bar the next day"). DECISIONS has the entry.
 - **#122, snacks are grabbed only at the snack end of the bar.** "in order to grab a snacks, he should have to walk to the end of the bar where the snacks actually are." (Squatchbot, 2026-11-29). Branch `fix/party-snack-grab`; the game code still merges with main (two notes files and the built page clash). Same message: "He also seems to be standing in the cone for a really long time without being caught"; no fix was ever named for that half. The group photo also holds until the close-up ends.
 - **#148, walking through the fur scanner sets off the alarm.** "If you walk thru the fur scanner it should set off the alarm." (2026-11-30). Day 2 bay sneak step only. Answered: "Let's change it to the scanner saw him. That's fine." and "I think come back and hide?". Today's ask (2026-12-04, Squatch Pickup Chat): "it seems like he can walk over vent without having it suck in his fur? Also, when he gets back in plant, eyes aren't there". The vent fur rule at the Day 2 bay is being built on this branch (`fix/scanner-alarm`); the plant eyes are #157.
 - **#149, Mops brings his bucket home on Day 1.** "the first night, Mops doesn't bring back in the bucket, and then it magically appears the second morning. We need to fix that." (2026-11-30). Then: "when he butted the bucket out the door, it didn't actually go out the door. And maybe we can have it read more of him actually head butting the bucket". Reworked: it goes out through the door, each butt is a wind-up, a clonk, a tip and a roll.

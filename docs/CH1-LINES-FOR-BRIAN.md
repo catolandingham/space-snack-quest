@@ -295,7 +295,7 @@ The words are in `src/modules/lunch-sneak-lines.js` and `src/modules/ganitor.js`
 
 | Who | Line | Where | Source | Status |
 | --- | --- | --- | --- | --- |
-| Mops | ...you know the rule, grab one snack. | Behind the snack counter (beat 27), in place of the wordless one-pie thought bubble | Brian's own words (chat 2026-11-26), restored 2026-11-30 | Approved |
+| Mops | ...you know the rule, grab one snack. | Behind the snack counter (beat 27), in place of the wordless one-pie thought bubble | Brian's own words (chat 2026-11-26), restored 2026-11-30 | REMOVED 2026-12-08 with the Day 2 snack (N9; Brian 2026-12-04: "What if we just dropped getting snack on day 2 enitrely? I think it reads dumb.") |
 | The wall speaker (overheard, ear icon) | Ganitor Mops to the party hall. | Merged into the morning PA (2026-11-26, #41): no longer said on its own; its words are inside "Good morning, Stormtop! Ganitor Mops to the party hall. The new robot janitors arrive today!" (kept in `ganitor.js` as pa-ganitor, marked merged) | Brian, chat 2026-11-26 | Approved words; merged |
 | Name tag on Mops's shirt | GANITOR | Every scene; the word shows where Mops is drawn big enough to read it (the close-ups), elsewhere a plain tag | Brian, chat 2026-11-26 | Approved |
 | Plaque under Mops's photo on the hallway wall | MOPS, GANITOR | The hallway, Employee of the Month photo | Brian, chat 2026-11-26 | Approved |
@@ -523,7 +523,7 @@ These are the new words in this build. Each one is in the game so you can hear i
 | 144 | Goal chip | Squatch: take Mops his lunch | Squatch: find Mops |
 | 145 | Goal chip | Squatch: give Mops his lunch | Squatch: hand it over |
 | 146 | Goal chip | Squatch: feed Mops | Squatch: let him eat |
-| 147 | Goal chip | Squatch: grab one snack | Squatch: take one |
+| 147 | Goal chip | Squatch: grab one snack | REMOVED 2026-12-08 with the Day 2 snack (N9; Brian 2026-12-04: "What if we just dropped getting snack on day 2 enitrely? I think it reads dumb.") |
 | 148 | Goal chip | Squatch: hide in the plant | Squatch: get in the plant |
 | 149 | Goal chip | Squatch: go on | Squatch: keep going |
 | 150 | Goal chip | Squatch: hide | Squatch: get out of sight |
@@ -812,7 +812,7 @@ From the read-only line review of round 9. Every line below is approved; the lin
 | The party, P7 | Mops | You know I don't have opposable thumbs. | RESTORED 2026-11-30: stays You know I don't have opposable thumbs. (Brian's own words; the batch had changed it to "I can't hold the cards.") |
 | The party, P7 | Mops | Sure. I'm hiding a Wookiee in here. | RESTORED 2026-11-30: stays Sure. I'm hiding a Wookiee in here. (Brian's own words; the batch had changed it to "big hairy guy") |
 | The loading bay, beat 29 | Mops | Quick! The manager is coming! | Quick! Someone's coming! |
-| Behind the snack counter, beat 27 | Mops | ...you know the rule, grab one snack. | RESTORED 2026-11-30: stays ...you know the rule, grab one snack. (Brian's own words; the batch had changed it to "Grab one snack. That's the rule.") |
+| Behind the snack counter, beat 27 | Mops | ...you know the rule, grab one snack. | RESTORED 2026-11-30: stays ...you know the rule, grab one snack. (Brian's own words; the batch had changed it to "Grab one snack. That's the rule.") REMOVED 2026-12-08 with the Day 2 snack (N9; Brian 2026-12-04: "What if we just dropped getting snack on day 2 enitrely? I think it reads dumb.") |
 | The Mop-Off | A robot | WE ARE FAR MORE EFFICIENT. | WE ARE MUCH FASTER. |
 | The Mop-Off | A robot | HQ ONLY COUNTS FAST. | THE BOSSES ONLY COUNT FAST. |
 | The swipe Mop-Off score card | The card | THE BOSSES ONLY COUNT FAST. | Dropped from the card (Brian, 2026-12-07). Still said after GO ON. Under the score: You beat the robots! / The robots won this time. |
@@ -943,7 +943,7 @@ Brian, 2026-11-30: "you went back on language that was really important without 
 | guard-poker | P7, the guard | You coming to poker night? | Approved, Brian's own words (2026-11-24), restored 2026-11-30 |
 | sq-juke | P6, Squatch | I gotta juke this fool. | Approved, Brian's own words (2026-11-24, Yes to all), restored 2026-11-30 |
 | banner-1 | P1, banner | ROBOTICS DELEGATION! | Approved, Brian's own words (walkthrough beat 3, kept 2026-11-07), restored 2026-11-30 |
-| mops-one-snack | Beat 27, Mops | ...you know the rule, grab one snack. | Approved, Brian's own words (chat 2026-11-26), restored 2026-11-30 |
+| mops-one-snack | Beat 27, Mops | ...you know the rule, grab one snack. | REMOVED 2026-12-08 with the Day 2 snack (N9; Brian 2026-12-04: "What if we just dropped getting snack on day 2 enitrely? I think it reads dumb."); before: approved, Brian's own words (chat 2026-11-26), restored 2026-11-30 |
 | EGG_NAMES.cards | Scoreboard found name | The royal flush | NEEDS BRIAN'S YES (left as is) |
 | lockup-pen, lockup-mugshot, lockup-lost | LOCKUP card sayings | Nice try, fuzzy. / Smile for the camera! / Lost and found. Again. | NEEDS BRIAN'S YES (left as is) |
 
