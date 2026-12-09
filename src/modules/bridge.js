@@ -482,7 +482,7 @@ export function createBridge() {
         room = engine.room(),
         near = !!(ss && ss.conesDrawn && sq) && ss.conesDrawn().some((c) => (!c.room || c.room === room) && distToCone(sq.x, sq.y, c.ox, c.oy, c.a, c.half, c.len) <= CONE_FADE.gone),
         goal = list.some((o) => o && o.verb && !o.extra && !isBall(o) && o.when !== false),
-        // (the goal line names the step: rolling up, not "hide" or "get the form")
+        // (the goal line names the step: rolling up, not "hide" or "get the pink slip")
         rollStep = ROLL_GOALS.includes(engine.get("ch1Chip") || ""),
         rolled = !!engine.get("ch1Rolled"),
         // (a ball that is the step itself stays; any other ball waits until rolling has been taught, then for a cone)

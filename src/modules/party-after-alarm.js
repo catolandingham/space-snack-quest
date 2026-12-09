@@ -9,9 +9,11 @@
  *   The card. Then, with Squatch still under the bed: "There's more to find at the party!", the party's things as
  *     pictures, and two buttons (party-card.js). The game waits behind it (Brian 2026-11-25, his click "Card after
  *     Mops sends the guard off").
- *   "Back to the party" (still P7). With no words Mops heads back out to work; Squatch comes out after him, puts the
- *     pieces he lost back on at his closet, and walks back out through his door. The party carries on from where
- *     it was (party-free.js `resume`).
+ *   "Party on" (the card's "Back to the party", still P7). With no words Mops heads back out to work; Squatch comes
+ *     out after him and walks back out through his door in what he really has on: a piece he lost stays off and lies
+ *     where it fell until he picks it up, and he keeps what he did not lose (Brian, 2026-11-28 and 2026-12-04, "only
+ *     what he didn't lose"; tests/party-after-alarm-lost.mjs). The party carries on from where it was (party-free.js
+ *     `resume`).
  *   "Keep going" (P8a; ↺ restarts it from here: Squatch under the bed, Mops in the room). Squatch comes out, and the
  *     talk at home (party-talk.js), then beat 20.
  *   P7 with the hall already calm and walking home: a guard follows him in a moment later all the same, so the card

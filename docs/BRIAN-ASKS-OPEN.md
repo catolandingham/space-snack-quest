@@ -4,26 +4,26 @@
 | Lines | Heading |
 | --- | --- |
 | 28–37 | # Brian's asks that are not in the game yet |
-| 38–107 | ## 1. Build next |
-| 108–145 | ## 2. Needs your eyes |
-| 146–149 | ## 3. Your instructions disagree |
-| 150–151 | ## 4. Everything else not built |
-| 152–165 | ### Morning and home |
-| 166–175 | ### Party |
-| 176–187 | ### Playthrough 2026-11-23 (party, for the party rebuild) |
-| 188–198 | ### Playthrough 2026-11-30 (party and dress-up) |
-| 199–202 | ### Party video notes and answers, 2026-11-24 (not built yet) |
-| 203–207 | ### Snacks and dress-up |
-| 208–216 | ### Day 2 and night |
-| 217–221 | ### Escape and later chapters |
-| 222–225 | ### Looks and lines |
-| 226–233 | ### Sound |
-| 234–237 | ### Words and rules |
-| 238–250 | ### How the bots work |
-| 251–258 | ### Ideas kept from closed pull requests (Brian's "10a", 2026-11-23) |
-| 259–263 | ### Added 2026-12-04 (audit of 2026-11-30 and the open pull requests) |
-| 264–291 | ## 5. Merged, in a pull request, and being built |
-| 292–304 | ## 6. Corrections to the checkers |
+| 38–106 | ## 1. Build next |
+| 107–143 | ## 2. Needs your eyes |
+| 144–147 | ## 3. Your instructions disagree |
+| 148–149 | ## 4. Everything else not built |
+| 150–163 | ### Morning and home |
+| 164–173 | ### Party |
+| 174–185 | ### Playthrough 2026-11-23 (party, for the party rebuild) |
+| 186–196 | ### Playthrough 2026-11-30 (party and dress-up) |
+| 197–200 | ### Party video notes and answers, 2026-11-24 (not built yet) |
+| 201–205 | ### Snacks and dress-up |
+| 206–214 | ### Day 2 and night |
+| 215–219 | ### Escape and later chapters |
+| 220–223 | ### Looks and lines |
+| 224–231 | ### Sound |
+| 232–235 | ### Words and rules |
+| 236–248 | ### How the bots work |
+| 249–256 | ### Ideas kept from closed pull requests (Brian's "10a", 2026-11-23) |
+| 257–261 | ### Added 2026-12-04 (audit of 2026-11-30 and the open pull requests) |
+| 262–289 | ## 5. Merged, in a pull request, and being built |
+| 290–302 | ## 6. Corrections to the checkers |
 <!-- /section-index -->
 # Brian's asks that are not in the game yet
 
@@ -51,7 +51,7 @@ N11. **Dress-up, everything he asked for (high priority).** "But let's build out
 N12. **After the bar, one short chip: "Squatch: keep partying!"** Answered "2A" (approved words). "I don't think picture is needed except when you're back in room if you get caught. LIkely just a \"keep partying\" prompt or similar? or maybe nothing..." The "more to find" pictures stay only on the caught or back-in-room card. Replaces row 9. Superseded 2026-12-06 (`feat/party-talk-start`, not merged): no chip and no glow says who is left at the party; he walks up to a person and presses TALK (Brian, clicked: "no glow"). The bar goal chip and its line are marked removed.
 N13. **The toy is a space ranger, built as a secret with a cutaway.** "Okay, let's move forward with build if we can - cutaway like others once triggered." and "It shoudl be a space ranger". Squatch's line stays "Hey there stranger, are you in danger? Have no fear, I'm a junior ranger!". An original toy (no copy of any film or TV ranger); show him the drawing first. Placement hangs on the vent room in the story simplification: pick the spot and show a still first. Replaces row 26.
 N14. **Octopus Chase as its own game, then Hit Balloon.** On the octopus chase: "yes" to the separate game. Brian, 2026-12-04: "I think we need ot create a mini game like how we do for the cleaning game. Think about a simple one where squatch is running and has to avoid hurdles of things in the room, know what I mean? totally different view, it's just that octopus is chasing him and almost like frogger, he needs to avoid people and jump over obstacles, etc." Then, less important, Hit Balloon: charge-and-aim, first to 5 points. The Grok prompts are written (`space-snack-quest-private/grok-prompts/2026-12-04-side-games.txt`) and were given to him; no branch for Hit Balloon yet. Replaces row 11. This overrides the older "balloon game" line in section 2: he has asked for it again. 2026-12-06 (`feat/party-talk-start`): TALK · octopus is the hook the Parkour game will use; today it starts the old hug and chase. TALK · robot starts Hit Balloon through `registerHitBalloon` and has no button until the game is in the build (PR #170 is separate). The robot's invite line is approved.
-N15. **Find which recording the tape plays.** "Good, did we use the second recording?" and "mark it as something for other claud to check, don't worry about it". Find the two recordings in the private sounds folder, check which one the tape plays, and tell him.
+N15. **Which recording the tape plays: answered, for Brian to read.** "Good, did we use the second recording?" and "mark it as something for other claud to check, don't worry about it". The tape plays `sounds/baby-singing.mp3` (12.5 s); the flashback plays `sounds/baby-babble.mp3` (8.8 s); those are the only two recordings, in the repo and in the private folder. Both are in use. Nothing changed. Is "the second" the singing one?
 N16. **Four lines on screen that he never approved.** The Dec 1 morning note asked: keep "The royal flush" (the cards secret's name) and the three LOCKUP sayings "Nice try, fuzzy." / "Smile for the camera!" / "Lost and found. Again."? No answer recorded. They are live in the game.
 N17. **The other hall jokes removed by accident.** Beyond GANITOR and Hypo-Alien-Genic (row 24 and N3), 17 lines were removed in 29e72eb5, such as "Goats peak early." and "My baby bed! A mop bucket. Still smells like lemons." Which others come back, and where, is unasked. Ask him once.
 N18. **About 200 Chapter 1 lines still marked "pending".** The 2026-11-30 audit (X4) proposed one yes-or-no sitting after the story is decided. The story is decided; hold the sitting.
@@ -70,8 +70,7 @@ The small sure wins (all seven answered "Yes" on 2026-12-04: go ahead with all s
 3. **The band never shows cones, the alarm included.** "Leave the band without cones" (Squatchbot, 2026-11-29). Cones are off only while the stage lights blind them (`party.js:177-181`).
 4. **The tiny vacuum moves to the escape night's walk home.** Brian, 2026-11-29, "A": keep the jogger on the walk out and the vacuum on the walk back for the playtest, then move the vacuum to the escape night's walk home (`gohome`). The vacuum is only in the Day 2 evening code.
 5. **The next song starts when one ends, and the speaker's notes stop with the music.** "i stayed in room long enough that floating in space stopped playing, but music is still coming out of the speaker ... should be that if one song is done, another goes I think?" (Snack Quest Chat, 2026-11-30). A finished song stays silent until he leaves and comes back (`music-picks.js:314`), and the notes follow the story step, not the sound. This also breaks his 2026-11-28 rule that speaker signs show only while it makes noise.
-6. **The flyer is drawn behind the bed.** "look how he's got the poster, but it's showing in front of the bed rather than behind it" (Snack Quest Chat, 2026-11-28). Probably still wrong: the held flyer is drawn after the whole room with no behind-the-bed check (`party-view.js` `draw`). Not confirmed with a picture.
-7. **The art rule into CLAUDE.md, and two stale notes.** Brian, 2026-11-28: never hand-draw or generate Squatch or Mops. The rule is in one art folder and some file headers but not in CLAUDE.md. Two code notes are out of date: the duck is still marked as waiting for his yes (he said "It's fine", 2026-11-28), and a note says secrets pay no points (they pay 25 now; #161 changes that to 2).
+7. **Two stale code notes.** The duck is still marked as waiting for his yes (he said "It's fine", 2026-11-28), and a note says secrets pay no points (they pay 25 now; #161 changes that to 2). (The art rule is in CLAUDE.md as rule 16, 2026-12-08.)
 
 The medium ones (each needs one answer from him):
 
@@ -133,7 +132,6 @@ Added 2026-12-04 (from the 2026-11-30 audit, PRs #145 to #147, and Brian's answe
 - **The robot duck sits above the words, not under them.** "Robot duck" (Squatchbot, 2026-11-29, 5:06 PM): he asked for the duck under the words "Robot duck?". Still above (PR #147). A small fix; confirm that is what he meant.
 - **"ROLL · ball" or "roll up" on the button.** His "Yes" on the roll-up button was read as a yes to keeping "ROLL · ball" (PR #147: guessed). If he wanted the button to say "roll up", that word is not on it.
 - **"When he goes to put in the VHS tape, a heart lingers on"** (2026-11-28). The paw is fixed (it is Mops's hoof now). No lingering heart was found in code; one look at that step settles it.
-- **The flashback's door frame.** "the door frame is over their shoulder" (2026-11-28). The code now draws the frame behind the tourists. If he meant the frame should be in front, it is the wrong way round.
 - **"The robot comes out and the yellow is not in the cone in the right way"** (2026-11-28, hallway). The notes do not say which hallway. A screenshot of the cone turning yellow settles it.
 - **"The code does not read correctly here at all"** (Squatchbot, 2026-11-29, right after the three-boxes line). Probably "cone", about the penned robot; the notes do not say what was wrong.
 - **Three things from 2026-11-28 where the notes do not name the picture:** "double check that the return button actually does something", the jail pictures ("top pic, outline doesn't seem correctly placed"), and Mops "standing over the screen". The jail pictures and the Continue screen were both redone since.
