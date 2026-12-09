@@ -73,7 +73,7 @@ export const OTIS_CHASE = Object.freeze({
   sniffVary: 2.5,
   sniffLen: 1.4,
   sniffGain: 70,
-  catchAt: 65,
+  catchAt: 90,
   closest: 22,
   escapeAt: 460,
   lineLen: 2.6,

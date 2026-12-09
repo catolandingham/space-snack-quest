@@ -74,7 +74,7 @@ await new Promise((r) => server.listen(port, "127.0.0.1", r));
 const puppeteer = (await import("puppeteer-core")).default;
 const browser = await puppeteer.launch({ executablePath: chromePath(), headless: "new", args: ["--no-sandbox", "--disable-gpu"] });
 
-// mode: "catch" steers to treats and jumps at Otis when close; "escape" never jumps at him; "allgaps" jumps every gap.
+// mode: "catch" steers to treats and taps Otis when his leash shows; "escape" never jumps at him; "allgaps" jumps every gap.
 // In Otis's room every mode presses JUMP each time the room waits (unless window.__noRoomTaps).
 const DRIVE = `function (s) {
   if (s.phase === "room") {
@@ -96,8 +96,7 @@ const DRIVE = `function (s) {
     else jump = !(s.perch > 0) || window.__pulse % 4 < 2;
   }
   if (o.stage === "chase" && mode === "catch" && !(a && a.ahead < 140 && a.kind !== "gap")) {
-    if (o.lead <= 60 && !a) jump = true;
-    else if (o.treatLane != null && window.__pulse === 5) { if (s.lane < o.treatLane) right = true; else if (s.lane > o.treatLane) left = true; }
+    if (o.treatLane != null && window.__pulse === 5) { if (s.lane < o.treatLane) right = true; else if (s.lane > o.treatLane) left = true; }
   }
   if (o.stage === "chase" && mode === "bump") duck = false;
   if (o.stage === "chase" && mode === "escape") jump = jump && !(o.lead <= OTIS_CATCH + 6);
@@ -137,6 +136,7 @@ async function boot(page, seed, from, mode) {
     window.__state = null;
     window.__result = null;
     window.__noRoomTaps = false;
+    window.__tapped = false;
     window.__seen = { afterOcto: 0, grabAfter: 0, lineSize: 0, roomWaits: [], chaseOcto: false, line: false, sniff: false, treatDrop: 0, hitPush: 0, maxLead: 0, stages: [], barkNext: null, keepHeight: 0, catchQueued: null, inBlock: 0, sides: {} };
     let last = null;
     window.__game = startSpacesuitFeel(document.getElementById("game"), {
@@ -172,6 +172,14 @@ async function boot(page, seed, from, mode) {
           }
           const k = String(Math.round(s.otis.side));
           w.sides[k] = (w.sides[k] || 0) + 1;
+        }
+        // Close enough to grab, the catch bot taps Otis on the screen (a real pointer press on the canvas).
+        if (window.__mode === "catch" && s.otis.reach && s.otis.tapBox && !window.__tapped) {
+          window.__tapped = true;
+          const c = document.getElementById("game"), r = c.getBoundingClientRect();
+          const o = { clientX: r.left + s.otis.tapBox.x, clientY: r.top + s.otis.tapBox.y, pointerId: 1, bubbles: true };
+          c.dispatchEvent(new PointerEvent("pointerdown", o));
+          c.dispatchEvent(new PointerEvent("pointerup", o));
         }
         last = s;
         window.__state = s;
@@ -244,7 +252,7 @@ const G = Object.fromEntries(SEEDS.map((seed) => [seed, gapsOf(seed)]));
   check("the third JUMP leaps him out; Otis leaps out after him and the chase starts", t3 === 3 && !!chase, { t3, chase: pick(chase) });
   const caught = await stepUntil(page, (s) => s.phase === "otis" || s.otis.stage === "gone", 90);
   const seen = await page.evaluate(() => window.__seen);
-  check("a careful player catches Otis (one jump when close)", caught && caught.phase === "otis" && caught.otis.stage === "catch", pick(caught));
+  check("a careful player catches Otis (one tap on him when his leash shows)", caught && caught.phase === "otis" && caught.otis.stage === "catch", pick(caught));
   check("the octopus is gone for the whole chase", seen.chaseOcto === false && seen.stages.join(",").startsWith(",room,chase,catch"), seen);
   check("the room waited three times, once for each JUMP", JSON.stringify(seen.roomWaits) === "[0,1,2]", seen.roomWaits);
   check('"Otis, come back!" shows when he runs off', seen.line === true);
@@ -283,7 +291,7 @@ const G = Object.fromEntries(SEEDS.map((seed) => [seed, gapsOf(seed)]));
   await stepUntil(page, (s) => s.phase === "otis", 120);
   await page.evaluate(() => window.__step(15));
   const caughtSeen = await page.evaluate(() => window.__seen);
-  check("the jump that grabs him is used up by the catch (none left queued)", caughtSeen.catchQueued === false, caughtSeen.catchQueued);
+  check("the tap that grabs him is not also a jump (none queued)", caughtSeen.catchQueued === false, caughtSeen.catchQueued);
   const lt = await page.evaluate(() => window.__state.targets);
   await clickTarget(page, "keep");
   const tog = await stepUntil(page, (s) => s.otis.stage === "together" && s.phase === "play", 3);

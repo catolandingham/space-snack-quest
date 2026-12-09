@@ -113,7 +113,7 @@ const say = (r) => ({ min: +r.min.toFixed(4), minAt: r.minAt, drawn: r.drawn, kn
 
 {
   const { ctx, page, errors } = await open(375, 812);
-  const whole = await run(page, { from: 30 }, CAREFUL, 300);
+  const whole = await run(page, { from: 30, octoMiss: 0.5 }, CAREFUL, 300);
   check("regular course, whole run to the win: the octopus is drawn in the chase (tripping over pieces, squashing as it lands) and at the end", whole.end === "win" && whole.knocks > 3 && whole.drawn > 2000 && whole.squeezeFrames > 20 && whole.walkFrames > 10, say(whole));
   check(`regular course, whole run: it is never drawn smaller than its chase size, at any frame (smallest ${whole.min.toFixed(3)})`, whole.min >= LIMIT, say(whole));
 

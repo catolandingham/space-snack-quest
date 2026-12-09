@@ -287,6 +287,7 @@ function bootSource(extra) {
       ${extra.from ? "from: " + extra.from + "," : ""}
       ${extra.forever ? "forever: true," : ""}
       ${extra.seed ? "seed: " + extra.seed + "," : ""}
+      ${extra.octoMiss != null ? "octoMiss: " + extra.octoMiss + "," : ""}
       onTick: function (s) { s.boot = bootId; var hl = window.__hitLog; if (s.hits && s.hits.length > hl.length) hl.push({ t: s.seconds, before: window.__lastChase, after: s.chase }); hl.forEach(function (k) { if (k.at05 == null && s.seconds >= k.t + 0.5) k.at05 = s.chase; if (k.at1 == null && s.seconds >= k.t + 1) k.at1 = s.chase; }); var tr = window.__trips; if (s.knocks > tr.length) tr.push({ t: s.seconds, before: window.__lastChase, after: s.chase, x: Math.round(s.x) }); tr.forEach(function (k) { if (k.at15 == null && s.seconds >= k.t + 1.5) k.at15 = s.chase; if (k.at5 == null && s.seconds >= k.t + 5) k.at5 = s.chase; }); window.__lastChase = s.chase; if (s.turnCue === "open" && s.cueLane != null) window.__cueLanes[s.turned] = s.cueLane; if (s.endView) { window.__endViews += 1; var ov = s.endView.piece.some(function (b) { var d = s.endView.door; return b[0] < d[2] && d[0] < b[2] && b[1] < d[3] && d[1] < b[3]; }); if (ov && !window.__endOverlap) window.__endOverlap = { x: s.x, view: s.endView }; } if (s.phase === "play" && s.hat > 0.02 && s.hat < 1) window.__hatPopped = true; if (s.octoClear === false && (s.phase === "play" || s.phase === "grab")) window.__octoTouched = true; if (s.washerOnDome === false) window.__washerOff = true; if (s.perch > 0) window.__perchSeen = true; if (s.windowView === "hall") window.__hallSeen = Math.max(window.__hallSeen || 0, s.hallGuests); if (s.intro && window.__intros[window.__intros.length - 1] !== s.intro) window.__intros.push(s.intro); if (s.starGap && (!window.__gapMin || s.starGap.gap < window.__gapMin.gap)) window.__gapMin = { gap: +s.starGap.gap.toFixed(1), pair: s.starGap.pair, x: Math.round(s.x) }; if (s.washer) { window.__offSum += s.washer.offLeft; window.__offN += 1; window.__washerGap = Math.min(window.__washerGap, s.washer.gap); if (s.washer.guestsOn) window.__guestPx = Math.max(window.__guestPx, s.washer.guestPx); } window.__state = s; },
       onEnd: function (r) { window.__result = r; }
     });
@@ -298,8 +299,8 @@ async function boot(page, extra) {
   await page.waitForFunction(() => window.__state && window.__state.boot === window.__bootId && window.__state.phase, { timeout: 8000 });
 }
 
-async function runDrive(page, drive, speed) {
-  await boot(page, { drive, speed });
+async function runDrive(page, drive, speed, more) {
+  await boot(page, Object.assign({ drive, speed }, more || {}));
   const bootId = await page.evaluate(() => window.__bootId);
   await page.waitForFunction((id) => window.__state && window.__state.boot === id && (window.__state.phase === "win" || window.__state.phase === "lose"), { timeout: 25000 }, bootId);
   return page.evaluate(() => ({ phase: window.__state.phase, seconds: window.__state.seconds, hits: window.__state.hits, stars: window.__state.stars }));
@@ -312,7 +313,8 @@ async function click(page, keyX, keyY) {
 
 {
   const { ctx, page, errors } = await open(1100, 800);
-  const clean = await runDrive(page, CAREFUL, 36);
+  // Every obstacle runs the octopus into it here (octoMiss 1), so each one is a trip to measure.
+  const clean = await runDrive(page, CAREFUL, 36, { octoMiss: 1 });
   check("a careful run wins in 65 to 80 seconds and is not caught", clean.phase === "win" && clean.seconds > 65 && clean.seconds < 80 && clean.hits.length === 0, clean);
   const cueLanes = await page.evaluate(() => window.__cueLanes);
   const cueRun = FEEL_COURSE.CORNERS.map((c, i) => ({ id: c.id, drawn: cueLanes[i], stars: FEEL_COURSE.STARS.find((st) => st.s > c.s).lane }));
@@ -338,7 +340,7 @@ async function click(page, keyX, keyY) {
   const tripCheck = (trips) => badTrips(trips).length === 0 && trips.some((k) => k.at5 != null && !near(k, trips, -5.2, 0) && !near(k, trips, 0, 5.2) && k.at5 < k.after - 25);
   const trips = await page.evaluate(() => window.__trips);
   check("on the regular course the octopus trips on the obstacles behind him: each trip puts it 50 or more further back, still 20 or more back 1.5 s later, and it catches up over the next seconds", trips.length >= 8 && tripCheck(trips), { n: trips.length, bad: badTrips(trips) });
-  await boot(page, { forever: true, speed: 6, drive: CAREFUL });
+  await boot(page, { forever: true, speed: 6, drive: CAREFUL, octoMiss: 1 });
   await page.waitForFunction(() => window.__state.seconds > 45 || window.__state.phase !== "play", { timeout: 30000 });
   const fTrips = await page.evaluate(() => window.__trips);
   const lunges = await page.evaluate(() => window.__state.lunges || []);
