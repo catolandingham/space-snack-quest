@@ -42,7 +42,7 @@
  */
 import { bayDepthItems } from "./bay-depth.js";
 import { HELD, personBox, robotStep, addRobots, thingsInFrontOf, VENT_BASELINES, OFFICE_BASELINES, depthItems, followGap, followSpot, freeFollow } from "./room-model.js";
-import { cutoutDepthItems } from "./picture-cutout.js";
+import { cutoutDepthItems, pictureCutout, roomImage } from "./picture-cutout.js";
 import { findPath } from "./tap-path.js";
 // the night robot's straight roll toward (x, y): true there (escape.js roll and its patrol go round things with it)
 function esRollStraight(r, x, y, speed, dt) {
@@ -167,7 +167,7 @@ export function createEscape(bridge) {
   const E = () => bridge.engine();
   const psound = createPartySound(() => bridge.engine());
   watchCameraFeeds(E); // the office's video feeds close themselves when the office is gone (camera-feeds.js)
-  const pic = (src) => (typeof Image !== "undefined" ? Object.assign(new Image(), { src }) : null);
+  const pic = (src) => (typeof Image !== "undefined" ? roomImage(src) : null);
   const pics = { day: pic(BAY_DAY), night: pic(BAY_NIGHT), vent: pic(VENT_ROOM.picture), office: pic(OFFICE_V3_PICTURE) };
   const L = () => {
     const e = E();
@@ -1889,10 +1889,13 @@ export function createEscape(bridge) {
     mopsSlip(ctx, l, m, VENT_ROOM.scale);
     out.deskOver = [];
     for (const q of moOn ? thingsInFrontOf(VENT_BASELINES, [{ who: "mops", x: m.x, y: m.y, half: 27 * VENT_ROOM.scale }]) : []) {
+      // only the desk's own pixels, cut along its edge, as pickup day does (Brian 2026-11-29, "Re mops, A": his legs show
+      // in the gap under the top); a picture that can't be read paints nothing over him (Brian 2026-12-08, "fix both")
       const r = q.p,
-        k = p && p.naturalWidth ? p.naturalWidth / 960 : 1,
-        kv = p && p.naturalHeight ? p.naturalHeight / 640 : 1;
-      if (p && p.complete && p.naturalWidth && p.naturalHeight) (ctx.drawImage(p, r.x * k, r.y * kv, r.w * k, r.h * kv, r.x, r.y, r.w, r.h), out.deskOver.push(...q.over));
+        cut = p && pictureCutout(p, { x0: r.x, y0: r.y, x1: r.x + r.w, y1: r.y + r.h });
+      if (!cut) continue;
+      ctx.drawImage(cut, cut.at.x, cut.at.y, cut.at.w, cut.at.h);
+      out.deskOver.push(...q.over);
     }
     l.lamp !== false && drawLampBeam(ctx);
     drawDeskThings(ctx);

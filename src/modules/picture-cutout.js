@@ -14,13 +14,30 @@
 import { thingMask } from "./outline.js";
 
 const cuts = typeof WeakMap !== "undefined" ? new WeakMap() : null;
+const RETRY_MS = 2000;
+
+// A room picture the page may read back (for the cut-outs): asked for with CORS on http(s), so a copy served through a
+// preview host that redirects pictures to another host (raw.githack.com to raw.githubusercontent.com, Brian 2026-12-08:
+// "They're both completely in front of desk now") still reads; on the game's own host it changes nothing
+export function roomImage(src) {
+  if (typeof Image === "undefined") return null;
+  const img = new Image();
+  if (typeof location !== "undefined" && /^https?:$/.test(location.protocol)) img.crossOrigin = "anonymous";
+  img.src = src;
+  return img;
+}
 
 export function pictureCutout(img, box) {
   if (!cuts || typeof document === "undefined" || !img || !img.naturalWidth || !img.naturalHeight || (img.complete === false)) return null;
   let mine = cuts.get(img);
   mine || cuts.set(img, (mine = new Map()));
   const key = [box.x0, box.y0, box.x1, box.y1].join(",");
-  if (mine.has(key)) return mine.get(key);
+  if (mine.has(key)) {
+    const kept = mine.get(key);
+    // (a failed read is tried again after a while, not kept for the whole visit: Brian 2026-12-08, Mops cut off at the desk)
+    if (!kept || !kept.failedAt) return kept;
+    if (Date.now() - kept.failedAt < RETRY_MS) return null;
+  }
   const kx = img.naturalWidth / 960,
     ky = img.naturalHeight / 640,
     sx = Math.floor(box.x0 * kx),
@@ -45,7 +62,7 @@ export function pictureCutout(img, box) {
   } catch (err) {
     out = null; // (a picture the page may not read: nothing is painted over anyone, as before)
   }
-  mine.set(key, out);
+  mine.set(key, out || { failedAt: Date.now() });
   return out;
 }
 

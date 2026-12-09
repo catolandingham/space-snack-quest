@@ -16,6 +16,7 @@
  * One shared module (feat/ch1-evening has its own copy with NIGHT_TINT, LIT_BY_NIGHT, nightPictureFor, drawNightTint,
  * nightDrawn and noteNightPicture, which this one keeps with the same meaning; the two are meant to become one file). PLACEHOLDER look (the tint's strength and the lit boxes) for Brian.
  */
+import { roomImage } from "./picture-cutout.js";
 import { withSnackLayers } from "./crate-stamp.js";
 import { withCameraLayer } from "./bay-camera.js";
 
@@ -89,7 +90,7 @@ const tinted = new Map();
 function loadNight(room) {
   const src = nightPictureFor(room);
   if (!src || typeof Image === "undefined") return null;
-  return nightImgs[room] || (nightImgs[room] = Object.assign(new Image(), { src }));
+  return nightImgs[room] || (nightImgs[room] = roomImage(src));
 }
 // (loaded at the start, so the first night frame has them)
 for (const room of Object.keys(NIGHT_PICTURES)) loadNight(room);
