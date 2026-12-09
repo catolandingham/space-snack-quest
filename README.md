@@ -6,23 +6,23 @@
 | 38–48 | # Space Snack Quest |
 | 49–60 | ## Hit Balloon (side game, not in Chapter 1) |
 | 61–70 | ## Spacesuit Parkour (in Chapter 1's party) |
-| 71–336 | ## Chapter 1 redesign (on main) |
-| 337–351 | ## Music credits |
-| 352–382 | ## Source and build |
-| 383–393 | ## Debug link |
-| 394–401 | ## Automatic checks |
-| 402–405 | ## Screen fit |
-| 406–431 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 432–443 | ## Scene 1 morning |
-| 444–447 | ## SKIP on the sing-along |
-| 448–451 | ## The morning's new order and lines that move on by themselves |
-| 452–455 | ## Chapter 1 kid robot |
-| 456–472 | ## Phase 1: kitchen and diner clarity |
-| 473–485 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 486–499 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 500–509 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 510–527 | ## Progression tests |
-| 528–554 | ## Left as they were |
+| 71–337 | ## Chapter 1 redesign (on main) |
+| 338–352 | ## Music credits |
+| 353–383 | ## Source and build |
+| 384–394 | ## Debug link |
+| 395–402 | ## Automatic checks |
+| 403–406 | ## Screen fit |
+| 407–432 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 433–444 | ## Scene 1 morning |
+| 445–448 | ## SKIP on the sing-along |
+| 449–452 | ## The morning's new order and lines that move on by themselves |
+| 453–456 | ## Chapter 1 kid robot |
+| 457–473 | ## Phase 1: kitchen and diner clarity |
+| 474–486 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 487–500 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 501–510 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 511–528 | ## Progression tests |
+| 529–555 | ## Left as they were |
 <!-- /section-index -->
 2026-12-08 (Isfred comes by after the Mop-Off, branch `feat/isfred-sees-mopoff`, draft, do not merge until Brian says yes; Brian 2026-11-28, "maybe actually Isfred should come by at that moment, see them, and say, wow, you're really not doing a thorough job. I'm going to post an issue to headquarters", and 2026-12-08, "Do it!"). Back in the bay after the Mop-Off's GO ON, once the robots have said "ROBOTS: 6 SECONDS." and "THE BOSSES ONLY COUNT FAST.", Isfred (his approved drawing, walking as he does in the bay on Day 2) comes in by the left door, stops at the robots' end of the floor facing their side, and says Brian's two lines, "Wow, you're really not doing a thorough job." and "I'm going to post an issue to your bosses." (Brian on PR #217: "your bosses"; each waits for NEXT; the robots' two smeared sticky spots glow soft white during the first). He walks back out, then the robots' news goes on as before. About 7 seconds. Mops turns to watch; Squatch is at home. No other new words, no new art, no yellow. Scene: `src/modules/isfred-mopoff.js`; escape.js has three small hooks. Test: `tests/isfred-mopoff.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-08 (opening card, branch `feat/opening-fur-card`, draft, do not merge until Brian says yes; Brian 2026-12-08 picked "Opening card" for his 2026-11-30 "make it clearer upfront why squatch needs to hide"). A new Chapter 1 now starts with a plain dark card, before the resort card: "On Stormtop Station, fur clogs the air scrubbers. So fur is not allowed. Not even a little." (his words, word for word; `card-fur` in `src/modules/morning-lines.js`, row 21 of docs/MORNING-LINES-FOR-BRIAN.md). NEXT continues; a chapter restart shows it again; ↺ and a mid-chapter load do not. No new art, no yellow. `tests/opening-fur-card.mjs`; `morning-order` and `morning-music` now expect it first. Docs match main: yes.
@@ -70,6 +70,7 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 
 ## Chapter 1 redesign (on main)
 
+2026-12-08 (Ranger Pip, branch `feat/ranger-pip`, draft, do not merge until Brian says yes; Brian's decisions of 2026-12-08 in DECISIONS): a new hidden secret, the ninth. A double tap on a small red toy box in Squatch's home room (drawn over the locked picture, under the desk, Brian 2026-12-08 on PR #210: "let's mvove the box ndeneath the desk"; its look approved, "I was fine with toy box in prior drawings") opens a cutaway: Ranger Pip, Brian's own picture of a toy junior space ranger, rises out of the box and waves, then Squatch says "Hey there stranger, are you in danger? Have no fear, I'm a junior ranger!" in two bubbles, each waiting for NEXT. One tap only rattles the lid. It plays whenever home has free play by day, not at night. It counts once and pays 2 stars like every secret, so Secrets is 18. The chapter stays at 42: the group photo pays no stars now (Brian 2026-12-08, "Group photo's 2"), so Party is 8 and the scoreboard has no Group photo row. Pip's name on the secrets board is "Ranger Pip" (approved); he has no picture card or riddle yet. Pip's gold star, wheel, patch rims and hat badge stay as he drew them, an exception to the yellow rule for Brian's own Pip art ("Keep it, it's his art"). The toy box may cover the grey bowl under the desk ("bowl can be covered, fine"). New: `src/modules/egg-pip.js`, `egg-pip-art.js`, `docs/approved-art/ranger-pip/`, `tests/ranger-pip.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-08 (N9, branch `feat/n9-snacks-gone`, draft, do not merge until Brian says yes): the Day 2 snack is gone and the snacks he takes at the party stay gone (Brian, 2026-12-04: "What if we just dropped getting snack on day 2 enitrely? I think it reads dumb. Also, food should actually disappear from counter on day 1 and be gone on day 2 if player took it all"). After "Squatch: go on" the walk back ends with Squatch ducked behind the counter and beat 28's PA starts at once. Mops's "...you know the rule, grab one snack.", the chip "Squatch: grab one snack" and TAKE · snack (Day 2) are marked removed in `lunch-sneak-lines.js`; the plate of three snack cakes is deleted. On Day 2 the counter's end shows the party's pile as he left it (`src/modules/day2-counter.js`), in every Day 2 hall view; empty if he took every snack or knocked the pile over, the whole pile if no party was played. The party's snack record keeps the pile (`party-snacks.js` snackRecord `slots`). The day's snack paid no stars. Test: `tests/day2-counter.mjs`. Not yet played by a person.
 
 2026-12-08 (`fix/knowing-goating-band-potato`, draft, do not merge until Brian says yes): four small changes Brian picked in Snack Quest Chat. (1) If a guard came to Squatch's room that night, Mops's line at the first tuft of fur is "Busy night, huh?" instead of "Fur?". (2) Rarely, at random, while Mops stands idle anywhere in Chapter 1, he says "I'm goating in space." in a bubble that fades by itself (about 1 in 200 every 5 idle seconds, at most once per room visit; `src/modules/mops-goating.js`). (3) The Croc Boys never have sight cones and never see him, the alarm included. (4) The bartender's potato slides across the counter to its spot instead of jumping from her hand. Tests: `tests/fur-knowing-line.mjs`, `tests/mops-goating.mjs`, `tests/band-no-cones.mjs`, `tests/egg-potato.mjs`. Not yet played by a person.

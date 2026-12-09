@@ -21,11 +21,9 @@
  * No camera countdown and no flash at any other time. The state is `p.shot`; party-free.js runs it.
  */
 import { CAST, stepTo, stepClear, CLEAR_OF_SQUATCH } from "./party-hall.js";
-import { STAR_SPLIT } from "./star-split.js";
 import { rr, oval, drawBand, drawOutfit, LOOKS } from "./party-art.js";
 
-// Pinned (R60, docs/TUNING-PINS.json): a photo with Squatch in it is 25.
-export const PHOTO_BONUS = STAR_SPLIT.party.photo;
+// (The group photo pays no stars: Brian 2026-12-08 cut its 2 to keep Chapter 1 at 42 with Ranger Pip; star-split.js.)
 // PLACEHOLDERS for Brian: every number below (how long each step lasts, how far the Croc Boy steps forward, how fast
 // people walk, the kid's time to join, the count, the flash, the pause after the click, how fast Squatch walks to
 // his place, and how soon a tap may close the Polaroid).

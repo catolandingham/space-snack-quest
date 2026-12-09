@@ -28,6 +28,10 @@ export const EGG_LINES = Object.freeze({
     Object.freeze({ who: "sq", text: "I go poop in the bucket", style: "say" }),
     Object.freeze({ who: "mops", text: "Oh no, not again.", style: "say" }),
   ]),
+  // Ranger Pip, the toy junior space ranger in the toy box at home (egg-pip.js). Brian's line, kept as he wrote it (2026-11-28, "Love
+  // 1,2,3,4", number 2; 2026-12-08: the line stays, docs/DECISIONS.md "Ranger Pip"). Said in two bubbles by the line-split rule
+  // (line-split.js: 14 words), its words unchanged.
+  pip: Object.freeze([Object.freeze({ who: "sq", text: "Hey there stranger, are you in danger? Have no fear, I'm a junior ranger!", style: "say", status: "approved", source: "Brian 2026-11-28 (\"Love 1,2,3,4\", number 2) and 2026-12-08 (the line stays; docs/DECISIONS.md, Ranger Pip)" })]),
   // Mops, now and then while he stands idle (mops-goating.js). Brian asked for the egg (t88u: "there should be an Easter egg
   // where mops says “I'm goating in space” and it should be unexpected and funny, and obvious"); on 2026-12-08 (Snack Quest
   // Chat) he picked "Rare, at random" and the words "I'm goating in space."
@@ -47,7 +51,9 @@ export const EGG_LINES = Object.freeze({
 });
 
 /** Story order of the Chapter 1 secrets (the tally and the hints walk this list). */
-export const EGG_ORDER = Object.freeze(["crate", "potato", "bucket", "kick", "tape", "drawing", "poster", "cards"]);
+// (pip, Brian 2026-12-08, is last: the newest secret. Its found name "Ranger Pip" is approved; it has no picture words or riddle yet
+// (no new words without Brian's yes), so the Secrets list shows no picture card for it; see docs/DECISIONS.md)
+export const EGG_ORDER = Object.freeze(["crate", "potato", "bucket", "kick", "tape", "drawing", "poster", "cards", "pip"]);
 export const EGG_TOTAL = EGG_ORDER.length;
 
 /**
@@ -109,6 +115,7 @@ export const EGG_NAMES = Object.freeze({
   tape: Object.freeze({ text: "Baby's song", status: "approved", source: "Brian 2026-11-30: the names, \"1B, 2B, 3A, 4B, 5c, 6 - 'Not hats'\"" }),
   poster: Object.freeze({ text: "Not hats", status: "approved", source: "Brian 2026-11-30: the names, \"1B, 2B, 3A, 4B, 5c, 6 - 'Not hats'\"" }),
   cards: Object.freeze({ text: "The royal flush", status: "approved", source: "Brian 2026-11-29/30: \"Keep the lines as is, don't remove four aces\" (the found name, \"The royal flush\")" }),
+  pip: Object.freeze({ text: "Ranger Pip", status: "approved", source: "Brian 2026-12-08 on PR #210, Snack Quest Chat: Pip's name on the secrets board is \"Ranger Pip\"" }),
 });
 
 /** The display name of a secret, or "". */

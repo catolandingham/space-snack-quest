@@ -16,7 +16,7 @@ import { tapGoalSpot, tapThingBox } from "./thing-tap.js";
 /**
  * THE DOUBLE-TAP RULE (Brian, 2026-11-29: "do we have it always require a double tap to show the secret? I think that
  * seems a good rule - bucket, cards, etc."): every secret that is a hidden tap with no button (the crate's POOP scratch,
- * the crooked photo's drawing (egg-drawing.js, 2026-11-30), the tape recorder on Mops's desk (pickup.js, Brian 2026-12-07), Mops's bucket, the card-night hand, the sleepy kick on Mops's beard) shows itself only on a double tap: two taps on
+ * the crooked photo's drawing (egg-drawing.js, 2026-11-30), the tape recorder on Mops's desk (pickup.js, Brian 2026-12-07), Mops's bucket, the card-night hand, the sleepy kick on Mops's beard, the toy box at home (egg-pip.js, Brian 2026-12-08)) shows itself only on a double tap: two taps on
  * the same thing within EGG_DOUBLE_TAP seconds of game time. A single tap gives at most a tiny reaction (a wobble, a
  * twitch) or nothing. Secrets with a button (the poster) and the potato (earned by
  * stealing every snack; it plays by itself) are not hidden taps and do not use this.
@@ -91,9 +91,10 @@ export function eggHomeReady(e) {
 
 /**
  * A running egg: `steps` are the story steps it queued (tagged, so `alive` can tell if they are still there), `saved` what
- * to put back. `finish` puts it back and hands control back; `settle` does the same if the steps are gone.
+ * to put back. `finish` puts it back and hands control back; `settle` does the same if the steps are gone. With `mopsToo`
+ * false the end leaves Mops alone (an egg that never moves him).
  */
-export function startEgg(e, saved, undo) {
+export function startEgg(e, saved, undo, mopsToo = true) {
   const items = new Set();
   const run = {
     items,
@@ -115,8 +116,8 @@ export function startEgg(e, saved, undo) {
       run.ended = true;
       undo && undo(run);
       e.still("sq");
-      e.still("mops");
-      e.moWalking(false);
+      // (an egg that never moves Mops, Ranger Pip, leaves him as he is: mopsToo false)
+      mopsToo && (e.still("mops"), e.moWalking(false));
       giveControl && e.set("ctrl", true);
     },
   };

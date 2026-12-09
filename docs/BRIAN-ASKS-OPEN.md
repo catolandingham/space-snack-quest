@@ -4,26 +4,26 @@
 | Lines | Heading |
 | --- | --- |
 | 28–37 | # Brian's asks that are not in the game yet |
-| 38–104 | ## 1. Build next |
-| 105–140 | ## 2. Needs your eyes |
-| 141–144 | ## 3. Your instructions disagree |
-| 145–146 | ## 4. Everything else not built |
-| 147–160 | ### Morning and home |
-| 161–170 | ### Party |
-| 171–182 | ### Playthrough 2026-11-23 (party, for the party rebuild) |
-| 183–193 | ### Playthrough 2026-11-30 (party and dress-up) |
-| 194–197 | ### Party video notes and answers, 2026-11-24 (not built yet) |
-| 198–202 | ### Snacks and dress-up |
-| 203–211 | ### Day 2 and night |
-| 212–216 | ### Escape and later chapters |
-| 217–220 | ### Looks and lines |
-| 221–228 | ### Sound |
-| 229–232 | ### Words and rules |
-| 233–245 | ### How the bots work |
-| 246–253 | ### Ideas kept from closed pull requests (Brian's "10a", 2026-11-23) |
-| 254–258 | ### Added 2026-12-04 (audit of 2026-11-30 and the open pull requests) |
-| 259–286 | ## 5. Merged, in a pull request, and being built |
-| 287–299 | ## 6. Corrections to the checkers |
+| 38–102 | ## 1. Build next |
+| 103–138 | ## 2. Needs your eyes |
+| 139–142 | ## 3. Your instructions disagree |
+| 143–144 | ## 4. Everything else not built |
+| 145–158 | ### Morning and home |
+| 159–168 | ### Party |
+| 169–180 | ### Playthrough 2026-11-23 (party, for the party rebuild) |
+| 181–191 | ### Playthrough 2026-11-30 (party and dress-up) |
+| 192–195 | ### Party video notes and answers, 2026-11-24 (not built yet) |
+| 196–200 | ### Snacks and dress-up |
+| 201–209 | ### Day 2 and night |
+| 210–214 | ### Escape and later chapters |
+| 215–218 | ### Looks and lines |
+| 219–226 | ### Sound |
+| 227–230 | ### Words and rules |
+| 231–243 | ### How the bots work |
+| 244–251 | ### Ideas kept from closed pull requests (Brian's "10a", 2026-11-23) |
+| 252–256 | ### Added 2026-12-04 (audit of 2026-11-30 and the open pull requests) |
+| 257–284 | ## 5. Merged, in a pull request, and being built |
+| 285–297 | ## 6. Corrections to the checkers |
 <!-- /section-index -->
 # Brian's asks that are not in the game yet
 
@@ -48,7 +48,6 @@ N8. **The ball fools everyone except guards, and a card teaches it.** Brian: "I 
 N10. **BUG: the shirt shows in close-ups when he is not wearing it.** "It's just that shirt shouldn't show up in bar close up when he's stealing food or other scenes if he isn't wearing it." Every picture draws only what he wears. Also check and report that the new clothes are in the closet and Squatch draws right with and without the shirt (make a still of both).
 N11. **Dress-up, everything he asked for (high priority).** "But let's build out everthing asked fo rand make sure it can be dragged onto right parts of him, have asked a few times here." Pieces (2026-11-30, as logged): bow tie sized at the neck, mustache over the lips, pants or shorts, dress, pants with boots. Each drags onto the right part of him. New pieces need a drawing sheet for his yes first. Disguise meter: "What if it's percent of fur? make sense?", then "1A": the meter is the share of his fur covered; no piece is required ("shirt isn't required"); the "enough" number goes in TUNING-PINS with his yes. Replaces row 16.
 N12. **After the bar, one short chip: "Squatch: keep partying!"** Answered "2A" (approved words). "I don't think picture is needed except when you're back in room if you get caught. LIkely just a \"keep partying\" prompt or similar? or maybe nothing..." The "more to find" pictures stay only on the caught or back-in-room card. Replaces row 9. Superseded 2026-12-06 (`feat/party-talk-start`, not merged): no chip and no glow says who is left at the party; he walks up to a person and presses TALK (Brian, clicked: "no glow"). The bar goal chip and its line are marked removed.
-N13. **The toy is a space ranger, built as a secret with a cutaway.** "Okay, let's move forward with build if we can - cutaway like others once triggered." and "It shoudl be a space ranger". Squatch's line stays "Hey there stranger, are you in danger? Have no fear, I'm a junior ranger!". An original toy (no copy of any film or TV ranger); show him the drawing first. Placement hangs on the vent room in the story simplification: pick the spot and show a still first. Replaces row 26.
 N14. **Octopus Chase as its own game, then Hit Balloon.** On the octopus chase: "yes" to the separate game. Brian, 2026-12-04: "I think we need ot create a mini game like how we do for the cleaning game. Think about a simple one where squatch is running and has to avoid hurdles of things in the room, know what I mean? totally different view, it's just that octopus is chasing him and almost like frogger, he needs to avoid people and jump over obstacles, etc." Then, less important, Hit Balloon: charge-and-aim, first to 5 points. The Grok prompts are written (`space-snack-quest-private/grok-prompts/2026-12-04-side-games.txt`) and were given to him; no branch for Hit Balloon yet. Replaces row 11. This overrides the older "balloon game" line in section 2: he has asked for it again. 2026-12-06 (`feat/party-talk-start`): TALK · octopus is the hook the Parkour game will use; today it starts the old hug and chase. TALK · robot starts Hit Balloon through `registerHitBalloon` and has no button until the game is in the build (PR #170 is separate). The robot's invite line is approved.
 N15. **Which recording the tape plays: answered, for Brian to read.** "Good, did we use the second recording?" and "mark it as something for other claud to check, don't worry about it". The tape plays `sounds/baby-singing.mp3` (12.5 s); the flashback plays `sounds/baby-babble.mp3` (8.8 s); those are the only two recordings, in the repo and in the private folder. Both are in use. Nothing changed. Is "the second" the singing one?
 N16. **Four lines on screen that he never approved.** The Dec 1 morning note asked: keep "The royal flush" (the cards secret's name) and the three LOCKUP sayings "Nice try, fuzzy." / "Smile for the camera!" / "Lost and found. Again."? No answer recorded. They are live in the game.
@@ -94,8 +93,7 @@ The rest:
 22. **Nobody remarks on the empty snack bar the next day.** Answered: see N9 (dropped on Day 2).
 23. **The rest of the story simplification, approved 2026-11-30.** His words: "make it clearer upfront why squatch needs to hide" (built 2026-12-08: the opening card, "On Stormtop Station, fur clogs the air scrubbers. So fur is not allowed. Not even a little.", branch feat/opening-fur-card; see DECISIONS 2026-12-08); the Guardians "as made-up protectors like Santa" confuse; "I don't even know how to ask for help other than simplifying concepts and pulling thru theme." Then "I think the fact that they've been searching for the star pies isn't quite clear. Or why that matters." And on the Mars letter: "why is it that he's so confident they're not there?" Answers (Snack Quest Chat record): 4A, the vent room cut to one idea (the wall look and the pink slip); 5 A and B, "I think it can be A and B. I like the idea of mops secretly paying, and then it fits into the soup in chapter 2." (an open hunt for the cake, Mops secretly paying). Play-as-Mops is N1. The Mars letter is out (built 2026-12-05, branch fix/mars-letter-out; see DECISIONS 2026-12-05). The goodbye sayings that show why he hides are in PR #162.
 24. **GANITOR, Hypo-Alien-Genic and the wanted poster.** "We need what's a ganitor, early on. And we need hypo alien geni back!! The wanted poster is fun, where can we add that" and "Let's try them all" (2026-11-30). The wanted poster text was REWARD: 1 free air filter. Rude. / That's not even a good drawing. Answered 2026-12-04: "yes" to the change in N3 (GANITOR off Day 1, poster out, Hypo in, memorial plaque in). GANITOR as a later conversation between the robots and Mops is low priority and sits in `docs/MASTER-BACKLOG.md` "Still open".
-25. **Verse 3: already done as four secrets on 2026-11-28 (crate POOP, toy astronaut, potato, bucket bath); three built, the astronaut is N13. Brian said "Need more context" on 2026-12-04; tell him this and close it on his yes.**
-26. **The toy space ranger secret.** "Love 1,2,3,4" (2026-11-28); number 2 was the upside-down astronaut and "Hey there stranger, are you in danger?". See N13.
+25. **Verse 3: already done as four secrets on 2026-11-28 (crate POOP, toy astronaut, potato, bucket bath); three built, the astronaut is Ranger Pip (feat/ranger-pip, 2026-12-08). Brian said "Need more context" on 2026-12-04; tell him this and close it on his yes.**
 27. **No outline unless required.** Answered 2026-12-04: "agreed with all but should we save old chapter 1 code somwhere just in case?" (rows 27 to 29). "I don't think we should have yellow outlines in Squatch when it's not actually requiring you to do the thing." (G 567). Outline of props the game draws itself, dashed and outside: "For the bush outline, I'd still like it to be outside of the object and dashed." (G 438). The glowing circle and bouncing arrow are still drawn by `ringZone` in `60-frame-draw.js:531`: "it doesn't need an arrow!!" (S 1153). Rule 4 of CLAUDE.md now says yellow means only "go here and act" (Brian, 2026-11-28).
 28. **A check that catches drift.** "I think we basically need to have a recurring built-in check to make sure we're not drifting." (G 433). Agreed 2026-12-04 (see row 27). PR #34 was closed; nothing compares the game to DECISIONS.md.
 29. **Delete the old Chapter 1.** "we didn't get rid of the wrong ideas as we went" (G 433); "deleting bad code" (G 516). Agreed 2026-12-04 (see row 27), with one step first: git keeps the old code, so before deleting, tag the last commit that still has `10-ch1.js` and `11-ch1-hall.js` (for example `old-chapter-1`), push the tag, and name it in the PR. `10-ch1.js` (1503 lines) and `11-ch1-hall.js` (1715 lines) are still in `src/game/`. Checked 2026-12-05: the two files cannot simply be deleted. They are slices of one big function the build joins together, and 128 names in them (for example `B`, the Chapter 1 state, and `switchTo`) are used by later chapters. Only 2 names are unused. Removing the dead parts is a separate hand job; not started.

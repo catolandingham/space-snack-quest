@@ -3,7 +3,7 @@
  * (the Secrets list's picture hints, egg-hint-cards.js, and the scoreboard, scoreboard.js).
  *
  *   - markEggFound(id) records one secret (the ids are EGG_ORDER in egg-lines.js: crate, potato, bucket, kick, tape, drawing,
- *     poster, cards). The record lives in the game-state field ch1Eggs, so the chapter reset (ch1ResetState) clears it, and ↺ (the
+ *     poster, cards, pip). The record lives in the game-state field ch1Eggs, so the chapter reset (ch1ResetState) clears it, and ↺ (the
  *     step restart) keeps it. Continue keeps it the way other Chapter 1 progress is kept, in localStorage under
  *     ssqKey("ch1-eggs"), restored when a later part starts (keepEggs and putEggs).
  *   - finishCount() / noteFinish(): the finishes of Chapter 1, in saved storage; a finish counts once per playthrough
