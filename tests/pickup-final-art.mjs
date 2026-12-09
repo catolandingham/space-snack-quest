@@ -103,37 +103,98 @@ g.check(
   "78 and 79: the tape's ramp (after the snip) draws Mops without the long beard and with the tuft; the Mop-Off clip (before it) keeps the long beard",
   /noBeard: true \}\), drawSnippedBeard\(ctx, p\.x, p\.y, moK, -1\)/.test(src("pickup-art.js")),
 );
-// Round 9 combine fix 2: at every moment of the dress-up the goal chip names the piece the big button puts on next
-// (before: "Squatch: put on the spare jacket" over PUT ON · beard). Opened at the step and after ↺, then pressed through.
+// Brian 2026-12-08: "the way he puts on clothes should be the same as how it's done for party - it's not normal drag and
+// drop now", and "no need for individual instructions on putting on boomerangs, etc. - obvious to just put on all 3".
+// The dress-up is the party closet's own full-screen dress-up (dress-up.js) with pickup day's kit: no goal line, no
+// PUT ON button; drag a piece and drop it on him, it snaps to the nearest spot; drag it off to take it back; dropped
+// on the panel it goes back; the meter fills a third per piece on its own spot; all three on, a ta-da, then dressed.
 const dressRuns = [];
-for (const viaReset of [false, true]) {
+{
   const { page, errors } = await g.open("?beat=pickup:dress", PHONE);
   await page.evaluate(() => window.__ss.lockedReady);
-  const r = await page.evaluate((viaReset) => {
+  const r = await page.evaluate(() => {
     const ss = window.__ss,
       e = window.SSQ.engine(),
-      L = () => e.get("ch1Pickup");
-    for (let i = 0; i < 12; i++) ss.tick(0.05);
-    if (viaReset) (L().dress.on = { beard: "chin" }, ss.sectionReset(), (() => { for (let i = 0; i < 12; i++) ss.tick(0.05); })());
-    const seen = [];
-    for (let i = 0; i < 4 && L().step === "dress"; i++) {
-      ss.drawFrame();
-      const a = ss.offerNow();
-      if (!a || !a.f) break;
-      seen.push({ chip: e.get("ch1Chip"), button: a.verb + " · " + a.cap });
-      a.f();
-      for (let j = 0; j < 3; j++) ss.tick(0.05);
-    }
-    return { seen, stepAfter: L().step };
-  }, viaReset);
+      B = window.SSQ.beat("ch1-pickup"),
+      L = () => e.get("ch1Pickup"),
+      tick = (n = 4) => { for (let i = 0; i < n; i++) ss.tick(0.05); };
+    tick(12);
+    const cv = () => document.querySelector('canvas[aria-label="dress-up"]');
+    const ev = (type, p) => cv().dispatchEvent(new PointerEvent(type, { clientX: p.x, clientY: p.y, pointerId: 7, bubbles: true }));
+    const drag = (a, b) => (ev("pointerdown", a), ev("pointermove", { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }), ev("pointermove", b), ev("pointerup", b), tick(2));
+    const T = () => B.dressTargets();
+    const piece = (id) => T().pieces.find((q) => q.id === id);
+    const stick = document.querySelector('[aria-label="Move"]'),
+      btn = document.querySelector('[role="button"]'),
+      c = cv(),
+      rc = c && c.getBoundingClientRect();
+    ss.drawFrame();
+    const out = {
+      open: !!c,
+      fills: !!rc && rc.width === window.innerWidth && rc.height === window.innerHeight,
+      hidden: { stick: stick && stick.style.visibility, btn: btn && btn.style.visibility },
+      chip: e.get("ch1Chip") + (e.chipNow && (e.chipNow(), ss.op.chip || "")),
+      offer: (() => { const a = ss.offerNow(); return a && a.f ? a.verb + " · " + a.cap : ""; })(),
+      start: T(),
+    };
+    // the "Disguised enough" heading: nothing on the page is over it but the dress-up itself (the goal chip sat on it)
+    const m = out.start.meterBox;
+    out.heading = [m.x0 + 4, (m.x0 + m.x1) / 2, m.x1 - 4].flatMap((x) => [m.title - m.size * 0.4, m.title, m.title + m.size * 0.4].map((y) => document.elementFromPoint(x, y) === cv()));
+    out.headingClear = m.title + m.size * 0.55 < m.y - 9;
+    // silly: the beard on his head stays there, and counts for nothing
+    drag(piece("beard"), T().spots.head);
+    out.silly = { stacks: T().stacks, meter: T().meter };
+    // drag it off his head onto his chin: it moves, and counts
+    drag(T().spots.head, T().spots.chin);
+    out.moved = { stacks: T().stacks, meter: T().meter };
+    // the boomerangs on his head; the jacket dropped back on the panel stays on the panel
+    drag(piece("horns"), T().spots.head);
+    const j = piece("jacket");
+    drag(j, { x: j.x, y: j.y + 30 });
+    out.back = { stacks: T().stacks, meter: T().meter, onPanel: !!piece("jacket"), step: L().step };
+    // ↺ while dressing: the dress-up starts over, empty, still open
+    ss.sectionReset();
+    tick(6);
+    out.reset = { open: !!cv(), step: L().step, stacks: T() && T().stacks, pieces: T() && T().pieces.length };
+    // all three on their own spots: a ta-da, then he is dressed and the story goes on
+    for (const id of ["beard", "horns", "jacket"]) drag(piece(id), T().spots[piece(id).spot]);
+    out.full = { meter: T() && T().meter, tada: T() && T().tada > 0, step: L().step };
+    tick(30);
+    out.after = { open: !!cv(), step: L().step, costume: e.get("costumeOn"), chip: e.get("ch1Chip"), steps: B.debug().steps.slice(-3) };
+    return out;
+  });
   await page.close();
-  dressRuns.push({ ...r, errors });
+  dressRuns.push({ errors });
+  const empty = (st) => st && Object.values(st).every((v) => v.length === 0);
+  g.check("the dress-up fills the phone, as the party closet does: the stick and the action button hidden", r.open && r.fills && r.hidden.stick === "hidden" && r.hidden.btn === "hidden", { open: r.open, fills: r.fills, hidden: r.hidden });
+  g.check("no goal line and no PUT ON button in the dress-up (Brian 2026-12-08: \"obvious to just put on all 3\")", r.chip === "" && r.offer === "" && !/PUT ON|put on/.test(src("pickup.js").match(/function startDress[\s\S]*?\n  }\n/)[0]), { chip: r.chip, offer: r.offer });
+  g.check("the three pieces lie on the panel to start, nothing on him, the meter empty", r.start.pieces.map((p) => p.id).join() === "beard,horns,jacket" && empty(r.start.stacks) && r.start.meter === 0, r.start);
+  g.check("the \"Disguised enough\" heading reads clear: nothing covers it, and it sits above its bar", r.heading.every(Boolean) && r.headingClear, { heading: r.heading, clear: r.headingClear, box: r.start.meterBox });
+  g.check("drag and drop, like the party: the beard dropped on his head snaps there and stays (silly), counting for nothing", r.silly.stacks.head.join() === "beard" && r.silly.meter === 0, r.silly);
+  g.check("dragging a piece off him takes it: the beard moved from his head to his chin fills a third", r.moved.stacks.head.length === 0 && r.moved.stacks.chin.join() === "beard" && Math.abs(r.moved.meter - 1 / 3) < 1e-9, r.moved);
+  g.check("a piece dropped on the panel goes back on it", r.back.onPanel && r.back.stacks.body.length === 0 && Math.abs(r.back.meter - 2 / 3) < 1e-9 && r.back.step === "dress", r.back);
+  g.check("↺ in the dress-up starts it again, empty, the view still open", r.reset.open && r.reset.step === "dress" && empty(r.reset.stacks) && r.reset.pieces === 3, r.reset);
+  g.check("all three on their own spots: the meter full and the ta-da, then he is dressed and the story goes on (BLEAT · Mops next)", r.full.meter === 1 && r.full.tada && !r.after.open && r.after.costume === true && ["dressed", "practice"].includes(r.after.step) && r.after.steps.includes("dressed"), { full: r.full, after: r.after });
 }
-const thingOf = (w) => (w.match(/(beard|boomerangs|jacket)/) || [])[1];
+{
+  // the same with a real finger: a touch drag from the panel onto him
+  const { page, errors } = await g.open("?beat=pickup:dress", PHONE);
+  await page.evaluate(() => window.__ss.lockedReady);
+  await page.evaluate(() => { for (let i = 0; i < 12; i++) window.__ss.tick(0.05); });
+  const t0 = await page.evaluate(() => window.SSQ.beat("ch1-pickup").dressTargets());
+  const p = t0.pieces.find((q) => q.id === "horns"),
+    to = t0.spots.head;
+  await page.touchscreen.touchStart(p.x, p.y);
+  for (let k = 1; k <= 8; k++) await page.touchscreen.touchMove(p.x + ((to.x - p.x) * k) / 8, p.y + ((to.y - p.y) * k) / 8);
+  await page.touchscreen.touchEnd();
+  const t1 = await page.evaluate(() => window.SSQ.beat("ch1-pickup").dressTargets());
+  await page.close();
+  dressRuns.push({ errors });
+  g.check("a finger's touch drag puts the boomerangs on his head", t1.stacks.head.join() === "horns" && Math.abs(t1.meter - 1 / 3) < 1e-9, t1.stacks);
+}
 g.check(
-  "combine fix 2: at every dress-up step (and after ↺ there) the chip names the same thing as the big button: beard, then boomerangs, then jacket",
-  dressRuns.every((r) => r.seen.length === 3 && r.seen.every((x) => /^Squatch: put on /.test(x.chip) && /^PUT ON · /.test(x.button) && thingOf(x.chip) === thingOf(x.button)) && r.seen.map((x) => thingOf(x.button)).join() === "beard,boomerangs,jacket"),
-  dressRuns.map((r) => r.seen),
+  "the pickup dress-up uses the party closet's own code (dress-up.js layout, pointer, draw) with pickup day's kit, and its old tap-and-tap close-up is gone",
+  /dressUp\.layout\(w, h, COSTUME_KIT\)/.test(src("pickup.js")) && /dressUp\.pointer\(/.test(src("pickup.js")) && /dressUp\.draw\(/.test(src("pickup.js")) && /export const COSTUME_KIT/.test(src("pickup-art.js")) && !/drawDressCloseup|costumeSpotAt|DRESS\.shelf/.test(src("pickup.js") + src("pickup-art.js")),
 );
 // Brian 2026-11-29: "I like the boomerangs." The TOYS box shows two toy boomerangs; Squatch's disguise draws them as a
 // prop on his head (disguise-art.js), never the older program's `horns` option; the beard he wears is Mops's own beard

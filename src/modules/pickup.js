@@ -25,7 +25,7 @@
  *        their backs (the robots solid, their cones catch).
  *   56   in the vent room (its locked picture): Mops comes in; "They open every crate now." / "But goats walk right
  *        through." / "So make me a goat."; the snip with no close-up ("Take it. You need it more."); PICK UP · boomerangs at
- *        the TOYS box, PICK UP · jacket at Mops's caddy, the dress-up (tap a piece, tap him; "Disguised enough"); BLEAT ·
+ *        the TOYS box, PICK UP · jacket at Mops's caddy, the dress-up (the party closet's full-screen drag and drop, dress-up.js; "Disguised enough"); BLEAT ·
  *        Mops three times; "Two goats." in the shiny steel panel; the optional Infinite Nerf in the TOYS box (fix 80).
  *   57   (cut, round 9 fix 76) they leave by the big vent into the bay as two goats.
  *   58   the bay: the week's box comes down the ramp, PICK UP · box (Mops takes the mail); at the arch the robot's cone:
@@ -64,6 +64,8 @@ const PK_ON_RAMP = Object.freeze(["goship", "claw", "board", "scanning", "peel",
 import { pickupWords } from "./pickup-lines.js";
 import { PK_HOME, PK_HALL, PK_HALLWAY, PK_BAY, PK_BAY_PICKUP, PK_BAY_GONE, PK_SIGHT, PK_PACE, PK_CRATE, ROUTE_PUSH, COSTUME, PK_OFFICE, PK_HOLD, PK_VENT } from "./pickup-place.js";
 import { pictureCutout } from "./picture-cutout.js";
+import * as dressUp from "./dress-up.js";
+import { openFullScreen, closeFullScreen, fullScreenOpen } from "./fullscreen.js";
 import { drawDisguisedSquatch, disguiseDrawn } from "./disguise-art.js";
 import { drawToyBoomerangs, drawInfiniteNerf, drawNerfCloseup, NERF_CLOSE_BOX, drawCleaningCaddy, drawShinyPanel, drawToyRecorder } from "./pickup-vent-art.js";
 import { thingsInFrontOf, VENT_BASELINES } from "./room-model.js";
@@ -78,7 +80,7 @@ import { FLY_SECONDS, starCountAt } from "./party-dance-stars.js";
 import { plus } from "./party-dance-art.js";
 import { pictureThingBox, drawnBoxKept } from "./drawn-bounds.js";
 import { eggOn, eggYields, eggFree, eggDoubleTap } from "./egg-run.js";
-import { pkHomePicture, drawFloorPatch, drawPkCrate, drawBucket, drawPuddle, drawSnackBag, drawNewRobotBits, drawScanLine, drawArchLight, drawPaleSquare, drawWallPatch, drawDressCloseup, drawCostumePiece, drawBrochureCorner, COSTUME_PIECES, DRESS, costumeSpotAt, drawCrayonCloseup, drawTagBox, drawShipAway, drawPhotoCorner, drawTapeScreen, drawHold, drawBiteCloseup, drawLidView } from "./pickup-art.js";
+import { pkHomePicture, drawFloorPatch, drawPkCrate, drawBucket, drawPuddle, drawSnackBag, drawNewRobotBits, drawScanLine, drawArchLight, drawPaleSquare, drawWallPatch, drawCostumePiece, drawBrochureCorner, COSTUME_PIECES, COSTUME_KIT, costumeDressed, drawCrayonCloseup, drawTagBox, drawShipAway, drawPhotoCorner, drawTapeScreen, drawHold, drawBiteCloseup, drawLidView } from "./pickup-art.js";
 import { OFFICE_PANELS } from "./escape-office-art.js";
 import { drawPassengerCase, drawMailboxEyes, drawSnippedBeard, drawGoatBeard, drawCrew } from "./pickup-people-art.js";
 import { setMopsBeardLook } from "./mops-beard.js";
@@ -148,9 +150,8 @@ const PK_ROUTES = Object.freeze({ push: ROUTE_PUSH });
 const PK_WALK_CHIP = Object.freeze({ push: "chip-push" });
 // (round 9, fix 76: the vent room's steps the player controls, and their goal lines, for coming back from the Nerf)
 const PK_VENT_CHIP = Object.freeze({ horns: "chip-horns", jacket: "chip-get-jacket", ventout: "chip-vent-out" });
-// The dress-up's chip names the piece the big button puts on next (CLAUDE.md prompts: the chip and the button name the
-// same next step; before, the chip said "put on the spare jacket" while the button said PUT ON · beard).
-const PK_DRESS_CHIP = Object.freeze({ beard: "chip-wear-beard", horns: "chip-wear-horns", jacket: "chip-jacket" });
+// (Brian 2026-12-08: "no need for individual instructions on putting on boomerangs, etc. - obvious to just put on all
+// 3": the dress-up has no goal line and no PUT ON button; it is the party closet's full-screen drag and drop)
 
 // His crate as it is drawn on the push (round 9, fix 70: the crate bed's look, the same in every room).
 const PK_PUSHED_LOOK = Object.freeze({ bed: true, label: true, bucket: true });
@@ -986,8 +987,7 @@ export function createPickup(bridge) {
   function pickJacket() {
     sfx("grab");
     L().got.jacket = true;
-    go("dress", { cu: "dress", dress: { on: {}, held: "" } });
-    control(dressChip());
+    startDress();
   }
   // (round 9, fix 80: the Infinite Nerf in the TOYS box, optional: a close-up, two foam balls fired and sucked back up,
   // Squatch's line, a tap closes it; the step he was on goes on)
@@ -1032,33 +1032,73 @@ export function createPickup(bridge) {
     Object.assign(l, { cu: "nerf", nerfAt: e.time(), nerfSeen: true });
     e.queue([wait(0.6), ...sayP("sq", "sq-infinite-nerf"), e.tapWait(), e.run(() => ((L().cu = ""), go(back), control(PK_VENT_CHIP[back])))]);
   }
-  // the dress-up: a tap on a piece takes it, a tap on him puts it on the body spot nearest the tap (silly results
-  // allowed: horns on his chin stay there, and the meter fills only for a piece on its own spot)
-  const dressRight = (st) => COSTUME_PIECES.filter((p) => st.on[p.id] === p.spot).length;
-  // the piece the big button puts on next (wearNext), and the chip that names it
-  const dressNext = (st) => COSTUME_PIECES.find((q) => st.on[q.id] !== q.spot);
-  const dressChip = () => {
-    const p = L().dress && dressNext(L().dress);
-    return p ? PK_DRESS_CHIP[p.id] : "chip-jacket";
-  };
-  function wearPiece(id, spot) {
-    const l = L(),
-      st = l.dress;
-    for (const k of Object.keys(st.on)) st.on[k] === spot && k !== id && delete st.on[k];
-    st.on[id] = spot;
-    st.held = "";
-    sfx("grab");
-    dressRight(st) === COSTUME_PIECES.length ? dressed() : chip(dressChip());
+  // The dress-up (Brian 2026-12-08: "the way he puts on clothes should be the same as how it's done for party - it's
+  // not normal drag and drop now"): the party closet's own full-screen dress-up (dress-up.js) with pickup day's kit
+  // (pickup-art.js COSTUME_KIT): drag a piece from the panel and drop it on him, it snaps to the spot nearest the drop
+  // (silly results allowed: boomerangs on his chin stay there, and the meter fills only for a piece on its own spot);
+  // drag one off to take it back. No goal line and no button (Brian 2026-12-08: "no need for individual instructions
+  // on putting on boomerangs, etc. - obvious to just put on all 3"). With all three on their own spots: a ta-da hop,
+  // then he is dressed. The outfit lives in the state (l.dress), so ↺ (a restart) brings back the empty dress-up.
+  const DRESS_TADA = 0.6; // the ta-da hop's length (seconds), as the party's
+  let dressView = null; // { outfit (the l.dress it is showing), drag, pop, tada }
+  function startDress() {
+    go("dress", { cu: "dress", dress: dressUp.newOutfit(COSTUME_KIT) });
+    control("");
+    openDress();
   }
-  // the big button puts the next piece on its own spot (for a keyboard, or a kid who presses it)
-  function wearNext() {
-    const p = dressNext(L().dress);
-    p && wearPiece(p.id, p.spot);
+  const dressLayout = () => {
+    const o = fullScreenOpen();
+    return o ? dressUp.layout(o.size().w, o.size().h, COSTUME_KIT) : null;
+  };
+  // the view follows the state's outfit: a restart puts a fresh one in the state, and the view starts over with it
+  const dressSt = () => {
+    const l = live();
+    if (!l || !l.dress || !dressView) return null;
+    if (dressView.outfit !== l.dress) Object.assign(dressView, { outfit: l.dress, drag: null, pop: null, tada: 0 });
+    return dressView;
+  };
+  function openDress() {
+    dressView = { outfit: L().dress, drag: null, pop: null, tada: 0 };
+    openFullScreen({
+      label: "dress-up",
+      // holding ↺ restarts the dress-up with nothing on (the page's ↺ is under the full-screen view)
+      restart: () => E().restartPart && E().restartPart(),
+      // (the keys that would walk him in the room under the view do nothing while it is open)
+      key: (code) => /^(Arrow|Key[WASD]$|Space$|Enter$)/.test(code),
+      draw(ctx, w, h, t) {
+        const st = dressSt();
+        if (!st) return;
+        const Ld = dressUp.layout(w, h, COSTUME_KIT);
+        st.pop && (st.pop.t -= 1 / 60);
+        dressUp.draw(ctx, Ld, st, t, Math.min(1, st.tada));
+      },
+      pointer(kind, x, y) {
+        const st = dressSt(),
+          Ld = dressLayout();
+        if (!st || !Ld || st.tada > 0) return;
+        const r = dressUp.pointer(st, Ld, kind, x, y);
+        // (the party's sounds: a piece goes on, and the ta-da when he is dressed)
+        r === "wear" && sfx("pickup");
+        r === "wear" && costumeDressed(st.outfit) && (psound.one("tada"), (st.tada = 0.001));
+      },
+    });
+  }
+  // every frame: the view is open exactly while the dress-up is (a restart, a jump or the end closes it); the ta-da
+  // hop runs on the game's clock, and when it ends he is dressed
+  function dressViewTick(l, dt) {
+    const st = dressSt();
+    if (st && st.tada > 0 && (st.tada += (dt || 0) / DRESS_TADA) >= 1) return dressed();
+    const want = !!(l && l.step === "dress" && l.cu === "dress" && l.dress);
+    const o = fullScreenOpen(),
+      ours = !!o && !!dressView && o.el && o.el.getAttribute("aria-label") === "dress-up";
+    if (want && !ours) openDress();
+    else if (!want && dressView) ((dressView = null), ours && closeFullScreen());
   }
   function dressed() {
     const e = E();
+    dressView = null;
+    closeFullScreen();
     busy();
-    sfx("pickup");
     e.set("costumeOn", true);
     go("dressed", { cu: "", bleats: 0 });
     e.queue([wait(0.6), e.run(() => (go("practice"), control("chip-bleat")))]);
@@ -1502,6 +1542,7 @@ export function createPickup(bridge) {
       e = E();
     // (the toy tape's song ends with the vent room, a restart, or its own end: baby-voice.js keeps it outside the state)
     if (bridge.babyNow && bridge.babyNow() === "singing" && !(l && l.tapeOn && e.room() === "duct")) bridge.stopBaby();
+    dressViewTick(l, dt);
     if (!l) {
       if (driving && e) ((driving = ""), e.playAs("squatch"));
       return;
@@ -1570,10 +1611,6 @@ export function createPickup(bridge) {
     if (!l || !e.get("ctrl")) return [];
     if (l.step === "note" && l.cu === "box") return [{ ...hot("pk-note", "button-note", readNote), thing: NOTE_BOX }];
     if (l.step === "packnote" && l.cu === "box") return [{ ...hot("pk-pack-note", "button-pack-note", packNote), thing: BOX_INNER }];
-    if (l.step === "dress" && l.cu === "dress") {
-      const p = dressNext(l.dress);
-      return p ? [hot("pk-wear", "button-wear-" + p.id, wearNext)] : [];
-    }
     if (l.step === "tape" && l.cu === "tape") {
       const id = l.tape.next,
         [verb, cap] = pickupWords(TAPE_BUTTON[id]).split(" · ");
@@ -1929,7 +1966,7 @@ export function createPickup(bridge) {
       sp && (out.mark = markBox(ctx, sp.thing, t, 6, undefined, front));
       out.next = sp ? sp.id : "";
     }
-    if (l.cu === "dress") out.dress = drawDressCloseup(ctx, e, l.dress, t);
+    if (l.cu === "dress") out.dress = { meter: COSTUME_KIT.meter(l.dress), full: !!fullScreenOpen() };
     if (l.cu === "nerf") out.nerfCu = drawNerfCloseup(ctx, t - (l.nerfAt || 0));
     return out;
   }
@@ -1995,7 +2032,7 @@ export function createPickup(bridge) {
     l.cu === "box" && l.step === "packnote" && !(l.cover > 0) && (drew.mark = markBox(ctx, BOX_INNER, t));
     // fix 79: the snip in the room: stroking his beard (eyes wet), turned away, the long beard held out, the hug
     if (room === "closet" && ["stroke", "tosnip", "snipped"].includes(l.step)) drew.snipMoment = snipMoment(ctx, l, m, moScale(room), t);
-    if (l.cu === "dress") drew.dress = drawDressCloseup(ctx, e, l.dress, t);
+    if (l.cu === "dress") drew.dress = { meter: COSTUME_KIT.meter(l.dress), full: !!fullScreenOpen() };
     if (l.cu === "crayon") (drawCrayonCloseup(ctx, t - l.cuAt), (drew.crayon = true));
     if (l.keepFly) drew.keepFly = drawKeepFly(ctx, l);
   }
@@ -2198,22 +2235,7 @@ export function createPickup(bridge) {
       return true;
     }
     if (l.cu === "bite" && l.step === "bite") return (biteCake(), true);
-    if (l.cu === "dress" && l.step === "dress") {
-      const st = l.dress,
-        i = DRESS.shelf.findIndex((p) => Math.hypot(x - p.x, y - p.y) <= DRESS.r);
-      if (i >= 0 && !st.on[COSTUME_PIECES[i].id]) return ((st.held = COSTUME_PIECES[i].id), sfx("grab"), true);
-      // a piece on him back to the shelf: tap it while holding nothing
-      if (!st.held) {
-        const k = COSTUME_PIECES.find((p) => st.on[p.id] && Math.hypot(x - costumeSpotAt(st.on[p.id]).x, y - costumeSpotAt(st.on[p.id]).y) < 60);
-        k && (delete st.on[k.id], chip(dressChip()));
-        return true;
-      }
-      if (x > 400) {
-        const spot = ["head", "chin", "body"].sort((a, b) => Math.hypot(x - costumeSpotAt(a).x, y - costumeSpotAt(a).y) - Math.hypot(x - costumeSpotAt(b).x, y - costumeSpotAt(b).y))[0];
-        wearPiece(st.held, spot);
-      }
-      return true;
-    }
+    // (the dress-up is a full-screen view: its taps go to the view, never here)
     return true;
   }
 
@@ -2329,7 +2351,7 @@ export function createPickup(bridge) {
       if (step === "snip") return costume();
       if (step === "horns") return (go("horns"), control("chip-horns"));
       if (step === "jacket") return (go("jacket"), control("chip-get-jacket"));
-      if (step === "dress") return (go("dress", { cu: "dress", dress: { on: {}, held: "" } }), control(dressChip()));
+      if (step === "dress") return startDress();
       if (step === "practice") return (go("practice", { bleats: 0 }), control("chip-bleat"));
       return ventOut();
     }
@@ -2521,6 +2543,24 @@ export function createPickup(bridge) {
     },
     /** Tests: the places. */
     place: Object.freeze({ PK_HOME, PK_HALL, PK_HALLWAY, PK_BAY, PK_VENT, ES_DOORS, PK_SIGHT }),
+    /**
+     * Tests and the robot: the dress-up's pieces on the panel, his spots, and what is on each, in page pixels, while
+     * it is open (as the party's dressTargets). `spot` on a piece is its own spot.
+     */
+    dressTargets() {
+      const l = live(),
+        Ld = dressLayout();
+      if (!l || !l.dress || !Ld || !dressView || l.step !== "dress") return null;
+      return {
+        pieces: Ld.slots.filter((q) => !dressUp.worn(l.dress, q.id)).map((q) => ({ id: q.id, x: q.x, y: q.y, w: q.w, spot: COSTUME_PIECES.find((p) => p.id === q.id).spot })),
+        sq: { x: Ld.sq.x, y: Ld.sq.y, scale: Ld.sq.scale },
+        spots: Object.fromEntries(Object.keys(COSTUME_KIT.spots).map((n) => [n, dressUp.spotAt(Ld, n)])),
+        meter: COSTUME_KIT.meter(l.dress),
+        stacks: Object.fromEntries(Object.keys(COSTUME_KIT.spots).map((n) => [n, (l.dress[n] || []).slice()])),
+        meterBox: { x0: Ld.meter.x0, x1: Ld.meter.x1, title: Ld.meter.title, y: Ld.meter.y, size: Math.max(20, Math.round(Ld.h * 0.03)) },
+        tada: dressView.tada,
+      };
+    },
     /** Tests: the state, what the last frame drew, the steps so far. */
     debug() {
       const l = L();

@@ -132,10 +132,8 @@ const report = await page.evaluate(async (chips) => {
     "Squatch: sneak into the big vent": { pk: "tovent", walk: true, look: [851, 220] },
     "Squatch: get the boomerangs from the toy box": { pk: "horns", thing: true },
     "Squatch: get the spare jacket from Mops's things": { pk: "jacket", thing: true },
-    "Squatch: put on the spare jacket": { pk: "dress", closeUp: true },
-    // (combine fix 2: the dress-up's chip names the piece the big button puts on next)
-    "Squatch: put on the beard": { pk: "dress", closeUp: true },
-    "Squatch: put on the boomerangs": { pk: "dress", closeUp: true },
+    // (Brian 2026-12-08: the dress-up has no goal line; it is the party closet's full-screen drag and drop. The older
+    // program's scene Q8 chip in src/game/12-ch1-redesign.js is empty too)
     "Squatch: practice your bleat": { pk: "practice" },
     "Squatch: go out through the vent": { pk: "ventout", walk: true, look: [87, 360] },
     "Squatch: pick up the box": { pk: "pickbox", thing: true },

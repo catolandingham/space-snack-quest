@@ -206,6 +206,8 @@ const st = () =>
       mopoffWash: window.SSQ && window.SSQ.beat("ch1-escape") && window.SSQ.beat("ch1-escape").mopoffWash ? window.SSQ.beat("ch1-escape").mopoffWash() : null,
       // The party's full-screen dress-up (src/modules/party.js): the pieces in the closet and the body spots.
       dress: window.SSQ && window.SSQ.beat("ch1-party") ? window.SSQ.beat("ch1-party").dressTargets() : null,
+      // Pickup day's dress-up, the same full-screen drag and drop (Brian 2026-12-08): pieces, spots, each piece's own spot.
+      pkDress: window.SSQ && window.SSQ.beat("ch1-pickup") && window.SSQ.beat("ch1-pickup").dressTargets ? window.SSQ.beat("ch1-pickup").dressTargets() : null,
       placed: ss.placedSpots().map((s) => ({ id: s.id || "", verb: s.verb || "", cap: s.cap || "", x: Math.round(s.x || 0), y: Math.round(s.y || 0), r: s.r || 0 })),
       // Furniture, plus Mops: the game does not let Squatch walk through him. (Not in the party hall: the party draws
       // that room itself, Mops is not in it until closing time, and then he is one of the party's own solids. A Mops who
@@ -487,7 +489,7 @@ while (now() < MAX_S) {
     continue;
   }
   const pk = s.party ? [s.party.scene, s.party.alarm, s.party.song, s.party.done, s.party.close, s.party.bag, !!s.party.card, s.polaroid].join(":") : "";
-  const key = [s.scene, s.room, s.chip, s.mops, s.zoomKey, s.pressKey, done.size, seen.caught.length, s.dress ? JSON.stringify(s.dress.outfit) : "", pk].join("|");
+  const key = [s.scene, s.room, s.chip, s.mops, s.zoomKey, s.pressKey, done.size, seen.caught.length, s.dress ? JSON.stringify(s.dress.outfit) : "", s.pkDress ? JSON.stringify(s.pkDress.stacks) : "", pk].join("|");
   if (key !== lastKey) ((lastKey = key), (lastChange = GT), progress++);
   if (GT - lastChange > 75) {
     end = "stuck";
@@ -540,6 +542,17 @@ while (now() < MAX_S) {
       await page.touchscreen.touchEnd();
       await sleep(350);
     }
+    continue;
+  }
+  // Pickup day's dress-up: drag each piece from the panel onto its own spot on Squatch, with a finger.
+  if (s.pkDress && s.pkDress.pieces.length) {
+    const piece = s.pkDress.pieces[0],
+      to = s.pkDress.spots[piece.spot];
+    say(s, `DRESS: drag ${piece.id} to ${piece.spot}`);
+    await page.touchscreen.touchStart(piece.x, piece.y);
+    for (let k = 1; k <= 8; k++) (await page.touchscreen.touchMove(piece.x + ((to.x - piece.x) * k) / 8, piece.y + ((to.y - piece.y) * k) / 8), await sleep(30));
+    await page.touchscreen.touchEnd();
+    await sleep(350);
     continue;
   }
   // The party's dance fills the screen: he taps the spot that glows on Squatch (the dance notes where it is).

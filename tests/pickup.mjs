@@ -264,6 +264,16 @@ const run = await page.evaluate(
       const dr = d().drew || {};
       st.snipped && n.room === "duct" && (out.snipVent = out.snipVent || !!dr.snipMark);
       seen[st.step] = seen[st.step] || { room: n.room, cu: st.cu, chip: n.ch1Chip, mark: !!dr.mark, mirror: dr.mirror, dress: dr.dress && dr.dress.meter, tape: dr.tape && dr.tape.next, crew: dr.crew, place: st.place, loose: dr.loose, at: { x: Math.round(n.sq.x), y: Math.round(n.sq.y) } };
+      // the dress-up (the party closet's full-screen drag and drop, Brian 2026-12-08): each piece dragged onto its own spot
+      const dt = st.step === "dress" && B.dressTargets();
+      if (dt) {
+        const cv = document.querySelector('canvas[aria-label="dress-up"]'),
+          ev = (type, p) => cv.dispatchEvent(new PointerEvent(type, { clientX: p.x, clientY: p.y, pointerId: 7, bubbles: true })),
+          pc = dt.pieces[0];
+        if (pc) (ev("pointerdown", pc), ev("pointermove", dt.spots[pc.spot]), ev("pointerup", dt.spots[pc.spot]), out.acts.push("DRESS " + pc.id + " · " + pc.spot));
+        for (let j = 0; j < 4; j++) tick();
+        continue;
+      }
       // (nothing to press yet, e.g. the week's box still coming down the ramp: wait a moment)
       if (!ss.spotsNow().some((q) => q && (q.r > 0 || q.box) && !q.extra)) {
         for (let j = 0; j < 4; j++) tick(0.1);
@@ -320,10 +330,10 @@ g.check("55 (D; fix 73): the held moment: the stamp read as written, \"ONE BOX. 
 g.check("55 (fix 72): after the stamp's \"LOADING.\", another robot says the stamp \"SOUNDS GROSS.\", its bubble over that robot", run.said.indexOf(W["robot-ars-gross"]) === run.said.indexOf(W["bot-ars-loading"]) + 1 && W["robot-ars-gross"] === FAMILY.FADED + " SOUNDS GROSS." && run.grossBy && run.grossBy !== "new0", { by: run.grossBy });
 g.check("55 (fix 73): the idea in three lines, \"They open every crate now.\" / \"But goats walk right through.\" / \"So make me a goat.\"; none of the hair lines", [W["sq-open-every"], W["mops-goats-through"], W["sq-make-goat"]].every((w) => run.said.includes(w)) && run.said.indexOf(W["sq-open-every"]) + 2 === run.said.indexOf(W["sq-make-goat"]) && ![W["sq-hair-through"], W["sq-they-looked"], W["mops-need-goat"]].some((w) => run.said.includes(w)), run.end);
 g.check("56 (fix 79): no SNIP button in the playthrough; \"Take it. You need it more.\" is said", !run.acts.includes("SNIP · beard") && run.said.includes(W["mops-take-beard"]));
-g.check("56: the dress-up's big button puts on the beard, the horns, the jacket; BLEAT · Mops three times", ["PUT ON · beard", "PUT ON · boomerangs", "PUT ON · jacket", "BLEAT · Mops"].every((a) => run.acts.includes(a)) && run.acts.filter((a) => a === "BLEAT · Mops").length === 3, run.acts);
+g.check("56 (Brian 2026-12-08): the dress-up is the party closet's drag and drop, no PUT ON buttons: the beard, the boomerangs and the jacket dragged on; BLEAT · Mops three times", ["DRESS beard · chin", "DRESS horns · head", "DRESS jacket · body", "BLEAT · Mops"].every((a) => run.acts.includes(a)) && !run.acts.some((a) => /^PUT ON · (beard|boomerangs|jacket)/.test(a)) && run.acts.filter((a) => a === "BLEAT · Mops").length === 3 && run.seen.dress && run.seen.dress.chip === "", run.acts);
 g.check("56: \"More bleat. Less roar.\" answers his roar; the shiny panel: \"Two goats.\"", [W["sq-bleat-1"], W["mops-less-roar"], W["sq-cant-bleat"], W["mops-goat-today"], W["mops-close-enough"], W["mops-two-goats"], W["mops-not-one"]].every((w) => run.said.includes(w)));
 g.check("74 (round 9): after the mailbox Mops leads the robots to the bay's far left; they face him (backs to the big vent); then \"Squatch: sneak into the big vent\", the robots solid", run.lead.step === "tovent" && run.lead.chip === W["chip-to-vent"] && run.lead.mops < 400 && run.lead.bots.every((b) => b.x < 520 && Math.abs(b.a - Math.PI) < 0.01) && run.lead.robotsSolid === run.lead.bots.length, run.lead);
-g.check("76 (round 9): through the big vent into the vent room; the three lines and the snip there; PICK UP · boomerangs at the toy box, PICK UP · jacket at Mops's things, the dress-up; \"Two goats.\" in the shiny panel (the two of them in it); out by the big vent to the bay as two goats; no beat 57 (no last walk, no guests, no plate)", run.ventRoom.room === "duct" && run.ventRoom.place === "vent" && run.acts.indexOf("PICK UP · boomerangs") >= 0 && run.acts.indexOf("PICK UP · jacket") > run.acts.indexOf("PICK UP · boomerangs") && run.acts.indexOf("PUT ON · beard") > run.acts.indexOf("PICK UP · jacket") && run.panel && run.panel.show && run.seen.ventout && run.seen.ventout.room === "duct" && run.seen.pickbox && run.seen.pickbox.room === "hangar" && run.costume === true && !run.seen.lastwalk && !run.acts.includes("LOOK · plate") && ![W["guest-hi-57"], W["guest-other-mops"], W["sq-came"], W["mops-good-wall"]].some((w) => run.said.includes(w)), { vent: run.ventRoom, panel: run.panel, out: run.seen.ventout, acts: run.acts });
+g.check("76 (round 9): through the big vent into the vent room; the three lines and the snip there; PICK UP · boomerangs at the toy box, PICK UP · jacket at Mops's things, the dress-up; \"Two goats.\" in the shiny panel (the two of them in it); out by the big vent to the bay as two goats; no beat 57 (no last walk, no guests, no plate)", run.ventRoom.room === "duct" && run.ventRoom.place === "vent" && run.acts.indexOf("PICK UP · boomerangs") >= 0 && run.acts.indexOf("PICK UP · jacket") > run.acts.indexOf("PICK UP · boomerangs") && run.acts.indexOf("DRESS beard · chin") > run.acts.indexOf("PICK UP · jacket") && run.panel && run.panel.show && run.seen.ventout && run.seen.ventout.room === "duct" && run.seen.pickbox && run.seen.pickbox.room === "hangar" && run.costume === true && !run.seen.lastwalk && !run.acts.includes("LOOK · plate") && ![W["guest-hi-57"], W["guest-other-mops"], W["sq-came"], W["mops-good-wall"]].some((w) => run.said.includes(w)), { vent: run.ventRoom, panel: run.panel, out: run.seen.ventout, acts: run.acts });
 g.check("58 (outside play check): once the scan says PROCEED., the goal line moves to the ramp with the button (\"Squatch: climb the ramp\")", run.seen.ramp && run.seen.ramp.chip === W["chip-ramp"], run.seen.ramp);
 g.check("58: PICK UP · box, the robot's \"TWO GOATS?\", BLEAT · robot, PRESS · beard, CLIMB · ramp", ["PICK UP · box", "BLEAT · robot", "PRESS · beard", "CLIMB · ramp"].every((a) => run.acts.includes(a)) && run.said.includes(W["bot-two-goats"]), run.acts);
 g.check("58 (fixes 81, 82): Mops walks into the arch (no GO · ship): \"GOAT. PROCEED.\", the robot's \"WE WILL NOTE...\", his \"My beard is not company equipment.\"; none of the removed lines; then the scanner in three bubbles", run.acts.includes("WALK · pk-go-ship") && !run.acts.includes("GO · ship") && [W["scan-goat"], W["bot-company-equipment"], W["mops-beard-not-equipment"], W["scan-hair-58"], W["scan-probably"], W["scan-proceed"], W["sq-weent"]].every((w) => run.said.includes(w)) && run.said.indexOf(W["scan-goat"]) < run.said.indexOf(W["bot-company-equipment"]) && !["HAND OVER YOUR TOOL.", "It's attached.", "A BEARD IS NOT A MOP."].some((w) => run.said.includes(w)), run.acts);
@@ -365,12 +375,12 @@ const more = await page2.evaluate(() => {
     for (let i = 0; i < 4; i++) tick(); // (the step's start is saved on its first frame with control)
     const at = { x: Math.round(n.sq.x), y: Math.round(n.sq.y) };
     step === "label" && (S().packed.label = true);
-    step === "dress" && (S().dress.on = { beard: "chin" });
+    step === "dress" && (S().dress.chin = ["beard"]);
     step === "tape" && (S().tape.next = "zoom");
     n.sq.x += 40;
     ss.sectionReset();
     for (let i = 0; i < 4; i++) tick();
-    out.restart[step] = { step: S().step, ctrl: n.ctrl, back: Math.round(n.sq.x) === at.x && Math.round(n.sq.y) === at.y, label: S().packed.label, dress: S().dress ? Object.keys(S().dress.on).length : 0, next: S().tape ? S().tape.next : "" };
+    out.restart[step] = { step: S().step, ctrl: n.ctrl, back: Math.round(n.sq.x) === at.x && Math.round(n.sq.y) === at.y, label: S().packed.label, dress: S().dress ? ["head", "chin", "body"].reduce((k, s) => k + (S().dress[s] || []).length, 0) : 0, next: S().tape ? S().tape.next : "" };
   }
   // the steps he does not control go back to the last one he did (pickup.js PK_RESTART_TO)
   for (const [step, from] of [["stroke", "snip"], ["emptied", "snacks"], ["watch", "push"], ["held", "sneak"], ["led", "tovent"], ["mirror", "practice"], ["climbing", "ramp"], ["crewdown", "hide"], ["found", "crewbleat"]]) {
