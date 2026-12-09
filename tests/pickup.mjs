@@ -262,7 +262,7 @@ const run = await page.evaluate(
       if (!st || !B.active()) break;
       ss.drawFrame();
       const dr = d().drew || {};
-      st.snipped && n.room === "duct" && (out.snipVent = out.snipVent || !!dr.snipMark);
+      st.snipped && n.room === "duct" && (out.snipVent = out.snipVent || dr.mopsBeardLen === 0.5);
       seen[st.step] = seen[st.step] || { room: n.room, cu: st.cu, chip: n.ch1Chip, mark: !!dr.mark, mirror: dr.mirror, dress: dr.dress && dr.dress.meter, tape: dr.tape && dr.tape.next, crew: dr.crew, place: st.place, loose: dr.loose, at: { x: Math.round(n.sq.x), y: Math.round(n.sq.y) } };
       // (nothing to press yet, e.g. the week's box still coming down the ramp: wait a moment)
       if (!ss.spotsNow().some((q) => q && (q.r > 0 || q.box) && !q.extra)) {
@@ -337,7 +337,7 @@ g.check("60 (round 9, fix 53): the tape shows the Mop-Off first: \"They went ove
 g.check("58 (r6 7:46): the beard slips off in the room, no close-up", run.slipSeen === true && !run.slipCu, { slip: run.slipSeen, cu: run.slipCu });
 g.check("61: OPEN · box, BITE · cake, \"No fizz.\", the call, HIDE · crate, \"Found him.\", \"He's with me.\"", ["OPEN · box", "BITE · cake", "HIDE · crate"].every((a) => run.acts.includes(a)) && [W["sq-no-fizz"], W["ship-call"], W["ship-wookiee"], W["sq-sasquatch"], W["crew-found"], W["mops-with-me"], W["crew-both-off"]].every((w) => run.said.includes(w)), run.acts);
 g.check("61 (r6 9:15, F): the crew member walks down the stairs (\"Out of the way, goat.\"); the player is Mops: BLEAT · crew, \"Nice try.\", then the lid", run.acts.includes("BLEAT · crew") && run.seen.crewbleat && run.seen.crewbleat.chip === W["chip-crew"] && [W["crew-out-of-way"], W["crew-nice-try"], W["crew-found"]].every((w) => run.said.includes(w)) && run.said.indexOf(W["crew-nice-try"]) < run.said.indexOf(W["crew-found"]), run.seen.crewbleat);
-g.check("Chapter 2 plants (pending): PACK · snacks after the bucket; the snipped beard's ragged end drawn in the vent room; the crew takes the beard and horns (the jacket stays)", run.bagOnFloor && run.snacksPacked && run.snipVent === true && run.stripped === true, { bag: run.bagOnFloor, packed: run.snacksPacked, snip: run.snipVent, stripped: run.stripped });
+g.check("Chapter 2 plants (pending): PACK · snacks after the bucket; the snipped beard drawn at half length in the vent room; the crew takes the beard and horns (the jacket stays)", run.bagOnFloor && run.snacksPacked && run.snipVent === true && run.stripped === true, { bag: run.bagOnFloor, packed: run.snacksPacked, snip: run.snipVent, stripped: run.stripped });
 g.check("the end of Chapter 1: the tally card", run.tally === true, run.end);
 // every bubble and card shown is a pickup line (or a piece of one), the Guardian note's or the frame's words
 // (escape-lines.js), a switch card, or the chapter's own end; nothing else is said
