@@ -288,8 +288,21 @@ function beatPlay(c,kind,dur,rest){
   if(kind==='nod') return play(c,dur,t=>RIGMOTION.nodOnce(t,who),keep);
   if(kind==='shake') return play(c,dur,t=>RIGMOTION.shakeOnce(t,who),keep);
   if(kind==='ocean'){
-    const args=c===mo?['mo5a','mo5b','mo5c']:['sq5a','sq5b','sq5c'];
-    return play(c,dur,t=>{const f=MOTION.ocean(t,...args); if(!f.spr)f.spr=c.base; return f;}, rest||(c===mo?'mo5b':'sq5b'));
+    if(c===sq){
+      // loop 15: sq6c2 and sq6c1 (arm out, then a little higher) differ by about 7 screen px
+      // at phone width, and the 2 px bob is under a pixel, so the hand did not read as a wave.
+      // One rise and fall per pulse, cresting on sq6: the next real pose, same open hand, still
+      // out to the side and clearly higher. Not the cut-out arm (that piece does not join the
+      // shoulder). Mops stays on MOTION.ocean. Right arm is the same pictures, mirrored.
+      const waveSpr=t=>{
+        const crest=Math.sin(Math.min(1,Math.max(0,t))*Math.PI);
+        const name=crest<0.42?'sq6c2':crest<0.80?'sq6c1':'sq6';
+        return state.waveSide==='R'?name+'~':name;
+      };
+      return play(c,dur,t=>({spr:waveSpr(t)}), rest||waveSpr(0));
+    }
+    const args=['mo5a','mo5b','mo5c'];
+    return play(c,dur,t=>{const f=MOTION.ocean(t,...args); if(!f.spr)f.spr=c.base; return f;}, rest||'mo5b');
   }
   if(kind==='pinch'){const p=c===mo?'mo2':(state.pinchSide==='R'?'sq2r':'sq2'); return play(c,dur,t=>{const f=MOTION.pinch(t,p); if(!f.spr)f.spr=p; return f;}, p);}
   if(kind==='scratch'){const p=c===mo?'mo3':'sq3'; return play(c,dur,t=>{const f=MOTION.scratch(t,p); if(!f.spr)f.spr=p; return f;}, p);}
@@ -1173,7 +1186,8 @@ function drawRig(key,f){
   }
   ctx.restore();
 }
-// move 5 ocean wave with the arm OUT (real art sq6c2/sq6c1: arm out level / a little higher), mirrored for the right arm
+// move 5 hold, and any leftover sq5 frame: arm OUT (sq6c2 level, sq6c1 a little higher), mirrored for the right arm.
+// The wave itself (beatPlay 'ocean') rises through those two and crests on sq6. See loop 15.
 const WAVE5={sq5a:'sq6c2',sq5b:'sq6c1',sq5c:'sq6c2'};
 function drawChar(c,now){
   if(c.hidden) return;
