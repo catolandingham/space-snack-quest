@@ -23,7 +23,7 @@ const SHOTS = process.env.SSQ_SHOTS || "";
 SHOTS && mkdirSync(SHOTS, { recursive: true });
 
 // ---------- the words, without a browser ----------
-g.check("Isfred's two lines are Brian's own words, approved", W["isfred-thorough"] === "Wow, you're really not doing a thorough job." && W["isfred-headquarters"] === "I'm going to post an issue to headquarters." && ["isfred-thorough", "isfred-headquarters"].every((id) => line(id).status === "approved" && /2026-11-28/.test(line(id).source) && line(id).who === "official"));
+g.check("Isfred's two lines are Brian's own words, approved", W["isfred-thorough"] === "Wow, you're really not doing a thorough job." && W["isfred-headquarters"] === "I'm going to post an issue to your bosses." && ["isfred-thorough", "isfred-headquarters"].every((id) => line(id).status === "approved" && /2026-11-28/.test(line(id).source) && line(id).who === "official"));
 g.check("he comes in by the bay's left door and goes out the same way", IM.ISFRED_MOPOFF.way[0].x < 0 && IM.ISFRED_MOPOFF.way.at(-1).x < 470, IM.ISFRED_MOPOFF.way);
 
 const { page, errors } = await g.open("?beat=escape", { width: 390, height: 844, isMobile: true, hasTouch: true });
@@ -138,7 +138,7 @@ const l2 = await run(`
   for (let i = 0; i < 60; i++) tick();
   return { text, glow, waits: n.cur === was };
 `);
-g.check("his second line, word for word: \"I'm going to post an issue to headquarters.\" (no glow now; it waits for NEXT)", l2.text === W["isfred-headquarters"] && l2.glow === 0 && l2.waits, l2);
+g.check("his second line, word for word: \"I'm going to post an issue to your bosses.\" (no glow now; it waits for NEXT)", l2.text === W["isfred-headquarters"] && l2.glow === 0 && l2.waits, l2);
 await shot("3-isfred-headquarters.png");
 
 const out = await run(`

@@ -124,13 +124,13 @@
 ## Isfred comes by after the Mop-Off and says he will post an issue to headquarters (Brian, 2026-11-28 and 2026-12-08, feat/isfred-sees-mopoff)
 
 - Brian, 2026-11-28 5:24 PM, Snack Quest Chat, on the robots finishing early and congratulating themselves: "maybe actually Isfred should come by at that moment, see them, and say, wow, you're really not doing a thorough job. I'm going to post an issue to headquarters or something. Maybe it's not right then. Think about if it fits there or better somewhere else." It sat on no list (audit 2026-12-08, M7). Asked on 2026-12-08, he said: "Do it!"
-- Lines (approved, his own words, quoted): Isfred, "Wow, you're really not doing a thorough job." then "I'm going to post an issue to headquarters." ("or something" left off). Each waits for NEXT. No other new words.
+- Lines (approved, his own words, quoted): Isfred, "Wow, you're really not doing a thorough job." then "I'm going to post an issue to your bosses." (Brian on PR #217, 2026-12-08, asked "headquarters" or "the bosses": "your bosses"). Each waits for NEXT. No other new words.
 - Where it sits: back in the bay after GO ON, right after the robots brag ("ROBOTS: 6 SECONDS.", "THE BOSSES ONLY COUNT FAST."), before their news ("Enjoy it, goat."). The tortoise and the hare: they count fast, he looks at how clean. He walks in by the bay's left door, stops at the robots' end of the floor facing their side, says the two lines and walks back out. About 7 seconds. Mops turns to watch him and says nothing.
 - What he sees: the room's picture of the robots' side after their one pass, the grey streaks along their lanes and the two sticky spots they smeared wider (`escape-mopoff.js` ROBOT_SMEARS). Those two smears glow soft white while his first line is up (the thing it names). Corners are not what he points at, so draft PR #212 (the robots clean corners too) does not change this.
 - What he knows: he brought the robots in on Day 2 as helpers. He does not know about the order form, so a minute later Mops still guesses "Must be Isfred. The manager." The player has just seen otherwise, which sets up the office scene's "I never ordered a replacement!" (R54).
 - Squatch is at home (the player is Mops), so nobody in the bay can see him and Isfred shows no cone.
 - Code: `src/modules/isfred-mopoff.js` (the walk, the drawing, his bubble's place); escape.js has three small hooks (buzzer, drawBay, speakerAt). Test: `tests/isfred-mopoff.mjs`.
-- Held for Brian: "headquarters" is his word here; every other line in the game says "the bosses" for HQ since 2026-11-28. No SKIP: the shared SKIP rule is being built on `feat/ball-guards-skip`.
+- No SKIP: the shared SKIP rule is being built on `feat/ball-guards-skip`.
 
 ## Five removed hall jokes come back: the snack tin, the bucket secret and the hallway plaque (Brian, 2026-12-08, Snack Quest Chat, feat/hall-jokes-back-five)
 - Brian was shown all 17 lines removed by accident in 29e72eb5 (N17; the pick sheet with stills, where each was and its old code, last at commit 2dfe6ffc) and picked "1, 2, 13, 14, 16". The words are the originals, word for word. The rest stay out.
