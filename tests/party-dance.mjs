@@ -388,10 +388,19 @@ const still = (page, name) => page.screenshot({ path: join(OUT, name + ".png") }
   g.check("no page errors in the dance", errors.length === 0, errors);
   // he comes back: the dance opens at the speed he reached
   // (the game's clock is still the test's: it ticks until the DANCE button is offered again, then presses it)
-  await talkTo(page, "teal");
+  // The page's own clock is stopped, so talkTo's real-time wait never moves the game. Stand beside her and tick.
+  await page.evaluate(() => {
+    const p = window.__ss.op.ch1PartyNow,
+      who = p.people.teal;
+    Object.values(p.people).forEach((q) => ((q.task = q.task === "octopus" ? q.task : ""), (q.wait = 9999)));
+    window.__ss.op.sq.x = who.x - 66;
+    window.__ss.op.sq.y = who.y + 6;
+  });
+  await runUntil(page, "(d, p, n) => !!(n.act && n.act.verb === 'TALK' && n.act.cap === 'dancer')", 3);
+  await page.evaluate(() => (window.__ss.actionDown(), window.__ss.actionUp()));
   await runUntil(page, "(d) => !!d", 2);
   s = await st(page);
-  g.check("coming back, the dance opens at the speed he reached (1.9 seconds a spot)", s.d.level === 2 && s.d.secs === 1.9, [s.d.level, s.d.secs]);
+  g.check("coming back, the dance opens at the speed he reached (1.9 seconds a spot)", !!(s.d && s.d.level === 2 && s.d.secs === 1.9), s.d && [s.d.level, s.d.secs]);
   await page.close();
 }
 {
