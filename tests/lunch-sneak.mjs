@@ -168,7 +168,7 @@ const run = !registered
         const snap = (name) => {
           ss.drawFrame();
           const d = beat.debug();
-          out.at[name] = { room: n.room, step: st().step, ch1Step: n.ch1Step, ctrl: !!n.ctrl, chip: ss.chipNow(), offer: offer(), cur: n.cur ? n.cur.k : "", sq: { x: n.sq.x, y: n.sq.y }, pose: st().pose, bag: st().bag, pie: st().pie, pies: st().pies, drew: d.drew ? JSON.parse(JSON.stringify(d.drew)) : null };
+          out.at[name] = { room: n.room, step: st().step, ch1Step: n.ch1Step, ctrl: !!n.ctrl, chip: ss.chipNow(), offer: offer(), cur: n.cur ? n.cur.k : "", sq: { x: n.sq.x, y: n.sq.y }, pose: st().pose, bag: st().bag, drew: d.drew ? JSON.parse(JSON.stringify(d.drew)) : null };
           ss.chipNow() && out.chips.push(ss.chipNow());
           offer() && out.buttons.push(offer());
           return out.at[name];
