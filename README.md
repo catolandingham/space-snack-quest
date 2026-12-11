@@ -3,27 +3,28 @@
 
 | Lines | Heading |
 | --- | --- |
-| 44–54 | # Space Snack Quest |
-| 55–66 | ## Hit Balloon (side game, not in Chapter 1) |
-| 67–76 | ## Spacesuit Parkour (in Chapter 1's party) |
-| 77–343 | ## Chapter 1 redesign (on main) |
-| 344–358 | ## Music credits |
-| 359–389 | ## Source and build |
-| 390–401 | ## Debug link |
-| 402–409 | ## Automatic checks |
-| 410–413 | ## Screen fit |
-| 414–439 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 440–451 | ## Scene 1 morning |
-| 452–455 | ## SKIP on the sing-along |
-| 456–459 | ## The morning's new order and lines that move on by themselves |
-| 460–463 | ## Chapter 1 kid robot |
-| 464–480 | ## Phase 1: kitchen and diner clarity |
-| 481–493 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 494–507 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 508–517 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 518–535 | ## Progression tests |
-| 536–562 | ## Left as they were |
+| 45–55 | # Space Snack Quest |
+| 56–67 | ## Hit Balloon (side game, not in Chapter 1) |
+| 68–77 | ## Spacesuit Parkour (in Chapter 1's party) |
+| 78–344 | ## Chapter 1 redesign (on main) |
+| 345–359 | ## Music credits |
+| 360–390 | ## Source and build |
+| 391–402 | ## Debug link |
+| 403–410 | ## Automatic checks |
+| 411–414 | ## Screen fit |
+| 415–440 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 441–452 | ## Scene 1 morning |
+| 453–456 | ## SKIP on the sing-along |
+| 457–460 | ## The morning's new order and lines that move on by themselves |
+| 461–464 | ## Chapter 1 kid robot |
+| 465–481 | ## Phase 1: kitchen and diner clarity |
+| 482–494 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 495–508 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 509–518 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 519–536 | ## Progression tests |
+| 537–563 | ## Left as they were |
 <!-- /section-index -->
+2026-12-11 (Chapter 2 file removed, branch `cursor/ch2-retire-40b0`, draft, do not merge until Brian says yes; stacked on the ride): `src/game/20-ch2.js` is gone. Its world and the shared cones and restarts are in `src/game/25-capture.js`. Nothing a player sees changes. End note: `docs/later/CH2-END-NOTE.md`. The soup-price pin's file path moved. The prices are still 30 and 30. Publish this branch and open `index.html`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 2 ride, branch `cursor/ch2-ride-40b0`, draft, do not merge until Brian says yes; stacked on the note and the bell): they board Zip's pretzel ship, then the Chapter 2 tally starts Leg 2. The new line is PROPOSED: "Zip's pretzel ship. That's our ride." Publish `index.html` from this branch. Test: `tests/ch2-ride.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 2 search and soup note, branch `cursor/ch2-search-40b0`, draft, do not merge until Brian says yes; stacked on the diner): Mops writes the soup note before Squatch finds it. The song lure is the pump bell. A win on the bell still boards the old ship, which the next step replaces. Test: `tests/ch2-search.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 2 diner and kitchen, branch `cursor/ch2-diner-40b0`, draft, do not merge until Brian says yes; stacked on the lot): once Squatch is in the kitchen, Dish Rush plays. He washes. Mops cooks. Gloop looks in. ORDERS is dark ink. The orange NEXT on a ticket is a dark mark (PROPOSED). The extra COOK button on the picture is gone, and the cook's hand no longer covers the tickets. On a preview, get Squatch into the kitchen, or the wash starts the piece. Test: `tests/ch2-diner.mjs`. Docs match main: yes. Not yet played by a person.
@@ -362,7 +363,7 @@ The game's source is in `src/`. `index.html` is build output: never edit it by h
 
 - `src/game/` is the game, in pieces the build joins in name order. Each piece starts with one comment line saying what it holds:
   `00-core.js` (sound, title, drawing helpers, the story queue, spots), `10-ch1.js` and `11-ch1-hall.js` (Chapter 1, in two parts), `15-ch1-scene1.js` (Chapter 1's reset, the hand-overs to the morning and party modules, the calendar close-up, and the older free play's cones; the morning is `src/modules/morning.js`, the party night `src/modules/party.js`),
-  `20-ch2.js`, `30-ch3.js`, `40-ch4.js` (one per chapter),
+  `20` is gone: Chapter 2's gas stop, diner and kitchen, and the cones and restarts every chapter uses, now live in `25-capture.js`. The lot, the dishes, the note, the bell and the ride are modules. `30-ch3.js`, `40-ch4.js` (one per chapter),
   `50-story-frame.js` (the story update every chapter shares), `60-frame-draw.js` (the frame update and the main draw),
   `90-input-shell.js` (keys, taps, the debug link, `window.__ss`, the page and touch controls). The pieces are cut from one function,
   so no piece runs on its own; read them as one file in that order.
@@ -392,7 +393,7 @@ The last part is a line where the old name appears. Each rename is recorded in `
 Add these to the address of `index.html` to jump into the game. Without them, nothing changes.
 
 - `?ch=2` starts Chapter 2 from the title, even if it is still locked.
-- `?ch=2&phase=wash1` starts Chapter 2, then jumps to that checkpoint (the same table Reset section uses, `applyG` in `src/game/20-ch2.js`).
+- `?ch=2&phase=wash1` starts Chapter 2, then jumps to that checkpoint (the same table Reset section uses, `applyG` in `src/game/25-capture.js`).
 - `?scene=P3` starts that scene's chapter, then opens the scene.
 - `&debug=1` shows a line under the game, updated four times a second: chapter, scene, phase, room, who you control, pose, the prompt, the button label, the chip, security, and the kitchen warn and peek timers. The Copy button copies it. The backtick key hides and shows it.
 - `?ship=1`, `?ship=2` or `?ship=3` opens that ride between chapters, on a preview or on this computer. The live site (squatch.onrender.com) ignores it. PROPOSED.

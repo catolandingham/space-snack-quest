@@ -11,7 +11,7 @@ import { startGame, root, sleep } from "./game-page.mjs";
 const g = await startGame({ port: 9120, name: "ch2-diner" });
 const SHOTS = process.env.SSQ_SHOTS || join(root, "tests", "out", "ch2-diner");
 mkdirSync(SHOTS, { recursive: true });
-const kitchen = readFileSync(join(root, "src", "game", "20-ch2.js"), "utf8");
+const kitchen = readFileSync(join(root, "src", "game", "25-capture.js"), "utf8");
 g.check("the old kitchen no longer paints an orange NEXT or a second COOK button", !kitchen.includes('g("NEXT"') && !kitchen.includes('g("COOK"') && kitchen.includes('g("ORDERS", 650, 72, 16, "#1e2430"'));
 
 const { ctx, page, errors } = await g.open("?ch=1", { width: 390, height: 844 });

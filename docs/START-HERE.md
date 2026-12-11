@@ -70,14 +70,14 @@ Do this, and only this, until the list is empty or Brian redirects you.
 | Chapter 1 scene 1 (start, song, Mops walking out, peek) | `src/game/15-ch1-scene1.js` |
 | Older Chapter 1 scenes (O and S names); a few pieces are still used, but scene 1 itself is in `15-ch1-scene1.js` | `src/game/10-ch1.js`, `11-ch1-hall.js` |
 | Walking, tapping, solid furniture | `src/game/00-core.js` (`walkTap`, `oh`) |
-| Getting caught and where a part starts over | `src/game/25-capture.js` (`CH1_CHECKPOINTS`), `20-ch2.js` (`reSec`) |
+| Getting caught and where a part starts over | `src/game/25-capture.js` (`CH1_CHECKPOINTS`, `reSec`) |
 | Goal bar, stars, faces | `src/game/80-hud.js` |
 | Big button, stick, test hooks (`window.__ss`) | `src/game/90-input-shell.js` |
 | Drawing the picture | `src/game/60-frame-draw.js` |
-| Sight cones (used by every chapter, but filed in Chapter 2's file) | `src/game/20-ch2.js` (`seenCone`) |
+| Sight cones (used by every chapter) | `src/game/25-capture.js` (`seenCone`) |
 | Every decision Brian has made | `docs/DECISIONS.md` (this wins when docs disagree) |
 
-Files `10` to `14` are Chapter 1, `20` Chapter 2, `30` Chapter 3, `40` Chapter 4; the rest are shared by all chapters. About 200 shared pieces are misfiled in chapter files, most in `20-ch2.js`. Move them only as step 3 says, never all at once.
+Files `10` to `14` are Chapter 1, `25-capture.js` holds Chapter 2's world plus the shared cones and restarts, `30` Chapter 3, `40` Chapter 4; the rest are shared by all chapters.
 
 Open any scene in a browser with `index.html?scene=Q4&debug=1`. Chapter 1 from the top is `?ch=1`.
 
