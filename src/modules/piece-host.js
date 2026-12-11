@@ -1,0 +1,155 @@
+/**
+ * Opens a side-built piece inside the game (startPiece), the same idea as the ship's startLeg.
+ *
+ * The piece keeps its own play, its own SKIP (bottom left) and its own words. Squatch and Mops
+ * are drawn by the game's drawers (piece-cast.js), never by the copy inside the piece file.
+ * Nothing here starts during Chapter 1 unless a test or a preview asks for a piece by name.
+ * The live site ignores ?piece=, the same way it ignores ?ship= and ?beat=.
+ */
+import { menuScreen } from "./menu-screen.js";
+import { shipSoundOn } from "./ship-trip.js";
+import { pieceMopsLook, pieceScale, pieceSquatchLook } from "./piece-cast.js";
+
+/** Pieces the game may open. Later chapters add their pages here. The cast check is the proof that the drawers are the game's. */
+export const PIECES = Object.freeze({
+  "cast-check": "pieces/cast-check.html",
+});
+
+const LIVE = "squatch.onrender.com";
+let openPiece = null;
+let asked = false;
+
+function storyReady(api) {
+  const engine = api.engine && api.engine();
+  return engine && typeof engine.drawSquatch === "function" && typeof engine.drawMopsOn === "function" ? engine : null;
+}
+
+function pieceLiveSite() {
+  try {
+    return (location.hostname || "") === LIVE;
+  } catch (e) {
+    return false;
+  }
+}
+
+/**
+ * Replace the piece page's drawers with the game's, before the piece's startPiece runs.
+ * The old functions stay on the page so a test can see they were not called.
+ */
+export function installPieceCast(win, engine) {
+  const log = [];
+  win.__pieceCastLog = log;
+  win.__pieceOwnDrawSquatch = win.drawSquatch;
+  win.__pieceOwnDrawMops = win.drawMops;
+  win.drawSquatch = function pieceCastSquatch(ctx, x, y, size, mood) {
+    log.push("squatch");
+    const look = pieceSquatchLook(mood);
+    const k = pieceScale(size, "squatch");
+    if (look.ball && engine.ball && engine.ball.drawOn) engine.ball.drawOn(ctx, x, y, k);
+    else engine.drawSquatch(ctx, x, y, k, { f: look.f, walk: look.walk, eyes: look.eyes || undefined, horns: false, goatBeard: false });
+  };
+  win.drawMops = function pieceCastMops(ctx, x, y, size, mood) {
+    log.push("mops");
+    const look = pieceMopsLook(mood);
+    engine.drawMopsOn(ctx, x, y, pieceScale(size, "mops"), {
+      f: look.f,
+      walk: look.walk,
+      beardLen: look.beardLen,
+      mop: false,
+      eyes: look.eyes || undefined,
+    });
+  };
+  return log;
+}
+
+function closePiece() {
+  if (!openPiece) return;
+  const done = openPiece.onEnd;
+  const frame = openPiece.frame;
+  const result = openPiece.result;
+  openPiece = null;
+  if (frame) frame.remove();
+  menuScreen("piece-host", false);
+  if (typeof done === "function") done(result || { won: false, passed: true, points: 0 });
+}
+
+function beginPiece(api, id, opts) {
+  const file = PIECES[id];
+  const engine = storyReady(api);
+  if (!file || openPiece || !engine) return false;
+  menuScreen("piece-host", true);
+  const frame = document.createElement("iframe");
+  frame.id = "ssq-piece";
+  frame.title = id;
+  frame.src = file + "?host=1";
+  frame.style.cssText = "position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483002;background:#c5d4e8";
+  let started = false;
+  const finish = (res) => {
+    if (!openPiece || openPiece.frame !== frame) return;
+    openPiece.result = res;
+    closePiece();
+  };
+  openPiece = { id, frame, onEnd: opts && opts.onEnd, result: null };
+  const giveUp = () => {
+    if (started || !openPiece || openPiece.frame !== frame) return;
+    finish({ won: false, passed: true, points: 0 });
+  };
+  const wait = window.setTimeout(giveUp, 8000);
+  frame.addEventListener("error", giveUp);
+  frame.addEventListener("load", () => {
+    if (!openPiece || openPiece.frame !== frame) return;
+    window.clearTimeout(wait);
+    const w = frame.contentWindow;
+    const canvas = w && w.document && w.document.querySelector("canvas");
+    if (!w || typeof w.startPiece !== "function" || !canvas) {
+      giveUp();
+      return;
+    }
+    installPieceCast(w, engine);
+    w.SSQ_EMBEDDED = true;
+    started = true;
+    try {
+      w.startPiece(canvas, { onEnd: finish, sound: shipSoundOn });
+    } catch (e) {
+      console.error(e);
+      finish({ won: false, passed: true, points: 0 });
+    }
+  });
+  document.body.appendChild(frame);
+  return true;
+}
+
+function bootPieceQuery(api) {
+  if (asked || openPiece || pieceLiveSite()) return;
+  let q;
+  try {
+    q = new URLSearchParams(location.search);
+  } catch (e) {
+    return;
+  }
+  const id = q.get("piece") || "";
+  if (!PIECES[id]) return;
+  // A chapter or scene link wins. ?piece= is only for opening the piece on its own.
+  if (q.get("ch") || q.get("scene") || q.get("beat") || q.get("ship")) return;
+  if (!storyReady(api)) return;
+  asked = true;
+  beginPiece(api, id, { onEnd: () => {} });
+}
+
+/** Adds startPiece to the bridge, and opens ?piece= on a preview. Called once, before the bridge freezes. */
+export function installPieceHost(api) {
+  api.startPiece = (id, opts) => beginPiece(api, id, opts);
+  api.pieceUp = () => (openPiece ? openPiece.id : "");
+  const music = api.homeMusic;
+  if (!music || typeof music.tick !== "function") return;
+  const orig = music.tick.bind(music);
+  music.tick = function pieceMusicTick(dt) {
+    const out = orig(dt);
+    try {
+      bootPieceQuery(api);
+    } catch (e) {
+      console.error(e);
+    }
+    return out;
+  };
+}
