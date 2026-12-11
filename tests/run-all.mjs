@@ -81,7 +81,7 @@ export function stopTree(child) {
  * Runs one file. timeoutMs stops it and the processes it started.
  * Returns { ok, status, signal, secs }.
  */
-export function runOne(file, { timeoutMs = 23 * 60 * 1000, cwd = root, args = [] } = {}) {
+export function runOne(file, { timeoutMs = 20 * 60 * 1000, cwd = root, args = [] } = {}) {
   return new Promise((resolveOne) => {
     const child = spawn(process.execPath, [file, ...args], {
       cwd,

@@ -80,14 +80,12 @@ const SHORT_FILES = new Set([
   "tools/ci-suite-weights.json",
 ]);
 
-// Seconds of test time to pack into one piece. The job limit is 25 minutes,
-// which leaves room for setup and for one slow suite to run long.
+// Seconds of test time to pack into one piece. The job limit is 20 minutes,
+// which leaves room for setup.
 export const SHARD_BUDGET_SEC = 14 * 60;
 
-// A suite is stopped after this long, even if it is still going.
-// The Chapter 1 robot (ch1-kid-play.mjs) took about 20 minutes on the
-// pull request 224 run, so the cap sits just above that. The job stops at 25.
-export const SUITE_TIMEOUT_CAP_SEC = 23 * 60;
+// A suite is stopped after 20 minutes, even if it is still going. Same cap as the job.
+export const SUITE_TIMEOUT_CAP_SEC = 20 * 60;
 
 const weights = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "ci-suite-weights.json"), "utf8"));
 

@@ -20,4 +20,4 @@ Run every test once. On GitHub, open Actions, choose **check**, and press **Run 
 
 That is the one full run before the change is merged. If the ready check already ran every test, that run counts.
 
-Each piece of the check stops after 25 minutes. A stuck test cannot run for an hour and a half.
+Each piece of the check stops after 20 minutes. A stuck test cannot run for an hour and a half.

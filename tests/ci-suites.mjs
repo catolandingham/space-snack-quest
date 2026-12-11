@@ -104,7 +104,7 @@ const pr224 = [
 check("pull request 224 changed shared files, so every suite runs", chooseSuites(pr224).all);
 
 const cap = timeoutSecFor("ch1-kid-play.mjs");
-check("the long robot suite is allowed its measured time", cap >= 1185 && cap <= SUITE_TIMEOUT_CAP_SEC, cap);
+check("a suite stops at 20 minutes", SUITE_TIMEOUT_CAP_SEC === 20 * 60 && cap === 20 * 60, { cap, SUITE_TIMEOUT_CAP_SEC });
 
 const shards = shardSuites(all);
 const seen = new Map();
@@ -130,8 +130,8 @@ check("a hand run of every suite is there", yml.includes("workflow_dispatch:") &
 check("a draft pull request does not run the jobs", yml.includes("github.event.pull_request.draft == false"));
 check("a job is not forced to run with always()", !/^ {4}if:.*\balways\(\)/m.test(yml));
 for (const name of ["plan", "part", "test"]) {
-  const block = new RegExp(`^  ${name}:\\n(?:    .*\\n)*?    timeout-minutes: 25$`, "m");
-  check(`${name} stops at 25 minutes`, block.test(yml));
+  const block = new RegExp(`^  ${name}:\\n(?:    .*\\n)*?    timeout-minutes: 20$`, "m");
+  check(`${name} stops at 20 minutes`, block.test(yml));
 }
 
 const dir = tmpdir();
