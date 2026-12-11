@@ -90,7 +90,7 @@ const WAITS = {
  * Plays steps in order. Returns { failed, rolls, steps }: failed is null, or
  * { step, say, why, state } for the first step that made no progress for STUCK_MS.
  */
-export async function playRoute(page, input, steps, { log = !!process.env.ROUTE_LOG } = {}) {
+export async function playRoute(page, input, steps, { log = !!process.env.ROUTE_LOG, aside = null } = {}) {
   let rolls = 0;
   const reflex = async (s) => {
     if (!(s.ctrl && !s.blocking && s.button === "ROLL · into a ball")) return false;
@@ -117,7 +117,9 @@ export async function playRoute(page, input, steps, { log = !!process.env.ROUTE_
     if (step.next) {
       const want = step.next;
       for (;;) {
+        if (aside) await aside();
         const s = await look(page);
+        if (want.ship && (await page.$("#ssq-ship-leg"))) return null;
         if (want.panel && s.cur === "panel:" + want.panel) return null;
         if (!want.panel && s.ctrl && !s.blocking && (want.loose || !s.queued) && (!want.phase || s.phase === want.phase) && (!want.scene || s.scene === want.scene)) return null;
         if (s.blocking) await input.next();
@@ -130,6 +132,7 @@ export async function playRoute(page, input, steps, { log = !!process.env.ROUTE_
       const [tx, ty] = step.walk;
       let lastMove = Date.now(), lx = null, ly = null;
       for (;;) {
+        if (aside) await aside();
         const s = await look(page);
         if (await reflex(s)) { lastMove = Date.now(); continue; }
         if (step.until && s.button === step.until && s.ctrl && !s.blocking) { await input.push(0, 0); return null; }
@@ -161,6 +164,7 @@ export async function playRoute(page, input, steps, { log = !!process.env.ROUTE_
       const times = step.times || 1;
       for (let t = 0; t < times; t++) {
         for (;;) {
+          if (aside) await aside();
           const s = await look(page);
           if (await reflex(s)) continue;
           if (s.ctrl && !s.blocking && s.button === step.act) break;
@@ -188,6 +192,7 @@ export async function playRoute(page, input, steps, { log = !!process.env.ROUTE_
       const ok = WAITS[step.wait];
       if (!ok) return stuck(`no wait called ${step.wait}`);
       for (;;) {
+        if (aside) await aside();
         const s = await look(page);
         if (await reflex(s)) continue;
         if (ok(s)) return null;
