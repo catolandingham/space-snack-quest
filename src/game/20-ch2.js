@@ -111,24 +111,31 @@
     function bf(l, o, i = "bot") {
       (n.sparks.push({ x: (n.room === "hall" ? l - B.camX : l) - 58, y: o - 70, t: 2.2, s: "!" }), kV(i, "FUR DETECTED!"), D.alarm());
     }
+    // Chapter 2 only. Other chapters keep the colours in Fh and seenCone. Yellow when his eye is in the drawn cone.
+    function ch2ConeLook(l, o, i, s, q) {
+      if ((n.scene || "")[0] !== "G" || !(window.SSQ && window.SSQ.paintSightCone)) return !1;
+      let py = n.sq.y - (q > 400 ? 50 : 40), seen = !sqAway() && n.sqPose !== "hidden" && n.sqPose !== "ball" && n.sq.x > -100 && vt(n.sq.x, py, l, o, i, s, q);
+      return (window.SSQ.paintSightCone(e, seen, window.SSQ.coneDist(n.sq.x, py, l, o, i, s, q)), !0);
+    }
     function Fh(l, o, i, s, q, d, A) {
       (e.beginPath(),
         e.moveTo(l, o),
         e.arc(l, o, q, i - s, i + s),
         e.closePath(),
-        d === "sec"
-          ? ((e.fillStyle = A ? "rgba(229,40,30,.40)" : "rgba(229,83,61,.32)"),
-            e.fill(),
-            (e.strokeStyle = "rgba(170,30,20,.85)"),
-            (e.lineWidth = 2.5),
-            e.stroke())
-          : ((e.fillStyle = A ? "rgba(229,83,61,.20)" : "rgba(130,160,255,.13)"),
-            e.fill(),
-            e.setLineDash([3, 6]),
-            (e.strokeStyle = "rgba(70,90,160,.6)"),
-            (e.lineWidth = 1.5),
-            e.stroke(),
-            e.setLineDash([])));
+        ch2ConeLook(l, o, i, s, q) ||
+          (d === "sec"
+            ? ((e.fillStyle = A ? "rgba(229,40,30,.40)" : "rgba(229,83,61,.32)"),
+              e.fill(),
+              (e.strokeStyle = "rgba(170,30,20,.85)"),
+              (e.lineWidth = 2.5),
+              e.stroke())
+            : ((e.fillStyle = A ? "rgba(229,83,61,.20)" : "rgba(130,160,255,.13)"),
+              e.fill(),
+              e.setLineDash([3, 6]),
+              (e.strokeStyle = "rgba(70,90,160,.6)"),
+              (e.lineWidth = 1.5),
+              e.stroke(),
+              e.setLineDash([]))));
     }
     function Bl(l, o, i, s, q, d) {
       (conesDrawn.push({ ox: l, oy: o, a: i, half: s, len: q, room: n.room, cam: n.room === "hall" ? B.camX : 0 }),
@@ -156,7 +163,7 @@
         else lo = q;
         e.lineTo(l + cx * lo, o + cy * lo);
       }
-      (e.closePath(), (e.fillStyle = d), e.fill(), stroke && ((e.lineWidth = 3), (e.strokeStyle = stroke), e.stroke()), e.restore());
+      (e.closePath(), ch2ConeLook(l, o, i, s, q) || ((e.fillStyle = d), e.fill(), stroke && ((e.lineWidth = 3), (e.strokeStyle = stroke), e.stroke())), e.restore());
     }
     function Jh() {
       return { ox: ch2.rust.x, oy: 400, a: ch2.rust.f > 0 ? 0.5 : Math.PI - 0.5 };
@@ -2211,16 +2218,8 @@
       ch2.peek > 0 &&
         !x.mops &&
         (seenCone(xt.x, xt.y + 30, 1.95, 0.75, 520, "rgba(229,83,61,.45)"), g("GLOOP", xt.x, 160, 14, "#b91c1c", "center", 800));
-      // R99: while Gloop calls "Order up?", a faint dashed preview shows where her look will land, so a kid
-      // knows to duck before it catches. It is a warning, not a catching cone, so it leaves conesDrawn alone.
-      ch2.warn > 0 &&
-        !(ch2.peek > 0) &&
-        !x.mops &&
-        (e.save(),
-        e.setLineDash([12, 10]),
-        seenCone(xt.x, xt.y + 30, 1.95, 0.75, 520, "rgba(229,83,61,.10)", "rgba(185,28,28,.55)"),
-        conesDrawn.pop(),
-        e.restore());
+      // A preview of where Gloop's look will land. Not a catching cone, so it leaves conesDrawn alone.
+      ch2.warn > 0 && !(ch2.peek > 0) && !x.mops && (seenCone(xt.x, xt.y + 30, 1.95, 0.75, 520, "rgba(229,83,61,.10)", "rgba(185,28,28,.55)"), conesDrawn.pop());
       let s = [];
       s.push({
         y: xe.y,
