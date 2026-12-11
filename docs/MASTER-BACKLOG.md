@@ -3,20 +3,21 @@
 
 | Lines | Heading |
 | --- | --- |
-| 103–109 | # Master backlog |
-| 110–394 | ## Where main is (Chapter 1 redesign) |
-| 395–409 | ## Register |
-| 410–431 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 432–452 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 453–465 | ## Phase 2 (plan section 4, T13 to T18) |
-| 466–488 | ## Phase 1 (plan section 3, T5 to T12) |
-| 489–502 | ## SS40–SS44 |
-| 503–520 | ## Story rows |
-| 521–539 | ## Reset section |
-| 540–553 | ## Still open |
-| 554–557 | ## Chapter 1 replot, recorded and not built |
-| 558–804 | ## Changelog |
+| 104–110 | # Master backlog |
+| 111–395 | ## Where main is (Chapter 1 redesign) |
+| 396–410 | ## Register |
+| 411–432 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 433–453 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 454–466 | ## Phase 2 (plan section 4, T13 to T18) |
+| 467–489 | ## Phase 1 (plan section 3, T5 to T12) |
+| 490–503 | ## SS40–SS44 |
+| 504–521 | ## Story rows |
+| 522–540 | ## Reset section |
+| 541–554 | ## Still open |
+| 555–558 | ## Chapter 1 replot, recorded and not built |
+| 559–805 | ## Changelog |
 <!-- /section-index -->
+2026-12-11 (Chapter 2 diner and kitchen, branch `cursor/ch2-diner-40b0`, draft, do not merge until Brian says yes; stacked on the lot): `src/modules/ch2-diner.js` opens `pieces/dishrush.html` when Squatch reaches the sink. Orders-board fixes are in `src/game/20-ch2.js` (dark ORDERS, no orange NEXT, no picture COOK button, the hand stays off the tickets). Test: `tests/ch2-diner.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 2 lot, branch `cursor/ch2-lot-40b0`, draft, do not merge until Brian says yes; stacked on the shared-pieces draft): arrival, Dodge Rusty (`pieces/dodgerusty.html` via `startPiece`), then the crate to Mars. `src/modules/ch2-lot.js`. The old opening in `src/game/20-ch2.js` hands off and is shorter. Goal chip PROPOSED: "Squatch: cross the lot to the crate". Test: `tests/ch2-lot.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 2 shared pieces, branch `cursor/ch2-shared-host-40b0`, draft, do not merge until Brian says yes; stacked on the ship trip): `startPiece` opens a side piece over the game. Squatch and Mops are the game's drawers (`piece-cast.js`, `piece-host.js`). The proof page is `pieces/cast-check.html` (`?piece=cast-check` on a preview). No Chapter 1 beat changes. `src/game/` is unchanged. The rulebook and the Chapter 2 plan check are in `docs/later/`. Test: `tests/piece-host.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (ship trip, branch `cursor/ship-trip-f027`, draft, do not merge until Brian says yes): a player rides the ship between stops. Leg 1 after Chapter 1's tally (then Chapter 2), Leg 2 after Chapter 2's tally (then Chapter 3), Leg 3 after Chapter 3's tally (then Chapter 4). Pages in `ship/`, opened by `src/modules/ship-trip.js`. Twelve shelf games. In Leg 1's hold the crew rips off the goat disguise (lines and picture APPROVED (Dec 11, 2026)); Squatch is plain on Legs 2 and 3, and the costume switch stays off from Chapter 2 on (a skip or opening Chapter 2 without the ride does the same). Chapter 1 and pickup day still dress him. The ostrich calls `onShipOstrichSecret` (PROPOSED card for Battle Ostriches). The other words are still PROPOSED in `docs/SHIP-TRIP-LINES.md`. Still Brian's: O17 which ship after the gas stop (Leg 2 keeps the gas-stop ship), Reversi's name (stays REVERSI; COOKIE FLIP not used), Mops's line after a SKIP ("The goat stays champion!"). Test: `tests/ship-trip.mjs`. Docs match main: yes. Not yet played by a person.
