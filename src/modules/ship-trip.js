@@ -86,6 +86,17 @@ function prepPiece(win) {
   win.SHIP_DEBUG = /(?:^|[?&])debug=1(?:&|$)/.test(location.search);
 }
 
+/** After the rip, Squatch is plain. The ride's own drawing looks up drawSquatch on the page. */
+function plainSquatch(win) {
+  if (!win || win.__shipPlainSquatch || typeof win.drawSquatch !== "function") return;
+  const orig = win.drawSquatch;
+  win.drawSquatch = function (ctx, x, y, size, mood) {
+    const m = String(mood || "");
+    return orig(ctx, x, y, size, m.split(" ").indexOf("plain") >= 0 ? m : (m + " plain").trim());
+  };
+  win.__shipPlainSquatch = true;
+}
+
 function closePieceAudio(win) {
   const list = win && win.__shipOpenAudio ? win.__shipOpenAudio.slice() : [];
   for (const ac of list) {
@@ -178,6 +189,7 @@ function startShelfGame(id, _canvas, opts) {
   frame.addEventListener("load", () => {
     const w = frame.contentWindow;
     prepPiece(w);
+    if (trip && trip.leg >= 2) plainSquatch(w);
     const canvas = w && w.document && w.document.querySelector("canvas");
     if (!w || typeof w.startShipGame !== "function" || !canvas) {
       finish({ won: false, passed: true, points: 0 });
@@ -226,6 +238,7 @@ function beginShipLeg(leg, onEnd) {
     window.clearTimeout(wait);
     const w = frame.contentWindow;
     prepPiece(w);
+    if (leg >= 2) plainSquatch(w);
     const canvas = w && w.document && w.document.querySelector("canvas");
     if (!w || typeof w.startLeg !== "function" || !canvas) {
       giveUp();

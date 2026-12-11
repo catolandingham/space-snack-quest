@@ -1143,7 +1143,7 @@ function startLeg(canvas, opts) {
     const s = st.sq;
     let m = s.moving ? "walk" : s.mood;
     if (!s.beard && m.indexOf("lap") < 0 && m.indexOf("scratch") < 0) m += " nobeard";
-    return m;
+    return m + " plain"; // the disguise was ripped off on Leg 1; he stays plain from Chapter 2 on
   }
   function moMood() { const m = st.mo; return (m.moving ? "walk" : m.mood) + " " + m.face; }
   function sqHead() { return [fx(st.sq.nx), fy(st.sq.ny) - L.cs * 1.02]; }
@@ -1598,7 +1598,7 @@ function startLeg(canvas, opts) {
     const px = font(L.port ? 28 : 34, 900); ctx.fillStyle = INK; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillText(g.name, W / 2, H * 0.16 + 100 + px * 1.4);
     const cy = H * 0.68;
-    drawSquatch(ctx, W * 0.33, cy, Math.min(L.cs, H * 0.2), "happy");
+    drawSquatch(ctx, W * 0.33, cy, Math.min(L.cs, H * 0.2), "happy plain");
     drawMops(ctx, W * 0.67, cy, Math.min(L.cs, H * 0.2), "think left");
     void t;
     button("done", W / 2 - 80, H * 0.92 - 90, 160, 64, WORDS.done, () => st.game.back({ won: false, passed: true, points: 0 }), { px: 22, kind: "go" });
@@ -1654,7 +1654,7 @@ function startLeg(canvas, opts) {
       const a = clamp((st.t - 0.3) / 0.5, 0, 1);
       ctx.globalAlpha = a;
       drawMops(ctx, 882, 522, 118, "stand left");
-      drawSquatch(ctx, 770, 566, 114, "happy");
+      drawSquatch(ctx, 770, 566, 114, "happy plain");
       ctx.globalAlpha = 1;
     }
     ctx.restore();

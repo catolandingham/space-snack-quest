@@ -24,6 +24,16 @@ Shown only after the hidden ostrich runs. It waits for a tap. Not approved.
 - OPEN BATTLE OSTRICHES (opens https://ostriches.onrender.com, the address Brian kept)
 - STAY ON THE SHIP
 
+## The rip in the hold (Leg 1, PROPOSED lines and picture)
+
+Brian approved the beat on 2026-12-11: in the crate, between "Nice try." and the old "Found him.", a UPS crew member rips off the goat disguise. The words and the flying jacket, horns and beard are still PROPOSED.
+
+- UPS crew: Hold still, goat.
+- Squatch: My disguise!
+- UPS crew: That is no goat. Found him. (this replaces "Found him.")
+
+Squatch is plain after that line, including on Leg 2 and Leg 3. Mops keeps the snipped beard.
+
 ## Where the rides sit
 
 - Leg 1 plays when Chapter 1's tally card is passed, then Chapter 2 begins.

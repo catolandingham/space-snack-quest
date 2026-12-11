@@ -202,6 +202,37 @@ try {
     await ctx.close();
   }
 
+  // The hold cutscene: the rip sits between "Nice try." and the new "Found him." line.
+  {
+    const { page, ctx } = await g.open("?ch=2&debug=1", PHONE, watch);
+    try {
+      const origin = page.url().split("/").slice(0, 3).join("/");
+      await page.goto(origin + "/ship/leg1.html?host=1", { waitUntil: "domcontentloaded" });
+      await page.evaluate(() => {
+        window.SHIP_DEBUG = true;
+        window.__shipLeg = startLeg(document.querySelector("canvas"), { leg: 1, onEnd() {}, onSecret() {} });
+      });
+      const line = async (i) => {
+        await page.evaluate((i) => window.__shipLeg.jumpCut(i), i);
+        await sleep(250);
+        return page.evaluate(() => window.__shipLeg.debug().cut);
+      };
+      const before = await line(21);
+      const rip = await line(22);
+      await sleep(500);
+      const mine = await line(23);
+      const found = await line(24);
+      g.check(
+        "the hold cutscene rips the disguise off between Nice try and Found him",
+        before.text === "Nice try." && rip.text === "Hold still, goat." && rip.who === "crew" && mine.text === "My disguise!" && mine.who === "sq" && found.text === "That is no goat. Found him.",
+        { before, rip, mine, found },
+      );
+    } catch (e) {
+      g.check("the hold cutscene rips the disguise off between Nice try and Found him", false, String(e && e.message ? e.message : e));
+    }
+    await ctx.close();
+  }
+
   // Every shelf game, phone and iPad: it starts, SKIP brings back { passed, not won, no points }.
   {
     const { page, ctx } = await g.open("?ch=2&debug=1", PHONE, watch);

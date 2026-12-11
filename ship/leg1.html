@@ -134,7 +134,9 @@ const WORDS = {
     ["crew", "Out of the way, goat."],                    // (repo)
     ["mops", "Weeee-eenn-nnttt!"],                        // (repo, Mops's bleat)
     ["crew", "Nice try."],                                // (repo)
-    ["crew", "Found him."],                               // (repo)
+    ["crew", "Hold still, goat."],                        // PROPOSED: the rip. The jacket, horns and fake beard fly off
+    ["sq", "My disguise!"],                               // PROPOSED
+    ["crew", "That is no goat. Found him."],              // PROPOSED: replaces "Found him." He is plain from here on
     ["mops", "He's with me."],                            // (repo)
     ["crew", "Then you're both off."],                    // (repo)
   ],
@@ -1303,9 +1305,11 @@ function startLeg(canvas, opts) {
     { place: "hold", focus: 330, crate: "eyes", crew: "stairs", mops: "block" }, // 19 "Out of the way, goat."
     { place: "hold", focus: 330, crate: "eyes", crew: "stop", mops: "block" },   // 20 the bleat
     { place: "hold", focus: 330, crate: "eyes", crew: "stop", mops: "block" },   // 21 "Nice try."
-    { place: "hold", focus: 430, crate: "found", crew: "lid", mops: "side" },
-    { place: "hold", focus: 520, crate: "found", crew: "lid", mops: "side" },
-    { place: "hold", focus: 430, crate: "found", crew: "lid", mops: "side", sad: true },
+    { place: "hold", focus: 460, crate: "found", crew: "lid", mops: "side", rip: true }, // 22 "Hold still, goat." PROPOSED rip
+    { place: "hold", focus: 430, crate: "found", crew: "lid", mops: "side", plain: true }, // 23 "My disguise!"
+    { place: "hold", focus: 430, crate: "found", crew: "lid", mops: "side", plain: true }, // 24 "That is no goat. Found him."
+    { place: "hold", focus: 520, crate: "found", crew: "lid", mops: "side", plain: true },
+    { place: "hold", focus: 430, crate: "found", crew: "lid", mops: "side", sad: true, plain: true },
   ];
   const CUT_IMG = {};
   function cutImg(k) { if (!CUT_IMG[k]) { const im = new Image(); im.src = CUT_ART[k]; CUT_IMG[k] = im; } return CUT_IMG[k]; }
@@ -1329,6 +1333,7 @@ function startLeg(canvas, opts) {
     if (sh.place === "hold" && CUT_SHOTS[i - 1].place !== "hold") c.crewT = 0;
     who === "mops" ? (text === WORDS.bleat ? snd.bleat() : snd.talkMops()) : who === "sq" ? snd.talkSq() : snd.click();
     if (sh.crate === "found" && CUT_SHOTS[i - 1].crate !== "found") snd.lid();
+    if (sh.rip) snd.whoosh();
   }
   function cutTap() {
     const c = st.cut; if (!c || c.t < TUNING.talkTapDelay) return;
@@ -1527,13 +1532,50 @@ function startLeg(canvas, opts) {
     drawMops(ctx, 468, 590, 230, sh.groan ? "groan right" : "think right");
     setHead([468 + 0.25 * 230, 590 - 0.98 * 230, 468 + 0.59 * 230, 590 - 0.66 * 230]);
   }
+  // PROPOSED: the jacket, the two boomerang horns and the fake beard leaving him. Not a new Squatch.
+  function drawRipBits(ctx, x, y, t) {
+    const fly = clamp(t / 0.7, 0, 1);
+    const bits = [
+      { dx: -58, dy: -150, rot: -0.4, kind: "jacket" },
+      { dx: -18, dy: -108, rot: -1.1, kind: "horn", color: "#e23b3b", flip: -1 },
+      { dx: 22, dy: -102, rot: 0.8, kind: "horn", color: "#3d8cf0", flip: 1 },
+      { dx: 52, dy: -48, rot: 0.5, kind: "beard" },
+    ];
+    for (const b of bits) {
+      ctx.save();
+      ctx.translate(x + b.dx * fly, y + b.dy * fly);
+      ctx.rotate(b.rot * fly);
+      ctx.globalAlpha = 1 - fly * 0.15;
+      if (b.kind === "jacket") {
+        rrPath(ctx, -22, -16, 44, 36, 8); fillStroke(ctx, "#3478f6", 3);
+        ctx.fillStyle = "#ffffff"; ell(ctx, -8, -2, 2, 2); ctx.fill(); ell(ctx, -8, 8, 2, 2); ctx.fill();
+      } else if (b.kind === "horn") {
+        ctx.scale(b.flip, 1);
+        ctx.lineCap = "round"; ctx.lineJoin = "round";
+        ctx.beginPath(); ctx.moveTo(-16, 8); ctx.lineTo(0, -16); ctx.lineTo(16, -6);
+        ctx.lineWidth = 8; ctx.strokeStyle = INK; ctx.stroke();
+        ctx.lineWidth = 4; ctx.strokeStyle = b.color; ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(-8, -16); ctx.quadraticCurveTo(-12, 0, -6, 16); ctx.lineTo(0, 12); ctx.lineTo(4, 18); ctx.lineTo(10, 10);
+        ctx.quadraticCurveTo(14, 0, 8, -16); ctx.closePath();
+        fillStroke(ctx, "#f4f5f8", 3);
+      }
+      ctx.restore();
+    }
+  }
   // the hold (the repo's picture), the crate, and the crew member coming down the stairs
   function drawHoldShot(t, c, sh, who, setHead) {
     ctx.fillStyle = "#3a4150"; ctx.fillRect(-2000, -2000, 5000, 5000);
     const im = cutImg("hold"); if (im.complete && im.naturalWidth) ctx.drawImage(im, 0, 0, 960, 640);
     const cx = 480, cy = 600, CS = 150;
-    if (sh.crate === "found") drawSquatch(ctx, cx, cy - 64, CS, sh.sad ? "sad" : "worry"); // peeking up out of it
+    if (sh.crate === "found") {
+      // After "Hold still, goat." the jacket, horns and fake beard are off. PROPOSED rip art.
+      const ripped = sh.plain || sh.sad || (sh.rip && c.t > 0.2);
+      drawSquatch(ctx, cx, cy - 64, CS, (ripped ? "plain " : "") + (sh.sad ? "sad" : "worry"));
+    }
     cutCrate(sh.crate, cx, cy, CRATE_H);
+    if (sh.rip) drawRipBits(ctx, cx, cy - 190, c.t);
     if (sh.sq === "out") drawSquatch(ctx, 320, 590, CS, "worry");
     // the crew member
     let crew = null;
@@ -1542,10 +1584,11 @@ function startLeg(canvas, opts) {
     else if (sh.crew === "lid") crew = [345, 596];
     if (crew) cutSprite("crewR", crew[0], crew[1], 200);
     // Mops: by the crate, in front of it to block the crew, then beside it
-    const mx = sh.mops === "block" ? 375 : sh.mops === "side" ? 655 : 660;
-    const mm = sh.mops === "block" ? (c.i === 20 ? "rear left" : "gloat left") : c.i === 23 ? "talk left" : c.i === 24 ? "groan left" : "talk left";
+    const mx = sh.mops === "block" ? 375 : sh.rip ? 590 : sh.mops === "side" ? 655 : 660;
+    const mm = sh.mops === "block" ? (c.i === 20 ? "rear left" : "gloat left") : c.i === 25 ? "talk left" : c.i === 26 ? "groan left" : "talk left";
     drawMops(ctx, mx, 600, CS, mm);
     if (who === "crew" && crew) setHead([crew[0] - 26, crew[1] - 200, crew[0] + 26, crew[1] - 150]);
+    else if (who === "sq") setHead([cx - 36, cy - 168, cx + 36, cy - 112]);
     else if (who === "mops") setHead([mx - 84, 452, mx - 40, 496]);
   }
 
@@ -1901,6 +1944,7 @@ function startLeg(canvas, opts) {
   // a read-only peek for tests: where things are on screen, the phase, the smallest text drawn
   const api = {
     stop: () => { st.ended = true; stop(); },
+    jumpCut: (i) => { if (!window.SHIP_DEBUG) return; startCut(); cutGo(Math.max(0, Math.min(WORDS.cut.length - 1, i | 0))); },
     debug: () => ({
       phase: st.phase, talked: st.talked, talkI: st.talkI, shelfSeen: st.shelfSeen, gamesPlayed: st.gamesPlayed, bubble: st.bubble && st.bubble.text,
       cut: st.cut && { i: st.cut.i, place: CUT_SHOTS[st.cut.i].place, who: WORDS.cut[st.cut.i][0], text: WORDS.cut[st.cut.i][1], t: st.cut.t }, cutDone: !!st.cutDone,
