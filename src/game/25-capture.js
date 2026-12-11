@@ -1254,8 +1254,14 @@
           v("sq", "Dishes! I'm GREAT at dishes."),
           N(() => {
             let beat = window.SSQ && window.SSQ.beat && window.SSQ.beat("ch2-diner");
-            if (beat && beat.open(() => ((ch2.phase = "wash1"), (ch2.done = 3), (ch2.held = -1), (ch2.jar = 30), J([v("blorp", "*sniff* ...It's SPOTLESS!"), v("gloop", "That goat washes FAST."), v("sq", "She thinks the goat did it.", "whisper"), N(e2)])))) return;
-            ((ch2.phase = "wash1"), (ch2.peekT = 7), n.pulse.add("rail"), (n.ctrl = !0));
+            if (
+              beat &&
+              beat.open(() => ((ch2.phase = "wash1"), (ch2.done = 3), (ch2.held = -1), (ch2.jar = 30), J([v("blorp", "*sniff* ...It's SPOTLESS!"), v("gloop", "That goat washes FAST."), v("sq", "She thinks the goat did it.", "whisper"), N(e2)])))
+            ) {
+              ((ch2.phase = "wash1"), (n.chip = ch2Chip()));
+              return;
+            }
+            ((ch2.phase = "wash1"), (ch2.peekT = 7), n.pulse.add("rail"), (n.ctrl = !0), (n.chip = ch2Chip()));
           }),
         ]));
     }
