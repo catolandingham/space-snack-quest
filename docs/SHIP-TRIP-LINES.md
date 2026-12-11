@@ -1,6 +1,6 @@
 # Ship trip words
 
-Every word on the three rides, copied from the pages in `ship/`. A line marked **PROPOSED** is waiting for Brian's yes. Nothing here is approved just because it is in the game.
+Every word on the three rides, copied from the pages in `ship/`. A line marked **PROPOSED** is waiting for Brian's yes. The three hold lines and the rip picture are APPROVED (Dec 11, 2026). Nothing else here is approved just because it is in the game.
 
 The games' own lines stay in each game file (`ship/tictactoe.html` and the rest), each one marked PROPOSED in that file. They are not repeated here.
 
@@ -24,13 +24,13 @@ Shown only after the hidden ostrich runs. It waits for a tap. Not approved.
 - OPEN BATTLE OSTRICHES (opens https://ostriches.onrender.com, the address Brian kept)
 - STAY ON THE SHIP
 
-## The rip in the hold (Leg 1, PROPOSED lines and picture)
+## The rip in the hold (Leg 1, APPROVED Dec 11, 2026)
 
-Brian approved the beat on 2026-12-11: in the crate, between "Nice try." and the old "Found him.", a UPS crew member rips off the goat disguise. The words and the flying jacket, horns and beard are still PROPOSED.
+Brian approved these lines and the picture on Dec 11, 2026: in the crate, between "Nice try." and the old "Found him.", a UPS crew member rips off the goat disguise. The words and the flying jacket, horns and beard are APPROVED (Dec 11, 2026).
 
-- UPS crew: Hold still, goat.
-- Squatch: My disguise!
-- UPS crew: That is no goat. Found him. (this replaces "Found him.")
+- UPS crew: Hold still, goat. APPROVED (Dec 11, 2026)
+- Squatch: My disguise! APPROVED (Dec 11, 2026)
+- UPS crew: That is no goat. Found him. APPROVED (Dec 11, 2026) (this replaces "Found him.")
 
 Squatch is plain after that line, including on Leg 2 and Leg 3, and in Chapters 2, 3 and 4. Skipping the ride or the cutscene, or opening Chapter 2 without the ride, still leaves the costume off once Chapter 2 starts. Chapter 1 and pickup day still dress him. Mops keeps the snipped beard.
 

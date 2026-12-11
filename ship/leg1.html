@@ -83,7 +83,7 @@ const TUNING = {
   minButtonPx: 48,            // no button is smaller than this (the rule is 44)
 };
 
-/* Every word on screen. All PROPOSED until Brian approves them. */
+/* Every word on screen is PROPOSED until Brian approves it, except the three hold lines and the rip art, which are APPROVED (Dec 11, 2026). */
 const WORDS = {
   card: "Heading for Mars, to find Squatch's family.", // PROPOSED (the repo names the gas stop and Phobos only later: first-mention rule, REVIEW-RULES 20)
   ok: "OK",
@@ -109,7 +109,7 @@ const WORDS = {
   gameWon: "Beginner's luck, kiddo.",
   gameLost: "The goat stays champion!",
   donePlaying: "DONE PLAYING",
-  // The end-of-trip cutscene (Dec 10, Brian's story): one line per tap. All PROPOSED. Lines marked (repo) are the repo's own.
+  // The end-of-trip cutscene (Dec 10, Brian's story): one line per tap. PROPOSED, except the three hold lines, which are APPROVED (Dec 11, 2026). Lines marked (repo) are the repo's own.
   cutNames: { isfred: "Isfred Bar Neshuman", pilot: "UPS", crew: "UPS", speaker: "UPS", mops: "Mops", sq: "Squatch" }, // UPS: the repo's tag for the ship's crew
   cut: [
     ["mops", "Be right back. Goat business."],
@@ -134,9 +134,9 @@ const WORDS = {
     ["crew", "Out of the way, goat."],                    // (repo)
     ["mops", "Weeee-eenn-nnttt!"],                        // (repo, Mops's bleat)
     ["crew", "Nice try."],                                // (repo)
-    ["crew", "Hold still, goat."],                        // PROPOSED: the rip. The jacket, horns and fake beard fly off
-    ["sq", "My disguise!"],                               // PROPOSED
-    ["crew", "That is no goat. Found him."],              // PROPOSED: replaces "Found him." He is plain from here on
+    ["crew", "Hold still, goat."],                        // APPROVED (Dec 11, 2026): the rip. The jacket, horns and fake beard fly off
+    ["sq", "My disguise!"],                               // APPROVED (Dec 11, 2026)
+    ["crew", "That is no goat. Found him."],              // APPROVED (Dec 11, 2026): replaces "Found him." He is plain from here on
     ["mops", "He's with me."],                            // (repo)
     ["crew", "Then you're both off."],                    // (repo)
   ],
@@ -1305,7 +1305,7 @@ function startLeg(canvas, opts) {
     { place: "hold", focus: 330, crate: "eyes", crew: "stairs", mops: "block" }, // 19 "Out of the way, goat."
     { place: "hold", focus: 330, crate: "eyes", crew: "stop", mops: "block" },   // 20 the bleat
     { place: "hold", focus: 330, crate: "eyes", crew: "stop", mops: "block" },   // 21 "Nice try."
-    { place: "hold", focus: 460, crate: "found", crew: "lid", mops: "side", rip: true }, // 22 "Hold still, goat." PROPOSED rip
+    { place: "hold", focus: 460, crate: "found", crew: "lid", mops: "side", rip: true }, // 22 "Hold still, goat." APPROVED (Dec 11, 2026) rip
     { place: "hold", focus: 430, crate: "found", crew: "lid", mops: "side", plain: true }, // 23 "My disguise!"
     { place: "hold", focus: 430, crate: "found", crew: "lid", mops: "side", plain: true }, // 24 "That is no goat. Found him."
     { place: "hold", focus: 520, crate: "found", crew: "lid", mops: "side", plain: true },
@@ -1538,7 +1538,7 @@ function startLeg(canvas, opts) {
     drawMops(ctx, 468, 590, 230, sh.groan ? "groan right" : "think right");
     setHead([468 + 0.25 * 230, 590 - 0.98 * 230, 468 + 0.59 * 230, 590 - 0.66 * 230]);
   }
-  // PROPOSED: the jacket, the two boomerang horns and the fake beard leaving him. Not a new Squatch.
+  // APPROVED (Dec 11, 2026): the jacket, the two boomerang horns and the fake beard leaving him. Not a new Squatch.
   function drawRipBits(ctx, x, y, t) {
     const fly = clamp(t / 0.7, 0, 1);
     const bits = [
@@ -1576,7 +1576,7 @@ function startLeg(canvas, opts) {
     const im = cutImg("hold"); if (im.complete && im.naturalWidth) ctx.drawImage(im, 0, 0, 960, 640);
     const cx = 480, cy = 600, CS = 150;
     if (sh.crate === "found") {
-      // After "Hold still, goat." the jacket, horns and fake beard are off. PROPOSED rip art.
+      // After "Hold still, goat." the jacket, horns and fake beard are off. APPROVED (Dec 11, 2026) rip art.
       const ripped = sh.plain || sh.sad || (sh.rip && c.t > 0.2);
       drawSquatch(ctx, cx, cy - 64, CS, (ripped ? "plain " : "") + (sh.sad ? "sad" : "worry"));
     }

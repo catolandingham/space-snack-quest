@@ -1,4 +1,4 @@
-# Leg 1 — every word on screen (all PROPOSED, waiting for Brian's yes)
+# Leg 1 — every word on screen (PROPOSED, except the three hold lines and the rip picture, APPROVED Dec 11, 2026)
 
 All words live in one place in the file: the `WORDS` object near the top of leg1.html.
 
@@ -49,7 +49,7 @@ SKIP · scene (the SKIP button in the end-of-trip cutscene) — PROPOSED
 DONE PLAYING — PROPOSED
 
 ## The end-of-trip cutscene (one line per tap, 27 taps)
-The lines are in "Review, Dec 10" below, plus the rip Brian approved on 2026-12-11. The new lines and the rip picture are PROPOSED.
+The lines are in "Review, Dec 10" below, plus the rip. The three new lines and the rip picture are APPROVED (Dec 11, 2026).
 Name tags: Isfred Bar Neshuman (repo spelling) · UPS (the ship's speaker and crew, the repo's "ups" speaker) · Mops · Squatch — PROPOSED
 Also on screen: SKIP · scene. (The older 19-line version with "Pilot", "Maybe he ran away?", "Squatch, quick! We gotta hide." and "Weent?" is gone.)
 
@@ -63,7 +63,7 @@ PLAY AGAIN — PROPOSED
 No words appear in the take-off, the landing, the window, the ostrich secret, or on the signs (the NO FUR sign is a picture: a fur tuft crossed out; the gas stop sign is a fuel drop).
 
 
-## Review, Dec 10 (all PROPOSED)
+## Review, Dec 10 (PROPOSED, except lines 23 to 25 and the rip picture, APPROVED Dec 11, 2026)
 - Card: "Heading for Mars, to find Squatch's family." (was "Next stop: the gas stop. Then Mars!"; the repo names the gas stop and Phobos later)
 - Shelf name: STACK FOUR (was FOUR IN A ROW; the game's own title)
 - Cutscene, in order (Dec 10, 4:15 PM: Brian's bathroom/meanwhile/cockpit version, with the best of the real game's beat 61 hold scene merged in). 27 taps after the 2026-12-11 rip:
@@ -89,9 +89,9 @@ No words appear in the take-off, the landing, the window, the ostrich secret, or
   20. UPS crew: Out of the way, goat. (repo)
   21. Mops: Weeee-eenn-nnttt! (repo)
   22. UPS: Nice try. (repo)
-  23. UPS crew: Hold still, goat. PROPOSED (Brian approved the rip here, 2026-12-11: the jacket, horns and fake beard fly off. The picture is PROPOSED.)
-  24. Squatch: My disguise! PROPOSED
-  25. UPS crew: That is no goat. Found him. PROPOSED (replaces the plain "Found him." He is plain from this line on. Mops keeps the snipped beard.)
+  23. UPS crew: Hold still, goat. APPROVED (Dec 11, 2026) (the jacket, horns and fake beard fly off. The picture is APPROVED (Dec 11, 2026).)
+  24. Squatch: My disguise! APPROVED (Dec 11, 2026)
+  25. UPS crew: That is no goat. Found him. APPROVED (Dec 11, 2026) (replaces the plain "Found him." He is plain from this line on. Mops keeps the snipped beard.)
   26. Mops: He's with me. (repo)   27. UPS: Then you're both off. (repo)
 - Cut in this merge (to stay at 25 taps): "Back on the ship..." card (the ringing cockpit already says it), "Maybe he ran away?", "From Employee of the Month? Never!", "Squatch, quick! We gotta hide.", "Weent?".
 - Left out from the repo's hold scene: "They checked their security tapes." (the tape scene already showed it); the cake box ("No fizz." / "The fizzy ones are on Mars." / "Then that's where we're going."): it is the repo's own Chapter 1 moment, and in our cutscene it would stop the rush between "Uh-oh" and hiding.
