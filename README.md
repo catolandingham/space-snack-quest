@@ -454,7 +454,7 @@ Brian, 2026-11-29: the Dog Zylan line comes right after "Party?" and the song st
 
 ## Chapter 1 kid robot
 
-`tests/ch1-kid-play.mjs` plays all of Chapter 1 on a phone-size screen by touch, the way a kid would, from waking up to the score card. It runs with `npm test`. `KID_SIZE=390x844` runs it at another phone size (default 375x812); it measures the big button while its finger is on it too. `npm run kid-video` also saves a video in `tests/out/kid-play/chapter-1.mp4`. Problems it meets that are already listed in `docs/CHAPTER-1-PROBLEMS.md` print as KNOWN; anything new fails the run. That file ranks the Chapter 1 problems, each with its cause and the check that proves the fix. `docs/START-HERE.md` is the one-page handbook for whoever works on the game next.
+`tests/ch1-kid-play.mjs` plays all of Chapter 1 on a phone-size screen by touch, the way a kid would, from waking up to the score card. `npm test` runs that same play as four checks (day 1, day 2, the escape, pickup day), each a few minutes. Running the file itself still plays the four in turn. `KID_SIZE=390x844` runs it at another phone size (default 375x812); it measures the big button while its finger is on it too. `npm run kid-video` also saves a video in `tests/out/kid-play/chapter-1.mp4`. Problems it meets that are already listed in `docs/CHAPTER-1-PROBLEMS.md` print as KNOWN; anything new fails the run. That file ranks the Chapter 1 problems, each with its cause and the check that proves the fix. `docs/START-HERE.md` is the one-page handbook for whoever works on the game next.
 
 ## Phase 1: kitchen and diner clarity
 

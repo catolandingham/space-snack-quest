@@ -14,6 +14,7 @@ import {
   shardSuites,
   suiteNames,
   timeoutSecFor,
+  weightSec,
 } from "../tools/ci-suites.mjs";
 import { runOne } from "./run-all.mjs";
 
@@ -103,20 +104,26 @@ const pr224 = [
 ];
 check("pull request 224 changed shared files, so every suite runs", chooseSuites(pr224).all);
 
-const cap = timeoutSecFor("ch1-kid-play.mjs");
-check("a suite stops at 20 minutes", SUITE_TIMEOUT_CAP_SEC === 20 * 60 && cap === 20 * 60, { cap, SUITE_TIMEOUT_CAP_SEC });
+check("a suite stops at 20 minutes", SUITE_TIMEOUT_CAP_SEC === 20 * 60);
+const robotParts = ["day1", "day2", "escape", "pickup"];
+check(
+  "the robot play is four parts, not one long suite",
+  !all.includes("ch1-kid-play.mjs") && robotParts.every((part) => all.includes(`ch1-kid-play-${part}.mjs`)),
+);
+for (const part of robotParts) {
+  const t = timeoutSecFor(`ch1-kid-play-${part}.mjs`);
+  const w = weightSec(`ch1-kid-play-${part}.mjs`);
+  check(`robot ${part} stops well under 20 minutes`, t < 15 * 60 && w >= 240 && w <= 600, { t, w });
+}
 
 const shards = shardSuites(all);
 const seen = new Map();
 let packed = true;
-let kidAlone = false;
 for (const shard of shards) {
   const names = shard.list.split(" ").filter(Boolean);
-  if (names.length === 1 && names[0] === "ch1-kid-play.mjs") kidAlone = true;
   if (shard.weight > SHARD_BUDGET_SEC && names.length !== 1) packed = false;
   for (const name of names) seen.set(name, (seen.get(name) || 0) + 1);
 }
-check("the long robot suite sits in its own part", kidAlone);
 check("no part is packed past the budget", packed, shards.filter((s) => s.weight > SHARD_BUDGET_SEC && s.list.includes(" ")).map((s) => s.weight));
 check(
   "every suite is in one part",
