@@ -10,19 +10,19 @@
 | 338–352 | ## Music credits |
 | 353–383 | ## Source and build |
 | 384–394 | ## Debug link |
-| 395–402 | ## Automatic checks |
-| 403–406 | ## Screen fit |
-| 407–432 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 433–444 | ## Scene 1 morning |
-| 445–448 | ## SKIP on the sing-along |
-| 449–452 | ## The morning's new order and lines that move on by themselves |
-| 453–456 | ## Chapter 1 kid robot |
-| 457–473 | ## Phase 1: kitchen and diner clarity |
-| 474–486 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 487–500 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 501–510 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 511–528 | ## Progression tests |
-| 529–555 | ## Left as they were |
+| 395–404 | ## Automatic checks |
+| 405–408 | ## Screen fit |
+| 409–434 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 435–446 | ## Scene 1 morning |
+| 447–450 | ## SKIP on the sing-along |
+| 451–454 | ## The morning's new order and lines that move on by themselves |
+| 455–458 | ## Chapter 1 kid robot |
+| 459–475 | ## Phase 1: kitchen and diner clarity |
+| 476–488 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 489–502 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 503–512 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 513–530 | ## Progression tests |
+| 531–557 | ## Left as they were |
 <!-- /section-index -->
 2026-12-08 (Isfred comes by after the Mop-Off, branch `feat/isfred-sees-mopoff`, draft, do not merge until Brian says yes; Brian 2026-11-28, "maybe actually Isfred should come by at that moment, see them, and say, wow, you're really not doing a thorough job. I'm going to post an issue to headquarters", and 2026-12-08, "Do it!"). Back in the bay after the Mop-Off's GO ON, once the robots have said "ROBOTS: 6 SECONDS." and "THE BOSSES ONLY COUNT FAST.", Isfred (his approved drawing, walking as he does in the bay on Day 2) comes in by the left door, stops at the robots' end of the floor facing their side, and says Brian's two lines, "Wow, you're really not doing a thorough job." and "I'm going to post an issue to your bosses." (Brian on PR #217: "your bosses"; each waits for NEXT; the robots' two smeared sticky spots glow soft white during the first). He walks back out, then the robots' news goes on as before. About 7 seconds. Mops turns to watch; Squatch is at home. No other new words, no new art, no yellow. Scene: `src/modules/isfred-mopoff.js`; escape.js has three small hooks. Test: `tests/isfred-mopoff.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-08 (opening card, branch `feat/opening-fur-card`, draft, do not merge until Brian says yes; Brian 2026-12-08 picked "Opening card" for his 2026-11-30 "make it clearer upfront why squatch needs to hide"). A new Chapter 1 now starts with a plain dark card, before the resort card: "On Stormtop Station, fur clogs the air scrubbers. So fur is not allowed. Not even a little." (his words, word for word; `card-fur` in `src/modules/morning-lines.js`, row 21 of docs/MORNING-LINES-FOR-BRIAN.md). NEXT continues; a chapter restart shows it again; ↺ and a mid-chapter load do not. No new art, no yellow. `tests/opening-fur-card.mjs`; `morning-order` and `morning-music` now expect it first. Docs match main: yes.
@@ -396,9 +396,11 @@ For example, `index.html?ch=2&phase=wash1&debug=1` opens the kitchen sink with t
 
 A suite that passes on a Mac and fails on GitHub usually has one of two causes: GitHub's Ubuntu Chrome draws text about 20% wider (so a layout must fit with room to spare: `tests/credits.mjs` checks a 20% and a 30% wider font), or the page is slower and a check read a frame at the wrong moment (a pulse, a fade). Fix the cause; do not loosen the check.
 
-GitHub runs `npm run build`, `npm run check-build`, and `npm test` on every pull request and every push to main (`.github/workflows/pr.yml`). A change counts as passing only when that check is green on GitHub, not when someone says it passed on their machine. The test output (videos and screenshots) is attached to each run for 14 days. The check may run up to 90 minutes (raised from 30 on 2026-11-26, when the full suite began to be cut off before it finished). The test step uses `set -o pipefail`, so a failed suite turns the check red (before 2026-11-15 it did not, and one failure on pull request 51 showed green).
+GitHub runs `npm run build`, `npm run check-build`, and the test suites a change touches (`.github/workflows/pr.yml`). A shared file, such as the walking code or the bridge, runs every suite. A change counts as passing only when that check is green on GitHub, not when someone says it passed on their machine. The test output (videos and screenshots) is attached to each run for 14 days. Each part of the check stops after 25 minutes, so a stuck test cannot run for an hour and a half (the old cap was 90 minutes, raised from 30 on 2026-11-26, and pull request 224 was cut off at that cap while suites were still passing). The test step uses `set -o pipefail`, so a failed suite turns the check red (before 2026-11-15 it did not, and one failure on pull request 51 showed green).
 
-**While GitHub's checks are off (Brian, 2026-11-15):** "Until GitHub's checks run again, run the full test suite before every merge and paste the pass count in the pull request." GitHub stopped running checks on 2026-11-15 because the monthly free minutes ran out or billing needs attention. Until the check runs again, a pull request may be merged only after the full suite (`npm run build && npm run check-build && npm test`) passes on your machine and the result (for example "36 of 36 suites passed") is pasted in a pull request comment, along with Brian's yes.
+A draft pull request does not run the checks. A commit message with `[skip ci]` does not either (GitHub skips those on its own). Paste the results from your own computer in the pull request. Before Brian says yes, run every suite once: Actions, the check workflow, Run workflow. See `CONTRIBUTING.md`.
+
+**While GitHub's checks were off (Brian, 2026-11-15):** the free minutes had run out. Until they ran again, a pull request could be merged only after the full suite passed on a computer and the pass count was pasted in the pull request, along with Brian's yes. The checks run again. Follow the rules above.
 
 ## Screen fit
 
