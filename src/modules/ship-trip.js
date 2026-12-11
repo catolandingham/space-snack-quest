@@ -343,10 +343,40 @@ function bootOnce() {
   if (leg >= 1 && leg <= 3) beginShipLeg(leg, () => jumpToChapter(leg));
 }
 
+function syncOpenSound(win) {
+  const list = win && win.__shipOpenAudio;
+  if (!list) return;
+  const on = shipSoundOn();
+  for (const ac of list) {
+    try {
+      if (!on && ac.state === "running") ac.suspend();
+      else if (on && ac.state === "suspended") ac.resume();
+    } catch (e) {}
+  }
+}
+
+/** While a ride is up, its sound follows the speaker button, including a tap that turns it off. */
+function syncShipSound() {
+  if (typeof document === "undefined") return;
+  const btn = document.getElementById("ss-sound");
+  if (btn && !btn.dataset.shipSound) {
+    btn.dataset.shipSound = "1";
+    btn.addEventListener("click", () => syncShipSound());
+  }
+  for (const id of ["ssq-ship-leg", "ssq-ship-game"]) {
+    const el = document.getElementById(id);
+    if (!el) continue;
+    try {
+      syncOpenSound(el.contentWindow);
+    } catch (e) {}
+  }
+}
+
 function shipWatch() {
   try {
     bootOnce();
     armTally();
+    syncShipSound();
   } catch (e) {
     console.error(e);
   }

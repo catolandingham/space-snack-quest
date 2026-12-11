@@ -23,10 +23,11 @@ html,body{margin:0;height:100%;background:#1c2a55;overflow:hidden;overscroll-beh
   if (!Real || window.__shipAudioGate) return;
   window.__shipAudioGate = true;
   window.__shipOpenAudio = [];
+  function shipMuted() {
+    return typeof window.SHIP_SOUND_ALLOWED === "function" && !window.SHIP_SOUND_ALLOWED();
+  }
   function Gate() {
-    if (typeof window.SHIP_SOUND_ALLOWED === "function" && !window.SHIP_SOUND_ALLOWED()) {
-      throw new DOMException("sound off", "NotAllowedError");
-    }
+    if (shipMuted()) throw new DOMException("sound off", "NotAllowedError");
     const ac = new Real();
     window.__shipOpenAudio.push(ac);
     const close = ac.close.bind(ac);
@@ -35,6 +36,9 @@ html,body{margin:0;height:100%;background:#1c2a55;overflow:hidden;overscroll-beh
       if (i >= 0) window.__shipOpenAudio.splice(i, 1);
       return close();
     };
+    // A tap inside a game must not turn sound back on after the speaker button is off.
+    const resume = ac.resume.bind(ac), suspend = ac.suspend.bind(ac);
+    ac.resume = function () { return shipMuted() ? suspend() : resume(); };
     return ac;
   }
   window.AudioContext = Gate;

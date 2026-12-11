@@ -98,6 +98,20 @@ async function playLeg(page, leg) {
   await until(page, (s) => s && s.phase === "cabin", 4000, "cabin");
   // The speaker is off, so the tap that closed the card must not start a sound engine.
   const audioAfter = await page.evaluate(() => (document.getElementById("ssq-ship-leg").contentWindow.__shipOpenAudio || []).length);
+  // Speaker on: the next tap may start an engine. Speaker off again: that engine goes quiet.
+  await page.evaluate(() => window.__ss.soundToggle());
+  await tap(page, "ssq-ship-leg", 40, 80);
+  await sleep(150);
+  const started = await page.evaluate(() => {
+    const list = document.getElementById("ssq-ship-leg").contentWindow.__shipOpenAudio || [];
+    return list.some((ac) => ac.state === "running");
+  });
+  await page.evaluate(() => window.__ss.soundToggle());
+  await page.evaluate(() => window.__ss.tick(0.05));
+  const quietAgain = await page.evaluate(() => {
+    const list = document.getElementById("ssq-ship-leg").contentWindow.__shipOpenAudio || [];
+    return list.every((ac) => ac.state !== "running");
+  });
   const t0 = Date.now();
   while (Date.now() - t0 < 15000) {
     d = await debug(page);
@@ -147,7 +161,7 @@ async function playLeg(page, leg) {
   await tap(page, "ssq-ship-leg", next.x + next.w / 2, next.y + next.h / 2);
   await page.waitForFunction((letter) => String(window.__ss.op.scene || "").startsWith(letter), { timeout: 8000 }, leg.scene);
   await page.waitForFunction(() => !document.getElementById("ssq-ship-leg"), { timeout: 4000 });
-  return { audio, audioAfter };
+  return { audio, audioAfter, started, quietAgain };
 }
 
 try {
@@ -161,6 +175,7 @@ try {
         const scene = await page.evaluate(() => window.__ss.op.scene);
         g.check(`${name} leg ${leg.n} plays from the tally through a shelf game and lands in chapter ${leg.scene === "G" ? 2 : leg.scene === "P" ? 3 : 4}`, scene.startsWith(leg.scene), { scene, heard });
         g.check(`${name} leg ${leg.n} stays quiet while the speaker is off`, heard.audio === 0 && heard.audioAfter === 0, heard);
+        g.check(`${name} leg ${leg.n} follows the speaker button after the ride has started`, heard.started === true && heard.quietAgain === true, heard);
         const noisy = [...errors, ...logs].filter((t) => !/favicon/i.test(t));
         g.check(`${name} leg ${leg.n} has no console errors`, noisy.length === 0, noisy);
       } catch (e) {
