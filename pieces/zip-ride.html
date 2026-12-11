@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zip's pretzel ship</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1c2436; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  button { position: fixed; min-height: 48px; padding: 8px 18px; border-radius: 24px; border: 3px solid #1e2430; font-size: 16px; font-weight: 800; }
+  #board { left: 50%; bottom: 28px; transform: translateX(-50%); background: #2bc48a; color: #ffffff; min-width: 180px; }
+  #skip { left: 12px; bottom: 28px; background: #ffffff; color: #1e2430; min-width: 72px; }
+  #next { left: 50%; bottom: 28px; transform: translateX(-50%); background: #2bc48a; color: #ffffff; min-width: 120px; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<button id="next" type="button">NEXT</button>
+<button id="board" type="button" hidden>BOARD · ship</button>
+<button id="skip" type="button">SKIP</button>
+<script>
+function drawSquatch(ctx) { ctx.fillStyle = "#ff00ff"; ctx.fillRect(0, 0, 40, 40); window.__pieceOwn = (window.__pieceOwn || 0) + 1; }
+function drawMops(ctx) { ctx.fillStyle = "#ff00ff"; ctx.fillRect(0, 0, 40, 40); window.__pieceOwn = (window.__pieceOwn || 0) + 1; }
+function startPiece(canvas, opts) {
+  const st = { step: "line", walk: 0 };
+  const next = document.getElementById("next");
+  const board = document.getElementById("board");
+  const skip = document.getElementById("skip");
+  let ended = false;
+  function finish(res) {
+    if (ended) return;
+    ended = true;
+    if (opts && typeof opts.onEnd === "function") opts.onEnd(res);
+  }
+  function show() {
+    next.hidden = st.step !== "line" && st.step !== "phobos" && st.step !== "mars";
+    board.hidden = st.step !== "board";
+    skip.hidden = st.step === "done";
+  }
+  function draw() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = window.innerWidth, h = window.innerHeight;
+    canvas.width = Math.max(1, Math.floor(w * dpr));
+    canvas.height = Math.max(1, Math.floor(h * dpr));
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = "#243044";
+    ctx.fillRect(0, 0, w, h);
+    const floor = h * 0.78;
+    ctx.fillStyle = "#8a7460";
+    ctx.fillRect(0, floor, w, h - floor);
+    const on = st.walk > 0;
+    const sx = w * 0.34, shipW = Math.min(250, w * 0.62), shipH = 150, shipY = floor - shipH - 6;
+    ctx.fillStyle = "#e8943a";
+    round(ctx, sx, shipY, shipW, shipH, 36);
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = "#1e2430";
+    ctx.stroke();
+    ctx.fillStyle = "#8fdcff";
+    round(ctx, sx + shipW * 0.62, shipY + 28, 52, 36, 12);
+    ctx.fill();
+    ctx.stroke();
+    const pretX = sx + shipW * 0.5, pretY = shipY + 78;
+    ctx.fillStyle = "#f4e2c4";
+    ctx.beginPath();
+    ctx.arc(pretX, pretY, 22, 0, 7);
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = "#1e2430";
+    ctx.stroke();
+    ctx.strokeStyle = "#7a4a2a";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(pretX, pretY, 10, 0.4, 2.4);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(pretX, pretY, 10, 3.5, 5.6);
+    ctx.stroke();
+    const rampX = sx + 18;
+    ctx.fillStyle = "#c98a4b";
+    ctx.beginPath();
+    ctx.moveTo(rampX, shipY + shipH - 8);
+    ctx.lineTo(rampX + 54, shipY + shipH - 8);
+    ctx.lineTo(rampX + 78, floor);
+    ctx.lineTo(rampX - 10, floor);
+    ctx.closePath();
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = "#1e2430";
+    ctx.stroke();
+    const boardX = sx + shipW * 0.08, boardY = shipY + 18;
+    round(ctx, boardX, boardY, 78, 52, 8);
+    ctx.fillStyle = "#fffaf0";
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#1e2430";
+    ctx.font = "800 14px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("PHOBOS", boardX + 39, boardY + 18);
+    ctx.fillText("MARS", boardX + 39, boardY + 36);
+    if (st.step === "board") {
+      ctx.save();
+      ctx.setLineDash([8, 6]);
+      ctx.strokeStyle = "#e2b23a";
+      ctx.lineWidth = 3;
+      round(ctx, sx - 8, shipY - 8, shipW + 16, shipH + 16, 40);
+      ctx.stroke();
+      ctx.restore();
+    }
+    const feet = on ? shipY + shipH + 8 : floor;
+    const sqx = on ? rampX + 28 : w * 0.16;
+    const mox = on ? rampX + 8 : w * 0.30;
+    drawSquatch(ctx, sqx, feet, 110, on ? "plain idle" : "plain idle");
+    drawMops(ctx, mox, feet, 110, "idle");
+    const who = st.step === "phobos" ? "sq" : "mops";
+    const line = st.step === "line" ? "Zip's pretzel ship. That's our ride." : st.step === "phobos" ? "Next stop: Phobos!" : st.step === "mars" ? "The board says Phobos. Then Mars." : "";
+    if (line) {
+      ctx.font = "800 16px system-ui, sans-serif";
+      const tw = Math.min(w - 24, ctx.measureText(line).width + 28);
+      const headX = who === "sq" ? sqx : mox;
+      const bx = Math.max(8, Math.min(w - tw - 8, headX - tw / 2));
+      const by = feet - 168;
+      round(ctx, bx, by, tw, 48, 16);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#1e2430";
+      ctx.stroke();
+      ctx.fillStyle = "#1e2430";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(line, bx + tw / 2, by + 24);
+    }
+  }
+  function round(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  next.addEventListener("click", () => {
+    if (st.step === "line") st.step = "board";
+    else if (st.step === "phobos") st.step = "mars";
+    else if (st.step === "mars") { st.step = "done"; finish({ won: true, passed: true, points: 0 }); }
+    show();
+    draw();
+  });
+  board.addEventListener("click", () => {
+    if (st.step !== "board") return;
+    st.walk = 1;
+    st.step = "phobos";
+    show();
+    draw();
+  });
+  skip.addEventListener("click", () => finish({ won: false, passed: true, points: 0 }));
+  show();
+  draw();
+  canvas.__zip = st;
+  return { stop: () => finish({ won: false, passed: true, points: 0 }) };
+}
+if (!/(?:^|[?&])host=1(?:&|$)/.test(location.search)) startPiece(document.getElementById("c"), {});
+</script>
+</body>
+</html>

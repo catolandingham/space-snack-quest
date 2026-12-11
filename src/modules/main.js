@@ -26,6 +26,7 @@ import { installPartyBalloon } from "./party-balloon.js";
 import { createCh2Lot } from "./ch2-lot.js";
 import { createCh2Diner } from "./ch2-diner.js";
 import { createCh2Note, createCh2Bell } from "./ch2-search.js";
+import { createCh2Ride } from "./ch2-ride.js";
 
 const bridge = createBridge();
 installPartyBalloon(document, window, () => bridge.engine());
@@ -65,5 +66,6 @@ bridge.registerBeat("ch2-lot", createCh2Lot(bridge));
 bridge.registerBeat("ch2-diner", createCh2Diner(bridge));
 bridge.registerBeat("ch2-note", createCh2Note(bridge));
 bridge.registerBeat("ch2-bell", createCh2Bell(bridge));
+bridge.registerBeat("ch2-ride", createCh2Ride(bridge));
 // Not writable or replaceable: the older program and every module see the same bridge.
 Object.defineProperty(window, "SSQ", { value: bridge, writable: false, configurable: false, enumerable: true });

@@ -13,7 +13,7 @@ import { menuScreen } from "./menu-screen.js";
 /** Where each leg sits, and which tally card opens it. */
 export const SHIP_LEGS = Object.freeze({
   1: Object.freeze({ file: "ship/leg1.html", panel: "tally", chapter: "sceneG0", from: "Stormtop Station", to: "the gas stop" }),
-  2: Object.freeze({ file: "ship/leg2.html", panel: "tally2", chapter: "sceneP0", from: "the gas stop", to: "Phobos" }),
+  2: Object.freeze({ file: "ship/leg2.html", panel: "tally2", chapter: "sceneP0", from: "the gas stop", to: "Phobos", ship: "Zip's pretzel ship" }),
   3: Object.freeze({ file: "ship/leg3.html", panel: "tally3", chapter: "sceneM0", from: "Phobos", to: "Mars" }),
 });
 
