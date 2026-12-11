@@ -32,7 +32,7 @@ Brian approved the beat on 2026-12-11: in the crate, between "Nice try." and the
 - Squatch: My disguise!
 - UPS crew: That is no goat. Found him. (this replaces "Found him.")
 
-Squatch is plain after that line, including on Leg 2 and Leg 3. Mops keeps the snipped beard.
+Squatch is plain after that line, including on Leg 2 and Leg 3, and in Chapters 2, 3 and 4. Skipping the ride or the cutscene, or opening Chapter 2 without the ride, still leaves the costume off once Chapter 2 starts. Chapter 1 and pickup day still dress him. Mops keeps the snipped beard.
 
 ## Where the rides sit
 

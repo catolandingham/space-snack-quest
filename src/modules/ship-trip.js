@@ -52,6 +52,20 @@ function story() {
   return typeof window !== "undefined" && window.__ss && window.__ss.op;
 }
 
+/** The goat disguise comes off. Chapter 1 and pickup day never call this. */
+export function shipDisguiseOff() {
+  const n = story();
+  if (n) n.costumeOn = false;
+}
+
+/** Chapters 2, 3 and 4 draw him plain, including when the ride or its cutscene was skipped. */
+function plainFromChapter2() {
+  const n = story();
+  if (!n || !n.scene) return;
+  const letter = n.scene[0];
+  if (letter === "G" || letter === "P" || letter === "M") n.costumeOn = false;
+}
+
 function liveSite() {
   try {
     return (location.hostname || "") === LIVE;
@@ -142,8 +156,10 @@ function jumpToChapter(leg) {
 function endTrip() {
   if (!trip) return;
   const done = trip.onEnd;
+  const leg = trip.leg;
   const frame = trip.frame;
   trip = null;
+  if (leg === 1) shipDisguiseOff();
   forgetLeg();
   if (frame) {
     closePieceAudio(frame.contentWindow);
@@ -389,6 +405,7 @@ function shipWatch() {
   try {
     bootOnce();
     armTally();
+    plainFromChapter2();
     syncShipSound();
   } catch (e) {
     console.error(e);
@@ -397,6 +414,7 @@ function shipWatch() {
 
 /** Ride the music tick, which the older program already calls every frame. */
 export function watchShipTrip(api) {
+  api.shipDisguiseOff = shipDisguiseOff;
   api.onShipOstrichSecret = onShipOstrichSecret;
   api.shipOstrichesFound = shipOstrichesFound;
   api.shipSoundOn = shipSoundOn;

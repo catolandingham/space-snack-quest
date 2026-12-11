@@ -1333,7 +1333,13 @@ function startLeg(canvas, opts) {
     if (sh.place === "hold" && CUT_SHOTS[i - 1].place !== "hold") c.crewT = 0;
     who === "mops" ? (text === WORDS.bleat ? snd.bleat() : snd.talkMops()) : who === "sq" ? snd.talkSq() : snd.click();
     if (sh.crate === "found" && CUT_SHOTS[i - 1].crate !== "found") snd.lid();
-    if (sh.rip) snd.whoosh();
+    if (sh.rip) {
+      snd.whoosh();
+      try {
+        const host = window.parent;
+        if (host && host.SSQ && host.SSQ.shipDisguiseOff) host.SSQ.shipDisguiseOff();
+      } catch (e) {}
+    }
   }
   function cutTap() {
     const c = st.cut; if (!c || c.t < TUNING.talkTapDelay) return;

@@ -233,6 +233,103 @@ try {
     await ctx.close();
   }
 
+  // Chapter 2 draws him plain: the rip turns the disguise off, and so does skipping the ride.
+  async function dressedDraw(page) {
+    return page.evaluate(() => {
+      const n = window.__ss.op;
+      const c = document.createElement("canvas");
+      c.width = 400;
+      c.height = 480;
+      const ctx = c.getContext("2d", { willReadFrequently: true });
+      const draw = (on) => {
+        ctx.clearRect(0, 0, 400, 480);
+        window.SSQ.engine().drawSquatch(ctx, 200, 440, 7, { f: 1, jacket: on, goatBeard: on, horns: on });
+        const d = ctx.getImageData(0, 0, 400, 480).data;
+        let jacket = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          if (Math.abs(d[i] - 52) <= 5 && Math.abs(d[i + 1] - 120) <= 5 && Math.abs(d[i + 2] - 246) <= 5) jacket++;
+        }
+        return jacket;
+      };
+      // The same three switches Chapter 2 uses: jacket, horns and beard, on only while costumeOn is set.
+      const asChapter = draw(!!n.costumeOn);
+      return { scene: n.scene, costume: !!n.costumeOn, asChapter, dressed: draw(true) };
+    });
+  }
+  {
+    const { page, ctx } = await g.open("?ch=2&debug=1", PHONE, watch);
+    try {
+      await page.evaluate(() => {
+        const n = window.__ss.op;
+        n.scene = "Q9";
+        n.costumeOn = true;
+        window.__ss.tick(0.05);
+      });
+      const stillDressed = await page.evaluate(() => ({ scene: window.__ss.op.scene, costume: !!window.__ss.op.costumeOn }));
+      g.check("Chapter 1 keeps the costume on", stillDressed.scene === "Q9" && stillDressed.costume === true, stillDressed);
+      await openFromTally(page, LEGS[0]);
+      await legReady(page);
+      await page.evaluate(() => { window.__ss.op.costumeOn = true; });
+      await page.evaluate(() => document.getElementById("ssq-ship-leg").contentWindow.__shipLeg.jumpCut(21));
+      await sleep(80);
+      const nice = await page.evaluate(() => !!window.__ss.op.costumeOn);
+      await page.evaluate(() => document.getElementById("ssq-ship-leg").contentWindow.__shipLeg.jumpCut(22));
+      await sleep(80);
+      const ripped = await page.evaluate(() => !!window.__ss.op.costumeOn);
+      g.check("the rip turns the costume off, and Nice try has not", nice === true && ripped === false, { nice, ripped });
+      const readySkip = await until(page, (s) => s && s.phase === "cut" && (s.buttons || []).some((b) => b.id === "skip"), 8000, "skip the cutscene");
+      const skip = readySkip.buttons.find((b) => b.id === "skip");
+      await tap(page, "ssq-ship-leg", skip.x + skip.w / 2, skip.y + skip.h / 2);
+      const landed = await until(page, (s) => s && s.phase === "arrived" && (s.buttons || []).some((b) => b.id === "next"), 12000, "next after rip");
+      const next = landed.buttons.find((b) => b.id === "next");
+      await tap(page, "ssq-ship-leg", next.x + next.w / 2, next.y + next.h / 2);
+      await page.waitForFunction(() => String(window.__ss.op.scene || "").startsWith("G"), { timeout: 8000 });
+      await page.evaluate(() => window.__ss.tick(0.05));
+      const drawn = await dressedDraw(page);
+      g.check("Chapter 2 draws him plain after the ride", drawn.scene.startsWith("G") && drawn.costume === false && drawn.asChapter === 0 && drawn.dressed > 40, drawn);
+    } catch (e) {
+      g.check("Chapter 2 draws him plain after the ride", false, String(e && e.message ? e.message : e));
+    }
+    await ctx.close();
+  }
+  {
+    const { page, ctx } = await g.open("?ch=2&debug=1", PHONE, watch);
+    try {
+      await page.evaluate(() => {
+        window.__ss.op.scene = "Q9";
+        window.__ss.op.costumeOn = true;
+        window.__ss.tick(0.05);
+      });
+      await openFromTally(page, LEGS[0]);
+      const frameReady = await legReady(page);
+      void frameReady;
+      const d = await until(page, (s) => s && s.buttons && s.buttons.some((b) => b.id === "skip") && s.phase !== "cut", 8000, "skip the ride");
+      const skip = d.buttons.find((b) => b.id === "skip");
+      await tap(page, "ssq-ship-leg", skip.x + skip.w / 2, skip.y + skip.h / 2);
+      await page.waitForFunction(() => String(window.__ss.op.scene || "").startsWith("G"), { timeout: 8000 });
+      await page.evaluate(() => window.__ss.tick(0.05));
+      const drawn = await dressedDraw(page);
+      g.check("Chapter 2 draws him plain after SKIP", drawn.scene.startsWith("G") && drawn.costume === false && drawn.asChapter === 0 && drawn.dressed > 40, drawn);
+    } catch (e) {
+      g.check("Chapter 2 draws him plain after SKIP", false, String(e && e.message ? e.message : e));
+    }
+    await ctx.close();
+  }
+  {
+    const { page, ctx } = await g.open("?ch=2&debug=1", PHONE, watch);
+    try {
+      await page.evaluate(() => {
+        window.__ss.op.costumeOn = true;
+        window.__ss.tick(0.05);
+      });
+      const drawn = await dressedDraw(page);
+      g.check("Chapter 2 draws him plain when the ride is not opened (?ship off)", drawn.scene.startsWith("G") && drawn.costume === false && drawn.asChapter === 0 && drawn.dressed > 40, drawn);
+    } catch (e) {
+      g.check("Chapter 2 draws him plain when the ride is not opened (?ship off)", false, String(e && e.message ? e.message : e));
+    }
+    await ctx.close();
+  }
+
   // Every shelf game, phone and iPad: it starts, SKIP brings back { passed, not won, no points }.
   {
     const { page, ctx } = await g.open("?ch=2&debug=1", PHONE, watch);
