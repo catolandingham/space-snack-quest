@@ -26,8 +26,8 @@ function pieceMoodHas(mood, word) {
  * `ball` is the engine's own rolled-up ball. Eyes are only "closed" or "wide", which the engine draws.
  */
 export function pieceSquatchLook(mood) {
-  const sad = pieceMoodHas(mood, "sad") || pieceMoodHas(mood, "worry") || pieceMoodHas(mood, "happy") || pieceMoodHas(mood, "cheer");
-  const wide = pieceMoodHas(mood, "peek") || pieceMoodHas(mood, "wide");
+  const sad = pieceMoodHas(mood, "sad") || pieceMoodHas(mood, "happy") || pieceMoodHas(mood, "cheer");
+  const wide = pieceMoodHas(mood, "peek") || pieceMoodHas(mood, "wide") || pieceMoodHas(mood, "worry");
   return {
     ball: pieceMoodHas(mood, "ball"),
     f: pieceMoodHas(mood, "left") ? -1 : 1,

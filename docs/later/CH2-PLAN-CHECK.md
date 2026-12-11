@@ -9,7 +9,7 @@
 | 42–50 | ## The steps, in order |
 | 51–56 | ## Calls made here without a new question |
 | 57–60 | ## PROPOSED ART |
-| 61–65 | ## Words |
+| 61–72 | ## Words |
 <!-- /section-index -->
 # Chapter 2 plan, checked against what Chapter 1 got wrong
 
@@ -42,7 +42,7 @@ This step does not play a new story scene. Play seconds: 0. Watch seconds: 0. Th
 ## The steps, in order
 
 1. **Shared pieces (this step).** The host and the cast. No Chapter 1 beat changes. Chapter 1 still opens on the fur card, and NEXT still reaches the resort card.
-2. **The lot.** Arrival, then Dodge Rusty (play: walk, roll up, get past him), then the crate. Cause: put off the ship, the crate is the way onward, Rusty is in the way. Teach roll-up in the first stretch before a catch is possible.
+2. **The lot.** Built. Arrival (they were put off), then Dodge Rusty, then the crate goes to Mars without them. Roll-up is the second intro line, before the sneak starts. Play is the sneak (the piece's own sim: a win is about 44 seconds). The lines that only wait for a tap are the card, one arrival line, two intro lines, the Mars card and one Mops line.
 3. **Diner and kitchen.** Dish Rush (Squatch washes, Mops cooks), the orders board, Gloop and Blorp. The board reads ORDERS in dark ink. Ticket 1's orange NEXT becomes a dark marker inside the card (PROPOSED). The extra green COOK button goes. Pip's hand must not cover ticket 3. Fix the same kinds of problems on every Chapter 2 screen.
 4. **Search and the soup note.** Soup Note (the player writes it as Mops) and the Pump Bell. The bell is the lure, not a song. Teach the bell before it is needed.
 5. **The ride.** They leave on Zip's pretzel ship, and the hand-off is Leg 2. Leg 2's pages still say the gas-stop ship until that step replaces them. That is the settled answer to the old open question about which ship they take.
@@ -61,4 +61,11 @@ Poses a piece may ask for that the game's standing drawer does not do yet: cheer
 ## Words
 
 - PROPOSED: "BACK · story" on the proof screen only.
-- No other new story line in this step.
+- Step 2, cut: "Locals still fear Sasquatches. Troopers are the greater danger. Neither is safe." Reason: Brian, 2026-11-04, he did not know what that meant.
+- Step 2, cut: "Not the scrubbers? ...Ooh, chili." Reason: chili was dropped, and the line named food that was not shown.
+- Step 2, cut: "Hide by the pump first. Stay out of sight." The sneak teaches roll-up instead, while Rusty and the crate are on screen.
+- Step 2, PROPOSED: goal chip "Squatch: cross the lot to the crate".
+- Step 2, PROPOSED, changed: the sneak's first line was "Crate's past Rusty. Stay hidden, kiddo." It is now "Past Rusty. Stay hidden, kiddo." The crate is not on screen yet. Rusty is.
+- Step 2, PROPOSED: on the crate at the end of the sneak, the word MARS. Mops, while that crate is still there: "To Mars. It goes on without us."
+- Step 2, PROPOSED: after the sneak, back on the lot, Mops: "It goes on without us."
+- Dodge Rusty's own lines stay PROPOSED, as in the piece. They were not rewritten here.

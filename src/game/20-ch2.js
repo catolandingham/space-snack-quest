@@ -386,6 +386,7 @@
     // the chip names the step (g1, g3hide); after that it names only the goal, so discovery stays with the player. Wording waits for Brian's yes
     // (docs/PHASE-1-LINES-FOR-BRIAN.md).
     const CH2_CHIPS = {
+      lot: "Squatch: cross the lot to the crate",
       g1: "Squatch: hide behind the crate by the pump",
       g1door: "Mops: walk to the diner door and go in",
       back: "Squatch: sneak in the KITCHEN door",
@@ -1161,16 +1162,12 @@
         (n.mo = { x: 850, y: 545, f: -1, walk: 0, moving: !1 }),
         (n.sqPose = "stand"),
         (n.moPose = "stand"),
-        J([
-          { k: "card", id: "ch2", text: "Chapter 2 \xB7 Gas Stop" },
-          v("mops", "They put us off here. This is the gas stop."),
-          v("mops", "Locals still fear Sasquatches. Troopers are the greater danger. Neither is safe."),
-          v("sq", "Not the scrubbers? ...Ooh, chili."),
-          v("mops", "Hide by the pump first. Stay out of sight."),
-          N(() => {
-            ((n.scene = "G1"), (ch2.phase = "g1"), n.pulse.add("crateg"), (n.ctrl = !0));
-          }),
-        ]));
+        (window.SSQ && window.SSQ.beat("ch2-lot") && ((ch2.phase = "lot"), (n.chip = ch2Chip()), window.SSQ.beat("ch2-lot").open(() => zA()))) ||
+          J([
+            { k: "card", id: "ch2", text: "Chapter 2 \xB7 Gas Stop" },
+            v("mops", "They put us off here. This is the gas stop."),
+            N(() => ((n.scene = "G1"), (ch2.phase = "g1"), n.pulse.add("crateg"), (n.ctrl = !0))),
+          ]));
     }
     function zA() {
       ((n.ctrl = !1),

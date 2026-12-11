@@ -13,6 +13,7 @@ import { pieceMopsLook, pieceScale, pieceSquatchLook } from "./piece-cast.js";
 /** Pieces the game may open. Later chapters add their pages here. The cast check is the proof that the drawers are the game's. */
 export const PIECES = Object.freeze({
   "cast-check": "pieces/cast-check.html",
+  dodgerusty: "pieces/dodgerusty.html",
 });
 
 const LIVE = "squatch.onrender.com";
@@ -46,7 +47,7 @@ export function installPieceCast(win, engine) {
     const look = pieceSquatchLook(mood);
     const k = pieceScale(size, "squatch");
     if (look.ball && engine.ball && engine.ball.drawOn) engine.ball.drawOn(ctx, x, y, k);
-    else engine.drawSquatch(ctx, x, y, k, { f: look.f, walk: look.walk, eyes: look.eyes || undefined, horns: false, goatBeard: false });
+    else engine.drawSquatch(ctx, x, y, k, { f: look.f, walk: look.walk ? performance.now() / 160 : 0, eyes: look.eyes || undefined, horns: false, goatBeard: false });
   };
   win.drawMops = function pieceCastMops(ctx, x, y, size, mood) {
     log.push("mops");
