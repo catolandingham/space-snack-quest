@@ -1,0 +1,327 @@
+/**
+ * Picks the test suites a change needs, and splits them into pieces that fit
+ * under the check's time limit.
+ *
+ *   node tools/ci-suites.mjs --files src/modules/scanner-alarm.js
+ *   node tools/ci-suites.mjs --full
+ *
+ * GitHub Actions sets EVENT_NAME, INPUT_FULL, BASE_SHA and --github-output.
+ * A shared or core file runs every suite. A module runs the suites that name it.
+ * Docs and the check itself run a short suite. A source file no suite names
+ * runs every suite, so a new file is not skipped by accident.
+ */
+import { execFileSync } from "node:child_process";
+import { appendFileSync, readFileSync, readdirSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const testsDir = join(root, "tests");
+
+// Helpers and this runner are not suites. Same list run-all used to keep.
+export const NOT_SUITES = new Set([
+  "run-all.mjs",
+  "chrome-path.mjs",
+  "game-page.mjs",
+  "route-player.mjs",
+  "chapter-states.mjs",
+  "party-sneak.mjs",
+  "party-talk-helpers.mjs",
+  "otis-bot.mjs",
+]);
+
+// Files every chapter uses. A change here runs every suite.
+export const CORE_FILES = new Set([
+  "package.json",
+  "package-lock.json",
+  "tools/build.mjs",
+  "docs/TUNING-PINS.json",
+  "src/vendor-react.js",
+  "src/game/00-core.js",
+  "src/game/20-ch2.js",
+  "src/game/25-capture.js",
+  "src/game/50-story-frame.js",
+  "src/game/60-frame-draw.js",
+  "src/game/80-hud.js",
+  "src/game/90-input-shell.js",
+  "src/modules/bridge.js",
+  "src/modules/outline.js",
+  "src/modules/named-glow.js",
+  "src/modules/room-scale.js",
+  "src/modules/room-sizes.js",
+  "src/modules/drawn-bounds.js",
+  "src/modules/menu-screen.js",
+  "src/modules/skip.js",
+  "src/modules/goal-targets.js",
+  "src/modules/sound-out.js",
+  "src/modules/tap-path.js",
+  "tests/game-page.mjs",
+  "tests/chrome-path.mjs",
+  "tests/route-player.mjs",
+  "tests/chapter-states.mjs",
+]);
+
+// The long docs whose index the section-index suite checks.
+const SECTION_DOCS = new Set([
+  "docs/DECISIONS.md",
+  "docs/CH1-LINES-FOR-BRIAN.md",
+  "docs/MASTER-BACKLOG.md",
+  "docs/STATE.md",
+  "docs/CH1-STORY-WALKTHROUGH.md",
+]);
+
+// Changes that do not need the game's suites. The short suite checks this picker.
+const SHORT_FILES = new Set([
+  "CONTRIBUTING.md",
+  "README.md",
+  "tests/run-all.mjs",
+  "tests/ci-suites.mjs",
+  "tools/ci-suites.mjs",
+  "tools/ci-suite-weights.json",
+]);
+
+// Seconds of test time to pack into one piece. The job limit is 25 minutes,
+// which leaves room for setup and for one slow suite to run long.
+export const SHARD_BUDGET_SEC = 14 * 60;
+
+// A suite is stopped after this long, even if it is still going.
+// The Chapter 1 robot (ch1-kid-play.mjs) took about 20 minutes on the
+// pull request 224 run, so the cap sits just above that. The job stops at 25.
+export const SUITE_TIMEOUT_CAP_SEC = 23 * 60;
+
+const weights = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "ci-suite-weights.json"), "utf8"));
+
+export function suiteNames(dir = testsDir) {
+  return readdirSync(dir)
+    .filter((f) => f.endsWith(".mjs") && !NOT_SUITES.has(f))
+    .sort();
+}
+
+export function weightSec(name) {
+  const w = weights[name];
+  // A missing time is a guess. A measured run under a second stays short.
+  if (w == null) return 90;
+  if (w < 1) return 1;
+  return w;
+}
+
+export function timeoutSecFor(name) {
+  // 1.5 times the measured run, at least 3 minutes, at most the cap.
+  return Math.min(SUITE_TIMEOUT_CAP_SEC, Math.max(3 * 60, Math.ceil(weightSec(name) * 1.5)));
+}
+
+function textsOf(names, dir) {
+  const out = new Map();
+  for (const name of names) out.set(name, readFileSync(join(dir, name), "utf8"));
+  return out;
+}
+
+function mentioning(file, texts) {
+  const base = file.split("/").pop();
+  // The name has to stand on its own. "glow.js" must not match "named-glow.js".
+  const token = base ? new RegExp(`(?:^|[^\\w.-])${base.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:[^\\w.-]|$)`) : null;
+  const hits = [];
+  for (const [name, text] of texts) {
+    if (text.includes(file) || (token && token.test(text))) hits.push(name);
+  }
+  return hits;
+}
+
+/**
+ * @param {string[]} files repo-relative paths
+ * @param {{ names?: string[], texts?: Map<string, string> }} [opt]
+ * @returns {{ all: boolean, names: string[], why: string }}
+ */
+export function chooseSuites(files, opt = {}) {
+  const names = opt.names || suiteNames();
+  const texts = opt.texts || textsOf(names, testsDir);
+  const nameSet = new Set(names);
+  const picked = new Set();
+  const coreHits = [];
+  const unmapped = [];
+
+  const add = (list) => {
+    for (const n of list) if (nameSet.has(n)) picked.add(n);
+  };
+
+  for (const file of files) {
+    if (file === "index.html") continue;
+    // The older program in src/game/ is one bundle. Tests rarely name the file,
+    // and pieces used by every chapter are filed in there, so a change runs every suite.
+    if (CORE_FILES.has(file) || file.startsWith("src/game/")) {
+      coreHits.push(file);
+      continue;
+    }
+    if (file.startsWith(".github/") || SHORT_FILES.has(file)) {
+      add(["ci-suites.mjs"]);
+      continue;
+    }
+    if (SECTION_DOCS.has(file)) add(["section-index.mjs"]);
+    if (file.endsWith(".md") && file.includes("LINES")) add(names.filter((n) => (texts.get(n) || "").includes("readLines")));
+    if (file.startsWith("docs/locked-rooms/") || file.startsWith("docs/approved-art/")) {
+      add(["locked-rooms.mjs", "locked-art.mjs"]);
+      add(mentioning(file, texts));
+      continue;
+    }
+    if (file.startsWith("tests/") && file.endsWith(".mjs")) {
+      const base = file.split("/").pop();
+      if (nameSet.has(base)) {
+        add([base]);
+        continue;
+      }
+      const hits = mentioning(file, texts);
+      if (hits.length === 0) unmapped.push(file);
+      else if (hits.length > names.length * 0.5) coreHits.push(file);
+      else add(hits);
+      continue;
+    }
+    const isSource =
+      file.startsWith("src/") ||
+      file.startsWith("music/") ||
+      file.startsWith("sounds/") ||
+      file.startsWith("tools/") ||
+      file.endsWith(".html");
+    if (!isSource) {
+      if (file.endsWith(".md")) add(["ci-suites.mjs"]);
+      continue;
+    }
+    const hits = mentioning(file, texts);
+    if (hits.length === 0) unmapped.push(file);
+    else if (hits.length > names.length * 0.5) coreHits.push(file);
+    else add(hits);
+  }
+
+  const onlyIndex = files.length > 0 && files.every((f) => f === "index.html");
+  if (onlyIndex) {
+    return { all: true, names: [...names], why: "The built page changed and nothing else did, so every suite runs." };
+  }
+  if (coreHits.length) {
+    return {
+      all: true,
+      names: [...names],
+      why: `Shared files changed (${coreHits.join(", ")}), so every suite runs.`,
+    };
+  }
+  if (unmapped.length) {
+    return {
+      all: true,
+      names: [...names],
+      why: `No single suite covers ${unmapped.join(", ")}, so every suite runs.`,
+    };
+  }
+  if (picked.size === 0) add(["ci-suites.mjs"]);
+  const chosen = [...picked].sort();
+  const why = chosen.length === 1 ? "1 suite matches the files that changed." : `${chosen.length} suites match the files that changed.`;
+  return { all: false, names: chosen, why };
+}
+
+export function shardSuites(names, { budgetSec = SHARD_BUDGET_SEC } = {}) {
+  const sorted = [...names].sort((a, b) => weightSec(b) - weightSec(a) || a.localeCompare(b));
+  const bins = [];
+  for (const name of sorted) {
+    const w = weightSec(name);
+    if (w > budgetSec) {
+      bins.push({ names: [name], weight: w });
+      continue;
+    }
+    let best = null;
+    for (const bin of bins) {
+      if (bin.weight + w <= budgetSec && (!best || bin.weight < best.weight)) best = bin;
+    }
+    if (!best) bins.push({ names: [name], weight: w });
+    else {
+      best.names.push(name);
+      best.weight += w;
+    }
+  }
+  return bins.map((bin, i) => ({
+    id: String(i + 1),
+    list: [...bin.names].sort().join(" "),
+    weight: bin.weight,
+  }));
+}
+
+function argValue(flag) {
+  const i = process.argv.indexOf(flag);
+  return i === -1 ? "" : process.argv[i + 1] || "";
+}
+
+function safeGitError(err) {
+  return String(err && err.stderr ? err.stderr : err && err.message ? err.message : err).replace(/https:\/\/[^@\s]+@/g, "https://");
+}
+
+function gitDiff(base) {
+  execFileSync("git", ["fetch", "--no-tags", "--depth=1", "origin", base], { cwd: root, stdio: "pipe" });
+  const out = execFileSync("git", ["diff", "--name-only", base, "HEAD"], { cwd: root, encoding: "utf8" });
+  return out.split("\n").map((s) => s.trim()).filter(Boolean);
+}
+
+function filesFromGit() {
+  const event = process.env.EVENT_NAME || "";
+  const fullInput = process.env.INPUT_FULL || "";
+  if (event === "workflow_dispatch" && fullInput !== "false") {
+    return { full: true, files: [], why: "Every suite runs. This is the full check, started by hand." };
+  }
+  if (event === "workflow_dispatch" && fullInput === "false") {
+    try {
+      execFileSync("git", ["fetch", "--no-tags", "origin", "main"], { cwd: root, stdio: "pipe" });
+      const out = execFileSync("git", ["diff", "--name-only", "origin/main...HEAD"], { cwd: root, encoding: "utf8" });
+      return { full: false, files: out.split("\n").map((s) => s.trim()).filter(Boolean) };
+    } catch (err) {
+      console.error(safeGitError(err));
+      return { full: true, files: [], why: "The file list could not be read, so every suite runs." };
+    }
+  }
+  const base = process.env.BASE_SHA || "";
+  if (!/^[0-9a-f]{40}$/.test(base) || /^0+$/.test(base)) {
+    return { full: true, files: [], why: "There is no earlier commit to compare, so every suite runs." };
+  }
+  try {
+    return { full: false, files: gitDiff(base) };
+  } catch (err) {
+    console.error(safeGitError(err));
+    return { full: true, files: [], why: "The file list could not be read, so every suite runs." };
+  }
+}
+
+function decide() {
+  const listed = argValue("--files");
+  if (process.argv.includes("--full")) {
+    const names = suiteNames();
+    return { names, why: "Every suite runs. This is the full check." };
+  }
+  if (listed) {
+    const choice = chooseSuites(listed.split(",").map((s) => s.trim()).filter(Boolean));
+    return { names: choice.names, why: choice.why };
+  }
+  const fromGit = filesFromGit();
+  if (fromGit.full && fromGit.why) return { names: suiteNames(), why: fromGit.why };
+  const choice = chooseSuites(fromGit.files);
+  return { names: choice.names, why: choice.why, files: fromGit.files };
+}
+
+function writeGithubOutput(path, pairs) {
+  let text = "";
+  for (const [key, value] of Object.entries(pairs)) {
+    const s = String(value);
+    if (s.includes("\n")) text += `${key}<<EOF\n${s}\nEOF\n`;
+    else text += `${key}=${s}\n`;
+  }
+  appendFileSync(path, text);
+}
+
+function main() {
+  const decision = decide();
+  const shards = shardSuites(decision.names).map(({ id, list }) => ({ id, list }));
+  const outPath = argValue("--github-output");
+  if (outPath) {
+    writeGithubOutput(outPath, { shards: JSON.stringify(shards), why: decision.why });
+    console.log(decision.why);
+    console.log(`${decision.names.length} suites in ${shards.length} part${shards.length === 1 ? "" : "s"}.`);
+    return;
+  }
+  console.log(JSON.stringify({ why: decision.why, files: decision.files || null, suites: decision.names, shards }, null, 2));
+}
+
+const entry = process.argv[1] ? pathToFileURL(resolve(process.argv[1])).href : "";
+if (import.meta.url === entry) main();

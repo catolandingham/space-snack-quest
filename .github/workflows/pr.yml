@@ -1,20 +1,62 @@
-# Runs the build check and the full test suite on GitHub for every pull request and every push to main.
+# Runs the build check, and the test suites a change touches, on GitHub.
 # A change is only "passing" when this check is green. See README "Automatic checks".
+#
+# GitHub itself does not start this workflow on push or pull_request when the
+# commit message contains [skip ci], [ci skip], [no ci], [skip actions], or
+# [actions skip]. Nothing here turns that off. A hand run (workflow_dispatch)
+# still starts, which is how the full check is run once before Brian says yes.
+# Draft pull requests do not run the jobs. Marking one ready, or running this
+# by hand, does.
 name: check
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      full:
+        description: Run every test. Do this once before Brian says yes.
+        type: boolean
+        default: true
 
+# A new push cancels the check already running for that branch.
+# A hand run is its own group, so a draft update does not cancel it.
 concurrency:
-  group: check-${{ github.ref }}
+  group: check-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && 'hand' || 'auto' }}
   cancel-in-progress: true
 
 jobs:
-  test:
+  plan:
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
-    timeout-minutes: 90  # the full suite outgrew 30 minutes (2026-11-26: the check on PR #87 was cut off before it finished)
+    timeout-minutes: 25
+    outputs:
+      shards: ${{ steps.pick.outputs.shards }}
+      why: ${{ steps.pick.outputs.why }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Which suites
+        id: pick
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_FULL: ${{ github.event.inputs.full }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: node tools/ci-suites.mjs --github-output "$GITHUB_OUTPUT"
+
+  part:
+    needs: plan
+    if: needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJson(needs.plan.outputs.shards) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -31,11 +73,16 @@ jobs:
       - run: npm run build
       - name: index.html matches the source
         run: npm run check-build
-      - name: Full test suite
+      - name: Test suites
         # pipefail: without it the step took the exit code of tee, so a failed suite still showed green (found 2026-11-15, PR 51)
         run: |
           set -o pipefail
-          npm test 2>&1 | tee /tmp/test.log
+          list="${{ matrix.shard.list }}"
+          if [ -z "$list" ]; then
+            echo "This part has no suites."
+            exit 1
+          fi
+          node tests/run-all.mjs $list 2>&1 | tee /tmp/test.log
       - name: Failed checks, in short
         if: failure()
         run: |
@@ -47,9 +94,24 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: test-output
+          name: test-output-${{ matrix.shard.id }}
           path: |
             tests/out/
             /tmp/test.log
           if-no-files-found: ignore
           retention-days: 14
+
+  test:
+    needs: [plan, part]
+    if: needs.plan.result == 'success' && (needs.part.result == 'success' || needs.part.result == 'failure')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Result
+        run: |
+          echo "${{ needs.plan.outputs.why }}" >> "$GITHUB_STEP_SUMMARY"
+          if [ "${{ needs.part.result }}" != "success" ]; then
+            echo "One or more parts failed."
+            exit 1
+          fi
+          echo "All parts passed."
