@@ -1,0 +1,245 @@
+/**
+ * The ship between chapters: each leg opens from that chapter's tally and lands in the next chapter,
+ * on a phone (390x844) and an iPad (1024x768). Every shelf game starts and comes back. SKIP works.
+ *   node tests/ship-trip.mjs
+ */
+import { startGame, sleep } from "./game-page.mjs";
+
+const GAMES = ["tictactoe", "connect4", "mancala", "checkers", "dots", "backgammon", "hidesnacks", "codebreaker", "crazyeights", "reversi", "morris", "yacht"];
+const LEGS = [
+  { n: 1, panel: "tally", start: "sceneG0", scene: "G", file: "leg1.html" },
+  { n: 2, panel: "tally2", start: "sceneP0", scene: "P", file: "leg2.html" },
+  { n: 3, panel: "tally3", start: "sceneM0", scene: "M", file: "leg3.html" },
+];
+const PHONE = { width: 390, height: 844 };
+const IPAD = { width: 1024, height: 768 };
+
+const g = await startGame({ port: 8933, name: "ship-trip" });
+const logs = [];
+function watch(page) {
+  page.on("console", (m) => {
+    if (m.type() === "error") logs.push(m.text());
+  });
+  page.on("pageerror", (e) => logs.push(String(e && e.message ? e.message : e)));
+}
+
+async function tap(page, id, x, y) {
+  await page.evaluate(
+    (id, x, y) => {
+      const w = document.getElementById(id).contentWindow;
+      const cv = w.document.querySelector("canvas");
+      const r = cv.getBoundingClientRect();
+      const base = { bubbles: true, cancelable: true, clientX: r.left + x, clientY: r.top + y, pointerId: 1, pointerType: "touch", isPrimary: true };
+      cv.dispatchEvent(new w.PointerEvent("pointerdown", { ...base, button: 0, buttons: 1 }));
+      cv.dispatchEvent(new w.PointerEvent("pointerup", { ...base, button: 0, buttons: 0 }));
+    },
+    id,
+    x,
+    y,
+  );
+}
+
+async function legReady(page) {
+  await page.waitForFunction(
+    () => {
+      try {
+        const w = document.getElementById("ssq-ship-leg") && document.getElementById("ssq-ship-leg").contentWindow;
+        return !!(w && w.__shipLeg && w.__shipLeg.debug);
+      } catch (e) {
+        return false;
+      }
+    },
+    { timeout: 8000 },
+  );
+}
+
+async function debug(page) {
+  return page.evaluate(() => document.getElementById("ssq-ship-leg").contentWindow.__shipLeg.debug());
+}
+
+async function until(page, ok, ms, why) {
+  const t0 = Date.now();
+  let last = null;
+  while (Date.now() - t0 < ms) {
+    last = await debug(page);
+    if (ok(last)) return last;
+    await sleep(80);
+  }
+  throw new Error(why + " last=" + JSON.stringify(last && { phase: last.phase, talked: last.talked, buttons: (last.buttons || []).map((b) => b.id) }));
+}
+
+async function openFromTally(page, leg) {
+  await page.evaluate((leg) => {
+    const n = window.__ss.op;
+    n.scene = "Q9";
+    n.cur = { k: "panel", id: leg.panel };
+    n.q = [{ k: "do", f: () => window.__ss[leg.start]() }];
+    n.bt = 1;
+    n.ctrl = false;
+  }, leg);
+  await page.evaluate(() => window.__ss.tick(0.05));
+  await page.evaluate(() => {
+    window.__ss.op.bt = 1;
+    window.__ss.opTap();
+  });
+  // Starting the ride loads its page in a frame. That load can end this very call; the ride is still up.
+  await page.evaluate(() => window.__ss.tick(0.05)).catch(() => {});
+  await sleep(300);
+}
+
+async function playLeg(page, leg) {
+  await openFromTally(page, leg);
+  await legReady(page);
+  await until(page, (d) => d && d.phase === "card", 8000, "card");
+  let d = await debug(page);
+  const ok = d.buttons.find((b) => b.id === "ok");
+  const audio = await page.evaluate(() => (document.getElementById("ssq-ship-leg").contentWindow.__shipOpenAudio || []).length);
+  await tap(page, "ssq-ship-leg", ok.x + ok.w / 2, ok.y + ok.h / 2);
+  await until(page, (s) => s && s.phase === "cabin", 4000, "cabin");
+  // The speaker is off, so the tap that closed the card must not start a sound engine.
+  const audioAfter = await page.evaluate(() => (document.getElementById("ssq-ship-leg").contentWindow.__shipOpenAudio || []).length);
+  const t0 = Date.now();
+  while (Date.now() - t0 < 15000) {
+    d = await debug(page);
+    if (d.talked) break;
+    const m = d.rects && d.rects.mops;
+    if (d.talkI < 0 && m) await tap(page, "ssq-ship-leg", m.x + m.w / 2, m.y + Math.min(m.h / 2, 40));
+    else await tap(page, "ssq-ship-leg", d.W / 2, Math.min(d.H * 0.4, 280));
+    await sleep(450);
+  }
+  if (!d.talked) throw new Error("talk never finished");
+  d = await debug(page);
+  const shelf = d.rects.shelf;
+  await tap(page, "ssq-ship-leg", shelf.x + shelf.w / 2, shelf.y + shelf.h / 2);
+  d = await until(page, (s) => s && s.phase === "shelf", 8000, "shelf");
+  const gameBtn = d.buttons.find((b) => b.id === "game0");
+  await tap(page, "ssq-ship-leg", gameBtn.x + gameBtn.w / 2, gameBtn.y + gameBtn.h / 2);
+  await page.waitForFunction(
+    () => {
+      try {
+        const w = document.getElementById("ssq-ship-game") && document.getElementById("ssq-ship-game").contentWindow;
+        const cv = w && w.document.querySelector("canvas");
+        return !!(cv && cv.getBoundingClientRect().width > 0);
+      } catch (e) {
+        return false;
+      }
+    },
+    { timeout: 8000 },
+  );
+  await sleep(300);
+  const size = await page.evaluate(() => {
+    const r = document.getElementById("ssq-ship-game").contentWindow.document.querySelector("canvas").getBoundingClientRect();
+    return { w: r.width, h: r.height };
+  });
+  await tap(page, "ssq-ship-game", size.w - 24, 28);
+  await page.waitForFunction(() => !document.getElementById("ssq-ship-game"), { timeout: 5000 });
+  d = await until(page, (s) => s && s.phase === "cabin" && s.buttons.some((b) => b.id === "doneplaying"), 8000, "done playing");
+  const done = d.buttons.find((b) => b.id === "doneplaying");
+  await tap(page, "ssq-ship-leg", done.x + done.w / 2, done.y + done.h / 2);
+  if (leg.n === 1) {
+    d = await until(page, (s) => s && s.phase === "cut", 8000, "cutscene");
+    d = await until(page, (s) => s && s.buttons.some((b) => b.id === "skip"), 8000, "skip scene");
+    const skip = d.buttons.find((b) => b.id === "skip");
+    await tap(page, "ssq-ship-leg", skip.x + skip.w / 2, skip.y + skip.h / 2);
+  }
+  d = await until(page, (s) => s && s.phase === "arrived" && (s.buttons || []).some((b) => b.id === "next"), 12000, "next");
+  const next = d.buttons.find((b) => b.id === "next");
+  await tap(page, "ssq-ship-leg", next.x + next.w / 2, next.y + next.h / 2);
+  await page.waitForFunction((letter) => String(window.__ss.op.scene || "").startsWith(letter), { timeout: 8000 }, leg.scene);
+  await page.waitForFunction(() => !document.getElementById("ssq-ship-leg"), { timeout: 4000 });
+  return { audio, audioAfter };
+}
+
+try {
+  for (const viewport of [PHONE, IPAD]) {
+    const name = viewport.width === 390 ? "phone" : "iPad";
+    for (const leg of LEGS) {
+      logs.length = 0;
+      const { page, errors, ctx } = await g.open("?ch=2&debug=1", viewport, watch);
+      try {
+        const heard = await playLeg(page, leg);
+        const scene = await page.evaluate(() => window.__ss.op.scene);
+        g.check(`${name} leg ${leg.n} plays from the tally through a shelf game and lands in chapter ${leg.scene === "G" ? 2 : leg.scene === "P" ? 3 : 4}`, scene.startsWith(leg.scene), { scene, heard });
+        g.check(`${name} leg ${leg.n} stays quiet while the speaker is off`, heard.audio === 0 && heard.audioAfter === 0, heard);
+        const noisy = [...errors, ...logs].filter((t) => !/favicon/i.test(t));
+        g.check(`${name} leg ${leg.n} has no console errors`, noisy.length === 0, noisy);
+      } catch (e) {
+        g.check(`${name} leg ${leg.n} plays through`, false, String(e && e.message ? e.message : e));
+      }
+      await ctx.close();
+    }
+  }
+
+  // SKIP on the trip itself: during take-off it ends the ride and the next chapter begins.
+  {
+    const { page, ctx } = await g.open("?ch=2&debug=1", PHONE, watch);
+    try {
+      await openFromTally(page, LEGS[1]);
+      await legReady(page);
+      const d = await until(page, (s) => s && s.phase === "takeoff" && s.buttons.some((b) => b.id === "skip"), 8000, "skip trip");
+      const skip = d.buttons.find((b) => b.id === "skip");
+      await tap(page, "ssq-ship-leg", skip.x + skip.w / 2, skip.y + skip.h / 2);
+      await page.waitForFunction(() => String(window.__ss.op.scene || "").startsWith("P"), { timeout: 8000 });
+      g.check("SKIP on the trip ends Leg 2 and Chapter 3 begins", true);
+    } catch (e) {
+      g.check("SKIP on the trip ends Leg 2 and Chapter 3 begins", false, String(e && e.message ? e.message : e));
+    }
+    await ctx.close();
+  }
+
+  // Every shelf game, phone and iPad: it starts, SKIP brings back { passed, not won, no points }.
+  {
+    const { page, ctx } = await g.open("?ch=2&debug=1", PHONE, watch);
+    const origin = page.url().split("/").slice(0, 3).join("/");
+    for (const viewport of [PHONE, IPAD]) {
+      const name = viewport.width === 390 ? "phone" : "iPad";
+      await page.setViewport(viewport);
+      const bad = [];
+      for (const id of GAMES) {
+        const errs = [];
+        const onErr = (e) => errs.push(String(e && e.message ? e.message : e));
+        page.on("pageerror", onErr);
+        await page.goto(origin + "/ship/" + id + ".html?host=1", { waitUntil: "domcontentloaded" });
+        await page.evaluate(() => {
+          window.__shipTestEnd = null;
+          window.startShipGame(document.querySelector("canvas"), { onEnd: (r) => (window.__shipTestEnd = r) });
+        });
+        await sleep(400);
+        const size = await page.evaluate(() => {
+          const r = document.querySelector("canvas").getBoundingClientRect();
+          return { w: r.width, h: r.height };
+        });
+        await page.mouse.click(size.w - 24, 28);
+        const end = await page
+          .waitForFunction(() => window.__shipTestEnd, { timeout: 4000 })
+          .then(() => page.evaluate(() => window.__shipTestEnd))
+          .catch(() => null);
+        page.off("pageerror", onErr);
+        if (!end || end.passed !== true || end.points !== 0) bad.push({ id, end, errs });
+        else if (errs.length) bad.push({ id, end, errs });
+      }
+      g.check(`${name}: all 12 shelf games start and SKIP returns to the ship`, bad.length === 0, bad);
+    }
+    await ctx.close();
+  }
+
+  // The ostrich hook: one card, it waits, and the find is remembered. PROPOSED words.
+  {
+    const { page, ctx } = await g.open("?ch=2&debug=1", PHONE, watch);
+    await page.evaluate(() => window.SSQ.onShipOstrichSecret(1));
+    const text = await page.$eval("#ssq-ship-secret", (el) => el.innerText);
+    g.check("the ostrich secret shows a card that names Battle Ostriches", /ostrich/i.test(text) && /BATTLE OSTRICHES/.test(text) && /STAY ON THE SHIP/.test(text), text);
+    await sleep(600);
+    const still = await page.$("#ssq-ship-secret");
+    g.check("the ostrich card waits (it does not move on by itself)", !!still);
+    await page.click("#ssq-ship-secret button");
+    g.check("STAY ON THE SHIP closes the card", (await page.$("#ssq-ship-secret")) === null);
+    const found = await page.evaluate(() => window.SSQ.shipOstrichesFound());
+    g.check("the ostrich find is remembered on this device", found.includes("1"), found);
+    await ctx.close();
+  }
+} catch (e) {
+  g.check("ship trip suite ran", false, String(e && e.stack ? e.stack : e));
+}
+
+await g.finish("ship-trip");
