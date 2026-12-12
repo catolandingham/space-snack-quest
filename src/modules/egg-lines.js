@@ -9,8 +9,10 @@
  *   bucket  (egg-bucket.js) Mops's mop bucket. Brian 2026-11-29 replaced the two old lines (see below).
  *   goating (mops-goating.js) Mops's rare line while he stands idle (Brian 2026-12-08, "Rare, at random").
  *   bucketAfter  (egg-bucket.js) Squatch's line in the room once the bath flashback ends (Brian 2026-12-08, "1, 2, 13, 14, 16").
- *   poker   (card-night-cutaway.js) a poke on Bob's peeking cards in the card-night cutaway: a Texas Hold'em royal
- *           flush, the guard's line, then Lou's line (Brian 2026-11-29, exact words; speakers, t238u/t239u).
+ *   poker   (card-night-cutaway.js) a poke on the peeking cards of the bartender's seat in the card-night cutaway: a Texas Hold'em royal
+ *           flush, the guard's lines, then the guest's line (Brian 2026-11-29, exact words; speakers, t238u/t239u). The janitors
+ *           left on their ship, so the third player is the party's octopus, speaker "tourist" (the tag he already has at the party, "octopus-hic", tagged
+ *           "Tourist"), not Lou (Brian 2026-12-12: "1 and 2, guard, bartender and a party guest"). The words are unchanged.
  * `who` is the speaker, `style` the engine's bubble style; the potato's "thought" is drawn in the game's thought cloud
  * (thought-bubble.js), not as a bubble, so it has no name tag (egg-potato.js). A "thought" style on a card-night line
  * is the engine's thought bubble (a trail of circles, no voice).
@@ -42,11 +44,11 @@ export const EGG_LINES = Object.freeze({
   bucketAfter: Object.freeze([
     Object.freeze({ who: "sq", text: "My baby bed! A mop bucket. Still smells like lemons.", style: "say", status: "approved", source: "Brian 2026-12-08, Snack Quest Chat: \"1, 2, 13, 14, 16\" (N17, the removed hall jokes; this is 2), the original words from commit 2dfe6ffc" }),
   ]),
-  // card night, a poke on Bob's cards in the cutaway (Brian 2026-11-29, exact words; the guard, then Lou, t238u/t239u)
+  // card night, a poke on the bartender's cards in the cutaway (Brian 2026-11-29, exact words; the guard, then the third player, t238u/t239u; he was Lou, now the party guest, 2026-12-12)
   poker: Object.freeze([
     Object.freeze({ who: "guard", text: "A royal flush, right after four aces?", style: "say", status: "approved", source: "Brian 2026-11-29/30: \"Keep the lines as is, don't remove four aces\"" }),
     Object.freeze({ who: "guard", text: "That's like getting hit by lightning while holding a winning lottery ticket.", style: "say", status: "approved", source: "Brian 2026-11-29/30: \"Keep the lines as is, don't remove four aces\"" }),
-    Object.freeze({ who: "lou", text: "And trusting a fart and it turning out okay.", style: "say", status: "approved", source: "Brian 2026-11-29/30: \"Keep the lines as is, don't remove four aces\"" }),
+    Object.freeze({ who: "tourist", text: "And trusting a fart and it turning out okay.", style: "say", status: "approved", source: "Brian 2026-11-29/30: \"Keep the lines as is, don't remove four aces\"" }),
   ]),
 });
 

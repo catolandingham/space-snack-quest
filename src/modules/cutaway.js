@@ -845,7 +845,7 @@ const PANELS = {
   eggkick: EGG_KICK_PANELS,
   // Ranger Pip (egg-pip-art.js): one picture, Pip rises out of the toy box and waves, then Squatch's line over it
   eggpip: EGG_PIP_PANELS,
-  // card night at the bar (evening backhall, Brian 2026-11-29, v7b): first-person poker; a poke on Bob's peek is the egg
+  // card night at the bar (evening backhall, Brian 2026-11-29, v7b): first-person poker; a poke on the bartender's seat's peek is the egg
   poker: [drawPokerTable],
 };
 
