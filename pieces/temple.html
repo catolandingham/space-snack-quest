@@ -344,8 +344,8 @@ const T_SPOT = {
   moAside: { x: 318, y: 540 },
   zipAt: { x: 170, y: 520 },
   rovers: [
-    { home: { x: 210, y: 414 }, f: -1, listen: { x: 112, y: 472 } },
-    { home: { x: 268, y: 448 }, f: 1, listen: { x: 134, y: 536 } },
+    { home: { x: 210, y: 414 }, f: -1, listen: { x: 86, y: 474 } },
+    { home: { x: 268, y: 448 }, f: 1, listen: { x: 66, y: 534 } },
   ],
 };
 const T_SIZE = { squatch: 76, mops: 70, rover: 1, zip: 1.25 };
@@ -508,7 +508,7 @@ function tpMakeCore(T) {
         if (!there) bothThere = false;
       } else if (r.state === "waltz") {
         const a = S.t * 2.4 + i * Math.PI;
-        r.x = 124 + Math.cos(a) * 46; r.y = 500 + Math.sin(a) * 24; r.f = Math.sin(a) > 0 ? -1 : 1;
+        r.x = 82 + Math.cos(a) * 34; r.y = 504 + Math.sin(a) * 26; r.f = Math.sin(a) > 0 ? -1 : 1;
       } else if (r.state === "home") {
         if (toward(r, r.home.x, r.home.y, T.roverRollSpeed, dt)) { r.state = "guard"; r.f = r.hf; }
         bothThere = false;
@@ -616,7 +616,7 @@ function startPiece(canvas, opts) {
     const top = 64, bottom = 84;
     U.k = Math.min(U.W / TW.w, (U.H - top - bottom) / TW.h);
     U.ox = (U.W - TW.w * U.k) / 2;
-    U.oy = U.H - bottom - TW.h * U.k; // the picture sits on the buttons; the wall goes on above it
+    U.oy = top + Math.max(0, (U.H - top - bottom - TW.h * U.k) / 2); // the picture sits in the middle of the space between the top and the buttons
   }
   const sx = (x) => U.ox + x * U.k, sy = (y) => U.oy + y * U.k;
 
@@ -660,7 +660,8 @@ function startPiece(canvas, opts) {
         rrPath(ctx, d.x + 30, d.y + 110, 50, 16, 7); fillStroke(ctx, "#c98a4b", 2.5);
       }
     } else {
-      ell(ctx, d.sun.x, d.sun.y, 24, 24); fillStroke(ctx, S.m2 ? "#fff6e0" : "#5e5248", 3);
+      if (S.m2) { const g = ctx.createRadialGradient(d.sun.x, d.sun.y, 10, d.sun.x, d.sun.y, 60); g.addColorStop(0, "rgba(255,250,236,.9)"); g.addColorStop(1, "rgba(255,250,236,0)"); ctx.fillStyle = g; ell(ctx, d.sun.x, d.sun.y, 60, 60); ctx.fill(); }
+      ell(ctx, d.sun.x, d.sun.y, 24, 24); fillStroke(ctx, S.m2 ? "#fffaf0" : "#5e5248", 3);
       ctx.save(); ctx.strokeStyle = S.m2 ? "#fff6e0" : "#9c8f80"; ctx.lineWidth = 3; ctx.lineCap = "round";
       for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; ctx.beginPath(); ctx.moveTo(d.sun.x + Math.cos(a) * 30, d.sun.y + Math.sin(a) * 30); ctx.lineTo(d.sun.x + Math.cos(a) * 38, d.sun.y + Math.sin(a) * 38); ctx.stroke(); }
       ctx.restore();
@@ -681,12 +682,16 @@ function startPiece(canvas, opts) {
     ctx.beginPath(); ctx.moveTo(al.x - al.w / 2, al.y); ctx.lineTo(al.x - al.w / 2, al.y - al.h + al.w / 2); ctx.arc(al.x, al.y - al.h + al.w / 2, al.w / 2, Math.PI, 0); ctx.lineTo(al.x + al.w / 2, al.y); ctx.closePath();
     fillStroke(ctx, "#2c2232", 4);
     // the way in and out (left, at the front)
-    const en = T_SPOT.entry; rrPath(ctx, en.x - 30, en.y, en.w + 30, en.h, 10); fillStroke(ctx, "#2a2030", 4);
+    const en = T_SPOT.entry;
+    ctx.save(); ctx.beginPath(); ctx.moveTo(en.x + en.w, en.y + 8); ctx.lineTo(en.x + en.w + 70, en.y + en.h + 30); ctx.lineTo(en.x + en.w, en.y + en.h + 30); ctx.closePath(); ctx.fillStyle = "rgba(255,246,224,.22)"; ctx.fill(); ctx.restore();
+    rrPath(ctx, en.x - 30, en.y, en.w + 30, en.h, 10); fillStroke(ctx, "#efe6d4", 4); // daylight outside (warm white, not the go-here yellow)
+    ctx.save(); ctx.beginPath(); ctx.moveTo(en.x - 30, en.y + en.h * 0.62); ctx.lineTo(en.x + en.w, en.y + en.h * 0.62); ctx.lineWidth = 2; ctx.strokeStyle = "rgba(156,143,128,.7)"; ctx.stroke(); ctx.restore(); // the ground outside
     // the sunlight
     const beam = (a, b, alpha) => { ctx.save(); ctx.beginPath(); const ang = Math.atan2(b.y - a.y, b.x - a.x), nx = -Math.sin(ang) * 7, ny = Math.cos(ang) * 7; ctx.moveTo(a.x + nx, a.y + ny); ctx.lineTo(b.x + nx, b.y + ny); ctx.lineTo(b.x - nx, b.y - ny); ctx.lineTo(a.x - nx, a.y - ny); ctx.closePath(); ctx.fillStyle = "rgba(255,248,228," + alpha + ")"; ctx.fill(); ctx.restore(); };
     const h1 = { x: T_SPOT.m1.x, y: T_SPOT.m1.y - 66 }, h2 = { x: T_SPOT.m2.x, y: T_SPOT.m2.y - 66 };
     beam(T_SPOT.window.beam, h1, 0.75);
     if (S.m1) beam(h1, h2, 0.75); else beam(h1, { x: h1.x - 60, y: 560 }, 0.55);
+    if (S.m1 && !S.m2) beam(h2, { x: h2.x + 60, y: 560 }, 0.55);
     if (S.m2 && S.doorOpen < 1) beam(h2, T_SPOT.door.sun, 0.8);
     ctx.restore();
   }
@@ -708,7 +713,11 @@ function startPiece(canvas, opts) {
       const c = tpConeOf(r);
       tpCone(ctx, { ox: sx(c.ox), oy: sy(c.oy), a: c.a, half: c.half, len: c.len * U.k }, r.alert > 0);
     }
-    drawRover(ctx, sx(r.x), sy(r.y), T_SIZE.rover * U.k, r.f, 1, t);
+    const rapt = r.state === "listen" || r.state === "waltz";
+    if (rapt) { // turned to the song: the rover leans toward the arch and bobs to the beat
+      ctx.save(); ctx.translate(sx(r.x), sy(r.y)); ctx.rotate(-0.14 + Math.sin(t * 6 + r.home.x) * 0.05); ctx.translate(-sx(r.x), -sy(r.y) - Math.abs(Math.sin(t * 6 + r.home.x)) * 3 * U.k);
+      drawRover(ctx, sx(r.x), sy(r.y), T_SIZE.rover * U.k, -1, 1, t); ctx.restore();
+    } else drawRover(ctx, sx(r.x), sy(r.y), T_SIZE.rover * U.k, r.f, 1, t);
     if (r.alert > 0) { ctx.save(); ctx.font = "900 " + Math.round(34 * U.k) + "px " + SS_FONT; ctx.fillStyle = "#e5533d"; ctx.textAlign = "center"; ctx.fillText("!", sx(r.x), sy(r.y - 76)); ctx.restore(); }
   }
   // the dashed gold band round the one thing to tap next, and its "VERB · thing" label (rulebook A2 and W3)
@@ -750,10 +759,21 @@ function startPiece(canvas, opts) {
     return { x0: U.W / 2 - 10, y0: U.H / 2, x1: U.W / 2 + 10, y1: U.H / 2 + 10 };
   }
   // A speech bubble in the game's look (ssBubble), and the game's whisper look: dashed outline, pale fill, grey words.
+  // the top of everything standing on the floor (rovers, mirrors, Mops, Zip, Squatch): bubbles stay above it
+  function floorTop() {
+    let top = sy(T_SPOT.m1.y - 84);
+    for (const r of S.rov) if (!r.gone) top = Math.min(top, sy(r.y - 90 * T_SIZE.rover));
+    if (!S.mo.gone) top = Math.min(top, sy(S.mo.y - 1.3 * T_SIZE.mops));
+    if (S.zip.on) top = Math.min(top, sy(S.zip.y - 76 * T_SIZE.zip));
+    if (!S.sq.hidden && !S.sq.gone) top = Math.min(top, sy(S.sq.y - T_SIZE.squatch));
+    return top;
+  }
   function bubble(l) {
     const px = U.W < 500 ? 18 : 20;
+    const ceil = floorTop() - 14;
     const extra = NAMES_EXTRA[l.who];
     const o = { text: l.text, head: headOf(l.who), W: U.W, H: U.H - 76, px, maxW: Math.min(U.W - 20, 420), minY: 72 };
+    o.at = (w, h) => { const hd = o.head, cx = (hd.x0 + hd.x1) / 2; return { x: ssClamp(cx - w / 2, 10, U.W - 10 - w), y: Math.max(72, Math.min(hd.y0 - h - 24, ceil - h)) }; };
     if (extra) { o.name = extra[0]; o.color = extra[1]; o.nameInk = extra[2]; } else o.who = l.who;
     if (l.style !== "whisper") { const b = ssBubble(ctx, o); U.textMin = Math.min(U.textMin, px); return b; }
     // whisper: the same box, drawn by hand so it can be dashed (60-frame-draw.js: dash 4 6, fill #f6f7fb, words #4b5563 600)
@@ -762,7 +782,7 @@ function startPiece(canvas, opts) {
     const nm = SS_NAMES[l.who] || ["", "#59657d", "#fff"];
     ctx.font = "800 17px " + SS_FONT; const nw = ctx.measureText(nm[0]).width + 26;
     const w = Math.min(U.W - 12, Math.max(110, tw + 44, nw + 32)), h = lines.length * (px + 6) + 32, hd = o.head, cx = (hd.x0 + hd.x1) / 2;
-    const x = ssClamp(cx - w / 2, 6, U.W - 6 - w), y = Math.min(Math.max(o.minY, hd.y0 - h - 24), o.H - h - 6);
+    const x = ssClamp(cx - w / 2, 6, U.W - 6 - w), y = Math.max(o.minY, Math.min(hd.y0 - h - 24, ceil - h, o.H - h - 6));
     ctx.setLineDash([4, 6]); ssRR(ctx, x, y, w, h, 18); ctx.fillStyle = "#f6f7fb"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke(); ctx.setLineDash([]);
     const bx = { x, y, w, h };
     if (!(hd.x1 > x && hd.x0 < x + w && hd.y1 > y && hd.y0 < y + h)) ssTail(ctx, bx, hd, "#f6f7fb", 3);
@@ -820,19 +840,38 @@ function startPiece(canvas, opts) {
     items.push({ y: T_SPOT.m1.y, d: () => drawMirror("m1", S.m1, S.mo.job === "m1" && S.mo.turnT > 0 ? 1 - S.mo.turnT / TUNING.turnSeconds : 0) });
     items.push({ y: T_SPOT.m2.y, d: () => drawMirror("m2", S.m2, S.mo.job === "m2" && S.mo.turnT > 0 ? 1 - S.mo.turnT / TUNING.turnSeconds : 0) });
     for (const r of S.rov) items.push({ y: r.y, d: () => drawRoverAt(r, t) });
-    if (!S.mo.gone) items.push({ y: S.mo.y, d: () => drawMops(ctx, sx(S.mo.x), sy(S.mo.y), T_SIZE.mops * U.k, (S.mo.f > 0 ? "right" : "left") + (S.mo.walk ? " walk" : "")) });
+    const quiet = S.lines[0] && S.lines[0].who === "mops" && S.lines[0].text === "...";
+    if (!S.mo.gone) items.push({ y: S.mo.y, d: () => drawMops(ctx, sx(S.mo.x), sy(S.mo.y), T_SIZE.mops * U.k, quiet ? "left bow" : (S.mo.f > 0 ? "right" : "left") + (S.mo.walk ? " walk" : "")) });
     if (!S.sq.hidden && !S.sq.gone) items.push({ y: S.sq.y, d: () => drawSquatch(ctx, sx(S.sq.x), sy(S.sq.y), T_SIZE.squatch * U.k, (S.sq.f > 0 ? "right" : "left") + (S.sq.walk ? " walk" : "")) });
     if (S.zip.on) items.push({ y: S.zip.y, d: () => drawZip(ctx, sx(S.zip.x), sy(S.zip.y), T_SIZE.zip * U.k, S.zip.f, S.lines[0] && S.lines[0].who === "zip" ? "talk" : "idle", t) });
     items.sort((a, b) => a.y - b.y).forEach((it) => it.d());
+    // where the sunlight hits a mirror: a bright spot (the first always; the second once the first sends the light on)
+    for (const id of ["m1", "m2"]) {
+      if (id === "m2" && !S.m1) continue;
+      if (S.doorOpen >= 1 && S.step !== "door") continue;
+      const m = T_SPOT[id], hx = sx(m.x), hy = sy(m.y - 66), r = 16 * U.k;
+      const g = ctx.createRadialGradient(hx, hy, 2, hx, hy, r * 1.6); g.addColorStop(0, "rgba(255,255,255,.95)"); g.addColorStop(1, "rgba(255,250,236,0)");
+      ctx.fillStyle = g; ell(ctx, hx, hy, r * 1.6, r * 1.6); ctx.fill();
+    }
     // his eyes in the echo spot, and the song's notes (one note fades for each part of the song that has gone by)
     if (S.sq.hidden) {
-      const e = T_SPOT.alcove.eyes; tpEyes(ctx, sx(e.x), sy(e.y), U.k, t);
+      const e = T_SPOT.alcove.eyes; tpEyes(ctx, sx(e.x), sy(e.y), U.k, quiet ? 0.5 : t); // (during Mops's "..." the eyes hold still and look at him)
       if (S.song > 0) {
         const left = Math.ceil((S.song / TUNING.songSeconds) * 5);
         for (let i = 0; i < 5; i++) {
           if (i >= left) continue;
           tpNote(ctx, sx(T_SPOT.alcove.x + (i % 2 ? 14 : -14)), sy(T_SPOT.alcove.y - T_SPOT.alcove.h - 18 - i * 26 - ((t * 20) % 8)), U.k * 0.8);
         }
+        // notes drift out of the arch to each listening rover, so it shows the song is what pulls them
+        S.rov.forEach((r, ri) => {
+          if (r.gone || (r.state !== "listen" && r.state !== "waltz")) return;
+          const a = { x: T_SPOT.alcove.x + 30, y: T_SPOT.alcove.y - 70 }, b = { x: r.x, y: r.y - 70 };
+          for (let j = 0; j < 2; j++) {
+            const q = (t * 0.7 + j * 0.5 + ri * 0.25) % 1, lift = Math.sin(q * Math.PI) * 30;
+            ctx.save(); ctx.globalAlpha = Math.min(1, Math.sin(q * Math.PI) * 1.6);
+            tpNote(ctx, sx(lerp(a.x, b.x, q)), sy(lerp(a.y, b.y, q) - lift), U.k * 0.6); ctx.restore();
+          }
+        });
       }
     }
     // the goal: its band and its label, and its finger target
