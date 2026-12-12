@@ -462,6 +462,14 @@ export function createMorning(bridge) {
           }
           break;
         case "goodbye":
+          // ↺ (the step restart) during the goodbye puts back the step but not its lines (on main before 2026-12-11 that left
+          // him in control with no goal and Mops never leaving): nothing up and nothing waiting means the lines go again.
+          if (!m.backTo && e.get("ctrl") && !e.get("cur") && !(e.get("q") || []).length) {
+            e.set("ctrl", false);
+            faceEachOther();
+            e.queue(goodbye());
+            break;
+          }
           // Stepping back from Mops before the goodbye: straight down in front of the bucket, then across.
           if (m.backTo) {
             const sq = e.pos("sq"),

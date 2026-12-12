@@ -58,7 +58,7 @@ export const EGG_TOTAL = EGG_ORDER.length;
 
 /**
  * The tally card's own words (src/modules/egg-found.js). All NEW, pending Brian's yes.
- *   count      "Easter eggs found: N of 4" (`n` is filled in).
+ *   count      "Easter eggs found: N of 9" (`n` is filled in).
  *   all        the same line when N is 4 (it already says so); no button then.
  *   button     "HINT · egg"
  *   hints      one line per egg, shown in story order for the next egg not yet found.

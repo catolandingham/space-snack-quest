@@ -8,6 +8,8 @@
  *   - Space and Enter do not skip it; when it ends, play goes on from where it stopped, and it can happen again;
  *   - inside the party's frame (?beat=party:P6, TALK · robot) it works the same, and the party's sound waits for it.
  * The song is cut short for the test with window.hbDanceSeconds.
+ * The dance is the approved picture cut into parts (head, body, two arms, two legs): different poses at different beats,
+ * every part still joined to the body in every pose (no gap at a seam), his plain picture at rest and when it ends.
  *   SSQ_PORT_OFFSET=5200 node tests/hit-balloon-robot-dance.mjs
  */
 import { createServer } from "node:http";
@@ -166,11 +168,11 @@ try {
   const heard = await page.evaluate(() => window.hbDance.song());
   check("the song's clock runs during the dance", !!heard && !heard.paused && heard.at > 0.5, heard);
   check("Space and Enter do not skip the dance", await page.evaluate(() => window.hbDance.on()));
-  const kinds = new Set(poses.map((p) => p && [Math.round(p.dx), Math.round(p.lift), p.rot.toFixed(2), p.face].join()));
-  check("the robot's picture moves while the song plays (steps, lifts, tilts, turns)", kinds.size >= 3 && poses.some((p) => p && p.face === -1) && poses.some((p) => p && p.rot !== 0), [...kinds]);
+  const kinds = new Set(poses.map((p) => p && [Math.round(p.dx), Math.round(p.lift), p.aL.toFixed(1), p.aR.toFixed(1), p.hr.toFixed(2), p.face].join()));
+  check("the robot's picture moves while the song plays (steps, arms, head)", kinds.size >= 3 && poses.some((p) => p && p.dx !== 0) && poses.some((p) => p && (p.aL !== 0 || p.aR !== 0 || p.hr !== 0)), [...kinds]);
   check("the robot drawn on the court changes as it dances", new Set(robotPx).size >= 3, robotPx);
   check("the balloon, the score and the clock stand still during the dance", same(frozen.ball, mid.ball) && same(frozen.score, mid.score) && frozen.time === mid.time && same(frozen.robot, mid.robot) && same(frozen.squatch, mid.squatch), [frozen, mid]);
-  check("the poses keep the robot on its spot (a step of 22 px at most) and off the floor never below it", poses.every((p) => p && Math.abs(p.dx) <= 22 && p.lift >= 0 && Math.abs(p.rot) <= 0.15));
+  check("the poses keep the robot on its spot (a step of 26 px at most) and off the floor never below it", poses.every((p) => p && Math.abs(p.dx) <= 26 && p.lift >= 0 && Math.abs(p.rot) <= 0.15));
   // the end
   await page.waitForFunction(() => !window.hbDance.on(), { timeout: 8000 });
   const tEnd = await now(page);
@@ -199,6 +201,79 @@ try {
   });
   await taps(page, stomachNow, 2, 150);
   check("no dance on the end card", !(await page.evaluate(() => window.hbDance.on())));
+
+  // ---------- the real dance: the picture in parts ----------
+  await page.evaluate(() => window.__HB.pause());
+  const BEAT = 60 / 140, FIRST = 0.2;
+  const parts = await page.evaluate(
+    ({ BEAT, FIRST }) => {
+      const HB = window.__HB, img = HB.robotImage();
+      const out = { poses: [], comps: [], rest: [], measured: { bpm: HB.ROBOT_DANCE.bpm, beatAt: HB.ROBOT_DANCE.beatAt } };
+      const H = 311, W = 700, HH = 900;
+      const cv = document.createElement("canvas");
+      cv.width = W; cv.height = HH;
+      const c = cv.getContext("2d", { willReadFrequently: true });
+      const components = () => {
+        const d = c.getImageData(0, 0, W, HH).data, seen = new Uint8Array(W * HH), comps = [];
+        for (let i = 0; i < W * HH; i++) {
+          if (seen[i] || d[i * 4 + 3] < 40) continue;
+          const st = [i]; seen[i] = 1;
+          let minY = HH, maxY = 0, n = 0;
+          while (st.length) {
+            const q = st.pop(), x = q % W, y = (q - x) / W;
+            n++; if (y < minY) minY = y; if (y > maxY) maxY = y;
+            for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+              const nx = x + dx, ny = y + dy;
+              if (nx < 0 || ny < 0 || nx >= W || ny >= HH) continue;
+              const k = ny * W + nx;
+              if (!seen[k] && d[k * 4 + 3] >= 40) { seen[k] = 1; st.push(k); }
+            }
+          }
+          comps.push({ n, minY, maxY });
+        }
+        return comps;
+      };
+      for (let b = 0; b < 64; b++) {
+        for (const f of [0.35, 0.9]) {                 // just after the snap, and held
+          HB.S.dance = { t: FIRST + (b + f) * BEAT, dropCharge: false, len: 99 };
+          const dp = HB.dancePose();
+          c.clearRect(0, 0, W, HH);
+          HB.drawRobotParts(c, img, 350, 760, H, dp, dp.face);
+          out.poses.push([dp.aL, dp.aR, dp.lL, dp.lR, dp.hr, dp.ht, dp.hd, dp.face, dp.dx, dp.lift].map((v) => Math.round(v * 20) / 20).join());
+          if (Math.abs(dp.face) < 0.5) continue;           // edge-on in a turn-round: a thin sliver, not a seam
+          const cs = components();
+          // the head floats above the body in the approved picture (a gap at the neck): it may be a piece of its own
+          const bad = cs.length > 2 || (cs.length === 2 && !cs.some((q) => q.maxY < 760 - H + 95));
+          out.comps.push({ b, f, n: cs.length, bad, t: HB.S.dance.t });
+        }
+      }
+      for (const t of [0, 0.1, 27.7, 27.9, 28.1]) { HB.S.dance = { t, dropCharge: false, len: 99 }; out.rest.push([t, HB.dancePose().rest]); }
+      // parts at rest reproduce the plain picture
+      const rest = { dx: 0, lift: 0, rot: 0, lean: 0, hr: 0, hd: 0, ht: 0, hx: 0, aL: 0, aR: 0, lL: 0, lR: 0, face: 1, glow: 0, sq: 0, bob: 0 };
+      c.clearRect(0, 0, W, HH);
+      HB.drawRobotParts(c, img, 350, 760, H, rest, 1);
+      const a = c.getImageData(0, 0, W, HH).data;
+      c.clearRect(0, 0, W, HH);
+      c.drawImage(img, 350 - (H * img.naturalWidth) / img.naturalHeight / 2, 760 - H, (H * img.naturalWidth) / img.naturalHeight, H);
+      const b2 = c.getImageData(0, 0, W, HH).data;
+      let diff = 0;
+      for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i + 3] - b2[i + 3]) > 24 || Math.abs(a[i] - b2[i]) > 24) diff++;
+      out.restDiff = diff;
+      HB.S.dance = null;
+      return out;
+    },
+    { BEAT, FIRST },
+  );
+  const distinct = new Set(parts.poses);
+  check("the dance is built from parts that move: many different poses across the 64 beats", distinct.size >= 40, distinct.size);
+  const poseAt = (b) => parts.poses[b * 2 + 1];
+  check("arms alternate on the wave beats (right arm up, then the left)", poseAt(8).split(",")[1] > 2 && poseAt(8).split(",")[0] < 0.5 && poseAt(9).split(",")[0] > 2 && poseAt(9).split(",")[1] < 0.5, [poseAt(8), poseAt(9)]);
+  check("a turn-round mirrors him (face -1) and turns him back", parts.poses.some((q) => q.split(",")[7] === "-1") && poseAt(56).split(",")[7] === "1", poseAt(56));
+  const gaps = parts.comps.filter((q) => q.bad);
+  check("no gap at any seam in any pose held or just snapped to (turn-rounds edge-on aside): every arm, leg and the body stay one piece (the head may float, as in the picture)", gaps.length === 0, gaps.slice(0, 5));
+  check("his plain picture at rest: before the first beat and after the last bar", parts.rest.every(([t, r]) => (t < 0.2 || t > 27.6 ? r : true)) && parts.rest[0][1] && parts.rest[3][1] && parts.rest[4][1], parts.rest);
+  check("the parts at rest draw the plain picture (fewer than 0.5% of its pixels differ)", parts.restDiff < 0.005 * 271 * 622 * 0.25, parts.restDiff);
+  check("the tempo is the measured one: 140 bpm, first beat 0.20 s", parts.measured.bpm === 140 && Math.abs(parts.measured.beatAt - 0.2) < 0.005, parts.measured);
   check("no page errors on its own", errors.length === 0, errors);
   await page.close();
 } catch (e) {

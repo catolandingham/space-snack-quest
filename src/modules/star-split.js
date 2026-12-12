@@ -11,7 +11,8 @@
  *   Chapter   42
  * Ranger Pip (Brian 2026-12-08) is the ninth secret and pays 2 like every other. To keep the chapter at 42 (Brian 2026-12-08 on PR #210:
  * "Need to keep to 42, since hitchbhikers - think about wher else to cut?", then he picked "Group photo's 2"), the group photo's 2
- * stars are cut; the photo itself plays as before.
+ * stars are cut. (Corrected 2026-12-11: the photo was not playing at all from 2026-12-06, when the party games began to start
+ * from TALK buttons, until TALK · camera tourist brought it back; it still pays no stars.)
  */
 export const STAR_SPLIT = Object.freeze({
   party: Object.freeze({ snacks: 2, dance: 3, clean: 3 }),
