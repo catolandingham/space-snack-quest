@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Words on this page are PROPOSED. Classic rules, Dec 12, 2026. NORMAL and HARD are PROPOSED. -->
+<!-- Words on this page are PROPOSED, except NORMAL, HARD, and "1 TO 5 or 2 TO 6: those five in a row is 30.", which are APPROVED (Dec 11, 2026). Classic rules, Dec 12, 2026. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -322,11 +322,11 @@ const TUNING = {
   // smartKeep = chance he thinks ahead about which dice to keep (otherwise he keeps his most common number);
   // smartPick = chance he saves a row for later instead of taking the biggest number now; slip = chance of a silly move;
   // ev = real expected-value play: with 2 rolls left he works out the average score of every keep over both rolls still to come.
-  mopsLevel: 'normal',        // 'easy' | 'normal' | 'hard'   (normal = a kid wins about half the time)
+  mopsLevel: 'normal',
   mops: {
-    easy:   { smartKeep: 0.0, smartPick: 0.0, slip: 0.45 },             // kid wins about 3 in 4
-    normal: { smartKeep: 0.3, smartPick: 0.3, slip: 0.1 },              // kid wins about half the time
-    hard:   { smartKeep: 1.0, smartPick: 1.0, slip: 0.0, ev: true },    // expected-value play every roll: kid wins about 1 in 4
+    easy:   { smartKeep: 0.0, smartPick: 0.0, slip: 0.45 },
+    normal: { smartKeep: 0.3, smartPick: 0.3, slip: 0.1 },
+    hard:   { smartKeep: 1.0, smartPick: 1.0, slip: 0.0, ev: true },
   },
 
   // ---- speed (milliseconds) ----
@@ -1137,7 +1137,7 @@ function startShipGame(canvas, opts) {
     }
   }
 
-  // PROPOSED: NORMAL or HARD, beside the mode buttons. HARD is the real search. Each button is at least 44 px.
+  // APPROVED (Dec 11, 2026): NORMAL or HARD, beside the mode buttons. HARD is the real search. Each button is at least 44 px.
   function drawLevelPick() {
     const h = 48, gap = 10, w = Math.max(120, Math.min(150, (W - 36) / 2));
     const y = H - 112, x0 = (W - (w * 2 + gap)) / 2;

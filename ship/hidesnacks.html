@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Words on this page are PROPOSED. Classic rules, Dec 12, 2026. NORMAL and HARD are PROPOSED. -->
+<!-- Words on this page are PROPOSED, except NORMAL and HARD, which are APPROVED (Dec 11, 2026). Classic rules, Dec 12, 2026. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -312,13 +312,13 @@ const TUNING = {
   startShuffled: true,        // PROPOSED: your crates start already hidden at random; move them or tap READY
 
   // ---- how hard Mops plays ----
-  mopsLevel: 'normal',        // 'easy' | 'normal' | 'hard'   (normal = a kid wins about half the time)
+  mopsLevel: 'normal',
   mops: {
     // smartChance = how often he really thinks (counts every way the crates that are left could still fit, taps the likeliest square);
     // otherwise: followHitChance = how often he remembers to tap next to a hit he hasn't finished off; else he taps any square at random
-    easy:   { smartChance: 0.00, followHitChance: 0.25 },   // kid wins about 8 in 10
-    normal: { smartChance: 0.12, followHitChance: 0.55 },   // kid wins about half the time
-    hard:   { smartChance: 1.00, followHitChance: 1.00 },   // real probability targeting every tap: kid wins about 1 in 6
+    easy:   { smartChance: 0.00, followHitChance: 0.25 },
+    normal: { smartChance: 0.12, followHitChance: 0.55 },
+    hard:   { smartChance: 1.00, followHitChance: 1.00 },
   },
 
   // ---- speed (milliseconds) ----
@@ -1114,7 +1114,7 @@ function startShipGame(canvas, opts) {
     }
   }
 
-  // PROPOSED: NORMAL or HARD, beside the mode buttons. HARD is the real search. Each button is at least 44 px.
+  // APPROVED (Dec 11, 2026): NORMAL or HARD, beside the mode buttons. HARD is the real search. Each button is at least 44 px.
   function drawLevelPick() {
     const h = 48, gap = 10, w = Math.max(120, Math.min(150, (W - 36) / 2));
     const y = H - 112, x0 = (W - (w * 2 + gap)) / 2;

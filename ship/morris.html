@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Words on this page are PROPOSED. Classic rules, Dec 12, 2026. NORMAL and HARD are PROPOSED. -->
+<!-- Words on this page are PROPOSED, except NORMAL and HARD, which are APPROVED (Dec 11, 2026). Classic rules, Dec 12, 2026. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -317,10 +317,10 @@ const TUNING = {
   // ---- how hard Mops is ----
   // depth = how many moves ahead he looks; mistakeChance = how often he just plays any move;
   // missMillChance = how often, on a "mistake" turn, he doesn't even see his own mill or a block (believable goat moments)
-  mopsLevel: 'normal',        // 'easy' | 'normal' | 'hard'   (normal = a kid wins about half the time)
+  mopsLevel: 'normal',
   mops: {
-    easy:   { depth: 1, mistakeChance: 0.85, missMillChance: 0.5 },   // kid wins about 8 in 10
-    normal: { depth: 2, mistakeChance: 0.70, missMillChance: 0.5 },   // kid wins about half the time
+    easy:   { depth: 1, mistakeChance: 0.85, missMillChance: 0.5 },
+    normal: { depth: 2, mistakeChance: 0.70, missMillChance: 0.5 },
     hard:   { depth: 4, mistakeChance: 0, missMillChance: 0 },        // real lookahead: alpha-beta search 4 moves deep, no slips (a kid almost never wins)
   },
 
@@ -1074,7 +1074,7 @@ function startShipGame(canvas, opts) {
   }
   function fitTitle(s, max, maxW) { let f = max; ctx.font = `900 ${f}px ${FONT}`; while (f > 22 && ctx.measureText(s).width > maxW) { f -= 1; ctx.font = `900 ${f}px ${FONT}`; } return f; }
 
-  // PROPOSED: NORMAL or HARD, beside the mode buttons. HARD is the real search. Each button is at least 44 px.
+  // APPROVED (Dec 11, 2026): NORMAL or HARD, beside the mode buttons. HARD is the real search. Each button is at least 44 px.
   function drawLevelPick() {
     const h = 48, gap = 10, w = Math.max(120, Math.min(150, (W - 36) / 2));
     const y = H - 112, x0 = (W - (w * 2 + gap)) / 2;

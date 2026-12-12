@@ -3,20 +3,21 @@
 
 | Lines | Heading |
 | --- | --- |
-| 15–26 | # Ship trip words |
-| 27–32 | ## Still Brian's, left as they are |
-| 33–40 | ## The ostrich card (PROPOSED, switched off) |
-| 41–55 | ## The rip in the hold (APPROVED Dec 11, 2026; in Chapter 1's hold since the same day) |
-| 56–64 | ## Classic shelf rules (PROPOSED, Dec 12, 2026) |
-| 65–74 | ## Squatch's cabin lines (PROPOSED) |
-| 75–82 | ## Poses the ship draws that the game does not |
-| 83–90 | ## Where the rides sit |
+| 16–27 | # Ship trip words |
+| 28–33 | ## Still Brian's, left as they are |
+| 34–41 | ## The ostrich card (PROPOSED, switched off) |
+| 42–57 | ## The rip in the hold (APPROVED Dec 11, 2026; in Chapter 1's hold since the same day) |
+| 58–83 | ## New shelf words (APPROVED Dec 11, 2026) |
+| 84–92 | ## Classic shelf rules (PROPOSED, Dec 12, 2026) |
+| 93–102 | ## Squatch's cabin lines (PROPOSED) |
+| 103–110 | ## Poses the ship draws that the game does not |
+| 111–118 | ## Where the rides sit |
 <!-- /section-index -->
 # Ship trip words
 
-Every word on the three rides, copied from the pages in `ship/`. A line marked **PROPOSED** is waiting for Brian's yes. Leg 1's card and Leg 3's "Will they know me?" / "You're hard to miss." are Brian's yes (Dec 11, 2026). The three hold lines and the rip picture are APPROVED (Dec 11, 2026) and play in Chapter 1's hold now, not on a ride. Nothing else here is approved just because it is in the game.
+Every word on the three rides, copied from the pages in `ship/`. A line marked **PROPOSED** is waiting for Brian's yes. Leg 1's card and Leg 3's "Will they know me?" / "You're hard to miss." are Brian's yes (Dec 11, 2026). The three hold lines and the rip picture are APPROVED (Dec 11, 2026) and play in Chapter 1's hold now, not on a ride. The new shelf words below are APPROVED (Dec 11, 2026). Nothing else here is approved just because it is in the game.
 
-The games' own lines stay in each game file (`ship/tictactoe.html` and the rest), each one marked PROPOSED in that file. They are not repeated here.
+The games' own lines stay in each game file (`ship/tictactoe.html` and the rest). The new shelf words listed below are APPROVED (Dec 11, 2026). The other lines in those files stay PROPOSED. They are not repeated here.
 
 | Ride | Words |
 | --- | --- |
@@ -53,9 +54,36 @@ Squatch is plain after that line, for the rest of Chapter 1 (the tally card incl
 2026-12-11 (Brian said "go" to these fixes in the Snack Quest Chat): on Legs 2 and 3 nothing shows or mentions the fake beard. Leg 2's "beardoff" step is gone (its line "One stop at a time." stays; it is about Mars, not the disguise). Tapping Squatch on Legs 2 and 3 no longer scratches and lays the beard in his lap. Leg 3's exchange Squatch "Will they think I'm a goat?" / Mops "Only if you bleat." is removed; new words are Brian's to choose. Backgammon is off every shelf (5, 8 and 11 games; `ship/backgammon.html` stays, unlinked). Leg 1's card now reads "Heading for the gas stop, to find Squatch's family." (was "Heading for Mars, to find Squatch's family.").
 
 Later on 2026-12-11 (Brian, Snack Quest Chat, "go ahead"): Leg 1 is plain too. Its talk loses Squatch "And this beard itches!" and Mops "That's MY beard. Show some respect."; Mops's taps lose "Relax. Today you're a goat." (the NO FUR sign) and "Two goats. Very convincing." (the shiny panel). No replacements; new words are Brian's. The tap-Squatch beard reaction is gone on Leg 1 as well. Leg 1's card is Brian's words: "Heading for Mars, to find Squatch's family. First stop: the gas stop." Leg 3 gets two lines in the place of its goat exchange: Squatch "Will they know me?" / Mops "You're hard to miss.", APPROVED (Brian, 2026-12-11, Snack Quest Chat: "yes to the leg 3 lines").
+
+## New shelf words (APPROVED Dec 11, 2026)
+
+Brian said "go ahead" in the Snack Quest Chat on Dec 11, 2026. These words are APPROVED as written.
+
+- NORMAL
+- HARD
+- CLASSIC
+- BIG · 9 BOARDS
+- ALL BOARDS
+- 9 small boards make one big board.
+- Get 3 in a row in a small board to win it.
+- The square you pick sends the other player to that board.
+- Sent to a finished board? Play in any open board.
+- Win 3 small boards in a row to win!
+- PASS
+- No match? Draw until a card fits, then play it.
+- Deck empty and no match? Tap PASS.
+- 1 TO 5 or 2 TO 6: those five in a row is 30.
+- HIDE A CODE FOR MOPS
+- NOT CRACKED · n RIGHT SPOT(S)
+- Crack Mops's code of 4 snack lights. Then hide one for him.
+- Tap lights to make a guess. Then tap CHECK.
+- Filled dot: right light, right spot.
+
+NORMAL and HARD are on every shelf game that is still offered (not Backgammon). A full chapter reset forgets the ostrich find. ↺ keeps it. Brian, Dec 11, 2026, left that as it is.
+
 ## Classic shelf rules (PROPOSED, Dec 12, 2026)
 
-Seven shelf games use the classic rules, and the start screen has NORMAL and HARD beside the mode buttons. HARD is a real search and does not move at random. The words, including NORMAL and HARD, are PROPOSED.
+Seven shelf games use the classic rules, and the start screen has NORMAL and HARD beside the mode buttons. HARD is a real search and does not move at random. NORMAL, HARD, and the rules lines in the list above are APPROVED (Dec 11, 2026).
 
 - Tic-tac-toe, and Big Tic-tac-toe (nine small boards).
 - Crazy Eights, a 52-card deck.
