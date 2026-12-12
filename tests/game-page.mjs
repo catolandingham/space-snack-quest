@@ -65,6 +65,12 @@ export async function startGame({ port: asked, name }) {
       res.end(readFileSync(join(root, "hit-balloon.html")));
       return;
     }
+    // Grok's handshake game, opened by the double tap on Mops at a goodbye (side-games/handshake.html).
+    if (pathname === "/side-games/handshake.html") {
+      res.writeHead(200, { "content-type": "text/html" });
+      res.end(readFileSync(join(root, "side-games", "handshake.html")));
+      return;
+    }
     // A side piece hosted by the game (pieces/*.html). Same rule as the ship pages.
     if (pathname.startsWith("/pieces/") && pathname.endsWith(".html")) {
       const rel = decodeURIComponent(pathname.slice(1));
