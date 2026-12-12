@@ -3,16 +3,21 @@
 
 | Lines | Heading |
 | --- | --- |
-| 112–118 | # Master backlog |
-| 119–403 | ## Where main is (Chapter 1 redesign) |
-| 404–418 | ## Register |
-| 419–440 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 441–461 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 462–474 | ## Phase 2 (plan section 4, T13 to T18) |
-| 475–497 | ## Phase 1 (plan section 3, T5 to T12) |
-| 498–511 | ## SS40–SS44 |
-| 512–529 | ## Story rows |
-| 530–548 | ## Reset section |
+| 117–123 | # Master backlog |
+| 124–408 | ## Where main is (Chapter 1 redesign) |
+| 409–423 | ## Register |
+| 424–445 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 446–466 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 467–479 | ## Phase 2 (plan section 4, T13 to T18) |
+| 480–502 | ## Phase 1 (plan section 3, T5 to T12) |
+| 503–516 | ## SS40–SS44 |
+| 517–534 | ## Story rows |
+| 535–553 | ## Reset section |
+| 554–569 | ## Still open |
+| 570–573 | ## Chapter 1 replot, recorded and not built |
+| 574–822 | ## Changelog |
+<!-- /section-index -->
+2026-12-11 (`fix/snack-second-catch`, draft, do not merge until Brian says yes): the bartender's second catch always raises the alarm. Brian, 2026-12-11, Snack Quest Chat: "I noticed when we got caught the second time stealing food from the bartender, they said nice gloves twice. I thought that was only supposed to be one time, and then we got caught." Then: "if his whole costume's on and she sees him a second time, she should say, wait a second, fur. Second catch always raises the alarm." Her first catch at the snack bar is "...Nice gloves."; her second is "Wait a second... fur!" and she runs to the alarm, whole costume or not. The 2026-11-30 exception (a whole costume treated every catch as the first again) is gone from `src/modules/party-snacks.js` tickSnacks. The count of catches is kept in `p.snacks` when the close-up closes, so leaving and reopening the bar keeps it, and so does a restart inside the party; a new party starts it at zero. No new words, no new art: both lines already exist. The alarm, hiding and the LOCKUP card need no lost piece (checked in `tests/party-alarm-endings.mjs`). Tests: `tests/party-snacks.mjs`, `tests/party-free.mjs`, `tests/party-alarm-endings.mjs`. Docs match main: yes. Not yet played by a person.
 | 549–564 | ## Still open |
 | 565–568 | ## Chapter 1 replot, recorded and not built |
 | 569–817 | ## Changelog |
