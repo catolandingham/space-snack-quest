@@ -53,13 +53,13 @@ These are the lines he says in the cabin, before any game. They are PROPOSED.
 
 "My disguise!" in the hold is APPROVED (Dec 11, 2026). It is not one of these cabin lines.
 
-## Poses the ship draws that the game does not (PROPOSED ART)
+## Poses the ship draws that the game does not
 
-The ship pages carry their own drawing of Squatch and Mops. These poses are not poses the game draws. PROPOSED ART, Dec 12, 2026. A still of them is with the pull request.
+Brian, 2026-12-11: the poses are approved, except Mops sitting, whose legs were floating. Sitting now folds the legs up onto his belly. Both drawings live in one file, `ship/characters.js`, and every ship page loads it. No new pose without a still for him.
 
 - Squatch: cheer, facepalm, fidget, scratch, think, worry, sad, peek, sit, lap (the beard in his paws).
-- Mops: gloat, groan, rear, bow, shrug, bleat, headbutt.
-- The rip: a flying jacket, two horns and a fake beard, drawn as shapes in the hold (`drawRipBits`), not from the game's jacket drawing.
+- Mops: gloat, groan, rear, bow, shrug, bleat, headbutt, sit (the legs fixed).
+- The rip pieces are the game's own jacket, boomerang horns and beard (`ship/rip-draw.js`), not new shapes.
 
 ## Where the rides sit
 
