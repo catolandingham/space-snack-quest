@@ -275,7 +275,8 @@ function startShelfGame(id, _canvas, opts) {
   frame.addEventListener("load", () => {
     const w = frame.contentWindow;
     prepPiece(w);
-    if (trip && trip.leg >= 2) plainSquatch(w);
+    // Leg 1's games come before the rip in the hold, so he is still dressed there; the game pages draw him plain otherwise.
+    if (w) w.SHIP_SQUATCH_DRESSED = !!(trip && trip.leg === 1);
     const canvas = w && w.document && w.document.querySelector("canvas");
     if (!w || typeof w.startShipGame !== "function" || !canvas) {
       finish({ won: false, passed: true, points: 0 });
