@@ -17,6 +17,7 @@ import { syncScoreboard, hookScoreboard, boardLines, awardMopOff, awardSneak, ch
 import { menuScreen } from "./menu-screen.js";
 import { watchShipTrip } from "./ship-trip.js";
 import { installPieceHost } from "./piece-host.js";
+import { installPlayLink } from "./play-link.js";
 import { drawTagStar } from "./escape-mopoff.js";
 import { bandPoints, bandOutline, OUTLINE } from "./outline.js";
 import { GOAL_TARGETS } from "./goal-targets.js";
@@ -826,6 +827,7 @@ export function createBridge() {
   api.ch1Continue = createCh1Continue(api);
   api.handshakeAnytime = createHandshakeAnytime(api); // the title's Secret Handshake button once all are found (handshake-anytime.js)
   watchShipTrip(api); // the ship between chapters (ship-trip.js): onShipOstrichSecret, and a watch on the music tick
+  installPlayLink(api); // ?play=<party game>: the tester page (games/index.html)
   installPieceHost(api); // side pieces (piece-host.js): startPiece, drawn by the game's Squatch and Mops
   return Object.freeze(api);
 }

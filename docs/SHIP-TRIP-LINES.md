@@ -79,7 +79,7 @@ Brian said "go ahead" in the Snack Quest Chat on Dec 11, 2026. These words are A
 - Tap lights to make a guess. Then tap CHECK.
 - Filled dot: right light, right spot.
 
-NORMAL and HARD are on every shelf game that is still offered (not Backgammon). A full chapter reset forgets the ostrich find. ↺ keeps it. Brian, Dec 11, 2026, left that as it is.
+NORMAL and HARD are on every shelf game except Backgammon. Backgammon is on Leg 3 only (Brian, 2026-12-12: "Add backgammon wherever you think"); its tile reads BACKGAMMON, the game's own title. A full chapter reset forgets the ostrich find. ↺ keeps it. Brian, Dec 11, 2026, left that as it is.
 
 ## Classic shelf rules (PROPOSED, Dec 12, 2026)
 

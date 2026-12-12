@@ -118,9 +118,21 @@ for (let i = 0; i < 40 && (await state()).phase !== "shelf"; i++) await sleep(10
 await sleep(300);
 await page.screenshot({ path: join(SHOTS, "shelf-390x844.png") });
 d = await state();
-g.check("the shelf opens with 11 games", d.phase === "shelf" && d.buttons.filter((b) => /^game\d+$/.test(b.id)).length === 11, d.phase);
-const back = d.buttons.find((b) => b.id === "walkaway") || d.buttons[d.buttons.length - 1];
-await tap(back.x + back.w / 2, back.y + back.h / 2);
+g.check("the shelf opens with 12 games", d.phase === "shelf" && d.buttons.filter((b) => /^game\d+$/.test(b.id)).length === 12, d.phase);
+// Backgammon is the first tile (Brian, 2026-12-12): it opens ship/backgammon.html over the cabin, and SKIP brings the cabin back.
+const bgTile = d.buttons.find((b) => b.id === "game0");
+g.check("the first tile is BACKGAMMON and Leg 3 lists it once", /id: "backgammon", folder: "game13-backgammon", name: "BACKGAMMON"/.test(src) && src.split('id: "backgammon"').length === 2, !!bgTile);
+await tap(bgTile.x + bgTile.w / 2, bgTile.y + bgTile.h / 2);
+await page.waitForFunction(() => { try { const f = document.getElementById("ssq-ship-game"); const c = f && f.contentWindow.document.querySelector("canvas"); return !!(c && c.getBoundingClientRect().width > 0 && f.contentWindow.document.querySelector("canvas").__bg); } catch (e) { return false; } }, { timeout: 8000 });
+const bgSrc = await page.evaluate(() => document.getElementById("ssq-ship-game").getAttribute("src"));
+g.check("the BACKGAMMON tile opens ship/backgammon.html", /ship\/backgammon\.html/.test(bgSrc), bgSrc);
+await sleep(400);
+await page.screenshot({ path: join(SHOTS, "backgammon-390x844.png") });
+await page.evaluate(() => { const f = document.getElementById("ssq-ship-game"); const w = f.contentWindow; const c = w.document.querySelector("canvas"); const r = c.getBoundingClientRect(); const o = { bubbles: true, clientX: r.right - 24, clientY: r.top + 28, pointerId: 2, pointerType: "touch", isPrimary: true, button: 0 }; c.dispatchEvent(new w.PointerEvent("pointerdown", { ...o, buttons: 1 })); w.dispatchEvent(new w.PointerEvent("pointerup", { ...o, buttons: 0 })); });
+await page.waitForFunction(() => !document.getElementById("ssq-ship-game"), { timeout: 5000 });
+for (let i = 0; i < 40 && !(await state()).buttons.some((b) => b.id === "doneplaying"); i++) await sleep(100);
+d = await state();
+g.check("leaving BACKGAMMON returns to the cabin with DONE PLAYING", d.phase === "cabin" && d.buttons.some((b) => b.id === "doneplaying"), d.phase);
 for (let i = 0; i < 40 && !(await state()).buttons.some((b) => b.id === "doneplaying"); i++) await sleep(100);
 d = await state();
 const done = d.buttons.find((b) => b.id === "doneplaying");
