@@ -11,6 +11,7 @@
 </head>
 <body>
 <canvas id="game"></canvas>
+<script src="../ship/fit.js"></script>
 <script>
 /* ===================================================================================================
    DODGE RUSTY (Space Snack Quest, Chapter 2, the gas station lot). Piece 2 of the chapter pieces.
@@ -1338,7 +1339,7 @@ function startPiece(canvas, opts) {
     const sc = Math.max(0.2, Math.min(availW / WW, availH / WH));
     const ww = WW * sc, wh = WH * sc, wx = (W - ww) / 2, wy = hud + Math.max(0, (availH - wh) / 2);
     const bb = TUNING.ballButton;
-    const ball = land ? { x: W - bb - 24, y: H - bb - 24, w: bb, h: bb } : { x: W - bb - 14, y: H - ctrl / 2 - bb / 2 + 4, w: bb, h: bb };
+    const ball = land ? { x: W - bb - 24, y: H - bb - 24, w: bb, h: bb } : { x: W - bb - 14, y: H - ctrl / 2 - bb / 2 + 2, w: bb, h: bb };
     ctx.save(); ctx.font = "800 14px " + SS_FONT; const sw = Math.max(TUNING.skipBtn, Math.ceil(ctx.measureText(WORDS.skip).width) + 32); ctx.restore();
     const skipR = land ? { x: 12, y: H - TUNING.skipBtn - 12, w: sw, h: TUNING.skipBtn } : { x: 12, y: H - TUNING.skipBtn - 14, w: sw, h: TUNING.skipBtn };
     L = { W, H, land, sc, wx, wy, ww, wh, ball, skipR, ctrl };

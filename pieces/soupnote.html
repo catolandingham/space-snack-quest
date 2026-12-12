@@ -11,6 +11,7 @@
 </head>
 <body>
 <canvas id="game"></canvas>
+<script src="../ship/fit.js"></script>
 <script>
 
 /* =====================================================================
@@ -866,6 +867,7 @@ ssWrap = function (ctx, text, maxW) {
 function ssSoundAllowed(o) { const v = o && o.sound; try { return typeof v === "function" ? !!v() : v !== false; } catch (e) { return false; } }
 function startPiece(canvas, opts) {
   opts = opts || {};
+  let fitK = 1;
   const onEnd = typeof opts.onEnd === 'function' ? opts.onEnd : function () {};
   const ctx = canvas.getContext('2d');
   const now = () => performance.now();
@@ -945,8 +947,11 @@ function startPiece(canvas, opts) {
     return { pos: out, rows: rows.length };
   }
   function layout() {
-    const r = canvas.getBoundingClientRect(); W = Math.max(1, r.width); H = Math.max(1, r.height);
-    dpr = Math.min(3, window.devicePixelRatio || 1); canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    // ship/fit.js: a screen shorter than the layout works at (690 upright; on its side 545 under 820 wide) gets that layout drawn smaller by fitK, so nothing falls off the bottom
+    if (window.FIT) FIT.setMin(690, FIT.visible().w >= 820 ? 0 : 545);
+    fitK = (window.FIT && FIT.last.k) || 1;
+    const r = canvas.getBoundingClientRect(); W = Math.max(1, r.width / fitK); H = Math.max(1, r.height / fitK);
+    dpr = Math.min(3, window.devicePixelRatio || 1) * fitK; canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     const m = TUNING.margin, land = W > H * 1.1, short = land && H < 600; L = { land, short, msgRows: short ? 2 : 3 };
     ctx.font = '800 14px ' + SS_FONT; const skW = Math.max(44, Math.ceil(ctx.measureText(WORDS.skip).width) + 32);
     L.skip = { x: m, y: H - m - 44, w: skW, h: 44 };
@@ -988,7 +993,7 @@ function startPiece(canvas, opts) {
     L.fold = { x: right - bw, y: L.bar.y, w: bw, h: 52 };
     L.clear = { x: L.fold.x - 8 - cw, y: L.bar.y, w: cw, h: 52 };
     L.next = L.fold;
-    if (L.clear.x < L.skip.x + L.skip.w + 10) { L.clear.x = L.skip.x + L.skip.w + 10; L.clear.w = Math.max(80, L.fold.x - 10 - L.clear.x); }
+    if (L.clear.x < L.skip.x + L.skip.w + 10) { L.clear.x = L.skip.x + L.skip.w + 10; L.clear.w = Math.max(64, L.fold.x - 10 - L.clear.x); }
     // the kitchen
     const sc = L.scene, floorY = short ? sc.y + sc.h - 74 : sc.y + sc.h * (land ? 0.62 : 0.9);
     const size = short ? Math.min(sc.w * 0.42, (floorY - sc.y) * 0.5) : land ? Math.min(sc.w * 0.5, sc.h * 0.32) : Math.min(sc.h * 0.54, W * 0.34);
@@ -1304,7 +1309,7 @@ function startPiece(canvas, opts) {
   }
 
   /* ---------- input: touch first, mouse too (pointer events) ---------- */
-  const pos = (e) => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  const pos = (e) => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) / fitK, y: (e.clientY - r.top) / fitK }; };
   const inR = (p, r) => r && p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
   function tileAt(p) { for (let i = S.tiles.length - 1; i >= 0; i--) { const t = S.tiles[i]; if (t.where === 'gone') continue; if (p.x >= t.x - 2 && p.x <= t.x + t.w + 2 && p.y >= t.y - 2 && p.y <= t.y + t.h + 2) return t; } return null; }
   function onDown(e) {
