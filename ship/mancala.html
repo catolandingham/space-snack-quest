@@ -12,6 +12,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh;touch-action:none;ou
 <body>
 <canvas id="game" width="390" height="844"></canvas>
 <script src="characters.js"></script>
+<script src="seats.js"></script>
 <script>
 ;(() => {
   // Hosted inside Space Snack Quest (?host=1): the game starts this page itself.
@@ -619,7 +620,9 @@ function startShipGame(canvas, opts){
     L = { portrait, m, topH, botH, bx, by, bw, bh, pad, gap };
     // characters
     const cs = Math.min(topH * 0.7, W * 0.28, 130);
-    L.mops = { x: m + cs * 0.72 + 6, y: topH - 10, size: cs };
+    // 2 PLAYERS: Mops stands on the TOP edge (feet at the edge, drawn turned 180 about his feet, so he faces the top player).
+    L.two = G.mode === 'two' && G.screen !== 'menu';
+    L.mops = L.two ? { x: m + cs * 0.72 + 6, y: 24, size: cs } : { x: m + cs * 0.72 + 6, y: topH - 10, size: cs };
     const ss = Math.min(botH * 0.9, W * 0.26, 140);
     L.squatch = { x: m + ss * 0.5 + 8, y: H - 10, size: ss };
     L.skip = ssSkipRect(ctx, W, SHIP_RULES.skip); // the repo's SKIP: top right (skip.js)
@@ -688,7 +691,7 @@ function startShipGame(canvas, opts){
     G.lastLineAt = now; SND.bleat();
     return true;
   }
-  function pop(text, x, y){ G.pops.push({ text, x, y, t0: now, dur: 1100 * Math.max(0.3, TUNING.timeScale) }); }
+  function pop(text, x, y, seat){ G.pops.push({ text, x, y, seat: seat || 0, t0: now, dur: 1100 * Math.max(0.3, TUNING.timeScale) }); }
 
   function curMoodSq(){
     if (G.sqMoodUntil && now > G.sqMoodUntil){ G.sqMood = 'idle'; G.sqMoodUntil = 0; }
@@ -801,7 +804,7 @@ function startShipGame(canvas, opts){
       G.stats.extras++;
       G.glow[storeOf(p)] = now;
       const sr = R[storeOf(p)];
-      pop('AGAIN!', cx(sr), cy(sr));
+      pop('AGAIN!', cx(sr), cy(sr), p);
       SND.extra();
       if (p === 0){ setMood('sq', 'cheer', TUNING.reactionMs); setMood('mo', 'groan', TUNING.reactionMs); say(LINES.sqAgain); }
       else { setMood('mo', 'gloat', TUNING.reactionMs); setMood('sq', 'facepalm', TUNING.reactionMs); say(LINES.mopsAgain); }
@@ -810,7 +813,7 @@ function startShipGame(canvas, opts){
       G.stats.captures++;
       const cp = res.capture;
       G.glow[cp.pit] = now; G.glow[cp.opp] = now;
-      pop('SNATCH!', cx(R[cp.opp]), cy(R[cp.opp]));
+      pop('SNATCH!', cx(R[cp.opp]), cy(R[cp.opp]), p);
       SND.capture();
       if (p === 0){ setMood('sq', 'cheer', TUNING.reactionMs); setMood('mo', 'groan', TUNING.reactionMs); say(LINES.sqCap); }
       else { setMood('mo', 'gloat', TUNING.reactionMs); setMood('sq', 'facepalm', TUNING.reactionMs); say(LINES.mopsCap); }
@@ -1012,15 +1015,20 @@ function startShipGame(canvas, opts){
       const r = R[i], n = G.pits[i].length, st = (i === 6 || i === 13);
       if (G.phase === 'menu') break;
       const br = st ? 19 : 15, bxp = r.x + r.w - br - 6, byp = r.y + r.h - br - 6;
-      ctx.fillStyle = OUT; ctx.beginPath(); ctx.arc(bxp, byp, br, 0, 7); ctx.fill();
-      ctx.fillStyle = SIDE[i < 7 ? 0 : 1].rim; ctx.beginPath(); ctx.arc(bxp, byp, br - 2.5, 0, 7); ctx.fill();
-      txt(String(n), bxp, byp + 1, st ? 22 : 16, '#fff', 'center', true);
+      // (2 PLAYERS: the top player's pits and store show their numbers turned 180 about the pit, so they read from the top edge)
+      SEATS.draw(ctx, i < 7 ? 0 : 1, cx(r), cy(r), () => {
+        ctx.fillStyle = OUT; ctx.beginPath(); ctx.arc(bxp, byp, br, 0, 7); ctx.fill();
+        ctx.fillStyle = SIDE[i < 7 ? 0 : 1].rim; ctx.beginPath(); ctx.arc(bxp, byp, br - 2.5, 0, 7); ctx.fill();
+        txt(String(n), bxp, byp + 1, st ? 22 : 16, '#fff', 'center', true);
+      }, (st ? 'store-' : 'pit-') + i);
     }
     if (G.hand.length){
       const hp = G.handAt, n = G.hand.length;
-      ctx.fillStyle = OUT; rr(hp.x - 22, hp.y - 14, 44, 28, 14); ctx.fill();
-      ctx.fillStyle = '#fff'; rr(hp.x - 20, hp.y - 12, 40, 24, 12); ctx.fill();
-      txt(String(n), hp.x, hp.y + 1, 18, OUT, 'center', false);
+      SEATS.draw(ctx, G.turn, hp.x, hp.y, () => {   // the lifted cakes' count belongs to the player who lifted them
+        ctx.fillStyle = OUT; rr(hp.x - 22, hp.y - 14, 44, 28, 14); ctx.fill();
+        ctx.fillStyle = '#fff'; rr(hp.x - 20, hp.y - 12, 40, 24, 12); ctx.fill();
+        txt(String(n), hp.x, hp.y + 1, 18, OUT, 'center', false);
+      }, 'hand');
     }
   }
 
@@ -1048,18 +1056,20 @@ function startShipGame(canvas, opts){
     for (const f of figs){
       const { m, lit } = f;
       // little floor spot; lit one glows white-blue
-      ctx.save(); ctx.translate(m.x, m.y);
-      const gw = m.size * 0.95;
-      ctx.globalAlpha = 0.25 + 0.6 * lit; ctx.fillStyle = lit > 0.5 ? SIDE[f.side].glow : '#3a4286';
-      ctx.beginPath(); ctx.ellipse(0, 2, gw * (0.75 + 0.1 * Math.sin(now / 300) * lit), m.size * 0.11, 0, 0, 7); ctx.fill();
-      ctx.globalAlpha = 1; ctx.lineWidth = 3; ctx.strokeStyle = OUT; ctx.stroke();
-      ctx.restore();
-      ctx.save(); ctx.translate(m.x, m.y);
-      const bounce = lit > 0.5 && G.phase !== 'over' ? Math.abs(Math.sin(now / 260)) * 3 : 0;
-      ctx.translate(0, -bounce);
-      const a = 0.42 + 0.58 * lit;
-      dimmed(a, m.size, (c, ox, oy) => f.draw(c, ox, oy, m.size));
-      ctx.restore();
+      SEATS.draw(ctx, f.side, m.x, m.y, () => {   // (2 PLAYERS: Mops is turned 180 about his feet for the player at the top edge)
+        ctx.save(); ctx.translate(m.x, m.y);
+        const gw = m.size * 0.95;
+        ctx.globalAlpha = 0.25 + 0.6 * lit; ctx.fillStyle = lit > 0.5 ? SIDE[f.side].glow : '#3a4286';
+        ctx.beginPath(); ctx.ellipse(0, 2, gw * (0.75 + 0.1 * Math.sin(now / 300) * lit), m.size * 0.11, 0, 0, 7); ctx.fill();
+        ctx.globalAlpha = 1; ctx.lineWidth = 3; ctx.strokeStyle = OUT; ctx.stroke();
+        ctx.restore();
+        ctx.save(); ctx.translate(m.x, m.y);
+        const bounce = lit > 0.5 && G.phase !== 'over' ? Math.abs(Math.sin(now / 260)) * 3 : 0;
+        ctx.translate(0, -bounce);
+        const a = 0.42 + 0.58 * lit;
+        dimmed(a, m.size, (c, ox, oy) => f.draw(c, ox, oy, m.size));
+        ctx.restore();
+      }, 'animal-' + f.side);
     }
   }
   function drawBubble(){ // the repo's speech bubble (SHIP UI ssBubble): Mops's name tag, the tail to his head
@@ -1070,6 +1080,15 @@ function startShipGame(canvas, opts){
     const fade = Math.min(1, (b.until - now) / 250, (now - (b.until - TUNING.bubbleMs * Math.max(0.2, TUNING.timeScale) * 1.35)) / 120 + 1);
     const maxW = Math.max(160, Math.min(W - (m.x + m.size * 0.62) - L.m, 300));
     // beside his head, on his right (where this game always put it), level with it and under the SKIP row
+    if (L.two){ // 2 PLAYERS: Mops stands on the top edge facing the top player, so his words are drawn turned 180 about the middle of the screen
+      // work out the bubble where it lands on the screen, then hand ssBubble the same boxes turned about the middle
+      const sx = m.x + m.size * 0.4, sy = m.y + m.size * 0.72;   // his head on the screen (turned about his feet)
+      const hb = SEATS.rect(W, H, { x: sx - 16, y: sy - 22, w: 32, h: 36 });
+      SEATS.frame(ctx, 1, W, H, () => ssBubble(ctx, { text: b.text, who: 'mops', head: { x0: hb.x, y0: hb.y, x1: hb.x + hb.w, y1: hb.y + hb.h }, W, H, px: 17, maxW, alpha: fade, small: true,
+        at: (w, h) => { const x = Math.min(W - L.m - w, m.x + m.size * 0.62), y = Math.max(L.skip.y + L.skip.h + 34, Math.min(sy - h / 2, L.topH - h - 4)); // (screen box, below the SKIP row and its name tag)
+          const q = SEATS.rect(W, H, { x, y, w, h }); return { x: q.x, y: q.y }; } }), 'bubble');
+      return;
+    }
     ssBubble(ctx, { text: b.text, who: 'mops', head: { x0: hx - 16, y0: hy - 14, x1: hx + 16, y1: hy + 22 }, W, H, px: 17, maxW, alpha: fade, small: true,
       at: (w, h) => { const x = Math.min(W - L.m - w, m.x + m.size * 0.62), top = x + w > L.skip.x - 60 ? L.skip.y + L.skip.h + 34 : 34; // (under the SKIP row only when it's near it)
         return { x, y: Math.max(top, Math.min(hy + 4 - h / 2, L.topH - h - 4)) }; } });
@@ -1078,7 +1097,7 @@ function startShipGame(canvas, opts){
     G.pops = G.pops.filter(p => now - p.t0 < p.dur);
     for (const p of G.pops){
       const t = (now - p.t0) / p.dur, s = 0.6 + Math.min(1, t * 5) * 0.5, y = p.y - t * 40;
-      ctx.save(); ctx.globalAlpha = Math.min(1, (1 - t) * 3); ctx.translate(p.x, y); ctx.scale(s, s); txt(p.text, 0, 0, 40, '#fff', 'center', true); ctx.restore();
+      SEATS.draw(ctx, p.seat, p.x, p.y, () => { ctx.save(); ctx.globalAlpha = Math.min(1, (1 - t) * 3); ctx.translate(p.x, y); ctx.scale(s, s); txt(p.text, 0, 0, 40, '#fff', 'center', true); ctx.restore(); }, 'pop');
     }
   }
 
@@ -1127,11 +1146,26 @@ function startShipGame(canvas, opts){
   }
   function drawDim(){ ctx.fillStyle = 'rgba(6,8,30,0.62)'; ctx.fillRect(0, 0, W, H); }
   function drawEndCard(){
-    const r = G.result, pw = Math.min(W - 40, 380), bhh = TUNING.buttonMin + 8, ph = 128 + 3 * (bhh + 12) + 14;
+    const r = G.result, pw = Math.min(W - 40, 380), bhh = TUNING.buttonMin + 8, SEC = 112, ph = L.two ? 2 * SEC + 3 * (bhh + 12) + 12 : 128 + 3 * (bhh + 12) + 14;
     const px = (W - pw) / 2, py = Math.max(10, Math.min((H - ph) / 2 - 20, L.topH + (L.bh - ph) / 2));
     ctx.fillStyle = OUT; rr(px, py + 6, pw, ph, 24); ctx.fill();
     ctx.fillStyle = '#1e2430'; rr(px, py, pw, ph, 24); ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#ffffff'; ctx.stroke(); // the repo's card: dark, white border
     const title = r.winner === 0 ? 'SQUATCH WINS!' : (r.winner === 1 ? 'MOPS WINS!' : 'IT\'S A TIE!');
+    if (L.two){ // 2 PLAYERS: each player reads the result at their own edge: the title and their own cakes, the top player's turned 180
+      [1, 0].forEach(seat => {
+        const sy = seat === 1 ? py : py + ph - SEC, cyc = sy + SEC / 2, mine = seat === 0;
+        SEATS.draw(ctx, seat, W / 2, cyc, () => {
+          txt(title, W / 2, sy + 30, 30, '#fff', 'center', true);
+          txt(mine ? 'SQUATCH' : 'MOPS', W / 2, sy + 64, 15, mine ? '#7dffd6' : '#a9c7ff', 'center', false);
+          txt(String(mine ? r.sq : r.mo), W / 2, sy + 88, 32, mine ? '#7dffd6' : '#a9c7ff', 'center', true);
+        }, 'result');
+      });
+      const bx = px + 24, bw = pw - 48; let by = py + SEC + 6;
+      button('PLAY AGAIN', bx, by, bw, bhh, '#2bc48a', () => startMode(G.mode)); by += bhh + 12;
+      button('VS MOPS', bx, by, bw, bhh, '#3478f6', () => startMode('vs')); by += bhh + 12;
+      button('BACK TO SHIP', bx, by, bw, bhh, '#ffffff', backToShip);
+      return;
+    }
     txt(title, W / 2, py + 36, 32, '#fff', 'center', true);
     txt('SQUATCH', px + pw * 0.27, py + 70, 15, '#7dffd6', 'center', false);
     txt('MOPS', px + pw * 0.73, py + 70, 15, '#a9c7ff', 'center', false);
@@ -1153,10 +1187,16 @@ function startShipGame(canvas, opts){
     if (!(G.hintShown && G.phase === 'await')) return;
     const m = L.squatch, x = m.x + m.size * 0.6 + 10, w = L.skip.x - x - 10;
     const a = 0.7 + 0.3 * Math.sin(now / 250);
-    ctx.save(); ctx.globalAlpha = a;
-    const lines = wrapLines('TAP A DASHED PIT', Math.max(100, w), 20);
-    lines.forEach((l, i) => txt(l, x + w / 2, H - L.botH * 0.5 + (i - (lines.length - 1) / 2) * 24, 20, '#fff', 'center', true));
-    ctx.restore();
+    let hx = x + w / 2, hy = H - L.botH * 0.5, hw = w;
+    if (L.two && G.turn === 1){ // the top player's prompt sits at the top edge, beside Mops and under the SKIP row, turned to face them
+      const mm = L.mops; hw = W - 10 - (mm.x + mm.size * 0.6 + 10); hx = mm.x + mm.size * 0.6 + 10 + hw / 2; hy = L.skip.y + L.skip.h + 40;
+    }
+    SEATS.draw(ctx, L.two ? G.turn : 0, hx, hy, () => {
+      ctx.save(); ctx.globalAlpha = a;
+      const lines = wrapLines('TAP A DASHED PIT', Math.max(100, hw), 20);
+      lines.forEach((l, i) => txt(l, hx, hy + (i - (lines.length - 1) / 2) * 24, 20, '#fff', 'center', true));
+      ctx.restore();
+    }, 'hint');
   }
 
   // ---- main loop ----
@@ -1166,7 +1206,7 @@ function startShipGame(canvas, opts){
     raf = requestAnimationFrame(frame);
     const t = performance.now(); let dt = (t - lastT) / 1000; lastT = t; if (dt > 0.1) dt = 0.1;
     now += dt * 1000;
-    fit(); layout();
+    fit(); layout(); SEATS.begin(L.two);
     // timers
     if (timers.length){ const due = timers.filter(x => x.at <= now); if (due.length){ timers = timers.filter(x => x.at > now); due.forEach(x => x.res()); } }
     updateCakes(dt);

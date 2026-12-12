@@ -1342,12 +1342,13 @@ function startShipGame(canvas, opts) {
   const canvas = document.getElementById('game');
   if (!canvas || window.SSQ_EMBEDDED) return;
   function run() {
-    startShipGame(canvas, {
+    const g = startShipGame(canvas, {
       onEnd: function (result) {
         window.__lastResult = result;
         showDone(result);
       },
     });
+    if (window.SHIP_DEBUG) window.__game = g;
   }
   function showDone(result) {
     const ctx = canvas.getContext('2d');

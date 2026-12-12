@@ -13,6 +13,7 @@
 <body>
 <canvas id="game"></canvas>
 <script src="characters.js"></script>
+<script src="seats.js"></script>
 <script>
 /* ===== APPROVED YELLOW START (Dec 10, v2: the rubber band) =====
    The game's one "go here and act" highlight, ported from github.com/catolandingham/space-snack-quest:
@@ -610,25 +611,36 @@ function startShipGame(canvas, opts) {
     H = Math.max(200, r.height || canvas.clientHeight || 844);
     dpr = Math.min(3, window.devicePixelRatio || 1);
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
-    const m = TUNING.margin;
+    layout();
+  }
+  // 2 PLAYERS on an upright phone: two people face each other with the phone flat between them (Squatch at the bottom edge, Mops at the top)
+  const twoSeats = () => S.mode === 'two' && S.screen !== 'start' && W / H < 1.05;
+  function layout() {
+    const m = TUNING.margin, two = twoSeats();
     L = {}; L.skip = ssSkipRect(ctx, W, SHIP_RULES.skip); // the repo's SKIP: top right (skip.js)
+    L.two = two;
     if (W / H < 1.05) {           // phone held upright: Mops on top, the tray, the score, then Squatch with the hint / PASS beside him
       const topH = Math.round(clamp(H * 0.185, 96, 170));
       const cb = Math.floor(clamp((W - 2 * m) / N, 20, TUNING.maxCell));
-      const bx = Math.round((W - N * cb) / 2), by = topH + 26;
+      // 2 PLAYERS: Mops stands on the top edge with his score, his PASS and his words above the tray, so the tray slides down a little
+      const topShift = two ? clamp(H - (topH + 26 + N * cb + 12) - 44 - 16 - 170, 0, 50) : 0;
+      const bx = Math.round((W - N * cb) / 2), by = topH + 26 + topShift;
       const scoreY = by + N * cb + 12;
       const actX = Math.round(clamp(W * 0.36, 120, 220)), actW = W - actX - m;
       const textY = scoreY + 44 + 20, actY = textY + 18;
       const ms = Math.min(120, Math.max(70, topH - 12));
       const mx = Math.max(ms * 0.7 + 6, Math.min(W * 0.2, 140));
-      const bubX = mx + ms * 0.52 + 8;
+      const bubX = mx + ms * 0.52 + 8, topAx = Math.max(actX, Math.round(bubX + 6));
       const sqSize = Math.max(70, Math.min(170, H - scoreY - 44 - 16, actX * 1.25));
       Object.assign(L, { portrait: true, topH,
         board: { x: bx, y: by, cell: cb },
         score: { x: bx, y: scoreY, w: N * cb, h: 44 },
         text: { x: actX + actW / 2, y: textY, w: actW },
         act: { x: actX, y: actY, w: actW, h: 56 },
-        mops: { x: mx, y: topH - 4, size: ms },
+        mops: two ? { x: mx, y: 28, size: ms } : { x: mx, y: topH - 4, size: ms },
+        scoreTop: { x: bx, y: by - 12 - 44, w: N * cb, h: 44 },                                   // (2 PLAYERS: Mops's count, above the tray)
+        textTop: { x: topAx + (W - m - topAx) / 2, y: L.skip.y + L.skip.h + 8 + 56 + 14, w: W - m - topAx },   // (2 PLAYERS: Mops's NO MOVES! and PASS, beside him and under the SKIP row)
+        actTop: { x: topAx, y: L.skip.y + L.skip.h + 8, w: W - m - topAx, h: 56 },
         squatch: { x: Math.max(52, actX / 2), y: H - 8, size: sqSize },
         bubble: { x: bubX, w: Math.max(150, W - bubX - 10), cy: Math.max(36, (topH - 4) * 0.42), tail: 'left' } });
     } else if (H < 560) {         // a phone on its side (844x390): the tray down the left, full height; the score, the hint and Mops and Squatch on the right
@@ -718,7 +730,7 @@ function startShipGame(canvas, opts) {
   }
   function newGame(mode, first) {
     S.mode = mode; S.first = first; resetGame();
-    S.screen = 'play'; S.turn = first;
+    S.screen = 'play'; S.turn = first; layout();
     say(WORDS.mStart, 1); mMood('talk', 1400);
     beginTurn();
   }
@@ -934,29 +946,44 @@ function startShipGame(canvas, opts) {
   function drawScore() {
     const Sc = L.score, cnt = shownCount(), live = S.screen === 'play', cw = Math.min(150, Sc.w / 2 - 8);
     for (const side of [1, -1]) {
-      const x = side === 1 ? Sc.x : Sc.x + Sc.w - cw, y = Sc.y, active = live && (S.passFor || S.turn) === side;
-      rr(x, y, cw, Sc.h, Sc.h / 2); ctx.fillStyle = '#1e2430'; ctx.fill();
-      ctx.lineWidth = active ? 4 : 2; ctx.strokeStyle = active ? '#ffffff' : '#59657d'; ctx.stroke();
-      rvDrawCookie(ctx, x + Sc.h / 2 + 2, y + Sc.h / 2, Sc.h * 0.34, side);
-      text(String(cnt[side]), x + Sc.h + (cw - Sc.h) / 2, y + Sc.h / 2 + 1, 24, '#ffffff', 'center', 900);
+      const top = L.two && side === -1, Sx = top ? L.scoreTop : Sc;   // (2 PLAYERS: Mops's count sits above the tray, turned 180, Squatch's below it)
+      const x = side === 1 ? Sx.x : Sx.x + Sx.w - cw, y = Sx.y, active = live && (S.passFor || S.turn) === side;
+      SEATS.draw(ctx, side === 1 ? 0 : 1, x + cw / 2, y + Sx.h / 2, () => {
+        rr(x, y, cw, Sx.h, Sx.h / 2); ctx.fillStyle = '#1e2430'; ctx.fill();
+        ctx.lineWidth = active ? 4 : 2; ctx.strokeStyle = active ? '#ffffff' : '#59657d'; ctx.stroke();
+        rvDrawCookie(ctx, x + Sx.h / 2 + 2, y + Sx.h / 2, Sx.h * 0.34, side);
+        text(String(cnt[side]), x + Sx.h + (cw - Sx.h) / 2, y + Sx.h / 2 + 1, 24, '#ffffff', 'center', 900);
+      }, 'score-' + (side === 1 ? 0 : 1));
     }
   }
   function drawPrompt() {
     const T = L.text;
     if (S.screen === 'play' && S.passFor) {
-      text(WORDS.noMoves, T.x, T.y, 20, '#ffffff', 'center', 900);
-      button('pass', L.act.x, L.act.y, L.act.w, L.act.h, WORDS.pass, '#2bc48a', { pulse: pulseT() });
+      // (2 PLAYERS: the pass notice and PASS belong to the player who must pass: Mops's sit at the top edge, turned 180, Squatch's at the bottom)
+      const top = L.two && S.passFor === -1, TT = top ? L.textTop : T, A = top ? L.actTop : L.act;
+      SEATS.draw(ctx, top ? 1 : 0, A.x + A.w / 2, (Math.min(A.y, TT.y - 12) + Math.max(A.y + A.h, TT.y + 12)) / 2, () => {
+        text(WORDS.noMoves, TT.x, TT.y, 20, '#ffffff', 'center', 900);
+        button('pass', A.x, A.y, A.w, A.h, WORDS.pass, '#2bc48a', { pulse: pulseT() });
+      }, 'pass');
       return;
     }
     if (S.screen === 'play' && S.moves < TUNING.hintMoves && S.turn === 1) { // (Squatch's turn only: the line is about Mops's cookies)
       const lf = TUNING.labelFont, ls = wrap(WORDS.hint, T.w, lf);
-      ls.forEach((l, i) => text(l, T.x, T.y + i * (lf + 6), lf, '#8fdcff', 'center', 700));
+      SEATS.draw(ctx, 0, T.x, T.y + (ls.length - 1) * (lf + 6) / 2, () => ls.forEach((l, i) => text(l, T.x, T.y + i * (lf + 6), lf, '#8fdcff', 'center', 700)), 'hint');
     }
   }
   function drawBubble() { // the repo's speech bubble (SHIP UI ssBubble): Mops's name tag, the tail to his head
     const b = S.bubble;
     if (!b || now() > b.until) return;
     const B = L.bubble, appear = Math.min(1, (now() - b.at) / 120), M = L.mops;
+    if (L.two && B.tail === 'left') { // 2 PLAYERS: Mops stands on the top edge facing the top player, so his words are drawn turned 180 about the middle of the screen
+      if (S.screen === 'play' && S.passFor === -1) return; // (his own NO MOVES! and PASS take his place under the SKIP row)
+      const sx = M.x + M.size * 0.2, sy = M.y + M.size * 0.72;   // his head on the screen (turned about his feet)
+      const hb = SEATS.rect(W, H, { x: sx - 16, y: sy - 18, w: 32, h: 36 });
+      SEATS.frame(ctx, 1, W, H, () => ssBubble(ctx, { text: b.text, who: 'mops', head: { x0: hb.x, y0: hb.y, x1: hb.x + hb.w, y1: hb.y + hb.h }, W, H, px: TUNING.bubbleFont, maxW: B.w, alpha: appear, small: true,
+        at: (w, h) => { const q = SEATS.rect(W, H, { x: Math.min(W - 10 - w, B.x + 10), y: L.skip.y + L.skip.h + 8, w, h }); return { x: q.x, y: q.y }; } }), 'bubble');
+      return;
+    }
     if (B.tail === 'left') { // upright: beside him, on his right, level with his head (under the SKIP row)
       const hx = B.x - 22, hy = B.cy;
       ssBubble(ctx, { text: b.text, who: 'mops', head: { x0: hx - 14, y0: hy - 12, x1: hx + 6, y1: hy + 12 }, W, H, px: TUNING.bubbleFont, maxW: B.w, alpha: appear, small: true,
@@ -974,6 +1001,7 @@ function startShipGame(canvas, opts) {
     if (live && S.sMood === 'idle' && who1 === 1 && now() - S.lastInput > TUNING.fidgetAfterMs) S.sMood = 'fidget';
     for (const who of ['mops', 'squatch']) {
       const P = L[who], active = who === 'mops' ? mActive : sActive;
+      SEATS.draw(ctx, who === 'mops' ? 1 : 0, P.x, P.y, () => {   // (2 PLAYERS: Mops is turned 180 about his feet for the player at the top edge)
       ctx.save();
       if (live) {
         // turn marker: whoever's turn it is gets a soft blue glow, the other is dimmed
@@ -984,7 +1012,7 @@ function startShipGame(canvas, opts) {
         } else ctx.globalAlpha = 0.5;
       }
       let mood = who === 'mops' ? (S.bubble && now() < S.bubble.until && S.mMood === 'idle' ? 'talk' : S.mMood) : S.sMood;
-      if (who === 'mops' && L.portrait) mood += ' right'; // (upright: he faces the tray and his bubble)
+      if (who === 'mops' && L.portrait && !L.two) mood += ' right'; // (upright: he faces the tray and his bubble; in 2 PLAYERS he is turned, so left becomes right)
       if (ctx.globalAlpha < 1) {
         const w = P.size * 1.5, h = P.size * 1.35, foot = P.size * 0.12;
         const oc = dimCanvas[who] || (dimCanvas[who] = document.createElement('canvas'));
@@ -997,6 +1025,7 @@ function startShipGame(canvas, opts) {
       } else if (who === 'mops') drawMops(ctx, P.x, P.y, P.size, mood);
       else drawSquatch(ctx, P.x, P.y, P.size, mood);
       ctx.restore();
+      }, 'animal-' + (who === 'mops' ? 1 : 0));
     }
   }
   function drawPeople(x, y, n, s) { // tiny "how many players" icon (plain shapes)
@@ -1057,6 +1086,7 @@ function startShipGame(canvas, opts) {
     const nl = wrap(say1, cw - 32 - 44, px).length, bubH = nl * (px + 6) + 32; // the repo's bubble (ssBubble), name tag 24 above it
     const figH = wideOK ? Math.max(70, Math.min(120, H - 2 * 10 - (16 + 24 + bubH + 22) - 56 - scoreH - 22)) : Math.min(160, H * 0.2, w * 0.38);
     const top = 16 + 24 + bubH + 22;
+    if (L.two) { drawEndTwo(w, bh, gap, top, say1); return; }
     const h = wideOK ? Math.max(top + figH + 56 + scoreH + 22, 3 * bh + 2 * gap + 40) : top + figH + 56 + scoreH + 3 * bh + 2 * gap + 22;
     const x = (W - w) / 2, y = Math.max(10, (H - h) / 2 - 10), ccx = x + cw / 2;
     rr(x, y, w, h, 22); ctx.fillStyle = '#1e2430'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#ffffff'; ctx.stroke(); // the repo's card: dark, white border
@@ -1078,6 +1108,32 @@ function startShipGame(canvas, opts) {
     button('switch', bx, by0 + bh + gap, bw, bh, S.mode === 'two' ? WORDS.playMops : WORDS.twoPlayers, '#3478f6', { alpha: ready ? 1 : 0.6 });
     button('back', bx, by0 + 2 * (bh + gap), bw, bh, WORDS.backToShip, '#ffffff', { alpha: ready ? 1 : 0.6 });
   }
+  // 2 PLAYERS: each player reads the result and their own count at their own edge (Mops's turned 180); the three buttons sit in the middle for both
+  function drawEndTwo(w, bh, gap, top, say1) {
+    const r = S.result, fh = 96, topSec = top + fh + 108, botSec = 12 + fh + 108, btnZone = 3 * bh + 2 * gap + 24, h = topSec + btnZone + botSec;
+    const x = (W - w) / 2, y = Math.max(10, (H - h) / 2 - 10), ccx = x + w / 2, px = TUNING.bubbleFont;
+    rr(x, y, w, h, 22); ctx.fillStyle = '#1e2430'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+    const title = r.winner === 1 ? WORDS.squatchWins : r.winner === -1 ? WORDS.mopsWins : WORDS.tie;
+    const count = (fy, side) => { const cy = fy + 76; rvDrawCookie(ctx, ccx - 30, cy, 15, side); text(String(r.counts[side]), ccx + 16, cy + 1, 26, '#ffffff', 'center', 900); };
+    SEATS.draw(ctx, 1, ccx, y + topSec / 2, () => {   // Mops's end of the card: his words, him, the result, his cookies
+      const fy = y + top + fh;
+      drawMops(ctx, ccx, fy, fh, S.mMood);
+      if (say1) ssBubble(ctx, { text: say1, who: 'mops', head: { x0: ccx - 18, y0: fy - fh * 0.92, x1: ccx + 18, y1: fy - fh * 0.6 }, W, H, px, maxW: w - 32, small: true,
+        at: (bw2) => ({ x: clamp(ccx - bw2 / 2, x + 16, x + w - 16 - bw2), y: y + 16 + 24 }) });
+      text(title, ccx, fy + 30, TUNING.titleFont, '#ffffff', 'center', 900);
+      count(fy, -1);
+    }, 'result');
+    const fyB = y + topSec + btnZone + 16 + fh;
+    SEATS.draw(ctx, 0, ccx, y + topSec + btnZone + botSec / 2, () => {   // Squatch's end: him, the result, his cookies
+      drawSquatch(ctx, ccx, fyB, fh, S.sMood);
+      text(title, ccx, fyB + 30, TUNING.titleFont, '#ffffff', 'center', 900);
+      count(fyB, 1);
+    }, 'result');
+    const ready = now() - S.endShownAt >= TUNING.endCardTapGuardMs, bx = x + 24, bw = w - 48, by0 = y + topSec + 12;
+    button('again', bx, by0, bw, bh, WORDS.playAgain, '#2bc48a', { alpha: ready ? 1 : 0.6 });
+    button('switch', bx, by0 + bh + gap, bw, bh, WORDS.playMops, '#3478f6', { alpha: ready ? 1 : 0.6 });
+    button('back', bx, by0 + 2 * (bh + gap), bw, bh, WORDS.backToShip, '#ffffff', { alpha: ready ? 1 : 0.6 });
+  }
   function stepAnims() {
     for (const a of S.anims.slice()) if (now() - a.t0 >= a.dur) S.anims.splice(S.anims.indexOf(a), 1);
   }
@@ -1090,6 +1146,7 @@ function startShipGame(canvas, opts) {
     stepAnims();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     S.buttons = [];
+    SEATS.begin(L.two);
     drawBackground();
     if (S.screen === 'start') { drawStart(t); drawLevelPick(); }
     else {
@@ -1131,6 +1188,7 @@ function startShipGame(canvas, opts) {
   rafId = requestAnimationFrame(frame);
   // small hook for automated tests (read-only use, plus _setBoard to set up a position for the pass tests)
   const api = { stop, _S: S, _L: () => L, _RV: RV,
+    _buttons: () => S.buttons.map(b => ({ id: b.id, x: b.x, y: b.y, w: b.w, h: b.h })),
     _cell: (k) => { const r = cellRect(k); return { x: r.x + r.w / 2, y: r.y + r.h / 2 }; },
     _setBoard: (arr, turn) => { S.board = Int8Array.from(arr); S.turn = turn; S.last = -1; beginTurn(); } };
   canvas.__rv = api;
@@ -1142,12 +1200,13 @@ function startShipGame(canvas, opts) {
   const canvas = document.getElementById('game');
   if (!canvas || window.SSQ_EMBEDDED) return;
   function run() {
-    startShipGame(canvas, {
+    const g = startShipGame(canvas, {
       onEnd: function (result) {
         window.__lastResult = result;
         showDone(result);
       },
     });
+    if (window.SHIP_DEBUG) window.__game = g;
   }
   function showDone(result) {
     const ctx = canvas.getContext('2d');

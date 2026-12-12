@@ -1267,12 +1267,13 @@ function startShipGame(canvas, opts) {
   const canvas = document.getElementById('game');
   if (!canvas || window.SSQ_EMBEDDED) return;
   function run() {
-    startShipGame(canvas, {
+    const api = startShipGame(canvas, {
       onEnd: function (result) {
         window.__lastResult = result;
         showDone(result);
       },
     });
+    if (window.SHIP_DEBUG) window.__game = api; // (test accessor only)
   }
   function showDone(result) {
     const ctx = canvas.getContext('2d');

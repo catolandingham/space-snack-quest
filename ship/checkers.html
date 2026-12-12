@@ -12,6 +12,7 @@
 <body>
 <canvas id="game"></canvas>
 <script src="characters.js"></script>
+<script src="seats.js"></script>
 <script>
 ;(() => {
   // Hosted inside Space Snack Quest (?host=1): the game starts this page itself.
@@ -687,6 +688,14 @@ function startShipGame(canvas, opts) {
     if (c < 0 || c > 7 || r < 0 || r > 7) return -1;
     return r * 8 + c;
   }
+  // 2 PLAYERS (upright screen): the two sit facing each other, so Mops (player 2) stands on the TOP edge turned 180 about his feet,
+  // his pieces and speech turned for him; Squatch (player 1) stays at the bottom. VS MOPS and every menu are unchanged.
+  const twoNow = () => S.mode === 'two' && S.screen !== 'start' && !!L.portrait;
+  function mopsAt() {
+    if (!twoNow()) return L.mops;
+    const ms = Math.max(80, Math.min(L.by - 34, 130));
+    return { x: ms * 0.7 + 6, y: 24, size: ms };
+  }
   const isHuman = side => S.mode === 'two' || side === 1;
   function say(line) {
     S.bubble = { text: line, until: now() + TUNING.bubbleMs, at: now() };
@@ -953,6 +962,8 @@ function startShipGame(canvas, opts) {
     }
     ctx.restore();
   }
+  // a piece belongs to its owner: in 2 PLAYERS Mops's pieces are turned 180 about their middle, so the horn mark and the crown read the right way up for the top player
+  function seatPiece(x, y, v, r, extra, id) { SEATS.draw(ctx, v > 0 ? 0 : 1, x, y, () => drawPiece(x, y, v, r, extra), id); }
   function drawBoard(t) {
     const { bx, by, bs, cell } = L;
     // frame
@@ -984,7 +995,7 @@ function startShipGame(canvas, opts) {
         ctx.beginPath(); ctx.arc(x, y, pr + 7, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fill();
         ctx.lineWidth = 5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
       }
-      drawPiece(x, y - (S.selected === i && human ? 4 : 0), v, pr, { scale: S.selected === i && human ? 1.08 : 1 });
+      seatPiece(x, y - (S.selected === i && human ? 4 : 0), v, pr, { scale: S.selected === i && human ? 1.08 : 1 }, 'piece-' + i);
     }
     // "go here" targets (the only yellow in the game)
     for (const i of tg) {
@@ -996,7 +1007,7 @@ function startShipGame(canvas, opts) {
       const k = Math.min(1, (now() - a.t0) / a.dur), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
       const p0 = cellXY(a.from), p1 = cellXY(a.to);
       const lift = a.jump ? Math.sin(k * Math.PI) * cell * 0.45 : Math.sin(k * Math.PI) * cell * 0.08;
-      drawPiece(p0.x + (p1.x - p0.x) * e, p0.y + (p1.y - p0.y) * e - lift, a.v, pr, { scale: 1 + Math.sin(k * Math.PI) * 0.12 });
+      seatPiece(p0.x + (p1.x - p0.x) * e, p0.y + (p1.y - p0.y) * e - lift, a.v, pr, { scale: 1 + Math.sin(k * Math.PI) * 0.12 }, 'piece-' + a.from);
     }
   }
   function stepAnims() {
@@ -1015,6 +1026,14 @@ function startShipGame(canvas, opts) {
     const b = S.bubble;
     if (!b || now() > b.until) return;
     const B = L.bubble, appear = Math.min(1, (now() - b.at) / 120), M = L.mops;
+    if (twoNow()) { // 2 PLAYERS: Mops stands on the top edge facing the top player, so his words are drawn turned 180 about the middle of the screen
+      const P = mopsAt(), sx = P.x + P.size * 0.4, sy = P.y + P.size * 0.62;   // his head on the screen (he is turned about his feet)
+      const hb = SEATS.rect(W, H, { x: sx - 14, y: sy - 12, w: 20, h: 24 });
+      const bx = P.x + P.size * 0.62, maxW = Math.max(150, W - bx - 10);
+      SEATS.frame(ctx, 1, W, H, () => ssBubble(ctx, { text: b.text, who: 'mops', head: { x0: hb.x, y0: hb.y, x1: hb.x + hb.w, y1: hb.y + hb.h }, W, H, px: TUNING.bubbleFont, maxW, alpha: appear, small: true,
+        at: (w, h) => { const x = Math.min(W - 10 - w, bx), y = Math.max(L.skip.y + L.skip.h + 8, Math.min(sy - h / 2, L.by - h - 36)); const q = SEATS.rect(W, H, { x, y, w, h }); return { x: q.x, y: q.y }; } }), 'bubble');
+      return;
+    }
     if (B.tail === 'left') { // upright: beside him, on his right, level with his head (under the SKIP row)
       const hx = B.x - 22, hy = B.cy;
       ssBubble(ctx, { text: b.text, who: 'mops', head: { x0: hx - 14, y0: hy - 12, x1: hx + 6, y1: hy + 12 }, W, H, px: TUNING.bubbleFont, maxW: B.w, alpha: appear, small: true,
@@ -1030,7 +1049,8 @@ function startShipGame(canvas, opts) {
     if (now() > S.mMoodUntil) mMood(S.screen === 'play' && S.turn === -1 && !isHuman(-1) && S.busy && !S.anims.length ? 'think' : 'idle');
     if (S.screen === 'play' && S.sMood === 'idle' && isHuman(S.turn) && S.turn === 1 && now() - S.lastInput > TUNING.fidgetAfterMs) S.sMood = 'fidget';
     for (const who of ['mops', 'squatch']) {
-      const P = L[who], active = who === 'mops' ? mActive : sActive;
+      const P = who === 'mops' ? mopsAt() : L[who], active = who === 'mops' ? mActive : sActive;
+      SEATS.draw(ctx, who === 'mops' ? 1 : 0, P.x, P.y, () => {
       ctx.save();
       if (play && S.screen === 'play') {
         // turn marker: whoever's turn it is gets a glow, the other is dimmed
@@ -1054,6 +1074,7 @@ function startShipGame(canvas, opts) {
       } else if (who === 'mops') drawMops(ctx, P.x, P.y, P.size, mood);
       else drawSquatch(ctx, P.x, P.y, P.size, mood);
       ctx.restore();
+      }, 'animal-' + (who === 'mops' ? 1 : 0));
     }
   }
   function drawPeople(x, y, n, s) { // tiny "how many players" icon (plain shapes)
@@ -1103,7 +1124,34 @@ function startShipGame(canvas, opts) {
       });
     }
   }
+  function drawEndTwo(t) { // 2 PLAYERS: each player reads the result at their own end of the card: title and their animal, Mops (with his line) turned 180 at the top; the buttons between
+    ctx.fillStyle = 'rgba(15,18,36,0.72)'; ctx.fillRect(0, 0, W, H);
+    const r = S.result, w = Math.min(W - 24, 460), bh = 60, gap = 12, figS = Math.min(110, H * 0.13), SEC = 38 + figS * 1.1 + 20;
+    const h = 2 * SEC + 3 * bh + 2 * gap + 24;
+    const x = (W - w) / 2, y = Math.max(10, (H - h) / 2);
+    rr(x, y, w, h, 22); ctx.fillStyle = '#1e2430'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#ffffff'; ctx.stroke(); // the repo's card: dark, white border
+    const title = r.winner === 0 ? WORDS.tie : r.winner === 1 ? (r.mode === 'two' ? WORDS.squatchWins : WORDS.youWin) : WORDS.mopsWins;
+    [1, 0].forEach(seat => {
+      const sy = seat === 1 ? y : y + h - SEC, fy = sy + SEC - 16;
+      SEATS.draw(ctx, seat, x + w / 2, sy + SEC / 2, () => {
+        text(title, x + w / 2, sy + 30, TUNING.titleFont, '#ffffff', 'center', 900);
+        if (seat === 1) {
+          const mx = x + w * 0.24, lines = wrap(S.bubble ? S.bubble.text : '', w * 0.5 - 30, TUNING.bubbleFont), bhh = lines.length * (TUNING.bubbleFont + 6) + 18;
+          ctx.font = `800 ${TUNING.bubbleFont}px ${FONT}`;
+          const bwd = Math.min(w * 0.5, Math.max(...lines.map(l => ctx.measureText(l).width)) + 30), bxx = x + w * 0.44, byy = fy - figS * 0.6 - bhh / 2;
+          rr(bxx, byy, bwd, bhh, 14); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = OL; ctx.stroke();
+          lines.forEach((l, i) => text(l, bxx + bwd / 2, byy + 9 + TUNING.bubbleFont / 2 + i * (TUNING.bubbleFont + 6), TUNING.bubbleFont, OL, 'center', 800));
+          drawMops(ctx, mx, fy, figS, S.mMood);
+        } else drawSquatch(ctx, x + w / 2, fy, figS, S.sMood);
+      }, 'result');
+    });
+    const ready = now() - S.endShownAt >= TUNING.endCardTapGuardMs, by0 = y + SEC + 12, bw = w - 48;
+    button('again', x + 24, by0, bw, bh, WORDS.playAgain, '#2bc48a', { alpha: ready ? 1 : 0.6 });
+    button('switch', x + 24, by0 + bh + gap, bw, bh, S.mode === 'two' ? WORDS.playMops : WORDS.twoPlayers, '#3478f6', { alpha: ready ? 1 : 0.6 });
+    button('back', x + 24, by0 + 2 * (bh + gap), bw, bh, WORDS.backToShip, '#ffffff', { alpha: ready ? 1 : 0.6 });
+  }
   function drawEnd(t) {
+    if (twoNow()) return drawEndTwo(t);
     ctx.fillStyle = 'rgba(15,18,36,0.72)'; ctx.fillRect(0, 0, W, H);
     const r = S.result, w = Math.min(W - 24, 460);
     const figH = Math.min(170, H * 0.22, w * 0.4), bh = 60, gap = 12;
@@ -1139,7 +1187,7 @@ function startShipGame(canvas, opts) {
     if (due.length) { S.timers = S.timers.filter(x => now() < x.at); due.forEach(x => x.fn()); }
     stepAnims();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    S.buttons = [];
+    S.buttons = []; SEATS.begin(twoNow());
     drawBackground(t);
     if (S.screen === 'start') { drawStart(t); drawLevelPick(); }
     else {
@@ -1189,12 +1237,13 @@ function startShipGame(canvas, opts) {
   const canvas = document.getElementById('game');
   if (!canvas || window.SSQ_EMBEDDED) return;
   function run() {
-    startShipGame(canvas, {
+    const api = startShipGame(canvas, {
       onEnd: function (result) {
         if (window.SHIP_DEBUG) window.__lastResult = result;
         showDone(result);
       },
     });
+    if (window.SHIP_DEBUG) window.__game = api;
   }
   function showDone(result) {
     const ctx = canvas.getContext('2d');

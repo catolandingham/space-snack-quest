@@ -7,6 +7,7 @@ html,body{margin:0;height:100%;background:#1c2a55;overflow:hidden;overscroll-beh
 #shipCanvas{display:block;width:100vw;height:100vh;height:100dvh;touch-action:none}
 </style></head><body><canvas id="shipCanvas"></canvas>
 <script src="characters.js"></script>
+<script src="seats.js"></script>
 <script>
 /* ===== APPROVED YELLOW START (Dec 10, v2: the rubber band) =====
    The game's one "go here and act" highlight, ported from github.com/catolandingham/space-snack-quest:
@@ -825,6 +826,13 @@ function startShipGame(canvas, opts) {
       o.sx = o.bx / 2; o.mx = W - o.bx / 2 - o.charSize * 0.04;
       o.floorY = o.baseY - 22;
     }
+    // 2 PLAYERS (upright phone): the two players face each other across the phone. Squatch stands on the bottom edge, Mops on the top
+    // edge (turned 180 about his feet); the board sits between them, smaller so both fit.
+    o.two = st.mode === 'two' && st.screen !== 'pick' && portrait;
+    if (o.two) {
+      o.B = Math.min(W - 28, 340); o.bx = (W - o.B) / 2; o.by = (H - o.B) / 2;
+      o.charSize = 130; o.baseY = H - 24; o.topY = 22; o.sx = 100; o.mx = 100; o.floorY = o.baseY - 22;
+    }
     o.pad = o.B * 0.04; o.gap = o.B * 0.03;
     o.c = (o.B - 2 * o.pad - 2 * o.gap) / 3;
     o.cells = [];
@@ -939,7 +947,8 @@ function startShipGame(canvas, opts) {
         let wob = 1;
         if (st.line && st.line.indexOf(i) >= 0 && st.screen !== 'play') wob = 1 + 0.08 * Math.sin((clock() - st.endT) / 120);
         const s = cl.w * 0.5 * sc * wob;
-        if (m.who === 'S') drawPaw(cl.x + cl.w / 2, cl.y + cl.h / 2, s * 0.92); else drawHorns(cl.x + cl.w / 2, cl.y + cl.h / 2, s * 0.92);
+        // (2 PLAYERS: each mark is turned for the player it belongs to: paws for the bottom player, horns for the top player)
+        SEATS.draw(ctx, m.who === 'S' ? 0 : 1, cl.x + cl.w / 2, cl.y + cl.h / 2, () => drawMark(m.who, cl.x + cl.w / 2, cl.y + cl.h / 2, s * 0.92), 'mark-' + i);
       }
     }
     // the winning line
@@ -961,6 +970,7 @@ function startShipGame(canvas, opts) {
   function cellRect(R, i) { const ip = R.w * 0.05, cg = R.w * 0.035, c = (R.w - 2 * ip - 2 * cg) / 3; return { x: R.x + ip + (i % 3) * (c + cg), y: R.y + ip + Math.floor(i / 3) * (c + cg), w: c, h: c }; }
   function lerpR(a, b, p) { return { x: a.x + (b.x - a.x) * p, y: a.y + (b.y - a.y) * p, w: a.w + (b.w - a.w) * p, h: a.h + (b.h - a.h) * p }; }
   function drawMark(who, x, y, sz) { if (who === 'S') drawPaw(x, y, sz); else drawHorns(x, y, sz); }
+  function seatMark(who, x, y, sz, id) { SEATS.draw(ctx, who === 'S' ? 0 : 1, x, y, () => drawMark(who, x, y, sz), id); }
   // one small board drawn in rect R (big = up close)
   function drawSmall(b, R, big, t, live) {
     const S0 = st.bs, r = S0.small[b], rad = Math.max(6, R.w * 0.08);
@@ -974,13 +984,13 @@ function startShipGame(canvas, opts) {
       }
       if (v) {
         const p0 = st.bigMarks[m], p = p0 ? Math.min(1, (clock() - p0) / TUNING.markPopMs) : 1, sc = easeOutBack(p) * 0.92;
-        drawMark(v, cl.x + cl.w / 2, cl.y + cl.h / 2, cl.w * 0.46 * sc);
+        seatMark(v, cl.x + cl.w / 2, cl.y + cl.h / 2, cl.w * 0.46 * sc, 'bmark-' + m);
         if (m === S0.last && st.screen === 'play') { ctx.beginPath(); ctx.roundRect(cl.x - 2, cl.y - 2, cl.w + 4, cl.h + 4, Math.max(4, cl.w * 0.2)); ctx.lineWidth = big ? 5 : 3; ctx.strokeStyle = C.mint; ctx.stroke(); } // the last move (mint, not yellow)
       }
     }
     if (r) { // a finished board: dimmed; a won board gets one big mark
       ctx.beginPath(); ctx.roundRect(R.x, R.y, R.w, R.h, rad); ctx.fillStyle = r === 'T' ? 'rgba(30,36,48,0.55)' : 'rgba(30,36,48,0.42)'; ctx.fill();
-      if (r !== 'T') drawMark(r, R.x + R.w / 2, R.y + R.h / 2, R.w * 0.36);
+      if (r !== 'T') seatMark(r, R.x + R.w / 2, R.y + R.h / 2, R.w * 0.36, 'bwon-' + b);
     }
   }
   function drawBigBoard(t) {
@@ -1012,9 +1022,21 @@ function startShipGame(canvas, opts) {
       drawSmall(st.zoom, R, true, t, mine && zp >= 1 && open.indexOf(st.zoom) >= 0);
       // ALL BOARDS: back to seeing every board (top left, white like SKIP)
       ctx.font = '800 16px ' + SS_FONT; const br = { x: 10, y: 6, w: Math.ceil(ctx.measureText(BIG_WORDS.allBoards).width) + 36, h: 44 };
-      ssDrawWhiteButton(ctx, br, BIG_WORDS.allBoards, 16); hits.push({ id: 'allBoards', kind: 'button', ...br, onTap: () => setZoom(-1) });
-      { const ms = 30, mx0 = br.x + br.w + 10, my0 = br.y + (br.h - ms) / 2, c3 = ms / 3; // a little map: which board this is (a picture, not a button)
-        for (let k = 0; k < 9; k++) { ctx.beginPath(); ctx.roundRect(mx0 + (k % 3) * c3 + 1, my0 + Math.floor(k / 3) * c3 + 1, c3 - 2, c3 - 2, 2); ctx.fillStyle = k === st.zoom ? '#ffffff' : 'rgba(255,255,255,0.25)'; ctx.fill(); } }
+      const drawAll = (br) => {
+        ssDrawWhiteButton(ctx, br, BIG_WORDS.allBoards, 16);
+        const ms = 30, mx0 = br.x + br.w + 10, my0 = br.y + (br.h - ms) / 2, c3 = ms / 3; // a little map: which board this is (a picture, not a button)
+        for (let k = 0; k < 9; k++) { ctx.beginPath(); ctx.roundRect(mx0 + (k % 3) * c3 + 1, my0 + Math.floor(k / 3) * c3 + 1, c3 - 2, c3 - 2, 2); ctx.fillStyle = k === st.zoom ? '#ffffff' : 'rgba(255,255,255,0.25)'; ctx.fill(); }
+      };
+      if (g.two) { // 2 PLAYERS: the button and its map sit at the edge of the board of the player whose turn it is, turned to face them
+        const seat = st.turn === 'S' ? 0 : 1, gw = br.w + 10 + 30, gh = br.h;
+        const gx = seat === 0 ? W - 10 - gw : 10, gy = seat === 0 ? g.by + g.B + 8 : g.by - 8 - gh, gcx = gx + gw / 2, gcy = gy + gh / 2;
+        const b2 = { x: gx, y: gy, w: br.w, h: br.h };
+        SEATS.draw(ctx, seat, gcx, gcy, () => drawAll(b2), 'allboards');
+        const hb = SEATS.flipped(seat) ? { x: 2 * gcx - b2.x - b2.w, y: 2 * gcy - b2.y - b2.h, w: b2.w, h: b2.h } : b2; // (where the button really is on the screen)
+        hits.push({ id: 'allBoards', kind: 'button', ...hb, onTap: () => setZoom(-1) });
+      } else {
+        drawAll(br); hits.push({ id: 'allBoards', kind: 'button', ...br, onTap: () => setZoom(-1) });
+      }
     }
     // the winning line across the big board
     if (st.line && st.screen !== 'play') {
@@ -1034,6 +1056,13 @@ function startShipGame(canvas, opts) {
     const b = st.bubble; if (!b || clock() > b.until) return;
     const age = clock() - b.born, left = b.until - clock(), a = Math.min(1, age / 140, left / 200);
     const sideW = L.portrait ? W : (W - L.B) / 2, sideX = L.portrait ? 0 : W - sideW;
+    if (L.two) { // 2 PLAYERS: Mops stands on the top edge facing the top player, so his words are drawn turned 180 about the middle of the screen
+      const hs = { x: L.mx + L.charSize * 0.52, y: L.topY + L.charSize * (st.result === 'M' ? 1.12 : 0.9) + 6 };  // his head on the screen (turned about his feet)
+      const hb = SEATS.rect(W, H, { x: hs.x - 14, y: hs.y - 24, w: 28, h: 36 });
+      SEATS.frame(ctx, 1, W, H, () => ssBubble(ctx, { text: b.text, who: 'mops', head: { x0: hb.x, y0: hb.y, x1: hb.x + hb.w, y1: hb.y + hb.h }, W, H, px: TUNING.bubbleFont, maxW: 230, alpha: a, small: true,
+        at: (w, h) => { const q = SEATS.rect(W, H, { x: Math.min(W - 10 - w, hs.x + 24), y: Math.max(66, Math.min(hs.y - h / 2, L.by - h - 30)), w, h }); return { x: q.x, y: q.y }; } }), 'bubble');
+      return;
+    }
     const hx = L.mx - L.charSize * 0.52, hy = L.baseY - L.charSize * (st.result === 'M' ? 1.12 : 0.9) - 6, r = Math.max(12, L.charSize * 0.12);
     ssBubble(ctx, { text: b.text, who: 'mops', head: { x0: hx - r, y0: hy, x1: hx + r, y1: hy + r * 1.6 }, W, H, px: TUNING.bubbleFont, maxW: Math.min(sideW - 20, 280), minX: sideX + 10, alpha: a, small: L.portrait });
   }
@@ -1140,7 +1169,7 @@ function startShipGame(canvas, opts) {
 
   function drawCard(t) {
     const p = Math.min(1, (clock() - st.cardT) / 260), e = easeOutBack(p);
-    const cw = Math.min(W - 36, 380), ch = 322;
+    const cw = Math.min(W - 36, 380), ch = L.two ? 382 : 322;
     const cx = W / 2, cy = L.portrait ? L.by + L.B / 2 + 4 : L.by + L.B / 2;
     ctx.save(); ctx.translate(cx, cy); ctx.scale(0.6 + 0.4 * e, 0.6 + 0.4 * e); ctx.globalAlpha = Math.min(1, p * 2);
     const x = -cw / 2, y = -ch / 2;
@@ -1148,8 +1177,12 @@ function startShipGame(canvas, opts) {
     const two = st.mode === 'two';
     const title = st.result === 'S' ? (two ? 'SQUATCH WINS!' : 'YOU WIN!') : st.result === 'M' ? 'MOPS WINS!' : 'TIE!';
     const tc = st.result === 'S' ? C.good : st.result === 'M' ? C.back : C.mode;
-    ctx.beginPath(); ctx.roundRect(x + 14, y + 14, cw - 28, 58, 14); ctx.fillStyle = tc; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = OUT; ctx.stroke();
-    txt(title, 0, y + 44, 30, '#fff', 'center', true);
+    const band = (by0, seat) => SEATS.draw(ctx, seat, 0, by0 + 29, () => {
+      ctx.beginPath(); ctx.roundRect(x + 14, by0, cw - 28, 58, 14); ctx.fillStyle = tc; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = OUT; ctx.stroke();
+      txt(title, 0, by0 + 30, 30, '#fff', 'center', true);
+    }, 'result');
+    band(y + 14, L.two ? 1 : 0);
+    if (L.two) band(y + ch - 72, 0);   // 2 PLAYERS: the result is shown at both edges, each facing its player
     ctx.restore();
     // buttons are placed in screen space (so taps match what you see)
     if (p < 1) return;
@@ -1175,6 +1208,7 @@ function startShipGame(canvas, opts) {
     L = computeLayout(); hits = [];
     const t = clock() / 1000;
     bgDraw(t);
+    SEATS.begin(L.two);
     if (st.screen === 'pick') {
       drawPick(t);
     } else {
@@ -1182,8 +1216,9 @@ function startShipGame(canvas, opts) {
       const playing = st.screen === 'play';
       const two = st.mode === 'two';
       const sActive = playing && st.turn === 'S', mActive = playing && st.turn === 'M';
-      figure('S', L.sx, L.baseY, L.charSize, sActive, playing && !sActive, t);
-      figure('M', L.mx, L.baseY, L.charSize, mActive, playing && !mActive, t);
+      SEATS.draw(ctx, 0, L.sx, L.baseY, () => figure('S', L.sx, L.baseY, L.charSize, sActive, playing && !sActive, t), 'animal-0');
+      const my = L.two ? L.topY : L.baseY;   // (2 PLAYERS: Mops stands on the top edge, turned 180 about his feet)
+      SEATS.draw(ctx, 1, L.mx, my, () => figure('M', L.mx, my, L.charSize, mActive, playing && !mActive, t), 'animal-1');
       drawBubble();
       if (st.screen === 'card') drawCard(t);
     }
