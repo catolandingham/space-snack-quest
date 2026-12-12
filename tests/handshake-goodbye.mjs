@@ -41,7 +41,14 @@ const HELP = `(() => {
       const k = n.room === "closet" ? 3 : 1.3;
       return window.SSQ.thingTap(n.mo.x, n.mo.y - 40 * k);
     },
-    egg: () => window.SSQ.eggs ? null : null,
+    // a double tap on Mops, then the frames until the handshake picture is up (or 40 frames)
+    dbl() {
+      this.tapMops();
+      ss.tick(0.1), ss.drawFrame();
+      this.tapMops();
+      for (let i = 0; i < 40 && text() !== "cutaway:handshake"; i++) ss.tick(0.05), ss.drawFrame();
+      return text();
+    },
     shake: () => JSON.parse(JSON.stringify(n.ch1Shake || null)),
     found: () => localStorage.getItem("ssq-handshakes-found") || "",
   };
@@ -82,7 +89,7 @@ const waitArt = (page) => page.waitForFunction(() => window.__ss.op && performan
   await page.evaluate(() => window.__ss.lockedReady);
   const reached = await toDay1Goodbye(page);
   g.check("Day 1: the goodbye comes (\"Stay hidden...\" is up)", reached);
-  await sleep(4000); // (the pictures load once the goodbye starts)
+  await sleep(2500); // (the pictures load once Chapter 1 is at home)
   await waitArt(page);
   const pick = await page.evaluate(() => window.__hs.shake());
   g.check("Day 1: a handshake is picked when the goodbye starts, kept in ch1Shake", pick && pick.day1 && pick.day1.n >= 1 && pick.day1.n <= 12 && pick.day1.st === "open", pick);
@@ -94,14 +101,7 @@ const waitArt = (page) => page.waitForFunction(() => window.__ss.op && performan
     return { took, at };
   });
   g.check("Day 1: a single tap on Mops does not play the handshake; the line goes on as a tap does", single.took && !single.at.some((t) => t.startsWith("cutaway")) && single.at[single.at.length - 1] === BYE1[1], single);
-  const dbl = await page.evaluate(() => {
-    const ss = window.__ss;
-    window.__hs.tapMops();
-    ss.tick(0.1), ss.drawFrame();
-    window.__hs.tapMops();
-    ss.tick(0.02), ss.drawFrame();
-    return window.__hs.text();
-  });
+  const dbl = await page.evaluate(() => window.__hs.dbl());
   g.check("Day 1: a double tap on Mops during the goodbye puts the handshake picture up", dbl === "cutaway:handshake", dbl);
   const ms = await playOut(page, [700, 1500, 2300, 3100], "day1");
   await page.evaluate(() => { window.__ss.tick(0.05); window.__ss.drawFrame(); });
@@ -151,11 +151,7 @@ let linesWithout = null;
   await page.evaluate(() => window.__ss.lockedReady);
   await toDay1Goodbye(page);
   await sleep(4000);
-  await page.evaluate(() => {
-    window.__hs.tapMops();
-    window.__ss.tick(0.1);
-    window.__hs.tapMops();
-  });
+  await page.evaluate(() => window.__hs.dbl());
   await playOut(page);
   const said = await page.evaluate(() => {
     const said = window.__said.slice();
@@ -183,21 +179,69 @@ g.check("the pick is from the not-yet-found set, never a missed one (all found: 
   await page.evaluate(() => window.__ss.lockedReady);
   await toDay1Goodbye(page);
   await sleep(4000);
-  const r = await page.evaluate(() => {
+  const r = await page.evaluate((stop) => {
     const ss = window.__ss, n = ss.op;
-    window.__hs.tapMops();
-    ss.tick(0.1);
-    window.__hs.tapMops();
-    const up = window.__hs.text();
-    ss.tick(0.3);
+    const pick = window.__hs.shake().day1.n;
+    const up = window.__hs.dbl();
+    ss.tick(0.3), ss.drawFrame();
     ss.sectionReset();
     for (let i = 0; i < 20; i++) ss.tick(0.05), ss.drawFrame();
+    const back = window.__hs.nextUntil(stop, [], 200);
+    const again = { pick: window.__hs.shake().day1.n, st: window.__hs.shake().day1.st };
+    const up2 = window.__hs.dbl();
+    return { pick, up, back, again, up2 };
+  }, BYE1[0]);
+  g.check("↺ during the handshake: the goodbye's lines come back, with the same handshake still open (not missed), and a double tap plays it", r.up === "cutaway:handshake" && r.back && r.again.pick === r.pick && r.again.st !== "missed" && r.up2 === "cutaway:handshake", r);
+  await playOut(page);
+  const r2 = await page.evaluate(() => {
     const said = [];
-    const back = window.__hs.nextUntil("__never", said, 600);
-    return { up, said, shake: window.__hs.shake(), ctrl: !!n.ctrl, step: n.ch1Morning && n.ch1Morning.step };
+    window.__hs.nextUntil("__never", said, 600);
+    return { said, step: window.__ss.op.ch1Morning && window.__ss.op.ch1Morning.step, st: window.__hs.shake().day1.st };
   });
-  g.check("↺ during the handshake: the goodbye still plays through, Mops's half and then Squatch's answer, and the morning goes on", r.up === "cutaway:handshake" && r.said.join("|").includes(BYE1.join("|")) && !r.said.includes("cutaway:handshake"), r);
+  g.check("↺ during the handshake: after it plays, the goodbye finishes and Mops leaves", r2.said[0] === BYE1[0] && r2.said[1] === BYE1[1] && r2.step !== "goodbye" && r2.st === "played", r2);
   g.check("↺ during the handshake: no page errors", errors.length === 0, errors);
+  await page.close();
+}
+
+// ---- a double tap before the pictures have loaded waits for them, and never moves the line on ----
+{
+  let release = null;
+  const held = new Promise((r) => (release = r));
+  const { page, errors } = await g.open("?ch=1", PHONE, async (p) => {
+    await p.setRequestInterception(true);
+    p.on("request", (req) => (req.url().includes("handshake-sprites.json") ? held.then(() => req.continue().catch(() => {})) : req.continue().catch(() => {})));
+  });
+  await page.evaluate(() => window.__ss.lockedReady);
+  await toDay1Goodbye(page);
+  const r = await page.evaluate(() => {
+    const ss = window.__ss;
+    window.__hs.tapMops();
+    const seen = [window.__hs.text()];
+    ss.tick(0.1), ss.drawFrame();
+    seen.push(window.__hs.text());
+    window.__hs.tapMops();
+    for (let i = 0; i < 10; i++) ss.tick(0.05), ss.drawFrame(), seen.push(window.__hs.text());
+    return seen;
+  });
+  g.check("art still loading: the first tap of the double tap does not move the line on, and the handshake waits (no picture yet)", r[0] === BYE1[0] && r[1] === BYE1[0] && !r.includes(BYE1[1]) && !r.includes("cutaway:handshake"), r);
+  release();
+  const waited = await page.evaluate(async () => {
+    const ss = window.__ss;
+    for (let i = 0; i < 60; i++) {
+      ss.tick(0.02), ss.drawFrame();
+      if (window.__hs.text() === "cutaway:handshake") return true;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    return false;
+  });
+  g.check("art still loading: once the pictures arrive (within the wait), the handshake plays", waited);
+  await playOut(page);
+  const back = await page.evaluate(() => {
+    for (let i = 0; i < 5 && !(window.__ss.op.cur && window.__ss.op.cur.b); i++) window.__ss.tick(0.05), window.__ss.drawFrame();
+    return window.__hs.text();
+  });
+  g.check("art still loading: after it, Mops's half of the goodbye is back", back === BYE1[0], back);
+  g.check("art still loading: no page errors", errors.length === 0, errors);
   await page.close();
 }
 
@@ -218,17 +262,12 @@ g.check("the pick is from the not-yet-found set, never a missed one (all found: 
   }, BYEP[0]);
   g.check("pickup day: the goodbye comes (\"Out of sight...\" is up)", r.spot && r.reached, r);
   await sleep(4000);
-  const up = await page.evaluate(() => {
-    window.__hs.tapMops();
-    window.__ss.tick(0.1);
-    window.__hs.tapMops();
-    window.__ss.tick(0.02);
-    return window.__hs.text();
-  });
+  const up = await page.evaluate(() => window.__hs.dbl());
   g.check("pickup day: a double tap on Mops plays the handshake", up === "cutaway:handshake", up);
   await playOut(page, [700, 1500, 2300, 3100], "pickup");
   const after = await page.evaluate(() => {
     const said = [];
+    for (let i = 0; i < 5 && !(window.__ss.op.cur && window.__ss.op.cur.b); i++) window.__ss.tick(0.05), window.__ss.drawFrame();
     const t = window.__hs.text();
     window.__hs.nextUntil("__never", said, 60);
     return { t, said, shake: window.__hs.shake() };

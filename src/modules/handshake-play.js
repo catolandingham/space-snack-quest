@@ -51,6 +51,10 @@ export function loadHandshakeArt() {
     });
   return loading;
 }
+/** True when the pictures could not be loaded (the handshake stays off). */
+export function handshakeArtFailed() {
+  return failed;
+}
 /** True once the pictures have loaded and the two standing poses decoded. */
 export function handshakeArtReady() {
   return !failed && !!SPR && !!IMG && ["mo0", "sq0"].every((k) => IMG[k] && IMG[k].complete && IMG[k].naturalWidth > 0);
