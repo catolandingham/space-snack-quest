@@ -3,9 +3,13 @@
  * double clicking ganitor during goodby"; "that it randomly chooses what in each morning"; "if you miss one, you miss it").
  *
  *   - While Mops is at the door and the goodbye's lines are up (from his half, goodbyes.js, until Squatch's answer is tapped
- *     away), a DOUBLE TAP on Mops (the double-tap rule, egg-run.js eggDoubleTap) plays one handshake between Mops and Squatch as
- *     a wordless picture that plays by itself (cutaway "handshake", drawn by handshake-play.js from the approved prototype),
- *     then the goodbye line that was up comes back and the goodbye goes on exactly as before (the engine's cutIn).
+ *     away), a DOUBLE TAP on Mops (the double-tap rule, egg-run.js eggDoubleTap) opens Grok's handshake game (side-games/
+ *     handshake.html, from branch side/handshake-proto, Brian: "I tested grok", the moves "are ready to go") full screen over the
+ *     game, on the morning's move: Mops shows it with its words, the player copies it on Squatch, picks the line, gets the heart.
+ *     When the page says it is done (postMessage "ssq-handshake"), it closes, and the goodbye line that was up comes back and the
+ *     goodbye goes on exactly as before (the engine's cutIn holds the line while the page is up). A ✕ (top right, after 3 s)
+ *     closes it early. Brian 2026-12-11: "Handshake doesn't work!!! You didn't actually make it what grok built" (the first
+ *     version only played the moves back).
  *   - A single tap on Mops does what any tap on a line does, a moment later (after the double-tap window): the line goes on.
  *     Mops is drawn by the older program, so there is no wobble.
  *   - Which handshake: picked at random when the goodbye starts, from the ones this device has not found yet (all found: any),
@@ -13,12 +17,12 @@
  *     "open", "played" or "missed". The chapter reset clears it.
  *   - Miss it and it is gone: once the goodbye is over without the double tap (Mops on his way out), that morning's handshake is
  *     "missed". A ↺ that goes back to before the goodbye keeps the same pick open (kept in this module too: memo below).
- *   - A tap on Mops while a handshake is open never moves the line on at once: it waits out the double-tap window. A double tap
- *     before the pictures have loaded waits for them (up to ART_WAIT seconds) and then plays.
+ *   - A tap on Mops while a handshake is open never moves the line on at once: it waits out the double-tap window.
+ *   - Found = the page gave its heart. Closed early with ✕: not found, and the morning's handshake is still open.
  *   - Found handshakes stay on the device across playthroughs: localStorage ssqKey("handshakes-found"), a sibling of the
  *     secrets' own keys. They are not secrets on the scoreboard (no count, no word there changes).
  *   - Day 2: Squatch answers asleep in bed, and the moves need both of them standing, so Day 2 has no handshake.
- *   - The pictures start loading once Chapter 1 is at home. If they fail to load, the double tap does nothing.
+ *   - The page is fetched once Chapter 1 is at home, so it comes from the cache at the goodbye. If it never loads (12 s), it closes.
  *   - VERSION 2 SEAM (not built; docs/MASTER-BACKLOG.md): allHandshakesFound() says when every handshake is found on this device,
  *     for the mini-game Brian asked for ("if someone gets all of them then it becomes a mini game that can be played anytime").
  */
@@ -26,7 +30,32 @@ import { goodbyeFor } from "./goodbyes.js";
 import { eggDoubleTap, eggTapForget, EGG_DOUBLE_TAP } from "./egg-run.js";
 import { personBox } from "./room-model.js";
 import { adultPxFor } from "./room-sizes.js";
-import { HANDSHAKE_IDS, loadHandshakeArt, handshakeArtReady, handshakeArtFailed, startHandshakePlay, stopHandshakePlay } from "./handshake-play.js";
+import { menuScreen } from "./menu-screen.js";
+
+/** Grok's handshake game, as it is, with its embed mode (?embed=1&move=N). */
+export const HANDSHAKE_PAGE = "side-games/handshake.html";
+/** The handshakes, by the page's move numbers, each named by its line in the page. */
+export const HANDSHAKES = Object.freeze({
+  1: "Uh-huh, totally okay (nod)",
+  2: "Ooh-la-la-koala (nose pinch)",
+  3: "No thanks, I'm not hungry (chin scratch)",
+  4: "Attack the Kakamora (ear)",
+  5: "NAR-WHALE (ocean wave)",
+  6: "Indeed, apple juice cheers",
+  7: "And remember, bring spoons",
+  8: "Moonstone, mango, mammoth bone, moose (the M)",
+  9: "Alien pizza planet oh-oh (antennas)",
+  10: "Buh-buh-burrito (knees)",
+  11: "Nuh-uh, nope, no way (head shake)",
+  12: "Look at me, I'm on YouTube (karate)",
+});
+export const HANDSHAKE_IDS = Object.freeze(Object.keys(HANDSHAKES).map(Number));
+let fetched = false;
+function preloadPage() {
+  if (fetched || typeof fetch === "undefined") return;
+  fetched = true;
+  fetch(HANDSHAKE_PAGE).catch(() => (fetched = false));
+}
 
 export const SHAKE_DAYS = Object.freeze(["day1", "pickup"]);
 const SAVE = "handshakes-found";
@@ -34,8 +63,10 @@ const SAVE = "handshakes-found";
 const MISS_AFTER = 0.5;
 /** The longest a handshake picture can stay up (its real length is set when its moves end). */
 const MAX_SECONDS = 15;
-/** Seconds a double tap waits for the pictures if they are still loading; then the goodbye goes on without it. */
-const ART_WAIT = 5;
+/** Seconds before the page counts as never loaded, and before the ✕ shows. */
+const SHAKE_FINGER = 16;
+const PAGE_WAIT = 12,
+  CLOSE_AFTER = 3;
 
 /**
  * Each morning's pick and how it went, this playthrough: { day1, pickup }: { n, st }. Mirrored in ch1Shake, but kept here too,
@@ -91,7 +122,7 @@ export function createHandshakeGoodbye(bridge) {
     return [g.mops, g.sq];
   };
   const isLine = (s, day) => !!s && !!s.b && texts(day).includes(s.b.text);
-  const isPic = (s) => !!s && s.k === "cutaway" && s.id === "handshake";
+  const isPic = (s) => !!step && step.steps.includes(s);
   const inWin = (e, day) => {
     const q = e.get("q") || [];
     return isLine(e.get("cur"), day) || isPic(e.get("cur")) || q.some((s) => isLine(s, day) || isPic(s));
@@ -121,13 +152,13 @@ export function createHandshakeGoodbye(bridge) {
     const e = E();
     if (!e) return;
     keyFn = keyFn || e.ssqKey || null;
-    // the pictures load once Chapter 1 is at home (the morning, pickup day), so a double tap at the goodbye finds them ready
-    e.room() === "closet" && /^Q/.test(e.get("scene") || "") && loadHandshakeArt();
+    // the page is fetched once Chapter 1 is at home (the morning, pickup day), so at the goodbye it comes from the cache
+    e.room() === "closet" && /^Q/.test(e.get("scene") || "") && preloadPage();
     // (the picture went away from outside, a ↺ or a restart: the handshake stops and the morning's pick is open again)
     if (step && !live(e)) {
       const d = step.day;
+      closeFrame(null);
       step = null;
-      stopHandshakePlay();
       shake(e)[d] && shake(e)[d].st === "playing" && put(e, d, { st: "open" });
     }
     const cur = e.get("cur");
@@ -136,7 +167,6 @@ export function createHandshakeGoodbye(bridge) {
       if (!day) return;
       open = day;
       goneAt = null;
-      loadHandshakeArt();
       if (!shake(e)[day]) {
         const missed = SHAKE_DAYS.map((d) => shake(e)[d]).filter((v) => v && v.st === "missed").map((v) => v.n);
         const n = pickHandshake(handshakesFound(), missed);
@@ -160,8 +190,57 @@ export function createHandshakeGoodbye(bridge) {
     pending = null;
     eggTapForget("shake");
   }
-  // (every frame, as the eggs settle themselves: egg-kick.js)
-  bridge.addDepthSource(() => (tick(), []));
+  // (every frame of the game, bubbles up or not: bridge.js frame hooks)
+  bridge.addFrameHook(() => tick());
+
+  // ---- the page, full screen over the game (as piece-host.js hosts a piece) ----
+  let frame = null,
+    closeBtn = null,
+    timers = [];
+  function closeFrame(result) {
+    if (!frame) return;
+    step && (step.result = result);
+    frame.remove();
+    closeBtn && closeBtn.remove();
+    timers.forEach((t) => clearTimeout(t));
+    frame = closeBtn = null;
+    timers = [];
+    menuScreen("handshake", false);
+  }
+  function openFrame(pic) {
+    menuScreen("handshake", true);
+    const f = document.createElement("iframe");
+    f.id = "ssq-handshake";
+    f.title = "handshake";
+    f.src = HANDSHAKE_PAGE + "?embed=1&move=" + pic.n;
+    f.allow = "autoplay";
+    f.style.cssText = "position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483002;background:#2b2b2b";
+    frame = f;
+    let loaded = false;
+    f.addEventListener("load", () => (loaded = true));
+    timers.push(setTimeout(() => frame === f && !loaded && closeFrame(null), PAGE_WAIT * 1000));
+    // a way out with no words: a plain ✕, top right, after a moment
+    timers.push(
+      setTimeout(() => {
+        if (frame !== f) return;
+        const b = document.createElement("button");
+        b.textContent = "\u2715";
+        b.setAttribute("aria-label", "close");
+        b.style.cssText = "position:fixed;top:max(8px,env(safe-area-inset-top));right:8px;width:44px;height:44px;border:0;border-radius:22px;background:rgba(27,33,45,.55);color:#fff;font:700 22px system-ui,sans-serif;z-index:2147483003";
+        b.addEventListener("click", () => closeFrame(null));
+        closeBtn = b;
+        document.body.appendChild(b);
+      }, CLOSE_AFTER * 1000),
+    );
+    document.body.appendChild(f);
+  }
+  typeof window !== "undefined" &&
+    window.addEventListener("message", (ev) => {
+      const d = ev && ev.data;
+      if (!frame || !d || d.type !== "ssq-handshake" || !d.done || ev.source !== frame.contentWindow) return;
+      log.push({ msg: d });
+      closeFrame({ heart: !!d.heart, move: d.move });
+    });
 
   function mopsBox(e) {
     const room = e.room(),
@@ -176,41 +255,36 @@ export function createHandshakeGoodbye(bridge) {
       if (!open || step) return false;
       const s = shake(e)[open];
       // (no handshake this morning, or the pictures failed: a tap on Mops is an ordinary tap)
-      if (!s || s.st !== "open" || !isLine(e.get("cur"), open) || handshakeArtFailed()) return false;
+      if (!s || s.st !== "open" || !isLine(e.get("cur"), open) || typeof document === "undefined") return false;
       const b = mopsBox(e);
-      if (!(x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1)) return false;
+      // (his whole drawing, and a finger's width round it: during the goodbye nothing else on the floor takes taps)
+      if (!(x >= b.x0 - SHAKE_FINGER && x <= b.x1 + SHAKE_FINGER && y >= b.y0 - SHAKE_FINGER && y <= b.y1 + SHAKE_FINGER)) return false;
       if (eggDoubleTap(e, "shake") !== "double") return ((pending = { at: e.time(), cur: e.get("cur") }), true);
       pending = null;
       const day = open,
         n = s.n;
-      const pic = { k: "cutaway", id: "handshake", panel: 0, auto: MAX_SECONDS, day, n };
-      let waited = 0,
-        played = false;
-      // still loading: wait for the pictures (up to ART_WAIT seconds); the line is off screen meanwhile, and comes back after
-      const wait = e.until((dt) => handshakeArtReady() || handshakeArtFailed() || (waited += dt || 0) >= ART_WAIT);
-      const begin = e.run(() => {
-        const run = startHandshakePlay(n, () => (e.audioCtx && e.soundState && e.soundState() === "on" ? { ctx: e.audioCtx(), out: e.fxGain ? e.fxGain() : null } : null));
-        if (!run) return void (pic.auto = 0.01); // (never loaded: no picture, the goodbye goes on)
-        played = true;
-        log.push({ day, play: n });
-        // (its picture stays up until the moves end, then the line comes back)
-        run.then(() => step === pic && (pic.auto = Math.min(MAX_SECONDS, (pic.el || 0) + 0.05)));
-      });
+      const pic = { day, n, steps: null, result: null };
+      const hold = e.until(() => !frame);
       const done = e.run(() => {
         if (step !== pic) return;
         step = null;
-        if (!played) return void put(e, day, { st: "open" });
+        const r = pic.result;
+        if (!r || !r.heart) return void put(e, day, { st: "open" });
         saveFound(n);
         put(e, day, { st: "played" });
         log.push({ day, found: n });
       });
-      pic.steps = [wait, begin, pic, done];
+      pic.steps = [hold, done];
       step = pic;
       put(e, day, { st: "playing" });
       e.cutIn(pic.steps);
+      openFrame(pic);
+      log.push({ day, play: n });
       return true;
     },
     running: () => !!step,
+    /** Tests: the page now open, or null. */
+    frame: () => frame,
     /** Tests: what happened, the day's goodbye up now, and the found list. */
     log: () => log.slice(),
     open: () => open,
