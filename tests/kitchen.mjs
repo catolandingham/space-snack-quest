@@ -230,33 +230,41 @@ await page.evaluate(() => {
   const verb = window.__ss.op.act && window.__ss.op.act.verb;
   if (verb === "BOARD") window.__ss.actionDown();
 });
+// Boarding the ship now plays Zip's ride as a piece (src/modules/ch2-ride.js); the old "Next stop: Phobos!" bubble at the ship is only the
+// fallback when the piece cannot open, so the check follows the piece: it opens on BOARD and the player's control is held.
+// A piece (Dodge Rusty, the soup note) is open in its own frame: tap its SKIP button with a real click, the way
+// tests/ch2-playthrough.mjs does (each piece keeps its layout in its own place). True while a piece is up.
+const skipPiece = async (page) => {
+  const hit = await page.evaluate(() => {
+    const f = document.getElementById("ssq-piece");
+    if (!f) return null;
+    const c = f.contentWindow.document.querySelector("canvas");
+    if (!c) return { up: true };
+    const fr = f.getBoundingClientRect();
+    const at = (r) => ({ up: true, x: fr.x + r.x + r.w / 2, y: fr.y + r.y + r.h / 2 });
+    const st = c.__dr && c.__dr._S;
+    const sk = st && st.buttons && st.buttons.find((b) => b.id === "skip");
+    if (sk) return at(sk);
+    const L = (c.__sn && c.__sn.L) || (c.__pieceApi && c.__pieceApi.layout && c.__pieceApi.layout());
+    if (L && L.skip && L.skip.w) return at(L.skip);
+    return { up: true };
+  });
+  if (hit && hit.x != null) await page.mouse.click(hit.x, hit.y);
+  return !!hit;
+};
+
 let aboard = null;
-for (let i = 0; i < 40; i++) {
+for (let i = 0; i < 40 && !(aboard && aboard.piece); i++) {
   await sleep(80);
   aboard = await page.evaluate(() => {
     const n = window.__ss.op;
-    const cur = n.cur;
-    return {
-      x: Math.round(n.sq.x),
-      pose: n.sqPose,
-      text: (cur && cur.b && cur.b.text) || "",
-      who: cur && cur.b && cur.b.who,
-    };
+    return { x: Math.round(n.sq.x), pose: n.sqPose, ctrl: n.ctrl, piece: !!document.getElementById("ssq-piece") };
   });
-  if (aboard.text.includes("Phobos") && aboard.who === "sq") break;
 }
-const bubble = await page.evaluate(() => {
-  const c = document.querySelector("canvas");
-  const g = c.getContext("2d", { willReadFrequently: true });
-  const white = (x0, x1, y0, y1) => {
-    const d = g.getImageData(x0, y0, x1 - x0, y1 - y0).data;
-    let n = 0;
-    for (let i = 0; i < d.length; i += 4) if (d[i] > 245 && d[i + 1] > 245 && d[i + 2] > 245) n++;
-    return n;
-  };
-  return { left: white(10, 100, 250, 480), ship: white(600, 920, 250, 480) };
-});
-check("Phobos line is spoken at the ship, not off the left edge", !!(aboard && aboard.who === "sq" && aboard.x > 600 && bubble.ship > bubble.left), { aboard, bubble });
+check("boarding the ship opens Zip's ride, and the player has no control during it", !!(aboard && aboard.piece && !aboard.ctrl), aboard);
+// Close the piece (its SKIP) so the rest of this suite runs on the page it was written for.
+for (let i = 0; i < 60 && (await skipPiece(page)); i++) await sleep(300);
+await page.evaluate(() => { const n = window.__ss.op; n.q = []; n.cur = null; n.live = []; });
 
 await page.evaluate(() => { window.__ss.sceneG4(); });
 await sleep(200);
@@ -532,22 +540,29 @@ check(
   { mars, balled, ballPx },
 );
 
-const arrivals = await page.evaluate(() => {
-  const ss = window.__ss;
-  const read = () => {
-    const n = ss.op;
+const readQ = () =>
+  page.evaluate(() => {
+    const n = window.__ss.op;
     const cur = (n.cur && ((n.cur.b && n.cur.b.text) || n.cur.text)) || "";
     const q = n.q.map((row) => (row.b && row.b.text) || row.text || "").join("|");
     return cur + "|" + q;
-  };
-  ss.sceneG0();
-  const gas = read();
-  ss.sceneP0();
-  const phobos = read();
-  ss.sceneM0();
-  const mars = read();
-  return { gas, phobos, mars };
-});
+  });
+const arrivals = { gas: "", phobos: "", mars: "" };
+await page.evaluate(() => window.__ss.sceneG0());
+arrivals.gas = await readQ();
+// Chapter 3's arrival is now the card, Zip finding them as a piece, and then the lines: play it (tap the lines, SKIP the piece) and collect every line seen.
+await page.evaluate(() => { const n = window.__ss.op; n.q = []; n.cur = null; });
+for (let i = 0; i < 20 && (await skipPiece(page)); i++) await sleep(150);
+await page.evaluate(() => window.__ss.sceneP0());
+for (let i = 0; i < 120 && !arrivals.phobos.includes("Which way to the"); i++) {
+  arrivals.phobos += await readQ();
+  if (!(await skipPiece(page))) await page.evaluate(() => { const n = window.__ss.op; if (n.cur && (n.cur.k === "bub" || n.cur.k === "card")) { n.bt = 1; window.__ss.opTap(); } });
+  await sleep(150);
+}
+await page.evaluate(() => { const n = window.__ss.op; n.q = []; n.cur = null; });
+for (let i = 0; i < 20 && (await skipPiece(page)); i++) await sleep(150);
+await page.evaluate(() => window.__ss.sceneM0());
+arrivals.mars = await readQ();
 await page.evaluate(() => {
   const ss = window.__ss;
   const n = ss.op;
@@ -784,7 +799,7 @@ check(
 
 check(
   "the gas stop arrival says they were put off, and drops the trooper line and the chili line",
-  arrivals.gas.includes("They put us off here. This is the gas stop.") && arrivals.gas.includes("Chapter 2") && !arrivals.gas.includes("Troopers are the greater danger") && !arrivals.gas.includes("chili") && arrivals.phobos.includes("Folks here still jump at a Squatch.") && arrivals.phobos.includes("lock you up") && arrivals.mars.includes("Locals are scared of a Squatch.") && arrivals.mars.includes("I'll use them on purpose.") && !arrivals.gas.includes("Locals and troopers use this stop"),
+  arrivals.gas.includes("They put us off here. This is the gas stop.") && arrivals.gas.includes("Chapter 2") && !arrivals.gas.includes("Troopers are the greater danger") && !arrivals.gas.includes("chili") && arrivals.phobos.includes("Folks here jump at a Squatch.") && arrivals.mars.includes("lock you up") && arrivals.mars.includes("Locals are scared of a Squatch.") && arrivals.mars.includes("I'll use them on purpose.") && !arrivals.gas.includes("Locals and troopers use this stop"),
   arrivals,
 );
 

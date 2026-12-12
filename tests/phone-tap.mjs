@@ -5,7 +5,7 @@
  * A 375 by 812 phone with touch on. The only input is touches sent through Chrome: a finger held on
  * the joystick to walk, a tap on the big ACTION button to act, and a tap on the picture for the next
  * line. It plays the start of tests/routes/ch2.json (the same route the keyboard test plays) from
- * ?ch=2 through the diner (phase g2) and the first kitchen dish (phase wash1).
+ * ?ch=2 through the diner (phase g2) and into the kitchen (the first dish is the Dish Rush piece, which starts as he comes in).
  *
  * Sound: before any touch the sound icon shows "blocked"; the first touch on the joystick starts the
  * game's AudioContext ("running", icon "on"). On a second, fresh page the first tap on the picture
@@ -15,11 +15,12 @@
  * Tap to walk (task T23): a fresh page reaches the diner (g2) with taps on the picture to walk and to say
  * "next", and the ACTION button to act. No joystick.
  */
-import { startGame, sleep } from "./game-page.mjs";
+import { startGame, sleep, skipPiece } from "./game-page.mjs";
 import { readRoute, playRoute, look } from "./route-player.mjs";
 
 const route = readRoute("ch2.json");
-const last = route.steps.findIndex((s) => s.say === "Dish 1: scrub");
+// The first kitchen dish is now the Dish Rush piece (no scrub step in the route): the route runs to the kitchen door and in.
+const last = route.steps.findIndex((s) => s.say === "Squatch goes in");
 const steps = route.steps.slice(0, last + 1);
 
 const g = await startGame({ port: 8791, name: "phone-tap" });
@@ -98,11 +99,12 @@ const input = {
   },
 };
 
-const { failed, rolls } = await playRoute(page, input, steps);
+// The route's first step waits for the lot piece (Dodge Rusty) to end: touch its SKIP in between the route's checks.
+const { failed, rolls } = await playRoute(page, input, steps, { aside: () => skipPiece(page, (x, y) => touch.tap(x, y)) });
 const end = await look(page);
 g.check(
-  `a phone player walks with the joystick and acts with the button from ?ch=2 to the first kitchen dish (${steps.length} steps, ${rolls} rolls)`,
-  !failed && end.phase === "wash1" && end.done >= 1,
+  `a phone player walks with the joystick and acts with the button from ?ch=2 through the lot and the diner into the kitchen (${steps.length} steps, ${rolls} rolls)`,
+  !failed && (await page.evaluate(() => window.__ss.op.room)) === "kitchen",
   failed ? `stuck at step ${failed.step} "${failed.say}": ${failed.why}. State: ${failed.state}` : end.line,
 );
 g.check("no page errors", errors.length === 0, errors);
@@ -139,7 +141,9 @@ g.check("the picture's top edge is within the HUD bar's height (plus 16 px) of t
   const tapGame = async (gx, gy) => { const r = await pic(); await tap(r.x + (gx * r.w) / 960, r.y + (gy * r.h) / 640); };
   const st = () => p3.evaluate(() => { const ss = window.__ss, n = ss.op, c = n.cur; return { phase: ss.ch2.phase, ctrl: n.ctrl, up: !!(c && ["bub", "card", "panel", "fb", "wait"].includes(c.k)), button: String(ss.game.verb || "").replace(/^!/, ""), walking: !!n.walkTo, mops: !!ss.ch.mops, log: n.log.filter((e) => e.k === "hint").length }; });
   async function nextUntil(phase) {
-    for (let i = 0; i < 80; i++) {
+    for (let i = 0; i < 120; i++) {
+      // A piece (Dodge Rusty, the soup note) is open in its own frame: touch its SKIP.
+      if (await skipPiece(p3, tap)) { await sleep(300); continue; }
       const s = await st();
       if (s.phase === phase && s.ctrl && !s.up) return true;
       if (s.up) await tapGame(480, 320);
@@ -172,13 +176,11 @@ g.check("the picture's top edge is within the HUD bar's height (plus 16 px) of t
     return b.text.includes(label);
   }
   const steps = [];
-  steps.push(["opening lines to g1", await nextUntil("g1")]);
-  steps.push(["tap the crate by the pump", await walkTo(690, 470, "HIDE · crate")]);
+  // Chapter 2 now opens on the lot as the Dodge Rusty piece, then Gloop's lines, then Mops is in control at the crate (g1door).
+  steps.push(["opening lines and the lot piece to g1door", await nextUntil("g1door")]);
+  steps.push(["Mops: tap below the crate", await walkTo(600, 560)]);
   const hint = await st();
   steps.push(["the walk hint showed once", hint.log === 1]);
-  steps.push(["HIDE with the button", await act("HIDE")]);
-  steps.push(["lines to g1door", await nextUntil("g1door")]);
-  steps.push(["Mops: tap below the crate", await walkTo(600, 560)]);
   steps.push(["Mops: tap the diner door", await walkTo(300, 470, "ENTER · diner door")]);
   steps.push(["ENTER with the button", await act("ENTER")]);
   steps.push(["into the diner", await nextUntil("g2")]);

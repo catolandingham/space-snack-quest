@@ -68,9 +68,11 @@ async function sleeveWith(outfit, lost) {
   return { o, cols };
 }
 
-// (every spot covered, or fur shows and the TALK · bartender button is not offered; the only thing that differs is the shirt)
-const bare = { head: "tophat", face: "shades", body: "bow", legs: "boots" },
-  dressed = { head: "tophat", face: "shades", body: "shirt", legs: "boots" };
+// (the TALK · bartender button is offered only once he is disguised enough: 70% of his fur covered, src/modules/party-fur.js, Brian
+// 2026-12-08. Top hat, shades, bow and pants cover 74% with no shirt (boots would leave 68%, and TALK is not offered); the only thing
+// that differs between the two outfits is the shirt)
+const bare = { head: "tophat", face: "shades", body: "bow", legs: "pants" },
+  dressed = { head: "tophat", face: "shades", body: "shirt", legs: "pants" };
 const cases = [
   ["no shirt", bare, []],
   ["shirt worn", dressed, []],

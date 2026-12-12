@@ -307,11 +307,13 @@ const report = await page.evaluate(async (chips) => {
     ss.drawFrame();
     const spots = (ss.spotsNow() || []).filter((s) => s && s.verb);
     const offer = ss.offerNow();
-    const at = spots[0] || { x: spec.x, y: spec.y };
+    // The goal's own spot is the one whose action is offered (P4 also has the plant's HIDE spots, which come first in the list).
+    const sp = (offer && spots.find((q) => q.verb === offer.verb && q.cap === offer.cap)) || spots[0];
+    const at = sp || { x: spec.x, y: spec.y };
     // Rule (Brian, 2026-11-14): no ring when the action happens where Squatch stands, so those goals need only the prompt.
-    const onSquatch = !!spots[0] && (!!spots[0].hot || (Math.abs(spots[0].x - n.sq.x) < 2 && Math.abs(spots[0].y - n.sq.y) < 2));
-    const th = spec.thing && spots[0] && spots[0].thing && [spots[0].thing.x0, spots[0].thing.y0, spots[0].thing.x1, spots[0].thing.y1].every(Number.isFinite) ? spots[0].thing : null;
-    spec.thing && !th && bad.push({ chip, thing: "no thing to outline", spot: spots[0] && spots[0].id });
+    const onSquatch = !!sp && (!!sp.hot || (Math.abs(sp.x - n.sq.x) < 2 && Math.abs(sp.y - n.sq.y) < 2));
+    const th = spec.thing && sp && sp.thing && [sp.thing.x0, sp.thing.y0, sp.thing.x1, sp.thing.y1].every(Number.isFinite) ? sp.thing : null;
+    spec.thing && !th && bad.push({ chip, thing: "no thing to outline", spot: sp && sp.id });
     const noPlace = !onSquatch && !th && !spec.look && !Number.isFinite(at.x || spec.x);
     const yellow = noPlace ? 0 : onSquatch ? 1 : th ? yellowNear((th.x0 + th.x1) / 2, (th.y0 + th.y1) / 2) + yellowNear(th.x0, th.y0) : spec.look ? yellowNear(...spec.look) : yellowNear(at.x || spec.x, at.y || spec.y);
     // (an escape close-up is its own prompt: the keys, the snacks and the plate are what he taps)
