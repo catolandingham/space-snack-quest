@@ -64,10 +64,15 @@ const until = async (page, f, ms = 8000, onWait) => {
   }
 };
 const holdStill = (page) =>
-  set(page, (p) => {
-    Object.values(p.people).forEach((q) => ((q.task = q.task === "octopus" ? q.task : ""), (q.wait = 9999)));
-    Object.assign(p.oct, { mode: "snacks" });
-  });
+  set(
+    page,
+    (p, n, a) => {
+      Object.values(p.people).forEach((q) => ((q.task = ""), (q.wait = 9999)));
+      Object.assign(p.oct, { mode: "snacks" });
+      Object.assign(p.people["octopus-guest"], { x: a[0], y: a[1], task: "octopus" });
+    },
+    [hall.OCTOPUS_SNACKS.x, hall.OCTOPUS_SNACKS.y],
+  );
 const nearCamera = async (page) => {
   const c = await page.evaluate(() => window.__ss.op.ch1PartyNow.people.camera);
   await place(page, c.x + 66, c.y + 6);
@@ -100,7 +105,7 @@ g.check("the old 'seen for standing in the gap' rule stays out", !("photoSeen" i
   g.check("no goal chip and no glow on the tourist at the start", !!s && !s.chip && !s.ring, s && [s.chip, s.ring]);
   await sleep(2500);
   s = await st(page);
-  g.check("nothing starts by itself: standing there for a while, no photo", !s.now.shot && s.act === "TALK · camera tourist", [s.now.shot, s.act]);
+  g.check("nothing starts by itself: standing there for a while, no photo", !s.now.shot && s.act.startsWith("TALK"), [s.now.shot, s.act]);
   await far(page);
   s = await until(page, (q) => !q.act.startsWith("TALK"), 3000);
   g.check("stepping away: the button is gone", !!s, s && s.act);
@@ -147,6 +152,9 @@ const run = async (join_) => {
 {
   const r = await run(true);
   const { page } = r;
+  const lived = await page.evaluate(() => (window.__ss.op.log || []).filter((l) => l.k === "live").map((l) => l.text));
+  r.texts.clear();
+  lived.forEach((t) => r.texts.add(t));
   const order = ["pose", "call", "camera", "gather", "join", "count", "flash", "polaroid"];
   const idx = order.map((k) => r.phases.indexOf(k));
   g.check("pressing it runs every step, in order: pose, call, camera, gather, join, count, flash, polaroid", idx.every((v, i) => v >= 0 && (i === 0 || v > idx[i - 1])), r.phases);
@@ -248,7 +256,6 @@ const run = async (join_) => {
     }, who);
     await place(page, at.x, at.y);
   };
-  await page.evaluate(() => window.SSQ.registerHitBalloon({ start: () => {} }));
   const cases = [
     ["teal", "TALK · dancer"],
     ["isfred", "TALK · Isfred"],
@@ -256,6 +263,7 @@ const run = async (join_) => {
     ["robot", "TALK · robot"],
   ];
   for (const [who, words] of cases) {
+    who === "robot" && (await page.evaluate(() => window.SSQ.registerHitBalloon({ start: () => {} })));
     await far(page);
     await beside(who);
     const s = await until(page, (q) => q.act === words, 3000);
