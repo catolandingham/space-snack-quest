@@ -161,7 +161,7 @@ const PK_VENT_CHIP = Object.freeze({ horns: "chip-horns", jacket: "chip-get-jack
 // His crate as it is drawn on the push (round 9, fix 70: the crate bed's look, the same in every room).
 const PK_PUSHED_LOOK = Object.freeze({ bed: true, label: true, bucket: true });
 // The optional drawing behind the crooked photo: its bonus stars (round 9, fix 75; PLACEHOLDER, as the party photo's 25).
-const PK_KEEPSAKE_STARS = STAR_SPLIT.secrets.each; // the drawing is one of the 8 secrets
+const PK_KEEPSAKE_STARS = STAR_SPLIT.secrets.each; // the drawing is one of the 9 secrets
 // His eye, in his units from his feet, facing right: the middle of the closed eye's arc the older program draws
 // (60-frame-draw.js, from (17.5, -29) to (21, -29), its top at -30.4). The tear and the soft-eyes glisten start here.
 const PK_MOPS_EYE = Object.freeze({ x: 19.3, y: -29.6 });
@@ -1229,7 +1229,7 @@ export function createPickup(bridge) {
     control("chip-push");
   }
   const l0 = () => L();
-  // the keepsake's "+2" lands on the star count: paid once (ch1Keepsake), whatever happens after
+  // the keepsake's "+2" lands on the star count: paid once (ch1Keepsake), whatever happens after. The secret itself is recorded at the take (takeKeepsake)
   function pickupStarsLand(l) {
     const e = E();
     if (!l.keepFly || e.time() - l.keepFly.at < FLY_SECONDS) return;
@@ -1256,6 +1256,9 @@ export function createPickup(bridge) {
     // (the bonus once: a ↺ on the push offers the photo again, but its stars are not paid twice)
     // (the stars fly from the drawing up to the star count and are added as they land: round 9, the keepsake's stars,
     // as fix 14's dance stars do; pickupStarsLand pays them once)
+    // recorded like the other eight secrets: in the game state and in the saved list at once (a repeat is ignored); its 2 stars are
+    // not paid by the scoreboard's find callback (it skips "drawing") but when the "+2" lands, once
+    bridge.markEggFound && bridge.markEggFound("drawing");
     e.get("ch1Keepsake") || (l0().keepFly = { at: e.time(), stars: PK_KEEPSAKE_STARS });
     go("keepsake", { cu: "crayon", kept: true, starsAt: e.time() });
     e.queue([...sayP("sq", "sq-comes-with"), ...sayP("mops", "mops-tied"), e.run(() => ((L().cu = ""), go("push"), control("chip-push")))]);

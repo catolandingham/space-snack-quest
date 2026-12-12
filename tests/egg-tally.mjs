@@ -1,10 +1,10 @@
 /**
  * Chapter 1 Easter egg tally and hints at the end of the chapter (src/modules/egg-found.js).
  * Brian 2026-11-29, pick A: a way to see if any Easter eggs were not found, and to ask for a hint.
- *   - No egg found shows "Easter eggs found: 0 of 4" and the first hint (the beard).
+ *   - No egg found shows "Easter eggs found: 0 of 9" and the first hint (the beard).
  *   - Each egg marks found: the crate scratch, the potato thought, the bucket double-tap flashback
  *     (not one wobble). The beard call is left out of morning.js (Snack Quest Chat's); markEggFound("beard")
- *     still records it, and the tally counts four.
+ *     still records it, and the tally counts it.
  *   - The chapter reset clears; ↺ keeps; Continue keeps.
  *   - The hint skips found eggs. When all are found, no button, and the line says 9 / 9.
  *   node tests/egg-tally.mjs
@@ -335,6 +335,22 @@ await page.evaluate(() => {
 });
 const afterReload = await page.evaluate(() => window.SSQ.eggsFound());
 g.check("Continue keeps found eggs after a reload", afterReload.ids.includes("tape") && afterReload.ids.includes("crate") && afterReload.ids.includes("potato"), afterReload);
+
+// An old save (ch1Keepsake true, no "drawing" in the saved list) counts the drawing once and pays nothing more
+await page.evaluate(() => {
+  window.SSQ.engine().startChapter();
+  for (let i = 0; i < 6; i++) window.__ss.tick(0.05);
+  window.SSQ.engine().set("ch1Keepsake", true);
+});
+const oldSave = await page.evaluate(() => {
+  const E = window.SSQ.engine(),
+    first = window.SSQ.eggsFound(),
+    stars = E.get("stars") ?? null;
+  window.SSQ.markEggFound("drawing");
+  const second = window.SSQ.eggsFound();
+  return { first: first.ids.slice(), second: second.ids.slice(), count: second.count, starsSame: (E.get("stars") ?? null) === stars, stored: localStorage.getItem(E.ssqKey("ch1-eggs")) };
+});
+g.check("an old save (keepsake true, no saved drawing) counts the drawing once, and finding it again adds nothing", oldSave.first.join() === "drawing" && oldSave.count === 1 && oldSave.starsSame, oldSave);
 
 // Start over / a fresh chapter start forgets them
 await page.evaluate(() => {
