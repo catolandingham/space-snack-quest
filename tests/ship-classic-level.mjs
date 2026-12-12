@@ -2,9 +2,13 @@
  * Classic shelf rules and the NORMAL / HARD buttons.
  *   SSQ_PORT_OFFSET=4100 node tests/ship-classic-level.mjs
  */
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { startGame, PORT_OFFSET, sleep } from "./game-page.mjs";
 
+const shots = process.env.SSQ_SHOTS || join(tmpdir(), "ssq-shots");
+mkdirSync(shots, { recursive: true });
 const root = new URL("../ship/", import.meta.url);
 const read = (name) => readFileSync(new URL(name, root), "utf8");
 let failed = 0;
@@ -82,7 +86,7 @@ try {
   });
   const levels = buttons.filter((b) => b.id.startsWith("lvl-"));
   check("phone Tic-tac-toe shows NORMAL and HARD at 44 px", levels.length === 2 && levels.every((b) => b.w >= 44 && b.h >= 44), buttons);
-  await page.screenshot({ path: "/opt/cursor/artifacts/ship-ttt-levels-phone.png" });
+  await page.screenshot({ path: join(shots, "ship-ttt-levels-phone.png") });
   const sheet = await page.evaluate(() => {
     const c = document.createElement("canvas");
     c.width = 780; c.height = 420;
@@ -95,8 +99,7 @@ try {
     return c.toDataURL("image/png");
   });
   const bin = Buffer.from(sheet.split(",")[1], "base64");
-  const { writeFileSync } = await import("node:fs");
-  writeFileSync("/opt/cursor/artifacts/ship-proposed-poses.png", bin);
+  writeFileSync(join(shots, "ship-proposed-poses.png"), bin);
   check("pose still was drawn", bin.length > 1000, bin.length);
 
   await page.goto(`http://127.0.0.1:${port}/index.html?debug=1`, { waitUntil: "domcontentloaded" });
@@ -116,6 +119,16 @@ try {
   await page.evaluate(() => window.__ss.startOpening());
   const chapter = await page.evaluate(() => localStorage.getItem("ssq-ship-ostrich"));
   check("a chapter reset forgets the ostrich find", chapter === null, chapter);
+  const duringGame = await page.evaluate(() => {
+    const frame = document.createElement("iframe");
+    frame.id = "ssq-ship-game";
+    document.body.appendChild(frame);
+    sessionStorage.setItem("ssq-ship-leg", "2");
+    window.__ss.ch2.resetHold = { on: false, t: 1, fired: true };
+    window.__ss.tick(0.05);
+    return { game: !!document.getElementById("ssq-ship-game"), leg: sessionStorage.getItem("ssq-ship-leg") };
+  });
+  check("a reset during a shelf game clears the ride and removes the game", duringGame.game === false && duringGame.leg === null, duringGame);
   await ctx.close();
 } catch (e) {
   check("phone screens and reset", false, String(e && e.message ? e.message : e));

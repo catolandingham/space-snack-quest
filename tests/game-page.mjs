@@ -78,7 +78,7 @@ export async function startGame({ port: asked, name }) {
       res.end(readFileSync(file));
       return;
     }
-    // The ship pages' shared scripts (characters.js, rip-draw.js) and the game modules they import.
+    // The ship pages' shared scripts (characters.js) and the game modules they import.
     if ((pathname.startsWith("/ship/") || pathname.startsWith("/src/modules/")) && pathname.endsWith(".js")) {
       const rel = decodeURIComponent(pathname.slice(1));
       const file = join(root, rel);

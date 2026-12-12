@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Words on this page are PROPOSED. Classic rules, Dec 12, 2026. NORMAL and HARD are PROPOSED. -->
+<!-- Words on this page are PROPOSED, except NORMAL and HARD, which are APPROVED (Dec 11, 2026). Classic rules, Dec 12, 2026. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -311,7 +311,7 @@ const TUNING = {
   firstTurn: 'squatch',       // who puts the first cookie down in a game against Mops: 'squatch' or 'mops'
 
   // ---- how hard Mops plays ----
-  mopsLevel: 'normal',        // 'easy' | 'normal' | 'hard'   (normal = a kid wins about half the time)
+  mopsLevel: 'normal',
   mops: {
     // giftChance = how often he slips and puts his cookie right next to an empty corner (when he can), which hands you that corner;
     // randomChance = how often he just puts a cookie on any square he may;
@@ -319,8 +319,8 @@ const TUNING = {
     //   4 = real lookahead: an alpha-beta search 4 moves deep (his move, yours, his, yours), scoring corners, edges and how many moves each side has.
     // solveAt = with this many empty squares or fewer, the search goes right to the last cookie (he plays the ending perfectly).
     // noise = how fuzzy his liking is at depth 1 (bigger = more mistakes)
-    easy:   { giftChance: 0.2, randomChance: 1.0, depth: 1, noise: 30 },                // kid wins about 8 in 10
-    normal: { giftChance: 0.12, randomChance: 0.52, depth: 1, noise: 12 },              // kid wins about half the time
+    easy:   { giftChance: 0.2, randomChance: 1.0, depth: 1, noise: 30 },
+    normal: { giftChance: 0.12, randomChance: 0.52, depth: 1, noise: 12 },
     hard:   { giftChance: 0.0, randomChance: 0.0, depth: 4, solveAt: 9, noise: 0 },     // real lookahead, no slips: a kid almost never wins
   },
 
@@ -399,9 +399,9 @@ const WORDS = {
    ===================================================================== */
 /* drawSquatch and drawMops: ship/characters.js */
 
-/* Squatch's look in a shelf game (Brian, 2026-12-11). The rip in Leg 1's hold takes his goat disguise off, and Leg 1's games
-   are played before it, so the host sets window.SHIP_SQUATCH_DRESSED only on Leg 1. Everywhere else (Legs 2 and 3, or this
-   page opened on its own) he is drawn plain, and never in fidget, lap or scratch: those poses show the beard that is gone. */
+/* Squatch's look in a shelf game (Brian, 2026-12-11). The rip is in Chapter 1's hold, before every leg, so the host never
+   sets window.SHIP_SQUATCH_DRESSED any more. On every leg (and this page opened on its own) he is drawn plain, and never in
+   fidget, lap or scratch: those poses show the beard that is gone. */
 drawSquatch = (function (dressedDraw) {
   return function (ctx, x, y, size, mood) {
     if (window.SHIP_SQUATCH_DRESSED) return dressedDraw(ctx, x, y, size, mood);
@@ -1008,7 +1008,7 @@ function startShipGame(canvas, opts) {
     }
   }
 
-  // PROPOSED: NORMAL or HARD, beside the mode buttons. HARD is the real search. Each button is at least 44 px.
+  // APPROVED (Dec 11, 2026): NORMAL or HARD, beside the mode buttons. HARD is the real search. Each button is at least 44 px.
   function drawLevelPick() {
     const h = 48, gap = 10, w = Math.max(120, Math.min(150, (W - 36) / 2));
     const y = H - 112, x0 = (W - (w * 2 + gap)) / 2;

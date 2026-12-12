@@ -348,12 +348,13 @@ function ssPauser() {
 
 /* ---------- EVERY NUMBER YOU MIGHT WANT TO CHANGE ---------- */
 const TUNING = {
-  difficulty: 'easy',          // 'easy' or 'hard' - how well Mops plays
+  difficulty: 'normal',       // 'normal' or 'hard' - how well Mops plays
   mops: {
     // depth = how many moves ahead he looks. seeWin / seeBlock = chance he notices a
     // winning move for himself / a winning move he must stop. randomMove = chance he
     // just plays a silly column. noise = how wobbly his choices are.
     easy: { depth: 2, seeWin: 0.9, seeBlock: 0.66, randomMove: 0.16, noise: 4 },
+    normal: { depth: 2, seeWin: 0.9, seeBlock: 0.66, randomMove: 0.16, noise: 4 },
     hard: { depth: 7, seeWin: 1.0,  seeBlock: 1.0,  randomMove: 0.0,  noise: 0.2 }
   },
   kidFirstAlways: true,        // vs Mops: Squatch always drops first (two players: loser goes first)
@@ -499,9 +500,9 @@ const C4 = (function () {
    ===================================================================== */
 /* drawSquatch and drawMops: ship/characters.js */
 
-/* Squatch's look in a shelf game (Brian, 2026-12-11). The rip in Leg 1's hold takes his goat disguise off, and Leg 1's games
-   are played before it, so the host sets window.SHIP_SQUATCH_DRESSED only on Leg 1. Everywhere else (Legs 2 and 3, or this
-   page opened on its own) he is drawn plain, and never in fidget, lap or scratch: those poses show the beard that is gone. */
+/* Squatch's look in a shelf game (Brian, 2026-12-11). The rip is in Chapter 1's hold, before every leg, so the host never
+   sets window.SHIP_SQUATCH_DRESSED any more. On every leg (and this page opened on its own) he is drawn plain, and never in
+   fidget, lap or scratch: those poses show the beard that is gone. */
 drawSquatch = (function (dressedDraw) {
   return function (ctx, x, y, size, mood) {
     if (window.SHIP_SQUATCH_DRESSED) return dressedDraw(ctx, x, y, size, mood);
@@ -803,6 +804,12 @@ function startShipGame(canvas, opts) {
     const t = (now - G.screenAt) / 1000;
     text('STACK FOUR', W / 2, L.portrait ? Math.max(50, H * 0.09) : 52, L.portrait ? 40 : 46, '#fff', 'center', true);
     text('Get four in a row!', W / 2, L.portrait ? Math.max(50, H * 0.09) + 42 : 100, 20, '#fff', 'center', true);
+    const lh = 48, lgap = 10, lw = Math.max(120, Math.min(150, (W - 36) / 2));
+    const ly = H - 112, lx0 = (W - (lw * 2 + lgap)) / 2;
+    [['lvl-normal', 'NORMAL', 'normal'], ['lvl-hard', 'HARD', 'hard']].forEach(function (o, i) {
+      const on = TUNING.difficulty === o[2];
+      button(o[0], (on ? '\u2713 ' : '') + o[1], lx0 + i * (lw + lgap), ly, lw, lh, on ? '#ffffff' : '#3478f6', 16);
+    });
     const bw = L.portrait ? Math.min(W - 40, 340) : Math.min(380, W * 0.36), bh = L.portrait ? Math.min(210, H * 0.24) : 260;
     const gap = 22, y0 = L.portrait ? Math.max(120, H * 0.09 + 78) : (H - bh) / 2 + 30;
     [['vs', '1 PLAYER', '#2bc48a'], ['two', '2 PLAYERS', '#3478f6']].forEach(function (o, i) {
@@ -911,6 +918,7 @@ function startShipGame(canvas, opts) {
     if (RULES.open) return;
     if (id === 'skip') { sfx.click(); finish(true); return; }
     if (id === 'rules' || id === 'help') { sfx.click(); openRules(); return; }
+    if (id === 'lvl-normal' || id === 'lvl-hard') { TUNING.difficulty = id === 'lvl-hard' ? 'hard' : 'normal'; sfx.click(); return; }
     if (G.screen === 'menu') { if (id === 'vs' || id === 'two') { sfx.click(); newGame(id, 1); } return; }
     if (G.screen === 'over') {
       if (performance.now() - G.cardAt < TUNING.endCardTapGuardMs) return;
