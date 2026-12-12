@@ -38,7 +38,10 @@ export function pieceSquatchLook(mood) {
   };
 }
 
-/** Options for the engine's drawMopsOn. The beard is the snipped length unless a piece asks for the long one. */
+/**
+ * Options for the engine's drawMopsOn. The beard is the snipped length unless a piece asks for the long one.
+ * "mop" is the game's own mopping pose (the morning's: head down, the beard sweeping the floor).
+ */
 export function pieceMopsLook(mood) {
   const shut = pieceMoodHas(mood, "groan") || pieceMoodHas(mood, "bow") || pieceMoodHas(mood, "lose");
   return {
@@ -47,6 +50,7 @@ export function pieceMopsLook(mood) {
     beardLen: pieceMoodHas(mood, "longbeard") ? 1 : 0.5,
     mop: false,
     eyes: shut ? "closed" : "",
+    headDown: pieceMoodHas(mood, "mop"),
   };
 }
 

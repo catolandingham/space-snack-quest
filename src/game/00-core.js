@@ -1268,7 +1268,7 @@
       return (i > 1 && ((l /= i), (o /= i)), { x: l, y: o });
     }
     function sn() {
-      return n.room === "pad" || n.room === "temple" || n.room === "port" || n.room === "stand" || n.room === "van" || n.room === "inside"
+      return n.room === "pad" || n.room === "temple" || n.room === "port" || n.room === "stand"
         ? { x0: 50, x1: 910, y0: 420, y1: 600 }
         : n.room === "gas" || n.room === "diner" || n.room === "kitchen"
           ? { x0: 60, x1: 900, y0: n.room === "gas" ? 400 : 420, y1: 590 }
@@ -1356,7 +1356,7 @@
         for (let i of xf) l.push(nt(i.x, i.y, 26, 14, 10));
       if ((n.scene || "")[0] === "Q" && CH1_FURNITURE[n.room] && (n.room !== "office" || n.ch1Office)) for (let i of CH1_FURNITURE[n.room]) (window.SSQ ? window.SSQ.roomFurniture(i, n.ch1Ship) : !i.ship || n.ch1Ship) && l.push(i);
       window.SSQ && window.SSQ.extraSolids && l.push(...window.SSQ.extraSolids(n.room)); // a rebuilt beat's people and things (evening.js)
-      return (n.room === "van" && l.push({ x0: Tt.x - 100, x1: Tt.x + 100, y0: 380, y1: 470 }), l);
+      return l;
     }
     // What blocks a walker's feet: the room's solids, plus a standing Mops when the walker is Squatch.
     // R0 pushes feet out of these, and a tap walk goes around them (src/modules/tap-path.js).

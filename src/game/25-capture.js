@@ -2603,4 +2603,6 @@
     const CH4_CHECKPOINTS = {
       m1: () => (window.SSQ && window.SSQ.pieceUp && window.SSQ.pieceUp() ? 0 : nq()), // (a restart on the dock opens its piece again)
       m2i: () => (window.SSQ && window.SSQ.pieceUp && window.SSQ.pieceUp() ? 0 : b2()), // (and at the stand, its piece)
+      m3i: () => (window.SSQ && window.SSQ.pieceUp && window.SSQ.pieceUp() ? 0 : p2()), // (the van, its piece)
+      m4i: () => (window.SSQ && window.SSQ.pieceUp && window.SSQ.pieceUp() ? 0 : A2()), // (the house, its piece)
     };

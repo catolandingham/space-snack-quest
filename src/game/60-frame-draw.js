@@ -2007,11 +2007,7 @@
                             ? P6()
                             : n.room === "stand"
                               ? Q6()
-                              : n.room === "van"
-                                ? Y6()
-                                : n.room === "inside"
-                                  ? I6()
-                                  : n.room === "hangar"
+                              : n.room === "hangar"
                                     ? n.ch1D
                                       ? drawCh1Delivery()
                                       : e5()

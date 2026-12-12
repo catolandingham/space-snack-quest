@@ -3,26 +3,26 @@
 
 | Lines | Heading |
 | --- | --- |
-| 76–86 | # Space Snack Quest |
-| 87–99 | ## Hit Balloon (side game, not in Chapter 1) |
-| 100–109 | ## Spacesuit Parkour (in Chapter 1's party) |
-| 110–376 | ## Chapter 1 redesign (on main) |
-| 377–391 | ## Music credits |
-| 392–422 | ## Source and build |
-| 423–434 | ## Debug link |
-| 435–444 | ## Automatic checks |
-| 445–448 | ## Screen fit |
-| 449–474 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 475–486 | ## Scene 1 morning |
-| 487–490 | ## SKIP on the sing-along |
-| 491–494 | ## The morning's new order and lines that move on by themselves |
-| 495–498 | ## Chapter 1 kid robot |
-| 499–515 | ## Phase 1: kitchen and diner clarity |
-| 516–528 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 529–542 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 543–552 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 553–570 | ## Progression tests |
-| 571–597 | ## Left as they were |
+| 78–88 | # Space Snack Quest |
+| 89–101 | ## Hit Balloon (side game, not in Chapter 1) |
+| 102–111 | ## Spacesuit Parkour (in Chapter 1's party) |
+| 112–378 | ## Chapter 1 redesign (on main) |
+| 379–393 | ## Music credits |
+| 394–424 | ## Source and build |
+| 425–436 | ## Debug link |
+| 437–446 | ## Automatic checks |
+| 447–450 | ## Screen fit |
+| 451–476 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 477–488 | ## Scene 1 morning |
+| 489–492 | ## SKIP on the sing-along |
+| 493–496 | ## The morning's new order and lines that move on by themselves |
+| 497–500 | ## Chapter 1 kid robot |
+| 501–517 | ## Phase 1: kitchen and diner clarity |
+| 518–530 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 531–544 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 545–554 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 555–572 | ## Progression tests |
+| 573–599 | ## Left as they were |
 <!-- /section-index -->
 2026-12-11 (group photo back, branch `feat/photo-talk`, worktree `ssq-photo-talk`, draft, do not merge until Brian says yes; Brian, 2026-12-11, Snack Quest Chat: "Yes, photo back - trigger idea is perfect"): the group photo plays again as a party game. Squatch walks up to the camera tourist, who stands by his tripod, and the big button reads TALK · camera tourist. Pressing it: the Croc Boys stop and pose, one calls "Group photo!", the tourist carries his tripod to its spot, guests and band gather in two rows, "Say cheese!" counts 3-2-1 while the gap glows and JOIN · photo shows, the click, the Polaroid if he joined, then everyone walks back and the band plays on. Once a party, a miss counts as done, the floor clock stops while it runs, and "every game done" now includes it (six games). No glow or goal chip at the start; it pays no stars (unchanged); no "seen for standing in the gap early" rule. The photo was out of the game from 2026-12-06 until this change; the earlier note that it "plays as before" was false and is corrected in DECISIONS. New words: only the button "TALK · camera tourist" (the old photo words are back as they were). Test: `tests/party-photo-talk.mjs`. Docs match main: yes. Not yet played by a person.
 | 52–62 | # Space Snack Quest |
@@ -46,6 +46,8 @@
 | 529–546 | ## Progression tests |
 | 547–573 | ## Left as they were |
 <!-- /section-index -->
+2026-12-12 (Chapter 4 van and house, branch `feat/ch4-house` on top of `feat/ch4-stand`, draft, do not merge until Brian says yes): the van and the house are two pieces, `pieces/ch4-slip.html` (`src/modules/ch4-slip.js`: Mops mops the van floor, finds the slip in the Guardian Box, says his two lines, and walks out with no words) and `pieces/ch4-house.html` (`src/modules/ch4-house.js`: Mom and Dad, the searchlight Squatch rolls away from, the empty HARRY frame, back to the van, the Guardian Box drawing, "Mops."). Old lines and pictures word for word; story-pass 164 to 167 (the ship, the real pink slip, the walk back to Zip's ship) and the van and house art are PROPOSED. The old van and house rooms and code are gone from `src/game` (net about 250 lines fewer).
+
 2026-12-12 (Chapter 4 stand, branch `feat/ch4-stand` on top of `feat/ch4-dock`, draft, do not merge until Brian says yes): the reunion at the stand is one piece, `pieces/ch4-stand.html` (`src/modules/ch4-stand.js`): the MISSING poster, the knock, five hugs each a tap, Dad's welcome and "Go wait in the van, Mops." Old lines word for word; story-pass lines 159, 160, 163, 164 and family art are PROPOSED for Brian. Tests: `tests/ch4-stand.mjs`.
 2026-12-12 (Chapter 4 dock, branch `feat/ch4-dock`, draft, do not merge until Brian says yes): Chapter 4 opens with its card and the Mars dock as one piece, `pieces/searchlight.html` (`src/modules/ch4-dock.js`): the old four lines, Mops wheels the crate to the gate, then Searchlight Sneak: three searchlights, three trash cans, SING sends the Port Bot away from the gate. A catch is the one capture rule with the old lines and causes; TRY AGAIN starts again from his last can. The old dock code is gone from `src/game`. On a preview, `?ch=4` opens it. Test: `tests/ch4-dock.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (`fix/ch3-doubles`, draft, do not merge until Brian says yes): Chapter 3's rope rescue plays once (the old GRAB and THROW after the piece are gone), Zip's "Whoa! A Squatch! ...Pretzel?" shows once (in the hold, not again in the riddles), and a lost riddle round asks again instead of moving the story on. Test: `tests/ch3-play.mjs`. Docs match main: yes. Not yet played by a person.
