@@ -85,7 +85,7 @@ const TUNING = {
 
 /* Every word on screen is PROPOSED until Brian approves it, except the three hold lines and the rip art, which are APPROVED (Dec 11, 2026). */
 const WORDS = {
-  card: "Heading for Mars, to find Squatch's family.", // PROPOSED (the repo names the gas stop and Phobos only later: first-mention rule, REVIEW-RULES 20)
+  card: "Heading for the gas stop, to find Squatch's family.", // PROPOSED words; the place is Leg 1's stop (Brian, 2026-12-11). Chapter 1 names it first: "Fuel gauge says... just enough to reach the gas stop."
   ok: "OK",
   skip: "SKIP · trip",          // the repo's SKIP words are "SKIP · thing" (skip.js)
   skipScene: "SKIP · scene",    // in the cutscene: skips to the landing
@@ -93,7 +93,7 @@ const WORDS = {
   next: "NEXT",
   walkAway: "WALK AWAY",
   done: "DONE",
-  games: ["TIC-TAC-TOE", "STACK FOUR", "MANCALA", "CHECKERS", "DOTS AND BOXES", "BACKGAMMON"],
+  games: ["TIC-TAC-TOE", "STACK FOUR", "MANCALA", "CHECKERS", "DOTS AND BOXES"],
   talk: [ // PROPOSED, Dec 10: hopeful but not sure the family is there (they only saw a brochure, and Mars once said NO record)
     ["sq", "Mops? What if nobody's there?", "worry"],
     ["mops", "Maybe not. But maybe so.", "think"],
@@ -152,7 +152,6 @@ const SHIP_GAME_SLOTS = [
   { id: "mancala", folder: "game3-mancala", color: "#2fae6b", icon: "mancala" },
   { id: "checkers", folder: "game4-checkers", color: "#8b5cf6", icon: "checkers" },
   { id: "dots", folder: "game5-dots", color: "#14a3b8", icon: "dots" },
-  { id: "backgammon", folder: "game6-backgammon", color: "#c2410c", icon: "bg" },
 ];
 
 const INK = "#1e2430";
@@ -393,7 +392,7 @@ function drawSquatch(ctx, x, y, size, mood) {
     beard(0, -22.5, 1, 0.6, 0, 2 * so);
     ctx.restore();
     if (scratch) F(na.h.x, na.h.y, 2.2, q.mask);
-  } else if (lap) {
+  } else if (lap && !plain) { // plain: no lap-beard either (the disguise is gone after Leg 1)
     beard(7, -13, 1, 0.6, Math.PI / 2, 2 * so);
     F(fa.h.x, fa.h.y, 2.2, q.mask); F(na.h.x, na.h.y, 2.2, q.mask);
   }

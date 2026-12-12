@@ -98,7 +98,7 @@ const WORDS = {
     ["sq", "Mops! The Guardians found me in space!", "cheer"],
     ["mops", "...Imagine that, kiddo.", "think"],            // (he wrote that note himself; the repo's "...Eat up, kiddo." tone)
     ["sq", "But Mars is SO big.", "worry"],
-    ["mops", "One stop at a time.", "talk", "beardoff"],   // Squatch takes the itchy beard off and holds it
+    ["mops", "One stop at a time.", "talk"],
     ["sq", "My paws still smell like dish soap.", "facepalm"],
     ["mops", "My beard smells like pots.", "gloat"],       // (Chapter 2: he scrubbed the greasy pot with his beard)
   ],
@@ -124,7 +124,6 @@ const SHIP_GAME_SLOTS = [
   { id: "mancala", folder: "game3-mancala", name: "MANCALA", color: "#2fae6b", icon: "mancala" },
   { id: "checkers", folder: "game4-checkers", name: "CHECKERS", color: "#8b5cf6", icon: "checkers" },
   { id: "dots", folder: "game5-dots", name: "DOTS AND BOXES", color: "#14a3b8", icon: "dots" },
-  { id: "backgammon", folder: "game6-backgammon", name: "BACKGAMMON", color: "#c2410c", icon: "bg" },
 ];
 // where the soup spill is on the floor (share of the floor: across, then front-to-back)
 const SPOT_NX = 0.5, SPOT_NY = 0.86;
@@ -349,7 +348,7 @@ function drawSquatch(ctx, x, y, size, mood) {
     beard(0, -22.5, 1, 0.6, 0, 2 * so);
     ctx.restore();
     if (scratch) F(na.h.x, na.h.y, 2.2, q.mask);
-  } else if (lap) {
+  } else if (lap && !plain) { // plain: no lap-beard either (the disguise is gone after Leg 1)
     beard(7, -13, 1, 0.6, Math.PI / 2, 2 * so);
     F(fa.h.x, fa.h.y, 2.2, q.mask); F(na.h.x, na.h.y, 2.2, q.mask);
   }
@@ -1063,7 +1062,7 @@ function startLeg(canvas, opts) {
   let L = null, dpr = 1, raf = 0, last = performance.now(), stopped = false;
   const st = {
     phase: "takeoff", t: 0, cabinT: 0, trip: 0,
-    sq: { nx: 0.3, ny: 0.55, tx: 0.3, ty: 0.55, moving: false, mood: "stand", moodT: 0, beard: true, after: null, stepT: 0 },
+    sq: { nx: 0.3, ny: 0.55, tx: 0.3, ty: 0.55, moving: false, mood: "stand", moodT: 0, after: null, stepT: 0 },
     mo: { nx: 0.68, ny: 0.6, tx: 0.68, ty: 0.6, moving: false, mood: "stand", moodT: 0, face: "left", after: null },
     bubble: null, talkI: -1, talked: false, shelfSeen: false, gamesPlayed: 0, sitT: 0, spot: { clean: false, t: -1, sparkle: -1 },
     ostrich: { got: [], dir: 0, done: false, runT: -1, fade: 0 },
@@ -1142,7 +1141,6 @@ function startLeg(canvas, opts) {
   function sqMood() {
     const s = st.sq;
     let m = s.moving ? "walk" : s.mood;
-    if (!s.beard && m.indexOf("lap") < 0 && m.indexOf("scratch") < 0) m += " nobeard";
     return m + " plain"; // the disguise was ripped off on Leg 1; he stays plain from Chapter 2 on
   }
   function moMood() { const m = st.mo; return (m.moving ? "walk" : m.mood) + " " + m.face; }
@@ -1162,7 +1160,6 @@ function startLeg(canvas, opts) {
     }
     const [who, text, mood] = WORDS.talk[st.talkI];
     if (who === "sq") { setSq(mood); setMo("stand"); } else { setMo(mood); }
-    if (WORDS.talk[st.talkI][3] === "beardoff") { st.sq.beard = false; if (who !== "sq") setSq("lap"); } // he takes the itchy beard off and holds it
     faceMopsToSq();
     say(who, text, true);
   }
@@ -1210,11 +1207,7 @@ function startLeg(canvas, opts) {
       const dir = st.mo.nx > st.sq.nx ? -1 : 1;
       return walkSq(st.mo.nx + dir * (L.cs * 1.15) / L.W, st.mo.ny, () => { faceMopsToSq(); setMo("rear", 1.4); say("mops", WORDS.bleat); setSq("cheer", 1.2); });
     }
-    if (id === "squatch") {
-      // he fiddles with the itchy beard: off into his lap, or pressed back on
-      if (st.sq.beard) { setSq("scratch", 1.1); setTimeout(() => { if (!stopped && st.phase === "cabin") { st.sq.beard = false; setSq("lap"); } }, 1100); }
-      else { st.sq.beard = true; setSq("happy", 0.8); snd.tap(); }
-    }
+    // a tap on Squatch does nothing on this leg: his goat disguise came off in Leg 1's hold (Brian, 2026-12-11)
   }
   function sitDown() {
     st.phase = "seating"; st.bubble = null;
@@ -1348,7 +1341,7 @@ function startLeg(canvas, opts) {
       st.trip = Math.min(TUNING.cruiseMaxProgress, st.cabinT / TUNING.cruiseSeconds);
       stepChar(st.sq, TUNING.walkSpeed, dt, true);
       stepChar(st.mo, TUNING.mopsWalkSpeed, dt, false);
-      for (const c of [st.sq, st.mo]) if (c.moodT > 0 && (c.moodT -= dt) <= 0) { c.moodT = 0; c.mood = c === st.sq ? (st.sq.beard ? "stand" : "lap") : "stand"; }
+      for (const c of [st.sq, st.mo]) if (c.moodT > 0 && (c.moodT -= dt) <= 0) { c.moodT = 0; c.mood = "stand"; }
       if (st.bubble) { st.bubble.t += dt; if (!st.bubble.wait && st.bubble.t > TUNING.reactBubbleSeconds) st.bubble = null; }
       if (st.spot.t >= 0) { st.spot.t += dt; if (st.spot.t >= TUNING.spotCleanSeconds) { st.spot.t = -1; st.spot.clean = true; st.spot.sparkle = 0; snd.sparkle(); setMo("gloat", 2); say("mops", WORDS.spot); } }
       if (st.spot.sparkle >= 0 && (st.spot.sparkle += dt) > 1.2) st.spot.sparkle = -1;
@@ -1466,7 +1459,7 @@ function startLeg(canvas, opts) {
     const s = L.shelf;
     rrPath(ctx, s.x, s.y + s.h - 12, s.w, 14, 4); fillStroke(ctx, "#9b5d3a", 4);
     const two = L.port, perRow = two ? Math.ceil(SHIP_GAME_SLOTS.length / 2) : SHIP_GAME_SLOTS.length, rowH = two ? (s.h - 14) / 2 : s.h - 2;
-    if (two) { rrPath(ctx, s.x, s.y + rowH - 10, s.w, 12, 4); fillStroke(ctx, "#9b5d3a", 4); } // PROPOSED: on a phone, a second board for nine games
+    if (two) { rrPath(ctx, s.x, s.y + rowH - 10, s.w, 12, 4); fillStroke(ctx, "#9b5d3a", 4); } // PROPOSED: on a phone, a second board for eight games
     const bw = (s.w - 16) / perRow;
     SHIP_GAME_SLOTS.forEach((g, i) => {
       const row = i < perRow ? 0 : 1, j = row ? i - perRow : i, base = row ? s.y + s.h - 12 : s.y + rowH - 10;
@@ -1572,7 +1565,7 @@ function startLeg(canvas, opts) {
     const { W, H } = L;
     ctx.fillStyle = "rgba(10,14,30,0.6)"; ctx.fillRect(0, 0, W, H);
     const n = SHIP_GAME_SLOTS.length, gap = 10;
-    // nine games and WALK AWAY: one column when it fits at a comfortable size, otherwise two columns (iPad and desktop sideways)
+    // eight games and WALK AWAY: one column when it fits at a comfortable size, otherwise two columns (iPad and desktop sideways)
     const fitBh = Math.floor((H - 40 - (n + 1) * gap - gap) / (n + 1));
     const cols = fitBh >= 52 || W < 640 ? 1 : 2;
     const rows = Math.ceil(n / cols);

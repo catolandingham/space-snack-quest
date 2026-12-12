@@ -11,7 +11,7 @@ OK
 Squatch: Mops! The Guardians found me in space! (PROPOSED; echoes his Chapter 2 line "THE GUARDIANS FOUND ME IN SPACE!" (repo))
 Mops: ...Imagine that, kiddo. (PROPOSED, 3 words; Mops wrote that note himself, so he plays it quiet, like the repo's "...Eat up, kiddo.")
 Squatch: But Mars is SO big. (PROPOSED; worried, not sure where to look)
-Mops: One stop at a time. (PROPOSED, 5 words; hopeful, never says the family is surely there. Squatch takes off the itchy beard here)
+Mops: One stop at a time. (PROPOSED, 5 words; hopeful, never says the family is surely there. 2026-12-11: Squatch no longer takes off a beard here; he is plain on Leg 2)
 Squatch: My paws still smell like dish soap. (PROPOSED; Chapter 2: he washed the dishes)
 Mops: My beard smells like pots. (PROPOSED, 5 words; Chapter 2: he scrubbed the greasy pot with his beard)
 
@@ -32,7 +32,6 @@ STACK FOUR
 MANCALA
 CHECKERS
 DOTS AND BOXES
-BACKGAMMON
 WALK AWAY
 
 ## Stub game screen (only for a game whose file isn't built in yet)

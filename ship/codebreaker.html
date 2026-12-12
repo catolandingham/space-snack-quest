@@ -626,7 +626,7 @@ function drawSquatch(ctx, x, y, size, mood) {
     beard(0, -22.5, 1, 0.6, 0, 2 * so);
     ctx.restore();
     if (scratch) F(na.h.x, na.h.y, 2.2, q.mask);
-  } else if (lap) {
+  } else if (lap && !plain) { // plain: no lap-beard either (the disguise is gone after Leg 1)
     beard(7, -13, 1, 0.6, Math.PI / 2, 2 * so);
     F(fa.h.x, fa.h.y, 2.2, q.mask); F(na.h.x, na.h.y, 2.2, q.mask);
   }

@@ -17,14 +17,14 @@ export const SHIP_LEGS = Object.freeze({
   3: Object.freeze({ file: "ship/leg3.html", panel: "tally3", chapter: "sceneM0", from: "Phobos", to: "Mars" }),
 });
 
-/** The shelf games, in the order the legs name them. Leg 1 uses the first six, Leg 2 the first nine, Leg 3 all twelve. */
+/** The shelf games, in the order the legs name them. Leg 1 uses the first five, Leg 2 the first eight, Leg 3 all eleven.
+ * Backgammon is off the shelf (Brian did not ask for it, 2026-12-11); ship/backgammon.html stays in the repo, unlinked. */
 export const SHIP_GAMES = Object.freeze({
   tictactoe: "ship/tictactoe.html",
   connect4: "ship/connect4.html",
   mancala: "ship/mancala.html",
   checkers: "ship/checkers.html",
   dots: "ship/dots.html",
-  backgammon: "ship/backgammon.html",
   hidesnacks: "ship/hidesnacks.html",
   codebreaker: "ship/codebreaker.html",
   crazyeights: "ship/crazyeights.html",
@@ -34,6 +34,8 @@ export const SHIP_GAMES = Object.freeze({
 });
 
 const TRIP_KEY = "ssq-ship-leg";
+/** PROPOSED: Brian decides whether finding the ostrich opens Battle Ostriches. Off: the find is only recorded. */
+export const OSTRICH_CARD_ON = false;
 const LIVE = "squatch.onrender.com";
 // PROPOSED. Brian has not approved these words. The address is the one he kept for Battle Ostriches
 // (ostriches.onrender.com, G Bot, 2026-11-05). The sister game is still parked (OPEN-ASKS E16).
@@ -278,7 +280,8 @@ function beginShipLeg(leg, onEnd) {
 
 /**
  * The ostrich secret. The leg calls this once, after the ostrich runs.
- * PROPOSED: a card that waits for a tap, and can open Battle Ostriches. The find is remembered on this device.
+ * The find is remembered on this device. The card that can open Battle Ostriches shows only when
+ * OSTRICH_CARD_ON is true (PROPOSED, off until Brian decides); with it off, nothing shows and the ride goes on.
  * No stars: the scoreboard's secrets are Chapter 1's, and Brian has not said this one pays.
  */
 export function onShipOstrichSecret(leg) {
@@ -291,7 +294,7 @@ export function onShipOstrichSecret(leg) {
       localStorage.setItem(key, got.join(","));
     }
   } catch (e) {}
-  showSecretCard();
+  if (OSTRICH_CARD_ON) showSecretCard();
 }
 
 function showSecretCard() {

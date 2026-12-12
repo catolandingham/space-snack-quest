@@ -364,7 +364,7 @@ const TUNING = {
   flipMs: 300,                // one cookie flipping over
   flipStaggerMs: 90,          // each cookie further along the line starts flipping this much later
   mopsThinkMs: 750,           // Mops leans in this long before he puts his cookie down
-  mopsPassMs: 1500,           // when Mops has no move, he says so, and after this beat it is your turn again
+  mopsPassMs: 1500,           // when Mops has no move, he shrugs this long; NO MOVES! and PASS then wait for your tap (nothing moves on by itself)
   overDelayMs: 1600,          // beat after the last cookie (the full tray shown) before the end card
   endCardTapGuardMs: 450,     // end-card buttons ignore taps this soon after showing (no accidental taps)
   pulseAfterMs: 3000,         // a green button that has waited this long for a tap gets the game's soft pulsing ring
@@ -612,7 +612,7 @@ function drawSquatch(ctx, x, y, size, mood) {
     beard(0, -22.5, 1, 0.6, 0, 2 * so);
     ctx.restore();
     if (scratch) F(na.h.x, na.h.y, 2.2, q.mask);
-  } else if (lap) {
+  } else if (lap && !plain) { // plain: no lap-beard either (the disguise is gone after Leg 1)
     beard(7, -13, 1, 0.6, Math.PI / 2, 2 * so);
     F(fa.h.x, fa.h.y, 2.2, q.mask); F(na.h.x, na.h.y, 2.2, q.mask);
   }
@@ -1056,9 +1056,9 @@ function startShipGame(canvas, opts) {
         S.passFor = next; S.waitSince = now();
         if (next === 1) { say(WORDS.mStuck, 3); mMood('gloat', TUNING.mopsReactMs); sMood('facepalm', TUNING.squatchReactMs); }
         else { say(WORDS.mPass, 3); mMood('shrug', TUNING.mopsReactMs); }
-      } else { // Mops has no move: he says so, and it is your turn again
-        S.busy = true; say(WORDS.mPass, 3); mMood('shrug', TUNING.mopsPassMs);
-        after(TUNING.mopsPassMs, () => { if (S.screen !== 'play') return; S.turn = side; beginTurn(); });
+      } else { // Mops has no move: he says so, and PASS waits for your tap (Brian, 2026-12-11: nothing moves on by itself)
+        S.passFor = next; S.waitSince = now();
+        say(WORDS.mPass, 3); mMood('shrug', TUNING.mopsPassMs);
       }
       return;
     }

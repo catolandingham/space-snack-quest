@@ -371,7 +371,6 @@ var TUNING = {
 
   // ----- touch / feel -----
   hitFrac: 0.46,               // how wide the tap area around each line is, as a share of dot spacing (0.46 = almost the whole box)
-  hintAfterMs: 7000,           // idle time before a yellow "go here" glow shows a good line
   lineAnimMs: 170,             // time for a line to draw itself
   boxPopMs: 420,               // time for a finished box to pop in
   endCardDelayMs: 1100,        // pause after the last box before the end card appears (card then waits for a tap)
@@ -728,7 +727,7 @@ function drawSquatch(ctx, x, y, size, mood) {
     beard(0, -22.5, 1, 0.6, 0, 2 * so);
     ctx.restore();
     if (scratch) F(na.h.x, na.h.y, 2.2, q.mask);
-  } else if (lap) {
+  } else if (lap && !plain) { // plain: no lap-beard either (the disguise is gone after Leg 1)
     beard(7, -13, 1, 0.6, Math.PI / 2, 2 * so);
     F(fa.h.x, fa.h.y, 2.2, q.mask); F(na.h.x, na.h.y, 2.2, q.mask);
   }
@@ -868,7 +867,7 @@ function startShipGame(canvas, opts) {
   let phase = 'start';            // start | play | ending | over
   let mode = 'ai';                // ai | two
   let st = null, turn = 1, firstTurn = T.firstGameStarter, result = 0; // result: 0 tie, 1 Squatch, 2 Mops
-  let lineT = [], boxT = [], hover = -1, pressing = false, pressedBtn = '', mopsAt = 0, idleSince = 0, endAt = 0, hintLine = -1;
+  let lineT = [], boxT = [], hover = -1, pressing = false, pressedBtn = '', mopsAt = 0, idleSince = 0, endAt = 0;
   let sMoodV = 'idle', sUntil = 0, mMoodV = 'idle', mUntil = 0, bubble = null;
   let dimCanvas = null;
   let particles = [], floats = [], buttons = [], layoutC = null, ringPulse = { t: 0, who: 0 };
@@ -911,7 +910,7 @@ function startShipGame(canvas, opts) {
   // ---------- starting and ending ----------
   function newGame(startingPlayer) {
     st = DotsLogic.newState(n); turn = startingPlayer; firstTurn = startingPlayer; result = 0;
-    lineT = []; boxT = []; hover = -1; mopsAt = 0; hintLine = -1; particles = []; floats = []; bubble = null;
+    lineT = []; boxT = []; hover = -1; mopsAt = 0; particles = []; floats = []; bubble = null;
     sUntil = 0; mUntil = 0; phase = 'play'; idleSince = now();
     if (mode === 'ai' && turn === 2) scheduleMops(false);
     else if (T.bubbleChance.start > Math.random() && turn === 1) setTimeout(() => { if (alive && phase === 'play' && st.freeCount === G.L) say(WORDS.mops.start); }, 500);
@@ -966,7 +965,7 @@ function startShipGame(canvas, opts) {
       setTimeout(() => alive && sfx.box(p), T.lineAnimMs + i * 120);
     });
     react(p, done, gift);
-    idleSince = t; hintLine = -1;
+    idleSince = t;
     if (st.freeCount === 0) { finish(); return; }
     if (done.length) { ringPulse = { t, who: p }; floats.push({ text: WORDS.again, who: p, t0: t + T.lineAnimMs, col: '#ffffff' }); }
     else turn = 3 - turn;
@@ -1207,14 +1206,10 @@ function startShipGame(canvas, opts) {
       if (st.drawn[l]) continue; const [a, b] = lineEnds(l);
       ctx.strokeStyle = C.freeLine; ctx.lineWidth = Math.max(5, sp * 0.07); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
     }
-    // go-here cues (the only yellow): the touched line, and a hint after a while
+    // go-here cue (the only yellow): the touched line. No idle hint: yellow means only "go here and act" (Brian, 2026-12-11)
     const cue = (l) => { const [a, b] = lineEnds(l); goSegment(ctx, a.x, a.y, b.x, b.y, Math.max(9, sp * 0.1), t / 1000, W); };   // the approved dashed gold band (APPROVED YELLOW)
     if (phase === 'play' && humanCanMove()) {
       if (hover >= 0 && !st.drawn[hover]) cue(hover);
-      else if (t - idleSince > T.hintAfterMs) {
-        if (hintLine < 0 || st.drawn[hintLine]) { const free = DotsLogic.freeLines(st), tk = free.filter(l => DotsLogic.closes(st, l) > 0), sf = free.filter(l => !DotsLogic.givesBox(st, l)), pool = tk.length ? tk : sf.length ? sf : free; hintLine = pool[Math.floor(Math.random() * pool.length)]; }
-        cue(hintLine);
-      }
     }
     // drawn lines
     for (let l = 0; l < G.L; l++) {

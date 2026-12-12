@@ -10,10 +10,9 @@ OK
 ## The talk (tap Mops; each bubble waits for a tap). The beat: nearly home, nerves and hope about meeting his family
 Squatch: Mops, what if they don't like me? (PROPOSED; nervous)
 Mops: Who wouldn't, kiddo? (PROPOSED, 3 words)
-Squatch: Will they think I'm a goat? (PROPOSED; he's still in the goat disguise)
-Mops: Only if you bleat. (PROPOSED, 4 words; Squatch takes the itchy beard off here and holds it)
 Squatch: A whole family. Like ME. (repo, 30-ch3.js: his whisper after Zip's star map)
 Mops: ...Like you, kiddo. (PROPOSED, 3 words; quiet, glad for him and a little sad, like Chapter 3's "...It's still our song. For now.")
+(2026-12-11, removed because Squatch is plain on Leg 3, new words are Brian's to choose: Squatch "Will they think I'm a goat?" and Mops "Only if you bleat.")
 
 ## Things to tap (Mops answers; these bubbles fade on their own or at the next tap)
 Mops (Zip's star map on the wall): Zip's star map. Mars, dead ahead. (PROPOSED, 6 words; Chapter 3: Zip gets his star map back)
@@ -35,7 +34,6 @@ STACK FOUR
 MANCALA
 CHECKERS
 DOTS AND BOXES
-BACKGAMMON
 WALK AWAY
 
 ## Stub game screen (only for a game whose file isn't built in yet)
