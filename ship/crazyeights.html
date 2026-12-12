@@ -305,7 +305,7 @@ const TUNING = {
   // ---- rules (the classic game, Brian Dec 11, 2026; the snacks stand in for the four suits) ----
   handSize: 7,                // cards dealt to each player (classic for 2 players: 7)
   maxNumber: 13,              // each snack has A, 2 to 10, J, Q, K (13 cards: a 52-card deck)
-  wild: 8,                    // eights are wild: an 8 matches anything, then you pick the snack
+  wild: 8,                    // eights are wild: an 8 matches anything, then you pick the suit
   drawUntilPlayable: true,    // classic: nothing fits? keep drawing, one card at a time, until one fits (then it is played)
   reshuffle: false,           // classic: when the deck runs out you can't draw; nothing fits = pass. Both pass = blocked game, fewer cards wins
   drawOnlyWhenStuck: true,    // PROPOSED (kid-friendly): you may only draw when nothing in your hand fits (some families allow drawing any time)
@@ -367,7 +367,7 @@ const TUNING = {
 /* ---------------------- words (all on-screen text) ---------------------- */
 const WORDS = {
   title: 'CRAZY EIGHTS',
-  playMops: 'PLAY MOPS',
+  playMops: 'VS MOPS',
   twoPlayers: '2 PLAYERS',
   playAgain: 'PLAY AGAIN',
   pass: 'PASS',               // APPROVED (Dec 11, 2026): on the empty deck when nothing fits (classic: the deck is gone, you pass)
@@ -375,8 +375,8 @@ const WORDS = {
   youWin: 'YOU WIN!',
   squatchWins: 'SQUATCH WINS!',
   mopsWins: 'MOPS WINS!',
-  tie: "IT'S A TIE!",
-  pickSnack: 'PICK A SNACK',
+  tie: 'TIE!',
+  pickSnack: 'PICK A SUIT',
   passToMops: 'PASS TO MOPS',
   passToSquatch: 'PASS TO SQUATCH',
   ready: 'READY',
@@ -384,7 +384,7 @@ const WORDS = {
   // Mops's lines
   mStart: 'Match the pile, kiddo. Weeee-eenn-nnttt!',
   mEight: 'Crazy eight! Goat picks!',
-  mDraw: 'No match? Baaa. Fine.',
+  mDraw: 'No match? Weeee-eenn-nnttt. Fine.',
   mSqDraw: 'Hungry, kiddo? Have another!',
   mSmug: 'One card left. Smell that, kiddo?',
   mWorry: 'Wait. One card?! Uh-oh.',
@@ -606,8 +606,8 @@ function ceDrawBack(ctx, x, y, w, h) {
    THE GAME
    ===================================================================== */
 /* ---------- the rules card (Dec 10, Brian: "simple rules for all the games that can be clicked on"). All words PROPOSED (WORDS.md). ---------- */
-const SHIP_RULES = { title: 'HOW TO PLAY', button: 'GOT IT', how: 'HOW TO PLAY', skip: 'SKIP · game', lines: ['Match the top card: same snack or same number.', 'An 8 matches anything. Then you pick the snack.', 'No match? Draw until a card fits, then play it.', 'Deck empty and no match? Tap PASS.', 'First to play all their cards wins.'] };
-// the picture on the rules card: the top card, then two cards that match it (same snack, same number) and a wild 8 (no words)
+const SHIP_RULES = { title: 'HOW TO PLAY', button: 'GOT IT', how: 'HOW TO PLAY', skip: 'SKIP · game', lines: ['Match the top card: same suit or same number.', 'An 8 matches anything. Then you pick the suit.', 'No match? Draw until a card fits, then play it.', 'Deck empty and no match? Tap PASS.', 'First to play all their cards wins.'] };
+// the picture on the rules card: the top card, then two cards that match it (same suit, same number) and a wild 8 (no words)
 const SHIP_RULES_DIAGRAM = (ctx, x, y, w, h) => {
   const cw = Math.min(h / 1.4, (w - 20) / 4.8), ch = cw * 1.4, gap = cw * 0.22, total = cw * 4 + gap * 2 + cw * 0.9;
   let cx = x + (w - total) / 2; y += (h - ch) / 2;
@@ -887,7 +887,7 @@ function startShipGame(canvas, opts) {
   }
   function landed(side, card, suit) {
     if (card.n === TUNING.wild) {
-      if (isHuman(side) && !suit) { S.phase = 'suit'; S.busy = false; S.lastInput = now(); return; } // you pick the snack
+      if (isHuman(side) && !suit) { S.phase = 'suit'; S.busy = false; S.lastInput = now(); return; } // you pick the suit
       eightDone(side);
       return;
     }
@@ -1214,7 +1214,7 @@ function startShipGame(canvas, opts) {
       });
     }
   }
-  // after you play an 8: pick the snack (four plain white buttons, each with its snack; never yellow)
+  // after you play an 8: pick the suit (four plain white buttons, each with its snack picture; never yellow)
   function drawSuitPicker() {
     ctx.fillStyle = 'rgba(15,18,36,0.55)'; ctx.fillRect(0, 0, W, H);
     const w = Math.min(W - 24, 420), bh = Math.max(80, Math.min(110, H * 0.11)), gap = 12, h = 22 + 40 + 2 * bh + gap + 22 + 10;

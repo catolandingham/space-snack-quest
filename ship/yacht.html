@@ -308,8 +308,8 @@ const TUNING = {
   // ---- rules ----
   // the rows on the score sheet, top to bottom. Pick any of:
   //   'ones' 'twos' 'threes' 'fours' 'fives' 'sixes'  (add up that number)
-  //   'full' (3 + 2: add all), 'four' (4 the same: add those 4), 'run' (5 in a row: 30),
-  //   'little' (1 to 5: 30), 'big' (2 to 6: 30), 'choice' (ANY: add all), 'yacht' (5 the same: 50)
+  //   'full' (FULL HOUSE: add all), 'four' (4 the same: add those 4), 'run' (5 in a row: 30),
+  //   'little' (1 to 5: 30), 'big' (2 to 6: 30), 'choice' (CHOICE: add all), 'yacht' (5 the same: 50)
   // The classic 12 rows (Brian, Dec 11, 2026: "the classic versions"). More than 8 rows: the sheet splits into two halves side by side
   // (1s to 6s on the left, the rest on the right) so every row stays a 44 px tap target.
   categories: ['ones', 'twos', 'threes', 'fours', 'fives', 'sixes', 'full', 'four', 'little', 'big', 'choice', 'yacht'],
@@ -372,7 +372,7 @@ const DICE_LOOK = { fill: '#fff3f7', shade: '#f4cddb', chip: '#6b3a22', chipShin
 /* ---------------------- words (all on-screen text; every one PROPOSED, see WORDS.md) ---------------------- */
 const WORDS = {
   title: 'YACHT',
-  playMops: 'PLAY MOPS',
+  playMops: 'VS MOPS',
   twoPlayers: '2 PLAYERS',
   playAgain: 'PLAY AGAIN',
   backToShip: 'BACK TO SHIP',
@@ -389,15 +389,15 @@ const WORDS = {
   squatchName: 'SQUATCH',
   mopsName: 'MOPS',
   // the score-sheet rows (the number rows also show a die)
-  cat: { ones: '1s', twos: '2s', threes: '3s', fours: '4s', fives: '5s', sixes: '6s', full: '3 + 2', four: '4 SAME', run: 'RUN',
-    little: '1 TO 5', big: '2 TO 6', choice: 'ANY', yacht: 'YACHT!' },
+  cat: { ones: '1s', twos: '2s', threes: '3s', fours: '4s', fives: '5s', sixes: '6s', full: 'FULL HOUSE', four: '4 OF A KIND', run: 'RUN',
+    little: '1 TO 5', big: '2 TO 6', choice: 'CHOICE', yacht: 'YACHT!' },
   // Mops's lines (all under 8 words)
   mStart: "Roll 'em, kiddo. Weeee-eenn-nnttt!",
   mYacht: 'Five the same?! Kiddo, how?!',
-  mBig: 'Baaa! Lucky dice, kiddo.',
-  mZero: 'A zero! Baaa-ha-ha!',
+  mBig: 'Weeee-eenn-nnttt! Lucky dice, kiddo.',
+  mZero: 'A zero! Weeee-eenn-nnttt!',
   mGood: 'Goat luck! Watch and learn.',
-  mOops: 'Baaa. My dice hate me.',
+  mOops: 'Weeee-eenn-nnttt. My dice hate me.',
   mSmug: 'Last rounds, kiddo. I smell victory.',
   mWin: 'Weeee-eenn-nnttt! Goat dice rule!',
   mLose: 'You won! Good game, kiddo.',
@@ -510,7 +510,7 @@ const YA = (() => {
     const runOpen = open.some(x => x === 'run' || x === 'little' || x === 'big');
     if (runOpen) for (const seq of [[2, 3, 4, 5], [1, 2, 3, 4], [3, 4, 5, 6]]) if (seq.every(v => c[v] >= 1)) { const used = {}; return d.map(v => seq.includes(v) && !used[v] ? (used[v] = 1) : false).map(Boolean); }
     let face = 6; for (let f = 6; f >= 1; f--) if (c[f] > c[face]) face = f;
-    if (c[face] === 1) { // nothing doubled: keep the big ones for ANY / 6s / 5s
+    if (c[face] === 1) { // nothing doubled: keep the big ones for CHOICE / 6s / 5s
       const hi = open.includes('sixes') ? 6 : open.includes('fives') ? 5 : 0;
       return d.map(v => hi ? v === hi : v >= 5);
     }
@@ -555,13 +555,13 @@ const SHIP_RULES = (() => {
     'Then tap a row to score it. Blue numbers show what you get.', 'Each row only once.'];
   const faces = TUNING.categories.filter(c => YA.CATS[c] && YA.CATS[c].face).map(c => WORDS.cat[c]);
   if (faces.length) lines.push(faces.join(', ') + ': add up just those dice.');
-  if (has('full')) lines.push('3 + 2: three the same and two the same. Add them all.');
-  if (has('four')) lines.push('4 SAME: add up those four.');
+  if (has('full')) lines.push('FULL HOUSE: three the same and two the same. Add them all.');
+  if (has('four')) lines.push('4 OF A KIND: add up those four.');
   if (has('run')) lines.push('RUN: 1 2 3 4 5 or 2 3 4 5 6 is ' + TUNING.runPoints + '.');
   if (has('little') && has('big')) lines.push('1 TO 5 or 2 TO 6: those five in a row is ' + TUNING.runPoints + '.');
   else if (has('little')) lines.push('1 TO 5: 1 2 3 4 5 is ' + TUNING.runPoints + '.');
   else if (has('big')) lines.push('2 TO 6: 2 3 4 5 6 is ' + TUNING.runPoints + '.');
-  if (has('choice')) lines.push('ANY: add them all.');
+  if (has('choice')) lines.push('CHOICE: add them all.');
   if (has('yacht')) lines.push('YACHT!: all five the same is ' + TUNING.yachtPoints + '.');
   lines.push('Most points after ' + TUNING.rounds + ' rounds wins!');
   return { title: 'HOW TO PLAY', button: 'GOT IT', how: 'HOW TO PLAY', skip: 'SKIP · game', lines };
@@ -1022,7 +1022,7 @@ function startShipGame(canvas, opts) {
       // the row name (a die picture for the number rows)
       const face = YA.CATS[cat].face, ds = Math.min(28, h - 14), pad = L.split > 1 ? 8 : 14;
       if (face) { miniDie(Hf.lab + pad, y + (h - ds) / 2, ds, face); fitText(WORDS.cat[cat], Hf.lab + pad + 8 + ds, y + h / 2 + 1, 18, Hf.labW - pad - 10 - ds, '#ffffff', 'left', 900); }
-      else fitText(WORDS.cat[cat], Hf.lab + pad, y + h / 2 + 1, 18, Hf.labW - pad - 4, '#ffffff', 'left', 900);
+      else fitLabel(WORDS.cat[cat], Hf.lab + pad, y + h / 2 + 1, 18, Hf.labW - pad - 4, '#ffffff', 'left', 900);
       for (const c of ['s', 'm']) {
         const v = S.sheet[c][cat], cx = Hf[c] + Hf.w / 2, cy = y + h / 2 + 1;
         const fresh = S.lastFill && S.lastFill.k === c && S.lastFill.cat === cat && now() - S.lastFill.at < TUNING.afterScoreMs + 400;
@@ -1050,8 +1050,23 @@ function startShipGame(canvas, opts) {
   // text squeezed to fit maxW (never under 14 px)
   function fitText(s, x, y, size, maxW, color, align, weight) {
     let px = size; ctx.font = `${weight || 800} ${px}px ${FONT}`;
-    while (px > 14 && ctx.measureText(s).width > maxW) { px--; ctx.font = `${weight || 800} ${px}px ${FONT}`; }
+    // shrink until it fits; never clip
+    while (px > 9 && ctx.measureText(s).width > maxW) { px--; ctx.font = `${weight || 800} ${px}px ${FONT}`; }
+    if (window.__fitLog) window.__fitLog.push({ s, px, w: ctx.measureText(s).width, maxW, lines: 1 });
     text(s, x, y, px, color, align, weight);
+  }
+  // a score-sheet row name: on one line when it fits at 14 px or more, else on two lines (FULL HOUSE, 4 OF A KIND in a narrow half)
+  function fitLabel(s, x, y, size, maxW, color, align, weight) {
+    const wt = weight || 800, wid = (t, px) => { ctx.font = `${wt} ${px}px ${FONT}`; return ctx.measureText(t).width; };
+    let px = size; while (px > 14 && wid(s, px) > maxW) px--;
+    const cut = (() => { // the space that makes the longer of the two lines shortest
+      let best = null; for (let i = 0; i < s.length; i++) if (s[i] === ' ') { const a = s.slice(0, i), b = s.slice(i + 1), m = Math.max(wid(a, 14), wid(b, 14)); if (!best || m < best.m) best = { a, b, m }; }
+      return best;
+    })();
+    if (wid(s, px) <= maxW || !cut) return fitText(s, x, y, size, maxW, color, align, weight);
+    let p2 = Math.min(size, Math.floor((L.rowH - 8) / 2)); while (p2 > 9 && Math.max(wid(cut.a, p2), wid(cut.b, p2)) > maxW) p2--;
+    if (window.__fitLog) window.__fitLog.push({ s, px: p2, w: Math.max(wid(cut.a, p2), wid(cut.b, p2)), maxW, lines: 2 });
+    text(cut.a, x, y - p2 * 0.55, p2, color, align, weight); text(cut.b, x, y + p2 * 0.55, p2, color, align, weight);
   }
   // the dice tray (PROPOSED ART): a purple snack tray; kept dice sit on blue plates with KEEP under them
   function drawTray(t) {

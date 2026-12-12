@@ -10,10 +10,10 @@ export async function run(h) {
   const drop = async (col) => { const s = await st(); await h.tap(s.cols[col], s.boardTop + s.cell * 3); };
   const settle = () => h.until(() => !window.__game.getState().busy, 4000);
 
-  // ---- VS MOPS ("1 PLAYER"): nothing is turned
+  // ---- VS MOPS: nothing is turned
   await fast();
   await press("vs");
-  h.check("1 PLAYER starts", await h.until(() => window.__game.getState().screen === "play"));
+  h.check("VS MOPS starts", await h.until(() => window.__game.getState().screen === "play"));
   await h.sleep(400);
   await h.seatRules("VS MOPS", { two: false, must: ["animal-0", "animal-1"] });
   await h.shot("vs");

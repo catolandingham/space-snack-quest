@@ -376,7 +376,7 @@ const TUNING = {
 const LINES = {
   think:  ['Hmm, let me think...'],
   smug:   ['Heh heh. Almost got you!'],
-  groan:  ['Mehhh! You blocked me!', 'Baaa! Rude blocking!'],
+  groan:  ['Mehhh! You blocked me!', 'Weeee-eenn-nnttt! Rude blocking!'],
   sneaky: ['Ooh, sneaky three, kiddo!'],
   dodge:  ['Phew! Dodged that one!'],
   win:    ['Weeee-eenn-nnttt! I win!', 'Told ya! Goats rule!'],
@@ -835,7 +835,7 @@ function startShipGame(canvas, opts) {
     });
     const bw = L.portrait ? Math.min(W - 40, 340) : Math.min(380, W * 0.36), bh = L.portrait ? Math.min(210, H * 0.24) : 260;
     const gap = 22, y0 = L.portrait ? Math.max(120, H * 0.09 + 78) : (H - bh) / 2 + 30;
-    [['vs', '1 PLAYER', '#2bc48a'], ['two', '2 PLAYERS', '#3478f6']].forEach(function (o, i) {
+    [['vs', 'VS MOPS', '#2bc48a'], ['two', '2 PLAYERS', '#3478f6']].forEach(function (o, i) {
       const x = L.portrait ? (W - bw) / 2 : W / 2 - bw - gap / 2 + i * (bw + gap), y = L.portrait ? y0 + i * (bh + gap) : y0;
       button(o[0], '', x, y, bw, bh, o[2]);
       const fs = Math.min(bh * 0.62, bw * 0.4), fy = y + bh * 0.66;
@@ -859,7 +859,7 @@ function startShipGame(canvas, opts) {
     if (L.two) SEATS.draw(ctx, 0, W / 2, py + ph - 44, function () { text(title, W / 2, py + ph - 44, 32, col, 'center', true); }, 'result');   // (2 PLAYERS: the result at both edges, each facing its player)
     const bx = px + 22, bw = pw - 44; let y = py + 84;
     button('again', 'PLAY AGAIN', bx, y, bw, bh, '#2bc48a', 21); y += bh + gap;
-    button('switch', G.mode === 'vs' ? '2 PLAYERS' : '1 PLAYER', bx, y, bw, bh, '#3478f6', 21); y += bh + gap;
+    button('switch', G.mode === 'vs' ? '2 PLAYERS' : 'VS MOPS', bx, y, bw, bh, '#3478f6', 21); y += bh + gap;
     button('back', 'BACK TO SHIP', bx, y, bw, bh, '#ffffff', 21);
   }
   function drawConfetti(dt) {
