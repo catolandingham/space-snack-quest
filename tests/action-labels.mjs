@@ -237,6 +237,15 @@ for (const vp of [
   for (const [row, r] of capRows) {
     const ch = Number(r.where.match(/^Chapter (\d)/)[1]);
     if (offered[ch].has(r.words)) continue;
+    // (2026-12-12) Chapter 4's dock (M1) is a piece, pieces/searchlight.html. Its labels are drawn there, word for word. The
+    // LOST+FOUND sock is not in the piece (an open question for Brian in the draft PR), so LIFT · sock is not drawn.
+    if (ch === 4 && /^Chapter 4, M1:/.test(r.where)) {
+      const piece = readFileSync(join(root, "pieces", "searchlight.html"), "utf8");
+      const [v, c] = r.words.split(" \u00b7 ");
+      if (r.words === "LIFT \u00b7 sock") { g.check(`line ${row} "${r.words}": the dock piece has no sock (open question)`, !piece.includes('"sock"')); continue; }
+      g.check(`line ${row} "${r.words}" is drawn by the dock piece, word for word`, piece.includes(JSON.stringify(r.words)) || piece.includes(`"${v} \u00b7 ${c}"`), r);
+      continue;
+    }
     const [verb, cap] = r.words.split(" \u00b7 ");
     const src = SRC[ch].map((f) => readFileSync(join(root, "src", "game", f), "utf8")).join("");
     const near = objects(src).some((o) => {
