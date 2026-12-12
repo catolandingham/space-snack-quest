@@ -3,20 +3,21 @@
 
 | Lines | Heading |
 | --- | --- |
-| 106–112 | # Master backlog |
-| 113–397 | ## Where main is (Chapter 1 redesign) |
-| 398–412 | ## Register |
-| 413–434 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 435–455 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 456–468 | ## Phase 2 (plan section 4, T13 to T18) |
-| 469–491 | ## Phase 1 (plan section 3, T5 to T12) |
-| 492–505 | ## SS40–SS44 |
-| 506–523 | ## Story rows |
-| 524–542 | ## Reset section |
-| 543–556 | ## Still open |
-| 557–560 | ## Chapter 1 replot, recorded and not built |
-| 561–807 | ## Changelog |
+| 107–113 | # Master backlog |
+| 114–398 | ## Where main is (Chapter 1 redesign) |
+| 399–413 | ## Register |
+| 414–435 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 436–456 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 457–469 | ## Phase 2 (plan section 4, T13 to T18) |
+| 470–492 | ## Phase 1 (plan section 3, T5 to T12) |
+| 493–506 | ## SS40–SS44 |
+| 507–524 | ## Story rows |
+| 525–543 | ## Reset section |
+| 544–557 | ## Still open |
+| 558–561 | ## Chapter 1 replot, recorded and not built |
+| 562–808 | ## Changelog |
 <!-- /section-index -->
+2026-12-11 (Chapter 2 file removed, branch `cursor/ch2-retire-40b0`, draft, do not merge until Brian says yes; stacked on the ride): `src/game/20-ch2.js` deleted. The gas stop, diner, kitchen, cones and section restart are in `src/game/25-capture.js`. End note: `docs/later/CH2-END-NOTE.md`. Soup and the tank stay 30. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 2 ride, branch `cursor/ch2-ride-40b0`, draft, do not merge until Brian says yes; stacked on the note and the bell): `src/modules/ch2-ride.js` opens `pieces/zip-ride.html` instead of the old walk onto the gas ship. A win still reaches the tally that starts Leg 2. Test: `tests/ch2-ride.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 2 search and soup note, branch `cursor/ch2-search-40b0`, draft, do not merge until Brian says yes; stacked on the diner): `src/modules/ch2-search.js` opens the soup note from the soup hand-off and the pump bell from SING · lure song. Test: `tests/ch2-search.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 2 diner and kitchen, branch `cursor/ch2-diner-40b0`, draft, do not merge until Brian says yes; stacked on the lot): `src/modules/ch2-diner.js` opens `pieces/dishrush.html` when Squatch reaches the sink. Orders-board fixes are in `src/game/20-ch2.js` (dark ORDERS, no orange NEXT, no picture COOK button, the hand stays off the tickets). Test: `tests/ch2-diner.mjs`. Docs match main: yes. Not yet played by a person.

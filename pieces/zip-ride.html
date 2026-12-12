@@ -61,22 +61,7 @@ function startPiece(canvas, opts) {
     round(ctx, sx + shipW * 0.62, shipY + 28, 52, 36, 12);
     ctx.fill();
     ctx.stroke();
-    const pretX = sx + shipW * 0.5, pretY = shipY + 78;
-    ctx.fillStyle = "#f4e2c4";
-    ctx.beginPath();
-    ctx.arc(pretX, pretY, 22, 0, 7);
-    ctx.fill();
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = "#1e2430";
-    ctx.stroke();
-    ctx.strokeStyle = "#7a4a2a";
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.arc(pretX, pretY, 10, 0.4, 2.4);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(pretX, pretY, 10, 3.5, 5.6);
-    ctx.stroke();
+    pretzel(ctx, sx + shipW * 0.5, shipY + 86, 18);
     const rampX = sx + 18;
     ctx.fillStyle = "#c98a4b";
     ctx.beginPath();
@@ -115,7 +100,7 @@ function startPiece(canvas, opts) {
     drawSquatch(ctx, sqx, feet, 110, on ? "plain idle" : "plain idle");
     drawMops(ctx, mox, feet, 110, "idle");
     const who = st.step === "phobos" ? "sq" : "mops";
-    const line = st.step === "line" ? "Zip's pretzel ship. That's our ride." : st.step === "phobos" ? "Next stop: Phobos!" : st.step === "mars" ? "The board says Phobos. Then Mars." : "";
+    const line = st.step === "line" ? "A pretzel ship. That's our ride." : st.step === "phobos" ? "Next stop: Phobos!" : st.step === "mars" ? "The board says Phobos. Then Mars." : "";
     if (line) {
       ctx.font = "800 16px system-ui, sans-serif";
       const tw = Math.min(w - 24, ctx.measureText(line).width + 28);
@@ -133,6 +118,31 @@ function startPiece(canvas, opts) {
       ctx.textBaseline = "middle";
       ctx.fillText(line, bx + tw / 2, by + 24);
     }
+  }
+  function pretzel(ctx, x, y, s) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 8;
+    ctx.strokeStyle = "#c48a3a";
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.15, s * 0.55);
+    ctx.bezierCurveTo(-s * 1.15, s * 0.7, -s * 1.15, -s * 0.85, -s * 0.05, -s * 0.15);
+    ctx.bezierCurveTo(s * 0.35, s * 0.55, s * 1.05, -s * 0.2, s * 0.15, -s * 0.85);
+    ctx.bezierCurveTo(-s * 0.15, -s * 1.15, -s * 0.85, -s * 0.35, -s * 0.2, s * 0.15);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(s * 0.15, s * 0.55);
+    ctx.bezierCurveTo(s * 1.15, s * 0.7, s * 1.15, -s * 0.55, s * 0.1, -s * 0.05);
+    ctx.stroke();
+    ctx.fillStyle = "#fffaf0";
+    for (const [dx, dy] of [[-s * 0.55, -s * 0.15], [s * 0.55, -s * 0.2], [0, s * 0.15], [-s * 0.2, s * 0.45], [s * 0.25, s * 0.4]]) {
+      ctx.beginPath();
+      ctx.arc(dx, dy, 1.7, 0, 7);
+      ctx.fill();
+    }
+    ctx.restore();
   }
   function round(ctx, x, y, w, h, r) {
     ctx.beginPath();
