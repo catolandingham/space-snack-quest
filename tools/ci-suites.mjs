@@ -11,8 +11,8 @@
  * runs every suite, so a new file is not skipped by accident.
  */
 import { execFileSync } from "node:child_process";
-import { appendFileSync, readFileSync, readdirSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { appendFileSync, existsSync, readFileSync, readdirSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -99,16 +99,21 @@ export function suiteNames(dir = testsDir) {
     .sort();
 }
 
+// A suite with no measured time used to be guessed at 90 seconds and stopped after 3 minutes,
+// so a new slow suite failed its first run. It now gets its own piece and the full 20 minute cap
+// until someone writes down a real time.
+export const DEFAULT_WEIGHT_SEC = SHARD_BUDGET_SEC + 60;
+
 export function weightSec(name) {
   const w = weights[name];
-  // A missing time is a guess. A measured run under a second stays short.
-  if (w == null) return 90;
+  if (w == null) return DEFAULT_WEIGHT_SEC;
   if (w < 1) return 1;
   return w;
 }
 
 export function timeoutSecFor(name) {
   // 1.5 times the measured run, at least 3 minutes, at most the cap.
+  // An unmeasured suite weighs more than one piece can share, so this is the full cap.
   return Math.min(SUITE_TIMEOUT_CAP_SEC, Math.max(3 * 60, Math.ceil(weightSec(name) * 1.5)));
 }
 
@@ -116,6 +121,76 @@ function textsOf(names, dir) {
   const out = new Map();
   for (const name of names) out.set(name, readFileSync(join(dir, name), "utf8"));
   return out;
+}
+
+const IMPORT_RE = /(?:from\s+|import\s*\(\s*|import\s+)["'](\.[^"']+)["']/g;
+
+function walkSources(dir, out) {
+  for (const name of readdirSync(dir)) {
+    const abs = join(dir, name);
+    let kids = null;
+    try {
+      kids = readdirSync(abs);
+    } catch {
+      kids = null;
+    }
+    if (kids && !name.endsWith(".js")) walkSources(abs, out);
+    else if (name.endsWith(".js")) out.push(relative(root, abs).split("\\").join("/"));
+  }
+}
+
+function resolveSpec(fromFile, spec) {
+  const abs = resolve(root, dirname(fromFile), spec);
+  const candidates = [abs, `${abs}.js`, `${abs}.mjs`];
+  for (const c of candidates) {
+    if (existsSync(c)) return relative(root, c).split("\\").join("/");
+  }
+  return null;
+}
+
+function specsIn(text) {
+  const specs = [];
+  IMPORT_RE.lastIndex = 0;
+  let m;
+  while ((m = IMPORT_RE.exec(text))) specs.push(m[1]);
+  return specs;
+}
+
+let cachedImporters = null;
+
+// file -> modules that import it, directly.
+export function directImporters() {
+  if (cachedImporters) return cachedImporters;
+  const files = [];
+  walkSources(join(root, "src"), files);
+  const graph = new Map();
+  for (const file of files) {
+    const text = readFileSync(join(root, file), "utf8");
+    for (const spec of specsIn(text)) {
+      const target = resolveSpec(file, spec);
+      if (!target) continue;
+      if (!graph.has(target)) graph.set(target, []);
+      graph.get(target).push(file);
+    }
+  }
+  cachedImporters = graph;
+  return graph;
+}
+
+// The changed file, then every module that imports it, then every module that imports those, and so on.
+export function relatedSources(file) {
+  const graph = directImporters();
+  const seen = new Set([file]);
+  const queue = [file];
+  while (queue.length) {
+    const cur = queue.pop();
+    for (const importer of graph.get(cur) || []) {
+      if (seen.has(importer)) continue;
+      seen.add(importer);
+      queue.push(importer);
+    }
+  }
+  return [...seen];
 }
 
 function mentioning(file, texts) {
@@ -187,7 +262,17 @@ export function chooseSuites(files, opt = {}) {
       if (file.endsWith(".md")) add(["ci-suites.mjs"]);
       continue;
     }
-    const hits = mentioning(file, texts);
+    // Suites that name this file, and suites that name any module that imports it,
+    // following those imports outward. A change to cutaway.js is also a change to morning.js.
+    const hits = [];
+    const seenHit = new Set();
+    for (const rel of relatedSources(file)) {
+      for (const hit of mentioning(rel, texts)) {
+        if (seenHit.has(hit)) continue;
+        seenHit.add(hit);
+        hits.push(hit);
+      }
+    }
     if (hits.length === 0) unmapped.push(file);
     else if (hits.length > names.length * 0.5) coreHits.push(file);
     else add(hits);

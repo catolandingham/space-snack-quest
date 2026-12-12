@@ -103,15 +103,18 @@ jobs:
 
   test:
     needs: [plan, part]
-    if: needs.plan.result == 'success' && (needs.part.result == 'success' || needs.part.result == 'failure')
+    # A skipped job can read as a pass. This one runs whenever the pull request is
+    # not a draft, even if plan failed, and it fails unless plan and part both
+    # succeeded. A draft is the one case that may skip.
+    if: always() && (github.event_name == 'workflow_dispatch' || github.event_name == 'push' || github.event.pull_request.draft == false)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - name: Result
         run: |
           echo "${{ needs.plan.outputs.why }}" >> "$GITHUB_STEP_SUMMARY"
-          if [ "${{ needs.part.result }}" != "success" ]; then
-            echo "One or more parts failed."
+          if [ "${{ needs.plan.result }}" != "success" ] || [ "${{ needs.part.result }}" != "success" ]; then
+            echo "The check did not pass. Plan: ${{ needs.plan.result }}. Parts: ${{ needs.part.result }}."
             exit 1
           fi
           echo "All parts passed."

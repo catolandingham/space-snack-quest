@@ -254,12 +254,12 @@
   "spacesuit-bump-land.mjs": 8,
   "spacesuit-ending-swipes.mjs": 4,
   "spacesuit-feel-webkit.mjs": 0,
-  "spacesuit-feel.mjs": 900,
-  "spacesuit-forever-link.mjs": 900,
-  "spacesuit-intro.mjs": 900,
-  "spacesuit-octo-obstacles.mjs": 900,
-  "spacesuit-octo-size.mjs": 900,
-  "spacesuit-otis-tap.mjs": 900,
-  "spacesuit-otis.mjs": 900,
-  "spacesuit-parkour.mjs": 900
+  "spacesuit-feel.mjs": 342,
+  "spacesuit-forever-link.mjs": 29,
+  "spacesuit-intro.mjs": 305,
+  "spacesuit-octo-obstacles.mjs": 237,
+  "spacesuit-octo-size.mjs": 158,
+  "spacesuit-otis-tap.mjs": 132,
+  "spacesuit-otis.mjs": 189,
+  "spacesuit-parkour.mjs": 239
 }

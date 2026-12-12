@@ -15,8 +15,10 @@ import {
   suiteNames,
   timeoutSecFor,
   weightSec,
+  relatedSources,
+  DEFAULT_WEIGHT_SEC,
 } from "../tools/ci-suites.mjs";
-import { runOne } from "./run-all.mjs";
+import { descendantsFromPpidText, runOne } from "./run-all.mjs";
 
 let failed = 0;
 function check(name, ok, detail) {
@@ -105,6 +107,17 @@ const pr224 = [
 check("pull request 224 changed shared files, so every suite runs", chooseSuites(pr224).all);
 
 check("a suite stops at 20 minutes", SUITE_TIMEOUT_CAP_SEC === 20 * 60);
+check(
+  "an unmeasured suite gets the full cap, not a 3 minute stop",
+  DEFAULT_WEIGHT_SEC > SHARD_BUDGET_SEC && timeoutSecFor("no-such-suite-zz.mjs") === SUITE_TIMEOUT_CAP_SEC,
+);
+const cutawayImporters = relatedSources("src/modules/cutaway.js");
+const cutaway = chooseSuites(["src/modules/cutaway.js"]);
+check(
+  "cutaway includes suites for modules that import it",
+  cutawayImporters.length >= 15 && !cutaway.all && cutaway.names.length > 7,
+  { importers: cutawayImporters.length, suites: cutaway.names.length },
+);
 const robotParts = ["day1", "day2", "escape", "pickup"];
 check(
   "the robot play is four parts, not one long suite",
@@ -135,7 +148,15 @@ const yml = readFileSync(".github/workflows/pr.yml", "utf8");
 check("GitHub's own skip words are not turned off", yml.includes("[skip ci]") && !yml.includes("pull_request_target") && !yml.includes("workflow_run"));
 check("a hand run of every suite is there", yml.includes("workflow_dispatch:") && yml.includes("default: true"));
 check("a draft pull request does not run the jobs", yml.includes("github.event.pull_request.draft == false"));
-check("a job is not forced to run with always()", !/^ {4}if:.*\balways\(\)/m.test(yml));
+check("only the result job is forced to run", (yml.match(/^ {4}if: always\(\)/gm) || []).length === 1);
+check(
+  "a draft may skip, and any other run fails unless both pieces succeeded",
+  /github.event.pull_request.draft == false/.test(yml) &&
+    yml.includes('[ "${{ needs.plan.result }}" != "success" ]') &&
+    yml.includes('[ "${{ needs.part.result }}" != "success" ]'),
+);
+const kids = descendantsFromPpidText(10, "10 1\n20 10\n30 20\n40 1\n");
+check("a process list finds a child that left the group", kids.includes(20) && kids.includes(30) && !kids.includes(40), kids);
 for (const name of ["plan", "part", "test"]) {
   const block = new RegExp(`^  ${name}:\\n(?:    .*\\n)*?    timeout-minutes: 20$`, "m");
   check(`${name} stops at 20 minutes`, block.test(yml));

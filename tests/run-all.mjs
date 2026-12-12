@@ -6,7 +6,7 @@
  * A suite that is still going when its time is up is stopped, and so is the browser it opened,
  * so one stuck suite cannot run until the whole check is killed (pull request 224, 2026-12-11).
  */
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -19,26 +19,13 @@ export function listSuites() {
   return suiteNames(here);
 }
 
-// Processes started by pid, including a browser Chrome starts in its own session.
-// Puppeteer detaches Chrome, so killing the suite's process group leaves the browser running.
-function descendantPids(rootPid) {
-  let names;
-  try {
-    names = readdirSync("/proc");
-  } catch {
-    return [];
-  }
+// pid/ppid lines, one process per line, into the processes that pid started.
+// A detached browser is not in the suite's process group, but its parent is still the suite.
+export function descendantsFromPpidText(rootPid, text) {
   const ppidOf = new Map();
-  for (const name of names) {
-    if (!/^\d+$/.test(name)) continue;
-    try {
-      const stat = readFileSync(`/proc/${name}/stat`, "utf8");
-      const rest = stat.slice(stat.lastIndexOf(")") + 1).trim().split(/\s+/);
-      const ppid = Number(rest[1]);
-      if (ppid) ppidOf.set(Number(name), ppid);
-    } catch {
-      /* the process ended as we read it */
-    }
+  for (const line of String(text).split("\n")) {
+    const m = line.trim().match(/^(\d+)\s+(\d+)$/);
+    if (m) ppidOf.set(Number(m[1]), Number(m[2]));
   }
   const want = new Set([rootPid]);
   let grew = true;
@@ -53,6 +40,48 @@ function descendantPids(rootPid) {
   }
   want.delete(rootPid);
   return [...want];
+}
+
+function ppidTextFromProc() {
+  let names;
+  try {
+    names = readdirSync("/proc");
+  } catch {
+    return null;
+  }
+  const lines = [];
+  for (const name of names) {
+    if (!/^\d+$/.test(name)) continue;
+    try {
+      const stat = readFileSync(`/proc/${name}/stat`, "utf8");
+      const rest = stat.slice(stat.lastIndexOf(")") + 1).trim().split(/\s+/);
+      const ppid = Number(rest[1]);
+      if (ppid) lines.push(`${name} ${ppid}`);
+    } catch {
+      /* the process ended as we read it */
+    }
+  }
+  return lines.join("\n");
+}
+
+function ppidTextFromPs() {
+  // Linux ps and the Mac ps both take this. /proc is missing on a Mac.
+  try {
+    return execFileSync("ps", ["-eo", "pid=,ppid="], { encoding: "utf8" });
+  } catch {
+    try {
+      return execFileSync("ps", ["-ax", "-o", "pid=,ppid="], { encoding: "utf8" });
+    } catch {
+      return "";
+    }
+  }
+}
+
+// Processes started by pid, including a browser Chrome starts in its own session.
+// Puppeteer detaches Chrome, so killing the suite's process group leaves the browser running.
+function descendantPids(rootPid) {
+  const text = ppidTextFromProc() ?? ppidTextFromPs();
+  return descendantsFromPpidText(rootPid, text);
 }
 
 // Stops the suite and every process it started (the browser included).
