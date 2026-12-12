@@ -3,27 +3,28 @@
 
 | Lines | Heading |
 | --- | --- |
-| 84–94 | # Space Snack Quest |
-| 95–107 | ## Hit Balloon (side game, not in Chapter 1) |
-| 108–117 | ## Spacesuit Parkour (in Chapter 1's party) |
-| 118–384 | ## Chapter 1 redesign (on main) |
-| 385–399 | ## Music credits |
-| 400–430 | ## Source and build |
-| 431–442 | ## Debug link |
-| 443–452 | ## Automatic checks |
-| 453–456 | ## Screen fit |
-| 457–482 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 483–494 | ## Scene 1 morning |
-| 495–498 | ## SKIP on the sing-along |
-| 499–502 | ## The morning's new order and lines that move on by themselves |
-| 503–506 | ## Chapter 1 kid robot |
-| 507–523 | ## Phase 1: kitchen and diner clarity |
-| 524–536 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 537–550 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 551–560 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 561–578 | ## Progression tests |
-| 579–605 | ## Left as they were |
+| 85–95 | # Space Snack Quest |
+| 96–108 | ## Hit Balloon (side game, not in Chapter 1) |
+| 109–118 | ## Spacesuit Parkour (in Chapter 1's party) |
+| 119–385 | ## Chapter 1 redesign (on main) |
+| 386–400 | ## Music credits |
+| 401–431 | ## Source and build |
+| 432–443 | ## Debug link |
+| 444–453 | ## Automatic checks |
+| 454–457 | ## Screen fit |
+| 458–483 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 484–495 | ## Scene 1 morning |
+| 496–499 | ## SKIP on the sing-along |
+| 500–503 | ## The morning's new order and lines that move on by themselves |
+| 504–507 | ## Chapter 1 kid robot |
+| 508–524 | ## Phase 1: kitchen and diner clarity |
+| 525–537 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 538–551 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 552–561 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 562–579 | ## Progression tests |
+| 580–606 | ## Left as they were |
 <!-- /section-index -->
+2026-12-12 (`fix/short-screen-fit`, draft, do not merge until Brian says yes): every button is reachable on a short phone screen. Brian, 2026-12-12, from a phone screenshot of Hide the Snacks in Brave on an iPhone, at the HIDE YOUR CRATES step: "I can't access the bottom option here, fix this and audit elsewhere". The visible page there was about 390 x 640, and the layout needed about 800 tall, so READY sat below the edge. New `ship/fit.js` (loaded by the ship pages, the side pages and the pieces that scale) sizes the canvas to the visible area (visual viewport, less `env(safe-area-inset-bottom)`) and, on a screen shorter than a page's layout needs, draws that layout smaller instead of letting buttons fall off. A normal 390 x 844 phone is not changed. Test: `tests/short-screen-fit.mjs` (every control on the visible screen with 8 px to spare at the bottom, none overlapping, 390 wide at 844, 740, 664, 640, 600 tall, 844x390, 740x360, and a toolbar drawn over the page). Docs match main: yes. Not yet played by a person, not tried on a real iPhone.
 2026-12-12 (`feat/two-player-seats`, draft, do not merge until Brian says yes): in 2 PLAYER mode the ship games face each player. Player 1 sits at the bottom edge and player 2 at the top, so everything that belongs to the top player (animal, numbers, counts, prompts, ROLL, result) is drawn turned 180 at the top edge; VS MOPS is unchanged. Flipped: mancala, tictactoe, connect4, dots, checkers, morris, reversi, yacht. Pass-the-phone kept (a turned screen would show a secret): codebreaker, crazyeights, hidesnacks. Backgammon is not touched. Test: `tests/ship-two-player-seats.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-12 (`fix/mancala-real-board`, draft, do not merge until Brian says yes): Snack Cake Mancala is laid out like a real board. Brian, 2026-12-12, asked whether to change it: "Yeah, thanks, Mancala." From each seat the player's pits are the column on their right, their store is at the far end of that column (on their right), and sowing runs counter-clockwise; on screen pits 0 to 5 climb the right column, store 6 is top-right, pits 7 to 12 come down the left column, store 13 is bottom-left. Drawing and tap boxes only; rules, Mops and words unchanged. Test: `tests/ship-seats/mancala.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-12 (`feat/backgammon-seats`, draft, do not merge until Brian says yes): backgammon faces each player in 2 PLAYER mode, as the other ship games do (see the seats entry in DECISIONS). Mops, his speech, his pieces and stack counts are turned 180 at the top edge; the dice and the roll / pass target sit at the edge of whoever's turn it is, with the hit box following; the end card shows the result at both edges. VS MOPS is unchanged and the rules are untouched. New: NORMAL / HARD buttons on the start screen (Mops's existing normal and hard levels). Test: `tests/ship-seats/backgammon.mjs` (run by `tests/ship-two-player-seats.mjs`). Docs match main: yes. Not yet played by a person.
