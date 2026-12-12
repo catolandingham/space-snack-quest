@@ -3,27 +3,28 @@
 
 | Lines | Heading |
 | --- | --- |
-| 49–59 | # Space Snack Quest |
-| 60–71 | ## Hit Balloon (side game, not in Chapter 1) |
-| 72–81 | ## Spacesuit Parkour (in Chapter 1's party) |
-| 82–348 | ## Chapter 1 redesign (on main) |
-| 349–363 | ## Music credits |
-| 364–394 | ## Source and build |
-| 395–406 | ## Debug link |
-| 407–416 | ## Automatic checks |
-| 417–420 | ## Screen fit |
-| 421–446 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 447–458 | ## Scene 1 morning |
-| 459–462 | ## SKIP on the sing-along |
-| 463–466 | ## The morning's new order and lines that move on by themselves |
-| 467–470 | ## Chapter 1 kid robot |
-| 471–487 | ## Phase 1: kitchen and diner clarity |
-| 488–500 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 501–514 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 515–524 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 525–542 | ## Progression tests |
-| 543–569 | ## Left as they were |
+| 50–60 | # Space Snack Quest |
+| 61–72 | ## Hit Balloon (side game, not in Chapter 1) |
+| 73–82 | ## Spacesuit Parkour (in Chapter 1's party) |
+| 83–349 | ## Chapter 1 redesign (on main) |
+| 350–364 | ## Music credits |
+| 365–395 | ## Source and build |
+| 396–407 | ## Debug link |
+| 408–417 | ## Automatic checks |
+| 418–421 | ## Screen fit |
+| 422–447 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 448–459 | ## Scene 1 morning |
+| 460–463 | ## SKIP on the sing-along |
+| 464–467 | ## The morning's new order and lines that move on by themselves |
+| 468–471 | ## Chapter 1 kid robot |
+| 472–488 | ## Phase 1: kitchen and diner clarity |
+| 489–501 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 502–515 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 516–525 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 526–543 | ## Progression tests |
+| 544–570 | ## Left as they were |
 <!-- /section-index -->
+2026-12-11 (`fix/snack-second-catch`, draft, do not merge until Brian says yes): the bartender's second catch always raises the alarm. Brian, 2026-12-11, Snack Quest Chat: "I noticed when we got caught the second time stealing food from the bartender, they said nice gloves twice. I thought that was only supposed to be one time, and then we got caught." Then: "if his whole costume's on and she sees him a second time, she should say, wait a second, fur. Second catch always raises the alarm." Her first catch at the snack bar is "...Nice gloves."; her second is "Wait a second... fur!" and she runs to the alarm, whole costume or not. The 2026-11-30 exception (a whole costume treated every catch as the first again) is gone from `src/modules/party-snacks.js` tickSnacks. The count of catches is kept in `p.snacks` when the close-up closes, so leaving and reopening the bar keeps it, and so does a restart inside the party; a new party starts it at zero. No new words, no new art: both lines already exist. The alarm, hiding and the LOCKUP card need no lost piece (checked in `tests/party-alarm-endings.mjs`). Tests: `tests/party-snacks.mjs`, `tests/party-free.mjs`, `tests/party-alarm-endings.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-12 (Chapter 3 play, branch `cursor/ch3-play-40b0`, draft, do not merge until Brian says yes; stacked on the find): riddles, then the temple; rope rescue after Mops floats. Zip does not call security. End note: `docs/later/CH3-END-NOTE.md`. Publish this branch and open `index.html?ch=3`. No separate preview was published from here. Test: `tests/ch3-play.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 3 find, branch `cursor/ch3-found-40b0`, draft, do not merge until Brian says yes; stacked on Leg 2): Zip opens the hold and finds them. On a preview, `?ch=3` opens it. Test: `tests/ch3-found.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Leg 2, branch `cursor/leg2-hold-40b0`, draft, do not merge until Brian says yes; stacked on the Chapter 2 end): the ride after Chapter 2 is Zip's pretzel-ship hold. Warm cabin, orange ship, no goat line. On a preview, `?ship=2` opens it. Test: `tests/leg2-hold.mjs`. Story decisions: `docs/later/story/CH3-CH4-STORY-PASS.md`. Docs match main: yes. Not yet played by a person.

@@ -3,20 +3,21 @@
 
 | Lines | Heading |
 | --- | --- |
-| 111–117 | # Master backlog |
-| 118–402 | ## Where main is (Chapter 1 redesign) |
-| 403–417 | ## Register |
-| 418–439 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 440–460 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 461–473 | ## Phase 2 (plan section 4, T13 to T18) |
-| 474–496 | ## Phase 1 (plan section 3, T5 to T12) |
-| 497–510 | ## SS40–SS44 |
-| 511–528 | ## Story rows |
-| 529–547 | ## Reset section |
-| 548–561 | ## Still open |
-| 562–565 | ## Chapter 1 replot, recorded and not built |
-| 566–814 | ## Changelog |
+| 112–118 | # Master backlog |
+| 119–403 | ## Where main is (Chapter 1 redesign) |
+| 404–418 | ## Register |
+| 419–440 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 441–461 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 462–474 | ## Phase 2 (plan section 4, T13 to T18) |
+| 475–497 | ## Phase 1 (plan section 3, T5 to T12) |
+| 498–511 | ## SS40–SS44 |
+| 512–529 | ## Story rows |
+| 530–548 | ## Reset section |
+| 549–562 | ## Still open |
+| 563–566 | ## Chapter 1 replot, recorded and not built |
+| 567–815 | ## Changelog |
 <!-- /section-index -->
+2026-12-11 (`fix/snack-second-catch`, draft, do not merge until Brian says yes): the bartender's second catch always raises the alarm. Brian, 2026-12-11, Snack Quest Chat: "I noticed when we got caught the second time stealing food from the bartender, they said nice gloves twice. I thought that was only supposed to be one time, and then we got caught." Then: "if his whole costume's on and she sees him a second time, she should say, wait a second, fur. Second catch always raises the alarm." Her first catch at the snack bar is "...Nice gloves."; her second is "Wait a second... fur!" and she runs to the alarm, whole costume or not. The 2026-11-30 exception (a whole costume treated every catch as the first again) is gone from `src/modules/party-snacks.js` tickSnacks. The count of catches is kept in `p.snacks` when the close-up closes, so leaving and reopening the bar keeps it, and so does a restart inside the party; a new party starts it at zero. No new words, no new art: both lines already exist. The alarm, hiding and the LOCKUP card need no lost piece (checked in `tests/party-alarm-endings.mjs`). Tests: `tests/party-snacks.mjs`, `tests/party-free.mjs`, `tests/party-alarm-endings.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-12 (Chapter 3 play, branch `cursor/ch3-play-40b0`, draft, do not merge until Brian says yes; stacked on the find): `pieces/zipriddles.html` and `pieces/roperescue.html`. Test: `tests/ch3-play.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 3 find, branch `cursor/ch3-found-40b0`, draft, do not merge until Brian says yes; stacked on Leg 2): `src/modules/ch3-found.js` opens `pieces/ch3-found.html`. Test: `tests/ch3-found.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Leg 2, branch `cursor/leg2-hold-40b0`, draft, do not merge until Brian says yes; stacked on the Chapter 2 end): `ship/leg2.html` is Zip's hold. Test: `tests/leg2-hold.mjs`. Docs match main: yes. Not yet played by a person.
