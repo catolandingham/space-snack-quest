@@ -7,7 +7,10 @@
  *     tap, and each of the five hugs is its own tap (a tap too soon after the last one waits),
  *   - the twelve lines are the old stand's lines, in order, word for word (read from git),
  *   - nothing hunts him after the hugs (cones off for good, as before),
- *   - the menu secret still works,
+ *   - the board is a plain menu (Brian, 2026-12-12: no flip, no birthday stack, no "Every year. Just in case."),
+ *   - after Dad's welcome there is a cake on a plate (no words): one tap and he bites it and it FIZZES,
+ *   - his eyes show INSIDE the crate, in the dark gap under its top board (Chapter 1's crate), not above its top edge,
+ *   - the poster says "Lost in a Mars Cakes crate." and Mops says "Your crib was their crate.", and the story says "ship", not "van",
  *   - SKIP closes the piece; the story then says the lines not yet read, so nothing is lost,
  *   - every tap target is at least 44 px, no yellow shows while there is nothing to tap, and the yellow label never
  *     covers anyone,
@@ -29,8 +32,8 @@ const old4 = (() => { try { return execFileSync("git", ["show", `${OLD_REF}:src/
 // {name} and {family} are the snack's name from the game (window.SSQ.snack), never spelled here.
 const LINES = [
   ["mops", "Stay behind the crate, kiddo. Let me look first."],
-  ["mops", "...Lost in a {name} shipment."],
-  ["mops", "Your crib was a {name} crate."],
+  ["mops", "...Lost in a Mars Cakes crate."],        // Brian's approved words, 2026-12-12 (the old: "...Lost in a {name} shipment.")
+  ["mops", "Your crib was their crate."],            // approved (the old: "Your crib was a {name} crate.")
   ["sq", "...That's ME?"],
   ["mom", "Can I help you, goat?"],
   ["mops", "I think I found something of yours."],
@@ -38,16 +41,18 @@ const LINES = [
   ["mom", "Harry? ...HARRY! It's you!"],
   ["dad", "Come in, come in! {family}!"],
   ["dad", "Oh, um... goats wait outside, I think? Health rules. Sorry, fella!"],
-  ["sq", "Go wait in the van, Mops. Just for a bit."],
+  ["sq", "Go wait on the ship, Mops. Just for a bit."], // approved (the old: "Go wait in the van, Mops. Just for a bit.")
   ["mops", "...Sure, kiddo."],
 ];
 const oldHasLine = (t) => t.split(/\{name\}|\{family\}/).every((part) => !part.trim() || old4.includes(part));
-g.check("the twelve lines are in the old stand (read from git)", !!old4 && LINES.every(([, t]) => oldHasLine(t)), LINES.filter(([, t]) => !oldHasLine(t)));
-const SIGNS = ["MISSING", "HARRY", "MENU", "Stack · 3", "HARRY'S", "BDAY STACK", "PRETZELS", "our baby HARRY", "Lost in a", "Please bring him home.", "HARRY'S BIRTHDAY STACK", "every year, just in case", "Every year. Just in case."];
+const APPROVED = ["...Lost in a Mars Cakes crate.", "Your crib was their crate.", "Go wait on the ship, Mops. Just for a bit."]; // Brian's 2026-12-12 answers
+g.check("the twelve lines are the old stand's (read from git), except the three Brian approved on 2026-12-12", !!old4 && LINES.every(([, t]) => APPROVED.includes(t) || oldHasLine(t)) && APPROVED.every((t) => LINES.some((l) => l[1] === t) && !oldHasLine(t)), LINES.filter(([, t]) => !APPROVED.includes(t) && !oldHasLine(t)));
+const SIGNS = ["MISSING", "HARRY", "MENU", "Stack · 3", "PRETZELS", "our baby HARRY", "Lost in a", "Please bring him home."];
+const NEW_SIGNS = ["Mars Cakes crate."]; // the poster's last line, approved 2026-12-12 (the old: "{NAME} shipment")
 const LABELS = ["READ · poster", "KNOCK · door", "HUG! · Mom and Dad"];
 const CHIPS = ["Mops: read the poster on the stand", "Mops: knock on the door", "Squatch: hug Mom and Dad"];
 const oldSign = (t) => old4.includes(t) || old4.includes(t.replace("·", "\\xB7")) || (t.includes(" · ") && t.split(" · ").every((p) => old4.includes(`"${p}"`)));
-g.check("every sign, label and chip the piece draws is in the old stand (read from git)", SIGNS.concat(LABELS, CHIPS).every(oldSign), SIGNS.concat(LABELS, CHIPS).filter((t) => !oldSign(t)));
+g.check("every sign, label and chip the piece draws is in the old stand (read from git), apart from the approved poster line", SIGNS.concat(LABELS, CHIPS).every(oldSign), SIGNS.concat(LABELS, CHIPS).filter((t) => !oldSign(t)));
 const CHROME = ["NEXT", "SKIP", "Squatch", "Mops", "Mom", "Dad"];
 
 const spyText = (page) =>
@@ -119,17 +124,15 @@ async function openStand(beforeGoto, caught = 0) {
   const got = [await readOne(page, 1500)];
   g.check("Squatch is behind the crate (only his eyes), and Mops does not go to the poster by himself", await waitFor(page, "a.S.sq.hidden && !a.S.mo.walk && a.S.step === 'poster'", 6000));
   await sleep(1200);
-  g.check("(1.2 s later Mops is still waiting; the poster is the goal, the menu can be tapped too)", await st(page, "a.S.step === 'poster' && a.core.goal() === 'poster' && a.core.taps().includes('menu')"));
+  g.check("(1.2 s later Mops is still waiting; the poster is the goal, and nothing else on the board can be tapped)", await st(page, "a.S.step === 'poster' && a.core.goal() === 'poster' && a.core.taps().length === 0"));
+  // EYES (Brian, 2026-12-12): inside the crate, in the dark gap under its top board, like Chapter 1's crate (pickup-art.js drawPkCrate): y0 + 0.18 h
+  const eyes = await st(page, "a.eyes()");
+  g.check("his eyes are drawn INSIDE the crate box, at 0.18 of its height under the top edge, centred on it", !!eyes && eyes.y > eyes.crate.y0 && eyes.y < eyes.crate.y1 && Math.abs(eyes.y - (eyes.crate.y0 + 0.18 * (eyes.crate.y1 - eyes.crate.y0))) < 0.5 && Math.abs(eyes.x - (eyes.crate.x0 + eyes.crate.x1) / 2) < 0.5, eyes);
   g.check("the goal shows yellow (its band and label)", (await yellowCount(page)) > 50);
   const hits = [await labelHits(page)];
   const r1 = await st(page, "a.rects()");
   g.check("every tap target is at least 44 px", Object.values(r1).every((r) => r.w >= 44 && r.h >= 44), r1);
-  // the menu secret first
-  await tap(page, "menu");
-  g.check("the menu flips: the birthday-stack picture waits for NEXT", await waitFor(page, "a.S.panel === 'menu'", 2000) && (await sleep(800), await st(page, "a.S.panel === 'menu'")));
-  await tap(page, "next");
-  const menuLine = await readOne(page);
-  g.check("then Mops's old menu line", JSON.stringify(menuLine) === JSON.stringify(["mops", "Every year. Just in case."]), menuLine);
+  g.check("the menu board cannot be tapped: it has no flip and no birthday stack", (await st(page, "a.click('menu')")) === false && !(await st(page, "!!a.U.targets.menu")));
   await tap(page, "poster");
   g.check("READ · poster: Mops walks to it, and the MISSING picture waits for NEXT", await waitFor(page, "a.S.panel === 'poster'", 6000) && (await sleep(1000), await st(page, "a.S.panel === 'poster'")));
   await tap(page, "next");
@@ -148,16 +151,26 @@ async function openStand(beforeGoto, caught = 0) {
   for (let i = 0; i < 5; i++) { await tap(page, "hug"); hugs.push(await st(page, "a.S.hugs")); await sleep(700); hugs.push(await st(page, "a.S.hugs + ':' + a.S.step")); }
   g.check("HUG! five times: each tap is one hug, and nothing moves on until the fifth", JSON.stringify(hugs) === JSON.stringify([1, "1:hug", 2, "2:hug", 3, "3:hug", 4, "4:hug", 5, "5:after"]), hugs);
   g.check("a tap right on top of the last hug does not count twice", await st(page, "(() => { const S = a.S; const was = { step: S.step, hugs: S.hugs, last: S.lastHug }; S.step = 'hug'; S.hugs = 1; S.lastHug = S.t; const r = a.click('hug'); const n = S.hugs; Object.assign(S, { step: was.step, hugs: was.hugs, lastHug: was.last }); return r === false && n === 1; })()"));
-  for (let i = 0; i < 4; i++) got.push(await readOne(page));
-  g.check("the twelve lines are the old stand's, in order, word for word, each waiting for NEXT", JSON.stringify(got) === JSON.stringify(want), got);
+  got.push(await readOne(page)); // Dad's welcome: "Come in, come in! ..."
+  // THE FIZZ (Brian, 2026-12-12): a cake on a plate, no words, no label; one tap and he bites it and it fizzes
+  g.check("after Dad's welcome the cake is the goal, with its yellow band and NO label (no new words)", (await sleep(800), await st(page, "a.S.step === 'cake' && a.core.goal() === 'cake' && !a.labels().cake && !!a.U.targets.cake")) && (await yellowCount(page)) > 30);
+  const fizzLines = [];
+  await tap(page, "cake");
+  g.check("tap the cake: he bites it and it fizzes", await waitFor(page, "a.S.cake === 'fizz' && a.S.ate", 3000));
+  await sleep(1200);
+  const fizzPix = await st(page, `(() => { const c = f.contentDocument.querySelector("canvas"), x = c.getContext("2d"); const d = x.getImageData(0, 0, c.width, c.height).data; let w = 0, p = 0; for (let i = 0; i < d.length; i += 4) { if (d[i] > 250 && d[i + 1] > 250 && d[i + 2] > 250) w++; if (d[i] > 250 && Math.abs(d[i + 1] - 158) < 8 && Math.abs(d[i + 2] - 200) < 8) p++; } return { w, p }; })()`);
+  g.check("while it fizzes, white bubbles and pink sparkles are drawn", fizzPix.w > 200 && fizzPix.p > 5, fizzPix);
+  g.check("the fizz lasts a couple of seconds and then Dad goes on; nothing about it is said", await waitFor(page, "a.S.cake === 'eaten' && a.S.step === 'after' && !!a.core.lineUp()", 6000));
+  for (let i = 0; i < 3; i++) got.push(await readOne(page));
+  g.check("the twelve lines are the old stand's, in order, each waiting for NEXT (with Brian's three approved ones)", JSON.stringify(got) === JSON.stringify(want), got);
   g.check("after the last line the piece closes", await waitGone(page));
   const drawn = await page.evaluate(() => window.top.__stText || []);
-  const allowed = want.map((l) => l[1]).concat(SIGNS, LABELS, CHIPS, CHROME, [`Lost in a`, `${(await page.evaluate(() => window.SSQ.snack("NAME")))} shipment`, `— ${(await page.evaluate(() => window.SSQ.snack("family")))}, Crater Row`, await page.evaluate(() => window.SSQ.snack("FAMILY"))]);
+  const allowed = want.map((l) => l[1]).concat(SIGNS, LABELS, CHIPS, CHROME, [`Lost in a`, ...NEW_SIGNS, `— ${(await page.evaluate(() => window.SSQ.snack("family")))}, Crater Row`, await page.evaluate(() => window.SSQ.snack("FAMILY"))]);
   const ok = (t) => allowed.some((a) => a === t || (` ${a} `).includes(` ${t} `));
   g.check("every word the piece drew is an old stand line, sign, label or button, word for word", drawn.length > 10 && drawn.every(ok), drawn.filter((t) => !ok(t)));
   await sleep(800);
   const after = await page.evaluate(() => { const n = window.__ss.op; return { found: [...n.found].filter((f) => /sneak-m1|poster4|menu/.test(f)), caught: window.__ss.ch4.caught, starsUp: n.stars - window.__starsBefore, q: n.q.length }; });
-  g.check("the dock's sneaky star and the catch count come through the stand unchanged; the poster and the menu secret are kept", after.found.includes("sneak-m1") && after.found.includes("poster4") && after.found.includes("menu") && after.caught === 0 && after.starsUp === 50, after);
+  g.check("the dock's sneaky star and the catch count come through the stand unchanged; the poster is kept and there is no menu secret", after.found.includes("sneak-m1") && after.found.includes("poster4") && !after.found.includes("menu") && after.caught === 0 && after.starsUp === 0, after); // the menu secret paid 50 stars; the fizz pays nothing (no star count changes)
   g.check("the story goes on to the van (its piece opens: tests/ch4-house.mjs)", await (async () => { for (let i = 0; i < 80; i++) { const r = await page.evaluate(() => window.__ss.ch4.phase); if (r === "m3i") return true; await sleep(100); } return false; })());
   g.check("nothing hunts him after the hugs (cones off for good)", await page.evaluate(() => window.__ss.op.log.some((l) => /cones off for good: hugged on Mars/.test(l.text))));
   g.check("no page errors on the whole stand", errors.length === 0, errors);
@@ -199,9 +212,19 @@ async function openStand(beforeGoto, caught = 0) {
 // ---------- 4. The old stand code is gone ----------
 {
   const src = ["ch4-game", "ch4-rooms", "ch4-pictures"].map((f) => readFileSync(join(root, "src", "modules", f + ".js"), "utf8")).join("\n");
-  const gone = ["function E6", "function k6", 'id: "poster"', 'id: "sdoor"', 'id: "hug"', 'id: "menu"', 'l === "poster4"', 'l === "menu4"', "m2h:", '"m2:knock"', 'ringOf("sdoor")', 'ringOf("poster")', '"PRETZELS"'];
+  const gone = ["Locals are scared", "function E6", "function k6", 'id: "poster"', 'id: "sdoor"', 'id: "hug"', 'id: "menu"', 'l === "poster4"', 'l === "menu4"', "m2h:", '"m2:knock"', 'ringOf("sdoor")', 'ringOf("poster")', '"PRETZELS"'];
   g.check("the old stand's spots, steps, chips, pictures and crate are gone from src/game", gone.every((t) => !src.includes(t)), gone.filter((t) => src.includes(t)));
   g.check("the stand beat opens the piece with the fallback pattern", /window\.SSQ\.beat\("ch4-stand"\)/.test(src) && /b && b\.open\(done\)/.test(src));
+}
+
+// ---------- 5. The words and the cake ----------
+{
+  const stand = readFileSync(join(root, "pieces", "ch4-stand.html"), "utf8");
+  const game = readFileSync(join(root, "src", "modules", "ch4-game.js"), "utf8");
+  const rooms = readFileSync(join(root, "src", "modules", "ch4-rooms.js"), "utf8");
+  const both = stand + game + rooms;
+  g.check("no BDAY, HARRY'S board, birthday stack, 'every year' or flip is left at the stand (the piece, the story's fallback, the old rooms)", !/BDAY|HARRY'S|BIRTHDAY|every year|Every year|menuFlip|stackFlip|tapMenu/.test(both));
+  g.check("no 'van' and no STARS CAKES / 'shipment' left in the stand's words or the story's stand and van lines", !/\bvan\b|STARS CAKES|Stars Cakes|shipment/.test(both) && !/snack\("name"/.test(game));
 }
 
 await g.finish("ch4-stand");

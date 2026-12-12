@@ -1,6 +1,6 @@
 /**
  * Chapter 4's ending, played as one piece (pieces/theend.html with src/modules/ch4-end.js), with real touch taps:
- *   - after the reunion's song the story opens the ending piece; five wordless pictures, each waiting for NEXT,
+ *   - after the reunion's song the story opens the ending piece; four wordless pictures (the singing picture is cut, Brian 2026-12-12), each waiting for NEXT,
  *   - then the Chapter 4 tally (the old rows, word for word, from the game), THE END, the credits
  *     (src/modules/credits-lines.js), the old postcard (drawn by the game) and the final score, each on NEXT,
  *   - nothing moves on by itself; every tap target is at least 44 px; no yellow anywhere,
@@ -23,8 +23,8 @@ SHOTS && mkdirSync(SHOTS, { recursive: true });
 let shotN = 0;
 const shot = async (page, name) => { if (!SHOTS) return; shotN++; await page.screenshot({ path: join(SHOTS, `${String(shotN).padStart(2, "0")}-${name}.png`), type: "png" }); };
 const WORDS_MENU = "GOATS EAT FREE";
-const ORDER = ["pic0", "pic1", "pic2", "pic3", "pic4", "tally", "end", "credits", "postcard", "final"];
-const NAMES = ["no-more-hiding", "sings-out-loud", "mops-mops-the-stand", "goats-eat-free", "guardians-with-mops", "tally", "the-end", "credits", "postcard", "final-score"];
+const ORDER = ["pic0", "pic1", "pic2", "pic3", "tally", "end", "credits", "postcard", "final"];
+const NAMES = ["no-more-hiding", "mops-sweeps-full-beard", "goats-eat-free", "guardians-with-mops", "tally", "the-end", "credits", "postcard", "final-score"];
 const OLD = ["GOATS EAT FREE", "CHAPTER 4 · MARS", "THE END", "Thanks for playing!", "FINAL SCORE", "Sneaky enough!", "Very sneaky!", "Ghost-level sneaky!", "Best on this device: ★ "];
 // The old ending, before the piece (the port's commit, 90339c53), read from git so the words cannot drift.
 const gitShow = (f) => { try { return execFileSync("git", ["show", "90339c53:" + f], { cwd: root, encoding: "utf8" }); } catch (e) { return ""; } };
@@ -82,11 +82,11 @@ async function openAtEnding(viewport, beforeGoto) {
     if (s === "tally") log[log.length - 1].tally = await tallyProblems(page);
     if (i < ORDER.length - 1) await tap(page, "next");
   }
-  g.check("the steps come in order: five pictures, the tally, THE END, the credits, the postcard, the final score", JSON.stringify(log.map((l) => l.s)) === JSON.stringify(ORDER), log.map((l) => l.s));
+  g.check("the steps come in order: four pictures, the tally, THE END, the credits, the postcard, the final score", JSON.stringify(log.map((l) => l.s)) === JSON.stringify(ORDER), log.map((l) => l.s));
   g.check("nothing moves on by itself (each step still up after 0.7 s)", log.every((l) => l.s === l.still), log);
   g.check("no yellow on any step", log.every((l) => l.y === 0), log.map((l) => l.y));
   g.check("every tap target is at least 44 px", log.every((l) => l.big));
-  g.check("SKIP is on the pictures only", log.every((l, i) => l.skip === i < 5), log.map((l) => l.skip));
+  g.check("SKIP is on the pictures only", log.every((l, i) => l.skip === i < 4), log.map((l) => l.skip));
   const t = log.find((l) => l.s === "tally").tally;
   g.check("the tally's rows all show, inside the screen, none overlapping (390x844)", t.n >= 6 && t.out.length === 0, t);
   const drawn = await page.evaluate(() => window.top.__teText || []);
@@ -144,8 +144,16 @@ async function openAtEnding(viewport, beforeGoto) {
   await ctx.close();
 }
 
-// ---------- 4. The old ending code is gone ----------
+// ---------- 4. The old ending code is gone; no mop, full beard ----------
 {
+  const te = readFileSync(join(root, "pieces", "theend.html"), "utf8");
+  g.check("no mop is drawn in the ending: no mop handle, no string head, no mop shape", !/mop handle|mopHandle|string head|stringHead|drawMop\(|"mop"|#b08a4a[^\n]*handle/i.test(te.replace(/\/\/[^\n]*/g, "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/function drawMops[^\n]*/, "").replace(/"left mop longbeard"/, "")), te.split("\n").filter((l) => /mop handle|drawMop\(/i.test(l)));
+  g.check("the singing picture is gone: the piece has no fifth picture step ('pic4') and its steps are four pictures, the tally, THE END, the credits, the postcard, the final score", !/pic4/.test(te) && /STEPS = \["pic0", "pic1", "pic2", "pic3", "tally", "end", "credits", "postcard", "final"\]/.test(te));
+  const files = ["searchlight", "ch4-stand", "ch4-slip", "reunion", "theend"];
+  const bad = files.filter((f) => { const t = readFileSync(join(root, "pieces", f + ".html"), "utf8"); const calls = t.split("\n").filter((l) => /drawMops\(ctx, /.test(l)); return calls.length === 0 || calls.some((l) => !/longbeard/.test(l) && !/look \+|mood \+/.test(l) ) || !/longbeard/.test(t); });
+  g.check("Mops has his FULL beard in every Chapter 4 piece that draws him (dock, stand, hold, port, ending): the game's longbeard mood", bad.length === 0, bad);
+  const mood = readFileSync(join(root, "src", "modules", "piece-cast.js"), "utf8");
+  g.check("the game's longbeard mood is a beard of full length (beardLen 1)", /longbeard/.test(mood) && /pieceMoodHas\(mood, "longbeard"\) \? 1 : 0\.5/.test(mood), null);
   g.check("the old tally and final panels and the ending's \"Ever since\" card are gone from the Chapter 4 modules", !/l === "tally4"|l === "final"|id: "ever"/.test(now4));
   g.check("the ending opens its piece with the fallback pattern", /window\.SSQ\.beat\("ch4-end"\)/.test(now4));
 }

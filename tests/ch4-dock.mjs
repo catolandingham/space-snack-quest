@@ -8,6 +8,11 @@
  *   - the Port Bot sees him in its cone; SECURITY! comes; hiding again sends security away ("They lost you."),
  *   - out in the open when security arrives: the Port Bot's old line, the LOCKUP card with the old cause, TRY AGAIN starts
  *     that stretch again from his last can, and then it can be won,
+ *   - the wait is real (Brian, 2026-12-12): tapping the next can the moment he arrives in one is seen at every start time of the
+ *     lights, waiting in the can for the light to pass and then going is never seen, the dark gap to go in is long enough,
+ *     and the whole dock can be finished that way (singing and the gate included),
+ *   - what hunts him on the dock is the port's robots (Mops: "Port robots. Same kind as Stormtop. Fur sets them off."), no
+ *     troopers, no locals, no blue SEC guard,
  *   - SKIP closes the piece; after a SKIP before the talk the story plays the talk itself, so it is never lost,
  *   - the story goes on to the next beat (the stand) with the sneaky star when there was no catch,
  *   - every word the piece draws is a line the old dock already had, word for word (read from git),
@@ -36,17 +41,18 @@ const oldHas = (t) => {
 };
 // The talk's first line names the snack stand; its name comes from the game (window.SSQ.snack), never spelled here.
 const TALK_REST = [
-  "Home doesn't mean safe. Locals are scared of a Squatch. Troopers and searchlights lock you up.",
+  "Port robots. Same kind as Stormtop. Fur sets them off.", // Brian's approved line, 2026-12-12 (it replaces "Home doesn't mean safe. Locals are scared of a Squatch. Troopers and searchlights lock you up.")
   "I'll walk on ahead. Nobody looks twice at a goat.",
   "Trash cans. I'll use them on purpose.",
 ];
+const OLD_TALK = TALK_REST.slice(1); // (the other two lines are the old dock's, read from git below)
 const ZIP_HEAD = "Mars dock! The ", ZIP_TAIL = " stand's past the gate. Tuesdays. Three dozen.";
 const lines = readLines();
 const CAUSE = { light4: lines["19.13"], gate4: lines["19.14"] };
 const SAID = ["SECURITY!", "They lost you.", "WOOKIE?! IN THE LIGHT!", "Say CHEESE! Proof of a Wookiee!", "Squatch: sneak to the gate", "Squatch: run to the gate"];
-const LABELS = ["HIDE · trash can", "SING · song", "GATE", "→ CRATER ROW", "PORT", "ZIP", "SEC"];
+const LABELS = ["HIDE · trash can", "SING · song", "GATE", "→ CRATER ROW", "PORT", "ZIP"];
 const CHROME = ["NEXT", "SKIP", "TRY AGAIN", "LOCKUP", "Squatch", "Mops", "Zip", "Port Bot", "?", "!", "♪", "Z"];
-g.check("the old dock's own words are in the old files (read from git)", !!old4 && TALK_REST.concat(SAID, LABELS, [ZIP_HEAD.trim(), ZIP_TAIL.trim()]).every(oldHas), TALK_REST.concat(SAID, LABELS).filter((t) => !oldHas(t)));
+g.check("the old dock's own words are in the old files (read from git); the one new line is Brian's approved one", !!old4 && OLD_TALK.concat(SAID, LABELS, [ZIP_HEAD.trim(), ZIP_TAIL.trim()]).every(oldHas) && !oldHas(TALK_REST[0]), OLD_TALK.concat(SAID, LABELS).filter((t) => !oldHas(t)));
 g.check("the causes are the lines file's rows 19.13 and 19.14, the same as the old capture table", !!CAUSE.light4 && !!CAUSE.gate4 && oldCap.includes(CAUSE.light4) && oldCap.includes(CAUSE.gate4));
 
 const spyText = (page) =>
@@ -83,10 +89,12 @@ async function tapBig(page) {
 }
 const yellowCount = (page) =>
   sl(page, `(() => { const c = f.contentDocument.querySelector("canvas"); const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 16) if (Math.abs(d[i] - 255) < 14 && Math.abs(d[i + 1] - 207) < 18 && Math.abs(d[i + 2] - 51) < 30) n++; return n; })()`);
-// Would walking from where he is to target (0..2 a can, 3 the gate) touch a lit patch on the way? (the lights' own sweep)
-const clear = (page, target) => sl(page, `(() => { const S = a.S, D = a.D; const to = ${target} === 3 ? D.gate.at : D.cans[${target}]; const x = S.sq.x, y = S.sq.y; const T = Math.hypot(to.x - x, to.y - y) / a.T.squatchWalkSpeed + 0.3; for (let t = 0; t <= T; t += 0.02) { const q = Math.min(1, t / Math.max(0.01, T - 0.3)); const px = x + (to.x - x) * q, py = y + (to.y - y) * q; for (let i = 0; i < 3; i++) { const p = a.lightAt(i, S.lt + t); if (((px - p.x) / (p.rx + 12)) ** 2 + ((py - p.y) / (p.ry + 12)) ** 2 < 1) return false; } } return true; })()`);
+// Is it a good moment to go? Walk the path in the lights' own sweep and add up how long each light would be on him: the game
+// needs half a second of light on him to see him, so he is safe when every light touches him for well under that (a little
+// bigger patch than the drawn one, for the time a tap takes). Brian, 2026-12-12: this is the waiting, in the can, until it is true.
+const clear = (page, target) => sl(page, `(() => { const S = a.S, D = a.D; const to = ${target} === 3 ? D.gate.at : D.cans[${target}]; const x = S.sq.x, y = S.sq.y; const T = Math.hypot(to.x - x, to.y - y) / a.T.squatchWalkSpeed + 0.3; const ex = [0, 0, 0]; for (let t = 0; t <= T; t += 0.02) { const q = Math.min(1, t / Math.max(0.01, T - 0.3)), px = x + (to.x - x) * q, py = y + (to.y - y) * q; for (let i = 0; i < 3; i++) { const p = a.lightAt(i, S.lt + t); if (((px - p.x) / (p.rx + 6)) ** 2 + ((py - p.y) / (p.ry + 6)) ** 2 < 1) ex[i] += 0.02; } } return Math.max(...ex) < 0.3; })()`);
 async function goCan(page, i) {
-  for (let k = 0; k < 300 && !(await clear(page, i)); k++) await sleep(30);
+  for (let k = 0; k < 600 && !(await clear(page, i)); k++) await sleep(30);
   await tap(page, "can" + i);
   return waitFor(page, `a.S.sq.hidden && a.S.sq.at === ${i} && !a.S.sq.walk`, 8000);
 }
@@ -226,6 +234,56 @@ async function openDock(beforeGoto) {
   g.check("the LOCKUP cards drew both old causes", [CAUSE.light4, CAUSE.gate4].every((c) => drawn.some((t) => c.includes(t) && t.length > 8)), drawn);
   g.check("no page errors in the caught run", errors.length === 0, errors);
   await ctx.close();
+}
+
+// ---------- 2b. The wait is real: rushing from can to can is seen, waiting in the can and going in the dark gap is not ----------
+{
+  const { ctx, page, errors, up } = await openDock();
+  g.check("(wait run) the dock opens", up);
+  await readTalk(page, 4);
+  await waitFor(page, "a.S.step === 'play'", 9000);
+  // The real rules, the real core of the piece, run in the page with the clock under our control: a fresh core for every try,
+  // the lights started at a different moment each time (they run all the time while the talk is up, so any moment can happen).
+  const SIM = `(function () {
+    const dt = 1 / 60, D = D_SPOT, P = 2 * ((D.lights[0].x1 - D.lights[0].x0) / D.lights[0].speed + D.lights[0].wait);
+    const fresh = (T0) => { const c = dkMakeCore(TUNING, "Cakes"), S = c.S; S.lines.length = 0; S.secPeek.on = false; S.step = "play"; S.lt = T0; return c; };
+    const seenNow = (S) => !!S.guard || S.step === "caught";
+    // a hop is safe to start now when every light would be on him well under the half second it needs to see him (patch a little bigger than drawn)
+    const clear = (c, target) => { const S = c.S, to = target === 3 ? D.gate.at : D.cans[target], x = S.sq.x, y = S.sq.y, T = Math.hypot(to.x - x, to.y - y) / TUNING.squatchWalkSpeed + 0.3, ex = D.lights.map(() => 0);
+      for (let t = 0; t <= T; t += 0.02) { const q = Math.min(1, t / Math.max(0.01, T - 0.3)), px = x + (to.x - x) * q, py = y + (to.y - y) * q;
+        for (let i = 0; i < D.lights.length; i++) { const p = dkLightAt(i, S.lt + t); if (((px - p.x) / (p.rx + 6)) ** 2 + ((py - p.y) / (p.ry + 6)) ** 2 < 1) ex[i] += 0.02; } } return Math.max(...ex) < 0.3; };
+    const arrive = (c, i) => { const S = c.S; for (let t = 0; t < 12; t += dt) { c.tick(dt); if (seenNow(S)) return "seen"; if (!S.sq.walk && S.sq.hidden && S.sq.at === i) return "in"; } return "stuck"; };
+    // 1. rushing: tap the next can the moment he is in one (plus a short pause of 0, 0.25 and 0.5 seconds)
+    const rush = (T0, pause) => { const c = fresh(T0), S = c.S; c.tapCan(0); let r = arrive(c, 0); if (r !== "in") return r;
+      for (let i = 1; i < 3; i++) { for (let w = 0; w < pause; w += dt) { c.tick(dt); if (seenNow(S)) return "seen"; } c.tapCan(i); r = arrive(c, i); if (r !== "in") return r; } return "finished"; };
+    // 2. waiting: sit in the can until the way is clear, then go; at the last can sing, wait for the bot, go to the gate
+    const waited = (T0) => { const c = fresh(T0), S = c.S;
+      for (let i = 0; i < 3; i++) { let n = 0; while (!clear(c, i) && n++ < 60 * 40) { c.tick(dt); if (seenNow(S)) return "seen"; } if (!clear(c, i)) return "never clear"; c.tapCan(i); const r = arrive(c, i); if (r !== "in") return r; }
+      if (!c.sing()) return "no sing"; for (let t = 0; t < 12 && S.bot.state !== "listen"; t += dt) { c.tick(dt); if (seenNow(S)) return "seen"; } if (S.bot.state !== "listen") return "bot never listened";
+      if (!c.tapGate()) return "no gate"; for (let t = 0; t < 12; t += dt) { c.tick(dt); if (seenNow(S)) return "seen"; if (S.step === "arrive" || S.step === "done") return "finished"; } return "gate stuck"; };
+    // 3. the dark gap: for each hop, how long can he wait and still go safely (the longest run of safe starting moments)
+    const gap = (h) => { let best = 0, run = 0; const step = 0.05;
+      for (let T0 = 0; T0 < P * 2; T0 += step) { const c = fresh(T0), S = c.S; if (h >= 0) { const cn = D.cans[h]; Object.assign(S.sq, { x: cn.x, y: cn.y, at: h, hidden: true }); }
+        c.tapCan(h + 1); let ok = true; for (let t = 0; t < 8; t += dt) { c.tick(dt); if (S.guard) { ok = false; break; } if (!S.sq.walk) break; }
+        if (ok) { run += step; best = Math.max(best, run); } else run = 0; }
+      return +Math.min(best, P).toFixed(2); };
+    const out = { P: +P.toFixed(2), rush: { n: 0, seen: 0, finished: 0 }, wait: { n: 0, seen: 0, finished: 0, other: [] }, gaps: [gap(-1), gap(0), gap(1)] };
+    for (const pause of [0, 0.25, 0.5]) for (let T0 = 0; T0 < P; T0 += 0.1) { const r = rush(T0, pause); out.rush.n++; r === "seen" ? out.rush.seen++ : r === "finished" ? out.rush.finished++ : 0; }
+    for (let T0 = 0; T0 < P; T0 += 0.5) { const r = waited(T0); out.wait.n++; r === "seen" ? out.wait.seen++ : r === "finished" ? out.wait.finished++ : out.wait.other.push(r); }
+    return out; })()`;
+  const sim = await page.evaluate((code) => document.getElementById("ssq-piece").contentWindow.eval(code), SIM);
+  g.check("RUSHING: tapping the next can the moment he arrives (or a quarter or half second later) is seen at every start time of the lights, never finished", sim.rush.n > 100 && sim.rush.finished === 0 && sim.rush.seen === sim.rush.n, sim.rush);
+  g.check("WAITING: sitting in the can until the way is clear and then going is never seen, and the whole dock is finished every time (cans, singing, the gate)", sim.wait.n > 15 && sim.wait.seen === 0 && sim.wait.finished === sim.wait.n, sim.wait);
+  g.check("FAIR: on every hop the dark gap to go in lasts at least 2 seconds", sim.gaps.every((x) => x >= 2), sim.gaps);
+  g.check("no page errors in the wait run", errors.length === 0, errors);
+  await ctx.close();
+}
+
+// ---------- 2c. What hunts him is the port's robots: the Port Bot's own drawing, no blue SEC guard, no trooper or local words ----------
+{
+  const src = readFileSync(join(root, "pieces", "searchlight.html"), "utf8");
+  g.check("the guard is drawn with the Port Bot's own drawing (drawGateBot), not the old blue SEC human", /function ssSecDraw[\s\S]{0,600}drawGateBot\(/.test(src) && !/"SEC"/.test(src) && !/#3478f6", ctx\.fill\(\);[^\n]*\n[^\n]*SEC/.test(src));
+  g.check("no 'Locals are scared', troopers or searchlights-lock-you-up words are left on the dock", !/Locals are scared|Troopers and searchlights|Home doesn't mean safe/.test(src) && !/Locals are scared|Troopers and searchlights|Home doesn't mean safe/.test(readFileSync(join(root, "src", "modules", "ch4-game.js"), "utf8")));
 }
 
 // ---------- 3. SKIP before the talk: the story plays the talk itself, then the stand ----------
