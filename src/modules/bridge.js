@@ -10,6 +10,7 @@
  * load, the game must still run as it did.
  */
 import { createCh1Continue } from "./continue.js";
+import { createHandshakeAnytime } from "./handshake-anytime.js";
 import { eggWobble } from "./egg-run.js";
 import { markEggFound, eggsFound, resetEggs, keepEggs, putEggs, tapEggHint, hookEggFound } from "./egg-found.js";
 import { showChapterTally, syncChapterTally } from "./chapter-tally.js";
@@ -466,7 +467,12 @@ export function createBridge() {
       speechVoice.speak(b);
     },
     /** The title screen's Credits button (drawn by the older program's title) and a tap on it. See credits.js. */
-    credits: Object.freeze({ drawButton: drawCreditsButton, tap: creditsTap, shown: creditsShown }),
+    credits: Object.freeze({
+      // (the secret handshake's button rides the same two calls: it is drawn and tapped only once every handshake is found; handshake-anytime.js)
+      drawButton: (ctx) => (drawCreditsButton(ctx), api.handshakeAnytime && api.handshakeAnytime.draw(ctx)),
+      tap: (x, y) => creditsTap(x, y) || !!(api.handshakeAnytime && api.handshakeAnytime.tap(x, y)),
+      shown: creditsShown,
+    }),
     /** The voices under speech bubbles (tests read what played). See speech-voice.js. */
     speechVoice,
     /**
@@ -834,6 +840,7 @@ export function createBridge() {
     registerHitBalloon,
   };
   api.ch1Continue = createCh1Continue(api);
+  api.handshakeAnytime = createHandshakeAnytime(api); // the title's Secret Handshake button once all are found (handshake-anytime.js)
   watchShipTrip(api); // the ship between chapters (ship-trip.js): onShipOstrichSecret, and a watch on the music tick
   installPieceHost(api); // side pieces (piece-host.js): startPiece, drawn by the game's Squatch and Mops
   return Object.freeze(api);

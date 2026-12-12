@@ -3,19 +3,19 @@
 
 | Lines | Heading |
 | --- | --- |
-| 162–168 | # Master backlog |
-| 169–453 | ## Where main is (Chapter 1 redesign) |
-| 454–468 | ## Register |
-| 469–490 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 491–511 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 512–524 | ## Phase 2 (plan section 4, T13 to T18) |
-| 525–547 | ## Phase 1 (plan section 3, T5 to T12) |
-| 548–561 | ## SS40–SS44 |
-| 562–579 | ## Story rows |
-| 580–598 | ## Reset section |
-| 599–614 | ## Still open |
-| 615–618 | ## Chapter 1 replot, recorded and not built |
-| 619–869 | ## Changelog |
+| 163–169 | # Master backlog |
+| 170–454 | ## Where main is (Chapter 1 redesign) |
+| 455–469 | ## Register |
+| 470–491 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 492–512 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 513–525 | ## Phase 2 (plan section 4, T13 to T18) |
+| 526–548 | ## Phase 1 (plan section 3, T5 to T12) |
+| 549–562 | ## SS40–SS44 |
+| 563–580 | ## Story rows |
+| 581–599 | ## Reset section |
+| 600–615 | ## Still open |
+| 616–619 | ## Chapter 1 replot, recorded and not built |
+| 620–870 | ## Changelog |
 <!-- /section-index -->
 2026-12-12 (Chapter 3 finish, branch `feat/ch3-finish`, draft, do not merge until Brian says yes; stacked on #251 on #249): tally3 is page rows (`src/modules/chapter-tally.js`, no new words), `25-capture.js.orig` deleted, the pad's p1 hide and rover1 out of `src/game`, `tests/ch3-playthrough.mjs` added. Still open for Chapter 3: the pad (mug, log, ASK · Zip) is old engine code, the star table (rule S6), Leg 3's barrel line, `30-ch3.js` itself (40-ch4.js uses `go()`); see `docs/later/CH3-END-NOTE.md`.
 2026-12-11 (Chapter 3 ramp, branch `feat/ch3-ramp`, draft, do not merge until Brian says yes; stacked on `feat/ch3-temple`, PR #249): `src/modules/ch3-ramp.js` opens `pieces/ramp.html`, then Rope Rescue once, then the ramp's board part; the old ramp, float, cart and rope are out of `src/game` (178 lines net). capture-rule's four pad rover checks now run in the pad's first phase (the same change as PR #247). Open: Brian's yes on the catch timing, on catches restarting the sneak instead of LOCKUP, and on the pad and ramp drawing. Tests: `tests/ch3-ramp.mjs`.
@@ -66,6 +66,7 @@
 
 2026-12-12 (Chapter 4 stand, branch `feat/ch4-stand` on top of `feat/ch4-dock`, draft, do not merge until Brian says yes): the reunion at the stand is one piece, `pieces/ch4-stand.html` (`src/modules/ch4-stand.js`): the MISSING poster, the knock, five hugs each a tap, Dad's welcome and "Go wait in the van, Mops." Old lines word for word; story-pass lines 159, 160, 163, 164 and family art are PROPOSED for Brian. Tests: `tests/ch4-stand.mjs`.
 2026-12-12 (Chapter 4 dock, branch `feat/ch4-dock`, draft, do not merge until Brian says yes): Chapter 4 opens with its card and the Mars dock as one piece, `pieces/searchlight.html` (`src/modules/ch4-dock.js`): the old four lines, Mops wheels the crate to the gate, then Searchlight Sneak: three searchlights, three trash cans, SING sends the Port Bot away from the gate. A catch is the one capture rule with the old lines and causes; TRY AGAIN starts again from his last can. The old dock code is gone from `src/game`. On a preview, `?ch=4` opens it. Test: `tests/ch4-dock.mjs`. Docs match main: yes. Not yet played by a person.
+2026-12-12 (the secret handshake any time, branch `feat/handshake-anytime`, draft, do not merge until Brian says yes): once all 12 handshakes are found on a device the title screen shows a "Secret Handshake" button (PROPOSED words) that opens Grok's page stand-alone (its own menu with Forever) full screen, with a ✕ back to the title; fewer than all: nothing drawn. `side-games/handshake.html` unchanged. Code: `src/modules/handshake-anytime.js`; test: `tests/handshake-anytime.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (the secret handshake, PR #240 merged, then branch `feat/handshake-grok`, PR #241, draft, do not merge until Brian says yes): a double tap on Mops during Day 1's or pickup day's goodbye opens Grok's handshake game full screen on the morning's random not-yet-found move; when it is done the goodbye goes on. #240 had only played the moves back ("You didn't actually make it what grok built"). Also: ↺ during the Day 1 goodbye now replays its lines. Test: `tests/handshake-goodbye.mjs`. Docs match main: yes.
 2026-12-12 (Chapter 3 play, branch `cursor/ch3-play-40b0`, draft, do not merge until Brian says yes; stacked on the find): `pieces/zipriddles.html` and `pieces/roperescue.html`. Test: `tests/ch3-play.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 3 find, branch `cursor/ch3-found-40b0`, draft, do not merge until Brian says yes; stacked on Leg 2): `src/modules/ch3-found.js` opens `pieces/ch3-found.html`. Test: `tests/ch3-found.mjs`. Docs match main: yes. Not yet played by a person.
@@ -600,7 +601,7 @@ The pass drove wash 5, wash 1, `g1`, and unknown `g5`. The other checkpoint rows
 
 Live open questions are `docs/DECISIONS.md` §9 and `docs/old/OPEN-ASKS.md`. The leftovers from this older page:
 
-- The secret handshake, version 2 (open, not built): when every one of the 12 handshakes is found on a device, Grok's Forever mode (Simon Says, `playForever()` in `side-games/handshake.html`) becomes a mini-game that can be played anytime. Brian, 2026-12-11: "if someone gets all of them then it becomes a mini game that can be played anytime (would require multiple play through on same device)". The seam is `allHandshakesFound()` in `src/modules/handshake-goodbye.js`.
+- The secret handshake, version 2 (open, not built): when every one of the 12 handshakes is found on a device, Grok's Forever mode (Simon Says, `playForever()` in `side-games/handshake.html`) becomes a mini-game that can be played anytime. Brian, 2026-12-11: "if someone gets all of them then it becomes a mini game that can be played anytime (would require multiple play through on same device)". The seam is `allHandshakesFound()` in `src/modules/handshake-goodbye.js`. Built 2026-12-12 on `feat/handshake-anytime` (draft; see the changelog entry): the title screen's "Secret Handshake" button (PROPOSED words) opens the page stand-alone once all 12 are found; the open part is Brian's yes to the label.
 - The secret handshake, asks for Brian (2026-12-11): Day 2 has no handshake (Squatch answers asleep in bed); on pickup day Squatch is in the crate during the goodbye while Grok's page shows him standing; the 16 px tap margin round Mops and the ✕ that closes the page early are Claude's additions, for his yes.
 - The lobby's fur tuft (`lobbyTuft` in `src/game/10-ch1.js`, scene O4) still has the old brown look; every other tuft is the dark soft dust bunny Brian picked 2026-12-06 (C3). Redrawing it needs a module that takes over that scene's tuft, since `src/game/` may only shrink.
 

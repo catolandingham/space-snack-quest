@@ -10,12 +10,17 @@
  *     goodbye goes on exactly as before (the engine's cutIn holds the line while the page is up). A ✕ (top right, after 3 s)
  *     closes it early. Brian 2026-12-11: "Handshake doesn't work!!! You didn't actually make it what grok built" (the first
  *     version only played the moves back).
+ *   - Day 1 only: the window also covers his walk out (Brian, 2026-12-12: "Double clicking goat when he is walking out on morning 1
+ *     does nothing"): from the end of the goodbye lines, through the bucket butting and the walk to the door (morning.js steps
+ *     "butt" and "leave"), until he is out of it (the morning on "home", him hidden). A double tap then opens the same page; the walk
+ *     waits where it is while the page is up (morning.js reads egg.holding()) and goes on when it closes. A single tap in the walk
+ *     does nothing. Pickup day has no walk-out window: his walk there is the player's own, through several rooms, pushing the crate.
  *   - A single tap on Mops does what any tap on a line does, a moment later (after the double-tap window): the line goes on.
  *     Mops is drawn by the older program, so there is no wobble.
  *   - Which handshake: picked at random when the goodbye starts, from the ones this device has not found yet (all found: any),
  *     never one missed earlier this playthrough. Kept in the game-state field ch1Shake ({ day1, pickup }: { n, st }), st
  *     "open", "played" or "missed". The chapter reset clears it.
- *   - Miss it and it is gone: once the goodbye is over without the double tap (Mops on his way out), that morning's handshake is
+ *   - Miss it and it is gone: once the goodbye is over without the double tap and he is gone (out of the door on Day 1; on pickup day, once the lines are over), that morning's handshake is
  *     "missed". A ↺ that goes back to before the goodbye keeps the same pick open (kept in this module too: memo below).
  *   - A tap on Mops while a handshake is open never moves the line on at once: it waits out the double-tap window.
  *   - Found = the page gave its heart. Closed early with ✕: not found, and the morning's handshake is still open.
@@ -23,8 +28,9 @@
  *     secrets' own keys. They are not secrets on the scoreboard (no count, no word there changes).
  *   - Day 2: Squatch answers asleep in bed, and the moves need both of them standing, so Day 2 has no handshake.
  *   - The page is fetched once Chapter 1 is at home, so it comes from the cache at the goodbye. If it never loads (12 s), it closes.
- *   - VERSION 2 SEAM (not built; docs/MASTER-BACKLOG.md): allHandshakesFound() says when every handshake is found on this device,
- *     for the mini-game Brian asked for ("if someone gets all of them then it becomes a mini game that can be played anytime").
+ *   - VERSION 2 (handshake-anytime.js; docs/MASTER-BACKLOG.md): allHandshakesFound() says when every handshake is found on this device;
+ *     then the title screen shows a button that opens the page stand-alone ("if someone gets all of them then it becomes a mini game
+ *     that can be played anytime").
  */
 import { goodbyeFor } from "./goodbyes.js";
 import { eggDoubleTap, eggTapForget, EGG_DOUBLE_TAP } from "./egg-run.js";
@@ -81,6 +87,10 @@ export function handshakeChapterReset() {
 
 let keyFn = null; // the engine's ssqKey (the same key rule as every saved thing)
 const key = () => (keyFn ? keyFn(SAVE) : "ssq-" + SAVE);
+/** The title screen (handshake-anytime.js) asks before any frame has run: take the engine's key rule if none is set yet. */
+export function handshakeKeyFrom(fn) {
+  keyFn = keyFn || fn;
+}
 /** The handshakes found on this device (move numbers). */
 export function handshakesFound() {
   try {
@@ -148,6 +158,13 @@ export function createHandshakeGoodbye(bridge) {
     const st = e.get(day === "day1" ? "ch1Morning" : "ch1Pickup");
     return !!st && !!st.step && !BEFORE_BYE[day].includes(st.step);
   }
+  // Day 1 only: Mops is on his way out, from the end of the goodbye lines until he is out of the door (morning.js steps "butt", the
+  // bucket butting, and "leave", the walk to the door; after them the morning is on "home" and he is hidden). Pickup day has no
+  // such window: his walk there is the player's own, through several rooms, pushing the crate (pickup.js "push").
+  function walkOut(e, day) {
+    const st = day === "day1" && e.get("ch1Morning");
+    return !!st && (st.step === "butt" || st.step === "leave") && e.get("moPose") !== "hidden";
+  }
   function tick() {
     const e = E();
     if (!e) return;
@@ -180,7 +197,7 @@ export function createHandshakeGoodbye(bridge) {
       e.get("cur") === pending.cur && e.set("cur", null);
       pending = null;
     }
-    if (inWin(e, open)) return void (goneAt = null);
+    if (inWin(e, open) || walkOut(e, open)) return void (goneAt = null);
     goneAt == null && (goneAt = e.time());
     if (e.time() - goneAt < MISS_AFTER) return;
     // missed only when the goodbye really ended (Mops on his way out); a ↺ that went back before it keeps the pick open
@@ -255,11 +272,13 @@ export function createHandshakeGoodbye(bridge) {
       if (!open || step) return false;
       const s = shake(e)[open];
       // (no handshake this morning, or the pictures failed: a tap on Mops is an ordinary tap)
-      if (!s || s.st !== "open" || !isLine(e.get("cur"), open) || typeof document === "undefined") return false;
+      const walking = !isLine(e.get("cur"), open) && walkOut(e, open);
+      if (!s || s.st !== "open" || !(isLine(e.get("cur"), open) || walking) || typeof document === "undefined") return false;
       const b = mopsBox(e);
       // (his whole drawing, and a finger's width round it: during the goodbye nothing else on the floor takes taps)
       if (!(x >= b.x0 - SHAKE_FINGER && x <= b.x1 + SHAKE_FINGER && y >= b.y0 - SHAKE_FINGER && y <= b.y1 + SHAKE_FINGER)) return false;
-      if (eggDoubleTap(e, "shake") !== "double") return ((pending = { at: e.time(), cur: e.get("cur") }), true);
+      // (a single tap in the walk has no line to move on: it does nothing, and the walk goes on)
+      if (eggDoubleTap(e, "shake") !== "double") return (walking || (pending = { at: e.time(), cur: e.get("cur") }), true);
       pending = null;
       const day = open,
         n = s.n;
@@ -283,6 +302,8 @@ export function createHandshakeGoodbye(bridge) {
       return true;
     },
     running: () => !!step,
+    /** True while the page is up: morning.js holds Mops's walk-out still then (and he goes on when it closes). */
+    holding: () => !!step,
     /** Tests: the page now open, or null. */
     frame: () => frame,
     /** Tests: what happened, the day's goodbye up now, and the found list. */

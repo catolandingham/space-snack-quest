@@ -1663,7 +1663,7 @@ export function createEvening(bridge) {
     // the sleepwalker shuffles while the walk to the bin is on (and stands still once someone has seen Squatch)
     r === "hangar" && s.step === "bin" && ((s.sleeper = s.sleeper || newSleeper()), s.alarm || sleeperTick(s.sleeper, dt));
     r === "hall" && s.step === SNACKER.step && ((s.snacker = s.snacker || newSnacker()), s.alarm || snackerTick(s.snacker, dt, () => sound.effect("hide")));
-    // Bob plays A♥ K♥ in the card-night cutaway: when they land, play the approved lines over the picture
+    // The bartender's seat plays A♥ K♥ in the card-night cutaway: when they land, play the approved lines over the picture
     if (pokerLiftTick(dt)) {
       const cur = e.current();
       if (cur && cur.k === "cutaway" && cur.id === POKER_ID) {
@@ -2414,14 +2414,14 @@ export function createEvening(bridge) {
     }
     // card night at the bar counter (the witness, once he has seen Squatch, runs to the alarm; the others stay)
     if (s.step === SNACKER.step && s.snacker) {
-      // cover the picture's stacked lower stool, then stamp it at Lou's new seat, further south
+      // cover the picture's stacked lower stool, then stamp it at the guest's new seat, further south
       extra.push({ y: 1, f: () => cardNightHideOldLowStool(ctx0) });
       extra.push({ y: CARD_NIGHT.stoolLow.y - 0.01, f: () => cardNightPaintLowStool(ctx0) });
       extra.push({ y: CARD_NIGHT.propsY, f: () => drawCardNightProps(ctx0) });
       const people = [];
-      const bobRunning = !!(a && a.w.id === "snacker-bob");
-      // after Bob, paint the vertical counter in front of only his west edge (the part under the bar)
-      !bobRunning && extra.push({ y: CARD_NIGHT.behind.y + 0.5, f: () => drawCardNightBar(ctx0, hallPic) });
+      const bartenderRunning = !!(a && a.w.id === "snacker-bartender");
+      // after the bartender, paint the vertical counter in front of only his west edge (the part under the bar)
+      !bartenderRunning && extra.push({ y: CARD_NIGHT.behind.y + 0.5, f: () => drawCardNightBar(ctx0, hallPic) });
       for (const q of CARD_PLAYERS) {
         const at = a && a.w.id === q.id ? a.w : { x: q.x, y: q.y };
         const running = !!(a && a.w.id === q.id);
@@ -2906,9 +2906,9 @@ export function createEvening(bridge) {
     start,
     startStorm,
     /**
-     * A poke on Bob's peeking card edges in the card-night cutaway (Brian 2026-11-29, v7b): after Lou and the
-     * guard have shoved all in, a poke shoves Bob's stack in first, then his cards flip and slide onto the felt
-     * as A♥ K♥. The guard, then Lou, say the two approved lines. No yellow, no pulse. A miss, or a poke before
+     * A poke on the peeking card edges of the bartender's seat in the card-night cutaway (Brian 2026-11-29, v7b): after the guest and the
+     * guard have shoved all in, a poke shoves the seat's stack in first, then its cards flip and slide onto the felt
+     * as A♥ K♥. The guard, then the guest, say the approved lines. No yellow, no pulse. A miss, or a poke before
      * the shove finishes, does nothing. If nobody pokes, the picture auto-closes and the find stays unfound.
      */
     pictureTap(x, y) {

@@ -72,7 +72,7 @@ const away = { x: GUARD.x - CARD_NIGHT.cards.x, y: GUARD.y - CARD_NIGHT.cards.y 
 const behindPts = [35, 55, 80, 110].map((d) => [GUARD.x + (away.x / alen) * d, GUARD.y + (away.y / alen) * d]);
 const behindHit = sample.filter((c) => behindPts.some(([x, y]) => inBeam(c, x, y))).length;
 g.check("3. going round behind him is never inside his beam, at any moment of the clock", behindHit === 0, { behindHit, behindPts });
-g.check("3. the card-night cones come from snackerCones, which gives the guard this beam (and Lou and Bob their own, near-only)", (() => { const cs = snackerCones(p, coneFrom, SIZE); const gc = cs.find((c) => c.id === "snacker-guard"); return gc.busy === true && gc.beam === true && cs.filter((c) => c.id !== "snacker-guard").every((c) => c.nearOnly && !c.busy); })(), "");
+g.check("3. the card-night cones come from snackerCones, which gives the guard this beam (and the guest and the bartender their own, near-only)", (() => { const cs = snackerCones(p, coneFrom, SIZE); const gc = cs.find((c) => c.id === "snacker-guard"); return gc.busy === true && gc.beam === true && cs.filter((c) => c.id !== "snacker-guard").every((c) => c.nearOnly && !c.busy); })(), "");
 
 // 4. one obstacle per walk: backhall has only card night
 const ev = readFileSync(join(root, "src", "modules", "evening.js"), "utf8");
@@ -94,6 +94,6 @@ const live = await page.evaluate(() => {
   const cones = (B.debug().drew || {}).cones || [];
   return { ids: cones.map((c) => c.id).sort(), guard: cones.find((c) => c.id === "snacker-guard") || null, step: n.ch1Evening.step };
 });
-g.check("4. in the game, on backhall, the only cones are the three card players' (and the guard's beam is drawn although Squatch is far away)", live.step === "backhall" && live.ids.every((id) => ["snacker", "snacker-bob", "snacker-guard"].includes(id)) && !!live.guard && live.guard.show > 0, live);
+g.check("4. in the game, on backhall, the only cones are the three card players' (and the guard's beam is drawn although Squatch is far away)", live.step === "backhall" && live.ids.every((id) => ["snacker", "snacker-bartender", "snacker-guard"].includes(id)) && !!live.guard && live.guard.show > 0, live);
 g.check("no page errors", errors.length === 0, errors.slice(0, 3));
 await g.finish("card-night");

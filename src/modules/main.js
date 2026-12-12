@@ -69,7 +69,7 @@ createEggKick(bridge);
 createHandshakeGoodbye(bridge);
 createEggDrawing(bridge);
 createEggPip(bridge);
-// Card night's poke on Bob's peeking cards (evening.js pictureTap). A tap on an open picture reaches the eggs first, so
+// Card night's poke on the bartender's peeking cards (evening.js pictureTap). A tap on an open picture reaches the eggs first, so
 // the poke rides that hook (the morning close-up's own tap hook left src/game with the beard squeeze, PR #123).
 bridge.addEgg({ id: "cards-poke", tapAt: (e, x, y) => ch1Evening.pictureTap(x, y), running: () => false, drawn: () => null });
 bridge.addEgg(homeLooks.tap);

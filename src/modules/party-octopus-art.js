@@ -123,3 +123,42 @@ export function drawHug(ctx, g, sq, sk, adult, t, h) {
     ctx.restore();
   }
 }
+
+/**
+ * The octopus sitting at card night (snacker.js, card-night-cutaway.js): his approved head, hat and collar, his arms
+ * hanging as in the picture and swaying a little, and any arms in `tips` posed. `tips` maps an arm number (0 to 5,
+ * left to right) to where its tip goes: `{ x1, y1, bend, over, skip }`, `over` drawing that arm on top of his face and `skip` leaving it out (the caller draws it later with drawOctopusArm). Nothing about
+ * how he looks changes; only where his own arms are. Standing at feet (x, y), `adult` tall like the teal guest.
+ * Returns false when his picture is not ready.
+ */
+export function drawOctopusPosed(ctx, guestArt, id, x, y, adult, t, tips = {}) {
+  const k = adult / TEAL_PX,
+    pose = (i) => {
+      const a = armAt(i, x, y, adult, 0.09, t, 0),
+        o = tips[i];
+      return o ? { x0: a.x0, y0: a.y0, x1: o.x1, y1: o.y1, bend: o.bend || 0, over: !!o.over, skip: !!o.skip } : { ...a, over: false };
+    };
+  ctx.save();
+  for (let i = 0; i < ARMS.length; i++) {
+    const p = pose(i);
+    if (!p.over && !p.skip) arm(ctx, k, p.x0, p.y0, p.x1, p.y1, p.bend);
+  }
+  ctx.restore();
+  const ok = guestArt.drawTop(ctx, id, x, y, adult, t, PIC.cut);
+  ctx.save();
+  for (let i = 0; i < ARMS.length; i++) {
+    const p = pose(i);
+    if (p.over) arm(ctx, k, p.x0, p.y0, p.x1, p.y1, p.bend);
+  }
+  ctx.restore();
+  return ok;
+}
+
+/** Where arm `i` joins him (feet at (x, y), `adult` tall): the start of a posed arm. */
+export function octopusArmRoot(i, x, y, adult) {
+  const a = armAt(i, x, y, adult, 0, 0, 0);
+  return { x: a.x0, y: a.y0 };
+}
+
+/** One picture pixel in game pixels, with `adult` the teal guest's height: the octopus's own unit. */
+export const octopusUnit = (adult) => adult / TEAL_PX;

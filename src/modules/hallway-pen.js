@@ -8,15 +8,17 @@
  * (party-watch.js coneFrom, bay-watch.js SIGHT: the same shape, size, colours and catch rule), starting at his red light.
  * The crates trap his body, not his eyes: the cone reaches over them into the hall. Facing the top crates he looks into the
  * hall and the cone covers part of the path; facing the right wall, the bottom edge or the left crates, the path is safe.
- * On the way back the same night (escape steps tohall and tobar) a janitor stands by the pen laughing at him. He leans toward
+ * On the way back the same night (escape steps tohall and tobar) a guard stands by the pen laughing at him (Brian 2026-12-12: the
+ * three alien janitors left on their ship in the loading bay six days earlier, so it is the party's security guard,
+ * party-art.js LOOKS.guard, not Lou; the object is still called `janitor` in this file). He leans toward
  * the crates and says the one approved line, then keeps looking at the robot, and every so often glances down the hall
  * (a steady rhythm, his own standard cone). Squatch rolls into a ball (ROLL · ball) to get past him while timing the robot's
- * cone too: a ball is never seen. The janitor is Lou, the game's alien janitor (alien-workers.js), drawn at the hallway's
- * grown-up height, so he is taller than Squatch.
- * Nothing decorative: the crates, the robot, the janitor.
+ * cone too: a ball is never seen. The guard is the game's own guard drawing (party-art.js drawPerson, LOOKS.guard), drawn at the
+ * hallway's grown-up height, so he is taller than Squatch.
+ * Nothing decorative: the crates, the robot, the guard.
  */
 import { LOCKED_LOOK, lookRound, lookFill } from "./locked-look.js";
-import { alienWorkerHeadTop } from "./alien-workers.js";
+import { LOOKS } from "./party-art.js";
 import { bodyPoints, SIGHT } from "./bay-watch.js";
 import { distToCone } from "./party-watch.js";
 
@@ -58,14 +60,18 @@ export const PEN = Object.freeze({
     Object.freeze({ id: "wall-bottom", hall: false, a: Math.PI / 2, at: Object.freeze({ x: 826, y: 604 }) }),
     Object.freeze({ id: "crates-left", hall: false, a: Math.PI - 0.85, at: Object.freeze({ x: 806, y: 560 }) }),
   ]),
-  // the janitor
+  // the guard who stands by the pen (key kept: `janitor`)
   janitor: Object.freeze({
     id: "pen-janitor",
-    who: "lou",
+    who: "guard", // (Lou until 2026-12-12; the speaker name the game already has for him is "Guard")
+    look: LOOKS.guard,
+    tall: 1.02, // drawn 1.02 times the hallway's grown-up height, as the party's guards are
     x: 640,
     y: 415,
     line: "janitor-tease",
     sayAfter: 0.8, // seconds after he is in the picture before he says it
+    line2: "janitor-swap", // and, once the first has been up long enough to read, this one (same speaker, same ear style)
+    gap2: 4.1, // seconds from the first line to the second: the engine keeps an overheard line up 1.4 s plus 0.035 s a letter (3.1 s for the first), plus a breath
     aim: Object.freeze({ x: 760, y: 300 }), // where his glance goes: up and to the right across the strip above the crates, from beside the crates, so a clear lane runs between him and the back wall
     // ONE TIMED PUZZLE (Brian 2026-11-29: "timing cones in hallway so there's a small window to run thru"; "Lou needs to be higher
     // up so his cone reaches other side of hallway"): his clock is the robot's. The strip above the crates (feet y 256 to 450,
@@ -83,7 +89,7 @@ export const PEN = Object.freeze({
 
 /** A fresh state (kept on the escape's own state, so ↺ and the chapter reset clear it). */
 export function newHallPen() {
-  return { t: PEN.start, j: 0, sync: "", said: false, caught: "", rw: { seenT: 0 }, jw: { seenT: 0 }, bumps: 0 };
+  return { t: PEN.start, j: 0, sync: "", said: false, said2: false, sayT: 0, caught: "", rw: { seenT: 0 }, jw: { seenT: 0 }, bumps: 0 };
 }
 
 const penEase = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
@@ -205,9 +211,14 @@ export function drawPenRobot(ctx, drawRobot, r, k, t) {
   ctx.restore();
 }
 
-/** Where the janitor's bubble points: over his head. */
+/** How many game pixels above his feet the top of the guard's head (his cap) is, drawn for a grown-up `adult` tall (party-art.js: the cap's top is 104 units up). */
+export function janitorHeadTop(adult) {
+  return (PEN.janitor.tall * adult * 104) / 100;
+}
+
+/** Where the guard's bubble points: over his head. */
 export function janitorHead(adult) {
-  return { x: PEN.janitor.x, y: PEN.janitor.y - alienWorkerHeadTop(PEN.janitor.who, adult) - 4 };
+  return { x: PEN.janitor.x, y: PEN.janitor.y - janitorHeadTop(adult) - 4 };
 }
 
 /** The floor's back edge (the wall's foot): cones lie on the floor, never up the wall (Brian, 2026-11-29). */
