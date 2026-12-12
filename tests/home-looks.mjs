@@ -24,6 +24,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { startGame, toHomeAlone, root } from "./game-page.mjs";
 import { HOME_LOOK_LINES, homeLookLine } from "../src/modules/home-looks-lines.js";
+import { SNACK } from "../src/modules/snack-name.js";
 import { CRATE_POOP } from "../src/modules/egg-crate-art.js";
 import { BUCKET_TAP } from "../src/modules/egg-bucket.js";
 
@@ -34,7 +35,7 @@ await page.evaluate(() => window.__ss.lockedReady);
 // ---- the words and the module's rules (static)
 const src = readFileSync(join(root, "src", "modules", "home-looks.js"), "utf8");
 g.check("every line Brian approved is word for word, the button words have his yes (Yes to both, 2026-11-30), and the bucket's line is dropped", homeLookLine("sq-poster") === "Mops made a sign. Like I could forget." && homeLookLine("sq-tv") === "Mops says too much TV makes your fur flat." && homeLookLine("sq-speaker") === "It talks all day. Never says hi to me." && homeLookLine("sq-desk") === "Homework. Later. Much later." && homeLookLine("sq-label") === "Fragile. I ain't fragile!" && homeLookLine("sq-chart-2") === "None are like the one from my crate." && /^My .+ chart\. Every kind I've tried\.$/.test(homeLookLine("sq-chart-1")) && HOME_LOOK_LINES.filter((l) => l.who === "sq" && l.id !== "sq-tin").every((l) => l.status === "approved" && /2026-11-30/.test(l.source)) && HOME_LOOK_LINES.filter((l) => l.who === "button" && l.id !== "button-chart" && l.id !== "button-tin").every((l) => l.status === "approved" && /Yes to both/.test(l.source)) && homeLookLine("button-chart") === "LOOK · chart" && !HOME_LOOK_LINES.some((l) => /bucket/.test(l.id)), HOME_LOOK_LINES);
-g.check("the tin's line is Brian's pick 1 (2026-12-08), word for word with the snack's name; LOOK · tin is approved (Yes, LOOK · tin)", homeLookLine("sq-tin") === "Mops's emergency Stars Cakes!" && HOME_LOOK_LINES.find((l) => l.id === "sq-tin").status === "approved" && /2026-12-08/.test(HOME_LOOK_LINES.find((l) => l.id === "sq-tin").source) && /1, 2, 13, 14, 16/.test(HOME_LOOK_LINES.find((l) => l.id === "sq-tin").source) && homeLookLine("button-tin") === "LOOK · tin" && HOME_LOOK_LINES.find((l) => l.id === "button-tin").status === "approved" && /Yes, LOOK · tin/.test(HOME_LOOK_LINES.find((l) => l.id === "button-tin").source), HOME_LOOK_LINES.filter((l) => /tin/.test(l.id)));
+g.check("the tin's line is Brian's pick 1 (2026-12-08), word for word with the snack's name; LOOK · tin is approved (Yes, LOOK · tin)", homeLookLine("sq-tin") === `Mops's emergency ${SNACK.name}!` && HOME_LOOK_LINES.find((l) => l.id === "sq-tin").status === "approved" && /2026-12-08/.test(HOME_LOOK_LINES.find((l) => l.id === "sq-tin").source) && /1, 2, 13, 14, 16/.test(HOME_LOOK_LINES.find((l) => l.id === "sq-tin").source) && homeLookLine("button-tin") === "LOOK · tin" && HOME_LOOK_LINES.find((l) => l.id === "button-tin").status === "approved" && /Yes, LOOK · tin/.test(HOME_LOOK_LINES.find((l) => l.id === "button-tin").source), HOME_LOOK_LINES.filter((l) => /tin/.test(l.id)));
 g.check("the module draws no yellow: no goal outline, no chip of its own, only the soft white glow", !/drawGoalOutline|OUTLINE|markGoal|ch1Chip|strokeStyle/.test(src) && /drawNamedGlow/.test(src));
 
 // Moves the game on with the frame loop held (taps are real; time is the test's).

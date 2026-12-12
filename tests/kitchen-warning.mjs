@@ -13,8 +13,8 @@ import { setState } from "./chapter-states.mjs";
 const g = await startGame({ port: 8795, name: "kitchen-warning" });
 const lines = readLines();
 const { page, errors } = await g.open("?ch=2");
-// A spot on the window frame's left side, in canvas pixels; dark (#2c3544) when Gloop is not coming.
-const FRAME = [503, 150];
+// A spot on the window frame's top edge, in canvas pixels; dark (#2c3544) when Gloop is not coming. (Not the left side: Gloop's idle arm and hand are drawn across it, 2026-12.)
+const FRAME = [650, 50];
 const pixel = () =>
   page.evaluate(([x, y]) => {
     window.__ss.drawFrame();
