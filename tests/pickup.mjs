@@ -79,7 +79,7 @@ const run = await page.evaluate(
         if (sl && sl.place === "hold" && sl.ripAt >= 0 && sl.ripAt != null) {
           ss.drawFrame();
           const r = d().drew || {};
-          r.rip != null && (out.ripSeen = out.ripSeen || []).push({ k: r.rip, costume: !!n.costumeOn, drawn: r.costume, said: out.said[out.said.length - 1], red: redNow() });
+          r.rip != null && (out.ripSeen = out.ripSeen || []).push({ crew: r.crew, sq: { x: Math.round(n.sq.x), y: Math.round(n.sq.y) }, k: r.rip, costume: !!n.costumeOn, drawn: r.costume, said: out.said[out.said.length - 1], red: redNow() });
         }
         if (n.cur) {
           n.cur.k === "panel" && n.cur.id === "tally" && (out.tally = true);
@@ -378,6 +378,10 @@ g.check("61 (r6 9:15, F): the crew member walks down the stairs (\"Out of the wa
   g.check("61 (the rip, Brian 2026-12-11): \"Nice try.\", \"Hold still, goat.\", \"My disguise!\", \"That is no goat. Found him.\", then \"You can stay, goat.\" and \"He's with me.\", each its own line, in order; no plain \"Found him.\"", at.every((i, k) => i >= 0 && (k === 0 || i === at[k - 1] + 1)) && !run.said.includes("Found him.") && by["crew-hold-still"] === "ups" && by["sq-my-disguise"] === "sq" && by["crew-no-goat"] === "ups", { at, by });
   const rs = run.ripSeen || [], rl0 = run.ripLines || {};
   g.check("61 (the rip): after \"Hold still, goat.\" the hold draws the jacket, boomerangs and beard in the air (the game's own pieces, pickup-rip.js), flying off over several frames", rs.length >= 3 && rs.some((r) => r.k > 0.2 && r.k < 0.9) && rs.some((r) => r.k < 0.6 && r.red > ((rl0[W["sq-my-disguise"]] || {}).red || 0) + 15) && rs.every((r) => r.said === W["crew-hold-still"]) && /drawSquatchJacket/.test(readFileSync(M("pickup-rip.js"), "utf8")) && /drawBoomerang/.test(readFileSync(M("pickup-rip.js"), "utf8")) && /drawGoatBeard/.test(readFileSync(M("pickup-rip.js"), "utf8")), rs);
+  // (Brian 2026-12-11) the crew walks to Squatch's side first, stays within about 90 px of him through the rip, and no piece flies toward him
+  const { RIP_PIECES, drawRipPieces } = await import(M("pickup-rip.js"));
+  const near = rs.length > 0 && rs.every((r) => r.crew && Math.hypot(r.crew.x - r.sq.x, r.crew.y - r.sq.y) <= 90 && r.crew.x < r.sq.x);
+  g.check("61 (the rip): the crew stands beside Squatch (within 90 px, on his left) during the rip, and every piece flies up and away from him (to the right), none toward him", near && RIP_PIECES.every((p) => p.to.x > 0 && p.to.y < 0) && RIP_PIECES[0].id === "beard", { near, last: rs[rs.length - 1] });
   const rl = run.ripLines || {};
   const line = (id) => rl[W[id]] || {};
   g.check("61 (the rip): dressed at \"Hold still, goat.\"; from the rip on the costume is off and the hold draws him plain (\"My disguise!\", \"Found him.\", \"Then you're both off.\"), and it stays off through the tally card", line("crew-hold-still").costume === true && line("crew-hold-still").drawn === true && rs.length > 0 && rs.every((r) => r.costume === false && r.drawn === false) && ["sq-my-disguise", "crew-no-goat", "crew-both-off"].every((id) => line(id).costume === false && line(id).drawn === false) && run.tallyCostume === false && run.costumeAfter === false, { rl, tally: run.tallyCostume, after: run.costumeAfter });

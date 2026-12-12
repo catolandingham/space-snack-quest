@@ -1571,6 +1571,9 @@ export function createPickup(bridge) {
       // disguise off him. The jacket, the two boomerangs and the beard fly away (pickup-rip.js, the game's own
       // drawings) and the costume switch goes off for the rest of the chapter, the tally card included. "Nice try." is
       // already said at the bleat (#133), so it is not said twice here. Each line waits for a tap.
+      // he steps over to Squatch's side first (walk only, no extra tap), so the disguise comes off him, away from the crew
+      crewTo(PK_HOLD.crewRip),
+      e.run(() => (L().crewAt.f = 1)),
       ...sayP("ups", "crew-hold-still"),
       e.run(() => (e.set("costumeOn", false), (L().ripAt = e.time()), (L().t0 = 0), sfx("grab"))),
       wait(PK_PACE.rip),
@@ -1579,7 +1582,7 @@ export function createPickup(bridge) {
       ...sayP("ups", "crew-no-goat"),
       ...sayP("ups", "crew-stay"),
       // Mops steps between them
-      ...bridgeWalk("mops", [{ x: PK_HOLD.crate.x - 30, y: PK_HOLD.crate.y + 40 }]),
+      ...bridgeWalk("mops", [{ x: PK_HOLD.crate.x - 60, y: PK_HOLD.crate.y + 40 }]),
       e.run(() => e.face("mops", -1)),
       ...sayP("mops", "mops-with-me"),
       e.run(() => storyHeart("pk-with-me") && (L().heartsAt = e.time())),
@@ -2617,6 +2620,8 @@ export function createPickup(bridge) {
       if (room === "office" && who === "robot") return { x: 280, y: PK_OFFICE.standY - adultPxFor("office") * 1.15 };
       if (room === "office" && who === "official") return l.cu === "tape" ? { x: 480, y: 640 } : { x: 430, y: PK_OFFICE.standY - adultPxFor("office") * 1.15 };
       if (room === "hangar" && l.place === "hold" && who === "ups") return l.crewAt ? { x: l.crewAt.x, y: l.crewAt.y - adultPxFor("hangar") * (PK_HOLD.crewK + 0.15) } : { x: 120, y: 120 };
+      // beside the crew (the rip): Squatch's bubble rides high and to his right so it never covers the crew's face
+      if (room === "hangar" && l.place === "hold" && who === "sq" && l.crewAt && !l.cu) return { x: e.pos("sq").x + 70, y: l.crewAt.y - adultPxFor("hangar") * (PK_HOLD.crewK + 0.15) };
       // over a close-up (the snip, the dress-up, the plate, the drawing, the peel): the bubbles go along the bottom
       if (l.cu && (who === "sq" || who === "mops")) return { x: who === "sq" ? 330 : 630, y: 640 };
       return null;
