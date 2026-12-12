@@ -89,7 +89,7 @@ import { setRoomEngine, roomWaypoint, walkerSolids, freeSpot, homeDepthItems, ho
 // ("taught": the zoom-in cards already shown this play-through, the engine's teach() set; the party's stare card,
 // Brian 2026-11-28, shows once like every teach card)
 export const ROLL_GOALS = Object.freeze(["Squatch: roll up!", "Squatch: roll into a ball by the vent"]);
-export const BEAT_WRITES = Object.freeze(["ch1Rolled", "ch1Morning", "ch1PartyNow", "ch1HomeMorning", "ch1MopsGift", "ch1Lunch", "ch1Bay", "ch1Evening", "ch1Sneak", "ch1Step", "cur", "q", "ch1Chip", "ctrl", "scene", "act", "sqPose", "moPose", "sqLift", "zzz", "wardrobe", "ch1Crayon", "ch1Brochure", "ch1Paw", "ch1Signed", "ch1Mailed", "ch1PinkSucked", "ch1Lights", "ch1D", "ch1Escape", "ch1Night", "ch1DidBall", "ch1Journey", "ch1Pickup", "costumeOn", "ch1Ship", "ch1Office", "ch1Keepsake", "ch1Eggs", "taught", "walkTo"]);
+export const BEAT_WRITES = Object.freeze(["ch1Rolled", "ch1Morning", "ch1PartyNow", "ch1HomeMorning", "ch1MopsGift", "ch1Lunch", "ch1Bay", "ch1Evening", "ch1Sneak", "ch1Step", "cur", "q", "ch1Chip", "ctrl", "scene", "act", "sqPose", "moPose", "sqLift", "zzz", "wardrobe", "ch1Crayon", "ch1Brochure", "ch1Paw", "ch1Signed", "ch1Mailed", "ch1PinkSucked", "ch1Lights", "ch1D", "ch1Escape", "ch1Night", "ch1DidBall", "ch1Journey", "ch1Pickup", "costumeOn", "ch1Ship", "ch1Office", "ch1Keepsake", "ch1Eggs", "ch1Shake", "taught", "walkTo"]);
 // (cur and q: SKIP leaves out the steps of a stretch, skip.js dropSteps)
 // (walkTo: a tap's walk, started by the reach rule's taps, act-spot.js; fix 33, Brian 2026-11-28)
 
