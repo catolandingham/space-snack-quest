@@ -74,7 +74,7 @@ export const photoActive = (p) => !!p.shot && p.shot.phase !== "done";
 // (Brian 2026-11-26, #46: stepping in before the 3-2-1 gets him seen, so JOIN · photo comes with the count)
 export const photoOpen = (p) => !!p.shot && p.shot.phase === "count" && !p.shot.in;
 /** True while the camera tourist's tripod stands in the hall (it stands beside him from the party's floor on; he carries it for the photo). */
-export const tripodOut = (p) => p.scene === "P6" || !!p.shot;
+export const tripodOut = () => true;
 /** True while the photo moment has begun but the Croc Boys are still on the stage (before they step down). */
 export const bandOnStageForPhoto = (p) => !!p.shot && ["pose", "call", "camera"].includes(p.shot.phase);
 /** True while the Croc Boys pose on the stage (arms up). */

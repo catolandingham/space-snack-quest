@@ -380,7 +380,7 @@ export function createParty(bridge) {
       const p = base(id, { phase: "end", flyer: "bed" });
       partyOutfitChosen(p.outfit) || (p.outfit = { ...JUMP_OUTFIT });
       bandOn(p);
-      Object.assign(p, { lostPieces: (was.lostPieces || []).slice(), song: 2, done: was.done || {}, snacks: was.snacks || null, flying: [], fallen: (was.fallen || []).slice(), guardCameHome: !!was.guardCameHome });
+      Object.assign(p, { lostPieces: (was.lostPieces || []).slice(), song: 2, done: was.done || {}, snacks: was.snacks || null, shot: was.shot || null, flying: [], fallen: (was.fallen || []).slice(), guardCameHome: !!was.guardCameHome });
       save(p);
       // "Keep going" from its start: under the bed, Mops in the room, the guard gone; then the talk
       if (id === "P8a") return afterAlarm.startKeep(p);

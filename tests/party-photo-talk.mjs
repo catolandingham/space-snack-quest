@@ -98,7 +98,7 @@ g.check("the old 'seen for standing in the gap' rule stays out", !("photoSeen" i
   await sleep(500);
   let s = await st(page);
   g.check("far from everyone: no TALK button, no chip, no glow, no photo", !s.act.startsWith("TALK") && !s.chip && !s.ring && !s.now.shot, [s.act, s.chip, s.ring, s.now.shot]);
-  g.check("the tourist stands in the hall with his tripod from the start", await page.evaluate(() => !!window.__ss.op.ch1PartyNow.people.camera) && photo.tripodOut({ scene: "P6" }));
+  g.check("the tourist stands in the hall with his tripod from the start", await page.evaluate(() => !!window.__ss.op.ch1PartyNow.people.camera) && photo.tripodOut({}));
   await nearCamera(page);
   s = await until(page, (q) => q.act === "TALK · camera tourist", 3000);
   g.check("standing close to the camera tourist: TALK · camera tourist", !!s, s && s.act);
@@ -172,6 +172,10 @@ const run = async (join_) => {
   const e = await until(page, (q) => !q.polaroid && q.now.shot && q.now.shot.phase === "done", 25000);
   g.check("a tap closes it, everyone walks back, and it is done: done.photo, band playing, he has control", !!e && e.now.done.photo === true && e.ctrl && (await bandOn(page)) === true, e && [e.now.done, e.ctrl]);
   g.check("it paid no stars", e.stars === r.before.stars, [r.before.stars, e.stars]);
+  await page.evaluate(() => window.SSQ.beat("ch1-party").restart());
+  await sleep(600);
+  const kept = await st(page);
+  g.check("↺ after the photo keeps it: done, and the Polaroid he is in is still on record for Mops", kept.now.done.photo === true && kept.now.shot && kept.now.shot.phase === "done" && kept.now.shot.got === true, [kept.now.done, kept.now.shot]);
   await nearCamera(page);
   await holdStill(page);
   await sleep(600);

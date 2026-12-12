@@ -88,6 +88,8 @@ export function createFreePlay(h) {
       flash: 0,
       shake: 0,
       flyer: "bed",
+      // the photo, once taken (done, with whether he is in it), is kept by a restart: Mops finds the Polaroid (party-cleanup.js)
+      shot: keep.shot && keep.shot.phase === "done" ? { phase: "done", t: 0, n: 0, in: false, got: !!keep.shot.got } : null,
       // the dance's speed he reached, and what it has paid (a restart keeps both: no farming by restarting)
       danceLevel: keep.danceLevel || 0,
       dancePay: keep.dancePay || {},
@@ -167,7 +169,7 @@ export function createFreePlay(h) {
       }
     });
     const cam = p.people.camera;
-    cam && (cam.face = towardStage(cam.x, cam.y));
+    cam && !cam.task && (cam.face = towardStage(cam.x, cam.y));
   }
 
   // ---------- sight ----------
