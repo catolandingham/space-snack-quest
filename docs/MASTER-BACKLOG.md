@@ -3,19 +3,19 @@
 
 | Lines | Heading |
 | --- | --- |
-| 148–154 | # Master backlog |
-| 155–439 | ## Where main is (Chapter 1 redesign) |
-| 440–454 | ## Register |
-| 455–476 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 477–497 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 498–510 | ## Phase 2 (plan section 4, T13 to T18) |
-| 511–533 | ## Phase 1 (plan section 3, T5 to T12) |
-| 534–547 | ## SS40–SS44 |
-| 548–565 | ## Story rows |
-| 566–584 | ## Reset section |
-| 585–600 | ## Still open |
-| 601–604 | ## Chapter 1 replot, recorded and not built |
-| 605–855 | ## Changelog |
+| 149–155 | # Master backlog |
+| 156–440 | ## Where main is (Chapter 1 redesign) |
+| 441–455 | ## Register |
+| 456–477 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 478–498 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 499–511 | ## Phase 2 (plan section 4, T13 to T18) |
+| 512–534 | ## Phase 1 (plan section 3, T5 to T12) |
+| 535–548 | ## SS40–SS44 |
+| 549–566 | ## Story rows |
+| 567–585 | ## Reset section |
+| 586–601 | ## Still open |
+| 602–605 | ## Chapter 1 replot, recorded and not built |
+| 606–856 | ## Changelog |
 <!-- /section-index -->
 2026-12-11 (group photo back, branch `feat/photo-talk`, worktree `ssq-photo-talk`, draft, do not merge until Brian says yes; Brian, 2026-12-11, Snack Quest Chat: "Yes, photo back - trigger idea is perfect"): the group photo plays again as a party game. Squatch walks up to the camera tourist, who stands by his tripod, and the big button reads TALK · camera tourist. Pressing it: the Croc Boys stop and pose, one calls "Group photo!", the tourist carries his tripod to its spot, guests and band gather in two rows, "Say cheese!" counts 3-2-1 while the gap glows and JOIN · photo shows, the click, the Polaroid if he joined, then everyone walks back and the band plays on. Once a party, a miss counts as done, the floor clock stops while it runs, and "every game done" now includes it (six games). No glow or goal chip at the start; it pays no stars (unchanged); no "seen for standing in the gap early" rule. The photo was out of the game from 2026-12-06 until this change; the earlier note that it "plays as before" was false and is corrected in DECISIONS. New words: only the button "TALK · camera tourist" (the old photo words are back as they were). Test: `tests/party-photo-talk.mjs`. Docs match main: yes. Not yet played by a person.
 | 133–139 | # Master backlog |
@@ -57,6 +57,7 @@
 2026-12-12 (Chapter 3 play, branch `cursor/ch3-play-40b0`, draft, do not merge until Brian says yes; stacked on the find): `pieces/zipriddles.html` and `pieces/roperescue.html`. Test: `tests/ch3-play.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 3 find, branch `cursor/ch3-found-40b0`, draft, do not merge until Brian says yes; stacked on Leg 2): `src/modules/ch3-found.js` opens `pieces/ch3-found.html`. Test: `tests/ch3-found.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Leg 2, branch `cursor/leg2-hold-40b0`, draft, do not merge until Brian says yes; stacked on the Chapter 2 end): `ship/leg2.html` is Zip's hold. Test: `tests/leg2-hold.mjs`. Docs match main: yes. Not yet played by a person.
+2026-12-11 (Leg 3, branch `feat/leg3-hold`, draft, do not merge until Brian says yes): `ship/leg3.html` is Zip's hold, no barrel, no goat line. Test: `tests/leg3-hold.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 2 file removed, branch `cursor/ch2-retire-40b0`, draft, do not merge until Brian says yes; stacked on the ride): `src/game/20-ch2.js` deleted. The gas stop, diner, kitchen, cones and section restart are in `src/game/25-capture.js`. End note: `docs/later/CH2-END-NOTE.md`. Soup and the tank stay 30. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 2 ride, branch `cursor/ch2-ride-40b0`, draft, do not merge until Brian says yes; stacked on the note and the bell): `src/modules/ch2-ride.js` opens `pieces/zip-ride.html` instead of the old walk onto the gas ship. A win still reaches the tally that starts Leg 2. Test: `tests/ch2-ride.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 2 search and soup note, branch `cursor/ch2-search-40b0`, draft, do not merge until Brian says yes; stacked on the diner): `src/modules/ch2-search.js` opens the soup note from the soup hand-off and the pump bell from SING · lure song. Test: `tests/ch2-search.mjs`. Docs match main: yes. Not yet played by a person.

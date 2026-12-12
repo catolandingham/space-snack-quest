@@ -3,26 +3,26 @@
 
 | Lines | Heading |
 | --- | --- |
-| 75–85 | # Space Snack Quest |
-| 86–98 | ## Hit Balloon (side game, not in Chapter 1) |
-| 99–108 | ## Spacesuit Parkour (in Chapter 1's party) |
-| 109–375 | ## Chapter 1 redesign (on main) |
-| 376–390 | ## Music credits |
-| 391–421 | ## Source and build |
-| 422–433 | ## Debug link |
-| 434–443 | ## Automatic checks |
-| 444–447 | ## Screen fit |
-| 448–473 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 474–485 | ## Scene 1 morning |
-| 486–489 | ## SKIP on the sing-along |
-| 490–493 | ## The morning's new order and lines that move on by themselves |
-| 494–497 | ## Chapter 1 kid robot |
-| 498–514 | ## Phase 1: kitchen and diner clarity |
-| 515–527 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 528–541 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 542–551 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 552–569 | ## Progression tests |
-| 570–596 | ## Left as they were |
+| 76–86 | # Space Snack Quest |
+| 87–99 | ## Hit Balloon (side game, not in Chapter 1) |
+| 100–109 | ## Spacesuit Parkour (in Chapter 1's party) |
+| 110–376 | ## Chapter 1 redesign (on main) |
+| 377–391 | ## Music credits |
+| 392–422 | ## Source and build |
+| 423–434 | ## Debug link |
+| 435–444 | ## Automatic checks |
+| 445–448 | ## Screen fit |
+| 449–474 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 475–486 | ## Scene 1 morning |
+| 487–490 | ## SKIP on the sing-along |
+| 491–494 | ## The morning's new order and lines that move on by themselves |
+| 495–498 | ## Chapter 1 kid robot |
+| 499–515 | ## Phase 1: kitchen and diner clarity |
+| 516–528 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 529–542 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 543–552 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 553–570 | ## Progression tests |
+| 571–597 | ## Left as they were |
 <!-- /section-index -->
 2026-12-12 (`fix/short-first-wring`, draft, do not merge until Brian says yes): the first WRING · beard at the party clean-up shows ONE picture, the morning's squeeze (picture 2 of the beard close-up, `cutaway.js` panel 1), for 2 s by itself, then the room is back; it was both pictures, 3.6 s then 5.6 s (9.2 s). Later wrings stay the 0.7 s quick squeeze. The morning's own beard close-up (3.6 s and 5.6 s) is unchanged. No new art, no new words. Brian, 2026-11-30 playtest: "it just takes a little too long to do so. Maybe we can shorten that."; approved 2026-12-08 as small win 1 ("Yes"); 2026-12-12: "did you ever shorten the second beard cleaning like I asked?" Code: `firstWringStep()` in `src/modules/cutaway.js`, used by `wring()` in `src/modules/party-cleanup.js`. Test: `tests/party-cleanup.mjs`.
 2026-12-11 (group photo back, branch `feat/photo-talk`, worktree `ssq-photo-talk`, draft, do not merge until Brian says yes; Brian, 2026-12-11, Snack Quest Chat: "Yes, photo back - trigger idea is perfect"): the group photo plays again as a party game. Squatch walks up to the camera tourist, who stands by his tripod, and the big button reads TALK · camera tourist. Pressing it: the Croc Boys stop and pose, one calls "Group photo!", the tourist carries his tripod to its spot, guests and band gather in two rows, "Say cheese!" counts 3-2-1 while the gap glows and JOIN · photo shows, the click, the Polaroid if he joined, then everyone walks back and the band plays on. Once a party, a miss counts as done, the floor clock stops while it runs, and "every game done" now includes it (six games). No glow or goal chip at the start; it pays no stars (unchanged); no "seen for standing in the gap early" rule. The photo was out of the game from 2026-12-06 until this change; the earlier note that it "plays as before" was false and is corrected in DECISIONS. New words: only the button "TALK · camera tourist" (the old photo words are back as they were). Test: `tests/party-photo-talk.mjs`. Docs match main: yes. Not yet played by a person.
@@ -53,6 +53,7 @@
 2026-12-12 (Chapter 3 play, branch `cursor/ch3-play-40b0`, draft, do not merge until Brian says yes; stacked on the find): riddles, then the temple; rope rescue after Mops floats. Zip does not call security. End note: `docs/later/CH3-END-NOTE.md`. Publish this branch and open `index.html?ch=3`. No separate preview was published from here. Test: `tests/ch3-play.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 3 find, branch `cursor/ch3-found-40b0`, draft, do not merge until Brian says yes; stacked on Leg 2): Zip opens the hold and finds them. On a preview, `?ch=3` opens it. Test: `tests/ch3-found.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Leg 2, branch `cursor/leg2-hold-40b0`, draft, do not merge until Brian says yes; stacked on the Chapter 2 end): the ride after Chapter 2 is Zip's pretzel-ship hold. Warm cabin, orange ship, no goat line. On a preview, `?ship=2` opens it. Test: `tests/leg2-hold.mjs`. Story decisions: `docs/later/story/CH3-CH4-STORY-PASS.md`. Docs match main: yes. Not yet played by a person.
+2026-12-11 (Leg 3, branch `feat/leg3-hold`, draft, do not merge until Brian says yes): the last ride, Chapter 3's end to Chapter 4, is Zip's pretzel-ship hold like Leg 2. The pretzel barrel and Mops's "Shh. Barrels don't talk." are gone, and so is "The goat stays champion!". On a preview, `?ship=3` opens it. Test: `tests/leg3-hold.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 2 file removed, branch `cursor/ch2-retire-40b0`, draft, do not merge until Brian says yes; stacked on the ride): `src/game/20-ch2.js` is gone. Its world and the shared cones and restarts are in `src/game/25-capture.js`. Nothing a player sees changes. End note: `docs/later/CH2-END-NOTE.md`. The soup-price pin's file path moved. The prices are still 30 and 30. Publish this branch and open `index.html`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 2 ride, branch `cursor/ch2-ride-40b0`, draft, do not merge until Brian says yes; stacked on the note and the bell): they board Zip's pretzel ship, then the Chapter 2 tally starts Leg 2. The new line is PROPOSED: "Zip's pretzel ship. That's our ride." Publish `index.html` from this branch. Test: `tests/ch2-ride.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 2 search and soup note, branch `cursor/ch2-search-40b0`, draft, do not merge until Brian says yes; stacked on the diner): Mops writes the soup note before Squatch finds it. The song lure is the pump bell. A win on the bell still boards the old ship, which the next step replaces. Test: `tests/ch2-search.mjs`. Docs match main: yes. Not yet played by a person.
