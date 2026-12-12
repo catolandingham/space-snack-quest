@@ -8,7 +8,7 @@
  *     under the walking Squatch's right-hand side, mirroring the Credits button on the left. Until then nothing is drawn and a
  *     tap there does nothing, so nothing hints at it. Its label is PROPOSED words (Brian has not said yes to them).
  *   - A tap on it opens Grok's page (side-games/handshake.html) full screen with no ?embed, so it is the stand-alone page with
- *     its own menu: the 12 moves, Next morning and Forever. The page is not changed. The iframe leaves a strip along the bottom
+ *     its own menu: the 12 moves and Forever (its "Next morning" button is hidden). The page is not changed. The iframe leaves a strip along the bottom
  *     for a plain ✕ (the same close mark as the morning handshake), so nothing of the page's own menu or answers is covered.
  *     The ✕ closes the page and the title screen is as it was.
  *   - The older program draws the title and asks here through window.SSQ.credits (bridge.js), after its Credits button, with
@@ -56,6 +56,11 @@ export function createHandshakeAnytime(bridge) {
     f.id = FRAME_ID;
     f.title = "secret handshake";
     f.src = HANDSHAKE_PAGE;
+    // Brian, 2026-12-12: "Hide next morning". The page's own "Next morning" button is for its test menu; here it is hidden
+    // from outside, so the page itself is not changed.
+    f.addEventListener("load", () => {
+      try { const m = f.contentDocument.getElementById("morning"); if (m) m.style.display = "none"; } catch {}
+    });
     f.allow = "autoplay";
     f.style.cssText = `position:fixed;left:0;top:0;width:100%;height:calc(100% - ${STRIP}px - env(safe-area-inset-bottom,0px));border:0;z-index:2147483002;background:#2b2b2b`;
     const b = document.createElement("button");
