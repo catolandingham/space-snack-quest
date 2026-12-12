@@ -13,6 +13,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh;touch-action:none;ou
 <canvas id="game" width="390" height="844"></canvas>
 <script src="characters.js"></script>
 <script src="seats.js"></script>
+<script src="sounds.js"></script>
 <script>
 ;(() => {
   // Hosted inside Space Snack Quest (?host=1): the game starts this page itself.
@@ -374,8 +375,6 @@ const TUNING = {
   buttonMin: 48,                // every button is at least this tall (the rule says 44)
   skipSize: 52,                 // the SKIP button
   fontMin: 15,                  // smallest text anywhere (the rule says 14)
-  // ---- sound ----
-  volume: 0.22,
   // ---- colors (no yellow anywhere except the "tap here" glow) ----
   goColor: '#ffcf33'            // the ONLY yellow: the glow on pits you can tap
 };
@@ -532,37 +531,22 @@ function startShipGame(canvas, opts){
   // ---- random (can be seeded by tests) ----
   const rnd = () => Math.random();
 
-  // ---- sound (Web Audio, starts only after the first tap) ----
-  let ac = null;
-  function initAudio(){
-    if (ac){ if (ac.state === 'suspended') ac.resume(); return; }
-    try { const AC = window.AudioContext || window.webkitAudioContext; if (AC){ ac = new AC(); ac.resume && ac.resume(); } } catch (e) { ac = null; }
-  }
-  function tone(freq, dur, type, vol, slideTo, delay){
-    if (!ac) return;
-    try {
-      const t0 = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain();
-      o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t0);
-      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
-      const v = (vol == null ? 1 : vol) * TUNING.volume;
-      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(v, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-      o.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0 + dur + 0.03);
-    } catch (e) {}
-  }
-  const PENT = [0, 2, 4, 7, 9];
-  const note = (n) => 262 * Math.pow(2, (PENT[n % 5] + 12 * Math.floor(n / 5)) / 12);
+  // ---- sound: the one shared ship/sounds.js (window.SFX); it follows the main game's speaker button and starts at the first tap ----
+  const SFX = new Proxy({}, { get: (_, n) => (...a) => { try { const w = window.SFX; return w && w[n] ? w[n](...a) : undefined; } catch (e) {} } }); // the shared sounds; a missing file just means silence
   const SND = {
-    click(){ tone(520, 0.07, 'square', 0.5); },
-    pick(){ tone(300, 0.14, 'sine', 0.9, 520); },
-    sow(i){ tone(note(2 + (i % 8)), 0.16, 'triangle', 1.0); },
-    store(){ tone(880, 0.18, 'sine', 0.9); tone(1320, 0.3, 'sine', 0.7, null, 0.07); },
-    extra(){ [0, 2, 4, 7].forEach((n, i) => tone(note(5 + n), 0.16, 'square', 0.5, null, i * 0.07)); },
-    capture(){ tone(220, 0.22, 'sawtooth', 0.6, 70); tone(660, 0.16, 'square', 0.5, 990, 0.12); },
-    bleat(){ tone(330, 0.5, 'sawtooth', 0.5, 250); tone(335, 0.5, 'square', 0.25, 240, 0.02); },
-    win(){ [0, 2, 4, 7, 9, 7, 9, 12].forEach((n, i) => tone(note(5 + n), 0.18, 'triangle', 0.9, null, i * 0.11)); },
-    lose(){ [7, 5, 2, 0].forEach((n, i) => tone(note(n), 0.28, 'triangle', 0.8, null, i * 0.2)); },
-    tie(){ tone(note(5), 0.2, 'triangle', 0.8); tone(note(5), 0.3, 'triangle', 0.8, null, 0.25); },
-    deal(i){ tone(note(8 + (i % 5)), 0.06, 'sine', 0.4); }
+    click(){ SFX.tap(); },
+    pick(){ SFX.tap(); },
+    sow(i){ SFX.sow(i); },                 // one plink per cake, rising along the sow
+    store(){ SFX.place(); },               // a cake landing in a store
+    extra(){ SFX.good(); },
+    capture(){ SFX.capture(); },
+    bleat(){ SFX.bleat(); },
+    win(){ SFX.win(); },
+    lose(){ SFX.lose(); },
+    tie(){ SFX.tie(); },
+    deal(i){ if (i % 4 === 0) SFX.card('draw'); }, // a soft flick for every fourth cake laid out
+    nope(){ SFX.nope(); },
+    turn(){ SFX.turn(); }
   };
 
   // ---- the game state ----
@@ -852,7 +836,7 @@ function startShipGame(canvas, opts){
       G.smugDone = true; setMood('mo', 'gloat', TUNING.reactionMs); say(LINES.smug, true);
     }
     // whose turn
-    if (!res.extra) G.turn = 1 - p;
+    if (!res.extra){ G.turn = 1 - p; if (G.mode === 'two' && !res.ended) SND.turn(); }
   }
 
   async function finishGame(runId){
@@ -873,7 +857,7 @@ function startShipGame(canvas, opts){
     G.result = { sq, mo, winner: sq > mo ? 0 : (mo > sq ? 1 : -1) };
     G.stats.lastResult = G.result;
     if (G.result.winner === 0){ setMood('sq', 'cheer', 0); setMood('mo', 'bow', 0); say(LINES.mopsLose, true); SND.win(); }
-    else if (G.result.winner === 1){ setMood('mo', 'win', 0); setMood('sq', 'facepalm', 0); say(LINES.mopsWin, true); SND.lose(); }
+    else if (G.result.winner === 1){ setMood('mo', 'win', 0); setMood('sq', 'facepalm', 0); say(LINES.mopsWin, true); if (G.mode === 'two') SND.win(); else SND.lose(); }
     else { setMood('mo', 'shrug', 0); setMood('sq', 'sad', 0); say(LINES.tie, true); SND.tie(); }
     await pause(TUNING.endCardDelayMs);
     G.phase = 'over'; G.screen = 'over';
@@ -911,7 +895,6 @@ function startShipGame(canvas, opts){
   function onDown(e){
     if (!alive) return;
     e.preventDefault && e.preventDefault();
-    initAudio();
     const p = pt(e);
     if (ssRulesTap(RULES, p.x, p.y, closeRules)){ SND.click(); return; }
     // SKIP always works
@@ -922,7 +905,7 @@ function startShipGame(canvas, opts){
       const pl = G.turn, mine = pitList(pl);
       for (const i of mine){
         const r = R[i], hp = { x: r.x - L.gap / 2, y: r.y - L.gap / 2, w: r.w + L.gap, h: r.h + L.gap };
-        if (hit(hp, p)){ if (G.pits[i].length > 0){ const t = G.tapResolve; G.tapResolve = null; t(i); } else { G.shake = { i, at: now }; } return; }
+        if (hit(hp, p)){ if (G.pits[i].length > 0){ const t = G.tapResolve; G.tapResolve = null; t(i); } else { G.shake = { i, at: now }; SND.nope(); } return; }
       }
     }
   }
@@ -1250,7 +1233,6 @@ function startShipGame(canvas, opts){
     canvas.removeEventListener('pointerdown', onDown); canvas.removeEventListener('pointerup', onUp); canvas.removeEventListener('pointercancel', onUp); canvas.removeEventListener('contextmenu', noCtx);
     const ts = timers; timers = []; ts.forEach(x => x.res());
     if (G.tapResolve){ const r = G.tapResolve; G.tapResolve = null; r(-1); }
-    try { if (ac && ac.close) ac.close(); } catch (e) {}
   }
   fit(); layout(); frame();
 
