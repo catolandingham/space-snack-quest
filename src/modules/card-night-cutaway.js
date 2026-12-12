@@ -262,6 +262,9 @@ function flattenSeatedFace(ctx, x, y, h, skin, badges) {
   ctx.lineCap = "round";
   ctx.strokeStyle = INK;
   ctx.stroke();
+  // the cover reaches up over the eyes, so put the same two eyes back (party-art's head: x +-4, y hy+1, r 1.8)
+  const eyeY = y + bob + k * (-84 + 1 + 34);
+  for (const ex of [-4, 4]) oval(ctx, x + ex * k, eyeY, 1.8 * k, 1.8 * k, INK);
   if (badges) {
     oval(ctx, x, y + bob + k * (-94 + 34), 3.2 * k, 3.2 * k, SILVER, Math.max(1, 0.8 * k));
     oval(ctx, x + 7 * k, y + bob + k * (-62 + 34), 3.6 * k, 3.6 * k, SILVER, Math.max(1, 0.8 * k));
