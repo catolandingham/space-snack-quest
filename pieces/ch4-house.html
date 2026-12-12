@@ -336,10 +336,12 @@ const H_SPOT = {
   frames: [{ x: 16, y: 70 }, { x: 72, y: 70 }, { x: 128, y: 70 }, { x: 184, y: 70 }], frameW: 50, frameH: 58, empty: 2,
   door: { x: 16, y: 184, w: 58, h: 146 }, inDoor: { x: 45, y: 338 },
   table: { x: 214, y: 318, w: 178, h: 22 }, stacks: [258, 348],
-  sqStop: { x: 130, y: 610 }, mom: { x: 252, y: 566 }, dad: { x: 338, y: 566 },
+  sqStop: { x: 92, y: 610 }, mom: { x: 214, y: 566 }, dad: { x: 328, y: 566 },
   vanStop: { x: 300, y: 576 }, vanBox: { x: 270, y: 520 },
 };
-const H_SIZE = { squatch: 64, mom: 64 * 1.15, dad: 64 * 1.25 }; // Mom and Dad: the old stand's 1.15 and 1.25
+// Everyone is drawn HK times the first size (Dec 12: they stood about 7 to 9 percent of the screen tall, with a lot of empty room); their sizes to each other are unchanged.
+const HK = 1.75;
+const H_SIZE = { squatch: 64 * HK, mom: 64 * HK * 1.15, dad: 64 * HK * 1.25 }; // Mom and Dad: the old stand's 1.15 and 1.25
 // The old pancake stack (50-story-frame.js Mo), as the stand piece draws it.
 function hsStack(ctx, x, y, k) {
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
@@ -551,7 +553,7 @@ function startPiece(canvas, opts) {
   }
   function headOf(who) {
     const box = (x, y, z) => ({ x0: sx(x - 0.3 * z), y0: sy(y - 0.95 * z), x1: sx(x + 0.3 * z), y1: sy(y - 0.6 * z) });
-    if (who === "sq") return S.sq.ball ? box(S.sq.x, S.sq.y + 24, H_SIZE.squatch * 0.6) : box(S.sq.x, S.sq.y, H_SIZE.squatch);
+    if (who === "sq") return S.sq.ball ? box(S.sq.x, S.sq.y + 24 * HK, H_SIZE.squatch * 0.6) : box(S.sq.x, S.sq.y, H_SIZE.squatch);
     if (who === "mom") return box(H_SPOT.mom.x, H_SPOT.mom.y, H_SIZE.mom);
     if (who === "dad") return box(H_SPOT.dad.x, H_SPOT.dad.y, H_SIZE.dad);
     return { x0: U.W / 2 - 10, y0: U.H / 2, x1: U.W / 2 + 10, y1: U.H / 2 + 10 };
@@ -574,14 +576,14 @@ function startPiece(canvas, opts) {
   // What a label must never cover: everyone on screen.
   function keepClear() {
     const k = U.k, out = [], box = (x, y, w, h) => ({ x: sx(x), y: sy(y), w: w * k, h: h * k });
-    out.push(box(S.sq.x - 28, S.sq.y - 70, 56, 74));
-    if (S.room === "house") { out.push(box(H_SPOT.mom.x - 32, H_SPOT.mom.y - 82, 64, 86)); out.push(box(H_SPOT.dad.x - 34, H_SPOT.dad.y - 88, 68, 92)); }
+    out.push(box(S.sq.x - 28 * HK, S.sq.y - 70 * HK, 56 * HK, 74 * HK));
+    if (S.room === "house") { out.push(box(H_SPOT.mom.x - 32 * HK, H_SPOT.mom.y - 82 * HK, 64 * HK, 86 * HK)); out.push(box(H_SPOT.dad.x - 34 * HK, H_SPOT.dad.y - 88 * HK, 68 * HK, 92 * HK)); }
     return out;
   }
   const overlap = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
   function goalRect(id) {
     const k = U.k, b = (o) => ({ x: sx(o.x), y: sy(o.y), w: o.w * k, h: o.h * k });
-    if (id === "roll") return b({ x: S.sq.x - 30, y: S.sq.y - 72, w: 60, h: 76 });
+    if (id === "roll") return b({ x: S.sq.x - 30 * HK, y: S.sq.y - 72 * HK, w: 60 * HK, h: 76 * HK });
     if (id === "door") return b(H_SPOT.door);
     if (id === "photo") { const f = H_SPOT.frames[H_SPOT.empty]; return b({ x: f.x, y: f.y, w: H_SPOT.frameW, h: H_SPOT.frameH }); }
     if (id === "box") { const x = V_SPOT.box; return b({ x: x.x - 4, y: x.y - 14, w: x.w + 8, h: x.h + 16 }); }
